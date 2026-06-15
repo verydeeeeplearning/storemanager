@@ -1,0 +1,329 @@
+# 구현 계획 — PLAN_01 기반 (Foundation)
+
+**My Shop Manager · Foundation: 멀티테넌시·Kernel·승인·식별자·OKF**
+
+**Status**: In Progress
+**Started**: 2026-06-14
+**Last Updated**: 2026-06-14
+**상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **기반 SPEC**: §1·§2·§3·§5·§6·§7 + 진단 S1·S2·S3·#10
+
+**CRITICAL INSTRUCTIONS** (전역 프로토콜): 각 Phase 완료 후 ① 체크박스 체크 ② 품질게이트 명령 실행 ③ 전 항목 통과 확인 ④ Last Updated 갱신 ⑤ Notes 기록. 품질게이트 미통과 시 다음 Phase 진행 금지.
+
+---
+
+## 0. 개요
+
+### 0.1 Feature Description
+
+모든 capability(EXE-01·MON-03·…)가 의존하는 **공유 기반**을 구축한다. ADR(PLAN_00 §3)에 따라 **계약(포트) 우선** — 인터페이스·불변식·스키마를 먼저 고정해 capability가 구체 구현이 아닌 계약에만 의존하게 한다.
+
+포함: ① 도메인 코어 + 포트 ② State Plane(멀티테넌시·RLS) ③ Runtime Identity(actor/tenant 주입) ④ Agent Kernel 스켈레톤(LangGraph graph·영속 checkpointer·HITL) ⑤ Write-path + Approval + RBAC ⑥ Durable Execution/Outbox/Idempotency ⑦ OKF thin adapter.
+
+비포함: capability별 도메인 로직(PLAN_03~05), 외부 드라이버 구현(PLAN_02 — 본 문서는 포트만 정의), 보안·비용·eval 상세(PLAN_06).
+
+### 0.2 Success Criteria
+
+- [ ] cross-tenant 데이터 접근 0건 (RLS + 체크포인터 + Storage + 검색 모두, 침투 테스트 검증) — SPEC §17·§18, 진단 §D-4
+- [ ] agent는 staging까지만, commit은 admin role만 (RBAC 매트릭스 테스트) — SPEC §5, §18
+- [ ] actor/tenant는 인증 config로만 주입, 메시지로 권한 상승 불가 (침투 테스트) — SPEC §3.1·§5.2
+- [ ] HITL interrupt 후 영속 체크포인터로 resume 성공 (재시작·시간차 포함) — SPEC §3.2
+- [ ] 외부 side-effect 중복 실행 0건 (idempotency, outbox) — 진단 S2
+- [ ] DDL↔RLS 정합(마이그레이션 성공), 모든 tenant 테이블 `tenant_id NOT NULL`+복합FK — SPEC §7, 진단 #10
+- [ ] 도메인 레이어 외부 패키지 import 0 (Clean Arch 검증)
+
+---
+
+## 1. Architecture Decisions (Clean Architecture)
+
+### 1.1 Layer Mapping
+
+| Layer | Components | 책임 |
+|---|---|---|
+| **Domain** | `Tenant·Store·User·Actor·PendingWrite·ApprovalRequest·AuditLog·AutonomyState` 엔티티, VO(`TenantId·StoreId·Role·Tier·Diff`), 도메인 에러, **포트 인터페이스**(`StateRepository·OKFPort·ApprovalGate·NotifyPort·Checkpointer(추상)·Clock·IdGen`) | 순수 비즈니스 규칙·불변식. 외부 무의존 |
+| **Application** | 커널 오케스트레이션 유스케이스(`LoadContext·RunAgentLoop·GateWrite·Persist`), DTO, 입력/출력 포트 | 데이터 흐름 조율. 포트에만 의존 |
+| **Infrastructure** | Supabase repo(RLS), Postgres checkpointer, OKF git adapter, Outbox worker, RBAC service, FastAPI 컨트롤러, LangGraph graph 배선, DI 컨테이너(composition root) | I/O·프레임워크 글루 |
+| **Presentation** | (해당 시) 웹/모바일웹 뷰모델 — 본 문서 범위 밖 | — |
+
+### 1.2 Key Decisions
+
+| Decision | Rationale | Trade-off |
+|---|---|---|
+| 계약(포트) 우선 | capability↔기반 결합 약화(ADR synthesis) | 초기 인터페이스 설계 비용 |
+| actor/tenant = `context_schema` 주입(메시지 비파싱) | 권한 상승 구조적 차단 | deepagents 런타임 컨텍스트 API 학습 |
+| custom tool 권한 = tool-body + backend policy hook 자체구현 | deepagents `permissions=`는 파일시스템 전용(진단 §A-4) | 권한 검사 직접 작성 |
+| 영속 체크포인터(Postgres) day-1 | 비동기 채널 HITL resume(진단 §A-2) | InMemory보다 셋업 |
+| 모든 tenant 테이블 `tenant_id NOT NULL`+복합FK+RLS(USING+WITH CHECK+FORCE) | cross-tenant 누출 차단(진단 #10·D-4) | 마이그레이션 엄격 |
+| side-effect는 승인 후 outbox/job만 | interrupt 전 중복 실행 방지(진단 S2) | outbox 인프라 |
+| 격리 메커니즘 **(C5 확정 2026-06-14)** | **트랜잭션 로컬 `set_config('app.tenant_id', …, true)` GUC를 전용 비-superuser `app` role로 백엔드가 요청 트랜잭션 시작 시 설정. RLS는 `current_setting('app.tenant_id', true)`로 강제. `service_role`은 테넌트 데이터에 사용 금지(RLS 우회). 사용자 직접 PostgREST 접근(선택)은 Supabase Auth JWT `tenant_id` 커스텀 클레임 + `auth.jwt()` 정책 병행.** `TenantScope` 포트 뒤에 구현. | 풀링 안전(트랜잭션 로컬), service_role 회피로 worker는 명시 scope 주입 |
+
+---
+
+## 2. Dependencies
+
+### 2.1 Required Before Starting
+- [ ] Supabase 프로젝트(리전 — 개인정보 국외이전 확인, 진단 §D-7)
+- [ ] Python 3.12+, 패키지: `langgraph`, `deepagents`, `langchain`, `langsmith`, `fastapi`, `supabase`/`asyncpg`, `pydantic`, `pytest`, `ruff`, `mypy`
+- [ ] LangSmith 프로젝트(관측)
+
+### 2.2 외부 종속 (버전 핀 — 진단 §A-7)
+- `langgraph`, `deepagents>=0.6.8`(interrupt 권한), `langchain>=1.3.3`(조건부 interrupt). changelog 추적, thin wrapper로 격리.
+
+### 2.3 결정 완료
+- **C5 확정**: 트랜잭션 로컬 GUC(전용 `app` role) + service_role 금지 + (선택) JWT 클레임 병행 — §1.2. Phase 2 WS-1(PLAN_08)에서 JWT 경로 강화.
+
+---
+
+## 3. Test Strategy
+
+**TDD 원칙**: 테스트 FIRST.
+
+| Test Type | Coverage | 목적 |
+|---|---|---|
+| Unit (domain) | ≥90% | 엔티티 불변식·VO·에러·write-path 상태머신 (목 없이) |
+| Unit (application) | ≥80% | 유스케이스 (포트 목) |
+| Integration (infra) | 핵심 경로 | RLS 격리, checkpointer resume, outbox, OKF adapter |
+| Security/침투 | 필수 | cross-tenant, 권한상승, RBAC 매트릭스, idempotency |
+
+핵심 테스트 자산: `test/security/test_cross_tenant.py`, `test/security/test_privilege_escalation.py`, `test/integration/test_rls_isolation.py`, `test/integration/test_hitl_resume.py`, `test/integration/test_outbox_idempotency.py`.
+
+---
+
+## 4. Implementation Phases
+
+### Phase 1: 도메인 코어 + 포트 인터페이스
+**Goal**: 외부 무의존 도메인 + 모든 포트 계약 확정 (capability가 의존할 표면).
+**Status**: Pending
+
+#### RED
+- [ ] `test/unit/domain/test_entities.py`: Tenant/Store/User/Actor/PendingWrite/ApprovalRequest/AuditLog/AutonomyState 생성·불변식 (예: User.role ∈ Role enum, Store는 tenant 종속)
+- [ ] `test/unit/domain/test_value_objects.py`: TenantId/StoreId/Role/Tier/Diff VO 유효성
+- [ ] `test/unit/domain/test_write_path.py`: 상태머신 `proposed→staged→approved→committed / rejected` 전이 규칙·불법전이 거부 (SPEC §5.5)
+- [ ] 기대: 전부 FAIL
+
+#### GREEN
+- [ ] `src/domain/entities/*.py`, `src/domain/value_objects/*.py`, `src/domain/errors/*.py`
+- [ ] `src/domain/interfaces/ports.py`: 포트 시그니처(아래) 정의
+
+```python
+# 포트(계약) — capability·infra가 의존할 단일 표면
+class StateRepository(Protocol):
+    def query(self, entity: str, filter: dict, scope: TenantScope) -> list[Row]: ...
+    def insert(self, entity: str, row: dict, scope: TenantScope) -> Row: ...
+class TenantScope(Protocol):                 # C5 추상화 (GUC/JWT/RPC 교체점)
+    tenant_id: str
+    def apply(self, conn) -> None: ...        # 트랜잭션에 테넌트 강제
+class ApprovalGate(Protocol):
+    def stage(self, pw: PendingWrite) -> ApprovalRequestId: ...
+    def approve(self, req_id: str, approver: Actor) -> CommitResult: ...  # role 재검증
+    def reject(self, req_id: str, approver: Actor, reason: str) -> None: ...
+class OKFPort(Protocol):
+    def search(self, query: str, type: str | None, tags: list[str] | None, scope: TenantScope) -> list[OKFRef]: ...
+    def view(self, concept_id: str, scope: TenantScope) -> OKFConcept: ...
+    def propose_patch(self, concept_id: str, patch: Diff, rationale: str) -> PendingWriteId: ...
+class NotifyPort(Protocol):                  # PLAN_02가 구현
+    def send(self, target: UserRef, message: Payload, channel: str) -> DeliveryResult: ...
+class Outbox(Protocol):
+    def enqueue(self, job: SideEffectJob, idempotency_key: str) -> None: ...
+class Clock(Protocol): ...
+class IdGen(Protocol): ...
+```
+
+#### REFACTOR
+- [ ] 중복 제거, 네이밍, VO 불변성(frozen) 확정
+
+#### Quality Gate
+- [ ] `pytest test/unit/domain -q` 통과 · 커버리지 ≥90%
+- [ ] `ruff check . && mypy src/domain` 0 error
+- [ ] **Clean Arch: `src/domain`이 외부 패키지 import 0** (검증 스크립트/grep)
+- [ ] 포트가 구체 구현을 import하지 않음
+
+---
+
+### Phase 2: State Plane — 멀티테넌시·RLS·스키마
+**Goal**: SPEC §7(정정본) DDL + RLS 정합, repo가 포트 구현, cross-tenant 차단.
+**Status**: Pending
+
+#### RED
+- [ ] `test/integration/test_rls_isolation.py`: Tenant A 세션이 Tenant B의 store/sales/manual_checks/shifts row 조회·삽입·수정 불가
+- [ ] `test/integration/test_composite_fk.py`: 타 테넌트 store_id로 row 삽입 시 FK 거부
+- [ ] `test/security/test_cross_tenant.py`: GUC 미설정 시 0행, service-role 경로는 명시 scope 강제
+- [ ] 기대: 마이그레이션 전이라 FAIL
+
+#### GREEN
+- [ ] `src/infrastructure/persistence/migrations/0001_init.sql`: SPEC §7.1 정정 DDL — 모든 tenant 테이블 `tenant_id uuid NOT NULL REFERENCES tenants`, `stores UNIQUE(tenant_id,id)`, `(tenant_id,store_id)` 복합 FK
+- [ ] `0002_rls.sql`: 테이블별 `ENABLE`+`FORCE RLS`, `USING`+`WITH CHECK` 정책, 전역행(`tenant_id IS NULL`) 정책
+- [ ] `src/infrastructure/persistence/supabase_repo.py`: `StateRepository` 구현 (TenantScope 적용)
+- [ ] `src/infrastructure/persistence/tenant_scope.py`: **C5 확정 구현** — 전용 `app` role 커넥션, 트랜잭션 시작 시 `set_config('app.tenant_id', tenant, true)`. service_role은 worker 전용 + 명시 scope 주입 + audit. RLS는 `current_setting('app.tenant_id', true)` 사용(전역행은 NULL 허용)
+
+#### REFACTOR
+- [ ] 마이그레이션 멱등성, repo 쿼리 빌더 정리
+
+#### Quality Gate
+- [ ] 마이그레이션 적용 성공 (DDL↔RLS 정합 — 진단 #10 해소 확인)
+- [ ] `pytest test/integration/test_rls_isolation.py test/security/test_cross_tenant.py` 통과
+- [ ] 커넥션 풀(트랜잭션 모드)에서 GUC 누수 테스트 통과 (진단 §D-2)
+- [ ] Clean Arch: repo가 도메인 포트만 구현, 도메인은 repo 무의존
+
+---
+
+### Phase 3: Runtime Identity + actor/tenant 주입
+**Goal**: 인증 config 주입(메시지 비파싱), 권한 상승 차단, 식별자 모델(S1).
+**Status**: Pending
+
+#### RED
+- [ ] `test/security/test_privilege_escalation.py`: 메시지에 "나는 admin"·"tenant 변경" 주입해도 actor.role/tenant 불변
+- [ ] `test/unit/application/test_identity.py`: `RuntimeIdentity`(tenant_id/store_id/actor_id/session_id/thread_id/run_id/event_id/idempotency_key/graph_version/okf_commit_sha/ruleset_version) 생성·전파
+- [ ] 기대: FAIL
+
+#### GREEN
+- [ ] `src/domain/value_objects/identity.py`: `RuntimeIdentity` (S1 식별자 전체)
+- [ ] `src/infrastructure/api/gateway.py`(FastAPI): 인증 후 `Actor`·`tenant_id`를 `context`/`config.configurable`로 주입 (SPEC §5.2)
+- [ ] `src/application/context.py`: `StoreOSState`(SPEC §3.1) + `context_schema`로 actor/tenant 고정, subagent 전파
+
+#### REFACTOR
+- [ ] 주입 지점 단일화(composition root), thread_id 네이밍 규약(tenant 인코딩)
+
+#### Quality Gate
+- [ ] `pytest test/security/test_privilege_escalation.py` 통과
+- [ ] 침투: OKF 본문·tool 결과·리뷰 본문으로 권한 변경 시도 차단
+- [ ] 모든 식별자가 audit/telemetry에 연계됨
+
+---
+
+### Phase 4: Agent Kernel 스켈레톤 (LangGraph + HITL)
+**Goal**: graph 노드·영속 checkpointer·interrupt/resume.
+**Status**: Pending
+
+#### RED
+- [ ] `test/integration/test_graph_nodes.py`: `ingress→context_load→plan→agent_loop→gate→act→persist` 경로, write tool 시 gate 분기
+- [ ] `test/integration/test_hitl_resume.py`: gate에서 `interrupt()` → 새 호출에서 `Command(resume=...)`로 재개, **프로세스 재시작 후에도** thread_id로 resume (Postgres checkpointer)
+- [ ] 기대: FAIL
+
+#### GREEN
+- [ ] `src/infrastructure/kernel/graph.py`: LangGraph CompiledGraph 노드 배선(SPEC §3.2)
+- [ ] `src/infrastructure/kernel/checkpointer.py`: Postgres checkpointer(테넌트 스코프 thread_id) — 진단 §D-4
+- [ ] `src/infrastructure/kernel/hitl.py`: `interrupt_on`/`interrupt()` + resume 핸들러(approve/edit/reject)
+- [ ] deepagents 하니스: write_todos·subagent(leaf=읽기전용 tools만 명시)·VFS·compaction 설정
+
+#### REFACTOR
+- [ ] 노드 단일책임, iteration budget 외부화, compaction 임계 config화
+
+#### Quality Gate
+- [ ] `pytest test/integration/test_graph_nodes.py test/integration/test_hitl_resume.py` 통과
+- [ ] checkpointer가 테넌트 격리 (cross-tenant thread 접근 불가)
+- [ ] subagent에 write tool 미노출(매트릭스 테스트) — 진단 §A-3
+
+---
+
+### Phase 5: Write-path + Approval Model + RBAC
+**Goal**: propose(staging)/commit(admin) 이중화, tool-body 권한 강제, 승인 actor 분리(S3).
+**Status**: Pending
+
+#### RED
+- [ ] `test/security/test_rbac_matrix.py`: role×tool 매트릭스 — agent는 `propose_*`만, `commit_*`/`approve_*`는 admin role만, 우회 직접호출 거부
+- [ ] `test/unit/application/test_approval_model.py`: agent graph는 `ApprovalRequest`만 생성(제안자·사유·diff·target·required_role·idempotency_key), 별도 admin 세션 승인 → server-side commit (진단 S3)
+- [ ] 기대: FAIL
+
+#### GREEN
+- [ ] `src/application/tools/propose.py`·`commit.py`: propose는 staging만, commit/approve는 내부 `actor.role` 재검증 (SPEC §4.3·§4.4)
+- [ ] `src/infrastructure/kernel/policy_hook.py`: backend policy hook(권한·autonomy 게이트·audit·rate limit) — 진단 §A-4
+- [ ] `src/infrastructure/persistence/approval_repo.py`: `ApprovalGate` 구현 + `audit_log`(SPEC §5.6)
+
+#### REFACTOR
+- [ ] 권한 검사 단일 지점, autonomy 게이트와 통합(`AutonomyState[tenant,capability]`)
+
+#### Quality Gate
+- [ ] `pytest test/security/test_rbac_matrix.py test/unit/application/test_approval_model.py` 통과
+- [ ] resume 후 actor가 임의 변경 안 됨, 승인 actor·제안 actor 모두 audit 기록
+- [ ] 모든 commit/approve/reject/autonomy 변경 audit_log 기록 (SPEC §17)
+
+---
+
+### Phase 6: Durable Execution / Outbox / Idempotency
+**Goal**: side-effect는 승인 후 job에서만, 멱등 보장 (S2).
+**Status**: Pending
+
+#### RED
+- [ ] `test/integration/test_outbox_idempotency.py`: 동일 idempotency_key 중복 commit/발송 1회만, interrupt 전 외부호출 0
+- [ ] `test/integration/test_outbox_retry.py`: 실패 job 재시도, retry 가능/불가 구분, raw+normalized 분리 저장
+- [ ] 기대: FAIL
+
+#### GREEN
+- [ ] `0003_durable.sql`: `events·jobs·graph_threads·graph_runs·approval_requests·outbox·driver_calls` 테이블 (진단 S2)
+- [ ] `src/infrastructure/outbox/worker.py`: `Outbox` 구현, 승인 후 dispatch, idempotency, DLQ
+- [ ] `src/application/side_effects.py`: 외부효과는 staging→approval→outbox 경로로만
+
+#### REFACTOR
+- [ ] job 핸들러 레지스트리, 멱등키 생성 규약
+
+#### Quality Gate
+- [ ] `pytest test/integration/test_outbox_idempotency.py test/integration/test_outbox_retry.py` 통과
+- [ ] interrupt 이전 side-effect 0건 (정적 검사 + 테스트)
+
+---
+
+### Phase 7: OKF thin adapter
+**Goal**: `okf_search/view/propose_patch` + validate + RuleReference (SPEC §6, 진단 §B).
+**Status**: Pending
+
+#### RED
+- [ ] `test/integration/test_okf_adapter.py`: 테넌트 스코프 검색·view, propose_patch는 staging만, 전역 bundle 주입 금지
+- [ ] `test/unit/test_okf_validate.py`: frontmatter 파싱 + `type` 비어있지 않음(conformance §9), 미지 type/필드/broken link 거부 안 함(permissive)
+- [ ] `test/unit/test_okf_backlinks.py`: 자체 역링크 인덱서(스펙 프리미티브 아님 — 진단 §B-6)
+- [ ] 기대: FAIL
+
+#### GREEN
+- [ ] `src/infrastructure/okf/adapter.py`: git/fs 백킹 thin adapter, 테넌트 namespace(`okf/tenants/<tenant_id>/`)
+- [ ] `src/infrastructure/okf/validate.py`: conformance 체크, 역링크 인덱스
+- [ ] RuleReference type 등록(house style §6.3), index.md 프론트매터 규칙(루트만 okf_version)
+
+#### REFACTOR
+- [ ] adapter를 OKFPort 뒤로 완전 격리(deep lock-in 금지), 역링크 증분 갱신
+
+#### Quality Gate
+- [ ] `pytest test/integration/test_okf_adapter.py test/unit/test_okf_validate.py` 통과
+- [ ] OKF가 OKFPort 뒤에만 노출(교체 가능성), 테넌트 OKF repo 격리(진단 §D-4)
+
+---
+
+## 5. Risk Assessment
+
+| Risk | P | I | Mitigation |
+|---|---|---|---|
+| C5 미결정으로 RLS 방식 재작업 | 중 | 중 | `TenantScope` 포트 추상화 — 구현만 교체 |
+| 체크포인터 테넌트 누출 | 중 | 높음 | thread_id 테넌트 인코딩 + 저장소 격리 테스트 |
+| deepagents `permissions=` 오의존 | 중 | 높음 | tool-body+policy hook 자체구현(Phase 5) |
+| 라이브러리 API 드리프트 | 중 | 중 | 버전 핀 + thin wrapper |
+| 마이그레이션 풀링 GUC 누수 | 중 | 중 | 트랜잭션 로컬 set_config + 풀링 테스트 |
+
+## 6. Rollback Strategy
+
+| Phase | 실패 시 |
+|---|---|
+| 2 (스키마) | 마이그레이션 down 스크립트로 롤백, 이전 DDL 복원 |
+| 4 (kernel) | graph 배선 이전 커밋 복원, checkpointer 무력화 |
+| 5 (RBAC) | propose-only 모드로 축소(commit 비활성) |
+| 6 (outbox) | side-effect 동기 비활성, 수동 처리 |
+
+각 Phase는 독립 커밋 + 테스트 그린 상태에서만 머지.
+
+## 7. Progress Tracking
+
+- Phase 1 도메인·포트: 0%
+- Phase 2 State/RLS: 0%
+- Phase 3 Identity: 0%
+- Phase 4 Kernel: 0%
+- Phase 5 Write-path/RBAC: 0%
+- Phase 6 Outbox: 0%
+- Phase 7 OKF: 0%
+- **Overall: 0%**
+
+## 8. Notes & Learnings
+
+- 계약 우선(ADR): Phase 1 포트가 capability(PLAN_03~05)·드라이버(PLAN_02)의 의존 표면. 시그니처 변경은 인덱스 종속표로 영향 추적.
+- C5(격리방식)는 `TenantScope` 포트로 격리 — 결정 전에도 Phase 진행 가능.
+- 진단 정정 #10(DDL↔RLS)은 Phase 2에서 최종 검증.
+
+---
+
+*내 가게 매니저 · PLAN_01 기반 · 팀 내부 전용 · 2026-06-14*
