@@ -1,0 +1,17 @@
+{
+  "name": "naega-store-manager-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "내 가게 매니저 (Store OS) — E2E 하네스 + 백엔드 커널 테스트 하네스",
+  "scripts": {
+    "e2e:test": "playwright test",
+    "e2e:test:burn": "playwright test --repeat-each=5",
+    "e2e:selftest": "playwright test e2e/selftest",
+    "e2e:install": "playwright install --with-deps chromium",
+    "e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0"
+  },
+  "packageManager": "pnpm@10.29.2"
+}

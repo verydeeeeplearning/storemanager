@@ -1,0 +1,25 @@
+# 백엔드 Agent Kernel 테스트 (pytest) — PLAN_01·06 + capability Phase 5
+name: backend-tests
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dev deps
+        run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Run pytest (전체 — RED 스텁은 skip)
+        run: pytest
+      # 출시 게이트(SPEC §18): 구현이 진행되며 awaiting_impl이 풀리면 이 step이 실질 게이트가 된다.
+      - name: Readiness gate
+        run: pytest -m readiness
+# block_merge_on_fail: 브랜치 보호 필수 체크로 지정.
