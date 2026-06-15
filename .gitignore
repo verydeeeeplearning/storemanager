@@ -11,3 +11,25 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Node / Playwright (웹 E2E 하네스)
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+e2e/.auth/
+
+# Python (백엔드 커널 하네스)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# E2E 시크릿 — 절대 커밋 금지
+.env
+.env.local
+.env.*.local

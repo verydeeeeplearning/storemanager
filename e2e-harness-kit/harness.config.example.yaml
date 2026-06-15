@@ -1,0 +1,50 @@
+# harness.config.yaml — P2(Elicit)에서 채워지는 SSOT(답변 영속화).
+# 자동 감지 항목은 P1이 미리 채우고, 사람이 확정/보완한다. 시크릿은 절대 여기 쓰지 않는다.
+
+language: ko            # ko | en  (문서/스텝명 언어)
+agents:                 # 배선할 코딩 에이전트
+  - claude
+  - codex
+
+app:
+  framework: nextjs     # nextjs | vite-spa | remix | generic  (P1 자동 감지)
+  package_manager: pnpm # npm | pnpm | yarn | bun              (P1 자동 감지)
+  dev_command: pnpm dev
+  base_url: http://localhost:3000
+  build_command: pnpm build   # CI에서 필요 시
+
+auth:
+  recipe: ui-login      # ui-login | api-token | cookie-inject | none
+  storage_state: e2e/.auth/user.json
+  # 시크릿은 env로만. 여기엔 '변수 이름'만 기록한다.
+  credentials_env:
+    email: E2E_USER_EMAIL
+    password: E2E_USER_PASSWORD
+  expiry_signal: ""     # 예: "API code 90 = 인증 만료 → setup 재실행" (SSOT 노트로 인코딩)
+
+state_seeding:
+  test_api: false       # 테스트 전용 상태 세팅 API 존재 여부
+  seed_endpoint: ""     # 예: /api/test/seed (test_api=true일 때)
+  # test_api=false면 UI 주도 setup으로 fallback (독립성/속도 저하 경고가 SSOT에 기록됨)
+
+critical_flows:         # 사람이 선정 (불가역). 실패 시 매출/데이터/신뢰가 깨지는 곳.
+  - id: login
+    name: "로그인"
+    start: "/login"
+    description: "사용자가 로그인하여 홈에 도달"
+  # - id: checkout
+  #   name: "결제"
+  #   start: "/cart"
+  #   description: "장바구니 → 결제 완료"
+
+mocks:
+  external_deps:        # E2E에서 고정 응답으로 대체할 외부 의존성
+    # - name: payment-gateway
+    #   location: server   # browser | server
+    # - name: maps-tiles
+    #   location: browser
+
+ci:
+  provider: github-actions   # github-actions | gitlab | other
+  block_merge_on_fail: true
+  upload_trace_artifact: true

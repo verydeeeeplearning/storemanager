@@ -1,0 +1,50 @@
+{
+  "name": "e2e-harness-bootstrap-kit",
+  "version": "0.2.0",
+  "description": "Codebase-agnostic, agent-driven E2E harness generator (Playwright). Drop into any repo; bootstraps tests + self-improvement loop for Claude Code and Codex.",
+  "requires": {
+    "playwright": ">=1.56",
+    "node": ">=18"
+  },
+  "targets": {
+    "agents": [
+      "claude",
+      "codex"
+    ],
+    "frameworks": [
+      "nextjs",
+      "vite-spa",
+      "remix",
+      "generic"
+    ]
+  },
+  "assets": {
+    "entrypoint": "BOOTSTRAP.md",
+    "skills": [
+      "playwright-cli",
+      "trace-debug",
+      "e2e-debug",
+      "flaky-prevention"
+    ],
+    "agents": [
+      "planner",
+      "generator",
+      "healer"
+    ],
+    "triggers": {
+      "deterministic": [
+        "e2e:test",
+        "e2e:test:burn",
+        "e2e:install"
+      ],
+      "agent": [
+        "/e2e-bootstrap",
+        "/e2e-plan",
+        "/e2e-gen",
+        "/e2e-heal"
+      ]
+    },
+    "control_surface": "AGENTS.md#E2E-컨트롤 (self-registered, auto-observed)"
+  },
+  "regenerate_note": "Playwright 업데이트 시 'npx playwright init-agents'로 에이전트 정의를 재생성하고 이 킷의 agents/* 와 정합을 맞춘다."
+}
