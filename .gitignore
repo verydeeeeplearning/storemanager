@@ -1,0 +1,13 @@
+# oh-my-claudecode local tooling state (machine-local)
+.omc/
+.omx/
+
+# Disabled nested git repos from vendored reference clones (preserve local history, exclude from push)
+**/.git_disabled/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
