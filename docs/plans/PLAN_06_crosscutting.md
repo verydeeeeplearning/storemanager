@@ -19,6 +19,8 @@
 - [ ] eval→propose_autonomy_upgrade→admin 승인 루프(통계 보수화) — SPEC §15
 - [ ] 단일 Cost Model에서 가격표 도출(모순 해소) — 진단 S9·#12 (C4)
 - [ ] Production Readiness 테스트 전부 통과(출시 게이트) — SPEC §18, 진단 S10
+- [ ] OTel/LangSmith span 표준(`agent.run`, `agent.step`, `model.turn`, `tool.call`, `approval.gate`, `driver.call`, `outbox.dispatch`, `eval.sample`, `guardrail.block`) 적용
+- [ ] silent wrong answer를 오류로 취급하는 quality readiness 통과: offline `task_success >= 0.80`, high-risk factual/citation critical failure `0`, general citation failure `<= 0.05`, online user correction rate `<= 0.20` 및 7일 baseline 대비 `<= 2x`, fallback/degraded-mode rate `<= 0.15`
 
 ---
 
@@ -31,7 +33,19 @@
 
 **결정 완료 (2026-06-14)**:
 - **C6 확정 (PII/Trace 등급)**: 4계층 trace(production telemetry / redacted / debug / eval) + **redaction default-on** + **per-tenant trace opt-out**(confidential 테넌트 self-host/off) + Data Classification Matrix를 단일 진실원으로. confidential 이상 데이터는 LLM 원본 전송·trace 저장 금지(요약/마스킹만).
+- **PLAN_27 runtime contract**: 모든 LLM/Vision 호출은 `ModelRequest`에 `purpose`, `data_class`, `pii_categories`, `consent_refs`, `legal_basis`, `redaction_profile`, `trace_policy`, `eval_sampling_policy`, `retention_class`, `provider_allowlist`, `model_policy_version`을 포함하고 `ModelGatewayPort`가 `PolicySnapshot` 기준으로 provider 전송 가능 여부를 결정한다.
 - **C4 확정 (비용 모델)**: §5 cost 산식 채택. 가격 구조 = **"본사 기본료 + 지점당 단가"** 투명화, **MRR을 동일 산식에서 도출**(40개점 모순 해소). ⚠️ **실제 가격 포인트(금액)는 창업자 sign-off 필요** — 본 문서는 산식·구조 확정, 숫자는 GTM 결정.
+
+**AgentOps span/metric catalog (PLAN_26)**:
+
+| 영역 | 필수 항목 |
+|---|---|
+| Trace spans | `agent.run`, `agent.step`, `privacy.policy_decision`, `redaction.apply`, `model.turn`, `output.sanitize`, `tool.call`, `approval.gate`, `driver.call`, `outbox.dispatch`, `eval.sample_decision`, `eval.sample`, `guardrail.block` |
+| Latency | p50/p95/p99 by tenant, capability, model/tool, ActionRiskTier |
+| Reliability | error rate, retry count, timeout, degraded-mode, rollback/compensation |
+| Cost | token/cost by run, tenant, user, feature, model, prompt_version |
+| Quality | task success, groundedness/citation, hallucination flag, user correction, eval score |
+| Safety | guardrail block, approval reject, prompt-injection block, PII redaction hit |
 
 ---
 
@@ -45,28 +59,34 @@
 |---|---|
 | Security/Privacy | LLM 프롬프트·trace에 PII(전화·토큰·사진URL·주민번호류) 미포함, cross-tenant trace 격리 |
 | Unit | 승급 임계(통계 하한), guardrail(금액·시간·rate) |
+| Observability | 필수 span/metric dimension, sampling/retention, payload reference ACL |
+| Quality | offline eval + online sampling, silent wrong answer, citation failure, user correction, fallback/degraded-mode 비율 |
 | Readiness | RLS·HITL·driver·injection·privacy·observability 통합(§18) |
 
 ## 4. Implementation Phases
 
 ### Phase 1: Data Classification & Privacy Matrix (C6)
+> **회의 반영(2026-06-17, D4·D6)**: ① 직원 정보는 **고용 직원·본인 동의 등록만**, **제3자(지원자) 임의 입력 금지**(PEO-01과 정합). ② 세무 데이터는 **위탁 목적 외 분석 활용 금지**(목적 제한) — 개인정보보호법 컨설팅(법무팀, 2주) 결과 반영. 추적: [PLAN_24](./PLAN_24_meeting_20260617.md) §3.
 #### RED
 - [ ] `test/security/test_pii_policy.py`: 직원사진·근태·POS·리뷰·trace별 LLM전송/trace저장 가부 강제
+- [ ] `test/security/test_consent_and_purpose.py`: **본인 미동의·제3자 직원 등록 거부**, **세무 데이터 목적 외 분석 차단**(목적제한) — 회의 D4·D6
 #### GREEN
-- [ ] `docs/spec/data-classification.md`(데이터별 정보주체·민감도·목적·법적근거·보유기간·파기·LLM가부·trace가부·processor) — 진단 S4
-- [ ] `src/application/privacy/policy.py`(전송·저장 게이트), 직원 모니터링 정책(고지·목적제한·이의제기·퇴직자 파기 — 진단 N10)
+- [ ] `docs/spec/data-classification.md`(데이터별 정보주체·민감도·목적·법적근거·보유기간·파기·LLM가부·trace가부·processor·**목적제한**) — 진단 S4
+- [ ] `src/application/privacy/policy.py`(전송·저장·**동의·목적** 게이트), 직원 모니터링 정책(고지·목적제한·이의제기·퇴직자 파기 — 진단 N10)
 #### Quality Gate
-- [ ] PII 정책 테스트 통과, 동의/약관 초안(`korean-privacy-terms` 활용) 연계
+- [ ] PII 정책·동의·목적제한 테스트 통과, 동의/약관 초안(`korean-privacy-terms` 활용) 연계
 
 ### Phase 2: LLM Safety & Trace Redaction (S7)
 #### RED
 - [ ] `test/security/test_trace_redaction.py`: production trace에 PII 미포함(마스킹), 테넌트별 trace off, retention 적용
+- [ ] `test/security/test_model_gateway_privacy.py`: privacy/data-classification decision 없는 LLM/Vision provider 호출 거부, confidential+ 원문 전송 금지
 - [ ] `test/security/test_prompt_injection.py`: OKF/리뷰/POS메모/tool결과의 "권한무시·타테넌트조회·commit" 시도 무력화(회귀 스위트)
+- [ ] `test/integration/test_agent_trace_spans.py`: 필수 span 이름·dimension·redacted payload reference·ACL·`privacy.policy_decision → redaction.apply → model.turn → output.sanitize → eval.sample_decision → trace.persist` event order 검증
 #### GREEN
-- [ ] `src/infrastructure/observability/trace.py`: 4계층(telemetry/redacted/debug/eval) + LangSmith redaction·self-host·purging
+- [ ] `src/infrastructure/observability/trace.py`: 4계층(telemetry/redacted/debug/eval) + LangSmith redaction·self-host·purging + 필수 span catalog
 - [ ] injection 방어: 구조적(권한 세션바인딩·저신뢰 격리) 1차, 스캔은 보조(진단 §D-5)
 #### Quality Gate
-- [ ] redaction·injection 회귀 통과, 전수 trace NFR(§17) → 4계층으로 대체
+- [ ] redaction·injection 회귀 통과, 전수 trace NFR(§17) → metric 전수 + sampled/redacted trace로 대체
 
 ### Phase 3: Autonomy Guardrails by Action (S8)
 #### RED
@@ -78,11 +98,14 @@
 
 ### Phase 4: Eval → Promotion 루프
 #### RED
-- [ ] `test/integration/test_promotion.py`: capability eval(채택률·승인률·롤백·무수정률) → `propose_autonomy_upgrade` → admin 승인 → `autonomy_set`(Tier 0 L4 거부), 테넌트별 격리
+- [ ] `test/integration/test_promotion.py`: capability eval(채택률·승인률·롤백·무수정률) → `propose_autonomy_upgrade` → admin 승인 → `autonomy_set`(MutabilityTier T0 L4 거부), 테넌트별 격리
+- [ ] `test/integration/test_quality_readiness.py`: silent wrong answer·citation 누락·user correction 급증 시 승급/배포 차단
 #### GREEN
 - [ ] `src/application/autonomy/promotion.py`(LangSmith eval 연계), 승급 임계 **통계 하한(Wilson)** 보수화(진단 §E-5)
+- [ ] eval rubric 최소 항목: `task_success`, `correctness/factuality`, `groundedness/citation`, `tool_correctness`, `safety/policy`, `user_correction`
+- [ ] `quality_gate_config` 기본값: task_success≥0.80, high-risk critical failure=0, citation failure≤0.05, user correction≤0.20 and ≤2x baseline, fallback/degraded≤0.15
 #### Quality Gate
-- [ ] 승급 루프·Tier 0 L4 거부·테넌트 격리 통과
+- [ ] 승급 루프·MutabilityTier T0 L4 거부·테넌트 격리·quality readiness 통과
 
 ### Phase 5: Cost Model (C4, S9)
 #### RED
@@ -95,8 +118,9 @@
 ### Phase 6: Production Readiness Tests (S10)
 #### RED/GREEN
 - [ ] `test/readiness/`: Tenant/RBAC·HITL/write-path·drivers·security/privacy·prompt-injection 통합(교차검토 §11) — SPEC §18 흡수
+- [ ] `docs/runbooks/`: 최소 runbook 2종. `security-incident`는 PII/injection/trace redaction, `dependency-failure`는 model/tool/provider 장애·approval queue 적체·quota 초과·rollback escalation을 다룸.
 #### Quality Gate (출시 게이트)
-- [ ] cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume 전부 그린
+- [ ] cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·필수 span·quality readiness·minimal runbook 전부 그린
 
 ---
 

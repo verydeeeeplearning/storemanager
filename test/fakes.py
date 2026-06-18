@@ -2,7 +2,8 @@
 
 목적:
   1) 하네스 self-check가 '테스트 로직'을 실제로 검증할 수 있게 한다(실제 src 없이도 green).
-  2) 실제 어댑터(src/infrastructure)가 생기면 conftest 픽스처만 그쪽으로 교체한다(Clean Arch 의존성 역전).
+  2) 실제 어댑터(src/infrastructure)가 생기면 conftest 픽스처만 그쪽으로 교체한다
+     (Clean Arch 의존성 역전).
 
 페이크는 계약의 **불변식**(테넌트 격리·write-path 상태머신·승인 role 재검증)을 인코딩한다.
 실제 RLS/DB 강제와 동치는 아니지만, 테스트가 검사하는 '행위 명세'를 표현한다.
@@ -59,7 +60,9 @@ class InMemoryStateRepository:
     def insert(self, entity: str, row: dict, scope: FakeTenantScope) -> dict:
         # WITH CHECK 동치: 다른 테넌트로 삽입 금지
         if row.get("tenant_id") not in (None, scope.tenant_id):
-            raise CrossTenantAccess(f"insert tenant_id={row.get('tenant_id')} != scope {scope.tenant_id}")
+            raise CrossTenantAccess(
+                f"insert tenant_id={row.get('tenant_id')} != scope {scope.tenant_id}"
+            )
         stored = {**row, "tenant_id": row.get("tenant_id", scope.tenant_id), "_entity": entity}
         self.rows.append(stored)
         return stored

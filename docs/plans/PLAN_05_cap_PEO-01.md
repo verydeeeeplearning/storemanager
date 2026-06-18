@@ -7,6 +7,10 @@
 **SPEC**: §8.2 (PEO-01) · **MVP**(페인포인트 1위 인력관리) · C2 확정: 포함
 
 > **범위 경계**: 본 문서는 **스케줄 생성 + 근로기준법 *제약 체크*** 까지. 정확한 급여·4대보험 *계산*(PEO-02)은 MVP 제외(별도). 제약 룰도 PLAN_01의 룰엔진 2-레이어(코드+한도테이블 / 법제처 근거) 원칙을 따른다(리서치 §10.3).
+>
+> **회의 반영(2026-06-17)** — 추적: [PLAN_24](./PLAN_24_meeting_20260617.md) §3 D5·D6:
+> - **현장제약 수용(CSF 3)**: AI 제안 스케줄을 현장에서 그대로 실행 못함(직원 생계상 더 많은 시간 요구). → 기본 자율성은 **의견 제공(L1)**, 확정은 사람(L2). **직원별 가중치·선호도를 입력받아 생성 알고리즘을 동적 조정**.
+> - **직원 정보(CSF 2, 개인정보보호법)**: **고용된 직원만**, **본인 동의 후** 등록. **제3자(지원자) 정보를 사장이 임의 입력 금지**.
 
 ---
 
@@ -18,7 +22,9 @@
 ### 0.2 Success Criteria
 - [ ] 생성 스케줄 **근로기준법 위반 0건** (`MUST`, 제약 룰엔진 결정적) — SPEC §8.2
 - [ ] 충돌(중복 배정·휴게 미준수) 자동 감지·경고
-- [ ] 확정 전 사람 승인 필수(L2 이하), cross-tenant 스케줄 누출 0
+- [ ] 확정 전 사람 승인 필수(**기본 L1 의견제공**, 확정 L2), cross-tenant 스케줄 누출 0
+- [ ] **직원별 가중치·선호도 입력 → 생성 알고리즘 동적 조정**(현장제약 수용) — 회의 D5
+- [ ] **직원 본인 동의 등록 + 제3자 임의 입력 차단**(개인정보보호법) — 회의 D6
 - [ ] 인력 부족 시 미충족 슬롯 명시 + 대체 추천
 - [ ] 제약 위반 시 LLM 추정으로 대체 금지(룰엔진 실패 → 사람 입력 요청) — SPEC §14.2
 
@@ -27,8 +33,8 @@
 ## 1. Architecture Decisions
 | Layer | Components |
 |---|---|
-| Domain | `Shift`·`Availability`·`StaffingDemand` 엔티티, **근로기준법 제약 규칙(결정적)**: 주52h·휴게·연속근무·야간 (코드+한도 테이블 `effective_from`) |
-| Application | `GenerateSchedule`·`DetectConflict`·`SuggestSubstitute` 유스케이스 |
+| Domain | `Shift`·`Availability`·`StaffPreference`(가중치·선호도)·`StaffingDemand` 엔티티, **근로기준법 제약 규칙(결정적)**: 주52h·휴게·연속근무·야간 (코드+한도 테이블 `effective_from`) |
+| Application | `GenerateSchedule`(가중치 반영)·`DetectConflict`·`SuggestSubstitute` 유스케이스 |
 | Infrastructure | `shifts` repo(RLS), OKF 매장규칙, POS(피크, Phase 2)/USER-INPUT, notify, 법제처→OKF RuleReference(근거) |
 
 **Key**: 제약 체크는 **결정적 코드**(LLM 아님), 한도·요율은 테이블 버전관리, 근로기준법 조문은 OKF RuleReference(근거·면책). 스케줄 *생성*은 제약 만족 탐색(최적화/휴리스틱) + 사람 확정.
@@ -59,27 +65,28 @@
 #### Quality Gate
 - [ ] 단위 ≥90%, 위반 0건, 도메인 외부 import 0, 한도 테이블 버전관리
 
-### Phase 2: 입력 수집
+### Phase 2: 입력 수집 (가용시간 + 가중치·선호도 + 동의)
 #### RED
-- [ ] `test/integration/test_schedule_input.py`: 가용시간(USER-INPUT)·피크(POS/입력)·매장규칙(OKF) 수집, 결측 시 degrade
+- [ ] `test/integration/test_schedule_input.py`: 가용시간(USER-INPUT)·**직원별 가중치·선호도**·피크(POS/입력)·매장규칙(OKF) 수집, 결측 시 degrade
+- [ ] `test/security/test_staff_consent.py`: **고용 직원만·본인 동의 플래그 필수** 등록, **제3자/미동의 입력 거부**(개인정보보호법) — 회의 D6
 #### GREEN
-- [ ] `src/application/use_cases/collect_scheduling_input.py`
+- [ ] `src/application/use_cases/collect_scheduling_input.py`(가중치·선호도 포함), `register_staff.py`(동의 게이트)
 #### Quality Gate
-- [ ] 입력 수집·결측 처리 통과
+- [ ] 입력 수집·결측 처리 통과, **미동의/제3자 등록 거부 검증**
 
-### Phase 3: 스케줄 생성 (제약 충족, L2 draft)
+### Phase 3: 스케줄 생성 (제약 충족, 기본 L1 의견제공 → L2 확정)
 #### RED
-- [ ] `test/integration/test_generate_schedule.py`: 제약 충족 `Shift[]` draft, 인력부족 시 미충족 슬롯 명시, 룰엔진 입력 부족 시 사람 요청(LLM 추정 금지)
+- [ ] `test/integration/test_generate_schedule.py`: 제약 충족 `Shift[]` draft, **직원별 가중치·선호도 반영(동적 조정)**, 인력부족 시 미충족 슬롯 명시, 룰엔진 입력 부족 시 사람 요청(LLM 추정 금지)
 #### GREEN
-- [ ] `src/application/use_cases/generate_schedule.py`(`schedule_generate`, autonomy L2), 대체 인력 추천
+- [ ] `src/application/use_cases/generate_schedule.py`(`schedule_draft_generate`, **기본 autonomy L1/R2 의견제공**, 가중치 반영 휴리스틱), 대체 인력 추천
 #### Quality Gate
-- [ ] 위반 0·충돌 경고·미충족 명시, 룰엔진 실패 fallback(SPEC §14.2)
+- [ ] 위반 0·충돌 경고·미충족 명시, 가중치 반영 확인, 룰엔진 실패 fallback(SPEC §14.2)
 
 ### Phase 4: 확정 + 공유
 #### RED
-- [ ] `test/integration/test_confirm_schedule.py`: 1-click 확정(L2, store_mgr+ 권한) → `notify_send` 직원 모바일웹, audit
+- [ ] `test/integration/test_confirm_schedule.py`: `schedule_confirm` 1-click 확정(L2/R3, store_mgr+ approval) → `notify_send` outbox notify 직원 모바일웹, audit
 #### GREEN
-- [ ] `src/application/use_cases/confirm_schedule.py`
+- [ ] `src/application/use_cases/confirm_schedule.py`(`schedule_confirm`, Shift commit + outbox notify)
 #### Quality Gate
 - [ ] 확정 전 사람 승인 강제, 권한·audit·cross-tenant 통과 ([Phase 2: 카카오 발송])
 
@@ -108,6 +115,7 @@ Rollback: 자동 생성 비활성 → 수동 스케줄 입력 + 제약 체크만
 ## 7. Notes
 - 제약 *체크*(MVP)와 급여 *계산*(PEO-02, 후속) 경계 명확.
 - 제약 룰도 2-레이어: 코드+한도테이블 / 법제처 근거.
+- 회의 반영(2026-06-17): 효율(AI 최적해) vs 현장(생계상 더 많은 시간 요구)의 gap을 **가중치·선호도 + L1 의견제공**으로 흡수. 직원 동의·제3자 금지는 PLAN_06 PII 매트릭스와 정합.
 
 ---
 *내 가게 매니저 · PLAN_05 PEO-01 · 2026-06-14*

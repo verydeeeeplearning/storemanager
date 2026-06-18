@@ -1,7 +1,7 @@
 # AGENTS.md
 
 > 이 레포의 코딩 에이전트(Claude Code / Codex) 공통 지침. Claude Code는 CLAUDE.md(→ 본 파일 import)로 읽는다.
-> 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + `backend/TESTING.md`(Agent Kernel).
+> 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + 루트 `TESTING.md`(Agent Kernel).
 
 ## 프로젝트 개요
 - 제품: **내 가게 매니저 (Store OS)** — LangGraph+deepagents 커널 위의 자영업 운영 OS. 상세: `docs/specs/`, `docs/plans/`.

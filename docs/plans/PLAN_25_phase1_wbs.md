@@ -1,0 +1,304 @@
+# Phase 1 WBS & 주차별 To-Do — PLAN_25
+
+**My Shop Manager · Phase 1(MVP) 실행 분할구조(WBS) + 13주 일정**
+
+| 항목 | 내용 |
+|---|---|
+| 문서 | Phase 1 WBS + 주차별 To-Do-List (실행 계획 단일 진실원) |
+| 상태 | Planned — 착수 대기 |
+| 작성일 | 2026-06-17 |
+| 범위 | PLAN_01(기반)·02(드라이버)·03(EXE-01)·04(MON-03)·05(PEO-01)·05B(MON-02)·06(크로스커팅)·27(P0 runtime contract gate) |
+| 회의 반영 | [PLAN_24](./PLAN_24_meeting_20260617.md) (가중치/L1·파킹통장·API primary+월 보조 크롤링·동의·테스트베드) |
+| 가정 | **개발 2 FTE(민수+태환)** + **비즈 1(동건, 비개발)**. 노력=이상 dev-day. 각 작업은 RED→GREEN→REFACTOR+품질게이트 포함. |
+
+> **MVP 4개** = EXE-01(매뉴얼인증) · PEO-01(스케줄러) · MON-02(순마진) · MON-03(지원금). 세무(MON-01)·마케팅(GRO)은 Phase 2.
+> 캘린더 재스케일: `주수 ≈ 총 critical-path / 개발 FTE`. 개발 1 FTE로 줄면 ~20주, 3으로 늘면 ~9주.
+
+## P0 실행 게이트 — PLAN_27 선행 보정
+
+Phase 1 capability 병렬 착수(W3/W4/W5/W6)는 **PLAN_27 Tasks 1-5 acceptance gates green** 이후에만 OPEN한다.
+
+- Task 1: durable run state machine + HITL resume nonce/CAS.
+- Task 2: all-tool `ToolPolicyGateway` syscall boundary.
+- Task 3: approval/outbox atomicity.
+- Task 4: `ModelGatewayPort` privacy decision + `PolicySnapshot`.
+- Task 5: C5 backend-mediated GUC/JWT boundary consistency.
+
+`PLAN_27`은 선택 overlay가 아니라 `PLAN_01/06/25`의 P0 correction gate다. W1.1 포트 계약과 W7.6 readiness gate는 이 보정이 반영되지 않으면 통과할 수 없다.
+
+---
+
+## 0. 팀 역할 & 트랙 (RACI)
+
+| 인물 | 역할 | 담당 트랙 | Phase 1 핵심 책임 |
+|---|---|---|---|
+| **김민수** | Main SW Engineer | **P** (Platform/앱) | 기반 인프라(RLS·Identity·RBAC·Outbox), 드라이버 전체, 캡 앱레이어/repo, 결정적 도메인(순마진·제약룰 계산), 마이그레이션·trace/cost 인프라 |
+| **김태환(나)** | AI 시스템 설계 | **A** (AI/Agent) | Agent Kernel(LangGraph·HITL resume), OKF 지식레이어, LLM 판정(Vision)·지원금 매칭/초안, 룰엔진 *설계*, 스케줄 생성 알고리즘·가중치, autonomy/guardrails, prompt injection 방어, eval→promotion. *민수와 도메인/아키텍처 일부 겹침* |
+| **황동건** | 비즈/GTM | **B** (Biz, 비개발) | 법률 검토 소통(세무사법·삼쩜삼·개인정보), 세무 인력/외부업체 섭외, 마케팅 재정의, **고객사(서리단·청솔로) 소통·파일럿 온보딩**, 피드백 수렴 |
+
+> **분업 원칙**: 민수=플랫폼/결정적 코드, 태환=에이전트/LLM/지식/룰설계. **겹치는 도메인·아키텍처 결정은 둘이 페어**(특히 W1.1 포트 계약, W5.1 제약룰 코드↔설계 경계). 동건은 개발 비차단 병렬 트랙.
+
+---
+
+## 1. WBS (Work Breakdown Structure)
+
+> ID 규약: `Wx.y` = 워크패키지 x의 y번째 작업(각 PLAN의 Phase에 1:1 대응). E=이상 개발일.
+
+### W0. 법률·비즈 트랙 (비개발, 병렬 — 회의 §8 액션아이템) · 👤 주로 동건(B), 태환(기술 리서치)
+| ID | 작업 | 담당 | 기한 | 산출물 |
+|---|---|---|---|---|
+| W0.1 | 삼쩜삼 위임구조 벤치마크 | 동건(+태환 AI경계) | 1주 | PLAN_20·24 반영 |
+| W0.2 | 정부 지원금 API 리서치 | **태환**(기술) | 1주 | PLAN_04 수집 설계 확정 |
+| W0.3 | 마케팅 기능 재정의 | 동건 | 익일 | PLAN_07 §8 / PLAN_24 갱신 |
+| W0.4 | 개인정보보호법 컨설팅(직원 동의·목적제한) | 동건(법무 소통) | 2주 | PLAN_06 PII 정책 입력 |
+| W0.5 | 세무사법 검토 + 세무 인력 섭외 | 동건(섭외/소통)+태환(AI 보조경계) | 2-3주 | **Phase 2(MON-01) 착수 게이트** |
+| W0.6 | Supabase 리전(국외이전)·LangSmith 프로젝트 셋업 | 민수 | 1주 | 개발 환경 |
+
+> W0.4는 **W7(PII 매트릭스) 입력**, W0.5는 Phase 2 전제(이번 Phase 비차단), W0.2는 **W4(MON-03 기업마당 API/보조 크롤링) 입력**.
+
+### W1. 기반 Foundation (PLAN_01) — critical path, 선행 단독 · 👤 주로 민수(P), 태환(A): W1.4·W1.7
+| ID | 작업(Phase) | 담당 | E |
+|---|---|---|---|
+| W1.1 | 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`) | 민수+태환(페어) | 3 |
+| W1.2 | State Plane — 멀티테넌시·RLS·복합FK 스키마 (C5 GUC) | 민수 | 4 |
+| W1.3 | Runtime Identity — actor/tenant 주입·권한상승 차단 | 민수 | 2 |
+| W1.4 | Agent Kernel 스켈레톤 — LangGraph graph·Postgres checkpointer·HITL resume | **태환** | 5 |
+| W1.5 | Write-path + Approval + RBAC 매트릭스 | 민수(+태환 autonomy 게이트) | 4 |
+| W1.6 | Durable Execution / Outbox / Idempotency | 민수 | 3 |
+| W1.7 | OKF thin adapter (search/view/propose·validate·RuleReference) | **태환** | 3 |
+| | **소계** | | **24** |
+
+### W2. 드라이버 Drivers (PLAN_02) — 계약 후 병렬 · 👤 주로 민수(P), 태환(A): Vision·법제처→OKF
+| ID | 작업(Phase) | 담당 | E |
+|---|---|---|---|
+| W2.1 | 드라이버 공통 베이스 (DriverError·캐시·rate-limit·raw/normalized·idempotency·per_tool_timeout·trace hook) | 민수 | 2 |
+| W2.2 | 모바일웹 업로드 + Vision (`ModelGatewayPort` 경유, sha256·서버 captured_at·signed URL) → EXE-01 | 민수(업로드)+**태환**(Vision) | 4 |
+| W2.3 | 기업마당 지원사업 API (일배치/TTL + 월 1회 보조 크롤링 설계) → MON-03 | 민수 | 3 |
+| W2.4 | 소진공 상권 + 기상청 + 법제처(→OKF RuleReference) | 민수(+**태환** 법제처→OKF) | 3 |
+| W2.5 | notify_send(인앱/매직링크) + 카카오·POS Phase 2 stub | 민수 | 2 |
+| | **소계** | | **14** |
+
+### W3. EXE-01 매뉴얼 디지털화 + 사진 인증 (PLAN_03) · 👤 민수(앱)+태환(판정/Learn)
+| ID | 작업(Phase) | 담당 | E |
+|---|---|---|---|
+| W3.1 | 매뉴얼 정의 도메인 + OKF Manual | 태환(OKF)+민수(도메인) | 2 |
+| W3.2 | 사진 업로드 수신 + 무결성(append-only) | 민수 | 3 |
+| W3.3 | 이행 판정 (Vision, L3 게이트) | **태환** | 3 |
+| W3.4 | 미완료 알림 + 매뉴얼 배포(L2) | 민수 | 3 |
+| W3.5 | Learn 루프 + E2E (반복 미이행 → skill 개선 propose) | **태환** | 3 |
+| | **소계** | | **14** |
+
+### W4. MON-03 지원금 헌터 (PLAN_04) — 회의 D8(API primary·월 보조 크롤링·차별화) · 👤 민수(수집/앱)+태환(매칭/초안/Learn)
+| ID | 작업(Phase) | 담당 | E |
+|---|---|---|---|
+| W4.1 | 지원금 도메인 + 매칭 규칙(업종·지역·매출·마감임박) | 태환(+민수 도메인) | 2 |
+| W4.2 | 기업마당 수집·정규화·적재 (**Bizinfo daily primary/K-Startup secondary** + 소진공/지자체 월 보조 크롤링) | 민수 | 3 |
+| W4.3 | 매칭 + 신청서 초안 (L1 고정) | **태환** | 3 |
+| W4.4 | 마감 알림(D-7/D-3) + **T3 자동제출 차단 침투** | 민수(알림)+**태환**(T3) | 2 |
+| W4.5 | Learn 루프 + E2E (업종별 매칭 개선 propose) | **태환** | 2 |
+| | **소계** | | **12** |
+
+### W5. PEO-01 AI 스케줄러 (PLAN_05) — 회의 D5·D6(가중치/L1·동의) · 👤 태환(룰설계/생성)+민수(룰코드/앱)
+| ID | 작업(Phase) | 담당 | E |
+|---|---|---|---|
+| W5.1 | 스케줄 도메인 + **근로기준법 제약 룰(결정적, 위반 0)** | **태환**(설계)+민수(코드) 페어 | 4 |
+| W5.2 | 입력 수집 (가용시간 + **가중치·선호도** + **본인 동의·제3자 차단**) | 민수 | 3 |
+| W5.3 | 스케줄 생성 (**기본 L1 의견제공**, 가중치 동적조정) | **태환** | 4 |
+| W5.4 | 확정(L2) + 직원 모바일웹 공유 | 민수 | 2 |
+| W5.5 | Learn 루프 + E2E (작성시간 절감 telemetry) | **태환** | 2 |
+| | **소계** | | **15** |
+
+### W6. MON-02 순마진 계산기 (PLAN_05B) — 회의 D7(파킹통장) · 👤 민수(결정적 계산, 외부의존 0)
+| ID | 작업(Phase) | 담당 | E |
+|---|---|---|---|
+| W6.1 | 마진 도메인 (결정적 계산 VO) | 민수 | 2 |
+| W6.2 | 원가/판매량 입력 (레시피 BOM, POS 옵션) | 민수 | 2 |
+| W6.3 | 실시간 순마진 + 로스 경보 + **파킹통장 적립액 리포트** | 민수 | 3 |
+| W6.4 | 연계 신호(§7.6) + E2E | 민수(+태환 신호→인텔리전스) | 2 |
+| | **소계** | | **9** |
+
+### W7. 크로스커팅 (PLAN_06) — 상시 병행 + 출시 게이트 · 👤 태환(AI안전/eval)+민수(인프라/cost)
+| ID | 작업(Phase) | 담당 | E |
+|---|---|---|---|
+| W7.1 | Data Classification & Privacy Matrix (**동의·목적제한** — W0.4 입력) | 민수(게이트)+동건(정책/약관) | 3 |
+| W7.2 | LLM Safety & Trace Redaction + prompt injection 회귀 + 필수 span catalog | **태환**(injection)+민수(trace 인프라) | 3 |
+| W7.3 | Autonomy Guardrails (kill switch·금액cap·야간발송·shadow) | **태환** | 2 |
+| W7.4 | Eval→Promotion 루프 (Phase 1=scaffolding, quality readiness·version registry hook) | **태환** | 2 |
+| W7.5 | Cost Model (산식↔가격표 정합) | 민수(+동건 GTM 가격) | 2 |
+| W7.6 | **Production Readiness Tests (출시 게이트: run identity·Model/Tool Gateway·R3/R4·trace·runbook)** | 민수+태환(공동) | 3 |
+| | **소계** | | **15** |
+
+### W8A. Phase 1 Presentation 최소 표면 (PLAN_23 Phase 1 subsection) · 👤 민수(웹)+태환(HITL/AgentOps DTO)
+| ID | 작업(Phase) | 담당 | E |
+|---|---|---|---|
+| W8A.1 | login/auth landing + 테스트 세션 endpoint 계약 표시 | 민수 | 1 |
+| W8A.2 | approval queue/HITL action UI(approve/edit/reject) + resume DTO | 민수+태환 | 2 |
+| W8A.3 | MVP 4개 대시보드 카드(EXE-01/MON-02/MON-03/PEO-01) + capability DTO 매퍼 | 민수 | 3 |
+| W8A.4 | 최소 run status 패널(`run_id`·`trace_id`·`termination_reason`·cost/quality summary) | 태환+민수 | 2 |
+| | **소계** | | **8** |
+
+Phase 1 포함 범위는 위 네 항목으로 고정한다. **RN 앱, full AgentOps registry/quota/control-plane, canary UI, tenant onboarding UI, connector credential UI**는 Phase 2/PLAN_23 full scope로 보류한다.
+
+### W8. 테스트베드 파일럿 (회의 §7) · 👤 동건(고객사 소통/온보딩)+민수·태환(배포/대응)
+| ID | 작업 | 담당 | E |
+|---|---|---|---|
+| W8.1 | 서리단 3호점 오픈 배포 + 청솔로 커피 파일럿 | 동건(온보딩)+민수·태환(배포) | 3 |
+| W8.2 | 김태환 본인 점포 MVP 테스트 + 피드백 수렴 | 태환+동건(피드백) | 2 |
+| | **소계** | | **5** |
+
+**총 노력 ≈ 116 dev-day** (W1~W8 + W8A). critical path = W1(24) + PLAN_27 P0 gate → W2 일부 → 캡(W3~W6 병렬) + W8A 최소 Presentation → W7.6 게이트 → W8.
+
+---
+
+## 2. 종속 그래프 (요약)
+
+```
+W1.1 포트계약 + PLAN_27 Tasks 1-5 P0 gate ──┬────────┐
+   │           ▼                              ▼
+   ▼      W2 드라이버(베이스→업로드/기업마당/…)   (계약 후 병렬 시작)
+W1.2 RLS                                       │
+W1.3 Identity                                  │
+W1.4 Kernel/HITL ─── 기반 핵심 완료 ───────────┤
+W1.5 RBAC                                       │
+W1.6 Outbox/Approval atomicity                  │
+W1.7 OKF ──────────────────────────────────────┘
+PLAN_27 P0 gate PASS ──────────────────────────┘
+        │  (기반 + 각 드라이버 준비 후)
+        ▼
+   ┌────────┬────────┬────────┬────────┐
+   ▼        ▼        ▼        ▼
+ W3 EXE-01  W6 MON-02  W4 MON-03  W5 PEO-01   ← MVP 4개 병렬(capability gate OPEN)
+   └────────┴────────┴────────┴────────┘
+        │
+        ▼
+  W8A Phase 1 Presentation 최소 표면(승인 UI·대시보드 카드·run status)
+        │
+        ▼
+  W7 크로스커팅(상시) → W7.6 출시 게이트(전 캡 머지 전 필수)
+        │
+        ▼
+  W8 테스트베드 파일럿(서리단/청솔로)
+```
+
+종속 핵심:
+- **W2.2 업로드/Vision → W3(EXE-01)**, **W2.3 기업마당 → W4(MON-03)**.
+- **W6 MON-02**는 외부의존 0 → 기반만 끝나면 가장 먼저 착수 가능(빠른 win).
+- **W5.1 제약룰**은 법제처 근거(W2.4) + 한도 테이블 필요.
+- **W7.1 PII**는 W0.4(개인정보 컨설팅) + W5.2(직원 동의) 정합.
+
+---
+
+## 3. 주차별 To-Do-List (13주)
+
+> 담당: **[민수]**=Platform/앱 · **[태환]**=AI/Agent · **[동건]**=Biz/GTM(비개발). 민수·태환은 매주 병렬 진행.
+> 초반(W1~W5) 태환은 기반 기여(커널·OKF)가 적은 주에 **AI 설계 선작업**(agent graph·eval 프레임·프롬프트·룰/guardrail 설계)을 당겨 밸런싱.
+
+### W1 (06/18~) — 킥오프 + 포트 계약
+- [ ] [민수+태환] W1.1 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`, 전원 unblock, 페어)
+- [ ] [민수] W0.6 Supabase 리전·LangSmith·deps 핀
+- [ ] [태환] AI 설계 선작업: agent graph/노드·eval 데이터셋 골격·Vision 체크리스트 프롬프트 초안
+- [ ] [동건] W0.3 마케팅 재정의(익일) / W0.1 삼쩜삼 / W0.2는 태환과 협업
+- 게이트: 도메인 외부 import 0, 포트 mypy 0, provider 직접 호출 0, tool gateway 우회 0
+
+### W2 — State Plane + 드라이버 베이스
+- [ ] [민수] W1.2 RLS·복합FK 스키마(C5 GUC)
+- [ ] [태환] W2.1 드라이버 공통 베이스(또는 민수와 분담) + OKF 스키마/RuleReference 설계
+- [ ] [태환] W0.2 지원금 API 리서치 → PLAN_04 수집설계 확정
+- [ ] [동건] W0.4 개인정보 컨설팅 착수
+- 게이트: cross-tenant 0(RLS), GUC 풀링 누수 0, driver `per_tool_timeout`/degraded-mode 테스트 통과
+
+### W3 — Identity + Kernel 착수 + 업로드/Vision
+- [ ] [민수] W1.3 Identity(권한상승 차단) + W2.2 업로드(무결성)
+- [ ] [태환] W1.4 Kernel 착수(LangGraph graph) + W2.2 Vision 판정
+- 게이트: 권한상승 침투 통과, 업로드 해시·서버시각·tenant 격리
+
+### W4 — Kernel/HITL 완료 + RBAC + 기업마당
+- [ ] [태환] W1.4 HITL resume 완료(+민수 autonomy 게이트 협업)
+- [ ] [민수] W1.5 Write-path/RBAC + W2.3 기업마당(API 일배치/TTL + 월 보조 크롤링 설계)
+- [ ] [민수] W7.1 PII 매트릭스 착수(W0.4 입력) / [동건] 정책·약관 초안
+- 게이트: HITL 재시작 resume, RBAC 매트릭스(agent=propose만)
+
+### W5 — Outbox + OKF + 나머지 드라이버 → 기반 완료
+- [ ] [민수] W1.6 Outbox/idempotency + approval/outbox atomicity + W2.5 notify+stub
+- [ ] [태환] W1.7 OKF adapter + W2.4 법제처→OKF (민수: 소진공/기상청)
+- 게이트: idempotency 중복 0, OKF 포트 격리, **PLAN_27 Tasks 1-5 acceptance gates green** → **capability 병렬 gate OPEN**
+
+### W6 — 캡 착수: MON-02(외부의존 0) + EXE-01
+- [ ] [민수] W6.1 마진 도메인 / W6.2 입력 + W3.2 캡처·무결성
+- [ ] [태환] W3.1 매뉴얼 도메인+OKF + W7.2 prompt injection 회귀
+- 게이트: 마진 결정적 계산 ≥90%, 사진 append-only
+
+### W7 — EXE-01 판정 + MON-02 계산/파킹 + MON-03 착수
+- [ ] [민수] W6.3 순마진+로스+**파킹통장 적립 리포트**
+- [ ] [태환] W3.3 이행 판정(Vision L3) + W4.1 지원금 도메인/매칭
+- 게이트: 판정 audit·롤백, 파킹 산식 MON-01과 단일 소스
+
+### W8 — EXE-01 알림/배포 + MON-02 완료 + MON-03 수집 + PEO-01 착수
+- [ ] [민수] W3.4 미완료 알림/배포 + W6.4 연계신호+E2E → **MON-02 완료** + W4.2 수집(API 일배치/TTL+월 보조 크롤링)
+- [ ] [태환] W5.1 근로기준법 제약룰(설계, 위반 0) + W7.3 Autonomy Guardrails
+- 게이트: 연계신호 발행, 제약룰 케이스표 위반 0
+
+### W9 — PEO-01 핵심 + MON-03 매칭
+- [ ] [민수] W5.2 입력(가중치+**동의/제3자 차단**)
+- [ ] [태환] W5.3 생성(**L1 의견제공**, 가중치 동적조정) + W4.3 매칭+초안(L1)
+- 게이트: 미동의/제3자 등록 거부, 가중치 반영 확인
+
+### W10 — 캡 마무리 1
+- [ ] [민수] W5.4 확정/공유 + W7.5 Cost Model(+동건 GTM 가격)
+- [ ] [태환] W3.5 EXE-01 Learn/E2E → **EXE-01 완료** + W4.4 T3 자동제출 차단 침투
+- [ ] [민수+태환] W8A.1~2 login/auth landing + approval queue/HITL action UI 착수
+- 게이트: 자동제출 0건(침투), EXE-01 루프 닫힘
+
+### W11 — 캡 마무리 2 + promotion scaffolding
+- [ ] [태환] W5.5 PEO-01 Learn/E2E → **PEO-01 완료** + W4.5 MON-03 Learn/E2E → **MON-03 완료** + W7.4 Eval→Promotion scaffolding
+- [ ] [민수+태환] W8A.3~4 MVP 대시보드 카드 + 최소 run status 패널 완료
+- [ ] [민수] 캡 앱레이어 정리·리팩터·통합 테스트 보강
+- 게이트: 4개 캡 운영 루프 전부 닫힘
+
+### W12 — 출시 게이트 (Production Readiness)
+- [ ] [민수+태환] W7.6 Readiness 통합 테스트 — cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·ModelGateway·ToolPolicyGateway·ActionRiskTier·필수 span·minimal runbook **전부 그린**
+- [ ] 보안 회귀(injection)·`pytest -m readiness`·`pytest -m security` 그린
+- 게이트: **출시 게이트 통과 = 머지 허용**
+
+### W13 — 테스트베드 파일럿 + 버퍼
+- [ ] [동건] W8.1 서리단 3호점·청솔로 온보딩 / [민수·태환] 파일럿 배포·대응
+- [ ] [태환+동건] W8.2 김태환 본인 점포 MVP 테스트, 피드백 수렴
+- [ ] 버그 수정·버퍼, Phase 2 전환 트리거(청솔로 40개점) 점검
+
+---
+
+## 4. 마일스톤
+
+| MS | 시점 | 정의 |
+|---|---|---|
+| M1 포트 계약 확정 | W1말 | capability·드라이버 의존 표면 동결 |
+| M2 기반 완료 | W5말 | RLS·Kernel·RBAC·Outbox·OKF + PLAN_27 Tasks 1-5, capability gate OPEN |
+| M3 첫 캡 완료(MON-02) | W8말 | 외부의존 0 빠른 win |
+| M4 MVP 4개 완료 | W11말 | EXE-01·MON-02·MON-03·PEO-01 루프 닫힘 |
+| M5 출시 게이트 통과 | W12말 | Readiness 전 항목 그린 |
+| M6 파일럿 라이브 | W13말 | 서리단·청솔로 실사용 |
+
+---
+
+## 5. 리스크 (일정 관점)
+
+| Risk | 영향 | 완화 |
+|---|---|---|
+| 기반(W1) 지연 → 전 캡 지연 (민수 critical path) | 높음 | 포트 계약(W1.1) 최우선 동결, 캡은 계약에만 의존 |
+| **Kernel/HITL(W1.4)이 critical path인데 태환 단독** | 높음 | 5d 버퍼, deepagents 버전 핀·thin wrapper, W1.1 페어로 조기 정렬, 민수 백업 가능하게 설계공유 |
+| **AI 트랙(판정·매칭·룰·guardrail·eval)이 태환에 집중** = 단일 병목 | 높음 | 태환이 W1~W5 AI 설계 선작업으로 분산, 결정적 부분(룰 코드·도메인)은 민수로 위임, LLM 판단부만 태환 |
+| 태환이 AI 설계+일부 비즈(삼쩜삼·세무경계) 겸임 | 중 | 비즈 소프트워크는 동건 주도, 태환은 기술 경계만 검토 |
+| 개인정보 컨설팅(W0.4) 지연 → W7.1 | 중 | PII 매트릭스 골격 민수 선작성, 정책 값만 동건 통해 후반영 |
+| Vision 판정 품질 | 중 | confidence 임계·invalid 재요청·L3 사람검토 |
+
+---
+
+## 6. Notes
+- 각 `Wx.y`는 해당 PLAN의 Phase와 1:1 — 상세 RED/GREEN/게이트는 원 PLAN 참조(단일 진실원).
+- 회의 반영 항목(가중치/L1·파킹통장·API primary+월 보조 크롤링·동의·테스트베드)은 [PLAN_24](./PLAN_24_meeting_20260617.md)에서 추적.
+- PLAN_26/27 AgentOps/runtime 항목은 기존 W1/W2/W7/W12의 계약·게이트와 W8A 최소 Presentation 표면으로 흡수했다.
+- 캘린더는 추정치 — 실제 속도(velocity) 2주 측정 후 W2 말에 재보정 권장.
+
+---
+
+*내 가게 매니저 · PLAN_25 Phase 1 WBS & 일정 · 2026-06-17*

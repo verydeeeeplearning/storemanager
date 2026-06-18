@@ -6,7 +6,7 @@
   "scripts": {
     "e2e:test": "playwright test",
     "e2e:test:burn": "playwright test --repeat-each=5",
-    "e2e:selftest": "playwright test e2e/selftest",
+    "e2e:selftest": "node e2e/selftest/run-selftest.cjs",
     "e2e:install": "playwright install --with-deps chromium",
     "e2e:report": "playwright show-report"
   },

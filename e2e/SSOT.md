@@ -2,7 +2,7 @@
 
 > 웹 E2E 테스트 운영·작성 규칙의 단일 출처. Claude Code와 Codex가 공유한다.
 > P2(Elicit) 답변(`harness.config.yaml`) + 운영 정책을 인코딩한다. 변경 시 여기부터 갱신한다.
-> 백엔드 Agent Kernel 테스트 규칙은 `backend/TESTING.md`.
+> 백엔드 Agent Kernel 테스트 규칙은 루트 `TESTING.md`.
 
 ## 0. 현재 상태 (중요)
 - **앱 코드 미구현(기획 단계).** 지금 도는 것은 `e2e/selftest`(공개 데모 앱 스모크)뿐이다 — "킷이 살아있다" 증명용.
@@ -12,20 +12,21 @@
 ## 1. 무엇을 테스트하는가 (Critical User Flows)
 | id | 이름 | 시작 | 설명 |
 |---|---|---|---|
-| login | 매직링크 로그인 | /login | 사용자가 로그인하여 대시보드에 도달 |
+| login | 매직링크 로그인 | /login | 인증 prerequisite/smoke: 사용자가 로그인하여 대시보드에 도달 |
 | exe-01-manual-check | EXE-01 매뉴얼 사진 인증 | /m/check | 모바일웹 사진 업로드 → 체크리스트 이행 판정 → 관리자 대시보드 반영 |
+| mon-02-margin | MON-02 순마진 계산기 | /margin | 원가·판매량 입력 → 순마진/로스/파킹통장 적립액 리포트 표시 |
 | mon-03-grant-hunter | MON-03 지원금 헌터 | /grants | 지원사업 매칭 목록 → 신청서 초안. **자동 제출 금지(T3)** |
 | peo-01-scheduler | PEO-01 AI 스케줄러 | /schedule | 근무 스케줄 생성 → 근로기준법 위반 0건 → 1-click 확정(L2) |
 
 - 원칙: 모든 분기·기능이 아니라, 실패 시 매출/데이터/신뢰가 깨지는 **핵심 경로**만.
-- 이 4개는 Phase 1 MVP(SPEC §19). 자율성 게이트·룰엔진 같은 **백엔드 불변식은 여기서 검증하지 않는다**(→ `backend/TESTING.md`). 웹 E2E는 "사용자가 화면에서 올바른 결과를 본다"까지.
+- Phase 1 MVP capability flow는 EXE-01·MON-02·MON-03·PEO-01 4개다(SPEC §19). `login`은 모든 flow의 인증 prerequisite/smoke로 계산한다. 자율성 게이트·룰엔진 같은 **백엔드 불변식은 여기서 검증하지 않는다**(→ 루트 `TESTING.md`). 웹 E2E는 "사용자가 화면에서 올바른 결과를 본다"까지.
 
 ## 2. 실행 환경
 - 프레임워크: nextjs / 패키지매니저: pnpm
 - base URL: http://localhost:3000 (env `E2E_BASE_URL`로 오버라이드)
 - dev 기동: `pnpm dev`
 - 테스트 실행: `pnpm e2e:test` / 단일: `npx playwright test e2e/tests/<id>.spec.ts`
-- 앱 없이 스모크만: `E2E_NO_SERVER=1 pnpm e2e:selftest`
+- 앱 없이 스모크만: `pnpm run e2e:selftest` (`E2E_NO_SERVER=1`은 script가 주입)
 
 ## 3. 인증 — recipe: api-token (매직링크 우회)
 매직링크는 이메일 왕복이라 E2E로 직접 통과시키기 어렵다. **테스트 전용 세션 endpoint**로 우회한다.
@@ -60,7 +61,7 @@
 
 ## 7. 이전 의사결정 / 백로그
 - (결정) 매직링크는 ui-login 대신 api-token(테스트 세션 endpoint)으로 우회 — 이메일 왕복 회피, 안정성.
-- (결정) Phase 1 flow 4개로 제한(과적합 방지). MON-02 순마진은 백로그.
+- (결정) Phase 1 capability flow 4개로 제한(과적합 방지). MON-02 순마진은 `/margin` critical flow로 포함하되, 권한·계산 불변식은 pytest loop가 강제.
 - (백로그) 앱 구현 시 `/api/test/session`·`/api/test/seed`를 가드와 함께 신설 — 이 둘이 없으면 setup/seed가 동작하지 않는다.
 - (백로그) `E2E_MOCK=1` 서버 훅을 외부 클라이언트 래퍼 한 곳에 모아 최소 침습으로 구현.
 - (백로그) Phase 2 카카오/POS 도입 시 해당 flow·mock 추가.

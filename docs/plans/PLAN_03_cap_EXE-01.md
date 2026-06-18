@@ -13,12 +13,15 @@
 ### 0.1 Feature Description
 직원이 **모바일웹 매직링크**로 마감/청소 등 사진을 업로드 → OKF 매뉴얼 정의(공간×시간 체크리스트) 대비 **이행 판정**(Vision) → 미완료 시 관리자 대시보드 알림 + 직원 링크 → 본사 커스텀 매뉴얼 배포. 운영 루프 Sense→Orient→Decide→Act→Learn의 첫 완결 capability.
 
+**Phase 1 non-goal**: EXE-01은 발주/reorder proposal을 생성하지 않는다. `order_recommend`는 EXE-02 inventory/POS contract 뒤에서만 동작한다.
+
 ### 0.2 Success Criteria
 - [ ] 타임스탬프 무결성: 서버 `captured_at` + `sha256` + append-only (수정 불가 보장) — SPEC §12.2, 진단 §D-3
 - [ ] 이행 판정은 기록·검토·롤백 가능(audit 근거) — SPEC §12.2
 - [ ] 사진 누락/흐림 → invalid + 재요청
 - [ ] 미완료 알림 L3(자동) + 사후 검토, cross-tenant 사진 접근 0
 - [ ] 운영 루프 1개 capability에서 닫힘(Learn: 반복 미이행 패턴 → skill 개선 제안) — SPEC §18.1
+- [ ] EXE-01에서 `order_recommend`/reorder proposal 생성 0건. 발주 신호는 EXE-02로만 연결.
 
 ---
 

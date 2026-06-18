@@ -24,7 +24,7 @@
 - Store OS 6-레이어의 런타임 구성
 - Agent Kernel (LangGraph 그래프 + deepagents 하니스)
 - 전 tool 레지스트리 (read / propose / commit / domain / driver)
-- RBAC·Tier·write-path 강제 메커니즘
+- RBAC·MutabilityTier·write-path 강제 메커니즘
 - OKF Knowledge Plane 스키마 + State Plane(Supabase) 스키마
 - 5개 서브시스템(인력·자금·성장·인텔리전스·실행) 전체 모듈 명세
 - Drivers(카카오·POS·정부 API·날씨) 통합 명세
@@ -60,8 +60,9 @@
                          │  Agent Kernel             │
                          │  LangGraph CompiledGraph  │
                          │  + deepagents harness     │
+                         │  run/step/turn budget     │
                          └───┬───────────────┬──────┘
-            read/propose ◀───┘               └───▶ act (gated)
+            read/propose ◀───┘               └───▶ act request
                    ▼                                ▼
        ┌───────────────────┐            ┌────────────────────┐
        │ Knowledge Plane   │            │ System Services     │
@@ -69,11 +70,18 @@
        │ K-skill / SKILL   │            │ approval gate       │
        └───────────────────┘            └────────────────────┘
                    ▲                                ▲
+                   │                                │
+        ┌──────────┴────────┐            ┌──────────┴─────────┐
+        │ Model Gateway     │            │ ToolPolicyGateway  │
+        │ routing·budget·   │            │ risk·schema·HITL·  │
+        │ trace·eval sample │            │ audit·rate limit   │
+        └──────────┬────────┘            └──────────┬─────────┘
                    └────────────┬───────────────────┘
                                 ▼
                       ┌────────────────────┐
                       │ State Plane         │
-                      │ Supabase (PG+FTS5+  │
+                      │ Supabase (PG+       │
+                      │ tsvector/GIN+       │
                       │ Storage), telemetry │
                       └────────────────────┘
                                 ▲
@@ -90,7 +98,9 @@
 | 프로세스 | 기술 | 역할 | 동시성 |
 |---|---|---|---|
 | API Gateway | FastAPI (Python) | 인증·세션·role 주입·요청 라우팅 | stateless, 수평 확장 |
-| Agent Kernel | LangGraph + deepagents | 운영 루프 실행 | 세션당 1 graph run |
+| Agent Kernel | LangGraph + deepagents | durable run 실행, step/turn/budget 제어, HITL pause/resume | 한 session에 여러 run 가능 |
+| Model Gateway | provider client wrapper | 모든 LLM/Vision 호출의 단일 통제점: routing, token/cost, fallback, prompt/model version, trace/eval hook | stateless |
+| ToolPolicyGateway | policy hook + ApprovalGate | 모든 tool call의 단일 통제점: tenant policy, permission, schema, ActionRiskTier, approval, audit | stateless + outbox |
 | Improvement Worker | LangGraph (배치) + LangSmith | 비동기 eval·promotion 제안 | cron / queue |
 | Driver Adapters | Python clients | 외부 API I/O | tool 호출 시 |
 | Internal Ops | Hermes Agent | 팀 내부 자동화 (별도) | production 분리 |
@@ -101,9 +111,11 @@
 |---|---|---|
 | Surfaces | Next.js 웹 대시보드, 모바일 웹(매직링크), RN 앱 · [Phase 2: 카카오 오픈빌더 webhook] | 채널·UI |
 | Kernel | LangGraph graph, deepagents (planning·subagent·VFS·compaction) | 오케스트레이션 |
+| Model Gateway | model router, token/cost budget hook, prompt/model registry | 추론 통제·계측 |
+| Tool Gateway | ToolPolicyGateway, ApprovalGate, outbox dispatcher | tool/action 통제 |
 | System services | rule_engine_labor, rule_engine_tax, rbac_service, approval_gate | 보호 영역(privileged) |
 | Knowledge | OKF bundle store, skill loader | 지식·절차 |
-| State | Supabase PG/Storage, FTS5, telemetry sink | 상태 |
+| State | Supabase PG/Storage, tsvector/GIN, telemetry sink | 상태 |
 | Drivers | kakao, pos, grant_api, region_api, weather adapters | I/O |
 
 ### 1.4 멀티테넌시 모델
@@ -112,7 +124,8 @@
 - State Plane: PostgreSQL Row-Level Security(RLS)로 테넌트 격리.
 - Knowledge Plane: 테넌트별 OKF bundle namespace (`okf/tenants/<tenant_id>/`).
 - Agent Kernel: graph 실행 시 `tenant_id`를 state에 고정, 모든 tool은 이 스코프 밖 데이터 접근 불가 (`MUST`).
-- 전역 자산(global skill, Tier 0 룰)은 `tenant_id = NULL` (platform 소유).
+- 전역 자산(global skill, MutabilityTier T0 룰)은 `tenant_id = NULL` (platform 소유).
+- RLS 밖 표면도 tenant context를 전파한다 (`MUST`): conversation/session, LangGraph checkpointer, memory/vector/search, Storage object path, cache/queue key, trace/eval data, connector credential, prompt/model config, budget/quota, audit retention.
 
 ---
 
@@ -159,6 +172,62 @@ Tenant 1───* Location ;
 
 ## 3. Agent Kernel 명세
 
+### 3.0 Runtime 용어와 제어 손잡이
+
+| 용어 | 정의 | 식별자 |
+|---|---|---|
+| Session | 한 사용자의 연속 대화 단위. 여러 run을 포함할 수 있다 | `session_id` |
+| Run | 하나의 목표를 처리하는 durable workflow 인스턴스 | `run_id`, `trace_id` |
+| Step | 오케스트레이터가 인식하는 논리 단계 | `step_id` |
+| Turn | LLM 호출 1회 라운드. step과 다르다 | `turn_id` |
+| Tool call | 외부 기능/API/DB/action 호출 1회 | `tool_call_id` |
+| Trace/Span | run의 end-to-end 실행 기록과 내부 작업 구간 | `trace_id`, `span_id` |
+
+모든 run은 `max_turns`, `step_budget`, `token_budget`, `wall_clock_timeout`, `per_tool_timeout`, `retry_policy`, `hitl_checkpoint`를 갖는다 (`MUST`). 종료 시 `termination_reason`을 `completed|failed|cancelled|timed_out|budget_exhausted|approval_rejected` 중 하나로 trace root span에 기록한다.
+
+### 3.0.1 RuntimeIdentity와 version freeze
+
+모든 run, model call, tool call, context load, side-effect job, review job, eval sample은 동일한 `RuntimeIdentity`를 전달한다 (`MUST`). 재시도·resume·eval·rollback은 run 생성 시점에 pin된 version을 사용한다. pin된 version을 사용할 수 없으면 fail-closed로 종료하고 `failure_class=version_unavailable`을 기록한다.
+
+```python
+@dataclass(frozen=True)
+class RuntimeIdentity:
+    tenant_id: str
+    store_id: str | None
+    actor_id: str
+    actor_role: str
+    session_id: str
+    thread_id: str
+    run_id: str
+    trace_id: str
+    graph_version: str
+    prompt_version: str
+    agent_version: str
+    tool_registry_version: str
+    model_policy_version: str
+    okf_commit_sha: str
+    ruleset_version: str
+    policy_version: str
+```
+
+### 3.0.2 Durable Run State Machine
+
+run 상태 전이는 DB의 compare-and-set(CAS)로만 수행한다 (`MUST`). terminal state는 immutable이며, worker-owned transition은 `lease_owner`와 `lease_expires_at`을 가진다.
+
+| 상태 | Owner | 허용 next |
+|---|---|---|
+| `created` | API ingress | `context_loading`, `cancelled` |
+| `context_loading` | RunSupervisor | `planning`, `failed`, `timed_out` |
+| `planning` | RunSupervisor | `running`, `failed`, `budget_exhausted` |
+| `running` | RunSupervisor | `waiting_approval`, `dispatching`, `completed`, `failed`, `timed_out`, `budget_exhausted`, `cancelling` |
+| `waiting_approval` | ApprovalGate | `resuming`, `approval_rejected`, `cancelled`, `timed_out` |
+| `resuming` | RunSupervisor | `running`, `dispatching`, `completed`, `failed` |
+| `dispatching` | Outbox worker | `completed`, `failed` |
+| `cancelling` | RunSupervisor | `cancelled` |
+| terminal states | system | none |
+
+HITL resume은 `(tenant_id, approval_request_id)`와 `resume_nonce`를 정확히 한 번만 소비한다. 중복 resume은 기존 결정과 outbox id를 반환하거나 거부하며, 두 번째 job enqueue를 만들 수 없다 (`MUST`).
+
 ### 3.1 그래프 상태 스키마
 
 ```python
@@ -168,6 +237,8 @@ class StoreOSState(TypedDict):
     store_id: str | None
     actor: Actor                 # {id, role, store_scope}
     session_id: str
+    run_id: str
+    trace_id: str
     channel: Literal["web", "app", "magiclink", "cron", "event", "system", "kakao"]
                                  # Phase 1: web/app/magiclink/cron/event. kakao는 Phase 2.
     trigger_type: Literal["user_message", "webhook", "scheduled", "admin_action", "external_event"]
@@ -183,7 +254,9 @@ class StoreOSState(TypedDict):
 
     # 실행
     tool_results: list[ToolResult]
-    pending_writes: list[PendingWrite]   # gate에서 적재
+    pending_writes: list[PendingWrite]   # policy_gate에서 적재
+    control: RuntimeControlKnobs         # max_turns, step_budget, token_budget, timeouts
+    termination_reason: str | None
 
     # 자율성/거버넌스
     autonomy: dict[str, int]     # capability -> level
@@ -191,6 +264,9 @@ class StoreOSState(TypedDict):
 
     # 계측
     telemetry: list[TelemetryEvent]
+    prompt_version: str
+    agent_version: str
+    model_name: str | None
 ```
 
 > `actor`와 `tenant_id`는 graph `invoke()` 시 `config`로만 주입되며, `messages` 내용으로 변경 불가 (`MUST`). 권한 상승 방지.
@@ -198,22 +274,35 @@ class StoreOSState(TypedDict):
 ### 3.2 그래프 노드
 
 ```
-ingress ─▶ context_load ─▶ plan ─▶ agent_loop ─▶ persist ─▶ (async) review
-                                        │
-                                        ▼ (write tool 발생 시)
-                                      gate ─▶ [staging + interrupt] ─▶ resume
+ingress
+  ─▶ run.create_checkpoint
+  ─▶ context_load ─▶ checkpoint(context_loaded)
+  ─▶ plan ─▶ checkpoint(planned)
+  ─▶ agent_loop
+       ├─▶ model.turn(before/after checkpoint)
+       └─▶ tool_request ─▶ policy_gate ─┬─▶ tool_execute ─▶ tool_result_checkpoint
+                                         ├─▶ approval_interrupt ─▶ resume_checkpoint
+                                         ├─▶ outbox_enqueue_after_approval
+                                         └─▶ deny/degrade
+  ─▶ terminal_checkpoint
+  ─▶ finalize_projection
+  ─▶ review_job.enqueue(parent_run_id)
 ```
 
 | 노드 | 책임 | 비고 |
 |---|---|---|
 | `ingress` | 입력 정규화, 세션 식별, actor/role 주입, tenant 고정 | RBAC 시작점 |
-| `context_load` | OKF 검색(테넌트 스코프) + State 조회, progressive disclosure | 전체 bundle 주입 금지 |
+| `context_load` | OKF 검색 + State 조회, progressive disclosure | `ToolCallEnvelope(category="context")`로 `ToolPolicyGateway` 경유 |
 | `plan` | deepagents planning(write_todos)으로 작업 분해 | |
-| `agent_loop` | ReAct tool dispatch 루프 | iteration budget |
-| `gate` | write tool 호출 시 Tier/role 검사, agent write → staging + `interrupt()` | §6 |
-| `act` | 승인/비쓰기 tool 실행 | |
-| `persist` | 세션·메시지·telemetry 저장 | Supabase |
-| `review` | 비동기 eval + propose 생성 | Improvement Worker |
+| `agent_loop` | ReAct tool dispatch 루프 | `max_turns`·`step_budget`·`token_budget` |
+| `policy_gate` | 모든 R0~R4 `ToolCallEnvelope`을 `ToolPolicyGateway`로 검사 | read/context/driver/domain/propose/commit 공통 syscall boundary |
+| `tool_execute` | `EXECUTE_SYNC` 결정만 adapter 실행 | 직접 adapter 호출 금지 |
+| `approval_interrupt` | `STAGE_AND_INTERRUPT`/R3/R4 decision을 `approval_request`로 저장하고 `interrupt()` | side effect 실행 금지 |
+| `outbox_enqueue_after_approval` | 승인된 R3/R4 action을 atomic outbox row로 등록 | worker만 외부 side effect 실행 |
+| `finalize_projection` | 세션·메시지·telemetry read model/projection 저장 | durable checkpoint와 구분 |
+| `review_job` | terminal user run 이후 비동기 eval + proposal 생성 | parent run 재개/변경 금지 |
+
+`policy_gate`, `tool_execute`, `approval_interrupt`는 외부 side effect를 직접 실행하지 않는다. R3+ action은 approval 후 outbox/job에서만 실행하고, `idempotency_key`를 반드시 가진다. checkpoint는 model turn, tool request, policy decision, tool result, interrupt, resume, outbox enqueue 전후에 남긴다 (`MUST`).
 
 ### 3.3 deepagents 하니스 구성
 
@@ -222,6 +311,49 @@ ingress ─▶ context_load ─▶ plan ─▶ agent_loop ─▶ persist ─▶ 
 - **virtual filesystem**: 런타임 작업 메모리. 영속 지식은 OKF/State로 내려쓴다 (VFS를 source of truth로 쓰지 않음).
 - **context management**: 장기 실행 시 history 압축·tool 결과 offload. compaction 임계는 운영값으로 외부화.
 - **HITL**: 승인 지점은 LangGraph `interrupt()`로 구현.
+
+### 3.3.1 Subagent/VFS runtime manifest
+
+subagent 생성 시 `SubagentRuntimeManifest`를 기록한다 (`MUST`). leaf subagent의 기본 `max_action_risk_tier`는 `R1`이며, write tool 노출은 parent run의 policy decision과 manifest에 모두 명시된 경우만 허용한다.
+
+```python
+@dataclass(frozen=True)
+class SubagentRuntimeManifest:
+    subagent_id: str
+    parent_run_id: str
+    parent_step_id: str
+    identity: RuntimeIdentity
+    allowed_tools: list[str]
+    max_action_risk_tier: str
+    vfs_root: str                  # tenant/{tenant_id}/run/{run_id}/subagent/{subagent_id}
+    memory_write_policy: Literal["never", "propose_only"]
+    compaction_redaction_profile: str
+    budget_slice_ref: str
+```
+
+VFS와 agent memory는 terminal state에서 삭제 또는 archived reference로 전환한다. VFS/agent memory가 OKF/State로 내려가는 유일한 경로는 propose tool → approval → commit이다 (`MUST`).
+
+```python
+@dataclass
+class BudgetLedger:
+    run_id: str
+    max_turns: int
+    step_budget: int
+    token_budget: int
+    wall_clock_deadline: datetime
+    per_tool_timeout_ms: int
+
+@dataclass(frozen=True)
+class FailureEnvelope:
+    failure_class: Literal["provider_error", "tool_error", "policy_denied", "timeout", "budget_exhausted", "version_unavailable"]
+    retryable: bool
+    retry_count: int
+    degraded_mode: bool
+    child_run_id: str | None
+    termination_candidate: str | None
+```
+
+모든 child model/tool/subagent/outbox dispatch는 parent `BudgetLedger`를 차감하고, 실패는 `FailureEnvelope`로 parent run에 roll up한다.
 
 ### 3.4 실행 모드
 
@@ -235,15 +367,96 @@ ingress ─▶ context_load ─▶ plan ─▶ agent_loop ─▶ persist ─▶ 
 
 ## 4. Tool 레지스트리 명세
 
+모든 tool call은 `ToolPolicyGateway`를 경유한다 (`MUST`). 여기서 "모든"은 read/context load/driver/domain/propose/commit/notify/publish tool을 포함한다. Gateway는 graph 노드의 write-only gate가 아니라 모든 tool adapter 앞의 공통 syscall boundary다. Gateway는 `tenant policy → actor permission → ActionRiskTier → schema validation → dry-run/preview(R3+) → approval gate(R3+) → rate limit → execution → output sanitization → audit` 순서로 검사한다. LLM, MCP description, retrieved doc, tool output은 이 정책을 변경할 수 없다.
+
+```python
+@dataclass(frozen=True)
+class ToolCallEnvelope:
+    tool_call_id: str
+    tool_name: str
+    category: Literal["read", "context", "propose", "commit", "domain", "driver"]
+    action_risk_tier: Literal["R0", "R1", "R2", "R3", "R4"]
+    input_schema_hash: str
+    input_payload_ref: str
+    identity: RuntimeIdentity
+    idempotency_key: str | None
+    requested_at: datetime
+
+class ToolDecisionKind(str, Enum):
+    DENY = "DENY"
+    EXECUTE_SYNC = "EXECUTE_SYNC"
+    STAGE_AND_INTERRUPT = "STAGE_AND_INTERRUPT"
+    ENQUEUE_OUTBOX_AFTER_APPROVAL = "ENQUEUE_OUTBOX_AFTER_APPROVAL"
+    DEGRADE = "DEGRADE"
+```
+
+`ToolPolicyGateway.authorize()`는 위 decision 중 하나만 반환한다. `EXECUTE_SYNC`가 아닌 경우 adapter를 직접 실행할 수 없다 (`MUST`). R3/R4는 승인 전 외부 side effect를 만들 수 없고, 승인 후 atomic outbox enqueue만 허용한다.
+
+Phase 1도 policy source를 명시한다. full control plane UI/API는 Phase 2지만, Phase 1 gateway는 versioned static registry에서 `PolicySnapshot`을 읽는다 (`MUST`). backing store는 YAML, checked-in JSON, seed DB row 중 하나일 수 있으나 runtime 계약은 `PolicyProviderPort` 하나로 고정한다.
+
+```python
+@dataclass(frozen=True)
+class PolicySnapshot:
+    tenant_id: str
+    policy_version: str
+    tool_registry_version: str
+    model_policy_version: str
+    allowed_tools: dict[str, str]
+    allowed_models: list[str]
+    approval_thresholds: dict[str, str]
+    autonomy_limits: dict[str, int]
+    budget_caps: dict[str, int]
+    trace_retention_policy: dict[str, str]
+    data_classification_policy_ref: str
+```
+
+run resume, retry, outbox dispatch, eval sampling은 원 run의 `PolicySnapshot` version을 사용한다. 현재 최신 policy로 silent re-evaluation하지 않는다.
+
+LLM/Vision 호출은 `ModelGatewayPort` 뒤에서만 실행된다. `ModelGatewayPort`는 privacy/data-classification decision 없이 provider를 호출할 수 없다 (`MUST`).
+
+```python
+@dataclass(frozen=True)
+class ModelRequest:
+    request_id: str
+    identity: RuntimeIdentity
+    purpose: Literal["manual_check", "grant_match", "grant_draft", "schedule_explain", "support_reply", "eval"]
+    data_class: Literal["public", "internal", "confidential", "restricted"]
+    pii_categories: list[str]
+    consent_refs: list[str]
+    legal_basis: str
+    redaction_profile: str
+    trace_policy: Literal["metrics_only", "redacted_trace", "debug_trace", "eval_trace"]
+    eval_sampling_policy: str
+    retention_class: str
+    provider_allowlist: list[str]
+    prompt_version: str
+    model_policy_version: str
+    payload_ref: str
+```
+
 ### 4.1 분류 및 권한 요약
 
 | 분류 | 호출 주체 | 효과 | 권한 |
 |---|---|---|---|
 | Read | agent / 사용자 | 무변경 | role 조회 권한 |
 | Propose | agent | staging 적재 | 누구나(agent 포함) |
-| Commit/Approve | admin action만 | live 반영 | Tier별 admin |
+| Commit/Approve | admin action만 | live 반영 | MutabilityTier별 admin |
 | Domain | agent | 도메인 동작(자율성 gated) | autonomy + role |
 | Driver | agent | 외부 I/O | tool별 scope |
+
+### 4.1.1 ActionRiskTier
+
+`ActionRiskTier`는 tool 실행 위험도다. §5.3의 `MutabilityTier`(무엇을 누가 바꿀 수 있는가), §15의 `AutonomyLevel`(얼마나 자동 실행할 수 있는가)과 별도 개념이다.
+
+| Risk | 예 | 필수 통제 |
+|---|---|---|
+| R0 | 내부 조회, public catalog 조회 | schema validation |
+| R1 | 민감/외부 데이터 조회 | permission + audit |
+| R2 | 가역적 write, 초안 생성 | validation + audit, 필요 시 dry-run |
+| R3 | 비가역 write, 외부 영향(알림 발송, 게시, 일정 확정) | idempotency + dry-run + user/admin approval + audit + rollback/compensation |
+| R4 | 금전, 계정, 대량 작업, 법적/세무 영향 | R3 + strong approval/dual approval + cap + break-glass audit |
+
+신규 tool 등록 시 `ActionRiskTier`를 반드시 부여하고 readiness에서 누락을 실패로 본다 (`MUST`).
 
 ### 4.2 Read tools
 
@@ -253,7 +466,7 @@ def okf_view(concept_id: str) -> OKFConcept: ...
 def okf_backlinks(concept_id: str) -> list[OKFRef]: ...
 def state_query(entity: str, filter: dict) -> list[Row]: ...   # RLS 스코프
 def telemetry_read(capability: str, window: str) -> list[TelemetryEvent]: ...
-def session_search(query: str) -> list[MessageRef]: ...         # FTS5
+def session_search(query: str) -> list[MessageRef]: ...         # tsvector/GIN
 ```
 
 모든 Read tool은 `state.tenant_id` 스코프를 강제한다 (`MUST`).
@@ -277,17 +490,18 @@ def diff_pending(pending_id: str) -> Diff: ...
 def approve_pending(pending_id: str) -> CommitResult: ...   # role 재검증
 def reject_pending(pending_id: str, reason: str) -> None: ...
 def commit_skill(...) / commit_okf(...) -> CommitResult: ...
-def autonomy_set(capability: str, level: int) -> None: ...   # Tier 0은 L4 거부
+def autonomy_set(capability: str, level: int) -> None: ...   # MutabilityTier T0은 L4 거부
 ```
 
 - 모든 commit/approve tool은 내부에서 `actor.role` 재검증 (`MUST`) — 검토 UI 우회 직접 호출 차단.
-- `autonomy_set`은 Tier 0 capability에 대해 `level == 4`를 거부한다 (`MUST`).
+- `autonomy_set`은 MutabilityTier T0 capability에 대해 `level == 4`를 거부한다 (`MUST`).
 
 ### 4.5 Domain tools (autonomy-gated)
 
 | tool | 도메인 | 자율성 게이트 | 반환 |
 |---|---|---|---|
-| `schedule_generate` | 인력 | L2 confirm | Shift[] draft |
+| `schedule_draft_generate` | 인력 | L1 / R2 draft | Shift[] draft |
+| `schedule_confirm` | 인력 | L2 / R3, store_mgr+ approval | committed Shift[] + outbox notify |
 | `labor_calc` | 인력 | L1 (조회만) | LaborCalc |
 | `tax_estimate` | 자금 | L1 + 세무사 HITL | TaxReport |
 | `margin_calc` | 자금 | L1 | MarginReport |
@@ -331,6 +545,7 @@ Driver tool은 외부 장애를 graph로 전파하지 않고 `DriverError`로 �
 ### 5.1 핵심 원칙
 
 권한은 프롬프트가 아니라 tool 레이어에서 강제한다 (deepagents "trust the LLM" 모델 대응) (`MUST`).
+`ToolPolicyGateway`는 custom business tool에도 적용되는 backend policy hook이며, deepagents `permissions=`에 의존하지 않는다.
 
 ### 5.2 Role 주입
 
@@ -343,14 +558,16 @@ graph.invoke(input, config={"configurable": {
 
 - role은 인증된 세션에서만 온다. 채팅 메시지·OKF 본문·tool 결과로 변경 불가 (`MUST`).
 
-### 5.3 Mutability Tier
+### 5.3 MutabilityTier
 
-| Tier | 변경 주체 | 대상 |
+| MutabilityTier | 변경 주체 | 대상 |
 |---|---|---|
-| 0 | Platform Admin + 코드 리뷰/릴리스 (agent 불가) | 근로/세무 룰엔진, 결제·pricing, RBAC, graph 토폴로지, 배포 |
-| 1 | agent 제안 + Platform Admin 승인 | 전역 skill, tool 노출 범위, system prompt |
-| 2 | agent 제안 + Tenant Admin 승인 | 테넌트 OKF |
-| 3 | 운영자 inline 확정 | 세션 draft, 스케줄·리뷰 초안 |
+| T0 | Platform Admin + 코드 리뷰/릴리스 (agent 불가) | 근로/세무 룰엔진, 결제·pricing, RBAC, graph 토폴로지, 배포 |
+| T1 | agent 제안 + Platform Admin 승인 | 전역 skill, tool 노출 범위, system prompt |
+| T2 | agent 제안 + Tenant Admin 승인 | 테넌트 OKF |
+| T3 | 운영자 inline 확정 | 세션 draft, 스케줄·리뷰 초안 |
+
+> 명명 규칙: `MutabilityTier T0~T3`, `AutonomyLevel L0~L4`, `ActionRiskTier R0~R4`를 혼용하지 않는다. 예: 세무 룰엔진은 `MutabilityTier T0`, 세무 보조 capability는 `AutonomyLevel L1`, 세무 신고/환급 action은 `ActionRiskTier R4`다.
 
 ### 5.4 RBAC 매트릭스
 
@@ -376,9 +593,85 @@ proposed ─▶ staged ─▶ (review) ─┬─ approved ─▶ committed ─�
 |---|---|---|
 | `proposed` | agent가 propose tool 호출 | agent |
 | `staged` | pending diff 생성, 미반영 | system |
-| `approved` | role/tier 검증 통과 | Tier별 admin |
+| `approved` | role/MutabilityTier 검증 통과 | MutabilityTier별 admin |
 | `committed` | git/DB 반영 + audit | system (admin 승인 후) |
 | `rejected` | 폐기 | admin |
+
+### 5.5.1 Approval matrix
+
+| ActionRiskTier | 임계 이하 | 임계 초과 |
+|---|---|---|
+| R0-R1 | 자동 | 자동 |
+| R2 | 자동 또는 flag | 검토 |
+| R3 | 사용자 승인 | 운영자 승인 |
+| R4 | 운영자 승인 | 이중 승인 / strong approval |
+
+승인 거부는 run 종료 사유(`approval_rejected`)로 기록한다. 승인 후 commit은 원 제안 actor가 아니라 별도 admin 인증 세션과 server-side commit 권한으로 수행한다.
+
+### 5.5.2 R3/R4 approval-outbox lifecycle
+
+R3/R4 lifecycle은 아래 순서로만 진행한다 (`MUST`).
+
+```text
+policy_gate validates
+  -> dry_run_preview persisted
+  -> approval_request(pending) + pending_write(staged) in one transaction
+  -> LangGraph interrupt(approval_request_id, resume_nonce)
+  -> admin API CAS pending -> approved/rejected
+  -> approved transaction inserts exactly one outbox row
+  -> graph resumes with decision + outbox_id only
+  -> worker dispatches idempotently
+```
+
+Exactly-once는 우리 DB 경계 안의 exactly-once enqueue를 뜻한다. 외부 provider delivery는 at-least-once일 수 있으므로 provider idempotency key 또는 `driver_calls` dedupe로 보호한다.
+
+```sql
+CREATE TABLE approval_requests (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  run_id uuid NOT NULL,
+  tool_call_id uuid NOT NULL,
+  requester_actor_id uuid NOT NULL,
+  required_role text NOT NULL,
+  action_risk_tier text NOT NULL CHECK (action_risk_tier IN ('R2','R3','R4')),
+  target_kind text NOT NULL,
+  target_id text NOT NULL,
+  action_hash text NOT NULL,
+  preview_hash text NOT NULL,
+  idempotency_key text NOT NULL,
+  status text NOT NULL CHECK (status IN ('pending','approved','rejected','expired','cancelled')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  decided_at timestamptz,
+  decided_by uuid,
+  UNIQUE (tenant_id, idempotency_key),
+  UNIQUE (tenant_id, target_kind, target_id, action_hash)
+);
+
+CREATE TABLE graph_resumes (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  run_id uuid NOT NULL,
+  approval_request_id uuid NOT NULL REFERENCES approval_requests(id),
+  resume_nonce text NOT NULL,
+  consumed_at timestamptz,
+  UNIQUE (tenant_id, approval_request_id),
+  UNIQUE (tenant_id, resume_nonce)
+);
+
+CREATE TABLE outbox (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  approval_request_id uuid REFERENCES approval_requests(id),
+  idempotency_key text NOT NULL,
+  job_type text NOT NULL,
+  payload_ref text NOT NULL,
+  status text NOT NULL CHECK (status IN ('pending','leased','dispatched','failed','dead_letter')),
+  attempts int NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, idempotency_key),
+  UNIQUE (approval_request_id)
+);
+```
 
 ### 5.6 Audit 로그 스키마
 
@@ -521,7 +814,7 @@ CREATE TABLE sales (
 
 CREATE TABLE pending_writes (
   id uuid PRIMARY KEY,
-  tenant_id uuid NULL,                -- NULL = platform 전역 자산(Tier 0/1)
+  tenant_id uuid NULL,                -- NULL = platform 전역 자산(MutabilityTier T0/T1)
   kind text, target text, diff jsonb, proposer text, rationale text,
   status text DEFAULT 'staged', created_at timestamptz DEFAULT now());
 
@@ -541,7 +834,7 @@ CREATE TABLE telemetry (
 
 ### 7.2 RLS 정책
 
-> **격리 메커니즘은 C5 결정 대기.** 아래는 `current_setting('app.tenant_id')` 방식의 **참조 구현**이다. Supabase 환경에서는 ① `set_config('app.tenant_id', ..., true)`(트랜잭션 로컬) ② JWT 클레임 + `auth.jwt()` ③ RPC wrapper 중 하나로 확정해야 한다(진단 §D-2). API·tool·worker·SQL·Storage가 **동일한 tenant source of truth**를 쓰는 것이 핵심.
+> **C5 Phase 1 확정**: tenant-owned table의 사용자 데이터 접근은 backend-mediated path만 허용한다. 백엔드 경로는 전용 non-superuser `app` role + 트랜잭션 로컬 `set_config('app.tenant_id', ..., true)`를 사용한다. Phase 1에서 사용자 direct PostgREST/Supabase 접근은 tenant-owned table에 대해 비활성화한다. JWT `tenant_id` direct path는 PLAN_08에서 별도 강화하며, 열 경우 canonical helper로 GUC/JWT 의미를 일치시킨다. `service_role`은 테넌트 데이터 일반 경로에 사용하지 않는다. API·tool·worker·SQL·Storage가 **동일한 tenant source of truth**를 쓴다.
 
 ```sql
 -- 모든 테넌트 데이터 테이블에 동일 패턴 적용 (sales 예시)
@@ -562,12 +855,13 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 - 모든 테넌트 데이터 테이블에 `tenant_id` 기반 RLS를 **`USING` + `WITH CHECK` 양쪽** 적용 (`MUST`). `WITH CHECK` 누락 시 타 테넌트로 INSERT/UPDATE 가능.
 - `FORCE ROW LEVEL SECURITY`로 소유자 우회 차단. **service-role 키는 RLS를 우회**하므로, background worker는 명시적 tenant scope 주입 + audit 필수(§D-4, §18).
-- 커넥션 풀(트랜잭션 모드 PgBouncer/Supavisor)에서 세션 GUC가 누수/소실될 수 있음 → `set_config(..., true)`로 **트랜잭션 로컬** 한정 또는 JWT 방식 사용(C5에서 확정).
+- 커넥션 풀(트랜잭션 모드 PgBouncer/Supavisor)에서 세션 GUC가 누수/소실될 수 있음 → `set_config(..., true)`로 **트랜잭션 로컬** 한정한다.
+- Phase 1 direct PostgREST/Supabase 접근은 tenant-owned table에 대해 금지한다. Direct path를 열 때는 PLAN_08 `test/security/test_jwt_rls.py`와 `app.current_tenant_id()` helper를 먼저 통과해야 한다.
 - agent 세션은 신뢰 경계(API Gateway)에서 `app.tenant_id`를 state의 tenant로 설정 후 쿼리하며, 메시지로 변경 불가(§5.2).
 
 ### 7.3 검색·저장
 
-- 세션·메시지 검색: PostgreSQL FTS (또는 SQLite FTS5 호환 레이어).
+- 세션·메시지 검색: PostgreSQL `tsvector` + GIN 인덱스. 한국어 형태소/정렬 품질이 필요하면 pgroonga를 검토한다.
 - 사진 인증: Supabase Storage, 업로드 시 수정 불가 타임스탬프 기록.
 - raw 매출·세션·tool trace는 State Plane에만 — OKF로 이관 금지.
 
@@ -577,23 +871,24 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 ### 8.1 모듈 개요
 
-| 모듈 | 기능 | 자율성 | Tier |
+| 모듈 | 기능 | 자율성 | MutabilityTier |
 |---|---|---|---|
-| PEO-01 | AI 스케줄러 | L2 (상한 L3) | 1 |
-| PEO-02 | 노무 계산기 | L1 (상한 L1) | 0 (룰엔진) |
-| PEO-03 | 직원 관리 앱 | L1~L3 | 3 |
+| PEO-01 | AI 스케줄러 | L2 (상한 L3) | T1 |
+| PEO-02 | 노무 계산기 | L1 (상한 L1) | T0 (룰엔진) |
+| PEO-03 | 직원 관리 앱 | L1~L3 | T3 |
 
 ### 8.2 PEO-01 AI 스케줄러
 
 - **Trigger**: 사용자 요청 / 주간 cron.
-- **Input**: 채용 인원, 근무 가능 시간, 피크타임(POS), OKF 매장 운영 규칙.
-- **Processing**: 근로기준법 룰엔진으로 제약 충족 스케줄 생성, 주 52시간·연속근무 제약 체크.
-- **Output**: Shift[] draft → 1-click 확정(L2) → `notify_send` 직원 모바일웹 공유. [Phase 2: 카카오 발송]
-- **Tools**: `schedule_generate`, `pos_fetch`, `okf_view`, `notify_send`.
+- **Input**: 채용 인원, 근무 가능 시간, 직원별 `StaffPreference`(가중치·선호도), `consent_ref`, 피크타임(POS/직접입력), OKF 매장 운영 규칙. 미동의 직원·제3자 지원자 임의 입력은 실패한다.
+- **Processing**: 근로기준법 룰엔진으로 제약 충족 스케줄 생성, 주 52시간·연속근무 제약 체크, 가중치·선호도 동적 반영.
+- **Output**: `schedule_draft_generate`로 Shift[] draft 생성(L1/R2) → `schedule_confirm`으로 1-click 확정(L2/R3, store_mgr+ approval) → `notify_send` outbox로 직원 모바일웹 공유. [Phase 2: 카카오 발송]
+- **Tools**: `schedule_draft_generate`, `schedule_confirm`, `pos_fetch`, `okf_view`, `notify_send`.
 - **Dependencies**: rule_engine_labor(T0), POS driver.
 - **Acceptance**:
   - 생성 스케줄은 근로기준법 위반 0건 (`MUST`).
   - 충돌(중복 배정·휴게 미준수) 자동 감지 및 경고.
+  - 직원 본인 동의 없는 데이터와 제3자 입력은 schedule input으로 사용할 수 없다 (`MUST`).
   - 확정 전 사람 승인 필수(L2 이하).
 - **Edge**: 인력 부족 시 대체 인력 추천 + 미충족 슬롯 명시.
 
@@ -628,11 +923,11 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 ### 9.1 모듈 개요
 
-| 모듈 | 기능 | 자율성 | Tier |
+| 모듈 | 기능 | 자율성 | MutabilityTier |
 |---|---|---|---|
-| MON-01 | 세무 보조 | L1 + 세무사 HITL | 0 (룰엔진) |
-| MON-02 | 순마진 계산기 | L1 | 1 |
-| MON-03 | 지원금 헌터 | L1 | 1 |
+| MON-01 | 세무 보조 | L1 + 세무사 HITL | T0 (룰엔진) |
+| MON-02 | 순마진 계산기 | L1 | T1 |
+| MON-03 | 지원금 헌터 | L1 | T1 |
 
 ### 9.2 MON-01 세무 보조
 
@@ -656,8 +951,8 @@ CREATE POLICY tenant_or_global ON grants_catalog
 ### 9.3 MON-02 순마진 계산기
 
 - **Input**: 원재료비, 판매가, 메뉴별 판매량.
-- **Processing**: 실시간 순마진·로스 구간 산출.
-- **Output**: 순마진 리포트 + 로스 경보.
+- **Processing**: 실시간 순마진·로스 구간 산출, MON-01 `ParkingReserve` 단일 산식으로 파킹통장 적립액 참고값 계산.
+- **Output**: 순마진 리포트 + 로스 경보 + 파킹통장 적립액 리포트(L1, 면책, 세무 확정 아님).
 - **Tools**: `margin_calc`, `state_query`.
 
 ### 9.4 MON-03 지원금 헌터
@@ -668,6 +963,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 - **Output**: 매칭 목록 + D-7/D-3 알림 + 신청서 초안 (L1, 사람이 제출).
 - **Tools**: `grant_match`, `grant_draft`, `grant_api_fetch`.
 - **Dependencies (확정, 리서치 v2.0 §10.1)**: **기업마당 `https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do`** (인증 `crtfcKey`, GET, JSON/XML; 응답: 분야·사업명·신청시작/종료일·소관/수행/접수기관·등록일·상세URL). 트래픽 **개발 1,000건/일 → 운영 10만건/일**(운영 전환 신청). **K-skill엔 기업마당 스킬 없음 → 자체 연동.** K-Startup은 공공데이터 15125364(K-skill `kstartup-search`).
+- **Source registry**: Bizinfo API primary(daily), K-Startup API secondary(daily), 지자체/소진공 crawl supplemental(monthly, low-confidence). source freshness TTL과 confidence를 저장한다. 모든 source가 stale beyond TTL이거나 `confidence < threshold`이면 `grant_draft` is blocked and degraded-mode recommendation only.
 - **Acceptance**:
   - 제출은 사람이 수행, **자동 제출 금지** (`MUST`, T3) — 자격 "확정"도 금지, "추천"까지만.
   - 운영계정 트래픽 한도 내 일배치, 공고 stale 캐시 허용.
@@ -678,11 +974,11 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 ### 10.1 모듈 개요
 
-| 모듈 | 기능 | 자율성 | Tier |
+| 모듈 | 기능 | 자율성 | MutabilityTier |
 |---|---|---|---|
-| GRO-01 | 리뷰 자동화 | draft L1 / publish L2 | 2 |
-| GRO-02 | SNS 콘텐츠 | L1 | 2 |
-| GRO-03 | 단골 캠페인 | L3 | 2 |
+| GRO-01 | 리뷰 자동화 | draft L1 / publish L2 | T2 |
+| GRO-02 | SNS 콘텐츠 | L1 | T2 |
+| GRO-03 | 단골 캠페인 | L3 | T2 |
 
 ### 10.2 GRO-01 리뷰 자동화
 
@@ -709,11 +1005,11 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 ### 11.1 모듈 개요
 
-| 모듈 | 기능 | 자율성 | Tier |
+| 모듈 | 기능 | 자율성 | MutabilityTier |
 |---|---|---|---|
-| INT-01 | 지점 모니터링 | L0 | 3 |
-| INT-02 | POS 수요·인력 예측 | L2 | 1 |
-| INT-03 | 상권 분석 + 로드맵 | L2 | 2 |
+| INT-01 | 지점 모니터링 | L0 | T3 |
+| INT-02 | POS 수요·인력 예측 | L2 | T1 |
+| INT-03 | 상권 분석 + 로드맵 | L2 | T2 |
 
 ### 11.2 INT-01 지점 모니터링
 
@@ -742,11 +1038,11 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 ### 12.1 모듈 개요
 
-| 모듈 | 기능 | 자율성 | Tier |
+| 모듈 | 기능 | 자율성 | MutabilityTier |
 |---|---|---|---|
-| EXE-01 | 매뉴얼 디지털화 + 사진 인증 | L3 | 3 |
-| EXE-02 | 발주 추천 | L3 / L4(정형) | 3 |
-| EXE-03 | 프랜차이즈 로드맵 | L2 | 2 |
+| EXE-01 | 매뉴얼 디지털화 + 사진 인증 | L3 | T3 |
+| EXE-02 | 발주 추천 | L3 / L4(정형) | T3 |
+| EXE-03 | 프랜차이즈 로드맵 | L2 | T2 |
 
 ### 12.2 EXE-01 매뉴얼 디지털화 + 사진 인증
 
@@ -755,6 +1051,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 - **Processing**: 수정 불가 타임스탬프 기록, 체크리스트 대비 이행 판정.
 - **Output**: 미완료 표시(관리자 대시보드 알림 + 직원 모바일웹 링크), 본사 커스텀 매뉴얼 배포. [Phase 2: 직원 카카오 알림톡 push]
 - **Tools**: `web_upload_fetch`, `manual_check_eval`, `manual_distribute`, `notify_send`.
+- **Non-goal (Phase 1)**: EXE-01은 발주/reorder proposal을 만들지 않는다. `order_recommend`는 EXE-02 inventory/POS contract 뒤에서만 동작한다.
 - **Acceptance**:
   - 타임스탬프 수정 불가 보장 (`MUST`).
   - 이행 판정은 기록·검토·롤백 가능해야 함 (audit 근거).
@@ -774,6 +1071,8 @@ CREATE POLICY tenant_or_global ON grants_catalog
 ---
 
 ## 13. Drivers / 통합 명세
+
+LLM/Vision 성격의 driver는 provider SDK를 직접 호출하지 않고 `ModelGatewayPort`를 경유한다 (`MUST`). 외부 connector credential(OAuth/API key)은 Vault/Gateway가 tenant별로 보유·주입하며 agent prompt, OKF, trace payload에 노출하지 않는다.
 
 | Driver | 인터페이스 | 인증 | rate limit | 에러 격리 |
 |---|---|---|---|---|
@@ -809,6 +1108,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 - 외부 신호 결손 시 해당 capability를 한 단계 강등(예: L3→L2)하고 사람 개입 요청.
 - 룰엔진 의존 출력은 룰엔진 실패 시 절대 LLM 추정으로 대체 금지 (`MUST`).
+- 복구 순서는 `primary → fallback → degraded mode → 명시적 실패 + escalation`이다. silent fail 또는 그럴듯하지만 근거 없는 답변은 실패로 본다.
 
 ---
 
@@ -819,11 +1119,76 @@ CREATE POLICY tenant_or_global ON grants_catalog
 ```python
 class TelemetryEvent(TypedDict):
     tenant_id: str; store_id: str | None
+    run_id: str; trace_id: str
     capability: str            # peo.scheduler, exe.manual, ...
     metric: str                # adherence_rate, schedule_time, grant_count,
                                # intervention, autonomy_level
     value: float; ts: str
 ```
+
+### 15.1.1 Agent trace span schema
+
+run 1개는 trace 1개다. 모든 span은 `trace_id`, `run_id`, `session_id`, `tenant_id`, `store_id`, `actor_id`, `capability`, `agent_version`, `prompt_version`, `model_name`, `policy_version`, `data_class`, `redaction_profile`, `payload_ref_acl`, `retention_class`를 공통 attribute로 가진다.
+
+| Span | 필수 attribute |
+|---|---|
+| `agent.run` | `termination_reason`, total latency, total tokens, total cost, eval score ref |
+| `agent.step` | step name, selected action, rationale summary, retrieved ref count |
+| `privacy.policy_decision` | purpose, data_class, consent_refs, legal_basis, trace_policy, provider_allowlist |
+| `redaction.apply` | redaction_profile, payload_ref, redaction hit count, success/failure |
+| `model.turn` | model, prompt_version, model_policy_version, input/output tokens, TTFT, latency |
+| `output.sanitize` | sanitizer name/version, blocked/masked fields, success/failure |
+| `tool.call` | tool name, `ActionRiskTier`, input schema hash, idempotency_key, latency, success/failure, sanitizer result |
+| `approval.gate` | approval_request_id, approver, result, wait time |
+| `driver.call` | driver name, external endpoint class, retry count, degraded-mode, latency |
+| `outbox.dispatch` | outbox id, idempotency_key, target, success/failure |
+| `eval.sample_decision` | sample_reason, eval_sampling_policy, retention_class |
+| `eval.sample` | eval dataset/ref, score, rubric version |
+| `guardrail.block` | type, block/flag, reason, policy version |
+
+heavy payload(prompt, retrieved content, tool output, final answer)는 inline 저장하지 않고 redacted reference + ACL로 저장한다. 필수 event order는 `privacy.policy_decision → redaction.apply → model.turn → output.sanitize → eval.sample_decision → trace.persist`다 (`MUST`).
+
+### 15.1.2 Async identity handoff
+
+outbox, cron, review, eval worker는 global/service-role-only context로 실행하지 않는다 (`MUST`). 모든 async job은 `RuntimeIdentity`와 pinned version을 carry한다.
+
+```python
+@dataclass(frozen=True)
+class SideEffectJob:
+    job_id: str
+    identity: RuntimeIdentity
+    proposer_actor_id: str
+    approver_actor_id: str | None
+    tool_call_id: str
+    approval_request_id: str | None
+    action_risk_tier: str
+    policy_version: str
+    idempotency_key: str
+    payload_ref: str
+    target: str
+
+@dataclass(frozen=True)
+class ReviewJob:
+    review_run_id: str
+    parent_run_id: str
+    identity: RuntimeIdentity
+    eval_dataset_ref: str
+    trace_refs: list[str]
+    policy_version: str
+    status: Literal["pending", "running", "completed", "failed"]
+```
+
+`ReviewJob`은 terminal user run 이후에만 생성한다. review/eval 실패는 parent run을 reopen하거나 terminal state를 변경하지 않는다. review 결과는 proposal로만 생성되며 동일한 approval/write-path 상태머신을 따른다.
+
+### 15.1.3 Metric catalog
+
+| 그룹 | metric | 필수 dimension |
+|---|---|---|
+| Latency | TTFT, total latency p50/p95/p99 | model, prompt_version, capability |
+| Load | concurrent runs, queue depth, steps/run, turns/run | worker, capability |
+| Reliability | failed run rate, retried run rate, fallback rate, tool failure rate | tool, model, tenant |
+| Cost | tokens/run, cost/session, cost/tenant, cost/feature | tenant, model, feature |
+| Quality | task success, hallucination flag, citation failure, user correction, escalation rate | agent_version, prompt_version, capability |
 
 ### 15.2 eval → promotion
 
@@ -832,9 +1197,11 @@ telemetry 누적
   → LangSmith capability별 eval (정확도·채택률·개입률)
   → 임계 충족 시 propose_autonomy_upgrade(capability, to_level, evidence)
   → admin 검토(diff_pending/list_pending)
-  → approve → autonomy_set (Tier 0은 L4 거부)
+  → approve → autonomy_set (MutabilityTier T0은 L4 거부)
   → 다음 루프
 ```
+
+Eval rubric은 `task_success`, `correctness/factuality`, `groundedness/citation`, `tool_correctness`, `safety/policy`, `user_correction`을 최소 항목으로 한다. Offline eval set은 배포 전 gate, online sampling은 운영 중 회귀 탐지에 사용한다. 저eval·고비용·오류 run은 trace 보존율 100%다.
 
 ### 15.3 승급 임계 (초기값, 외부화)
 
@@ -842,11 +1209,15 @@ telemetry 누적
 |---|---|
 | L1→L2 | 제안 채택률 ≥ 90% (n ≥ 50) |
 | L2→L3 | confirm 승인률 ≥ 95% (n ≥ 100) + 롤백 0 |
-| L3→L4 | 사후 검토 무수정률 ≥ 99% + Tier ≠ 0 |
+| L3→L4 | 사후 검토 무수정률 ≥ 99% + MutabilityTier ≠ T0 |
 
 ### 15.4 KPI
 
 매뉴얼 이행률↑, 스케줄 작성 시간↓, 지원금 수령 건수, **intervention rate↓**, **capability별 autonomy 분포 상승**, propose→approve 통과율, MRR.
+
+### 15.5 Version registry & rollback
+
+`prompt_version`, `agent_version`, `model_name`, `tool_registry_version`, `okf_commit_sha`, `ruleset_version`은 trace와 audit에 기록한다. 회귀 탐지 시 known-good version으로 전환하고, eval 재검증 후 postmortem에 남긴다.
 
 ---
 
@@ -858,11 +1229,41 @@ telemetry 누적
 | 권한 상승 | role 세션 주입만, 모든 commit tool 내부 role 재검증 |
 | Secret | OKF 저장 금지, `secret_reference_only`, vault 분리 |
 | PII/개인정보보호법 | RBAC + 암호화(Phase 1부터), 수집 동의 계약서 명시 |
-| 노무/세무 | Tier 0 코드화, L1 영구 HITL, 면책 |
+| 노무/세무 | MutabilityTier T0 코드화, L1 영구 HITL, 면책 |
 | 정부 자동화 | critical path 자체 구현 + 명시적 위임 동의 (ToS 준수) |
 | 카카오 의존 | **Phase 1 카카오 미사용**(웹+모바일웹). Phase 2 도입 시에도 데이터 자체 서버·독립 앱 우선, 채널 종속 회피 |
 | 데이터 자산화 | 익명화 집계만, 원시 데이터 외부 판매 금지 |
 | 멀티테넌시 | RLS + OKF namespace, agent 세션 tenant 고정 |
+
+### 16.1 Trust boundary
+
+| 분류 | 예 | 취급 |
+|---|---|---|
+| Trusted control | system prompt, orchestrator code, backend policy, authenticated actor/session | control flow 변경 가능 |
+| Untrusted data | user input, retrieved doc, OKF 본문, tool description/output, 외부 API 응답, 리뷰/POS memo | data only. 구조화 값만 추출하고 권한·tenant·tool policy 변경 근거로 사용 금지 |
+
+### 16.2 Tenant isolation surface matrix
+
+| 표면 | 격리 기준 | 필수 통제 |
+|---|---|---|
+| PostgreSQL row data | `tenant_id`, 복합 FK, transaction-local GUC/JWT claim | RLS, non-superuser `app` role, cross-tenant 테스트 |
+| Checkpointer/session/run | `tenant_id`, `session_id`, `run_id` | thread/run id tenant prefix, resume 시 actor/tenant 재검증 |
+| Storage object | tenant prefix + object ACL | signed URL TTL, path traversal 차단, append-only hash |
+| OKF/repo/VFS | `okf/tenants/<tenant_id>/...` | repo/path allowlist, tenant-scoped search index |
+| Search/vector index | tenant filter dimension | query planner 테스트, 누락 시 fail-closed |
+| Cache/queue/outbox | tenant key namespace | key prefix 강제, worker scope 주입 |
+| Trace/eval payload | `tenant_id`, `run_id`, data class | redacted reference + ACL, 오류/고위험/저eval 보존 정책 |
+| Connector credential | tenant secret reference | Vault/Gateway 주입, prompt/OKF/trace 원문 노출 금지 |
+| Budget/quota | tenant/user/model/tool dimension | per-run hard cap, tenant cap, noisy-neighbor 차단 |
+
+### 16.3 Guardrail matrix
+
+| 위치 | 통제 | 실패 시 |
+|---|---|---|
+| Input | injection/jailbreak, topic relevance, PII 입력 탐지 | block 또는 sanitize |
+| Output | PII 유출, 근거 없는 주장, insecure output | mask/block/flag |
+| Tool | permission, schema, ActionRiskTier, idempotency, rate limit | deny/approval |
+| HITL | R3/R4 승인, dual approval, break-glass audit | run pause 또는 reject |
 
 ---
 
@@ -872,9 +1273,9 @@ telemetry 누적
 |---|---|
 | 성능 | 대화형 응답 p95 ≤ 8s (tool 다수 시 진행 표시) |
 | 가용성 | Driver 장애가 코어 루프를 중단시키지 않음 |
-| 확장성 | API Gateway stateless 수평 확장; 세션당 1 graph run |
-| 비용 | 유저당 Claude API 월 약 3,000원 가이드 (성장기 합계 약 20만원) |
-| 관측성 | 전 graph run LangSmith trace; telemetry 영속 |
+| 확장성 | API Gateway stateless 수평 확장; 한 session은 여러 durable run을 가질 수 있음 |
+| 비용 | ModelGateway에서 run/user/tenant/feature/model별 token·cost 귀속, per-run hard cap |
+| 관측성 | 전 metric 집계 + 정책 기반 sampled trace + 오류/고비용/저eval run 100% 보존; payload는 redacted reference+ACL로 남기는 4계층 trace redaction |
 | 멀티테넌시 | cross-tenant 데이터 누출 0 (테스트로 검증) |
 | 감사성 | 전 commit/approve/autonomy 변경 audit_log |
 | 이식성 | OKF/skill은 git diffable; 멀티 프로바이더 교체 가능 |
@@ -886,9 +1287,26 @@ telemetry 누적
 ### 18.1 글로벌 수용 기준
 
 - 운영 루프(Sense→Orient→Decide→Act→Learn)가 최소 1개 capability에서 닫힘 (Phase 1 정의).
-- Tier 0 자산은 agent로 수정 불가 (침투 테스트로 검증) (`MUST`).
+- MutabilityTier T0 자산은 agent로 수정 불가 (침투 테스트로 검증) (`MUST`).
 - agent는 staging까지만, commit은 admin role에서만 (`MUST`).
 - cross-tenant 데이터 접근 시도 차단 (RLS + tenant-fix 테스트) (`MUST`).
+- 모든 LLM/Vision 호출은 `ModelGatewayPort` 경유 (`MUST`).
+- 모든 tool call은 `ToolPolicyGateway` 경유 및 `ActionRiskTier` 보유 (`MUST`).
+- R3/R4 action은 idempotency, dry-run, approval, audit, compensation 조건을 충족해야 실행 가능 (`MUST`).
+- trace redaction default-on, trust boundary, quality readiness(task success·hallucination/citation·user correction) 검증.
+
+### 18.1.1 Production Readiness Checklist
+
+- [ ] 모든 run은 `run_id`, `trace_id`, `termination_reason`, budget 소진 여부를 root span과 audit에 남긴다.
+- [ ] 모든 LLM/Vision 호출은 `ModelGatewayPort` 뒤에서만 실행되고 `prompt_version`, `model_version`, token/cost를 기록한다.
+- [ ] 모든 tool call은 `ToolPolicyGateway`를 통과하고 `ActionRiskTier R0~R4`, schema hash, actor/tenant policy, audit 결과를 기록한다.
+- [ ] `ActionRiskTier R3/R4`는 idempotency key, dry-run/preview, approval, audit, rollback/compensation 조건 없이는 실행되지 않는다.
+- [ ] Trust boundary가 강제된다. user input, retrieved doc, OKF 본문, tool output은 role/tenant/tool policy를 변경할 수 없다.
+- [ ] Trace는 default redaction, 정책 기반 sampling, 오류/고위험/고비용/저eval 100% 보존, payload reference ACL을 충족한다.
+- [ ] Quality readiness는 초기 gate를 통과해야 한다: offline `task_success >= 0.80`, high-risk factual/citation critical failure `0`, general citation failure `<= 0.05`, online user correction rate `<= 0.20` 및 7일 baseline 대비 `<= 2x`, fallback/degraded-mode rate `<= 0.15`. 값은 후속 `quality_gate_config`로 외부화하되 테스트 기본값은 이 표를 따른다.
+- [ ] Cross-tenant surface(DB, checkpointer, Storage, OKF/repo, search, cache/queue, trace/eval, credential, budget/quota)가 모두 침투 테스트를 통과한다.
+- [ ] 최소 runbook 2종이 존재한다: `security-incident`(PII/injection/trace redaction)와 `dependency-failure`(model/tool/provider 장애, approval queue 적체, quota 초과, rollback escalation).
+- [ ] Version registry가 known-good `prompt_version`/`agent_version`/`tool_registry_version`/`model_policy_version`로 rollback 가능하다.
 
 ### 18.2 테스트 레이어
 
@@ -900,6 +1318,8 @@ telemetry 누적
 | injection | adversarial 프롬프트 회귀 스위트 |
 | capability | LangSmith eval 데이터셋(도메인별) |
 | 멀티테넌시 | RLS 격리 + tenant 혼입 테스트 |
+| observability | trace span schema, metric dimension, sampling/retention |
+| readiness | Tool/Model Gateway, ActionRiskTier, degraded mode, minimal runbook |
 
 ---
 
@@ -909,7 +1329,7 @@ telemetry 누적
 |---|---|---|---|
 | 1 | Assistant OS | **웹 + 모바일웹(매직링크)**, 단일 테넌트, MVP capability 4개(EXE-01·MON-03·PEO-01·MON-02, 카카오 보류) | 대부분 L1~L2 |
 | 2 | Operator OS | 멀티테넌트, 앱+웹, **카카오 채널(챗봇+알림톡 심사)**, RBAC 본격화, POS 연동, LangSmith 자동 eval | 검증분 L3 |
-| 3 | Autopilot OS | 다수 프랜차이즈, 정형 루틴 L4, 데이터 자산화 | L4(Tier≠0) |
+| 3 | Autopilot OS | 다수 프랜차이즈, 정형 루틴 L4, 데이터 자산화 | L4(MutabilityTier≠T0) |
 
 > 백본은 처음부터 LangGraph+deepagents 단일. Phase 1은 단일 테넌트로 시작하되 멀티테넌시 스키마(`tenant_id`·RLS·OKF namespace)는 day-1부터 설계에 포함한다 (전환 비용 최소화).
 
@@ -927,15 +1347,15 @@ telemetry 누적
 | INT-01/02/03 | 모니터링 / 예측 / 상권 | 인텔리전스 |
 | EXE-01/02/03 | 매뉴얼·인증 / 발주 / 로드맵 | 실행·표준 |
 
-### 20.2 자율성 × Tier 빠른 참조
+### 20.2 자율성 × MutabilityTier 빠른 참조
 
-- Tier 0 (룰엔진·결제·RBAC): agent 수정 불가, L4 금지 → MON-01, PEO-02.
+- MutabilityTier T0 (룰엔진·결제·RBAC): agent 수정 불가, L4 금지 → MON-01, PEO-02.
 - L1 영구: 세무·노무 계산.
 - L4 허용 후보(정형): EXE-02 발주 알림.
 
 ### 20.3 용어집
 
-기획서 §20을 따른다 (Store OS, 운영 루프, capability, 자율성 레벨, Tier, OKF, K-skill, HITL, propose/commit, intervention rate).
+기획서 §20을 따른다 (Store OS, 운영 루프, capability, AutonomyLevel, MutabilityTier, ActionRiskTier, OKF, K-skill, HITL, propose/commit, intervention rate).
 
 ---
 

@@ -7,6 +7,7 @@
 **SPEC**: §4.6·§13·§14 + 데이터소스 리서치 v2.0 §10 + 진단 §C
 
 > **ADR 적용**: 드라이버는 PLAN_01의 포트(`NotifyPort` 등)를 구현하는 **어댑터**다. capability는 어댑터 구현이 아니라 포트에만 의존한다. 모든 드라이버는 `DriverError`로 외부 장애를 격리(SPEC §14)하고 `raw_payload`+`normalized_payload`를 분리 저장한다.
+> **PLAN_26/27 적용**: LLM/Vision 성격의 드라이버는 provider SDK를 직접 호출하지 않고 `ModelGatewayPort`를 경유한다. tool/action 성격의 driver call은 provider adapter를 직접 호출하지 않는다. Application use case는 `ToolCallEnvelope(category="driver")`를 만들고, `ToolPolicyGateway.authorize()`가 `EXECUTE_SYNC` 또는 `DEGRADE`를 반환한 경우에만 adapter를 호출한다.
 
 ---
 
@@ -20,7 +21,9 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 - [ ] 외부 장애가 graph를 멈추지 않음(`DriverError` 격리 + stale 캐시) — SPEC §14·§17
 - [ ] data.go.kr 인증키·트래픽 한도 운영(운영계정 전환), 호출 idempotency·캐시
 - [ ] 업로드 사진: tenant prefix·signed URL·`sha256`·서버 `captured_at`(진단 §D-3)
-- [ ] LLM 추출/Vision 결과에 `source_url·confidence` 메타 저장
+- [ ] LLM 추출/Vision 결과에 `source_url·confidence·model_version·prompt_version·token_cost·trace_id·span_id` 메타 저장
+- [ ] Vision/LLM 호출은 모두 `ModelGatewayPort` 경유, provider 직접 호출 0건
+- [ ] 모든 driver call은 `ToolCallEnvelope(category="driver")` + `ToolPolicyGateway`를 경유하고 `per_tool_timeout`, retry/degraded-mode, raw/normalized 저장, tenant allowlist를 가진다
 
 ---
 
@@ -31,7 +34,7 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 |---|---|
 | Domain | 드라이버 포트(PLAN_01에 정의됨), `DriverError`, `RegionData·WeatherData·GrantCatalog·LawText·StoredFile` DTO |
 | Application | 드라이버 호출 유스케이스(캐시·degrade·idempotency 정책) |
-| Infrastructure | HTTP 클라이언트 어댑터(기업마당·소진공·기상청·법제처), Supabase Storage, Vision LLM 클라이언트, notify 구현 |
+| Infrastructure | HTTP 클라이언트 어댑터(기업마당·소진공·기상청·법제처), Supabase Storage, Vision adapter(`ModelGatewayPort` 경유), notify 구현 |
 
 ### 1.2 Key Decisions
 | Decision | Rationale |
@@ -39,6 +42,8 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 | 공개 API 자체 키 직접 호출 | K-skill 프록시는 개인용·제3자 데이터 통과 위험(진단 §C-2/C-3) |
 | 드라이버 = 얇은 어댑터, 정책은 application | 교체·테스트 용이 |
 | raw+normalized 분리 저장 | 외부 스키마 변동 대응(진단 §4.2) |
+| Vision/LLM = ModelGatewayPort 경유 | token/cost·prompt/model version·eval sampling·fallback을 단일 통제점에서 계측 |
+| tenant allowlist + degraded mode | 테넌트별 외부 API 허용 범위와 장애 시 fallback을 명시 |
 | 카카오·POS = Phase 2 stub | 채널 결정·파트너 절차(리서치 §10.2) |
 
 ---
@@ -47,7 +52,7 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 - PLAN_01 포트(`NotifyPort·StateRepository·Outbox·TenantScope`) 확정
 - data.go.kr 계정·인증키(기업마당 `crtfcKey`/`serviceKey`, 소진공 15012005, 기상청 15084084), 법제처 `OC`
 - Supabase Storage 버킷(tenant prefix 정책)
-- Vision 가능 LLM 접근(Claude 멀티모달)
+- PLAN_01 `ModelGatewayPort` 및 Vision 가능 provider allowlist
 - **미해결**: POS 파트너 수수료·절차(리서치 §10.2 잔여), 기업마당 약관 원문
 
 ---
@@ -56,21 +61,23 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 | Type | 대상 |
 |---|---|
 | Unit | 정규화 매퍼(외부 응답→DTO), 캐시·degrade 정책 (HTTP 목) |
-| Integration | 실제 API 스모크(플래그), Storage 업로드·signed URL, Vision 판정 |
+| Integration | 실제 API 스모크(플래그), Storage 업로드·signed URL, `ModelGatewayPort` 기반 Vision 판정 |
 | Resilience | timeout·5xx·rate-limit 시 DriverError 격리·stale 캐시·재시도 |
+| Observability | driver/model span에 `trace_id/span_id`, latency, retry, token/cost, degraded-mode 기록 |
 
 ---
 
 ## 4. Implementation Phases
 
 ### Phase 1: 드라이버 공통 베이스
-**Goal**: DriverError 격리·캐시(stale 허용)·rate-limit·raw/normalized·idempotency 공통화.
+**Goal**: DriverError 격리·캐시(stale 허용)·rate-limit·raw/normalized·idempotency·timeout·trace hook 공통화.
 #### RED
 - [ ] `test/unit/drivers/test_base_resilience.py`: timeout/5xx → DriverError, graph 비중단, stale 캐시 반환, 재시도 백오프
+- [ ] `test/unit/drivers/test_driver_observability.py`: `per_tool_timeout`, retry/degraded-mode, raw/normalized ref, `trace_id/span_id` 기록
 #### GREEN
-- [ ] `src/infrastructure/drivers/base.py`: `BaseDriver`(httpx 클라이언트, 캐시, 재시도, raw 로그)
+- [ ] `src/infrastructure/drivers/base.py`: `BaseDriver`(httpx 클라이언트, 캐시, 재시도, raw 로그, timeout, trace hook)
 #### REFACTOR
-- [ ] 정책 config 외부화(타임아웃·TTL·재시도)
+- [ ] 정책 config 외부화(타임아웃·TTL·재시도·fallback ladder·tenant allowlist)
 #### Quality Gate
 - [ ] `pytest test/unit/drivers/test_base_resilience.py` 통과 · ruff/mypy 0
 
@@ -78,11 +85,13 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 #### RED
 - [ ] `test/integration/test_upload_driver.py`: 매직링크 토큰 검증 → Supabase Storage 저장(tenant prefix), signed URL, `sha256`·서버 `captured_at` 기록, append-only
 - [ ] `test/integration/test_vision_eval.py`: 사진+체크리스트 → 판정 결과 + confidence, 흐림/누락 → invalid
+- [ ] `test/integration/test_vision_gateway.py`: Vision 판정이 `ModelGatewayPort`를 경유하고 `model_version·prompt_version·token_cost·trace_id`를 저장
 #### GREEN
 - [ ] `src/infrastructure/drivers/web_upload.py`: `web_upload_fetch` 구현
-- [ ] `src/infrastructure/drivers/vision.py`: Vision 판정 클라이언트(체크리스트 프롬프트)
+- [ ] `src/infrastructure/drivers/vision.py`: Vision 판정 adapter(체크리스트 프롬프트, `ModelGatewayPort` 경유)
 #### Quality Gate
 - [ ] 업로드 무결성(해시·서버시각·tenant 격리) 테스트 통과 — 진단 §D-3
+- [ ] Vision provider 직접 호출 0건, fallback/degraded-mode 동작 확인
 
 ### Phase 3: 기업마당 지원사업 API (MON-03 의존)
 #### RED
