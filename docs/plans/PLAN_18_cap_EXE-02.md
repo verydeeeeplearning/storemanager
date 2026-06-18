@@ -3,7 +3,7 @@
 **Phase 2 capability** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·10(POS)·16
 **Status**: Planned · **SPEC**: §12.3 · 리서치 v2.0 §5(EXE-02)
 
-> 재고·판매속도 → 소진 예상일·발주 타이밍·추천. **정형 루틴은 L4 가능**(Tier≠0), 단 금액 cap·rollback 필요.
+> 재고·판매속도 → 소진 예상일·발주 타이밍·추천. **정형 루틴은 L4 가능**(MutabilityTier≠T0), 단 금액 cap·rollback 필요.
 
 ## 0. Success Criteria
 - [ ] 재고 소진 예상일·발주 타이밍 알림, 자동 발주 추천
@@ -24,7 +24,7 @@
 - Gate: 추천 정확, 단위 ≥90%
 ### Phase 2: 정형 자동 발주 (L4 + guardrail)
 - RED: `test/integration/test_auto_order.py` — 정형 루틴 L4 자동, 금액 cap 초과 시 에스컬레이션, rollback/취소 가능
-- GREEN: `AutoOrder`(autonomy L4, Tier≠0), guardrail 연계
+- GREEN: `AutoOrder`(autonomy L4, MutabilityTier≠T0), guardrail 연계
 - Gate: 금액 cap·rollback·kill switch(PLAN_06)
 
 ## 3. Risk/Rollback

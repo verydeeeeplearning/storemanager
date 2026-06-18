@@ -361,7 +361,7 @@
 | 9 | SPEC §7.2 | 미세 위험 | RLS GUC가 커넥션 풀 모드에서 누수 가능 | 트랜잭션 스코프/ service-role 주의 명문화 |
 | 10 | SPEC §7.1 DDL ↔ §7.2 RLS | **내부 모순(치명)** → **🟢 해소(2026-06-14)** | `manual_checks`/`shifts`/`sales` DDL에 `tenant_id` 컬럼 부재인데 RLS는 `sales.tenant_id` 참조 → 마이그레이션 실패 (교차검토 §2.1) | **반영 완료: 모든 tenant-owned 테이블에 `tenant_id NOT NULL` + `(tenant_id, store_id)` 복합 FK + `stores UNIQUE(tenant_id,id)`, RLS `USING`+`WITH CHECK`+`FORCE`.** 격리 메커니즘(GUC/JWT/RPC)은 C5 결정 대기 |
 | 11 | SPEC §3.1 ↔ §3.4 | **내부 모순** | `channel` Literal에 `event` 없는데 §3.4 실행모드는 `channel=event` 사용 | `channel`(유입 표면)과 `trigger_type`(실행 이유) 분리: `channel=[kakao,web,app,cron,event,system]`, `trigger_type=[user_message,webhook,scheduled,admin_action,external_event]` |
-| 12 | 기획 §15.1 ↔ §15.2 | **내부 모순(사업)** | Pro(본사60만+지점5천)면 40개점≈80만원인데 보수 시나리오는 40개점 MRR≈500만원(약 6배) | 가격식과 MRR 시나리오를 동일 모델에서 재계산 |
+| 12 | 기획 §15.1 ↔ §15.2 | **내부 모순(사업)** | Pro(본사60만+지점5천)면 40개점≈80만원인데 보수 시나리오는 40개점 MRR≈500만원(약 6배) | 해소: 제품기획서 §15.2를 동일 산식으로 재계산 |
 | 13 | 기획 §10.2 ↔ SPEC §6.1 | 불일치 | OKF namespace가 기획은 `tenants/<brand>/`(가변 브랜드명), SPEC은 `tenants/<tenant_id>/`(불변) | 불변 `tenant_id` 기준으로 통일(매장 이동·브랜드 통합 대비) |
 | 14 | SPEC §3.4 / §13 (카카오) | 가정 오류 → **해소(2026-06-14)** | "카카오봇"을 단일 API로 가정. 챗봇 Skill(request-response) ≠ 메시지 API ≠ 알림톡/친구톡(템플릿 심사) ≠ Event API. **마감/직원 push 같은 proactive 알림은 챗봇 Skill로 불가** | **채널 결정으로 해소: 카카오를 Phase 2로 보류, Phase 1 surface=웹+모바일웹(매직링크). 기획/SPEC 반영 완료.** Phase 2 카카오 도입 시 알림톡/친구톡 심사 선행 |
 | 15 | SPEC §17 NFR ("전 graph run trace") ↔ 개인정보 | 충돌 | 전수 trace는 PII·비용 문제. LangSmith는 redaction/self-host/purging 기능 보유 | 4계층 trace(telemetry/redacted/debug/eval) + PII redaction + 테넌트별 trace off |
@@ -381,7 +381,7 @@
 | R7 | FTS5 등 사실 오류로 인한 잘못된 기술선택 | 중 | 중 | 🟡 중 | 스펙 정정(§3 목록) |
 | R8 | OKF v0.1 파괴적 변경 | 저 | 중 | 🟢 낮음 | thin adapter + okf_version 선언(이미 완화) |
 | R9 | 정부 자동화 ToS/개인정보 | 중 | 높음 | 🟠 높음 | 조회·초안까지 한정, 제출은 사람, DPA/동의 |
-| R10 | 풀스코프(15모듈)를 Phase1로 오인 | 중 | 중 | 🟡 중 | MVP 3 capability 문서상 강제 |
+| R10 | 풀스코프(15모듈)를 Phase1로 오인 | 중 | 중 | 🟡 중 | C2 superseded: MVP 4 capability(EXE-01·MON-03·PEO-01·MON-02) 문서상 강제 |
 | R11 | 카카오 proactive 알림을 챗봇 Skill로 가정 → 마감/직원 push 불가 | 높음 | 중 | 🟢 **해소** | **채널 결정(2026-06-14): 카카오 Phase 2 보류, Phase 1=웹+모바일웹 매직링크. 기획/SPEC 반영 완료.** Phase 2 도입 시 알림톡 심사 선행 |
 | R12 | side-effect(카카오 발송·POS·정부)가 interrupt 전 실행되어 중복/비멱등 | 중 | 높음 | 🟠 높음 | outbox/job 패턴 + idempotency key, 승인 후에만 실행 |
 | R13 | HITL resume 시 원 actor(agent/staff)가 commit 권한을 어떻게 얻는지 미설계 | 중 | 높음 | 🟠 높음 | agent는 approval_request만 생성, 별도 admin 세션이 승인·server-side commit |
@@ -409,7 +409,7 @@
 
 ### Phase 1 진입 전
 
-7. **MVP 3 capability 확정**(§E-7 권고안 기준), 비용·카카오 발송정책 수립, PII 동의·DPA·데이터 소재지 확정.
+7. **C2 superseded: MVP 4 capability 확정**(EXE-01·MON-03·PEO-01·MON-02), 비용·카카오 발송정책 수립, PII 동의·DPA·데이터 소재지 확정.
 
 ---
 
@@ -428,7 +428,7 @@
 |---|---|---|---|---|
 | N1 | DDL에 `tenant_id` 없는데 RLS가 `sales.tenant_id` 참조 → 마이그레이션 실패 | 타진단 §2.1 | **✅ 사실 확인.** SPEC §7.1 `manual_checks/shifts/sales` DDL에 `tenant_id` 컬럼 부재, §7.2 RLS는 이를 참조. 본 보고서가 놓친 **구체적 내부 버그** | 채택 → §3 #10 |
 | N2 | `channel` enum에 `event` 누락(§3.1) vs 실행모드 `channel=event`(§3.4) | 타진단 §3.4 | **✅ 사실 확인.** `channel`/`trigger_type` 분리 권고 타당 | 채택 → §3 #11 |
-| N3 | 가격(Pro 본사60만+지점5천)↔MRR(40개점 500만) 약 6배 불일치 | 타진단 §7.1 | **✅ 사실 확인** (40개점=80만원 vs 500만원) | 채택 → §3 #12 |
+| N3 | 가격(Pro 본사60만+지점5천)↔MRR(40개점 500만) 약 6배 불일치 | 타진단 §7.1 | **✅ 사실 확인** (40개점=80만원 vs 500만원) | 채택 → §3 #12, 이후 제품기획서 §15.2에서 재계산 |
 | N4 | OKF namespace를 가변 brand명이 아닌 불변 `tenant_id`로 | 타진단 §8.1 | **✅ 사실 확인.** 기획 §10.2 `<brand>` vs SPEC §6.1 `<tenant_id>` 불일치 | 채택 → §3 #13 (본 보고서 §B-2의 namespace 논점 강화) |
 | N5 | Runtime Identity Model 미완(thread_id/run_id/event_id/idempotency_key/approval_request_id/graph_version/okf_commit_sha/ruleset_version) | 타진단 §3.1 | **✅ 타당.** 본 보고서 §A-2는 thread_id만 지적 — 식별자 집합 전체로 확장 필요 | 채택 → §6.5 |
 | N6 | HITL 승인 actor 충돌: resume 시 원 actor(agent/staff)가 commit 권한 획득 경로 불명 | 타진단 §3.2 | **✅ 타당하며 본 보고서 §A-4보다 날카로움.** "agent는 approval_request만, 별도 admin 세션이 승인, server-side commit" 모델 채택 권고 | 채택 → §6.5, R13 |

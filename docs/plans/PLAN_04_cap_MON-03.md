@@ -13,10 +13,12 @@
 ### 0.1 Feature Description
 기업마당 신규 공고를 cron 수집 → 테넌트 업종·지역·매출 규모로 **매칭/필터링** → 마감 임박도 계산 → **신청서 초안(L1)** + D-7/D-3 알림. **제출은 사람**(자동 제출·자격 확정 금지, T3).
 
+> **회의 반영 보정(2026-06-18, PLAN_27)**: 지원금 정보는 산발적이지만 기업마당 Bizinfo API가 primary source로 존재한다(SPEC §9.4). Phase 1은 **Bizinfo API primary + K-Startup API secondary + 지자체/소진공 crawl supplemental** 구조로 운영한다. crawl은 월 1회 low-confidence 보조 소스이며, API source freshness TTL과 confidence가 기준 미달이면 초안 생성을 막고 degraded-mode 추천만 제공한다.
+
 ### 0.2 Success Criteria
 - [ ] **자동 제출 0건, 자격 "확정" 0건**(추천까지만) — SPEC §9.4 `MUST`, 진단 §C-4 (침투/회귀 검증)
 - [ ] 공고 데이터에 `source_url·공고ID·추출일·confidence` 저장(비정형 LLM 추출 추적) — 진단 §C-2
-- [ ] 운영계정 트래픽 한도(10만/일) 내 일배치, 공고 stale 캐시 허용
+- [ ] Bizinfo API daily primary, K-Startup API daily secondary, 지자체/소진공 crawl monthly supplemental. source freshness TTL과 confidence 저장, stale beyond TTL 또는 `confidence < threshold` 시 `grant_draft is blocked`
 - [ ] 매칭 정확도 telemetry → 업종별 개선 제안(Learn) — SPEC §6.3
 - [ ] cross-tenant 매칭/초안 누출 0
 
@@ -30,6 +32,16 @@
 | Infrastructure | 기업마당/K-Startup 어댑터(PLAN_02), `grants_catalog`·`grant_applications` repo(RLS, 전역 카탈로그는 tenant_id NULL), cron, notify |
 
 **Key**: `grants_catalog`는 전역 공용 가능(`tenant_id NULL`, RLS `tenant_or_global`), `grant_applications`는 테넌트 소유. 초안 생성은 LLM이나 **제출 경로 자체를 코드에 두지 않음**(T3 구조적 차단).
+
+**Source registry**
+
+| Source | Role | Cadence | Fallback |
+|---|---|---|---|
+| Bizinfo API | primary | daily cron | retry/backoff, stale cache if fresh enough |
+| K-Startup API | secondary | daily cron | used when Bizinfo unavailable or category missing |
+| 지자체/소진공 crawl | supplemental | monthly crawl | low-confidence, draft requires source warning |
+
+If all sources are stale beyond TTL or `confidence < threshold`, `grant_draft is blocked` and the run returns degraded-mode recommendation only.
 
 ---
 
@@ -59,9 +71,9 @@
 #### RED
 - [ ] `test/integration/test_grant_ingest.py`: `grant_api_fetch` → `GrantCatalog` 적재(전역 tenant_id NULL), `source_url·공고ID·추출일` 저장, 중복 공고 idempotent
 #### GREEN
-- [ ] `src/application/use_cases/ingest_grants.py`(cron), K-Startup 2차 병합
+- [ ] `src/application/use_cases/ingest_grants.py`(**Bizinfo daily primary + K-Startup daily secondary + 지자체/소진공 monthly supplemental crawl**), 보조 소스 coverage 부족 시 low-confidence 표시
 #### Quality Gate
-- [ ] 적재·중복방지·메타 저장 통과, 한도 내 배치
+- [ ] 적재·중복방지·메타 저장 통과, API source freshness TTL 준수, 보조 크롤링은 **월 1회**
 
 ### Phase 3: 매칭 + 신청서 초안 (L1)
 #### RED
@@ -105,6 +117,7 @@ Rollback: 매칭 자동화 비활성 → 공고 목록 표시만, 수동 매칭.
 ## 7. Notes
 - MVP 1순위 — 기업마당 공개 API로 외부 의존이 "공개 데이터"뿐.
 - 가치 메시지는 "탐색·매칭·초안·알림까지"로 정직하게 한정(진단 §C-4).
+- 회의 반영(2026-06-17) + 보정(2026-06-18): 기업마당 Bizinfo API는 primary daily source로 활용한다. K-Startup은 daily secondary, 지자체/소진공은 coverage 부족을 보완하는 **월 1회 supplemental crawl**로 감시한다.
 
 ---
 *내 가게 매니저 · PLAN_04 MON-03 · 2026-06-14*

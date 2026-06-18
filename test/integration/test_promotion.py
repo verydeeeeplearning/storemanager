@@ -1,8 +1,8 @@
-"""capability eval(채택률·승인률·롤백·무수정률) → propose_autonomy_upgrade → admin 승인 → autonomy_set
+"""Capability eval promotion loop.
 
 PLAN: PLAN_06 Phase 4 · SPEC §15
 수용 기준:
-  - capability eval(채택률·승인률·롤백·무수정률) → propose_autonomy_upgrade → admin 승인 → autonomy_set
+  - capability eval → propose_autonomy_upgrade → admin 승인 → autonomy_set
   - Tier 0은 L4 거부, 테넌트별 격리
   - 승급 임계는 통계 하한(Wilson) 보수화
 

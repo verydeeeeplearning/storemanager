@@ -7,7 +7,6 @@ Playwright의 e2e/selftest 와 동형 역할. 여기서 검증하는 불변식(w
 from __future__ import annotations
 
 import pytest
-
 from src.domain.interfaces import ports
 from test.fakes import (
     CrossTenantAccess,
@@ -21,7 +20,20 @@ from test.fakes import (
 
 def test_contracts_import():
     """contract-first 포트 표면이 존재한다 (PLAN_01 P1)."""
-    for name in ("StateRepository", "ApprovalGate", "OKFPort", "NotifyPort", "Outbox", "TenantScope"):
+    for name in (
+        "StateRepository",
+        "ApprovalGate",
+        "OKFPort",
+        "NotifyPort",
+        "Outbox",
+        "TenantScope",
+        "ModelGatewayPort",
+        "ToolPolicyGateway",
+        "PolicyProviderPort",
+        "RuntimeIdentity",
+        "RuntimeControlKnobs",
+        "ActionRiskTier",
+    ):
         assert hasattr(ports, name), f"포트 누락: {name}"
 
 

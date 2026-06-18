@@ -23,7 +23,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 
 ### 2.1 Principles (원칙)
 
-1. **Phase 1 MVP에 집중하되 기반은 day-1.** 멀티테넌시(tenant_id+RLS)·식별자·감사·OKF/State는 처음부터, 기능은 3개로 좁힌다(SPEC §19, 진단 §E-7).
+1. **Phase 1 MVP에 집중하되 기반은 day-1.** 멀티테넌시(tenant_id+RLS)·식별자·감사·OKF/State는 처음부터, 기능은 **C2 확정 4개**(EXE-01·MON-03·PEO-01·MON-02)로 좁힌다(SPEC §19, PLAN_24).
 2. **Clean Architecture 종속 방향 준수.** 문서 분할도 레이어(도메인←유스케이스←어댑터←프레임워크)를 반영한다.
 3. **각 capability는 테스트 가능한 수직 슬라이스.** TDD로 독립 배포·롤백 가능해야 한다.
 4. **공유 인프라(기반·드라이버)는 한 번만 수평 설계**해 capability가 재사용한다.
@@ -58,7 +58,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 - 리스크 완화 명확성: ✅ "계약 우선" + 인덱스 + 종속 그래프.
 - 테스트 가능 수용기준: ✅ 자식 문서마다 TDD 단계·품질게이트 강제(§5).
 - 검증 단계 구체성: ✅ 빌드 순서·게이트 정의.
-- **Verdict: APPROVE** (조건: ① 자식 문서는 SPEC 섹션 번호 추적 ② 기반/드라이버는 계약 우선 ③ 미해결 결정 C1~C6·MVP 3번째는 문서에 TODO로 명시).
+- **Verdict: APPROVE** (당시 조건: ① 자식 문서는 SPEC 섹션 번호 추적 ② 기반/드라이버는 계약 우선 ③ 미해결 결정 C1~C6·MVP 3번째는 문서에 TODO로 명시). 이후 C1~C6과 C2 MVP 4개 결정으로 superseded.
 
 ---
 
@@ -69,7 +69,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 - **Alternatives considered**: A 레이어별(변경격리 우수하나 기능 진행성 약화), B Phase별(출시정렬이나 기반 분산·비대 재발).
 - **Why chosen**: 진행성·독립 TDD·재사용을 동시 충족, "계약 우선"으로 결합 약화하여 A의 이점 일부 흡수.
 - **Consequences**: 파일 수 증가(인덱스로 관리), 기반 계약 변경 시 영향받는 capability를 인덱스 종속표로 추적.
-- **Follow-ups**: C1~C6 결정, MVP 3번째 확정, 자식 문서 순차 작성.
+- **Follow-ups**: C1~C6 결정, C2 MVP 4개 확정, 자식 문서 순차 작성.
 
 ---
 
@@ -88,6 +88,10 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | **PLAN_05B_cap_MON-02.md** | 순마진 계산기(결정적, 외부의존 0) | §9.3 | 01,(02) | P1(MVP) |
 | **PLAN_06_crosscutting.md** | 보안·PII Data Classification·Trace Redaction·Cost Model·Autonomy Guardrails·eval→promotion·Production Readiness Tests | §15·§16·§17·§18 + 진단 S4·S7·S8·S9·S10 | 01~05 | P1(상시) |
 | **PLAN_07_phase2.md** | 멀티테넌트·카카오·POS·eval/L3·잔여 capability 11개·대시보드 (프로그램 계획, PLAN_08~23 스폰) | §19 Phase 2 | 01~06 | P2 |
+| **PLAN_24_meeting_20260617.md** | 2026-06-17 회의 결정의 계획 세트 반영 changelog(델타·액션아이템·CSF·문서별 매핑) | 회의록 | 00~07,20 | 기록 |
+| **PLAN_25_phase1_wbs.md** | Phase 1 WBS(W0~W8) + 13주 주차별 To-Do + 마일스톤·종속그래프 | 01~06 | 01~06,24 | 실행 |
+| **PLAN_26_agentops_cloudnative_revision.md** | Cloud-native AgentOps Playbook(`files (2).zip`) → SPEC/PLAN 개정 overlay. 기존 25개 구현계획을 대체하지 않고 운영계약·게이트웨이·trace/SLO/readiness 보강 델타만 정의 | 01·03~05·13·15~18 + Playbook Part A/B3~B8 | 00,01,02,06,08,11,23,25 | 개정 |
+| **PLAN_27_agent_runtime_orchestration_contract.md** | Agent runtime/orchestration correction plan. Durable run state machine, all-tool gateway boundary, approval/outbox atomicity, ModelGateway privacy contract, policy snapshot, C5 RLS consistency, async identity handoff, subagent lifecycle. **Tasks 1-5는 PLAN_25 capability start의 P0 gate** | §3·§4·§5·§7·§15·§16·§18 + PLAN_26 후속 검증 | 종속: 26 / 적용 대상: 01·02·06·07·08·11·25 | P0 보정 |
 
 ---
 
@@ -101,6 +105,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 - **문서 템플릿**: Overview/Success Criteria → Architecture(레이어 매핑) → Dependencies → Test Strategy → Phases(체크박스) → Quality Gate → Risk → Rollback → Progress → Notes.
 - **추적성**: 모든 항목에 SPEC 섹션 번호 + (해당 시) 진단 정정#/리서치§ 인용.
 - **계약 우선(본 ADR)**: PLAN_01·02는 포트/계약(시그니처·불변식)을 먼저 확정, capability는 계약에만 의존.
+- **RED 경로 materialization**: Phase 1/PLAN_26/PLAN_27 RED 경로는 현재 selectable `awaiting_impl` 스텁이어야 한다. Phase 2 PLAN_08~23의 RED 경로는 future/backlog reference이며, 해당 workstream 착수 시 테스트 파일을 생성하고 루트 `TESTING.md`에 편입한다.
 
 ---
 
@@ -136,10 +141,10 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 | ~~C2~~ ✅ | **MVP = 4개 확정** (EXE-01·MON-03·PEO-01·MON-02) | PLAN_05·05B |
 | ~~C3~~ ✅ | 자체 Driver 범위 — 리서치 v2.0로 확정 | PLAN_02 |
 | ~~C4~~ ✅ | 비용 **산식·구조 확정**(본사료+지점단가, MRR 정합). 가격 *숫자*는 창업자 확정 | PLAN_06 |
-| ~~C5~~ ✅ | **GUC 트랜잭션 로컬(전용 app role) + service_role 금지 + JWT 병행** | PLAN_01·08 |
+| ~~C5~~ ✅ | **Phase 1: backend-mediated GUC 트랜잭션 로컬(전용 app role) + service_role 금지 + direct access 비활성 / Phase 2: JWT direct path 강화** | PLAN_01·08·27 |
 | ~~C6~~ ✅ | **4계층 trace + redaction default-on + per-tenant off + Data Classification** | PLAN_06 |
 
-> **MVP 3번째 권고**: 페인포인트 1위라 **PEO-01 스케줄러**가 가치 우위, **MON-02 순마진**이 외부의존 0으로 리스크 최저. C2에서 확정.
+> 과거 **MVP 3번째 권고**는 C2에서 superseded. 현재 활성 결정은 **MVP 4개 = EXE-01·MON-03·PEO-01·MON-02**다.
 
 ---
 
@@ -155,8 +160,12 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 - [x] PLAN_06 크로스커팅 (6 Phase: PII → Trace → Guardrails → Promotion → Cost → Readiness)
 - [x] PLAN_07 Phase 2 프로그램 계획 (6 WS)
 - [x] **PLAN_08~23 Phase 2 상세 (16개)**: 08 멀티테넌트 · 09 카카오 · 10 POS · 11 eval/승급 · 12 GRO-01 · 13 GRO-02 · 14 GRO-03 · 15 INT-01 · 16 INT-02 · 17 INT-03 · 18 EXE-02 · 19 EXE-03 · 20 MON-01 · 21 PEO-02 · 22 PEO-03 · 23 대시보드
+- [x] **PLAN_24 회의 반영 기록 (2026-06-17)**: 회의↔계획 델타 9건(D1~D9) 반영, 액션아이템·CSF 기록. 타깃 수정: PLAN_04·05·05B·06·07·20.
+- [x] **PLAN_25 Phase 1 WBS & 일정 (2026-06-17)**: WBS W0~W8 + W8A(총 ~116 dev-day) + 13주 주차별 To-Do + 마일스톤 M1~M6 + PLAN_27 P0 gate 종속그래프.
 
-Overall: **25/25 계획 문서 완료** (Phase 1 상세 + Phase 2 프로그램·상세). **MVP = EXE-01 + MON-03 + PEO-01 + MON-02 (4개)** · C1~C6 결정 완료(C4 가격숫자만 창업자 확정) · Phase 3(PLAN_30+)는 착수 시 스폰
+Overall: **25/25 계획 문서 완료** (Phase 1 상세 + Phase 2 프로그램·상세) + **PLAN_24 회의 반영 기록**. **MVP = EXE-01 + MON-03 + PEO-01 + MON-02 (4개, 회의 06-17 재확정)** · 테스트베드 = **서리단 3호점 + 청솔로 커피** · 마케팅(리뷰/SNS)은 **Phase 2 유지** · C1~C6 결정 완료(C4 가격숫자만 창업자 확정) · Phase 3(PLAN_30+)는 착수 시 스폰
+
+추가 개정 overlay: **PLAN_26 AgentOps Cloud-native 개정** + **PLAN_27 Runtime Contract P0 보정** — `files (2).zip` Playbook을 SPEC/PLAN에 반영하되, capability implementation은 PLAN_27 Tasks 1-5가 PLAN_25 gate에 반영된 뒤 시작한다. 후속 수정은 PLAN_01/02/06/08/11/23/25에 흡수한다.
 
 ---
 
@@ -165,6 +174,7 @@ Overall: **25/25 계획 문서 완료** (Phase 1 상세 + Phase 2 프로그램·
 - ralplan 합의는 서브에이전트 불안정으로 인라인 RALPLAN-DR로 수행(투명 고지).
 - "계약 우선" 합성안이 capability↔기반 결합 리스크의 핵심 완화책.
 - 자식 문서는 한 번에 하나씩 작성(문서 길이 관리), 작성 시 SPEC 최신본 + 진단 정정 반영.
+- **2026-06-17 회의 반영**: 계획 세트(06-14)는 회의에서 대부분 확정·정렬됨. 델타(세무 HITL 구조·스케줄러 가중치/L1·순마진 파킹통장·지원금 API primary+월 보조 크롤링·직원 동의/제3자 금지·테스트베드)는 [PLAN_24](./PLAN_24_meeting_20260617.md)에 단일 기록하고 영향 문서에 타깃 반영. CSF 4(법률경계·프라이버시·현장적응·모듈화)는 출시 게이트와 정합.
 
 ---
 

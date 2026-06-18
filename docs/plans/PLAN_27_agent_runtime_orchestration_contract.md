@@ -1,0 +1,1047 @@
+# Agent Runtime Orchestration Contract Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** 실제 운영 중 Agent run이 안전하게 생성, 실행, 중단, 승인, 재개, dispatch, 복구, 종료되도록 SPEC/PLAN/포트/테스트 계약을 닫는다.
+
+**Architecture:** PLAN_26의 Cloud-native AgentOps overlay를 구현 가능한 runtime contract로 내린다. 핵심은 LangGraph graph 노드가 아니라 모든 model/tool/context/worker 경계를 `RuntimeIdentity`, `PolicySnapshot`, durable state machine, schema-level idempotency로 통제하는 것이다.
+
+**Tech Stack:** Markdown SPEC/PLAN, Python Protocol contracts, pytest RED stubs, PostgreSQL/Supabase RLS/DDL, LangGraph/deepagents runtime.
+
+---
+
+## 0. 상태와 판정
+
+| 항목 | 내용 |
+|---|---|
+| 문서 | PLAN_27 Agent Runtime Orchestration Contract |
+| 상태 | Draft — 구현 착수 전 SPEC/PLAN 계약 보강 계획 |
+| 작성일 | 2026-06-18 |
+| 입력 | PLAN_26 적용 후 architecture review, subagents(5.5 xhigh) findings, 사용자 추가 findings |
+| 대상 | `docs/specs/내가게매니저_제품SPEC_v1.0.md`, `docs/plans/PLAN_01_foundation.md`, `docs/plans/PLAN_02_drivers.md`, `docs/plans/PLAN_06_crosscutting.md`, `docs/plans/PLAN_07_phase2.md`, `docs/plans/PLAN_08_multitenant_ops.md`, `TESTING.md`, `src/domain/interfaces/ports.py`, `test/` |
+| 성격 | PLAN_26을 대체하지 않는 runtime/orchestration correction plan |
+
+**Verdict:** 방향은 맞지만 아직 "문제 없음"은 아니다. 구현 착수 전 P0/P1 항목은 문서와 포트 계약에 고정해야 한다. 특히 `ToolPolicyGateway`를 graph의 write gate가 아니라 모든 tool adapter의 syscall boundary로 정의해야 한다.
+
+---
+
+## 1. 사용자 추가 Findings 반영 여부
+
+| 사용자 Finding | 본 PLAN 반영 위치 | 처리 |
+|---|---|---|
+| ToolPolicyGateway 강제 지점 불완전 | Task 2 | `policy_gate`를 모든 `ToolCallEnvelope`의 공통 wrapper/middleware로 승격 |
+| C5 JWT 병행과 RLS 예시 불일치 | Task 5 | Phase 1 direct access 금지 또는 canonical `tenant_scope()` helper 중 하나로 결정 |
+| ModelGatewayPort privacy/data-classification 계약 없음 | Task 4 | `ModelRequest`, `ModelDecision`, `PolicySnapshot`에 privacy/routing 필드 고정 |
+| Approval/outbox idempotency 경계 약함 | Task 3 | DB unique/CAS/resume nonce/outbox exactly-once enqueue 계약화 |
+| Phase 1 gateway 정책 저장소 애매함 | Task 4 | `PolicyProviderPort` + static `PolicySnapshot` registry를 Phase 1 최소 control plane으로 지정 |
+
+---
+
+## 2. Scope
+
+### In Scope
+
+- SPEC §3 Agent Kernel runtime sequence 재작성.
+- SPEC §4 Tool Gateway를 모든 tool/context/driver/domain call의 공통 syscall boundary로 재정의.
+- SPEC §5/§7 durable approval/outbox/idempotency schema 계약 보강.
+- PLAN_01 Phase 1/3/4/5/6/7 테스트와 포트 계약 보강.
+- ModelGateway privacy, trace, redaction, provider policy 계약 추가.
+- C5 GUC/JWT RLS canonical policy 정리.
+- async job, review/eval, cron, outbox handoff에 `RuntimeIdentity`와 version freeze 적용.
+- subagent/VFS/memory/budget/failure propagation 계약 추가.
+- capability sequence에서 드러난 PEO-01, MON-03, EXE-01 경계 정리.
+
+### Out of Scope
+
+- 실제 앱 기능 구현.
+- full control plane UI/API 구현.
+- Phase 2 canary 자동화, HPA/KEDA, SSO/SCIM.
+- 실제 Supabase migration 실행.
+
+---
+
+## 3. Target File Map
+
+| 파일 | 변경 책임 |
+|---|---|
+| `docs/specs/내가게매니저_제품SPEC_v1.0.md` | runtime state machine, all-tool gateway, approval/outbox, RLS, async handoff, trace/event order, capability sequence 수정 |
+| `docs/plans/PLAN_01_foundation.md` | 포트 계약, durable runtime, gateway, approval/outbox, test RED/GREEN 단계 수정 |
+| `docs/plans/PLAN_02_drivers.md` | driver call이 `ToolCallEnvelope` + ToolPolicyGateway 뒤에서만 실행되도록 명시 |
+| `docs/plans/PLAN_06_crosscutting.md` | privacy/redaction/event ordering/readiness test mapping 보강 |
+| `docs/plans/PLAN_07_phase2.md` | C5 "JWT로 교체" 표현을 "JWT direct path 강화, backend GUC 유지"로 정정 |
+| `docs/plans/PLAN_08_multitenant_ops.md` | Phase 1/Phase 2 C5 경계와 policy registry 승격 경로 정리 |
+| `docs/plans/PLAN_03_cap_EXE-01.md` | reorder non-goal 또는 EXE-02 bridge 명시 |
+| `docs/plans/PLAN_04_cap_MON-03.md` | Bizinfo/K-Startup/crawl source registry, stale/fallback 규칙 정리 |
+| `docs/plans/PLAN_05_cap_PEO-01.md` | draft generation L1과 confirm/share L2/R3 분리 |
+| `docs/plans/PLAN_00_index.md` | PLAN_27 인덱스 등록 |
+| `src/domain/interfaces/ports.py` | `ModelGatewayPort`, `ToolPolicyGateway`, `PolicyProviderPort`, runtime VOs 추가 |
+| `TESTING.md` | AgentOps runtime contract 테스트 매핑 추가 |
+| `test/unit/domain/test_runtime_contracts.py` | runtime VO/port/self-check RED stub |
+| `test/security/test_tool_gateway_policy.py` | all-tool gateway enforcement RED stub |
+| `test/security/test_model_gateway_privacy.py` | privacy decision 없이는 model call 불가 RED stub |
+| `test/security/test_jwt_rls.py` | GUC/JWT canonical RLS RED stub |
+| `test/integration/test_runtime_state_machine.py` | run state transitions/checkpoint/resume RED stub |
+| `test/integration/test_approval_outbox_atomicity.py` | approval→outbox atomicity/duplicate resume RED stub |
+| `test/integration/test_async_identity_handoff.py` | outbox/cron/review identity propagation RED stub |
+| `test/unit/kernel/test_subagent_runtime_manifest.py` | subagent/VFS/budget/failure RED stub |
+
+---
+
+## 4. Contract Decisions
+
+### 4.1 RuntimeIdentity
+
+Every run, tool call, model call, context load, side-effect job, review job, and eval sample carries:
+
+```python
+@dataclass(frozen=True)
+class RuntimeIdentity:
+    tenant_id: str
+    store_id: str | None
+    actor_id: str
+    actor_role: str
+    session_id: str
+    thread_id: str
+    run_id: str
+    trace_id: str
+    graph_version: str
+    prompt_version: str
+    agent_version: str
+    tool_registry_version: str
+    model_policy_version: str
+    okf_commit_sha: str
+    ruleset_version: str
+    policy_version: str
+```
+
+### 4.2 Durable Run State
+
+```text
+created
+  -> context_loading
+  -> planning
+  -> running
+  -> waiting_approval
+  -> resuming
+  -> dispatching
+  -> completed
+
+Any non-terminal -> cancelling -> cancelled
+Any non-terminal -> failed | timed_out | budget_exhausted
+waiting_approval -> approval_rejected
+```
+
+Rules:
+
+- Terminal states are immutable.
+- Every transition uses compare-and-set on `(run_id, run_version, status)`.
+- Workers must hold a lease before executing a step.
+- HITL resume consumes one `resume_nonce` exactly once.
+- Checkpoint happens before and after every model turn, tool request, policy decision, interrupt, resume, and outbox enqueue.
+
+### 4.3 Tool Gateway Is A Syscall Boundary
+
+All tools, including reads, context retrieval, driver calls, domain actions, propose tools, commit tools, and notify/publish tools, use:
+
+```python
+decision = tool_policy_gateway.authorize(envelope, identity, policy_snapshot)
+
+match decision.kind:
+    case "DENY":
+        raise ToolDenied(decision.reason)
+    case "EXECUTE_SYNC":
+        result = adapter.execute(envelope)
+        tool_policy_gateway.record_result(envelope.tool_call_id, result)
+    case "STAGE_AND_INTERRUPT":
+        approval_request = approval_repo.stage(envelope, decision.preview)
+        interrupt(approval_request.id)
+    case "ENQUEUE_OUTBOX_AFTER_APPROVAL":
+        approval_request = approval_repo.stage(envelope, decision.preview)
+        interrupt(approval_request.id)
+    case "DEGRADE":
+        result = decision.fallback_result
+```
+
+### 4.4 Phase 1 Policy Source
+
+Phase 1 uses a static but versioned policy registry. It may be YAML, checked-in JSON, or seed DB rows, but the contract sees only:
+
+```python
+class PolicyProviderPort(Protocol):
+    def snapshot_for(self, identity: RuntimeIdentity) -> PolicySnapshot: ...
+```
+
+`PolicySnapshot` includes:
+
+- `policy_version`
+- `tool_registry_version`
+- `model_policy_version`
+- tool allowlist and model allowlist
+- `ActionRiskTier` registry
+- approval thresholds
+- autonomy limits
+- budget caps
+- trace/eval retention policy
+- data classification policy
+
+Phase 2 PLAN_08 turns this registry into a control plane UI/API without changing the port.
+
+---
+
+## 5. Task Plan
+
+### Task 1: SPEC §3 Durable Runtime State Machine
+
+**Files:**
+- Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
+- Modify: `docs/plans/PLAN_01_foundation.md`
+- Test: `test/integration/test_runtime_state_machine.py`
+
+- [ ] **Step 1: Add failing RED test stub**
+
+Create `test/integration/test_runtime_state_machine.py` with:
+
+```python
+import pytest
+
+pytestmark = [pytest.mark.integration, pytest.mark.awaiting_impl]
+
+
+def test_run_state_machine_rejects_illegal_transition():
+    """created -> completed must be rejected without context/planning/running transitions."""
+    raise NotImplementedError("RuntimeStateMachine must enforce allowed transitions with CAS")
+
+
+def test_hitl_resume_nonce_is_consumed_once():
+    """Duplicate resume for the same approval_request_id/resume_nonce must not re-enter the run."""
+    raise NotImplementedError("Resume nonce must be unique and consumed exactly once")
+
+
+def test_checkpoint_exists_before_and_after_tool_call():
+    """Crash recovery requires checkpoints around every model/tool/interrupt/resume boundary."""
+    raise NotImplementedError("Checkpointer must persist runtime boundary events")
+```
+
+- [ ] **Step 2: Update SPEC §3 graph**
+
+Replace the high-level `persist`-after-loop interpretation with this sequence:
+
+```text
+ingress
+  -> run.create_checkpoint
+  -> context_load
+  -> checkpoint(context_loaded)
+  -> plan
+  -> checkpoint(planned)
+  -> agent_loop
+       -> model.turn.before_checkpoint
+       -> model.turn
+       -> model.turn.after_checkpoint
+       -> tool_request.before_checkpoint
+       -> policy_gate
+       -> tool_result.after_checkpoint
+       -> interrupt_checkpoint | continue
+  -> terminal_checkpoint
+  -> finalize_projection
+  -> review_job.enqueue(parent_run_id)
+```
+
+- [ ] **Step 3: Add durable state table**
+
+Add this table to SPEC §3:
+
+| State | Owner | Allowed next |
+|---|---|---|
+| `created` | API ingress | `context_loading`, `cancelled` |
+| `context_loading` | RunSupervisor | `planning`, `failed`, `timed_out` |
+| `planning` | RunSupervisor | `running`, `failed`, `budget_exhausted` |
+| `running` | RunSupervisor | `waiting_approval`, `dispatching`, `completed`, `failed`, `timed_out`, `budget_exhausted`, `cancelling` |
+| `waiting_approval` | ApprovalGate | `resuming`, `approval_rejected`, `cancelled`, `timed_out` |
+| `resuming` | RunSupervisor | `running`, `dispatching`, `completed`, `failed` |
+| `dispatching` | Outbox worker | `completed`, `failed` |
+| terminal states | system | none |
+
+- [ ] **Step 4: Update PLAN_01 Phase 4 acceptance**
+
+Require:
+
+- `graph_runs.status` transition table.
+- `graph_steps.status` transition table.
+- lease owner/expiry for worker-owned transitions.
+- CAS updates for all non-terminal transitions.
+- terminal state immutability.
+- checkpoint rows around every runtime boundary.
+
+- [ ] **Step 5: Verify docs**
+
+Run:
+
+```powershell
+rg -n "Durable Run State Machine|finalize_projection|resume_nonce|run_version|lease_owner" docs/specs docs/plans
+```
+
+Expected: matching references in SPEC and PLAN_01.
+
+---
+
+### Task 2: All-Tool ToolPolicyGateway Boundary
+
+**Files:**
+- Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
+- Modify: `docs/plans/PLAN_01_foundation.md`
+- Modify: `docs/plans/PLAN_02_drivers.md`
+- Test: `test/security/test_tool_gateway_policy.py`
+
+- [ ] **Step 1: Add failing RED test stub**
+
+Create `test/security/test_tool_gateway_policy.py` with:
+
+```python
+import pytest
+
+pytestmark = [pytest.mark.security, pytest.mark.awaiting_impl]
+
+
+@pytest.mark.parametrize(
+    "tool_name",
+    ["okf_search", "okf_view", "state_query", "session_search", "grant_api_fetch", "schedule_draft_generate", "notify_send"],
+)
+def test_every_tool_call_requires_policy_gateway(tool_name):
+    """Every R0-R4 tool must produce ToolCallEnvelope and pass ToolPolicyGateway."""
+    raise NotImplementedError(f"{tool_name} must be denied if gateway is bypassed")
+
+
+def test_gateway_records_result_for_read_tool():
+    """R0/R1 read tools still require schema validation, tenant policy, output sanitization, and audit."""
+    raise NotImplementedError("Read tool result must call ToolPolicyGateway.record_result")
+```
+
+- [ ] **Step 2: Update SPEC §3.2 graph**
+
+Replace the write-only `gate` row with:
+
+| Node | Responsibility | Note |
+|---|---|---|
+| `policy_gate` | 모든 `ToolCallEnvelope`을 `ToolPolicyGateway`로 검사 | R0/R1 read도 schema, tenant policy, permission, rate limit, output sanitization, audit 적용 |
+| `tool_execute` | `EXECUTE_SYNC` 결정만 adapter 실행 | 직접 adapter 호출 금지 |
+| `approval_interrupt` | `STAGE_AND_INTERRUPT`/R3/R4 decision을 `approval_request`로 저장하고 interrupt | side effect 실행 금지 |
+| `outbox_enqueue` | 승인된 R3/R4 action을 atomic outbox row로 등록 | worker만 외부 side effect 실행 |
+
+- [ ] **Step 3: Add ToolCallEnvelope contract**
+
+```python
+@dataclass(frozen=True)
+class ToolCallEnvelope:
+    tool_call_id: str
+    tool_name: str
+    category: Literal["read", "context", "propose", "commit", "domain", "driver"]
+    action_risk_tier: Literal["R0", "R1", "R2", "R3", "R4"]
+    input_schema_hash: str
+    input_payload_ref: str
+    identity: RuntimeIdentity
+    idempotency_key: str | None
+    requested_at: datetime
+```
+
+- [ ] **Step 4: Update PLAN_02 driver rule**
+
+Replace "driver call은 정책 결과와 audit에 연결" with:
+
+```text
+모든 driver call은 provider adapter를 직접 호출하지 않는다.
+Application use case는 `ToolCallEnvelope(category="driver")`를 만들고,
+`ToolPolicyGateway.authorize()`가 `EXECUTE_SYNC` 또는 `DEGRADE`를 반환한 경우에만 adapter를 호출한다.
+```
+
+- [ ] **Step 5: Verify docs**
+
+Run:
+
+```powershell
+rg -n "ToolCallEnvelope|policy_gate|EXECUTE_SYNC|STAGE_AND_INTERRUPT|record_result" docs/specs docs/plans
+```
+
+Expected: SPEC §3/§4 and PLAN_01/02 all reference the common boundary.
+
+---
+
+### Task 3: Approval And Outbox Atomicity
+
+**Files:**
+- Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
+- Modify: `docs/plans/PLAN_01_foundation.md`
+- Test: `test/integration/test_approval_outbox_atomicity.py`
+
+- [ ] **Step 1: Add failing RED test stub**
+
+Create `test/integration/test_approval_outbox_atomicity.py` with:
+
+```python
+import pytest
+
+pytestmark = [pytest.mark.integration, pytest.mark.awaiting_impl]
+
+
+def test_approve_and_outbox_enqueue_are_one_transaction():
+    """Approved R3/R4 request must atomically create exactly one outbox row."""
+    raise NotImplementedError("approval_requests approved transition and outbox insert must be atomic")
+
+
+def test_duplicate_resume_cannot_enqueue_second_job():
+    """Duplicate HITL resume payload must not create another outbox row."""
+    raise NotImplementedError("graph_resumes.approval_request_id must be unique/consumed once")
+
+
+def test_idempotency_key_unique_per_tenant():
+    """Same tenant/idempotency_key must enqueue once; different tenants are isolated."""
+    raise NotImplementedError("outbox must enforce UNIQUE(tenant_id, idempotency_key)")
+```
+
+- [ ] **Step 2: Add schema contract to SPEC §7.1**
+
+```sql
+CREATE TABLE approval_requests (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  run_id uuid NOT NULL,
+  tool_call_id uuid NOT NULL,
+  requester_actor_id uuid NOT NULL,
+  required_role text NOT NULL,
+  action_risk_tier text NOT NULL CHECK (action_risk_tier IN ('R2','R3','R4')),
+  target_kind text NOT NULL,
+  target_id text NOT NULL,
+  action_hash text NOT NULL,
+  preview_hash text NOT NULL,
+  idempotency_key text NOT NULL,
+  status text NOT NULL CHECK (status IN ('pending','approved','rejected','expired','cancelled')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  decided_at timestamptz,
+  decided_by uuid,
+  UNIQUE (tenant_id, idempotency_key),
+  UNIQUE (tenant_id, target_kind, target_id, action_hash)
+);
+
+CREATE TABLE graph_resumes (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  run_id uuid NOT NULL,
+  approval_request_id uuid NOT NULL REFERENCES approval_requests(id),
+  resume_nonce text NOT NULL,
+  consumed_at timestamptz,
+  UNIQUE (tenant_id, approval_request_id),
+  UNIQUE (tenant_id, resume_nonce)
+);
+
+CREATE TABLE outbox (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants(id),
+  approval_request_id uuid REFERENCES approval_requests(id),
+  idempotency_key text NOT NULL,
+  job_type text NOT NULL,
+  payload_ref text NOT NULL,
+  status text NOT NULL CHECK (status IN ('pending','leased','dispatched','failed','dead_letter')),
+  attempts int NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, idempotency_key),
+  UNIQUE (approval_request_id)
+);
+```
+
+- [ ] **Step 3: Add lifecycle**
+
+```text
+policy_gate validates
+  -> dry_run_preview persisted
+  -> approval_request(pending) + pending_write(staged) in one transaction
+  -> LangGraph interrupt(approval_request_id, resume_nonce)
+  -> admin API CAS pending -> approved/rejected
+  -> approved transaction inserts exactly one outbox row
+  -> graph resumes with decision + outbox_id only
+  -> worker dispatches idempotently
+```
+
+- [ ] **Step 4: Clarify exactly-once semantics**
+
+Add:
+
+```text
+Exactly-once means exactly-once enqueue inside our database boundary.
+External delivery remains at-least-once and must be protected by provider idempotency key or driver_calls dedupe.
+```
+
+- [ ] **Step 5: Verify docs**
+
+Run:
+
+```powershell
+rg -n "approval_requests|graph_resumes|resume_nonce|Exactly-once|UNIQUE \\(tenant_id, idempotency_key\\)" docs/specs docs/plans
+```
+
+Expected: SPEC §7 and PLAN_01 Phase 5/6 include all terms.
+
+---
+
+### Task 4: ModelGateway And Policy Snapshot Contracts
+
+**Files:**
+- Modify: `src/domain/interfaces/ports.py`
+- Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
+- Modify: `docs/plans/PLAN_01_foundation.md`
+- Modify: `docs/plans/PLAN_06_crosscutting.md`
+- Test: `test/security/test_model_gateway_privacy.py`
+- Test: `test/unit/domain/test_runtime_contracts.py`
+
+- [ ] **Step 1: Add failing RED test stub**
+
+Create `test/security/test_model_gateway_privacy.py` with:
+
+```python
+import pytest
+
+pytestmark = [pytest.mark.security, pytest.mark.awaiting_impl]
+
+
+def test_model_call_requires_privacy_policy_decision():
+    """No LLM/Vision provider call may happen without data_class, purpose, consent, redaction, and trace policy."""
+    raise NotImplementedError("ModelGatewayPort must reject ModelRequest without PrivacyDecision")
+
+
+def test_confidential_raw_payload_cannot_be_sent_to_provider():
+    """Confidential+ data must be summarized/masked unless policy explicitly allows provider transfer."""
+    raise NotImplementedError("ModelGatewayPort must enforce data classification policy")
+```
+
+- [ ] **Step 2: Add port contracts**
+
+Patch `src/domain/interfaces/ports.py` with typed runtime value objects and Protocols. Do not alias the gateway contract types to `Any`; the contract surface must expose the privacy, policy, and tool-envelope fields that tests can inspect.
+
+```python
+@dataclass(frozen=True)
+class PolicySnapshot:
+    policy_version: str
+    model_policy_version: str
+    tool_policy_version: str
+    provider_allowlist: tuple[str, ...]
+    data_classification_policy_ref: str
+    redaction_policy_ref: str
+    trace_policy_ref: str
+
+
+@dataclass(frozen=True)
+class ModelRequest:
+    request_id: str
+    identity: RuntimeIdentity
+    purpose: str
+    data_class: str
+    pii_categories: tuple[str, ...]
+    consent_refs: tuple[str, ...]
+    legal_basis: str
+    redaction_profile: str
+    trace_policy: str
+    provider_allowlist: tuple[str, ...]
+    model_policy_version: str
+
+
+@dataclass(frozen=True)
+class ToolCallEnvelope:
+    tool_call_id: str
+    identity: RuntimeIdentity
+    tool_name: str
+    category: str
+    action_risk_tier: ActionRiskTier
+    args_schema_ref: str
+    arguments: Mapping[str, Any]
+    idempotency_key: str
+    policy_version: str
+
+
+@runtime_checkable
+class PolicyProviderPort(Protocol):
+    """Phase 1 static registry, Phase 2 control plane backing store."""
+
+    def snapshot_for(self, identity: Any) -> PolicySnapshot: ...
+
+
+@runtime_checkable
+class ModelGatewayPort(Protocol):
+    """All LLM/Vision calls, including routing, privacy, redaction, trace/eval, and budget."""
+
+    def complete(self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget) -> ModelResult: ...
+    def classify(self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget) -> ModelResult: ...
+
+
+@runtime_checkable
+class ToolPolicyGateway(Protocol):
+    """All R0-R4 tool calls, including read/context/driver/domain/propose/commit."""
+
+    def authorize(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> ToolDecision: ...
+    def record_result(self, call_id: str, result: ToolResult) -> None: ...
+```
+
+- [ ] **Step 3: Specify ModelRequest fields in SPEC**
+
+```python
+@dataclass(frozen=True)
+class ModelRequest:
+    request_id: str
+    identity: RuntimeIdentity
+    purpose: Literal["manual_check", "grant_match", "grant_draft", "schedule_explain", "support_reply", "eval"]
+    data_class: Literal["public", "internal", "confidential", "restricted"]
+    pii_categories: list[str]
+    consent_refs: list[str]
+    legal_basis: str
+    redaction_profile: str
+    trace_policy: Literal["metrics_only", "redacted_trace", "debug_trace", "eval_trace"]
+    eval_sampling_policy: str
+    retention_class: str
+    provider_allowlist: list[str]
+    prompt_version: str
+    model_policy_version: str
+    payload_ref: str
+```
+
+- [ ] **Step 4: Specify PolicySnapshot**
+
+```python
+@dataclass(frozen=True)
+class PolicySnapshot:
+    tenant_id: str
+    policy_version: str
+    tool_registry_version: str
+    model_policy_version: str
+    allowed_tools: dict[str, str]
+    allowed_models: list[str]
+    approval_thresholds: dict[str, str]
+    autonomy_limits: dict[str, int]
+    budget_caps: dict[str, int]
+    trace_retention_policy: dict[str, str]
+    data_classification_policy_ref: str
+```
+
+- [ ] **Step 5: Verify docs and port**
+
+Run:
+
+```powershell
+rg -n "ModelGatewayPort|PolicyProviderPort|PolicySnapshot|data_class|redaction_profile|trace_policy" src docs test
+```
+
+Expected: `ports.py`, SPEC, PLAN_01, PLAN_06, tests all mention the contracts.
+
+---
+
+### Task 5: C5 GUC/JWT Canonical RLS Policy
+
+**Files:**
+- Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
+- Modify: `docs/plans/PLAN_01_foundation.md`
+- Modify: `docs/plans/PLAN_07_phase2.md`
+- Modify: `docs/plans/PLAN_08_multitenant_ops.md`
+- Test: `test/security/test_jwt_rls.py`
+
+- [x] **Step 1: Choose Phase 1 path**
+
+Decision applied in this execution: **Option A**.
+
+| Option | Decision |
+|---|---|
+| A | Phase 1 forbids direct PostgREST/Supabase user data access to tenant-owned tables; backend GUC path only. JWT direct access starts in Phase 2. |
+| B | Phase 1 supports both backend GUC and direct JWT path; SPEC SQL examples must use canonical helper. |
+
+Option B remains the PLAN_08 direct-path expansion pattern if direct Supabase access becomes necessary.
+
+- [ ] **Step 2: Add failing RED test stub**
+
+Create `test/security/test_jwt_rls.py` with:
+
+```python
+import pytest
+
+pytestmark = [pytest.mark.security, pytest.mark.awaiting_impl]
+
+
+def test_backend_guc_and_jwt_direct_path_select_same_tenant_only():
+    """When direct path is enabled, GUC and JWT must resolve the same tenant isolation semantics."""
+    raise NotImplementedError("RLS helper must support canonical tenant source")
+
+
+def test_missing_tenant_context_fails_closed():
+    """No GUC and no JWT tenant claim must return no tenant rows."""
+    raise NotImplementedError("RLS must fail closed without tenant scope")
+```
+
+- [ ] **Step 3: If Option B, replace RLS examples**
+
+```sql
+CREATE FUNCTION app.current_tenant_id()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT COALESCE(
+    NULLIF(current_setting('app.tenant_id', true), '')::uuid,
+    NULLIF(auth.jwt() ->> 'tenant_id', '')::uuid
+  )
+$$;
+
+CREATE POLICY tenant_isolation ON sales
+  FOR ALL
+  USING      (tenant_id = app.current_tenant_id())
+  WITH CHECK (tenant_id = app.current_tenant_id());
+
+CREATE POLICY tenant_or_global ON grants_catalog
+  FOR SELECT
+  USING (tenant_id = app.current_tenant_id() OR tenant_id IS NULL);
+```
+
+- [ ] **Step 4: If Option A, remove direct path promise from Phase 1**
+
+Add:
+
+```text
+Phase 1 user data access is backend-mediated only. Direct PostgREST/Supabase access to tenant-owned tables is disabled until PLAN_08 Phase 1 introduces JWT claim tests and canonical RLS helper.
+```
+
+- [x] **Step 5: Update PLAN_07 wording**
+
+Use this Phase 2 wording:
+
+```text
+JWT direct path를 강화한다. Backend worker/API path는 transaction-local GUC를 유지하며, 두 경로는 동일한 tenant source helper를 공유한다.
+```
+
+---
+
+### Task 6: Async Identity Handoff And Version Freeze
+
+**Files:**
+- Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
+- Modify: `docs/plans/PLAN_01_foundation.md`
+- Modify: `docs/plans/PLAN_06_crosscutting.md`
+- Modify: `docs/plans/PLAN_11_eval_promotion.md`
+- Test: `test/integration/test_async_identity_handoff.py`
+
+- [ ] **Step 1: Add failing RED test stub**
+
+Create `test/integration/test_async_identity_handoff.py` with:
+
+```python
+import pytest
+
+pytestmark = [pytest.mark.integration, pytest.mark.awaiting_impl]
+
+
+def test_outbox_job_carries_runtime_identity_and_policy_versions():
+    """Workers must not dispatch with global/service-role-only identity."""
+    raise NotImplementedError("SideEffectJob must include RuntimeIdentity and PolicySnapshot refs")
+
+
+def test_review_job_cannot_reopen_parent_run():
+    """Async review/eval failures must not mutate terminal parent run state."""
+    raise NotImplementedError("ReviewJob must be separate child run")
+
+
+def test_resume_replays_with_original_versions():
+    """Resume/retry must use graph/prompt/model/tool/OKF/ruleset versions pinned at run creation."""
+    raise NotImplementedError("Runtime replay must pin all version refs")
+```
+
+- [ ] **Step 2: Define SideEffectJob**
+
+```python
+@dataclass(frozen=True)
+class SideEffectJob:
+    job_id: str
+    identity: RuntimeIdentity
+    proposer_actor_id: str
+    approver_actor_id: str | None
+    tool_call_id: str
+    approval_request_id: str | None
+    action_risk_tier: str
+    policy_version: str
+    idempotency_key: str
+    payload_ref: str
+    target: str
+```
+
+- [ ] **Step 3: Define ReviewJob**
+
+```python
+@dataclass(frozen=True)
+class ReviewJob:
+    review_run_id: str
+    parent_run_id: str
+    identity: RuntimeIdentity
+    eval_dataset_ref: str
+    trace_refs: list[str]
+    policy_version: str
+    status: Literal["pending", "running", "completed", "failed"]
+```
+
+- [ ] **Step 4: Add deterministic replay rule**
+
+```text
+Run replay, retry, resume, eval, and rollback MUST use the versions pinned in RuntimeIdentity at run creation:
+graph_version, prompt_version, agent_version, tool_registry_version, model_policy_version, okf_commit_sha, ruleset_version, policy_version.
+If a version is unavailable, the run fails closed with `failed` and `failure_class=version_unavailable`.
+```
+
+- [ ] **Step 5: Verify docs**
+
+Run:
+
+```powershell
+rg -n "SideEffectJob|ReviewJob|version_unavailable|deterministic replay|graph_version" docs src test
+```
+
+Expected: SPEC, PLAN_01/06/11 and tests contain the handoff/replay contract.
+
+---
+
+### Task 7: Subagent/VFS/Memory/Budget/Failure Lifecycle
+
+**Files:**
+- Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
+- Modify: `docs/plans/PLAN_01_foundation.md`
+- Test: `test/unit/kernel/test_subagent_runtime_manifest.py`
+
+- [ ] **Step 1: Add failing RED test stub**
+
+Create `test/unit/kernel/test_subagent_runtime_manifest.py` with:
+
+```python
+import pytest
+
+pytestmark = [pytest.mark.awaiting_impl]
+
+
+def test_leaf_subagent_cannot_receive_write_tools():
+    """Leaf subagents must have max ActionRiskTier R1 unless explicitly approved."""
+    raise NotImplementedError("SubagentRuntimeManifest must cap tools and risk tier")
+
+
+def test_subagent_budget_debits_parent_ledger():
+    """Nested model/tool calls must consume parent run budget."""
+    raise NotImplementedError("BudgetLedger must track child subagent usage")
+
+
+def test_vfs_cannot_become_okf_without_proposal_approval():
+    """Runtime VFS/memory may not persist into OKF/State except via propose->approval."""
+    raise NotImplementedError("VFS persistence boundary must be enforced")
+```
+
+- [ ] **Step 2: Define SubagentRuntimeManifest**
+
+```python
+@dataclass(frozen=True)
+class SubagentRuntimeManifest:
+    subagent_id: str
+    parent_run_id: str
+    parent_step_id: str
+    identity: RuntimeIdentity
+    allowed_tools: list[str]
+    max_action_risk_tier: str
+    vfs_root: str
+    memory_write_policy: Literal["never", "propose_only"]
+    compaction_redaction_profile: str
+    budget_slice_ref: str
+```
+
+- [ ] **Step 3: Define BudgetLedger and FailureEnvelope**
+
+```python
+@dataclass
+class BudgetLedger:
+    run_id: str
+    max_turns: int
+    step_budget: int
+    token_budget: int
+    wall_clock_deadline: datetime
+    per_tool_timeout_ms: int
+
+
+@dataclass(frozen=True)
+class FailureEnvelope:
+    failure_class: Literal["provider_error", "tool_error", "policy_denied", "timeout", "budget_exhausted", "version_unavailable"]
+    retryable: bool
+    retry_count: int
+    degraded_mode: bool
+    child_run_id: str | None
+    termination_candidate: str | None
+```
+
+- [ ] **Step 4: Add lifecycle rules**
+
+- leaf subagent default max tier is R1.
+- write tools require explicit manifest entry and parent approval policy.
+- VFS root is `tenant/{tenant_id}/run/{run_id}/subagent/{subagent_id}`.
+- VFS is deleted or archived on terminal state.
+- VFS/agent memory becomes OKF/State only via propose tool and approval.
+- all child model/tool calls debit parent `BudgetLedger`.
+- child failure rolls up as `FailureEnvelope`.
+
+---
+
+### Task 8: Capability Sequence Reconciliation
+
+**Files:**
+- Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
+- Modify: `docs/plans/PLAN_03_cap_EXE-01.md`
+- Modify: `docs/plans/PLAN_04_cap_MON-03.md`
+- Modify: `docs/plans/PLAN_05_cap_PEO-01.md`
+
+- [ ] **Step 1: PEO-01 split draft vs confirm**
+
+Update SPEC domain tools:
+
+| tool | 도메인 | 자율성/Risk | 반환 |
+|---|---|---|---|
+| `schedule_draft_generate` | 인력 | L1 / R2 | Shift[] draft |
+| `schedule_confirm` | 인력 | L2 / R3, store_mgr+ approval | committed Shift[] + outbox notify |
+
+- [ ] **Step 2: MON-03 source registry**
+
+Add to PLAN_04:
+
+| Source | Role | Cadence | Fallback |
+|---|---|---|---|
+| 기업마당 Bizinfo API | primary | daily cron | retry/backoff, stale cache if fresh enough |
+| K-Startup API | secondary | daily cron | used when Bizinfo unavailable or category missing |
+| 지자체/소진공 crawl | supplemental | monthly crawl | low-confidence, draft requires source warning |
+
+Add rule:
+
+```text
+If all sources are stale beyond TTL or confidence < threshold, `grant_draft` is blocked and the run returns degraded-mode recommendation only.
+```
+
+- [ ] **Step 3: EXE-01 reorder boundary**
+
+Add one of:
+
+```text
+EXE-01 non-goal: photo/manual check does not create reorder proposals. Reorder belongs to EXE-02.
+```
+
+or:
+
+```text
+Phase 2 bridge: ManualCheck(stock_low) may emit `order_recommend` R2 proposal only through EXE-02 inventory/POS contract.
+```
+
+Recommended: non-goal for Phase 1.
+
+---
+
+### Task 9: Test Harness And Index Synchronization
+
+**Files:**
+- Modify: `TESTING.md`
+- Modify: `docs/plans/PLAN_00_index.md`
+- Modify: `test/harness/test_harness_selfcheck.py`
+
+- [ ] **Step 1: Update TESTING.md mapping**
+
+Add PLAN_27 rows:
+
+| PLAN_27 Area | Test |
+|---|---|
+| durable runtime state machine | `test/integration/test_runtime_state_machine.py` |
+| all-tool gateway | `test/security/test_tool_gateway_policy.py` |
+| model privacy gateway | `test/security/test_model_gateway_privacy.py` |
+| C5 GUC/JWT | `test/security/test_jwt_rls.py` |
+| approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` |
+| async identity handoff | `test/integration/test_async_identity_handoff.py` |
+| subagent runtime manifest | `test/unit/kernel/test_subagent_runtime_manifest.py` |
+
+- [ ] **Step 2: Update self-check expectations**
+
+Extend contract self-check so it expects:
+
+- `ModelGatewayPort`
+- `ToolPolicyGateway`
+- `PolicyProviderPort`
+- `RuntimeIdentity`
+- `RuntimeControlKnobs`
+- `ActionRiskTier`
+
+- [ ] **Step 3: Update PLAN_00 index**
+
+Add PLAN_27 after PLAN_26:
+
+```markdown
+| **PLAN_27_agent_runtime_orchestration_contract.md** | Agent runtime/orchestration correction plan. Durable run state machine, all-tool gateway boundary, approval/outbox atomicity, ModelGateway privacy contract, policy snapshot, C5 RLS consistency, async identity handoff, subagent lifecycle | §3·§4·§5·§7·§15·§16·§18 + PLAN_26 후속 검증 | 01,02,06,07,08,11,26 | P0 보정 |
+```
+
+- [ ] **Step 4: Verify plan references**
+
+Run:
+
+```powershell
+rg -n "PLAN_27|RuntimeStateMachine|ToolCallEnvelope|PolicySnapshot|ModelGatewayPort|ToolPolicyGateway" docs TESTING.md src test
+```
+
+Expected: PLAN_00, PLAN_27, TESTING, ports, and RED stubs are all referenced.
+
+---
+
+## 6. Execution Order
+
+1. Task 1: Durable runtime state machine.
+2. Task 2: All-tool gateway boundary.
+3. Task 3: Approval/outbox atomicity.
+4. Task 4: ModelGateway + PolicySnapshot contracts.
+5. Task 5: C5 RLS consistency.
+6. Task 6: Async identity handoff + deterministic replay.
+7. Task 7: Subagent/VFS/budget/failure lifecycle.
+8. Task 8: Capability sequence reconciliation.
+9. Task 9: Harness/index synchronization.
+
+Do not start capability implementation until Tasks 1-5 are reflected in SPEC/PLAN/ports/tests.
+
+---
+
+## 7. Acceptance Gates
+
+- [ ] `rg -n "write tool 호출 시.*ToolPolicyGateway" docs/specs docs/plans` returns no active normative text that limits gateway to write tools only.
+- [ ] `src/domain/interfaces/ports.py` contains `ModelGatewayPort`, `ToolPolicyGateway`, and `PolicyProviderPort`.
+- [ ] SPEC contains a durable run state transition table and checkpoint boundary list.
+- [ ] SPEC contains approval/outbox DDL with uniqueness and resume nonce constraints.
+- [ ] SPEC/PLAN choose a single C5 path: either backend-only Phase 1 or canonical GUC+JWT helper.
+- [ ] PLAN_01 includes RED tests for all PLAN_27 runtime contracts.
+- [ ] `TESTING.md` maps PLAN_27 tests.
+- [ ] Capability docs no longer contradict runtime autonomy/action boundaries.
+
+---
+
+## 8. Self-Review
+
+### Spec coverage
+
+- Durable execution and HITL resume: covered by Tasks 1 and 3.
+- All-tool policy enforcement: covered by Task 2.
+- Model privacy and PII/trace restrictions: covered by Task 4.
+- Tenant isolation C5: covered by Task 5.
+- Async worker/eval/review handoff: covered by Task 6.
+- Subagent/VFS/memory lifecycle: covered by Task 7.
+- Capability sequence gaps: covered by Task 8.
+- Test harness/readiness: covered by Task 9.
+
+### Placeholder scan
+
+No task uses "TBD", "TODO", "implement later", or unspecified "write tests" language. RED stubs intentionally raise `NotImplementedError` because this is a contract-first planning document; each stub includes the behavior it must later enforce.
+
+### Type consistency
+
+`RuntimeIdentity`, `PolicySnapshot`, `ToolCallEnvelope`, `SideEffectJob`, `ReviewJob`, `SubagentRuntimeManifest`, `BudgetLedger`, and `FailureEnvelope` are introduced before downstream tasks reference them.
+
+---
+
+## 9. Handoff
+
+Plan complete and saved to `docs/plans/PLAN_27_agent_runtime_orchestration_contract.md`.
+
+Execution options:
+
+1. **Subagent-Driven (recommended)** — dispatch a fresh subagent per task, review between tasks, fast iteration.
+2. **Inline Execution** — execute tasks in this session using executing-plans, batch execution with checkpoints.

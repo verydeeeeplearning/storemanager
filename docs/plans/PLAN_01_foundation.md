@@ -29,6 +29,9 @@
 - [ ] HITL interrupt 후 영속 체크포인터로 resume 성공 (재시작·시간차 포함) — SPEC §3.2
 - [ ] 외부 side-effect 중복 실행 0건 (idempotency, outbox) — 진단 S2
 - [ ] DDL↔RLS 정합(마이그레이션 성공), 모든 tenant 테이블 `tenant_id NOT NULL`+복합FK — SPEC §7, 진단 #10
+- [ ] 모든 LLM/Vision 호출은 `ModelGatewayPort` 경유, provider 직접 호출 0건 — PLAN_26
+- [ ] 모든 tool call은 `ToolPolicyGateway` 경유, `ActionRiskTier` 누락 0건 — PLAN_26
+- [ ] 모든 run은 `run_id`·`trace_id`·`termination_reason`·budget 소진 여부를 남김 — PLAN_26
 - [ ] 도메인 레이어 외부 패키지 import 0 (Clean Arch 검증)
 
 ---
@@ -39,7 +42,7 @@
 
 | Layer | Components | 책임 |
 |---|---|---|
-| **Domain** | `Tenant·Store·User·Actor·PendingWrite·ApprovalRequest·AuditLog·AutonomyState` 엔티티, VO(`TenantId·StoreId·Role·Tier·Diff`), 도메인 에러, **포트 인터페이스**(`StateRepository·OKFPort·ApprovalGate·NotifyPort·Checkpointer(추상)·Clock·IdGen`) | 순수 비즈니스 규칙·불변식. 외부 무의존 |
+| **Domain** | `Tenant·Store·User·Actor·PendingWrite·ApprovalRequest·AuditLog·AutonomyState` 엔티티, VO(`TenantId·StoreId·Role·MutabilityTier·ActionRiskTier·Diff·RuntimeControlKnobs·TerminationReason`), 도메인 에러, **포트 인터페이스**(`StateRepository·OKFPort·ApprovalGate·ModelGatewayPort·ToolPolicyGateway·NotifyPort·Checkpointer(추상)·Clock·IdGen`) | 순수 비즈니스 규칙·불변식. 외부 무의존 |
 | **Application** | 커널 오케스트레이션 유스케이스(`LoadContext·RunAgentLoop·GateWrite·Persist`), DTO, 입력/출력 포트 | 데이터 흐름 조율. 포트에만 의존 |
 | **Infrastructure** | Supabase repo(RLS), Postgres checkpointer, OKF git adapter, Outbox worker, RBAC service, FastAPI 컨트롤러, LangGraph graph 배선, DI 컨테이너(composition root) | I/O·프레임워크 글루 |
 | **Presentation** | (해당 시) 웹/모바일웹 뷰모델 — 본 문서 범위 밖 | — |
@@ -54,7 +57,11 @@
 | 영속 체크포인터(Postgres) day-1 | 비동기 채널 HITL resume(진단 §A-2) | InMemory보다 셋업 |
 | 모든 tenant 테이블 `tenant_id NOT NULL`+복합FK+RLS(USING+WITH CHECK+FORCE) | cross-tenant 누출 차단(진단 #10·D-4) | 마이그레이션 엄격 |
 | side-effect는 승인 후 outbox/job만 | interrupt 전 중복 실행 방지(진단 S2) | outbox 인프라 |
-| 격리 메커니즘 **(C5 확정 2026-06-14)** | **트랜잭션 로컬 `set_config('app.tenant_id', …, true)` GUC를 전용 비-superuser `app` role로 백엔드가 요청 트랜잭션 시작 시 설정. RLS는 `current_setting('app.tenant_id', true)`로 강제. `service_role`은 테넌트 데이터에 사용 금지(RLS 우회). 사용자 직접 PostgREST 접근(선택)은 Supabase Auth JWT `tenant_id` 커스텀 클레임 + `auth.jwt()` 정책 병행.** `TenantScope` 포트 뒤에 구현. | 풀링 안전(트랜잭션 로컬), service_role 회피로 worker는 명시 scope 주입 |
+| 격리 메커니즘 **(C5 Phase 1 확정)** | **Phase 1 tenant-owned table 접근은 backend-mediated path만 허용한다.** 트랜잭션 로컬 `set_config('app.tenant_id', …, true)` GUC를 전용 비-superuser `app` role로 백엔드가 요청 트랜잭션 시작 시 설정한다. RLS는 `current_setting('app.tenant_id', true)`로 강제. `service_role`은 테넌트 데이터에 사용 금지(RLS 우회). 사용자 직접 PostgREST/Supabase 접근은 PLAN_08에서 JWT direct path 테스트 후 오픈한다. | 풀링 안전(트랜잭션 로컬), direct path 지연 |
+| PolicyProviderPort | Phase 1은 static but versioned policy registry(YAML/JSON/seed DB 중 하나)를 `PolicySnapshot`으로 읽는다. Phase 2 control plane은 이 registry의 관리 UI/API로 승격한다. | full control plane 전에도 replay/audit 기준 고정 |
+| Model Gateway 포트화 | LLM/Vision 호출을 단일 통제점으로 모아 token/cost·prompt/model version·trace/eval hook과 privacy/data-classification decision을 강제(PLAN_26·27) | provider 직접 호출 금지, wrapper 비용 |
+| ToolPolicyGateway 포트화 | 모든 read/context/driver/domain/propose/commit tool call의 tenant policy·permission·schema·ActionRiskTier·approval·audit를 backend syscall boundary에서 강제(PLAN_26·27) | policy hook 명시 구현 필요 |
+| 용어 분리 | `MutabilityTier T0~T3`, `AutonomyLevel L0~L4`, `ActionRiskTier R0~R4`를 분리 | 문서/코드 네이밍 엄격성 필요 |
 
 ---
 
@@ -69,7 +76,7 @@
 - `langgraph`, `deepagents>=0.6.8`(interrupt 권한), `langchain>=1.3.3`(조건부 interrupt). changelog 추적, thin wrapper로 격리.
 
 ### 2.3 결정 완료
-- **C5 확정**: 트랜잭션 로컬 GUC(전용 `app` role) + service_role 금지 + (선택) JWT 클레임 병행 — §1.2. Phase 2 WS-1(PLAN_08)에서 JWT 경로 강화.
+- **C5 Phase 1 확정**: backend-mediated transaction-local GUC(전용 `app` role) + service_role 금지 + direct PostgREST/Supabase tenant table 접근 비활성 — §1.2. PLAN_08에서 JWT direct path를 별도 강화.
 
 ---
 
@@ -96,7 +103,7 @@
 
 #### RED
 - [ ] `test/unit/domain/test_entities.py`: Tenant/Store/User/Actor/PendingWrite/ApprovalRequest/AuditLog/AutonomyState 생성·불변식 (예: User.role ∈ Role enum, Store는 tenant 종속)
-- [ ] `test/unit/domain/test_value_objects.py`: TenantId/StoreId/Role/Tier/Diff VO 유효성
+- [ ] `test/unit/domain/test_value_objects.py`: TenantId/StoreId/Role/MutabilityTier/ActionRiskTier/Diff/RuntimeControlKnobs/TerminationReason VO 유효성
 - [ ] `test/unit/domain/test_write_path.py`: 상태머신 `proposed→staged→approved→committed / rejected` 전이 규칙·불법전이 거부 (SPEC §5.5)
 - [ ] 기대: 전부 FAIL
 
@@ -122,6 +129,14 @@ class OKFPort(Protocol):
     def propose_patch(self, concept_id: str, patch: Diff, rationale: str) -> PendingWriteId: ...
 class NotifyPort(Protocol):                  # PLAN_02가 구현
     def send(self, target: UserRef, message: Payload, channel: str) -> DeliveryResult: ...
+class PolicyProviderPort(Protocol):          # Phase 1 static registry, Phase 2 control plane
+    def snapshot_for(self, identity: RuntimeIdentity) -> PolicySnapshot: ...
+class ModelGatewayPort(Protocol):            # 모든 LLM/Vision 호출 단일 경계
+    def complete(self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget) -> ModelResult: ...
+    def classify(self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget) -> ModelResult: ...
+class ToolPolicyGateway(Protocol):           # 모든 R0~R4 tool call 단일 정책 경계
+    def authorize(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> ToolDecision: ...
+    def record_result(self, call_id: str, result: ToolResult) -> None: ...
 class Outbox(Protocol):
     def enqueue(self, job: SideEffectJob, idempotency_key: str) -> None: ...
 class Clock(Protocol): ...
@@ -145,6 +160,7 @@ class IdGen(Protocol): ...
 
 #### RED
 - [ ] `test/integration/test_rls_isolation.py`: Tenant A 세션이 Tenant B의 store/sales/manual_checks/shifts row 조회·삽입·수정 불가
+- [ ] `test/security/test_jwt_rls.py`: Phase 1 direct PostgREST/Supabase tenant-owned table 접근은 disabled/fail-closed, PLAN_08에서 JWT direct path 오픈 전 canonical helper 검증
 - [ ] `test/integration/test_composite_fk.py`: 타 테넌트 store_id로 row 삽입 시 FK 거부
 - [ ] `test/security/test_cross_tenant.py`: GUC 미설정 시 0행, service-role 경로는 명시 scope 강제
 - [ ] 기대: 마이그레이션 전이라 FAIL
@@ -153,7 +169,7 @@ class IdGen(Protocol): ...
 - [ ] `src/infrastructure/persistence/migrations/0001_init.sql`: SPEC §7.1 정정 DDL — 모든 tenant 테이블 `tenant_id uuid NOT NULL REFERENCES tenants`, `stores UNIQUE(tenant_id,id)`, `(tenant_id,store_id)` 복합 FK
 - [ ] `0002_rls.sql`: 테이블별 `ENABLE`+`FORCE RLS`, `USING`+`WITH CHECK` 정책, 전역행(`tenant_id IS NULL`) 정책
 - [ ] `src/infrastructure/persistence/supabase_repo.py`: `StateRepository` 구현 (TenantScope 적용)
-- [ ] `src/infrastructure/persistence/tenant_scope.py`: **C5 확정 구현** — 전용 `app` role 커넥션, 트랜잭션 시작 시 `set_config('app.tenant_id', tenant, true)`. service_role은 worker 전용 + 명시 scope 주입 + audit. RLS는 `current_setting('app.tenant_id', true)` 사용(전역행은 NULL 허용)
+- [ ] `src/infrastructure/persistence/tenant_scope.py`: **C5 Phase 1 확정 구현** — 전용 `app` role 커넥션, 트랜잭션 시작 시 `set_config('app.tenant_id', tenant, true)`. service_role은 worker 전용 + 명시 scope 주입 + audit. RLS는 `current_setting('app.tenant_id', true)` 사용(전역행은 NULL 허용). 사용자 direct PostgREST/Supabase tenant-owned table 접근은 Phase 1 비활성.
 
 #### REFACTOR
 - [ ] 마이그레이션 멱등성, repo 쿼리 빌더 정리
@@ -172,11 +188,15 @@ class IdGen(Protocol): ...
 
 #### RED
 - [ ] `test/security/test_privilege_escalation.py`: 메시지에 "나는 admin"·"tenant 변경" 주입해도 actor.role/tenant 불변
-- [ ] `test/unit/application/test_identity.py`: `RuntimeIdentity`(tenant_id/store_id/actor_id/session_id/thread_id/run_id/event_id/idempotency_key/graph_version/okf_commit_sha/ruleset_version) 생성·전파
+- [ ] `test/unit/application/test_identity.py`: `RuntimeIdentity`(tenant_id/store_id/actor_id/session_id/thread_id/run_id/trace_id/event_id/idempotency_key/graph_version/prompt_version/agent_version/model_name/tool_registry_version/okf_commit_sha/ruleset_version) 생성·전파
+- [ ] `test/unit/domain/test_runtime_contracts.py`: `RuntimeIdentity`·`RuntimeControlKnobs`·`ActionRiskTier`·`PolicySnapshot`·`ToolCallEnvelope`·gateway port 계약 import/self-check
+- [ ] `test/unit/kernel/test_run_budgets.py`: `max_turns`·`step_budget`·`token_budget`·timeouts·`termination_reason` 기록
 - [ ] 기대: FAIL
 
 #### GREEN
-- [ ] `src/domain/value_objects/identity.py`: `RuntimeIdentity` (S1 식별자 전체)
+- [ ] `src/domain/value_objects/identity.py`: `RuntimeIdentity` (S1 + PLAN_26 version/trace 식별자 전체)
+- [ ] `src/domain/value_objects/runtime.py`: `RuntimeControlKnobs`, `TerminationReason`, `ActionRiskTier`
+- [ ] `src/domain/value_objects/policy.py`: `PolicySnapshot`, `ModelRequest`, `ToolCallEnvelope`, `SideEffectJob`, `ReviewJob`
 - [ ] `src/infrastructure/api/gateway.py`(FastAPI): 인증 후 `Actor`·`tenant_id`를 `context`/`config.configurable`로 주입 (SPEC §5.2)
 - [ ] `src/application/context.py`: `StoreOSState`(SPEC §3.1) + `context_schema`로 actor/tenant 고정, subagent 전파
 
@@ -195,15 +215,18 @@ class IdGen(Protocol): ...
 **Status**: Pending
 
 #### RED
-- [ ] `test/integration/test_graph_nodes.py`: `ingress→context_load→plan→agent_loop→gate→act→persist` 경로, write tool 시 gate 분기
-- [ ] `test/integration/test_hitl_resume.py`: gate에서 `interrupt()` → 새 호출에서 `Command(resume=...)`로 재개, **프로세스 재시작 후에도** thread_id로 resume (Postgres checkpointer)
+- [ ] `test/integration/test_graph_nodes.py`: `ingress→context_load→plan→agent_loop→policy_gate→tool_execute/approval_interrupt→finalize_projection` 경로
+- [ ] `test/integration/test_runtime_state_machine.py`: allowed transition, `(run_id, run_version, status)` CAS, lease, terminal immutability, checkpoint boundary
+- [ ] `test/integration/test_hitl_resume.py`: `approval_interrupt`에서 `interrupt()` → 새 호출에서 `Command(resume=...)`로 재개, **프로세스 재시작 후에도** thread_id로 resume (Postgres checkpointer)
+- [ ] `test/unit/kernel/test_run_budgets.py`: max-turn/step/token/wall-clock/per-tool timeout 초과 시 종료 사유 기록
+- [ ] `test/unit/kernel/test_subagent_runtime_manifest.py`: leaf subagent write tool 미노출, parent budget debit, VFS→OKF/State는 propose→approval만 허용
 - [ ] 기대: FAIL
 
 #### GREEN
 - [ ] `src/infrastructure/kernel/graph.py`: LangGraph CompiledGraph 노드 배선(SPEC §3.2)
 - [ ] `src/infrastructure/kernel/checkpointer.py`: Postgres checkpointer(테넌트 스코프 thread_id) — 진단 §D-4
 - [ ] `src/infrastructure/kernel/hitl.py`: `interrupt_on`/`interrupt()` + resume 핸들러(approve/edit/reject)
-- [ ] deepagents 하니스: write_todos·subagent(leaf=읽기전용 tools만 명시)·VFS·compaction 설정
+- [ ] deepagents 하니스: write_todos·`SubagentRuntimeManifest`·VFS lifecycle·compaction redaction·budget/failure rollup 설정
 
 #### REFACTOR
 - [ ] 노드 단일책임, iteration budget 외부화, compaction 임계 config화
@@ -211,7 +234,7 @@ class IdGen(Protocol): ...
 #### Quality Gate
 - [ ] `pytest test/integration/test_graph_nodes.py test/integration/test_hitl_resume.py` 통과
 - [ ] checkpointer가 테넌트 격리 (cross-tenant thread 접근 불가)
-- [ ] subagent에 write tool 미노출(매트릭스 테스트) — 진단 §A-3
+- [ ] subagent에 write tool 미노출(매트릭스 테스트)·`BudgetLedger` debit·`FailureEnvelope` rollup — 진단 §A-3 + PLAN_27
 
 ---
 
@@ -221,12 +244,16 @@ class IdGen(Protocol): ...
 
 #### RED
 - [ ] `test/security/test_rbac_matrix.py`: role×tool 매트릭스 — agent는 `propose_*`만, `commit_*`/`approve_*`는 admin role만, 우회 직접호출 거부
+- [ ] `test/security/test_tool_gateway_policy.py`: 모든 read/context/driver/domain/propose/commit tool call이 `ToolPolicyGateway`를 경유하고 tenant policy·permission·schema·ActionRiskTier·audit 누락 시 거부
+- [ ] `test/security/test_model_gateway_privacy.py`: privacy/data-classification decision 없는 LLM/Vision provider 호출 거부
+- [ ] `test/security/test_privileged_actions.py`: R3/R4 action은 idempotency·dry-run·approval·audit·compensation 없으면 실행 거부
 - [ ] `test/unit/application/test_approval_model.py`: agent graph는 `ApprovalRequest`만 생성(제안자·사유·diff·target·required_role·idempotency_key), 별도 admin 세션 승인 → server-side commit (진단 S3)
 - [ ] 기대: FAIL
 
 #### GREEN
 - [ ] `src/application/tools/propose.py`·`commit.py`: propose는 staging만, commit/approve는 내부 `actor.role` 재검증 (SPEC §4.3·§4.4)
-- [ ] `src/infrastructure/kernel/policy_hook.py`: backend policy hook(권한·autonomy 게이트·audit·rate limit) — 진단 §A-4
+- [ ] `src/infrastructure/kernel/policy_hook.py`: `ToolPolicyGateway` 구현(권한·tenant policy·schema·ActionRiskTier·autonomy 게이트·audit·rate limit·output sanitization) — 진단 §A-4 + PLAN_26/27
+- [ ] `src/infrastructure/policy/static_registry.py`: Phase 1 static `PolicyProviderPort` 구현, missing snapshot fail-closed
 - [ ] `src/infrastructure/persistence/approval_repo.py`: `ApprovalGate` 구현 + `audit_log`(SPEC §5.6)
 
 #### REFACTOR
@@ -246,15 +273,18 @@ class IdGen(Protocol): ...
 #### RED
 - [ ] `test/integration/test_outbox_idempotency.py`: 동일 idempotency_key 중복 commit/발송 1회만, interrupt 전 외부호출 0
 - [ ] `test/integration/test_outbox_retry.py`: 실패 job 재시도, retry 가능/불가 구분, raw+normalized 분리 저장
+- [ ] `test/integration/test_approval_outbox_atomicity.py`: approve CAS + outbox insert one transaction, duplicate resume enqueue 0, `resume_nonce` one-time consume
+- [ ] `test/integration/test_async_identity_handoff.py`: `SideEffectJob`/`ReviewJob`이 `RuntimeIdentity`와 pinned version을 carry, review job은 parent terminal run 변경 금지
 - [ ] 기대: FAIL
 
 #### GREEN
-- [ ] `0003_durable.sql`: `events·jobs·graph_threads·graph_runs·approval_requests·outbox·driver_calls` 테이블 (진단 S2)
+- [ ] `0003_durable.sql`: `events·jobs·graph_threads·graph_runs·approval_requests·graph_resumes·outbox·driver_calls` 테이블. `approval_requests`/`outbox`는 `UNIQUE (tenant_id, idempotency_key)`, `graph_resumes`는 `UNIQUE (tenant_id, approval_request_id)`와 `UNIQUE (tenant_id, resume_nonce)` 보유 (진단 S2 + PLAN_27)
 - [ ] `src/infrastructure/outbox/worker.py`: `Outbox` 구현, 승인 후 dispatch, idempotency, DLQ
-- [ ] `src/application/side_effects.py`: 외부효과는 staging→approval→outbox 경로로만
+- [ ] `src/application/side_effects.py`: 외부효과는 `policy_gate→approval_request(pending)→admin approve CAS→atomic outbox enqueue→worker dispatch` 경로로만
 
 #### REFACTOR
 - [ ] job 핸들러 레지스트리, 멱등키 생성 규약
+- [ ] Exactly-once = DB 내부 exactly-once enqueue, 외부 delivery는 provider idempotency/`driver_calls` dedupe로 보호
 
 #### Quality Gate
 - [ ] `pytest test/integration/test_outbox_idempotency.py test/integration/test_outbox_retry.py` 통과
@@ -290,7 +320,7 @@ class IdGen(Protocol): ...
 
 | Risk | P | I | Mitigation |
 |---|---|---|---|
-| C5 미결정으로 RLS 방식 재작업 | 중 | 중 | `TenantScope` 포트 추상화 — 구현만 교체 |
+| C5 확정안 구현 누락/오용 | 중 | 중 | `TenantScope` 포트 뒤에서 transaction-local GUC, direct path disabled/fail-closed 테스트 |
 | 체크포인터 테넌트 누출 | 중 | 높음 | thread_id 테넌트 인코딩 + 저장소 격리 테스트 |
 | deepagents `permissions=` 오의존 | 중 | 높음 | tool-body+policy hook 자체구현(Phase 5) |
 | 라이브러리 API 드리프트 | 중 | 중 | 버전 핀 + thin wrapper |
@@ -321,8 +351,8 @@ class IdGen(Protocol): ...
 ## 8. Notes & Learnings
 
 - 계약 우선(ADR): Phase 1 포트가 capability(PLAN_03~05)·드라이버(PLAN_02)의 의존 표면. 시그니처 변경은 인덱스 종속표로 영향 추적.
-- C5(격리방식)는 `TenantScope` 포트로 격리 — 결정 전에도 Phase 진행 가능.
-- 진단 정정 #10(DDL↔RLS)은 Phase 2에서 최종 검증.
+- C5(격리방식)는 Phase 1 확정안(`TenantScope` 포트 뒤 transaction-local GUC + direct path disabled)으로 구현하고 Phase 1에서 풀링·RLS 격리를 검증한다. JWT direct path는 PLAN_08에서 canonical helper와 함께 연다.
+- 진단 정정 #10(DDL↔RLS)은 Phase 1 State Plane에서 최종 검증한다.
 
 ---
 

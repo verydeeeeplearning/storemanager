@@ -1,7 +1,7 @@
 # 구현 계획 — PLAN_21 PEO-02 노무 계산기
 
 **Phase 2 capability** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·05
-**Status**: Planned · **SPEC**: §8.3 · 리서치 v2.0 §10.3 · Tier 0 룰엔진
+**Status**: Planned · **SPEC**: §8.3 · 리서치 v2.0 §10.3 · MutabilityTier T0 룰엔진
 
 > 확정 Shift → 주휴·연장·야간 수당 + 4대보험 **결정적 계산**. **룰엔진 2-레이어**(코드+요율테이블 / 법제처 근거). **L4 영구 금지**(오계산=법적 책임).
 
@@ -25,7 +25,7 @@
 ### Phase 2: 면책 + 룰엔진 실패 처리
 - RED: `test/integration/test_labor_disclaimer.py` — 모든 출력 면책, 룰 입력 부족 시 사람 요청(LLM 대체 금지), L4 거부
 - GREEN: 면책·degrade 경로(SPEC §14.2)
-- Gate: 면책 필수, L4 영구 거부, 룰 실패 fallback
+- Gate: 면책 필수, L4 영구 거부, 룰 실패 시 사람 검토 요청
 
 ## 3. Risk/Rollback
 | Risk | P | I | Mitigation |
