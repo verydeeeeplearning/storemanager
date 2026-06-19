@@ -21,6 +21,8 @@ def test_runtime_contract_names_exist():
         "TerminationReason",
         "PolicySnapshot",
         "PrivacyDecision",
+        "OKFSearchResult",
+        "KnowledgeContext",
         "ToolCallEnvelope",
         "ToolDecision",
         "ToolDecisionKind",
@@ -31,6 +33,10 @@ def test_runtime_contract_names_exist():
         "ModelGatewayPort",
         "ToolPolicyGateway",
         "PolicyProviderPort",
+        "PolicySnapshotRef",
+        "SubagentRuntimeManifest",
+        "BudgetLedger",
+        "FailureEnvelope",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
 
@@ -41,6 +47,8 @@ def test_runtime_value_objects_are_real_types():
     assert is_dataclass(ports.RuntimeControlKnobs)
     assert is_dataclass(ports.PolicySnapshot)
     assert is_dataclass(ports.PrivacyDecision)
+    assert is_dataclass(ports.OKFSearchResult)
+    assert is_dataclass(ports.KnowledgeContext)
     assert is_dataclass(ports.ModelRequest)
     assert is_dataclass(ports.ToolCallEnvelope)
     assert is_dataclass(ports.SideEffectJob)
@@ -83,9 +91,47 @@ def test_runtime_value_objects_are_real_types():
     _assert_exact_fields(ports.ToolDecision, {
         "kind",
         "reason",
-        "approval_request_id",
-        "fallback_result",
+        "preview_ref",
+        "required_approval_role",
+        "audit_ref",
+        "rate_limit_key",
+        "sanitizer_policy_ref",
+        "output_schema_hash",
+        "degraded_reason",
     })
+    _assert_exact_fields(ports.OKFSearchResult, {
+        "concept_id",
+        "tenant_id",
+        "scope",
+        "title",
+        "snippet",
+        "citation_ref",
+        "source_url",
+        "source_type",
+        "trust_level",
+        "review_status",
+        "sensitivity",
+        "injection_policy",
+        "ttl_days",
+        "stale",
+        "score",
+    })
+    _assert_exact_fields(ports.KnowledgeContext, {
+        "results",
+        "prompt_allowed",
+        "citation_required",
+        "max_action_risk_tier",
+        "downgrade_reason",
+    })
+    # PLAN_31 T0-1: injection_policy는 typed Literal admission(PLAN_28 §7 vocabulary)
+    assert set(get_args(get_type_hints(ports.OKFSearchResult)["injection_policy"])) == {
+        "allow",
+        "sanitize",
+        "quarantine",
+        "block",
+    }
+    # PLAN_31 T0-3: notify 발송이 ToolCallEnvelope.category(syscall boundary)를 통과
+    assert "notify" in set(get_args(get_type_hints(ports.ToolCallEnvelope)["category"]))
 
 
 def test_runtime_identity_matches_spec_and_plan_01_required_fields():
@@ -155,6 +201,7 @@ def test_tool_decision_kind_matches_spec_exactly():
 def test_policy_snapshot_matches_phase_1_static_registry_contract():
     _assert_exact_fields(ports.PolicySnapshot, {
         "tenant_id",
+        "snapshot_hash",
         "policy_version",
         "tool_registry_version",
         "model_policy_version",
@@ -184,6 +231,7 @@ def test_async_jobs_and_privacy_decision_are_typed_contracts():
         "approval_request_id",
         "action_risk_tier",
         "policy_version",
+        "policy_snapshot_ref",
         "idempotency_key",
         "payload_ref",
         "target",
@@ -195,6 +243,7 @@ def test_async_jobs_and_privacy_decision_are_typed_contracts():
         "eval_dataset_ref",
         "trace_refs",
         "policy_version",
+        "policy_snapshot_ref",
         "status",
     })
     _assert_exact_fields(ports.PrivacyDecision, {
@@ -210,3 +259,74 @@ def test_async_jobs_and_privacy_decision_are_typed_contracts():
         "policy_version",
         "reason",
     })
+
+
+def test_policy_snapshot_ref_matches_plan_27_section_4_5():
+    """PLAN_31 T0-2: async/model/tool/eval carrier가 운반할 frozen freeze ref(PLAN_27 §4.5)."""
+    assert is_dataclass(ports.PolicySnapshotRef)
+    _assert_exact_fields(ports.PolicySnapshotRef, {
+        "tenant_id",
+        "snapshot_hash",
+        "policy_version",
+        "tool_registry_version",
+        "model_policy_version",
+        "tool_policy_version",
+        "budget_policy_version",
+        "approval_policy_version",
+        "data_classification_policy_ref",
+        "redaction_policy_ref",
+        "trace_policy_ref",
+    })
+
+
+def test_async_carriers_freeze_policy_snapshot_ref():
+    """PLAN_31 T0-2: SideEffectJob·ReviewJob가 PolicySnapshotRef를 운반(replay freeze)."""
+    assert get_type_hints(ports.SideEffectJob)["policy_snapshot_ref"] is ports.PolicySnapshotRef
+    assert get_type_hints(ports.ReviewJob)["policy_snapshot_ref"] is ports.PolicySnapshotRef
+
+
+def test_subagent_lifecycle_contracts_match_plan_27_task_7():
+    """PLAN_31 T0-4: subagent 격리/budget/failure 계약(PLAN_27 §5 Task 7 Step 2/3)."""
+    assert is_dataclass(ports.SubagentRuntimeManifest)
+    assert is_dataclass(ports.BudgetLedger)
+    assert is_dataclass(ports.FailureEnvelope)
+    _assert_exact_fields(ports.SubagentRuntimeManifest, {
+        "subagent_id",
+        "parent_run_id",
+        "parent_step_id",
+        "identity",
+        "allowed_tools",
+        "max_action_risk_tier",
+        "vfs_root",
+        "memory_write_policy",
+        "compaction_redaction_profile",
+        "budget_slice_ref",
+    })
+    _assert_exact_fields(ports.BudgetLedger, {
+        "run_id",
+        "max_turns",
+        "step_budget",
+        "token_budget",
+        "wall_clock_deadline",
+        "per_tool_timeout_ms",
+    })
+    _assert_exact_fields(ports.FailureEnvelope, {
+        "failure_class",
+        "retryable",
+        "retry_count",
+        "degraded_mode",
+        "child_run_id",
+        "termination_candidate",
+    })
+    assert set(get_args(get_type_hints(ports.SubagentRuntimeManifest)["memory_write_policy"])) == {
+        "never",
+        "propose_only",
+    }
+    assert set(get_args(get_type_hints(ports.FailureEnvelope)["failure_class"])) == {
+        "provider_error",
+        "tool_error",
+        "policy_denied",
+        "timeout",
+        "budget_exhausted",
+        "version_unavailable",
+    }
