@@ -2,7 +2,7 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: Accepted · Awaiting Impl · Blocked until PLAN_27/28 gates · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
+**Status**: ✅ Impl Complete (전 Phase GREEN, seam 검증; subagent/VFS/async 실배선은 PLAN_27 T6-7 시점) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반), PLAN_02(업로드+Vision·notify)
 **SPEC**: §12.2 (EXE-01) · 운영루프 §6.2 · **MVP 1순위**(외부 의존 0, 가치 즉시)
 
@@ -158,11 +158,19 @@
 Rollback: 판정 자동화 비활성 → 사람 수동 체크(L1)로 강등, 알림은 대시보드 표시만.
 
 ## 6. Progress Tracking
-- P1 도메인:0% P2 캡처:0% P3 판정:0% P4 알림/배포:0% P5 Learn/E2E:0% · **Overall 0%**
+- P1 도메인:**✅** (Manual·judge) P2 캡처:**✅** (manual_checks append-only) P3 판정:**✅** (ManualCheckEvalResult·rendered_result·workpaper) P4 알림/배포:**✅** (grader·notify·distribute) P5 Learn/E2E:**✅** (telemetry·detect_repeat_miss·e2e loop) · **Overall ✅ 전 Phase GREEN** (19 신규 테스트, 180 passed)
+- 잔여(비-blocking): subagent/VFS/async 실배선은 PLAN_27 Tasks 6-7 시점(현재 seam/구조화 계약은 GREEN). 실 Vision provider·Supabase Storage는 composition root.
 
 ## 7. Notes
 - MVP 1순위 — 외부 API 의존 0(자체 업로드+Vision), PMF 즉시 체감.
 - 사진=State Plane, 매뉴얼정의=OKF 경계 유지.
+- **[2026-06-19] EXE-01 전 Phase 구현 완료(첫 capability 수직 슬라이스).** 19 신규 테스트 GREEN(161→180), ruff/mypy(63 files) 0·도메인 외부 import 0·application→infra import 0.
+  - 구현: domain(Manual·judge·CheckStatus·ManualCheckEvalResult·grader·ManualCheckEvaluatedEvent), application use_cases(receive_manual_photo·evaluate_manual_check·grade_manual_check·notify_missing·distribute_manual·detect_repeat_miss + finalize_projection·state_query·emit), migration 0004(manual_checks append-only).
+  - **결정 — Vision 경계 추상화**: `VisionJudgment`를 domain으로 이동 + `VisionEvaluator` 포트 도입 → evaluate use case가 infra(VisionDriver)가 아니라 포트에 의존(Clean Arch). 이행 status는 도메인 `judge()`가 결정적으로 정하고 Vision은 confidence/photo유효성만 제공(오판과 룰 분리).
+  - **결정 — grader는 코드 강제(T2-F3)**: confidence 임계 → PASS/RETRY/ESCALATE를 `grade()` 순수함수 + `run_grader_loop`로 구현. 프롬프트 의존 0, `GRADER_MAX_ROUNDS`로 무한루프 구조 방어.
+  - **결정 — 구조화 출력(T3-F5)**: 판정 반환은 `ManualCheckEvalResult`뿐, `finalize_projection`이 dict/str 수신 시 TypeError. rendered_result(T12-F5)·workpaper(T3-F7)·telemetry(T12-F9)는 seam(포트/sink)으로 검증.
+  - **연기(비-blocking)**: subagent/VFS/async 실배선은 PLAN_27 Tasks 6-7; 실 Vision provider·Supabase Storage·cron 트리거는 composition root. 본 슬라이스는 그 경계를 seam으로 검증.
+  - **Learn 안전(진단 §E-6)**: 반복 미이행 → skill 개선은 **propose→admin 승인**만, 직접 쓰기 0.
 
 ### PLAN_31 흡수 요약 (2026-06-19)
 5개 항목을 외과적으로 흡수. 기존 Phase 번호·구조 변경 없음.
