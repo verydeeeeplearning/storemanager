@@ -27,7 +27,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 |---|---|---|---|---|---|---|---|
 | PLAN_00 | Accepted | Planning Registry | Open | — | 본 레지스트리 최신화 | supersedes stale "자식 문서 작성 대기" 상태 | 2026-06-18 |
 | PLAN_01 | Accepted | Impl Complete (실행계약 GREEN) | Open | — | 잔여=LangGraph infra 바인딩(미설치)·DB 어댑터(후속). 포트 freeze 페어 사인오프 | PLAN_26/27 overlay applied | 2026-06-19 |
-| PLAN_02 | Accepted | Awaiting Impl | Open | — | PLAN_01 port contract GREEN → driver common contract 착수 가능 | PLAN_26/27 overlay applied | 2026-06-19 |
+| PLAN_02 | Accepted | Impl Complete (어댑터 GREEN, seam 검증) | Open | — | 실 어댑터 배선(Supabase Storage·라이브 키·K-Startup 2차)은 composition root/운영계정 | PLAN_26/27 overlay applied | 2026-06-19 |
 | PLAN_03~05B | Accepted | Awaiting Impl | Blocking | PLAN_27 Tasks 1-5 + PLAN_01/02 | capability 병렬 착수 대기 | PLAN_25 WBS governs schedule | 2026-06-18 |
 | PLAN_06 | Accepted | Awaiting Impl | Blocking | readiness marker/inventory sync | TESTING.md와 readiness scope 동기화 | PLAN_26 overlay applied | 2026-06-18 |
 | PLAN_08~23 | Planned | Future/Backlog | Open | Phase 2 trigger | 착수 시 RED stub materialize | PLAN_07 governs Phase 2 | 2026-06-18 |
