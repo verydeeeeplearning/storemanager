@@ -83,16 +83,10 @@ class BaseDriver:
             try:
                 resp = self.transport(request)
             except (TransportTimeout, TransportServerError):
-                if i < self.max_retries:
-                    delay = self.backoff_ms * (2**i)
-                    backoffs.append(delay)
-                    self.sleeper(delay / 1000)
+                self._backoff(i, backoffs)
                 continue
             if resp.status_code >= 500:
-                if i < self.max_retries:
-                    delay = self.backoff_ms * (2**i)
-                    backoffs.append(delay)
-                    self.sleeper(delay / 1000)
+                self._backoff(i, backoffs)
                 continue
             return self._success(
                 resp, cache_key, idempotency_key, normalizer, attempts,
@@ -112,6 +106,13 @@ class BaseDriver:
         raise DriverError(
             f"{request.target_host} {attempts}회 시도 실패 (캐시 없음) [{obs.span_id}]"
         )
+
+    def _backoff(self, attempt_index: int, backoffs: list[int]) -> None:
+        """마지막 시도가 아니면 지수 백오프 대기 + 스케줄 기록."""
+        if attempt_index < self.max_retries:
+            delay = self.backoff_ms * (2**attempt_index)
+            backoffs.append(delay)
+            self.sleeper(delay / 1000)
 
     def _success(
         self, resp: DriverResponse, cache_key: str, idempotency_key: str,
