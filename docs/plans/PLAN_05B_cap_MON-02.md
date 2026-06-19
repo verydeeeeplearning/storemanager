@@ -2,9 +2,14 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: In Progress · **Started**: 2026-06-14 · **Last Updated**: 2026-06-14
+**Status**: Accepted · Awaiting Impl · Blocked until PLAN_27/28 gates · **Started**: 2026-06-14 · **Last Updated**: 2026-06-18
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반) (PLAN_02 POS는 옵션)
 **SPEC**: §9.3 (MON-02) · **MVP**(외부 의존 0, 리스크 최저) · C2 확정: 포함
+
+**Required before implementation**
+- PLAN_27 Tasks 0-5 contract-green and PLAN_28 authority/readiness contract reflected.
+- Any async/outbox/eval/subagent/VFS path in this capability must wait for PLAN_27 Tasks 6-7 contract presence in SPEC/PLAN/ports/tests.
+- Production release still waits for PLAN_27 Tasks 0-7 and readiness manifest green.
 
 ---
 
@@ -32,6 +37,9 @@
 | Infrastructure | `sales`(POS/입력)·원가 repo(RLS), `margin_calc`·`state_query`, telemetry(연계 신호) |
 
 **Key**: 순수 결정적 계산 — 룰엔진/LLM 불필요. 원가는 USER-INPUT(레시피 BOM), 판매량은 POS(Phase 2)/입력. 연계 신호(SPEC §7.6)를 telemetry로 발행.
+
+#### PLAN_31 반영 — 실행 표면(Execution Surface) [T6-F8]
+MON-02는 외부 I/O 0 + 결정적 계산만 수행하므로 **pure tool loop** 표면에 해당한다. 코드 인터프리터/샌드박스(Pattern 2) 연결 불필요. `ComputeMargin`·`AlertLoss`·`SuggestParkingReserve` 유스케이스는 순수 Python 함수로 구현되며, `ToolPolicyGateway`를 경유하는 외부 syscall을 발생시키지 않는다. 실행 표면 분류: **결정적 계산 전용(no-sandbox, no-LLM, no-egress)**.
 
 ---
 
@@ -91,12 +99,29 @@
 
 Rollback: 자동 경보 비활성 → 리포트 표시만.
 
+#### PLAN_31 반영 — SAGA 보상 비대상 [T1-F2]
+MON-02는 외부 side-effect(outbox 발행, R3/R4 통신, DB 쓰기 이외)가 없으므로 `SideEffectJob.compensation_ref` 및 역순 보상 경로(SAGA 패턴)의 적용 대상이 **아니다**. PLAN_01 Phase 5/6의 SAGA 보상 설계는 EXE-01·MON-03처럼 외부 API 호출이 있는 capability에만 해당하며, MON-02는 연산 결과를 읽기 전용 리포트로 반환할 뿐 돌이켜야 할 외부 커밋이 없다. Phase 3~4 Quality Gate에 "compensation_ref 미생성 확인(no outbox enqueue)" 항목은 불필요.
+
 ## 6. Progress Tracking
 - P1 도메인:0% P2 입력:0% P3 계산/경보:0% P4 연계/E2E:0% · **Overall 0%**
 
 ## 7. Notes
 - MVP 중 **리스크 최저**(외부 의존 0, 결정적). 빠른 win.
 - 연계 신호가 §7.6 "유기적 동작"의 첫 구체 구현.
+
+#### PLAN_31 반영 — eval rubric 조정 [T8-F7 / T8-F6]
+MON-02는 LLM을 사용하지 않으므로 공통 6항목 rubric에서 **groundedness·citation 차원을 제거**한다. 마진 계산 정확성은 LLM-judge 불필요 — code-based `@pytest.mark.cheap_grader`로 검증하고 CI 머지 게이트로 편입한다.
+
+| rubric 차원 | MON-02 적용 여부 | 검증 방법 |
+|---|---|---|
+| task_success | ✅ | `@pytest.mark.cheap_grader` (수치 일치 assert) |
+| tool_correctness | ✅ | 마진·로스·적립 산식 단위 테스트 |
+| safety | ✅ | cross-tenant RLS 격리 테스트 |
+| groundedness | ❌ 제거 | LLM 없음 — 해당 없음 |
+| citation | ❌ 제거 | LLM 없음 — 해당 없음 |
+| state_change | ✅ | 리포트 아티팩트(MarginReport 객체) 존재 assert |
+
+`pytest -m cheap_grader`를 Phase 3 Quality Gate에 포함. `@pytest.mark.llm_judge` 마커는 MON-02 테스트 파일에 사용하지 않는다.
 
 ---
 *내 가게 매니저 · PLAN_05B MON-02 · 2026-06-14*

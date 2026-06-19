@@ -45,6 +45,7 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 | Vision/LLM = ModelGatewayPort 경유 | token/cost·prompt/model version·eval sampling·fallback을 단일 통제점에서 계측 |
 | tenant allowlist + degraded mode | 테넌트별 외부 API 허용 범위와 장애 시 fallback을 명시 |
 | 카카오·POS = Phase 2 stub | 채널 결정·파트너 절차(리서치 §10.2) |
+| **Store OS는 Sandbox-as-Tool(Pattern 2)를 채택한다** | DCM-007 credential 외부화 + `ToolPolicyGateway`가 모든 tool call을 감싸는 구조와 정합 — 새 결정이 아니라 implicit 선택의 명문화 `[PLAN_31 T6-F3]` |
 
 ---
 
@@ -80,6 +81,8 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 - [ ] 정책 config 외부화(타임아웃·TTL·재시도·fallback ladder·tenant allowlist)
 #### Quality Gate
 - [ ] `pytest test/unit/drivers/test_base_resilience.py` 통과 · ruff/mypy 0
+- [ ] **PLAN_31 반영 — egress allowlist 강제** `[PLAN_31 T6-F5]`: `ToolPolicyGateway.authorize()`가 `PolicySnapshot.provider_allowlist`를 검사하여 allowlist 외 목적지를 DENY → `DriverError`로 전환하는 경로를 `test/security/test_egress_allowlist.py`로 검증(예: MON-03 allowlist=`["bizinfo.go.kr","k-startup.or.kr"]`, 허용 외 provider 호출 시 DENY). HTTP_PROXY 환경변수 의존 금지 — 정책 레이어에서 코드로 인코딩.
+- [ ] **PLAN_31 반영 — credential_ref 불변식** `[PLAN_31 T6-F2]`: `BaseDriver`는 raw secret을 런타임(agent 실행 컨텍스트)에 노출하지 않고 `credential_ref`를 받아 내부 resolver에서 resolve. `ToolCallEnvelope.arguments`에 raw credential 유입 시 `BaseDriver`가 거부하는 불변식을 `test/security/test_credential_ref.py`로 검증(Phase 1은 env 기반 secret manager, DCM-007 'credential refs, never raw secrets'와 정합).
 
 ### Phase 2: 모바일웹 업로드 + Vision (EXE-01 의존)
 #### RED
@@ -146,6 +149,10 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 - 드라이버는 포트 뒤에만 노출 → capability 무영향 교체 가능.
 - 법제처는 "근거", 계산 아님(PLAN_05/룰엔진과 경계).
 - POS 수수료·기업마당 약관은 리서치 잔여 → 확정 시 본 문서 갱신.
+- **PLAN_31 반영 (2026-06-19)**:
+  - `[T6-F5]` egress allowlist: `ToolPolicyGateway`가 driver HTTP 호출 이전에 `PolicySnapshot.provider_allowlist`를 검사해 DENY → `DriverError`. 환경변수(HTTP_PROXY)에 의존하지 않고 정책 레이어에서 코드로 강제. capability별 시드값(MON-03=`["bizinfo.go.kr","k-startup.or.kr"]` 등)을 `PolicySnapshot` 초기값으로 정의.
+  - `[T6-F2]` credential_ref: `BaseDriver`는 `credential_ref` 핸들만 수신하고 내부 resolver가 resolve — `ToolCallEnvelope.arguments`에 raw secret 유입 시 즉시 거부. DCM-007 'credential refs, never raw secrets' 계약과 정합.
+  - `[T6-F3]` Sandbox-as-Tool(Pattern 2) 채택 명문화: 별도 sandbox 인프라 불필요, ToolPolicyGateway seam이 경계를 담당.
 
 ---
 *내 가게 매니저 · PLAN_02 드라이버 · 2026-06-14*

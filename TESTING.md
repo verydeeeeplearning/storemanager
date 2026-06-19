@@ -3,12 +3,26 @@
 > LangGraph/deepagents 커널의 테스트 운영 규칙 단일 출처. 웹 UI E2E는 `e2e/SSOT.md`.
 > 이 하네스는 **PLAN_01·PLAN_06 + 각 capability(PLAN_03/04/05/05B) Phase 5**의 RED 단계를 정확한 경로로 미리 깐 것이다.
 
-Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference**다. 해당 Phase 2 workstream 착수 시 `awaiting_impl` 스텁으로 materialize하고 이 문서의 매핑에 편입한다. 현재 selectable RED inventory는 아래 PLAN_01·02·03·04·05·05B·06·26·27 범위다.
+Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference**다. 해당 Phase 2 workstream 착수 시 `awaiting_impl` 스텁으로 materialize하고 이 문서의 매핑에 편입한다. 현재 selectable RED inventory는 아래 PLAN_01·02·03·04·05·05B·06·26·27·28·29 범위다.
 
 ## 0. 현재 상태
 - 앱(`src/`) 미구현. 모든 capability/커널 테스트는 **`@pytest.mark.awaiting_impl` RED 스텁**으로 자동 skip.
 - 지금 green인 것: `test/harness/test_harness_selfcheck.py` 5개 + `test/unit/domain/test_runtime_contracts.py` 7개(픽스처·페이크·계약·runtime contract exact parity·write-path·테넌트격리 불변식 검증).
+- Readiness current-state note: 이 문서 반영 시점의 `pytest --collect-only -q -m readiness`는 readiness capstone 2개만 수집하며, 둘 다 `awaiting_impl`로 skip된다. 따라서 observability/readiness는 아직 release-green이 아니다.
 - **TDD 전환 절차**: 해당 PLAN phase 구현 시 ① `src/...` GREEN 작성 ② 해당 테스트의 `awaiting_impl` 마커 제거 + 본문 작성 ③ `pytest` green 확인.
+
+### 0.1 신규 계약 테스트 — PLAN_31 Tier 0 적용 완료 (2026-06-19, GREEN) [PLAN_31 T0-1~T0-4]
+
+`test/unit/domain/test_runtime_contracts.py`는 `awaiting_impl` 없이 **현재 GREEN**이며, PLAN_31 Tier 0 계약 4종을 검증한다.
+
+| 검증 대상 | 계약 | 근거 finding |
+|---|---|---|
+| `InjectionPolicy = Literal['allow','sanitize','quarantine','block']` | `OKFSearchResult.injection_policy` typed admission gate | PLAN_31 T0-1 ([T2]·[T4]·[T5]·[T6]·[T7]·[T10]) |
+| `PolicySnapshotRef` 11필드 exact-field parity + `SideEffectJob`·`ReviewJob`에 `policy_snapshot_ref` 존재 | async carrier policy bypass 차단 | PLAN_31 T0-2 ([T1]·[T2]·[T3]·[T6]) |
+| `ToolCallEnvelope.category` Literal에 `'notify'` 포함 | `NotifyPort.send()` syscall boundary 경유 보장 | PLAN_31 T0-3 ([T2]·[T5]·[T6]) |
+| `SubagentRuntimeManifest`·`BudgetLedger`·`FailureEnvelope` 필드 존재 | subagent lifecycle 계약 materialize | PLAN_31 T0-4 ([T3] F1/F4/F5/F6) |
+
+이 테스트들은 `ports.py` 계약 변경 시 **즉시 회귀를 잡는 sentinel**이다. 마커 제거/추가 없이 유지한다.
 
 ## 1. 실행
 ```
@@ -25,6 +39,89 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 - `test/conftest.py` — `awaiting_impl` 자동 skip 훅 + 공통 픽스처(actor/tenant/페이크).
 - `test/fakes.py` — in-memory 테스트 더블(포트 구현). 실제 어댑터가 생기면 픽스처만 교체.
 - 테스트는 포트에 대해 작성, 지금은 페이크로 검증 → 실제 구현으로 무중단 전환.
+
+### 2.1 RED Stub Inventory 운영 규칙
+
+| 필드 | 의미 |
+|---|---|
+| `plan` | 소유 PLAN. 공동 소유면 primary PLAN을 쓰고 source_doc에 보조 PLAN을 기록 |
+| `phase/task` | PLAN phase 또는 PLAN_27 Task |
+| `file` | 실제 존재하는 테스트 파일 또는 future/backlog reference |
+| `status` | `materialized_stub`, `active_green`, `future/backlog`, `missing_stub` |
+| `active_now` | 현재 selectable RED inventory에 포함되는지 |
+| `activation_gate` | 언제 `awaiting_impl` 제거/본문 구현 대상이 되는지 |
+| `source_doc` | 근거 문서 |
+
+대표 inventory:
+
+| plan | phase/task | file | status | active_now | activation_gate | source_doc |
+|---|---|---|---|---|---|---|
+| PLAN_27 | Task 0 canonical contract parity | `test/unit/domain/test_runtime_contracts.py` | active_green + expandable | yes | W1.1 | PLAN_27, PLAN_01 |
+| PLAN_28 | control-plane-ready kernel contract | `docs/plans/PLAN_28_agentops_control_plane_ready_kernel.md` + readiness manifest self-check | materialized_doc / missing_test_stub | yes | W1.1/W7.6 | PLAN_28 |
+| PLAN_29 | LangSmith/OTel observability contract | `docs/plans/PLAN_29_langsmith_observability_contract.md` + observability readiness entries | materialized_doc / awaiting_impl_tests | yes | W7.2/W7.6 | PLAN_29 |
+| PLAN_01 | P2 C5 backend GUC/direct disabled | `test/security/test_jwt_rls.py` | materialized_stub | yes | W1.2 | PLAN_01 |
+| PLAN_08 | JWT direct path semantics | `test/security/test_jwt_rls.py` 또는 follow-up split file | future/backlog | no | PLAN_08 start | PLAN_08 |
+| PLAN_11 | promotion thresholds | `test/unit/test_promotion_thresholds.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
+| PLAN_11 | promotion approval | `test/integration/test_promotion_approve.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
+| PLAN_11 | capability eval dataset/backtest | `test/integration/test_capability_eval.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
+| PLAN_11 | canary rollback | `test/integration/test_canary_rollback.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
+
+`awaiting_impl` marker는 가능하면 `awaiting_impl("PLAN_x Phase/Task ...")`처럼 출처 인자를 가진다. bare marker는 legacy 허용 상태지만, 신규 stub은 출처 인자를 필수로 한다.
+
+### 2.2 Readiness marker policy
+
+- `pytest -m readiness`는 출시 게이트의 대표/capstone만이 아니라 W12 출시 판단에 직접 필요한 gate를 포함해야 한다.
+- Readiness "green" means all blocking PLAN_28 manifest entries are collected, non-`awaiting_impl`, non-skipped, passing, and `release_claim_allowed=true`.
+- `pytest -m readiness` exit 0 is insufficient when selected tests are skipped or only capstone stubs are selected.
+- `test/readiness/*`는 manifest/capstone 역할을 한다.
+- quality, SLO, runbook, trace/privacy/gateway처럼 readiness에 직접 영향을 주는 테스트는 `security`/`integration`/`unit` marker와 함께 `readiness` 보조 marker를 가질 수 있다.
+- 최소 readiness 범위는 `test/readiness/test_readiness_gate.py`, `test/readiness/test_runbooks_minimal.py`, `test/integration/test_quality_readiness.py`, `test/unit/observability/test_slo_readiness.py`, trace/privacy/gateway 대표 테스트를 포함하도록 PLAN_06/25와 동기화한다.
+- PLAN_28 readiness manifest schema는 `test_id`, `marker`, `source_plan`, `w12_requirement`, `owner`, `active_now`, `blocking`, `command`, `implementation_state`, `awaiting_impl_source`, `collected_by_readiness`, `last_result`, `release_claim_allowed`를 필수 필드로 한다.
+- `test/readiness/test_readiness_manifest.py` 또는 동등 capstone은 manifest membership이 marker collection과 drift 나면 실패해야 한다.
+- W12 전에는 `pytest -m "readiness and not awaiting_impl"`가 blocking evidence set을 수집하고 zero skip/pass해야 한다.
+
+### 2.3 C5/JWT direct path split
+
+- **Phase 1 active scope**: tenant-owned table 접근은 backend-mediated transaction-local GUC path만 허용한다. direct PostgREST/Supabase JWT path는 disabled/fail-closed여야 한다.
+- **Phase 2 / PLAN_08 scope**: JWT direct path를 여는 시점에만 GUC backend path와 JWT helper semantics 동등성을 검증한다.
+- 따라서 `test/security/test_jwt_rls.py`의 Phase 1 기대값은 "direct path 동등성"이 아니라 "direct path 비활성 + missing tenant fail-closed"다. JWT/GUC 동등성은 PLAN_08 착수 시 future/backlog 항목에서 active로 승격한다.
+
+### 2.4 Eval 테스트 마커 및 경로 정책 — PLAN_11 착수 시 도입 예정 [PLAN_31 T8-F1/T8-F6/T8-F9]
+
+> 현재는 missing_stub(future/backlog). **PLAN_11 착수 시** 아래 규칙으로 materialize한다. 지금 이 섹션은 설계 결정의 단일 출처(SSOT)다.
+
+#### Grader 마커 분리
+
+| 마커 | 대상 capability | 성격 | CI 동작 |
+|---|---|---|---|
+| `@pytest.mark.cheap_grader` | MON-02(마진 계산)·PEO-01(근무제약) | code-based 결정론 grader | 머지 게이트 — `pytest -m "cheap_grader"` CI 차단 |
+| `@pytest.mark.llm_judge` | EXE-01(Vision 신뢰도)·MON-03(지원금 초안 품질) | LLM 판정 필요 grader | preview/prod 환경 전용, CI 머지 비차단 |
+
+`cheap_grader`와 `llm_judge`는 단일 테스트에 중복 부여하지 않는다. code-based 검증이 가능한 항목은 반드시 `cheap_grader`를 우선 적용한다.
+
+#### Suite 분리 — capability vs regression
+
+| suite | 경로 | `-m` 마커 | CI 머지 차단 | 설명 |
+|---|---|---|---|---|
+| capability suite | `test/evals/capability/` | `-m capability` | 비차단 | "오를 언덕" — 능력 신장 측정. 일관 통과 시 `promote_to_regression()` |
+| regression suite | `test/evals/regression/` | `-m regression` | **차단** | backslide 방지 — 한번 통과한 케이스가 깨지면 머지 불가 |
+
+`pytest -m regression`은 CI 머지 게이트. `pytest -m capability`는 비차단(리포트 전용).
+
+#### Golden dataset 경로
+
+- capability별 golden dataset: `test/evals/golden/{capability}/` (예: `test/evals/golden/exe01/`, `test/evals/golden/mon03/`)
+- 초기 체크인 규모: capability 4개 × 최소 5 라벨 = 20건 시작 → ~100건으로 성장
+- `JudgeCalibrationReport.judge_disagreement_threshold` 정의는 PLAN_11 Phase 1 QG 항목으로 편입
+
+#### 실행 명령 (PLAN_11 착수 후)
+
+```
+pytest -m regression                   # CI 머지 차단 게이트
+pytest -m "capability and not awaiting_impl"   # 능력 측정(비차단)
+pytest -m cheap_grader                 # code-based grader (CI)
+pytest -m llm_judge                    # LLM judge (preview/prod 전용)
+```
 
 ## 3. 플랜 → 테스트 매핑
 
@@ -62,12 +159,37 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 | Area | 테스트 |
 |---|---|
 | durable runtime state machine | `test/integration/test_runtime_state_machine.py` |
+| canonical runtime contract parity | `test/unit/domain/test_runtime_contracts.py` |
 | all-tool gateway | `test/security/test_tool_gateway_policy.py` |
 | model privacy gateway | `test/security/test_model_gateway_privacy.py` |
 | C5 GUC/JWT | `test/security/test_jwt_rls.py` |
 | approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` |
 | async identity handoff | `test/integration/test_async_identity_handoff.py` |
 | subagent runtime manifest | `test/unit/kernel/test_subagent_runtime_manifest.py` |
+
+### PLAN_28 AgentOps Control-Plane-Ready Kernel
+| Area | Evidence |
+|---|---|
+| thin overlay / authority boundary | `docs/plans/PLAN_28_agentops_control_plane_ready_kernel.md` |
+| readiness manifest schema | `test/readiness/test_readiness_manifest.py` 또는 동등 capstone |
+| canonical data classification path | `docs/specs/data-classification.md` |
+| policy snapshot ref propagation | `test/unit/domain/test_runtime_contracts.py` + PLAN_27 async/job tests |
+| Phase 1/Phase 2 control-plane boundary | PLAN_25 W5/M2 gate and PLAN_28 out-of-scope section |
+
+### PLAN_29 LangSmith Observability Contract
+| Area | Evidence |
+|---|---|
+| thin overlay / authority boundary | `docs/plans/PLAN_29_langsmith_observability_contract.md` |
+| trace schema/envelope | `test/unit/observability/test_trace_schema.py` |
+| metric dimensions | `test/unit/observability/test_metric_dimensions.py` |
+| cost evidence | `test/unit/observability/test_cost_budget.py` |
+| SLO readiness | `test/unit/observability/test_slo_readiness.py` |
+| agent trace spans/order | `test/integration/test_agent_trace_spans.py` |
+| eval sampling/retention | `test/integration/test_eval_sampling_retention.py` |
+| trace redaction | `test/security/test_trace_redaction.py` |
+| model gateway privacy | `test/security/test_model_gateway_privacy.py` |
+| connector credentials no-trace | `test/security/test_connector_credentials.py` |
+| tenant trace isolation | `test/security/test_isolation_surfaces.py` |
 
 ### PLAN_26 AgentOps Cloud-native Overlay
 | Area | 테스트 |

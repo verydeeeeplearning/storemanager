@@ -47,6 +47,11 @@
 | **Infrastructure** | Supabase repo(RLS), Postgres checkpointer, OKF git adapter, Outbox worker, RBAC service, FastAPI 컨트롤러, LangGraph graph 배선, DI 컨테이너(composition root) | I/O·프레임워크 글루 |
 | **Presentation** | (해당 시) 웹/모바일웹 뷰모델 — 본 문서 범위 밖 | — |
 
+> **[PLAN_31 반영] COALA 3분류 매핑 확정** `[PLAN_31 T4-F3]`
+> - **Procedural**(매장별 운영 규칙: "월요일 발주 시간" 등) = `StateRepository` 테넌트 설정 행으로 관리
+> - **Semantic**(법제·지원금 근거 지식) = `OKFPort`로 조회 (`source_type='law_ref'` 근거 전용)
+> - **Episodic**(과거 실행 시퀀스·사장 선호) = **Phase 2 명시 연기** (`CrossRunContextStore` namespace `(tenant,capability,user)` — Phase 1 범위 밖)
+
 ### 1.2 Key Decisions
 
 | Decision | Rationale | Trade-off |
@@ -60,7 +65,7 @@
 | 격리 메커니즘 **(C5 Phase 1 확정)** | **Phase 1 tenant-owned table 접근은 backend-mediated path만 허용한다.** 트랜잭션 로컬 `set_config('app.tenant_id', …, true)` GUC를 전용 비-superuser `app` role로 백엔드가 요청 트랜잭션 시작 시 설정한다. RLS는 `current_setting('app.tenant_id', true)`로 강제. `service_role`은 테넌트 데이터에 사용 금지(RLS 우회). 사용자 직접 PostgREST/Supabase 접근은 PLAN_08에서 JWT direct path 테스트 후 오픈한다. | 풀링 안전(트랜잭션 로컬), direct path 지연 |
 | PolicyProviderPort | Phase 1은 static but versioned policy registry(YAML/JSON/seed DB 중 하나)를 `PolicySnapshot`으로 읽는다. Phase 2 control plane은 이 registry의 관리 UI/API로 승격한다. | full control plane 전에도 replay/audit 기준 고정 |
 | Model Gateway 포트화 | LLM/Vision 호출을 단일 통제점으로 모아 token/cost·prompt/model version·trace/eval hook과 privacy/data-classification decision을 강제(PLAN_26·27) | provider 직접 호출 금지, wrapper 비용 |
-| ToolPolicyGateway 포트화 | 모든 read/context/driver/domain/propose/commit tool call의 tenant policy·permission·schema·ActionRiskTier·approval·audit를 backend syscall boundary에서 강제(PLAN_26·27) | policy hook 명시 구현 필요 |
+| ToolPolicyGateway 포트화 | 모든 read/context/driver/domain/propose/commit tool call의 tenant policy·permission·schema·ActionRiskTier·approval·preview·rate-limit·sanitizer·audit를 backend syscall boundary에서 강제(PLAN_26·27) | policy hook 명시 구현 필요 |
 | 용어 분리 | `MutabilityTier T0~T3`, `AutonomyLevel L0~L4`, `ActionRiskTier R0~R4`를 분리 | 문서/코드 네이밍 엄격성 필요 |
 
 ---
@@ -105,6 +110,7 @@
 - [ ] `test/unit/domain/test_entities.py`: Tenant/Store/User/Actor/PendingWrite/ApprovalRequest/AuditLog/AutonomyState 생성·불변식 (예: User.role ∈ Role enum, Store는 tenant 종속)
 - [ ] `test/unit/domain/test_value_objects.py`: TenantId/StoreId/Role/MutabilityTier/ActionRiskTier/Diff/RuntimeControlKnobs/TerminationReason VO 유효성
 - [ ] `test/unit/domain/test_write_path.py`: 상태머신 `proposed→staged→approved→committed / rejected` 전이 규칙·불법전이 거부 (SPEC §5.5)
+- [ ] `test/unit/domain/test_runtime_contracts.py`: canonical `RuntimeIdentity`·`PolicySnapshot`·`ToolDecision`·`ToolCallEnvelope`·OKF/RAG context contract parity (PLAN_27 Task 0)
 - [ ] 기대: 전부 FAIL
 
 #### GREEN
@@ -124,7 +130,7 @@ class ApprovalGate(Protocol):
     def approve(self, req_id: str, approver: Actor) -> CommitResult: ...  # role 재검증
     def reject(self, req_id: str, approver: Actor, reason: str) -> None: ...
 class OKFPort(Protocol):
-    def search(self, query: str, type: str | None, tags: list[str] | None, scope: TenantScope) -> list[OKFRef]: ...
+    def search(self, query: str, type: str | None, tags: list[str] | None, scope: TenantScope) -> list[OKFSearchResult]: ...
     def view(self, concept_id: str, scope: TenantScope) -> OKFConcept: ...
     def propose_patch(self, concept_id: str, patch: Diff, rationale: str) -> PendingWriteId: ...
 class NotifyPort(Protocol):                  # PLAN_02가 구현
@@ -142,6 +148,8 @@ class Outbox(Protocol):
 class Clock(Protocol): ...
 class IdGen(Protocol): ...
 ```
+
+Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `RuntimeIdentity`는 `event_id`, `idempotency_key`, `model_name`과 모든 version pin을 포함한다. `PolicySnapshot`은 `snapshot_hash`를 포함하고 resume/retry/eval/outbox는 최신 정책이 아니라 원 run의 pinned snapshot을 사용한다. `ToolDecision`은 `preview_ref`, `required_approval_role`, `audit_ref`, `rate_limit_key`, `sanitizer_policy_ref`, `output_schema_hash`, `degraded_reason`을 표현해야 한다.
 
 #### REFACTOR
 - [ ] 중복 제거, 네이밍, VO 불변성(frozen) 확정
@@ -176,7 +184,7 @@ class IdGen(Protocol): ...
 
 #### Quality Gate
 - [ ] 마이그레이션 적용 성공 (DDL↔RLS 정합 — 진단 #10 해소 확인)
-- [ ] `pytest test/integration/test_rls_isolation.py test/security/test_cross_tenant.py` 통과
+- [ ] `pytest test/integration/test_rls_isolation.py test/security/test_cross_tenant.py test/security/test_jwt_rls.py test/integration/test_composite_fk.py` 통과
 - [ ] 커넥션 풀(트랜잭션 모드)에서 GUC 누수 테스트 통과 (진단 §D-2)
 - [ ] Clean Arch: repo가 도메인 포트만 구현, 도메인은 repo 무의존
 
@@ -235,6 +243,10 @@ class IdGen(Protocol): ...
 - [ ] `pytest test/integration/test_graph_nodes.py test/integration/test_hitl_resume.py` 통과
 - [ ] checkpointer가 테넌트 격리 (cross-tenant thread 접근 불가)
 - [ ] subagent에 write tool 미노출(매트릭스 테스트)·`BudgetLedger` debit·`FailureEnvelope` rollup — 진단 §A-3 + PLAN_27
+- [ ] **[PLAN_31 반영] 프로세스 재시작 후 동일 `thread_id`로 `Command(resume=...)` 성공** — `checkpointer.py` Postgres 구현 + `test_hitl_resume.py`에 프로세스 재시작 시나리오 포함. blocking 기준 `[PLAN_31 T1-F3 / T10-F4]`
+- [ ] **[PLAN_31 반영] per-node `RetryPolicy`/`TimeoutPolicy` 구조화** — `retry_on` predicate는 transient 오류(ConnectionError/5xx)만 포함, 결정적 실패(ValueError/ToolDenied)는 명시 제외(버그 은폐 방지) `[PLAN_31 T1-F1]`
+- [ ] **[PLAN_31 반영] `error_handler` 라우팅 노드 / conditional edge 배선** — `model_turn`·`tool_execute` 실패 시 `TerminationReason` 기록 + outbox DLQ 경로를 graph 배선 수준에 명시 `[PLAN_31 T1-F7]`
+- [ ] **[PLAN_31 반영] append-only 필드 체크포인트 크기 프로파일 측정** — DeltaChannel 적용 전 O(N²) 증가 여부 수치로 확인 `[PLAN_31 T1-F4]`
 
 ---
 
@@ -260,9 +272,12 @@ class IdGen(Protocol): ...
 - [ ] 권한 검사 단일 지점, autonomy 게이트와 통합(`AutonomyState[tenant,capability]`)
 
 #### Quality Gate
-- [ ] `pytest test/security/test_rbac_matrix.py test/unit/application/test_approval_model.py` 통과
+- [ ] `pytest test/security/test_rbac_matrix.py test/security/test_tool_gateway_policy.py test/security/test_model_gateway_privacy.py test/security/test_privileged_actions.py test/unit/application/test_approval_model.py` 통과
 - [ ] resume 후 actor가 임의 변경 안 됨, 승인 actor·제안 actor 모두 audit 기록
 - [ ] 모든 commit/approve/reject/autonomy 변경 audit_log 기록 (SPEC §17)
+- [ ] **[PLAN_31 반영] `gateway_shadow_mode` 플래그(테넌트·capability별) Monitor→Enforce 전환 경로 구현** — DENY를 audit-only로 수집 후 단계적 Enforce로 전환, false positive 차단 최소화 `[PLAN_31 T2-F4]`
+- [ ] **[PLAN_31 반영] `NotifyPort.send()`가 `category='notify'`로 `ToolPolicyGateway.authorize()` 경유** — `ToolCallEnvelope.category` Literal에 `'notify'` 포함 확인(R2 인앱/R3 카카오 구분) `[PLAN_31 T0-3]`
+- [ ] **[PLAN_31 반영] agent 인가 유형 `auth_type: Literal['on_behalf_of','platform_service_account']` 구분** — 카카오 알림톡=`on_behalf_of`(가게 채널 대리), 정부 API=`platform_service_account`(고정 credential). `caller_actor_id` 포함. fixed credential 위험 액션 시 HITL 의무. audit에 `auth_type` 기록 `[PLAN_31 T10-F3 / T11-F4]`
 
 ---
 
@@ -289,6 +304,7 @@ class IdGen(Protocol): ...
 #### Quality Gate
 - [ ] `pytest test/integration/test_outbox_idempotency.py test/integration/test_outbox_retry.py` 통과
 - [ ] interrupt 이전 side-effect 0건 (정적 검사 + 테스트)
+- [ ] **[PLAN_31 반영] SAGA 보상 경로 구현** — `SideEffectJob.compensation_ref` 필드 추가. outbox worker가 `FailureEnvelope.retryable=False` 수신 시 역순 compensation job을 별도 멱등 키로 enqueue. MON-02(외부 side-effect 0 capability)는 보상 대상 제외 `[PLAN_31 T1-F2]`
 
 ---
 
@@ -313,6 +329,9 @@ class IdGen(Protocol): ...
 #### Quality Gate
 - [ ] `pytest test/integration/test_okf_adapter.py test/unit/test_okf_validate.py` 통과
 - [ ] OKF가 OKFPort 뒤에만 노출(교체 가능성), 테넌트 OKF repo 격리(진단 §D-4)
+- [ ] **[PLAN_31 반영] `propose_patch` 스키마 검증 게이트** — 검증 실패 시 staging 차단하고 `OKFValidationError`를 agent loop/LLM에 반환(재시도 유도). 성공 경우만 `PendingWriteId` 반환 `[PLAN_31 T5-F5 / T10-F2]`
+- [ ] **[PLAN_31 반영] cross-tenant 메모리 누수 0건 테스트** — `OKFPort.search(scope)` 호출 시 타 `tenant_id` 검색 결과 0건 확인 (`test_okf_adapter.py`에 명시 케이스 포함) `[PLAN_31 T10-F9]`
+- [ ] **[PLAN_31 반영] `OKFSearchResult.injection_policy` typed admission gate** — `Literal['allow','sanitize','quarantine','block']`으로 강제(str placeholder 제거). `block` 시 `KnowledgeContext.prompt_allowed=False` 경로 `context_load`/`policy_gate` 노드에 명시 `[PLAN_31 T0-1]`
 
 ---
 
