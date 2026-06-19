@@ -127,8 +127,8 @@ Dataset access/export/deletion rules:
 - `JudgeCalibrationReport` 필드: `judge_disagreement_threshold`(기본값 TBD, 착수 시 확정), `calibration_set_ref`(SHA), `annotation_queue_routing` 규칙.
 - `judge_disagreement_threshold` 초과 샘플은 annotation queue에 자동 라우팅 → SME 재라벨링 → calibration set 갱신.
 
-**8. EvalRubricRegistry 등 계약 materialize** `[T8-F8]`
-- PLAN_11 착수 시 아래 계약을 `src/domain/interfaces/ports.py`에 `awaiting_impl` 스텁으로 등록. PLAN_28 정의를 SSOT로 참조:
+**8. EvalRubricRegistry 등 계약 materialize** `[T8-F8]` — ✅ **2026-06-19 조기 materialize 완료**
+> Sprint 0(PLAN_31 §8.1)에서 계약 표면을 앞당겨 반영했다. 아래 6종이 `src/domain/interfaces/ports.py`에 frozen dataclass로 존재하고(`RollbackTarget` 제외 — PLAN_27 Task 6~7 관리), `test/unit/domain/test_runtime_contracts.py::test_eval_contracts_match_plan_11_section_8`가 exact-field로 검증한다(GREEN, non-awaiting). 동작(threshold·승급 파이프라인) 테스트는 PLAN_11 본착수까지 `awaiting_impl` 유지. 아래 필드 목록이 그 SSOT다:
   - `EvalBacktestRun` — baseline window, run_id, evaluator_version
   - `EvaluatorVersion` — version id, rubric_ref, judge_type
   - `HoldoutDatasetRef` — SHA/ref, capability, tenant_scope

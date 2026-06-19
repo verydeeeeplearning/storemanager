@@ -38,6 +38,12 @@ def test_runtime_contract_names_exist():
         "BudgetLedger",
         "FailureEnvelope",
         "ObservabilityEnvelope",
+        "EvaluatorVersion",
+        "HoldoutDatasetRef",
+        "JudgeCalibrationReport",
+        "EvalBacktestRun",
+        "PromotionProposal",
+        "EvalRubricRegistry",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
 
@@ -395,3 +401,58 @@ def test_observability_envelope_matches_plan_29_section_5():
     })
     # proposed(미확정) 필드는 포함되지 않아야 한다 (PLAN_29 §5 / PLAN_31 T9-F7)
     assert "policy_event_ref" not in _field_names(ports.ObservabilityEnvelope)
+
+
+def test_eval_contracts_match_plan_11_section_8():
+    """PLAN_31 §8.1 + PLAN_11 §8 [T8-F8]: eval/promotion 계약 6종 materialize.
+
+    필드 SSOT는 PLAN_11 §132-136(PLAN_28 §2·§6 참조). RollbackTarget은 이 묶음 제외
+    (PLAN_27 Task 6~7과 함께 관리). 동작 테스트는 PLAN_11까지 awaiting_impl 유지.
+    """
+    for name in (
+        "EvaluatorVersion",
+        "HoldoutDatasetRef",
+        "JudgeCalibrationReport",
+        "EvalBacktestRun",
+        "PromotionProposal",
+        "EvalRubricRegistry",
+    ):
+        assert is_dataclass(getattr(ports, name)), f"eval contract not a dataclass: {name}"
+
+    _assert_exact_fields(ports.EvaluatorVersion, {
+        "version_id",
+        "rubric_ref",
+        "judge_type",
+    })
+    _assert_exact_fields(ports.HoldoutDatasetRef, {
+        "sha_ref",
+        "capability",
+        "tenant_scope",
+    })
+    _assert_exact_fields(ports.JudgeCalibrationReport, {
+        "calibration_set_ref",
+        "judge_disagreement_threshold",
+        "annotation_queue_routing",
+    })
+    _assert_exact_fields(ports.EvalBacktestRun, {
+        "run_id",
+        "baseline_window",
+        "evaluator_version",
+    })
+    _assert_exact_fields(ports.PromotionProposal, {
+        "identity",
+        "policy_snapshot_ref",
+        "proposed_tier",
+    })
+    _assert_exact_fields(ports.EvalRubricRegistry, {
+        "capability",
+        "evaluator_version_ref",
+        "holdout_dataset_ref",
+        "judge_calibration_ref",
+        "promotion_proposal_schema_ref",
+    })
+    # PromotionProposal은 원 run replay용 RuntimeIdentity·PolicySnapshotRef carry (PLAN_11 §136)
+    assert get_type_hints(ports.PromotionProposal)["identity"] is ports.RuntimeIdentity
+    assert get_type_hints(ports.PromotionProposal)["policy_snapshot_ref"] is ports.PolicySnapshotRef
+    # RollbackTarget은 이 eval 묶음에 포함되지 않는다 (PLAN_28 §6 — PLAN_27 Task 6~7 관리)
+    assert not hasattr(ports, "RollbackTarget")
