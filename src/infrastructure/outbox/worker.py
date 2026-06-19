@@ -30,6 +30,10 @@ class PermanentDispatchError(Exception):
     """영구 실패 — 재시도 없이 dead_letter."""
 
 
+class ApprovalNotApproved(Exception):
+    """approved 상태가 아닌 approval을 enqueue 시도 — 미승인 side-effect 차단."""
+
+
 class OutboxService:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
@@ -44,15 +48,30 @@ class OutboxService:
         idempotency_key: str,
         scope: Any,
     ) -> str:
-        """approve(pending→approved) CAS + outbox insert를 단일 트랜잭션. 멱등."""
+        """approve(pending→approved) CAS + outbox insert를 단일 트랜잭션. 멱등.
+
+        approved 상태가 된(또는 이미 approved인) 경우에만 enqueue한다. rejected/expired/
+        cancelled/missing은 ApprovalNotApproved로 거부 — 미승인 side-effect를 차단한다.
+        """
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "UPDATE approval_requests SET status='approved', decided_at=now(), "
-                    "decided_by=%s WHERE id=%s AND status='pending'",
+                    "decided_by=%s WHERE id=%s AND status='pending' RETURNING id",
                     (decided_by, approval_request_id),
                 )
+                if cur.fetchone() is None:
+                    # pending이 아니었음 — 이미 approved(중복 resume)만 enqueue 허용.
+                    cur.execute(
+                        "SELECT status FROM approval_requests WHERE id=%s", (approval_request_id,)
+                    )
+                    cur_row = cur.fetchone()
+                    if cur_row is None or cur_row["status"] != "approved":
+                        status = cur_row["status"] if cur_row else "missing"
+                        raise ApprovalNotApproved(
+                            f"approval {approval_request_id} enqueue 불가 (status={status})"
+                        )
                 cur.execute(
                     "INSERT INTO outbox(id, tenant_id, approval_request_id, idempotency_key, "
                     "job_type, payload_ref, status) "
