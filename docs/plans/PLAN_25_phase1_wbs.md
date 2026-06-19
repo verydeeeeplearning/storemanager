@@ -17,12 +17,12 @@
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
 
-**현재 상태(2026-06-19)**: **PLAN_01 Phase 1(W1.1 도메인 코어) 구현 완료** — `src/domain/{errors,value_objects,entities}` + 기존 `ports.py`. 엔티티 8 + VO 5 + write-path 상태머신, 도메인 단위테스트 42 green(커버리지 99%), `pytest -m "not awaiting_impl"` green, 도메인 외부 import 0·mypy 0. 잔여 RED 스텁(~165개)은 Phase 2~7 / 타 PLAN. **포트 계약 *동결*(freeze)은 민수+태환 페어 사인오프 대기**.
+**현재 상태(2026-06-19)**: **PLAN_01 기반(Phase 1~7) 구현 완료** — 실행 계약 전부 GREEN. State Plane(RLS·복합FK·C5 GUC)·Runtime Identity(권한상승 차단)·Agent Kernel(application `KernelOrchestrator`: 노드 파이프라인·gate·HITL durable resume·budget·subagent manifest)·Write-path/RBAC(매트릭스·propose/commit·privileged gate·ToolPolicyGateway·ModelGateway)·Outbox(원자성·멱등·retry/DLQ)·OKF thin adapter(cross-tenant 0). `pytest -m "not awaiting_impl"` **135 green**, 도메인 외부 import 0·mypy(39 files) 0·ruff 0. 잔여 awaiting_impl 62개는 전부 타 PLAN(02·03~05·06·08). **연기(비-blocking)**: LangGraph/deepagents infra 바인딩(미설치)·DB 어댑터(static_registry·approval_repo). **포트 계약 *동결*(freeze)은 민수+태환 페어 사인오프 대기**.
 
 **다음 순서**:
-1. **Sprint 0 (M1 선결)** — `PLAN_31 §8 Tier 0.5` 잔여 계약(~18종)을 `ports.py`에 반영 + 계약테스트(`test/unit/domain/test_runtime_contracts.py`). §8.1 canonical 먼저, §8.2는 해당 PLAN 어휘 확정 후.
-2. **P0 게이트** — `PLAN_27` Tasks 1–5 (아래 §P0 Gate Ledger). capability 착수 blocking gate.
-3. **W1 Foundation** — `PLAN_01` W1.1→…→**W1.4(Kernel 스켈레톤)**→…→W1.7 (§1 WBS / §3 주차 To-Do, §2 종속 그래프).
+1. **포트 freeze 사인오프**(민수+태환) → **PLAN_02 드라이버 공통 계약** 착수(PLAN_01 port contract GREEN으로 unblock).
+2. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~.
+3. **W2~** capability(PLAN_03~05B) 병렬 착수 — PLAN_01/02 계약 + P0 게이트 GREEN 기반.
 
 **완료 기준(M1)**: 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 
