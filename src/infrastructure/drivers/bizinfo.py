@@ -7,12 +7,19 @@ exact facet 키(분야)는 integration(test_bizinfo_fetch, 플래그)에서 라�
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
+from src.domain.errors import DriverError
+from src.domain.interfaces.ports import PolicySnapshot
 from src.domain.value_objects.driver_data import GrantCatalog
+from src.infrastructure.drivers.base import BaseDriver, DriverRequest
 
 _BASE = "https://www.bizinfo.go.kr"
-BIZINFO_API_URL = f"{_BASE}/uss/rss/bizinfoApi.do"
+_HOST = "www.bizinfo.go.kr"
+_PATH = "/uss/rss/bizinfoApi.do"
+BIZINFO_API_URL = f"{_BASE}{_PATH}"
+_DEFAULT_DAILY_QUOTA = 100_000  # data.go.kr 운영계정 일 한도
 
 
 def _split_period(value: str | None) -> tuple[str | None, str | None]:
@@ -48,3 +55,76 @@ def map_bizinfo_item(raw: Mapping[str, Any], *, source_url: str = BIZINFO_API_UR
         source_url=source_url,
         tenant_id=None,
     )
+
+
+def _normalize_page(body: Mapping[str, Any]) -> tuple[list[GrantCatalog], int]:
+    """bizinfoApi.do JSON 페이지 → (GrantCatalog 목록, 전체 건수). 봉투 키는 유연 처리."""
+    items = body.get("items") or body.get("jsonArray") or []
+    catalogs = [map_bizinfo_item(it) for it in items]
+    total = body.get("totalCount")
+    if total is None and items:
+        total = items[0].get("totCnt")
+    return catalogs, int(total or len(catalogs))
+
+
+@dataclass
+class BizinfoDriver:
+    """기업마당 지원사업 수집 — BaseDriver로 조립(회복탄력성·캐시·관측 상속).
+
+    crtfcKey는 credential_ref로만 전달(raw secret 거부). 페이지네이션으로 전체 수집하되
+    일 한도(daily_quota)를 초과하면 DriverError로 차단(운영계정 한도 보호).
+    """
+
+    base: BaseDriver
+    daily_quota: int = _DEFAULT_DAILY_QUOTA
+    calls_today: int = 0
+
+    def fetch_page(
+        self,
+        *,
+        credential_ref: str,
+        page: int,
+        rows: int = 100,
+        policy: PolicySnapshot | None = None,
+        trace_id: str = "",
+        span_id: str = "",
+    ) -> tuple[list[GrantCatalog], int]:
+        if self.calls_today >= self.daily_quota:
+            raise DriverError(f"bizinfo 일 한도 초과 (quota={self.daily_quota})")
+        self.calls_today += 1
+        request = DriverRequest(
+            target_host=_HOST,
+            path=_PATH,
+            params={"dataType": "json", "pageUnit": str(rows), "pageIndex": str(page)},
+            arguments={"crtfc_key": credential_ref},  # credential_ref만(raw secret 거부)
+        )
+        result = self.base.call(
+            request,
+            cache_key=f"bizinfo:p{page}:r{rows}",
+            idempotency_key=f"bizinfo:p{page}:r{rows}",
+            normalizer=_normalize_page,
+            policy=policy,
+            trace_id=trace_id,
+            span_id=span_id,
+        )
+        items, total = result.normalized
+        return items, total
+
+    def fetch_all(
+        self,
+        *,
+        credential_ref: str,
+        rows: int = 100,
+        policy: PolicySnapshot | None = None,
+        max_pages: int = 100,
+    ) -> list[GrantCatalog]:
+        """한도 내에서 페이지를 순회해 전체 카탈로그를 모은다(전역, tenant_id=None)."""
+        collected: list[GrantCatalog] = []
+        for page in range(1, max_pages + 1):
+            items, total = self.fetch_page(
+                credential_ref=credential_ref, page=page, rows=rows, policy=policy
+            )
+            collected.extend(items)
+            if not items or len(collected) >= total:
+                break
+        return collected
