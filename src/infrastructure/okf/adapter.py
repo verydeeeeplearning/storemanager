@@ -8,7 +8,7 @@ deep lock-in 금지: 외부는 OKFPort 뒤로만 노출(교체 가능).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, cast
 from uuid import uuid4
@@ -47,11 +47,7 @@ class FsOKFAdapter:
     """파일시스템 백킹 OKF 어댑터. root 아래 tenants/<id>/ 와 global/ 를 namespace로 사용."""
 
     root: Path
-    staged: list[dict[str, Any]] = None  # type: ignore[assignment]
-
-    def __post_init__(self) -> None:
-        if self.staged is None:
-            self.staged = []
+    staged: list[dict[str, Any]] = field(default_factory=list)
 
     def search(
         self, query: str, type: str | None, tags: list[str] | None, scope: TenantScope
