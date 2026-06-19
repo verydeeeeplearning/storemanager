@@ -2,7 +2,7 @@
 
 **My Shop Manager · External Drivers (계약 우선)**
 
-**Status**: In Progress · **Started**: 2026-06-14 · **Last Updated**: 2026-06-14
+**Status**: In Progress (단위 계층 GREEN; 라이브 API·Storage·Vision 통합 연기) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **기반**: [PLAN_01_foundation.md](./PLAN_01_foundation.md)
 **SPEC**: §4.6·§13·§14 + 데이터소스 리서치 v2.0 §10 + 진단 §C
 
@@ -71,19 +71,19 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 
 ## 4. Implementation Phases
 
-### Phase 1: 드라이버 공통 베이스
+### Phase 1: 드라이버 공통 베이스 — ✅ 단위 GREEN (2026-06-19)
 **Goal**: DriverError 격리·캐시(stale 허용)·rate-limit·raw/normalized·idempotency·timeout·trace hook 공통화.
 #### RED
-- [ ] `test/unit/drivers/test_base_resilience.py`: timeout/5xx → DriverError, graph 비중단, stale 캐시 반환, 재시도 백오프
-- [ ] `test/unit/drivers/test_driver_observability.py`: `per_tool_timeout`, retry/degraded-mode, raw/normalized ref, `trace_id/span_id` 기록
+- [x] `test/unit/drivers/test_base_resilience.py`: timeout/5xx → DriverError, graph 비중단, stale 캐시 반환, 재시도 백오프
+- [x] `test/unit/drivers/test_driver_observability.py`: `per_tool_timeout`, retry/degraded-mode, raw/normalized ref, `trace_id/span_id` 기록
 #### GREEN
-- [ ] `src/infrastructure/drivers/base.py`: `BaseDriver`(httpx 클라이언트, 캐시, 재시도, raw 로그, timeout, trace hook)
+- [x] `src/infrastructure/drivers/base.py`: `BaseDriver`(transport seam, 캐시, 재시도 백오프, raw/normalized, timeout, trace hook) + `HttpxTransport`(httpx.MockTransport로 검증) + domain `DriverError`·DTO·`driver_policy`
 #### REFACTOR
-- [ ] 정책 config 외부화(타임아웃·TTL·재시도·fallback ladder·tenant allowlist)
+- [x] transport seam 주입(테스트/실제 교체), 정책 인자(타임아웃·재시도·sleeper) 외부화. *(TTL/fallback ladder/tenant allowlist 정책 config는 후속)*
 #### Quality Gate
-- [ ] `pytest test/unit/drivers/test_base_resilience.py` 통과 · ruff/mypy 0
-- [ ] **PLAN_31 반영 — egress allowlist 강제** `[PLAN_31 T6-F5]`: `ToolPolicyGateway.authorize()`가 `PolicySnapshot.provider_allowlist`를 검사하여 allowlist 외 목적지를 DENY → `DriverError`로 전환하는 경로를 `test/security/test_egress_allowlist.py`로 검증(예: MON-03 allowlist=`["bizinfo.go.kr","k-startup.or.kr"]`, 허용 외 provider 호출 시 DENY). HTTP_PROXY 환경변수 의존 금지 — 정책 레이어에서 코드로 인코딩.
-- [ ] **PLAN_31 반영 — credential_ref 불변식** `[PLAN_31 T6-F2]`: `BaseDriver`는 raw secret을 런타임(agent 실행 컨텍스트)에 노출하지 않고 `credential_ref`를 받아 내부 resolver에서 resolve. `ToolCallEnvelope.arguments`에 raw credential 유입 시 `BaseDriver`가 거부하는 불변식을 `test/security/test_credential_ref.py`로 검증(Phase 1은 env 기반 secret manager, DCM-007 'credential refs, never raw secrets'와 정합).
+- [x] `pytest test/unit/drivers/test_base_resilience.py test/unit/drivers/test_driver_observability.py` 통과 · ruff/mypy 0
+- [x] **PLAN_31 반영 — egress allowlist 강제** `[PLAN_31 T6-F5]`: `assert_egress_allowed`가 `PolicySnapshot.provider_allowlist` 외 목적지를 DENY→`DriverError`. `test/security/test_egress_allowlist.py` 검증(MON-03 allowlist 예시 포함). HTTP_PROXY 비의존 — 정책 레이어 코드로 강제. *(ToolPolicyGateway 통합 배선은 capability use-case 시점)*
+- [x] **PLAN_31 반영 — credential_ref 불변식** `[PLAN_31 T6-F2]`: `BaseDriver`가 `assert_no_raw_secret`로 인자 내 raw secret을 거부(`cred://` 핸들만). `test/security/test_credential_ref.py` 검증(DCM-007 정합).
 
 ### Phase 2: 모바일웹 업로드 + Vision (EXE-01 의존)
 #### RED
@@ -97,34 +97,33 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 - [ ] 업로드 무결성(해시·서버시각·tenant 격리) 테스트 통과 — 진단 §D-3
 - [ ] Vision provider 직접 호출 0건, fallback/degraded-mode 동작 확인
 
-### Phase 3: 기업마당 지원사업 API (MON-03 의존)
+### Phase 3: 기업마당 지원사업 API (MON-03 의존) — ✅ 매퍼 GREEN (2026-06-19)
 #### RED
-- [ ] `test/unit/drivers/test_bizinfo_mapper.py`: `bizinfoApi.do` 응답(분야·사업명·신청시작/종료·소관/수행/접수기관·등록일·상세URL) → `GrantCatalog` 정규화
-- [ ] `test/integration/test_bizinfo_fetch.py`(플래그): crtfcKey 호출, JSON, 페이지네이션, 한도 내 일배치
+- [x] `test/unit/drivers/test_bizinfo_mapper.py`: `bizinfoApi.do` 응답(분야·사업명·신청시작/종료·소관/수행/접수기관·등록일·상세URL) → `GrantCatalog` 정규화
+- [ ] `test/integration/test_bizinfo_fetch.py`(플래그, 연기): crtfcKey 호출, JSON, 페이지네이션, 한도 내 일배치
 #### GREEN
-- [ ] `src/infrastructure/drivers/bizinfo.py`: `grant_api_fetch`(엔드포인트 `https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do`)
-- [ ] K-Startup 2차 소스 어댑터(공공데이터 15125364)
+- [x] `src/infrastructure/drivers/bizinfo.py`: `map_bizinfo_item`(정규화). *(live `grant_api_fetch` httpx 호출 + K-Startup 15125364 2차 소스는 연기 — BaseDriver/HttpxTransport로 조립)*
 #### Quality Gate
 - [ ] 매퍼 단위·스모크 통과, 운영계정 한도(10만/일) 내 배치 설계 확인
 
-### Phase 4: 소진공 상권 + 기상청 + 법제처
+### Phase 4: 소진공 상권 + 기상청 + 법제처 — ✅ 매퍼 GREEN (2026-06-19, 법제처 어댑터 연기)
 #### RED
-- [ ] `test/unit/drivers/test_region_mapper.py`: 소진공 15012005 → `RegionData`(업종 대/중/소·좌표)
-- [ ] `test/unit/drivers/test_weather_mapper.py`: 기상청 15084084 → `WeatherData`
-- [ ] `test/integration/test_law_ref.py`: 법제처 `lawService.do`(OC) 조문 → `LawText` → OKF RuleReference 저장(계산 미사용)
+- [x] `test/unit/drivers/test_region_mapper.py`: 소진공 15012005 → `RegionData`(업종 대/중/소·좌표)
+- [x] `test/unit/drivers/test_weather_mapper.py`: 기상청 15084084 → `WeatherData`
+- [ ] `test/integration/test_law_ref.py`(연기): 법제처 `lawService.do`(OC) 조문 → `LawText` → OKF RuleReference 저장(계산 미사용)
 #### GREEN
-- [ ] `src/infrastructure/drivers/region.py`·`weather.py`·`law_ref.py`
+- [x] `src/infrastructure/drivers/region.py`·`weather.py`(매퍼). `LawText` DTO는 정의됨. *(`law_ref.py` 어댑터는 통합/OKF 적재와 함께 연기)*
 #### Quality Gate
 - [ ] 매퍼·통합 통과, 법제처 결과가 OKF 근거로만 적재(계산 경로 차단 확인) — 리서치 §10.3
 
-### Phase 5: notify_send (인앱) + Phase 2 stub
+### Phase 5: notify_send (인앱) + Phase 2 stub — ✅ GREEN (2026-06-19)
 #### RED
-- [ ] `test/unit/drivers/test_notify.py`: 모바일웹/대시보드 인앱 알림 전달, 실패 시 fallback queue, opt-out 존중
+- [x] `test/unit/drivers/test_notify.py`: 모바일웹/대시보드 인앱 알림 전달, 실패 시 fallback queue, opt-out 존중
 #### GREEN
-- [ ] `src/infrastructure/drivers/notify.py`: `NotifyPort` 구현(channel=web/app/magiclink)
-- [ ] `kakao_*`(알림톡)·`pos_fetch`(토스플레이스) = Phase 2 stub + 인터페이스 주석
+- [x] `src/infrastructure/drivers/notify.py`: `InAppNotifyDriver`(`NotifyPort`, channel=web/app/magiclink)
+- [x] `kakao_alimtalk_send`·`pos_fetch` = Phase 2 stub(NotImplementedError, 계약 경계 + 주석)
 #### Quality Gate
-- [ ] notify 단위 통과, Phase 2 stub가 포트 계약 준수
+- [x] notify 단위 통과, Phase 2 stub가 NotImplementedError로 포트 경계 유지
 
 ---
 
@@ -144,7 +143,7 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 | 5 notify | 대시보드 표시만(푸시 없이) |
 
 ## 7. Progress Tracking
-- Phase 1 베이스: 0% · Phase 2 업로드/Vision: 0% · Phase 3 기업마당: 0% · Phase 4 소진공/기상청/법제처: 0% · Phase 5 notify: 0% · **Overall 0%**
+- Phase 1 베이스: **단위 GREEN** (BaseDriver 회복탄력성·관측·HttpxTransport + egress/credential 보안 게이트) · Phase 2 업로드/Vision: **연기** (Supabase Storage + Vision/ModelGateway 통합, EXE-01 의존) · Phase 3 기업마당: **매퍼 GREEN** (live fetch 연기) · Phase 4 소진공/기상청: **매퍼 GREEN**, 법제처 law_ref 어댑터 연기(통합) · Phase 5 notify: **GREEN** (인앱 + Phase 2 stub) · **Overall: 단위 계층 완료** (16 신규 테스트 GREEN, 151 passed). 잔여=라이브 API·Storage·Vision 통합 테스트(`test/integration/test_{bizinfo_fetch,law_ref,upload_driver,vision_eval,vision_gateway,manual_notify}.py`)
 
 ## 8. Notes & Learnings
 - 드라이버는 포트 뒤에만 노출 → capability 무영향 교체 가능.
@@ -154,6 +153,11 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
   - `[T6-F5]` egress allowlist: `ToolPolicyGateway`가 driver HTTP 호출 이전에 `PolicySnapshot.provider_allowlist`를 검사해 DENY → `DriverError`. 환경변수(HTTP_PROXY)에 의존하지 않고 정책 레이어에서 코드로 강제. capability별 시드값(MON-03=`["bizinfo.go.kr","k-startup.or.kr"]` 등)을 `PolicySnapshot` 초기값으로 정의.
   - `[T6-F2]` credential_ref: `BaseDriver`는 `credential_ref` 핸들만 수신하고 내부 resolver가 resolve — `ToolCallEnvelope.arguments`에 raw secret 유입 시 즉시 거부. DCM-007 'credential refs, never raw secrets' 계약과 정합.
   - `[T6-F3]` Sandbox-as-Tool(Pattern 2) 채택 명문화: 별도 sandbox 인프라 불필요, ToolPolicyGateway seam이 경계를 담당.
+- **[2026-06-19] 단위 계층 구현 완료(PLAN_02 마무리 1차).** 16 신규 테스트 GREEN(151 passed), ruff/mypy(47 files) 0·도메인 외부 import 0·application→infra import 0.
+  - 구현: domain `DriverError`+`value_objects/driver_data.py`(DTO 7종)+`services/driver_policy.py`(egress/credential), infra `drivers/{base.py(BaseDriver+HttpxTransport),bizinfo.py,region.py,weather.py,notify.py}`.
+  - **결정 — transport seam**: `BaseDriver`는 `transport: Callable` 주입(테스트는 fake로 timeout/5xx 주입, 프로덕션은 `HttpxTransport`). httpx는 `HttpxTransport`에만 의존 → 회복탄력성 로직은 프레임워크 독립. httpx 경로는 `httpx.MockTransport`로 네트워크 없이 검증(실코드 테스트, 미사용 코드 아님).
+  - **결정 — 매퍼 우선**: 외부 응답→DTO 정규화(raw/normalized 분리)는 순수 함수로 단위 GREEN. live fetch(crtfcKey 호출·페이지네이션·일배치)는 `BaseDriver`+`HttpxTransport`로 조립하는 통합 단계로 연기.
+  - **연기(비-blocking)**: Phase 2(모바일웹 업로드 Supabase Storage + Vision/ModelGateway — EXE-01 의존), live API fetch(bizinfo/law_ref), `law_ref.py` 어댑터+OKF 적재, 카카오/POS(Phase 2 stub). 통합 테스트 `test/integration/test_{bizinfo_fetch,law_ref,upload_driver,vision_eval,vision_gateway,manual_notify}.py`는 awaiting_impl 유지.
 
 ---
 *내 가게 매니저 · PLAN_02 드라이버 · 2026-06-14*
