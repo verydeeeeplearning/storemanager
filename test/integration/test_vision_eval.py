@@ -1,16 +1,57 @@
 """Vision evaluation driver contract.
 
 PLAN: PLAN_02 Phase 2 · PLAN_03 EXE-01
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
+GREEN: 사진+체크리스트 → status/confidence. 흐림/누락/낮은 confidence는 invalid로 강등.
+ModelGatewayPort 경유(provider 직접 호출 0).
 """
+import json
 
 import pytest
+from src.domain.interfaces.ports import TokenBudget
+from src.infrastructure.drivers.vision import VisionDriver
+from src.infrastructure.model.gateway import StaticModelGateway
 
-pytestmark = [
-    pytest.mark.integration,
-    pytest.mark.awaiting_impl("PLAN_02 vision eval"),
-]
+from test.builders import make_identity, make_policy
+
+pytestmark = [pytest.mark.integration]
+
+_RESPONSES = {
+    "good.jpg": {"status": "pass", "confidence": 0.92},
+    "dirty.jpg": {"status": "fail", "confidence": 0.81, "reason": "바닥 먼지"},
+    "blur.jpg": {"status": "invalid", "confidence": 0.2, "reason": "흐림"},
+    "lowconf.jpg": {"status": "pass", "confidence": 0.4},
+}
+
+
+def _provider(payload: dict) -> str:
+    return json.dumps(_RESPONSES[payload["photo_ref"]])
+
+
+def _driver() -> VisionDriver:
+    return VisionDriver(
+        gateway=StaticModelGateway(provider=_provider),
+        policy=make_policy(),
+        budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
+    )
 
 
 def test_photo_and_checklist_produce_status_confidence_or_invalid():
-    raise AssertionError("RED 스텁 — vision eval 구현 후 활성")
+    driver = _driver()
+    identity = make_identity(run_id="r-vis", trace_id="trace-1")
+    checklist = ["바닥 청소", "테이블 정리"]
+
+    ok = driver.evaluate(identity=identity, checklist=checklist, photo_ref="good.jpg")
+    assert ok.status == "pass"
+    assert ok.confidence == 0.92
+
+    fail = driver.evaluate(identity=identity, checklist=checklist, photo_ref="dirty.jpg")
+    assert fail.status == "fail"
+    assert fail.reason == "바닥 먼지"
+
+    # 흐림 → invalid.
+    blur = driver.evaluate(identity=identity, checklist=checklist, photo_ref="blur.jpg")
+    assert blur.status == "invalid"
+
+    # 낮은 confidence의 pass → invalid로 강등(사람 검토).
+    low = driver.evaluate(identity=identity, checklist=checklist, photo_ref="lowconf.jpg")
+    assert low.status == "invalid"
