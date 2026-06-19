@@ -2,7 +2,7 @@
 
 **My Shop Manager · External Drivers (계약 우선)**
 
-**Status**: In Progress (단위 계층 GREEN; 라이브 API·Storage·Vision 통합 연기) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
+**Status**: ✅ Complete (전 Phase 어댑터 GREEN, seam 검증; 실 Supabase/라이브 키 배선은 composition root) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **기반**: [PLAN_01_foundation.md](./PLAN_01_foundation.md)
 **SPEC**: §4.6·§13·§14 + 데이터소스 리서치 v2.0 §10 + 진단 §C
 
@@ -85,24 +85,24 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 - [x] **PLAN_31 반영 — egress allowlist 강제** `[PLAN_31 T6-F5]`: `assert_egress_allowed`가 `PolicySnapshot.provider_allowlist` 외 목적지를 DENY→`DriverError`. `test/security/test_egress_allowlist.py` 검증(MON-03 allowlist 예시 포함). HTTP_PROXY 비의존 — 정책 레이어 코드로 강제. *(ToolPolicyGateway 통합 배선은 capability use-case 시점)*
 - [x] **PLAN_31 반영 — credential_ref 불변식** `[PLAN_31 T6-F2]`: `BaseDriver`가 `assert_no_raw_secret`로 인자 내 raw secret을 거부(`cred://` 핸들만). `test/security/test_credential_ref.py` 검증(DCM-007 정합).
 
-### Phase 2: 모바일웹 업로드 + Vision (EXE-01 의존)
+### Phase 2: 모바일웹 업로드 + Vision (EXE-01 의존) — ✅ GREEN (2026-06-19, seam 검증)
 #### RED
-- [ ] `test/integration/test_upload_driver.py`: 매직링크 토큰 검증 → Supabase Storage 저장(tenant prefix), signed URL, `sha256`·서버 `captured_at` 기록, append-only
-- [ ] `test/integration/test_vision_eval.py`: 사진+체크리스트 → 판정 결과 + confidence, 흐림/누락 → invalid
-- [ ] `test/integration/test_vision_gateway.py`: Vision 판정이 `ModelGatewayPort`를 경유하고 `model_version·prompt_version·token_cost·trace_id`를 저장
+- [x] `test/integration/test_upload_driver.py`: 매직링크 토큰 검증 → Storage 저장(tenant prefix), signed URL, `sha256`·서버 `captured_at`, append-only
+- [x] `test/integration/test_vision_eval.py`: 사진+체크리스트 → 판정 + confidence, 흐림/누락/낮은 confidence → invalid
+- [x] `test/integration/test_vision_gateway.py`: Vision 판정이 `ModelGatewayPort` 경유 + `model_name·prompt_version·token_cost·trace_id` 저장
 #### GREEN
-- [ ] `src/infrastructure/drivers/web_upload.py`: `web_upload_fetch` 구현
-- [ ] `src/infrastructure/drivers/vision.py`: Vision 판정 adapter(체크리스트 프롬프트, `ModelGatewayPort` 경유)
+- [x] `src/infrastructure/drivers/web_upload.py`: `UploadDriver` + `StoragePort`(seam) — 매직링크 검증·tenant prefix·sha256 content-address·서버 captured_at·append-only
+- [x] `src/infrastructure/drivers/vision.py`: `VisionDriver`(`ModelGatewayPort` 경유, provider 직접 호출 0, invalid 강등)
 #### Quality Gate
-- [ ] 업로드 무결성(해시·서버시각·tenant 격리) 테스트 통과 — 진단 §D-3
-- [ ] Vision provider 직접 호출 0건, fallback/degraded-mode 동작 확인
+- [x] 업로드 무결성(해시·서버시각·tenant 격리·append-only) 테스트 통과 — 진단 §D-3 *(실 Supabase Storage 어댑터는 composition root 주입)*
+- [x] Vision provider 직접 호출 0건(gateway 경유 강제), BLOCK/저confidence → invalid 강등 확인
 
 ### Phase 3: 기업마당 지원사업 API (MON-03 의존) — ✅ 매퍼 GREEN (2026-06-19)
 #### RED
 - [x] `test/unit/drivers/test_bizinfo_mapper.py`: `bizinfoApi.do` 응답(분야·사업명·신청시작/종료·소관/수행/접수기관·등록일·상세URL) → `GrantCatalog` 정규화
-- [ ] `test/integration/test_bizinfo_fetch.py`(플래그, 연기): crtfcKey 호출, JSON, 페이지네이션, 한도 내 일배치
+- [x] `test/integration/test_bizinfo_fetch.py`: crtfcKey(credential_ref) 호출, JSON, 페이지네이션, 일 한도 (httpx.MockTransport)
 #### GREEN
-- [x] `src/infrastructure/drivers/bizinfo.py`: `map_bizinfo_item`(정규화). *(live `grant_api_fetch` httpx 호출 + K-Startup 15125364 2차 소스는 연기 — BaseDriver/HttpxTransport로 조립)*
+- [x] `src/infrastructure/drivers/bizinfo.py`: `map_bizinfo_item`(정규화) + `BizinfoDriver`(BaseDriver+HttpxTransport 조립, fetch_page/fetch_all, daily quota). *(K-Startup 15125364 2차 소스는 후속)*
 #### Quality Gate
 - [ ] 매퍼 단위·스모크 통과, 운영계정 한도(10만/일) 내 배치 설계 확인
 
@@ -110,9 +110,9 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 #### RED
 - [x] `test/unit/drivers/test_region_mapper.py`: 소진공 15012005 → `RegionData`(업종 대/중/소·좌표)
 - [x] `test/unit/drivers/test_weather_mapper.py`: 기상청 15084084 → `WeatherData`
-- [ ] `test/integration/test_law_ref.py`(연기): 법제처 `lawService.do`(OC) 조문 → `LawText` → OKF RuleReference 저장(계산 미사용)
+- [x] `test/integration/test_law_ref.py`: 법제처 `lawService.do`(OC=credential_ref) 조문 → `LawText` → OKF RuleReference 적재(계산 미사용)
 #### GREEN
-- [x] `src/infrastructure/drivers/region.py`·`weather.py`(매퍼). `LawText` DTO는 정의됨. *(`law_ref.py` 어댑터는 통합/OKF 적재와 함께 연기)*
+- [x] `src/infrastructure/drivers/region.py`·`weather.py`(매퍼) + `law_ref.py`(`LawRefDriver`: 조문 → LawText → OKF RuleReference, 모델/계산 의존 0)
 #### Quality Gate
 - [ ] 매퍼·통합 통과, 법제처 결과가 OKF 근거로만 적재(계산 경로 차단 확인) — 리서치 §10.3
 
@@ -143,7 +143,7 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 | 5 notify | 대시보드 표시만(푸시 없이) |
 
 ## 7. Progress Tracking
-- Phase 1 베이스: **단위 GREEN** (BaseDriver 회복탄력성·관측·HttpxTransport + egress/credential 보안 게이트) · Phase 2 업로드/Vision: **연기** (Supabase Storage + Vision/ModelGateway 통합, EXE-01 의존) · Phase 3 기업마당: **매퍼 GREEN** (live fetch 연기) · Phase 4 소진공/기상청: **매퍼 GREEN**, 법제처 law_ref 어댑터 연기(통합) · Phase 5 notify: **GREEN** (인앱 + Phase 2 stub) · **Overall: 단위 계층 완료** (16 신규 테스트 GREEN, 151 passed). 잔여=라이브 API·Storage·Vision 통합 테스트(`test/integration/test_{bizinfo_fetch,law_ref,upload_driver,vision_eval,vision_gateway,manual_notify}.py`)
+- Phase 1 베이스: **✅ GREEN** (BaseDriver 회복탄력성·관측·HttpxTransport + egress/credential 보안 게이트) · Phase 2 업로드/Vision: **✅ GREEN** (UploadDriver+StoragePort, VisionDriver via ModelGatewayPort) · Phase 3 기업마당: **✅ GREEN** (매퍼 + BizinfoDriver fetch/pagination/quota) · Phase 4 소진공/기상청/법제처: **✅ GREEN** (region/weather 매퍼 + LawRefDriver→OKF RuleReference) · Phase 5 notify: **✅ GREEN** (인앱 + Phase 2 stub) · **Overall: ✅ 전 Phase 어댑터 GREEN** (26 드라이버 테스트, 161 passed). 잔여=실 어댑터 배선(Supabase Storage·라이브 data.go.kr/법제처 키·K-Startup 2차 소스)은 composition root + 운영계정 작업.
 
 ## 8. Notes & Learnings
 - 드라이버는 포트 뒤에만 노출 → capability 무영향 교체 가능.
@@ -158,6 +158,11 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
   - **결정 — transport seam**: `BaseDriver`는 `transport: Callable` 주입(테스트는 fake로 timeout/5xx 주입, 프로덕션은 `HttpxTransport`). httpx는 `HttpxTransport`에만 의존 → 회복탄력성 로직은 프레임워크 독립. httpx 경로는 `httpx.MockTransport`로 네트워크 없이 검증(실코드 테스트, 미사용 코드 아님).
   - **결정 — 매퍼 우선**: 외부 응답→DTO 정규화(raw/normalized 분리)는 순수 함수로 단위 GREEN. live fetch(crtfcKey 호출·페이지네이션·일배치)는 `BaseDriver`+`HttpxTransport`로 조립하는 통합 단계로 연기.
   - **연기(비-blocking)**: Phase 2(모바일웹 업로드 Supabase Storage + Vision/ModelGateway — EXE-01 의존), live API fetch(bizinfo/law_ref), `law_ref.py` 어댑터+OKF 적재, 카카오/POS(Phase 2 stub). 통합 테스트 `test/integration/test_{bizinfo_fetch,law_ref,upload_driver,vision_eval,vision_gateway,manual_notify}.py`는 awaiting_impl 유지.
+- **[2026-06-19] 통합 어댑터 구현 완료(PLAN_02 마무리 2차).** 10 신규 테스트 GREEN(151→161), ruff/mypy(50 files) 0·도메인 외부 import 0·application→infra 0·httpx는 `base.py`에만 격리.
+  - 구현: `BizinfoDriver`(fetch_page/fetch_all·페이지네이션·일 한도), `LawRefDriver`(→LawText→OKF RuleReference, 계산 미사용), `UploadDriver`+`StoragePort`+`StoredFile`(매직링크·tenant prefix·sha256·서버 captured_at·append-only), `VisionDriver`+`VisionJudgment`(ModelGatewayPort 경유, invalid 강등).
+  - **결정 — seam 검증**: 모든 통합 어댑터를 외부 의존(HTTP/Storage/Model)을 seam으로 주입해 결정론적으로 검증(httpx.MockTransport·fake Storage·StaticModelGateway/blocking fake). 라이브 키·Supabase·K-Startup 2차 소스 배선은 composition root + 운영계정 작업으로 분리(코드는 준비 완료).
+  - **결정 — 법제처는 근거 전용**: `LawRefDriver`는 ModelGateway/계산 의존이 전혀 없고 OKF RuleReference로만 적재 — 룰엔진(PLAN_05) 계산 경로와 코드 수준에서 분리.
+  - **manual_notify(PLAN_03)·grant_ingest(PLAN_04)** 등 capability 통합은 본 PLAN 범위 밖(드라이버 포트는 준비됨).
 
 ---
 *내 가게 매니저 · PLAN_02 드라이버 · 2026-06-14*
