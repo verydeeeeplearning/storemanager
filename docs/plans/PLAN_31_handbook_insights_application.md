@@ -339,14 +339,14 @@ PLAN_31을 작성한 직후 같은 날 실행으로 Tier 0 계약 + Tier 1/2 문
 ### 8.2 Needs design decision — 어휘/필드 확정 후 materialize
 | 계약 | 결정 필요 사항 | 반영 PLAN | finding |
 |---|---|---|---|
-| `RuntimeIdentity.auth_type: Literal['on_behalf_of','platform_service_account']` + `caller_actor_id` | 인가 유형 필드 확정 | PLAN_08·PLAN_01 P3 | T10-F3·T11-F4 |
+| ⏸️ `RuntimeIdentity.auth_type: Literal['on_behalf_of','platform_service_account']` + `caller_actor_id` **(보류 — PLAN_08이 `caller_actor_id` 계약 소유; 어휘는 SPEC §5.5.1 확정. 중심계약 churn 회피 위해 PLAN_08/사용자 승인 시 materialize)** | 인가 유형 필드 확정 | PLAN_08·PLAN_01 P3 | T10-F3·T11-F4 |
 | ✅ `SideEffectJob.compensation_ref: str \| None` + 역순 보상 경로 **(materialize 완료 2026-06-19)** | 보상 계약 | PLAN_01 P6 | T1-F2 |
-| `RuntimeControlKnobs`: 구조화 `RetryPolicy`/`TimeoutPolicy`, `idle_timeout_ms`, `hitl_approval_timeout_ms`, `concurrent_input_policy` | retry_on predicate·timeout 분리·double-texting 기본값 | PLAN_01 P4·PLAN_27 Task 1 | T1-F1·F8·T11-F2·F7 |
+| ✅ `RuntimeControlKnobs`: 구조화 `RetryPolicy`/`TimeoutPolicy`, `idle_timeout_ms`, `hitl_approval_timeout_ms`, `concurrent_input_policy` **(materialize 완료 2026-06-19)** — `RetryPolicy`(retry_on=transient `failure_class`만, 기본 `("provider_error","timeout")`)·`TimeoutPolicy`(wall_clock/per_tool/idle/hitl_approval)·`concurrent_input_policy: Literal['enqueue','reject','interrupt']=enqueue`. timeout 2종은 flat에서 TimeoutPolicy로 이동. | retry_on predicate·timeout 분리·double-texting 기본값 | PLAN_01 P4·PLAN_27 Task 1 | T1-F1·F8·T11-F2·F7 |
 | ✅ `ModelResult.usage` → TypedDict(input_tokens·output_tokens·model_name·latency_ms·estimated_cost_krw) **(materialize 완료 2026-06-19 — `ModelUsage` TypedDict)** | ~~현재 `dict[str,Any]` placeholder~~ 해소 | PLAN_27 Task 4 | T9-F5 |
 | ✅ `TokenBudget.warning_threshold_pct` (soft-cap alerting) **(materialize 완료 2026-06-19, `int \| None=None`)** | soft/hard cap 분리 | PLAN_06 P5 | T9-F2 |
 | ✅ `ModelRequest.cache_profile: Literal['full','prefix_only','none']` **(materialize 완료 2026-06-19, 기본 none)** | prefix 분리 기준 | PLAN_06 P5(Phase 2 placeholder) | T4-F8 |
-| `CrossRunContextStore` Protocol (namespace `(tenant,capability,user)`) | 단기/장기 메모리 경계 | PLAN_01 P7·PLAN_08 | T11-F3 |
-| `ObservabilityEnvelope.policy_event_ref` (BLOCK/REDACT) | proposed | PLAN_29 §5 | T9-F7 |
+| ⏸️ `CrossRunContextStore` Protocol (namespace `(tenant,capability,user)`) **(보류 — PLAN_01 §1.1 COALA에서 Episodic = Phase 2 명시 연기. Phase 2에서 materialize)** | 단기/장기 메모리 경계 | PLAN_01 P7·PLAN_08 | T11-F3 |
+| ⏸️ `ObservabilityEnvelope.policy_event_ref` (BLOCK/REDACT) **(보류 — proposed. PLAN_29 §5: 팀 트리아지 전 envelope 필드 미포함, `guardrail.block` span 이벤트로만 기록)** | proposed | PLAN_29 §5 | T9-F7 |
 
 ### 8.3 적용 규칙
 - **8.1**은 M1 전에 `ports.py`에 추가 + `test/unit/domain/test_runtime_contracts.py`에 exact-field/Literal 검증(Tier 0와 동일 방식). domain 순수성(stdlib only) 유지.

@@ -118,13 +118,42 @@ class RuntimeIdentity:
 
 
 @dataclass(frozen=True)
+class RetryPolicy:
+    """노드 단위 재시도 정책 (PLAN_31 §8.2 [T1-F1], PLAN_01 P4).
+
+    retry_on은 transient `FailureEnvelope.failure_class`만 포함한다. 결정적 실패
+    (tool_error=ValueError/ToolDenied)·policy_denied·budget_exhausted·version_unavailable는
+    제외 — 버그를 재시도로 은폐하지 않기 위함.
+    """
+    max_retries: int = 0
+    backoff_ms: int = 0
+    backoff_multiplier: float = 2.0
+    retry_on: tuple[str, ...] = ("provider_error", "timeout")
+
+
+@dataclass(frozen=True)
+class TimeoutPolicy:
+    """타임아웃 정책 (PLAN_31 §8.2 [T1-F8·T11-F2], PLAN_01 P4/PLAN_27 Task 1).
+
+    wall_clock는 worst-case hard cap, idle는 무진행/스트리밍 hang 감지,
+    hitl_approval은 사람 승인 대기 후 worker 슬롯 반납/sweeper 기준.
+    """
+    wall_clock_timeout_ms: int = 0
+    per_tool_timeout_ms: int = 0
+    idle_timeout_ms: int = 0
+    hitl_approval_timeout_ms: int = 0
+
+
+@dataclass(frozen=True)
 class RuntimeControlKnobs:
     max_turns: int = 0
     step_budget: int = 0
     token_budget: TokenBudget | None = None
-    wall_clock_timeout_ms: int = 0
-    per_tool_timeout_ms: int = 0
-    retry_policy: str = "none"
+    retry_policy: RetryPolicy | None = None
+    timeout_policy: TimeoutPolicy | None = None
+    # double-texting 정책 (PLAN_31 §8.2 [T11-F7]): running→enqueue(기본),
+    # waiting_approval→reject, interrupt=현재 턴 취소·replan(barge-in).
+    concurrent_input_policy: Literal["enqueue", "reject", "interrupt"] = "enqueue"
     hitl_checkpoint: str | None = None
     max_subagents: int = 0
     max_tool_calls: int = 0
