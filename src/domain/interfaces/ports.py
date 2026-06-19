@@ -622,6 +622,15 @@ class NotifyPort(Protocol):
 
 
 @runtime_checkable
+class StoragePort(Protocol):
+    """오브젝트 스토리지 — tenant prefix 키, append-only, signed URL (PLAN_02 Phase 2)."""
+
+    def put(self, key: str, data: bytes, *, content_type: str) -> str: ...
+    def signed_url(self, key: str, *, ttl_s: int = 3600) -> str: ...
+    def exists(self, key: str) -> bool: ...
+
+
+@runtime_checkable
 class PolicyProviderPort(Protocol):
     """Phase 1 static registry, Phase 2 control plane backing store."""
 

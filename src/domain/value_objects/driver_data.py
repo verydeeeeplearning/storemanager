@@ -97,6 +97,19 @@ class LawText:
 
 
 @dataclass(frozen=True)
+class StoredFile:
+    """업로드 저장 산출 — tenant prefix·sha256·서버 captured_at (진단 §D-3, append-only)."""
+
+    key: str
+    tenant_id: str
+    sha256: str
+    size: int
+    content_type: str
+    captured_at: str
+    signed_url: str | None = None
+
+
+@dataclass(frozen=True)
 class DeliveryResult:
     """알림 전달 결과 (NotifyPort.send 반환)."""
 
