@@ -40,4 +40,4 @@ def test_deadline_alerts_and_expiry():
 
 def test_expire_status_is_expired_only():
     # 만료 전이는 EXPIRED만 — 제출/확정 상태로 가는 경로 없음(T3).
-    assert expire_status("d7") == "expired"
+    assert expire_status() == "expired"

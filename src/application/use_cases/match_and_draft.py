@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 from uuid import uuid4
 
@@ -50,7 +51,7 @@ def match_and_draft(
     store_id: str,
     repo: StateRepository,
     scope: TenantScope,
-    today: Any,
+    today: date,
     render_draft: DraftRenderer,
 ) -> DraftOutcome:
     """적격·미마감 공고에 초안(L1) 생성·적재. 신선도/신뢰 미달은 degraded로 분류."""
@@ -67,7 +68,7 @@ def match_and_draft(
             degraded.append(grant)  # 초안 차단 — 추천만(SPEC §9.4)
             continue
         draft = {
-            **dict(render_draft(grant, profile)),
+            **render_draft(grant, profile),
             "grant_external_id": grant.external_id,
             "title": grant.title,
             "confidence": grant.confidence,  # 비정형 추출 추적(진단 §C-2)

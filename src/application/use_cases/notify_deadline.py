@@ -69,6 +69,6 @@ def notify_deadlines(
     return DeadlineSweep(notified=tuple(notified), expired=tuple(expired))
 
 
-def expire_status(grant_id: str) -> str:
+def expire_status() -> str:
     """만료 전이 상태값 — EXPIRED만 반환(제출/확정 상태는 부재, T3)."""
     return ApplicationStatus.EXPIRED.value
