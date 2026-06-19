@@ -201,3 +201,16 @@ class InMemoryRunStore:
             identity=make_identity(tenant_id=row.tenant_id, run_id=run_id),
             control=RuntimeControlKnobs(), termination_reason=None,
         )
+
+
+@dataclass
+class InMemoryRenderedResultStore:
+    """rendered_result 공유상태 페이크 — (tenant, run_id) 격리 (PLAN_03 T12-F5)."""
+
+    _store: dict[tuple[str, str], object] = field(default_factory=dict)
+
+    def put(self, *, run_id: str, scope: object, result: object) -> None:
+        self._store[(getattr(scope, "tenant_id", ""), run_id)] = result
+
+    def get(self, *, run_id: str, scope: object) -> object | None:
+        return self._store.get((getattr(scope, "tenant_id", ""), run_id))

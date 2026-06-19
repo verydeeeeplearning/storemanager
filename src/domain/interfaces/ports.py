@@ -13,6 +13,8 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal, Protocol, TypedDict, runtime_checkable
 
+from src.domain.value_objects.driver_data import VisionJudgment
+
 # 도메인 타입 자리표시자 — 실제 엔티티/VO가 생기면 교체(여기선 계약 표면만).
 Row = dict[str, Any]
 Diff = dict[str, Any]
@@ -631,6 +633,17 @@ class StoragePort(Protocol):
 
 
 @runtime_checkable
+class RenderedResultStore(Protocol):
+    """렌더된 판정결과 공유상태 — 사장 후속질문 시 agent 재조회 (PLAN_03 · PLAN_31 T12-F5).
+
+    run_id + tenant scope로 격리. state_query(entity='rendered_result', run_id=...)의 backing.
+    """
+
+    def put(self, *, run_id: str, scope: TenantScope, result: Any) -> None: ...
+    def get(self, *, run_id: str, scope: TenantScope) -> Any | None: ...
+
+
+@runtime_checkable
 class PolicyProviderPort(Protocol):
     """Phase 1 static registry, Phase 2 control plane backing store."""
 
@@ -661,6 +674,18 @@ class ToolPolicyGateway(Protocol):
 
     def authorize(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> ToolDecision: ...
     def record_result(self, call_id: str, result: ToolResult) -> None: ...
+
+
+@runtime_checkable
+class VisionEvaluator(Protocol):
+    """Vision 판정 경계 — application use case가 의존할 추상화 (PLAN_03 Phase 3).
+
+    구현(infra VisionDriver)은 ModelGatewayPort 경유로 provider 직접 호출을 막는다.
+    """
+
+    def evaluate(
+        self, *, identity: RuntimeIdentity, checklist: list[str], photo_ref: str
+    ) -> VisionJudgment: ...
 
 
 @runtime_checkable

@@ -21,20 +21,9 @@ from src.domain.interfaces.ports import (
     RuntimeIdentity,
     TokenBudget,
 )
+from src.domain.value_objects.driver_data import VisionJudgment, VisionStatus
 
-VisionStatus = Literal["pass", "fail", "invalid"]
 OutputDecoder = Callable[[str], Mapping[str, Any]]
-
-
-@dataclass(frozen=True)
-class VisionJudgment:
-    status: VisionStatus
-    confidence: float
-    model_name: str
-    prompt_version: str
-    token_cost_krw: int
-    trace_id: str
-    reason: str | None = None
 
 
 @dataclass
