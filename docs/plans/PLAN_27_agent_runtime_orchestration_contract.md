@@ -250,7 +250,7 @@ These facts must travel through runtime transitions, model calls, tool calls, ch
 
 | Contract | Required fields/invariants |
 |---|---|
-| `RuntimeIdentity` | tenant_id, store_id, actor_id, actor_role, session_id, thread_id, run_id, trace_id, event_id, idempotency_key, graph_version, prompt_version, agent_version, model_name, tool_registry_version, model_policy_version, policy_version, okf_commit_sha, ruleset_version |
+| `RuntimeIdentity` | tenant_id, store_id, actor_id, actor_role, session_id, thread_id, run_id, trace_id, event_id, idempotency_key, graph_version, prompt_version, agent_version, model_name, tool_registry_version, model_policy_version, policy_version, okf_commit_sha, ruleset_version, **auth_type, caller_actor_id** (PLAN_31 §8.2 [T10-F3·T11-F4]) |
 | `PolicySnapshot` | tenant_id, snapshot_hash, policy_version, tool_registry_version, model_policy_version, tool_policy_version, budget_policy_version, approval_policy_version, allowed_tools, allowed_models, approval_thresholds, autonomy_limits, budget_caps, trace_retention_policy, data_classification_policy_ref, redaction_policy_ref, trace_policy_ref, provider_allowlist |
 | `ToolDecision` | kind, reason, preview_ref, required_approval_role, audit_ref, rate_limit_key, sanitizer_policy_ref, output_schema_hash, degraded_reason |
 | `RunTransition` | run_id, expected_version, expected_status, next_status, lease_owner, event_id, transition_reason, termination_reason, failure_class, checkpoint_ref |

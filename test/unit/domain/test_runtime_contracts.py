@@ -173,7 +173,15 @@ def test_runtime_identity_matches_spec_and_plan_01_required_fields():
         "policy_version",
         "okf_commit_sha",
         "ruleset_version",
+        # PLAN_31 §8.2 [T10-F3·T11-F4]: 인가 유형 (SPEC §5.5.1)
+        "auth_type",
+        "caller_actor_id",
     })
+    # auth_type은 typed Literal (on_behalf_of=채널 대리 / platform_service_account=고정 credential)
+    assert set(get_args(get_type_hints(ports.RuntimeIdentity)["auth_type"])) == {
+        "on_behalf_of",
+        "platform_service_account",
+    }
 
 
 def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():

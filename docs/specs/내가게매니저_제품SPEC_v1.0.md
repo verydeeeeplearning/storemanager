@@ -213,6 +213,8 @@ class RuntimeIdentity:
     okf_commit_sha: str
     ruleset_version: str
     policy_version: str
+    auth_type: str            # 'on_behalf_of' | 'platform_service_account' (§5.5.1, PLAN_31 §8.2)
+    caller_actor_id: str | None
 ```
 
 `RuntimeIdentity`는 SPEC·PLAN·포트·테스트가 공유하는 canonical contract다. `event_id`, `idempotency_key`, `model_name`, version pin 중 하나라도 누락된 async job, model call, tool call, eval sample은 fail-closed한다 (`MUST`). `PolicySnapshot`과 `RuntimeIdentity`의 hash는 run 생성 시점에 고정하고, resume/retry/eval/review job은 최신 설정이 아니라 원 run의 snapshot을 사용한다.
