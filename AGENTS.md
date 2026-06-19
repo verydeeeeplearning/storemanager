@@ -17,12 +17,17 @@
 - 제품: **내 가게 매니저 (Store OS)** — LangGraph+deepagents 커널 위의 자영업 운영 OS. 상세: `docs/specs/`, `docs/plans/`.
 - 표면(Phase 1): Next.js 웹 대시보드 + 모바일웹(매직링크). 백엔드: FastAPI + LangGraph + deepagents. 상태: Supabase.
 - 패키지매니저: pnpm(웹) / pip(백엔드). 개발 서버: `pnpm dev` (http://localhost:3000)
-- ⚠️ 현재 **앱 코드 미구현(기획 단계)**. 두 하네스는 골격+계약 상태이며, 앱 생성 후 채워진다.
+- ⚠️ 웹앱(Next.js)은 미구현(기획 단계). 백엔드 커널(`src/`)은 mid-flight다 — 아래 "구현 실행" 참조.
+
+## 개발 프로토콜 (정본)
+> 백엔드 커널을 구현하는 모든 개발자(사람·Claude Code·Codex)의 **단일 작업 규약**. TDD 사이클·다음 작업 찾기 4단계·Phase 분할·품질 게이트·문서 충돌 위계·Clean Architecture/미러/contract 강제는 아래 정본을 따른다. (다른 개발자가 clone만으로 동일하게 일하도록 repo로 이식한 정본 — 개인 global 설정에 의존하지 않는다.)
+
+@docs/HARNESS_PROTOCOL.md
 
 ## 구현 실행: 상태 & 다음 작업 (Execution — Status & Next Action)
 > **백엔드 구현 착수 전 필독.** AGENT는 이 섹션 → `docs/plans/PLAN_00_index.md`(레지스터) → `docs/plans/PLAN_25_phase1_wbs.md`(WBS) 순으로 읽어 "지금 무엇을 할지"를 결정한다.
 
-**현재 상태**: Phase 1 **계획·계약 완비, 구현 0%**. `src/`엔 `src/domain/interfaces/ports.py`(계약)만 존재. `test/`의 `@pytest.mark.awaiting_impl` RED 스텁(약 165개)이 곧 실행 spec이다 — 이를 GREEN으로 바꾸는 것이 구현이다.
+**현재 상태**: Phase 1 **mid-flight**. 기반·드라이버·일부 capability(PLAN_01·02·03·04)는 실행계약 GREEN, 나머지 capability·크로스커팅은 진행중. **정확한 활성 상태의 정본은 `PLAN_00_index.md §1.1 Active Plan Registry`(`implementation_status` 열)** 다(여기에 숫자를 박지 않아 stale을 방지한다). `test/`의 `@pytest.mark.awaiting_impl` RED 스텁이 남은 실행 spec이며, 이를 GREEN으로 바꾸는 것이 구현이다(현황: `pytest -m awaiting_impl --collect-only`). ⚠️ **`pytest`가 전부 통과해도 완료가 아니다** — `awaiting_impl`은 자동 skip되므로 남은 RED를 반드시 확인한다.
 
 **다음 작업을 찾는 절차(결정론적)**:
 1. `PLAN_00_index.md §1.1 Active Plan Registry` → `gate_status=Blocking` 행의 `blocking_gate`/`next_action`에서 **현재 차단 게이트**를 확인.
@@ -67,7 +72,7 @@
 - ⚠️ 백엔드 테스트는 현재 `@pytest.mark.awaiting_impl` (RED 스텁) — `src/` 구현이 생기면 마커를 제거하며 GREEN으로 전환(플랜의 RED→GREEN 단계).
 - 에이전트 역할: planner / generator / healer (`.claude/agents/`).
 - 스킬: playwright-cli, trace-debug, e2e-debug, flaky-prevention (`.claude/skills/`).
-- **에이전트 설정 동기화(불변식)**: `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **동일한 계층 구조와 내용을 미러**해야 Claude Code·Codex 양쪽에서 동일하게 동작한다. 즉 `.codex/prompts/` 트리 = `.claude/` 트리 — 같은 하위 디렉터리(`agents/`·`commands/`·`skills/<name>/SKILL.md`)에 같은 상대경로·같은 내용으로 둔다(flat 금지). 한쪽을 추가/수정/삭제하면 다른 쪽도 **같은 경로로** 반영한다. 단일 출처 지침은 CLAUDE.md(→ `@AGENTS.md`)로 두 에이전트가 공유한다.
+- **에이전트 설정 동기화(불변식)**: `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **동일한 계층 구조와 내용을 미러**해야 Claude Code·Codex 양쪽에서 동일하게 동작한다. 즉 `.codex/prompts/` 트리 = `.claude/` 트리 — 같은 하위 디렉터리(`agents/`·`commands/`·`skills/<name>/SKILL.md`)에 같은 상대경로·같은 내용으로 둔다(flat 금지). 한쪽을 추가/수정/삭제하면 다른 쪽도 **같은 경로로** 반영한다. 단일 출처 지침은 CLAUDE.md(→ `@AGENTS.md`)로 두 에이전트가 공유한다. **이 미러 불변식은 `test/harness/test_harness_selfcheck.py`의 미러 센서가 코드로 강제한다**(트리 parity + 바이트 동일; 발산 시 CI 머지 차단).
 
 ## 작업 원칙
 - 코드 변경 후 관련 critical flow의 E2E + 관련 커널 테스트가 통과하는지 확인한다(센서).
@@ -82,3 +87,4 @@
 ## 클린 아키텍처 (백엔드)
 - domain(엔티티·계약)은 외부 의존 0. use case는 port 인터페이스에만 의존. 의존성 주입은 composition root에서만.
 - 테스트는 port(계약)에 대해 작성하고, 지금은 in-memory fake로 검증한다. 실제 어댑터가 생기면 fixture만 교체한다.
+- **종속규칙은 `test/harness/test_clean_arch_boundaries.py`(AST import-guard)가 강제한다** — domain의 외부의존·application의 infrastructure import는 pytest 실패. 작업 규약 정본은 `docs/HARNESS_PROTOCOL.md`.

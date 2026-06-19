@@ -12,6 +12,10 @@ Thumbs.db
 .idea/
 .vscode/
 
+# Agent harness machine-local config (개인 override — 공유 .claude/settings.json 은 track)
+.claude/settings.local.json
+.codex/settings.local.json
+
 # Node / Playwright (웹 E2E 하네스)
 node_modules/
 /test-results/
