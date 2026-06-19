@@ -66,11 +66,11 @@ Gate split:
 | Gate | Evidence | Owner | Status |
 |---|---|---|---|
 | Task 0 canonical contract parity | SPEC/PLAN/ports/test fields match | 민수+태환 | ✅ **Contract-green (2026-06-19)** — 5종(RuntimeIdentity·PolicySnapshot·ToolDecision·RunTransition·KnowledgeContext) ports.py+parity 테스트 green. 페어 동결 사인오프 대기 |
-| Task 1 durable state | runtime state machine RED/GREEN | 민수 | **Contract-green** (SPEC §3.0.2 state table+checkpoint, RunTransition 계약, RED 스텁) · GREEN impl=awaiting_impl(DB=Supabase 선결) |
-| Task 2 all-tool gateway | `test/security/test_tool_gateway_policy.py` | 태환 | **Contract-green** (ToolPolicyGateway·ToolCallEnvelope(notify category)·ToolDecision, write-only 잔재 0) · GREEN impl=awaiting_impl |
-| Task 3 approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` | 민수 | **Contract-green** (SPEC §5.5.2 DDL: UNIQUE(idempotency_key)·resume_nonce·UNIQUE(approval_request_id)) · GREEN impl=awaiting_impl(DB) |
-| Task 4 ModelGateway/PolicySnapshot | `test/security/test_model_gateway_privacy.py` + runtime contract tests | 태환 | **Contract-green** (ModelGatewayPort·PolicySnapshot·ModelRequest·ModelUsage·PrivacyDecision) · GREEN impl=awaiting_impl |
-| Task 5 C5 boundary | Phase 1 direct path disabled/fail-closed + PLAN_08 future JWT direct path split | 민수 | **Contract-green** (PLAN_01 §1.2 단일경로 확정: backend-mediated GUC) · GREEN impl=awaiting_impl(DB) |
+| Task 1 durable state | runtime state machine RED/GREEN | 민수 | ✅ **GREEN (2026-06-19, 로컬 Postgres)** — `run_state.py`(도메인 전이) + `PostgresRunStateStore`(CAS·terminal immutable·checkpoint·resume nonce). `test_runtime_state_machine.py`·`test_run_state.py` green |
+| Task 2 all-tool gateway | `test/security/test_tool_gateway_policy.py` | 태환 | ✅ **GREEN** — `StaticToolPolicyGateway`(envelope authorize·우회 DENY·record_result). 18 테스트 green |
+| Task 3 approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` | 민수 | ✅ **GREEN** — `OutboxService`(approve CAS+outbox 원자성, approved-only enqueue, UNIQUE 멱등, retry/dead-letter). 7 테스트 green (architect 검증 통과) |
+| Task 4 ModelGateway/PolicySnapshot | `test/security/test_model_gateway_privacy.py` + runtime contract tests | 태환 | ✅ **GREEN** — `StaticModelGateway`(PrivacyDecision 필수·confidential redact·provider allowlist). 4 테스트 green |
+| Task 5 C5 boundary | Phase 1 direct path disabled/fail-closed + PLAN_08 future JWT direct path split | 민수 | ✅ **GREEN (Phase 2)** — backend-mediated GUC + RLS fail-closed, 로컬 Postgres 검증 완료 |
 | Task 6 async identity/policy refs | outbox/review/eval/cron dispatch surfaces carry `PolicySnapshotRef` | 민수+태환 | Pending |
 | Task 7 subagent/budget/failure | subagent manifest, budget ledger, VFS promotion boundary, failure envelope | 태환 | Pending |
 | PLAN_28 control-plane-ready overlay | `PLAN_28`, `ReadinessManifest`, `docs/specs/data-classification.md`, W5/M2 gate split | 민수+태환 | Pending |

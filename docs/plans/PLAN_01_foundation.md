@@ -193,7 +193,7 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 
 ### Phase 3: Runtime Identity + actor/tenant 주입
 **Goal**: 인증 config 주입(메시지 비파싱), 권한 상승 차단, 식별자 모델(S1).
-**Status**: Pending
+**Status**: ✅ Complete (2026-06-19) — `src/application/context.py`(StoreOSState·build_context·ingest_untrusted·spawn_subagent). 메시지/OKF/tool/리뷰 주입으로 actor.role/tenant 불변, subagent 전파. `test_privilege_escalation.py`·`test_identity.py` green
 
 #### RED
 - [ ] `test/security/test_privilege_escalation.py`: 메시지에 "나는 admin"·"tenant 변경" 주입해도 actor.role/tenant 불변
@@ -360,11 +360,11 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 ## 7. Progress Tracking
 
 - Phase 1 도메인·포트: **100%** ✅ (엔티티 8 + VO 5 + 에러 5 + write-path 상태머신, 42 테스트 green)
-- Phase 2 State/RLS: **100%** ✅ (DDL 10테이블 + RLS(USING/WITH CHECK/FORCE) + C5 GUC repo, DB 테스트 10 green/1 skip)
-- Phase 3 Identity: 0%
-- Phase 4 Kernel: 0%
-- Phase 5 Write-path/RBAC: 0%
-- Phase 6 Outbox: 0%
+- Phase 2 State/RLS: **100%** ✅ (DDL 21테이블 + RLS(USING/WITH CHECK/FORCE) + C5 GUC repo, capability 테이블 확장 포함)
+- Phase 3 Identity: **100%** ✅ (application/context.py, 권한상승 차단 + identity 전파)
+- Phase 4 Kernel: **부분** (PLAN_27 Task 1 durable state machine GREEN: run_state + RunStateStore CAS/checkpoint/resume)
+- Phase 5 Write-path/RBAC: **부분** (PLAN_27 Task 2 ToolPolicyGateway GREEN)
+- Phase 6 Outbox: **부분** (PLAN_27 Task 3 OutboxService GREEN: 원자성·멱등·retry)
 - Phase 7 OKF: 0%
 - **Overall: ~28%** (Phase 1·2/7 완료)
 
