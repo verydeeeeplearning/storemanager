@@ -1,0 +1,67 @@
+"""런타임 계약 인스턴스 빌더 — 테스트용 최소 생성기 (US-04/05/06 공용)."""
+from __future__ import annotations
+
+from typing import Any
+
+from src.domain.interfaces.ports import (
+    ActionRiskTier,
+    ModelRequest,
+    PolicySnapshot,
+    RuntimeIdentity,
+    ToolCallEnvelope,
+)
+
+_TENANT = "11111111-1111-1111-1111-111111111111"
+
+
+def make_identity(
+    *, tenant_id: str = _TENANT, actor_role: str = "tenant", **kw: Any
+) -> RuntimeIdentity:
+    base = dict(
+        tenant_id=tenant_id, store_id=None, actor_id="actor-1", actor_role=actor_role,
+        session_id="s1", thread_id="t1", run_id="r1", trace_id="tr1", event_id="e1",
+        idempotency_key="idem-1", graph_version="g1", prompt_version="p1", agent_version="a1",
+        model_name="claude", tool_registry_version="tr1", model_policy_version="mp1",
+        policy_version="pv1", okf_commit_sha="sha1", ruleset_version="rs1",
+    )
+    base.update(kw)
+    return RuntimeIdentity(**base)  # type: ignore[arg-type]
+
+
+def make_policy(*, allowed_tools: dict[str, str] | None = None,
+                provider_allowlist: tuple[str, ...] = ("anthropic",), **kw: Any) -> PolicySnapshot:
+    base = dict(
+        tenant_id=_TENANT, snapshot_hash="h1", policy_version="pv1", tool_registry_version="tr1",
+        model_policy_version="mp1", tool_policy_version="tp1", budget_policy_version="bp1",
+        approval_policy_version="ap1", data_classification_policy_ref="dc1",
+        redaction_policy_ref="rd1", trace_policy_ref="tp1",
+        allowed_tools=allowed_tools or {}, allowed_models=("claude",),
+        provider_allowlist=provider_allowlist,
+    )
+    base.update(kw)
+    return PolicySnapshot(**base)  # type: ignore[arg-type]
+
+
+def make_tool_call(tool_name: str, *, category: str, tier: ActionRiskTier,
+                   identity: RuntimeIdentity | None = None, **kw: Any) -> ToolCallEnvelope:
+    base = dict(
+        tool_call_id=f"tc-{tool_name}", identity=identity or make_identity(),
+        tool_name=tool_name, category=category, action_risk_tier=tier,
+        args_schema_ref=f"schema:{tool_name}", arguments={}, idempotency_key=f"idem-{tool_name}",
+        policy_version="pv1", input_schema_hash="sh1",
+    )
+    base.update(kw)
+    return ToolCallEnvelope(**base)  # type: ignore[arg-type]
+
+
+def make_model_request(*, purpose: str = "manual_check", data_class: str = "internal",
+                       identity: RuntimeIdentity | None = None, **kw: Any) -> ModelRequest:
+    base = dict(
+        request_id="mr-1", identity=identity or make_identity(), purpose=purpose,
+        data_class=data_class, pii_categories=(), consent_refs=(), legal_basis="contract",
+        redaction_profile="default", trace_policy="metrics_only", eval_sampling_policy="none",
+        retention_class="short", provider_allowlist=("anthropic",), model_policy_version="mp1",
+        prompt_ref="prompt:1",
+    )
+    base.update(kw)
+    return ModelRequest(**base)  # type: ignore[arg-type]

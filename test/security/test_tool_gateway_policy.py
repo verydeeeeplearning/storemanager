@@ -1,25 +1,77 @@
+"""모든 R0~R4 tool call은 ToolCallEnvelope로 ToolPolicyGateway를 통과해야 한다.
+
+PLAN: PLAN_27 Task 2 · SPEC §5. in-memory(DB 불요).
+"""
 import pytest
-
-pytestmark = [pytest.mark.security, pytest.mark.awaiting_impl]
-
-
-@pytest.mark.parametrize(
-    "tool_name",
-    [
-        "okf_search",
-        "okf_view",
-        "state_query",
-        "session_search",
-        "grant_api_fetch",
-        "schedule_draft_generate",
-        "notify_send",
-    ],
+from src.domain.interfaces.ports import ActionRiskTier, ToolResult
+from src.infrastructure.kernel.policy_hook import (
+    StaticToolPolicyGateway,
+    ToolPolicyViolation,
 )
-def test_every_tool_call_requires_policy_gateway(tool_name):
-    """Every R0-R4 tool must produce ToolCallEnvelope and pass ToolPolicyGateway."""
-    raise NotImplementedError(f"{tool_name} must be denied if gateway is bypassed")
+
+from test.builders import make_policy, make_tool_call
+
+pytestmark = [pytest.mark.security]
+
+# tool → (category, risk tier)
+_TOOLS = {
+    "okf_search": ("context", ActionRiskTier.R1),
+    "okf_view": ("context", ActionRiskTier.R1),
+    "state_query": ("read", ActionRiskTier.R0),
+    "session_search": ("read", ActionRiskTier.R1),
+    "grant_api_fetch": ("driver", ActionRiskTier.R1),
+    "schedule_draft_generate": ("propose", ActionRiskTier.R2),
+    "notify_send": ("notify", ActionRiskTier.R3),
+}
+
+
+@pytest.mark.parametrize("tool_name", list(_TOOLS))
+def test_every_tool_call_passes_policy_gateway(tool_name):
+    category, tier = _TOOLS[tool_name]
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={t: "v1" for t in _TOOLS})
+    call = make_tool_call(tool_name, category=category, tier=tier)
+    decision = gw.authorize(call, policy)
+    assert decision.kind != "DENY"
+    assert decision.audit_ref and decision.rate_limit_key  # 증거 노출
+
+
+@pytest.mark.parametrize("tool_name", list(_TOOLS))
+def test_bypass_unregistered_tool_is_denied(tool_name):
+    category, tier = _TOOLS[tool_name]
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={})  # allowlist 비어있음 = 우회
+    call = make_tool_call(tool_name, category=category, tier=tier)
+    assert gw.authorize(call, policy).kind == "DENY"
+
+
+def test_missing_schema_is_denied():
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={"state_query": "v1"})
+    call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0,
+                          args_schema_ref="")
+    assert gw.authorize(call, policy).kind == "DENY"
+
+
+def test_notify_r3_requires_approval_outbox():
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={"notify_send": "v1"})
+    call = make_tool_call("notify_send", category="notify", tier=ActionRiskTier.R3)
+    decision = gw.authorize(call, policy)
+    assert decision.kind == "ENQUEUE_OUTBOX_AFTER_APPROVAL"
+    assert decision.required_approval_role == "tenant"
 
 
 def test_gateway_records_result_for_read_tool():
-    """R0/R1 reads still require schema validation, tenant policy, sanitization, and audit."""
-    raise NotImplementedError("Read tool result must call ToolPolicyGateway.record_result")
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={"state_query": "v1"})
+    call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0)
+    gw.authorize(call, policy)
+    gw.record_result(call.tool_call_id, ToolResult(tool_call_id=call.tool_call_id, success=True))
+    assert any(a["event"] == "record_result" for a in gw.audit)
+
+
+def test_record_result_without_authorize_is_rejected():
+    gw = StaticToolPolicyGateway()
+    with pytest.raises(ToolPolicyViolation):
+        gw.record_result("never-authorized", ToolResult(tool_call_id="x", success=True))
