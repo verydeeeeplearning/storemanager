@@ -157,3 +157,28 @@ class BaseDriver:
         )
         self.observations.append(obs)
         return obs
+
+
+class HttpxTransport:
+    """프로덕션 transport — httpx로 공개 API 직접 호출(프록시 비경유, 진단 §C-2).
+
+    timeout→`TransportTimeout`, 5xx→`TransportServerError`로 변환해 BaseDriver 재시도/격리에
+    위임한다. httpx는 이 클래스에서만 의존(나머지 드라이버 로직은 프레임워크 독립). 테스트는
+    `httpx.MockTransport`로 네트워크 없이 검증한다.
+    """
+
+    def __init__(self, client: Any = None, *, timeout_ms: int = 5000) -> None:
+        import httpx
+
+        self._httpx = httpx
+        self._client = client or httpx.Client(timeout=timeout_ms / 1000)
+
+    def __call__(self, request: DriverRequest) -> DriverResponse:
+        url = f"https://{request.target_host}{request.path}"
+        try:
+            resp = self._client.get(url, params=dict(request.params))
+        except self._httpx.TimeoutException as exc:
+            raise TransportTimeout(str(exc)) from exc
+        if resp.status_code >= 500:
+            raise TransportServerError(resp.status_code)
+        return DriverResponse(status_code=resp.status_code, body=resp.json())
