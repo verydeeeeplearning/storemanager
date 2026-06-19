@@ -1072,9 +1072,9 @@ class FailureEnvelope:
 - all child model/tool calls debit parent `BudgetLedger`.
 - child failure rolls up as `FailureEnvelope`.
 
-#### PLAN_31 [T3] proposed extension — SubagentRuntimeManifest 확장 후보 (팀 트리아지)
+#### PLAN_31 [T3] proposed extension — SubagentRuntimeManifest 확장 후보 (✅ 채택 완료)
 
-> canonical `SubagentRuntimeManifest`(Step 2)는 **변경하지 않는다**. 아래 필드는 팀 트리아지 후 채택 시 Step 2 dataclass에 병합한다.
+> ~~canonical `SubagentRuntimeManifest`(Step 2)는 **변경하지 않는다**. 아래 필드는 팀 트리아지 후 채택 시 Step 2 dataclass에 병합한다.~~ **✅ 2026-06-19 채택·materialize 완료 [PLAN_31 §8.1]**: 아래 5필드가 `src/domain/interfaces/ports.py`의 `SubagentRuntimeManifest`에 병합되었다(`execution_mode`/`retention_policy`는 Literal, 기본값 `inline`/`delete_on_terminal`). `test/unit/domain/test_runtime_contracts.py::test_subagent_lifecycle_contracts_match_plan_27_task_7`가 15필드 + Literal 허용값을 검증(GREEN). 잔여 확인사항(async dispatch 지원, schema hash 규약 통일)은 구현 착수 시 처리.
 
 | 후보 필드 | 타입 | 근거 finding | 목적 |
 |---|---|---|---|

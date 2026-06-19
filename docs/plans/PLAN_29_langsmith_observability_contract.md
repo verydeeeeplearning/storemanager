@@ -160,7 +160,7 @@ class ObservabilityEnvelope:
     # proposed: policy_event_ref — see PLAN_31 반영 below
 ```
 
-Implementation note: this is a future contract shape for ports/tests. This docs pass does not modify `src/domain/interfaces/ports.py`.
+Implementation note: ~~this is a future contract shape for ports/tests. This docs pass does not modify `src/domain/interfaces/ports.py`.~~ **✅ 2026-06-19 materialize 완료 [PLAN_31 T7-F1]**: `ObservabilityEnvelope`(35필드)가 `src/domain/interfaces/ports.py`에 frozen dataclass로 반영되었고, `test/unit/domain/test_runtime_contracts.py::test_observability_envelope_matches_plan_29_section_5`가 exact-field로 검증한다(GREEN). proposed `policy_event_ref`는 미포함(아래 §5 추가 항목 참조).
 
 #### PLAN_31 반영 — §5 추가 항목
 
