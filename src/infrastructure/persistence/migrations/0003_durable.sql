@@ -70,13 +70,26 @@ CREATE TABLE outbox (
   UNIQUE (approval_request_id)
 );
 
+-- 외부 호출 raw/normalized 분리 저장 (provider delivery dedupe — SPEC §5.5.2 driver_calls).
+CREATE TABLE driver_calls (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  outbox_id uuid,
+  idempotency_key text NOT NULL,
+  raw_response_ref text,                     -- 외부 응답 원본
+  normalized_ref text,                       -- 정규화 산출물
+  status text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, idempotency_key)
+);
+
 -- RLS: 전부 tenant 소유. USING + WITH CHECK.
 DO $$
 DECLARE
   t text;
 BEGIN
   FOREACH t IN ARRAY ARRAY[
-    'graph_runs','graph_checkpoints','approval_requests','graph_resumes','outbox'
+    'graph_runs','graph_checkpoints','approval_requests','graph_resumes','outbox','driver_calls'
   ]
   LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);

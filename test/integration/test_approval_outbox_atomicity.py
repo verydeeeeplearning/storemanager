@@ -1,20 +1,51 @@
+"""approve(CAS) + outbox insert 원자성 · 중복 resume 차단 · idempotency_key 테넌트 격리.
+
+PLAN: PLAN_27 Task 3 · SPEC §5.5.2. GREEN: 로컬 Postgres. DB 미가용 시 skip.
+"""
 import pytest
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
-pytestmark = [pytest.mark.integration, pytest.mark.awaiting_impl]
+pytestmark = [pytest.mark.integration]
 
 
-def test_approve_and_outbox_enqueue_are_one_transaction():
-    """Approved R3/R4 request must atomically create exactly one outbox row."""
-    raise NotImplementedError(
-        "approval_requests approved transition and outbox insert must be atomic"
+def test_approve_and_outbox_enqueue_are_one_transaction(
+    seed_tenants, make_approval, outbox_service
+):
+    scope = GucTenantScope(seed_tenants["tenant_a"])
+    appr = make_approval(seed_tenants["tenant_a"], idem="idem-1")
+    outbox_id = outbox_service.approve_and_enqueue(
+        approval_request_id=appr, decided_by=seed_tenants["tenant_a"],
+        job_type="notify", payload_ref="p:1", idempotency_key="idem-1", scope=scope,
     )
+    assert outbox_service.status_of(outbox_id, scope) == "pending"  # 승인 후·dispatch 전
 
 
-def test_duplicate_resume_cannot_enqueue_second_job():
-    """Duplicate HITL resume payload must not create another outbox row."""
-    raise NotImplementedError("graph_resumes.approval_request_id must be unique/consumed once")
+def test_duplicate_resume_cannot_enqueue_second_job(seed_tenants, make_approval, outbox_service,
+                                                    pg_admin):
+    scope = GucTenantScope(seed_tenants["tenant_a"])
+    appr = make_approval(seed_tenants["tenant_a"], idem="idem-2")
+    id1 = outbox_service.approve_and_enqueue(
+        approval_request_id=appr, decided_by=seed_tenants["tenant_a"], job_type="notify",
+        payload_ref="p", idempotency_key="idem-2", scope=scope)
+    # 중복 resume → 동일 outbox id, 2번째 행 없음
+    id2 = outbox_service.approve_and_enqueue(
+        approval_request_id=appr, decided_by=seed_tenants["tenant_a"], job_type="notify",
+        payload_ref="p", idempotency_key="idem-2", scope=scope)
+    assert id1 == id2
+    row = pg_admin.execute(
+        "SELECT count(*) FROM outbox WHERE approval_request_id=%s", (appr,)).fetchone()
+    assert row["count"] == 1
 
 
-def test_idempotency_key_unique_per_tenant():
-    """Same tenant/idempotency_key must enqueue once; different tenants are isolated."""
-    raise NotImplementedError("outbox must enforce UNIQUE(tenant_id, idempotency_key)")
+def test_idempotency_key_unique_per_tenant(seed_tenants, outbox_service):
+    scope_a = GucTenantScope(seed_tenants["tenant_a"])
+    scope_b = GucTenantScope(seed_tenants["tenant_b"])
+    first = outbox_service.enqueue(idempotency_key="k", job_type="notify",
+                                   payload_ref="p", scope=scope_a)
+    dup = outbox_service.enqueue(idempotency_key="k", job_type="notify",
+                                 payload_ref="p", scope=scope_a)
+    assert first is not None and dup is None  # 같은 테넌트 같은 키 → 1회만
+    # 다른 테넌트는 같은 키 허용(격리)
+    other = outbox_service.enqueue(idempotency_key="k", job_type="notify",
+                                   payload_ref="p", scope=scope_b)
+    assert other is not None
