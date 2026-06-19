@@ -30,7 +30,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_02 | Accepted | Impl Complete (어댑터 GREEN, seam 검증) | Open | — | 실 어댑터 배선(Supabase Storage·라이브 키·K-Startup 2차)은 composition root/운영계정 | PLAN_26/27 overlay applied | 2026-06-19 |
 | PLAN_03 | Accepted | Impl Complete (전 Phase GREEN, seam) | Open | — | subagent/VFS/async 실배선은 PLAN_27 T6-7; Vision provider·Storage는 composition root | 첫 capability 수직 슬라이스 완료 | 2026-06-19 |
 | PLAN_04 | Accepted | Impl Complete (전 Phase GREEN, seam) | Open | — | 실 Bizinfo/K-Startup credential·crawl 파서·cron·전역행 service-role 쓰기는 composition root; subagent/VFS reduce는 PLAN_27 T6-7 | MON-03 수직 슬라이스 완료 | 2026-06-19 |
-| PLAN_05~05B | Accepted | Awaiting Impl | Open | — | PLAN_01/02/03/04 패턴 위에 capability 병렬 착수 가능 | PLAN_25 WBS governs schedule | 2026-06-19 |
+| PLAN_05~05B | Accepted | 05B Impl Complete (전 Phase GREEN) · 05 Awaiting Impl | Open | — | PLAN_05(PEO-01) 잔여; PLAN_05B(MON-02 순마진) 전 Phase GREEN(seam) — 실 POS·DB 어댑터는 composition root | PLAN_25 WBS governs schedule | 2026-06-19 |
 | PLAN_06 | Accepted | Awaiting Impl | Blocking | readiness marker/inventory sync | TESTING.md와 readiness scope 동기화 | PLAN_26 overlay applied | 2026-06-18 |
 | PLAN_08~23 | Planned | Future/Backlog | Open | Phase 2 trigger | 착수 시 RED stub materialize | PLAN_07 governs Phase 2 | 2026-06-18 |
 | PLAN_24 | Accepted event log | Reference | Open | — | 반영 완료 항목을 ADR/CHANGELOG로 승격 | meeting delta source | 2026-06-18 |
