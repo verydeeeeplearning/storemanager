@@ -25,10 +25,6 @@ Provider = Callable[[Mapping[str, Any]], str]
 _SENSITIVE = {"confidential", "restricted"}
 
 
-class ModelBudgetExceeded(Exception):
-    """예산 초과 — 호출 거부."""
-
-
 @dataclass
 class StaticModelGateway:
     provider: Provider
