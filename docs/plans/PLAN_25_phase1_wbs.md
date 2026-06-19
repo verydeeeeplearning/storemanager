@@ -14,6 +14,18 @@
 > **MVP 4개** = EXE-01(매뉴얼인증) · PEO-01(스케줄러) · MON-02(순마진) · MON-03(지원금). 세무(MON-01)·마케팅(GRO)은 Phase 2.
 > 캘린더 재스케일: `주수 ≈ 총 critical-path / 개발 FTE`. 개발 1 FTE로 줄면 ~20주, 3으로 늘면 ~9주.
 
+## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
+> 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
+
+**현재 상태(2026-06-19)**: 구현 0% — `src/`엔 `ports.py`(계약)만, RED 스텁 약 165개.
+
+**다음 순서**:
+1. **Sprint 0 (M1 선결)** — `PLAN_31 §8 Tier 0.5` 잔여 계약(~18종)을 `ports.py`에 반영 + 계약테스트(`test/unit/domain/test_runtime_contracts.py`). §8.1 canonical 먼저, §8.2는 해당 PLAN 어휘 확정 후.
+2. **P0 게이트** — `PLAN_27` Tasks 1–5 (아래 §P0 Gate Ledger). capability 착수 blocking gate.
+3. **W1 Foundation** — `PLAN_01` W1.1→…→**W1.4(Kernel 스켈레톤)**→…→W1.7 (§1 WBS / §3 주차 To-Do, §2 종속 그래프).
+
+**완료 기준(M1)**: 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
+
 ## P0 실행 게이트 — PLAN_27/28/29 선행 보정
 
 Phase 1 capability 병렬 착수(W3/W4/W5/W6)는 **PLAN_27 Tasks 0-5 acceptance gates green** 및 **PLAN_28 authority/readiness contract 반영** 이후에만 OPEN한다.

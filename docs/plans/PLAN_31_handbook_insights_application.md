@@ -325,4 +325,34 @@ PLAN_31을 작성한 직후 같은 날 실행으로 Tier 0 계약 + Tier 1/2 문
 
 ---
 
+## 8. Tier 0.5 — 잔여 계약 보강 (M1 선결, Sprint 0)
+
+> Tier 0(4종)는 `ports.py`에 반영 완료. 그러나 PLAN_31 권고 중 **계약 표면에 아직 안 내려간 ~18종**이 남아 있다(2026-06-19 grep 확인). 이것들은 **M1(포트 계약 동결) 전에** `ports.py` + 계약테스트로 반영해야 W1.4 Kernel이 완전한 계약 위에 올라간다. 두 묶음으로 나눈다.
+
+### 8.1 Canonical — 즉시 materialize (정의가 이미 타 PLAN에 확정됨)
+| 계약 | canonical 출처 | finding |
+|---|---|---|
+| `ObservabilityEnvelope` (32필드) | PLAN_29 §5 (현재 "ports.py 미변경"으로 연기됨) | T7-F1 |
+| Eval 계약 6종: `EvalRubricRegistry`·`EvalBacktestRun`·`EvaluatorVersion`·`HoldoutDatasetRef`·`JudgeCalibrationReport`·`PromotionProposal` | PLAN_28 §2·§6 | T8-F8 |
+| `SubagentRuntimeManifest` 확장: `description`·`input_schema_ref`·`output_schema_ref`·`execution_mode`·`retention_policy` | PLAN_27 Task 7 'proposed extension' | T0-4·T3-F3·F4·F5·T4-F6 |
+
+### 8.2 Needs design decision — 어휘/필드 확정 후 materialize
+| 계약 | 결정 필요 사항 | 반영 PLAN | finding |
+|---|---|---|---|
+| `RuntimeIdentity.auth_type: Literal['on_behalf_of','platform_service_account']` + `caller_actor_id` | 인가 유형 필드 확정 | PLAN_08·PLAN_01 P3 | T10-F3·T11-F4 |
+| `SideEffectJob.compensation_ref: str \| None` + 역순 보상 경로 | 보상 계약 | PLAN_01 P6 | T1-F2 |
+| `RuntimeControlKnobs`: 구조화 `RetryPolicy`/`TimeoutPolicy`, `idle_timeout_ms`, `hitl_approval_timeout_ms`, `concurrent_input_policy` | retry_on predicate·timeout 분리·double-texting 기본값 | PLAN_01 P4·PLAN_27 Task 1 | T1-F1·F8·T11-F2·F7 |
+| `ModelResult.usage` → TypedDict(input_tokens·output_tokens·model_name·latency_ms·estimated_cost_krw) | 현재 `dict[str,Any]` placeholder | PLAN_27 Task 4 | T9-F5 |
+| `TokenBudget.warning_threshold_pct` (soft-cap alerting) | soft/hard cap 분리 | PLAN_06 P5 | T9-F2 |
+| `ModelRequest.cache_profile: Literal['full','prefix_only','none']` | prefix 분리 기준 | PLAN_06 P5(Phase 2 placeholder) | T4-F8 |
+| `CrossRunContextStore` Protocol (namespace `(tenant,capability,user)`) | 단기/장기 메모리 경계 | PLAN_01 P7·PLAN_08 | T11-F3 |
+| `ObservabilityEnvelope.policy_event_ref` (BLOCK/REDACT) | proposed | PLAN_29 §5 | T9-F7 |
+
+### 8.3 적용 규칙
+- **8.1**은 M1 전에 `ports.py`에 추가 + `test/unit/domain/test_runtime_contracts.py`에 exact-field/Literal 검증(Tier 0와 동일 방식). domain 순수성(stdlib only) 유지.
+- **8.2**는 해당 PLAN에서 어휘/필드를 확정한 뒤 같은 방식으로 materialize. 확정 전까지는 PLAN의 'proposed'로 둔다.
+- 모든 추가는 finding-ID 역참조. SPEC 계약 코드블록(injection_policy·auth_type·notify category)도 같은 시점에 ports.py와 동기화한다(현재 note-only — §5.3 참조).
+
+---
+
 *내 가게 매니저 · PLAN_31 핸드북 인사이트 반영 분석 · 팀 내부 전용 · 2026-06-19*
