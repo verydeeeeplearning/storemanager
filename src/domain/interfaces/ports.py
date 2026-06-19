@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -25,6 +26,45 @@ UserRef = Any
 Payload = Any
 DeliveryResult = Any
 Actor = Any
+
+# PLAN_28 §7: injection policy는 port 경계에서 typed enum이어야 한다.
+# "Prompt text cannot change policy; only typed context admission can." (PLAN_31 T0-1)
+InjectionPolicy = Literal["allow", "sanitize", "quarantine", "block"]
+
+
+@dataclass(frozen=True)
+class OKFSearchResult:
+    concept_id: str
+    tenant_id: str | None
+    scope: Literal["tenant", "global"]
+    title: str
+    snippet: str
+    citation_ref: str
+    source_url: str | None
+    source_type: Literal[
+        "official_api",
+        "manual",
+        "user_note",
+        "law_ref",
+        "driver_normalized",
+        "agent_proposal",
+    ]
+    trust_level: Literal["official", "curated", "tenant_admin", "agent_generated", "user_input"]
+    review_status: Literal["approved", "review_required", "stale", "rejected"]
+    sensitivity: Literal["public", "internal", "confidential", "restricted"]
+    injection_policy: InjectionPolicy
+    ttl_days: int | None
+    stale: bool
+    score: float
+
+
+@dataclass(frozen=True)
+class KnowledgeContext:
+    results: tuple[OKFSearchResult, ...]
+    prompt_allowed: bool
+    citation_required: bool
+    max_action_risk_tier: ActionRiskTier
+    downgrade_reason: str | None = None
 
 
 class ActionRiskTier(StrEnum):
@@ -94,6 +134,7 @@ class RuntimeControlKnobs:
 @dataclass(frozen=True)
 class PolicySnapshot:
     tenant_id: str
+    snapshot_hash: str
     policy_version: str
     tool_registry_version: str
     model_policy_version: str
@@ -110,6 +151,26 @@ class PolicySnapshot:
     budget_caps: Mapping[str, int] = field(default_factory=dict)
     trace_retention_policy: Mapping[str, str] = field(default_factory=dict)
     provider_allowlist: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class PolicySnapshotRef:
+    """Lightweight cross-boundary freeze ref (PLAN_27 §4.5, PLAN_31 T0-2).
+
+    async/model/tool/eval carrier가 원 run의 frozen policy/version set으로 replay 가능하게
+    동행시키는 참조. 무거운 PolicySnapshot 대신 hash + 버전 핀만 운반한다.
+    """
+    tenant_id: str
+    snapshot_hash: str
+    policy_version: str
+    tool_registry_version: str
+    model_policy_version: str
+    tool_policy_version: str
+    budget_policy_version: str
+    approval_policy_version: str
+    data_classification_policy_ref: str
+    redaction_policy_ref: str
+    trace_policy_ref: str
 
 
 @dataclass(frozen=True)
@@ -175,7 +236,7 @@ class ToolCallEnvelope:
     tool_call_id: str
     identity: RuntimeIdentity
     tool_name: str
-    category: Literal["context", "driver", "domain", "read", "propose", "commit"]
+    category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"]
     action_risk_tier: ActionRiskTier
     args_schema_ref: str
     arguments: Mapping[str, Any]
@@ -204,8 +265,13 @@ class ToolDecision:
         "DEGRADE",
     ]
     reason: str
-    approval_request_id: str | None = None
-    fallback_result: Any | None = None
+    preview_ref: str | None = None
+    required_approval_role: str | None = None
+    audit_ref: str | None = None
+    rate_limit_key: str | None = None
+    sanitizer_policy_ref: str | None = None
+    output_schema_hash: str | None = None
+    degraded_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -225,7 +291,8 @@ class SideEffectJob:
     tool_call_id: str
     approval_request_id: str | None
     action_risk_tier: str
-    policy_version: str
+    policy_version: str  # denormalized index; canonical freeze는 policy_snapshot_ref (PLAN_27 §4.5)
+    policy_snapshot_ref: PolicySnapshotRef
     idempotency_key: str
     payload_ref: str
     target: str
@@ -238,7 +305,8 @@ class ReviewJob:
     identity: RuntimeIdentity
     eval_dataset_ref: str
     trace_refs: tuple[str, ...]
-    policy_version: str
+    policy_version: str  # denormalized index; canonical freeze는 policy_snapshot_ref (PLAN_27 §4.5)
+    policy_snapshot_ref: PolicySnapshotRef
     status: Literal["pending", "running", "completed", "failed"]
 
 
@@ -250,6 +318,54 @@ class RuntimeState:
     identity: RuntimeIdentity
     control: RuntimeControlKnobs
     termination_reason: TerminationReason | None = None
+
+
+@dataclass(frozen=True)
+class SubagentRuntimeManifest:
+    """Subagent 격리 계약 (PLAN_27 §5 Task 7 Step 2, PLAN_31 T0-4).
+
+    leaf subagent는 기본 max R1, write tool은 명시 entry + 부모 승인 정책 필요.
+    VFS는 terminal 시 삭제/아카이빙되고, OKF/State 영속은 propose→approval로만.
+    """
+    subagent_id: str
+    parent_run_id: str
+    parent_step_id: str
+    identity: RuntimeIdentity
+    allowed_tools: list[str]
+    max_action_risk_tier: str
+    vfs_root: str
+    memory_write_policy: Literal["never", "propose_only"]
+    compaction_redaction_profile: str
+    budget_slice_ref: str
+
+
+@dataclass
+class BudgetLedger:
+    """부모 run의 budget을 child subagent가 debit하는 가변 원장 (PLAN_27 §5 Task 7 Step 3)."""
+    run_id: str
+    max_turns: int
+    step_budget: int
+    token_budget: int
+    wall_clock_deadline: datetime
+    per_tool_timeout_ms: int
+
+
+@dataclass(frozen=True)
+class FailureEnvelope:
+    """노드/subagent 실패의 구조화 rollup (PLAN_27 §5 Task 7 Step 3)."""
+    failure_class: Literal[
+        "provider_error",
+        "tool_error",
+        "policy_denied",
+        "timeout",
+        "budget_exhausted",
+        "version_unavailable",
+    ]
+    retryable: bool
+    retry_count: int
+    degraded_mode: bool
+    child_run_id: str | None
+    termination_candidate: str | None
 
 
 @runtime_checkable
@@ -303,7 +419,7 @@ class OKFPort(Protocol):
     """Knowledge Plane thin adapter — deep lock-in 금지 (SPEC §6, 진단 §B)."""
 
     def search(self, query: str, type: str | None, tags: list[str] | None,
-               scope: TenantScope) -> list[OKFRef]: ...
+               scope: TenantScope) -> list[OKFSearchResult]: ...
     def view(self, concept_id: str, scope: TenantScope) -> OKFConcept: ...
     def propose_patch(self, concept_id: str, patch: Diff, rationale: str) -> PendingWriteId: ...
 
