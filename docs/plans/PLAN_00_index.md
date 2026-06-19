@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | 구현 계획 마스터 인덱스 (분할 계획 세트의 spine) |
-| 상태 | In Progress — 합의(ralplan) 완료, 자식 문서 작성 대기 |
+| 상태 | Accepted planning registry — 계획 문서 작성 완료, 구현은 `Awaiting Impl` |
 | 작성일 | 2026-06-14 |
 | 기반 | `내가게매니저_제품SPEC_v1.0.md` + 진단 보고서 + 데이터소스 리서치 v2.0 |
 | 방법 | ralplan 합의(인라인 RALPLAN-DR 심의) |
@@ -19,6 +19,53 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 
 ---
 
+### 1.1 Active Plan Registry (운영 상태 단일 표면)
+
+`status`는 세 층으로 분리한다. `doc_status`는 문서 합의 상태, `implementation_status`는 실제 구현 상태, `gate_status`는 capability 착수/출시를 막는 게이트 상태다.
+
+| plan_id | doc_status | implementation_status | gate_status | blocking_gate | next_action | supersedes/superseded_by | last_reviewed |
+|---|---|---|---|---|---|---|---|
+| PLAN_00 | Accepted | Planning Registry | Open | — | 본 레지스트리 최신화 | supersedes stale "자식 문서 작성 대기" 상태 | 2026-06-18 |
+| PLAN_01 | Accepted | Awaiting Impl | Blocking | PLAN_27 Tasks 1-5 | W1.1 전 canonical runtime/port parity 확인 | PLAN_26/27 overlay applied | 2026-06-18 |
+| PLAN_02 | Accepted | Awaiting Impl | Blocking | PLAN_01 port contract | driver common contract 확인 | PLAN_26/27 overlay applied | 2026-06-18 |
+| PLAN_03~05B | Accepted | Awaiting Impl | Blocking | PLAN_27 Tasks 1-5 + PLAN_01/02 | capability 병렬 착수 대기 | PLAN_25 WBS governs schedule | 2026-06-18 |
+| PLAN_06 | Accepted | Awaiting Impl | Blocking | readiness marker/inventory sync | TESTING.md와 readiness scope 동기화 | PLAN_26 overlay applied | 2026-06-18 |
+| PLAN_08~23 | Planned | Future/Backlog | Open | Phase 2 trigger | 착수 시 RED stub materialize | PLAN_07 governs Phase 2 | 2026-06-18 |
+| PLAN_24 | Accepted event log | Reference | Open | — | 반영 완료 항목을 ADR/CHANGELOG로 승격 | meeting delta source | 2026-06-18 |
+| PLAN_25 | Accepted | Execution Plan | Blocking | PLAN_27 P0 Gate Ledger | Tasks 1-5 evidence 추가 | governs WBS/schedule | 2026-06-18 |
+| PLAN_26 | Applied | Overlay Reconciled | Open | — | 잔여 drift 발견 시 PLAN_01/06/25에 흡수 | feeds PLAN_27 | 2026-06-18 |
+| PLAN_27 | Accepted as P0 Gate | Awaiting Impl | Blocking | Tasks 1-5 | Task 0 canonical runtime contract + Tasks 1-5 실행 | supersedes weaker runtime wording | 2026-06-18 |
+| PLAN_28 | Accepted Overlay | Awaiting Impl | Blocking | control-plane-ready kernel contracts | static registries, readiness manifest, policy snapshot refs를 PLAN_25/27/06/11/TESTING에 동기화 | complements PLAN_27; does not supersede runtime mechanics | 2026-06-18 |
+| PLAN_29 | Accepted Overlay | Awaiting Impl | Blocking | LangSmith/OTel observability contract | LangSmith sink topology, `ObservabilityEnvelope`, redaction/retention ops, eval/cost/readiness evidence를 SPEC/PLAN_06/11/25/27/28/TESTING에 동기화 | complements PLAN_28; does not own manifest schema | 2026-06-19 |
+| PLAN_31 | Proposed | Insight Register (Tier 0 applied) | Open | — | Tier 1/2 권고를 대상 PLAN QG에 흡수 완료; 트리아지 후 채택분 ADR 승격 | PLAN_30 핸드북 기반 교차분석; Tier 0 계약은 ports.py 반영 | 2026-06-19 |
+
+상태값:
+
+- `doc_status`: Draft / Proposed / Accepted / Applied / Superseded / Archived.
+- `implementation_status`: Not Started / Awaiting Impl / In Progress / Green / Blocked.
+- `gate_status`: Open / Blocking / Passed / Waived / Superseded.
+
+### 1.2 Document Authority & Conflict Resolution
+
+| 문서 | 권한 범위 | 충돌 시 우선순위 |
+|---|---|---|
+| 제품기획서 | 시장·고객·가치제안·Phase/Non-goal·가격 방향 | 의도와 사업 판단의 원천 |
+| 제품SPEC | 런타임 행동, 데이터 모델, 권한, tool/model 계약, capability acceptance | 구현 행동 계약의 최상위 기준 |
+| `TESTING.md` | 백엔드 Agent Kernel/capability 테스트 경로·마커·실행 명령 | 테스트 게이트는 TESTING.md가 우선 |
+| `e2e/SSOT.md` | 웹 Playwright critical flow | UI E2E 범위/작성 규칙 우선 |
+| PLAN_00 | 활성 계획 레지스트리, 최신 PLAN 판정, ADR index | 어떤 PLAN이 현재 기준인지 판단 |
+| 개별 PLAN_01~23 | workstream별 구현 접근, RED/GREEN, quality gate | 해당 범위 상세 구현 기준 |
+| PLAN_24 | 회의 델타/event log | 결정 원천 기록. 반영 완료 후 ADR/CHANGELOG로 승격 |
+| PLAN_25 | 일정, WBS, owner, milestone | 일정·작업 순서 기준. 상세 테스트 계약은 개별 PLAN/TESTING 우선 |
+| PLAN_26/27 | overlay/correction contract | Accepted 항목은 SPEC/PLAN/TESTING에 흡수되어야 함 |
+| PLAN_28 | control-plane-ready kernel overlay | Phase 1/Phase 2 AgentOps boundary와 registry/readiness/eval compatibility는 PLAN_28을 따른다. runtime mechanics는 PLAN_27, privacy/readiness substance는 PLAN_06, marker semantics는 TESTING.md가 우선 |
+| PLAN_29 | LangSmith/OTel observability operational overlay | LangSmith sink 운영계약은 PLAN_29를 따른다. 제품 행동/NFR/수용기준은 제품SPEC, runtime mechanics는 PLAN_27, readiness manifest schema는 PLAN_28, privacy vocabulary는 `docs/specs/data-classification.md`, marker semantics는 TESTING.md가 우선 |
+| PLAN_31 | 핸드북 인사이트 레지스터(분석·권고) | **advisory**. 채택 전까지 비구속이며, 채택분은 대상 PLAN/SPEC/`ports.py`에 반영될 때만 효력. 계약 권위는 여전히 PLAN_27/28·SPEC·ports.py가 우선 |
+
+문서 간 충돌 발견 시 수정 순서는 `SPEC/TESTING`의 실행 계약을 먼저 맞추고, `PLAN_00` 레지스트리와 개별 PLAN을 그에 동기화한다.
+
+---
+
 ## 2. RALPLAN-DR 합의 요약
 
 ### 2.1 Principles (원칙)
@@ -27,7 +74,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 2. **Clean Architecture 종속 방향 준수.** 문서 분할도 레이어(도메인←유스케이스←어댑터←프레임워크)를 반영한다.
 3. **각 capability는 테스트 가능한 수직 슬라이스.** TDD로 독립 배포·롤백 가능해야 한다.
 4. **공유 인프라(기반·드라이버)는 한 번만 수평 설계**해 capability가 재사용한다.
-5. **계획 문서 자체가 단일 진실원**: SPEC 섹션 번호로 추적, 진단 정정·리서치 소싱을 인라인 참조.
+5. **범위별 SSOT를 분리**: 제품기획서=시장/가치, SPEC=행동 계약, TESTING/e2e=실행 게이트, PLAN_00=활성 레지스트리, 개별 PLAN=workstream 상세. 모든 PLAN은 SPEC 섹션 번호로 추적하고 진단 정정·리서치 소싱을 인라인 참조한다.
 
 ### 2.2 Decision Drivers (상위 3)
 
@@ -92,6 +139,9 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | **PLAN_25_phase1_wbs.md** | Phase 1 WBS(W0~W8) + 13주 주차별 To-Do + 마일스톤·종속그래프 | 01~06 | 01~06,24 | 실행 |
 | **PLAN_26_agentops_cloudnative_revision.md** | Cloud-native AgentOps Playbook(`files (2).zip`) → SPEC/PLAN 개정 overlay. 기존 25개 구현계획을 대체하지 않고 운영계약·게이트웨이·trace/SLO/readiness 보강 델타만 정의 | 01·03~05·13·15~18 + Playbook Part A/B3~B8 | 00,01,02,06,08,11,23,25 | 개정 |
 | **PLAN_27_agent_runtime_orchestration_contract.md** | Agent runtime/orchestration correction plan. Durable run state machine, all-tool gateway boundary, approval/outbox atomicity, ModelGateway privacy contract, policy snapshot, C5 RLS consistency, async identity handoff, subagent lifecycle. **Tasks 1-5는 PLAN_25 capability start의 P0 gate** | §3·§4·§5·§7·§15·§16·§18 + PLAN_26 후속 검증 | 종속: 26 / 적용 대상: 01·02·06·07·08·11·25 | P0 보정 |
+| **PLAN_28_agentops_control_plane_ready_kernel.md** | Full AgentOps control plane을 Phase 1에 구현하지 않고도 Phase 2 control plane을 붙일 수 있게 static registry vocabulary, `PolicySnapshotRef`, readiness manifest, eval refs, OKF/RAG metadata vocabulary, PLAN_25 gate split을 고정하는 thin overlay | §3·§4·§15·§16·§18 + PLAN_27 후속 consensus | 종속: 27 / 적용 대상: 00·06·11·25·27·TESTING | P0/P1 보정 |
+| **PLAN_29_langsmith_observability_contract.md** | LangSmith/OTel observability 운영계약. Hosted/self-host/off sink routing, `ObservabilityEnvelope`, redaction/retention/purge, eval dataset privacy, cost/SLO/readiness evidence를 고정하는 thin overlay | §15·§16·§17·§18 + PLAN_28 readiness manifest contract | 종속: 06·27·28 / 적용 대상: 00·06·11·25·27·28·TESTING·data-classification | P1/W7.2·W7.6 보정 |
+| **PLAN_31_handbook_insights_application.md** | PLAN_30 핸드북(109챕터)×시스템 설계 교차분석 인사이트 레지스터(106 finding 생존). Tier 0 계약 4종(typed injection_policy·PolicySnapshotRef·notify category·subagent lifecycle)은 `ports.py` 반영, Tier 1/2는 대상 PLAN QG에 흡수, confirmation 19 | 전체(핸드북 패턴 vs 시스템) | 종속: 30 / 적용 대상: 01·02·04·06·11·27·`ports.py` | 분석/보강 |
 
 ---
 
@@ -133,18 +183,18 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 
 ---
 
-## 7. 미해결 결정 (자식 문서에 TODO로 명시)
+## 7. Decision Register (잔여 결정·부분 확정)
 
 | ID | 결정 | 영향 문서 |
 |---|---|---|
-| C1 | 룰엔진 build-vs-buy (노무·세무) — *자체빌드 방향(룰 2-레이어)* | PLAN_05·21, PLAN_20 |
+| C1 | 룰엔진 build-vs-buy (노무·세무) — Phase 1은 자체 룰 2-레이어 방향, PEO-02/MON-01 Phase 2 착수 시 buy/build 재판정 | PLAN_05·21, PLAN_20 |
 | ~~C2~~ ✅ | **MVP = 4개 확정** (EXE-01·MON-03·PEO-01·MON-02) | PLAN_05·05B |
 | ~~C3~~ ✅ | 자체 Driver 범위 — 리서치 v2.0로 확정 | PLAN_02 |
 | ~~C4~~ ✅ | 비용 **산식·구조 확정**(본사료+지점단가, MRR 정합). 가격 *숫자*는 창업자 확정 | PLAN_06 |
 | ~~C5~~ ✅ | **Phase 1: backend-mediated GUC 트랜잭션 로컬(전용 app role) + service_role 금지 + direct access 비활성 / Phase 2: JWT direct path 강화** | PLAN_01·08·27 |
 | ~~C6~~ ✅ | **4계층 trace + redaction default-on + per-tenant off + Data Classification** | PLAN_06 |
 
-> 과거 **MVP 3번째 권고**는 C2에서 superseded. 현재 활성 결정은 **MVP 4개 = EXE-01·MON-03·PEO-01·MON-02**다.
+> 과거 **MVP 3번째 권고**는 C2에서 superseded. 현재 활성 결정은 **MVP 4개 = EXE-01·MON-03·PEO-01·MON-02**다. C4는 가격 산식·구조는 accepted, 최종 가격 숫자는 창업자 sign-off 전까지 partial로 관리한다. 향후 `docs/adr/` 또는 `docs/decisions/` 도입 시 C1~C6과 D1~D9를 ADR로 승격한다.
 
 ---
 
@@ -161,11 +211,14 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 - [x] PLAN_07 Phase 2 프로그램 계획 (6 WS)
 - [x] **PLAN_08~23 Phase 2 상세 (16개)**: 08 멀티테넌트 · 09 카카오 · 10 POS · 11 eval/승급 · 12 GRO-01 · 13 GRO-02 · 14 GRO-03 · 15 INT-01 · 16 INT-02 · 17 INT-03 · 18 EXE-02 · 19 EXE-03 · 20 MON-01 · 21 PEO-02 · 22 PEO-03 · 23 대시보드
 - [x] **PLAN_24 회의 반영 기록 (2026-06-17)**: 회의↔계획 델타 9건(D1~D9) 반영, 액션아이템·CSF 기록. 타깃 수정: PLAN_04·05·05B·06·07·20.
-- [x] **PLAN_25 Phase 1 WBS & 일정 (2026-06-17)**: WBS W0~W8 + W8A(총 ~116 dev-day) + 13주 주차별 To-Do + 마일스톤 M1~M6 + PLAN_27 P0 gate 종속그래프.
+- [x] **PLAN_25 Phase 1 WBS & 일정 (2026-06-17)**: WBS W0~W8 + W8A(총 ~116 dev-day) + 13주 주차별 To-Do + 마일스톤 M1~M6 + PLAN_27/28/29 gate 종속그래프.
+- [x] **PLAN_28 AgentOps Control-Plane-Ready Kernel (2026-06-18)**: full control plane 구현은 Phase 2로 유지하면서 Phase 1 static registries, replayable snapshot refs, readiness manifest, eval refs, OKF/RAG vocabulary, gate split을 고정.
+- [x] **PLAN_29 LangSmith Observability Contract (2026-06-19)**: LangSmith/OTel sink 운영계약, observability envelope, redaction/retention/purge, eval dataset privacy, cost/SLO/readiness evidence를 고정.
+- [x] **PLAN_31 핸드북 인사이트 반영 분석 (2026-06-19)**: PLAN_30 핸드북 109챕터를 시스템 설계(27 PLAN + SPEC + `ports.py`)에 교차분석(108→106 finding 생존, false-gap 2 제거). **Tier 0 계약 4종을 `ports.py`에 반영**(typed injection_policy·`PolicySnapshotRef`+async carrier·`ToolCallEnvelope` notify category·`SubagentRuntimeManifest`/`BudgetLedger`/`FailureEnvelope`; 계약 테스트 GREEN). **Tier 1/2 권고를 PLAN_01·02·04·06·11·27 Quality Gate/RED/Notes에 흡수**. confirmation 19개로 기존 설계 정렬 확인. 상태: **Proposed(미트리아지)** — 채택분은 ADR 승격.
 
-Overall: **25/25 계획 문서 완료** (Phase 1 상세 + Phase 2 프로그램·상세) + **PLAN_24 회의 반영 기록**. **MVP = EXE-01 + MON-03 + PEO-01 + MON-02 (4개, 회의 06-17 재확정)** · 테스트베드 = **서리단 3호점 + 청솔로 커피** · 마케팅(리뷰/SNS)은 **Phase 2 유지** · C1~C6 결정 완료(C4 가격숫자만 창업자 확정) · Phase 3(PLAN_30+)는 착수 시 스폰
+Overall: **27/27 계획 문서 완료** (Phase 1 상세 + Phase 2 프로그램·상세 + AgentOps control-plane-ready/observability overlays) + **PLAN_24 회의 반영 기록**. **MVP = EXE-01 + MON-03 + PEO-01 + MON-02 (4개, 회의 06-17 재확정)** · 테스트베드 = **서리단 3호점 + 청솔로 커피** · 마케팅(리뷰/SNS)은 **Phase 2 유지** · C1~C6 결정 완료(C4 가격숫자만 창업자 확정) · Phase 3(PLAN_30+)는 착수 시 스폰
 
-추가 개정 overlay: **PLAN_26 AgentOps Cloud-native 개정** + **PLAN_27 Runtime Contract P0 보정** — `files (2).zip` Playbook을 SPEC/PLAN에 반영하되, capability implementation은 PLAN_27 Tasks 1-5가 PLAN_25 gate에 반영된 뒤 시작한다. 후속 수정은 PLAN_01/02/06/08/11/23/25에 흡수한다.
+추가 개정 overlay: **PLAN_26 AgentOps Cloud-native 개정** + **PLAN_27 Runtime Contract P0 보정** + **PLAN_28 AgentOps Control-Plane-Ready Kernel** + **PLAN_29 LangSmith Observability Contract** — Playbook은 advisory이고, capability implementation은 PLAN_25의 capability-start / agentic-async capability-start / release gate split을 따른다. 후속 수정은 PLAN_01/02/06/08/11/23/25/27/28/29/TESTING에 흡수한다.
 
 ---
 

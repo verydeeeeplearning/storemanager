@@ -2,9 +2,14 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: In Progress · **Started**: 2026-06-14 · **Last Updated**: 2026-06-14
+**Status**: Accepted · Awaiting Impl · Blocked until PLAN_27/28 gates · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반·룰), PLAN_02(notify)
 **SPEC**: §8.2 (PEO-01) · **MVP**(페인포인트 1위 인력관리) · C2 확정: 포함
+
+**Required before implementation**
+- PLAN_27 Tasks 0-5 contract-green and PLAN_28 authority/readiness contract reflected.
+- Any async/outbox/eval/subagent/VFS path in this capability must wait for PLAN_27 Tasks 6-7 contract presence in SPEC/PLAN/ports/tests.
+- Production release still waits for PLAN_27 Tasks 0-7 and readiness manifest green.
 
 > **범위 경계**: 본 문서는 **스케줄 생성 + 근로기준법 *제약 체크*** 까지. 정확한 급여·4대보험 *계산*(PEO-02)은 MVP 제외(별도). 제약 룰도 PLAN_01의 룰엔진 2-레이어(코드+한도테이블 / 법제처 근거) 원칙을 따른다(리서치 §10.3).
 >
@@ -64,6 +69,7 @@
 - [ ] `src/domain/entities/shift.py`, `src/domain/services/labor_constraints.py`(결정적), 한도 테이블(`effective_from`)
 #### Quality Gate
 - [ ] 단위 ≥90%, 위반 0건, 도메인 외부 import 0, 한도 테이블 버전관리
+- [ ] **[PLAN_31 T5-F2 반영] interpreter-skill 캡슐화 정적검증**: 근로기준법 제약 체크 로직이 `src/domain/services/labor_constraints.py` 단일 모듈에 캡슐화되고 우회 호출 경로가 없는지 정적검증. 검증 방법: `grep -r "labor_constraints" src/` 출력이 `labor_constraints.py` 자신과 `generate_schedule.py`(호출처) 두 파일에만 한정되는지 확인 + `import graph`(예: `pydeps` 또는 `mypy --show-column-numbers`) 로 도메인 서비스가 infrastructure 레이어를 역방향 import하지 않음을 확인. 제약 실패 시 LLM 추정 대체 금지(사람 입력 요청) 원칙도 이 게이트에서 재확인 — 테스트 `test_labor_constraints.py`에 "입력 불충분 → `InsufficientInputError` raise, LLM fallback 경로 없음" 케이스 포함 필수.
 
 ### Phase 2: 입력 수집 (가용시간 + 가중치·선호도 + 동의)
 #### RED
@@ -97,6 +103,31 @@
 - [ ] `src/application/use_cases/improve_scheduling.py`(propose→approve)
 #### Quality Gate
 - [ ] 운영 루프 닫힘, 개선 propose→approve
+- [ ] **[PLAN_31 T8-F7 반영] PEO-01 per-capability eval rubric override**: 공통 6항목 rubric에 `rule_constraint_satisfied` 차원을 PEO-01 전용 override로 추가. 근로기준법 위반 = **즉시 FAIL**(점수 산술 평균 불가, 단락 실패). `EvalRubricRegistry.rubric_overrides['peo_01']['rule_constraint_satisfied']` 항목을 `cheap_grader`(code-based, CI 머지 차단)로 분류. 점수는 binary(PASS/FAIL) — 연속값 사용 금지. 이 차원이 FAIL이면 나머지 항목 점수와 무관하게 해당 eval run은 실패 처리.
+- [ ] **[PLAN_31 T12-F9 반영] Phase 5 telemetry 최소 필드 스키마**: `test/e2e/test_peo01_loop.py`의 telemetry 검증은 아래 최소 필드 스키마를 단언(assert)해야 함:
+  ```
+  # 스케줄 작성시간 절감 이벤트
+  {
+    "event_type": "schedule_draft_generated",   # 필수
+    "tenant_id": str,                            # 필수, RLS 귀속
+    "run_id": str,                               # 필수, trace 결박
+    "policy_snapshot_hash": str,                 # 필수, 재현 보장
+    "draft_generation_ms": int,                  # 작성시간(ms) 절감 측정 기준
+    "constraint_violations_found": int,          # 0 이어야 pass
+    "staff_preference_weight_applied": bool,     # 가중치 반영 여부
+  }
+
+  # 규칙 개선 propose 이벤트
+  {
+    "event_type": "rule_improvement_proposed",   # 필수
+    "tenant_id": str,                            # 필수
+    "run_id": str,                               # 필수
+    "policy_snapshot_hash": str,                 # 필수
+    "proposed_rule_ref": str,                    # 개선 대상 규칙 ID
+    "approval_required": True,                   # propose-only; LLM 자동 commit 금지
+  }
+  ```
+  누락 필드가 있으면 telemetry 테스트 FAIL. `run_id`·`tenant_id`·`policy_snapshot_hash` 3필드는 NOT NULL 계약.
 
 ---
 

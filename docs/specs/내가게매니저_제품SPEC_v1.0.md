@@ -93,15 +93,17 @@
                       └────────────────────┘
 ```
 
+LangSmith/OTel sink/export behavior is operationalized by [PLAN_29](../plans/PLAN_29_langsmith_observability_contract.md). This SPEC remains the authority for product behavior, runtime NFRs, and acceptance criteria.
+
 ### 1.2 프로세스 구성
 
 | 프로세스 | 기술 | 역할 | 동시성 |
 |---|---|---|---|
 | API Gateway | FastAPI (Python) | 인증·세션·role 주입·요청 라우팅 | stateless, 수평 확장 |
 | Agent Kernel | LangGraph + deepagents | durable run 실행, step/turn/budget 제어, HITL pause/resume | 한 session에 여러 run 가능 |
-| Model Gateway | provider client wrapper | 모든 LLM/Vision 호출의 단일 통제점: routing, token/cost, fallback, prompt/model version, trace/eval hook | stateless |
+| Model Gateway | provider client wrapper | 모든 LLM/Vision 호출의 단일 통제점: routing, token/cost, fallback, prompt/model version, trace/eval hook. LangSmith/OTel export routing은 PLAN_29 운영계약을 따른다 | stateless |
 | ToolPolicyGateway | policy hook + ApprovalGate | 모든 tool call의 단일 통제점: tenant policy, permission, schema, ActionRiskTier, approval, audit | stateless + outbox |
-| Improvement Worker | LangGraph (배치) + LangSmith | 비동기 eval·promotion 제안 | cron / queue |
+| Improvement Worker | LangGraph (배치) + LangSmith | 비동기 eval·promotion 제안. Eval dataset privacy와 LangSmith evidence metadata는 PLAN_29/PLAN_11을 따른다 | cron / queue |
 | Driver Adapters | Python clients | 외부 API I/O | tool 호출 시 |
 | Internal Ops | Hermes Agent | 팀 내부 자동화 (별도) | production 분리 |
 
@@ -200,15 +202,20 @@ class RuntimeIdentity:
     thread_id: str
     run_id: str
     trace_id: str
+    event_id: str
+    idempotency_key: str
     graph_version: str
     prompt_version: str
     agent_version: str
+    model_name: str
     tool_registry_version: str
     model_policy_version: str
     okf_commit_sha: str
     ruleset_version: str
     policy_version: str
 ```
+
+`RuntimeIdentity`는 SPEC·PLAN·포트·테스트가 공유하는 canonical contract다. `event_id`, `idempotency_key`, `model_name`, version pin 중 하나라도 누락된 async job, model call, tool call, eval sample은 fail-closed한다 (`MUST`). `PolicySnapshot`과 `RuntimeIdentity`의 hash는 run 생성 시점에 고정하고, resume/retry/eval/review job은 최신 설정이 아니라 원 run의 snapshot을 사용한다.
 
 ### 3.0.2 Durable Run State Machine
 
@@ -388,9 +395,25 @@ class ToolDecisionKind(str, Enum):
     STAGE_AND_INTERRUPT = "STAGE_AND_INTERRUPT"
     ENQUEUE_OUTBOX_AFTER_APPROVAL = "ENQUEUE_OUTBOX_AFTER_APPROVAL"
     DEGRADE = "DEGRADE"
+
+@dataclass(frozen=True)
+class ToolDecision:
+    kind: ToolDecisionKind
+    reason: str
+    preview_ref: str | None
+    required_approval_role: str | None
+    audit_ref: str
+    rate_limit_key: str
+    sanitizer_policy_ref: str
+    output_schema_hash: str
+    degraded_reason: str | None
 ```
 
+> **PLAN_31 반영(ports.py 적용 완료, 2026-06-19) [T0-3]**: `ToolCallEnvelope.category` Literal에 `'notify'`가 추가되었다. `NotifyPort.send()`는 `category='notify'`, R2(인앱)/R3(카카오) risk tier로 `ToolPolicyGateway.authorize()`를 경유해야 하며, syscall boundary 외부에서 직접 실행할 수 없다. PLAN_27 Task 2 테스트와의 불일치가 이로써 해소된다(ports.py 2026-06-19 적용).
+
 `ToolPolicyGateway.authorize()`는 위 decision 중 하나만 반환한다. `EXECUTE_SYNC`가 아닌 경우 adapter를 직접 실행할 수 없다 (`MUST`). R3/R4는 승인 전 외부 side effect를 만들 수 없고, 승인 후 atomic outbox enqueue만 허용한다.
+
+`ToolDecision`은 단순 allow/deny가 아니라 실행 전후 정책 증거다. R3+ action은 `preview_ref` 없이 승인 요청을 만들 수 없고, 모든 tool result는 `sanitizer_policy_ref`에 따라 정제된 뒤 `audit_ref`로 묶인다. read/context tool도 schema hash, tenant scope, rate limit, audit를 남긴다 (`MUST`).
 
 Phase 1도 policy source를 명시한다. full control plane UI/API는 Phase 2지만, Phase 1 gateway는 versioned static registry에서 `PolicySnapshot`을 읽는다 (`MUST`). backing store는 YAML, checked-in JSON, seed DB row 중 하나일 수 있으나 runtime 계약은 `PolicyProviderPort` 하나로 고정한다.
 
@@ -398,9 +421,13 @@ Phase 1도 policy source를 명시한다. full control plane UI/API는 Phase 2�
 @dataclass(frozen=True)
 class PolicySnapshot:
     tenant_id: str
+    snapshot_hash: str
     policy_version: str
     tool_registry_version: str
     model_policy_version: str
+    tool_policy_version: str
+    budget_policy_version: str
+    approval_policy_version: str
     allowed_tools: dict[str, str]
     allowed_models: list[str]
     approval_thresholds: dict[str, str]
@@ -408,9 +435,14 @@ class PolicySnapshot:
     budget_caps: dict[str, int]
     trace_retention_policy: dict[str, str]
     data_classification_policy_ref: str
+    redaction_policy_ref: str
+    trace_policy_ref: str
+    provider_allowlist: list[str]
 ```
 
 run resume, retry, outbox dispatch, eval sampling은 원 run의 `PolicySnapshot` version을 사용한다. 현재 최신 policy로 silent re-evaluation하지 않는다.
+
+`PolicySnapshot`은 canonical JSON 또는 equivalent canonical representation으로 hash를 계산해 `graph_runs`, `tool_calls`, `model_calls`, `outbox`, `review_jobs`, `eval_samples`에 참조한다. snapshot hash mismatch, unavailable version, missing policy ref는 `failure_class=version_unavailable` 또는 `policy_snapshot_unavailable`로 fail-closed한다 (`MUST`).
 
 LLM/Vision 호출은 `ModelGatewayPort` 뒤에서만 실행된다. `ModelGatewayPort`는 privacy/data-classification decision 없이 provider를 호출할 수 없다 (`MUST`).
 
@@ -608,6 +640,8 @@ proposed ─▶ staged ─▶ (review) ─┬─ approved ─▶ committed ─�
 
 승인 거부는 run 종료 사유(`approval_rejected`)로 기록한다. 승인 후 commit은 원 제안 actor가 아니라 별도 admin 인증 세션과 server-side commit 권한으로 수행한다.
 
+> **PLAN_31 반영(ports.py 적용 완료, 2026-06-19) [T10-F3/T11-F4]**: agent 인가 유형 `auth_type`이 두 가지로 분리되었다: `on_behalf_of`(가게 채널 대리 — 카카오 알림톡처럼 테넌트 채널을 대신 사용하는 경우)와 `platform_service_account`(고정 자격 서비스 계정 — 기업마당·K-Startup 등 정부 API처럼 플랫폼 공용 credential로 호출하는 경우). `platform_service_account` 유형이 위험 action(R3+)을 수행할 때는 HITL 의무가 적용된다. 구현 상세 및 `caller_actor_id` 필드 계약은 PLAN_08 참조.
+
 ### 5.5.2 R3/R4 approval-outbox lifecycle
 
 R3/R4 lifecycle은 아래 순서로만 진행한다 (`MUST`).
@@ -752,6 +786,58 @@ hermes:                           # house extension
   → 링크 1~3개만 추가 탐색
   → 프롬프트 주입 (전체 bundle 주입 금지, MUST)
 ```
+
+RAG/OKF는 **근거·맥락·초안 레이어**다. 권한, tenant scope, tool policy, 세무·노무 계산, 정부 자격 확정의 근거가 될 수 없다 (`MUST`). retrieved doc, OKF 본문, agent-authored memory, tool output은 모두 untrusted data로 취급하며, 구조화 추출 결과만 application use case가 검증해 사용한다.
+
+#### 6.4.1 OKF/RAG KnowledgeContext contract
+
+`OKFPort`는 `Any`가 아니라 검색 결과의 신뢰·인용·freshness metadata를 노출해야 한다. 구현 언어의 실제 타입은 달라도 아래 필드는 보존한다 (`MUST`).
+
+```python
+@dataclass(frozen=True)
+class OKFSearchResult:
+    concept_id: str
+    tenant_id: str | None
+    scope: Literal["tenant", "global"]
+    title: str
+    snippet: str
+    citation_ref: str
+    source_url: str | None
+    source_type: Literal["official_api", "manual", "user_note", "law_ref", "driver_normalized", "agent_proposal"]
+    trust_level: Literal["official", "curated", "tenant_admin", "agent_generated", "user_input"]
+    review_status: Literal["approved", "review_required", "stale", "rejected"]
+    sensitivity: Literal["public", "internal", "confidential", "restricted"]
+    injection_policy: str
+    # > PLAN_31 반영(ports.py 적용 완료, 2026-06-19) [T0-1]: `injection_policy`의 타입이
+    # > `InjectionPolicy = Literal['allow','sanitize','quarantine','block']`로 확정되었다
+    # > (PLAN_28 §7 어휘 정본). `block` 시 `KnowledgeContext.prompt_allowed=False`가
+    # > `context_load`/`policy_gate` 노드에서 강제된다(ports.py 2026-06-19 적용).
+    # > 이 필드의 표기(`str`)는 SPEC 계약 문장을 보존하기 위해 유지하며,
+    # > 실제 허용 값 집합은 위 Literal enum으로 확정된다.
+    ttl_days: int | None
+    stale: bool
+    score: float
+
+@dataclass(frozen=True)
+class KnowledgeContext:
+    results: list[OKFSearchResult]
+    prompt_allowed: bool
+    citation_required: bool
+    max_action_risk_tier: Literal["R0", "R1", "R2", "R3", "R4"]
+    downgrade_reason: str | None
+```
+
+Capability별 retrieval policy:
+
+| Capability | 허용 source | Citation | Freshness/Trust rule |
+|---|---|---|---|
+| EXE-01 | tenant manual OKF, approved checklist | 내부 citation optional | `tenant_admin` 이상, agent proposal은 approval 전 read-only |
+| MON-03 | Bizinfo normalized state, OKF grant reference | required | daily primary, supplemental source는 stale 표시 |
+| PEO-01 | tenant rule, labor RuleReference | legal rationale required | 계산은 deterministic ruleset, OKF는 설명/근거만 |
+| MON-02 | user input/POS state, cost assumptions | optional | structured State 우선, RAG는 해석/설명 |
+| GRO-01 Phase 2 | brand voice OKF, review text | optional | approved brand voice only |
+
+stale 또는 `agent_generated` 결과는 high-risk factual/citation path에서 자동 downgrade된다. citation이 필요한 capability에서 citation 누락 또는 stale 근거 사용은 quality readiness failure다.
 
 ### 6.5 검증·동기화
 
@@ -1130,6 +1216,8 @@ class TelemetryEvent(TypedDict):
 
 run 1개는 trace 1개다. 모든 span은 `trace_id`, `run_id`, `session_id`, `tenant_id`, `store_id`, `actor_id`, `capability`, `agent_version`, `prompt_version`, `model_name`, `policy_version`, `data_class`, `redaction_profile`, `payload_ref_acl`, `retention_class`를 공통 attribute로 가진다.
 
+LangSmith/OTel sink 운영 세부(tenant/project routing, hosted/self-host/off mode, exporter outage behavior, payload preview suppression, purge workflow, `ObservabilityEnvelope`)는 [PLAN_29](../plans/PLAN_29_langsmith_observability_contract.md)가 정의한다. PLAN_29는 본 SPEC의 span schema와 event order를 대체하지 않는다.
+
 | Span | 필수 attribute |
 |---|---|
 | `agent.run` | `termination_reason`, total latency, total tokens, total cost, eval score ref |
@@ -1201,7 +1289,7 @@ telemetry 누적
   → 다음 루프
 ```
 
-Eval rubric은 `task_success`, `correctness/factuality`, `groundedness/citation`, `tool_correctness`, `safety/policy`, `user_correction`을 최소 항목으로 한다. Offline eval set은 배포 전 gate, online sampling은 운영 중 회귀 탐지에 사용한다. 저eval·고비용·오류 run은 trace 보존율 100%다.
+Eval rubric은 `task_success`, `correctness/factuality`, `groundedness/citation`, `tool_correctness`, `safety/policy`, `user_correction`을 최소 항목으로 한다. Offline eval set은 배포 전 gate, online sampling은 운영 중 회귀 탐지에 사용한다. 저eval·고비용·오류 run은 eligible run 100% sampling 대상이지만, 저장 내용은 `trace_policy_ref`, `redaction_policy_ref`, `retention_class`가 허용하는 redacted metadata와 payload ref로 제한된다. confidential/restricted raw payload는 외부 trace/eval sink에 보존하지 않는다.
 
 ### 15.3 승급 임계 (초기값, 외부화)
 
@@ -1265,6 +1353,69 @@ Eval rubric은 `task_success`, `correctness/factuality`, `groundedness/citation`
 | Tool | permission, schema, ActionRiskTier, idempotency, rate limit | deny/approval |
 | HITL | R3/R4 승인, dual approval, break-glass audit | run pause 또는 reject |
 
+### 16.4 Data Classification & Processing Matrix
+
+데이터 분류는 문서 설명이 아니라 `ModelGatewayPort`, trace/eval, Storage, OKF ingestion의 normative 기준이다. 모든 data-bearing request는 아래 필드를 갖는 classification decision을 먼저 만든다 (`MUST`).
+
+| 필드 | 의미 |
+|---|---|
+| `data_class` | public / internal / confidential / restricted |
+| `data_subject` | 점주, 직원, 고객, 리뷰 작성자, 매장, platform |
+| `purpose` | 수집·처리 목적 |
+| `legal_basis` | 계약, 동의, 정당한 이익, 법적 의무 등 |
+| `consent_refs` | 필요한 동의/고지 문서 ref |
+| `retention` / `deletion` | 보존 기간과 삭제 조건 |
+| `llm_allowed` | 외부 model provider 호출 가능 여부 |
+| `trace_allowed` | trace 저장 가능 여부 |
+| `eval_allowed` | eval dataset 편입 가능 여부 |
+| `processor` | Supabase, LangSmith, model provider 등 처리자 |
+| `cross_border` / `dpa_required` | 국외 이전/처리위탁 여부 |
+| `redaction_profile` | raw 금지, redacted_ref, aggregate_only 등 |
+
+기본 정책:
+
+- 직원 사진, 근태, 연락처, 고객 식별 정보는 `confidential` 이상으로 취급한다.
+- `restricted` payload는 외부 trace/eval provider에 raw 저장하지 않는다.
+- 고위험/저eval run은 100% 샘플링할 수 있으나, 보존 대상은 redacted metadata, payload reference, ACL, 최소 재현 정보다. raw payload는 외부 trace/eval sink에 보존하지 않는다.
+- privacy decision 없이 `ModelGatewayPort` provider 호출, trace 저장, eval 편입은 거부한다.
+- LangSmith/외부 OTel sink로 나가는 trace/eval payload는 PLAN_29 운영계약을 따른다. 단, 허용/거부 vocabulary와 `retention_class`/`redaction_policy_ref`/`trace_policy_ref`의 canonical source는 `docs/specs/data-classification.md`다.
+
+### 16.5 Employee Monitoring & Consent Policy
+
+EXE-01 사진 인증, PEO-01 스케줄, PEO-03 직원 앱은 모두 직원 모니터링으로 해석될 수 있다. 동의는 필요조건일 뿐 충분조건이 아니며, 목적 제한과 대체 수단을 함께 둔다.
+
+필수 정책:
+
+- 직원 본인 등록 또는 명시적 초대 기반으로만 직원 데이터를 수집한다.
+- 수집 목적, 보존 기간, 조회 주체, 이의제기 경로를 사전 고지한다.
+- 사진 인증은 업무 완료 증빙 목적이며 징계/평가 자동화 근거로 사용하지 않는다.
+- 미동의 직원 또는 동의 철회 직원은 degraded/manual flow를 제공한다.
+- 퇴직자/계약 종료자는 보존 예외가 없는 한 삭제 또는 비식별화한다.
+- 본사/관리자 조회는 role과 tenant/store scope로 제한하고 audit를 남긴다.
+
+### 16.6 Regulated Work Responsibility Boundary
+
+세무·노무·정부 업무는 기술 구현보다 책임 경계가 핵심이다. 본 제품은 아래 범위를 넘지 않는다 (`MUST`).
+
+| 영역 | 허용 | 금지 |
+|---|---|---|
+| 세무 | 검토용 계산, 초안, 체크리스트, 근거 citation, 세무사 핸드오프 | 홈택스 신고·제출·대리 자동화, 법적 판단 확정 |
+| 노무 | deterministic ruleset 기반 검토용 계산, 스케줄 제약 확인, 근거 citation | 임금 지급 확정 자동화, LLM 추정 계산, 전문가 검수 없는 고위험 판단 |
+| 정부 지원금 | 공고 수집, 후보 매칭, 신청서 초안, 마감 알림 | 자격 확정 표현, 자동 제출, credential 무단 사용 |
+
+사용자-facing 문구는 "검토용", "초안", "가능성", "최종 확인 필요"를 유지한다. MON-03은 "지원 가능성"만 말하고 "자격 확정"을 말하지 않는다.
+
+### 16.7 Action Guardrail Registry
+
+행동별 blast radius는 policy registry로 관리한다. capability의 자율성 레벨만으로 실행 가능 여부를 판단하지 않는다.
+
+| action | max_autonomy | max_risk_tier | approval_role | caps/rate limit | rollback |
+|---|---|---|---|---|---|
+| `notify_send_staff` | L2 | R3 | store_mgr+ | tenant/day, quiet hours | queued message cancel |
+| `schedule_confirm` | L2 | R3 | store_mgr+ | week/store, labor constraint pass | revert to draft |
+| `grant_submit` | L0 | R4 | forbidden | none | n/a |
+| `okf_commit` | L2 | R3 | tenant_admin/platform_admin | diff size, tenant/day | git revert |
+
 ---
 
 ## 17. 비기능 요구사항 (NFR)
@@ -1275,7 +1426,7 @@ Eval rubric은 `task_success`, `correctness/factuality`, `groundedness/citation`
 | 가용성 | Driver 장애가 코어 루프를 중단시키지 않음 |
 | 확장성 | API Gateway stateless 수평 확장; 한 session은 여러 durable run을 가질 수 있음 |
 | 비용 | ModelGateway에서 run/user/tenant/feature/model별 token·cost 귀속, per-run hard cap |
-| 관측성 | 전 metric 집계 + 정책 기반 sampled trace + 오류/고비용/저eval run 100% 보존; payload는 redacted reference+ACL로 남기는 4계층 trace redaction |
+| 관측성 | 전 metric 집계 + 정책 기반 sampled trace + 오류/고비용/저eval eligible run 100% sampling; 저장 payload는 `trace_policy_ref`/`redaction_policy_ref`/`retention_class`가 허용하는 redacted reference+ACL로 제한하는 4계층 trace redaction |
 | 멀티테넌시 | cross-tenant 데이터 누출 0 (테스트로 검증) |
 | 감사성 | 전 commit/approve/autonomy 변경 audit_log |
 | 이식성 | OKF/skill은 git diffable; 멀티 프로바이더 교체 가능 |
@@ -1302,7 +1453,11 @@ Eval rubric은 `task_success`, `correctness/factuality`, `groundedness/citation`
 - [ ] 모든 tool call은 `ToolPolicyGateway`를 통과하고 `ActionRiskTier R0~R4`, schema hash, actor/tenant policy, audit 결과를 기록한다.
 - [ ] `ActionRiskTier R3/R4`는 idempotency key, dry-run/preview, approval, audit, rollback/compensation 조건 없이는 실행되지 않는다.
 - [ ] Trust boundary가 강제된다. user input, retrieved doc, OKF 본문, tool output은 role/tenant/tool policy를 변경할 수 없다.
-- [ ] Trace는 default redaction, 정책 기반 sampling, 오류/고위험/고비용/저eval 100% 보존, payload reference ACL을 충족한다.
+- [ ] OKF/RAG context는 `trust_level`, `review_status`, `sensitivity`, `injection_policy`, `citation_ref`, freshness metadata를 가진다.
+- [ ] Data Classification decision 없이 LLM/Vision provider 호출, trace 저장, eval dataset 편입이 일어나지 않는다.
+- [ ] 직원 사진·근태·스케줄 데이터는 Employee Monitoring & Consent Policy를 통과한다.
+- [ ] Trace는 default redaction, 정책 기반 sampling, 오류/고위험/고비용/저eval eligible run 100% sampling, payload reference ACL을 충족한다. Raw confidential/restricted payload는 외부 trace/eval sink에 보존하지 않는다.
+- [ ] LangSmith/OTel observability readiness는 PLAN_28 readiness manifest에서 PLAN_29 blocking entries가 collected, non-`awaiting_impl`, non-skipped, passing일 때만 claim할 수 있다.
 - [ ] Quality readiness는 초기 gate를 통과해야 한다: offline `task_success >= 0.80`, high-risk factual/citation critical failure `0`, general citation failure `<= 0.05`, online user correction rate `<= 0.20` 및 7일 baseline 대비 `<= 2x`, fallback/degraded-mode rate `<= 0.15`. 값은 후속 `quality_gate_config`로 외부화하되 테스트 기본값은 이 표를 따른다.
 - [ ] Cross-tenant surface(DB, checkpointer, Storage, OKF/repo, search, cache/queue, trace/eval, credential, budget/quota)가 모두 침투 테스트를 통과한다.
 - [ ] 최소 runbook 2종이 존재한다: `security-incident`(PII/injection/trace redaction)와 `dependency-failure`(model/tool/provider 장애, approval queue 적체, quota 초과, rollback escalation).

@@ -7,24 +7,62 @@
 | 문서 | Phase 1 WBS + 주차별 To-Do-List (실행 계획 단일 진실원) |
 | 상태 | Planned — 착수 대기 |
 | 작성일 | 2026-06-17 |
-| 범위 | PLAN_01(기반)·02(드라이버)·03(EXE-01)·04(MON-03)·05(PEO-01)·05B(MON-02)·06(크로스커팅)·27(P0 runtime contract gate) |
+| 범위 | PLAN_01(기반)·02(드라이버)·03(EXE-01)·04(MON-03)·05(PEO-01)·05B(MON-02)·06(크로스커팅)·27(P0 runtime contract gate)·28(control-plane-ready kernel overlay)·29(LangSmith observability contract overlay) |
 | 회의 반영 | [PLAN_24](./PLAN_24_meeting_20260617.md) (가중치/L1·파킹통장·API primary+월 보조 크롤링·동의·테스트베드) |
 | 가정 | **개발 2 FTE(민수+태환)** + **비즈 1(동건, 비개발)**. 노력=이상 dev-day. 각 작업은 RED→GREEN→REFACTOR+품질게이트 포함. |
 
 > **MVP 4개** = EXE-01(매뉴얼인증) · PEO-01(스케줄러) · MON-02(순마진) · MON-03(지원금). 세무(MON-01)·마케팅(GRO)은 Phase 2.
 > 캘린더 재스케일: `주수 ≈ 총 critical-path / 개발 FTE`. 개발 1 FTE로 줄면 ~20주, 3으로 늘면 ~9주.
 
-## P0 실행 게이트 — PLAN_27 선행 보정
+## P0 실행 게이트 — PLAN_27/28/29 선행 보정
 
-Phase 1 capability 병렬 착수(W3/W4/W5/W6)는 **PLAN_27 Tasks 1-5 acceptance gates green** 이후에만 OPEN한다.
+Phase 1 capability 병렬 착수(W3/W4/W5/W6)는 **PLAN_27 Tasks 0-5 acceptance gates green** 및 **PLAN_28 authority/readiness contract 반영** 이후에만 OPEN한다.
 
+- Task 0: canonical runtime contract parity(`RuntimeIdentity`·`PolicySnapshot`·`ToolDecision`·OKF/RAG context).
 - Task 1: durable run state machine + HITL resume nonce/CAS.
 - Task 2: all-tool `ToolPolicyGateway` syscall boundary.
 - Task 3: approval/outbox atomicity.
 - Task 4: `ModelGatewayPort` privacy decision + `PolicySnapshot`.
 - Task 5: C5 backend-mediated GUC/JWT boundary consistency.
+- Task 6: async identity handoff, outbox/review/eval/cron replay refs, `PolicySnapshotRef`.
+- Task 7: subagent/VFS/memory/budget/failure contracts.
+- PLAN_28: static registry vocabulary, readiness manifest schema, data-classification path, eval refs, OKF/RAG metadata vocabulary, Phase 1/Phase 2 control-plane boundary.
+- PLAN_29: LangSmith/OTel sink topology, `ObservabilityEnvelope`, redaction-before-export, retention/purge, eval dataset privacy, cost/SLO/readiness observability entries.
 
-`PLAN_27`은 선택 overlay가 아니라 `PLAN_01/06/25`의 P0 correction gate다. W1.1 포트 계약과 W7.6 readiness gate는 이 보정이 반영되지 않으면 통과할 수 없다.
+Gate split:
+- **Capability-start gate**: capability implementation may start after PLAN_27 Tasks 0-5 are contract-green and PLAN_28 authority/readiness contract text is reflected.
+- **Agentic/async capability-start gate**: any capability path using subagents, VFS/memory promotion, async review/eval jobs, outbox dispatch, or budget sharing must additionally wait for PLAN_27 Tasks 6-7 contracts to be present in SPEC/PLAN/ports/tests.
+- **Release gate**: production release remains blocked until PLAN_27 Tasks 0-7 are green and the PLAN_28 readiness manifest marks all blocking entries collected, non-`awaiting_impl`, non-skipped, passing, and `release_claim_allowed=true`.
+
+### capability별 실행 표면 매핑 [PLAN_31 T6-F8]
+
+> Lethal Trifecta(①민감데이터+②저신뢰입력+③외부통신) 기준 sandbox 역할 분류. Phase 1 실행 시 아래 표를 `PolicySnapshot` seed 및 egress allowlist 설계 근거로 사용한다.
+
+| Capability | 실행 표면 유형 | Trifecta ③ 외부통신 | Phase 1 sandbox 역할 | Phase 2 검토 |
+|---|---|---|---|---|
+| **MON-02** 순마진 계산기 | pure tool loop (외부 I/O 없음) | 해당 없음 | 격리 불필요 — 결정적 계산 전용, 외부 egress 0 | - |
+| **PEO-01** AI 스케줄러 | tool loop (법제처 OKF 조회, notify_send) | 제한적 (OKF read-only + 인앱 알림) | egress: `OKFPort`(read)·`NotifyPort`(인앱 R2만). 카카오 알림톡(R3)은 HITL L2 확정 후에만 | Phase 2: 카카오 외부발송 경로 allowlist 재검토 |
+| **EXE-01** 매뉴얼 인증 | tool loop + Vision LLM | Vision API 호출 (`ModelGatewayPort`) | `provider_allowlist` 적용, `ToolPolicyGateway` egress DENY-by-default. Phase 1 = network-egress 제한 sandbox 역할 | Phase 2: microVM 격리 검토 (Lethal Trifecta ①③ 동시 보유) |
+| **MON-03** 지원금 헌터 | tool loop + LLM 초안 + 외부 API 수집 | 외부 fetch (기업마당·K-Startup·소진공 등) | `provider_allowlist` = `["bizinfo.go.kr","k-startup.or.kr",…]` 명시, 허용 외 DENY 테스트 필수. Phase 1 = network-egress 제한 sandbox 역할 | Phase 2: microVM 격리 검토 (Lethal Trifecta ①②③ 전부 보유) |
+
+> ⚠️ EXE-01·MON-03은 Phase 1에서 `ToolPolicyGateway` + `provider_allowlist`로 egress를 코드 레벨에서 강제한다(HTTP_PROXY 의존 금지). Phase 2 microVM 전환 여부는 Phase 1 파일럿 결과 및 PLAN_28 control-plane 성숙도에 따라 결정한다.
+
+`PLAN_27`은 선택 overlay가 아니라 `PLAN_01/06/25`의 P0 correction gate다. `PLAN_28`은 full control plane 구현이 아니라 control-plane-ready kernel overlay다. W1.1 포트 계약과 W7.6 readiness gate는 이 보정이 반영되지 않으면 통과할 수 없다.
+
+### P0 Gate Ledger
+
+| Gate | Evidence | Owner | Status |
+|---|---|---|---|
+| Task 0 canonical contract parity | SPEC/PLAN/ports/test fields match | 민수+태환 | Pending |
+| Task 1 durable state | runtime state machine RED/GREEN | 민수 | Pending |
+| Task 2 all-tool gateway | `test/security/test_tool_gateway_policy.py` | 태환 | Pending |
+| Task 3 approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` | 민수 | Pending |
+| Task 4 ModelGateway/PolicySnapshot | `test/security/test_model_gateway_privacy.py` + runtime contract tests | 태환 | Pending |
+| Task 5 C5 boundary | Phase 1 direct path disabled/fail-closed + PLAN_08 future JWT direct path split | 민수 | Pending |
+| Task 6 async identity/policy refs | outbox/review/eval/cron dispatch surfaces carry `PolicySnapshotRef` | 민수+태환 | Pending |
+| Task 7 subagent/budget/failure | subagent manifest, budget ledger, VFS promotion boundary, failure envelope | 태환 | Pending |
+| PLAN_28 control-plane-ready overlay | `PLAN_28`, `ReadinessManifest`, `docs/specs/data-classification.md`, W5/M2 gate split | 민수+태환 | Pending |
+| PLAN_29 observability overlay | `PLAN_29`, LangSmith/OTel sink contract, observability manifest entries, W7.2/W7.6/W12 evidence | 민수+태환 | Pending |
 
 ---
 
@@ -52,7 +90,7 @@ Phase 1 capability 병렬 착수(W3/W4/W5/W6)는 **PLAN_27 Tasks 1-5 acceptance 
 | W0.3 | 마케팅 기능 재정의 | 동건 | 익일 | PLAN_07 §8 / PLAN_24 갱신 |
 | W0.4 | 개인정보보호법 컨설팅(직원 동의·목적제한) | 동건(법무 소통) | 2주 | PLAN_06 PII 정책 입력 |
 | W0.5 | 세무사법 검토 + 세무 인력 섭외 | 동건(섭외/소통)+태환(AI 보조경계) | 2-3주 | **Phase 2(MON-01) 착수 게이트** |
-| W0.6 | Supabase 리전(국외이전)·LangSmith 프로젝트 셋업 | 민수 | 1주 | 개발 환경 |
+| W0.6 | Supabase 리전(국외이전)·LangSmith 프로젝트 셋업(PLAN_29: hosted/self-host/off mode, API key/RBAC, project naming, trace-off config) | 민수 | 1주 | 개발 환경 |
 
 > W0.4는 **W7(PII 매트릭스) 입력**, W0.5는 Phase 2 전제(이번 Phase 비차단), W0.2는 **W4(MON-03 기업마당 API/보조 크롤링) 입력**.
 
@@ -121,11 +159,11 @@ Phase 1 capability 병렬 착수(W3/W4/W5/W6)는 **PLAN_27 Tasks 1-5 acceptance 
 | ID | 작업(Phase) | 담당 | E |
 |---|---|---|---|
 | W7.1 | Data Classification & Privacy Matrix (**동의·목적제한** — W0.4 입력) | 민수(게이트)+동건(정책/약관) | 3 |
-| W7.2 | LLM Safety & Trace Redaction + prompt injection 회귀 + 필수 span catalog | **태환**(injection)+민수(trace 인프라) | 3 |
+| W7.2 | LLM Safety & Trace Redaction + prompt injection 회귀 + 필수 span catalog + PLAN_29 sink/exporter/redaction/purge contract | **태환**(injection)+민수(trace 인프라) | 3 |
 | W7.3 | Autonomy Guardrails (kill switch·금액cap·야간발송·shadow) | **태환** | 2 |
 | W7.4 | Eval→Promotion 루프 (Phase 1=scaffolding, quality readiness·version registry hook) | **태환** | 2 |
 | W7.5 | Cost Model (산식↔가격표 정합) | 민수(+동건 GTM 가격) | 2 |
-| W7.6 | **Production Readiness Tests (출시 게이트: run identity·Model/Tool Gateway·R3/R4·trace·runbook)** | 민수+태환(공동) | 3 |
+| W7.6 | **Production Readiness Tests (출시 게이트: run identity·Model/Tool Gateway·R3/R4·trace·LangSmith observability·quality/SLO/cost·runbook)** | 민수+태환(공동) | 3 |
 | | **소계** | | **15** |
 
 ### W8A. Phase 1 Presentation 최소 표면 (PLAN_23 Phase 1 subsection) · 👤 민수(웹)+태환(HITL/AgentOps DTO)
@@ -146,14 +184,14 @@ Phase 1 포함 범위는 위 네 항목으로 고정한다. **RN 앱, full Agent
 | W8.2 | 김태환 본인 점포 MVP 테스트 + 피드백 수렴 | 태환+동건(피드백) | 2 |
 | | **소계** | | **5** |
 
-**총 노력 ≈ 116 dev-day** (W1~W8 + W8A). critical path = W1(24) + PLAN_27 P0 gate → W2 일부 → 캡(W3~W6 병렬) + W8A 최소 Presentation → W7.6 게이트 → W8.
+**총 노력 ≈ 116 dev-day** (W1~W8 + W8A). critical path = W1(24) + PLAN_27/28/29 P0/P1 gate → W2 일부 → 캡(W3~W6 병렬) + W8A 최소 Presentation → W7.6 게이트 → W8.
 
 ---
 
 ## 2. 종속 그래프 (요약)
 
 ```
-W1.1 포트계약 + PLAN_27 Tasks 1-5 P0 gate ──┬────────┐
+W1.1 포트계약 + PLAN_27 Tasks 1-5 + PLAN_28 contract gate ──┬────────┐
    │           ▼                              ▼
    ▼      W2 드라이버(베이스→업로드/기업마당/…)   (계약 후 병렬 시작)
 W1.2 RLS                                       │
@@ -162,12 +200,12 @@ W1.4 Kernel/HITL ─── 기반 핵심 완료 ──────────�
 W1.5 RBAC                                       │
 W1.6 Outbox/Approval atomicity                  │
 W1.7 OKF ──────────────────────────────────────┘
-PLAN_27 P0 gate PASS ──────────────────────────┘
+PLAN_27/28/29 P0/P1 gate PASS ─────────────────┘
         │  (기반 + 각 드라이버 준비 후)
         ▼
    ┌────────┬────────┬────────┬────────┐
    ▼        ▼        ▼        ▼
- W3 EXE-01  W6 MON-02  W4 MON-03  W5 PEO-01   ← MVP 4개 병렬(capability gate OPEN)
+ W3 EXE-01  W6 MON-02  W4 MON-03  W5 PEO-01   ← MVP 4개 병렬(capability gate OPEN; async/subagent paths wait for Tasks 6-7 contracts)
    └────────┴────────┴────────┴────────┘
         │
         ▼
@@ -195,7 +233,7 @@ PLAN_27 P0 gate PASS ───────────────────�
 
 ### W1 (06/18~) — 킥오프 + 포트 계약
 - [ ] [민수+태환] W1.1 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`, 전원 unblock, 페어)
-- [ ] [민수] W0.6 Supabase 리전·LangSmith·deps 핀
+- [ ] [민수] W0.6 Supabase 리전·LangSmith·deps 핀 + PLAN_29 sink mode/env/RBAC/project naming 초안
 - [ ] [태환] AI 설계 선작업: agent graph/노드·eval 데이터셋 골격·Vision 체크리스트 프롬프트 초안
 - [ ] [동건] W0.3 마케팅 재정의(익일) / W0.1 삼쩜삼 / W0.2는 태환과 협업
 - 게이트: 도메인 외부 import 0, 포트 mypy 0, provider 직접 호출 0, tool gateway 우회 0
@@ -221,7 +259,7 @@ PLAN_27 P0 gate PASS ───────────────────�
 ### W5 — Outbox + OKF + 나머지 드라이버 → 기반 완료
 - [ ] [민수] W1.6 Outbox/idempotency + approval/outbox atomicity + W2.5 notify+stub
 - [ ] [태환] W1.7 OKF adapter + W2.4 법제처→OKF (민수: 소진공/기상청)
-- 게이트: idempotency 중복 0, OKF 포트 격리, **PLAN_27 Tasks 1-5 acceptance gates green** → **capability 병렬 gate OPEN**
+- 게이트: idempotency 중복 0, OKF 포트 격리, **PLAN_27 Tasks 0-5 acceptance gates green + PLAN_28 authority/readiness contract reflected** → **capability 병렬 gate OPEN**. Subagent/VFS/async eval/outbox/budget-sharing path는 PLAN_27 Tasks 6-7 contracts가 SPEC/PLAN/ports/tests에 present일 때만 OPEN.
 
 ### W6 — 캡 착수: MON-02(외부의존 0) + EXE-01
 - [ ] [민수] W6.1 마진 도메인 / W6.2 입력 + W3.2 캡처·무결성
@@ -256,8 +294,9 @@ PLAN_27 P0 gate PASS ───────────────────�
 - 게이트: 4개 캡 운영 루프 전부 닫힘
 
 ### W12 — 출시 게이트 (Production Readiness)
-- [ ] [민수+태환] W7.6 Readiness 통합 테스트 — cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·ModelGateway·ToolPolicyGateway·ActionRiskTier·필수 span·minimal runbook **전부 그린**
-- [ ] 보안 회귀(injection)·`pytest -m readiness`·`pytest -m security` 그린
+- [ ] [민수+태환] W7.6 Readiness 통합 테스트 — cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·ModelGateway·ToolPolicyGateway·ActionRiskTier·필수 span·quality readiness·SLO readiness·cost evidence·PLAN_29 observability entries·minimal runbook **전부 그린**
+- [ ] 보안 회귀(injection)·`pytest -m security` 그린. Readiness는 `pytest -m readiness` exit 0만으로 통과하지 않는다. PLAN_28 manifest self-check와 `pytest -m "readiness and not awaiting_impl"`가 W12 blocking evidence set을 수집하고 zero skip/pass해야 한다.
+- [ ] **[PLAN_31 T11-F6] Agent Kernel 배포 파이프라인** — `backend-tests.yml` CI의 마지막 step으로 `langgraph deploy` 실행을 추가한다. 배포 트리거 조건: `pytest -m "readiness and not awaiting_impl"` zero-skip 통과 + PLAN_28 readiness manifest self-check green(blocking entries 전부 collected·non-`awaiting_impl`·non-skipped·passing·`release_claim_allowed=true`). 배포 후 헬스체크(kernel liveness endpoint 200 확인) 필수. ⚠️ `langgraph deploy`의 실제 명령 인자·secret 키 이름은 공식 LangSmith/LangGraph Cloud docs 캐싱(discovery-only)이 필요하다 — 이 문서에 하드코딩하지 않는다.
 - 게이트: **출시 게이트 통과 = 머지 허용**
 
 ### W13 — 테스트베드 파일럿 + 버퍼
@@ -272,10 +311,10 @@ PLAN_27 P0 gate PASS ───────────────────�
 | MS | 시점 | 정의 |
 |---|---|---|
 | M1 포트 계약 확정 | W1말 | capability·드라이버 의존 표면 동결 |
-| M2 기반 완료 | W5말 | RLS·Kernel·RBAC·Outbox·OKF + PLAN_27 Tasks 1-5, capability gate OPEN |
+| M2 기반 완료 | W5말 | RLS·Kernel·RBAC·Outbox·OKF + PLAN_27 Tasks 0-5 + PLAN_28 contract reflection, capability gate OPEN. Agentic/async capability path는 PLAN_27 Tasks 6-7 contract presence 필요 |
 | M3 첫 캡 완료(MON-02) | W8말 | 외부의존 0 빠른 win |
 | M4 MVP 4개 완료 | W11말 | EXE-01·MON-02·MON-03·PEO-01 루프 닫힘 |
-| M5 출시 게이트 통과 | W12말 | Readiness 전 항목 그린 |
+| M5 출시 게이트 통과 | W12말 | Readiness 전 항목 그린. Blocking manifest entries are collected, non-`awaiting_impl`, non-skipped, passing, and release-claim allowed |
 | M6 파일럿 라이브 | W13말 | 서리단·청솔로 실사용 |
 
 ---
@@ -296,7 +335,7 @@ PLAN_27 P0 gate PASS ───────────────────�
 ## 6. Notes
 - 각 `Wx.y`는 해당 PLAN의 Phase와 1:1 — 상세 RED/GREEN/게이트는 원 PLAN 참조(단일 진실원).
 - 회의 반영 항목(가중치/L1·파킹통장·API primary+월 보조 크롤링·동의·테스트베드)은 [PLAN_24](./PLAN_24_meeting_20260617.md)에서 추적.
-- PLAN_26/27 AgentOps/runtime 항목은 기존 W1/W2/W7/W12의 계약·게이트와 W8A 최소 Presentation 표면으로 흡수했다.
+- PLAN_26/27/28/29 AgentOps/runtime/observability 항목은 기존 W1/W2/W7/W12의 계약·게이트와 W8A 최소 Presentation 표면으로 흡수했다. Full AgentOps registry/quota/control-plane UI/API는 Phase 2 유지다.
 - 캘린더는 추정치 — 실제 속도(velocity) 2주 측정 후 W2 말에 재보정 권장.
 
 ---

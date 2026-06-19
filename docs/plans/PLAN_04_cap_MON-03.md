@@ -2,9 +2,14 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: In Progress · **Started**: 2026-06-14 · **Last Updated**: 2026-06-14
+**Status**: Accepted · Awaiting Impl · Blocked until PLAN_27/28 gates · **Started**: 2026-06-14 · **Last Updated**: 2026-06-18
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반), PLAN_02(기업마당·notify)
 **SPEC**: §9.4 (MON-03) · 운영루프 §6.3 · 리서치 v2.0 §10.1 · **MVP 1순위**(공개 API)
+
+**Required before implementation**
+- PLAN_27 Tasks 0-5 contract-green and PLAN_28 authority/readiness contract reflected.
+- Any async/outbox/eval/subagent/VFS path in this capability must wait for PLAN_27 Tasks 6-7 contract presence in SPEC/PLAN/ports/tests.
+- Production release still waits for PLAN_27 Tasks 0-7 and readiness manifest green.
 
 ---
 
@@ -32,6 +37,15 @@
 | Infrastructure | 기업마당/K-Startup 어댑터(PLAN_02), `grants_catalog`·`grant_applications` repo(RLS, 전역 카탈로그는 tenant_id NULL), cron, notify |
 
 **Key**: `grants_catalog`는 전역 공용 가능(`tenant_id NULL`, RLS `tenant_or_global`), `grant_applications`는 테넌트 소유. 초안 생성은 LLM이나 **제출 경로 자체를 코드에 두지 않음**(T3 구조적 차단).
+
+**PLAN_31 반영 — MON-03 Cron 유형 분류** `[PLAN_31 T11-F5]`
+
+| Cron | 유형 | 동작 | 운영 원칙 |
+|---|---|---|---|
+| Bizinfo/K-Startup daily 수집 | **Stateful cron** | 이전 수집 timestamp를 checkpoint에 carry → 신규·변경·만료 공고만 delta ingest | 전체 재수집 대신 delta만 처리하여 API 쿼터·중복 적재 방지 |
+| 지자체/소진공 monthly supplemental crawl | **Stateless cron** | 매월 독립적으로 전체 crawl 수행(이전 상태 불필요) | 소량·저빈도이므로 checkpoint 불필요 |
+
+> 운영 원칙: 완료된 cron job이 더 이상 필요 없어지면 즉시 삭제한다("다 쓴 cron 삭제"). 비활성 cron이 남으면 불필요한 API 호출·비용·오탐이 발생할 수 있다.
 
 **Source registry**
 
@@ -72,8 +86,23 @@ If all sources are stale beyond TTL or `confidence < threshold`, `grant_draft is
 - [ ] `test/integration/test_grant_ingest.py`: `grant_api_fetch` → `GrantCatalog` 적재(전역 tenant_id NULL), `source_url·공고ID·추출일` 저장, 중복 공고 idempotent
 #### GREEN
 - [ ] `src/application/use_cases/ingest_grants.py`(**Bizinfo daily primary + K-Startup daily secondary + 지자체/소진공 monthly supplemental crawl**), 보조 소스 coverage 부족 시 low-confidence 표시
+- [ ] (선택) 소스별 수집 subagent가 결과를 `vfs_root/sources/{id}.json`에 기록 → orchestrator reduce 단계에서 교차검증하는 VFS shared workpaper 패턴 적용 검토 `[PLAN_31 T3-F7]`
+
+##### PLAN_31 반영 — 소스유형→OKFSearchResult 기본값 매핑 `[PLAN_31 T5-F4]`
+> 각 수집 노드가 `OKFSearchResult`를 구성할 때 아래 기본값을 적용한다. 어휘는 PLAN_28 §7 `allow/sanitize/quarantine/block` 정본.
+
+| Source | source_type | trust_level | injection_policy | stale(TTL 내) |
+|---|---|---|---|---|
+| Bizinfo API (primary) | `official_api` | `official` | `allow` | `False` |
+| K-Startup API (secondary) | `driver_normalized` | `curated` | `allow` | `False` |
+| 지자체/소진공 crawl (supplemental) | `driver_normalized` | `curated` 이하 | `sanitize` 또는 `quarantine` | TTL 짧게 설정 |
+
+- crawl 소스는 비정형 HTML 파싱 결과이므로 `injection_policy='sanitize'`를 기본으로 하고, LLM 추출 신뢰도가 threshold 미달이면 `quarantine`으로 강등한다.
+- `injection_policy='block'`은 수집 자체를 차단하므로 MON-03에서는 사용하지 않는다(대신 `grant_draft blocked` + degraded-mode 추천으로 처리).
+
 #### Quality Gate
 - [ ] 적재·중복방지·메타 저장 통과, API source freshness TTL 준수, 보조 크롤링은 **월 1회**
+- [ ] Bizinfo/K-Startup fetch 노드 및 crawl 노드에 **per-source fetch timeout** 설정이 존재하고, timeout 초과 시 `stale cache` 또는 `degraded-mode` 분기가 작동함을 검증 `[PLAN_31 T1-F8]`
 
 ### Phase 3: 매칭 + 신청서 초안 (L1)
 #### RED

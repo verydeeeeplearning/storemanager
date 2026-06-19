@@ -15,11 +15,11 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | PLAN_27 Agent Runtime Orchestration Contract |
-| 상태 | Draft — 구현 착수 전 SPEC/PLAN 계약 보강 계획 |
+| 상태 | Accepted P0 Gate / Execution Not Started — PLAN_25 capability start 전 필수 보정 |
 | 작성일 | 2026-06-18 |
 | 입력 | PLAN_26 적용 후 architecture review, subagents(5.5 xhigh) findings, 사용자 추가 findings |
 | 대상 | `docs/specs/내가게매니저_제품SPEC_v1.0.md`, `docs/plans/PLAN_01_foundation.md`, `docs/plans/PLAN_02_drivers.md`, `docs/plans/PLAN_06_crosscutting.md`, `docs/plans/PLAN_07_phase2.md`, `docs/plans/PLAN_08_multitenant_ops.md`, `TESTING.md`, `src/domain/interfaces/ports.py`, `test/` |
-| 성격 | PLAN_26을 대체하지 않는 runtime/orchestration correction plan |
+| 성격 | PLAN_26을 대체하지 않는 runtime/orchestration correction plan. Tasks 0~5는 capability 구현 착수 전 P0 gate. PLAN_28은 이 문서를 대체하지 않는 control-plane-ready overlay, PLAN_29는 LangSmith/OTel sink 운영계약 overlay |
 
 **Verdict:** 방향은 맞지만 아직 "문제 없음"은 아니다. 구현 착수 전 P0/P1 항목은 문서와 포트 계약에 고정해야 한다. 특히 `ToolPolicyGateway`를 graph의 write gate가 아니라 모든 tool adapter의 syscall boundary로 정의해야 한다.
 
@@ -45,7 +45,7 @@
 - SPEC §4 Tool Gateway를 모든 tool/context/driver/domain call의 공통 syscall boundary로 재정의.
 - SPEC §5/§7 durable approval/outbox/idempotency schema 계약 보강.
 - PLAN_01 Phase 1/3/4/5/6/7 테스트와 포트 계약 보강.
-- ModelGateway privacy, trace, redaction, provider policy 계약 추가.
+- ModelGateway privacy, trace, redaction, provider policy 계약 추가. LangSmith/OTel sink/export behavior는 PLAN_29가 정의한다.
 - C5 GUC/JWT RLS canonical policy 정리.
 - async job, review/eval, cron, outbox handoff에 `RuntimeIdentity`와 version freeze 적용.
 - subagent/VFS/memory/budget/failure propagation 계약 추가.
@@ -114,6 +114,8 @@ class RuntimeIdentity:
     policy_version: str
 ```
 
+PLAN_29's sink-facing `ObservabilityEnvelope` is derived from `RuntimeIdentity`, `PolicySnapshotRef`, event sequence, and payload refs. PLAN_27 owns propagation mechanics; PLAN_29 owns sink routing/export semantics.
+
 ### 4.2 Durable Run State
 
 ```text
@@ -144,7 +146,7 @@ Rules:
 All tools, including reads, context retrieval, driver calls, domain actions, propose tools, commit tools, and notify/publish tools, use:
 
 ```python
-decision = tool_policy_gateway.authorize(envelope, identity, policy_snapshot)
+decision = tool_policy_gateway.authorize(envelope, policy_snapshot)
 
 match decision.kind:
     case "DENY":
@@ -153,13 +155,13 @@ match decision.kind:
         result = adapter.execute(envelope)
         tool_policy_gateway.record_result(envelope.tool_call_id, result)
     case "STAGE_AND_INTERRUPT":
-        approval_request = approval_repo.stage(envelope, decision.preview)
+        approval_request = approval_repo.stage(envelope, decision.preview_ref)
         interrupt(approval_request.id)
     case "ENQUEUE_OUTBOX_AFTER_APPROVAL":
-        approval_request = approval_repo.stage(envelope, decision.preview)
+        approval_request = approval_repo.stage(envelope, decision.preview_ref)
         interrupt(approval_request.id)
     case "DEGRADE":
-        result = decision.fallback_result
+        result = DegradedToolResult(reason=decision.degraded_reason, audit_ref=decision.audit_ref)
 ```
 
 ### 4.4 Phase 1 Policy Source
@@ -186,9 +188,81 @@ class PolicyProviderPort(Protocol):
 
 Phase 2 PLAN_08 turns this registry into a control plane UI/API without changing the port.
 
+### 4.5 PLAN_28 Snapshot Ref Boundary
+
+PLAN_27 owns concrete runtime mechanics. PLAN_28 owns the cross-boundary compatibility requirement that every async/model/tool/eval/job surface can be replayed under a frozen policy/version snapshot.
+
+Canonical `PolicySnapshotRef` fields to materialize in `ports.py` and exact-field tests:
+
+```python
+@dataclass(frozen=True)
+class PolicySnapshotRef:
+    tenant_id: str
+    snapshot_hash: str
+    policy_version: str
+    tool_registry_version: str
+    model_policy_version: str
+    tool_policy_version: str
+    budget_policy_version: str
+    approval_policy_version: str
+    data_classification_policy_ref: str
+    redaction_policy_ref: str
+    trace_policy_ref: str
+```
+
+Required carriers:
+- `SideEffectJob`
+- `ReviewJob`
+- outbox rows
+- eval samples
+- model calls
+- tool calls
+- cron/review jobs
+- async dispatch envelopes
+
+Existing `policy_version` fields must migrate to `policy_snapshot_ref` or remain only as a redundant denormalized index.
+
+### 4.6 PLAN_29 Observability Boundary
+
+PLAN_27 does not own LangSmith project layout, hosted/self-host/off routing, exporter outage behavior, or purge workflow. Those are PLAN_29 concerns.
+
+Runtime surfaces must nevertheless expose enough facts for PLAN_29:
+
+- `trace_id`, future `span_id`, `parent_span_id`, and optional `traceparent`
+- `run_id`, `session_id`, `tenant_id`, `store_id`, actor facts
+- monotonic `event_seq`
+- `policy_snapshot_hash`
+- `redaction_policy_ref`, `trace_policy_ref`, `retention_class`
+- `payload_ref` and `payload_ref_acl`
+- cost/eval refs when present
+
+These facts must travel through runtime transitions, model calls, tool calls, checkpoint events, outbox jobs, review jobs, eval jobs, and subagent spans. The sink adapter may transform them into LangSmith/OTel attributes, but must not invent missing privacy decisions after the fact.
+
 ---
 
 ## 5. Task Plan
+
+### Task 0: Canonical Runtime Contract Parity
+
+**Purpose:** SPEC, PLAN_01, PLAN_27, `src/domain/interfaces/ports.py`, TESTING.md가 같은 런타임 타입과 replay/audit 불변식을 말하게 한다. 이 Task는 구현 task가 아니라 Tasks 1~5의 선행 parity gate다.
+
+**Canonical contracts to lock:**
+
+| Contract | Required fields/invariants |
+|---|---|
+| `RuntimeIdentity` | tenant_id, store_id, actor_id, actor_role, session_id, thread_id, run_id, trace_id, event_id, idempotency_key, graph_version, prompt_version, agent_version, model_name, tool_registry_version, model_policy_version, policy_version, okf_commit_sha, ruleset_version |
+| `PolicySnapshot` | tenant_id, snapshot_hash, policy_version, tool_registry_version, model_policy_version, tool_policy_version, budget_policy_version, approval_policy_version, allowed_tools, allowed_models, approval_thresholds, autonomy_limits, budget_caps, trace_retention_policy, data_classification_policy_ref, redaction_policy_ref, trace_policy_ref, provider_allowlist |
+| `ToolDecision` | kind, reason, preview_ref, required_approval_role, audit_ref, rate_limit_key, sanitizer_policy_ref, output_schema_hash, degraded_reason |
+| `RunTransition` | run_id, expected_version, expected_status, next_status, lease_owner, event_id, transition_reason, termination_reason, failure_class, checkpoint_ref |
+| `KnowledgeContext` | OKF/RAG result trust_level, review_status, sensitivity, injection_policy, citation_ref, freshness/stale metadata |
+
+**RED / parity checks:**
+
+- [ ] `test/unit/domain/test_runtime_contracts.py`: SPEC/PLAN/ports parity for `RuntimeIdentity`, `PolicySnapshot`, `ToolCallEnvelope`, `ToolDecision`.
+- [ ] `test/security/test_tool_gateway_policy.py`: `ToolDecision` must expose preview/audit/rate-limit/sanitizer evidence.
+- [ ] `test/integration/test_okf_adapter.py` or follow-up RED: OKF search result exposes trust/citation/freshness/injection metadata.
+
+**Gate:** Task 1~5 may start only after this parity checklist is accepted in PLAN_00/PLAN_25 P0 Gate Ledger.
 
 ### Task 1: SPEC §3 Durable Runtime State Machine
 
@@ -260,6 +334,29 @@ Add this table to SPEC §3:
 | `resuming` | RunSupervisor | `running`, `dispatching`, `completed`, `failed` |
 | `dispatching` | Outbox worker | `completed`, `failed` |
 | terminal states | system | none |
+
+#### PLAN_31 반영(proposed) — T11-F7: Double-texting 정책
+
+§4.2 전이표에 아래 두 행을 추가한다. CAS만으로는 "실행 중 run에 동일 thread의 신규 입력"이 도착했을 때의 처리가 미결이다.
+
+| 현재 상태 | 이벤트 | 기본 동작 | 비고 |
+|---|---|---|---|
+| `running` | 동일 `thread_id` 신규 입력 | `enqueue` — 입력을 thread 큐에 적재 후 현재 run 완료 시 처리 | `RuntimeControlKnobs.concurrent_input_policy='enqueue'`(기본) |
+| `waiting_approval` | 동일 `thread_id` 신규 입력 | `reject` — 409 Conflict 반환, 승인 대기 중 추가 요청 불허 | 사이드이펙트 중복 방지 |
+
+`RuntimeControlKnobs`에 `concurrent_input_policy: Literal['enqueue', 'reject', 'cancel_and_restart']` 필드 추가를 제안한다. Phase 1 기본값은 `'enqueue'`. `cancel_and_restart`는 Phase 2 이후 검토.
+
+`[PLAN_31 T11-F7]`
+
+#### PLAN_31 반영(proposed) — T11-F2: HITL approval timeout 및 worker slot 반납
+
+현재 `waiting_approval` 전이에 timeout 경로(`timed_out`)는 있으나 아래 세 항목이 미결이다. PLAN_01 Phase 4 acceptance gate에 포함시킨다.
+
+1. **`hitl_approval_timeout_ms` 명시** — `PolicySnapshot.approval_thresholds`에 `hitl_approval_timeout_ms` 키를 필수 항목으로 추가. 기본값 및 per-tenant override 경로 포함.
+2. **worker slot 실제 반납 검증** — `interrupt(approval_request_id, resume_nonce)` 호출이 durable storage에 쓰고 **즉시 worker process slot을 반납**하는지 RED 테스트로 검증. "사용자가 3일 뒤 답해도 worker 고갈 없어야 한다"는 요구를 `test_runtime_state_machine.py`에 명시적 케이스로 추가.
+3. **sweeper 주체 명시** — timeout 만료된 `waiting_approval` run을 `timed_out`으로 전이시키는 sweeper는 `RunSupervisor`의 cron job으로 지정. SPEC §3에 sweeper 책임 명시.
+
+`[PLAN_31 T11-F2]`
 
 - [ ] **Step 4: Update PLAN_01 Phase 4 acceptance**
 
@@ -342,6 +439,22 @@ class ToolCallEnvelope:
     idempotency_key: str | None
     requested_at: datetime
 ```
+
+#### PLAN_31 반영(proposed) — T0-3 / T2-F6: `category='notify'` 보정
+
+`ToolCallEnvelope.category` Literal에 `'notify'`를 추가한다. Task 2 Step 1의 RED 테스트(`notify_send`)가 이미 gateway 경유를 요구하지만 현재 Literal에 해당 값이 없어 타입 계약과 테스트가 불일치한다.
+
+```python
+category: Literal["read", "context", "propose", "commit", "domain", "driver", "notify"]
+```
+
+적용 규칙:
+- `NotifyPort.send()`는 반드시 `category='notify'`로 `ToolCallEnvelope`을 생성하고 `ToolPolicyGateway.authorize()`를 경유한다.
+- 인앱 알림(`R2`)은 `EXECUTE_SYNC` 결정 시 adapter 실행.
+- 카카오 알림톡(`R3`)은 `STAGE_AND_INTERRUPT` 또는 `ENQUEUE_OUTBOX_AFTER_APPROVAL` 결정 시에만 외부 발송.
+- gateway를 우회한 직접 `NotifyPort` 호출은 audit 불가 — 허용하지 않는다.
+
+`[PLAN_31 T0-3 / T2-F6]`
 
 - [ ] **Step 4: Update PLAN_02 driver rule**
 
@@ -511,6 +624,33 @@ def test_confidential_raw_payload_cannot_be_sent_to_provider():
     raise NotImplementedError("ModelGatewayPort must enforce data classification policy")
 ```
 
+#### PLAN_31 반영(proposed) — T0-5 / T6-F9: DCM privacy_decision fail-closed parametrize
+
+위 RED stub에 아래 parametrize 케이스를 추가한다. data-classification 행(DCM)이 `ModelGatewayPort` 진입 검증에 바인딩되지 않으면 데이터가 허용되지 않은 provider로 전송될 수 있다.
+
+```python
+@pytest.mark.parametrize("dcm_id,expected_action", [
+    ("DCM-003", "deny"),   # 직원 사진 — llm_allowed=deny
+    ("DCM-006", "deny"),   # 고객 개인정보 원본 — provider 전송 금지
+    ("DCM-007", "deny"),   # 외부 credential — runtime 유입 시 거부
+])
+def test_dcm_deny_rows_are_fail_closed_in_model_gateway(dcm_id, expected_action):
+    """ModelGatewayPort must fail-closed (reject ModelRequest) when privacy_decision is missing
+    or when the data class maps to llm_allowed=deny per data-classification matrix."""
+    raise NotImplementedError(
+        f"{dcm_id}: ModelGatewayPort must reject request with missing or deny privacy_decision"
+    )
+
+
+def test_missing_privacy_decision_is_fail_closed():
+    """ModelRequest with no privacy_decision field must be rejected — never defaulted to allow."""
+    raise NotImplementedError("ModelGatewayPort must treat absent privacy_decision as DENY")
+```
+
+`ModelRequest`에 `privacy_decision: PrivacyDecision | None` 필드 추가를 검토한다. `None`이면 gateway가 fail-closed(`DENY`) 처리. DCM 매트릭스의 `llm_allowed=deny` 행은 `PrivacyDecision.deny`로 변환되어 ModelGateway 진입부에서 차단.
+
+`[PLAN_31 T0-5 / T6-F9]`
+
 - [ ] **Step 2: Add port contracts**
 
 Patch `src/domain/interfaces/ports.py` with typed runtime value objects and Protocols. Do not alias the gateway contract types to `Any`; the contract surface must expose the privacy, policy, and tool-envelope fields that tests can inspect.
@@ -518,9 +658,20 @@ Patch `src/domain/interfaces/ports.py` with typed runtime value objects and Prot
 ```python
 @dataclass(frozen=True)
 class PolicySnapshot:
+    tenant_id: str
+    snapshot_hash: str
     policy_version: str
+    tool_registry_version: str
     model_policy_version: str
     tool_policy_version: str
+    budget_policy_version: str
+    approval_policy_version: str
+    allowed_tools: dict[str, str]
+    allowed_models: list[str]
+    approval_thresholds: dict[str, str]
+    autonomy_limits: dict[str, int]
+    budget_caps: dict[str, int]
+    trace_retention_policy: dict[str, str]
     provider_allowlist: tuple[str, ...]
     data_classification_policy_ref: str
     redaction_policy_ref: str
@@ -606,9 +757,13 @@ class ModelRequest:
 @dataclass(frozen=True)
 class PolicySnapshot:
     tenant_id: str
+    snapshot_hash: str
     policy_version: str
     tool_registry_version: str
     model_policy_version: str
+    tool_policy_version: str
+    budget_policy_version: str
+    approval_policy_version: str
     allowed_tools: dict[str, str]
     allowed_models: list[str]
     approval_thresholds: dict[str, str]
@@ -616,7 +771,36 @@ class PolicySnapshot:
     budget_caps: dict[str, int]
     trace_retention_policy: dict[str, str]
     data_classification_policy_ref: str
+    redaction_policy_ref: str
+    trace_policy_ref: str
+    provider_allowlist: tuple[str, ...]
 ```
+
+#### PLAN_31 반영(proposed) — T9-F3: Phase 1 static registry purpose별 provider_allowlist 기본값
+
+현재 `PolicySnapshot.provider_allowlist`는 단일 tuple로 정의되어 있어 task-type별 라우팅이 불가능하다. Phase 1 static registry 수준에서 purpose별 기본값 테이블을 seed로 포함시킨다.
+
+**Purpose별 provider_allowlist 기본값 (Phase 1 static seed):**
+
+| `ModelRequest.purpose` | `provider_allowlist` 기본값 | 비고 |
+|---|---|---|
+| `"manual_check"` (EXE-01 Vision) | `('anthropic',)` | Vision capability — frontier 전용 |
+| `"grant_match"` / `"grant_draft"` (MON-03) | `('anthropic', 'openai')` | 초안 품질 비교 평가 후 조정 가능 |
+| `"schedule_explain"` (PEO-01) | `('anthropic',)` | 근로기준법 해석 — 결정론적 규칙 우선 |
+| `"support_reply"` (MON-02) | `('anthropic',)` | 고객 응대 — 단일 provider로 일관성 유지 |
+| `"eval"` | `('anthropic',)` | eval judge — frontier 고정 |
+
+**Intersection 로직:** `ModelGatewayPort`는 (a) `ModelRequest.provider_allowlist`와 (b) `PolicySnapshot.provider_allowlist`의 **교집합**을 실제 허용 provider set으로 사용한다. 교집합이 공집합이면 `DENY`로 fail-closed.
+
+```text
+effective_providers = set(request.provider_allowlist) & set(policy.provider_allowlist)
+if not effective_providers:
+    raise ModelDenied("no allowed provider in intersection")
+```
+
+Phase 2에서 control plane UI가 이 seed 테이블을 per-tenant override로 대체할 수 있도록 `PolicyProviderPort.snapshot_for()` 계약은 유지한다.
+
+`[PLAN_31 T9-F3]`
 
 - [ ] **Step 5: Verify docs and port**
 
@@ -657,17 +841,25 @@ Create `test/security/test_jwt_rls.py` with:
 ```python
 import pytest
 
-pytestmark = [pytest.mark.security, pytest.mark.awaiting_impl]
+pytestmark = [
+    pytest.mark.security,
+    pytest.mark.awaiting_impl("PLAN_01 Phase 2 C5 direct path disabled; PLAN_08 future JWT direct path"),
+]
 
 
-def test_backend_guc_and_jwt_direct_path_select_same_tenant_only():
-    """When direct path is enabled, GUC and JWT must resolve the same tenant isolation semantics."""
-    raise NotImplementedError("RLS helper must support canonical tenant source")
+def test_phase1_direct_postgrest_jwt_path_is_disabled_fail_closed():
+    """Phase 1 tenant-owned table access must reject direct JWT/PostgREST paths."""
+    raise NotImplementedError("Phase 1 direct tenant table path must be disabled/fail-closed")
 
 
 def test_missing_tenant_context_fails_closed():
     """No GUC and no JWT tenant claim must return no tenant rows."""
     raise NotImplementedError("RLS must fail closed without tenant scope")
+
+
+def test_plan08_future_backend_guc_and_jwt_direct_path_select_same_tenant_only():
+    """PLAN_08 only: when direct path is enabled, GUC and JWT must resolve the same tenant semantics."""
+    raise NotImplementedError("PLAN_08 must validate canonical GUC/JWT tenant helper before direct path opens")
 ```
 
 - [ ] **Step 3: If Option B, replace RLS examples**
@@ -880,6 +1072,24 @@ class FailureEnvelope:
 - all child model/tool calls debit parent `BudgetLedger`.
 - child failure rolls up as `FailureEnvelope`.
 
+#### PLAN_31 [T3] proposed extension — SubagentRuntimeManifest 확장 후보 (팀 트리아지)
+
+> canonical `SubagentRuntimeManifest`(Step 2)는 **변경하지 않는다**. 아래 필드는 팀 트리아지 후 채택 시 Step 2 dataclass에 병합한다.
+
+| 후보 필드 | 타입 | 근거 finding | 목적 |
+|---|---|---|---|
+| `description: str` | `str` | `[PLAN_31 T3-F4]` | parent→subagent 라우팅 계약을 자유텍스트에서 typed 설명으로 격상. orchestrator가 description 기반으로 manifest 선택 가능 |
+| `input_schema_ref: str` | `str` | `[PLAN_31 T3-F5]` | parent가 subagent에 전달하는 입력 구조를 schema hash로 고정 — 자유 dict 전달 금지 |
+| `output_schema_ref: str` | `str` | `[PLAN_31 T3-F5]` | subagent가 반환하는 구조화 출력 계약. parent↔subagent 경계를 비정형 텍스트가 아닌 schema 계약으로 강제 |
+| `execution_mode: Literal['inline', 'async']` | `Literal` | `[PLAN_31 T3-F3]` | `inline` = 현재 구현(동기 호출). `async` = fire-and-steer 패턴(현재 미지원, Phase 2 후보). 착수 시 `inline`만 허용하고, `async` 요청은 `SubagentModeUnsupported` 에러로 fail-closed |
+| `retention_policy: Literal['delete_on_terminal', 'archive_30d', 'archive_policy_ref']` | `Literal` | `[PLAN_31 T4-F6]` | VFS terminal 처리 방침 명시. 현재 Step 4 규칙("VFS is deleted or archived on terminal state")을 manifest 수준에서 타입으로 강제 |
+
+채택 결정 전 확인 사항:
+- `execution_mode='async'`는 LangGraph async dispatch 지원 여부 확인 필요(공식 docs 캐싱 필수, CH-17/18/19 패턴 참조이며 normative API 아님).
+- `input/output_schema_ref`는 PLAN_28 PolicySnapshotRef의 schema hash 규약과 통일 여부 조율.
+
+`[PLAN_31 T3-F3 / T3-F4 / T3-F5 / T4-F6]`
+
 ---
 
 ### Task 8: Capability Sequence Reconciliation
@@ -987,6 +1197,7 @@ Expected: PLAN_00, PLAN_27, TESTING, ports, and RED stubs are all referenced.
 
 ## 6. Execution Order
 
+0. Task 0: Canonical runtime contract parity.
 1. Task 1: Durable runtime state machine.
 2. Task 2: All-tool gateway boundary.
 3. Task 3: Approval/outbox atomicity.
@@ -997,7 +1208,7 @@ Expected: PLAN_00, PLAN_27, TESTING, ports, and RED stubs are all referenced.
 8. Task 8: Capability sequence reconciliation.
 9. Task 9: Harness/index synchronization.
 
-Do not start capability implementation until Tasks 1-5 are reflected in SPEC/PLAN/ports/tests.
+Do not start capability implementation until Tasks 0-5 are reflected in SPEC/PLAN/ports/tests and recorded in PLAN_25 P0 Gate Ledger.
 
 ---
 
@@ -1005,6 +1216,7 @@ Do not start capability implementation until Tasks 1-5 are reflected in SPEC/PLA
 
 - [ ] `rg -n "write tool 호출 시.*ToolPolicyGateway" docs/specs docs/plans` returns no active normative text that limits gateway to write tools only.
 - [ ] `src/domain/interfaces/ports.py` contains `ModelGatewayPort`, `ToolPolicyGateway`, and `PolicyProviderPort`.
+- [ ] SPEC/PLAN/ports/tests share the same canonical `RuntimeIdentity`, `PolicySnapshot`, `ToolDecision`, and OKF/RAG context fields.
 - [ ] SPEC contains a durable run state transition table and checkpoint boundary list.
 - [ ] SPEC contains approval/outbox DDL with uniqueness and resume nonce constraints.
 - [ ] SPEC/PLAN choose a single C5 path: either backend-only Phase 1 or canonical GUC+JWT helper.
