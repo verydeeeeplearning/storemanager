@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,8 @@ _DB_TABLES = (
     "pending_writes", "autonomy_state", "grants_catalog",
     "labor_calcs", "grant_applications", "reviews", "review_replies", "campaigns",
     "orders", "forecasts", "locations", "sessions", "messages", "audit_log",
+    "driver_calls", "outbox", "graph_resumes", "approval_requests",
+    "graph_checkpoints", "graph_runs",
     "tenants",
 )
 
@@ -108,6 +111,32 @@ def scope_a() -> Any:
     from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
     return GucTenantScope(DB_TENANT_A)
+
+
+@pytest.fixture
+def outbox_service(app_conn_factory: Callable[[], Any]) -> Any:
+    from src.infrastructure.outbox.worker import OutboxService
+
+    return OutboxService(app_conn_factory)
+
+
+@pytest.fixture
+def make_approval(pg_admin: Any) -> Callable[..., str]:
+    """pending approval_requests 1행 시딩 → id 반환."""
+
+    def _make(tenant_id: str, *, idem: str, run_id: str | None = None) -> str:
+        appr_id = str(uuid.uuid4())
+        pg_admin.execute(
+            "INSERT INTO approval_requests(id, tenant_id, run_id, tool_call_id, "
+            "requester_actor_id, required_role, action_risk_tier, target_kind, target_id, "
+            "action_hash, preview_hash, idempotency_key, status) "
+            "VALUES (%s,%s,%s,%s,%s,'tenant','R3','okf',%s,'h','p',%s,'pending')",
+            (appr_id, tenant_id, run_id or str(uuid.uuid4()), str(uuid.uuid4()),
+             str(uuid.uuid4()), f"target-{appr_id}", idem),
+        )
+        return appr_id
+
+    return _make
 
 
 @pytest.fixture
