@@ -17,7 +17,7 @@
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
 
-**현재 상태(2026-06-19)**: 구현 0% — `src/`엔 `ports.py`(계약)만, RED 스텁 약 165개.
+**현재 상태(2026-06-19)**: **PLAN_01 Phase 1(W1.1 도메인 코어) 구현 완료** — `src/domain/{errors,value_objects,entities}` + 기존 `ports.py`. 엔티티 8 + VO 5 + write-path 상태머신, 도메인 단위테스트 42 green(커버리지 99%), `pytest -m "not awaiting_impl"` green, 도메인 외부 import 0·mypy 0. 잔여 RED 스텁(~165개)은 Phase 2~7 / 타 PLAN. **포트 계약 *동결*(freeze)은 민수+태환 페어 사인오프 대기**.
 
 **다음 순서**:
 1. **Sprint 0 (M1 선결)** — `PLAN_31 §8 Tier 0.5` 잔여 계약(~18종)을 `ports.py`에 반영 + 계약테스트(`test/unit/domain/test_runtime_contracts.py`). §8.1 canonical 먼저, §8.2는 해당 PLAN 어휘 확정 후.
@@ -244,7 +244,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 > 초반(W1~W5) 태환은 기반 기여(커널·OKF)가 적은 주에 **AI 설계 선작업**(agent graph·eval 프레임·프롬프트·룰/guardrail 설계)을 당겨 밸런싱.
 
 ### W1 (06/18~) — 킥오프 + 포트 계약
-- [ ] [민수+태환] W1.1 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`, 전원 unblock, 페어)
+- [~] [민수+태환] W1.1 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`, 전원 unblock, 페어) — ✅ 도메인 코어 구현 완료(엔티티 8·VO 5·write-path, 42 green/99%, PLAN_01 Phase 1). 포트 계약은 `ports.py`+parity 테스트 green이나 **페어 동결 사인오프 대기**
 - [ ] [민수] W0.6 Supabase 리전·LangSmith·deps 핀 + PLAN_29 sink mode/env/RBAC/project naming 초안
 - [ ] [태환] AI 설계 선작업: agent graph/노드·eval 데이터셋 골격·Vision 체크리스트 프롬프트 초안
 - [ ] [동건] W0.3 마케팅 재정의(익일) / W0.1 삼쩜삼 / W0.2는 태환과 협업

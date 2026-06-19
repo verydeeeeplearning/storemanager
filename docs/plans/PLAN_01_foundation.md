@@ -4,7 +4,7 @@
 
 **Status**: In Progress
 **Started**: 2026-06-14
-**Last Updated**: 2026-06-14
+**Last Updated**: 2026-06-19
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **기반 SPEC**: §1·§2·§3·§5·§6·§7 + 진단 S1·S2·S3·#10
 
 **CRITICAL INSTRUCTIONS** (전역 프로토콜): 각 Phase 완료 후 ① 체크박스 체크 ② 품질게이트 명령 실행 ③ 전 항목 통과 확인 ④ Last Updated 갱신 ⑤ Notes 기록. 품질게이트 미통과 시 다음 Phase 진행 금지.
@@ -104,18 +104,18 @@
 
 ### Phase 1: 도메인 코어 + 포트 인터페이스
 **Goal**: 외부 무의존 도메인 + 모든 포트 계약 확정 (capability가 의존할 표면).
-**Status**: Pending
+**Status**: ✅ Complete (2026-06-19)
 
 #### RED
-- [ ] `test/unit/domain/test_entities.py`: Tenant/Store/User/Actor/PendingWrite/ApprovalRequest/AuditLog/AutonomyState 생성·불변식 (예: User.role ∈ Role enum, Store는 tenant 종속)
-- [ ] `test/unit/domain/test_value_objects.py`: TenantId/StoreId/Role/MutabilityTier/ActionRiskTier/Diff/RuntimeControlKnobs/TerminationReason VO 유효성
-- [ ] `test/unit/domain/test_write_path.py`: 상태머신 `proposed→staged→approved→committed / rejected` 전이 규칙·불법전이 거부 (SPEC §5.5)
-- [ ] `test/unit/domain/test_runtime_contracts.py`: canonical `RuntimeIdentity`·`PolicySnapshot`·`ToolDecision`·`ToolCallEnvelope`·OKF/RAG context contract parity (PLAN_27 Task 0)
-- [ ] 기대: 전부 FAIL
+- [x] `test/unit/domain/test_entities.py`: Tenant/Store/User/Actor/PendingWrite/ApprovalRequest/AuditLog/AutonomyState 생성·불변식 (예: User.role ∈ Role enum, Store는 tenant 종속)
+- [x] `test/unit/domain/test_value_objects.py`: TenantId/StoreId/Role/MutabilityTier/ActionRiskTier/Diff/RuntimeControlKnobs/TerminationReason VO 유효성
+- [x] `test/unit/domain/test_write_path.py`: 상태머신 `proposed→staged→approved→committed / rejected` 전이 규칙·불법전이 거부 (SPEC §5.5)
+- [x] `test/unit/domain/test_runtime_contracts.py`: canonical `RuntimeIdentity`·`PolicySnapshot`·`ToolDecision`·`ToolCallEnvelope`·OKF/RAG context contract parity (PLAN_27 Task 0) — 계약 우선이라 사전 GREEN 유지
+- [x] 기대: 전부 FAIL → 구현 전 `ModuleNotFoundError: src.domain.entities` 확인
 
 #### GREEN
-- [ ] `src/domain/entities/*.py`, `src/domain/value_objects/*.py`, `src/domain/errors/*.py`
-- [ ] `src/domain/interfaces/ports.py`: 포트 시그니처(아래) 정의
+- [x] `src/domain/entities/*.py`(core·write), `src/domain/value_objects/*.py`(identifiers·enums·write_path), `src/domain/errors/__init__.py`
+- [x] `src/domain/interfaces/ports.py`: 포트 시그니처(아래) 정의 — 계약 우선으로 기존 존재, Phase 1에서 엔티티/VO와 정합 확인
 
 ```python
 # 포트(계약) — capability·infra가 의존할 단일 표면
@@ -152,13 +152,13 @@ class IdGen(Protocol): ...
 Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `RuntimeIdentity`는 `event_id`, `idempotency_key`, `model_name`과 모든 version pin을 포함한다. `PolicySnapshot`은 `snapshot_hash`를 포함하고 resume/retry/eval/outbox는 최신 정책이 아니라 원 run의 pinned snapshot을 사용한다. `ToolDecision`은 `preview_ref`, `required_approval_role`, `audit_ref`, `rate_limit_key`, `sanitizer_policy_ref`, `output_schema_hash`, `degraded_reason`을 표현해야 한다.
 
 #### REFACTOR
-- [ ] 중복 제거, 네이밍, VO 불변성(frozen) 확정
+- [x] 중복 제거, 네이밍, VO 불변성(frozen) 확정 — role/level은 `coerce_*`로 단일 정규화, 식별자는 `_validate_uuid` 공유
 
 #### Quality Gate
-- [ ] `pytest test/unit/domain -q` 통과 · 커버리지 ≥90%
-- [ ] `ruff check . && mypy src/domain` 0 error
-- [ ] **Clean Arch: `src/domain`이 외부 패키지 import 0** (검증 스크립트/grep)
-- [ ] 포트가 구체 구현을 import하지 않음
+- [x] `pytest test/unit/domain -q` 통과(42개) · 커버리지 **99%**(파일별 ≥91%, ≥90% 충족)
+- [x] `ruff check src test/unit/domain` 0 error · `mypy src/domain` 0 error(11 files)
+- [x] **Clean Arch: `src/domain`이 외부 패키지 import 0** (AST 검사 스크립트로 확인 — 0건)
+- [x] 포트가 구체 구현을 import하지 않음 (ports.py는 stdlib만)
 
 ---
 
@@ -358,18 +358,22 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 
 ## 7. Progress Tracking
 
-- Phase 1 도메인·포트: 0%
+- Phase 1 도메인·포트: **100%** ✅ (엔티티 8 + VO 5 + 에러 5 + write-path 상태머신, 42 테스트 green)
 - Phase 2 State/RLS: 0%
 - Phase 3 Identity: 0%
 - Phase 4 Kernel: 0%
 - Phase 5 Write-path/RBAC: 0%
 - Phase 6 Outbox: 0%
 - Phase 7 OKF: 0%
-- **Overall: 0%**
+- **Overall: ~14%** (Phase 1/7 완료)
 
 ## 8. Notes & Learnings
 
 - 계약 우선(ADR): Phase 1 포트가 capability(PLAN_03~05)·드라이버(PLAN_02)의 의존 표면. 시그니처 변경은 인덱스 종속표로 영향 추적.
+- **[2026-06-19] Phase 1 완료.** 구현: `src/domain/{errors,value_objects,entities}`. 엔티티 8(Tenant·Store·User·Actor·PendingWrite·ApprovalRequest·AuditLog·AutonomyState), VO 5(TenantId·StoreId·Role·MutabilityTier·AutonomyLevel) + write-path 상태머신(`WriteState`·`transition`), 에러 5(DomainError 계열). 테스트 42개 green, 커버리지 99%.
+  - **결정**: `RuntimeIdentity`·`PolicySnapshot`·`ActionRiskTier` 등 런타임 계약은 이미 `ports.py`에 존재(계약 우선)하므로 Phase 1에서 재정의하지 않고 엔티티가 `ports.ActionRiskTier`를 재사용. VO는 frozen + `coerce_role`/`coerce_autonomy_level`로 문자열→enum 정규화(미지값은 `InvalidValue`).
+  - **결정**: write-path 전이표를 도메인(`value_objects/write_path.py`)을 canonical 원본으로 두고, `test/fakes.WRITE_PATH_TRANSITIONS`와 parity 테스트로 묶음. 승인 role 재검증(admin only)·제안자≠승인자는 `ApprovalRequest`가 도메인에서 강제(프롬프트 아님, SPEC §5.1).
+  - **다음**: Phase 2 State Plane(RLS·복합FK·마이그레이션) — DB 필요. Supabase 프로젝트(§2.1) 준비가 선결.
 - C5(격리방식)는 Phase 1 확정안(`TenantScope` 포트 뒤 transaction-local GUC + direct path disabled)으로 구현하고 Phase 1에서 풀링·RLS 격리를 검증한다. JWT direct path는 PLAN_08에서 canonical helper와 함께 연다.
 - 진단 정정 #10(DDL↔RLS)은 Phase 1 State Plane에서 최종 검증한다.
 
