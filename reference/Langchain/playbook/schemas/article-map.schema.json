@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "article_path": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "id": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "slug": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "source_status": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "url": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "slug",
+    "title",
+    "url",
+    "source_status",
+    "article_path"
+  ],
+  "title": "Article Map Row",
+  "type": "object"
+}

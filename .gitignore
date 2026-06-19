@@ -33,3 +33,30 @@ venv/
 .env
 .env.local
 .env.*.local
+
+# MkDocs handbook learning site build output
+site/
+
+# === Vendored reference mirrors / scrape artifacts (local-only, not for clone) ===
+# 참조용 큐레이션만 track: reference/Langchain/playbook/ (playbook + handbook), reference/google-open-knowledge-format/
+
+# LangChain 공식 docs 전체 미러 — vendored ~971MB. clone 불필요(공식 API 검증은 context7 MCP/WebFetch 라이브로).
+reference/langchain-ecosystem/
+
+# LangChain scrape 산출물 — playbook/만 track, scrape 중간물은 제외
+reference/Langchain/articles/
+reference/Langchain/raw_html/
+reference/Langchain/logs/
+reference/Langchain/manifest.jsonl
+reference/Langchain/all-urls.txt
+reference/Langchain/articles.csv
+reference/Langchain/scrape-summary.json
+reference/Langchain/sitemap-urls.json
+reference/Langchain/verification-report.md
+reference/Langchain/tools/
+
+# k-skill vendored 복사본 — Store OS 미채택(PLAN_02 진단), venv 포함 오류 트래킹
+reference/k-skill/
+
+# Hermes Agent 문서 미러 — 두 하네스 대상 아님(AGENTS.md 명시)
+reference/hermes-agent/
