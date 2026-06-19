@@ -90,6 +90,8 @@ class TokenBudget:
     max_input_tokens: int
     max_output_tokens: int
     max_cost_krw: int
+    # PLAN_31 §8.2 [T9-F2]: soft-cap alerting 임계(%). None이면 soft-cap 미설정.
+    warning_threshold_pct: int | None = None
 
 
 @dataclass(frozen=True)
@@ -214,6 +216,8 @@ class ModelRequest:
     payload_refs: tuple[str, ...] = ()
     privacy_decision: PrivacyDecision | None = None
     raw_payload: Mapping[str, Any] = field(default_factory=dict)
+    # PLAN_31 §8.2 [T4-F8]: 프롬프트 캐시 프로파일. Phase 2 활용, 기본 none(현행 동작).
+    cache_profile: Literal["full", "prefix_only", "none"] = "none"
 
 
 class ModelDecision(StrEnum):

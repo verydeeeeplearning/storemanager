@@ -80,7 +80,15 @@ def test_runtime_value_objects_are_real_types():
         "payload_refs",
         "privacy_decision",
         "raw_payload",
+        # PLAN_31 §8.2 [T4-F8]: 프롬프트 캐시 프로파일(Phase 2 활용, 기본 none)
+        "cache_profile",
     })
+    # cache_profile은 typed Literal admission
+    assert set(get_args(get_type_hints(ports.ModelRequest)["cache_profile"])) == {
+        "full",
+        "prefix_only",
+        "none",
+    }
     _assert_exact_fields(ports.ToolCallEnvelope, {
         "tool_call_id",
         "identity",
@@ -458,6 +466,16 @@ def test_eval_contracts_match_plan_11_section_8():
     assert get_type_hints(ports.PromotionProposal)["policy_snapshot_ref"] is ports.PolicySnapshotRef
     # RollbackTarget은 이 eval 묶음에 포함되지 않는다 (PLAN_28 §6 — PLAN_27 Task 6~7 관리)
     assert not hasattr(ports, "RollbackTarget")
+
+
+def test_token_budget_soft_cap_field():
+    """PLAN_31 §8.2 [T9-F2]: soft/hard cap 분리 — warning_threshold_pct(soft-cap alerting)."""
+    _assert_exact_fields(ports.TokenBudget, {
+        "max_input_tokens",
+        "max_output_tokens",
+        "max_cost_krw",
+        "warning_threshold_pct",
+    })
 
 
 def test_model_usage_typeddict_replaces_placeholder():
