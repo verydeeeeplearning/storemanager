@@ -26,10 +26,20 @@ class CrossTenantAccess(DomainError):
     """테넌트 격리 위반 (SPEC §7.2)."""
 
 
+class SubagentPolicyError(PermissionDenied):
+    """Subagent 격리 계약 위반 — leaf 권한 캡/write tool/allowlist 위반 (PLAN_01 P4)."""
+
+
+class BudgetExhausted(DomainError):
+    """run/subagent budget 소진 — 부모 한도를 넘는 child 사용량 등 (PLAN_01 P4)."""
+
+
 __all__ = [
     "DomainError",
     "InvalidValue",
     "IllegalTransition",
     "PermissionDenied",
     "CrossTenantAccess",
+    "SubagentPolicyError",
+    "BudgetExhausted",
 ]
