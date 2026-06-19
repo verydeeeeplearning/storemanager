@@ -46,6 +46,7 @@ def test_runtime_contract_names_exist():
         "EvalRubricRegistry",
         "RetryPolicy",
         "TimeoutPolicy",
+        "RunTransition",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
 
@@ -501,6 +502,26 @@ def test_eval_contracts_match_plan_11_section_8():
     assert get_type_hints(ports.PromotionProposal)["policy_snapshot_ref"] is ports.PolicySnapshotRef
     # RollbackTarget은 이 eval 묶음에 포함되지 않는다 (PLAN_28 §6 — PLAN_27 Task 6~7 관리)
     assert not hasattr(ports, "RollbackTarget")
+
+
+def test_run_transition_matches_plan_27_task_0():
+    """PLAN_27 Task 0 §256: durable run 전이는 CAS(expected_version/status)로만 수행.
+
+    terminal immutable, worker-owned transition은 lease_owner 보유.
+    """
+    assert is_dataclass(ports.RunTransition)
+    _assert_exact_fields(ports.RunTransition, {
+        "run_id",
+        "expected_version",
+        "expected_status",
+        "next_status",
+        "lease_owner",
+        "event_id",
+        "transition_reason",
+        "termination_reason",
+        "failure_class",
+        "checkpoint_ref",
+    })
 
 
 def test_token_budget_soft_cap_field():
