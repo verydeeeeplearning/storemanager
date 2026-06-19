@@ -115,6 +115,11 @@ class RuntimeIdentity:
     policy_version: str
     okf_commit_sha: str
     ruleset_version: str
+    # PLAN_31 §8.2 [T10-F3·T11-F4], SPEC §5.5.1: agent 인가 유형.
+    # on_behalf_of=테넌트 채널 대리(예: 카카오 알림톡), platform_service_account=고정 credential
+    # 서비스 계정(예: 기업마당·K-Startup 정부 API). 후자가 R3+ 위험 action 시 HITL 의무.
+    auth_type: Literal["on_behalf_of", "platform_service_account"] = "on_behalf_of"
+    caller_actor_id: str | None = None
 
 
 @dataclass(frozen=True)

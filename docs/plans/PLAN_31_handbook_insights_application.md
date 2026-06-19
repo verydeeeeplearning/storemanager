@@ -339,7 +339,7 @@ PLAN_31을 작성한 직후 같은 날 실행으로 Tier 0 계약 + Tier 1/2 문
 ### 8.2 Needs design decision — 어휘/필드 확정 후 materialize
 | 계약 | 결정 필요 사항 | 반영 PLAN | finding |
 |---|---|---|---|
-| ⏸️ `RuntimeIdentity.auth_type: Literal['on_behalf_of','platform_service_account']` + `caller_actor_id` **(보류 — PLAN_08이 `caller_actor_id` 계약 소유; 어휘는 SPEC §5.5.1 확정. 중심계약 churn 회피 위해 PLAN_08/사용자 승인 시 materialize)** | 인가 유형 필드 확정 | PLAN_08·PLAN_01 P3 | T10-F3·T11-F4 |
+| ✅ `RuntimeIdentity.auth_type: Literal['on_behalf_of','platform_service_account']` + `caller_actor_id` **(materialize 완료 2026-06-19, 사용자 승인 — defaulted on_behalf_of/None, SPEC §3.0.1·PLAN_27 §4.1 동기화. 구현 상세는 PLAN_08)** | 인가 유형 필드 확정 | PLAN_08·PLAN_01 P3 | T10-F3·T11-F4 |
 | ✅ `SideEffectJob.compensation_ref: str \| None` + 역순 보상 경로 **(materialize 완료 2026-06-19)** | 보상 계약 | PLAN_01 P6 | T1-F2 |
 | ✅ `RuntimeControlKnobs`: 구조화 `RetryPolicy`/`TimeoutPolicy`, `idle_timeout_ms`, `hitl_approval_timeout_ms`, `concurrent_input_policy` **(materialize 완료 2026-06-19)** — `RetryPolicy`(retry_on=transient `failure_class`만, 기본 `("provider_error","timeout")`)·`TimeoutPolicy`(wall_clock/per_tool/idle/hitl_approval)·`concurrent_input_policy: Literal['enqueue','reject','interrupt']=enqueue`. timeout 2종은 flat에서 TimeoutPolicy로 이동. | retry_on predicate·timeout 분리·double-texting 기본값 | PLAN_01 P4·PLAN_27 Task 1 | T1-F1·F8·T11-F2·F7 |
 | ✅ `ModelResult.usage` → TypedDict(input_tokens·output_tokens·model_name·latency_ms·estimated_cost_krw) **(materialize 완료 2026-06-19 — `ModelUsage` TypedDict)** | ~~현재 `dict[str,Any]` placeholder~~ 해소 | PLAN_27 Task 4 | T9-F5 |
