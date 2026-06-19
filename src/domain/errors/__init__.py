@@ -34,6 +34,13 @@ class BudgetExhausted(DomainError):
     """run/subagent budget 소진 — 부모 한도를 넘는 child 사용량 등 (PLAN_01 P4)."""
 
 
+class DriverError(DomainError):
+    """외부 드라이버 장애 격리 — timeout/5xx/egress 위반/raw secret 등 (PLAN_02 · SPEC §14).
+
+    capability는 이 예외를 catch해 graph를 멈추지 않고 degrade한다(stale 캐시 등).
+    """
+
+
 __all__ = [
     "DomainError",
     "InvalidValue",
@@ -42,4 +49,5 @@ __all__ = [
     "CrossTenantAccess",
     "SubagentPolicyError",
     "BudgetExhausted",
+    "DriverError",
 ]
