@@ -10,4 +10,5 @@ mypy>=1.11
 #   langsmith
 #   fastapi
 #   supabase  (또는 asyncpg)
+psycopg[binary]>=3.2   # PLAN_01 Phase 2 State Plane (Postgres RLS, 동기 — StateRepository 포트)
 #   pydantic
