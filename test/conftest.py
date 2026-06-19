@@ -97,6 +97,20 @@ def pg_repo(app_conn_factory: Callable[[], Any]) -> Any:
 
 
 @pytest.fixture
+def run_store(app_conn_factory: Callable[[], Any]) -> Any:
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+
+    return PostgresRunStateStore(app_conn_factory)
+
+
+@pytest.fixture
+def scope_a() -> Any:
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    return GucTenantScope(DB_TENANT_A)
+
+
+@pytest.fixture
 def seed_tenants(pg_admin: Any) -> dict[str, str]:
     """테넌트 A/B + store A/B + sales 각 1행 시딩(superuser, RLS 우회)."""
     pg_admin.execute(
