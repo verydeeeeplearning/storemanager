@@ -1,20 +1,33 @@
-"""GUC(app.tenant_id) 미설정 시 0행
+"""GUC(app.tenant_id) 미설정 시 0행 + service-role 경로는 명시 scope 강제.
 
 PLAN: PLAN_01 Phase 2 · 진단 D-4
-수용 기준:
-  - GUC(app.tenant_id) 미설정 시 0행
-  - service-role 경로는 명시 scope 강제 + audit
-
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
+GREEN: 로컬 Postgres(Docker) + RLS fail-closed. DB 미가용 시 conftest가 skip.
 """
 import pytest
+from src.infrastructure.persistence.tenant_scope import (
+    NoTenantScope,
+    ServiceRoleScope,
+)
 
-pytestmark = [
-    pytest.mark.security,
-    pytest.mark.awaiting_impl("PLAN_01 Phase 2 · 진단 D-4"),
-]
+pytestmark = [pytest.mark.security]
 
 
-def test_cross_tenant_guc_and_service_role():
-    # TODO(GREEN): GUC 없음 → 0행; worker service-role 명시 scope 주입
-    raise AssertionError("RED 스텁 — PLAN_01 Phase 2 · 진단 D-4 구현 후 활성")
+def test_no_guc_returns_zero_rows(seed_tenants, pg_repo):
+    # GUC 미설정 → current_setting('app.tenant_id', true)=NULL → RLS fail-closed(0행).
+    rows = pg_repo.query("sales", {}, NoTenantScope())
+    assert rows == []
+
+
+def test_service_role_requires_explicit_scope():
+    # worker(RLS 우회) 경로는 명시 tenant_id가 필수 — 누락 시 fail-closed.
+    with pytest.raises(ValueError):
+        ServiceRoleScope("")
+
+
+def test_service_role_injects_scope_and_audits(seed_tenants, pg_repo):
+    scope = ServiceRoleScope(seed_tenants["tenant_a"])
+    rows = pg_repo.query("sales", {}, scope)
+    # 명시 scope 술어로 자기 테넌트만 (RLS 우회 가정 하에서도 격리).
+    assert all(str(r["tenant_id"]) == seed_tenants["tenant_a"] for r in rows)
+    # audit 기록됨.
+    assert scope.audit and scope.audit[-1]["tenant_id"] == seed_tenants["tenant_a"]

@@ -1,0 +1,106 @@
+-- PLAN_01 Phase 2 · SPEC §7.1 — State Plane 핵심 DDL.
+-- 테넌시 불변식(MUST): 모든 테넌트 소유 테이블은 tenant_id uuid NOT NULL을 직접 컬럼으로 보유한다.
+-- store_id 보유 테이블은 (tenant_id, store_id) 복합 FK로 "그 매장이 그 테넌트 소속"을 DB가 강제한다.
+-- 이를 위해 stores에 UNIQUE (tenant_id, id)를 둔다.
+
+CREATE TABLE tenants (
+  id uuid PRIMARY KEY,
+  name text,
+  plan text,
+  status text,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE stores (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  name text,
+  biz_type text,
+  region text,
+  UNIQUE (tenant_id, id)                 -- 복합 FK 대상키
+);
+
+CREATE TABLE users (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NULL,
+  role text NOT NULL,
+  channel_ids jsonb DEFAULT '{}',
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+                                         -- store_id NULL(본사 사용자)이면 MATCH SIMPLE로 미검증
+);
+
+CREATE TABLE manual_checks (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  manual_id text,
+  submitted_by uuid,
+  photo_object_path text,
+  captured_at timestamptz NOT NULL,
+  received_at timestamptz NOT NULL DEFAULT now(),
+  content_sha256 text,
+  status text,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE shifts (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  user_id uuid,
+  start_at timestamptz,
+  end_at timestamptz,
+  role text,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE sales (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  sold_at timestamptz,
+  menu_id text,
+  qty int,
+  amount numeric,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE pending_writes (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NULL,                   -- NULL = platform 전역 자산(MutabilityTier T0/T1)
+  kind text,
+  target text,
+  diff jsonb,
+  proposer text,
+  rationale text,
+  status text DEFAULT 'staged',
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE autonomy_state (
+  tenant_id uuid NOT NULL,
+  capability text,
+  level int,
+  PRIMARY KEY (tenant_id, capability)
+);
+
+CREATE TABLE telemetry (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid,
+  capability text,
+  metric text,
+  value numeric,
+  ts timestamptz
+);
+
+-- 전역(platform) 행을 허용하는 카탈로그성 테이블 (tenant_id NULL = 전역).
+CREATE TABLE grants_catalog (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NULL,
+  source text,
+  biz_type text,
+  region text,
+  deadline timestamptz
+);

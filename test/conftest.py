@@ -2,11 +2,117 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import os
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
 
 import pytest
 
 from test.fakes import FakeActor, InMemoryApprovalGate, InMemoryStateRepository
+
+# ───────────────────────── Phase 2 State Plane (Postgres/RLS) DB fixtures ─────────────────────────
+# 로컬 Postgres(Docker) 대상. 미가용 시 graceful skip — DB 없는 CI/머신에서도 나머지 suite는 green.
+_ADMIN_DSN = os.environ.get(
+    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
+)
+_APP_DSN = os.environ.get(
+    "STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos"
+)
+_MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
+_DB_TABLES = (
+    "telemetry", "sales", "shifts", "manual_checks", "users", "stores",
+    "pending_writes", "autonomy_state", "grants_catalog", "tenants",
+)
+
+DB_TENANT_A = "11111111-1111-1111-1111-111111111111"
+DB_TENANT_B = "22222222-2222-2222-2222-222222222222"
+DB_STORE_A = "aaaaaaaa-1111-1111-1111-111111111111"
+DB_STORE_B = "bbbbbbbb-2222-2222-2222-222222222222"
+
+
+def _pg_available() -> bool:
+    try:
+        import psycopg
+
+        with psycopg.connect(_ADMIN_DSN, connect_timeout=2) as conn:
+            conn.execute("SELECT 1")
+        return True
+    except Exception:
+        return False
+
+
+@pytest.fixture(scope="session")
+def pg_migrated() -> bool:
+    if not _pg_available():
+        pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+    import psycopg
+
+    with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+        conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+        for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+            conn.execute(sql_file.read_text(encoding="utf-8"))
+    return True
+
+
+@pytest.fixture
+def clean_db(pg_migrated: bool) -> bool:
+    """각 DB 테스트 전 테넌트 테이블 truncate (테스트 간 격리)."""
+    import psycopg
+
+    with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+        conn.execute(f"TRUNCATE {', '.join(_DB_TABLES)} RESTART IDENTITY CASCADE")
+    return True
+
+
+@pytest.fixture
+def pg_admin(clean_db: bool) -> Iterator[Any]:
+    """superuser 커넥션 — 시딩용(RLS 우회)."""
+    import psycopg
+    from psycopg.rows import dict_row
+
+    with psycopg.connect(_ADMIN_DSN, row_factory=dict_row, autocommit=True) as conn:
+        yield conn
+
+
+@pytest.fixture
+def app_conn_factory(clean_db: bool) -> Callable[[], Any]:
+    """`app` role(NOBYPASSRLS) 커넥션 팩토리 — repo가 사용."""
+    import psycopg
+
+    def _factory() -> Any:
+        return psycopg.connect(_APP_DSN)
+
+    return _factory
+
+
+@pytest.fixture
+def pg_repo(app_conn_factory: Callable[[], Any]) -> Any:
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+
+    return PostgresStateRepository(app_conn_factory)
+
+
+@pytest.fixture
+def seed_tenants(pg_admin: Any) -> dict[str, str]:
+    """테넌트 A/B + store A/B + sales 각 1행 시딩(superuser, RLS 우회)."""
+    pg_admin.execute(
+        "INSERT INTO tenants(id, name) VALUES (%s, 'A'), (%s, 'B')",
+        (DB_TENANT_A, DB_TENANT_B),
+    )
+    pg_admin.execute(
+        "INSERT INTO stores(id, tenant_id, name) VALUES (%s, %s, 'A1'), (%s, %s, 'B1')",
+        (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
+    )
+    pg_admin.execute(
+        "INSERT INTO sales(id, tenant_id, store_id, amount) "
+        "VALUES (gen_random_uuid(), %s, %s, 100), (gen_random_uuid(), %s, %s, 200)",
+        (DB_TENANT_A, DB_STORE_A, DB_TENANT_B, DB_STORE_B),
+    )
+    return {
+        "tenant_a": DB_TENANT_A, "tenant_b": DB_TENANT_B,
+        "store_a": DB_STORE_A, "store_b": DB_STORE_B,
+    }
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
