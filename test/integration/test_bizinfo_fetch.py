@@ -1,16 +1,60 @@
 """Bizinfo fetch integration contract.
 
 PLAN: PLAN_02 Phase 3 · PLAN_04 MON-03
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
+GREEN: BizinfoDriver가 BaseDriver+HttpxTransport로 crtfcKey(credential_ref) 호출·JSON·
+페이지네이션·일 한도를 처리한다. httpx.MockTransport로 네트워크/라이브 키 없이 검증.
 """
-
+import httpx
 import pytest
+from src.domain.errors import DriverError
+from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
+from src.infrastructure.drivers.bizinfo import BizinfoDriver
 
-pytestmark = [
-    pytest.mark.integration,
-    pytest.mark.awaiting_impl("PLAN_02 Bizinfo fetch"),
-]
+pytestmark = [pytest.mark.integration]
+
+
+def _item(pid: str, name: str) -> dict:
+    return {
+        "pblancId": pid, "pblancNm": name, "polyBizSecd": "금융",
+        "jrsdInsttNm": "중기부", "reqstBeginEndDe": "20260101 ~ 20260131",
+        "pblancUrl": f"/detail/{pid}",
+    }
+
+
+def _handler(request: httpx.Request) -> httpx.Response:
+    page = request.url.params.get("pageIndex")
+    if page == "1":
+        body = {"totalCount": 3, "items": [_item("P1", "사업1"), _item("P2", "사업2")]}
+    else:
+        body = {"totalCount": 3, "items": [_item("P3", "사업3")]}
+    return httpx.Response(200, json=body)
+
+
+def _driver(quota: int = 100) -> BizinfoDriver:
+    client = httpx.Client(transport=httpx.MockTransport(_handler))
+    base = BaseDriver(transport=HttpxTransport(client=client), sleeper=lambda _s: None)
+    return BizinfoDriver(base=base, daily_quota=quota)
 
 
 def test_bizinfo_fetch_uses_crtfc_key_pagination_and_daily_quota():
-    raise AssertionError("RED 스텁 — Bizinfo fetch 구현 후 활성")
+    driver = _driver()
+    grants = driver.fetch_all(credential_ref="cred://bizinfo/crtfcKey", rows=2)
+    # 페이지네이션으로 전체 3건 수집.
+    assert len(grants) == 3
+    assert [g.external_id for g in grants] == ["P1", "P2", "P3"]
+    assert all(g.tenant_id is None for g in grants)  # 전역 카탈로그
+    assert grants[0].detail_url == "https://www.bizinfo.go.kr/detail/P1"
+    assert driver.calls_today == 2  # 2 페이지
+
+    # 일 한도 초과 → DriverError(운영계정 한도 보호).
+    limited = _driver(quota=1)
+    limited.fetch_page(credential_ref="cred://bizinfo/crtfcKey", page=1, rows=2)
+    with pytest.raises(DriverError):
+        limited.fetch_page(credential_ref="cred://bizinfo/crtfcKey", page=2, rows=2)
+
+
+def test_bizinfo_fetch_rejects_raw_crtfc_key():
+    # crtfcKey를 raw secret으로 넣으면 BaseDriver가 거부(credential_ref 불변식).
+    driver = _driver()
+    with pytest.raises(DriverError):
+        driver.fetch_page(credential_ref="RAW-SECRET-KEY", page=1, rows=2)
