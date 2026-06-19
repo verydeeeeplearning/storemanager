@@ -330,11 +330,11 @@ PLAN_31을 작성한 직후 같은 날 실행으로 Tier 0 계약 + Tier 1/2 문
 > Tier 0(4종)는 `ports.py`에 반영 완료. 그러나 PLAN_31 권고 중 **계약 표면에 아직 안 내려간 ~18종**이 남아 있다(2026-06-19 grep 확인). 이것들은 **M1(포트 계약 동결) 전에** `ports.py` + 계약테스트로 반영해야 W1.4 Kernel이 완전한 계약 위에 올라간다. 두 묶음으로 나눈다.
 
 ### 8.1 Canonical — 즉시 materialize (정의가 이미 타 PLAN에 확정됨)
-| 계약 | canonical 출처 | finding |
-|---|---|---|
-| `ObservabilityEnvelope` (32필드) | PLAN_29 §5 (현재 "ports.py 미변경"으로 연기됨) | T7-F1 |
-| Eval 계약 6종: `EvalRubricRegistry`·`EvalBacktestRun`·`EvaluatorVersion`·`HoldoutDatasetRef`·`JudgeCalibrationReport`·`PromotionProposal` | PLAN_28 §2·§6 | T8-F8 |
-| `SubagentRuntimeManifest` 확장: `description`·`input_schema_ref`·`output_schema_ref`·`execution_mode`·`retention_policy` | PLAN_27 Task 7 'proposed extension' | T0-4·T3-F3·F4·F5·T4-F6 |
+| 계약 | canonical 출처 | finding | 상태 |
+|---|---|---|---|
+| `ObservabilityEnvelope` (35필드) | PLAN_29 §5 | T7-F1 | ✅ **materialize 완료(2026-06-19)** — ports.py + `test_observability_envelope_matches_plan_29_section_5`(35 exact-field, proposed `policy_event_ref` 제외) green |
+| Eval 계약 6종: `EvalRubricRegistry`·`EvalBacktestRun`·`EvaluatorVersion`·`HoldoutDatasetRef`·`JudgeCalibrationReport`·`PromotionProposal` | PLAN_28 §2·§6 | T8-F8 | ⛔ **보류** — PLAN_28 §6이 per-field 형상을 'Required facts'로만 정의하고 materialize 시점을 'PLAN_11 착수 시점'으로 명시. 필드 분해는 PLAN_11 설계 결정 → §8.2로 재분류(사람 확정 후 진행) |
+| `SubagentRuntimeManifest` 확장: `description`·`input_schema_ref`·`output_schema_ref`·`execution_mode`·`retention_policy` | PLAN_27 Task 7 'proposed extension' | T0-4·T3-F3·F4·F5·T4-F6 | ✅ **채택·materialize 완료(2026-06-19)** — ports.py(5필드, execution_mode/retention_policy Literal) + 계약테스트 15필드 green |
 
 ### 8.2 Needs design decision — 어휘/필드 확정 후 materialize
 | 계약 | 결정 필요 사항 | 반영 PLAN | finding |

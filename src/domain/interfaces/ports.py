@@ -337,6 +337,16 @@ class SubagentRuntimeManifest:
     memory_write_policy: Literal["never", "propose_only"]
     compaction_redaction_profile: str
     budget_slice_ref: str
+    # PLAN_31 §8.1 채택 — PLAN_27 Task 7 T3/T4 proposed extension materialize.
+    description: str  # parent→subagent 라우팅 계약(typed 설명) [T3-F4]
+    input_schema_ref: str  # 입력 구조 schema hash 고정(자유 dict 금지) [T3-F5]
+    output_schema_ref: str  # 반환 구조화 출력 계약 [T3-F5]
+    # inline=동기 호출(현재). async=fire-and-steer(Phase 2 후보, 착수 시 fail-closed). [T3-F3]
+    execution_mode: Literal["inline", "async"] = "inline"
+    # VFS terminal 처리 방침을 manifest 수준에서 강제 [T4-F6]
+    retention_policy: Literal[
+        "delete_on_terminal", "archive_30d", "archive_policy_ref"
+    ] = "delete_on_terminal"
 
 
 @dataclass
@@ -366,6 +376,51 @@ class FailureEnvelope:
     degraded_mode: bool
     child_run_id: str | None
     termination_candidate: str | None
+
+
+@dataclass(frozen=True)
+class ObservabilityEnvelope:
+    """Sink-facing 관측 봉투 (PLAN_29 §5, PLAN_31 T7-F1).
+
+    `RuntimeIdentity.trace_id`만으로는 부족하다 — 모든 sink-facing event/span은
+    이 봉투로 표현 가능해야 한다(LangSmith/OTel span 명명·속성·retention).
+    proposed `policy_event_ref`[T9-F7]는 미확정이므로 포함하지 않는다.
+    """
+    trace_id: str
+    span_id: str
+    parent_span_id: str | None
+    traceparent: str | None
+    run_id: str
+    session_id: str
+    tenant_id: str
+    store_id: str | None
+    actor_id: str
+    actor_role: str
+    capability: str
+    event_seq: int
+    event_name: str
+    span_kind: str
+    started_at: str
+    ended_at: str | None
+    service_name: str
+    service_version: str
+    deployment_env: str
+    graph_version: str
+    prompt_version: str
+    agent_version: str
+    model_name: str | None
+    tool_registry_version: str
+    model_policy_version: str
+    policy_snapshot_hash: str
+    data_class: str
+    redaction_profile: str
+    redaction_policy_ref: str
+    trace_policy_ref: str
+    retention_class: str
+    payload_ref: str | None
+    payload_ref_acl: str | None
+    cost_ref: str | None
+    eval_ref: str | None
 
 
 @runtime_checkable

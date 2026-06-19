@@ -37,6 +37,7 @@ def test_runtime_contract_names_exist():
         "SubagentRuntimeManifest",
         "BudgetLedger",
         "FailureEnvelope",
+        "ObservabilityEnvelope",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
 
@@ -301,7 +302,24 @@ def test_subagent_lifecycle_contracts_match_plan_27_task_7():
         "memory_write_policy",
         "compaction_redaction_profile",
         "budget_slice_ref",
+        # PLAN_31 §8.1 채택 — PLAN_27 Task 7 T3/T4 proposed extension
+        "description",
+        "input_schema_ref",
+        "output_schema_ref",
+        "execution_mode",
+        "retention_policy",
     })
+    # PLAN_31 T3-F3: execution_mode는 inline(현재)·async(Phase 2 후보) typed
+    assert set(get_args(get_type_hints(ports.SubagentRuntimeManifest)["execution_mode"])) == {
+        "inline",
+        "async",
+    }
+    # PLAN_31 T4-F6: VFS terminal 처리 방침 typed
+    assert set(get_args(get_type_hints(ports.SubagentRuntimeManifest)["retention_policy"])) == {
+        "delete_on_terminal",
+        "archive_30d",
+        "archive_policy_ref",
+    }
     _assert_exact_fields(ports.BudgetLedger, {
         "run_id",
         "max_turns",
@@ -330,3 +348,50 @@ def test_subagent_lifecycle_contracts_match_plan_27_task_7():
         "budget_exhausted",
         "version_unavailable",
     }
+
+
+def test_observability_envelope_matches_plan_29_section_5():
+    """PLAN_31 T7-F1: sink-facing ObservabilityEnvelope를 ports.py에 materialize.
+
+    canonical 출처 PLAN_29 §5 코드블록(35필드). proposed policy_event_ref는 제외(미확정).
+    """
+    assert is_dataclass(ports.ObservabilityEnvelope)
+    _assert_exact_fields(ports.ObservabilityEnvelope, {
+        "trace_id",
+        "span_id",
+        "parent_span_id",
+        "traceparent",
+        "run_id",
+        "session_id",
+        "tenant_id",
+        "store_id",
+        "actor_id",
+        "actor_role",
+        "capability",
+        "event_seq",
+        "event_name",
+        "span_kind",
+        "started_at",
+        "ended_at",
+        "service_name",
+        "service_version",
+        "deployment_env",
+        "graph_version",
+        "prompt_version",
+        "agent_version",
+        "model_name",
+        "tool_registry_version",
+        "model_policy_version",
+        "policy_snapshot_hash",
+        "data_class",
+        "redaction_profile",
+        "redaction_policy_ref",
+        "trace_policy_ref",
+        "retention_class",
+        "payload_ref",
+        "payload_ref_acl",
+        "cost_ref",
+        "eval_ref",
+    })
+    # proposed(미확정) 필드는 포함되지 않아야 한다 (PLAN_29 §5 / PLAN_31 T9-F7)
+    assert "policy_event_ref" not in _field_names(ports.ObservabilityEnvelope)
