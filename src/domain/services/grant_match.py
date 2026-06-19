@@ -1,0 +1,61 @@
+"""지원금 매칭 규칙 — 업종·지역·매출 적격 + 마감임박도 (PLAN_04 Phase 1 · SPEC §9.4).
+
+결정적 룰(코드). 비적격·마감경과 공고는 매칭에서 제외하고, 적격 공고는 마감 임박순으로
+정렬해 D-7 이내를 urgent로 표시한다. 도메인 순수 — `today`를 주입받아 now() 의존을 배제한다.
+매칭은 '추천 후보'까지만(T3): 어디에도 자격 확정/제출 개념이 없다.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from src.domain.entities.grant import Grant, TenantProfile
+
+# 마감 임박(urgent) 기준 — D-7 이내(0 ≤ 잔여일 ≤ 7).
+URGENT_WINDOW_DAYS = 7
+
+
+@dataclass(frozen=True)
+class GrantMatch:
+    """매칭 결과 — 적격 공고 + 마감임박도."""
+
+    grant: Grant
+    days_to_deadline: int | None
+    urgent: bool
+
+
+def is_eligible(profile: TenantProfile, grant: Grant) -> bool:
+    """업종·지역·매출 상한 적격 판정. 빈 제한은 '제한 없음'으로 해석."""
+    if grant.eligible_biz_types and profile.biz_type not in grant.eligible_biz_types:
+        return False
+    if grant.eligible_regions and profile.region not in grant.eligible_regions:
+        return False
+    if grant.max_revenue_krw is not None and profile.annual_revenue_krw > grant.max_revenue_krw:
+        return False
+    return True
+
+
+def days_to_deadline(apply_end: str | None, *, today: date) -> int | None:
+    """`"YYYYMMDD"` 마감일까지 잔여일. 과거면 음수, 미상이면 None."""
+    if not apply_end:
+        return None
+    deadline = datetime.strptime(apply_end, "%Y%m%d").date()
+    return (deadline - today).days
+
+
+def match_grants(
+    profile: TenantProfile, grants: tuple[Grant, ...], *, today: date
+) -> list[GrantMatch]:
+    """적격·미마감 공고만 추려 마감 임박순으로 정렬한 매칭 목록."""
+    matches: list[GrantMatch] = []
+    for grant in grants:
+        if not is_eligible(profile, grant):
+            continue
+        days = days_to_deadline(grant.apply_end, today=today)
+        if days is not None and days < 0:  # 마감 경과 → 제외
+            continue
+        urgent = days is not None and 0 <= days <= URGENT_WINDOW_DAYS
+        matches.append(GrantMatch(grant=grant, days_to_deadline=days, urgent=urgent))
+    # 마감 임박순 — 마감일 미상(None)은 가장 뒤로.
+    matches.sort(key=lambda m: (m.days_to_deadline is None, m.days_to_deadline or 0))
+    return matches
