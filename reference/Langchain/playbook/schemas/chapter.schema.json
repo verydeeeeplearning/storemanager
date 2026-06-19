@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "id": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "local_contract_refs": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "topic_tags": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "topic_tags",
+    "local_contract_refs"
+  ],
+  "title": "Chapter",
+  "type": "object"
+}

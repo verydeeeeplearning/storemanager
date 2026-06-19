@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "articles": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "docs_links": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "duplicate_ids": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "unresolved_refs": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    }
+  },
+  "required": [
+    "articles",
+    "docs_links",
+    "unresolved_refs",
+    "duplicate_ids"
+  ],
+  "title": "Coverage",
+  "type": "object"
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "generated_at": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "id": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "path": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "topic_tags": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    },
+    "type": {
+      "type": [
+        "string",
+        "array",
+        "object",
+        "number",
+        "boolean"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "path",
+    "topic_tags",
+    "generated_at"
+  ],
+  "title": "Playbook Manifest Item",
+  "type": "object"
+}

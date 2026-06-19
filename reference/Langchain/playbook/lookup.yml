@@ -1,0 +1,56 @@
+generator_version: langchain-playbook-tools/0.1.0
+generated_at: 2026-06-19T01:58:50.693009+00:00
+routes:
+  approval_outbox:
+    read: [cards/LC-GATEWAY-001.md, playbooks/04-tool-gateway-risk-approval-outbox.md, checklists/approval-outbox-gate.md]
+    tests: [pytest test/security/test_tool_gateway_policy.py, pytest test/integration/test_approval_outbox_atomicity.py]
+  hitl_resume:
+    read: [cards/LC-HITL-001.md, playbooks/03-hitl-interrupt-resume-and-time-travel.md, checklists/hitl-resume-gate.md]
+    tests: [pytest test/integration/test_runtime_state_machine.py, pytest test/integration/test_hitl_resume.py]
+  eval_promotion:
+    read: [cards/LC-EVAL-001.md, playbooks/08-evals-rubrics-judges-backtests-promotion.md, checklists/eval-promotion-gate.md]
+    tests: [pytest test/integration/test_promotion.py, pytest test/integration/test_quality_readiness.py]
+  model_gateway:
+    read: [cards/LC-MODEL-001.md, playbooks/05-model-gateway-privacy-redaction-budget.md, checklists/trace-privacy-gate.md]
+    tests: [pytest test/security/test_model_gateway_privacy.py, pytest test/security/test_trace_redaction.py]
+  sandbox_execution:
+    read: [cards/LC-SANDBOX-001.md, playbooks/06-sandbox-interpreter-auth-proxy.md]
+    tests: [pytest test/security/test_isolation_surfaces.py, pytest test/unit/kernel/test_subagent_runtime_manifest.py]
+  capability_harness:
+    read: [cards/LC-CAPABILITY-001.md, playbooks/11-capability-template-for-store-os.md, checklists/capability-harness-template.md]
+    tests: [pytest -m e2e_loop]
+handbook_routes:
+  runtime_identity:
+    handbook: []
+  policy_snapshot:
+    handbook: []
+  model_gateway:
+    handbook: [handbook/parts/PART-03/CH-25-harness-profiles-tuning.ko.md, handbook/parts/PART-09/CH-74-model-neutrality.ko.md, handbook/parts/PART-09/CH-75-llm-gateway.ko.md, handbook/parts/PART-09/CH-77-open-models-threshold.ko.md, handbook/parts/PART-09/CH-78-multi-model-routing.ko.md, handbook/parts/PART-09/CH-79-model-rightsizing-evals.ko.md, handbook/parts/PART-09/CH-80-enterprise-routing-nvidia.ko.md, handbook/parts/PART-09/CH-81-model-boundary-as-code.ko.md]
+  tool_gateway:
+    handbook: [handbook/parts/PART-01/CH-03-custom-harness-middleware.ko.md, handbook/parts/PART-06/CH-50-programmatic-tool-calling.ko.md, handbook/parts/PART-10/CH-91-security-enforcement-seam.ko.md, handbook/parts/PART-11/CH-97-carveout-patterns.ko.md]
+  approval_outbox:
+    handbook: []
+  hitl_resume:
+    handbook: [handbook/parts/PART-02/CH-09-node-fault-tolerance.ko.md, handbook/parts/PART-02/CH-10-saga-compensation.ko.md, handbook/parts/PART-02/CH-11-durable-execution-checkpoint.ko.md, handbook/parts/PART-02/CH-12-delta-channels.ko.md, handbook/parts/PART-02/CH-15-token-to-agent-streams.ko.md]
+  rls_multitenancy:
+    handbook: [handbook/parts/PART-10/CH-87-agent-authorization.ko.md]
+  trace_redaction:
+    handbook: [handbook/parts/PART-01/CH-07-agentic-engineering.ko.md, handbook/parts/PART-07/CH-54-traces-as-truth.ko.md, handbook/parts/PART-07/CH-55-why-agent-observability.ko.md, handbook/parts/PART-07/CH-56-runs-traces-threads.ko.md, handbook/parts/PART-07/CH-57-feedback-powers-learning.ko.md, handbook/parts/PART-07/CH-59-production-monitoring.ko.md, handbook/parts/PART-07/CH-60-traces-to-insights.ko.md, handbook/parts/PART-07/CH-61-trace-redaction-pii.ko.md, handbook/parts/PART-10/CH-92-eu-ai-act.ko.md, handbook/parts/PART-10/CH-93-smithdb.ko.md, handbook/parts/PART-10/CH-94-smithdb-fts.ko.md, handbook/parts/PART-12/CH-103-langsmith-single-foundation.ko.md, handbook/parts/PART-12/CH-106-regulated-trace-audit.ko.md, handbook/parts/PART-12/CH-108-agent-ux-eval-interface.ko.md]
+  eval_promotion:
+    handbook: [handbook/parts/PART-01/CH-05-harness-hillclimbing.ko.md, handbook/parts/PART-02/CH-16-production-self-healing.ko.md, handbook/parts/PART-03/CH-23-rubric-middleware.ko.md, handbook/parts/PART-04/CH-33-crosscutting-concerns.ko.md, handbook/parts/PART-07/CH-58-trace-improvement-loop.ko.md, handbook/parts/PART-08/CH-62-eval-readiness.ko.md, handbook/parts/PART-08/CH-63-eval-levels-datasets.ko.md, handbook/parts/PART-08/CH-64-grader-design.ko.md, handbook/parts/PART-08/CH-65-eval-execution.ko.md, handbook/parts/PART-08/CH-66-deep-agents-eval-arch.ko.md, handbook/parts/PART-08/CH-67-efficient-verifiers.ko.md, handbook/parts/PART-08/CH-69-reusable-evaluators.ko.md, handbook/parts/PART-08/CH-70-human-judgment-loop.ko.md, handbook/parts/PART-08/CH-71-langsmith-engine.ko.md, handbook/parts/PART-08/CH-72-evaluating-skills.ko.md, handbook/parts/PART-08/CH-73-promotion-gate.ko.md, handbook/parts/PART-12/CH-102-grounded-citations-research.ko.md, handbook/parts/PART-12/CH-104-evals-as-code-gitops.ko.md]
+  sandbox_execution:
+    handbook: [handbook/parts/PART-03/CH-24-code-interpreter-repl.ko.md, handbook/parts/PART-06/CH-44-why-isolation.ko.md, handbook/parts/PART-06/CH-45-lethal-trifecta-rule-of-two.ko.md, handbook/parts/PART-06/CH-46-choosing-sandbox.ko.md, handbook/parts/PART-06/CH-47-langsmith-sandboxes-ref.ko.md, handbook/parts/PART-06/CH-48-two-connection-patterns.ko.md, handbook/parts/PART-06/CH-49-interpreter-middle-ground.ko.md, handbook/parts/PART-06/CH-51-interpreter-skills.ko.md, handbook/parts/PART-06/CH-52-auth-proxy.ko.md, handbook/parts/PART-06/CH-53-execution-surface-mapping.ko.md, handbook/parts/PART-12/CH-101-reasoning-model-execution-code.ko.md]
+  context_memory_vfs:
+    handbook: [handbook/parts/PART-01/CH-08-harness-is-memory.ko.md, handbook/parts/PART-02/CH-14-autonomous-context-compression.ko.md, handbook/parts/PART-03/CH-21-virtual-filesystem-backends.ko.md, handbook/parts/PART-03/CH-22-context-compression-deepagents.ko.md, handbook/parts/PART-05/CH-34-continual-learning-3layers.ko.md, handbook/parts/PART-05/CH-35-coala-memory.ko.md, handbook/parts/PART-05/CH-36-memory-backends.ko.md, handbook/parts/PART-05/CH-37-memory-write-policy.ko.md, handbook/parts/PART-05/CH-38-skills-as-memory.ko.md, handbook/parts/PART-05/CH-39-memory-governance.ko.md, handbook/parts/PART-05/CH-40-agent-builder-memory-ops.ko.md, handbook/parts/PART-05/CH-41-context-hub.ko.md, handbook/parts/PART-05/CH-42-context-hub-learning-loop.ko.md, handbook/parts/PART-05/CH-43-open-memory-roadmap.ko.md, handbook/parts/PART-10/CH-82-skills-system.ko.md, handbook/parts/PART-12/CH-100-context-engineering-field.ko.md, handbook/parts/PART-12/CH-99-shared-fs-collab-memory.ko.md]
+  loop_engineering:
+    handbook: [handbook/parts/PART-00/CH-00-reading-guide.ko.md, handbook/parts/PART-01/CH-01-agent-anatomy.ko.md, handbook/parts/PART-01/CH-02-loop-engineering.ko.md, handbook/parts/PART-01/CH-03-custom-harness-middleware.ko.md, handbook/parts/PART-01/CH-04-middleware-lifecycle.ko.md, handbook/parts/PART-01/CH-05-harness-hillclimbing.ko.md, handbook/parts/PART-01/CH-06-adlc.ko.md, handbook/parts/PART-01/CH-07-agentic-engineering.ko.md, handbook/parts/PART-01/CH-08-harness-is-memory.ko.md, handbook/parts/PART-04/CH-31-agentic-vs-deterministic.ko.md]
+  subagents:
+    handbook: [handbook/parts/PART-03/CH-17-deepagents-intro.ko.md, handbook/parts/PART-03/CH-18-subagents-design.ko.md, handbook/parts/PART-03/CH-19-async-background-subagents.ko.md, handbook/parts/PART-03/CH-20-skills-deepagents-view.ko.md, handbook/parts/PART-04/CH-26-single-vs-multi-agent.ko.md, handbook/parts/PART-04/CH-27-four-patterns.ko.md, handbook/parts/PART-04/CH-29-subagents-structured-output.ko.md, handbook/parts/PART-04/CH-30-internal-coding-agents.ko.md, handbook/parts/PART-12/CH-105-migration-roi.ko.md, handbook/parts/PART-12/CH-98-supervisor-fanout.ko.md]
+  deployment_fleet:
+    handbook: [handbook/parts/PART-02/CH-13-production-runtime-deploy.ko.md, handbook/parts/PART-04/CH-32-general-vs-specialized.ko.md, handbook/parts/PART-10/CH-83-langsmith-cli.ko.md, handbook/parts/PART-10/CH-84-fleet-skills.ko.md, handbook/parts/PART-10/CH-85-agent-builder.ko.md, handbook/parts/PART-10/CH-88-langsmith-fleet.ko.md, handbook/parts/PART-10/CH-89-deploy-cli.ko.md, handbook/parts/PART-10/CH-90-managed-deep-agents.ko.md, handbook/parts/PART-10/CH-95-mission-control.ko.md, handbook/parts/PART-10/CH-96-langchain-labs.ko.md, handbook/parts/PART-12/CH-107-self-serve-prompt-as-spec.ko.md]
+  mcp_a2a:
+    handbook: [handbook/parts/PART-10/CH-86-template-library-arcade.ko.md]
+  cost_budget:
+    handbook: [handbook/parts/PART-04/CH-28-multi-agent-performance.ko.md, handbook/parts/PART-08/CH-68-cheap-trace-judge.ko.md, handbook/parts/PART-09/CH-76-coding-agent-spend.ko.md]
+  capability_template:
+    handbook: []

@@ -1,0 +1,20 @@
+generator_version: langchain-playbook-tools/0.1.0
+generated_at: 2026-06-19T01:58:50.693009+00:00
+topics:
+  runtime_identity: Run/thread/trace/version identity pinned for replay and audit.
+  policy_snapshot: Tenant policy, model policy, tool policy, budget, approval, redaction, and retention at run time.
+  model_gateway: Boundary for LLM, vision, classifier, judge, embedding, and provider routing calls.
+  tool_gateway: Boundary for all tool/context/driver/domain/propose/commit calls.
+  approval_outbox: Preview, approval, resume, idempotency, and side-effect dispatch.
+  hitl_resume: Durable interrupt, approval, resume, time travel, and cancellation.
+  rls_multitenancy: Tenant isolation, backend-mediated state access, and cross-tenant test gates.
+  trace_redaction: Observability, span schema, feedback, payload refs, and PII redaction.
+  eval_promotion: Datasets, rubrics, judges, backtests, thresholds, promotion, rollback.
+  sandbox_execution: Code execution, interpreter, auth proxy, network, file, and credential boundaries.
+  context_memory_vfs: Retrieval, memory, virtual filesystem, OKF, freshness, injection policy.
+  loop_engineering: Observe/Decide/Act/Learn loop design and harness hill-climbing.
+  subagents: Deepagents subagents, manifests, task delegation, failure propagation.
+  deployment_fleet: Agent server, managed agents, fleet-style catalogs, deployment and scale.
+  mcp_a2a: Remote MCP/A2A integration surfaces behind local policy.
+  cost_budget: Token/cost/runtime caps, sampling, cheaper judges, model neutrality.
+  capability_template: Capability-specific harness contracts and test mapping.
