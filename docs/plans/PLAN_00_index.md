@@ -128,7 +128,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 |---|---|---|---|---|
 | **PLAN_00_index.md** (본 문서) | 인덱스·ADR·규약·순서 | 전체 | — | — |
 | **PLAN_01_foundation.md** | 멀티테넌시·RLS·State 스키마·Runtime Identity·Durable Execution/Outbox·Approval Model·RBAC·OKF thin adapter·Agent Kernel 스켈레톤(graph·checkpointer·HITL) | §1·§2·§3·§5·§6·§7 + 진단 S1·S2·S3·#10 | — (최우선) | P0 |
-| **PLAN_02_drivers.md** | 모바일웹 업로드+Vision, 기업마당, 소진공, 기상청, 법제처, notify_send / 계약(포트) 우선 | §4.6·§13 + 리서치 v2.0 §10 | 01 | P0 |
+| **PLAN_02_drivers.md** | 모바일웹 업로드+Vision, 기업마당, 소진공, 기상청, 법제처, notify_send / 계약(포트) 우선 | §4.6·§13 + 리서치 v2.1 §10·**§11(실존검증 2026-06-19)** | 01 | P0 |
 | **PLAN_03_cap_EXE-01.md** | 매뉴얼 디지털화+사진인증 (수직 슬라이스, TDD) | §12.2 | 01,02 | P1(MVP) |
 | **PLAN_04_cap_MON-03.md** | 지원금 헌터 (수직 슬라이스, TDD) | §9.4 | 01,02 | P1(MVP) |
 | **PLAN_05_cap_PEO-01.md** | AI 스케줄러(근로기준법 제약 체크) | §8.2 | 01,02 | P1(MVP) |

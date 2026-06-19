@@ -5,13 +5,13 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | AgentOps 개정 Overlay / Addendum |
-| 상태 | Applied — SPEC/PLAN 반영 완료, TESTING.md 동기화 잔여 |
+| 상태 | Applied + Reconciled — SPEC/PLAN/TESTING 기준 반영, 잔여 drift는 PLAN_27/PLAN_25 gate에서 추적 |
 | 작성일 | 2026-06-18 |
 | 입력 | `files (2).zip` — AI Agent Cloud-Native 운영 Playbook Part A, B3~B8 |
 | 대상 | 기획서 v1.0, 제품 SPEC v1.0, PLAN_00/01/02/06/08/11/23/25 |
 | 성격 | 기존 25개 구현 계획을 대체하지 않는 **문서 개정 델타** |
 
-> 핵심 판단: Playbook은 새 제품 아키텍처를 요구한다기보다, 이미 존재하는 Foundation/Crosscutting 계획에 **운영 계약 이름과 게이트**를 더 명확히 붙인다. 따라서 `PLAN_26`은 새 구현 범위가 아니라 SPEC/PLAN 개정 overlay이며, 현재 문서 반영은 완료 상태다(TESTING.md 동기화만 잔여).
+> 핵심 판단: Playbook은 새 제품 아키텍처를 요구한다기보다, 이미 존재하는 Foundation/Crosscutting 계획에 **운영 계약 이름과 게이트**를 더 명확히 붙인다. 따라서 `PLAN_26`은 새 구현 범위가 아니라 SPEC/PLAN/TESTING 개정 overlay이며, 남은 runtime/orchestration 보정은 `PLAN_27` P0 gate와 `PLAN_25` Gate Ledger가 추적한다.
 
 ---
 
@@ -61,7 +61,7 @@
 | ID | 충돌 | 조치 |
 |---|---|---|
 | C-01 | SPEC §1.2 “세션당 1 graph run” vs Playbook의 Session/Run 분리 | Session은 사용자 대화 단위, Run은 목표 1회 실행으로 재정의. 한 session에 여러 run 가능 |
-| C-02 | SPEC §17 “전 graph run LangSmith trace” vs PLAN_06 “전수 trace 금지 + 4계층 trace” | 전 metric 집계 + 정책 기반 sampled trace + 오류/고위험/저eval 100% 보존으로 수정 |
+| C-02 | SPEC §17 “전 graph run LangSmith trace” vs PLAN_06 “전수 trace 금지 + 4계층 trace” | 전 metric 집계 + 정책 기반 sampled trace + 오류/고위험/저eval eligible run 100% sampling으로 수정. 저장 내용은 redacted metadata/payload ref로 제한 |
 | C-03 | SPEC 일부의 C5 결정 대기 표현 vs PLAN_00/01/08의 C5 확정 | C5 확정 문구로 통일 |
 | C-04 | `Tier` 용어 충돌 | `MutabilityTier T0~T3`, `AutonomyLevel L0~L4`, `ActionRiskTier R0~R4`로 명명 분리 |
 | C-05 | Claude/API 직접 호출 표현 | 모든 LLM/Vision 호출은 `ModelGatewayPort` 경유로 정리 |
@@ -210,7 +210,7 @@
 |---|---|
 | `test/unit/observability/test_trace_schema.py` | span 종류와 공통 attribute 검증 |
 | `test/unit/observability/test_metric_dimensions.py` | tenant/model/tool/prompt/agent/feature dimension 강제 |
-| `test/integration/test_eval_sampling_retention.py` | 오류·고비용·저eval 100% 보존, 정상 샘플링 |
+| `test/integration/test_eval_sampling_retention.py` | 오류·고비용·저eval eligible run 100% sampling, raw payload 보존 금지, 정상 샘플링 |
 | `test/unit/observability/test_slo_readiness.py` | TTFT, cost/session, task success, hallucination/citation threshold |
 | `test/integration/test_degraded_mode.py` | fallback → degraded → explicit failure 경로 |
 | `test/readiness/test_runbooks_minimal.py` | `security-incident`, `dependency-failure` runbook 2종 존재 |
