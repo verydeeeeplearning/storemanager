@@ -4,7 +4,11 @@
 Playwright의 e2e/selftest 와 동형 역할. 여기서 검증하는 불변식(write-path·테넌트 격리·승인 role)은
 실제 src 구현이 생기면 awaiting_impl 테스트가 동일 명세를 '진짜' 어댑터로 다시 검증한다.
 """
+
 from __future__ import annotations
+
+import filecmp
+from pathlib import Path
 
 import pytest
 from src.domain.interfaces import ports
@@ -84,3 +88,69 @@ def test_tenant_isolation_invariant(tenant_a, tenant_b):
 
     with pytest.raises(CrossTenantAccess):
         repo.insert("sales", {"id": "x", "tenant_id": tenant_b}, scope_a)
+
+
+# ── .claude ↔ .codex/prompts 미러 불변식 ──────────────────────────────────
+# AGENTS.md "에이전트 설정 동기화(불변식)"의 prose 권고를 코드 강제로 승격한다.
+# 두 트리(Claude Code / Codex)가 같은 상대경로·같은 내용을 가져야 양쪽이 동일하게 동작한다.
+# 한쪽만 추가/수정/삭제하면 이 센서가 CI에서 머지를 막는다.
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_CLAUDE_ROOT = _REPO_ROOT / ".claude"
+_CODEX_ROOT = _REPO_ROOT / ".codex" / "prompts"
+_MIRRORED_SUBDIRS = ("agents", "commands", "skills")
+
+
+def _mirror_relpaths(root: Path) -> set[str]:
+    """root 아래 미러 대상 서브디렉터리의 모든 파일을 posix 상대경로 집합으로 수집."""
+    found: set[str] = set()
+    for sub in _MIRRORED_SUBDIRS:
+        base = root / sub
+        if not base.exists():
+            continue
+        for path in base.rglob("*"):
+            if path.is_file() and "__pycache__" not in path.parts:
+                found.add(path.relative_to(root).as_posix())
+    return found
+
+
+def test_claude_codex_mirror_tree_parity():
+    """.claude/{agents,commands,skills} 와 .codex/prompts/ 가 동일 상대경로 집합을 가진다."""
+    only_claude = sorted(_mirror_relpaths(_CLAUDE_ROOT) - _mirror_relpaths(_CODEX_ROOT))
+    only_codex = sorted(_mirror_relpaths(_CODEX_ROOT) - _mirror_relpaths(_CLAUDE_ROOT))
+    assert not only_claude and not only_codex, (
+        "미러 트리 발산 — 한쪽에만 존재하는 자산:\n"
+        f"  .claude 에만: {only_claude}\n"
+        f"  .codex/prompts 에만: {only_codex}\n"
+        "한쪽을 추가/수정/삭제하면 다른 쪽도 같은 상대경로로 반영하라 (AGENTS.md)."
+    )
+
+
+def test_claude_codex_mirror_byte_identity():
+    """미러된 각 자산 쌍이 바이트 동일하다 (내용 drift 차단)."""
+    shared = sorted(_mirror_relpaths(_CLAUDE_ROOT) & _mirror_relpaths(_CODEX_ROOT))
+    diverged = [
+        rel
+        for rel in shared
+        if not filecmp.cmp(_CLAUDE_ROOT / rel, _CODEX_ROOT / rel, shallow=False)
+    ]
+    assert not diverged, (
+        "미러 내용 발산 (바이트 불일치):\n  "
+        + "\n  ".join(diverged)
+        + "\n두 트리는 동일 내용이어야 한다. 한쪽만 수정하지 말 것 (AGENTS.md)."
+    )
+
+
+def test_skills_are_nested_not_flat():
+    """skills/ 자산은 skills/<name>/SKILL.md 중첩 구조여야 한다 (flat 금지, AGENTS.md)."""
+    for root in (_CLAUDE_ROOT, _CODEX_ROOT):
+        skills_dir = root / "skills"
+        if not skills_dir.exists():
+            continue
+        for entry in skills_dir.iterdir():
+            if entry.name == "__pycache__":
+                continue
+            assert entry.is_dir(), (
+                f"flat skill 금지: {entry.relative_to(_REPO_ROOT).as_posix()} — "
+                "skills/<name>/SKILL.md 형태로 둘 것 (AGENTS.md)."
+            )
