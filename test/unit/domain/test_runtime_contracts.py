@@ -242,6 +242,8 @@ def test_async_jobs_and_privacy_decision_are_typed_contracts():
         "idempotency_key",
         "payload_ref",
         "target",
+        # PLAN_31 §8.2 / PLAN_01 P6 [T1-F2]: SAGA 역순 보상 경로 참조
+        "compensation_ref",
     })
     _assert_exact_fields(ports.ReviewJob, {
         "review_run_id",
@@ -456,3 +458,21 @@ def test_eval_contracts_match_plan_11_section_8():
     assert get_type_hints(ports.PromotionProposal)["policy_snapshot_ref"] is ports.PolicySnapshotRef
     # RollbackTarget은 이 eval 묶음에 포함되지 않는다 (PLAN_28 §6 — PLAN_27 Task 6~7 관리)
     assert not hasattr(ports, "RollbackTarget")
+
+
+def test_model_usage_typeddict_replaces_placeholder():
+    """PLAN_31 §8.2 / PLAN_27 Task 4 [T9-F5]: ModelResult.usage를 typed TypedDict로 격상.
+
+    기존 dict[str, Any] placeholder → ModelUsage(input_tokens·output_tokens·model_name·
+    latency_ms·estimated_cost_krw). cost/관측 집계의 단일 형상.
+    """
+    assert hasattr(ports, "ModelUsage"), "ModelUsage TypedDict missing"
+    assert set(ports.ModelUsage.__annotations__) == {
+        "input_tokens",
+        "output_tokens",
+        "model_name",
+        "latency_ms",
+        "estimated_cost_krw",
+    }
+    # ModelResult.usage가 ModelUsage로 타이핑됨 (Any placeholder 제거)
+    assert get_type_hints(ports.ModelResult)["usage"] is ports.ModelUsage

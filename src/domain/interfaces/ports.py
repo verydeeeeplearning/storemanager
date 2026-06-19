@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Literal, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, TypedDict, runtime_checkable
 
 # 도메인 타입 자리표시자 — 실제 엔티티/VO가 생기면 교체(여기선 계약 표면만).
 Row = dict[str, Any]
@@ -222,12 +222,34 @@ class ModelDecision(StrEnum):
     BLOCK = "BLOCK"
 
 
+class ModelUsage(TypedDict):
+    """모델 호출 사용량 — cost/관측 집계의 단일 형상 (PLAN_27 Task 4, PLAN_31 T9-F5).
+
+    기존 ModelResult.usage의 dict[str, Any] placeholder를 대체한다.
+    """
+    input_tokens: int
+    output_tokens: int
+    model_name: str
+    latency_ms: int
+    estimated_cost_krw: int
+
+
+def _empty_model_usage() -> ModelUsage:
+    return ModelUsage(
+        input_tokens=0,
+        output_tokens=0,
+        model_name="",
+        latency_ms=0,
+        estimated_cost_krw=0,
+    )
+
+
 @dataclass(frozen=True)
 class ModelResult:
     request_id: str
     decision: ModelDecision
     output_ref: str | None
-    usage: dict[str, Any] = field(default_factory=dict)
+    usage: ModelUsage = field(default_factory=_empty_model_usage)
     reason: str | None = None
 
 
@@ -296,6 +318,9 @@ class SideEffectJob:
     idempotency_key: str
     payload_ref: str
     target: str
+    # PLAN_31 §8.2 / PLAN_01 P6 [T1-F2]: SAGA 역순 보상 경로 참조.
+    # worker가 FailureEnvelope.retryable=False 수신 시 별도 멱등 키로 compensation job enqueue.
+    compensation_ref: str | None = None
 
 
 @dataclass(frozen=True)
