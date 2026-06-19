@@ -51,7 +51,8 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 
 ## 2. Dependencies
 - PLAN_01 포트(`NotifyPort·StateRepository·Outbox·TenantScope`) 확정
-- data.go.kr 계정·인증키(기업마당 `crtfcKey`/`serviceKey`, 소진공 15012005, 기상청 15084084), 법제처 `OC`
+- data.go.kr 계정·인증키(기업마당 `crtfcKey`/`serviceKey`, 소진공 15012005, 기상청 15084084, 국세청 사업자등록 15081808), 법제처 `OC`
+  - **실존검증 2026-06-19 (리서치 §11)**: 위 ID/엔드포인트 전부 라이브 확인. 법제처 본문 조회 스펙 확정 — `law_ref_fetch`는 `lawService.do?target=law`(전문) 또는 `target=lawjosub&JO=000200`(조문단위), `OC`/`ID`\|`MST`/`type=JSON`(가이드 `lsNwJoListGuide`). K-skill `korean-law-search`와 동일 흐름(직접 호출, proxy 비경유).
 - Supabase Storage 버킷(tenant prefix 정책)
 - PLAN_01 `ModelGatewayPort` 및 Vision 가능 provider allowlist
 - **미해결**: POS 파트너 수수료·절차(리서치 §10.2 잔여), 기업마당 약관 원문

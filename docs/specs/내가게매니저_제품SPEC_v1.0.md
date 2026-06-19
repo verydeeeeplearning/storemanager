@@ -1174,6 +1174,7 @@ LLM/Vision 성격의 driver는 provider SDK를 직접 호출하지 않고 `Model
 - Phase 1은 직접 입력 fallback 제공(POS 파트너십 전).
 - **POS 벤더 현실 (리서치 v2.0 §10.2)**: 토스플레이스 OpenAPI 우선(앱 등록 → Access Key/Secret → 가맹점별 권한동의·앱설치 → 웹훅). **페이히어는 외부 Open API 없음(내부 전용), OKPOS는 실시간 매출 미출시.** vendor adapter는 `raw_payload`+`normalized_payload`+`source`+`source_row_id`+`business_date`+`idempotency_key` 보유. 데이터 품질 score ≥ 임계일 때만 예측/추천 활성화. **수수료·정산 구조는 파트너 문의 필요(미확정).**
 - **공공 API 공통**: data.go.kr 인증키 발급·운영계정 전환·HTTPS 정책·트래픽 한도 운영. 자체 키로 직접 호출(제3자 프록시 비경유).
+- **외부 소스 실존검증 (2026-06-19, 리서치 §11)**: Phase 1 정부 API 6종 전부 실재·접근 가능 확인 — 기업마당(`bizinfoApi.do`), 소진공 상권(data.go.kr **15012005**), 기상청 단기예보(**15084084**), 국세청 사업자등록 진위·상태조회(**15081808**, 1회 100건·1일 100만건), MOLIT 실거래가(현행 `apis.data.go.kr/1613000/RTMSDataSvc…`), 법제처(`lawSearch.do`+`OC`). 법제처 `lawService.do` 본문 조회 확인 — 전문 `target=law`, 조문단위 `target=lawjosub`+`JO`(6자리), `OC`/`ID`\|`MST`/`type`(가이드 `lsNwJoListGuide`). Google Business Profile 리뷰 API(`reviews.list`/`updateReply`)·토스플레이스·CODEF 실존 확인. Instagram 게시 API는 **Reels 90초 초과 게시 불가** 제약(Phase 2 GRO-02 반영).
 - **카카오 채널은 Phase 2.** Phase 1 surface는 웹 + 모바일 웹(매직링크). proactive 직원 알림은 Phase 1에서 대시보드 알림 + 링크 접속으로 대체하고, 카카오 알림톡/친구톡(템플릿 심사)은 Phase 2로 이관.
 
 ---

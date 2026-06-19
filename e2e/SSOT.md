@@ -7,6 +7,7 @@
 ## 0. 현재 상태 (중요)
 - **앱 코드 미구현(기획 단계).** 지금 도는 것은 `e2e/selftest`(공개 데모 앱 스모크)뿐이다 — "킷이 살아있다" 증명용.
 - `e2e/specs/*.md`는 SPEC 기반 **계획 스텁**이다. 실제 selector·단계는 앱이 생긴 뒤 `/e2e-gen`이 라이브 검증으로 확정한다.
+- `e2e/tests/*.spec.ts`는 앱 surface가 생긴 뒤 생성된다. 현재 문서의 단일 테스트 실행 예시는 생성 후 경로를 설명한다.
 - 앱 기동 후 절차: `/e2e-plan <flow>` → 사람 검토 → `/e2e-gen <spec>` → `pnpm e2e:test`.
 
 ## 1. 무엇을 테스트하는가 (Critical User Flows)
@@ -20,6 +21,7 @@
 
 - 원칙: 모든 분기·기능이 아니라, 실패 시 매출/데이터/신뢰가 깨지는 **핵심 경로**만.
 - Phase 1 MVP capability flow는 EXE-01·MON-02·MON-03·PEO-01 4개다(SPEC §19). `login`은 모든 flow의 인증 prerequisite/smoke로 계산한다. 자율성 게이트·룰엔진 같은 **백엔드 불변식은 여기서 검증하지 않는다**(→ 루트 `TESTING.md`). 웹 E2E는 "사용자가 화면에서 올바른 결과를 본다"까지.
+- backend readiness/security, C5/RLS, ToolPolicyGateway, ModelGateway, 룰엔진 결정성은 루트 `TESTING.md`가 SSOT다.
 
 ## 2. 실행 환경
 - 프레임워크: nextjs / 패키지매니저: pnpm
