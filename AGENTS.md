@@ -19,6 +19,24 @@
 - 패키지매니저: pnpm(웹) / pip(백엔드). 개발 서버: `pnpm dev` (http://localhost:3000)
 - ⚠️ 현재 **앱 코드 미구현(기획 단계)**. 두 하네스는 골격+계약 상태이며, 앱 생성 후 채워진다.
 
+## 구현 실행: 상태 & 다음 작업 (Execution — Status & Next Action)
+> **백엔드 구현 착수 전 필독.** AGENT는 이 섹션 → `docs/plans/PLAN_00_index.md`(레지스터) → `docs/plans/PLAN_25_phase1_wbs.md`(WBS) 순으로 읽어 "지금 무엇을 할지"를 결정한다.
+
+**현재 상태**: Phase 1 **계획·계약 완비, 구현 0%**. `src/`엔 `src/domain/interfaces/ports.py`(계약)만 존재. `test/`의 `@pytest.mark.awaiting_impl` RED 스텁(약 165개)이 곧 실행 spec이다 — 이를 GREEN으로 바꾸는 것이 구현이다.
+
+**다음 작업을 찾는 절차(결정론적)**:
+1. `PLAN_00_index.md §1.1 Active Plan Registry` → `gate_status=Blocking` 행의 `blocking_gate`/`next_action`에서 **현재 차단 게이트**를 확인.
+2. `PLAN_25` 상단 `▶ 다음 실행 작업`(현재 포인터) → `§3 주차별 To-Do`에서 현재 주차의 미완 작업(`W1.x …`)을 고른다. 순서는 `PLAN_00 §6` / `PLAN_25 §2` 종속 그래프를 따른다.
+3. 해당 작업의 상세 PLAN(예: `PLAN_01_foundation.md` Phase N)에서 **RED 테스트 경로 → GREEN 구현 파일**을 따른다. TDD: RED→GREEN→REFACTOR + 품질게이트. 구현은 항상 `ports.py`(포트)에만 의존(Clean Arch).
+4. 남은 RED는 `pytest -m awaiting_impl`로 확인. 구현 시 마커를 제거하며 GREEN 전환.
+
+**현재 진입점(요약 — 정본 순서는 `PLAN_25` 상단 `▶ 다음 실행 작업`)**:
+- **Sprint 0 (M1 선결)**: `PLAN_31 §8 Tier 0.5 잔여 계약`을 `ports.py`에 반영 + 계약테스트 → 포트 계약 동결.
+- **P0 게이트**: `PLAN_27` Tasks 1–5 (Durable Runtime State Machine → ToolPolicyGateway → Approval/Outbox atomicity → ModelGateway/PolicySnapshot → C5 RLS) = capability 착수 blocking gate.
+- **W1 Foundation**(`PLAN_01`): W1.1 포트계약 → W1.2 RLS/State → W1.3 Identity → **W1.4 Kernel 스켈레톤(graph·checkpointer·HITL resume)** → W1.5 Write-path/RBAC → W1.6 Outbox → W1.7 OKF.
+
+**빌드 순서**: PLAN_01 → PLAN_02 → (PLAN_03·04·05·05B 병렬) → PLAN_06(상시·출시게이트). dev-day·critical path·마일스톤(M1~M6)은 `PLAN_25`.
+
 ## E2E 컨트롤 (항상 참조)
 > 이 섹션이 하네스의 컨트롤 표면이다. E2E 작업 시 이 트리거를 사용한다. 규칙 상세는 각 SSOT.
 
