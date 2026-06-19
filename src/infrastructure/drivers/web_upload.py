@@ -38,10 +38,9 @@ class UploadDriver:
         sha = hashlib.sha256(data).hexdigest()
         captured_at = self.clock()  # 서버 시각
         key = f"{tenant_id}/{store_id}/{sha}.{_ext(filename)}"  # tenant prefix + content-address
-        if self.storage.exists(key):
-            # append-only: 덮어쓰지 않고 기존 객체를 idempotent하게 반환.
-            return self._stored(key, tenant_id, sha, data, content_type, captured_at)
-        self.storage.put(key, data, content_type=content_type)
+        # append-only: 이미 있으면 덮어쓰지 않고 idempotent하게 동일 메타 반환.
+        if not self.storage.exists(key):
+            self.storage.put(key, data, content_type=content_type)
         return self._stored(key, tenant_id, sha, data, content_type, captured_at)
 
     def _stored(
