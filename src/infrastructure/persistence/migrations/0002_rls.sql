@@ -20,7 +20,11 @@ DO $$
 DECLARE
   t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['stores','users','manual_checks','shifts','sales','telemetry','autonomy_state']
+  FOREACH t IN ARRAY ARRAY[
+    'stores','users','manual_checks','shifts','sales','telemetry','autonomy_state',
+    'labor_calcs','grant_applications','reviews','review_replies','campaigns',
+    'orders','forecasts','locations','sessions','messages','audit_log'
+  ]
   LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);

@@ -104,3 +104,112 @@ CREATE TABLE grants_catalog (
   region text,
   deadline timestamptz
 );
+
+-- ── capability 테이블 (SPEC §2.2·§7.1 "동일 패턴") — 전부 tenant_id NOT NULL ──
+CREATE TABLE labor_calcs (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  shift_id uuid,
+  gross numeric,
+  allowances jsonb,
+  insurance jsonb,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE grant_applications (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  grant_id uuid,
+  draft jsonb,
+  status text,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE reviews (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  platform text,
+  body text,
+  rating int,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE review_replies (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  review_id uuid,
+  draft text,
+  status text,
+  published_at timestamptz,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE campaigns (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  name text,
+  kind text,
+  status text,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE orders (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  item text,
+  qty int,
+  recommended_at timestamptz,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE forecasts (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid NOT NULL,
+  type text,
+  horizon text,
+  value numeric,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+);
+
+CREATE TABLE locations (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  address text,
+  brief text
+);
+
+CREATE TABLE sessions (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  store_id uuid,
+  actor_id uuid,
+  started_at timestamptz,
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+                                         -- store_id NULL(본사 세션) → MATCH SIMPLE 미검증
+);
+
+CREATE TABLE messages (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  session_id uuid,
+  role text,
+  content text,
+  ts timestamptz
+);
+
+CREATE TABLE audit_log (
+  id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL REFERENCES tenants,
+  actor_id uuid,
+  action text,
+  target text,
+  ts timestamptz,
+  diff_ref text
+);
