@@ -423,6 +423,59 @@ class ObservabilityEnvelope:
     eval_ref: str | None
 
 
+# ── Eval/Promotion 계약 6종 (PLAN_31 §8.1 + PLAN_11 §8 [T8-F8]) ──
+# 필드 SSOT: PLAN_11 §132-136 (PLAN_28 §2·§6 참조). 동작(threshold·승급)은 PLAN_11 소유.
+# RollbackTarget은 이 묶음 제외 — runtime replay 계약이라 PLAN_27 Task 6~7과 관리(PLAN_28 §6).
+@dataclass(frozen=True)
+class EvaluatorVersion:
+    """평가자 버전 (PLAN_11 §133)."""
+    version_id: str
+    rubric_ref: str
+    judge_type: str
+
+
+@dataclass(frozen=True)
+class HoldoutDatasetRef:
+    """홀드아웃 데이터셋 참조 — SHA로 immutable(재현성) (PLAN_11 §134·§67)."""
+    sha_ref: str
+    capability: str
+    tenant_scope: str
+
+
+@dataclass(frozen=True)
+class JudgeCalibrationReport:
+    """LLM-judge 캘리브레이션 (PLAN_11 §135·§127). threshold 초과 → annotation queue."""
+    calibration_set_ref: str
+    judge_disagreement_threshold: float
+    annotation_queue_routing: str
+
+
+@dataclass(frozen=True)
+class EvalBacktestRun:
+    """배포 전 백테스트 실행 (PLAN_11 §132). evaluator_version은 EvaluatorVersion 참조."""
+    run_id: str
+    baseline_window: str
+    evaluator_version: str
+
+
+@dataclass(frozen=True)
+class PromotionProposal:
+    """자율성 승급 제안 (PLAN_11 §136). 원 run의 identity/policy를 freeze로 carry(replay)."""
+    identity: RuntimeIdentity
+    policy_snapshot_ref: PolicySnapshotRef
+    proposed_tier: str
+
+
+@dataclass(frozen=True)
+class EvalRubricRegistry:
+    """eval 계약 묶음 레지스트리 (PLAN_28 §2). capability별 4종 참조 바인딩."""
+    capability: str
+    evaluator_version_ref: str
+    holdout_dataset_ref: str
+    judge_calibration_ref: str
+    promotion_proposal_schema_ref: str
+
+
 @runtime_checkable
 class TenantScope(Protocol):
     """C5 추상화 — GUC/JWT/RPC 교체점. 트랜잭션에 테넌트를 강제한다(PLAN_01 §1.2)."""

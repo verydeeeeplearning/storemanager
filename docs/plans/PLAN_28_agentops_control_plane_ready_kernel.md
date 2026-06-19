@@ -154,8 +154,8 @@ Required contract names:
 - `PromotionProposal`
 - `RollbackTarget`
 
-> **PLAN_31 반영 — EvalRubricRegistry materialize 요건 [PLAN_31 T8-F8]:**
-> `EvalRubricRegistry`(§2 등재)를 포함한 위 6개 계약(`EvalBacktestRun`·`EvaluatorVersion`·`HoldoutDatasetRef`·`JudgeCalibrationReport`·`PromotionProposal`·`EvalRubricRegistry`)은 **PLAN_11 착수 시점에** `ports.py`에 `@pytest.mark.awaiting_impl` 스텁으로 materialize해야 한다. 이는 PLAN_11 Phase 1 착수 게이트 조건이며, 스텁 없이 PLAN_11 Phase 1을 시작할 수 없다. `RollbackTarget`은 runtime replayability 계약이므로 PLAN_27 Task 6~7과 함께 관리한다.
+> **PLAN_31 반영 — EvalRubricRegistry materialize 요건 [PLAN_31 T8-F8]:** ✅ **2026-06-19 완료(조기)**
+> `EvalRubricRegistry`(§2 등재)를 포함한 위 6개 계약(`EvalBacktestRun`·`EvaluatorVersion`·`HoldoutDatasetRef`·`JudgeCalibrationReport`·`PromotionProposal`·`EvalRubricRegistry`)이 ~~PLAN_11 착수 시점에~~ **Sprint 0(PLAN_31 §8.1)에서 앞당겨** `ports.py`에 frozen dataclass로 materialize 완료. 필드 SSOT는 PLAN_11 §8 [T8-F8]. 계약 표면은 `test_eval_contracts_match_plan_11_section_8`로 검증(GREEN, non-awaiting); 동작/threshold 테스트는 PLAN_11 본착수까지 `awaiting_impl` 유지. `RollbackTarget`은 runtime replayability 계약이므로 PLAN_27 Task 6~7과 함께 관리(이 묶음 제외).
 
 Required facts:
 - evaluator version

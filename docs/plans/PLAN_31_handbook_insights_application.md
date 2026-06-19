@@ -333,7 +333,7 @@ PLAN_31을 작성한 직후 같은 날 실행으로 Tier 0 계약 + Tier 1/2 문
 | 계약 | canonical 출처 | finding | 상태 |
 |---|---|---|---|
 | `ObservabilityEnvelope` (35필드) | PLAN_29 §5 | T7-F1 | ✅ **materialize 완료(2026-06-19)** — ports.py + `test_observability_envelope_matches_plan_29_section_5`(35 exact-field, proposed `policy_event_ref` 제외) green |
-| Eval 계약 6종: `EvalRubricRegistry`·`EvalBacktestRun`·`EvaluatorVersion`·`HoldoutDatasetRef`·`JudgeCalibrationReport`·`PromotionProposal` | PLAN_28 §2·§6 | T8-F8 | ⛔ **보류** — PLAN_28 §6이 per-field 형상을 'Required facts'로만 정의하고 materialize 시점을 'PLAN_11 착수 시점'으로 명시. 필드 분해는 PLAN_11 설계 결정 → §8.2로 재분류(사람 확정 후 진행) |
+| Eval 계약 6종: `EvalRubricRegistry`·`EvalBacktestRun`·`EvaluatorVersion`·`HoldoutDatasetRef`·`JudgeCalibrationReport`·`PromotionProposal` | PLAN_28 §2·§6, **필드 SSOT PLAN_11 §8 [T8-F8]** | T8-F8 | ✅ **materialize 완료(2026-06-19)** — PLAN_11 §132-136 필드 분해를 SSOT로 frozen dataclass 6종 + `test_eval_contracts_match_plan_11_section_8`(exact-field) green. `RollbackTarget`은 제외(PLAN_27 Task 6~7 관리). 동작(threshold·승급) 테스트는 PLAN_11까지 awaiting_impl 유지 |
 | `SubagentRuntimeManifest` 확장: `description`·`input_schema_ref`·`output_schema_ref`·`execution_mode`·`retention_policy` | PLAN_27 Task 7 'proposed extension' | T0-4·T3-F3·F4·F5·T4-F6 | ✅ **채택·materialize 완료(2026-06-19)** — ports.py(5필드, execution_mode/retention_policy Literal) + 계약테스트 15필드 green |
 
 ### 8.2 Needs design decision — 어휘/필드 확정 후 materialize
