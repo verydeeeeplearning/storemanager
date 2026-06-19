@@ -42,6 +42,7 @@ def evaluate_manual_check(
     scope: TenantScope,
     workpaper_sink: WorkpaperSink | None = None,
     grader_rounds: int = 1,
+    captured_at: str = "",
 ) -> ManualCheckEvalResult:
     """사진+체크리스트 → ManualCheckEvalResult. rendered_result + workpaper persist."""
     judgment = vision.evaluate(
@@ -67,7 +68,7 @@ def evaluate_manual_check(
         workpaper_sink({
             "run_id": identity.run_id, "tenant_id": identity.tenant_id,
             "store_id": identity.store_id, "check_id": check_id,
-            "eval_result": result, "captured_at": photo_ref,
+            "eval_result": result, "photo_ref": photo_ref, "captured_at": captured_at,
         })
     return result
 
