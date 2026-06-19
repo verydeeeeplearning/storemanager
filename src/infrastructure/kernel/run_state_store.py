@@ -13,7 +13,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.domain.interfaces.ports import RuntimeControlKnobs, RuntimeIdentity, RuntimeState
-from src.domain.value_objects.run_state import RunStatus, run_transition
+from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus, run_transition
 
 ConnFactory = Callable[[], Connection]
 
@@ -82,7 +82,7 @@ class PostgresRunStateStore:
     def compare_and_set(self, current: RuntimeState, next_status: str, scope: Any) -> RuntimeState:
         # 도메인이 허용 전이/terminal immutability를 강제(불법 시 IllegalTransition).
         target = run_transition(RunStatus(current.status), RunStatus(next_status))
-        termination = target.value if target.name in _TERMINAL_NAMES else None
+        termination = target.value if target in TERMINAL_STATES else None
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -140,8 +140,3 @@ class PostgresRunStateStore:
                 raise ResumeAlreadyConsumed(
                     f"resume 재소비 거부: approval={approval_request_id}"
                 ) from exc
-
-
-_TERMINAL_NAMES = {
-    "COMPLETED", "FAILED", "TIMED_OUT", "BUDGET_EXHAUSTED", "CANCELLED", "APPROVAL_REJECTED",
-}
