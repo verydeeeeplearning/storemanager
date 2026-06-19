@@ -54,7 +54,9 @@ class PostgresRunStateStore:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
 
-    def create(self, run_id: str, scope: Any, status: RunStatus = RunStatus.CREATED) -> RuntimeState:
+    def create(
+        self, run_id: str, scope: Any, status: RunStatus = RunStatus.CREATED
+    ) -> RuntimeState:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -88,12 +90,14 @@ class PostgresRunStateStore:
                     "UPDATE graph_runs SET status = %s, run_version = run_version + 1, "
                     "termination_reason = COALESCE(%s, termination_reason), updated_at = now() "
                     "WHERE run_id = %s AND run_version = %s AND status = %s RETURNING *",
-                    (target.value, termination, current.run_id, current.run_version, current.status),
+                    (target.value, termination, current.run_id,
+                     current.run_version, current.status),
                 )
                 row = cur.fetchone()
                 if row is None:
                     raise RunCASConflict(
-                        f"CAS 실패: run={current.run_id} expected v{current.run_version}/{current.status}"
+                        f"CAS 실패: run={current.run_id} "
+                        f"expected v{current.run_version}/{current.status}"
                     )
                 return _to_state(row)
 
@@ -128,7 +132,8 @@ class PostgresRunStateStore:
                     scope.apply(conn)
                     conn.execute(
                         "INSERT INTO graph_resumes(id, tenant_id, run_id, approval_request_id, "
-                        "resume_nonce, consumed_at) VALUES (gen_random_uuid(), %s, %s, %s, %s, now())",
+                        "resume_nonce, consumed_at) "
+                        "VALUES (gen_random_uuid(), %s, %s, %s, %s, now())",
                         (scope.tenant_id, run_id, approval_request_id, resume_nonce),
                     )
             except UniqueViolation as exc:

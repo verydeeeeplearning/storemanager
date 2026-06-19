@@ -43,7 +43,8 @@ def test_hitl_resume_nonce_is_consumed_once(seed_tenants, run_store, scope_a, pg
     pg_admin.execute(
         "INSERT INTO approval_requests(id, tenant_id, run_id, tool_call_id, requester_actor_id, "
         "required_role, action_risk_tier, target_kind, target_id, action_hash, preview_hash, "
-        "idempotency_key, status) VALUES (%s,%s,%s,%s,%s,'tenant','R3','okf','x','h','p',%s,'pending')",
+        "idempotency_key, status) "
+        "VALUES (%s,%s,%s,%s,%s,'tenant','R3','okf','x','h','p',%s,'pending')",
         (appr_id, seed_tenants["tenant_a"], run_id, str(uuid.uuid4()), str(uuid.uuid4()),
          f"idem-{appr_id}"),
     )

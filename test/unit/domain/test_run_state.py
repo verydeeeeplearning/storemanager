@@ -12,7 +12,9 @@ from src.domain.value_objects.run_state import (
 def test_legal_run_path():
     assert run_transition(RunStatus.CREATED, RunStatus.CONTEXT_LOADING) is RunStatus.CONTEXT_LOADING
     assert run_transition(RunStatus.PLANNING, RunStatus.RUNNING) is RunStatus.RUNNING
-    assert run_transition(RunStatus.RUNNING, RunStatus.WAITING_APPROVAL) is RunStatus.WAITING_APPROVAL
+    assert run_transition(
+        RunStatus.RUNNING, RunStatus.WAITING_APPROVAL
+    ) is RunStatus.WAITING_APPROVAL
 
 
 @pytest.mark.parametrize(
