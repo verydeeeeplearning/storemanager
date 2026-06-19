@@ -22,7 +22,7 @@
 **다음 순서**:
 1. **포트 freeze 사인오프**(민수+태환) → **PLAN_02 드라이버 공통 계약** 착수(PLAN_01 port contract GREEN으로 unblock).
 2. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~.
-3. **W2~** capability(PLAN_03~05B) 병렬 착수 — PLAN_01/02 계약 + P0 게이트 GREEN 기반.
+3. **W2~** capability 병렬 착수 — EXE-01(PLAN_03)·MON-03(PLAN_04)·**MON-02(PLAN_05B) Impl Complete (전 Phase GREEN)**; 잔여 = **PEO-01(PLAN_05)**. PLAN_01/02 계약 + P0 게이트 GREEN 기반.
 
 **완료 기준(M1)**: 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 

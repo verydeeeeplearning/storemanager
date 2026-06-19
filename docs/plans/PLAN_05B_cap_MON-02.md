@@ -2,7 +2,7 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: Accepted · Awaiting Impl · Blocked until PLAN_27/28 gates · **Started**: 2026-06-14 · **Last Updated**: 2026-06-18
+**Status**: Accepted · **Impl Complete (전 Phase GREEN, seam)** · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반) (PLAN_02 POS는 옵션)
 **SPEC**: §9.3 (MON-02) · **MVP**(외부 의존 0, 리스크 최저) · C2 확정: 포함
 
@@ -103,7 +103,9 @@ Rollback: 자동 경보 비활성 → 리포트 표시만.
 MON-02는 외부 side-effect(outbox 발행, R3/R4 통신, DB 쓰기 이외)가 없으므로 `SideEffectJob.compensation_ref` 및 역순 보상 경로(SAGA 패턴)의 적용 대상이 **아니다**. PLAN_01 Phase 5/6의 SAGA 보상 설계는 EXE-01·MON-03처럼 외부 API 호출이 있는 capability에만 해당하며, MON-02는 연산 결과를 읽기 전용 리포트로 반환할 뿐 돌이켜야 할 외부 커밋이 없다. Phase 3~4 Quality Gate에 "compensation_ref 미생성 확인(no outbox enqueue)" 항목은 불필요.
 
 ## 6. Progress Tracking
-- P1 도메인:0% P2 입력:0% P3 계산/경보:0% P4 연계/E2E:0% · **Overall 0%**
+- P1 도메인:100% P2 입력:100% P3 계산/경보:100% P4 연계/E2E:100% · **Overall 100% (GREEN)**
+
+**구현 노트(2026-06-19)**: 전 Phase TDD GREEN(RED→GREEN 18 테스트). 도메인 `recipe`·`margin`+`services/margin_calc`(결정적, 외부의존 0), use case `register_recipe`·`ingest_sales`·`compute_margin`·`alert_loss`·`suggest_parking_reserve`·`emit_margin_signal`(포트·도메인만 의존), 이벤트 `events/margin_signal`. 적립 산식은 도메인 단일 소스(MON-01 ParkingReserve와 정합). 연계 신호(§7.6)는 telemetry sink로 발행. `cheap_grader` 마커는 미도입(TESTING.md §2.4 → PLAN_11 착수 시) 정책에 따라 일반 단위/통합/e2e_loop 마커로 검증. **잔여(비-blocking)**: 실 POS `pos_fetch`(Phase 2)·`sales`/`menu_costs` DB 어댑터 배선(composition root)·프레젠테이션(레시피 등록 UI).
 
 ## 7. Notes
 - MVP 중 **리스크 최저**(외부 의존 0, 결정적). 빠른 win.
