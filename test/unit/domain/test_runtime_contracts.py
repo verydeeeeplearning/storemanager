@@ -44,6 +44,8 @@ def test_runtime_contract_names_exist():
         "EvalBacktestRun",
         "PromotionProposal",
         "EvalRubricRegistry",
+        "RetryPolicy",
+        "TimeoutPolicy",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
 
@@ -180,9 +182,10 @@ def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
         "max_turns",
         "step_budget",
         "token_budget",
-        "wall_clock_timeout_ms",
-        "per_tool_timeout_ms",
+        # PLAN_31 §8.2: timeout 2종은 TimeoutPolicy로 이동, retry_policy는 RetryPolicy로 승격
         "retry_policy",
+        "timeout_policy",
+        "concurrent_input_policy",
         "hitl_checkpoint",
         "max_subagents",
         "max_tool_calls",
@@ -190,6 +193,30 @@ def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
         "max_action_risk_tier",
         "termination_reason",
     })
+    # RetryPolicy/TimeoutPolicy는 구조화 dataclass (PLAN_31 §8.2 [T1-F1·F8·T11-F2])
+    assert is_dataclass(ports.RetryPolicy)
+    assert is_dataclass(ports.TimeoutPolicy)
+    _assert_exact_fields(ports.RetryPolicy, {
+        "max_retries",
+        "backoff_ms",
+        "backoff_multiplier",
+        "retry_on",
+    })
+    _assert_exact_fields(ports.TimeoutPolicy, {
+        "wall_clock_timeout_ms",
+        "per_tool_timeout_ms",
+        "idle_timeout_ms",
+        "hitl_approval_timeout_ms",
+    })
+    # retry_on 기본값 = transient failure_class만 (결정적 실패 제외 → 버그 은폐 방지) [T1-F1]
+    assert ports.RetryPolicy().retry_on == ("provider_error", "timeout")
+    # concurrent_input_policy는 typed double-texting 정책 [T11-F7]
+    assert set(get_args(get_type_hints(ports.RuntimeControlKnobs)["concurrent_input_policy"])) == {
+        "enqueue",
+        "reject",
+        "interrupt",
+    }
+    assert ports.RuntimeControlKnobs().concurrent_input_policy == "enqueue"
     assert {reason.value for reason in ports.TerminationReason} == {
         "completed",
         "failed",
