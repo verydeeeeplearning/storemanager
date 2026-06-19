@@ -1,0 +1,159 @@
+"""드라이버 공통 베이스 — 회복탄력성·관측·egress/credential 강제 (PLAN_02 Phase 1).
+
+`BaseDriver`는 transport seam(Callable)을 주입받아 timeout/5xx를 `DriverError`로 격리하고,
+재시도(지수 백오프) 후에도 실패하면 **stale 캐시**로 degrade(graph 비중단)한다. 모든 호출은
+egress allowlist + credential_ref 불변식(domain/services/driver_policy)을 통과해야 하며,
+`DriverObservation`(attempts·degraded·raw/normalized ref·trace/span)을 기록한다.
+transport만 httpx에 의존(HttpxTransport) — 나머지는 프레임워크 독립.
+"""
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from src.domain.errors import DriverError
+from src.domain.interfaces.ports import PolicySnapshot
+from src.domain.services.driver_policy import assert_egress_allowed, assert_no_raw_secret
+from src.domain.value_objects.driver_data import DriverObservation, DriverResult
+
+
+class TransportTimeout(Exception):
+    """transport 레벨 timeout — BaseDriver가 DriverError로 격리."""
+
+
+class TransportServerError(Exception):
+    """transport 레벨 5xx — 재시도 대상."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"server error {status}")
+        self.status = status
+
+
+@dataclass(frozen=True)
+class DriverRequest:
+    target_host: str
+    path: str = "/"
+    params: Mapping[str, Any] = field(default_factory=dict)
+    arguments: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class DriverResponse:
+    status_code: int
+    body: Any
+
+
+Transport = Callable[["DriverRequest"], "DriverResponse"]
+Normalizer = Callable[[Any], Any]
+
+
+@dataclass
+class BaseDriver:
+    transport: Transport
+    cache: dict[str, Any] = field(default_factory=dict)
+    max_retries: int = 2
+    backoff_ms: int = 50
+    sleeper: Callable[[float], None] = time.sleep
+    observations: list[DriverObservation] = field(default_factory=list)
+
+    def call(
+        self,
+        request: DriverRequest,
+        *,
+        cache_key: str,
+        idempotency_key: str,
+        normalizer: Normalizer | None = None,
+        policy: PolicySnapshot | None = None,
+        trace_id: str = "",
+        span_id: str = "",
+        per_tool_timeout_ms: int = 0,
+    ) -> DriverResult:
+        """driver 호출. 실패 시 재시도→stale 캐시→DriverError. 성공 시 캐시 갱신 + 정규화."""
+        # 보안 불변식: egress allowlist + raw secret 금지(credential_ref만).
+        if policy is not None:
+            assert_egress_allowed(request.target_host, policy)
+        assert_no_raw_secret(request.arguments)
+
+        attempts = 0
+        backoffs: list[int] = []
+        for i in range(self.max_retries + 1):
+            attempts += 1
+            try:
+                resp = self.transport(request)
+            except (TransportTimeout, TransportServerError):
+                if i < self.max_retries:
+                    delay = self.backoff_ms * (2**i)
+                    backoffs.append(delay)
+                    self.sleeper(delay / 1000)
+                continue
+            if resp.status_code >= 500:
+                if i < self.max_retries:
+                    delay = self.backoff_ms * (2**i)
+                    backoffs.append(delay)
+                    self.sleeper(delay / 1000)
+                continue
+            return self._success(
+                resp, cache_key, idempotency_key, normalizer, attempts,
+                tuple(backoffs), trace_id, span_id, per_tool_timeout_ms,
+            )
+
+        # 재시도 소진 → stale 캐시로 degrade(graph 비중단), 없으면 DriverError.
+        if cache_key in self.cache:
+            return self._stale(
+                cache_key, normalizer, attempts, tuple(backoffs),
+                trace_id, span_id, per_tool_timeout_ms,
+            )
+        obs = self._observe(
+            "error", attempts, False, False, None, None, tuple(backoffs),
+            trace_id, span_id, per_tool_timeout_ms,
+        )
+        raise DriverError(
+            f"{request.target_host} {attempts}회 시도 실패 (캐시 없음) [{obs.span_id}]"
+        )
+
+    def _success(
+        self, resp: DriverResponse, cache_key: str, idempotency_key: str,
+        normalizer: Normalizer | None, attempts: int, backoffs: tuple[int, ...],
+        trace_id: str, span_id: str, per_tool_timeout_ms: int,
+    ) -> DriverResult:
+        self.cache[cache_key] = resp.body
+        raw_ref = f"raw:{cache_key}:{idempotency_key}"
+        normalized = normalizer(resp.body) if normalizer else resp.body
+        obs = self._observe(
+            "ok", attempts, False, False, raw_ref, f"norm:{cache_key}", backoffs,
+            trace_id, span_id, per_tool_timeout_ms,
+        )
+        return DriverResult(
+            success=True, normalized=normalized, raw_ref=raw_ref,
+            from_cache=False, degraded=False, attempts=attempts, observation=obs,
+        )
+
+    def _stale(
+        self, cache_key: str, normalizer: Normalizer | None, attempts: int,
+        backoffs: tuple[int, ...], trace_id: str, span_id: str, per_tool_timeout_ms: int,
+    ) -> DriverResult:
+        normalized = normalizer(self.cache[cache_key]) if normalizer else self.cache[cache_key]
+        obs = self._observe(
+            "degraded", attempts, True, True, None, f"norm:{cache_key}", backoffs,
+            trace_id, span_id, per_tool_timeout_ms,
+        )
+        return DriverResult(
+            success=False, normalized=normalized, raw_ref=None,
+            from_cache=True, degraded=True, attempts=attempts, observation=obs,
+        )
+
+    def _observe(
+        self, status: Any, attempts: int, from_cache: bool, degraded: bool,
+        raw_ref: str | None, normalized_ref: str | None, backoffs: tuple[int, ...],
+        trace_id: str, span_id: str, per_tool_timeout_ms: int,
+    ) -> DriverObservation:
+        obs = DriverObservation(
+            status=status, attempts=attempts, from_cache=from_cache, degraded=degraded,
+            raw_ref=raw_ref, normalized_ref=normalized_ref, latency_ms=0,
+            per_tool_timeout_ms=per_tool_timeout_ms, trace_id=trace_id, span_id=span_id,
+            backoffs_ms=backoffs,
+        )
+        self.observations.append(obs)
+        return obs
