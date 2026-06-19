@@ -10,7 +10,8 @@ import re
 from dataclasses import dataclass, field
 
 _FENCE = "---"
-_LINK = re.compile(r"\[\[([^\]]+)\]\]")
+# `[[concept_id]]` 위키링크 — validate(링크 추출)·backlinks(역인덱스) 공용 SSOT.
+LINK_PATTERN = re.compile(r"\[\[([^\]]+)\]\]")
 
 
 @dataclass(frozen=True)
@@ -44,7 +45,7 @@ def validate_concept(text: str) -> OKFConformance:
     """conformance 검증. type 비면 ok=False, 그 외는 permissive(미지 type/필드/broken link)."""
     fm, body = parse_frontmatter(text)
     concept_type = fm.get("type", "").strip()
-    links = tuple(_LINK.findall(body))
+    links = tuple(LINK_PATTERN.findall(body))
     if not concept_type:
         return OKFConformance(
             ok=False, type="", frontmatter=fm, body=body, links=links,

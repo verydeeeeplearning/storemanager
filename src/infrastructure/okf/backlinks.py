@@ -4,12 +4,12 @@
 """
 from __future__ import annotations
 
-from src.infrastructure.okf.validate import _LINK
+from src.infrastructure.okf.validate import LINK_PATTERN
 
 
 def extract_links(body: str) -> list[str]:
     """본문의 `[[target]]` 링크 target 목록(순서 보존)."""
-    return list(_LINK.findall(body))
+    return list(LINK_PATTERN.findall(body))
 
 
 def build_backlink_index(concepts: dict[str, str]) -> dict[str, list[str]]:
