@@ -96,6 +96,22 @@ class LawText:
     promulgation_date: str | None = None
 
 
+VisionStatus = Literal["pass", "fail", "invalid"]
+
+
+@dataclass(frozen=True)
+class VisionJudgment:
+    """Vision 판정 결과 DTO — driver↔application 경계 (PLAN_02 Phase 2 · PLAN_03 Phase 3)."""
+
+    status: VisionStatus
+    confidence: float
+    model_name: str
+    prompt_version: str
+    token_cost_krw: int
+    trace_id: str
+    reason: str | None = None
+
+
 @dataclass(frozen=True)
 class StoredFile:
     """업로드 저장 산출 — tenant prefix·sha256·서버 captured_at (진단 §D-3, append-only)."""
