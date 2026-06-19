@@ -49,7 +49,7 @@
 - ⚠️ 백엔드 테스트는 현재 `@pytest.mark.awaiting_impl` (RED 스텁) — `src/` 구현이 생기면 마커를 제거하며 GREEN으로 전환(플랜의 RED→GREEN 단계).
 - 에이전트 역할: planner / generator / healer (`.claude/agents/`).
 - 스킬: playwright-cli, trace-debug, e2e-debug, flaky-prevention (`.claude/skills/`).
-- **에이전트 설정 동기화(불변식)**: `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **항상 같은 내용을 미러**해야 Claude Code·Codex 양쪽에서 동일하게 동작한다. `.claude/`는 카테고리 하위 디렉터리(`agents/`·`commands/`·`skills/<name>/SKILL.md`), `.codex/prompts/`는 그 내용을 **flat `.md`**(skill은 `<name>.md`)로 둔다. 한쪽을 추가/수정/삭제하면 다른 쪽도 같이 반영한다. 단일 출처 지침은 CLAUDE.md(→ `@AGENTS.md`)로 두 에이전트가 공유한다.
+- **에이전트 설정 동기화(불변식)**: `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **동일한 계층 구조와 내용을 미러**해야 Claude Code·Codex 양쪽에서 동일하게 동작한다. 즉 `.codex/prompts/` 트리 = `.claude/` 트리 — 같은 하위 디렉터리(`agents/`·`commands/`·`skills/<name>/SKILL.md`)에 같은 상대경로·같은 내용으로 둔다(flat 금지). 한쪽을 추가/수정/삭제하면 다른 쪽도 **같은 경로로** 반영한다. 단일 출처 지침은 CLAUDE.md(→ `@AGENTS.md`)로 두 에이전트가 공유한다.
 
 ## 작업 원칙
 - 코드 변경 후 관련 critical flow의 E2E + 관련 커널 테스트가 통과하는지 확인한다(센서).
