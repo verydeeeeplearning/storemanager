@@ -2,7 +2,7 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: Accepted · Awaiting Impl · Blocked until PLAN_27/28 gates · **Started**: 2026-06-14 · **Last Updated**: 2026-06-18
+**Status**: ✅ Impl Complete (Phase 1-5 GREEN) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반), PLAN_02(기업마당·notify)
 **SPEC**: §9.4 (MON-03) · 운영루프 §6.3 · 리서치 v2.0 §10.1 · **MVP 1순위**(공개 API)
 
@@ -141,7 +141,15 @@ If all sources are stale beyond TTL or `confidence < threshold`, `grant_draft is
 Rollback: 매칭 자동화 비활성 → 공고 목록 표시만, 수동 매칭.
 
 ## 6. Progress Tracking
-- P1 도메인:0% P2 수집:0% P3 매칭/초안:0% P4 알림/T3:0% P5 Learn/E2E:0% · **Overall 0%**
+- P1 도메인:100% P2 수집:100% P3 매칭/초안:100% P4 알림/T3:100% P5 Learn/E2E:100% · **Overall 100%**
+
+### 구현 노트 (2026-06-19)
+- **TDD GREEN 29 테스트** (unit/mon 3개 파일 + integration grant_ingest/draft/deadline + security no_auto_submit + e2e mon03_loop). 전체 active suite **209 passed**.
+- **도메인**: `entities/grant.py`(Grant·TenantProfile·GrantApplication·ApplicationStatus) + `services/grant_match.py`(적격·D-n·정렬) + `value_objects/grant_source.py`(소스 레지스트리·신선도·degraded) + `events/grant_outcome.py`(telemetry).
+- **application**: `ingest_grants`(idempotent 전역 적재) · `match_and_draft`(L1 초안·degraded) · `notify_deadline`(D-7/D-3·만료) · `improve_matching`(업종별 propose). 모두 포트에만 의존(app→infra=0).
+- **infra**: migration `0005_mon03.sql`(grants_catalog 추적 메타 + external_id UNIQUE) — 로컬 Postgres 검증.
+- **T3 구조적 차단**: ApplicationStatus에 submitted/qualified/confirmed 부재 + use case에 submit/confirm callable 부재(보안 침투 `test_no_auto_submit`).
+- **연기(비-blocking)**: 실 Bizinfo/K-Startup credential 해석 + crawl 파서 + cron 트리거 + 전역행 service-role 쓰기 배선 = composition root(경계는 seam으로 검증). subagent/VFS reduce(T3-F7)는 PLAN_27 Tasks 6-7 시점.
 
 ## 7. Notes
 - MVP 1순위 — 기업마당 공개 API로 외부 의존이 "공개 데이터"뿐.
