@@ -32,6 +32,7 @@ def _gateway():
     return StaticModelGateway(provider=provider), seen
 
 
+@pytest.mark.readiness
 def test_model_call_requires_privacy_policy_decision():
     gw, seen = _gateway()
     req = make_model_request(privacy_decision=None)

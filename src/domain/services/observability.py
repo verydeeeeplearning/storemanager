@@ -1,0 +1,297 @@
+"""Small PLAN_29 observability helpers.
+
+The real LangSmith/OTel exporter belongs in infrastructure. This module keeps the
+domain contract testable: span vocabulary, model-path event order, OTLP attribute
+projection, and pre-export payload redaction.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from src.domain.interfaces.ports import ModelUsage, ObservabilityEnvelope, TokenBudget
+
+REQUIRED_SPAN_NAMES = (
+    "agent.run",
+    "agent.step",
+    "privacy.policy_decision",
+    "redaction.apply",
+    "model.turn",
+    "output.sanitize",
+    "tool.call",
+    "approval.gate",
+    "driver.call",
+    "outbox.dispatch",
+    "eval.sample_decision",
+    "eval.sample",
+    "guardrail.block",
+    "trace.persist",
+)
+
+MODEL_TRACE_EVENT_ORDER = (
+    "privacy.policy_decision",
+    "redaction.apply",
+    "model.turn",
+    "output.sanitize",
+    "eval.sample_decision",
+    "trace.persist",
+)
+
+ALLOWED_REDACTION_POLICY_REFS = {
+    "redact-none-metadata-v1",
+    "redact-contact-v1",
+    "redact-staff-v1",
+    "redact-image-ref-v1",
+    "redact-customer-v1",
+    "redact-business-v1",
+    "redact-tax-v1",
+    "redact-secret-v1",
+}
+
+TRACE_POLICY_PAYLOAD_MODE = {
+    "trace-telemetry-v1": "none",
+    "trace-redacted-v1": "redacted",
+    "trace-debug-v1": "redacted",
+    "trace-metadata-only-v1": "none",
+    "trace-off-v1": "off",
+}
+METRIC_DIMENSION_KEYS = (
+    "run_id",
+    "tenant_id",
+    "model",
+    "tool",
+    "prompt",
+    "agent",
+    "feature",
+)
+METRIC_FAMILY_DIMENSIONS = {
+    "latency": ("tenant_id", "feature", "model", "tool", "prompt", "agent"),
+    "reliability": ("tenant_id", "feature", "model", "tool", "prompt", "agent"),
+    "cost": ("run_id", "tenant_id", "feature", "model"),
+    "quality": ("tenant_id", "feature", "model", "prompt", "agent"),
+}
+SLO_REQUIRED_METRICS = (
+    "ttft_ms",
+    "error_rate",
+    "degraded_mode_rate",
+    "total_cost_krw",
+    "success_rate",
+    "hallucination_rate",
+)
+SLO_MINIMUM_METRICS = frozenset({"success_rate"})
+PAYLOAD_REF_ONLY_CLASSES = {"confidential", "restricted"}
+_SENSITIVE_KEY_PARTS = (
+    "address",
+    "api_key",
+    "credential",
+    "email",
+    "oauth",
+    "password",
+    "phone",
+    "secret",
+    "signed_url",
+    "ssn",
+    "token",
+)
+_SENSITIVE_VALUE_PATTERNS = (
+    re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]+\b"),
+    re.compile(r"\b\d{2,3}-\d{3,4}-\d{4}\b"),
+)
+
+
+def has_model_trace_event_order(event_names: Sequence[str]) -> bool:
+    """Return whether PLAN_29's required model path events appear in order."""
+    remaining = iter(event_names)
+    return all(required in remaining for required in MODEL_TRACE_EVENT_ORDER)
+
+
+def to_langsmith_otlp_attributes(envelope: ObservabilityEnvelope) -> dict[str, str]:
+    """Project the stable envelope onto the PLAN_29 OTLP attribute namespace."""
+    attrs = {
+        "langsmith.trace.session_id": envelope.session_id,
+        "langsmith.span.kind": envelope.span_kind,
+        "langsmith.metadata.tenant_id": envelope.tenant_id,
+        "langsmith.metadata.capability": envelope.capability,
+        "langsmith.metadata.data_class": envelope.data_class,
+        "langsmith.metadata.retention_class": envelope.retention_class,
+        "langsmith.metadata.policy_snapshot_hash": envelope.policy_snapshot_hash,
+        "langsmith.metadata.redaction_policy_ref": envelope.redaction_policy_ref,
+        "langsmith.metadata.trace_policy_ref": envelope.trace_policy_ref,
+    }
+    if envelope.store_id is not None:
+        attrs["langsmith.metadata.store_id"] = envelope.store_id
+    if envelope.payload_ref is not None:
+        attrs["langsmith.metadata.payload_ref"] = envelope.payload_ref
+    if envelope.payload_ref_acl is not None:
+        attrs["langsmith.metadata.payload_ref_acl"] = envelope.payload_ref_acl
+    return attrs
+
+
+def build_metric_dimensions(
+    envelope: ObservabilityEnvelope,
+    *,
+    tool_name: str | None = None,
+    feature: str | None = None,
+) -> dict[str, str]:
+    """Return PLAN_29's stable metric labels without exporter coupling."""
+    return {
+        "run_id": envelope.run_id,
+        "tenant_id": envelope.tenant_id,
+        "model": envelope.model_name or "none",
+        "tool": tool_name or "none",
+        "prompt": envelope.prompt_version,
+        "agent": envelope.agent_version,
+        "feature": feature or envelope.capability,
+    }
+
+
+def build_cost_budget_evidence(
+    budget: TokenBudget,
+    usage_by_run: Mapping[str, ModelUsage],
+    *,
+    envelopes_by_run: Mapping[str, ObservabilityEnvelope],
+) -> dict[str, Any]:
+    """Aggregate parent/child model usage into cost-readiness evidence."""
+    missing_envelopes = tuple(
+        run_id for run_id in usage_by_run if run_id not in envelopes_by_run
+    )
+    if missing_envelopes:
+        raise ValueError("missing observability envelope for cost run")
+
+    total_input = sum(int(usage["input_tokens"]) for usage in usage_by_run.values())
+    total_output = sum(int(usage["output_tokens"]) for usage in usage_by_run.values())
+    total_cost = sum(int(usage["estimated_cost_krw"]) for usage in usage_by_run.values())
+    dimension_rows = tuple(
+        {
+            "run_id": run_id,
+            "tenant_id": envelopes_by_run[run_id].tenant_id,
+            "feature": envelopes_by_run[run_id].capability,
+            "model": usage["model_name"] or envelopes_by_run[run_id].model_name or "none",
+            "input_tokens": int(usage["input_tokens"]),
+            "output_tokens": int(usage["output_tokens"]),
+            "total_cost_krw": int(usage["estimated_cost_krw"]),
+            "budget_cap_krw": budget.max_cost_krw,
+        }
+        for run_id, usage in usage_by_run.items()
+    )
+    session_ids = sorted(
+        {envelopes_by_run[run_id].session_id for run_id in usage_by_run}
+    )
+    alert_session_id = session_ids[0] if len(session_ids) == 1 else "{session_id}"
+    alerts = []
+    if total_cost > budget.max_cost_krw:
+        alerts.append(_total_cost_alert(total_cost, budget.max_cost_krw, alert_session_id))
+    elif budget.warning_threshold_pct is not None:
+        warning_limit = budget.max_cost_krw * budget.warning_threshold_pct // 100
+        if total_cost >= warning_limit:
+            alerts.append(_total_cost_alert(total_cost, warning_limit, alert_session_id))
+
+    return {
+        "input_tokens": total_input,
+        "output_tokens": total_output,
+        "total_cost_krw": total_cost,
+        "remaining_input_tokens": budget.max_input_tokens - total_input,
+        "remaining_output_tokens": budget.max_output_tokens - total_output,
+        "remaining_cost_krw": budget.max_cost_krw - total_cost,
+        "within_budget": (
+            total_input <= budget.max_input_tokens
+            and total_output <= budget.max_output_tokens
+            and total_cost <= budget.max_cost_krw
+        ),
+        "alerts": tuple(alerts),
+        "by_run": dict(usage_by_run),
+        "aggregation_dimensions": ("run_id", "tenant_id", "feature", "model"),
+        "dimension_rows": dimension_rows,
+    }
+
+
+def _total_cost_alert(value: int, limit: int, session_id: str) -> dict[str, Any]:
+    return {
+        "endpoint": f"/v1/platform/alerts/{session_id}",
+        "attribute": "total_cost",
+        "aggregation": "sum",
+        "window_minutes": 60,
+        "action": "webhook",
+        "value": value,
+        "limit": limit,
+    }
+
+
+def evaluate_slo_readiness(
+    observed: Mapping[str, float | int],
+    thresholds: Mapping[str, float | int],
+) -> dict[str, Any]:
+    """Evaluate the minimal PLAN_29 SLO gate."""
+    missing = tuple(
+        metric
+        for metric in SLO_REQUIRED_METRICS
+        if metric not in observed or metric not in thresholds
+    )
+    checks = {
+        metric: (
+            observed.get(metric, float("-inf"))
+            >= thresholds.get(metric, float("inf"))
+            if metric in SLO_MINIMUM_METRICS
+            else observed.get(metric, float("inf"))
+            <= thresholds.get(metric, float("-inf"))
+        )
+        for metric in SLO_REQUIRED_METRICS
+    }
+    return {
+        "ready": not missing and all(checks.values()),
+        "missing": missing,
+        "checks": checks,
+    }
+
+
+def prepare_trace_export(
+    envelope: ObservabilityEnvelope,
+    payload: Mapping[str, Any] | None,
+    *,
+    tenant_trace_enabled: bool = True,
+) -> dict[str, Any]:
+    """Apply the fail-closed redaction boundary before any external trace export."""
+    if envelope.redaction_policy_ref not in ALLOWED_REDACTION_POLICY_REFS:
+        raise ValueError("unknown redaction_policy_ref")
+    if envelope.trace_policy_ref not in TRACE_POLICY_PAYLOAD_MODE:
+        raise ValueError("unknown trace_policy_ref")
+
+    payload_mode = TRACE_POLICY_PAYLOAD_MODE[envelope.trace_policy_ref]
+    external_export = tenant_trace_enabled and payload_mode != "off"
+    exported_payload = None
+    if (
+        external_export
+        and payload_mode == "redacted"
+        and envelope.data_class not in PAYLOAD_REF_ONLY_CLASSES
+    ):
+        exported_payload = _redact_mapping(payload or {})
+
+    return {
+        "external_export": external_export,
+        "attributes": to_langsmith_otlp_attributes(envelope),
+        "payload": exported_payload,
+    }
+
+
+def _redact_mapping(payload: Mapping[str, Any]) -> dict[str, Any]:
+    redacted: dict[str, Any] = {}
+    for key, value in payload.items():
+        if any(part in key.lower() for part in _SENSITIVE_KEY_PARTS):
+            redacted[key] = "[REDACTED]"
+        else:
+            redacted[key] = _redact_value(value)
+    return redacted
+
+
+def _redact_value(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return _redact_mapping(value)
+    if isinstance(value, list):
+        return [_redact_value(item) for item in value]
+    if isinstance(value, str) and any(
+        pattern.search(value) for pattern in _SENSITIVE_VALUE_PATTERNS
+    ):
+        return "[REDACTED]"
+    return value
