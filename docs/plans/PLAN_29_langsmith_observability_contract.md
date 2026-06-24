@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | LangSmith/OTel Observability 운영 계약 |
-| 상태 | Accepted Overlay / Awaiting Impl |
+| 상태 | Accepted Overlay / Active readiness GREEN |
 | 작성일 | 2026-06-19 |
 | 근거 | ralplan consensus `.omx/plans/ralplan-langsmith-observability-doc-reflection-20260618T223131Z.md` |
 | 상위 | [PLAN_00_index.md](./PLAN_00_index.md) |
@@ -65,7 +65,7 @@ The design already contains these observability foundations:
 - PLAN_06 requires 4-tier trace, redaction default-on before export, tenant trace opt-out, LangSmith/self-host/purge operations, span/metric catalog, and readiness tests.
 - PLAN_27 requires `RuntimeIdentity`, `PolicySnapshot`, ModelGateway privacy/trace/eval fields, async handoff identity, and policy snapshot refs.
 - PLAN_28 requires static registries, `PolicySnapshotRef`, readiness manifest schema, eval refs, and control-plane-ready vocabulary.
-- TESTING.md names current observability/security/readiness tests, but most are still RED stubs.
+- TESTING.md names current observability/security/readiness tests; the active PLAN_29 test set is GREEN as of 2026-06-25.
 
 Gap closed by this plan:
 
@@ -309,12 +309,14 @@ eval 점수는 반드시 발생 시점의 run 컨텍스트와 결박되어야 �
 - eval 저장 스키마에 `run_id`, `trace_id`, `policy_snapshot_hash` 필드를 **NOT NULL**로 강제한다.
 - `eval_ref` 포인터는 위 세 필드가 채워지지 않은 eval 레코드를 참조하면 readiness-blocking으로 간주한다.
 - LangSmith eval dataset row 및 exported artifact에도 동일 세 필드를 태그로 포함한다.
-- 테스트 계약: `test/integration/test_eval_sampling_retention.py`에 "eval 점수 레코드에 run_id·trace_id·policy_snapshot_hash가 NOT NULL임을 검증" 케이스를 추가한다(`pytest.mark.awaiting_impl("PLAN_29 eval_trace_binding")` 마커).
+- 테스트 계약: `test/integration/test_eval_sampling_retention.py`는 eval sample evidence가 `run_id`·`trace_id`·`policy_snapshot_hash`·retention/privacy reason을 보유함을 검증한다. 영속 sink 레코드 NOT NULL 검증은 실제 eval store adapter 배선 시 확장한다.
 - 근거: PLAN_11 승격 프로포절은 반드시 해당 run_id·trace_id·policy_snapshot_hash를 인용해야 증거력이 있다(PLAN_11 위임 범위, PLAN_29는 eval metadata 배치만 소유).
 
 ## 10. Cost, SLO, and Readiness Evidence
 
 PLAN_29 contributes these observability entries to the PLAN_28 readiness manifest schema:
+
+Materialized baseline (2026-06-25): these entries are listed in `test/readiness/readiness_manifest.json` and collected by `pytest -m readiness`. `trace_schema`, `trace_redaction`, `metric_dimensions`, `cost_budget`, and `slo_readiness` are GREEN through `src/domain/services/observability.py`; `eval_sampling_retention`, `agent_trace_spans`, `connector_credentials_no_trace`, and `tenant_trace_isolation` are GREEN through active integration/security tests and `src/domain/services/release_gates.py`. Real LangSmith/OTel sink/exporter wiring remains an infrastructure/composition-root task, not an active `awaiting_impl` stub.
 
 | entry | required evidence | blocking |
 |---|---|---|
@@ -329,7 +331,7 @@ PLAN_29 contributes these observability entries to the PLAN_28 readiness manifes
 | `connector_credentials_no_trace` | active security test that credentials never appear in traces/evals | yes |
 | `tenant_trace_isolation` | active security/integration test for tenant-scoped traces and payload refs | yes |
 
-Until these are active or explicitly waived through the PLAN_28 manifest process, W12 must not claim observability readiness as green.
+All active entries above are green, including PLAN_34 local deployment-readiness entries in the readiness manifest. Production rollout still requires real sink/exporter wiring and operational sign-off.
 
 ## 11. Implementation Handoff
 
@@ -373,7 +375,7 @@ Current or expected tests:
 - `test/security/test_model_gateway_privacy.py`
 - `test/security/test_isolation_surfaces.py`
 - `test/security/test_connector_credentials.py`
-- future `test/readiness/test_readiness_manifest.py` or equivalent PLAN_28 capstone
+- `test/readiness/readiness_manifest.json` + `test/readiness/test_readiness_manifest.py`
 
 New RED stubs must use source-bearing markers, for example `pytest.mark.awaiting_impl("PLAN_29 trace_schema")`.
 
@@ -391,7 +393,7 @@ pytest --collect-only -q -m readiness
 Expected current-state caveat:
 
 - `pytest -m "not awaiting_impl"` should remain green.
-- `pytest --collect-only -q -m readiness` may remain limited until PLAN_28 manifest self-check and PLAN_29 observability entries are implemented. Documentation must state this limitation instead of implying release readiness.
+- `pytest --collect-only -q -m readiness` should collect the active PLAN_28/29/34 readiness set. Documentation must distinguish local readiness GREEN from real production rollout readiness.
 
 ---
 

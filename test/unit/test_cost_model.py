@@ -1,19 +1,27 @@
-"""base_infra+supabase_db+storage+egress+kakao(P2)+llm_in/out+image_checks+langsmith+support 산식
+"""Cost model formula."""
 
-PLAN: PLAN_06 Phase 5 · 진단 S9·#12
-수용 기준:
-  - base_infra+supabase_db+storage+egress+kakao(P2)+llm_in/out+image_checks+langsmith+support 산식
-  - 가격표 도출 정합(40개점 모순 해소)
-
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
-"""
-import pytest
-
-pytestmark = [
-    pytest.mark.awaiting_impl("PLAN_06 Phase 5 · 진단 S9·#12"),
-]
+from src.domain.services.release_gates import monthly_cost_model
 
 
 def test_cost_model_formula_matches_pricing():
-    # TODO(GREEN): cost 산식 → 가격표 도출 일치
-    raise AssertionError("RED 스텁 — PLAN_06 Phase 5 · 진단 S9·#12 구현 후 활성")
+    result = monthly_cost_model(
+        store_count=40,
+        base_infra=100,
+        supabase_db=200,
+        storage=30,
+        egress=20,
+        kakao=50,
+        llm_in=70,
+        llm_out=80,
+        image_checks=40,
+        langsmith=60,
+        support=100,
+        base_fee=1_000,
+        per_store_fee=100,
+    )
+
+    assert result == {
+        "cost_krw": 750,
+        "mrr_krw": 5_000,
+        "gross_margin_krw": 4_250,
+    }

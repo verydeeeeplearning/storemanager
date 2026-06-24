@@ -104,14 +104,19 @@ class RuntimeIdentity:
     thread_id: str
     run_id: str
     trace_id: str
+    event_id: str
+    idempotency_key: str
     graph_version: str
     prompt_version: str
     agent_version: str
+    model_name: str | None
     tool_registry_version: str
     model_policy_version: str
+    policy_version: str
     okf_commit_sha: str
     ruleset_version: str
-    policy_version: str
+    auth_type: Literal["on_behalf_of", "platform_service_account"] = "on_behalf_of"
+    caller_actor_id: str | None = None
 ```
 
 PLAN_29's sink-facing `ObservabilityEnvelope` is derived from `RuntimeIdentity`, `PolicySnapshotRef`, event sequence, and payload refs. PLAN_27 owns propagation mechanics; PLAN_29 owns sink routing/export semantics.
@@ -344,7 +349,7 @@ Add this table to SPEC §3:
 | `running` | 동일 `thread_id` 신규 입력 | `enqueue` — 입력을 thread 큐에 적재 후 현재 run 완료 시 처리 | `RuntimeControlKnobs.concurrent_input_policy='enqueue'`(기본) |
 | `waiting_approval` | 동일 `thread_id` 신규 입력 | `reject` — 409 Conflict 반환, 승인 대기 중 추가 요청 불허 | 사이드이펙트 중복 방지 |
 
-`RuntimeControlKnobs`에 `concurrent_input_policy: Literal['enqueue', 'reject', 'cancel_and_restart']` 필드 추가를 제안한다. Phase 1 기본값은 `'enqueue'`. `cancel_and_restart`는 Phase 2 이후 검토.
+`RuntimeControlKnobs`에 `concurrent_input_policy: Literal['enqueue', 'reject', 'interrupt']` 필드를 둔다. Phase 1 기본값은 `'enqueue'`; `interrupt`는 현재 run 취소·재계획(barge-in) 경로로 별도 정책 검증 뒤 사용한다.
 
 `[PLAN_31 T11-F7]`
 
@@ -441,14 +446,17 @@ Replace the write-only `gate` row with:
 @dataclass(frozen=True)
 class ToolCallEnvelope:
     tool_call_id: str
-    tool_name: str
-    category: Literal["read", "context", "propose", "commit", "domain", "driver"]
-    action_risk_tier: Literal["R0", "R1", "R2", "R3", "R4"]
-    input_schema_hash: str
-    input_payload_ref: str
     identity: RuntimeIdentity
-    idempotency_key: str | None
-    requested_at: datetime
+    tool_name: str
+    category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"]
+    action_risk_tier: ActionRiskTier
+    args_schema_ref: str
+    arguments: Mapping[str, Any]
+    idempotency_key: str
+    policy_version: str
+    input_schema_hash: str | None = None
+    input_payload_ref: str | None = None
+    requested_at: str | None = None
 ```
 
 #### PLAN_31 반영(proposed) — T0-3 / T2-F6: `category='notify'` 보정
@@ -456,7 +464,7 @@ class ToolCallEnvelope:
 `ToolCallEnvelope.category` Literal에 `'notify'`를 추가한다. Task 2 Step 1의 RED 테스트(`notify_send`)가 이미 gateway 경유를 요구하지만 현재 Literal에 해당 값이 없어 타입 계약과 테스트가 불일치한다.
 
 ```python
-category: Literal["read", "context", "propose", "commit", "domain", "driver", "notify"]
+category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"]
 ```
 
 적용 규칙:
@@ -687,31 +695,38 @@ class PolicySnapshot:
     tool_policy_version: str
     budget_policy_version: str
     approval_policy_version: str
-    allowed_tools: dict[str, str]
-    allowed_models: list[str]
-    approval_thresholds: dict[str, str]
-    autonomy_limits: dict[str, int]
-    budget_caps: dict[str, int]
-    trace_retention_policy: dict[str, str]
-    provider_allowlist: tuple[str, ...]
     data_classification_policy_ref: str
     redaction_policy_ref: str
     trace_policy_ref: str
+    allowed_tools: Mapping[str, str] = field(default_factory=dict)
+    allowed_models: tuple[str, ...] = ()
+    approval_thresholds: Mapping[str, str] = field(default_factory=dict)
+    autonomy_limits: Mapping[str, int] = field(default_factory=dict)
+    budget_caps: Mapping[str, int] = field(default_factory=dict)
+    trace_retention_policy: Mapping[str, str] = field(default_factory=dict)
+    provider_allowlist: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class ModelRequest:
     request_id: str
     identity: RuntimeIdentity
-    purpose: str
-    data_class: str
+    purpose: Literal["manual_check", "grant_match", "grant_draft", "schedule_explain", "support_reply", "eval"]
+    data_class: Literal["public", "internal", "confidential", "restricted"]
     pii_categories: tuple[str, ...]
     consent_refs: tuple[str, ...]
     legal_basis: str
     redaction_profile: str
-    trace_policy: str
+    trace_policy: Literal["metrics_only", "redacted_trace", "debug_trace", "eval_trace"]
+    eval_sampling_policy: str
+    retention_class: str
     provider_allowlist: tuple[str, ...]
     model_policy_version: str
+    prompt_ref: str
+    payload_refs: tuple[str, ...] = ()
+    privacy_decision: PrivacyDecision | None = None
+    raw_payload: Mapping[str, Any] = field(default_factory=dict)
+    cache_profile: Literal["full", "prefix_only", "none"] = "none"
 
 
 @dataclass(frozen=True)
@@ -719,12 +734,15 @@ class ToolCallEnvelope:
     tool_call_id: str
     identity: RuntimeIdentity
     tool_name: str
-    category: str
+    category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"]
     action_risk_tier: ActionRiskTier
     args_schema_ref: str
     arguments: Mapping[str, Any]
     idempotency_key: str
     policy_version: str
+    input_schema_hash: str | None = None
+    input_payload_ref: str | None = None
+    requested_at: str | None = None
 
 
 @runtime_checkable
@@ -759,17 +777,20 @@ class ModelRequest:
     identity: RuntimeIdentity
     purpose: Literal["manual_check", "grant_match", "grant_draft", "schedule_explain", "support_reply", "eval"]
     data_class: Literal["public", "internal", "confidential", "restricted"]
-    pii_categories: list[str]
-    consent_refs: list[str]
+    pii_categories: tuple[str, ...]
+    consent_refs: tuple[str, ...]
     legal_basis: str
     redaction_profile: str
     trace_policy: Literal["metrics_only", "redacted_trace", "debug_trace", "eval_trace"]
     eval_sampling_policy: str
     retention_class: str
-    provider_allowlist: list[str]
-    prompt_version: str
+    provider_allowlist: tuple[str, ...]
     model_policy_version: str
-    payload_ref: str
+    prompt_ref: str
+    payload_refs: tuple[str, ...] = ()
+    privacy_decision: PrivacyDecision | None = None
+    raw_payload: Mapping[str, Any] = field(default_factory=dict)
+    cache_profile: Literal["full", "prefix_only", "none"] = "none"
 ```
 
 - [ ] **Step 4: Specify PolicySnapshot**
@@ -785,16 +806,16 @@ class PolicySnapshot:
     tool_policy_version: str
     budget_policy_version: str
     approval_policy_version: str
-    allowed_tools: dict[str, str]
-    allowed_models: list[str]
-    approval_thresholds: dict[str, str]
-    autonomy_limits: dict[str, int]
-    budget_caps: dict[str, int]
-    trace_retention_policy: dict[str, str]
     data_classification_policy_ref: str
     redaction_policy_ref: str
     trace_policy_ref: str
-    provider_allowlist: tuple[str, ...]
+    allowed_tools: Mapping[str, str] = field(default_factory=dict)
+    allowed_models: tuple[str, ...] = ()
+    approval_thresholds: Mapping[str, str] = field(default_factory=dict)
+    autonomy_limits: Mapping[str, int] = field(default_factory=dict)
+    budget_caps: Mapping[str, int] = field(default_factory=dict)
+    trace_retention_policy: Mapping[str, str] = field(default_factory=dict)
+    provider_allowlist: tuple[str, ...] = ()
 ```
 
 #### PLAN_31 반영(proposed) — T9-F3: Phase 1 static registry purpose별 provider_allowlist 기본값
@@ -941,6 +962,8 @@ PLAN_34 배포는 Supabase **커넥션 풀러(Supavisor/PgBouncer) transaction m
 
 ### Task 6: Async Identity Handoff And Version Freeze
 
+> ✅ Status (2026-06-25): GREEN. `test/integration/test_async_identity_handoff.py` now carries executable tests without `awaiting_impl`; `SideEffectJob`/`ReviewJob` include `PolicySnapshotRef`, and replay version freeze fails closed with `version_unavailable`.
+
 **Files:**
 - Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
 - Modify: `docs/plans/PLAN_01_foundation.md`
@@ -948,9 +971,9 @@ PLAN_34 배포는 Supabase **커넥션 풀러(Supavisor/PgBouncer) transaction m
 - Modify: `docs/plans/PLAN_11_eval_promotion.md`
 - Test: `test/integration/test_async_identity_handoff.py`
 
-- [ ] **Step 1: Add failing RED test stub**
+- [x] **Step 1: Add failing RED test stub**
 
-Create `test/integration/test_async_identity_handoff.py` with:
+Original RED stub shape (now implemented in repo) for `test/integration/test_async_identity_handoff.py`:
 
 ```python
 import pytest
@@ -973,7 +996,7 @@ def test_resume_replays_with_original_versions():
     raise NotImplementedError("Runtime replay must pin all version refs")
 ```
 
-- [ ] **Step 2: Define SideEffectJob**
+- [x] **Step 2: Define SideEffectJob**
 
 ```python
 @dataclass(frozen=True)
@@ -986,12 +1009,14 @@ class SideEffectJob:
     approval_request_id: str | None
     action_risk_tier: str
     policy_version: str
+    policy_snapshot_ref: PolicySnapshotRef
     idempotency_key: str
     payload_ref: str
     target: str
+    compensation_ref: str | None = None
 ```
 
-- [ ] **Step 3: Define ReviewJob**
+- [x] **Step 3: Define ReviewJob**
 
 ```python
 @dataclass(frozen=True)
@@ -1000,12 +1025,13 @@ class ReviewJob:
     parent_run_id: str
     identity: RuntimeIdentity
     eval_dataset_ref: str
-    trace_refs: list[str]
+    trace_refs: tuple[str, ...]
     policy_version: str
+    policy_snapshot_ref: PolicySnapshotRef
     status: Literal["pending", "running", "completed", "failed"]
 ```
 
-- [ ] **Step 4: Add deterministic replay rule**
+- [x] **Step 4: Add deterministic replay rule**
 
 ```text
 Run replay, retry, resume, eval, and rollback MUST use the versions pinned in RuntimeIdentity at run creation:
@@ -1013,7 +1039,7 @@ graph_version, prompt_version, agent_version, tool_registry_version, model_polic
 If a version is unavailable, the run fails closed with `failed` and `failure_class=version_unavailable`.
 ```
 
-- [ ] **Step 5: Verify docs**
+- [x] **Step 5: Verify docs**
 
 Run:
 
@@ -1027,14 +1053,16 @@ Expected: SPEC, PLAN_01/06/11 and tests contain the handoff/replay contract.
 
 ### Task 7: Subagent/VFS/Memory/Budget/Failure Lifecycle
 
+> ✅ Status (2026-06-25): GREEN. `test/unit/kernel/test_subagent_runtime_manifest.py` verifies leaf R1 cap/write-tool approval, parent `BudgetLedger` debit, and VFS→OKF/State propose boundary.
+
 **Files:**
 - Modify: `docs/specs/내가게매니저_제품SPEC_v1.0.md`
 - Modify: `docs/plans/PLAN_01_foundation.md`
 - Test: `test/unit/kernel/test_subagent_runtime_manifest.py`
 
-- [ ] **Step 1: Add failing RED test stub**
+- [x] **Step 1: Add failing RED test stub**
 
-Create `test/unit/kernel/test_subagent_runtime_manifest.py` with:
+Original RED stub shape (now implemented in repo) for `test/unit/kernel/test_subagent_runtime_manifest.py`:
 
 ```python
 import pytest
@@ -1057,7 +1085,7 @@ def test_vfs_cannot_become_okf_without_proposal_approval():
     raise NotImplementedError("VFS persistence boundary must be enforced")
 ```
 
-- [ ] **Step 2: Define SubagentRuntimeManifest**
+- [x] **Step 2: Define SubagentRuntimeManifest**
 
 ```python
 @dataclass(frozen=True)
@@ -1066,15 +1094,20 @@ class SubagentRuntimeManifest:
     parent_run_id: str
     parent_step_id: str
     identity: RuntimeIdentity
+    description: str
     allowed_tools: list[str]
     max_action_risk_tier: str
     vfs_root: str
     memory_write_policy: Literal["never", "propose_only"]
     compaction_redaction_profile: str
     budget_slice_ref: str
+    input_schema_ref: str
+    output_schema_ref: str
+    execution_mode: Literal["inline", "async"] = "inline"
+    retention_policy: Literal["delete_on_terminal", "archive_30d", "archive_policy_ref"] = "delete_on_terminal"
 ```
 
-- [ ] **Step 3: Define BudgetLedger and FailureEnvelope**
+- [x] **Step 3: Define BudgetLedger and FailureEnvelope**
 
 ```python
 @dataclass
@@ -1097,7 +1130,7 @@ class FailureEnvelope:
     termination_candidate: str | None
 ```
 
-- [ ] **Step 4: Add lifecycle rules**
+- [x] **Step 4: Add lifecycle rules**
 
 - leaf subagent default max tier is R1.
 - write tools require explicit manifest entry and parent approval policy.
@@ -1335,7 +1368,7 @@ rules (evaluate_budget 확장):
 - **maker≠checker**: 무진전/오실레이션 판정은 maker(agent loop) **외부**의 결정론적 ledger 함수가 수행한다(self-judge 금지).
 - **LangGraph recursion_limit과 별개**: `recursion_limit`(GraphRecursionError)은 graph 슈퍼스텝 상한일 뿐 의미적 무진전을 모른다. NO_PROGRESS/STALLED는 우리 도메인 enum이며 외부 의존 0이다.
 
-> ⚠️ **미해결 충돌 — TerminationReason 1종 vs 2종 (반영맵 §8 Q1, 최우선).** PLAN_33 §3.4 본 draft는 `NO_PROGRESS` **1종**(오실레이션 흡수)을 제안하나, ports.py·PLAN_27·SPEC draft는 `NO_PROGRESS`+`STALLED` **2종**을 제안한다. **ports.py가 단일 vocabulary 권위**이므로 본 문서는 2종을 기준안으로 기록하되, 단일화 결정 시 STALLED는 NO_PROGRESS의 detail/failure_subreason으로 흡수한다. **결정 주체 = PLAN_27 정지 강제 설계자.** 확정 시 ports.py·`§4.2 전이표`·`test/unit/domain/test_runtime_contracts.py` exact-value 단언·SPEC failure_subreason을 **한 PR로 동기화**한다(HARNESS_PROTOCOL §5).
+> ✅ **Q1 확정(2026-06-25)**: `TerminationReason`은 `NO_PROGRESS` + `STALLED` 2종을 채택한다. ports.py가 단일 vocabulary 권위이며, SPEC도 동일 vocabulary로 동기화되었다. `failure_subreason`은 관측 보조 필드일 뿐 판정 vocabulary가 아니다.
 
 ### CS-2 — interrupt 노드 resume 재실행 안전성 (side-effect 배치 + outbox)
 
@@ -1441,9 +1474,8 @@ PLAN_33이 PLAN_27으로 위임한 RED 스텁을 GREEN으로 만드는 것은 **
 - **`test/security/test_gate_placement_runtime.py`** (PLAN_33 P1 게이트 배치의 런타임 강제 — PLAN_27 소유 강제 지점) — interrupt/`decision.kind` 배치 규칙(CS-4)의 런타임 강제를 GREEN으로 만드는 책임: R3/R4 비가역만 `STAGE_AND_INTERRUPT`/`ENQUEUE_OUTBOX_AFTER_APPROVAL`로 가고, R0/R1/R2 가역은 HITL 금지. (게이트 *분류* 계약은 ports.py `GateType`/`EnforcementMode` 소유, *런타임 배선*은 PLAN_27.)
 
 - **`test/unit/domain/test_runtime_contracts.py`** (Task 9 Step 2 self-check 확장, 마커 없이 상시 GREEN sentinel) — exact-field/exact-value 검증 확장:
-  - `TerminationReason`에 `NO_PROGRESS`/`STALLED` 존재(2종 기준안, Q1 확정 시 동기화).
-  - `FailureEnvelope.failure_class`에 `no_progress`/`stalled` 존재.
-  - `RuntimeControlKnobs`/`BudgetLedger`에 `max_no_progress_turns`·`max_repeated_tool_calls` 존재.
+  - `TerminationReason`에 `NO_PROGRESS`/`STALLED` 존재(2종 확정, SPEC 동기화 2026-06-25).
+  - 후속 CS-5 RED가 GREEN이 될 때 `FailureEnvelope.failure_class`의 `no_progress`/`stalled` 및 `RuntimeControlKnobs`/`BudgetLedger`의 `max_no_progress_turns`·`max_repeated_tool_calls`를 같은 PR에서 ports.py·SPEC·테스트에 동기화한다.
 
 > **TESTING.md 영향(편집은 TESTING.md 소유)**: 위 RED 케이스는 기존 "durable runtime state machine → `test/integration/test_runtime_state_machine.py`" 행 아래에 포함되며 신규 행 추가는 불필요하다. `test/security/test_gate_placement_runtime.py`만 신규 매핑 행이 필요할 수 있다. 실제 TESTING.md 편집은 TESTING.md 소유자가 별도 처리한다(본 문서는 의무 명시만).
 

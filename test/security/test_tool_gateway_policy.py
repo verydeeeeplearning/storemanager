@@ -53,6 +53,7 @@ def test_missing_schema_is_denied():
     assert gw.authorize(call, policy).kind == "DENY"
 
 
+@pytest.mark.readiness
 def test_notify_r3_requires_approval_outbox():
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={"notify_send": "v1"})

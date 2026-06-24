@@ -185,7 +185,7 @@ Tenant 1───* Location ;
 | Tool call | 외부 기능/API/DB/action 호출 1회 | `tool_call_id` |
 | Trace/Span | run의 end-to-end 실행 기록과 내부 작업 구간 | `trace_id`, `span_id` |
 
-모든 run은 `max_turns`, `step_budget`, `token_budget`, `wall_clock_timeout`, `per_tool_timeout`, `retry_policy`, `hitl_checkpoint`를 갖는다 (`MUST`). 종료 시 `termination_reason`을 `completed|failed|cancelled|timed_out|budget_exhausted|approval_rejected` 중 하나로 trace root span에 기록한다.
+모든 run은 `max_turns`, `step_budget`, `token_budget`, `wall_clock_timeout`, `per_tool_timeout`, `retry_policy`, `hitl_checkpoint`를 갖는다 (`MUST`). 종료 시 `termination_reason`을 `completed|failed|timed_out|budget_exhausted|cancelled|approval_rejected|version_unavailable|no_progress|stalled` 중 하나로 trace root span에 기록한다.
 
 ### 3.0.1 RuntimeIdentity와 version freeze
 
@@ -207,14 +207,14 @@ class RuntimeIdentity:
     graph_version: str
     prompt_version: str
     agent_version: str
-    model_name: str
+    model_name: str | None
     tool_registry_version: str
     model_policy_version: str
+    policy_version: str
     okf_commit_sha: str
     ruleset_version: str
-    policy_version: str
-    auth_type: str            # 'on_behalf_of' | 'platform_service_account' (§5.5.1, PLAN_31 §8.2)
-    caller_actor_id: str | None
+    auth_type: Literal["on_behalf_of", "platform_service_account"] = "on_behalf_of"
+    caller_actor_id: str | None = None
 ```
 
 `RuntimeIdentity`는 SPEC·PLAN·포트·테스트가 공유하는 canonical contract다. `event_id`, `idempotency_key`, `model_name`, version pin 중 하나라도 누락된 async job, model call, tool call, eval sample은 fail-closed한다 (`MUST`). `PolicySnapshot`과 `RuntimeIdentity`의 hash는 run 생성 시점에 고정하고, resume/retry/eval/review job은 최신 설정이 아니라 원 run의 snapshot을 사용한다.
@@ -332,12 +332,17 @@ class SubagentRuntimeManifest:
     parent_run_id: str
     parent_step_id: str
     identity: RuntimeIdentity
+    description: str
     allowed_tools: list[str]
     max_action_risk_tier: str
     vfs_root: str                  # tenant/{tenant_id}/run/{run_id}/subagent/{subagent_id}
     memory_write_policy: Literal["never", "propose_only"]
     compaction_redaction_profile: str
     budget_slice_ref: str
+    input_schema_ref: str
+    output_schema_ref: str
+    execution_mode: Literal["inline", "async"] = "inline"
+    retention_policy: Literal["delete_on_terminal", "archive_30d", "archive_policy_ref"] = "delete_on_terminal"
 ```
 
 VFS와 agent memory는 terminal state에서 삭제 또는 archived reference로 전환한다. VFS/agent memory가 OKF/State로 내려가는 유일한 경로는 propose tool → approval → commit이다 (`MUST`).
@@ -382,16 +387,19 @@ class FailureEnvelope:
 @dataclass(frozen=True)
 class ToolCallEnvelope:
     tool_call_id: str
-    tool_name: str
-    category: Literal["read", "context", "propose", "commit", "domain", "driver"]
-    action_risk_tier: Literal["R0", "R1", "R2", "R3", "R4"]
-    input_schema_hash: str
-    input_payload_ref: str
     identity: RuntimeIdentity
-    idempotency_key: str | None
-    requested_at: datetime
+    tool_name: str
+    category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"]
+    action_risk_tier: ActionRiskTier
+    args_schema_ref: str
+    arguments: Mapping[str, Any]
+    idempotency_key: str
+    policy_version: str
+    input_schema_hash: str | None = None
+    input_payload_ref: str | None = None
+    requested_at: str | None = None
 
-class ToolDecisionKind(str, Enum):
+class ToolDecisionKind(StrEnum):
     DENY = "DENY"
     EXECUTE_SYNC = "EXECUTE_SYNC"
     STAGE_AND_INTERRUPT = "STAGE_AND_INTERRUPT"
@@ -400,15 +408,15 @@ class ToolDecisionKind(str, Enum):
 
 @dataclass(frozen=True)
 class ToolDecision:
-    kind: ToolDecisionKind
+    kind: Literal["DENY", "EXECUTE_SYNC", "STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL", "DEGRADE"]
     reason: str
-    preview_ref: str | None
-    required_approval_role: str | None
-    audit_ref: str
-    rate_limit_key: str
-    sanitizer_policy_ref: str
-    output_schema_hash: str
-    degraded_reason: str | None
+    preview_ref: str | None = None
+    required_approval_role: str | None = None
+    audit_ref: str | None = None
+    rate_limit_key: str | None = None
+    sanitizer_policy_ref: str | None = None
+    output_schema_hash: str | None = None
+    degraded_reason: str | None = None
 ```
 
 > **PLAN_31 반영(ports.py 적용 완료, 2026-06-19) [T0-3]**: `ToolCallEnvelope.category` Literal에 `'notify'`가 추가되었다. `NotifyPort.send()`는 `category='notify'`, R2(인앱)/R3(카카오) risk tier로 `ToolPolicyGateway.authorize()`를 경유해야 하며, syscall boundary 외부에서 직접 실행할 수 없다. PLAN_27 Task 2 테스트와의 불일치가 이로써 해소된다(ports.py 2026-06-19 적용).
@@ -430,16 +438,30 @@ class PolicySnapshot:
     tool_policy_version: str
     budget_policy_version: str
     approval_policy_version: str
-    allowed_tools: dict[str, str]
-    allowed_models: list[str]
-    approval_thresholds: dict[str, str]
-    autonomy_limits: dict[str, int]
-    budget_caps: dict[str, int]
-    trace_retention_policy: dict[str, str]
     data_classification_policy_ref: str
     redaction_policy_ref: str
     trace_policy_ref: str
-    provider_allowlist: list[str]
+    allowed_tools: Mapping[str, str] = field(default_factory=dict)
+    allowed_models: tuple[str, ...] = ()
+    approval_thresholds: Mapping[str, str] = field(default_factory=dict)
+    autonomy_limits: Mapping[str, int] = field(default_factory=dict)
+    budget_caps: Mapping[str, int] = field(default_factory=dict)
+    trace_retention_policy: Mapping[str, str] = field(default_factory=dict)
+    provider_allowlist: tuple[str, ...] = ()
+
+@dataclass(frozen=True)
+class PolicySnapshotRef:
+    tenant_id: str
+    snapshot_hash: str
+    policy_version: str
+    tool_registry_version: str
+    model_policy_version: str
+    tool_policy_version: str
+    budget_policy_version: str
+    approval_policy_version: str
+    data_classification_policy_ref: str
+    redaction_policy_ref: str
+    trace_policy_ref: str
 ```
 
 run resume, retry, outbox dispatch, eval sampling은 원 run의 `PolicySnapshot` version을 사용한다. 현재 최신 policy로 silent re-evaluation하지 않는다.
@@ -455,17 +477,20 @@ class ModelRequest:
     identity: RuntimeIdentity
     purpose: Literal["manual_check", "grant_match", "grant_draft", "schedule_explain", "support_reply", "eval"]
     data_class: Literal["public", "internal", "confidential", "restricted"]
-    pii_categories: list[str]
-    consent_refs: list[str]
+    pii_categories: tuple[str, ...]
+    consent_refs: tuple[str, ...]
     legal_basis: str
     redaction_profile: str
     trace_policy: Literal["metrics_only", "redacted_trace", "debug_trace", "eval_trace"]
     eval_sampling_policy: str
     retention_class: str
-    provider_allowlist: list[str]
-    prompt_version: str
+    provider_allowlist: tuple[str, ...]
     model_policy_version: str
-    payload_ref: str
+    prompt_ref: str
+    payload_refs: tuple[str, ...] = ()
+    privacy_decision: PrivacyDecision | None = None
+    raw_payload: Mapping[str, Any] = field(default_factory=dict)
+    cache_profile: Literal["full", "prefix_only", "none"] = "none"
 ```
 
 ### 4.1 분류 및 권한 요약
@@ -1256,9 +1281,11 @@ class SideEffectJob:
     approval_request_id: str | None
     action_risk_tier: str
     policy_version: str
+    policy_snapshot_ref: PolicySnapshotRef
     idempotency_key: str
     payload_ref: str
     target: str
+    compensation_ref: str | None = None
 
 @dataclass(frozen=True)
 class ReviewJob:
@@ -1266,8 +1293,9 @@ class ReviewJob:
     parent_run_id: str
     identity: RuntimeIdentity
     eval_dataset_ref: str
-    trace_refs: list[str]
+    trace_refs: tuple[str, ...]
     policy_version: str
+    policy_snapshot_ref: PolicySnapshotRef
     status: Literal["pending", "running", "completed", "failed"]
 ```
 
@@ -1573,15 +1601,15 @@ L1 런은 **세 가지 독립적 정지 조건** 중 하나라도 충족하면 �
 | 정지 차원 | 트리거 | termination_reason |
 |---|---|---|
 | **예산(budget)** | max_turns·step_budget·token_budget·wall_clock·cost cap 소진 | `budget_exhausted` / `timed_out` |
-| **무진전(no-progress)** | 연속 N 스텝 동안 verify 게이트 통과·todo 완료·state 변화 0 | `failed` (no_progress 하위사유) |
-| **반복/오실레이션(oscillation)** | 동일 action/tool-call 시그니처 또는 동일 state가 K회 순환 반복 | `failed` (oscillation 하위사유) |
+| **무진전(no-progress)** | 연속 N 스텝 동안 verify 게이트 통과·todo 완료·state 변화 0 | `no_progress` |
+| **반복/오실레이션(oscillation)** | 동일 action/tool-call 시그니처 또는 동일 state가 K회 순환 반복 | `stalled` |
 
 **행동계약 (`MUST`):**
-- §3.0의 `termination_reason` enum은 유지하되, `failed`인 경우 `failure_subreason ∈ {no_progress, oscillation, …}`을 root span에 추가 기록한다.
+- §3.0의 `termination_reason` enum은 ports.py의 직접 vocabulary(`no_progress`, `stalled`)를 사용한다. 관측/분석을 위해 필요한 경우 root span에 `failure_subreason`을 추가할 수 있으나, 판정 vocabulary의 권위는 `termination_reason`이다.
 - 무진전·오실레이션 감지 신호는 매 스텝의 verify 게이트(L0 Code Gate) 결과와 state diff에서 **결정론적으로** 산출한다 — LLM 자가판단에 의존하지 않는다. 비교 기준은 raw text가 아니라 state/decision fingerprint다.
 - 무진전/오실레이션으로 정지한 run의 trace는 아래 E의 실패→데이터셋 환류 대상이다(eligible 100% sampling).
 
-> ⚠️ vocabulary 충돌 주의: SPEC은 `failed` + `failure_subreason` 형식을, ports.py는 `TerminationReason` enum에 `NO_PROGRESS`/`STALLED`를 직접 추가하는 형식을 쓴다. **ports.py가 vocabulary 권위**이므로 enum 직접 추가를 기준으로 하되, SPEC은 root span에 `failure_subreason`도 기록(관측). 단일 PR 동기화(반영맵 §8 Open Q1, 결정 주체=PLAN_27 정지 강제 설계자).
+> vocabulary 동기화(2026-06-25): ports.py가 `TerminationReason.NO_PROGRESS`/`STALLED` 직접 vocabulary의 권위다. SPEC은 동일 vocabulary를 사용하고, `failure_subreason`은 관측 보조 필드로만 둔다.
 > 소유권: SPEC=정지 차원 존재·기록형식. 임계 N/K·budget ledger 차감·CAS 배선=PLAN_27.
 
 ### D. HITL 최소화 원칙 (§5.5.3에 해당)
@@ -1626,7 +1654,7 @@ HITL(인간 게이트)은 가장 비싼 리소스이므로 **최소화 대상**�
 Automation은 사용자 메시지 없이 시작되는 run의 진입 메커니즘이다 (`MUST`). 트리거 종류는 **스케줄(cron)·이벤트(webhook)·goal(목표 조건)** 세 가지이며, 모두 §3.2 `ingress`를 통해 동일한 graph·policy gate·budget·정지 계약(위 C)을 거친다.
 
 **행동계약 (`MUST`):**
-- Automation이 만든 run도 `RuntimeIdentity`(§3.0.1)와 pinned version·`PolicySnapshot`(§4)을 carry한다. `trigger_type`은 `scheduled|webhook|external_event` 중 하나로 기록한다(§3.1 state schema 일치).
+- Automation이 만든 run도 `RuntimeIdentity`(§3.0.1)와 pinned version·`PolicySnapshot`(§4)을 carry한다. `Automation.trigger.kind`는 ports.py `TriggerKind` vocabulary인 `schedule|event|goal` 중 하나로 기록한다.
 - Automation 결과 중 side-effect를 동반하는 action은 자동 실행되지 않고 **트리아지 인박스(triage inbox)**로 staging된다 (`MUST`). 인박스 항목은 §5.5 write-path 상태머신(proposed→staged→approved→committed)을 그대로 따르며, R3/R4는 §5.5.2 approval-outbox lifecycle을 거친다.
 - 트리아지 인박스 항목은 LLM-Judge Gate(위 B)로 우선순위·go/no-go 분류를 받을 수 있으나, 비가역·고위험(R3/R4)은 HITL(위 D) 통과 전 실행 금지다(라우팅 불변식: `risk_tier ∈ {R3,R4}` → `route='auto_execute'` 금지).
 - goal 트리거는 telemetry/state의 결정론적 조건 평가로만 발화한다 — LLM 자가판단으로 임의 run을 시작할 수 없다(§5.1).
@@ -1639,7 +1667,7 @@ Automation은 사용자 메시지 없이 시작되는 run의 진입 메커니즘
 
 | Span | 필수 attribute (추가분) |
 |---|---|
-| `agent.run` | (기존) + `failure_subreason`(no_progress/oscillation, 위 C) |
+| `agent.run` | (기존) + `termination_reason`(`no_progress`/`stalled`, 위 C) + 선택적 `failure_subreason` |
 | `eval.sample` | (기존 eval dataset/ref, score, rubric version) + `gate_kind`(code/llm_judge/hitl, 위 B), `feedback_key`, `judge_verdict`(go/no_go:bool), `judge_reason` |
 | `guardrail.block` | (기존 type, block/flag, reason, policy version) + `deterministic_block`(bool — Code Gate 차단 여부) |
 
@@ -1652,7 +1680,7 @@ Automation은 사용자 메시지 없이 시작되는 run의 진입 메커니즘
 §18.1.1 기존 항목은 모두 유지하되, 아래 항목을 추가한다(행동계약 형식; 실제 실행·임계 수치=PLAN_06·PLAN_11).
 
 - [ ] 평가 게이트 3종(Code/LLM-Judge/HITL, 위 B)이 분류·배치되어 있고, L0/L1은 Code Gate가 필수다. LLM-Judge Gate는 카테고리별 go/no-go(bool)+reason 형식이며 단독으로 차단력을 가진다.
-- [ ] 모든 L1 run은 정지 3중(예산·무진전·반복, 위 C)이 강제되며, `failed` 종료 시 `failure_subreason`(no_progress/oscillation)을 root span에 기록한다.
+- [ ] 모든 L1 run은 정지 3중(예산·무진전·반복, 위 C)이 강제되며, 무진전/반복 종료 시 `termination_reason`에 `no_progress`/`stalled`를 root span에 기록한다.
 - [ ] L3 실패·저eval·user correction이 실패→데이터셋 환류 경로(명시적 `list_runs`→`create_dataset`→`create_example`, `create_feedback` correction, 위 E)를 통과하고, 환류 payload는 §16.4 data-class 제약(redacted ref)을 지킨다.
 - [ ] HITL Gate는 위 D에 따라 비가역·고위험(R3/R4) 및 §16.6 regulated 뒷단에만 배치되고, 그 외 가역 경로는 Code+Judge Gate로 닫혀 있다.
 - [ ] Automation(스케줄/이벤트/goal, 위 F)이 만든 run도 정책·정지·write-path/approval 게이트를 우회하지 않고, side-effect action은 트리아지 인박스로 staging된다.

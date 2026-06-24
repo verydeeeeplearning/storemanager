@@ -1,18 +1,118 @@
 import pytest
+from src.domain.services.async_handoff import (
+    VersionUnavailable,
+    build_review_job,
+    build_side_effect_job,
+    freeze_replay_versions,
+)
 
-pytestmark = [pytest.mark.integration, pytest.mark.awaiting_impl]
+from test.builders import make_identity, make_policy_snapshot_ref
+
+pytestmark = [pytest.mark.integration]
 
 
 def test_outbox_job_carries_runtime_identity_and_policy_versions():
     """Workers must not dispatch with global/service-role-only identity."""
-    raise NotImplementedError("SideEffectJob must include RuntimeIdentity and PolicySnapshot refs")
+    identity = make_identity(
+        tenant_id="tenant-a",
+        actor_id="owner-1",
+        run_id="run-1",
+        graph_version="graph-v1",
+        prompt_version="prompt-v1",
+        agent_version="agent-v1",
+    )
+    policy_ref = make_policy_snapshot_ref(
+        tenant_id="tenant-a",
+        snapshot_hash="policy-h1",
+        policy_version="policy-v1",
+        tool_registry_version="tools-v1",
+    )
+
+    job = build_side_effect_job(
+        job_id="job-1",
+        identity=identity,
+        policy_snapshot_ref=policy_ref,
+        proposer_actor_id=identity.actor_id,
+        approver_actor_id="owner-2",
+        tool_call_id="tool-1",
+        approval_request_id="approval-1",
+        action_risk_tier="R3",
+        idempotency_key="tenant-a:approval-1",
+        payload_ref="payload:1",
+        target="notify:in-app",
+    )
+
+    assert job.identity == identity
+    assert job.policy_snapshot_ref == policy_ref
+    assert job.policy_version == policy_ref.policy_version
+    assert job.identity.tenant_id == policy_ref.tenant_id
 
 
 def test_review_job_cannot_reopen_parent_run():
     """Async review/eval failures must not mutate terminal parent run state."""
-    raise NotImplementedError("ReviewJob must be separate child run")
+    parent_identity = make_identity(tenant_id="tenant-a", run_id="parent-run")
+    policy_ref = make_policy_snapshot_ref(tenant_id="tenant-a")
+
+    review = build_review_job(
+        parent_identity=parent_identity,
+        review_run_id="review-run",
+        policy_snapshot_ref=policy_ref,
+        eval_dataset_ref="dataset:grant-matching",
+        trace_refs=("trace:parent",),
+    )
+
+    assert review.parent_run_id == parent_identity.run_id
+    assert review.review_run_id == "review-run"
+    assert review.identity.run_id == "review-run"
+    assert review.identity.thread_id == parent_identity.thread_id
+    assert review.policy_snapshot_ref == policy_ref
+
+    with pytest.raises(ValueError, match="review_run_id must differ"):
+        build_review_job(
+            parent_identity=parent_identity,
+            review_run_id=parent_identity.run_id,
+            policy_snapshot_ref=policy_ref,
+            eval_dataset_ref="dataset:grant-matching",
+            trace_refs=(),
+        )
 
 
 def test_resume_replays_with_original_versions():
     """Resume/retry must use graph/prompt/model/tool/OKF/ruleset versions pinned at run creation."""
-    raise NotImplementedError("Runtime replay must pin all version refs")
+    identity = make_identity(
+        graph_version="graph-v1",
+        prompt_version="prompt-v1",
+        agent_version="agent-v1",
+        model_policy_version="model-policy-v1",
+        tool_registry_version="tools-v1",
+        okf_commit_sha="okf-sha-1",
+        ruleset_version="rules-v1",
+        policy_version="policy-v1",
+    )
+    policy_ref = make_policy_snapshot_ref(
+        policy_version="policy-v1",
+        tool_registry_version="tools-v1",
+        model_policy_version="model-policy-v1",
+    )
+
+    frozen = freeze_replay_versions(identity, policy_ref)
+
+    assert frozen == {
+        "graph_version": "graph-v1",
+        "prompt_version": "prompt-v1",
+        "agent_version": "agent-v1",
+        "tool_registry_version": "tools-v1",
+        "model_policy_version": "model-policy-v1",
+        "okf_commit_sha": "okf-sha-1",
+        "ruleset_version": "rules-v1",
+        "policy_version": "policy-v1",
+        "policy_snapshot_hash": policy_ref.snapshot_hash,
+    }
+
+    with pytest.raises(VersionUnavailable) as exc:
+        freeze_replay_versions(
+            identity,
+            policy_ref,
+            available_versions={"okf_commit_sha": {"other-sha"}},
+        )
+    assert exc.value.failure_class == "version_unavailable"
