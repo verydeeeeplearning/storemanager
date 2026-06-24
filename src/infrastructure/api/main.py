@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 
 from fastapi import FastAPI, Response
 
+from src.infrastructure.composition import build_readiness_probe
 from src.infrastructure.deploy.contracts import (
     DependencyStatus,
     ProbeResult,
@@ -22,11 +23,6 @@ from src.infrastructure.deploy.contracts import (
 ReadinessProbe = Callable[[], Sequence[DependencyStatus]]
 
 
-def _no_dependencies() -> tuple[DependencyStatus, ...]:
-    """기본 probe — 외부 어댑터 미배선 단계. 어댑터 등장 시 실제 probe로 교체."""
-    return ()
-
-
 def _body(result: ProbeResult) -> dict[str, object]:
     return {
         "status": result.status,
@@ -35,7 +31,9 @@ def _body(result: ProbeResult) -> dict[str, object]:
     }
 
 
-def create_app(readiness_probe: ReadinessProbe = _no_dependencies) -> FastAPI:
+def create_app(readiness_probe: ReadinessProbe | None = None) -> FastAPI:
+    if readiness_probe is None:
+        readiness_probe = build_readiness_probe()
     app = FastAPI(title="Store OS API", version="0.1.0")
     app.state.accepting_traffic = True
 

@@ -24,6 +24,25 @@ services:
       kp-db:
         condition: service_healthy
 
+  # 운영 State Plane DB (PLAN_01 Phase 2 — Postgres RLS). conftest가 마이그레이션을 직접 적용한다.
+  # 포트 5433 (kp-db 5432와 충돌 방지). 테스트 DSN 기본값과 일치: localhost:5433/storeos.
+  storeos-db:
+    image: postgres:16
+    container_name: storeos-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres   # 로컬 전용. app role(NOBYPASSRLS)은 마이그레이션 0002가 생성
+      POSTGRES_DB: storeos
+    ports:
+      - "5433:5432"
+    volumes:
+      - storeos_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d storeos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   kp-db:
     build:
       context: ./kp-db
@@ -45,3 +64,4 @@ services:
 
 volumes:
   kp_pgdata:
+  storeos_pgdata:
