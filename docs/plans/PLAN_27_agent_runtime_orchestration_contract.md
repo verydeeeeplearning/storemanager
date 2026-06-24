@@ -358,6 +358,17 @@ Add this table to SPEC §3:
 
 `[PLAN_31 T11-F2]`
 
+#### PLAN_34 반영(proposed) — 배포 기질 제약: scheduler-driven 구동 + per-request timeout 경계
+
+PLAN_34 배포 토폴로지(Cloud Run scale-to-zero + Cloud Scheduler `/tick`, [PLAN_34 §3.2·D34-2])는 **상시 in-process 러너를 가정하지 않는다.** 따라서 본 state machine은 "advance-and-yield"를 만족해야 한다:
+
+1. **외부 tick 구동**: `RunSupervisor`/sweeper(T11-F2 timeout sweeper 포함)는 상시 루프가 아니라 **외부 Scheduler가 호출하는 `/tick` 패스 안에서** non-terminal run을 다음 checkpoint/interrupt까지만 진행시키고 반환한다. 한 tick은 run을 끝까지 끌지 않는다.
+2. **tick 경계 불변식**: `resume_nonce`/CAS/`run_version`은 **tick 호출 간(프로세스 교체 포함) 불변**이어야 한다 — 한 run이 여러 tick·여러 컨테이너 인스턴스에 걸쳐 진행돼도 §4.2 전이가 정확히 1회만 적용. (claim/가시성 타임아웃은 [PLAN_34 §3.3])
+3. **per-request timeout 해소**: 플랫폼 요청 타임아웃(Cloud Run 최대 60m)은 **한 tick**에만 적용되고 **한 run 전체**에는 적용되지 않는다. run은 checkpoint를 경유해 여러 tick에 걸쳐 진행되므로 `wall_clock_timeout`(PLAN_26 §3.2)은 플랫폼 한도와 독립적으로 run 수명을 제한한다. 단 한 tick이 플랫폼 한도를 넘지 않도록 tick당 claim 배치/진행량 상한을 둔다.
+4. **RED 보강**: `test_runtime_state_machine.py`에 "동일 run을 두 tick(프로세스 교체 모사)에 걸쳐 진행해도 resume nonce 1회 소비·전이 1회"를 검증하는 케이스 추가.
+
+`[PLAN_34 §2·§3.2·§3.5]`
+
 - [ ] **Step 4: Update PLAN_01 Phase 4 acceptance**
 
 Require:
@@ -581,6 +592,16 @@ Add:
 Exactly-once means exactly-once enqueue inside our database boundary.
 External delivery remains at-least-once and must be protected by provider idempotency key or driver_calls dedupe.
 ```
+
+#### PLAN_34 반영(proposed) — DB-as-queue claim과 outbox dispatch 정합
+
+PLAN_34는 브로커 없이 **Postgres `run queue` + `FOR UPDATE SKIP LOCKED`** 로 run을 claim한다([PLAN_34 §3.3·D34-3]). 이 dispatch-side 메커니즘은 본 Task의 outbox lease(`status IN ('pending','leased',…)`)와 **동일 정합 규칙**을 따른다:
+
+1. **claim 멱등**: 동시 `/tick`/인스턴스가 같은 run을 잡지 않음(`SKIP LOCKED`). 가시성 타임아웃으로 claim 회수 시에도 재진행은 **CS-2 + outbox `UNIQUE(tenant_id, idempotency_key)`/`UNIQUE(approval_request_id)`** 가 중복 외부 발송을 no-op으로 만든다 — claim 회수는 외부효과 at-most-once를 깨지 않는다.
+2. **경계 명시**: run queue claim(구동)과 outbox enqueue/dispatch(외부효과)는 별개 표면이다. claim은 "누가 이 run을 진행하나", outbox는 "외부효과가 정확히 1회 나가나"를 보장. PLAN_34는 claim *배선*만 소유하고 outbox atomicity 계약은 본 Task가 소유한다([PLAN_34 §0.2]).
+3. **RED 보강**: `test_approval_outbox_atomicity.py`에 "가시성 타임아웃 후 다른 인스턴스가 같은 run을 claim·resume해도 outbox 행은 1개"를 검증하는 케이스 추가(CS-2 정합).
+
+`[PLAN_34 §3.3]`
 
 - [ ] **Step 5: Verify docs**
 
@@ -901,6 +922,20 @@ Use this Phase 2 wording:
 ```text
 JWT direct path를 강화한다. Backend worker/API path는 transaction-local GUC를 유지하며, 두 경로는 동일한 tenant source helper를 공유한다.
 ```
+
+#### PLAN_34 반영(proposed) — 풀러 transaction mode에서 GUC는 트랜잭션-LOCAL 강제
+
+PLAN_34 배포는 Supabase **커넥션 풀러(Supavisor/PgBouncer) transaction mode** 를 쓴다([PLAN_34 §3.6·Risk]). 이 모드에서 세션 레벨 `SET app.tenant_id = …`는 **커넥션이 풀로 반납될 때 다음 테넌트 요청에 새어** cross-tenant 누수를 만든다. Option A backend-mediated GUC 경로의 **운영 불변식**을 명문화한다:
+
+1. **transaction-LOCAL GUC만**: tenant scope는 반드시 `set_config('app.tenant_id', <id>, true)`(LOCAL=true)로, **질의와 동일 트랜잭션 안에서** 설정한다. 세션 레벨 `SET`/`SET SESSION`(LOCAL=false)은 금지.
+2. **트랜잭션 경계 = tenant 경계**: 한 트랜잭션은 한 테넌트만. 커밋/롤백 시 GUC가 자동 소멸하므로 풀 반납 후 잔존 0.
+3. **RED 보강**: `test_jwt_rls.py`에 "풀 모사(동일 물리 커넥션 재사용)에서 트랜잭션 A(tenant1) 종료 후, tenant 컨텍스트 미설정 트랜잭션 B가 tenant1 행을 못 본다"는 **fail-closed** 케이스 추가 — `test_missing_tenant_context_fails_closed`의 풀러 변종.
+
+> Option B(JWT direct path, PLAN_08 Phase 2)에서도 `auth.jwt()` claim은 요청 단위라 풀 누수가 없으나, backend GUC와 혼용 시 helper(`app.current_tenant_id()`)가 **트랜잭션-LOCAL GUC를 우선**하도록 고정한다.
+
+> **checkpoint 테이블 RLS (decided D34-8, 검증 PLAN_34 A.11)**: LangGraph checkpoint 테이블에도 tenant 상태가 담기므로 본 T5 RLS 범위는 도메인 테이블 **+ checkpoint 테이블**을 포함한다. stock `PostgresSaver` 스키마는 tenant_id 컬럼 없이 `thread_id`로만 키잉하므로, RLS는 **tenant-prefixed `thread_id`**(`{tenant_id}:{run_id}`) + `split_part(thread_id,':',1)::uuid = app.current_tenant_id()` 정책으로 구현한다. checkpointer 연결은 풀러 prepared 충돌 때문에 session-mode/직결을 쓴다(테넌트 질의 풀러와 분리).
+
+`[PLAN_34 §3.6]`
 
 ---
 

@@ -237,6 +237,20 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 
 > 합성 오버레이. 메커니즘은 PLAN_11(eval/promotion)·PLAN_27(정지 배선·HITL gateway)·PLAN_29(sink)·PLAN_07(AutomationInbox)에 위임. 상세: `docs/plans/PLAN_33_edd_loop_synthesis_overlay.md` + `docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md`.
 
+### PLAN_34 Production 배포 토폴로지 (deployment overlay · 하류)
+
+> 착수 시 RED 생성. 배포 기질 계약. status=Proposed(상류 동결 후 materialize). 결정 D34-1~8(PLAN_34 §0.3).
+
+| Phase | 파일 | 검증 |
+|---|---|---|
+| 1 | `test/unit/deploy/test_build_contract.py` | non-root · `uv.lock` frozen · 시크릿 비-bake |
+| 2 | `test/unit/deploy/test_health.py` · `test/integration/test_graceful_drain.py` | liveness 의존성 미검사 · readiness 의존성 반영 · drain in-flight 유실 0 |
+| 3 | `test/integration/test_tick_driver.py` | 동시 tick 중복 claim 0 · 부분진행 resume · 가시성 타임아웃 회수 · outbox 중복 dispatch 0 |
+| 4 | `test/security/test_deploy_surface.py` | 시크릿 런타임 주입(이미지 비노출) · service_role 경로 분리 · checkpoint RLS(D34-8) |
+| 5 | `test/unit/deploy/test_ci_contract.py` | 게이트 실패 시 배포 차단 · Discord notify-only · webhook 시크릿 env-only |
+
+**readiness 기여(PLAN_28 §4 deployment-readiness entries)**: `health_liveness_no_dependency` · `readiness_reflects_dependencies` · `graceful_drain_no_inflight_loss` · `tick_idempotent_claim` · `checkpoint_schema_rollback_compatible` · `secret_not_baked_in_image` · `service_role_path_isolated`. Blocking entry는 collected · non-`awaiting_impl` · non-skipped · passing일 때만 release claim 가능(PLAN_06 P6 정합).
+
 ## 4. 핵심 MUST (출시 게이트 — SPEC §18 / PLAN_06 P6)
 - cross-tenant 데이터 접근 0건 · agent는 staging까지만(commit admin) · actor/tenant 권한상승 0
 - 자동 제출/자격확정 0건(T3) · 근로/세무 계산 L4 영구 금지 · idempotency · HITL resume · PII 미유출

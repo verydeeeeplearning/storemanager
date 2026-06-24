@@ -36,12 +36,13 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_24 | Accepted event log | Reference | Open | — | 반영 완료 항목을 ADR/CHANGELOG로 승격 | meeting delta source | 2026-06-18 |
 | PLAN_25 | Accepted | Execution Plan | Blocking | PLAN_27 P0 Gate Ledger | Tasks 1-5 evidence 추가 | governs WBS/schedule | 2026-06-18 |
 | PLAN_26 | Applied | Overlay Reconciled | Open | — | 잔여 drift 발견 시 PLAN_01/06/25에 흡수 | feeds PLAN_27 | 2026-06-18 |
-| PLAN_27 | Accepted as P0 Gate | Awaiting Impl | Blocking | Tasks 1-5 | Task 0 canonical runtime contract + Tasks 1-5 실행 | supersedes weaker runtime wording | 2026-06-18 |
+| PLAN_27 | Accepted as P0 Gate | In Progress (Tasks 0-5 계약/seam 반영; 메커니즘 RED 잔존) | Blocking | Tasks 6-7 + 메커니즘 RED + readiness | PLAN_25 라이브 포인터 정합(2026-06-24 Tasks 1-5 완료 처리). 잔여=T1/T2 메커니즘 RED(state machine·gate placement)·Tasks 6-7(async identity·subagent/budget/failure)·W7.6 readiness. PLAN_34 배포 reconciliation(T1/T3/T5) 흡수 | supersedes weaker runtime wording | 2026-06-25 |
 | PLAN_28 | Accepted Overlay | Awaiting Impl | Blocking | control-plane-ready kernel contracts | static registries, readiness manifest, policy snapshot refs를 PLAN_25/27/06/11/TESTING에 동기화 | complements PLAN_27; does not supersede runtime mechanics | 2026-06-18 |
 | PLAN_29 | Accepted Overlay | Awaiting Impl | Blocking | LangSmith/OTel observability contract | LangSmith sink topology, `ObservabilityEnvelope`, redaction/retention ops, eval/cost/readiness evidence를 SPEC/PLAN_06/11/25/27/28/TESTING에 동기화 | complements PLAN_28; does not own manifest schema | 2026-06-19 |
 | PLAN_31 | Proposed | Insight Register (Tier 0 applied) | Open | — | Tier 1/2 권고를 대상 PLAN QG에 흡수 완료; 트리아지 후 채택분 ADR 승격 | PLAN_30 핸드북 기반 교차분석; Tier 0 계약은 ports.py 반영 | 2026-06-19 |
 | PLAN_32 | Proposed Overlay | Awaiting Impl (v2.1, 적대적검증 29건+핵심결정 반영) | Open | — | OKFPort 실어댑터(RAG-Anything): 확정(Q5=async포트·Topology=A·D4=workspace+RLS·C1=build코어+RAG소싱). 착수=**P0(AGE GO/NO-GO·계약동결)→P1 + PLAN_27 T6 병행**. 진행중결정(Q4 AGE·임베딩·D3·D12)=§0.4 | PLAN_01/02 종속, PLAN_05/03/04 소비처. 설계=PLAN_32 v2.1 | 2026-06-24 |
 | PLAN_33 | Proposed Overlay | In Progress (P0~P4 소유분 GREEN) | Open | — | PLAN_33 소유분(P0 계약·P1 게이트배치·P2 무진전감지·P3 Automations·P4 환류 불변식) 순수 도메인 GREEN 완료; 런타임 메커니즘 RED는 PLAN_27(HITL·CAS)·PLAN_07(AutomationInbox)·PLAN_11(promotion) 위임 | EDD×Loop 합성 thin overlay; 메커니즘 미소유. 반영맵=docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md | 2026-06-24 |
+| PLAN_34 | Proposed Overlay | Awaiting Impl | Open | — | 배포 기질 제약 6종을 상류에 흡수 완료(reconciliation, §12.5): PLAN_27 T1(scheduler 구동)·T3(DB-queue 정합)·T5(풀러 GUC LOCAL)·PLAN_29 §4.5(freeze flush)·PLAN_28 §4(readiness manifest 7종)·PLAN_06 P6(배포 readiness). 상류 동결 후 P0→P5 detail-out | 배포 토폴로지 grounding overlay; 결정 D34-1 자율·주기 / D34-2 Cloud Run+Scheduler / D34-3 DB-as-queue | 2026-06-25 |
 
 상태값:
 
@@ -67,6 +68,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_31 | 핸드북 인사이트 레지스터(분석·권고) | **advisory**. 채택 전까지 비구속이며, 채택분은 대상 PLAN/SPEC/`ports.py`에 반영될 때만 효력. 계약 권위는 여전히 PLAN_27/28·SPEC·ports.py가 우선 |
 | PLAN_32 | OKF Knowledge Plane 실어댑터(RAG-Anything 검색·인입·격리·lifecycle) | **어댑터 구현**. 검색·인입·테넌트격리·문서 lifecycle 메커니즘 소유. 단 계약권위=SPEC/`ports.py`, 판정경계=결정적 룰엔진(RAG는 근거·소싱이지 판정 아님), privacy/at-rest=PLAN_06, trace/cost=PLAN_29, eval 정확도게이트=PLAN_33이 우선 |
 | PLAN_33 | EDD×Loop 합성 오버레이(4중 루프 배치·게이트 3종·정지/Automations/환류 계약) | **thin overlay**. 평가 *배치규칙·계약·센서*만 소유. eval 임계/promotion=PLAN_11, 정지 강제 배선=PLAN_27, LangSmith sink=PLAN_29, readiness=PLAN_06, 계약 권위=SPEC/ports.py가 우선(메커니즘 미소유) |
+| PLAN_34 | Production 배포 토폴로지(컨테이너·Cloud Run/Scheduler·/tick·DB-queue·health/drain·CI/CD·secrets) | **deployment overlay**. 물리 *배선*만 소유. 런타임 메커니즘=PLAN_27, control-plane vocab=PLAN_28, observability sink=PLAN_29, privacy/readiness substance=PLAN_06, Phase 2 tenant ops/KEDA/canary=PLAN_08, 계약 권위=SPEC/ports.py가 우선(계약 재정의 금지) |
 
 문서 간 충돌 발견 시 수정 순서는 `SPEC/TESTING`의 실행 계약을 먼저 맞추고, `PLAN_00` 레지스트리와 개별 PLAN을 그에 동기화한다.
 
@@ -148,6 +150,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | **PLAN_28_agentops_control_plane_ready_kernel.md** | Full AgentOps control plane을 Phase 1에 구현하지 않고도 Phase 2 control plane을 붙일 수 있게 static registry vocabulary, `PolicySnapshotRef`, readiness manifest, eval refs, OKF/RAG metadata vocabulary, PLAN_25 gate split을 고정하는 thin overlay | §3·§4·§15·§16·§18 + PLAN_27 후속 consensus | 종속: 27 / 적용 대상: 00·06·11·25·27·TESTING | P0/P1 보정 |
 | **PLAN_29_langsmith_observability_contract.md** | LangSmith/OTel observability 운영계약. Hosted/self-host/off sink routing, `ObservabilityEnvelope`, redaction/retention/purge, eval dataset privacy, cost/SLO/readiness evidence를 고정하는 thin overlay | §15·§16·§17·§18 + PLAN_28 readiness manifest contract | 종속: 06·27·28 / 적용 대상: 00·06·11·25·27·28·TESTING·data-classification | P1/W7.2·W7.6 보정 |
 | **PLAN_31_handbook_insights_application.md** | PLAN_30 핸드북(109챕터)×시스템 설계 교차분석 인사이트 레지스터(106 finding 생존). Tier 0 계약 4종(typed injection_policy·PolicySnapshotRef·notify category·subagent lifecycle)은 `ports.py` 반영, Tier 1/2는 대상 PLAN QG에 흡수, confirmation 19 | 전체(핸드북 패턴 vs 시스템) | 종속: 30 / 적용 대상: 01·02·04·06·11·27·`ports.py` | 분석/보강 |
+| **PLAN_34_production_runtime_deployment.md** | Durable runtime 계약의 물리 배포 토폴로지. uv 멀티스테이지 Docker·Cloud Run/Scheduler·Supabase·Graph Driver/`/tick`·DB-as-queue(`FOR UPDATE SKIP LOCKED`)·health(live/ready)/graceful drain·secrets 런타임주입+service_role 격리·CI/CD(Discord 알림). 5 Phase. 메커니즘 미소유 — PLAN_27/28/29/06/08 위임 | §1·§3·§15·§16·§18 운영 grounding | 종속: 27(T1/3/5)·28·29·06 / 적용 대상: 25 WBS 운영 단계 | P1 배포 |
 
 ---
 
@@ -188,6 +191,7 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 - **P1 상시**: PLAN_06는 capability와 병행하며 출시 전 게이트.
 - **지식 플레인(OKF 실어댑터)**: PLAN_32(RAG-Anything 통합)는 PLAN_01/02(StoragePort·ModelGateway·outbox) 이후 착수하는 인프라 워크스트림이다. PLAN_05/03/04 capability가 소비처(OKFPort)이며 어댑터가 생기면 자동 강화된다. **P0 AGE GO/NO-GO**가 착수 게이트(§1.1 PLAN_32 행 참조).
 - **상시 오버레이(thin overlay)**: PLAN_33(EDD×Loop 합성)은 PLAN_06와 함께 상시 병행하는 평가 오버레이다. 평가 계약·센서·배치규칙만 소유하고 메커니즘은 PLAN_11(eval/promotion)·PLAN_27(정지·HITL gateway)·PLAN_29(LangSmith sink)·PLAN_07(Automations 인박스)에 위임한다(§1.1 레지스트리·§1.2 권위표 참조).
+- **배포 오버레이(deployment overlay)**: PLAN_34(Production 배포 토폴로지)는 PLAN_27/28/29/06 계약을 물리 배포(Docker·Cloud Run/Scheduler·Supabase·`/tick`·DB-queue·CI/CD)로 grounding하는 **하류 문서**다. 상류 계약 동결 후 P0→P5 detail-out하며, 배포 기질 제약 6종은 §12.5 reconciliation으로 상류(PLAN_27 T1/T3/T5·28 §4·29 §4.5·06 P6)에 흡수 완료. 메커니즘 미소유.
 
 ---
 
@@ -201,6 +205,7 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 | ~~C4~~ ✅ | 비용 **산식·구조 확정**(본사료+지점단가, MRR 정합). 가격 *숫자*는 창업자 확정 | PLAN_06 |
 | ~~C5~~ ✅ | **Phase 1: backend-mediated GUC 트랜잭션 로컬(전용 app role) + service_role 금지 + direct access 비활성 / Phase 2: JWT direct path 강화** | PLAN_01·08·27 |
 | ~~C6~~ ✅ | **4계층 trace + redaction default-on + per-tenant off + Data Classification** | PLAN_06 |
+| D34-1~8 | **PLAN_34 배포 결정 8종(2026-06-24~25 확정)**: 자율·주기 / Cloud Run+Scheduler+Supabase / DB-as-queue / Discord notify-only / 리전=서울 / prod 단일+preview / 자동배포 / checkpoint RLS 엄격. 상세=PLAN_34 §0.3 | PLAN_34·27(T5)·06·25·28·29 |
 
 > 과거 **MVP 3번째 권고**는 C2에서 superseded. 현재 활성 결정은 **MVP 4개 = EXE-01·MON-03·PEO-01·MON-02**다. C4는 가격 산식·구조는 accepted, 최종 가격 숫자는 창업자 sign-off 전까지 partial로 관리한다. 향후 `docs/adr/` 또는 `docs/decisions/` 도입 시 C1~C6과 D1~D9를 ADR로 승격한다.
 
@@ -223,6 +228,7 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 - [x] **PLAN_28 AgentOps Control-Plane-Ready Kernel (2026-06-18)**: full control plane 구현은 Phase 2로 유지하면서 Phase 1 static registries, replayable snapshot refs, readiness manifest, eval refs, OKF/RAG vocabulary, gate split을 고정.
 - [x] **PLAN_29 LangSmith Observability Contract (2026-06-19)**: LangSmith/OTel sink 운영계약, observability envelope, redaction/retention/purge, eval dataset privacy, cost/SLO/readiness evidence를 고정.
 - [x] **PLAN_31 핸드북 인사이트 반영 분석 (2026-06-19)**: PLAN_30 핸드북 109챕터를 시스템 설계(27 PLAN + SPEC + `ports.py`)에 교차분석(108→106 finding 생존, false-gap 2 제거). **Tier 0 계약 4종을 `ports.py`에 반영**(typed injection_policy·`PolicySnapshotRef`+async carrier·`ToolCallEnvelope` notify category·`SubagentRuntimeManifest`/`BudgetLedger`/`FailureEnvelope`; 계약 테스트 GREEN). **Tier 1/2 권고를 PLAN_01·02·04·06·11·27 Quality Gate/RED/Notes에 흡수**. confirmation 19개로 기존 설계 정렬 확인. 상태: **Proposed(미트리아지)** — 채택분은 ADR 승격.
+- [x] **PLAN_34 Production 배포 토폴로지 (2026-06-25)**: durable runtime 계약의 물리 배포(uv Docker·Cloud Run/Scheduler·Supabase(서울)·`/tick`·DB-as-queue·health/drain·CI/CD·secrets). 배포 기질 제약 6종을 상류(PLAN_27 T1/T3/T5·28 §4·29 §4.5·06 P6)에 reconciliation 흡수. 결정 D34-1~8 확정. 메커니즘 미소유(하류 overlay) — 상류 동결 후 P0→P5 detail-out.
 
 Overall: **27/27 계획 문서 완료** (Phase 1 상세 + Phase 2 프로그램·상세 + AgentOps control-plane-ready/observability overlays) + **PLAN_24 회의 반영 기록**. **MVP = EXE-01 + MON-03 + PEO-01 + MON-02 (4개, 회의 06-17 재확정)** · 테스트베드 = **서리단 3호점 + 청솔로 커피** · 마케팅(리뷰/SNS)은 **Phase 2 유지** · C1~C6 결정 완료(C4 가격숫자만 창업자 확정) · Phase 3(PLAN_30+)는 착수 시 스폰
 

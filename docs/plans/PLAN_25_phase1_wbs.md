@@ -7,7 +7,7 @@
 | 문서 | Phase 1 WBS + 주차별 To-Do-List (실행 계획 단일 진실원) |
 | 상태 | Planned — 착수 대기 |
 | 작성일 | 2026-06-17 |
-| 범위 | PLAN_01(기반)·02(드라이버)·03(EXE-01)·04(MON-03)·05(PEO-01)·05B(MON-02)·06(크로스커팅)·27(P0 runtime contract gate)·28(control-plane-ready kernel overlay)·29(LangSmith observability contract overlay) |
+| 범위 | PLAN_01(기반)·02(드라이버)·03(EXE-01)·04(MON-03)·05(PEO-01)·05B(MON-02)·06(크로스커팅)·27(P0 runtime contract gate)·28(control-plane-ready kernel overlay)·29(LangSmith observability contract overlay)·34(production 배포 토폴로지 overlay·하류) |
 | 회의 반영 | [PLAN_24](./PLAN_24_meeting_20260617.md) (가중치/L1·파킹통장·API primary+월 보조 크롤링·동의·테스트베드) |
 | 가정 | **개발 2 FTE(민수+태환)** + **비즈 1(동건, 비개발)**. 노력=이상 dev-day. 각 작업은 RED→GREEN→REFACTOR+품질게이트 포함. |
 
@@ -24,6 +24,7 @@
 2. **포트 freeze 사인오프**(민수+태환) → `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 3. **PLAN_06 크로스커팅**(PII·trace·guardrails·eval→promotion·cost·readiness) = 출시 게이트, capability와 병행. + **PLAN_27 Tasks 6-7**(async identity/policy refs·subagent/budget/failure) = agentic/async 경로 + 실 어댑터 배선 전제.
 4. **PLAN_28/29 readiness/observability** manifest 수집 + 실 어댑터(Supabase·LangGraph·POS·카카오)는 composition root.
+5. **PLAN_34 배포(하류 overlay)**: 상류(PLAN_27 T1/3/5·28·29·06) 동결 후 착수. uv Docker·Cloud Run/Scheduler·Supabase(서울 리전)·`/tick`·DB-as-queue·CI/CD(Discord notify-only). **W7.6 readiness에 배포 readiness 포함**(`/healthz`·`/readyz`·graceful drain·`/tick` 멱등·checkpoint 롤백 호환 — PLAN_28 §4 entries). 결정 D34-1~8(PLAN_34 §0.3).
 
 **완료 기준(M1)**: 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 
