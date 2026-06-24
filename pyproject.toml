@@ -8,6 +8,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.135",
     "uvicorn[standard]>=0.34",
+    "psycopg[binary]>=3.2",   # State Plane(Postgres RLS) 어댑터·readiness probe
 ]
 
 [tool.uv]
