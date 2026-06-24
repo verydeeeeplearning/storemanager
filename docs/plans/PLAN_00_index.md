@@ -40,6 +40,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_28 | Accepted Overlay | Awaiting Impl | Blocking | control-plane-ready kernel contracts | static registries, readiness manifest, policy snapshot refs를 PLAN_25/27/06/11/TESTING에 동기화 | complements PLAN_27; does not supersede runtime mechanics | 2026-06-18 |
 | PLAN_29 | Accepted Overlay | Awaiting Impl | Blocking | LangSmith/OTel observability contract | LangSmith sink topology, `ObservabilityEnvelope`, redaction/retention ops, eval/cost/readiness evidence를 SPEC/PLAN_06/11/25/27/28/TESTING에 동기화 | complements PLAN_28; does not own manifest schema | 2026-06-19 |
 | PLAN_31 | Proposed | Insight Register (Tier 0 applied) | Open | — | Tier 1/2 권고를 대상 PLAN QG에 흡수 완료; 트리아지 후 채택분 ADR 승격 | PLAN_30 핸드북 기반 교차분석; Tier 0 계약은 ports.py 반영 | 2026-06-19 |
+| PLAN_33 | Proposed Overlay | In Progress (P0~P4 소유분 GREEN) | Open | — | PLAN_33 소유분(P0 계약·P1 게이트배치·P2 무진전감지·P3 Automations·P4 환류 불변식) 순수 도메인 GREEN 완료; 런타임 메커니즘 RED는 PLAN_27(HITL·CAS)·PLAN_07(AutomationInbox)·PLAN_11(promotion) 위임 | EDD×Loop 합성 thin overlay; 메커니즘 미소유. 반영맵=docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md | 2026-06-24 |
 
 상태값:
 
@@ -63,6 +64,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_28 | control-plane-ready kernel overlay | Phase 1/Phase 2 AgentOps boundary와 registry/readiness/eval compatibility는 PLAN_28을 따른다. runtime mechanics는 PLAN_27, privacy/readiness substance는 PLAN_06, marker semantics는 TESTING.md가 우선 |
 | PLAN_29 | LangSmith/OTel observability operational overlay | LangSmith sink 운영계약은 PLAN_29를 따른다. 제품 행동/NFR/수용기준은 제품SPEC, runtime mechanics는 PLAN_27, readiness manifest schema는 PLAN_28, privacy vocabulary는 `docs/specs/data-classification.md`, marker semantics는 TESTING.md가 우선 |
 | PLAN_31 | 핸드북 인사이트 레지스터(분석·권고) | **advisory**. 채택 전까지 비구속이며, 채택분은 대상 PLAN/SPEC/`ports.py`에 반영될 때만 효력. 계약 권위는 여전히 PLAN_27/28·SPEC·ports.py가 우선 |
+| PLAN_33 | EDD×Loop 합성 오버레이(4중 루프 배치·게이트 3종·정지/Automations/환류 계약) | **thin overlay**. 평가 *배치규칙·계약·센서*만 소유. eval 임계/promotion=PLAN_11, 정지 강제 배선=PLAN_27, LangSmith sink=PLAN_29, readiness=PLAN_06, 계약 권위=SPEC/ports.py가 우선(메커니즘 미소유) |
 
 문서 간 충돌 발견 시 수정 순서는 `SPEC/TESTING`의 실행 계약을 먼저 맞추고, `PLAN_00` 레지스트리와 개별 PLAN을 그에 동기화한다.
 

@@ -24,6 +24,22 @@ Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference
 
 이 테스트들은 `ports.py` 계약 변경 시 **즉시 회귀를 잡는 sentinel**이다. 마커 제거/추가 없이 유지한다.
 
+### 0.2 EDD×Loop 합성 계약 테스트 — PLAN_33 P0 적용 (2026-06-24, GREEN) [PLAN_33]
+
+같은 `test/unit/domain/test_runtime_contracts.py`(non-awaiting sentinel) + `test/unit/domain/test_progress.py`(순수 도메인)가 PLAN_33 EDD×Loop 합성 계약을 검증한다. **동작(threshold·calibration·promotion·sink 호출)은 owning PLAN(11/27/29)** 이 소유 — 여기는 형상/배치만.
+
+| 검증 대상 | 계약 | 근거 |
+|---|---|---|
+| `GateType{code,llm_judge,hitl}`·`EnforcementMode` enum | 게이트 3종 — 모든 EDD 게이트가 결정론적이지 않다 | PLAN_33 P1 |
+| `JudgeVerdict{verdict:go/no_go, category, reason, evaluator_version, run_id, trace_id}` | LLM-Judge = 카테고리별 go/no-go(bool) + 사유 누적(rubric 점수 아님) | PLAN_33 P1 |
+| `EvaluationContract`·`EvalLayerSpec`·`EvalLoopLevel` | 단일 Eval 배치 SSOT (4중 루프 L0~L3) | PLAN_33 P0 |
+| `FeedbackFlywheelEntry`(3단계 게이트 플래그 + promotion_status) | 실패→golden dataset 환류, 'traces are not automatically datasets' | PLAN_33 P4 |
+| `TriggerKind`·`TriggerSpec`·`Automation`·`AutomationInbox` | Automations(스케줄/이벤트/goal) + 트리아지 인박스 | PLAN_33 P3 |
+| `TerminationReason`에 `no_progress`·`stalled` + `detect_no_progress()` | 정지 3중의 무진전/오실레이션 축(`src/domain/services/progress.py`) | PLAN_33 P2 |
+
+> **단일 PR 동기화**(HARNESS_PROTOCOL §5): `ports.py` ↔ 이 sentinel ↔ 본 문서. EDD 마커 `cheap_grader`·`llm_judge`·`capability`·`regression`는 `pyproject.toml`에 등록됨(§2.4), 실사용은 PLAN_11/PLAN_33 P1/P4 착수 시 `test/evals/`에서.
+> **P1~P4 GREEN 센서**: `test/unit/domain/test_gate_placement.py`·`test_automation.py`·`test_progress.py` + `test/harness/test_inward_promotion_invariant.py`(상시). **RED(런타임 위임, awaiting_impl)**: `test/security/test_gate_placement_runtime.py`(P1→PLAN_27)·`test/security/test_triage_routing.py`(P3→PLAN_07)·`test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run`(P2→PLAN_27). 매핑 표: §3 PLAN_33.
+
 ## 1. 실행
 ```
 pytest                      # 전체 (지금: 12 passed, 104 skipped)
@@ -207,6 +223,19 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | MON-03 (PLAN_04) | `test/unit/mon/test_grant_match.py` · `test/integration/test_grant_{ingest,draft,deadline}.py` · `test/security/test_no_auto_submit.py` | `test/e2e/test_mon03_loop.py` |
 | PEO-01 (PLAN_05) | `test/unit/peo/test_labor_constraints.py`·`test_conflict.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` | `test/e2e/test_peo01_loop.py` |
 | MON-02 (PLAN_05B) | `test/unit/mon/test_margin_calc.py` · `test/integration/test_margin_{input,report}.py` | `test/e2e/test_mon02.py` |
+
+### PLAN_33 EDD×Loop 합성 오버레이
+| Phase | GREEN(센서·순수 도메인) | RED(awaiting_impl, 런타임 위임) |
+|---|---|---|
+| P0 평가계약 SSOT | `test/unit/domain/test_runtime_contracts.py::test_edd_loop_synthesis_contracts_match_plan_33` | — |
+| P1 게이트 배치 | `test/unit/domain/test_gate_placement.py` (validate_gate_placement·judge=go/no_go) | `test/security/test_gate_placement_runtime.py` (HITL R3/R4·maker≠checker) |
+| P2 무진전/오실레이션 | `test/unit/domain/test_progress.py` (detect_no_progress) | `test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run` (CAS 전이) |
+| P3 Automations/트리아지 | `test/unit/domain/test_automation.py` (validate_automation·decide_triage_route) | `test/security/test_triage_routing.py` (AutomationInbox 런타임) |
+| P4 환류 플라이휠 | `test/harness/test_inward_promotion_invariant.py` (always-green 센서, is_promotable) | — (승급 임계는 PLAN_11) |
+
+도메인 서비스: `src/domain/services/{gate_placement,progress,automation,flywheel}.py` (순수 — ports+stdlib만).
+
+> 합성 오버레이. 메커니즘은 PLAN_11(eval/promotion)·PLAN_27(정지 배선·HITL gateway)·PLAN_29(sink)·PLAN_07(AutomationInbox)에 위임. 상세: `docs/plans/PLAN_33_edd_loop_synthesis_overlay.md` + `docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md`.
 
 ## 4. 핵심 MUST (출시 게이트 — SPEC §18 / PLAN_06 P6)
 - cross-tenant 데이터 접근 0건 · agent는 staging까지만(commit admin) · actor/tenant 권한상승 0

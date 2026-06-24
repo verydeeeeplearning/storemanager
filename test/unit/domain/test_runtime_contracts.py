@@ -47,6 +47,17 @@ def test_runtime_contract_names_exist():
         "RetryPolicy",
         "TimeoutPolicy",
         "RunTransition",
+        # PLAN_33 EDD×Loop 합성 계약
+        "GateType",
+        "EnforcementMode",
+        "JudgeVerdict",
+        "FeedbackFlywheelEntry",
+        "EvalLayerSpec",
+        "EvaluationContract",
+        "TriggerKind",
+        "TriggerSpec",
+        "Automation",
+        "AutomationInbox",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
 
@@ -234,6 +245,9 @@ def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
         "cancelled",
         "approval_rejected",
         "version_unavailable",
+        # PLAN_33 (EDD×Loop) 정지 3중 중 무진전/오실레이션 축
+        "no_progress",
+        "stalled",
     }
 
 
@@ -550,3 +564,99 @@ def test_model_usage_typeddict_replaces_placeholder():
     }
     # ModelResult.usage가 ModelUsage로 타이핑됨 (Any placeholder 제거)
     assert get_type_hints(ports.ModelResult)["usage"] is ports.ModelUsage
+
+
+def test_edd_loop_synthesis_contracts_match_plan_33():
+    """PLAN_33 EDD×Loop 합성 계약 — 게이트 3종·judge verdict·평가계약·환류·Automations.
+
+    형상(필드/enum)만 ports.py가 소유. 임계·calibration·promotion 동작은 PLAN_11,
+    정지 강제 배선은 PLAN_27, sink 운영은 PLAN_29. 동작 테스트는 owning PLAN 착수까지 별도.
+    """
+    # 게이트 3종 + 강제 모드 3종 (모든 EDD 게이트가 결정론적이지 않다)
+    assert {g.value for g in ports.GateType} == {"code", "llm_judge", "hitl"}
+    assert {m.value for m in ports.EnforcementMode} == {
+        "deterministic_block",
+        "advisory_alert",
+        "hitl_approval",
+    }
+
+    # LLM-Judge = 카테고리별 go/no_go(bool) + 사유 누적 (rubric 점수 아님)
+    assert is_dataclass(ports.JudgeVerdict)
+    _assert_exact_fields(ports.JudgeVerdict, {
+        "verdict",
+        "category",
+        "reason",
+        "evaluator_version",
+        "run_id",
+        "trace_id",
+    })
+    assert set(get_args(get_type_hints(ports.JudgeVerdict)["verdict"])) == {"go", "no_go"}
+
+    # 실패→golden dataset 환류 (3단계 게이트: traces are not automatically datasets)
+    assert is_dataclass(ports.FeedbackFlywheelEntry)
+    _assert_exact_fields(ports.FeedbackFlywheelEntry, {
+        "source_run_id",
+        "target_dataset_ref",
+        "inputs_ref",
+        "outputs_ref",
+        "correction_ref",
+        "sme_approved",
+        "redaction_applied",
+        "assertion_eval_passed",
+        "promotion_status",
+    })
+    assert set(get_args(get_type_hints(ports.FeedbackFlywheelEntry)["promotion_status"])) == {
+        "candidate",
+        "promoted",
+        "rejected",
+    }
+
+    # 단일 Evaluation Contract SSOT (4중 루프 배치)
+    assert is_dataclass(ports.EvalLayerSpec)
+    assert is_dataclass(ports.EvaluationContract)
+    assert set(get_args(ports.EvalLoopLevel)) == {
+        "L0_step",
+        "L1_run",
+        "L2_release",
+        "L3_production",
+    }
+    _assert_exact_fields(ports.EvalLayerSpec, {
+        "level",
+        "gate_type",
+        "enforcement",
+        "blocking",
+        "judge_categories",
+    })
+    _assert_exact_fields(ports.EvaluationContract, {
+        "capability",
+        "rubric_registry_ref",
+        "layers",
+        "holdout_dataset_ref",
+    })
+
+    # Automations(스케줄/이벤트/goal) + 트리아지 인박스
+    assert {k.value for k in ports.TriggerKind} == {"schedule", "event", "goal"}
+    assert is_dataclass(ports.TriggerSpec)
+    assert is_dataclass(ports.Automation)
+    _assert_exact_fields(ports.TriggerSpec, {
+        "trigger_id",
+        "kind",
+        "capability",
+        "cron_expr",
+        "event_name",
+        "goal_ref",
+        "policy_snapshot_ref",
+    })
+    _assert_exact_fields(ports.Automation, {
+        "automation_id",
+        "identity",
+        "trigger",
+        "max_action_risk_tier",
+        "enabled",
+    })
+    # TriggerSpec는 발동 시 frozen policy carry (replay 일관, PLAN_27 §4.5 패턴)
+    assert get_type_hints(ports.TriggerSpec)["policy_snapshot_ref"] is ports.PolicySnapshotRef
+    # AutomationInbox는 runtime_checkable Protocol (트리아지 인박스, 자동제출금지)
+    assert hasattr(ports, "AutomationInbox")
+    assert hasattr(ports.AutomationInbox, "enqueue")
+    assert hasattr(ports.AutomationInbox, "list_pending")
