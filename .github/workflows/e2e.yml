@@ -10,9 +10,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # pnpm 버전은 package.json "packageManager"(pnpm@10.x)를 단일 출처로 읽는다.
+      # action에 version을 또 지정하면 ERR_PNPM_BAD_PM_VERSION(중복 지정)으로 실패한다.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 20

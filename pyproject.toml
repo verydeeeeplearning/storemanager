@@ -33,6 +33,9 @@ markers = [
 target-version = "py312"
 line-length = 100
 src = ["src", "test"]
+# vendored 3rd-party(reference/)·빌드 산출물(site·outputs)은 린트 대상 아님.
+# CI는 `ruff check .`(전체)를 돌리므로 여기서 제외해야 first-party만 게이트된다.
+extend-exclude = ["reference", "site", "outputs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
