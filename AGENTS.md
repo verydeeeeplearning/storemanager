@@ -46,7 +46,7 @@
 - `PLAN_25` W0.4 개인정보보호법 입력: 직원 동의, 목적 제한, retention/redaction 정책.
 - `PLAN_25` W0.5 노무/세무 검토: employee/headcount 제외, Phase 2 MON-01 착수 전 법무 확인.
 - `PLAN_25` W0.6 인프라/시크릿 결정: ✅ 결정됨(2026-06-25) Supabase=Seoul, LangSmith=hosted, project=`store-os-prod`/`store-os-dev`, RBAC=전원 Admin, trace-off=`LANGSMITH_TRACING`, env=`.env.example`. 잔여=콘솔 실셋업 + service key 발급(API 키 값은 env 전용).
-- `PLAN_32` P0 AGE GO/NO-GO 및 Q4 AGE/embedding/D3/D12 결정.
+- `PLAN_32` ✅ AGE GO 확정(2026-06-25): self-host PG16+AGE+pgvector 전용DB·인입 Cloud Run Job(PLAN_34 A.12). 잔여=AGE 실설치 confirmation(P0)·embedding/D3/D12 측정 확정.
 - `PLAN_34` 배포 사인오프: Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, auto-deploy/prod-preview 정책.
 - `PLAN_25` W8/W13 파일럿 현장 확인: 3개 매장/청춘로 커피 피드백과 출시 판단.
 

@@ -53,12 +53,17 @@
 **🟡 진행 중 결정 (구현하며 측정으로 확정 — 기본값/시점 명시)**
 | 결정 | 기본값(잠정) | 확정 시점 |
 |---|---|---|
-| Q4 AGE 가용성 | graph=Neo4j 대비(NO-GO 가정) | **P0 GO/NO-GO 실측** |
 | 임베딩 모델·dim | arctic-embed-ko(잠정) | **P1 golden셋 A/B 후 동결(비가역)** |
 | D3 멀티테넌트 구현 | ingest 전용 인스턴스(풀) | **P0**(POSTGRES_WORKSPACE 동적 가능성) |
 | D12 주입 메커니즘 | M2 헤더 prepend | **P1 실검증** |
 | 버전 핀(raganything/lightrag) | — | **P0 lockfile** |
-| 배포(MinerU GPU·임베딩 호스팅) | — | **P0 배포설계(R4)** |
+
+**✅ 추가 확정 (2026-06-25, 사용자 sign-off — 배포 토폴로지)**
+| 결정 | 확정 내용 | 근거 / 위치 |
+|---|---|---|
+| Q4 AGE 가용성 | **AGE GO** — graph=Apache AGE 채택(Neo4j 기각). 단 **self-host PG16(운영 Supabase와 분리된 전용 DB)** 에서 구동(Supabase managed/Cloud SQL은 AGE 미지원) | **PLAN_34 D34-9·A.12**. ⚠ AGE 실설치/`create_graph` 동작은 **P0 confirmation gate**(설계는 GO 고정) |
+| R4 배포(MinerU·임베딩 호스팅) | **인입=Cloud Run Job(비동기, outbox 트리거)**, MinerU `backend=pipeline`(CPU 시작·GPU 옵션), 로컬 KURE 임베딩·ko-reranker·VLM 전부 in-VPC(egress-0). KP DB=self-host PG16+AGE+pgvector | **PLAN_34 D34-10·A.12** |
+| KP 저장 토폴로지 | **4스토어(KV·Vector·Graph·DocStatus) 단일 PG 공존**, 운영 DB와 별개. 격리=테넌트 workspace + 앱레벨 fail-closed | PLAN_34 A.12·§1.4 |
 
 **🔵 Phase 2 연기**: Q1(LightRAG Server 전환) · Q3(본사↔지점 공유 scope).
 
