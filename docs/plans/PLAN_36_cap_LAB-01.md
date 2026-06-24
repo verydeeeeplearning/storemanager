@@ -78,6 +78,62 @@
 ## 6. Progress Tracking
 - Phase 1~5: 0%. **사람 게이트**: W0.5 노무사법 법무 검토(동건) — *파일럿 출시 전 필수*. 4대보험료율 등 법정값 출처 확정.
 
+## 7. 상세 설계 (2026-06-25 확정)
+
+> `services/labor_constraints.py`(근로기준법)·`entities/shift.py`(Shift.worked_hours) 재사용. `LAW_REF_OC`(법제처) → `rule_ref` 면책. 계산=MutabilityTier T0 결정론(세무 패턴), 제출=ActionRiskTier R4 금지.
+
+### 7.1 도메인 모델 (신규)
+```python
+# entities/payroll.py
+class PayItem(StrEnum):
+    BASE="base"; WEEKLY_HOLIDAY="weekly_holiday"; OVERTIME="overtime"
+    NIGHT="night"; HOLIDAY="holiday"
+
+@dataclass(frozen=True)
+class PayrollInput:
+    staff_id: str; month: str                  # "YYYY-MM"
+    ledger: AttendanceLedger                    # PEO-02 입력(단일 입력원)
+    wage_type: str; wage_amount: int           # 시급/월급
+    rate_set_ref: str                          # 적용 법정값 버전(RULE-DATA)
+
+@dataclass(frozen=True)
+class Payslip:                                  # 급여명세서
+    staff_id: str; month: str
+    items: Mapping[PayItem, int]               # 항목별 지급
+    deductions: Mapping[str, int]              # 4대보험·소득세 초안
+    gross: int; net: int; rule_ref: str
+
+@dataclass(frozen=True)
+class LaborFilingDraft:                         # 신고서 초안(제출 X)
+    kind: str; payload_ref: str; status: str = "draft"
+
+@dataclass(frozen=True)
+class LaborerHandoff:                           # 자격 필요 행위 위임 marker
+    action: str; reason: str                    # 예: "filing_submit","dispute"
+```
+
+### 7.2 법정값 = 버전닝 config 테이블 (RULE-DATA, 세무 패턴) ✅확정
+- 4대보험 요율·최저임금·연장/야간 배수 등은 **`labor_rate_set` RULE-DATA 테이블**에 연도/효력일 버전닝.
+- maker/checker: 율 입력=사람 승인(`review_status=approved`) → 테이블 → **코드는 요율 *참조*만**(하드코딩 금지). 연도 변경=새 버전 행(재배포 불필요).
+- `PayrollInput.rate_set_ref`로 어떤 버전을 적용했는지 추적(재현성).
+
+### 7.3 결정론 계산 (`services/labor_payroll.py`)
+```
+주휴수당(제55조): 주 15h↑ ∧ 개근 → 1일분 유급
+연장(제56조): 1일 8h / 주 40h 초과 × 1.5
+야간(제56조): 22:00–06:00 × 0.5 가산
+휴일: × 1.5
+4대보험: rate_set × 보수월액 (국민연금·건강·고용·산재)
+→ 모두 labor_rate_set 버전 참조. 위반 0 보장(적대적 검증, 세무 패턴).
+```
+
+### 7.4 포트 전략 — 신규 1개
+- `StateRepository`(payroll 엔티티·`labor_rate_set`) 재사용 + **신규 `LaborerOutsourcingPort`**(노무사 핸드오프 — 자격 필요 행위 위임 경계를 포트로 명시).
+- R4 자동제출 금지: `draft_filing`은 항상 draft, 제출은 `LaborerOutsourcingPort.handoff()` 경유(직접 제출 코드 없음). 보안테스트가 강제.
+
+### 7.5 확정 결정
+- 법정값 **버전닝 config 테이블 + 사람 입력** · 신규 포트 **LaborerOutsourcingPort 1개** · 계산 **T0 결정론** · 제출 **R4 금지**(HITL/노무사) · **W0.5 통과 전 파일럿 비노출**.
+
 ## Notes
 - 세무(MON-01)와 형제 capability. 동일한 "AI 계산/초안 + 전문가 아웃소싱 + 법무 게이트" 패턴.
 - 사용자 결정(2026-06-25): Phase 1 빌드. 단 파일럿 노출은 W0.5 통과 후(법적 보호).
