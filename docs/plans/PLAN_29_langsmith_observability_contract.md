@@ -97,6 +97,8 @@ No implementation may rely on LangSmith project separation as the only tenant is
 
 ### 4.3 Secrets and RBAC
 
+> **운영 결정(2026-06-25)**: sink mode=`langsmith_hosted`, project naming=`store-os-prod`/`store-os-dev`, 워크스페이스 RBAC=팀 3인(태환·민수·동건) **전원 Admin**(소규모 팀, 후속 재검토 가능), trace-off=`LANGSMITH_TRACING` env 토글. 키는 워크스페이스 **service key** 권장. env 변수명은 루트 `.env.example`. 키 값은 secret manager/env 전용(문서·커밋·채팅 금지).
+
 - LangSmith API keys live only in secret manager/env, never in prompt, OKF, trace, eval dataset, run status UI, or test fixtures.
 - Use separate keys for dev, staging, production, and self-host if supported.
 - Key rotation must not change replay contracts; old traces remain tied to original `policy_snapshot_hash`.
