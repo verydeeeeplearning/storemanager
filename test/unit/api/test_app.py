@@ -16,7 +16,7 @@ def test_healthz_is_liveness_only():
 
 
 def test_readyz_ready_when_no_failed_dependencies():
-    client = TestClient(create_app())
+    client = TestClient(create_app(readiness_probe=lambda: []))
 
     response = client.get("/readyz")
 

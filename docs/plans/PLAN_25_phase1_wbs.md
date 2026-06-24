@@ -24,7 +24,8 @@
 2. *(완료)* ~~포트 freeze 사인오프(민수+태환) → `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).~~
 3. *(완료)* **PLAN_06/28/29 크로스커팅 활성 RED GREEN 전환** — readiness manifest/runbook seam, PLAN_29 observability entries, eval sampling/retention, agent trace spans, connector credential, tenant trace isolation, privacy/quality gates 모두 active tests GREEN(2026-06-25). `pytest -m awaiting_impl --collect-only`는 활성 수집 0개.
 4. *(완료)* **PLAN_34 로컬 배포 readiness materialization** — `/healthz`·`/readyz`·graceful drain·`/tick` claim 멱등·checkpoint rollback 호환·시크릿 비-bake·service_role 경로 분리 active tests GREEN(2026-06-25).
-5. **현재 차례: 실 어댑터/composition-root + 운영 배포 배선** — Supabase·LangGraph·POS·카카오·LangSmith는 운영계정/secret/infra 결정 후 실제 adapter로 연결한다. Cloud Run/Scheduler/Supabase(서울 리전)·CI/CD(Discord notify-only)는 사람 사인오프 후 rollout.
+5. *(진행 중)* **실 어댑터/composition-root 배선 — walking skeleton** — (2026-06-25) State Plane 실어댑터(`PostgresStateRepository`·`PostgresRunStateStore`·`OutboxService`·`GucTenantScope`)를 **로컬 Postgres(`deploy/local/compose.yaml` storeos-db:5433)** 에 연결 → DB-backed 통합/보안 테스트 **373 passed/0 skipped**(이전 37 skip). `src/infrastructure/composition.py`(env 기반 DI seam) 신설, api `/readyz`가 실 Postgres를 probe(라이브 확인). api·kp-db(PG16+AGE+pgvector)도 로컬 도커. **다음**: ModelGateway 실 provider(1차 OpenAI) → LangGraph checkpointer/`/tick` → MON-03 capability end-to-end.
+6. **운영 배포 배선** — Supabase(서울)·LangGraph·POS·카카오·LangSmith는 운영계정/secret/infra 결정 후 실 adapter로. Cloud Run/Scheduler·CI/CD(Discord notify-only)는 사람 사인오프 후 rollout.
 
 **완료 기준(M1)**: ✅ 충족(2026-06-25) — 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 
