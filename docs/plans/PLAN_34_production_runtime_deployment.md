@@ -58,7 +58,7 @@
 | D34-7 | **prod 배포 = 자동(gate 통과 시 main→prod)** — 창업자 선택. 게이트 + `/readyz` smoke + graceful drain이 리스크 완충 | Phase 5·A.9 |
 | D34-8 | **checkpoint 테넌트 격리 = RLS 엄격** — checkpoint 테이블도 RLS 적용(thread_id 스코프 아님). LangGraph 호환은 A.11 검증 | §3.6·PLAN_27 T5·A.11 |
 | D34-9 | **지식 플레인 graph store = self-host PG16 + Apache AGE + pgvector (AGE GO)** — 운영 Supabase DB와 **분리된 전용 DB**. Cloud SQL은 AGE 미지원 → GCE VM/컨테이너 self-host, 직접연결(5432, session mode). LightRAG 4스토어(KV·Vector·Graph·DocStatus) 단일 PG 공존. workspace 앱레벨 격리(fail-closed, PLAN_32 D3). ⚠ AGE 실설치 검증은 P0 confirmation gate로 잔존(설계는 GO 고정) | A.12·PLAN_32 §1.3·§1.4 |
-| D34-10 | **지식 플레인 인입 = Cloud Run Job(비동기, outbox 트리거)** — MinerU `backend=pipeline`(CPU 시작, GPU는 처리량 필요 시 전환) + 로컬 KURE 임베딩 + ko-reranker + VLM. scale-to-zero api와 분리, **egress-0(VPC connector)**. 읽기/검색은 api in-process OKFPort | A.12·PLAN_32 §1.5·§3·PLAN_27 T6 |
+| D34-10 | **지식 플레인 인입 = Cloud Run Job(비동기, outbox 트리거)** — MinerU `backend=pipeline`(CPU 시작·GPU 옵션, 완전 로컬). **임베딩·rerank = 서울 in-VPC 관리형 엔드포인트**(self-host HTTP 또는 Vertex AI asia-northeast3, ModelGateway 경유, 2026-06-25), VLM=ModelGateway. scale-to-zero api와 분리, **통제 밖 egress 0(in-region·DPA·VPC connector)**. 읽기/검색은 api in-process OKFPort | A.12·PLAN_32 §1.2·§1.5·PLAN_27 T6 |
 
 ---
 
@@ -491,8 +491,9 @@ jobs:
                         │  업로드 검증(타입·크기·악성·중복) → outbox(PLAN_27 T6)
                         ▼
                   Ingest Job (Cloud Run Job, 비동기)            ── egress-0 (VPC connector)
-                  · MinerU backend=pipeline (CPU 시작, GPU는 처리량 필요 시 전환, D7)
-                  · 로컬 KURE 임베딩 · 로컬 ko-reranker · VLM 캡션 (모두 로컬/ModelGateway)
+                  · MinerU backend=pipeline (CPU 시작, GPU는 처리량 필요 시 전환, D7 — 완전 로컬)
+                  · 임베딩·rerank = 서울 in-VPC 엔드포인트(self-host 또는 Vertex asia-northeast3, ModelGateway 경유)
+                  · VLM 캡션 = ModelGateway. 통제 밖(국외·3rd party) egress 0
                   · ephemeral working_dir → 처리 후 삭제 (at-rest PII, PLAN_32 §4)
                         │ (4스토어 write)
                         ▼
@@ -519,7 +520,8 @@ kp-db        : GCE VM (또는 컨테이너) PG16 + AGE + pgvector, region=asia-n
                백업: PITR/스냅샷(self-managed). 접근: api·ingest만(VPC 내부, 공개 IP 없음)
 ingest-job   : Cloud Run Job, --set-secrets, VPC connector(egress-0), CPU(초기)·GPU(옵션)
                트리거: outbox/run_queue due → job 실행 (PLAN_27 T6 async)
-embedding    : 로컬 KURE 호스팅 (ingest-job 내 또는 인접 in-VPC 서비스). 모델·dim 색인 전 동결(R3)
+embed/rerank : 서울 in-VPC 관리형 엔드포인트(self-host KURE/ko-reranker HTTP 또는 Vertex AI asia-northeast3),
+               ModelGateway 경유. in-region·DPA·no-retention. 모델·dim 색인 전 동결(R3, 관리형은 버전 핀 필수)
 networking   : api/ingest ↔ kp-db ↔ embedding 전부 in-VPC. 외부 model egress 0 (5경로 차단, PLAN_32 §4)
 secrets      : KP_DATABASE_URL·임베딩/parser 설정 = 런타임 주입(이미지 비-bake)
 ```
