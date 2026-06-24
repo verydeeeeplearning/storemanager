@@ -235,6 +235,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 - **W6 MON-02**는 외부의존 0 → 기반만 끝나면 가장 먼저 착수 가능(빠른 win).
 - **W5.1 제약룰**은 법제처 근거(W2.4) + 한도 테이블 필요.
 - **W7.1 PII**는 W0.4(개인정보 컨설팅) + W5.2(직원 동의) 정합.
+- **PLAN_33(EDD×Loop 합성 오버레이)**: 평가 계약·배치규칙·정지/환류 센서는 GREEN(별도 완료, 신규 워크스트림 아님). 위임된 런타임은 기존 워크에 흡수 — 무진전 CAS·HITL gateway=**W1.4 Kernel/HITL·PLAN_27**, eval/promotion·flywheel=**W7 크로스커팅·PLAN_11**, Automations 인박스=**PLAN_07(Phase 2)**.
 
 ---
 

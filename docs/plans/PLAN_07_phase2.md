@@ -24,6 +24,7 @@
 - [ ] LangSmith 자동 eval → 검증된 capability L3 승급(통계 하한·테넌트별)
 - [ ] 잔여 capability(GRO·INT·EXE-02/03·PEO-02·PEO-03·MON-01) 출시
 - [ ] C5(격리방식)·C4(비용)·C6(PII) 최종 확정 반영
+- [ ] Automations(스케줄/이벤트/goal 트리거) + 트리아지 인박스 런타임 — 자동제출금지(R3/R4), 인박스 테넌트 격리 (PLAN_33 P3 위임)
 
 ---
 
@@ -107,6 +108,14 @@
 - **Acceptance**: 본사 전 지점 조망·승인 흐름, 모바일 우선.
 - **Spawns**: PLAN_23_presentation.
 
+### WS-7: Automations 트리거 & 트리아지 인박스 (PLAN_33 P3 위임)
+**Goal**: 스케줄/이벤트/goal 트리거로 capability run을 자동 발동하고, 결과를 트리아지 인박스로 라우팅(자동 제출 금지).
+- **계약·배치규칙은 이미 GREEN(PLAN_33)**: `ports.py`(`TriggerKind`·`TriggerSpec`·`Automation`·`AutomationInbox`), `src/domain/services/automation.py`(`validate_automation`·`decide_triage_route` fail-closed). 본 WS는 그 **런타임**을 구현 — 스케줄러 cron 실행·이벤트 버스·`AutomationInbox` 영속(StateRepository backing)·인박스 UI.
+- LangSmith Run Rule(REST/Terraform — PLAN_29)과 연계해 online eval 부착 트리거(sampling_rate·filter·annotation queue). MVP=schedule/event, **goal 트리거는 fail-closed**(PLAN_33 Q7).
+- **RED → GREEN 책임**: `test/security/test_triage_routing.py`(자동제출금지·테넌트 격리, 현재 awaiting_impl).
+- **Acceptance**: R3/R4 자동 commit 0(트리아지 await_approval), cron identity=`platform_service_account`, 인박스 cross-tenant 0.
+- **Spawns**: (필요 시) 자식 문서.
+
 ---
 
 ## 4. 빌드 순서 (Phase 2 내부)
@@ -117,7 +126,8 @@ WS-2 카카오 ∥ WS-3 POS    ── 채널·신호원 (서로 독립)
         ▼            ▼
 WS-5 capability 확장 (POS→INT/EXE, 카카오→GRO-03)
 WS-4 eval/L3 (capability 데이터 누적 후 상시)
-WS-6 대시보드 (전 WS 표면 통합) ── 병행
+WS-7 Automations/트리아지 인박스 (PLAN_33 P3 런타임; eval/online 부착은 WS-4 연계) ── 병행
+WS-6 대시보드 (전 WS 표면 통합; 트리아지 인박스 UI 포함) ── 병행
 ```
 
 ## 5. Risk Assessment
@@ -136,7 +146,7 @@ WS-6 대시보드 (전 WS 표면 통합) ── 병행
 - WS-4: 승급 강등(L3→L2).
 
 ## 7. Progress Tracking
-- WS-1:0% WS-2:0% WS-3:0% WS-4:0% WS-5(11 caps):0% WS-6:0% · **Overall 0% (Phase 1 완료 후 착수)**
+- WS-1:0% WS-2:0% WS-3:0% WS-4:0% WS-5(11 caps):0% WS-6:0% WS-7:0%(계약·배치규칙 GREEN/런타임 0) · **Overall 0% (Phase 1 완료 후 착수)**
 
 ## 8. Notes & Learnings
 - Phase 1 "계약 우선"이 Phase 2의 격리/채널/POS를 어댑터 교체로 흡수하는지 = ADR 검증 포인트.

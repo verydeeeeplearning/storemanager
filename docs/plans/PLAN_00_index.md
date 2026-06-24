@@ -184,6 +184,7 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 - **P0 선행**: PLAN_01 → PLAN_02. (capability의 모든 종속이 여기 고정)
 - **P1 병렬**: PLAN_03/04/05는 기반+자기 드라이버 확정 후 동시 진행 가능.
 - **P1 상시**: PLAN_06는 capability와 병행하며 출시 전 게이트.
+- **상시 오버레이(thin overlay)**: PLAN_33(EDD×Loop 합성)은 PLAN_06와 함께 상시 병행하는 평가 오버레이다. 평가 계약·센서·배치규칙만 소유하고 메커니즘은 PLAN_11(eval/promotion)·PLAN_27(정지·HITL gateway)·PLAN_29(LangSmith sink)·PLAN_07(Automations 인박스)에 위임한다(§1.1 레지스트리·§1.2 권위표 참조).
 
 ---
 
