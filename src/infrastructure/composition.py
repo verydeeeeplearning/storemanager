@@ -18,6 +18,32 @@ def state_db_dsn() -> str | None:
     return os.environ.get("DATABASE_URL") or os.environ.get("STOREOS_APP_DSN")
 
 
+def openai_api_key() -> str | None:
+    """OpenAI 키(env 전용). 미설정이면 None → ModelGateway degrade."""
+    return os.environ.get("OPENAI_API_KEY")
+
+
+def _degraded_provider(_payload: object) -> str:
+    """키 미설정(개발) 시 no-op provider — 외부 호출 없음."""
+    return ""
+
+
+def build_model_gateway() -> object:
+    """ModelGateway 조립. OPENAI_API_KEY 있으면 OpenAI provider 주입, 없으면 degrade.
+
+    privacy/redaction/allowlist/budget 강제는 StaticModelGateway가 담당하고, provider는
+    전송만 한다(Clean Arch: DI는 여기 composition root에서만).
+    """
+    from src.infrastructure.model.gateway import StaticModelGateway
+
+    key = openai_api_key()
+    if key:
+        from src.infrastructure.model.openai_provider import make_openai_provider
+
+        return StaticModelGateway(provider=make_openai_provider(api_key=key))
+    return StaticModelGateway(provider=_degraded_provider)
+
+
 def _postgres_reachable(dsn: str) -> bool:
     try:
         import psycopg

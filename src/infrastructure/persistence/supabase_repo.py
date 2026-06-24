@@ -15,7 +15,7 @@ from .tenant_scope import ServiceRoleScope
 
 # 알려진 테넌트 데이터 테이블만 허용 (entity 화이트리스트 — 식별자 주입 차단).
 _ALLOWED_TABLES: frozenset[str] = frozenset({
-    "tenants", "stores", "users", "manual_checks", "shifts", "sales",
+    "tenants", "stores", "users", "manual_checks", "shifts", "sales", "menu_costs",
     "pending_writes", "autonomy_state", "telemetry", "grants_catalog",
     "labor_calcs", "grant_applications", "reviews", "review_replies", "campaigns",
     "orders", "forecasts", "locations", "sessions", "messages", "audit_log",
