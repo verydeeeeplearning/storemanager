@@ -118,7 +118,7 @@ Gate split:
 | W0.3 | 마케팅 기능 재정의 | 동건 | 익일 | PLAN_07 §8 / PLAN_24 갱신 |
 | W0.4 | 개인정보보호법 컨설팅(직원 동의·목적제한) | 동건(법무 소통) | 2주 | PLAN_06 PII 정책 입력 |
 | W0.5 | 세무사법 검토 + 세무 인력 섭외 | 동건(섭외/소통)+태환(AI 보조경계) | 2-3주 | **Phase 2(MON-01) 착수 게이트** |
-| W0.6 | Supabase 리전(국외이전)·LangSmith 프로젝트 셋업(PLAN_29: hosted/self-host/off mode, API key/RBAC, project naming, trace-off config) | 민수 | 1주 | 개발 환경 |
+| W0.6 | ✅ 결정(2026-06-25): Supabase region=**Seoul(ap-northeast-2)**, LangSmith=**hosted**, project naming=`store-os-prod`/`store-os-dev`, RBAC=팀 3인(태환·민수·동건) **전원 Admin**, trace-off=`LANGSMITH_TRACING` 토글. env 변수는 `.env.example` 참조. API 키 값은 env 전용(문서·커밋 금지). 잔여=콘솔 실제 셋업 + service key 발급 | 민수 | 1주 | 개발 환경 |
 
 > W0.4는 **W7(PII 매트릭스) 입력**, W0.5는 Phase 2 전제(이번 Phase 비차단), W0.2는 **W4(MON-03 기업마당 API/보조 크롤링) 입력**.
 
@@ -262,7 +262,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 
 ### W1 (06/18~) — 킥오프 + 포트 계약
 - [x] [민수+태환] W1.1 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`, 전원 unblock, 페어) — ✅ 도메인 코어 구현 완료(엔티티 8·VO 5·write-path, 42 green/99%, PLAN_01 Phase 1). 포트 계약은 `ports.py`+parity 테스트 green, 페어 동결 사인오프 및 SPEC 코드블록 동기화 완료(2026-06-25)
-- [ ] [민수] W0.6 Supabase 리전·LangSmith·deps 핀 + PLAN_29 sink mode/env/RBAC/project naming 초안
+- [~] [민수] W0.6 결정 완료(2026-06-25): Supabase Seoul(ap-northeast-2)·LangSmith hosted·project `store-os-prod`/`store-os-dev`·RBAC 전원 Admin·trace-off=`LANGSMITH_TRACING`·env=`.env.example`. 잔여=콘솔 실셋업+service key 발급
 - [ ] [태환] AI 설계 선작업: agent graph/노드·eval 데이터셋 골격·Vision 체크리스트 프롬프트 초안
 - [ ] [동건] W0.3 마케팅 재정의(익일) / W0.1 삼쩜삼 / W0.2는 태환과 협업
 - 게이트: 도메인 외부 import 0, 포트 mypy 0, provider 직접 호출 0, tool gateway 우회 0

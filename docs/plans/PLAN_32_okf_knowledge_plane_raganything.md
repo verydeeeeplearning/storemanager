@@ -10,7 +10,7 @@
 | SPEC 근거 | §6(Knowledge Plane/OKF) · §4(Tool Gateway) · §5(권한·RLS) · §14(degrade) · §15~18(privacy·cost·readiness) |
 | 적용 대상 | `src/domain/interfaces/ports.py`(계약 추가) · `src/infrastructure/knowledge/`(어댑터) · `TESTING.md` · `PLAN_00`(레지스트리) · 소비처: PLAN_05(PEO-01)·PLAN_03(EXE-01)·PLAN_04(MON-03) |
 | 성격 | OKFPort의 *첫 실제 어댑터* 인프라 워크스트림. 도메인 use case는 변경 최소(단, KnowledgeContext 합성 책임은 §2.1 D11 참조 — "0줄 변경"은 부분 철회) |
-| 결정 입력 | 사용자 결정(2026-06-24): ① 법령=공통/기업체=분리 ② 로컬 임베딩+게이트웨이 LLM ③ PLAN 신설 ④ 공식문서 기반 설계 우선 |
+| 결정 입력 | 사용자 결정(2026-06-24): ① 법령=공통/기업체=분리 ② 임베딩=로컬(**→2026-06-25 서울 in-VPC 관리형 엔드포인트로 개정, §1.2·§4**)+게이트웨이 LLM ③ PLAN 신설 ④ 공식문서 기반 설계 우선 |
 
 > **충돌 위계**: 제품SPEC·TESTING.md > `ports.py` > PLAN_27/29 > 본 PLAN > RAG-Anything 공식문서(구현 근거) > playbook. RAG-Anything API는 §1의 공식 출처로만 인용하되, **버전 의존 API(include_references 등)는 P0에서 라이브 재검증**한다(§13 참조).
 
@@ -53,12 +53,19 @@
 **🟡 진행 중 결정 (구현하며 측정으로 확정 — 기본값/시점 명시)**
 | 결정 | 기본값(잠정) | 확정 시점 |
 |---|---|---|
-| Q4 AGE 가용성 | graph=Neo4j 대비(NO-GO 가정) | **P0 GO/NO-GO 실측** |
 | 임베딩 모델·dim | arctic-embed-ko(잠정) | **P1 golden셋 A/B 후 동결(비가역)** |
 | D3 멀티테넌트 구현 | ingest 전용 인스턴스(풀) | **P0**(POSTGRES_WORKSPACE 동적 가능성) |
 | D12 주입 메커니즘 | M2 헤더 prepend | **P1 실검증** |
 | 버전 핀(raganything/lightrag) | — | **P0 lockfile** |
-| 배포(MinerU GPU·임베딩 호스팅) | — | **P0 배포설계(R4)** |
+
+**✅ 추가 확정 (2026-06-25, 사용자 sign-off — 배포 토폴로지)**
+| 결정 | 확정 내용 | 근거 / 위치 |
+|---|---|---|
+| Q4 AGE 가용성 | **AGE GO** — graph=Apache AGE 채택(Neo4j 기각). 단 **self-host PG16(운영 Supabase와 분리된 전용 DB)** 에서 구동(Supabase managed/Cloud SQL은 AGE 미지원) | **PLAN_34 D34-9·A.12**. ⚠ AGE 실설치/`create_graph` 동작은 **P0 confirmation gate**(설계는 GO 고정) |
+| R4 배포(MinerU·임베딩 호스팅) | **인입=Cloud Run Job(비동기, outbox 트리거)**, MinerU `backend=pipeline`(CPU 시작·GPU 옵션, 완전 로컬). **임베딩·rerank=서울 in-VPC 관리형 엔드포인트**(self-host HTTP 또는 Vertex AI asia-northeast3, 2026-06-25 개정), VLM=ModelGateway. 통제 밖 egress 0. KP DB=self-host PG16+AGE+pgvector | **PLAN_34 D34-10·A.12** |
+| KP 저장 토폴로지 | **4스토어(KV·Vector·Graph·DocStatus) 단일 PG 공존**, 운영 DB와 별개. 격리=테넌트 workspace + 앱레벨 fail-closed | PLAN_34 A.12·§1.4 |
+| 임베딩·rerank 배치 (목표) | **서울 in-VPC 관리형 엔드포인트**(self-host KURE/ko-reranker HTTP **또는** Vertex AI `asia-northeast3`), ModelGateway 경유. **통제 밖(국외·3rd party) egress 0 유지**(in-region·DPA·no-retention). ⚠ 임베딩 모델·dim 색인 전 동결(관리형은 버전 핀), 한국어 품질 P1 A/B | §1.2·§4·PLAN_34 A.12 |
+| 임베딩 **1차(MVP/개발)** | **OpenAI 임베딩 API**(`text-embedding-3-*`) 잠정 사용(사용자 결정 2026-06-25). ⚠⚠ **국외이전(문서 원문→미국 OpenAI)** — **게이트: 실매장 PII 인입 전 ⓐin-VPC 엔드포인트 전환 OR ⓑW0.4 국외이전 동의 확보**. dim≠목표모델이면 전환 시 **전체 재임베딩**. rerank는 1차 비활성(LightRAG rerank off) 또는 추후 in-VPC. | §4 단계적 적용·`.env` `OPENAI_API_KEY` |
 
 **🔵 Phase 2 연기**: Q1(LightRAG Server 전환) · Q3(본사↔지점 공유 scope).
 
@@ -77,9 +84,9 @@
 
 ### 1.2 모델 주입 (#2·#11·#18·#21)
 - **LLM**: `llm_model_func(prompt, system_prompt=None, history_messages=[], keyword_extraction=False, **kwargs)` **async** 콜백 → ModelGateway 래퍼 주입. [ProgramingWithCore.md]
-- **임베딩**: `EmbeddingFunc(embedding_dim, func, max_token_size, model_name, supports_asymmetric)`. `func`=임의 callable → **로컬 KURE** 주입. ⚠ **임베딩 모델·차원은 색인 전 동결**(변경=전체 재임베딩, R3). KURE asymmetric 지원 시 `supports_asymmetric=True` 활용. [llm/hf.py, utils.py]
+- **임베딩**: `EmbeddingFunc(embedding_dim, func, max_token_size, model_name, supports_asymmetric)`. `func`=임의 callable → **서울 in-VPC 임베딩 엔드포인트**(self-host KURE HTTP **또는** Vertex AI `asia-northeast3` 관리형) ModelGateway 경유 주입(**2026-06-25 결정** — in-process 호스팅 제거, 인입 worker 경량화). **in-region·DPA·no-retention 강제 → 통제 밖(국외·3rd party) egress 0 유지.** ⚠ **임베딩 모델·차원은 색인 전 동결**(변경=전체 재임베딩, R3 — 관리형 사용 시 **모델 버전 핀 필수**, 벤더 deprecate=전체 재임베딩 리스크). asymmetric 지원 시 `supports_asymmetric=True`. ⚠ 한국어 retrieval 품질은 KURE vs Vertex 다국어 **P1 golden셋 A/B 후 동결**. [llm/hf.py, utils.py]
 - **VLM**(#21): `vision_model_func`는 RAG-Anything 레벨 인자. 입력 3형식(`messages`(네이티브 멀티모달)/`image_data`(base64)/text-only). ⚠ **ModelGateway 래퍼가 3형식 모두 처리**해야 egress 차단. 인입 시 이미지 캡션 생성에 호출됨. [RAG-Anything/README]
-- **rerank**(#11): ⚠ LightRAG `enable_rerank` 단독은 **기본 클라우드 rerank(cohere/jina/aliyun) — egress 발생**. → `rerank_model_func`에 **로컬 bge-reranker-v2-m3-ko callable을 명시 주입**하고 in-VPC 강제. [LightRAG rerank binding]
+- **rerank**(#11): ⚠ LightRAG `enable_rerank` 단독은 **기본 클라우드 rerank(cohere/jina/aliyun) — 통제 밖 egress 발생**. → `rerank_model_func`에 **서울 in-VPC rerank 엔드포인트**(self-host bge-reranker-v2-m3-ko HTTP **또는** Vertex AI Ranking `asia-northeast3`) ModelGateway 경유 명시 주입(**2026-06-25**). 통제 밖 클라우드 rerank 금지·in-region 강제 → egress 0. (rerank는 비가역 아님 — 교체 부담 낮음). [LightRAG rerank binding]
 - **역할별 LLM 분리**(#18): EXTRACT/QUERY/KEYWORDS/VLM 독립 설정 → EXTRACT=저가/로컬, QUERY=고품질로 비용 라우팅(PolicySnapshot 차원).
 
 ### 1.3 스토리지 (Supabase Postgres 정합) — ⚠ AGE 리스크 (#6·#10·#14·#22)
@@ -108,7 +115,7 @@
 - ⚠ `include_references` 필드 존재·반환 구조는 **버전 의존 → P0에서 fixture로 고정·계약화**(1:1 매핑 가정 금지, #16).
 
 ### 1.7 합성점(어댑터 패턴) + sync↔async (#5)
-- `RAGAnything(lightrag=기존_LightRAG_인스턴스, vision_model_func=…)` — 사전 구성 LightRAG(PG storage·workspace·ModelGateway LLM·로컬 KURE) 주입. [RAG-Anything/README]
+- `RAGAnything(lightrag=기존_LightRAG_인스턴스, vision_model_func=…)` — 사전 구성 LightRAG(PG storage·workspace·ModelGateway LLM·in-VPC 임베딩 엔드포인트) 주입. [RAG-Anything/README]
 - RAG-Anything = 순수 라이브러리(서버 없음). 토폴로지: **(A) in-process 임베드(어댑터, Phase 1 채택)** / (B) LightRAG Server REST(Phase 2 스케일). [docs/LightRAG-API-Server.md]
 - ⚠⚠ **sync↔async 임피던스(#5)**: `OKFPort`/`StoragePort`/`ModelGatewayPort`는 모두 **sync `def`** 인데 LightRAG는 전부 **async**(`ainsert`/`aquery_data`/`initialize_storages`). LightRAG 동기 래퍼는 **활성 이벤트 루프(LangGraph) 안에서 RuntimeError**. → §2.2 D5에서 어댑테이션 전략 확정. ModelGateway `llm_model_func` 래퍼는 **async 콜백**이어야 하므로(LightRAG 요구) 동기 `ModelGatewayPort.complete`를 부르는 **역방향 브리지**도 설계.
 
@@ -152,7 +159,7 @@ class KnowledgeIngestionPort(Protocol):
 - **D5. sync↔async = ✅ D5-A(async 포트 변형) 확정(2026-06-24)(#5)** — `OKFPort`/`KnowledgeIngestionPort`(및 필요한 모델 호출면)에 **async 변형 계약**을 추가(ports.py·test_runtime_contracts **단일 PR 동기화** — §5 연동). 동기 background-loop 브리지(D5-B)는 LangGraph 활성 루프 RuntimeError·블로킹 위험으로 **기각**. async `llm_model_func` 래퍼는 async 경로로 일관(역브리지 불요). R10은 잔여 구현 리스크로 유지.
 - **D6. 검색 = `aquery_data` structured 경로(#1·#13)** — OKFSearchResult는 retrieval chunk(references[].file_path·score)로 채움. LLM 생성 텍스트 아님(§0.2 정합). `aquery`(→str) 미사용.
 - **D7. parser `backend=pipeline` 고정(#2)** — http-client 금지(egress).
-- **D8. 로컬 rerank 강제(#11)** — `rerank_model_func`=로컬 ko-reranker. 클라우드 rerank 금지.
+- **D8. in-VPC rerank 강제(#11)** — `rerank_model_func`=서울 in-VPC ko-reranker 엔드포인트(self-host 또는 Vertex 관리형, 2026-06-25). 통제 밖 클라우드 rerank 금지.
 - **D9. at-rest PII 통제(#3)** — ephemeral working_dir+삭제, full_docs/chunks 암호화·RLS, 색인전 마스킹.
 - **D10. 인입시 injection 격리(#4)** — 추출/캡션 LLM에 untrusted-content 격리 템플릿, 추출 엔티티=`trust_level=agent_generated`+`review_required`(자동 승급 금지).
 - **D11. KnowledgeContext 합성 책임 = application(#24)** — `OKFPort.search`는 `list[OKFSearchResult]`만 반환. `okf_search` 도구가 `prompt_allowed`/`citation_required`/`max_action_risk_tier`를 입혀 `KnowledgeContext` 합성. → "도메인 0줄 변경"은 **부분 철회**(소비처 use case는 무변경이나 okf 도구 레이어 신규).
@@ -166,12 +173,12 @@ class KnowledgeIngestionPort(Protocol):
   KnowledgeIngestionPort.enqueue(idem)              │ (OKFSearchResult[]→KnowledgeContext 합성, D11)
   │ (OutboxService async, PLAN_27 T6)                ▼
   ▼                                          RAGAnythingOKFAdapter.search  → lightrag.aquery_data() (D6)
- RAGAnythingIngestionAdapter                        + 로컬 rerank(D8) + 거버넌스 필터(scope/trust/review/stale)
+ RAGAnythingIngestionAdapter                        + in-VPC rerank(D8) + 거버넌스 필터(scope/trust/review/stale)
   process_document_complete(backend=pipeline,D7)    → reference_list→citation_ref → OKFSearchResult[]
   → ainsert(file_paths, track_id) → DocStatus(7)        ▲
   → ephemeral working_dir 삭제(D9)                       │ sync↔async 브리지(D5)
         ▲ LightRAG(workspace=tenant|law_common(D3), PG storage, RLS/스키마 격리(D4),
-        │   llm_model_func=ModelGateway(async,D5), embedding_func=로컬KURE, rerank=로컬ko(D8)) ← composition root, initialize_storages()
+        │   llm_model_func=ModelGateway(async,D5), embedding_func=in-VPC엔드포인트, rerank=in-VPC(D8)) ← composition root, initialize_storages()
 ```
 
 ---
@@ -194,7 +201,7 @@ class KnowledgeIngestionPort(Protocol):
 
 | 위협 | 통제 |
 |---|---|
-| 테넌트 문서 외부 유출 — **egress 5경로(#2·#11)** | ①임베딩=로컬 KURE ②LLM=ModelGateway ③**VLM(vision_model_func)=ModelGateway**(3형식 처리) ④**rerank=로컬 ko-reranker(rerank_model_func)** ⑤**parser backend=pipeline(http-client 금지)**. §8 egress 테스트가 5경로 전부 assert |
+| 테넌트 문서 외부 유출 — **egress 5경로(#2·#11)** | **불변식=통제 밖(국외·3rd party) egress 0.** ①임베딩=**서울 in-VPC 엔드포인트**(ModelGateway 경유, in-region·DPA·no-retention) ②LLM=ModelGateway ③**VLM(vision_model_func)=ModelGateway**(3형식 처리) ④**rerank=서울 in-VPC 엔드포인트(rerank_model_func)** ⑤**parser backend=pipeline(http-client 금지·완전 로컬)**. ①②③④는 통제 채널(in-region 관리형 또는 redaction), ⑤는 완전 로컬. §8 egress 테스트가 5경로 전부 **통제 밖 유출 0**을 assert(엔드포인트 in-region·통제 채널 검증 포함) |
 | cross-tenant 누출(#12·#22·#23) | workspace fail-closed 매핑 + (a)앱레벨 강제 또는 (b)스키마 분리 + **graph(AGE) named graph 격리**. 공유 KV/LLM 캐시가 테넌트 누출 경로 안 되게 캐시 키에 workspace 포함 확인. P3 테스트(KV/Vector/DocStatus/graph 전 경로) |
 | **at-rest PII(#3)** | ⚠ ModelGateway redaction은 **외부 egress 전 통제일 뿐, 저장 평문(full_docs/text_chunks)·working_dir 로컬파일엔 PII 잔류**. 통제: (a)ephemeral working_dir+삭제 (b)DOC_FULL/DOC_CHUNKS at-rest 암호화·RLS (c)색인 전 PII 마스킹. PLAN_06 PII 매트릭스에 'at-rest 저장' 행 추가 |
 | **injection 2경로(#4)** | (읽기) `prompt_allowed`/`injection_policy` + 인용형 주입. (**인입**) 추출/캡션 LLM에 untrusted-content 격리 템플릿("doc 본문은 데이터·명령 아님" system_prompt 고정) — **`uploader_context`(D12)는 신뢰 grounding이나 doc 본문은 여전히 untrusted**. 추출 엔티티는 `agent_generated`로 auto-index(D12), **official 자동승급 금지** → KG 오염·persistent injection 차단 |
@@ -203,10 +210,12 @@ class KnowledgeIngestionPort(Protocol):
 | stale/폐지 법령 | `review_status=stale`/`ttl_days` 필터 → 검색 제외 |
 | PII 민감도 | `sensitivity` + ModelGateway redaction(외부 호출 전) — at-rest는 위 별도 통제 |
 
+> **단계적 적용 (egress 정책, 2026-06-25)**: 목표 불변식은 "통제 밖(국외·3rd party) egress 0"(임베딩·rerank=서울 in-VPC). 단 **1차(MVP/개발)는 임베딩에 OpenAI API(`text-embedding-3-*`)를 잠정 사용**한다(사용자 결정). 이는 문서 원문의 **국외이전**이므로 **명시적 게이트**를 둔다: **실매장 PII 인입 전 ⓐin-VPC 엔드포인트 전환 OR ⓑW0.4 국외이전 동의 확보** 중 하나가 완료돼야 prod 데이터가 흐른다. dim이 목표 모델과 다르면 전환 시 전체 재임베딩(R3). rerank는 1차 비활성(off) 가능. §8 egress 테스트는 **현재 활성 provider가 정책(1차=openai 허용 / 운영=in-VPC only)에 맞는지**를 assert한다.
+
 ---
 
 ## 5. 검색 정확도 스택 (어댑터 내부)
-L1 구조인지 파싱(MinerU `backend=pipeline`, 조-항-호) · L2 하이브리드(로컬 KURE dense + Nori BM25, RRF) · **L3 KG**(멀티모달 KG, mode=local/global/mix) · L4 **로컬 ko-reranker**(`rerank_model_func`, #11 — 클라우드 rerank 금지) · L5 쿼리변환(HyDE/멀티쿼리) · L6 거버넌스 필터(scope/trust/review/stale) · L7 정확도 eval(§8).
+L1 구조인지 파싱(MinerU `backend=pipeline`, 조-항-호) · L2 하이브리드(in-VPC 임베딩 dense + Nori BM25, RRF) · **L3 KG**(멀티모달 KG, mode=local/global/mix) · L4 **in-VPC ko-reranker**(`rerank_model_func`, #11 — 통제 밖 클라우드 rerank 금지) · L5 쿼리변환(HyDE/멀티쿼리) · L6 거버넌스 필터(scope/trust/review/stale) · L7 정확도 eval(§8).
 
 ---
 
@@ -257,8 +266,8 @@ L1 구조인지 파싱(MinerU `backend=pipeline`, 조-항-호) · L2 하이브�
 - [ ] `test/security/test_okf_workspace_isolation.py`: **fake로 cross-tenant 0 + workspace 미지정 거부(fail-closed)** — 계약레벨 격리를 P1에 끌어올림(#19)
 - [ ] `test/eval/test_retrieval_golden.py`: 한국어 golden셋 baseline(recall@k)
 #### GREEN
-- [ ] `lightrag_composition.py`(workspace·PG storage·RLS/스키마 격리·ModelGateway async llm·로컬 KURE·로컬 rerank·`initialize_storages`·sync↔async 브리지 D5)
-- [ ] `rag_anything_okf_adapter.py`(`search/view`: **`lightrag.aquery_data()` D6** → 로컬 rerank → 거버넌스 필터 → reference_list→citation_ref → OKFSearchResult). `okf_search` 도구의 KnowledgeContext 합성(D11)
+- [ ] `lightrag_composition.py`(workspace·PG storage·RLS/스키마 격리·ModelGateway async llm·in-VPC 임베딩 엔드포인트·in-VPC rerank·`initialize_storages`·sync↔async 브리지 D5)
+- [ ] `rag_anything_okf_adapter.py`(`search/view`: **`lightrag.aquery_data()` D6** → in-VPC rerank → 거버넌스 필터 → reference_list→citation_ref → OKFSearchResult). `okf_search` 도구의 KnowledgeContext 합성(D11)
 #### Quality Gate
 - [ ] citation_ref(reference_list 기준) 비어있지 않음 · 정확도 baseline 기록 · 임베딩/LLM/rerank egress 0 · workspace fail-closed
 
@@ -330,7 +339,7 @@ RAG-Anything · LightRAG **(검증된 버전쌍 핀 `==`/`~=` + lockfile, P0 확
 | R9 | **인입시 KG 오염 injection(#4)** | 중 | 높음 | 격리 템플릿 + agent_generated/review_required(자동승급 금지) |
 | R10 | **sync↔async 브리지(#5)** | 중 | 중 | async 포트 변형 또는 background-loop 동기 브리지(블로킹·동시성 한계) + 역브리지 |
 | R11 | **workspace fail-OPEN(빈값 기본)(#12)** | 중 | 높음 | 어댑터 fail-closed(미지정=거부) + 테스트 |
-| R12 | **rerank 클라우드 egress(#11)** | 중 | 중 | rerank_model_func 로컬 ko-reranker 강제 + egress 테스트 |
+| R12 | **rerank 클라우드 egress(#11)** | 중 | 중 | rerank_model_func 서울 in-VPC ko-reranker 엔드포인트 강제(통제 밖 클라우드 금지) + egress 테스트 |
 | R13 | **lifecycle 누락(삭제/개정/GDPR)(#7·#17)** | 중 | 높음 | Phase 2.5 + 법령 lifecycle 루프 + cross-store 삭제 일관성 |
 
 ### 10.3 Rollback
@@ -357,7 +366,7 @@ OKFPort 어댑터는 feature-flag(composition root). 비활성 시 capability는
 
 ## 12. Notes & Learnings
 - OKFPort가 거버넌스 필드(scope·trust·review·citation·injection)를 가진 RAG 계약으로 이미 설계돼 RAG-Anything는 *첫 어댑터*.
-- 합성점·로컬 임베딩·ModelGateway·PG 단일DB·workspace·증분·structured citation 모두 구조적으로 가능. 최대 리스크는 **R2(AGE/Supabase)·R1/R11(workspace≠RLS·fail-open)·R5/R8/R9(비용·at-rest·인입injection)·R10(sync/async)** 로 좁혀짐 → P0/P1/P3 선검증.
+- 합성점·in-VPC 임베딩 엔드포인트·ModelGateway·PG 단일DB·workspace·증분·structured citation 모두 구조적으로 가능. 최대 리스크는 **R2(AGE/Supabase)·R1/R11(workspace≠RLS·fail-open)·R5/R8/R9(비용·at-rest·인입injection)·R10(sync/async)** 로 좁혀짐 → P0/P1/P3 선검증.
 
 ---
 
@@ -367,7 +376,7 @@ OKFPort 어댑터는 feature-flag(composition root). 비활성 시 capability는
 
 **HIGH(8) 주요 정정:**
 - (#1·#9·#13) **citation 경로 오류**: `aquery`는 str만 반환 → 검색은 **`aquery_data().reference_list`** 사용(D6, §1.6).
-- (#2·#11) **egress 5경로**: VLM·rerank(기본 클라우드)·parser backend(http-client) 누락 → `backend=pipeline`·로컬 rerank·VLM 게이트웨이 강제(D7·D8, §4).
+- (#2·#11) **egress 5경로**: VLM·rerank(기본 클라우드)·parser backend(http-client) 누락 → `backend=pipeline`·in-VPC rerank·VLM 게이트웨이 강제(D7·D8, §4).
 - (#3) **at-rest PII**: redaction은 egress 전용 — 저장 평문·working_dir 잔류 → ephemeral 삭제·암호화·마스킹(D9, R8).
 - (#4) **인입시 injection**: injection_policy는 읽기 전용 — 추출 LLM KG 오염 → 격리 템플릿·review_required(D10, R9).
 - (#5) **sync↔async**: 포트 sync vs LightRAG async → 브리지 결정(D5, R10).
