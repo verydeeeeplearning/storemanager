@@ -164,4 +164,130 @@ Rollback: guardrail 위반 시 capability kill switch로 즉시 차단, 승급�
 - 출시 게이트(Phase 6)는 전 capability 머지 전 필수 통과.
 
 ---
-*내 가게 매니저 · PLAN_06 크로스커팅 · 2026-06-14*
+
+## PLAN_33 EDD×Loop 반영 (2026-06-24)
+
+> **성격**: 이 섹션은 [PLAN_33](./PLAN_33_edd_loop_synthesis.md)(EDD × Loop Engineering 합성 오버레이, **advisory thin overlay**)이 PLAN_06에 위임한 크로스커팅 의무를 additive로 기록한다. 위 §0~§7의 기존 내용은 변경하지 않는다. 반영 근거: `docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md` §4.6.
+> **PLAN_33은 메커니즘을 재정의하지 않는다.** PLAN_33은 4중 중첩 평가 루프(L0~L3)·게이트 3종(Code/LLM-judge/HITL) 배치규칙·정지/Automations/환류 **계약+센서**만 소유하고, 채택 시 owning PLAN/ports/TESTING에 흡수될 때 효력을 가진다. **이 섹션이 PLAN_06으로 라우팅된 것은 readiness gate / 상시 게이트 표면이다.**
+
+### PLAN_06이 PLAN_33에서 소유하는 것 (의무 경계)
+
+PLAN_06은 PLAN_33 합성 중 다음 4개를 **readiness gate / 상시 게이트에서 소비·강제**하는 의무를 진다(메커니즘 owning 아님 — 아래 위임 경계 참조):
+
+| # | 의무 | PLAN_06 소유 표면 | PLAN_06이 소유하지 *않는* 것(위임처) |
+|---|---|---|---|
+| 1 | **Automations + 트리아지 인박스 = Run Rule 운영계약** | 새 Phase 2.5: online eval automation(L3) + 트리아지 인박스 라우팅이 **release를 막는가**의 게이트 정의 | 트리거 *진입점*(channel=cron/event/user_message)=SPEC §3.4 · threshold/calibration=PLAN_11 · Run Rule REST 배선·redaction-before-export·retention=PLAN_29 · cron 실행 인프라·outbox dispatch=PLAN_27/PLAN_02 |
+| 2 | **게이트 결정론 매핑(4중 루프 × 3종)** | 새 §0.2: 매핑을 readiness/상시게이트의 release-blocking 판정 규칙으로 강제 | 원칙·배치 매트릭스 *원본*(SSOT)=PLAN_33 §3관통원칙 · threshold 숫자=PLAN_11 · marker/skip 의미=TESTING.md · interrupt/resume 배선=PLAN_27 |
+| 3 | **Cost를 1급 readiness 메트릭으로** | Phase 5 Cost 보강: cost 4차원(run/tenant/feature/model) 집계 active test + `total_cost` alert 형상을 readiness 증거로 | Alert REST 배선·retention=PLAN_29 §10 · `TokenBudget`/`ModelUsage` 계약=ports.py(이미 materialize) · threshold 숫자=C4 창업자 sign-off |
+| 4 | **출시 게이트에 결정론 매핑 + online eval automation 흡수** | Phase 6 출시 게이트 보강: §0.2 결정론 매핑 강제 + Automation 무인경로 guardrail + HITL 최소화 증거 | 무진전/오실레이션 감지 *구현*(budget ledger 배선)=PLAN_27 · readiness manifest schema=PLAN_28 · observability entry=PLAN_29 |
+
+> **PLAN_33 P3 Automations 구현 워크스트림 ≠ PLAN_06.** PLAN_33 P3(`AutomationTrigger`/`TriageItem` 계약 + 트리거가 만든 live run의 실제 실행)의 구현 워크스트림은 **[PLAN_07](./PLAN_07_phase2.md)(Phase 2)** 소유다. PLAN_06이 여기서 추가하는 것은 **그 Automation이 만든 run에 대한 online eval automation(L3) + 트리아지 인박스의 readiness/상시게이트 계약**(어느 게이트가 release를 막는가)뿐이다.
+
+---
+
+### A. (신설) Phase 2.5 — Automations & Triage Inbox = Run Rule 운영계약
+
+> **범위 경계**: 트리거 *진입점* 자체(channel=cron/event/user_message)는 **SPEC §3.4 실행 모드** 소유. 이 Phase는 그 트리거가 만든 live run에 대한 **online eval automation(L3) + 트리아지 인박스 라우팅의 readiness/상시게이트 계약**만 추가한다. threshold·calibration=PLAN_11, sink REST 배선·redaction-before-export·retention=PLAN_29. 여기는 *어느 게이트가 release를 막는가*만.
+
+**Automation 트리거 분류 (SPEC §3.4 정합, EDD L3 매핑)**:
+
+| 트리거 | SPEC §3.4 ingress | L3 online eval | readiness 관점 |
+|---|---|---|---|
+| 스케줄(cron) | `channel=cron, trigger=scheduled` | sampling 기반 | unattended 실행 → 100% guardrail 강제 필수 |
+| 이벤트(webhook) | `channel=event, trigger=webhook/external_event` | sampling 기반 | 외부입력 → prompt_injection 회귀 통과 필수 |
+| goal/대화 | `channel=web/app/magiclink, trigger=user_message` | sampling 기반 | HITL 체크포인트 존재 → 샘플링 비율 낮춤 가능 |
+
+#### RED
+- [ ] `test/integration/test_online_eval_automation.py` (`awaiting_impl("PLAN_06 Phase2.5 online_eval_automation")`): Run Rule **정책 형상** 검증 — `display_name`, `sampling_rate`(필수, `0 < rate ≤ 1`), `filter`(`eq(metadata.tenant_id,...)`/`eq(metadata.capability,...)`), `evaluators[]`/`code_evaluators[]`, `add_to_annotation_queue_id`, `group_by='thread_id'`. online eval이 부착된 trace는 **extended retention으로 자동 승급**(비용 발생)하므로 `retention_class` 태깅 assertion.
+- [ ] `test/integration/test_triage_inbox_routing.py` (`awaiting_impl("PLAN_06 Phase2.5 triage_inbox")`): online eval 임계 미달/`user_correction` 시 annotation queue 라우팅(`add_to_annotation_queue_id`). 인박스 항목 **tenant-scoped · cross-tenant 노출 0**. `add_to_dataset_prefer_correction`/`use_corrections_dataset` 사용 시 golden seed 환류는 PLAN_11 flywheel로 위임.
+- [ ] `test/security/test_automation_unattended_guardrails.py`: cron/event(무인) 트리거 run은 guardrail(금액 cap·야간발송·rate limit·kill switch) **100% 적용·bypass 0**.
+
+#### GREEN
+- [ ] `src/application/automations/run_rule_policy.py`: Automation별 online eval Run Rule **정책 객체**를 결정론적으로 산출(도메인 정책 형상만; REST `POST /api/v1/runs/rules` 배선은 **PLAN_29 소유**). 필드: `display_name`·`sampling_rate`·`filter`·`evaluators`·`code_evaluators`·`add_to_annotation_queue_id`·`group_by`·`alerts`. ⚠️ **Python client 메서드 없음 → REST/Terraform 배선은 PLAN_29 위임** 주석 필수.
+- [ ] 트리아지 인박스 라우팅: online eval 임계 미달 run → annotation queue 라우팅 정책. annotation queue 정의(`name`·`rubric_instructions`·`rubric_items[feedback_key, description, is_required]`)는 **PLAN_11 judge calibration 소유**라 ref만 보유.
+
+#### Quality Gate
+- [ ] Run Rule 정책 형상(`sampling_rate` 필수 · `filter` tenant-scope · `group_by='thread_id'`) 통과
+- [ ] 트리아지 인박스 cross-tenant 격리 0
+- [ ] unattended guardrail 100% 적용(bypass 0)
+- [ ] online eval → extended retention 자동승급 태깅 확인
+- [ ] 중복 0: threshold=PLAN_11 위임 · Run Rule REST 배선=PLAN_29 위임
+
+> 소유권: 'online eval automation이 release를 막는가'의 게이트 정의=PLAN_06(readiness/상시게이트·cross-cutting guardrail). threshold/calibration=PLAN_11(ref만), Run Rule REST 배선·redaction-before-export·retention=PLAN_29, 트리거 진입점=SPEC §3.4, flywheel 메커니즘=PLAN_11, Automation 구현 워크스트림=PLAN_07(Phase 2).
+
+---
+
+### B. (신설) §0.2 — 게이트 결정론 매핑 (4중 루프 × 3종)
+
+> 관통원칙: **자율도 ∝ 결정론**. 이 매핑이 readiness gate(Phase 6)·상시게이트의 판정 기준이다. **모든 EDD 게이트가 결정론적이지 않다.**
+> ⚠️ 이 매핑 표의 *원본(SSOT)*은 PLAN_33 §3관통원칙/배치 매트릭스가 소유한다. PLAN_06 §0.2(본 표)는 그것을 **readiness 강제 규칙으로 참조**할 뿐이며, 필드/값을 복제·재정의하지 않는다(반영맵 §6 권고).
+
+| 루프 | 표면 | Code Gate (결정론) | LLM-as-Judge Gate (확률론) | HITL Gate (인간) |
+|---|---|---|---|---|
+| **L0 스텝** | 매 step | **필수**: 스키마/타입/단위, side-effect 0 | 금지(L0 순수) | 금지 |
+| **L1 런** | 한 run | 정지 3중(반복/무진전/예산) 결정론 강제 | 허용: run 품질 judge(maker≠checker) | 비가역·고위험 한정 |
+| **L2 릴리스** | CI/배포 | **필수**: cheap_grader(MON-02 마진·PEO-01 제약·outbox enqueue) CI 차단 | 허용: LLM-judge 배포 블로킹 경보 | admin 승급 승인(propose→approve) |
+| **L3 프로덕션** | online | 결정론 alert(`total_cost`·`error_count`) | 허용: online eval judge(reference-free, 샘플링) | 최소화 — eval 신뢰도↑→promotion 승급→점진 제거 |
+
+**게이트 3종 정의 (readiness 판정 규칙)**:
+1. **Code Gate** — `deterministic_block`. L0/L1 필수, L2 cheap_grader CI 차단. ⚠️ exit 0이어도 `skip`/`awaiting_impl`이면 release-green 아님(자동 skip이 통과로 위장하는 것 차단).
+2. **LLM-as-Judge Gate** — rubric 점수+threshold가 아니라 **카테고리별 go/no-go(bool) + reason/comment 누적**. 검증된 API: openevals `create_llm_as_judge(continuous=False → bool, use_reasoning=True)` → `EvaluatorResult{key, score:bool, comment}`. **단독 사용 가능.** threshold 보정=PLAN_11. 카테고리당 별도 `feedback_key` judge(choices=list[float]이라 한 judge가 문자열 카테고리 라벨 불가).
+3. **HITL Gate** — **최소화 대상**. 비가역·고위험(T3 자동제출 금지)에만. 최소화 메커니즘=eval 신뢰도↑→promotion 승급(Phase 4)→HITL 점진 제거(양방향: 회귀 시 강등으로 재활성). interrupt 노드는 resume 시 재실행 → side-effect는 interrupt **뒤** + idempotency-guard(outbox) 필수.
+
+**자율도∝결정론 불변식 (readiness 강제)**: L0/L1에서 LLM-judge·HITL을 결정론 게이트의 *대체*로 쓰면 **readiness-blocking**. 안쪽 루프의 결정론 게이트 부재는 출시 차단 사유.
+
+> 소유권: '게이트별 release-blocking 판정 규칙'=PLAN_06. 원칙·배치 매트릭스 원본=PLAN_33 §3. threshold 숫자=PLAN_11, marker/skip 의미=TESTING.md, interrupt/resume 배선=PLAN_27, cheap_grader vs llm_judge 분리=PLAN_11.
+
+---
+
+### C. Phase 5 Cost 보강 — Cost를 1급 readiness 메트릭으로
+
+> 기존 §4 Phase 5(Cost Model, C4·S9)에 더해 cost를 readiness 1급 메트릭으로 강제하는 의무를 추가한다. 기존 Phase 5 내용은 변경하지 않는다.
+
+- **cost 1급 readiness**: cost 집계는 `ports.py`의 `ModelUsage` TypedDict(`input_tokens`·`output_tokens`·`model_name`·`latency_ms`·`estimated_cost_krw`)를 **단일 형상**으로 사용(이미 materialize, Phase 5 GREEN `[T9-F5]`와 정합). LangSmith span 매핑 시 cost는 `usage_metadata`(`input_tokens`/`output_tokens`/`total_tokens`, `ls_provider`/`ls_model_name`)로 — ⚠️ **OTLP `langsmith.*` 네임스페이스와 혼용 금지**(한 span에 한 네임스페이스, OTLP가 정본: `langsmith.trace.session_id`/`langsmith.span.kind`/`langsmith.metadata.<k>`).
+- **L3 cost alert (결정론)**: cost 임계 초과는 Alert **`POST /v1/platform/alerts/{session_id}`** — `attribute=total_cost`, `aggregation=sum`, `window`(1–60min), `action=webhook|slack`. soft cap은 `TokenBudget.warning_threshold_pct` 교차 시 `NotifyPort` 이벤트 → 사장 알림(Phase 5 `[T9-F2]`와 정합); hard cap은 `evaluate_budget`의 `max_cost_krw` 도달 시 `BUDGET_EXHAUSTED` 종료(이미 budget.py 강제). **야간 retry 루프 고액청구 방어 = soft cap 경보 → 개입 → hard cap.**
+- **cost readiness 차원**: readiness manifest `cost_budget` entry(PLAN_29 §10)는 token/cost를 **run·tenant·feature·model 4차원** 집계 가능함을 active test로 증명해야 release-green.
+
+#### Quality Gate (Phase 5에 추가)
+- [ ] cost 4차원(run/tenant/feature/model) 집계 active test 통과
+- [ ] `total_cost` alert 형상 확인(`POST /v1/platform/alerts/{session_id}`, `attribute=total_cost`, `aggregation=sum`)
+- [ ] soft cap `TokenBudget.warning_threshold_pct` 교차 → `NotifyPort` 이벤트 발행 확인
+- [ ] `usage_metadata`/OTLP `langsmith.*` 네임스페이스 혼용 0
+
+> 소유권: Phase 5 Cost Model + readiness gate=PLAN_06. Alert REST 배선·retention=PLAN_29(§10). `TokenBudget`/`ModelUsage` 계약=ports.py(이미 반영). threshold 숫자=C4 창업자 sign-off.
+
+---
+
+### D. Phase 6 출시 게이트 보강 — 결정론 매핑 + online eval automation 흡수
+
+> 기존 §4 Phase 6(Production Readiness Tests, S10)에 더해 다음을 출시 게이트로 흡수한다. 기존 Phase 6 내용은 변경하지 않는다.
+
+**대표 범위 추가**:
+- `test/integration/test_online_eval_automation.py` · `test/integration/test_triage_inbox_routing.py` · `test/security/test_automation_unattended_guardrails.py`(위 Phase 2.5) → readiness 보조 marker.
+- `test/unit/observability/test_cost_budget.py`는 cost 4차원 집계 + `total_cost` alert 형상을 포함하도록 확장.
+- readiness manifest entry/marker 정본은 기존 §4 Phase 6 규칙(PLAN_28 schema, TESTING.md marker, PLAN_29 observability entry 기여)을 그대로 따른다 — 본 보강은 중복 정의하지 않는다.
+
+#### Quality Gate (출시 게이트에 추가)
+- [ ] **게이트 결정론 매핑(§0.2 / 본 섹션 B) 강제**: L0/L1에서 결정론 Code Gate 부재 0(LLM-judge/HITL로 대체 0) · L1 정지 3중(반복/무진전/예산) 활성 · L2 cheap_grader CI 차단 활성 · L3 cost/error 결정론 alert 형상 존재.
+- [ ] **Automation 무인경로**: cron/event 트리거 unattended run의 guardrail 100% 적용(bypass 0) · online eval Run Rule `sampling_rate` 필수·`filter` tenant-scope · 트리아지 인박스 cross-tenant 격리 0.
+- [ ] **HITL 최소화 증거**: eval 신뢰도→promotion 승급→HITL 제거 경로가 audit 가능(propose→approve, T3 자동제출 0 유지).
+
+> 소유권: Phase 6 출시 게이트=PLAN_06. 무진전/오실레이션 감지 *구현*(budget ledger 배선)=PLAN_27(PLAN_06은 '출시 시 무진전 정지 게이트 활성인가'만 검증). readiness manifest schema=PLAN_28, marker=TESTING.md, observability entry=PLAN_29.
+
+---
+
+### E. PLAN_33이 PLAN_06에 위임한 RED 스텁 (이 문서가 GREEN으로 만들 책임)
+
+> 아래 동작 테스트는 PLAN_33이 PLAN_06으로 라우팅한 RED 스텁이다. 등재·마커 정본은 TESTING.md가 소유하며, PLAN_06은 이를 GREEN으로 전환할 책임을 진다. 계약 sentinel(ports.py 형상)은 PLAN_33 §3.8 / 반영맵 §4.1이 소유한다.
+
+| 테스트 경로 | 마커 | PLAN_06 책임 |
+|---|---|---|
+| `test/integration/test_online_eval_automation.py` | `integration, awaiting_impl("PLAN_06 Phase2.5 online_eval_automation")` | Run Rule 정책 형상(sampling_rate 필수·filter tenant-scope·group_by='thread_id')·retention 자동승급 태깅 |
+| `test/integration/test_triage_inbox_routing.py` | `integration, awaiting_impl("PLAN_06 Phase2.5 triage_inbox")` | 임계 미달/user_correction → annotation queue 라우팅·tenant-scoped 격리 |
+| `test/security/test_automation_unattended_guardrails.py` | `security` | cron/event 무인 run guardrail 100%·bypass 0 |
+| `test/unit/observability/test_cost_budget.py` (확장) | (기존) | cost 4차원 집계 + `total_cost` alert 형상 |
+
+> 위임 경계 재확인: L1 정지 3중 중 **무진전** *구현*(budget ledger 배선)=PLAN_27 · eval threshold·judge calibration·promotion/canary/flywheel=PLAN_11 · LangSmith/OTel sink REST·redaction-before-export·retention·Run Rule/Alert 배선=PLAN_29 · 트리거 진입점=SPEC §3.4 · Automation 구현 워크스트림=PLAN_07(Phase 2). 단일 Evaluation Contract SSOT(갭⑤) eval 계약 표면의 **필드 권위=ports.py**(이미 materialize); PLAN_06은 readiness 게이트에서 *소비/강제*만 한다.
+
+---
+*내 가게 매니저 · PLAN_06 크로스커팅 · 2026-06-14 · PLAN_33 EDD×Loop 반영 추가 2026-06-24*

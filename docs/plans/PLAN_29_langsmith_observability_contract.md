@@ -385,4 +385,173 @@ Expected current-state caveat:
 
 ---
 
-*내 가게 매니저 · PLAN_29 LangSmith Observability Contract · 2026-06-19*
+## PLAN_33 EDD×Loop 반영 (2026-06-24)
+
+> **출처:** `docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md §4.5`(change-set P29-C1~C9) + §5 검증 정정표.
+> **성격:** 본 절은 기존 §0~§13 계약을 **재작성하지 않고 추가(additive)** 한다. PLAN_33은 EDD×Loop 합성 **thin overlay**(advisory가 아니라 채택 시 owning PLAN/ports/TESTING에 흡수)이며, 평가 게이트 **배치규칙**만 소유한다. 본 절은 그 배치규칙을 LangSmith/OTel **sink로 내보내는 운영 배선**을 PLAN_29의 소유 책임으로 명문화한다.
+> **PLAN_29 소유 책임(이 절이 기록하는 의무):** OTel-native→LangSmith OTLP 배선 · `ObservabilityEnvelope`→OTel span attribute 매핑(네임스페이스 혼용 금지) · Run Rule/Alert REST/Terraform 배선 · online eval extended-retention 비용 + redaction-before-emit · feedback/flywheel sink-facing API(PATCH·typed source·명시 변환) · 25,000 runs/trace 운영 제약 · 의존성 핀.
+> **소유권 경계(재정의 금지, 참조만):** 임계값·judge calibration·promotion/canary/rollback·golden flywheel *메커니즘 결정* = **PLAN_11**. 런타임 상태머신·정지 강제 배선·span emit 메커니즘 = **PLAN_27**. privacy 원칙(왜 redact) = **PLAN_06**·`data-classification.md`. readiness manifest schema = **PLAN_28**. 평가 게이트 배치규칙·단일 Evaluation Contract SSOT = **PLAN_33**. 마커/테스트 경로 = **TESTING.md**.
+
+### A. OTLP Exporter 배선 (반영맵 P29-C1)
+
+LangSmith export는 **OTel-native OTLP/HTTP 경로**를 1차 운영 경로로 고정한다. 아래 env·엔드포인트만 정본(반영맵 §5 검증):
+
+| env | 값 | 비고 |
+|---|---|---|
+| `LANGSMITH_OTEL_ENABLED` | `true` | OTLP export 활성 스위치 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `https://api.smith.langchain.com/otel` (hosted) / self-host base URL | §4.1 sink mode가 결정 |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `x-api-key=<secret-ref>,Langsmith-Project=<project>` | API key는 secret manager 참조만(§4.3) |
+
+운영 요구사항:
+
+- exporter는 `disabled_local_only`·`otel_collector_only` sink mode(§4.1)에서 **비활성(fail-closed)**. `otel_collector_only`는 vendor-neutral collector로만.
+- 필요 OTel 의존성은 **proto-http** 경로 정본: `opentelemetry-sdk` + `opentelemetry-exporter-otlp-proto-http`(OTLP/gRPC 아님 — D절 참조).
+- `Langsmith-Project` 헤더는 §4.2 project 네이밍(`{env}-{service}-{tenant_or_partition}`)을 따르되, **헤더 tenant 분리가 유일한 격리 통제가 되어선 안 된다**(§4.2 불변식과 정합).
+- exporter 실패는 §4.4 Outage Behavior로 회수하며, **재시도 시 redaction을 낮추지 않는다**(§7 단방향 경계 / C절).
+
+> 소유권: sink topology·exporter boundary = PLAN_29(§1 Authority Boundary). 런타임 span emit 메커니즘 = PLAN_27, privacy 값 = PLAN_06 — 미침범.
+
+### B. ObservabilityEnvelope → OTel Span Attribute 매핑 (반영맵 P29-C2 / 네임스페이스 혼용 금지)
+
+LangSmith에는 두 입력 경로가 있고 서로 다른 키를 쓴다 — **혼용 금지**: OTLP 경로(정본)는 `langsmith.*` 네임스페이스, SDK 경로(@traceable·`ls.trace`, 보조)는 `session_id`/`thread_id` metadata. **한 span에 두 네임스페이스를 동시에 쓰지 않는다.**
+
+§5 `ObservabilityEnvelope`(35필드, 이미 ports.py에 materialize됨) → OTLP span attribute 투영:
+
+| Envelope 필드 | OTLP span attribute | 비고 |
+|---|---|---|
+| `session_id` | `langsmith.trace.session_id` | thread/세션 결합 키. SDK metadata와 **혼용 금지** |
+| `span_kind` | `langsmith.span.kind` | §6 span 명명과 함께 |
+| `tenant_id`,`store_id`,`capability`,`data_class`,`retention_class`,`policy_snapshot_hash` 등 | `langsmith.metadata.<key>` | §4.2 run tag 동일 키 |
+| cost(token/usage) | `usage_metadata`(`input_tokens`/`output_tokens`/`total_tokens`) + `ls_provider`/`ls_model_name` | §10 cost evidence 연결 |
+| `trace_id`/`span_id`/`parent_span_id`/`traceparent` | 표준 OTel trace context(W3C `traceparent`) | `checkpoint_id`+`thread_id` ↔ `trace_id`/`run_id` join 키 |
+
+- deepagents subagent span은 `lc_agent_name` 필터로 식별한다. **join 규약:** 동일 `thread_id`를 LangGraph checkpoint thread key이자 LangSmith thread key로 사용한다(§5 Required propagation surfaces와 정합). HITL resume 시 SDK 경로를 보조로 쓸 경우 `tracing_context(parent=headers)`로 parent를 전달한다.
+- 한 trace는 **25,000 runs 상한**을 가진다(F절 / §8 sampling 설계 제약).
+
+> 소유권: §1 Authority Boundary — sink-facing correlation field set / required span attributes = PLAN_29. **envelope 필드 정의 자체 = ports.py(35필드 SSOT)**; 본 매핑은 투영일 뿐 필드 추가/변경을 하지 않는다(§5 ObservabilityEnvelope 형상 불변).
+
+#### B-1. 네임스페이스 혼용 금지 RED 센서 (반영맵 P29-C3)
+
+§12 Test Mapping의 `test/unit/observability/test_trace_schema.py`에 케이스를 추가한다(마커 `pytest.mark.awaiting_impl("PLAN_29 span_namespace_no_mix")`):
+
+1. OTLP 경로 export 시 한 span에 `langsmith.trace.session_id`(OTLP)와 SDK `session_id`/`thread_id` metadata가 **동시 부재**임을 검증.
+2. `session_id`가 OTLP에서 `langsmith.trace.session_id`로, `span_kind`가 `langsmith.span.kind`로 매핑됨을 검증(본 B절 회귀).
+
+> 소유권: §12 Test Mapping = PLAN_29("New RED stubs must use source-bearing markers" 명시). 마커 문법/semantics 정본 = TESTING.md. `test_trace_schema.py`는 §12에 이미 등재됨.
+
+### C. Run Rule / Alert 배선 — REST/Terraform 전용 (반영맵 P29-C4)
+
+L3 online eval과 alert는 **LangSmith Python client에 대응 메서드가 없다**(§5 정정: `client.online_eval(...)` 같은 메서드 부존재). **REST 또는 Terraform으로만** 선언적·감사가능하게 관리한다.
+
+**Run Rule** — `POST /api/v1/runs/rules`:
+`display_name`, `sampling_rate`(필수), `filter`(tenant 필터 `exists(metadata,"tenant_id")`, v0.1.83+), `group_by='thread_id'`, `evaluators[]`(LLM-judge), `code_evaluators[]`(결정론), 환류용 `add_to_dataset_id`/`add_to_annotation_queue_id`/`add_to_dataset_prefer_correction`/`use_corrections_dataset`, `webhooks[]`, `alerts[]`.
+
+**Alert** — `POST /v1/platform/alerts/{session_id}`:
+`attribute` ∈ {`latency`,`error_count`,`feedback_score`,`run_latency`,`run_count`,`total_cost`}, `aggregation` ∈ {`avg`,`sum`,`pct`}, `window` 1–60min, `action` ∈ {`pagerduty`,`webhook`,`dynatrace`,`slack`}.
+
+운영 요구사항:
+
+- Run Rule/Alert는 Terraform 또는 REST 스크립트로 선언적·감사가능하게 관리한다.
+- `evaluators[]` 환류 결과는 §9 eval dataset privacy(tenant 파티셔닝·redaction)를 따른다.
+- Alert action 대상 자격증명은 secret manager ref로만(§4.3).
+- PLAN_33 `AutomationTrigger`(schedule/event)는 본 Run Rule로 online eval을 부착한다 — **PLAN_33은 join key만, REST 운영 배선은 PLAN_29 소유.**
+
+> 소유권: §1·§2 — Run Rule/Alert는 sink 운영 배선(REST endpoint·파라미터) = PLAN_29. 임계값·judge calibration·promotion = PLAN_11. Alert attribute 값 = 운영 메트릭(§10 cost/SLO).
+
+### D. online eval = extended-retention 자동승급 비용 + redaction (반영맵 P29-C5)
+
+§8 Retention and Purge의 운영 요구사항을 보강한다(기존 §8 항목 미수정, 추가만):
+
+- **online eval(L3, C절 Run Rule `evaluators[]`) 적용 trace는 LangSmith가 자동으로 extended retention으로 승급한다 — 비용 영향.** 따라서:
+  - (a) online eval `sampling_rate`는 비용·25,000 runs/trace 상한(F절)을 고려해 보수적으로 설정한다(예: 정상 5% / 오류 100% — §5 운영 사실).
+  - (b) extended-retention 승급 trace도 §7 redaction-before-emit를 위반하지 않는다 — **승급은 보존기간만 늘릴 뿐 raw payload 노출을 허용하지 않는다.**
+- online eval extended retention 비용은 §10 `cost_budget`/`slo_readiness` evidence에 **비용 차원으로 포함**한다.
+
+> 소유권: §1 — Redaction/retention operations · Cost/SLO evidence = PLAN_29. privacy 원칙(왜 redact) = PLAN_06.
+
+### E. Feedback & Golden Flywheel Sink-facing 운영 (반영맵 P29-C6)
+
+§9 Eval Dataset Privacy의 운영 배선을 보강한다(§9 metadata/privacy rules 미수정, sink API 운영만 추가):
+
+- feedback 생성: `client.create_feedback(run_id, key, score, comment, correction)`. `correction`=golden seed.
+- **feedback 수정은 PATCH** `/api/v1/feedback/{id}` — **POST 재생성이 아니다**(멱등·감사 보존, §5 정정).
+- `feedback_source`는 **typed 객체**(App/API/Model/AutoEval) — scalar `feedback_source_type` 문자열로 다루지 않는다(§5 정정). 자동 judge=AutoEval, SME=App/API.
+- **trace는 자동으로 dataset이 되지 않는다**("traces are not automatically datasets"). 환류는 **명시적 변환**만: `list_runs(error=False)` → `create_dataset(dataset_name=)` → `create_examples(dataset_id, examples=[{inputs,outputs,metadata}])`. 변환 시 §9 tenant 파티셔닝·anonymization·redaction을 적용한다.
+- annotation queue: `create_annotation_queue(name, description, rubric_instructions, rubric_items=[{feedback_key, description, score_descriptions, value_descriptions, is_required}])`. queue payload도 §7 단방향 redaction 경계를 따른다.
+- 카테고리 라벨: `client.create_feedback_config(key, feedback_config={'type':'categorical','categories':[{'value':1,'label':'Pass'},{'value':0,'label':'Fail'}]})`.
+- **dataset 버전 좌표는 content-SHA가 아니라 `as_of`/`tag`다**(§5 정정): `update_dataset_tag(as_of=, tag=)` + `list_examples(as_of=)`.
+
+PLAN_33 `FlywheelCandidate`(3단계 게이트: `sme_approved ∧ redaction_applied ∧ assertion_eval_passed`)가 위 명시 변환의 게이트 플래그를 보유한다 — 본 절은 그 변환의 LangSmith sink-facing API 배치만 제공한다.
+
+> 소유권: §1 — Eval trace linkage(run/eval evidence metadata) = PLAN_29; thresholds/calibration/canary/rollback·golden flywheel *메커니즘 결정* = PLAN_11. feedback create/PATCH·`feedback_source`·trace→dataset 변환·`as_of`/`tag` = sink-facing 운영 API(PLAN_29).
+
+### F. 25,000 runs/trace 운영 상한 (반영맵 P29-C7)
+
+한 trace의 **25,000 runs 상한**은 운영 설계 제약이다: 장기 trajectory(L1 run)·다수 subagent fan-out이 한 trace에 누적되어 상한을 넘으면 trace가 잘리거나 거부될 수 있다.
+
+- (a) 긴 trajectory는 session/thread 경계로 분할한다(`langsmith.trace.session_id`로 묶음 — B절 join 규약).
+- (b) C절 Run Rule `sampling_rate`·§8 retention sampling을 이 상한과 함께 산정한다.
+- §10 `slo_readiness`/`agent_trace_spans` evidence가 검증한다.
+
+> 소유권: §1 sink topology·sink-facing operations·readiness evidence = PLAN_29. session/thread 경계는 B절 join 규약 참조만(runtime 상태머신 = PLAN_27 아님).
+
+### G. Dependency Pins (반영맵 P29-C8 — §14 신설분)
+
+| 의존성 | 핀 | 용도 |
+|---|---|---|
+| `langsmith` | `>=0.7.13` | client(`create_dataset`/`create_examples`/`evaluate`/`aevaluate`/`create_feedback`), tenant filter `exists(metadata,...)`(v0.1.83+), pytest plugin |
+| `opentelemetry-sdk` | (otel exporter 호환) | OTLP span emit(A절) |
+| `opentelemetry-exporter-otlp-proto-http` | (sdk 호환) | LangSmith OTLP/HTTP export(A절, **proto-http** — gRPC 아님) |
+
+운영 요구사항:
+
+- 위 패키지(특히 `openevals`/`agentevals` 추가 시)는 **infrastructure 레이어에서만** import한다(Clean Arch — domain/application 의존 금지). domain/application은 sink·exporter·LangSmith client를 직접 import하지 않는다.
+- langsmith CI pytest 경로(`langsmith[pytest]`)도 sink-facing 운영 의존성으로 귀속하며, 마커/테스트 경로 정본은 TESTING.md다.
+- ⚠️ **착수 시 라이브 재검증(반영맵 §8 Q14):** `langsmith>=0.7.13` 및 OTel 패키지의 정확한 호환 버전 매트릭스, Run Rule REST body 필드·Alert attribute enum은 LangSmith API 버전에 따라 변동 가능하다 — 구현 직전 **context7 MCP / 공식 docs로 라이브 재확인**한다(AGENTS.md `docs_link_only` 정책: 외부 URL은 discovery 전용, 구현 근거 인용 금지).
+
+> 소유권: sink/exporter 의존성 핀 = PLAN_29(§1 exporter boundary, §11 Implementation Handoff). openevals/agentevals infra 격리 = Clean Arch 정본 참조만. 마커/테스트 경로 = TESTING.md.
+
+### H. Normative Anchor Map / Authority Boundary 갱신 (반영맵 P29-C9)
+
+§2 Normative Anchor Map에 다음 행을 **개념적으로 추가**한다(아래는 추가될 행의 내용 — 기존 §2 표 본문은 미수정, 본 절이 보유):
+
+| Contract | Normative anchor | PLAN_29 contribution |
+|---|---|---|
+| L2/L3 eval sink wiring (EDD 4중 루프) | PLAN_33 (EDD×Loop 합성), PLAN_11 (thresholds) | L2 offline eval은 `evaluate()/aevaluate()`, L3 online eval은 Run Rule REST(C절); PLAN_33이 배치한 게이트(code/LLM-judge/HITL)의 LangSmith sink-facing 배선을 PLAN_29가 제공 |
+
+또한 §1 Authority Boundary 표 `Eval trace linkage` 행의 `Delegated authority` 칸에 다음을 **개념적으로 보강**한다(기존 행 미수정, 본 절이 명시): "PLAN_33 owns 4중 평가루프 배치 규칙 및 단일 Evaluation Contract SSOT(배치만; sink 배선은 PLAN_29, thresholds는 PLAN_11)."
+
+> 소유권: §2 Normative Anchor Map = PLAN_29. 임계값 = PLAN_11, 배치규칙 = PLAN_33, sink 배선 = PLAN_29 — 3분할 유지.
+
+### I. 검증된 LangSmith API 정정 준수 (반영맵 §5)
+
+본 절의 모든 LangSmith API 표기는 반영맵 §5 검증 정정표를 준수한다(추측 금지). 핵심 정정 요약(PLAN_29 sink 관련):
+
+| 영역 | ❌ 틀린 가정 | ✅ 검증된 정정 |
+|---|---|---|
+| feedback 수정 | `create_feedback` 덮어쓰기 / POST 재생성 | **PATCH** `/api/v1/feedback/{id}`(멱등·감사) |
+| feedback_source | scalar `feedback_source_type` 문자열 | **typed 객체**(App/API/Model/AutoEval) |
+| alert 엔드포인트 | `POST /v1/alerts/rules` | **`POST /v1/platform/alerts/{session_id}`** |
+| dataset 버전 | content-SHA 조회 | **`as_of`/`tag`**: `update_dataset_tag(as_of=,tag=)` + `list_examples(as_of=)` |
+| online eval / Run Rule | `client.online_eval(...)` Python 메서드 | **메서드 없음** → **REST `POST /api/v1/runs/rules`** 또는 Terraform |
+| 네임스페이스 | OTLP `langsmith.*` 와 SDK metadata 혼용 | **혼용 금지** — OTLP 정본(`langsmith.trace.session_id`/`langsmith.span.kind`/`langsmith.metadata.<k>`) |
+| trace→dataset | 자동 dataset화 | **"traces are not automatically datasets"** — 명시 변환만 |
+| 의존성 | OTLP/gRPC | **proto-http**(`opentelemetry-exporter-otlp-proto-http`) |
+
+### J. PLAN_29 RED/sink 의무 요약 (PLAN_33 위임 흡수)
+
+PLAN_33이 위임한 sink-facing RED 스텁 중 **PLAN_29가 GREEN으로 만들 책임**을 지는 항목:
+
+| RED/sensor | 마커 | PLAN_29 소유 의무 |
+|---|---|---|
+| `test/unit/observability/test_trace_schema.py`(네임스페이스 혼용 금지 케이스) | `awaiting_impl("PLAN_29 span_namespace_no_mix")` | B절 OTLP 매핑·혼용 금지 sink 동작 구현 시 GREEN |
+| `test/unit/observability/test_cost_budget.py` | (§12) | D절 online eval extended-retention 비용 차원 evidence |
+| `test/unit/observability/test_slo_readiness.py` | (§12) | F절 25,000 runs/trace·sampling 운영 evidence |
+| `test/integration/test_eval_sampling_retention.py` | (§12, PLAN_31 `eval_trace_binding` 포함) | E절 feedback/flywheel 명시 변환 + retention sink 운영 |
+| `test/security/test_trace_redaction.py` | (§12, PLAN_31 `redaction_unidirectional` 포함) | A절 재시도 시 redaction 미저감 + D(b) extended-retention redaction 불변 |
+
+> PLAN_33 `FlywheelCandidate`/`AutomationTrigger`의 도메인 계약 sentinel·라우팅 security 테스트는 PLAN_33/ports 소유다. PLAN_29는 그 계약이 LangSmith sink로 흐르는 **운영 배선**(feedback/dataset 변환·Run Rule·OTLP)만 GREEN으로 만들 책임을 진다.
+
+---
+
+*내 가게 매니저 · PLAN_29 LangSmith Observability Contract · 2026-06-19 (PLAN_33 EDD×Loop 반영 추가 2026-06-24)*
