@@ -41,6 +41,28 @@ class DriverError(DomainError):
     """
 
 
+class InsufficientInputError(DomainError):
+    """결정적 룰엔진 입력 불충분 — 추정(LLM fallback) 금지, 사람 입력 요청 (SPEC §14.2).
+
+    제약 판정에 필요한 데이터(예: 직원 연소자 여부)가 없으면 추정으로 메우지 않고
+    이 예외를 raise한다. PEO-01 스케줄러는 이를 catch해 사람에게 입력을 요청한다.
+    """
+
+
+class ConsentRequired(DomainError):
+    """본인 동의 없는 개인정보 처리 금지 (개인정보보호법 · PEO-01 D6 · PLAN_06 PII).
+
+    직원 등록은 본인 동의 증빙(self_consent_ref)이 있어야 한다. 없으면 처리 거부.
+    """
+
+
+class ThirdPartyDataRejected(DomainError):
+    """제3자(지원자)·미고용자 정보의 임의 입력 금지 (개인정보보호법 · PEO-01 D6).
+
+    사장이 고용되지 않은 사람(지원자 등)의 개인정보를 임의로 등록하는 것을 차단한다.
+    """
+
+
 __all__ = [
     "DomainError",
     "InvalidValue",
@@ -50,4 +72,7 @@ __all__ = [
     "SubagentPolicyError",
     "BudgetExhausted",
     "DriverError",
+    "InsufficientInputError",
+    "ConsentRequired",
+    "ThirdPartyDataRejected",
 ]

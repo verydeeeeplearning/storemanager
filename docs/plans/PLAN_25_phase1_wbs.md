@@ -17,12 +17,13 @@
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
 
-**현재 상태(2026-06-19)**: **PLAN_01 기반(Phase 1~7) 구현 완료** — 실행 계약 전부 GREEN. State Plane(RLS·복합FK·C5 GUC)·Runtime Identity(권한상승 차단)·Agent Kernel(application `KernelOrchestrator`: 노드 파이프라인·gate·HITL durable resume·budget·subagent manifest)·Write-path/RBAC(매트릭스·propose/commit·privileged gate·ToolPolicyGateway·ModelGateway)·Outbox(원자성·멱등·retry/DLQ)·OKF thin adapter(cross-tenant 0). `pytest -m "not awaiting_impl"` **135 green**, 도메인 외부 import 0·mypy(39 files) 0·ruff 0. 잔여 awaiting_impl 62개는 전부 타 PLAN(02·03~05·06·08). **연기(비-blocking)**: LangGraph/deepagents infra 바인딩(미설치)·DB 어댑터(static_registry·approval_repo). **포트 계약 *동결*(freeze)은 민수+태환 페어 사인오프 대기**.
+**현재 상태(2026-06-24)**: **PLAN_01 기반 + PLAN_02 드라이버 + MVP capability 4종(EXE-01·MON-03·PEO-01·MON-02) 전부 seam GREEN** — 실행 계약 전부 GREEN(fake adapter 검증). PEO-01(PLAN_05)이 마지막으로 완료(2026-06-24): 근로기준법 결정적 룰엔진·입력/동의 게이트·제약충족 생성(위반0 보장)·확정/공유·Learn 루프. **적대적 검증(4렌즈) 통과** — 거짓 0 4건(주경계·자정교차·중복배정·연속근무) 수정. `pytest -m "not awaiting_impl"` green, mypy(92 files) 0·ruff 0. **포트 계약 *동결*(freeze)은 민수+태환 페어 사인오프 대기**.
 
 **다음 순서**:
-1. **포트 freeze 사인오프**(민수+태환) → **PLAN_02 드라이버 공통 계약** 착수(PLAN_01 port contract GREEN으로 unblock).
-2. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~.
-3. **W2~** capability 병렬 착수 — EXE-01(PLAN_03)·MON-03(PLAN_04)·**MON-02(PLAN_05B) Impl Complete (전 Phase GREEN)**; 잔여 = **PEO-01(PLAN_05)**. PLAN_01/02 계약 + P0 게이트 GREEN 기반.
+1. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~ · ~~W2 드라이버 PLAN_02~~ · ~~MVP capability 4종(03·04·05·05B) seam GREEN~~.
+2. **포트 freeze 사인오프**(민수+태환) → `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
+3. **PLAN_06 크로스커팅**(PII·trace·guardrails·eval→promotion·cost·readiness) = 출시 게이트, capability와 병행. + **PLAN_27 Tasks 6-7**(async identity/policy refs·subagent/budget/failure) = agentic/async 경로 + 실 어댑터 배선 전제.
+4. **PLAN_28/29 readiness/observability** manifest 수집 + 실 어댑터(Supabase·LangGraph·POS·카카오)는 composition root.
 
 **완료 기준(M1)**: 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 
