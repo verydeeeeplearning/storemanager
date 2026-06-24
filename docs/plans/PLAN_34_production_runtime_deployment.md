@@ -417,13 +417,16 @@ SIGTERM
 ```
 
 ### A.8 Cloud Run + Scheduler 설정 스케치 (Phase 4 — D34-2)
+> **확정값(2026-06-25)**: GCP compute region=**asia-northeast3(서울)**, 데이터 region=Supabase **ap-northeast-2(서울)** — 둘 다 서울이나 클라우드가 달라 이름 상이. prod 자동배포 창업자 확정(D34-7). Discord notify-only 확정(D34-4). Scheduler 인증=전용 SA OIDC. env 변수명은 루트 `.env.example`(시크릿 값은 env/secret manager 전용).
 ```text
-region          : Supabase ap-northeast-2(서울) — PIPA 정합 (D34-5)
-env             : prod 단일 + PR preview (D34-6) · deploy=gate 통과 시 자동 (D34-7)
+gcp region      : asia-northeast3(서울) — Cloud Run/Scheduler compute (2026-06-25 확정)
+data region     : Supabase ap-northeast-2(서울) — PII at-rest, PIPA 정합 (D34-5)
+env             : prod 단일 + PR preview (D34-6) · deploy=gate 통과 시 자동 ✅확정 (D34-7)
 run service api : min-instances=0, concurrency=N, --set-secrets(런타임 주입), SA=api-sa
 run service web : min-instances=0
-scheduler 'tick': every 1m, OIDC(api-sa-invoker) → POST https://api.../tick
+scheduler 'tick': every 1m, OIDC(scheduler-invoker SA, roles/run.invoker) → POST https://api.../tick
 service_role    : 전용 SA(system-sa)만; api-sa 는 anon+JWT(RLS) 경로 (PLAN_27 T5/§3.6)
+notify          : DISCORD_WEBHOOK_URL(notify-only, D34-4) — 빌드/배포/장애 + HITL 딥링크
 ```
 
 ### A.9 CI/CD 파이프라인 스켈레톤 + Discord (Phase 5)
