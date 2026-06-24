@@ -115,6 +115,16 @@ Required behavior:
 - never retry with less redaction;
 - make readiness fail if outage behavior is untested.
 
+### 4.5 PLAN_34 반영(proposed) — scale-to-zero/CPU freeze 환경의 export 타이밍
+
+PLAN_34 배포(Cloud Run scale-to-zero, [PLAN_34 §3.2·D34-2])에서는 HTTP 응답(또는 `/tick` 반환) **후 CPU가 throttle/freeze**될 수 있다. 따라서:
+
+- trace/span export는 **요청(tick) 종료 *전*에 flush** 하거나, **durable 로컬 큐(outbox-유사)에 적재**해 후속 tick이 export한다. 응답 후 백그라운드 flush 의존 금지(freeze로 유실).
+- `observability_export_status=queued`가 이 durable 적재 상태를 포함하도록 한다(기존 enum 재사용).
+- **readiness**: "응답/tick 종료 후 freeze 모사 시 span 유실 0"을 outage 테스트에 포함([PLAN_34 §3.4, PLAN_06 Phase 6]).
+
+`[PLAN_34 §3.2]`
+
 ## 5. ObservabilityEnvelope
 
 `RuntimeIdentity.trace_id` is necessary but not sufficient. Every sink-facing event/span must be representable as:

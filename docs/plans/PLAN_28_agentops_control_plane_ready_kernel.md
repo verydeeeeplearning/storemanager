@@ -121,6 +121,7 @@ Required initial entries:
 - `test/security/test_model_gateway_privacy.py` membership as active or source-bearing RED
 - `test/security/test_tool_gateway_policy.py` membership as active or source-bearing RED
 - PLAN_29 observability entries: `trace_schema`, `trace_redaction`, `metric_dimensions`, `cost_budget`, `slo_readiness`, `eval_sampling_retention`, `agent_trace_spans`, `model_gateway_privacy`, `connector_credentials_no_trace`, `tenant_trace_isolation`
+- PLAN_34 deployment-readiness entries (proposed): `health_liveness_no_dependency`, `readiness_reflects_dependencies`, `graceful_drain_no_inflight_loss`, `tick_idempotent_claim`, `checkpoint_schema_rollback_compatible`, `secret_not_baked_in_image`, `service_role_path_isolated`. `source_plan=PLAN_34`. W12 release evidence는 이 entries 없이 `release_claim_allowed=true`를 주장할 수 없다([PLAN_34 §6·§7]).
 
 Release claim rule:
 - `pytest -m readiness` exit 0 is insufficient if selected tests are skipped or `awaiting_impl`.

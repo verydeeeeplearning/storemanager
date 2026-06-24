@@ -140,8 +140,9 @@
 - [ ] PLAN_29는 manifest schema를 소유하지 않고 observability blocking entries만 기여한다. Blocking entry는 collected, non-`awaiting_impl`, non-skipped, passing일 때만 release claim 가능하다.
 - [ ] 대표 범위: `test/readiness/test_readiness_gate.py`, `test/readiness/test_runbooks_minimal.py`, `test/integration/test_quality_readiness.py`, `test/unit/observability/test_slo_readiness.py`, trace/privacy/gateway 대표 security/integration tests, PLAN_29 observability entries.
 - [ ] `docs/runbooks/`: 최소 runbook 2종. `security-incident`는 PII/injection/trace redaction, `dependency-failure`는 model/tool/provider 장애·approval queue 적체·quota 초과·rollback escalation을 다룸.
+- [ ] **PLAN_34 배포 readiness(proposed)**: `test/readiness/`에 배포 기질 계약을 포함한다 — `/healthz`(의존성 미검사 liveness)·`/readyz`(Supabase·checkpointer·ModelGateway 도달 반영)·graceful drain(node 경계, in-flight 유실 0)·`/tick` claim 멱등(동시 tick 중복 claim 0)·checkpoint schema 롤백 호환·시크릿 이미지 비-bake·service_role 경로 분리. manifest entries는 PLAN_28 §4 PLAN_34 deployment-readiness entries를 따른다([PLAN_34 §6·§7·§8]).
 #### Quality Gate (출시 게이트)
-- [ ] cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·ModelGateway·ToolPolicyGateway·ActionRiskTier·필수 span·quality readiness·SLO readiness·minimal runbook 전부 그린
+- [ ] cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·ModelGateway·ToolPolicyGateway·ActionRiskTier·필수 span·quality readiness·SLO readiness·minimal runbook·배포 readiness(/healthz·/readyz·graceful drain·/tick 멱등·checkpoint 롤백 호환) 전부 그린
 
 ---
 
