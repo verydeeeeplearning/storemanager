@@ -396,4 +396,80 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 
 ---
 
+## PLAN_33 EDD×Loop 반영 (2026-06-24)
+
+> **성격**: 본 섹션은 PLAN_33(EDD×Loop Engineering 합성 **thin overlay** — advisory가 아니라 채택 시 owning PLAN/ports/TESTING에 흡수되는 오버레이)의 §4.7 change-set을 PLAN_01에 흡수한 것이다. **기존 Phase 1~7 내용은 수정·삭제하지 않는다(additive).** PLAN_33 자체는 메커니즘을 재정의하지 않고 위임표로 가리키며, **kernel/HITL 실행 계약·Runtime Identity 식별자 모델·trigger 진입 seam이라는 기반 계약은 본 문서(PLAN_01)가 소유**한다. 평가 임계값·judge·promotion(PLAN_11), 정지 강제 배선·budget ledger·상태머신(PLAN_27), observability sink/Run Rule/redaction(PLAN_29), readiness gate(PLAN_06)는 본 문서가 소유하지 않고 참조만 한다.
+
+> **위치 정합**: 아래 항목은 기존 Phase 4(Kernel/HITL)·Phase 3(Runtime Identity)에 **계약 의미를 덧입히는** 것이다. 기존 Phase 본문은 그대로 두고, 본 섹션이 그 계약을 EDD L0/L3 관점에서 정명(定名)한다.
+
+### 33.1 PLAN_01이 소유하는 의무 (이 문서가 소유)
+
+| 의무 | 무엇 | EDD 좌표 | 소유 경계 |
+|---|---|---|---|
+| **kernel L0 순수성** | `plan`/`verify` 노드는 순수 — 외부 side-effect 0, 동일 입력+동일 pinned `PolicySnapshot.snapshot_hash`에서 결정론적 gate decision(`ToolDecision`) 산출 | L0 Code Gate (결정론 필수) | PLAN_01 (kernel 구조 불변식). 임계값/judge=PLAN_11, budget ledger=PLAN_27 |
+| **interrupt-after-side-effect** | side-effect는 `act` 노드(승인 후)에서만. interrupt 노드는 resume 시 interrupt 지점부터 재실행되므로 외부 side-effect는 (a) interrupt **뒤** + (b) outbox idempotency-guard | L0 재실행 안전성 | PLAN_01 (application 레이어 구현). LangGraph `interrupt()`/`Command(resume=)` 매핑 배선=infra(`hitl.py`) |
+| **Automation 트리거 진입 seam** | kernel `ingress`는 사람 메시지뿐 아니라 자동 트리거(스케줄/이벤트/goal)로도 진입 — `TriggerEnvelope`(VO)를 `RuntimeIdentity` 생성 직전 진입점으로 고정 | Automations 진입 | PLAN_01 (seam = VO + ingress 수용만). 스케줄러/이벤트버스/트리아지/goal 평가=PLAN_33 Automations |
+| **thread_id = 관측 join key** | `RuntimeIdentity.thread_id`는 LangGraph checkpointer thread key이자 LangSmith thread key와 **동일 값** — ObservabilityEnvelope(`trace_id`/`run_id`) ↔ LangGraph checkpoint(`checkpoint_id`+`thread_id`) 조인의 단일 join key | L3 trace join | PLAN_01 (식별자 계약). OTLP/SDK sink 매핑·redaction=PLAN_29 |
+
+### 33.2 Phase 4(Kernel/HITL) — L0 순수성 + interrupt-after-side-effect 계약 정명
+
+기존 Phase 4(`src/application/kernel.py` `KernelOrchestrator`)의 동작을 EDD L0 Code Gate 계약으로 정명한다(동작 변경 아님 — 기존 GREEN 동작을 계약으로 명문화).
+
+- **L0 순수성(plan/verify 노드)**: `ingress→context_load→plan→agent_loop→gate` 경로의 plan·verify 단계는 외부 side-effect 0이며, 동일 입력·동일 pinned `PolicySnapshot.snapshot_hash`에서 결정론적 gate decision(`ToolDecision`)을 산출한다. side-effect는 `act` 노드(승인 후)에서만 발생한다. 이미 `KernelOrchestrator`가 `_INTERRUPT_KINDS={STAGE_AND_INTERRUPT, ENQUEUE_OUTBOX_AFTER_APPROVAL}` 판정 시 side-effect **전에** `WAITING_APPROVAL`로 중단(`side_effects=()`)하므로, 이 동작이 곧 **L0 순수성 계약**이다.
+- **interrupt-after-side-effect 규칙**: LangGraph `interrupt()` 노드는 `Command(resume=...)`로 재개될 때 interrupt 지점부터 노드를 **재실행**한다. 따라서 외부 side-effect는 반드시 (a) interrupt **뒤** + (b) outbox idempotency-guard로 보호되어야 한다. 현 `KernelOrchestrator.resume()`이 `consume_resume_nonce()`로 nonce를 정확히 1회만 소비한 뒤 `executor()`를 호출하는 동작이 이 규칙의 application 레이어 구현이다. infra 바인딩(`hitl.py`) 시 `interrupt()`/`Command(resume=)` 매핑은 이 계약을 wrap하며 재실행 안전성을 깨지 않는다.
+- **계약 sentinel(=L0 Code Gate)**: `test/integration/test_hitl_resume.py`(중단 시 side-effect 0 + resume nonce 1회 소비)·`test/integration/test_graph_nodes.py`(gate 분기 결정론)가 상시 강제한다. EDD 관점에서 이 두 테스트가 곧 L0 Code Gate다.
+
+#### Phase 4 추가 RED 센서 (PLAN_01 소유 — PLAN_33이 위임한 RED 스텁)
+
+PLAN_33 §4.7 P01-EDD-2가 PLAN_01 Phase 4 Quality Gate로 위임한 RED 센서. 테스트 경로·마커 정본은 TESTING.md지만, Phase별 Quality Gate 체크리스트는 PLAN_01이 소유하므로 본 문서의 의무로 기록한다(GREEN 전환은 PLAN_01의 책임).
+
+- [ ] **[PLAN_33 EDD L0] L0 순수성 회귀 센서** — `test/integration/test_graph_nodes.py`에 결정론 케이스: 동일 입력+동일 `snapshot_hash`로 2회 실행 시 gate decision(`ToolDecision.kind`) 동일 + plan/verify 노드 side-effect 0. 마커 `@pytest.mark.awaiting_impl("PLAN_33 EDD L0 결정론 게이트")`.
+- [ ] **[PLAN_33 EDD L0] interrupt-after-side-effect 재실행 안전성 센서** — `test/integration/test_hitl_resume.py`에 케이스: `resume()`를 동일 `resume_nonce`로 2회 호출 시 두 번째는 거부(`ResumeAlreadyConsumed`)되고 `executor()`는 정확히 1회만 호출(외부 side-effect 중복 0). 마커 `@pytest.mark.awaiting_impl("PLAN_33 EDD L0 재실행 안전성")`.
+
+### 33.3 Phase 3(Runtime Identity) — Automation 트리거 진입 seam
+
+기존 Phase 3(`src/application/context.py`: `build_context`·`ingest_untrusted`)의 actor/tenant 주입 원칙(메시지 비파싱·`ingest_untrusted` 경유·권한 상승 불가)을 자동 트리거에도 동일 적용하기 위한 **진입 seam**을 추가한다. PLAN_01은 seam(VO + ingress 수용)만 고정하고, 스케줄러/이벤트버스/트리아지/goal 평가는 PLAN_33 Automations가 구현한다.
+
+- *(seam — PLAN_33 Automations가 구현)* `src/application/triggers.py`: `TriggerEnvelope`(VO)를 `RuntimeIdentity` 생성 직전 진입점으로 정의. kernel `ingress` 노드는 사람 메시지뿐 아니라 자동 트리거(스케줄/이벤트/goal)로도 진입할 수 있어야 한다.
+
+```python
+# 트리거 진입 계약 (ports.py 또는 application/triggers.py — Phase 3 식별자 모델 옆)
+TriggerKind = Literal['user_message', 'schedule', 'event', 'goal']  # 채널(user_message)+Automation 3종
+class TriggerEnvelope(Protocol):
+    kind: TriggerKind
+    tenant_id: str            # 트리거도 tenant scope 필수 (cross-tenant 0)
+    actor_id: str             # schedule/event는 platform actor, goal은 owner actor
+    event_id: str             # RuntimeIdentity.event_id로 전파 (멱등·trace 조인 키)
+    idempotency_key: str      # 동일 트리거 중복 발화 차단 (outbox 멱등과 동일 키 규약)
+    payload_ref: str          # 스케줄 spec / 이벤트 페이로드 ref (본문 비신뢰=ingest_untrusted)
+```
+
+- ingress는 `TriggerEnvelope`를 받아 actor/tenant를 `context_schema`로 주입한다(메시지 비파싱 원칙 그대로 — 자동 트리거 payload도 `ingest_untrusted` 경유, 권한 상승 불가). 트리아지 인박스·스케줄러/이벤트 버스 배선·goal 평가는 **PLAN_33 Automations 소유**이고, PLAN_01은 **진입 seam(VO + ingress 수용)** 만 고정한다.
+- Phase 4 ingress checkpoint 시 `TriggerEnvelope.kind`/`event_id`를 `RuntimeIdentity`에 carry — 사람/자동 트리거를 동일 kernel 경로로 통합하되 audit에서 구분 가능하게 한다.
+
+> ⚠️ **미해결 충돌 (vocabulary 권위)**: PLAN_01 seam draft는 `TriggerKind = Literal['user_message','schedule','event','goal']`(4종, `user_message` 포함)을, ports.py(PORTS-EDD-06)·PLAN_33 §3.5의 `AutomationTrigger.kind`는 `{schedule,event,goal}`(3종, Automation 전용)을 쓴다. **ports.py가 vocabulary SSOT**이므로 채택 시 Automation 트리거 enum은 3종을 권위로 하고, PLAN_01 seam의 `user_message`는 별도 채널 구분(트리거 vs 채널 혼동 방지)으로 분리한다. 본 문서는 seam 표면만 기록하며, 단일화 결정은 ports.py 권위를 따른다.
+
+### 33.4 Phase 3 REFACTOR / Phase 4 QG — thread_id = LangSmith thread key (관측 join key)
+
+REFACTOR(Phase 3): `RuntimeIdentity.thread_id`는 (a) LangGraph checkpointer thread key이자 (b) **LangSmith thread key와 동일 값**이어야 한다. 동일 thread의 multi-turn 대화/HITL resume이 LangSmith에서 하나의 thread로 묶이도록, ObservabilityEnvelope(`trace_id`/`run_id`) ↔ LangGraph checkpoint(`checkpoint_id`+`thread_id`) 조인에서 `thread_id`를 단일 join key로 못박는다. tenant 인코딩 규약은 이 join key 안에서 둔다.
+
+> **네임스페이스 혼용 금지 (LangSmith 라이브 검증)**: SDK 경로는 `session_id`/`thread_id`를 metadata로, OTLP 경로는 `langsmith.trace.session_id` span attribute로 다룬다 — **두 네임스페이스를 한 sink에서 혼용하지 않는다.** 어느 경로든 `thread_id` 값 자체는 LangGraph checkpoint `thread_id`와 **동일 문자열**이어야 thread join이 성립한다. 구체 sink 매핑(OTLP attribute명·`session_id` 경로)은 **PLAN_29 소유**이며, PLAN_01은 'thread_id가 단일 join key'라는 식별자 계약만 소유한다.
+
+#### Phase 4 추가 Quality Gate (PLAN_01 소유)
+
+- [ ] **[PLAN_33 EDD L3] thread join key 정합** — `RuntimeIdentity.thread_id`(=resume 시 Postgres 적재 키) == LangSmith thread key. HITL resume 후에도 동일 `thread_id`로 trace가 이어진다(tracing_context parent 전파). `test/unit/application/test_identity.py`에 thread_id 안정성(resume 전후 불변) 케이스 추가.
+
+### 33.5 위임 경계 요약 (이 문서가 소유하지 않는 것)
+
+| 영역 | 소유 PLAN | PLAN_01의 참조 방식 |
+|---|---|---|
+| eval 임계값·judge calibration·promotion | PLAN_11 | L0 Code Gate가 평가 대상을 결정론으로 산출함만 보장(임계는 PLAN_11) |
+| 정지 강제 배선·budget ledger·상태머신 CAS | PLAN_27 | kernel 구조 불변식만 소유, 정지 사유 enum(`NO_PROGRESS`/`STALLED`) vocabulary는 ports.py |
+| LangSmith/OTLP sink·Run Rule·redaction/retention | PLAN_29 | `thread_id` 단일 join key 식별자 계약만, 구체 sink 매핑은 PLAN_29 |
+| readiness gate·상시 게이트 | PLAN_06 | — |
+| 트리아지 인박스·스케줄러/이벤트버스·goal 평가 | PLAN_33 Automations | 진입 seam(`TriggerEnvelope` + ingress 수용)만 |
+| eval 계약 필드 권위·신규 VO/Protocol materialize | ports.py | `TriggerEnvelope`·트리거 enum vocabulary는 ports.py가 권위 |
+
+---
+
 *내 가게 매니저 · PLAN_01 기반 · 팀 내부 전용 · 2026-06-14*

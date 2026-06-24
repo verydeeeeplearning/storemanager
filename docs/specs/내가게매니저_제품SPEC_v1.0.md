@@ -1529,4 +1529,151 @@ EXE-01 사진 인증, PEO-01 스케줄, PEO-03 직원 앱은 모두 직원 모�
 
 ---
 
+## PLAN_33 EDD×Loop 반영 (2026-06-24)
+
+> **성격(additive overlay).** 이 절은 기존 §0~§20을 **삭제·이동·재작성하지 않고** EDD(Evaluation Driven Development)×Loop Engineering 합성의 **행동계약(무엇이·왜)**만 추가한다. 합성의 계약·센서·배치 규칙은 신설 **PLAN_33(thin overlay — advisory가 아니라 채택 시 owning PLAN/ports.py/TESTING.md에 흡수되는 얇은 오버레이)**가 소유한다. 본 SPEC은 문서충돌위계 1순위(Store OS wins)로서 **게이트 3종 분류·정지 차원·HITL 최소화 방향·4계층 평가루프 배치·실패 환류 방향·Automation 진입모드·trace span 형식·readiness 항목**이라는 행동계약을 소유하고, **임계 수치·배선·sink 운영·CI 마커(어떻게)**는 PLAN_11/27/29/06·TESTING.md에 위임한다. 출처: `docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md` §4.2.
+
+### A. SPEC이 이 절에서 소유하는 행동계약 (요약)
+
+| 항목 | SPEC 소유(무엇이·왜) | 위임(어떻게) |
+|---|---|---|
+| 게이트 3종 분류 (B) | Code/LLM-Judge/HITL 분류·산출형식·배치, "모든 게이트가 결정론 아님" | 임계·calibration=PLAN_11, 정지 배선=PLAN_27, sink=PLAN_29 |
+| 정지 3중 (C) | 예산·무진전·반복 정지 차원의 존재·기록형식(`failure_subreason`) | 임계 N/K·budget ledger 차감·CAS 전이=PLAN_27 |
+| HITL 최소화 (D) | HITL 배치 원칙(비가역/고위험만)·단조 제거 방향·영구 예외 | promotion 임계·승급 자동화=§15.3·PLAN_11 |
+| 4계층 평가루프 + 실패 환류 (E) | L0~L3 배치·환류 방향·트리거·data-class 제약 | flywheel/canary/calibration=PLAN_11, Run Rule/trace→dataset sink=PLAN_29 |
+| Automations (F) | 진입모드·트리거종류·인박스 write-path 준수 | 스케줄러/인박스/트리아지 메커니즘=PLAN_33/PLAN_06 |
+| trace span 형식 (G) | span schema attribute(게이트/judge/정지) 정본 | export 매핑(span.kind/session_id 네임스페이스)=PLAN_29 |
+| readiness 항목 (H) | readiness 체크리스트 행동계약 형식 | 게이트 실행·임계·quality_gate_config=PLAN_06·PLAN_11 |
+| 테스트 레이어 (I) | 검증 대상의 존재 | pytest 경로/마커=TESTING.md, eval CI 배선=PLAN_11/PLAN_29 |
+
+> 3 관통원칙: ①외부강제 — 종료/안전은 런타임이 강제하지 프롬프트가 아니다(§5.1). ②평가=다층 불변식 — 단일 게이트가 아니라 L0~L3 중첩. ③자율도∝결정론 — 안쪽(L0/L1)일수록 결정론 Code Gate 필수, 바깥(L2/L3)일수록 LLM-Judge/HITL 허용.
+
+### B. 평가 게이트 3종 분류 (§16.3.1에 해당 — "모든 게이트가 결정론 아님")
+
+평가(eval)는 단일 통과/실패 점수가 아니라 **세 종류의 게이트가 계층별로 배치된 다층 불변식**이다 (`MUST`). 게이트는 결정성 정도가 다르며, **모든 평가 게이트가 결정론적일 필요는 없다**. 결정성 요구는 안쪽(L0/L1)일수록 강하고 바깥(L2/L3)일수록 약하다(§5.1 외부강제·자율도∝결정론).
+
+| 게이트 | 성질 | 산출 형식 | 단독 사용 | 필수 배치 |
+|---|---|---|---|---|
+| **Code Gate** | 결정론적 | pass/fail bool + `deterministic_block` 사유 | 가능 | L0/L1 필수 |
+| **LLM-as-Judge Gate** | 확률론적 | **카테고리별 go/no-go (bool) + judge reason/comment** | **단독 사용 가능** | L1 품질·L2·L3 |
+| **HITL Gate** | 인간 판단 | approve/reject + 사유 | 비가역·고위험 side-effect에만 | R3/R4(§5.5.1) |
+
+**행동계약 (`MUST`):**
+- Code Gate는 스키마 검증·타입·단위 테스트·결정론 강제·side-effect 0을 검사하며, L0 스텝과 L1 런 정지 판정의 필수 게이트다. Code Gate 실패는 `deterministic_block`으로 즉시 차단하고 LLM-Judge로 대체할 수 없다.
+- LLM-as-Judge Gate는 **rubric 연속 점수 + 임계값(threshold) 비교가 아니라, 평가 카테고리별 go/no-go(bool) 판정과 그 사유(reason/comment)의 누적**으로 동작한다. judge 결과는 `score:bool` + `comment(reason)` 형태이며(검증된 LangSmith openevals `create_llm_as_judge(continuous=False)` → `EvaluatorResult{key, score:bool, comment}`), 문자열 카테고리는 카테고리당 별도 `feedback_key` judge로 분리한다(openevals `choices`는 `list[float]`이라 문자열 카테고리 불가).
+- judge는 maker와 분리된 별도 평가 주체다(maker≠checker, §15.1.2 review job 격리 원칙과 일치). judge 결과 자체는 외부 side-effect를 강제하지 않으며, 승급/차단 행동은 §15.3 promotion 계약을 따른다.
+- **"확률론적 게이트가 단독으로 차단/통과를 결정할 수 있다"**는 것이 행동계약이다. judge no-go는 quality readiness failure로 취급될 수 있고(아래 H), 결정론 게이트와 동등한 차단력을 가진다.
+
+> 이 절은 게이트의 **분류·산출형식·배치 규칙**(SPEC 소유 행동계약)만 정의한다. 카테고리별 judge 임계·calibration·judge_disagreement 처리 메커니즘은 PLAN_11이, 정지 강제 배선은 PLAN_27이, sink 운영은 PLAN_29가 소유한다.
+
+### C. 정지(termination) 3중 강제 (§3.0.3에 해당)
+
+L1 런은 **세 가지 독립적 정지 조건** 중 하나라도 충족하면 런타임이 강제로 종료한다 (`MUST`). 정지는 프롬프트 지시가 아니라 런타임이 강제한다(§5.1).
+
+| 정지 차원 | 트리거 | termination_reason |
+|---|---|---|
+| **예산(budget)** | max_turns·step_budget·token_budget·wall_clock·cost cap 소진 | `budget_exhausted` / `timed_out` |
+| **무진전(no-progress)** | 연속 N 스텝 동안 verify 게이트 통과·todo 완료·state 변화 0 | `failed` (no_progress 하위사유) |
+| **반복/오실레이션(oscillation)** | 동일 action/tool-call 시그니처 또는 동일 state가 K회 순환 반복 | `failed` (oscillation 하위사유) |
+
+**행동계약 (`MUST`):**
+- §3.0의 `termination_reason` enum은 유지하되, `failed`인 경우 `failure_subreason ∈ {no_progress, oscillation, …}`을 root span에 추가 기록한다.
+- 무진전·오실레이션 감지 신호는 매 스텝의 verify 게이트(L0 Code Gate) 결과와 state diff에서 **결정론적으로** 산출한다 — LLM 자가판단에 의존하지 않는다. 비교 기준은 raw text가 아니라 state/decision fingerprint다.
+- 무진전/오실레이션으로 정지한 run의 trace는 아래 E의 실패→데이터셋 환류 대상이다(eligible 100% sampling).
+
+> ⚠️ vocabulary 충돌 주의: SPEC은 `failed` + `failure_subreason` 형식을, ports.py는 `TerminationReason` enum에 `NO_PROGRESS`/`STALLED`를 직접 추가하는 형식을 쓴다. **ports.py가 vocabulary 권위**이므로 enum 직접 추가를 기준으로 하되, SPEC은 root span에 `failure_subreason`도 기록(관측). 단일 PR 동기화(반영맵 §8 Open Q1, 결정 주체=PLAN_27 정지 강제 설계자).
+> 소유권: SPEC=정지 차원 존재·기록형식. 임계 N/K·budget ledger 차감·CAS 배선=PLAN_27.
+
+### D. HITL 최소화 원칙 (§5.5.3에 해당)
+
+HITL(인간 게이트)은 가장 비싼 리소스이므로 **최소화 대상**이다 (`MUST`). 자동화의 목표는 HITL을 늘리는 것이 아니라, 평가 신뢰도를 높여 HITL을 안전하게 제거하는 것이다(§5.1·아래 E).
+
+**행동계약 (`MUST`):**
+- HITL Gate는 **비가역(irreversible)·고위험(high-blast-radius) side-effect에만** 배치한다 — R3/R4 action(§4.1.1·§5.5.1) 및 §16.7 Action Guardrail Registry가 명시한 action에 한한다. R0~R2 가역 action에 HITL을 기본 배치하지 않는다.
+- 가역적이거나 충분히 평가된 경로는 Code Gate + LLM-Judge Gate(위 B)로 닫고, HITL을 요구하지 않는다.
+- **HITL 제거 메커니즘은 단조롭다(monotone):** eval 신뢰도↑(아래 E 환류로 데이터셋 성장) → §15.3 promotion 임계 충족 → autonomy 승급 → 해당 경로 HITL 점진 제거. 역으로 회귀 탐지 시 자율성 강등(§15.5)으로 HITL을 재도입한다(양방향).
+- 단, MutabilityTier T0(룰엔진·결제·RBAC, §5.3)와 regulated work 뒷단(§16.6 세무사·노무사 검수·도장)의 HITL은 **eval 신뢰도와 무관하게 영구 유지**한다 — L1 영구 HITL(§16.5·§16.6·§20.2)은 제거 대상이 아니다.
+
+> 소유권: SPEC=HITL 배치 원칙·제거 방향. promotion 임계 수치·승급 자동화=§15.3·PLAN_11. §16.6 regulated 영구 HITL 예외를 명시적으로 보존.
+
+### E. 4계층 평가루프 + 실패→데이터셋 환류 (§15.2.1에 해당)
+
+평가는 단일 게이트가 아니라 **4계층 중첩 루프**다 (`MUST`). 안쪽일수록 결정론 게이트 필수, 바깥일수록 LLM-Judge/HITL 허용(위 B·§5.1).
+
+| 계층 | 단위 | 트리거 | 주 게이트 | side-effect |
+|---|---|---|---|---|
+| **L0 스텝** | plan→execute→verify 1회 | 매 스텝 | Code Gate(스키마·타입·단위, 결정론, side-effect 0) | 0 (순수) |
+| **L1 런** | 트리거→done 트라젝토리 | run 종료 | Code Gate + LLM-Judge(maker≠checker), 정지 3중(위 C) | run-scoped |
+| **L2 릴리스** | PR/배포 | merge/deploy 전 | offline eval + CI 품질게이트 + promotion 승급 | 배포 |
+| **L3 프로덕션** | 라이브 트래픽 | 운영 중 상시 | online eval + trace + HITL 체크포인트 + 실패→환류 | 라이브 |
+
+**환류 행동계약 (`MUST`):**
+- 환류는 자동이 아니라 명시적이다: **trace는 자동으로 데이터셋이 되지 않는다(traces are not automatically datasets)** — 실패 run을 명시적으로 선별(LangSmith `list_runs(error=False/True)`)해 `create_dataset` 후 `create_example(s)`로 편입한다.
+- user correction은 golden seed로 환류: `create_feedback(run_id, key, score, comment, correction)`의 `correction`이 golden 후보 seed이며, online Run Rule로 보정 데이터셋에 누적한다.
+- 환류된 example은 §16.4 data-classification을 통과한 redacted payload ref만 보존한다(confidential/restricted raw 금지).
+- 환류 데이터셋으로 재평가(L2 offline)가 충족되면 §15.3 promotion 임계를 거쳐 자율성 승급 → 해당 경로의 HITL을 점진 제거한다(위 D와 정합).
+
+> 소유권: SPEC=4계층 배치·환류 방향·트리거·data-class 제약. flywheel 메커니즘/canary/rollback/calibration=PLAN_11, Run Rule REST·trace→dataset sink 운영=PLAN_29. 환류 redaction은 §16.4·`docs/specs/data-classification.md` canonical 참조.
+
+### F. Automations: 트리거 + 트리아지 인박스 (§3.5에 해당)
+
+§3.4 실행 모드에 추가되는 진입 메커니즘:
+
+| 모드 | 트리거 | 진입점 |
+|---|---|---|
+| **자동화(goal)** | goal 조건 충족(telemetry/state가 정의된 목표 임계 도달) | ingress(channel=system, trigger=external_event), Automation engine 발신 |
+
+Automation은 사용자 메시지 없이 시작되는 run의 진입 메커니즘이다 (`MUST`). 트리거 종류는 **스케줄(cron)·이벤트(webhook)·goal(목표 조건)** 세 가지이며, 모두 §3.2 `ingress`를 통해 동일한 graph·policy gate·budget·정지 계약(위 C)을 거친다.
+
+**행동계약 (`MUST`):**
+- Automation이 만든 run도 `RuntimeIdentity`(§3.0.1)와 pinned version·`PolicySnapshot`(§4)을 carry한다. `trigger_type`은 `scheduled|webhook|external_event` 중 하나로 기록한다(§3.1 state schema 일치).
+- Automation 결과 중 side-effect를 동반하는 action은 자동 실행되지 않고 **트리아지 인박스(triage inbox)**로 staging된다 (`MUST`). 인박스 항목은 §5.5 write-path 상태머신(proposed→staged→approved→committed)을 그대로 따르며, R3/R4는 §5.5.2 approval-outbox lifecycle을 거친다.
+- 트리아지 인박스 항목은 LLM-Judge Gate(위 B)로 우선순위·go/no-go 분류를 받을 수 있으나, 비가역·고위험(R3/R4)은 HITL(위 D) 통과 전 실행 금지다(라우팅 불변식: `risk_tier ∈ {R3,R4}` → `route='auto_execute'` 금지).
+- goal 트리거는 telemetry/state의 결정론적 조건 평가로만 발화한다 — LLM 자가판단으로 임의 run을 시작할 수 없다(§5.1).
+
+> 소유권: SPEC=Automation 진입모드·트리거종류·인박스 write-path 준수. 스케줄러/인박스UI/트리아지 메커니즘=신설 PLAN_33/PLAN_06(cron 실행·outbox dispatch=PLAN_27/PLAN_02, Run Rule 운영=PLAN_29). §3.1 trigger_type·§5.5 write-path·§5.5.2 outbox 재사용.
+
+### G. trace span schema 보강 (§15.1.1에 해당)
+
+§15.1.1 span schema는 정본으로 유지하되, 아래 attribute를 추가한다(PLAN_29는 이 schema를 대체하지 않는다).
+
+| Span | 필수 attribute (추가분) |
+|---|---|
+| `agent.run` | (기존) + `failure_subreason`(no_progress/oscillation, 위 C) |
+| `eval.sample` | (기존 eval dataset/ref, score, rubric version) + `gate_kind`(code/llm_judge/hitl, 위 B), `feedback_key`, `judge_verdict`(go/no_go:bool), `judge_reason` |
+| `guardrail.block` | (기존 type, block/flag, reason, policy version) + `deterministic_block`(bool — Code Gate 차단 여부) |
+
+행동계약: judge 결과 span은 maker run과 별도 child run으로 남긴다(maker≠checker). `eval.sample`에 기록되는 judge 결과는 연속 점수가 아니라 카테고리별 `judge_verdict:bool` + `judge_reason`이다.
+
+> 소유권: SPEC=span schema 정본(§15.1.1이 'PLAN_29가 대체하지 않는다' 명시). attribute 추가만, sink export 매핑(span.kind, `langsmith.trace.session_id` 네임스페이스, usage_metadata)은 PLAN_29 위임. 두 네임스페이스 혼용 금지는 PLAN_29 소유.
+
+### H. Readiness 체크리스트 추가 항목 (§18.1.1에 해당)
+
+§18.1.1 기존 항목은 모두 유지하되, 아래 항목을 추가한다(행동계약 형식; 실제 실행·임계 수치=PLAN_06·PLAN_11).
+
+- [ ] 평가 게이트 3종(Code/LLM-Judge/HITL, 위 B)이 분류·배치되어 있고, L0/L1은 Code Gate가 필수다. LLM-Judge Gate는 카테고리별 go/no-go(bool)+reason 형식이며 단독으로 차단력을 가진다.
+- [ ] 모든 L1 run은 정지 3중(예산·무진전·반복, 위 C)이 강제되며, `failed` 종료 시 `failure_subreason`(no_progress/oscillation)을 root span에 기록한다.
+- [ ] L3 실패·저eval·user correction이 실패→데이터셋 환류 경로(명시적 `list_runs`→`create_dataset`→`create_example`, `create_feedback` correction, 위 E)를 통과하고, 환류 payload는 §16.4 data-class 제약(redacted ref)을 지킨다.
+- [ ] HITL Gate는 위 D에 따라 비가역·고위험(R3/R4) 및 §16.6 regulated 뒷단에만 배치되고, 그 외 가역 경로는 Code+Judge Gate로 닫혀 있다.
+- [ ] Automation(스케줄/이벤트/goal, 위 F)이 만든 run도 정책·정지·write-path/approval 게이트를 우회하지 않고, side-effect action은 트리아지 인박스로 staging된다.
+
+> §18.1.1 기존 'Quality readiness ... offline task_success >= 0.80' 항목은 유지하되, **judge 기반 카테고리는 연속 점수 임계가 아니라 go/no-go(bool) 충족으로 판정한다**는 단서가 적용된다(임계 수치는 PLAN_11/`quality_gate_config` 소유).
+> 소유권: SPEC=readiness 항목(행동계약 형식). 실제 게이트 실행·임계 수치·`quality_gate_config`=PLAN_06·PLAN_11.
+
+### I. 테스트 레이어 (§18.2에 해당)
+
+§18.2 테스트 레이어 표에 아래 레이어가 추가된다(검증 대상의 존재만 SPEC 소유; pytest 경로/마커=TESTING.md).
+
+| 레이어 | 방법 |
+|---|---|
+| eval gate 3종 | Code Gate(결정론·side-effect 0 단위테스트) / LLM-Judge Gate(카테고리 go/no-go bool + reason, LangSmith `@pytest.mark.langsmith` + `testing.log_feedback`) / HITL Gate(approval 경로) 분리 검증 |
+| 정지(termination) | 예산·무진전·반복 3중 강제 테스트(위 C), `failure_subreason` 기록 검증 |
+| 실패→환류 | L3 실패 run → 명시적 dataset 편입 → L2 재평가 → promotion 경로 회귀 테스트(위 E) |
+
+> EDD × Loop Engineering 합성의 계약·센서·배치 규칙은 신설 **PLAN_33(합성 오버레이)**가 소유한다. PLAN_33은 본 절의 SPEC 행동계약(B·C·D·E·F·G의 게이트 분류·정지·HITL 최소화·환류·Automation·span)을 구현 게이트로 받되, 임계(PLAN_11)·정지 배선(PLAN_27)·sink 운영(PLAN_29)·readiness(PLAN_06)·테스트 경로/마커(TESTING.md)를 침범하지 않는다.
+
+> **PLAN_33이 위임한 RED 스텁 — SPEC 행동계약이 GREEN 책임을 지는 항목**: 위 B/C는 PLAN_27 소유 `test/security/test_gate_placement_runtime.py`(게이트 배치 런타임 강제)와 `test/integration/test_runtime_state_machine.py::test_no_progress_terminates_run`(무진전 정지 CAS 전이)이 SPEC §16.3.1·§3.0.3 행동계약을 코드로 강제한다. 위 F의 트리아지 라우팅 불변식(R3/R4 auto_execute 금지)은 `test/security/test_triage_routing.py`가, 위 E의 환류 3단계 게이트는 `test/integration/test_flywheel_promotion.py`가 강제한다. 계약 형상(JudgeVerdict·AutomationTrigger·TriageItem·FlywheelCandidate·TerminationReason 확장)은 ports.py가 권위이고, 배치 좌표는 PLAN_33 §1이 소유한다. 정본 경로·마커는 TESTING.md를 따른다.
+
+---
+
 *내 가게 매니저 · 제품 SPEC v1.0 · 팀 내부 전용 · 2026년 6월*

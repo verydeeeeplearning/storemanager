@@ -173,3 +173,126 @@ PLAN_06 Phase 4의 Phase 2 확장. 승급은 항상 propose→admin approve(자�
 
 ---
 *PLAN_11 eval & 승급 · 2026-06-14*
+
+---
+
+## PLAN_33 EDD×Loop 반영 (2026-06-24)
+
+> **출처**: `docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md` §4.3 (change-set C1~C8) + §5 (검증된 LangSmith API 표) + §6.3/6.5 (judge bool 일관성·API 정정 교차검증).
+> **성격**: 본 섹션은 **additive overlay**다 — 위 기존 섹션(§0~§5)을 재작성·삭제하지 않는다. PLAN_33은 PLAN_11을 대체하지 않는 **thin overlay**이며, 채택 시 그 계약·센서가 본 PLAN_11/ports.py/TESTING.md에 흡수될 때 효력을 가진다.
+> **이 문서(PLAN_11)가 소유하는 메커니즘 의무**: eval 임계값·judge calibration·promotion/canary/rollback·**golden flywheel 메커니즘**. 아래는 PLAN_33 합성을 위해 그 메커니즘을 **검증된 LangSmith API로 명문화**한 것이다(임계값/calibration 정책 소유권은 그대로 유지).
+> **소유권 경계(침범 금지)**: 계약 *필드 형상*=`ports.py`(PLAN_33이 materialize) · 런타임 상태머신·정지 강제 배선·budget ledger=PLAN_27 · LangSmith/OTel **sink 운영**(redaction/retention/Run Rule·Alert REST 배선)=PLAN_29 · readiness/머지차단 정책=PLAN_06 · 게이트 *배치규칙*(loop_level×gate_kind)=PLAN_33 §1~§2 · 테스트 경로·마커=TESTING.md. PLAN_11은 이들을 **참조만** 하고 재정의하지 않는다.
+
+### A. judge 출력형상 — 카테고리별 go/no-go(bool) + reason 누적 (rubric score 폐기) `[C1]`
+
+LLM-as-Judge는 **단일 rubric 연속 점수나 불안정 threshold를 산출하지 않는다.** 대신 **품질 카테고리마다 독립한 go/no-go(bool) 판정 + 판정 사유(reason/comment)를 누적**한다. 게이트 결정은 카테고리 bool들의 결합이고, reason은 사람이 읽는 근거이자 flywheel 환류 입력이다.
+
+- **카테고리 예시(capability별로 `EvalRubricRegistry`가 바인딩)**: EXE-01 `vision_extraction_correct`, MON-03 `grant_match_relevant`/`citation_present`, MON-02 `margin_explanation_faithful`, PEO-01 `constraint_explanation_correct`.
+- **권장 구현(openevals)**: `create_llm_as_judge(prompt=..., feedback_key='<category>', continuous=False, use_reasoning=True)` → `EvaluatorResult{key, score: bool, comment: <reason>}`. `continuous=False`가 bool(go/no-go)을 강제한다.
+- **자작 경로(openevals 미사용 capability)**: `model.with_structured_output(Grade, method='json_schema', strict=True)` — `Grade{reasoning: str, is_correct: bool}`. `reasoning`이 reason 누적 필드.
+- **문자열 카테고리 라벨 금지(검증됨)**: openevals 점수 채널은 수치형(`choices=list[float]`)이라 하나의 judge가 문자열 카테고리를 라벨링할 수 없다. **카테고리당 별도 `feedback_key` judge**를 둔다. 카테고리 라벨 표면이 필요하면 `client.create_feedback_config('<key>', feedback_config={'type':'categorical','categories':[{'value':1,'label':'Pass'},{'value':0,'label':'Fail'}]})`.
+- **누적 규약**: 각 카테고리 judge 결과는 `client.create_feedback(run_id=..., key='<category>', score=<0|1>, comment=<reason>)`로 기록(score=bool→0/1, comment=reason). 동일 run의 동일 trace에 결박(`run_id`·`trace_id` NOT NULL).
+- **게이트 합성**: 배포/승급 게이트는 '필수 카테고리 전원 go' 규칙으로 평가한다. **임계 결합 규칙·필수 카테고리 집합 SSOT는 Phase 2 `EvalRubricRegistry`·`JudgeCalibrationReport`가 소유**(본 PLAN_11 §2 Phase 2).
+- **maker≠checker**: judge run은 대상 run의 child run으로 분리 기록(CI 경로는 `from langsmith import testing as t; t.trace_feedback()`).
+
+> 계약 형상은 ports.py `JudgeVerdict`(PLAN_33이 materialize: `passed: bool` + `reason` + `feedback_key` + `judge_version_ref`(→ `EvaluatorVersion.version_id` 참조) + `run_id`/`trace_id` NOT NULL)가 보유. PLAN_11은 **출력형상(bool+reason)과 judge 구성 방식 + 임계 결합 규칙(필수 카테고리 집합)** 을 소유한다.
+
+### B. offline eval API 정정 `[C2]`
+
+배포 전 회귀 탐지(offline eval)의 호출 표면을 검증된 API로 고정한다.
+
+- 실행 파이프라인: `client.create_dataset(dataset_name=...)` → `client.create_examples(dataset_id=..., examples=[{'inputs':..., 'outputs':..., 'metadata':...}])` → **`evaluate(target, data=..., evaluators=[...], summary_evaluators=[...], experiment_prefix=..., num_repetitions=..., metadata=..., blocking=True)`** (비동기 capability는 **`aevaluate(...)`**).
+- **evaluator 시그니처(신형)**: `def evaluator(inputs, outputs, reference_outputs) -> bool` (카테고리별 go/no-go → A와 정합).
+- before/after 회귀 비교는 **SDK 네이티브 `evaluate_comparative()`** 를 사용한다(직접 diff 로직 작성 금지).
+- tenant 격리 dataset 조회: `list_examples(..., filter='exists(metadata,"tenant_id")')` (langsmith v0.1.83+). split 운영: `list_examples(splits=[...])`.
+- 의존성 핀: `langsmith>=0.7.13`.
+
+> offline eval(배포 전 회귀 탐지) 메커니즘=PLAN_11. LangSmith sink 운영(redaction/retention/REST 배선)=PLAN_29. 본 항목은 dataset/evaluate **호출 API**만.
+
+### C. HoldoutDatasetRef 재현성 — `as_of`/`tag` (content-SHA 폐기) + 외부 SHA 이중인덱싱 `[C3]`
+
+검증 결과 LangSmith dataset 버전은 **content-SHA가 아니라 시점(`as_of`)/태그 기반**이다. `HoldoutDatasetRef.sha_ref`를 'LangSmith 내부 content-SHA'로 가정하는 해석을 **폐기**한다.
+
+- **LangSmith 측 버전 핀**: `client.update_dataset_tag(dataset_name=..., as_of=<timestamp>, tag='<tag>')`로 태깅, 재현 조회는 `list_examples(dataset_name=..., as_of='<tag-or-timestamp>')` (content-SHA 조회 아님).
+- **외부 SHA stamping**: `sha_ref`는 LangSmith 내부 식별자가 아니라, redaction/anonymization을 거친 curated 스냅샷 바이트를 자체 해싱해 박는 **외부 무결성 스탬프**다(tombstone/anonymization 추적 앵커).
+- **이중인덱싱 규약**: 한 holdout 스냅샷 = (LangSmith `as_of`/`tag`) ↔ (외부 `sha_ref`) 1:1 매핑. eval/replay는 `as_of`로 데이터를 가져오고, 무결성·privacy 추적은 `sha_ref`로 검증.
+- §1.2의 'HoldoutDatasetRef SHA/ref' 문구는 **외부 스탬프 의미로 읽되, LangSmith 측 재현은 `as_of`/`tag`** 임을 명시한다.
+
+> 데이터셋 재현성(의미·사용 규약)=PLAN_11. ports.py `HoldoutDatasetRef` **필드 시그니처에 `as_of`/`tag` 좌표 추가** = PLAN_33/ports 소유(본 항목은 의미 정정만, 필드 추가는 위임). LangSmith retention/sink 운영=PLAN_29.
+
+### D. annotation queue / calibration feedback API 정정 + judge calibration `[C4]`
+
+judge calibration·disagreement·annotation queue routing은 PLAN_11이 소유한다(`JudgeCalibrationReport`). 검증된 API로 고정:
+
+- **annotation queue 생성**: `client.create_annotation_queue(name=..., description=..., rubric_instructions=..., rubric_items=[{'feedback_key':..., 'description':..., 'score_descriptions':..., 'value_descriptions':..., 'is_required':True}])`. `rubric_items[].feedback_key`는 A의 카테고리 키와 동일하게 정렬.
+- **`judge_disagreement_threshold` 초과 샘플 라우팅**: online 경로는 Run Rule `add_to_annotation_queue_id`(아래 F), offline 경로는 명시적으로 큐에 example 추가.
+- **judge calibration 골든셋(disagreement=bool 불일치율)**: judge 판정(go/no-go bool)과 SME 인간 라벨(bool) 간 **불일치율**이 `judge_disagreement_threshold`를 넘으면 calibration 부족 신호 → annotation queue 재라우팅 → SME 재라벨 → calibration set 갱신. disagreement는 **bool 판정 불일치율**이지 연속 점수 편차가 아니다(A의 go/no-go 일관). 골든셋은 capability 4개 × 5라벨=20 라벨 착수 → 운영 중 ~100 성장(기존 §2 Phase 2 "7. judge calibration 골든셋 경로"와 정합).
+- **SME 재라벨**: `client.create_feedback(run_id=..., key='<category>', score=..., comment=..., correction=<golden_seed>)`로 기록하고, **`feedback_source`는 typed 객체**(App/API/Model/AutoEval)로 지정(scalar `feedback_source_type` 문자열 **아님** — 검증됨). 자동 judge=AutoEval source, SME 재라벨=App/API source.
+- **기존 feedback 수정**: `client.create_feedback` 재생성/덮어쓰기 금지 → **PATCH `/api/v1/feedback/{id}`** (멱등·감사 보존, 정정만).
+- `JudgeCalibrationReport.annotation_queue_routing`이 위 큐/threshold 라우팅의 **설정 표면**이다.
+
+> judge calibration·disagreement threshold·annotation queue routing 정책=PLAN_11(`JudgeCalibrationReport`). Run Rule REST 배선 운영(sampling/retention)=PLAN_29(F cross-ref).
+
+### E. flywheel 파이프라인 명문화 (correction→Run Rule→명시 list_runs→create_example) `[C6]`
+
+실패→데이터셋 환류 플라이휠의 **메커니즘 SSOT**는 PLAN_11이 소유한다(기존 §2 Phase 1 "5. production trace → golden dataset flywheel"의 검증된 API 명문화):
+
+1. **correction 시드**: 낮은 카테고리 go/no-go(bool=Fail) 또는 `user_correction` 급증 시 `client.create_feedback(run_id=..., key='<category>', score=0, comment=<reason>, correction=<golden_corrected_output>)`로 golden seed를 남긴다.
+2. **online 라우팅(Run Rule, prefer_correction)**: Run Rule(`POST /api/v1/runs/rules`)에 `add_to_annotation_queue_id`(SME 검토) 또는 `add_to_dataset_id` + **`add_to_dataset_prefer_correction=True`** + `use_corrections_dataset` 설정. prefer_correction은 raw output 대신 SME correction을 dataset 정답으로 채택.
+3. **명시적 trace→dataset 승격(불변식)**: **'traces are not automatically datasets'** — 자동 변환 금지. SME 승인·redaction(`redaction_policy_ref`) 통과 후 **명시적으로** `client.list_runs(..., error=False)`로 후보를 골라 `client.create_dataset(...)` + `client.create_example(s)(...)`로 편입.
+4. **assertion gate**: 편입 직전 `test_evaluator`가 key+claim 단위 사전 검증을 통과해야 한다(`assertion_eval_passed=True`). 통과분만 `test/evals/golden/{capability}/`로.
+
+이 4단계가 **실패→데이터셋 환류 플라이휠의 SSOT**다. 3단계 게이트(SME 승인 ∧ redaction ∧ assertion) 모두 통과해야 편입되며, PLAN_33의 `FlywheelCandidate`(ports.py)가 이 3단계 플래그 + 거부 불변식을 계약화한다.
+
+> golden flywheel 메커니즘=PLAN_11. redaction/anonymization(`redaction_policy_ref`) 준수·Run Rule REST 배선 운영=PLAN_29(호출 파라미터만 박고 정책 위임). `FlywheelCandidate` 계약 형상=ports.py(PLAN_33 materialize).
+
+### F. online eval canary API 정정 `[C5]`
+
+online canary 승급/강등·rollback 결정은 PLAN_11이 소유한다(§2 Phase 4). 호출하는 API:
+
+- **online eval은 Python client 메서드가 없다** — Run Rule은 **REST(또는 Terraform)** 로만 생성: `POST /api/v1/runs/rules` body `{display_name, sampling_rate(필수), filter, evaluators[], code_evaluators[], add_to_dataset_id, add_to_annotation_queue_id, add_to_dataset_prefer_correction, use_corrections_dataset, group_by='thread_id', webhooks[], alerts[]}`.
+- online eval을 켜면 해당 trace가 **extended retention으로 자동 승급**(비용 발생) → sampling_rate를 보수화(정상 5% / 오류 100%, PLAN_29 §8 정렬).
+- **canary 강등 트리거 경보(Alert)**: `POST /v1/platform/alerts/{session_id}` body `{attribute∈{latency,error_count,feedback_score,run_latency,run_count,total_cost}, aggregation∈{avg,sum,pct}, window∈1-60min, action∈{pagerduty,webhook,dynatrace,slack}}`. 저eval은 `attribute='feedback_score'`, 고비용은 `attribute='total_cost'`.
+- **thread(=run trajectory) 단위 집계**: Run Rule `group_by='thread_id'`. join key — 동일 `thread_id`를 LangGraph checkpoint thread_id ↔ LangSmith thread key로 일치(`ObservabilityEnvelope` `trace_id`/`run_id` ↔ checkpoint_id+thread_id).
+
+> canary 승급/강등·rollback 결정=PLAN_11. Run Rule/Alert **REST 엔드포인트의 운영계약**(redaction/retention/배선)=PLAN_29(본 항목은 어떤 API를 호출하는지만 박고 sink 정책은 PLAN_29를 따른다).
+
+### G. HITL 최소화 — promotion이 HITL을 제거한다 `[C7]`
+
+HITL Gate는 **최소화 대상**(인간 리소스가 가장 비싼 게이트)이다. PLAN_11 promotion 파이프라인이 곧 'HITL 최소화'의 메커니즘이다:
+
+- **승급 = HITL 제거**: capability×tenant의 eval 신뢰도(필수 카테고리 go/no-go 안정 + Wilson 하한 충족 + 롤백 0)가 임계를 넘으면 `propose_autonomy_upgrade`로 자율도를 올리고, **그 결과로 해당 결정 경로의 HITL 체크포인트(interrupt 승인)를 제거/완화**한다. 자율도 상향의 실질 효과는 'judge/code gate가 인간 승인을 대체'하는 것.
+- **비가역·고위험만 HITL 잔류**: 승급 후에도 비가역·고위험 side-effect(외부 제출·환불·계약성 행위)는 HITL 유지(MutabilityTier T0/T3은 승급 불가, L4 거부 — 기존 §0/§2 Phase 2 규칙).
+- **자율도 ∝ 결정론**: 안쪽(L0 step)은 항상 결정론 code gate 필수, 바깥(L3)일수록 judge/HITL 허용. promotion은 'judge 신뢰도가 충분히 검증된 카테고리'에 한해 HITL→judge gate로 강등하고, judge가 흔들리면(`judge_disagreement_threshold` 초과) annotation queue로 HITL을 다시 끌어올린다(역방향 안전).
+- **역방향(강등)**: online canary에서 저eval/오류/고비용(F의 Alert) 감지 시 자동 강등(L3→L2) + 해당 경로 HITL 재활성. **HITL 최소화는 단조 감소가 아니라 eval 신뢰도에 비례하는 양방향 제어.**
+- HITL 제거/유지 경로는 `PromotionProposal.proposed_tier` ↔ capability별 HITL 정책 매핑으로 audit 가능(승인·강등 모두 audit 기록).
+
+> promotion/승강 워크플로=PLAN_11. HITL interrupt/resume 런타임 배선·상태머신=PLAN_27, kernel interrupt/resume 계약=ports.py. 본 항목은 정책 매핑만.
+
+### H. CI(L2) eval = `langsmith[pytest]` `[C8]`
+
+- CI(L2) eval은 **`langsmith[pytest]`** 플러그인 위에서 실행: `@pytest.mark.langsmith(output_keys=..., test_suite_name=..., cached_hosts=...)`.
+- 입출력/레퍼런스/피드백 로깅: `from langsmith import testing as t` → `t.log_inputs(...)`, `t.log_outputs(...)`, `t.log_reference_outputs(...)`, `t.log_feedback(key='<category>', score=<0|1>)`. judge 카테고리는 **`t.trace_feedback()`** 로 judge를 별도 child run으로 분리(maker≠checker 강제).
+- 단언 헬퍼: `expect(value).to_contain(...)`, `expect.edit_distance(...).to_be_less_than(...)`, `expect.embedding_distance(...)`.
+- CLI/병렬: `pytest --langsmith-output tests`, `pytest -n auto`. forked-PR dry-run은 `LANGSMITH_TEST_TRACKING=false`. env: `LANGSMITH_TEST_SUITE`/`LANGSMITH_EXPERIMENT`/`LANGSMITH_EXPERIMENT_METADATA`/`LANGSMITH_TEST_CACHE`. (⚠️ `LANGSMITH_TEST_CACHE`는 **L2 CI 테스트 hosts 캐시**이지 graph replay 캐시가 아니다 — 혼동 금지.)
+- regression suite는 `pytest -m regression`(머지 차단), capability suite는 `pytest -m capability`(비차단). cheap_grader는 결정론 code gate라 LLM 호출 없이 통과해야 한다.
+
+> CI 품질게이트(L2) eval **실행 방식**=PLAN_11(eval 메커니즘). readiness/머지차단 정책=PLAN_06(cross-ref). 마커 경로=TESTING.md(기존 `-m regression`/`-m capability` 재사용).
+
+### I. PLAN_11이 PLAN_33으로부터 위임받는 RED 스텁 (착수 의무)
+
+PLAN_33이 위임한 아래 RED 스텁을 GREEN으로 만드는 것은 **PLAN_11 본착수(Phase 1·flywheel)** 의 책임이다(테스트 경로·마커 등재는 TESTING.md 소유):
+
+| Phase | 테스트 경로 | 마커 | PLAN_11 책임 |
+|---|---|---|---|
+| Phase 1/flywheel | `test/integration/test_flywheel_promotion.py` | `integration, awaiting_impl('PLAN_33 P4 / PLAN_11 flywheel')` | ① 3단계 게이트(SME∧redaction∧assertion) 미통과 trace는 dataset 미편입 ② 편입 후 regression 일관통과 → `promote_to_regression()` 제안 (E의 flywheel 4단계 GREEN) |
+| Phase 1 | `test/unit/domain/test_flywheel_candidate.py` | — (non-awaiting sentinel) | `FlywheelCandidate` exact-field + `failure_signal` Literal + 3단계 게이트 불변식(미충족 시 `holdout_dataset_ref=None`) — ports.py P4 GREEN 시 상시 GREEN |
+| Phase 2 | `test/unit/domain/test_judge_verdict.py` | — (non-awaiting sentinel) | `JudgeVerdict` exact-field + `passed: bool`(연속값 거부) + `run_id`/`trace_id` NOT NULL — A의 go/no-go 출력형상을 코드로 강제 |
+
+- `JudgeVerdict`의 **연속값 거부 불변식**과 maker≠checker(judge가 maker와 다른 run_id)는 PLAN_33 `test/security/test_gate_placement.py`(`security, awaiting_impl('PLAN_33 P1')`)가 추가로 강제 — judge 출력형상(A)의 보안 회귀 센서다.
+- 계약 sentinel(`test_*_contract*.py`·`test_judge_verdict.py`·`test_flywheel_candidate.py`)은 ports.py 변경 즉시 회귀를 잡으므로 **마커 없이 상시 GREEN**으로 운영(`test/unit/domain/test_runtime_contracts.py`와 동일 패턴). 동작 테스트(`test_flywheel_promotion.py`)만 `awaiting_impl` + 출처 인자.
+
+> 테스트 경로·마커 정본=TESTING.md(PLAN_11은 위 매핑 제공, 등재는 TESTING.md 소유). 계약 *필드 형상*=ports.py(PLAN_33 materialize). PLAN_11은 **동작(flywheel·threshold·calibration·promotion)** 을 GREEN으로 만드는 책임을 진다.
+
+---
+*PLAN_11 PLAN_33 EDD×Loop 반영 · 2026-06-24*

@@ -1257,3 +1257,166 @@ Execution options:
 
 1. **Subagent-Driven (recommended)** — dispatch a fresh subagent per task, review between tasks, fast iteration.
 2. **Inline Execution** — execute tasks in this session using executing-plans, batch execution with checkpoints.
+
+---
+
+## PLAN_33 EDD×Loop 반영 (2026-06-24)
+
+> **성격(additive overlay 반영).** 본 섹션은 `docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md` §4.4(PLAN_27 change-set, CS-1~6)를 PLAN_27에 흡수한 것이다. PLAN_33은 **advisory가 아닌 thin overlay**(채택 시 owning PLAN에 흡수될 때 효력) — EDD×Loop의 정지·외부강제·L0 순수성·HITL 최소화 **메커니즘 배선은 본 문서(PLAN_27)가 소유**하고, PLAN_33은 사유 *계약*과 배치 *규칙*만 가리킨다. 기존 §0~§9는 변경하지 않았다(이 섹션은 순수 추가). 충돌 시 위계는 SPEC/TESTING > ports.py > PLAN_27 순(§0 문서 충돌 위계).
+
+### PLAN_27이 소유하는 메커니즘 의무 (EDD×Loop)
+
+PLAN_33 §0 위임표가 아래를 PLAN_27 소유로 라우팅한다: **런타임 상태머신·정지 강제 배선·budget ledger·interrupt resume 안전성·deterministic replay·HITL 발생 결정(authorize→decision.kind)**. PLAN_33은 *정지 사유의 계약 추가*와 *배치 규칙*만 가지며, 강제는 본 문서가 한다.
+
+| 영역 | PLAN_33 역할(계약/배치) | **PLAN_27 소유(메커니즘/배선)** |
+|---|---|---|
+| 무진전/오실레이션 정지 (갭①) | `TerminationReason` 사유 추가, 순수 도메인 감지 함수 `progress.detect_no_progress`(domain/services) | §4.2 전이표에 정지 사유 행 배선 + CAS terminal 전이 + `budget.py::evaluate_budget` 무진전/오실레이션 분기 |
+| interrupt resume 재실행 안전성 | "side-effect는 interrupt 뒤 + outbox idempotency" 배치 규칙 | interrupt/resume/outbox atomicity 실제 배선(Task 3·§4.3), `graph_resumes.resume_nonce` 1회 소비 |
+| deterministic replay | replay=재실행이라는 사실 명시 | model+seed+temperature 외부 핀 계약(Task 6 Step 4)·핀 불가 시 state/decision 비교 규칙 |
+| HITL 최소화 (R3/R4만) | "비가역·고위험만 interrupt" 배치 규칙 | `ToolPolicyGateway.authorize()`의 `decision.kind` 결정(§4.3)·budget/autonomy 한도 강제 |
+| budget ledger 진전 추적 | `max_no_progress_turns`·`max_repeated_tool_calls` knob 노출 제안 | `BudgetLedger`/`FailureEnvelope` 필드 확장·rollup 규칙(Task 7) |
+
+> 소유권 경계: eval 임계·judge calibration·promotion·golden flywheel 메커니즘은 **PLAN_11** 소유, LangSmith/OTel sink·redaction·Run Rule REST는 **PLAN_29** 소유, readiness 게이트는 **PLAN_06** 소유다. 본 문서는 그것들을 재정의하지 않고 참조만 한다.
+
+### CS-1 — 무진전/오실레이션 정지 조건 (NO_PROGRESS / STALLED)
+
+현재 정지 강제(`budget.py::evaluate_budget`)는 turn/step/token/cost/wall-clock 5종 한도만 본다. L1 정지 3중(반복/무진전/예산) 중 **무진전·오실레이션 축이 없다**. PLAN_27이 이를 **코드로 강제**한다(외부강제 원칙: 종료/안전은 런타임이 강제하지 프롬프트가 아니다 — SPEC §5.1).
+
+- **정지 사유 입력(계약, ports.py 단일 vocabulary)**: 순수 도메인 함수 `progress.detect_no_progress(history, *, max_repeats, oscillation_window)`가 산출하는 사유를 받는다.
+  - `NO_PROGRESS = "no_progress"` — 연속 N턴 동안 run state의 진전 서명(progress signature)이 동일하거나 도구 결과가 동일 에러로 반복.
+  - `STALLED = "stalled"` — 동일 `(tool_name, args_schema_hash, input_payload_ref)` 호출이 임계 이상 사이클로 반복(오실레이션).
+- **fingerprint 규약**: progress signature = `hash(run_state_projection_subset)` — model raw text 제외, 결정 가능한 상태 부분집합(도구선택·승인상태·step 카운터 등 구조화 필드)만. raw text 비교 금지(replay는 캐시 재생이 아니라 노드 재실행이므로 — §5 정정표). 구체 필드 목록은 PLAN_01 P4 Kernel 스켈레톤 착수 시 확정(반영맵 §8 Q11).
+- **budget ledger 확장(PLAN_27 소유 유지)**: `BudgetUsage`에 진전 추적 필드 추가, `evaluate_budget`에 분기 추가, 미배선 `TimeoutPolicy.idle_timeout_ms` 배선.
+
+```text
+progress signature = hash(run_state_projection_subset)  # 결정 가능한 상태 부분집합만
+rules (evaluate_budget 확장):
+  - if idle_timeout_ms and elapsed_since_last_progress_ms >= idle_timeout_ms: TIMED_OUT  # 스트리밍/IO hang
+  - if no_progress_turns >= max_no_progress_turns:            NO_PROGRESS
+  - if repeated_tool_signature_count >= max_repeated_tool_calls: STALLED
+```
+
+- **RuntimeControlKnobs 신규 knob(단일 PR 동기화 대상)**: `max_no_progress_turns: int = 0`(0=무제한), `max_repeated_tool_calls: int = 0`.
+- **maker≠checker**: 무진전/오실레이션 판정은 maker(agent loop) **외부**의 결정론적 ledger 함수가 수행한다(self-judge 금지).
+- **LangGraph recursion_limit과 별개**: `recursion_limit`(GraphRecursionError)은 graph 슈퍼스텝 상한일 뿐 의미적 무진전을 모른다. NO_PROGRESS/STALLED는 우리 도메인 enum이며 외부 의존 0이다.
+
+> ⚠️ **미해결 충돌 — TerminationReason 1종 vs 2종 (반영맵 §8 Q1, 최우선).** PLAN_33 §3.4 본 draft는 `NO_PROGRESS` **1종**(오실레이션 흡수)을 제안하나, ports.py·PLAN_27·SPEC draft는 `NO_PROGRESS`+`STALLED` **2종**을 제안한다. **ports.py가 단일 vocabulary 권위**이므로 본 문서는 2종을 기준안으로 기록하되, 단일화 결정 시 STALLED는 NO_PROGRESS의 detail/failure_subreason으로 흡수한다. **결정 주체 = PLAN_27 정지 강제 설계자.** 확정 시 ports.py·`§4.2 전이표`·`test/unit/domain/test_runtime_contracts.py` exact-value 단언·SPEC failure_subreason을 **한 PR로 동기화**한다(HARNESS_PROTOCOL §5).
+
+### CS-2 — interrupt 노드 resume 재실행 안전성 (side-effect 배치 + outbox)
+
+**라이브 검증된 불변식**: `interrupt()` + `Command(resume=)`로 재개하면 interrupt를 포함한 노드는 **resume 시 처음부터 재실행**된다. interrupt 호출 *앞*의 모든 side-effect는 resume마다 중복 실행된다.
+
+명문 규칙(런타임 계약, 외부강제):
+
+1. **L0 step 순수성**: plan→execute→verify의 L0 step 본문은 외부 부수효과 0. 외부 쓰기는 L0 안에서 직접 일어나지 않는다.
+2. **side-effect는 interrupt 뒤에만**: 모든 외부 쓰기(notify/commit/driver write)는 `interrupt()` 호출 **뒤** 분기에서만. interrupt 앞은 멱등 재실행 가능한 순수 준비(envelope 생성·preview 산출·`approval_request` staging)만.
+3. **idempotency-guard = outbox**: 실제 외부 발송은 `outbox` 행(§7.1 `UNIQUE(tenant_id, idempotency_key)` + `UNIQUE(approval_request_id)`)으로만. resume 재실행해도 outbox insert는 unique 제약으로 1회만. `graph_resumes.resume_nonce`가 재진입을 1회로 제한.
+4. **§4.2 Rules 보강(추가 명문)**: *"Side-effects MUST NOT precede the interrupt within a node; all external writes are gated by an outbox row whose uniqueness key (idempotency_key / approval_request_id) makes resume re-execution a no-op."*
+
+- **status 권위(혼용 금지)**: `status=interrupted` 마커는 LangGraph Server 전용이므로, OSS in-process에서는 `graph_runs.status='waiting_approval'`이 권위다.
+- **trace 유지 위임**: HITL resume 동안 동일 trace 유지(`tracing_context(parent=...)`)는 **PLAN_29** 책임. 본 문서는 동일 `thread_id`/`run_id`를 join key로 보존하는 것만 보장한다(§4.6 PLAN_29 Observability Boundary와 정합).
+
+### CS-3 — deterministic replay = 재실행 → model+seed+temp 외부 핀
+
+**라이브 검증**: replay는 저장된 출력 재생이 아니라 **노드 재실행**(`get_state_history`/`get_state`/`update_state`로 특정 checkpoint부터 re-execute; 캐시 재생 아님). 모델 호출이 끼면 버전만 핀해도 출력이 비결정적이다. → Task 6 Step 4 "deterministic replay rule"을 아래로 보강한다(기존 version pin 규칙에 sampling envelope 핀 추가).
+
+```text
+Replay re-executes nodes from a checkpoint; it does NOT replay cached outputs.
+Therefore deterministic replay of any node that issues a model call additionally
+REQUIRES pinning the sampling envelope on ModelRequest/RuntimeIdentity:
+  - model_name (이미 RuntimeIdentity.model_name 존재)
+  - seed
+  - temperature (and top_p if used)
+If seed/temperature are not pinnable for the provider, the run is NOT byte-deterministic;
+replay/eval comparison MUST then compare state/decision categories
+(예: 승인여부·도구선택·TerminationReason) — NOT raw model text.
+```
+
+- **ports.py 영향(단일 PR 동기화 후보, 반영맵 §8 Q12)**: `ModelRequest`에 `seed: int | None`, `temperature: float | None`(또는 `sampling_ref: str`) 핀 가능 필드 추가 검토. provider별 seed 지원 편차로 `PolicySnapshot`이 핀 가능 여부를 알아야 할 수 있다.
+- **eval 경계(소유권)**: "핀 불가 시 raw text 아닌 state/decision 카테고리 비교"는 L2 golden 비교 *방식*에 대한 런타임 제약 명시일 뿐, eval 비교 로직·임계값·judge는 **PLAN_11** 소유다. LangSmith `LANGSMITH_TEST_CACHE`(L2 CI 테스트 hosts 캐시)는 graph replay와 별개다(혼동 금지 — §5 정정표).
+
+### CS-4 — HITL 최소화 배치 규칙 (비가역·고위험만 interrupt)
+
+HITL Gate(인간)는 **최소화 대상**(리소스 최대). interrupt는 비가역·고위험 외부 부수효과에만 건다. *발생 결정*(authorize→`decision.kind`)은 §4.3 `ToolPolicyGateway`가 소유한다(본 문서). "eval 신뢰도↑→promotion 승급→HITL 점진 제거"의 **메커니즘은 PLAN_11** 소유이고, 여기서는 *배치 규칙*만 명문화한다.
+
+```text
+reversibility(envelope) × action_risk_tier → decision.kind
+  - R0/R1 read/context (가역, 부수효과 0)              -> EXECUTE_SYNC (HITL 금지)
+  - R2 가역 쓰기(인앱 알림 등, 되돌리기 가능)            -> EXECUTE_SYNC 또는 자동(autonomy_limits 내) — HITL 금지가 기본
+  - R3/R4 비가역·외부 발송(카카오 알림톡·결제·공유)     -> STAGE_AND_INTERRUPT / ENQUEUE_OUTBOX_AFTER_APPROVAL (HITL 필수)
+  - platform_service_account auth_type 의 R3+           -> HITL 의무(RuntimeIdentity.auth_type 재사용)
+```
+
+- **불변식**: HITL은 "LLM이 불확실해서"가 아니라 "효과가 비가역이라서" 건다. 가역 액션의 불확실성은 HITL이 아니라 (a) 결정론 Code Gate 또는 (b) LLM-as-Judge go/no-go(PLAN_11)로 처리한다.
+- **PLAN_31 정합(중복 아님)**: Task 1 §4.2 T11-F2(`hitl_approval_timeout_ms`·worker slot 반납·sweeper)는 "interrupt를 건 *뒤*" 처리이고, 본 CS-4는 "interrupt를 걸지 *말지*"의 배치 — 상호보완이다.
+- **reversibility 판정 소스(미결, 반영맵 §8 Q13)**: `ToolCallEnvelope`에 `reversible: bool`을 추가할지 vs `PolicySnapshot`의 `ActionRiskTier`→reversibility 도출할지. 후자가 단일 출처지만 R2 비가역 케이스가 존재할 수 있어 착수 시 확정.
+
+### CS-5 — BudgetLedger / FailureEnvelope에 무진전·오실레이션 분류 (Task 7 Step 3 보강)
+
+**`FailureEnvelope.failure_class` 확장**:
+
+```python
+failure_class: Literal[
+    "provider_error", "tool_error", "policy_denied", "timeout",
+    "budget_exhausted", "version_unavailable",
+    "no_progress", "stalled",   # PLAN_33 합성: L1 무진전/오실레이션 정지
+]
+```
+
+- **재시도 금지 정합**: `RetryPolicy.retry_on`(기본 `('provider_error','timeout')`)에는 `no_progress`/`stalled`를 **넣지 않는다** — 무진전/오실레이션은 재시도로 은폐하면 안 되는 결정적 정지다(기존 RetryPolicy docstring "transient만 재시도" 정합).
+
+**`BudgetLedger` 진전 추적 필드 추가**(Task 7 Step 3 dataclass에 병합):
+
+```python
+@dataclass
+class BudgetLedger:
+    run_id: str
+    max_turns: int
+    step_budget: int
+    token_budget: int
+    wall_clock_deadline: datetime
+    per_tool_timeout_ms: int
+    max_no_progress_turns: int = 0      # 0=무제한
+    max_repeated_tool_calls: int = 0    # 0=무제한 (오실레이션 상한)
+```
+
+- **rollup 규칙**: child subagent가 NO_PROGRESS/STALLED로 정지하면 parent ledger에 `failure_class='no_progress'|'stalled'`로 rollup되며, parent의 무진전 카운터와 **합산되지 않는다**(child 정지는 `termination_candidate`로만 상신).
+
+### CS-6 — 무진전/오실레이션 RED 테스트 + self-check 확장 (PLAN_27의 RED 의무)
+
+PLAN_33이 PLAN_27으로 위임한 RED 스텁을 GREEN으로 만드는 것은 **본 문서의 구현 의무**다. 대상 파일은 §3 Target File Map 소유분이다.
+
+- **`test/integration/test_runtime_state_machine.py`** (Task 1 RED stub 보강, `awaiting_impl` 유지) — 아래 케이스를 GREEN으로 만드는 책임:
+  - `test_no_progress_detection_terminates_run` / `test_no_progress_terminates_run_before_budget_exhausted` — 동일 progress signature가 `max_no_progress_turns` 연속이면 `BUDGET_EXHAUSTED` 전에 `NO_PROGRESS`로 CAS 정지(헛도는 루프 외부강제).
+  - `test_oscillating_tool_calls_terminate_as_stalled` — 동일 `(tool_name, args_schema_hash, input_payload_ref)` A→B→A→B 반복이 `max_repeated_tool_calls`를 넘으면 `STALLED`로 정지.
+
+  ```python
+  def test_no_progress_terminates_run_before_budget_exhausted():
+      """동일 progress signature가 max_no_progress_turns 연속이면
+      BUDGET_EXHAUSTED 전에 NO_PROGRESS로 정지해야 한다(헛도는 루프 외부강제)."""
+      raise NotImplementedError("evaluate_budget must emit NO_PROGRESS on stalled progress signature")
+
+
+  def test_oscillating_tool_calls_terminate_as_stalled():
+      """동일 (tool_name,args_schema_hash,input_payload_ref) A->B->A->B 반복이
+      max_repeated_tool_calls를 넘으면 STALLED로 정지해야 한다."""
+      raise NotImplementedError("evaluate_budget must emit STALLED on oscillation")
+  ```
+
+- **`test/security/test_gate_placement_runtime.py`** (PLAN_33 P1 게이트 배치의 런타임 강제 — PLAN_27 소유 강제 지점) — interrupt/`decision.kind` 배치 규칙(CS-4)의 런타임 강제를 GREEN으로 만드는 책임: R3/R4 비가역만 `STAGE_AND_INTERRUPT`/`ENQUEUE_OUTBOX_AFTER_APPROVAL`로 가고, R0/R1/R2 가역은 HITL 금지. (게이트 *분류* 계약은 ports.py `GateType`/`EnforcementMode` 소유, *런타임 배선*은 PLAN_27.)
+
+- **`test/unit/domain/test_runtime_contracts.py`** (Task 9 Step 2 self-check 확장, 마커 없이 상시 GREEN sentinel) — exact-field/exact-value 검증 확장:
+  - `TerminationReason`에 `NO_PROGRESS`/`STALLED` 존재(2종 기준안, Q1 확정 시 동기화).
+  - `FailureEnvelope.failure_class`에 `no_progress`/`stalled` 존재.
+  - `RuntimeControlKnobs`/`BudgetLedger`에 `max_no_progress_turns`·`max_repeated_tool_calls` 존재.
+
+> **TESTING.md 영향(편집은 TESTING.md 소유)**: 위 RED 케이스는 기존 "durable runtime state machine → `test/integration/test_runtime_state_machine.py`" 행 아래에 포함되며 신규 행 추가는 불필요하다. `test/security/test_gate_placement_runtime.py`만 신규 매핑 행이 필요할 수 있다. 실제 TESTING.md 편집은 TESTING.md 소유자가 별도 처리한다(본 문서는 의무 명시만).
+
+### 검증된 LangSmith API 정합 (참조 — 운영 배선은 PLAN_29 소유)
+
+본 섹션이 인용하는 LangSmith 사실은 반영맵 §5 정정표의 검증된 표기만 사용한다(추측 금지). PLAN_27 관련 사실:
+
+- **replay = 노드 재실행**(`get_state_history`/`get_state`/`update_state`), 저장 출력 캐시 재생 아님 → model+seed+temperature 핀 필요, 불가 시 state/decision 카테고리 비교.
+- **`LANGSMITH_TEST_CACHE`는 L2 CI 테스트 hosts 캐시**로 graph replay와 별개(혼동 금지).
+- HITL resume 중 trace 유지 `tracing_context(parent=...)`·Run Rule(`POST /api/v1/runs/rules`, Python client 메서드 없음)·Alert(`POST /v1/platform/alerts/{session_id}`)는 **PLAN_29** 소유 — 본 문서는 join key(`thread_id`/`run_id`)만 보존한다.
+- 정확한 버전 핀(`langsmith>=0.7.13` 등)은 착수 시 context7 MCP/공식 docs로 라이브 재검증(반영맵 §8 Q14, AGENTS.md `docs_link_only` 정책).
