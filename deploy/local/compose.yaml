@@ -1,10 +1,29 @@
-# 로컬 개발용 지식 플레인 DB (PG16 + pgvector + Apache AGE).
-# 운영(PLAN_34 A.12)은 GCE self-host — 이 compose는 로컬 전용.
+# 로컬 개발 스택 — api(FastAPI) + 지식 플레인 DB(PG16+pgvector+AGE).
+# web(Next.js)은 앱 구현 후 추가(PLAN_34: web·api 분리 컨테이너).
+# 운영(PLAN_34 A.12)은 Cloud Run(api)·Cloud Run Job(ingest)·GCE(kp-db) — 이 compose는 로컬 전용.
 # 기동:  docker compose -f deploy/local/compose.yaml up -d --build
-# 연결:  KP_DATABASE_URL=postgresql://kp:kp@localhost:5432/kp  (.env.local)
+# api:   http://localhost:8080/healthz  ·  http://localhost:8080/readyz
+# kp-db: KP_DATABASE_URL=postgresql://kp:kp@localhost:5432/kp  (.env.local)
 # 중지:  docker compose -f deploy/local/compose.yaml down       (데이터 유지)
 #        docker compose -f deploy/local/compose.yaml down -v    (데이터 삭제)
 services:
+  api:
+    build:
+      context: ../..                 # 컨텍스트=repo 루트 (소스 COPY 위해)
+      dockerfile: deploy/api/Dockerfile
+    image: storeos/api:dev
+    container_name: storeos-api
+    environment:
+      APP_ENV: dev
+    env_file:
+      - path: ../../.env.local       # 시크릿/연결값. 없으면 무시(기본값으로 기동)
+        required: false
+    ports:
+      - "8080:8080"
+    depends_on:
+      kp-db:
+        condition: service_healthy
+
   kp-db:
     build:
       context: ./kp-db

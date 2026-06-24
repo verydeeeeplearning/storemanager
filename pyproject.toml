@@ -3,9 +3,15 @@ name = "naega-store-manager"
 version = "0.1.0"
 description = "내 가게 매니저 (Store OS) — 백엔드 Agent Kernel 테스트 하네스 (LangGraph + deepagents)"
 requires-python = ">=3.12"
+# api 컨테이너(PLAN_34 A.2) HTTP 표면 런타임 의존성. 나머지(langgraph/deepagents/supabase 등)는
+# 해당 어댑터 구현 착수 시 추가한다(PLAN_01 §2.1).
+dependencies = [
+    "fastapi>=0.135",
+    "uvicorn[standard]>=0.34",
+]
 
-# NOTE: 런타임 의존성(langgraph/deepagents/fastapi/supabase 등)은 src/ 구현 착수 시 추가한다(PLAN_01 §2.1).
-#       현재는 테스트 하네스만 — RED 스텁은 awaiting_impl 마커로 skip되어 green.
+[tool.uv]
+package = false   # 가상 프로젝트(deps만 잠금). 코드는 컨테이너에서 COPY + cwd 경로로 import.
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
