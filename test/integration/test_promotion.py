@@ -1,21 +1,38 @@
-"""Capability eval promotion loop.
+"""Capability eval promotion loop."""
 
-PLAN: PLAN_06 Phase 4 · SPEC §15
-수용 기준:
-  - capability eval → propose_autonomy_upgrade → admin 승인 → autonomy_set
-  - Tier 0은 L4 거부, 테넌트별 격리
-  - 승급 임계는 통계 하한(Wilson) 보수화
-
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
-"""
 import pytest
+from src.domain.services.release_gates import QualityMetrics, propose_autonomy_upgrade
 
-pytestmark = [
-    pytest.mark.integration,
-    pytest.mark.awaiting_impl("PLAN_06 Phase 4 · SPEC §15"),
-]
+pytestmark = [pytest.mark.integration]
+
+
+def _good_metrics() -> QualityMetrics:
+    return QualityMetrics(
+        task_success_rate=0.9,
+        critical_failures=0,
+        citation_failure_rate=0.01,
+        user_correction_rate=0.05,
+        baseline_user_correction_rate=0.05,
+        fallback_degraded_rate=0.02,
+    )
 
 
 def test_eval_to_autonomy_promotion_loop():
-    # TODO(GREEN): eval→propose→approve→set; Tier0 L4 거부
-    raise AssertionError("RED 스텁 — PLAN_06 Phase 4 · SPEC §15 구현 후 활성")
+    assert propose_autonomy_upgrade(
+        metrics=_good_metrics(),
+        proposed_tier="L3",
+        mutability_tier="T2",
+        admin_approved=False,
+    ) == {"decision": "await_approval", "reason": "admin_required"}
+    assert propose_autonomy_upgrade(
+        metrics=_good_metrics(),
+        proposed_tier="L3",
+        mutability_tier="T2",
+        admin_approved=True,
+    ) == {"decision": "allow", "reason": "approved"}
+    assert propose_autonomy_upgrade(
+        metrics=_good_metrics(),
+        proposed_tier="L4",
+        mutability_tier="T0",
+        admin_approved=True,
+    ) == {"decision": "block", "reason": "t0_l4_forbidden"}

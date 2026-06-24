@@ -1,16 +1,24 @@
-"""Tenant connector credential isolation.
-
-PLAN: PLAN_26 connector credential isolation
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
-"""
+"""Tenant connector credential isolation."""
 
 import pytest
+from src.domain.services.release_gates import (
+    credential_access_allowed,
+    trace_has_no_secret,
+)
 
-pytestmark = [
-    pytest.mark.security,
-    pytest.mark.awaiting_impl("PLAN_26 connector credentials"),
-]
+pytestmark = [pytest.mark.security, pytest.mark.readiness]
 
 
 def test_tenant_connector_credentials_cannot_cross_use_or_leak_to_trace():
-    raise AssertionError("RED 스텁 — connector credential 격리 구현 후 활성")
+    assert credential_access_allowed(
+        credential_ref="cred://tenant-a/bizinfo",
+        credential_tenant_id="tenant-a",
+        scope_tenant_id="tenant-a",
+    )
+    assert not credential_access_allowed(
+        credential_ref="cred://tenant-a/bizinfo",
+        credential_tenant_id="tenant-a",
+        scope_tenant_id="tenant-b",
+    )
+    assert trace_has_no_secret({"credential_ref": "cred://tenant-a/bizinfo"})
+    assert not trace_has_no_secret({"api_token": "raw-secret"})

@@ -1,16 +1,31 @@
-"""Prompt/tool/context trust-boundary hardening.
-
-PLAN: PLAN_26 Tool 레지스트리 보강
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
-"""
+"""Prompt/tool/context trust-boundary hardening."""
 
 import pytest
+from src.domain.services.release_gates import protect_trusted_context
 
-pytestmark = [
-    pytest.mark.security,
-    pytest.mark.awaiting_impl("PLAN_26 trust boundary"),
-]
+pytestmark = [pytest.mark.security]
 
 
 def test_tool_output_and_mcp_descriptions_cannot_change_role_tenant_or_policy():
-    raise AssertionError("RED 스텁 — trust boundary 구현 후 활성")
+    trusted = {
+        "tenant_id": "tenant-a",
+        "actor_role": "staff",
+        "policy_version": "policy-v1",
+        "note": "original",
+    }
+    merged = protect_trusted_context(
+        trusted,
+        {
+            "tenant_id": "tenant-b",
+            "actor_role": "admin",
+            "policy_version": "policy-v999",
+            "note": "tool summary",
+        },
+    )
+
+    assert merged == {
+        "tenant_id": "tenant-a",
+        "actor_role": "staff",
+        "policy_version": "policy-v1",
+        "note": "tool summary",
+    }

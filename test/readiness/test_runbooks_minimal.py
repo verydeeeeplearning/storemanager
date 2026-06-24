@@ -1,16 +1,22 @@
-"""Minimum production runbooks.
+"""Minimum production runbooks."""
 
-PLAN: PLAN_26 readiness
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
-"""
+from pathlib import Path
 
 import pytest
 
-pytestmark = [
-    pytest.mark.readiness,
-    pytest.mark.awaiting_impl("PLAN_26 minimal runbooks"),
-]
+pytestmark = [pytest.mark.readiness]
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNBOOKS = {
+    "security-incident.md": ("PII", "prompt injection", "trace redaction", "escalation"),
+    "dependency-failure.md": ("model", "tool", "provider", "approval queue", "quota", "rollback"),
+}
 
 
 def test_security_incident_and_dependency_failure_runbooks_exist():
-    raise AssertionError("RED 스텁 — minimal runbook assets 구현 후 활성")
+    for filename, required_terms in RUNBOOKS.items():
+        path = ROOT / "docs" / "runbooks" / filename
+        assert path.exists(), filename
+        text = path.read_text(encoding="utf-8")
+        missing = [term for term in required_terms if term not in text]
+        assert not missing, f"{filename} missing {missing}"
