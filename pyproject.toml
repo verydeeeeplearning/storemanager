@@ -22,6 +22,11 @@ markers = [
     "integration: 인프라 통합 (RLS·checkpointer·outbox·OKF)",
     "e2e_loop: capability 전체 운영 루프 (Sense→Orient→Decide→Act→Learn)",
     "readiness: 출시 게이트 (SPEC §18, PLAN_06 Phase 6)",
+    # PLAN_33 EDD×Loop — 게이트 종류·eval suite 분리 (test/evals/)
+    "cheap_grader: 결정론 code-based grader (CI 차단, PLAN_33 P1)",
+    "llm_judge: LLM-as-Judge go/no-go+사유 (preview/prod, PLAN_33 P1)",
+    "capability: capability eval suite — '오를 언덕'(비차단 트렌드, PLAN_11)",
+    "regression: 회귀 eval suite — backslide 방지(머지 차단, PLAN_11)",
 ]
 
 [tool.ruff]
