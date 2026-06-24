@@ -64,7 +64,8 @@
 | Q4 AGE 가용성 | **AGE GO** — graph=Apache AGE 채택(Neo4j 기각). 단 **self-host PG16(운영 Supabase와 분리된 전용 DB)** 에서 구동(Supabase managed/Cloud SQL은 AGE 미지원) | **PLAN_34 D34-9·A.12**. ⚠ AGE 실설치/`create_graph` 동작은 **P0 confirmation gate**(설계는 GO 고정) |
 | R4 배포(MinerU·임베딩 호스팅) | **인입=Cloud Run Job(비동기, outbox 트리거)**, MinerU `backend=pipeline`(CPU 시작·GPU 옵션, 완전 로컬). **임베딩·rerank=서울 in-VPC 관리형 엔드포인트**(self-host HTTP 또는 Vertex AI asia-northeast3, 2026-06-25 개정), VLM=ModelGateway. 통제 밖 egress 0. KP DB=self-host PG16+AGE+pgvector | **PLAN_34 D34-10·A.12** |
 | KP 저장 토폴로지 | **4스토어(KV·Vector·Graph·DocStatus) 단일 PG 공존**, 운영 DB와 별개. 격리=테넌트 workspace + 앱레벨 fail-closed | PLAN_34 A.12·§1.4 |
-| 임베딩·rerank 배치 | **서울 in-VPC 관리형 엔드포인트**(self-host KURE/ko-reranker HTTP **또는** Vertex AI `asia-northeast3`), ModelGateway 경유. in-process 호스팅 제거. **통제 밖(국외·3rd party) egress 0 유지**(in-region·DPA·no-retention). ⚠ 임베딩 모델·dim 색인 전 동결(관리형은 버전 핀), 한국어 품질 P1 A/B | §1.2·§4·PLAN_34 A.12 |
+| 임베딩·rerank 배치 (목표) | **서울 in-VPC 관리형 엔드포인트**(self-host KURE/ko-reranker HTTP **또는** Vertex AI `asia-northeast3`), ModelGateway 경유. **통제 밖(국외·3rd party) egress 0 유지**(in-region·DPA·no-retention). ⚠ 임베딩 모델·dim 색인 전 동결(관리형은 버전 핀), 한국어 품질 P1 A/B | §1.2·§4·PLAN_34 A.12 |
+| 임베딩 **1차(MVP/개발)** | **OpenAI 임베딩 API**(`text-embedding-3-*`) 잠정 사용(사용자 결정 2026-06-25). ⚠⚠ **국외이전(문서 원문→미국 OpenAI)** — **게이트: 실매장 PII 인입 전 ⓐin-VPC 엔드포인트 전환 OR ⓑW0.4 국외이전 동의 확보**. dim≠목표모델이면 전환 시 **전체 재임베딩**. rerank는 1차 비활성(LightRAG rerank off) 또는 추후 in-VPC. | §4 단계적 적용·`.env` `OPENAI_API_KEY` |
 
 **🔵 Phase 2 연기**: Q1(LightRAG Server 전환) · Q3(본사↔지점 공유 scope).
 
@@ -208,6 +209,8 @@ class KnowledgeIngestionPort(Protocol):
 | **업로드 권한·남용(#8)** | **업로드 = store_mgr+ 강제**(`authorize_tool_for_role commit`, staff 거부), 다매장은 store_scope 한정. per-tenant rate limit/quota, max bytes, 악성 스캔, audit(uploader_actor_id) |
 | stale/폐지 법령 | `review_status=stale`/`ttl_days` 필터 → 검색 제외 |
 | PII 민감도 | `sensitivity` + ModelGateway redaction(외부 호출 전) — at-rest는 위 별도 통제 |
+
+> **단계적 적용 (egress 정책, 2026-06-25)**: 목표 불변식은 "통제 밖(국외·3rd party) egress 0"(임베딩·rerank=서울 in-VPC). 단 **1차(MVP/개발)는 임베딩에 OpenAI API(`text-embedding-3-*`)를 잠정 사용**한다(사용자 결정). 이는 문서 원문의 **국외이전**이므로 **명시적 게이트**를 둔다: **실매장 PII 인입 전 ⓐin-VPC 엔드포인트 전환 OR ⓑW0.4 국외이전 동의 확보** 중 하나가 완료돼야 prod 데이터가 흐른다. dim이 목표 모델과 다르면 전환 시 전체 재임베딩(R3). rerank는 1차 비활성(off) 가능. §8 egress 테스트는 **현재 활성 provider가 정책(1차=openai 허용 / 운영=in-VPC only)에 맞는지**를 assert한다.
 
 ---
 
