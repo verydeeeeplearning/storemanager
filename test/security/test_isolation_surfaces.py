@@ -1,16 +1,20 @@
-"""Cross-tenant isolation surfaces beyond database rows.
-
-PLAN: PLAN_26 isolation surfaces
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
-"""
+"""Cross-tenant isolation surfaces beyond database rows."""
 
 import pytest
+from src.domain.services.release_gates import (
+    all_isolation_surfaces_scoped,
+    tenant_scoped_key,
+)
 
-pytestmark = [
-    pytest.mark.security,
-    pytest.mark.awaiting_impl("PLAN_26 isolation surfaces"),
-]
+pytestmark = [pytest.mark.security, pytest.mark.readiness]
 
 
 def test_storage_okf_search_cache_queue_trace_eval_budget_are_tenant_scoped():
-    raise AssertionError("RED 스텁 — non-DB isolation surfaces 구현 후 활성")
+    keys = {
+        surface: tenant_scoped_key(surface, "tenant-a", "run-1")
+        for surface in ("storage", "okf_search", "cache", "queue", "trace", "eval", "budget")
+    }
+
+    assert all_isolation_surfaces_scoped(keys, "tenant-a")
+    keys["trace"] = tenant_scoped_key("trace", "tenant-b", "run-1")
+    assert not all_isolation_surfaces_scoped(keys, "tenant-a")

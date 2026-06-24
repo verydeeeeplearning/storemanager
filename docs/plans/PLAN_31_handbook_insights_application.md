@@ -351,7 +351,7 @@ PLAN_31을 작성한 직후 같은 날 실행으로 Tier 0 계약 + Tier 1/2 문
 ### 8.3 적용 규칙
 - **8.1**은 M1 전에 `ports.py`에 추가 + `test/unit/domain/test_runtime_contracts.py`에 exact-field/Literal 검증(Tier 0와 동일 방식). domain 순수성(stdlib only) 유지.
 - **8.2**는 해당 PLAN에서 어휘/필드를 확정한 뒤 같은 방식으로 materialize. 확정 전까지는 PLAN의 'proposed'로 둔다.
-- 모든 추가는 finding-ID 역참조. SPEC 계약 코드블록(injection_policy·auth_type·notify category)도 같은 시점에 ports.py와 동기화한다(현재 note-only — §5.3 참조).
+- 모든 추가는 finding-ID 역참조. SPEC 계약 코드블록(injection_policy·auth_type·notify category 포함)은 ports.py와 동기화 완료(2026-06-25). 이후 포트 변경은 동일 PR에서 SPEC 코드블록까지 함께 갱신한다.
 
 ---
 

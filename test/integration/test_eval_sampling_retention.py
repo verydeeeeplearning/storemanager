@@ -1,16 +1,14 @@
-"""Eval sampling and trace retention policy.
-
-PLAN: PLAN_26 observability/readiness
-상태: RED 스텁 — awaiting_impl 마커로 자동 skip. src/ 구현(GREEN) 시 마커 제거 후 본문 채움.
-"""
+"""Eval sampling and trace retention policy."""
 
 import pytest
+from src.domain.services.release_gates import retain_eval_sample
 
-pytestmark = [
-    pytest.mark.integration,
-    pytest.mark.awaiting_impl("PLAN_26 eval sampling retention"),
-]
+pytestmark = [pytest.mark.integration, pytest.mark.readiness]
 
 
 def test_errors_high_cost_and_low_eval_are_retained_while_normal_runs_are_sampled():
-    raise AssertionError("RED 스텁 — eval sampling retention 구현 후 활성")
+    assert retain_eval_sample(errored=True, cost_krw=10, eval_score=0.99, sample_bucket=9)
+    assert retain_eval_sample(errored=False, cost_krw=1_200, eval_score=0.99, sample_bucket=9)
+    assert retain_eval_sample(errored=False, cost_krw=10, eval_score=0.5, sample_bucket=9)
+    assert retain_eval_sample(errored=False, cost_krw=10, eval_score=0.99, sample_bucket=0)
+    assert not retain_eval_sample(errored=False, cost_krw=10, eval_score=0.99, sample_bucket=9)

@@ -27,7 +27,7 @@
 ## 구현 실행: 상태 & 다음 작업 (Execution — Status & Next Action)
 > **백엔드 구현 착수 전 필독.** AGENT는 이 섹션 → `docs/plans/PLAN_00_index.md`(레지스터) → `docs/plans/PLAN_25_phase1_wbs.md`(WBS) 순으로 읽어 "지금 무엇을 할지"를 결정한다.
 
-**현재 상태**: Phase 1 **mid-flight**. 기반·드라이버·일부 capability(PLAN_01·02·03·04)는 실행계약 GREEN, 나머지 capability·크로스커팅은 진행중. **정확한 활성 상태의 정본은 `PLAN_00_index.md §1.1 Active Plan Registry`(`implementation_status` 열)** 다(여기에 숫자를 박지 않아 stale을 방지한다). `test/`의 `@pytest.mark.awaiting_impl` RED 스텁이 남은 실행 spec이며, 이를 GREEN으로 바꾸는 것이 구현이다(현황: `pytest -m awaiting_impl --collect-only`). ⚠️ **`pytest`가 전부 통과해도 완료가 아니다** — `awaiting_impl`은 자동 skip되므로 남은 RED를 반드시 확인한다.
+**현재 상태**: Phase 1 **mid-flight**. 기반·드라이버·MVP capability seam·크로스커팅 readiness/security/observability·PLAN_34 로컬 배포-readiness 계약의 활성 실행계약은 GREEN이다. **정확한 활성 상태의 정본은 `PLAN_00_index.md §1.1 Active Plan Registry`(`implementation_status` 열)** 다(여기에 숫자를 박지 않아 stale을 방지한다). `test/`의 `@pytest.mark.awaiting_impl` RED 스텁이 남으면 그것이 다음 실행 spec이다. 2026-06-25 기준 `pytest -m awaiting_impl --collect-only`는 수집 테스트 0개(활성 RED 0)를 반환한다. ⚠️ **`pytest`가 전부 통과해도 완료가 아니다** — future/backlog와 운영 실어댑터·사람 사인오프는 별도 확인한다.
 
 **다음 작업을 찾는 절차(결정론적)**:
 1. `PLAN_00_index.md §1.1 Active Plan Registry` → `gate_status=Blocking` 행의 `blocking_gate`/`next_action`에서 **현재 차단 게이트**를 확인.
@@ -36,9 +36,19 @@
 4. 남은 RED는 `pytest -m awaiting_impl`로 확인. 구현 시 마커를 제거하며 GREEN 전환.
 
 **현재 진입점(요약 — 정본 순서는 `PLAN_25` 상단 `▶ 다음 실행 작업`)**:
-- **Sprint 0 (M1 선결)**: `PLAN_31 §8 Tier 0.5 잔여 계약`을 `ports.py`에 반영 + 계약테스트 → 포트 계약 동결.
-- **P0 게이트**: `PLAN_27` Tasks 1–5 (Durable Runtime State Machine → ToolPolicyGateway → Approval/Outbox atomicity → ModelGateway/PolicySnapshot → C5 RLS) = capability 착수 blocking gate.
-- **W1 Foundation**(`PLAN_01`): W1.1 포트계약 → W1.2 RLS/State → W1.3 Identity → **W1.4 Kernel 스켈레톤(graph·checkpointer·HITL resume)** → W1.5 Write-path/RBAC → W1.6 Outbox → W1.7 OKF.
+- **완료된 선결**: Sprint 0 포트 계약 동결, `PLAN_27` Tasks 0–7 계약/센서, `PLAN_01`·`PLAN_02` 기반, MVP 4개 capability seam, `PLAN_28` readiness manifest baseline/self-check, `PLAN_29` observability/readiness entries, `PLAN_06` active security/privacy/eval/quality gates.
+- **현재 차례**: 활성 `awaiting_impl` RED는 0개다. 다음은 실 어댑터/composition-root 배선과 운영 배포값 확정이며, 아래 사람 개입 항목이 확정되기 전에는 fake/contract seam까지만 진행한다.
+- **남은 구현 묶음**: `PLAN_32` OKF Knowledge Plane 실어댑터, 실 Supabase/LangGraph/POS/Kakao/LangSmith adapter 배선, PLAN_34 Cloud Run/Scheduler/CI 실제 rollout. `PLAN_08`–`PLAN_23`은 Phase 2 future/backlog라 현재 Phase 1 완료 게이트로 세지 않는다.
+- **계획 문서 범위**: 계획 문서는 번호상 `PLAN_34`까지 존재한다. "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
+
+**사람 개입 필요(작업 전 확인)**:
+- `PLAN_00` C4 final pricing number/founder sign-off.
+- `PLAN_25` W0.4 개인정보보호법 입력: 직원 동의, 목적 제한, retention/redaction 정책.
+- `PLAN_25` W0.5 노무/세무 검토: employee/headcount 제외, Phase 2 MON-01 착수 전 법무 확인.
+- `PLAN_25` W0.6 인프라/시크릿 결정: Supabase region, LangSmith hosted/self-host/off, API keys, RBAC/project naming, trace-off 운영값.
+- `PLAN_32` P0 AGE GO/NO-GO 및 Q4 AGE/embedding/D3/D12 결정.
+- `PLAN_34` 배포 사인오프: Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, auto-deploy/prod-preview 정책.
+- `PLAN_25` W8/W13 파일럿 현장 확인: 3개 매장/청춘로 커피 피드백과 출시 판단.
 
 **빌드 순서**: PLAN_01 → PLAN_02 → (PLAN_03·04·05·05B 병렬) → PLAN_06(상시·출시게이트). dev-day·critical path·마일스톤(M1~M6)은 `PLAN_25`.
 
@@ -69,7 +79,7 @@
 ## 테스트 자산 위치
 - 웹: 테스트 `e2e/tests/*.spec.ts`, 계획서 `e2e/specs/*.md`, 픽스처 `e2e/fixtures/*`, 스모크 `e2e/selftest/*`.
 - 백엔드: `test/{unit,integration,security,e2e,readiness}/`, 계약(contract-first) `src/domain/interfaces/ports.py`, 페이크 `test/fakes.py`, 픽스처 `test/conftest.py`.
-- ⚠️ 백엔드 테스트는 현재 `@pytest.mark.awaiting_impl` (RED 스텁) — `src/` 구현이 생기면 마커를 제거하며 GREEN으로 전환(플랜의 RED→GREEN 단계).
+- ⚠️ 백엔드 활성 RED 스텁은 2026-06-25 기준 0개다. 신규/미래 workstream이 `@pytest.mark.awaiting_impl`을 추가하면 `src/` 구현과 동시에 마커를 제거하며 GREEN으로 전환한다(플랜의 RED→GREEN 단계).
 - 에이전트 역할: planner / generator / healer (`.claude/agents/`).
 - 스킬: playwright-cli, trace-debug, e2e-debug, flaky-prevention (`.claude/skills/`).
 - **에이전트 설정 동기화(불변식)**: `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **동일한 계층 구조와 내용을 미러**해야 Claude Code·Codex 양쪽에서 동일하게 동작한다. 즉 `.codex/prompts/` 트리 = `.claude/` 트리 — 같은 하위 디렉터리(`agents/`·`commands/`·`skills/<name>/SKILL.md`)에 같은 상대경로·같은 내용으로 둔다(flat 금지). 한쪽을 추가/수정/삭제하면 다른 쪽도 **같은 경로로** 반영한다. 단일 출처 지침은 CLAUDE.md(→ `@AGENTS.md`)로 두 에이전트가 공유한다. **이 미러 불변식은 `test/harness/test_harness_selfcheck.py`의 미러 센서가 코드로 강제한다**(트리 parity + 바이트 동일; 발산 시 CI 머지 차단).
