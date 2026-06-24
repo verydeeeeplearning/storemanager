@@ -12,7 +12,7 @@
 | 성격 | 기존 계획을 대체하지 않는 **배포 토폴로지 grounding overlay**. 런타임 메커니즘 미소유 |
 | 규약 | 전역 CLAUDE.md Feature Planning & TDD Protocol + Clean Architecture + `HARNESS_PROTOCOL.md` |
 
-> **핵심 판단**: PLAN_26~29는 *런타임 행동 계약*(durable run state machine, gateway, snapshot, trace sink)을 정의하지만, 그 계약이 **어떤 컨테이너·호스트·구동 메커니즘으로 물리 배포되는지**는 어느 문서도 소유하지 않는다. PLAN_34는 그 공백 — Docker·Cloud Run/Scheduler·Supabase·`/tick`·health/drain·DB-as-queue·CI/CD(Discord)·secrets injection — 만 소유한다. 런타임 메커니즘은 PLAN_27, control-plane vocab은 PLAN_28, sink는 PLAN_29, privacy/readiness는 PLAN_06, Phase 2 tenant ops는 PLAN_08이 계속 소유한다.
+> **핵심 판단**: PLAN_26~29는 *런타임 행동 계약*(durable run state machine, gateway, snapshot, trace sink)을 정의하지만, 그 계약이 **어떤 컨테이너·호스트·구동 메커니즘으로 물리 배포되는지**는 어느 문서도 소유하지 않는다. PLAN_34는 그 공백 — Docker·Cloud Run/Scheduler·Supabase·`/tick`·health/drain·DB-as-queue·CI/CD(Discord)·secrets injection **+ 지식 플레인(OKF/RAG-Anything) 배포 토폴로지** — 만 소유한다. 런타임 메커니즘은 PLAN_27, control-plane vocab은 PLAN_28, sink는 PLAN_29, privacy/readiness는 PLAN_06, Phase 2 tenant ops는 PLAN_08, **지식 플레인의 어댑터/검색/인입 *메커니즘*은 PLAN_32**가 계속 소유한다(PLAN_34는 그 *물리 배선*만).
 
 ---
 
@@ -26,8 +26,9 @@
 | 구동 메커니즘 | Graph Driver(asyncio) + **Cloud Scheduler → `/tick`** 으로 자율·주기 루프 구동 (scale-to-zero 유지) |
 | 큐 | **DB-as-queue** (`run queue` 테이블 + `FOR UPDATE SKIP LOCKED`) — 브로커 없이 claim 멱등 |
 | 가용성 | liveness/readiness 분리, node 경계 graceful drain, rolling 배포 |
-| 배포 대상 | Cloud Run(`web`·`api`) + Cloud Scheduler + Supabase(managed Postgres) |
+| 배포 대상 | Cloud Run(`web`·`api`) + Cloud Scheduler + Supabase(managed Postgres) **+ 지식 플레인 DB(self-host PG16+AGE+pgvector) + Ingest Job(Cloud Run Job)** |
 | 시크릿 | 런타임 주입(이미지 비-bake), `service_role` 배포 레벨 격리 |
+| 지식 플레인 배포 | OKF/RAG-Anything **물리 배선**: self-host PG+AGE+pgvector(운영 DB와 분리)·인입 worker compute·egress-0 VPC·모델 호스팅 배치. *어댑터/검색/격리 메커니즘은 PLAN_32 소유* (§2.6·A.12) |
 | CI/CD | uv 빌드·테스트 게이트 파이프라인 + Discord 알림(webhook) + 배포 게이트 |
 
 ### 0.2 PLAN_34가 위임하는 것 (mechanism 미소유)
@@ -39,6 +40,7 @@
 | PLAN_29 | LangSmith/OTel sink 토폴로지, `ObservabilityEnvelope`, retention/redaction 운영 |
 | PLAN_06 | PII data classification, trace redaction substance, cost model, autonomy guardrails, readiness threshold |
 | PLAN_08 | Phase 2 tenant quota, full control plane, KEDA/canary 자동화 |
+| PLAN_32 | OKF/RAG-Anything **어댑터·검색·인입·테넌트격리 메커니즘**(OKFPort, LightRAG 배선, 4스토어 lifecycle, egress-0 모델 콜백, citation). PLAN_34는 그 *물리 배포 토폴로지*만(A.12) |
 | SPEC / `ports.py` | 계약 권위(행동·시그니처). PLAN_34는 *배선*만, 계약 *정의*는 안 함 |
 
 > 충돌 시 위 위임 대상이 이긴다(`HARNESS_PROTOCOL.md §0` Store OS wins). PLAN_34는 advisory가 아니라 *배포 실현*이지만, 계약을 재정의하지 않는다.
@@ -55,6 +57,8 @@
 | D34-6 | **환경 = prod 단일 + PR preview** — 2개 매장 파일럿. staging은 트래픽 증가 시 도입(§8) | Phase 4·§8 |
 | D34-7 | **prod 배포 = 자동(gate 통과 시 main→prod)** — 창업자 선택. 게이트 + `/readyz` smoke + graceful drain이 리스크 완충 | Phase 5·A.9 |
 | D34-8 | **checkpoint 테넌트 격리 = RLS 엄격** — checkpoint 테이블도 RLS 적용(thread_id 스코프 아님). LangGraph 호환은 A.11 검증 | §3.6·PLAN_27 T5·A.11 |
+| D34-9 | **지식 플레인 graph store = self-host PG16 + Apache AGE + pgvector (AGE GO)** — 운영 Supabase DB와 **분리된 전용 DB**. Cloud SQL은 AGE 미지원 → GCE VM/컨테이너 self-host, 직접연결(5432, session mode). LightRAG 4스토어(KV·Vector·Graph·DocStatus) 단일 PG 공존. workspace 앱레벨 격리(fail-closed, PLAN_32 D3). ⚠ AGE 실설치 검증은 P0 confirmation gate로 잔존(설계는 GO 고정) | A.12·PLAN_32 §1.3·§1.4 |
+| D34-10 | **지식 플레인 인입 = Cloud Run Job(비동기, outbox 트리거)** — MinerU `backend=pipeline`(CPU 시작·GPU 옵션, 완전 로컬). **임베딩·rerank = 서울 in-VPC 관리형 엔드포인트**(self-host HTTP 또는 Vertex AI asia-northeast3, ModelGateway 경유, 2026-06-25), VLM=ModelGateway. scale-to-zero api와 분리, **통제 밖 egress 0(in-region·DPA·VPC connector)**. 읽기/검색은 api in-process OKFPort | A.12·PLAN_32 §1.2·§1.5·PLAN_27 T6 |
 
 ---
 
@@ -417,13 +421,16 @@ SIGTERM
 ```
 
 ### A.8 Cloud Run + Scheduler 설정 스케치 (Phase 4 — D34-2)
+> **확정값(2026-06-25)**: GCP compute region=**asia-northeast3(서울)**, 데이터 region=Supabase **ap-northeast-2(서울)** — 둘 다 서울이나 클라우드가 달라 이름 상이. prod 자동배포 창업자 확정(D34-7). Discord notify-only 확정(D34-4). Scheduler 인증=전용 SA OIDC. env 변수명은 루트 `.env.example`(시크릿 값은 env/secret manager 전용).
 ```text
-region          : Supabase ap-northeast-2(서울) — PIPA 정합 (D34-5)
-env             : prod 단일 + PR preview (D34-6) · deploy=gate 통과 시 자동 (D34-7)
+gcp region      : asia-northeast3(서울) — Cloud Run/Scheduler compute (2026-06-25 확정)
+data region     : Supabase ap-northeast-2(서울) — PII at-rest, PIPA 정합 (D34-5)
+env             : prod 단일 + PR preview (D34-6) · deploy=gate 통과 시 자동 ✅확정 (D34-7)
 run service api : min-instances=0, concurrency=N, --set-secrets(런타임 주입), SA=api-sa
 run service web : min-instances=0
-scheduler 'tick': every 1m, OIDC(api-sa-invoker) → POST https://api.../tick
+scheduler 'tick': every 1m, OIDC(scheduler-invoker SA, roles/run.invoker) → POST https://api.../tick
 service_role    : 전용 SA(system-sa)만; api-sa 는 anon+JWT(RLS) 경로 (PLAN_27 T5/§3.6)
+notify          : DISCORD_WEBHOOK_URL(notify-only, D34-4) — 빌드/배포/장애 + HITL 딥링크
 ```
 
 ### A.9 CI/CD 파이프라인 스켈레톤 + Discord (Phase 5)
@@ -473,6 +480,55 @@ jobs:
 | Cloud Run CPU 할당 | `/tick`은 **요청 *중*** 실행 → CPU 요청-스코프로 충분. freeze 우려는 응답 후 work에만 → flush를 tick 반환 전 강제(§4.5). **always-allocated 불필요**(비용↓) | 응답 후 async work 추가 시 재검토 |
 | recursion_limit ↔ step_budget | `recursion_limit`=invoke당 super-step 상한(`GraphRecursionError`). → **per-tick 상한**. run 전체 `step_budget`(PLAN_26)은 tick 누적 카운터로 별도 강제 | run 누적 카운터를 run_queue/state 중 어디 둘지 확정 |
 | ports.py RunQueuePort | `run_queue` claim은 checkpointer/outbox와 별 표면 → **신규 포트 후보**(RunQueuePort: claim/mark_done/mark_waiting/reclaim) | 신규 시 단일 PR 동기화(ports.py+계약테스트+TESTING) |
+
+### A.12 지식 플레인(OKF / RAG-Anything) 배포 토폴로지 (D34-9·D34-10 — 2026-06-25 확정)
+
+> PLAN_34는 *물리 배선*만 소유. 어댑터·검색·인입·격리 *메커니즘*은 **PLAN_32**(§0.2 위임). 이 섹션은 PLAN_32가 요구하는 인프라 footprint를 배포 토폴로지로 흡수한다(이전엔 PLAN_34에 미반영 → 본 절로 reconcile).
+
+```text
+                        ┌─────────────────────────────────────────────┐
+  사장님 ─업로드─▶ api (Cloud Run, scale 0..N) ─읽기/검색(in-process OKFPort, async D5-A)
+                        │  업로드 검증(타입·크기·악성·중복) → outbox(PLAN_27 T6)
+                        ▼
+                  Ingest Job (Cloud Run Job, 비동기)            ── egress-0 (VPC connector)
+                  · MinerU backend=pipeline (CPU 시작, GPU는 처리량 필요 시 전환, D7 — 완전 로컬)
+                  · 임베딩·rerank = 서울 in-VPC 엔드포인트(self-host 또는 Vertex asia-northeast3, ModelGateway 경유)
+                  · VLM 캡션 = ModelGateway. 통제 밖(국외·3rd party) egress 0
+                  · ephemeral working_dir → 처리 후 삭제 (at-rest PII, PLAN_32 §4)
+                        │ (4스토어 write)
+                        ▼
+   ┌──────────────────────────────────────────────────────────────────────────┐
+   │  지식 플레인 DB = self-host PG16 (GCE VM/컨테이너, 운영 Supabase와 분리)        │
+   │   + Apache AGE   (graph)        ← 직접연결 5432 session mode (AGE 요구)        │
+   │   + pgvector     (vector, confirmed)                                          │
+   │   + KV / DocStatus                                                            │
+   │   격리: 테넌트별 workspace + 어댑터 앱레벨 강제(fail-closed, PLAN_32 D3)        │
+   │        law_common(global) + tenant:{id}. workspace 미지정/빈값=거부            │
+   └──────────────────────────────────────────────────────────────────────────┘
+
+  운영 state(Store OS) = Supabase managed PG (RLS 보호) — 지식 플레인 DB와 별개.
+  ※ LightRAG 테이블은 Store OS RLS 자동적용 불가(PLAN_32 §1.4) → 별도 DB + 앱레벨 격리가 정합.
+```
+
+**왜 분리 self-host인가** (PLAN_32 §1.3 R2 근거):
+- Supabase managed는 `CREATE EXTENSION age` 미허용 가능성 高 + AGE는 session GUC(`search_path=ag_catalog`)가 필요해 transaction pooler(6543)·`TenantScope` GUC와 충돌. Cloud SQL도 AGE 미지원.
+- LightRAG 4스토어는 GUC-RLS 훅 미노출 → 운영 DB에 섞으면 RLS 보장 깨짐. **별도 DB로 분리하면 운영 RLS 무결성 유지 + AGE 자유 사용.**
+
+**배포 파라미터 스케치** (Phase 4 확장 — gcloud):
+```text
+kp-db        : GCE VM (또는 컨테이너) PG16 + AGE + pgvector, region=asia-northeast3, 직결 5432
+               백업: PITR/스냅샷(self-managed). 접근: api·ingest만(VPC 내부, 공개 IP 없음)
+ingest-job   : Cloud Run Job, --set-secrets, VPC connector(egress-0), CPU(초기)·GPU(옵션)
+               트리거: outbox/run_queue due → job 실행 (PLAN_27 T6 async)
+embed/rerank : 서울 in-VPC 관리형 엔드포인트(self-host KURE/ko-reranker HTTP 또는 Vertex AI asia-northeast3),
+               ModelGateway 경유. in-region·DPA·no-retention. 모델·dim 색인 전 동결(R3, 관리형은 버전 핀 필수)
+networking   : api/ingest ↔ kp-db ↔ embedding 전부 in-VPC. 외부 model egress 0 (5경로 차단, PLAN_32 §4)
+secrets      : KP_DATABASE_URL·임베딩/parser 설정 = 런타임 주입(이미지 비-bake)
+```
+
+> ⚠ **잔여(P0 confirmation, 설계는 GO 고정)**: ① AGE 실설치/`create_graph` 동작 실측 ② `POSTGRES_WORKSPACE` 동적 주입 vs 테넌트별 인스턴스 풀 확정(PLAN_32 D3) ③ raganything/lightrag 버전 핀(P0 lockfile) ④ MinerU CPU 처리량 측정 후 GPU 전환 시점. 메커니즘 상세는 PLAN_32 P0~P1.
+>
+> ⚠ **임베딩 1차(MVP)=OpenAI API 잠정**(사용자 결정 2026-06-25): in-VPC 엔드포인트는 *목표*이고, 1차는 OpenAI `text-embedding-3-*`를 쓴다. **국외이전 게이트**: 실매장 PII 인입 전 in-VPC 전환 OR W0.4 국외이전 동의 완료(PLAN_32 §4 단계적 적용). 전환 시 dim 상이하면 전체 재임베딩.
 
 ---
 
