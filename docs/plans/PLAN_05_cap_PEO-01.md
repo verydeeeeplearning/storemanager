@@ -2,7 +2,7 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: Accepted · Awaiting Impl · Blocked until PLAN_27/28 gates · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
+**Status**: Accepted · **Impl Complete (전 Phase GREEN, seam)** · **Started**: 2026-06-14 · **Last Updated**: 2026-06-24
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반·룰), PLAN_02(notify)
 **SPEC**: §8.2 (PEO-01) · **MVP**(페인포인트 1위 인력관리) · C2 확정: 포함
 
@@ -25,13 +25,13 @@
 직원 가용시간·피크타임·매장 규칙(OKF)을 입력받아 **근로기준법 제약(주52h·휴게·연속근무·야간)을 충족하는 스케줄 draft 생성** → 충돌 자동 감지 → 1-click 확정(L2) → 직원 모바일웹 공유. 인력 부족 시 대체 인력 추천 + 미충족 슬롯 명시.
 
 ### 0.2 Success Criteria
-- [ ] 생성 스케줄 **근로기준법 위반 0건** (`MUST`, 제약 룰엔진 결정적) — SPEC §8.2
-- [ ] 충돌(중복 배정·휴게 미준수) 자동 감지·경고
-- [ ] 확정 전 사람 승인 필수(**기본 L1 의견제공**, 확정 L2), cross-tenant 스케줄 누출 0
-- [ ] **직원별 가중치·선호도 입력 → 생성 알고리즘 동적 조정**(현장제약 수용) — 회의 D5
-- [ ] **직원 본인 동의 등록 + 제3자 임의 입력 차단**(개인정보보호법) — 회의 D6
-- [ ] 인력 부족 시 미충족 슬롯 명시 + 대체 추천
-- [ ] 제약 위반 시 LLM 추정으로 대체 금지(룰엔진 실패 → 사람 입력 요청) — SPEC §14.2
+- [x] 생성 스케줄 **근로기준법 위반 0건** (`MUST`, 제약 룰엔진 결정적) — SPEC §8.2
+- [x] 충돌(중복 배정·휴게 미준수) 자동 감지·경고
+- [x] 확정 전 사람 승인 필수(**기본 L1 의견제공**, 확정 L2), cross-tenant 스케줄 누출 0
+- [x] **직원별 가중치·선호도 입력 → 생성 알고리즘 동적 조정**(현장제약 수용) — 회의 D5
+- [x] **직원 본인 동의 등록 + 제3자 임의 입력 차단**(개인정보보호법) — 회의 D6
+- [x] 인력 부족 시 미충족 슬롯 명시 + 대체 추천
+- [x] 제약 위반 시 LLM 추정으로 대체 금지(룰엔진 실패 → 사람 입력 요청) — SPEC §14.2
 
 ---
 
@@ -141,12 +141,19 @@
 Rollback: 자동 생성 비활성 → 수동 스케줄 입력 + 제약 체크만(L1).
 
 ## 6. Progress Tracking
-- P1 제약룰:0% P2 입력:0% P3 생성:0% P4 확정:0% P5 Learn/E2E:0% · **Overall 0%**
+- P1 제약룰:100% P2 입력:100% P3 생성:100% P4 확정:100% P5 Learn/E2E:100% · **Overall 100% (seam GREEN)**
+
+구현 산출물(seam — fake adapter 검증, 실 어댑터는 composition root):
+- 도메인: `src/domain/entities/shift.py`(Shift·StaffProfile·Availability·StaffPreference·StaffingDemand·StaffRegistration·제약/충돌 VO) · `src/domain/services/labor_constraints.py`(결정적 룰엔진, 단일 캡슐화) · `src/domain/errors`(InsufficientInputError·ConsentRequired·ThirdPartyDataRejected)
+- use case: `register_staff`·`collect_scheduling_input`·`generate_schedule`·`confirm_schedule`·`improve_scheduling`
+- 테스트(50): `test/unit/peo/test_{labor_constraints,conflict}.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` · `test/security/test_staff_consent.py` · `test/e2e/test_peo01_loop.py`
 
 ## 7. Notes
 - 제약 *체크*(MVP)와 급여 *계산*(PEO-02, 후속) 경계 명확.
 - 제약 룰도 2-레이어: 코드+한도테이블 / 법제처 근거.
 - 회의 반영(2026-06-17): 효율(AI 최적해) vs 현장(생계상 더 많은 시간 요구)의 gap을 **가중치·선호도 + L1 의견제공**으로 흡수. 직원 동의·제3자 금지는 PLAN_06 PII 매트릭스와 정합.
+- **적대적 검증(2026-06-24, 4렌즈 워크플로)에서 거짓 0(위반 누락) 4건 발견·수정**: ① 주52h/연소자 주35h가 ISO 월요일주에 고정 → **임의 연속 7일 슬라이딩 윈도우**(주 정의 무가정, zero false-negative)로 교체; ② 자정 넘는 교대 실근로를 **점유 캘린더 날짜별 분해**(`_worked_by_date`)로 올바른 날·주 귀속; ③ `generate_schedule` 중복배정 미검출 → 채택 시 시간겹침 가드 + `detect_conflicts` 결선(draft.conflicts) + confirm 게이트 추가; ④ 연속근무(주휴일)가 시작일만 세던 것 → 점유 전 날짜 union. 회귀 RED 추가(주경계 66h·overnight 연속·중복배정·연소자 주한도 격리).
+- 잔여(비-blocking, seam): 실 `shifts`/`staff` DB 어댑터·마이그레이션, POS 피크 연동(Phase 2), 카카오 발송(R3, Phase 2)은 composition root.
 
 ---
 *내 가게 매니저 · PLAN_05 PEO-01 · 2026-06-14*
