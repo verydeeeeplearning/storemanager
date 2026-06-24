@@ -1,0 +1,28 @@
+# 로컬 개발용 지식 플레인 DB (PG16 + pgvector + Apache AGE).
+# 운영(PLAN_34 A.12)은 GCE self-host — 이 compose는 로컬 전용.
+# 기동:  docker compose -f deploy/local/compose.yaml up -d --build
+# 연결:  KP_DATABASE_URL=postgresql://kp:kp@localhost:5432/kp  (.env.local)
+# 중지:  docker compose -f deploy/local/compose.yaml down       (데이터 유지)
+#        docker compose -f deploy/local/compose.yaml down -v    (데이터 삭제)
+services:
+  kp-db:
+    build:
+      context: ./kp-db
+    image: storeos/kp-db:pg16-age-pgvector
+    container_name: storeos-kp-db
+    environment:
+      POSTGRES_USER: kp
+      POSTGRES_PASSWORD: kp        # 로컬 전용 비밀번호. 운영은 Secret Manager 주입
+      POSTGRES_DB: kp
+    ports:
+      - "5432:5432"                # AGE는 session mode 직접연결 필요 (pooler 금지)
+    volumes:
+      - kp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kp -d kp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  kp_pgdata:
