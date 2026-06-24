@@ -849,3 +849,17 @@ class Clock(Protocol):
 @runtime_checkable
 class IdGen(Protocol):
     def new(self) -> str: ...
+
+
+# LAB-01(노무) 자격 필요 행위 위임 경계 (PLAN_36 §7.4). 도메인 타입 placeholder.
+LaborerHandoff = Any
+HandoffResult = Any
+
+
+@runtime_checkable
+class LaborerOutsourcingPort(Protocol):
+    """노무사 아웃소싱 핸드오프 — 자격·법적책임 필요 행위(신고 제출·분쟁·근로자성 판단)의
+    단일 위임 경계. AI는 계산/초안만 수행하고, 제출/판단은 이 포트로 위임한다.
+    R4 자동제출 금지: LaborFilingDraft는 직접 제출되지 않고 반드시 handoff를 거친다."""
+
+    def handoff(self, request: LaborerHandoff) -> HandoffResult: ...
