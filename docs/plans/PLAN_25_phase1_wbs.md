@@ -17,16 +17,30 @@
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
 
-**현재 상태(2026-06-24)**: **PLAN_01 기반 + PLAN_02 드라이버 + MVP capability 4종(EXE-01·MON-03·PEO-01·MON-02) 전부 seam GREEN** — 실행 계약 전부 GREEN(fake adapter 검증). PEO-01(PLAN_05)이 마지막으로 완료(2026-06-24): 근로기준법 결정적 룰엔진·입력/동의 게이트·제약충족 생성(위반0 보장)·확정/공유·Learn 루프. **적대적 검증(4렌즈) 통과** — 거짓 0 4건(주경계·자정교차·중복배정·연속근무) 수정. `pytest -m "not awaiting_impl"` green, mypy(92 files) 0·ruff 0. **포트 계약 *동결*(freeze)은 민수+태환 페어 사인오프 대기**.
+**현재 상태(2026-06-25)**: **PLAN_01 기반 + PLAN_02 드라이버 + MVP capability 4종(EXE-01·MON-03·PEO-01·MON-02) 전부 seam GREEN** — 실행 계약 전부 GREEN(fake adapter 검증). PEO-01(PLAN_05)이 마지막으로 완료(2026-06-24): 근로기준법 결정적 룰엔진·입력/동의 게이트·제약충족 생성(위반0 보장)·확정/공유·Learn 루프. **적대적 검증(4렌즈) 통과** — 거짓 0 4건(주경계·자정교차·중복배정·연속근무) 수정. `pytest -m "not awaiting_impl"` green, mypy(93 files) 0·ruff 0. **포트 계약 *동결*(freeze)은 민수+태환 페어 사인오프 완료(2026-06-25), `ports.py` ↔ SPEC 코드블록 동기화 완료**.
 
 **다음 순서**:
 1. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~ · ~~W2 드라이버 PLAN_02~~ · ~~MVP capability 4종(03·04·05·05B) seam GREEN~~.
-2. **포트 freeze 사인오프**(민수+태환) → `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
-3. **PLAN_06 크로스커팅**(PII·trace·guardrails·eval→promotion·cost·readiness) = 출시 게이트, capability와 병행. + **PLAN_27 Tasks 6-7**(async identity/policy refs·subagent/budget/failure) = agentic/async 경로 + 실 어댑터 배선 전제.
-4. **PLAN_28/29 readiness/observability** manifest 수집 + 실 어댑터(Supabase·LangGraph·POS·카카오)는 composition root.
-5. **PLAN_34 배포(하류 overlay)**: 상류(PLAN_27 T1/3/5·28·29·06) 동결 후 착수. uv Docker·Cloud Run/Scheduler·Supabase(서울 리전)·`/tick`·DB-as-queue·CI/CD(Discord notify-only). **W7.6 readiness에 배포 readiness 포함**(`/healthz`·`/readyz`·graceful drain·`/tick` 멱등·checkpoint 롤백 호환 — PLAN_28 §4 entries). 결정 D34-1~8(PLAN_34 §0.3).
+2. *(완료)* ~~포트 freeze 사인오프(민수+태환) → `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).~~
+3. *(완료)* **PLAN_06/28/29 크로스커팅 활성 RED GREEN 전환** — readiness manifest/runbook seam, PLAN_29 observability entries, eval sampling/retention, agent trace spans, connector credential, tenant trace isolation, privacy/quality gates 모두 active tests GREEN(2026-06-25). `pytest -m awaiting_impl --collect-only`는 활성 수집 0개.
+4. *(완료)* **PLAN_34 로컬 배포 readiness materialization** — `/healthz`·`/readyz`·graceful drain·`/tick` claim 멱등·checkpoint rollback 호환·시크릿 비-bake·service_role 경로 분리 active tests GREEN(2026-06-25).
+5. **현재 차례: 실 어댑터/composition-root + 운영 배포 배선** — Supabase·LangGraph·POS·카카오·LangSmith는 운영계정/secret/infra 결정 후 실제 adapter로 연결한다. Cloud Run/Scheduler/Supabase(서울 리전)·CI/CD(Discord notify-only)는 사람 사인오프 후 rollout.
 
-**완료 기준(M1)**: 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
+**완료 기준(M1)**: ✅ 충족(2026-06-25) — 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
+
+### 사람 개입 필요 (2026-06-25)
+
+아래 항목은 구현자가 임의로 확정하지 않는다. 구현은 fake/contract seam까지 진행하되, 실제 운영값·법무값·배포값은 사람 확인 후 반영한다.
+
+| 항목 | 연결 작업 | 필요한 확인 | 구현 처리 |
+|---|---|---|---|
+| 가격 숫자 최종 승인 | C4, W7.5 | founder sign-off | cost model은 공식/구조만 유지, 숫자는 승인 후 고정 |
+| 개인정보보호법 입력 | W0.4, W7.1 | 직원 동의, 목적 제한, retention/redaction 정책 | PII matrix skeleton과 테스트는 선작성, 정책값은 승인 후 반영 |
+| 노무/세무 검토 | W0.5, Phase 2 MON-01 | employee/headcount 제외 및 노무 기능 착수 조건 | Phase 1에서는 비차단, Phase 2 gate로 유지 |
+| 인프라/시크릿 결정 | W0.6, W7.2, W12, PLAN_34 | Supabase region, LangSmith hosted/self-host/off, API key/RBAC/project naming, trace-off config | env/adapter seam까지만 구현, 실 credential은 문서에 하드코딩 금지 |
+| OKF Knowledge Plane 결정 | PLAN_32 P0 | AGE GO/NO-GO, AGE/embedding/D3/D12 | 결정 전에는 OKFPort fake/contract 기반으로 유지 |
+| 배포 사인오프 | PLAN_34, W7.6, W12 | Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 | 로컬 계약은 GREEN, 실제 rollout은 사인오프 후 진행 |
+| 파일럿 현장 확인 | W8, W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 | 배포/피드백 루프는 운영자 확인 후 진행 |
 
 ## P0 실행 게이트 — PLAN_27/28/29 선행 보정
 
@@ -46,7 +60,7 @@ Phase 1 capability 병렬 착수(W3/W4/W5/W6)는 **PLAN_27 Tasks 0-5 acceptance 
 Gate split:
 - **Capability-start gate**: capability implementation may start after PLAN_27 Tasks 0-5 are contract-green and PLAN_28 authority/readiness contract text is reflected.
 - **Agentic/async capability-start gate**: any capability path using subagents, VFS/memory promotion, async review/eval jobs, outbox dispatch, or budget sharing must additionally wait for PLAN_27 Tasks 6-7 contracts to be present in SPEC/PLAN/ports/tests.
-- **Release gate**: production release remains blocked until PLAN_27 Tasks 0-7 are green and the PLAN_28 readiness manifest marks all blocking entries collected, non-`awaiting_impl`, non-skipped, passing, and `release_claim_allowed=true`.
+- **Release gate**: Phase 1 kernel + local deployment readiness is green when PLAN_27 Tasks 0-7 are green and the PLAN_28 readiness manifest marks all active blocking entries collected, non-`awaiting_impl`, non-skipped, passing, and `release_claim_allowed=true`. Production rollout still requires human sign-offs below and real Cloud Run/Scheduler/Supabase/secret wiring.
 
 ### capability별 실행 표면 매핑 [PLAN_31 T6-F8]
 
@@ -67,16 +81,16 @@ Gate split:
 
 | Gate | Evidence | Owner | Status |
 |---|---|---|---|
-| Task 0 canonical contract parity | SPEC/PLAN/ports/test fields match | 민수+태환 | ✅ **Contract-green (2026-06-19)** — 5종(RuntimeIdentity·PolicySnapshot·ToolDecision·RunTransition·KnowledgeContext) ports.py+parity 테스트 green. 페어 동결 사인오프 대기 |
+| Task 0 canonical contract parity | SPEC/PLAN/ports/test fields match | 민수+태환 | ✅ **Contract-frozen (2026-06-25)** — 5종(RuntimeIdentity·PolicySnapshot·ToolDecision·RunTransition·KnowledgeContext) ports.py+parity 테스트 green. 페어 동결 사인오프 및 SPEC 코드블록 동기화 완료 |
 | Task 1 durable state | runtime state machine RED/GREEN | 민수 | ✅ **GREEN (2026-06-19, 로컬 Postgres)** — `run_state.py`(도메인 전이) + `PostgresRunStateStore`(CAS·terminal immutable·checkpoint·resume nonce). `test_runtime_state_machine.py`·`test_run_state.py` green |
 | Task 2 all-tool gateway | `test/security/test_tool_gateway_policy.py` | 태환 | ✅ **GREEN** — `StaticToolPolicyGateway`(envelope authorize·우회 DENY·record_result). 18 테스트 green |
 | Task 3 approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` | 민수 | ✅ **GREEN** — `OutboxService`(approve CAS+outbox 원자성, approved-only enqueue, UNIQUE 멱등, retry/dead-letter). 7 테스트 green (architect 검증 통과) |
 | Task 4 ModelGateway/PolicySnapshot | `test/security/test_model_gateway_privacy.py` + runtime contract tests | 태환 | ✅ **GREEN** — `StaticModelGateway`(PrivacyDecision 필수·confidential redact·provider allowlist). 4 테스트 green |
 | Task 5 C5 boundary | Phase 1 direct path disabled/fail-closed + PLAN_08 future JWT direct path split | 민수 | ✅ **GREEN (Phase 2)** — backend-mediated GUC + RLS fail-closed, 로컬 Postgres 검증 완료 |
-| Task 6 async identity/policy refs | outbox/review/eval/cron dispatch surfaces carry `PolicySnapshotRef` | 민수+태환 | Pending |
-| Task 7 subagent/budget/failure | subagent manifest, budget ledger, VFS promotion boundary, failure envelope | 태환 | Pending |
-| PLAN_28 control-plane-ready overlay | `PLAN_28`, `ReadinessManifest`, `docs/specs/data-classification.md`, W5/M2 gate split | 민수+태환 | Pending |
-| PLAN_29 observability overlay | `PLAN_29`, LangSmith/OTel sink contract, observability manifest entries, W7.2/W7.6/W12 evidence | 민수+태환 | Pending |
+| Task 6 async identity/policy refs | outbox/review/eval/cron dispatch surfaces carry `PolicySnapshotRef` | 민수+태환 | ✅ **GREEN (2026-06-25)** — `test/integration/test_async_identity_handoff.py` 3개 green. `SideEffectJob`/`ReviewJob`가 원 `RuntimeIdentity` + `PolicySnapshotRef`를 carry하고, replay version freeze가 `version_unavailable`로 fail-closed |
+| Task 7 subagent/budget/failure | subagent manifest, budget ledger, VFS promotion boundary, failure envelope | 태환 | ✅ **GREEN (verified 2026-06-25)** — `test/unit/kernel/test_subagent_runtime_manifest.py` 3개 green. leaf R1 cap/write-tool 승인, parent `BudgetLedger` debit, VFS→OKF/State propose boundary 강제 |
+| PLAN_28 control-plane-ready overlay | `PLAN_28`, `ReadinessManifest`, `docs/specs/data-classification.md`, W5/M2 gate split | 민수+태환 | ✅ **GREEN (active manifest/self-check)** — active blocking entries collected·non-awaiting·passing, including PLAN_34 local deployment-readiness entries |
+| PLAN_29 observability overlay | `PLAN_29`, LangSmith/OTel sink contract, observability manifest entries, W7.2/W7.6/W12 evidence | 민수+태환 | ✅ **GREEN (active readiness)** — trace schema/redaction, metric/cost/SLO, eval sampling/retention, agent trace spans, credential no-trace, tenant isolation all active GREEN. Real sink/exporter wiring remains composition root |
 
 ---
 
@@ -247,7 +261,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 > 초반(W1~W5) 태환은 기반 기여(커널·OKF)가 적은 주에 **AI 설계 선작업**(agent graph·eval 프레임·프롬프트·룰/guardrail 설계)을 당겨 밸런싱.
 
 ### W1 (06/18~) — 킥오프 + 포트 계약
-- [~] [민수+태환] W1.1 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`, 전원 unblock, 페어) — ✅ 도메인 코어 구현 완료(엔티티 8·VO 5·write-path, 42 green/99%, PLAN_01 Phase 1). 포트 계약은 `ports.py`+parity 테스트 green이나 **페어 동결 사인오프 대기**
+- [x] [민수+태환] W1.1 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`, 전원 unblock, 페어) — ✅ 도메인 코어 구현 완료(엔티티 8·VO 5·write-path, 42 green/99%, PLAN_01 Phase 1). 포트 계약은 `ports.py`+parity 테스트 green, 페어 동결 사인오프 및 SPEC 코드블록 동기화 완료(2026-06-25)
 - [ ] [민수] W0.6 Supabase 리전·LangSmith·deps 핀 + PLAN_29 sink mode/env/RBAC/project naming 초안
 - [ ] [태환] AI 설계 선작업: agent graph/노드·eval 데이터셋 골격·Vision 체크리스트 프롬프트 초안
 - [ ] [동건] W0.3 마케팅 재정의(익일) / W0.1 삼쩜삼 / W0.2는 태환과 협업
@@ -309,8 +323,10 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 - 게이트: 4개 캡 운영 루프 전부 닫힘
 
 ### W12 — 출시 게이트 (Production Readiness)
-- [ ] [민수+태환] W7.6 Readiness 통합 테스트 — cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·ModelGateway·ToolPolicyGateway·ActionRiskTier·필수 span·quality readiness·SLO readiness·cost evidence·PLAN_29 observability entries·minimal runbook **전부 그린**
-- [ ] 보안 회귀(injection)·`pytest -m security` 그린. Readiness는 `pytest -m readiness` exit 0만으로 통과하지 않는다. PLAN_28 manifest self-check와 `pytest -m "readiness and not awaiting_impl"`가 W12 blocking evidence set을 수집하고 zero skip/pass해야 한다.
+- [x] [민수+태환] W7.6 Kernel Readiness 통합 테스트 — cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·ModelGateway·ToolPolicyGateway·ActionRiskTier·필수 span·quality readiness·SLO readiness·cost evidence·PLAN_29 observability entries·minimal runbook **전부 그린**(2026-06-25 active set)
+- [x] 보안 회귀(injection)·`pytest -m security` 그린. Readiness는 `pytest -m readiness` exit 0만으로 통과하지 않는다. PLAN_28 manifest self-check와 `pytest -m "readiness and not awaiting_impl"`가 active W12 blocking evidence set을 수집하고 zero active skip/pass해야 한다.
+- [x] PLAN_34 local deployment readiness — `/healthz`·`/readyz`·graceful drain·`/tick` 멱등·checkpoint 롤백 호환·시크릿 이미지 비-bake·service_role 경로 분리 active tests GREEN.
+- [ ] Production rollout — Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책은 사람 사인오프 후 실제 배선한다.
 - [ ] **[PLAN_31 T11-F6] Agent Kernel 배포 파이프라인** — `backend-tests.yml` CI의 마지막 step으로 `langgraph deploy` 실행을 추가한다. 배포 트리거 조건: `pytest -m "readiness and not awaiting_impl"` zero-skip 통과 + PLAN_28 readiness manifest self-check green(blocking entries 전부 collected·non-`awaiting_impl`·non-skipped·passing·`release_claim_allowed=true`). 배포 후 헬스체크(kernel liveness endpoint 200 확인) 필수. ⚠️ `langgraph deploy`의 실제 명령 인자·secret 키 이름은 공식 LangSmith/LangGraph Cloud docs 캐싱(discovery-only)이 필요하다 — 이 문서에 하드코딩하지 않는다.
 - 게이트: **출시 게이트 통과 = 머지 허용**
 

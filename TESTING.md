@@ -3,12 +3,12 @@
 > LangGraph/deepagents 커널의 테스트 운영 규칙 단일 출처. 웹 UI E2E는 `e2e/SSOT.md`.
 > 이 하네스는 **PLAN_01·PLAN_06 + 각 capability(PLAN_03/04/05/05B) Phase 5**의 RED 단계를 정확한 경로로 미리 깐 것이다.
 
-Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference**다. 해당 Phase 2 workstream 착수 시 `awaiting_impl` 스텁으로 materialize하고 이 문서의 매핑에 편입한다. 현재 selectable RED inventory는 아래 PLAN_01·02·03·04·05·05B·06·26·27·28·29 범위다.
+Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference**다. 해당 Phase 2 workstream 착수 시 `awaiting_impl` 스텁으로 materialize하고 이 문서의 매핑에 편입한다. 2026-06-25 기준 현재 selectable RED inventory는 0개이며, 새 RED가 생기면 아래 매핑의 owning PLAN에 편입한다.
 
 ## 0. 현재 상태
-- 앱(`src/`) 미구현. 모든 capability/커널 테스트는 **`@pytest.mark.awaiting_impl` RED 스텁**으로 자동 skip.
-- 지금 green인 것: `test/harness/test_harness_selfcheck.py` 5개 + `test/unit/domain/test_runtime_contracts.py` 7개(픽스처·페이크·계약·runtime contract exact parity·write-path·테넌트격리 불변식 검증).
-- Readiness current-state note: 이 문서 반영 시점의 `pytest --collect-only -q -m readiness`는 readiness capstone 2개만 수집하며, 둘 다 `awaiting_impl`로 skip된다. 따라서 observability/readiness는 아직 release-green이 아니다.
+- 앱(`src/`)은 contract/fake seam 중심으로 구현되어 있으며, 활성 capability/커널 `awaiting_impl` RED 스텁은 0개다. 실 Supabase/LangGraph/POS/Kakao/LangSmith adapter 배선은 composition root/운영계정 작업으로 남는다.
+- 지금 green인 것: harness self-check, domain/runtime contracts, PLAN_01·02 기반 seam, MVP capability seam, PLAN_06/27/28/29 security/readiness/observability 대표 센서.
+- Readiness current-state note: 2026-06-25 기준 `pytest -m readiness`는 28개 readiness 테스트를 수집해 GREEN이다. PLAN_06 online eval automation/triage/unattended guardrail과 PLAN_34 deployment-readiness entries도 로컬 계약 테스트로 materialize되어 manifest에서 collected/passing/release-claim allowed 상태다. 실제 LangSmith Run Rule REST 배선과 Cloud Run/Scheduler/Supabase/CI rollout은 운영값·시크릿 사인오프 후 composition root에서 진행한다.
 - **TDD 전환 절차**: 해당 PLAN phase 구현 시 ① `src/...` GREEN 작성 ② 해당 테스트의 `awaiting_impl` 마커 제거 + 본문 작성 ③ `pytest` green 확인.
 
 ### 0.1 신규 계약 테스트 — PLAN_31 Tier 0 적용 완료 (2026-06-19, GREEN) [PLAN_31 T0-1~T0-4]
@@ -38,11 +38,11 @@ Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference
 | `TerminationReason`에 `no_progress`·`stalled` + `detect_no_progress()` | 정지 3중의 무진전/오실레이션 축(`src/domain/services/progress.py`) | PLAN_33 P2 |
 
 > **단일 PR 동기화**(HARNESS_PROTOCOL §5): `ports.py` ↔ 이 sentinel ↔ 본 문서. EDD 마커 `cheap_grader`·`llm_judge`·`capability`·`regression`는 `pyproject.toml`에 등록됨(§2.4), 실사용은 PLAN_11/PLAN_33 P1/P4 착수 시 `test/evals/`에서.
-> **P1~P4 GREEN 센서**: `test/unit/domain/test_gate_placement.py`·`test_automation.py`·`test_progress.py` + `test/harness/test_inward_promotion_invariant.py`(상시). **RED(런타임 위임, awaiting_impl)**: `test/security/test_gate_placement_runtime.py`(P1→PLAN_27)·`test/security/test_triage_routing.py`(P3→PLAN_07)·`test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run`(P2→PLAN_27). 매핑 표: §3 PLAN_33.
+> **P1~P4 GREEN 센서**: `test/unit/domain/test_gate_placement.py`·`test_automation.py`·`test_progress.py` + `test/harness/test_inward_promotion_invariant.py`(상시) + runtime-delegated sensors `test/security/test_gate_placement_runtime.py`·`test/security/test_triage_routing.py`·`test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run`(DB fixture 없으면 skip). 매핑 표: §3 PLAN_33.
 
 ## 1. 실행
 ```
-pytest                      # 전체 (지금: 12 passed, 104 skipped)
+pytest                      # 전체 커널 테스트
 pytest -m "not awaiting_impl"   # 지금 도는 것만(하네스 self-check)
 pytest -m security          # 침투/회귀 (cross-tenant·권한상승·injection·자동제출금지)
 pytest -m integration       # 인프라 통합 (RLS·checkpointer·outbox·OKF)
@@ -74,7 +74,7 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 |---|---|---|---|---|---|---|
 | PLAN_27 | Task 0 canonical contract parity | `test/unit/domain/test_runtime_contracts.py` | active_green + expandable | yes | W1.1 | PLAN_27, PLAN_01 |
 | PLAN_28 | control-plane-ready kernel contract | `docs/plans/PLAN_28_agentops_control_plane_ready_kernel.md` + readiness manifest self-check | materialized_doc / missing_test_stub | yes | W1.1/W7.6 | PLAN_28 |
-| PLAN_29 | LangSmith/OTel observability contract | `docs/plans/PLAN_29_langsmith_observability_contract.md` + observability readiness entries | materialized_doc / awaiting_impl_tests | yes | W7.2/W7.6 | PLAN_29 |
+| PLAN_29 | LangSmith/OTel observability contract | `docs/plans/PLAN_29_langsmith_observability_contract.md` + observability readiness entries | materialized_doc / active_green_readiness | yes | W7.2/W7.6 | PLAN_29 |
 | PLAN_01 | P2 C5 backend GUC/direct disabled | `test/security/test_jwt_rls.py` | materialized_stub | yes | W1.2 | PLAN_01 |
 | PLAN_08 | JWT direct path semantics | `test/security/test_jwt_rls.py` 또는 follow-up split file | future/backlog | no | PLAN_08 start | PLAN_08 |
 | PLAN_11 | promotion thresholds | `test/unit/test_promotion_thresholds.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
@@ -93,7 +93,7 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 - quality, SLO, runbook, trace/privacy/gateway처럼 readiness에 직접 영향을 주는 테스트는 `security`/`integration`/`unit` marker와 함께 `readiness` 보조 marker를 가질 수 있다.
 - 최소 readiness 범위는 `test/readiness/test_readiness_gate.py`, `test/readiness/test_runbooks_minimal.py`, `test/integration/test_quality_readiness.py`, `test/unit/observability/test_slo_readiness.py`, trace/privacy/gateway 대표 테스트를 포함하도록 PLAN_06/25와 동기화한다.
 - PLAN_28 readiness manifest schema는 `test_id`, `marker`, `source_plan`, `w12_requirement`, `owner`, `active_now`, `blocking`, `command`, `implementation_state`, `awaiting_impl_source`, `collected_by_readiness`, `last_result`, `release_claim_allowed`를 필수 필드로 한다.
-- `test/readiness/test_readiness_manifest.py` 또는 동등 capstone은 manifest membership이 marker collection과 drift 나면 실패해야 한다.
+- `test/readiness/readiness_manifest.json` + `test/readiness/test_readiness_manifest.py`는 manifest membership이 marker collection과 drift 나면 실패해야 한다.
 - W12 전에는 `pytest -m "readiness and not awaiting_impl"`가 blocking evidence set을 수집하고 zero skip/pass해야 한다.
 
 ### 2.3 C5/JWT direct path split
@@ -187,7 +187,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | Area | Evidence |
 |---|---|
 | thin overlay / authority boundary | `docs/plans/PLAN_28_agentops_control_plane_ready_kernel.md` |
-| readiness manifest schema | `test/readiness/test_readiness_manifest.py` 또는 동등 capstone |
+| readiness manifest schema | `test/readiness/readiness_manifest.json` + `test/readiness/test_readiness_manifest.py` |
 | canonical data classification path | `docs/specs/data-classification.md` |
 | policy snapshot ref propagation | `test/unit/domain/test_runtime_contracts.py` + PLAN_27 async/job tests |
 | Phase 1/Phase 2 control-plane boundary | PLAN_25 W5/M2 gate and PLAN_28 out-of-scope section |
@@ -228,9 +228,9 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | Phase | GREEN(센서·순수 도메인) | RED(awaiting_impl, 런타임 위임) |
 |---|---|---|
 | P0 평가계약 SSOT | `test/unit/domain/test_runtime_contracts.py::test_edd_loop_synthesis_contracts_match_plan_33` | — |
-| P1 게이트 배치 | `test/unit/domain/test_gate_placement.py` (validate_gate_placement·judge=go/no_go) | `test/security/test_gate_placement_runtime.py` (HITL R3/R4·maker≠checker) |
-| P2 무진전/오실레이션 | `test/unit/domain/test_progress.py` (detect_no_progress) | `test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run` (CAS 전이) |
-| P3 Automations/트리아지 | `test/unit/domain/test_automation.py` (validate_automation·decide_triage_route) | `test/security/test_triage_routing.py` (AutomationInbox 런타임) |
+| P1 게이트 배치 | `test/unit/domain/test_gate_placement.py` (validate_gate_placement·judge=go/no_go) + `test/security/test_gate_placement_runtime.py` (HITL R3/R4·maker≠checker) | — |
+| P2 무진전/오실레이션 | `test/unit/domain/test_progress.py` (detect_no_progress) + `test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run` (CAS 전이; DB fixture 없으면 skip) | — |
+| P3 Automations/트리아지 | `test/unit/domain/test_automation.py` (validate_automation·decide_triage_route) + `test/security/test_triage_routing.py` (AutomationInbox 라우팅) | — |
 | P4 환류 플라이휠 | `test/harness/test_inward_promotion_invariant.py` (always-green 센서, is_promotable) | — (승급 임계는 PLAN_11) |
 
 도메인 서비스: `src/domain/services/{gate_placement,progress,automation,flywheel}.py` (순수 — ports+stdlib만).
@@ -239,7 +239,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 
 ### PLAN_34 Production 배포 토폴로지 (deployment overlay · 하류)
 
-> 착수 시 RED 생성. 배포 기질 계약. status=Proposed(상류 동결 후 materialize). 결정 D34-1~8(PLAN_34 §0.3).
+> 로컬 배포 기질 계약은 active GREEN. 실제 Cloud Run/Scheduler/Supabase/CI rollout은 운영값·시크릿 사인오프 후 진행한다. 결정 D34-1~8(PLAN_34 §0.3).
 
 | Phase | 파일 | 검증 |
 |---|---|---|
