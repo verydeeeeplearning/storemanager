@@ -83,5 +83,65 @@
 ## 6. Progress Tracking
 - Phase 1~5: 0%. **사람 결정 필요**: D3 grace/라운딩 정책값, 출근 방식(Phase1 자기입력 확정), 직원 위치/사진 동의(W0.4).
 
+## 7. 상세 설계 (2026-06-25 확정)
+
+> 기존 도메인 규약 준수: frozen dataclass · StrEnum · naive datetime 주입(now() 금지) · `__post_init__` 불변식 · 결정론 룰엔진 · `rule_ref` 면책. `entities/shift.py`(Shift·TimeWindow·StaffProfile)·`services/labor_constraints.py` 재사용.
+
+### 7.1 도메인 모델 (신규)
+```python
+# value_objects/attendance.py
+class AttendanceStatus(StrEnum):
+    ON_TIME = "on_time"; LATE = "late"; ABSENT = "absent"
+    SICK_LEAVE = "sick_leave"; EARLY_LEAVE = "early_leave"
+    UNSCHEDULED = "unscheduled"   # 스케줄 미배정 → 근태평가 제외(기록만)
+
+# entities/attendance.py
+@dataclass(frozen=True)
+class WorkSession:        # 실제 근무 1건 (직원 입력)
+    session_id: str; staff_id: str; store_id: str; work_date: date
+    planned: TimeWindow | None         # PEO-01 Shift 투영(계획)
+    actual_in: datetime | None; actual_out: datetime | None
+    break_minutes: int = 0
+    early_leave_reason: str | None = None
+    photos: tuple[str, ...] = ()       # 다중(StoragePort ref)
+    source: str = "self_report"        # self_report | clock
+    # __post_init__: out>in(둘 다 있으면); 음수 break 금지
+
+@dataclass(frozen=True)
+class AttendanceRecord:   # 분류된 일별 기록(영속)
+    work_date: date; staff_id: str; status: AttendanceStatus
+    late_minutes: int = 0; early_minutes: int = 0
+    worked_hours: float = 0.0; planned_hours: float = 0.0
+    early_leave_reason: str | None = None; rule_ref: str = ""
+
+@dataclass(frozen=True)
+class AttendanceLedger:   # 월 집계(노무사 친화 export → LAB-01 입력)
+    staff_id: str; month: str          # "YYYY-MM"
+    by_status: Mapping[AttendanceStatus, int]
+    total_worked_hours: float
+    records: tuple[AttendanceRecord, ...]
+```
+
+### 7.2 결정론 분류 (`services/attendance_classifier.py`)
+```
+classify(session, *, grace_minutes=5) -> AttendanceRecord:     # grace 기본 5분(점주 설정값)
+  planned 없음                                  → UNSCHEDULED (기록만)
+  planned 있음 ∧ actual_in 없음 ∧ ¬sick/leave   → ABSENT
+  sick 선언                                      → SICK_LEAVE (점주 정정 가능)
+  actual_in > planned.start + grace             → LATE(late_minutes)
+  actual_out < planned.end  - grace             → EARLY_LEAVE(reason 필수, 없으면 InsufficientInput)
+  그 외                                          → ON_TIME
+crosscheck(shift, session) -> diff   # 계획 vs 실제 (PEO-01 Shift.worked_hours·TimeWindow 재사용)
+build_ledger(records, month) -> AttendanceLedger
+```
+- grace는 테넌트 config(`attendance_grace_minutes`, 기본 5). 라운딩 정책 동일 경로.
+- 연장/야간 *수당*은 PEO-02 미산정 — 사실(시간·상태)만. 수당=LAB-01.
+
+### 7.3 포트 전략 — 신규 포트 0 (재사용)
+- `StateRepository`(엔티티 `work_sessions`·`attendance_records`) + `StoragePort`(사진 다중) + `NotifyPort`(점주·대표 알림). 마이그레이션 신규 테이블만 추가(기존 capability 패턴 동일).
+
+### 7.4 확정 결정
+- grace 기본 **5분**(점주 테넌트 설정) · 포트 **재사용**(신규 0) · 출근방식 Phase1 **자기입력+사진**(D2) · 격리 RLS(직원 본인+소속 매장).
+
 ## Notes
 - PEO-01(계획)–PEO-02(실제)는 인사(People Ops) 도메인 쌍. 기록부는 LAB-01 노무의 단일 입력원.
