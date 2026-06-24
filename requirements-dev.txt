@@ -6,6 +6,7 @@ mypy>=1.11
 # api 컨테이너(PLAN_34 A.2) HTTP 표면 — 테스트(test/unit/api)·로컬 실행에 필요:
 fastapi>=0.135
 uvicorn[standard]>=0.34
+openai>=1.0   # ModelGateway provider(1차). 테스트는 client 주입(네트워크 없음)
 
 # src/ 구현 착수 시 추가 예정 (PLAN_01 §2.1) — 지금은 awaiting_impl 스텁이라 불필요:
 #   langgraph
