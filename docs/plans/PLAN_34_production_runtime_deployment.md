@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | Deployment topology / infrastructure 배포 계약 overlay |
-| 상태 | Proposed Overlay — Awaiting Impl |
+| 상태 | Proposed Overlay — Local Contract GREEN / Real Rollout Pending Sign-off |
 | 작성일 | 2026-06-24 |
 | 입력 | 멀티뷰포인트 아키텍처 리뷰(런타임·SRE·보안·실용 4렌즈) + 사용자 확정 결정 3종 |
 | 대상 | PLAN_25 WBS, PLAN_27 runtime contract, PLAN_28/29 overlay, PLAN_06 readiness, PLAN_08 Phase 2 ops |
@@ -177,42 +177,42 @@
 | Readiness | `/healthz`·`/readyz` 존재·계약, drain 안전성 | `pytest -m readiness` |
 | Build | Dockerfile `uv sync --frozen` 재현성, 이미지 non-root·시크릿 비-bake | CI 단계 |
 
-> 모든 신규 RED 스텁은 `@pytest.mark.awaiting_impl("PLAN_34 Phase/Task …")`로 출처를 단다(`HARNESS_PROTOCOL.md §2`).
+> 2026-06-25 기준 로컬 계약 테스트는 materialized GREEN이며 신규 RED 스텁은 없다. 실제 Cloud Run/Scheduler/Supabase rollout 중 새 테스트가 추가되면 `@pytest.mark.awaiting_impl("PLAN_34 Phase/Task …")`로 출처를 단다(`HARNESS_PROTOCOL.md §2`).
 
 ---
 
 ## 7. Implementation Phases
 
 ### Phase 1: uv 멀티스테이지 Docker + 로컬 compose
-**Goal**: 재현 가능한 빌드. **Status**: Pending
+**Goal**: 재현 가능한 빌드. **Status**: Local contract GREEN / real Docker artifact pending
 - RED: `test/unit/deploy/test_build_contract.py` — 이미지가 non-root, `uv.lock` frozen, 시크릿 비-bake임을 메타로 검증(또는 CI 단계 스크립트 계약).
 - GREEN: `api`/`web` 멀티스테이지 Dockerfile(builder: `uv sync --frozen --no-dev` → runtime: `.venv`만 복사, `UV_COMPILE_BYTECODE=1`), `compose.yaml`(api+web+local postgres), `.python-version` 핀.
 - REFACTOR: 레이어 캐싱(pyproject+lock 먼저 복사), 공통 base 추출.
 - **QG**: 빌드 성공, 이미지 스캔(Trivy) 게이트, non-root 확인, `uv sync --frozen` 드리프트 0.
 
 ### Phase 2: Health/Readiness + Graceful drain
-**Goal**: 안전한 교체. **Status**: Pending
+**Goal**: 안전한 교체. **Status**: Local contract GREEN / real handler wiring pending
 - RED: liveness는 의존성 미검사, readiness는 Supabase/checkpointer/ModelGateway 미도달 시 503, SIGTERM 후 새 claim 중단을 검증하는 실패 테스트.
 - GREEN: `/healthz`·`/readyz` 핸들러, SIGTERM 핸들러(readyz 503 → node 경계 commit → exit).
 - REFACTOR: 프로브 타임아웃·의존성 검사 캐싱.
 - **QG**: drain 중 in-flight run 손실 0(큐에 durable), readiness가 의존성 반영, Clean Arch 종속규칙 통과.
 
 ### Phase 3: `/tick` Graph Driver + DB-as-queue claim 멱등 (자율 루프)
-**Goal**: 자율·주기 구동. **Status**: Pending
+**Goal**: 자율·주기 구동. **Status**: Local contract GREEN / real scheduler+DB adapter pending
 - RED: 동시 tick 2개가 같은 run을 claim하지 않음(`FOR UPDATE SKIP LOCKED`), 부분 진행 후 다음 tick이 체크포인트에서 resume, 가시성 타임아웃 run 회수, 중복 outbox dispatch 0(멱등키).
 - GREEN: `POST /tick` 핸들러, `run queue` claim 어댑터(포트 구현), driver 루프(due/resumable → 다음 interrupt/완료까지), outbox relay 1 패스.
 - REFACTOR: claim 배치 크기·wall-clock 상한 튜닝, relay 백오프.
 - **QG**: claim race 테스트 green, at-least-once+멱등 검증, outbox atomicity는 PLAN_27 T3 계약 준수(재정의 금지).
 
 ### Phase 4: Cloud Run + Scheduler + Supabase 배포 + secrets injection
-**Goal**: 운영 환경 1개. **Status**: Pending
+**Goal**: 운영 환경 1개. **Status**: Local security contract GREEN / real Cloud Run rollout pending
 - RED: 배포 후 smoke — `/readyz` 200, Scheduler `/tick` 호출이 due run을 구동, 시크릿이 런타임 주입(이미지 grep 0), service_role 경로 분리 검증.
 - GREEN: Cloud Run 서비스 2종(`web`·`api`, min-instances=0), Cloud Scheduler 잡(OIDC → `/tick`, 주기), Supabase 연결(풀러 transaction mode + `set_config` LOCAL), Cloud Run secret 참조 배선, service_role 전용 서비스계정.
 - REFACTOR: tick 주기·동시성 상한·풀 크기 상한 튜닝.
 - **QG**: 자율 루프가 scale-to-zero에서도 구동, cross-tenant 0(`pytest -m security`), 시크릿 비-노출, rollback 경로(직전 리비전) 존재.
 
 ### Phase 5: CI/CD 파이프라인 + Discord 알림 + 배포 게이트
-**Goal**: 머지→배포 자동화 + 가시성. **Status**: Pending
+**Goal**: 머지→배포 자동화 + 가시성. **Status**: Local contract GREEN / real workflow pending
 - RED: 파이프라인이 `ruff`/`mypy`/`pytest -m "not awaiting_impl"`/`pytest -m security` 실패 시 배포 차단, Discord 알림 페이로드 계약(빌드/배포/장애), webhook 시크릿 env-only.
 - GREEN: CI 워크플로(uv 캐시 → 게이트 → 이미지 빌드/스캔 → Cloud Run 배포 → smoke), Discord webhook 알림 단계(성공/실패/장애 + HITL 딥링크), 배포 게이트(게이트 실패 시 promote 차단).
 - REFACTOR: 캐시 최적화, 알림 noise 축소(요약).
@@ -257,18 +257,18 @@
 ---
 
 ## 11. Progress Tracking
-- Phase 1 (Docker/compose): 0%
-- Phase 2 (health/drain): 0%
-- Phase 3 (/tick·DB-queue): 0%
-- Phase 4 (Cloud Run/Scheduler 배포): 0%
-- Phase 5 (CI/CD·Discord): 0%
-- Overall: 0%
+- Phase 1 (Docker/compose): local contract GREEN; real Docker/compose artifact pending
+- Phase 2 (health/drain): local contract GREEN; real handler wiring pending
+- Phase 3 (/tick·DB-queue): local contract GREEN; real DB adapter/Scheduler pending
+- Phase 4 (Cloud Run/Scheduler 배포): local security contract GREEN; real rollout pending
+- Phase 5 (CI/CD·Discord): local CI contract GREEN; real workflow pending
+- Overall: local deployment-readiness contract GREEN; production rollout pending sign-off
 
 ---
 
 ## 12.5 Upstream Reconciliation Ledger (PLAN_26 wave 모델)
 
-PLAN_34는 하류 문서이므로 **먼저 완성하지 않고**, 배포 기질이 드러내는 계약 제약을 상류에 흡수했다(2026-06-25). PLAN_34 자신은 Proposed 유지, 발견분만 상류에 반영:
+PLAN_34는 하류 문서이므로 배포 기질이 드러내는 계약 제약을 상류에 흡수했다(2026-06-25). 로컬 배포-readiness 계약은 GREEN이며, 실제 Cloud Run/Scheduler/Supabase/CI rollout은 운영 사인오프 후 진행한다:
 
 | # | 배포 기질 제약 (PLAN_34) | 흡수 위치 (상류) | 핵심 |
 |---|---|---|---|
@@ -279,9 +279,9 @@ PLAN_34는 하류 문서이므로 **먼저 완성하지 않고**, 배포 기질�
 | 5 | 응답 후 CPU freeze (§3.2) | **PLAN_29 §4.5** PLAN_34 반영 | span export는 tick 종료 전 flush 또는 durable 적재, 백그라운드 flush 금지 |
 | 6 | node 경계 drain + checkpoint schema 버저닝 (§3.5·§10) | **PLAN_28 §4** + **PLAN_06 Phase 6** | deployment-readiness manifest entries 7종, 롤백 호환 |
 
-> 상류 동결 후 PLAN_34를 P0→P5로 detail-out한다(§5). 충돌 시 상류가 이긴다(§0.2).
+> PLAN_34의 local contract detail-out은 완료했다. 충돌 시 상류가 이긴다(§0.2). 실제 rollout detail-out은 운영 계정/시크릿 사인오프 후 진행한다.
 
-> **트리아지(proposed→accepted)**: 위 6개 흡수분 + PLAN_27/29의 "PLAN_34 반영(proposed)" 서브섹션은 **포트 freeze 페어 사인오프(민수+태환)와 한 번에** accepted 승격한다(PLAN_31 reflections와 동일 경로). 그 전까지 advisory.
+> **트리아지(proposed→accepted)**: 위 6개 흡수분 + PLAN_27/29의 "PLAN_34 반영(proposed)" 서브섹션은 포트 freeze 페어 사인오프와 local readiness GREEN을 충족했다. 문서 status는 실제 rollout 사인오프 전까지 Proposed Overlay로 유지한다.
 
 ## 12. Notes & Learnings
 - 멀티뷰포인트 리뷰(런타임·SRE·보안·실용 4렌즈)에서 도출. 4렌즈 합의: **durability in data layer → compute 단순화가 안전**(§1). 보안 비양보 항목(RLS 전파·service_role 격리·tool 게이트·시크릿)은 단순화가 건드리지 않음.
@@ -451,7 +451,7 @@ jobs:
       - run: curl -X POST "$DISCORD_WEBHOOK" -d '{...상태+HITL 딥링크...}'   # 알림 only(승인 표면 아님)
 ```
 
-### A.10 Phase별 RED 스텁 인벤토리 (착수 시 생성 · `@pytest.mark.awaiting_impl("PLAN_34 Phase N …")`)
+### A.10 Phase별 테스트 인벤토리 (local contract GREEN)
 
 | Phase | 파일 | 테스트 함수 |
 |---|---|---|

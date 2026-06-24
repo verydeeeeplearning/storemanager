@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | AgentOps Control-Plane-Ready Kernel 계획 |
-| 상태 | Accepted Overlay / Awaiting Impl |
+| 상태 | Accepted Overlay / Active readiness GREEN |
 | 작성일 | 2026-06-18 |
 | 근거 | ralplan consensus `.omx/plans/ralplan-agentops-control-plane-ready-kernel-20260618T152427Z.md` |
 | 상위 | [PLAN_00_index.md](./PLAN_00_index.md) |
@@ -97,6 +97,8 @@ Acceptance:
 
 Readiness is not a prose claim. `pytest -m readiness` must select or enforce the W12 release evidence set.
 
+Materialized baseline (2026-06-25): `test/readiness/readiness_manifest.json` and `test/readiness/test_readiness_manifest.py` enforce schema, required entries, readiness marker membership, and release-claim blocking flags. This is an inventory seam only; entries still marked `awaiting_impl` remain release-blocking.
+
 Manifest schema:
 - `test_id`
 - `marker`
@@ -121,7 +123,7 @@ Required initial entries:
 - `test/security/test_model_gateway_privacy.py` membership as active or source-bearing RED
 - `test/security/test_tool_gateway_policy.py` membership as active or source-bearing RED
 - PLAN_29 observability entries: `trace_schema`, `trace_redaction`, `metric_dimensions`, `cost_budget`, `slo_readiness`, `eval_sampling_retention`, `agent_trace_spans`, `model_gateway_privacy`, `connector_credentials_no_trace`, `tenant_trace_isolation`
-- PLAN_34 deployment-readiness entries (proposed): `health_liveness_no_dependency`, `readiness_reflects_dependencies`, `graceful_drain_no_inflight_loss`, `tick_idempotent_claim`, `checkpoint_schema_rollback_compatible`, `secret_not_baked_in_image`, `service_role_path_isolated`. `source_plan=PLAN_34`. W12 release evidence는 이 entries 없이 `release_claim_allowed=true`를 주장할 수 없다([PLAN_34 §6·§7]).
+- PLAN_34 deployment-readiness entries: `health_liveness_no_dependency`, `readiness_reflects_dependencies`, `graceful_drain_no_inflight_loss`, `tick_idempotent_claim`, `checkpoint_schema_rollback_compatible`, `secret_not_baked_in_image`, `service_role_path_isolated`. `source_plan=PLAN_34`. 2026-06-25 기준 local contract tests are collected/passing/release-claim allowed; real Cloud Run/Scheduler/Supabase rollout still requires operational sign-off([PLAN_34 §6·§7]).
 
 Release claim rule:
 - `pytest -m readiness` exit 0 is insufficient if selected tests are skipped or `awaiting_impl`.

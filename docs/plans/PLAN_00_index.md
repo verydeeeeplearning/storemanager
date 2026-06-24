@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | 구현 계획 마스터 인덱스 (분할 계획 세트의 spine) |
-| 상태 | Accepted planning registry — 계획 문서 작성 완료, 구현은 `Awaiting Impl` |
+| 상태 | Accepted planning registry — active Phase 1 contracts GREEN, real rollout/human sign-offs pending |
 | 작성일 | 2026-06-14 |
 | 기반 | `내가게매니저_제품SPEC_v1.0.md` + 진단 보고서 + 데이터소스 리서치 v2.0 |
 | 방법 | ralplan 합의(인라인 RALPLAN-DR 심의) |
@@ -26,23 +26,47 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | plan_id | doc_status | implementation_status | gate_status | blocking_gate | next_action | supersedes/superseded_by | last_reviewed |
 |---|---|---|---|---|---|---|---|
 | PLAN_00 | Accepted | Planning Registry | Open | — | 본 레지스트리 최신화 | supersedes stale "자식 문서 작성 대기" 상태 | 2026-06-18 |
-| PLAN_01 | Accepted | Impl Complete (실행계약 GREEN) | Open | — | 잔여=LangGraph infra 바인딩(미설치)·DB 어댑터(후속). 포트 freeze 페어 사인오프 | PLAN_26/27 overlay applied | 2026-06-19 |
+| PLAN_01 | Accepted | Impl Complete (실행계약 GREEN) | Open | — | 포트 freeze 페어 사인오프 + SPEC 코드블록 동기화 완료(2026-06-25). 잔여=LangGraph infra 바인딩(미설치)·DB 어댑터(후속) | PLAN_26/27 overlay applied | 2026-06-25 |
 | PLAN_02 | Accepted | Impl Complete (어댑터 GREEN, seam 검증) | Open | — | 실 어댑터 배선(Supabase Storage·라이브 키·K-Startup 2차)은 composition root/운영계정 | PLAN_26/27 overlay applied | 2026-06-19 |
 | PLAN_03 | Accepted | Impl Complete (전 Phase GREEN, seam) | Open | — | subagent/VFS/async 실배선은 PLAN_27 T6-7; Vision provider·Storage는 composition root | 첫 capability 수직 슬라이스 완료 | 2026-06-19 |
 | PLAN_04 | Accepted | Impl Complete (전 Phase GREEN, seam) | Open | — | 실 Bizinfo/K-Startup credential·crawl 파서·cron·전역행 service-role 쓰기는 composition root; subagent/VFS reduce는 PLAN_27 T6-7 | MON-03 수직 슬라이스 완료 | 2026-06-19 |
 | PLAN_05~05B | Accepted | Impl Complete (05·05B 전 Phase GREEN, seam) | Open | — | 05(PEO-01)·05B(MON-02) 전 Phase GREEN(seam, 적대적검증 통과) — 실 POS·DB 어댑터·카카오 발송은 composition root | PLAN_25 WBS governs schedule | 2026-06-24 |
-| PLAN_06 | Accepted | Awaiting Impl | Blocking | readiness marker/inventory sync | TESTING.md와 readiness scope 동기화 | PLAN_26 overlay applied | 2026-06-18 |
+| PLAN_06 | Accepted | Active GREEN (privacy/eval/quality/readiness + local deployment readiness deterministic gates) | Blocking | real rollout + human sign-offs | active `awaiting_impl` 0개. 다음은 운영값/법무값 확정과 실 adapter/composition-root 배선 | PLAN_26 overlay applied | 2026-06-25 |
 | PLAN_08~23 | Planned | Future/Backlog | Open | Phase 2 trigger | 착수 시 RED stub materialize | PLAN_07 governs Phase 2 | 2026-06-18 |
 | PLAN_24 | Accepted event log | Reference | Open | — | 반영 완료 항목을 ADR/CHANGELOG로 승격 | meeting delta source | 2026-06-18 |
-| PLAN_25 | Accepted | Execution Plan | Blocking | PLAN_27 P0 Gate Ledger | Tasks 1-5 evidence 추가 | governs WBS/schedule | 2026-06-18 |
+| PLAN_25 | Accepted | Execution Plan | Blocking | real rollout + human sign-offs | 라이브 포인터 갱신 완료: M1 포트 freeze 및 PLAN_06/28/29/34 active readiness 충족, 다음 차례=실어댑터/composition-root 배선 + 운영 배포 사인오프 | governs WBS/schedule | 2026-06-25 |
 | PLAN_26 | Applied | Overlay Reconciled | Open | — | 잔여 drift 발견 시 PLAN_01/06/25에 흡수 | feeds PLAN_27 | 2026-06-18 |
-| PLAN_27 | Accepted as P0 Gate | In Progress (Tasks 0-5 계약/seam 반영; 메커니즘 RED 잔존) | Blocking | Tasks 6-7 + 메커니즘 RED + readiness | PLAN_25 라이브 포인터 정합(2026-06-24 Tasks 1-5 완료 처리). 잔여=T1/T2 메커니즘 RED(state machine·gate placement)·Tasks 6-7(async identity·subagent/budget/failure)·W7.6 readiness. PLAN_34 배포 reconciliation(T1/T3/T5) 흡수 | supersedes weaker runtime wording | 2026-06-25 |
-| PLAN_28 | Accepted Overlay | Awaiting Impl | Blocking | control-plane-ready kernel contracts | static registries, readiness manifest, policy snapshot refs를 PLAN_25/27/06/11/TESTING에 동기화 | complements PLAN_27; does not supersede runtime mechanics | 2026-06-18 |
-| PLAN_29 | Accepted Overlay | Awaiting Impl | Blocking | LangSmith/OTel observability contract | LangSmith sink topology, `ObservabilityEnvelope`, redaction/retention ops, eval/cost/readiness evidence를 SPEC/PLAN_06/11/25/27/28/TESTING에 동기화 | complements PLAN_28; does not own manifest schema | 2026-06-19 |
+| PLAN_27 | Accepted as P0 Gate | Active GREEN (Tasks 0-7 계약/seam + runtime delegated sensors; DB-backed tests skip without fixture) | Blocking | real scheduler/DB adapter wiring | PLAN_25 라이브 포인터 정합. 잔여=Cloud Run/Scheduler와 실제 DB queue/puller GUC LOCAL 운영 검증 | supersedes weaker runtime wording | 2026-06-25 |
+| PLAN_28 | Accepted Overlay | Active GREEN (readiness manifest/self-check + all active blocking entries) | Blocking | real rollout sign-off | active manifest entries는 PLAN_34 local deployment-readiness까지 collected·non-awaiting·passing | complements PLAN_27; does not supersede runtime mechanics | 2026-06-25 |
+| PLAN_29 | Accepted Overlay | Active GREEN (observability/readiness entries) | Blocking | real sink/exporter wiring | PLAN_29 active entries는 readiness manifest에 수집/통과. 잔여=LangSmith/OTel real sink/exporter composition-root와 운영 project/RBAC/API key 결정 | complements PLAN_28; does not own manifest schema | 2026-06-25 |
 | PLAN_31 | Proposed | Insight Register (Tier 0 applied) | Open | — | Tier 1/2 권고를 대상 PLAN QG에 흡수 완료; 트리아지 후 채택분 ADR 승격 | PLAN_30 핸드북 기반 교차분석; Tier 0 계약은 ports.py 반영 | 2026-06-19 |
 | PLAN_32 | Proposed Overlay | Awaiting Impl (v2.1, 적대적검증 29건+핵심결정 반영) | Open | — | OKFPort 실어댑터(RAG-Anything): 확정(Q5=async포트·Topology=A·D4=workspace+RLS·C1=build코어+RAG소싱). 착수=**P0(AGE GO/NO-GO·계약동결)→P1 + PLAN_27 T6 병행**. 진행중결정(Q4 AGE·임베딩·D3·D12)=§0.4 | PLAN_01/02 종속, PLAN_05/03/04 소비처. 설계=PLAN_32 v2.1 | 2026-06-24 |
 | PLAN_33 | Proposed Overlay | In Progress (P0~P4 소유분 GREEN) | Open | — | PLAN_33 소유분(P0 계약·P1 게이트배치·P2 무진전감지·P3 Automations·P4 환류 불변식) 순수 도메인 GREEN 완료; 런타임 메커니즘 RED는 PLAN_27(HITL·CAS)·PLAN_07(AutomationInbox)·PLAN_11(promotion) 위임 | EDD×Loop 합성 thin overlay; 메커니즘 미소유. 반영맵=docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md | 2026-06-24 |
-| PLAN_34 | Proposed Overlay | Awaiting Impl | Open | — | 배포 기질 제약 6종을 상류에 흡수 완료(reconciliation, §12.5): PLAN_27 T1(scheduler 구동)·T3(DB-queue 정합)·T5(풀러 GUC LOCAL)·PLAN_29 §4.5(freeze flush)·PLAN_28 §4(readiness manifest 7종)·PLAN_06 P6(배포 readiness). 상류 동결 후 P0→P5 detail-out | 배포 토폴로지 grounding overlay; 결정 D34-1 자율·주기 / D34-2 Cloud Run+Scheduler / D34-3 DB-as-queue | 2026-06-25 |
+| PLAN_34 | Proposed Overlay | Local Contract GREEN (real rollout pending sign-off) | Blocking | 운영 배포 사인오프 | 배포 기질 제약 6종 상류 흡수 + local deployment-readiness tests GREEN. 잔여=Cloud Run/Scheduler/Supabase/env/secrets/CI 실제 배선 | 배포 토폴로지 grounding overlay; 결정 D34-1 자율·주기 / D34-2 Cloud Run+Scheduler / D34-3 DB-as-queue | 2026-06-25 |
+
+### 1.1.1 Remaining Implementation Scope & Human Gates (2026-06-25)
+
+계획 문서는 번호상 **PLAN_34까지** 존재한다. 현재 Phase 1에서 "남은 plan"은 문서 번호가 아니라 아래 활성 구현 묶음과 `gate_status=Blocking` 여부로 판단한다.
+
+| 구분 | 남은 구현 범위 | 현재 판단 |
+|---|---|---|
+| Active green, release-blocking by rollout | PLAN_06 crosscutting | privacy/eval/quality/readiness + PLAN_34 local deployment readiness active tests GREEN. Production rollout은 사람 사인오프 전까지 blocked |
+| Active green, release-blocking by rollout | PLAN_27 runtime mechanisms | 계약/센서/port freeze 및 runtime delegated sensors GREEN/DB-skip. 실제 scheduler/DB queue/GUC LOCAL 운영 검증은 infra rollout에서 수행 |
+| Active green, release-blocking by rollout | PLAN_28 readiness/control-plane-ready | active manifest/self-check GREEN, PLAN_34 deployment entries도 collected/passing |
+| Active green, release-blocking by rollout | PLAN_29 observability | observability readiness entries GREEN. 실 LangSmith/OTel exporter는 infra/composition-root 작업 |
+| Awaiting impl | PLAN_32 OKF Knowledge Plane | RAG-Anything adapter 착수 전 P0 AGE GO/NO-GO 및 AGE/embedding/D3/D12 결정 필요 |
+| Local contract green, rollout pending | PLAN_34 deployment overlay | 로컬 배포 계약 GREEN. Cloud Run/Scheduler/Supabase/CI/CD 실제 배선은 사인오프 후 진행 |
+| Future/backlog | PLAN_08~23 | Phase 2 trigger 전까지 현재 Phase 1 완료 게이트로 세지 않는다 |
+
+| 사람 개입 항목 | 연결 문서 | 필요한 확인 |
+|---|---|---|
+| Final pricing number/founder sign-off | PLAN_00 C4, PLAN_06 cost | 가격 숫자 최종 승인 |
+| 개인정보보호법 입력 | PLAN_25 W0.4, PLAN_06 W7.1 | 직원 동의, 목적 제한, retention/redaction 정책 |
+| 노무/세무 검토 | PLAN_25 W0.5, PLAN_20/MON-01 | employee/headcount 제외 및 Phase 2 노무 기능 착수 조건 |
+| 인프라/시크릿 결정 | PLAN_25 W0.6, PLAN_29, PLAN_34 | Supabase region, LangSmith hosted/self-host/off, API key/RBAC/project naming, trace-off config |
+| OKF Knowledge Plane 기술 결정 | PLAN_32 | P0 AGE GO/NO-GO, AGE/embedding/D3/D12 |
+| 배포 사인오프 | PLAN_34 | Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 |
+| 파일럿 현장 확인 | PLAN_25 W8/W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 |
 
 상태값:
 
@@ -164,7 +188,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 - **문서 템플릿**: Overview/Success Criteria → Architecture(레이어 매핑) → Dependencies → Test Strategy → Phases(체크박스) → Quality Gate → Risk → Rollback → Progress → Notes.
 - **추적성**: 모든 항목에 SPEC 섹션 번호 + (해당 시) 진단 정정#/리서치§ 인용.
 - **계약 우선(본 ADR)**: PLAN_01·02는 포트/계약(시그니처·불변식)을 먼저 확정, capability는 계약에만 의존.
-- **RED 경로 materialization**: Phase 1/PLAN_26/PLAN_27 RED 경로는 현재 selectable `awaiting_impl` 스텁이어야 한다. Phase 2 PLAN_08~23의 RED 경로는 future/backlog reference이며, 해당 workstream 착수 시 테스트 파일을 생성하고 루트 `TESTING.md`에 편입한다.
+- **RED 경로 materialization**: Phase 1/PLAN_26/PLAN_27의 현재 selectable `awaiting_impl` 스텁은 0개다. 신규 RED는 owning PLAN 착수 시 테스트 파일을 생성하고 루트 `TESTING.md`에 편입한 뒤 GREEN 전환 시 마커를 제거한다. Phase 2 PLAN_08~23의 RED 경로는 future/backlog reference다.
 
 ---
 
