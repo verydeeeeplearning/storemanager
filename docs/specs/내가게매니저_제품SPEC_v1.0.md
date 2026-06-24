@@ -861,8 +861,12 @@ Capability별 retrieval policy:
 | EXE-01 | tenant manual OKF, approved checklist | 내부 citation optional | `tenant_admin` 이상, agent proposal은 approval 전 read-only |
 | MON-03 | Bizinfo normalized state, OKF grant reference | required | daily primary, supplemental source는 stale 표시 |
 | PEO-01 | tenant rule, labor RuleReference | legal rationale required | 계산은 deterministic ruleset, OKF는 설명/근거만 |
+| PEO-02 (출퇴근·근태, PLAN_35) | 직원 입력(근무시간), PEO-01 스케줄(계획) | 불필요(사실 기록) | 근태 분류는 **deterministic 룰**(지각/무단결근/조기퇴근 등), 계획 vs 실제 크로스체크 |
 | MON-02 | user input/POS state, cost assumptions | optional | structured State 우선, RAG는 해석/설명 |
+| LAB-01 (노무, PLAN_36 · ⚠️ W0.5 게이트) | PEO-02 출퇴근 기록부, labor RuleReference | legal rationale required | 계산=deterministic 룰엔진(세무 패턴), 자동제출 금지(R4), 노무사 아웃소싱. **파일럿 노출은 W0.5 통과 후** |
 | GRO-01 Phase 2 | brand voice OKF, review text | optional | approved brand voice only |
+
+> **2026-06-25 피드백 반영(PLAN_37)**: ① EXE-01 사진 인증은 **체크리스트 항목별**(`requires_photo`)·**다중 업로드**·점주 항목별 선택으로 재설계(완료 후 일괄 → 항목별 자동 체크). ② Phase 1 피드백 메커니즘은 👍👎 위젯 → **역할 계층 "문의하기"**(본사→개발자 / 점주→본사 / 직원→점주). ③ 카카오 알림은 파일럿에서 **근무·출퇴근·업무지시 알림만** 부분 개방(나머지 인앱). 사용자 우선순위 1=본사 운영총괄, 1.5=다매장 개인.
 
 stale 또는 `agent_generated` 결과는 high-risk factual/citation path에서 자동 downgrade된다. citation이 필요한 capability에서 citation 누락 또는 stale 근거 사용은 quality readiness failure다.
 
