@@ -216,6 +216,17 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | trace/metrics/SLO | `test/unit/observability/test_trace_schema.py`·`test_metric_dimensions.py`·`test_slo_readiness.py`·`test/integration/test_agent_trace_spans.py` |
 | eval/degraded/readiness | `test/integration/test_eval_sampling_retention.py`·`test_degraded_mode.py`·`test_quality_readiness.py`·`test/readiness/test_runbooks_minimal.py` |
 
+### 런타임 spine · 지식 플레인 · 관측성 (IMPL_TRAJECTORY, 2026-06-25)
+> `/tick` 런타임·OKF AGE·exporter 실배선. DB/kp-db 미가용 시 graceful skip.
+
+| Area | 테스트 |
+|---|---|
+| `/tick` DB-as-queue (PLAN_34 §3.3) | `test/integration/test_run_queue_pg.py`(lease claim·visibility·격리) |
+| `/tick` 런타임 패스 (PLAN_34 §3.2) | `test/integration/test_tick_runtime.py` · api `test/unit/api/test_app.py`(/tick·drain) |
+| 실 LangGraph GraphDriver (PLAN_27 T6) | `test/integration/test_graph_driver.py`(interrupt/resume) · `test_tick_langgraph_e2e.py` |
+| OKF AGE+pgvector 실어댑터 (PLAN_32) | `test/integration/test_okf_age_adapter.py`(hybrid·격리·staging) |
+| 관측성 exporter (PLAN_29) | `test/integration/test_otel_exporter.py` · `test_langsmith_tracer.py`(env-gated·redaction) |
+
 ### Capability (MVP 4개 + Phase 1 신규 2개) — 각 Phase 5 = `test/e2e/*_loop` (Python 전체 루프, Playwright 아님)
 > 실 PG 통합(`test/integration/test_*_real_repo.py`)은 로컬 Postgres 미가용 시 graceful skip(CI-safe). 2026-06-25 배선.
 
