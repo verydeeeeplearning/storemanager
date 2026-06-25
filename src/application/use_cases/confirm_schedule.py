@@ -47,8 +47,12 @@ def confirm_schedule(
     scope: TenantScope,
     notifier: NotifyPort,
     link: str,
+    store_id: str,
 ) -> ConfirmResult:
-    """draft를 확정(commit)하고 직원에게 공유. store_mgr+ 권한·위반 0 draft만 허용."""
+    """draft를 확정(commit)하고 직원에게 공유. store_mgr+ 권한·위반 0 draft만 허용.
+
+    shifts는 매장 소유(tenant_id, store_id 복합 FK)라 store_id가 필수다.
+    """
     # 1) RBAC: 확정 = commit = store_mgr+ (L2/R3) server-side 강제. staff → PermissionDenied.
     authorize_tool_for_role(actor.role, "commit")
 
@@ -64,6 +68,7 @@ def confirm_schedule(
         row: Row = {
             "id": str(uuid4()),
             "tenant_id": scope.tenant_id,
+            "store_id": store_id,  # 매장 소유(복합 FK) — shifts.store_id NOT NULL
             "shift_id": shift.shift_id,
             "staff_id": shift.staff_id,
             "start_at": shift.start_at.isoformat(),
@@ -84,15 +89,14 @@ def confirm_schedule(
         }
         notified.append(notifier.send({"id": staff_id}, message, "app"))
 
-    # 5) audit 기록.
+    # 5) audit 기록(audit_log 스키마: actor_id·action·target·diff_ref, ts는 DB 기본값).
     audit_row: Row = {
         "id": str(uuid4()),
         "tenant_id": scope.tenant_id,
         "actor_id": actor.id,
         "action": "schedule_confirm",
-        "target_kind": "schedule",
-        "shift_count": len(committed),
-        "autonomy_level": AutonomyLevel.L2.value,
+        "target": "schedule",
+        "diff_ref": f"shifts={len(committed)};autonomy={AutonomyLevel.L2.value}",
     }
     audit = repo.insert("audit_log", audit_row, scope)
 

@@ -69,6 +69,7 @@ def test_store_mgr_confirms_commits_and_notifies():
         scope=scope,
         notifier=notifier,
         link="https://ml/sched",
+        store_id="s1",
     )
     assert len(result.committed_shifts) == 1
     assert len(repo.query("shifts", {}, scope)) == 1
@@ -92,6 +93,7 @@ def test_staff_cannot_confirm():
             scope=scope,
             notifier=notifier,
             link="https://ml/sched",
+            store_id="s1",
         )
     assert repo.query("shifts", {}, scope) == []  # 미커밋
     assert sent == []  # 미알림
@@ -125,6 +127,7 @@ def test_violating_draft_cannot_be_confirmed():
             scope=scope,
             notifier=notifier,
             link="https://ml/sched",
+            store_id="s1",
         )
     assert repo.query("shifts", {}, scope) == []  # 위반 스케줄 미커밋
 
@@ -156,6 +159,7 @@ def test_double_booked_draft_cannot_be_confirmed():
             scope=scope,
             notifier=notifier,
             link="https://ml/sched",
+            store_id="s1",
         )
     assert repo.query("shifts", {}, scope) == []
 
@@ -172,5 +176,6 @@ def test_admin_roles_can_confirm():
             scope=scope,
             notifier=notifier,
             link="https://ml/sched",
+            store_id="s1",
         )
         assert len(result.committed_shifts) == 1

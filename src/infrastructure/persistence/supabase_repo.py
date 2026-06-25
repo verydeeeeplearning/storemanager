@@ -21,6 +21,7 @@ _ALLOWED_TABLES: frozenset[str] = frozenset(
         "tenants",
         "stores",
         "users",
+        "staff",
         "manual_checks",
         "shifts",
         "sales",
