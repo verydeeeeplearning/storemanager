@@ -88,15 +88,15 @@ def _conn_factory(dsn: str) -> Callable[[], Any]:
     return factory
 
 
-def _seam_driver(claimed: object, scope: object) -> object:
-    """Phase A seam driver — 한 스텝에 context_loaded 경계 기록 후 완료.
+def _default_graph_driver() -> Any:
+    """`/tick` 기본 driver — 실 LangGraph GraphRunDriver(OODA 그래프) (TRAJECTORY B).
 
-    실 그래프 구동(interrupt/resume)은 Phase B에서 langgraph GraphDriver로 교체한다
-    (IMPL_TRAJECTORY B1). 콜러블 시그니처(claimed, scope)→DriveOutcome는 유지된다.
+    Phase A seam을 실 langgraph StateGraph로 교체. capability별 그래프 매핑(MON-03 등)은 후속이며,
+    크로스-tick durable HITL은 PostgresSaver(PLAN_34 §3.6)로 교체한다. 콜러블 시그니처 유지.
     """
-    from src.infrastructure.runtime.tick import DriveOutcome
+    from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_ooda_graph
 
-    return DriveOutcome(done=True, event_name="context_loaded")
+    return GraphRunDriver(build_ooda_graph())
 
 
 def _list_tenant_ids(admin_factory: Callable[[], Any]) -> list[str]:
@@ -133,7 +133,7 @@ def build_tick_runtime(
         admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
         admin_factory = _conn_factory(admin_dsn) if admin_dsn else app_factory
 
-    drive: Any = driver or _seam_driver
+    drive: Any = driver or _default_graph_driver()
     relay: Any = dispatcher or (lambda ref: "ok")
 
     def runner() -> dict[str, object]:
