@@ -3,13 +3,16 @@ name = "naega-store-manager"
 version = "0.1.0"
 description = "내 가게 매니저 (Store OS) — 백엔드 Agent Kernel 테스트 하네스 (LangGraph + deepagents)"
 requires-python = ">=3.12"
-# api 컨테이너(PLAN_34 A.2) HTTP 표면 런타임 의존성. 나머지(langgraph/deepagents/supabase 등)는
-# 해당 어댑터 구현 착수 시 추가한다(PLAN_01 §2.1).
+# api 컨테이너(PLAN_34 A.2) HTTP 표면 + Agent Kernel 런타임 의존성.
+# 런타임 라이브러리는 composition root에서만 lazy import한다(domain/application import 금지 — clean-arch 센서 강제).
 dependencies = [
     "fastapi>=0.135",
     "uvicorn[standard]>=0.34",
     "psycopg[binary]>=3.2",   # State Plane(Postgres RLS) 어댑터·readiness probe
     "openai>=1.0",            # ModelGateway provider(1차 OpenAI). lazy import, 시크릿 env 전용
+    "langgraph>=0.2",         # Agent Kernel 그래프 런타임(checkpointer·interrupt) — PLAN_27 T6, Phase B
+    "deepagents",             # subagent 하니스(planner/critic 등) — PLAN_27 T6
+    "langsmith>=0.1",         # 관측성 tracer(env-gated, 기본 off) — PLAN_29, Phase D
 ]
 
 [tool.uv]

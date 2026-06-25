@@ -1,0 +1,100 @@
+"""PostgresRunQueue — DB-as-queue claim/lease 멱등 (PLAN_34 §3.3 · IMPL_TRAJECTORY A1).
+
+`deploy.contracts.InMemoryRunQueue` 계약을 실 Postgres(graph_runs lease_owner/lease_expires_at)로
+재현한다: lease 기반 이중 claim 0, visibility timeout 재claim, 완료/재큐, 테넌트 격리(RLS).
+DB 미가용 시 graceful skip.
+"""
+
+import uuid
+
+import pytest
+from src.infrastructure.kernel.run_queue import PostgresRunQueue
+
+from test.conftest import DB_TENANT_A, DB_TENANT_B
+
+pytestmark = pytest.mark.integration
+
+
+def _seed_run(pg_admin, tenant_id, *, status="created"):
+    run_id = str(uuid.uuid4())
+    pg_admin.execute(
+        "INSERT INTO graph_runs(run_id, tenant_id, run_version, status) VALUES (%s, %s, 0, %s)",
+        (run_id, tenant_id, status),
+    )
+    return run_id
+
+
+@pytest.fixture
+def _seed(pg_admin):
+    pg_admin.execute(
+        "INSERT INTO tenants(id, name) VALUES (%s, 'A'), (%s, 'B')",
+        (DB_TENANT_A, DB_TENANT_B),
+    )
+
+
+def test_claim_due_then_excludes_leased(_seed, pg_admin, app_conn_factory, scope_a):
+    r1 = _seed_run(pg_admin, DB_TENANT_A)
+    r2 = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+
+    first = {c.run_id for c in q.claim_due("tick-a", scope_a, limit=10)}
+    second = {c.run_id for c in q.claim_due("tick-b", scope_a, limit=10)}
+
+    assert first == {r1, r2}  # 처음엔 둘 다 claim
+    assert second == set()  # lease 유효 → 이중 claim 0
+
+
+def test_visibility_timeout_reclaims(_seed, pg_admin, app_conn_factory, scope_a):
+    r1 = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    assert {c.run_id for c in q.claim_due("tick-a", scope_a)} == {r1}
+    assert q.claim_due("tick-b", scope_a) == ()  # 아직 lease 유효
+
+    # lease 만료 시뮬레이션 → 다른 워커가 재claim
+    pg_admin.execute(
+        "UPDATE graph_runs SET lease_expires_at = now() - interval '1 min' WHERE run_id = %s",
+        (r1,),
+    )
+    reclaimed = q.claim_due("tick-b", scope_a)
+    assert tuple(c.run_id for c in reclaimed) == (r1,)
+
+
+def test_complete_marks_terminal_and_unclaimable(_seed, pg_admin, app_conn_factory, scope_a):
+    r1 = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    q.claim_due("tick-a", scope_a)
+    q.complete(r1, scope_a, termination_reason="completed")
+
+    # 만료시켜도 terminal이면 재claim 0
+    pg_admin.execute(
+        "UPDATE graph_runs SET lease_expires_at = now() - interval '1 min' WHERE run_id = %s",
+        (r1,),
+    )
+    assert q.claim_due("tick-b", scope_a) == ()
+
+
+def test_release_requeues_for_next_tick(_seed, pg_admin, app_conn_factory, scope_a):
+    r1 = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    q.claim_due("tick-a", scope_a)
+    q.release(r1, scope_a)  # 부분 진행 → lease 해제, 다음 tick 재개
+
+    assert {c.run_id for c in q.claim_due("tick-b", scope_a)} == {r1}
+
+
+def test_waiting_approval_not_claimed(_seed, pg_admin, app_conn_factory, scope_a):
+    """HITL 대기(waiting_approval) run은 tick이 claim하지 않는다(사람 게이트)."""
+    _seed_run(pg_admin, DB_TENANT_A, status="waiting_approval")
+    q = PostgresRunQueue(app_conn_factory)
+    assert q.claim_due("tick-a", scope_a) == ()
+
+
+def test_tenant_isolated_claim(_seed, pg_admin, app_conn_factory, scope_a):
+    """tenant A run은 tenant B 스코프로 claim 불가(RLS)."""
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    r_a = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    scope_b = GucTenantScope(DB_TENANT_B)
+    assert q.claim_due("tick-b", scope_b) == ()  # B는 A run 못 봄
+    assert {c.run_id for c in q.claim_due("tick-a", scope_a)} == {r_a}
