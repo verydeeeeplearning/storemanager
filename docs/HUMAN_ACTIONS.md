@@ -10,13 +10,13 @@
 - LAB-01 W0.5 노무사법 검토 (2026-06-25) — 파일럿 노출 게이트 해제
 - Supabase 키 / OpenAI 키 / LangSmith 키 / Discord webhook / 법제처(LAW_REF_OC) → `.env.local` 입력됨
 
-## ⚠️ 2. DATA_GO_KR 키 — bizinfo 인증 실패 (조치 필요)
-검증 결과(2026-06-25): `.env.local`의 `DATA_GO_KR_API_KEY`(98자)로 `bizinfo.go.kr/uss/rss/bizinfoApi.do` 호출 시
-**`{"reqErr":"존재하지 않는 인증키 입니다."}`** (HTTP 200). 키 시스템 불일치로 보임:
-- 98자 = 전형적 **data.go.kr serviceKey**. 그러나 드라이버는 **기업마당(bizinfo.go.kr) 자체 발급 `crtfcKey`** 를 기대.
-- [ ] **택1**: ⓐ [기업마당 오픈API](https://www.bizinfo.go.kr)에서 **crtfcKey 발급**받아 `DATA_GO_KR_API_KEY`에 교체, 또는
-  ⓑ data.go.kr 호스팅 기업마당 데이터셋 엔드포인트(`apis.data.go.kr/...`)로 드라이버 endpoint 변경(그땐 serviceKey 사용) — 어느 쪽인지 알려주면 드라이버 배선 조정
-> 키 정정 전까지 MON-03 실 지원금 데이터 미동작(fake/contract seam까지만).
+## 2. DATA_GO_KR 공공데이터 키 — 저장됨 / bizinfo native는 별도 키 필요
+- ✅ `DATA_GO_KR_API_KEY` = **data.go.kr 공공데이터 serviceKey** 저장됨(`.env.local`, 64자). `apis.data.go.kr` 호스팅 API(예: K-Startup 창업진흥원)용.
+- ⚠️ 검증(2026-06-25): 이 키로 `bizinfo.go.kr/uss/rss/bizinfoApi.do`(기업마당 native) 호출 시 **`존재하지 않는 인증키`** — 발급처가 다름(기업마당 자체 crtfcKey ≠ data.go.kr 키).
+- MON-03 실 지원금 데이터를 위해 **택1**:
+  - [ ] **옵션 A**: [기업마당](https://www.bizinfo.go.kr) 마이페이지 → 오픈API 신청 → **crtfcKey 발급** → `.env.local`의 `BIZINFO_CRTFC_KEY`에 입력(드라이버 native 엔드포인트 그대로 사용)
+  - [ ] **옵션 B**: data.go.kr에서 신청한 **기업마당/지원사업 데이터셋 상세 URL**(엔드포인트·파라미터 명세) 전달 → 드라이버를 `apis.data.go.kr/...` + `DATA_GO_KR_API_KEY`(serviceKey)로 재배선
+> 참고: `DATA_GO_KR_API_KEY`는 data.go.kr 호스팅 다른 정부 지원/창업 데이터(K-Startup 등)에는 바로 쓸 수 있음 — 그 dataset URL 주면 별도 드라이버 배선 가능.
 
 ---
 
