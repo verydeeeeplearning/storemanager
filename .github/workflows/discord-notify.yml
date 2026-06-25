@@ -1,7 +1,10 @@
-# Discord 알림 (notify-only, PLAN_34 D34-4) — PR 생성/재오픈·main push 시 알림.
+# Discord 알림 (notify-only, PLAN_34 D34-4) — PR 생성/재오픈/머지·main push 시 알림.
 # 시크릿: GitHub repo Settings → Secrets and variables → Actions → DISCORD_WEBHOOK_URL.
 #   (gh secret set DISCORD_WEBHOOK_URL < value  — repo에 커밋 금지, env/secret 전용)
 # webhook 미설정 시 graceful skip(포크/시크릿 없는 환경 보호). 승인 표면 아님(알림만).
+#
+# ⚠️ 보안: PR 제목·커밋 메시지 등 공격자 제어 가능 값을 run: 안에 ${{ }}로 직접 넣지 않는다
+# (GitHub Actions script injection). 전부 env:로 주입해 셸 변수(불활성 데이터)로만 참조한다.
 name: discord-notify
 on:
   pull_request:
@@ -16,21 +19,30 @@ jobs:
       - name: Post to Discord
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+          ACTOR: ${{ github.actor }}
         run: |
           if [ -z "$WEBHOOK" ]; then
             echo "DISCORD_WEBHOOK_URL 미설정 — 알림 skip"
             exit 0
           fi
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            ACTION="${{ github.event.action }}"
-            if [ "$ACTION" = "closed" ] && [ "${{ github.event.pull_request.merged }}" = "true" ]; then
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            ACTION="$PR_ACTION"
+            if [ "$ACTION" = "closed" ] && [ "$PR_MERGED" = "true" ]; then
               ACTION="merged"
             fi
-            CONTENT="📦 PR #${{ github.event.number }} ${ACTION}: ${{ github.event.pull_request.title }}
-          ${{ github.event.pull_request.html_url }}"
+            CONTENT="📦 PR #${PR_NUMBER} ${ACTION}: ${PR_TITLE}
+          ${PR_URL}"
           else
-            CONTENT="✅ main push by ${{ github.actor }}: ${{ github.event.head_commit.message }}
-          ${{ github.event.head_commit.url }}"
+            CONTENT="✅ main push by ${ACTOR}: ${COMMIT_MSG}
+          ${COMMIT_URL}"
           fi
           curl -fsS -X POST "$WEBHOOK" \
             -H "Content-Type: application/json" \
