@@ -2,7 +2,7 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: Accepted · **Impl Complete (전 Phase GREEN, seam)** · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
+**Status**: Accepted · **Impl Complete (전 Phase GREEN, seam)** + 실 PG end-to-end·ModelGateway OpenAI(0006, 2026-06-25) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-25
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반) (PLAN_02 POS는 옵션)
 **SPEC**: §9.3 (MON-02) · **MVP**(외부 의존 0, 리스크 최저) · C2 확정: 포함
 
@@ -105,7 +105,7 @@ MON-02는 외부 side-effect(outbox 발행, R3/R4 통신, DB 쓰기 이외)가 �
 ## 6. Progress Tracking
 - P1 도메인:100% P2 입력:100% P3 계산/경보:100% P4 연계/E2E:100% · **Overall 100% (GREEN)**
 
-**구현 노트(2026-06-19)**: 전 Phase TDD GREEN(RED→GREEN 18 테스트). 도메인 `recipe`·`margin`+`services/margin_calc`(결정적, 외부의존 0), use case `register_recipe`·`ingest_sales`·`compute_margin`·`alert_loss`·`suggest_parking_reserve`·`emit_margin_signal`(포트·도메인만 의존), 이벤트 `events/margin_signal`. 적립 산식은 도메인 단일 소스(MON-01 ParkingReserve와 정합). 연계 신호(§7.6)는 telemetry sink로 발행. `cheap_grader` 마커는 미도입(TESTING.md §2.4 → PLAN_11 착수 시) 정책에 따라 일반 단위/통합/e2e_loop 마커로 검증. **잔여(비-blocking)**: 실 POS `pos_fetch`(Phase 2)·`sales`/`menu_costs` DB 어댑터 배선(composition root)·프레젠테이션(레시피 등록 UI).
+**구현 노트(2026-06-19)**: 전 Phase TDD GREEN(RED→GREEN 18 테스트). 도메인 `recipe`·`margin`+`services/margin_calc`(결정적, 외부의존 0), use case `register_recipe`·`ingest_sales`·`compute_margin`·`alert_loss`·`suggest_parking_reserve`·`emit_margin_signal`(포트·도메인만 의존), 이벤트 `events/margin_signal`. 적립 산식은 도메인 단일 소스(MON-01 ParkingReserve와 정합). 연계 신호(§7.6)는 telemetry sink로 발행. `cheap_grader` 마커는 미도입(TESTING.md §2.4 → PLAN_11 착수 시) 정책에 따라 일반 단위/통합/e2e_loop 마커로 검증. **[2026-06-25] 실 PG end-to-end**: `migration 0006_mon02.sql`(menu_costs + sales units_sold/source) + walking skeleton(`test/integration/test_mon02_real_repo.py`)로 register_menu_cost→ingest_sales→compute_margin을 실 PostgresStateRepository+RLS로 재현(fake e2e와 동일 결과). ModelGateway OpenAI provider는 composition root 배선. **잔여(비-blocking)**: 실 POS `pos_fetch`(Phase 2)·프레젠테이션(레시피 등록 UI).
 
 ## 7. Notes
 - MVP 중 **리스크 최저**(외부 의존 0, 결정적). 빠른 win.

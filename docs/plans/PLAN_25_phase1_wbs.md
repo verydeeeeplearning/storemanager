@@ -24,7 +24,7 @@
 2. *(완료)* ~~포트 freeze 사인오프(민수+태환) → `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).~~
 3. *(완료)* **PLAN_06/28/29 크로스커팅 활성 RED GREEN 전환** — readiness manifest/runbook seam, PLAN_29 observability entries, eval sampling/retention, agent trace spans, connector credential, tenant trace isolation, privacy/quality gates 모두 active tests GREEN(2026-06-25). `pytest -m awaiting_impl --collect-only`는 활성 수집 0개.
 4. *(완료)* **PLAN_34 로컬 배포 readiness materialization** — `/healthz`·`/readyz`·graceful drain·`/tick` claim 멱등·checkpoint rollback 호환·시크릿 비-bake·service_role 경로 분리 active tests GREEN(2026-06-25).
-5. *(진행 중)* **실 어댑터/composition-root 배선 — walking skeleton** — (2026-06-25) State Plane 실어댑터(`PostgresStateRepository`·`PostgresRunStateStore`·`OutboxService`·`GucTenantScope`)를 **로컬 Postgres(`deploy/local/compose.yaml` storeos-db:5433)** 에 연결 → DB-backed 통합/보안 테스트 **373 passed/0 skipped**(이전 37 skip). `src/infrastructure/composition.py`(env 기반 DI seam) 신설, api `/readyz`가 실 Postgres를 probe(라이브 확인). api·kp-db(PG16+AGE+pgvector)도 로컬 도커. **다음**: ModelGateway 실 provider(1차 OpenAI) → LangGraph checkpointer/`/tick` → MON-03 capability end-to-end.
+5. *(진행 중)* **실 어댑터/composition-root 배선 — walking skeleton** — (2026-06-25) State Plane 실어댑터(`PostgresStateRepository`·`PostgresRunStateStore`·`OutboxService`·`GucTenantScope`)를 **로컬 Postgres(`deploy/local/compose.yaml` storeos-db:5433)** 에 연결 → DB-backed 통합/보안 테스트 **373 passed/0 skipped**(이전 37 skip). `src/infrastructure/composition.py`(env 기반 DI seam) 신설, api `/readyz`가 실 Postgres를 probe(라이브 확인). api·kp-db(PG16+AGE+pgvector)도 로컬 도커. *(완료 2026-06-25)* ModelGateway 실 provider(OpenAI) 배선 + MON-02·MON-03·EXE-01·PEO-01 **실 PG end-to-end**(migrations 0006·0009·0010, 전역 service-role 적재·jsonb 어댑터·rendered_results·staff/shifts 정합) + MON-03 bizinfo 라이브 검증 + PEO-02/LAB-01(PLAN_35/36) 실 어댑터 루프. **다음**: LangGraph checkpointer/`/tick` 실배선 → PLAN_32 OKF 실어댑터(AGE P0 후) → LangSmith/OTel real exporter → 카카오·POS(PLAN_37·02).
 6. **운영 배포 배선** — Supabase(서울)·LangGraph·POS·카카오·LangSmith는 운영계정/secret/infra 결정 후 실 adapter로. Cloud Run/Scheduler·CI/CD(Discord notify-only)는 사람 사인오프 후 rollout.
 
 **완료 기준(M1)**: ✅ 충족(2026-06-25) — 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
@@ -37,7 +37,7 @@
 |---|---|---|---|
 | 가격 숫자 최종 승인 | C4, W7.5 | founder sign-off | cost model은 공식/구조만 유지, 숫자는 승인 후 고정 |
 | 개인정보보호법 입력 | W0.4, W7.1 | 직원 동의, 목적 제한, retention/redaction 정책 | PII matrix skeleton과 테스트는 선작성, 정책값은 승인 후 반영 |
-| 노무/세무 검토 | W0.5, Phase 2 MON-01 | employee/headcount 제외 및 노무 기능 착수 조건 | Phase 1에서는 비차단, Phase 2 gate로 유지 |
+| 노무/세무 검토 | W0.5, Phase 2 MON-01 | ✅ 노무사법 검토 완료(2026-06-25) — LAB-01(PLAN_36) 게이트 해제. 세무(MON-01)는 Phase 2 착수 전 법무 확인(비차단) | 노무 파일럿 노출 가능, 세무는 Phase 2 gate 유지 |
 | 인프라/시크릿 결정 | W0.6, W7.2, W12, PLAN_34 | Supabase region, LangSmith hosted/self-host/off, API key/RBAC/project naming, trace-off config | env/adapter seam까지만 구현, 실 credential은 문서에 하드코딩 금지 |
 | OKF Knowledge Plane 결정 | PLAN_32 P0 | AGE GO/NO-GO, AGE/embedding/D3/D12 | 결정 전에는 OKFPort fake/contract 기반으로 유지 |
 | 배포 사인오프 | PLAN_34, W7.6, W12 | Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 | 로컬 계약은 GREEN, 실제 rollout은 사인오프 후 진행 |

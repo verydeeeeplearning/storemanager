@@ -2,7 +2,7 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: ✅ Impl Complete (전 Phase GREEN, seam 검증; subagent/VFS/async 실배선은 PLAN_27 T6-7 시점) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-19
+**Status**: ✅ Impl Complete (전 Phase GREEN, seam 검증; subagent/VFS/async 실배선은 PLAN_27 T6-7 시점) + 실 PG rendered_results 배선(0009, 2026-06-25) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-25
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반), PLAN_02(업로드+Vision·notify)
 **SPEC**: §12.2 (EXE-01) · 운영루프 §6.2 · **MVP 1순위**(외부 의존 0, 가치 즉시)
 
@@ -167,7 +167,8 @@ Rollback: 판정 자동화 비활성 → 사람 수동 체크(L1)로 강등, 알
 
 ## 6. Progress Tracking
 - P1 도메인:**✅** (Manual·judge) P2 캡처:**✅** (manual_checks append-only) P3 판정:**✅** (ManualCheckEvalResult·rendered_result·workpaper) P4 알림/배포:**✅** (grader·notify·distribute) P5 Learn/E2E:**✅** (telemetry·detect_repeat_miss·e2e loop) · **Overall ✅ 전 Phase GREEN** (19 신규 테스트, 180 passed)
-- 잔여(비-blocking): subagent/VFS/async 실배선은 PLAN_27 Tasks 6-7 시점(현재 seam/구조화 계약은 GREEN). 실 Vision provider·Supabase Storage는 composition root.
+- **[2026-06-25] 실 PG 판정결과 공유상태 배선**: `migration 0009_exe01_rendered.sql`(rendered_results, RLS tenant_isolation) + `PostgresRenderedResultStore`(jsonb↔ManualCheckEvalResult 가역 매핑) + `test/integration/test_exe01_real_repo.py`(evaluate→persist→state_query 재조회·멱등 upsert·cross-tenant 격리 GREEN). T12-F5 실 어댑터 충족.
+- 잔여(비-blocking): subagent/VFS/async 실배선은 PLAN_27 Tasks 6-7 시점(현재 seam/구조화 계약은 GREEN). 실 Vision provider·Supabase Storage는 composition root. EXE-01 사진 재설계(항목별·다중)는 PLAN_37 §1 후속.
 
 ## 7. Notes
 - MVP 1순위 — 외부 API 의존 0(자체 업로드+Vision), PMF 즉시 체감.
