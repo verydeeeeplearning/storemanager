@@ -19,6 +19,7 @@ _ALLOWED_TABLES: frozenset[str] = frozenset({
     "pending_writes", "autonomy_state", "telemetry", "grants_catalog",
     "labor_calcs", "grant_applications", "reviews", "review_replies", "campaigns",
     "orders", "forecasts", "locations", "sessions", "messages", "audit_log",
+    "work_sessions", "attendance_records",
 })
 
 ConnFactory = Callable[[], Connection]
