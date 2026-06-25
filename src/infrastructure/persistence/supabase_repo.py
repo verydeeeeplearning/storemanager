@@ -3,6 +3,7 @@
 항상 TenantScope를 트랜잭션에 적용해 RLS를 강제한다. 식별자는 allowlist + psycopg.sql로
 안전하게 합성하고(값은 파라미터 바인딩) SQL injection을 차단한다.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -10,17 +11,41 @@ from typing import Any
 
 from psycopg import Connection, sql
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from .tenant_scope import ServiceRoleScope
 
 # 알려진 테넌트 데이터 테이블만 허용 (entity 화이트리스트 — 식별자 주입 차단).
-_ALLOWED_TABLES: frozenset[str] = frozenset({
-    "tenants", "stores", "users", "manual_checks", "shifts", "sales", "menu_costs",
-    "pending_writes", "autonomy_state", "telemetry", "grants_catalog",
-    "labor_calcs", "grant_applications", "reviews", "review_replies", "campaigns",
-    "orders", "forecasts", "locations", "sessions", "messages", "audit_log",
-    "work_sessions", "attendance_records", "labor_rate_set", "payslips",
-})
+_ALLOWED_TABLES: frozenset[str] = frozenset(
+    {
+        "tenants",
+        "stores",
+        "users",
+        "manual_checks",
+        "shifts",
+        "sales",
+        "menu_costs",
+        "pending_writes",
+        "autonomy_state",
+        "telemetry",
+        "grants_catalog",
+        "labor_calcs",
+        "grant_applications",
+        "reviews",
+        "review_replies",
+        "campaigns",
+        "orders",
+        "forecasts",
+        "locations",
+        "sessions",
+        "messages",
+        "audit_log",
+        "work_sessions",
+        "attendance_records",
+        "labor_rate_set",
+        "payslips",
+    }
+)
 
 ConnFactory = Callable[[], Connection]
 
@@ -28,6 +53,11 @@ ConnFactory = Callable[[], Connection]
 def _check_entity(entity: str) -> None:
     if entity not in _ALLOWED_TABLES:
         raise ValueError(f"허용되지 않은 entity: {entity!r}")
+
+
+def _adapt(row: dict[str, Any]) -> dict[str, Any]:
+    """dict/list 값을 jsonb로 어댑트 — psycopg3는 기본 어댑터가 없다(jsonb 컬럼 적재)."""
+    return {k: Jsonb(v) if isinstance(v, dict | list) else v for k, v in row.items()}
 
 
 class PostgresStateRepository:
@@ -67,7 +97,7 @@ class PostgresStateRepository:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(stmt, dict(row))
+                cur.execute(stmt, _adapt(dict(row)))
                 result = cur.fetchone()
                 assert result is not None  # RETURNING * 는 항상 1행
                 return result
