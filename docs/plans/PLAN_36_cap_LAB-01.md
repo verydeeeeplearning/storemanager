@@ -76,7 +76,8 @@
 - 롤백: capability seam 독립 롤백. W0.5 미통과 시 feature flag off.
 
 ## 6. Progress Tracking
-- Phase 1~5: 0%(영속 계층 GREEN). **사람 게이트**: ✅ W0.5 노무사법 법무 검토 완료(2026-06-25). 잔여=4대보험료율 등 법정값(labor_rate_set) 실값 적재·승인.
+- 도메인 결정론 계산(주휴·연장·야간·휴일·4대보험)·LaborerOutsourcingPort(R4 자동제출 금지)·영속(0008)·실 어댑터 루프: ✅ GREEN. 신규 테스트: `test/unit/lab01/*`·`test/integration/test_lab01_persistence.py`. Phase별 잔여=알림·web 표면.
+- **사람 게이트**: ✅ W0.5 노무사법 법무 검토 완료(2026-06-25, 게이트 해제). 잔여=4대보험료율 등 법정값(labor_rate_set) 실값 적재·승인.
 
 ## 7. 상세 설계 (2026-06-25 확정)
 

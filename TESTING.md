@@ -216,13 +216,17 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | trace/metrics/SLO | `test/unit/observability/test_trace_schema.py`·`test_metric_dimensions.py`·`test_slo_readiness.py`·`test/integration/test_agent_trace_spans.py` |
 | eval/degraded/readiness | `test/integration/test_eval_sampling_retention.py`·`test_degraded_mode.py`·`test_quality_readiness.py`·`test/readiness/test_runbooks_minimal.py` |
 
-### Capability (MVP 4개) — 각 Phase 5 = `test/e2e/*_loop` (Python 전체 루프, Playwright 아님)
+### Capability (MVP 4개 + Phase 1 신규 2개) — 각 Phase 5 = `test/e2e/*_loop` (Python 전체 루프, Playwright 아님)
+> 실 PG 통합(`test/integration/test_*_real_repo.py`)은 로컬 Postgres 미가용 시 graceful skip(CI-safe). 2026-06-25 배선.
+
 | Capability | 단위/통합 | 루프(E2E) |
 |---|---|---|
-| EXE-01 (PLAN_03) | `test/unit/exe/test_manual_domain.py` · `test/integration/test_manual_{capture,eval,notify,distribute}.py` | `test/e2e/test_exe01_loop.py` |
-| MON-03 (PLAN_04) | `test/unit/mon/test_grant_match.py` · `test/integration/test_grant_{ingest,draft,deadline}.py` · `test/security/test_no_auto_submit.py` | `test/e2e/test_mon03_loop.py` |
-| PEO-01 (PLAN_05) | `test/unit/peo/test_labor_constraints.py`·`test_conflict.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` | `test/e2e/test_peo01_loop.py` |
-| MON-02 (PLAN_05B) | `test/unit/mon/test_margin_calc.py` · `test/integration/test_margin_{input,report}.py` | `test/e2e/test_mon02.py` |
+| EXE-01 (PLAN_03) | `test/unit/exe/test_manual_domain.py` · `test/integration/test_manual_{capture,eval,notify,distribute}.py` · 실PG `test/integration/test_exe01_real_repo.py` | `test/e2e/test_exe01_loop.py` |
+| MON-03 (PLAN_04) | `test/unit/mon/test_grant_match.py` · `test/integration/test_grant_{ingest,draft,deadline}.py` · `test/security/test_no_auto_submit.py` · 실PG `test/integration/test_mon03_real_repo.py`·`test_repo_jsonb.py`·`test_bizinfo_ingest_live.py`(gated) | `test/e2e/test_mon03_loop.py` |
+| PEO-01 (PLAN_05) | `test/unit/peo/test_labor_constraints.py`·`test_conflict.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` · 실PG `test/integration/test_peo01_real_repo.py` | `test/e2e/test_peo01_loop.py` |
+| MON-02 (PLAN_05B) | `test/unit/mon/test_margin_calc.py` · `test/integration/test_margin_{input,report}.py` · 실PG `test/integration/test_mon02_real_repo.py` | `test/e2e/test_mon02.py` |
+| PEO-02 (PLAN_35) 출퇴근·근태 | `test/unit/peo02/test_attendance_{classifier,entities}.py`·`test_notify_attendance.py` · 실PG `test/integration/test_peo02_persistence.py` | `test/e2e/test_peo02_loop.py` |
+| LAB-01 (PLAN_36) 노무 | `test/unit/lab01/*` · `test/security/test_labor_no_autosubmit.py` · 실PG `test/integration/test_lab01_persistence.py` | (Phase 5 알림·web 후속) |
 
 ### PLAN_33 EDD×Loop 합성 오버레이
 | Phase | GREEN(센서·순수 도메인) | RED(awaiting_impl, 런타임 위임) |

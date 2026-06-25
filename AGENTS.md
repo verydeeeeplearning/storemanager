@@ -36,21 +36,22 @@
 4. 남은 RED는 `pytest -m awaiting_impl`로 확인. 구현 시 마커를 제거하며 GREEN 전환.
 
 **현재 진입점(요약 — 정본 순서는 `PLAN_25` 상단 `▶ 다음 실행 작업`)**:
-- **완료된 선결**: Sprint 0 포트 계약 동결, `PLAN_27` Tasks 0–7 계약/센서, `PLAN_01`·`PLAN_02` 기반, MVP 4개 capability seam, `PLAN_28` readiness manifest baseline/self-check, `PLAN_29` observability/readiness entries, `PLAN_06` active security/privacy/eval/quality gates.
-- **현재 차례**: 활성 `awaiting_impl` RED는 0개다. 다음은 실 어댑터/composition-root 배선과 운영 배포값 확정이며, 아래 사람 개입 항목이 확정되기 전에는 fake/contract seam까지만 진행한다.
-- **남은 구현 묶음**: `PLAN_32` OKF Knowledge Plane 실어댑터, 실 Supabase/LangGraph/POS/Kakao/LangSmith adapter 배선, PLAN_34 Cloud Run/Scheduler/CI 실제 rollout. `PLAN_08`–`PLAN_23`은 Phase 2 future/backlog라 현재 Phase 1 완료 게이트로 세지 않는다.
-- **계획 문서 범위**: 계획 문서는 번호상 `PLAN_34`까지 존재한다. "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
+- **완료된 선결**: Sprint 0 포트 계약 동결, `PLAN_27` Tasks 0–7 계약/센서, `PLAN_01`·`PLAN_02` 기반, MVP 4개 capability seam + real PG 배선(EXE-01·MON-03·PEO-01·MON-02), `PLAN_28` readiness manifest baseline/self-check, `PLAN_29` observability/readiness entries, `PLAN_06` active security/privacy/eval/quality gates. **PEO-02(PLAN_35)** 도메인+분류기+persistence+notify+e2e GREEN(2026-06-25). **LAB-01(PLAN_36)** calc+persistence+real adapter loop GREEN, W0.5 노무사법 게이트 해제(2026-06-25). FastAPI api container(`src/infrastructure/api/main.py`) + composition root(`src/infrastructure/composition.py`) 신설. State Plane 실어댑터(PostgresStateRepository·OutboxService·GucTenantScope) 로컬 Postgres 배선(373 tests). ModelGateway OpenAI provider 배선. MON-03 BizinfoDriver 실배선·live 검증 완료.
+- **현재 차례**: 활성 `awaiting_impl` RED는 0개다. 다음은 LangGraph checkpointer·`/tick` 배선, PLAN_32 OKF 실어댑터(AGE P0 confirmation 후), LangSmith/OTel real exporter, 카카오(PLAN_37)·POS 실배선, PLAN_34 Cloud Run/Scheduler/CI 실제 rollout. 아래 사람 개입 항목 확정 전 fake/seam까지만 진행한다.
+- **남은 구현 묶음**: `PLAN_32` OKF Knowledge Plane 실어댑터(AGE GO P0 confirmation 후), LangGraph checkpointer·`/tick` 실배선, LangSmith/OTel real sink/exporter, 카카오·POS 실배선(PLAN_37·PLAN_02), PLAN_34 Cloud Run/Scheduler/CI 실제 rollout. PLAN_35 잔여=web 표면. PLAN_36 잔여=labor_rate_set 실값 적재·알림·web. PLAN_37 amendments overlay(EXE-01 사진재설계·문의하기·카카오 부분개방·온보딩 동의). `PLAN_08`–`PLAN_23`은 Phase 2 future/backlog라 현재 Phase 1 완료 게이트로 세지 않는다.
+- **계획 문서 범위**: 계획 문서는 번호상 `PLAN_37`까지 존재한다(2026-06-25 현장 피드백 반영으로 PLAN_35 PEO-02·PLAN_36 LAB-01·PLAN_37 amendments 추가). "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
 
 **사람 개입 필요(작업 전 확인)**:
 - `PLAN_00` C4 final pricing number/founder sign-off.
 - `PLAN_25` W0.4 개인정보보호법 입력: 직원 동의, 목적 제한, retention/redaction 정책.
-- `PLAN_25` W0.5 노무/세무 검토: employee/headcount 제외, Phase 2 MON-01 착수 전 법무 확인.
+- `PLAN_25` W0.5 노무 검토: ✅ 노무사법 검토 완료(2026-06-25) — LAB-01(PLAN_36) 착수 게이트 해제. 세무(MON-01)는 Phase 2 착수 전 법무 확인 필요(현재 비차단).
 - `PLAN_25` W0.6 인프라/시크릿 결정: ✅ 결정됨(2026-06-25) Supabase=Seoul, LangSmith=hosted, project=`store-os-prod`/`store-os-dev`, RBAC=전원 Admin, trace-off=`LANGSMITH_TRACING`, env=`.env.example`. 잔여=콘솔 실셋업 + service key 발급(API 키 값은 env 전용).
 - `PLAN_32` ✅ AGE GO 확정(2026-06-25): self-host PG16+AGE+pgvector 전용DB·인입 Cloud Run Job(PLAN_34 A.12). 잔여=AGE 실설치 confirmation(P0)·embedding/D3/D12 측정 확정.
 - `PLAN_34` 배포 사인오프: Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, auto-deploy/prod-preview 정책.
+- `PLAN_37` 카카오 알림톡: 비즈니스 채널·알림톡 템플릿 심사·비용. 파일럿=근무·출퇴근·업무지시 알림만 개방 방침.
 - `PLAN_25` W8/W13 파일럿 현장 확인: 3개 매장/청춘로 커피 피드백과 출시 판단.
 
-**빌드 순서**: PLAN_01 → PLAN_02 → (PLAN_03·04·05·05B 병렬) → PLAN_06(상시·출시게이트). dev-day·critical path·마일스톤(M1~M6)은 `PLAN_25`.
+**빌드 순서**: PLAN_01 → PLAN_02 → (PLAN_03·04·05·05B 병렬) → PLAN_06(상시·출시게이트). Phase 1 신규(2026-06-25): PLAN_35(PEO-02 출퇴근)·PLAN_36(LAB-01 노무)는 PLAN_01·05 이후 병렬 착수 가능. PLAN_37(amendments overlay)은 기존 EXE-01·PEO-01·카카오 UX 개정. 전체 Phase 1 범위 정본=`PLAN_25`+`PLAN_00 §1.1`. dev-day·critical path·마일스톤(M1~M6)은 `PLAN_25`.
 
 ## E2E 컨트롤 (항상 참조)
 > 이 섹션이 하네스의 컨트롤 표면이다. E2E 작업 시 이 트리거를 사용한다. 규칙 상세는 각 SSOT.
