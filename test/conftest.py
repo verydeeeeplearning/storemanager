@@ -17,18 +17,40 @@ from test.fakes import FakeActor, InMemoryApprovalGate, InMemoryStateRepository
 _ADMIN_DSN = os.environ.get(
     "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
 )
-_APP_DSN = os.environ.get(
-    "STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos"
-)
+_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos")
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _DB_TABLES = (
-    "telemetry", "sales", "menu_costs", "shifts", "manual_checks", "users", "stores",
-    "work_sessions", "attendance_records", "payslips", "labor_rate_set",
-    "pending_writes", "autonomy_state", "grants_catalog",
-    "labor_calcs", "grant_applications", "reviews", "review_replies", "campaigns",
-    "orders", "forecasts", "locations", "sessions", "messages", "audit_log",
-    "driver_calls", "outbox", "graph_resumes", "approval_requests",
-    "graph_checkpoints", "graph_runs",
+    "telemetry",
+    "sales",
+    "menu_costs",
+    "shifts",
+    "manual_checks",
+    "users",
+    "stores",
+    "work_sessions",
+    "attendance_records",
+    "payslips",
+    "labor_rate_set",
+    "pending_writes",
+    "autonomy_state",
+    "grants_catalog",
+    "labor_calcs",
+    "grant_applications",
+    "reviews",
+    "review_replies",
+    "campaigns",
+    "orders",
+    "forecasts",
+    "locations",
+    "sessions",
+    "messages",
+    "audit_log",
+    "driver_calls",
+    "outbox",
+    "graph_resumes",
+    "approval_requests",
+    "graph_checkpoints",
+    "graph_runs",
     "tenants",
 )
 
@@ -101,6 +123,33 @@ def pg_repo(app_conn_factory: Callable[[], Any]) -> Any:
 
 
 @pytest.fixture
+def admin_conn_factory(clean_db: bool) -> Callable[[], Any]:
+    """superuser(service-role 대체) 커넥션 팩토리 — 전역 자산 적재(RLS 우회) 경로."""
+    import psycopg
+
+    def _factory() -> Any:
+        return psycopg.connect(_ADMIN_DSN)
+
+    return _factory
+
+
+@pytest.fixture
+def platform_repo(admin_conn_factory: Callable[[], Any]) -> Any:
+    """플랫폼 service-role repo — grants_catalog 등 전역(tenant_id NULL) 행 적재용."""
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+
+    return PostgresStateRepository(admin_conn_factory)
+
+
+@pytest.fixture
+def platform_scope() -> Any:
+    """전역 자산 경로 — 테넌트 술어 없이(NoTenantScope) superuser 커넥션에서 전역 read/write."""
+    from src.infrastructure.persistence.tenant_scope import NoTenantScope
+
+    return NoTenantScope()
+
+
+@pytest.fixture
 def run_store(app_conn_factory: Callable[[], Any]) -> Any:
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 
@@ -132,8 +181,15 @@ def make_approval(pg_admin: Any) -> Callable[..., str]:
             "requester_actor_id, required_role, action_risk_tier, target_kind, target_id, "
             "action_hash, preview_hash, idempotency_key, status) "
             "VALUES (%s,%s,%s,%s,%s,'tenant','R3','okf',%s,'h','p',%s,'pending')",
-            (appr_id, tenant_id, run_id or str(uuid.uuid4()), str(uuid.uuid4()),
-             str(uuid.uuid4()), f"target-{appr_id}", idem),
+            (
+                appr_id,
+                tenant_id,
+                run_id or str(uuid.uuid4()),
+                str(uuid.uuid4()),
+                str(uuid.uuid4()),
+                f"target-{appr_id}",
+                idem,
+            ),
         )
         return appr_id
 
@@ -157,8 +213,10 @@ def seed_tenants(pg_admin: Any) -> dict[str, str]:
         (DB_TENANT_A, DB_STORE_A, DB_TENANT_B, DB_STORE_B),
     )
     return {
-        "tenant_a": DB_TENANT_A, "tenant_b": DB_TENANT_B,
-        "store_a": DB_STORE_A, "store_b": DB_STORE_B,
+        "tenant_a": DB_TENANT_A,
+        "tenant_b": DB_TENANT_B,
+        "store_a": DB_STORE_A,
+        "store_b": DB_STORE_B,
     }
 
 
