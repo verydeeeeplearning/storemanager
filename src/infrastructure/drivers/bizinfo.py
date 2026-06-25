@@ -44,7 +44,11 @@ def map_bizinfo_item(raw: Mapping[str, Any], *, source_url: str = BIZINFO_API_UR
     return GrantCatalog(
         external_id=str(raw.get("pblancId", "")),
         title=str(raw.get("pblancNm", "")),
-        field=str(raw.get("polyBizSecd") or raw.get("flpthNm") or ""),
+        field=str(
+            raw.get("polyBizSecd")
+            or raw.get("pldirSportRealmLclasCodeNm")  # 실 API 분야 대분류(라이브 확정 2026-06-25)
+            or ""
+        ),
         apply_start=start,
         apply_end=end,
         supervising_inst=raw.get("jrsdInsttNm"),
