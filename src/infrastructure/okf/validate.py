@@ -4,6 +4,7 @@ conformance의 단 하나의 hard rule: frontmatter가 parse되고 `type`이 비
 미지 type/필드/broken link는 **거부하지 않는다**(permissive) — warning으로만 수집한다.
 pyyaml 의존 없이 단순 `key: value` frontmatter만 파싱한다(thin adapter 원칙).
 """
+
 from __future__ import annotations
 
 import re
@@ -48,7 +49,11 @@ def validate_concept(text: str) -> OKFConformance:
     links = tuple(LINK_PATTERN.findall(body))
     if not concept_type:
         return OKFConformance(
-            ok=False, type="", frontmatter=fm, body=body, links=links,
+            ok=False,
+            type="",
+            frontmatter=fm,
+            body=body,
+            links=links,
             warnings=("type이 비어있음 — conformance 위반(§9)",),
         )
     # permissive: 미지 type/필드/broken link는 거부하지 않고 통과(소비 모델).
