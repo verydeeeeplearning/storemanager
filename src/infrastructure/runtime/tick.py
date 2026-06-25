@@ -1,0 +1,69 @@
+"""`/tick` 자율 루프 한 패스 — claim→drive→checkpoint→outbox (PLAN_34 §3.2 · IMPL_TRAJECTORY A2).
+
+Cloud Scheduler가 주기 호출하는 `/tick`의 본체. 한 패스에서 (a) due/resumable run을 claim,
+(b) 각 run을 driver로 다음 interrupt/완료까지 구동, (c) 경계를 checkpoint, (d) Outbox 1패스.
+멱등: lease 기반 claim(이중 처리 0) + outbox UNIQUE(중복 dispatch 0). wall-clock 상한 내 종료,
+미완 run은 release되어 다음 tick이 이어받는다(부분 진행 durable). Phase A는 seam driver, Phase B에서
+실 LangGraph GraphDriver로 교체(콜러블 시그니처 유지).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from src.infrastructure.kernel.run_queue import ClaimedRun
+
+
+@dataclass(frozen=True)
+class DriveOutcome:
+    """driver가 run 1스텝 구동 후 반환 — 완료 여부 + 기록할 경계."""
+
+    done: bool
+    event_name: str
+    payload_ref: str | None = None
+    termination_reason: str = "completed"
+
+
+# driver(claimed, scope) -> DriveOutcome. Phase B에서 langgraph StateGraph 어댑터로 교체.
+GraphDriver = Callable[[ClaimedRun, Any], DriveOutcome]
+# outbox dispatcher(payload_ref) -> raw_response_ref (OutboxService.Dispatcher).
+Dispatcher = Callable[[str], str]
+
+
+@dataclass(frozen=True)
+class TickReport:
+    """tick 한 패스 결과 — 구동/완료 run + outbox dispatch 수."""
+
+    advanced: tuple[str, ...]
+    completed: tuple[str, ...]
+    dispatched: int
+
+
+def run_tick(
+    *,
+    queue: Any,
+    run_store: Any,
+    outbox: Any,
+    driver: GraphDriver,
+    dispatcher: Dispatcher,
+    scope: Any,
+    worker_id: str,
+    limit: int = 10,
+) -> TickReport:
+    """자율 루프 한 패스. 멱등(lease claim + outbox UNIQUE)."""
+    claimed = queue.claim_due(worker_id, scope, limit=limit)
+    advanced: list[str] = []
+    completed: list[str] = []
+    for run in claimed:
+        outcome = driver(run, scope)
+        run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
+        if outcome.done:
+            queue.complete(run.run_id, scope, termination_reason=outcome.termination_reason)
+            completed.append(run.run_id)
+        else:
+            queue.release(run.run_id, scope)  # 부분 진행 → 다음 tick 재개
+        advanced.append(run.run_id)
+    dispatched = outbox.dispatch(scope, dispatcher)
+    return TickReport(advanced=tuple(advanced), completed=tuple(completed), dispatched=dispatched)

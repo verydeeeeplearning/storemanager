@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Sequence
-from typing import cast
+from typing import Any, cast
 
 from src.infrastructure.deploy.contracts import DependencyStatus
 
@@ -77,6 +77,100 @@ def ingest_bizinfo_grants(
         scope=cast(TenantScope, scope),
         extracted_at=extracted_at,
     )
+
+
+def _conn_factory(dsn: str) -> Callable[[], Any]:
+    import psycopg
+
+    def factory() -> Any:
+        return psycopg.connect(dsn)
+
+    return factory
+
+
+def _seam_driver(claimed: object, scope: object) -> object:
+    """Phase A seam driver — 한 스텝에 context_loaded 경계 기록 후 완료.
+
+    실 그래프 구동(interrupt/resume)은 Phase B에서 langgraph GraphDriver로 교체한다
+    (IMPL_TRAJECTORY B1). 콜러블 시그니처(claimed, scope)→DriveOutcome는 유지된다.
+    """
+    from src.infrastructure.runtime.tick import DriveOutcome
+
+    return DriveOutcome(done=True, event_name="context_loaded")
+
+
+def _list_tenant_ids(admin_factory: Callable[[], Any]) -> list[str]:
+    conn = admin_factory()
+    try:
+        with conn.cursor() as cur:  # type: ignore[attr-defined]
+            cur.execute("SELECT id FROM tenants")
+            return [str(r[0]) for r in cur.fetchall()]
+    finally:
+        conn.close()  # type: ignore[attr-defined]
+
+
+def build_tick_runtime(
+    *,
+    app_factory: Callable[[], Any] | None = None,
+    admin_factory: Callable[[], Any] | None = None,
+    driver: Callable[..., Any] | None = None,
+    dispatcher: Callable[[str], str] | None = None,
+    worker_id: str = "tick-local",
+) -> Callable[[], dict[str, object]] | None:
+    """`/tick` 런타임 조립 (PLAN_34 §3.2 · IMPL_TRAJECTORY A4).
+
+    테넌트별 GucTenantScope로 run_tick을 순회 구동한다(RLS — 각 run/checkpoint를 소속 테넌트로
+    격리). app DSN 미설정(개발)이면 None → `/tick`은 503. admin DSN 미설정 시 app factory로 대체.
+    driver/dispatcher 미주입 시 Phase A seam(완료-1스텝)·no-op dispatcher. service-role 전역 워커·
+    DSN pooler/직결 분리는 실 배포(PLAN_34 §3.6)에서 확정.
+    """
+    if app_factory is None:
+        app_dsn = state_db_dsn()
+        if not app_dsn:
+            return None
+        app_factory = _conn_factory(app_dsn)
+    if admin_factory is None:
+        admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
+        admin_factory = _conn_factory(admin_dsn) if admin_dsn else app_factory
+
+    drive: Any = driver or _seam_driver
+    relay: Any = dispatcher or (lambda ref: "ok")
+
+    def runner() -> dict[str, object]:
+        from src.infrastructure.kernel.run_queue import PostgresRunQueue
+        from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+        from src.infrastructure.outbox.worker import OutboxService
+        from src.infrastructure.persistence.tenant_scope import GucTenantScope
+        from src.infrastructure.runtime.tick import run_tick
+
+        queue = PostgresRunQueue(app_factory)
+        run_store = PostgresRunStateStore(app_factory)
+        outbox = OutboxService(app_factory)
+        advanced: list[str] = []
+        completed: list[str] = []
+        dispatched = 0
+        tenant_ids = _list_tenant_ids(admin_factory)
+        for tid in tenant_ids:
+            report = run_tick(
+                queue=queue,
+                run_store=run_store,
+                outbox=outbox,
+                driver=drive,
+                dispatcher=relay,
+                scope=GucTenantScope(tid),
+                worker_id=worker_id,
+            )
+            advanced.extend(report.advanced)
+            completed.extend(report.completed)
+            dispatched += report.dispatched
+        return {
+            "tenants": len(tenant_ids),
+            "advanced": advanced,
+            "completed": completed,
+            "dispatched": dispatched,
+        }
+
+    return runner
 
 
 def _degraded_provider(_payload: object) -> str:
