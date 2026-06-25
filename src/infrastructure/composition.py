@@ -194,6 +194,34 @@ def build_model_gateway() -> object:
     return StaticModelGateway(provider=_degraded_provider)
 
 
+def build_okf_adapter(
+    *,
+    conn_factory: Callable[[], Any] | None = None,
+    embedder: Callable[[str], list[float]] | None = None,
+) -> object | None:
+    """OKF Knowledge Plane 어댑터 조립 (PLAN_32 · TRAJECTORY C3).
+
+    kp-db(AGE+pgvector) + OpenAI 임베딩으로 AgeOKFAdapter를 배선한다. `KP_DATABASE_URL` 또는
+    `OPENAI_API_KEY` 미설정이면 None(OKF는 FsOKFAdapter seam으로 degrade). 운영 임베딩 모델·차원
+    (D3/D12)은 PLAN_32 §0.4 사람 결정. embedder/conn_factory 주입 가능(테스트).
+    """
+    from src.infrastructure.okf.age_adapter import AgeOKFAdapter
+
+    if conn_factory is None:
+        kp_dsn = os.environ.get("KP_DATABASE_URL")
+        if not kp_dsn:
+            return None
+        conn_factory = _conn_factory(kp_dsn)
+    if embedder is None:
+        key = openai_api_key()
+        if not key:
+            return None
+        from src.infrastructure.okf.embedding import make_openai_embedder
+
+        embedder = make_openai_embedder(api_key=key)
+    return AgeOKFAdapter(conn_factory, embedder=embedder)
+
+
 def build_trace_exporter(*, tracer: Any | None = None) -> object:
     """OTel trace exporter 조립 (PLAN_29 · IMPL_TRAJECTORY D1).
 

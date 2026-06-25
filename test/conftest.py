@@ -165,6 +165,52 @@ def scope_a() -> Any:
     return GucTenantScope(DB_TENANT_A)
 
 
+# ───── Knowledge Plane (kp-db: PG16+AGE+pgvector) fixtures ─────
+_KP_DSN = os.environ.get("KP_DATABASE_URL", "postgresql://kp:kp@localhost:5432/kp")
+
+
+def _kp_available() -> bool:
+    try:
+        import psycopg
+
+        with psycopg.connect(_KP_DSN, connect_timeout=2) as conn:
+            conn.execute("SELECT 1")
+        return True
+    except Exception:
+        return False
+
+
+def _kp_fake_embed(text: str) -> list[float]:
+    """결정론 토큰-백 임베딩(테스트용) — 공유 토큰이 많을수록 cosine 유사. 1536차원."""
+    vec = [0.0] * 1536
+    for tok in text.split():
+        vec[abs(hash(tok)) % 1536] += 1.0
+    return vec
+
+
+@pytest.fixture
+def kp_okf_adapter() -> Any:
+    """AgeOKFAdapter(실 kp-db) + schema 보장 + 테스트 간 graph/embedding clean. 미가용 시 skip."""
+    if not _kp_available():
+        pytest.skip("kp-db(AGE) 미가용 (KP_DATABASE_URL) — OKF AGE 테스트 skip")
+    import psycopg
+    from src.infrastructure.okf.age_adapter import _GRAPH, AgeOKFAdapter
+
+    def factory() -> Any:
+        return psycopg.connect(_KP_DSN)
+
+    adapter = AgeOKFAdapter(factory, embedder=_kp_fake_embed)
+    adapter.ensure_schema()
+    with psycopg.connect(_KP_DSN, autocommit=True) as conn:
+        conn.execute("LOAD 'age'")
+        conn.execute("SET search_path = ag_catalog, public")
+        conn.execute(
+            f"SELECT * FROM cypher('{_GRAPH}', $$ MATCH (n) DETACH DELETE n $$) AS (v agtype)"
+        )
+        conn.execute("TRUNCATE okf_embeddings")
+    return adapter
+
+
 @pytest.fixture
 def outbox_service(app_conn_factory: Callable[[], Any]) -> Any:
     from src.infrastructure.outbox.worker import OutboxService
