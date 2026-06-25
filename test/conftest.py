@@ -31,6 +31,7 @@ _DB_TABLES = (
     "attendance_records",
     "payslips",
     "labor_rate_set",
+    "rendered_results",
     "pending_writes",
     "autonomy_state",
     "grants_catalog",
