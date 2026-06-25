@@ -44,7 +44,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_33 | Proposed Overlay | In Progress (P0~P4 소유분 GREEN) | Open | — | PLAN_33 소유분(P0 계약·P1 게이트배치·P2 무진전감지·P3 Automations·P4 환류 불변식) 순수 도메인 GREEN 완료; 런타임 메커니즘 RED는 PLAN_27(HITL·CAS)·PLAN_07(AutomationInbox)·PLAN_11(promotion) 위임 | EDD×Loop 합성 thin overlay; 메커니즘 미소유. 반영맵=docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md | 2026-06-24 |
 | PLAN_34 | Proposed Overlay | Local Contract GREEN (real rollout pending sign-off) | Blocking | 운영 배포 사인오프 | 배포 기질 제약 6종 상류 흡수 + local deployment-readiness tests GREEN. 잔여=Cloud Run/Scheduler/Supabase/env/secrets/CI 실제 배선 | 배포 토폴로지 grounding overlay; 결정 D34-1 자율·주기 / D34-2 Cloud Run+Scheduler / D34-3 DB-as-queue | 2026-06-25 |
 | PLAN_35 | Proposed | Phase 1 신규 capability (PEO-02 출퇴근·근태) | Open | — | 현장 피드백 반영(2026-06-25). 근무시간 입력·출퇴근 기록부·근태 결정론 분류·PEO-01 스케줄 크로스체크. 미착수 | PEO-01 쌍(계획 vs 실제). LAB-01 입력원 | 2026-06-25 |
-| PLAN_36 | Proposed | Phase 1 빌드 / ⚠️ W0.5 법무 게이트 | Blocking | W0.5 노무사법 검토 | LAB-01 노무: AI 계산/초안 + 노무사 아웃소싱(세무 MON-01 패턴). 코드 빌드 가능, **파일럿 노출은 W0.5 통과 후** | PLAN_35 기록부 입력. 세무 형제 | 2026-06-25 |
+| PLAN_36 | Proposed | Phase 1 — 도메인·영속 GREEN · ✅ W0.5 노무사법 검토 완료 | Open | — | LAB-01 노무: AI 계산/초안 + 노무사 아웃소싱(세무 MON-01 패턴). 영속(0008)·실 어댑터 루프 GREEN. **W0.5 게이트 해제(2026-06-25)**. 잔여=labor_rate_set 실값 적재·알림·web | PLAN_35 기록부 입력. 세무 형제 | 2026-06-25 |
 | PLAN_37 | Proposed Overlay | Phase 1 피드백 amendments | Open | — | EXE-01 사진 재설계(항목별·다중·점주선택) + 문의하기(👍👎 대체) + 카카오 부분개방 + 온보딩 동의. 반영 대상 문서 체크리스트 보유 | 기존 capability/UX 변경 overlay | 2026-06-25 |
 
 ### 1.1.1 Remaining Implementation Scope & Human Gates (2026-06-25)
@@ -60,7 +60,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | Awaiting impl | PLAN_32 OKF Knowledge Plane | RAG-Anything adapter 착수 전 P0 AGE GO/NO-GO 및 AGE/embedding/D3/D12 결정 필요 |
 | Local contract green, rollout pending | PLAN_34 deployment overlay | 로컬 배포 계약 GREEN. Cloud Run/Scheduler/Supabase/CI/CD 실제 배선은 사인오프 후 진행 |
 | Proposed, Phase 1 신규 | PLAN_35 PEO-02 출퇴근·근태 | 현장 피드백 반영. 미착수 — 근무시간 입력·기록부·스케줄 크로스체크 |
-| Proposed, ⚠️ W0.5 게이트 | PLAN_36 LAB-01 노무 | 코드 빌드 가능, **파일럿 노출은 W0.5 노무사법 검토 통과 후** |
+| 도메인·영속 GREEN, W0.5 해제 | PLAN_36 LAB-01 노무 | ✅ W0.5 노무사법 검토 완료(2026-06-25). 잔여=labor_rate_set 실값·알림·web |
 | Proposed overlay | PLAN_37 amendments | EXE-01 사진 재설계·문의하기(👍👎 대체)·카카오 부분개방·온보딩 동의 |
 | Future/backlog | PLAN_08~23 | Phase 2 trigger 전까지 현재 Phase 1 완료 게이트로 세지 않는다 |
 
@@ -68,7 +68,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 |---|---|---|
 | Final pricing number/founder sign-off | PLAN_00 C4, PLAN_06 cost | 가격 숫자 최종 승인 |
 | 개인정보보호법 입력 | PLAN_25 W0.4, PLAN_06 W7.1 | 직원 동의(근무시간·사진·위치 포함), 목적 제한, retention/redaction 정책 |
-| 노무/세무 검토 | PLAN_25 W0.5, MON-01(세무)·**LAB-01(노무, PLAN_36)** | 세무·**노무사법 경계** — LAB-01 파일럿 노출 전 필수 게이트(코드 빌드는 비차단) |
+| 세무 검토 | PLAN_25 W0.5, MON-01(세무) | 세무사법 경계 — MON-01(Phase 2) 착수 게이트. **노무(LAB-01)는 2026-06-25 검토 완료**(게이트 해제) |
 | 카카오 알림톡 | PLAN_37 §3, PLAN_02 | 비즈니스 채널·알림톡 템플릿 심사·비용 (근무·출퇴근·업무지시 알림만 파일럿 개방) |
 | 인프라/시크릿 결정 | PLAN_25 W0.6, PLAN_29, PLAN_34 | Supabase region, LangSmith hosted/self-host/off, API key/RBAC/project naming, trace-off config |
 | OKF Knowledge Plane 기술 결정 | PLAN_32 | P0 AGE GO/NO-GO, AGE/embedding/D3/D12 |
