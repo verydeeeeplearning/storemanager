@@ -60,6 +60,8 @@ def test_runtime_contract_names_exist():
         "AutomationInbox",
         # PLAN_36 LAB-01 노무 아웃소싱 경계
         "LaborerOutsourcingPort",
+        # PLAN_37 §2 문의하기(역할 escalation) 경계
+        "InquiryPort",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
 
@@ -67,6 +69,12 @@ def test_runtime_contract_names_exist():
 def test_laborer_outsourcing_port_has_handoff():
     """LAB-01: 자격 필요 행위 위임 경계(R4 자동제출 금지) — handoff 메서드 계약."""
     assert hasattr(ports.LaborerOutsourcingPort, "handoff")
+
+
+def test_inquiry_port_has_open_and_reply():
+    """PLAN_37 §2: 역할 계층 문의 라인 — open/reply 메서드 계약(👍👎 위젯 대체)."""
+    assert hasattr(ports.InquiryPort, "open")
+    assert hasattr(ports.InquiryPort, "reply")
 
 
 def test_runtime_value_objects_are_real_types():

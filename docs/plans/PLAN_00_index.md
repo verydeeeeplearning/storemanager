@@ -254,6 +254,7 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 - [x] PLAN_06 크로스커팅 (6 Phase: PII → Trace → Guardrails → Promotion → Cost → Readiness)
 - [x] PLAN_07 Phase 2 프로그램 계획 (6 WS)
 - [x] **PLAN_08~23 Phase 2 상세 (16개)**: 08 멀티테넌트 · 09 카카오 · 10 POS · 11 eval/승급 · 12 GRO-01 · 13 GRO-02 · 14 GRO-03 · 15 INT-01 · 16 INT-02 · 17 INT-03 · 18 EXE-02 · 19 EXE-03 · 20 MON-01 · 21 PEO-02 · 22 PEO-03 · 23 대시보드
+  - ⚠️ 번호 주의: 21 PEO-02(출퇴근)은 2026-06-25 현장 피드백으로 **Phase 1 승격 → 현 정본은 PLAN_35**(§1.1 레지스트리). 위 21번은 historical 슬롯이다.
 - [x] **PLAN_24 회의 반영 기록 (2026-06-17)**: 회의↔계획 델타 9건(D1~D9) 반영, 액션아이템·CSF 기록. 타깃 수정: PLAN_04·05·05B·06·07·20.
 - [x] **PLAN_25 Phase 1 WBS & 일정 (2026-06-17)**: WBS W0~W8 + W8A(총 ~116 dev-day) + 13주 주차별 To-Do + 마일스톤 M1~M6 + PLAN_27/28/29 gate 종속그래프.
 - [x] **PLAN_28 AgentOps Control-Plane-Ready Kernel (2026-06-18)**: full control plane 구현은 Phase 2로 유지하면서 Phase 1 static registries, replayable snapshot refs, readiness manifest, eval refs, OKF/RAG vocabulary, gate split을 고정.

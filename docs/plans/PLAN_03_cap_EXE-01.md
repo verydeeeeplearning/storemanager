@@ -20,6 +20,14 @@
 
 **Phase 1 non-goal**: EXE-01은 발주/reorder proposal을 생성하지 않는다. `order_recommend`는 EXE-02 inventory/POS contract 뒤에서만 동작한다.
 
+#### 0.1.1 PLAN_37 피드백 반영 — 사진 인증 재설계 (현장 피드백 2026-06-25)
+> 출처: 현장 F&B 슈퍼바이저 피드백([PLAN_37](./PLAN_37_phase1_feedback_amendments.md) §1·결정3). 기존 "체크리스트 완료 후 사진 1회"를 항목 단위로 재설계한다.
+- **항목별 사진 플래그**: `ChecklistItem`에 `requires_photo: bool`(기본값 **off** — 점주가 업무 지시 시 항목별 체크박스로 켠다) + `photos: list[ref]` + `status` 추가.
+- **판정 규칙**: `requires_photo=True` 항목은 **사진 인증 → 자동 체크**, `False` 항목은 그냥 체크. "지시"와 "인증"이 짝.
+- **다중 사진**: 한 항목에 **여러 장 업로드** 허용(홀·화장실·주방 등) — `StoragePort` append-only 다중 키.
+- 영향: 도메인 `Manual`/`ChecklistItem` 모델·`judge()` 룰·`evaluate_manual_check` use case·`StoragePort` 계약·E2E(`test_exe01_loop`) 갱신. 단일 사진 제한 해제.
+- ⚠️ 팀 확인(공수, 민수): 본 capability는 현재 seam GREEN(✅ Impl Complete) 상태라 재설계는 후속 작업으로 RED→GREEN 재진입한다.
+
 ### 0.2 Success Criteria
 - [ ] 타임스탬프 무결성: 서버 `captured_at` + `sha256` + append-only (수정 불가 보장) — SPEC §12.2, 진단 §D-3
 - [ ] 이행 판정은 기록·검토·롤백 가능(audit 근거) — SPEC §12.2

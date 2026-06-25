@@ -38,13 +38,16 @@
 - 영향: 매직링크 온보딩 흐름, PIPA W0.4 동의 항목/시점, 동의 기록(audit).
 
 ## 5. 반영 대상 문서 (체크리스트)
-- [ ] SPEC capability registry: EXE-01 사진 재설계 주석 + 피드백=문의하기 + 카카오 부분 + PEO-02/LAB-01 행 추가
-- [ ] PLAN_03 (EXE-01): 사진 항목별·다중·점주선택 모델 변경
-- [ ] PLAN_02 (NotifyPort): 카카오 부분 채널
-- [ ] PLAN_25 WBS·마일스톤: 신규 작업 + 일정 영향 + LAB-01 W0.5 게이트
-- [ ] PLAN_00 레지스터: PLAN_35/36/37 등록
-- [ ] 메모리: user-journey(문의하기), 신규 capability
-- [ ] ports.py 후보: AttendancePort·InquiryPort·PayrollPort (단일 PR 동기화 — HARNESS_PROTOCOL §5)
+- [x] SPEC: §0.1.1 PLAN_37 overlay 블록(우선순위 1.5순위·문의하기·카카오 부분·EXE-01 사진·온보딩·PEO-02/LAB-01) — 2026-06-25
+- [x] PLAN_03 (EXE-01) §0.1.1: 사진 항목별(`requires_photo` 기본 off)·다중·점주선택 모델 변경 — 2026-06-25
+- [x] PLAN_02 (NotifyPort): 카카오 부분 채널(근무·출퇴근·업무지시 3종) — 2026-06-25
+- [x] PLAN_23 §1.1: 온보딩 승격(FirstOutcomeVM)·문의하기 진입점(InquiryThreadVM)·데이터 동의·업종 템플릿 4종 — 2026-06-25
+- [x] PLAN_25 WBS·마일스톤: 신규 작업 + 일정 영향 + LAB-01 W0.5 게이트
+- [x] PLAN_00 레지스터: PLAN_35/36/37 등록
+- [x] 메모리: user-journey(👍👎→문의하기 개정), 신규 capability(phase1-scope-expansion) — 반영됨
+- [x] ports.py: **InquiryPort** 추가(문의하기, 단일 PR 동기화 — sentinel 포함). PEO-02는 기존 포트 재사용(신규 0), LAB-01은 LaborerOutsourcingPort로 충족 → AttendancePort/PayrollPort는 불요.
+
+> 잔여(팀/법무/공수 결정): 1.5순위 공식화·문의하기 Phase 구분·EXE-01 재설계 공수(민수)·온보딩 승격 공수(태환·민수)·PLAN_32 P0 착수 시점. 위 문서 반영은 "확정 가정"으로 기재했으며 팀 리뷰에서 조정한다.
 
 ## 6. 일정 영향 (정직 표기)
 신규 capability 2개(PEO-02·LAB-01) + EXE-01 재설계 + 문의하기 + 카카오 → **M4(MVP 루프)·M6(파일럿) 일정 증가**. PLAN_25에 반영. LAB-01은 W0.5 통과 전 파일럿 비노출(코드는 진행).
