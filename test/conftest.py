@@ -23,6 +23,7 @@ _APP_DSN = os.environ.get(
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _DB_TABLES = (
     "telemetry", "sales", "menu_costs", "shifts", "manual_checks", "users", "stores",
+    "work_sessions", "attendance_records",
     "pending_writes", "autonomy_state", "grants_catalog",
     "labor_calcs", "grant_applications", "reviews", "review_replies", "campaigns",
     "orders", "forecasts", "locations", "sessions", "messages", "audit_log",
