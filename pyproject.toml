@@ -13,6 +13,8 @@ dependencies = [
     "langgraph>=0.2",         # Agent Kernel 그래프 런타임(checkpointer·interrupt) — PLAN_27 T6, Phase B
     "deepagents",             # subagent 하니스(planner/critic 등) — PLAN_27 T6
     "langsmith>=0.1",         # 관측성 tracer(env-gated, 기본 off) — PLAN_29, Phase D
+    "opentelemetry-sdk>=1.20",                    # OTel span SDK — PLAN_29, Phase D
+    "opentelemetry-exporter-otlp-proto-http>=1.20",  # OTLP HTTP exporter(env-gated) — PLAN_29
 ]
 
 [tool.uv]
