@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Sequence
+from typing import cast
 
 from src.infrastructure.deploy.contracts import DependencyStatus
 
@@ -48,6 +49,36 @@ def build_bizinfo_driver() -> object:
     return BizinfoDriver(base=BaseDriver(transport=transport))
 
 
+def ingest_bizinfo_grants(
+    *,
+    repo: object,
+    scope: object,
+    extracted_at: str,
+    rows: int = 100,
+    max_pages: int = 1,
+) -> object:
+    """MON-03 전체 배선 — 기업마당 실수집 → 전역 grants_catalog 적재(idempotent).
+
+    드라이버(infra)로 실 카탈로그를 fetch하고 ingest_grants(use case)로 적재한다. 전역 행
+    (tenant_id NULL) 쓰기라 `repo`/`scope`는 플랫폼 service-role 경로여야 한다(RLS WITH CHECK
+    상 app role은 전역 INSERT 불가). composition root에서만 driver↔use case를 결합한다(Clean Arch).
+    """
+    from src.application.use_cases.ingest_grants import ingest_grants
+    from src.domain.interfaces.ports import StateRepository, TenantScope
+
+    driver = build_bizinfo_driver()
+    catalogs = driver.fetch_all(  # type: ignore[attr-defined]
+        credential_ref=_BIZINFO_CRED_REF, rows=rows, max_pages=max_pages
+    )
+    return ingest_grants(
+        catalogs=catalogs,
+        source="bizinfo",
+        repo=cast(StateRepository, repo),
+        scope=cast(TenantScope, scope),
+        extracted_at=extracted_at,
+    )
+
+
 def _degraded_provider(_payload: object) -> str:
     """키 미설정(개발) 시 no-op provider — 외부 호출 없음."""
     return ""
@@ -83,7 +114,8 @@ def _postgres_reachable(dsn: str) -> bool:
 
 
 def build_readiness_probe(
-    *, reachable: Callable[[str], bool] = _postgres_reachable,
+    *,
+    reachable: Callable[[str], bool] = _postgres_reachable,
 ) -> Callable[[], Sequence[DependencyStatus]]:
     """api `/readyz`용 probe. State DB가 설정돼 있으면 실제 도달성을 확인한다.
 
