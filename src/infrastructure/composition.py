@@ -194,6 +194,47 @@ def build_model_gateway() -> object:
     return StaticModelGateway(provider=_degraded_provider)
 
 
+def build_trace_exporter(*, tracer: Any | None = None) -> object:
+    """OTel trace exporter 조립 (PLAN_29 · IMPL_TRAJECTORY D1).
+
+    `OTEL_EXPORTER_OTLP_ENDPOINT` 설정 시 OTLP HTTP exporter로 span 전송, 미설정이면 no-op.
+    tracer 주입 시(테스트) 그대로 사용. 실 collector/endpoint는 배포(PLAN_34)에서 확정.
+    """
+    from src.infrastructure.observability.otel_exporter import OtelTraceExporter
+
+    if tracer is not None:
+        return OtelTraceExporter(tracer=tracer)
+    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+    if not endpoint:
+        return OtelTraceExporter(tracer=None)  # no-op
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+    provider = TracerProvider(resource=Resource.create({"service.name": "store-os"}))
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
+    return OtelTraceExporter(tracer=provider.get_tracer("store-os"))
+
+
+def build_langsmith_tracer(*, client: Any | None = None) -> object:
+    """LangSmith tracer 조립 (PLAN_29 · IMPL_TRAJECTORY D2).
+
+    `LANGSMITH_TRACING`(true/1/on)일 때만 활성. 미설정/off면 no-op(호출 0). client 미주입 시
+    LANGSMITH_API_KEY로 langsmith.Client 생성(키 없으면 off). 운영 project는 사람 결정(완료).
+    """
+    from src.infrastructure.observability.langsmith_tracer import LangSmithTracer
+
+    enabled = os.environ.get("LANGSMITH_TRACING", "").lower() in {"true", "1", "on"}
+    if client is not None:
+        return LangSmithTracer(client=client, enabled=enabled)
+    if not enabled or not os.environ.get("LANGSMITH_API_KEY"):
+        return LangSmithTracer(client=None, enabled=False)
+    from langsmith import Client
+
+    return LangSmithTracer(client=Client(), enabled=True)
+
+
 def _postgres_reachable(dsn: str) -> bool:
     try:
         import psycopg
