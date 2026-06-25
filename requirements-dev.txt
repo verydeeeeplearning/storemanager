@@ -8,11 +8,14 @@ fastapi>=0.135
 uvicorn[standard]>=0.34
 openai>=1.0   # ModelGateway provider(1차). 테스트는 client 주입(네트워크 없음)
 
-# src/ 구현 착수 시 추가 예정 (PLAN_01 §2.1) — 지금은 awaiting_impl 스텁이라 불필요:
-#   langgraph
+# 런타임 실어댑터 의존성 (구현 착수 — pyproject.toml [dependencies]와 동기). 모듈 최상단 import라 수집 시점에 필요:
+langgraph>=0.2        # GraphRunDriver(checkpointer·interrupt) — graph_driver.py 최상단 import, Phase B
+langsmith>=0.1        # 관측성 tracer(env-gated) — composition.py 지연 import, Phase D
+opentelemetry-sdk>=1.20                      # OTel span SDK — test/integration/test_otel_exporter.py 최상단 import, Phase D
+opentelemetry-exporter-otlp-proto-http>=1.20  # OTLP HTTP exporter(env-gated) — composition.py 지연 import, Phase D
+# 아직 src/test에서 import하지 않음 — import 착수 시 추가:
 #   deepagents>=0.6.8
 #   langchain>=1.3.3
-#   langsmith
 #   supabase  (또는 asyncpg)
 psycopg[binary]>=3.2   # PLAN_01 Phase 2 State Plane (Postgres RLS, 동기 — StateRepository 포트)
 httpx>=0.27   # PLAN_02 드라이버(bizinfo·law_ref) HTTP 클라이언트 — 드라이버 테스트 수집에 필요
