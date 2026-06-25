@@ -1,5 +1,7 @@
 # 구현 Trajectory — 런타임 spine → 카카오 직전 (일회성 작업지시서)
 
+> ✅ **완료 (2026-06-25)**: Phase 0.1(deps)·A(`/tick` spine)·D(OTel/LangSmith)·0.2(kp-db AGE)·C(OKF AGE 실어댑터)·B(실 LangGraph) 전부 머지(PR #28·#29·#30·#31). **카카오·POS STOP 경계 도달.** 다음=카카오/POS(외부·사람 게이트)·durable HITL(PostgresSaver)·capability별 그래프 매핑. 본 문서는 폐기 가능.
+
 > **성격**: PLAN 문서가 아니다. "지금 → 카카오/POS 직전"까지의 **구체 구현 순서·파일·RED→GREEN·게이트**를 잇는 **일회성 work-order**다. 계약·소유권의 정본은 PLAN_27/34/32/29 + `ports.py`이며, 이 문서는 그 트랙을 *순서대로 실행*하기 위한 운영 노트다. 작업이 끝나면 PLAN_00 §1.1·PLAN_25에 결과를 반영하고 본 문서는 폐기 가능.
 > **작성**: 2026-06-25 · **범위 경계**: 카카오 알림톡·POS는 **제외**(외부 채널/파트너 게이트 — PLAN_37 §3, PLAN_02 Phase 2).
 
