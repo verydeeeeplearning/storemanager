@@ -26,6 +26,7 @@ _DB_TABLES = (
     "shifts",
     "manual_checks",
     "users",
+    "staff",
     "stores",
     "work_sessions",
     "attendance_records",
