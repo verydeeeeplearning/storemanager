@@ -21,6 +21,15 @@
 
 **Key**: Presentation은 유스케이스 출력 DTO만 소비(도메인/인프라 직접접근 금지, Clean Arch).
 
+## 1.1 PLAN_37 피드백 반영 (2026-06-25)
+> 출처: 본사 운영총괄 + 현장 피드백([PLAN_37](./PLAN_37_phase1_feedback_amendments.md) §2·§4·결정1·2). web 표면 신규 요건.
+
+- **온보딩 승격(결정1, A안)** — 온보딩을 **메인 화면**으로(현재 상태 즉시 파악, 첫 성과 빠른 달성 = 이탈 방지). 신규 `FirstOutcomeVM`(가입 직후 첫 aha 경로) 추가, 테스트 목록 등록·RED spec 작성. ⚠️ 팀 확인(태환·민수 추가 공수).
+- **문의하기(결정2, §2-2 제3안)** — 👍👎 위젯 대신 **역할 계층 문의 진입점**. 라우팅: 본사 운영총괄→개발자 / 점주→본사 / 직원→점주. 신규 `InquiryThreadVM`(목록·작성·답신), 백엔드 `InquiryPort`(ports.py) 소비. ⚠️ 팀 확인(Phase 1 포함 vs Phase 2).
+- **데이터 동의 흐름(§2-4, A안)** — 가입 시 **빠른 동의 → 바로 시작 버튼** 순서·UX. PIPA W0.4 동의 항목/시점·동의 기록(audit).
+- **온보딩 문서 업로드 Phase 1 방향(§2-3)** — PLAN_32 완성 전까지: **업종별 템플릿 4종(카페·음식점·디저트·주점) + 샘플 보기 + 직접 입력 또는 사진 첨부**. Phase 2(PLAN_32 후): AI가 유사 매장 레퍼런스 2~4개 제시로 고도화.
+- VM 추가: `FirstOutcomeVM`·`InquiryThreadVM`(§1 View Models 표에 합류).
+
 ## 2. Phases
 ### Phase 1: 본사 웹 최소 대시보드 + 승인 UI
 - RED: `e2e/tests/hq-dashboard.spec.ts` / spec stub `e2e/specs/hq-dashboard.md` — MVP 4개 카드와 승인 UI가 HITL interrupt를 approve/edit/reject로 처리

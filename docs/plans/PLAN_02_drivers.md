@@ -125,6 +125,12 @@ capability가 외부 세계와 통신하는 어댑터 집합: ① 모바일웹 �
 #### Quality Gate
 - [x] notify 단위 통과, Phase 2 stub가 NotImplementedError로 포트 경계 유지
 
+#### PLAN_37 피드백 반영 — 카카오 부분 개방 (2026-06-25)
+> 출처: [PLAN_37](./PLAN_37_phase1_feedback_amendments.md) §3·결정(§2-5 B안). 카카오를 Phase 2 전면 → **파일럿에서 일부 개방**.
+- 개방 범위(확정): **근무 알림 · 출퇴근 알림 · 업무 지시 알림**만 카카오. 나머지(판정·문의 등)는 인앱.
+- `NotifyPort.send(channel=...)` 채널 선택을 **알림 종류별 정책**으로: 위 3종 → `kakao`(R3, HITL/정책 게이트), 그 외 → `app/web`(R2).
+- ⚠️ 외부 게이트: 카카오 비즈니스 채널 + 알림톡 템플릿 심사 + 비용. **템플릿 확정 전 인앱 fallback**으로 동작(코드는 채널 선택 정책만 준비). [ ] 미구현 — 파일럿 착수 시 GREEN.
+
 ---
 
 ## 5. Risk Assessment
