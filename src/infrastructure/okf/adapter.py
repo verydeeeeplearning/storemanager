@@ -6,6 +6,7 @@ scope 테넌트 dir + global만 스캔하므로 cross-tenant 검색 결과가 **
 staging만(PendingWriteId 반환), 파일을 직접 commit하지 않는다(write-path는 승인 후).
 deep lock-in 금지: 외부는 OKFPort 뒤로만 노출(교체 가능).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -24,7 +25,12 @@ from src.infrastructure.okf.backlinks import extract_links
 from src.infrastructure.okf.validate import validate_concept
 
 _SOURCE_TYPES = {
-    "official_api", "manual", "user_note", "law_ref", "driver_normalized", "agent_proposal",
+    "official_api",
+    "manual",
+    "user_note",
+    "law_ref",
+    "driver_normalized",
+    "agent_proposal",
 }
 _SnippetLen = 160
 
@@ -90,18 +96,14 @@ class FsOKFAdapter:
         return pw_id
 
     # ── 내부 ──
-    def _iter_scoped(
-        self, scope: TenantScope
-    ) -> list[tuple[str, dict[str, str], str, bool]]:
+    def _iter_scoped(self, scope: TenantScope) -> list[tuple[str, dict[str, str], str, bool]]:
         out: list[tuple[str, dict[str, str], str, bool]] = []
         out.extend(self._load_dir(self.root / "tenants" / scope.tenant_id, is_global=False))
         out.extend(self._load_dir(self.root / "global", is_global=True))
         return out
 
     @staticmethod
-    def _load_dir(
-        path: Path, *, is_global: bool
-    ) -> list[tuple[str, dict[str, str], str, bool]]:
+    def _load_dir(path: Path, *, is_global: bool) -> list[tuple[str, dict[str, str], str, bool]]:
         if not path.is_dir():
             return []
         loaded: list[tuple[str, dict[str, str], str, bool]] = []
