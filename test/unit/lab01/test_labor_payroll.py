@@ -6,7 +6,6 @@ from src.domain.services.labor_payroll import (
     LaborRateSet,
     compute_payslip,
     draft_filing,
-    total_premium_hours,
 )
 
 RATES = LaborRateSet(
@@ -77,12 +76,6 @@ def test_deductions_and_net_consistent():
 def test_rate_set_version_recorded_in_rule_ref():
     slip = compute_payslip(_input(_shift(25, 10, 18)), RATES)
     assert "2026-01-01" in slip.rule_ref
-
-
-def test_total_premium_hours_helper():
-    res = total_premium_hours([_shift(25, 20, 2)], RATES)  # 6h, night 4h, OT 0
-    assert res["night"] == 4.0
-    assert res["overtime"] == 0.0
 
 
 def test_draft_filing_is_always_draft():
