@@ -2,7 +2,7 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: Accepted · **Impl Complete (전 Phase GREEN, seam)** · **Started**: 2026-06-14 · **Last Updated**: 2026-06-24
+**Status**: Accepted · **Impl Complete (전 Phase GREEN, seam)** + 실 PG staff/shifts 배선(0010, 2026-06-25) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-25
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반·룰), PLAN_02(notify)
 **SPEC**: §8.2 (PEO-01) · **MVP**(페인포인트 1위 인력관리) · C2 확정: 포함
 
@@ -153,7 +153,8 @@ Rollback: 자동 생성 비활성 → 수동 스케줄 입력 + 제약 체크만
 - 제약 룰도 2-레이어: 코드+한도테이블 / 법제처 근거.
 - 회의 반영(2026-06-17): 효율(AI 최적해) vs 현장(생계상 더 많은 시간 요구)의 gap을 **가중치·선호도 + L1 의견제공**으로 흡수. 직원 동의·제3자 금지는 PLAN_06 PII 매트릭스와 정합.
 - **적대적 검증(2026-06-24, 4렌즈 워크플로)에서 거짓 0(위반 누락) 4건 발견·수정**: ① 주52h/연소자 주35h가 ISO 월요일주에 고정 → **임의 연속 7일 슬라이딩 윈도우**(주 정의 무가정, zero false-negative)로 교체; ② 자정 넘는 교대 실근로를 **점유 캘린더 날짜별 분해**(`_worked_by_date`)로 올바른 날·주 귀속; ③ `generate_schedule` 중복배정 미검출 → 채택 시 시간겹침 가드 + `detect_conflicts` 결선(draft.conflicts) + confirm 게이트 추가; ④ 연속근무(주휴일)가 시작일만 세던 것 → 점유 전 날짜 union. 회귀 RED 추가(주경계 66h·overnight 연속·중복배정·연소자 주한도 격리).
-- 잔여(비-blocking, seam): 실 `shifts`/`staff` DB 어댑터·마이그레이션, POS 피크 연동(Phase 2), 카카오 발송(R3, Phase 2)은 composition root.
+- **[2026-06-25] 실 PG 배선**: `migration 0010_peo01_staff.sql`(staff 테이블 RLS·UNIQUE(tenant_id,staff_id) + shifts 컬럼 보강 staff_id/break_minutes/status + audit_log.ts DEFAULT) + `confirm_schedule` store_id 필수화 + audit_log 컬럼 정합. 신규 `test/integration/test_peo01_real_repo.py`(register_staff·confirm→shifts/audit 영속, 복합 FK·RLS GREEN).
+- 잔여(비-blocking): POS 피크 연동(Phase 2), 카카오 발송(R3, Phase 2)은 composition root.
 
 ---
 *내 가게 매니저 · PLAN_05 PEO-01 · 2026-06-14*

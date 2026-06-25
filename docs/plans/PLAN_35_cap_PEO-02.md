@@ -1,6 +1,6 @@
 # 구현 계획 — PLAN_35 PEO-02 출퇴근·근태 (Attendance)
 
-**Status**: Proposed (Phase 1 신규 capability) · **Started**: 2026-06-25 · **Owner**: 태환(AI)+민수(SWE)
+**Status**: In Progress — 도메인·분류기·영속(0007)·실 PG 루프·점주 알림·e2e GREEN (2026-06-25) · **Started**: 2026-06-25 · **Last Updated**: 2026-06-25 · **Owner**: 태환(AI)+민수(SWE)
 **출처**: 현장 피드백(F&B 슈퍼바이저 권기현 + 본사 운영총괄) 반영, 2026-06-25.
 
 > 충돌 위계: 제품SPEC·TESTING.md > `ports.py` > PLAN_27/28/29 > 본 PLAN. PEO-01(PLAN_05) 스케줄과 한 쌍(계획 vs 실제).
@@ -81,7 +81,8 @@
 - 롤백: capability seam 독립 → PEO-02 use case/엔티티 제거로 격리 롤백.
 
 ## 6. Progress Tracking
-- Phase 1~5: 0%. **사람 결정 필요**: D3 grace/라운딩 정책값, 출근 방식(Phase1 자기입력 확정), 직원 위치/사진 동의(W0.4).
+- Phase 1(도메인·결정론 분류): ✅ · Phase 2(영속 0007·실 PG 루프): ✅ · Phase 5(점주/대표 알림·e2e): ✅ · Phase 3~4(사진 다중·crosscheck UI 등): web 표면 시. 신규 테스트: `test/unit/peo02/*`·`test/e2e/test_peo02_loop.py`·`test/integration/test_peo02_persistence.py`.
+- **사람 결정 필요**: D3 grace/라운딩 정책값(기본 5분 적용), 직원 위치/사진 동의(W0.4), 카카오 알림톡(PLAN_37 §3).
 
 ## 7. 상세 설계 (2026-06-25 확정)
 
