@@ -2,6 +2,7 @@
 
 `[[concept_id]]` 링크를 스캔해 target → [sources] 역방향 인덱스를 만든다(증분 갱신 가능).
 """
+
 from __future__ import annotations
 
 from src.infrastructure.okf.validate import LINK_PATTERN
