@@ -10,7 +10,6 @@ LaborRateSet(RULE-DATA, effective_from 버전)으로 주입 — 하드코딩 금
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
@@ -131,10 +130,3 @@ def compute_payslip(
 def draft_filing(kind: str, payload_ref: str) -> LaborFilingDraft:
     """신고서 *초안*만 생성. 실제 제출은 LaborerOutsourcingPort.handoff 경유(R4 금지)."""
     return LaborFilingDraft(kind=kind, payload_ref=payload_ref, status="draft")
-
-
-def total_premium_hours(shifts: Sequence[Shift], rate_set: LaborRateSet) -> dict[str, float]:
-    """진단용 — 연장·야간 시간 합(테스트/검증 보조)."""
-    ot = sum(_overtime_hours(s, rate_set.daily_regular_hours) for s in shifts)
-    night = sum(_night_hours(s.start_at, s.end_at) for s in shifts)
-    return {"overtime": round(ot, _PRECISION), "night": round(night, _PRECISION)}
