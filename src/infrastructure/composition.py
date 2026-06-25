@@ -23,6 +23,31 @@ def openai_api_key() -> str | None:
     return os.environ.get("OPENAI_API_KEY")
 
 
+_BIZINFO_CRED_REF = "cred://bizinfo/crtfcKey"
+
+
+def build_bizinfo_driver() -> object:
+    """기업마당 MON-03 드라이버 조립 — 실 HttpxTransport + crtfcKey(env) 주입.
+
+    드라이버는 credential_ref(`bizinfo_crtfc`)만 보고, CredentialInjectingTransport가
+    BIZINFO_CRTFC_KEY(env)를 해석해 query param(crtfcKey)에 주입한다(Clean Arch: DI는 여기).
+    """
+    from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
+    from src.infrastructure.drivers.bizinfo import BizinfoDriver
+    from src.infrastructure.drivers.credential_transport import (
+        CredentialInjectingTransport,
+    )
+
+    key = os.environ.get("BIZINFO_CRTFC_KEY")
+    transport = CredentialInjectingTransport(
+        HttpxTransport(),
+        resolver=lambda ref: key if ref == _BIZINFO_CRED_REF else None,
+        arg_key="crtfc_key",
+        param_name="crtfcKey",
+    )
+    return BizinfoDriver(base=BaseDriver(transport=transport))
+
+
 def _degraded_provider(_payload: object) -> str:
     """키 미설정(개발) 시 no-op provider — 외부 호출 없음."""
     return ""
