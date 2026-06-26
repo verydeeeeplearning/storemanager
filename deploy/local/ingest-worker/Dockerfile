@@ -22,7 +22,10 @@ RUN pip install --no-cache-dir \
         raganything==1.3.1 lightrag-hku==1.5.4 mineru==3.4.0
 
 # MinerU 모델은 런타임에 다운로드(huggingface). backend=pipeline 고정, http-client 금지(egress, PLAN_32 D7).
+# PYTHONUTF8: slim 베이스 C locale에서 한국어 stdout 인코딩 크래시 방지(UnicodeEncodeError).
 ENV MINERU_MODEL_SOURCE=huggingface \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PYTHONUTF8=1 \
+    LANG=C.UTF-8
 
 WORKDIR /app
