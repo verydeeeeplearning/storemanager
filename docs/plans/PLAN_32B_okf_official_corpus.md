@@ -127,6 +127,20 @@ P3: Tier 4(부가세·소득세) 선적재 — MON-01 Phase 2 노출 대기
 법제처 `lawService.do` 인입 어댑터(OC키, 조문단위)는 신규 **드라이버**(데이터소스 §10.3 파이프라인) —
 기존 BizinfoDriver(공고)와 형제. 이건 자율 구현 가능(공개 API·키만 env).
 
+### 5.1 진행 — LawDriver 구현 + 라이브 검증 (2026-06-26)
+- ✅ **D-B1 확정**: Tier 1·2 + **Tier 2.5 개인정보보호법 포함**(사용자 결정).
+- ✅ **D-B3 OC키**: 발급·`LAW_OC` env(.env.local, gitignore) 주입 완료. **라이브 검증 OK**.
+- ✅ **D-B4**: 세법(Tier 4) **선적재 진행**(코퍼스만, MON-01 노출은 P2).
+- ✅ **D-B2 golden 형태**: 개발자 판단으로 §3의 6형태 채택(목표=agnostic 검증).
+- ✅ **LawDriver 구현**: `src/infrastructure/drivers/law.py`(BizinfoDriver 형제, BaseDriver 조립).
+  `lawService.do`(target=law, OC=credential_ref) → `LawText[]`(조문단위 정규화·#text/단건 방어).
+  9 테스트 GREEN(mapper 단위 5 + fetch 통합 4: egress allowlist·raw OC 거부). ruff/mypy 클린.
+- ✅ **라이브 실측**(근로기준법 MST=265959): UTF-8 응답, `법령`→`기본정보`/`조문`/`별표`,
+  **145 조문** 추출, 조문단위 키(조문번호·조문제목·조문내용) normalizer와 정합 확인.
+- ⏳ **잔여(다음)**: lawSearch(법령명→MST) 헬퍼·composition 배선(allowlist에 `www.law.go.kr`)·
+  `LawText`→OKF concept upsert(AgeOKFAdapter, RuleReference)·별표(표/이미지)는 PLAN_32A vision 경로·
+  golden셋 수집/러너(P0)·pgcrypto at-rest(A10).
+
 ---
 
 ## 6. 사용자 결정 필요 (이 분석의 확정 포인트)
