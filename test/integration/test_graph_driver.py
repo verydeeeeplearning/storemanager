@@ -78,3 +78,24 @@ def test_call_uses_scope_tenant_id():
     assert driver(claimed, _Scope()).done is False  # 테넌트 prefix thread에서 interrupt
     # scope에 tenant_id 없으면(object) run_id 그대로 — 하위호환
     assert driver(ClaimedRun(run_id="r2", run_version=1, status="created"), object()).done is False
+
+
+def test_drive_waits_without_decision_does_not_reinvoke():
+    """interrupt 대기 중 결정 없으면 재invoke 없이 대기 유지(graph.waiting)."""
+    driver = GraphRunDriver(build_hitl_graph())
+    assert driver.drive("run-w").done is False  # 1차 interrupt
+    out = driver.drive("run-w")  # 결정 없이 재구동
+    assert out.done is False
+    assert out.event_name == "graph.waiting"  # 재invoke 안 함(durable interrupt 보존)
+
+
+def test_call_resolves_resume_decision():
+    """__call__이 resume_resolver로 승인 결정을 조회해 재개한다(durable HITL seam)."""
+    decisions: dict[str, str] = {}
+    driver = GraphRunDriver(
+        build_hitl_graph(), resume_resolver=lambda rid, scope: decisions.get(rid)
+    )
+    claimed = ClaimedRun(run_id="run-r", run_version=1, status="running")
+    assert driver(claimed, object()).done is False  # 결정 없음 → interrupt
+    decisions["run-r"] = "yes"
+    assert driver(claimed, object()).done is True  # 결정 주입 → 완료

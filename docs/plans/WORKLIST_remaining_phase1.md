@@ -54,8 +54,8 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 
 | ID | 작업 | 상태 | 담당 | 선행 | PLAN/계약 | RED/검증 | GREEN 파일 | 수용 게이트 |
 |---|---|---|---|---|---|---|---|---|
-| B1 | LangGraph **PostgresSaver** 배선 (크로스-tick durable HITL) | ⬜ | 🤖 | — | PLAN_27 A.11 · `Checkpointer`(ports.py) · PLAN_34 A.5 | `test/integration/`(checkpoint 영속) | `src/infrastructure/` + composition | tick 경계 넘어 interrupt→resume 상태 복원, 재실행 안전(CS-2) |
-| B2 | `/tick` ↔ RunQueue claim 운영 검증 (puller GUC LOCAL) | 🟡 | 🤖 | B1 | PLAN_27 §3.3 · PLAN_34 A.4/A.5 | `test/integration/`(run_queue claim) | `src/infrastructure/api/main.py` | SKIP LOCKED 원자 claim, 만료 lease 회수, 멱등 outbox 1패스 |
+| B1 | LangGraph **PostgresSaver** 배선 (크로스-tick durable HITL) | ✅ | 🤖 | — | PLAN_27 A.11 · PLAN_34 A.5 | `test_graph_checkpointer_durable.py` | `runtime/checkpointer.py` + composition | **✅ 2026-06-26**: `build_graph_checkpointer(dsn)` PostgresSaver(degrade-safe), 크로스-인스턴스 durable resume GREEN (commit 8550d6c) |
+| B2 | `/tick` durable HITL — gate 주차→승인→재개 (RunQueue claim) | ✅ | 🤖 | B1 | PLAN_27 §3.3 · PLAN_34 A.4/A.5 · D34-8 | `test_tick_durable_hitl.py` | `run_queue.py`·`tick.py`·`graph_driver.py` | **✅ 2026-06-26**: run_tick이 gate interrupt를 WAITING_APPROVAL 주차(claim 제외)→mark_resuming(승인)→새 인스턴스가 Postgres durable checkpoint에서 resume→완료. resume_resolver seam. 자동제출 금지(T3) 정합 |
 | B3 | checkpoint 테이블 RLS 격리(D34-8) 실DB 검증 | ⬜ | 🤖 | B1 | PLAN_34 D34-8 · PLAN_27 T5 | `test/security/`(cross-tenant checkpoint) | 마이그레이션 + RLS | checkpoint도 tenant RLS, thread_id 스코프 아님 |
 
 ---
