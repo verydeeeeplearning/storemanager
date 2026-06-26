@@ -94,6 +94,8 @@ class LawText:
     body: str
     source_url: str
     promulgation_date: str | None = None
+    # 조문키(법제처 고유) — 가지조문·편장절 row가 조문번호를 공유해도 유일. concept_id 충돌 방지.
+    article_key: str = ""
 
 
 VisionStatus = Literal["pass", "fail", "invalid"]

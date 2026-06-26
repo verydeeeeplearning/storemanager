@@ -148,9 +148,18 @@ P3: Tier 4(부가세·소득세) 선적재 — MON-01 Phase 2 노출 대기
 - ✅ **pgcrypto at-rest**(`okf/at_rest.py`, A10): pgp_sym 암복호·`okf_source_audit` 암호화 컬럼·
   잘못된 키 실패·멱등. **경계: 검색 chunk=평문(LightRAG·DB-level 암호화 영역), 비검색 민감 원본=
   pgcrypto 컬럼 암호화**(키=`AT_REST_KEY` env).
-- ⏳ **잔여(후속)**: 전체 코퍼스 적재(Tier 1·2 전법령 145조문+, 현재 근로기준법 8조문 스모크만)·
-  별표(표/이미지)는 PLAN_32A vision 경로(P2 워커 배선)·composition egress allowlist에 `www.law.go.kr`
-  정책 주입·운영 cron 적재.
+### 5.3 진행 — 코퍼스 일괄 적재 + egress + vision 배선 (RALPH, 2026-06-26)
+- ✅ **코퍼스 manifest**(`okf/law_corpus.py`): Tier 1·2·**2.5 개인정보보호법**·4 법령 14종(D-B1).
+- ✅ **ingest_corpus**(composition): manifest 순회·법령별 카운트·부분 실패 격리·driver 1회 재사용.
+  **build_law_egress_policy**(provider_allowlist=`www.law.go.kr`)로 egress allowlist 강제.
+- ✅ **vision 워커 배선**(`build_okf_ingest_vision`): ModelGateway 경유 vision_model_func 조립
+  (egress-0·purpose=okf_ingest) → `build_rag_anything(vision_model_func=…)` 주입용(별표 vision 연결).
+- ✅ **실 선적재**: Tier1 핵심 노무법령 라이브 적재 — **근로기준법 145·최저임금법 40·기간제법 32 =
+  217 조문**이 kp-db law_common에 실 OpenAI 임베딩으로 적재(distinct 217, 데이터 유실 0).
+- ✅ **cid 충돌 버그 수정**: 가지조문(제50조의2)·편장절 row가 조문번호를 공유해 cid 충돌→유실되던
+  문제를 **조문키(article_key) 디스크리미네이터**로 해결(217 upsert=217 distinct 확인).
+- ⏳ **잔여(후속)**: Tier 1·2·2.5·4 전 14법령 대량 적재(현재 핵심 3법령)·docker 별표 vision 실검증·
+  운영 cron 적재(배포 묶음 G).
 
 ---
 

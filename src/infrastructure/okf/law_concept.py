@@ -14,8 +14,13 @@ from src.domain.value_objects.driver_data import LawText
 
 
 def law_text_to_concept(law_text: LawText, *, law_name: str) -> dict[str, Any]:
-    """조문 1건 → OKF concept(전역 law_common 적재용). concept_id는 결정론(멱등)."""
-    cid = f"law:{law_text.law_id}:{law_text.article_no}"
+    """조문 1건 → OKF concept(전역 law_common 적재용). concept_id는 결정론(멱등).
+
+    cid 디스크리미네이터는 조문키(article_key) 우선 — 가지조문(제50조의2)·편장절 row가 조문번호를
+    공유해 발생하던 cid 충돌(데이터 유실)을 막는다. 키 없으면 조문번호 fallback.
+    """
+    discriminator = law_text.article_key or law_text.article_no
+    cid = f"law:{law_text.law_id}:{discriminator}"
     title = f"{law_name} 제{law_text.article_no}조"
     if law_text.title:
         title += f"({law_text.title})"

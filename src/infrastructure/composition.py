@@ -7,11 +7,14 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Callable, Sequence
 from typing import Any, cast
 
 from src.infrastructure.deploy.contracts import DependencyStatus
+
+_log = logging.getLogger(__name__)
 
 
 def state_db_dsn() -> str | None:
@@ -113,16 +116,19 @@ def ingest_law(
     credential_ref: str = _LAW_CRED_REF,
     policy: Any = None,
     max_articles: int | None = None,
+    driver: Any = None,
 ) -> int:
     """법령 전체 배선 — 법제처 실수집 → OKF law_common 적재(RuleReference 근거, PLAN_32B).
 
     법령명으로 MST 조회(또는 mst 직접) → 조문 fetch → law_text_to_concept → AgeOKFAdapter.upsert
     (전역 scope.tenant_id='', workspace='law_common'). 전역 쓰기라 scope는 service-role 경로여야
     한다. driver↔adapter 결합은 composition root에서만(Clean Arch). 반환=적재 조문 수.
+    driver 미주입 시 build_law_driver()(테스트는 fake 주입).
     """
     from src.infrastructure.okf.law_concept import law_text_to_concept
 
-    driver = build_law_driver()
+    if driver is None:
+        driver = build_law_driver()
     if not mst:
         rows = driver.search(  # type: ignore[attr-defined]
             law_name=law_name, credential_ref=credential_ref, policy=policy
@@ -144,6 +150,95 @@ def ingest_law(
         )
         count += 1
     return count
+
+
+def build_okf_ingest_vision(
+    *,
+    gateway: Any,
+    policy: Any,
+    budget: Any,
+    identity: Any,
+    data_class: str = "confidential",
+    allowed_provider_transfer: bool = False,
+) -> Any:
+    """OKF 인입용 vision_model_func 조립 (PLAN_32B US-002 · P2 워커 배선).
+
+    별표/이미지/표를 검색가능 캡션으로 만드는 vision 콜백을 **ModelGateway 경유**(egress-0·D5
+    async·D10)로 만든다. `build_rag_anything(vision_model_func=...)` 또는 ingest 워커에 주입한다 —
+    이로써 PLAN_32A L2(vision enrichment)가 실제 인입 경로에 연결된다. 민감 기본(confidential·
+    transfer 미허용)은 redact 후 전송; 공개/합성 문서나 W0.4 동의 후엔 transfer=True.
+    """
+    from src.infrastructure.okf.vision_gateway import build_okf_vision_func
+
+    return build_okf_vision_func(
+        gateway,
+        policy,
+        budget,
+        identity=identity,
+        data_class=cast(Any, data_class),
+        allowed_provider_transfer=allowed_provider_transfer,
+    )
+
+
+def build_law_egress_policy() -> Any:
+    """법령 fetch용 PolicySnapshot — egress allowlist에 www.law.go.kr 포함(allowlist 강제).
+
+    드라이버 egress 불변식(assert_egress_allowed)을 켜기 위한 최소 정책. 법령 호스트만 허용.
+    """
+    from src.domain.interfaces.ports import PolicySnapshot
+    from src.infrastructure.drivers.law import LAW_HOST
+
+    return PolicySnapshot(
+        tenant_id="",
+        snapshot_hash="law-egress",
+        policy_version="pv1",
+        tool_registry_version="tr1",
+        model_policy_version="mp1",
+        tool_policy_version="tp1",
+        budget_policy_version="bp1",
+        approval_policy_version="ap1",
+        data_classification_policy_ref="dc1",
+        redaction_policy_ref="rd1",
+        trace_policy_ref="trp1",
+        provider_allowlist=(LAW_HOST,),
+    )
+
+
+def ingest_corpus(
+    *,
+    okf_adapter: Any,
+    scope: Any,
+    laws: Any = None,
+    policy: Any = None,
+    max_articles: int | None = None,
+    driver: Any = None,
+) -> dict[str, int]:
+    """법령 코퍼스 일괄 적재 — manifest 순회 ingest_law (PLAN_32B). 반환=법령별 조문 수.
+
+    laws 기본=LAW_CORPUS 전체. 한 법령 실패는 격리(0으로 기록·로그)하고 계속 — 부분 실패가
+    전체 적재를 막지 않는다. 결정론 cid라 재실행 멱등. driver는 1회 조립해 전 법령 재사용.
+    """
+    from src.infrastructure.okf.law_corpus import LAW_CORPUS
+
+    items = LAW_CORPUS if laws is None else laws
+    if driver is None:
+        driver = build_law_driver()
+    counts: dict[str, int] = {}
+    for law in items:
+        name = str(getattr(law, "name", law))
+        try:
+            counts[name] = ingest_law(
+                okf_adapter=okf_adapter,
+                scope=scope,
+                law_name=name,
+                policy=policy,
+                max_articles=max_articles,
+                driver=driver,
+            )
+        except Exception as exc:  # 부분 실패 격리(은닉 금지 — 로그)
+            counts[name] = 0
+            _log.warning("법령 코퍼스 적재 실패(건너뜀): %s — %s", name, exc)
+    return counts
 
 
 def _conn_factory(dsn: str) -> Callable[[], Any]:
