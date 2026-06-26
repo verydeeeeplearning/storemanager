@@ -21,6 +21,9 @@ RUN pip install --no-cache-dir torch==2.12.1 torchvision==0.27.1 \
 RUN pip install --no-cache-dir \
         raganything==1.3.1 lightrag-hku==1.5.4 mineru==3.4.0
 
+# 3) psycopg — 워커가 storeos-db(okf_ingest_jobs) claim/status에 사용(호스트 어댑터와 동일 드라이버).
+RUN pip install --no-cache-dir "psycopg[binary]>=3.2"
+
 # MinerU 모델은 런타임에 다운로드(huggingface). backend=pipeline 고정, http-client 금지(egress, PLAN_32 D7).
 # PYTHONUTF8: slim 베이스 C locale에서 한국어 stdout 인코딩 크래시 방지(UnicodeEncodeError).
 ENV MINERU_MODEL_SOURCE=huggingface \
