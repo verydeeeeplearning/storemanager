@@ -158,8 +158,13 @@ P3: Tier 4(부가세·소득세) 선적재 — MON-01 Phase 2 노출 대기
   217 조문**이 kp-db law_common에 실 OpenAI 임베딩으로 적재(distinct 217, 데이터 유실 0).
 - ✅ **cid 충돌 버그 수정**: 가지조문(제50조의2)·편장절 row가 조문번호를 공유해 cid 충돌→유실되던
   문제를 **조문키(article_key) 디스크리미네이터**로 해결(217 upsert=217 distinct 확인).
-- ⏳ **잔여(후속)**: Tier 1·2·2.5·4 전 14법령 대량 적재(현재 핵심 3법령)·docker 별표 vision 실검증·
-  운영 cron 적재(배포 묶음 G).
+- ✅ **별표 vision docker 실검증(2026-06-26)**: vision-aware OpenAI provider(`make_openai_vision_provider`)
+  + composition `build_okf_openai_vision`(ModelGateway 경유 vision_model_func, egress-0) →
+  `build_rag_anything(vision_model_func=…)` 배선. `smoke_vision.py`로 실 법령 PDF(law.pdf) 인입:
+  **multimodal 249개(image/table/equation) 검출, vision(gpt-4o)으로 48/249 처리 확인, role_llm_funcs
+  에러 0**(R1 버그 해소 입증). 표/별표가 vision 캡션으로 검색가능화. 비용 제한 위해 일부 처리 후 중단
+  (smoke 기본 end_page=5로 반복 저렴). host 단위 5테스트 GREEN(provider 변환·키없음 None).
+- ⏳ **잔여(후속)**: Tier 1·2·2.5·4 전 14법령 대량 적재(현재 핵심 3법령)·운영 cron 적재(배포 묶음 G).
 
 ---
 

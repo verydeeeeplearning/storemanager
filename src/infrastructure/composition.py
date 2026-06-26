@@ -180,6 +180,83 @@ def build_okf_ingest_vision(
     )
 
 
+def _ingest_identity() -> Any:
+    """인입 워커용 최소 RuntimeIdentity(전역·플레이스홀더). vision/모델 호출 메타용."""
+    from src.domain.interfaces.ports import RuntimeIdentity
+
+    return RuntimeIdentity(
+        tenant_id="",
+        store_id=None,
+        actor_id="okf-ingest-worker",
+        actor_role="platform_service_account",
+        session_id="okf-ingest",
+        thread_id="okf-ingest",
+        run_id="okf-ingest",
+        trace_id="okf-ingest",
+        event_id="okf-ingest",
+        idempotency_key="okf-ingest",
+        graph_version="g1",
+        prompt_version="p1",
+        agent_version="a1",
+        model_name="gpt-4o",
+        tool_registry_version="tr1",
+        model_policy_version="mp1",
+        policy_version="pv1",
+        okf_commit_sha="",
+        ruleset_version="r1",
+        auth_type="platform_service_account",
+    )
+
+
+def build_okf_openai_vision(
+    *,
+    identity: Any = None,
+    api_key: str | None = None,
+    model: str = "gpt-4o",
+    data_class: str = "public",
+    allowed_provider_transfer: bool = True,
+) -> Any:
+    """실 OpenAI vision을 ModelGateway 경유로 조립한 vision_model_func (PLAN_32B vision docker).
+
+    StaticModelGateway(make_openai_vision_provider) + build_okf_ingest_vision. egress-0(provider는
+    gateway 뒤). 공개/합성 문서 기본(data_class=public·transfer=True) — 실 PII는 게이트 후. 키
+    미설정 시 None. 워커가 build_rag_anything(vision_model_func=…)로 주입한다.
+    """
+    from src.domain.interfaces.ports import PolicySnapshot, TokenBudget
+    from src.infrastructure.model.gateway import StaticModelGateway
+    from src.infrastructure.model.openai_provider import make_openai_vision_provider
+
+    key = api_key or openai_api_key()
+    if not key:
+        return None
+    if identity is None:
+        identity = _ingest_identity()
+    gateway = StaticModelGateway(provider=make_openai_vision_provider(api_key=key, model=model))
+    policy = PolicySnapshot(
+        tenant_id="",
+        snapshot_hash="okf-vision",
+        policy_version="pv1",
+        tool_registry_version="tr1",
+        model_policy_version="mp1",
+        tool_policy_version="tp1",
+        budget_policy_version="bp1",
+        approval_policy_version="ap1",
+        data_classification_policy_ref="dc1",
+        redaction_policy_ref="rd1",
+        trace_policy_ref="trp1",
+        provider_allowlist=("openai",),
+    )
+    budget = TokenBudget(max_input_tokens=8000, max_output_tokens=2000, max_cost_krw=10000)
+    return build_okf_ingest_vision(
+        gateway=gateway,
+        policy=policy,
+        budget=budget,
+        identity=identity,
+        data_class=data_class,
+        allowed_provider_transfer=allowed_provider_transfer,
+    )
+
+
 def build_law_egress_policy() -> Any:
     """법령 fetch용 PolicySnapshot — egress allowlist에 www.law.go.kr 포함(allowlist 강제).
 
