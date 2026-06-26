@@ -27,6 +27,7 @@ Embedder = Callable[[str], list[float]]
 EMBED_DIM = 1536  # OpenAI text-embedding-3-small 기본(운영 확정은 PLAN_32 §0.4)
 _GRAPH = "okf"
 _SEARCH_K = 20
+_MAX_DEPTH = 3  # RELATES 다단계 traversal 최대 홉(폭주/순환 비용 방어)
 
 # Concept vertex가 보유하는 스칼라 속성(전부 cypher 파라미터로만 set).
 _PROPS = (
@@ -175,6 +176,82 @@ class AgeOKFAdapter:
     def propose_patch(self, concept_id: str, patch: Any, rationale: str) -> str:
         """staging-only — PendingWriteId만 반환하고 그래프는 변경하지 않는다(직접 쓰기 0)."""
         return f"pw-okf-{concept_id}-{uuid4().hex[:8]}"
+
+    def relate(
+        self,
+        src_cid: str,
+        dst_cid: str,
+        scope: Any,
+        *,
+        kind: str = "relates",
+        workspace: str = "default",
+    ) -> bool:
+        """두 Concept 간 RELATES 엣지 생성(MERGE=멱등). 반환=생성 여부.
+
+        fail-closed 격리: 양 끝점이 모두 테넌트 가시(tenant∈{self,''})·동일 workspace일 때만 엣지를
+        만든다 — cross-tenant/cross-workspace 엣지 0. 엣지 라벨은 고정(RELATES, 식별자 주입 방지),
+        의미 종류는 `kind` 속성으로 파라미터 전달. 끝점 미가시면 엣지 미생성(False).
+        """
+        tenant = scope.tenant_id or ""
+        params = {
+            "src": src_cid,
+            "dst": dst_cid,
+            "tenant": tenant,
+            "ws": workspace,
+            "kind": kind,
+        }
+        cypher = (
+            f"SELECT * FROM cypher('{_GRAPH}', $$ "
+            f"MATCH (a:Concept {{cid: $src}}), (b:Concept {{cid: $dst}}) "
+            f"WHERE (a.tenant = $tenant OR a.tenant = '') "
+            f"  AND (b.tenant = $tenant OR b.tenant = '') "
+            f"  AND a.workspace = $ws AND b.workspace = $ws "
+            f"MERGE (a)-[r:RELATES]->(b) SET r.kind = $kind "
+            f"RETURN a.cid $$, %s) AS (a agtype)"
+        )
+        with self._connect() as conn:
+            conn.autocommit = True
+            self._prep(conn)
+            rows = conn.execute(cypher, (json.dumps(params),)).fetchall()
+        return bool(rows)
+
+    def related(
+        self,
+        concept_id: str,
+        scope: Any,
+        *,
+        depth: int = 1,
+        workspace: str = "default",
+    ) -> list[OKFSearchResult]:
+        """concept_id에서 RELATES를 1..depth 홉 traversal → 연결된 개념(검색 근거 결합).
+
+        테넌트/workspace 격리: 반환 개념은 테넌트 가시(tenant∈{self,''})·동일 workspace만. 자기
+        자신 제외, 다중 경로로 도달한 개념은 1회만(distinct). depth는 [1, _MAX_DEPTH]로 클램프.
+        """
+        hops = max(1, min(int(depth), _MAX_DEPTH))
+        tenant = scope.tenant_id or ""
+        cols = ("cid",) + _PROPS
+        ret = ", ".join(f"m.{c}" for c in cols)
+        # depth는 정수 클램프 값이라 식별자 위치에 안전 인라인(값은 전부 파라미터).
+        cypher = (
+            f"SELECT * FROM cypher('{_GRAPH}', $$ "
+            f"MATCH (n:Concept {{cid: $cid}})-[:RELATES*1..{hops}]->(m:Concept) "
+            f"WHERE (m.tenant = $tenant OR m.tenant = '') AND m.workspace = $ws "
+            f"  AND m.cid <> $cid "
+            f"RETURN {ret} $$, %s) AS ({', '.join(f'{c} agtype' for c in cols)})"
+        )
+        params = json.dumps({"cid": concept_id, "tenant": tenant, "ws": workspace})
+        with self._connect() as conn:
+            conn.autocommit = True
+            self._prep(conn)
+            rows = conn.execute(cypher, (params,)).fetchall()
+        seen: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            node = {col: _ag(val) for col, val in zip(cols, row, strict=True)}
+            seen.setdefault(node["cid"], node)  # distinct(첫 도달 유지)
+        results = [self._to_result(node, score=1.0) for node in seen.values()]
+        results.sort(key=lambda r: r.concept_id)  # 결정론 순서
+        return results
 
     def _hydrate(self, conn: Connection, cids: list[str], tenant: str) -> list[dict[str, Any]]:
         """cid 목록 → Concept vertex 속성(테넌트/전역만 — cross-tenant 0)."""
