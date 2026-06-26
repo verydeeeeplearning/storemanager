@@ -11,6 +11,7 @@ thread_id=run_id로 체크포인트 격리. state.next가 비면 완료, 남으�
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -71,14 +72,30 @@ def build_hitl_graph(*, checkpointer: Any | None = None) -> Any:
 
 
 class GraphRunDriver:
-    """compiled StateGraph를 /tick driver 시그니처로 감싼다 — (claimed, scope)→DriveOutcome."""
+    """compiled StateGraph를 /tick driver 시그니처로 감싼다 — (claimed, scope)→DriveOutcome.
 
-    def __init__(self, graph: Any, *, initial_state: dict[str, Any] | None = None) -> None:
+    크로스-tick durable HITL: interrupt에서 멈춘 run은 다음 tick(혹은 새 프로세스)이 재claim한다.
+    재구동 시 `resume_resolver(run_id, scope)`로 승인 결정을 조회 — 결정이 있으면 Command(resume),
+    없으면(아직 미승인) 그래프를 다시 invoke하지 않고 대기 유지(durable interrupt 보존). 결정 소스는
+    composition root에서 주입한다(승인 테이블 reader 등) — 본 클래스는 그 seam만 제공한다.
+    """
+
+    def __init__(
+        self,
+        graph: Any,
+        *,
+        initial_state: dict[str, Any] | None = None,
+        resume_resolver: Callable[[str, Any], Any] | None = None,
+    ) -> None:
         self._graph = graph
         self._initial = initial_state or {"steps": [], "approved": False}
+        self._resume_resolver = resume_resolver
 
     def __call__(self, claimed: Any, scope: Any) -> DriveOutcome:
-        return self.drive(claimed.run_id, tenant_id=getattr(scope, "tenant_id", None))
+        resume = self._resume_resolver(claimed.run_id, scope) if self._resume_resolver else None
+        return self.drive(
+            claimed.run_id, resume=resume, tenant_id=getattr(scope, "tenant_id", None)
+        )
 
     @staticmethod
     def _thread_id(run_id: str, tenant_id: str | None) -> str:
@@ -91,12 +108,22 @@ class GraphRunDriver:
     def drive(
         self, run_id: str, *, resume: Any | None = None, tenant_id: str | None = None
     ) -> DriveOutcome:
-        """run을 다음 interrupt 또는 완료까지 구동. state.next가 남으면 interrupt(사람 대기)."""
+        """run을 다음 interrupt 또는 완료까지 구동(상태 인지).
+
+        이미 interrupt 대기 중인 thread를 결정 없이 재구동하지 않는다(중복 invoke 방지) — 신규 run은
+        초기 입력, interrupt+결정은 Command(resume)로 재개한다. state.next가 남으면 interrupt 유지.
+        """
         config = {"configurable": {"thread_id": self._thread_id(run_id, tenant_id)}}
-        payload: Any = Command(resume=resume) if resume is not None else dict(self._initial)
+        interrupted = bool(self._graph.get_state(config).next)
+        if interrupted and resume is None:
+            return DriveOutcome(  # 미승인 — durable interrupt 보존, 진행 0
+                done=False,
+                event_name="graph.waiting",
+                termination_reason="waiting_approval",
+            )
+        payload: Any = Command(resume=resume) if interrupted else dict(self._initial)
         self._graph.invoke(payload, config)
-        state = self._graph.get_state(config)
-        if state.next:  # interrupt에서 멈춤 — 사람 승인 대기
+        if self._graph.get_state(config).next:  # interrupt에서 멈춤 — 사람 승인 대기
             return DriveOutcome(
                 done=False,
                 event_name="graph.interrupted",

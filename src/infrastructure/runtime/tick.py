@@ -62,6 +62,8 @@ def run_tick(
         if outcome.done:
             queue.complete(run.run_id, scope, termination_reason=outcome.termination_reason)
             completed.append(run.run_id)
+        elif outcome.termination_reason == "waiting_approval":
+            queue.park_waiting(run.run_id, scope)  # gate → 승인 전까지 주차(claim 제외)
         else:
             queue.release(run.run_id, scope)  # 부분 진행 → 다음 tick 재개
         advanced.append(run.run_id)

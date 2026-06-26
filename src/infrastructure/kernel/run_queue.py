@@ -89,6 +89,36 @@ class PostgresRunQueue:
                 (run_id,),
             )
 
+    def park_waiting(self, run_id: str, scope: Any) -> None:
+        """gate interrupt → WAITING_APPROVAL 주차(lease 해제). 승인 전까지 claim 제외(durable HITL).
+
+        claim_due가 WAITING_APPROVAL을 제외하므로, 승인(mark_resuming)으로 RESUMING 전이되기 전엔
+        다음 tick이 재구동하지 않는다(불필요한 재invoke 0). 종료 run은 건드리지 않는다(WHERE 가드).
+        """
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            conn.execute(
+                "UPDATE graph_runs SET status = %s, lease_owner = NULL, "
+                "lease_expires_at = NULL, run_version = run_version + 1, updated_at = now() "
+                "WHERE run_id = %s AND status <> ALL(%s)",
+                (RunStatus.WAITING_APPROVAL.value, run_id, list(s.value for s in TERMINAL_STATES)),
+            )
+
+    def mark_resuming(self, run_id: str, scope: Any) -> None:
+        """승인 처리 — WAITING_APPROVAL → RESUMING(claim 가능). 사람 승인 게이트의 큐측 전이.
+
+        WHERE status=WAITING_APPROVAL 가드로 미주차/종료 run의 오전이를 막는다. RESUMING은 claimable
+        이라 다음 tick이 재claim해 durable checkpoint에서 resume한다(결정은 resume_resolver가 주입).
+        """
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            conn.execute(
+                "UPDATE graph_runs SET status = %s, lease_owner = NULL, "
+                "lease_expires_at = NULL, run_version = run_version + 1, updated_at = now() "
+                "WHERE run_id = %s AND status = %s",
+                (RunStatus.RESUMING.value, run_id, RunStatus.WAITING_APPROVAL.value),
+            )
+
     def complete(self, run_id: str, scope: Any, *, termination_reason: str = "completed") -> None:
         """run 종료 — terminal status + lease 해제(재claim 불가)."""
         with self._connect() as conn, conn.transaction():
