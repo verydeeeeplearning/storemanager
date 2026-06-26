@@ -257,6 +257,21 @@ def build_okf_openai_vision(
     )
 
 
+def build_storage_adapter() -> object | None:
+    """Supabase Storage 어댑터 조립 (E4). SUPABASE_URL+SERVICE_ROLE_KEY 미설정 시 None.
+
+    bucket은 SUPABASE_STORAGE_BUCKET(기본 'uploads'). service_role 키는 env 전용.
+    """
+    from src.infrastructure.storage.supabase_storage import SupabaseStorageAdapter
+
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not (url and key):
+        return None
+    bucket = os.environ.get("SUPABASE_STORAGE_BUCKET", "uploads")
+    return SupabaseStorageAdapter(base_url=url, service_key=key, bucket=bucket)
+
+
 def build_law_egress_policy() -> Any:
     """법령 fetch용 PolicySnapshot — egress allowlist에 www.law.go.kr 포함(allowlist 강제).
 
