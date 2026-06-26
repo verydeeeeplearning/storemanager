@@ -25,6 +25,7 @@ class LangSmithTracer:
             return False
         self._client.create_run(
             name=envelope.capability,
+            inputs={},  # 빈 inputs — payload/PII 미전송(최소 메타 정책). 실 API 필수 인자.
             run_id=envelope.run_id,
             run_type="chain",
             extra={
