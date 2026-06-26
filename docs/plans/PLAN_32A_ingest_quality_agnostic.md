@@ -130,11 +130,14 @@
 > 각 Phase는 L5 셋(가능 범위)으로 회귀 0 확인 후 진행.
 
 - **P0 — 측정 인프라 먼저(API spike + baseline)**:
-  - ✅ **API spike 완료(2026-06-26)**: `parse_document`+`insert_content_list` 분리 가능 실측(가정 제거).
-  - 다형태 golden 셋 골격(우선 3종: 텍스트PDF·표중심·이미지중심) + 지표 러너(`hit@5`·`noise_ratio`(L5.1)·`modal_searchable_rate`). **1종 영구 held-out 지정.**
+  - ✅ **API spike 완료(2026-06-26)**: `parse_document`+`insert_content_list` 분리 가능 실측(가정 제거). 시그니처: `parse_document(...)->(content_list, doc_id)`·`insert_content_list(content_list, file_path, …, doc_id, …)`.
+  - ✅ **결정론 지표 러너 코어 구현(2026-06-26)**: `src/domain/services/ingest_metrics.py` — `noise_ratio`(L5.1)·`modal_searchable_rate`·`content_block_count`, 순수·단위테스트(`test/unit/domain/test_ingest_metrics.py`). 구조 라벨 파생(주관 0).
+  - ⏳ **잔여(후속)**: 실문서 다형태 golden 셋(텍스트PDF·표중심·이미지중심) 수집(D-A1)·docker baseline 수치 산출·`hit@5` 러너·**1종 영구 held-out 지정**. ← 실 ML/docker 의존이라 별도 런.
   - *수용*: 러너가 형태별 **baseline 수치** 출력(이후 상대 게이트 기준). 측정 도구가 변경보다 먼저.
 - **P1 — L1a 구조 라벨 필터(L1b/L1c 제외)**: `parse_document`→라벨 필터(page_number/discarded 제거)→`insert_content_list`.
-  - *수용*: 모든 형태 `hit@5` ≥ baseline(회귀 0) **AND** native-text PDF `noise_ratio`↓ **AND** title/text/table/image 보존(항목수 불변). L1b(running-header)는 **본 Phase 미포함**.
+  - ✅ **구현(2026-06-26)**: `src/domain/services/ingest_filter.py`(`FURNITURE_LABELS`=MinerU `enum_class` page-furniture vocab 실측 grounding·`partition_furniture`)·`src/domain/entities/ingest_artifacts.py`(`FurniturePartition`)·배선 `src/infrastructure/okf/raganything_ingest.py::ingest_parsed_document`(parse→필터→insert·dropped 로그). 단위/배선 테스트 GREEN(다형태 합성 fixture로 agnostic 입증, docker 불요). 미지/무라벨 KEEP(보존 우선).
+  - ⏳ **잔여(후속)**: 실문서 docker 스모크로 **라벨 vocabulary 실 content_list 정합 확인**(합성 fixture→실 MinerU 출력)·`hit@5` 비회귀 측정. L1b(running-header)는 **본 Phase 미포함**(격리·기본 OFF).
+  - *수용*: 모든 형태 `hit@5` ≥ baseline(회귀 0) **AND** native-text PDF `noise_ratio`↓ **AND** title/text/table/image 보존(항목수 불변).
 - **P2 — L2 vision 배선(ModelGateway egress-0 + async 브리지 + 비용캡)**:
   - 선행: async 래퍼(ModelGateway sync→async via to_thread) 단위테스트 GREEN.
   - *수용*: `role_llm_funcs` 에러 0 **AND** `modal_searchable_rate`↑ **AND** egress-0 단언(외부 직접콜 0) **AND** 모달리티 상한 동작(초과 시 텍스트 degrade).
