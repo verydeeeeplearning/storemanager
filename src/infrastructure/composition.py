@@ -91,12 +91,15 @@ def _conn_factory(dsn: str) -> Callable[[], Any]:
 def _default_graph_driver() -> Any:
     """`/tick` 기본 driver — 실 LangGraph GraphRunDriver(OODA 그래프) (TRAJECTORY B).
 
-    Phase A seam을 실 langgraph StateGraph로 교체. capability별 그래프 매핑(MON-03 등)은 후속이며,
-    크로스-tick durable HITL은 PostgresSaver(PLAN_34 §3.6)로 교체한다. 콜러블 시그니처 유지.
+    Phase A seam을 실 langgraph StateGraph로 교체. capability별 그래프 매핑(MON-03 등)은 후속이다.
+    크로스-tick durable HITL: state DSN 있으면 Postgres 영속 checkpointer, 없으면 InMemorySaver로
+    degrade(PLAN_34 §3.6). 콜러블 시그니처 유지.
     """
+    from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
     from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_ooda_graph
 
-    return GraphRunDriver(build_ooda_graph())
+    checkpointer = build_graph_checkpointer(state_db_dsn())
+    return GraphRunDriver(build_ooda_graph(checkpointer=checkpointer))
 
 
 def _list_tenant_ids(admin_factory: Callable[[], Any]) -> list[str]:

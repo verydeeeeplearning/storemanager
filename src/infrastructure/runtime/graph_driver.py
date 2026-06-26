@@ -78,11 +78,21 @@ class GraphRunDriver:
         self._initial = initial_state or {"steps": [], "approved": False}
 
     def __call__(self, claimed: Any, scope: Any) -> DriveOutcome:
-        return self.drive(claimed.run_id)
+        return self.drive(claimed.run_id, tenant_id=getattr(scope, "tenant_id", None))
 
-    def drive(self, run_id: str, *, resume: Any | None = None) -> DriveOutcome:
+    @staticmethod
+    def _thread_id(run_id: str, tenant_id: str | None) -> str:
+        """checkpoint thread 키 — 테넌트 제공 시 '{tenant_id}:{run_id}'로 격리(PLAN_34 A.5·D34-8).
+
+        scope 없으면 run_id 그대로(하위호환). 동일 run_id라도 테넌트가 다르면 독립 thread.
+        """
+        return f"{tenant_id}:{run_id}" if tenant_id else run_id
+
+    def drive(
+        self, run_id: str, *, resume: Any | None = None, tenant_id: str | None = None
+    ) -> DriveOutcome:
         """run을 다음 interrupt 또는 완료까지 구동. state.next가 남으면 interrupt(사람 대기)."""
-        config = {"configurable": {"thread_id": run_id}}
+        config = {"configurable": {"thread_id": self._thread_id(run_id, tenant_id)}}
         payload: Any = Command(resume=resume) if resume is not None else dict(self._initial)
         self._graph.invoke(payload, config)
         state = self._graph.get_state(config)

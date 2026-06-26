@@ -40,7 +40,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_28 | Accepted Overlay | Active GREEN (readiness manifest/self-check + all active blocking entries) | Blocking | real rollout sign-off | active manifest entries는 PLAN_34 local deployment-readiness까지 collected·non-awaiting·passing | complements PLAN_27; does not supersede runtime mechanics | 2026-06-25 |
 | PLAN_29 | Accepted Overlay | Active GREEN + real exporter 어댑터(OTel/LangSmith, env-gated, 2026-06-25) | Blocking | 운영 sink endpoint/project | OtelTraceExporter(redaction 유지)·LangSmithTracer(기본 off) + composition env-gated 배선 GREEN. 잔여=운영 OTLP collector/LangSmith project 콘솔 셋업(사람)·실 전송 검증 | complements PLAN_28; does not own manifest schema | 2026-06-25 |
 | PLAN_31 | Proposed | Insight Register (Tier 0 applied) | Open | — | Tier 1/2 권고를 대상 PLAN QG에 흡수 완료; 트리아지 후 채택분 ADR 승격 | PLAN_30 핸드북 기반 교차분석; Tier 0 계약은 ports.py 반영 | 2026-06-19 |
-| PLAN_32 | Proposed Overlay | 최소 AGE 실어댑터 GREEN (hybrid search·격리·staging, 2026-06-25) | Open | — | **AgeOKFAdapter**(AGE Concept vertex + pgvector hybrid search·tenant/workspace 격리·propose staging) GREEN, kp-db 로컬 기동(AGE P0 게이트 충족). 잔여=RAG-Anything 인입 파이프라인·graph 관계 traversal·임베딩 D3/D12(§0.4 사람결정)·운영 GCE 배포(A.12) | PLAN_01/02 종속, PLAN_05/03/04 소비처, 배포=PLAN_34 A.12. 설계=PLAN_32 v2.1 | 2026-06-25 |
+| PLAN_32 | Proposed Overlay | AGE 실어댑터 GREEN + 실 kp-db 검증(hybrid search·격리·staging, 2026-06-26) | Open | — | **AgeOKFAdapter** GREEN + **실 kp-db(docker) 통합테스트 9개 GREEN**(cross-tenant 0·전역 read·workspace 격리·type필터·idempotent·propose staging — 2026-06-26). AGE P0 confirmation 해소. 잔여=RAG-Anything 인입 파이프라인(멀티-GB ML 의존 결정 필요)·graph 관계 traversal·임베딩 A/B 동결·운영 GCE 배포(A.12) | PLAN_01/02 종속, PLAN_05/03/04 소비처, 배포=PLAN_34 A.12. 설계=PLAN_32 v2.1 | 2026-06-25 |
 | PLAN_33 | Proposed Overlay | In Progress (P0~P4 소유분 GREEN) | Open | — | PLAN_33 소유분(P0 계약·P1 게이트배치·P2 무진전감지·P3 Automations·P4 환류 불변식) 순수 도메인 GREEN 완료; 런타임 메커니즘 RED는 PLAN_27(HITL·CAS)·PLAN_07(AutomationInbox)·PLAN_11(promotion) 위임 | EDD×Loop 합성 thin overlay; 메커니즘 미소유. 반영맵=docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md | 2026-06-24 |
 | PLAN_34 | Proposed Overlay | Local Contract GREEN + `/tick` 로컬 런타임·kp-db 기동(2026-06-25) | Blocking | 운영 배포 사인오프 | 배포 기질 제약 6종 흡수 + readiness tests GREEN. `/tick` 엔드포인트·DB-as-queue·graceful drain·kp-db(AGE) 로컬 동작. 잔여=Cloud Run/Scheduler/Supabase/env/secrets/CI 실제 rollout(사인오프) | 배포 토폴로지 overlay; D34-1 자율·주기 / D34-2 Cloud Run+Scheduler / D34-3 DB-as-queue | 2026-06-25 |
 | PLAN_35 | Accepted | Impl GREEN (도메인·분류기·영속 0007·실 어댑터 루프·점주 알림·e2e, 2026-06-25) | Open | — | 도메인+결정론 분류(grace 5분)·영속(0007)·실 PG 루프·notify_attendance(점주/대표)+e2e GREEN. 잔여=web 표면·카카오 알림톡(PLAN_37 §3) | PEO-01 쌍(계획 vs 실제). LAB-01 입력원 | 2026-06-25 |
@@ -50,6 +50,8 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 ### 1.1.1 Remaining Implementation Scope & Human Gates (2026-06-25)
 
 계획 문서는 번호상 **PLAN_37까지** 존재한다(2026-06-25 현장 피드백 반영으로 PLAN_35 PEO-02·PLAN_36 LAB-01·PLAN_37 amendments 추가). 현재 Phase 1에서 "남은 plan"은 문서 번호가 아니라 아래 활성 구현 묶음과 `gate_status=Blocking` 여부로 판단한다.
+
+> 📋 **Agent 실행용 통합 작업 보드**: `docs/plans/WORKLIST_remaining_phase1.md` — Phase 1 잔여 작업을 ID·상태·담당(🤖/👤)·선행·RED/GREEN 경로·수용 게이트·의존성 정렬로 단일 보드화(advisory 집계; 본 §1.1 레지스터가 정본). 다음 한 걸음은 그 보드 §2 실행 순서에서 `⬜ & 🤖 & 선행✅` 첫 작업.
 
 | 구분 | 남은 구현 범위 | 현재 판단 |
 |---|---|---|
@@ -66,12 +68,12 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 
 | 사람 개입 항목 | 연결 문서 | 필요한 확인 |
 |---|---|---|
-| Final pricing number/founder sign-off | PLAN_00 C4, PLAN_06 cost | 가격 숫자 최종 승인 |
-| 개인정보보호법 입력 | PLAN_25 W0.4, PLAN_06 W7.1 | 직원 동의(근무시간·사진·위치 포함), 목적 제한, retention/redaction 정책 |
+| ~~Final pricing number/founder sign-off~~ → **운영 중 결정**(2026-06-26) | PLAN_00 C4, PLAN_06 cost | ✅ 최종 가격은 **출시·운영을 하면서 결정**(현 시점 못 박지 않음). cost 게이트는 잠정값으로 진행하고 운영 데이터로 확정 |
+| 개인정보보호법 입력 | PLAN_25 W0.4, PLAN_06 W7.1 | **직원 동의문서 = 사용자가 전달 → 개발 반영**(2026-06-26): 동의 문구·범위(근무시간·사진·위치)는 개발 시 결정 사항 아님, 사용자가 전달한 동의문서를 시스템에 반영하는 형태로 구현. 잔여 개발측 = 목적 제한·retention/redaction 정책 메커니즘 |
 | 세무 검토 | PLAN_25 W0.5, MON-01(세무) | 세무사법 경계 — MON-01(Phase 2) 착수 게이트. **노무(LAB-01)는 2026-06-25 검토 완료**(게이트 해제) |
 | 카카오 알림톡 | PLAN_37 §3, PLAN_02 | 비즈니스 채널·알림톡 템플릿 심사·비용 (근무·출퇴근·업무지시 알림만 파일럿 개방) |
-| 인프라/시크릿 결정 | PLAN_25 W0.6, PLAN_29, PLAN_34 | Supabase region, LangSmith hosted/self-host/off, API key/RBAC/project naming, trace-off config |
-| OKF Knowledge Plane 기술 결정 | PLAN_32 | P0 AGE GO/NO-GO, AGE/embedding/D3/D12 |
+| 인프라/시크릿 결정 | PLAN_25 W0.6, PLAN_29, PLAN_34 | ✅ 결정 확정. **로컬 개발은 docker compose(`deploy/local/compose.yaml`: kp-db PG16+AGE+pgvector / storeos-db)로 사람 콘솔 불요** — 개발측이 진행. hosted Supabase/LangSmith 콘솔 셋업은 **배포 사인오프(아래)에서만** 필요 |
+| OKF Knowledge Plane 기술 결정 | PLAN_32 | AGE GO 확정. **임베딩=OpenAI `text-embedding-3-*` 확정(2026-06-26, 사용자 결정)** — ⚠ 실매장 PII 인입 전 ⓐin-VPC 전환 OR ⓑW0.4 국외이전 동의 게이트. D3·D12·임베딩 dim 동결값은 **구현 중 측정으로 확정(사용자 결정 불요)** |
 | 배포 사인오프 | PLAN_34 | Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 |
 | 파일럿 현장 확인 | PLAN_25 W8/W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 |
 

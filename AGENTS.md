@@ -42,8 +42,8 @@
 - **계획 문서 범위**: 계획 문서는 번호상 `PLAN_37`까지 존재한다(2026-06-25 현장 피드백 반영으로 PLAN_35 PEO-02·PLAN_36 LAB-01·PLAN_37 amendments 추가). "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
 
 **사람 개입 필요(작업 전 확인)**:
-- `PLAN_00` C4 final pricing number/founder sign-off.
-- `PLAN_25` W0.4 개인정보보호법 입력: 직원 동의, 목적 제한, retention/redaction 정책.
+- `PLAN_00` C4 가격: ✅ **운영 중 결정**(2026-06-26) — 최종 가격 숫자는 출시·운영하며 확정, 현 시점 비차단. cost 게이트는 잠정값으로 진행.
+- `PLAN_25` W0.4 개인정보보호법 입력: **직원 동의문서 = 사용자 전달 → 반영**(2026-06-26, 동의 문구·범위는 개발 결정사항 아님). 개발측 잔여 = 목적 제한·retention/redaction 메커니즘.
 - `PLAN_25` W0.5 노무 검토: ✅ 노무사법 검토 완료(2026-06-25) — LAB-01(PLAN_36) 착수 게이트 해제. 세무(MON-01)는 Phase 2 착수 전 법무 확인 필요(현재 비차단).
 - `PLAN_25` W0.6 인프라/시크릿 결정: ✅ 결정됨(2026-06-25) Supabase=Seoul, LangSmith=hosted, project=`store-os-prod`/`store-os-dev`, RBAC=전원 Admin, trace-off=`LANGSMITH_TRACING`, env=`.env.example`. 잔여=콘솔 실셋업 + service key 발급(API 키 값은 env 전용).
 - `PLAN_32` ✅ AGE GO 확정(2026-06-25): self-host PG16+AGE+pgvector 전용DB·인입 Cloud Run Job(PLAN_34 A.12). 잔여=AGE 실설치 confirmation(P0)·embedding/D3/D12 측정 확정.

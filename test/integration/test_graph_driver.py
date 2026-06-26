@@ -50,3 +50,31 @@ def test_checkpoint_isolated_by_run_id():
     assert driver.drive("run-B").done is False  # B도 독립적으로 대기
     assert driver.drive("run-A", resume="yes").done is True  # A만 재개·완료
     assert driver.drive("run-B").done is False  # B는 여전히 대기(격리)
+
+
+def test_thread_id_tenant_prefix_isolates_same_run_id():
+    """동일 run_id라도 테넌트가 다르면 독립 checkpoint thread (PLAN_34 D34-8)."""
+    driver = GraphRunDriver(build_hitl_graph())
+    assert driver.drive("shared", tenant_id="tA").done is False  # tA 대기
+    assert driver.drive("shared", tenant_id="tB").done is False  # tB 독립 대기
+    assert driver.drive("shared", tenant_id="tA", resume="yes").done is True  # tA만 완료
+    assert driver.drive("shared", tenant_id="tB", resume="yes").done is True  # tB 독립 완료
+
+
+def test_thread_id_derivation():
+    """tenant 제공 시 '{tenant}:{run_id}', 없으면 run_id 그대로(하위호환)."""
+    assert GraphRunDriver._thread_id("r1", "t1") == "t1:r1"
+    assert GraphRunDriver._thread_id("r1", None) == "r1"
+
+
+def test_call_uses_scope_tenant_id():
+    """__call__(claimed, scope)가 scope.tenant_id로 thread를 격리한다."""
+
+    class _Scope:
+        tenant_id = "tenant-X"
+
+    driver = GraphRunDriver(build_hitl_graph())
+    claimed = ClaimedRun(run_id="r", run_version=1, status="created")
+    assert driver(claimed, _Scope()).done is False  # 테넌트 prefix thread에서 interrupt
+    # scope에 tenant_id 없으면(object) run_id 그대로 — 하위호환
+    assert driver(ClaimedRun(run_id="r2", run_version=1, status="created"), object()).done is False
