@@ -12,10 +12,16 @@ Clean Arch: 외부 의존은 infrastructure 한정. mypy는 ignore_missing_impor
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlparse
+
+from src.domain.entities.ingest_artifacts import FurniturePartition
+from src.domain.services.ingest_filter import partition_furniture
+
+_log = logging.getLogger(__name__)
 
 
 def apply_pg_env(kp_dsn: str) -> None:
@@ -73,3 +79,39 @@ def build_rag_anything(
             "doc_status_storage": "PGDocStatusStorage",
         },
     )
+
+
+async def ingest_parsed_document(
+    rag: Any,
+    *,
+    file_path: str,
+    doc_id: str | None = None,
+    parse_method: str = "auto",
+    **parse_kwargs: Any,
+) -> FurniturePartition:
+    """parse → L1a furniture 필터 → insert (PLAN_32A L1a 배선).
+
+    process_document_complete의 일괄 parse+insert를 분리해, 색인 **전에** page-furniture
+    (page_number·header·footer 등)를 구조 라벨로 제거한다(노이즈 색인 방지). 제거 라벨 카운트를
+    로그로 남긴다(은닉 금지). egress-0(D7): 신규 외부콜 없음 — parse/insert는 주입된 rag 콜백 경유.
+
+    실측 시그니처(raganything 1.3.1): parse_document(...)->(content_list, parsed_doc_id);
+    insert_content_list(content_list, file_path, ..., doc_id, ...). 두 호출 모두 async.
+    """
+    content_list, parsed_doc_id = await rag.parse_document(
+        file_path, parse_method=parse_method, **parse_kwargs
+    )
+    partition = partition_furniture(content_list)
+    if partition.dropped_label_counts:
+        _log.info(
+            "L1a furniture 필터: 제거 %d블록 %s (file=%s)",
+            len(partition.dropped),
+            dict(partition.dropped_label_counts),
+            file_path,
+        )
+    await rag.insert_content_list(
+        list(partition.kept),
+        file_path=file_path,
+        doc_id=doc_id or parsed_doc_id,
+    )
+    return partition
