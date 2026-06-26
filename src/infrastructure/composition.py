@@ -225,6 +225,24 @@ def build_okf_adapter(
     return AgeOKFAdapter(conn_factory, embedder=embedder)
 
 
+def build_knowledge_ingestion(
+    *, conn_factory: Callable[[], Any] | None = None
+) -> object | None:
+    """KnowledgeIngestionPort(인입 잡 큐) 조립 (PLAN_32 §2.1·§3).
+
+    State Plane(storeos-db, RLS)의 okf_ingest_jobs에 인입 잡을 적재한다(enqueue). 실제 파싱·인입은
+    워커 컨테이너가 잡을 소비. state DSN 미설정(개발)이면 None. conn_factory 주입 가능(테스트).
+    """
+    from src.infrastructure.okf.ingest_queue import PostgresKnowledgeIngestion
+
+    if conn_factory is None:
+        dsn = state_db_dsn()
+        if not dsn:
+            return None
+        conn_factory = _conn_factory(dsn)
+    return PostgresKnowledgeIngestion(conn_factory)
+
+
 def build_trace_exporter(*, tracer: Any | None = None) -> object:
     """OTel trace exporter 조립 (PLAN_29 · IMPL_TRAJECTORY D1).
 
