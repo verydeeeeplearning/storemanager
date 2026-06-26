@@ -1,0 +1,25 @@
+{
+  "form": "scan_image",
+  "held_out": false,
+  "content_list": [
+    {
+      "type": "header_image",
+      "img_path": "logo.png"
+    },
+    {
+      "type": "image",
+      "img_path": "fig1.jpg",
+      "img_caption": [
+        "고시 표지"
+      ]
+    },
+    {
+      "type": "image",
+      "img_path": "fig2.jpg"
+    },
+    {
+      "type": "aside_text",
+      "text": "여백 메모"
+    }
+  ]
+}

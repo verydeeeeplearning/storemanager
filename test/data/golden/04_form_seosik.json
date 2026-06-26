@@ -1,0 +1,23 @@
+{
+  "form": "form_seosik",
+  "held_out": false,
+  "content_list": [
+    {
+      "type": "title",
+      "text": "영업신고서",
+      "text_level": 1
+    },
+    {
+      "type": "table",
+      "table_body": "<table>성명/주소/업종</table>"
+    },
+    {
+      "type": "text",
+      "text": "위와 같이 신고합니다"
+    },
+    {
+      "type": "footer",
+      "text": "식품의약품안전처"
+    }
+  ]
+}

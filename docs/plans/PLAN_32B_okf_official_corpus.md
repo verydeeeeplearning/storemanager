@@ -137,9 +137,20 @@ P3: Tier 4(부가세·소득세) 선적재 — MON-01 Phase 2 노출 대기
   9 테스트 GREEN(mapper 단위 5 + fetch 통합 4: egress allowlist·raw OC 거부). ruff/mypy 클린.
 - ✅ **라이브 실측**(근로기준법 MST=265959): UTF-8 응답, `법령`→`기본정보`/`조문`/`별표`,
   **145 조문** 추출, 조문단위 키(조문번호·조문제목·조문내용) normalizer와 정합 확인.
-- ⏳ **잔여(다음)**: lawSearch(법령명→MST) 헬퍼·composition 배선(allowlist에 `www.law.go.kr`)·
-  `LawText`→OKF concept upsert(AgeOKFAdapter, RuleReference)·별표(표/이미지)는 PLAN_32A vision 경로·
-  golden셋 수집/러너(P0)·pgcrypto at-rest(A10).
+### 5.2 진행 — 전 경로 실적재 (RALPH, 2026-06-26)
+- ✅ **lawSearch 헬퍼**(법령명→MST) + **composition build_law_driver**(CredentialInjectingTransport, OC).
+- ✅ **LawText→OKF concept**(`okf/law_concept.py`, source_type=law_ref·trust=official·결정론 cid) +
+  **composition ingest_law**(fetch→map→AgeOKFAdapter.upsert law_common).
+- ✅ **라이브 e2e 적재**(`test_law_ingest_live.py`): 실 법제처→실 OpenAI 임베딩→kp-db law_common→검색
+  회수, **근로기준법 8조문 실적재 PASS**(richness-first). skip-if-no-key.
+- ✅ **golden 러너**(`golden_runner.py`+`golden_loader.py`+`test/data/golden/` 6형태 JSON): 형태별
+  결정론 baseline + **영구 held-out 분리**(L5). PLAN_32A P0 충족.
+- ✅ **pgcrypto at-rest**(`okf/at_rest.py`, A10): pgp_sym 암복호·`okf_source_audit` 암호화 컬럼·
+  잘못된 키 실패·멱등. **경계: 검색 chunk=평문(LightRAG·DB-level 암호화 영역), 비검색 민감 원본=
+  pgcrypto 컬럼 암호화**(키=`AT_REST_KEY` env).
+- ⏳ **잔여(후속)**: 전체 코퍼스 적재(Tier 1·2 전법령 145조문+, 현재 근로기준법 8조문 스모크만)·
+  별표(표/이미지)는 PLAN_32A vision 경로(P2 워커 배선)·composition egress allowlist에 `www.law.go.kr`
+  정책 주입·운영 cron 적재.
 
 ---
 

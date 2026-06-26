@@ -49,6 +49,31 @@ def build_bizinfo_driver() -> object:
     return BizinfoDriver(base=BaseDriver(transport=transport))
 
 
+_LAW_CRED_REF = "cred://law/oc"
+
+
+def build_law_driver() -> object:
+    """법제처 LawDriver 조립 — 실 HttpxTransport + OC키(LAW_OC env) 주입 (PLAN_32B).
+
+    드라이버는 credential_ref(`cred://law/oc`)만 보고, CredentialInjectingTransport가 LAW_OC(env)를
+    해석해 query param(OC)에 주입한다(Clean Arch: DI는 여기). LAW_OC 미설정이어도 객체는 생성된다.
+    """
+    from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
+    from src.infrastructure.drivers.credential_transport import (
+        CredentialInjectingTransport,
+    )
+    from src.infrastructure.drivers.law import LawDriver
+
+    key = os.environ.get("LAW_OC")
+    transport = CredentialInjectingTransport(
+        HttpxTransport(),
+        resolver=lambda ref: key if ref == _LAW_CRED_REF else None,
+        arg_key="oc",
+        param_name="OC",
+    )
+    return LawDriver(base=BaseDriver(transport=transport))
+
+
 def ingest_bizinfo_grants(
     *,
     repo: object,
@@ -77,6 +102,48 @@ def ingest_bizinfo_grants(
         scope=cast(TenantScope, scope),
         extracted_at=extracted_at,
     )
+
+
+def ingest_law(
+    *,
+    okf_adapter: Any,
+    scope: Any,
+    law_name: str,
+    mst: str | None = None,
+    credential_ref: str = _LAW_CRED_REF,
+    policy: Any = None,
+    max_articles: int | None = None,
+) -> int:
+    """법령 전체 배선 — 법제처 실수집 → OKF law_common 적재(RuleReference 근거, PLAN_32B).
+
+    법령명으로 MST 조회(또는 mst 직접) → 조문 fetch → law_text_to_concept → AgeOKFAdapter.upsert
+    (전역 scope.tenant_id='', workspace='law_common'). 전역 쓰기라 scope는 service-role 경로여야
+    한다. driver↔adapter 결합은 composition root에서만(Clean Arch). 반환=적재 조문 수.
+    """
+    from src.infrastructure.okf.law_concept import law_text_to_concept
+
+    driver = build_law_driver()
+    if not mst:
+        rows = driver.search(  # type: ignore[attr-defined]
+            law_name=law_name, credential_ref=credential_ref, policy=policy
+        )
+        if not rows:
+            return 0
+        mst = rows[0]["mst"]
+    articles = driver.fetch_law(  # type: ignore[attr-defined]
+        credential_ref=credential_ref, mst=mst, policy=policy
+    )
+    if max_articles is not None:
+        articles = articles[:max_articles]
+    count = 0
+    for article in articles:
+        if not article.body.strip():
+            continue
+        okf_adapter.upsert(
+            law_text_to_concept(article, law_name=law_name), scope, workspace="law_common"
+        )
+        count += 1
+    return count
 
 
 def _conn_factory(dsn: str) -> Callable[[], Any]:

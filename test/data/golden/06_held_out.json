@@ -1,0 +1,30 @@
+{
+  "form": "held_out",
+  "held_out": true,
+  "content_list": [
+    {
+      "type": "title",
+      "text": "상가건물 임대차보호법 안내",
+      "text_level": 1
+    },
+    {
+      "type": "text",
+      "text": "제10조(계약갱신 요구 등) 임차인은 갱신을 요구할 수 있다"
+    },
+    {
+      "type": "table",
+      "table_body": "<table>환산보증금</table>",
+      "table_caption": [
+        "지역별 기준"
+      ]
+    },
+    {
+      "type": "page_number",
+      "text": "5"
+    },
+    {
+      "type": "header",
+      "text": "법무부"
+    }
+  ]
+}

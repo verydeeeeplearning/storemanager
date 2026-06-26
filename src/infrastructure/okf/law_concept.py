@@ -1,0 +1,34 @@
+"""LawText → OKF concept 매퍼 — 법령 조문을 RuleReference 근거로 (PLAN_32B · §10.3).
+
+법제처 조문(LawText)을 AgeOKFAdapter.upsert가 받는 concept dict으로 변환한다. 법령은 **근거**다
+(인용·설명·"관련 조항" 링크) — 계산에 쓰지 않는다(§10.3). source_type=law_ref·trust_level=official·
+review_status=approved(공식 출처). concept_id는 법령ID+조문번호로 **결정론**(재적재 멱등). 도메인
+계약(OKFSearchResult Literal)과 정합하는 값만 쓴다.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from src.domain.value_objects.driver_data import LawText
+
+
+def law_text_to_concept(law_text: LawText, *, law_name: str) -> dict[str, Any]:
+    """조문 1건 → OKF concept(전역 law_common 적재용). concept_id는 결정론(멱등)."""
+    cid = f"law:{law_text.law_id}:{law_text.article_no}"
+    title = f"{law_name} 제{law_text.article_no}조"
+    if law_text.title:
+        title += f"({law_text.title})"
+    return {
+        "concept_id": cid,
+        "title": title,
+        "body": law_text.body,
+        "source_type": "law_ref",
+        "trust_level": "official",
+        "review_status": "approved",
+        "sensitivity": "public",  # 공개 법령 — PII 0(국외이전 게이트 무관)
+        "injection_policy": "sanitize",
+        "citation_ref": law_text.source_url,
+        "source_url": law_text.source_url,
+        "ttl_days": None,
+    }
