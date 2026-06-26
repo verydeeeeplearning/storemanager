@@ -1002,8 +1002,11 @@ CREATE POLICY tenant_or_global ON grants_catalog
 | 모듈 | 기능 | 자율성 | MutabilityTier |
 |---|---|---|---|
 | PEO-01 | AI 스케줄러 | L2 (상한 L3) | T1 |
-| PEO-02 | 노무 계산기 | L1 (상한 L1, 고위험은 노무사 HITL) | T0 (룰엔진) |
+| PEO-02 | 출퇴근·근태 (PLAN_35) | L1 (사실 기록) | T1 |
 | PEO-03 | 직원 관리 앱 | L1~L3 | T3 |
+| LAB-01 | 노무 계산기 (PLAN_36, W0.5 게이트) | L1 (상한 L1, 고위험은 노무사 HITL) | T0 (룰엔진) |
+
+> ⚠️ **명칭 정정(2026-06-26)**: 구 SPEC은 `PEO-02 = 노무 계산기`였으나 PLAN_35/37 overlay에서 **`PEO-02` = 출퇴근·근태**로 재배정되고 노무 계산기는 **`LAB-01`**(PLAN_36)로 분리되었다. 본 §8은 그 정본 의미를 따른다.
 
 ### 8.2 PEO-01 AI 스케줄러
 
@@ -1020,7 +1023,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
   - 확정 전 사람 승인 필수(L2 이하).
 - **Edge**: 인력 부족 시 대체 인력 추천 + 미충족 슬롯 명시.
 
-### 8.3 PEO-02 노무 계산기
+### 8.3 LAB-01 노무 계산기 (구 PEO-02 노무 — PLAN_36, W0.5 게이트)
 
 - **앞단/뒷단 분업 (`MUST`)** — §16.6, 회의 합의 2026-06-17 §2.1: 세무와 대칭. **앞단(intake·자료 정리·결정적 계산·초안·검수 패키지 구성)은 에이전트가 능동 수행**하고, **고위험 노무 판단의 뒷단(검수·도장)은 노무사(전문가)가 전담**한다. 단순 수당·4대보험 계산은 룰엔진(결정적)으로 닫히고, 근로계약·징계·복잡 4대보험 등 고위험 사안은 에이전트가 앞단(자료 정리·초안·체크리스트)만 구성해 노무사 HITL로 핸드오프한다.
 - **Trigger**: 스케줄 확정 / 급여 계산 요청 / 노무 상담 intake.
@@ -1046,6 +1049,19 @@ CREATE POLICY tenant_or_global ON grants_catalog
 - **권한**: 직원·관리자·본사 3-tier; 통합 계정으로 멀티 브랜드 관리.
 - **Acceptance**: 현장직 노트북 없음 고려, 모바일 우선; 본사는 웹 전체 조망.
 
+### 8.5 PEO-02 출퇴근·근태 (PLAN_35)
+
+- **Trigger**: 직원 출퇴근 입력 / Shift 확정 후 크로스체크.
+- **Input**: 직원 입력(실제 근무시간), PEO-01 스케줄(계획 Shift), `consent_ref`.
+- **Processing**: 계획 Shift 대비 실제 출퇴근을 **deterministic 룰**로 분류 — 지각·조기퇴근·무단결근·휴게 미준수 후보(grace 5분). LLM 판정 아님.
+- **Output**: 근태 이상 후보를 관리자 인박스(L1/R2) → 직원 알림(R3, quiet hour + store_mgr approval). **LAB-01 노무 계산의 입력원**(출퇴근 기록부).
+- **Tools**: `attendance_record`, `notify_send`.
+- **Dependencies**: PLAN_35 도메인·결정론 분류기·영속(migration 0007).
+- **Acceptance**:
+  - 직원 고지·동의 선행 (`MUST`), 미동의 시 degraded/manual flow.
+  - 사진·근태 데이터는 **징계·평가 자동화 근거로 사용 금지** (`MUST`).
+  - 관리자 조회·수정은 audit log.
+
 ---
 
 ## 9. 서브시스템 명세 — 자금 (Money · MON)
@@ -1066,7 +1082,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 - **Processing**: 월 예상 세금 **참고용 추정**, 세금 집중월 대비 파킹통장 적립액 산출 (rule_engine_tax). 정확 신고용 계산이 아니라 현금흐름 가이드. 산출물은 세무사 검수 패키지(계산 근거·체크리스트·citation 동봉)로 묶는다.
 - **Output**: 세무 리포트 + 세무사 검수 패키지 (L1) → **세무사 HITL 검수·도장 후 확정**.
 - **Tools**: `tax_estimate`, `law_ref_fetch`(근거 표시용).
-- **룰엔진 2-레이어 (`MUST`)** — PEO-02와 동일 원칙(리서치 v2.0 §10.3):
+- **룰엔진 2-레이어 (`MUST`)** — LAB-01과 동일 원칙(리서치 v2.0 §10.3):
   - **① 계산**: 부가세·소득세 추정 산식·경비율은 **코드 + 룰 데이터 테이블**(effective_from 버전관리). 법제처 API로 받을 수 없음.
   - **② 근거**: 법제처 세법 조문 → OKF `RuleReference`(인용·추적). 계산 미사용.
 - **3-Tier 대정부 정책 (`MUST`)** — 데이터소스 리서치 §2/대정부 정책:
@@ -1562,7 +1578,7 @@ EXE-01 사진 인증, PEO-01 스케줄, PEO-03 직원 앱은 모두 직원 모�
 
 ### 20.2 자율성 × MutabilityTier 빠른 참조
 
-- MutabilityTier T0 (룰엔진·결제·RBAC): agent 수정 불가, L4 금지 → MON-01, PEO-02.
+- MutabilityTier T0 (룰엔진·결제·RBAC): agent 수정 불가, L4 금지 → MON-01, LAB-01.
 - L1 영구: 세무·노무 계산.
 - L4 허용 후보(정형): EXE-02 발주 알림.
 
