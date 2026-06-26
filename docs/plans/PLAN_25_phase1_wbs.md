@@ -272,7 +272,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 - [ ] [민수] W1.2 RLS·복합FK 스키마(C5 GUC)
 - [ ] [태환] W2.1 드라이버 공통 베이스(또는 민수와 분담) + OKF 스키마/RuleReference 설계
 - [ ] [태환] W0.2 지원금 API 리서치 → PLAN_04 수집설계 확정
-- [ ] [동건] W0.4 개인정보 컨설팅 착수
+- [ ] [동건] W0.4 개인정보 컨설팅 착수 — **직원 동의문서는 사용자(현장)가 전달 → 시스템에 반영하는 형태로 개발**(2026-06-26 결정, 동의 문구·범위는 개발측 결정사항 아님). 개발측 = 목적 제한·retention/redaction 메커니즘.
 - 게이트: cross-tenant 0(RLS), GUC 풀링 누수 0, driver `per_tool_timeout`/degraded-mode 테스트 통과
 
 ### W3 — Identity + Kernel 착수 + 업로드/Vision

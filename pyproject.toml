@@ -11,6 +11,7 @@ dependencies = [
     "psycopg[binary]>=3.2",   # State Plane(Postgres RLS) 어댑터·readiness probe
     "openai>=1.0",            # ModelGateway provider(1차 OpenAI). lazy import, 시크릿 env 전용
     "langgraph>=0.2",         # Agent Kernel 그래프 런타임(checkpointer·interrupt) — PLAN_27 T6, Phase B
+    "langgraph-checkpoint-postgres>=3.1",  # 크로스-tick durable HITL용 PostgresSaver — PLAN_27 A.11·PLAN_34 §3.6
     "deepagents",             # subagent 하니스(planner/critic 등) — PLAN_27 T6
     "langsmith>=0.1",         # 관측성 tracer(env-gated, 기본 off) — PLAN_29, Phase D
     "opentelemetry-sdk>=1.20",                    # OTel span SDK — PLAN_29, Phase D

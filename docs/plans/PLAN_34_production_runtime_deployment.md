@@ -526,7 +526,7 @@ networking   : api/ingest ↔ kp-db ↔ embedding 전부 in-VPC. 외부 model eg
 secrets      : KP_DATABASE_URL·임베딩/parser 설정 = 런타임 주입(이미지 비-bake)
 ```
 
-> ⚠ **잔여(P0 confirmation, 설계는 GO 고정)**: ① AGE 실설치/`create_graph` 동작 실측 ② `POSTGRES_WORKSPACE` 동적 주입 vs 테넌트별 인스턴스 풀 확정(PLAN_32 D3) ③ raganything/lightrag 버전 핀(P0 lockfile) ④ MinerU CPU 처리량 측정 후 GPU 전환 시점. 메커니즘 상세는 PLAN_32 P0~P1.
+> ⚠ **잔여(P0 confirmation, 설계는 GO 고정)**: ① ✅ **해소(2026-06-26)** — AGE 실설치/`create_graph` 동작 로컬 docker(`deploy/local/compose.yaml` kp-db, `pgvector/pgvector:pg16`+AGE `release/PG16/1.5.0`)에서 실측: `age 1.5.0`·`vector 0.8.3` 설치·`create_graph`·cypher 정점/간선(한글 라벨)·pgvector 코사인거리 전부 GREEN ② `POSTGRES_WORKSPACE` 동적 주입 vs 테넌트별 인스턴스 풀 확정(PLAN_32 D3) ③ raganything/lightrag 버전 핀(P0 lockfile) ④ MinerU CPU 처리량 측정 후 GPU 전환 시점. 메커니즘 상세는 PLAN_32 P0~P1.
 >
 > ⚠ **임베딩 1차(MVP)=OpenAI API 잠정**(사용자 결정 2026-06-25): in-VPC 엔드포인트는 *목표*이고, 1차는 OpenAI `text-embedding-3-*`를 쓴다. **국외이전 게이트**: 실매장 PII 인입 전 in-VPC 전환 OR W0.4 국외이전 동의 완료(PLAN_32 §4 단계적 적용). 전환 시 dim 상이하면 전체 재임베딩.
 
