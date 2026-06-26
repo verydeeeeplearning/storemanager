@@ -56,7 +56,7 @@
 | D34-5 | **데이터 리전 = 서울(ap-northeast-2)** — 국내 자영업 PII, PIPA 정합·국내 거주 | A.8·Risk(PIPA) |
 | D34-6 | **환경 = prod 단일 + PR preview** — 2개 매장 파일럿. staging은 트래픽 증가 시 도입(§8) | Phase 4·§8 |
 | D34-7 | **prod 배포 = 자동(gate 통과 시 main→prod)** — 창업자 선택. 게이트 + `/readyz` smoke + graceful drain이 리스크 완충 | Phase 5·A.9 |
-| D34-8 | **checkpoint 테넌트 격리 = RLS 엄격** — checkpoint 테이블도 RLS 적용(thread_id 스코프 아님). LangGraph 호환은 A.11 검증 | §3.6·PLAN_27 T5·A.11 |
+| D34-8 | **checkpoint 테넌트 격리 = tenant-prefixed thread_id**(`{tenant}:{run_id}`, app-enforced fail-closed, 구현 `graph_driver.py:_thread_id`·`d7f6297`). checkpoint 테이블은 라이브러리 관리(tenant_id 컬럼 없음)라 DB-RLS는 **`thread_id LIKE '{tenant}:%'` prefix 술어 정책으로 실매장 PII 전 추가**(방어심도 follow-up, A.11 검증) | §3.6·PLAN_27 T5·A.11 |
 | D34-9 | **지식 플레인 graph store = self-host PG16 + Apache AGE + pgvector (AGE GO)** — 운영 Supabase DB와 **분리된 전용 DB**. Cloud SQL은 AGE 미지원 → GCE VM/컨테이너 self-host, 직접연결(5432, session mode). LightRAG 4스토어(KV·Vector·Graph·DocStatus) 단일 PG 공존. workspace 앱레벨 격리(fail-closed, PLAN_32 D3). ⚠ AGE 실설치 검증은 P0 confirmation gate로 잔존(설계는 GO 고정) | A.12·PLAN_32 §1.3·§1.4 |
 | D34-10 | **지식 플레인 인입 = Cloud Run Job(비동기, outbox 트리거)** — MinerU `backend=pipeline`(CPU 시작·GPU 옵션, 완전 로컬). **임베딩·rerank = 서울 in-VPC 관리형 엔드포인트**(self-host HTTP 또는 Vertex AI asia-northeast3, ModelGateway 경유, 2026-06-25), VLM=ModelGateway. scale-to-zero api와 분리, **통제 밖 egress 0(in-region·DPA·VPC connector)**. 읽기/검색은 api in-process OKFPort | A.12·PLAN_32 §1.2·§1.5·PLAN_27 T6 |
 
@@ -136,7 +136,7 @@
 - 모든 시크릿은 Cloud Run secret 참조로 **런타임 주입**, 이미지에 bake 금지. 로테이션 가능.
 - `service_role` 키(RLS 우회)는 사용자-컨텍스트 경로에서 물리 분리: 일반 작업은 anon+JWT(RLS 적용) 경로, 시스템 작업만 별도 좁은 모듈/서비스계정. 정책 substance는 PLAN_27 T5·PLAN_08.
 - **2개 DB 연결 경로 분리(검증 A.11)**: ① 테넌트 RLS 질의 = transaction-mode 풀러(6543) + `set_config(...,true)` LOCAL GUC. ② LangGraph checkpointer = session-mode/직결(5432) — psycopg prepared/pipeline이 풀러 transaction mode와 충돌하기 때문.
-- **checkpoint 테넌트 격리(D34-8 구현)**: checkpoint 테이블엔 tenant_id 컬럼이 없으므로 `thread_id`를 **tenant-prefixed**(`{tenant_id}:{run_id}`)로 발급하고 thread_id prefix 기반 RLS 정책을 적용한다(PLAN_27 T5 RLS 범위 포함).
+- **checkpoint 테넌트 격리(D34-8 구현)**: checkpoint 테이블엔 tenant_id 컬럼이 없으므로 `thread_id`를 **tenant-prefixed**(`{tenant_id}:{run_id}`)로 발급한다. **현재 = app-enforced prefix 격리**(`graph_driver.py:_thread_id`, fail-closed; security 회귀 가드 `d7f6297`). **prefix 기반 RLS 정책**(`thread_id LIKE '{tenant}:%'`, PLAN_27 T5 범위)은 **미배선 — 실매장 PII 전 추가할 방어심도 잔여**(checkpoint 테이블은 라이브러리 관리라 ALTER 정책 필요).
 
 ### 3.7 Outbox Relay
 - `/tick` 패스 내 1회 실행: pending outbox를 멱등 dispatch, 실패는 재시도/DLQ. Discord 발송도 이 경로(알림 only).

@@ -141,7 +141,8 @@
 - **P2 — L2 vision 배선(ModelGateway egress-0 + async 브리지 + 비용캡)**:
   - 선행: async 래퍼(ModelGateway sync→async via to_thread) 단위테스트 GREEN.
   - ✅ **브리지+계약 구현(2026-06-26)**: 계약 — `ModelRequest.purpose`에 `okf_ingest` 추가(`ports.py`)+센티넬(`test_runtime_contracts.py`) 단일 PR 동기화. 브리지 — `src/infrastructure/okf/vision_gateway.py::build_okf_vision_func`: async vision_model_func(raganything 3 호출형식 수용)가 `asyncio.to_thread`로 sync gateway 위임(D5)·`purpose=okf_ingest`·D10 격리 지시·민감 기본 redact·BLOCK→빈 캡션 degrade(richness-first). egress-0(provider 직접콜 0) 6테스트 GREEN(docker 불요).
-  - ⏳ **잔여(후속)**: 워커 루프에서 `build_rag_anything(vision_model_func=build_okf_vision_func(...))` 실배선(composition/identity·policy 조립=PLAN_34 배포 묶음) + 실문서 docker 검증(`role_llm_funcs` 에러 0·`modal_searchable_rate`↑). 모달리티 상한=budget runaway backstop만(richness-first).
+  - ✅ **워커 실배선+docker 검증(2026-06-26, `2ae6672`·PLAN_32B §5.3)**: `build_okf_openai_vision`→`build_rag_anything(vision_model_func=…)` 배선, 실 법령 PDF(law.pdf) 인입 — multimodal 249개 검출·vision(gpt-4o) 48/249 처리·**`role_llm_funcs` 에러 0**(R1 해소 입증)·표/별표 vision 캡션 검색가능화. host 5테스트 GREEN.
+  - ⏳ **잔여(후속)**: 라벨 vocab 실 content_list 정합(합성→실 MinerU)·`modal_searchable_rate` baseline/`hit@5` 비회귀 측정·전14법령 대량적재. 모달리티 상한=budget runaway backstop만(richness-first).
   - *수용*: `role_llm_funcs` 에러 0 **AND** `modal_searchable_rate`↑ **AND** egress-0 단언(외부 직접콜 0) **AND** 모달리티 상한 동작(초과 시 텍스트 degrade).
 - **P3 — L3 D12 prepend + D10 결합**: per-doc grounding 반영 + injection 격리 유지.
   - *수용*: D10 보안 테스트 통과(본문 명령 미실행) **AND** 캡션 엔티티 `agent_generated`(승급 0) **AND** `hit@5` 비회귀.
