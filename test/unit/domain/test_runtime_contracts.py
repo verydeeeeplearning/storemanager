@@ -138,6 +138,16 @@ def test_runtime_value_objects_are_real_types():
         "prefix_only",
         "none",
     }
+    # purpose Literal — PLAN_32A P2로 okf_ingest 추가(vision/캡션도 gateway 경계 경유). 계약 고정.
+    assert set(get_args(get_type_hints(ports.ModelRequest)["purpose"])) == {
+        "manual_check",
+        "grant_match",
+        "grant_draft",
+        "schedule_explain",
+        "support_reply",
+        "eval",
+        "okf_ingest",
+    }
     _assert_exact_fields(ports.ToolCallEnvelope, {
         "tool_call_id",
         "identity",

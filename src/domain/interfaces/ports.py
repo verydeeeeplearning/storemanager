@@ -249,6 +249,9 @@ class ModelRequest:
         "schedule_explain",
         "support_reply",
         "eval",
+        # PLAN_32A P2: OKF 지식 인입(파싱·VLM 캡션·엔티티 추출) 모델 호출 용도.
+        # vision/캡션도 ModelGateway 단일 경계를 거치게 하기 위한 정직한 purpose 표기(egress-0).
+        "okf_ingest",
     ]
     data_class: Literal["public", "internal", "confidential", "restricted"]
     pii_categories: tuple[str, ...]
