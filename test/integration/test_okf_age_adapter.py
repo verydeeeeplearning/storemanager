@@ -93,6 +93,55 @@ def test_propose_patch_is_staging_only(kp_okf_adapter):
     assert kp_okf_adapter.view("a1", scope_a)["title"] == "환불 규정"  # 직접 commit 안 됨
 
 
+def test_related_multi_hop_traversal(kp_okf_adapter):
+    """RELATES 다단계 traversal — a1→a2→a3 체인을 depth로 확장(검색 근거 결합, A6)."""
+    scope_a = FakeTenantScope(_A)
+    for cid in ("a1", "a2", "a3"):
+        kp_okf_adapter.upsert(_concept(cid, f"개념 {cid}"), scope_a)
+    kp_okf_adapter.relate("a1", "a2", scope_a)
+    kp_okf_adapter.relate("a2", "a3", scope_a)
+
+    one_hop = {r.concept_id for r in kp_okf_adapter.related("a1", scope_a, depth=1)}
+    assert one_hop == {"a2"}  # 1홉
+    two_hop = {r.concept_id for r in kp_okf_adapter.related("a1", scope_a, depth=2)}
+    assert two_hop == {"a2", "a3"}  # 2홉까지 확장(다단계)
+
+
+def test_related_is_tenant_isolated(kp_okf_adapter):
+    """cross-tenant 엣지 생성 거부(fail-closed) + traversal 누출 0 (A6)."""
+    scope_a = FakeTenantScope(_A)
+    scope_b = FakeTenantScope(_B)
+    kp_okf_adapter.upsert(_concept("a1", "A 개념"), scope_a)
+    kp_okf_adapter.upsert(_concept("b1", "B 개념"), scope_b)
+
+    # A 테넌트가 A→B 엣지를 시도해도 B는 가시 밖 → 엣지 미생성.
+    assert kp_okf_adapter.relate("a1", "b1", scope_a) is False
+    assert kp_okf_adapter.related("a1", scope_a, depth=3) == []  # 누출 0
+
+
+def test_relate_is_idempotent_and_returns_status(kp_okf_adapter):
+    """relate는 MERGE(멱등) + 끝점 존재 시 True, 미존재 시 False."""
+    scope_a = FakeTenantScope(_A)
+    kp_okf_adapter.upsert(_concept("a1", "A1"), scope_a)
+    kp_okf_adapter.upsert(_concept("a2", "A2"), scope_a)
+
+    assert kp_okf_adapter.relate("a1", "a2", scope_a) is True
+    assert kp_okf_adapter.relate("a1", "a2", scope_a) is True  # 재호출(멱등)
+    assert {r.concept_id for r in kp_okf_adapter.related("a1", scope_a)} == {"a2"}  # 중복 엣지 0
+    assert kp_okf_adapter.relate("a1", "ghost", scope_a) is False  # 미존재 끝점
+
+
+def test_related_workspace_isolation(kp_okf_adapter):
+    """다른 workspace 개념은 traversal에 포함되지 않는다(A6)."""
+    scope_a = FakeTenantScope(_A)
+    kp_okf_adapter.upsert(_concept("w1", "WS1 개념"), scope_a, workspace="ws-1")
+    kp_okf_adapter.upsert(_concept("w2", "WS1 개념2"), scope_a, workspace="ws-1")
+    kp_okf_adapter.relate("w1", "w2", scope_a, workspace="ws-1")
+
+    assert {r.concept_id for r in kp_okf_adapter.related("w1", scope_a, workspace="ws-1")} == {"w2"}
+    assert kp_okf_adapter.related("w1", scope_a, workspace="ws-2") == []  # 타 workspace 0
+
+
 def test_composition_build_okf_none_without_env(monkeypatch):
     """KP_DATABASE_URL 미설정이면 build_okf_adapter None(FsOKFAdapter로 degrade)."""
     import src.infrastructure.composition as comp
