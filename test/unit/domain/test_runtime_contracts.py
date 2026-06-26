@@ -62,8 +62,28 @@ def test_runtime_contract_names_exist():
         "LaborerOutsourcingPort",
         # PLAN_37 §2 문의하기(역할 escalation) 경계
         "InquiryPort",
+        # PLAN_32 OKF 지식 인입 경계
+        "DocumentRef",
+        "IngestStatus",
+        "KnowledgeIngestionPort",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
+
+
+def test_knowledge_ingestion_port_contract_matches_plan_32():
+    """PLAN_32 §2.1: 인입 lifecycle 계약 — enqueue/status/delete/reindex + 값객체."""
+    for method in ("enqueue", "status", "delete", "reindex"):
+        assert hasattr(ports.KnowledgeIngestionPort, method)
+    assert is_dataclass(ports.DocumentRef)
+    _assert_exact_fields(ports.DocumentRef, {
+        "tenant_id", "scope", "doc_id", "storage_key", "content_type", "content_hash",
+        "source_type", "trust_level", "review_status", "sensitivity",
+        "uploader_actor_id", "uploader_role", "store_id", "uploader_context",
+    })
+    # DocStatus 7값 매핑(LightRAG lifecycle).
+    assert {s.value for s in ports.IngestStatus} == {
+        "pending", "parsing", "analyzing", "processing", "preprocessed", "processed", "failed",
+    }
 
 
 def test_laborer_outsourcing_port_has_handoff():

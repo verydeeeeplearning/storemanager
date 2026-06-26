@@ -1,0 +1,28 @@
+# OKF 인입 워커 — RAG-Anything(MinerU + LightRAG)로 멀티모달 문서를 변형·인입 (PLAN_32 · PLAN_34 D34-10).
+#
+# 어떤 형식(PDF·이미지·표·수식)이든 MinerU `backend=pipeline`(완전 로컬·egress 0)로 파싱→LightRAG 4스토어
+# 인입. 운영은 Cloud Run Job(별도 컴퓨트), 이 이미지는 로컬 개발 전용.
+#
+# ⚠ 핵심: CPU-only torch를 먼저 고정해 raganything가 nvidia-cuda-* 스택(멀티-GB)을 끌어오지 않게 한다
+# (이미지 ~6-10GB → ~2-3GB). device="cpu"·backend="pipeline"과 정합(PLAN_32 D7).
+FROM python:3.12-slim
+
+# opencv/이미지 처리 런타임 시스템 의존(libGL 등) — slim 베이스에 없음.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1; \
+    rm -rf /var/lib/apt/lists/*
+
+# 1) CPU-only torch 먼저 설치 → 이후 raganything가 이미 충족된 torch를 보고 CUDA 변형을 건너뜀.
+RUN pip install --no-cache-dir torch==2.12.1 torchvision==0.27.1 \
+        --index-url https://download.pytorch.org/whl/cpu
+
+# 2) RAG-Anything 스택 버전 핀(PLAN_32 P0 lockfile — raganything/lightrag/mineru 동결).
+RUN pip install --no-cache-dir \
+        raganything==1.3.1 lightrag-hku==1.5.4 mineru==3.4.0
+
+# MinerU 모델은 런타임에 다운로드(huggingface). backend=pipeline 고정, http-client 금지(egress, PLAN_32 D7).
+ENV MINERU_MODEL_SOURCE=huggingface \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
