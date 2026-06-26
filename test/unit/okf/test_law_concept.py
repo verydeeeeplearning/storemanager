@@ -11,14 +11,26 @@ from src.infrastructure.okf.law_concept import law_text_to_concept
 _URL = "https://www.law.go.kr/DRF/lawService.do?...ID=001766"
 
 
-def _lt(no: str, title: str, body: str) -> LawText:
-    return LawText(law_id="001766", article_no=no, title=title, body=body, source_url=_URL)
+def _lt(no: str, title: str, body: str, key: str = "") -> LawText:
+    return LawText(
+        law_id="001766", article_no=no, title=title, body=body, source_url=_URL, article_key=key
+    )
 
 
 def test_concept_id_deterministic():
     c1 = law_text_to_concept(_lt("50", "근로시간", "본문"), law_name="근로기준법")
     c2 = law_text_to_concept(_lt("50", "근로시간", "다른본문"), law_name="근로기준법")
-    assert c1["concept_id"] == c2["concept_id"] == "law:001766:50"  # 멱등 키
+    assert c1["concept_id"] == c2["concept_id"] == "law:001766:50"  # 멱등 키(키 없으면 번호)
+
+
+def test_concept_id_uses_article_key_to_avoid_collision():
+    """조문번호가 같아도(가지조문) 조문키가 다르면 cid가 분리 — 데이터 유실 방지."""
+    a = law_text_to_concept(_lt("50", "근로시간", "본문", key="0050000"), law_name="근로기준법")
+    b = law_text_to_concept(_lt("50", "근로시간의2", "본문", key="0050001"), law_name="근로기준법")
+    assert a["concept_id"] == "law:001766:0050000"
+    assert b["concept_id"] == "law:001766:0050001"
+    assert a["concept_id"] != b["concept_id"]  # 충돌 0
+    assert a["title"] == "근로기준법 제50조(근로시간)"  # 표시 번호는 조문번호 유지
 
 
 def test_title_format_with_article_title():

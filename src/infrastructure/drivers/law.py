@@ -64,6 +64,7 @@ def map_law_article(
         body=body,
         source_url=source_url,
         promulgation_date=promulgation_date,
+        article_key=_txt(article.get("조문키")),  # 유일 키(가지조문 충돌 방지)
     )
 
 
