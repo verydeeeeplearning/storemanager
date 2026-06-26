@@ -79,7 +79,7 @@
 - **어떻게**: `vision_model_func`/`llm_model_func`/`embedding_func` **모두 ModelGateway 경유**(C2). VLM은 이미지 base64/`messages`/text 3형식을 ModelGateway 래퍼가 처리(egress 차단, PLAN_32 §1.2 #21). `enable_image/table/equation_processing` 전부 ON(유형 무관).
 - **agnostic 근거**: 모달리티 처리는 *형태 추론 없이* 등장하는 모달리티에 반응.
 - ⚠ **async↔sync 브리지(PLAN_32 D5)**: LightRAG `role_llm_funcs` 콜백(vlm/extract)은 **async** 요구. `ModelGatewayPort`는 sync 표면이므로, vision/llm 콜백은 **async 래퍼**(내부에서 ModelGateway sync 호출을 `asyncio.to_thread`로 비블로킹 위임)로 배선한다. 활성 이벤트 루프 안 직접 sync 호출 금지(블로킹·RuntimeError). 이 브리지는 **P2 전제**이며 별도 단위테스트.
-- ⚠ **VLM 비용 상한(cost discipline)**: "항상 ON"은 모달리티 *수*에 비례해 VLM 호출 증가(대형 문서=수십 호출). 문서당 **모달리티 처리 상한**(max_multimodal_items)·페이지 상한·`budget` 가드(PLAN_06 cost)로 캡. 상한 초과분은 텍스트로 degrade(검색은 되되 캡션 미생성) + readiness 로깅. 무상한 금지.
+- ⚠ **VLM 비용 정책(richness-first, 사용자 결정 2026-06-26)**: 인입은 **bounded 소규모 코퍼스의 1회성 작업**이고 담길 문서 수가 적으므로, 인입-시점(chunk 분할·embedding·VLM 캡션) 지출은 **검색 품질을 위해 충분히 써도 된다**(사용자 directive). 따라서 L2 기본은 **모든 모달리티를 풍부하게 처리**(degrade 아님)이며, 더 큰/정밀 embedding 모델 선택도 인입 비용만으로 배제하지 않는다(§0.4 A/B의 품질 우선). 상한은 *품질을 깎는 budget 압축*이 아니라 **runaway 방어용 절대 안전 backstop**으로만 둔다: 문서당 모달리티/페이지 **절대 상한**(폭주 문서 차단)·`budget` 가드(PLAN_06)는 *비정상 폭주*에서만 발동하고, 정상 문서는 캡 없이 full 처리. 발동 시 텍스트 degrade + readiness 로깅(은닉 금지). 즉 "무상한 금지"의 의미는 *폭주 backstop은 존재*이되, 일반 인입에 인색하지 않는다.
 - **보안(D10 캡션 provenance)**: VLM·캡션 LLM에 D10 injection 격리 템플릿(본문=데이터). **생성된 캡션도 검색가능 콘텐츠가 되므로**, 캡션 산출 엔티티는 `trust_level=agent_generated`(자동승급 금지) + 캡션 출처를 modal 블록에 귀속(오염 캡션이 official로 승급 불가).
 
 ### L3 — Per-doc Grounding = D12 (유형 하드코딩 금지)
@@ -154,7 +154,7 @@
 | 리스크 | 영향 | 완화 |
 |---|---|---|
 | furniture 필터가 신호 제거(over-filter) | 검색 누락 | 구조 라벨만·보존 우선·L5 회귀로 검출 |
-| vision 비용/지연(모달 LLM 호출↑) | 비용·시간 | furniture 제거로 상쇄, 모달리티 상한, backend=pipeline CPU |
+| vision 비용/지연(모달 LLM 호출↑) | 비용·시간 | **소규모 1회성 코퍼스라 인입 지출 허용(사용자 2026-06-26)** — 정상 문서 full 처리, 상한은 runaway backstop만. furniture 제거로 상쇄, backend=pipeline CPU |
 | ModelGateway 전환이 LightRAG async 콜백 계약과 마찰 | 통합 실패 | PLAN_32 D5(async 변형)·래퍼로 흡수, 스모크 우선 |
 | golden 셋 자체가 편향(형태 적은) | 거짓 agnostic | 형태 6종·held-out·지표 형태중립 강제 |
 | RAG-Anything 버전 변동(API drift) | 회귀 | 버전 핀(A3) 동결, context7 라이브 검증 |
@@ -167,7 +167,7 @@
 > "6개월 뒤 이 개선이 실패했다. 왜?" 3가지 그럴듯한 실패와 선제 차단.
 
 1. **"필터가 막혔다"** — *가정*: parse/insert 분리 API가 없거나 text_level을 잃어 L1이 무력. → **선제 차단**: P0에서 API+메타 보존 실측 완료(2026-06-26). 만약 미래 버전에서 깨지면 버전 핀(A3) + P0 spike 재실행이 게이트.
-2. **"비용이 터졌다"** — *가정*: L2 vision 항상-ON이 대형 문서에서 VLM 호출 폭증 → 인입 비용·지연 비현실적. → **선제 차단**: L2 모달리티 상한 + budget 가드(PLAN_06) + 초과 시 텍스트 degrade. readiness가 호출수 추적.
+2. **"비용이 터졌다"** — *가정*: L2 vision 항상-ON이 대형 문서에서 VLM 호출 폭증 → 인입 비용·지연 비현실적. → **재평가(2026-06-26)**: 코퍼스가 소규모·1회성이라 인입 지출은 사용자가 허용 → 정상 인입에서 "비용 폭발"은 낮은 우선순위. 잔여 위험은 *단일 폭주 문서*(수백 페이지 등)뿐이며 이는 문서당 **절대 상한** backstop + budget 가드(PLAN_06)로만 차단(품질 degrade는 폭주 시에만). readiness가 호출수 추적.
 3. **"가짜 agnostic"** — *가정*: golden 셋이 native-text PDF에 편향돼, 스캔/표/이미지에서 실제로는 회귀했는데 측정이 못 잡음(L1c 사각). → **선제 차단**: 형태 6종 강제 + **영구 held-out** + 스캔 형태 노이즈 별도 추적 + 지표 형태중립(L5.1 결정론 정의). held-out 회귀 시 머지 거부.
 
 ## 7. ADR (요약)
@@ -199,7 +199,7 @@
 | A2 | L1이 **위장 휴리스틱**일 수 있음(running-header 빈도) | ✅ **L1a(라벨·agnostic) / L1b(휴리스틱·격리·기본OFF) 분리** + D-A4 비채택. |
 | A3 | **스캔/OCR 사각** — 라벨 없으면 L1 무효(native-text overfitting) | ✅ **L1c 명시** + 스캔 노이즈 별도 추적(L5)·pre-mortem #3. |
 | A4 | vision↔ModelGateway **async/sync 임피던스**(D5) | ✅ L2 async 브리지(to_thread) + P2 선행 단위테스트. |
-| A5 | L2 **VLM 비용 무상한** | ✅ 모달리티 상한·budget 가드·degrade(L2·pre-mortem #2). |
+| A5 | L2 **VLM 비용 무상한** | ✅ runaway backstop(절대 상한·budget 가드)만 유지. **사용자 결정(2026-06-26): 소규모 1회성 코퍼스라 인입 지출 허용 → richness-first**(L2·pre-mortem #2). |
 | A6 | L1↔L4 **text_level 손실** 가능 | ✅ 항목 제거만→메타 보존(§3 검증노트). |
 | C1 | 수용기준 **비측정적**("대폭↓") | ✅ numeric 게이트(`hit@5` 비회귀·`noise_ratio`·`modal_searchable_rate`)·상대 임계(L5·P0-P5). |
 | C2 | 노이즈 라벨링 **주관/doc종속** | ✅ L5.1 결정론 정의(구조 라벨 파생). |
@@ -212,3 +212,4 @@
 
 ## 변경 로그
 - 2026-06-26: 최초 Draft + ralplan 다관점 리뷰 반영(§9). API spike 실측, L1 3분할(L1a/b/c), L2 async브리지·비용캡, L5 numeric·영구held-out, §6.5 pre-mortem.
+- 2026-06-26: L2 비용 정책 reframe — 사용자 directive("소규모 1회성 코퍼스라 인입 chunk/embedding 지출 허용"). degrade-우선 → **richness-first**, 상한은 runaway backstop만(L2·§6 risk·pre-mortem #2·§9 A5).
