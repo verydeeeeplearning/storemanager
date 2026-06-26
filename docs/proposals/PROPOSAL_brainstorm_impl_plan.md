@@ -335,45 +335,105 @@ segment 결정(D-B) — 신규창업 포함 여부. 헤드리스 슬라이스는
 
 ---
 
-### S-5. 마케팅 — 콘텐츠 초안 + 🟢🟡🔴 광고옵션  (Phase 2 — GRO, 웹 표면 선행)
+### S-5. 마케팅 — 콘텐츠 초안 + 🟢🟡🔴 광고옵션  (헤드리스 착수가능, publish=seam)
 
-**본질**: 콘텐츠=L1/R2 초안(ModelGateway 경유), 광고=`AdvisoryBundle`(§A.1). 게시=R3 승인. 예산자동변경·가짜리뷰 영구금지.
+**본질**: 콘텐츠=L1 초안(ModelGateway 경유), 광고진단=`AdvisoryBundle`(§A.1 — 단정금지·양면해석). 게시=R3 승인(표면 대기). 예산자동변경·가짜리뷰 영구금지.
+**Scope 주의**: 마케팅(GRO)은 `PLAN_25`에서 **명시적 Phase 2** 결정. → **헤드리스 슬라이스(룰엔진+초안 seam)는 지금 작성 가능**하나, 착수 자체는 **D-A(GRO를 Phase 1로 당길지) 합의 후**. publish/표면(F2)은 Phase 2 seam으로 둔다.
 
-#### 레이어 파일맵 / Phase(요약 — Phase 2라 설계동결)
-| 레이어 | 파일 |
-|---|---|
-| Domain VO | `advisory.py`(§A.1 `AdvisoryBundle`), `ContentDraft` |
-| 포트 | `NarrativePolishPort`(§A.2) |
-| Use case | `application/use_cases/draft_content.py`, `advise_ad_options.py` |
-| 후처리 | NarrativePolish(서술만, 표·수치 우회) |
+#### 레이어 파일맵
+| 레이어 | 파일 | 신규/재사용 |
+|---|---|---|
+| Domain VO | `value_objects/advisory.py`(§A.1 `AdvisoryBundle`/`AdvisoryOption`), `ContentDraft` | 신규 |
+| Domain svc | `services/advise_options.py`(옵션 생성 룰 — 결정적) | 신규 |
+| 포트 | `NarrativePolishPort`(§A.2) | 신규 |
+| Use case | `application/use_cases/draft_content.py`, `advise_ad_options.py` | 신규 |
+| 후처리 | NarrativePolish(서술 본문만, 표·수치 dict 우회) | 신규 |
+| 게시(seam) | R3 `ApprovalGate`(보유) + 채널 connector(카카오/SNS, 외부·Phase 2) | 재사용+대기 |
 
-- Phase 1(룰): AdvisoryBundle 생성 룰(≥2옵션·양면해석 강제) — `test/unit/domain/test_advisory_bundle.py`.
-- Phase 2(콘텐츠): ContentDraft L1, ModelGateway 경유 — RED `test_draft_content.py`.
-- Phase 3(게시): R3 ApprovalGate — 자동게시 부재 보안회귀.
-- **차단**: GRO 웹 표면(F2) 미구현 → Phase 2 trigger까지 설계동결.
+#### Phase 분할
+**Phase 1 — AdvisoryBundle 룰엔진 (RED→GREEN, 외부 무의존이라 먼저)**
+- RED: `test/unit/domain/test_advisory_bundle.py` — ① 옵션 **≥2**(보수·적극 최소) ② 각 옵션 `upside`·`downside` **둘 다 비어있지 않음**(양면해석 강제) ③ `evidence_refs` 비어있으면 거부(**추정 금지** — 사실 결박) ④ `decision_owner='store_owner'` 고정.
+- GREEN:
+```python
+def advise_options(*, signal: Mapping[str, Any], evidence_refs: Sequence[str]) -> AdvisoryBundle: ...
+```
+
+**Phase 2 — ContentDraft (RED→GREEN)**
+- RED: `test/unit/application/test_draft_content.py` — ① 산출 `autonomy_level=L1`(게시 아님) ② ModelGateway 경유(egress-0, provider 직접호출 부재) ③ NarrativePolish는 **서술 본문에만** 적용(제목/해시태그 등 정형 필드 우회).
+- GREEN:
+```python
+def draft_content(*, identity: RuntimeIdentity, brief: Mapping[str, Any],
+                  gateway: ModelGatewayPort, polish: NarrativePolishPort,
+                  policy: PolicySnapshot, budget: TokenBudget) -> ContentDraft: ...
+```
+
+**Phase 3 — 광고 진단 use case (RED→GREEN)**
+- RED: `test/unit/application/test_advise_ad_options.py` — 광고 실적(사장 업로드 xlsx/dict, **외부 fetch 아님**) → `AdvisoryBundle`(🟢🟡🔴). 단정 표현 부재·예산 write 부재.
+- GREEN: `advise_ad_options.py`(advise_options 룰 재사용).
+
+**Phase 4 — 게시 seam (Phase 2 대기, 보안 RED만 선작성)**
+- RED: `test/security/test_no_autopublish.py` — **자동게시 경로 부재**(R3 ApprovalGate 통과 없이 connector 호출 불가) · **예산변경 경로 영구부재** · 가짜리뷰/평점유도 부재. (connector 미구현이라 GREEN은 Phase 2, 보안 회귀는 지금 고정)
+
+#### 품질게이트
+AdvisoryBundle ≥2·양면해석·추정금지(evidence_refs) · 콘텐츠 L1 · NarrativePolish 서술 한정 · **자동게시/예산변경 영구부재 보안회귀** · Clean Arch.
 
 #### 리스크
-정답없는 영역 → AdvisoryBundle로 단정금지. 예산 write 영구부재.
+| 리스크 | 완화 |
+|---|---|
+| GRO=명시적 Phase 2(PLAN_25) | D-A 합의 전 미착수. 합의 시 헤드리스부터 |
+| 정답없는 영역 단정 | AdvisoryBundle 양면해석 타입강제 |
+| 게시 connector 외부의존 | Phase 4는 보안 RED만, GREEN은 카카오/SNS connector(Phase 2) |
 
 ---
 
-### S-7. 채용 — 미충족 슬롯 watcher  (Phase 2 — §5.2, 트리거 준비됨)
+### S-7. 채용 — 미충족 슬롯 watcher  (헤드리스 착수가능, 발동=seam)
 
-**본질**: PEO-01 `detect_repeat_miss`(보유) 트리거 → 공개 채용공고 watcher → shortlist+handoff. **유료열람·연락·제안 금지.** R0/R1.
+**본질**: PEO-01 `detect_repeat_miss`(보유 GREEN) 트리거 → 공개 채용공고 watcher → shortlist+handoff. **유료열람·연락·제안 금지.** R0/R1 read-only.
+**Scope 주의**: §5.2 조건부(미충족 반복 시에만). **driver+use case 헤드리스는 지금 작성 가능**(S-2와 동일 의존도), 트리거 *실발동*은 Automation EVENT 실배선(PLAN_07) 대기 → 그 부분만 seam.
 
-#### 레이어 파일맵 / Phase(요약 — Phase 2)
+#### 레이어 파일맵
 | 레이어 | 파일 | 신규/재사용 |
 |---|---|---|
-| 트리거 | `detect_repeat_miss.py`(보유) → `Automation(EVENT)` 발동 | 재사용 |
-| Driver | `drivers/job_market.py`(공개 채용공고) + `JobPosting` DTO | 신규 |
+| 트리거 | `detect_repeat_miss.py`(보유) → `Automation(EVENT)` 발동 | 재사용(발동은 seam) |
+| Driver DTO | `value_objects/driver_data.py`: `JobPosting` | 신규 |
+| Driver | `infrastructure/drivers/job_market.py`(공개 채용공고) | 신규(bizinfo 패턴) |
 | Use case | `application/use_cases/watch_unfilled.py` | 신규 |
+| 배선 | composition: `build_job_market_driver()` | 신규 |
 
-- Phase 1: JobMarketDriver(공개 endpoint, site-agnostic discovery) — RED `test/integration/test_job_market_driver.py`.
-- Phase 2: watch_unfilled(미충족 반복 시에만 활성, shortlist까지) — RED + 유료/연락/제안 경로 부재 보안회귀.
-- **차단**: PEO 표면 + Automation EVENT 실배선(PLAN_07) 선행 → Phase 2.
+#### Phase 분할
+**Phase 0 — endpoint discovery (차단 게이트)**: 공개 채용공고 endpoint를 **site-agnostic discovery**(공개입구·RSS/sitemap·정적 JSON·모바일)로 확정, ToS·크롤링 경계 확인. 무인증 공개 우선, 키 필요 시 좁은 proxy route. 추측 금지.
+
+**Phase 1 — JobMarketDriver (RED→GREEN)**
+- RED: `test/integration/test_job_market_driver.py` — `httpx.MockTransport`로 공고목록 정규화(`JobPosting`: 직무·시급·근무조건·지역·source_url) + 5xx degrade(stale) + `assert_no_raw_secret`.
+- GREEN: `job_market.py`(`map_posting`·`_normalize`·`JobMarketDriver.search`).
+```python
+def search(self, *, credential_ref: str, region: str, role: str,
+           policy: PolicySnapshot | None = None, trace_id: str = "", span_id: str = "") -> list[JobPosting]: ...
+```
+
+**Phase 2 — watch_unfilled use case (RED→GREEN)**
+- RED: `test/unit/application/test_watch_unfilled.py` — ① 미충족 슬롯 **반복 임계** 이상일 때만 활성(threshold, detect_repeat_miss 패턴 정렬) ② **shortlist까지만** 산출(연락처/지원 경로 부재) ③ R0/R1.
+- GREEN:
+```python
+def watch_unfilled(*, unfilled_slots: Sequence[Any], postings: Sequence[JobPosting],
+                   threshold: int = 3) -> tuple[JobPosting, ...]: ...  # shortlist
+```
+
+**Phase 3 — 트리거 결합 (RED, 발동 실배선은 PLAN_07 대기)**
+- RED: `test/unit/application/test_recruit_trigger.py` — `detect_repeat_miss` 훅 → `AutomationInbox.enqueue`(사장 검토 큐, 자동실행 아님). EVENT *실발동*(스케줄러)은 PLAN_07 seam.
+
+**Phase 4 — 보안 회귀**
+- RED: `test/security/test_recruit_boundary.py` — **유료열람·자동연락·자동제안 경로 영구부재** · 공개공고 read-only.
+
+#### 품질게이트
+shortlist까지(연락/제안/유료 부재 보안회귀) · 미충족 반복 트리거 정렬 · 공개 endpoint·discovery · Clean Arch.
 
 #### 리스크
-공개공고 ToS·크롤링 경계 → 무인증 공개 endpoint·discovery 우선, proxy route 좁게.
+| 리스크 | 완화 |
+|---|---|
+| 공개공고 ToS/크롤링 | Phase 0 discovery 게이트·무인증 공개 우선 |
+| EVENT 실발동 미배선 | Phase 3는 inbox enqueue까지, 발동은 PLAN_07 seam |
+| §5.2 조건부 우선순위 | 헤드리스 완성 후 발동만 연결(저비용) |
 
 ---
 
@@ -385,7 +445,8 @@ W0  §A 공유 계약 PR (ports.py+test_runtime_contracts+TESTING) ── 전체
  │
  ├─ 지금(잔여 — 합의 불요): S-3(노무 정형화)  ·  S-6(MFDS 코퍼스)  ·  S-4(MON-03 보강)
  ├─ D-A·D-B 합의 후(신규):  S-2(실사, Phase0 spike 선행)  ·  S-1(상권 헤드리스, 점수룰부터)
- └─ Phase 2(표면 선행):     S-5(GRO)  ·  S-7(§5.2)  — 설계동결
+ └─ 헤드리스 착수가능(전달=seam): S-5(GRO, D-A 합의 후 룰엔진부터)  ·  S-7(§5.2, driver+watch부터)
+       → publish connector(S-5)·EVENT 실발동(S-7)만 Phase 2 seam 대기
 ```
 
 ### C.2 합의 체크리스트 (착수 전 ✅ 필요)
