@@ -1,8 +1,8 @@
 """OKF 검색결과 injection 방어 — 검색측 경로 (A10 · SPEC §4 · §5.1).
 
 인입측(D10: 추출 LLM 격리·agent_generated 비승급)에 더해, **검색 결과가 에이전트에 주입되기 전**
-각 concept의 injection_policy로 차단/격리한다(2경로 방어). `prompt_injection_decision`(룰엔진)이
-quarantine·block을 'block'으로 판정 → 해당 결과는 에이전트 컨텍스트에서 제외(별도 추적). 순수 도메인:
+각 concept의 injection_policy로 차단/격리한다(2경로). `prompt_injection_decision`(룰엔진)이
+quarantine·block을 'block'으로 판정 → 결과는 에이전트 컨텍스트에서 제외(별도 추적). 순수 도메인:
 프롬프트가 아니라 코드가 강제한다(SPEC §5.1). 검색 use case/retrieval 경로에서 호출한다.
 """
 
