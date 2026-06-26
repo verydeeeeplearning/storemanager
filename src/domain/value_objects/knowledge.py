@@ -1,0 +1,48 @@
+"""지식 플레인 인입 계약 값객체 — DocumentRef·IngestStatus (PLAN_32 §2.1).
+
+OKF 문서 인입(RAG-Anything)의 도메인 경계. **외부 의존 0**(stdlib만) — RAG-Anything/LightRAG/MinerU
+어댑터는 infrastructure에만(Clean Arch). 검색측 OKFSearchResult/KnowledgeContext는 ports.py.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Literal
+
+
+class IngestStatus(StrEnum):
+    """문서 인입 lifecycle — LightRAG DocStatus 7값 매핑 (PLAN_32 §2.1)."""
+
+    PENDING = "pending"
+    PARSING = "parsing"
+    ANALYZING = "analyzing"
+    PROCESSING = "processing"
+    PREPROCESSED = "preprocessed"
+    PROCESSED = "processed"
+    FAILED = "failed"
+
+
+@dataclass(frozen=True)
+class DocumentRef:
+    """인입 대상 문서 참조 — 신원·테넌트격리·중복키·HITL-context (PLAN_32 §2.1 · D12).
+
+    content_hash=idempotency(중복 인입 차단). scope='global'은 법령 등 전역 지식. uploader_context는
+    업로더(store_mgr+)가 제공하는 신뢰 grounding(목적·도메인·용어집·엔티티힌트) — doc 본문은 여전히
+    untrusted(D10 격리 유지). store_id는 다매장 테넌트의 매장 스코프(store_mgr는 자기 매장만).
+    """
+
+    tenant_id: str
+    scope: Literal["tenant", "global"]
+    doc_id: str
+    storage_key: str
+    content_type: str
+    content_hash: str
+    source_type: str
+    trust_level: str
+    review_status: str
+    sensitivity: str
+    uploader_actor_id: str = ""
+    uploader_role: str = ""
+    store_id: str | None = None
+    uploader_context: str = ""

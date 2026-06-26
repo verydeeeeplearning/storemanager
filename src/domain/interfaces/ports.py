@@ -21,6 +21,7 @@ from enum import StrEnum
 from typing import Any, Literal, Protocol, TypedDict, runtime_checkable
 
 from src.domain.value_objects.driver_data import VisionJudgment
+from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
 
 # 도메인 타입 자리표시자 — 실제 엔티티/VO가 생기면 교체(여기선 계약 표면만).
 Row = dict[str, Any]
@@ -760,6 +761,21 @@ class OKFPort(Protocol):
                scope: TenantScope) -> list[OKFSearchResult]: ...
     def view(self, concept_id: str, scope: TenantScope) -> OKFConcept: ...
     def propose_patch(self, concept_id: str, patch: Diff, rationale: str) -> PendingWriteId: ...
+
+
+@runtime_checkable
+class KnowledgeIngestionPort(Protocol):
+    """OKF 문서 인입 lifecycle — enqueue/status/delete/reindex (PLAN_32 §2.1 · SPEC §6).
+
+    enqueue는 인입 잡을 적재하고 track_id를 반환한다(실제 파싱·LightRAG ainsert는 비동기 워커 —
+    RAG-Anything는 infrastructure 한정). 테넌트 격리는 DocumentRef.tenant_id/scope + TenantScope로
+    강제(workspace fail-closed, D3). delete=GDPR/파기, reindex=개정/재색인(#7).
+    """
+
+    def enqueue(self, ref: DocumentRef, *, idempotency_key: str) -> str: ...
+    def status(self, track_id: str, scope: TenantScope) -> IngestStatus: ...
+    def delete(self, doc_id: str, scope: TenantScope) -> None: ...
+    def reindex(self, doc_id: str, scope: TenantScope) -> str: ...
 
 
 @runtime_checkable
