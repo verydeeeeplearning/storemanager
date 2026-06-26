@@ -1,0 +1,30 @@
+{
+  "form": "table_byeolpyo",
+  "held_out": false,
+  "content_list": [
+    {
+      "type": "title",
+      "text": "[별표 1] 최저임금 적용표",
+      "text_level": 1
+    },
+    {
+      "type": "table",
+      "table_body": "<table>...</table>",
+      "table_caption": [
+        "연도별 최저임금"
+      ]
+    },
+    {
+      "type": "table",
+      "table_body": "<table>...</table>"
+    },
+    {
+      "type": "discarded",
+      "text": "(워터마크)"
+    },
+    {
+      "type": "page_number",
+      "text": "3"
+    }
+  ]
+}

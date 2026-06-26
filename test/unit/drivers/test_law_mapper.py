@@ -5,7 +5,11 @@
 
 from __future__ import annotations
 
-from src.infrastructure.drivers.law import _normalize_law, map_law_article
+from src.infrastructure.drivers.law import (
+    _normalize_law,
+    _normalize_search,
+    map_law_article,
+)
 
 _LAW_JSON = {
     "법령": {
@@ -62,3 +66,33 @@ def test_empty_article_skipped():
 def test_empty_envelope_returns_empty():
     assert _normalize_law({}) == []
     assert _normalize_law({"법령": {}}) == []
+
+
+# --- lawSearch 정규화 (법령명 → MST) ---
+
+
+def test_search_extracts_mst():
+    body = {
+        "LawSearch": {
+            "law": [
+                {"법령명한글": "근로기준법", "법령일련번호": "265959", "법령ID": "001766"},
+                {"법령명한글": "근로기준법 시행령", "법령일련번호": "265960"},
+            ]
+        }
+    }
+    rows = _normalize_search(body)
+    assert rows[0]["name"] == "근로기준법"
+    assert rows[0]["mst"] == "265959"
+    assert rows[0]["law_id"] == "001766"
+    assert rows[1]["mst"] == "265960"
+
+
+def test_search_single_law_dict():
+    body = {"LawSearch": {"law": {"법령명한글": "최저임금법", "법령일련번호": "9"}}}
+    rows = _normalize_search(body)
+    assert len(rows) == 1 and rows[0]["mst"] == "9"
+
+
+def test_search_empty():
+    assert _normalize_search({}) == []
+    assert _normalize_search({"LawSearch": {}}) == []

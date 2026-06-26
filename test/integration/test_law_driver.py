@@ -65,3 +65,30 @@ def test_fetch_law_requires_identifier():
     driver = _driver()
     with pytest.raises(ValueError):
         driver.fetch_law(credential_ref="cred://law/oc")
+
+
+def _search_handler(request: httpx.Request) -> httpx.Response:
+    assert request.url.params.get("query") == "근로기준법"
+    body = {"LawSearch": {"law": [{"법령명한글": "근로기준법", "법령일련번호": "265959"}]}}
+    return httpx.Response(200, json=body)
+
+
+def test_search_returns_mst():
+    client = httpx.Client(transport=httpx.MockTransport(_search_handler))
+    base = BaseDriver(transport=HttpxTransport(client=client), sleeper=lambda _s: None)
+    driver = LawDriver(base=base)
+    rows = driver.search(
+        law_name="근로기준법",
+        credential_ref="cred://law/oc",
+        policy=make_policy(provider_allowlist=(LAW_HOST,)),
+    )
+    assert rows[0]["mst"] == "265959"
+
+
+def test_build_law_driver_uses_credential_injecting_transport():
+    from src.infrastructure.composition import build_law_driver
+    from src.infrastructure.drivers.credential_transport import CredentialInjectingTransport
+
+    driver = build_law_driver()
+    # OC키는 transport(composition)에서 주입 — 드라이버는 credential_ref만 본다.
+    assert isinstance(driver.base.transport, CredentialInjectingTransport)

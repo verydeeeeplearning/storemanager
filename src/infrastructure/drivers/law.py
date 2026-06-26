@@ -67,6 +67,24 @@ def map_law_article(
     )
 
 
+def _normalize_search(body: Mapping[str, Any]) -> list[dict[str, str]]:
+    """lawSearch.do JSON → [{name, mst, law_id}]. 법령명으로 식별자(MST=법령일련번호) 회수."""
+    sec = body.get("LawSearch") or body
+    laws = sec.get("law") if isinstance(sec, Mapping) else None
+    out: list[dict[str, str]] = []
+    for law in _as_list(laws):
+        if not isinstance(law, Mapping):
+            continue
+        out.append(
+            {
+                "name": _txt(law.get("법령명한글") or law.get("법령명_한글")),
+                "mst": _txt(law.get("법령일련번호") or law.get("MST")),
+                "law_id": _txt(law.get("법령ID")),
+            }
+        )
+    return out
+
+
 def _normalize_law(body: Mapping[str, Any]) -> list[LawText]:
     """lawService.do JSON → LawText[]. 법령 봉투에서 기본정보·조문단위를 추출한다."""
     law = body.get("법령") or body.get("LawService") or body
@@ -97,6 +115,59 @@ class LawDriver:
 
     base: BaseDriver
 
+    def _get(
+        self,
+        *,
+        path: str,
+        params: dict[str, str],
+        credential_ref: str,
+        cache_key: str,
+        normalizer: Any,
+        policy: PolicySnapshot | None,
+        trace_id: str,
+        span_id: str,
+    ) -> Any:
+        """공통 호출 — OC는 credential_ref(`cred://`)로만(raw 금지, DCM-007)."""
+        request = DriverRequest(
+            target_host=LAW_HOST,
+            path=path,
+            params=params,
+            arguments={"oc": credential_ref},
+        )
+        result = self.base.call(
+            request,
+            cache_key=cache_key,
+            idempotency_key=cache_key,
+            normalizer=normalizer,
+            policy=policy,
+            trace_id=trace_id,
+            span_id=span_id,
+        )
+        return result.normalized
+
+    def search(
+        self,
+        *,
+        law_name: str,
+        credential_ref: str,
+        policy: PolicySnapshot | None = None,
+        trace_id: str = "",
+        span_id: str = "",
+    ) -> list[dict[str, str]]:
+        """법령명으로 식별자(MST 등) 조회 — lawSearch.do(target=law). fetch_law 선행 단계."""
+        return list(
+            self._get(
+                path=_SEARCH_PATH,
+                params={"target": "law", "type": "JSON", "query": law_name},
+                credential_ref=credential_ref,
+                cache_key=f"lawsearch:{law_name}",
+                normalizer=_normalize_search,
+                policy=policy,
+                trace_id=trace_id,
+                span_id=span_id,
+            )
+        )
+
     def fetch_law(
         self,
         *,
@@ -115,20 +186,15 @@ class LawDriver:
             params["ID"] = law_id
         if mst:
             params["MST"] = mst
-        key = f"law:{law_id or ''}:{mst or ''}"
-        request = DriverRequest(
-            target_host=LAW_HOST,
-            path=_SERVICE_PATH,
-            params=params,
-            arguments={"oc": credential_ref},  # credential_ref만(raw OC 금지, DCM-007)
+        return list(
+            self._get(
+                path=_SERVICE_PATH,
+                params=params,
+                credential_ref=credential_ref,
+                cache_key=f"law:{law_id or ''}:{mst or ''}",
+                normalizer=_normalize_law,
+                policy=policy,
+                trace_id=trace_id,
+                span_id=span_id,
+            )
         )
-        result = self.base.call(
-            request,
-            cache_key=key,
-            idempotency_key=key,
-            normalizer=_normalize_law,
-            policy=policy,
-            trace_id=trace_id,
-            span_id=span_id,
-        )
-        return list(result.normalized)
