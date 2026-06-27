@@ -7,6 +7,7 @@ propose→approval로만(또는 memory_write_policy='never'면 거부). 모두 �
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Literal
 
 from src.domain.errors import BudgetExhausted, SubagentPolicyError
@@ -60,10 +61,13 @@ def authorize_subagent_tool(
         )
 
 
-def debit_parent_ledger(ledger: BudgetLedger, usage: BudgetUsage) -> None:
-    """child subagent 사용량으로 부모 BudgetLedger를 차감(in-place). 초과 시 BudgetExhausted.
+def debit_parent_ledger(ledger: BudgetLedger, usage: BudgetUsage) -> BudgetLedger:
+    """child subagent 사용량을 차감한 **새 BudgetLedger를 반환**. 초과 시 BudgetExhausted.
 
-    부모 한도를 넘는 자식은 거부 — child가 parent budget을 우회 확장할 수 없다.
+    순수 함수(in-place 변형 없음, PLAN_38 domain-3) — 호출자는 반환 ledger를 다시 스레드한다.
+    부모 한도를 넘는 자식은 거부(child가 parent budget을 우회 확장할 수 없다). 동시 subagent
+    간 진짜 원자성은 영속 CAS 계층(RunStateStore 패턴)이 담당하며 도메인은 lost-update를 막는
+    불변 값객체만 제공한다(seam).
     """
     new_turns = ledger.max_turns - usage.turns
     new_steps = ledger.step_budget - usage.steps
@@ -73,9 +77,9 @@ def debit_parent_ledger(ledger: BudgetLedger, usage: BudgetUsage) -> None:
             f"child 사용량이 부모 잔여 budget 초과 (turns={new_turns}, "
             f"steps={new_steps}, tokens={new_tokens})"
         )
-    ledger.max_turns = new_turns
-    ledger.step_budget = new_steps
-    ledger.token_budget = new_tokens
+    return replace(
+        ledger, max_turns=new_turns, step_budget=new_steps, token_budget=new_tokens
+    )
 
 
 def plan_memory_egress(

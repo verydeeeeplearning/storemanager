@@ -71,9 +71,14 @@ class BaseDriver:
         per_tool_timeout_ms: int = 0,
     ) -> DriverResult:
         """driver 호출. 실패 시 재시도→stale 캐시→DriverError. 성공 시 캐시 갱신 + 정규화."""
-        # 보안 불변식: egress allowlist + raw secret 금지(credential_ref만).
-        if policy is not None:
-            assert_egress_allowed(request.target_host, policy)
+        # 보안 불변식: egress allowlist(fail-closed) + raw secret 금지(credential_ref만).
+        # policy 미지정 = allowlist 빈 것으로 간주 → 전 egress 차단(감사 F-I, 우회 금지).
+        if policy is None:
+            raise DriverError(
+                f"egress 거부: policy 미지정 → allowlist 빈 것으로 간주 (fail-closed) "
+                f"[{request.target_host}]"
+            )
+        assert_egress_allowed(request.target_host, policy)
         assert_no_raw_secret(request.arguments)
 
         attempts = 0

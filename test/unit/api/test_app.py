@@ -73,3 +73,41 @@ def test_tick_503_when_not_configured(monkeypatch):
 
     assert response.status_code == 503
     assert response.json()["status"] == "tick_not_configured"
+
+
+def test_drain_flushes_and_shuts_down_traces():
+    """SIGTERM drain = accepting_traffic=False + trace span drain (PLAN_38 otel-flush)."""
+    calls = {"flush": 0, "shutdown": 0}
+
+    class _SpyExporter:
+        def force_flush(self, timeout_millis: int = 5000) -> bool:
+            calls["flush"] += 1
+            return True
+
+        def shutdown(self) -> None:
+            calls["shutdown"] += 1
+
+    app = create_app(
+        readiness_probe=lambda: [], tick_runner=lambda: {}, trace_exporter=_SpyExporter()
+    )
+    app.state._drain()  # SIGTERM 콜백 직접 호출
+
+    assert app.state.accepting_traffic is False
+    assert calls["flush"] == 1  # span 버퍼 drain
+    assert calls["shutdown"] == 1
+
+
+def test_drain_is_exception_safe(monkeypatch):
+    """trace exporter flush가 실패해도 drain은 종료를 막지 않는다."""
+    class _BoomExporter:
+        def force_flush(self, timeout_millis: int = 5000) -> bool:
+            raise RuntimeError("flush down")
+
+        def shutdown(self) -> None:
+            raise RuntimeError("shutdown down")
+
+    app = create_app(
+        readiness_probe=lambda: [], tick_runner=lambda: {}, trace_exporter=_BoomExporter()
+    )
+    app.state._drain()  # 예외가 전파되면 안 됨
+    assert app.state.accepting_traffic is False

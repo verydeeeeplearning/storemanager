@@ -53,8 +53,9 @@ def test_provider_calls_vision_model_with_fake_client():
 
     client = _Client()
     provider = make_openai_vision_provider(api_key="sk-test", client=client, model="gpt-4o")
-    out = provider({"prompt": "표 설명", "image_data": "B64"})
-    assert out == "표 캡션 결과"
+    text, usage = provider({"prompt": "표 설명", "image_data": "B64"})  # 이제 (text, usage)
+    assert text == "표 캡션 결과"
+    assert usage["model_name"] == "gpt-4o"
     assert client.calls[0][0] == "gpt-4o"
 
 

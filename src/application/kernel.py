@@ -1,22 +1,29 @@
 """Agent Kernel 오케스트레이터 — 순수 application 레이어 (PLAN_01 Phase 4 · SPEC §3.2).
 
 Clean Architecture: 오케스트레이션 로직(노드 파이프라인·gate 분기·budget 강제·HITL
-interrupt/resume)은 application에 있고 **port에만** 의존한다. LangGraph/deepagents는 이
-오케스트레이터를 감싸는 *infrastructure 어댑터*(추후 `src/infrastructure/kernel/graph.py`)일
-뿐이다 — 현재 두 라이브러리는 미설치이므로 프레임워크 바인딩은 분리·연기하고, 동일한 실행
-계약을 여기서 프레임워크 독립적으로 강제한다.
+interrupt/resume)은 application에 있고 **port에만** 의존한다. LangGraph는 설치·사용 중이며
+infra 어댑터는 `src/infrastructure/runtime/graph_driver.py`(StateGraph 구동)·`checkpointer.py`
+(PostgresSaver durable)에 있다. deepagents는 현재 미사용(PLAN_27 T6 예정).
+
+⚠️ 배선 현황(감사 F-D, docs/audits/AUDIT_langgraph_deepagents_20260627.md): 이 KernelOrchestrator/
+run_agent_loop는 아직 /tick 실경로에 **미배선**이다. 현 /tick은 graph_driver의 placeholder OODA
+그래프(정책 게이트·ModelGateway·budget 없음)를 구동한다. capability별 그래프가 이 오케스트레이터
+(또는 동등 정책 경로)를 감싸 배선하는 것이 잔여 작업이다 — 그 전까지 여기 계약은 프레임워크
+독립적으로 강제되나 production 자율 루프에서 실행되지는 않는다.
 
 포함:
   - `run_agent_loop`: max_turns/step_budget/token/wall-clock budget을 강제하는 턴 루프(P4 budgets).
   - `KernelOrchestrator`: ingress→context_load→plan→agent_loop→gate→act→persist 파이프라인 +
     write tool gate 분기 + HITL interrupt/durable resume (Postgres run-state store backing).
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
+from src.domain.errors import ExecutorRequired
 from src.domain.interfaces.ports import (
     PolicySnapshot,
     RuntimeControlKnobs,
@@ -143,7 +150,8 @@ class KernelOrchestrator:
     """
 
     store: RunStore
-    gateway: ToolPolicyGateway
+    # tool 정책 게이트(ModelGateway와 구분 — F-D-1 네이밍 충돌 해소).
+    tool_policy: ToolPolicyGateway
 
     def run(
         self,
@@ -167,11 +175,12 @@ class KernelOrchestrator:
         if tool_call is None:
             return self._finalize(state, run_id, scope, side_effects=())
 
-        decision = self.gateway.authorize(tool_call, policy)
+        decision = self.tool_policy.authorize(tool_call, policy)
         if decision.kind == "DENY":
             self._advance(state, RunStatus.FAILED, "policy_denied", scope)
             return KernelOutcome(
-                run_id=run_id, status=RunStatus.FAILED.value,
+                run_id=run_id,
+                status=RunStatus.FAILED.value,
                 checkpoints=tuple(self.store.checkpoints(run_id, scope)),
             )
         if decision.kind in _INTERRUPT_KINDS:
@@ -179,7 +188,7 @@ class KernelOrchestrator:
                 state, run_id, scope, decision, approval_request_id, resume_nonce
             )
         # sync 계열 — 승인 불요, 즉시 실행.
-        return self._act_and_finalize(state, run_id, scope, tool_call, executor)
+        return self._act_and_finalize(state, run_id, scope, tool_call, executor, decision)
 
     def resume(
         self,
@@ -201,11 +210,15 @@ class KernelOrchestrator:
         if not approved:
             self._advance(state, RunStatus.APPROVAL_REJECTED, "approval_rejected", scope)
             return KernelOutcome(
-                run_id=run_id, status=RunStatus.APPROVAL_REJECTED.value,
+                run_id=run_id,
+                status=RunStatus.APPROVAL_REJECTED.value,
                 checkpoints=tuple(self.store.checkpoints(run_id, scope)),
             )
+        # 승인됐어도 executor 없이는 side-effect를 위조하지 않는다(fail-closed, 감사 app-3).
+        if executor is None:
+            raise ExecutorRequired("승인 resume은 side-effect executor가 필수 (가짜 완료 금지)")
         state = self._advance(state, RunStatus.RESUMING, "resuming", scope)
-        side_effect = executor() if executor is not None else "side-effect"
+        side_effect = executor()
         self.store.checkpoint(run_id, "act", side_effect, scope)
         return self._finalize(state, run_id, scope, side_effects=(side_effect,))
 
@@ -234,8 +247,11 @@ class KernelOrchestrator:
             reason=decision.reason,
         )
         return KernelOutcome(
-            run_id=run_id, status=RunStatus.WAITING_APPROVAL.value, interrupt=interrupt,
-            checkpoints=tuple(self.store.checkpoints(run_id, scope)), side_effects=(),
+            run_id=run_id,
+            status=RunStatus.WAITING_APPROVAL.value,
+            interrupt=interrupt,
+            checkpoints=tuple(self.store.checkpoints(run_id, scope)),
+            side_effects=(),
         )
 
     def _act_and_finalize(
@@ -245,9 +261,17 @@ class KernelOrchestrator:
         scope: Any,
         tool_call: ToolCallEnvelope,
         executor: SideEffectExecutor | None,
+        decision: ToolDecision,
     ) -> KernelOutcome:
-        side_effect = executor() if executor is not None else "side-effect"
-        self.gateway.record_result(
+        if decision.kind == "DEGRADE":
+            # 의도적 degrade(외부효과 스킵) — executor 불요, 명시 'degraded' 마커(가짜 금지).
+            self.store.checkpoint(run_id, "degraded", None, scope)
+            return self._finalize(state, run_id, scope, side_effects=())
+        # EXECUTE_SYNC은 실제 executor 필수 — 없으면 위조하지 않고 fail-closed(감사 app-3).
+        if executor is None:
+            raise ExecutorRequired("EXECUTE_SYNC은 side-effect executor가 필수 (가짜 완료 금지)")
+        side_effect = executor()
+        self.tool_policy.record_result(
             tool_call.tool_call_id, ToolResult(tool_call_id=tool_call.tool_call_id, success=True)
         )
         self.store.checkpoint(run_id, "tool_result", side_effect, scope)
@@ -258,6 +282,8 @@ class KernelOrchestrator:
     ) -> KernelOutcome:
         self._advance(state, RunStatus.COMPLETED, "finalize_projection", scope)
         return KernelOutcome(
-            run_id=run_id, status=RunStatus.COMPLETED.value,
-            checkpoints=tuple(self.store.checkpoints(run_id, scope)), side_effects=side_effects,
+            run_id=run_id,
+            status=RunStatus.COMPLETED.value,
+            checkpoints=tuple(self.store.checkpoints(run_id, scope)),
+            side_effects=side_effects,
         )

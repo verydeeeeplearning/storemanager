@@ -131,7 +131,7 @@ class StoredFile:
 class DeliveryResult:
     """알림 전달 결과 (NotifyPort.send 반환)."""
 
-    status: Literal["delivered", "queued", "skipped_opt_out", "failed"]
+    status: Literal["delivered", "queued", "skipped_opt_out", "failed", "rejected_channel"]
     channel: str
     target_id: str
     detail: str | None = None

@@ -5,6 +5,7 @@ from collections.abc import Mapping, Set
 from dataclasses import replace
 from typing import Literal
 
+from src.domain.errors import DomainError
 from src.domain.interfaces.ports import (
     PolicySnapshotRef,
     ReviewJob,
@@ -24,8 +25,12 @@ _REPLAY_VERSION_FIELDS = (
 )
 
 
-class VersionUnavailable(ValueError):
-    """Fail-closed replay error with PLAN_27 failure_class vocabulary."""
+class VersionUnavailable(DomainError, ValueError):
+    """Fail-closed replay error with PLAN_27 failure_class vocabulary.
+
+    DomainError 계층에 속해 `except DomainError` rollup이 포착한다(감사 domain-4). ValueError도
+    이중상속해 기존 `except ValueError`/pytest.raises 하위호환을 유지한다.
+    """
 
     failure_class = "version_unavailable"
 

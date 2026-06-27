@@ -49,9 +49,11 @@ services:
     image: storeos/kp-db:pg16-age-pgvector
     container_name: storeos-kp-db
     environment:
-      POSTGRES_USER: kp
+      POSTGRES_USER: kp           # service-role writer(superuser, 전역/corpus 쓰기·RLS 우회)
       POSTGRES_PASSWORD: kp        # 로컬 전용 비밀번호. 운영은 Secret Manager 주입
       POSTGRES_DB: kp
+      # kp_app(NOBYPASSRLS) reader role + okf_embeddings FORCE RLS는 kp_migrations/0002_okf_rls.sql이
+      # 생성한다(PLAN_38 9B). reader DSN: KP_APP_DATABASE_URL=postgresql://kp_app:kp_app@localhost:5432/kp
     ports:
       - "5432:5432"                # AGE는 session mode 직접연결 필요 (pooler 금지)
     volumes:

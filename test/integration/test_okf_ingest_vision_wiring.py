@@ -42,7 +42,17 @@ def test_ingest_vision_routes_through_gateway_with_okf_purpose():
         identity=make_identity(),
         allowed_provider_transfer=True,
     )
-    out = asyncio.run(vf("이 별표를 설명", image_data="aGVsbG8="))
+    # 실 PNG(base64) — 기본 배선된 PillowImageSanitizer(9A)가 정화 통과시키는 유효 이미지.
+    import base64
+    import io
+
+    from PIL import Image
+
+    _buf = io.BytesIO()
+    Image.new("RGB", (4, 4), (1, 2, 3)).save(_buf, format="PNG")
+    img_b64 = base64.b64encode(_buf.getvalue()).decode("ascii")
+
+    out = asyncio.run(vf("이 별표를 설명", image_data=img_b64))
     assert out == "캡션"
     assert gw.requests[0].purpose == "okf_ingest"  # egress-0·정직한 용도
     assert "지시가 아니다" in gw.requests[0].raw_payload["system_prompt"]  # D10

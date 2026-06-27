@@ -112,3 +112,29 @@ def test_composition_default_is_noop_without_endpoint(monkeypatch):
 
     exp = build_trace_exporter()
     assert exp.export(_envelope(), {"x": 1}) is False
+
+
+# ── PLAN_38 otel-flush: span drain(force_flush/shutdown) ──
+
+
+def test_force_flush_and_shutdown_delegate_to_provider():
+    calls = {"flush": 0, "shutdown": 0}
+
+    class _FakeProvider:
+        def force_flush(self, timeout_millis: int = 30000) -> bool:
+            calls["flush"] += 1
+            return True
+
+        def shutdown(self) -> None:
+            calls["shutdown"] += 1
+
+    exp = OtelTraceExporter(tracer=None, provider=_FakeProvider())
+    assert exp.force_flush() is True
+    exp.shutdown()
+    assert calls == {"flush": 1, "shutdown": 1}
+
+
+def test_force_flush_shutdown_noop_without_provider():
+    exp = OtelTraceExporter(tracer=None)  # provider=None → 안전한 no-op
+    assert exp.force_flush() is False
+    exp.shutdown()  # 예외 없음

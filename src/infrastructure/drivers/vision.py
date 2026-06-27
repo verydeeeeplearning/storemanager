@@ -35,6 +35,14 @@ class VisionDriver:
     budget: TokenBudget
     min_confidence: float = 0.6
     output_decoder: OutputDecoder = field(default=json.loads)
+    # 원문 전송 허용 — 하드코딩 금지(9A sec-vision). 사진 판정은 본질상 이미지 전송이 필요해
+    # 기본 True지만 필드로 노출해 redacted-eval 모드 등으로 override 가능. 전송 근거는 consent
+    # (legal_basis='consent', consent_refs)로 제한한다.
+    # ⚠️ 한계(architect 9B): 이 드라이버는 photo_ref(문자열 참조)만 전달하고 실 이미지 바이트를
+    # 다루지 않으므로 PillowImageSanitizer가 **여기 배선돼 있지 않다**. EXIF/GPS 바이트 정화는
+    # ref→bytes 해소 지점(provider/storage 어댑터)의 잔여 과제다(인입 vision은 vision_gateway에
+    # sanitizer 배선 완료). 직원 사진(PII) 바이트 최소화는 그 경계 구현 시 강제한다.
+    allowed_provider_transfer: bool = True
 
     def evaluate(
         self,
@@ -75,7 +83,7 @@ class VisionDriver:
         privacy = PrivacyDecision(
             decision_id=f"pd:{identity.run_id}", request_id=f"vis:{identity.run_id}",
             purpose="manual_check", data_class=cast(Any, data_class),
-            allowed_provider_transfer=True,  # Vision은 이미지 전송 필수(consent/legal basis)
+            allowed_provider_transfer=self.allowed_provider_transfer,  # 필드(하드코딩 제거)
             redaction_profile="vision", trace_policy="redacted_trace",
             legal_basis="consent", consent_refs=("consent:staff_photo",),
             policy_version=self.policy.policy_version,

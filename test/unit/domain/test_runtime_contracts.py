@@ -31,8 +31,13 @@ def test_runtime_contract_names_exist():
         "RunStateStore",
         "Checkpointer",
         "ModelGatewayPort",
+        "AuditSink",
         "ToolPolicyGateway",
         "PolicyProviderPort",
+        "ApprovalDecisionReader",
+        "SensorPort",
+        "RunContext",
+        "Observation",
         "PolicySnapshotRef",
         "SubagentRuntimeManifest",
         "BudgetLedger",
@@ -66,8 +71,33 @@ def test_runtime_contract_names_exist():
         "DocumentRef",
         "IngestStatus",
         "KnowledgeIngestionPort",
+        # PLAN_38 9A sec-vision: 이미지 정화 경계
+        "ImageSanitizerPort",
+        "SanitizedImage",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
+    # PLAN_38 audit-persist: AuditSink는 record(entry) 메서드를 가진 durable seam 포트.
+    assert hasattr(ports.AuditSink, "record")
+    # PLAN_38 9A sec-vision: ImageSanitizerPort.sanitize → SanitizedImage(data/format/width/height).
+    assert hasattr(ports.ImageSanitizerPort, "sanitize")
+    _assert_exact_fields(ports.SanitizedImage, {"data", "format", "width", "height"})
+    # PLAN_38 F-D-3 6.1: ApprovalDecisionReader는 tri-state resume 신호 공급(INV-3).
+    assert hasattr(ports.ApprovalDecisionReader, "decision_for_run")
+
+
+def test_fd2_run_context_substrate_contracts():
+    """PLAN_38 F-D-2: ClaimedRun→RunContext 하이드레이션 기질 계약."""
+    from dataclasses import fields, is_dataclass
+
+    assert hasattr(ports.SensorPort, "observe")  # capability별 sense seam
+    # RunContext: 구동 가능한 형태(identity·policy·control·capability) 운반.
+    assert is_dataclass(ports.RunContext)
+    _assert_exact_fields(ports.RunContext, {"identity", "policy", "control", "capability"})
+    # Observation: sense 산출 DTO.
+    assert is_dataclass(ports.Observation)
+    assert {"capability", "summary_ref", "signals"} <= {f.name for f in fields(ports.Observation)}
+    # RuntimeState는 capability를 운반한다(default — 기존 생성처 무파손).
+    assert "capability" in {f.name for f in fields(ports.RuntimeState)}
 
 
 def test_knowledge_ingestion_port_contract_matches_plan_32():
@@ -289,6 +319,7 @@ def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
         "budget_exhausted",
         "cancelled",
         "approval_rejected",
+        "policy_drift",  # F-D-4 ①: preview↔execution 정책 드리프트 집행 거부
         "version_unavailable",
         # PLAN_33 (EDD×Loop) 정지 3중 중 무진전/오실레이션 축
         "no_progress",
@@ -397,6 +428,32 @@ def test_async_carriers_freeze_policy_snapshot_ref():
     assert get_type_hints(ports.ReviewJob)["policy_snapshot_ref"] is ports.PolicySnapshotRef
 
 
+def test_port_aliases_are_real_types():
+    """PLAN_38 F-K: PendingWrite/DeliveryResult/Actor 별칭이 실제 도메인 타입(Any 아님).
+
+    DeliveryResult는 런타임 import(notify use case가 의존), Actor/PendingWrite는 순환 회피용
+    TYPE_CHECKING import. contract-first 계약이 Any로 퇴화하면 Protocol/mypy 검증력 상실.
+    """
+    import typing
+
+    from src.domain.entities.core import Actor
+    from src.domain.entities.write import PendingWrite
+    from src.domain.value_objects.driver_data import DeliveryResult
+
+    # DeliveryResult: 런타임 동일성(3개 notify use case가 ports에서 import).
+    assert ports.DeliveryResult is DeliveryResult
+    assert typing.get_type_hints(ports.NotifyPort.send)["return"] is DeliveryResult
+    # Actor/PendingWrite: TYPE_CHECKING annotation이 실타입으로 해석.
+    stage_hints = typing.get_type_hints(
+        ports.ApprovalGate.stage, localns={"PendingWrite": PendingWrite}
+    )
+    assert stage_hints["pw"] is PendingWrite
+    approve_hints = typing.get_type_hints(
+        ports.ApprovalGate.approve, localns={"Actor": Actor}
+    )
+    assert approve_hints["approver"] is Actor
+
+
 def test_subagent_lifecycle_contracts_match_plan_27_task_7():
     """PLAN_31 T0-4: subagent 격리/budget/failure 계약(PLAN_27 §5 Task 7 Step 2/3)."""
     assert is_dataclass(ports.SubagentRuntimeManifest)
@@ -439,6 +496,8 @@ def test_subagent_lifecycle_contracts_match_plan_27_task_7():
         "wall_clock_deadline",
         "per_tool_timeout_ms",
     })
+    # PLAN_38 domain-3: BudgetLedger는 frozen(불변) — 동시 subagent lost-update 차단.
+    assert ports.BudgetLedger.__dataclass_params__.frozen is True
     _assert_exact_fields(ports.FailureEnvelope, {
         "failure_class",
         "retryable",

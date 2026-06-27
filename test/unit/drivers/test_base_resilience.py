@@ -13,7 +13,11 @@ from src.infrastructure.drivers.base import (
     TransportServerError,
 )
 
+from test.builders import make_policy
+
 _REQ = DriverRequest(target_host="bizinfo.go.kr", path="/api", params={"page": 1})
+# egress fail-closed(F-I): 모든 실 driver 호출은 allowlist policy를 통과해야 한다.
+_POLICY = make_policy(provider_allowlist=("bizinfo.go.kr",))
 
 
 def _no_sleep(_: float) -> None:
@@ -30,7 +34,7 @@ def test_driver_timeout_or_5xx_returns_driver_error_without_breaking_graph():
 
     driver = BaseDriver(transport=boom, max_retries=2, sleeper=_no_sleep)
     with pytest.raises(DriverError):
-        driver.call(_REQ, cache_key="k", idempotency_key="i")
+        driver.call(_REQ, cache_key="k", idempotency_key="i", policy=_POLICY)
     assert calls["n"] == 3  # 1 + 2회 재시도(백오프)
     assert driver.observations[-1].status == "error"
     assert driver.observations[-1].backoffs_ms == (50, 100)  # 지수 백오프
@@ -39,7 +43,9 @@ def test_driver_timeout_or_5xx_returns_driver_error_without_breaking_graph():
     cached = BaseDriver(
         transport=boom, max_retries=1, sleeper=_no_sleep, cache={"k": {"old": 1}}
     )
-    res = cached.call(_REQ, cache_key="k", idempotency_key="i", normalizer=lambda b: b["old"])
+    res = cached.call(
+        _REQ, cache_key="k", idempotency_key="i", normalizer=lambda b: b["old"], policy=_POLICY
+    )
     assert res.degraded is True
     assert res.from_cache is True
     assert res.success is False
@@ -47,7 +53,9 @@ def test_driver_timeout_or_5xx_returns_driver_error_without_breaking_graph():
 
     # (c) 정상 응답 → 캐시 갱신 + raw/normalized.
     ok = BaseDriver(transport=lambda _r: DriverResponse(200, {"v": 7}), sleeper=_no_sleep)
-    good = ok.call(_REQ, cache_key="k2", idempotency_key="i2", normalizer=lambda b: b["v"])
+    good = ok.call(
+        _REQ, cache_key="k2", idempotency_key="i2", normalizer=lambda b: b["v"], policy=_POLICY
+    )
     assert good.success is True
     assert good.normalized == 7
     assert good.raw_ref == "raw:k2:i2"
@@ -64,6 +72,6 @@ def test_driver_retries_then_succeeds_records_attempts():
         return DriverResponse(200, {"ok": True})
 
     driver = BaseDriver(transport=flaky, max_retries=3, sleeper=_no_sleep)
-    res = driver.call(_REQ, cache_key="k", idempotency_key="i")
+    res = driver.call(_REQ, cache_key="k", idempotency_key="i", policy=_POLICY)
     assert res.success is True
     assert res.attempts == 2  # 1 실패 + 1 성공

@@ -8,10 +8,44 @@ StaticModelGateway가 privacy decision·redaction·provider allowlist·budget를
 
 from __future__ import annotations
 
+import os
+import time
 from collections.abc import Mapping
 from typing import Any
 
+from src.domain.interfaces.ports import ModelUsage
+from src.infrastructure.model.pricing import estimate_cost_krw
+
 DEFAULT_MODEL = "gpt-4o-mini"
+
+
+def _client_kwargs() -> dict[str, Any]:
+    """OpenAI 클라이언트 timeout/max_retries (감사 F-F: 기본 ~600s 블로킹 방지).
+
+    외부 모델 호출은 명시 timeout으로 tick/이벤트 루프 블로킹을 막는다(drivers/base.py와 정렬).
+    env로 운영 조정: OPENAI_TIMEOUT_S(기본 30초), OPENAI_MAX_RETRIES(기본 2).
+    """
+    return {
+        "timeout": float(os.environ.get("OPENAI_TIMEOUT_S", "30")),
+        "max_retries": int(os.environ.get("OPENAI_MAX_RETRIES", "2")),
+    }
+
+
+def _usage_from_resp(resp: Any, model: str, latency_ms: int) -> ModelUsage:
+    """OpenAI 응답의 usage(prompt/completion tokens)를 ModelUsage로 환산(감사 F-A).
+
+    resp.usage가 없으면(테스트 fake·구버전) 0 토큰으로 안전 처리. 비용은 단가표로 산출.
+    """
+    u = getattr(resp, "usage", None)
+    in_tok = int(getattr(u, "prompt_tokens", 0) or 0) if u is not None else 0
+    out_tok = int(getattr(u, "completion_tokens", 0) or 0) if u is not None else 0
+    return ModelUsage(
+        input_tokens=in_tok,
+        output_tokens=out_tok,
+        model_name=model,
+        latency_ms=latency_ms,
+        estimated_cost_krw=estimate_cost_krw(model, in_tok, out_tok),
+    )
 
 
 def _to_messages(payload: Mapping[str, Any]) -> list[dict[str, str]]:
@@ -31,22 +65,26 @@ def _to_messages(payload: Mapping[str, Any]) -> list[dict[str, str]]:
 def make_openai_provider(
     *, api_key: str, model: str = DEFAULT_MODEL, client: Any = None
 ):
-    """ModelGateway provider 콜백(Callable[[Mapping], str])을 만든다.
+    """ModelGateway provider 콜백(Callable[[Mapping], tuple[str, ModelUsage]])을 만든다.
 
-    client 미주입 시 첫 호출에서 openai.OpenAI를 lazy 생성한다(api_key는 env 출처).
+    client 미주입 시 첫 호출에서 openai.OpenAI를 lazy 생성한다(api_key는 env 출처, timeout 명시).
+    반환은 (output_text, ModelUsage) — gateway가 실 토큰/비용/지연을 ModelResult에 전달(감사 F-A).
     """
 
     state: dict[str, Any] = {"client": client}
 
-    def provider(payload: Mapping[str, Any]) -> str:
+    def provider(payload: Mapping[str, Any]) -> tuple[str, ModelUsage]:
         if state["client"] is None:
             from openai import OpenAI  # lazy import
 
-            state["client"] = OpenAI(api_key=api_key)
+            state["client"] = OpenAI(api_key=api_key, **_client_kwargs())
+        started = time.monotonic()
         resp = state["client"].chat.completions.create(
             model=model, messages=_to_messages(payload)
         )
-        return resp.choices[0].message.content or ""
+        latency_ms = int((time.monotonic() - started) * 1000)
+        text = resp.choices[0].message.content or ""
+        return text, _usage_from_resp(resp, model, latency_ms)
 
     return provider
 
@@ -83,14 +121,17 @@ def make_openai_vision_provider(*, api_key: str, model: str = "gpt-4o", client: 
     """
     state: dict[str, Any] = {"client": client}
 
-    def provider(payload: Mapping[str, Any]) -> str:
+    def provider(payload: Mapping[str, Any]) -> tuple[str, ModelUsage]:
         if state["client"] is None:
             from openai import OpenAI  # lazy import
 
-            state["client"] = OpenAI(api_key=api_key)
+            state["client"] = OpenAI(api_key=api_key, **_client_kwargs())
+        started = time.monotonic()
         resp = state["client"].chat.completions.create(
             model=model, messages=_to_vision_messages(payload)
         )
-        return resp.choices[0].message.content or ""
+        latency_ms = int((time.monotonic() - started) * 1000)
+        text = resp.choices[0].message.content or ""
+        return text, _usage_from_resp(resp, model, latency_ms)
 
     return provider

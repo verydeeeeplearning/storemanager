@@ -76,6 +76,14 @@ def _pg_available() -> bool:
 @pytest.fixture(scope="session")
 def pg_migrated() -> bool:
     if not _pg_available():
+        # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+        # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+        # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+        if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+            pytest.fail(
+                "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+            )
         pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
     import psycopg
 
@@ -209,6 +217,58 @@ def kp_okf_adapter() -> Any:
         )
         conn.execute("TRUNCATE okf_embeddings")
     return adapter
+
+
+# kp_app(NOBYPASSRLS) reader role — 9B sec-okf-rls. service-role(superuser kp)는 RLS 우회.
+_KP_APP_DSN = os.environ.get("KP_APP_DATABASE_URL", "postgresql://kp_app:kp_app@localhost:5432/kp")
+
+
+def _apply_kp_migrations() -> None:
+    """kp-db에 0001(스키마)·0002(RLS+kp_app 역할) 마이그레이션 적용(멱등). superuser 경로."""
+    import psycopg
+
+    mig = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/kp_migrations"
+    with psycopg.connect(_KP_DSN, autocommit=True) as conn:
+        conn.execute("LOAD 'age'")
+        conn.execute("SET search_path = ag_catalog, public")
+        conn.execute((mig / "0001_okf.sql").read_text(encoding="utf-8"))
+        conn.execute((mig / "0002_okf_rls.sql").read_text(encoding="utf-8"))
+
+
+def _require_pg() -> bool:
+    return os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}
+
+
+@pytest.fixture
+def kp_app_conn_factory() -> Any:
+    """kp_app(NOBYPASSRLS) reader 팩토리 — 0001/0002 마이그레이션 적용 후. 미가용 시 skip/fail."""
+    if not _kp_available():
+        if _require_pg():
+            pytest.fail("STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — KP RLS 테스트가 skip될 수 없다")
+        pytest.skip("kp-db 미가용 — KP RLS 테스트 skip")
+    import psycopg
+
+    _apply_kp_migrations()
+
+    def factory() -> Any:
+        return psycopg.connect(_KP_APP_DSN, autocommit=True)
+
+    return factory
+
+
+@pytest.fixture
+def kp_writer_conn_factory() -> Any:
+    """service-role(superuser) writer 커넥션 팩토리 — 전역/corpus 쓰기·시드(RLS 우회)."""
+    if not _kp_available():
+        if _require_pg():
+            pytest.fail("STOREOS_REQUIRE_PG=1인데 kp-db 미가용")
+        pytest.skip("kp-db 미가용 — KP RLS 테스트 skip")
+    import psycopg
+
+    def factory() -> Any:
+        return psycopg.connect(_KP_DSN, autocommit=True)
+
+    return factory
 
 
 @pytest.fixture

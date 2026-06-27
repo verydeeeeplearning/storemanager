@@ -30,13 +30,24 @@ CREATE TABLE payslips (
   FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
 );
 
--- labor_rate_set: 전역 허용(tenant_or_global)
+-- labor_rate_set: 자기 테넌트 행은 read/write, 전역(NULL=법정 요율/주휴 임계) 행은 읽기 전용
+-- (감사 rls-sql-2). 전역 법정값의 적재/수정/삭제는 service_role(admin) 경로로만 — 임의 테넌트가
+-- 전역 요율을 DELETE/탈취해 전 플랫폼 급여계산을 깨뜨리지 못하게 명령별 정책으로 분리.
 ALTER TABLE labor_rate_set ENABLE ROW LEVEL SECURITY;
 ALTER TABLE labor_rate_set FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_or_global ON labor_rate_set
-  FOR ALL
-  USING      (tenant_id = current_setting('app.tenant_id', true)::uuid OR tenant_id IS NULL)
+CREATE POLICY tenant_or_global_read ON labor_rate_set
+  FOR SELECT
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid OR tenant_id IS NULL);
+CREATE POLICY tenant_insert ON labor_rate_set
+  FOR INSERT
   WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+CREATE POLICY tenant_update ON labor_rate_set
+  FOR UPDATE
+  USING      (tenant_id = current_setting('app.tenant_id', true)::uuid)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+CREATE POLICY tenant_delete ON labor_rate_set
+  FOR DELETE
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON labor_rate_set TO app;
 
 -- payslips: tenant 격리

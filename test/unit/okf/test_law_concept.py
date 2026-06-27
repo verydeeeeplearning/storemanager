@@ -47,8 +47,15 @@ def test_law_ref_governance_values():
     c = law_text_to_concept(_lt("2", "정의", "본문"), law_name="근로기준법")
     assert c["source_type"] == "law_ref"  # 근거(계산 아님, §10.3)
     assert c["trust_level"] == "official"
-    assert c["review_status"] == "approved"
+    assert c["review_status"] == "approved"  # 공식 출처 기본 reviewed
     assert c["sensitivity"] == "public"  # 공개 법령
     assert c["injection_policy"] == "sanitize"
     assert c["citation_ref"] == _URL
     assert c["body"] == "본문"
+
+
+def test_unreviewed_corpus_defaults_to_quarantine():
+    # 9B sec-okf-corpus: 사람 미검증 corpus는 review_required/quarantine — 검색 게이트가 제외.
+    c = law_text_to_concept(_lt("2", "정의", "본문"), law_name="근로기준법", reviewed=False)
+    assert c["review_status"] == "review_required"
+    assert c["injection_policy"] == "quarantine"

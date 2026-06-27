@@ -8,6 +8,28 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # 감사 sec-tests-fidelity-6 / rls-sql-2: 실 Postgres RLS 검증을 CI 게이트로 강제한다.
+    # 이 서비스가 없으면 cross_tenant·jwt_rls·전역행 read-only 테스트가 silent skip되어
+    # cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. STOREOS_REQUIRE_PG=1이 skip을 실패로 승격.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: storeos
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # conftest가 발견하는 DSN. app role(app/app)은 마이그레이션 0002가 생성한다.
+      STOREOS_TEST_ADMIN_DSN: postgresql://postgres:postgres@localhost:5433/storeos
+      STOREOS_TEST_APP_DSN: postgresql://app:app@localhost:5433/storeos
+      STOREOS_REQUIRE_PG: "1"   # PG 미가용 시 실 RLS 테스트 skip을 실패로 승격(거짓 GREEN 차단)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,6 +41,8 @@ jobs:
         run: ruff check .
       - name: Run pytest (전체 — RED 스텁은 skip)
         run: pytest
+      - name: Security gate (실 PG RLS 포함 — cross-tenant·전역행 read-only·권한상승)
+        run: pytest -m security
       # 출시 게이트(SPEC §18): 구현이 진행되며 awaiting_impl이 풀리면 이 step이 실질 게이트가 된다.
       - name: Readiness gate
         run: pytest -m readiness

@@ -10,7 +10,12 @@ from src.domain.errors import DriverError
 from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
 from src.infrastructure.drivers.law_ref import LawRefDriver
 
+from test.builders import make_policy
+
 pytestmark = [pytest.mark.integration]
+
+# egress fail-closed(F-I): law.go.kr allowlist policy 필수.
+_POLICY = make_policy(provider_allowlist=("www.law.go.kr",))
 
 
 def _handler(_request: httpx.Request) -> httpx.Response:
@@ -37,7 +42,7 @@ def test_law_service_text_stores_okf_rule_reference_without_using_llm_for_calcul
     stored: list = []
     driver = _driver(stored)
     law, concept_id = driver.fetch_and_store(
-        oc_ref="cred://law/OC", law_id="011357", jo="005400"
+        oc_ref="cred://law/OC", law_id="011357", jo="005400", policy=_POLICY
     )
     assert law.law_id == "011357"
     assert law.article_no == "제54조"
@@ -54,5 +59,5 @@ def test_law_service_text_stores_okf_rule_reference_without_using_llm_for_calcul
 
 def test_law_ref_rejects_raw_oc_credential():
     driver = _driver([])
-    with pytest.raises(DriverError):
-        driver.fetch_and_store(oc_ref="RAW-OC-VALUE", law_id="011357")
+    with pytest.raises(DriverError):  # allowlist 통과 후 raw OC 거부 경로 실검증
+        driver.fetch_and_store(oc_ref="RAW-OC-VALUE", law_id="011357", policy=_POLICY)

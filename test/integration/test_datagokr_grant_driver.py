@@ -12,7 +12,12 @@ from src.domain.errors import DriverError
 from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
 from src.infrastructure.drivers.bizinfo import BizinfoDataGoKrDriver, _normalize_datagokr_page
 
+from test.builders import make_policy
+
 pytestmark = pytest.mark.integration
+
+# egress fail-closed(F-I): data.go.kr 라우트는 apis.data.go.kr allowlist policy 필수.
+_POLICY = make_policy(provider_allowlist=("apis.data.go.kr",))
 
 
 def _item(pid: str, name: str) -> dict:
@@ -73,20 +78,24 @@ def _driver(quota: int = 100) -> BizinfoDataGoKrDriver:
 
 def test_fetch_page_and_incremental_filter():
     driver = _driver()
-    items, total = driver.fetch_page(credential_ref="cred://datagokr/serviceKey", rows=2)
+    items, total = driver.fetch_page(
+        credential_ref="cred://datagokr/serviceKey", rows=2, policy=_POLICY
+    )
     assert [g.external_id for g in items] == ["PBLN_1", "PBLN_2"] and total == 2
-    inc, _ = driver.fetch_page(credential_ref="cred://datagokr/serviceKey", regist_de="20260414")
+    inc, _ = driver.fetch_page(
+        credential_ref="cred://datagokr/serviceKey", regist_de="20260414", policy=_POLICY
+    )
     assert [g.external_id for g in inc] == ["PBLN_INC"]  # 증분(registDe) 수집
 
 
 def test_rejects_raw_service_key_and_quota():
     driver = _driver(quota=1)
-    with pytest.raises(DriverError):  # raw secret 거부
-        driver.fetch_page(credential_ref="RAW-KEY")
+    with pytest.raises(DriverError):  # raw secret 거부(allowlist 통과 후 raw-secret 경로 실검증)
+        driver.fetch_page(credential_ref="RAW-KEY", policy=_POLICY)
     driver2 = _driver(quota=1)
-    driver2.fetch_page(credential_ref="cred://datagokr/serviceKey")
+    driver2.fetch_page(credential_ref="cred://datagokr/serviceKey", policy=_POLICY)
     with pytest.raises(DriverError):  # 일 한도 초과
-        driver2.fetch_page(credential_ref="cred://datagokr/serviceKey")
+        driver2.fetch_page(credential_ref="cred://datagokr/serviceKey", policy=_POLICY)
 
 
 # --- LIVE ---
@@ -100,7 +109,7 @@ def test_datagokr_grant_live_fetch():
 
     driver = build_datagokr_grant_driver()
     items, total = driver.fetch_page(  # type: ignore[attr-defined]
-        credential_ref="cred://datagokr/serviceKey", rows=3
+        credential_ref="cred://datagokr/serviceKey", rows=3, policy=_POLICY
     )
     assert total > 0 and len(items) >= 1
     assert items[0].external_id.startswith("PBLN")  # 실 공고 ID

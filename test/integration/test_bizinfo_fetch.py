@@ -10,7 +10,12 @@ from src.domain.errors import DriverError
 from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
 from src.infrastructure.drivers.bizinfo import BizinfoDriver
 
+from test.builders import make_policy
+
 pytestmark = [pytest.mark.integration]
+
+# egress fail-closed(F-I): bizinfo allowlist policy 필수.
+_POLICY = make_policy(provider_allowlist=("www.bizinfo.go.kr",))
 
 
 def _item(pid: str, name: str) -> dict:
@@ -38,7 +43,7 @@ def _driver(quota: int = 100) -> BizinfoDriver:
 
 def test_bizinfo_fetch_uses_crtfc_key_pagination_and_daily_quota():
     driver = _driver()
-    grants = driver.fetch_all(credential_ref="cred://bizinfo/crtfcKey", rows=2)
+    grants = driver.fetch_all(credential_ref="cred://bizinfo/crtfcKey", rows=2, policy=_POLICY)
     # 페이지네이션으로 전체 3건 수집.
     assert len(grants) == 3
     assert [g.external_id for g in grants] == ["P1", "P2", "P3"]
@@ -48,13 +53,13 @@ def test_bizinfo_fetch_uses_crtfc_key_pagination_and_daily_quota():
 
     # 일 한도 초과 → DriverError(운영계정 한도 보호).
     limited = _driver(quota=1)
-    limited.fetch_page(credential_ref="cred://bizinfo/crtfcKey", page=1, rows=2)
+    limited.fetch_page(credential_ref="cred://bizinfo/crtfcKey", page=1, rows=2, policy=_POLICY)
     with pytest.raises(DriverError):
-        limited.fetch_page(credential_ref="cred://bizinfo/crtfcKey", page=2, rows=2)
+        limited.fetch_page(credential_ref="cred://bizinfo/crtfcKey", page=2, rows=2, policy=_POLICY)
 
 
 def test_bizinfo_fetch_rejects_raw_crtfc_key():
     # crtfcKey를 raw secret으로 넣으면 BaseDriver가 거부(credential_ref 불변식).
     driver = _driver()
-    with pytest.raises(DriverError):
-        driver.fetch_page(credential_ref="RAW-SECRET-KEY", page=1, rows=2)
+    with pytest.raises(DriverError):  # allowlist 통과 후 raw crtfcKey 거부 경로 실검증
+        driver.fetch_page(credential_ref="RAW-SECRET-KEY", page=1, rows=2, policy=_POLICY)
