@@ -185,6 +185,7 @@ def build_okf_ingest_vision(
     identity: Any,
     data_class: str = "confidential",
     allowed_provider_transfer: bool = False,
+    image_sanitizer: Any = None,
 ) -> Any:
     """OKF 인입용 vision_model_func 조립 (PLAN_32B US-002 · P2 워커 배선).
 
@@ -192,9 +193,15 @@ def build_okf_ingest_vision(
     async·D10)로 만든다. `build_rag_anything(vision_model_func=...)` 또는 ingest 워커에 주입한다 —
     이로써 PLAN_32A L2(vision enrichment)가 실제 인입 경로에 연결된다. 민감 기본(confidential·
     transfer 미허용)은 redact 후 전송; 공개/합성 문서나 W0.4 동의 후엔 transfer=True.
+
+    9A sec-vision: image_sanitizer를 **기본 PillowImageSanitizer로 배선**한다(composition root에서
+    실제 egress 정화 강제 — provider로 가는 이미지 바이트의 EXIF/GPS 제거·decode-bomb 가드). 명시
+    None-비활성은 불가(기본 활성). 테스트가 다른 sanitizer를 주입할 수 있다.
     """
+    from src.infrastructure.okf.image_sanitizer import PillowImageSanitizer
     from src.infrastructure.okf.vision_gateway import build_okf_vision_func
 
+    sanitizer = image_sanitizer if image_sanitizer is not None else PillowImageSanitizer()
     return build_okf_vision_func(
         gateway,
         policy,
@@ -202,24 +209,31 @@ def build_okf_ingest_vision(
         identity=identity,
         data_class=cast(Any, data_class),
         allowed_provider_transfer=allowed_provider_transfer,
+        image_sanitizer=sanitizer,
     )
 
 
-def _ingest_identity() -> Any:
-    """인입 워커용 최소 RuntimeIdentity(전역·플레이스홀더). vision/모델 호출 메타용."""
+def _ingest_identity(job_id: str) -> Any:
+    """인입 워커용 최소 RuntimeIdentity. vision/모델 호출 메타용.
+
+    trace_id/run_id 등 잡-스코프 필드는 호출자 주입 `job_id`로 유일화한다(감사 infra-mod-okf-10:
+    상수면 동시 인입 잡의 trace가 뭉친다). 내부에서 시각/난수를 만들지 않아 결정적·테스트가능하다 —
+    실 워커는 composition에서 잡당 고유 id를 주입한다.
+    """
     from src.domain.interfaces.ports import RuntimeIdentity
 
+    scoped = f"okf-ingest:{job_id}"
     return RuntimeIdentity(
         tenant_id="",
         store_id=None,
         actor_id="okf-ingest-worker",
         actor_role="platform_service_account",
-        session_id="okf-ingest",
-        thread_id="okf-ingest",
-        run_id="okf-ingest",
-        trace_id="okf-ingest",
-        event_id="okf-ingest",
-        idempotency_key="okf-ingest",
+        session_id=scoped,
+        thread_id=scoped,
+        run_id=scoped,
+        trace_id=scoped,
+        event_id=scoped,
+        idempotency_key=scoped,
         graph_version="g1",
         prompt_version="p1",
         agent_version="a1",
@@ -240,6 +254,7 @@ def build_okf_openai_vision(
     model: str = "gpt-4o",
     data_class: str = "public",
     allowed_provider_transfer: bool = True,
+    job_id: str | None = None,
 ) -> Any:
     """실 OpenAI vision을 ModelGateway 경유로 조립한 vision_model_func (PLAN_32B vision docker).
 
@@ -255,7 +270,9 @@ def build_okf_openai_vision(
     if not key:
         return None
     if identity is None:
-        identity = _ingest_identity()
+        import uuid
+
+        identity = _ingest_identity(job_id or uuid.uuid4().hex)
     gateway = StaticModelGateway(provider=make_openai_vision_provider(api_key=key, model=model))
     policy = PolicySnapshot(
         tenant_id="",
@@ -367,18 +384,52 @@ def _conn_factory(dsn: str) -> Callable[[], Any]:
     return factory
 
 
-def _default_graph_driver() -> Any:
-    """`/tick` 기본 driver — 실 LangGraph GraphRunDriver(OODA 그래프) (TRAJECTORY B).
+class _NoOpSensor:
+    """Phase 7 sensor 레지스트리 전까지의 기본 sensor — tool 의도 없는 read no-op (F-D-3 6.4).
 
-    Phase A seam을 실 langgraph StateGraph로 교체. capability별 그래프 매핑(MON-03 등)은 후속이다.
-    크로스-tick durable HITL: state DSN 있으면 Postgres 영속 checkpointer, 없으면 InMemorySaver로
-    degrade(PLAN_34 §3.6). 콜러블 시그니처 유지.
+    capability별 실 sensor(mon03/exe01/peo01/peo02→use case)는 Phase 7(F-D-4)에서 레지스트리로
+    교체한다. 그 전까지 기본 /tick은 정책·budget·게이트는 구동하되 외부효과 없는 no-op로 완료한다.
     """
-    from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
-    from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_ooda_graph
 
-    checkpointer = build_graph_checkpointer(state_db_dsn())
-    return GraphRunDriver(build_ooda_graph(checkpointer=checkpointer))
+    def observe(self, identity: Any, scope: Any) -> Any:
+        from src.domain.interfaces.ports import Observation
+
+        return Observation(capability="", summary_ref="noop:default", signals={})
+
+
+def _default_graph_driver(conn_factory: Callable[[], Any]) -> Any:
+    """`/tick` 기본 driver — capability HITL 그래프(sense→decide→stage→gate→consume_resume→act).
+
+    F-D-4: 실 driver 조립 — `build_model_gateway()`(OPENAI 키 있으면 실 provider, 없으면 degraded,
+    어느 쪽이든 privacy/budget/정책 게이트는 실제 구동) + capability sensor 레지스트리(mon03/exe01/
+    peo01/peo02, 미매핑은 no-op fallback) + StaticToolPolicyGateway + StaticPolicyProvider(deny-all=
+    안전 기본). read는 즉시 done, write(propose)는 park(durable HITL). PG 어댑터(approval stage·
+    nonce 단일소비·outbox·tri-state resume_resolver)는 `build_capability_driver`가 조립.
+    """
+    from src.application.capability_tick import CapabilityTickService
+    from src.application.run_context import RunContextResolver
+    from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
+    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
+    from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
+    from src.infrastructure.runtime.graph_driver import build_capability_driver
+
+    service = CapabilityTickService(
+        sensor=_NoOpSensor(),  # capability 미매핑(레지스트리 resolve None) 시 fallback
+        model_gateway=cast(Any, build_model_gateway()),  # 키 유무와 무관히 게이트·budget 구동
+        tool_policy=StaticToolPolicyGateway(),
+    )
+    ctx_resolver = RunContextResolver(
+        run_store=PostgresRunStateStore(conn_factory), policy_provider=StaticPolicyProvider()
+    )
+    return build_capability_driver(
+        service=service,
+        ctx_resolver=ctx_resolver,
+        conn_factory=conn_factory,
+        checkpointer=build_graph_checkpointer(state_db_dsn()),
+        sensor_resolver=CapabilitySensorRegistry().resolve,
+    )
 
 
 def _list_tenant_ids(admin_factory: Callable[[], Any]) -> list[str]:
@@ -389,6 +440,49 @@ def _list_tenant_ids(admin_factory: Callable[[], Any]) -> list[str]:
             return [str(r[0]) for r in cur.fetchall()]
     finally:
         conn.close()  # type: ignore[attr-defined]
+
+
+def _run_tenants(
+    tenant_ids: Sequence[str], run_one: Callable[[str], Any]
+) -> tuple[list[str], list[str], int, list[str]]:
+    """테넌트별 tick을 오류 격리하며 순회한다 (감사 F-G).
+
+    한 테넌트의 claim/drive/dispatch 예외가 나머지 테넌트를 막지 않도록 try/except로 격리하고
+    `_log.warning`으로 표면화한다(silent skip 금지). lease 기반 claim이라 미완 run은 다음 tick이
+    재개하므로 격리가 안전하다. 반환=(advanced, completed, dispatched, errors[실패 테넌트]).
+    """
+    advanced: list[str] = []
+    completed: list[str] = []
+    dispatched = 0
+    errors: list[str] = []
+    for tid in tenant_ids:
+        try:
+            report = run_one(tid)
+        except Exception as exc:  # noqa: BLE001 — 테넌트 격리(부분 실패가 전체 tick을 막지 않게)
+            _log.warning("tick 테넌트 격리 실패(건너뜀) %s — %s", tid, exc)
+            errors.append(tid)
+            continue
+        advanced.extend(report.advanced)
+        completed.extend(report.completed)
+        dispatched += report.dispatched
+    return advanced, completed, dispatched, errors
+
+
+def _app_env() -> str:
+    return os.environ.get("APP_ENV", "dev")
+
+
+def build_tick_auth_secret() -> str | None:
+    """POST /tick app-level 인증 시크릿(TICK_SHARED_SECRET) — composition root에서만 env 조회.
+
+    미설정이면 None(dev open). prod인데 미설정이면 경고로 표면화한다(IAM 단일 방어선 — 권장 X).
+    """
+    secret = os.environ.get("TICK_SHARED_SECRET") or None
+    if secret is None and _app_env() == "prod":
+        _log.warning(
+            "APP_ENV=prod인데 TICK_SHARED_SECRET 미설정 — /tick 앱-레벨 인증 비활성(IAM만 의존)"
+        )
+    return secret
 
 
 def build_tick_runtime(
@@ -415,8 +509,12 @@ def build_tick_runtime(
         admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
         admin_factory = _conn_factory(admin_dsn) if admin_dsn else app_factory
 
-    drive: Any = driver or _default_graph_driver()
+    drive: Any = driver or _default_graph_driver(app_factory)
     relay: Any = dispatcher or (lambda ref: "ok")
+    # 관측(F-D-4): /tick 응답에 driver 종류·모델 구성 여부 노출(거짓 GREEN 진단·운영 가시성).
+    # driver 주입=injected, 미주입=실 capability 그래프. model_configured=실 provider 키 유무.
+    driver_kind = "injected" if driver is not None else "capability"
+    model_configured = openai_api_key() is not None
 
     def runner() -> dict[str, object]:
         from src.infrastructure.kernel.run_queue import PostgresRunQueue
@@ -428,12 +526,17 @@ def build_tick_runtime(
         queue = PostgresRunQueue(app_factory)
         run_store = PostgresRunStateStore(app_factory)
         outbox = OutboxService(app_factory)
-        advanced: list[str] = []
-        completed: list[str] = []
-        dispatched = 0
         tenant_ids = _list_tenant_ids(admin_factory)
-        for tid in tenant_ids:
-            report = run_tick(
+        if not tenant_ids:
+            # F-H: admin DSN 미설정 시 app role(RLS)이 0행을 반환해 자율 루프가 조용히 무효화될 수
+            # 있다. 0개를 경보로 표면화(정상적으로 0일 수도 있으나 silent skip은 금지).
+            _log.warning(
+                "tick: 처리할 테넌트 0개 — admin DSN(STOREOS_ADMIN_DSN) 미설정으로 RLS가 "
+                "tenants를 마스킹했는지 확인 필요(또는 미등록)"
+            )
+        advanced, completed, dispatched, errors = _run_tenants(
+            tenant_ids,
+            lambda tid: run_tick(
                 queue=queue,
                 run_store=run_store,
                 outbox=outbox,
@@ -441,15 +544,16 @@ def build_tick_runtime(
                 dispatcher=relay,
                 scope=GucTenantScope(tid),
                 worker_id=worker_id,
-            )
-            advanced.extend(report.advanced)
-            completed.extend(report.completed)
-            dispatched += report.dispatched
+            ),
+        )
         return {
             "tenants": len(tenant_ids),
             "advanced": advanced,
             "completed": completed,
             "dispatched": dispatched,
+            "errors": errors,
+            "driver_kind": driver_kind,
+            "model_configured": model_configured,
         }
 
     return runner
@@ -463,37 +567,59 @@ def _degraded_provider(_payload: object) -> str:
 def build_model_gateway() -> object:
     """ModelGateway 조립. OPENAI_API_KEY 있으면 OpenAI provider 주입, 없으면 degrade.
 
-    privacy/redaction/allowlist/budget 강제는 StaticModelGateway가 담당하고, provider는
-    전송만 한다(Clean Arch: DI는 여기 composition root에서만).
+    privacy/redaction/allowlist 강제는 StaticModelGateway가 담당하고, provider는 전송만 한다
+    (Clean Arch: DI는 여기 composition root에서만). 실 provider는 make_resilient_provider로 감싸
+    transient(429/5xx/timeout) 재시도 + 선택 fallback을 적용한다(감사 R1·F-F).
+    모델/폴백은 env로 조정: OPENAI_MODEL(기본 gpt-4o-mini), OPENAI_FALLBACK_MODEL(설정 시만 폴백).
     """
     from src.infrastructure.model.gateway import StaticModelGateway
 
     key = openai_api_key()
-    if key:
-        from src.infrastructure.model.openai_provider import make_openai_provider
+    if not key:
+        return StaticModelGateway(provider=_degraded_provider)
+    from src.infrastructure.model.openai_provider import make_openai_provider
+    from src.infrastructure.model.resilient_provider import make_resilient_provider
 
-        return StaticModelGateway(provider=make_openai_provider(api_key=key))
-    return StaticModelGateway(provider=_degraded_provider)
+    model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+    primary = make_openai_provider(api_key=key, model=model)
+    fallback_model = os.environ.get("OPENAI_FALLBACK_MODEL")
+    fallback = (
+        make_openai_provider(api_key=key, model=fallback_model) if fallback_model else None
+    )
+    return StaticModelGateway(provider=make_resilient_provider(primary, fallback=fallback))
+
+
+def _okf_embed_usage_sink(usage: Any) -> None:
+    """search/upsert-time 임베딩 비용을 관측 로그로 표면화(감사 F-A: 死 rate 활성화·정직성)."""
+    _log.debug(
+        "okf embed usage: model=%s tokens=%s cost=%sKRW",
+        usage.get("model_name"), usage.get("input_tokens"), usage.get("estimated_cost_krw"),
+    )
 
 
 def build_okf_adapter(
     *,
     conn_factory: Callable[[], Any] | None = None,
-    embedder: Callable[[str], list[float]] | None = None,
+    embedder: Callable[[str], Any] | None = None,
+    writer_conn_factory: Callable[[], Any] | None = None,
 ) -> object | None:
-    """OKF Knowledge Plane 어댑터 조립 (PLAN_32 · TRAJECTORY C3).
+    """OKF Knowledge Plane 어댑터 조립 (PLAN_32 · TRAJECTORY C3 · PLAN_38 9B).
 
-    kp-db(AGE+pgvector) + OpenAI 임베딩으로 AgeOKFAdapter를 배선한다. `KP_DATABASE_URL` 또는
-    `OPENAI_API_KEY` 미설정이면 None(OKF는 FsOKFAdapter seam으로 degrade). 운영 임베딩 모델·차원
-    (D3/D12)은 PLAN_32 §0.4 사람 결정. embedder/conn_factory 주입 가능(테스트).
+    kp-db(AGE+pgvector) + OpenAI 임베딩으로 AgeOKFAdapter를 배선한다. reader=KP_APP_DATABASE_URL
+    (kp_app, NOBYPASSRLS — read마다 GUC로 self+global 격리), writer=KP_DATABASE_URL(service-role,
+    전역/corpus 쓰기 RLS 우회). KP_APP 미설정 시 writer DSN fallback(로컬). KP_DATABASE_URL 또는
+    OPENAI_API_KEY 미설정이면 None(degrade). embedder/conn_factory 주입 가능(테스트).
     """
     from src.infrastructure.okf.age_adapter import AgeOKFAdapter
 
     if conn_factory is None:
-        kp_dsn = os.environ.get("KP_DATABASE_URL")
-        if not kp_dsn:
+        kp_writer_dsn = os.environ.get("KP_DATABASE_URL")
+        if not kp_writer_dsn:
             return None
-        conn_factory = _conn_factory(kp_dsn)
+        kp_reader_dsn = os.environ.get("KP_APP_DATABASE_URL", kp_writer_dsn)
+        conn_factory = _conn_factory(kp_reader_dsn)
+        if writer_conn_factory is None:
+            writer_conn_factory = _conn_factory(kp_writer_dsn)
     if embedder is None:
         key = openai_api_key()
         if not key:
@@ -501,7 +627,32 @@ def build_okf_adapter(
         from src.infrastructure.okf.embedding import make_openai_embedder
 
         embedder = make_openai_embedder(api_key=key)
-    return AgeOKFAdapter(conn_factory, embedder=embedder)
+    return AgeOKFAdapter(
+        conn_factory,
+        embedder=embedder,
+        usage_sink=_okf_embed_usage_sink,
+        writer_conn_factory=writer_conn_factory,
+    )
+
+
+def build_knowledge_retrieval(
+    *, okf_adapter: Any = None, conn_factory: Callable[[], Any] | None = None
+) -> object | None:
+    """capability 검색 라우팅 use case 조립 (PLAN_38 9B sec-okf-corpus).
+
+    노드는 adapter.search를 직접 호출하지 말고 이 use case에 위임한다 — 검색측 injection 게이트
+    (quarantine/block 제외)를 단일 경로로 강제. OKF 어댑터 미가용(KP/키 미설정)이면 None.
+    """
+    from src.application.use_cases.okf_retrieval import RetrieveKnowledgeUseCase
+    from src.domain.interfaces.ports import OKFPort
+
+    adapter = (
+        okf_adapter if okf_adapter is not None
+        else build_okf_adapter(conn_factory=conn_factory)
+    )
+    if adapter is None:
+        return None
+    return RetrieveKnowledgeUseCase(okf=cast(OKFPort, adapter))
 
 
 def build_knowledge_ingestion(
@@ -542,7 +693,8 @@ def build_trace_exporter(*, tracer: Any | None = None) -> object:
 
     provider = TracerProvider(resource=Resource.create({"service.name": "store-os"}))
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
-    return OtelTraceExporter(tracer=provider.get_tracer("store-os"))
+    # provider 전달 — SIGTERM drain 시 force_flush/shutdown으로 버퍼 비움(감사 otel-flush).
+    return OtelTraceExporter(tracer=provider.get_tracer("store-os"), provider=provider)
 
 
 def build_langsmith_tracer(*, client: Any | None = None) -> object:
@@ -567,12 +719,16 @@ def _postgres_reachable(dsn: str) -> bool:
     try:
         import psycopg
     except ImportError:
+        # 무로그 흡수 금지(감사 infra-mod-okf-12) — 단 드라이버 부재와 연결실패를 구분.
+        _log.warning("psycopg 미설치 — state_db 도달성 미확인")
         return False
     try:
         with psycopg.connect(dsn, connect_timeout=2) as conn:
             conn.execute("SELECT 1")
         return True
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 — 도달성 probe는 모든 실패를 unhealthy로 흡수
+        # exc만 로깅(dsn 평문/비번 미노출). DNS/auth/timeout 구분은 exc가 담는다.
+        _log.warning("state_db 도달성 확인 실패: %s", exc)
         return False
 
 

@@ -18,15 +18,19 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Literal, Protocol, TypedDict, runtime_checkable
+from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict, runtime_checkable
 
-from src.domain.value_objects.driver_data import VisionJudgment
+from src.domain.value_objects.driver_data import DeliveryResult, VisionJudgment
 from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
 
-# 도메인 타입 자리표시자 — 실제 엔티티/VO가 생기면 교체(여기선 계약 표면만).
+if TYPE_CHECKING:
+    # 순환 회피(write.py→ports.py): 런타임 미참조라 TYPE_CHECKING import로 mypy만 실타입 해석.
+    from src.domain.entities.core import Actor
+    from src.domain.entities.write import PendingWrite
+
+# 도메인 타입 자리표시자 — 실제 엔티티/VO가 아직 없는 것만 Any(PLAN_38 F-K로 3종 실타입화).
 Row = dict[str, Any]
 Diff = dict[str, Any]
-PendingWrite = Any
 PendingWriteId = str
 ApprovalRequestId = str
 CommitResult = Any
@@ -34,8 +38,6 @@ OKFRef = Any
 OKFConcept = Any
 UserRef = Any
 Payload = Any
-DeliveryResult = Any
-Actor = Any
 
 # PLAN_28 §7: injection policy는 port 경계에서 typed enum이어야 한다.
 # "Prompt text cannot change policy; only typed context admission can." (PLAN_31 T0-1)
@@ -92,6 +94,8 @@ class TerminationReason(StrEnum):
     BUDGET_EXHAUSTED = "budget_exhausted"
     CANCELLED = "cancelled"
     APPROVAL_REJECTED = "approval_rejected"
+    # preview/approve 시점과 execution 시점 정책 스냅샷 불일치로 집행 거부(F-D-4 deferrable ①).
+    POLICY_DRIFT = "policy_drift"
     VERSION_UNAVAILABLE = "version_unavailable"
     # PLAN_33 (EDD×Loop) L1 정지 3중 중 무진전/오실레이션 축. 값(vocabulary)만 여기 소유 —
     # 감지 임계·배선은 PLAN_27(정지 강제)·budget.py/progress.py가 소유한다.
@@ -417,6 +421,8 @@ class RuntimeState:
     identity: RuntimeIdentity
     control: RuntimeControlKnobs
     termination_reason: TerminationReason | None = None
+    # 이 run이 속한 capability(F-D-2) — durable 행에서 적재. default로 기존 생성처 무파손.
+    capability: str = ""
 
 
 @dataclass(frozen=True)
@@ -448,9 +454,10 @@ class SubagentRuntimeManifest:
     ] = "delete_on_terminal"
 
 
-@dataclass
+@dataclass(frozen=True)
 class BudgetLedger:
-    """부모 run의 budget을 child subagent가 debit하는 가변 원장 (PLAN_27 §5 Task 7 Step 3)."""
+    """부모 run의 budget 원장 — frozen(불변). child subagent의 debit는 새 ledger를 반환한다
+    (PLAN_27 §5 Task 7 Step 3 · PLAN_38 domain-3: in-place 변형 제거로 동시 lost-update 차단)."""
     run_id: str
     max_turns: int
     step_budget: int
@@ -816,6 +823,47 @@ class PolicyProviderPort(Protocol):
 
 
 @runtime_checkable
+class ApprovalDecisionReader(Protocol):
+    """HITL resume 신호 공급 — run의 최신 승인 결정을 tri-state로 환원(F-D-3 6.1, INV-3).
+
+    'yes'(승인)/'no'(거부)/None(미결). drive()가 거부 시 Command(resume='no')로 재개해
+    거부 run을 terminal(APPROVAL_REJECTED)로 흘려보내 영구 park starvation을 막는다.
+    """
+
+    def decision_for_run(self, run_id: str, scope: TenantScope) -> str | None: ...
+
+
+@dataclass(frozen=True)
+class Observation:
+    """SensorPort.observe 산출 — capability 운영 루프 sense 단계 입력(framework 독립 DTO, F-D-2)."""
+
+    capability: str
+    summary_ref: str
+    signals: Mapping[str, str] = field(default_factory=dict)
+
+
+@runtime_checkable
+class SensorPort(Protocol):
+    """capability별 sense — 외부 상태를 관측해 Observation으로 환원(드라이버/리포 뒤, F-D-2)."""
+
+    def observe(self, identity: RuntimeIdentity, scope: TenantScope) -> Observation: ...
+
+
+@dataclass(frozen=True)
+class RunContext:
+    """ClaimedRun을 구동 가능한 형태로 하이드레이션한 값객체 (F-D-2).
+
+    identity·policy(정책 게이트)·control(budget)·capability(sensor 선택)를 한 번에 운반한다.
+    RunContextResolver가 RunStateStore + PolicyProviderPort로 조립한다.
+    """
+
+    identity: RuntimeIdentity
+    policy: PolicySnapshot
+    control: RuntimeControlKnobs
+    capability: str
+
+
+@runtime_checkable
 class ModelGatewayPort(Protocol):
     """모든 LLM/Vision 호출의 단일 경계: privacy, routing, budget, trace/eval."""
 
@@ -831,6 +879,17 @@ class ModelGatewayPort(Protocol):
         policy: PolicySnapshot,
         budget: TokenBudget,
     ) -> ModelResult: ...
+
+
+@runtime_checkable
+class AuditSink(Protocol):
+    """ModelGateway privacy/routing 결정의 durable audit seam (PLAN_38 audit-persist).
+
+    각 결정(block/redact/execute)을 sink로 흘려 프로세스-로컬 list 휘발을 보완한다. 실 구현
+    (Postgres audit 테이블 등)은 infrastructure가 채우며, 게이트웨이는 이 추상에만 의존한다.
+    """
+
+    def record(self, entry: Mapping[str, str]) -> None: ...
 
 
 @runtime_checkable
@@ -851,6 +910,31 @@ class VisionEvaluator(Protocol):
     def evaluate(
         self, *, identity: RuntimeIdentity, checklist: list[str], photo_ref: str
     ) -> VisionJudgment: ...
+
+
+@dataclass(frozen=True)
+class SanitizedImage:
+    """ImageSanitizerPort.sanitize 산출 — 메타 제거·재인코딩된 안전 이미지 (PLAN_38 9A).
+
+    data=정제 바이트(EXIF/GPS 등 메타 제거), format='JPEG'|'PNG'|'WEBP', width/height=픽셀 치수.
+    """
+
+    data: bytes
+    format: str
+    width: int
+    height: int
+
+
+@runtime_checkable
+class ImageSanitizerPort(Protocol):
+    """provider egress 전 이미지 정화 경계 (PLAN_38 9A sec-vision).
+
+    untrusted 이미지 바이트를 decode-bomb 가드·포맷 화이트리스트(JPEG/PNG/WEBP)·EXIF/GPS 제거
+    재인코딩·byte cap으로 정화한다. 위장(SVG/ELF 등)·oversize·decode-bomb는 거부(raise). 구현
+    (Pillow)은 infrastructure가 채우고, vision egress 노드는 이 추상에만 의존한다(provider 직접 X).
+    """
+
+    def sanitize(self, data: bytes) -> SanitizedImage: ...
 
 
 @runtime_checkable

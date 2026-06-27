@@ -8,7 +8,12 @@ from src.domain.errors import DriverError
 from src.domain.services.driver_policy import assert_no_raw_secret
 from src.infrastructure.drivers.base import BaseDriver, DriverRequest, DriverResponse
 
+from test.builders import make_policy
+
 pytestmark = [pytest.mark.security]
+
+# egress fail-closed(F-I): raw-secret 불변식을 실검증하려면 allowlist를 먼저 통과해야 한다.
+_POLICY = make_policy(provider_allowlist=("bizinfo.go.kr",))
 
 
 def test_credential_ref_allowed_raw_secret_denied():
@@ -28,11 +33,11 @@ def test_base_driver_rejects_raw_secret_in_request_arguments():
     driver = BaseDriver(transport=lambda _r: DriverResponse(200, {}), sleeper=lambda _s: None)
     bad = DriverRequest(target_host="bizinfo.go.kr", arguments={"service_key": "RAW-SECRET"})
     with pytest.raises(DriverError):
-        driver.call(bad, cache_key="k", idempotency_key="i")
+        driver.call(bad, cache_key="k", idempotency_key="i", policy=_POLICY)
 
     # credential_ref면 통과(transport 실행).
     good = DriverRequest(
         target_host="bizinfo.go.kr", arguments={"service_key": "cred://bizinfo/serviceKey"}
     )
-    res = driver.call(good, cache_key="k2", idempotency_key="i2")
+    res = driver.call(good, cache_key="k2", idempotency_key="i2", policy=_POLICY)
     assert res.success is True

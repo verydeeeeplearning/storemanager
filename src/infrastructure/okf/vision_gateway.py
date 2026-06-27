@@ -20,11 +20,13 @@ call surface(raganything 실측): vision_model_func(content, system_prompt=...) 
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal, cast
 
 from src.domain.interfaces.ports import (
+    ImageSanitizerPort,
     ModelDecision,
     ModelGatewayPort,
     ModelRequest,
@@ -58,12 +60,16 @@ def build_okf_vision_func(
     prompt_ref: str = "okf:vision:caption:v1",
     consent_refs: tuple[str, ...] = (),
     legal_basis: str = "legitimate_interest",
+    image_sanitizer: ImageSanitizerPort | None = None,
 ) -> VisionFunc:
     """ModelGateway 경유 OKF 캡션용 async vision_model_func를 만든다.
 
     data_class 기본 confidential·allowed_provider_transfer 기본 False(보수적): 민감 인입 문서는
     gateway가 redact 후 전송한다(국외이전 게이트 미해소 안전 기본값). 공개/합성 문서거나 W0.4
     동의 확보 후엔 allowed_provider_transfer=True로 원문 전송. allowlist 미지정 시 policy 따름.
+
+    image_sanitizer 주입 시(9A sec-vision): provider로 가기 전 image_data를 정화한다 — EXIF/GPS
+    제거·포맷 화이트리스트·decode-bomb 가드(위장/oversize는 ImageRejected로 fail-closed 차단).
     """
     allowlist = provider_allowlist if provider_allowlist is not None else policy.provider_allowlist
 
@@ -113,6 +119,11 @@ def build_okf_vision_func(
     ) -> str:
         payload: dict[str, Any] = {}
         if image_data is not None:
+            # egress chokepoint(9A): provider로 가기 전 정화 — 정제 실패는 ImageRejected로 전파
+            # (위장/oversize 이미지를 provider로 보내지 않는다, fail-closed).
+            if image_sanitizer is not None:
+                clean = image_sanitizer.sanitize(base64.b64decode(image_data))
+                image_data = base64.b64encode(clean.data).decode("ascii")
             payload["image_data"] = image_data
         if messages is not None:
             payload["messages"] = messages

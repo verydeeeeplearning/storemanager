@@ -65,7 +65,7 @@ def test_durable_hitl_resume_across_fresh_tick_instances(
         ).fetchone()["status"]
 
     # ── tick N (인스턴스 #1): gate interrupt → WAITING_APPROVAL 주차 ──
-    saver1 = build_graph_checkpointer(_ADMIN_DSN)
+    saver1 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     assert saver1.__class__.__name__ == "PostgresSaver"  # 실제 영속 경로(degrade 아님)
     try:
         r1 = _tick(saver1)
@@ -76,7 +76,7 @@ def test_durable_hitl_resume_across_fresh_tick_instances(
     assert "graph.interrupted" in run_store.checkpoints(run_id, scope_a)  # durable 경계
 
     # ── 미승인 동안 다음 tick은 재구동 0 (WAITING_APPROVAL claim 제외) ──
-    saver_mid = build_graph_checkpointer(_ADMIN_DSN)
+    saver_mid = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
         r_mid = _tick(saver_mid)
     finally:
@@ -90,7 +90,7 @@ def test_durable_hitl_resume_across_fresh_tick_instances(
     assert _status() == "resuming"
 
     # ── tick N+1 (인스턴스 #2, 새 saver/conn): Postgres durable checkpoint에서 resume → 완료 ──
-    saver2 = build_graph_checkpointer(_ADMIN_DSN)
+    saver2 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
         r2 = _tick(saver2)
     finally:
@@ -109,7 +109,7 @@ def test_rejected_run_is_not_resumed(_seed, pg_admin, app_conn_factory, scope_a)
     )
     run_store = PostgresRunStateStore(app_conn_factory)
 
-    saver = build_graph_checkpointer(_ADMIN_DSN)
+    saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
         report = run_tick(
             queue=PostgresRunQueue(app_conn_factory),

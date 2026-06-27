@@ -15,10 +15,26 @@ from src.domain.services.observability import prepare_trace_export
 
 
 class OtelTraceExporter:
-    """ObservabilityEnvelope를 OTLP span으로 export. tracer=None이면 no-op."""
+    """ObservabilityEnvelope를 OTLP span으로 export. tracer=None이면 no-op.
 
-    def __init__(self, *, tracer: Any | None = None) -> None:
+    `provider`(TracerProvider)를 주입하면 SIGTERM drain 시 force_flush/shutdown으로 버퍼를
+    비운다(감사 infra-...-6: scale-to-zero trailing span 유실 방지). 미주입이면 no-op.
+    """
+
+    def __init__(self, *, tracer: Any | None = None, provider: Any | None = None) -> None:
         self._tracer = tracer
+        self._provider = provider
+
+    def force_flush(self, timeout_millis: int = 5000) -> bool:
+        """버퍼된 span을 강제 flush(provider 있을 때). 없으면 no-op(False)."""
+        if self._provider is None:
+            return False
+        return bool(self._provider.force_flush(timeout_millis))
+
+    def shutdown(self) -> None:
+        """provider를 종료(SIGTERM drain/프로세스 종료 시). 없으면 no-op."""
+        if self._provider is not None:
+            self._provider.shutdown()
 
     def export(
         self,

@@ -25,6 +25,16 @@ CLAIMABLE_STATES: tuple[str, ...] = tuple(s.value for s in RunStatus if s not in
 
 _DEFAULT_LEASE_SECONDS = 300  # wall-clock 상한 — 만료 시 다음 tick이 재claim(부분 진행 durable)
 
+# 종료 reason → terminal status (F-D-4). 동명 terminal status가 있으면 그것으로, 없으면 COMPLETED.
+# budget_exhausted/policy_drift/거부 run이 status=completed로 뭉쳐 거짓 completed가 되지 않게 한다.
+_TERMINAL_STATUS_BY_REASON: dict[str, str] = {
+    RunStatus.BUDGET_EXHAUSTED.value: RunStatus.BUDGET_EXHAUSTED.value,
+    RunStatus.APPROVAL_REJECTED.value: RunStatus.APPROVAL_REJECTED.value,
+    RunStatus.POLICY_DRIFT.value: RunStatus.POLICY_DRIFT.value,
+    RunStatus.TIMED_OUT.value: RunStatus.TIMED_OUT.value,
+    RunStatus.FAILED.value: RunStatus.FAILED.value,
+}
+
 
 @dataclass(frozen=True)
 class ClaimedRun:
@@ -120,12 +130,18 @@ class PostgresRunQueue:
             )
 
     def complete(self, run_id: str, scope: Any, *, termination_reason: str = "completed") -> None:
-        """run 종료 — terminal status + lease 해제(재claim 불가)."""
+        """run 종료 — termination_reason에서 파생한 terminal status + lease 해제(재claim 불가).
+
+        F-D-4: budget_exhausted/policy_drift 등 비정상 종료를 거짓 'completed' status로 덮지 않는다
+        (reason↔status 정합). 매핑에 없는 reason은 COMPLETED. 워커 소유 종료라 도메인 transition을
+        우회하는 raw 전이다(park_waiting/mark_resuming/processor와 일관 — 큐 계층 규약).
+        """
+        status = _TERMINAL_STATUS_BY_REASON.get(termination_reason, RunStatus.COMPLETED.value)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             conn.execute(
                 "UPDATE graph_runs SET status = %s, termination_reason = %s, "
                 "lease_owner = NULL, lease_expires_at = NULL, "
                 "run_version = run_version + 1, updated_at = now() WHERE run_id = %s",
-                (RunStatus.COMPLETED.value, termination_reason, run_id),
+                (status, termination_reason, run_id),
             )

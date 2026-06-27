@@ -7,6 +7,7 @@ bizinfo.go.kr·k-startup.or.kr만 — 그 외 host는 거부.
 import pytest
 from src.domain.errors import DriverError
 from src.domain.services.driver_policy import assert_egress_allowed
+from src.infrastructure.drivers.base import BaseDriver, DriverRequest, DriverResponse
 
 from test.builders import make_policy
 
@@ -27,3 +28,31 @@ def test_empty_allowlist_denies_everything():
     policy = make_policy(provider_allowlist=())
     with pytest.raises(DriverError):
         assert_egress_allowed("bizinfo.go.kr", policy)
+
+
+# ── F-I: BaseDriver egress fail-closed (policy 미지정 우회 차단, PLAN_38) ──
+
+_REQ = DriverRequest(target_host="www.law.go.kr", path="/")
+
+
+def test_base_driver_call_without_policy_blocks_egress_before_transport():
+    """policy=None → transport 前 DriverError(빈 allowlist=전 egress 차단, fail-closed)."""
+    hits = {"n": 0}
+
+    def _spy(_req: DriverRequest) -> DriverResponse:
+        hits["n"] += 1
+        return DriverResponse(200, {})
+
+    driver = BaseDriver(transport=_spy, sleeper=lambda _f: None)
+    with pytest.raises(DriverError):
+        driver.call(_REQ, cache_key="k", idempotency_key="i", policy=None)
+    assert hits["n"] == 0  # 네트워크 미도달(egress가 먼저 차단)
+
+
+def test_base_driver_call_with_allowlisted_policy_passes():
+    driver = BaseDriver(
+        transport=lambda _r: DriverResponse(200, {"v": 1}), sleeper=lambda _f: None
+    )
+    policy = make_policy(provider_allowlist=("www.law.go.kr",))
+    res = driver.call(_REQ, cache_key="k", idempotency_key="i", policy=policy)
+    assert res.success is True

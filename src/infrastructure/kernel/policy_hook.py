@@ -4,6 +4,7 @@ deepagents `permissions=`는 파일시스템 전용이라(진단 §A-4) 권한 �
 모든 tool call은 ToolCallEnvelope로 표현되어 authorize를 통과해야 하며(우회 시 DENY),
 read/context도 schema·tenant policy·sanitizer·audit를 거친다. 결과는 record_result로 감사한다.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -54,8 +55,9 @@ class StaticToolPolicyGateway:
         decision = ToolDecision(
             kind=kind,
             reason=f"{call.category}/{call.action_risk_tier.value} authorized",
-            required_approval_role="tenant" if kind in (
-                "STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL") else None,
+            required_approval_role="tenant"
+            if kind in ("STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL")
+            else None,
             audit_ref=f"audit:{call.tool_call_id}",
             rate_limit_key=f"{call.identity.tenant_id}:{call.tool_name}",
             sanitizer_policy_ref=f"sanitize:{call.category}",
@@ -69,9 +71,13 @@ class StaticToolPolicyGateway:
         if call_id not in self._decisions:
             # authorize를 거치지 않은 결과는 우회 → 거부.
             raise ToolPolicyViolation(f"record_result without authorize: {call_id}")
-        self.audit.append({
-            "event": "record_result", "call": call_id, "success": str(result.success),
-        })
+        self.audit.append(
+            {
+                "event": "record_result",
+                "call": call_id,
+                "success": str(result.success),
+            }
+        )
 
     @staticmethod
     def _decide_kind(category: str, tier: ActionRiskTier) -> DecisionKind:
@@ -84,7 +90,8 @@ class StaticToolPolicyGateway:
         if category == "notify":
             # R3+ (예: 카카오 알림톡)은 승인 후 outbox, 그 외(인앱)는 즉시.
             return "ENQUEUE_OUTBOX_AFTER_APPROVAL" if tier in _HIGH_RISK else "EXECUTE_SYNC"
-        return "EXECUTE_SYNC"
+        # 알 수 없는 category(닫힌 Literal 우회 시) → fail-closed DENY(EXECUTE_SYNC fail-open 금지).
+        return "DENY"
 
     def _deny(self, call: ToolCallEnvelope, reason: str) -> ToolDecision:
         self.audit.append({"event": "deny", "call": call.tool_call_id, "reason": reason})

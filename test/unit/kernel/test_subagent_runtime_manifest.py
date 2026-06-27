@@ -66,14 +66,16 @@ def test_subagent_budget_debits_parent_ledger():
         run_id="run-1", max_turns=5, step_budget=10, token_budget=1000,
         wall_clock_deadline=datetime(2026, 1, 1), per_tool_timeout_ms=3000,
     )
-    debit_parent_ledger(ledger, BudgetUsage(turns=1, steps=3, input_tokens=300, output_tokens=100))
-    assert ledger.step_budget == 7
-    assert ledger.token_budget == 600
-    assert ledger.max_turns == 4
+    # 원자 API(PLAN_38 domain-3): 새 ledger 반환, 원본 불변(in-place 아님).
+    l2 = debit_parent_ledger(
+        ledger, BudgetUsage(turns=1, steps=3, input_tokens=300, output_tokens=100)
+    )
+    assert (l2.step_budget, l2.token_budget, l2.max_turns) == (7, 600, 4)
+    assert ledger.step_budget == 10  # 원본 불변
 
     # 부모 잔여를 초과하는 child 사용량은 BudgetExhausted(자식이 부모 한도를 넘을 수 없음).
     with pytest.raises(BudgetExhausted):
-        debit_parent_ledger(ledger, BudgetUsage(steps=999))
+        debit_parent_ledger(l2, BudgetUsage(steps=999))
 
 
 def test_vfs_cannot_become_okf_without_proposal_approval():

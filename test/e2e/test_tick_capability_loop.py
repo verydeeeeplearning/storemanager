@@ -1,0 +1,220 @@
+"""/tick capability 전체 루프 e2e — Agent Kernel GREEN 게이트 (PLAN_38 F-D-4).
+
+실 PG(graph_runs·approval_requests·graph_resumes·outbox) + 실 LangGraph(PostgresSaver durable) +
+capability sensor 레지스트리 + ModelGateway(degraded provider) + 정책 게이트로 한 tick을 통과시킨다:
+  (a) read tick   : EXECUTE_SYNC → 완료(park 0)·모델콜·authorize 발생
+  (b) write tick  : propose → interrupt park(outbox 0) → 승인 → resume → outbox 정확히 1회
+  (c) budget cap  : max_turns=1 → BUDGET_EXHAUSTED·act 0(거짓 completed 아님)
+  (d) 회귀         : 기본 driver(레지스트리+게이트웨이)가 capability 그래프로 모델콜 발생(OODA 아님)
+degraded provider라 토큰 실측이 아니라 "게이트·budget·모델콜이 실제 호출됨"을 단언한다(거짓 GREEN).
+DB 미가용 시 graceful skip.
+"""
+
+import os
+import uuid
+
+import pytest
+from src.application.capability_tick import CapabilityTickService
+from src.application.run_context import RunContextResolver
+from src.domain.interfaces.ports import Observation
+from src.infrastructure.kernel.approval_reader import PostgresApprovalProcessor
+from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
+from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
+from src.infrastructure.kernel.run_queue import PostgresRunQueue
+from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+from src.infrastructure.model.gateway import StaticModelGateway
+from src.infrastructure.outbox.worker import OutboxService
+from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
+from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
+from src.infrastructure.runtime.graph_driver import build_capability_driver
+from src.infrastructure.runtime.tick import run_tick
+
+from test.builders import make_policy
+from test.conftest import DB_TENANT_A
+from test.fakes import FakeSensor
+
+pytestmark = [pytest.mark.e2e_loop]
+
+_ADMIN_DSN = os.environ.get(
+    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
+)
+_BUDGET = {
+    "max_turns": 8,
+    "step_budget": 40,
+    "max_input_tokens": 200_000,
+    "max_output_tokens": 40_000,
+    "max_cost_krw": 5_000,
+}
+_FALLBACK = FakeSensor(Observation(capability="", summary_ref="noop", signals={}))
+
+
+class _Provider:
+    """allowed_tools를 채운 PolicyProvider(StaticPolicyProvider는 deny-all이라 park 불가)."""
+
+    def __init__(self, allowed_tools, budget_caps=None):
+        self._allowed = allowed_tools
+        self._budget = budget_caps or _BUDGET
+
+    def snapshot_for(self, identity):
+        return make_policy(
+            tenant_id=identity.tenant_id,
+            allowed_tools=self._allowed,
+            provider_allowlist=("openai",),
+            budget_caps=self._budget,
+        )
+
+
+@pytest.fixture
+def _seed(pg_admin):
+    pg_admin.execute("INSERT INTO tenants(id, name) VALUES (%s, 'A')", (DB_TENANT_A,))
+
+
+def _seed_run(pg_admin, capability: str) -> str:
+    run_id = str(uuid.uuid4())
+    pg_admin.execute(
+        "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
+        "VALUES (%s, %s, 0, 'created', %s)",
+        (run_id, DB_TENANT_A, capability),
+    )
+    return run_id
+
+
+def _driver(provider, conn_factory, saver, model_counter, tool_policy):
+    def provider_fn(_payload):
+        model_counter["n"] += 1
+        return "out"
+
+    service = CapabilityTickService(
+        sensor=_FALLBACK,
+        model_gateway=StaticModelGateway(provider=provider_fn),
+        tool_policy=tool_policy,
+    )
+    ctx_resolver = RunContextResolver(
+        run_store=PostgresRunStateStore(conn_factory), policy_provider=provider
+    )
+    return build_capability_driver(
+        service=service,
+        ctx_resolver=ctx_resolver,
+        conn_factory=conn_factory,
+        checkpointer=saver,
+        sensor_resolver=CapabilitySensorRegistry().resolve,
+    )
+
+
+def _tick(driver, conn_factory, scope, worker):
+    return run_tick(
+        queue=PostgresRunQueue(conn_factory),
+        run_store=PostgresRunStateStore(conn_factory),
+        outbox=OutboxService(conn_factory),
+        driver=driver,
+        dispatcher=lambda ref: ref,
+        scope=scope,
+        worker_id=worker,
+    )
+
+
+def _status(pg_admin, run_id) -> str:
+    return pg_admin.execute(
+        "SELECT status FROM graph_runs WHERE run_id = %s", (run_id,)
+    ).fetchone()["status"]
+
+
+def _termination(pg_admin, run_id) -> str | None:
+    return pg_admin.execute(
+        "SELECT termination_reason FROM graph_runs WHERE run_id = %s", (run_id,)
+    ).fetchone()["termination_reason"]
+
+
+def _outbox_count(pg_admin, run_id) -> int:
+    return pg_admin.execute(
+        "SELECT count(*) AS c FROM outbox WHERE idempotency_key = %s", (f"act:{run_id}",)
+    ).fetchone()["c"]
+
+
+def test_a_read_tick_completes_no_park(_seed, pg_admin, app_conn_factory, scope_a):
+    run_id = _seed_run(pg_admin, "exe01")  # read(check_manual_submission)
+    counter = {"n": 0}
+    tp = StaticToolPolicyGateway()
+    provider = _Provider({"check_manual_submission": "R1"})
+    saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
+    assert saver.__class__.__name__ == "PostgresSaver"
+    try:
+        report = _tick(_driver(provider, app_conn_factory, saver, counter, tp), app_conn_factory,
+                       scope_a, "w-read")
+    finally:
+        saver.conn.close()
+    assert run_id in report.completed  # 완료(park 0)
+    assert _status(pg_admin, run_id) == "completed"
+    assert counter["n"] >= 1  # 게이트 구동 모델콜 발생
+    assert any(e["event"] == "authorize" for e in tp.audit)  # 정책 게이트 호출
+    assert _outbox_count(pg_admin, run_id) == 0  # ③: read는 즉시 sync(외부 dispatch 0)
+
+
+def test_b_write_tick_parks_then_resume_acts_once(_seed, pg_admin, app_conn_factory, scope_a):
+    run_id = _seed_run(pg_admin, "mon03")  # propose(draft_grant_match) → 승인 게이트
+    counter = {"n": 0}
+    tp = StaticToolPolicyGateway()
+    provider = _Provider({"draft_grant_match": "R2"})
+
+    # ── tick 1: interrupt → WAITING_APPROVAL 주차(act 0) ──
+    saver1 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
+    try:
+        r1 = _tick(_driver(provider, app_conn_factory, saver1, counter, tp), app_conn_factory,
+                   scope_a, "w1")
+    finally:
+        saver1.conn.close()
+    assert r1.completed == ()  # 미완료(gate)
+    assert _status(pg_admin, run_id) == "waiting_approval"
+    assert _outbox_count(pg_admin, run_id) == 0  # 승인 전 side-effect 0
+
+    # ── 승인: 원자적 처리(⑤) — approval_requests='approved' + WAITING_APPROVAL→RESUMING ──
+    PostgresApprovalProcessor(app_conn_factory).approve(run_id, scope_a)
+    assert _status(pg_admin, run_id) == "resuming"
+
+    # ── tick 2(새 saver/conn = 프로세스 재시작): durable resume → act 1회 → 완료 ──
+    saver2 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
+    try:
+        r2 = _tick(_driver(provider, app_conn_factory, saver2, counter, tp), app_conn_factory,
+                   scope_a, "w2")
+    finally:
+        saver2.conn.close()
+    assert run_id in r2.completed
+    assert _status(pg_admin, run_id) == "completed"
+    assert _outbox_count(pg_admin, run_id) == 1  # act 정확히 1회(멱등)
+
+
+def test_c_budget_exhausted_tick_no_act(_seed, pg_admin, app_conn_factory, scope_a):
+    run_id = _seed_run(pg_admin, "mon03")
+    counter = {"n": 0}
+    tp = StaticToolPolicyGateway()
+    provider = _Provider({"draft_grant_match": "R2"}, budget_caps={**_BUDGET, "max_turns": 1})
+    saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
+    try:
+        report = _tick(_driver(provider, app_conn_factory, saver, counter, tp), app_conn_factory,
+                       scope_a, "w-budget")
+    finally:
+        saver.conn.close()
+    assert run_id in report.completed  # 종료(done)
+    assert _outbox_count(pg_admin, run_id) == 0  # act 0(승인/실행 미도달)
+    assert _termination(pg_admin, run_id) == "budget_exhausted"  # 거짓 completed 아님
+    assert _status(pg_admin, run_id) == "budget_exhausted"  # status도 정합(거짓 completed 방지)
+
+
+def test_d_default_driver_runs_capability_graph_with_model_call(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    # 기본 driver 모사(레지스트리 + StaticPolicyProvider deny-all). mon03 run이 capability 그래프로
+    # 모델콜을 발생시키고(no-op OODA 아님), deny-all이라 DENY→act 0으로 완료된다.
+    run_id = _seed_run(pg_admin, "mon03")
+    counter = {"n": 0}
+    saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
+    try:
+        driver = _driver(
+            StaticPolicyProvider(), app_conn_factory, saver, counter, StaticToolPolicyGateway()
+        )
+        report = _tick(driver, app_conn_factory, scope_a, "w-default")
+    finally:
+        saver.conn.close()
+    assert counter["n"] >= 1  # capability 그래프 모델콜 발생(OODA placeholder 아님)
+    assert run_id in report.completed  # deny-all → DENY → act 0 → 완료
+    assert _outbox_count(pg_admin, run_id) == 0  # DENY → side-effect 0

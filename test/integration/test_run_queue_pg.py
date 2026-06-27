@@ -73,6 +73,27 @@ def test_complete_marks_terminal_and_unclaimable(_seed, pg_admin, app_conn_facto
     assert q.claim_due("tick-b", scope_a) == ()
 
 
+def test_complete_maps_reason_to_terminal_status(_seed, pg_admin, app_conn_factory, scope_a):
+    # F-D-4: 종료 reason → 동명 terminal status. budget/drift가 거짓 'completed'로 뭉치지 않는다.
+    q = PostgresRunQueue(app_conn_factory)
+    cases = {
+        "completed": "completed",
+        "budget_exhausted": "budget_exhausted",
+        "policy_drift": "policy_drift",
+        "approval_rejected": "approval_rejected",
+        "weird_reason": "completed",  # 미매핑 → COMPLETED 기본
+    }
+    for reason, expected_status in cases.items():
+        run_id = _seed_run(pg_admin, DB_TENANT_A)
+        q.claim_due("tick-a", scope_a)
+        q.complete(run_id, scope_a, termination_reason=reason)
+        row = pg_admin.execute(
+            "SELECT status, termination_reason FROM graph_runs WHERE run_id = %s", (run_id,)
+        ).fetchone()
+        assert row["status"] == expected_status
+        assert row["termination_reason"] == reason
+
+
 def test_release_requeues_for_next_tick(_seed, pg_admin, app_conn_factory, scope_a):
     r1 = _seed_run(pg_admin, DB_TENANT_A)
     q = PostgresRunQueue(app_conn_factory)

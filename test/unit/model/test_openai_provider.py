@@ -54,8 +54,9 @@ def test_to_messages_from_prompt():
 def test_provider_calls_injected_client_no_network():
     client = _FakeClient()
     provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
-    out = provider({"prompt": "hi"})
-    assert out == "ok-response"
+    text, usage = provider({"prompt": "hi"})  # 이제 (text, ModelUsage) 반환(감사 F-A)
+    assert text == "ok-response"
+    assert usage["model_name"] == "gpt-4o-mini"
     assert client.chat.completions.calls[0]["model"] == "gpt-4o-mini"
 
 

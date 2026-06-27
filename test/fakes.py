@@ -8,6 +8,7 @@
 페이크는 계약의 **불변식**(테넌트 격리·write-path 상태머신·승인 role 재검증)을 인코딩한다.
 실제 RLS/DB 강제와 동치는 아니지만, 테스트가 검사하는 '행위 명세'를 표현한다.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -197,10 +198,74 @@ class InMemoryRunStore:
 
         row = self._runs[run_id]
         return RuntimeState(
-            run_id=run_id, run_version=row.version, status=row.status,
+            run_id=run_id,
+            run_version=row.version,
+            status=row.status,
             identity=make_identity(tenant_id=row.tenant_id, run_id=run_id),
-            control=RuntimeControlKnobs(), termination_reason=None,
+            control=RuntimeControlKnobs(),
+            termination_reason=None,
         )
+
+
+# ── F-D-1 CapabilityTickService 페이크 (PLAN_38 Phase 5) ──
+
+
+@dataclass
+class FakeSensor:
+    """SensorPort 페이크 — 구성된 Observation을 반환(capability별 sense 시뮬)."""
+
+    observation: object  # ports.Observation
+    calls: int = 0
+
+    def observe(self, identity: object, scope: object) -> object:
+        self.calls += 1
+        return self.observation
+
+
+@dataclass
+class FakeModelGateway:
+    """ModelGatewayPort 페이크 — privacy_decision 없으면 BLOCK(게이트웨이 계약 모사).
+
+    `forced`로 결정을 강제할 수 있다(테스트 (f) BLOCK). complete/classify 호출수와 마지막
+    request를 기록해 'PrivacyDecision 포함 ModelRequest를 정확히 1회 호출'을 검증하게 한다.
+    """
+
+    forced: object | None = None  # ports.ModelDecision | None
+    calls: int = 0
+    last_request: object | None = None
+
+    def complete(self, request: object, policy: object, budget: object) -> object:
+        return self._run(request)
+
+    def classify(self, request: object, policy: object, budget: object) -> object:
+        return self._run(request)
+
+    def _run(self, request: object) -> object:
+        from src.domain.interfaces.ports import ModelDecision, ModelResult
+
+        self.calls += 1
+        self.last_request = request
+        if self.forced is not None:
+            decision = self.forced
+        elif getattr(request, "privacy_decision", None) is None:
+            decision = ModelDecision.BLOCK  # privacy 미합성 → egress 차단
+        else:
+            decision = ModelDecision.EXECUTE
+        request_id = getattr(request, "request_id", "req")
+        output = None if decision == ModelDecision.BLOCK else f"out:{request_id}"
+        return ModelResult(request_id=request_id, decision=decision, output_ref=output)
+
+
+@dataclass
+class FakeOutbox:
+    """SideEffectExecutor 페이크 — 호출 시 ref 반환·기록(act sync side-effect 검증)."""
+
+    calls: list[str] = field(default_factory=list)
+
+    def __call__(self) -> str:
+        ref = f"outbox:{len(self.calls) + 1}"
+        self.calls.append(ref)
+        return ref
 
 
 @dataclass

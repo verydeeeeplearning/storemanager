@@ -156,6 +156,7 @@ def test_make_openai_embedder_uses_injected_client():
 
     class _Resp:
         data = [type("D", (), {"embedding": [0.1, 0.2, 0.3]})()]
+        usage = type("U", (), {"prompt_tokens": 5, "total_tokens": 5})()
 
     class _FakeClient:
         def __init__(self):
@@ -168,5 +169,8 @@ def test_make_openai_embedder_uses_injected_client():
 
     client = _FakeClient()
     embed = make_openai_embedder(api_key="sk-test", client=client)
-    assert embed("환불") == [0.1, 0.2, 0.3]
+    vector, usage = embed("환불")  # (vector, ModelUsage) — F-A 측정 동봉
+    assert vector == [0.1, 0.2, 0.3]
     assert client.calls[0][1] == "환불"
+    assert usage["model_name"] == "text-embedding-3-small"
+    assert usage["input_tokens"] == 5

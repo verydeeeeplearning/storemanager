@@ -50,7 +50,7 @@ def _driver() -> tuple[UploadDriver, FakeStorage]:
 
 def test_magiclink_upload_stores_tenant_prefixed_append_only_object():
     driver, storage = _driver()
-    data = b"jpeg-bytes"
+    data = b"\xff\xd8\xff" + b"jpeg-bytes"  # 실 JPEG 매직바이트(3-way sniff 통과)
     sf = driver.upload(
         token="tok-a", store_id="s1", filename="photo.JPG",
         data=data, content_type="image/jpeg",
@@ -84,9 +84,10 @@ def test_upload_rejects_invalid_magiclink_token():
 def test_upload_tenant_isolation_by_token():
     # 토큰이 tenant를 결정 — 다른 토큰은 다른 tenant prefix(메시지로 tenant 변경 불가).
     driver, _ = _driver()
-    a = driver.upload(token="tok-a", store_id="s1", filename="p.jpg", data=b"x",
+    jpg = b"\xff\xd8\xff" + b"img"  # 실 JPEG 매직바이트
+    a = driver.upload(token="tok-a", store_id="s1", filename="p.jpg", data=jpg,
                       content_type="image/jpeg")
-    b = driver.upload(token="tok-b", store_id="s1", filename="p.jpg", data=b"x",
+    b = driver.upload(token="tok-b", store_id="s1", filename="p.jpg", data=jpg,
                       content_type="image/jpeg")
     assert a.key.startswith("tenant-a/")
     assert b.key.startswith("tenant-b/")

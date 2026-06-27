@@ -19,15 +19,23 @@ from uuid import uuid4
 
 from psycopg import Connection
 
-from src.domain.interfaces.ports import OKFSearchResult
+from src.domain.interfaces.ports import ModelUsage, OKFSearchResult
 
 ConnFactory = Callable[[], Connection]
-Embedder = Callable[[str], list[float]]
+# bare-list 또는 (vector, ModelUsage) 둘 다 허용 — _embed_vec가 정규화(F-A 측정 seam·하위호환).
+Embedder = Callable[[str], "list[float] | tuple[list[float], ModelUsage]"]
+UsageSink = Callable[[ModelUsage], None]
 
 EMBED_DIM = 1536  # OpenAI text-embedding-3-small 기본(운영 확정은 PLAN_32 §0.4)
 _GRAPH = "okf"
 _SEARCH_K = 20
 _MAX_DEPTH = 3  # RELATES 다단계 traversal 최대 홉(폭주/순환 비용 방어)
+
+# cypher 쿼리 f-string에 보간을 허용하는 식별자 allowlist (PLAN_38 9A sec-okf-cypher lock-in).
+# 전부 상수/클램프 정수/고정 식별자(_GRAPH=그래프명·set_clause/ret=고정속성·hops=클램프·cols=상수·
+# c/p=상수 iterable 루프변수)다 — 값(query/cid/tenant/body 등)은 절대 보간 금지(전부 $param agtype).
+# test/security/test_okf_cypher_static_guard.py가 이 집합 밖 보간을 머지 차단한다.
+ALLOWED_CYPHER_INTERP = frozenset({"_GRAPH", "set_clause", "ret", "hops", "cols", "c", "p"})
 
 # Concept vertex가 보유하는 스칼라 속성(전부 cypher 파라미터로만 set).
 _PROPS = (
@@ -58,18 +66,56 @@ def _ag(value: Any) -> Any:
 class AgeOKFAdapter:
     """OKFPort 구현 — AGE vertex 저장 + pgvector hybrid search. conn_factory는 kp-db 커넥션."""
 
-    def __init__(self, conn_factory: ConnFactory, *, embedder: Embedder) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        embedder: Embedder,
+        usage_sink: UsageSink | None = None,
+        writer_conn_factory: ConnFactory | None = None,
+    ) -> None:
+        # reader=conn_factory(kp_app, RLS — read마다 GUC app.tenant_id 설정). writer=service-role
+        # (전역/corpus 쓰기, RLS 우회). 미주입 시 writer=reader(로컬/superuser 하위호환).
         self._connect = conn_factory
+        self._connect_writer = writer_conn_factory or conn_factory
         self._embedder = embedder
+        self._usage_sink = usage_sink
+
+    def _embed_vec(self, text: str) -> str:
+        """임베더 결과를 pgvector 리터럴로. bare-list/(vector, usage) 둘 다 정규화하고,
+        측정 usage가 있으면 usage_sink로 흘린다(감사 F-A: search-time 임베딩 비용 관측).
+        """
+        result = self._embedder(text)
+        if isinstance(result, tuple):
+            vector, usage = result
+            if self._usage_sink is not None:
+                self._usage_sink(usage)
+        else:
+            vector = result
+        return _vec_literal(vector)
 
     @staticmethod
     def _prep(conn: Connection) -> None:
-        conn.execute("LOAD 'age'")
+        from psycopg.errors import InsufficientPrivilege
+
+        try:
+            conn.execute("LOAD 'age'")  # superuser writer 경로.
+        except InsufficientPrivilege:
+            # kp_app(non-superuser, 9B)는 LOAD 불가 — age는 ALTER ROLE session_preload_libraries로
+            # 세션 시작 시 사전 로드된다(0002_okf_rls.sql). autocommit이라 실패가 txn을 깨지 않는다.
+            pass
         conn.execute("SET search_path = ag_catalog, public")
+
+    @staticmethod
+    def _scope(conn: Connection, tenant: str) -> None:
+        """kp_app reader RLS용 세션 GUC 설정 (9B sec-okf-rls). okf_embeddings 정책이
+        current_setting('app.tenant_id')로 self+global을 강제한다. superuser면 RLS 우회라 무효.
+        """
+        conn.execute("SELECT set_config('app.tenant_id', %s, false)", (tenant,))
 
     def ensure_schema(self) -> None:
         """create_graph(okf) + okf_embeddings 테이블 (idempotent). 운영은 kp_migrations."""
-        with self._connect() as conn:
+        with self._connect_writer() as conn:  # DDL = service-role writer
             conn.autocommit = True
             self._prep(conn)
             exists = conn.execute("SELECT 1 FROM ag_graph WHERE name = %s", (_GRAPH,)).fetchone()
@@ -94,7 +140,9 @@ class AgeOKFAdapter:
             "trust_level": concept.get("trust_level", "tenant_admin"),
             "review_status": concept.get("review_status", "approved"),
             "sensitivity": concept.get("sensitivity", "internal"),
-            "injection_policy": concept.get("injection_policy", "sanitize"),
+            # fail-closed 기본(9B Finding 5): 미지정 concept은 quarantine — 검색측 게이트가
+            # 에이전트 컨텍스트에서 제외한다. allow/sanitize는 인입 경로가 명시 opt-in해야 한다.
+            "injection_policy": concept.get("injection_policy", "quarantine"),
             "ttl_days": concept.get("ttl_days"),
             "source_url": concept.get("source_url"),
             "citation_ref": concept.get("citation_ref", cid),
@@ -106,8 +154,8 @@ class AgeOKFAdapter:
             f"SELECT * FROM cypher('{_GRAPH}', $$ MERGE (n:Concept {{cid: $cid}}) "
             f"SET {set_clause} $$, %s) AS (v agtype)"
         )
-        emb = _vec_literal(self._embedder(f"{props['title']} {props['body']}"))
-        with self._connect() as conn:
+        emb = self._embed_vec(f"{props['title']} {props['body']}")
+        with self._connect_writer() as conn:  # upsert(전역/테넌트 corpus 쓰기) = service-role
             conn.autocommit = True
             self._prep(conn)
             conn.execute(cypher, (json.dumps(props),))
@@ -131,10 +179,11 @@ class AgeOKFAdapter:
     ) -> list[OKFSearchResult]:
         """hybrid 검색: 임베딩 top-k(테넌트/workspace 격리·전역 허용) → hydrate + type 필터."""
         tenant = scope.tenant_id or ""
-        qvec = _vec_literal(self._embedder(query)) if query else None
+        qvec = self._embed_vec(query) if query else None
         with self._connect() as conn:
             conn.autocommit = True
             self._prep(conn)
+            self._scope(conn, tenant)  # kp_app RLS — okf_embeddings self+global 필터
             if qvec is not None:
                 rows = conn.execute(
                     "SELECT cid, 1 - (embedding <=> %s::vector) AS score "
@@ -167,6 +216,7 @@ class AgeOKFAdapter:
         with self._connect() as conn:
             conn.autocommit = True
             self._prep(conn)
+            self._scope(conn, tenant)  # kp_app RLS
             nodes = self._hydrate(conn, [concept_id], tenant)
         for node in nodes:
             if node["cid"] == concept_id and node.get("workspace") == workspace:
@@ -209,7 +259,7 @@ class AgeOKFAdapter:
             f"MERGE (a)-[r:RELATES]->(b) SET r.kind = $kind "
             f"RETURN a.cid $$, %s) AS (a agtype)"
         )
-        with self._connect() as conn:
+        with self._connect_writer() as conn:  # 엣지 생성(write) = service-role
             conn.autocommit = True
             self._prep(conn)
             rows = conn.execute(cypher, (json.dumps(params),)).fetchall()
@@ -236,7 +286,9 @@ class AgeOKFAdapter:
         cypher = (
             f"SELECT * FROM cypher('{_GRAPH}', $$ "
             f"MATCH (n:Concept {{cid: $cid}})-[:RELATES*1..{hops}]->(m:Concept) "
-            f"WHERE (m.tenant = $tenant OR m.tenant = '') AND m.workspace = $ws "
+            # 시작 노드 n도 테넌트 가시여야 한다(존재 오라클 차단 — 타테넌트 cid의 관계 노출 방지).
+            f"WHERE (n.tenant = $tenant OR n.tenant = '') "
+            f"  AND (m.tenant = $tenant OR m.tenant = '') AND m.workspace = $ws "
             f"  AND m.cid <> $cid "
             f"RETURN {ret} $$, %s) AS ({', '.join(f'{c} agtype' for c in cols)})"
         )
@@ -244,6 +296,7 @@ class AgeOKFAdapter:
         with self._connect() as conn:
             conn.autocommit = True
             self._prep(conn)
+            self._scope(conn, tenant)  # kp_app RLS
             rows = conn.execute(cypher, (params,)).fetchall()
         seen: dict[str, dict[str, Any]] = {}
         for row in rows:

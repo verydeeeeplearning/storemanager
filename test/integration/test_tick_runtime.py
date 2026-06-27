@@ -130,8 +130,11 @@ def test_build_tick_runtime_runs_per_tenant(_seed, pg_admin, app_conn_factory, a
     )
     assert runner is not None
     report = runner()
-    assert run_id in report["completed"]  # seam driver가 1스텝에 완료
+    assert run_id in report["completed"]  # 기본 capability driver가 no-op run을 완료
     assert report["tenants"] >= 1
+    # 관측 플래그(F-D-4): 실 capability 그래프 driver + 모델 구성 여부 노출.
+    assert report["driver_kind"] == "capability"
+    assert report["model_configured"] in (True, False)
 
 
 def test_build_tick_runtime_none_without_db(monkeypatch):

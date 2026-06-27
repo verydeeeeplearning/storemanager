@@ -4,6 +4,7 @@
 `run_transition`이 강제한다. terminal immutable. checkpoint는 모든 런타임 경계에 기록.
 HITL resume nonce는 graph_resumes UNIQUE로 정확히 한 번만 소비한다.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -29,11 +30,25 @@ class ResumeAlreadyConsumed(Exception):
 def _stub_identity(tenant_id: str, run_id: str) -> RuntimeIdentity:
     """graph_runs 행에서 RuntimeState를 만들 때의 최소 identity (버전 freeze는 Task 6 소관)."""
     return RuntimeIdentity(
-        tenant_id=tenant_id, store_id=None, actor_id="", actor_role="",
-        session_id="", thread_id="", run_id=run_id, trace_id="", event_id="",
-        idempotency_key="", graph_version="", prompt_version="", agent_version="",
-        model_name=None, tool_registry_version="", model_policy_version="",
-        policy_version="", okf_commit_sha="", ruleset_version="",
+        tenant_id=tenant_id,
+        store_id=None,
+        actor_id="",
+        actor_role="",
+        session_id="",
+        thread_id="",
+        run_id=run_id,
+        trace_id="",
+        event_id="",
+        idempotency_key="",
+        graph_version="",
+        prompt_version="",
+        agent_version="",
+        model_name=None,
+        tool_registry_version="",
+        model_policy_version="",
+        policy_version="",
+        okf_commit_sha="",
+        ruleset_version="",
     )
 
 
@@ -45,6 +60,7 @@ def _to_state(row: dict[str, Any]) -> RuntimeState:
         identity=_stub_identity(str(row["tenant_id"]), str(row["run_id"])),
         control=RuntimeControlKnobs(),
         termination_reason=None,
+        capability=row.get("capability") or "",  # NULL/미존재 → '' (F-D-2)
     )
 
 
@@ -55,15 +71,20 @@ class PostgresRunStateStore:
         self._connect = conn_factory
 
     def create(
-        self, run_id: str, scope: Any, status: RunStatus = RunStatus.CREATED
+        self,
+        run_id: str,
+        scope: Any,
+        status: RunStatus = RunStatus.CREATED,
+        *,
+        capability: str | None = None,
     ) -> RuntimeState:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "INSERT INTO graph_runs(run_id, tenant_id, run_version, status) "
-                    "VALUES (%s, %s, 0, %s) RETURNING *",
-                    (run_id, scope.tenant_id, status.value),
+                    "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
+                    "VALUES (%s, %s, 0, %s, %s) RETURNING *",
+                    (run_id, scope.tenant_id, status.value, capability),
                 )
                 row = cur.fetchone()
                 assert row is not None
@@ -90,8 +111,13 @@ class PostgresRunStateStore:
                     "UPDATE graph_runs SET status = %s, run_version = run_version + 1, "
                     "termination_reason = COALESCE(%s, termination_reason), updated_at = now() "
                     "WHERE run_id = %s AND run_version = %s AND status = %s RETURNING *",
-                    (target.value, termination, current.run_id,
-                     current.run_version, current.status),
+                    (
+                        target.value,
+                        termination,
+                        current.run_id,
+                        current.run_version,
+                        current.status,
+                    ),
                 )
                 row = cur.fetchone()
                 if row is None:
@@ -140,3 +166,22 @@ class PostgresRunStateStore:
                 raise ResumeAlreadyConsumed(
                     f"resume 재소비 거부: approval={approval_request_id}"
                 ) from exc
+
+
+class PostgresResumeNonceConsumer:
+    """graph_resumes 단일소비 어댑터 — capability 그래프 consume_resume 노드 백킹 (INV-2/INV-6).
+
+    `PostgresRunStateStore.consume_resume_nonce`를 재사용(단일 구현). run당 결정적 nonce로
+    INSERT를 시도하고, UNIQUE 충돌이면 False(이미 소비)를 반환해 노드가 act를 우회하게 한다.
+    """
+
+    def __init__(self, store: PostgresRunStateStore) -> None:
+        self._store = store
+
+    def __call__(self, run_id: str, approval_request_id: str, scope: Any) -> bool:
+        nonce = f"{run_id}:resume"
+        try:
+            self._store.consume_resume_nonce(run_id, approval_request_id, nonce, scope)
+            return True
+        except ResumeAlreadyConsumed:
+            return False

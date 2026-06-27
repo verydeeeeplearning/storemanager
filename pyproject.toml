@@ -1,21 +1,31 @@
 [project]
 name = "naega-store-manager"
 version = "0.1.0"
-description = "내 가게 매니저 (Store OS) — 백엔드 Agent Kernel 테스트 하네스 (LangGraph + deepagents)"
+description = "내 가게 매니저 (Store OS) — 백엔드 Agent Kernel 테스트 하네스 (LangGraph 기반; deepagents subagent는 PLAN_27 예정)"
 requires-python = ">=3.12"
 # api 컨테이너(PLAN_34 A.2) HTTP 표면 + Agent Kernel 런타임 의존성.
 # 런타임 라이브러리는 composition root에서만 lazy import한다(domain/application import 금지 — clean-arch 센서 강제).
+# floor는 실제 검증(설치) 버전에 맞춘다 — 감사 F-L/F-C: langgraph 0.x→1.x는 interrupt/Command/
+# PostgresSaver API가 대변경됐으므로 1.x floor가 아니면 import가 깨진다.
 dependencies = [
     "fastapi>=0.135",
     "uvicorn[standard]>=0.34",
     "psycopg[binary]>=3.2",   # State Plane(Postgres RLS) 어댑터·readiness probe
-    "openai>=1.0",            # ModelGateway provider(1차 OpenAI). lazy import, 시크릿 env 전용
-    "langgraph>=0.2",         # Agent Kernel 그래프 런타임(checkpointer·interrupt) — PLAN_27 T6, Phase B
-    "langgraph-checkpoint-postgres>=3.1",  # 크로스-tick durable HITL용 PostgresSaver — PLAN_27 A.11·PLAN_34 §3.6
-    "deepagents",             # subagent 하니스(planner/critic 등) — PLAN_27 T6
-    "langsmith>=0.1",         # 관측성 tracer(env-gated, 기본 off) — PLAN_29, Phase D
+    "openai>=2,<3",           # ModelGateway provider(1차 OpenAI). lazy import, 시크릿 env 전용
+    "langgraph>=1.2,<2",      # Agent Kernel 그래프 런타임(checkpointer·interrupt) — PLAN_27 T6
+    "langgraph-checkpoint-postgres>=3.1,<4",  # 크로스-tick durable HITL용 PostgresSaver — PLAN_27 A.11·PLAN_34 §3.6
+    "langsmith>=0.9",         # 관측성 tracer(env-gated, 기본 off) — PLAN_29, Phase D
     "opentelemetry-sdk>=1.20",                    # OTel span SDK — PLAN_29, Phase D
     "opentelemetry-exporter-otlp-proto-http>=1.20",  # OTLP HTTP exporter(env-gated) — PLAN_29
+    "Pillow>=10.4,<12",       # 이미지 정화(EXIF 제거·decode-bomb 가드) — PLAN_38 9A sec-vision
+]
+
+# deepagents는 현재 src에서 import하지 않는다(감사 F-L: 정체성 정정). subagent 하니스를 실제로
+# 도입할 때(PLAN_27 T6) 켠다. 하드 의존에서 격리해 공급망/이미지 표면을 줄이고, pre-1.0 API
+# 급변에 대비해 상·하한으로 핀한다. 설치: `uv sync --extra agents`.
+[project.optional-dependencies]
+agents = [
+    "deepagents>=0.6.11,<0.7",  # subagent 하니스(planner/critic 등) — PLAN_27 T6 (현재 미사용)
 ]
 
 [tool.uv]

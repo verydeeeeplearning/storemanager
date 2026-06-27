@@ -16,7 +16,11 @@ from src.infrastructure.drivers.base import (
     TransportServerError,
 )
 
+from test.builders import make_policy
+
 _REQ = DriverRequest(target_host="bizinfo.go.kr", path="/api")
+# egress fail-closed(F-I): 실 driver 호출은 allowlist policy 필수.
+_POLICY = make_policy(provider_allowlist=("bizinfo.go.kr", "api.odcloud.kr"))
 
 
 def _no_sleep(_: float) -> None:
@@ -28,7 +32,7 @@ def test_driver_records_timeout_retry_raw_normalized_refs_and_trace_ids():
     ok = BaseDriver(transport=lambda _r: DriverResponse(200, {"a": 1}), sleeper=_no_sleep)
     res = ok.call(
         _REQ, cache_key="k", idempotency_key="i", normalizer=lambda b: b,
-        trace_id="tr1", span_id="sp1", per_tool_timeout_ms=3000,
+        trace_id="tr1", span_id="sp1", per_tool_timeout_ms=3000, policy=_POLICY,
     )
     obs = res.observation
     assert (obs.trace_id, obs.span_id) == ("tr1", "sp1")
@@ -44,7 +48,9 @@ def test_driver_records_timeout_retry_raw_normalized_refs_and_trace_ids():
         raise TransportServerError(500)
 
     deg = BaseDriver(transport=boom, max_retries=1, sleeper=_no_sleep, cache={"k": {"a": 9}})
-    r2 = deg.call(_REQ, cache_key="k", idempotency_key="i", trace_id="tr2", span_id="sp2")
+    r2 = deg.call(
+        _REQ, cache_key="k", idempotency_key="i", trace_id="tr2", span_id="sp2", policy=_POLICY
+    )
     assert r2.observation.status == "degraded"
     assert r2.observation.degraded is True
     assert r2.observation.attempts == 2
@@ -59,7 +65,7 @@ def test_httpx_transport_maps_response_and_5xx_via_mock_transport():
     driver = BaseDriver(transport=HttpxTransport(client=client), sleeper=_no_sleep)
     r = driver.call(
         DriverRequest(target_host="api.odcloud.kr", path="/x"),
-        cache_key="k3", idempotency_key="i3",
+        cache_key="k3", idempotency_key="i3", policy=_POLICY,
     )
     assert r.success is True
     assert r.normalized == {"ok": 1}
@@ -68,4 +74,7 @@ def test_httpx_transport_maps_response_and_5xx_via_mock_transport():
     client5 = httpx.Client(transport=httpx.MockTransport(lambda _req: httpx.Response(503)))
     d5 = BaseDriver(transport=HttpxTransport(client=client5), max_retries=1, sleeper=_no_sleep)
     with pytest.raises(DriverError):
-        d5.call(DriverRequest(target_host="api.odcloud.kr"), cache_key="k5", idempotency_key="i5")
+        d5.call(
+            DriverRequest(target_host="api.odcloud.kr"),
+            cache_key="k5", idempotency_key="i5", policy=_POLICY,
+        )

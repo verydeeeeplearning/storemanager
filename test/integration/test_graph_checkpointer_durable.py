@@ -55,7 +55,7 @@ def test_cross_instance_durable_resume():
     run_id = f"ckpt-{uuid.uuid4()}"
 
     # instance #1: HITL 그래프가 gate에서 interrupt → 상태는 Postgres에만 영속.
-    saver1 = build_graph_checkpointer(_DSN)
+    saver1 = build_graph_checkpointer(_DSN, run_setup=True)
     assert isinstance(saver1, PostgresSaver)  # 실제 영속 경로(degrade 아님)
     try:
         driver1 = GraphRunDriver(build_hitl_graph(checkpointer=saver1))
@@ -66,7 +66,7 @@ def test_cross_instance_durable_resume():
         saver1.conn.close()
 
     # instance #2(프로세스 재시작 모사): fresh saver + fresh conn, 메모리 공유 0.
-    saver2 = build_graph_checkpointer(_DSN)
+    saver2 = build_graph_checkpointer(_DSN, run_setup=True)
     assert isinstance(saver2, PostgresSaver)
     try:
         driver2 = GraphRunDriver(build_hitl_graph(checkpointer=saver2))
@@ -82,7 +82,7 @@ def test_distinct_runs_isolated_in_postgres():
     if not _pg_available():
         pytest.skip("storeos-db 미가용 — durable checkpointer 테스트 skip")
 
-    saver = build_graph_checkpointer(_DSN)
+    saver = build_graph_checkpointer(_DSN, run_setup=True)
     try:
         driver = GraphRunDriver(build_hitl_graph(checkpointer=saver))
         assert driver.drive(f"ckpt-A-{uuid.uuid4()}").done is False

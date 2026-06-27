@@ -63,6 +63,15 @@ class ThirdPartyDataRejected(DomainError):
     """
 
 
+class ExecutorRequired(DomainError):
+    """외부효과 경로가 executor 없이 도달됨 — fail-closed (감사 application-3 · PLAN_38 app-3).
+
+    EXECUTE_SYNC·승인 resume은 실제 side-effect 실행 thunk가 필수다. executor=None으로
+    이 경로에 들어오면 가짜 'side-effect'를 기록하고 COMPLETED를 반환하는 silent no-op 대신
+    이 예외를 raise한다(write 미실행을 성공으로 위장 금지).
+    """
+
+
 __all__ = [
     "DomainError",
     "InvalidValue",
@@ -75,4 +84,5 @@ __all__ = [
     "InsufficientInputError",
     "ConsentRequired",
     "ThirdPartyDataRejected",
+    "ExecutorRequired",
 ]
