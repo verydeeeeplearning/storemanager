@@ -26,6 +26,7 @@ CREATE TABLE users (
   store_id uuid NULL,
   role text NOT NULL,
   channel_ids jsonb DEFAULT '{}',
+  UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
                                          -- store_id NULL(본사 사용자)이면 MATCH SIMPLE로 미검증
 );
@@ -52,7 +53,8 @@ CREATE TABLE shifts (
   start_at timestamptz,
   end_at timestamptz,
   role text,
-  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id),
+  FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id)
 );
 
 CREATE TABLE sales (
@@ -134,6 +136,7 @@ CREATE TABLE reviews (
   platform text,
   body text,
   rating int,
+  UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
 );
 
@@ -145,7 +148,8 @@ CREATE TABLE review_replies (
   draft text,
   status text,
   published_at timestamptz,
-  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id),
+  FOREIGN KEY (tenant_id, review_id) REFERENCES reviews(tenant_id, id)
 );
 
 CREATE TABLE campaigns (
@@ -191,6 +195,7 @@ CREATE TABLE sessions (
   store_id uuid,
   actor_id uuid,
   started_at timestamptz,
+  UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
                                          -- store_id NULL(본사 세션) → MATCH SIMPLE 미검증
 );
@@ -201,7 +206,8 @@ CREATE TABLE messages (
   session_id uuid,
   role text,
   content text,
-  ts timestamptz
+  ts timestamptz,
+  FOREIGN KEY (tenant_id, session_id) REFERENCES sessions(tenant_id, id)
 );
 
 CREATE TABLE audit_log (

@@ -16,6 +16,11 @@ def _insert_approval(conn_factory, scope, run_id, status, *, idem):
     with conn_factory() as conn, conn.transaction():
         scope.apply(conn)
         conn.execute(
+            "INSERT INTO graph_runs(run_id, tenant_id, run_version, status) "
+            "VALUES (%s, %s, 0, 'created') ON CONFLICT (run_id) DO NOTHING",
+            (run_id, scope.tenant_id),
+        )
+        conn.execute(
             "INSERT INTO approval_requests(id, tenant_id, run_id, tool_call_id, "
             "requester_actor_id, required_role, action_risk_tier, target_kind, target_id, "
             "action_hash, preview_hash, idempotency_key, status) "

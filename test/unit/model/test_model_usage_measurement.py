@@ -6,7 +6,7 @@ resp.usage를 (text, ModelUsage)로 반환, (3) gateway가 그 usage를 ModelRes
 (4) str-반환 legacy provider도 정규화(하위호환)됨을 강제한다. 네트워크 0(client 주입).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from src.domain.interfaces.ports import (
     ModelRequest,
@@ -46,7 +46,8 @@ class _Completions:
     def __init__(self, usage):
         self._usage = usage
 
-    def create(self, *, model, messages):
+    def create(self, *, model, messages, **kwargs):
+        self.last_call = {"model": model, "messages": messages, **kwargs}
         return _Resp(choices=[_Choice(_Msg("hi"))], usage=self._usage)
 
 
@@ -137,3 +138,41 @@ def test_gateway_normalizes_legacy_str_provider():
     assert result.output_ref == "raw-out"
     assert result.usage["input_tokens"] == 0
     assert result.usage["model_name"] == "gpt-4o-mini"  # identity에서 채움
+
+
+def test_gateway_embed_uses_embedding_provider_and_usage():
+    usage = {
+        "input_tokens": 9,
+        "output_tokens": 0,
+        "model_name": "text-embedding-3-small",
+        "latency_ms": 3,
+        "estimated_cost_krw": 1,
+    }
+    gw = StaticModelGateway(
+        provider=lambda _p: "unused",
+        embedding_provider=lambda payload: ([0.1, 0.2], usage),
+    )
+    request = _request()
+    result = gw.embed(
+        request,
+        _policy(),
+        TokenBudget(max_input_tokens=10000, max_output_tokens=0, max_cost_krw=100000),
+    )
+
+    assert result.decision.value == "EXECUTE"
+    assert result.vector == (0.1, 0.2)
+    assert result.usage["input_tokens"] == 9
+
+
+def test_gateway_embed_blocks_without_privacy():
+    gw = StaticModelGateway(provider=lambda _p: "unused", embedding_provider=lambda _p: [1.0])
+    request = replace(_request(), privacy_decision=None)
+
+    result = gw.embed(
+        request,
+        _policy(),
+        TokenBudget(max_input_tokens=10000, max_output_tokens=0, max_cost_krw=100000),
+    )
+
+    assert result.decision.value == "BLOCK"
+    assert result.vector is None

@@ -3,6 +3,9 @@
 PLAN: PLAN_01 Phase 2 · 진단 D-4
 GREEN: 로컬 Postgres(Docker) + RLS fail-closed. DB 미가용 시 conftest가 skip.
 """
+
+import uuid
+
 import pytest
 from src.infrastructure.persistence.tenant_scope import (
     NoTenantScope,
@@ -31,3 +34,19 @@ def test_service_role_injects_scope_and_audits(seed_tenants, pg_repo):
     assert all(str(r["tenant_id"]) == seed_tenants["tenant_a"] for r in rows)
     # audit 기록됨.
     assert scope.audit and scope.audit[-1]["tenant_id"] == seed_tenants["tenant_a"]
+
+
+def test_service_role_insert_rejects_mismatched_tenant(seed_tenants, pg_repo):
+    scope = ServiceRoleScope(seed_tenants["tenant_a"])
+
+    with pytest.raises(PermissionError, match="tenant_id"):
+        pg_repo.insert(
+            "sales",
+            {
+                "id": str(uuid.uuid4()),
+                "tenant_id": seed_tenants["tenant_b"],
+                "store_id": seed_tenants["store_b"],
+                "amount": 9,
+            },
+            scope,
+        )

@@ -12,9 +12,9 @@ pytestmark = [pytest.mark.security]
 def test_hitl_gate_only_fires_for_r3_r4_actions():
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={
-        "state_query": "v1",
-        "schedule_validate": "v1",
-        "notify_send": "v1",
+        "state_query": "R0",
+        "schedule_validate": "R2",
+        "notify_send": "R3",
     })
 
     assert gw.authorize(

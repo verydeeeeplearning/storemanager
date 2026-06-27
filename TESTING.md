@@ -1,6 +1,6 @@
 # TESTING.md — 백엔드 Agent Kernel 테스트 하네스 (단일 출처)
 
-> LangGraph/deepagents 커널의 테스트 운영 규칙 단일 출처. 웹 UI E2E는 `e2e/SSOT.md`.
+> LangGraph active runtime 커널의 테스트 운영 규칙 단일 출처. deepagents는 planned/contract-only 하니스로, 실제 lifecycle wiring 전까지 active runtime으로 보지 않는다. 웹 UI E2E는 `e2e/SSOT.md`.
 > 이 하네스는 **PLAN_01·PLAN_06 + 각 capability(PLAN_03/04/05/05B) Phase 5**의 RED 단계를 정확한 경로로 미리 깐 것이다.
 
 Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference**다. 해당 Phase 2 workstream 착수 시 `awaiting_impl` 스텁으로 materialize하고 이 문서의 매핑에 편입한다. 2026-06-25 기준 현재 selectable RED inventory는 0개이며, 새 RED가 생기면 아래 매핑의 owning PLAN에 편입한다.
@@ -20,6 +20,7 @@ Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference
 | `InjectionPolicy = Literal['allow','sanitize','quarantine','block']` | `OKFSearchResult.injection_policy` typed admission gate | PLAN_31 T0-1 ([T2]·[T4]·[T5]·[T6]·[T7]·[T10]) |
 | `PolicySnapshotRef` 11필드 exact-field parity + `SideEffectJob`·`ReviewJob`에 `policy_snapshot_ref` 존재 | async carrier policy bypass 차단 | PLAN_31 T0-2 ([T1]·[T2]·[T3]·[T6]) |
 | `ToolCallEnvelope.category` Literal에 `'notify'` 포함 | `NotifyPort.send()` syscall boundary 경유 보장 | PLAN_31 T0-3 ([T2]·[T5]·[T6]) |
+| `ModelGatewayPort.embed()` + `EmbeddingResult` | OKF embedding egress도 privacy/provider/budget gateway 경계 경유 | PLAN_27 Task 4 · PLAN_32 |
 | `SubagentRuntimeManifest`·`BudgetLedger`·`FailureEnvelope` 필드 존재 | subagent lifecycle 계약 materialize | PLAN_31 T0-4 ([T3] F1/F4/F5/F6) |
 
 이 테스트들은 `ports.py` 계약 변경 시 **즉시 회귀를 잡는 sentinel**이다. 마커 제거/추가 없이 유지한다.
@@ -125,7 +126,7 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 
 | 마커 | 대상 capability | 성격 | CI 동작 |
 |---|---|---|---|
-| `@pytest.mark.cheap_grader` | MON-02(마진 계산)·PEO-01(근무제약) | code-based 결정론 grader | 머지 게이트 — `pytest -m "cheap_grader"` CI 차단 |
+| `@pytest.mark.cheap_grader` | MON-02(마진 계산)·PEO-01(근무제약) | code-based 결정론 grader | PLAN_11 active tests 생성 후 blocking gate. 현재 CI blocker 아님 |
 | `@pytest.mark.llm_judge` | EXE-01(Vision 신뢰도)·MON-03(지원금 초안 품질) | LLM 판정 필요 grader | preview/prod 환경 전용, CI 머지 비차단 |
 
 `cheap_grader`와 `llm_judge`는 단일 테스트에 중복 부여하지 않는다. code-based 검증이 가능한 항목은 반드시 `cheap_grader`를 우선 적용한다.
@@ -135,9 +136,9 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 | suite | 경로 | `-m` 마커 | CI 머지 차단 | 설명 |
 |---|---|---|---|---|
 | capability suite | `test/evals/capability/` | `-m capability` | 비차단 | "오를 언덕" — 능력 신장 측정. 일관 통과 시 `promote_to_regression()` |
-| regression suite | `test/evals/regression/` | `-m regression` | **차단** | backslide 방지 — 한번 통과한 케이스가 깨지면 머지 불가 |
+| regression suite | `test/evals/regression/` | `-m regression` | PLAN_11 active tests 생성 후 차단 | backslide 방지 — 한번 통과한 케이스가 깨지면 머지 불가 |
 
-`pytest -m regression`은 CI 머지 게이트. `pytest -m capability`는 비차단(리포트 전용).
+`pytest -m regression`은 `test/evals/regression/`에 active non-`awaiting_impl` 테스트가 생긴 뒤 CI 머지 게이트가 된다. `pytest -m capability`는 비차단(리포트 전용).
 
 #### Golden dataset 경로
 
@@ -148,11 +149,15 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 #### 실행 명령 (PLAN_11 착수 후)
 
 ```
-pytest -m regression                   # CI 머지 차단 게이트
+pytest -m regression                   # active regression tests 생성 후 CI 머지 차단 게이트
 pytest -m "capability and not awaiting_impl"   # 능력 측정(비차단)
-pytest -m cheap_grader                 # code-based grader (CI)
+pytest -m cheap_grader                 # active cheap-grader tests 생성 후 CI gate
 pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 ```
+
+### 2.5 정적/보안 스캐너 상태
+
+현재 CI의 blocking Python gate는 `uv lock --check`, `ruff`, `mypy`, `pytest`, `pytest -m security`, `pytest -m readiness`이다. `bandit`, `semgrep`, `vulture`, `pip-audit`, `import-linter`는 아직 dev dependency/config/CI gate로 활성화되어 있지 않으며, 현 시점에서는 수동 감사 도구 후보로만 취급한다. 이 도구들을 차단 gate로 선언하려면 먼저 dev dependency와 설정 파일, false-positive triage 기준, CI step을 같은 PR에서 추가한다.
 
 ## 3. 플랜 → 테스트 매핑
 

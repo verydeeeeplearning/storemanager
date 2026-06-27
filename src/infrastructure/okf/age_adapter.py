@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from psycopg import Connection
 
-from src.domain.interfaces.ports import ModelUsage, OKFSearchResult
+from src.domain.interfaces.ports import InjectionPolicy, ModelUsage, OKFSearchResult
 
 ConnFactory = Callable[[], Connection]
 # bare-list 또는 (vector, ModelUsage) 둘 다 허용 — _embed_vec가 정규화(F-A 측정 seam·하위호환).
@@ -39,6 +39,7 @@ ALLOWED_CYPHER_INTERP = frozenset({"_GRAPH", "set_clause", "ret", "hops", "cols"
 
 # Concept vertex가 보유하는 스칼라 속성(전부 cypher 파라미터로만 set).
 _PROPS = (
+    "public_cid",
     "title",
     "body",
     "type",
@@ -52,10 +53,32 @@ _PROPS = (
     "tenant",
     "workspace",
 )
+_INJECTION_POLICIES = {"allow", "sanitize", "quarantine", "block"}
+
+
+def _injection_policy(raw: Any) -> InjectionPolicy:
+    if raw in _INJECTION_POLICIES:
+        return cast(InjectionPolicy, raw)
+    return "quarantine"
 
 
 def _vec_literal(values: list[float]) -> str:
     return "[" + ",".join(repr(float(v)) for v in values) + "]"
+
+
+def _storage_cid(tenant: str, workspace: str, public_cid: str) -> str:
+    return json.dumps(
+        {"tenant": tenant, "workspace": workspace, "cid": public_cid},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def _candidate_storage_cids(tenant: str, workspace: str, public_cid: str) -> list[str]:
+    tenant_cid = _storage_cid(tenant, workspace, public_cid)
+    if not tenant:
+        return [tenant_cid]
+    return [tenant_cid, _storage_cid("", workspace, public_cid)]
 
 
 def _ag(value: Any) -> Any:
@@ -95,8 +118,12 @@ class AgeOKFAdapter:
         return _vec_literal(vector)
 
     @staticmethod
-    def _prep(conn: Connection) -> None:
+    def _prep(conn: Connection, *, load_age: bool = True) -> None:
         from psycopg.errors import InsufficientPrivilege
+
+        if not load_age:
+            conn.execute("SET search_path = ag_catalog, public")
+            return
 
         try:
             conn.execute("LOAD 'age'")  # superuser writer 경로.
@@ -111,7 +138,7 @@ class AgeOKFAdapter:
         """kp_app reader RLS용 세션 GUC 설정 (9B sec-okf-rls). okf_embeddings 정책이
         current_setting('app.tenant_id')로 self+global을 강제한다. superuser면 RLS 우회라 무효.
         """
-        conn.execute("SELECT set_config('app.tenant_id', %s, false)", (tenant,))
+        conn.execute("SELECT set_config('app.tenant_id', %s, true)", (tenant,))
 
     def ensure_schema(self) -> None:
         """create_graph(okf) + okf_embeddings 테이블 (idempotent). 운영은 kp_migrations."""
@@ -132,8 +159,10 @@ class AgeOKFAdapter:
         """Concept vertex + 임베딩 upsert(ingest 경로). 반환=concept_id."""
         cid = str(concept["concept_id"])
         tenant = scope.tenant_id or ""
+        storage_cid = _storage_cid(tenant, workspace, cid)
         props = {
-            "cid": cid,
+            "cid": storage_cid,
+            "public_cid": cid,
             "title": concept.get("title", ""),
             "body": concept.get("body", ""),
             "type": concept.get("source_type", "manual"),
@@ -156,16 +185,16 @@ class AgeOKFAdapter:
         )
         emb = self._embed_vec(f"{props['title']} {props['body']}")
         with self._connect_writer() as conn:  # upsert(전역/테넌트 corpus 쓰기) = service-role
-            conn.autocommit = True
-            self._prep(conn)
-            conn.execute(cypher, (json.dumps(props),))
-            conn.execute(
-                "INSERT INTO okf_embeddings(cid, tenant, workspace, embedding) "
-                "VALUES (%s, %s, %s, %s::vector) "
-                "ON CONFLICT (cid) DO UPDATE SET embedding = EXCLUDED.embedding, "
-                "tenant = EXCLUDED.tenant, workspace = EXCLUDED.workspace",
-                (cid, tenant, workspace, emb),
-            )
+            with conn.transaction():
+                self._prep(conn)
+                conn.execute(cypher, (json.dumps(props),))
+                conn.execute(
+                    "INSERT INTO okf_embeddings(cid, tenant, workspace, embedding) "
+                    "VALUES (%s, %s, %s, %s::vector) "
+                    "ON CONFLICT (cid) DO UPDATE SET embedding = EXCLUDED.embedding, "
+                    "tenant = EXCLUDED.tenant, workspace = EXCLUDED.workspace",
+                    (storage_cid, tenant, workspace, emb),
+                )
         return cid
 
     def search(
@@ -183,6 +212,7 @@ class AgeOKFAdapter:
         with self._connect() as conn:
             conn.autocommit = True
             self._prep(conn)
+            conn.autocommit = False
             self._scope(conn, tenant)  # kp_app RLS — okf_embeddings self+global 필터
             if qvec is not None:
                 rows = conn.execute(
@@ -216,11 +246,20 @@ class AgeOKFAdapter:
         with self._connect() as conn:
             conn.autocommit = True
             self._prep(conn)
+            conn.autocommit = False
             self._scope(conn, tenant)  # kp_app RLS
-            nodes = self._hydrate(conn, [concept_id], tenant)
-        for node in nodes:
-            if node["cid"] == concept_id and node.get("workspace") == workspace:
-                return node
+            nodes = self._hydrate(
+                conn, _candidate_storage_cids(tenant, workspace, concept_id), tenant
+            )
+        visible = [
+            node
+            for node in nodes
+            if (node.get("public_cid") or node["cid"]) == concept_id
+            and node.get("workspace") == workspace
+        ]
+        visible.sort(key=lambda node: 0 if node.get("tenant") == tenant else 1)
+        if visible:
+            return self._public_node(visible[0])
         return None
 
     def propose_patch(self, concept_id: str, patch: Any, rationale: str) -> str:
@@ -243,13 +282,6 @@ class AgeOKFAdapter:
         의미 종류는 `kind` 속성으로 파라미터 전달. 끝점 미가시면 엣지 미생성(False).
         """
         tenant = scope.tenant_id or ""
-        params = {
-            "src": src_cid,
-            "dst": dst_cid,
-            "tenant": tenant,
-            "ws": workspace,
-            "kind": kind,
-        }
         cypher = (
             f"SELECT * FROM cypher('{_GRAPH}', $$ "
             f"MATCH (a:Concept {{cid: $src}}), (b:Concept {{cid: $dst}}) "
@@ -260,9 +292,26 @@ class AgeOKFAdapter:
             f"RETURN a.cid $$, %s) AS (a agtype)"
         )
         with self._connect_writer() as conn:  # 엣지 생성(write) = service-role
-            conn.autocommit = True
-            self._prep(conn)
-            rows = conn.execute(cypher, (json.dumps(params),)).fetchall()
+            with conn.transaction():
+                self._prep(conn)
+                src_candidates = _candidate_storage_cids(tenant, workspace, src_cid)
+                dst_candidates = _candidate_storage_cids(tenant, workspace, dst_cid)
+                src_storage = self._pick_storage_cid(
+                    self._hydrate(conn, src_candidates, tenant), src_candidates, workspace
+                )
+                dst_storage = self._pick_storage_cid(
+                    self._hydrate(conn, dst_candidates, tenant), dst_candidates, workspace
+                )
+                if src_storage is None or dst_storage is None:
+                    return False
+                params = {
+                    "src": src_storage,
+                    "dst": dst_storage,
+                    "tenant": tenant,
+                    "ws": workspace,
+                    "kind": kind,
+                }
+                rows = conn.execute(cypher, (json.dumps(params),)).fetchall()
         return bool(rows)
 
     def related(
@@ -285,17 +334,24 @@ class AgeOKFAdapter:
         # depth는 정수 클램프 값이라 식별자 위치에 안전 인라인(값은 전부 파라미터).
         cypher = (
             f"SELECT * FROM cypher('{_GRAPH}', $$ "
-            f"MATCH (n:Concept {{cid: $cid}})-[:RELATES*1..{hops}]->(m:Concept) "
+            f"MATCH (n:Concept)-[:RELATES*1..{hops}]->(m:Concept) "
             # 시작 노드 n도 테넌트 가시여야 한다(존재 오라클 차단 — 타테넌트 cid의 관계 노출 방지).
-            f"WHERE (n.tenant = $tenant OR n.tenant = '') "
+            f"WHERE n.cid IN $cids AND (n.tenant = $tenant OR n.tenant = '') "
             f"  AND (m.tenant = $tenant OR m.tenant = '') AND m.workspace = $ws "
-            f"  AND m.cid <> $cid "
+            f"  AND NOT m.cid IN $cids "
             f"RETURN {ret} $$, %s) AS ({', '.join(f'{c} agtype' for c in cols)})"
         )
-        params = json.dumps({"cid": concept_id, "tenant": tenant, "ws": workspace})
+        params = json.dumps(
+            {
+                "cids": _candidate_storage_cids(tenant, workspace, concept_id),
+                "tenant": tenant,
+                "ws": workspace,
+            }
+        )
         with self._connect() as conn:
             conn.autocommit = True
             self._prep(conn)
+            conn.autocommit = False
             self._scope(conn, tenant)  # kp_app RLS
             rows = conn.execute(cypher, (params,)).fetchall()
         seen: dict[str, dict[str, Any]] = {}
@@ -320,22 +376,39 @@ class AgeOKFAdapter:
         return [{col: _ag(val) for col, val in zip(cols, row, strict=True)} for row in rows]
 
     @staticmethod
+    def _pick_storage_cid(
+        nodes: list[dict[str, Any]], candidates: list[str], workspace: str
+    ) -> str | None:
+        available = {node["cid"] for node in nodes if node.get("workspace") == workspace}
+        for cid in candidates:
+            if cid in available:
+                return cid
+        return None
+
+    @staticmethod
+    def _public_node(node: dict[str, Any]) -> dict[str, Any]:
+        public = dict(node)
+        public["cid"] = node.get("public_cid") or node["cid"]
+        return public
+
+    @staticmethod
     def _to_result(node: dict[str, Any], *, score: float) -> OKFSearchResult:
         tenant = node.get("tenant") or None
         body = node.get("body") or ""
+        public_cid = node.get("public_cid") or node["cid"]
         return OKFSearchResult(
-            concept_id=node["cid"],
+            concept_id=public_cid,
             tenant_id=tenant,
             scope="global" if tenant is None else "tenant",
             title=node.get("title") or "",
             snippet=body[:200],
-            citation_ref=node.get("citation_ref") or node["cid"],
+            citation_ref=node.get("citation_ref") or public_cid,
             source_url=node.get("source_url"),
             source_type=node.get("type") or "manual",
             trust_level=node.get("trust_level") or "tenant_admin",
             review_status=node.get("review_status") or "approved",
             sensitivity=node.get("sensitivity") or "internal",
-            injection_policy=node.get("injection_policy") or "sanitize",
+            injection_policy=_injection_policy(node.get("injection_policy")),
             ttl_days=node.get("ttl_days"),
             stale=False,
             score=score,

@@ -32,6 +32,9 @@ _SOURCE_TYPES = {
     "driver_normalized",
     "agent_proposal",
 }
+_INJECTION_POLICIES: frozenset[str] = frozenset(
+    {"allow", "sanitize", "quarantine", "block"}
+)
 _SnippetLen = 160
 
 
@@ -139,7 +142,7 @@ class FsOKFAdapter:
             trust_level=cast(Any, fm.get("trust_level", "curated")),
             review_status=cast(Any, fm.get("review_status", "approved")),
             sensitivity=cast(Any, fm.get("sensitivity", "internal")),
-            injection_policy=cast(InjectionPolicy, fm.get("injection_policy", "allow")),
+            injection_policy=_injection_policy(fm.get("injection_policy")),
             ttl_days=None,
             stale=False,
             score=1.0,
@@ -148,3 +151,9 @@ class FsOKFAdapter:
 
 def _split_tags(raw: str) -> set[str]:
     return {t.strip() for t in raw.split(",") if t.strip()}
+
+
+def _injection_policy(raw: str | None) -> InjectionPolicy:
+    if raw in _INJECTION_POLICIES:
+        return cast(InjectionPolicy, raw)
+    return "quarantine"

@@ -28,7 +28,7 @@
 | 회의 항목 | 계획 위치 | 상태 |
 |---|---|---|
 | MVP 4개 = EXE-01·PEO-01·MON-02·MON-03 | PLAN_00 §7 C2, PLAN_03/05/05B/04 | ✅ 일치 |
-| 오케스트레이션 LangGraph+deepagents | PLAN_01, AGENTS.md | ✅ 일치 |
+| 오케스트레이션 LangGraph active + deepagents planned/contract-only | PLAN_01, AGENTS.md | ✅ 일치 |
 | 관측 LangSmith(trace·eval·모니터링) | PLAN_06 | ✅ 일치 |
 | AI 모델 Claude Sonnet 4.6 | AGENTS.md / SPEC | ✅ 일치 |
 | 지식 OKF + Git 백킹 + K-skill(참고용) | PLAN_01 §OKF | ✅ 일치 |

@@ -35,8 +35,8 @@ def _llm(prompt, system_prompt=None, history_messages=None, **kw):
 
 async def main() -> None:
     assert OPENAI_KEY, "OPENAI_API_KEY 필요"
+    import asyncpg
     from lightrag.llm.openai import openai_embed
-
     from src.infrastructure.composition import build_okf_openai_vision
     from src.infrastructure.okf.raganything_ingest import build_rag_anything
 
@@ -68,8 +68,6 @@ async def main() -> None:
     await rag.finalize_storages()
     print(f"process_document_complete OK — vision_calls={calls['n']}")
 
-    import asyncpg
-
     conn = await asyncpg.connect(KP_DSN)
     try:
         chunks = await conn.fetchval(
@@ -85,7 +83,10 @@ async def main() -> None:
         await conn.close()
     # vision 호출 수 보고(>0이면 표/이미지가 캡션으로 검색가능화됨).
     if calls["n"] == 0:
-        print("WARN: vision 호출 0 — 처리 페이지에 표/이미지 모달이 없었을 수 있음(role_llm_funcs 에러는 0)")
+        print(
+            "WARN: vision 호출 0 — 처리 페이지에 표/이미지 모달이 없었을 수 있음"
+            "(role_llm_funcs 에러는 0)"
+        )
     print("VISION_SMOKE_PASS")
 
 

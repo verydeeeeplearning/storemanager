@@ -83,7 +83,11 @@ class PostgresRunStateStore:
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
-                    "VALUES (%s, %s, 0, %s, %s) RETURNING *",
+                    "VALUES (%s, %s, 0, %s, %s) "
+                    "ON CONFLICT (run_id) DO UPDATE SET "
+                    "updated_at = graph_runs.updated_at "
+                    "WHERE graph_runs.tenant_id = EXCLUDED.tenant_id "
+                    "RETURNING *",
                     (run_id, scope.tenant_id, status.value, capability),
                 )
                 row = cur.fetchone()

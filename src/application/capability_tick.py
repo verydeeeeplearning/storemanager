@@ -39,6 +39,7 @@ from src.domain.interfaces.ports import (
     ToolDecision,
     ToolPolicyGateway,
 )
+from src.domain.services.budget import evaluate_budget, model_usage_to_budget_usage
 
 _Purpose = Literal[
     "manual_check",
@@ -63,6 +64,8 @@ _ToolCategory = Literal[
 # 런타임 검증 집합 — Literal 멤버에서 파생(중복 명시·드리프트 방지).
 _DATA_CLASSES: frozenset[str] = frozenset(get_args(_DataClass))
 _TOOL_CATEGORIES: frozenset[str] = frozenset(get_args(_ToolCategory))
+_DATA_CLASS_RANK = {"public": 0, "internal": 1, "confidential": 2, "restricted": 3}
+_ACTION_RISK_VALUES = {tier.value for tier in ActionRiskTier}
 # 민감 등급 — provider egress 전 redact/block 대상(gateway._decide). transfer 미허용 기본.
 _SENSITIVE_CLASSES: frozenset[str] = frozenset({"confidential", "restricted"})
 
@@ -151,8 +154,16 @@ class CapabilityTickService:
         # privacy 미합성/거부 → 게이트웨이 BLOCK → tool 미도달·act 미실행(egress-0).
         if result is not None and result.decision == ModelDecision.BLOCK:
             return DecideResult(
-                model_result=result, termination_reason=loop.termination_reason, blocked=True
+                model_result=result,
+                termination_reason=TerminationReason.MODEL_BLOCKED,
+                blocked=True,
             )
+        if result is not None:
+            usage_reason = evaluate_budget(
+                ctx.control, model_usage_to_budget_usage(result.usage)
+            )
+            if usage_reason is not None:
+                return DecideResult(model_result=result, termination_reason=usage_reason)
         # budget 소진 등 비정상 종료 → 게이트 미도달.
         if loop.termination_reason is not TerminationReason.COMPLETED:
             return DecideResult(model_result=result, termination_reason=loop.termination_reason)
@@ -161,9 +172,14 @@ class CapabilityTickService:
         if tool_call is None:
             return DecideResult(model_result=result, termination_reason=TerminationReason.COMPLETED)
         decision = self.tool_policy.authorize(tool_call, ctx.policy)
+        reason = (
+            TerminationReason.POLICY_DENIED
+            if decision.kind == "DENY"
+            else TerminationReason.COMPLETED
+        )
         return DecideResult(
             model_result=result,
-            termination_reason=TerminationReason.COMPLETED,
+            termination_reason=reason,
             tool_call=tool_call,
             tool_decision=decision,
         )
@@ -240,10 +256,11 @@ class CapabilityTickService:
     @staticmethod
     def _data_class(ctx: RunContext, observation: Observation) -> _DataClass:
         """sensor 신호(있으면) → capability 분류 → 보수적 confidential 순으로 등급을 정한다."""
+        base = _CAPABILITY_DATA_CLASS.get(ctx.capability, "confidential")
         hint = observation.signals.get("data_class")
-        if hint in _DATA_CLASSES:
+        if hint in _DATA_CLASSES and _DATA_CLASS_RANK[hint] >= _DATA_CLASS_RANK[base]:
             return cast(_DataClass, hint)
-        return _CAPABILITY_DATA_CLASS.get(ctx.capability, "confidential")
+        return base
 
     def _tool_intent(self, ctx: RunContext, observation: Observation) -> ToolCallEnvelope | None:
         """observation.signals가 제안한 tool 의도를 ToolCallEnvelope로 환원(없으면 no-op)."""
@@ -255,7 +272,12 @@ class CapabilityTickService:
         if category_str not in _TOOL_CATEGORIES:  # tier처럼 미지 카테고리는 raise(cast 우회 방지).
             raise InvalidValue(f"알 수 없는 tool category: {category_str}")
         category = cast(_ToolCategory, category_str)
-        tier = ActionRiskTier(signals.get("tier", "R1"))
+        raw_tier = ctx.policy.allowed_tools.get(tool_name)
+        tier = (
+            ActionRiskTier(raw_tier)
+            if raw_tier in _ACTION_RISK_VALUES
+            else ActionRiskTier(signals.get("tier", "R1"))
+        )
         return ToolCallEnvelope(
             tool_call_id=f"tc:{ctx.identity.run_id}",
             identity=ctx.identity,

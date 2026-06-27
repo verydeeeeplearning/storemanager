@@ -7,7 +7,13 @@
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
 from typing import Any
+from urllib.parse import unquote
+
+
+def _has_url_delimiter_or_control(value: str) -> bool:
+    return "?" in value or "#" in value or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
 
 
 class SupabaseStorageAdapter:
@@ -40,7 +46,8 @@ class SupabaseStorageAdapter:
         return headers
 
     def _object_path(self, key: str) -> str:
-        return f"{self._base}/storage/v1/object/{self._bucket}/{key}"
+        safe_key = _normalize_storage_key(key)
+        return f"{self._base}/storage/v1/object/{self._bucket}/{safe_key}"
 
     def ensure_bucket(self, *, public: bool = False) -> None:
         """bucket 생성(idempotent) — 이미 있으면 무시. 운영은 콘솔/마이그레이션 권장."""
@@ -54,18 +61,20 @@ class SupabaseStorageAdapter:
 
     def put(self, key: str, data: bytes, *, content_type: str) -> str:
         """오브젝트 업로드(upsert). 반환=key. tenant prefix 키는 호출자가 부여."""
+        safe_key = _normalize_storage_key(key)
         resp = self._http().post(
-            self._object_path(key),
+            self._object_path(safe_key),
             content=data,
             headers=self._headers({"Content-Type": content_type, "x-upsert": "true"}),
         )
         resp.raise_for_status()
-        return key
+        return safe_key
 
     def signed_url(self, key: str, *, ttl_s: int = 3600) -> str:
         """만료시간 부여 signed URL(절대 URL). 비공개 bucket 공유용."""
+        safe_key = _normalize_storage_key(key)
         resp = self._http().post(
-            f"{self._base}/storage/v1/object/sign/{self._bucket}/{key}",
+            f"{self._base}/storage/v1/object/sign/{self._bucket}/{safe_key}",
             json={"expiresIn": ttl_s},
             headers=self._headers({"Content-Type": "application/json"}),
         )
@@ -75,8 +84,38 @@ class SupabaseStorageAdapter:
 
     def exists(self, key: str) -> bool:
         """오브젝트 존재 여부 — info 엔드포인트 200/404."""
+        safe_key = _normalize_storage_key(key)
         resp = self._http().get(
-            f"{self._base}/storage/v1/object/info/{self._bucket}/{key}",
+            f"{self._base}/storage/v1/object/info/{self._bucket}/{safe_key}",
             headers=self._headers(),
         )
         return resp.status_code == 200
+
+
+def _normalize_storage_key(key: str) -> str:
+    if _has_url_delimiter_or_control(key):
+        raise ValueError("storage key contains URL delimiter or control character")
+    if "\\" in key:
+        raise ValueError("storage key must use POSIX separators")
+    if key.startswith("/"):
+        raise ValueError("storage key must be relative")
+    if any(token in key.lower() for token in ("%2e", "%2f", "%5c")):
+        raise ValueError("storage key contains unsafe encoded path segment")
+    decoded = unquote(key)
+    if _has_url_delimiter_or_control(decoded):
+        raise ValueError("storage key contains URL delimiter or control character")
+    if decoded != key and (
+        "\\" in decoded
+        or decoded.startswith("/")
+        or any(part in {"", ".", ".."} for part in PurePosixPath(decoded).parts)
+    ):
+        raise ValueError("storage key contains unsafe encoded path segment")
+    parts = PurePosixPath(key).parts
+    if len(parts) < 2:
+        raise ValueError("storage key must include a tenant prefix")
+    if any(part in {"", ".", ".."} for part in parts):
+        raise ValueError("storage key contains unsafe path segment")
+    normalized = "/".join(parts)
+    if normalized != key or "//" in key:
+        raise ValueError("storage key must be normalized")
+    return normalized

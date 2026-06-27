@@ -71,8 +71,9 @@ class PostgresRenderedResultStore:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "SELECT result FROM rendered_results WHERE run_id = %(run_id)s",
-                    {"run_id": run_id},
+                    "SELECT result FROM rendered_results "
+                    "WHERE tenant_id = %(tenant_id)s AND run_id = %(run_id)s",
+                    {"tenant_id": scope.tenant_id, "run_id": run_id},
                 )
                 row = cur.fetchone()
         return _from_json(row["result"]) if row is not None else None

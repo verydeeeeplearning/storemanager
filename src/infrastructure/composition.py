@@ -442,6 +442,41 @@ def _list_tenant_ids(admin_factory: Callable[[], Any]) -> list[str]:
         conn.close()  # type: ignore[attr-defined]
 
 
+def _checkpointer_ready(dsn: str | None) -> bool:
+    if not dsn:
+        return False
+    try:
+        from src.infrastructure.runtime.checkpointer import (
+            build_graph_checkpointer,
+            checkpoint_schema_ready,
+        )
+
+        saver = build_graph_checkpointer(dsn, require_durable=True, run_setup=False)
+        try:
+            conn = getattr(saver, "conn", None)
+            return saver.__class__.__name__ != "InMemorySaver" and (
+                conn is not None and checkpoint_schema_ready(conn)
+            )
+        finally:
+            conn = getattr(saver, "conn", None)
+            if conn is not None:
+                conn.close()
+    except Exception as exc:  # noqa: BLE001 -- readiness reports unhealthy, not traceback.
+        _log.warning("checkpointer readiness failed: %s", exc)
+        return False
+
+
+def _admin_tenant_listing_ready() -> bool:
+    admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
+    if not admin_dsn:
+        return False
+    try:
+        return bool(_list_tenant_ids(_conn_factory(admin_dsn)))
+    except Exception as exc:  # noqa: BLE001 -- readiness reports unhealthy, not traceback.
+        _log.warning("admin tenant listing readiness failed: %s", exc)
+        return False
+
+
 def _run_tenants(
     tenant_ids: Sequence[str], run_one: Callable[[str], Any]
 ) -> tuple[list[str], list[str], int, list[str]]:
@@ -472,16 +507,18 @@ def _app_env() -> str:
     return os.environ.get("APP_ENV", "dev")
 
 
+def _is_prod() -> bool:
+    return _app_env() == "prod"
+
+
 def build_tick_auth_secret() -> str | None:
     """POST /tick app-level 인증 시크릿(TICK_SHARED_SECRET) — composition root에서만 env 조회.
 
-    미설정이면 None(dev open). prod인데 미설정이면 경고로 표면화한다(IAM 단일 방어선 — 권장 X).
+    미설정이면 None(dev open). prod인데 미설정이면 fail-closed로 시작을 막는다.
     """
     secret = os.environ.get("TICK_SHARED_SECRET") or None
-    if secret is None and _app_env() == "prod":
-        _log.warning(
-            "APP_ENV=prod인데 TICK_SHARED_SECRET 미설정 — /tick 앱-레벨 인증 비활성(IAM만 의존)"
-        )
+    if secret is None and _is_prod():
+        raise RuntimeError("APP_ENV=prod requires TICK_SHARED_SECRET for /tick")
     return secret
 
 
@@ -500,6 +537,7 @@ def build_tick_runtime(
     driver/dispatcher 미주입 시 Phase A seam(완료-1스텝)·no-op dispatcher. service-role 전역 워커·
     DSN pooler/직결 분리는 실 배포(PLAN_34 §3.6)에서 확정.
     """
+    prod = _is_prod()
     if app_factory is None:
         app_dsn = state_db_dsn()
         if not app_dsn:
@@ -507,7 +545,14 @@ def build_tick_runtime(
         app_factory = _conn_factory(app_dsn)
     if admin_factory is None:
         admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
-        admin_factory = _conn_factory(admin_dsn) if admin_dsn else app_factory
+        if admin_dsn:
+            admin_factory = _conn_factory(admin_dsn)
+        elif prod:
+            raise RuntimeError("APP_ENV=prod requires STOREOS_ADMIN_DSN for /tick")
+        else:
+            admin_factory = app_factory
+    if dispatcher is None and prod:
+        raise RuntimeError("APP_ENV=prod requires a real /tick dispatcher")
 
     drive: Any = driver or _default_graph_driver(app_factory)
     relay: Any = dispatcher or (lambda ref: "ok")
@@ -527,6 +572,7 @@ def build_tick_runtime(
         run_store = PostgresRunStateStore(app_factory)
         outbox = OutboxService(app_factory)
         tenant_ids = _list_tenant_ids(admin_factory)
+        errors: list[str] = []
         if not tenant_ids:
             # F-H: admin DSN 미설정 시 app role(RLS)이 0행을 반환해 자율 루프가 조용히 무효화될 수
             # 있다. 0개를 경보로 표면화(정상적으로 0일 수도 있으나 silent skip은 금지).
@@ -534,7 +580,9 @@ def build_tick_runtime(
                 "tick: 처리할 테넌트 0개 — admin DSN(STOREOS_ADMIN_DSN) 미설정으로 RLS가 "
                 "tenants를 마스킹했는지 확인 필요(또는 미등록)"
             )
-        advanced, completed, dispatched, errors = _run_tenants(
+        if not tenant_ids and prod:
+            errors.append("__tenant_enumeration_empty__")
+        advanced, completed, dispatched, tenant_errors = _run_tenants(
             tenant_ids,
             lambda tid: run_tick(
                 queue=queue,
@@ -546,6 +594,7 @@ def build_tick_runtime(
                 worker_id=worker_id,
             ),
         )
+        errors.extend(tenant_errors)
         return {
             "tenants": len(tenant_ids),
             "advanced": advanced,
@@ -576,9 +625,12 @@ def build_model_gateway() -> object:
 
     key = openai_api_key()
     if not key:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires OPENAI_API_KEY for ModelGateway")
         return StaticModelGateway(provider=_degraded_provider)
     from src.infrastructure.model.openai_provider import make_openai_provider
     from src.infrastructure.model.resilient_provider import make_resilient_provider
+    from src.infrastructure.okf.embedding import make_openai_embedder
 
     model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
     primary = make_openai_provider(api_key=key, model=model)
@@ -586,7 +638,12 @@ def build_model_gateway() -> object:
     fallback = (
         make_openai_provider(api_key=key, model=fallback_model) if fallback_model else None
     )
-    return StaticModelGateway(provider=make_resilient_provider(primary, fallback=fallback))
+    embedding_model = os.environ.get("KP_EMBEDDING_MODEL", "text-embedding-3-small")
+    embed_text = make_openai_embedder(api_key=key, model=embedding_model)
+    return StaticModelGateway(
+        provider=make_resilient_provider(primary, fallback=fallback),
+        embedding_provider=lambda payload: embed_text(str(payload.get("text", ""))),
+    )
 
 
 def _okf_embed_usage_sink(usage: Any) -> None:
@@ -616,7 +673,11 @@ def build_okf_adapter(
         kp_writer_dsn = os.environ.get("KP_DATABASE_URL")
         if not kp_writer_dsn:
             return None
-        kp_reader_dsn = os.environ.get("KP_APP_DATABASE_URL", kp_writer_dsn)
+        kp_reader_dsn = os.environ.get("KP_APP_DATABASE_URL")
+        if not kp_reader_dsn:
+            if _is_prod():
+                raise RuntimeError("APP_ENV=prod requires KP_APP_DATABASE_URL for OKF reader")
+            kp_reader_dsn = kp_writer_dsn
         conn_factory = _conn_factory(kp_reader_dsn)
         if writer_conn_factory is None:
             writer_conn_factory = _conn_factory(kp_writer_dsn)
@@ -624,9 +685,32 @@ def build_okf_adapter(
         key = openai_api_key()
         if not key:
             return None
-        from src.infrastructure.okf.embedding import make_openai_embedder
+        from src.domain.interfaces.ports import PolicySnapshot, TokenBudget
+        from src.infrastructure.okf.embedding import make_gateway_embedder
 
-        embedder = make_openai_embedder(api_key=key)
+        policy = PolicySnapshot(
+            tenant_id="",
+            snapshot_hash="okf-embedding",
+            policy_version="pv1",
+            tool_registry_version="tr1",
+            model_policy_version="mp1",
+            tool_policy_version="tp1",
+            budget_policy_version="bp1",
+            approval_policy_version="ap1",
+            data_classification_policy_ref="dc1",
+            redaction_policy_ref="rd1",
+            trace_policy_ref="trp1",
+            provider_allowlist=("openai",),
+        )
+        budget = TokenBudget(max_input_tokens=8192, max_output_tokens=0, max_cost_krw=10000)
+        embedder = make_gateway_embedder(
+            gateway=cast(Any, build_model_gateway()),
+            policy=policy,
+            budget=budget,
+            identity=_ingest_identity("okf-embedding"),
+            data_class="internal",
+            allowed_provider_transfer=True,
+        )
     return AgeOKFAdapter(
         conn_factory,
         embedder=embedder,
@@ -735,6 +819,10 @@ def _postgres_reachable(dsn: str) -> bool:
 def build_readiness_probe(
     *,
     reachable: Callable[[str], bool] = _postgres_reachable,
+    checkpointer_ready: Callable[[], bool] | None = None,
+    admin_tenant_listing_ready: Callable[[], bool] | None = None,
+    outbox_dispatcher_configured: Callable[[], bool] | None = None,
+    model_gateway_configured: Callable[[], bool] | None = None,
 ) -> Callable[[], Sequence[DependencyStatus]]:
     """api `/readyz`용 probe. State DB가 설정돼 있으면 실제 도달성을 확인한다.
 
@@ -747,6 +835,35 @@ def build_readiness_probe(
         dsn = state_db_dsn()
         if dsn:
             deps.append(DependencyStatus("state_db", reachable(dsn)))
+        elif _is_prod():
+            deps.append(DependencyStatus("state_db", False))
+        if _is_prod():
+            deps.append(
+                DependencyStatus(
+                    "checkpointer",
+                    _checkpointer_ready(dsn) if checkpointer_ready is None
+                    else checkpointer_ready(),
+                )
+            )
+            admin_ready = (
+                _admin_tenant_listing_ready()
+                if admin_tenant_listing_ready is None
+                else admin_tenant_listing_ready()
+            )
+            deps.append(DependencyStatus("admin_tenant_listing", admin_ready))
+            dispatcher_ready = (
+                os.environ.get("TICK_OUTBOX_DISPATCHER", "").lower()
+                in {"http", "kakao", "discord", "real"}
+                if outbox_dispatcher_configured is None
+                else outbox_dispatcher_configured()
+            )
+            deps.append(DependencyStatus("outbox_dispatcher", dispatcher_ready))
+            model_ready = (
+                openai_api_key() is not None
+                if model_gateway_configured is None
+                else model_gateway_configured()
+            )
+            deps.append(DependencyStatus("model_gateway", model_ready))
         return deps
 
     return probe

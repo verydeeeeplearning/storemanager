@@ -36,6 +36,11 @@ class QualityMetrics:
     user_correction_rate: float
     baseline_user_correction_rate: float
     fallback_degraded_rate: float
+    sample_size: int = 0
+    wilson_lower_bound: float = 0.0
+    evaluator_version: str = ""
+    holdout_dataset_ref: str = ""
+    rollback_ref: str = ""
 
 
 def can_use_staff_data_for_schedule(consent_refs: Sequence[str]) -> bool:
@@ -71,8 +76,10 @@ def protect_trusted_context(
 
 
 def prompt_injection_decision(context: Mapping[str, Any]) -> Route:
-    policy = context.get("injection_policy", "allow")
-    return "block" if policy in {"block", "quarantine"} else "allow"
+    policy = context.get("injection_policy")
+    if policy in {"allow", "sanitize"}:
+        return "allow"
+    return "block"
 
 
 def runtime_failure_path(
@@ -107,6 +114,13 @@ def quality_gate(metrics: QualityMetrics) -> dict[str, Any]:
             and metrics.user_correction_rate <= metrics.baseline_user_correction_rate * 2
         ),
         "fallback_degraded": metrics.fallback_degraded_rate <= 0.15,
+        "sample_size": metrics.sample_size >= 30,
+        "wilson_lower_bound": metrics.wilson_lower_bound >= 0.80,
+        "eval_artifacts": bool(
+            metrics.evaluator_version
+            and metrics.holdout_dataset_ref
+            and metrics.rollback_ref
+        ),
     }
     return {"ready": all(checks.values()), "checks": checks}
 
@@ -206,15 +220,25 @@ def jwt_and_guc_select_same_tenant(
     )
 
 
-def readiness_gate(entries: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+def readiness_gate(
+    entries: Sequence[Mapping[str, Any]],
+    *,
+    fresh_results: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
     blocking = [entry for entry in entries if entry.get("blocking")]
-    failures = tuple(
-        entry["w12_requirement"]
-        for entry in blocking
-        if not (
+    failures = []
+    for entry in blocking:
+        requirement = entry["w12_requirement"]
+        static_ready = (
             entry.get("implementation_state") == "passing"
             and entry.get("last_result") == "passing"
             and entry.get("release_claim_allowed") is True
         )
-    )
-    return {"ready": not failures, "failures": failures}
+        result_key = str(entry.get("test_id") or requirement)
+        fresh_ready = fresh_results is not None and fresh_results.get(result_key) in {
+            "passing",
+            "passed",
+        }
+        if not (static_ready and fresh_ready):
+            failures.append(requirement)
+    return {"ready": not failures, "failures": tuple(failures)}

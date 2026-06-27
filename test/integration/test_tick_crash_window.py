@@ -36,6 +36,8 @@ _BUDGET = {
     "max_input_tokens": 200_000,
     "max_output_tokens": 40_000,
     "max_cost_krw": 5_000,
+    "max_no_progress_turns": 3,
+    "max_repeated_tool_calls": 4,
 }
 # notify R1 = EXECUTE_SYNC(외부효과) — 사람 승인 없이 sync 완료하며 outbox 1행을 남긴다.
 _NOTIFY = {"tool_name": "notify_x", "category": "notify", "tier": "R1"}

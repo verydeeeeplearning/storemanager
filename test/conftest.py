@@ -284,6 +284,13 @@ def make_approval(pg_admin: Any) -> Callable[..., str]:
 
     def _make(tenant_id: str, *, idem: str, run_id: str | None = None) -> str:
         appr_id = str(uuid.uuid4())
+        resolved_run_id = run_id or str(uuid.uuid4())
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id, tenant_id, run_version, status) "
+            "VALUES (%s, %s, 0, 'created') "
+            "ON CONFLICT (run_id) DO NOTHING",
+            (resolved_run_id, tenant_id),
+        )
         pg_admin.execute(
             "INSERT INTO approval_requests(id, tenant_id, run_id, tool_call_id, "
             "requester_actor_id, required_role, action_risk_tier, target_kind, target_id, "
@@ -292,7 +299,7 @@ def make_approval(pg_admin: Any) -> Callable[..., str]:
             (
                 appr_id,
                 tenant_id,
-                run_id or str(uuid.uuid4()),
+                resolved_run_id,
                 str(uuid.uuid4()),
                 str(uuid.uuid4()),
                 f"target-{appr_id}",

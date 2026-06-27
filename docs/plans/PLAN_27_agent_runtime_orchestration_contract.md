@@ -6,7 +6,7 @@
 
 **Architecture:** PLAN_26의 Cloud-native AgentOps overlay를 구현 가능한 runtime contract로 내린다. 핵심은 LangGraph graph 노드가 아니라 모든 model/tool/context/worker 경계를 `RuntimeIdentity`, `PolicySnapshot`, durable state machine, schema-level idempotency로 통제하는 것이다.
 
-**Tech Stack:** Markdown SPEC/PLAN, Python Protocol contracts, pytest RED stubs, PostgreSQL/Supabase RLS/DDL, LangGraph/deepagents runtime.
+**Tech Stack:** Markdown SPEC/PLAN, Python Protocol contracts, pytest RED stubs, PostgreSQL/Supabase RLS/DDL, LangGraph active runtime. deepagents is planned/contract-only until lifecycle wiring exists.
 
 ---
 
@@ -752,12 +752,22 @@ class PolicyProviderPort(Protocol):
     def snapshot_for(self, identity: Any) -> PolicySnapshot: ...
 
 
+@dataclass(frozen=True)
+class EmbeddingResult:
+    request_id: str
+    decision: ModelDecision
+    vector: tuple[float, ...] | None
+    usage: ModelUsage
+    reason: str | None = None
+
+
 @runtime_checkable
 class ModelGatewayPort(Protocol):
-    """All LLM/Vision calls, including routing, privacy, redaction, trace/eval, and budget."""
+    """All LLM/Vision/embedding calls, including routing, privacy, redaction, trace/eval, and budget."""
 
     def complete(self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget) -> ModelResult: ...
     def classify(self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget) -> ModelResult: ...
+    def embed(self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget) -> EmbeddingResult: ...
 
 
 @runtime_checkable

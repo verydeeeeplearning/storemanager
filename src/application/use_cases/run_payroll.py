@@ -30,16 +30,34 @@ def _row_to_rate_set(row: Row) -> LaborRateSet:
     )
 
 
+def _is_tenant_override(row: Row, scope: TenantScope) -> bool:
+    tenant_id = row.get("tenant_id")
+    return tenant_id is not None and str(tenant_id) == scope.tenant_id
+
+
+def _is_rate_row_visible_to_scope(row: Row, scope: TenantScope) -> bool:
+    tenant_id = row.get("tenant_id")
+    return tenant_id is None or str(tenant_id) == scope.tenant_id
+
+
 def load_rate_set(
     *, effective_from: str, repo: StateRepository, scope: TenantScope
 ) -> LaborRateSet:
     """법정값 버전 로드. 미존재 시 추정 금지 → InsufficientInputError(사람 적재 요청)."""
     rows = repo.query("labor_rate_set", {"effective_from": effective_from}, scope)
-    if not rows:
+    eligible_rows = [row for row in rows if _is_rate_row_visible_to_scope(row, scope)]
+    if not eligible_rows:
         raise InsufficientInputError(
             f"labor_rate_set 미적재(effective_from={effective_from}) — 법정값 사람 승인 필요"
         )
-    return _row_to_rate_set(rows[0])
+    ordered = sorted(
+        eligible_rows,
+        key=lambda row: (
+            0 if _is_tenant_override(row, scope) else 1,
+            str(row.get("id", "")),
+        ),
+    )
+    return _row_to_rate_set(ordered[0])
 
 
 def _payslip_row(slip: Payslip, tenant_id: str) -> Row:

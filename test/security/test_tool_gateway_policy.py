@@ -29,7 +29,7 @@ _TOOLS = {
 def test_every_tool_call_passes_policy_gateway(tool_name):
     category, tier = _TOOLS[tool_name]
     gw = StaticToolPolicyGateway()
-    policy = make_policy(allowed_tools={t: "v1" for t in _TOOLS})
+    policy = make_policy(allowed_tools={t: _TOOLS[t][1].value for t in _TOOLS})
     call = make_tool_call(tool_name, category=category, tier=tier)
     decision = gw.authorize(call, policy)
     assert decision.kind != "DENY"
@@ -47,7 +47,7 @@ def test_bypass_unregistered_tool_is_denied(tool_name):
 
 def test_missing_schema_is_denied():
     gw = StaticToolPolicyGateway()
-    policy = make_policy(allowed_tools={"state_query": "v1"})
+    policy = make_policy(allowed_tools={"state_query": "R0"})
     call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0,
                           args_schema_ref="")
     assert gw.authorize(call, policy).kind == "DENY"
@@ -56,7 +56,7 @@ def test_missing_schema_is_denied():
 @pytest.mark.readiness
 def test_notify_r3_requires_approval_outbox():
     gw = StaticToolPolicyGateway()
-    policy = make_policy(allowed_tools={"notify_send": "v1"})
+    policy = make_policy(allowed_tools={"notify_send": "R3"})
     call = make_tool_call("notify_send", category="notify", tier=ActionRiskTier.R3)
     decision = gw.authorize(call, policy)
     assert decision.kind == "ENQUEUE_OUTBOX_AFTER_APPROVAL"
@@ -65,11 +65,47 @@ def test_notify_r3_requires_approval_outbox():
 
 def test_gateway_records_result_for_read_tool():
     gw = StaticToolPolicyGateway()
-    policy = make_policy(allowed_tools={"state_query": "v1"})
+    policy = make_policy(allowed_tools={"state_query": "R0"})
     call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0)
     gw.authorize(call, policy)
     gw.record_result(call.tool_call_id, ToolResult(tool_call_id=call.tool_call_id, success=True))
     assert any(a["event"] == "record_result" for a in gw.audit)
+
+
+def test_registry_tier_mismatch_is_denied():
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={"propose_manual": "R2"})
+    downgraded = make_tool_call(
+        "propose_manual", category="propose", tier=ActionRiskTier.R1
+    )
+    assert gw.authorize(downgraded, policy).kind == "DENY"
+
+
+def test_high_risk_tool_cannot_self_downgrade_to_read():
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={"propose_manual": "R2"})
+    downgraded = make_tool_call(
+        "propose_manual", category="read", tier=ActionRiskTier.R2
+    )
+    decision = gw.authorize(downgraded, policy)
+    assert decision.kind == "DENY"
+    assert "category mismatch" in decision.reason
+
+
+def test_invalid_policy_registry_tier_is_denied():
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={"state_query": "v1"})
+    call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0)
+    assert gw.authorize(call, policy).kind == "DENY"
+
+
+def test_allowed_unknown_tool_cannot_self_classify_as_domain_sync():
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={"custom_tool": "R2"})
+    call = make_tool_call("custom_tool", category="domain", tier=ActionRiskTier.R2)
+    decision = gw.authorize(call, policy)
+    assert decision.kind == "DENY"
+    assert "no registered category" in decision.reason
 
 
 def test_record_result_without_authorize_is_rejected():

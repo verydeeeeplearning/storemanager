@@ -16,6 +16,7 @@ import uuid
 import pytest
 from src.application.capability_tick import CapabilityTickService
 from src.application.run_context import RunContextResolver
+from src.domain.entities.core import Actor
 from src.domain.interfaces.ports import Observation
 from src.infrastructure.kernel.approval_reader import PostgresApprovalProcessor
 from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
@@ -44,6 +45,8 @@ _BUDGET = {
     "max_input_tokens": 200_000,
     "max_output_tokens": 40_000,
     "max_cost_krw": 5_000,
+    "max_no_progress_turns": 3,
+    "max_repeated_tool_calls": 4,
 }
 _FALLBACK = FakeSensor(Observation(capability="", summary_ref="noop", signals={}))
 
@@ -131,6 +134,18 @@ def _outbox_count(pg_admin, run_id) -> int:
     ).fetchone()["c"]
 
 
+def _approval_id(pg_admin, run_id) -> str:
+    return str(
+        pg_admin.execute(
+            "SELECT id FROM approval_requests WHERE run_id = %s", (run_id,)
+        ).fetchone()["id"]
+    )
+
+
+def _approver() -> Actor:
+    return Actor(id=str(uuid.uuid4()), role="tenant", tenant_id=DB_TENANT_A)
+
+
 def test_a_read_tick_completes_no_park(_seed, pg_admin, app_conn_factory, scope_a):
     run_id = _seed_run(pg_admin, "exe01")  # read(check_manual_submission)
     counter = {"n": 0}
@@ -168,7 +183,9 @@ def test_b_write_tick_parks_then_resume_acts_once(_seed, pg_admin, app_conn_fact
     assert _outbox_count(pg_admin, run_id) == 0  # 승인 전 side-effect 0
 
     # ── 승인: 원자적 처리(⑤) — approval_requests='approved' + WAITING_APPROVAL→RESUMING ──
-    PostgresApprovalProcessor(app_conn_factory).approve(run_id, scope_a)
+    PostgresApprovalProcessor(app_conn_factory).approve(
+        _approval_id(pg_admin, run_id), scope_a, approver=_approver()
+    )
     assert _status(pg_admin, run_id) == "resuming"
 
     # ── tick 2(새 saver/conn = 프로세스 재시작): durable resume → act 1회 → 완료 ──
@@ -216,5 +233,7 @@ def test_d_default_driver_runs_capability_graph_with_model_call(
     finally:
         saver.conn.close()
     assert counter["n"] >= 1  # capability 그래프 모델콜 발생(OODA placeholder 아님)
-    assert run_id in report.completed  # deny-all → DENY → act 0 → 완료
+    assert run_id in report.completed  # deny-all → DENY → act 0 → terminal
+    assert _termination(pg_admin, run_id) == "policy_denied"
+    assert _status(pg_admin, run_id) == "policy_denied"
     assert _outbox_count(pg_admin, run_id) == 0  # DENY → side-effect 0

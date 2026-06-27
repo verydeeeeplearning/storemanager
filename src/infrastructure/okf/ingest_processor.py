@@ -11,6 +11,7 @@ lightrag는 워커 전용 → lazy import. claim/status는 service-role conn, �
 from __future__ import annotations
 
 import shutil
+import tempfile
 from collections.abc import Callable
 from typing import Any
 
@@ -23,7 +24,9 @@ _CLAIM_SQL = (
     "UPDATE okf_ingest_jobs SET status = 'processing', attempts = attempts + 1, "
     "lease_owner = %s, lease_expires_at = now() + interval '10 min', updated_at = now() "
     "WHERE track_id IN ("
-    "  SELECT track_id FROM okf_ingest_jobs WHERE status = 'pending' "
+    "  SELECT track_id FROM okf_ingest_jobs "
+    "  WHERE status = 'pending' "
+    "     OR (status = 'processing' AND lease_expires_at < now()) "
     "  ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"
     ") RETURNING track_id, tenant_id, doc_id, workspace, storage_key, content_type, "
     "uploader_context"
@@ -77,34 +80,37 @@ async def ingest_text_job(
     llm_model_func: Callable[..., Any],
     embedding_func: Callable[..., Any],
     embedding_dim: int,
-    working_dir: str = "/tmp/okf_ingest_work",
+    working_dir: str | None = None,
 ) -> None:
     """텍스트 문서를 job.workspace로 LightRAG 인입(D12 prepend·D10 격리·D9 cleanup)."""
     from lightrag import LightRAG
     from lightrag.kg.shared_storage import initialize_pipeline_status
     from lightrag.utils import EmbeddingFunc
 
-    from src.infrastructure.okf.raganything_ingest import apply_pg_env
+    from src.infrastructure.okf.raganything_ingest import apply_pg_env, restore_pg_env
 
-    apply_pg_env(kp_dsn)
-    content = _apply_d12(job.get("uploader_context", ""), text)
-    lrag = LightRAG(
-        working_dir=working_dir,
-        workspace=job["workspace"],
-        llm_model_func=_isolated_llm(llm_model_func),
-        embedding_func=EmbeddingFunc(
-            embedding_dim=embedding_dim, max_token_size=8192, func=embedding_func
-        ),
-        kv_storage="PGKVStorage",
-        vector_storage="PGVectorStorage",
-        graph_storage="PGGraphStorage",
-        doc_status_storage="PGDocStatusStorage",
-    )
+    actual_workdir = working_dir or tempfile.mkdtemp(prefix=f"okf_ingest_{job['doc_id']}_")
+    working_dir = actual_workdir
+    previous_env = apply_pg_env(kp_dsn)
     try:
+        content = _apply_d12(job.get("uploader_context", ""), text)
+        lrag = LightRAG(
+            working_dir=actual_workdir,
+            workspace=job["workspace"],
+            llm_model_func=_isolated_llm(llm_model_func),
+            embedding_func=EmbeddingFunc(
+                embedding_dim=embedding_dim, max_token_size=8192, func=embedding_func
+            ),
+            kv_storage="PGKVStorage",
+            vector_storage="PGVectorStorage",
+            graph_storage="PGGraphStorage",
+            doc_status_storage="PGDocStatusStorage",
+        )
         await lrag.initialize_storages()
         await initialize_pipeline_status()
         # 추출 엔티티는 agent_generated로 auto-index(자동 승급 금지, D10/D12).
         await lrag.ainsert(content, ids=[job["doc_id"]], file_paths=[job["storage_key"]])
         await lrag.finalize_storages()
     finally:
+        restore_pg_env(previous_env)
         shutil.rmtree(working_dir, ignore_errors=True)  # D9: ephemeral 산출물 삭제

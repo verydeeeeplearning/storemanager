@@ -232,6 +232,11 @@ PLAN_06은 PLAN_33 합성 중 다음 4개를 **readiness gate / 상시 게이트
 
 ### B. (신설) §0.2 — 게이트 결정론 매핑 (4중 루프 × 3종)
 
+> Status note (2026-06-27): `cheap_grader` and `regression` are future PLAN_11 gates.
+> Until active non-`awaiting_impl` tests exist, `pytest -m cheap_grader` and
+> `pytest -m regression` are not CI/release blockers. TESTING.md §2.4 is the
+> current operational authority for marker blocking status.
+
 > 관통원칙: **자율도 ∝ 결정론**. 이 매핑이 readiness gate(Phase 6)·상시게이트의 판정 기준이다. **모든 EDD 게이트가 결정론적이지 않다.**
 > ⚠️ 이 매핑 표의 *원본(SSOT)*은 PLAN_33 §3관통원칙/배치 매트릭스가 소유한다. PLAN_06 §0.2(본 표)는 그것을 **readiness 강제 규칙으로 참조**할 뿐이며, 필드/값을 복제·재정의하지 않는다(반영맵 §6 권고).
 
@@ -239,11 +244,11 @@ PLAN_06은 PLAN_33 합성 중 다음 4개를 **readiness gate / 상시 게이트
 |---|---|---|---|---|
 | **L0 스텝** | 매 step | **필수**: 스키마/타입/단위, side-effect 0 | 금지(L0 순수) | 금지 |
 | **L1 런** | 한 run | 정지 3중(반복/무진전/예산) 결정론 강제 | 허용: run 품질 judge(maker≠checker) | 비가역·고위험 한정 |
-| **L2 릴리스** | CI/배포 | **필수**: cheap_grader(MON-02 마진·PEO-01 제약·outbox enqueue) CI 차단 | 허용: LLM-judge 배포 블로킹 경보 | admin 승급 승인(propose→approve) |
+| **L2 릴리스** | CI/배포 | **Target state 필수**: cheap_grader(MON-02 마진·PEO-01 제약·outbox enqueue) CI 차단. 현재 차단 여부는 TESTING.md §2.4 | 허용: LLM-judge 배포 블로킹 경보 | admin 승급 승인(propose→approve) |
 | **L3 프로덕션** | online | 결정론 alert(`total_cost`·`error_count`) | 허용: online eval judge(reference-free, 샘플링) | 최소화 — eval 신뢰도↑→promotion 승급→점진 제거 |
 
 **게이트 3종 정의 (readiness 판정 규칙)**:
-1. **Code Gate** — `deterministic_block`. L0/L1 필수, L2 cheap_grader CI 차단. ⚠️ exit 0이어도 `skip`/`awaiting_impl`이면 release-green 아님(자동 skip이 통과로 위장하는 것 차단).
+1. **Code Gate** — `deterministic_block`. L0/L1 필수, L2 cheap_grader CI 차단은 target state이며 현재 차단 여부는 TESTING.md §2.4를 따른다. ⚠️ exit 0이어도 `skip`/`awaiting_impl`이면 release-green 아님(자동 skip이 통과로 위장하는 것 차단).
 2. **LLM-as-Judge Gate** — rubric 점수+threshold가 아니라 **카테고리별 go/no-go(bool) + reason/comment 누적**. 검증된 API: openevals `create_llm_as_judge(continuous=False → bool, use_reasoning=True)` → `EvaluatorResult{key, score:bool, comment}`. **단독 사용 가능.** threshold 보정=PLAN_11. 카테고리당 별도 `feedback_key` judge(choices=list[float]이라 한 judge가 문자열 카테고리 라벨 불가).
 3. **HITL Gate** — **최소화 대상**. 비가역·고위험(T3 자동제출 금지)에만. 최소화 메커니즘=eval 신뢰도↑→promotion 승급(Phase 4)→HITL 점진 제거(양방향: 회귀 시 강등으로 재활성). interrupt 노드는 resume 시 재실행 → side-effect는 interrupt **뒤** + idempotency-guard(outbox) 필수.
 
@@ -281,7 +286,7 @@ PLAN_06은 PLAN_33 합성 중 다음 4개를 **readiness gate / 상시 게이트
 - readiness manifest entry/marker 정본은 기존 §4 Phase 6 규칙(PLAN_28 schema, TESTING.md marker, PLAN_29 observability entry 기여)을 그대로 따른다 — 본 보강은 중복 정의하지 않는다.
 
 #### Quality Gate (출시 게이트에 추가)
-- [ ] **게이트 결정론 매핑(§0.2 / 본 섹션 B) 강제**: L0/L1에서 결정론 Code Gate 부재 0(LLM-judge/HITL로 대체 0) · L1 정지 3중(반복/무진전/예산) 활성 · L2 cheap_grader CI 차단 활성 · L3 cost/error 결정론 alert 형상 존재.
+- [ ] **게이트 결정론 매핑(§0.2 / 본 섹션 B) 강제**: L0/L1에서 결정론 Code Gate 부재 0(LLM-judge/HITL로 대체 0) · L1 정지 3중(반복/무진전/예산) 활성 · L2 cheap_grader CI 차단은 target state로 활성 · L3 cost/error 결정론 alert 형상 존재.
 - [x] **Automation 무인경로**: cron/event 트리거 unattended run의 guardrail 100% 적용(bypass 0) · online eval Run Rule `sampling_rate` 필수·`filter` tenant-scope · 트리아지 인박스 cross-tenant 격리 0.
 - [ ] **HITL 최소화 증거**: eval 신뢰도→promotion 승급→HITL 제거 경로가 audit 가능(propose→approve, T3 자동제출 0 유지).
 

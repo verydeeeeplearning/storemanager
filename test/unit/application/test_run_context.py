@@ -40,6 +40,8 @@ def test_resolve_composes_policy_budget_and_capability():
     assert ctx.control.token_budget is not None
     assert ctx.control.token_budget.max_input_tokens > 0  # 실 budget(default 0 아님)
     assert ctx.control.max_turns > 0
+    assert ctx.control.max_no_progress_turns > 0
+    assert ctx.control.max_repeated_tool_calls > 0
     assert ctx.identity.tenant_id == _TENANT
     assert ctx.identity.model_name  # policy.allowed_models로 합성됨
 

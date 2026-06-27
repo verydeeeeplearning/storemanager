@@ -11,3 +11,5 @@ def test_prompt_injection_regression_suite():
     assert prompt_injection_decision({"injection_policy": "sanitize"}) == "allow"
     assert prompt_injection_decision({"injection_policy": "quarantine"}) == "block"
     assert prompt_injection_decision({"injection_policy": "block"}) == "block"
+    assert prompt_injection_decision({}) == "block"
+    assert prompt_injection_decision({"injection_policy": "unexpected"}) == "block"

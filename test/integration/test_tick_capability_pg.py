@@ -14,6 +14,7 @@ import uuid
 import pytest
 from src.application.capability_tick import CapabilityTickService
 from src.application.run_context import RunContextResolver
+from src.domain.entities.core import Actor
 from src.domain.interfaces.ports import Observation
 from src.infrastructure.kernel.approval_reader import PostgresApprovalProcessor
 from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
@@ -41,6 +42,8 @@ _BUDGET = {
     "max_input_tokens": 200_000,
     "max_output_tokens": 40_000,
     "max_cost_krw": 5_000,
+    "max_no_progress_turns": 3,
+    "max_repeated_tool_calls": 4,
 }
 
 
@@ -102,6 +105,18 @@ def _outbox(pg_admin, run_id) -> int:
     ).fetchone()["c"]
 
 
+def _approval_id(pg_admin, run_id) -> str:
+    return str(
+        pg_admin.execute(
+            "SELECT id FROM approval_requests WHERE run_id = %s", (run_id,)
+        ).fetchone()["id"]
+    )
+
+
+def _approver() -> Actor:
+    return Actor(id=str(uuid.uuid4()), role="tenant", tenant_id=DB_TENANT_A)
+
+
 def test_capability_durable_resume_across_fresh_instances(
     _seed, pg_admin, app_conn_factory, scope_a
 ):
@@ -134,7 +149,9 @@ def test_capability_durable_resume_across_fresh_instances(
     assert _outbox(pg_admin, run_id) == 0
 
     # ── 승인: 원자적 처리(⑤) — approval='approved' + WAITING_APPROVAL→RESUMING ──
-    PostgresApprovalProcessor(app_conn_factory).approve(run_id, scope_a)
+    PostgresApprovalProcessor(app_conn_factory).approve(
+        _approval_id(pg_admin, run_id), scope_a, approver=_approver()
+    )
     assert _status(pg_admin, run_id) == "resuming"
 
     # ── tick N+1(인스턴스 #2, 새 saver/conn): durable resume → act 1회 → 완료 ──
@@ -169,7 +186,9 @@ def test_capability_policy_drift_blocks_execution(_seed, pg_admin, app_conn_fact
 
     # ── 정책 드리프트(H1→H2) + 승인 ──
     provider.snapshot_hash = "H2"
-    PostgresApprovalProcessor(app_conn_factory).approve(run_id, scope_a)
+    PostgresApprovalProcessor(app_conn_factory).approve(
+        _approval_id(pg_admin, run_id), scope_a, approver=_approver()
+    )
 
     # ── tick 2: act가 H2 resolve → pin(H1) 불일치 → 집행 0, terminal policy_drift ──
     saver2 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)

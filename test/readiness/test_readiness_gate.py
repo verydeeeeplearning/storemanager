@@ -24,6 +24,22 @@ def test_production_readiness_gate():
         },
     ]
 
-    assert readiness_gate(entries) == {"ready": True, "failures": ()}
+    assert readiness_gate(entries) == {
+        "ready": False,
+        "failures": ("trace_redaction", "health_liveness_no_dependency"),
+    }
+    assert readiness_gate(
+        entries,
+        fresh_results={
+            "trace_redaction": "passing",
+            "health_liveness_no_dependency": "passing",
+        },
+    ) == {"ready": True, "failures": ()}
     entries[0]["last_result"] = "failed"
-    assert readiness_gate(entries) == {"ready": False, "failures": ("trace_redaction",)}
+    assert readiness_gate(
+        entries,
+        fresh_results={
+            "trace_redaction": "passing",
+            "health_liveness_no_dependency": "passing",
+        },
+    ) == {"ready": False, "failures": ("trace_redaction",)}

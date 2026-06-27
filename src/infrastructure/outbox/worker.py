@@ -9,17 +9,22 @@
 """
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable
 from typing import Any
 
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from src.domain.entities.core import Actor
+from src.domain.value_objects.enums import Role
+
 ConnFactory = Callable[[], Connection]
 # dispatcher(payload_ref) -> raw_response_ref. 실패는 아래 예외로 신호.
-Dispatcher = Callable[[str], str]
+Dispatcher = Callable[..., str]
 
 MAX_ATTEMPTS = 3
+_APPROVER_ROLES = {Role.PLATFORM.value, Role.TENANT.value}
 
 
 class RetryableDispatchError(Exception):
@@ -34,6 +39,31 @@ class ApprovalNotApproved(Exception):
     """approved 상태가 아닌 approval을 enqueue 시도 — 미승인 side-effect 차단."""
 
 
+def _call_dispatcher(dispatcher: Dispatcher, payload_ref: str, idempotency_key: str) -> str:
+    try:
+        sig = inspect.signature(dispatcher)
+    except (TypeError, ValueError):
+        return dispatcher(payload_ref)
+    params = list(sig.parameters.values())
+    accepts_varargs = any(p.kind is inspect.Parameter.VAR_POSITIONAL for p in params)
+    accepts_kwargs = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params)
+    positional = [
+        p
+        for p in params
+        if p.kind in {inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD}
+    ]
+    if accepts_varargs or len(positional) >= 2:
+        return dispatcher(payload_ref, idempotency_key)
+    idempotency_param = sig.parameters.get("idempotency_key")
+    if accepts_kwargs or (
+        idempotency_param is not None
+        and idempotency_param.kind
+        in {inspect.Parameter.KEYWORD_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD}
+    ):
+        return dispatcher(payload_ref, idempotency_key=idempotency_key)
+    return dispatcher(payload_ref)
+
+
 class OutboxService:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
@@ -42,7 +72,7 @@ class OutboxService:
         self,
         *,
         approval_request_id: str,
-        decided_by: str,
+        approver: Actor,
         job_type: str,
         payload_ref: str,
         idempotency_key: str,
@@ -55,19 +85,33 @@ class OutboxService:
         """
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
+            role = str(approver.role)
+            if role not in _APPROVER_ROLES:
+                raise ApprovalNotApproved(f"role {role} cannot approve")
+            if (
+                role != Role.PLATFORM.value
+                and str(approver.tenant_id) != scope.tenant_id
+            ):
+                raise ApprovalNotApproved("approver tenant does not match approval scope")
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "UPDATE approval_requests SET status='approved', decided_at=now(), "
-                    "decided_by=%s WHERE id=%s AND status='pending' RETURNING id",
-                    (decided_by, approval_request_id),
+                    "decided_by=%s WHERE id=%s AND status='pending' "
+                    "AND required_role=%s RETURNING id",
+                    (approver.id, approval_request_id, role),
                 )
                 if cur.fetchone() is None:
                     # pending이 아니었음 — 이미 approved(중복 resume)만 enqueue 허용.
                     cur.execute(
-                        "SELECT status FROM approval_requests WHERE id=%s", (approval_request_id,)
+                        "SELECT status, required_role FROM approval_requests WHERE id=%s",
+                        (approval_request_id,),
                     )
                     cur_row = cur.fetchone()
-                    if cur_row is None or cur_row["status"] != "approved":
+                    if (
+                        cur_row is None
+                        or cur_row["status"] != "approved"
+                        or cur_row["required_role"] != role
+                    ):
                         status = cur_row["status"] if cur_row else "missing"
                         raise ApprovalNotApproved(
                             f"approval {approval_request_id} enqueue 불가 (status={status})"
@@ -106,7 +150,109 @@ class OutboxService:
                 row = cur.fetchone()
                 return str(row["id"]) if row is not None else None
 
-    def dispatch(self, scope: Any, dispatcher: Dispatcher, *, include_failed: bool = False) -> int:
+    def dispatch(
+        self,
+        scope: Any,
+        dispatcher: Dispatcher,
+        *,
+        include_failed: bool = False,
+        worker_id: str = "outbox-worker",
+        lease_seconds: int = 300,
+    ) -> int:
+        """Claim jobs durably before external I/O and pass provider idempotency."""
+        jobs = self._claim_dispatch_jobs(
+            scope,
+            include_failed=include_failed,
+            worker_id=worker_id,
+            lease_seconds=lease_seconds,
+        )
+        dispatched = 0
+        for job in jobs:
+            dispatched += self._dispatch_claimed(job, dispatcher, scope)
+        return dispatched
+
+    def _claim_dispatch_jobs(
+        self,
+        scope: Any,
+        *,
+        include_failed: bool,
+        worker_id: str,
+        lease_seconds: int,
+    ) -> list[dict[str, Any]]:
+        statuses = ["pending", "failed"] if include_failed else ["pending"]
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "UPDATE outbox SET status='leased', attempts=attempts+1, "
+                    "lease_owner=%s, lease_expires_at=now() + make_interval(secs => %s) "
+                    "WHERE id IN ("
+                    "  SELECT id FROM outbox "
+                    "  WHERE status = ANY(%s) "
+                    "     OR (status='leased' AND lease_expires_at < now()) "
+                    "  ORDER BY created_at FOR UPDATE SKIP LOCKED"
+                    ") RETURNING *",
+                    (worker_id, lease_seconds, statuses),
+                )
+                jobs = [dict(row) for row in cur.fetchall()]
+                for job in jobs:
+                    cur.execute(
+                        "INSERT INTO driver_calls(tenant_id, outbox_id, idempotency_key, status) "
+                        "VALUES (%s, %s, %s, 'started') "
+                        "ON CONFLICT (tenant_id, idempotency_key) DO UPDATE SET "
+                        "outbox_id=EXCLUDED.outbox_id, status='started'",
+                        (scope.tenant_id, job["id"], job["idempotency_key"]),
+                    )
+                return jobs
+
+    def _dispatch_claimed(self, job: dict[str, Any], dispatcher: Dispatcher, scope: Any) -> int:
+        try:
+            raw_ref = _call_dispatcher(
+                dispatcher, str(job["payload_ref"]), str(job["idempotency_key"])
+            )
+        except PermanentDispatchError:
+            self._finalize_dispatch(job, scope, status="dead_letter")
+            return 0
+        except RetryableDispatchError:
+            status = "dead_letter" if int(job["attempts"]) >= MAX_ATTEMPTS else "failed"
+            self._finalize_dispatch(job, scope, status=status)
+            return 0
+        return int(self._finalize_dispatch(job, scope, status="dispatched", raw_ref=raw_ref))
+
+    def _finalize_dispatch(
+        self,
+        job: dict[str, Any],
+        scope: Any,
+        *,
+        status: str,
+        raw_ref: str | None = None,
+    ) -> bool:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE outbox SET status=%s, lease_owner=NULL, lease_expires_at=NULL "
+                    "WHERE id=%s AND status='leased' AND lease_owner=%s AND attempts=%s",
+                    (status, job["id"], job["lease_owner"], job["attempts"]),
+                )
+                if cur.rowcount != 1:
+                    return False
+                cur.execute(
+                    "UPDATE driver_calls SET raw_response_ref=%s, normalized_ref=%s, status=%s "
+                    "WHERE tenant_id=%s AND idempotency_key=%s",
+                    (
+                        raw_ref,
+                        f"norm:{raw_ref}" if raw_ref is not None else None,
+                        "ok" if status == "dispatched" else status,
+                        scope.tenant_id,
+                        job["idempotency_key"],
+                    ),
+                )
+                return True
+
+    def _legacy_dispatch(
+        self, scope: Any, dispatcher: Dispatcher, *, include_failed: bool = False
+    ) -> int:
         """pending(+옵션 failed) job을 멱등 dispatch. 성공 수를 반환."""
         statuses = ["pending", "failed"] if include_failed else ["pending"]
         dispatched = 0

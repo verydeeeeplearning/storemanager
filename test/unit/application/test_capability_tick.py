@@ -54,12 +54,38 @@ def test_e_budget_exhausted_blocks_authorize():
     assert decide.tool_decision is None  # 게이트 미도달(budget 종료)
 
 
+def test_model_usage_budget_exhausted_blocks_authorize():
+    ctx = make_run_context(allowed_tools={"okf_search": "R1"})
+    policy = StaticToolPolicyGateway()
+    gw = FakeModelGateway(
+        usage={
+            "input_tokens": 200_000,
+            "output_tokens": 0,
+            "model_name": "gpt-4o-mini",
+            "latency_ms": 0,
+            "estimated_cost_krw": 0,
+        }
+    )
+    svc = _service(
+        sensor=FakeSensor(_obs(tool_name="okf_search", category="read")),
+        gateway=gw,
+        tool_policy=policy,
+    )
+
+    decide = svc.decide(ctx, svc.sense(ctx, object()))
+
+    assert decide.termination_reason == TerminationReason.BUDGET_EXHAUSTED
+    assert decide.tool_decision is None
+    assert policy.audit == []  # measured model usage stops before ToolPolicyGateway.authorize
+
+
 def test_f_model_block_skips_act():
     gw = FakeModelGateway(forced=ModelDecision.BLOCK)
     ctx = make_run_context(allowed_tools={"okf_search": "R1"})
     svc = _service(sensor=FakeSensor(_obs(tool_name="okf_search", category="read")), gateway=gw)
     decide = svc.decide(ctx, svc.sense(ctx, object()))
     assert decide.blocked is True
+    assert decide.termination_reason == TerminationReason.MODEL_BLOCKED
     assert decide.tool_decision is None
     out = FakeOutbox()
     act = svc.act(decide, executor=out)
@@ -73,6 +99,7 @@ def test_b_deny_short_circuits_executor():
         sensor=FakeSensor(_obs(tool_name="okf_search", category="read")), gateway=FakeModelGateway()
     )
     decide = svc.decide(ctx, svc.sense(ctx, object()))
+    assert decide.termination_reason == TerminationReason.POLICY_DENIED
     assert decide.tool_decision.kind == "DENY"
     out = FakeOutbox()
     act = svc.act(decide, executor=out)
@@ -239,3 +266,27 @@ def test_unknown_tool_category_raises_fail_closed():
     )
     with pytest.raises(InvalidValue):
         svc.decide(ctx, svc.sense(ctx, object()))
+
+
+def test_sensor_data_class_hint_cannot_downgrade_capability_default():
+    gw = FakeModelGateway()
+    ctx = make_run_context(capability="peo01", allowed_tools={"okf_search": "R1"})
+    svc = _service(
+        sensor=FakeSensor(_obs(tool_name="okf_search", category="read", data_class="public")),
+        gateway=gw,
+    )
+    svc.decide(ctx, svc.sense(ctx, object()))
+    assert gw.last_request.data_class == "confidential"
+
+
+def test_tool_tier_comes_from_policy_not_sensor_signal():
+    ctx = make_run_context(allowed_tools={"propose_manual": "R2"})
+    svc = _service(
+        sensor=FakeSensor(_obs(tool_name="propose_manual", category="propose", tier="R1")),
+        gateway=FakeModelGateway(),
+    )
+    decide = svc.decide(ctx, svc.sense(ctx, object()))
+    assert decide.tool_call is not None
+    assert decide.tool_call.action_risk_tier.value == "R2"
+    assert decide.tool_decision is not None
+    assert decide.tool_decision.kind == "STAGE_AND_INTERRUPT"

@@ -94,6 +94,8 @@ class TerminationReason(StrEnum):
     BUDGET_EXHAUSTED = "budget_exhausted"
     CANCELLED = "cancelled"
     APPROVAL_REJECTED = "approval_rejected"
+    POLICY_DENIED = "policy_denied"
+    MODEL_BLOCKED = "model_blocked"
     # preview/approve 시점과 execution 시점 정책 스냅샷 불일치로 집행 거부(F-D-4 deferrable ①).
     POLICY_DRIFT = "policy_drift"
     VERSION_UNAVAILABLE = "version_unavailable"
@@ -180,6 +182,8 @@ class RuntimeControlKnobs:
     hitl_checkpoint: str | None = None
     max_subagents: int = 0
     max_tool_calls: int = 0
+    max_no_progress_turns: int = 0
+    max_repeated_tool_calls: int = 0
     max_runtime_ms: int = 0
     max_action_risk_tier: ActionRiskTier = ActionRiskTier.R1
     termination_reason: TerminationReason | None = None
@@ -273,6 +277,10 @@ class ModelRequest:
     raw_payload: Mapping[str, Any] = field(default_factory=dict)
     # PLAN_31 §8.2 [T4-F8]: 프롬프트 캐시 프로파일. Phase 2 활용, 기본 none(현행 동작).
     cache_profile: Literal["full", "prefix_only", "none"] = "none"
+    temperature: float | None = None
+    top_p: float | None = None
+    seed: int | None = None
+    replay_semantics: Literal["semantic", "byte_deterministic"] = "semantic"
 
 
 class ModelDecision(StrEnum):
@@ -308,6 +316,15 @@ class ModelResult:
     request_id: str
     decision: ModelDecision
     output_ref: str | None
+    usage: ModelUsage = field(default_factory=_empty_model_usage)
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class EmbeddingResult:
+    request_id: str
+    decision: ModelDecision
+    vector: tuple[float, ...] | None
     usage: ModelUsage = field(default_factory=_empty_model_usage)
     reason: str | None = None
 
@@ -879,6 +896,12 @@ class ModelGatewayPort(Protocol):
         policy: PolicySnapshot,
         budget: TokenBudget,
     ) -> ModelResult: ...
+    def embed(
+        self,
+        request: ModelRequest,
+        policy: PolicySnapshot,
+        budget: TokenBudget,
+    ) -> EmbeddingResult: ...
 
 
 @runtime_checkable

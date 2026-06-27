@@ -39,6 +39,18 @@ _RECURSION_LIMIT = int(os.environ.get("GRAPH_RECURSION_LIMIT", "50"))
 # EXECUTE_SYNC라도 즉시 sync 실행(외부 발신 없음)이라 outbox에 적재하지 않는다 — 불필요한 dispatch
 # 행을 만들지 않는다. notify(발신)·commit(집행)·propose(승인 후 집행)만 outbox로 비동기 dispatch.
 _OUTBOX_DISPATCH_CATEGORIES: frozenset[str] = frozenset({"notify", "commit", "propose"})
+_CHECKPOINT_SIGNAL_KEYS = frozenset({"tool_name", "category", "tier", "data_class"})
+_MAX_CHECKPOINT_SIGNAL_VALUE_LEN = 128
+
+
+def _checkpoint_safe_signals(signals: dict[str, Any]) -> dict[str, str]:
+    return {
+        key: value
+        for key, value in signals.items()
+        if key in _CHECKPOINT_SIGNAL_KEYS
+        and isinstance(value, str)
+        and len(value) <= _MAX_CHECKPOINT_SIGNAL_VALUE_LEN
+    }
 
 
 class OodaState(TypedDict):
@@ -143,6 +155,7 @@ def build_capability_graph(
     approval_stager: Callable[[str, Any, dict[str, str] | None], str],
     nonce_consumer: Callable[[str, str, Any], bool],
     executor_factory: Callable[[str, Any, dict[str, str] | None], Callable[[], str]],
+    action_exists: Callable[[str, Any, dict[str, str] | None], bool] | None = None,
     checkpointer: Any | None = None,
     sensor_resolver: Callable[[str], Any] | None = None,
 ) -> Any:
@@ -167,7 +180,7 @@ def build_capability_graph(
             "observation": {
                 "capability": obs.capability,
                 "summary_ref": obs.summary_ref,
-                "signals": dict(obs.signals),
+                "signals": _checkpoint_safe_signals(dict(obs.signals)),
             },
             "steps": [*state.get("steps", []), "sense"],
         }
@@ -217,8 +230,14 @@ def build_capability_graph(
         scope = scope_factory(state["tenant_id"])
         # graph_resumes UNIQUE 단일소비(INV-2): True=이번에 소비, False=이미 소비(act 우회).
         consumed_now = nonce_consumer(state["run_id"], state["approval_request_id"], scope)
+        action_done = False
+        if not consumed_now:
+            action_done = (
+                action_exists(state["run_id"], scope, state.get("tool_intent"))
+                if action_exists is not None else False
+            )
         return {
-            "already_consumed": not consumed_now,
+            "already_consumed": action_done,
             "steps": [*state.get("steps", []), "consume_resume"],
         }
 
@@ -328,14 +347,25 @@ class GraphRunDriver:
             "recursion_limit": _RECURSION_LIMIT,  # 무한루프 차단(감사 R6) — 최상위 키
         }
         snapshot = self._graph.get_state(config)
-        if snapshot.next:  # interrupt 대기 중(사람 승인 전)
-            if resume is None:
-                return DriveOutcome(  # 미승인 — durable interrupt 보존, 진행 0
-                    done=False,
-                    event_name="graph.waiting",
-                    termination_reason="waiting_approval",
+        if snapshot.next:
+            error = self._snapshot_task_error(snapshot)
+            if error is not None:
+                return DriveOutcome(
+                    done=True,
+                    event_name="graph.failed",
+                    payload_ref=error,
+                    termination_reason="failed",
                 )
-            payload: Any = Command(resume=resume)
+            if self._snapshot_has_interrupt(snapshot):
+                if resume is None:
+                    return DriveOutcome(  # 미승인 — durable interrupt 보존, 진행 0
+                        done=False,
+                        event_name="graph.waiting",
+                        termination_reason="waiting_approval",
+                    )
+                payload: Any = Command(resume=resume)
+            else:
+                payload = None
         elif snapshot.created_at is not None:
             # INV-1: history는 있는데 next==() → 이미 완료. 재invoke 없이 멱등 종료(re-seed 차단).
             return self._terminal_outcome(snapshot.values)
@@ -346,13 +376,41 @@ class GraphRunDriver:
                 payload["tenant_id"] = tenant_id or ""
         self._graph.invoke(payload, config)
         final = self._graph.get_state(config)
-        if final.next:  # interrupt에서 멈춤 — 사람 승인 대기
+        if final.next:
+            error = self._snapshot_task_error(final)
+            if error is not None:
+                return DriveOutcome(
+                    done=True,
+                    event_name="graph.failed",
+                    payload_ref=error,
+                    termination_reason="failed",
+                )
+            if not self._snapshot_has_interrupt(final):
+                return DriveOutcome(
+                    done=False,
+                    event_name="graph.pending",
+                    termination_reason="running",
+                )
             return DriveOutcome(
                 done=False,
                 event_name="graph.interrupted",
                 termination_reason="waiting_approval",
             )
         return self._terminal_outcome(final.values)
+
+    @staticmethod
+    def _snapshot_has_interrupt(snapshot: Any) -> bool:
+        if getattr(snapshot, "interrupts", ()):
+            return True
+        return any(getattr(task, "interrupts", ()) for task in getattr(snapshot, "tasks", ()))
+
+    @staticmethod
+    def _snapshot_task_error(snapshot: Any) -> str | None:
+        for task in getattr(snapshot, "tasks", ()):
+            error = getattr(task, "error", None)
+            if error is not None:
+                return str(error)
+        return None
 
     @staticmethod
     def _terminal_outcome(values: dict[str, Any]) -> DriveOutcome:
@@ -424,6 +482,19 @@ def build_capability_driver(
 
         return _enqueue
 
+    def action_exists(run_id: str, scope: Any, intent: dict[str, str] | None) -> bool:
+        category = (intent or {}).get("category", "")
+        if category not in _OUTBOX_DISPATCH_CATEGORIES:
+            return True
+        with conn_factory() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT 1 FROM outbox WHERE idempotency_key = %s LIMIT 1",
+                    (f"act:{run_id}",),
+                )
+                return cur.fetchone() is not None
+
     def resume_resolver(run_id: str, scope: Any) -> Any:
         return reader.decision_for_run(run_id, scope)
 
@@ -434,6 +505,7 @@ def build_capability_driver(
         approval_stager=stager,
         nonce_consumer=nonce_consumer,
         executor_factory=executor_factory,
+        action_exists=action_exists,
         checkpointer=checkpointer,
         sensor_resolver=sensor_resolver,
     )

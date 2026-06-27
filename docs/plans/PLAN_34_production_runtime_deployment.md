@@ -82,7 +82,7 @@
         │  api  (Cloud Run, FastAPI async)         │  min=0, Scheduler가 깨움
         │  ┌────────────────────────────────────┐  │
         │  │ HTTP: auth · CRUD · enqueue · SSE   │  │
-        │  ├────────────────────────────────────┤  │      ┌─ LangGraph + deepagents
+        │  ├────────────────────────────────────┤  │      ┌─ LangGraph active + deepagents planned
         │  │ Graph Driver (asyncio)              │──┼─────▶│  ToolPolicyGateway (PLAN_27)
         │  │  · /tick: due/resumable run 구동    │  │      │  ModelGatewayPort  (PLAN_27)
         │  │  · SSE: 사용자 watch 시 스트리밍     │  │      └────────┬──────────

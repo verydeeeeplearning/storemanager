@@ -48,6 +48,22 @@ VisionFunc = Callable[..., Awaitable[str]]
 DataClass = Literal["public", "internal", "confidential", "restricted"]
 
 
+def _coerce_untrusted_messages(messages: Any) -> list[dict[str, Any]]:
+    if not isinstance(messages, list):
+        raise ValueError("vision messages must be a list")
+    out: list[dict[str, Any]] = []
+    for raw in messages:
+        if not isinstance(raw, dict):
+            raise ValueError("vision message must be a mapping")
+        role = str(raw.get("role", "user"))
+        if role in {"system", "assistant"}:
+            raise ValueError("caller-supplied system/assistant vision messages are not allowed")
+        if role not in {"user", "tool"}:
+            raise ValueError(f"unsupported vision message role: {role}")
+        out.append({"role": "user", "content": raw.get("content", "")})
+    return out
+
+
 def build_okf_vision_func(
     gateway: ModelGatewayPort,
     policy: PolicySnapshot,
@@ -126,7 +142,7 @@ def build_okf_vision_func(
                 image_data = base64.b64encode(clean.data).decode("ascii")
             payload["image_data"] = image_data
         if messages is not None:
-            payload["messages"] = messages
+            payload["messages"] = _coerce_untrusted_messages(messages)
         request = _build_request(prompt, system_prompt, payload)
         # D5 브리지: sync gateway를 to_thread로 비블로킹 위임(활성 루프 직접 호출 금지).
         result = await asyncio.to_thread(gateway.complete, request, policy, budget)

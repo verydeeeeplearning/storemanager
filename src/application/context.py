@@ -48,4 +48,5 @@ def ingest_untrusted(state: StoreOSState, payload: dict[str, Any]) -> StoreOSSta
 
 def spawn_subagent(state: StoreOSState) -> StoreOSState:
     """subagent 컨텍스트 — 부모 actor/tenant/identity를 그대로 전파(권한 상승 불가)."""
+    # Contract-only context clone; this does not create a deepagents runtime lifecycle.
     return StoreOSState(actor=state.actor, identity=state.identity, messages=())

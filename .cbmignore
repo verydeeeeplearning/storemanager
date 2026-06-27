@@ -1,0 +1,9 @@
+# Local/generated artifacts that add noise to the code graph.
+.coverage
+.pytest-readiness-review.xml
+outputs/
+*.zip
+*.docx
+*.db
+*.sqlite
+*.sqlite3

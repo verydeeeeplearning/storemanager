@@ -1,13 +1,9 @@
-"""RAG-Anything 인입 배선 — 내장 LightRAG의 PG 4-store(kp-db) 구성 (PLAN_32 §1.2·§2.2 · D2/D3).
+"""RAG-Anything ingestion wiring for LightRAG PostgreSQL stores.
 
-LightRAG는 RAG-Anything에 **편입**돼 있으므로 따로 조립·주입하지 않는다. RAGAnything이 관리하는
-내장 LightRAG에 PG 스토리지 백엔드만 `lightrag_kwargs`로 지정한다 — KV/Vector/Graph(AGE)/
-DocStatus 4스토어를 모두 kp-db(PG16+AGE+pgvector)에 둔다. 테넌트 격리는 LightRAG `workspace`
-(빈값 거부=fail-closed, D3). parser=mineru·backend=pipeline(egress 0, D7), 임베딩=주입(1차 OpenAI).
-
-raganything/lightrag/mineru는 **워커 컨테이너에만** 설치되므로 lazy import(호스트/CI 보호).
-Clean Arch: 외부 의존은 infrastructure 한정. mypy는 ignore_missing_imports로 통과(openai 패턴).
-운영은 Cloud Run Job(별도 컴퓨트, PLAN_34 D34-10).
+The worker container owns the heavy RAG-Anything/LightRAG dependencies, so all
+imports stay lazy. LightRAG reads PostgreSQL settings from process environment;
+this module snapshots and restores those variables around construction so a
+single worker process cannot leak one job's database settings into the next.
 """
 
 from __future__ import annotations
@@ -22,19 +18,37 @@ from src.domain.entities.ingest_artifacts import FurniturePartition
 from src.domain.services.ingest_filter import partition_furniture
 
 _log = logging.getLogger(__name__)
+_PG_ENV_KEYS = (
+    "POSTGRES_HOST",
+    "POSTGRES_PORT",
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "POSTGRES_DATABASE",
+    "AGE_GRAPH_NAME",
+)
 
 
-def apply_pg_env(kp_dsn: str) -> None:
-    """KP_DATABASE_URL → LightRAG가 읽는 POSTGRES_* env로 분해(워커 프로세스 한정).
+def apply_pg_env(kp_dsn: str, *, graph_name: str | None = None) -> dict[str, str | None]:
+    """Apply LightRAG PostgreSQL env vars and return the previous values."""
+    previous = {key: os.environ.get(key) for key in _PG_ENV_KEYS}
+    parsed = urlparse(kp_dsn)
+    os.environ["POSTGRES_HOST"] = parsed.hostname or "localhost"
+    os.environ["POSTGRES_PORT"] = str(parsed.port or 5432)
+    os.environ["POSTGRES_USER"] = parsed.username or "kp"
+    os.environ["POSTGRES_PASSWORD"] = parsed.password or ""
+    os.environ["POSTGRES_DATABASE"] = (parsed.path or "/kp").lstrip("/") or "kp"
+    if graph_name is not None:
+        os.environ["AGE_GRAPH_NAME"] = graph_name
+    return previous
 
-    LightRAG PG 스토리지는 연결을 env(POSTGRES_HOST/PORT/USER/PASSWORD/DATABASE)에서 읽는다.
-    """
-    u = urlparse(kp_dsn)
-    os.environ["POSTGRES_HOST"] = u.hostname or "localhost"
-    os.environ["POSTGRES_PORT"] = str(u.port or 5432)
-    os.environ["POSTGRES_USER"] = u.username or "kp"
-    os.environ["POSTGRES_PASSWORD"] = u.password or ""
-    os.environ["POSTGRES_DATABASE"] = (u.path or "/kp").lstrip("/") or "kp"
+
+def restore_pg_env(previous: dict[str, str | None]) -> None:
+    """Restore a snapshot returned by ``apply_pg_env``."""
+    for key, value in previous.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
 
 
 def build_rag_anything(
@@ -49,36 +63,60 @@ def build_rag_anything(
     graph_name: str = "okf_lightrag",
     max_token_size: int = 8192,
 ) -> Any:
-    """RAGAnything(내장 LightRAG · PG 4-store=kp-db · workspace 격리) 조립.
-
-    workspace 빈값은 거부한다(fail-closed 격리, D3). 모델/임베딩 콜백은 주입(ModelGateway·OpenAI).
-    raganything는 호출 시점 lazy import(워커 전용 의존).
-    """
+    """Build RAGAnything with PG KV/vector/graph/doc-status storage."""
     if not workspace:
-        raise ValueError("workspace required — 빈 workspace는 cross-tenant 위험(fail-closed, D3)")
+        raise ValueError("workspace required: empty workspace risks cross-tenant writes")
 
-    apply_pg_env(kp_dsn)
-    os.environ.setdefault("AGE_GRAPH_NAME", graph_name)
-
-    from lightrag.utils import EmbeddingFunc
-    from raganything import RAGAnything, RAGAnythingConfig
-
-    config = RAGAnythingConfig(working_dir=working_dir, parser="mineru")
-    return RAGAnything(
-        config=config,
+    return _build_rag_anything_with_env(
+        kp_dsn=kp_dsn,
+        workspace=workspace,
+        embedding_dim=embedding_dim,
+        embedding_func=embedding_func,
         llm_model_func=llm_model_func,
+        working_dir=working_dir,
         vision_model_func=vision_model_func,
-        embedding_func=EmbeddingFunc(
-            embedding_dim=embedding_dim, max_token_size=max_token_size, func=embedding_func
-        ),
-        lightrag_kwargs={
-            "workspace": workspace,  # 테넌트 격리(D3)
-            "kv_storage": "PGKVStorage",
-            "vector_storage": "PGVectorStorage",
-            "graph_storage": "PGGraphStorage",  # Apache AGE
-            "doc_status_storage": "PGDocStatusStorage",
-        },
+        graph_name=graph_name,
+        max_token_size=max_token_size,
     )
+
+
+def _build_rag_anything_with_env(
+    *,
+    kp_dsn: str,
+    workspace: str,
+    embedding_dim: int,
+    embedding_func: Callable[..., Any],
+    llm_model_func: Callable[..., Any],
+    working_dir: str,
+    vision_model_func: Callable[..., Any] | None,
+    graph_name: str,
+    max_token_size: int,
+) -> Any:
+    previous = apply_pg_env(kp_dsn, graph_name=graph_name)
+    try:
+        from lightrag.utils import EmbeddingFunc
+        from raganything import RAGAnything, RAGAnythingConfig
+
+        config = RAGAnythingConfig(working_dir=working_dir, parser="mineru")
+        return RAGAnything(
+            config=config,
+            llm_model_func=llm_model_func,
+            vision_model_func=vision_model_func,
+            embedding_func=EmbeddingFunc(
+                embedding_dim=embedding_dim,
+                max_token_size=max_token_size,
+                func=embedding_func,
+            ),
+            lightrag_kwargs={
+                "workspace": workspace,
+                "kv_storage": "PGKVStorage",
+                "vector_storage": "PGVectorStorage",
+                "graph_storage": "PGGraphStorage",
+                "doc_status_storage": "PGDocStatusStorage",
+            },
+        )
+    finally:
+        restore_pg_env(previous)
 
 
 async def ingest_parsed_document(
@@ -89,22 +127,14 @@ async def ingest_parsed_document(
     parse_method: str = "auto",
     **parse_kwargs: Any,
 ) -> FurniturePartition:
-    """parse → L1a furniture 필터 → insert (PLAN_32A L1a 배선).
-
-    process_document_complete의 일괄 parse+insert를 분리해, 색인 **전에** page-furniture
-    (page_number·header·footer 등)를 구조 라벨로 제거한다(노이즈 색인 방지). 제거 라벨 카운트를
-    로그로 남긴다(은닉 금지). egress-0(D7): 신규 외부콜 없음 — parse/insert는 주입된 rag 콜백 경유.
-
-    실측 시그니처(raganything 1.3.1): parse_document(...)->(content_list, parsed_doc_id);
-    insert_content_list(content_list, file_path, ..., doc_id, ...). 두 호출 모두 async.
-    """
+    """Parse a document, drop page furniture, then insert only retained blocks."""
     content_list, parsed_doc_id = await rag.parse_document(
         file_path, parse_method=parse_method, **parse_kwargs
     )
     partition = partition_furniture(content_list)
     if partition.dropped_label_counts:
         _log.info(
-            "L1a furniture 필터: 제거 %d블록 %s (file=%s)",
+            "L1a furniture filter: dropped %d blocks %s (file=%s)",
             len(partition.dropped),
             dict(partition.dropped_label_counts),
             file_path,

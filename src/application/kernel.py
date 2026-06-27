@@ -23,7 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
-from src.domain.errors import ExecutorRequired
+from src.domain.errors import ExecutorRequired, IllegalTransition
 from src.domain.interfaces.ports import (
     PolicySnapshot,
     RuntimeControlKnobs,
@@ -36,6 +36,7 @@ from src.domain.interfaces.ports import (
     ToolResult,
 )
 from src.domain.services.budget import BudgetUsage, evaluate_budget
+from src.domain.services.progress import ProgressSignal, detect_no_progress
 from src.domain.value_objects.run_state import RunStatus
 
 # 무제한 budget + 미종료 agent에 대한 fail-safe 상한(설정 오류 방지).
@@ -51,6 +52,7 @@ class PlannedStep:
     tool: ToolCallEnvelope | None = None
     degradable: bool = False
     tool_elapsed_ms: int = 0
+    progress_fingerprint: str | None = None
 
 
 @dataclass(frozen=True)
@@ -72,9 +74,13 @@ def run_agent_loop(
     `evaluate_budget`으로 검사하고, 초과면 즉시 종료 사유와 함께 반환한다(프롬프트 아님).
     """
     usage = BudgetUsage()
+    progress_history: tuple[ProgressSignal, ...] = ()
     turn = 0
     for _ in range(max_iterations):
         reason = evaluate_budget(knobs, usage)
+        if reason is not None:
+            return LoopResult(termination_reason=reason, usage=usage, turns=turn)
+        reason = _detect_progress_stop(knobs, progress_history)
         if reason is not None:
             return LoopResult(termination_reason=reason, usage=usage, turns=turn)
         step = agent(turn)
@@ -87,7 +93,33 @@ def run_agent_loop(
             delta = delta.plus(BudgetUsage(steps=1))
         usage = usage.plus(delta)
         turn += 1
+        fingerprint = _step_fingerprint(step)
+        if fingerprint is not None:
+            progress_history = progress_history + (
+                ProgressSignal(state_fingerprint=fingerprint, step_index=turn),
+            )
     raise RuntimeError("run_agent_loop이 종료 없이 max_iterations 초과 — budget 미설정 의심")
+
+
+def _detect_progress_stop(
+    knobs: RuntimeControlKnobs, history: tuple[ProgressSignal, ...]
+) -> TerminationReason | None:
+    no_progress_limit = knobs.max_no_progress_turns
+    stalled_limit = knobs.max_repeated_tool_calls
+    if no_progress_limit <= 0 and stalled_limit <= 0:
+        return None
+    return detect_no_progress(
+        history,
+        max_repeats=no_progress_limit if no_progress_limit > 0 else _MAX_ITERATIONS,
+        oscillation_window=stalled_limit if stalled_limit > 0 else _MAX_ITERATIONS,
+    )
+
+
+def _step_fingerprint(step: PlannedStep) -> str | None:
+    """Return a compact state/decision fingerprint for no-progress detection."""
+    if step.progress_fingerprint is None:
+        return None
+    return step.progress_fingerprint
 
 
 # ── KernelOrchestrator: node pipeline + gate 분기 + HITL durable resume ──
@@ -177,10 +209,10 @@ class KernelOrchestrator:
 
         decision = self.tool_policy.authorize(tool_call, policy)
         if decision.kind == "DENY":
-            self._advance(state, RunStatus.FAILED, "policy_denied", scope)
+            self._advance(state, RunStatus.POLICY_DENIED, "policy_denied", scope)
             return KernelOutcome(
                 run_id=run_id,
-                status=RunStatus.FAILED.value,
+                status=RunStatus.POLICY_DENIED.value,
                 checkpoints=tuple(self.store.checkpoints(run_id, scope)),
             )
         if decision.kind in _INTERRUPT_KINDS:
@@ -205,7 +237,12 @@ class KernelOrchestrator:
         resume nonce를 정확히 한 번만 소비(중복 재개 차단). 승인 시에만 side-effect 실행.
         """
         state = self.store.load(run_id, scope)
-        # 멱등 가드: 동일 nonce 재소비는 거부(ResumeAlreadyConsumed) — 상태 검사보다 먼저.
+        if state.status != RunStatus.WAITING_APPROVAL.value:
+            raise IllegalTransition(f"resume requires waiting_approval, got {state.status}")
+        # 승인됐어도 executor 없이는 side-effect를 위조하지 않는다(fail-closed, 감사 app-3).
+        if approved and executor is None:
+            raise ExecutorRequired("승인 resume은 side-effect executor가 필수 (가짜 완료 금지)")
+        # 멱등 가드: 동일 nonce 재소비는 거부(ResumeAlreadyConsumed).
         self.store.consume_resume_nonce(run_id, approval_request_id, resume_nonce, scope)
         if not approved:
             self._advance(state, RunStatus.APPROVAL_REJECTED, "approval_rejected", scope)
@@ -214,9 +251,7 @@ class KernelOrchestrator:
                 status=RunStatus.APPROVAL_REJECTED.value,
                 checkpoints=tuple(self.store.checkpoints(run_id, scope)),
             )
-        # 승인됐어도 executor 없이는 side-effect를 위조하지 않는다(fail-closed, 감사 app-3).
-        if executor is None:
-            raise ExecutorRequired("승인 resume은 side-effect executor가 필수 (가짜 완료 금지)")
+        assert executor is not None
         state = self._advance(state, RunStatus.RESUMING, "resuming", scope)
         side_effect = executor()
         self.store.checkpoint(run_id, "act", side_effect, scope)

@@ -51,6 +51,23 @@ def test_tick_runs_when_runner_configured():
     assert response.json()["completed"] == ["r1"]
 
 
+def test_tick_500_when_runner_reports_errors():
+    report = {
+        "tenants": 2,
+        "advanced": [],
+        "completed": [],
+        "dispatched": 0,
+        "errors": ["tenant-a"],
+    }
+    client = TestClient(create_app(readiness_probe=lambda: [], tick_runner=lambda: report))
+
+    response = client.post("/tick")
+
+    assert response.status_code == 500
+    assert response.json()["status"] == "tick_errors"
+    assert response.json()["errors"] == ["tenant-a"]
+
+
 def test_tick_503_when_draining():
     """SIGTERM drain 중에는 새 tick claim 거부(graceful drain, PLAN_34 §3.5)."""
     client = TestClient(
