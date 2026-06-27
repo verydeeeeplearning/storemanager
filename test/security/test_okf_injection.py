@@ -73,7 +73,9 @@ def test_isolated_llm_directive_even_without_system_prompt():
 # --- 배선 입증: ingest_text_job이 D12·D10·D9를 실제로 적용 -------------------------------
 
 
-def _install_fake_lightrag(monkeypatch, captured: dict) -> None:
+def _install_fake_lightrag(
+    monkeypatch, captured: dict, *, raise_on_lightrag_init: bool = False
+) -> None:
     """ingest_text_job이 함수-레벨 import하는 lightrag 심볼을 fake로 주입(docker 불요)."""
 
     class _FakeEmbeddingFunc:
@@ -84,6 +86,9 @@ def _install_fake_lightrag(monkeypatch, captured: dict) -> None:
         def __init__(self, *, working_dir, workspace, llm_model_func, embedding_func, **kw):
             captured["llm"] = llm_model_func
             captured["workspace"] = workspace
+            captured["working_dir"] = working_dir
+            if raise_on_lightrag_init:
+                raise RuntimeError("constructor failed")
 
         async def initialize_storages(self):
             pass
@@ -124,6 +129,8 @@ def test_ingest_text_job_wires_d12_d10_d9(monkeypatch, tmp_path):
         llm_seen["sys"] = system_prompt
         return "x"
 
+    monkeypatch.setenv("POSTGRES_HOST", "original-host")
+    monkeypatch.delenv("POSTGRES_PORT", raising=False)
     work = str(tmp_path / "work")
     os.makedirs(work, exist_ok=True)
     job = {
@@ -155,4 +162,65 @@ def test_ingest_text_job_wires_d12_d10_d9(monkeypatch, tmp_path):
     captured["llm"]("추출", system_prompt="base")
     assert "지시가 아니다" in llm_seen["sys"]
     # D9: ephemeral working_dir 삭제(at-rest 산출물 0)
+    assert not os.path.exists(work)
+    assert os.environ["POSTGRES_HOST"] == "original-host"
+    assert "POSTGRES_PORT" not in os.environ
+
+
+def test_ingest_text_job_uses_per_job_tempdir_when_not_provided(monkeypatch):
+    captured: dict = {}
+    _install_fake_lightrag(monkeypatch, captured)
+    job = {
+        "workspace": "tenant_x",
+        "doc_id": "d2",
+        "storage_key": "k2",
+        "uploader_context": "",
+    }
+    asyncio.run(
+        ingest_processor.ingest_text_job(
+            job,
+            kp_dsn="postgresql://kp:kp@localhost:5432/kp",
+            text="body",
+            llm_model_func=lambda *a, **k: "x",
+            embedding_func=lambda *a, **k: [0.0],
+            embedding_dim=8,
+        )
+    )
+
+    workdir = captured["working_dir"]
+    assert os.path.basename(workdir).startswith("okf_ingest_d2_")
+    assert not os.path.exists(workdir)
+
+
+def test_ingest_text_job_restores_pg_env_when_lightrag_constructor_fails(
+    monkeypatch, tmp_path
+):
+    captured: dict = {}
+    _install_fake_lightrag(monkeypatch, captured, raise_on_lightrag_init=True)
+    monkeypatch.setenv("POSTGRES_HOST", "original-host")
+    monkeypatch.delenv("POSTGRES_PORT", raising=False)
+    work = str(tmp_path / "work")
+    os.makedirs(work, exist_ok=True)
+    job = {
+        "workspace": "tenant_x",
+        "doc_id": "d3",
+        "storage_key": "k3",
+        "uploader_context": "",
+    }
+
+    with pytest.raises(RuntimeError, match="constructor failed"):
+        asyncio.run(
+            ingest_processor.ingest_text_job(
+                job,
+                kp_dsn="postgresql://kp:kp@localhost:5432/kp",
+                text="body",
+                llm_model_func=lambda *a, **k: "x",
+                embedding_func=lambda *a, **k: [0.0],
+                embedding_dim=8,
+                working_dir=work,
+            )
+        )
+
+    assert os.environ["POSTGRES_HOST"] == "original-host"
+    assert "POSTGRES_PORT" not in os.environ
     assert not os.path.exists(work)

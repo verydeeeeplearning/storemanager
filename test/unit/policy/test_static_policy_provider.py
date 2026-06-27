@@ -22,3 +22,5 @@ def test_budget_caps_have_token_and_turn_limits():
     assert snap.budget_caps["max_turns"] > 0
     assert snap.budget_caps["max_input_tokens"] > 0
     assert snap.budget_caps["max_cost_krw"] > 0
+    assert snap.budget_caps["max_no_progress_turns"] > 0
+    assert snap.budget_caps["max_repeated_tool_calls"] > 0

@@ -33,7 +33,7 @@
 ### 0.2 범위 (In scope)
 
 - Store OS 6-레이어의 런타임 구성
-- Agent Kernel (LangGraph 그래프 + deepagents 하니스)
+- Agent Kernel (LangGraph 그래프 active + deepagents 하니스 planned/contract-only)
 - 전 tool 레지스트리 (read / propose / commit / domain / driver)
 - RBAC·MutabilityTier·write-path 강제 메커니즘
 - OKF Knowledge Plane 스키마 + State Plane(Supabase) 스키마
@@ -70,7 +70,7 @@
                          ┌──────────────────────────┐
                          │  Agent Kernel             │
                          │  LangGraph CompiledGraph  │
-                         │  + deepagents harness     │
+                         │  + deepagents planned     │
                          │  run/step/turn budget     │
                          └───┬───────────────┬──────┘
             read/propose ◀───┘               └───▶ act request
@@ -111,7 +111,7 @@ LangSmith/OTel sink/export behavior is operationalized by [PLAN_29](../plans/PLA
 | 프로세스 | 기술 | 역할 | 동시성 |
 |---|---|---|---|
 | API Gateway | FastAPI (Python) | 인증·세션·role 주입·요청 라우팅 | stateless, 수평 확장 |
-| Agent Kernel | LangGraph + deepagents | durable run 실행, step/turn/budget 제어, HITL pause/resume | 한 session에 여러 run 가능 |
+| Agent Kernel | LangGraph active + deepagents planned | durable run 실행, step/turn/budget 제어, HITL pause/resume | 한 session에 여러 run 가능 |
 | Model Gateway | provider client wrapper | 모든 LLM/Vision 호출의 단일 통제점: routing, token/cost, fallback, prompt/model version, trace/eval hook. LangSmith/OTel export routing은 PLAN_29 운영계약을 따른다 | stateless |
 | ToolPolicyGateway | policy hook + ApprovalGate | 모든 tool call의 단일 통제점: tenant policy, permission, schema, ActionRiskTier, approval, audit | stateless + outbox |
 | Improvement Worker | LangGraph (배치) + LangSmith | 비동기 eval·promotion 제안. Eval dataset privacy와 LangSmith evidence metadata는 PLAN_29/PLAN_11을 따른다 | cron / queue |
@@ -123,7 +123,7 @@ LangSmith/OTel sink/export behavior is operationalized by [PLAN_29](../plans/PLA
 | 레이어 | 컴포넌트 | 책임 |
 |---|---|---|
 | Surfaces | Next.js 웹 대시보드, 모바일 웹(매직링크), RN 앱 · [Phase 2: 카카오 오픈빌더 webhook] | 채널·UI |
-| Kernel | LangGraph graph, deepagents (planning·subagent·VFS·compaction) | 오케스트레이션 |
+| Kernel | LangGraph graph active, deepagents (planning·subagent·VFS·compaction) contract/planned | 오케스트레이션 |
 | Model Gateway | model router, token/cost budget hook, prompt/model registry | 추론 통제·계측 |
 | Tool Gateway | ToolPolicyGateway, ApprovalGate, outbox dispatcher | tool/action 통제 |
 | System services | rule_engine_labor, rule_engine_tax, rbac_service, approval_gate | 보호 영역(privileged) |
@@ -266,7 +266,7 @@ class StoreOSState(TypedDict):
 
     # 대화/계획
     messages: list[Message]
-    todos: list[Todo]            # deepagents write_todos
+    todos: list[Todo]            # planner todos; deepagents write_todos after harness wiring
 
     # 컨텍스트
     okf_context: list[OKFConcept]
@@ -313,7 +313,7 @@ ingress
 |---|---|---|
 | `ingress` | 입력 정규화, 세션 식별, actor/role 주입, tenant 고정 | RBAC 시작점 |
 | `context_load` | OKF 검색 + State 조회, progressive disclosure | `ToolCallEnvelope(category="context")`로 `ToolPolicyGateway` 경유 |
-| `plan` | deepagents planning(write_todos)으로 작업 분해 | |
+| `plan` | application planner가 작업을 분해하고, deepagents wiring 이후 write_todos로 대체/보강 | |
 | `agent_loop` | ReAct tool dispatch 루프 | `max_turns`·`step_budget`·`token_budget` |
 | `policy_gate` | 모든 R0~R4 `ToolCallEnvelope`을 `ToolPolicyGateway`로 검사 | read/context/driver/domain/propose/commit 공통 syscall boundary |
 | `tool_execute` | `EXECUTE_SYNC` 결정만 adapter 실행 | 직접 adapter 호출 금지 |
@@ -324,15 +324,17 @@ ingress
 
 `policy_gate`, `tool_execute`, `approval_interrupt`는 외부 side effect를 직접 실행하지 않는다. R3+ action은 approval 후 outbox/job에서만 실행하고, `idempotency_key`를 반드시 가진다. checkpoint는 model turn, tool request, policy decision, tool result, interrupt, resume, outbox enqueue 전후에 남긴다 (`MUST`).
 
-### 3.3 deepagents 하니스 구성
+### 3.3 deepagents 하니스 구성 (planned/contract-only)
 
-- **planning**: `write_todos`로 다단계 작업 분해 (`SHOULD`).
-- **subagents**: 도메인 격리 작업은 isolated context subagent로 위임 (예: 상권 브리핑 조사). leaf subagent는 write tool 미노출 (`MUST`).
-- **virtual filesystem**: 런타임 작업 메모리. 영속 지식은 OKF/State로 내려쓴다 (VFS를 source of truth로 쓰지 않음).
-- **context management**: 장기 실행 시 history 압축·tool 결과 offload. compaction 임계는 운영값으로 외부화.
-- **HITL**: 승인 지점은 LangGraph `interrupt()`로 구현.
+- **planning**: 현재는 application/kernel 계획 경로가 active이다. deepagents 배선 후 `write_todos`로 대체/보강한다 (`SHOULD`).
+- **subagents**: 현재 `spawn_subagent`는 identity 전파 helper이며 lifecycle runtime이 아니다. 실제 deepagents subagent 도입 시 isolated context, timeout, failure rollup, memory boundary를 manifest와 함께 강제한다 (`MUST`).
+- **virtual filesystem**: deepagents 도입 시 런타임 작업 메모리로만 사용한다. 영속 지식은 OKF/State로 내려쓴다 (VFS를 source of truth로 쓰지 않음).
+- **context management**: 장기 실행 시 history 압축·tool 결과 offload는 deepagents 배선 시 활성화한다. compaction 임계는 운영값으로 외부화.
+- **HITL**: 승인 지점은 현재 LangGraph `interrupt()`로 구현한다.
 
 ### 3.3.1 Subagent/VFS runtime manifest
+
+Status note: this section applies to future deepagents lifecycle subagents. The current `spawn_subagent` helper only clones actor/tenant/identity context and is not a runtime lifecycle creation path.
 
 subagent 생성 시 `SubagentRuntimeManifest`를 기록한다 (`MUST`). leaf subagent의 기본 `max_action_risk_tier`는 `R1`이며, write tool 노출은 parent run의 policy decision과 manifest에 모두 명시된 경우만 허용한다.
 
@@ -614,7 +616,7 @@ Driver tool은 외부 장애를 graph로 전파하지 않고 `DriverError`로 �
 
 ### 5.1 핵심 원칙
 
-권한은 프롬프트가 아니라 tool 레이어에서 강제한다 (deepagents "trust the LLM" 모델 대응) (`MUST`).
+권한은 프롬프트가 아니라 tool 레이어에서 강제한다 (deepagents 도입 시 "trust the LLM" 모델 대응 포함) (`MUST`).
 `ToolPolicyGateway`는 custom business tool에도 적용되는 backend policy hook이며, deepagents `permissions=`에 의존하지 않는다.
 
 ### 5.2 Role 주입
@@ -1176,7 +1178,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 - **Input**: 후보 입지, 소진공 상권 데이터.
 - **Output**: 입지 브리핑(밀도·경쟁점·배후수요·유동인구), 예상 매출 시뮬레이션, 프랜차이즈 전환 로드맵.
 - **Tools**: `location_brief`, `region_api_fetch`.
-- **구현**: 조사형 작업은 deepagents subagent로 위임.
+- **구현**: Phase 1 현재 조사형 작업은 기존 kernel/tool 경로로 처리한다. deepagents subagent 위임은 harness wiring 이후 활성화한다.
 
 ---
 
@@ -1560,7 +1562,7 @@ EXE-01 사진 인증, PEO-01 스케줄, PEO-03 직원 앱은 모두 직원 모�
 | 2 | Operator OS | 멀티테넌트, 앱+웹, **카카오 채널(챗봇+알림톡 심사)**, RBAC 본격화, POS 연동, LangSmith 자동 eval | 검증분 L3 |
 | 3 | Autopilot OS | 다수 프랜차이즈, 정형 루틴 L4, 데이터 자산화 | L4(MutabilityTier≠T0) |
 
-> 백본은 처음부터 LangGraph+deepagents 단일. Phase 1은 단일 테넌트로 시작하되 멀티테넌시 스키마(`tenant_id`·RLS·OKF namespace)는 day-1부터 설계에 포함한다 (전환 비용 최소화).
+> 백본은 LangGraph active runtime을 기준으로 단일화한다. deepagents는 같은 백본 안의 planned harness이며, 실제 lifecycle wiring 전까지 active runtime으로 보지 않는다. Phase 1은 단일 테넌트로 시작하되 멀티테넌시 스키마(`tenant_id`·RLS·OKF namespace)는 day-1부터 설계에 포함한다 (전환 비용 최소화).
 
 ---
 

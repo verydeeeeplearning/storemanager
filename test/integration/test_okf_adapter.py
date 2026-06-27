@@ -54,3 +54,19 @@ def test_okf_adapter_scoped_and_staging_only(tmp_path):
     pw_id = adapter.propose_patch("manual_a", {"title": "새 제목"}, "오타 수정")
     assert pw_id
     assert target.read_text(encoding="utf-8") == before  # 직접 commit 안 됨
+
+
+def test_missing_or_invalid_injection_policy_defaults_quarantine(tmp_path):
+    root = tmp_path / "okf"
+    _write(root / "tenants" / _A / "missing.md", ctype="manual", title="missing", body="x")
+    _write(
+        root / "tenants" / _A / "invalid.md",
+        ctype="manual",
+        title="invalid",
+        body="x",
+        injection_policy="unexpected",
+    )
+    adapter = FsOKFAdapter(root)
+    hits = {r.concept_id: r for r in adapter.search("", None, None, FakeTenantScope(_A))}
+    assert hits["missing"].injection_policy == "quarantine"
+    assert hits["invalid"].injection_policy == "quarantine"

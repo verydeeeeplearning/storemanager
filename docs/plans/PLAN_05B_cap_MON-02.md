@@ -112,6 +112,10 @@ MON-02는 외부 side-effect(outbox 발행, R3/R4 통신, DB 쓰기 이외)가 �
 - 연계 신호가 §7.6 "유기적 동작"의 첫 구체 구현.
 
 #### PLAN_31 반영 — eval rubric 조정 [T8-F7 / T8-F6]
+
+> Status note (2026-06-27): this section describes the PLAN_11 target gate.
+> Until active non-`awaiting_impl` cheap-grader tests exist, `pytest -m cheap_grader`
+> is not a CI blocker; TESTING.md §2.4 owns current marker blocking status.
 MON-02는 LLM을 사용하지 않으므로 공통 6항목 rubric에서 **groundedness·citation 차원을 제거**한다. 마진 계산 정확성은 LLM-judge 불필요 — code-based `@pytest.mark.cheap_grader`로 검증하고 CI 머지 게이트로 편입한다.
 
 | rubric 차원 | MON-02 적용 여부 | 검증 방법 |
@@ -123,7 +127,7 @@ MON-02는 LLM을 사용하지 않으므로 공통 6항목 rubric에서 **grounde
 | citation | ❌ 제거 | LLM 없음 — 해당 없음 |
 | state_change | ✅ | 리포트 아티팩트(MarginReport 객체) 존재 assert |
 
-`pytest -m cheap_grader`를 Phase 3 Quality Gate에 포함. `@pytest.mark.llm_judge` 마커는 MON-02 테스트 파일에 사용하지 않는다.
+Target state에서는 `pytest -m cheap_grader`를 Phase 3 Quality Gate에 포함한다. 현재 차단 여부는 TESTING.md §2.4를 따른다. `@pytest.mark.llm_judge` 마커는 MON-02 테스트 파일에 사용하지 않는다.
 
 ---
 *내 가게 매니저 · PLAN_05B MON-02 · 2026-06-14*

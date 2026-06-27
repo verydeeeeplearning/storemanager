@@ -32,9 +32,7 @@ def _visible(app_factory, tenant: str | None) -> set[str]:
     conn = app_factory()
     if tenant is not None:
         conn.execute("SELECT set_config('app.tenant_id', %s, false)", (tenant,))
-    rows = conn.execute(
-        "SELECT cid FROM okf_embeddings WHERE cid LIKE 'kprls:%'"
-    ).fetchall()
+    rows = conn.execute("SELECT cid FROM okf_embeddings WHERE cid LIKE 'kprls:%'").fetchall()
     conn.close()
     return {r[0] for r in rows}
 
@@ -66,6 +64,23 @@ def test_kp_app_cannot_write_global_row(kp_app_conn_factory):
     conn.close()
 
 
+def test_kp_app_read_role_cannot_mutate_tenant_rows(kp_app_conn_factory, kp_writer_conn_factory):
+    _seed(kp_writer_conn_factory)
+    conn = kp_app_conn_factory()
+    conn.execute("SELECT set_config('app.tenant_id', %s, false)", (_TA,))
+    with pytest.raises(psycopg.errors.Error):
+        conn.execute(
+            "INSERT INTO okf_embeddings(cid, tenant, workspace, embedding) "
+            "VALUES ('kprls:new', %s, 'default', %s::vector)",
+            (_TA, _VEC),
+        )
+    with pytest.raises(psycopg.errors.Error):
+        conn.execute("UPDATE okf_embeddings SET workspace = 'changed' WHERE cid = 'kprls:a'")
+    with pytest.raises(psycopg.errors.Error):
+        conn.execute("DELETE FROM okf_embeddings WHERE cid = 'kprls:a'")
+    conn.close()
+
+
 def test_adapter_search_sets_tenant_guc():
     # 어댑터 read가 set_config('app.tenant_id', tenant)를 호출하는지 스파이(연결 무관·DB 불요).
     from src.infrastructure.okf.age_adapter import AgeOKFAdapter
@@ -88,6 +103,9 @@ def test_adapter_search_sets_tenant_guc():
 
         def __exit__(self, *exc):
             return False
+
+        def transaction(self):
+            return self
 
         def close(self):
             pass

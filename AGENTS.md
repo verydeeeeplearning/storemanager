@@ -14,10 +14,15 @@
 > 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + 루트 `TESTING.md`(Agent Kernel).
 
 ## 프로젝트 개요
-- 제품: **내 가게 매니저 (Store OS)** — LangGraph+deepagents 커널 위의 자영업 운영 OS. 상세: `docs/specs/`, `docs/plans/`.
-- 표면(Phase 1): Next.js 웹 대시보드 + 모바일웹(매직링크). 백엔드: FastAPI + LangGraph + deepagents. 상태: Supabase.
+- 제품: **내 가게 매니저 (Store OS)** — LangGraph active runtime 기반의 자영업 운영 OS. deepagents는 planned/contract-only 하니스이며 실제 lifecycle wiring 전까지 active runtime으로 보지 않는다. 상세: `docs/specs/`, `docs/plans/`.
+- 표면(Phase 1): Next.js 웹 대시보드 + 모바일웹(매직링크). 백엔드: FastAPI + LangGraph active runtime + deepagents planned/contract-only. 상태: Supabase.
 - 패키지매니저: pnpm(웹) / pip(백엔드). 개발 서버: `pnpm dev` (http://localhost:3000)
 - ⚠️ 웹앱(Next.js)은 미구현(기획 단계). 백엔드 커널(`src/`)은 mid-flight다 — 아래 "구현 실행" 참조.
+
+## 코드베이스 Memory MCP
+- `.mcp.json`에 `codebase-memory-mcp`가 등록되어 있다. Codex/Claude 세션 재시작 후 MCP 도구가 보이면, 코드 탐색·영향도 파악·아키텍처 질문에는 `search_graph`/`query_graph`/`trace_path`/`get_architecture`를 우선 사용해 repo graph memory를 조회한다.
+- 현재 로컬 인덱스는 한글/공백 경로 이슈를 피하려고 `C:\Users\aquap\AppData\Local\codebase-memory-mcp\store-os-repo` junction 기준으로 생성했다. 코드 변경이 많으면 `index_repository`를 다시 실행한다.
+- graph memory는 탐색 가속용이다. Store OS 정본은 여전히 `AGENTS.md`·`docs/HARNESS_PROTOCOL.md`·`PLAN_00/25`·해당 PLAN·테스트이며, 공식 API/보안/구현 근거가 필요하면 위 playbook 규칙대로 라이브 공식 docs를 확인한다.
 
 ## 개발 프로토콜 (정본)
 > 백엔드 커널을 구현하는 모든 개발자(사람·Claude Code·Codex)의 **단일 작업 규약**. TDD 사이클·다음 작업 찾기 4단계·Phase 분할·품질 게이트·문서 충돌 위계·Clean Architecture/미러/contract 강제는 아래 정본을 따른다. (다른 개발자가 clone만으로 동일하게 일하도록 repo로 이식한 정본 — 개인 global 설정에 의존하지 않는다.)
@@ -71,7 +76,7 @@
 
 **계층 분담(중요):**
 - `e2e/` (Playwright) = **웹 UI 표면** 센서. PLAN_23 대시보드(Phase 2) 정렬.
-- `test/` (pytest) = LangGraph/deepagents **커널 불변식 + capability 루프**. 플랜의 "E2E"는 여기 `test/e2e/`의 Python 전체-루프 테스트다(Playwright 아님).
+- `test/` (pytest) = LangGraph active runtime **커널 불변식 + capability 루프**와 deepagents planned/contract-only 경계 센서. 플랜의 "E2E"는 여기 `test/e2e/`의 Python 전체-루프 테스트다(Playwright 아님).
 - 권한 강제·cross-tenant 격리·자율성 게이트·룰엔진 결정성은 **프롬프트가 아니라 `test/`가 강제**한다(SPEC §5.1).
 - Hermes Agent는 내부 팀 운영(production 분리)이라 두 하네스의 대상이 아니다.
 

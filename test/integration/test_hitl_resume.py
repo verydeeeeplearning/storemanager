@@ -9,11 +9,11 @@ import uuid
 
 import pytest
 from src.application.kernel import KernelOrchestrator
+from src.domain.errors import ExecutorRequired, IllegalTransition
 from src.domain.interfaces.ports import ActionRiskTier
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
 from src.infrastructure.kernel.run_state_store import (
     PostgresRunStateStore,
-    ResumeAlreadyConsumed,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -55,8 +55,8 @@ def test_hitl_interrupt_then_resume(seed_tenants, make_approval, app_conn_factor
     assert resumed.status == "completed"
     assert resumed.side_effects == ("sent:1",)  # 승인 후에만 side-effect 실행
 
-    # 동일 nonce 재소비(중복 재개)는 거부 — 정확히 한 번만 소비.
-    with pytest.raises(ResumeAlreadyConsumed):
+    # 완료된 run의 중복 resume은 nonce 재소비 전 terminal 상태에서 거부된다.
+    with pytest.raises(IllegalTransition):
         k2.resume(
             run_id=run_id, scope=scope, approved=True,
             approval_request_id=appr, resume_nonce=nonce, executor=lambda: "sent:2",
@@ -86,3 +86,50 @@ def test_hitl_reject_terminates_without_side_effect(
     )
     assert rejected.status == "approval_rejected"
     assert rejected.side_effects == ()
+
+
+def test_approved_resume_without_executor_does_not_consume_nonce(
+    seed_tenants, make_approval, app_conn_factory
+):
+    tenant = seed_tenants["tenant_a"]
+    scope = GucTenantScope(tenant)
+    run_id = str(uuid.uuid4())
+    appr = make_approval(tenant, idem="hitl-missing-exec", run_id=run_id)
+    nonce = "nonce-missing-exec"
+    identity = make_identity(tenant_id=tenant, run_id=run_id)
+    policy = make_policy(tenant_id=tenant, allowed_tools={"propose_manual": "R2"})
+    write_call = make_tool_call(
+        "propose_manual", category="propose", tier=ActionRiskTier.R2, identity=identity
+    )
+    k = KernelOrchestrator(PostgresRunStateStore(app_conn_factory), StaticToolPolicyGateway())
+    k.run(
+        identity=identity,
+        scope=scope,
+        policy=policy,
+        tool_call=write_call,
+        approval_request_id=appr,
+        resume_nonce=nonce,
+        executor=lambda: "must-not-run",
+    )
+
+    with pytest.raises(ExecutorRequired):
+        k.resume(
+            run_id=run_id,
+            scope=scope,
+            approved=True,
+            approval_request_id=appr,
+            resume_nonce=nonce,
+            executor=None,
+        )
+
+    resumed = k.resume(
+        run_id=run_id,
+        scope=scope,
+        approved=True,
+        approval_request_id=appr,
+        resume_nonce=nonce,
+        executor=lambda: "sent:after-validation",
+    )
+
+    assert resumed.status == "completed"
+    assert resumed.side_effects == ("sent:after-validation",)

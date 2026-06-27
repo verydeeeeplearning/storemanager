@@ -4,6 +4,8 @@ InMemorySaver 기반(프로세스 내) — DB 불요. 완결 그래프 구동·H
 /tick driver 콜러블 시그니처를 검증한다.
 """
 
+from types import SimpleNamespace
+
 import pytest
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.graph_driver import (
@@ -99,3 +101,52 @@ def test_call_resolves_resume_decision():
     assert driver(claimed, object()).done is False  # 결정 없음 → interrupt
     decisions["run-r"] = "yes"
     assert driver(claimed, object()).done is True  # 결정 주입 → 완료
+
+
+def test_pending_next_without_interrupt_is_not_treated_as_waiting():
+    class _Graph:
+        def __init__(self):
+            self.payloads = []
+            self._states = [
+                SimpleNamespace(
+                    next=("work",), created_at="ts", values={}, interrupts=(), tasks=()
+                ),
+                SimpleNamespace(
+                    next=(), created_at="ts", values={"termination_reason": "completed"},
+                    interrupts=(), tasks=()
+                ),
+            ]
+
+        def get_state(self, config):
+            return self._states.pop(0)
+
+        def invoke(self, payload, config):
+            self.payloads.append(payload)
+
+    graph = _Graph()
+    out = GraphRunDriver(graph).drive("run-pending")
+
+    assert out.done is True
+    assert out.termination_reason == "completed"
+    assert graph.payloads == [None]
+
+
+def test_pending_task_error_is_failed_not_waiting():
+    class _Graph:
+        def get_state(self, config):
+            return SimpleNamespace(
+                next=("work",),
+                created_at="ts",
+                values={},
+                interrupts=(),
+                tasks=(SimpleNamespace(error=RuntimeError("boom"), interrupts=()),),
+            )
+
+        def invoke(self, payload, config):
+            raise AssertionError("task errors must not be reinvoked as waiting interrupts")
+
+    out = GraphRunDriver(_Graph()).drive("run-error")
+
+    assert out.done is True
+    assert out.event_name == "graph.failed"
+    assert out.termination_reason == "failed"

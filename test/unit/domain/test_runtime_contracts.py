@@ -31,6 +31,7 @@ def test_runtime_contract_names_exist():
         "RunStateStore",
         "Checkpointer",
         "ModelGatewayPort",
+        "EmbeddingResult",
         "AuditSink",
         "ToolPolicyGateway",
         "PolicyProviderPort",
@@ -161,12 +162,20 @@ def test_runtime_value_objects_are_real_types():
         "raw_payload",
         # PLAN_31 §8.2 [T4-F8]: 프롬프트 캐시 프로파일(Phase 2 활용, 기본 none)
         "cache_profile",
+        "temperature",
+        "top_p",
+        "seed",
+        "replay_semantics",
     })
     # cache_profile은 typed Literal admission
     assert set(get_args(get_type_hints(ports.ModelRequest)["cache_profile"])) == {
         "full",
         "prefix_only",
         "none",
+    }
+    assert set(get_args(get_type_hints(ports.ModelRequest)["replay_semantics"])) == {
+        "semantic",
+        "byte_deterministic",
     }
     # purpose Literal — PLAN_32A P2로 okf_ingest 추가(vision/캡션도 gateway 경계 경유). 계약 고정.
     assert set(get_args(get_type_hints(ports.ModelRequest)["purpose"])) == {
@@ -284,6 +293,8 @@ def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
         "hitl_checkpoint",
         "max_subagents",
         "max_tool_calls",
+        "max_no_progress_turns",
+        "max_repeated_tool_calls",
         "max_runtime_ms",
         "max_action_risk_tier",
         "termination_reason",
@@ -319,6 +330,8 @@ def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
         "budget_exhausted",
         "cancelled",
         "approval_rejected",
+        "policy_denied",
+        "model_blocked",
         "policy_drift",  # F-D-4 ①: preview↔execution 정책 드리프트 집행 거부
         "version_unavailable",
         # PLAN_33 (EDD×Loop) 정지 3중 중 무진전/오실레이션 축
@@ -668,6 +681,15 @@ def test_model_usage_typeddict_replaces_placeholder():
     }
     # ModelResult.usage가 ModelUsage로 타이핑됨 (Any placeholder 제거)
     assert get_type_hints(ports.ModelResult)["usage"] is ports.ModelUsage
+    _assert_exact_fields(ports.EmbeddingResult, {
+        "request_id",
+        "decision",
+        "vector",
+        "usage",
+        "reason",
+    })
+    assert get_type_hints(ports.EmbeddingResult)["usage"] is ports.ModelUsage
+    assert hasattr(ports.ModelGatewayPort, "embed")
 
 
 def test_edd_loop_synthesis_contracts_match_plan_33():

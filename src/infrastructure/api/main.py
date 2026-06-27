@@ -137,7 +137,11 @@ def create_app(
         if tick_runner is None:
             response.status_code = 503
             return {"status": "tick_not_configured"}
-        return {"status": "ok", **tick_runner()}
+        result = tick_runner()
+        if result.get("errors"):
+            response.status_code = 500
+            return {**result, "status": "tick_errors"}
+        return {**result, "status": "ok"}
 
     return app
 

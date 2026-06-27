@@ -6,11 +6,21 @@ lazy import·시크릿 env 전용. 모델/차원(D3/D12) 운영 확정은 PLAN_3
 
 from __future__ import annotations
 
+import hashlib
 import os
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
-from src.domain.interfaces.ports import ModelUsage
+from src.domain.interfaces.ports import (
+    ModelDecision,
+    ModelGatewayPort,
+    ModelRequest,
+    ModelUsage,
+    PolicySnapshot,
+    PrivacyDecision,
+    RuntimeIdentity,
+    TokenBudget,
+)
 from src.infrastructure.model.pricing import estimate_cost_krw
 
 # (vector, ModelUsage) — 임베딩 비용 측정 동봉(감사 F-A). 하위호환으로 bare-list 임베더도
@@ -62,5 +72,57 @@ def make_openai_embedder(
             )
         response = _client.embeddings.create(model=model, input=text)
         return list(response.data[0].embedding), _embedding_usage(response, model)
+
+    return embed
+
+
+def make_gateway_embedder(
+    *,
+    gateway: ModelGatewayPort,
+    policy: PolicySnapshot,
+    budget: TokenBudget,
+    identity: RuntimeIdentity,
+    data_class: Literal["public", "internal", "confidential", "restricted"] = "internal",
+    allowed_provider_transfer: bool = True,
+) -> MeasuredEmbedder:
+    """Build an OKF embedder that can only call through ModelGatewayPort.embed."""
+
+    def embed(text: str) -> tuple[list[float], ModelUsage]:
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+        request_id = f"okfemb:{identity.run_id}:{digest}"
+        privacy = PrivacyDecision(
+            decision_id=f"pd:{request_id}",
+            request_id=request_id,
+            purpose="okf_ingest",
+            data_class=data_class,
+            allowed_provider_transfer=allowed_provider_transfer,
+            redaction_profile="okf_embedding",
+            trace_policy="metrics_only",
+            legal_basis="contract",
+            consent_refs=(),
+            policy_version=policy.policy_version,
+        )
+        request = ModelRequest(
+            request_id=request_id,
+            identity=identity,
+            purpose="okf_ingest",
+            data_class=data_class,
+            pii_categories=(),
+            consent_refs=(),
+            legal_basis="contract",
+            redaction_profile="okf_embedding",
+            trace_policy="metrics_only",
+            eval_sampling_policy="none",
+            retention_class="short",
+            provider_allowlist=policy.provider_allowlist,
+            model_policy_version=policy.model_policy_version,
+            prompt_ref="okf:embedding:v1",
+            privacy_decision=privacy,
+            raw_payload={"text": text},
+        )
+        result = gateway.embed(request, policy, budget)
+        if result.decision == ModelDecision.BLOCK or result.vector is None:
+            raise RuntimeError(f"OKF embedding blocked: {result.reason or result.decision}")
+        return list(result.vector), result.usage
 
     return embed

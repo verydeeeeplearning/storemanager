@@ -6,7 +6,6 @@ POS는 Phase 2 stub(파트너 절차/채널 확정 후) — 포트 계약만 유
 """
 from __future__ import annotations
 
-import hashlib
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -50,7 +49,6 @@ class InAppNotifyDriver:
     """인앱 NotifyPort 구현. deliver는 주입(테스트/실제 채널 교체)."""
 
     deliver: Deliver
-    fallback_queue: list[dict[str, Any]] = field(default_factory=list)
     opt_out: set[str] = field(default_factory=set)
     allowed_channels: frozenset[str] = _INAPP_CHANNELS
 
@@ -69,17 +67,9 @@ class InAppNotifyDriver:
             )
         try:
             self.deliver(target, message, channel)
-        except Exception as exc:  # 전달 실패는 fallback으로 격리(유실 방지)
-            # fallback에 원문 message 미저장(PII) — 참조 해시만. detail은 시크릿 마스킹.
-            self.fallback_queue.append(
-                {
-                    "target_id": target_id,
-                    "channel": channel,
-                    "message_ref": hashlib.sha256(repr(message).encode()).hexdigest()[:16],
-                }
-            )
+        except Exception as exc:  # durable retry ref 없이는 성공/queued로 위장하지 않는다.
             return DeliveryResult(
-                status="queued", channel=channel, target_id=target_id, detail=_redact_error(exc)
+                status="failed", channel=channel, target_id=target_id, detail=_redact_error(exc)
             )
         return DeliveryResult(status="delivered", channel=channel, target_id=target_id)
 

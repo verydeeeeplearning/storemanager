@@ -37,6 +37,11 @@ def test_citation_or_user_correction_regression_blocks_deploy():
         user_correction_rate=0.05,
         baseline_user_correction_rate=0.05,
         fallback_degraded_rate=0.01,
+        sample_size=100,
+        wilson_lower_bound=0.84,
+        evaluator_version="eval-v1",
+        holdout_dataset_ref="holdout:v1",
+        rollback_ref="rollback:v1",
     ))
 
     assert failed["ready"] is False

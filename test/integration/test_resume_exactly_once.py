@@ -28,9 +28,11 @@ def _count_resumes(conn_factory, scope, run_id) -> int:
 def test_stage_idempotent_and_nonce_consumes_exactly_once(seed_tenants, app_conn_factory):
     scope = GucTenantScope(seed_tenants["tenant_a"])
     stager = PostgresApprovalStager(app_conn_factory)
-    consumer = PostgresResumeNonceConsumer(PostgresRunStateStore(app_conn_factory))
+    store = PostgresRunStateStore(app_conn_factory)
+    consumer = PostgresResumeNonceConsumer(store)
     run_id = str(uuid.uuid4())
     intent = {"tool_name": "propose_x", "category": "propose", "tier": "R2"}
+    store.create(run_id, scope)
 
     aid1 = stager(run_id, scope, intent)
     aid2 = stager(run_id, scope, intent)
@@ -45,6 +47,8 @@ def test_unstaged_tier_is_clamped_to_valid_approval_tier(seed_tenants, app_conn_
     # interrupt-kind인데 tier가 R1(승인테이블 CHECK 위반)이면 R2로 클램프돼 INSERT 성공.
     scope = GucTenantScope(seed_tenants["tenant_a"])
     stager = PostgresApprovalStager(app_conn_factory)
+    store = PostgresRunStateStore(app_conn_factory)
     run_id = str(uuid.uuid4())
+    store.create(run_id, scope)
     aid = stager(run_id, scope, {"tool_name": "propose_x", "tier": "R1"})
     assert aid  # CHECK 위반 없이 생성됨

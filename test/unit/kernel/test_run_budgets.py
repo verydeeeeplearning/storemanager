@@ -30,6 +30,49 @@ def test_max_turns_and_step_budget_stop_agent_loop():
     assert r2.usage.steps == 2
 
 
+def test_repeated_step_fingerprint_stops_as_no_progress():
+    result = run_agent_loop(
+        RuntimeControlKnobs(max_no_progress_turns=3),
+        agent=lambda turn: PlannedStep(kind="model_turn", progress_fingerprint="same"),
+    )
+    assert result.termination_reason is TerminationReason.NO_PROGRESS
+    assert result.turns == 3
+
+
+def test_alternating_step_fingerprint_stops_as_stalled():
+    result = run_agent_loop(
+        RuntimeControlKnobs(max_repeated_tool_calls=4),
+        agent=lambda turn: PlannedStep(
+            kind="model_turn",
+            progress_fingerprint="A" if turn % 2 == 0 else "B",
+        ),
+    )
+    assert result.termination_reason is TerminationReason.STALLED
+    assert result.turns == 4
+
+
+def test_default_progress_detection_is_disabled_without_knobs():
+    def agent(turn: int) -> PlannedStep:
+        if turn == 4:
+            return PlannedStep(kind="finish")
+        return PlannedStep(kind="model_turn", progress_fingerprint="same")
+
+    result = run_agent_loop(RuntimeControlKnobs(), agent=agent)
+    assert result.termination_reason is TerminationReason.COMPLETED
+    assert result.turns == 4
+
+
+def test_progress_fingerprint_allows_eventual_completion():
+    def agent(turn: int) -> PlannedStep:
+        if turn == 4:
+            return PlannedStep(kind="finish")
+        return PlannedStep(kind="model_turn", progress_fingerprint=f"step:{turn}")
+
+    result = run_agent_loop(RuntimeControlKnobs(), agent=agent)
+    assert result.termination_reason is TerminationReason.COMPLETED
+    assert result.turns == 4
+
+
 def test_token_budget_and_wall_clock_timeout_record_termination_reason():
     # 토큰 예산 소진 → BUDGET_EXHAUSTED, 소비량 기록.
     knobs = RuntimeControlKnobs(

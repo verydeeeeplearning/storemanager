@@ -3,6 +3,7 @@
 import pytest
 from src.domain.interfaces.ports import ModelUsage, ObservabilityEnvelope, TokenBudget
 from src.domain.services.observability import build_cost_budget_evidence
+from src.infrastructure.model.pricing import estimate_cost_krw
 
 pytestmark = [pytest.mark.readiness]
 
@@ -78,6 +79,10 @@ def test_token_budget_debits_parent_and_child_runs():
         ),
         usage_by_run,
         envelopes_by_run=envelopes_by_run,
+        cost_estimator=lambda model, _input, _output: {
+            "claude": 150,
+            "claude-haiku": 225,
+        }[model],
     )
 
     assert evidence["input_tokens"] == 350
@@ -125,5 +130,44 @@ def test_token_budget_debits_parent_and_child_runs():
             "output_tokens": 60,
             "total_cost_krw": 225,
             "budget_cap_krw": 300,
+        },
+    )
+
+
+def test_cost_budget_aggregates_small_calls_by_model_before_rounding():
+    usage_by_run = {
+        f"run-{i}": ModelUsage(
+            input_tokens=40,
+            output_tokens=40,
+            model_name="gpt-4o-mini",
+            latency_ms=10,
+            estimated_cost_krw=0,
+        )
+        for i in range(50)
+    }
+    envelopes_by_run = {
+        run_id: _envelope(run_id, "tenant-1", "manual_check")
+        for run_id in usage_by_run
+    }
+
+    evidence = build_cost_budget_evidence(
+        TokenBudget(max_input_tokens=10_000, max_output_tokens=10_000, max_cost_krw=1),
+        usage_by_run,
+        envelopes_by_run=envelopes_by_run,
+        cost_estimator=estimate_cost_krw,
+    )
+
+    assert evidence["cost_aggregation"] == "tokens_by_model"
+    assert evidence["total_cost_krw"] > 0
+    assert evidence["within_budget"] is False
+    assert sum(row["total_cost_krw"] for row in evidence["dimension_rows"]) == evidence[
+        "total_cost_krw"
+    ]
+    assert evidence["by_model"] == (
+        {
+            "model": "gpt-4o-mini",
+            "input_tokens": 2000,
+            "output_tokens": 2000,
+            "total_cost_krw": evidence["total_cost_krw"],
         },
     )

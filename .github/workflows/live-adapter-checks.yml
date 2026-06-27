@@ -1,0 +1,50 @@
+name: Live Adapter Checks
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 20 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  live-adapters:
+    runs-on: ubuntu-latest
+    environment: live-adapter-checks
+    timeout-minutes: 30
+    env:
+      LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+      LANGSMITH_TRACING: "true"
+      APP_ENV: "prod"
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      KP_DATABASE_URL: ${{ secrets.KP_DATABASE_URL }}
+      KP_APP_DATABASE_URL: ${{ secrets.KP_APP_DATABASE_URL }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      LAW_OC: ${{ secrets.LAW_OC }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies from lockfile
+        run: uv sync --frozen --all-extras --dev
+      - name: Require live adapter secrets
+        shell: bash
+        run: |
+          missing=0
+          for name in LANGSMITH_API_KEY SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY KP_DATABASE_URL KP_APP_DATABASE_URL OPENAI_API_KEY LAW_OC; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is required for live adapter checks"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Run env-gated live adapter checks
+        run: >
+          uv run pytest
+          test/integration/test_langsmith_live.py
+          test/integration/test_supabase_storage.py::test_supabase_storage_live_roundtrip
+          test/integration/test_corpus_ingest_live.py
+          -q

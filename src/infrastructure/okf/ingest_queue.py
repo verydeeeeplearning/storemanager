@@ -56,6 +56,10 @@ class PostgresKnowledgeIngestion:
 
     def enqueue(self, ref: DocumentRef, *, idempotency_key: str) -> str:
         """인입 잡 적재(pending). 같은 (tenant, idempotency_key)면 기존 track_id 반환(멱등)."""
+        if ref.scope == "global":
+            raise ValueError("global OKF ingest requires explicit platform-admin path")
+        if not ref.tenant_id:
+            raise ValueError("tenant_id required for tenant OKF ingest")
         workspace = workspace_for(ref)
         track_id = str(uuid4())
         values = (

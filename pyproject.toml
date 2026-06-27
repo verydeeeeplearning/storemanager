@@ -28,6 +28,14 @@ agents = [
     "deepagents>=0.6.11,<0.7",  # subagent 하니스(planner/critic 등) — PLAN_27 T6 (현재 미사용)
 ]
 
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "httpx>=0.27",
+]
+
 [tool.uv]
 package = false   # 가상 프로젝트(deps만 잠금). 코드는 컨테이너에서 COPY + cwd 경로로 import.
 
@@ -47,10 +55,10 @@ markers = [
     "e2e_loop: capability 전체 운영 루프 (Sense→Orient→Decide→Act→Learn)",
     "readiness: 출시 게이트 (SPEC §18, PLAN_06 Phase 6)",
     # PLAN_33 EDD×Loop — 게이트 종류·eval suite 분리 (test/evals/)
-    "cheap_grader: 결정론 code-based grader (CI 차단, PLAN_33 P1)",
+    "cheap_grader: 결정론 code-based grader (현재 비차단; PLAN_11 active tests 생성 후 CI gate)",
     "llm_judge: LLM-as-Judge go/no-go+사유 (preview/prod, PLAN_33 P1)",
     "capability: capability eval suite — '오를 언덕'(비차단 트렌드, PLAN_11)",
-    "regression: 회귀 eval suite — backslide 방지(머지 차단, PLAN_11)",
+    "regression: 회귀 eval suite — 현재 비차단; active regression tests 생성 후 머지 gate",
 ]
 
 [tool.ruff]

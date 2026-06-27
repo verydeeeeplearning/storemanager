@@ -54,6 +54,7 @@ def test_trace_redaction_and_tenant_optout():
         _envelope(),
         {
             "message": "contact owner@example.com",
+            "rrn_note": "staff id 880101-1234567",
             "public_note": "hello",
             "messages": ["010-1234-5678", "safe"],
             "nested": {"api_key": "sk-live-token"},
@@ -62,11 +63,13 @@ def test_trace_redaction_and_tenant_optout():
     assert export["external_export"] is True
     assert export["payload"] == {
         "message": "[REDACTED]",
+        "rrn_note": "[REDACTED]",
         "public_note": "hello",
         "messages": ["[REDACTED]", "safe"],
         "nested": {"api_key": "[REDACTED]"},
     }
     assert "owner@example.com" not in str(export)
+    assert "880101-1234567" not in str(export)
     assert "sk-live-token" not in str(export)
     assert "010-1234-5678" not in str(export)
 

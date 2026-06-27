@@ -31,6 +31,13 @@ def _seed_run(pg_admin, *, status="created"):
     return run_id
 
 
+def _expire_lease(pg_admin, run_id: str) -> None:
+    pg_admin.execute(
+        "UPDATE graph_runs SET lease_expires_at = now() - interval '1 min' WHERE run_id = %s",
+        (run_id,),
+    )
+
+
 def _rt(app_conn_factory):
     return (
         PostgresRunQueue(app_conn_factory),
@@ -56,11 +63,41 @@ def test_tick_drives_checkpoints_completes(_seed, pg_admin, app_conn_factory, sc
     assert report.completed == (run_id,)
     assert "context_loaded" in run_store.checkpoints(run_id, scope_a)
     # 완료 → 만료시켜도 재claim 0
-    pg_admin.execute(
-        "UPDATE graph_runs SET lease_expires_at = now() - interval '1 min' WHERE run_id = %s",
-        (run_id,),
-    )
+    _expire_lease(pg_admin, run_id)
     assert queue.claim_due("tick-b", scope_a) == ()
+
+
+def test_tick_skips_checkpoint_and_report_when_lease_reclaimed_during_driver(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    run_id = _seed_run(pg_admin)
+    queue, run_store, outbox = _rt(app_conn_factory)
+
+    def stale_driver(_claimed, _scope):
+        _expire_lease(pg_admin, run_id)
+        [reclaimed] = queue.claim_due("tick-b", scope_a)
+        assert reclaimed.run_id == run_id
+        return DriveOutcome(done=True, event_name="stale_done")
+
+    report = run_tick(
+        queue=queue,
+        run_store=run_store,
+        outbox=outbox,
+        driver=stale_driver,
+        dispatcher=lambda ref: ref,
+        scope=scope_a,
+        worker_id="tick-a",
+    )
+
+    assert report.advanced == ()
+    assert report.completed == ()
+    assert run_store.checkpoints(run_id, scope_a) == []
+    row = pg_admin.execute(
+        "SELECT status, lease_owner FROM graph_runs WHERE run_id = %s",
+        (run_id,),
+    ).fetchone()
+    assert row["status"] == "created"
+    assert row["lease_owner"] == "tick-b"
 
 
 def test_tick_partial_resumes_next_tick(_seed, pg_admin, app_conn_factory, scope_a):

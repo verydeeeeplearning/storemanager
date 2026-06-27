@@ -30,12 +30,39 @@ _log = logging.getLogger(__name__)
 
 
 def _require_durable_default() -> bool:
-    return os.environ.get("STOREOS_REQUIRE_DURABLE", "").lower() in {"1", "true", "on"}
+    return (
+        os.environ.get("STOREOS_REQUIRE_DURABLE", "").lower() in {"1", "true", "on"}
+        or os.environ.get("APP_ENV") == "prod"
+    )
 
 
 def _run_setup_default() -> bool:
     # setup()은 배포 1회만(콜드스타트 DDL 경합 방지, 감사 docs-core-9 · langgraph-persistence).
     return os.environ.get("STOREOS_RUN_CHECKPOINTER_SETUP", "").lower() in {"1", "true", "on"}
+
+
+_CHECKPOINT_TABLES = ("checkpoints", "checkpoint_writes", "checkpoint_blobs")
+
+
+def checkpoint_schema_ready(conn: Any) -> bool:
+    """Return True only when the LangGraph PostgresSaver schema is query-ready.
+
+    Readiness must not run `PostgresSaver.setup()`: setup is a deploy step. This
+    probe proves the tables already exist and can be read by the configured
+    connection, preventing a false green from merely constructing PostgresSaver.
+    """
+    rows = conn.execute(
+        "SELECT to_regclass(%s), to_regclass(%s), to_regclass(%s)",
+        _CHECKPOINT_TABLES,
+    ).fetchone()
+    if rows is None:
+        return False
+    values = rows.values() if isinstance(rows, dict) else rows
+    if any(value is None for value in values):
+        return False
+    for table in _CHECKPOINT_TABLES:
+        conn.execute(f"SELECT 1 FROM {table} LIMIT 1")
+    return True
 
 
 def build_graph_checkpointer(

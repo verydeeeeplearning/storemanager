@@ -26,6 +26,8 @@ class RunStatus(StrEnum):
     BUDGET_EXHAUSTED = "budget_exhausted"
     CANCELLED = "cancelled"
     APPROVAL_REJECTED = "approval_rejected"
+    POLICY_DENIED = "policy_denied"
+    MODEL_BLOCKED = "model_blocked"
     # preview↔execution 정책 드리프트로 집행 거부된 terminal (F-D-4 deferrable ①).
     POLICY_DRIFT = "policy_drift"
 
@@ -33,7 +35,7 @@ class RunStatus(StrEnum):
 TERMINAL_STATES: frozenset[RunStatus] = frozenset({
     RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.TIMED_OUT,
     RunStatus.BUDGET_EXHAUSTED, RunStatus.CANCELLED, RunStatus.APPROVAL_REJECTED,
-    RunStatus.POLICY_DRIFT,
+    RunStatus.POLICY_DENIED, RunStatus.MODEL_BLOCKED, RunStatus.POLICY_DRIFT,
 })
 
 # SPEC §3 전이표 (created → … → terminal). terminal은 next 없음.
@@ -46,7 +48,7 @@ RUN_STATE_TRANSITIONS: dict[RunStatus, frozenset[RunStatus]] = {
     RunStatus.RUNNING: frozenset({
         RunStatus.WAITING_APPROVAL, RunStatus.DISPATCHING, RunStatus.COMPLETED,
         RunStatus.FAILED, RunStatus.TIMED_OUT, RunStatus.BUDGET_EXHAUSTED,
-        RunStatus.CANCELLING}),
+        RunStatus.POLICY_DENIED, RunStatus.MODEL_BLOCKED, RunStatus.CANCELLING}),
     RunStatus.WAITING_APPROVAL: frozenset({
         RunStatus.RESUMING, RunStatus.APPROVAL_REJECTED, RunStatus.CANCELLED,
         RunStatus.TIMED_OUT}),

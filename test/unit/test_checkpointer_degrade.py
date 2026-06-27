@@ -40,3 +40,15 @@ def test_connect_failure_strict_fails_fast(monkeypatch):
     # 운영(require_durable=True): durable 보장 불가 시 조용히 InMemory로 떨어지지 않고 전파.
     with pytest.raises(psycopg.OperationalError):
         build_graph_checkpointer("postgresql://x/y", require_durable=True)
+
+
+def test_app_env_prod_requires_durable_by_default(monkeypatch):
+    def boom(*a, **k):
+        raise psycopg.OperationalError("connection refused")
+
+    monkeypatch.setenv("APP_ENV", "prod")
+    monkeypatch.delenv("STOREOS_REQUIRE_DURABLE", raising=False)
+    monkeypatch.setattr("psycopg.connect", boom)
+
+    with pytest.raises(psycopg.OperationalError):
+        build_graph_checkpointer("postgresql://x/y")

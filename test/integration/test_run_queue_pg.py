@@ -24,6 +24,13 @@ def _seed_run(pg_admin, tenant_id, *, status="created"):
     return run_id
 
 
+def _expire_lease(pg_admin, run_id: str) -> None:
+    pg_admin.execute(
+        "UPDATE graph_runs SET lease_expires_at = now() - interval '1 min' WHERE run_id = %s",
+        (run_id,),
+    )
+
+
 @pytest.fixture
 def _seed(pg_admin):
     pg_admin.execute(
@@ -51,10 +58,7 @@ def test_visibility_timeout_reclaims(_seed, pg_admin, app_conn_factory, scope_a)
     assert q.claim_due("tick-b", scope_a) == ()  # 아직 lease 유효
 
     # lease 만료 시뮬레이션 → 다른 워커가 재claim
-    pg_admin.execute(
-        "UPDATE graph_runs SET lease_expires_at = now() - interval '1 min' WHERE run_id = %s",
-        (r1,),
-    )
+    _expire_lease(pg_admin, r1)
     reclaimed = q.claim_due("tick-b", scope_a)
     assert tuple(c.run_id for c in reclaimed) == (r1,)
 
@@ -62,14 +66,17 @@ def test_visibility_timeout_reclaims(_seed, pg_admin, app_conn_factory, scope_a)
 def test_complete_marks_terminal_and_unclaimable(_seed, pg_admin, app_conn_factory, scope_a):
     r1 = _seed_run(pg_admin, DB_TENANT_A)
     q = PostgresRunQueue(app_conn_factory)
-    q.claim_due("tick-a", scope_a)
-    q.complete(r1, scope_a, termination_reason="completed")
+    [claim] = q.claim_due("tick-a", scope_a)
+    assert q.complete(
+        r1,
+        scope_a,
+        worker_id="tick-a",
+        run_version=claim.run_version,
+        termination_reason="completed",
+    )
 
     # 만료시켜도 terminal이면 재claim 0
-    pg_admin.execute(
-        "UPDATE graph_runs SET lease_expires_at = now() - interval '1 min' WHERE run_id = %s",
-        (r1,),
-    )
+    _expire_lease(pg_admin, r1)
     assert q.claim_due("tick-b", scope_a) == ()
 
 
@@ -85,8 +92,14 @@ def test_complete_maps_reason_to_terminal_status(_seed, pg_admin, app_conn_facto
     }
     for reason, expected_status in cases.items():
         run_id = _seed_run(pg_admin, DB_TENANT_A)
-        q.claim_due("tick-a", scope_a)
-        q.complete(run_id, scope_a, termination_reason=reason)
+        [claim] = q.claim_due("tick-a", scope_a)
+        assert q.complete(
+            run_id,
+            scope_a,
+            worker_id="tick-a",
+            run_version=claim.run_version,
+            termination_reason=reason,
+        )
         row = pg_admin.execute(
             "SELECT status, termination_reason FROM graph_runs WHERE run_id = %s", (run_id,)
         ).fetchone()
@@ -97,10 +110,86 @@ def test_complete_maps_reason_to_terminal_status(_seed, pg_admin, app_conn_facto
 def test_release_requeues_for_next_tick(_seed, pg_admin, app_conn_factory, scope_a):
     r1 = _seed_run(pg_admin, DB_TENANT_A)
     q = PostgresRunQueue(app_conn_factory)
-    q.claim_due("tick-a", scope_a)
-    q.release(r1, scope_a)  # 부분 진행 → lease 해제, 다음 tick 재개
+    [claim] = q.claim_due("tick-a", scope_a)
+    assert q.release(
+        r1,
+        scope_a,
+        worker_id="tick-a",
+        run_version=claim.run_version,
+    )
 
     assert {c.run_id for c in q.claim_due("tick-b", scope_a)} == {r1}
+
+
+def test_stale_worker_cannot_complete_after_reclaim(_seed, pg_admin, app_conn_factory, scope_a):
+    run_id = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    [first] = q.claim_due("tick-a", scope_a)
+    _expire_lease(pg_admin, run_id)
+    [second] = q.claim_due("tick-b", scope_a)
+
+    assert not q.complete(
+        run_id,
+        scope_a,
+        worker_id="tick-a",
+        run_version=first.run_version,
+        termination_reason="completed",
+    )
+    row = pg_admin.execute(
+        "SELECT status, termination_reason, lease_owner, run_version "
+        "FROM graph_runs WHERE run_id = %s",
+        (run_id,),
+    ).fetchone()
+    assert row["status"] == "created"
+    assert row["termination_reason"] is None
+    assert row["lease_owner"] == "tick-b"
+    assert row["run_version"] == second.run_version
+
+
+def test_stale_worker_cannot_release_after_reclaim(_seed, pg_admin, app_conn_factory, scope_a):
+    run_id = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    [first] = q.claim_due("tick-a", scope_a)
+    _expire_lease(pg_admin, run_id)
+    [second] = q.claim_due("tick-b", scope_a)
+
+    assert not q.release(
+        run_id,
+        scope_a,
+        worker_id="tick-a",
+        run_version=first.run_version,
+    )
+    row = pg_admin.execute(
+        "SELECT status, lease_owner, lease_expires_at, run_version "
+        "FROM graph_runs WHERE run_id = %s",
+        (run_id,),
+    ).fetchone()
+    assert row["status"] == "created"
+    assert row["lease_owner"] == "tick-b"
+    assert row["lease_expires_at"] is not None
+    assert row["run_version"] == second.run_version
+
+
+def test_stale_worker_cannot_park_waiting_after_reclaim(_seed, pg_admin, app_conn_factory, scope_a):
+    run_id = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    [first] = q.claim_due("tick-a", scope_a)
+    _expire_lease(pg_admin, run_id)
+    [second] = q.claim_due("tick-b", scope_a)
+
+    assert not q.park_waiting(
+        run_id,
+        scope_a,
+        worker_id="tick-a",
+        run_version=first.run_version,
+    )
+    row = pg_admin.execute(
+        "SELECT status, lease_owner, run_version FROM graph_runs WHERE run_id = %s",
+        (run_id,),
+    ).fetchone()
+    assert row["status"] == "created"
+    assert row["lease_owner"] == "tick-b"
+    assert row["run_version"] == second.run_version
 
 
 def test_waiting_approval_not_claimed(_seed, pg_admin, app_conn_factory, scope_a):

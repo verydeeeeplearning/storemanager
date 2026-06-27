@@ -15,6 +15,36 @@
     "release_claim_allowed": true
   },
   {
+    "test_id": "test/readiness/test_readiness_fresh_results.py::test_fresh_results_from_junit_maps_pytest_nodeids",
+    "marker": "readiness",
+    "source_plan": "PLAN_06",
+    "w12_requirement": "production_readiness_gate",
+    "owner": "minsuu+taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
+  },
+  {
+    "test_id": "test/readiness/test_readiness_fresh_results.py::test_check_readiness_manifest_requires_fresh_passing_result",
+    "marker": "readiness",
+    "source_plan": "PLAN_06",
+    "w12_requirement": "production_readiness_gate",
+    "owner": "minsuu+taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
+  },
+  {
     "test_id": "test/readiness/test_runbooks_minimal.py::test_security_incident_and_dependency_failure_runbooks_exist",
     "marker": "readiness",
     "source_plan": "PLAN_06",
@@ -106,6 +136,21 @@
   },
   {
     "test_id": "test/unit/observability/test_cost_budget.py::test_token_budget_debits_parent_and_child_runs",
+    "marker": "readiness",
+    "source_plan": "PLAN_29",
+    "w12_requirement": "cost_budget",
+    "owner": "minsuu",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
+  },
+  {
+    "test_id": "test/unit/observability/test_cost_budget.py::test_cost_budget_aggregates_small_calls_by_model_before_rounding",
     "marker": "readiness",
     "source_plan": "PLAN_29",
     "w12_requirement": "cost_budget",

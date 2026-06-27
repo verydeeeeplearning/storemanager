@@ -231,6 +231,7 @@ class FakeModelGateway:
     """
 
     forced: object | None = None  # ports.ModelDecision | None
+    usage: object | None = None
     calls: int = 0
     last_request: object | None = None
 
@@ -239,6 +240,19 @@ class FakeModelGateway:
 
     def classify(self, request: object, policy: object, budget: object) -> object:
         return self._run(request)
+
+    def embed(self, request: object, policy: object, budget: object) -> object:
+        from src.domain.interfaces.ports import EmbeddingResult, ModelDecision
+
+        result = self._run(request)
+        vector = None if result.decision == ModelDecision.BLOCK else (0.0, 0.0, 0.0)
+        return EmbeddingResult(
+            request_id=result.request_id,
+            decision=result.decision,
+            vector=vector,
+            usage=result.usage,
+            reason=result.reason,
+        )
 
     def _run(self, request: object) -> object:
         from src.domain.interfaces.ports import ModelDecision, ModelResult
@@ -253,6 +267,13 @@ class FakeModelGateway:
             decision = ModelDecision.EXECUTE
         request_id = getattr(request, "request_id", "req")
         output = None if decision == ModelDecision.BLOCK else f"out:{request_id}"
+        if self.usage is not None:
+            return ModelResult(
+                request_id=request_id,
+                decision=decision,
+                output_ref=output,
+                usage=self.usage,  # type: ignore[arg-type]
+            )
         return ModelResult(request_id=request_id, decision=decision, output_ref=output)
 
 

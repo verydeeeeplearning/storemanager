@@ -1,0 +1,88 @@
+"""Fail release readiness unless manifest rows have fresh pytest results."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.domain.services.release_gates import readiness_gate  # noqa: E402
+
+
+def fresh_results_from_junit(path: Path) -> dict[str, str]:
+    root = ET.parse(path).getroot()
+    results: dict[str, str] = {}
+    for case in root.iter("testcase"):
+        nodeid = _nodeid_from_case(case)
+        if nodeid is None:
+            continue
+        results[nodeid] = _case_status(case)
+    return results
+
+
+def _nodeid_from_case(case: ET.Element) -> str | None:
+    classname = case.attrib.get("classname", "")
+    name = case.attrib.get("name", "")
+    if not classname or not name:
+        return None
+    test_name = name.split("[", 1)[0]
+    path = classname.replace(".", "/") + ".py"
+    if not path.startswith("test/"):
+        test_index = path.find("/test/")
+        if test_index >= 0:
+            path = path[test_index + 1 :]
+    return f"{path}::{test_name}"
+
+
+def _case_status(case: ET.Element) -> str:
+    if case.find("failure") is not None or case.find("error") is not None:
+        return "failed"
+    if case.find("skipped") is not None:
+        return "skipped"
+    return "passing"
+
+
+def load_manifest(path: Path) -> list[dict[str, Any]]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def check_readiness_manifest(manifest: Path, junit: Path) -> dict[str, Any]:
+    entries = load_manifest(manifest)
+    fresh = fresh_results_from_junit(junit)
+    result = readiness_gate(entries, fresh_results=fresh)
+    missing = tuple(
+        entry["test_id"]
+        for entry in entries
+        if entry.get("blocking") and entry["test_id"] not in fresh
+    )
+    return {**result, "missing": missing}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=Path("test/readiness/readiness_manifest.json"),
+    )
+    parser.add_argument("--junit", type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    result = check_readiness_manifest(args.manifest, args.junit)
+    if result["ready"]:
+        print("READINESS_FRESH_PASS")
+        return 0
+    print("READINESS_FRESH_FAIL")
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

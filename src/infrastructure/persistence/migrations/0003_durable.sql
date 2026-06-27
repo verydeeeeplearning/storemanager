@@ -10,7 +10,8 @@ CREATE TABLE graph_runs (
   lease_expires_at timestamptz,
   termination_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, run_id)
 );
 
 CREATE TABLE graph_checkpoints (
@@ -20,7 +21,8 @@ CREATE TABLE graph_checkpoints (
   event_name text NOT NULL,                  -- context_loaded|planned|model.turn.before|tool_result.after|...
   payload_ref text,
   seq bigint GENERATED ALWAYS AS IDENTITY,   -- 경계 순서
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (tenant_id, run_id) REFERENCES graph_runs(tenant_id, run_id)
 );
 
 -- SPEC §5.5.2 approval/outbox lifecycle DDL.
@@ -41,8 +43,10 @@ CREATE TABLE approval_requests (
   created_at timestamptz NOT NULL DEFAULT now(),
   decided_at timestamptz,
   decided_by uuid,
+  UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, idempotency_key),
-  UNIQUE (tenant_id, target_kind, target_id, action_hash)
+  UNIQUE (tenant_id, target_kind, target_id, action_hash),
+  FOREIGN KEY (tenant_id, run_id) REFERENCES graph_runs(tenant_id, run_id)
 );
 
 CREATE TABLE graph_resumes (
@@ -53,7 +57,9 @@ CREATE TABLE graph_resumes (
   resume_nonce text NOT NULL,
   consumed_at timestamptz,
   UNIQUE (tenant_id, approval_request_id),
-  UNIQUE (tenant_id, resume_nonce)
+  UNIQUE (tenant_id, resume_nonce),
+  FOREIGN KEY (tenant_id, run_id) REFERENCES graph_runs(tenant_id, run_id),
+  FOREIGN KEY (tenant_id, approval_request_id) REFERENCES approval_requests(tenant_id, id)
 );
 
 CREATE TABLE outbox (
@@ -65,9 +71,13 @@ CREATE TABLE outbox (
   payload_ref text NOT NULL,
   status text NOT NULL CHECK (status IN ('pending','leased','dispatched','failed','dead_letter')),
   attempts int NOT NULL DEFAULT 0,
+  lease_owner text,
+  lease_expires_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, idempotency_key),
-  UNIQUE (approval_request_id)
+  UNIQUE (approval_request_id),
+  FOREIGN KEY (tenant_id, approval_request_id) REFERENCES approval_requests(tenant_id, id)
 );
 
 -- 외부 호출 raw/normalized 분리 저장 (provider delivery dedupe — SPEC §5.5.2 driver_calls).
@@ -80,7 +90,8 @@ CREATE TABLE driver_calls (
   normalized_ref text,                       -- 정규화 산출물
   status text,
   created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (tenant_id, idempotency_key)
+  UNIQUE (tenant_id, idempotency_key),
+  FOREIGN KEY (tenant_id, outbox_id) REFERENCES outbox(tenant_id, id)
 );
 
 -- RLS: 전부 tenant 소유. USING + WITH CHECK.

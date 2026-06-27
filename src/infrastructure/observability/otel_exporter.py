@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
 from src.domain.interfaces.ports import ObservabilityEnvelope
 from src.domain.services.observability import prepare_trace_export
 
@@ -50,7 +52,12 @@ class OtelTraceExporter:
         )
         if not projection["external_export"] or self._tracer is None:
             return False
-        span = self._tracer.start_span(span_name)
+        context = None
+        if envelope.traceparent:
+            context = TraceContextTextMapPropagator().extract(
+                carrier={"traceparent": envelope.traceparent}
+            )
+        span = self._tracer.start_span(span_name, context=context)
         try:
             for key, value in projection["attributes"].items():
                 span.set_attribute(key, value)

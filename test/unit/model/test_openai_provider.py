@@ -27,8 +27,8 @@ class _FakeCompletions:
     def __init__(self) -> None:
         self.calls: list[dict] = []
 
-    def create(self, *, model, messages):
-        self.calls.append({"model": model, "messages": messages})
+    def create(self, *, model, messages, **kwargs):
+        self.calls.append({"model": model, "messages": messages, **kwargs})
         return _FakeResp(choices=[_FakeChoice(message=_FakeMsg(content="ok-response"))])
 
 
@@ -58,6 +58,25 @@ def test_provider_calls_injected_client_no_network():
     assert text == "ok-response"
     assert usage["model_name"] == "gpt-4o-mini"
     assert client.chat.completions.calls[0]["model"] == "gpt-4o-mini"
+
+
+def test_provider_forwards_sampling_options():
+    client = _FakeClient()
+    provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
+
+    provider(
+        {
+            "prompt": "hi",
+            "_model_temperature": 0.0,
+            "_model_top_p": 1.0,
+            "_model_seed": 123,
+        }
+    )
+
+    call = client.chat.completions.calls[0]
+    assert call["temperature"] == 0.0
+    assert call["top_p"] == 1.0
+    assert call["seed"] == 123
 
 
 def test_build_model_gateway_degrades_without_key(monkeypatch: pytest.MonkeyPatch):

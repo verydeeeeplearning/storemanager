@@ -15,6 +15,8 @@ def test_legal_run_path():
     assert run_transition(
         RunStatus.RUNNING, RunStatus.WAITING_APPROVAL
     ) is RunStatus.WAITING_APPROVAL
+    assert run_transition(RunStatus.RUNNING, RunStatus.POLICY_DENIED) is RunStatus.POLICY_DENIED
+    assert run_transition(RunStatus.RUNNING, RunStatus.MODEL_BLOCKED) is RunStatus.MODEL_BLOCKED
 
 
 @pytest.mark.parametrize(

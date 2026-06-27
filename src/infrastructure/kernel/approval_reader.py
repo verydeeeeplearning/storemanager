@@ -12,6 +12,8 @@ from typing import Any
 
 from psycopg import Connection
 
+from src.domain.entities.core import Actor
+from src.domain.value_objects.enums import Role
 from src.domain.value_objects.run_state import RunStatus
 
 ConnFactory = Callable[[], Connection]
@@ -47,6 +49,22 @@ class PostgresApprovalDecisionReader:
 
 # action_risk_tier CHECK는 R2~R4만 허용 — 승인이 필요한 write는 R2 이상. 미달은 R2로 클램프.
 _APPROVAL_TIERS = {"R2", "R3", "R4"}
+_APPROVER_ROLES = {Role.PLATFORM.value, Role.TENANT.value}
+
+
+def _approver_role(approver: Actor) -> str:
+    role = str(approver.role)
+    if role not in _APPROVER_ROLES:
+        raise PermissionError(f"role {role} cannot approve")
+    return role
+
+
+def _validate_approver_scope(approver: Actor, scope: Any) -> None:
+    if (
+        str(approver.role) != Role.PLATFORM.value
+        and str(approver.tenant_id) != scope.tenant_id
+    ):
+        raise PermissionError("approver tenant does not match approval scope")
 
 
 class PostgresApprovalStager:
@@ -107,34 +125,57 @@ class PostgresApprovalProcessor:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
 
-    def approve(self, run_id: str, scope: Any) -> None:
-        self._decide(run_id, scope, "approved", RunStatus.RESUMING.value, None)
-
-    def reject(self, run_id: str, scope: Any) -> None:
+    def approve(self, approval_request_id: str, scope: Any, *, approver: Actor) -> None:
         self._decide(
-            run_id, scope, "rejected", RunStatus.APPROVAL_REJECTED.value, "approval_rejected"
+            approval_request_id,
+            scope,
+            "approved",
+            RunStatus.RESUMING.value,
+            None,
+            approver,
+        )
+
+    def reject(self, approval_request_id: str, scope: Any, *, approver: Actor) -> None:
+        self._decide(
+            approval_request_id,
+            scope,
+            "rejected",
+            RunStatus.APPROVAL_REJECTED.value,
+            "approval_rejected",
+            approver,
         )
 
     def _decide(
         self,
-        run_id: str,
+        approval_request_id: str,
         scope: Any,
         approval_status: str,
         run_status: str,
         termination: str | None,
+        approver: Actor,
     ) -> None:
+        _validate_approver_scope(approver, scope)
+        role = _approver_role(approver)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
-            conn.execute(
-                "UPDATE approval_requests SET status = %s "
-                "WHERE run_id = %s AND status = 'pending'",
-                (approval_status, run_id),
-            )
-            conn.execute(
-                "UPDATE graph_runs SET status = %s, "
-                "termination_reason = COALESCE(%s, termination_reason), "
-                "lease_owner = NULL, lease_expires_at = NULL, "
-                "run_version = run_version + 1, updated_at = now() "
-                "WHERE run_id = %s AND status = %s",
-                (run_status, termination, run_id, RunStatus.WAITING_APPROVAL.value),
-            )
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE approval_requests SET status = %s, decided_at = now(), "
+                    "decided_by = %s WHERE id = %s AND status = 'pending' "
+                    "AND required_role = %s RETURNING run_id",
+                    (approval_status, approver.id, approval_request_id, role),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise PermissionError("approval decision denied or no pending request")
+                run_id = row[0]
+                cur.execute(
+                    "UPDATE graph_runs SET status = %s, "
+                    "termination_reason = COALESCE(%s, termination_reason), "
+                    "lease_owner = NULL, lease_expires_at = NULL, "
+                    "run_version = run_version + 1, updated_at = now() "
+                    "WHERE run_id = %s AND status = %s",
+                    (run_status, termination, run_id, RunStatus.WAITING_APPROVAL.value),
+                )
+                if cur.rowcount != 1:
+                    raise RuntimeError("approval decision requires a waiting_approval run")

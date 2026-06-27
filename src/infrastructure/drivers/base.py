@@ -90,9 +90,17 @@ class BaseDriver:
             except (TransportTimeout, TransportServerError):
                 self._backoff(i, backoffs)
                 continue
-            if resp.status_code >= 500:
+            if resp.status_code == 429 or resp.status_code >= 500:
                 self._backoff(i, backoffs)
                 continue
+            if resp.status_code < 200 or resp.status_code >= 300:
+                obs = self._observe(
+                    "error", attempts, False, False, None, None, tuple(backoffs),
+                    trace_id, span_id, per_tool_timeout_ms,
+                )
+                raise DriverError(
+                    f"{request.target_host} HTTP {resp.status_code} 결정적 실패 [{obs.span_id}]"
+                )
             return self._success(
                 resp, cache_key, idempotency_key, normalizer, attempts,
                 tuple(backoffs), trace_id, span_id, per_tool_timeout_ms,
@@ -185,6 +193,10 @@ class HttpxTransport:
             resp = self._client.get(url, params=dict(request.params))
         except self._httpx.TimeoutException as exc:
             raise TransportTimeout(str(exc)) from exc
-        if resp.status_code >= 500:
+        if resp.status_code == 429 or resp.status_code >= 500:
             raise TransportServerError(resp.status_code)
-        return DriverResponse(status_code=resp.status_code, body=resp.json())
+        try:
+            body = resp.json()
+        except ValueError:
+            body = resp.text
+        return DriverResponse(status_code=resp.status_code, body=body)

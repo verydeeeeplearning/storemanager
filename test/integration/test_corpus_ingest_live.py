@@ -24,6 +24,7 @@ _LIVE = bool(
     os.environ.get("LAW_OC")
     and os.environ.get("OPENAI_API_KEY")
     and os.environ.get("KP_DATABASE_URL")
+    and os.environ.get("KP_APP_DATABASE_URL")
 )
 _CORE = [
     CorpusLaw("근로기준법", "1"),

@@ -35,15 +35,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: astral-sh/setup-uv@v5
       - name: Install dev deps
-        run: pip install -r requirements-dev.txt
+        run: uv sync --frozen --group dev
+      - name: Lock check
+        run: uv lock --check
       - name: Lint
-        run: ruff check .
+        run: uv run ruff check .
+      - name: Type check
+        run: uv run mypy src
       - name: Run pytest (전체 — RED 스텁은 skip)
-        run: pytest
+        run: uv run pytest
       - name: Security gate (실 PG RLS 포함 — cross-tenant·전역행 read-only·권한상승)
-        run: pytest -m security
+        run: uv run pytest -m security
       # 출시 게이트(SPEC §18): 구현이 진행되며 awaiting_impl이 풀리면 이 step이 실질 게이트가 된다.
       - name: Readiness gate
-        run: pytest -m readiness
+        run: uv run pytest -m readiness --junitxml=.pytest-readiness.xml
+      - name: Fresh readiness manifest gate
+        run: uv run python scripts/check_readiness_manifest.py --junit .pytest-readiness.xml
 # block_merge_on_fail: 브랜치 보호 필수 체크로 지정.

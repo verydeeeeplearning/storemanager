@@ -3,8 +3,13 @@
 감사 F-A(부분): embed()가 resp.usage를 버려 pricing의 text-embedding rate가 死코드였다.
 호출자 주입 client로 네트워크 없이 검증.
 """
+import pytest
+from src.domain.interfaces.ports import TokenBudget
+from src.infrastructure.model.gateway import StaticModelGateway
 from src.infrastructure.model.pricing import estimate_cost_krw
-from src.infrastructure.okf.embedding import make_openai_embedder
+from src.infrastructure.okf.embedding import make_gateway_embedder, make_openai_embedder
+
+from test.builders import make_identity, make_policy
 
 
 class _Usage:
@@ -58,3 +63,45 @@ def test_embedder_missing_usage_is_zero():
 def test_pricing_embedding_rate_is_live():
     assert estimate_cost_krw("text-embedding-3-small", 1_000_000, 0) > 0
     assert estimate_cost_krw("text-embedding-3-large", 1_000_000, 0) > 0
+
+
+def test_gateway_embedder_routes_through_model_gateway():
+    calls: list[dict] = []
+    usage = {
+        "input_tokens": 3,
+        "output_tokens": 0,
+        "model_name": "text-embedding-3-small",
+        "latency_ms": 0,
+        "estimated_cost_krw": 1,
+    }
+    gateway = StaticModelGateway(
+        provider=lambda _p: "unused",
+        embedding_provider=lambda payload: (calls.append(dict(payload)) or [0.2, 0.4], usage),
+    )
+    embedder = make_gateway_embedder(
+        gateway=gateway,
+        policy=make_policy(provider_allowlist=("openai",)),
+        budget=TokenBudget(max_input_tokens=1000, max_output_tokens=0, max_cost_krw=1000),
+        identity=make_identity(model_name="text-embedding-3-small"),
+    )
+
+    vector, result_usage = embedder("query text")
+
+    assert vector == [0.2, 0.4]
+    assert result_usage["input_tokens"] == 3
+    assert calls == [{"text": "query text"}]
+    assert any(event["event"] == "embed.EXECUTE" for event in gateway.audit)
+
+
+def test_gateway_embedder_fails_when_gateway_blocks():
+    gateway = StaticModelGateway(provider=lambda _p: "unused", embedding_provider=lambda _p: [1.0])
+    embedder = make_gateway_embedder(
+        gateway=gateway,
+        policy=make_policy(provider_allowlist=()),
+        budget=TokenBudget(max_input_tokens=1000, max_output_tokens=0, max_cost_krw=1000),
+        identity=make_identity(model_name="text-embedding-3-small"),
+    )
+
+    with pytest.raises(RuntimeError, match="blocked"):
+        embedder("query text")
+    assert gateway.audit[0]["event"] == "embed.block"

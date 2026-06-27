@@ -14,7 +14,7 @@ from typing import Any
 
 _AUDIT_DDL = (
     "CREATE TABLE IF NOT EXISTS okf_source_audit ("
-    "  doc_id text PRIMARY KEY, tenant text NOT NULL DEFAULT '', "
+    "  doc_id text NOT NULL, tenant text NOT NULL DEFAULT '', "
     "  content_cipher bytea NOT NULL, created_at timestamptz NOT NULL DEFAULT now())"
 )
 
@@ -28,6 +28,11 @@ def ensure_source_audit_table(conn: Any) -> None:
     """비검색 민감 원본 보관 테이블(암호화 컬럼) 생성(idempotent)."""
     ensure_pgcrypto(conn)
     conn.execute(_AUDIT_DDL)
+    conn.execute("ALTER TABLE okf_source_audit DROP CONSTRAINT IF EXISTS okf_source_audit_pkey")
+    conn.execute(
+        "ALTER TABLE okf_source_audit "
+        "ADD CONSTRAINT okf_source_audit_pkey PRIMARY KEY (tenant, doc_id)"
+    )
 
 
 def encrypt_at_rest(conn: Any, plaintext: str, key: str) -> bytes:
@@ -49,16 +54,16 @@ def store_source_document(conn: Any, *, doc_id: str, tenant: str, content: str, 
     cipher = encrypt_at_rest(conn, content, key)
     conn.execute(
         "INSERT INTO okf_source_audit(doc_id, tenant, content_cipher) VALUES (%s, %s, %s) "
-        "ON CONFLICT (doc_id) DO UPDATE SET content_cipher = EXCLUDED.content_cipher, "
-        "tenant = EXCLUDED.tenant",
+        "ON CONFLICT (tenant, doc_id) DO UPDATE SET content_cipher = EXCLUDED.content_cipher",
         (doc_id, tenant, cipher),
     )
 
 
-def read_source_document(conn: Any, *, doc_id: str, key: str) -> str | None:
+def read_source_document(conn: Any, *, doc_id: str, tenant: str, key: str) -> str | None:
     """보관된 민감 원본을 복호화해 반환(없으면 None)."""
     row = conn.execute(
-        "SELECT pgp_sym_decrypt(content_cipher, %s) FROM okf_source_audit WHERE doc_id = %s",
-        (key, doc_id),
+        "SELECT pgp_sym_decrypt(content_cipher, %s) "
+        "FROM okf_source_audit WHERE tenant = %s AND doc_id = %s",
+        (key, tenant, doc_id),
     ).fetchone()
     return str(row[0]) if row else None

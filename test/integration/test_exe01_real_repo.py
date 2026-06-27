@@ -13,6 +13,7 @@ from src.application.use_cases.evaluate_manual_check import (
     state_query,
 )
 from src.domain.entities.manual import ChecklistItem, Manual
+from src.domain.entities.manual_check_eval_result import ManualCheckEvalResult
 from src.domain.interfaces.ports import TokenBudget
 from src.domain.value_objects.enums import AutonomyLevel
 from src.domain.value_objects.manual_eval import ItemResult
@@ -130,3 +131,24 @@ def test_rendered_result_is_tenant_isolated(_seed, rendered_store, scope_a):
         rendered_store, entity="rendered_result", run_id="run-exe-3", scope=scope_b
     )
     assert leaked is None  # cross-tenant 누출 0
+
+
+def test_rendered_result_service_role_get_is_tenant_scoped(_seed, admin_conn_factory):
+    from src.infrastructure.persistence.rendered_result_store import PostgresRenderedResultStore
+    from src.infrastructure.persistence.tenant_scope import ServiceRoleScope
+
+    store = PostgresRenderedResultStore(admin_conn_factory)
+    run_id = "same-run-id"
+    store.put(
+        run_id=run_id,
+        scope=ServiceRoleScope(DB_TENANT_A),
+        result=ManualCheckEvalResult("a-check", "PASS", 0.9, ()),
+    )
+    store.put(
+        run_id=run_id,
+        scope=ServiceRoleScope(DB_TENANT_B),
+        result=ManualCheckEvalResult("b-check", "FAIL", 0.7, ()),
+    )
+
+    assert store.get(run_id=run_id, scope=ServiceRoleScope(DB_TENANT_A)).check_id == "a-check"
+    assert store.get(run_id=run_id, scope=ServiceRoleScope(DB_TENANT_B)).check_id == "b-check"

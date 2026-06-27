@@ -15,7 +15,7 @@
 
 ## 0. Goal
 
-Phase 1은 full AgentOps control plane을 구현하지 않는다. 그래도 LangGraph/deepagents runtime, ModelGateway, tool/outbox/review/eval jobs가 남기는 관측성 데이터는 Phase 2 control plane과 LangSmith eval/promotion으로 재사용 가능해야 한다.
+Phase 1은 full AgentOps control plane을 구현하지 않는다. 그래도 LangGraph active runtime, deepagents planned/contract-only seams, ModelGateway, tool/outbox/review/eval jobs가 남기는 관측성 데이터는 Phase 2 control plane과 LangSmith eval/promotion으로 재사용 가능해야 한다.
 
 PLAN_29의 목표는 LangSmith를 "trace를 보내는 곳"으로만 두지 않고, 아래 질문에 대한 운영 계약을 한 곳에서 닫는 것이다.
 
@@ -328,7 +328,7 @@ Materialized baseline (2026-06-25): these entries are listed in `test/readiness/
 | `cost_budget` | active test linking token/cost to run, tenant, feature, model, budget cap | yes |
 | `slo_readiness` | active test for latency/error/degraded-mode release thresholds | yes |
 | `eval_sampling_retention` | active test for sample reason, retention class, dataset privacy | yes |
-| `agent_trace_spans` | active integration test for LangGraph/deepagents span order and payload refs | yes |
+| `agent_trace_spans` | active integration test for LangGraph span order and payload refs; deepagents span assertions are planned until lifecycle wiring exists | yes |
 | `model_gateway_privacy` | active security test for privacy decision before provider/trace/eval | yes |
 | `connector_credentials_no_trace` | active security test that credentials never appear in traces/evals | yes |
 | `tenant_trace_isolation` | active security/integration test for tenant-scoped traces and payload refs | yes |

@@ -1,8 +1,4 @@
-"""LangSmithTracer — env-gated run 기록(최소 메타·PII 제외) (PLAN_29 · IMPL_TRAJECTORY D2).
-
-LANGSMITH_TRACING off면 클라이언트 호출 0(기본 안전). on이면 run_id/tenant/capability 최소 메타만
-기록(payload/PII 제외). 실 전송은 운영 project 콘솔 셋업 후(사람) — 여기선 fake client로 계약 검증.
-"""
+"""LangSmithTracer privacy-gated run export."""
 
 import pytest
 from src.domain.interfaces.ports import ObservabilityEnvelope
@@ -12,11 +8,11 @@ pytestmark = pytest.mark.integration
 
 
 class _FakeClient:
-    def __init__(self):
+    def __init__(self) -> None:
         self.calls: list[dict] = []
 
-    def create_run(self, **kwargs):
-        self.calls.append(kwargs)
+    def create_run(self, **kwargs: object) -> None:
+        self.calls.append(dict(kwargs))
 
 
 def _envelope(**overrides: object) -> ObservabilityEnvelope:
@@ -65,22 +61,38 @@ def test_tracing_off_no_calls():
     client = _FakeClient()
     tracer = LangSmithTracer(client=client, enabled=False)
     assert tracer.record_run(_envelope()) is False
-    assert client.calls == []  # off → 호출 0
+    assert client.calls == []
 
 
-def test_run_metadata_minimal_no_pii():
+def test_run_metadata_is_exported_through_redaction_gate():
     client = _FakeClient()
     tracer = LangSmithTracer(client=client, enabled=True)
-    assert tracer.record_run(_envelope()) is True
+
+    assert tracer.record_run(
+        _envelope(), {"customer_email": "a@b.com", "note": "hello"}
+    ) is True
+
     assert len(client.calls) == 1
     meta = client.calls[0]
-    # 최소 식별 메타만 — payload/PII 미포함.
     assert meta["run_id"] == "run-1"
-    extra = meta.get("extra", {})
-    assert extra.get("tenant_id") == "tenant-1"
-    assert extra.get("capability") == "manual_check"
-    flat = str(meta)
-    assert "payload-1" not in flat and "@" not in flat  # payload_ref/PII 미노출
+    extra = meta["extra"]
+    assert extra["langsmith.metadata.tenant_id"] == "tenant-1"
+    assert extra["langsmith.metadata.capability"] == "manual_check"
+    assert extra["langsmith.metadata.run_id"] == "run-1"
+    assert extra["payload.redacted"] == {
+        "customer_email": "[REDACTED]",
+        "note": "hello",
+    }
+    assert "a@b.com" not in str(meta)
+
+
+def test_trace_policy_and_tenant_optout_are_noop_even_when_enabled():
+    client = _FakeClient()
+    tracer = LangSmithTracer(client=client, enabled=True)
+
+    assert tracer.record_run(_envelope(trace_policy_ref="trace-off-v1"), {"x": 1}) is False
+    assert tracer.record_run(_envelope(), {"x": 1}, tenant_trace_enabled=False) is False
+    assert client.calls == []
 
 
 def test_no_client_is_noop():
@@ -89,7 +101,6 @@ def test_no_client_is_noop():
 
 
 def test_composition_default_is_disabled(monkeypatch):
-    """LANGSMITH_TRACING 미설정이면 composition이 비활성 tracer 반환(호출 0)."""
     monkeypatch.delenv("LANGSMITH_TRACING", raising=False)
     from src.infrastructure.composition import build_langsmith_tracer
 

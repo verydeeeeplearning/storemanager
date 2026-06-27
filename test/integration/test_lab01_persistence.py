@@ -58,6 +58,18 @@ def test_load_rate_set_from_global_rule_data(_seed, pg_repo, scope_a):
     assert rate_set.effective_from == _EFF
 
 
+def test_load_rate_set_prefers_tenant_override_over_global(_seed, pg_admin, pg_repo, scope_a):
+    pg_admin.execute(
+        "INSERT INTO labor_rate_set(id, tenant_id, effective_from, pension_rate, "
+        "health_rate, employment_rate) VALUES (%s, %s, %s, 0.07, 0.04, 0.02)",
+        (str(uuid4()), DB_TENANT_A, _EFF),
+    )
+    rate_set = load_rate_set(effective_from=_EFF, repo=pg_repo, scope=scope_a)
+    assert rate_set.pension_rate == 0.07
+    assert rate_set.health_rate == 0.04
+    assert rate_set.employment_rate == 0.02
+
+
 def test_load_rate_set_missing_raises(_seed, pg_repo, scope_a):
     with pytest.raises(InsufficientInputError):
         load_rate_set(effective_from="1999-01-01", repo=pg_repo, scope=scope_a)

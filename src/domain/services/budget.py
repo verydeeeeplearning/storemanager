@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from src.domain.interfaces.ports import (
+    ModelUsage,
     RuntimeControlKnobs,
     TerminationReason,
     TimeoutPolicy,
@@ -59,6 +60,16 @@ def evaluate_budget(knobs: RuntimeControlKnobs, usage: BudgetUsage) -> Terminati
         if tb.max_cost_krw and usage.cost_krw >= tb.max_cost_krw:
             return TerminationReason.BUDGET_EXHAUSTED
     return None
+
+
+def model_usage_to_budget_usage(usage: ModelUsage) -> BudgetUsage:
+    """Map measured model usage into the shared budget evaluator shape."""
+    return BudgetUsage(
+        input_tokens=int(usage.get("input_tokens", 0) or 0),
+        output_tokens=int(usage.get("output_tokens", 0) or 0),
+        cost_krw=int(usage.get("estimated_cost_krw", 0) or 0),
+        elapsed_ms=int(usage.get("latency_ms", 0) or 0),
+    )
 
 
 def classify_tool_timeout(

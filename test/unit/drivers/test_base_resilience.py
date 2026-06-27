@@ -75,3 +75,28 @@ def test_driver_retries_then_succeeds_records_attempts():
     res = driver.call(_REQ, cache_key="k", idempotency_key="i", policy=_POLICY)
     assert res.success is True
     assert res.attempts == 2  # 1 실패 + 1 성공
+
+
+def test_driver_non_2xx_client_error_fails_without_cache_update():
+    driver = BaseDriver(
+        transport=lambda _r: DriverResponse(404, {"error": "not found"}), sleeper=_no_sleep
+    )
+    with pytest.raises(DriverError):
+        driver.call(_REQ, cache_key="k404", idempotency_key="i404", policy=_POLICY)
+    assert "k404" not in driver.cache
+    assert driver.observations[-1].status == "error"
+
+
+def test_driver_retries_429_then_succeeds():
+    seq = {"n": 0}
+
+    def rate_limited(_req: DriverRequest) -> DriverResponse:
+        seq["n"] += 1
+        if seq["n"] == 1:
+            return DriverResponse(429, {"retry": True})
+        return DriverResponse(200, {"ok": True})
+
+    driver = BaseDriver(transport=rate_limited, max_retries=2, sleeper=_no_sleep)
+    res = driver.call(_REQ, cache_key="k429", idempotency_key="i429", policy=_POLICY)
+    assert res.success is True
+    assert res.attempts == 2

@@ -58,14 +58,36 @@ def run_tick(
     completed: list[str] = []
     for run in claimed:
         outcome = driver(run, scope)
-        run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
         if outcome.done:
-            queue.complete(run.run_id, scope, termination_reason=outcome.termination_reason)
-            completed.append(run.run_id)
+            transitioned = queue.complete(
+                run.run_id,
+                scope,
+                worker_id=worker_id,
+                run_version=run.run_version,
+                termination_reason=outcome.termination_reason,
+            )
+            if transitioned:
+                run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
+                completed.append(run.run_id)
         elif outcome.termination_reason == "waiting_approval":
-            queue.park_waiting(run.run_id, scope)  # gate → 승인 전까지 주차(claim 제외)
+            transitioned = queue.park_waiting(
+                run.run_id,
+                scope,
+                worker_id=worker_id,
+                run_version=run.run_version,
+            )  # gate → 승인 전까지 주차(claim 제외)
+            if transitioned:
+                run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
         else:
-            queue.release(run.run_id, scope)  # 부분 진행 → 다음 tick 재개
-        advanced.append(run.run_id)
+            transitioned = queue.release(
+                run.run_id,
+                scope,
+                worker_id=worker_id,
+                run_version=run.run_version,
+            )  # 부분 진행 → 다음 tick 재개
+            if transitioned:
+                run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
+        if transitioned:
+            advanced.append(run.run_id)
     dispatched = outbox.dispatch(scope, dispatcher)
     return TickReport(advanced=tuple(advanced), completed=tuple(completed), dispatched=dispatched)

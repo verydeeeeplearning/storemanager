@@ -38,6 +38,7 @@ def test_terminal_state_is_immutable(seed_tenants, run_store, scope_a):
 def test_hitl_resume_nonce_is_consumed_once(seed_tenants, run_store, scope_a, pg_admin):
     run_id = str(uuid.uuid4())
     approval_id = str(uuid.uuid4())
+    run_store.create(run_id, scope_a)
     pg_admin.execute(
         "INSERT INTO approval_requests(id, tenant_id, run_id, tool_call_id, requester_actor_id, "
         "required_role, action_risk_tier, target_kind, target_id, action_hash, preview_hash, "
@@ -78,11 +79,13 @@ def test_no_progress_detection_terminates_run(seed_tenants, run_store, scope_a):
     state = run_store.compare_and_set(state, RunStatus.PLANNING.value, scope_a)
     state = run_store.compare_and_set(state, RunStatus.RUNNING.value, scope_a)
 
-    reason = detect_no_progress((
-        ProgressSignal("same-decision", 1),
-        ProgressSignal("same-decision", 2),
-        ProgressSignal("same-decision", 3),
-    ))
+    reason = detect_no_progress(
+        (
+            ProgressSignal("same-decision", 1),
+            ProgressSignal("same-decision", 2),
+            ProgressSignal("same-decision", 3),
+        )
+    )
 
     assert reason is TerminationReason.NO_PROGRESS
     terminal = run_store.compare_and_set(state, RunStatus.FAILED.value, scope_a)

@@ -78,9 +78,13 @@ Dataset access/export/deletion rules:
 #### PLAN_31 반영 — Phase 1 설계 보강
 
 **1. capability suite vs regression suite 분리** `[T8-F1]`
+
+> Status note (2026-06-27): this is the PLAN_11 target state. Until active
+> non-`awaiting_impl` regression tests exist, `pytest -m regression` is not a
+> CI blocker; TESTING.md §2.4 owns current marker blocking status.
 - `test/evals/capability/` — "오를 언덕"(낮은 pass rate 허용, 능력 한계 탐색).
 - `test/evals/regression/` — backslide 방지(~100% 유지 목표). 일관 통과 시 `promote_to_regression()` 호출로 편입.
-- CI 머지 차단: `pytest -m regression`(실패 시 머지 불가). `pytest -m capability`는 비차단(트렌드 추적 전용).
+- Target state: active regression tests가 생긴 뒤 `pytest -m regression`을 CI 머지 차단으로 승격한다. 현재 차단 여부는 TESTING.md §2.4를 따른다. `pytest -m capability`는 비차단(트렌드 추적 전용).
 
 **2. online vs offline eval 역할 분리** `[T7-F9]`
 - **online eval**: ingestion hook(`eval.sample_decision` span)으로 실행 중 수집. reference-free 판정, 10~20% 샘플링. drift 경보 트리거 역할.
@@ -88,9 +92,9 @@ Dataset access/export/deletion rules:
 - 두 경로는 독립 파이프라인으로 유지(online 결과가 자동으로 offline dataset이 되지 않음 — "traces are not automatically datasets" 원칙 준수).
 
 **3. cheap-grader(CI) vs LLM-judge(preview/prod) 분리** `[T8-F6]`
-- **code-based grader** — MON-02 마진 계산 정확도·PEO-01 제약 충족 여부·outbox enqueue 성공처럼 결정론적 검증 가능한 항목: `@pytest.mark.cheap_grader`, CI 게이트 필수.
+- **code-based grader** — MON-02 마진 계산 정확도·PEO-01 제약 충족 여부·outbox enqueue 성공처럼 결정론적 검증 가능한 항목: `@pytest.mark.cheap_grader`. Target state에서는 CI 게이트 필수이며, 현재 차단 여부는 TESTING.md §2.4를 따른다.
 - **LLM-judge** — EXE-01 Vision 결과 품질·MON-03 지원금 매칭 초안 적합성처럼 언어 이해가 필요한 항목: `@pytest.mark.llm_judge`, preview/prod 배포 단계에서 실행.
-- cheap_grader 실패 시 CI 차단; llm_judge 실패는 배포 블로킹 경보(자동 롤백 트리거 후보).
+- Target state: cheap_grader 실패 시 CI 차단; llm_judge 실패는 배포 블로킹 경보(자동 롤백 트리거 후보). 현재 차단 여부는 TESTING.md §2.4를 따른다.
 
 **4. feedback 4출처 수집 계약** `[T7-F4/T12-F1]`
 - 직접 피드백(rule-feedback): `ToolDecision.DENY`·`ApprovalGate.reject`·guardrail block 발생 시 모델 호출 없이 trace에 rule-feedback span attach. eval sampling보다 선행 수집.
@@ -275,7 +279,7 @@ HITL Gate는 **최소화 대상**(인간 리소스가 가장 비싼 게이트)�
 - 입출력/레퍼런스/피드백 로깅: `from langsmith import testing as t` → `t.log_inputs(...)`, `t.log_outputs(...)`, `t.log_reference_outputs(...)`, `t.log_feedback(key='<category>', score=<0|1>)`. judge 카테고리는 **`t.trace_feedback()`** 로 judge를 별도 child run으로 분리(maker≠checker 강제).
 - 단언 헬퍼: `expect(value).to_contain(...)`, `expect.edit_distance(...).to_be_less_than(...)`, `expect.embedding_distance(...)`.
 - CLI/병렬: `pytest --langsmith-output tests`, `pytest -n auto`. forked-PR dry-run은 `LANGSMITH_TEST_TRACKING=false`. env: `LANGSMITH_TEST_SUITE`/`LANGSMITH_EXPERIMENT`/`LANGSMITH_EXPERIMENT_METADATA`/`LANGSMITH_TEST_CACHE`. (⚠️ `LANGSMITH_TEST_CACHE`는 **L2 CI 테스트 hosts 캐시**이지 graph replay 캐시가 아니다 — 혼동 금지.)
-- regression suite는 `pytest -m regression`(머지 차단), capability suite는 `pytest -m capability`(비차단). cheap_grader는 결정론 code gate라 LLM 호출 없이 통과해야 한다.
+- Target state에서 regression suite는 `pytest -m regression`(머지 차단), capability suite는 `pytest -m capability`(비차단)로 운용한다. 현재 차단 여부는 TESTING.md §2.4를 따른다. cheap_grader는 결정론 code gate라 LLM 호출 없이 통과해야 한다.
 
 > CI 품질게이트(L2) eval **실행 방식**=PLAN_11(eval 메커니즘). readiness/머지차단 정책=PLAN_06(cross-ref). 마커 경로=TESTING.md(기존 `-m regression`/`-m capability` 재사용).
 

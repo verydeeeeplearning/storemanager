@@ -174,3 +174,31 @@ def test_make_openai_embedder_uses_injected_client():
     assert client.calls[0][1] == "환불"
     assert usage["model_name"] == "text-embedding-3-small"
     assert usage["input_tokens"] == 5
+
+
+def test_same_concept_id_is_namespaced_by_tenant(kp_okf_adapter):
+    scope_a = FakeTenantScope(_A)
+    scope_b = FakeTenantScope(_B)
+
+    kp_okf_adapter.upsert(_concept("shared", "A title"), scope_a)
+    kp_okf_adapter.upsert(_concept("shared", "B title"), scope_b)
+
+    assert kp_okf_adapter.view("shared", scope_a)["title"] == "A title"
+    assert kp_okf_adapter.view("shared", scope_b)["title"] == "B title"
+
+
+def test_relate_can_target_visible_global_concept(kp_okf_adapter):
+    scope_a = FakeTenantScope(_A)
+    global_scope = FakeTenantScope("")
+    kp_okf_adapter.upsert(_concept("local", "Local"), scope_a)
+    kp_okf_adapter.upsert(_concept("global-law", "Global law"), global_scope)
+
+    assert kp_okf_adapter.relate("local", "global-law", scope_a) is True
+    assert {r.concept_id for r in kp_okf_adapter.related("local", scope_a)} == {"global-law"}
+
+
+def test_missing_injection_policy_is_not_prompt_allowed(kp_okf_adapter):
+    scope_a = FakeTenantScope(_A)
+    kp_okf_adapter.upsert(_concept("missing-policy", "Missing policy"), scope_a)
+    hit = kp_okf_adapter.search("Missing", None, None, scope_a)[0]
+    assert hit.injection_policy == "quarantine"

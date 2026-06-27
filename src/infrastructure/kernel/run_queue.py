@@ -30,6 +30,8 @@ _DEFAULT_LEASE_SECONDS = 300  # wall-clock 상한 — 만료 시 다음 tick이 
 _TERMINAL_STATUS_BY_REASON: dict[str, str] = {
     RunStatus.BUDGET_EXHAUSTED.value: RunStatus.BUDGET_EXHAUSTED.value,
     RunStatus.APPROVAL_REJECTED.value: RunStatus.APPROVAL_REJECTED.value,
+    RunStatus.POLICY_DENIED.value: RunStatus.POLICY_DENIED.value,
+    RunStatus.MODEL_BLOCKED.value: RunStatus.MODEL_BLOCKED.value,
     RunStatus.POLICY_DRIFT.value: RunStatus.POLICY_DRIFT.value,
     RunStatus.TIMED_OUT.value: RunStatus.TIMED_OUT.value,
     RunStatus.FAILED.value: RunStatus.FAILED.value,
@@ -89,17 +91,19 @@ class PostgresRunQueue:
             for r in rows
         )
 
-    def release(self, run_id: str, scope: Any) -> None:
+    def release(self, run_id: str, scope: Any, *, worker_id: str, run_version: int) -> bool:
         """부분 진행 후 lease 해제 — 다음 tick이 재개(status 유지)."""
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
-            conn.execute(
+            cur = conn.execute(
                 "UPDATE graph_runs SET lease_owner = NULL, lease_expires_at = NULL, "
-                "updated_at = now() WHERE run_id = %s",
-                (run_id,),
+                "updated_at = now() "
+                "WHERE run_id = %s AND lease_owner = %s AND run_version = %s",
+                (run_id, worker_id, run_version),
             )
+            return cur.rowcount == 1
 
-    def park_waiting(self, run_id: str, scope: Any) -> None:
+    def park_waiting(self, run_id: str, scope: Any, *, worker_id: str, run_version: int) -> bool:
         """gate interrupt → WAITING_APPROVAL 주차(lease 해제). 승인 전까지 claim 제외(durable HITL).
 
         claim_due가 WAITING_APPROVAL을 제외하므로, 승인(mark_resuming)으로 RESUMING 전이되기 전엔
@@ -107,12 +111,20 @@ class PostgresRunQueue:
         """
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
-            conn.execute(
+            cur = conn.execute(
                 "UPDATE graph_runs SET status = %s, lease_owner = NULL, "
                 "lease_expires_at = NULL, run_version = run_version + 1, updated_at = now() "
-                "WHERE run_id = %s AND status <> ALL(%s)",
-                (RunStatus.WAITING_APPROVAL.value, run_id, list(s.value for s in TERMINAL_STATES)),
+                "WHERE run_id = %s AND lease_owner = %s AND run_version = %s "
+                "AND status <> ALL(%s)",
+                (
+                    RunStatus.WAITING_APPROVAL.value,
+                    run_id,
+                    worker_id,
+                    run_version,
+                    list(s.value for s in TERMINAL_STATES),
+                ),
             )
+            return cur.rowcount == 1
 
     def mark_resuming(self, run_id: str, scope: Any) -> None:
         """승인 처리 — WAITING_APPROVAL → RESUMING(claim 가능). 사람 승인 게이트의 큐측 전이.
@@ -129,7 +141,15 @@ class PostgresRunQueue:
                 (RunStatus.RESUMING.value, run_id, RunStatus.WAITING_APPROVAL.value),
             )
 
-    def complete(self, run_id: str, scope: Any, *, termination_reason: str = "completed") -> None:
+    def complete(
+        self,
+        run_id: str,
+        scope: Any,
+        *,
+        worker_id: str,
+        run_version: int,
+        termination_reason: str = "completed",
+    ) -> bool:
         """run 종료 — termination_reason에서 파생한 terminal status + lease 해제(재claim 불가).
 
         F-D-4: budget_exhausted/policy_drift 등 비정상 종료를 거짓 'completed' status로 덮지 않는다
@@ -139,9 +159,19 @@ class PostgresRunQueue:
         status = _TERMINAL_STATUS_BY_REASON.get(termination_reason, RunStatus.COMPLETED.value)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
-            conn.execute(
+            cur = conn.execute(
                 "UPDATE graph_runs SET status = %s, termination_reason = %s, "
                 "lease_owner = NULL, lease_expires_at = NULL, "
-                "run_version = run_version + 1, updated_at = now() WHERE run_id = %s",
-                (status, termination_reason, run_id),
+                "run_version = run_version + 1, updated_at = now() "
+                "WHERE run_id = %s AND lease_owner = %s AND run_version = %s "
+                "AND status <> ALL(%s)",
+                (
+                    status,
+                    termination_reason,
+                    run_id,
+                    worker_id,
+                    run_version,
+                    list(s.value for s in TERMINAL_STATES),
+                ),
             )
+            return cur.rowcount == 1

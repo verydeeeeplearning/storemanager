@@ -18,7 +18,8 @@ _BASE = "https://proj.supabase.co"
 def _handler(request: httpx.Request) -> httpx.Response:
     path = request.url.path
     if request.method == "POST" and "/object/sign/" in path:
-        return httpx.Response(200, json={"signedURL": "/object/sign/uploads/k.jpg?token=abc"})
+        key = path.split("/object/sign/uploads/", 1)[1]
+        return httpx.Response(200, json={"signedURL": f"/object/sign/uploads/{key}?token=abc"})
     if request.method == "POST" and "/storage/v1/object/uploads/" in path:
         assert request.headers["authorization"] == "Bearer svc-key"
         return httpx.Response(200, json={"Key": "uploads/" + path.split("/uploads/", 1)[1]})
@@ -39,14 +40,36 @@ def test_put_uploads_with_service_role_auth():
 
 
 def test_signed_url_is_absolute():
-    url = _adapter().signed_url("k.jpg", ttl_s=60)
-    assert url == f"{_BASE}/storage/v1/object/sign/uploads/k.jpg?token=abc"
+    url = _adapter().signed_url("t1/k.jpg", ttl_s=60)
+    assert url == f"{_BASE}/storage/v1/object/sign/uploads/t1/k.jpg?token=abc"
 
 
 def test_exists_true_and_false():
     a = _adapter()
-    assert a.exists("exists.jpg") is True
-    assert a.exists("missing.jpg") is False
+    assert a.exists("t1/exists.jpg") is True
+    assert a.exists("t1/missing.jpg") is False
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "",
+        "k.jpg",
+        "/t1/k.jpg",
+        "t1/../secret.jpg",
+        "t1//secret.jpg",
+        r"t1\secret.jpg",
+        "t1/%2e%2e/secret.jpg",
+        "t1/%2f/secret.jpg",
+        "t1/file?x=y.jpg",
+        "t1/file#frag.jpg",
+        "t1/file%3Fx=y.jpg",
+        "t1/file%23frag.jpg",
+    ],
+)
+def test_storage_key_rejects_traversal_absolute_and_missing_tenant_prefix(key):
+    with pytest.raises(ValueError):
+        _adapter().put(key, b"x", content_type="text/plain")
 
 
 def test_implements_storage_port():

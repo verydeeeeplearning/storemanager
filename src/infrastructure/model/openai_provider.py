@@ -62,6 +62,34 @@ def _to_messages(payload: Mapping[str, Any]) -> list[dict[str, str]]:
     return [{"role": "user", "content": str(dict(payload))}]
 
 
+def _completion_options(payload: Mapping[str, Any]) -> dict[str, Any]:
+    options: dict[str, Any] = {}
+    if payload.get("_model_temperature") is not None:
+        options["temperature"] = payload["_model_temperature"]
+    if payload.get("_model_top_p") is not None:
+        options["top_p"] = payload["_model_top_p"]
+    if payload.get("_model_seed") is not None:
+        options["seed"] = payload["_model_seed"]
+    return options
+
+
+def _sanitize_vision_messages(payload: Mapping[str, Any], msgs: list[Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    system = str(payload.get("system_prompt") or "")
+    if system:
+        out.append({"role": "system", "content": system})
+    for raw in msgs:
+        if not isinstance(raw, Mapping):
+            raise ValueError("vision message must be a mapping")
+        role = str(raw.get("role", "user"))
+        if role in {"system", "assistant"}:
+            raise ValueError("caller-supplied system/assistant vision messages are not allowed")
+        if role not in {"user", "tool"}:
+            raise ValueError(f"unsupported vision message role: {role}")
+        out.append({"role": "user", "content": raw.get("content", "")})
+    return out
+
+
 def make_openai_provider(
     *, api_key: str, model: str = DEFAULT_MODEL, client: Any = None
 ):
@@ -80,7 +108,7 @@ def make_openai_provider(
             state["client"] = OpenAI(api_key=api_key, **_client_kwargs())
         started = time.monotonic()
         resp = state["client"].chat.completions.create(
-            model=model, messages=_to_messages(payload)
+            model=model, messages=_to_messages(payload), **_completion_options(payload)
         )
         latency_ms = int((time.monotonic() - started) * 1000)
         text = resp.choices[0].message.content or ""
@@ -97,7 +125,7 @@ def _to_vision_messages(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     """
     msgs = payload.get("messages")
     if isinstance(msgs, list):
-        return [dict(m) for m in msgs]  # 이미 OpenAI 형식(멀티모달)
+        return _sanitize_vision_messages(payload, msgs)
     system = str(payload.get("system_prompt") or "")
     prompt = str(payload.get("prompt") or "")
     user_content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
@@ -128,7 +156,7 @@ def make_openai_vision_provider(*, api_key: str, model: str = "gpt-4o", client: 
             state["client"] = OpenAI(api_key=api_key, **_client_kwargs())
         started = time.monotonic()
         resp = state["client"].chat.completions.create(
-            model=model, messages=_to_vision_messages(payload)
+            model=model, messages=_to_vision_messages(payload), **_completion_options(payload)
         )
         latency_ms = int((time.monotonic() - started) * 1000)
         text = resp.choices[0].message.content or ""

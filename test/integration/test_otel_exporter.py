@@ -79,9 +79,26 @@ def test_export_emits_span_with_redacted_payload():
     assert len(spans) == 1
     attrs = spans[0].attributes
     assert attrs["langsmith.metadata.tenant_id"] == "tenant-1"
+    assert attrs["langsmith.metadata.run_id"] == "run-1"
+    assert attrs["langsmith.metadata.event_seq"] == "1"
+    assert attrs["langsmith.metadata.event_name"] == "trace.persist"
+    assert attrs["langsmith.metadata.graph_version"] == "graph-v1"
     payload = json.loads(attrs["payload.redacted"])
     assert payload["customer_email"] == "[REDACTED]"  # PII redaction 유지
     assert payload["note"] == "hello"
+
+
+def test_export_links_valid_traceparent_context():
+    tracer, sink = _in_memory_tracer()
+    exp = OtelTraceExporter(tracer=tracer)
+    traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+
+    assert exp.export(_envelope(traceparent=traceparent), {"note": "hello"}) is True
+
+    span = sink.get_finished_spans()[0]
+    assert span.context.trace_id == int("4bf92f3577b34da6a3ce929d0e0e4736", 16)
+    assert span.parent is not None
+    assert span.parent.span_id == int("00f067aa0ba902b7", 16)
 
 
 def test_trace_off_is_noop():

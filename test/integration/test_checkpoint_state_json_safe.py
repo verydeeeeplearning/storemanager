@@ -40,7 +40,13 @@ def _write_graph():
         Observation(
             capability="mon03",
             summary_ref="s:1",
-            signals={"tool_name": "propose_x", "category": "propose", "tier": "R2"},
+            signals={
+                "tool_name": "propose_x",
+                "category": "propose",
+                "tier": "R2",
+                "raw_customer_note": "call 010-1234-5678",
+                "credential_ref": "sk-live-secret",
+            },
         )
     )
     service = CapabilityTickService(
@@ -71,5 +77,7 @@ def test_parked_state_is_json_serializable():
     values = graph.get_state(config).values
     # 도메인 클래스가 state에 새면 json.dumps가 TypeError → INV-4 위반.
     json.dumps(values)
+    signals = values["observation"]["signals"]
+    assert signals == {"tool_name": "propose_x", "category": "propose", "tier": "R2"}
     assert values.get("needs_approval") is True  # write는 승인 대기로 park
     assert "observation" in values  # refs(dict)만 운반

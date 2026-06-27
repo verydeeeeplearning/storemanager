@@ -61,6 +61,14 @@ def _adapt(row: dict[str, Any]) -> dict[str, Any]:
     return {k: Jsonb(v) if isinstance(v, dict | list) else v for k, v in row.items()}
 
 
+def _guard_service_role_insert(row: dict[str, Any], scope: Any) -> None:
+    if not isinstance(scope, ServiceRoleScope):
+        return
+    tenant_id = row.get("tenant_id")
+    if tenant_id is None or str(tenant_id) != scope.tenant_id:
+        raise PermissionError("service-role insert tenant_id must match explicit scope")
+
+
 class PostgresStateRepository:
     """StateRepository — TenantScope로 RLS 강제. conn_factory는 `app` role 커넥션을 준다."""
 
@@ -90,6 +98,7 @@ class PostgresStateRepository:
 
     def insert(self, entity: str, row: dict[str, Any], scope: Any) -> dict[str, Any]:
         _check_entity(entity)
+        _guard_service_role_insert(row, scope)
         cols = sql.SQL(", ").join(sql.Identifier(k) for k in row)
         phs = sql.SQL(", ").join(sql.Placeholder(k) for k in row)
         stmt = sql.SQL("INSERT INTO {tbl} ({cols}) VALUES ({phs}) RETURNING *").format(

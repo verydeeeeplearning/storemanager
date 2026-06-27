@@ -44,7 +44,7 @@ class _Nonce:
         return True
 
 
-def _build(*, signals, allowed_tools, max_turns=8, nonce=None):
+def _build(*, signals, allowed_tools, max_turns=8, nonce=None, action_exists=None):
     calls: list[str] = []
     sensor = FakeSensor(Observation(capability="mon03", summary_ref="s:1", signals=signals))
     service = CapabilityTickService(
@@ -65,6 +65,7 @@ def _build(*, signals, allowed_tools, max_turns=8, nonce=None):
         approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
         nonce_consumer=nonce or _Nonce(),
         executor_factory=executor_factory,
+        action_exists=action_exists,
     )
     return GraphRunDriver(graph, initial_state={"steps": []}, seed_identity=True), calls
 
@@ -113,11 +114,45 @@ def test_budget_exhausted_reaches_no_act():
 def test_already_consumed_nonce_bypasses_act():
     nonce = _Nonce()
     nonce.consumed.add("appr:run-x")  # 승인 nonce 선소비(크래시 후 재개 시뮬)
-    driver, calls = _build(signals=_WRITE, allowed_tools={"propose_x": "R2"}, nonce=nonce)
+    driver, calls = _build(
+        signals=_WRITE,
+        allowed_tools={"propose_x": "R2"},
+        nonce=nonce,
+        action_exists=lambda _run_id, _scope, _intent: True,
+    )
     driver.drive("run-x", tenant_id="t1")  # park
     out = driver.drive("run-x", resume="yes", tenant_id="t1")
     assert out.done is True
     assert calls == []  # 이미 소비 → consume_resume가 act 우회(INV-2 exactly-once)
+
+
+def test_consumed_nonce_without_action_record_retries_act():
+    nonce = _Nonce()
+    nonce.consumed.add("appr:run-y")  # nonce는 소비됐지만 action/outbox 기록은 없음
+    driver, calls = _build(
+        signals=_WRITE,
+        allowed_tools={"propose_x": "R2"},
+        nonce=nonce,
+        action_exists=lambda _run_id, _scope, _intent: False,
+    )
+    driver.drive("run-y", tenant_id="t1")  # park
+    out = driver.drive("run-y", resume="yes", tenant_id="t1")
+    assert out.done is True
+    assert calls == ["run-y"]  # crash-window 보정: action 기록 없으면 act 재시도
+
+
+def test_consumed_nonce_without_action_checker_defaults_to_retry():
+    nonce = _Nonce()
+    nonce.consumed.add("appr:run-z")
+    driver, calls = _build(
+        signals=_WRITE,
+        allowed_tools={"propose_x": "R2"},
+        nonce=nonce,
+    )
+    driver.drive("run-z", tenant_id="t1")
+    out = driver.drive("run-z", resume="yes", tenant_id="t1")
+    assert out.done is True
+    assert calls == ["run-z"]
 
 
 # ── 정책 드리프트 pin (deferrable ①, INV-4 sub-clause) ──

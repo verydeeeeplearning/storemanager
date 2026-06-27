@@ -103,7 +103,7 @@
 - [ ] `src/application/use_cases/improve_scheduling.py`(propose→approve)
 #### Quality Gate
 - [ ] 운영 루프 닫힘, 개선 propose→approve
-- [ ] **[PLAN_31 T8-F7 반영] PEO-01 per-capability eval rubric override**: 공통 6항목 rubric에 `rule_constraint_satisfied` 차원을 PEO-01 전용 override로 추가. 근로기준법 위반 = **즉시 FAIL**(점수 산술 평균 불가, 단락 실패). `EvalRubricRegistry.rubric_overrides['peo_01']['rule_constraint_satisfied']` 항목을 `cheap_grader`(code-based, CI 머지 차단)로 분류. 점수는 binary(PASS/FAIL) — 연속값 사용 금지. 이 차원이 FAIL이면 나머지 항목 점수와 무관하게 해당 eval run은 실패 처리.
+- [ ] **[PLAN_31 T8-F7 반영] PEO-01 per-capability eval rubric override**: 공통 6항목 rubric에 `rule_constraint_satisfied` 차원을 PEO-01 전용 override로 추가. 근로기준법 위반 = **즉시 FAIL**(점수 산술 평균 불가, 단락 실패). `EvalRubricRegistry.rubric_overrides['peo_01']['rule_constraint_satisfied']` 항목을 `cheap_grader`(code-based, target-state CI 머지 차단; 현재 차단 여부는 TESTING.md §2.4)로 분류. 점수는 binary(PASS/FAIL) — 연속값 사용 금지. 이 차원이 FAIL이면 나머지 항목 점수와 무관하게 해당 eval run은 실패 처리.
 - [ ] **[PLAN_31 T12-F9 반영] Phase 5 telemetry 최소 필드 스키마**: `test/e2e/test_peo01_loop.py`의 telemetry 검증은 아래 최소 필드 스키마를 단언(assert)해야 함:
   ```
   # 스케줄 작성시간 절감 이벤트

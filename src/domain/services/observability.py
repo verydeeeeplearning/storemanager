@@ -7,10 +7,11 @@ projection, and pre-export payload redaction.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from src.domain.interfaces.ports import ModelUsage, ObservabilityEnvelope, TokenBudget
+from src.domain.services.model_pricing import estimate_cost_krw
 
 REQUIRED_SPAN_NAMES = (
     "agent.run",
@@ -97,6 +98,7 @@ _SENSITIVE_KEY_PARTS = (
 _SENSITIVE_VALUE_PATTERNS = (
     re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}"),
     re.compile(r"\bsk-[A-Za-z0-9_-]+\b"),
+    re.compile(r"\b\d{6}-[1-4]\d{6}\b"),
     re.compile(r"\b\d{2,3}-\d{3,4}-\d{4}\b"),
 )
 
@@ -112,16 +114,32 @@ def to_langsmith_otlp_attributes(envelope: ObservabilityEnvelope) -> dict[str, s
     attrs = {
         "langsmith.trace.session_id": envelope.session_id,
         "langsmith.span.kind": envelope.span_kind,
+        "langsmith.metadata.trace_id": envelope.trace_id,
+        "langsmith.metadata.span_id": envelope.span_id,
+        "langsmith.metadata.run_id": envelope.run_id,
+        "langsmith.metadata.event_seq": str(envelope.event_seq),
+        "langsmith.metadata.event_name": envelope.event_name,
         "langsmith.metadata.tenant_id": envelope.tenant_id,
         "langsmith.metadata.capability": envelope.capability,
+        "langsmith.metadata.graph_version": envelope.graph_version,
+        "langsmith.metadata.prompt_version": envelope.prompt_version,
+        "langsmith.metadata.agent_version": envelope.agent_version,
+        "langsmith.metadata.tool_registry_version": envelope.tool_registry_version,
+        "langsmith.metadata.model_policy_version": envelope.model_policy_version,
         "langsmith.metadata.data_class": envelope.data_class,
         "langsmith.metadata.retention_class": envelope.retention_class,
         "langsmith.metadata.policy_snapshot_hash": envelope.policy_snapshot_hash,
         "langsmith.metadata.redaction_policy_ref": envelope.redaction_policy_ref,
         "langsmith.metadata.trace_policy_ref": envelope.trace_policy_ref,
     }
+    if envelope.parent_span_id is not None:
+        attrs["langsmith.metadata.parent_span_id"] = envelope.parent_span_id
+    if envelope.traceparent is not None:
+        attrs["langsmith.metadata.traceparent"] = envelope.traceparent
     if envelope.store_id is not None:
         attrs["langsmith.metadata.store_id"] = envelope.store_id
+    if envelope.model_name is not None:
+        attrs["langsmith.metadata.model_name"] = envelope.model_name
     if envelope.payload_ref is not None:
         attrs["langsmith.metadata.payload_ref"] = envelope.payload_ref
     if envelope.payload_ref_acl is not None:
@@ -152,6 +170,7 @@ def build_cost_budget_evidence(
     usage_by_run: Mapping[str, ModelUsage],
     *,
     envelopes_by_run: Mapping[str, ObservabilityEnvelope],
+    cost_estimator: Callable[[str, int, int], int] = estimate_cost_krw,
 ) -> dict[str, Any]:
     """Aggregate parent/child model usage into cost-readiness evidence."""
     missing_envelopes = tuple(
@@ -162,7 +181,61 @@ def build_cost_budget_evidence(
 
     total_input = sum(int(usage["input_tokens"]) for usage in usage_by_run.values())
     total_output = sum(int(usage["output_tokens"]) for usage in usage_by_run.values())
-    total_cost = sum(int(usage["estimated_cost_krw"]) for usage in usage_by_run.values())
+    model_by_run = {
+        run_id: usage["model_name"] or envelopes_by_run[run_id].model_name or "none"
+        for run_id, usage in usage_by_run.items()
+    }
+    model_token_totals: dict[str, dict[str, int]] = {}
+    for run_id, usage in usage_by_run.items():
+        model = model_by_run[run_id]
+        bucket = model_token_totals.setdefault(
+            model, {"input_tokens": 0, "output_tokens": 0}
+        )
+        bucket["input_tokens"] += int(usage["input_tokens"])
+        bucket["output_tokens"] += int(usage["output_tokens"])
+    by_model_rows: list[dict[str, int | str]] = []
+    total_cost = 0
+    for model, totals in sorted(model_token_totals.items()):
+        model_cost = (
+            cost_estimator(model, totals["input_tokens"], totals["output_tokens"])
+        )
+        total_cost += model_cost
+        by_model_rows.append(
+            {
+                "model": model,
+                "input_tokens": totals["input_tokens"],
+                "output_tokens": totals["output_tokens"],
+                "total_cost_krw": model_cost,
+            }
+        )
+    by_model = tuple(by_model_rows)
+    cost_by_run = {
+        run_id: int(usage["estimated_cost_krw"])
+        for run_id, usage in usage_by_run.items()
+    }
+    cost_by_run = {run_id: 0 for run_id in usage_by_run}
+    for model_row in by_model:
+        model = str(model_row["model"])
+        model_cost = int(model_row["total_cost_krw"])
+        run_ids = sorted(run_id for run_id in usage_by_run if model_by_run[run_id] == model)
+        run_weights = {
+            run_id: int(usage_by_run[run_id]["input_tokens"])
+            + int(usage_by_run[run_id]["output_tokens"])
+            for run_id in run_ids
+        }
+        total_weight = sum(run_weights.values())
+        if total_weight <= 0:
+            for run_id in run_ids[:model_cost]:
+                cost_by_run[run_id] += 1
+            continue
+        allocated = {
+            run_id: model_cost * weight // total_weight
+            for run_id, weight in run_weights.items()
+        }
+        remainder = model_cost - sum(allocated.values())
+        for run_id in run_ids[:remainder]:
+            allocated[run_id] += 1
+        cost_by_run.update(allocated)
     dimension_rows = tuple(
         {
             "run_id": run_id,
@@ -171,7 +244,7 @@ def build_cost_budget_evidence(
             "model": usage["model_name"] or envelopes_by_run[run_id].model_name or "none",
             "input_tokens": int(usage["input_tokens"]),
             "output_tokens": int(usage["output_tokens"]),
-            "total_cost_krw": int(usage["estimated_cost_krw"]),
+            "total_cost_krw": cost_by_run[run_id],
             "budget_cap_krw": budget.max_cost_krw,
         }
         for run_id, usage in usage_by_run.items()
@@ -202,6 +275,8 @@ def build_cost_budget_evidence(
         ),
         "alerts": tuple(alerts),
         "by_run": dict(usage_by_run),
+        "by_model": by_model,
+        "cost_aggregation": "tokens_by_model",
         "aggregation_dimensions": ("run_id", "tenant_id", "feature", "model"),
         "dimension_rows": dimension_rows,
     }

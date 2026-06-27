@@ -31,6 +31,8 @@ _REQUIRED_BUDGET_CAPS = (
     "max_input_tokens",
     "max_output_tokens",
     "max_cost_krw",
+    "max_no_progress_turns",
+    "max_repeated_tool_calls",
 )
 
 
@@ -83,6 +85,8 @@ class RunContextResolver:
         return RuntimeControlKnobs(
             max_turns=caps["max_turns"],
             step_budget=caps["step_budget"],
+            max_no_progress_turns=caps["max_no_progress_turns"],
+            max_repeated_tool_calls=caps["max_repeated_tool_calls"],
             token_budget=TokenBudget(
                 max_input_tokens=caps["max_input_tokens"],
                 max_output_tokens=caps["max_output_tokens"],

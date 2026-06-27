@@ -28,6 +28,8 @@ _BUDGET = {
     "max_input_tokens": 200_000,
     "max_output_tokens": 40_000,
     "max_cost_krw": 5_000,
+    "max_no_progress_turns": 3,
+    "max_repeated_tool_calls": 4,
 }
 
 
