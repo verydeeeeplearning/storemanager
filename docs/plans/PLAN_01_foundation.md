@@ -221,7 +221,7 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 
 ### Phase 4: Agent Kernel 스켈레톤 (LangGraph + HITL)
 **Goal**: graph 노드·영속 checkpointer·interrupt/resume.
-**Status**: ✅ Complete (2026-06-19) — 오케스트레이션은 **application 레이어**(`src/application/kernel.py`)에서 프레임워크 독립적으로 구현·검증. LangGraph/deepagents **미설치**라 프레임워크 *infra 바인딩*(`graph.py`)만 분리·연기(설치 시 동일 계약을 wrap). 실행 계약(노드 경로·gate 분기·budget·HITL durable resume)은 전부 GREEN.
+**Status**: ✅ Complete (2026-06-19) — 오케스트레이션은 **application 레이어**(`src/application/kernel.py`)에서 프레임워크 독립적으로 구현·검증. LangGraph는 **설치·배선됨**(infra 어댑터 `runtime/graph_driver.py`·`checkpointer.py`, deepagents는 미사용). 실행 계약(노드 경로·gate 분기·budget·HITL durable resume)은 전부 GREEN. ⚠️ 단 이 application KernelOrchestrator는 아직 /tick 실경로에 미배선이다(감사 F-D — 현재 placeholder OODA seam 구동, KernelOrchestrator wrap 배선이 잔여).
 
 #### RED
 - [x] `test/integration/test_graph_nodes.py`: `ingress→context_load→plan→agent_loop→gate→(act|approval_interrupt)→finalize_projection` 경로 + write tool gate 분기
@@ -236,7 +236,7 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 - [x] `src/domain/services/budget.py`: `evaluate_budget`·`classify_tool_timeout`(순수 도메인 종료 규칙)
 - [x] `src/domain/services/subagent.py`: `authorize_subagent_tool`·`debit_parent_ledger`·`plan_memory_egress`
 - [x] Postgres 영속: `PostgresRunStateStore`(CAS·checkpoint·resume nonce, 직전 세션) backing으로 durable resume 검증
-- [ ] *(연기)* `src/infrastructure/kernel/graph.py`·`checkpointer.py`·`hitl.py` = **LangGraph/deepagents infra 바인딩** — 두 라이브러리 미설치라 분리. 설치 시 위 application 오케스트레이터를 wrap(동일 계약, 재작성 아님)
+- [x] **LangGraph infra 바인딩** = `src/infrastructure/runtime/graph_driver.py`(StateGraph 구동·interrupt/resume)·`checkpointer.py`(PostgresSaver durable) — 설치·배선 GREEN(애초 예정 경로 `kernel/graph.py`가 아니라 `runtime/`에 구현). deepagents는 미사용(PLAN_27 예정). *(잔여)* 이 그래프가 application KernelOrchestrator를 wrap해 /tick 실경로에 배선(감사 F-D)
 
 #### REFACTOR
 - [x] 노드 단일책임(헬퍼 `_advance`/`_interrupt`/`_act_and_finalize`/`_finalize`), budget 외부화(RuntimeControlKnobs)
@@ -366,7 +366,7 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 - Phase 1 도메인·포트: **100%** ✅ (엔티티 8 + VO 5 + 에러 7 + write-path 상태머신)
 - Phase 2 State/RLS: **100%** ✅ (DDL 21테이블 + RLS(USING/WITH CHECK/FORCE) + C5 GUC repo)
 - Phase 3 Identity: **100%** ✅ (application/context.py, 권한상승 차단 + identity 전파)
-- Phase 4 Kernel: **100%** ✅ (application KernelOrchestrator: 노드 파이프라인·gate·HITL durable resume·budget·subagent manifest. LangGraph infra 바인딩만 연기=미설치)
+- Phase 4 Kernel: **100%** ✅ (application KernelOrchestrator: 노드 파이프라인·gate·HITL durable resume·budget·subagent manifest. LangGraph infra 바인딩=`runtime/graph_driver.py`·`checkpointer.py` 설치·배선 GREEN. 잔여=KernelOrchestrator의 /tick 실배선, 감사 F-D)
 - Phase 5 Write-path/RBAC: **100%** ✅ (RBAC 매트릭스·propose/commit·privileged gate·ToolPolicyGateway·ModelGateway)
 - Phase 6 Outbox: **100%** ✅ (OutboxService: 원자성·멱등·retry/DLQ)
 - Phase 7 OKF: **100%** ✅ (FsOKFAdapter·validate·backlinks, cross-tenant 0)
@@ -388,11 +388,12 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 - C5(격리방식)는 Phase 1 확정안(`TenantScope` 포트 뒤 transaction-local GUC + direct path disabled)으로 구현하고 Phase 1에서 풀링·RLS 격리를 검증한다. JWT direct path는 PLAN_08에서 canonical helper와 함께 연다.
 - 진단 정정 #10(DDL↔RLS)은 Phase 1 State Plane에서 최종 검증한다.
 - **[2026-06-19] Phase 4·5·6·7 완료 — PLAN_01 마무리.** 135 테스트 GREEN(직전 117→+18), ruff/mypy(39 files)/clean-arch(domain 외부 import 0) 통과. 잔여 awaiting_impl 62개는 전부 타 PLAN(PLAN_02 드라이버·PLAN_03~05 capability·PLAN_06 관측/보안·PLAN_08 jwt)이며 PLAN_01 RED 스텁은 0.
-  - **핵심 결정 — Kernel 오케스트레이션을 application 레이어에 둠**: `langgraph`/`deepagents` **미설치**. Clean Arch상 노드 파이프라인·gate 분기·budget·HITL durable resume은 본래 *application 오케스트레이션 로직*이고 LangGraph는 *infra 어댑터*다. 따라서 `src/application/kernel.py`(`KernelOrchestrator`·`run_agent_loop`)에 프레임워크 독립으로 구현하고 **실제 PostgresRunStateStore**로 durability를 검증했다(faking 아님). `graph.py`/`checkpointer.py`/`hitl.py`(LangGraph 바인딩)는 라이브러리 설치 시 이 오케스트레이터를 wrap — 재작성이 아니라 배선. `Command(resume=…)` 등 LangGraph 전용 API 매핑만 그 시점 항목.
+  - **핵심 결정 — Kernel 오케스트레이션을 application 레이어에 둠**: `langgraph`/`deepagents` **미설치**(당시 2026-06-19). Clean Arch상 노드 파이프라인·gate 분기·budget·HITL durable resume은 본래 *application 오케스트레이션 로직*이고 LangGraph는 *infra 어댑터*다. 따라서 `src/application/kernel.py`(`KernelOrchestrator`·`run_agent_loop`)에 프레임워크 독립으로 구현하고 **실제 PostgresRunStateStore**로 durability를 검증했다(faking 아님). `graph.py`/`checkpointer.py`/`hitl.py`(LangGraph 바인딩)는 라이브러리 설치 시 이 오케스트레이터를 wrap — 재작성이 아니라 배선. `Command(resume=…)` 등 LangGraph 전용 API 매핑만 그 시점 항목.
+    - **[정정 2026-06-27]** langgraph(1.x)·deepagents는 이제 **설치·배선됨**(deepagents는 `[project.optional-dependencies].agents` 격리·미사용, F-L; uv.lock 반영, F-C). 실 바인딩 경로는 애초 예정한 `graph.py`/`hitl.py`가 **아니라** `src/infrastructure/runtime/graph_driver.py`·`checkpointer.py`(PostgresSaver durable HITL; HITL=graph_driver의 `build_hitl_graph` seam)이다. 잔여=KernelOrchestrator의 /tick 실배선(감사 F-D, PLAN_38 Phase 4~7). 본 줄의 "미설치"는 2026-06-19 시점 historical 기록이며 현 상태는 L224/239/369/395·PLAN_00 §1.1이 정본.
   - **HITL durable resume 검증법**: orchestrator 인스턴스 #1이 write tool gate에서 WAITING_APPROVAL로 중단(side-effect 0) → **새 인스턴스 #2 + 새 커넥션**(=프로세스 재시작 모사, 메모리 공유 없음)이 Postgres에서 run을 적재해 승인 후 재개 + resume nonce 1회 소비. 상태가 Postgres에만 존재하므로 진짜 durable.
   - **도메인 순수성 유지**: budget/subagent 규칙은 `src/domain/services/{budget,subagent}.py`(외부 무의존). 에러 2종 추가(`SubagentPolicyError`·`BudgetExhausted`).
   - **Phase 5 권한은 코드 강제**: `application/rbac.py` 매트릭스 + `privileged.py` R3/R4 게이트 + propose/commit 도구의 server-side role 재검증(우회 차단). 프롬프트 아님(SPEC §5.1).
-  - **연기 항목(비-blocking)**: LangGraph graph.py·checkpointer.py·hitl.py(미설치), `static_registry.py`/`approval_repo.py` DB 어댑터(현재 in-memory fake로 계약 검증), OKF `propose_patch` 스키마 게이트, SAGA 보상 worker 배선 — 모두 계약은 ports.py에 존재, 후속 PLAN/라이브러리 의존.
+  - **연기 항목(비-blocking)**: LangGraph 바인딩은 `runtime/graph_driver.py`·`checkpointer.py`로 설치·배선 GREEN(잔여=KernelOrchestrator /tick 실배선·hitl 그래프 기본화, 감사 F-D), `static_registry.py`/`approval_repo.py` DB 어댑터(현재 in-memory fake로 계약 검증), OKF `propose_patch` 스키마 게이트, SAGA 보상 worker 배선 — 모두 계약은 ports.py에 존재, 후속 PLAN/라이브러리 의존.
 
 ---
 

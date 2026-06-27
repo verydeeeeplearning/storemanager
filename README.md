@@ -1,8 +1,8 @@
 # 내 가게 매니저 (Store OS)
 
-LangGraph + deepagents 커널 위에서 동작하는 **자영업 운영 OS**. 사장님의 반복 운영(매뉴얼 사진 인증·지원금 헌터·AI 스케줄러·순마진 계산)을 에이전트가 거든다.
+LangGraph 커널 위에서 동작하는 **자영업 운영 OS**. 사장님의 반복 운영(매뉴얼 사진 인증·지원금 헌터·AI 스케줄러·순마진 계산)을 에이전트가 거든다. (deepagents subagent 하니스는 PLAN_27 예정 — 현재 미사용.)
 
-- **백엔드**: FastAPI + LangGraph + deepagents · **상태**: Supabase(Postgres + RLS)
+- **백엔드**: FastAPI + LangGraph · **상태**: Supabase(Postgres + RLS)
 - **웹**: Next.js 대시보드 + 모바일웹(매직링크)
 - **아키텍처**: Clean Architecture · contract-first(`src/domain/interfaces/ports.py`) · TDD(RED→GREEN→REFACTOR)
 
@@ -22,7 +22,7 @@ pip install -r requirements-dev.txt                # pytest · ruff · mypy · p
 pytest -m "not awaiting_impl"                       # 지금 도는 것: self-check·미러·clean-arch·계약 센서
 ```
 
-> Python ≥ 3.12 필요. 런타임 의존성(langgraph·fastapi·supabase 등)은 `src/` 구현이 그 단계에 도달하면 추가된다(`requirements-dev.txt` 주석 참조).
+> Python ≥ 3.12 필요. 런타임 의존성(langgraph·langgraph-checkpoint-postgres·fastapi·openai·langsmith·opentelemetry)은 `pyproject.toml [dependencies]`·`requirements-dev.txt`에 이미 선언돼 있다(floor=실제 검증 버전). deepagents는 미사용이라 `[project.optional-dependencies].agents`로 격리(`uv sync --extra agents`).
 
 ### 웹 (Next.js + Playwright E2E)
 
