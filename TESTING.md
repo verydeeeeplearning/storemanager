@@ -40,6 +40,21 @@ Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference
 > **단일 PR 동기화**(HARNESS_PROTOCOL §5): `ports.py` ↔ 이 sentinel ↔ 본 문서. EDD 마커 `cheap_grader`·`llm_judge`·`capability`·`regression`는 `pyproject.toml`에 등록됨(§2.4), 실사용은 PLAN_11/PLAN_33 P1/P4 착수 시 `test/evals/`에서.
 > **P1~P4 GREEN 센서**: `test/unit/domain/test_gate_placement.py`·`test_automation.py`·`test_progress.py` + `test/harness/test_inward_promotion_invariant.py`(상시) + runtime-delegated sensors `test/security/test_gate_placement_runtime.py`·`test/security/test_triage_routing.py`·`test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run`(DB fixture 없으면 skip). 매핑 표: §3 PLAN_33.
 
+### 0.3 PLAN_38 감사 리메디에이션 — 계약 변경(2026-06-27, GREEN) [PLAN_38]
+
+`test/unit/domain/test_runtime_contracts.py`(non-awaiting sentinel)에 다음 계약 변경이 단일 PR 3파일 동기로 반영됐다(ports.py / test_runtime_contracts.py / 본 문서):
+
+| 검증 대상 | 계약 변경 | 근거 |
+|---|---|---|
+| `ports.DeliveryResult`·`Actor`·`PendingWrite` | `Any` 자리표시자 → 실제 도메인 타입(DeliveryResult=런타임 import, Actor/PendingWrite=TYPE_CHECKING). `test_port_aliases_are_real_types` sentinel | 감사 F-K |
+| `ports.BudgetLedger` | `@dataclass` → `@dataclass(frozen=True)`(불변). `__dataclass_params__.frozen` sentinel + `debit_parent_ledger`가 새 ledger 반환(순수) | 감사 domain-3 |
+| `ports.AuditSink` | 신규 `@runtime_checkable Protocol`(`record(entry)`). ModelGateway durable audit seam(인메모리 list 보완). names sentinel + `hasattr(record)` | 감사 infra-api-observ-deploy-8 |
+| `ports.SensorPort`·`RunContext`·`Observation` + `RuntimeState.capability` | F-D /tick 실배선 기질: ClaimedRun→RunContext 하이드레이션. SensorPort(observe)·RunContext(identity·policy·control·capability)·Observation DTO 신규, RuntimeState에 `capability` default 필드. `test_fd2_run_context_substrate_contracts` sentinel | 감사 F-D Phase 4(F-D-2) |
+| `ports.ApprovalDecisionReader` | 신규 `@runtime_checkable Protocol`(`decision_for_run(run_id, scope)->str|None`). HITL durable resume tri-state 신호('yes'/'no'/None) — 거부 run terminal화로 park starvation 차단. names sentinel + `hasattr(decision_for_run)` | 감사 F-D Phase 6(F-D-3·INV-3) |
+| `ports.ImageSanitizerPort`·`SanitizedImage` | 신규 `@runtime_checkable Protocol`(`sanitize(bytes)->SanitizedImage`) + frozen VO(data/format/width/height). vision egress 정화 경계(EXIF/GPS 제거·포맷 화이트리스트·decode-bomb 가드). names sentinel + `hasattr(sanitize)` + VO 필드 exact | PLAN_38 9A sec-vision |
+
+후속(다음 ralph 런): F-I egress fail-closed·F-J AGE 원자성·F-D /tick 실배선·§6 보안 동적검증은 `PLAN_38_audit_remediation.md` Phase별로 진행.
+
 ## 1. 실행
 ```
 pytest                      # 전체 커널 테스트
