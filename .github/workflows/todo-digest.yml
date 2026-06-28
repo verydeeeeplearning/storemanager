@@ -1,0 +1,27 @@
+# To-Do digest (notify-only) — docs/회의록/TODO.md 변경 시 Discord 전용 채널로 송출.
+# 시크릿: GitHub repo Settings → Secrets and variables → Actions → DISCORD_TODO_WEBHOOK_URL.
+#   (gh secret set DISCORD_TODO_WEBHOOK_URL < value — repo에 커밋 금지, env/secret 전용)
+# webhook 미설정 시 graceful skip(스크립트가 dry-run 출력 후 0 종료). 승인 표면 아님(알림만).
+#
+# Discord는 마크다운 표를 렌더링하지 않으므로 scripts/todo_to_discord.py 가
+# TODO.md '미완료' 표를 담당자별 그룹 Embed로 변환해 보낸다.
+name: todo-digest
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/회의록/TODO.md"
+  workflow_dispatch: {} # 수동 실행 허용(현재 미완료 목록 즉시 송출)
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Post To-Do digest to Discord
+        env:
+          DISCORD_TODO_WEBHOOK_URL: ${{ secrets.DISCORD_TODO_WEBHOOK_URL }}
+        run: python scripts/todo_to_discord.py
