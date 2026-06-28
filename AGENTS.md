@@ -19,6 +19,21 @@
 - 패키지매니저: pnpm(웹) / pip(백엔드). 개발 서버: `pnpm dev` (http://localhost:3000)
 - ⚠️ 웹앱(Next.js)은 미구현(기획 단계). 백엔드 커널(`src/`)은 mid-flight다 — 아래 "구현 실행" 참조.
 
+## 팀 구성 / R&R (Role) — 단일 출처
+> 회의록·TODO·기여 귀속에서 쓰는 **인명·역할의 정본**. 회의록 작성(`/meeting-notes`)·투두 추출(`/todo-extract`)은 이 표를 기준으로 화자/담당자를 보정한다(음성인식 인명 오류 교정 포함).
+
+| 멤버 | 역할 | 책임 범위 |
+|---|---|---|
+| 김태환 | PM · AI/에이전트 설계 | 제품 철학·비전, 에이전트/RAG 아키텍처, **SSOT 문서 작성**, 협업 리듬·PM |
+| 김민수 | Main SWE · 앱 아키텍처 | 소프트웨어/앱 아키텍처, 지식관리(Outline) |
+| 황동건 | Biz/GTM · 기획/브랜딩/UIUX | 와이어프레임·프로토타입, 브랜드 네이밍/디자인 철학 |
+| 홍진영 | 데이터 · 인프라 주도 (2026-06-28 합류) | 데이터 파이프라인/저장소, 레포·CI/CD·파이프라인, 데브옵스/인프라 구축 |
+
+**회의록 / To-Do 운영**
+- 회의 녹취 → 표준 회의록: `/meeting-notes` (포맷·규약 정본 = `.claude/skills/meeting-notes/SKILL.md`). 산출 = `docs/회의록/회의록_<YYYYMMDD>.md`.
+- 회의록 → 액션아이템 누적: `/todo-extract` (포맷·규약 정본 = `.claude/skills/todo-extract/SKILL.md`). 산출 = `docs/회의록/TODO.md`(단일 누적 파일).
+- 회의록·녹취·TODO 자산 위치: `docs/회의록/`.
+
 ## 코드베이스 Memory MCP
 - `.mcp.json`에 `codebase-memory-mcp`가 등록되어 있다. Codex/Claude 세션 재시작 후 MCP 도구가 보이면, 코드 탐색·영향도 파악·아키텍처 질문에는 `search_graph`/`query_graph`/`trace_path`/`get_architecture`를 우선 사용해 repo graph memory를 조회한다.
 - 현재 로컬 인덱스는 한글/공백 경로 이슈를 피하려고 `C:\Users\aquap\AppData\Local\codebase-memory-mcp\store-os-repo` junction 기준으로 생성했다. 코드 변경이 많으면 `index_repository`를 다시 실행한다.
