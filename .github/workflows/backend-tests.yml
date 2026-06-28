@@ -7,7 +7,7 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30  # kp-db 이미지 콜드 빌드(AGE 소스컴파일 ~5분, GHA 캐시 후 단축) 여유
     # 감사 sec-tests-fidelity-6 / rls-sql-2: 실 Postgres RLS 검증을 CI 게이트로 강제한다.
     # 이 서비스가 없으면 cross_tenant·jwt_rls·전역행 read-only 테스트가 silent skip되어
     # cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. STOREOS_REQUIRE_PG=1이 skip을 실패로 승격.
@@ -30,8 +30,29 @@ jobs:
       STOREOS_TEST_ADMIN_DSN: postgresql://postgres:postgres@localhost:5433/storeos
       STOREOS_TEST_APP_DSN: postgresql://app:app@localhost:5433/storeos
       STOREOS_REQUIRE_PG: "1"   # PG 미가용 시 실 RLS 테스트 skip을 실패로 승격(거짓 GREEN 차단)
+      # Knowledge Plane(kp-db: PG16+AGE+pgvector). KP RLS 보안 테스트(PLAN_38 9B)는
+      # 이 DB가 없으면 STOREOS_REQUIRE_PG=1에 의해 skip→fail로 승격된다(거짓 GREEN 차단).
+      # kp_app(NOBYPASSRLS) reader 역할은 conftest가 적용하는 kp_migrations/0002가 생성한다.
+      KP_DATABASE_URL: postgresql://kp:kp@localhost:5432/kp
+      KP_APP_DATABASE_URL: postgresql://kp_app:kp_app@localhost:5432/kp
     steps:
       - uses: actions/checkout@v4
+      # kp-db는 AGE+pgvector 커스텀 이미지라 services:(레지스트리 이미지 전용)로 못 띄운다.
+      # repo canonical Dockerfile(deploy/local/kp-db)을 빌드해 docker run으로 기동한다.
+      - uses: docker/setup-buildx-action@v3
+      - name: Build kp-db image (PG16+AGE+pgvector, GHA 캐시)
+        uses: docker/build-push-action@v6
+        with:
+          context: deploy/local/kp-db
+          load: true
+          tags: storeos/kp-db:ci
+          cache-from: type=gha,scope=kp-db
+          cache-to: type=gha,mode=max,scope=kp-db
+      - name: Start kp-db
+        run: |
+          docker run -d --name kp-db \
+            -e POSTGRES_USER=kp -e POSTGRES_PASSWORD=kp -e POSTGRES_DB=kp \
+            -p 5432:5432 storeos/kp-db:ci
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -44,6 +65,17 @@ jobs:
         run: uv run ruff check .
       - name: Type check
         run: uv run mypy src
+      - name: Wait for kp-db (AGE/pgvector init 완료까지 — TCP 리스너 기준)
+        run: |
+          for i in $(seq 1 90); do
+            if docker exec kp-db pg_isready -h 127.0.0.1 -p 5432 -U kp -d kp >/dev/null 2>&1; then
+              echo "kp-db ready ($i)"; break
+            fi
+            echo "waiting kp-db... ($i)"; sleep 2
+            if [ "$i" -eq 90 ]; then echo "::error::kp-db 기동 실패"; docker logs kp-db; exit 1; fi
+          done
+          docker exec -e PGPASSWORD=kp kp-db psql -h 127.0.0.1 -U kp -d kp -tAc \
+            "SELECT extname FROM pg_extension WHERE extname IN ('age','vector') ORDER BY extname"
       - name: Run pytest (전체 — RED 스텁은 skip)
         run: uv run pytest
       - name: Security gate (실 PG RLS 포함 — cross-tenant·전역행 read-only·권한상승)
