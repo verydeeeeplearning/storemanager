@@ -91,7 +91,7 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 | E1 | **카카오 알림톡** 실발송 — *현재 보류* | ⬜🔒 | 🤖+👤 | 👤 채널·템플릿 심사 | PLAN_37 §3 · `NotifyPort`(ports.py) | 비즈니스 채널·템플릿 심사·비용=👤. 배선=🤖 |
 | E2 | **POS** 실배선 | ⬜🔒 | 🤖+👤 | 👤 POS 계정/키 | PLAN_02 | Phase 1 파일럿 범위 확인 후 |
 | E3 | 기업마당 2차 수집(data.go.kr) / cron | 🟡 | 🤖 | — | PLAN_04 잔여 | **🟡 2026-06-26**: data.go.kr 1421000/bizinfo 2차 라우트 드라이버(`BizinfoDataGoKrDriver`, 증분 registDe·분야 searchLclasId) GREEN+라이브(total=1588, `4371f74`). 잔여=공고 cron 적재(배포 묶음 G) |
-| E4 | Supabase Storage·Vision provider 실어댑터 (PLAN_03) | 🟡 | 🤖+👤 | 👤 키 | PLAN_03 · `StoragePort` | **🟡 2026-06-26**: `SupabaseStorageAdapter`(StoragePort: put·signed_url·exists·ensure_bucket) 라이브 검증 GREEN(`3e4ffca`)·vision provider(`make_openai_vision_provider`, `0098b3c`) GREEN. 잔여=vision provider 인입 워커 풀배선·운영 키(👤)·subagent/VFS(PLAN_27 T6-7) |
+| E4 | Supabase Storage·Vision provider 실어댑터 (PLAN_03) | 🟡 | 🤖+👤 | 👤 키 | PLAN_03 · `StoragePort` | **🟡 2026-06-26**: `SupabaseStorageAdapter`(StoragePort: put·signed_url·exists·ensure_bucket) 라이브 검증 GREEN(`3e4ffca`)·vision provider(`make_openai_vision_provider`, `0098b3c`) GREEN. 잔여=vision provider 인입 워커 풀배선·운영 키(👤)·real VFS/subagent 운영 고도화 |
 
 ---
 
@@ -134,6 +134,8 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 tenant quota · full control plane · KEDA/canary 자동화 · MON-01(세무) · 본사↔지점 공유 scope(PLAN_32 Q3) · LightRAG Server 전환(Q1) 등. **Phase 2 trigger 전까지 RED stub materialize 안 함**, Phase 1 완료 게이트로 세지 않는다.
 
 ---
+
+> **Advisory snapshot.** Regenerate this section from current row statuses before using it for execution; if it conflicts with `PLAN_00 §1.1` or `PLAN_25` current pointer, those files win.
 
 ## §2. 실행 순서 (의존성 정렬 — Agent는 위에서부터 집는다)
 

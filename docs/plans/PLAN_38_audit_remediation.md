@@ -1,8 +1,8 @@
 # Implementation Plan: PLAN_38 — 감사 잔여(F-D/R10 실배선 + 코드 backlog + §6 동적검증) 리메디에이션
 
-**Status**: In Progress
+**Status**: Implementation evidence present for Phase 1-9; rollback/orphan negative-test evidence closeout pending
 **Started**: 2026-06-27
-**Last Updated**: 2026-06-27
+**Last Updated**: 2026-06-28
 **근거**: `docs/audits/AUDIT_langgraph_deepagents_20260627.md`(§3~§9) + 2026-06-27 검증 워크플로(36 finding 코드 대조) + 설계카드 26장(파일·라인 grounded). LangGraph 패턴 근거: 공식 스킬 `langgraph-fundamentals`/`-human-in-the-loop`/`-persistence`, `ecosystem-primer`.
 
 > **CRITICAL INSTRUCTIONS (각 Phase 완료 시)**: ① 완료 체크박스 체크 → ② §7 품질게이트 명령 실행 → ③ 전 항목 통과 확인 → ④ "Last Updated" 갱신 → ⑤ Notes에 학습 기록 → ⑥ 그 다음 Phase 진행. **게이트 미통과 시 다음 Phase 금지.** `pytest` 통과 ≠ 완료(`pytest -m awaiting_impl --collect-only`로 잔여 RED 확인).
@@ -42,7 +42,7 @@
 ### 1.1 목표
 2026-06-27 감사가 식별한 **잔여 구현 영역 전체**를 TDD로 닫는다:
 1. **F-D/R10 (HIGH)**: `/tick` 실런타임이 정책게이트·ModelGateway·budget·durable HITL 없는 placeholder OODA 그래프 → 실 capability 그래프로 배선. `KernelOrchestrator`/`build_model_gateway`의 orphan 해소.
-2. **코드 backlog (MED/LOW)**: F-I(egress fail-open)·F-J(AGE 비원자성)·F-K(ports.py `Any`)·app-3(executor 무실행 COMPLETED)·domain-3(BudgetLedger race)·domain-4(예외계층)·pg-reachable(무로그)·otel-flush·audit 영속 seam·R7(인입 인증).
+2. **초기 코드 backlog (MED/LOW)**: F-I(egress fail-open)·F-J(AGE 비원자성)·F-K(ports.py `Any`)·app-3(executor 무실행 COMPLETED)·domain-3(BudgetLedger race)·domain-4(예외계층)·pg-reachable(무로그)·otel-flush·audit 영속 seam·R7(인입 인증).
 3. **§6 동적검증 라운드(보안)**: 드라이버 업로드/비전/카카오·OKF KP RLS·Cypher 인젝션·corpus injection 게이트·웹E2E 정합·동시성/장애모드.
 4. **부분 closeout**: F-A-embed(임베딩 usage 미측정)·docs-plan01(stale)·audit-fix(보고서 내부모순).
 
@@ -120,7 +120,7 @@
 
 ### Phase 1 — 정합·관측 정리 (P0, 무위험·빠른 정리)
 **Goal**: 보고서/문서 self-contradiction 제거 + 무로그 degrade 가시화. 후속 Phase의 정직성 기반.
-**Status**: Pending
+**Status**: Historical initial checklist; current implementation/evidence status is summarized at the document header and §10.
 
 - [ ] **docs-plan01** (LOW): `docs/plans/PLAN_01_foundation.md:391`의 5번째 stale "`langgraph`/`deepagents` 미설치" + 구식 `graph.py`/`hitl.py` 경로 → L224/239/369/395와 동일 문구로 정정(역사적 노트 보존 + `[정정 2026-06-27]` 인라인). RED 없음(doc).
 - [ ] **audit-fix** (LOW): `AUDIT_langgraph_deepagents_20260627.md:57` F-B가 `_postgres_reachable`을 "로그 남김"으로 오기 → infra-mod-okf-12와 모순. F-B에서 제거(L355→L357 정정) + infra-mod-okf-12로 분리 포인터. RED 없음(doc).
@@ -136,7 +136,7 @@
 
 ### Phase 2 — 계약·정확성 하드닝 (low blast-radius, F-D 선행 정리)
 **Goal**: ports.py 계약 정직화 + 도메인 정확성. F-D-1이 쓰는 budget·타입 기반 정비. **ports.py 편집은 F-K→domain-3 순서로 직렬화**(병합충돌 방지).
-**Status**: Pending
+**Status**: Implemented in code path; checklist below is historical. Remaining evidence caveat: F-J rollback/orphan negative-test closeout if retained.
 
 - [ ] **F-K** (MED, 1.5h): ports.py `DeliveryResult=Any`(L37)→`driver_data` 런타임 import; `Actor=Any`(L38)·`PendingWrite=Any`(L29)→`TYPE_CHECKING` import(write.py↔ports.py 순환 회피). `CommitResult` 등 실타입 없는 것만 `Any` 유지(주석).
   - RED: `test/unit/domain/test_runtime_contracts.py` always-green sentinel — `get_type_hints`로 `ApprovalGate.stage.pw is PendingWrite`·`approve.approver is Actor`·`NotifyPort.send 반환 is DeliveryResult`. 3파일 동기(+TESTING.md).
@@ -153,7 +153,7 @@
 
 ### Phase 3 — 커널 fail-closed executor
 **Goal**: write/승인 경로가 executor 없이 가짜 "side-effect" 기록 후 COMPLETED 하는 silent no-op 제거.
-**Status**: Pending · **depends**: domain-4(errors 파일 공유)
+**Status**: Implemented in code path; checklist below is historical · **depends**: domain-4(errors 파일 공유)
 
 - [ ] **app-3** (HIGH, 2-3h): `kernel.py:254`·`:213`의 `else "side-effect"` 리터럴 제거. `EXECUTE_SYNC`/승인 resume은 executor 필수 — 없으면 **`ExecutorRequired`(신규 DomainError) raise(checkpoint/finalize 前)**. `DEGRADE`는 명시적 'degraded' 마커(executor 불요). 순수 read(tool_call=None)는 기존대로 COMPLETED.
   - RED: `test/unit/kernel/test_kernel_fail_closed_executor.py` — sync+executor=None raise(미COMPLETED)·resume approved+executor=None raise·read 경로 회귀·DEGRADE 명시마커·happy path 1회 실행.
@@ -340,7 +340,7 @@ uv lock --check                     # 의존성 lock 드리프트 게이트(§6 
 - Phase 6: Complete(F-D-3) · **Phase 7: Complete(F-D-4 capstone — Agent Kernel GREEN)**
 - **Phase 8: Complete(운영 표면 하드닝 — R7·otel·audit·F-A-embed·setup-once + env-parity 센서)**
 - **Phase 9: Complete(§6 보안 동적검증 — 9A 드라이버·9B OKF(KP RLS 포함)·9C 동시성·sec-reaudit)**
-- **별도 잔여: F-J(age_adapter AGE MERGE+pgvector INSERT 단일 트랜잭션, Phase 2 누락) — PLAN_38 유일 미완.**
+- **별도 evidence 잔여: F-J rollback/orphan negative test closeout.** 코드 경로는 `age_adapter.upsert()`의 AGE MERGE + pgvector INSERT 단일 트랜잭션으로 반영됐지만, 차원불일치 실패 시 AGE 고아 0개를 직접 증명하는 integration evidence가 아직 checklist closeout 항목이다.
 
 ## 11. Notes & Learnings
 - (착수 시 기록) F-D durability 단일화(AD-1) 실제 검증 결과, checkpointer 직렬화 제약, KP RLS WITH CHECK와 corpus 쓰기 상호작용 등.

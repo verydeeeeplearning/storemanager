@@ -15,13 +15,13 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | PLAN_27 Agent Runtime Orchestration Contract |
-| 상태 | Accepted P0 Gate / Execution Not Started — PLAN_25 capability start 전 필수 보정 |
+| 상태 | Accepted P0 Gate / Active GREEN — Tasks 0-7 + runtime wiring/progress-stop detector GREEN; rollout/defense-in-depth tails pending |
 | 작성일 | 2026-06-18 |
 | 입력 | PLAN_26 적용 후 architecture review, subagents(5.5 xhigh) findings, 사용자 추가 findings |
 | 대상 | `docs/specs/내가게매니저_제품SPEC_v1.0.md`, `docs/plans/PLAN_01_foundation.md`, `docs/plans/PLAN_02_drivers.md`, `docs/plans/PLAN_06_crosscutting.md`, `docs/plans/PLAN_07_phase2.md`, `docs/plans/PLAN_08_multitenant_ops.md`, `TESTING.md`, `src/domain/interfaces/ports.py`, `test/` |
 | 성격 | PLAN_26을 대체하지 않는 runtime/orchestration correction plan. Tasks 0~5는 capability 구현 착수 전 P0 gate. PLAN_28은 이 문서를 대체하지 않는 control-plane-ready overlay, PLAN_29는 LangSmith/OTel sink 운영계약 overlay |
 
-**Verdict:** 방향은 맞지만 아직 "문제 없음"은 아니다. 구현 착수 전 P0/P1 항목은 문서와 포트 계약에 고정해야 한다. 특히 `ToolPolicyGateway`를 graph의 write gate가 아니라 모든 tool adapter의 syscall boundary로 정의해야 한다.
+**Verdict:** P0 runtime contract와 Tasks 0-7은 구현·테스트 GREEN이다. 이 문서의 초기 `awaiting_impl` 코드블록은 contract-first historical stub이며, live status는 `PLAN_25` P0 Gate Ledger와 `PLAN_00 §1.1`을 따른다. 잔여는 실제 scheduler/rollout, checkpoint-table prefix RLS 같은 defense-in-depth 항목이다.
 
 ---
 
@@ -246,6 +246,7 @@ These facts must travel through runtime transitions, model calls, tool calls, ch
 ---
 
 ## 5. Task Plan
+> Historical task checklist: current live status is this header + `PLAN_00 §1.1` / `PLAN_25` current pointer. Legacy unchecked boxes and embedded RED stubs are not active `awaiting_impl` unless current tests carry the marker.
 
 ### Task 0: Canonical Runtime Contract Parity
 
@@ -1460,26 +1461,15 @@ class BudgetLedger:
 
 - **rollup 규칙**: child subagent가 NO_PROGRESS/STALLED로 정지하면 parent ledger에 `failure_class='no_progress'|'stalled'`로 rollup되며, parent의 무진전 카운터와 **합산되지 않는다**(child 정지는 `termination_candidate`로만 상신).
 
-### CS-6 — 무진전/오실레이션 RED 테스트 + self-check 확장 (PLAN_27의 RED 의무)
+### CS-6 — 무진전/오실레이션 센서 상태
 
-PLAN_33이 PLAN_27으로 위임한 RED 스텁을 GREEN으로 만드는 것은 **본 문서의 구현 의무**다. 대상 파일은 §3 Target File Map 소유분이다.
+PLAN_33 위임 무진전/오실레이션 정지 센서는 GREEN이다.
 
-- **`test/integration/test_runtime_state_machine.py`** (Task 1 RED stub 보강, `awaiting_impl` 유지) — 아래 케이스를 GREEN으로 만드는 책임:
+- **`test/integration/test_runtime_state_machine.py` / `test/unit/domain/test_progress.py` / `test/unit/kernel/test_run_budgets.py`** — 아래 케이스는 active GREEN이다:
   - `test_no_progress_detection_terminates_run` / `test_no_progress_terminates_run_before_budget_exhausted` — 동일 progress signature가 `max_no_progress_turns` 연속이면 `BUDGET_EXHAUSTED` 전에 `NO_PROGRESS`로 CAS 정지(헛도는 루프 외부강제).
   - `test_oscillating_tool_calls_terminate_as_stalled` — 동일 `(tool_name, args_schema_hash, input_payload_ref)` A→B→A→B 반복이 `max_repeated_tool_calls`를 넘으면 `STALLED`로 정지.
 
-  ```python
-  def test_no_progress_terminates_run_before_budget_exhausted():
-      """동일 progress signature가 max_no_progress_turns 연속이면
-      BUDGET_EXHAUSTED 전에 NO_PROGRESS로 정지해야 한다(헛도는 루프 외부강제)."""
-      raise NotImplementedError("evaluate_budget must emit NO_PROGRESS on stalled progress signature")
-
-
-  def test_oscillating_tool_calls_terminate_as_stalled():
-      """동일 (tool_name,args_schema_hash,input_payload_ref) A->B->A->B 반복이
-      max_repeated_tool_calls를 넘으면 STALLED로 정지해야 한다."""
-      raise NotImplementedError("evaluate_budget must emit STALLED on oscillation")
-  ```
+  구현 위치: `src/domain/services/progress.py` + `src/application/kernel.py`. `evaluate_budget()` 자체는 budget/timeout-only로 유지한다.
 
 - **`test/security/test_gate_placement_runtime.py`** (PLAN_33 P1 게이트 배치의 런타임 강제 — PLAN_27 소유 강제 지점) — interrupt/`decision.kind` 배치 규칙(CS-4)의 런타임 강제를 GREEN으로 만드는 책임: R3/R4 비가역만 `STAGE_AND_INTERRUPT`/`ENQUEUE_OUTBOX_AFTER_APPROVAL`로 가고, R0/R1/R2 가역은 HITL 금지. (게이트 *분류* 계약은 ports.py `GateType`/`EnforcementMode` 소유, *런타임 배선*은 PLAN_27.)
 

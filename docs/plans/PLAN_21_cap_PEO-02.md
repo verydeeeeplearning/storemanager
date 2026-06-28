@@ -1,5 +1,7 @@
 # 구현 계획 — PLAN_21 PEO-02 노무 계산기
 
+> **Superseded historical plan.** PEO-02 current authority is `PLAN_35` attendance; labor/payroll scope moved to LAB-01 `PLAN_36`. Do not use this file as active backlog.
+
 **Phase 2 capability** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·05
 **Status**: Planned · **SPEC**: §8.3 · 리서치 v2.0 §10.3 · MutabilityTier T0 룰엔진
 
