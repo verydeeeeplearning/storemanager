@@ -1,6 +1,6 @@
 # 구현 계획 — PLAN_36 LAB-01 노무 (Labor / Payroll)
 
-**Status**: Proposed (Phase 1 빌드 · ✅ **W0.5 노무사법 검토 완료 2026-06-25 — 파일럿 노출 게이트 해제**) · **Started**: 2026-06-25
+**Status**: Phase 1 backend GREEN (도메인·영속·실 어댑터 루프) · ✅ **W0.5 노무사법 검토 완료 2026-06-25 — 파일럿 노출 게이트 해제** · 잔여=labor_rate_set 승인값·알림·web · **Started**: 2026-06-25
 **Owner**: 태환(AI 계산 경계)+동건(법무 소통) · **출처**: 본사 운영총괄 피드백(노무=세무 패턴), 2026-06-25.
 
 > 충돌 위계: 제품SPEC·TESTING.md > `ports.py` > PLAN_27/28/29 > 본 PLAN. **세무(MON-01)와 동일 패턴·동일 법무 게이트.**
@@ -11,7 +11,7 @@
 출퇴근 기록부(PEO-02)를 입력으로, AI가 **계산·서류 초안**을 만든다. 실제 신고/분쟁/판단 등 **자격·법적책임이 필요한 행위는 노무사에게 아웃소싱**한다(maker(AI 계산)≠checker(노무사)).
 
 **AI가 하는 것(계산/문서화 — 도구):**
-- 4대보험료 계산, 주휴수당·연장·야간수당 계산
+- worker deduction subset 기준 4대보험료 계산, 주휴수당·연장·야간수당 계산
 - 급여명세서 생성, 출퇴근 기록부 정리
 - 각종 신고서 **초안** 생성
 
@@ -25,6 +25,8 @@
 - maker/checker 경계를 **코드로 강제**(SPEC §5.1): AI 산출물은 항상 "초안/계산"이며 자동 제출·법적 판정 금지(ActionRiskTier 높음 → HITL/노무사 핸드오프).
 
 ### 0.3 Success Criteria
+> Historical checklist: backend calc/persistence/outsourcing seam is GREEN; approved production rate-set, notification, and web surface remain pending.
+
 - [ ] 출퇴근 기록부 → 급여/수당 **결정론 계산**(룰엔진, 위반 0 보장)
 - [ ] 급여명세서·신고서 **초안** 생성 (자동 제출 금지)
 - [ ] 노무사 아웃소싱 **핸드오프 seam**(자격 필요 행위 분리)
@@ -76,7 +78,7 @@
 - 롤백: capability seam 독립 롤백. W0.5 미통과 시 feature flag off.
 
 ## 6. Progress Tracking
-- 도메인 결정론 계산(주휴·연장·야간·휴일·4대보험)·LaborerOutsourcingPort(R4 자동제출 금지)·영속(0008)·실 어댑터 루프: ✅ GREEN. 신규 테스트: `test/unit/lab01/*`·`test/integration/test_lab01_persistence.py`. Phase별 잔여=알림·web 표면.
+- 도메인 결정론 계산(주휴·연장·야간·휴일·근로자 부담 공제: 국민연금·건강·고용; 산재는 사업주 부담으로 공제 제외)·LaborerOutsourcingPort(R4 자동제출 금지)·영속(0008)·실 어댑터 루프: ✅ GREEN. 신규 테스트: `test/unit/lab01/*`·`test/integration/test_lab01_persistence.py`. Phase별 잔여=알림·web 표면.
 - **사람 게이트**: ✅ W0.5 노무사법 법무 검토 완료(2026-06-25, 게이트 해제). 잔여=4대보험료율 등 법정값(labor_rate_set) 실값 적재·승인.
 
 ## 7. 상세 설계 (2026-06-25 확정)
@@ -114,8 +116,8 @@ class LaborerHandoff:                           # 자격 필요 행위 위임 ma
 ```
 
 ### 7.2 법정값 = 버전닝 config 테이블 (RULE-DATA, 세무 패턴) ✅확정
-- 4대보험 요율·최저임금·연장/야간 배수 등은 **`labor_rate_set` RULE-DATA 테이블**에 연도/효력일 버전닝.
-- maker/checker: 율 입력=사람 승인(`review_status=approved`) → 테이블 → **코드는 요율 *참조*만**(하드코딩 금지). 연도 변경=새 버전 행(재배포 불필요).
+- 근로자 부담 공제(국민연금·건강·고용)·최저임금·연장/야간 배수 등은 **`labor_rate_set` RULE-DATA 테이블**에 연도/효력일 버전닝. 산재·사업주 부담/장기요양 등 확장 rate-set은 승인값 적재 전 pending.
+- maker/checker 목표: 율 입력=사람 승인(`review_status=approved`) → 테이블 → **코드는 요율 *참조*만**(하드코딩 금지). 현재 GREEN 범위는 calc/persistence skeleton이며, approved production rate-set governance는 잔여.
 - `PayrollInput.rate_set_ref`로 어떤 버전을 적용했는지 추적(재현성).
 
 ### 7.3 결정론 계산 (`services/labor_payroll.py`)
@@ -124,7 +126,7 @@ class LaborerHandoff:                           # 자격 필요 행위 위임 ma
 연장(제56조): 1일 8h / 주 40h 초과 × 1.5
 야간(제56조): 22:00–06:00 × 0.5 가산
 휴일: × 1.5
-4대보험: rate_set × 보수월액 (국민연금·건강·고용·산재)
+근로자 부담 공제: rate_set × 보수월액 (국민연금·건강·고용; 산재는 사업주 부담으로 공제 제외)
 → 모두 labor_rate_set 버전 참조. 위반 0 보장(적대적 검증, 세무 패턴).
 ```
 

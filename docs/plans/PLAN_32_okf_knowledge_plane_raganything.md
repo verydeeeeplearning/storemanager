@@ -5,13 +5,15 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | OKFPort 실어댑터로 RAG-Anything(LightRAG 기반)를 통합하는 설계·구현 계획 |
-| 상태 | **Proposed · Awaiting Impl** · **v2.1 (적대적 검증 29건 + HITL-context 결정 반영, 2026-06-24)** · 작성일 2026-06-24 |
+| 상태 | **Partial GREEN · residual quality/ops tail** · **v2.2 (AGE adapter + ingest core + 32A/32B core 반영, 2026-06-28)** · 작성일 2026-06-24 |
 | 상위 | [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(StateRepo·RLS·kernel·ModelGateway·ToolPolicyGateway), PLAN_02(StoragePort·드라이버), PLAN_27(Task 6 async·outbox), PLAN_29(LangSmith trace), PLAN_06(PII·readiness) |
 | SPEC 근거 | §6(Knowledge Plane/OKF) · §4(Tool Gateway) · §5(권한·RLS) · §14(degrade) · §15~18(privacy·cost·readiness) |
 | 적용 대상 | `src/domain/interfaces/ports.py`(계약 추가) · `src/infrastructure/knowledge/`(어댑터) · `TESTING.md` · `PLAN_00`(레지스트리) · 소비처: PLAN_05(PEO-01)·PLAN_03(EXE-01)·PLAN_04(MON-03) |
 | 성격 | OKFPort의 *첫 실제 어댑터* 인프라 워크스트림. 도메인 use case는 변경 최소(단, KnowledgeContext 합성 책임은 §2.1 D11 참조 — "0줄 변경"은 부분 철회) |
-| 결정 입력 | 사용자 결정(2026-06-24): ① 법령=공통/기업체=분리 ② 임베딩=로컬(**→2026-06-25 서울 in-VPC 관리형 엔드포인트로 개정, §1.2·§4**)+게이트웨이 LLM ③ PLAN 신설 ④ 공식문서 기반 설계 우선 |
+| 결정 입력 | 사용자 결정(2026-06-24~26): ① 법령=공통/기업체=분리 ② MVP/dev 임베딩=OpenAI `text-embedding-3-small`(1536), 실매장 PII 인입 전 in-VPC 전환 또는 W0.4 국외이전 동의 게이트 ③ PLAN 신설 ④ 공식문서 기반 설계 우선 |
 
+> **현재 구현 상태(2026-06-28)**: AgeOKFAdapter + ingest core + PLAN_32A 품질 core + PLAN_32B core corpus는 GREEN이다. 남은 것은 A7 embedding dim A/B 동결, A10 일부 인입 e2e, full lifecycle/delete/reindex, 전14법령 bulk ingest, 운영 배포다. 아래 초기 RED/GREEN 체크리스트는 historical plan body이며 live status는 이 문단과 `PLAN_00 §1.1`을 따른다.
+>
 > **충돌 위계**: 제품SPEC·TESTING.md > `ports.py` > PLAN_27/29 > 본 PLAN > RAG-Anything 공식문서(구현 근거) > playbook. RAG-Anything API는 §1의 공식 출처로만 인용하되, **버전 의존 API(include_references 등)는 P0에서 라이브 재검증**한다(§13 참조).
 
 ---
@@ -26,6 +28,8 @@
 - **OKFSearchResult는 LLM 생성 텍스트가 아니라 retrieval chunk로 채운다**(검색 경로 = `aquery_data`/`only_need_context`, §1.6·D6). 이는 §0.2 경계와 정합.
 
 ### 0.3 Success Criteria
+> Historical checklist: current live status is §10.5 + `PLAN_00 §1.1`. Unchecked boxes below are not all active pending work.
+
 - [ ] `OKFPort`(search/view/propose_patch)를 RAG-Anything로 구현. 소비처(PEO-01·EXE-01)는 OKFPort 시그니처 무변경(KnowledgeContext 합성은 application okf 도구가 담당 — D11)
 - [ ] **실시간 업로드**: **업로드 권한 = store_mgr+(staff 불가)** → 업로드 검증(타입·크기·악성·중복) → 비동기 인입 → 상태(IngestStatus) 추적 → 증분 색인 후 검색 가능
 - [ ] **문서 lifecycle**: 삭제/재색인/GDPR 파기가 4스토어(KV·Vector·Graph·DocStatus)+원본(StoragePort)에 걸쳐 일관 수행
@@ -53,7 +57,7 @@
 **🟡 진행 중 결정 (구현하며 측정으로 확정 — 기본값/시점 명시)**
 | 결정 | 기본값(잠정) | 확정 시점 |
 |---|---|---|
-| 임베딩 모델·dim | arctic-embed-ko(잠정) | **P1 golden셋 A/B 후 동결(비가역)** |
+| 임베딩 모델·dim | **MVP/개발=OpenAI `text-embedding-3-small` / 1536 dim**. 운영 목표=in-VPC KURE/Vertex 등 A/B 후 동결 | **A7 P1 golden셋 A/B 후 운영 dim 동결(비가역)** |
 | D3 멀티테넌트 구현 | ingest 전용 인스턴스(풀) | **P0**(POSTGRES_WORKSPACE 동적 가능성) |
 | D12 주입 메커니즘 | M2 헤더 prepend | **P1 실검증** |
 | 버전 핀(raganything/lightrag) | — | **P0 lockfile** |
@@ -255,7 +259,7 @@ L1 구조인지 파싱(MinerU `backend=pipeline`, 조-항-호) · L2 하이브�
 - [ ] `test/integration/test_okf_version_smoke.py`: 설치된 raganything/lightrag 버전쌍 핀 + 합성점·시그니처(ainsert/QueryParam/aquery_data/DocStatus/EmbeddingFunc) contract smoke
 #### GREEN
 - [ ] `ports.py` 신규 계약(§2.1 시그니처) + `test_runtime_contracts` + `TESTING.md` **단일 PR 동기화**
-- [ ] requirements extras **버전 핀**(`==`/`~=`, lockfile — #29), **embedding_dim 동결**(KURE 차원, pgvector `vector(dim)`·HNSW 파라미터 기록 #28)
+- [ ] requirements extras **버전 핀**(`==`/`~=`, lockfile — #29), **embedding_dim 동결**(MVP/dev default=OpenAI `text-embedding-3-small`/1536; A7 A/B freeze pending)
 - [ ] **D5-A(async 포트 변형) 계약 추가** + prod graph≠NetworkX fail-closed 가드 + AGE NO-GO 시 Neo4j fallback(D4)
 #### Quality Gate
 - [ ] AGE GO/NO-GO 결론(R2 확정) = **P1 착수 게이트(#19)** · 계약 동기화 · 버전 핀 · clean-arch lazy-import 센서
@@ -353,12 +357,12 @@ OKFPort 어댑터는 feature-flag(composition root). 비활성 시 capability는
 - ~~Q5~~ ✅ **D5-A(async 포트 변형) 확정**.
 
 ### 10.5 Progress
-- P0:0% P1:0% P2:0% P2.5:0% P3:0% P4:0% P5:0% · **Overall 0% (Proposed v2)**
+- **Partial GREEN (2026-06-28)**: AGE adapter + ingest core + PLAN_32A quality core + PLAN_32B core corpus. Residual: A7 embedding dim A/B freeze, A10 ingest-side auto-promotion e2e, full lifecycle delete/reindex, full 14-law bulk ingest, operational deployment.
 
 ---
 
 ## 11. PLAN_00 레지스트리 · 빌드순서 반영
-- `PLAN_00 §1.1`: PLAN_32 행 추가(Proposed Overlay/Awaiting Impl, OKF 지식플레인 실어댑터).
+- `PLAN_00 §1.1`: PLAN_32 행은 Partial GREEN / residual quality·ops tail로 추적한다.
 - `PLAN_00 §1.2`: PLAN_32 권한 = OKF 검색·인입·lifecycle *어댑터 구현*. 계약권위 SPEC/ports.py, 판정경계=결정적 룰엔진, privacy=PLAN_06, trace=PLAN_29 우선.
 - 빌드순서: PLAN_01/02 후 착수. PLAN_05/03/04 소비처. PLAN_33 EDD eval과 정확도 게이트 공유.
 

@@ -35,7 +35,7 @@
 | `injection_policy: str` → typed Literal/StrEnum | **8** | 보안·메모리·skills·observability 횡단 |
 | async carrier에 `PolicySnapshotRef` 부재(`SideEffectJob`·`ReviewJob`) | **7** | 버전 동결 재현 + 인젝션 후 policy bypass |
 | `SubagentRuntimeManifest`/`BudgetLedger` 계약 부재 | **10** | subagent lifecycle 전반 |
-| `ObservabilityEnvelope`가 `ports.py` 밖 | **9** | trace·eval·cost·규제 증거 바인딩 |
+| `ObservabilityEnvelope` materialize 완료, `policy_event_ref` residual | **9** | trace·eval·cost·규제 증거 바인딩 |
 | `provider_allowlist`/egress 강제 메커니즘 | **8** | Trifecta ③ 반경 축소 |
 | Wilson 파라미터 미정의 | **9** | 자율성 승급 게이밍 방어 |
 | `ToolCallEnvelope.category`에 'notify' 누락 | **3** | 발송 step이 syscall boundary 밖으로 샘 |
@@ -95,7 +95,7 @@ checkpointer.py·0003_durable.sql·eval 파이프라인 등은 "잘못 설계됨
 - **[T8] EvalRubricRegistry ports.py 계약화** (risk, high): PLAN_28 정의를 PLAN_11 착수 시 `awaiting_impl` 스텁 6종으로 materialize(현 Phase 1 blocking 아님, 착수 gate). (CH-104)
 
 ### 2.4 Observability 바인딩 — PLAN_29 → `ports.py`, PLAN_06 Phase 2
-- **[T7] `ObservabilityEnvelope`를 ports.py SSOT로** (gap, high→med): PLAN_29가 의도적으로 ports.py 미반영("this docs pass does not modify ports.py"). capability 구현 착수(PLAN_29 §11 handoff step 1) 시 반영. (CH-54)
+- **[T7] `ObservabilityEnvelope`를 ports.py SSOT로** (resolved, high→closed): PLAN_29 §5 35-field envelope는 ports.py + exact-field sensor로 materialize 완료(2026-06-19). 잔여는 `policy_event_ref` proposed 필드와 운영 exporter/purge rollout. (CH-54)
 - **[T7] redaction 캡처경계 단일 게이트** (gap, high): "store 이전 1회 강제, 이후 모든 소비자는 redacted만". `원본→redacted→store` 단방향 + annotation queue·eval dataset 2차 전파 차단 테스트. (CH-61)
 - **[T7] Run·Trace·Thread ↔ eval granularity 매핑** (risk): `run=agent.step span`, `trace=agent.run span`, `thread=session_id` 한 문장 + 분리 테스트 케이스. (CH-56)
 - **[T7] feedback 부착 루프(4출처)** (gap): `ToolDecision.DENY`·`ApprovalGate.reject`·guardrail block을 rule-feedback로 trace에 attach(모델 호출 없이 수집 가능 → eval sampling보다 먼저). (CH-57)
@@ -241,7 +241,7 @@ checkpointer.py·0003_durable.sql·eval 파이프라인 등은 "잘못 설계됨
 | T6-F8 | T6-security-isolation | opportunity | low | S | backlog | 실행 표면 매핑 미완 |
 | T6-F6 | T6-security-isolation | confirmation | medium | S | PLAN_06 Phase 2 | injection 방어=구조적 세션 바인딩 정렬 ✅ |
 | T6-F4 | T6-security-isolation | confirmation | low | S | PLAN_27 Task 2 | ToolPolicyGateway syscall boundary 정렬 ✅ |
-| T7-F1 | T7-observability-traces | gap | high | M | PLAN_29 §11 handoff | ObservabilityEnvelope ports.py 밖 |
+| T7-F1 | T7-observability-traces | resolved | high | M | PLAN_29 §5/§11 | ObservabilityEnvelope ports.py materialized; policy_event_ref/exporter rollout residual |
 | T7-F3 | T7-observability-traces | gap | high | M | PLAN_06 Phase 2 | redaction 캡처경계 배치 순서 확정 필요 |
 | T7-F4 | T7-observability-traces | gap | medium | M | PLAN_11 Phase 1 | feedback 부착 루프(4출처) 누락 |
 | T7-F5 | T7-observability-traces | risk | medium | S | PLAN_06 Phase 2 | Run·Trace·Thread ↔ eval granularity 미매핑 |

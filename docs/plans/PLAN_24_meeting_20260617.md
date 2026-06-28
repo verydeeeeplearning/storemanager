@@ -1,5 +1,7 @@
 # 회의 결정 반영 기록 — PLAN_24 (2026-06-17)
 
+> **Historical meeting changelog only.** Do not use dated model/provider/action-item rows as live runtime or implementation status; current authority is `PLAN_00 §1.1`, `PLAN_25` current pointer, and composition/env.
+
 **My Shop Manager · 제품 기획·기술명세 회의 결정의 계획 문서 반영 기록**
 
 | 항목 | 내용 |

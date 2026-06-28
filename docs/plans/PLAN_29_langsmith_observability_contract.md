@@ -318,7 +318,7 @@ eval 점수는 반드시 발생 시점의 run 컨텍스트와 결박되어야 �
 
 PLAN_29 contributes these observability entries to the PLAN_28 readiness manifest schema:
 
-Materialized baseline (2026-06-25): these entries are listed in `test/readiness/readiness_manifest.json` and collected by `pytest -m readiness`. `trace_schema`, `trace_redaction`, `metric_dimensions`, `cost_budget`, and `slo_readiness` are GREEN through `src/domain/services/observability.py`; `eval_sampling_retention`, `agent_trace_spans`, `connector_credentials_no_trace`, and `tenant_trace_isolation` are GREEN through active integration/security tests and `src/domain/services/release_gates.py`. Real LangSmith/OTel sink/exporter wiring remains an infrastructure/composition-root task, not an active `awaiting_impl` stub.
+Materialized baseline (2026-06-25~26): readiness entries are GREEN; `ObservabilityEnvelope` is materialized; env-gated OTel/LangSmith adapters, LangSmith live-send smoke, and OTLP namespace no-mix sensor are GREEN. Operational OTLP collector/LangSmith project/secret setup remains rollout work.
 
 | entry | required evidence | blocking |
 |---|---|---|
@@ -333,35 +333,15 @@ Materialized baseline (2026-06-25): these entries are listed in `test/readiness/
 | `connector_credentials_no_trace` | active security test that credentials never appear in traces/evals | yes |
 | `tenant_trace_isolation` | active security/integration test for tenant-scoped traces and payload refs | yes |
 
-All active entries above are green, including PLAN_34 local deployment-readiness entries in the readiness manifest. Production rollout still requires real sink/exporter wiring and operational sign-off.
+All active entries above are green, including env-gated exporter adapters. Production rollout still requires operational OTLP collector/LangSmith project/secret setup and sign-off.
 
 ## 11. Implementation Handoff
 
-Future implementation should proceed in this order:
-
-1. Materialize `ObservabilityEnvelope` in the runtime/domain contract or equivalent normalized sink adapter contract.
-2. Add local/test sink fakes before LangSmith SDK integration.
-3. Implement redaction hook before exporter.
-4. Implement sink mode routing and trace-off behavior.
-5. Implement LangSmith/OTel exporter wiring.
-6. Implement purge workflow and runbook.
-7. Connect eval sample metadata to PLAN_11 promotion refs.
-8. Update readiness manifest entries and remove `awaiting_impl` markers only when tests are real.
+Remaining rollout should proceed in this order: provision operational OTLP collector/LangSmith project/API keys; wire deployment secrets with adapters off by default; implement purge workflow/runbook and eval sample metadata integration as needed; add `awaiting_impl` markers only for genuinely missing sensors.
 
 #### PLAN_31 반영 — §11 handoff: ObservabilityEnvelope ports.py 반영 [PLAN_31 T7-F1]
 
-**현재 상태 (명시):** `ObservabilityEnvelope`는 §5에 future contract shape으로 정의되어 있으나 `src/domain/interfaces/ports.py`에 반영되지 않았다. 이는 의도적 설계 결정이며("this docs pass does not modify `ports.py`"), 동시에 **capability 구현 착수의 blocking 전제조건**이다.
-
-**Step 1 상세화 (PLAN_31 T7-F1 흡수):**
-
-capability 구현 착수(위 step 1) 시 첫 번째 작업은 `ObservabilityEnvelope`를 `ports.py`에 반영하는 것이다. 이 작업 없이 capability 루프(EXE-01·MON-03·PEO-01·MON-02)의 trace 배선을 시작하면 타입 계약 없이 흩어진 dict/str 전파가 발생한다.
-
-착수 시 수행 항목:
-
-- `src/domain/interfaces/ports.py`에 `ObservabilityEnvelope` frozen dataclass 추가(§5 필드 그대로, `policy_event_ref`는 팀 트리아지 후 포함 여부 확정).
-- `test/unit/domain/test_runtime_contracts.py`에 `ObservabilityEnvelope` exact-field 검증 추가(`pytest.mark.awaiting_impl("PLAN_29 observability_envelope_ports")` 마커 제거는 ports.py 반영 후).
-- 해당 PR은 Tier 0 계약 PR(`PolicySnapshotRef`, `SubagentRuntimeManifest` 등)과 동일한 패턴으로 진행한다(PLAN_31 §7.1 Tier 0 적용 로그 참조).
-- `ruff check`, `mypy`, `pytest -m "not awaiting_impl"` 전체 GREEN을 확인한 뒤 capability 구현 단계로 진입한다.
+**현재 상태 (명시):** `ObservabilityEnvelope`는 `src/domain/interfaces/ports.py`에 materialize 완료되었고 exact-field 테스트가 GREEN이다. `policy_event_ref`는 아직 포함하지 않는다.
 
 ## 12. Test Mapping
 
@@ -446,7 +426,7 @@ LangSmith에는 두 입력 경로가 있고 서로 다른 키를 쓴다 — **�
 
 #### B-1. 네임스페이스 혼용 금지 RED 센서 (반영맵 P29-C3)
 
-§12 Test Mapping의 `test/unit/observability/test_trace_schema.py`에 케이스를 추가한다(마커 `pytest.mark.awaiting_impl("PLAN_29 span_namespace_no_mix")`):
+§12 Test Mapping의 `test/unit/observability/test_trace_schema.py` 케이스는 active GREEN이다:
 
 1. OTLP 경로 export 시 한 span에 `langsmith.trace.session_id`(OTLP)와 SDK `session_id`/`thread_id` metadata가 **동시 부재**임을 검증.
 2. `session_id`가 OTLP에서 `langsmith.trace.session_id`로, `span_kind`가 `langsmith.span.kind`로 매핑됨을 검증(본 B절 회귀).
@@ -558,7 +538,7 @@ PLAN_33이 위임한 sink-facing RED 스텁 중 **PLAN_29가 GREEN으로 만들 
 
 | RED/sensor | 마커 | PLAN_29 소유 의무 |
 |---|---|---|
-| `test/unit/observability/test_trace_schema.py`(네임스페이스 혼용 금지 케이스) | `awaiting_impl("PLAN_29 span_namespace_no_mix")` | B절 OTLP 매핑·혼용 금지 sink 동작 구현 시 GREEN |
+| `test/unit/observability/test_trace_schema.py`(네임스페이스 혼용 금지 케이스) | active GREEN, no `awaiting_impl` | B절 OTLP 매핑·혼용 금지 sink 동작 검증 완료 |
 | `test/unit/observability/test_cost_budget.py` | (§12) | D절 online eval extended-retention 비용 차원 evidence |
 | `test/unit/observability/test_slo_readiness.py` | (§12) | F절 25,000 runs/trace·sampling 운영 evidence |
 | `test/integration/test_eval_sampling_retention.py` | (§12, PLAN_31 `eval_trace_binding` 포함) | E절 feedback/flywheel 명시 변환 + retention sink 운영 |

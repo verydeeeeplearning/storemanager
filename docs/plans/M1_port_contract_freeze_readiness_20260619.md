@@ -1,5 +1,7 @@
 # M1 포트 계약 동결 — Readiness 패키지 (사인오프용)
 
+> **Historical sign-off package.** M1 port freeze was completed on 2026-06-25; unchecked sign-off boxes below are archival and not live implementation status.
+
 **작성**: 2026-06-19 · **대상 결정자**: 민수 + 태환 (페어) · **상위**: PLAN_25 §M1 / PLAN_31 §8 / PLAN_27 §1215
 
 > 이 문서는 **M1 "포트 계약 동결"** 사인오프를 위한 증거 패키지다. 코드/테스트는 준비 완료 상태이며, 동결(freeze)은 페어의 명시적 결정 사항이다. 동결 후 `src/domain/interfaces/ports.py` 시그니처 변경은 영향 종속표(capability·driver) 추적을 동반한다.
