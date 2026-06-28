@@ -2,7 +2,7 @@
 
 **My Shop Manager · Capability 수직 슬라이스 (MVP)**
 
-**Status**: ✅ Impl Complete (전 Phase GREEN, seam 검증; subagent/VFS/async 실배선은 PLAN_27 T6-7 시점) + 실 PG rendered_results 배선(0009, 2026-06-25) · **Started**: 2026-06-14 · **Last Updated**: 2026-06-25
+**Status**: ✅ Impl Complete for EXE-01 core seam + rendered_result PG (0009). Workpaper sink seam is GREEN; real VFS/subagent/async workpaper adapter remains pending. PLAN_37 item-level/multi-photo redesign is a separate follow-up · **Started**: 2026-06-14 · **Last Updated**: 2026-06-28
 **상위**: [PLAN_00_index.md](./PLAN_00_index.md) · **종속**: PLAN_01(기반), PLAN_02(업로드+Vision·notify)
 **SPEC**: §12.2 (EXE-01) · 운영루프 §6.2 · **MVP 1순위**(외부 의존 0, 가치 즉시)
 
@@ -43,7 +43,7 @@
 |---|---|
 | Domain | `Manual`(공간×시간 체크리스트)·`ManualCheck`(photo·ts·status)·`ChecklistItem` 엔티티, 이행판정 규칙(VO), `ManualPolicy`, **`ManualCheckEvalResult`(frozen dataclass — 구조화 출력 계약)** |
 | Application | `EvaluateManualCheck`·`DistributeManual`·`DetectRepeatMiss`(Learn) 유스케이스 (포트 의존) |
-| Infrastructure | `manual_checks` repo(RLS), OKF Manual concept, web_upload/Vision/notify 어댑터(PLAN_02), cron 트리거, **VFS workpaper adapter(판정결과 persist)** |
+| Infrastructure | `manual_checks` repo(RLS), OKF Manual concept, web_upload/Vision/notify 어댑터(PLAN_02), cron 트리거, **workpaper sink seam**(real VFS adapter는 후속) |
 
 **Key**: 판정은 Vision LLM이지만 **결과는 draft/기록**이며 audit·롤백 가능(룰 위반 0 보장 아님 — 사람 검토 L3). 매뉴얼 정의는 OKF(테넌트), 사진 raw는 State Plane(이관 금지, SPEC §7.3).
 
@@ -93,11 +93,11 @@
 - [ ] `src/application/use_cases/evaluate_manual_check.py`(`manual_check_eval`, Vision), autonomy L3 게이트(부족 시 강등)
 - [ ] **[PLAN_31 T3-F5]** `src/domain/entities/manual_check_eval_result.py`: `ManualCheckEvalResult` frozen dataclass 정의. subagent는 이 타입만 반환; `finalize_projection`은 이 타입만 소비(자유텍스트 경로 제거)
 - [ ] **[PLAN_31 T12-F5]** `evaluate_manual_check` use case 완료 시점에 `RunStateStore`에 `rendered_result` 키로 `ManualCheckEvalResult` persist — 사장 후속질문 시 agent 재조회 경로 확보
-- [ ] **[PLAN_31 T3-F7]** Vision 판정결과를 VFS workpaper로 persist: `{run_id, tenant_id, store_id, check_id, eval_result: ManualCheckEvalResult, captured_at}` → audit trail → OKF proposal 경로(`propose_patch`) 진입점 확보
+- [ ] **[PLAN_31 T3-F7]** Vision 판정결과를 workpaper sink seam으로 전달: `{run_id, tenant_id, store_id, check_id, eval_result: ManualCheckEvalResult, captured_at}`. Real VFS row/OKF proposal adapter는 후속.
 #### Quality Gate
 - [ ] 판정 기록·검토·롤백 가능, 오판 재요청 경로
 - [ ] **[PLAN_31 T3-F5]** `ManualCheckEvalResult`만 subagent 반환 타입으로 사용됨(자유텍스트 반환 경로 0건) — `grep -r "return.*str" src/` 에서 판정 관련 0건
-- [ ] **[PLAN_31 T3-F7]** VFS workpaper persist 확인: 판정 후 workpaper row 존재, `run_id`·`tenant_id` NOT NULL
+- [ ] **[PLAN_31 T3-F7]** workpaper sink 호출 확인. Real VFS persist(row 존재, `run_id`·`tenant_id` NOT NULL)는 후속.
 - [ ] **[PLAN_31 T12-F5]** `state_query(entity='rendered_result', ...)` 경로 테스트 통과, cross-tenant 조회 시 0건 반환
 
 ### Phase 4: Verification Loop (grader 노드) + 미완료 알림 + 매뉴얼 배포
@@ -159,16 +159,16 @@
 | Vision 오판 | 중 | 중 | confidence 임계·invalid 재요청·L3 사람검토 / **[PLAN_31 T2-F3] grader 노드가 코드 조건부 엣지로 재투입(≤N) 또는 에스컬레이션 강제 — 프롬프트 의존 0** |
 | grader 무한루프 | 저 | 높음 | **[PLAN_31 T2-F3]** `GRADER_MAX_ROUNDS` config 상수 + counter 검사로 N 초과 차단; 초과 시 `ESCALATE` 강제 |
 | subagent 자유텍스트 반환 | 저 | 중 | **[PLAN_31 T3-F5]** `ManualCheckEvalResult` frozen dataclass만 허용; `finalize_projection`이 dict/str 수신 시 TypeError |
-| 판정결과 audit 누락 | 저 | 높음 | **[PLAN_31 T3-F7]** VFS workpaper persist 후 OKF proposal 경로 진입; workpaper row NOT NULL 강제 |
+| 판정결과 audit 누락 | 저 | 높음 | **[PLAN_31 T3-F7]** WorkpaperSink seam으로 audit payload 전달; real VFS row/OKF proposal adapter는 후속 |
 | 사진 무결성 위변조 | 저 | 높음 | 서버시각+sha256+append-only |
 | 직원 미설치(접근성) | 중 | 중 | 매직링크(앱 0) — 채널 결정으로 해소 |
 
 Rollback: 판정 자동화 비활성 → 사람 수동 체크(L1)로 강등, 알림은 대시보드 표시만.
 
 ## 6. Progress Tracking
-- P1 도메인:**✅** (Manual·judge) P2 캡처:**✅** (manual_checks append-only) P3 판정:**✅** (ManualCheckEvalResult·rendered_result·workpaper) P4 알림/배포:**✅** (grader·notify·distribute) P5 Learn/E2E:**✅** (telemetry·detect_repeat_miss·e2e loop) · **Overall ✅ 전 Phase GREEN** (19 신규 테스트, 180 passed)
+- P1 도메인:**✅** (Manual·judge) P2 캡처:**✅** (manual_checks append-only) P3 판정:**✅** (ManualCheckEvalResult·rendered_result·workpaper sink seam) P4 알림/배포:**✅** (grader·notify·distribute) P5 Learn/E2E:**✅** (telemetry·detect_repeat_miss·e2e loop) · **Overall ✅ core seam GREEN** (real VFS adapter는 후속)
 - **[2026-06-25] 실 PG 판정결과 공유상태 배선**: `migration 0009_exe01_rendered.sql`(rendered_results, RLS tenant_isolation) + `PostgresRenderedResultStore`(jsonb↔ManualCheckEvalResult 가역 매핑) + `test/integration/test_exe01_real_repo.py`(evaluate→persist→state_query 재조회·멱등 upsert·cross-tenant 격리 GREEN). T12-F5 실 어댑터 충족.
-- 잔여(비-blocking): subagent/VFS/async 실배선은 PLAN_27 Tasks 6-7 시점(현재 seam/구조화 계약은 GREEN). 실 Vision provider·Supabase Storage는 composition root. EXE-01 사진 재설계(항목별·다중)는 PLAN_37 §1 후속.
+- 잔여(비-blocking): real VFS/subagent/async adapter pending. 현재 WorkpaperSink seam/구조화 계약은 GREEN. 실 Vision provider·Supabase Storage는 composition root. EXE-01 사진 재설계(항목별·다중)는 PLAN_37 §1 후속.
 
 ## 7. Notes
 - MVP 1순위 — 외부 API 의존 0(자체 업로드+Vision), PMF 즉시 체감.
@@ -178,7 +178,7 @@ Rollback: 판정 자동화 비활성 → 사람 수동 체크(L1)로 강등, 알
   - **결정 — Vision 경계 추상화**: `VisionJudgment`를 domain으로 이동 + `VisionEvaluator` 포트 도입 → evaluate use case가 infra(VisionDriver)가 아니라 포트에 의존(Clean Arch). 이행 status는 도메인 `judge()`가 결정적으로 정하고 Vision은 confidence/photo유효성만 제공(오판과 룰 분리).
   - **결정 — grader는 코드 강제(T2-F3)**: confidence 임계 → PASS/RETRY/ESCALATE를 `grade()` 순수함수 + `run_grader_loop`로 구현. 프롬프트 의존 0, `GRADER_MAX_ROUNDS`로 무한루프 구조 방어.
   - **결정 — 구조화 출력(T3-F5)**: 판정 반환은 `ManualCheckEvalResult`뿐, `finalize_projection`이 dict/str 수신 시 TypeError. rendered_result(T12-F5)·workpaper(T3-F7)·telemetry(T12-F9)는 seam(포트/sink)으로 검증.
-  - **연기(비-blocking)**: subagent/VFS/async 실배선은 PLAN_27 Tasks 6-7; 실 Vision provider·Supabase Storage·cron 트리거는 composition root. 본 슬라이스는 그 경계를 seam으로 검증.
+  - **연기(비-blocking)**: real VFS/subagent/async adapter, 실 Vision provider·Supabase Storage·cron 트리거는 후속/composition root. 본 슬라이스는 그 경계를 seam으로 검증.
   - **Learn 안전(진단 §E-6)**: 반복 미이행 → skill 개선은 **propose→admin 승인**만, 직접 쓰기 0.
 
 ### PLAN_31 흡수 요약 (2026-06-19)
@@ -188,7 +188,7 @@ Rollback: 판정 자동화 비활성 → 사람 수동 체크(L1)로 강등, 알
 |---|---|---|
 | T2-F3 Verification Loop | Phase 4 RED/GREEN/QG | grader 노드(조건부 엣지) `finalize_projection` 이전 삽입 — confidence 미달 시 재투입(≤N) or L3 에스컬레이션, 코드 강제 |
 | T3-F5 구조화 출력 | §1 Architecture + Phase 3 RED/GREEN/QG | `ManualCheckEvalResult` frozen dataclass 계약; 자유텍스트 반환 경로 제거 |
-| T3-F7 VFS workpaper | Phase 3 GREEN/QG | Vision 판정결과 VFS workpaper persist → audit → OKF proposal 경로 |
+| T3-F7 workpaper seam | Phase 3 GREEN/QG | Vision 판정결과를 WorkpaperSink seam으로 전달 → audit payload → future VFS/OKF proposal 경로 |
 | T12-F5 렌더결과 공유상태 | §1 Architecture + Phase 3 RED/GREEN/QG | `state_query(entity='rendered_result', run_id=...)` 경로 — 사장 후속질문 시 agent 재조회 |
 | T12-F9 telemetry 스키마 | Phase 5 RED/GREEN/QG | `ManualCheckEvaluatedEvent` frozen dataclass `{event, run_id, tenant_id, status, confidence, is_repeat_miss}` |
 

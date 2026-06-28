@@ -1,5 +1,7 @@
 # Implementation Plan: LangChain 에이전트 구현 핸드북 (LangChain Agent Implementation Handbook)
 
+> **Reference-authoring plan only.** It is not Store OS implementation status; earlier unchecked Success Criteria / Quality Gate rows are historical metadata unless explicitly promoted by the 109/109 validated status.
+
 **Status**: ✅ Draft complete (109/109 chapters, validate green) — Phase 0–12 done
 **Started**: 2026-06-19
 **Last Updated**: 2026-06-19
