@@ -290,6 +290,57 @@ class FakeOutbox:
 
 
 @dataclass
+class FakeSalesSource:
+    """SalesSourcePort 페이크 — 구성된 SalesSnapshot을 결정론으로 반환(POS 수집 seam 테스트).
+
+    fetch 호출 인자(tenant_id·기간·credential_ref·policy)를 기록해 use case가 스코프/기간을
+    올바로 전달하는지 검증한다. 기본은 tenant를 스냅샷에 반영한 per-menu 매출을 반환한다.
+    """
+
+    lines: tuple | None = None  # None=기본 2라인, ()=명시적 aggregate(라인 없음)
+    total_sales_krw: int = 0
+    calls: int = 0
+    last_kwargs: dict = field(default_factory=dict)
+
+    def fetch(
+        self,
+        *,
+        tenant_id: str,
+        period_start: str,
+        period_end: str,
+        credential_ref: str,
+        policy: object | None = None,
+    ):  # -> SalesSnapshot
+        from src.domain.value_objects.driver_data import SalesLine, SalesSnapshot
+
+        self.calls += 1
+        self.last_kwargs = {
+            "tenant_id": tenant_id,
+            "period_start": period_start,
+            "period_end": period_end,
+            "credential_ref": credential_ref,
+            "policy": policy,
+        }
+        lines: tuple[SalesLine, ...] = (
+            self.lines
+            if self.lines is not None
+            else (
+                SalesLine(menu_id="m1", units_sold=10, amount_krw=45000),
+                SalesLine(menu_id="m2", units_sold=4, amount_krw=20000),
+            )
+        )
+        total = self.total_sales_krw or sum(line.amount_krw for line in lines)
+        return SalesSnapshot(
+            tenant_id=tenant_id,
+            source="tossplace",
+            period_start=period_start,
+            period_end=period_end,
+            total_sales_krw=total,
+            lines=lines,
+        )
+
+
+@dataclass
 class InMemoryRenderedResultStore:
     """rendered_result 공유상태 페이크 — (tenant, run_id) 격리 (PLAN_03 T12-F5)."""
 

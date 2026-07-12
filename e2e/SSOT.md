@@ -5,10 +5,9 @@
 > 백엔드 Agent Kernel 테스트 규칙은 루트 `TESTING.md`.
 
 ## 0. 현재 상태 (중요)
-- **앱 코드 미구현(기획 단계).** 지금 도는 것은 `e2e/selftest`(공개 데모 앱 스모크)뿐이다 — "킷이 살아있다" 증명용.
-- `e2e/specs/*.md`는 SPEC 기반 **계획 스텁**이다. 실제 selector·단계는 앱이 생긴 뒤 `/e2e-gen`이 라이브 검증으로 확정한다.
-- `e2e/tests/*.spec.ts`는 앱 surface가 생긴 뒤 생성된다. 현재 문서의 단일 테스트 실행 예시는 생성 후 경로를 설명한다.
-- 앱 기동 후 절차: `/e2e-plan <flow>` → 사람 검토 → `/e2e-gen <spec>` → `pnpm e2e:test`.
+- Next.js 웹과 Expo 앱 prototype 코드가 구현됐다. 웹 critical flow는 `e2e/tests/*.spec.ts`가 실제 selector로 검증하며, Expo는 현재 typecheck/RN Web 수준이고 native-device E2E 완료를 뜻하지 않는다.
+- 인증 E2E는 `E2E_MOCK=1` + test secret일 때만 열리며 production에서는 404다.
+- 실행: `pnpm dev` / `pnpm build` / `pnpm e2e:test`. 네이티브 정적 계약은 `pnpm --dir mobile typecheck`.
 
 ## 1. 무엇을 테스트하는가 (Critical User Flows)
 | id | 이름 | 시작 | 설명 |
@@ -18,10 +17,14 @@
 | mon-02-margin | MON-02 순마진 계산기 | /margin | 원가·판매량 입력 → 순마진/로스/파킹통장 적립액 리포트 표시 |
 | mon-03-grant-hunter | MON-03 지원금 헌터 | /grants | 지원사업 매칭 목록 → 신청서 초안. **자동 제출 금지(T3)** |
 | peo-01-scheduler | PEO-01 AI 스케줄러 | /schedule | 근무 스케줄 생성 → 근로기준법 위반 0건 → 1-click 확정(L2) |
+| staff-workspace | PEO-02·03 직원 업무/출퇴근 | /staff | 동의 게이트 → 체크리스트 → 출근 기록 |
+| owner-approval | 점주 홈·승인·온보딩 | /owner | 확인 필요 → 승인 Inbox → 매장 연결 |
+| phase2-surfaces | GRO/INT/EXE/MON Phase 2 prototype | /reviews | 정적 fixture 기반 성장·예측·발주·세무·AgentOps 표면과 action guardrail smoke; capability read-model E2E 아님 |
 
 - 원칙: 모든 분기·기능이 아니라, 실패 시 매출/데이터/신뢰가 깨지는 **핵심 경로**만.
 - Phase 1 MVP capability flow는 EXE-01·MON-02·MON-03·PEO-01 4개다(SPEC §19). `login`은 모든 flow의 인증 prerequisite/smoke로 계산한다. 자율성 게이트·룰엔진 같은 **백엔드 불변식은 여기서 검증하지 않는다**(→ 루트 `TESTING.md`). 웹 E2E는 "사용자가 화면에서 올바른 결과를 본다"까지.
 - backend readiness/security, C5/RLS, ToolPolicyGateway, ModelGateway, 룰엔진 결정성은 루트 `TESTING.md`가 SSOT다.
+- `phase2-surfaces`의 heading/버튼 통과는 UI shell·정적 정의·generic action route가 동작한다는 뜻이다. production capability output, live metrics, vendor 호출 또는 persistence round-trip 증거로 사용하지 않는다.
 
 ## 2. 실행 환경
 - 프레임워크: nextjs / 패키지매니저: pnpm

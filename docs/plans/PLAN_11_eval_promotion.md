@@ -1,7 +1,7 @@
 # 구현 계획 — PLAN_11 LangSmith 자동 eval & L3 승급 (WS-4)
 
 **Phase 2 · Operator OS** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·06
-**Status**: Planned · **SPEC**: §15 · 진단 §E-5 · PLAN_06 Phase 4 확장
+**Status**: Partial · eval/promotion/canary domain rules + small eval suites GREEN · LangSmith flywheel/controller/API wiring pending · **SPEC**: §15 · 진단 §E-5 · PLAN_06 Phase 4 확장
 
 > 개선 루프 자동화. capability별 eval → `propose_autonomy_upgrade` → admin 승인 → `autonomy_set`. **통계 하한·테넌트별·게이밍 방지**(진단 §E-5).
 
@@ -68,23 +68,21 @@ Dataset access/export/deletion rules:
 
 ## 2. Phases
 
-> PLAN_11은 Phase 2 workstream이다. 아래 `RED:` 경로는 현재 selectable RED inventory가 아니라 **future/backlog reference**이며, PLAN_11 착수 시 `awaiting_impl` 스텁으로 materialize하고 `TESTING.md` RED Stub Inventory에 편입한다.
+> PLAN_11의 순수 규칙 일부는 `test/unit/phase2/test_foundations.py`와 `test/evals/`에 materialize됐다. 아래 `RED:` 통합 경로는 여전히 **production pipeline backlog**이며, 해당 runtime 구현 시 활성 테스트로 편입한다. 활성 `awaiting_impl`가 0이라는 사실은 이 backlog 완료를 뜻하지 않는다.
 
 ### Phase 1: eval dataset & 계측
 - RED: `test/integration/test_capability_eval.py` — capability별 dataset, 채택률/승인률/롤백/무수정률·silent wrong answer·citation/user correction 집계, 테넌트별 분리
-- GREEN: LangSmith eval 연계, telemetry 집계기, PLAN_29 dataset privacy metadata 기록
+- GREEN target: LangSmith eval 연계, telemetry 집계기, PLAN_29 dataset privacy metadata 기록
 - Gate: 메트릭 정확·테넌트 격리·offline eval rubric 충족·dataset privacy/export/deletion gate 충족
 
 #### PLAN_31 반영 — Phase 1 설계 보강
 
 **1. capability suite vs regression suite 분리** `[T8-F1]`
 
-> Status note (2026-06-27): this is the PLAN_11 target state. Until active
-> non-`awaiting_impl` regression tests exist, `pytest -m regression` is not a
-> CI blocker; TESTING.md §2.4 owns current marker blocking status.
+> Status note (2026-07-13): `test/evals/regression/test_phase2_wilson.py` is an active non-`awaiting_impl` smoke and is covered by full `pytest`. A dedicated regression workflow and production dataset/backtest suite are still pending; TESTING.md §2.4 owns marker status.
 - `test/evals/capability/` — "오를 언덕"(낮은 pass rate 허용, 능력 한계 탐색).
 - `test/evals/regression/` — backslide 방지(~100% 유지 목표). 일관 통과 시 `promote_to_regression()` 호출로 편입.
-- Target state: active regression tests가 생긴 뒤 `pytest -m regression`을 CI 머지 차단으로 승격한다. 현재 차단 여부는 TESTING.md §2.4를 따른다. `pytest -m capability`는 비차단(트렌드 추적 전용).
+- 현재 active Wilson regression smoke는 full `pytest` 실패 시 CI를 막는다. regression 전용 workflow와 production dataset/backtest suite는 target state로 남고, `pytest -m capability`는 비차단(트렌드 추적 전용)이다.
 
 **2. online vs offline eval 역할 분리** `[T7-F9]`
 - **online eval**: ingestion hook(`eval.sample_decision` span)으로 실행 중 수집. reference-free 판정, 10~20% 샘플링. drift 경보 트리거 역할.
@@ -92,7 +90,7 @@ Dataset access/export/deletion rules:
 - 두 경로는 독립 파이프라인으로 유지(online 결과가 자동으로 offline dataset이 되지 않음 — "traces are not automatically datasets" 원칙 준수).
 
 **3. cheap-grader(CI) vs LLM-judge(preview/prod) 분리** `[T8-F6]`
-- **code-based grader** — MON-02 마진 계산 정확도·PEO-01 제약 충족 여부·outbox enqueue 성공처럼 결정론적 검증 가능한 항목: `@pytest.mark.cheap_grader`. Target state에서는 CI 게이트 필수이며, 현재 차단 여부는 TESTING.md §2.4를 따른다.
+- **code-based grader** — MON-02 마진 계산 정확도·PEO-01 제약 충족 여부·outbox enqueue 성공처럼 결정론적 검증 가능한 항목: `@pytest.mark.cheap_grader`. 현재 Wilson smoke 한 건이 full `pytest`에 포함되지만 capability별 전용 grader와 별도 marker CI step은 backlog다.
 - **LLM-judge** — EXE-01 Vision 결과 품질·MON-03 지원금 매칭 초안 적합성처럼 언어 이해가 필요한 항목: `@pytest.mark.llm_judge`, preview/prod 배포 단계에서 실행.
 - Target state: cheap_grader 실패 시 CI 차단; llm_judge 실패는 배포 블로킹 경보(자동 롤백 트리거 후보). 현재 차단 여부는 TESTING.md §2.4를 따른다.
 
@@ -121,7 +119,7 @@ Dataset access/export/deletion rules:
 
 ### Phase 2: 자동 승급 제안 (통계 보수화)
 - RED: `test/unit/test_promotion_thresholds.py` — L1→L2(채택률 Wilson 하한≥0.9, n≥50), L2→L3(승인률≥0.95+롤백0), MutabilityTier T0 L4 거부
-- GREEN: `propose_autonomy_upgrade` 자동 생성(임계+하한), 이상탐지
+- GREEN target: `propose_autonomy_upgrade` 자동 생성(임계+하한), 이상탐지
 - Gate: 임계·하한·MutabilityTier T0 거부·quality readiness 통과
 
 #### PLAN_31 반영 — Phase 2 설계 보강
@@ -132,7 +130,7 @@ Dataset access/export/deletion rules:
 - `judge_disagreement_threshold` 초과 샘플은 annotation queue에 자동 라우팅 → SME 재라벨링 → calibration set 갱신.
 
 **8. EvalRubricRegistry 등 계약 materialize** `[T8-F8]` — ✅ **2026-06-19 조기 materialize 완료**
-> Sprint 0(PLAN_31 §8.1)에서 계약 표면을 앞당겨 반영했다. 아래 6종이 `src/domain/interfaces/ports.py`에 frozen dataclass로 존재하고(`RollbackTarget` 제외 — PLAN_27 Task 6~7 관리), `test/unit/domain/test_runtime_contracts.py::test_eval_contracts_match_plan_11_section_8`가 exact-field로 검증한다(GREEN, non-awaiting). 동작(threshold·승급 파이프라인) 테스트는 PLAN_11 본착수까지 `awaiting_impl` 유지. 아래 필드 목록이 그 SSOT다:
+> Sprint 0(PLAN_31 §8.1)에서 계약 표면을 앞당겨 반영했다. 아래 6종이 `src/domain/interfaces/ports.py`에 frozen dataclass로 존재하고(`RollbackTarget` 제외 — PLAN_27 Task 6~7 관리), `test/unit/domain/test_runtime_contracts.py::test_eval_contracts_match_plan_11_section_8`가 exact-field로 검증한다(GREEN, non-awaiting). Threshold·promotion/canary **순수 규칙** 테스트도 존재하지만, LangSmith telemetry→dataset flywheel·승급 승인 persistence/API·online canary controller 통합 테스트와 production wiring은 남아 있다. 아래 필드 목록이 그 SSOT다:
   - `EvalBacktestRun` — baseline window, run_id, evaluator_version
   - `EvaluatorVersion` — version id, rubric_ref, judge_type
   - `HoldoutDatasetRef` — SHA/ref, capability, tenant_scope
@@ -143,11 +141,11 @@ Dataset access/export/deletion rules:
 
 ### Phase 3: 승인 → autonomy_set
 - RED: `test/integration/test_promotion_approve.py` — admin 승인 → `autonomy_set`(tenant,capability), audit, 강등 경로
-- GREEN: 승인 파이프라인(propose→approve, 직접쓰기 금지 — 진단 §E-6)
+- GREEN target: 승인 파이프라인(propose→approve, 직접쓰기 금지 — 진단 §E-6)
 - Gate: 승급/강등·audit·테넌트별
 ### Phase 4: online eval canary & rollback
 - RED: `test/integration/test_canary_rollback.py` — tenant/capability canary 승급, 오류/저eval/고비용 시 pinned known-good rollback, unavailable version fail-closed
-- GREEN: `VersionRegistry`(`graph_version`, `prompt_version`, `agent_version`, `tool_registry_version`, `model_policy_version`, `policy_version`, `okf_commit_sha`, `ruleset_version`) + canary controller
+- GREEN target: `VersionRegistry`(`graph_version`, `prompt_version`, `agent_version`, `tool_registry_version`, `model_policy_version`, `policy_version`, `okf_commit_sha`, `ruleset_version`) + canary controller
 - Gate: canary 승급·자동 강등·rollback audit 통과
 
 ## 3. Risk/Rollback
@@ -163,7 +161,7 @@ Dataset access/export/deletion rules:
 | Learn telemetry 누락으로 flywheel 미작동 | 중 | 높음 | capability별 최소 이벤트 스키마 필수 필드 계약화(Phase 1 gate) `[T12-F9]` |
 Rollback: 오작동 capability 즉시 강등(L3→L2)·kill switch.
 
-## 4. Progress: P1~P4 0% · Overall 0%
+## 4. Progress: contract/domain rules + minimal capability/regression tests GREEN; P1~P4 LangSmith telemetry/dataset flywheel, persistence/API approval pipeline and online canary runtime pending
 
 ## 5. Notes
 PLAN_06 Phase 4의 Phase 2 확장. 승급은 항상 propose→admin approve(자율 직접쓰기 금지).
@@ -283,18 +281,18 @@ HITL Gate는 **최소화 대상**(인간 리소스가 가장 비싼 게이트)�
 
 > CI 품질게이트(L2) eval **실행 방식**=PLAN_11(eval 메커니즘). readiness/머지차단 정책=PLAN_06(cross-ref). 마커 경로=TESTING.md(기존 `-m regression`/`-m capability` 재사용).
 
-### I. PLAN_11이 PLAN_33으로부터 위임받는 RED 스텁 (착수 의무)
+### I. PLAN_11이 PLAN_33으로부터 위임받는 production RED 경로 (미materialize backlog)
 
-PLAN_33이 위임한 아래 RED 스텁을 GREEN으로 만드는 것은 **PLAN_11 본착수(Phase 1·flywheel)** 의 책임이다(테스트 경로·마커 등재는 TESTING.md 소유):
+PLAN_33이 위임한 아래 경로는 아직 파일/marker로 materialize되지 않은 production integration backlog다. 구현 착수 시 `TESTING.md`에 등재하고 GREEN으로 만드는 것은 PLAN_11의 책임이다:
 
 | Phase | 테스트 경로 | 마커 | PLAN_11 책임 |
 |---|---|---|---|
-| Phase 1/flywheel | `test/integration/test_flywheel_promotion.py` | `integration, awaiting_impl('PLAN_33 P4 / PLAN_11 flywheel')` | ① 3단계 게이트(SME∧redaction∧assertion) 미통과 trace는 dataset 미편입 ② 편입 후 regression 일관통과 → `promote_to_regression()` 제안 (E의 flywheel 4단계 GREEN) |
+| Phase 1/flywheel | `test/integration/test_flywheel_promotion.py` | materialize 시 `integration, awaiting_impl('PLAN_33 P4 / PLAN_11 flywheel')` | ① 3단계 게이트(SME∧redaction∧assertion) 미통과 trace는 dataset 미편입 ② 편입 후 regression 일관통과 → `promote_to_regression()` 제안 (E의 flywheel 4단계 GREEN) |
 | Phase 1 | `test/unit/domain/test_flywheel_candidate.py` | — (non-awaiting sentinel) | `FlywheelCandidate` exact-field + `failure_signal` Literal + 3단계 게이트 불변식(미충족 시 `holdout_dataset_ref=None`) — ports.py P4 GREEN 시 상시 GREEN |
 | Phase 2 | `test/unit/domain/test_judge_verdict.py` | — (non-awaiting sentinel) | `JudgeVerdict` exact-field + `passed: bool`(연속값 거부) + `run_id`/`trace_id` NOT NULL — A의 go/no-go 출력형상을 코드로 강제 |
 
 - `JudgeVerdict`의 **연속값 거부 불변식**과 maker≠checker(judge가 maker와 다른 run_id)는 PLAN_33 `test/security/test_gate_placement.py`(`security, awaiting_impl('PLAN_33 P1')`)가 추가로 강제 — judge 출력형상(A)의 보안 회귀 센서다.
-- 계약 sentinel(`test_*_contract*.py`·`test_judge_verdict.py`·`test_flywheel_candidate.py`)은 ports.py 변경 즉시 회귀를 잡으므로 **마커 없이 상시 GREEN**으로 운영(`test/unit/domain/test_runtime_contracts.py`와 동일 패턴). 동작 테스트(`test_flywheel_promotion.py`)만 `awaiting_impl` + 출처 인자.
+- 계약 sentinel은 ports.py 변경 즉시 회귀를 잡으므로 **마커 없이 상시 GREEN**으로 운영한다. `test_flywheel_promotion.py`는 아직 존재하지 않으며, production flywheel 구현을 시작할 때 `awaiting_impl` + 출처 인자로 먼저 materialize한다.
 
 > 테스트 경로·마커 정본=TESTING.md(PLAN_11은 위 매핑 제공, 등재는 TESTING.md 소유). 계약 *필드 형상*=ports.py(PLAN_33 materialize). PLAN_11은 **동작(flywheel·threshold·calibration·promotion)** 을 GREEN으로 만드는 책임을 진다.
 

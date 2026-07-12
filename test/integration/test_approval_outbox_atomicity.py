@@ -1,5 +1,11 @@
 import pytest
+from psycopg.errors import CheckViolation, UniqueViolation
 from src.domain.entities.core import Actor
+from src.infrastructure.kernel.approval_reader import (
+    ApprovalStateConflict,
+    PostgresApprovalProcessor,
+    PostgresApprovalStager,
+)
 from src.infrastructure.outbox.worker import ApprovalNotApproved
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -8,6 +14,39 @@ pytestmark = [pytest.mark.integration]
 
 def _actor(tenant_id: str, role: str = "tenant") -> Actor:
     return Actor(id=tenant_id, role=role, tenant_id=tenant_id)
+
+
+def _park_runtime_approval(pg_admin, conn_factory, scope, seed_tenants):
+    """A staged R3 action with the immutable preview/payload envelope."""
+    import uuid
+
+    run_id = str(uuid.uuid4())
+    pg_admin.execute(
+        "INSERT INTO graph_runs(run_id, tenant_id, store_id, run_version, status) "
+        "VALUES (%s, %s, %s, 0, 'waiting_approval')",
+        (run_id, scope.tenant_id, seed_tenants["store_a"]),
+    )
+    payload_ref = f"payload:{run_id}"
+    approval_id = PostgresApprovalStager(conn_factory)(
+        run_id,
+        scope,
+        {
+            "tool_name": "notify_send",
+            "category": "notify",
+            "tier": "R3",
+            "idempotency_key": f"tool:{run_id}",
+            "outbox_idempotency_key": f"act:{run_id}",
+            "job_type": "capability_act",
+            "payload_ref": payload_ref,
+            "preview_ref": f"preview:{run_id}",
+            "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "auth_type": "platform_service_account",
+            "caller_actor_id": "",
+            "store_id": seed_tenants["store_a"],
+            "tool_call_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"tool:{run_id}")),
+        },
+    )
+    return approval_id, run_id, payload_ref
 
 
 def test_rejected_approval_cannot_enqueue(seed_tenants, make_approval, outbox_service, pg_admin):
@@ -145,3 +184,103 @@ def test_idempotency_key_unique_per_tenant(seed_tenants, outbox_service):
 
     assert first is not None and dup is None
     assert other is not None
+
+
+def test_runtime_approval_atomically_binds_outbox_to_frozen_payload(
+    seed_tenants, pg_admin, app_conn_factory, outbox_service
+):
+    scope = GucTenantScope(seed_tenants["tenant_a"])
+    approval_id, run_id, payload_ref = _park_runtime_approval(
+        pg_admin, app_conn_factory, scope, seed_tenants
+    )
+
+    PostgresApprovalProcessor(app_conn_factory).approve(
+        approval_id, scope, approver=_actor(seed_tenants["tenant_a"])
+    )
+
+    row = pg_admin.execute(
+        "SELECT a.status AS approval_status, a.preview_ref, a.payload_ref AS approval_payload_ref, "
+        "a.payload_hash, a.outbox_idempotency_key, a.outbox_job_type, "
+        "g.status AS run_status, o.approval_request_id, o.idempotency_key, o.job_type, "
+        "o.payload_ref AS outbox_payload_ref "
+        "FROM approval_requests a "
+        "JOIN graph_runs g ON g.run_id = a.run_id "
+        "JOIN outbox o ON o.approval_request_id = a.id "
+        "WHERE a.id = %s",
+        (approval_id,),
+    ).fetchone()
+
+    assert row["approval_status"] == "approved"
+    assert row["run_status"] == "resuming"
+    assert row["preview_ref"] == f"preview:{run_id}"
+    assert row["approval_payload_ref"] == row["outbox_payload_ref"] == payload_ref
+    assert len(row["payload_hash"]) == 64
+    assert str(row["approval_request_id"]) == approval_id
+    assert row["idempotency_key"] == row["outbox_idempotency_key"] == f"act:{run_id}"
+    assert row["job_type"] == row["outbox_job_type"] == "capability_act"
+    assert outbox_service.dispatch(scope, lambda _ref: "must-not-dispatch") == 0
+    with pytest.raises(CheckViolation, match="outbox envelope is immutable"):
+        pg_admin.execute(
+            "UPDATE outbox SET payload_ref = 'payload:tampered' WHERE approval_request_id = %s",
+            (approval_id,),
+        )
+
+    with pytest.raises(ApprovalStateConflict):
+        PostgresApprovalProcessor(app_conn_factory).approve(
+            approval_id, scope, approver=_actor(seed_tenants["tenant_a"])
+        )
+    count = pg_admin.execute(
+        "SELECT count(*) FROM outbox WHERE approval_request_id = %s", (approval_id,)
+    ).fetchone()["count"]
+    assert count == 1
+
+
+def test_runtime_approval_rolls_back_when_bound_outbox_cannot_enqueue(
+    seed_tenants, pg_admin, app_conn_factory, outbox_service
+):
+    scope = GucTenantScope(seed_tenants["tenant_a"])
+    approval_id, run_id, _payload_ref = _park_runtime_approval(
+        pg_admin, app_conn_factory, scope, seed_tenants
+    )
+    outbox_service.enqueue(
+        idempotency_key=f"act:{run_id}",
+        job_type="other",
+        payload_ref="payload:conflict",
+        scope=scope,
+    )
+
+    with pytest.raises(UniqueViolation):
+        PostgresApprovalProcessor(app_conn_factory).approve(
+            approval_id, scope, approver=_actor(seed_tenants["tenant_a"])
+        )
+
+    approval = pg_admin.execute(
+        "SELECT status FROM approval_requests WHERE id = %s", (approval_id,)
+    ).fetchone()
+    run = pg_admin.execute("SELECT status FROM graph_runs WHERE run_id = %s", (run_id,)).fetchone()
+    assert approval["status"] == "pending"
+    assert run["status"] == "waiting_approval"
+
+
+def test_runtime_reject_is_atomic_and_never_enqueues_bound_outbox(
+    seed_tenants, pg_admin, app_conn_factory
+):
+    scope = GucTenantScope(seed_tenants["tenant_a"])
+    approval_id, run_id, _payload_ref = _park_runtime_approval(
+        pg_admin, app_conn_factory, scope, seed_tenants
+    )
+
+    PostgresApprovalProcessor(app_conn_factory).reject(
+        approval_id, scope, approver=_actor(seed_tenants["tenant_a"])
+    )
+
+    approval = pg_admin.execute(
+        "SELECT status FROM approval_requests WHERE id = %s", (approval_id,)
+    ).fetchone()
+    run = pg_admin.execute("SELECT status FROM graph_runs WHERE run_id = %s", (run_id,)).fetchone()
+    count = pg_admin.execute(
+        "SELECT count(*) FROM outbox WHERE approval_request_id = %s", (approval_id,)
+    ).fetchone()["count"]
+    assert approval["status"] == "rejected"
+    assert run["status"] == "approval_rejected"
+    assert count == 0

@@ -8,12 +8,21 @@ Clean Arch: 포트(StateRepository)·도메인(labor_payroll)에만 의존. 법�
 from __future__ import annotations
 
 import json
+from datetime import date
 from uuid import uuid4
 
 from src.domain.entities.payroll import PayrollInput, Payslip
 from src.domain.errors import InsufficientInputError
 from src.domain.interfaces.ports import Row, StateRepository, TenantScope
 from src.domain.services.labor_payroll import LaborRateSet, compute_payslip
+
+
+def _opt_float(value: object) -> float | None:
+    return None if value is None else float(value)  # type: ignore[arg-type]
+
+
+def _opt_int(value: object) -> int | None:
+    return None if value is None else int(value)  # type: ignore[call-overload]
 
 
 def _row_to_rate_set(row: Row) -> LaborRateSet:
@@ -27,7 +36,43 @@ def _row_to_rate_set(row: Row) -> LaborRateSet:
         holiday_premium=float(row["holiday_premium"]),
         weekly_holiday_threshold_hours=float(row["weekly_holiday_threshold_hours"]),
         daily_regular_hours=float(row["daily_regular_hours"]),
+        long_term_care_rate=_opt_float(row.get("long_term_care_rate")),
+        minimum_wage_hourly=_opt_int(row.get("minimum_wage_hourly")),
+        annual_leave_min_attendance_rate=_opt_float(
+            row.get("annual_leave_min_attendance_rate")
+        ),
+        severance_min_service_days=_opt_int(row.get("severance_min_service_days")),
     )
+
+
+def _to_date(value: object) -> date:
+    """PG date(그대로) 또는 ISO 문자열(YYYY-MM-DD) → date."""
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value))
+
+
+def load_holiday_dates(
+    *, repo: StateRepository, scope: TenantScope
+) -> tuple[frozenset[date], frozenset[date]]:
+    """휴일 캘린더 로드 → (공휴일, 근로자의날) frozenset. labor_rate_set과 동일 RULE-DATA 패턴.
+
+    미적재(빈 캘린더) 시 추정 금지 → InsufficientInputError(사람 승인 요청). kind='laborers_day'는
+    근로자의날(규모 무관 유급휴일 특례), 그 외('public')는 관공서 공휴일이다.
+    """
+    rows = repo.query("holiday_calendar", {}, scope)
+    visible = [row for row in rows if _is_rate_row_visible_to_scope(row, scope)]
+    if not visible:
+        raise InsufficientInputError(
+            "holiday_calendar 미적재 — 공휴일/근로자의날 캘린더 사람 승인 필요(추정 금지)"
+        )
+    public = frozenset(
+        _to_date(row["calendar_date"]) for row in visible if row.get("kind") != "laborers_day"
+    )
+    laborers = frozenset(
+        _to_date(row["calendar_date"]) for row in visible if row.get("kind") == "laborers_day"
+    )
+    return public, laborers
 
 
 def _is_tenant_override(row: Row, scope: TenantScope) -> bool:
@@ -60,11 +105,11 @@ def load_rate_set(
     return _row_to_rate_set(ordered[0])
 
 
-def _payslip_row(slip: Payslip, tenant_id: str) -> Row:
+def _payslip_row(slip: Payslip, tenant_id: str, store_id: str | None = None) -> Row:
     return {
         "id": str(uuid4()),
         "tenant_id": tenant_id,
-        "store_id": None,
+        "store_id": store_id,
         "staff_id": slip.staff_id,
         "month": slip.month,
         "items": json.dumps({k.value: v for k, v in slip.items.items()}),
@@ -76,12 +121,17 @@ def _payslip_row(slip: Payslip, tenant_id: str) -> Row:
 
 
 def run_payroll(
-    *, inp: PayrollInput, repo: StateRepository, scope: TenantScope
+    *,
+    inp: PayrollInput,
+    repo: StateRepository,
+    scope: TenantScope,
+    store_id: str | None = None,
 ) -> Payslip:
-    """법정값 로드 → 결정론 급여 계산 → 명세서(초안) 영속. 제출/판단은 위임(R4 금지)."""
-    rate_set = load_rate_set(
-        effective_from=inp.rate_set_ref, repo=repo, scope=scope
+    """법정값·휴일 캘린더 로드 → 결정론 급여 계산 → 명세서(초안) 영속. 제출/판단은 위임(R4 금지)."""
+    rate_set = load_rate_set(effective_from=inp.rate_set_ref, repo=repo, scope=scope)
+    public_holidays, laborers_days = load_holiday_dates(repo=repo, scope=scope)
+    slip = compute_payslip(
+        inp, rate_set, holiday_dates=public_holidays, laborers_day_dates=laborers_days
     )
-    slip = compute_payslip(inp, rate_set)
-    repo.insert("payslips", _payslip_row(slip, scope.tenant_id), scope)
+    repo.insert("payslips", _payslip_row(slip, scope.tenant_id, store_id), scope)
     return slip

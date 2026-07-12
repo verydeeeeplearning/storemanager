@@ -20,11 +20,13 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from typing import Any, TypedDict
+from uuid import NAMESPACE_URL, uuid5
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, RetryPolicy, interrupt
 
+from src.domain.errors import InvalidValue
 from src.infrastructure.runtime.tick import DriveOutcome
 
 # 노드 단위 transient 재시도(감사 R3) — 네트워크/timeout 한정. 결정적 예외(ValueError 등)는
@@ -192,11 +194,38 @@ def build_capability_graph(
         approves = dr.tool_decision is not None and dr.tool_decision.kind in _INTERRUPT_KINDS
         intent = None
         if dr.tool_call is not None:
+            requester_actor_id = (
+                ctx.identity.caller_actor_id
+                if ctx.identity.auth_type == "on_behalf_of"
+                else ctx.identity.actor_id
+            )
+            if approves and (
+                not requester_actor_id
+                or (ctx.identity.auth_type == "on_behalf_of" and not ctx.identity.caller_actor_id)
+            ):
+                raise InvalidValue("tool approval requires a durable requester identity")
             intent = {
                 "tool_name": dr.tool_call.tool_name,
                 "category": dr.tool_call.category,
                 "tier": dr.tool_call.action_risk_tier.value,
                 "idempotency_key": dr.tool_call.idempotency_key,
+                "requester_actor_id": requester_actor_id,
+                "auth_type": ctx.identity.auth_type,
+                "caller_actor_id": ctx.identity.caller_actor_id or "",
+                "store_id": ctx.identity.store_id or "",
+                "required_approval_role": (
+                    dr.tool_decision.required_approval_role if dr.tool_decision else None
+                )
+                or "tenant",
+                "tool_call_id": str(
+                    uuid5(NAMESPACE_URL, f"storeos:tool-call:{dr.tool_call.tool_call_id}")
+                ),
+                "preview_ref": (dr.tool_decision.preview_ref if dr.tool_decision else None)
+                or dr.tool_call.tool_call_id,
+                "payload_ref": dr.tool_call.input_payload_ref or f"act:{ctx.identity.run_id}",
+                "outbox_idempotency_key": f"act:{ctx.identity.run_id}",
+                "job_type": "capability_act",
+                "requires_approval": "true" if approves else "false",
             }
         return {
             "needs_approval": approves,
@@ -218,9 +247,7 @@ def build_capability_graph(
         if not state.get("needs_approval"):
             return {"steps": [*state.get("steps", []), "stage"]}
         scope = scope_factory(state["tenant_id"])
-        approval_request_id = approval_stager(
-            state["run_id"], scope, state.get("tool_intent")
-        )
+        approval_request_id = approval_stager(state["run_id"], scope, state.get("tool_intent"))
         return {
             "approval_request_id": approval_request_id,
             "steps": [*state.get("steps", []), "stage"],
@@ -234,7 +261,8 @@ def build_capability_graph(
         if not consumed_now:
             action_done = (
                 action_exists(state["run_id"], scope, state.get("tool_intent"))
-                if action_exists is not None else False
+                if action_exists is not None
+                else False
             )
         return {
             "already_consumed": action_done,
@@ -472,13 +500,18 @@ def build_capability_driver(
             if category not in _OUTBOX_DISPATCH_CATEGORIES:
                 return f"sync:{run_id}"
             # run_id 파생 결정적 멱등키(INV-5) — 재시도/재구동에도 outbox 1행. 중복=None→키 참조.
-            ref = outbox.enqueue(
-                idempotency_key=f"act:{run_id}",
-                job_type="capability_act",
-                payload_ref=f"act:{run_id}",
-                scope=scope,
-            )
-            return ref or f"act:{run_id}"
+            if (intent or {}).get("requires_approval") != "true":
+                ref = outbox.enqueue(
+                    idempotency_key=f"act:{run_id}",
+                    job_type="capability_act",
+                    payload_ref=f"act:{run_id}",
+                    scope=scope,
+                )
+                return ref or f"act:{run_id}"
+            ref = outbox.approval_outbox_ref(run_id, scope)
+            if ref is None:
+                raise RuntimeError("approved runtime action is missing its linked outbox row")
+            return ref
 
         return _enqueue
 
@@ -486,6 +519,8 @@ def build_capability_driver(
         category = (intent or {}).get("category", "")
         if category not in _OUTBOX_DISPATCH_CATEGORIES:
             return True
+        if (intent or {}).get("requires_approval") == "true":
+            return outbox.approval_outbox_ref(run_id, scope) is not None
         with conn_factory() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor() as cur:

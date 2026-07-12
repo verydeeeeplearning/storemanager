@@ -1,0 +1,44 @@
+import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { getVerifiedIdentity } from '@/lib/auth';
+import { isE2EMockEnabled } from '@/lib/e2e-mock';
+
+export async function GET() {
+  const identity = await getVerifiedIdentity();
+  if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
+  if (isE2EMockEnabled()) {
+    const branch = (await cookies()).get('storeos_e2e_branch')?.value;
+    if (branch === 'approvals-empty') return NextResponse.json({ status: 'ok', items: [] });
+    if (branch === 'runtime-approval') return NextResponse.json({ status: 'ok', items: [
+      { id: 'approval:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', kind: 'run', source: 'runtime_approval', store_id: '11111111-1111-1111-1111-111111111111', store_name: '성수점', target_kind: '카카오 캠페인 발송', target_id: 'run:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', action_risk_tier: 'R3', action_preview: '카카오 캠페인 발송', preview_hash: 'b'.repeat(64), preview_ref: 'preview:runtime-campaign' },
+    ] });
+    return NextResponse.json({ status: 'ok', items: [
+      { id: 'proposal:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', kind: 'proposal', source: 'product_proposal', store_id: '11111111-1111-1111-1111-111111111111', store_name: '성수점', target_kind: '근무표', target_id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', action_risk_tier: 'R2', action_preview: '다음 주 근무표 확정', preview_hash: 'a'.repeat(64) },
+    ] });
+  }
+  const apiUrl = process.env.STOREOS_API_URL;
+  if (!apiUrl || !identity.accessToken) return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
+  const upstream = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/approvals`, { headers: { authorization: `Bearer ${identity.accessToken}` }, cache: 'no-store' });
+  return new NextResponse(await upstream.text(), { status: upstream.status, headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' } });
+}
+
+export async function POST(request: Request) {
+  const identity = await getVerifiedIdentity();
+  if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
+  const body = await request.json() as { approvalId?: string; decision?: 'approve' | 'reject'; expectedPreviewHash?: string };
+  if (!body.approvalId || !['approve', 'reject'].includes(body.decision ?? '') || !/^[0-9a-f]{64}$/.test(body.expectedPreviewHash ?? '')) return NextResponse.json({ detail: '제안 결정 요청 형식이 올바르지 않습니다.' }, { status: 422 });
+  if (isE2EMockEnabled()) {
+    if (/^proposal:[0-9a-f-]{36}$/.test(body.approvalId)) {
+      return NextResponse.json({ status: body.decision === 'approve' ? 'proposal_approved' : 'proposal_rejected', kind: 'proposal', execution_performed: false, execution_authorized: false, detail: `제안이 ${body.decision === 'approve' ? '채택' : '반려'}되었습니다. 실행은 수행되지 않았습니다.` });
+    }
+    if (/^approval:[0-9a-f-]{36}$/.test(body.approvalId)) {
+      const approved = body.decision === 'approve';
+      return NextResponse.json({ status: approved ? 'runtime_approval_approved' : 'runtime_approval_rejected', kind: 'run', execution_performed: false, execution_authorized: approved, detail: approved ? '승인이 기록되었습니다. 재개된 실행이 완료되기 전에는 외부 작업이 전송되지 않습니다.' : '승인 요청이 거절되어 실행이 종료되었습니다.' });
+    }
+    return NextResponse.json({ detail: '검토 항목을 찾을 수 없습니다.' }, { status: 404 });
+  }
+  const apiUrl = process.env.STOREOS_API_URL;
+  if (!apiUrl || !identity.accessToken) return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
+  const upstream = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/approvals/${encodeURIComponent(body.approvalId)}/decision`, { method: 'POST', headers: { authorization: `Bearer ${identity.accessToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ decision: body.decision, expectedPreviewHash: body.expectedPreviewHash }), cache: 'no-store' });
+  return new NextResponse(await upstream.text(), { status: upstream.status, headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' } });
+}

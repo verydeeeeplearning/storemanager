@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -27,13 +28,13 @@ class ResumeAlreadyConsumed(Exception):
     """동일 approval_request_id/resume_nonce 재소비 시도 (멱등 위반)."""
 
 
-def _stub_identity(tenant_id: str, run_id: str) -> RuntimeIdentity:
-    """graph_runs 행에서 RuntimeState를 만들 때의 최소 identity (버전 freeze는 Task 6 소관)."""
+def _stub_identity(tenant_id: str, run_id: str, store_id: str | None) -> RuntimeIdentity:
+    """Scheduler-origin run identity until user-origin identity persistence is wired."""
     return RuntimeIdentity(
         tenant_id=tenant_id,
-        store_id=None,
-        actor_id="",
-        actor_role="",
+        store_id=store_id,
+        actor_id=str(uuid5(NAMESPACE_URL, f"storeos:platform-service-account:{tenant_id}")),
+        actor_role="agent",
         session_id="",
         thread_id="",
         run_id=run_id,
@@ -49,6 +50,8 @@ def _stub_identity(tenant_id: str, run_id: str) -> RuntimeIdentity:
         policy_version="",
         okf_commit_sha="",
         ruleset_version="",
+        auth_type="platform_service_account",
+        caller_actor_id=None,
     )
 
 
@@ -57,7 +60,11 @@ def _to_state(row: dict[str, Any]) -> RuntimeState:
         run_id=str(row["run_id"]),
         run_version=row["run_version"],
         status=row["status"],
-        identity=_stub_identity(str(row["tenant_id"]), str(row["run_id"])),
+        identity=_stub_identity(
+            str(row["tenant_id"]),
+            str(row["run_id"]),
+            str(row["store_id"]) if row.get("store_id") is not None else None,
+        ),
         control=RuntimeControlKnobs(),
         termination_reason=None,
         capability=row.get("capability") or "",  # NULL/미존재 → '' (F-D-2)
@@ -77,18 +84,21 @@ class PostgresRunStateStore:
         status: RunStatus = RunStatus.CREATED,
         *,
         capability: str | None = None,
+        store_id: str | None = None,
     ) -> RuntimeState:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
-                    "VALUES (%s, %s, 0, %s, %s) "
+                    "INSERT INTO graph_runs(run_id, tenant_id, store_id, run_version, "
+                    "status, capability) "
+                    "VALUES (%s, %s, %s, 0, %s, %s) "
                     "ON CONFLICT (run_id) DO UPDATE SET "
                     "updated_at = graph_runs.updated_at "
                     "WHERE graph_runs.tenant_id = EXCLUDED.tenant_id "
+                    "AND graph_runs.store_id IS NOT DISTINCT FROM EXCLUDED.store_id "
                     "RETURNING *",
-                    (run_id, scope.tenant_id, status.value, capability),
+                    (run_id, scope.tenant_id, store_id, status.value, capability),
                 )
                 row = cur.fetchone()
                 assert row is not None

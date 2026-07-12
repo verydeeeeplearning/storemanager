@@ -7,6 +7,7 @@
   - outbox UNIQUE(tenant_id, idempotency_key)로 동일 키 1회만 enqueue → 1회 dispatch.
   - 실패 job은 retryable이면 재시도(attempts 상한 후 dead_letter), permanent면 즉시 dead_letter.
 """
+
 from __future__ import annotations
 
 import inspect
@@ -88,10 +89,7 @@ class OutboxService:
             role = str(approver.role)
             if role not in _APPROVER_ROLES:
                 raise ApprovalNotApproved(f"role {role} cannot approve")
-            if (
-                role != Role.PLATFORM.value
-                and str(approver.tenant_id) != scope.tenant_id
-            ):
+            if role != Role.PLATFORM.value and str(approver.tenant_id) != scope.tenant_id:
                 raise ApprovalNotApproved("approver tenant does not match approval scope")
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
@@ -150,6 +148,21 @@ class OutboxService:
                 row = cur.fetchone()
                 return str(row["id"]) if row is not None else None
 
+    def approval_outbox_ref(self, run_id: str, scope: Any) -> str | None:
+        """Return only the outbox row atomically bound to this approved runtime run."""
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT o.id FROM outbox o "
+                    "JOIN approval_requests a ON a.id = o.approval_request_id "
+                    "WHERE a.run_id = %s AND a.status = 'approved' "
+                    "ORDER BY o.created_at DESC LIMIT 1",
+                    (run_id,),
+                )
+                row = cur.fetchone()
+                return str(row["id"]) if row is not None else None
+
     def dispatch(
         self,
         scope: Any,
@@ -187,10 +200,22 @@ class OutboxService:
                     "UPDATE outbox SET status='leased', attempts=attempts+1, "
                     "lease_owner=%s, lease_expires_at=now() + make_interval(secs => %s) "
                     "WHERE id IN ("
-                    "  SELECT id FROM outbox "
-                    "  WHERE status = ANY(%s) "
-                    "     OR (status='leased' AND lease_expires_at < now()) "
-                    "  ORDER BY created_at FOR UPDATE SKIP LOCKED"
+                    "  SELECT candidate.id FROM outbox candidate "
+                    "  WHERE (candidate.status = ANY(%s) "
+                    "     OR (candidate.status='leased' AND candidate.lease_expires_at < now())) "
+                    "    AND (candidate.approval_request_id IS NULL OR EXISTS ("
+                    "      SELECT 1 FROM approval_requests approval "
+                    "      JOIN graph_resumes resume ON resume.tenant_id = approval.tenant_id "
+                    "        AND resume.approval_request_id = approval.id "
+                    "      JOIN graph_runs run ON run.tenant_id = approval.tenant_id "
+                    "        AND run.run_id = approval.run_id "
+                    "      WHERE approval.tenant_id = candidate.tenant_id "
+                    "        AND approval.id = candidate.approval_request_id "
+                    "        AND approval.status = 'approved' "
+                    "        AND resume.consumed_at IS NOT NULL "
+                    "        AND run.status = 'completed'"
+                    "    )) "
+                    "  ORDER BY candidate.created_at FOR UPDATE SKIP LOCKED"
                     ") RETURNING *",
                     (worker_id, lease_seconds, statuses),
                 )

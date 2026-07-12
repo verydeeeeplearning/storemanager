@@ -3,15 +3,15 @@
  * 테스트 전용 세션 endpoint(/api/test/session)로 Supabase 세션을 발급받아
  * storageState(e2e/.auth/user.json)에 저장한다. 시크릿은 env로만.
  *
- * ⚠️ 앱 미구현 상태에서는 동작하지 않는다(endpoint 부재). 앱 생성 + 테스트 표면 계약 구현 후 활성.
- *    상세: e2e/SSOT.md §3.
+ * endpoint는 E2E_MOCK=1인 비-production 서버에서만 열리며, 상세 계약은 e2e/SSOT.md §3을 따른다.
  */
 import { test as setup, expect } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
 
 const STORAGE_STATE = 'e2e/.auth/user.json';
 const SESSION_ENDPOINT = process.env.E2E_SESSION_ENDPOINT ?? '/api/test/session';
 
-setup('authenticate', async ({ page, request, baseURL }) => {
+setup('authenticate', async ({ page, baseURL }) => {
   const email = process.env.E2E_USER_EMAIL;
   const secret = process.env.E2E_TEST_SECRET;
   if (!email || !secret) {
@@ -21,7 +21,7 @@ setup('authenticate', async ({ page, request, baseURL }) => {
   }
 
   // 1) 테스트 전용 세션 발급 (매직링크 이메일 왕복을 건너뜀). prod에서는 비활성이어야 함.
-  const res = await request.post(`${baseURL}${SESSION_ENDPOINT}`, {
+  const res = await page.context().request.post(`${baseURL}${SESSION_ENDPOINT}`, {
     data: { email, secret },
   });
   expect(res.ok(), `세션 발급 실패: ${res.status()} — /api/test/session 구현/가드 확인`).toBeTruthy();
@@ -35,5 +35,6 @@ setup('authenticate', async ({ page, request, baseURL }) => {
   // 로그인 성공 신호 — 실제 selector는 generator가 라이브 검증으로 확정.
   // await expect(page.getByRole('navigation')).toBeVisible();
 
+  mkdirSync('e2e/.auth', { recursive: true });
   await page.context().storageState({ path: STORAGE_STATE });
 });

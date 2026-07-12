@@ -14,12 +14,58 @@ import logging
 import signal
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Any
+from uuid import UUID
 
+import jwt
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
+from src.application.use_cases.product_actions import ProductAction, ProductIdentity
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.infrastructure.api.automation import (
+    PostgresAutomationService,
+    create_automation_router,
+)
+from src.infrastructure.api.control_plane import (
+    PostgresControlPlaneService,
+    create_control_plane_router,
+)
+from src.infrastructure.api.dashboard import (
+    PostgresDashboardService,
+    create_dashboard_router,
+)
+from src.infrastructure.api.eval_promotion import (
+    PostgresEvalPromotionService,
+    create_eval_promotion_router,
+)
+from src.infrastructure.api.growth import PostgresGrowthService, create_growth_router
+from src.infrastructure.api.internal_operations import (
+    PostgresInternalOperationsService,
+    create_internal_operations_router,
+)
+from src.infrastructure.api.operations import (
+    PostgresOperationsService,
+    create_operations_router,
+)
+from src.infrastructure.api.pos_webhooks import (
+    PostgresPosWebhookService,
+    create_pos_webhook_router,
+)
 from src.infrastructure.composition import (
+    build_automation_service,
+    build_control_plane_service,
+    build_dashboard_service,
+    build_eval_promotion_service,
+    build_growth_service,
+    build_internal_operations_service,
+    build_operations_service,
+    build_pos_webhook_service,
+    build_product_action_stager,
+    build_product_approval_service,
+    build_product_identity_resolver,
     build_readiness_probe,
     build_tick_auth_secret,
     build_tick_runtime,
@@ -31,11 +77,33 @@ from src.infrastructure.deploy.contracts import (
     healthz,
     readyz,
 )
+from src.infrastructure.kernel.approval_reader import (
+    ApprovalNotFound,
+    ApprovalStateConflict,
+)
 
 _log = logging.getLogger("storeos.api")
 
 ReadinessProbe = Callable[[], Sequence[DependencyStatus]]
 TickRunner = Callable[[], dict[str, Any]]
+ProductIdentityResolver = Callable[[str], object]
+ProductActionStager = Callable[[object, object], object]
+
+
+class ProductActionBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    surface: str = Field(min_length=1, max_length=50)
+    action: str = Field(min_length=1, max_length=200)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+    store_id: UUID | None = Field(default=None, alias="storeId")
+
+
+class ApprovalDecisionBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    decision: str = Field(pattern="^(approve|reject)$")
+    expected_preview_hash: str = Field(alias="expectedPreviewHash", pattern="^[0-9a-f]{64}$")
 
 
 def _body(result: ProbeResult) -> dict[str, object]:
@@ -73,6 +141,17 @@ def create_app(
     tick_runner: TickRunner | None = None,
     trace_exporter: Any | None = None,
     tick_secret: str | None = None,
+    product_identity_resolver: ProductIdentityResolver | None = None,
+    product_action_stager: ProductActionStager | None = None,
+    product_approval_service: Any = None,
+    operations_service: PostgresOperationsService | None = None,
+    automation_service: PostgresAutomationService | None = None,
+    control_plane_service: PostgresControlPlaneService | None = None,
+    eval_promotion_service: PostgresEvalPromotionService | None = None,
+    internal_operations_service: PostgresInternalOperationsService | None = None,
+    pos_webhook_service: PostgresPosWebhookService | None = None,
+    dashboard_service: PostgresDashboardService | None = None,
+    growth_service: PostgresGrowthService | None = None,
 ) -> FastAPI:
     if readiness_probe is None:
         readiness_probe = build_readiness_probe()
@@ -80,6 +159,28 @@ def create_app(
         tick_runner = build_tick_runtime()  # None이면 /tick 503(미설정)
     if trace_exporter is None:
         trace_exporter = build_trace_exporter()
+    if product_identity_resolver is None:
+        product_identity_resolver = build_product_identity_resolver()
+    if product_action_stager is None:
+        product_action_stager = build_product_action_stager()
+    if product_approval_service is None:
+        product_approval_service = build_product_approval_service()
+    if operations_service is None:
+        operations_service = build_operations_service()
+    if automation_service is None:
+        automation_service = build_automation_service()
+    if control_plane_service is None:
+        control_plane_service = build_control_plane_service()
+    if eval_promotion_service is None:
+        eval_promotion_service = build_eval_promotion_service()
+    if internal_operations_service is None:
+        internal_operations_service = build_internal_operations_service()
+    if pos_webhook_service is None:
+        pos_webhook_service = build_pos_webhook_service()
+    if dashboard_service is None:
+        dashboard_service = build_dashboard_service()
+    if growth_service is None:
+        growth_service = build_growth_service()
     app = FastAPI(title="Store OS API", version="0.1.0")
     app.state.accepting_traffic = True
     app.state.trace_exporter = trace_exporter
@@ -92,7 +193,9 @@ def create_app(
         response = await call_next(request)
         _log.info(
             "access method=%s path=%s status=%s dur_ms=%d",
-            request.method, request.url.path, response.status_code,
+            request.method,
+            request.url.path,
+            response.status_code,
             int((time.monotonic() - start) * 1000),
         )
         return response
@@ -143,6 +246,227 @@ def create_app(
             return {**result, "status": "tick_errors"}
         return {**result, "status": "ok"}
 
+    @app.post("/v1/actions")
+    def _product_action(
+        body: ProductActionBody, request: Request, response: Response
+    ) -> dict[str, object]:
+        """검증된 Supabase identity로 외부효과 없는 pending action만 staging한다."""
+        if product_identity_resolver is None or product_action_stager is None:
+            response.status_code = 503
+            return {"status": "product_api_not_configured"}
+        try:
+            identity_obj = _product_identity(request)
+        except jwt.InvalidTokenError:
+            response.status_code = 401
+            return {"status": "unauthorized"}
+        except Exception:  # noqa: BLE001 — verifier/JWKS outage is availability, not invalid identity
+            _log.exception("product identity verification unavailable")
+            response.status_code = 503
+            return {"status": "identity_verification_unavailable"}
+        try:
+            effective_identity = (
+                replace(identity_obj, store_id=str(body.store_id))
+                if body.store_id is not None
+                else identity_obj
+            )
+            staged = product_action_stager(
+                effective_identity,
+                ProductAction(body.surface, body.action, body.idempotency_key),
+            )
+        except PermissionDenied:
+            response.status_code = 403
+            return {"status": "forbidden"}
+        except InvalidValue:
+            response.status_code = 422
+            return {"status": "invalid_action"}
+        status = str(getattr(staged, "status", "staged"))
+        return {
+            "status": status,
+            "surface": body.surface,
+            "store_id": effective_identity.store_id,
+            "risk_tier": str(getattr(staged, "risk_tier", "")),
+            "external_effect": False,
+            "execution_performed": False,
+            "execution_authorized": False,
+            "detail": "제안이 저장되었습니다. 실행은 수행되지 않았습니다.",
+        }
+
+    def _product_identity(request: Request) -> ProductIdentity:
+        if product_identity_resolver is None:
+            raise RuntimeError("product identity resolver is not configured")
+        authorization = request.headers.get("Authorization", "")
+        token = authorization[7:] if authorization.startswith("Bearer ") else ""
+        if not token:
+            raise jwt.InvalidTokenError("bearer token required")
+        identity_obj = product_identity_resolver(token)
+        if not isinstance(identity_obj, ProductIdentity):
+            raise jwt.InvalidTokenError("verified ProductIdentity required")
+        return identity_obj
+
+    @app.get("/v1/stores")
+    def _store_options(request: Request, response: Response) -> dict[str, object]:
+        """Return stores authorized by durable active membership, not JWT defaults."""
+        if product_approval_service is None:
+            response.status_code = 503
+            return {"status": "store_api_not_configured"}
+        try:
+            identity = _product_identity(request)
+        except jwt.InvalidTokenError:
+            response.status_code = 401
+            return {"status": "unauthorized"}
+        except Exception:  # noqa: BLE001 -- verifier/JWKS outage is availability
+            _log.exception("store identity verification unavailable")
+            response.status_code = 503
+            return {"status": "identity_verification_unavailable"}
+        try:
+            items = product_approval_service.list_stores(identity)
+        except PermissionDenied:
+            response.status_code = 403
+            return {"status": "forbidden"}
+        accessible_ids = {item["id"] for item in items}
+        return {
+            "status": "ok",
+            "items": items,
+            "default_store_id": (
+                identity.store_id if identity.store_id in accessible_ids else None
+            ),
+        }
+
+    @app.get("/v1/approvals")
+    def _approval_queue(request: Request, response: Response) -> dict[str, object]:
+        if product_approval_service is None:
+            response.status_code = 503
+            return {"status": "approval_api_not_configured"}
+        try:
+            identity = _product_identity(request)
+        except jwt.InvalidTokenError:
+            response.status_code = 401
+            return {"status": "unauthorized"}
+        except Exception:  # noqa: BLE001 — verifier/JWKS outage is availability
+            _log.exception("approval identity verification unavailable")
+            response.status_code = 503
+            return {"status": "identity_verification_unavailable"}
+        try:
+            items = product_approval_service.list_pending(identity)
+        except PermissionDenied:
+            response.status_code = 403
+            return {"status": "forbidden"}
+        return {"status": "ok", "items": items}
+
+    @app.post("/v1/approvals/{approval_id}/decision")
+    def _approval_decision(
+        approval_id: str,
+        body: ApprovalDecisionBody,
+        request: Request,
+        response: Response,
+    ) -> dict[str, object]:
+        if product_approval_service is None:
+            response.status_code = 503
+            return {"status": "approval_api_not_configured"}
+        try:
+            identity = _product_identity(request)
+        except jwt.InvalidTokenError:
+            response.status_code = 401
+            return {"status": "unauthorized"}
+        except Exception:  # noqa: BLE001 — verifier/JWKS outage is availability
+            _log.exception("approval identity verification unavailable")
+            response.status_code = 503
+            return {"status": "identity_verification_unavailable"}
+        try:
+            kind = product_approval_service.decide(
+                identity,
+                approval_id,
+                body.decision,
+                body.expected_preview_hash,
+            )
+        except PermissionDenied:
+            response.status_code = 403
+            return {"status": "forbidden"}
+        except InvalidValue:
+            response.status_code = 422
+            return {"status": "invalid_approval_item"}
+        except ApprovalNotFound:
+            response.status_code = 404
+            return {"status": "approval_item_not_found"}
+        except ApprovalStateConflict:
+            response.status_code = 409
+            return {"status": "approval_state_conflict"}
+        if kind == "proposal":
+            verb = "채택" if body.decision == "approve" else "반려"
+            return {
+                "status": (
+                    "proposal_approved" if body.decision == "approve" else "proposal_rejected"
+                ),
+                "kind": kind,
+                "execution_performed": False,
+                "execution_authorized": False,
+                "detail": f"제안이 {verb}되었습니다. 실행은 수행되지 않았습니다.",
+            }
+        if kind == "run":
+            approved = body.decision == "approve"
+            return {
+                "status": "runtime_approval_approved" if approved else "runtime_approval_rejected",
+                "kind": kind,
+                "execution_performed": False,
+                "execution_authorized": approved,
+                "detail": (
+                    "승인이 기록되었습니다. 재개된 실행이 완료되기 전에는 "
+                    "외부 작업이 전송되지 않습니다."
+                    if approved
+                    else "승인 요청이 거절되어 실행이 종료되었습니다."
+                ),
+            }
+        response.status_code = 422
+        return {"status": "invalid_approval_item"}
+
+    app.include_router(
+        create_operations_router(
+            identity_resolver=product_identity_resolver,
+            service=operations_service,
+        )
+    )
+    app.include_router(
+        create_automation_router(
+            identity_resolver=product_identity_resolver,
+            service=automation_service,
+        )
+    )
+    app.include_router(
+        create_control_plane_router(
+            identity_resolver=product_identity_resolver,
+            service=control_plane_service,
+        )
+    )
+    app.include_router(
+        create_eval_promotion_router(
+            identity_resolver=product_identity_resolver,
+            service=eval_promotion_service,
+        )
+    )
+    app.include_router(
+        create_internal_operations_router(
+            identity_resolver=product_identity_resolver,
+            service=internal_operations_service,
+        )
+    )
+    app.include_router(
+        create_pos_webhook_router(
+            identity_resolver=product_identity_resolver,
+            service=pos_webhook_service,
+        )
+    )
+    app.include_router(
+        create_dashboard_router(
+            identity_resolver=product_identity_resolver,
+            service=dashboard_service,
+        )
+    )
+    app.include_router(
+        create_growth_router(
+            identity_resolver=product_identity_resolver,
+            service=growth_service,
+        )
+    )
     return app
 
 

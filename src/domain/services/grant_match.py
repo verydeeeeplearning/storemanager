@@ -1,9 +1,10 @@
-"""지원금 매칭 규칙 — 업종·지역·매출 적격 + 마감임박도 (PLAN_04 Phase 1 · SPEC §9.4).
+"""지원금 매칭 규칙 — 업종·지역·매출·직원수 적격 + 마감임박도 (PLAN_04 Phase 1·6 · SPEC §9.4).
 
 결정적 룰(코드). 비적격·마감경과 공고는 매칭에서 제외하고, 적격 공고는 마감 임박순으로
 정렬해 D-7 이내를 urgent로 표시한다. 도메인 순수 — `today`를 주입받아 now() 의존을 배제한다.
 매칭은 '추천 후보'까지만(T3): 어디에도 자격 확정/제출 개념이 없다.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -25,13 +26,27 @@ class GrantMatch:
 
 
 def is_eligible(profile: TenantProfile, grant: Grant) -> bool:
-    """업종·지역·매출 상한 적격 판정. 빈 제한은 '제한 없음'으로 해석."""
+    """업종·지역·매출 상한·직원수 4축 적격 판정. 빈 제한은 '제한 없음'으로 해석.
+
+    직원수(4번째 축): 공고가 직원수 요건(min/max 중 하나라도 not None)을 가지면
+    `profile.employee_count`가 None(미입력)일 때 fail-closed로 배제한다(오탐 방지, SPEC §9.4).
+    직원수 제한이 없는 공고는 프로필 직원수와 무관하게 이 축을 통과한다(기존 3축 보존).
+    """
     if grant.eligible_biz_types and profile.biz_type not in grant.eligible_biz_types:
         return False
     if grant.eligible_regions and profile.region not in grant.eligible_regions:
         return False
     if grant.max_revenue_krw is not None and profile.annual_revenue_krw > grant.max_revenue_krw:
         return False
+    if grant.min_employee_count is not None or grant.max_employee_count is not None:
+        # 직원수 요건 공고 — 미입력이면 매칭 보류(fail-closed).
+        count = profile.employee_count
+        if count is None:
+            return False
+        if grant.min_employee_count is not None and count < grant.min_employee_count:
+            return False
+        if grant.max_employee_count is not None and count > grant.max_employee_count:
+            return False
     return True
 
 

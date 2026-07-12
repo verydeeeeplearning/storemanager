@@ -21,22 +21,16 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
+      - name: Verify E2E mock production guard
+        run: node --test web/lib/e2e-mock.test.mjs
 
-      # 앱 미구현 단계: 킷 스모크(셀프테스트)만 실행해 하네스 생존을 검증한다.
-      # 앱이 생기면 아래 step을 전체 e2e:test 로 교체하고 E2E_NO_SERVER 제거 + 앱 기동/시드 추가.
-      - name: Run E2E selftest (app 없이)
+      - name: Run full app E2E
         env:
-          E2E_NO_SERVER: '1'
-        run: pnpm exec playwright test e2e/selftest
-
-      # === 앱 구현 후 활성 (현재는 주석) ===
-      # - name: Run full E2E
-      #   env:
-      #     E2E_BASE_URL: http://localhost:3000
-      #     E2E_MOCK: '1'
-      #     E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
-      #     E2E_TEST_SECRET: ${{ secrets.E2E_TEST_SECRET }}
-      #   run: pnpm run e2e:test
+          E2E_BASE_URL: http://localhost:3000
+          E2E_MOCK: '1'
+          E2E_USER_EMAIL: e2e-owner@example.test
+          E2E_TEST_SECRET: ci-local-e2e-only
+        run: pnpm run e2e:test
 
       - name: Upload trace artifact
         if: ${{ failure() }}

@@ -7,7 +7,7 @@ PLAN_05 PEO-01 Phase 1 · SPEC §8.2. 결정적 제약 체크(LLM 없음)의 값
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from ..errors import ConsentRequired, InvalidValue, ThirdPartyDataRejected
@@ -40,6 +40,9 @@ class StaffProfile:
 
     staff_id: str
     is_minor: bool = False
+    # 입사일 — 연차·퇴직금 계속근로기간 산정용(LAB-01 §9-7). None=미상 → 자격 판정 use case가
+    # 추정하지 않고 fail-closed(InsufficientInputError) 한다.
+    hire_date: date | None = None
 
 
 @dataclass(frozen=True)
@@ -144,6 +147,7 @@ class StaffRegistration:
     employment_status: EmploymentStatus
     self_consent_ref: str
     is_minor: bool = False
+    hire_date: date | None = None  # 계속근로기간 산정용(LAB-01 §9-7). None=미상 → 판정 fail-closed.
 
     def __post_init__(self) -> None:
         if not self.staff_id.strip() or not self.name.strip():
@@ -156,8 +160,10 @@ class StaffRegistration:
             raise ConsentRequired(f"본인 동의 증빙 없음: {self.staff_id}")
 
     def to_profile(self) -> StaffProfile:
-        """제약 판정용 프로필로 투영(연소자 여부 보존)."""
-        return StaffProfile(staff_id=self.staff_id, is_minor=self.is_minor)
+        """제약 판정용 프로필로 투영(연소자 여부·입사일 보존)."""
+        return StaffProfile(
+            staff_id=self.staff_id, is_minor=self.is_minor, hire_date=self.hire_date
+        )
 
 
 @dataclass(frozen=True)

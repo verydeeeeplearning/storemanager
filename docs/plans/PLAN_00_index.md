@@ -32,7 +32,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_04 | Accepted | Impl Complete (전 Phase GREEN, seam) + 실 PG 전체 루프·bizinfo 라이브 검증 + data.go.kr 2차 드라이버(2026-06-26) | Open | — | BizinfoDriver crtfcKey 주입 transport·composition(ingest_bizinfo_grants)·전역 service-role 적재·jsonb 어댑터·라이브 검증 GREEN. **data.go.kr 1421000/bizinfo 2차 라우트 드라이버**(`BizinfoDataGoKrDriver`, 증분 registDe·분야 searchLclasId, 라이브 total=1588 검증, `4371f74`) GREEN. 잔여=공고 cron 적재·real VFS/subagent 운영 고도화 | MON-03 수직 슬라이스 완료 | 2026-06-26 |
 | PLAN_05~05B | Accepted | Impl Complete (전 Phase GREEN, seam) + 실 PG 배선(05 staff/shifts 0010·05B MON-02 0006, 2026-06-25) | Open | — | 05(PEO-01) 실 PG staff/shifts·audit 정합(0010)·confirm_schedule store_id GREEN; 05B(MON-02) 실 PG end-to-end(0006)+ModelGateway OpenAI provider 배선. 잔여=실 POS·카카오 발송(composition root) | PLAN_25 WBS governs schedule | 2026-06-25 |
 | PLAN_06 | Accepted | Active GREEN (privacy/eval/quality/readiness + local deployment readiness deterministic gates) | Blocking | real rollout + human sign-offs | active `awaiting_impl` 0개. 다음은 운영값/법무값 확정과 실 adapter/composition-root 배선 | PLAN_26 overlay applied | 2026-06-25 |
-| PLAN_08~23 | Planned | Future/Backlog | Open | Phase 2 trigger | 착수 시 RED stub materialize | PLAN_07 governs Phase 2 | 2026-06-18 |
+| PLAN_08~23 | Accepted | In Progress (로컬 Postgres/FastAPI composition·web/mobile vertical slice GREEN; PLAN_21→35/36 superseded) | Blocking | vendor/legal/identity/hosted activation | runtime approval CAS→linked outbox→resume, control/quota, POS webhook, eval/canary, growth/internal ops, dashboard/mobile, automation event→review를 로컬 검증. 외부 publish/send·실 credential·hosted rollout은 별도 | PLAN_07 governs Phase 2 | 2026-07-13 |
 | PLAN_24 | Accepted event log | Reference | Open | — | 반영 완료 항목을 ADR/CHANGELOG로 승격 | meeting delta source | 2026-06-18 |
 | PLAN_25 | Accepted | Execution Plan | Blocking | real rollout + human sign-offs | 라이브 포인터 갱신 완료: M1 포트 freeze 및 PLAN_06/28/29/34 active readiness 충족, 다음 차례=실어댑터/composition-root 배선 + 운영 배포 사인오프 | governs WBS/schedule | 2026-06-25 |
 | PLAN_26 | Applied | Overlay Reconciled | Open | — | 잔여 drift 발견 시 PLAN_01/06/25에 흡수 | feeds PLAN_27 | 2026-06-18 |
@@ -41,7 +41,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_29 | Accepted Overlay | Active GREEN + real exporter 어댑터(OTel/LangSmith, env-gated) + LangSmith 실전송 라이브 검증(2026-06-26) | Blocking | 운영 sink endpoint/project | OtelTraceExporter(redaction 유지)·LangSmithTracer(기본 off) + composition env-gated 배선 GREEN. **C2 LangSmith 실전송 수정+라이브 검증**(`fc1130a`, create_run `inputs` 필수 버그 수정, 실 LangSmith run 생성 확인) GREEN. 잔여=운영 OTLP collector/LangSmith project 콘솔 셋업(👤) | complements PLAN_28; does not own manifest schema | 2026-06-26 |
 | PLAN_31 | Proposed | Insight Register (Tier 0 applied) | Open | — | Tier 1/2 권고를 대상 PLAN QG에 흡수 완료; 트리아지 후 채택분 ADR 승격 | PLAN_30 핸드북 기반 교차분석; Tier 0 계약은 ports.py 반영 | 2026-06-19 |
 | PLAN_32 | Proposed Overlay | AGE 실어댑터 GREEN + RAG-Anything 인입 파이프라인 핵심완성·품질코어·법령 코퍼스 실적재(2026-06-26) | Open | — | **AgeOKFAdapter** GREEN + 실 kp-db 통합테스트 9개. **A5 인입 파이프라인** 전 경로(Ph0~Ph5: MinerU 파싱→임베딩→4스토어, host enqueue→worker→kp-db e2e)·**A6 RELATES traversal**(`c9bd513`)·**A8 인입 거버넌스**(D12/D10/D9, `78f4a15`) GREEN. **하위문서 PLAN_32A**(품질코어: furniture 필터·노이즈 지표·L2 vision 브리지 P0/P1/P2)·**PLAN_32B**(LawDriver·golden 러너·pgcrypto at-rest·코퍼스 manifest·근로기준법145+최저임금법40+기간제법32=217조문 실적재·별표 vision docker 검증 role_llm_funcs 0) GREEN. 잔여=A7 임베딩 dim A/B 동결·A10 인입측 자동승급 e2e·전14법령 대량적재·운영 GCE 배포(A.12) | PLAN_01/02 종속, PLAN_05/03/04 소비처, 배포=PLAN_34 A.12. 설계=PLAN_32 v2.1·하위 32A/32B | 2026-06-26 |
-| PLAN_33 | Proposed Overlay | In Progress (P0~P4 소유분 GREEN) | Open | — | PLAN_33 소유분(P0 계약·P1 게이트배치·P2 무진전감지·P3 Automations·P4 환류 불변식) 순수 도메인 GREEN 완료; 런타임 메커니즘 RED는 PLAN_27(HITL·CAS)·PLAN_07(AutomationInbox)·PLAN_11(promotion) 위임 | EDD×Loop 합성 thin overlay; 메커니즘 미소유. 반영맵=docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md | 2026-06-24 |
+| PLAN_33 | Proposed Overlay | In Progress (P0~P4 소유분 GREEN + P3 local registry/event→review boundary) | Open | — | schedule/event registry와 idempotent review inbox API는 PLAN_07에 위임되어 GREEN. cron/event bus worker와 goal trigger는 fail-closed이고, HITL·promotion 메커니즘은 PLAN_27/11이 소유 | EDD×Loop 합성 thin overlay; 메커니즘 미소유. 반영맵=docs/EDD_LoopEngineering_PLAN_SPEC_반영맵_20260624.md | 2026-07-13 |
 | PLAN_34 | Proposed Overlay | Local Contract GREEN + `/tick` 로컬 런타임·kp-db 기동(2026-06-25) | Blocking | 운영 배포 사인오프 | 배포 기질 제약 6종 흡수 + readiness tests GREEN. `/tick` 엔드포인트·DB-as-queue·graceful drain·kp-db(AGE) 로컬 동작. 잔여=Cloud Run/Scheduler/Supabase/env/secrets/CI 실제 rollout(사인오프) | 배포 토폴로지 overlay; D34-1 자율·주기 / D34-2 Cloud Run+Scheduler / D34-3 DB-as-queue | 2026-06-25 |
 | PLAN_35 | Accepted | Impl GREEN (도메인·분류기·영속 0007·실 어댑터 루프·점주 알림·e2e, 2026-06-25) | Open | — | 도메인+결정론 분류(grace 5분)·영속(0007)·실 PG 루프·notify_attendance(점주/대표)+e2e GREEN. 잔여=web 표면·카카오 알림톡(PLAN_37 §3) | PEO-01 쌍(계획 vs 실제). LAB-01 입력원 | 2026-06-25 |
 | PLAN_36 | Proposed | Phase 1 — 도메인·영속 GREEN · ✅ W0.5 노무사법 검토 완료 | Open | — | LAB-01 노무: AI 계산/초안 + 노무사 아웃소싱(세무 MON-01 패턴). 영속(0008)·실 어댑터 루프 GREEN. **W0.5 게이트 해제(2026-06-25)**. 잔여=labor_rate_set 실값 적재·알림·web | PLAN_35 기록부 입력. 세무 형제 | 2026-06-25 |
@@ -62,10 +62,10 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | Active green, release-blocking by rollout | PLAN_29 observability | observability readiness entries + env-gated LangSmith/OTel exporter adapters GREEN. 운영 OTLP collector/LangSmith project·secret 셋업은 rollout 작업 |
 | Partial GREEN, residual quality/ops | PLAN_32 OKF Knowledge Plane | AgeOKFAdapter + ingest core + PLAN_32A quality core + PLAN_32B core corpus GREEN. 잔여=A7 임베딩 dim A/B 동결·A10 인입측 자동승급 e2e·전14법령 대량적재·운영 GCE 배포(A.12) |
 | Local contract green, rollout pending | PLAN_34 deployment overlay | 로컬 배포 계약 GREEN. Cloud Run/Scheduler/Supabase/CI/CD 실제 배선은 사인오프 후 진행 |
-| Backend GREEN, web/Kakao pending | PLAN_35 PEO-02 출퇴근·근태 | 도메인·분류기·영속(0007)·실 PG 루프·점주 알림·e2e GREEN. 잔여=web 표면·카카오 알림톡 |
+| Backend/mobile GREEN, Kakao pending | PLAN_35 PEO-02 출퇴근·근태 | 도메인·분류기·영속(0007)·실 PG 루프·점주 알림·e2e GREEN. 직원앱의 clock-in/out·업무·동의 local API 연결 GREEN. 잔여=점주 실 read-model web 확장·카카오 알림톡 |
 | 도메인·영속 GREEN, W0.5 해제 | PLAN_36 LAB-01 노무 | ✅ W0.5 노무사법 검토 완료(2026-06-25). 잔여=labor_rate_set 실값·알림·web |
 | Proposed overlay | PLAN_37 amendments | EXE-01 사진 재설계·문의하기(👍👎 대체)·카카오 부분개방·온보딩 동의 |
-| Future/backlog | PLAN_08~23 | Phase 2 trigger 전까지 현재 Phase 1 완료 게이트로 세지 않는다 |
+| In progress, local vertical slices green | PLAN_08~23 | 로컬 migration/JWT/RLS와 FastAPI composition이 runtime approval CAS→linked outbox→resume, control/quota, POS signed webhook, eval promotion/canary, growth/internal-operation read/preview, dashboard inspector, mobile clock/tasks/consent, automation event→review를 검증한다. 외부 publish/send·실 credential·Kakao 심사·법률/세무·hosted/native/cloud rollout·실 platform identity/config는 여전히 별도 게이트 |
 
 | 사람 개입 항목 | 연결 문서 | 필요한 확인 |
 |---|---|---|
@@ -73,6 +73,8 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | 개인정보보호법 입력 | PLAN_25 W0.4, PLAN_06 W7.1 | **직원 동의문서 = 사용자가 전달 → 개발 반영**(2026-06-26): 동의 문구·범위(근무시간·사진·위치)는 개발 시 결정 사항 아님, 사용자가 전달한 동의문서를 시스템에 반영하는 형태로 구현. 잔여 개발측 = 목적 제한·retention/redaction 정책 메커니즘 |
 | 세무 검토 | PLAN_25 W0.5, MON-01(세무) | 세무사법 경계 — MON-01(Phase 2) 착수 게이트. **노무(LAB-01)는 2026-06-25 검토 완료**(게이트 해제) |
 | 카카오 알림톡 | PLAN_37 §3, PLAN_02 | 비즈니스 채널·알림톡 템플릿 심사·비용 (근무·출퇴근·업무지시 알림만 파일럿 개방) |
+| 공급자 OAuth·실 publish/send | PLAN_09~10, PLAN_12~18 | Google/Meta/Kakao/MOLIT/supplier·POS의 파트너 등록, OAuth/가맹점 동의, production credential과 실제 publish/send는 로컬 draft/webhook 검증으로 대체할 수 없음 |
+| 실제 platform identity/config | PLAN_08, PLAN_23, PLAN_34 | hosted Supabase project/JWKS·tenant/membership bootstrap·운영 env/secrets를 사람 권한으로 설정한 뒤에만 실제 사용자 API를 열 수 있음 |
 | 인프라/시크릿 결정 | PLAN_25 W0.6, PLAN_29, PLAN_34 | ✅ 결정 확정. **로컬 개발은 docker compose(`deploy/local/compose.yaml`: kp-db PG16+AGE+pgvector / storeos-db)로 사람 콘솔 불요** — 개발측이 진행. hosted Supabase/LangSmith 콘솔 셋업은 **배포 사인오프(아래)에서만** 필요 |
 | OKF Knowledge Plane 기술 결정 | PLAN_32 | AGE GO 확정. **임베딩=OpenAI `text-embedding-3-*` 확정(2026-06-26, 사용자 결정)** — ⚠ 실매장 PII 인입 전 ⓐin-VPC 전환 OR ⓑW0.4 국외이전 동의 게이트. D3·D12·임베딩 dim 동결값은 **구현 중 측정으로 확정(사용자 결정 불요)** |
 | 배포 사인오프 | PLAN_34 | Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 |
@@ -198,7 +200,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 - **문서 템플릿**: Overview/Success Criteria → Architecture(레이어 매핑) → Dependencies → Test Strategy → Phases(체크박스) → Quality Gate → Risk → Rollback → Progress → Notes.
 - **추적성**: 모든 항목에 SPEC 섹션 번호 + (해당 시) 진단 정정#/리서치§ 인용.
 - **계약 우선(본 ADR)**: PLAN_01·02는 포트/계약(시그니처·불변식)을 먼저 확정, capability는 계약에만 의존.
-- **RED 경로 materialization**: Phase 1/PLAN_26/PLAN_27의 현재 selectable `awaiting_impl` 스텁은 0개다. 신규 RED는 owning PLAN 착수 시 테스트 파일을 생성하고 루트 `TESTING.md`에 편입한 뒤 GREEN 전환 시 마커를 제거한다. Phase 2 PLAN_08~23의 RED 경로는 future/backlog reference다.
+- **RED 경로 materialization**: 현재 selectable `awaiting_impl` 스텁은 0개다. Phase 2의 순수 규칙·로컬 schema·API/surface 센서 일부는 materialize됐지만, 자식 PLAN에 적힌 external/hosted integration RED 경로 다수는 아직 backlog reference다. 신규 RED는 owning PLAN 착수 시 테스트 파일을 생성하고 루트 `TESTING.md`에 편입한 뒤 GREEN 전환 시 마커를 제거한다.
 
 ---
 

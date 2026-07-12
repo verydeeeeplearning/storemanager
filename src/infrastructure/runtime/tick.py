@@ -39,6 +39,7 @@ class TickReport:
     advanced: tuple[str, ...]
     completed: tuple[str, ...]
     dispatched: int
+    quota_denied: tuple[str, ...] = ()
 
 
 def run_tick(
@@ -51,12 +52,38 @@ def run_tick(
     scope: Any,
     worker_id: str,
     limit: int = 10,
+    quota: Any | None = None,
 ) -> TickReport:
     """자율 루프 한 패스. 멱등(lease claim + outbox UNIQUE)."""
     claimed = queue.claim_due(worker_id, scope, limit=limit)
     advanced: list[str] = []
     completed: list[str] = []
+    quota_denied: list[str] = []
     for run in claimed:
+        if quota is not None:
+            try:
+                reservation = quota.reserve(run.run_id, scope)
+            except Exception:
+                # Quota storage is an admission boundary: if it is unavailable, do
+                # not enter model/tool/outbox code and immediately make the run retryable.
+                queue.release(
+                    run.run_id,
+                    scope,
+                    worker_id=worker_id,
+                    run_version=run.run_version,
+                )
+                raise
+            if not reservation.allowed:
+                # Cap denial is not a terminal run result.  Releasing the lease keeps
+                # the run claimable after a policy change without executing its driver.
+                if queue.release(
+                    run.run_id,
+                    scope,
+                    worker_id=worker_id,
+                    run_version=run.run_version,
+                ):
+                    quota_denied.append(run.run_id)
+                continue
         outcome = driver(run, scope)
         if outcome.done:
             transitioned = queue.complete(
@@ -90,4 +117,9 @@ def run_tick(
         if transitioned:
             advanced.append(run.run_id)
     dispatched = outbox.dispatch(scope, dispatcher)
-    return TickReport(advanced=tuple(advanced), completed=tuple(completed), dispatched=dispatched)
+    return TickReport(
+        advanced=tuple(advanced),
+        completed=tuple(completed),
+        dispatched=dispatched,
+        quota_denied=tuple(quota_denied),
+    )

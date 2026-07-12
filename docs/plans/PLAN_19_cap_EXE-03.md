@@ -1,7 +1,7 @@
 # 구현 계획 — PLAN_19 EXE-03 프랜차이즈 로드맵
 
 **Phase 2 capability** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·17
-**Status**: Planned · **SPEC**: §12.4 · 리서치 v2.0 §5(EXE-03)
+**Status**: Contract GREEN · roadmap/checklist builder unit-tested · OKF/location input persistence/API wiring pending · **SPEC**: §12.4 · 리서치 v2.0 §5(EXE-03)
 
 > 단계별 전환 로드맵 + 입지 체크리스트 자동화. OKF 로드맵 + INT-03 상권 소스 재사용.
 
@@ -19,11 +19,11 @@
 ## 2. Phases
 ### Phase 1: 로드맵 도메인 + OKF
 - RED: `test/unit/exe/test_roadmap.py` — 단계 정의·전환 조건, 입지 체크리스트 규칙
-- GREEN: 도메인 + OKF `Runbook`/체크리스트 로딩
+- GREEN target: 도메인 + OKF `Runbook`/체크리스트 로딩
 - Gate: 단위 ≥90%
 ### Phase 2: 로드맵 생성 + 입지 체크 (L2)
 - RED: `test/integration/test_roadmap_gen.py` — 단계별 로드맵, 입지 체크리스트 + INT-03 브리핑 연계
-- GREEN: `location_brief`+`okf_view` 연계
+- GREEN target: `location_brief`+`okf_view` 연계
 - Gate: 로드맵·체크리스트 산출(L2)
 
 ## 3. Risk/Rollback
@@ -32,7 +32,7 @@
 | 로드맵 일반화 한계 | 중 | 저 | OKF 테넌트 커스텀, 사람 검토 |
 Rollback: 자동 생성 비활성 → OKF 템플릿 표시.
 
-## 4. Progress: P1~P2 0% · Overall 0%
+## 4. Progress: pure roadmap/checklist rules GREEN; P1~P2 production OKF/PLAN_17 input adapter, persistence/API and user workflow pending
 ## 5. Notes: INT-03(PLAN_17) 상권 소스 공유.
 
 ---

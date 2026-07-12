@@ -20,7 +20,11 @@ from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict, runtime_checkable
 
-from src.domain.value_objects.driver_data import DeliveryResult, VisionJudgment
+from src.domain.value_objects.driver_data import (
+    DeliveryResult,
+    SalesSnapshot,
+    VisionJudgment,
+)
 from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
 
 if TYPE_CHECKING:
@@ -810,6 +814,26 @@ class NotifyPort(Protocol):
     """알림 — PLAN_02가 구현. Phase 1: 모바일웹/대시보드 인앱. [Phase 2: 카카오]."""
 
     def send(self, target: UserRef, message: Payload, channel: str) -> DeliveryResult: ...
+
+
+@runtime_checkable
+class SalesSourcePort(Protocol):
+    """[Phase2 실POS] 매출 수집 — POS/카드사 raw를 SalesSnapshot으로 정규화 (§5.3 · PLAN_02).
+
+    토스플레이스 Open API·per-POS 제휴·쿠콘 CODEF 3경로 공통 표면. tenant 스코프 매출을
+    period로 조회한다. credential_ref(`cred://…`)만 받고(raw secret 금지), egress는 policy
+    allowlist로 fail-closed. 실 파트너십/엔드포인트 확정 전에는 fake 위장 금지(DriverError).
+    """
+
+    def fetch(
+        self,
+        *,
+        tenant_id: str,
+        period_start: str,
+        period_end: str,
+        credential_ref: str,
+        policy: PolicySnapshot | None = None,
+    ) -> SalesSnapshot: ...
 
 
 @runtime_checkable

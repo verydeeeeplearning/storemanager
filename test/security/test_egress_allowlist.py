@@ -30,6 +30,23 @@ def test_empty_allowlist_denies_everything():
         assert_egress_allowed("bizinfo.go.kr", policy)
 
 
+# ── POS/카드사 매출 소스 egress (§5.3 · [Phase2 실POS]) ──
+
+
+def test_pos_hosts_gated_by_allowlist():
+    """토스플레이스·CODEF host는 allowlist에 있어야 통과, 없으면 DriverError."""
+    from src.infrastructure.drivers.pos_sales import CODEF_HOST, TOSSPLACE_HOST
+
+    policy = make_policy(provider_allowlist=(TOSSPLACE_HOST, CODEF_HOST))
+    assert_egress_allowed(TOSSPLACE_HOST, policy)
+    assert_egress_allowed(CODEF_HOST, policy)
+    # allowlist 없는 policy → POS host도 차단.
+    with pytest.raises(DriverError):
+        assert_egress_allowed(TOSSPLACE_HOST, make_policy(provider_allowlist=()))
+    with pytest.raises(DriverError):
+        assert_egress_allowed(CODEF_HOST, make_policy(provider_allowlist=("bizinfo.go.kr",)))
+
+
 # ── F-I: BaseDriver egress fail-closed (policy 미지정 우회 차단, PLAN_38) ──
 
 _REQ = DriverRequest(target_host="www.law.go.kr", path="/")

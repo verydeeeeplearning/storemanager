@@ -403,5 +403,35 @@
     "collected_by_readiness": true,
     "last_result": "passing",
     "release_claim_allowed": true
+  },
+  {
+    "test_id": "test/readiness/test_lab01_calc_accuracy_gate.py::test_lab01_calc_accuracy_blocks_release_until_signoff",
+    "marker": "readiness",
+    "source_plan": "PLAN_36",
+    "w12_requirement": "lab01_calc_accuracy",
+    "owner": "taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "blocked_on_signoff",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "blocked",
+    "release_claim_allowed": false
+  },
+  {
+    "test_id": "test/readiness/test_lab01_eligibility_exposure_gate.py::test_lab01_eligibility_exposure_blocks_release_until_signoff",
+    "marker": "readiness",
+    "source_plan": "PLAN_36",
+    "w12_requirement": "lab01_eligibility_exposure",
+    "owner": "taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "blocked_on_signoff",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "blocked",
+    "release_claim_allowed": false
   }
 ]

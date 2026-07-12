@@ -1,7 +1,7 @@
 # 구현 계획 — PLAN_23 앱 + 웹 대시보드 (WS-6)
 
 **Phase 1 최소 표면 + Phase 2 · Operator OS** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·06 + capability output DTO contracts; PLAN_15/22 panels are consumers, not prerequisites
-**Status**: Planned · **SPEC**: §5.2 Surfaces · 기획 §4.2 페르소나
+**Status**: UI Prototype GREEN (Next.js + Expo + Playwright surface smoke) · capability read-model/runtime wiring and hosted/native rollout pending · **SPEC**: §5.2 Surfaces · 기획 §4.2 페르소나
 
 > Presentation 레이어. Phase 1은 launch에 필요한 좁은 본사 웹/승인/HITL 표면만 제공한다. RN 앱, full AgentOps registry/quota/control-plane, canary UI, tenant onboarding UI, connector credential UI는 Phase 2 full scope다.
 
@@ -34,15 +34,15 @@
 ### Phase 1: 본사 웹 최소 대시보드 + 승인 UI
 - RED: `e2e/tests/hq-dashboard.spec.ts` / spec stub `e2e/specs/hq-dashboard.md` — MVP 4개 카드와 승인 UI가 HITL interrupt를 approve/edit/reject로 처리
 - RED: `e2e/tests/agentops-panel.spec.ts` / spec stub `e2e/specs/agentops-panel.md` — run inspector(`run_id/trace_id/termination_reason`), approval queue, `ActionRiskTier` badge, trace/cost/quality 요약 표시
-- GREEN: Next.js 대시보드, 승인 흐름(Command resume 연계), AgentOps 최소 패널 DTO
+- GREEN target: Next.js 대시보드, 승인 흐름(Command resume 연계), AgentOps 최소 패널 DTO
 - Gate: `pnpm run e2e:test`, HITL 왕복·권한 뷰·cross-tenant 0·approval queue 상태 정합. 권한/격리/룰엔진 불변식은 backend `pytest`에서 검증.
 ### Phase 2: 점주 앱 + 직원 앱
 - RED: `e2e/tests/mobile-app.spec.ts` — 점주 확정·알림, 직원 할일·인증, 권한 격리
-- GREEN: RN 앱, 푸시(알림톡 연계 PLAN_09)
+- GREEN target: RN 앱, 푸시(알림톡 연계 PLAN_09)
 - Gate: 모바일 우선·권한·푸시
 ### Phase 3: 운영 제어판 확장
 - RED: `e2e/tests/ops-control-plane.spec.ts` — tenant quota status, model/tool allowlist, canary/rollback 상태, trace retention policy 표시
-- GREEN: Phase 2 control plane read model(PLAN_08·11 연계)
+- GREEN target: Phase 2 control plane read model(PLAN_08·11 연계)
 - Gate: 운영자가 quota 초과·고비용·저eval·승인 큐 적체를 한 화면에서 진단 가능
 
 ## 3. Risk/Rollback
@@ -53,7 +53,7 @@
 | 운영 지표 오해 | 중 | 중 | raw trace 대신 redacted summary + source link, quality threshold 표시 |
 Rollback: 앱 미출시 시 웹+모바일웹 유지.
 
-## 4. Progress: P1~P3 0% · Overall 0%
+## 4. Progress: responsive shells, DB-authorized store selection, non-effectful proposal/review routes and static fixture surfaces GREEN; real HITL execution approval is fail-closed until approval-linked outbox + run-resume atomicity is wired; P1~P3 capability output read models, live metrics/run inspector/control-plane data, push/native-device and hosted deployment pending
 ## 5. Notes
 Presentation은 DTO만 소비(Clean Arch). HITL 승인 UI와 run inspector가 AgentOps 핵심 표면이다. Phase 1은 PLAN_25 W8A의 최소 launch surface만 소유하고, Phase 2 full dashboard/control-plane/app 확장은 PLAN_07 WS-6에서 진행한다.
 

@@ -198,4 +198,5 @@ def test_capability_policy_drift_blocks_execution(_seed, pg_admin, app_conn_fact
         saver2.conn.close()
     assert run_id in r2.completed  # done(terminal)
     assert _status(pg_admin, run_id) == "policy_drift"  # fail-closed status(거짓 completed 아님)
-    assert _outbox(pg_admin, run_id) == 0  # 드리프트 → 집행 0
+    assert _outbox(pg_admin, run_id) == 1  # 승인 트랜잭션의 bound outbox 감사 행
+    assert r2.dispatched == 0  # policy_drift는 dispatch 불가

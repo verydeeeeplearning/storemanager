@@ -1,0 +1,52 @@
+import { expect, test } from '../fixtures/seed-state';
+
+test('점주 홈 → 승인 Inbox → 온보딩', async ({ page, seedTo }) => {
+  await seedTo('owner-attention');
+  await page.goto('/owner');
+  await expect(page.getByRole('heading', { name: '오늘, 가게는 잘 돌고 있어요' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '핵심 지표' }).getByText('제안 검토', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: '운영 실시간 현황' }).getByText('대기 승인')).toBeVisible();
+
+  await page.goto('/approvals');
+  await expect(page.getByText('다음 주 근무표 확정')).toBeVisible();
+  await expect(page.getByText(/실행 없는 제안/)).toBeVisible();
+  await page.getByRole('button', { name: '제안 채택 (실행 없음)' }).click();
+  await expect(page.getByRole('status')).toContainText('실행은 수행되지 않았습니다');
+
+  await page.goto('/onboarding');
+  await page.getByLabel('내용').fill('성수 2호점 POS 연결');
+  await page.getByRole('button', { name: '연결 계속 요청' }).click();
+  await expect(page.getByRole('status')).toContainText('실행은 수행되지 않았습니다');
+});
+
+test('runtime 실행 승인은 Inbox에서 검토하고 안전하게 재개한다', async ({ page, seedTo }) => {
+  await seedTo('runtime-approval');
+  await page.goto('/approvals');
+  await expect(page.getByRole('heading', { name: '카카오 캠페인 발송' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '실행 승인 (재개 대기)' })).toBeVisible();
+  await page.getByRole('button', { name: '실행 승인 (재개 대기)' }).click();
+  await expect(page.getByRole('status')).toContainText('외부 작업이 전송되지 않습니다');
+});
+
+test('승인 Inbox 빈 상태는 정적 항목이나 처리 건수를 만들지 않는다', async ({ page, seedTo }) => {
+  await seedTo('approvals-empty');
+  await page.goto('/approvals');
+  await expect(page.getByText('대기 중인 검토 항목이 없습니다')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '검토 대기 0건' })).toBeVisible();
+  await expect(page.getByText('오늘 처리')).toHaveCount(0);
+});
+
+test('다매장 owner는 활성 매장을 선택해 action storeId를 고정한다', async ({ page, seedTo }) => {
+  await seedTo('owner-attention');
+  await page.goto('/onboarding');
+  const selector = page.getByLabel('대상 매장');
+  await expect(selector).toBeEnabled();
+  await expect(selector.locator('option')).toHaveCount(2);
+  await selector.selectOption({ label: '연남점' });
+
+  const actionRequest = page.waitForRequest((request) => request.url().endsWith('/api/actions') && request.method() === 'POST');
+  await page.getByRole('button', { name: '연결 계속 요청' }).click();
+  const body = (await actionRequest).postDataJSON() as { storeId?: string };
+  expect(body.storeId).toBe('22222222-2222-2222-2222-222222222222');
+  await expect(page.getByRole('status')).toContainText('실행은 수행되지 않았습니다.');
+});

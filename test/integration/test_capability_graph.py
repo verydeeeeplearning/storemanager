@@ -4,6 +4,7 @@ InMemorySaver로 그래프 로직(interrupt/resume/routing·INV-2/3/5)을 검증
 크로스-프로세스는 별도 test(test_default_graph_driver_hitl·F-D-4 e2e).
 """
 
+import uuid
 from dataclasses import replace
 
 import pytest
@@ -27,7 +28,12 @@ class _Resolver:
 
     def resolve(self, run_id, scope):
         return make_run_context(
-            allowed_tools=self._allowed, max_turns=self._max_turns, run_id=run_id
+            allowed_tools=self._allowed,
+            max_turns=self._max_turns,
+            run_id=run_id,
+            actor_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            actor_role="agent",
+            auth_type="platform_service_account",
         )
 
 
@@ -44,7 +50,15 @@ class _Nonce:
         return True
 
 
-def _build(*, signals, allowed_tools, max_turns=8, nonce=None, action_exists=None):
+def _build(
+    *,
+    signals,
+    allowed_tools,
+    max_turns=8,
+    nonce=None,
+    action_exists=None,
+    approval_stager=None,
+):
     calls: list[str] = []
     sensor = FakeSensor(Observation(capability="mon03", summary_ref="s:1", signals=signals))
     service = CapabilityTickService(
@@ -62,7 +76,7 @@ def _build(*, signals, allowed_tools, max_turns=8, nonce=None, action_exists=Non
         service=service,
         ctx_resolver=_Resolver(allowed_tools, max_turns),
         scope_factory=FakeTenantScope,
-        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        approval_stager=approval_stager or (lambda run_id, scope, intent: f"appr:{run_id}"),
         nonce_consumer=nonce or _Nonce(),
         executor_factory=executor_factory,
         action_exists=action_exists,
@@ -72,6 +86,30 @@ def _build(*, signals, allowed_tools, max_turns=8, nonce=None, action_exists=Non
 
 _READ = {"tool_name": "okf_search", "category": "read"}
 _WRITE = {"tool_name": "propose_x", "category": "propose", "tier": "R2"}
+
+
+def test_system_run_carries_stable_requester_and_tool_ids_to_approval_stage():
+    captured: list[dict[str, str]] = []
+
+    def capture(run_id, scope, intent):
+        captured.append(intent)
+        return f"appr:{run_id}"
+
+    driver, _ = _build(
+        signals=_WRITE,
+        allowed_tools={"propose_x": "R2"},
+        approval_stager=capture,
+    )
+    driver.drive("run-system", tenant_id="t1")
+
+    intent = captured[0]
+    assert intent["auth_type"] == "platform_service_account"
+    assert intent["required_approval_role"] == "tenant"
+    assert uuid.UUID(intent["requester_actor_id"])
+    assert intent["tool_call_id"] == str(
+        uuid.uuid5(uuid.NAMESPACE_URL, "storeos:tool-call:tc:run-system")
+    )
+    assert intent["preview_ref"] == "tc:run-system"
 
 
 def test_read_capability_completes_without_interrupt():
@@ -167,7 +205,13 @@ class _DriftResolver:
 
     def resolve(self, run_id, scope):
         h = next(self._hashes, "H2")
-        ctx = make_run_context(allowed_tools=self._allowed, run_id=run_id)
+        ctx = make_run_context(
+            allowed_tools=self._allowed,
+            run_id=run_id,
+            actor_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            actor_role="agent",
+            auth_type="platform_service_account",
+        )
         return replace(ctx, policy=replace(ctx.policy, snapshot_hash=h))
 
 

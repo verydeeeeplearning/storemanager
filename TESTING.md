@@ -3,10 +3,12 @@
 > LangGraph active runtime 커널의 테스트 운영 규칙 단일 출처. deepagents는 planned/contract-only 하니스로, 실제 lifecycle wiring 전까지 active runtime으로 보지 않는다. 웹 UI E2E는 `e2e/SSOT.md`.
 > 이 하네스는 **PLAN_01·PLAN_06 + 각 capability(PLAN_03/04/05/05B) Phase 5**의 RED 단계를 정확한 경로로 미리 깐 것이다.
 
-Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference**다. 해당 Phase 2 workstream 착수 시 `awaiting_impl` 스텁으로 materialize하고 이 문서의 매핑에 편입한다. 2026-06-25 기준 현재 selectable RED inventory는 0개이며, 새 RED가 생기면 아래 매핑의 owning PLAN에 편입한다.
+Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐다. `test/unit/phase2/`는 순수 domain/use-case 규칙, `test/integration/test_phase2_platform_schema.py`는 로컬 schema/JWT/RLS, FastAPI composition root는 runtime approval CAS→approval-linked outbox→run resume, control/quota, signed POS webhook, eval/promotion/canary, growth/internal-operation, dashboard, automation registry를 연결한다. `e2e/tests/`와 web/mobile typecheck는 runtime approval·대시보드 inspector·직원 출퇴근/업무/동의 표면을 센싱한다. 이 GREEN은 **로컬 DB/API 경계**의 증거일 뿐, hosted 배포나 외부 공급자 실행의 완료를 뜻하지 않는다. PLAN_21은 PLAN_35/36으로 superseded 상태를 유지하며 활성 `awaiting_impl` RED는 0개다.
 
 ## 0. 현재 상태
-- 앱(`src/`)은 contract/fake seam 중심으로 구현되어 있으며, 활성 capability/커널 `awaiting_impl` RED 스텁은 0개다. 실 Supabase/LangGraph/POS/Kakao/LangSmith adapter 배선은 composition root/운영계정 작업으로 남는다.
+- Phase 2에는 로컬 Postgres migration(0014~0024), FastAPI router/composition, store/tenant RBAC, runtime approval의 immutable envelope·CAS·단일 linked outbox·durable resume 경계가 있다. 승인 API는 효과를 직접 실행하지 않고 재개만 인가한다. control-plane 정책/동의/일일 quota ledger, POS HMAC webhook, eval dataset·promotion·canary, 성장 초안/캠페인 preview, 내부 운영 read model/추천, dashboard inspector, 직원앱 출퇴근·업무완료·동의, automation registry의 event→review inbox가 모두 로컬 API로 검증된다.
+- 로컬 bootstrap도 migration runner·Compose one-shot migration service·E2E CI mock-production guard까지 배선됐다. 다만 웹 E2E의 mock은 실제 Supabase/공급자 계정을 대체하지 않는다.
+- 아직 사람/외부 게이트인 것은 vendor OAuth 및 실제 publish/send, 카카오 채널·템플릿 심사와 credential, POS 파트너/가맹점 live credential, 세무·법률 sign-off, hosted/native/cloud rollout, 실제 platform identity·tenant 설정이다. 이 항목은 로컬 API가 존재해도 자동으로 열린 것으로 취급하지 않는다.
 - 지금 green인 것: harness self-check, domain/runtime contracts, PLAN_01·02 기반 seam, MVP capability seam, PLAN_06/27/28/29 security/readiness/observability 대표 센서.
 - Readiness current-state note: 2026-06-25 기준 `pytest -m readiness`는 28개 readiness 테스트를 수집해 GREEN이다. PLAN_06 online eval automation/triage/unattended guardrail과 PLAN_34 deployment-readiness entries도 로컬 계약 테스트로 materialize되어 manifest에서 collected/passing/release-claim allowed 상태다. 실제 LangSmith Run Rule REST 배선과 Cloud Run/Scheduler/Supabase/CI rollout은 운영값·시크릿 사인오프 후 composition root에서 진행한다.
 - **TDD 전환 절차**: 해당 PLAN phase 구현 시 ① `src/...` GREEN 작성 ② 해당 테스트의 `awaiting_impl` 마커 제거 + 본문 작성 ③ `pytest` green 확인.
@@ -38,7 +40,7 @@ Phase 2 계획 문서(PLAN_08~23)의 `RED:` 경로는 **future/backlog reference
 | `TriggerKind`·`TriggerSpec`·`Automation`·`AutomationInbox` | Automations(스케줄/이벤트/goal) + 트리아지 인박스 | PLAN_33 P3 |
 | `TerminationReason`에 `no_progress`·`stalled` + `detect_no_progress()` | 정지 3중의 무진전/오실레이션 축(`src/domain/services/progress.py`) | PLAN_33 P2 |
 
-> **단일 PR 동기화**(HARNESS_PROTOCOL §5): `ports.py` ↔ 이 sentinel ↔ 본 문서. EDD 마커 `cheap_grader`·`llm_judge`·`capability`·`regression`는 `pyproject.toml`에 등록됨(§2.4), 실사용은 PLAN_11/PLAN_33 P1/P4 착수 시 `test/evals/`에서.
+> **단일 PR 동기화**(HARNESS_PROTOCOL §5): `ports.py` ↔ 이 sentinel ↔ 본 문서. EDD 마커 `cheap_grader`·`llm_judge`·`capability`·`regression`는 `pyproject.toml`에 등록됐고, `test/evals/`에는 현재 dataset/Wilson smoke만 materialize됐다(§2.4).
 > **P1~P4 GREEN 센서**: `test/unit/domain/test_gate_placement.py`·`test_automation.py`·`test_progress.py` + `test/harness/test_inward_promotion_invariant.py`(상시) + runtime-delegated sensors `test/security/test_gate_placement_runtime.py`·`test/security/test_triage_routing.py`·`test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run`(DB fixture 없으면 skip). 매핑 표: §3 PLAN_33.
 
 ### 0.3 PLAN_38 감사 리메디에이션 — 계약 변경(2026-06-27, GREEN) [PLAN_38]
@@ -92,11 +94,16 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 | PLAN_28 | control-plane-ready kernel contract | `docs/plans/PLAN_28_agentops_control_plane_ready_kernel.md` + readiness manifest self-check | materialized_doc / missing_test_stub | yes | W1.1/W7.6 | PLAN_28 |
 | PLAN_29 | LangSmith/OTel observability contract | `docs/plans/PLAN_29_langsmith_observability_contract.md` + observability readiness entries | materialized_doc / active_green_readiness | yes | W7.2/W7.6 | PLAN_29 |
 | PLAN_01 | P2 C5 backend GUC/direct disabled | `test/security/test_jwt_rls.py` | materialized_stub | yes | W1.2 | PLAN_01 |
-| PLAN_08 | JWT direct path semantics | `test/security/test_jwt_rls.py` 또는 follow-up split file | future/backlog | no | PLAN_08 start | PLAN_08 |
-| PLAN_11 | promotion thresholds | `test/unit/test_promotion_thresholds.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
-| PLAN_11 | promotion approval | `test/integration/test_promotion_approve.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
-| PLAN_11 | capability eval dataset/backtest | `test/integration/test_capability_eval.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
-| PLAN_11 | canary rollback | `test/integration/test_canary_rollback.py` | missing_stub | no | PLAN_11 start | PLAN_11 |
+| PLAN_07/33 | automation registry + event→review inbox | `test/integration/test_automation_registry_api_pg.py`, `test/security/test_triage_routing.py` | active_green_local_api | yes | scheduler/event bus·goal trigger는 fail-closed, hosted activation 별도 | PLAN_07, PLAN_33 |
+| PLAN_08 | JWT direct path + tenant control/quota API | `test/integration/test_phase2_platform_schema.py`, `test/integration/test_control_plane_api_pg.py`, `test/integration/test_tenant_quota.py` | active_green_local_api | yes | 실제 platform identity/config·hosted RLS smoke | PLAN_08 |
+| PLAN_09 | Kakao consent/template/dispatch guards | `test/unit/phase2/test_foundations.py`, `test/unit/drivers/test_notify.py` | active_green_contract; send_not_implemented | yes | transport·Skill/photo endpoint 구현 후 채널 심사/키 | PLAN_09 |
+| PLAN_10 | POS mapper/ingest + signed webhook local boundary | `test/integration/test_pos_webhook_api_pg.py`, POS mapper/driver/ingest tests | active_green_local_api | yes | partner OAuth·가맹점 동의·live credential/worker/downstream activation | PLAN_10 |
+| PLAN_11 | eval dataset/Wilson/promotion/canary local control plane | `test/integration/test_eval_promotion_api_pg.py`, `test/unit/phase2/test_foundations.py`, `test/evals/` | active_green_local_api | yes | LangSmith telemetry flywheel·운영 데이터·online traffic activation | PLAN_11 |
+| PLAN_12~17 | GRO/INT draft/read/preview + internal-operation APIs | `test/integration/test_growth_api_pg.py`, `test/integration/test_internal_operations_api_pg.py`, `test/unit/phase2/test_growth.py` | active_green_local_api | yes | Google/Meta/Kakao/MOLIT/supplier source OAuth·publish/send·live data | PLAN_12~17 |
+| PLAN_18~19 | 발주 추천·프랜차이즈 로드맵 local API | `test/integration/test_internal_operations_api_pg.py`, `test/unit/phase2/test_operations.py` | active_green_local_api | yes | supplier/POS live order execution과 real source activation | PLAN_18~19 |
+| PLAN_20 | 세무 규칙/notice seam | `test/unit/phase2/test_operations.py`, 관련 세무 단위 테스트 | active_green_contract | yes | 세무 법률 sign-off·SaaS/신고 실행 | PLAN_20 |
+| PLAN_22 | 직원 출퇴근·업무·동의 mobile/API boundary | `test/integration/test_employee_operations_api_pg.py`, web/mobile typecheck | active_green_local_api | yes | push/native-device/store rollout | PLAN_22 |
+| PLAN_23 | runtime approval UI + redacted dashboard inspector + 직원앱 표면 | `e2e/tests/*.spec.ts`, `test/integration/test_product_approval_bridge.py`, `test/integration/test_dashboard_api_pg.py`, web/mobile typecheck | active_green_local_surface | yes | hosted identity, live data/push, native/hosted rollout | PLAN_23 |
 
 `awaiting_impl` marker는 가능하면 `awaiting_impl("PLAN_x Phase/Task ...")`처럼 출처 인자를 가진다. bare marker는 legacy 허용 상태지만, 신규 stub은 출처 인자를 필수로 한다.
 
@@ -114,19 +121,19 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 
 ### 2.3 C5/JWT direct path split
 
-- **Phase 1 active scope**: tenant-owned table 접근은 backend-mediated transaction-local GUC path만 허용한다. direct PostgREST/Supabase JWT path는 disabled/fail-closed여야 한다.
-- **Phase 2 / PLAN_08 scope**: JWT direct path를 여는 시점에만 GUC backend path와 JWT helper semantics 동등성을 검증한다.
-- 따라서 `test/security/test_jwt_rls.py`의 Phase 1 기대값은 "direct path 동등성"이 아니라 "direct path 비활성 + missing tenant fail-closed"다. JWT/GUC 동등성은 PLAN_08 착수 시 future/backlog 항목에서 active로 승격한다.
+- Backend worker는 transaction-local GUC를 유지한다. Phase 2 direct path는 검증된 Supabase JWT의 사용자 수정 불가 `app_metadata.tenant_id/role`만 사용한다.
+- Data API grant는 membership self-read, consent self, staff task scope, inquiry self, notification self-read로 제한한다. 제어면·평가·시크릿 테이블은 app role 전용이다.
+- 검증: `test/integration/test_phase2_platform_schema.py` + `test/unit/infrastructure/test_supabase_jwt.py`. JWT 누락/변조·user_metadata 권한상승은 fail-closed다.
 
-### 2.4 Eval 테스트 마커 및 경로 정책 — PLAN_11 착수 시 도입 예정 [PLAN_31 T8-F1/T8-F6/T8-F9]
+### 2.4 Eval 테스트 마커 및 경로 정책 — PLAN_11 local control plane GREEN, external telemetry pending [PLAN_31 T8-F1/T8-F6/T8-F9]
 
-> 현재는 missing_stub(future/backlog). **PLAN_11 착수 시** 아래 규칙으로 materialize한다. 지금 이 섹션은 설계 결정의 단일 출처(SSOT)다.
+> Wilson 하한·promotion/canary/rollback·known-good·dataset gate 순수 규칙은 `test/unit/phase2/test_foundations.py`와 작은 `test/evals/` smoke에서 GREEN이다. dataset·pinned model version·eval run·promotion 승인/반려·canary/rollback의 로컬 persistence/API는 `test/integration/test_eval_promotion_api_pg.py`로 검증된다. LangSmith telemetry→dataset flywheel, 실제 운영 데이터 축적과 online traffic activation은 별도 external/rollout gate이며, 자동 무검토 L3 승급은 열지 않는다.
 
 #### Grader 마커 분리
 
 | 마커 | 대상 capability | 성격 | CI 동작 |
 |---|---|---|---|
-| `@pytest.mark.cheap_grader` | MON-02(마진 계산)·PEO-01(근무제약) | code-based 결정론 grader | PLAN_11 active tests 생성 후 blocking gate. 현재 CI blocker 아님 |
+| `@pytest.mark.cheap_grader` | MON-02(마진 계산)·PEO-01(근무제약) | code-based 결정론 grader | Wilson smoke는 full `pytest`에 포함. capability별 전용 grader/별도 marker CI step은 pending |
 | `@pytest.mark.llm_judge` | EXE-01(Vision 신뢰도)·MON-03(지원금 초안 품질) | LLM 판정 필요 grader | preview/prod 환경 전용, CI 머지 비차단 |
 
 `cheap_grader`와 `llm_judge`는 단일 테스트에 중복 부여하지 않는다. code-based 검증이 가능한 항목은 반드시 `cheap_grader`를 우선 적용한다.
@@ -136,9 +143,9 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 | suite | 경로 | `-m` 마커 | CI 머지 차단 | 설명 |
 |---|---|---|---|---|
 | capability suite | `test/evals/capability/` | `-m capability` | 비차단 | "오를 언덕" — 능력 신장 측정. 일관 통과 시 `promote_to_regression()` |
-| regression suite | `test/evals/regression/` | `-m regression` | PLAN_11 active tests 생성 후 차단 | backslide 방지 — 한번 통과한 케이스가 깨지면 머지 불가 |
+| regression suite | `test/evals/regression/` | `-m regression` | active smoke는 full `pytest`로 차단; 별도 marker workflow는 없음 | 현재 Wilson threshold smoke. production dataset/backtest suite는 pending |
 
-`pytest -m regression`은 `test/evals/regression/`에 active non-`awaiting_impl` 테스트가 생긴 뒤 CI 머지 게이트가 된다. `pytest -m capability`는 비차단(리포트 전용).
+`pytest -m regression`은 현재 active Wilson smoke를 실행한다. 이 테스트는 full `pytest`에도 포함되어 실패 시 CI를 막지만, regression 전용 workflow나 production dataset/backtest를 의미하지 않는다. `pytest -m capability`는 비차단(리포트 전용)이다.
 
 #### Golden dataset 경로
 
@@ -149,9 +156,9 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 #### 실행 명령 (PLAN_11 착수 후)
 
 ```
-pytest -m regression                   # active regression tests 생성 후 CI 머지 차단 게이트
+pytest -m regression                   # 현재 Wilson regression smoke
 pytest -m "capability and not awaiting_impl"   # 능력 측정(비차단)
-pytest -m cheap_grader                 # active cheap-grader tests 생성 후 CI gate
+pytest -m cheap_grader                 # 현재 Wilson cheap-grader smoke
 pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 ```
 

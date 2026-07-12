@@ -75,6 +75,8 @@ def test_runtime_contract_names_exist():
         # PLAN_38 9A sec-vision: 이미지 정화 경계
         "ImageSanitizerPort",
         "SanitizedImage",
+        # PLAN_02 §5.3 POS/매출 수집 경계(seam, 실 POS는 Phase 2)
+        "SalesSourcePort",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
     # PLAN_38 audit-persist: AuditSink는 record(entry) 메서드를 가진 durable seam 포트.
@@ -120,6 +122,36 @@ def test_knowledge_ingestion_port_contract_matches_plan_32():
 def test_laborer_outsourcing_port_has_handoff():
     """LAB-01: 자격 필요 행위 위임 경계(R4 자동제출 금지) — handoff 메서드 계약."""
     assert hasattr(ports.LaborerOutsourcingPort, "handoff")
+
+
+def test_sales_source_and_business_verification_contracts_match_plan_02():
+    """PLAN_02 §5.3·§9-11: POS 매출 수집 seam + 국세청 사업자검증 DTO 계약(실 배선은 Phase 2)."""
+    from src.domain.value_objects.driver_data import (
+        BusinessRegistrationCheck,
+        SalesLine,
+        SalesSnapshot,
+    )
+
+    assert hasattr(ports.SalesSourcePort, "fetch")  # POS/카드사 매출 fetch seam
+    _assert_exact_fields(
+        SalesLine,
+        {"menu_id", "units_sold", "amount_krw", "source_row_id", "business_date"},
+    )
+    _assert_exact_fields(
+        SalesSnapshot,
+        {
+            "tenant_id", "source", "period_start", "period_end", "total_sales_krw",
+            "lines", "currency", "captured_at", "raw_ref", "source_url", "store_id",
+        },
+    )
+    # 사업자검증: fail-closed 입력 DTO(진위 valid + 사업상태 + 개별 일치 여부).
+    _assert_exact_fields(
+        BusinessRegistrationCheck,
+        {
+            "b_no", "valid", "business_status", "representative_match",
+            "start_date_match", "source_url", "tenant_id",
+        },
+    )
 
 
 def test_inquiry_port_has_open_and_reply():

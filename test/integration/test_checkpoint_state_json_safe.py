@@ -32,7 +32,13 @@ _FORBIDDEN_TYPES = (
 
 class _Resolver:
     def resolve(self, run_id, scope):
-        return make_run_context(allowed_tools={"propose_x": "R2"}, run_id=run_id)
+        return make_run_context(
+            allowed_tools={"propose_x": "R2"},
+            run_id=run_id,
+            actor_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            actor_role="agent",
+            auth_type="platform_service_account",
+        )
 
 
 def _write_graph():

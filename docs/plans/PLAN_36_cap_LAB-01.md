@@ -69,6 +69,22 @@
 ### Phase 5: 게이트 + Learn + E2E
 - RED: W0.5 readiness 게이트, 전체 루프. GREEN: release gate 연결
 
+### Phase 6: 계산 정확성 — 5인 분기·휴일·요율 (✅ 구현 2026-07-11, 노출 게이트)
+- **구현 GREEN**: `PayrollInput.regular_headcount`(음수거부) + 5인 미만 분기(None→InsufficientInputError, <5→OT/야간/휴일 가산 0, BASE·주휴는 규모무관). §56 휴일 단계가산(8h이내 `holiday_premium`·초과분 +연장배수) + 근로자의날 규모무관 특례. `LaborRateSet`+`long_term_care_rate`·`minimum_wage_hourly`(None→fail-closed) + 장기요양 공제·최저임금 하한. `run_payroll`이 `holiday_calendar`에서 `holiday_dates` 로드→`compute_payslip` 배선(휴일수당 상시 0 버그 회귀차단). migration `0009_lab01_calc_accuracy.sql`(labor_rate_set 2컬럼 ALTER + holiday_calendar 테이블, 전역read/tenant write RLS).
+- **RED→GREEN 테스트**: `test/unit/lab01/test_labor_payroll_headcount.py`·`test_labor_payroll_holiday.py`·`test_run_payroll_holiday_wiring.py`·`test/integration/test_labor_rate_schema.py`·`test/readiness/test_lab01_calc_accuracy_gate.py`.
+- **⚠️ 노출 게이트**: readiness manifest `lab01_calc_accuracy`(release_claim_allowed=false) — 아래 노무사 사인오프 전 점주 노출 차단. seed `labor_rate_set_2026.sql`·`holiday_calendar_2026.sql`는 ⚠️DRAFT(값 부재 시 fail-closed).
+- **👤 사인오프 대기**: 5인 미만 가산면제 산정규칙(3~6개월 평균·단기알바 제외)·장기요양/4대보험 요율·2026 최저임금·§56 휴일단계·근로자의날 특례 적용범위.
+
+### Phase 7: 주15h 연차·퇴직금 자격 판정 (§9-7, ✅ 구현 2026-07-11, 노출 게이트)
+- **구현 GREEN**: `labor_eligibility.determine_eligibility`(주15h는 `weekly_holiday_threshold_hours` 재사용; 연차=주15h∧출근율≥임계, 퇴직금=주15h∧계속근로≥임계). 신규 `EmploymentTenure`·`EligibilityDetermination`(frozen), `StaffProfile/StaffRegistration.hire_date`(None→fail-closed), `LaborRateSet`+`annual_leave_min_attendance_rate`·`severance_min_service_days`. `run_labor_eligibility` use case + `escalate_eligibility_dispute`(LaborerOutsourcingPort.handoff seam). 입력부족→InsufficientInputError('자격없음' 단정 금지).
+- **테스트**: `test/unit/domain/test_labor_eligibility.py`(경계 14.9/15.0h·364/365d·79/80%), `test/security/test_labor_eligibility_no_verdict_submit.py`(R4 자동제출 0·handoff만·cross-tenant 격리), `test/readiness/test_lab01_eligibility_exposure_gate.py`.
+- **⚠️ 노출 게이트**: readiness `lab01_eligibility_exposure`. **👤 대기**: 출근율 80%·계속근로 365일 임계·주15h 자격기준·점주 노출 가부(노무사).
+
+### Phase 8: 선제 지급의무 알림 (§9-4, ✅ 구현 2026-07-11, 팀 확정 대기)
+- **구현 GREEN**: `payment_obligation.forecast_payment_obligations`(주간 isocalendar 버킷·개근 게이트·`threshold_hours` 재사용·`lead_days` seam) + `payment_obligation_notice.build`(결정론) + `notify_payment_obligations` use case(forecast→builder→NotifyPort.send + StateRepository 완료-스킵 멱등키 `staff_id:iso_week:kind`). 완료 확정 시만 스킵, 상태 미상은 억제 금지(법정 경고 무음 방지). ports.py 무변경(NotifyPort·StateRepository 재사용).
+- **테스트**: `test/unit/lab01/test_payment_obligation_forecast.py`·`test/unit/application/test_notify_payment_obligation.py`·`test_payment_obligation_skip_completed.py`·`test/integration/test_payment_obligation_sweep.py`.
+- **⚠️ DRAFT/대기**: `DEFAULT_LEAD_DAYS=2`·의무 범위(현재 주휴만)·완료 상태 공급원 = 팀 확정 + SPEC §9-4 반영. 완료-스킵 실 기록(payment_obligations 테이블/outbox)은 후속 배선.
+
 ## 5. Risk / Rollback
 | 리스크 | 확률 | 영향 | 완화 |
 |---|---|---|---|

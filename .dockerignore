@@ -4,6 +4,7 @@
 .venv
 venv
 node_modules
+**/node_modules
 reference            # vendored 대용량 (수백 MB)
 site
 outputs

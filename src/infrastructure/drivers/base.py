@@ -11,7 +11,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from src.domain.errors import DriverError
 from src.domain.interfaces.ports import PolicySnapshot
@@ -37,6 +37,9 @@ class DriverRequest:
     path: str = "/"
     params: Mapping[str, Any] = field(default_factory=dict)
     arguments: Mapping[str, Any] = field(default_factory=dict)
+    # HTTP method — 기본 GET(기존 드라이버 회귀 없음). POST 소스(CODEF·국세청 진위)는 body 동반.
+    method: Literal["GET", "POST"] = "GET"
+    body: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -69,8 +72,13 @@ class BaseDriver:
         trace_id: str = "",
         span_id: str = "",
         per_tool_timeout_ms: int = 0,
+        no_cache: bool = False,
     ) -> DriverResult:
-        """driver 호출. 실패 시 재시도→stale 캐시→DriverError. 성공 시 캐시 갱신 + 정규화."""
+        """driver 호출. 실패 시 재시도→stale 캐시→DriverError. 성공 시 캐시 갱신 + 정규화.
+
+        no_cache=True면 성공 응답을 캐시에 보관하지 않는다(PII 응답 잔존 금지 — 국세청 진위
+        조회 등). 이 경우 degrade-to-stale 경로가 없어 실패 시 DriverError(fail-closed).
+        """
         # 보안 불변식: egress allowlist(fail-closed) + raw secret 금지(credential_ref만).
         # policy 미지정 = allowlist 빈 것으로 간주 → 전 egress 차단(감사 F-I, 우회 금지).
         if policy is None:
@@ -103,7 +111,7 @@ class BaseDriver:
                 )
             return self._success(
                 resp, cache_key, idempotency_key, normalizer, attempts,
-                tuple(backoffs), trace_id, span_id, per_tool_timeout_ms,
+                tuple(backoffs), trace_id, span_id, per_tool_timeout_ms, no_cache,
             )
 
         # 재시도 소진 → stale 캐시로 degrade(graph 비중단), 없으면 DriverError.
@@ -130,9 +138,10 @@ class BaseDriver:
     def _success(
         self, resp: DriverResponse, cache_key: str, idempotency_key: str,
         normalizer: Normalizer | None, attempts: int, backoffs: tuple[int, ...],
-        trace_id: str, span_id: str, per_tool_timeout_ms: int,
+        trace_id: str, span_id: str, per_tool_timeout_ms: int, no_cache: bool = False,
     ) -> DriverResult:
-        self.cache[cache_key] = resp.body
+        if not no_cache:  # PII 응답(국세청 진위 등)은 캐시에 남기지 않는다.
+            self.cache[cache_key] = resp.body
         raw_ref = f"raw:{cache_key}:{idempotency_key}"
         normalized = normalizer(resp.body) if normalizer else resp.body
         obs = self._observe(
@@ -190,7 +199,14 @@ class HttpxTransport:
     def __call__(self, request: DriverRequest) -> DriverResponse:
         url = f"https://{request.target_host}{request.path}"
         try:
-            resp = self._client.get(url, params=dict(request.params))
+            if request.method == "POST":
+                resp = self._client.post(
+                    url,
+                    params=dict(request.params),
+                    json=dict(request.body) if request.body is not None else None,
+                )
+            else:
+                resp = self._client.get(url, params=dict(request.params))
         except self._httpx.TimeoutException as exc:
             raise TransportTimeout(str(exc)) from exc
         if resp.status_code == 429 or resp.status_code >= 500:

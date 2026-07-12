@@ -11,6 +11,21 @@ docker compose -f deploy/local/compose.yaml up -d --build   # 최초 빌드 ~5�
 docker compose -f deploy/local/compose.yaml logs -f kp-db   # 기동 확인
 ```
 
+## 로컬 FastAPI
+```bash
+pnpm api:local
+```
+
+`storeos-db`가 준비되면 `storeos-migrate`가 `src/infrastructure/persistence/migrations/*.sql`
+을 한 번씩 적용한 뒤 API를 시작한다. 적용 이력과 SHA-256은 DB의 `storeos_meta` 스키마에
+보관하므로 재시작은 안전하게 skip하며, 수정된 과거 migration은 실패한다. 이 부트스트랩은
+`APP_ENV=prod`에서는 실행되지 않는다.
+
+이 이력표가 없는 기존 `storeos-db` 볼륨은 자동으로 추측하거나 덮어쓰지 않는다. 데이터가
+불필요한 로컬 볼륨일 때만 `docker compose -f deploy/local/compose.yaml down -v` 후 다시 시작한다.
+
+API: `http://localhost:8080/healthz`, `http://localhost:8080/readyz`
+
 `.env.local`:
 ```
 KP_DATABASE_URL=postgresql://kp:kp@localhost:5432/kp

@@ -2,7 +2,7 @@
  * 상태 시딩 픽스처 — 각 테스트가 '갈래 시작점'에서 독립 출발하도록 상태를 미리 세팅.
  * test_api=true: 테스트 전용 API(/api/test/seed)로 tenant 스코프 상태 시딩.
  *
- * ⚠️ 앱 미구현 상태에서는 동작하지 않는다(endpoint 부재). 상세: e2e/SSOT.md §4.
+ * endpoint는 E2E_MOCK=1인 비-production 서버에서만 열리며, 상세 계약은 e2e/SSOT.md §4를 따른다.
  */
 import { test as base, expect } from '@playwright/test';
 
@@ -13,7 +13,7 @@ type SeedFixtures = {
 };
 
 export const test = base.extend<SeedFixtures>({
-  seedTo: async ({ request, baseURL }, use) => {
+  seedTo: async ({ request, baseURL, context }, use) => {
     await use(async (branch, payload = {}) => {
       const res = await request.post(`${baseURL}${SEED_ENDPOINT}`, {
         data: { branch, ...payload },
@@ -22,6 +22,8 @@ export const test = base.extend<SeedFixtures>({
         res.ok(),
         `seed 실패: ${res.status()} — /api/test/seed 구현/가드 확인 (branch=${branch})`,
       ).toBeTruthy();
+      const url = new URL(baseURL!);
+      await context.addCookies([{ name: 'storeos_e2e_branch', value: branch, domain: url.hostname, path: '/' }]);
     });
   },
 });

@@ -2,8 +2,12 @@
   "name": "naega-store-manager-e2e",
   "version": "0.1.0",
   "private": true,
-  "description": "내 가게 매니저 (Store OS) — E2E 하네스 + 백엔드 커널 테스트 하네스",
+  "description": "내 가게 매니저 (Store OS) — 웹·모바일·Agent Kernel",
   "scripts": {
+    "dev": "pnpm --dir web dev",
+    "api:local": "docker compose -f deploy/local/compose.yaml up --build api",
+    "build": "pnpm --dir web build",
+    "typecheck": "pnpm --dir web typecheck && pnpm --dir mobile typecheck",
     "e2e:test": "playwright test",
     "e2e:test:burn": "playwright test --repeat-each=5",
     "e2e:selftest": "node e2e/selftest/run-selftest.cjs",

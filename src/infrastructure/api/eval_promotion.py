@@ -1,0 +1,1360 @@
+"""PLAN_11 tenant-scoped eval, promotion, and canary control-plane API."""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import json
+import logging
+from collections.abc import Callable
+from dataclasses import asdict
+from datetime import datetime
+from typing import Any, Literal, NoReturn, cast
+from uuid import UUID, uuid4
+
+import jwt
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from psycopg import Connection
+from psycopg.errors import UniqueViolation
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel, ConfigDict, Field
+
+from src.application.use_cases.phase2_foundations import (
+    approve_promotion,
+    build_eval_dataset,
+    evaluate_canary,
+    propose_promotion,
+)
+from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.phase2_foundations import (
+    CanaryDeployment,
+    CanaryMetrics,
+    CanaryPolicy,
+    EvalCandidate,
+    Phase2Actor,
+    PromotionMetrics,
+    PromotionProposal,
+    VersionBundle,
+    wilson_lower_bound,
+)
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.interfaces.ports import PolicySnapshotRef, RuntimeIdentity
+from src.domain.value_objects.enums import AutonomyLevel, MutabilityTier, Role
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+_log = logging.getLogger("storeos.api.eval_promotion")
+ConnFactory = Callable[[], Connection]
+IdentityResolver = Callable[[str], object]
+_ADMIN_ROLES = frozenset({"owner", "hq_admin"})
+_BUNDLE_FIELDS = (
+    "graph_version",
+    "prompt_version",
+    "agent_version",
+    "tool_registry_version",
+    "model_policy_version",
+    "policy_version",
+    "okf_commit_sha",
+    "ruleset_version",
+)
+
+
+class EvalPromotionNotFound(Exception):
+    """A tenant-scoped eval control-plane record was not found."""
+
+
+class EvalPromotionConflict(Exception):
+    """A proposal or version changed state before this request could commit."""
+
+
+class EvalVersionUnavailable(Exception):
+    """A pinned candidate or known-good version is no longer available."""
+
+
+def _scope(identity: ProductIdentity) -> GucTenantScope:
+    return GucTenantScope(identity.tenant_id)
+
+
+def _json_object(value: object, name: str) -> dict[str, Any]:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise InvalidValue(f"{name} must be a JSON object") from exc
+    if not isinstance(value, dict):
+        raise InvalidValue(f"{name} must be a JSON object")
+    return dict(value)
+
+
+def _bundle_from_json(value: object) -> VersionBundle:
+    source = _json_object(value, "version_bundle")
+    try:
+        return VersionBundle(**{field: str(source[field]) for field in _BUNDLE_FIELDS})
+    except (KeyError, TypeError) as exc:
+        raise InvalidValue("version_bundle is incomplete") from exc
+
+
+def _runtime_from_json(value: object) -> RuntimeIdentity:
+    source = _json_object(value, "runtime_identity")
+
+    def required(name: str) -> str:
+        field = source.get(name)
+        if not isinstance(field, str) or not field:
+            raise InvalidValue(f"runtime identity {name} is required")
+        return field
+
+    def optional(name: str) -> str | None:
+        field = source.get(name)
+        if field is not None and not isinstance(field, str):
+            raise InvalidValue(f"runtime identity {name} must be text or null")
+        return field
+
+    auth_type = required("auth_type")
+    if auth_type not in {"on_behalf_of", "platform_service_account"}:
+        raise InvalidValue("runtime identity auth_type is invalid")
+    return RuntimeIdentity(
+        tenant_id=required("tenant_id"),
+        store_id=optional("store_id"),
+        actor_id=required("actor_id"),
+        actor_role=required("actor_role"),
+        session_id=required("session_id"),
+        thread_id=required("thread_id"),
+        run_id=required("run_id"),
+        trace_id=required("trace_id"),
+        event_id=required("event_id"),
+        idempotency_key=required("idempotency_key"),
+        graph_version=required("graph_version"),
+        prompt_version=required("prompt_version"),
+        agent_version=required("agent_version"),
+        model_name=optional("model_name"),
+        tool_registry_version=required("tool_registry_version"),
+        model_policy_version=required("model_policy_version"),
+        policy_version=required("policy_version"),
+        okf_commit_sha=required("okf_commit_sha"),
+        ruleset_version=required("ruleset_version"),
+        auth_type=cast(Literal["on_behalf_of", "platform_service_account"], auth_type),
+        caller_actor_id=optional("caller_actor_id"),
+    )
+
+
+def _policy_from_json(value: object) -> PolicySnapshotRef:
+    source = _json_object(value, "policy_snapshot")
+    fields = (
+        "tenant_id",
+        "snapshot_hash",
+        "policy_version",
+        "tool_registry_version",
+        "model_policy_version",
+        "tool_policy_version",
+        "budget_policy_version",
+        "approval_policy_version",
+        "data_classification_policy_ref",
+        "redaction_policy_ref",
+        "trace_policy_ref",
+    )
+    try:
+        return PolicySnapshotRef(**{field: str(source[field]) for field in fields})
+    except (KeyError, TypeError) as exc:
+        raise InvalidValue("policy snapshot is incomplete") from exc
+
+
+def _metrics_from_json(value: object) -> PromotionMetrics:
+    source = _json_object(value, "promotion_metrics")
+    fields = (
+        "adoption_successes",
+        "adoption_total",
+        "approval_successes",
+        "approval_total",
+        "unchanged_successes",
+        "unchanged_total",
+        "rollback_count",
+        "silent_wrong_count",
+        "citation_failure_count",
+        "user_correction_count",
+        "baseline_user_correction_rate",
+    )
+    try:
+        return PromotionMetrics(**{field: source[field] for field in fields})
+    except (KeyError, TypeError) as exc:
+        raise InvalidValue("promotion metrics are incomplete") from exc
+
+
+def _dataset_item(row: dict[str, Any]) -> dict[str, Any]:
+    """Metadata only: eval examples and the redacted snapshot never leave storage."""
+
+    return {
+        "id": str(row["id"]),
+        "capability": row["capability"],
+        "tag": row["version"],
+        "sha256": row["sha256"],
+        "as_of": row["as_of"],
+        "redacted": bool(row["redacted"]),
+        "created_at": row["created_at"],
+        "tombstoned_at": row.get("tombstoned_at"),
+        "tombstone_reason": row.get("tombstone_reason"),
+    }
+
+
+def _version_item(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "capability": row["capability"],
+        "version": row["version"],
+        "status": row["status"],
+        "traffic_percent": row["traffic_percent"],
+        "bundle": _json_object(row["version_bundle"], "version_bundle"),
+        "created_at": row["created_at"],
+    }
+
+
+def _run_item(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "capability": row["capability"],
+        "candidate_version": row["candidate_version"],
+        "dataset_id": str(row["dataset_id"]),
+        "passed": row["passed"],
+        "total": row["total"],
+        "lower_bound": float(row["lower_bound"]),
+        "verdict": row["verdict"],
+        "evaluator_version": row["evaluator_version"],
+        "created_at": row["created_at"],
+    }
+
+
+def _proposal_item(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "proposal_key": row["proposal_key"],
+        "capability": row["capability"],
+        "eval_run_id": str(row["eval_run_id"]),
+        "from_level": row["from_level"],
+        "to_level": row["to_level"],
+        "mutability_tier": row["mutability_tier"],
+        "candidate_version": row["candidate_version"],
+        "known_good_version": row["known_good_version"],
+        "status": row["status"],
+        "proposed_by": row["proposed_by"],
+        "decided_by": row["decided_by"],
+        "audit_ref": row["audit_ref"],
+        "created_at": row["created_at"],
+        "decided_at": row["decided_at"],
+    }
+
+
+def _level_value(level: AutonomyLevel) -> int:
+    return int(level.value[1:])
+
+
+class PostgresEvalPromotionService:
+    """PostgreSQL adapter for the pure Phase 2 evaluation and promotion rules."""
+
+    def __init__(self, conn_factory: ConnFactory) -> None:
+        self._connect = conn_factory
+
+    @staticmethod
+    def _require_admin(cur: Any, identity: ProductIdentity) -> None:
+        if identity.role not in _ADMIN_ROLES:
+            raise PermissionDenied("tenant admin role is required")
+        cur.execute(
+            "SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+            "AND role=%s AND status='active' FOR SHARE",
+            (identity.tenant_id, identity.actor_id, identity.role),
+        )
+        if cur.fetchone() is None:
+            raise PermissionDenied("active tenant admin membership is required")
+
+    @staticmethod
+    def _find_version(
+        cur: Any, identity: ProductIdentity, capability: str, version: str, *, lock: bool = False
+    ) -> dict[str, Any]:
+        cur.execute(
+            "SELECT * FROM model_versions WHERE tenant_id=%s AND capability=%s AND version=%s"
+            + (" FOR UPDATE" if lock else ""),
+            (identity.tenant_id, capability, version),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise EvalPromotionNotFound("model version does not exist")
+        return dict(row)
+
+    def create_dataset(
+        self,
+        identity: ProductIdentity,
+        *,
+        capability: str,
+        tag: str,
+        as_of: datetime,
+        snapshot_bytes: bytes,
+        candidates: tuple[EvalCandidate, ...],
+    ) -> dict[str, Any]:
+        scope = _scope(identity)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._require_admin(cur, identity)
+                    stored: dict[str, Any] | None = None
+
+                    def persist(dataset: Any) -> None:
+                        nonlocal stored
+                        cur.execute(
+                            "INSERT INTO eval_datasets("
+                            "id, tenant_id, capability, version, sha256, as_of, redacted) "
+                            "VALUES (%s,%s,%s,%s,%s,%s,true) RETURNING *",
+                            (
+                                str(uuid4()),
+                                identity.tenant_id,
+                                dataset.capability,
+                                dataset.tag,
+                                dataset.external_sha256,
+                                dataset.as_of,
+                            ),
+                        )
+                        row = cur.fetchone()
+                        assert row is not None
+                        stored = dict(row)
+
+                    build_eval_dataset(
+                        tenant_id=identity.tenant_id,
+                        capability=capability,
+                        tag=tag,
+                        as_of=as_of,
+                        candidates=candidates,
+                        snapshot_bytes=snapshot_bytes,
+                        persist=persist,
+                    )
+                    assert stored is not None
+                    return _dataset_item(stored)
+        except UniqueViolation as exc:
+            raise EvalPromotionConflict("eval dataset tag already exists") from exc
+
+    def list_datasets(self, identity: ProductIdentity) -> list[dict[str, Any]]:
+        scope = _scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_admin(cur, identity)
+                cur.execute(
+                    "SELECT * FROM eval_datasets WHERE tenant_id=%s "
+                    "ORDER BY created_at DESC, id DESC",
+                    (identity.tenant_id,),
+                )
+                return [_dataset_item(dict(row)) for row in cur.fetchall()]
+
+    def tombstone_dataset(
+        self, identity: ProductIdentity, *, dataset_id: str, reason: str
+    ) -> dict[str, Any]:
+        scope = _scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_admin(cur, identity)
+                cur.execute(
+                    "UPDATE eval_datasets SET tombstoned_at=now(), tombstone_reason=%s "
+                    "WHERE tenant_id=%s AND id=%s AND tombstoned_at IS NULL RETURNING *",
+                    (reason, identity.tenant_id, dataset_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    cur.execute(
+                        "SELECT 1 FROM eval_datasets WHERE tenant_id=%s AND id=%s",
+                        (identity.tenant_id, dataset_id),
+                    )
+                    if cur.fetchone() is None:
+                        raise EvalPromotionNotFound("eval dataset does not exist")
+                    raise EvalPromotionConflict("eval dataset is already tombstoned")
+                return _dataset_item(dict(row))
+
+    def register_model_version(
+        self,
+        identity: ProductIdentity,
+        *,
+        capability: str,
+        version: str,
+        status: Literal["candidate", "known_good"],
+        bundle: VersionBundle,
+    ) -> dict[str, Any]:
+        """Register only immutable candidate/rollback artifacts, never active traffic."""
+
+        scope = _scope(identity)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._require_admin(cur, identity)
+                    if status == "known_good":
+                        # A new rollback target becomes the sole live known-good target;
+                        # historic known-good rows remain for evidence but receive no traffic.
+                        cur.execute(
+                            "UPDATE model_versions SET traffic_percent=0 "
+                            "WHERE tenant_id=%s AND capability=%s AND status='known_good'",
+                            (identity.tenant_id, capability),
+                        )
+                    traffic_percent = 100 if status == "known_good" else 0
+                    cur.execute(
+                        "INSERT INTO model_versions("
+                        "id, tenant_id, capability, version, status, traffic_percent, "
+                        "version_bundle) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                        (
+                            str(uuid4()),
+                            identity.tenant_id,
+                            capability,
+                            version,
+                            status,
+                            traffic_percent,
+                            Jsonb(asdict(bundle)),
+                        ),
+                    )
+                    row = cur.fetchone()
+                    assert row is not None
+                    return _version_item(dict(row))
+        except UniqueViolation as exc:
+            raise EvalPromotionConflict("model version already exists or canary is active") from exc
+
+    def list_model_versions(self, identity: ProductIdentity) -> list[dict[str, Any]]:
+        scope = _scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_admin(cur, identity)
+                cur.execute(
+                    "SELECT * FROM model_versions WHERE tenant_id=%s "
+                    "ORDER BY capability, created_at, id",
+                    (identity.tenant_id,),
+                )
+                return [_version_item(dict(row)) for row in cur.fetchall()]
+
+    def create_eval_run(
+        self,
+        identity: ProductIdentity,
+        *,
+        dataset_id: str,
+        candidate_version: str,
+        evaluator_version: str,
+        metrics: PromotionMetrics,
+    ) -> dict[str, Any]:
+        scope = _scope(identity)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._require_admin(cur, identity)
+                    cur.execute(
+                        "SELECT * FROM eval_datasets WHERE tenant_id=%s AND id=%s FOR SHARE",
+                        (identity.tenant_id, dataset_id),
+                    )
+                    dataset = cur.fetchone()
+                    if dataset is None:
+                        raise EvalPromotionNotFound("eval dataset does not exist")
+                    if dataset["tombstoned_at"] is not None:
+                        raise InvalidValue("tombstoned eval dataset cannot be evaluated")
+                    version = self._find_version(
+                        cur, identity, dataset["capability"], candidate_version
+                    )
+                    if version["status"] != "candidate":
+                        raise InvalidValue("eval run requires a registered candidate version")
+                    lower = wilson_lower_bound(metrics.adoption_successes, metrics.adoption_total)
+                    correction_limit = min(0.20, metrics.baseline_user_correction_rate * 2)
+                    quality_ok = (
+                        metrics.silent_wrong_count == 0
+                        and metrics.citation_failure_rate <= 0.05
+                        and metrics.user_correction_rate <= correction_limit
+                    )
+                    verdict = (
+                        "go" if metrics.adoption_total and lower >= 0.90 and quality_ok else "no_go"
+                    )
+                    cur.execute(
+                        "INSERT INTO eval_runs("
+                        "id, tenant_id, capability, candidate_version, dataset_id, passed, total, "
+                        "lower_bound, verdict, evaluator_version, promotion_metrics) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                        (
+                            str(uuid4()),
+                            identity.tenant_id,
+                            dataset["capability"],
+                            candidate_version,
+                            dataset_id,
+                            metrics.adoption_successes,
+                            metrics.adoption_total,
+                            lower,
+                            verdict,
+                            evaluator_version,
+                            Jsonb(asdict(metrics)),
+                        ),
+                    )
+                    row = cur.fetchone()
+                    assert row is not None
+                    return _run_item(dict(row))
+        except UniqueViolation as exc:
+            raise EvalPromotionConflict("eval run references an unavailable version") from exc
+
+    def propose(
+        self,
+        identity: ProductIdentity,
+        *,
+        eval_run_id: str,
+        from_level: AutonomyLevel,
+        to_level: AutonomyLevel,
+        mutability_tier: MutabilityTier,
+        known_good_version: str,
+        runtime_identity: RuntimeIdentity,
+        policy_snapshot: PolicySnapshotRef,
+    ) -> tuple[str, dict[str, Any] | None, dict[str, Any]]:
+        """Run the pure threshold rule, persisting only a pending eligible proposal."""
+
+        scope = _scope(identity)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._require_admin(cur, identity)
+                    if runtime_identity.store_id is not None:
+                        cur.execute(
+                            "SELECT 1 FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
+                            (identity.tenant_id, runtime_identity.store_id),
+                        )
+                        if cur.fetchone() is None:
+                            raise InvalidValue("runtime store is outside the tenant scope")
+                    cur.execute(
+                        "SELECT runs.*, datasets.sha256 AS dataset_sha256, "
+                        "datasets.tombstoned_at AS dataset_tombstoned_at "
+                        "FROM eval_runs AS runs JOIN eval_datasets AS datasets "
+                        "ON datasets.tenant_id=runs.tenant_id AND datasets.id=runs.dataset_id "
+                        "WHERE runs.tenant_id=%s AND runs.id=%s FOR UPDATE OF runs",
+                        (identity.tenant_id, eval_run_id),
+                    )
+                    run = cur.fetchone()
+                    if run is None:
+                        raise EvalPromotionNotFound("eval run does not exist")
+                    run = dict(run)
+                    if run["dataset_tombstoned_at"] is not None:
+                        raise InvalidValue("tombstoned eval dataset cannot be promoted")
+                    candidate = self._find_version(
+                        cur, identity, run["capability"], run["candidate_version"], lock=True
+                    )
+                    known_good = self._find_version(
+                        cur, identity, run["capability"], known_good_version, lock=True
+                    )
+                    if candidate["status"] != "candidate" or known_good["status"] != "known_good":
+                        raise EvalVersionUnavailable(
+                            "candidate or known-good version is unavailable"
+                        )
+                    candidate_bundle = _bundle_from_json(candidate["version_bundle"])
+                    known_good_bundle = _bundle_from_json(known_good["version_bundle"])
+                    if any(
+                        getattr(runtime_identity, field) != getattr(candidate_bundle, field)
+                        for field in _BUNDLE_FIELDS
+                    ):
+                        raise InvalidValue(
+                            "runtime identity must use the evaluated candidate bundle"
+                        )
+                    if (
+                        policy_snapshot.policy_version != candidate_bundle.policy_version
+                        or policy_snapshot.tool_registry_version
+                        != candidate_bundle.tool_registry_version
+                        or policy_snapshot.model_policy_version
+                        != candidate_bundle.model_policy_version
+                    ):
+                        raise InvalidValue(
+                            "policy snapshot must match the evaluated candidate bundle"
+                        )
+                    decision = propose_promotion(
+                        tenant_id=identity.tenant_id,
+                        capability=run["capability"],
+                        from_level=from_level,
+                        to_level=to_level,
+                        mutability_tier=mutability_tier,
+                        metrics=_metrics_from_json(run["promotion_metrics"]),
+                        dataset_ref=(f"eval-dataset:{run['dataset_id']}:{run['dataset_sha256']}"),
+                        evaluator_version=run["evaluator_version"],
+                        candidate_versions=candidate_bundle,
+                        known_good_versions=known_good_bundle,
+                        identity=runtime_identity,
+                        policy_snapshot_ref=policy_snapshot,
+                    )
+                    evidence = {
+                        "eligible": decision.eligible,
+                        "reason": decision.reason,
+                        "wilson_lower_bound": decision.wilson_lower_bound,
+                    }
+                    if not decision.eligible or decision.proposal is None:
+                        return "not_eligible", None, evidence
+                    proposal = decision.proposal
+                    cur.execute(
+                        "INSERT INTO promotion_proposals("
+                        "id, tenant_id, capability, eval_run_id, proposal_key, from_level, "
+                        "to_level, mutability_tier, candidate_version, known_good_version, "
+                        "candidate_bundle, "
+                        "known_good_bundle, runtime_identity, policy_snapshot, proposed_by) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                        (
+                            str(uuid4()),
+                            identity.tenant_id,
+                            proposal.capability,
+                            eval_run_id,
+                            proposal.proposal_id,
+                            proposal.from_level.value,
+                            proposal.to_level.value,
+                            proposal.mutability_tier.value,
+                            run["candidate_version"],
+                            known_good_version,
+                            Jsonb(asdict(candidate_bundle)),
+                            Jsonb(asdict(known_good_bundle)),
+                            Jsonb(asdict(runtime_identity)),
+                            Jsonb(asdict(policy_snapshot)),
+                            identity.actor_id,
+                        ),
+                    )
+                    row = cur.fetchone()
+                    assert row is not None
+                    return "pending", _proposal_item(dict(row)), evidence
+        except UniqueViolation as exc:
+            raise EvalPromotionConflict("an equivalent promotion proposal already exists") from exc
+
+    def list_proposals(
+        self,
+        identity: ProductIdentity,
+        *,
+        status: Literal["pending", "approved", "rejected"] | None,
+    ) -> list[dict[str, Any]]:
+        scope = _scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_admin(cur, identity)
+                if status is None:
+                    cur.execute(
+                        "SELECT * FROM promotion_proposals WHERE tenant_id=%s "
+                        "ORDER BY created_at DESC, id DESC",
+                        (identity.tenant_id,),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT * FROM promotion_proposals WHERE tenant_id=%s AND status=%s "
+                        "ORDER BY created_at DESC, id DESC",
+                        (identity.tenant_id, status),
+                    )
+                return [_proposal_item(dict(row)) for row in cur.fetchall()]
+
+    @staticmethod
+    def _proposal_from_row(row: dict[str, Any]) -> PromotionProposal:
+        return PromotionProposal(
+            proposal_id=row["proposal_key"],
+            tenant_id=str(row["tenant_id"]),
+            capability=row["capability"],
+            from_level=AutonomyLevel(row["from_level"]),
+            to_level=AutonomyLevel(row["to_level"]),
+            mutability_tier=MutabilityTier(row["mutability_tier"]),
+            dataset_ref=f"eval-dataset:{row['dataset_id']}:{row['dataset_sha256']}",
+            evaluator_version=row["evaluator_version"],
+            candidate_versions=_bundle_from_json(row["candidate_bundle"]),
+            known_good_versions=_bundle_from_json(row["known_good_bundle"]),
+            identity=_runtime_from_json(row["runtime_identity"]),
+            policy_snapshot_ref=_policy_from_json(row["policy_snapshot"]),
+            status=row["status"],
+            audit_ref=row["audit_ref"],
+        )
+
+    def decide(
+        self,
+        identity: ProductIdentity,
+        *,
+        proposal_id: str,
+        decision: Literal["approve", "reject"],
+        reason: str,
+    ) -> dict[str, Any]:
+        scope = _scope(identity)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._require_admin(cur, identity)
+                    cur.execute(
+                        "SELECT proposals.*, runs.dataset_id, runs.evaluator_version, "
+                        "datasets.sha256 AS dataset_sha256, "
+                        "datasets.tombstoned_at AS dataset_tombstoned_at "
+                        "FROM promotion_proposals AS proposals "
+                        "JOIN eval_runs AS runs ON runs.tenant_id=proposals.tenant_id "
+                        "AND runs.id=proposals.eval_run_id "
+                        "JOIN eval_datasets AS datasets ON datasets.tenant_id=runs.tenant_id "
+                        "AND datasets.id=runs.dataset_id "
+                        "WHERE proposals.tenant_id=%s AND proposals.id=%s FOR UPDATE OF proposals",
+                        (identity.tenant_id, proposal_id),
+                    )
+                    source = cur.fetchone()
+                    if source is None:
+                        raise EvalPromotionNotFound("promotion proposal does not exist")
+                    row = dict(source)
+                    if row["status"] != "pending":
+                        raise EvalPromotionConflict("promotion proposal is no longer pending")
+                    if row["dataset_tombstoned_at"] is not None:
+                        raise InvalidValue("tombstoned eval dataset cannot be approved")
+                    proposal = self._proposal_from_row(row)
+                    candidate = self._find_version(
+                        cur,
+                        identity,
+                        proposal.capability,
+                        row["candidate_version"],
+                        lock=True,
+                    )
+                    known_good = self._find_version(
+                        cur,
+                        identity,
+                        proposal.capability,
+                        row["known_good_version"],
+                        lock=True,
+                    )
+                    if decision == "reject":
+                        audit_id = str(uuid4())
+                        audit_ref = f"promotion-decision:{audit_id}"
+                        cur.execute(
+                            "INSERT INTO promotion_decisions("
+                            "id, tenant_id, capability, candidate_version, eval_run_id, "
+                            "approver_id, decision, reason, evidence) "
+                            "VALUES (%s,%s,%s,%s,%s,%s,'rejected',%s,%s)",
+                            (
+                                audit_id,
+                                identity.tenant_id,
+                                proposal.capability,
+                                row["candidate_version"],
+                                row["eval_run_id"],
+                                identity.actor_id,
+                                reason,
+                                Jsonb({"proposal_key": proposal.proposal_id}),
+                            ),
+                        )
+                        cur.execute(
+                            "UPDATE promotion_proposals SET status='rejected', decided_by=%s, "
+                            "audit_ref=%s, decided_at=now() "
+                            "WHERE tenant_id=%s AND id=%s AND status='pending' RETURNING *",
+                            (identity.actor_id, audit_ref, identity.tenant_id, proposal_id),
+                        )
+                        updated = cur.fetchone()
+                        if updated is None:
+                            raise EvalPromotionConflict("promotion decision lost its CAS race")
+                        return _proposal_item(dict(updated))
+
+                    candidate_bundle = _bundle_from_json(candidate["version_bundle"])
+                    known_good_bundle = _bundle_from_json(known_good["version_bundle"])
+
+                    def versions_available(bundle: VersionBundle) -> bool:
+                        if bundle == candidate_bundle:
+                            return candidate["status"] == "candidate"
+                        if bundle == known_good_bundle:
+                            return known_good["status"] == "known_good"
+                        return False
+
+                    def commit(change: Any) -> str:
+                        audit_id = str(uuid4())
+                        audit_ref = f"promotion-decision:{audit_id}"
+                        cur.execute(
+                            "UPDATE model_versions SET status='canary', traffic_percent=0 "
+                            "WHERE tenant_id=%s AND capability=%s AND version=%s "
+                            "AND status='candidate'",
+                            (identity.tenant_id, change.capability, row["candidate_version"]),
+                        )
+                        if cur.rowcount != 1:
+                            raise EvalPromotionConflict("candidate version changed before approval")
+                        cur.execute(
+                            "INSERT INTO autonomy_state(tenant_id, capability, level) "
+                            "VALUES (%s,%s,%s) ON CONFLICT (tenant_id, capability) "
+                            "DO UPDATE SET level=EXCLUDED.level",
+                            (
+                                identity.tenant_id,
+                                change.capability,
+                                _level_value(change.to_level),
+                            ),
+                        )
+                        cur.execute(
+                            "INSERT INTO promotion_decisions("
+                            "id, tenant_id, capability, candidate_version, eval_run_id, "
+                            "approver_id, decision, reason, evidence) "
+                            "VALUES (%s,%s,%s,%s,%s,%s,'approved',%s,%s)",
+                            (
+                                audit_id,
+                                identity.tenant_id,
+                                change.capability,
+                                row["candidate_version"],
+                                row["eval_run_id"],
+                                identity.actor_id,
+                                reason,
+                                Jsonb(
+                                    {
+                                        "proposal_key": proposal.proposal_id,
+                                        "from_level": change.from_level.value,
+                                        "to_level": change.to_level.value,
+                                        "dataset_ref": change.dataset_ref,
+                                        "evaluator_version": change.evaluator_version,
+                                    }
+                                ),
+                            ),
+                        )
+                        return audit_ref
+
+                    approved = approve_promotion(
+                        tenant_id=identity.tenant_id,
+                        actor=Phase2Actor(
+                            actor_id=identity.actor_id,
+                            role=Role.TENANT,
+                            tenant_id=identity.tenant_id,
+                        ),
+                        proposal=proposal,
+                        versions_available=versions_available,
+                        commit=commit,
+                    )
+                    if not approved.applied:
+                        raise EvalVersionUnavailable("version_unavailable")
+                    cur.execute(
+                        "UPDATE promotion_proposals SET status='approved', decided_by=%s, "
+                        "audit_ref=%s, decided_at=now() "
+                        "WHERE tenant_id=%s AND id=%s AND status='pending' RETURNING *",
+                        (
+                            identity.actor_id,
+                            approved.proposal.audit_ref,
+                            identity.tenant_id,
+                            proposal_id,
+                        ),
+                    )
+                    updated = cur.fetchone()
+                    if updated is None:
+                        raise EvalPromotionConflict("promotion decision lost its CAS race")
+                    return _proposal_item(dict(updated))
+        except UniqueViolation as exc:
+            raise EvalPromotionConflict("another canary is already active") from exc
+
+    def evaluate_canary(
+        self,
+        identity: ProductIdentity,
+        *,
+        proposal_id: str,
+        metrics: CanaryMetrics,
+        policy: CanaryPolicy,
+    ) -> dict[str, Any]:
+        """Advance or roll back only an already admin-approved, pinned proposal."""
+
+        scope = _scope(identity)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._require_admin(cur, identity)
+                    cur.execute(
+                        "SELECT proposals.*, runs.dataset_id, runs.evaluator_version, "
+                        "datasets.sha256 AS dataset_sha256, "
+                        "datasets.tombstoned_at AS dataset_tombstoned_at "
+                        "FROM promotion_proposals AS proposals "
+                        "JOIN eval_runs AS runs ON runs.tenant_id=proposals.tenant_id "
+                        "AND runs.id=proposals.eval_run_id "
+                        "JOIN eval_datasets AS datasets ON datasets.tenant_id=runs.tenant_id "
+                        "AND datasets.id=runs.dataset_id "
+                        "WHERE proposals.tenant_id=%s AND proposals.id=%s FOR UPDATE OF proposals",
+                        (identity.tenant_id, proposal_id),
+                    )
+                    source = cur.fetchone()
+                    if source is None:
+                        raise EvalPromotionNotFound("promotion proposal does not exist")
+                    row = dict(source)
+                    if row["status"] != "approved":
+                        raise EvalPromotionConflict(
+                            "canary requires an approved promotion proposal"
+                        )
+                    if row["dataset_tombstoned_at"] is not None:
+                        raise InvalidValue("tombstoned eval dataset cannot enter canary")
+                    proposal = self._proposal_from_row(row)
+                    candidate = self._find_version(
+                        cur,
+                        identity,
+                        proposal.capability,
+                        row["candidate_version"],
+                        lock=True,
+                    )
+                    known_good = self._find_version(
+                        cur,
+                        identity,
+                        proposal.capability,
+                        row["known_good_version"],
+                        lock=True,
+                    )
+                    candidate_bundle = _bundle_from_json(candidate["version_bundle"])
+                    known_good_bundle = _bundle_from_json(known_good["version_bundle"])
+                    deployment = CanaryDeployment(
+                        tenant_id=identity.tenant_id,
+                        capability=proposal.capability,
+                        candidate_versions=candidate_bundle,
+                        known_good_versions=known_good_bundle,
+                        rollout_percent=int(candidate["traffic_percent"]),
+                    )
+
+                    def versions_available(bundle: VersionBundle) -> bool:
+                        if bundle == candidate_bundle:
+                            return candidate["status"] in {"canary", "active"}
+                        if bundle == known_good_bundle:
+                            return known_good["status"] == "known_good"
+                        return False
+
+                    def apply_versions(_: VersionBundle, action: str) -> str:
+                        audit_id = str(uuid4())
+                        audit_ref = f"promotion-decision:{audit_id}"
+                        cur.execute(
+                            "INSERT INTO promotion_decisions("
+                            "id, tenant_id, capability, candidate_version, eval_run_id, "
+                            "approver_id, "
+                            "decision, reason, evidence) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                            (
+                                audit_id,
+                                identity.tenant_id,
+                                proposal.capability,
+                                row["candidate_version"],
+                                row["eval_run_id"],
+                                identity.actor_id,
+                                "rollback" if action == "rollback" else "approved",
+                                f"canary_{action}",
+                                Jsonb(
+                                    {
+                                        "proposal_key": proposal.proposal_id,
+                                        "action": action,
+                                        "metrics": asdict(metrics),
+                                        "policy": asdict(policy),
+                                    }
+                                ),
+                            ),
+                        )
+                        return audit_ref
+
+                    outcome = evaluate_canary(
+                        tenant_id=identity.tenant_id,
+                        deployment=deployment,
+                        metrics=metrics,
+                        policy=policy,
+                        versions_available=versions_available,
+                        apply_versions=apply_versions,
+                    )
+                    if outcome.action == "version_unavailable":
+                        raise EvalVersionUnavailable("version_unavailable")
+                    if outcome.action == "promote":
+                        cur.execute(
+                            "UPDATE model_versions SET status=%s, traffic_percent=%s "
+                            "WHERE tenant_id=%s AND capability=%s AND version=%s",
+                            (
+                                "active" if outcome.rollout_percent == 100 else "canary",
+                                outcome.rollout_percent,
+                                identity.tenant_id,
+                                proposal.capability,
+                                row["candidate_version"],
+                            ),
+                        )
+                        cur.execute(
+                            "UPDATE model_versions SET traffic_percent=%s "
+                            "WHERE tenant_id=%s AND capability=%s AND version=%s",
+                            (
+                                100 - outcome.rollout_percent,
+                                identity.tenant_id,
+                                proposal.capability,
+                                row["known_good_version"],
+                            ),
+                        )
+                    elif outcome.action == "rollback":
+                        cur.execute(
+                            "UPDATE model_versions SET status='rolled_back', traffic_percent=0 "
+                            "WHERE tenant_id=%s AND capability=%s AND version=%s",
+                            (identity.tenant_id, proposal.capability, row["candidate_version"]),
+                        )
+                        cur.execute(
+                            "UPDATE model_versions SET status='known_good', traffic_percent=100 "
+                            "WHERE tenant_id=%s AND capability=%s AND version=%s",
+                            (identity.tenant_id, proposal.capability, row["known_good_version"]),
+                        )
+                        cur.execute(
+                            "INSERT INTO autonomy_state(tenant_id, capability, level) "
+                            "VALUES (%s,%s,%s) ON CONFLICT (tenant_id, capability) "
+                            "DO UPDATE SET level=EXCLUDED.level",
+                            (
+                                identity.tenant_id,
+                                proposal.capability,
+                                _level_value(proposal.from_level),
+                            ),
+                        )
+                    return {
+                        "status": outcome.action,
+                        "rollout_percent": outcome.rollout_percent,
+                        "audit_ref": outcome.audit_ref,
+                        "version": asdict(outcome.version),
+                    }
+        except UniqueViolation as exc:
+            raise EvalPromotionConflict("another canary is already active") from exc
+
+
+class _ApiBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class VersionBundleBody(_ApiBody):
+    graph_version: str = Field(alias="graphVersion", min_length=1, max_length=200)
+    prompt_version: str = Field(alias="promptVersion", min_length=1, max_length=200)
+    agent_version: str = Field(alias="agentVersion", min_length=1, max_length=200)
+    tool_registry_version: str = Field(alias="toolRegistryVersion", min_length=1, max_length=200)
+    model_policy_version: str = Field(alias="modelPolicyVersion", min_length=1, max_length=200)
+    policy_version: str = Field(alias="policyVersion", min_length=1, max_length=200)
+    okf_commit_sha: str = Field(alias="okfCommitSha", min_length=1, max_length=200)
+    ruleset_version: str = Field(alias="rulesetVersion", min_length=1, max_length=200)
+
+    def to_domain(self) -> VersionBundle:
+        return VersionBundle(**self.model_dump())
+
+
+class ModelVersionBody(_ApiBody):
+    capability: str = Field(min_length=1, max_length=100)
+    version: str = Field(min_length=1, max_length=200)
+    status: Literal["candidate", "known_good"]
+    bundle: VersionBundleBody
+
+
+class EvalCandidateBody(_ApiBody):
+    trace_id: str = Field(alias="traceId", min_length=1, max_length=300)
+    inputs_ref: str = Field(alias="inputsRef", min_length=3, max_length=500)
+    expected_ref: str = Field(alias="expectedRef", min_length=3, max_length=500)
+    sme_approved: bool = Field(alias="smeApproved")
+    redaction_applied: bool = Field(alias="redactionApplied")
+    assertion_eval_passed: bool = Field(alias="assertionEvalPassed")
+
+    def to_domain(self, tenant_id: str, capability: str) -> EvalCandidate:
+        return EvalCandidate(
+            tenant_id=tenant_id,
+            capability=capability,
+            trace_id=self.trace_id,
+            inputs_ref=self.inputs_ref,
+            expected_ref=self.expected_ref,
+            sme_approved=self.sme_approved,
+            redaction_applied=self.redaction_applied,
+            assertion_eval_passed=self.assertion_eval_passed,
+        )
+
+
+class EvalDatasetBody(_ApiBody):
+    capability: str = Field(min_length=1, max_length=100)
+    tag: str = Field(min_length=1, max_length=200)
+    as_of: datetime = Field(alias="asOf")
+    snapshot_base64: str = Field(alias="snapshotBase64", min_length=4, max_length=1_400_000)
+    candidates: list[EvalCandidateBody] = Field(min_length=1, max_length=10_000)
+
+    def snapshot_bytes(self) -> bytes:
+        try:
+            value = base64.b64decode(self.snapshot_base64.encode("ascii"), validate=True)
+        except (UnicodeEncodeError, binascii.Error) as exc:
+            raise InvalidValue("snapshotBase64 must be valid base64") from exc
+        if not value:
+            raise InvalidValue("redacted eval snapshot bytes are required")
+        return value
+
+
+class PromotionMetricsBody(_ApiBody):
+    adoption_successes: int = Field(alias="adoptionSuccesses", ge=0)
+    adoption_total: int = Field(alias="adoptionTotal", ge=0)
+    approval_successes: int = Field(alias="approvalSuccesses", ge=0)
+    approval_total: int = Field(alias="approvalTotal", ge=0)
+    unchanged_successes: int = Field(alias="unchangedSuccesses", ge=0)
+    unchanged_total: int = Field(alias="unchangedTotal", ge=0)
+    rollback_count: int = Field(alias="rollbackCount", ge=0)
+    silent_wrong_count: int = Field(alias="silentWrongCount", ge=0)
+    citation_failure_count: int = Field(alias="citationFailureCount", ge=0)
+    user_correction_count: int = Field(alias="userCorrectionCount", ge=0)
+    baseline_user_correction_rate: float = Field(alias="baselineUserCorrectionRate", ge=0, le=1)
+
+    def to_domain(self) -> PromotionMetrics:
+        return PromotionMetrics(**self.model_dump())
+
+
+class EvalRunBody(_ApiBody):
+    dataset_id: UUID = Field(alias="datasetId")
+    candidate_version: str = Field(alias="candidateVersion", min_length=1, max_length=200)
+    evaluator_version: str = Field(alias="evaluatorVersion", min_length=1, max_length=200)
+    metrics: PromotionMetricsBody
+
+
+class RuntimeEvidenceBody(VersionBundleBody):
+    store_id: UUID | None = Field(default=None, alias="storeId")
+    session_id: str = Field(alias="sessionId", min_length=1, max_length=300)
+    thread_id: str = Field(alias="threadId", min_length=1, max_length=300)
+    run_id: str = Field(alias="runId", min_length=1, max_length=300)
+    trace_id: str = Field(alias="traceId", min_length=1, max_length=300)
+    event_id: str = Field(alias="eventId", min_length=1, max_length=300)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=300)
+    model_name: str | None = Field(default=None, alias="modelName", max_length=200)
+
+    def to_runtime(self, identity: ProductIdentity) -> RuntimeIdentity:
+        return RuntimeIdentity(
+            tenant_id=identity.tenant_id,
+            store_id=str(self.store_id) if self.store_id is not None else identity.store_id,
+            actor_id=identity.actor_id,
+            actor_role=identity.role,
+            session_id=self.session_id,
+            thread_id=self.thread_id,
+            run_id=self.run_id,
+            trace_id=self.trace_id,
+            event_id=self.event_id,
+            idempotency_key=self.idempotency_key,
+            graph_version=self.graph_version,
+            prompt_version=self.prompt_version,
+            agent_version=self.agent_version,
+            model_name=self.model_name,
+            tool_registry_version=self.tool_registry_version,
+            model_policy_version=self.model_policy_version,
+            policy_version=self.policy_version,
+            okf_commit_sha=self.okf_commit_sha,
+            ruleset_version=self.ruleset_version,
+            auth_type="on_behalf_of",
+            caller_actor_id=identity.actor_id,
+        )
+
+
+class PolicySnapshotBody(_ApiBody):
+    snapshot_hash: str = Field(alias="snapshotHash", min_length=1, max_length=200)
+    policy_version: str = Field(alias="policyVersion", min_length=1, max_length=200)
+    tool_registry_version: str = Field(alias="toolRegistryVersion", min_length=1, max_length=200)
+    model_policy_version: str = Field(alias="modelPolicyVersion", min_length=1, max_length=200)
+    tool_policy_version: str = Field(alias="toolPolicyVersion", min_length=1, max_length=200)
+    budget_policy_version: str = Field(alias="budgetPolicyVersion", min_length=1, max_length=200)
+    approval_policy_version: str = Field(
+        alias="approvalPolicyVersion", min_length=1, max_length=200
+    )
+    data_classification_policy_ref: str = Field(
+        alias="dataClassificationPolicyRef", min_length=1, max_length=300
+    )
+    redaction_policy_ref: str = Field(alias="redactionPolicyRef", min_length=1, max_length=300)
+    trace_policy_ref: str = Field(alias="tracePolicyRef", min_length=1, max_length=300)
+
+    def to_domain(self, identity: ProductIdentity) -> PolicySnapshotRef:
+        return PolicySnapshotRef(tenant_id=identity.tenant_id, **self.model_dump())
+
+
+class PromotionProposalBody(_ApiBody):
+    eval_run_id: UUID = Field(alias="evalRunId")
+    from_level: Literal["L0", "L1", "L2", "L3", "L4"] = Field(alias="fromLevel")
+    to_level: Literal["L0", "L1", "L2", "L3", "L4"] = Field(alias="toLevel")
+    mutability_tier: Literal["T0", "T1", "T2", "T3"] = Field(alias="mutabilityTier")
+    known_good_version: str = Field(alias="knownGoodVersion", min_length=1, max_length=200)
+    runtime: RuntimeEvidenceBody
+    policy_snapshot: PolicySnapshotBody = Field(alias="policySnapshot")
+
+
+class PromotionDecisionBody(_ApiBody):
+    decision: Literal["approve", "reject"]
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class CanaryMetricsBody(_ApiBody):
+    samples: int = Field(ge=0)
+    successes: int = Field(ge=0)
+    errors: int = Field(ge=0)
+    average_cost_krw: int = Field(alias="averageCostKrw", ge=0)
+
+    def to_domain(self) -> CanaryMetrics:
+        return CanaryMetrics(**self.model_dump())
+
+
+class CanaryPolicyBody(_ApiBody):
+    min_samples: int = Field(alias="minSamples", gt=0)
+    min_success_rate: float = Field(alias="minSuccessRate", ge=0, le=1)
+    max_error_rate: float = Field(alias="maxErrorRate", ge=0, le=1)
+    max_average_cost_krw: int = Field(alias="maxAverageCostKrw", ge=0)
+    rollout_step_percent: int = Field(alias="rolloutStepPercent", ge=1, le=100)
+
+    def to_domain(self) -> CanaryPolicy:
+        return CanaryPolicy(**self.model_dump())
+
+
+class CanaryBody(_ApiBody):
+    metrics: CanaryMetricsBody
+    policy: CanaryPolicyBody
+
+
+class TombstoneBody(_ApiBody):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+def create_eval_promotion_router(
+    *,
+    identity_resolver: IdentityResolver | None,
+    service: PostgresEvalPromotionService | None,
+) -> APIRouter:
+    """Expose only tenant-admin control-plane actions; no raw eval export exists."""
+
+    router = APIRouter(prefix="/v1/evals")
+
+    def _identity(request: Request) -> ProductIdentity:
+        if identity_resolver is None:
+            raise HTTPException(status_code=503, detail="identity_not_configured")
+        authorization = request.headers.get("Authorization", "")
+        token = authorization[7:] if authorization.startswith("Bearer ") else ""
+        if not token:
+            raise HTTPException(status_code=401, detail="unauthorized")
+        try:
+            identity = identity_resolver(token)
+        except jwt.InvalidTokenError as exc:
+            raise HTTPException(status_code=401, detail="unauthorized") from exc
+        except Exception as exc:  # verifier outages are unavailable, not invalid identity
+            _log.exception("eval identity verification unavailable")
+            raise HTTPException(
+                status_code=503, detail="identity_verification_unavailable"
+            ) from exc
+        if not isinstance(identity, ProductIdentity):
+            raise HTTPException(status_code=401, detail="unauthorized")
+        return identity
+
+    def _configured() -> PostgresEvalPromotionService:
+        if service is None:
+            raise HTTPException(status_code=503, detail="eval_promotion_not_configured")
+        return service
+
+    def _translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, PermissionDenied):
+            raise HTTPException(status_code=403, detail="forbidden") from exc
+        if isinstance(exc, InvalidValue):
+            raise HTTPException(status_code=422, detail="invalid_eval_input") from exc
+        if isinstance(exc, EvalPromotionNotFound):
+            raise HTTPException(status_code=404, detail="eval_record_not_found") from exc
+        if isinstance(exc, EvalVersionUnavailable):
+            raise HTTPException(status_code=409, detail="version_unavailable") from exc
+        if isinstance(exc, EvalPromotionConflict):
+            raise HTTPException(status_code=409, detail="eval_state_conflict") from exc
+        raise exc
+
+    @router.post("/model-versions", status_code=201)
+    def register_model_version(body: ModelVersionBody, request: Request) -> dict[str, object]:
+        try:
+            item = _configured().register_model_version(
+                _identity(request),
+                capability=body.capability,
+                version=body.version,
+                status=body.status,
+                bundle=body.bundle.to_domain(),
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": item}
+
+    @router.get("/model-versions")
+    def list_model_versions(request: Request) -> dict[str, object]:
+        try:
+            items = _configured().list_model_versions(_identity(request))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
+
+    @router.post("/datasets", status_code=201)
+    def create_dataset(body: EvalDatasetBody, request: Request) -> dict[str, object]:
+        try:
+            identity = _identity(request)
+            item = _configured().create_dataset(
+                identity,
+                capability=body.capability,
+                tag=body.tag,
+                as_of=body.as_of,
+                snapshot_bytes=body.snapshot_bytes(),
+                candidates=tuple(
+                    candidate.to_domain(identity.tenant_id, body.capability)
+                    for candidate in body.candidates
+                ),
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": item}
+
+    @router.get("/datasets")
+    def list_datasets(request: Request) -> dict[str, object]:
+        try:
+            items = _configured().list_datasets(_identity(request))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
+
+    @router.post("/datasets/{dataset_id}/tombstone")
+    def tombstone_dataset(
+        dataset_id: UUID, body: TombstoneBody, request: Request
+    ) -> dict[str, object]:
+        try:
+            item = _configured().tombstone_dataset(
+                _identity(request), dataset_id=str(dataset_id), reason=body.reason
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "tombstoned", "item": item}
+
+    @router.post("/runs", status_code=201)
+    def create_eval_run(body: EvalRunBody, request: Request) -> dict[str, object]:
+        try:
+            item = _configured().create_eval_run(
+                _identity(request),
+                dataset_id=str(body.dataset_id),
+                candidate_version=body.candidate_version,
+                evaluator_version=body.evaluator_version,
+                metrics=body.metrics.to_domain(),
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": item}
+
+    @router.post("/promotions")
+    def propose(
+        body: PromotionProposalBody, request: Request, response: Response
+    ) -> dict[str, object]:
+        try:
+            identity = _identity(request)
+            status, item, evidence = _configured().propose(
+                identity,
+                eval_run_id=str(body.eval_run_id),
+                from_level=AutonomyLevel(body.from_level),
+                to_level=AutonomyLevel(body.to_level),
+                mutability_tier=MutabilityTier(body.mutability_tier),
+                known_good_version=body.known_good_version,
+                runtime_identity=body.runtime.to_runtime(identity),
+                policy_snapshot=body.policy_snapshot.to_domain(identity),
+            )
+        except Exception as exc:
+            _translate(exc)
+        if status == "pending":
+            response.status_code = 201
+        return {"status": status, "item": item, "evidence": evidence}
+
+    @router.get("/promotions")
+    def list_promotions(
+        request: Request,
+        status: Literal["pending", "approved", "rejected"] | None = Query(default=None),
+    ) -> dict[str, object]:
+        try:
+            items = _configured().list_proposals(_identity(request), status=status)
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
+
+    @router.post("/promotions/{proposal_id}/decision")
+    def decide(
+        proposal_id: UUID, body: PromotionDecisionBody, request: Request
+    ) -> dict[str, object]:
+        try:
+            item = _configured().decide(
+                _identity(request),
+                proposal_id=str(proposal_id),
+                decision=body.decision,
+                reason=body.reason,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": item["status"], "item": item}
+
+    @router.post("/promotions/{proposal_id}/canary")
+    def canary(proposal_id: UUID, body: CanaryBody, request: Request) -> dict[str, object]:
+        try:
+            result = _configured().evaluate_canary(
+                _identity(request),
+                proposal_id=str(proposal_id),
+                metrics=body.metrics.to_domain(),
+                policy=body.policy.to_domain(),
+            )
+        except Exception as exc:
+            _translate(exc)
+        return result
+
+    return router

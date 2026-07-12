@@ -7,12 +7,23 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from collections.abc import Callable, Sequence
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from src.infrastructure.deploy.contracts import DependencyStatus
+
+if TYPE_CHECKING:
+    from src.infrastructure.api.automation import PostgresAutomationService
+    from src.infrastructure.api.control_plane import PostgresControlPlaneService
+    from src.infrastructure.api.dashboard import PostgresDashboardService
+    from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
+    from src.infrastructure.api.growth import PostgresGrowthService
+    from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
+    from src.infrastructure.api.operations import PostgresOperationsService
+    from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
 
 _log = logging.getLogger(__name__)
 
@@ -20,6 +31,154 @@ _log = logging.getLogger(__name__)
 def state_db_dsn() -> str | None:
     """운영 State Plane(Postgres RLS) 연결 문자열. 미설정이면 None."""
     return os.environ.get("DATABASE_URL") or os.environ.get("STOREOS_APP_DSN")
+
+
+def build_product_identity_resolver() -> Callable[[str], object] | None:
+    """Supabase JWT verifier. 미설정 시 product API는 503으로 fail-closed."""
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_PUBLISHABLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
+    if not url or not key:
+        return None
+    from src.infrastructure.auth.supabase_jwt import SupabaseJWTVerifier
+
+    return SupabaseJWTVerifier(url, key).verify
+
+
+def build_product_action_stager() -> Callable[[object, object], object] | None:
+    """검증된 product action과 승인 요청을 한 tenant 트랜잭션에 staging한다."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+
+    service = PostgresProductApprovalService(lambda: psycopg.connect(dsn))
+    return cast(Callable[[object, object], object], service.stage)
+
+
+def build_product_approval_service() -> object | None:
+    """HITL approval queue + atomic resume/reject service."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.product_approvals import PostgresProductApprovalService
+
+    return PostgresProductApprovalService(lambda: psycopg.connect(dsn))
+
+
+def build_operations_service() -> PostgresOperationsService | None:
+    """PEO-02/LAB-01/AutomationInbox product API service; DB 미설정 시 fail-closed."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.operations import PostgresOperationsService
+
+    return PostgresOperationsService(lambda: psycopg.connect(dsn))
+
+
+def build_automation_service() -> PostgresAutomationService | None:
+    """PLAN_07 local registry/review inbox path; no scheduler or event-bus worker."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.automation import PostgresAutomationService
+
+    return PostgresAutomationService(lambda: psycopg.connect(dsn))
+
+
+def build_control_plane_service() -> PostgresControlPlaneService | None:
+    """PLAN_08 internal control-plane service; DB 미설정 시 API는 fail-closed한다."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.control_plane import PostgresControlPlaneService
+
+    return PostgresControlPlaneService(lambda: psycopg.connect(dsn))
+
+
+def build_eval_promotion_service() -> PostgresEvalPromotionService | None:
+    """PLAN_11 eval/promotion control plane; DB 미설정 시 API는 fail-closed한다."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
+
+    return PostgresEvalPromotionService(lambda: psycopg.connect(dsn))
+
+
+def build_growth_service() -> PostgresGrowthService | None:
+    """PLAN_12~14/17 local-only growth drafts; DB 미설정 시 fail-closed."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.growth import PostgresGrowthService
+
+    return PostgresGrowthService(lambda: psycopg.connect(dsn))
+
+
+def build_internal_operations_service() -> PostgresInternalOperationsService | None:
+    """PLAN_15/16/18/19 internal operations service; DB 미설정 시 fail-closed."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.internal_operations import (
+        PostgresInternalOperationsService,
+    )
+
+    return PostgresInternalOperationsService(lambda: psycopg.connect(dsn))
+
+
+def build_pos_webhook_service() -> PostgresPosWebhookService | None:
+    """PLAN_10 local signed webhook service; DB 미설정 시 API는 fail-closed한다."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
+
+    secrets: dict[str, str] = {}
+    raw = os.environ.get("POS_SECRET_REFS_JSON", "")
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict) and all(
+                isinstance(key, str) and isinstance(value, str) for key, value in parsed.items()
+            ):
+                secrets = parsed
+            else:
+                _log.warning("POS_SECRET_REFS_JSON must be a string-to-string object")
+        except json.JSONDecodeError:
+            _log.warning("POS_SECRET_REFS_JSON is invalid JSON")
+    resolver = (lambda ref: secrets.get(ref)) if secrets else None
+    return PostgresPosWebhookService(lambda: psycopg.connect(dsn), secret_resolver=resolver)
+
+
+def build_dashboard_service() -> PostgresDashboardService | None:
+    """PLAN_23 redacted dashboard read model; DB 미설정 시 fail-closed."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.dashboard import PostgresDashboardService
+
+    return PostgresDashboardService(lambda: psycopg.connect(dsn))
 
 
 def openai_api_key() -> str | None:
@@ -100,6 +259,72 @@ def build_law_driver() -> object:
         param_name="OC",
     )
     return LawDriver(base=BaseDriver(transport=transport))
+
+
+_TOSSPLACE_CRED_REF = "cred://tossplace/access_token"
+_CODEF_CRED_REF = "cred://codef/access_token"
+
+
+def build_pos_sales_driver(source: str = "tossplace") -> object:
+    """POS/카드사 매출 드라이버 조립 — [Phase2 실POS] SalesSourcePort seam (§5.3).
+
+    source='tossplace'(Open API, GET) 또는 'codef'(카드 승인, POST). access_token(env)을
+    CredentialInjectingTransport가 credential_ref 해석 후 주입한다. 키 미설정이어도 객체는
+    생성되며(resolver None → secret 미주입), 실 fetch는 크레덴셜 부재로 fail-closed된다.
+    """
+    from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
+    from src.infrastructure.drivers.credential_transport import (
+        CredentialInjectingTransport,
+    )
+    from src.infrastructure.drivers.pos_sales import (
+        CodefCardSalesDriver,
+        TossPlaceSalesDriver,
+    )
+
+    if source == "tossplace":
+        key = os.environ.get("TOSSPLACE_ACCESS_TOKEN")
+        transport = CredentialInjectingTransport(
+            HttpxTransport(),
+            resolver=lambda ref: key if ref == _TOSSPLACE_CRED_REF else None,
+            arg_key="access_token",
+            param_name="access_token",
+        )
+        return TossPlaceSalesDriver(base=BaseDriver(transport=transport))
+    if source == "codef":
+        key = os.environ.get("CODEF_ACCESS_TOKEN")
+        transport = CredentialInjectingTransport(
+            HttpxTransport(),
+            resolver=lambda ref: key if ref == _CODEF_CRED_REF else None,
+            arg_key="access_token",
+            param_name="access_token",
+        )
+        return CodefCardSalesDriver(base=BaseDriver(transport=transport))
+    raise ValueError(f"알 수 없는 POS 매출 소스: {source!r} (tossplace|codef)")
+
+
+_NTS_CRED_REF = "cred://nts/serviceKey"
+
+
+def build_nts_business_driver() -> object:
+    """국세청 사업자등록 진위/상태 드라이버 조립 — [Phase2 실POS] (§9-11).
+
+    NTS_SERVICE_KEY(env)를 CredentialInjectingTransport가 serviceKey param에 주입한다. 키
+    미설정이어도 객체는 생성되며 실 조회는 fail-closed된다. host=api.odcloud.kr(POST+JSON).
+    """
+    from src.infrastructure.drivers.base import BaseDriver, HttpxTransport
+    from src.infrastructure.drivers.credential_transport import (
+        CredentialInjectingTransport,
+    )
+    from src.infrastructure.drivers.nts_business import NtsBusinessDriver
+
+    key = os.environ.get("NTS_SERVICE_KEY")
+    transport = CredentialInjectingTransport(
+        HttpxTransport(),
+        resolver=lambda ref: key if ref == _NTS_CRED_REF else None,
+        arg_key="serviceKey",
+        param_name="serviceKey",
+    )
+    return NtsBusinessDriver(base=BaseDriver(transport=transport))
 
 
 def ingest_bizinfo_grants(
@@ -566,11 +791,13 @@ def build_tick_runtime(
         from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
         from src.infrastructure.outbox.worker import OutboxService
         from src.infrastructure.persistence.tenant_scope import GucTenantScope
+        from src.infrastructure.runtime.tenant_quota import PostgresTenantRunQuota
         from src.infrastructure.runtime.tick import run_tick
 
         queue = PostgresRunQueue(app_factory)
         run_store = PostgresRunStateStore(app_factory)
         outbox = OutboxService(app_factory)
+        quota = PostgresTenantRunQuota(app_factory)
         tenant_ids = _list_tenant_ids(admin_factory)
         errors: list[str] = []
         if not tenant_ids:
@@ -582,24 +809,30 @@ def build_tick_runtime(
             )
         if not tenant_ids and prod:
             errors.append("__tenant_enumeration_empty__")
-        advanced, completed, dispatched, tenant_errors = _run_tenants(
-            tenant_ids,
-            lambda tid: run_tick(
+        quota_denied: list[str] = []
+
+        def _run_one(tid: str) -> Any:
+            report = run_tick(
                 queue=queue,
                 run_store=run_store,
                 outbox=outbox,
+                quota=quota,
                 driver=drive,
                 dispatcher=relay,
                 scope=GucTenantScope(tid),
                 worker_id=worker_id,
-            ),
-        )
+            )
+            quota_denied.extend(report.quota_denied)
+            return report
+
+        advanced, completed, dispatched, tenant_errors = _run_tenants(tenant_ids, _run_one)
         errors.extend(tenant_errors)
         return {
             "tenants": len(tenant_ids),
             "advanced": advanced,
             "completed": completed,
             "dispatched": dispatched,
+            "quota_denied": quota_denied,
             "errors": errors,
             "driver_kind": driver_kind,
             "model_configured": model_configured,
@@ -635,9 +868,7 @@ def build_model_gateway() -> object:
     model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
     primary = make_openai_provider(api_key=key, model=model)
     fallback_model = os.environ.get("OPENAI_FALLBACK_MODEL")
-    fallback = (
-        make_openai_provider(api_key=key, model=fallback_model) if fallback_model else None
-    )
+    fallback = make_openai_provider(api_key=key, model=fallback_model) if fallback_model else None
     embedding_model = os.environ.get("KP_EMBEDDING_MODEL", "text-embedding-3-small")
     embed_text = make_openai_embedder(api_key=key, model=embedding_model)
     return StaticModelGateway(
@@ -650,7 +881,9 @@ def _okf_embed_usage_sink(usage: Any) -> None:
     """search/upsert-time 임베딩 비용을 관측 로그로 표면화(감사 F-A: 死 rate 활성화·정직성)."""
     _log.debug(
         "okf embed usage: model=%s tokens=%s cost=%sKRW",
-        usage.get("model_name"), usage.get("input_tokens"), usage.get("estimated_cost_krw"),
+        usage.get("model_name"),
+        usage.get("input_tokens"),
+        usage.get("estimated_cost_krw"),
     )
 
 
@@ -731,17 +964,14 @@ def build_knowledge_retrieval(
     from src.domain.interfaces.ports import OKFPort
 
     adapter = (
-        okf_adapter if okf_adapter is not None
-        else build_okf_adapter(conn_factory=conn_factory)
+        okf_adapter if okf_adapter is not None else build_okf_adapter(conn_factory=conn_factory)
     )
     if adapter is None:
         return None
     return RetrieveKnowledgeUseCase(okf=cast(OKFPort, adapter))
 
 
-def build_knowledge_ingestion(
-    *, conn_factory: Callable[[], Any] | None = None
-) -> object | None:
+def build_knowledge_ingestion(*, conn_factory: Callable[[], Any] | None = None) -> object | None:
     """KnowledgeIngestionPort(인입 잡 큐) 조립 (PLAN_32 §2.1·§3).
 
     State Plane(storeos-db, RLS)의 okf_ingest_jobs에 인입 잡을 적재한다(enqueue). 실제 파싱·인입은
@@ -841,7 +1071,8 @@ def build_readiness_probe(
             deps.append(
                 DependencyStatus(
                     "checkpointer",
-                    _checkpointer_ready(dsn) if checkpointer_ready is None
+                    _checkpointer_ready(dsn)
+                    if checkpointer_ready is None
                     else checkpointer_ready(),
                 )
             )

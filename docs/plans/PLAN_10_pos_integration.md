@@ -1,7 +1,7 @@
 # 구현 계획 — PLAN_10 POS 연동 (WS-3)
 
 **Phase 2 · Operator OS** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·02
-**Status**: Planned · **SPEC**: §4.6·§13 · 리서치 v2.0 §10.2
+**Status**: Partial · mapper/fetch driver + local schema/guard tests GREEN · production webhook/downstream wiring and partner activation pending · **SPEC**: §4.6·§13 · 리서치 v2.0 §10.2
 
 > 토스플레이스 우선 매출 신호 수급. 페이히어 외부 API 없음·OKPOS 미출시 → 토스플레이스부터. POS 데이터가 INT-02 예측·EXE-02 발주·PEO-01 피크·MON-02 판매량을 활성화.
 
@@ -26,19 +26,19 @@
 ## 3. Phases
 ### Phase 1: adapter 인터페이스 & 정규화
 - RED: `test/unit/pos/test_tossplace_mapper.py` — 토스플레이스 주문/결제/상품 → `Sale` 정규화, raw 분리 저장, idempotent
-- GREEN: `src/infrastructure/drivers/pos/tossplace.py`, vendor adapter 추상
+- GREEN target: `src/infrastructure/drivers/pos_sales.py` fetch driver/mapper seam
 - Gate: 매퍼·멱등·raw/normalized 분리
 ### Phase 2: 인증 & 가맹점 권한동의
 - RED: `test/integration/test_pos_consent.py` — 앱 설치→가맹점 권한동의→데이터 접근, 미동의 시 0
-- GREEN: Access Key/Secret 관리, 가맹점 연동 플로우
+- GREEN target: Access Key/Secret 관리, 가맹점 연동 플로우
 - Gate: 권한동의 없는 매장 접근 차단, 시크릿 안전
 ### Phase 3: 웹훅 & 품질 score
 - RED: `test/integration/test_pos_webhook.py` — 실시간 이벤트 수신·서명검증·replay 방지, 품질 score 산정
-- GREEN: 웹훅 핸들러(outbox 연계), `ScorePosQuality`
+- GREEN target: 웹훅 핸들러(outbox 연계), `ScorePosQuality`
 - Gate: replay 방지·품질 score, score≥임계 시 예측 on 신호
 ### Phase 4: 다운스트림 활성화
 - RED: `test/integration/test_pos_downstream.py` — POS 신호 → INT-02·EXE-02·PEO-01·MON-02 입력 연계(품질 게이트)
-- GREEN: 신호 라우팅
+- GREEN target: 신호 라우팅
 - Gate: 품질 미달 시 자동 비활성, USER-INPUT fallback
 
 ## 4. Risk/Rollback
@@ -49,7 +49,7 @@
 | 웹훅 replay | 중 | 중 | 서명검증·idempotency |
 Rollback: POS 장애 시 USER-INPUT, 예측/발주 자동 비활성.
 
-## 5. Progress: P1~P4 0% · Overall 0%
+## 5. Progress: P1 driver/composition seam and local tests GREEN; P2~P4 partner auth, production webhook/API·worker, downstream routing and live smoke pending
 ## 6. Notes: pos_fetch stub→실구현 교체. 품질 score 게이트가 예측 신뢰성의 핵심(진단 §C-7).
 
 ---

@@ -102,7 +102,13 @@ def build_graph_checkpointer(
     conn = None
     try:
         # PostgresSaver 권장 커넥션 kwargs: autocommit + prepared statement 비활성 + dict_row.
-        conn = psycopg.connect(dsn, autocommit=True, prepare_threshold=None, row_factory=dict_row)
+        conn = psycopg.connect(
+            dsn,
+            autocommit=True,
+            connect_timeout=2,
+            prepare_threshold=None,
+            row_factory=dict_row,
+        )
         saver = PostgresSaver(conn)
         do_setup = _run_setup_default() if run_setup is None else run_setup
         if do_setup:

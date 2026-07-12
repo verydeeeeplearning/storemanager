@@ -40,9 +40,18 @@ _KNOWN_TOOL_CATEGORIES: dict[str, frozenset[str]] = {
     "propose_manual": frozenset({"propose"}),
     "propose_x": frozenset({"propose"}),
     "propose_schedule": frozenset({"propose"}),
+    "schedule_confirm": frozenset({"commit"}),
     "commit_grant": frozenset({"commit"}),
     "notify_send": frozenset({"notify"}),
     "notify_attendance": frozenset({"notify"}),
+    "notify_send_staff": frozenset({"notify"}),
+}
+_STORE_MANAGER_APPROVAL_TOOLS = {
+    "schedule_confirm",
+    "schedule_draft_generate",
+    "propose_schedule",
+    "notify_attendance",
+    "notify_send_staff",
 }
 
 
@@ -98,7 +107,9 @@ class StaticToolPolicyGateway:
         decision = ToolDecision(
             kind=kind,
             reason=f"{call.category}/{canonical_tier.value} authorized",
-            required_approval_role="tenant"
+            required_approval_role=(
+                "store_mgr" if call.tool_name in _STORE_MANAGER_APPROVAL_TOOLS else "tenant"
+            )
             if kind in ("STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL")
             else None,
             audit_ref=f"audit:{call.tool_call_id}",

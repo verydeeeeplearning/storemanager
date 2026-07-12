@@ -2,13 +2,13 @@
 
 PLAN: PLAN_02 Phase 5
 GREEN: InAppNotifyDriver — 정상 전달, 실패 시 failed 반환, opt-out 존중.
-Phase 2 stub(kakao/pos)은 NotImplementedError로 계약 경계만 유지.
+Phase 2 kakao stub은 NotImplementedError로 계약 경계만 유지. POS 매출 수집은 실 driver seam으로
+이관됨(pos_sales.py TossPlaceSalesDriver·CodefCardSalesDriver) — 여기 stub 아님.
 """
 import pytest
 from src.infrastructure.drivers.notify import (
     InAppNotifyDriver,
     kakao_alimtalk_send,
-    pos_fetch,
 )
 
 
@@ -38,8 +38,6 @@ def test_notify_send_fail_loud_and_opt_out_policy():
     assert not hasattr(failing, "fallback_queue")
 
 
-def test_phase2_stubs_raise_not_implemented():
+def test_phase2_kakao_stub_raises_not_implemented():
     with pytest.raises(NotImplementedError):
         kakao_alimtalk_send({"id": "u1"}, {"text": "x"}, "kakao")
-    with pytest.raises(NotImplementedError):
-        pos_fetch(store_id="s1")

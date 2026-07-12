@@ -117,6 +117,5 @@ def kakao_alimtalk_send(*_args: Any, **_kwargs: Any) -> DeliveryResult:
     raise NotImplementedError("Phase 2 — 카카오 알림톡(파트너 절차/채널 확정 후)")
 
 
-def pos_fetch(*_args: Any, **_kwargs: Any) -> Any:
-    """[Phase 2] POS(토스플레이스) 매출 수집 — 수수료/연동 절차 확정 후."""
-    raise NotImplementedError("Phase 2 — POS 연동(수수료/절차 확정 후)")
+# POS(토스플레이스·CODEF) 매출 수집은 src/infrastructure/drivers/pos_sales.py로 이관됨
+# (TossPlaceSalesDriver·CodefCardSalesDriver, SalesSourcePort seam, §5.3).

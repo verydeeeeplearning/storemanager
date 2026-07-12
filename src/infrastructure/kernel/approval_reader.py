@@ -7,16 +7,30 @@ GUC로 강제(테넌트 격리). 시크릿/외부 의존은 composition root에�
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 from collections.abc import Callable
 from typing import Any
+from uuid import UUID
 
 from psycopg import Connection
+from psycopg.rows import dict_row
 
 from src.domain.entities.core import Actor
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.run_state import RunStatus
 
 ConnFactory = Callable[[], Connection]
+ApprovalGuard = Callable[[Any, dict[str, Any]], None]
+
+
+class ApprovalNotFound(LookupError):
+    """The namespaced approval item does not exist in the caller tenant."""
+
+
+class ApprovalStateConflict(RuntimeError):
+    """The preview or pending state changed before the decision CAS."""
 
 
 def _status_to_resume(status: str | None) -> str | None:
@@ -37,19 +51,19 @@ class PostgresApprovalDecisionReader:
     def decision_for_run(self, run_id: str, scope: Any) -> str | None:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
-            with conn.cursor() as cur:
+            with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT status FROM approval_requests WHERE run_id = %s "
                     "ORDER BY created_at DESC LIMIT 1",
                     (run_id,),
                 )
                 row = cur.fetchone()
-        return _status_to_resume(row[0] if row else None)
+        return _status_to_resume(row["status"] if row else None)
 
 
 # action_risk_tier CHECK는 R2~R4만 허용 — 승인이 필요한 write는 R2 이상. 미달은 R2로 클램프.
 _APPROVAL_TIERS = {"R2", "R3", "R4"}
-_APPROVER_ROLES = {Role.PLATFORM.value, Role.TENANT.value}
+_APPROVER_ROLES = {Role.PLATFORM.value, Role.TENANT.value, Role.STORE_MGR.value}
 
 
 def _approver_role(approver: Actor) -> str:
@@ -59,11 +73,17 @@ def _approver_role(approver: Actor) -> str:
     return role
 
 
+def _satisfied_approval_roles(approver: Actor) -> frozenset[str]:
+    """Derive role hierarchy from the trusted Actor; callers cannot elevate it."""
+
+    role = _approver_role(approver)
+    if role in {Role.PLATFORM.value, Role.TENANT.value}:
+        return frozenset({"tenant", "store_mgr"})
+    return frozenset({"store_mgr"})
+
+
 def _validate_approver_scope(approver: Actor, scope: Any) -> None:
-    if (
-        str(approver.role) != Role.PLATFORM.value
-        and str(approver.tenant_id) != scope.tenant_id
-    ):
+    if str(approver.role) != Role.PLATFORM.value and str(approver.tenant_id) != scope.tenant_id:
         raise PermissionError("approver tenant does not match approval scope")
 
 
@@ -84,31 +104,129 @@ class PostgresApprovalStager:
             tier = "R2"
         target_kind = intent.get("tool_name") or "capability_action"
         idem = f"approve:{run_id}"
+        preview_ref = intent.get("preview_ref") or ""
+        payload_ref = intent.get("payload_ref") or f"act:{run_id}"
+        outbox_idempotency_key = intent.get("outbox_idempotency_key") or f"act:{run_id}"
+        outbox_job_type = intent.get("job_type") or "capability_act"
+        if not preview_ref or not payload_ref or not outbox_idempotency_key or not outbox_job_type:
+            raise ValueError("approval requires immutable preview and outbox payload bindings")
+        payload_hash = hashlib.sha256(payload_ref.encode()).hexdigest()
+        required_role = intent.get("required_approval_role", "tenant")
+        if required_role not in {"tenant", "store_mgr"}:
+            raise ValueError("unsupported required approval role")
+        preview = json.dumps(
+            {
+                "run_id": run_id,
+                "tool_name": target_kind,
+                "category": intent.get("category", ""),
+                "tier": tier,
+                "preview_ref": preview_ref,
+                "payload_ref": payload_ref,
+                "payload_hash": payload_hash,
+                "outbox_job_type": outbox_job_type,
+                "outbox_idempotency_key": outbox_idempotency_key,
+                "store_id": intent.get("store_id", "") or None,
+                "required_approval_role": required_role,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        preview_hash = hashlib.sha256(preview.encode()).hexdigest()
+        action_hash = hashlib.sha256(
+            f"{target_kind}\0{intent.get('idempotency_key', idem)}\0{payload_hash}\0"
+            f"{outbox_idempotency_key}".encode()
+        ).hexdigest()
+        requester = intent.get("requester_actor_id", "")
+        auth_type = intent.get("auth_type", "")
+        caller_actor_id = intent.get("caller_actor_id", "")
+        if auth_type not in {"platform_service_account", "on_behalf_of"}:
+            raise ValueError("approval requester auth_type is required")
+        if auth_type == "on_behalf_of" and not caller_actor_id:
+            raise ValueError("on_behalf_of approval requires caller_actor_id")
+        try:
+            requester = str(UUID(requester))
+            tool_call_id = str(UUID(intent.get("tool_call_id", "")))
+        except ValueError as exc:
+            raise ValueError("approval requester and tool_call_id must be UUIDs") from exc
+        raw_store_id = intent.get("store_id", "")
+        try:
+            store_id = str(UUID(raw_store_id)) if raw_store_id else None
+        except ValueError as exc:
+            raise ValueError("approval store_id must be a UUID") from exc
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
-            with conn.cursor() as cur:
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute("SELECT store_id FROM graph_runs WHERE run_id=%s", (run_id,))
+                graph_run = cur.fetchone()
+                if graph_run is None:
+                    raise ApprovalNotFound("approval run not found")
+                graph_store_id = (
+                    str(graph_run["store_id"]) if graph_run["store_id"] is not None else None
+                )
+                if graph_store_id != store_id:
+                    raise ApprovalStateConflict("approval store does not match its durable run")
                 cur.execute(
-                    "INSERT INTO approval_requests(id, tenant_id, run_id, tool_call_id, "
+                    "INSERT INTO approval_requests(id, tenant_id, store_id, run_id, tool_call_id, "
                     "requester_actor_id, required_role, action_risk_tier, target_kind, target_id, "
-                    "action_hash, preview_hash, idempotency_key, status) VALUES "
-                    "(gen_random_uuid(), %(t)s, %(r)s, gen_random_uuid(), gen_random_uuid(), "
-                    "'tenant', %(tier)s, %(tk)s, %(tid)s, %(ah)s, %(ph)s, %(idem)s, 'pending') "
-                    "ON CONFLICT (tenant_id, idempotency_key) "
-                    "DO UPDATE SET run_id = EXCLUDED.run_id RETURNING id",
+                    "action_hash, preview_hash, preview_ref, payload_ref, payload_hash, "
+                    "outbox_job_type, outbox_idempotency_key, idempotency_key, status) VALUES "
+                    "(gen_random_uuid(), %(t)s, %(store_id)s, %(r)s, "
+                    "%(tool_call_id)s, %(requester)s, "
+                    "%(required_role)s, %(tier)s, %(tk)s, %(tid)s, %(ah)s, %(ph)s, "
+                    "%(preview_ref)s, "
+                    "%(payload_ref)s, %(payload_hash)s, %(outbox_job_type)s, "
+                    "%(outbox_idempotency_key)s, %(idem)s, "
+                    "'pending') "
+                    "ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING *",
                     {
                         "t": scope.tenant_id,
+                        "store_id": store_id,
                         "r": run_id,
                         "tier": tier,
+                        "requester": requester,
+                        "tool_call_id": tool_call_id,
+                        "required_role": required_role,
                         "tk": target_kind,
                         "tid": run_id,  # target_id(text) — run_id 파라미터(uuid)와 타입 분리
-                        "ah": f"action:{run_id}",
-                        "ph": f"preview:{run_id}",
+                        "ah": action_hash,
+                        "ph": preview_hash,
+                        "preview_ref": preview_ref,
+                        "payload_ref": payload_ref,
+                        "payload_hash": payload_hash,
+                        "outbox_job_type": outbox_job_type,
+                        "outbox_idempotency_key": outbox_idempotency_key,
                         "idem": idem,
                     },
                 )
                 row = cur.fetchone()
+                if row is None:
+                    cur.execute(
+                        "SELECT * FROM approval_requests WHERE tenant_id=%s AND idempotency_key=%s",
+                        (scope.tenant_id, idem),
+                    )
+                    row = cur.fetchone()
                 assert row is not None
-                return str(row[0])
+                if (
+                    str(row["run_id"]) != run_id
+                    or (str(row["store_id"]) if row["store_id"] is not None else None) != store_id
+                    or str(row["tool_call_id"]) != tool_call_id
+                    or str(row["requester_actor_id"]) != requester
+                    or row["required_role"] != required_role
+                    or row["action_risk_tier"] != tier
+                    or row["target_kind"] != target_kind
+                    or row["target_id"] != run_id
+                    or row["action_hash"] != action_hash
+                    or row["preview_hash"] != preview_hash
+                    or row["preview_ref"] != preview_ref
+                    or row["payload_ref"] != payload_ref
+                    or row["payload_hash"] != payload_hash
+                    or row["outbox_job_type"] != outbox_job_type
+                    or row["outbox_idempotency_key"] != outbox_idempotency_key
+                ):
+                    raise ApprovalStateConflict(
+                        "approval idempotency replay changed its immutable envelope"
+                    )
+                return str(row["id"])
 
 
 class PostgresApprovalProcessor:
@@ -125,7 +243,15 @@ class PostgresApprovalProcessor:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
 
-    def approve(self, approval_request_id: str, scope: Any, *, approver: Actor) -> None:
+    def approve(
+        self,
+        approval_request_id: str,
+        scope: Any,
+        *,
+        approver: Actor,
+        expected_preview_hash: str | None = None,
+        approval_guard: ApprovalGuard | None = None,
+    ) -> None:
         self._decide(
             approval_request_id,
             scope,
@@ -133,9 +259,19 @@ class PostgresApprovalProcessor:
             RunStatus.RESUMING.value,
             None,
             approver,
+            expected_preview_hash,
+            approval_guard,
         )
 
-    def reject(self, approval_request_id: str, scope: Any, *, approver: Actor) -> None:
+    def reject(
+        self,
+        approval_request_id: str,
+        scope: Any,
+        *,
+        approver: Actor,
+        expected_preview_hash: str | None = None,
+        approval_guard: ApprovalGuard | None = None,
+    ) -> None:
         self._decide(
             approval_request_id,
             scope,
@@ -143,6 +279,8 @@ class PostgresApprovalProcessor:
             RunStatus.APPROVAL_REJECTED.value,
             "approval_rejected",
             approver,
+            expected_preview_hash,
+            approval_guard,
         )
 
     def _decide(
@@ -153,22 +291,109 @@ class PostgresApprovalProcessor:
         run_status: str,
         termination: str | None,
         approver: Actor,
+        expected_preview_hash: str | None,
+        approval_guard: ApprovalGuard | None,
     ) -> None:
         _validate_approver_scope(approver, scope)
-        role = _approver_role(approver)
+        roles = _satisfied_approval_roles(approver)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
-            with conn.cursor() as cur:
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status, requester_actor_id, required_role, run_id, "
+                    "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
+                    "outbox_idempotency_key, store_id "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                approval = cur.fetchone()
+                if approval is None:
+                    raise ApprovalNotFound("approval request not found")
+                if approval_guard is not None:
+                    approval_guard(cur, approval)
+                if str(approval["requester_actor_id"]) == approver.id:
+                    raise PermissionError("requester cannot approve their own run")
+                if approval["required_role"] not in roles:
+                    raise PermissionError("approval decision denied")
+                if expected_preview_hash is not None and not hmac.compare_digest(
+                    approval["preview_hash"], expected_preview_hash
+                ):
+                    raise ApprovalStateConflict("approval preview hash mismatch")
+                if approval["status"] != "pending":
+                    raise ApprovalStateConflict("approval request is no longer pending")
+                payload_ref = approval["payload_ref"]
+                payload_hash = approval["payload_hash"]
+                job_type = approval["outbox_job_type"]
+                idempotency_key = approval["outbox_idempotency_key"]
+                if not all(
+                    isinstance(value, str) and value
+                    for value in (
+                        approval["preview_ref"],
+                        payload_ref,
+                        payload_hash,
+                        job_type,
+                        idempotency_key,
+                    )
+                ):
+                    raise ApprovalStateConflict("approval is missing immutable outbox bindings")
+                if not hmac.compare_digest(
+                    payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                ):
+                    raise ApprovalStateConflict("approval payload hash mismatch")
+                cur.execute(
+                    "SELECT status, store_id FROM graph_runs WHERE run_id=%s FOR UPDATE",
+                    (approval["run_id"],),
+                )
+                graph_run = cur.fetchone()
+                if graph_run is None:
+                    raise ApprovalStateConflict("approval run is missing")
+                approval_store_id = (
+                    str(approval["store_id"]) if approval["store_id"] is not None else None
+                )
+                graph_store_id = (
+                    str(graph_run["store_id"]) if graph_run["store_id"] is not None else None
+                )
+                if graph_store_id != approval_store_id:
+                    raise ApprovalStateConflict("approval store differs from its durable run")
+                if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
+                    raise ApprovalStateConflict("approval decision requires a waiting_approval run")
                 cur.execute(
                     "UPDATE approval_requests SET status = %s, decided_at = now(), "
-                    "decided_by = %s WHERE id = %s AND status = 'pending' "
-                    "AND required_role = %s RETURNING run_id",
-                    (approval_status, approver.id, approval_request_id, role),
+                    "decided_by = %s WHERE id = %s AND status = 'pending'",
+                    (approval_status, approver.id, approval_request_id),
                 )
-                row = cur.fetchone()
-                if row is None:
-                    raise PermissionError("approval decision denied or no pending request")
-                run_id = row[0]
+                if cur.rowcount != 1:
+                    raise ApprovalStateConflict("approval decision lost its CAS race")
+                run_id = approval["run_id"]
+                if approval_status == "approved":
+                    cur.execute(
+                        "INSERT INTO outbox(id, tenant_id, approval_request_id, idempotency_key, "
+                        "job_type, payload_ref, status) "
+                        "VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, 'pending') "
+                        "ON CONFLICT (approval_request_id) DO NOTHING RETURNING id, "
+                        "idempotency_key, job_type, payload_ref",
+                        (
+                            scope.tenant_id,
+                            approval_request_id,
+                            idempotency_key,
+                            job_type,
+                            payload_ref,
+                        ),
+                    )
+                    outbox = cur.fetchone()
+                    if outbox is None:
+                        cur.execute(
+                            "SELECT id, idempotency_key, job_type, payload_ref "
+                            "FROM outbox WHERE approval_request_id=%s FOR UPDATE",
+                            (approval_request_id,),
+                        )
+                        outbox = cur.fetchone()
+                    if outbox is None or (
+                        outbox["idempotency_key"],
+                        outbox["job_type"],
+                        outbox["payload_ref"],
+                    ) != (idempotency_key, job_type, payload_ref):
+                        raise ApprovalStateConflict("approval-linked outbox binding conflict")
                 cur.execute(
                     "UPDATE graph_runs SET status = %s, "
                     "termination_reason = COALESCE(%s, termination_reason), "
@@ -178,4 +403,4 @@ class PostgresApprovalProcessor:
                     (run_status, termination, run_id, RunStatus.WAITING_APPROVAL.value),
                 )
                 if cur.rowcount != 1:
-                    raise RuntimeError("approval decision requires a waiting_approval run")
+                    raise ApprovalStateConflict("approval decision requires a waiting_approval run")

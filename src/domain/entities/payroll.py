@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import date
 from enum import StrEnum
 
 from ..errors import InvalidValue
@@ -36,12 +37,17 @@ class PayrollInput:
     rate_set_ref: str  # 적용 LaborRateSet 버전(effective_from) — 재현성
     worked_shifts: tuple[Shift, ...] = ()
     ledger: AttendanceLedger | None = None
+    # 상시근로자 수 — 5인 미만 가산(연장·야간·휴일) 면제 판정(근로기준법 제11조).
+    # None=미상: 계산 서비스가 추정하지 않고 fail-closed(InsufficientInputError) 한다.
+    regular_headcount: int | None = None
 
     def __post_init__(self) -> None:
         if self.hourly_wage <= 0:
             raise InvalidValue(f"시급은 양수여야 함: {self.hourly_wage}")
         if not self.rate_set_ref.strip():
             raise InvalidValue("rate_set_ref(법정값 버전) 필수 — 재현성")
+        if self.regular_headcount is not None and self.regular_headcount < 0:
+            raise InvalidValue(f"상시근로자 수 음수 불가: {self.regular_headcount}")
 
 
 @dataclass(frozen=True)
@@ -61,9 +67,7 @@ class Payslip:
             raise InvalidValue("급여 음수 불가")
         expected_net = self.gross - sum(self.deductions.values())
         if self.net != expected_net:
-            raise InvalidValue(
-                f"net 불일치: net={self.net} != gross-공제={expected_net}"
-            )
+            raise InvalidValue(f"net 불일치: net={self.net} != gross-공제={expected_net}")
 
 
 @dataclass(frozen=True)
@@ -78,9 +82,49 @@ class LaborFilingDraft:
         if not self.kind.strip():
             raise InvalidValue("신고서 종류(kind) 필수")
         if self.status != "draft":
-            raise InvalidValue(
-                f"LaborFilingDraft는 draft만 허용(자동제출 금지): {self.status}"
-            )
+            raise InvalidValue(f"LaborFilingDraft는 draft만 허용(자동제출 금지): {self.status}")
+
+
+@dataclass(frozen=True)
+class EmploymentTenure:
+    """자격 판정 입력 — 계속근로기간·주 소정근로시간·출근율 (근로기준법 §60/퇴직급여법 §4).
+
+    hire_date=입사일, reference_date=판정 기준일, weekly_contracted_hours=4주평균 1주 소정근로,
+    attendance_rate=연 출근율(0~1). attendance_rate=None은 미상 — 자격 판정을 추정하지 않고
+    서비스가 fail-closed 한다(InsufficientInputError). naive date 주입(now() 금지).
+    """
+
+    hire_date: date
+    reference_date: date
+    weekly_contracted_hours: float
+    attendance_rate: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.reference_date < self.hire_date:
+            raise InvalidValue("판정 기준일이 입사일 이전")
+        if self.weekly_contracted_hours < 0:
+            raise InvalidValue(f"주 소정근로 음수 불가: {self.weekly_contracted_hours}")
+        if self.attendance_rate is not None and not (0.0 <= self.attendance_rate <= 1.0):
+            raise InvalidValue(f"출근율은 0~1: {self.attendance_rate}")
+
+    @property
+    def service_days(self) -> int:
+        """계속근로 일수(기준일 - 입사일)."""
+        return (self.reference_date - self.hire_date).days
+
+
+@dataclass(frozen=True)
+class EligibilityDetermination:
+    """연차·퇴직금 자격 판정 결과(결정론 산출). rule_ref 면책. AI는 판정만, 확정/제출은 위임.
+
+    입력 부족 시 이 값을 '자격없음'으로 만들지 않는다 — 서비스가 InsufficientInputError로
+    fail-closed 하므로, 이 값은 판정이 확정된 경우에만 생성된다.
+    """
+
+    annual_leave_eligible: bool
+    severance_eligible: bool
+    reasons: tuple[str, ...]
+    rule_ref: str
 
 
 @dataclass(frozen=True)

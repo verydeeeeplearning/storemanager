@@ -15,13 +15,38 @@ services:
     container_name: storeos-api
     environment:
       APP_ENV: dev
+      DATABASE_URL: postgresql://app:app@storeos-db:5432/storeos
+      STOREOS_APP_DSN: postgresql://app:app@storeos-db:5432/storeos
+      STOREOS_ADMIN_DSN: postgresql://postgres:postgres@storeos-db:5432/storeos
     env_file:
       - path: ../../.env.local       # 시크릿/연결값. 없으면 무시(기본값으로 기동)
         required: false
     ports:
       - "8080:8080"
     depends_on:
+      storeos-migrate:
+        condition: service_completed_successfully
+      storeos-db:
+        condition: service_healthy
       kp-db:
+        condition: service_healthy
+
+  # Fresh volumes receive every state-plane migration once. The runner has an
+  # advisory lock + checksum ledger, so restarting compose only skips them.
+  storeos-migrate:
+    build:
+      context: ../..
+      dockerfile: deploy/api/Dockerfile
+    image: storeos/api:dev
+    container_name: storeos-migrate
+    environment:
+      APP_ENV: dev
+      STOREOS_LOCAL_MIGRATIONS: "1"
+      STOREOS_MIGRATION_DSN: postgresql://postgres:postgres@storeos-db:5432/storeos
+    command: ["python", "scripts/migrate_storeos.py"]
+    restart: "no"
+    depends_on:
+      storeos-db:
         condition: service_healthy
 
   # 운영 State Plane DB (PLAN_01 Phase 2 — Postgres RLS). conftest가 마이그레이션을 직접 적용한다.

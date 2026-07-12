@@ -1,7 +1,7 @@
 # 구현 계획 — PLAN_14 GRO-03 단골 캠페인
 
 **Phase 2 capability** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·09(카카오)
-**Status**: Planned · **SPEC**: §10.4 · 리서치 v2.0 §3(GRO-03)
+**Status**: Contract GREEN · segmentation/campaign guards unit-tested · customer persistence/API and Kakao sender wiring pending · **SPEC**: §10.4 · 리서치 v2.0 §3(GRO-03)
 
 > 단골 카카오 친구톡 캠페인(L3 자동 + 사후검토). 발송채널=카카오 친구톡(WS-2/PLAN_09 후), 고객 데이터 **수집 동의 필수**(개인정보보호법).
 
@@ -24,11 +24,11 @@
 ## 3. Phases
 ### Phase 1: 고객 동의 & 세그먼트
 - RED: `test/integration/test_customer_consent.py` — 동의 없는 고객 캠페인 제외, opt-out 즉시 반영, PII 분류 적용
-- GREEN: `Customer`(동의), `BuildSegment`
+- GREEN target: `Customer`(동의), `BuildSegment`
 - Gate: 동의·opt-out·PII 정책(PLAN_06) 통과
 ### Phase 2: 캠페인 발송 (L3 + 사후검토)
 - RED: `test/integration/test_campaign.py` — 친구톡 발송(심사 템플릿), L3 자동+사후검토, 야간발송 금지(guardrail), 빈도 cap
-- GREEN: `crm_campaign`+친구톡, autonomy L3
+- GREEN target: `crm_campaign`+친구톡, autonomy L3
 - Gate: guardrail(야간·빈도·kill switch, PLAN_06) 적용
 
 ## 4. Risk/Rollback
@@ -39,7 +39,7 @@
 | 과발송 평판 | 중 | 중 | 빈도 cap·야간금지·사후검토 |
 Rollback: 자동 발송 비활성 → 사람 승인 후 발송.
 
-## 5. Progress: P1~P2 0% · Overall 0%
+## 5. Progress: pure domain/use-case functions GREEN; P1~P2 customer data pipeline, production API/composition and Kakao transport/activation pending
 ## 6. Notes: 고객 PII가 민감 — PLAN_06 Data Classification 강결합.
 
 ---

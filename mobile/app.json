@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "내 가게 매니저",
+    "slug": "store-os",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "storeos",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router"],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "kr.storeos.manager" },
+    "android": { "package": "kr.storeos.manager", "adaptiveIcon": { "backgroundColor": "#202426" } },
+    "experiments": { "typedRoutes": true }
+  }
+}

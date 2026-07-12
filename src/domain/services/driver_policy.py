@@ -16,6 +16,8 @@ from src.domain.interfaces.ports import PolicySnapshot
 _SENSITIVE_ARG_KEYS = frozenset({
     "service_key", "servicekey", "crtfc_key", "crtfckey", "authorization",
     "api_key", "apikey", "secret", "password", "token", "oc",
+    # POS/카드사 연동(§5.3) — 토스플레이스·CODEF·per-POS 크레덴셜 raw 유입 차단.
+    "client_id", "client_secret", "access_token", "pos_api_key",
 })
 # credential 핸들 접두사 — 실제 secret이 아니라 resolver가 푸는 참조.
 _CREDENTIAL_REF_PREFIX = "cred://"

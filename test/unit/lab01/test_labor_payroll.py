@@ -1,7 +1,10 @@
+from dataclasses import replace
 from datetime import datetime
 
+import pytest
 from src.domain.entities.payroll import PayItem, PayrollInput
 from src.domain.entities.shift import Shift
+from src.domain.errors import InsufficientInputError
 from src.domain.services.labor_payroll import (
     LaborRateSet,
     compute_payslip,
@@ -13,6 +16,8 @@ RATES = LaborRateSet(
     pension_rate=0.05,
     health_rate=0.03,
     employment_rate=0.01,
+    long_term_care_rate=0.005,  # ⚠️DRAFT — 노무사 사인오프 게이트(lab01_calc_accuracy)
+    minimum_wage_hourly=9000,  # ⚠️DRAFT — 테스트 시급(10000) 미만이라 하한 무영향
 )
 
 
@@ -26,13 +31,14 @@ def _shift(day: int, sh: int, eh: int, *, break_min: int = 0) -> Shift:
     )
 
 
-def _input(*shifts: Shift, wage: int = 10000) -> PayrollInput:
+def _input(*shifts: Shift, wage: int = 10000, headcount: int = 5) -> PayrollInput:
     return PayrollInput(
         staff_id="staff-1",
         month="2026-06",
         hourly_wage=wage,
         rate_set_ref=RATES.effective_from,
         worked_shifts=tuple(shifts),
+        regular_headcount=headcount,
     )
 
 
@@ -70,7 +76,26 @@ def test_deductions_and_net_consistent():
     assert slip.deductions["pension"] == 4000  # 80000*0.05
     assert slip.deductions["health"] == 2400
     assert slip.deductions["employment"] == 800
-    assert slip.net == 80000 - 7200
+    assert slip.deductions["long_term_care"] == 400  # 80000*0.005
+    assert slip.net == 80000 - (4000 + 2400 + 800 + 400)
+
+
+def test_minimum_wage_floor_lifts_below_minimum():
+    rates = replace(RATES, minimum_wage_hourly=12000)  # 시급 10000 < 하한 12000
+    slip = compute_payslip(_input(_shift(25, 10, 18)), rates)  # 8h
+    assert slip.items[PayItem.BASE] == 96000  # 8h * 12000(하한 적용)
+
+
+def test_missing_long_term_care_rate_fails_closed():
+    rates = replace(RATES, long_term_care_rate=None)
+    with pytest.raises(InsufficientInputError):
+        compute_payslip(_input(_shift(25, 10, 18)), rates)
+
+
+def test_missing_minimum_wage_fails_closed():
+    rates = replace(RATES, minimum_wage_hourly=None)
+    with pytest.raises(InsufficientInputError):
+        compute_payslip(_input(_shift(25, 10, 18)), rates)
 
 
 def test_rate_set_version_recorded_in_rule_ref():

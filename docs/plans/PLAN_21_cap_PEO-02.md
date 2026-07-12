@@ -3,7 +3,9 @@
 > **Superseded historical plan.** PEO-02 current authority is `PLAN_35` attendance; labor/payroll scope moved to LAB-01 `PLAN_36`. Do not use this file as active backlog.
 
 **Phase 2 capability** · **상위**: [PLAN_07_phase2.md](./PLAN_07_phase2.md) · **종속**: PLAN_01·05
-**Status**: Planned · **SPEC**: §8.3 · 리서치 v2.0 §10.3 · MutabilityTier T0 룰엔진
+**Status**: Superseded by PLAN_35/36 · **SPEC**: §8.3 · 리서치 v2.0 §10.3 · MutabilityTier T0 룰엔진
+
+> 아래 RED/GREEN·progress는 폐기 전 역사적 목표이며 현재 구현 상태로 집계하지 않는다.
 
 > 확정 Shift → 주휴·연장·야간 수당 + 4대보험 **결정적 계산**. **룰엔진 2-레이어**(코드+요율테이블 / 법제처 근거). **L4 영구 금지**(오계산=법적 책임).
 > **회의 반영(2026-06-17) — 합의 아키텍처(세무와 대칭)**: 노무도 **AI 앞단 처리 → 노무사 뒷단 검수·도장(승인)**. 에이전트는 "계산기"가 아니라 **앞단 업무(intake·자료 정리·결정적 계산·초안·검수 패키지 구성)의 수행 주체**다. 단순 수당·4대보험은 룰엔진(결정적)으로 닫히고, **근로계약·징계·복잡 4대보험 등 고위험 노무 판단은 앞단(자료 정리·초안·체크리스트)만 구성해 노무사 HITL로 핸드오프**한다(검수·도장은 노무사 전담). SPEC §8.3·§16.6.

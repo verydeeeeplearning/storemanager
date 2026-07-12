@@ -152,6 +152,11 @@ Rollback: 매칭 자동화 비활성 → 공고 목록 표시만, 수동 매칭.
 - **T3 구조적 차단**: ApplicationStatus에 submitted/qualified/confirmed 부재 + use case에 submit/confirm callable 부재(보안 침투 `test_no_auto_submit`).
 - **연기(비-blocking)**: 실 Bizinfo/K-Startup credential 해석 + crawl 파서 + cron 트리거 + 전역행 service-role 쓰기 배선 = composition root(경계는 seam으로 검증). subagent/VFS reduce(T3-F7)는 PLAN_27 Tasks 6-7 시점.
 
+### Phase 6: 직원수→고용지원금 매칭 축 (✅ 구현 2026-07-11)
+- **구현 GREEN**: `TenantProfile.employee_count`(int|None=None, None=미입력 fail-closed 신호) + `Grant.min/max_employee_count`(둘 다 None=제한없음) 하위호환 default. `grant_match.is_eligible`에 직원수 4번째 축 — 공고가 직원수 요건 보유 시 employee_count None→배제(fail-closed), 값 있으면 [min,max] 경계포함 판정. 제한없는 공고는 기존 3축(업종·지역·매출) 보존. `match_grants` 자동반영.
+- **RED→GREEN 테스트**: `test/unit/domain/test_grant_match_headcount.py`(구간 내/외·None fail-closed·무제한 회귀)·`test/unit/domain/test_grant_entity_shape.py`. 기존 209 suite 무파손.
+- **후속(실효 배선)**: ① 공고 실제 min/max_employee_count = 기업마당 인입 파서에서 직원수 요건 추출 배선 필요(현재 인입측 None 투영). ② `TenantProfile.employee_count` 실입력 = 온보딩 직원수 구간/PEO 데이터에서 profile 하이드레이션 주입(현재 매칭 소비측만 준비). 온보딩 구간은 "5인 경계 걸침 금지" 원칙(2026-07-10 결정).
+
 ## 7. Notes
 - MVP 1순위 — 기업마당 공개 API로 외부 의존이 "공개 데이터"뿐.
 - 가치 메시지는 "탐색·매칭·초안·알림까지"로 정직하게 한정(진단 §C-4).

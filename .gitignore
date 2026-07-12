@@ -18,6 +18,9 @@ Thumbs.db
 
 # Node / Playwright (웹 E2E 하네스)
 node_modules/
+**/.next/
+**/.expo/
+*.tsbuildinfo
 /test-results/
 /playwright-report/
 /blob-report/

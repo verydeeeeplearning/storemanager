@@ -5,7 +5,7 @@ DB 미가용 시 graceful skip. PLAN_36 LAB-01 영속 계층. ⚠️ 파일럿 �
 """
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from uuid import uuid4
 
 import pytest
@@ -27,8 +27,15 @@ def _seed(pg_admin):
     # 전역 법정값(tenant_id NULL) 적재 — 사람 승인분을 RULE-DATA로 시뮬레이션.
     pg_admin.execute(
         "INSERT INTO labor_rate_set(id, tenant_id, effective_from, pension_rate, "
-        "health_rate, employment_rate) VALUES (%s, NULL, %s, 0.05, 0.03, 0.01)",
+        "health_rate, employment_rate, long_term_care_rate, minimum_wage_hourly) "
+        "VALUES (%s, NULL, %s, 0.05, 0.03, 0.01, 0.005, 9000)",
         (str(uuid4()), _EFF),
+    )
+    # 전역 휴일 캘린더 — run_payroll이 로드(미적재 시 fail-closed). 계산 대상 6월엔 공휴일 없음.
+    pg_admin.execute(
+        "INSERT INTO holiday_calendar(id, tenant_id, calendar_date, kind) "
+        "VALUES (%s, NULL, %s, 'laborers_day')",
+        (str(uuid4()), date(2026, 5, 1)),
     )
 
 
@@ -49,6 +56,7 @@ def _input() -> PayrollInput:
         hourly_wage=10000,
         rate_set_ref=_EFF,
         worked_shifts=(_shift(10, 18),),
+        regular_headcount=5,
     )
 
 
@@ -79,7 +87,8 @@ def test_run_payroll_computes_and_persists_on_real_pg(_seed, pg_repo, scope_a):
     slip = run_payroll(inp=_input(), repo=pg_repo, scope=scope_a)
     assert slip.items[PayItem.BASE] == 80000
     assert slip.gross == 80000
-    assert slip.net == 80000 - (4000 + 2400 + 800)  # pension/health/employment
+    # pension/health/employment/long_term_care (0.05/0.03/0.01/0.005 × 80000)
+    assert slip.net == 80000 - (4000 + 2400 + 800 + 400)
 
     # 영속 확인 — payslips 행 1건, JSON 라운드트립.
     rows = pg_repo.query("payslips", {"staff_id": "staff-1"}, scope_a)

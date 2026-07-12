@@ -79,9 +79,9 @@ def submit_work_session(
     scope: TenantScope,
     grace_minutes: int = DEFAULT_GRACE_MINUTES,
 ) -> AttendanceRecord:
-    """근무 세션 영속 → 결정론 분류 → 근태 기록 영속. 분류 결과 반환(점주 알림 입력)."""
-    repo.insert("work_sessions", _session_row(session, scope.tenant_id), scope)
+    """결정론 분류 → 근무 세션·근태 기록 영속. 분류 결과 반환(점주 알림 입력)."""
     record = classify(session, grace_minutes=grace_minutes)
+    repo.insert("work_sessions", _session_row(session, scope.tenant_id), scope)
     repo.insert(
         "attendance_records",
         _record_row(record, store_id=session.store_id, tenant_id=scope.tenant_id),
@@ -91,10 +91,18 @@ def submit_work_session(
 
 
 def load_attendance_ledger(
-    *, staff_id: str, month: str, repo: StateRepository, scope: TenantScope
+    *,
+    staff_id: str,
+    month: str,
+    repo: StateRepository,
+    scope: TenantScope,
+    store_id: str | None = None,
 ) -> AttendanceLedger:
     """월 출퇴근 기록부 집계(노무사 친화, LAB-01 입력원)."""
-    rows = repo.query("attendance_records", {"staff_id": staff_id}, scope)
+    filters: Row = {"staff_id": staff_id}
+    if store_id is not None:
+        filters["store_id"] = store_id
+    rows = repo.query("attendance_records", filters, scope)
     records = [_row_to_record(r) for r in rows if _in_month(r["work_date"], month)]
     return build_ledger(records, month)
 

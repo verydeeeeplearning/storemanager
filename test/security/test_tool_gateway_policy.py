@@ -63,6 +63,17 @@ def test_notify_r3_requires_approval_outbox():
     assert decision.required_approval_role == "tenant"
 
 
+@pytest.mark.parametrize("tool_name", ["schedule_confirm", "notify_send_staff"])
+def test_store_scoped_execution_requires_store_manager_approval(tool_name: str):
+    gw = StaticToolPolicyGateway()
+    category = "commit" if tool_name == "schedule_confirm" else "notify"
+    policy = make_policy(allowed_tools={tool_name: "R3"})
+    call = make_tool_call(tool_name, category=category, tier=ActionRiskTier.R3)
+    decision = gw.authorize(call, policy)
+    assert decision.kind == "ENQUEUE_OUTBOX_AFTER_APPROVAL"
+    assert decision.required_approval_role == "store_mgr"
+
+
 def test_gateway_records_result_for_read_tool():
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={"state_query": "R0"})

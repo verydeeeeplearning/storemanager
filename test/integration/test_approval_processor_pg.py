@@ -29,7 +29,18 @@ def _park(pg_admin, conn_factory, scope, run_id):
         (run_id, DB_TENANT_A),
     )
     return PostgresApprovalStager(conn_factory)(
-        run_id, scope, {"tool_name": "x", "category": "propose", "tier": "R2"}
+        run_id,
+        scope,
+        {
+            "tool_name": "x",
+            "category": "propose",
+            "tier": "R2",
+            "requester_actor_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "auth_type": "platform_service_account",
+            "caller_actor_id": "",
+            "tool_call_id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"tool:{run_id}")),
+            "preview_ref": f"preview:{run_id}",
+        },
     )
 
 
@@ -105,6 +116,21 @@ def test_unauthorized_role_cannot_approve(_seed, pg_admin, app_conn_factory, sco
     decision = _decision(pg_admin, run_id)
     assert decision["status"] == "pending"
     assert decision["decided_by"] is None
+    assert _run(pg_admin, run_id)["status"] == "waiting_approval"
+
+
+def test_store_manager_cannot_elevate_to_tenant_required_approval(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    run_id = str(uuid.uuid4())
+    approval_id = _park(pg_admin, app_conn_factory, scope_a, run_id)
+
+    with pytest.raises(PermissionError, match="denied"):
+        PostgresApprovalProcessor(app_conn_factory).approve(
+            approval_id, scope_a, approver=_actor(role="store_mgr")
+        )
+
+    assert _approval(pg_admin, run_id) == "pending"
     assert _run(pg_admin, run_id)["status"] == "waiting_approval"
 
 

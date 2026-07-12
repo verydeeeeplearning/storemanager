@@ -18,6 +18,8 @@ dependencies = [
     "opentelemetry-sdk>=1.20",                    # OTel span SDK — PLAN_29, Phase D
     "opentelemetry-exporter-otlp-proto-http>=1.20",  # OTLP HTTP exporter(env-gated) — PLAN_29
     "Pillow>=10.4,<12",       # 이미지 정화(EXIF 제거·decode-bomb 가드) — PLAN_38 9A sec-vision
+    "httpx>=0.27,<1",         # Supabase legacy JWT server validation + external HTTP adapters
+    "PyJWT[crypto]>=2.10,<3", # Supabase asymmetric JWKS verification (ES256/RS256)
 ]
 
 # deepagents는 현재 src에서 import하지 않는다(감사 F-L: 정체성 정정). subagent 하니스를 실제로
@@ -33,7 +35,6 @@ dev = [
     "pytest>=9.0",
     "ruff>=0.6",
     "mypy>=1.11",
-    "httpx>=0.27",
 ]
 
 [tool.uv]
