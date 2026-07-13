@@ -14,6 +14,7 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 - 아직 사람/외부 게이트인 것은 vendor OAuth 및 실제 publish/send, 카카오 채널·템플릿 심사와 credential, POS 파트너/가맹점 live credential, 세무·법률 sign-off, hosted/native/cloud rollout, 실제 platform identity·tenant 설정이다. 이 항목은 로컬 API가 존재해도 자동으로 열린 것으로 취급하지 않는다.
 - 지금 green인 것: harness self-check, domain/runtime contracts, PLAN_01·02 기반 seam, MVP capability seam, PLAN_06/27/28/29 security/readiness/observability 대표 센서.
 - Readiness current-state note: 2026-07-13 기준 `pytest -m readiness`는 33개를 수집해 모두 GREEN이다. 그러나 fresh manifest release claim은 `lab01_calc_accuracy`·`lab01_eligibility_exposure` 두 항목이 독립 노무 검수 전 `release_claim_allowed=false`라 정확히 FAIL한다. 나머지 PLAN_06/28/29/34 로컬 계약 evidence는 collected/passing이다. 이 두 값을 테스트 통과만으로 변경하지 않으며, 실제 Cloud Run/Scheduler/Supabase/CI rollout도 운영값·시크릿 입력 후 별도 증거를 남긴다.
+- GitHub `main` preflight evidence: 커밋 `de16c19`의 [backend-deploy run 29256300183](https://github.com/verydeeeeplearning/storemanager/actions/runs/29256300183)에서 full regression `1,486 passed / 8 external-live skipped`, security `238 passed`, readiness `33 passed`까지 GREEN이고 위 두 fresh-manifest 항목에서만 deploy가 fail-closed 됐다.
 - **TDD 전환 절차**: 해당 PLAN phase 구현 시 ① `src/...` GREEN 작성 ② 해당 테스트의 `awaiting_impl` 마커 제거 + 본문 작성 ③ `pytest` green 확인.
 
 ### 0.1 신규 계약 테스트 — PLAN_31 Tier 0 적용 완료 (2026-06-19, GREEN) [PLAN_31 T0-1~T0-4]

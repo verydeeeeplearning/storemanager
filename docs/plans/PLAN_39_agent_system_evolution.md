@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 상태 | **M0.1~M6 production code path 구현 완료; local enforcement 검증 중** |
+| 상태 | **M0.1~M6 production code path 구현 완료; local·GitHub CI 기술 게이트 GREEN, 외부 release 입력 대기** |
 | 채택일 | 2026-07-13 |
 | 원안 | `.omx/plans/store-os-agent-system-evolution-plan-20260713.md` |
 | 소유권 | Outer LangGraph=identity·durability·policy·HITL·outbox, inner agent/subagent=typed decision·artifact proposal |
@@ -97,6 +97,15 @@ Outer LangGraph가 run identity, version freeze, checkpoint, approval, resume, o
 | web/mobile | Playwright 12 pass, web+mobile typecheck, Next production build GREEN |
 | image | production Docker build GREEN; Pillow 12.3.0 보안 갱신 후 Trivy HIGH/CRITICAL 0 |
 | provider | `z-ai/glm-5.2` NVIDIA live minimal inference와 usage metadata 확인 |
+
+### 2026-07-13 GitHub `main` production preflight
+
+- 검증 커밋: `de16c19db4cd418944f35dab5e3c16edfe1d0322`
+- 실행: <https://github.com/verydeeeeplearning/storemanager/actions/runs/29256300183>
+- 전체 회귀 `1,486 passed / 8 external-live skipped`, security `238 passed`, readiness `33 passed`.
+- `Fresh readiness manifest gate`는 `lab01_calc_accuracy`와 `lab01_eligibility_exposure`만 정확히 차단했다.
+- 따라서 deploy job은 실행되지 않았다. 이는 구현 실패가 아니라 독립 노무 검수와 production 계정 입력을
+  release claim으로 위조하지 않는 fail-closed 결과다.
 
 외부 credential live 8건과 hosted rollout은 local pass로 세지 않는다. 현재 GitHub에는 protected
 `production` environment/필수 variables가 없고 로컬에는 GCP 자격증명도 없으므로 deploy 실행 증거는
