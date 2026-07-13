@@ -8,7 +8,6 @@ from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
 
 from src.domain.errors import InvalidValue
 from src.domain.services.soft_memory import (
@@ -87,6 +86,7 @@ class PostgresSoftMemoryStore:
         candidate: MemoryCandidate,
         *,
         now: datetime | None = None,
+        actor_role: str = "subject",
     ) -> MemoryMutation:
         checked = validate_memory_candidate(namespace, candidate, now=_now(now))
         consent_id = _consent_id(checked.consent_ref)
@@ -99,7 +99,7 @@ class PostgresSoftMemoryStore:
             )
         )
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(namespace.tenant_id, namespace.user_id, actor_role).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_live_consent(cur, namespace, consent_id)
                 cur.execute(
@@ -126,7 +126,7 @@ class PostgresSoftMemoryStore:
                     "SELECT id,version,value_digest FROM agent_soft_memories "
                     "WHERE tenant_id=%s AND user_id=%s AND agent_name=%s "
                     "AND memory_kind=%s AND memory_key=%s AND status='active' "
-                    "AND expires_at>%s AND consent_withdrawn_at IS NULL FOR UPDATE",
+                    "AND expires_at>%s AND consent_withdrawn_at IS NULL",
                     (
                         namespace.tenant_id,
                         namespace.user_id,
@@ -141,16 +141,20 @@ class PostgresSoftMemoryStore:
                     return MemoryMutation(str(active["id"]), "duplicate", active["version"])
                 conflict_id = str(active["id"]) if active is not None else None
                 conflict_version = active["version"] if active is not None else None
+                event_id = str(
+                    uuid5(
+                        NAMESPACE_URL,
+                        f"store-os:soft-memory-event:{proposal_id}:{checked.status}:1",
+                    )
+                )
                 cur.execute(
-                    "INSERT INTO agent_soft_memories("
-                    "id,tenant_id,user_id,agent_name,memory_kind,memory_key,value,value_digest,"
-                    "provenance_ref,source_digest,consent_ref,consent_record_id,legal_basis,confidence,status,"
-                    "quarantine_reasons,requires_approval,conflicts_with,conflicts_with_version,"
-                    "proposed_at,expires_at,version) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,true,%s,%s,%s,%s,1) "
-                    "ON CONFLICT (id) DO NOTHING RETURNING id",
+                    "SELECT id,status,version,conflicts_with "
+                    "FROM app.insert_soft_memory_proposal("
+                    "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::numeric,"
+                    "%s,%s,%s,%s,%s,%s)",
                     (
                         proposal_id,
+                        event_id,
                         namespace.tenant_id,
                         namespace.user_id,
                         namespace.agent_name,
@@ -172,38 +176,17 @@ class PostgresSoftMemoryStore:
                         checked.expires_at,
                     ),
                 )
-                if cur.fetchone() is None:
-                    cur.execute(
-                        "SELECT status,version,conflicts_with FROM agent_soft_memories "
-                        "WHERE tenant_id=%s AND user_id=%s AND agent_name=%s AND id=%s",
-                        (
-                            namespace.tenant_id,
-                            namespace.user_id,
-                            namespace.agent_name,
-                            proposal_id,
-                        ),
-                    )
-                    replay = cur.fetchone()
-                    if replay is None:
-                        raise MemoryConflict("concurrent memory proposal was not recoverable")
-                    return MemoryMutation(
-                        proposal_id,
-                        replay["status"],
-                        replay["version"],
-                        str(replay["conflicts_with"])
-                        if replay["conflicts_with"] is not None
-                        else None,
-                    )
-                self._event(
-                    cur,
-                    namespace,
-                    memory_id=proposal_id,
-                    event_name=checked.status,
-                    actor_id=namespace.user_id,
-                    version=1,
-                    details={"quarantine_reasons": checked.quarantine_reasons},
-                )
-        return MemoryMutation(proposal_id, checked.status, 1, conflict_id)
+                inserted = cur.fetchone()
+                if inserted is None:
+                    raise MemoryConflict("concurrent memory proposal was not recoverable")
+        return MemoryMutation(
+            proposal_id,
+            inserted["status"],
+            inserted["version"],
+            str(inserted["conflicts_with"])
+            if inserted["conflicts_with"] is not None
+            else None,
+        )
 
     def approve(
         self,
@@ -214,6 +197,7 @@ class PostgresSoftMemoryStore:
         approver_id: str,
         approval_ref: str,
         now: datetime | None = None,
+        actor_role: str = "subject",
     ) -> MemoryMutation:
         approved_at = _now(now)
         approver_id = _text(approver_id, "approver_id", maximum=100)
@@ -222,9 +206,9 @@ class PostgresSoftMemoryStore:
         approval_ref = _ref(approval_ref, "approval_ref")
         approval_id = _approval_id(approval_ref)
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(namespace.tenant_id, namespace.user_id, actor_role).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                row = self._locked(cur, namespace, memory_id)
+                row = self._get(cur, namespace, memory_id)
                 if (
                     row is None
                     or row["status"] != "proposed"
@@ -248,67 +232,43 @@ class PostgresSoftMemoryStore:
                 )
                 if cur.fetchone() is None:
                     raise MemoryConflict("memory approval is missing or bound to another proposal")
+                conflict_id = str(row["conflicts_with"]) if row["conflicts_with"] else None
+                event_id = str(
+                    uuid5(
+                        NAMESPACE_URL,
+                        f"store-os:soft-memory-event:{memory_id}:approved:{expected_version + 1}",
+                    )
+                )
                 cur.execute(
-                    "SELECT id,version FROM agent_soft_memories WHERE tenant_id=%s "
-                    "AND user_id=%s AND agent_name=%s AND memory_kind=%s AND memory_key=%s "
-                    "AND status='active' FOR UPDATE",
+                    "SELECT id,status,version,conflicts_with FROM app.activate_soft_memory("
+                    "%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                     (
                         namespace.tenant_id,
                         namespace.user_id,
                         namespace.agent_name,
-                        row["memory_kind"],
-                        row["memory_key"],
-                    ),
-                )
-                active = cur.fetchone()
-                conflict_id = str(row["conflicts_with"]) if row["conflicts_with"] else None
-                if conflict_id is None:
-                    if active is not None:
-                        raise MemoryConflict("memory key gained an active value after proposal")
-                elif (
-                    active is None
-                    or str(active["id"]) != conflict_id
-                    or active["version"] != row["conflicts_with_version"]
-                ):
-                    raise MemoryConflict("memory conflict target changed after proposal")
-                if active is not None:
-                    cur.execute(
-                        "UPDATE agent_soft_memories SET status='superseded',version=version+1 "
-                        "WHERE tenant_id=%s AND id=%s AND version=%s",
-                        (namespace.tenant_id, active["id"], active["version"]),
-                    )
-                cur.execute(
-                    "UPDATE agent_soft_memories SET status='active',approved_at=%s,"
-                    "approved_by=%s,approval_ref=%s,approval_request_id=%s,version=version+1 "
-                    "WHERE tenant_id=%s AND id=%s AND version=%s RETURNING version",
-                    (
-                        approved_at,
-                        approver_id,
-                        approval_ref,
-                        approval_id,
-                        namespace.tenant_id,
                         memory_id,
                         expected_version,
+                        approved_at,
+                        approval_id,
+                        approval_ref,
+                        event_id,
                     ),
                 )
-                version = cur.fetchone()["version"]
-                self._event(
-                    cur,
-                    namespace,
-                    memory_id=memory_id,
-                    event_name="approved",
-                    actor_id=approver_id,
-                    version=version,
-                    details={"approval_ref": approval_ref},
-                )
-        return MemoryMutation(memory_id, "active", version, conflict_id)
+                activated = cur.fetchone()
+                if activated is None:
+                    raise MemoryConflict("memory activation evidence or conflict changed")
+        return MemoryMutation(memory_id, "active", activated["version"], conflict_id)
 
     def retrieve(
-        self, namespace: MemoryNamespace, *, now: datetime | None = None
+        self,
+        namespace: MemoryNamespace,
+        *,
+        now: datetime | None = None,
+        actor_role: str = "subject",
     ) -> tuple[MemoryContextItem, ...]:
         current = _now(now)
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(namespace.tenant_id, namespace.user_id, actor_role).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT m.id,m.version,m.memory_kind,m.memory_key,m.value,m.expires_at,"
@@ -360,6 +320,7 @@ class PostgresSoftMemoryStore:
         actor_id: str,
         reason: str,
         now: datetime | None = None,
+        actor_role: str = "subject",
     ) -> MemoryMutation:
         timestamp = _now(now)
         actor_id = _text(actor_id, "actor_id", maximum=100)
@@ -367,9 +328,9 @@ class PostgresSoftMemoryStore:
             raise InvalidValue("only the memory subject may delete soft memory")
         reason = _text(reason, "reason")
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(namespace.tenant_id, namespace.user_id, actor_role).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                row = self._locked(cur, namespace, memory_id)
+                row = self._get(cur, namespace, memory_id)
                 if (
                     row is None
                     or row["version"] != expected_version
@@ -380,23 +341,30 @@ class PostgresSoftMemoryStore:
                     }
                 ):
                     raise MemoryConflict("memory delete version/status conflict")
+                event_id = str(
+                    uuid5(
+                        NAMESPACE_URL,
+                        f"store-os:soft-memory-event:{memory_id}:deleted:{expected_version + 1}",
+                    )
+                )
                 cur.execute(
-                    "UPDATE agent_soft_memories SET status='tombstoned',tombstoned_at=%s,"
-                    "tombstone_reason=%s,version=version+1 WHERE tenant_id=%s AND id=%s "
-                    "RETURNING version",
-                    (timestamp, reason, namespace.tenant_id, memory_id),
+                    "SELECT id,status,version FROM app.tombstone_soft_memory("
+                    "%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        namespace.tenant_id,
+                        namespace.user_id,
+                        namespace.agent_name,
+                        memory_id,
+                        expected_version,
+                        timestamp,
+                        reason,
+                        event_id,
+                    ),
                 )
-                version = cur.fetchone()["version"]
-                self._event(
-                    cur,
-                    namespace,
-                    memory_id=memory_id,
-                    event_name="deleted",
-                    actor_id=actor_id,
-                    version=version,
-                    details={"reason": reason},
-                )
-        return MemoryMutation(memory_id, "tombstoned", version)
+                tombstoned = cur.fetchone()
+                if tombstoned is None:
+                    raise MemoryConflict("memory delete authority or version changed")
+        return MemoryMutation(memory_id, "tombstoned", tombstoned["version"])
 
     def withdraw_consent(
         self,
@@ -405,6 +373,7 @@ class PostgresSoftMemoryStore:
         consent_ref: str,
         actor_id: str,
         now: datetime | None = None,
+        actor_role: str = "subject",
     ) -> int:
         consent_ref = _ref(consent_ref, "consent_ref")
         actor_id = _text(actor_id, "actor_id", maximum=100)
@@ -412,39 +381,27 @@ class PostgresSoftMemoryStore:
             raise InvalidValue("only the memory subject may withdraw memory consent")
         timestamp = _now(now)
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(namespace.tenant_id, namespace.user_id, actor_role).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "UPDATE agent_soft_memories SET status='tombstoned',"
-                    "consent_withdrawn_at=%s,tombstoned_at=%s,"
-                    "tombstone_reason='consent withdrawal',version=version+1 "
-                    "WHERE tenant_id=%s AND user_id=%s AND agent_name=%s AND consent_ref=%s "
-                    "AND status IN ('proposed','quarantined','active') RETURNING id,version",
+                    "SELECT id,version FROM app.withdraw_soft_memory_consent("
+                    "%s,%s,%s,%s,%s)",
                     (
-                        timestamp,
-                        timestamp,
                         namespace.tenant_id,
                         namespace.user_id,
                         namespace.agent_name,
                         consent_ref,
+                        timestamp,
                     ),
                 )
                 rows = cur.fetchall()
-                for row in rows:
-                    self._event(
-                        cur,
-                        namespace,
-                        memory_id=str(row["id"]),
-                        event_name="consent_withdrawn",
-                        actor_id=actor_id,
-                        version=row["version"],
-                        details={"consent_ref": consent_ref},
-                    )
         return len(rows)
 
-    def export_user(self, namespace: MemoryNamespace) -> tuple[dict[str, Any], ...]:
+    def export_user(
+        self, namespace: MemoryNamespace, *, actor_role: str = "subject"
+    ) -> tuple[dict[str, Any], ...]:
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(namespace.tenant_id, namespace.user_id, actor_role).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT id,agent_name,memory_kind,memory_key,value,value_digest,"
@@ -460,32 +417,25 @@ class PostgresSoftMemoryStore:
         tenant_id = _text(tenant_id, "tenant_id", maximum=100)
         timestamp = _now(now)
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(tenant_id).apply(conn)
+            GucTenantScope(
+                tenant_id,
+                "soft-memory-retention-worker",
+                "platform_service_account",
+            ).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "UPDATE agent_soft_memories SET status='expired',version=version+1 "
-                    "WHERE tenant_id=%s AND status IN ('proposed','active') AND expires_at<=%s "
-                    "RETURNING id,user_id,agent_name,version",
+                    "SELECT id,user_id,agent_name,version "
+                    "FROM app.expire_soft_memories(%s,%s)",
                     (tenant_id, timestamp),
                 )
                 rows = cur.fetchall()
-                for row in rows:
-                    self._event(
-                        cur,
-                        MemoryNamespace(tenant_id, str(row["user_id"]), row["agent_name"]),
-                        memory_id=str(row["id"]),
-                        event_name="expired",
-                        actor_id="system",
-                        version=row["version"],
-                        details={},
-                    )
         return len(rows)
 
     @staticmethod
-    def _locked(cur: Any, namespace: MemoryNamespace, memory_id: str) -> Any:
+    def _get(cur: Any, namespace: MemoryNamespace, memory_id: str) -> Any:
         cur.execute(
             "SELECT * FROM agent_soft_memories WHERE tenant_id=%s AND user_id=%s "
-            "AND agent_name=%s AND id=%s FOR UPDATE",
+            "AND agent_name=%s AND id=%s",
             (namespace.tenant_id, namespace.user_id, namespace.agent_name, memory_id),
         )
         return cur.fetchone()
@@ -502,33 +452,3 @@ class PostgresSoftMemoryStore:
             raise MemoryConflict(
                 "memory consent is missing, revoked, or belongs to another subject"
             )
-
-    @staticmethod
-    def _event(
-        cur: Any,
-        namespace: MemoryNamespace,
-        *,
-        memory_id: str,
-        event_name: str,
-        actor_id: str,
-        version: int,
-        details: dict[str, Any],
-    ) -> None:
-        event_id = str(
-            uuid5(NAMESPACE_URL, f"store-os:soft-memory-event:{memory_id}:{event_name}:{version}")
-        )
-        cur.execute(
-            "INSERT INTO agent_soft_memory_events("
-            "id,tenant_id,user_id,memory_id,event_name,actor_id,event_ref,details) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (id) DO NOTHING",
-            (
-                event_id,
-                namespace.tenant_id,
-                namespace.user_id,
-                memory_id,
-                event_name,
-                actor_id,
-                f"memory:{memory_id}:v{version}",
-                Jsonb(details),
-            ),
-        )

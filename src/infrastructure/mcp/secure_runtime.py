@@ -10,6 +10,7 @@ import asyncio
 import hashlib
 import json
 import re
+import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -48,6 +49,7 @@ _NAME = re.compile(r"^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$")
 _CALL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$")
 _PATH_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
 _ARTIFACT_REF = re.compile(r"^artifact:[A-Za-z0-9_.:/-]{1,240}$")
+_SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
 _SAFE_HEADER = re.compile(r"^[A-Za-z][A-Za-z0-9-]{0,63}$")
 _FORBIDDEN_HEADERS = frozenset(
     {
@@ -423,6 +425,111 @@ class SecureMCPRuntime:
                 raise
             raise MCPExecutionError(code) from exc
         return result
+
+    async def readiness_probe(
+        self,
+        *,
+        tenant_id: str,
+        server_name: str,
+        tool_name: str,
+        arguments: Mapping[str, Any],
+        expected_projection_sha256: str,
+        timeout_ms: int,
+    ) -> None:
+        """Verify one pinned, side-effect-free MCP tool through the real transport."""
+
+        if (
+            not _PATH_COMPONENT.fullmatch(tenant_id)
+            or not _SHA256.fullmatch(expected_projection_sha256)
+            or type(timeout_ms) is not int
+            or not 100 <= timeout_ms <= 5_000
+        ):
+            raise MCPExecutionError("mcp_readiness_contract_invalid")
+        server = next((item for item in self.manifest.servers if item.name == server_name), None)
+        pin = next(
+            (
+                item
+                for item in server.tools
+                if item.exposed_name == tool_name
+            ),
+            None,
+        ) if server is not None else None
+        if (
+            server is None
+            or pin is None
+            or pin.side_effects != "none"
+            or not pin.idempotent
+            or pin.category == "notify"
+        ):
+            raise MCPExecutionError("mcp_readiness_tool_not_safe")
+        try:
+            _validate_instance(dict(arguments), pin.input_schema, "MCP readiness input")
+        except ValidationError as exc:
+            raise MCPExecutionError("mcp_readiness_input_invalid") from exc
+
+        headers: dict[str, str] = {}
+        for header, credential_ref in server.credential_headers.items():
+            secret = self.credential_resolver.resolve(credential_ref, tenant_id)
+            if not isinstance(secret, str) or not secret or secret.startswith("cred://"):
+                raise MCPExecutionError("mcp_credential_unavailable")
+            headers[header] = secret
+        probe_id = f"readiness-{secrets.token_hex(16)}"
+        headers.update(
+            {
+                "X-StoreOS-Tenant-ID": tenant_id,
+                "X-StoreOS-Run-ID": probe_id,
+                "X-StoreOS-Tool-Call-ID": probe_id,
+                "X-StoreOS-Idempotency-Key": (
+                    f"{probe_id}:{server.name}:{pin.exposed_name}"
+                ),
+                "X-StoreOS-Tool-Registry-Version": self.manifest.version,
+            }
+        )
+        if any(not _safe_header_value(value) for value in headers.values()):
+            raise MCPExecutionError("mcp_header_value_invalid")
+        client = self.client_factory(
+            {
+                server.name: {
+                    "transport": "streamable_http",
+                    "url": server.url,
+                    "headers": headers,
+                }
+            }
+        )
+        try:
+            remote_tools = await asyncio.wait_for(
+                client.get_tools(server_name=server.name),
+                timeout=min(server.discovery_timeout_ms, timeout_ms) / 1_000,
+            )
+            remote = self._verify_discovery(server, pin, remote_tools)
+            envelope = await asyncio.wait_for(
+                self._invoke_remote(
+                    remote,
+                    dict(arguments),
+                    pin,
+                    tool_call_id=probe_id,
+                ),
+                timeout=timeout_ms / 1_000,
+            )
+        except TimeoutError as exc:
+            raise MCPExecutionError("mcp_readiness_timeout") from exc
+        if (
+            envelope.get("tool_call_id") != probe_id
+            or envelope.get("name") != pin.remote_name
+            or envelope.get("status") != "success"
+        ):
+            raise MCPExecutionError("mcp_readiness_response_binding_invalid")
+        output = envelope.get("structured_content")
+        if not isinstance(output, dict):
+            raise MCPExecutionError("mcp_structured_output_required")
+        try:
+            _validate_instance(output, pin.output_schema, "MCP readiness output")
+        except ValidationError as exc:
+            raise MCPExecutionError("mcp_output_schema_mismatch") from exc
+        projection = _trusted_projection(output, pin)
+        actual = f"sha256:{hashlib.sha256(_canonical_json(projection)).hexdigest()}"
+        if actual != expected_projection_sha256:
+            raise MCPExecutionError("mcp_readiness_projection_mismatch")
 
     def _authority(
         self,

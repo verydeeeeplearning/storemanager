@@ -10,16 +10,22 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --frozen --no-dev
-# Runtime image contains executable backend code only; tests, docs, local policy,
-# frontend assets, and workstation files never enter the production layer.
+# Runtime image contains executable backend code and the exact reviewed LAB-01 evidence only.
 COPY src /app/src
 COPY scripts /app/scripts
+COPY docs/release/lab01 /app/docs/release/lab01
 
-FROM python:3.12.13-slim-trixie@sha256:423ed6ab25b1921a477529254bfeeabf5855151dc2c3141699a1bfc852199fbf AS runtime
-RUN useradd -m app
-COPY --from=builder --chown=app:app /app /app
+FROM cgr.dev/chainguard/wolfi-base@sha256:02dab76bd852a70556b5b2002195c8a5fdab77d323c433bf6642aab080489795 AS runtime
+# The Debian runtime currently carries unfixed HIGH/CRITICAL OS CVEs.  Keep the
+# build toolchain in the disposable builder and install only the pinned CPython
+# runtime into a minimal Wolfi image.  The symlink preserves uv's absolute venv
+# interpreter target created in the builder stage.
+RUN apk add --no-cache python-3.12=3.12.13-r10 tzdata=2026c-r0 \
+    && mkdir -p /usr/local/bin \
+    && ln -s /usr/bin/python3.12 /usr/local/bin/python3
+COPY --from=builder --chown=65532:65532 /app /app
 ENV PATH="/app/.venv/bin:$PATH"
-USER app
+USER 65532:65532
 WORKDIR /app
 EXPOSE 8080
 # 컨테이너 헬스체크 = liveness

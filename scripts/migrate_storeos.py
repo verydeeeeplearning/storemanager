@@ -5,11 +5,22 @@ from __future__ import annotations
 import hashlib
 import os
 import string
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.infrastructure.persistence.lab01_rules import (  # noqa: E402
+    lab01_trusted_reviewer_keys,
+    load_reviewed_lab01_bundle,
+    provision_reviewed_lab01_rules,
+)
+
+MIGRATIONS_DIR = ROOT / "src/infrastructure/persistence/migrations"
 MIGRATION_LOCK_ID = 7_120_260_713
 
 
@@ -27,6 +38,8 @@ def production_app_password(env: Mapping[str, str] = os.environ) -> str:
     if credentials.get("user") != "app":
         raise RuntimeError("STOREOS_APP_DSN username must be exactly app")
     password = credentials.get("password", "")
+    if not isinstance(password, str):
+        raise RuntimeError("STOREOS_APP_DSN password must be text")
     classes = (
         any(char.islower() for char in password),
         any(char.isupper() for char in password),
@@ -49,22 +62,24 @@ def provision_production_app_role(admin_dsn: str, password: str) -> None:
 
     with psycopg.connect(admin_dsn, autocommit=True) as conn:
         conn.execute("SET password_encryption = 'scram-sha-256'")
-        exists = conn.execute(
-            "SELECT 1 FROM pg_roles WHERE rolname = 'app'"
-        ).fetchone()
+        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'app'").fetchone()
         if exists is None:
             conn.execute(
                 sql.SQL(
                     "CREATE ROLE app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB "
                     "NOCREATEROLE NOREPLICATION PASSWORD {}"
-                ).format(sql.Literal(password)).as_string()
+                )
+                .format(sql.Literal(password))
+                .as_string()
             )
         else:
             conn.execute(
                 sql.SQL(
                     "ALTER ROLE app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB "
                     "NOCREATEROLE NOREPLICATION PASSWORD {}"
-                ).format(sql.Literal(password)).as_string()
+                )
+                .format(sql.Literal(password))
+                .as_string()
             )
         role = conn.execute(
             "SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication,"
@@ -157,9 +172,18 @@ def apply_migrations(dsn: str, files: Sequence[Path] | None = None) -> tuple[lis
 
 def run_migrations(env: Mapping[str, str] = os.environ) -> tuple[list[str], list[str]]:
     dsn = migration_dsn(env)
-    if env.get("APP_ENV", "dev").lower() in {"prod", "production"}:
+    production = env.get("APP_ENV", "dev").lower() in {"prod", "production"}
+    if production:
         provision_production_app_role(dsn, production_app_password(env))
-    return apply_migrations(dsn)
+    result = apply_migrations(dsn)
+    if production:
+        provision_reviewed_lab01_rules(
+            dsn,
+            load_reviewed_lab01_bundle(
+                trusted_reviewer_keys=lab01_trusted_reviewer_keys(env)
+            ),
+        )
+    return result
 
 
 def main() -> None:

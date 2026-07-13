@@ -42,3 +42,16 @@ def test_sandbox_migration_forces_rls_and_has_reference_only_outputs() -> None:
     assert "stdout text" not in sql.lower()
     assert "stderr text" not in sql.lower()
     assert "secret text" not in sql.lower()
+
+
+def test_sandbox_exactly_once_migration_enforces_lease_and_exact_replay() -> None:
+    sql = (
+        ROOT
+        / "src/infrastructure/persistence/migrations/0040_sandbox_exactly_once.sql"
+    ).read_text(encoding="utf-8")
+    assert "request_digest text" in sql
+    assert "lease_owner uuid" in sql
+    assert "terminal_result jsonb" in sql
+    assert "sandbox active lease cannot be stolen" in sql
+    assert "sandbox terminal evidence is immutable" in sql
+    assert "sandbox terminal transition requires teardown evidence" in sql

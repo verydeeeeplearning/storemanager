@@ -2,10 +2,47 @@
 
 from datetime import date, datetime
 
-from src.domain.interfaces.ports import ActionRiskTier
+from src.application.use_cases.okf_retrieval import RetrieveKnowledgeUseCase
+from src.domain.interfaces.ports import ActionRiskTier, OKFSearchResult
 from src.infrastructure.runtime.tool_execution import ToolExecutionRegistry
 from test.builders import make_identity, make_tool_call
 from test.fakes import FakeTenantScope, InMemoryStateRepository
+
+
+class _OKF:
+    def __init__(self, *results: OKFSearchResult) -> None:
+        self.results = list(results)
+
+    def search(self, query, type, tags, scope):  # noqa: ANN001, A002
+        return list(self.results)
+
+    def view(self, concept_id, scope):  # noqa: ANN001
+        return None
+
+    def propose_patch(self, concept_id, patch, rationale):  # noqa: ANN001
+        return "pending"
+
+
+def _okf_result(**overrides) -> OKFSearchResult:
+    values = {
+        "concept_id": "grant-1",
+        "tenant_id": None,
+        "scope": "global",
+        "title": "Safe grant",
+        "snippet": "Applications close this month.",
+        "citation_ref": "https://example.test/grant-1",
+        "source_url": "https://example.test/grant-1",
+        "source_type": "official_api",
+        "trust_level": "official",
+        "review_status": "approved",
+        "sensitivity": "public",
+        "injection_policy": "allow",
+        "ttl_days": 30,
+        "stale": False,
+        "score": 0.9,
+    }
+    values.update(overrides)
+    return OKFSearchResult(**values)  # type: ignore[arg-type]
 
 
 def _grant_repo() -> InMemoryStateRepository:
@@ -99,6 +136,43 @@ def test_unknown_and_invalid_tool_calls_fail_closed_without_write():
     assert repo.query("grant_applications", {}, scope) == []
 
 
+def test_okf_read_returns_only_bounded_allowlisted_projection_and_opaque_citations():
+    raw_secret = "nvapi-this-must-never-leave-storage"
+    okf = RetrieveKnowledgeUseCase(
+        _OKF(_okf_result(source_url=f"https://example.test/?token={raw_secret}"))
+    )
+    call = make_tool_call(
+        "okf_search",
+        category="context",
+        tier=ActionRiskTier.R1,
+        identity=make_identity(tenant_id="t1", store_id="s1"),
+        arguments={"query": "grant"},
+    )
+
+    result = ToolExecutionRegistry(_grant_repo(), okf=okf).execute(
+        call, FakeTenantScope("t1")
+    )
+
+    assert result.success
+    assert result.payload_ref and result.payload_ref.startswith("okf-search:sha256:")
+    assert result.trusted_projection is not None
+    assert result.trusted_projection["hits"][0] == {
+        "concept_ref": result.trusted_projection["hits"][0]["concept_ref"],
+        "title": "Safe grant",
+        "snippet": "Applications close this month.",
+        "citation_ref": result.trusted_projection["citations"][0],
+        "source_type": "official_api",
+        "trust_level": "official",
+        "stale": False,
+        "score": 0.9,
+    }
+    assert raw_secret not in repr(result)
+    assert result.trusted_projection["citations"][0].startswith("ref:okf/citation/")
+    assert set(result.provenance_refs).issuperset(
+        {result.payload_ref, result.trusted_projection["citations"][0]}
+    )
+
+
 def test_manual_read_returns_real_scoped_state_ref():
     repo = _grant_repo()
     repo.rows.append(
@@ -108,6 +182,8 @@ def test_manual_read_returns_real_scoped_state_ref():
             "tenant_id": "t1",
             "store_id": "s1",
             "status": "received",
+            "submitted_by": "person@example.test",
+            "photo_object_path": "private/t1/m1.jpg",
         }
     )
     call = make_tool_call(
@@ -120,6 +196,17 @@ def test_manual_read_returns_real_scoped_state_ref():
     result = ToolExecutionRegistry(repo).execute(call, FakeTenantScope("t1"))
     assert result.success
     assert result.payload_ref == "state:manual_checks:m1"
+    assert result.trusted_projection == {
+        "schema_version": "manual-check.v1",
+        "authority": "tenant_scoped_state",
+        "check": {
+            "check_ref": "state:manual_checks:m1",
+            "content_verified": False,
+            "status": "received",
+        },
+    }
+    assert "person@example.test" not in repr(result)
+    assert "private/t1/m1.jpg" not in repr(result)
 
 
 def test_labor_review_reads_only_the_identity_store_and_returns_opaque_ref():
@@ -163,6 +250,18 @@ def test_labor_review_reads_only_the_identity_store_and_returns_opaque_ref():
     denied = registry.execute(other_store, FakeTenantScope("t1"))
 
     assert result.success and result.payload_ref == "state:labor_calcs:lc-s1"
+    assert result.trusted_projection == {
+        "schema_version": "labor-calculation.v1",
+        "authority": "tenant_scoped_state",
+        "calculation": {
+            "calculation_ref": "state:labor_calcs:lc-s1",
+            "gross_recorded": True,
+            "allowances_recorded": False,
+            "insurance_recorded": False,
+        },
+    }
+    assert "120000" not in repr(result.trusted_projection)
+    assert "900000" not in repr(result.trusted_projection)
     assert not denied.success
     assert denied.error and "exactly one row" in denied.error
 
@@ -252,7 +351,7 @@ def test_attendance_notification_queues_once_for_authorized_store_target():
     call = make_tool_call(
         "notify_attendance",
         category="notify",
-        tier=ActionRiskTier.R1,
+        tier=ActionRiskTier.R2,
         identity=make_identity(tenant_id="t1", store_id="s1"),
         arguments={"session_id": "ws1"},
     )

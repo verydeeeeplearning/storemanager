@@ -28,11 +28,9 @@ def test_lab01_eligibility_exposure_blocks_release_until_signoff():
     assert blocked["ready"] is False
     assert "lab01_eligibility_exposure" in blocked["failures"]
 
-    signed = {
-        **entry,
-        "implementation_state": "passing",
-        "last_result": "passing",
-        "release_claim_allowed": True,
-    }
-    ok = readiness_gate([signed], fresh_results={_ENTRY_ID: "passing"})
+    ok = readiness_gate(
+        [entry],
+        fresh_results={_ENTRY_ID: "passing"},
+        approval_evidence_results={"lab01_eligibility_exposure": True},
+    )
     assert ok == {"ready": True, "failures": ()}

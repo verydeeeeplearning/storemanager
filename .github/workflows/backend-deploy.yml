@@ -1,8 +1,6 @@
 name: backend-deploy
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -19,8 +17,10 @@ jobs:
 
   deploy:
     needs: gate
+    # A running deployment must reach its always() rollback finalizer on ordinary cancellation.
+    if: ${{ always() && needs.gate.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 240
     environment: production
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
@@ -31,6 +31,8 @@ jobs:
       MIGRATION_SERVICE_ACCOUNT: ${{ vars.GCP_MIGRATION_SERVICE_ACCOUNT }}
       SCHEDULER_SERVICE_ACCOUNT: ${{ vars.GCP_SCHEDULER_SERVICE_ACCOUNT }}
       ARTIFACT_REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      GCP_VPC_NETWORK: ${{ vars.GCP_VPC_NETWORK }}
+      GCP_VPC_SUBNET: ${{ vars.GCP_VPC_SUBNET }}
       API_SERVICE: ${{ vars.GCP_API_SERVICE || 'store-os-api' }}
       MIGRATION_JOB: ${{ vars.GCP_MIGRATION_JOB || 'store-os-migrate' }}
       CHECKPOINTER_SETUP_JOB: ${{ vars.GCP_CHECKPOINTER_SETUP_JOB || 'store-os-checkpointer-setup' }}
@@ -42,34 +44,58 @@ jobs:
       SANDBOX_ALLOWED_NETWORK_HOSTS_JSON: ${{ vars.SANDBOX_ALLOWED_NETWORK_HOSTS_JSON }}
       SANDBOX_ALLOWED_SECRET_REFS_JSON: ${{ vars.SANDBOX_ALLOWED_SECRET_REFS_JSON }}
       SANDBOX_EXECUTION_PROFILES_JSON: ${{ vars.SANDBOX_EXECUTION_PROFILES_JSON }}
+      RUNTIME_LIVE_DEPENDENCY_PROBES_JSON: ${{ vars.RUNTIME_LIVE_DEPENDENCY_PROBES_JSON }}
       RUNTIME_ARTIFACTS_JSON: ${{ vars.RUNTIME_ARTIFACTS_JSON }}
       RUNTIME_BASELINE_ROUTES_JSON: ${{ vars.RUNTIME_BASELINE_ROUTES_JSON }}
       RUNTIME_SECRET_MAP: ${{ vars.GCP_RUNTIME_SECRET_MAP }}
       MIGRATION_SECRET_REF: ${{ vars.GCP_MIGRATION_SECRET_REF }}
       APP_DSN_SECRET_REF: ${{ vars.GCP_APP_DSN_SECRET_REF }}
+      LAB_REVIEW_KEYS_SECRET_REF: ${{ vars.GCP_LAB_REVIEW_KEYS_SECRET_REF }}
+      CANDIDATE_REVISION_SUFFIX: gh-${{ github.run_id }}-${{ github.run_attempt }}
+      CANDIDATE_TAG: candidate-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        timeout-minutes: 5
 
       - name: Validate immutable production configuration
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
           for name in PROJECT_ID REGION WIF_PROVIDER DEPLOY_SERVICE_ACCOUNT \
             API_RUNTIME_SERVICE_ACCOUNT MIGRATION_SERVICE_ACCOUNT \
             SCHEDULER_SERVICE_ACCOUNT ARTIFACT_REPOSITORY API_SERVICE \
+            GCP_VPC_NETWORK GCP_VPC_SUBNET \
             MIGRATION_JOB CHECKPOINTER_SETUP_JOB RUNTIME_BOOTSTRAP_JOB TICK_JOB \
             TICK_AUDIENCE RUNTIME_SECRET_MAP \
-            MIGRATION_SECRET_REF APP_DSN_SECRET_REF OUTBOX_DISPATCH_ENDPOINT \
+            MIGRATION_SECRET_REF APP_DSN_SECRET_REF LAB_REVIEW_KEYS_SECRET_REF \
+            OUTBOX_DISPATCH_ENDPOINT \
             SANDBOX_CONTROL_CREDENTIAL_REF SANDBOX_ALLOWED_NETWORK_HOSTS_JSON \
             SANDBOX_ALLOWED_SECRET_REFS_JSON SANDBOX_EXECUTION_PROFILES_JSON \
+            RUNTIME_LIVE_DEPENDENCY_PROBES_JSON \
             RUNTIME_ARTIFACTS_JSON RUNTIME_BASELINE_ROUTES_JSON; do
             if [ -z "${!name:-}" ]; then
               echo "::error::$name is required by the protected production environment"
               exit 1
             fi
           done
-          if [[ "$TICK_AUDIENCE" != https://* ]]; then
-            echo "::error::TICK_AUDIENCE must be an HTTPS custom audience"
+          if [[ "$TICK_AUDIENCE" != https://* || "$TICK_AUDIENCE" == *","* ]]; then
+            echo "::error::TICK_AUDIENCE must be an HTTPS custom audience without commas"
+            exit 1
+          fi
+          if [[ ! "$API_SERVICE" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ || \
+                ! "$CANDIDATE_REVISION_SUFFIX" =~ ^[a-z][a-z0-9-]*[a-z0-9]$ || \
+                ! "$CANDIDATE_TAG" =~ ^[a-z][a-z0-9-]*[a-z0-9]$ ]] || \
+             (( ${#API_SERVICE} + ${#CANDIDATE_REVISION_SUFFIX} + 1 > 63 || \
+                ${#CANDIDATE_TAG} > 63 )); then
+            echo "::error::API_SERVICE/candidate identifiers violate Cloud Run naming bounds"
+            exit 1
+          fi
+          if [[ ! "$OUTBOX_DISPATCH_ENDPOINT" =~ ^https://[^[:space:]\|]+$ || \
+                "$OUTBOX_DISPATCH_ENDPOINT" == *"://"*"@"* || \
+                "$OUTBOX_DISPATCH_ENDPOINT" == *"?"* || \
+                "$OUTBOX_DISPATCH_ENDPOINT" == *"#"* ]]; then
+            echo "::error::OUTBOX_DISPATCH_ENDPOINT must be a credential-free HTTPS endpoint without query or fragment"
             exit 1
           fi
           if [[ "$SANDBOX_EXECUTION_PROFILES_JSON" == *$'\n'* || \
@@ -77,6 +103,42 @@ jobs:
              ! jq -e 'type == "object" and length > 0' \
                <<<"$SANDBOX_EXECUTION_PROFILES_JSON" >/dev/null; then
             echo "::error::SANDBOX_EXECUTION_PROFILES_JSON must be a non-empty JSON object without pipe/newline characters"
+            exit 1
+          fi
+          if [[ "$RUNTIME_LIVE_DEPENDENCY_PROBES_JSON" == *$'\n'* || \
+                "$RUNTIME_LIVE_DEPENDENCY_PROBES_JSON" == *"|"* ]] || \
+             ! jq -e --argjson profiles "$SANDBOX_EXECUTION_PROFILES_JSON" '
+               type == "object" and
+               (keys | sort) == (["schema_version","tenant_id","timeout_ms","mcp","sandbox","outbox"] | sort) and
+               .schema_version == 1 and
+               (.timeout_ms as $timeout |
+                 (.tenant_id | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")) and
+                 ($timeout | type == "number" and floor == . and . >= 100 and . <= 5000) and
+                 (.mcp | type == "object" and
+                   (keys | sort) == (["server_name","tool_name","arguments","expected_projection_sha256"] | sort) and
+                   (.server_name | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")) and
+                   (.tool_name | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")) and
+                   (.arguments | type == "object") and
+                   (.expected_projection_sha256 | type == "string" and test("^sha256:[0-9a-f]{64}$"))) and
+                 (.sandbox as $sandbox |
+                   ($sandbox | type == "object" and
+                     (keys | sort) == (["health_path","execution_path","profile","health_evidence_ref","execution_evidence_ref"] | sort) and
+                     (.health_path | type == "string" and test("^/[A-Za-z0-9._~!$&()*+,;=:@/-]{1,255}$")) and
+                     (.execution_path | type == "string" and test("^/[A-Za-z0-9._~!$&()*+,;=:@/-]{1,255}$")) and
+                     .health_path != .execution_path and
+                     (.profile | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")) and
+                     (.health_evidence_ref | type == "string" and test("^[A-Za-z][A-Za-z0-9_.-]{0,63}:.{1,255}$")) and
+                     (.execution_evidence_ref | type == "string" and test("^[A-Za-z][A-Za-z0-9_.-]{0,63}:.{1,255}$"))) and
+                   ($profiles[$sandbox.profile] | type == "object" and
+                     .allowed_capabilities == ["readiness"] and
+                     .network_allowlist == [] and .credential_refs == [] and
+                     (.limits.timeout_ms | type == "number" and floor == . and . <= $timeout))) and
+                 (.outbox | type == "object" and
+                   (keys | sort) == (["path","evidence_ref"] | sort) and
+                   (.path | type == "string" and test("^/[A-Za-z0-9._~!$&()*+,;=:@/-]{1,255}$")) and
+                   (.evidence_ref | type == "string" and test("^[A-Za-z][A-Za-z0-9_.-]{0,63}:.{1,255}$"))))
+             ' <<<"$RUNTIME_LIVE_DEPENDENCY_PROBES_JSON" >/dev/null; then
+            echo "::error::RUNTIME_LIVE_DEPENDENCY_PROBES_JSON must be an exact reviewed live-probe contract"
             exit 1
           fi
           if [[ "$RUNTIME_ARTIFACTS_JSON" == *$'\n'* || \
@@ -113,7 +175,7 @@ jobs:
           if [[ "$RUNTIME_BASELINE_ROUTES_JSON" == *$'\n'* || \
                 "$RUNTIME_BASELINE_ROUTES_JSON" == *"|"* ]] || \
              ! jq -e '
-               type == "array" and length >= 1 and length <= 500 and
+               type == "array" and length >= 5 and length <= 500 and
                all(.[];
                  type == "object" and
                  (keys | sort) == (["artifact_ref","capability","tenant_id"] | sort) and
@@ -121,13 +183,27 @@ jobs:
                  (.capability | IN("mon03", "exe01", "peo01", "peo02", "lab01")) and
                  (.artifact_ref | type == "string" and length >= 1 and length <= 200 and
                    . == (sub("^\\s+"; "") | sub("\\s+$"; "")))) and
-               (group_by([.tenant_id,.capability]) | all(.[]; length == 1))
+               (group_by([.tenant_id,.capability]) | all(.[]; length == 1)) and
+               (group_by(.tenant_id) | all(.[];
+                 length == 5 and
+                 ([.[].capability] | sort) ==
+                   (["exe01","lab01","mon03","peo01","peo02"] | sort)))
              ' <<<"$RUNTIME_BASELINE_ROUTES_JSON" >/dev/null; then
             echo "::error::RUNTIME_BASELINE_ROUTES_JSON must be a unique exact-schema tenant/capability mapping without pipe/newline characters"
             exit 1
           fi
           if [ "$(printf %s "$RUNTIME_BASELINE_ROUTES_JSON" | wc -c)" -gt 30720 ]; then
             echo "::error::runtime baseline route mapping exceeds the 30 KiB Cloud Run safety bound"
+            exit 1
+          fi
+          if ! jq -en --argjson artifacts "$RUNTIME_ARTIFACTS_JSON" \
+            --argjson routes "$RUNTIME_BASELINE_ROUTES_JSON" '
+              all($routes[] as $route;
+                any($artifacts[];
+                  .artifact_ref == $route.artifact_ref and
+                  .capability == $route.capability))
+            ' >/dev/null; then
+            echo "::error::every runtime route must reference a matching artifact"
             exit 1
           fi
           for sandbox_list in SANDBOX_ALLOWED_NETWORK_HOSTS_JSON \
@@ -150,7 +226,7 @@ jobs:
             key="${binding%%=*}"
             ref="${binding#*=}"
             if [[ "$binding" != *=* || ! "$key" =~ ^[A-Z][A-Z0-9_]*$ || \
-                  ! "$ref" =~ ^[A-Za-z0-9_./-]+:[A-Za-z0-9_-]+$ ]]; then
+                  ! "$ref" =~ ^[A-Za-z0-9_./-]+:[1-9][0-9]*$ ]]; then
               echo "::error::GCP_RUNTIME_SECRET_MAP contains an invalid binding"
               exit 1
             fi
@@ -160,34 +236,48 @@ jobs:
             fi
             secret_refs[$key]="$ref"
           done
-          required=(STOREOS_APP_DSN STOREOS_ADMIN_DSN NVIDIA_API_KEY OPENAI_API_KEY \
-            KP_DATABASE_URL KP_APP_DATABASE_URL \
+          required=(STOREOS_APP_DSN NVIDIA_API_KEY OPENAI_API_KEY \
+            KP_APP_DATABASE_URL \
             TOOL_RECEIPT_HMAC_KEY SUPABASE_URL SUPABASE_PUBLISHABLE_KEY \
             SUPABASE_SERVICE_ROLE_KEY LANGSMITH_API_KEY MCP_MANIFEST_JSON \
             STOREOS_SCOPED_CREDENTIALS_JSON SANDBOX_CONTROL_ENDPOINT \
             OUTBOX_DISPATCH_HMAC_KEY)
+          if [ "${#secret_refs[@]}" -ne "${#required[@]}" ]; then
+            echo "::error::GCP_RUNTIME_SECRET_MAP contains an unreviewed extra binding"
+            exit 1
+          fi
           for key in "${required[@]}"; do
             if [[ ! -v "secret_refs[$key]" ]]; then
               echo "::error::GCP_RUNTIME_SECRET_MAP is missing $key=<secret>:<version>"
               exit 1
             fi
           done
+          if [[ ! "$MIGRATION_SECRET_REF" =~ ^[A-Za-z0-9_./-]+:[1-9][0-9]*$ || \
+                ! "$LAB_REVIEW_KEYS_SECRET_REF" =~ ^[A-Za-z0-9_./-]+:[1-9][0-9]*$ || \
+                "$APP_DSN_SECRET_REF" != "${secret_refs[STOREOS_APP_DSN]}" ]]; then
+            echo "::error::migration/app DSN refs must be numeric and app DSN must match the runtime map"
+            exit 1
+          fi
           echo "MCP_MANIFEST_SECRET_REF=${secret_refs[MCP_MANIFEST_JSON]}" >> "$GITHUB_ENV"
 
       - name: Authenticate with keyless Workload Identity Federation
+        timeout-minutes: 5
         uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ env.WIF_PROVIDER }}
           service_account: ${{ env.DEPLOY_SERVICE_ACCOUNT }}
 
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
+        timeout-minutes: 5
 
       - name: Configure Artifact Registry
+        timeout-minutes: 5
         shell: bash
         run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
 
       - name: Build immutable API image
         id: image
+        timeout-minutes: 30
         shell: bash
         run: |
           set -euo pipefail
@@ -198,16 +288,17 @@ jobs:
           echo "repository=$image" >> "$GITHUB_OUTPUT"
 
       - name: Block HIGH or CRITICAL image vulnerabilities
+        timeout-minutes: 10
         uses: aquasecurity/trivy-action@dc5a429b52fcf669ce959baa2c2dd26090d2a6c4 # v0.32.0
         with:
           image-ref: ${{ steps.image.outputs.tag }}
           format: table
           exit-code: '1'
-          ignore-unfixed: true
           severity: HIGH,CRITICAL
 
       - name: Push image and resolve immutable digest
         id: digest
+        timeout-minutes: 10
         shell: bash
         run: |
           set -euo pipefail
@@ -218,6 +309,7 @@ jobs:
           echo "ref=${{ steps.image.outputs.repository }}@${digest}" >> "$GITHUB_OUTPUT"
 
       - name: Apply additive migrations with the dedicated job identity
+        timeout-minutes: 25
         shell: bash
         run: |
           set -euo pipefail
@@ -225,14 +317,17 @@ jobs:
             --project "$PROJECT_ID" --region "$REGION" \
             --image "${{ steps.digest.outputs.ref }}" \
             --service-account "$MIGRATION_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
             --command python --args scripts/migrate_storeos.py \
             --set-env-vars APP_ENV=prod,STOREOS_PRODUCTION_MIGRATIONS=1 \
-            --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},STOREOS_APP_DSN=${APP_DSN_SECRET_REF}" \
+            --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},STOREOS_APP_DSN=${APP_DSN_SECRET_REF},LAB01_TRUSTED_REVIEWER_KEYS_JSON=${LAB_REVIEW_KEYS_SECRET_REF}" \
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
           gcloud run jobs execute "$MIGRATION_JOB" \
             --project "$PROJECT_ID" --region "$REGION" --wait --quiet
 
       - name: Initialize LangGraph checkpointer schema and tenant RLS
+        timeout-minutes: 25
         shell: bash
         run: |
           set -euo pipefail
@@ -240,6 +335,8 @@ jobs:
             --project "$PROJECT_ID" --region "$REGION" \
             --image "${{ steps.digest.outputs.ref }}" \
             --service-account "$MIGRATION_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
             --command python --args scripts/setup_storeos_checkpointer.py \
             --set-env-vars APP_ENV=prod,STOREOS_PRODUCTION_MIGRATIONS=1 \
             --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF}" \
@@ -248,6 +345,7 @@ jobs:
             --project "$PROJECT_ID" --region "$REGION" --wait --quiet
 
       - name: Provision only missing protected runtime baselines
+        timeout-minutes: 25
         shell: bash
         run: |
           set -euo pipefail
@@ -256,6 +354,8 @@ jobs:
             --project "$PROJECT_ID" --region "$REGION" \
             --image "${{ steps.digest.outputs.ref }}" \
             --service-account "$MIGRATION_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
             --command python --args scripts/bootstrap_storeos_runtime.py \
             --set-env-vars "$bootstrap_env" \
             --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},MCP_MANIFEST_JSON=${MCP_MANIFEST_SECRET_REF}" \
@@ -263,41 +363,158 @@ jobs:
           gcloud run jobs execute "$RUNTIME_BOOTSTRAP_JOB" \
             --project "$PROJECT_ID" --region "$REGION" --wait --quiet
 
-      - name: Deploy a zero-traffic candidate and verify it
-        id: rollout
+      - name: Capture immutable production rollback snapshot
+        id: snapshot
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
-          previous=""
+          snapshot_dir="$RUNNER_TEMP/production-rollback"
+          mkdir -p "$snapshot_dir"
+
+          service_existed=false
           if gcloud run services describe "$API_SERVICE" \
             --project "$PROJECT_ID" --region "$REGION" --format=json \
-            > /tmp/service-before.json 2>/dev/null; then
-            previous="$(jq -r '[.status.traffic[]? | select((.percent // 0) > 0)] | sort_by(.percent) | last | .revisionName // empty' /tmp/service-before.json)"
+            > "$snapshot_dir/service-before.json" 2>/dev/null; then
+            service_existed=true
+            gcloud run services describe "$API_SERVICE" \
+              --project "$PROJECT_ID" --region "$REGION" --format=export \
+              > "$snapshot_dir/service-before.yaml"
+            gcloud run services get-iam-policy "$API_SERVICE" \
+              --project "$PROJECT_ID" --region "$REGION" --format=json \
+              > "$snapshot_dir/service-iam-before.json"
+            jq -e '
+              [.status.traffic[]? | select((.percent // 0) > 0)] as $routes
+              | (($routes | length) > 0 and ([$routes[].percent] | add) == 100)
+                and all($routes[]; ((.revisionName // "") != ""))
+                and all(.status.traffic[]? | select((.tag // "") != "");
+                        ((.revisionName // "") != ""))
+                and ((.metadata.annotations["run.googleapis.com/custom-audiences"] // "[]")
+                  | fromjson
+                  | type == "array" and all(.[];
+                      type == "string" and length > 0 and (contains(",") | not)))
+            ' "$snapshot_dir/service-before.json" >/dev/null || {
+              echo "::error::existing Cloud Run traffic or custom audiences cannot be preserved"
+              exit 1
+            }
+            jq -e 'type == "object" and (.bindings // [] | type == "array")' \
+              "$snapshot_dir/service-iam-before.json" >/dev/null
+          else
+            gcloud run services list \
+              --project "$PROJECT_ID" --region "$REGION" --format=json \
+              > "$snapshot_dir/services-before.json"
+            if jq -e --arg service "$API_SERVICE" '
+              any(.[]?; (((.metadata.name // .name // "") | split("/") | last) == $service))
+            ' "$snapshot_dir/services-before.json" >/dev/null; then
+              echo "::error::Cloud Run service describe failed for an existing service"
+              exit 1
+            fi
+            printf '{}\n' > "$snapshot_dir/service-before.json"
+            printf '{}\n' > "$snapshot_dir/service-before.yaml"
+            printf '{}\n' > "$snapshot_dir/service-iam-before.json"
           fi
-          echo "previous=$previous" >> "$GITHUB_OUTPUT"
-          tag="candidate-${GITHUB_SHA:0:12}"
-          runtime_env="^|^APP_ENV=prod|SERVICE_VERSION=${GITHUB_SHA}|RUNTIME_ARTIFACT_MANIFEST_JSON=${RUNTIME_ARTIFACT_MANIFEST_JSON}|STOREOS_REQUIRE_DURABLE=1|STOREOS_RUN_CHECKPOINTER_SETUP=0|LANGSMITH_TRACING=true|LANGSMITH_PROJECT=store-os-prod|NVIDIA_MODEL=z-ai/glm-5.2|NVIDIA_ALLOWED_MODELS=z-ai/glm-5.2|KP_EMBEDDING_PROVIDER=openai|KP_EMBEDDING_MODEL=text-embedding-3-small|KP_EMBEDDING_DIM=1536|RUNTIME_CANARY_SALT_VERSION=${GITHUB_SHA}|RUNTIME_CANARY_RECONCILIATION_ENABLED=true|RUNTIME_CANARY_INITIAL_PERCENT=5|RUNTIME_REQUIRED_CAPABILITIES=mon03,exe01,peo01,peo02,lab01|INNER_AGENT_MAX_TURNS=4|INNER_AGENT_MAX_TOOL_CALLS=3|GRAPH_RECURSION_LIMIT=50|MCP_ENABLED=true|SANDBOX_ENABLED=true|SANDBOX_CONTROL_CREDENTIAL_REF=${SANDBOX_CONTROL_CREDENTIAL_REF}|SANDBOX_ALLOWED_NETWORK_HOSTS_JSON=${SANDBOX_ALLOWED_NETWORK_HOSTS_JSON}|SANDBOX_ALLOWED_SECRET_REFS_JSON=${SANDBOX_ALLOWED_SECRET_REFS_JSON}|SANDBOX_EXECUTION_PROFILES_JSON=${SANDBOX_EXECUTION_PROFILES_JSON}|TICK_OUTBOX_DISPATCHER=http|OUTBOX_DISPATCH_ENDPOINT=${OUTBOX_DISPATCH_ENDPOINT}|TICK_AUTH_MODE=google_oidc|TICK_OIDC_AUDIENCE=${TICK_AUDIENCE}|TICK_OIDC_SERVICE_ACCOUNT=${SCHEDULER_SERVICE_ACCOUNT}"
+
+          scheduler_existed=false
+          scheduler_state=ABSENT
+          if gcloud scheduler jobs describe "$TICK_JOB" \
+            --project "$PROJECT_ID" --location "$REGION" --format=json \
+            > "$snapshot_dir/scheduler-before.json" 2>/dev/null; then
+            scheduler_existed=true
+            scheduler_state="$(jq -er '
+              if (.state == "ENABLED" or .state == "PAUSED")
+                 and ((.name // "") != "")
+                 and ((.schedule // "") != "")
+                 and ((.httpTarget | type) == "object")
+              then .state
+              else error("unsupported scheduler snapshot")
+              end
+            ' "$snapshot_dir/scheduler-before.json")"
+          else
+            gcloud scheduler jobs list \
+              --project "$PROJECT_ID" --location "$REGION" --format=json \
+              > "$snapshot_dir/scheduler-jobs-before.json"
+            if jq -e --arg job "$TICK_JOB" '
+              any(.[]?; (((.name // "") | split("/") | last) == $job))
+            ' "$snapshot_dir/scheduler-jobs-before.json" >/dev/null; then
+              echo "::error::Scheduler describe failed for an existing job"
+              exit 1
+            fi
+            printf '{}\n' > "$snapshot_dir/scheduler-before.json"
+          fi
+
+          candidate_revision="${API_SERVICE}-${CANDIDATE_REVISION_SUFFIX}"
+          jq -n \
+            --arg project_id "$PROJECT_ID" --arg region "$REGION" \
+            --arg api_service "$API_SERVICE" --arg tick_job "$TICK_JOB" \
+            --arg candidate_revision "$candidate_revision" \
+            --argjson service_existed "$service_existed" \
+            --argjson scheduler_existed "$scheduler_existed" \
+            --arg scheduler_state "$scheduler_state" '
+              {
+                schema_version: 1,
+                project_id: $project_id,
+                region: $region,
+                api_service: $api_service,
+                tick_job: $tick_job,
+                candidate_revision: $candidate_revision,
+                service_existed: $service_existed,
+                scheduler_existed: $scheduler_existed,
+                scheduler_state: $scheduler_state
+              }
+            ' > "$snapshot_dir/metadata.json"
+          (cd "$snapshot_dir" && sha256sum \
+            metadata.json service-before.json service-before.yaml \
+            service-iam-before.json scheduler-before.json > SHA256SUMS)
+          custom_audiences="$(jq -er --arg audience "$TICK_AUDIENCE" '
+            ((.metadata.annotations["run.googleapis.com/custom-audiences"] // "[]")
+              | fromjson) + [$audience] | unique | join(",")
+          ' "$snapshot_dir/service-before.json")"
+          {
+            echo "captured=true"
+            echo "service_existed=$service_existed"
+            echo "scheduler_existed=$scheduler_existed"
+            echo "scheduler_state=$scheduler_state"
+            echo "candidate_revision=$candidate_revision"
+            echo "custom_audiences=$custom_audiences"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Persist rollback snapshot before production mutation
+        if: ${{ !cancelled() && steps.snapshot.outputs.captured == 'true' }}
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: production-rollback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-rollback
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Deploy a zero-traffic candidate and verify it
+        id: rollout
+        if: ${{ !cancelled() && steps.snapshot.outputs.captured == 'true' }}
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$CANDIDATE_TAG"
+          runtime_env="^|^APP_ENV=prod|SERVICE_VERSION=${GITHUB_SHA}|RUNTIME_ARTIFACT_MANIFEST_JSON=${RUNTIME_ARTIFACT_MANIFEST_JSON}|STOREOS_REQUIRE_DURABLE=1|STOREOS_RUN_CHECKPOINTER_SETUP=0|LANGSMITH_TRACING=true|LANGSMITH_PROJECT=store-os-prod|NVIDIA_MODEL=z-ai/glm-5.2|NVIDIA_ALLOWED_MODELS=z-ai/glm-5.2|KP_EMBEDDING_PROVIDER=openai|KP_EMBEDDING_MODEL=text-embedding-3-small|KP_EMBEDDING_DIM=1536|RUNTIME_CANARY_SALT_VERSION=${GITHUB_SHA}|RUNTIME_CANARY_RECONCILIATION_ENABLED=true|RUNTIME_CANARY_INITIAL_PERCENT=5|RUNTIME_REQUIRED_CAPABILITIES=mon03,exe01,peo01,peo02,lab01|INNER_AGENT_MAX_TURNS=4|INNER_AGENT_MAX_TOOL_CALLS=3|GRAPH_RECURSION_LIMIT=50|MCP_ENABLED=true|SANDBOX_ENABLED=true|SANDBOX_CONTROL_CREDENTIAL_REF=${SANDBOX_CONTROL_CREDENTIAL_REF}|SANDBOX_ALLOWED_NETWORK_HOSTS_JSON=${SANDBOX_ALLOWED_NETWORK_HOSTS_JSON}|SANDBOX_ALLOWED_SECRET_REFS_JSON=${SANDBOX_ALLOWED_SECRET_REFS_JSON}|SANDBOX_EXECUTION_PROFILES_JSON=${SANDBOX_EXECUTION_PROFILES_JSON}|RUNTIME_LIVE_DEPENDENCY_PROBES_JSON=${RUNTIME_LIVE_DEPENDENCY_PROBES_JSON}|TICK_OUTBOX_DISPATCHER=http|OUTBOX_DISPATCH_ENDPOINT=${OUTBOX_DISPATCH_ENDPOINT}|TICK_AUTH_MODE=google_oidc|TICK_OIDC_AUDIENCE=${TICK_AUDIENCE}|TICK_OIDC_SERVICE_ACCOUNT=${SCHEDULER_SERVICE_ACCOUNT}"
           candidate="$(gcloud run deploy "$API_SERVICE" \
             --project "$PROJECT_ID" --region "$REGION" \
             --image "${{ steps.digest.outputs.ref }}" \
             --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
             --allow-unauthenticated --ingress all \
+            --set-custom-audiences "${{ steps.snapshot.outputs.custom_audiences }}" \
             --min-instances 0 --max-instances 20 --concurrency 20 \
             --cpu 2 --memory 2Gi --timeout 900 \
             --set-env-vars "$runtime_env" --set-secrets "$RUNTIME_SECRET_MAP" \
+            --revision-suffix "$CANDIDATE_REVISION_SUFFIX" \
             --no-traffic --tag "$tag" --quiet \
             --format='value(status.latestCreatedRevisionName)')"
-          test -n "$candidate"
+          test "$candidate" = "${{ steps.snapshot.outputs.candidate_revision }}"
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-          gcloud run services update "$API_SERVICE" \
-            --project "$PROJECT_ID" --region "$REGION" \
-            --add-custom-audiences "$TICK_AUDIENCE" --quiet
-          gcloud run services add-iam-policy-binding "$API_SERVICE" \
-            --project "$PROJECT_ID" --region "$REGION" \
-            --member "serviceAccount:${SCHEDULER_SERVICE_ACCOUNT}" \
-            --role roles/run.invoker --quiet >/dev/null
 
           gcloud run services describe "$API_SERVICE" \
             --project "$PROJECT_ID" --region "$REGION" --format=json \
@@ -315,22 +532,12 @@ jobs:
             | jq -e '.status == "ready"' >/dev/null
 
       - name: Promote candidate, configure Scheduler, and smoke the active route
+        id: commit
+        if: ${{ !cancelled() && steps.rollout.outcome == 'success' }}
+        timeout-minutes: 20
         shell: bash
         run: |
           set -euo pipefail
-          rollback() {
-            previous="${{ steps.rollout.outputs.previous }}"
-            if [ -n "$previous" ]; then
-              gcloud run services update-traffic "$API_SERVICE" \
-                --project "$PROJECT_ID" --region "$REGION" \
-                --to-revisions "${previous}=100" --quiet || true
-            fi
-          }
-          trap rollback ERR
-          gcloud run services update-traffic "$API_SERVICE" \
-            --project "$PROJECT_ID" --region "$REGION" \
-            --to-revisions "${{ steps.rollout.outputs.candidate }}=100" --quiet
-
           scheduler_args=(--project "$PROJECT_ID" --location "$REGION" \
             --schedule "* * * * *" --time-zone "Asia/Seoul" \
             --uri "${{ steps.rollout.outputs.service_url }}/tick" --http-method POST \
@@ -338,12 +545,26 @@ jobs:
             --oidc-token-audience "$TICK_AUDIENCE" \
             --attempt-deadline 15m --max-retry-attempts 3 \
             --min-backoff 10s --max-backoff 5m --max-doublings 3 --quiet)
-          if gcloud scheduler jobs describe "$TICK_JOB" \
-            --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1; then
+          scheduler_placeholder_args=(--project "$PROJECT_ID" --location "$REGION" \
+            --schedule "0 0 31 2 *" --time-zone "Etc/UTC" \
+            --uri "https://example.invalid/store-os-rollout-placeholder" \
+            --http-method POST --attempt-deadline 15s --max-retry-attempts 0 --quiet)
+          if [ "${{ steps.snapshot.outputs.scheduler_existed }}" = true ]; then
+            if [ "${{ steps.snapshot.outputs.scheduler_state }}" = ENABLED ]; then
+              gcloud scheduler jobs pause "$TICK_JOB" \
+                --project "$PROJECT_ID" --location "$REGION" --quiet
+            fi
             gcloud scheduler jobs update http "$TICK_JOB" "${scheduler_args[@]}"
           else
-            gcloud scheduler jobs create http "$TICK_JOB" "${scheduler_args[@]}"
+            gcloud scheduler jobs create http "$TICK_JOB" "${scheduler_placeholder_args[@]}"
+            gcloud scheduler jobs pause "$TICK_JOB" \
+              --project "$PROJECT_ID" --location "$REGION" --quiet
+            gcloud scheduler jobs update http "$TICK_JOB" "${scheduler_args[@]}"
           fi
+
+          gcloud run services update-traffic "$API_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --to-revisions "${{ steps.rollout.outputs.candidate }}=100" --quiet
 
           token="$(gcloud auth print-identity-token \
             --impersonate-service-account "$SCHEDULER_SERVICE_ACCOUNT" \
@@ -357,7 +578,21 @@ jobs:
             --request POST --header "Authorization: Bearer ${token}" \
             "${{ steps.rollout.outputs.service_url }}/tick" \
             | jq -e '.status == "ok"' >/dev/null
-          trap - ERR
+          if [ "${{ steps.snapshot.outputs.scheduler_existed }}" = false ] \
+            || [ "${{ steps.snapshot.outputs.scheduler_state }}" = ENABLED ]; then
+            gcloud scheduler jobs resume "$TICK_JOB" \
+              --project "$PROJECT_ID" --location "$REGION" --quiet
+          fi
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Restore production after failure or cancellation
+        if: ${{ always() && steps.snapshot.outputs.captured == 'true' && steps.rollout.outcome != 'skipped' && steps.commit.outputs.committed != 'true' }}
+        timeout-minutes: 20
+        env:
+          SNAPSHOT_DIR: ${{ runner.temp }}/production-rollback
+          CANDIDATE_REVISION: ${{ steps.snapshot.outputs.candidate_revision }}
+        shell: bash
+        run: bash deploy/gcp/restore-production-snapshot.sh
 
   notify:
     needs: [gate, deploy]

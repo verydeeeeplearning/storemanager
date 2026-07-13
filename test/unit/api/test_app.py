@@ -40,6 +40,27 @@ def test_readyz_503_when_dependency_unhealthy():
     assert "checkpointer" in response.json()["failed"]
 
 
+def test_readyz_authenticates_before_running_dependency_probes():
+    calls = 0
+
+    def probe() -> Sequence[DependencyStatus]:
+        nonlocal calls
+        calls += 1
+        return []
+
+    client = TestClient(create_app(readiness_probe=probe, tick_secret="ready-secret"))
+
+    assert client.get("/readyz").status_code == 401
+    assert calls == 0
+    assert (
+        client.get(
+            "/readyz", headers={"Authorization": "Bearer ready-secret"}
+        ).status_code
+        == 200
+    )
+    assert calls == 1
+
+
 def test_tick_runs_when_runner_configured():
     report = {
         "tenants": 1,
@@ -156,6 +177,54 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
         {"mcp_runtime": mcp_runtime, "artifact_resolver": artifact_resolver}
     ]
     assert eval_service_seen == [{"artifact_resolver": artifact_resolver}]
+
+
+def test_readyz_uses_the_active_authenticated_m6_probes(monkeypatch):
+    calls: list[str] = []
+
+    class _Live:
+        def mcp_ready(self) -> bool:
+            calls.append("mcp")
+            return True
+
+        def sandbox_ready(self) -> bool:
+            calls.append("sandbox")
+            return True
+
+        def outbox_ready(self) -> bool:
+            calls.append("outbox")
+            return True
+
+    monkeypatch.setattr(
+        api_main,
+        "build_runtime_live_dependency_probes",
+        lambda **_kwargs: _Live(),
+    )
+
+    def _readiness(**kwargs):
+        return lambda: [
+            DependencyStatus("mcp_runtime", kwargs["mcp_runtime_configured"]()),
+            DependencyStatus("sandbox_runtime", kwargs["sandbox_runtime_configured"]()),
+            DependencyStatus("outbox_dispatcher", kwargs["outbox_dispatcher_configured"]()),
+        ]
+
+    monkeypatch.setattr(api_main, "build_readiness_probe", _readiness)
+    app = create_app(
+        mcp_runtime=object(),
+        sandbox_runtime=object(),
+        runtime_artifact_resolver=object(),  # type: ignore[arg-type]
+        tick_runner=lambda: {},
+    )
+
+    response = TestClient(app).get("/readyz")
+
+    assert response.status_code == 200
+    assert response.json()["checked"] == [
+        "mcp_runtime",
+        "sandbox_runtime",
+        "outbox_dispatcher",
+    ]
+    assert calls == ["mcp", "sandbox", "outbox"]
 
 
 def test_drain_flushes_and_shuts_down_traces():

@@ -1,44 +1,75 @@
 # Agent Runtime Production Rollout
 
-이 문서는 M0.1–M6 agent runtime을 `main`에서 production으로 올리는 실행 절차다. 배포 workflow는
+이 문서는 M0.1–M6 agent runtime을 `main`에서 production으로 올리는 실행 절차다. 배포는 자동 main
+push가 아니라 명시적 `workflow_dispatch`로만 시작한다. workflow는
 코드 품질 게이트, immutable image, migration, LangGraph checkpointer RLS, insert-only runtime
 baseline, zero-traffic readiness, 100% 전환, Scheduler OIDC smoke, 실패 시 rollback을 자동 수행한다.
 
 ## 1. 코드가 자동으로 수행하는 범위
 
 1. `backend-tests.yml`의 lint, type, 전체 pytest, security, readiness를 통과한다.
-2. digest-pinned action과 Dockerfile로 image를 빌드하고 HIGH/CRITICAL 취약점을 차단한다.
+2. digest-pinned action과 Wolfi/Python 3.12 runtime Dockerfile로 image를 빌드하고, unfixed 예외 없이 HIGH/CRITICAL 취약점을 차단한다.
 3. 전용 migration identity로 additive migration과 app role을 적용한다.
 4. LangGraph checkpointer schema 및 tenant RLS를 설정한다.
 5. 보호된 exact mapping에서 누락된 최초 `known_good=100` route만 삽입한다.
-6. candidate를 traffic 0으로 띄우고 `/readyz`를 확인한 뒤 100% 전환한다.
+6. candidate를 traffic 0으로 띄우고 `/readyz`를 확인한 뒤 100% 전환한다. candidate 검증 실패 시
+   기존 service의 배포 전 traffic 비율·tag를 정확히 복원하고 최초 service면 삭제한다.
 7. Cloud Scheduler가 Google OIDC custom audience로 `/tick`을 호출하도록 구성한다.
-8. active `/readyz`와 `/tick` smoke가 실패하면 직전 revision으로 rollback한다.
+8. active `/readyz`와 `/tick` smoke가 실패하면 배포 전 Cloud Run traffic 비율·tag와 Scheduler mutable
+   설정·ENABLED/PAUSED 상태를 정확히 복원한다. 최초 배포였다면 새 Cloud Run service와 Scheduler job을 삭제한다.
 
 ## 2. 사람이 제공해야 하는 최소 외부 입력
 
 다음 값은 코드가 추론하거나 임의 생성하면 안 되는 실제 계정·사업자 데이터다.
 
-- billing이 연결된 GCP project와 서울 region(`asia-northeast3`)
-- GitHub OIDC를 신뢰하는 Workload Identity Provider 및 deploy/runtime/migration/scheduler service account
+- billing이 연결된 `store-os-prod` project에 자원과 IAM을 생성할 수 있는 GCP 사용자 인증
+- `verydeeeeplearning/storemanager` production environment variable을 설정할 수 있는 GitHub CLI 인증
+- 실제 private network와 중복되지 않는 Direct VPC subnet CIDR
 - 실제 Supabase project, owner user UUID, tenant/store/membership, tenant policy
-- production DSN과 provider/API credentials를 담은 Secret Manager secret
+- production DSN과 provider/API credentials의 신규 Secret Manager version
 - 검토된 MCP server URL/schema/credential ref와 원격 sandbox control-plane endpoint/profile
 - tenant별 최초 artifact 선택인 `RUNTIME_BASELINE_ROUTES_JSON`
 - NVIDIA production endpoint에 사용할 새 API key와 해당 endpoint의 이용 조건/용량
-- 2026 실 노무 요율·공휴일·계산 분기 정확도와 연차/퇴직금 자격·점주 노출에 대한 독립 노무 전문가 승인
+- 2026 공식자료 rules package의 요율·공휴일·계산 분기와 연차/퇴직금 자격·점주 노출에 대한 독립
+  노무 전문가 검토, exact-target Ed25519 서명, trusted public-key keyring
 
 채팅이나 git에 노출된 키는 사용하지 않는다. 반드시 폐기 후 새 값을 Secret Manager에 넣는다.
 
-2026-07-13 preflight에서 GitHub 저장소에는 protected `production` environment와 필수 variables가
-없었고, 로컬에는 `gcloud`/GCP credential이 없었다. 이는 코드로 안전하게 추론할 수 없는 실제 운영
-계정 입력이다. 또한 fresh readiness manifest는 `lab01_calc_accuracy`와
+2026-07-13부터 VPC, Artifact Registry, service account, WIF, Secret Manager container, IAM 및 GitHub
+environment variable 설정은 `deploy/gcp/bootstrap-production.sh`가 멱등적으로 수행한다. 또한 fresh
+readiness manifest는 `lab01_calc_accuracy`와
 `lab01_eligibility_exposure`만 차단하고 있다. 위 외부 입력과 독립 검수 없이는 workflow를 억지로
 GREEN 처리하지 않는다.
 
+### 2.1 GCP/GitHub 멱등 bootstrap
+
+Cloud Shell에서 이 저장소를 clone한 뒤 non-secret config만 작성한다.
+
+```bash
+cp deploy/gcp/production.env.example deploy/gcp/production.env
+# production.env에 검토된 endpoint, sandbox policy, artifact/tenant route만 입력
+bash deploy/gcp/bootstrap-production.sh deploy/gcp/production.env --preflight-only
+bash deploy/gcp/bootstrap-production.sh deploy/gcp/production.env --infrastructure-only
+# Secret Manager UI에서 16개 container에 실제 값을 각각 새 version으로 입력
+bash deploy/gcp/bootstrap-production.sh deploy/gcp/production.env
+```
+
+스크립트는 필수 API, custom VPC/subnet, immutable Docker repository, deploy/API/migration/scheduler
+service account, `main` + GitHub `production` environment에 고정된 OIDC provider, 최소 IAM을 생성한다.
+또한 모든 secret container를 서울 단일 user-managed replica로 생성하고 API identity와 migration
+identity에 필요한 secret만 개별 accessor로 연결한다. deploy identity는 secret 값을 읽지 못한다.
+
+Cloud Run은 Secret Manager의 별도 regional-secret API를 [지원하지 않으므로](https://docs.cloud.google.com/run/docs/configuring/services/secrets#limitations),
+Cloud Run과 호환되는 global resource에 `user-managed` 서울 단일 replica를 사용한다. 이는 secret
+데이터를 서울에만 복제하면서 Cloud Run `--set-secrets` 통합을 유지한다. `--infrastructure-only`는
+빈 container만 만들며 값이나 version을 받거나 저장하지 않는다. 노출된 NVIDIA key를 폐기한 뒤
+새 값을 포함한 모든 값을 Secret Manager UI에서 version으로 입력한다. 마지막 bootstrap은 값을
+읽지 않고 최신 enabled version의 **숫자만** 조회해 GitHub 변수를 불변 version에 pin한다. workflow는
+`:latest`, 누락·여분 binding, app DSN 불일치와 artifact/tenant route 불일치를 거부한다.
+
 ## 3. GitHub `production` environment 변수
 
-Repository Settings에서 protected environment `production`을 만들고 아래 variables를 설정한다.
+bootstrap script가 GitHub environment `production`을 만들고 아래 variables를 `gh variable set --env`로 동기화한다.
 실제 secret 값은 GitHub variable에 넣지 않고 Secret Manager 참조만 둔다.
 
 | Variable | 의미 |
@@ -50,6 +81,7 @@ Repository Settings에서 protected environment `production`을 만들고 아래
 | `GCP_MIGRATION_SERVICE_ACCOUNT` | migration/checkpointer/bootstrap SA |
 | `GCP_SCHEDULER_SERVICE_ACCOUNT` | `/tick` invoker SA |
 | `GCP_ARTIFACT_REPOSITORY` | Artifact Registry repository |
+| `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET` | API 및 DB 작업용 Direct VPC network/subnet |
 | `GCP_API_SERVICE` | Cloud Run service name |
 | `GCP_MIGRATION_JOB` | migration job name |
 | `GCP_CHECKPOINTER_SETUP_JOB` | checkpointer setup job name |
@@ -58,30 +90,47 @@ Repository Settings에서 protected environment `production`을 만들고 아래
 | `GCP_TICK_AUDIENCE` | exact HTTPS custom audience |
 | `GCP_MIGRATION_SECRET_REF` | admin/migration DSN secret version ref |
 | `GCP_APP_DSN_SECRET_REF` | app-role DSN secret version ref |
+| `GCP_LAB_REVIEW_KEYS_SECRET_REF` | trusted Ed25519 reviewer public-key keyring의 숫자 version ref |
 | `GCP_RUNTIME_SECRET_MAP` | Cloud Run `ENV=secret:version` bindings |
 | `OUTBOX_DISPATCH_ENDPOINT` | private HTTPS relay origin |
 | `SANDBOX_CONTROL_CREDENTIAL_REF` | server-owned sandbox credential ref |
 | `SANDBOX_ALLOWED_NETWORK_HOSTS_JSON` | reviewed hostname array |
 | `SANDBOX_ALLOWED_SECRET_REFS_JSON` | reviewed credential-ref array |
 | `SANDBOX_EXECUTION_PROFILES_JSON` | pinned image/network/limit profile object |
+| `RUNTIME_LIVE_DEPENDENCY_PROBES_JSON` | pinned MCP/sandbox/outbox live-probe evidence contract |
 | `RUNTIME_ARTIFACTS_JSON` | exact artifact bundle array, 최대 32건/30 KiB |
 | `RUNTIME_BASELINE_ROUTES_JSON` | 모든 tenant × 5 capability exact mapping |
 
 `GCP_RUNTIME_SECRET_MAP`은 최소 다음 env binding을 포함해야 한다.
 
 ```text
-STOREOS_APP_DSN,STOREOS_ADMIN_DSN,NVIDIA_API_KEY,OPENAI_API_KEY,
-KP_DATABASE_URL,KP_APP_DATABASE_URL,TOOL_RECEIPT_HMAC_KEY,
+STOREOS_APP_DSN,NVIDIA_API_KEY,OPENAI_API_KEY,
+KP_APP_DATABASE_URL,TOOL_RECEIPT_HMAC_KEY,
 SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,SUPABASE_SERVICE_ROLE_KEY,
 LANGSMITH_API_KEY,MCP_MANIFEST_JSON,STOREOS_SCOPED_CREDENTIALS_JSON,
 SANDBOX_CONTROL_ENDPOINT,OUTBOX_DISPATCH_HMAC_KEY
 ```
 
+`KP_DATABASE_URL`은 이 map에 넣지 않는다. `kp-database-url` secret은 migration/ingestion
+identity만 읽을 수 있고, public API/tick은 RLS가 강제되는 `KP_APP_DATABASE_URL`만 받는다.
+bootstrap 재실행은 writer secret에 남은 API accessor도 제거한다.
+
+전체 16개 container는 runtime 13개와 privileged 3개(`storeos-migration-dsn`, `kp-database-url`,
+`lab01-trusted-reviewer-keys`)다. `LAB01_TRUSTED_REVIEWER_KEYS_JSON`은 migration job에만
+`GCP_LAB_REVIEW_KEYS_SECRET_REF`로 주입된다. API/tick은 LAB reviewer keyring과 KP writer DSN을 받지 않는다.
+
 `MCP_MANIFEST_JSON` binding은 위 map에서 정확히 한 번 추출한다. runtime bootstrap job에는
-admin DSN과 이 manifest secret만 주입하며 다른 runtime credential은 migration service account에
+`STOREOS_MIGRATION_DSN`과 이 manifest secret만 주입하며 다른 runtime credential은 migration service account에
 노출하지 않는다. bootstrap은 manifest의 exact schema, capability allowlist, exposed tool 충돌,
 tenant policy 도구 존재성, artifact의 `tool_registry_version == manifest.version`을 모두 확인한 뒤에만
 초기 route를 insert한다.
+
+`RUNTIME_LIVE_DEPENDENCY_PROBES_JSON`은 secret이 아닌 exact contract다. MCP probe는 reviewed manifest의
+`side_effects=none` tool을 실제 authenticated discovery/invoke하고 trusted projection digest를 비교한다.
+sandbox probe는 network/credential이 없는 `readiness` 전용 profile로 health와 짧은 no-side-effect execution
+evidence를 모두 확인한다. outbox probe는 기존 relay HMAC key로 signed health request/response를 검증한다.
+셋 중 하나라도 누락·timeout·schema/evidence 불일치면 candidate `/readyz`가 503으로 traffic 전환을 차단한다.
+non-production은 외부 live probe를 요구하거나 호출하지 않는다.
 
 ## 4. 최초 business/runtime bootstrap
 
@@ -114,6 +163,9 @@ route가 전혀 없는 tenant/capability에만 삽입하며 기존 route drift·
 
 ## 5. 배포 및 확인
 
+`backend-deploy.yml`에는 push trigger가 없다. protected `production` environment의 외부 입력과 LAB-01
+서명 검증이 준비된 뒤 운영자가 아래처럼 `main`을 명시해 시작한다.
+
 ```powershell
 gh workflow run backend-deploy.yml --ref main
 gh run list --workflow backend-deploy.yml --limit 5
@@ -131,7 +183,17 @@ gh run watch <run-id> --exit-status
 ## 6. 실패 처리
 
 - migration/checkpointer/bootstrap 실패: candidate를 만들지 않으며 transaction drift 원인을 수정한다.
-- candidate readiness 실패: traffic 0 상태로 종료한다.
-- active smoke 실패: workflow가 직전 revision 100%로 되돌린다.
+- candidate 생성 전에 Cloud Run export·IAM·traffic/tag와 Scheduler 설정/상태를 SHA256 검증 가능한
+  `production-rollback-<run_id>-<attempt>` artifact로 7일 보존한다. artifact 업로드가 실패하면 production
+  mutation을 시작하지 않는다.
+- candidate readiness/active smoke 실패 또는 일반 workflow 취소: `always()` finalizer가 배포 전 Cloud Run
+  service 설정·custom audience·IAM·traffic/tag 전체와 Scheduler description, schedule, time zone,
+  HTTP target/OIDC, retry/deadline 및 ENABLED/PAUSED 상태를 복원하고 실패한 candidate revision을 삭제한다.
+  최초 배포였다면 새 service와 Scheduler job을 삭제한다.
+- rollback 일부라도 실패하면 exit 70으로 종료하고 성공으로 보고하지 않는다.
+- GitHub의 force-cancel, runner 소실, GitHub/GCP control-plane 장애는 in-process finalizer 실행을 보장하지
+  않는다. 이 경우 보존 artifact를 내려받아 같은 production WIF identity로
+  `SNAPSHOT_DIR=<artifact-directory> bash deploy/gcp/restore-production-snapshot.sh`를 실행하고 검증 결과가
+  GREEN일 때만 재배포한다.
 - runtime artifact 불일치: manifest나 route를 임의 수정하지 말고 새 image/artifact bundle로 재배포한다.
 - 노출된 API key: 즉시 revoke/rotate하고 workflow를 다시 실행한다.

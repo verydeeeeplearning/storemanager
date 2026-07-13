@@ -21,6 +21,9 @@ _APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhos
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _DB_TABLES = (
     "golden_eval_jobs",
+    "eval_experiment_evidence",
+    "eval_experiment_reviews",
+    "eval_experiment_specs",
     "sandbox_executions",
     "deep_agent_job_events",
     "deep_agent_results",
@@ -250,7 +253,11 @@ def kp_okf_adapter() -> Any:
     def factory() -> Any:
         return psycopg.connect(_KP_DSN)
 
-    adapter = AgeOKFAdapter(factory, embedder=_kp_fake_embed)
+    adapter = AgeOKFAdapter(
+        factory,
+        embedder=_kp_fake_embed,
+        writer_conn_factory=factory,
+    )
     adapter.ensure_schema()
     with psycopg.connect(_KP_DSN, autocommit=True) as conn:
         conn.execute("LOAD 'age'")

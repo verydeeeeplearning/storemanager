@@ -41,6 +41,7 @@ from src.domain.interfaces.ports import (
     RunContext,
     SensorPort,
     SoftMemoryContextPort,
+    SoftMemoryProposalPort,
     TenantScope,
     TerminationReason,
     ToolCallEnvelope,
@@ -51,6 +52,12 @@ from src.domain.interfaces.ports import (
 )
 from src.domain.services.agent_decision import parse_agent_decision
 from src.domain.services.budget import evaluate_budget, model_usage_to_budget_usage
+from src.domain.services.soft_memory import (
+    MAX_MEMORY_PROPOSALS_PER_TURN,
+    SOFT_MEMORY_PROPOSAL_TOOL,
+    MemoryProposalCandidate,
+    parse_memory_proposal_candidate,
+)
 
 _Purpose = Literal[
     "manual_check",
@@ -106,6 +113,7 @@ class DecideResult:
     blocked: bool = False
     tool_call: ToolCallEnvelope | None = None
     tool_decision: ToolDecision | None = None
+    memory_candidates: tuple[MemoryProposalCandidate, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -130,6 +138,7 @@ class CapabilityTickService:
     tool_registry: ToolRegistryPort | None = None
     inner_agent: InnerAgentPort | None = None
     memory_context: SoftMemoryContextPort | None = None
+    memory_proposals: SoftMemoryProposalPort | None = None
 
     def sense(
         self, ctx: RunContext, scope: TenantScope, *, sensor: SensorPort | None = None
@@ -202,6 +211,37 @@ class CapabilityTickService:
                 termination_reason=TerminationReason.MODEL_BLOCKED,
                 blocked=True,
             )
+        memory_candidates = self._validated_memory_candidates(
+            result, request.context_projection
+        )
+        if memory_candidates is None:
+            return DecideResult(
+                model_result=result,
+                termination_reason=TerminationReason.MODEL_BLOCKED,
+                blocked=True,
+            )
+        if typed.action == "USE_TOOL" and typed.tool_name == SOFT_MEMORY_PROPOSAL_TOOL:
+            if not self._memory_proposal_admitted(request.context_projection):
+                return DecideResult(
+                    model_result=result,
+                    termination_reason=TerminationReason.MODEL_BLOCKED,
+                    blocked=True,
+                )
+            try:
+                candidate = parse_memory_proposal_candidate(
+                    typed.arguments, typed.evidence_refs
+                )
+            except InvalidValue:
+                return DecideResult(
+                    model_result=result,
+                    termination_reason=TerminationReason.MODEL_BLOCKED,
+                    blocked=True,
+                )
+            return DecideResult(
+                model_result=result,
+                termination_reason=TerminationReason.COMPLETED,
+                memory_candidates=(*memory_candidates, candidate),
+            )
         # The inner loop already executed any bounded R0/R1 reads through the
         # ToolPolicyGateway. A residual tool request must never escape into the outer
         # act stage or execute twice.
@@ -212,7 +252,11 @@ class CapabilityTickService:
                 blocked=True,
             )
         if typed.action == "NO_ACTION":
-            return DecideResult(model_result=result, termination_reason=TerminationReason.COMPLETED)
+            return DecideResult(
+                model_result=result,
+                termination_reason=TerminationReason.COMPLETED,
+                memory_candidates=memory_candidates,
+            )
         # The model supplies only name/arguments/evidence. Trusted code restores
         # category, risk, schema, and idempotency before policy authorization.
         tool_call = self._tool_intent(ctx, typed)
@@ -229,7 +273,15 @@ class CapabilityTickService:
             termination_reason=reason,
             tool_call=tool_call,
             tool_decision=decision,
+            memory_candidates=memory_candidates,
         )
+
+    def propose_memory(self, ctx: RunContext, result: DecideResult) -> tuple[str, ...]:
+        """Persist explicit candidates as pending proposals at the outer graph boundary."""
+
+        if self.memory_proposals is None or not result.memory_candidates:
+            return ()
+        return self.memory_proposals.propose(ctx, result.memory_candidates)
 
     def act(
         self,
@@ -336,12 +388,16 @@ class CapabilityTickService:
         if budget is None:
             raise InvalidValue("RunContext.control.token_budget is required")
         soft_memory = self.memory_context.project(ctx) if self.memory_context is not None else None
+        memory_proposal_enabled = bool(
+            self.memory_proposals is not None and self.memory_proposals.eligible(ctx)
+        )
         projection, provider_payload = build_agent_context_projection(
             observation=observation,
             policy=ctx.policy,
             budget=budget,
             tool_registry=registry,
             soft_memory=soft_memory,
+            memory_proposal_enabled=memory_proposal_enabled,
             prompt_version=ctx.identity.prompt_version,
         )
         return ModelRequest(
@@ -399,6 +455,50 @@ class CapabilityTickService:
         if not set(decision.evidence_refs).issubset(projection.selected_refs):
             return None
         return decision
+
+    @staticmethod
+    def _validated_memory_candidates(
+        result: ModelResult | None,
+        projection: AgentContextProjection | None,
+    ) -> tuple[MemoryProposalCandidate, ...] | None:
+        if result is None or projection is None:
+            return ()
+        if result.memory_candidates and not CapabilityTickService._memory_proposal_admitted(
+            projection
+        ):
+            return None
+        if len(result.memory_candidates) > MAX_MEMORY_PROPOSALS_PER_TURN:
+            return None
+        allowed_evidence = set(projection.selected_refs)
+        validated: list[MemoryProposalCandidate] = []
+        for candidate in result.memory_candidates:
+            try:
+                checked = parse_memory_proposal_candidate(
+                    {
+                        "kind": candidate.kind,
+                        "key": candidate.key,
+                        "value": candidate.value,
+                        "confidence": candidate.confidence,
+                        "ttl_days": candidate.ttl_days,
+                    },
+                    candidate.evidence_refs,
+                )
+            except (AttributeError, InvalidValue, TypeError):
+                return None
+            if not set(checked.evidence_refs).issubset(allowed_evidence):
+                return None
+            validated.append(checked)
+        return tuple(validated)
+
+    @staticmethod
+    def _memory_proposal_admitted(projection: AgentContextProjection | None) -> bool:
+        return bool(
+            projection is not None
+            and any(
+                candidate.get("name") == SOFT_MEMORY_PROPOSAL_TOOL
+                for candidate in projection.candidate_tools
+            )
+        )
 
     def _tool_intent(self, ctx: RunContext, decision: AgentDecision) -> ToolCallEnvelope:
         """Restore a typed model request into a server-authoritative envelope."""

@@ -161,6 +161,18 @@ def okf_search(query: str) -> str:
     return "artifact:okf/grant-1"
 
 
+@tool
+def propose_soft_memory(
+    kind: str,
+    key: str,
+    value: str,
+    confidence: float,
+    ttl_days: int,
+) -> str:
+    """Emit a pending soft-preference candidate for outer-runtime review."""
+    raise AssertionError("proposal candidate must be intercepted before tool execution")
+
+
 def test_inner_agent_routes_models_and_read_tools_through_store_os_gateways() -> None:
     gateway = _Gateway(
         AgentDecision(
@@ -288,6 +300,51 @@ def test_inner_agent_port_returns_aggregated_typed_result() -> None:
     assert result.output_ref and result.output_ref.startswith("artifact:inner-agent/")
     assert result.usage["input_tokens"] == 2
     assert result.usage["output_tokens"] == 2
+    assert result.model_request_ids == tuple(request.request_id for request in gateway.requests)
+
+
+def test_inner_agent_captures_memory_candidate_without_executing_a_write_tool() -> None:
+    context = _context()
+    proposal = {
+        "name": "propose_soft_memory",
+        "args_schema_ref": "schema:soft-memory-proposal:v1",
+    }
+    projection = replace(context.projection, candidate_tools=(proposal,))
+    context = replace(
+        context,
+        projection=projection,
+        model_request=replace(context.model_request, context_projection=projection),
+    )
+    gateway = _Gateway(
+        AgentDecision(
+            "USE_TOOL",
+            "propose_soft_memory",
+            {
+                "kind": "communication",
+                "key": "response_length",
+                "value": "concise",
+                "confidence": 0.9,
+                "ttl_days": 30,
+            },
+            ("fact:grant-1",),
+            "The fact explicitly records a presentation preference.",
+        ),
+        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "candidate emitted"),
+    )
+    policy = _PolicyGateway()
+    agent = build_bounded_inner_agent(
+        model_gateway=gateway,
+        tool_registry=_Registry(),
+        tool_policy=policy,
+        tools=[propose_soft_memory],
+    )
+
+    result = agent.complete(context.run, context.model_request, task_ref="task:preference-1")
+
+    assert result.memory_candidates[0].key == "response_length"
+    assert result.memory_candidates[0].evidence_refs == ("fact:grant-1",)
+    assert policy.calls == []
+    assert policy.results == []
 
 
 def test_inner_agent_rejects_identity_mismatch_before_model_egress() -> None:

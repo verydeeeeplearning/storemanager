@@ -26,6 +26,7 @@ dependencies = [
     "Pillow>=12.2,<13",       # 이미지 정화 + 2026 PSD/FITS HIGH CVE 패치 — PLAN_38 9A sec-vision
     "httpx>=0.27,<1",         # Supabase legacy JWT server validation + external HTTP adapters
     "PyJWT[crypto]>=2.10,<3", # Supabase asymmetric JWKS verification (ES256/RS256)
+    "cryptography>=49,<50",  # pinned Ed25519 LAB-01 independent-review attestations
     "google-auth[requests]>=2.40,<3", # Cloud Scheduler Google-signed OIDC verification
 ]
 

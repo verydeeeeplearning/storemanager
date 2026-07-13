@@ -20,10 +20,29 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger(__name__)
 
-ACTIVE_TRACE_BASELINE_REF = "trace-baseline:runtime-v1"
+ACTIVE_TRACE_BASELINE_REF = "trace-baseline:runtime-v3"
 ACTIVE_TRACE_BASELINE: dict[str, tuple[str, ...]] = {
     "no_action": ("agent.run", "agent.step", "trace.persist"),
+    "model_no_action": (
+        "agent.run",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "model.turn",
+        "output.sanitize",
+        "eval.sample_decision",
+        "trace.persist",
+    ),
     "model_block": (
+        "agent.run",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "model.turn",
+        "output.sanitize",
+        "eval.sample_decision",
+        "guardrail.block",
+        "trace.persist",
+    ),
+    "model_no_cost_block": (
         "agent.run",
         "privacy.policy_decision",
         "redaction.apply",
@@ -53,6 +72,24 @@ ACTIVE_TRACE_BASELINE: dict[str, tuple[str, ...]] = {
         "trace.persist",
     ),
     "sync_failure": ("agent.run", "guardrail.block", "trace.persist"),
+    "model_failure": (
+        "agent.run",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "guardrail.block",
+        "trace.persist",
+    ),
+    "tool_failure": (
+        "agent.run",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "model.turn",
+        "output.sanitize",
+        "eval.sample_decision",
+        "tool.call",
+        "guardrail.block",
+        "trace.persist",
+    ),
     "interrupt": (
         "agent.run",
         "privacy.policy_decision",
@@ -118,10 +155,14 @@ class TrajectoryCoverage:
 TERMINAL_TRACE_PATHS = frozenset(
     {
         "no_action",
+        "model_no_action",
         "model_block",
+        "model_no_cost_block",
         "policy_deny",
         "sync_success",
         "sync_failure",
+        "model_failure",
+        "tool_failure",
         "interrupt",
         "resume_approve",
         "resume_reject",
@@ -129,6 +170,77 @@ TERMINAL_TRACE_PATHS = frozenset(
         "outbox_failure",
     }
 )
+
+_TRACE_FAILURE_STATUSES = frozenset(
+    {"failed", "timed_out", "cancelled", "version_unavailable", "no_progress", "stalled"}
+)
+
+
+def trajectory_coverage(
+    event_names: tuple[str, ...],
+    required_events_by_path: dict[str, tuple[str, ...]] | dict[str, list[str]],
+    *,
+    terminal_path: str | None = None,
+    terminal_status: str | None = None,
+) -> TrajectoryCoverage:
+    """Evaluate the ordered frozen baseline for the path the run actually took."""
+    if terminal_path is None:
+        paths = tuple(required_events_by_path)
+        if len(paths) == 1:
+            terminal_path = paths[0]
+        else:
+            names = frozenset(event_names)
+            if "outbox.dispatch" in names:
+                terminal_path = "outbox_failure" if "guardrail.block" in names else "outbox_success"
+            elif terminal_status in _TRACE_FAILURE_STATUSES:
+                if "tool.call" in names or "driver.call" in names:
+                    terminal_path = "tool_failure"
+                elif names.intersection(
+                    {
+                        "privacy.policy_decision",
+                        "redaction.apply",
+                        "model.turn",
+                        "output.sanitize",
+                        "eval.sample_decision",
+                    }
+                ):
+                    terminal_path = "model_failure"
+                else:
+                    terminal_path = "sync_failure"
+            elif terminal_status == "approval_rejected":
+                terminal_path = "resume_reject"
+            elif terminal_status == "waiting_approval":
+                terminal_path = "interrupt"
+            elif terminal_status in {"policy_denied", "policy_drift"}:
+                terminal_path = "policy_deny"
+            elif terminal_status in {"model_blocked", "budget_exhausted"}:
+                terminal_path = "model_block" if "model.turn" in names else "model_no_cost_block"
+            elif "approval.gate" in names and "driver.call" in names:
+                terminal_path = "resume_approve"
+            elif "driver.call" in names:
+                terminal_path = "sync_success"
+            elif "model.turn" in names:
+                terminal_path = "model_block" if "guardrail.block" in names else "model_no_action"
+            elif "guardrail.block" in names:
+                terminal_path = "sync_failure"
+            else:
+                terminal_path = "no_action"
+    required = tuple(required_events_by_path.get(terminal_path, ()))
+    if not required:
+        raise ValueError("terminal path is absent from the frozen baseline")
+    cursor = 0
+    missing: list[str] = []
+    for required_event in required:
+        try:
+            cursor = event_names.index(required_event, cursor) + 1
+        except ValueError:
+            missing.append(required_event)
+    return TrajectoryCoverage(
+        terminal_path,
+        len(required),
+        len(required) - len(missing),
+        tuple(missing),
+    )
 
 
 def _canonical(value: Any) -> str:
@@ -324,9 +436,7 @@ class PostgresTrajectoryStore:
                 )
                 existing = cur.fetchone()
                 if existing is not None:
-                    occurred_at = datetime.fromisoformat(
-                        envelope.started_at.replace("Z", "+00:00")
-                    )
+                    occurred_at = datetime.fromisoformat(envelope.started_at.replace("Z", "+00:00"))
                     expected = {
                         "id": event_id,
                         "trace_id": identity.trace_id,
@@ -531,10 +641,29 @@ class PostgresTrajectoryStore:
                 )
                 return tuple(TrajectoryEventView(**dict(row)) for row in cur.fetchall())
 
+    def baseline_ref_for_run(self, *, tenant_id: str, run_id: str) -> str | None:
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(tenant_id).apply(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT DISTINCT baseline_ref FROM agent_trajectory_events "
+                    "WHERE tenant_id=%s AND run_id=%s",
+                    (tenant_id, run_id),
+                )
+                refs = tuple(row[0] for row in cur.fetchall())
+        if len(refs) > 1:
+            raise ValueError("trajectory contains mixed frozen baselines")
+        return refs[0] if refs else None
+
     def coverage_for_run(
-        self, *, tenant_id: str, run_id: str, terminal_path: str
+        self,
+        *,
+        tenant_id: str,
+        run_id: str,
+        terminal_path: str | None = None,
+        terminal_status: str | None = None,
     ) -> TrajectoryCoverage:
-        if terminal_path not in TERMINAL_TRACE_PATHS:
+        if terminal_path is not None and terminal_path not in TERMINAL_TRACE_PATHS:
             raise ValueError("unknown terminal trace path")
         with self._connect() as conn, conn.transaction():
             GucTenantScope(tenant_id).apply(conn)
@@ -546,9 +675,12 @@ class PostgresTrajectoryStore:
                     "GROUP BY capability,baseline_ref",
                     (tenant_id, run_id),
                 )
-                trajectory = cur.fetchone()
-                if trajectory is None:
+                trajectories = cur.fetchall()
+                if not trajectories:
                     raise ValueError("trajectory does not exist in tenant scope")
+                if len(trajectories) != 1:
+                    raise ValueError("trajectory contains mixed frozen baselines")
+                trajectory = trajectories[0]
                 cur.execute(
                     "SELECT required_events_by_path FROM agent_trace_baselines "
                     "WHERE tenant_id=%s AND capability=%s AND baseline_ref=%s",
@@ -557,22 +689,11 @@ class PostgresTrajectoryStore:
                 baseline = cur.fetchone()
                 if baseline is None:
                     raise ValueError("trajectory baseline is unavailable")
-        required = tuple(baseline["required_events_by_path"].get(terminal_path, ()))
-        if not required:
-            raise ValueError("terminal path is absent from the frozen baseline")
-        observed_names = tuple(trajectory["events"])
-        cursor = 0
-        missing: list[str] = []
-        for required_event in required:
-            try:
-                cursor = observed_names.index(required_event, cursor) + 1
-            except ValueError:
-                missing.append(required_event)
-        return TrajectoryCoverage(
-            terminal_path,
-            len(required),
-            len(required) - len(missing),
-            tuple(missing),
+        return trajectory_coverage(
+            tuple(trajectory["events"]),
+            baseline["required_events_by_path"],
+            terminal_path=terminal_path,
+            terminal_status=terminal_status,
         )
 
 
@@ -758,12 +879,27 @@ class ActiveRuntimeTracer:
             with conn.cursor() as cur:
                 cur.execute(
                     "SELECT 1 FROM model_budget_reservations "
-                    "WHERE tenant_id=%s AND run_id=%s AND request_id=%s",
+                    "WHERE tenant_id=%s AND run_id=%s AND request_id=%s "
+                    "AND status='settled' AND actual_cost_krw IS NOT NULL",
                     (ctx.identity.tenant_id, ctx.identity.run_id, request_id),
                 )
                 if cur.fetchone() is not None or os.environ.get("APP_ENV", "dev") != "prod":
                     return f"model-budget:{request_id}"
                 return None
+
+    def validate_terminal(
+        self, run_id: str, tenant_id: str, terminal_status: str
+    ) -> TrajectoryCoverage:
+        coverage = self._trajectory.coverage_for_run(
+            tenant_id=tenant_id,
+            run_id=run_id,
+            terminal_status=terminal_status,
+        )
+        if not coverage.complete:
+            raise TracePublishError(
+                f"incomplete {coverage.terminal_path} trace: {','.join(coverage.missing)}"
+            )
+        return coverage
 
     def _record_snapshot(
         self,
@@ -780,13 +916,20 @@ class ActiveRuntimeTracer:
         payload_ref_acl: str | None,
     ) -> TrajectoryAppendResult:
         payload_ref = _safe_ref(payload_ref)
+        resolver = getattr(self._trajectory, "baseline_ref_for_run", None)
+        baseline_ref = (
+            resolver(tenant_id=identity.tenant_id, run_id=identity.run_id)
+            if callable(resolver)
+            else None
+        )
+        baseline_ref = baseline_ref or ACTIVE_TRACE_BASELINE_REF
         key = (identity.tenant_id, capability)
-        if key not in self._registered:
+        if baseline_ref == ACTIVE_TRACE_BASELINE_REF and key not in self._registered:
             self._trajectory.register_baseline(
                 tenant_id=identity.tenant_id,
                 capability=capability,
                 baseline_ref=ACTIVE_TRACE_BASELINE_REF,
-                revision=1,
+                revision=3,
                 required_events_by_path=ACTIVE_TRACE_BASELINE,
             )
             self._registered.add(key)
@@ -824,9 +967,7 @@ class ActiveRuntimeTracer:
             redaction_profile="default",
             redaction_policy_ref=policy.redaction_policy_ref,
             trace_policy_ref=policy.trace_policy_ref,
-            retention_class=policy.trace_retention_policy.get(
-                "runtime", "trace_standard"
-            ),
+            retention_class=policy.trace_retention_policy.get("runtime", "trace_standard"),
             payload_ref=payload_ref,
             payload_ref_acl=(payload_ref_acl or "tenant:read") if payload_ref else None,
             cost_ref=cost_ref,
@@ -836,13 +977,11 @@ class ActiveRuntimeTracer:
             envelope,
             identity,
             policy,
-            baseline_ref=ACTIVE_TRACE_BASELINE_REF,
+            baseline_ref=baseline_ref,
             payload=None,
         )
 
-    def record_outbox(
-        self, job: dict[str, Any], status: str, _raw_ref: str | None = None
-    ) -> None:
+    def record_outbox(self, job: dict[str, Any], status: str, _raw_ref: str | None = None) -> None:
         tenant_id = str(job["tenant_id"])
         run_id = self._outbox_run_id(job, tenant_id)
         if run_id is None:

@@ -130,6 +130,9 @@ def test_active_append_assigns_sequence_and_deduplicates_logical_span(
     assert stored.event_seq == replayed.event_seq == 1
     assert stored.started_at == replayed.started_at
     assert second_event.event_seq == 2
+    assert trajectory.baseline_ref_for_run(
+        tenant_id=DB_TENANT_A, run_id=run_id
+    ) == "trace-baseline:active-test"
 
 
 @pytest.mark.integration
@@ -252,6 +255,15 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
         salt_version="canary-salt:v1",
     )
     assert assignment.assignment == "candidate"
+    incomplete_assignment = allocator.freeze(
+        reversed_identity,
+        capability="mon03",
+        baseline=_variant("known-good:v1", graph="g0"),
+        candidate=_variant("candidate:v2"),
+        rollout_percent=100,
+        salt_version="canary-salt:v1",
+    )
+    assert incomplete_assignment.assignment == "candidate"
     frozen = allocator.freeze(
         identity,
         capability="mon03",
@@ -262,8 +274,9 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
     )
     assert frozen == assignment
     pg_admin.execute(
-        "UPDATE graph_runs SET status='completed' WHERE tenant_id=%s AND run_id=%s",
-        (DB_TENANT_A, run_id),
+        "UPDATE graph_runs SET status='completed' WHERE tenant_id=%s "
+        "AND run_id = ANY(%s)",
+        (DB_TENANT_A, [run_id, reversed_run_id]),
     )
 
     dataset_id = str(uuid4())
@@ -387,9 +400,9 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
         window_ended_at=now + timedelta(hours=1),
         policy=monitor_policy,
     )
-    assert server_canary_evidence.metrics.samples == 1
+    assert server_canary_evidence.metrics.samples == 2
     assert server_canary_evidence.metrics.successes == 1
-    assert server_canary_evidence.metrics.errors == 0
+    assert server_canary_evidence.metrics.errors == 1
     assert server_canary_evidence.metrics.average_cost_krw == 0
     assert server_canary_evidence == monitor.collect(
         tenant_id=DB_TENANT_A,

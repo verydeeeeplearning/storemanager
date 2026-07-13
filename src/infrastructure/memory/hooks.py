@@ -2,11 +2,27 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+import logging
 from datetime import datetime
 from typing import Any
 
+from psycopg.rows import dict_row
+
+from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.interfaces.ports import RunContext
-from src.domain.services.soft_memory import MemoryContextProjection, MemoryNamespace
+from src.domain.services.soft_memory import (
+    MAX_MEMORY_PROPOSALS_PER_TURN,
+    MemoryCandidate,
+    MemoryContextProjection,
+    MemoryNamespace,
+    MemoryProposalCandidate,
+)
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+_log = logging.getLogger(__name__)
+_PRODUCT_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff", "auditor"})
 
 
 class SoftMemoryContextHook:
@@ -16,9 +32,13 @@ class SoftMemoryContextHook:
         self._store = store
 
     def __call__(
-        self, namespace: MemoryNamespace, *, now: datetime | None = None
+        self,
+        namespace: MemoryNamespace,
+        *,
+        now: datetime | None = None,
+        actor_role: str = "subject",
     ) -> MemoryContextProjection:
-        items = self._store.retrieve(namespace, now=now)
+        items = self._store.retrieve(namespace, now=now, actor_role=actor_role)
         items = items[:20]
         if not items:
             return MemoryContextProjection(refs=(), context="")
@@ -50,6 +70,152 @@ class RunSoftMemoryContextProvider:
         if not user_id:
             return (), ""
         projected = self._hook(
-            MemoryNamespace(identity.tenant_id, user_id, self._agent_name)
+            MemoryNamespace(identity.tenant_id, user_id, self._agent_name),
+            actor_role=identity.actor_role,
         )
         return projected.refs, projected.context
+
+
+class RunSoftMemoryProposalHook:
+    """Turn bounded model candidates into reviewed proposals, never active memory."""
+
+    def __init__(
+        self,
+        service: Any,
+        conn_factory: Any,
+    ) -> None:
+        self._service = service
+        self._connect = conn_factory
+
+    def eligible(self, ctx: RunContext) -> bool:
+        identity = self._product_identity(ctx)
+        if identity is None:
+            return False
+        try:
+            return self._consent_ref(identity) is not None
+        except Exception as exc:  # optional memory must never take down the primary run
+            self._record_failure(ctx, "eligibility", exc)
+            return False
+
+    def propose(
+        self,
+        ctx: RunContext,
+        candidates: tuple[MemoryProposalCandidate, ...],
+    ) -> tuple[str, ...]:
+        identity = self._product_identity(ctx)
+        if identity is None or not candidates:
+            return ()
+        try:
+            consent_ref = self._consent_ref(identity)
+        except Exception as exc:
+            self._record_failure(ctx, "consent", exc)
+            return ()
+        if consent_ref is None:
+            return ()
+
+        refs: list[str] = []
+        seen: set[str] = set()
+        for candidate in candidates[:MAX_MEMORY_PROPOSALS_PER_TURN]:
+            source_digest = self._source_digest(ctx, candidate)
+            if source_digest in seen:
+                continue
+            seen.add(source_digest)
+            try:
+                result = self._service.propose_candidate(
+                    identity,
+                    MemoryCandidate(
+                        kind=candidate.kind,
+                        key=candidate.key,
+                        value=candidate.value,
+                        consent_ref=consent_ref,
+                        legal_basis="consent",
+                        provenance_ref=(f"run:{ctx.identity.run_id}/{source_digest[:20]}"),
+                        source_digest=source_digest,
+                        confidence=candidate.confidence,
+                        ttl_days=candidate.ttl_days,
+                    ),
+                )
+            except Exception as exc:  # candidate persistence is fail-safe and per-item bounded
+                self._record_failure(ctx, source_digest[:20], exc)
+                continue
+            refs.append(f"memory:{result['memory_id']}:v{result['version']}")
+        return tuple(refs)
+
+    @staticmethod
+    def _product_identity(ctx: RunContext) -> ProductIdentity | None:
+        source = ctx.identity
+        user_id = source.caller_actor_id or (
+            source.actor_id if source.auth_type == "on_behalf_of" else None
+        )
+        if not user_id or source.actor_role not in _PRODUCT_ROLES:
+            return None
+        return ProductIdentity(
+            tenant_id=source.tenant_id,
+            actor_id=user_id,
+            role=source.actor_role,  # type: ignore[arg-type]
+            store_id=source.store_id,
+        )
+
+    def _consent_ref(self, identity: ProductIdentity) -> str | None:
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(identity.tenant_id, identity.actor_id, identity.role).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT id,status FROM consent_records "
+                    "WHERE tenant_id=%s AND subject_id=%s "
+                    "AND purpose='agent_soft_memory' AND channel='agent' "
+                    "ORDER BY recorded_at DESC, "
+                    "CASE WHEN status='granted' THEN 1 ELSE 0 END, id DESC LIMIT 1",
+                    (identity.tenant_id, identity.actor_id),
+                )
+                row = cur.fetchone()
+        return f"consent:{row['id']}" if row is not None and row["status"] == "granted" else None
+
+    @staticmethod
+    def _source_digest(ctx: RunContext, candidate: MemoryProposalCandidate) -> str:
+        identity, policy = ctx.identity, ctx.policy
+        payload = {
+            "tenant_id": identity.tenant_id,
+            "user_id": identity.caller_actor_id or identity.actor_id,
+            "run_id": identity.run_id,
+            "artifact": {
+                "graph": identity.graph_version,
+                "prompt": identity.prompt_version,
+                "agent": identity.agent_version,
+                "model": identity.model_name,
+                "tool_registry": identity.tool_registry_version,
+                "model_policy": identity.model_policy_version,
+                "policy": identity.policy_version,
+                "okf": identity.okf_commit_sha,
+                "ruleset": identity.ruleset_version,
+                "snapshot": policy.snapshot_hash,
+            },
+            "candidate": {
+                "kind": candidate.kind,
+                "key": candidate.key,
+                "value": candidate.value,
+                "confidence": candidate.confidence,
+                "ttl_days": candidate.ttl_days,
+                "evidence_refs": candidate.evidence_refs,
+            },
+        }
+        encoded = json.dumps(
+            payload,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    @staticmethod
+    def _record_failure(ctx: RunContext, stage: str, exc: Exception) -> None:
+        _log.warning(
+            "soft memory proposal skipped",
+            extra={
+                "tenant_id": ctx.identity.tenant_id,
+                "run_id": ctx.identity.run_id,
+                "stage": stage,
+                "failure_class": type(exc).__name__,
+            },
+        )

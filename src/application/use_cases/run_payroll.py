@@ -61,10 +61,15 @@ def load_holiday_dates(
     근로자의날(규모 무관 유급휴일 특례), 그 외('public')는 관공서 공휴일이다.
     """
     rows = repo.query("holiday_calendar", {}, scope)
-    visible = [row for row in rows if _is_rate_row_visible_to_scope(row, scope)]
+    visible = [
+        row
+        for row in rows
+        if _is_rate_row_visible_to_scope(row, scope)
+        and row.get("review_status") == "approved"
+    ]
     if not visible:
         raise InsufficientInputError(
-            "holiday_calendar 미적재 — 공휴일/근로자의날 캘린더 사람 승인 필요(추정 금지)"
+            "승인된 holiday_calendar 미적재 — 공휴일/근로자의날 캘린더 사람 승인 필요(추정 금지)"
         )
     public = frozenset(
         _to_date(row["calendar_date"]) for row in visible if row.get("kind") != "laborers_day"
@@ -90,10 +95,15 @@ def load_rate_set(
 ) -> LaborRateSet:
     """법정값 버전 로드. 미존재 시 추정 금지 → InsufficientInputError(사람 적재 요청)."""
     rows = repo.query("labor_rate_set", {"effective_from": effective_from}, scope)
-    eligible_rows = [row for row in rows if _is_rate_row_visible_to_scope(row, scope)]
+    eligible_rows = [
+        row
+        for row in rows
+        if _is_rate_row_visible_to_scope(row, scope)
+        and row.get("review_status") == "approved"
+    ]
     if not eligible_rows:
         raise InsufficientInputError(
-            f"labor_rate_set 미적재(effective_from={effective_from}) — 법정값 사람 승인 필요"
+            f"승인된 labor_rate_set 미적재(effective_from={effective_from}) — 법정값 사람 승인 필요"
         )
     ordered = sorted(
         eligible_rows,

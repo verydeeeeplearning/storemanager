@@ -83,6 +83,7 @@ from src.infrastructure.composition import (
     build_readiness_probe,
     build_remote_sandbox_from_env,
     build_runtime_artifact_resolver,
+    build_runtime_live_dependency_probes,
     build_secure_mcp_runtime_from_env,
     build_soft_memory_service,
     build_tick_auth_secret,
@@ -184,16 +185,29 @@ def create_app(
         raise ValueError("configure exactly one /tick authentication mechanism")
     if runtime_artifact_resolver is None:
         runtime_artifact_resolver = build_runtime_artifact_resolver()
-    if readiness_probe is None:
-        readiness_probe = build_readiness_probe(
-            runtime_artifact_resolver=runtime_artifact_resolver
-        )
     if trace_exporter is None:
         trace_exporter = build_trace_exporter()
     if mcp_runtime is None:
         mcp_runtime = build_secure_mcp_runtime_from_env()
     if sandbox_runtime is None:
         sandbox_runtime = build_remote_sandbox_from_env()
+    if readiness_probe is None:
+        live_probes = build_runtime_live_dependency_probes(
+            mcp_runtime=mcp_runtime,
+            sandbox_runtime=sandbox_runtime,
+        )
+        readiness_probe = build_readiness_probe(
+            runtime_artifact_resolver=runtime_artifact_resolver,
+            outbox_dispatcher_configured=(
+                None if live_probes is None else live_probes.outbox_ready
+            ),
+            mcp_runtime_configured=(
+                None if live_probes is None else live_probes.mcp_ready
+            ),
+            sandbox_runtime_configured=(
+                None if live_probes is None else live_probes.sandbox_ready
+            ),
+        )
     if product_identity_resolver is None:
         product_identity_resolver = build_product_identity_resolver()
     if product_action_stager is None:
@@ -264,6 +278,18 @@ def create_app(
             status_code=500, content={"status": "error", "detail": "internal_error"}
         )
 
+    def _internal_request_authorized(request: Request) -> bool:
+        if tick_secret is None and tick_token_verifier is None:
+            return True
+        authorization = request.headers.get("Authorization", "")
+        token = authorization[7:] if authorization.startswith("Bearer ") else ""
+        if tick_secret is not None:
+            return hmac.compare_digest(token, tick_secret)
+        try:
+            return bool(tick_token_verifier and tick_token_verifier(token))
+        except Exception:  # noqa: BLE001 -- authentication fails closed
+            return False
+
     @app.get("/healthz")
     def _liveness(response: Response) -> dict[str, object]:
         result = healthz()
@@ -271,7 +297,10 @@ def create_app(
         return _body(result)
 
     @app.get("/readyz")
-    def _readiness(response: Response) -> dict[str, object]:
+    def _readiness(request: Request, response: Response) -> dict[str, object]:
+        if not _internal_request_authorized(request):
+            response.status_code = 401
+            return {"status": "unauthorized"}
         result = readyz(
             list(readiness_probe()),
             accepting_traffic=bool(app.state.accepting_traffic),
@@ -283,19 +312,9 @@ def create_app(
     def _tick(request: Request, response: Response) -> dict[str, object]:
         # app-level 인증(defense-in-depth, IAM/OIDC 위) — drain/config보다 先(익명 상태누설 금지).
         # tick_secret=None이면 dev open(하위호환). compare_digest로 timing-safe 비교.
-        if tick_secret is not None or tick_token_verifier is not None:
-            auth = request.headers.get("Authorization", "")
-            token = auth[7:] if auth.startswith("Bearer ") else ""
-            if tick_secret is not None:
-                authorized = hmac.compare_digest(token, tick_secret)
-            else:
-                try:
-                    authorized = bool(tick_token_verifier and tick_token_verifier(token))
-                except Exception:  # noqa: BLE001 -- authentication fails closed
-                    authorized = False
-            if not authorized:
-                response.status_code = 401
-                return {"status": "unauthorized"}
+        if not _internal_request_authorized(request):
+            response.status_code = 401
+            return {"status": "unauthorized"}
         # drain 중이면 새 claim 금지(graceful drain — 진행 중 run은 다음 인스턴스가 resume).
         if not app.state.accepting_traffic:
             response.status_code = 503

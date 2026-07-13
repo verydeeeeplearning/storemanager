@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "package_id": "lab01-kr-2026-v1",
+  "status": "pending_independent_labor_review",
+  "effective_from": "2026-01-01",
+  "effective_to": "2026-12-31",
+  "rate_set": {
+    "pension_rate": 0.0475,
+    "health_rate": 0.03595,
+    "employment_rate": 0.009,
+    "long_term_care_rate": 0.004724,
+    "minimum_wage_hourly": 10320,
+    "overtime_premium": 0.5,
+    "night_premium": 0.5,
+    "holiday_premium": 0.5,
+    "weekly_holiday_threshold_hours": 15,
+    "daily_regular_hours": 8,
+    "annual_leave_min_attendance_rate": 0.8,
+    "severance_min_service_days": 365
+  },
+  "holiday_calendar": [
+    ["2026-01-01", "public", "신정"],
+    ["2026-02-16", "public", "설날 연휴"],
+    ["2026-02-17", "public", "설날"],
+    ["2026-02-18", "public", "설날 연휴"],
+    ["2026-03-01", "public", "삼일절"],
+    ["2026-03-02", "public", "삼일절 대체공휴일"],
+    ["2026-05-01", "laborers_day", "노동절"],
+    ["2026-05-05", "public", "어린이날"],
+    ["2026-05-24", "public", "부처님오신날"],
+    ["2026-05-25", "public", "부처님오신날 대체공휴일"],
+    ["2026-06-03", "public", "제9회 전국동시지방선거일"],
+    ["2026-06-06", "public", "현충일"],
+    ["2026-08-15", "public", "광복절"],
+    ["2026-08-17", "public", "광복절 대체공휴일"],
+    ["2026-09-24", "public", "추석 연휴"],
+    ["2026-09-25", "public", "추석"],
+    ["2026-09-26", "public", "추석 연휴"],
+    ["2026-10-03", "public", "개천절"],
+    ["2026-10-05", "public", "개천절 대체공휴일"],
+    ["2026-10-09", "public", "한글날"],
+    ["2026-12-25", "public", "성탄절"]
+  ],
+  "official_sources": [
+    {
+      "claim": "2026 minimum wage is KRW 10,320 per hour",
+      "url": "https://www.minimumwage.go.kr/customer/notice/view.do?bultnId=4657"
+    },
+    {
+      "claim": "2026 national pension employee contribution is 4.75 percent",
+      "url": "https://m.nps.or.kr/pnsinfo/ntpsklg/getOHAF0016M0.do?menuId=MN24001108"
+    },
+    {
+      "claim": "2026 health insurance rate is 7.19 percent total and long-term-care rate is 0.9448 percent of salary-equivalent basis",
+      "url": "https://edi.nhis.or.kr/portal/images/popup/20251204_pop01longdesc.html"
+    },
+    {
+      "claim": "employee unemployment-insurance contribution is 0.9 percent",
+      "url": "https://edrm.ei.go.kr/ei/eim/eg/ei/eiEminsr/retrieveEi0301Info.do"
+    },
+    {
+      "claim": "2026 substitute-holiday dates",
+      "url": "https://www.kasi.re.kr/kor/post/newsMaterial/32031"
+    },
+    {
+      "claim": "2026-06-03 is the ninth nationwide local-election day",
+      "url": "https://www.nec.go.kr/site/nec/ex/bbs/View.do?bcIdx=289351&cbIdx=1104"
+    },
+    {
+      "claim": "an expiration-of-term election day is a public holiday",
+      "url": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1018770085"
+    },
+    {
+      "claim": "regular headcount uses the preceding one-month worker-days divided by operating days with the half-of-days override",
+      "url": "https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lspttninfSeq=70859"
+    },
+    {
+      "claim": "annual leave uses 15 days after one year and 80 percent attendance, otherwise one day per perfect-attendance month",
+      "url": "https://law.go.kr/expcInfoP.do?expcSeq=338795"
+    }
+  ],
+  "golden_vectors": [
+    {
+      "id": "holiday-nine-hours-five-plus",
+      "hourly_wage": 10000,
+      "worked_hours": 9,
+      "expected_base": 90000,
+      "expected_overtime_premium": 5000,
+      "expected_holiday_premium": 45000,
+      "expected_gross": 140000
+    },
+    {
+      "id": "weekly-forty-one-hours-five-plus",
+      "hourly_wage": 10000,
+      "worked_hours": 41,
+      "expected_overtime_hours": 1,
+      "expected_overtime_premium": 5000
+    },
+    {
+      "id": "under-one-year-nine-perfect-months",
+      "service_days": 300,
+      "attendance_rate": 0.7,
+      "perfect_attendance_months": 9,
+      "expected_annual_leave_days": 9
+    }
+  ],
+  "required_independent_approvals": [
+    "lab01_calc_accuracy",
+    "lab01_eligibility_exposure"
+  ]
+}

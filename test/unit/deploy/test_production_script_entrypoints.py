@@ -1,0 +1,40 @@
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+@pytest.mark.parametrize(
+    ("script", "expected_error"),
+    (
+        ("scripts/setup_storeos_checkpointer.py", "STOREOS_LOCAL_MIGRATIONS"),
+        ("scripts/bootstrap_storeos_runtime.py", "production-only"),
+    ),
+)
+def test_production_script_resolves_repo_imports_in_isolated_mode(
+    script: str, expected_error: str
+) -> None:
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in {"PYTHONPATH", "APP_ENV", "STOREOS_LOCAL_MIGRATIONS"}
+    }
+    result = subprocess.run(
+        [sys.executable, "-I", str(ROOT / script)],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "ModuleNotFoundError" not in result.stderr
+    assert expected_error in result.stderr

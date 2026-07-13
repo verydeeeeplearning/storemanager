@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -499,3 +501,73 @@ def test_mcp_side_effect_contract_is_only_reversible_idempotent_r2_domain() -> N
         reversal_ref="ref:mcp/reversal/undo-search",
     )
     assert reversible.idempotent is True
+
+
+def test_live_readiness_discovers_and_invokes_only_the_pinned_read_only_tool() -> None:
+    tool = FakeTool()
+    runtime, _, _, connections = _runtime(tool)
+    projection = {
+        "authority": "reviewed_data_only",
+        "sanitizer_policy_ref": "sanitize:mcp:projection-v1",
+        "data": {"items": ["safe"]},
+        "quarantined_fields": [],
+    }
+    digest = "sha256:" + hashlib.sha256(
+        json.dumps(projection, separators=(",", ":"), sort_keys=True).encode()
+    ).hexdigest()
+
+    asyncio.run(
+        runtime.readiness_probe(
+            tenant_id="tenant-a",
+            server_name="ops",
+            tool_name="mcp_search",
+            arguments={"query": "sales"},
+            expected_projection_sha256=digest,
+            timeout_ms=1_000,
+        )
+    )
+
+    assert tool.invocations == 1
+    assert connections[0]["ops"]["headers"]["Authorization"] == "resolved-secret"
+    assert connections[0]["ops"]["headers"]["X-StoreOS-Run-ID"].startswith(
+        "readiness-"
+    )
+    with pytest.raises(MCPExecutionError, match="projection_mismatch"):
+        asyncio.run(
+            runtime.readiness_probe(
+                tenant_id="tenant-a",
+                server_name="ops",
+                tool_name="mcp_search",
+                arguments={"query": "sales"},
+                expected_projection_sha256="sha256:" + "0" * 64,
+                timeout_ms=1_000,
+            )
+        )
+
+
+def test_live_readiness_rejects_a_side_effecting_tool_before_credentials() -> None:
+    runtime, _, _, connections = _runtime(FakeTool())
+    server = runtime.manifest.servers[0]
+    unsafe = replace(
+        server.tools[0],
+        category="domain",
+        action_risk_tier=ActionRiskTier.R2,
+        side_effects="reversible",
+        reversal_ref="ref:mcp/reversal/undo-search",
+    )
+    runtime.manifest = replace(
+        runtime.manifest, servers=(replace(server, tools=(unsafe,)),)
+    )
+
+    with pytest.raises(MCPExecutionError, match="tool_not_safe"):
+        asyncio.run(
+            runtime.readiness_probe(
+                tenant_id="tenant-a",
+                server_name="ops",
+                tool_name="mcp_search",
+                arguments={"query": "sales"},
+                expected_projection_sha256="sha256:" + "0" * 64,
+                timeout_ms=1_000,
+            )
+        )
+    assert connections == []

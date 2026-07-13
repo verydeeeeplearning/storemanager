@@ -23,6 +23,7 @@ _PRECISION = 6
 _RULE_REF = "근로기준법 제11·55·56조·근로자의날제정법"
 # 상시근로자 5인 이상이어야 연장·야간·휴일 가산(제56조)이 강제된다(제11조 단서).
 _SMALL_BUSINESS_THRESHOLD = 5
+_WEEKLY_REGULAR_HOURS = 40.0
 
 
 @dataclass(frozen=True)
@@ -118,7 +119,11 @@ def compute_payslip(
         raise InsufficientInputError(
             "상시근로자 수 미상 — 5인 미만 가산 면제 판정 불가(추정 금지, 사람 입력 필요)"
         )
-    premiums_apply = inp.regular_headcount >= _SMALL_BUSINESS_THRESHOLD
+    premiums_apply = (
+        inp.five_plus_applicable
+        if inp.five_plus_applicable is not None
+        else inp.regular_headcount >= _SMALL_BUSINESS_THRESHOLD
+    )
 
     # 최저임금 하한: 시급이 하한 미만이면 하한으로 올린다. 하한 미적재는 fail-closed.
     if rate_set.minimum_wage_hourly is None:
@@ -128,15 +133,16 @@ def compute_payslip(
     wage = max(inp.hourly_wage, rate_set.minimum_wage_hourly)
 
     regular_hours = 0.0
-    overtime_hours = 0.0
     night_hours = 0.0
     holiday_pay_accum = 0.0
     weekly: dict[tuple[int, int], float] = defaultdict(float)
+    weekly_daily_overtime: dict[tuple[int, int], float] = defaultdict(float)
+    weekly_holiday_overtime: dict[tuple[int, int], float] = defaultdict(float)
 
     for shift in inp.worked_shifts:
         worked = shift.worked_hours
         regular_hours += worked
-        overtime_hours += _overtime_hours(shift, rate_set.daily_regular_hours)
+        daily_overtime = _overtime_hours(shift, rate_set.daily_regular_hours)
         night_hours += _night_hours(shift.start_at, shift.end_at)
         holiday_pay_accum += _holiday_pay_for_shift(
             shift,
@@ -148,7 +154,20 @@ def compute_payslip(
             premiums_apply=premiums_apply,
         )
         iso = shift.start_at.isocalendar()
-        weekly[(iso[0], iso[1])] += worked
+        week = (iso[0], iso[1])
+        weekly[week] += worked
+        weekly_daily_overtime[week] += daily_overtime
+        if premiums_apply and shift.start_at.date() in holiday_dates | laborers_day_dates:
+            weekly_holiday_overtime[week] += daily_overtime
+
+    overtime_hours = 0.0
+    for week, hours in weekly.items():
+        # 제56조 일 8h·주 40h 기준 중 큰 초과분만 적용해 같은 시간을 중복 가산하지 않는다.
+        statutory_overtime = max(
+            weekly_daily_overtime[week], max(0.0, hours - _WEEKLY_REGULAR_HOURS)
+        )
+        # 휴일 8h 초과분은 HOLIDAY 항목에서 이미 연장 가산까지 지급한다.
+        overtime_hours += max(0.0, statutory_overtime - weekly_holiday_overtime[week])
 
     # 주휴수당(제55조): 주 소정 15h↑ 주에 대해 (주 소정/40)*8h, 8h 상한. 개근(무단결근 0) 조건.
     # 주휴는 규모 무관(5인 미만도 적용).

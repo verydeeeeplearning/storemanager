@@ -224,6 +224,7 @@ def readiness_gate(
     entries: Sequence[Mapping[str, Any]],
     *,
     fresh_results: Mapping[str, str] | None = None,
+    approval_evidence_results: Mapping[str, bool] | None = None,
 ) -> dict[str, Any]:
     blocking = [entry for entry in entries if entry.get("blocking")]
     failures = []
@@ -234,6 +235,8 @@ def readiness_gate(
             and entry.get("last_result") == "passing"
             and entry.get("release_claim_allowed") is True
         )
+        if approval_evidence_results is not None and requirement in approval_evidence_results:
+            static_ready = approval_evidence_results[requirement]
         result_key = str(entry.get("test_id") or requirement)
         fresh_ready = fresh_results is not None and fresh_results.get(result_key) in {
             "passing",

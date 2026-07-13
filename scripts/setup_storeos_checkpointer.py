@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
-from scripts.migrate_storeos import MIGRATION_LOCK_ID, migration_dsn
-from src.infrastructure.runtime.checkpointer import (
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.migrate_storeos import MIGRATION_LOCK_ID, migration_dsn  # noqa: E402
+from src.infrastructure.runtime.checkpointer import (  # noqa: E402
     checkpoint_schema_ready,
     install_checkpoint_rls,
 )

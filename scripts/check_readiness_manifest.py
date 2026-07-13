@@ -14,6 +14,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.domain.services.release_gates import readiness_gate  # noqa: E402
+from src.infrastructure.persistence.lab01_rules import (  # noqa: E402
+    LAB01_REQUIREMENTS,
+    LAB01_REVIEW_PATHS,
+    lab01_approval_results,
+    review_target_sha256,
+)
+
+_LAB01_REQUIREMENTS = LAB01_REQUIREMENTS
+_LAB01_REVIEW_PATHS = LAB01_REVIEW_PATHS
 
 
 def fresh_results_from_junit(path: Path) -> dict[str, str]:
@@ -56,7 +65,11 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
 def check_readiness_manifest(manifest: Path, junit: Path) -> dict[str, Any]:
     entries = load_manifest(manifest)
     fresh = fresh_results_from_junit(junit)
-    result = readiness_gate(entries, fresh_results=fresh)
+    result = readiness_gate(
+        entries,
+        fresh_results=fresh,
+        approval_evidence_results=lab01_approval_results(ROOT),
+    )
     missing = tuple(
         entry["test_id"]
         for entry in entries
@@ -72,8 +85,16 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path("test/readiness/readiness_manifest.json"),
     )
-    parser.add_argument("--junit", type=Path, required=True)
+    parser.add_argument("--junit", type=Path)
+    parser.add_argument("--print-lab01-review-target", action="store_true")
     args = parser.parse_args(argv)
+
+    if args.print_lab01_review_target:
+        paths = [ROOT / path for path in _LAB01_REVIEW_PATHS]
+        print(review_target_sha256(paths, root=ROOT))
+        return 0
+    if args.junit is None:
+        parser.error("--junit is required unless --print-lab01-review-target is used")
 
     result = check_readiness_manifest(args.manifest, args.junit)
     if result["ready"]:

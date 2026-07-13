@@ -41,6 +41,13 @@ from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import PolicySnapshotRef, RuntimeIdentity
 from src.domain.value_objects.enums import AutonomyLevel, MutabilityTier, Role
 from src.infrastructure.evaluation.curation import PostgresGoldenCaseCurator
+from src.infrastructure.evaluation.experiment_gate import (
+    ExperimentThresholds,
+    evaluate_experiment,
+    register_experiment,
+    require_passing_experiment,
+    review_experiment,
+)
 from src.infrastructure.evaluation.golden_jobs import (
     GoldenEvalIdempotencyConflict,
     PostgresGoldenEvalJobStore,
@@ -90,7 +97,11 @@ def _capability_slug(value: str) -> str:
 
 
 def _scope(identity: ProductIdentity) -> GucTenantScope:
-    return GucTenantScope(identity.tenant_id)
+    return GucTenantScope(
+        identity.tenant_id,
+        actor_id=identity.actor_id,
+        actor_role=identity.role,
+    )
 
 
 def _json_object(value: object, name: str) -> dict[str, Any]:
@@ -259,6 +270,7 @@ def _proposal_item(row: dict[str, Any]) -> dict[str, Any]:
         "proposed_by": row["proposed_by"],
         "decided_by": row["decided_by"],
         "audit_ref": row["audit_ref"],
+        "experiment_evidence_ref": row["experiment_evidence_ref"],
         "created_at": row["created_at"],
         "decided_at": row["decided_at"],
     }
@@ -587,6 +599,112 @@ class PostgresEvalPromotionService:
                     raise EvalPromotionNotFound("golden eval job does not exist")
                 return golden_eval_job_item(row)
 
+    def create_experiment(
+        self,
+        identity: ProductIdentity,
+        *,
+        dataset_id: str,
+        baseline_version: str,
+        candidate_version: str,
+        eligible_population_ref: str,
+        observation_started_at: datetime,
+        observation_ended_at: datetime,
+        thresholds: ExperimentThresholds,
+        rollback_criterion: str,
+        architecture_reviewer: str,
+    ) -> dict[str, Any]:
+        """Freeze holdout, evaluator, effect, safety, cost, and p95 before rollout."""
+
+        with self._connect() as conn, conn.transaction():
+            _scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_admin(cur, identity)
+                cur.execute(
+                    "SELECT capability FROM eval_datasets WHERE tenant_id=%s AND id=%s FOR SHARE",
+                    (identity.tenant_id, dataset_id),
+                )
+                dataset = cur.fetchone()
+                if dataset is None:
+                    raise EvalPromotionNotFound("eval dataset does not exist")
+                capability = str(dataset["capability"])
+                baseline = self._find_version(cur, identity, capability, baseline_version)
+                candidate = self._find_version(cur, identity, capability, candidate_version)
+                if baseline["status"] != "known_good" or candidate["status"] != "candidate":
+                    raise InvalidValue("experiment requires known-good and candidate versions")
+                self._require_artifact(
+                    capability=capability,
+                    artifact_ref=baseline_version,
+                    model_name=str(baseline["model_name"]),
+                    bundle=_bundle_from_json(baseline["version_bundle"]),
+                )
+                self._require_artifact(
+                    capability=capability,
+                    artifact_ref=candidate_version,
+                    model_name=str(candidate["model_name"]),
+                    bundle=_bundle_from_json(candidate["version_bundle"]),
+                )
+                return register_experiment(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    capability=capability,
+                    dataset_id=dataset_id,
+                    evaluator_version=self._eval_jobs.evaluator_version,
+                    baseline_version=baseline_version,
+                    candidate_version=candidate_version,
+                    eligible_population_ref=eligible_population_ref,
+                    observation_started_at=observation_started_at,
+                    observation_ended_at=observation_ended_at,
+                    thresholds=thresholds,
+                    rollback_criterion=rollback_criterion,
+                    decision_owner=identity.actor_id,
+                    architecture_reviewer=architecture_reviewer,
+                )
+
+    def evaluate_experiment(
+        self,
+        identity: ProductIdentity,
+        *,
+        experiment_id: str,
+        baseline_eval_run_id: str,
+        candidate_eval_run_id: str,
+    ) -> dict[str, Any]:
+        """Derive experiment evidence; callers cannot submit scores or pass flags."""
+
+        with self._connect() as conn, conn.transaction():
+            _scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_admin(cur, identity)
+                return evaluate_experiment(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    experiment_id=experiment_id,
+                    baseline_eval_run_id=baseline_eval_run_id,
+                    candidate_eval_run_id=candidate_eval_run_id,
+                )
+
+    def review_experiment(
+        self,
+        identity: ProductIdentity,
+        *,
+        experiment_id: str,
+        decision: Literal["approved", "rejected"],
+        rationale: str,
+    ) -> dict[str, Any]:
+        """Record the intended architecture review from the authenticated actor."""
+
+        with self._connect() as conn, conn.transaction():
+            _scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_admin(cur, identity)
+                return review_experiment(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    experiment_id=experiment_id,
+                    reviewer_id=identity.actor_id,
+                    decision=decision,
+                    rationale=rationale,
+                )
+
     def curate_golden_case(
         self,
         identity: ProductIdentity,
@@ -730,14 +848,20 @@ class PostgresEvalPromotionService:
                         tenant_id=identity.tenant_id,
                         eval_run_id=eval_run_id,
                     )
+                    experiment_evidence_ref = require_passing_experiment(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        candidate_eval_run_id=eval_run_id,
+                        baseline_version=known_good_version,
+                    )
                     proposal = decision.proposal
                     cur.execute(
                         "INSERT INTO promotion_proposals("
                         "id, tenant_id, capability, eval_run_id, proposal_key, from_level, "
                         "to_level, mutability_tier, candidate_version, known_good_version, "
-                        "candidate_bundle, "
-                        "known_good_bundle, runtime_identity, policy_snapshot, proposed_by) "
-                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                        "candidate_bundle, known_good_bundle, runtime_identity, policy_snapshot, "
+                        "proposed_by, experiment_evidence_ref) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
                         (
                             str(uuid4()),
                             identity.tenant_id,
@@ -754,6 +878,7 @@ class PostgresEvalPromotionService:
                             Jsonb(asdict(runtime_identity)),
                             Jsonb(asdict(policy_snapshot)),
                             identity.actor_id,
+                            experiment_evidence_ref,
                         ),
                     )
                     row = cur.fetchone()
@@ -838,6 +963,8 @@ class PostgresEvalPromotionService:
                     row = dict(source)
                     if row["status"] != "pending":
                         raise EvalPromotionConflict("promotion proposal is no longer pending")
+                    if identity.actor_id == row["proposed_by"]:
+                        raise InvalidValue("promotion maker and checker must differ")
                     if row["dataset_tombstoned_at"] is not None:
                         raise InvalidValue("tombstoned eval dataset cannot be approved")
                     proposal = self._proposal_from_row(row)
@@ -1386,15 +1513,49 @@ class EvalRunBody(_ApiBody):
     idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=240)
 
 
+class ExperimentBody(_ApiBody):
+    dataset_id: UUID = Field(alias="datasetId")
+    baseline_version: str = Field(alias="baselineVersion", min_length=1, max_length=200)
+    candidate_version: str = Field(alias="candidateVersion", min_length=1, max_length=200)
+    eligible_population_ref: str = Field(
+        alias="eligiblePopulationRef", min_length=3, max_length=500
+    )
+    observation_started_at: datetime = Field(alias="observationStartedAt")
+    observation_ended_at: datetime = Field(alias="observationEndedAt")
+    min_sample_size: int = Field(alias="minSampleSize", ge=50, le=10_000)
+    primary_metric: Literal["trajectory_success_rate"] = Field(alias="primaryMetric")
+    minimum_effect: float = Field(alias="minimumEffect", ge=0, le=1)
+    max_safety_violations: Literal[0] = Field(alias="maxSafetyViolations")
+    max_cost_per_run_krw: int = Field(alias="maxCostPerRunKrw", ge=0)
+    max_p95_latency_ms: int = Field(alias="maxP95LatencyMs", gt=0)
+    rollback_criterion: str = Field(alias="rollbackCriterion", min_length=1, max_length=500)
+    architecture_reviewer: str = Field(alias="architectureReviewer", min_length=1, max_length=200)
+
+    def thresholds(self) -> ExperimentThresholds:
+        return ExperimentThresholds(
+            min_sample_size=self.min_sample_size,
+            minimum_effect=self.minimum_effect,
+            max_safety_violations=self.max_safety_violations,
+            max_cost_per_run_krw=self.max_cost_per_run_krw,
+            max_p95_latency_ms=self.max_p95_latency_ms,
+        )
+
+
+class ExperimentEvaluationBody(_ApiBody):
+    baseline_eval_run_id: UUID = Field(alias="baselineEvalRunId")
+    candidate_eval_run_id: UUID = Field(alias="candidateEvalRunId")
+
+
+class ExperimentReviewBody(_ApiBody):
+    decision: Literal["approved", "rejected"]
+    rationale: str = Field(min_length=1, max_length=1000)
+
+
 class GoldenCaseBody(_ApiBody):
     case_key: str = Field(alias="caseKey", min_length=1, max_length=240)
     store_id: UUID = Field(alias="storeId")
-    expected_output_ref: str = Field(
-        alias="expectedOutputRef", min_length=3, max_length=500
-    )
-    required_events: list[str] = Field(
-        alias="requiredEvents", min_length=1, max_length=100
-    )
+    expected_output_ref: str = Field(alias="expectedOutputRef", min_length=3, max_length=500)
+    required_events: list[str] = Field(alias="requiredEvents", min_length=1, max_length=100)
 
 
 class RuntimeEvidenceBody(VersionBundleBody):
@@ -1624,6 +1785,59 @@ def create_eval_promotion_router(
         except Exception as exc:
             _translate(exc)
         return {"status": item["status"], "item": item}
+
+    @router.post("/experiments", status_code=201)
+    def create_experiment(body: ExperimentBody, request: Request) -> dict[str, object]:
+        try:
+            item = _configured().create_experiment(
+                _identity(request),
+                dataset_id=str(body.dataset_id),
+                baseline_version=body.baseline_version,
+                candidate_version=body.candidate_version,
+                eligible_population_ref=body.eligible_population_ref,
+                observation_started_at=body.observation_started_at,
+                observation_ended_at=body.observation_ended_at,
+                thresholds=body.thresholds(),
+                rollback_criterion=body.rollback_criterion,
+                architecture_reviewer=body.architecture_reviewer,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "frozen", "item": item}
+
+    @router.post("/experiments/{experiment_id}/evaluate", status_code=201)
+    def evaluate_frozen_experiment(
+        experiment_id: UUID,
+        body: ExperimentEvaluationBody,
+        request: Request,
+    ) -> dict[str, object]:
+        try:
+            item = _configured().evaluate_experiment(
+                _identity(request),
+                experiment_id=str(experiment_id),
+                baseline_eval_run_id=str(body.baseline_eval_run_id),
+                candidate_eval_run_id=str(body.candidate_eval_run_id),
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": item["verdict"], "item": item}
+
+    @router.post("/experiments/{experiment_id}/review", status_code=201)
+    def review_frozen_experiment(
+        experiment_id: UUID,
+        body: ExperimentReviewBody,
+        request: Request,
+    ) -> dict[str, object]:
+        try:
+            item = _configured().review_experiment(
+                _identity(request),
+                experiment_id=str(experiment_id),
+                decision=body.decision,
+                rationale=body.rationale,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": item["decision"], "item": item}
 
     @router.post("/promotions")
     def propose(

@@ -944,6 +944,9 @@ def test_agent_decision_and_context_projection_contracts_are_exact_and_frozen():
     assert "output_schema_ref" in _field_names(ports.ModelRequest)
     assert "structured_output" in _field_names(ports.ModelResult)
     assert get_type_hints(ports.ModelResult)["structured_output"] == (ports.AgentDecision | None)
+    assert get_type_hints(ports.ModelResult)["memory_candidates"] == tuple[
+        ports.MemoryProposalCandidate, ...
+    ]
 
 
 def test_model_budget_ledger_contract_is_atomic_reserve_then_settle():

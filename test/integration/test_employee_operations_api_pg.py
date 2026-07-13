@@ -66,13 +66,23 @@ def _seed(pg_admin):
         "INSERT INTO labor_rate_set("
         "id, tenant_id, effective_from, pension_rate, health_rate, employment_rate, "
         "long_term_care_rate, minimum_wage_hourly, annual_leave_min_attendance_rate, "
-        "severance_min_service_days) VALUES "
-        "(%s, NULL, '2026-01-01', 0.05, 0.03, 0.01, 0.005, 9000, 0.8, 365)",
+        "severance_min_service_days, effective_to, source_url, source_sha256, "
+        "approval_file_sha256, review_target_sha256, reviewer_credential_ref, reviewer_key_id, "
+        "review_status, reviewed_by, reviewed_at) VALUES "
+        "(%s, NULL, '2026-01-01', 0.05, 0.03, 0.01, 0.005, 9000, 0.8, 365, "
+        "'2026-12-31', 'https://example.test/lab01-review', repeat('a', 64), "
+        "repeat('b', 64), repeat('c', 64), 'firm:123', 'labor-reviewer-test', "
+        "'approved', 'test-reviewer', now())",
         (str(uuid4()),),
     )
     pg_admin.execute(
-        "INSERT INTO holiday_calendar(id, tenant_id, calendar_date, kind) "
-        "VALUES (%s, NULL, %s, 'laborers_day')",
+        "INSERT INTO holiday_calendar(id, tenant_id, calendar_date, kind, source_url, "
+        "source_sha256, approval_file_sha256, review_target_sha256, "
+        "reviewer_credential_ref, reviewer_key_id, review_status, reviewed_by, reviewed_at) "
+        "VALUES (%s, NULL, %s, 'laborers_day', 'https://example.test/lab01-review', "
+        "repeat('a', 64), repeat('b', 64), repeat('c', 64), 'firm:123', "
+        "'labor-reviewer-test', "
+        "'approved', 'test-reviewer', now())",
         (str(uuid4()), date(2026, 5, 1)),
     )
 
@@ -82,15 +92,11 @@ def client_and_service(_seed, app_conn_factory):
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
         "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
-        "manager-a2": ProductIdentity(
-            DB_TENANT_A, _MANAGER_A2, "store_manager", _STORE_A2
-        ),
+        "manager-a2": ProductIdentity(DB_TENANT_A, _MANAGER_A2, "store_manager", _STORE_A2),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
         "auditor": ProductIdentity(DB_TENANT_A, _AUDITOR, "auditor", DB_STORE_A),
         "hq": ProductIdentity(DB_TENANT_A, _HQ, "hq_admin"),
-        "tenant-b": ProductIdentity(
-            DB_TENANT_B, _TENANT_B_MANAGER, "store_manager", DB_STORE_B
-        ),
+        "tenant-b": ProductIdentity(DB_TENANT_B, _TENANT_B_MANAGER, "store_manager", DB_STORE_B),
     }
     clock = _MutableClock(datetime(2026, 6, 25, 10, 0, tzinfo=UTC))
     service = PostgresOperationsService(app_conn_factory, now=clock)
@@ -122,9 +128,7 @@ def _attendance_payload(*, staff_id: str = _STAFF, session_id: str = "session-1"
     }
 
 
-def test_employee_operations_happy_path_persists_and_queries(
-    client_and_service, pg_admin
-):
+def test_employee_operations_happy_path_persists_and_queries(client_and_service, pg_admin):
     client, service, _ = client_and_service
 
     attendance = client.post(
@@ -173,7 +177,6 @@ def test_employee_operations_happy_path_persists_and_queries(
             "month": "2026-06",
             "hourlyWage": 10000,
             "rateSetRef": "2026-01-01",
-            "regularHeadcount": 5,
         },
     )
     assert payroll.status_code == 201
@@ -190,7 +193,6 @@ def test_employee_operations_happy_path_persists_and_queries(
             "month": "2026-06",
             "hourlyWage": 10000,
             "rateSetRef": "2026-01-01",
-            "regularHeadcount": 5,
         },
     )
     assert payroll_replay.status_code == 409
@@ -313,9 +315,7 @@ def test_invalid_attendance_rolls_back_whole_session(client_and_service, pg_admi
     payload = _attendance_payload(session_id="early-without-reason")
     payload["actualOut"] = "2026-06-25T16:00:00"
 
-    response = client.post(
-        "/v1/attendance/sessions", headers=_auth("owner"), json=payload
-    )
+    response = client.post("/v1/attendance/sessions", headers=_auth("owner"), json=payload)
 
     assert response.status_code == 422
     assert pg_admin.execute("SELECT count(*) FROM work_sessions").fetchone()["count"] == 0
@@ -454,11 +454,14 @@ def test_clock_out_requires_early_leave_reason_and_rolls_back_until_supplied(
             datetime(2026, 6, 25, 18, 0, tzinfo=UTC),
         ),
     )
-    assert client.post(
-        "/v1/attendance/clock-in",
-        headers=_auth("staff"),
-        json={"storeId": DB_STORE_A},
-    ).status_code == 201
+    assert (
+        client.post(
+            "/v1/attendance/clock-in",
+            headers=_auth("staff"),
+            json={"storeId": DB_STORE_A},
+        ).status_code
+        == 201
+    )
 
     clock.current = datetime(2026, 6, 25, 16, 0, tzinfo=UTC)
     missing_reason = client.post(

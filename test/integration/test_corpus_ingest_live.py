@@ -10,7 +10,7 @@ import os
 import pytest
 from src.infrastructure.composition import (
     build_law_egress_policy,
-    build_okf_adapter,
+    build_okf_ingest_adapter,
     ingest_corpus,
 )
 from src.infrastructure.okf.law_corpus import CorpusLaw
@@ -24,7 +24,6 @@ _LIVE = bool(
     os.environ.get("LAW_OC")
     and os.environ.get("OPENAI_API_KEY")
     and os.environ.get("KP_DATABASE_URL")
-    and os.environ.get("KP_APP_DATABASE_URL")
 )
 _CORE = [
     CorpusLaw("근로기준법", "1"),
@@ -35,7 +34,7 @@ _CORE = [
 
 @pytest.mark.skipif(not _LIVE, reason="LAW_OC/OPENAI_API_KEY/KP_DATABASE_URL 미설정 — 라이브 skip")
 def test_corpus_ingest_live_core_labor():
-    adapter = build_okf_adapter()
+    adapter = build_okf_ingest_adapter()
     assert adapter is not None
 
     counts = ingest_corpus(

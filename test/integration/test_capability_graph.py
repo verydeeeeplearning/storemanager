@@ -12,7 +12,13 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from src.application.capability_tick import CapabilityTickService
 from src.application.mon03_dossier import DossierJobStatus
-from src.domain.interfaces.ports import ContextFact, Observation
+from src.domain.interfaces.ports import (
+    AgentDecision,
+    ContextFact,
+    ModelDecision,
+    ModelResult,
+    Observation,
+)
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_capability_graph
@@ -69,13 +75,16 @@ def _build(
     runtime_tracer=None,
     facts=(),
     dossier_dispatcher=None,
+    model_gateway=None,
 ):
     calls: list[str] = []
     sensor = FakeSensor(
         Observation(capability="mon03", summary_ref="s:1", signals=signals, facts=facts)
     )
     service = CapabilityTickService(
-        sensor=sensor, model_gateway=FakeModelGateway(), tool_policy=StaticToolPolicyGateway()
+        sensor=sensor,
+        model_gateway=model_gateway or FakeModelGateway(),
+        tool_policy=StaticToolPolicyGateway(),
     )
 
     def executor_factory(run_id, scope, intent):
@@ -292,9 +301,7 @@ def test_async_job_ref_without_status_resolver_fails_closed():
     graph = StateGraph(dict)
     graph.add_node(
         "enqueue",
-        lambda _state: {
-            "async_job_ref": "deep-agent-job:11111111-1111-4111-8111-111111111111"
-        },
+        lambda _state: {"async_job_ref": "deep-agent-job:11111111-1111-4111-8111-111111111111"},
     )
     graph.add_edge(START, "enqueue")
     graph.add_edge("enqueue", END)
@@ -310,12 +317,16 @@ def test_async_job_ref_without_status_resolver_fails_closed():
 class _Trace:
     def __init__(self):
         self.events: list[str] = []
+        self.validated: list[tuple[str, str, str]] = []
 
     def record(self, _ctx, event_name, _logical_key, **_refs):
         self.events.append(event_name)
 
     def record_run(self, _run_id, _tenant_id, event_name, _logical_key, **_refs):
         self.events.append(event_name)
+
+    def validate_terminal(self, run_id, tenant_id, terminal_status):
+        self.validated.append((run_id, tenant_id, terminal_status))
 
 
 def test_active_read_path_emits_ordered_runtime_trace():
@@ -349,6 +360,108 @@ def test_active_read_path_emits_ordered_runtime_trace():
         "driver.call",
         "trace.persist",
     ]
+    assert trace.validated == [("run-trace", "t1", "completed")]
+
+
+def test_model_turn_without_durable_cost_evidence_fails_closed():
+    class MissingCostTrace(_Trace):
+        def model_cost_ref(self, _ctx, _request_id):
+            return None
+
+    trace = MissingCostTrace()
+    driver, _ = _build(
+        signals=_READ,
+        allowed_tools={"okf_search": "R1"},
+        runtime_tracer=trace,
+    )
+
+    with pytest.raises(RuntimeError, match="durable cost evidence"):
+        driver(
+            ClaimedRun(
+                run_id="run-missing-cost",
+                run_version=3,
+                status="running",
+                lease_owner="worker-a",
+            ),
+            FakeTenantScope("t1"),
+        )
+
+    assert "model.turn" not in trace.events
+
+
+def test_pre_model_block_completes_without_fabricating_cost_evidence():
+    class MissingCostTrace(_Trace):
+        def model_cost_ref(self, _ctx, _request_id):
+            return None
+
+    trace = MissingCostTrace()
+    driver, _ = _build(
+        signals=_READ,
+        allowed_tools={"okf_search": "R1"},
+        runtime_tracer=trace,
+        model_gateway=FakeModelGateway(forced=ModelDecision.BLOCK),
+    )
+
+    outcome = driver(
+        ClaimedRun(
+            run_id="run-admission-block",
+            run_version=3,
+            status="running",
+            lease_owner="worker-a",
+        ),
+        FakeTenantScope("t1"),
+    )
+
+    assert outcome.done
+    assert outcome.termination_reason == "model_blocked"
+    assert "model.turn" not in trace.events
+    assert "guardrail.block" in trace.events
+    assert trace.validated == [("run-admission-block", "t1", "model_blocked")]
+
+
+def test_inner_agent_trace_resolves_every_actual_model_request_identity():
+    class MultiCallGateway:
+        def complete(self, request, _policy, _budget):
+            return ModelResult(
+                request_id=request.request_id,
+                decision=ModelDecision.EXECUTE,
+                output_ref="artifact:inner/final",
+                structured_output=AgentDecision(
+                    "NO_ACTION", None, {}, (), "bounded reads complete"
+                ),
+                model_request_ids=("inner:model:1", "inner:model:2"),
+            )
+
+    class CostTrace(_Trace):
+        def __init__(self):
+            super().__init__()
+            self.cost_requests = []
+
+        def model_cost_ref(self, _ctx, request_id):
+            self.cost_requests.append(request_id)
+            return f"model-budget:{request_id}"
+
+    trace = CostTrace()
+    driver, _ = _build(
+        signals=_READ,
+        allowed_tools={"okf_search": "R1"},
+        runtime_tracer=trace,
+        model_gateway=MultiCallGateway(),
+    )
+
+    outcome = driver(
+        ClaimedRun(
+            run_id="run-inner-costs",
+            run_version=3,
+            status="running",
+            lease_owner="worker-a",
+        ),
+        FakeTenantScope("t1"),
+    )
+
+    assert outcome.done
+    assert trace.cost_requests == ["inner:model:1", "inner:model:2"]
+    assert trace.events.count("model.turn") == 2
 
 
 def test_write_parks_then_resume_yes_acts_once():

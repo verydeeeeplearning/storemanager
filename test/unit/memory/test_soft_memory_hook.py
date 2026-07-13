@@ -8,9 +8,14 @@ from src.infrastructure.memory.hooks import SoftMemoryContextHook
 
 class _Store:
     def retrieve(
-        self, namespace: MemoryNamespace, *, now: datetime | None = None
+        self,
+        namespace: MemoryNamespace,
+        *,
+        now: datetime | None = None,
+        actor_role: str = "subject",
     ) -> tuple[MemoryContextItem, ...]:
         assert namespace.tenant_id == "tenant-a"
+        assert actor_role == "subject"
         return (
             MemoryContextItem(
                 ref="memory:11111111-1111-1111-1111-111111111111:v2",

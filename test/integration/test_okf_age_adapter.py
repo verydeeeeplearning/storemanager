@@ -143,10 +143,10 @@ def test_related_workspace_isolation(kp_okf_adapter):
 
 
 def test_composition_build_okf_none_without_env(monkeypatch):
-    """KP_DATABASE_URL 미설정이면 build_okf_adapter None(FsOKFAdapter로 degrade)."""
+    """KP_APP_DATABASE_URL 미설정이면 runtime adapter는 writer로 fallback하지 않는다."""
     import src.infrastructure.composition as comp
 
-    monkeypatch.delenv("KP_DATABASE_URL", raising=False)
+    monkeypatch.delenv("KP_APP_DATABASE_URL", raising=False)
     assert comp.build_okf_adapter() is None
 
 

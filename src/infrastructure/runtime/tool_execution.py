@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -29,10 +30,20 @@ from src.domain.interfaces.ports import (
     ToolDecision,
     ToolResult,
 )
+from src.domain.services.safe_model_data import sanitize_model_data, sanitize_model_text
 from src.domain.value_objects.attendance import AttendanceStatus
 
 _DRAFT_FIELDS = frozenset({"summary", "eligibility_basis", "next_steps"})
 _ADMIN_ROLES = frozenset({"platform", "tenant", "store_mgr"})
+_MAX_LOCAL_PROJECTION_BYTES = 12_000
+_MAX_OKF_HITS = 8
+_LOCAL_PROJECTION_SANITIZER_REF = "ref:tool-projection/sanitizer/local-read-v1"
+_OKF_PROJECTION_SCHEMA_REF = "ref:tool-projection/schema/okf-search-v1"
+_MANUAL_PROJECTION_SCHEMA_REF = "ref:tool-projection/schema/manual-check-v1"
+_LABOR_PROJECTION_SCHEMA_REF = "ref:tool-projection/schema/labor-calculation-v1"
+_OPAQUE_REF = re.compile(
+    r"^(?:artifact|okf(?:-search)?|payload|state|ref):[A-Za-z0-9_.:/-]{1,240}$"
+)
 LOCAL_SYNC_TOOL_NAMES = (
     "okf_search",
     "draft_grant_match",
@@ -80,6 +91,46 @@ def _text(value: Any, name: str, *, limit: int = 2_000) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > limit:
         raise InvalidValue(f"{name} must be a non-empty string <= {limit}")
     return value.strip()
+
+
+def _model_text(value: Any, name: str, *, limit: int) -> str:
+    if not isinstance(value, str):
+        raise InvalidValue(f"{name} must be a string")
+    try:
+        return sanitize_model_text(value, max_bytes=limit)
+    except ValueError as exc:
+        raise InvalidValue(f"{name} is unsafe for model projection") from exc
+
+
+def _projected_result(
+    call: ToolCallEnvelope,
+    *,
+    payload_ref: str,
+    projection: Mapping[str, Any],
+    provenance_refs: tuple[str, ...],
+) -> ToolResult:
+    try:
+        sanitized = sanitize_model_data(projection)
+        encoded = _canonical(sanitized)
+    except (TypeError, ValueError) as exc:
+        raise InvalidValue("local read projection is unsafe") from exc
+    if not isinstance(sanitized, Mapping) or len(encoded) > _MAX_LOCAL_PROJECTION_BYTES:
+        raise InvalidValue("local read projection exceeds its byte limit")
+    if (
+        not provenance_refs
+        or len(provenance_refs) > 20
+        or len(set(provenance_refs)) != len(provenance_refs)
+        or not _OPAQUE_REF.fullmatch(payload_ref)
+        or any(not _OPAQUE_REF.fullmatch(ref) for ref in provenance_refs)
+    ):
+        raise InvalidValue("local read projection provenance is invalid")
+    return ToolResult(
+        call.tool_call_id,
+        True,
+        payload_ref=payload_ref,
+        trusted_projection=dict(sanitized),
+        provenance_refs=provenance_refs,
+    )
 
 
 def _items(value: Any, name: str, *, limit: int = 100) -> list[Any]:
@@ -219,14 +270,26 @@ class ToolExecutionRegistry:
             return self.mcp_executor.execute(call, decision, context, scope)
         handlers = {
             "draft_grant_match": self._draft_grant_match,
-            "check_manual_submission": self._check_manual_submission,
             "propose_schedule": self._propose_schedule,
             "notify_attendance": self._notify_attendance,
+        }
+        read_handlers = {
+            "check_manual_submission": self._check_manual_submission,
             "review_labor_calculation": self._review_labor_calculation,
         }
         if call.tool_name == "okf_search":
             try:
                 return self._execute_okf(call, scope, context)
+            except (InvalidValue, KeyError, TypeError, ValueError) as exc:
+                return ToolResult(
+                    call.tool_call_id,
+                    False,
+                    error=f"{type(exc).__name__}:{str(exc)[:300]}",
+                )
+        read_handler = read_handlers.get(call.tool_name)
+        if read_handler is not None:
+            try:
+                return read_handler(call, scope)
             except (InvalidValue, KeyError, TypeError, ValueError) as exc:
                 return ToolResult(
                     call.tool_call_id,
@@ -259,8 +322,7 @@ class ToolExecutionRegistry:
             okf = self.okf_factory(context)
         if okf is None:
             return ToolResult(call.tool_call_id, False, error="okf_adapter_unavailable")
-        payload_ref = self._okf_search(call, scope, okf=okf)
-        return ToolResult(call.tool_call_id, True, payload_ref=payload_ref)
+        return self._okf_search(call, scope, okf=okf)
 
     def _okf_search(
         self,
@@ -268,7 +330,7 @@ class ToolExecutionRegistry:
         scope: TenantScope,
         *,
         okf: RetrieveKnowledgeUseCase | None = None,
-    ) -> str:
+    ) -> ToolResult:
         _exact(call.arguments, {"query"}, {"type", "tags"})
         retrieval = okf or self.okf
         if retrieval is None:
@@ -282,21 +344,104 @@ class ToolExecutionRegistry:
         if tags_raw is not None:
             tags = [_text(item, "tag", limit=100) for item in _items(tags_raw, "tags", limit=20)]
         result = retrieval.retrieve(query, scope, type=type_filter, tags=tags)
-        refs = sorted(item.citation_ref for item in result.results)
-        return f"okf-search:sha256:{_hash({'query': query, 'citations': refs})}"
+        if len(result.results) > _MAX_OKF_HITS:
+            raise InvalidValue(f"okf results exceed {_MAX_OKF_HITS} hits")
+        hits: list[dict[str, Any]] = []
+        citations: list[str] = []
+        blocked_count = result.blocked_count
+        for item in result.results:
+            if (
+                item.sensitivity not in {"public", "internal"}
+                or item.review_status != "approved"
+                or item.trust_level not in {"official", "curated", "tenant_admin"}
+            ):
+                blocked_count += 1
+                continue
+            if item.source_type not in {
+                "official_api",
+                "manual",
+                "law_ref",
+                "driver_normalized",
+            }:
+                blocked_count += 1
+                continue
+            title = _model_text(item.title, "okf.title", limit=300)
+            snippet = _model_text(item.snippet, "okf.snippet", limit=1_500)
+            citation_ref = f"ref:okf/citation/{_hash(item.citation_ref)}"
+            if citation_ref not in citations:
+                citations.append(citation_ref)
+            hits.append(
+                {
+                    "concept_ref": f"okf:concept/{_hash(item.concept_id)}",
+                    "title": title,
+                    "snippet": snippet,
+                    "citation_ref": citation_ref,
+                    "source_type": item.source_type,
+                    "trust_level": item.trust_level,
+                    "stale": bool(item.stale),
+                    "score": round(float(item.score), 6),
+                }
+            )
+        raw_refs = sorted(item.citation_ref for item in result.results)
+        payload_ref = f"okf-search:sha256:{_hash({'query': query, 'citations': raw_refs})}"
+        return _projected_result(
+            call,
+            payload_ref=payload_ref,
+            projection={
+                "schema_version": "okf-search.v1",
+                "authority": "reviewed_data_only",
+                "hits": hits,
+                "citations": citations,
+                "blocked_count": blocked_count,
+            },
+            provenance_refs=(
+                payload_ref,
+                _OKF_PROJECTION_SCHEMA_REF,
+                _LOCAL_PROJECTION_SANITIZER_REF,
+                *citations,
+            ),
+        )
 
-    def _check_manual_submission(self, call: ToolCallEnvelope, scope: TenantScope) -> str:
+    def _check_manual_submission(
+        self, call: ToolCallEnvelope, scope: TenantScope
+    ) -> ToolResult:
         _exact(call.arguments, {"check_id"})
         check_id = _text(call.arguments["check_id"], "check_id", limit=200)
         filters: Row = {"id": check_id}
         if call.identity.store_id:
             filters["store_id"] = call.identity.store_id
         row = _first(self.repo.query("manual_checks", filters, scope), "manual check")
-        return f"state:manual_checks:{row['id']}"
+        payload_ref = f"state:manual_checks:{row['id']}"
+        check: dict[str, Any] = {
+            "check_ref": payload_ref,
+            "content_verified": bool(row.get("content_sha256")),
+        }
+        for field_name, limit in (("manual_id", 200), ("status", 100)):
+            if row.get(field_name) is not None:
+                check[field_name] = _model_text(row[field_name], field_name, limit=limit)
+        for field_name in ("captured_at", "received_at"):
+            if row.get(field_name) is not None:
+                raw = row[field_name]
+                rendered = raw.isoformat() if isinstance(raw, (date, datetime)) else raw
+                check[field_name] = _model_text(rendered, field_name, limit=80)
+        return _projected_result(
+            call,
+            payload_ref=payload_ref,
+            projection={
+                "schema_version": "manual-check.v1",
+                "authority": "tenant_scoped_state",
+                "check": check,
+            },
+            provenance_refs=(
+                payload_ref,
+                _MANUAL_PROJECTION_SCHEMA_REF,
+                _LOCAL_PROJECTION_SANITIZER_REF,
+            ),
+        )
 
     def _review_labor_calculation(
         self, call: ToolCallEnvelope, scope: TenantScope
-    ) -> str:
+    ) -> ToolResult:
         _exact(call.arguments, {"calculation_id"})
         calculation_id = _text(
             call.arguments["calculation_id"], "calculation_id", limit=200
@@ -310,7 +455,26 @@ class ToolExecutionRegistry:
             ),
             "labor calculation",
         )
-        return f"state:labor_calcs:{row['id']}"
+        payload_ref = f"state:labor_calcs:{row['id']}"
+        return _projected_result(
+            call,
+            payload_ref=payload_ref,
+            projection={
+                "schema_version": "labor-calculation.v1",
+                "authority": "tenant_scoped_state",
+                "calculation": {
+                    "calculation_ref": payload_ref,
+                    "gross_recorded": row.get("gross") is not None,
+                    "allowances_recorded": bool(row.get("allowances")),
+                    "insurance_recorded": bool(row.get("insurance")),
+                },
+            },
+            provenance_refs=(
+                payload_ref,
+                _LABOR_PROJECTION_SCHEMA_REF,
+                _LOCAL_PROJECTION_SANITIZER_REF,
+            ),
+        )
 
     def _draft_grant_match(self, call: ToolCallEnvelope, scope: TenantScope) -> str:
         _exact(call.arguments, {"grant_external_id", "draft_fields"})

@@ -1,0 +1,140 @@
+import re
+import subprocess
+from pathlib import Path
+
+SCRIPT = Path("deploy/gcp/bootstrap-production.sh")
+TEMPLATE = Path("deploy/gcp/production.env.example")
+
+
+def _source() -> str:
+    return SCRIPT.read_text(encoding="utf-8")
+
+
+def _array(source: str, name: str) -> list[str]:
+    body = re.search(rf"readonly -a {name}=\(\n(.*?)\n\)", source, re.DOTALL)
+    assert body is not None
+    return [line.strip() for line in body.group(1).splitlines()]
+
+
+def test_bootstrap_is_valid_bash_and_preflights_before_mutation() -> None:
+    source = _source()
+    result = subprocess.run(["bash", "-n"], input=source.encode(), capture_output=True, check=False)
+    assert result.returncode == 0, result.stderr.decode()
+    main = source.split("main() {", 1)[1]
+    assert main.index("preflight\n") < main.index("enable_apis\n")
+    assert 'source "$config_file"' not in source
+    assert 'load_config "$config_file"' in source
+
+
+def test_bootstrap_provisions_main_locked_keyless_identities_and_minimum_roles() -> None:
+    source = _source()
+    assert 'readonly GITHUB_REPOSITORY="verydeeeeplearning/storemanager"' in source
+    assert "assertion.repository=='${GITHUB_REPOSITORY}'" in source
+    assert "assertion.ref=='refs/heads/main'" in source
+    assert "assertion.sub=='repo:${GITHUB_REPOSITORY}:environment:${GITHUB_ENVIRONMENT}'" in source
+    assert "roles/iam.workloadIdentityUser" in source
+    assert "roles/run.admin" in source
+    assert "roles/cloudscheduler.admin" in source
+    assert "roles/artifactregistry.writer" in source
+    assert "roles/serviceusage.serviceUsageConsumer" in source
+    assert "roles/iam.serviceAccountUser" in source
+    assert "roles/iam.serviceAccountTokenCreator" in source
+    assert "roles/owner" not in source
+    assert "roles/editor" not in source
+    assert "service-account keys create" not in source
+
+
+def test_bootstrap_creates_seoul_only_empty_secrets_with_scoped_access() -> None:
+    source = _source()
+    expected_runtime_keys = [
+        "STOREOS_APP_DSN",
+        "NVIDIA_API_KEY",
+        "OPENAI_API_KEY",
+        "KP_APP_DATABASE_URL",
+        "TOOL_RECEIPT_HMAC_KEY",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "LANGSMITH_API_KEY",
+        "MCP_MANIFEST_JSON",
+        "STOREOS_SCOPED_CREDENTIALS_JSON",
+        "SANDBOX_CONTROL_ENDPOINT",
+        "OUTBOX_DISPATCH_HMAC_KEY",
+    ]
+    assert _array(source, "RUNTIME_SECRET_KEYS") == expected_runtime_keys
+    assert 'readonly KP_WRITER_SECRET_ID="kp-database-url"' in source
+    assert 'revoke_secret_access "$KP_WRITER_SECRET_ID" "$api_email"' in source
+    assert 'grant_secret_access "$KP_WRITER_SECRET_ID" "$migration_email"' in source
+    assert 'grant_secret_access "$KP_WRITER_SECRET_ID" "$api_email"' not in source
+    assert 'secret_version_ref "$KP_WRITER_SECRET_ID" >/dev/null' in source
+    assert 'readonly LAB_REVIEW_KEYS_SECRET_ID="lab01-trusted-reviewer-keys"' in source
+    assert 'revoke_secret_access "$LAB_REVIEW_KEYS_SECRET_ID" "$api_email"' in source
+    assert 'grant_secret_access "$LAB_REVIEW_KEYS_SECRET_ID" "$migration_email"' in source
+    assert 'grant_secret_access "$LAB_REVIEW_KEYS_SECRET_ID" "$api_email"' not in source
+    assert "--replication-policy=user-managed" in source
+    assert '--locations "$REGION"' in source
+    assert "roles/secretmanager.secretAccessor" in source
+    assert "secrets versions add" not in source
+    assert "--data-file" not in source
+    assert "secret_version_ref" in source
+    assert "--format='value(name)'" in source
+    assert ":latest" not in source
+    assert "--infrastructure-only" in source
+    assert "STOREOS_ADMIN_DSN=" not in source
+    assert re.search(r"nvapi-[A-Za-z0-9_-]{20,}", source) is None
+
+
+def test_bootstrap_sets_complete_github_environment_without_secret_values() -> None:
+    source = _source()
+    expected = {
+        "GCP_PROJECT_ID",
+        "GCP_REGION",
+        "GCP_WORKLOAD_IDENTITY_PROVIDER",
+        "GCP_DEPLOY_SERVICE_ACCOUNT",
+        "GCP_API_RUNTIME_SERVICE_ACCOUNT",
+        "GCP_MIGRATION_SERVICE_ACCOUNT",
+        "GCP_SCHEDULER_SERVICE_ACCOUNT",
+        "GCP_ARTIFACT_REPOSITORY",
+        "GCP_VPC_NETWORK",
+        "GCP_VPC_SUBNET",
+        "GCP_API_SERVICE",
+        "GCP_MIGRATION_JOB",
+        "GCP_CHECKPOINTER_SETUP_JOB",
+        "GCP_RUNTIME_BOOTSTRAP_JOB",
+        "GCP_TICK_JOB",
+        "GCP_TICK_AUDIENCE",
+        "GCP_MIGRATION_SECRET_REF",
+        "GCP_APP_DSN_SECRET_REF",
+        "GCP_LAB_REVIEW_KEYS_SECRET_REF",
+        "GCP_RUNTIME_SECRET_MAP",
+        "OUTBOX_DISPATCH_ENDPOINT",
+        "SANDBOX_CONTROL_CREDENTIAL_REF",
+        "SANDBOX_ALLOWED_NETWORK_HOSTS_JSON",
+        "SANDBOX_ALLOWED_SECRET_REFS_JSON",
+        "SANDBOX_EXECUTION_PROFILES_JSON",
+        "RUNTIME_LIVE_DEPENDENCY_PROBES_JSON",
+        "RUNTIME_ARTIFACTS_JSON",
+        "RUNTIME_BASELINE_ROUTES_JSON",
+    }
+    here_doc = source.split("done <<EOF\n", 1)[1].split("\nEOF", 1)[0]
+    assert {line.split("\t", 1)[0] for line in here_doc.splitlines()} == expected
+    assert '--env "$GITHUB_ENVIRONMENT"' in source
+
+    template = TEMPLATE.read_text(encoding="utf-8")
+    for key in _array(source, "RUNTIME_SECRET_KEYS"):
+        assert f"{key}=" not in template
+    assert "KP_DATABASE_URL=" not in template
+    assert "STOREOS_MIGRATION_DSN=" not in template
+    assert "LAB01_TRUSTED_REVIEWER_KEYS_JSON=" not in template
+    assert re.search(r"nvapi-[A-Za-z0-9_-]{20,}", template) is None
+
+
+def test_bootstrap_uses_custom_direct_vpc_and_idempotent_resource_checks() -> None:
+    source = _source()
+    assert "--subnet-mode=custom" in source
+    assert "roles/compute.networkUser" in source
+    assert 'if gcloud compute networks describe "$VPC_NETWORK"' in source
+    assert 'if gcloud compute networks subnets describe "$VPC_SUBNET"' in source
+    assert 'if ! gcloud artifacts repositories describe "$ARTIFACT_REPOSITORY"' in source
+    assert 'if ! gcloud iam service-accounts describe "$email"' in source
+    assert 'if gcloud secrets describe "$secret_id"' in source

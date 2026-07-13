@@ -238,7 +238,7 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
             _tool_spec(
                 "notify_attendance",
                 "notify",
-                ActionRiskTier.R1,
+                ActionRiskTier.R2,
                 sanitizer="sanitize:notify",
                 capabilities=("peo02",),
             ),

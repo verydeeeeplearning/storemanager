@@ -70,6 +70,70 @@ def test_model_request_carries_active_claim_and_stable_logical_call_identity():
     assert gw.last_request.request_id != first_request_id
 
 
+class _MemoryProposals:
+    def __init__(self) -> None:
+        self.candidates = ()
+
+    def eligible(self, ctx) -> bool:  # noqa: ANN001
+        return True
+
+    def propose(self, ctx, candidates):  # noqa: ANN001
+        self.candidates = candidates
+        return ("memory:proposal-1:v1",)
+
+
+def test_explicit_model_memory_command_becomes_pending_candidate_not_tool_authority():
+    observation = Observation(
+        capability="mon03",
+        summary_ref="summary:preference",
+        signals={"source": "user:feedback", "row_count": "1"},
+        facts=(
+            ContextFact(
+                fact_ref="fact:user-preference-1",
+                text="The user explicitly asked for shorter answers.",
+                citation_ref="feedback:message-1",
+                data_class="internal",
+                trust_level="reviewed",
+            ),
+        ),
+    )
+    gateway = FakeModelGateway(
+        structured_output=AgentDecision(
+            "USE_TOOL",
+            "propose_soft_memory",
+            {
+                "kind": "communication",
+                "key": "response_length",
+                "value": "concise",
+                "confidence": 0.95,
+                "ttl_days": 30,
+            },
+            ("fact:user-preference-1",),
+            "Explicit preference is eligible for review.",
+        )
+    )
+    proposals = _MemoryProposals()
+    service = CapabilityTickService(
+        sensor=FakeSensor(observation),
+        model_gateway=gateway,
+        tool_policy=StaticToolPolicyGateway(),
+        memory_proposals=proposals,
+    )
+    result = service.decide(make_run_context(actor_role="owner"), observation)
+
+    assert result.blocked is False
+    assert result.tool_call is None and result.tool_decision is None
+    assert result.memory_candidates[0].key == "response_length"
+    assert service.propose_memory(make_run_context(actor_role="owner"), result) == (
+        "memory:proposal-1:v1",
+    )
+    assert proposals.candidates == result.memory_candidates
+    assert any(
+        candidate["name"] == "propose_soft_memory"
+        for candidate in gateway.last_request.context_projection.candidate_tools
+    )
+
+
 def test_e_budget_exhausted_blocks_authorize():
     ctx = make_run_context(allowed_tools={"okf_search": "R1"}, max_turns=1)
     svc = _service(

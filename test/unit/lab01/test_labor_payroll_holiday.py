@@ -54,6 +54,17 @@ def test_holiday_stepped_premium_within_and_beyond_8h():
     assert slip.items[PayItem.HOLIDAY] == 50000
 
 
+def test_holiday_overtime_premium_is_not_double_counted_in_gross():
+    hol = date(2026, 5, 5)
+    slip = compute_payslip(
+        _input(_shift(5, 10, 20, break_min=60), headcount=5),
+        RATES,
+        holiday_dates=frozenset({hol}),
+    )
+    assert slip.items[PayItem.OVERTIME] == 0
+    assert slip.gross == 140000  # base 90000 + holiday/overtime premiums 50000
+
+
 def test_flat_half_regression_guard():
     # flat 0.5 방식이면 9h*10000*0.5 = 45000. 단계 가산이면 45000이 아니어야 한다.
     hol = date(2026, 5, 5)

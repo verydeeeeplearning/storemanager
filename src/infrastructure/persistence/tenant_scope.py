@@ -8,6 +8,7 @@ GUC 미설정 시 NULL → 0행(fail-closed). 트랜잭션 로컬이라 커넥�
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -17,10 +18,29 @@ class GucTenantScope:
     """canonical 경로 — 트랜잭션 로컬 GUC로 RLS에 테넌트를 강제한다."""
 
     tenant_id: str
+    actor_id: str | None = None
+    actor_role: str | None = None
+
+    def __post_init__(self) -> None:
+        if (self.actor_id is None) != (self.actor_role is None):
+            raise ValueError("actor_id and actor_role must be supplied together")
+        if self.actor_id is not None and (
+            not self.actor_id.strip() or not (self.actor_role or "").strip()
+        ):
+            raise ValueError("actor_id and actor_role must be non-empty")
 
     def apply(self, conn: Any) -> None:
         # is_local=true → 현재 트랜잭션에만 적용(풀링 누수 방지).
         conn.execute("SELECT set_config('app.tenant_id', %s, true)", (self.tenant_id,))
+        if self.actor_id is not None:
+            claims = {
+                "sub": self.actor_id,
+                "app_metadata": {"tenant_id": self.tenant_id, "role": self.actor_role},
+            }
+            conn.execute(
+                "SELECT set_config('request.jwt.claims', %s, true)",
+                (json.dumps(claims, separators=(",", ":")),),
+            )
 
 
 @dataclass(frozen=True)

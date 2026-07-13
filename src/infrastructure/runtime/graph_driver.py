@@ -29,7 +29,7 @@ from langgraph.types import Command, RetryPolicy, interrupt
 
 from src.application.mon03_dossier import DossierDispatcherPort, DossierJobStatus
 from src.domain.errors import InvalidValue
-from src.domain.interfaces.ports import TenantScope
+from src.domain.interfaces.ports import ModelDecision, TenantScope
 from src.infrastructure.runtime.tick import DriveOutcome
 
 _log = logging.getLogger(__name__)
@@ -48,14 +48,16 @@ _RECURSION_LIMIT = int(os.environ.get("GRAPH_RECURSION_LIMIT", "50"))
 _OUTBOX_DISPATCH_CATEGORIES: frozenset[str] = frozenset({"notify", "commit", "propose"})
 _CHECKPOINT_SIGNAL_KEYS = frozenset({"source", "row_count", "data_class"})
 _MAX_CHECKPOINT_SIGNAL_VALUE_LEN = 128
+_TRACE_FAILURE_REASONS = frozenset(
+    {"failed", "timed_out", "cancelled", "version_unavailable", "no_progress", "stalled"}
+)
 
 
 def _supports_direct_execution(call: Any, registry: Any) -> bool:
     """Only pure/synchronous categories may reach an in-process adapter."""
 
-    return (
-        call.category not in _OUTBOX_DISPATCH_CATEGORIES
-        and call.tool_name in tuple(registry.supported_tools)
+    return call.category not in _OUTBOX_DISPATCH_CATEGORIES and call.tool_name in tuple(
+        registry.supported_tools
     )
 
 
@@ -145,6 +147,7 @@ class CapabilityState(TypedDict, total=False):
     already_consumed: bool
     side_effect_ref: str | None
     async_job_ref: str | None
+    memory_proposal_refs: list[str]
     # 정책 스냅샷 pin(deferrable ①, INV-4 sub-clause) — decide(preview) 시점 정책 hash/version을
     # 박아 act(execution) 시점 라이브 정책과 비교, 드리프트면 집행 0(fail-closed). JSON refs만.
     policy_snapshot_hash: str
@@ -292,22 +295,32 @@ def build_capability_graph(
                     f"decide:error:{type(exc).__name__}",
                 )
             raise
+        memory_proposal_refs = service.propose_memory(ctx, dr)
         if runtime_tracer is not None and dr.model_result is not None:
             result = dr.model_result
             cost_resolver = getattr(runtime_tracer, "model_cost_ref", None)
-            cost_ref = (
-                cost_resolver(ctx, result.request_id)
-                if callable(cost_resolver)
-                else f"model-budget:{result.request_id}"
-            )
-            if cost_ref is not None:
+            request_ids = result.model_request_ids or (result.request_id,)
+            cost_refs: list[tuple[str, str]] = []
+            for request_id in request_ids:
+                cost_ref = (
+                    cost_resolver(ctx, request_id)
+                    if callable(cost_resolver)
+                    else f"model-budget:{request_id}"
+                )
+                if cost_ref is None:
+                    if result.decision is not ModelDecision.BLOCK:
+                        raise RuntimeError("model turn is missing durable cost evidence")
+                    continue
+                cost_refs.append((request_id, cost_ref))
+            for request_id, cost_ref in cost_refs:
                 runtime_tracer.record(
                     ctx,
                     "model.turn",
-                    f"model:{result.request_id}",
+                    f"model:{request_id}",
                     payload_ref=result.output_ref,
                     cost_ref=cost_ref,
                 )
+            if cost_refs:
                 runtime_tracer.record(
                     ctx,
                     "output.sanitize",
@@ -430,6 +443,7 @@ def build_capability_graph(
             # ① preview 시점 정책 pin — act가 execution 시점 라이브 정책과 대조(드리프트 감지).
             "policy_snapshot_hash": ctx.policy.snapshot_hash,
             "policy_version": ctx.policy.policy_version,
+            "memory_proposal_refs": list(memory_proposal_refs),
             "steps": [*state.get("steps", []), "decide"],
         }
 
@@ -643,9 +657,7 @@ def build_capability_graph(
     graph.add_node("act", _act, retry_policy=_NODE_RETRY)  # 외부효과 노드 — transient 재시도
     graph.add_edge(START, "sense")
     graph.add_edge("sense", "enqueue_dossier")
-    graph.add_conditional_edges(
-        "enqueue_dossier", _route_after_dossier, ["decide", END]
-    )
+    graph.add_conditional_edges("enqueue_dossier", _route_after_dossier, ["decide", END])
     graph.add_edge("decide", "stage")
     graph.add_edge("stage", "gate")
     graph.add_conditional_edges("gate", _route_after_gate, ["consume_resume", "act", END])
@@ -712,6 +724,13 @@ class GraphRunDriver:
                     _log.exception("runtime trace failed while recording graph failure")
             raise
         if self._runtime_tracer is not None and tenant_id:
+            if outcome.done and outcome.termination_reason in _TRACE_FAILURE_REASONS:
+                self._runtime_tracer.record_run(
+                    claimed.run_id,
+                    tenant_id,
+                    "guardrail.block",
+                    f"driver:{claimed.run_version}:{outcome.event_name}:failed",
+                )
             self._runtime_tracer.record_run(
                 claimed.run_id,
                 tenant_id,
@@ -719,6 +738,11 @@ class GraphRunDriver:
                 f"driver:{claimed.run_version}:{outcome.event_name}:persist",
                 payload_ref=outcome.payload_ref,
             )
+            validator = getattr(self._runtime_tracer, "validate_terminal", None)
+            if callable(validator) and (
+                outcome.done or outcome.termination_reason == "waiting_approval"
+            ):
+                validator(claimed.run_id, tenant_id, outcome.termination_reason)
         return outcome
 
     def close(self) -> None:
@@ -890,7 +914,10 @@ class GraphRunDriver:
             )
         reason = values.get("termination_reason") or "completed"
         event = "graph.completed" if reason == "completed" else "graph.terminated"
-        payload_ref = async_job_ref or values.get("side_effect_ref")
+        memory_refs = values.get("memory_proposal_refs") or ()
+        payload_ref = (
+            async_job_ref or values.get("side_effect_ref") or next(iter(memory_refs), None)
+        )
         return DriveOutcome(
             done=True,
             event_name=event,

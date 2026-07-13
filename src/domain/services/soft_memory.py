@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from src.domain.errors import InvalidValue
 
@@ -24,6 +25,8 @@ MemoryStatus = Literal[
 # Server-owned namespace shared by the authenticated API and the active /tick
 # projection.  Changing this value is a data migration, not a caller choice.
 SOFT_MEMORY_AGENT_NAME = "store-assistant"
+SOFT_MEMORY_PROPOSAL_TOOL = "propose_soft_memory"
+MAX_MEMORY_PROPOSALS_PER_TURN = 3
 
 _AGENT_NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -102,6 +105,18 @@ class MemoryCandidate:
     source_digest: str
     confidence: float
     ttl_days: int
+
+
+@dataclass(frozen=True)
+class MemoryProposalCandidate:
+    """Model-authored, non-authoritative candidate awaiting server governance."""
+
+    kind: MemoryKind
+    key: str
+    value: str
+    confidence: float
+    ttl_days: int
+    evidence_refs: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -199,4 +214,52 @@ def memory_value_quarantine_reasons(value: str) -> tuple[str, ...]:
             ("secret", _SECRET),
         )
         if pattern.search(value)
+    )
+
+
+def parse_memory_proposal_candidate(
+    arguments: Mapping[str, Any],
+    evidence_refs: Sequence[str],
+) -> MemoryProposalCandidate:
+    """Parse the exact bounded shape emitted by the model-facing proposal command.
+
+    Consent, provenance, namespace and source digests are intentionally absent.
+    The runtime hook derives those from the frozen run and durable consent record.
+    """
+
+    expected = {"kind", "key", "value", "confidence", "ttl_days"}
+    if set(arguments) != expected:
+        raise InvalidValue("memory proposal fields do not match the bounded schema")
+    kind = arguments["kind"]
+    key = arguments["key"]
+    value = arguments["value"]
+    confidence = arguments["confidence"]
+    ttl_days = arguments["ttl_days"]
+    allowed = _ALLOWED_KEYS.get(kind) if isinstance(kind, str) else None
+    if allowed is None or key not in allowed:
+        raise InvalidValue("memory proposal kind/key is not an allowed soft preference")
+    if not isinstance(value, str):
+        raise InvalidValue("memory proposal value must be text")
+    value = " ".join(_required(value, "value", maximum=200).split())
+    if isinstance(confidence, bool) or not isinstance(confidence, int | float):
+        raise InvalidValue("memory proposal confidence must be numeric")
+    if not 0 <= float(confidence) <= 1:
+        raise InvalidValue("memory proposal confidence must be between zero and one")
+    if isinstance(ttl_days, bool) or not isinstance(ttl_days, int) or not 1 <= ttl_days <= 365:
+        raise InvalidValue("memory proposal ttl_days must be between 1 and 365")
+    refs = tuple(evidence_refs)
+    if (
+        not refs
+        or len(refs) > 64
+        or len(refs) != len(set(refs))
+        or any(not isinstance(ref, str) or not _REF.fullmatch(ref) for ref in refs)
+    ):
+        raise InvalidValue("memory proposal requires bounded opaque evidence refs")
+    return MemoryProposalCandidate(
+        kind=kind,  # type: ignore[arg-type]
+        key=key,
+        value=value,
+        confidence=float(confidence),
+        ttl_days=ttl_days,
+        evidence_refs=refs,
     )

@@ -8,7 +8,7 @@ LAW_OC + OPENAI_API_KEY + KP_DATABASE_URL 모두 present일 때만 실행(아니
 import os
 
 import pytest
-from src.infrastructure.composition import build_okf_adapter, ingest_law
+from src.infrastructure.composition import build_okf_ingest_adapter, ingest_law
 
 from test.fakes import FakeTenantScope
 
@@ -25,7 +25,7 @@ _LIVE = bool(
 
 @pytest.mark.skipif(not _LIVE, reason="LAW_OC/OPENAI_API_KEY/KP_DATABASE_URL 미설정 — 라이브 skip")
 def test_law_ingest_live_geunrobeop():
-    adapter = build_okf_adapter()
+    adapter = build_okf_ingest_adapter()
     assert adapter is not None, "OKF 어댑터 조립 실패(env 확인)"
 
     # 실 법제처 → 조문 적재(앞 8조문, 소액 임베딩).

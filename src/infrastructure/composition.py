@@ -1136,6 +1136,36 @@ def build_tick_outbox_dispatcher() -> Callable[..., str] | None:
     )
 
 
+def build_runtime_live_dependency_probes(
+    *,
+    mcp_runtime: Any | None,
+    sandbox_runtime: Any | None,
+) -> Any | None:
+    """Build the exact authenticated M6 probes required by production `/readyz`."""
+
+    if not _is_prod():
+        return None
+    raw = os.environ.get("RUNTIME_LIVE_DEPENDENCY_PROBES_JSON")
+    profiles = os.environ.get("SANDBOX_EXECUTION_PROFILES_JSON")
+    if not raw or not profiles:
+        raise RuntimeError("production live dependency probe contract is required")
+    dispatcher = build_tick_outbox_dispatcher()
+    if dispatcher is None:
+        raise RuntimeError("production live dependency probe contract is required")
+    from src.infrastructure.deploy.live_readiness import RuntimeLiveDependencyProbes
+
+    try:
+        return RuntimeLiveDependencyProbes.from_json(
+            raw,
+            sandbox_profiles_raw=profiles,
+            mcp_runtime=mcp_runtime,
+            sandbox_runtime=sandbox_runtime,
+            outbox_dispatcher=dispatcher,
+        )
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("production live dependency probe contract is invalid") from exc
+
+
 def build_sandbox_tool_executor_from_env(
     sandbox_runtime: Any | None,
     gateway: Any,
@@ -1306,6 +1336,7 @@ def _build_default_graph_runtime(
     from src.application.mon03_dossier import Mon03DossierDispatcher
     from src.application.run_context import RunContextResolver
     from src.domain.services.soft_memory import SOFT_MEMORY_AGENT_NAME
+    from src.infrastructure.api.soft_memory import PostgresSoftMemoryService
     from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
     from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
@@ -1314,6 +1345,7 @@ def _build_default_graph_runtime(
     from src.infrastructure.memory import (
         PostgresSoftMemoryStore,
         RunSoftMemoryContextProvider,
+        RunSoftMemoryProposalHook,
         SoftMemoryContextHook,
     )
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
@@ -1394,16 +1426,42 @@ def _build_default_graph_runtime(
         """Load one tenant-scoped manual check and return its opaque state reference."""
         raise RuntimeError("inner read tool must be executed by the Store OS policy middleware")
 
+    @tool
+    def review_labor_calculation(calculation_id: str) -> str:
+        """Load one store-scoped labor calculation as a redacted reviewed projection."""
+        raise RuntimeError("inner read tool must be executed by the Store OS policy middleware")
+
+    @tool
+    def propose_soft_memory(
+        kind: str,
+        key: str,
+        value: str,
+        confidence: float,
+        ttl_days: int,
+    ) -> str:
+        """Emit one narrow preference candidate; the outer runtime owns review staging."""
+        raise RuntimeError("memory candidates must be captured by the Store OS middleware")
+
     model_gateway = cast(Any, build_runtime_model_gateway(conn_factory))
     memory_context = RunSoftMemoryContextProvider(
         SoftMemoryContextHook(PostgresSoftMemoryStore(conn_factory)),
         agent_name=SOFT_MEMORY_AGENT_NAME,
     )
+    memory_proposals = RunSoftMemoryProposalHook(
+        PostgresSoftMemoryService(conn_factory),
+        conn_factory,
+    )
     inner_agent = build_bounded_inner_agent(
         model_gateway=model_gateway,
         tool_registry=registry,
         tool_policy=tool_policy,
-        tools=[okf_search, check_manual_submission, *mcp_tools],
+        tools=[
+            okf_search,
+            check_manual_submission,
+            review_labor_calculation,
+            propose_soft_memory,
+            *mcp_tools,
+        ],
         tool_executor=lambda call, decision, ctx: tool_execution.execute(
             call,
             cast(Any, GucTenantScope(ctx.identity.tenant_id)),
@@ -1420,6 +1478,7 @@ def _build_default_graph_runtime(
         tool_registry=registry,
         inner_agent=inner_agent,
         memory_context=memory_context,
+        memory_proposals=memory_proposals,
     )
     run_store = PostgresRunStateStore(conn_factory)
     ctx_resolver = RunContextResolver(
@@ -1493,11 +1552,12 @@ def _default_graph_driver(
     ).driver
 
 
-def _list_tenant_ids(admin_factory: Callable[[], Any]) -> list[str]:
-    conn = admin_factory()
+def _list_tenant_ids(conn_factory: Callable[[], Any]) -> list[str]:
+    """List only scheduler-visible tenant ids through the reviewed DB function."""
+    conn = conn_factory()
     try:
         with conn.cursor() as cur:  # type: ignore[attr-defined]
-            cur.execute("SELECT id FROM tenants ORDER BY id")
+            cur.execute("SELECT tenant_id FROM app.list_tick_tenants()")
             return [str(r[0]) for r in cur.fetchall()]
     finally:
         conn.close()  # type: ignore[attr-defined]
@@ -1527,14 +1587,14 @@ def _checkpointer_ready(dsn: str | None) -> bool:
         return False
 
 
-def _admin_tenant_listing_ready() -> bool:
-    admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
-    if not admin_dsn:
+def _tenant_catalog_ready() -> bool:
+    dsn = state_db_dsn()
+    if not dsn:
         return False
     try:
-        return bool(_list_tenant_ids(_conn_factory(admin_dsn)))
+        return bool(_list_tenant_ids(_conn_factory(dsn)))
     except Exception as exc:  # noqa: BLE001 -- readiness reports unhealthy, not traceback.
-        _log.warning("admin tenant listing readiness failed: %s", exc)
+        _log.warning("tenant catalog readiness failed: %s", exc)
         return False
 
 
@@ -1542,8 +1602,8 @@ def _runtime_registry_ready(
     artifact_resolver: RuntimeArtifactResolver | None = None,
 ) -> bool:
     """Verify DB traffic routes resolve to artifacts shipped in this exact revision."""
-    admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
-    if not admin_dsn:
+    dsn = state_db_dsn()
+    if not dsn:
         return False
     capabilities = _runtime_required_capabilities()
     allowed_models = {
@@ -1556,21 +1616,27 @@ def _runtime_registry_ready(
     try:
         from psycopg.rows import dict_row
 
+        from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
         artifacts = artifact_resolver or build_runtime_artifact_resolver(required=True)
         assert artifacts is not None
-        with _conn_factory(admin_dsn)() as conn:
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute("SELECT id FROM tenants ORDER BY id")
-                tenants = [str(row["id"]) for row in cur.fetchall()]
-                if not tenants:
-                    return False
-                cur.execute(
-                    "SELECT tenant_id::text,capability,version,model_name,status,"
-                    "traffic_percent,version_bundle FROM model_versions "
-                    "WHERE status IN ('known_good','canary','active') "
-                    "AND traffic_percent > 0"
-                )
-                rows = [dict(row) for row in cur.fetchall()]
+        factory = _conn_factory(dsn)
+        tenants = _list_tenant_ids(factory)
+        if not tenants:
+            return False
+        rows: list[dict[str, Any]] = []
+        for tenant_id in tenants:
+            with factory() as conn, conn.transaction():
+                GucTenantScope(tenant_id).apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT tenant_id::text,capability,version,model_name,status,"
+                        "traffic_percent,version_bundle FROM model_versions "
+                        "WHERE tenant_id=%s AND status IN ('known_good','canary','active') "
+                        "AND traffic_percent > 0",
+                        (tenant_id,),
+                    )
+                    rows.extend(dict(row) for row in cur.fetchall())
         if any(str(row["model_name"]) not in allowed_models for row in rows):
             return False
         artifacts.validate_active_registry_rows(
@@ -1867,8 +1933,9 @@ def build_tick_runtime(
     """`/tick` 런타임 조립 (PLAN_34 §3.2 · IMPL_TRAJECTORY A4).
 
     테넌트별 GucTenantScope로 run_tick을 순회 구동한다(RLS — 각 run/checkpoint를 소속 테넌트로
-    격리). app DSN 미설정(개발)이면 None → `/tick`은 503. production은 admin DSN, durable
-    checkpointer, artifact manifest, real dispatcher, model/MCP/sandbox/deep-agent/golden-eval
+    격리). app DSN 미설정(개발)이면 None → `/tick`은 503. production은 durable
+    checkpointer, least-privilege tenant catalog, artifact manifest, real dispatcher,
+    model/MCP/sandbox/deep-agent/golden-eval
     구성을 모두 검증하고 누락 시 시작 또는 readiness 단계에서 실패한다.
     """
     prod = _is_prod()
@@ -1878,13 +1945,7 @@ def build_tick_runtime(
             return None
         app_factory = _conn_factory(app_dsn)
     if admin_factory is None:
-        admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
-        if admin_dsn:
-            admin_factory = _conn_factory(admin_dsn)
-        elif prod:
-            raise RuntimeError("APP_ENV=prod requires STOREOS_ADMIN_DSN for /tick")
-        else:
-            admin_factory = app_factory
+        admin_factory = app_factory
     if dispatcher is None:
         try:
             dispatcher = build_tick_outbox_dispatcher()
@@ -2058,11 +2119,9 @@ def build_tick_runtime(
             tenant_ids = [*tenant_ids[offset:], *tenant_ids[:offset]]
         errors: list[str] = []
         if not tenant_ids:
-            # F-H: admin DSN 미설정 시 app role(RLS)이 0행을 반환해 자율 루프가 조용히 무효화될 수
-            # 있다. 0개를 경보로 표면화(정상적으로 0일 수도 있으나 silent skip은 금지).
             _log.warning(
-                "tick: 처리할 테넌트 0개 — admin DSN(STOREOS_ADMIN_DSN) 미설정으로 RLS가 "
-                "tenants를 마스킹했는지 확인 필요(또는 미등록)"
+                "tick: tenant catalog returned zero rows; verify onboarding and "
+                "app.list_tick_tenants()"
             )
         if not tenant_ids and prod:
             errors.append("__tenant_enumeration_empty__")
@@ -2443,35 +2502,36 @@ def build_okf_adapter(
     *,
     conn_factory: Callable[[], Any] | None = None,
     embedder: Callable[[str], Any] | None = None,
+    run_context: RunContext | None = None,
+    state_conn_factory: Callable[[], Any] | None = None,
+) -> object | None:
+    """Build the public API/tick OKF adapter with the RLS reader only."""
+    if conn_factory is None:
+        dsn = os.environ.get("KP_APP_DATABASE_URL")
+        if not dsn:
+            if _is_prod():
+                raise RuntimeError("APP_ENV=prod requires KP_APP_DATABASE_URL for OKF reader")
+            return None
+        conn_factory = _conn_factory(dsn)
+    return _build_okf_adapter(
+        conn_factory=conn_factory,
+        embedder=embedder,
+        run_context=run_context,
+        state_conn_factory=state_conn_factory,
+    )
+
+
+def _build_okf_adapter(
+    *,
+    conn_factory: Callable[[], Any],
+    embedder: Callable[[str], Any] | None = None,
     writer_conn_factory: Callable[[], Any] | None = None,
     run_context: RunContext | None = None,
     state_conn_factory: Callable[[], Any] | None = None,
 ) -> object | None:
-    """OKF Knowledge Plane 어댑터 조립 (PLAN_32 · TRAJECTORY C3 · PLAN_38 9B).
-
-    kp-db(AGE+pgvector) + OpenAI 임베딩으로 AgeOKFAdapter를 배선한다. reader=KP_APP_DATABASE_URL
-    (kp_app, NOBYPASSRLS — read마다 GUC로 self+global 격리), writer=KP_DATABASE_URL(service-role,
-    전역/corpus 쓰기 RLS 우회). KP_APP 미설정 시 writer DSN fallback(로컬). KP_DATABASE_URL 또는
-    OPENAI_API_KEY 미설정이면 None(degrade). 기본 embedder는 로그인 identity에서 생성·저장된
-    embedding 전용 RunContext와 State DB factory가 모두 있어야 조립된다.
-    synthetic/non-run fallback은 없다. embedder/conn_factory 주입은 테스트·로컬 어댑터용이다.
-    """
+    """Assemble a reader or explicitly privileged ingestion adapter."""
     from src.infrastructure.okf.age_adapter import AgeOKFAdapter
 
-    if conn_factory is None:
-        kp_writer_dsn = os.environ.get("KP_DATABASE_URL")
-        if not kp_writer_dsn:
-            if _is_prod():
-                raise RuntimeError("APP_ENV=prod requires KP_DATABASE_URL for OKF")
-            return None
-        kp_reader_dsn = os.environ.get("KP_APP_DATABASE_URL")
-        if not kp_reader_dsn:
-            if _is_prod():
-                raise RuntimeError("APP_ENV=prod requires KP_APP_DATABASE_URL for OKF reader")
-            kp_reader_dsn = kp_writer_dsn
-        conn_factory = _conn_factory(kp_reader_dsn)
-        if writer_conn_factory is None:
-            writer_conn_factory = _conn_factory(kp_writer_dsn)
     if embedder is not None and _is_prod():
         raise RuntimeError("APP_ENV=prod forbids injected embedder")
     if embedder is None:
@@ -2516,6 +2576,30 @@ def build_okf_adapter(
         usage_sink=_okf_embed_usage_sink,
         writer_conn_factory=writer_conn_factory,
         embedding_tenant_id=(run_context.identity.tenant_id if run_context is not None else None),
+    )
+
+
+def build_okf_ingest_adapter(
+    *,
+    conn_factory: Callable[[], Any] | None = None,
+    embedder: Callable[[str], Any] | None = None,
+    run_context: RunContext | None = None,
+    state_conn_factory: Callable[[], Any] | None = None,
+) -> object | None:
+    """Build the privileged OKF adapter only for migration/ingestion workers."""
+    if conn_factory is None:
+        dsn = os.environ.get("KP_DATABASE_URL")
+        if not dsn:
+            if _is_prod():
+                raise RuntimeError("APP_ENV=prod requires KP_DATABASE_URL for OKF ingestion")
+            return None
+        conn_factory = _conn_factory(dsn)
+    return _build_okf_adapter(
+        conn_factory=conn_factory,
+        embedder=embedder,
+        writer_conn_factory=conn_factory,
+        run_context=run_context,
+        state_conn_factory=state_conn_factory,
     )
 
 
@@ -2694,16 +2778,16 @@ def build_readiness_probe(
                     else checkpointer_ready(),
                 )
             )
-            admin_ready = (
-                _admin_tenant_listing_ready()
+            tenant_catalog_ready = (
+                _tenant_catalog_ready()
                 if admin_tenant_listing_ready is None
                 else admin_tenant_listing_ready()
             )
-            deps.append(DependencyStatus("admin_tenant_listing", admin_ready))
+            deps.append(DependencyStatus("tenant_catalog", tenant_catalog_ready))
             dispatcher_ready = (
-                _outbox_dispatcher_configured()
+                False
                 if outbox_dispatcher_configured is None
-                else outbox_dispatcher_configured()
+                else _readiness_check("outbox_dispatcher", outbox_dispatcher_configured)
             )
             deps.append(DependencyStatus("outbox_dispatcher", dispatcher_ready))
             model_ready = (
@@ -2713,17 +2797,10 @@ def build_readiness_probe(
             )
             deps.append(DependencyStatus("model_gateway", model_ready))
             kp_reader = os.environ.get("KP_APP_DATABASE_URL", "").strip()
-            kp_writer = os.environ.get("KP_DATABASE_URL", "").strip()
             deps.append(
                 DependencyStatus(
                     "knowledge_plane_reader",
                     bool(kp_reader) and reachable(kp_reader),
-                )
-            )
-            deps.append(
-                DependencyStatus(
-                    "knowledge_plane_writer",
-                    bool(kp_writer) and reachable(kp_writer),
                 )
             )
             try:
@@ -2750,19 +2827,27 @@ def build_readiness_probe(
             deps.append(
                 DependencyStatus(
                     "mcp_runtime",
-                    _mcp_runtime_configured()
+                    False
                     if mcp_runtime_configured is None
-                    else mcp_runtime_configured(),
+                    else _readiness_check("mcp_runtime", mcp_runtime_configured),
                 )
             )
             deps.append(
                 DependencyStatus(
                     "sandbox_runtime",
-                    _sandbox_runtime_configured()
+                    False
                     if sandbox_runtime_configured is None
-                    else sandbox_runtime_configured(),
+                    else _readiness_check("sandbox_runtime", sandbox_runtime_configured),
                 )
             )
         return deps
 
     return probe
+
+
+def _readiness_check(name: str, check: Callable[[], bool]) -> bool:
+    try:
+        return bool(check())
+    except Exception:  # noqa: BLE001 -- dependency failures must produce 503, not a 500
+        _log.warning("readiness dependency check failed: %s", name)
+        return False

@@ -9,9 +9,16 @@ from src.domain.interfaces.ports import TokenBudget
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
 from src.infrastructure.model.gateway import StaticModelGateway
+from src.infrastructure.observability.runtime_trace import ActiveRuntimeTracer
 from src.infrastructure.okf.embedding import make_gateway_embedder
 
-from test.builders import make_identity, make_model_request, make_model_usage, make_policy
+from test.builders import (
+    make_identity,
+    make_model_request,
+    make_model_usage,
+    make_policy,
+    make_run_context,
+)
 from test.conftest import DB_TENANT_A, DB_TENANT_B
 
 pytestmark = pytest.mark.integration
@@ -106,6 +113,35 @@ def test_postgres_ledger_settles_actual_usage_and_enforces_remaining(
     denied = _reserve(ledger, replace(first, request_id="m3"), policy, output=1)
     assert denied.allowed is False
     assert denied.reason == "remaining model budget exhausted"
+
+
+def test_active_cost_trace_requires_settled_measured_usage(
+    _seed, app_conn_factory, scope_a, monkeypatch
+):
+    identity, policy = _run(app_conn_factory, scope_a)
+    ledger = PostgresModelBudgetLedger(app_conn_factory)
+    request = make_model_request(request_id="trace-cost", identity=identity)
+    assert _reserve(ledger, request, policy).allowed is True
+    tracer = ActiveRuntimeTracer(
+        publisher=object(),
+        trajectory_store=object(),  # type: ignore[arg-type]
+        run_store=object(),
+        conn_factory=app_conn_factory,
+    )
+    ctx = replace(
+        make_run_context(tenant_id=identity.tenant_id, run_id=identity.run_id),
+        identity=identity,
+        policy=policy,
+    )
+    monkeypatch.setenv("APP_ENV", "prod")
+
+    assert tracer.model_cost_ref(ctx, request.request_id) is None
+
+    ledger.settle(
+        request,
+        make_model_usage(input_tokens=7, output_tokens=30, estimated_cost_krw=10),
+    )
+    assert tracer.model_cost_ref(ctx, request.request_id) == "model-budget:trace-cost"
 
 
 def test_postgres_ledger_serializes_competing_reservations(_seed, app_conn_factory, scope_a):

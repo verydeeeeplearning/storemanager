@@ -21,10 +21,12 @@ _TOOLS = {
     "session_search": ("read", ActionRiskTier.R1),
     "grant_api_fetch": ("driver", ActionRiskTier.R1),
     "schedule_draft_generate": ("propose", ActionRiskTier.R2),
+    "notify_attendance": ("notify", ActionRiskTier.R2),
     "notify_send": ("notify", ActionRiskTier.R3),
 }
 _ARGS = {
     "okf_search": {"query": "grant"},
+    "notify_attendance": {"session_id": "session-1"},
     "notify_send": {"target_id": "staff-1", "channel": "app", "message_type": "notice"},
     "notify_send_staff": {
         "target_id": "staff-1",
@@ -77,6 +79,26 @@ def test_notify_r3_requires_approval_outbox():
     decision = gw.authorize(call, policy)
     assert decision.kind == "ENQUEUE_OUTBOX_AFTER_APPROVAL"
     assert decision.required_approval_role == "tenant"
+
+
+def test_in_app_attendance_notification_is_server_owned_r2_sync():
+    gw = StaticToolPolicyGateway()
+    policy = make_policy(allowed_tools={"notify_attendance": "R2"})
+    call = make_tool_call(
+        "notify_attendance",
+        category="notify",
+        tier=ActionRiskTier.R2,
+        arguments=_ARGS["notify_attendance"],
+    )
+    assert gw.authorize(call, policy).kind == "EXECUTE_SYNC"
+
+    downgraded = make_tool_call(
+        "notify_attendance",
+        category="notify",
+        tier=ActionRiskTier.R1,
+        arguments=_ARGS["notify_attendance"],
+    )
+    assert gw.authorize(downgraded, policy).kind == "DENY"
 
 
 @pytest.mark.parametrize("tool_name", ["schedule_confirm", "notify_send_staff"])

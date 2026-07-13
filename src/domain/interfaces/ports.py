@@ -21,6 +21,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict, runtime_checkable
 
+from src.domain.services.soft_memory import MemoryProposalCandidate
 from src.domain.value_objects.driver_data import (
     DeliveryResult,
     SalesSnapshot,
@@ -388,6 +389,8 @@ class ModelResult:
     decision: ModelDecision
     output_ref: str | None
     structured_output: AgentDecision | None = None
+    memory_candidates: tuple[MemoryProposalCandidate, ...] = ()
+    model_request_ids: tuple[str, ...] = ()
     usage: ModelUsage = field(default_factory=_empty_model_usage)
     reason: str | None = None
 
@@ -1067,6 +1070,19 @@ class SoftMemoryContextPort(Protocol):
     """Read-only projection of approved preferences for one frozen run identity."""
 
     def project(self, ctx: RunContext) -> tuple[tuple[str, ...], str]: ...
+
+
+@runtime_checkable
+class SoftMemoryProposalPort(Protocol):
+    """Proposal-only memory hook bound to the frozen authenticated human run."""
+
+    def eligible(self, ctx: RunContext) -> bool: ...
+
+    def propose(
+        self,
+        ctx: RunContext,
+        candidates: tuple[MemoryProposalCandidate, ...],
+    ) -> tuple[str, ...]: ...
 
 
 @dataclass(frozen=True)

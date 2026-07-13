@@ -175,7 +175,7 @@ def test_sanitized_call_is_the_exact_persisted_and_executed_authority(
     )
     policy = make_policy(
         tenant_id=tenant,
-        allowed_tools={"notify_attendance": "R1"},
+        allowed_tools={"notify_attendance": "R2"},
     )
     run_store = PostgresRunStateStore(app_conn_factory)
     run_store.create(
@@ -194,7 +194,7 @@ def test_sanitized_call_is_the_exact_persisted_and_executed_authority(
     raw_call = make_tool_call(
         "notify_attendance",
         category="notify",
-        tier=ActionRiskTier.R1,
+        tier=ActionRiskTier.R2,
         identity=identity,
         tool_call_id=f"notify-{uuid.uuid4()}",
         arguments={"session_id": "  ws1  "},

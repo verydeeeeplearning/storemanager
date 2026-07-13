@@ -30,6 +30,7 @@ from src.domain.entities.shift import Shift, TimeWindow
 from src.domain.errors import InsufficientInputError, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import Row, TenantScope, TriggerKind
 from src.domain.services.attendance_classifier import classify
+from src.domain.services.labor_headcount import determine_regular_headcount
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.operations")
@@ -119,7 +120,6 @@ class PayslipBody(BaseModel):
     month: str = Field(pattern=_MONTH_PATTERN)
     hourly_wage: int = Field(alias="hourlyWage", gt=0)
     rate_set_ref: str = Field(alias="rateSetRef", min_length=1, max_length=50)
-    regular_headcount: int = Field(alias="regularHeadcount", ge=0)
 
 
 def _adapt(row: Row) -> Row:
@@ -713,7 +713,6 @@ class PostgresOperationsService:
         month: str,
         hourly_wage: int,
         rate_set_ref: str,
-        regular_headcount: int,
     ) -> Payslip:
         self._require_role(identity, _WRITE_ROLES)
         start, end = _month_bounds(month)
@@ -732,6 +731,15 @@ class PostgresOperationsService:
                     (identity.tenant_id, store_id, staff_id, start, end),
                 )
                 session_rows = cur.fetchall()
+                cur.execute(
+                    "SELECT work_date, staff_id FROM work_sessions "
+                    "WHERE tenant_id=%s AND store_id=%s AND work_date >= %s AND work_date < %s "
+                    "AND staff_id IS NOT NULL "
+                    "AND (planned_start IS NOT NULL OR actual_in IS NOT NULL) "
+                    "ORDER BY work_date, staff_id",
+                    (identity.tenant_id, store_id, start, end),
+                )
+                headcount_rows = cur.fetchall()
             shifts = tuple(
                 Shift(
                     shift_id=str(row["session_id"] or row["id"]),
@@ -753,6 +761,13 @@ class PostgresOperationsService:
                 scope=scope,
                 store_id=store_id,
             )
+            workers_by_day: dict[date, set[str]] = {}
+            for row in headcount_rows:
+                work_date = row["work_date"]
+                if not isinstance(work_date, date):
+                    work_date = date.fromisoformat(str(work_date))
+                workers_by_day.setdefault(work_date, set()).add(str(row["staff_id"]))
+            headcount = determine_regular_headcount(workers_by_day)
             payroll_input = PayrollInput(
                 staff_id=staff_id,
                 month=month,
@@ -760,7 +775,8 @@ class PostgresOperationsService:
                 rate_set_ref=rate_set_ref,
                 worked_shifts=shifts,
                 ledger=ledger,
-                regular_headcount=regular_headcount,
+                regular_headcount=headcount.average_workers,
+                five_plus_applicable=headcount.five_plus_applicable,
             )
             try:
                 return run_payroll(
@@ -1124,7 +1140,6 @@ def create_operations_router(
                 month=body.month,
                 hourly_wage=body.hourly_wage,
                 rate_set_ref=body.rate_set_ref,
-                regular_headcount=body.regular_headcount,
             )
         except Exception as exc:
             _translate(exc)

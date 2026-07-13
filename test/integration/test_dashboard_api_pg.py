@@ -166,14 +166,16 @@ def _seed(pg_admin):
     pg_admin.execute(
         "INSERT INTO eval_datasets("
         "id, tenant_id, capability, version, sha256, as_of, redacted) VALUES "
-        "(%s,%s,'MON-03','dataset-a','dataset-secret-a',%s,true), "
-        "(%s,%s,'MON-03','dataset-b','dataset-secret-b',%s,true)",
+        "(%s,%s,'MON-03','dataset-a',%s,%s,true), "
+        "(%s,%s,'MON-03','dataset-b',%s,%s,true)",
         (
             dataset_a,
             DB_TENANT_A,
+            "a" * 64,
             datetime(2026, 7, 13, tzinfo=UTC),
             dataset_b,
             DB_TENANT_B,
+            "b" * 64,
             datetime(2026, 7, 13, tzinfo=UTC),
         ),
     )
@@ -189,7 +191,7 @@ def _seed(pg_admin):
             "version_bundle) VALUES (%s,%s,'MON-03',%s,'model:test',%s,%s,%s)",
             (str(uuid4()), tenant_id, version, status, traffic, Jsonb({"secret": "hidden"})),
         )
-    eval_a, eval_b = str(uuid4()), str(uuid4())
+    eval_a, eval_b, baseline_eval_a = str(uuid4()), str(uuid4()), str(uuid4())
     pg_admin.execute(
         "INSERT INTO eval_runs("
         "id, tenant_id, capability, candidate_version, dataset_id, passed, total, "
@@ -208,12 +210,79 @@ def _seed(pg_admin):
         ),
     )
     pg_admin.execute(
+        "INSERT INTO eval_runs("
+        "id, tenant_id, capability, candidate_version, dataset_id, passed, total, "
+        "lower_bound, verdict, evaluator_version, promotion_metrics, created_at) VALUES "
+        "(%s,%s,'MON-03','v1',%s,98,100,0.93,'go','eval-secret',%s,%s)",
+        (
+            baseline_eval_a,
+            DB_TENANT_A,
+            dataset_a,
+            Jsonb({"raw": "hidden-baseline"}),
+            datetime(2026, 7, 12, tzinfo=UTC),
+        ),
+    )
+    experiment_id, evidence_id = str(uuid4()), str(uuid4())
+    experiment_ref = f"eval-experiment:{'c' * 64}"
+    review_ref = f"eval-experiment-review:{'e' * 64}"
+    evidence_ref = f"eval-experiment-evidence:{'d' * 64}"
+    pg_admin.execute(
+        "INSERT INTO eval_experiment_specs("
+        "id,tenant_id,capability,experiment_ref,spec_digest,dataset_id,dataset_sha256,"
+        "evaluator_version,baseline_version,candidate_version,eligible_population_ref,"
+        "eligible_population_digest,"
+        "observation_started_at,observation_ended_at,min_sample_size,primary_metric,"
+        "minimum_effect,max_safety_violations,max_cost_per_run_krw,max_p95_latency_ms,"
+        "rollback_criterion,decision_owner,architecture_reviewer) VALUES "
+        "(%s,%s,'MON-03',%s,%s,%s,%s,'eval-secret','v1','v2','population:dashboard',"
+        "%s,%s,%s,50,'trajectory_success_rate',0.01,0,1000,1000,'rollback on regression',"
+        "'dashboard-owner','dashboard-reviewer')",
+        (
+            experiment_id,
+            DB_TENANT_A,
+            experiment_ref,
+            "c" * 64,
+            dataset_a,
+            "a" * 64,
+            "b" * 64,
+            datetime(2026, 7, 1, tzinfo=UTC),
+            datetime(2026, 7, 13, tzinfo=UTC),
+        ),
+    )
+    pg_admin.execute(
+        "INSERT INTO eval_experiment_reviews("
+        "id,tenant_id,experiment_id,reviewer_id,decision,rationale,attestation_digest,review_ref) "
+        "VALUES (%s,%s,%s,'dashboard-reviewer','approved','dashboard fixture',%s,%s)",
+        (str(uuid4()), DB_TENANT_A, experiment_id, "e" * 64, review_ref),
+    )
+    pg_admin.execute(
+        "INSERT INTO eval_experiment_evidence("
+        "id,tenant_id,experiment_id,baseline_eval_run_id,candidate_eval_run_id,"
+        "baseline_passed,baseline_total,candidate_passed,candidate_total,primary_effect,"
+        "candidate_wilson_lower,baseline_safety_violations,candidate_safety_violations,"
+        "candidate_max_cost_per_run_krw,candidate_p95_latency_ms,primary_pass,safety_pass,"
+        "cost_pass,latency_pass,verdict,source_digest,evidence_ref,review_ref) VALUES "
+        "(%s,%s,%s,%s,%s,98,100,99,100,0.01,0.95,0,0,10,100,true,true,true,true,'go',"
+        "%s,%s,%s)",
+        (
+            evidence_id,
+            DB_TENANT_A,
+            experiment_id,
+            baseline_eval_a,
+            eval_a,
+            "d" * 64,
+            evidence_ref,
+            review_ref,
+        ),
+    )
+    pg_admin.execute(
         "INSERT INTO promotion_proposals("
         "id, tenant_id, capability, eval_run_id, proposal_key, from_level, to_level, "
         "mutability_tier, candidate_version, known_good_version, candidate_bundle, "
-        "known_good_bundle, runtime_identity, policy_snapshot, proposed_by) "
+        "known_good_bundle, runtime_identity, policy_snapshot, proposed_by, "
+        "experiment_evidence_ref) "
         "VALUES (%s,%s,'MON-03',%s,'promotion-a','L1','L2','T1','v2','v1',"
-        "%s,%s,%s,%s,'owner')",
+        "%s,%s,%s,%s,'owner',%s)",
         (
             str(uuid4()),
             DB_TENANT_A,
@@ -222,6 +291,7 @@ def _seed(pg_admin):
             Jsonb({"secret": "known-good"}),
             Jsonb({"trace_id": "never expose"}),
             Jsonb({"secret_ref": "cred://never-expose"}),
+            evidence_ref,
         ),
     )
 

@@ -61,11 +61,18 @@ def _rate_row() -> Row:
         "daily_regular_hours": 8,
         "long_term_care_rate": 0.005,
         "minimum_wage_hourly": 9000,
+        "review_status": "approved",
     }
 
 
 def _holiday_row(d: date, kind: str = "public") -> Row:
-    return {"id": f"h-{d}-{kind}", "tenant_id": None, "calendar_date": d, "kind": kind}
+    return {
+        "id": f"h-{d}-{kind}",
+        "tenant_id": None,
+        "calendar_date": d,
+        "kind": kind,
+        "review_status": "approved",
+    }
 
 
 def _input() -> PayrollInput:

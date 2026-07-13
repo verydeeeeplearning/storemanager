@@ -98,13 +98,18 @@ class AgeOKFAdapter:
         writer_conn_factory: ConnFactory | None = None,
         embedding_tenant_id: str | None = None,
     ) -> None:
-        # reader=conn_factory(kp_app, RLS — read마다 GUC app.tenant_id 설정). writer=service-role
-        # (전역/corpus 쓰기, RLS 우회). 미주입 시 writer=reader(로컬/superuser 하위호환).
+        # reader=conn_factory(kp_app, RLS — read마다 GUC app.tenant_id 설정). writer는
+        # migration/ingestion 조립에서만 명시적으로 주입한다.
         self._connect = conn_factory
-        self._connect_writer = writer_conn_factory or conn_factory
+        self._connect_writer = writer_conn_factory
         self._embedder = embedder
         self._usage_sink = usage_sink
         self._embedding_tenant_id = embedding_tenant_id
+
+    def _writer(self) -> Connection:
+        if self._connect_writer is None:
+            raise RuntimeError("OKF adapter is read-only")
+        return self._connect_writer()
 
     def _embed_vec(self, text: str, *, tenant: str | None = None) -> str:
         """임베더 결과를 pgvector 리터럴로. bare-list/(vector, usage) 둘 다 정규화하고,
@@ -146,7 +151,7 @@ class AgeOKFAdapter:
 
     def ensure_schema(self) -> None:
         """create_graph(okf) + okf_embeddings 테이블 (idempotent). 운영은 kp_migrations."""
-        with self._connect_writer() as conn:  # DDL = service-role writer
+        with self._writer() as conn:  # DDL = service-role writer
             conn.autocommit = True
             self._prep(conn)
             exists = conn.execute("SELECT 1 FROM ag_graph WHERE name = %s", (_GRAPH,)).fetchone()
@@ -188,7 +193,7 @@ class AgeOKFAdapter:
             f"SET {set_clause} $$, %s) AS (v agtype)"
         )
         emb = self._embed_vec(f"{props['title']} {props['body']}", tenant=tenant)
-        with self._connect_writer() as conn:  # upsert(전역/테넌트 corpus 쓰기) = service-role
+        with self._writer() as conn:  # upsert(전역/테넌트 corpus 쓰기) = service-role
             with conn.transaction():
                 self._prep(conn)
                 conn.execute(cypher, (json.dumps(props),))
@@ -295,7 +300,7 @@ class AgeOKFAdapter:
             f"MERGE (a)-[r:RELATES]->(b) SET r.kind = $kind "
             f"RETURN a.cid $$, %s) AS (a agtype)"
         )
-        with self._connect_writer() as conn:  # 엣지 생성(write) = service-role
+        with self._writer() as conn:  # 엣지 생성(write) = service-role
             with conn.transaction():
                 self._prep(conn)
                 src_candidates = _candidate_storage_cids(tenant, workspace, src_cid)

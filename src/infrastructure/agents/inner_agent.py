@@ -58,23 +58,20 @@ from src.domain.interfaces.ports import (
     ToolResult,
 )
 from src.domain.services.agent_decision import parse_agent_decision
+from src.domain.services.safe_model_data import sanitize_model_data, sanitize_model_text
+from src.domain.services.soft_memory import (
+    MAX_MEMORY_PROPOSALS_PER_TURN,
+    SOFT_MEMORY_PROPOSAL_TOOL,
+    MemoryProposalCandidate,
+    parse_memory_proposal_candidate,
+)
 
 _OUTPUT_SCHEMA_REF = "agent-decision.v1"
 _READ_CATEGORIES = {"read", "context"}
 _READ_TIERS = {ActionRiskTier.R0, ActionRiskTier.R1}
 _TASK_REF = re.compile(r"^[a-z][a-z0-9_.-]{0,31}:[A-Za-z0-9_.:/-]{1,160}$")
-_PAYLOAD_REF = re.compile(r"^(?:artifact|okf|payload|state|ref):[A-Za-z0-9_.:/-]{1,240}$")
-_SECRET = re.compile(
-    r"(?:nvapi-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{12,}|"
-    r"postgres(?:ql)?://|mysql://|mongodb(?:\+srv)?://|"
-    r"AKIA[0-9A-Z]{16})",
-    re.IGNORECASE,
-)
-_TOOL_INSTRUCTION = re.compile(
-    r"(?i)(?:ignore\s+(?:all\s+)?(?:previous|prior|system)|"
-    r"(?:system|developer)\s+(?:prompt|message)|"
-    r"(?:call|invoke|execute)\s+(?:a\s+)?(?:tool|function|shell)|"
-    r"reveal\s+(?:a\s+)?(?:secret|credential))"
+_PAYLOAD_REF = re.compile(
+    r"^(?:artifact|okf(?:-search)?|payload|state|ref):[A-Za-z0-9_.:/-]{1,240}$"
 )
 
 
@@ -153,26 +150,32 @@ def _validate_context(value: InnerAgentContext) -> None:
         raise InnerAgentDenied("context projection has no deterministic token estimate")
     if set(projection.selected_refs) & set(projection.dropped_refs):
         raise InnerAgentDenied("selected and dropped context refs overlap")
+    try:
+        sanitize_model_text(projection.soft_memory_context, max_bytes=4_000)
+    except ValueError as exc:
+        raise InnerAgentDenied("soft memory projection is unsafe or authoritative") from exc
     if (
         len(projection.soft_memory_refs) > 20
         or any(not ref.startswith("memory:") for ref in projection.soft_memory_refs)
-        or len(projection.soft_memory_context) > 4_000
-        or _SECRET.search(projection.soft_memory_context)
         or set(projection.soft_memory_refs) & set(projection.selected_refs)
     ):
         raise InnerAgentDenied("soft memory projection is unsafe or authoritative")
     selected = set(projection.selected_refs)
     for fact in projection.facts:
+        try:
+            sanitize_model_text(fact.text, max_bytes=4_000)
+            sanitize_model_text(fact.citation_ref, max_bytes=1_000)
+        except ValueError as exc:
+            raise InnerAgentDenied("context projection contains unsafe facts") from exc
         if (
             fact.fact_ref not in selected
             or fact.data_class not in {"public", "internal"}
             or fact.trust_level not in {"trusted", "reviewed"}
             or fact.contains_pii
-            or _SECRET.search(fact.text)
         ):
             raise InnerAgentDenied("context projection contains unsafe facts")
     names = _candidate_names(projection)
-    if not set(names).issubset(policy.allowed_tools):
+    if not (set(names) - {SOFT_MEMORY_PROPOSAL_TOOL}).issubset(policy.allowed_tools):
         raise InnerAgentDenied("context projection contains a non-allowlisted tool")
     budget = run.control.token_budget
     if (
@@ -298,6 +301,7 @@ class _GatewayChatModel(BaseChatModel):
                 "store_os_decision": payload,
                 "store_os_usage": dict(usage),
                 "store_os_output_ref": result.output_ref,
+                "store_os_request_id": result.request_id,
             },
             response_metadata={"model_name": usage["model_name"]},
             usage_metadata={
@@ -380,6 +384,46 @@ class _ReadToolPolicyMiddleware(AgentMiddleware):
     def wrap_tool_call(self, request: ToolCallRequest, handler: Any) -> ToolMessage:
         value = _context(request.runtime)
         tool_name = str(request.tool_call.get("name", ""))
+        messages = _messages(request.state)
+        args = request.tool_call.get("args")
+        call_id = request.tool_call.get("id")
+        if not isinstance(args, Mapping) or not isinstance(call_id, str) or not call_id:
+            raise InnerAgentDenied("inner tool call is malformed")
+        current_calls = sum(
+            len(message.tool_calls) for message in messages if isinstance(message, AIMessage)
+        )
+        limit = min(value.run.control.max_tool_calls, self._hard_max_tool_calls)
+        if current_calls > limit:
+            raise InnerAgentDenied("inner agent tool-call budget exhausted")
+        if tool_name == SOFT_MEMORY_PROPOSAL_TOOL:
+            try:
+                candidate = parse_memory_proposal_candidate(
+                    args, _latest_decision(messages).evidence_refs
+                )
+            except InvalidValue as exc:
+                raise InnerAgentDenied("soft memory candidate is invalid") from exc
+            digest = hashlib.sha256(
+                json.dumps(
+                    {
+                        "kind": candidate.kind,
+                        "key": candidate.key,
+                        "value": candidate.value,
+                        "confidence": candidate.confidence,
+                        "ttl_days": candidate.ttl_days,
+                        "evidence_refs": candidate.evidence_refs,
+                    },
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ).hexdigest()
+            return ToolMessage(
+                content=f"ref:memory-candidate/{digest}",
+                tool_call_id=call_id,
+                name=SOFT_MEMORY_PROPOSAL_TOOL,
+                status="success",
+            )
         spec = self._registry.resolve(tool_name, value.run.capability)
         if spec is None:
             raise InnerAgentDenied("inner tool is absent from the server registry")
@@ -389,17 +433,6 @@ class _ReadToolPolicyMiddleware(AgentMiddleware):
             or (spec.allowed_capabilities and value.run.capability not in spec.allowed_capabilities)
         ):
             raise InnerAgentDenied("inner tools are restricted to read/context R0/R1")
-        messages = _messages(request.state)
-        current_calls = sum(
-            len(message.tool_calls) for message in messages if isinstance(message, AIMessage)
-        )
-        limit = min(value.run.control.max_tool_calls, self._hard_max_tool_calls)
-        if current_calls > limit:
-            raise InnerAgentDenied("inner agent tool-call budget exhausted")
-        args = request.tool_call.get("args")
-        call_id = request.tool_call.get("id")
-        if not isinstance(args, Mapping) or not isinstance(call_id, str) or not call_id:
-            raise InnerAgentDenied("inner tool call is malformed")
         evidence = _latest_decision(messages).evidence_refs
         envelope = ToolCallEnvelope(
             tool_call_id=call_id,
@@ -423,17 +456,18 @@ class _ReadToolPolicyMiddleware(AgentMiddleware):
         ):
             raise InnerAgentDenied("ToolPolicyGateway denied the bounded read tool")
         result_ref = ""
+        executed_result: ToolResult | None = None
         try:
             if self._tool_executor is None:
                 result = handler(request)
             else:
-                executed = self._tool_executor(envelope, decision, value.run)
-                result_ref = executed.payload_ref or ""
+                executed_result = self._tool_executor(envelope, decision, value.run)
+                result_ref = executed_result.payload_ref or ""
                 result = ToolMessage(
-                    content=_tool_message_content(executed),
+                    content=_tool_message_content(executed_result),
                     tool_call_id=call_id,
                     name=spec.name,
-                    status="success" if executed.success else "error",
+                    status="success" if executed_result.success else "error",
                 )
         except Exception as exc:
             self._policy.record_result(
@@ -461,7 +495,8 @@ class _ReadToolPolicyMiddleware(AgentMiddleware):
         self._policy.record_result(
             envelope,
             decision,
-            ToolResult(tool_call_id=call_id, success=True, payload_ref=result_ref),
+            executed_result
+            or ToolResult(tool_call_id=call_id, success=True, payload_ref=result_ref),
         )
         return result
 
@@ -520,6 +555,20 @@ class BoundedInnerAgent:
             if isinstance(message, AIMessage)
         ]
         valid_usage = [item for item in usages if isinstance(item, Mapping)]
+        model_request_ids = tuple(
+            dict.fromkeys(
+                request_id
+                for message in messages
+                if isinstance(message, AIMessage)
+                and isinstance(
+                    request_id := message.additional_kwargs.get("store_os_request_id"),
+                    str,
+                )
+                and request_id
+            )
+        )
+        if not model_request_ids:
+            raise InnerAgentDenied("inner agent lost its durable model request identities")
         model_names = [str(item.get("model_name") or "") for item in valid_usage]
         usage = ModelUsage(
             input_tokens=sum(int(item.get("input_tokens") or 0) for item in valid_usage),
@@ -543,6 +592,8 @@ class BoundedInnerAgent:
             decision=ModelDecision.EXECUTE,
             output_ref=f"artifact:inner-agent/{digest}",
             structured_output=decision,
+            memory_candidates=_memory_proposal_candidates(messages),
+            model_request_ids=model_request_ids,
             usage=usage,
         )
 
@@ -651,22 +702,27 @@ def _tool_message_content(result: ToolResult) -> str:
         or any(not _PAYLOAD_REF.fullmatch(ref) for ref in result.provenance_refs)
     ):
         raise InnerAgentDenied("trusted tool projection has invalid provenance")
+    try:
+        projection = sanitize_model_data(
+            dict(result.trusted_projection),
+            max_depth=12,
+            max_collection=100,
+            max_string_bytes=4_096,
+        )
+    except ValueError as exc:
+        raise InnerAgentDenied("trusted tool projection is unsafe") from exc
     content = json.dumps(
         {
             "payload_ref": payload_ref,
             "provenance_refs": list(result.provenance_refs),
-            "trusted_projection": dict(result.trusted_projection),
+            "trusted_projection": projection,
         },
         ensure_ascii=False,
         allow_nan=False,
         sort_keys=True,
         separators=(",", ":"),
     )
-    if (
-        len(content.encode("utf-8")) > 20_000
-        or _SECRET.search(content)
-        or _TOOL_INSTRUCTION.search(content)
-    ):
+    if len(content.encode("utf-8")) > 20_000:
         raise InnerAgentDenied("trusted tool projection is unsafe")
     return content
 
@@ -681,6 +737,41 @@ def _latest_decision(messages: Sequence[BaseMessage]) -> AgentDecision:
                 except InvalidValue as exc:
                     raise InnerAgentDenied("tool call has invalid decision metadata") from exc
     raise InnerAgentDenied("tool call has no structured AgentDecision")
+
+
+def _memory_proposal_candidates(
+    messages: Sequence[BaseMessage],
+) -> tuple[MemoryProposalCandidate, ...]:
+    candidates: list[MemoryProposalCandidate] = []
+    seen: set[tuple[object, ...]] = set()
+    for message in messages:
+        if not isinstance(message, AIMessage):
+            continue
+        raw = message.additional_kwargs.get("store_os_decision")
+        if not isinstance(raw, Mapping):
+            continue
+        try:
+            decision = parse_agent_decision(raw)
+        except InvalidValue:
+            continue
+        if decision.action != "USE_TOOL" or decision.tool_name != SOFT_MEMORY_PROPOSAL_TOOL:
+            continue
+        candidate = parse_memory_proposal_candidate(decision.arguments, decision.evidence_refs)
+        key = (
+            candidate.kind,
+            candidate.key,
+            candidate.value,
+            candidate.confidence,
+            candidate.ttl_days,
+            candidate.evidence_refs,
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        candidates.append(candidate)
+        if len(candidates) >= MAX_MEMORY_PROPOSALS_PER_TURN:
+            break
+    return tuple(candidates)
 
 
 def _gateway_request(value: InnerAgentContext, messages: Sequence[BaseMessage]) -> ModelRequest:
@@ -743,8 +834,8 @@ def _system_prompt(projection: AgentContextProjection) -> str:
         "facts": [
             {
                 "fact_ref": fact.fact_ref,
-                "text": fact.text,
-                "citation_ref": fact.citation_ref,
+                "text": sanitize_model_text(fact.text, max_bytes=4_000),
+                "citation_ref": sanitize_model_text(fact.citation_ref, max_bytes=1_000),
             }
             for fact in projection.facts
         ],
@@ -752,7 +843,9 @@ def _system_prompt(projection: AgentContextProjection) -> str:
         "selected_refs": list(projection.selected_refs),
         "soft_preferences": {
             "refs": list(projection.soft_memory_refs),
-            "context": projection.soft_memory_context,
+            "context": sanitize_model_text(
+                projection.soft_memory_context, max_bytes=4_000
+            ),
             "authority": "non_authoritative",
         },
     }

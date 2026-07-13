@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -35,6 +36,11 @@ def _seed_user(pg_admin: object, tenant_id: str) -> str:
         "INSERT INTO users(id,tenant_id,role) VALUES (%s,%s,'owner')",
         (user_id, tenant_id),
     )
+    pg_admin.execute(  # type: ignore[attr-defined]
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,role,status) "
+        "VALUES (gen_random_uuid(),%s,%s,'owner','active')",
+        (tenant_id, user_id),
+    )
     return user_id
 
 
@@ -57,22 +63,28 @@ def _seed_approval(pg_admin: object, tenant_id: str, user_id: str, memory_id: st
         "INSERT INTO graph_runs(run_id,tenant_id,run_version,status) VALUES (%s,%s,0,'created')",
         (run_id, tenant_id),
     )
+    payload_ref = f"memory:{memory_id}:activate:v1"
     pg_admin.execute(  # type: ignore[attr-defined]
         "INSERT INTO approval_requests("
         "id,tenant_id,run_id,tool_call_id,requester_actor_id,required_role,"
         "action_risk_tier,target_kind,target_id,action_hash,preview_hash,"
+        "preview_ref,payload_ref,payload_hash,outbox_job_type,outbox_idempotency_key,"
         "idempotency_key,status,decided_at,decided_by) "
-        "VALUES (%s,%s,%s,%s,%s,'owner','R2','soft_memory',%s,%s,%s,%s,"
-        "'approved',now(),%s)",
+        "VALUES (%s,%s,%s,%s,%s,'subject','R2','soft_memory',%s,%s,%s,%s,%s,%s,"
+        "'soft_memory_activate',%s,%s,'approved',now(),%s)",
         (
             approval_id,
             tenant_id,
             run_id,
             str(uuid4()),
-            user_id,
+            str(uuid4()),
             memory_id,
             value_digest,
             value_digest,
+            f"memory-preview:{memory_id}:{value_digest}",
+            payload_ref,
+            hashlib.sha256(payload_ref.encode()).hexdigest(),
+            f"soft-memory-activate:{memory_id}",
             f"soft-memory:{memory_id}",
             user_id,
         ),

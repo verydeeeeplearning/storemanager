@@ -4,15 +4,25 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
-from src.infrastructure.kernel.policy_hook import StaticToolRegistry
-from src.infrastructure.mcp import MCPManifestError, MCPRegistryManifest, parse_mcp_manifest
-from src.infrastructure.runtime.artifacts import (
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from psycopg.rows import dict_row  # noqa: E402
+from psycopg.types.json import Jsonb  # noqa: E402
+from src.infrastructure.kernel.policy_hook import StaticToolRegistry  # noqa: E402
+from src.infrastructure.mcp import (  # noqa: E402
+    MCPManifestError,
+    MCPRegistryManifest,
+    parse_mcp_manifest,
+)
+from src.infrastructure.runtime.artifacts import (  # noqa: E402
     RuntimeArtifactManifestError,
     RuntimeArtifactResolver,
     load_runtime_artifact_manifest,

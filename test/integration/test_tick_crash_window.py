@@ -41,7 +41,7 @@ _BUDGET = {
     "max_no_progress_turns": 3,
     "max_repeated_tool_calls": 4,
 }
-# 실제 server registry의 PEO-02 R1 알림 도구. 모델은 factual observation을 보고
+# 실제 server registry의 PEO-02 R2 인앱 알림 도구. 모델은 factual observation을 보고
 # typed decision을 만들며 category/risk/schema는 registry가 복원한다.
 _TOOL_NAME = "notify_attendance"
 _OBS_SIGNALS = {"source": "state:attendance", "row_count": "1"}
@@ -118,7 +118,7 @@ def test_crash_after_invoke_before_complete_no_duplicate_on_retick(
         ),
         auth_type="platform_service_account",
     )
-    policy = _Provider({_TOOL_NAME: "R1"}).snapshot_for(identity)
+    policy = _Provider({_TOOL_NAME: "R2"}).snapshot_for(identity)
     PostgresRunStateStore(app_conn_factory).create(
         identity, policy, scope_a, status=RunStatus.RUNNING, capability="peo02"
     )

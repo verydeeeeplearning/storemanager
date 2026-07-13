@@ -36,17 +36,31 @@ def determine_eligibility(
     attendance_ok = tenure.attendance_rate >= rate_set.annual_leave_min_attendance_rate
     service_ok = tenure.service_days >= rate_set.severance_min_service_days
 
-    annual_leave_eligible = weekly_ok and attendance_ok
+    if service_ok and attendance_ok:
+        annual_leave_days = 15
+        annual_leave_basis = "annual_15_days"
+    else:
+        if tenure.perfect_attendance_months is None:
+            raise InsufficientInputError(
+                "1년 미만 또는 출근율 80% 미만 연차 산정에는 개근월 수가 필요함(추정 금지)"
+            )
+        annual_leave_days = tenure.perfect_attendance_months
+        annual_leave_basis = "monthly_perfect_attendance"
+    if not weekly_ok:
+        annual_leave_days = 0
+    annual_leave_eligible = annual_leave_days > 0
     severance_eligible = weekly_ok and service_ok
 
     reasons = (
         f"weekly_15h={'ok' if weekly_ok else 'no'}(={tenure.weekly_contracted_hours}h)",
         f"attendance={'ok' if attendance_ok else 'no'}(={tenure.attendance_rate})",
         f"service={'ok' if service_ok else 'no'}(={tenure.service_days}d)",
+        f"annual_leave_basis={annual_leave_basis}(={annual_leave_days}d)",
     )
     return EligibilityDetermination(
         annual_leave_eligible=annual_leave_eligible,
         severance_eligible=severance_eligible,
         reasons=reasons,
         rule_ref=f"{_RULE_REF} (rate_set={rate_set.effective_from})",
+        annual_leave_days=annual_leave_days,
     )

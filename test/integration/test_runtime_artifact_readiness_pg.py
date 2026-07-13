@@ -6,13 +6,13 @@ from uuid import uuid4
 
 import pytest
 from psycopg.types.json import Jsonb
-from src.infrastructure.composition import _runtime_registry_ready
+from src.infrastructure.composition import _list_tenant_ids, _runtime_registry_ready
 from src.infrastructure.runtime.artifacts import (
     RuntimeArtifactResolver,
     parse_runtime_artifact_manifest,
 )
 
-from test.conftest import _ADMIN_DSN
+from test.conftest import _APP_DSN
 
 pytestmark = pytest.mark.integration
 
@@ -64,7 +64,7 @@ def test_readiness_rejects_a_db_route_absent_from_the_deployment(
             "'known_good',100,%s)",
             (str(uuid4()), tenant_id, Jsonb(bundle)),
         )
-    monkeypatch.setenv("STOREOS_ADMIN_DSN", _ADMIN_DSN)
+    monkeypatch.setenv("STOREOS_APP_DSN", _APP_DSN)
     monkeypatch.setenv("RUNTIME_REQUIRED_CAPABILITIES", "mon03")
     monkeypatch.setenv("NVIDIA_ALLOWED_MODELS", "z-ai/glm-5.2")
     resolver = _resolver()
@@ -76,3 +76,11 @@ def test_readiness_rejects_a_db_route_absent_from_the_deployment(
         (seed_tenants["tenant_b"],),
     )
     assert _runtime_registry_ready(resolver) is False
+
+
+def test_tick_catalog_lists_tenants_without_an_admin_connection(
+    seed_tenants, app_conn_factory
+) -> None:
+    assert _list_tenant_ids(app_conn_factory) == sorted(
+        (seed_tenants["tenant_a"], seed_tenants["tenant_b"])
+    )

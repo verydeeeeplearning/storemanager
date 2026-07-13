@@ -7,6 +7,7 @@ from src.domain.errors import InvalidValue
 from src.domain.services.soft_memory import (
     MemoryCandidate,
     MemoryNamespace,
+    parse_memory_proposal_candidate,
     validate_memory_candidate,
 )
 
@@ -89,4 +90,33 @@ def test_namespace_and_candidate_are_bounded() -> None:
             MemoryNamespace("tenant-a", "user-a", "store-assistant"),
             _candidate(ttl_days=366),
             now=_NOW,
+        )
+
+
+def test_model_memory_candidate_has_an_exact_bounded_non_authoritative_shape() -> None:
+    candidate = parse_memory_proposal_candidate(
+        {
+            "kind": "communication",
+            "key": "response_length",
+            "value": " concise ",
+            "confidence": 0.9,
+            "ttl_days": 30,
+        },
+        ("fact:user-preference-1",),
+    )
+
+    assert candidate.value == "concise"
+    assert candidate.evidence_refs == ("fact:user-preference-1",)
+
+    with pytest.raises(InvalidValue):
+        parse_memory_proposal_candidate(
+            {
+                "kind": "communication",
+                "key": "response_length",
+                "value": "concise",
+                "confidence": 0.9,
+                "ttl_days": 30,
+                "policy_version": "model-owned",
+            },
+            ("fact:user-preference-1",),
         )

@@ -39,7 +39,8 @@ class PayrollInput:
     ledger: AttendanceLedger | None = None
     # 상시근로자 수 — 5인 미만 가산(연장·야간·휴일) 면제 판정(근로기준법 제11조).
     # None=미상: 계산 서비스가 추정하지 않고 fail-closed(InsufficientInputError) 한다.
-    regular_headcount: int | None = None
+    regular_headcount: float | None = None
+    five_plus_applicable: bool | None = None
 
     def __post_init__(self) -> None:
         if self.hourly_wage <= 0:
@@ -98,6 +99,7 @@ class EmploymentTenure:
     reference_date: date
     weekly_contracted_hours: float
     attendance_rate: float | None = None
+    perfect_attendance_months: int | None = None
 
     def __post_init__(self) -> None:
         if self.reference_date < self.hire_date:
@@ -106,6 +108,12 @@ class EmploymentTenure:
             raise InvalidValue(f"주 소정근로 음수 불가: {self.weekly_contracted_hours}")
         if self.attendance_rate is not None and not (0.0 <= self.attendance_rate <= 1.0):
             raise InvalidValue(f"출근율은 0~1: {self.attendance_rate}")
+        if self.perfect_attendance_months is not None and not (
+            0 <= self.perfect_attendance_months <= 12
+        ):
+            raise InvalidValue(
+                f"개근월 수는 0~12: {self.perfect_attendance_months}"
+            )
 
     @property
     def service_days(self) -> int:
@@ -125,6 +133,7 @@ class EligibilityDetermination:
     severance_eligible: bool
     reasons: tuple[str, ...]
     rule_ref: str
+    annual_leave_days: int = 0
 
 
 @dataclass(frozen=True)

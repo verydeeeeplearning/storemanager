@@ -17,6 +17,7 @@ from src.domain.entities.phase2_foundations import CanaryMetrics, CanaryPolicy
 from src.domain.interfaces.ports import RuntimeIdentity
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus
+from src.infrastructure.observability.runtime_trace import trajectory_coverage
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
@@ -270,9 +271,20 @@ class PostgresRuntimeCanaryMonitor:
                 rollout_percent = int(version["traffic_percent"])
                 cur.execute(
                     "SELECT a.run_id::text AS run_id,r.status,"
-                    "EXISTS(SELECT 1 FROM agent_trajectory_events AS e "
+                    "COALESCE((SELECT array_agg(e.event_name ORDER BY e.event_seq) "
+                    "FROM agent_trajectory_events AS e "
                     "WHERE e.tenant_id=a.tenant_id AND e.run_id=a.run_id "
-                    "AND e.event_name='trace.persist') AS trace_complete,"
+                    "),ARRAY[]::text[]) AS trace_events,"
+                    "(SELECT b.required_events_by_path "
+                    "FROM agent_trajectory_events AS e "
+                    "JOIN agent_trace_baselines AS b ON b.tenant_id=e.tenant_id "
+                    "AND b.capability=e.capability AND b.baseline_ref=e.baseline_ref "
+                    "WHERE e.tenant_id=a.tenant_id AND e.run_id=a.run_id "
+                    "ORDER BY e.event_seq LIMIT 1) AS trace_baseline,"
+                    "(SELECT count(DISTINCT e.baseline_ref) "
+                    "FROM agent_trajectory_events AS e "
+                    "WHERE e.tenant_id=a.tenant_id AND e.run_id=a.run_id) "
+                    "AS trace_baseline_count,"
                     "COALESCE((SELECT sum(b.actual_cost_krw) "
                     "FROM model_budget_reservations AS b WHERE b.tenant_id=a.tenant_id "
                     "AND b.run_id=a.run_id AND b.status='settled'),0)::bigint AS cost_krw "
@@ -294,7 +306,26 @@ class PostgresRuntimeCanaryMonitor:
                         [state.value for state in TERMINAL_STATES],
                     ),
                 )
-                runs = [dict(row) for row in cur.fetchall()]
+                runs = []
+                for result in cur.fetchall():
+                    row = dict(result)
+                    event_names = tuple(row.pop("trace_events") or ())
+                    baseline = row.pop("trace_baseline") or {}
+                    baseline_count = int(row.pop("trace_baseline_count") or 0)
+                    try:
+                        if baseline_count != 1:
+                            raise ValueError("canary trajectory requires one frozen baseline")
+                        coverage = trajectory_coverage(
+                            event_names,
+                            baseline,
+                            terminal_status=str(row["status"]),
+                        )
+                        row["terminal_path"] = coverage.terminal_path
+                        row["trace_complete"] = coverage.complete
+                    except ValueError:
+                        row["terminal_path"] = "unavailable"
+                        row["trace_complete"] = False
+                    runs.append(row)
                 samples = len(runs)
                 successes = sum(
                     row["status"] == RunStatus.COMPLETED.value and row["trace_complete"]

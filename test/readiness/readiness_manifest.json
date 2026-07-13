@@ -45,6 +45,21 @@
     "release_claim_allowed": true
   },
   {
+    "test_id": "test/readiness/test_readiness_fresh_results.py::test_lab01_approval_is_bound_to_exact_review_target",
+    "marker": "readiness",
+    "source_plan": "PLAN_36",
+    "w12_requirement": "lab01_signed_review_target",
+    "owner": "taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
+  },
+  {
     "test_id": "test/readiness/test_runbooks_minimal.py::test_security_incident_and_dependency_failure_runbooks_exist",
     "marker": "readiness",
     "source_plan": "PLAN_06",

@@ -10,13 +10,21 @@ from fastapi.testclient import TestClient
 from src.application.capability_tick import CapabilityTickService
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.interfaces.ports import Observation
-from src.domain.services.soft_memory import SOFT_MEMORY_AGENT_NAME, MemoryNamespace
+from src.domain.services.soft_memory import (
+    SOFT_MEMORY_AGENT_NAME,
+    MemoryNamespace,
+    MemoryProposalCandidate,
+)
 from src.infrastructure.api.soft_memory import (
     PostgresSoftMemoryService,
     create_soft_memory_router,
 )
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
-from src.infrastructure.memory import RunSoftMemoryContextProvider, SoftMemoryContextHook
+from src.infrastructure.memory import (
+    RunSoftMemoryContextProvider,
+    RunSoftMemoryProposalHook,
+    SoftMemoryContextHook,
+)
 from src.infrastructure.memory.postgres_store import PostgresSoftMemoryStore
 
 from test.builders import make_run_context
@@ -85,13 +93,37 @@ def _proposal(consent_id: str, *, value: str = "concise and respectful") -> dict
     }
 
 
+def test_runtime_proposal_uses_only_the_latest_consent_state(
+    seed_tenants: dict[str, str], pg_admin: object, app_conn_factory: object
+) -> None:
+    tenant_id, store_id = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    user_id, _consent_id = _seed_subject(pg_admin, tenant_id=tenant_id, store_id=store_id)
+    pg_admin.execute(  # type: ignore[attr-defined]
+        "UPDATE consent_records SET recorded_at=now() - interval '1 day' "
+        "WHERE tenant_id=%s AND subject_id=%s AND purpose='agent_soft_memory'",
+        (tenant_id, user_id),
+    )
+    pg_admin.execute(  # type: ignore[attr-defined]
+        "INSERT INTO consent_records("
+        "id,tenant_id,subject_id,purpose,channel,status,version,recorded_at) "
+        "VALUES (%s,%s,%s,'agent_soft_memory','agent','objected','v2',now())",
+        (str(uuid4()), tenant_id, user_id),
+    )
+    hook = RunSoftMemoryProposalHook(PostgresSoftMemoryService(app_conn_factory), app_conn_factory)
+
+    assert (
+        hook._consent_ref(  # noqa: SLF001 -- regression for consent precedence
+            ProductIdentity(tenant_id, user_id, "staff", store_id)
+        )
+        is None
+    )
+
+
 def test_api_approved_memory_projects_into_the_active_tick_model_request(
     seed_tenants: dict[str, str], pg_admin: object, app_conn_factory: object
 ) -> None:
     tenant_id, store_id = seed_tenants["tenant_a"], seed_tenants["store_a"]
-    user_id, consent_id = _seed_subject(
-        pg_admin, tenant_id=tenant_id, store_id=store_id
-    )
+    user_id, consent_id = _seed_subject(pg_admin, tenant_id=tenant_id, store_id=store_id)
     client = _client(
         app_conn_factory,
         {"subject": ProductIdentity(tenant_id, user_id, "staff", store_id)},
@@ -142,6 +174,66 @@ def test_api_approved_memory_projects_into_the_active_tick_model_request(
     assert len(request.context_projection.soft_memory_refs) == 1
     assert "communication.tone: concise and respectful" in (
         request.context_projection.soft_memory_context
+    )
+
+
+def test_runtime_candidate_creates_one_audited_pending_proposal_on_replay(
+    seed_tenants: dict[str, str], pg_admin: object, app_conn_factory: object
+) -> None:
+    tenant_id, store_id = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    user_id, _consent_id = _seed_subject(pg_admin, tenant_id=tenant_id, store_id=store_id)
+    ctx = make_run_context(
+        capability="lab01",
+        tenant_id=tenant_id,
+        store_id=store_id,
+        actor_id=user_id,
+        actor_role="staff",
+        auth_type="on_behalf_of",
+        caller_actor_id=user_id,
+        run_id="33333333-3333-3333-3333-333333333333",
+    )
+    ctx = replace(ctx, policy=replace(ctx.policy, tenant_id=tenant_id))
+    candidate = MemoryProposalCandidate(
+        kind="communication",
+        key="response_length",
+        value="concise",
+        confidence=0.9,
+        ttl_days=30,
+        evidence_refs=("fact:user-preference-1",),
+    )
+    hook = RunSoftMemoryProposalHook(
+        PostgresSoftMemoryService(app_conn_factory),  # type: ignore[arg-type]
+        app_conn_factory,
+    )
+
+    first = hook.propose(ctx, (candidate,))
+    replay = hook.propose(ctx, (candidate,))
+
+    assert first == replay
+    assert first[0].startswith("memory:")
+    row = pg_admin.execute(  # type: ignore[attr-defined]
+        "SELECT status,provenance_ref,source_digest,requires_approval "
+        "FROM agent_soft_memories WHERE tenant_id=%s AND user_id=%s",
+        (tenant_id, user_id),
+    ).fetchone()
+    assert row["status"] == "proposed"
+    assert row["provenance_ref"].startswith(f"run:{ctx.identity.run_id}/")
+    assert len(row["source_digest"]) == 64
+    assert row["requires_approval"] is True
+    assert (
+        pg_admin.execute(  # type: ignore[attr-defined]
+            "SELECT count(*) AS n FROM agent_soft_memory_events WHERE tenant_id=%s",
+            (tenant_id,),
+        ).fetchone()["n"]
+        == 1
+    )
+    assert (
+        pg_admin.execute(  # type: ignore[attr-defined]
+            "SELECT count(*) AS n FROM approval_requests WHERE tenant_id=%s "
+            "AND target_kind='soft_memory' AND status='pending'",
+            (tenant_id,),
+        ).fetchone()["n"]
+        == 1
     )
 
 
@@ -360,6 +452,7 @@ def test_subject_decision_crash_window_replays_without_runtime_queue_claim(
         approval_id=item["approval_id"],
         expected_version=1,
         expected_preview_hash=item["approval_preview_hash"],
+        actor_role=identity.role,
     )
     lifecycle = pg_admin.execute(  # type: ignore[attr-defined]
         "SELECT m.status AS memory_status,a.status AS approval_status,"

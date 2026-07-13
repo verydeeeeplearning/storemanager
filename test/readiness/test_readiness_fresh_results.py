@@ -1,20 +1,24 @@
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
 import pytest
+import scripts.check_readiness_manifest as readiness_checker
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scripts.check_readiness_manifest import (
     check_readiness_manifest,
     fresh_results_from_junit,
+    lab01_approval_results,
+    review_target_sha256,
 )
+from src.infrastructure.persistence.lab01_rules import lab01_approval_signing_payload
 
 pytestmark = [pytest.mark.readiness]
 
 READINESS_GATE_ID = "test/readiness/test_readiness_gate.py::test_production_readiness_gate"
-TRACE_REDACTION_ID = (
-    "test/security/test_trace_redaction.py::test_trace_redaction_and_tenant_optout"
-)
+TRACE_REDACTION_ID = "test/security/test_trace_redaction.py::test_trace_redaction_and_tenant_optout"
 
 
 def test_fresh_results_from_junit_maps_pytest_nodeids(tmp_path: Path):
@@ -77,6 +81,45 @@ def test_check_readiness_manifest_requires_fresh_passing_result(tmp_path: Path):
 
     assert result["ready"] is False
     assert result["failures"] == ("trace_redaction",)
-    assert result["missing"] == (
-        TRACE_REDACTION_ID,
-    )
+    assert result["missing"] == (TRACE_REDACTION_ID,)
+
+
+def test_lab01_approval_is_bound_to_exact_review_target(tmp_path: Path):
+    paths = []
+    for relative in readiness_checker._LAB01_REVIEW_PATHS:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(relative, encoding="utf-8")
+        paths.append(path)
+    approval_path = tmp_path / "docs/release/lab01/2026-approval.json"
+    private_key = Ed25519PrivateKey.generate()
+    approval = {
+        "schema_version": 2,
+        "status": "approved",
+        "reviewed_by": "independent reviewer",
+        "reviewer_credential_ref": "firm-license:123",
+        "reviewed_at": "2026-07-13T10:00:00+09:00",
+        "reviewed_commit_sha": "a" * 40,
+        "review_target_sha256": review_target_sha256(paths, root=tmp_path),
+        "approved_requirements": [
+            "lab01_calc_accuracy",
+            "lab01_eligibility_exposure",
+        ],
+        "signature_algorithm": "Ed25519",
+        "reviewer_key_id": "labor-reviewer-test",
+        "signature_base64": "",
+    }
+    approval["signature_base64"] = base64.b64encode(
+        private_key.sign(lab01_approval_signing_payload(approval))
+    ).decode("ascii")
+    approval_path.write_text(json.dumps(approval), encoding="utf-8")
+    trusted_keys = {
+        "labor-reviewer-test": base64.b64encode(private_key.public_key().public_bytes_raw()).decode(
+            "ascii"
+        )
+    }
+
+    assert all(lab01_approval_results(tmp_path, trusted_reviewer_keys=trusted_keys).values())
+
+    paths[0].write_text("tampered", encoding="utf-8")
+    assert not any(lab01_approval_results(tmp_path, trusted_reviewer_keys=trusted_keys).values())

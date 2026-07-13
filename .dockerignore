@@ -11,7 +11,11 @@ site
 outputs
 e2e
 test
-docs
+docs/*
+!docs/release
+docs/release/*
+!docs/release/lab01
+!docs/release/lab01/**
 .omx
 .claude
 .codex

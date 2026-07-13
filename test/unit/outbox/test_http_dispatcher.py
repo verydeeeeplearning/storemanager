@@ -135,3 +135,52 @@ def test_dispatcher_compatibility_passes_tenant_only_when_supported() -> None:
     assert _call_dispatcher(modern, "artifact:a", "idem", "tenant-a") == "delivery:ok"
     assert received == [("artifact:a", "idem", "tenant-a")]
     assert _call_dispatcher(lambda ref: f"delivery:{ref}", "artifact:a", "idem", "t")
+
+
+def test_live_readiness_is_hmac_authenticated_and_requires_exact_evidence() -> None:
+    class _ReadinessClient(_Client):
+        def __init__(self) -> None:
+            super().__init__(None)
+
+        def post(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            body = json.loads(kwargs["content"])
+            return _Response(
+                200,
+                {
+                    **body,
+                    "status": "ok",
+                    "evidence_ref": "readiness:outbox-v1",
+                },
+                signing_key=b"s" * 32,
+            )
+
+    dispatcher = HttpOutboxDispatcher(
+        endpoint="https://delivery.internal.example",
+        signing_key=b"s" * 32,
+        client=_ReadinessClient(),
+    )
+
+    dispatcher.readiness_probe(
+        path="/v1/readiness",
+        expected_evidence_ref="readiness:outbox-v1",
+        timeout_ms=1_000,
+    )
+
+    url, request = dispatcher.client.calls[0]
+    assert url == "https://delivery.internal.example/v1/readiness"
+    body = json.loads(request["content"])
+    assert body["probe"] == "health"
+    assert len(body["nonce"]) == 32
+    assert request["headers"]["Idempotency-Key"] == (
+        f"storeos-readiness:{body['nonce']}"
+    )
+    assert request["headers"]["X-StoreOS-Signature"].startswith("sha256=")
+    assert b"s" * 32 not in request["content"]
+
+    with pytest.raises(RuntimeError, match="evidence_invalid"):
+        dispatcher.readiness_probe(
+            path="/v1/readiness",
+            expected_evidence_ref="readiness:wrong",
+            timeout_ms=1_000,
+        )

@@ -33,6 +33,7 @@ def _tenure(
     service_days: int = 400,
     weekly_hours: float = 20.0,
     attendance: float | None = 0.95,
+    perfect_months: int | None = 12,
 ) -> EmploymentTenure:
     hire = date(2025, 1, 1)
     return EmploymentTenure(
@@ -40,6 +41,7 @@ def _tenure(
         reference_date=date.fromordinal(hire.toordinal() + service_days),
         weekly_contracted_hours=weekly_hours,
         attendance_rate=attendance,
+        perfect_attendance_months=perfect_months,
     )
 
 
@@ -47,6 +49,7 @@ def test_returns_determination_when_all_inputs_present():
     det = determine_eligibility(_tenure(), RATES)
     assert isinstance(det, EligibilityDetermination)
     assert det.annual_leave_eligible is True
+    assert det.annual_leave_days == 15
     assert det.severance_eligible is True
     assert det.rule_ref
 
@@ -77,13 +80,30 @@ def test_service_days_boundary_365_severance():
 
 # ── 출근율 80% 경계 (연차) ──
 def test_attendance_boundary_79pct_not_annual_leave():
-    det = determine_eligibility(_tenure(attendance=0.79), RATES)
+    det = determine_eligibility(_tenure(attendance=0.79, perfect_months=0), RATES)
     assert det.annual_leave_eligible is False
+    assert det.annual_leave_days == 0
 
 
 def test_attendance_boundary_80pct_annual_leave():
     det = determine_eligibility(_tenure(attendance=0.80), RATES)
     assert det.annual_leave_eligible is True
+    assert det.annual_leave_days == 15
+
+
+def test_under_one_year_accrues_one_day_per_perfect_attendance_month():
+    det = determine_eligibility(
+        _tenure(service_days=300, attendance=0.70, perfect_months=9), RATES
+    )
+    assert det.annual_leave_eligible is True
+    assert det.annual_leave_days == 9
+
+
+def test_low_attendance_without_monthly_attendance_fails_closed():
+    with pytest.raises(InsufficientInputError):
+        determine_eligibility(
+            _tenure(service_days=300, attendance=0.70, perfect_months=None), RATES
+        )
 
 
 # ── fail-closed: 입력 부족 시 '자격없음' 단정 금지 ──

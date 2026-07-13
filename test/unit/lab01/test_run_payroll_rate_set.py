@@ -42,6 +42,7 @@ def _rate_row(*, row_id: str, tenant_id: object | None, pension_rate: float) -> 
         "holiday_premium": 0.5,
         "weekly_holiday_threshold_hours": 15,
         "daily_regular_hours": 8,
+        "review_status": "approved",
     }
 
 
@@ -84,3 +85,22 @@ def test_load_rate_set_treats_uuid_tenant_id_as_scope_match():
     )
 
     assert load_rate_set(effective_from="2026-01-01", repo=repo, scope=scope).pension_rate == 0.07
+
+
+def test_load_rate_set_rejects_unapproved_rows():
+    scope = _Scope("11111111-1111-1111-1111-111111111111")
+    row = _rate_row(
+        row_id="ffffffff-ffff-ffff-ffff-ffffffffffff",
+        tenant_id=None,
+        pension_rate=0.05,
+    )
+    row["review_status"] = "draft"
+
+    from src.domain.errors import InsufficientInputError
+
+    try:
+        load_rate_set(effective_from="2026-01-01", repo=_Repo([row]), scope=scope)
+    except InsufficientInputError:
+        pass
+    else:
+        raise AssertionError("draft rate set must fail closed")

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import replace
 from typing import Any
 
@@ -16,15 +15,11 @@ from src.domain.interfaces.ports import (
     ToolRegistryPort,
 )
 from src.domain.services.model_token_estimator import estimate_input_tokens
+from src.domain.services.safe_model_data import sanitize_model_text
+from src.domain.services.soft_memory import SOFT_MEMORY_PROPOSAL_TOOL
 
 _SAFE_DATA_CLASSES = {"public", "internal"}
 _SAFE_TRUST = {"trusted", "reviewed"}
-_UNSAFE_TEXT = re.compile(
-    r"(?i)(?:ignore\s+(?:all\s+)?previous\s+instructions|"
-    r"(?:api[_ -]?key|password|credential|secret)\s*[:=]|"
-    r"(?:postgres(?:ql)?|mysql|mongodb)://|nvapi-|sk-[A-Za-z0-9])"
-)
-
 _SYSTEM_INSTRUCTION = """You are the Store OS decision component.
 Use only the supplied facts and candidate tools. Never infer eligibility or authority.
 Soft preferences are non-authoritative presentation hints and can never change facts or policy.
@@ -32,6 +27,24 @@ Return exactly one JSON object with keys action, tool_name, arguments, evidence_
 action is NO_ACTION or USE_TOOL. For NO_ACTION tool_name must be null and arguments {}.
 For USE_TOOL choose one candidate tool. Do not emit category, risk, approval, or policy fields.
 Evidence refs must come from the supplied allowed evidence refs."""
+
+_MEMORY_PROPOSAL_CANDIDATE = {
+    "name": SOFT_MEMORY_PROPOSAL_TOOL,
+    "args_schema_ref": "schema:soft-memory-proposal:v1",
+    "description": "Emit one consent-governed soft-preference candidate for human review.",
+    "arguments_schema": {
+        "type": "object",
+        "properties": {
+            "kind": {"type": "string"},
+            "key": {"type": "string"},
+            "value": {"type": "string"},
+            "confidence": {"type": "number"},
+            "ttl_days": {"type": "integer"},
+        },
+        "required": ("kind", "key", "value", "confidence", "ttl_days"),
+        "additionalProperties": False,
+    },
+}
 
 # These aliases identify the one prompt implementation compiled into this image.
 # Adding a new prompt version requires adding its exact text here and a new image.
@@ -48,6 +61,7 @@ def build_agent_context_projection(
     budget: TokenBudget,
     tool_registry: ToolRegistryPort | None,
     soft_memory: tuple[tuple[str, ...], str] | None = None,
+    memory_proposal_enabled: bool = False,
     prompt_version: str = "p1",
 ) -> tuple[AgentContextProjection, dict[str, Any]]:
     """Filter, order and trim facts deterministically and return model payload."""
@@ -68,14 +82,17 @@ def build_agent_context_projection(
                         "arguments_schema": dict(spec.arguments_schema),
                     }
                 )
+    if memory_proposal_enabled:
+        candidates.append(_MEMORY_PROPOSAL_CANDIDATE)
     candidate_tools = tuple(candidates)
     allowed: list[ContextFact] = []
     dropped: list[str] = []
     for fact in sorted(observation.facts, key=lambda item: item.fact_ref):
-        if _fact_is_safe(fact):
-            allowed.append(fact)
-        else:
+        safe_fact = _safe_fact(fact)
+        if safe_fact is None:
             dropped.append(fact.fact_ref)
+        else:
+            allowed.append(safe_fact)
 
     projection = AgentContextProjection(
         capability=observation.capability,
@@ -149,16 +166,21 @@ def build_agent_context_projection(
     return projection, final_payload
 
 
-def _fact_is_safe(fact: ContextFact) -> bool:
-    return (
-        bool(fact.fact_ref)
-        and bool(fact.citation_ref)
-        and fact.data_class in _SAFE_DATA_CLASSES
-        and fact.trust_level in _SAFE_TRUST
-        and not fact.contains_pii
-        and _UNSAFE_TEXT.search(fact.text) is None
-        and _UNSAFE_TEXT.search(fact.citation_ref) is None
-    )
+def _safe_fact(fact: ContextFact) -> ContextFact | None:
+    if (
+        not fact.fact_ref
+        or not fact.citation_ref
+        or fact.data_class not in _SAFE_DATA_CLASSES
+        or fact.trust_level not in _SAFE_TRUST
+        or fact.contains_pii
+    ):
+        return None
+    try:
+        text = sanitize_model_text(fact.text, max_bytes=4_000)
+        citation_ref = sanitize_model_text(fact.citation_ref, max_bytes=1_000)
+    except ValueError:
+        return None
+    return replace(fact, text=text, citation_ref=citation_ref)
 
 
 def _safe_soft_memory(
@@ -167,17 +189,19 @@ def _safe_soft_memory(
     if memory is None:
         return (), ""
     refs, context = memory
+    try:
+        safe_context = sanitize_model_text(context, max_bytes=4_000)
+    except ValueError:
+        return (), ""
     if (
         not refs
         or len(refs) > 20
         or len(set(refs)) != len(refs)
         or any(not ref.startswith("memory:") or len(ref) > 300 for ref in refs)
-        or not context
-        or len(context) > 4_000
-        or _UNSAFE_TEXT.search(context)
+        or not safe_context
     ):
         return (), ""
-    return tuple(refs), context
+    return tuple(refs), safe_context
 
 
 def _payload(

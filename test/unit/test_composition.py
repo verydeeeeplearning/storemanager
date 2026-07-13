@@ -14,6 +14,7 @@ from src.infrastructure.composition import (
     build_knowledge_retrieval,
     build_model_gateway,
     build_okf_adapter,
+    build_okf_ingest_adapter,
     build_readiness_probe,
     build_remote_sandbox_from_env,
     build_runtime_artifact_resolver,
@@ -129,11 +130,10 @@ def test_prod_probe_reports_state_db_unhealthy_when_missing(
     assert by_name == {
         "state_db": False,
         "checkpointer": False,
-        "admin_tenant_listing": False,
+        "tenant_catalog": False,
         "outbox_dispatcher": False,
         "model_gateway": False,
         "knowledge_plane_reader": False,
-        "knowledge_plane_writer": False,
         "embedding_gateway": False,
         "runtime_registry": False,
         "trace_sink": False,
@@ -149,7 +149,6 @@ def test_prod_probe_reports_all_runtime_dependencies(
     monkeypatch.setenv("DATABASE_URL", "postgresql://app/db")
     monkeypatch.setenv("NVIDIA_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
-    monkeypatch.setenv("KP_DATABASE_URL", "postgresql://writer/kp")
     monkeypatch.setenv("KP_APP_DATABASE_URL", "postgresql://reader/kp")
     monkeypatch.setenv("TICK_OUTBOX_DISPATCHER", "http")
     monkeypatch.setenv("OUTBOX_DISPATCH_ENDPOINT", "https://relay.internal")
@@ -158,6 +157,7 @@ def test_prod_probe_reports_all_runtime_dependencies(
         reachable=lambda _dsn: True,
         checkpointer_ready=lambda: True,
         admin_tenant_listing_ready=lambda: True,
+        outbox_dispatcher_configured=lambda: True,
         runtime_registry_ready=lambda: True,
         trace_sink_configured=lambda: True,
         mcp_runtime_configured=lambda: True,
@@ -169,11 +169,10 @@ def test_prod_probe_reports_all_runtime_dependencies(
     assert by_name == {
         "state_db": True,
         "checkpointer": True,
-        "admin_tenant_listing": True,
+        "tenant_catalog": True,
         "outbox_dispatcher": True,
         "model_gateway": True,
         "knowledge_plane_reader": True,
-        "knowledge_plane_writer": True,
         "embedding_gateway": True,
         "runtime_registry": True,
         "trace_sink": True,
@@ -236,19 +235,26 @@ def test_prod_requires_tick_shared_secret(monkeypatch: pytest.MonkeyPatch):
         build_tick_auth_secret()
 
 
-def test_prod_tick_runtime_requires_admin_dsn(_clear_dsn: None, monkeypatch: pytest.MonkeyPatch):
+def test_prod_tick_runtime_does_not_receive_admin_dsn(
+    _clear_dsn: None, monkeypatch: pytest.MonkeyPatch
+):
     monkeypatch.setenv("APP_ENV", "prod")
     monkeypatch.setenv("DATABASE_URL", "postgresql://app/db")
     monkeypatch.delenv("STOREOS_ADMIN_DSN", raising=False)
+    _set_runtime_artifact_manifest(monkeypatch)
 
-    with pytest.raises(RuntimeError, match="STOREOS_ADMIN_DSN"):
-        build_tick_runtime(dispatcher=lambda _ref: "ok")
+    runtime = build_tick_runtime(
+        app_factory=lambda: None,
+        driver=lambda *_args: None,
+        dispatcher=lambda _ref: "ok",
+    )
+
+    assert runtime is not None
 
 
 def test_prod_tick_runtime_requires_dispatcher(_clear_dsn: None, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("APP_ENV", "prod")
     monkeypatch.setenv("DATABASE_URL", "postgresql://app/db")
-    monkeypatch.setenv("STOREOS_ADMIN_DSN", "postgresql://admin/db")
 
     with pytest.raises(RuntimeError, match="dispatcher"):
         build_tick_runtime(driver=lambda **_kwargs: None)
@@ -526,6 +532,35 @@ def test_prod_okf_adapter_requires_reader_dsn(monkeypatch: pytest.MonkeyPatch):
 
     with pytest.raises(RuntimeError, match="KP_APP_DATABASE_URL"):
         build_okf_adapter(embedder=lambda _text: [0.0] * 1536)
+
+
+def test_runtime_okf_adapter_never_falls_back_to_writer_dsn(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("KP_DATABASE_URL", "postgresql://writer/db")
+    monkeypatch.delenv("KP_APP_DATABASE_URL", raising=False)
+
+    assert build_okf_adapter(embedder=lambda _text: [0.0] * 1536) is None
+
+
+def test_okf_read_and_ingest_adapters_have_separate_write_authority(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("APP_ENV", "dev")
+    def factory():
+        return None
+
+    reader = build_okf_adapter(conn_factory=factory, embedder=lambda _text: [0.0] * 1536)
+    writer = build_okf_ingest_adapter(
+        conn_factory=factory,
+        embedder=lambda _text: [0.0] * 1536,
+    )
+
+    assert reader is not None and writer is not None
+    with pytest.raises(RuntimeError, match="read-only"):
+        reader.ensure_schema()
+    assert writer._connect_writer is factory
 
 
 def test_okf_default_embedder_requires_run_context_and_state_ledger(

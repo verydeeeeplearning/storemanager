@@ -30,6 +30,7 @@ def run_labor_eligibility(
     reference_date: date,
     weekly_contracted_hours: float,
     attendance_rate: float | None,
+    perfect_attendance_months: int | None = None,
     rate_set_ref: str,
     repo: StateRepository,
     scope: TenantScope,
@@ -45,6 +46,7 @@ def run_labor_eligibility(
         reference_date=reference_date,
         weekly_contracted_hours=weekly_contracted_hours,
         attendance_rate=attendance_rate,
+        perfect_attendance_months=perfect_attendance_months,
     )
     return determine_eligibility(tenure, rate_set)
 

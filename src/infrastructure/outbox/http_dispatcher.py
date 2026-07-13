@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import json
 import re
+import secrets
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
@@ -25,6 +26,8 @@ from src.infrastructure.outbox.worker import (
 _OPAQUE_REF = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,63}:[^\x00-\x1f\x7f]{1,1980}$")
 _IDEMPOTENCY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$")
 _TENANT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
+_PROBE_PATH = re.compile(r"^/[A-Za-z0-9._~!$&'()*+,;=:@/-]{1,255}$")
+_EVIDENCE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,63}:[^\x00-\x1f\x7f]{1,255}$")
 _MAX_RESPONSE_BYTES = 16_384
 
 
@@ -137,6 +140,66 @@ class HttpOutboxDispatcher:
             raise PermanentDispatchError("outbox_relay_result_ref_invalid")
         return result_ref
 
+    def readiness_probe(
+        self,
+        *,
+        path: str,
+        expected_evidence_ref: str,
+        timeout_ms: int,
+    ) -> None:
+        """Verify the relay's authenticated, no-delivery readiness evidence."""
+
+        if (
+            not _probe_path(path)
+            or not _EVIDENCE.fullmatch(expected_evidence_ref)
+            or type(timeout_ms) is not int
+            or not 100 <= timeout_ms <= 5_000
+        ):
+            raise ValueError("outbox_readiness_contract_invalid")
+        nonce = secrets.token_hex(16)
+        body = {"probe": "health", "nonce": nonce}
+        encoded = _canonical(body)
+        signature = hmac.new(self.signing_key, encoded, hashlib.sha256).hexdigest()
+        response = self.client.post(
+            f"{self.endpoint}{path}",
+            content=encoded,
+            headers={
+                "Content-Type": "application/json",
+                "Idempotency-Key": f"storeos-readiness:{nonce}",
+                "X-StoreOS-Signature": f"sha256={signature}",
+            },
+            timeout=timeout_ms / 1_000,
+        )
+        if response.status_code != 200:
+            raise RuntimeError("outbox_readiness_unavailable")
+        content_length = response.headers.get("Content-Length")
+        try:
+            if content_length is not None and int(content_length) > _MAX_RESPONSE_BYTES:
+                raise RuntimeError("outbox_readiness_response_too_large")
+        except ValueError as exc:
+            raise RuntimeError("outbox_readiness_response_invalid") from exc
+        response_bytes = bytes(response.content)
+        if len(response_bytes) > _MAX_RESPONSE_BYTES:
+            raise RuntimeError("outbox_readiness_response_too_large")
+        try:
+            payload = json.loads(response_bytes)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise RuntimeError("outbox_readiness_response_invalid") from exc
+        expected = {
+            "probe": "health",
+            "nonce": nonce,
+            "status": "ok",
+            "evidence_ref": expected_evidence_ref,
+        }
+        if payload != expected:
+            raise RuntimeError("outbox_readiness_evidence_invalid")
+        actual_signature = response.headers.get("X-StoreOS-Signature", "")
+        expected_signature = hmac.new(
+            self.signing_key, _canonical(expected), hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(actual_signature, f"sha256={expected_signature}"):
+            raise RuntimeError("outbox_readiness_signature_invalid")
+
 
 def build_http_outbox_dispatcher(
     *,
@@ -152,4 +215,13 @@ def build_http_outbox_dispatcher(
         signing_key=signing_key,
         timeout_ms=timeout_ms,
         client=client or httpx.Client(follow_redirects=False),
+    )
+
+
+def _probe_path(value: str) -> bool:
+    return bool(
+        isinstance(value, str)
+        and _PROBE_PATH.fullmatch(value)
+        and "//" not in value
+        and all(part not in {".", ".."} for part in value.split("/"))
     )

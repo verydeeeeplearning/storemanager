@@ -41,6 +41,7 @@ venv/
 .env
 .env.local
 .env.*.local
+deploy/gcp/production.env
 
 # Codex machine-local execution policy; prompts/skills under .codex remain tracked.
 .codex/config.toml

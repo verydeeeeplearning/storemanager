@@ -49,6 +49,34 @@ def test_overtime_premium_beyond_8h():
     assert slip.items[PayItem.OVERTIME] == 5000  # 1h * 10000 * 0.5
 
 
+def test_weekly_40h_boundary_has_no_overtime():
+    slip = compute_payslip(
+        _input(*(_shift(day, 10, 18) for day in range(22, 27))),
+        RATES,
+    )
+    assert slip.items[PayItem.OVERTIME] == 0
+
+
+def test_weekly_hours_beyond_40_are_overtime():
+    slip = compute_payslip(
+        _input(
+            *(_shift(day, 10, 18) for day in range(22, 27)),
+            _shift(27, 10, 11),
+        ),
+        RATES,
+    )
+    assert slip.items[PayItem.OVERTIME] == 5000  # 1h * 10000 * 0.5
+
+
+def test_weekly_overtime_does_not_double_count_daily_overtime():
+    slip = compute_payslip(
+        _input(*(_shift(day, 10, 19) for day in range(22, 27))),
+        RATES,
+    )
+    # 45h total: daily overtime 5h and weekly overtime 5h are the same hours.
+    assert slip.items[PayItem.OVERTIME] == 25000
+
+
 def test_night_premium_22_to_06():
     # 20:00-02:00(익일) 6h, 야간 22-02 = 4h
     slip = compute_payslip(_input(_shift(25, 20, 2)), RATES)

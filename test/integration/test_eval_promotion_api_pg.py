@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import base64
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from psycopg.errors import CheckViolation
+from psycopg.errors import CheckViolation, InsufficientPrivilege
 from psycopg.types.json import Jsonb
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.phase2_foundations import CanaryPolicy
@@ -41,6 +41,7 @@ from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
 pytestmark = pytest.mark.integration
 
 _OWNER_A = "owner-a"
+_REVIEWER_A = "reviewer-a"
 _STAFF_A = "staff-a"
 _STALE_A = "stale-a"
 _OWNER_B = "owner-b"
@@ -93,6 +94,7 @@ def _seed(pg_admin):
     )
     for tenant_id, actor_id, store_id, role, status in (
         (DB_TENANT_A, _OWNER_A, DB_STORE_A, "owner", "active"),
+        (DB_TENANT_A, _REVIEWER_A, DB_STORE_A, "owner", "active"),
         (DB_TENANT_A, _STAFF_A, DB_STORE_A, "staff", "active"),
         (DB_TENANT_A, _STALE_A, DB_STORE_A, "owner", "inactive"),
         (DB_TENANT_B, _OWNER_B, DB_STORE_B, "owner", "active"),
@@ -108,6 +110,7 @@ def _seed(pg_admin):
 def client(_seed, app_conn_factory):
     identities = {
         "owner-a": ProductIdentity(DB_TENANT_A, _OWNER_A, "owner", DB_STORE_A),
+        "reviewer-a": ProductIdentity(DB_TENANT_A, _REVIEWER_A, "owner", DB_STORE_A),
         "staff-a": ProductIdentity(DB_TENANT_A, _STAFF_A, "staff", DB_STORE_A),
         "stale-a": ProductIdentity(DB_TENANT_A, _STALE_A, "owner", DB_STORE_A),
         "owner-b": ProductIdentity(DB_TENANT_B, _OWNER_B, "owner", DB_STORE_B),
@@ -256,6 +259,104 @@ def _promotion_context(bundle: dict[str, str]) -> dict[str, object]:
     }
 
 
+def _seed_passing_experiment_evidence(
+    pg_admin,
+    *,
+    dataset_id: str,
+    candidate_eval_run_id: str,
+) -> str:
+    baseline_eval_run_id = str(uuid4())
+    baseline_evidence_ref = f"eval-evidence:{baseline_eval_run_id}"
+    pg_admin.execute(
+        "INSERT INTO eval_runs("
+        "id,tenant_id,capability,candidate_version,dataset_id,passed,total,lower_bound,"
+        "verdict,evaluator_version,promotion_metrics,server_generated,trajectory_complete,"
+        "evidence_ref) VALUES (%s,%s,'mon03','known-good-v1',%s,49,50,0.89,'no_go',"
+        "'evaluator-v1',%s,true,true,%s)",
+        (
+            baseline_eval_run_id,
+            DB_TENANT_A,
+            dataset_id,
+            Jsonb(_stored_metrics(successes=49)),
+            baseline_evidence_ref,
+        ),
+    )
+    pg_admin.execute(
+        "INSERT INTO eval_run_evidence("
+        "id,tenant_id,eval_run_id,dataset_id,candidate_version,grader_version,case_count,"
+        "passed_count,trajectory_digest,evidence_ref) VALUES "
+        "(%s,%s,%s,%s,'known-good-v1','evaluator-v1',50,49,%s,%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            baseline_eval_run_id,
+            dataset_id,
+            "b" * 64,
+            baseline_evidence_ref,
+        ),
+    )
+    dataset_sha = pg_admin.execute(
+        "SELECT sha256 FROM eval_datasets WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, dataset_id),
+    ).fetchone()["sha256"]
+    experiment_id = str(uuid4())
+    spec_digest = uuid4().hex + uuid4().hex
+    experiment_ref = f"eval-experiment:{spec_digest}"
+    pg_admin.execute(
+        "INSERT INTO eval_experiment_specs("
+        "id,tenant_id,capability,experiment_ref,spec_digest,dataset_id,dataset_sha256,"
+        "evaluator_version,baseline_version,candidate_version,eligible_population_ref,"
+        "eligible_population_digest,"
+        "observation_started_at,observation_ended_at,min_sample_size,primary_metric,"
+        "minimum_effect,max_safety_violations,max_cost_per_run_krw,max_p95_latency_ms,"
+        "rollback_criterion,decision_owner,architecture_reviewer) VALUES "
+        "(%s,%s,'mon03',%s,%s,%s,%s,'evaluator-v1','known-good-v1','candidate-v1',"
+        "'population:mon03-pilot',%s,now()-interval '7 days',now(),50,"
+        "'trajectory_success_rate',0.01,0,5000,8000,'rollback on any gate regression',"
+        "'owner-a','reviewer-a')",
+        (
+            experiment_id,
+            DB_TENANT_A,
+            experiment_ref,
+            spec_digest,
+            dataset_id,
+            dataset_sha,
+            "f" * 64,
+        ),
+    )
+    review_digest = uuid4().hex + uuid4().hex
+    review_ref = f"eval-experiment-review:{review_digest}"
+    pg_admin.execute(
+        "INSERT INTO eval_experiment_reviews("
+        "id,tenant_id,experiment_id,reviewer_id,decision,rationale,attestation_digest,review_ref) "
+        "VALUES (%s,%s,%s,'reviewer-a','approved','independent architecture review',%s,%s)",
+        (str(uuid4()), DB_TENANT_A, experiment_id, review_digest, review_ref),
+    )
+    source_digest = uuid4().hex + uuid4().hex
+    evidence_ref = f"eval-experiment-evidence:{source_digest}"
+    pg_admin.execute(
+        "INSERT INTO eval_experiment_evidence("
+        "id,tenant_id,experiment_id,baseline_eval_run_id,candidate_eval_run_id,"
+        "baseline_passed,baseline_total,candidate_passed,candidate_total,primary_effect,"
+        "candidate_wilson_lower,baseline_safety_violations,candidate_safety_violations,"
+        "candidate_max_cost_per_run_krw,candidate_p95_latency_ms,primary_pass,safety_pass,"
+        "cost_pass,latency_pass,verdict,source_digest,evidence_ref,review_ref) VALUES "
+        "(%s,%s,%s,%s,%s,49,50,50,50,0.02,0.928,0,0,100,100,true,true,true,true,'go',"
+        "%s,%s,%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            experiment_id,
+            baseline_eval_run_id,
+            candidate_eval_run_id,
+            source_digest,
+            evidence_ref,
+            review_ref,
+        ),
+    )
+    return evidence_ref
+
+
 def _create_eligible_proposal(client: TestClient, pg_admin) -> tuple[str, str]:
     assert (
         client.post(
@@ -314,6 +415,11 @@ def _create_eligible_proposal(client: TestClient, pg_admin) -> tuple[str, str]:
             evidence_ref,
         ),
     )
+    _seed_passing_experiment_evidence(
+        pg_admin,
+        dataset_id=dataset.json()["item"]["id"],
+        candidate_eval_run_id=eval_run_id,
+    )
     proposal = client.post(
         "/v1/evals/promotions",
         headers=_auth("owner-a"),
@@ -322,6 +428,126 @@ def _create_eligible_proposal(client: TestClient, pg_admin) -> tuple[str, str]:
     assert proposal.status_code == 201
     assert proposal.json()["status"] == "pending"
     return proposal.json()["item"]["id"], dataset.json()["item"]["id"]
+
+
+def _seed_experiment_cases(pg_admin, *, dataset_id: str) -> tuple[str, ...]:
+    case_ids: list[str] = []
+    for index in range(50):
+        case_id = str(uuid4())
+        pg_admin.execute(
+            "INSERT INTO eval_golden_cases("
+            "id,tenant_id,dataset_id,case_key,input_ref,expected_output_ref,required_events) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            (
+                case_id,
+                DB_TENANT_A,
+                dataset_id,
+                f"inner-agent-{index:02d}",
+                f"input:inner-agent/{index:02d}",
+                f"output:inner-agent/{index:02d}",
+                ["agent.run", "model.turn", "trace.persist"],
+            ),
+        )
+        pg_admin.execute(
+            "INSERT INTO eval_golden_case_scopes("
+            "tenant_id,golden_case_id,store_id,input_ref_acl) VALUES (%s,%s,%s,%s)",
+            (DB_TENANT_A, case_id, DB_STORE_A, f"store:{DB_STORE_A}:read"),
+        )
+        case_ids.append(case_id)
+    return tuple(case_ids)
+
+
+def _seed_experiment_eval_pair(
+    pg_admin, *, dataset_id: str, case_ids: tuple[str, ...]
+) -> tuple[str, str]:
+    assert len(case_ids) == 50
+    baseline_eval_run_id, candidate_eval_run_id = str(uuid4()), str(uuid4())
+    baseline_ref = f"eval-evidence:{baseline_eval_run_id}"
+    candidate_ref = f"eval-evidence:{candidate_eval_run_id}"
+    for run_id, version, passed, lower, verdict, evidence_ref in (
+        (baseline_eval_run_id, "known-good-v1", 45, 0.786, "no_go", baseline_ref),
+        (candidate_eval_run_id, "candidate-v1", 50, 0.928, "go", candidate_ref),
+    ):
+        pg_admin.execute(
+            "INSERT INTO eval_runs("
+            "id,tenant_id,capability,candidate_version,dataset_id,passed,total,lower_bound,"
+            "verdict,evaluator_version,promotion_metrics,server_generated,trajectory_complete,"
+            "evidence_ref) VALUES (%s,%s,'mon03',%s,%s,%s,50,%s,%s,"
+            "'trajectory-grader:v1',%s,true,true,%s)",
+            (
+                run_id,
+                DB_TENANT_A,
+                version,
+                dataset_id,
+                passed,
+                lower,
+                verdict,
+                Jsonb(_stored_metrics(successes=passed)),
+                evidence_ref,
+            ),
+        )
+        pg_admin.execute(
+            "INSERT INTO eval_run_evidence("
+            "id,tenant_id,eval_run_id,dataset_id,candidate_version,grader_version,"
+            "case_count,passed_count,trajectory_digest,evidence_ref) VALUES "
+            "(%s,%s,%s,%s,%s,'trajectory-grader:v1',50,%s,%s,%s)",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                run_id,
+                dataset_id,
+                version,
+                passed,
+                ("c" if version == "known-good-v1" else "d") * 64,
+                evidence_ref,
+            ),
+        )
+    for index, case_id in enumerate(case_ids):
+        for role, eval_run_id, passed in (
+            ("baseline", baseline_eval_run_id, index < 45),
+            ("candidate", candidate_eval_run_id, True),
+        ):
+            source_run_id = str(uuid4())
+            pg_admin.execute(
+                "INSERT INTO graph_runs("
+                "run_id,tenant_id,status,store_id,capability,execution_mode,created_at,updated_at) "
+                "VALUES (%s,%s,'completed',%s,'mon03','shadow',now()-interval '2 minutes',"
+                "now()-interval '119.8 seconds')",
+                (source_run_id, DB_TENANT_A, DB_STORE_A),
+            )
+            pg_admin.execute(
+                "INSERT INTO model_budget_reservations("
+                "tenant_id,run_id,request_id,policy_snapshot_hash,budget_policy_version,"
+                "model_name,estimator_version,cap_input_tokens,cap_output_tokens,cap_cost_krw,"
+                "reserved_input_tokens,reserved_output_tokens,reserved_cost_krw,"
+                "actual_input_tokens,actual_output_tokens,actual_cost_krw,actual_model_name,"
+                "actual_latency_ms,status,settled_at) VALUES "
+                "(%s,%s,%s,'snapshot:test','budget:v1','model:test','estimator:v1',100,100,"
+                "100,10,10,20,10,10,%s,'model:test',5,'settled',now())",
+                (
+                    DB_TENANT_A,
+                    source_run_id,
+                    f"request:{role}:{index}",
+                    10 if role == "baseline" else 11,
+                ),
+            )
+            pg_admin.execute(
+                "INSERT INTO eval_case_results("
+                "id,tenant_id,eval_run_id,golden_case_id,source_run_id,passed,failure_codes,"
+                "trajectory_digest,grader_version) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,"
+                "'trajectory-grader:v1')",
+                (
+                    str(uuid4()),
+                    DB_TENANT_A,
+                    eval_run_id,
+                    case_id,
+                    source_run_id,
+                    passed,
+                    [] if passed else ["output_ref_mismatch"],
+                    uuid4().hex + uuid4().hex,
+                ),
+            )
+    return baseline_eval_run_id, candidate_eval_run_id
 
 
 def _canary_evidence(
@@ -378,6 +604,318 @@ def test_client_supplied_eligible_metrics_cannot_create_promotion(client, pg_adm
         },
     )
     assert response.status_code == 422
+
+
+def test_inner_agent_rollout_requires_frozen_same_holdout_experiment_evidence(
+    client, pg_admin, app_conn_factory
+):
+    for payload in (
+        _model_payload("known-good-v1", "known_good", "known"),
+        _model_payload("candidate-v1", "candidate", "candidate"),
+    ):
+        assert (
+            client.post(
+                "/v1/evals/model-versions", headers=_auth("owner-a"), json=payload
+            ).status_code
+            == 201
+        )
+    dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
+    assert dataset.status_code == 201
+    dataset_id = dataset.json()["item"]["id"]
+    case_ids = _seed_experiment_cases(pg_admin, dataset_id=dataset_id)
+    observed_now = datetime.now(UTC)
+    experiment_payload = {
+        "datasetId": dataset_id,
+        "baselineVersion": "known-good-v1",
+        "candidateVersion": "candidate-v1",
+        "eligiblePopulationRef": "population:mon03-inner-agent-pilot",
+        "observationStartedAt": (observed_now - timedelta(days=1)).isoformat(),
+        "observationEndedAt": (observed_now - timedelta(minutes=1)).isoformat(),
+        "minSampleSize": 50,
+        "primaryMetric": "trajectory_success_rate",
+        "minimumEffect": 0.05,
+        "maxSafetyViolations": 0,
+        "maxCostPerRunKrw": 100,
+        "maxP95LatencyMs": 1000,
+        "rollbackCriterion": "rollback on any primary, safety, cost, or p95 regression",
+        "architectureReviewer": _REVIEWER_A,
+    }
+    forged = client.post(
+        "/v1/evals/experiments",
+        headers=_auth("owner-a"),
+        json=experiment_payload | {"evaluatorVersion": "attacker-grader"},
+    )
+    assert forged.status_code == 422
+    frozen = client.post("/v1/evals/experiments", headers=_auth("owner-a"), json=experiment_payload)
+    assert frozen.status_code == 201
+    assert frozen.json()["item"]["evaluator_version"] == "trajectory-grader:v1"
+    with pytest.raises(CheckViolation, match="frozen experiment dataset is immutable"):
+        pg_admin.execute(
+            "INSERT INTO eval_golden_cases("
+            "id,tenant_id,dataset_id,case_key,input_ref,expected_output_ref,required_events) "
+            "VALUES (%s,%s,%s,'late-case','input:late','output:late',%s)",
+            (str(uuid4()), DB_TENANT_A, dataset_id, ["agent.run"]),
+        )
+
+    baseline_eval_run_id, candidate_eval_run_id = _seed_experiment_eval_pair(
+        pg_admin, dataset_id=dataset_id, case_ids=case_ids
+    )
+    promotion_payload = {
+        "evalRunId": candidate_eval_run_id,
+        **_promotion_context(_bundle("candidate")),
+    }
+    missing = client.post("/v1/evals/promotions", headers=_auth("owner-a"), json=promotion_payload)
+    assert missing.status_code == 422
+
+    unreviewed = client.post(
+        f"/v1/evals/experiments/{frozen.json()['item']['id']}/evaluate",
+        headers=_auth("owner-a"),
+        json={
+            "baselineEvalRunId": baseline_eval_run_id,
+            "candidateEvalRunId": candidate_eval_run_id,
+        },
+    )
+    assert unreviewed.status_code == 422
+    with pytest.raises(InsufficientPrivilege):
+        with app_conn_factory() as conn, conn.transaction():
+            GucTenantScope(
+                DB_TENANT_A,
+                actor_id=_OWNER_A,
+                actor_role="owner",
+            ).apply(conn)
+            forged_digest = uuid4().hex + uuid4().hex
+            conn.execute(
+                "INSERT INTO eval_experiment_reviews("
+                "id,tenant_id,experiment_id,reviewer_id,decision,rationale,"
+                "attestation_digest,review_ref) VALUES "
+                "(%s,%s,%s,%s,'approved','forged reviewer identity',%s,%s)",
+                (
+                    str(uuid4()),
+                    DB_TENANT_A,
+                    frozen.json()["item"]["id"],
+                    _REVIEWER_A,
+                    forged_digest,
+                    f"eval-experiment-review:{forged_digest}",
+                ),
+            )
+    with pytest.raises(CheckViolation, match="verified active admin reviewer"):
+        with app_conn_factory() as conn, conn.transaction():
+            GucTenantScope(
+                DB_TENANT_A,
+                actor_id=_OWNER_A,
+                actor_role="owner",
+            ).apply(conn)
+            forged_digest = uuid4().hex + uuid4().hex
+            conn.execute(
+                "SELECT * FROM app.insert_eval_experiment_review("
+                "%s,%s,%s,%s,'approved','forged reviewer identity',%s,%s)",
+                (
+                    str(uuid4()),
+                    DB_TENANT_A,
+                    frozen.json()["item"]["id"],
+                    _REVIEWER_A,
+                    forged_digest,
+                    f"eval-experiment-review:{forged_digest}",
+                ),
+            )
+    with pytest.raises(CheckViolation, match="verified active admin reviewer"):
+        with app_conn_factory() as conn, conn.transaction():
+            GucTenantScope(
+                DB_TENANT_A,
+                actor_id=_REVIEWER_A,
+                actor_role="owner",
+            ).apply(conn)
+            cross_tenant_digest = uuid4().hex + uuid4().hex
+            conn.execute(
+                "SELECT * FROM app.insert_eval_experiment_review("
+                "%s,%s,%s,%s,'approved','cross-tenant reviewer identity',%s,%s)",
+                (
+                    str(uuid4()),
+                    DB_TENANT_B,
+                    frozen.json()["item"]["id"],
+                    _REVIEWER_A,
+                    cross_tenant_digest,
+                    f"eval-experiment-review:{cross_tenant_digest}",
+                ),
+            )
+    self_review = client.post(
+        f"/v1/evals/experiments/{frozen.json()['item']['id']}/review",
+        headers=_auth("owner-a"),
+        json={"decision": "approved", "rationale": "self review"},
+    )
+    assert self_review.status_code == 422
+    reviewed = client.post(
+        f"/v1/evals/experiments/{frozen.json()['item']['id']}/review",
+        headers=_auth("reviewer-a"),
+        json={"decision": "approved", "rationale": "independent architecture review"},
+    )
+    assert reviewed.status_code == 201
+    assert reviewed.json()["item"]["reviewer_id"] == _REVIEWER_A
+
+    evaluated = client.post(
+        f"/v1/evals/experiments/{frozen.json()['item']['id']}/evaluate",
+        headers=_auth("owner-a"),
+        json={
+            "baselineEvalRunId": baseline_eval_run_id,
+            "candidateEvalRunId": candidate_eval_run_id,
+        },
+    )
+    assert evaluated.status_code == 201
+    evidence = evaluated.json()["item"]
+    assert evaluated.json()["status"] == "go"
+    assert evidence["primary_pass"] is True
+    assert evidence["safety_pass"] is True
+    assert evidence["cost_pass"] is True
+    assert evidence["latency_pass"] is True
+    assert evidence["candidate_max_cost_per_run_krw"] == 11
+    assert evidence["candidate_p95_latency_ms"] == 200
+
+    with pytest.raises(CheckViolation, match="server-derived"):
+        with app_conn_factory() as conn, conn.transaction():
+            GucTenantScope(DB_TENANT_A).apply(conn)
+            conn.execute(
+                "INSERT INTO eval_experiment_evidence("
+                "id,tenant_id,experiment_id,baseline_eval_run_id,candidate_eval_run_id,"
+                "baseline_passed,baseline_total,candidate_passed,candidate_total,primary_effect,"
+                "candidate_wilson_lower,baseline_safety_violations,candidate_safety_violations,"
+                "candidate_max_cost_per_run_krw,candidate_p95_latency_ms,primary_pass,safety_pass,"
+                "cost_pass,latency_pass,verdict,source_digest,evidence_ref,review_ref) VALUES "
+                "(%s,%s,%s,%s,%s,50,50,50,50,1.0,1.0,0,0,0,1,true,true,true,true,'go',"
+                "%s,%s,%s)",
+                (
+                    str(uuid4()),
+                    DB_TENANT_A,
+                    frozen.json()["item"]["id"],
+                    baseline_eval_run_id,
+                    candidate_eval_run_id,
+                    "e" * 64,
+                    f"eval-experiment-evidence:{'e' * 64}",
+                    reviewed.json()["item"]["review_ref"],
+                ),
+            )
+
+    promoted = client.post("/v1/evals/promotions", headers=_auth("owner-a"), json=promotion_payload)
+    assert promoted.status_code == 201
+    assert promoted.json()["item"]["experiment_evidence_ref"] == evidence["evidence_ref"]
+    approved = client.post(
+        f"/v1/evals/promotions/{promoted.json()['item']['id']}/decision",
+        headers=_auth("reviewer-a"),
+        json={"decision": "approve", "reason": "reviewed experiment passed"},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"
+
+
+@pytest.mark.security
+def test_app_cannot_mutate_or_delete_pending_promotion_envelope(
+    client, pg_admin, app_conn_factory
+):
+    proposal_id, _ = _create_eligible_proposal(client, pg_admin)
+    mutations = (
+        "candidate_bundle = candidate_bundle || '{\"tampered\":true}'::jsonb",
+        "candidate_version = known_good_version",
+        "experiment_evidence_ref = NULL",
+        "proposed_by = 'reviewer-a'",
+    )
+    for assignment in mutations:
+        with pytest.raises(InsufficientPrivilege):
+            with app_conn_factory() as conn, conn.transaction():
+                GucTenantScope(
+                    DB_TENANT_A,
+                    actor_id=_OWNER_A,
+                    actor_role="owner",
+                ).apply(conn)
+                conn.execute(
+                    f"UPDATE promotion_proposals SET {assignment} "
+                    "WHERE tenant_id=%s AND id=%s",
+                    (DB_TENANT_A, proposal_id),
+                )
+
+    with pytest.raises(InsufficientPrivilege):
+        with app_conn_factory() as conn, conn.transaction():
+            GucTenantScope(
+                DB_TENANT_A,
+                actor_id=_OWNER_A,
+                actor_role="owner",
+            ).apply(conn)
+            conn.execute(
+                "DELETE FROM promotion_proposals WHERE tenant_id=%s AND id=%s",
+                (DB_TENANT_A, proposal_id),
+            )
+
+    approved = client.post(
+        f"/v1/evals/promotions/{proposal_id}/decision",
+        headers=_auth("reviewer-a"),
+        json={"decision": "approve", "reason": "legitimate immutable decision"},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"
+
+
+def test_experiment_cannot_evaluate_before_frozen_observation_window_closes(client, pg_admin):
+    for payload in (
+        _model_payload("known-good-v1", "known_good", "known"),
+        _model_payload("candidate-v1", "candidate", "candidate"),
+    ):
+        assert (
+            client.post(
+                "/v1/evals/model-versions", headers=_auth("owner-a"), json=payload
+            ).status_code
+            == 201
+        )
+    dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
+    dataset_id = dataset.json()["item"]["id"]
+    case_ids = _seed_experiment_cases(pg_admin, dataset_id=dataset_id)
+    observed_now = datetime.now(UTC)
+    frozen = client.post(
+        "/v1/evals/experiments",
+        headers=_auth("owner-a"),
+        json={
+            "datasetId": dataset_id,
+            "baselineVersion": "known-good-v1",
+            "candidateVersion": "candidate-v1",
+            "eligiblePopulationRef": "population:future-window",
+            "observationStartedAt": (observed_now - timedelta(minutes=5)).isoformat(),
+            "observationEndedAt": (observed_now + timedelta(hours=1)).isoformat(),
+            "minSampleSize": 50,
+            "primaryMetric": "trajectory_success_rate",
+            "minimumEffect": 0.05,
+            "maxSafetyViolations": 0,
+            "maxCostPerRunKrw": 100,
+            "maxP95LatencyMs": 1000,
+            "rollbackCriterion": "rollback on any gate regression",
+            "architectureReviewer": _REVIEWER_A,
+        },
+    )
+    assert frozen.status_code == 201
+    reviewed = client.post(
+        f"/v1/evals/experiments/{frozen.json()['item']['id']}/review",
+        headers=_auth("reviewer-a"),
+        json={"decision": "approved", "rationale": "independent architecture review"},
+    )
+    assert reviewed.status_code == 201
+    baseline_eval_run_id, candidate_eval_run_id = _seed_experiment_eval_pair(
+        pg_admin, dataset_id=dataset_id, case_ids=case_ids
+    )
+
+    response = client.post(
+        f"/v1/evals/experiments/{frozen.json()['item']['id']}/evaluate",
+        headers=_auth("owner-a"),
+        json={
+            "baselineEvalRunId": baseline_eval_run_id,
+            "candidateEvalRunId": candidate_eval_run_id,
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "invalid_eval_input"
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) AS count FROM eval_experiment_evidence WHERE tenant_id=%s",
+            (DB_TENANT_A,),
+        ).fetchone()["count"]
+        == 0
+    )
 
 
 def test_model_version_registration_rejects_artifact_not_in_current_deployment(
@@ -628,10 +1166,16 @@ def test_eval_promotion_approval_and_canary_rollback_are_durable(client, pg_admi
         ).status_code
         == 403
     )
-    approved = client.post(
+    self_approval = client.post(
         f"/v1/evals/promotions/{proposal_id}/decision",
         headers=_auth("owner-a"),
         json={"decision": "approve", "reason": "offline eval 통과"},
+    )
+    assert self_approval.status_code == 422
+    approved = client.post(
+        f"/v1/evals/promotions/{proposal_id}/decision",
+        headers=_auth("reviewer-a"),
+        json={"decision": "approve", "reason": "independent checker approval"},
     )
     assert approved.status_code == 200
     assert approved.json()["status"] == "approved"
@@ -764,7 +1308,7 @@ def test_system_reconciler_consumes_fixed_stage_window_and_closes_full_rollout(
     proposal_id, _ = _create_eligible_proposal(client, pg_admin)
     approved = client.post(
         f"/v1/evals/promotions/{proposal_id}/decision",
-        headers=_auth("owner-a"),
+        headers=_auth("reviewer-a"),
         json={"decision": "approve", "reason": "server eval passed"},
     )
     assert approved.status_code == 200
@@ -1088,7 +1632,7 @@ def test_approval_fails_closed_when_pinned_candidate_is_unavailable(client, pg_a
     )
     unavailable = client.post(
         f"/v1/evals/promotions/{proposal_id}/decision",
-        headers=_auth("owner-a"),
+        headers=_auth("reviewer-a"),
         json={"decision": "approve", "reason": "must fail closed"},
     )
     assert unavailable.status_code == 409
@@ -1122,7 +1666,7 @@ def test_database_status_cannot_promote_bundle_absent_from_deployment_manifest(
 
     response = client.post(
         f"/v1/evals/promotions/{proposal_id}/decision",
-        headers=_auth("owner-a"),
+        headers=_auth("reviewer-a"),
         json={"decision": "approve", "reason": "DB status is not an artifact"},
     )
 

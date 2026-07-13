@@ -1,6 +1,6 @@
 # 구현 계획 — PLAN_36 LAB-01 노무 (Labor / Payroll)
 
-**Status**: Phase 1 backend GREEN (도메인·영속·실 어댑터 루프) · ✅ **W0.5 노무사법 검토 완료 2026-06-25 — 파일럿 노출 게이트 해제** · 잔여=labor_rate_set 승인값·알림·web · **Started**: 2026-06-25
+**Status**: Phase 1 backend GREEN (도메인·영속·실 어댑터 루프) · 2026 공식자료 기반 rules review package·원자 loader GREEN · 운영 활성화는 독립 노무 전문가의 Ed25519 서명 대기 · 잔여=알림·web · **Started**: 2026-06-25
 **Owner**: 태환(AI 계산 경계)+동건(법무 소통) · **출처**: 본사 운영총괄 피드백(노무=세무 패턴), 2026-06-25.
 
 > 충돌 위계: 제품SPEC·TESTING.md > `ports.py` > PLAN_27/28/29 > 본 PLAN. **세무(MON-01)와 동일 패턴·동일 법무 게이트.**
@@ -25,12 +25,13 @@
 - maker/checker 경계를 **코드로 강제**(SPEC §5.1): AI 산출물은 항상 "초안/계산"이며 자동 제출·법적 판정 금지(ActionRiskTier 높음 → HITL/노무사 핸드오프).
 
 ### 0.3 Success Criteria
-> Historical checklist: backend calc/persistence/outsourcing seam is GREEN; approved production rate-set, notification, and web surface remain pending.
+> Historical checklist: backend calc/persistence/outsourcing seam과 2026 공식자료 기반 review package/loader는 GREEN이다. production activation은 독립 노무 검토·서명, notification, web surface가 남았다.
 
-- [ ] 출퇴근 기록부 → 급여/수당 **결정론 계산**(룰엔진, 위반 0 보장)
-- [ ] 급여명세서·신고서 **초안** 생성 (자동 제출 금지)
-- [ ] 노무사 아웃소싱 **핸드오프 seam**(자격 필요 행위 분리)
-- [ ] W0.5 법무 게이트가 readiness/출시 게이트에 반영
+- [x] 출퇴근 기록부 → 급여/수당 **결정론 계산**(룰엔진, 위반 0 보장)
+- [x] 급여명세서·신고서 **초안** 생성 (자동 제출 금지)
+- [x] 노무사 아웃소싱 **핸드오프 seam**(자격 필요 행위 분리)
+- [x] W0.5 법무 게이트가 readiness/출시 게이트에 반영
+- [ ] 독립 노무 전문가의 exact-target Ed25519 서명으로 2026 production package 활성화
 
 ## 1. Architecture Decisions
 | 레이어 | 컴포넌트 | 책임 |
@@ -47,7 +48,8 @@
 
 ## 2. Dependencies
 - **선행**: PEO-02(PLAN_35) 기록부 · 근로기준법 룰(PEO-01 일부 공유) · StateRepository.
-- **게이트**: W0.5 노무사법 법무 검토(동건). 통과 전 파일럿 비노출.
+- **게이트**: W0.5 노무사법 법무 검토는 완료됐다. production 노출은 독립 노무 전문가의
+  exact-target Ed25519 서명과 trusted reviewer keyring 검증 전까지 차단한다.
 
 ## 3. Test Strategy
 | 유형 | 대상 |
@@ -55,7 +57,7 @@
 | Unit | 4대보험·주휴·연장·야간 계산 정확성(법정 케이스·경계) ≥90%, 위반 0 |
 | Security | 자동 제출 금지(T3), 노무사 전속 행위 차단, cross-tenant 격리 |
 | Integration | 기록부→계산→명세서/초안, 노무사 핸드오프 |
-| Readiness | W0.5 게이트 미충족 시 파일럿 노출 차단(release gate) |
+| Readiness | unsigned/untrusted/tampered LAB-01 approval이면 production 노출 차단(release gate) |
 
 ## 4. Implementation Phases (TDD)
 ### Phase 1: 노무 계산 룰엔진 (결정론)
@@ -67,18 +69,18 @@
 ### Phase 4: 노무사 아웃소싱 핸드오프 seam
 - RED/GREEN: 자격 필요 행위 위임(outsourcing port)
 ### Phase 5: 게이트 + Learn + E2E
-- RED: W0.5 readiness 게이트, 전체 루프. GREEN: release gate 연결
+- RED: W0.5 readiness 게이트, 전체 루프. GREEN: release gate 연결(완료)
 
 ### Phase 6: 계산 정확성 — 5인 분기·휴일·요율 (✅ 구현 2026-07-11, 노출 게이트)
-- **구현 GREEN**: `PayrollInput.regular_headcount`(음수거부) + 5인 미만 분기(None→InsufficientInputError, <5→OT/야간/휴일 가산 0, BASE·주휴는 규모무관). §56 휴일 단계가산(8h이내 `holiday_premium`·초과분 +연장배수) + 근로자의날 규모무관 특례. `LaborRateSet`+`long_term_care_rate`·`minimum_wage_hourly`(None→fail-closed) + 장기요양 공제·최저임금 하한. `run_payroll`이 `holiday_calendar`에서 `holiday_dates` 로드→`compute_payslip` 배선(휴일수당 상시 0 버그 회귀차단). migration `0009_lab01_calc_accuracy.sql`(labor_rate_set 2컬럼 ALTER + holiday_calendar 테이블, 전역read/tenant write RLS).
+- **구현 GREEN**: `PayrollInput.regular_headcount`(음수거부) + 5인 미만 분기(None→InsufficientInputError, <5→OT/야간/휴일 가산 0, BASE·주휴는 규모무관). §56 휴일 단계가산(8h이내 `holiday_premium`·초과분 +연장배수) + 근로자의날 규모무관 특례. `LaborRateSet`+`long_term_care_rate`·`minimum_wage_hourly`(None→fail-closed) + 장기요양 공제·최저임금 하한. `run_payroll`이 `holiday_calendar`에서 `holiday_dates` 로드→`compute_payslip` 배선(휴일수당 상시 0 버그 회귀차단). migration `0013_lab01_calc_accuracy.sql`(labor_rate_set 2컬럼 ALTER + holiday_calendar 테이블, 전역read/tenant write RLS).
 - **RED→GREEN 테스트**: `test/unit/lab01/test_labor_payroll_headcount.py`·`test_labor_payroll_holiday.py`·`test_run_payroll_holiday_wiring.py`·`test/integration/test_labor_rate_schema.py`·`test/readiness/test_lab01_calc_accuracy_gate.py`.
-- **⚠️ 노출 게이트**: readiness manifest `lab01_calc_accuracy`(release_claim_allowed=false) — 아래 노무사 사인오프 전 점주 노출 차단. seed `labor_rate_set_2026.sql`·`holiday_calendar_2026.sql`는 ⚠️DRAFT(값 부재 시 fail-closed).
-- **👤 사인오프 대기**: 5인 미만 가산면제 산정규칙(3~6개월 평균·단기알바 제외)·장기요양/4대보험 요율·2026 최저임금·§56 휴일단계·근로자의날 특례 적용범위.
+- **⚠️ 노출 게이트**: readiness manifest `lab01_calc_accuracy`(release_claim_allowed=false) — 아래 노무사 사인오프 전 점주 노출 차단. `2026-review-package.json`과 두 seed에는 2026 요율·공휴일·공식 출처·golden vector가 모두 있으나 상태는 `pending_independent_labor_review`이며 운영 적재는 fail-closed다.
+- **👤 사인오프 대기**: 직전 1개월 근로자일수÷가동일수와 가동일 과반 override를 쓰는 상시근로자 산정, 장기요양/4대보험 요율·2026 최저임금·§56 휴일단계·근로자의날 특례의 exact target을 독립 노무 전문가가 검토하고 Ed25519로 서명한다. 검토자는 maker와 달라야 한다.
 
 ### Phase 7: 주15h 연차·퇴직금 자격 판정 (§9-7, ✅ 구현 2026-07-11, 노출 게이트)
 - **구현 GREEN**: `labor_eligibility.determine_eligibility`(주15h는 `weekly_holiday_threshold_hours` 재사용; 연차=주15h∧출근율≥임계, 퇴직금=주15h∧계속근로≥임계). 신규 `EmploymentTenure`·`EligibilityDetermination`(frozen), `StaffProfile/StaffRegistration.hire_date`(None→fail-closed), `LaborRateSet`+`annual_leave_min_attendance_rate`·`severance_min_service_days`. `run_labor_eligibility` use case + `escalate_eligibility_dispute`(LaborerOutsourcingPort.handoff seam). 입력부족→InsufficientInputError('자격없음' 단정 금지).
 - **테스트**: `test/unit/domain/test_labor_eligibility.py`(경계 14.9/15.0h·364/365d·79/80%), `test/security/test_labor_eligibility_no_verdict_submit.py`(R4 자동제출 0·handoff만·cross-tenant 격리), `test/readiness/test_lab01_eligibility_exposure_gate.py`.
-- **⚠️ 노출 게이트**: readiness `lab01_eligibility_exposure`. **👤 대기**: 출근율 80%·계속근로 365일 임계·주15h 자격기준·점주 노출 가부(노무사).
+- **⚠️ 노출 게이트**: readiness `lab01_eligibility_exposure`. **👤 대기**: 출근율 80%·계속근로 365일 임계·주15h 자격기준·점주 노출 가부를 같은 exact-target 독립 검토와 Ed25519 서명으로 승인한다.
 
 ### Phase 8: 선제 지급의무 알림 (§9-4, ✅ 구현 2026-07-11, 팀 확정 대기)
 - **구현 GREEN**: `payment_obligation.forecast_payment_obligations`(주간 isocalendar 버킷·개근 게이트·`threshold_hours` 재사용·`lead_days` seam) + `payment_obligation_notice.build`(결정론) + `notify_payment_obligations` use case(forecast→builder→NotifyPort.send + StateRepository 완료-스킵 멱등키 `staff_id:iso_week:kind`). 완료 확정 시만 스킵, 상태 미상은 억제 금지(법정 경고 무음 방지). ports.py 무변경(NotifyPort·StateRepository 재사용).
@@ -91,11 +93,11 @@
 | **노무사법 위반** | 중 | **매우 높음** | W0.5 게이트(HARD), maker/checker 코드 강제, 아웃소싱 seam, 자동제출 금지 |
 | 계산 오류(법정) | 중 | 높음 | 결정론 룰엔진 + 적대적 검증(세무 패턴) |
 | 급여 PII | 높음 | 높음 | PII 매트릭스(PLAN_06)·RLS·at-rest 통제 |
-- 롤백: capability seam 독립 롤백. W0.5 미통과 시 feature flag off.
+- 롤백: capability seam 독립 롤백. LAB-01 signature/keyring 검증 실패 시 production rule activation은 fail-closed다.
 
 ## 6. Progress Tracking
 - 도메인 결정론 계산(주휴·연장·야간·휴일·근로자 부담 공제: 국민연금·건강·고용; 산재는 사업주 부담으로 공제 제외)·LaborerOutsourcingPort(R4 자동제출 금지)·영속(0008)·실 어댑터 루프: ✅ GREEN. 신규 테스트: `test/unit/lab01/*`·`test/integration/test_lab01_persistence.py`. Phase별 잔여=알림·web 표면.
-- **사람 게이트**: ✅ W0.5 노무사법 법무 검토 완료(2026-06-25, 게이트 해제). 잔여=4대보험료율 등 법정값(labor_rate_set) 실값 적재·승인.
+- **사람 게이트**: ✅ W0.5 노무사법 법무 검토 완료(2026-06-25). 2026 package·서명 검증·원자 provisioning은 구현됐고, 잔여는 maker와 독립된 노무 전문가의 exact-target Ed25519 서명과 공개키 keyring을 `lab01-trusted-reviewer-keys` secret version에 등록하는 일이다. 에이전트가 대신 승인하지 않는다.
 
 ## 7. 상세 설계 (2026-06-25 확정)
 
@@ -132,8 +134,8 @@ class LaborerHandoff:                           # 자격 필요 행위 위임 ma
 ```
 
 ### 7.2 법정값 = 버전닝 config 테이블 (RULE-DATA, 세무 패턴) ✅확정
-- 근로자 부담 공제(국민연금·건강·고용)·최저임금·연장/야간 배수 등은 **`labor_rate_set` RULE-DATA 테이블**에 연도/효력일 버전닝. 산재·사업주 부담/장기요양 등 확장 rate-set은 승인값 적재 전 pending.
-- maker/checker 목표: 율 입력=사람 승인(`review_status=approved`) → 테이블 → **코드는 요율 *참조*만**(하드코딩 금지). 현재 GREEN 범위는 calc/persistence skeleton이며, approved production rate-set governance는 잔여.
+- 근로자 부담 공제(국민연금·건강·고용·장기요양)·최저임금·연장/야간/휴일 배수 등은 **`labor_rate_set` RULE-DATA 테이블**에 연도/효력일 버전닝한다. 2026 값과 공휴일은 `2026-review-package.json`에 공식 출처와 함께 존재한다.
+- maker/checker 강제: 독립 검토자의 Ed25519 서명이 exact code/data digest와 일치하고 `reviewer_key_id`가 배포 시 고정한 trusted keyring에 있어야 migration job이 원자적으로 `review_status=approved`를 적재한다. **코드는 요율을 참조만** 하며 unsigned/untrusted/tampered 입력은 거부한다.
 - `PayrollInput.rate_set_ref`로 어떤 버전을 적용했는지 추적(재현성).
 
 ### 7.3 결정론 계산 (`services/labor_payroll.py`)
@@ -151,8 +153,8 @@ class LaborerHandoff:                           # 자격 필요 행위 위임 ma
 - R4 자동제출 금지: `draft_filing`은 항상 draft, 제출은 `LaborerOutsourcingPort.handoff()` 경유(직접 제출 코드 없음). 보안테스트가 강제.
 
 ### 7.5 확정 결정
-- 법정값 **버전닝 config 테이블 + 사람 입력** · 신규 포트 **LaborerOutsourcingPort 1개** · 계산 **T0 결정론** · 제출 **R4 금지**(HITL/노무사) · **W0.5 통과 전 파일럿 비노출**.
+- 법정값 **버전닝 config 테이블 + signed independent review** · 신규 포트 **LaborerOutsourcingPort 1개** · 계산 **T0 결정론** · 제출 **R4 금지**(HITL/노무사) · **LAB-01 서명 검증 전 production 비노출**.
 
 ## Notes
 - 세무(MON-01)와 형제 capability. 동일한 "AI 계산/초안 + 전문가 아웃소싱 + 법무 게이트" 패턴.
-- 사용자 결정(2026-06-25): Phase 1 빌드. 단 파일럿 노출은 W0.5 통과 후(법적 보호).
+- 사용자 결정(2026-06-25): Phase 1 빌드. W0.5는 통과했으며 production 노출은 독립 LAB-01 서명 검증 후다.

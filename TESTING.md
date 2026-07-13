@@ -13,7 +13,8 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 - 로컬 bootstrap도 migration runner·Compose one-shot migration service·E2E CI mock-production guard까지 배선됐다. 다만 웹 E2E의 mock은 실제 Supabase/공급자 계정을 대체하지 않는다.
 - 아직 사람/외부 게이트인 것은 vendor OAuth 및 실제 publish/send, 카카오 채널·템플릿 심사와 credential, POS 파트너/가맹점 live credential, 세무·법률 sign-off, hosted/native/cloud rollout, 실제 platform identity·tenant 설정이다. 이 항목은 로컬 API가 존재해도 자동으로 열린 것으로 취급하지 않는다.
 - 지금 green인 것: harness self-check, domain/runtime contracts, PLAN_01·02 기반 seam, MVP capability seam, PLAN_06/27/28/29 security/readiness/observability 대표 센서.
-- Readiness current-state note: 2026-07-13 기준 `pytest -m readiness`는 33개를 수집해 모두 GREEN이다. 그러나 fresh manifest release claim은 `lab01_calc_accuracy`·`lab01_eligibility_exposure` 두 항목이 독립 노무 검수 전 `release_claim_allowed=false`라 정확히 FAIL한다. 나머지 PLAN_06/28/29/34 로컬 계약 evidence는 collected/passing이다. 이 두 값을 테스트 통과만으로 변경하지 않으며, 실제 Cloud Run/Scheduler/Supabase/CI rollout도 운영값·시크릿 입력 후 별도 증거를 남긴다.
+- Local production preflight evidence(2026-07-13): `1,594 collected / 1,586 passed / 8 external-live skipped`, `security 255 passed`, `readiness 34 passed`, Playwright `12 passed`, digest-pinned Wolfi runtime image의 Trivy HIGH/CRITICAL `0`.
+- Readiness current-state note: 2026-07-13 기준 `pytest -m readiness`는 34개를 수집해 모두 GREEN이다. 그러나 fresh manifest release claim은 `lab01_calc_accuracy`·`lab01_eligibility_exposure` 두 항목이 독립 노무 검수 전 `release_claim_allowed=false`라 정확히 FAIL한다. 활성화에는 exact review target에 대한 독립 노무 전문가의 Ed25519 서명과 배포 시 고정한 trusted public-key keyring이 필요하다. 나머지 PLAN_06/28/29/34 로컬 계약 evidence는 collected/passing이다. 이 두 값을 테스트 통과만으로 변경하지 않으며, 실제 Cloud Run/Scheduler/Supabase/CI rollout도 운영값·시크릿 입력 후 별도 증거를 남긴다.
 - GitHub `main` preflight evidence: 커밋 `de16c19`의 [backend-deploy run 29256300183](https://github.com/verydeeeeplearning/storemanager/actions/runs/29256300183)에서 full regression `1,486 passed / 8 external-live skipped`, security `238 passed`, readiness `33 passed`까지 GREEN이고 위 두 fresh-manifest 항목에서만 deploy가 fail-closed 됐다.
 - **TDD 전환 절차**: 해당 PLAN phase 구현 시 ① `src/...` GREEN 작성 ② 해당 테스트의 `awaiting_impl` 마커 제거 + 본문 작성 ③ `pytest` green 확인.
 
@@ -122,8 +123,10 @@ consent·purpose·TTL·provenance, propose-only/quarantine/delete/export를 강�
 | factual sensor·deterministic context trim·typed opposite decision | `test/unit/application/test_capability_tick.py`·`test/integration/test_capability_graph.py` |
 | real use-case executor·immutable proposal·durable audit | `test/integration/test_agent_tool_execution_pg.py`·`test/e2e/test_tick_capability_loop.py` |
 | active terminal trajectory·cost/eval refs | `test/integration/test_agent_trace_spans.py`·`test/integration/test_runtime_trajectory_eval_canary_pg.py` |
+| frozen observation window/cohort digest, authenticated independent review, DB-recomputed same-holdout primary·safety·cost·p95 evidence, promotion maker/checker | `test/unit/evaluation/test_experiment_gate.py`·`test/integration/test_eval_promotion_api_pg.py` |
 | bounded LangChain middleware inner loop | `test/unit/agents/test_inner_agent.py` |
 | soft-memory RLS/consent/TTL/quarantine/delete/export | `test/security/test_soft_memory_rls.py`·`test/security/test_soft_memory_api_security.py`·`test/integration/test_soft_memory_pg.py` |
+| active soft-memory candidate admission·propose-only persistence·replay idempotency·opaque checkpoint refs | `test/unit/memory/test_soft_memory_proposal_hook.py`·`test/unit/application/test_capability_tick.py`·`test/unit/agents/test_inner_agent.py`·`test/integration/test_soft_memory_runtime_proposal.py`·`test/integration/test_soft_memory_api_pg.py::test_runtime_candidate_creates_one_audited_pending_proposal_on_replay` |
 
 ### 0.6 PLAN_39 M5 MON-03 Deep Agents production pilot (2026-07-13, GREEN)
 
@@ -356,7 +359,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | PEO-01 (PLAN_05) | `test/unit/peo/test_labor_constraints.py`·`test_conflict.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` · 실PG `test/integration/test_peo01_real_repo.py` | `test/e2e/test_peo01_loop.py` |
 | MON-02 (PLAN_05B) | `test/unit/mon/test_margin_calc.py` · `test/integration/test_margin_{input,report}.py` · 실PG `test/integration/test_mon02_real_repo.py` | `test/e2e/test_mon02.py` |
 | PEO-02 (PLAN_35) 출퇴근·근태 | `test/unit/peo02/test_attendance_{classifier,entities}.py`·`test_notify_attendance.py` · 실PG `test/integration/test_peo02_persistence.py` | `test/e2e/test_peo02_loop.py` |
-| LAB-01 (PLAN_36) 노무 | `test/unit/lab01/*` · `test/security/test_labor_no_autosubmit.py` · 실PG `test/integration/test_lab01_persistence.py` | (Phase 5 알림·web 후속) |
+| LAB-01 (PLAN_36) 노무 | `test/unit/lab01/*` · `test/security/test_labor_no_autosubmit.py` · 실PG `test/integration/test_lab01_persistence.py`·`test_labor_rate_schema.py` · signed release gate `test/readiness/test_readiness_fresh_results.py` | (Phase 5 알림·web 후속) |
 
 ### PLAN_33 EDD×Loop 합성 오버레이
 | Phase | GREEN(센서·순수 도메인) | RED(awaiting_impl, 런타임 위임) |
@@ -374,6 +377,13 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 ### PLAN_34 Production 배포 토폴로지 (deployment overlay · 하류)
 
 > 로컬 배포 기질 계약은 active GREEN. 실제 Cloud Run/Scheduler/Supabase/CI rollout은 운영값·시크릿 사인오프 후 진행한다. 결정 D34-1~8(PLAN_34 §0.3).
+
+`backend-deploy.yml`은 `workflow_dispatch` 전용이다. promotion/active smoke 실패 시 배포 전 Cloud Run
+traffic 비율·tag와 Scheduler mutable 설정·ENABLED/PAUSED 상태를 정확히 복원한다. 최초 candidate
+배포 실패면 새 service를 삭제하고, 기존 service의 candidate 검증 실패면 배포 전 traffic 비율·tag를
+복원하며, 최초 promotion 실패면 새 Scheduler job도 삭제한다. cleanup 실패는 exit 70이다.
+LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519로 서명하고 배포가 고정한
+`LAB01_TRUSTED_REVIEWER_KEYS_JSON` keyring으로 검증될 때만 열린다.
 
 | Phase | 파일 | 검증 |
 |---|---|---|
@@ -399,15 +409,16 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 - `test/unit/mcp/test_secure_runtime.py`: 명시적 server/tool/capability allowlist, live schema·server/tool/protocol version pin, tenant-bound credential resolution, ToolPolicyGateway 선승인, raw output quarantine/ref-only와 structured projection 계약.
 - `test/unit/mcp/test_integration.py`: outer gateway의 signed decision을 transport까지 보존하고 authorize 1회·remote effect 1회·result audit 1회를 강제하며 active event-loop sync bridge를 검증.
 - MCP output은 raw quarantine과 별도로 pinned output schema 및 reviewed sanitizer를 통과한 `trusted_projection`만 inner-agent ToolMessage에 노출한다. 변조 영수증·native JSON type drift는 remote effect 전에 차단한다.
-- `test/unit/sandbox/test_remote_sandbox.py`: per-run ephemeral workspace, network default-deny, host mount 0, digest-pinned image, CPU/memory/process/time/output 한도, timeout/create-response-loss teardown, artifact path traversal·inline output 차단.
-- `test/integration/test_mcp_sandbox_audit_pg.py`: `sandbox_executions` terminal idempotency와 app-role cross-tenant RLS.
+- `test/unit/sandbox/test_remote_sandbox.py`: per-run ephemeral workspace, network default-deny, host mount 0, digest-pinned image, CPU/memory/process/time/output 한도, timeout/create-response-loss teardown, artifact path traversal·inline output 차단, terminal exact replay 0-call, DB row-loss에도 mutation 전 remote durable ledger 조회, tenant/run/request/digest-bound torn-down recovery.
+- `test/integration/test_mcp_sandbox_audit_pg.py`: `sandbox_executions` request authority collision 차단, app direct DML 철회, verified worker·tenant·request digest에 묶인 narrow lifecycle 함수, PG lease/CAS race 단일 소유자, lease takeover recovery, exact terminal replay와 app-role cross-tenant RLS.
 - `test/integration/test_sandbox_outbox_dispatch_pg.py`: approved/resumed/completed outbox lease + frozen artifact exact match에서만 remote sandbox를 1회 호출하고 stale/변조/duplicate는 0회임을 검증.
 - `test/security/test_mcp_sandbox_production_boundary.py`: API/runtime host shell·filesystem backend import 금지와 migration reference-only sensor.
+- `test/unit/deploy/test_live_dependency_readiness.py`: production `/readyz`가 authenticated MCP discovery/read-only tool digest, sandbox health+no-side-effect execution·durable request-status recovery evidence, signed outbox relay evidence를 실제로 요구하고 unreachable/변조 응답 및 secret-bearing 예외를 fail-closed/redacted 처리하는지 검증. non-production은 외부 probe를 호출하지 않는다.
 
 Focused gate:
 
 ```powershell
-uv run pytest test/unit/mcp test/unit/sandbox test/security/test_mcp_sandbox_production_boundary.py
+uv run pytest test/unit/mcp test/unit/sandbox test/unit/outbox/test_http_dispatcher.py test/unit/deploy/test_live_dependency_readiness.py test/security/test_mcp_sandbox_production_boundary.py
 uv run pytest test/integration/test_mcp_sandbox_audit_pg.py
 uv run ruff check src/infrastructure/mcp src/infrastructure/sandbox test/unit/mcp test/unit/sandbox
 uv run mypy src/infrastructure/mcp src/infrastructure/sandbox

@@ -120,7 +120,7 @@ class PostgresSoftMemoryService:
             raise RuntimeError("soft-memory agent allowlist is invalid")
         namespace = MemoryNamespace(tenant_id, user_id, SOFT_MEMORY_AGENT_NAME)
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(tenant_id).apply(conn)
+            GucTenantScope(tenant_id, user_id, identity.role).apply(conn)
             with conn.cursor() as cur:
                 cur.execute(
                     "SELECT 1 FROM tenant_memberships membership JOIN users subject "
@@ -147,9 +147,8 @@ class PostgresSoftMemoryService:
         return namespace
 
     def propose(self, identity: ProductIdentity, body: MemoryProposalBody) -> dict[str, object]:
-        namespace = self._namespace(identity)
-        mutation = self._store.propose(
-            namespace,
+        return self.propose_candidate(
+            identity,
             MemoryCandidate(
                 kind=body.kind,
                 key=body.key,
@@ -162,11 +161,23 @@ class PostgresSoftMemoryService:
                 ttl_days=body.ttl_days,
             ),
         )
+
+    def propose_candidate(
+        self,
+        identity: ProductIdentity,
+        candidate: MemoryCandidate,
+    ) -> dict[str, object]:
+        """Shared governed entry point for API and active-runtime candidates."""
+
+        namespace = self._namespace(identity)
+        mutation = self._store.propose(namespace, candidate, actor_role=identity.role)
         approval_id: str | None = None
         approval_status: str | None = None
         preview_hash: str | None = None
         if mutation.status == "proposed":
-            approval_id, approval_status, preview_hash = self._stage_approval(namespace, mutation)
+            approval_id, approval_status, preview_hash = self._stage_approval(
+                namespace, mutation, actor_role=identity.role
+            )
         return _mutation_item(mutation) | {
             "approval_id": approval_id,
             "approval_status": approval_status,
@@ -174,7 +185,11 @@ class PostgresSoftMemoryService:
         }
 
     def _stage_approval(
-        self, namespace: MemoryNamespace, mutation: MemoryMutation
+        self,
+        namespace: MemoryNamespace,
+        mutation: MemoryMutation,
+        *,
+        actor_role: str,
     ) -> tuple[str, str, str]:
         memory_id = _canonical_uuid(mutation.memory_id, "memory_id")
         run_id = str(
@@ -200,12 +215,14 @@ class PostgresSoftMemoryService:
         payload_ref = f"memory:{memory_id}:activate:v{mutation.version}"
         outbox_idempotency_key = f"soft-memory-activate:{memory_id}"
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(
+                namespace.tenant_id, namespace.user_id, actor_role
+            ).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT memory_kind,memory_key,value_digest,provenance_ref,consent_ref,"
                     "status,version FROM agent_soft_memories WHERE tenant_id=%s AND user_id=%s "
-                    "AND agent_name=%s AND id=%s FOR SHARE",
+                    "AND agent_name=%s AND id=%s",
                     (
                         namespace.tenant_id,
                         namespace.user_id,
@@ -332,6 +349,7 @@ class PostgresSoftMemoryService:
             approval_id=approval_id,
             expected_version=expected_version,
             expected_preview_hash=expected_preview_hash,
+            actor_role=identity.role,
         )
         try:
             mutation = self._store.approve(
@@ -340,6 +358,7 @@ class PostgresSoftMemoryService:
                 expected_version=expected_version,
                 approver_id=namespace.user_id,
                 approval_ref=approval_ref,
+                actor_role=identity.role,
             )
         except MemoryConflict:
             replay = self._active_replay(
@@ -347,11 +366,12 @@ class PostgresSoftMemoryService:
                 memory_id,
                 approval_id=approval_id,
                 expected_version=expected_version,
+                actor_role=identity.role,
             )
             if replay is None:
                 raise
             mutation = replay
-        self._finish_activation(namespace, approval_id)
+        self._finish_activation(namespace, approval_id, actor_role=identity.role)
         return mutation
 
     def _approve_subject(
@@ -362,6 +382,7 @@ class PostgresSoftMemoryService:
         approval_id: str,
         expected_version: int,
         expected_preview_hash: str,
+        actor_role: str,
     ) -> str:
         expected_approval_id = str(
             uuid5(NAMESPACE_URL, f"store-os:soft-memory-approval:{namespace.tenant_id}:{memory_id}")
@@ -386,12 +407,14 @@ class PostgresSoftMemoryService:
         expected_payload_ref = f"memory:{memory_id}:activate:v{expected_version}"
         expected_outbox_key = f"soft-memory-activate:{memory_id}"
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(
+                namespace.tenant_id, namespace.user_id, actor_role
+            ).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT status,version,value_digest,approval_request_id,approved_by "
                     "FROM agent_soft_memories WHERE tenant_id=%s AND user_id=%s "
-                    "AND agent_name=%s AND id=%s FOR UPDATE",
+                    "AND agent_name=%s AND id=%s",
                     (
                         namespace.tenant_id,
                         namespace.user_id,
@@ -490,9 +513,12 @@ class PostgresSoftMemoryService:
         *,
         approval_id: str,
         expected_version: int,
+        actor_role: str,
     ) -> MemoryMutation | None:
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(
+                namespace.tenant_id, namespace.user_id, actor_role
+            ).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT status,version,approval_request_id,approved_by,conflicts_with "
@@ -520,9 +546,13 @@ class PostgresSoftMemoryService:
             str(row["conflicts_with"]) if row["conflicts_with"] else None,
         )
 
-    def _finish_activation(self, namespace: MemoryNamespace, approval_id: str) -> None:
+    def _finish_activation(
+        self, namespace: MemoryNamespace, approval_id: str, *, actor_role: str
+    ) -> None:
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(
+                namespace.tenant_id, namespace.user_id, actor_role
+            ).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT a.run_id,a.payload_ref,a.outbox_job_type,a.outbox_idempotency_key,"
@@ -558,7 +588,8 @@ class PostgresSoftMemoryService:
     def export_self(self, identity: ProductIdentity) -> tuple[dict[str, Any], ...]:
         namespace = self._namespace(identity)
         return tuple(
-            dict(item) | {"id": str(item["id"])} for item in self._store.export_user(namespace)
+            dict(item) | {"id": str(item["id"])}
+            for item in self._store.export_user(namespace, actor_role=identity.role)
         )
 
     def delete(
@@ -576,13 +607,16 @@ class PostgresSoftMemoryService:
             expected_version=expected_version,
             actor_id=namespace.user_id,
             reason=reason,
+            actor_role=identity.role,
         )
 
     def withdraw_consent(self, identity: ProductIdentity, consent_ref: str) -> int:
         namespace = self._namespace(identity)
         consent_id = _ref_uuid(consent_ref, "consent")
         with self._connect() as conn, conn.transaction():
-            GucTenantScope(namespace.tenant_id).apply(conn)
+            GucTenantScope(
+                namespace.tenant_id, namespace.user_id, identity.role
+            ).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT status FROM consent_records WHERE tenant_id=%s AND id=%s "
@@ -603,6 +637,7 @@ class PostgresSoftMemoryService:
             namespace,
             consent_ref=f"consent:{consent_id}",
             actor_id=namespace.user_id,
+            actor_role=identity.role,
         )
 
 
