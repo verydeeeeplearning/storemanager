@@ -31,6 +31,7 @@ e2e/.auth/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.pytest-readiness.xml
 .mypy_cache/
 .ruff_cache/
 .venv/
@@ -40,6 +41,9 @@ venv/
 .env
 .env.local
 .env.*.local
+
+# Codex machine-local execution policy; prompts/skills under .codex remain tracked.
+.codex/config.toml
 
 # MkDocs handbook learning site build output
 site/
@@ -61,6 +65,10 @@ reference/Langchain/scrape-summary.json
 reference/Langchain/sitemap-urls.json
 reference/Langchain/verification-report.md
 reference/Langchain/tools/
+
+# LangGraph V1 tutorial local study clone — source/commit is pinned beside the clone.
+# No SPDX license file is present upstream, so do not vendor the notebook tree.
+reference/Langchain/tutorials/langgraph-v1-tutorial/
 
 # k-skill vendored 복사본 — Store OS 미채택(PLAN_02 진단), venv 포함 오류 트래킹
 reference/k-skill/

@@ -5,11 +5,18 @@
 venv
 node_modules
 **/node_modules
-reference            # vendored 대용량 (수백 MB)
+# vendored 학습 자료/로컬 DB 빌드 컨텍스트는 API image에 필요하지 않다.
+reference
 site
 outputs
 e2e
-deploy/local/kp-db   # 로컬 DB 빌드 산출물
+test
+docs
+.omx
+.claude
+.codex
+*.docx
+deploy/local/kp-db
 **/__pycache__
 **/*.pyc
 .pytest_cache

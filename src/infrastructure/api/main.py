@@ -25,6 +25,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.use_cases.product_actions import ProductAction, ProductIdentity
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.infrastructure.api.agent_runs import (
+    PostgresAgentRunService,
+    create_agent_run_router,
+)
 from src.infrastructure.api.automation import (
     PostgresAutomationService,
     create_automation_router,
@@ -36,6 +40,10 @@ from src.infrastructure.api.control_plane import (
 from src.infrastructure.api.dashboard import (
     PostgresDashboardService,
     create_dashboard_router,
+)
+from src.infrastructure.api.deep_agent_jobs import (
+    PostgresDeepAgentJobService,
+    create_deep_agent_job_router,
 )
 from src.infrastructure.api.eval_promotion import (
     PostgresEvalPromotionService,
@@ -54,10 +62,16 @@ from src.infrastructure.api.pos_webhooks import (
     PostgresPosWebhookService,
     create_pos_webhook_router,
 )
+from src.infrastructure.api.soft_memory import (
+    PostgresSoftMemoryService,
+    create_soft_memory_router,
+)
 from src.infrastructure.composition import (
+    build_agent_run_service,
     build_automation_service,
     build_control_plane_service,
     build_dashboard_service,
+    build_deep_agent_job_service,
     build_eval_promotion_service,
     build_growth_service,
     build_internal_operations_service,
@@ -67,8 +81,13 @@ from src.infrastructure.composition import (
     build_product_approval_service,
     build_product_identity_resolver,
     build_readiness_probe,
+    build_remote_sandbox_from_env,
+    build_runtime_artifact_resolver,
+    build_secure_mcp_runtime_from_env,
+    build_soft_memory_service,
     build_tick_auth_secret,
     build_tick_runtime,
+    build_tick_token_verifier,
     build_trace_exporter,
 )
 from src.infrastructure.deploy.contracts import (
@@ -81,6 +100,7 @@ from src.infrastructure.kernel.approval_reader import (
     ApprovalNotFound,
     ApprovalStateConflict,
 )
+from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger("storeos.api")
 
@@ -141,6 +161,7 @@ def create_app(
     tick_runner: TickRunner | None = None,
     trace_exporter: Any | None = None,
     tick_secret: str | None = None,
+    tick_token_verifier: Callable[[str], bool] | None = None,
     product_identity_resolver: ProductIdentityResolver | None = None,
     product_action_stager: ProductActionStager | None = None,
     product_approval_service: Any = None,
@@ -152,13 +173,27 @@ def create_app(
     pos_webhook_service: PostgresPosWebhookService | None = None,
     dashboard_service: PostgresDashboardService | None = None,
     growth_service: PostgresGrowthService | None = None,
+    agent_run_service: PostgresAgentRunService | None = None,
+    deep_agent_job_service: PostgresDeepAgentJobService | None = None,
+    soft_memory_service: PostgresSoftMemoryService | None = None,
+    mcp_runtime: Any | None = None,
+    sandbox_runtime: Any | None = None,
+    runtime_artifact_resolver: RuntimeArtifactResolver | None = None,
 ) -> FastAPI:
+    if tick_secret is not None and tick_token_verifier is not None:
+        raise ValueError("configure exactly one /tick authentication mechanism")
+    if runtime_artifact_resolver is None:
+        runtime_artifact_resolver = build_runtime_artifact_resolver()
     if readiness_probe is None:
-        readiness_probe = build_readiness_probe()
-    if tick_runner is None:
-        tick_runner = build_tick_runtime()  # None이면 /tick 503(미설정)
+        readiness_probe = build_readiness_probe(
+            runtime_artifact_resolver=runtime_artifact_resolver
+        )
     if trace_exporter is None:
         trace_exporter = build_trace_exporter()
+    if mcp_runtime is None:
+        mcp_runtime = build_secure_mcp_runtime_from_env()
+    if sandbox_runtime is None:
+        sandbox_runtime = build_remote_sandbox_from_env()
     if product_identity_resolver is None:
         product_identity_resolver = build_product_identity_resolver()
     if product_action_stager is None:
@@ -172,7 +207,9 @@ def create_app(
     if control_plane_service is None:
         control_plane_service = build_control_plane_service()
     if eval_promotion_service is None:
-        eval_promotion_service = build_eval_promotion_service()
+        eval_promotion_service = build_eval_promotion_service(
+            artifact_resolver=runtime_artifact_resolver
+        )
     if internal_operations_service is None:
         internal_operations_service = build_internal_operations_service()
     if pos_webhook_service is None:
@@ -181,9 +218,28 @@ def create_app(
         dashboard_service = build_dashboard_service()
     if growth_service is None:
         growth_service = build_growth_service()
+    if agent_run_service is None:
+        agent_run_service = build_agent_run_service(
+            mcp_runtime=mcp_runtime,
+            artifact_resolver=runtime_artifact_resolver,
+        )
+    if deep_agent_job_service is None:
+        deep_agent_job_service = build_deep_agent_job_service()
+    if soft_memory_service is None:
+        soft_memory_service = build_soft_memory_service()
+    if tick_runner is None:
+        tick_runner = build_tick_runtime(
+            mcp_runtime=mcp_runtime,
+            sandbox_runtime=sandbox_runtime,
+            trace_exporter=trace_exporter,
+            artifact_resolver=runtime_artifact_resolver,
+        )
     app = FastAPI(title="Store OS API", version="0.1.0")
     app.state.accepting_traffic = True
     app.state.trace_exporter = trace_exporter
+    app.state.mcp_runtime = mcp_runtime
+    app.state.sandbox_runtime = sandbox_runtime
+    app.state.runtime_artifact_resolver = runtime_artifact_resolver
     _install_drain_handler(app, trace_exporter)
 
     @app.middleware("http")
@@ -227,10 +283,17 @@ def create_app(
     def _tick(request: Request, response: Response) -> dict[str, object]:
         # app-level 인증(defense-in-depth, IAM/OIDC 위) — drain/config보다 先(익명 상태누설 금지).
         # tick_secret=None이면 dev open(하위호환). compare_digest로 timing-safe 비교.
-        if tick_secret is not None:
+        if tick_secret is not None or tick_token_verifier is not None:
             auth = request.headers.get("Authorization", "")
             token = auth[7:] if auth.startswith("Bearer ") else ""
-            if not hmac.compare_digest(token, tick_secret):
+            if tick_secret is not None:
+                authorized = hmac.compare_digest(token, tick_secret)
+            else:
+                try:
+                    authorized = bool(tick_token_verifier and tick_token_verifier(token))
+                except Exception:  # noqa: BLE001 -- authentication fails closed
+                    authorized = False
+            if not authorized:
                 response.status_code = 401
                 return {"status": "unauthorized"}
         # drain 중이면 새 claim 금지(graceful drain — 진행 중 run은 다음 인스턴스가 resume).
@@ -467,7 +530,28 @@ def create_app(
             service=growth_service,
         )
     )
+    app.include_router(
+        create_agent_run_router(
+            identity_resolver=product_identity_resolver,
+            service=agent_run_service,
+        )
+    )
+    app.include_router(
+        create_deep_agent_job_router(
+            identity_resolver=product_identity_resolver,
+            service=deep_agent_job_service,
+        )
+    )
+    app.include_router(
+        create_soft_memory_router(
+            identity_resolver=product_identity_resolver,
+            service=soft_memory_service,
+        )
+    )
     return app
 
 
-app = create_app(tick_secret=build_tick_auth_secret())
+app = create_app(
+    tick_secret=build_tick_auth_secret(),
+    tick_token_verifier=build_tick_token_verifier(),
+)

@@ -11,7 +11,12 @@ import pytest
 from src.application.capability_tick import CapabilityTickService
 from src.domain.interfaces.ports import Observation
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
-from src.infrastructure.runtime.graph_driver import CapabilityState, build_capability_graph
+from src.infrastructure.kernel.run_queue import ClaimedRun
+from src.infrastructure.runtime.graph_driver import (
+    CapabilityState,
+    GraphRunDriver,
+    build_capability_graph,
+)
 
 from test.builders import make_run_context
 from test.fakes import FakeModelGateway, FakeSensor, FakeTenantScope
@@ -31,13 +36,14 @@ _FORBIDDEN_TYPES = (
 
 
 class _Resolver:
-    def resolve(self, run_id, scope):
+    def resolve(self, run_id, scope, **claim):
         return make_run_context(
             allowed_tools={"propose_x": "R2"},
             run_id=run_id,
             actor_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
             actor_role="agent",
             auth_type="platform_service_account",
+            **claim,
         )
 
 
@@ -47,9 +53,8 @@ def _write_graph():
             capability="mon03",
             summary_ref="s:1",
             signals={
-                "tool_name": "propose_x",
-                "category": "propose",
-                "tier": "R2",
+                "source": "state:proposal_inputs",
+                "row_count": "1",
                 "raw_customer_note": "call 010-1234-5678",
                 "credential_ref": "sk-live-secret",
             },
@@ -79,11 +84,30 @@ def test_capability_state_annotations_have_no_domain_classes():
 def test_parked_state_is_json_serializable():
     graph = _write_graph()
     config = {"configurable": {"thread_id": "t1:run-w"}}
-    graph.invoke({"run_id": "run-w", "tenant_id": "t1", "steps": []}, config)  # gate에서 park
+    driver = GraphRunDriver(graph, initial_state={"steps": []}, seed_identity=True)
+    driver(
+        ClaimedRun(
+            run_id="run-w",
+            run_version=7,
+            status="running",
+            lease_owner="worker-secret",
+        ),
+        FakeTenantScope("t1"),
+    )  # gate에서 park
     values = graph.get_state(config).values
     # 도메인 클래스가 state에 새면 json.dumps가 TypeError → INV-4 위반.
     json.dumps(values)
     signals = values["observation"]["signals"]
-    assert signals == {"tool_name": "propose_x", "category": "propose", "tier": "R2"}
+    assert signals == {"source": "state:proposal_inputs", "row_count": "1"}
     assert values.get("needs_approval") is True  # write는 승인 대기로 park
     assert "observation" in values  # refs(dict)만 운반
+    # Queue claim은 invocation-only Runtime context다. checkpoint config/metadata에 남으면
+    # stale worker 권한이 resume history를 통해 재주입될 수 있다.
+    for snapshot in graph.get_state_history(config):
+        persisted = json.dumps(
+            {"config": snapshot.config, "metadata": snapshot.metadata},
+            default=str,
+        )
+        assert '"lease_owner"' not in persisted
+        assert '"run_version"' not in persisted
+        assert "worker-secret" not in persisted

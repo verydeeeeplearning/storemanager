@@ -1,53 +1,101 @@
-"""CapabilitySensorRegistry — capability별 sensor dispatch (PLAN_38 F-D-4). DB 불요 단위.
+"""Factual capability sensors never choose a tool or authority."""
 
-resolve(capability)가 매핑된 결정적 sensor를 내고, 미매핑은 None(호출자 fallback)을 낸다.
-각 sensor의 Observation 신호가 정책 게이트 kind를 결정한다(propose=승인, read/notify(R1)=sync).
-"""
-
+import pytest
 from src.domain.interfaces.ports import Observation, SensorPort
 from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
 from test.builders import make_identity
+from test.fakes import FakeTenantScope, InMemoryStateRepository
 
 
-def test_registry_maps_known_capabilities():
-    reg = CapabilitySensorRegistry()
-    for cap in ("mon03", "exe01", "peo01", "peo02"):
+def _repo() -> InMemoryStateRepository:
+    repo = InMemoryStateRepository()
+    repo.rows.extend(
+        [
+            {
+                "_entity": "grants_catalog",
+                "id": "g-row",
+                "tenant_id": None,
+                "external_id": "g1",
+                "title": "공개 지원사업",
+                "apply_end": "20260731",
+                "source_url": "https://example.test/g1",
+                "trust_level": "official",
+                "injection_policy": "allow",
+                "confidence": 0.9,
+            },
+            {
+                "_entity": "manual_checks",
+                "id": "m1",
+                "tenant_id": "t1",
+                "store_id": "s1",
+                "manual_id": "opening",
+                "submitted_by": "pii-user",
+                "photo_object_path": "secret/path",
+                "status": "received",
+                "captured_at": "2026-07-13T00:00:00Z",
+            },
+            {
+                "_entity": "labor_calcs",
+                "id": "lc1",
+                "tenant_id": "t1",
+                "store_id": "s1",
+                "gross": 2500000,
+                "allowances": {"night": 120000},
+                "insurance": {"health": 80000},
+            },
+        ]
+    )
+    return repo
+
+
+def test_registry_maps_known_capabilities_to_factual_sensors():
+    identity = make_identity(tenant_id="t1", store_id="s1")
+    reg = CapabilitySensorRegistry(_repo())
+    for cap in ("mon03", "exe01", "peo01", "peo02", "lab01"):
         sensor = reg.resolve(cap)
         assert isinstance(sensor, SensorPort)
-        obs = sensor.observe(make_identity(), object())
+        obs = sensor.observe(identity, FakeTenantScope("t1"))
         assert isinstance(obs, Observation)
         assert obs.capability == cap
-        assert obs.signals.get("tool_name")  # 액션 의도 신호 존재
+        assert not {"tool_name", "category", "tier", "risk", "action"}.intersection(obs.signals)
 
 
-def test_unmapped_capability_resolves_none():
-    reg = CapabilitySensorRegistry()
-    assert reg.resolve("unknown_cap") is None
-    assert reg.resolve("") is None  # capability 미지정 run → fallback
+def test_sensor_projects_minimal_facts_without_pii_or_storage_paths():
+    identity = make_identity(tenant_id="t1", store_id="s1")
+    reg = CapabilitySensorRegistry(_repo())
+    grant = reg.resolve("mon03").observe(identity, FakeTenantScope("t1"))
+    manual = reg.resolve("exe01").observe(identity, FakeTenantScope("t1"))
+    assert grant.facts[0].citation_ref == "https://example.test/g1"
+    serialized = repr(manual)
+    assert "pii-user" not in serialized
+    assert "secret/path" not in serialized
 
 
-def test_write_capabilities_carry_propose_category():
-    # mon03/peo01 = 승인 게이트(propose) — write-path park을 유발.
-    reg = CapabilitySensorRegistry()
-    for cap in ("mon03", "peo01"):
-        obs = reg.resolve(cap).observe(make_identity(), object())
-        assert obs.signals["category"] == "propose"
-        assert obs.signals["tier"] == "R2"
+def test_sensor_rejects_cross_tenant_scope():
+    sensor = CapabilitySensorRegistry(_repo()).resolve("mon03")
+    with pytest.raises(PermissionError, match="tenant"):
+        sensor.observe(make_identity(tenant_id="t1"), FakeTenantScope("t2"))
 
 
-def test_read_and_notify_capabilities_are_sync():
-    # exe01=read, peo02=notify(R1) — 즉시 sync(EXECUTE_SYNC), 승인 게이트 아님.
-    reg = CapabilitySensorRegistry()
-    assert reg.resolve("exe01").observe(make_identity(), object()).signals["category"] == "read"
-    peo02 = reg.resolve("peo02").observe(make_identity(), object()).signals
-    assert peo02["category"] == "notify" and peo02["tier"] == "R1"
+def test_lab01_sensor_projects_provider_safe_store_scoped_facts_without_wage_amounts():
+    identity = make_identity(tenant_id="t1", store_id="s1")
+    sensor = CapabilitySensorRegistry(_repo()).resolve("lab01")
+
+    assert sensor is not None
+    observation = sensor.observe(identity, FakeTenantScope("t1"))
+
+    assert observation.signals == {"source": "state:labor_calcs", "row_count": "1"}
+    assert observation.facts[0].data_class == "internal"
+    assert observation.facts[0].citation_ref == "state:labor_calcs:lc1"
+    assert "2500000" not in observation.facts[0].text
 
 
-def test_custom_sensor_mapping_overrides_defaults():
+def test_unmapped_capability_and_custom_mapping():
     class _S:
         def observe(self, identity, scope):
             return Observation(capability="x", summary_ref="custom", signals={})
 
+    assert CapabilitySensorRegistry().resolve("unknown_cap") is None
     reg = CapabilitySensorRegistry(sensors={"x": _S()})
     assert reg.resolve("x").observe(make_identity(), object()).summary_ref == "custom"
-    assert reg.resolve("mon03") is None  # 커스텀 매핑이면 기본 capability 미포함
+    assert reg.resolve("mon03") is None

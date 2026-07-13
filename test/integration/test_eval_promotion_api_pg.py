@@ -3,16 +3,39 @@
 from __future__ import annotations
 
 import base64
+from datetime import UTC, timedelta
 from uuid import uuid4
 
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from psycopg.errors import CheckViolation
+from psycopg.types.json import Jsonb
 from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.phase2_foundations import CanaryPolicy
 from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
 from src.infrastructure.api.main import create_app
+from src.infrastructure.evaluation.curation import PostgresGoldenCaseCurator
+from src.infrastructure.evaluation.golden_jobs import PostgresGoldenEvalJobStore
+from src.infrastructure.evaluation.runtime_eval import PostgresGoldenEvalRunner
+from src.infrastructure.evaluation.shadow_runtime import golden_observation_ref
+from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
+from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+from src.infrastructure.observability.runtime_trace import PostgresTrajectoryStore
+from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.runtime.artifacts import (
+    RuntimeArtifactResolver,
+    parse_runtime_artifact_manifest,
+)
+from src.infrastructure.runtime.canary import (
+    PostgresRuntimeCanaryAllocator,
+    PostgresRuntimeCanaryReconciler,
+    RuntimeVariant,
+    choose_runtime_variant,
+)
 
+from test.builders import make_identity, make_policy
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
 
 pytestmark = pytest.mark.integration
@@ -21,6 +44,41 @@ _OWNER_A = "owner-a"
 _STAFF_A = "staff-a"
 _STALE_A = "stale-a"
 _OWNER_B = "owner-b"
+
+
+def _test_artifact_resolver() -> RuntimeArtifactResolver:
+    artifacts = []
+    for artifact_ref, prefix in (
+        ("known-good-v1", "known"),
+        ("candidate-v1", "candidate"),
+    ):
+        bundle = _bundle(prefix)
+        artifacts.append(
+            {
+                "artifact_ref": artifact_ref,
+                "capability": "mon03",
+                "graph_version": bundle["graphVersion"],
+                "prompt_version": bundle["promptVersion"],
+                "agent_version": bundle["agentVersion"],
+                "model_name": (
+                    "model:candidate" if artifact_ref == "candidate-v1" else "model:test"
+                ),
+                "tool_registry_version": bundle["toolRegistryVersion"],
+                "model_policy_version": bundle["modelPolicyVersion"],
+                "policy_version": bundle["policyVersion"],
+                "okf_commit_sha": bundle["okfCommitSha"],
+                "ruleset_version": bundle["rulesetVersion"],
+            }
+        )
+    return RuntimeArtifactResolver(
+        parse_runtime_artifact_manifest(
+            {
+                "schema_version": 1,
+                "deployment_id": "test-eval-deployment",
+                "artifacts": artifacts,
+            }
+        )
+    )
 
 
 @pytest.fixture
@@ -61,11 +119,24 @@ def client(_seed, app_conn_factory):
         except KeyError as exc:
             raise jwt.InvalidTokenError("unknown test token") from exc
 
+    artifact_resolver = _test_artifact_resolver()
+    trajectory = PostgresTrajectoryStore(app_conn_factory)
+    sensors = CapabilitySensorRegistry(PostgresStateRepository(app_conn_factory))
+    curator = PostgresGoldenCaseCurator(
+        app_conn_factory,
+        sensor_resolver=sensors.resolve,
+        case_registry=PostgresGoldenEvalRunner(app_conn_factory, trajectory),
+        artifact_resolver=artifact_resolver,
+    )
     app = create_app(
         readiness_probe=lambda: [],
         tick_runner=lambda: {},
         product_identity_resolver=resolve,
-        eval_promotion_service=PostgresEvalPromotionService(app_conn_factory),
+        eval_promotion_service=PostgresEvalPromotionService(
+            app_conn_factory,
+            artifact_resolver=artifact_resolver,
+            golden_case_curator=curator,
+        ),
     )
     return TestClient(app)
 
@@ -75,25 +146,36 @@ def _auth(token: str) -> dict[str, str]:
 
 
 def _bundle(prefix: str) -> dict[str, str]:
+    # One immutable image contains one graph/prompt/agent/tool implementation.
+    # A same-image canary may vary the model route, not pretend that uncompiled
+    # implementation versions are available. ``prefix`` is retained because the
+    # API fixtures describe baseline/candidate records with the same helper.
+    del prefix
     return {
-        "graphVersion": f"{prefix}-graph",
-        "promptVersion": f"{prefix}-prompt",
-        "agentVersion": f"{prefix}-agent",
-        "toolRegistryVersion": f"{prefix}-tools",
-        "modelPolicyVersion": f"{prefix}-model-policy",
-        "policyVersion": f"{prefix}-policy",
-        "okfCommitSha": f"{prefix}-okf",
-        "rulesetVersion": f"{prefix}-rules",
+        "graphVersion": "g1",
+        "promptVersion": "p1",
+        "agentVersion": "a1",
+        "toolRegistryVersion": "tr1",
+        "modelPolicyVersion": "mp1",
+        "policyVersion": "pv1",
+        "okfCommitSha": "okf1",
+        "rulesetVersion": "rules1",
     }
 
 
 def _model_payload(version: str, status: str, prefix: str) -> dict[str, object]:
-    return {"capability": "MON-03", "version": version, "status": status, "bundle": _bundle(prefix)}
+    return {
+        "capability": "mon03",
+        "version": version,
+        "modelName": "model:candidate" if version == "candidate-v1" else "model:test",
+        "status": status,
+        "bundle": _bundle(prefix),
+    }
 
 
 def _dataset_payload() -> dict[str, object]:
     return {
-        "capability": "MON-03",
+        "capability": "mon03",
         "tag": "holdout-2026-07",
         "asOf": "2026-07-13T00:00:00Z",
         "snapshotBase64": base64.b64encode(b"redacted-curated-eval-snapshot").decode(),
@@ -126,6 +208,22 @@ def _metrics() -> dict[str, object]:
     }
 
 
+def _stored_metrics(*, successes: int = 50) -> dict[str, object]:
+    return {
+        "adoption_successes": successes,
+        "adoption_total": 50,
+        "approval_successes": 95,
+        "approval_total": 100,
+        "unchanged_successes": 100,
+        "unchanged_total": 100,
+        "rollback_count": 0,
+        "silent_wrong_count": 0,
+        "citation_failure_count": 0,
+        "user_correction_count": 2,
+        "baseline_user_correction_rate": 0.05,
+    }
+
+
 def _promotion_context(bundle: dict[str, str]) -> dict[str, object]:
     return {
         "fromLevel": "L1",
@@ -140,7 +238,7 @@ def _promotion_context(bundle: dict[str, str]) -> dict[str, object]:
             "traceId": "trace:eval-1",
             "eventId": "event:eval-1",
             "idempotencyKey": "promotion:eval-1",
-            "modelName": "model:test",
+            "modelName": "model:candidate",
             **bundle,
         },
         "policySnapshot": {
@@ -158,7 +256,7 @@ def _promotion_context(bundle: dict[str, str]) -> dict[str, object]:
     }
 
 
-def _create_eligible_proposal(client: TestClient) -> tuple[str, str]:
+def _create_eligible_proposal(client: TestClient, pg_admin) -> tuple[str, str]:
     assert (
         client.post(
             "/v1/evals/model-versions",
@@ -173,8 +271,9 @@ def _create_eligible_proposal(client: TestClient) -> tuple[str, str]:
             "/v1/evals/model-versions",
             headers=_auth("owner-a"),
             json={
-                "capability": "MON-03",
+                "capability": "mon03",
                 "version": "candidate-v1",
+                "modelName": "model:candidate",
                 "status": "candidate",
                 "bundle": candidate_bundle,
             },
@@ -183,29 +282,343 @@ def _create_eligible_proposal(client: TestClient) -> tuple[str, str]:
     )
     dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
     assert dataset.status_code == 201
-    run = client.post(
-        "/v1/evals/runs",
-        headers=_auth("owner-a"),
-        json={
-            "datasetId": dataset.json()["item"]["id"],
-            "candidateVersion": "candidate-v1",
-            "evaluatorVersion": "evaluator-v1",
-            "metrics": _metrics(),
-        },
+    eval_run_id = str(uuid4())
+    evidence_ref = f"eval-evidence:{eval_run_id}"
+    pg_admin.execute(
+        "INSERT INTO eval_runs("
+        "id,tenant_id,capability,candidate_version,dataset_id,passed,total,"
+        "lower_bound,verdict,evaluator_version,promotion_metrics,server_generated,"
+        "trajectory_complete,evidence_ref) VALUES "
+        "(%s,%s,'mon03','candidate-v1',%s,50,50,0.928,'go','evaluator-v1',%s,%s,%s,%s)",
+        (
+            eval_run_id,
+            DB_TENANT_A,
+            dataset.json()["item"]["id"],
+            Jsonb(_stored_metrics()),
+            True,
+            True,
+            evidence_ref,
+        ),
     )
-    assert run.status_code == 201
+    pg_admin.execute(
+        "INSERT INTO eval_run_evidence("
+        "id,tenant_id,eval_run_id,dataset_id,candidate_version,grader_version,"
+        "case_count,passed_count,trajectory_digest,evidence_ref) "
+        "VALUES (%s,%s,%s,%s,'candidate-v1','evaluator-v1',50,50,%s,%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            eval_run_id,
+            dataset.json()["item"]["id"],
+            "a" * 64,
+            evidence_ref,
+        ),
+    )
     proposal = client.post(
         "/v1/evals/promotions",
         headers=_auth("owner-a"),
-        json={"evalRunId": run.json()["item"]["id"], **_promotion_context(candidate_bundle)},
+        json={"evalRunId": eval_run_id, **_promotion_context(candidate_bundle)},
     )
     assert proposal.status_code == 201
     assert proposal.json()["status"] == "pending"
     return proposal.json()["item"]["id"], dataset.json()["item"]["id"]
 
 
+def _canary_evidence(
+    pg_admin,
+    *,
+    rollout_percent: int,
+    samples: int,
+    successes: int,
+    errors: int,
+    average_cost_krw: int = 100,
+) -> dict[str, str]:
+    digest = uuid4().hex + uuid4().hex
+    evidence_ref = f"canary-evidence:{digest}"
+    pg_admin.execute(
+        "INSERT INTO runtime_canary_evidence("
+        "id,tenant_id,capability,candidate_version,rollout_percent,"
+        "window_started_at,window_ended_at,samples,successes,errors,average_cost_krw,"
+        "min_samples,min_success_rate,max_error_rate,max_average_cost_krw,"
+        "rollout_step_percent,run_set_digest,evidence_ref) "
+        "VALUES (%s,%s,'mon03','candidate-v1',%s,now()-interval '1 hour',now(),"
+        "%s,%s,%s,%s,30,0.9,0.05,5000,25,%s,%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            rollout_percent,
+            samples,
+            successes,
+            errors,
+            average_cost_krw,
+            digest,
+            evidence_ref,
+        ),
+    )
+    return {"evidenceRef": evidence_ref}
+
+
+def test_model_version_registration_requires_explicit_model_name(client):
+    payload = _model_payload("candidate-no-model", "candidate", "missing-model")
+    payload.pop("modelName")
+    response = client.post("/v1/evals/model-versions", headers=_auth("owner-a"), json=payload)
+    assert response.status_code == 422
+
+
+def test_client_supplied_eligible_metrics_cannot_create_promotion(client, pg_admin):
+    response = client.post(
+        "/v1/evals/runs",
+        headers=_auth("owner-a"),
+        json={
+            "datasetId": str(uuid4()),
+            "candidateVersion": "candidate-v1",
+            "idempotencyKey": "eval:forged",
+            "evaluatorVersion": "attacker-grader",
+            "metrics": _metrics(),
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_model_version_registration_rejects_artifact_not_in_current_deployment(
+    client, pg_admin
+):
+    response = client.post(
+        "/v1/evals/model-versions",
+        headers=_auth("owner-a"),
+        json=_model_payload("candidate-db-only", "candidate", "db-only"),
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "version_unavailable"
+    row = pg_admin.execute(
+        "SELECT count(*) FROM model_versions WHERE version='candidate-db-only'"
+    ).fetchone()
+    assert row["count"] == 0
+
+
+@pytest.mark.security
+def test_golden_eval_request_is_server_owned_idempotent_and_tenant_scoped(
+    client, pg_admin, app_conn_factory
+):
+    assert (
+        client.post(
+            "/v1/evals/model-versions",
+            headers=_auth("owner-a"),
+            json=_model_payload("known-good-v1", "known_good", "known"),
+        ).status_code
+        == 201
+    )
+    assert (
+        client.post(
+            "/v1/evals/model-versions",
+            headers=_auth("owner-a"),
+            json=_model_payload("candidate-v1", "candidate", "candidate"),
+        ).status_code
+        == 201
+    )
+    dataset = client.post(
+        "/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload()
+    )
+    assert dataset.status_code == 201
+    dataset_id = dataset.json()["item"]["id"]
+    case_payload = {
+        "caseKey": "case-1",
+        "storeId": DB_STORE_A,
+        "expectedOutputRef": "output:case-1",
+        "requiredEvents": ["agent.run"],
+    }
+    curated = client.post(
+        f"/v1/evals/datasets/{dataset_id}/cases",
+        headers=_auth("owner-a"),
+        json=case_payload,
+    )
+    forged = client.post(
+        f"/v1/evals/datasets/{dataset_id}/cases",
+        headers=_auth("owner-a"),
+        json=case_payload
+        | {"caseKey": "case-forged", "inputRef": "sha256:attacker", "metrics": {}},
+    )
+    cross_store = client.post(
+        f"/v1/evals/datasets/{dataset_id}/cases",
+        headers=_auth("owner-a"),
+        json=case_payload | {"caseKey": "case-cross-store", "storeId": DB_STORE_B},
+    )
+    cross_tenant = client.post(
+        f"/v1/evals/datasets/{dataset_id}/cases",
+        headers=_auth("owner-b"),
+        json=case_payload | {"caseKey": "case-cross-tenant", "storeId": DB_STORE_B},
+    )
+    assert curated.status_code == 201
+    assert "input_ref" not in curated.json()["item"]
+    assert forged.status_code == 422
+    assert cross_store.status_code == 403
+    assert cross_tenant.status_code == 422
+    sensor = CapabilitySensorRegistry(PostgresStateRepository(app_conn_factory)).resolve("mon03")
+    assert sensor is not None
+    expected_input_ref = golden_observation_ref(
+        sensor.observe(
+            make_identity(tenant_id=DB_TENANT_A, store_id=DB_STORE_A),
+            GucTenantScope(DB_TENANT_A),
+        )
+    )
+    frozen_case = pg_admin.execute(
+        "SELECT c.input_ref,s.store_id::text,s.input_ref_acl "
+        "FROM eval_golden_cases AS c JOIN eval_golden_case_scopes AS s "
+        "ON s.tenant_id=c.tenant_id AND s.golden_case_id=c.id "
+        "WHERE c.tenant_id=%s AND c.dataset_id=%s",
+        (DB_TENANT_A, dataset_id),
+    ).fetchone()
+    assert frozen_case == {
+        "input_ref": expected_input_ref,
+        "store_id": DB_STORE_A,
+        "input_ref_acl": f"store:{DB_STORE_A}:read",
+    }
+    payload = {
+        "datasetId": dataset_id,
+        "candidateVersion": "candidate-v1",
+        "idempotencyKey": "golden-request:1",
+    }
+
+    created = client.post("/v1/evals/runs", headers=_auth("owner-a"), json=payload)
+    replay = client.post("/v1/evals/runs", headers=_auth("owner-a"), json=payload)
+    denied = client.post("/v1/evals/runs", headers=_auth("staff-a"), json=payload)
+    foreign = client.get(
+        f"/v1/evals/runs/{created.json()['item']['job_id']}", headers=_auth("owner-b")
+    )
+
+    assert created.status_code == replay.status_code == 202
+    assert created.json()["item"]["job_id"] == replay.json()["item"]["job_id"]
+    assert created.json()["item"]["evaluator_version"] == "trajectory-grader:v1"
+    assert denied.status_code == 403
+    assert foreign.status_code == 404
+    row = pg_admin.execute(
+        "SELECT status,evaluator_version,request_digest FROM golden_eval_jobs "
+        "WHERE tenant_id=%s",
+        (DB_TENANT_A,),
+    ).fetchone()
+    assert row["status"] == "queued" and row["evaluator_version"] == "trajectory-grader:v1"
+    assert len(row["request_digest"]) == 64
+
+    jobs = PostgresGoldenEvalJobStore(app_conn_factory)
+    claimed = jobs.claim_next(tenant_id=DB_TENANT_A, worker_id="eval-worker")
+    assert claimed is not None and claimed["attempts"] == 1
+    assert jobs.claim_next(tenant_id=DB_TENANT_B, worker_id="foreign-worker") is None
+    assert (
+        jobs.fail(
+            tenant_id=DB_TENANT_A,
+            job_id=str(claimed["job_id"]),
+            worker_id="eval-worker",
+            error_code="provider_error",
+            retryable=True,
+        )
+        == "retrying"
+    )
+    reclaimed = jobs.claim_next(tenant_id=DB_TENANT_A, worker_id="eval-worker-2")
+    assert reclaimed is not None and reclaimed["attempts"] == 2
+    eval_run_id = str(uuid4())
+    with pytest.raises(CheckViolation, match="matching server evidence"):
+        jobs.complete(
+            tenant_id=DB_TENANT_A,
+            job_id=str(reclaimed["job_id"]),
+            worker_id="eval-worker-2",
+            eval_run_id=eval_run_id,
+        )
+    evidence_ref = f"eval-evidence:{eval_run_id}"
+    pg_admin.execute(
+        "INSERT INTO eval_runs("
+        "id,tenant_id,capability,candidate_version,dataset_id,passed,total,lower_bound,"
+        "verdict,evaluator_version,promotion_metrics,server_generated,trajectory_complete,"
+        "evidence_ref) VALUES (%s,%s,'mon03','candidate-v1',%s,1,1,0.2,'no_go',"
+        "'trajectory-grader:v1',%s,true,true,%s)",
+        (
+            eval_run_id,
+            DB_TENANT_A,
+            dataset_id,
+            Jsonb(_stored_metrics(successes=1)),
+            evidence_ref,
+        ),
+    )
+    pg_admin.execute(
+        "INSERT INTO eval_run_evidence("
+        "id,tenant_id,eval_run_id,dataset_id,candidate_version,grader_version,"
+        "case_count,passed_count,trajectory_digest,evidence_ref) VALUES "
+        "(%s,%s,%s,%s,'candidate-v1','trajectory-grader:v1',1,1,%s,%s)",
+        (str(uuid4()), DB_TENANT_A, eval_run_id, dataset_id, "b" * 64, evidence_ref),
+    )
+    jobs.complete(
+        tenant_id=DB_TENANT_A,
+        job_id=str(reclaimed["job_id"]),
+        worker_id="eval-worker-2",
+        eval_run_id=eval_run_id,
+    )
+    completed = jobs.get(tenant_id=DB_TENANT_A, job_id=str(reclaimed["job_id"]))
+    assert completed is not None and completed["status"] == "completed"
+
+
+@pytest.mark.security
+def test_golden_curation_supports_live_canary_and_global_admin_store_scope(
+    client, pg_admin
+):
+    for version, status, prefix in (
+        ("known-good-v1", "known_good", "known"),
+        ("candidate-v1", "candidate", "candidate"),
+    ):
+        response = client.post(
+            "/v1/evals/model-versions",
+            headers=_auth("owner-a"),
+            json=_model_payload(version, status, prefix),
+        )
+        assert response.status_code == 201
+    pg_admin.execute(
+        "UPDATE model_versions SET traffic_percent=95 WHERE tenant_id=%s "
+        "AND capability='mon03' AND version='known-good-v1'",
+        (DB_TENANT_A,),
+    )
+    pg_admin.execute(
+        "UPDATE model_versions SET status='canary',traffic_percent=5 WHERE tenant_id=%s "
+        "AND capability='mon03' AND version='candidate-v1'",
+        (DB_TENANT_A,),
+    )
+    store_a2 = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A2')",
+        (store_a2, DB_TENANT_A),
+    )
+    pg_admin.execute(
+        "UPDATE tenant_memberships SET store_id=NULL WHERE tenant_id=%s AND user_id=%s",
+        (DB_TENANT_A, _OWNER_A),
+    )
+    dataset = client.post(
+        "/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload()
+    )
+    assert dataset.status_code == 201
+    dataset_id = dataset.json()["item"]["id"]
+    payload = {
+        "caseKey": "global-owner-case",
+        "storeId": store_a2,
+        "expectedOutputRef": "output:global-owner",
+        "requiredEvents": ["agent.run"],
+    }
+
+    curated = client.post(
+        f"/v1/evals/datasets/{dataset_id}/cases",
+        headers=_auth("owner-a"),
+        json=payload,
+    )
+    foreign_store = client.post(
+        f"/v1/evals/datasets/{dataset_id}/cases",
+        headers=_auth("owner-a"),
+        json=payload | {"caseKey": "foreign", "storeId": DB_STORE_B},
+    )
+
+    assert curated.status_code == 201
+    assert curated.json()["item"]["store_id"] == store_a2
+    assert foreign_store.status_code == 403
+
+
 def test_eval_promotion_approval_and_canary_rollback_are_durable(client, pg_admin):
-    proposal_id, _ = _create_eligible_proposal(client)
+    proposal_id, _ = _create_eligible_proposal(client, pg_admin)
 
     assert (
         client.post(
@@ -222,15 +635,28 @@ def test_eval_promotion_approval_and_canary_rollback_are_durable(client, pg_admi
     )
     assert approved.status_code == 200
     assert approved.json()["status"] == "approved"
+    approved_traffic = {
+        row["version"]: (row["status"], row["traffic_percent"])
+        for row in pg_admin.execute(
+            "SELECT version,status,traffic_percent FROM model_versions "
+            "WHERE tenant_id=%s AND capability='mon03'",
+            (DB_TENANT_A,),
+        )
+    }
+    assert approved_traffic == {
+        "candidate-v1": ("canary", 5),
+        "known-good-v1": ("known_good", 95),
+    }
     assert (
         pg_admin.execute(
-            "SELECT level FROM autonomy_state WHERE tenant_id=%s AND capability='MON-03'",
+            "SELECT count(*) AS count FROM autonomy_state "
+            "WHERE tenant_id=%s AND capability='mon03'",
             (DB_TENANT_A,),
-        ).fetchone()["level"]
-        == 2
+        ).fetchone()["count"]
+        == 0
     )
 
-    hold = client.post(
+    forged = client.post(
         f"/v1/evals/promotions/{proposal_id}/canary",
         headers=_auth("owner-a"),
         json={
@@ -244,40 +670,61 @@ def test_eval_promotion_approval_and_canary_rollback_are_durable(client, pg_admi
             },
         },
     )
+    assert forged.status_code == 422
+
+    hold_evidence = _canary_evidence(
+        pg_admin,
+        rollout_percent=5,
+        samples=10,
+        successes=10,
+        errors=0,
+    )
+    hold = client.post(
+        f"/v1/evals/promotions/{proposal_id}/canary",
+        headers=_auth("owner-a"),
+        json=hold_evidence,
+    )
     assert hold.status_code == 200
     assert hold.json()["status"] == "hold"
+    replayed_hold = client.post(
+        f"/v1/evals/promotions/{proposal_id}/canary",
+        headers=_auth("owner-a"),
+        json=hold_evidence,
+    )
+    assert replayed_hold.status_code == 409
 
+    promote_evidence = _canary_evidence(
+        pg_admin,
+        rollout_percent=5,
+        samples=100,
+        successes=98,
+        errors=1,
+    )
     promoted = client.post(
         f"/v1/evals/promotions/{proposal_id}/canary",
         headers=_auth("owner-a"),
-        json={
-            "metrics": {"samples": 100, "successes": 98, "errors": 1, "averageCostKrw": 100},
-            "policy": {
-                "minSamples": 30,
-                "minSuccessRate": 0.9,
-                "maxErrorRate": 0.05,
-                "maxAverageCostKrw": 5000,
-                "rolloutStepPercent": 25,
-            },
-        },
+        json=promote_evidence,
     )
     assert promoted.status_code == 200
     assert promoted.json()["status"] == "promote"
-    assert promoted.json()["rollout_percent"] == 25
+    assert promoted.json()["rollout_percent"] == 30
+    stale_replay = client.post(
+        f"/v1/evals/promotions/{proposal_id}/canary",
+        headers=_auth("owner-a"),
+        json=promote_evidence,
+    )
+    assert stale_replay.status_code == 422
 
     rolled_back = client.post(
         f"/v1/evals/promotions/{proposal_id}/canary",
         headers=_auth("owner-a"),
-        json={
-            "metrics": {"samples": 100, "successes": 70, "errors": 20, "averageCostKrw": 100},
-            "policy": {
-                "minSamples": 30,
-                "minSuccessRate": 0.9,
-                "maxErrorRate": 0.05,
-                "maxAverageCostKrw": 5000,
-                "rolloutStepPercent": 25,
-            },
-        },
+        json=_canary_evidence(
+            pg_admin,
+            rollout_percent=30,
+            samples=100,
+            successes=70,
+            errors=20,
+        ),
     )
     assert rolled_back.status_code == 200
     assert rolled_back.json()["status"] == "rollback"
@@ -285,7 +732,7 @@ def test_eval_promotion_approval_and_canary_rollback_are_durable(client, pg_admi
         row["version"]: (row["status"], row["traffic_percent"])
         for row in pg_admin.execute(
             "SELECT version, status, traffic_percent FROM model_versions "
-            "WHERE tenant_id=%s AND capability='MON-03'",
+            "WHERE tenant_id=%s AND capability='mon03'",
             (DB_TENANT_A,),
         )
     }
@@ -295,7 +742,7 @@ def test_eval_promotion_approval_and_canary_rollback_are_durable(client, pg_admi
     }
     assert (
         pg_admin.execute(
-            "SELECT level FROM autonomy_state WHERE tenant_id=%s AND capability='MON-03'",
+            "SELECT level FROM autonomy_state WHERE tenant_id=%s AND capability='mon03'",
             (DB_TENANT_A,),
         ).fetchone()["level"]
         == 1
@@ -309,6 +756,227 @@ def test_eval_promotion_approval_and_canary_rollback_are_durable(client, pg_admi
     ]
     assert decisions.count("approved") == 2
     assert decisions.count("rollback") == 1
+
+
+def test_system_reconciler_consumes_fixed_stage_window_and_closes_full_rollout(
+    client, pg_admin, app_conn_factory
+):
+    proposal_id, _ = _create_eligible_proposal(client, pg_admin)
+    approved = client.post(
+        f"/v1/evals/promotions/{proposal_id}/decision",
+        headers=_auth("owner-a"),
+        json={"decision": "approve", "reason": "server eval passed"},
+    )
+    assert approved.status_code == 200
+
+    baseline = RuntimeVariant(
+        variant_ref="known-good-v1",
+        graph_version="known-graph",
+        prompt_version="known-prompt",
+        agent_version="known-agent",
+        model_name="model:test",
+        tool_registry_version="known-tools",
+        model_policy_version="known-model-policy",
+        policy_version="known-policy",
+        okf_commit_sha="known-okf",
+        ruleset_version="known-rules",
+    )
+    candidate = RuntimeVariant(
+        variant_ref="candidate-v1",
+        graph_version="candidate-graph",
+        prompt_version="candidate-prompt",
+        agent_version="candidate-agent",
+        model_name="model:test",
+        tool_registry_version="candidate-tools",
+        model_policy_version="candidate-model-policy",
+        policy_version="candidate-policy",
+        okf_commit_sha="candidate-okf",
+        ruleset_version="candidate-rules",
+    )
+    identity = None
+    for _ in range(1_000):
+        run_id = str(uuid4())
+        routed = choose_runtime_variant(
+            tenant_id=DB_TENANT_A,
+            run_id=run_id,
+            capability="mon03",
+            baseline=baseline,
+            candidate=candidate,
+            rollout_percent=5,
+            salt_version="test-canary-v1",
+        )
+        if routed.assignment == "candidate":
+            identity = make_identity(
+                tenant_id=DB_TENANT_A,
+                store_id=DB_STORE_A,
+                actor_id="owner-a",
+                actor_role="owner",
+                session_id=f"session:{run_id}",
+                thread_id=f"thread:{run_id}",
+                run_id=run_id,
+                trace_id=f"trace:{run_id}",
+                event_id=f"event:{run_id}",
+                idempotency_key=f"idem:{run_id}",
+                graph_version=candidate.graph_version,
+                prompt_version=candidate.prompt_version,
+                agent_version=candidate.agent_version,
+                model_name=candidate.model_name,
+                tool_registry_version=candidate.tool_registry_version,
+                model_policy_version=candidate.model_policy_version,
+                policy_version=candidate.policy_version,
+                okf_commit_sha=candidate.okf_commit_sha,
+                ruleset_version=candidate.ruleset_version,
+            )
+            break
+    assert identity is not None
+    policy_snapshot = make_policy(
+        tenant_id=DB_TENANT_A,
+        policy_version=candidate.policy_version,
+        tool_registry_version=candidate.tool_registry_version,
+        model_policy_version=candidate.model_policy_version,
+        allowed_models=(candidate.model_name,),
+    )
+    scope = GucTenantScope(DB_TENANT_A)
+    PostgresRunStateStore(app_conn_factory).create(
+        identity,
+        policy_snapshot,
+        scope,
+        capability="mon03",
+    )
+    PostgresRuntimeCanaryAllocator(app_conn_factory).freeze(
+        identity,
+        capability="mon03",
+        baseline=baseline,
+        candidate=candidate,
+        rollout_percent=5,
+        salt_version="test-canary-v1",
+    )
+    baseline_ref = "model-version:known-good-v1"
+    pg_admin.execute(
+        "INSERT INTO agent_trace_baselines("
+        "id,tenant_id,capability,baseline_ref,revision,required_events_by_path) "
+        "VALUES (%s,%s,'mon03',%s,1,%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            baseline_ref,
+            Jsonb({"sync_success": ["trace.persist"]}),
+        ),
+    )
+    pg_admin.execute(
+        "INSERT INTO agent_trajectory_events("
+        "id,tenant_id,run_id,trace_id,session_id,capability,event_seq,event_name,"
+        "span_id,parent_span_id,occurred_at,graph_version,prompt_version,agent_version,"
+        "model_name,tool_registry_version,model_policy_version,policy_version,"
+        "policy_snapshot_hash,redaction_policy_ref,trace_policy_ref,data_class,"
+        "retention_class,payload_ref,payload_ref_acl,cost_ref,eval_ref,baseline_ref) "
+        "VALUES (%s,%s,%s,%s,%s,'mon03',1,'trace.persist',%s,NULL,now(),"
+        "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'internal','standard',NULL,NULL,NULL,NULL,%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            identity.run_id,
+            identity.trace_id,
+            identity.session_id,
+            f"span:{identity.run_id}",
+            candidate.graph_version,
+            candidate.prompt_version,
+            candidate.agent_version,
+            candidate.model_name,
+            candidate.tool_registry_version,
+            candidate.model_policy_version,
+            candidate.policy_version,
+            policy_snapshot.snapshot_hash,
+            policy_snapshot.redaction_policy_ref,
+            policy_snapshot.trace_policy_ref,
+            baseline_ref,
+        ),
+    )
+    pg_admin.execute(
+        "UPDATE graph_runs SET status='completed' WHERE tenant_id=%s AND run_id=%s",
+        (DB_TENANT_A, identity.run_id),
+    )
+    decided_at = pg_admin.execute(
+        "SELECT decided_at FROM promotion_proposals WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, proposal_id),
+    ).fetchone()["decided_at"]
+    service = PostgresEvalPromotionService(
+        app_conn_factory, artifact_resolver=_test_artifact_resolver()
+    )
+    not_yet_due = PostgresRuntimeCanaryReconciler(
+        app_conn_factory,
+        evaluate_canary=service.evaluate_canary_system,
+        policy=CanaryPolicy(1, 0.90, 0.05, 5_000, 95),
+        window_size=timedelta(hours=1),
+        clock=lambda: decided_at.astimezone(UTC) + timedelta(minutes=59),
+    )
+    assert not_yet_due.reconcile_tenant(DB_TENANT_A) == ()
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) AS count FROM runtime_canary_evidence "
+            "WHERE tenant_id=%s AND candidate_version='candidate-v1'",
+            (DB_TENANT_A,),
+        ).fetchone()["count"]
+        == 0
+    )
+    reconciler = PostgresRuntimeCanaryReconciler(
+        app_conn_factory,
+        evaluate_canary=service.evaluate_canary_system,
+        policy=CanaryPolicy(1, 0.90, 0.05, 5_000, 95),
+        window_size=timedelta(hours=1),
+        clock=lambda: decided_at.astimezone(UTC) + timedelta(hours=2),
+    )
+
+    result = reconciler.reconcile_tenant(DB_TENANT_A)
+    assert len(result) == 1
+    assert (result[0].action, result[0].rollout_percent) == ("promote", 100)
+    assert reconciler.reconcile_tenant(DB_TENANT_A) == ()
+    versions = {
+        row["version"]: (row["status"], row["traffic_percent"])
+        for row in pg_admin.execute(
+            "SELECT version,status,traffic_percent FROM model_versions "
+            "WHERE tenant_id=%s AND capability='mon03'",
+            (DB_TENANT_A,),
+        )
+    }
+    assert versions == {
+        "candidate-v1": ("known_good", 100),
+        "known-good-v1": ("rolled_back", 0),
+    }
+    assert (
+        pg_admin.execute(
+            "SELECT level FROM autonomy_state WHERE tenant_id=%s AND capability='mon03'",
+            (DB_TENANT_A,),
+        ).fetchone()["level"]
+        == 2
+    )
+    consumption = pg_admin.execute(
+        "SELECT action,actor_id,rollout_before,rollout_after "
+        "FROM runtime_canary_evidence_consumptions WHERE tenant_id=%s",
+        (DB_TENANT_A,),
+    ).fetchone()
+    assert consumption == {
+        "action": "promote",
+        "actor_id": "system:runtime-canary",
+        "rollout_before": 5,
+        "rollout_after": 100,
+    }
+    with app_conn_factory() as conn, conn.transaction():
+        GucTenantScope(DB_TENANT_B).apply(conn)
+        assert (
+            conn.execute("SELECT evidence_ref FROM runtime_canary_evidence_consumptions").fetchall()
+            == []
+        )
+    next_run = PostgresRuntimeCanaryAllocator(app_conn_factory).plan_from_registry(
+        tenant_id=DB_TENANT_A,
+        run_id=str(uuid4()),
+        capability="mon03",
+        salt_version="next-generation-v1",
+    )
+    assert (next_run.assignment, next_run.selected.variant_ref) == (
+        "baseline",
+        "candidate-v1",
+    )
 
 
 def test_eval_dataset_gate_lifecycle_and_tenant_rls(client, app_conn_factory):
@@ -359,7 +1027,7 @@ def test_eval_dataset_gate_lifecycle_and_tenant_rls(client, app_conn_factory):
     assert tombstoned.json()["item"]["tombstoned_at"] is not None
 
 
-def test_below_threshold_eval_never_creates_a_pending_promotion(client, pg_admin):
+def test_server_below_threshold_eval_never_creates_a_pending_promotion(client, pg_admin):
     assert (
         client.post(
             "/v1/evals/model-versions",
@@ -374,8 +1042,9 @@ def test_below_threshold_eval_never_creates_a_pending_promotion(client, pg_admin
             "/v1/evals/model-versions",
             headers=_auth("owner-a"),
             json={
-                "capability": "MON-03",
+                "capability": "mon03",
                 "version": "candidate-v1",
+                "modelName": "model:candidate",
                 "status": "candidate",
                 "bundle": candidate_bundle,
             },
@@ -383,22 +1052,23 @@ def test_below_threshold_eval_never_creates_a_pending_promotion(client, pg_admin
         == 201
     )
     dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
-    weak_metrics = _metrics() | {"adoptionSuccesses": 40}
-    run = client.post(
-        "/v1/evals/runs",
-        headers=_auth("owner-a"),
-        json={
-            "datasetId": dataset.json()["item"]["id"],
-            "candidateVersion": "candidate-v1",
-            "evaluatorVersion": "evaluator-v1",
-            "metrics": weak_metrics,
-        },
+    eval_run_id = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO eval_runs("
+        "id,tenant_id,capability,candidate_version,dataset_id,passed,total,"
+        "lower_bound,verdict,evaluator_version,promotion_metrics) VALUES "
+        "(%s,%s,'mon03','candidate-v1',%s,40,50,0.67,'no_go','evaluator-v1',%s)",
+        (
+            eval_run_id,
+            DB_TENANT_A,
+            dataset.json()["item"]["id"],
+            Jsonb(_stored_metrics(successes=40)),
+        ),
     )
-    assert run.status_code == 201
     proposal = client.post(
         "/v1/evals/promotions",
         headers=_auth("owner-a"),
-        json={"evalRunId": run.json()["item"]["id"], **_promotion_context(candidate_bundle)},
+        json={"evalRunId": eval_run_id, **_promotion_context(candidate_bundle)},
     )
     assert proposal.status_code == 200
     assert proposal.json()["status"] == "not_eligible"
@@ -410,10 +1080,10 @@ def test_below_threshold_eval_never_creates_a_pending_promotion(client, pg_admin
 
 
 def test_approval_fails_closed_when_pinned_candidate_is_unavailable(client, pg_admin):
-    proposal_id, _ = _create_eligible_proposal(client)
+    proposal_id, _ = _create_eligible_proposal(client, pg_admin)
     pg_admin.execute(
         "UPDATE model_versions SET status='rolled_back' "
-        "WHERE tenant_id=%s AND capability='MON-03' AND version='candidate-v1'",
+        "WHERE tenant_id=%s AND capability='mon03' AND version='candidate-v1'",
         (DB_TENANT_A,),
     )
     unavailable = client.post(
@@ -426,11 +1096,47 @@ def test_approval_fails_closed_when_pinned_candidate_is_unavailable(client, pg_a
     assert (
         pg_admin.execute(
             "SELECT count(*) AS count FROM autonomy_state "
-            "WHERE tenant_id=%s AND capability='MON-03'",
+            "WHERE tenant_id=%s AND capability='mon03'",
             (DB_TENANT_A,),
         ).fetchone()["count"]
         == 0
     )
+
+
+def test_database_status_cannot_promote_bundle_absent_from_deployment_manifest(
+    client, pg_admin
+):
+    proposal_id, _ = _create_eligible_proposal(client, pg_admin)
+    pg_admin.execute(
+        "UPDATE model_versions SET version_bundle="
+        "jsonb_set(version_bundle,'{graph_version}',to_jsonb('rogue-graph'::text)) "
+        "WHERE tenant_id=%s AND capability='mon03' AND version='candidate-v1'",
+        (DB_TENANT_A,),
+    )
+    pg_admin.execute(
+        "UPDATE promotion_proposals SET candidate_bundle="
+        "jsonb_set(candidate_bundle,'{graph_version}',to_jsonb('rogue-graph'::text)) "
+        "WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, proposal_id),
+    )
+
+    response = client.post(
+        f"/v1/evals/promotions/{proposal_id}/decision",
+        headers=_auth("owner-a"),
+        json={"decision": "approve", "reason": "DB status is not an artifact"},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "version_unavailable"
+    rows = pg_admin.execute(
+        "SELECT status,traffic_percent FROM model_versions WHERE tenant_id=%s "
+        "AND capability='mon03' ORDER BY version",
+        (DB_TENANT_A,),
+    ).fetchall()
+    assert rows == [
+        {"status": "candidate", "traffic_percent": 0},
+        {"status": "known_good", "traffic_percent": 100},
+    ]
     assert (
         pg_admin.execute(
             "SELECT count(*) AS count FROM promotion_decisions WHERE tenant_id=%s",

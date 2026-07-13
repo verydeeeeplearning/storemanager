@@ -12,6 +12,7 @@ capability(PLAN_03~05)·infrastructure가 의존할 **단일 표면**. 구체 �
 포트를 바꾸면 세 곳을 같은 PR에서 갱신한다. PLAN_33(EDD×Loop) 합성 계약도 동일.
 동작(threshold·enforcement·sink 호출)은 ports.py가 소유하지 않는다 — PLAN_11/27/29 참조.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -105,8 +106,8 @@ class TerminationReason(StrEnum):
     VERSION_UNAVAILABLE = "version_unavailable"
     # PLAN_33 (EDD×Loop) L1 정지 3중 중 무진전/오실레이션 축. 값(vocabulary)만 여기 소유 —
     # 감지 임계·배선은 PLAN_27(정지 강제)·budget.py/progress.py가 소유한다.
-    NO_PROGRESS = "no_progress"   # checker가 N스텝 연속 진전 없음 판정(maker≠checker)
-    STALLED = "stalled"           # 동일 state/action 반복(oscillation) 감지
+    NO_PROGRESS = "no_progress"  # checker가 N스텝 연속 진전 없음 판정(maker≠checker)
+    STALLED = "stalled"  # 동일 state/action 반복(oscillation) 감지
 
 
 @dataclass(frozen=True)
@@ -154,6 +155,7 @@ class RetryPolicy:
     (tool_error=ValueError/ToolDenied)·policy_denied·budget_exhausted·version_unavailable는
     제외 — 버그를 재시도로 은폐하지 않기 위함.
     """
+
     max_retries: int = 0
     backoff_ms: int = 0
     backoff_multiplier: float = 2.0
@@ -167,6 +169,7 @@ class TimeoutPolicy:
     wall_clock는 worst-case hard cap, idle는 무진행/스트리밍 hang 감지,
     hitl_approval은 사람 승인 대기 후 worker 슬롯 반납/sweeper 기준.
     """
+
     wall_clock_timeout_ms: int = 0
     per_tool_timeout_ms: int = 0
     idle_timeout_ms: int = 0
@@ -213,6 +216,11 @@ class PolicySnapshot:
     budget_caps: Mapping[str, int] = field(default_factory=dict)
     trace_retention_policy: Mapping[str, str] = field(default_factory=dict)
     provider_allowlist: tuple[str, ...] = ()
+    # Text generation remains pinned by RuntimeIdentity.model_name. Retrieval
+    # embeddings use this separately frozen route so one run can use NVIDIA text
+    # generation and a policy-approved embedding provider without changing identity.
+    embedding_provider: str | None = None
+    embedding_model: str | None = None
 
 
 @dataclass(frozen=True)
@@ -222,6 +230,7 @@ class PolicySnapshotRef:
     async/model/tool/eval carrier가 원 run의 frozen policy/version set으로 replay 가능하게
     동행시키는 참조. 무거운 PolicySnapshot 대신 hash + 버전 핀만 운반한다.
     """
+
     tenant_id: str
     snapshot_hash: str
     policy_version: str
@@ -247,7 +256,55 @@ class PrivacyDecision:
     legal_basis: str
     consent_refs: tuple[str, ...]
     policy_version: str
+    data_classification_row_id: str
+    data_classification_policy_ref: str
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class AgentDecision:
+    """Validated model decision; execution authority remains server-side.
+
+    The model may choose no action or request one named tool with arguments and
+    evidence.  Category, risk, schema, approval and quota are intentionally absent:
+    ToolPolicyGateway derives those from the canonical server registry.
+    """
+
+    action: Literal["NO_ACTION", "USE_TOOL"]
+    tool_name: str | None
+    arguments: Mapping[str, Any]
+    evidence_refs: tuple[str, ...]
+    reason: str
+
+
+@dataclass(frozen=True)
+class ContextFact:
+    """A sensor fact considered for provider-safe context projection."""
+
+    fact_ref: str
+    text: str
+    citation_ref: str
+    data_class: Literal["public", "internal", "confidential", "restricted"]
+    trust_level: Literal["trusted", "reviewed", "untrusted", "blocked"]
+    contains_pii: bool = False
+
+
+@dataclass(frozen=True)
+class AgentContextProjection:
+    """Deterministic, auditable subset of context admitted to a model call."""
+
+    capability: str
+    summary_ref: str
+    facts: tuple[ContextFact, ...]
+    citation_refs: tuple[str, ...]
+    candidate_tools: tuple[Mapping[str, Any], ...]
+    selected_refs: tuple[str, ...]
+    dropped_refs: tuple[str, ...]
+    blocked_count: int
+    estimated_input_tokens: int
+    estimator_version: str
+    soft_memory_refs: tuple[str, ...] = ()
+    soft_memory_context: str = ""
 
 
 @dataclass(frozen=True)
@@ -279,12 +336,21 @@ class ModelRequest:
     payload_refs: tuple[str, ...] = ()
     privacy_decision: PrivacyDecision | None = None
     raw_payload: Mapping[str, Any] = field(default_factory=dict)
+    output_schema_ref: str | None = None
+    context_projection: AgentContextProjection | None = None
     # PLAN_31 §8.2 [T4-F8]: 프롬프트 캐시 프로파일. Phase 2 활용, 기본 none(현행 동작).
     cache_profile: Literal["full", "prefix_only", "none"] = "none"
     temperature: float | None = None
     top_p: float | None = None
     seed: int | None = None
     replay_semantics: Literal["semantic", "byte_deterministic"] = "semantic"
+    # Selects which model pin owns this request. "identity" is the frozen text
+    # model; "embedding" is PolicySnapshot.embedding_{provider,model}.
+    model_route: Literal["identity", "embedding"] = "identity"
+    # Ephemeral execution claim. These fields authorize this one model call;
+    # they are not part of the frozen login-derived RuntimeIdentity snapshot.
+    lease_owner: str | None = None
+    run_version: int | None = None
 
 
 class ModelDecision(StrEnum):
@@ -298,6 +364,7 @@ class ModelUsage(TypedDict):
 
     기존 ModelResult.usage의 dict[str, Any] placeholder를 대체한다.
     """
+
     input_tokens: int
     output_tokens: int
     model_name: str
@@ -320,8 +387,30 @@ class ModelResult:
     request_id: str
     decision: ModelDecision
     output_ref: str | None
+    structured_output: AgentDecision | None = None
     usage: ModelUsage = field(default_factory=_empty_model_usage)
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """Canonical server-owned binding for one executable tool."""
+
+    name: str
+    category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"]
+    action_risk_tier: ActionRiskTier
+    args_schema_ref: str
+    input_schema_hash: str
+    sanitizer_policy_ref: str
+    allowed_capabilities: tuple[str, ...] = ()
+    arguments_schema: Mapping[str, Any] = field(default_factory=dict)
+
+
+@runtime_checkable
+class ToolRegistryPort(Protocol):
+    """Resolve model-selected names to immutable server authority."""
+
+    def resolve(self, tool_name: str, capability: str) -> ToolSpec | None: ...
 
 
 @dataclass(frozen=True)
@@ -347,6 +436,7 @@ class ToolCallEnvelope:
     input_schema_hash: str | None = None
     input_payload_ref: str | None = None
     requested_at: str | None = None
+    evidence_refs: tuple[str, ...] = ()
 
 
 class ToolDecisionKind(StrEnum):
@@ -377,11 +467,25 @@ class ToolDecision:
 
 
 @dataclass(frozen=True)
+class PreparedToolCall:
+    """Sanitized, canonical tool authority produced before persistence/execution."""
+
+    call: ToolCallEnvelope
+    decision: ToolDecision
+    arguments: Mapping[str, Any]
+    canonical_bytes: bytes
+    payload_hash: str
+
+
+@dataclass(frozen=True)
 class ToolResult:
     tool_call_id: str
     success: bool
     payload_ref: str | None = None
     error: str | None = None
+    # Sanitized, schema-pinned data only. Raw remote output stays quarantined by ref.
+    trusted_projection: Mapping[str, Any] | None = None
+    provenance_refs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -422,6 +526,7 @@ class RunTransition:
     전이는 DB compare-and-set으로만 수행한다(expected_version/expected_status).
     terminal state는 immutable, worker-owned 전이는 lease_owner를 보유한다.
     """
+
     run_id: str
     expected_version: int
     expected_status: str
@@ -441,6 +546,9 @@ class RuntimeState:
     status: str
     identity: RuntimeIdentity
     control: RuntimeControlKnobs
+    # Full run-creation snapshot. None is representable only so a legacy state can fail
+    # explicitly at the runtime boundary instead of fabricating current policy versions.
+    policy: PolicySnapshot | None = None
     termination_reason: TerminationReason | None = None
     # 이 run이 속한 capability(F-D-2) — durable 행에서 적재. default로 기존 생성처 무파손.
     capability: str = ""
@@ -453,6 +561,7 @@ class SubagentRuntimeManifest:
     leaf subagent는 기본 max R1, write tool은 명시 entry + 부모 승인 정책 필요.
     VFS는 terminal 시 삭제/아카이빙되고, OKF/State 영속은 propose→approval로만.
     """
+
     subagent_id: str
     parent_run_id: str
     parent_step_id: str
@@ -470,15 +579,16 @@ class SubagentRuntimeManifest:
     # inline=동기 호출(현재). async=fire-and-steer(Phase 2 후보, 착수 시 fail-closed). [T3-F3]
     execution_mode: Literal["inline", "async"] = "inline"
     # VFS terminal 처리 방침을 manifest 수준에서 강제 [T4-F6]
-    retention_policy: Literal[
-        "delete_on_terminal", "archive_30d", "archive_policy_ref"
-    ] = "delete_on_terminal"
+    retention_policy: Literal["delete_on_terminal", "archive_30d", "archive_policy_ref"] = (
+        "delete_on_terminal"
+    )
 
 
 @dataclass(frozen=True)
 class BudgetLedger:
     """부모 run의 budget 원장 — frozen(불변). child subagent의 debit는 새 ledger를 반환한다
     (PLAN_27 §5 Task 7 Step 3 · PLAN_38 domain-3: in-place 변형 제거로 동시 lost-update 차단)."""
+
     run_id: str
     max_turns: int
     step_budget: int
@@ -490,6 +600,7 @@ class BudgetLedger:
 @dataclass(frozen=True)
 class FailureEnvelope:
     """노드/subagent 실패의 구조화 rollup (PLAN_27 §5 Task 7 Step 3)."""
+
     failure_class: Literal[
         "provider_error",
         "tool_error",
@@ -513,6 +624,7 @@ class ObservabilityEnvelope:
     이 봉투로 표현 가능해야 한다(LangSmith/OTel span 명명·속성·retention).
     proposed `policy_event_ref`[T9-F7]는 미확정이므로 포함하지 않는다.
     """
+
     trace_id: str
     span_id: str
     parent_span_id: str | None
@@ -556,6 +668,7 @@ class ObservabilityEnvelope:
 @dataclass(frozen=True)
 class EvaluatorVersion:
     """평가자 버전 (PLAN_11 §133)."""
+
     version_id: str
     rubric_ref: str
     judge_type: str
@@ -571,7 +684,8 @@ class HoldoutDatasetRef:
     tenant 필터: filter='exists(metadata,"tenant_id")' (v0.1.83+). 호출 배선은 PLAN_29/PLAN_11.
     필드명 sha_ref는 계약 호환성 위해 유지(rename은 별도 동기화 PR).
     """
-    sha_ref: str       # LangSmith dataset tag 또는 as_of timestamp (content-SHA 아님)
+
+    sha_ref: str  # LangSmith dataset tag 또는 as_of timestamp (content-SHA 아님)
     capability: str
     tenant_scope: str
 
@@ -579,6 +693,7 @@ class HoldoutDatasetRef:
 @dataclass(frozen=True)
 class JudgeCalibrationReport:
     """LLM-judge 캘리브레이션 (PLAN_11 §135·§127). threshold 초과 → annotation queue."""
+
     calibration_set_ref: str
     judge_disagreement_threshold: float
     annotation_queue_routing: str
@@ -587,6 +702,7 @@ class JudgeCalibrationReport:
 @dataclass(frozen=True)
 class EvalBacktestRun:
     """배포 전 백테스트 실행 (PLAN_11 §132). evaluator_version은 EvaluatorVersion 참조."""
+
     run_id: str
     baseline_window: str
     evaluator_version: str
@@ -595,6 +711,7 @@ class EvalBacktestRun:
 @dataclass(frozen=True)
 class PromotionProposal:
     """자율성 승급 제안 (PLAN_11 §136). 원 run의 identity/policy를 freeze로 carry(replay)."""
+
     identity: RuntimeIdentity
     policy_snapshot_ref: PolicySnapshotRef
     proposed_tier: str
@@ -603,6 +720,7 @@ class PromotionProposal:
 @dataclass(frozen=True)
 class EvalRubricRegistry:
     """eval 계약 묶음 레지스트리 (PLAN_28 §2). capability별 4종 참조 바인딩."""
+
     capability: str
     evaluator_version_ref: str
     holdout_dataset_ref: str
@@ -616,16 +734,18 @@ class EvalRubricRegistry:
 # PLAN_27, sink 운영(create_feedback/Run Rule)은 PLAN_29가 소유. 상세: PLAN_33 §4 / 반영맵 §4.1.
 class GateType(StrEnum):
     """평가 게이트 분류 (PLAN_33). 모든 EDD 게이트가 결정론적이지 않다."""
-    CODE = "code"            # 결정론. 스키마/타입/단위테스트. L0/L1 필수.
+
+    CODE = "code"  # 결정론. 스키마/타입/단위테스트. L0/L1 필수.
     LLM_JUDGE = "llm_judge"  # 확률론. 카테고리별 go/no_go + reason. 단독 사용 가능. L1품질/L2/L3.
-    HITL = "hitl"            # 인간. 최소화 대상 — 비가역·고위험 side-effect에만.
+    HITL = "hitl"  # 인간. 최소화 대상 — 비가역·고위험 side-effect에만.
 
 
 class EnforcementMode(StrEnum):
     """게이트 강제 모드 (PLAN_33). 자율도∝결정론 — 안쪽일수록 DETERMINISTIC_BLOCK 의무."""
+
     DETERMINISTIC_BLOCK = "deterministic_block"  # 위반 시 코드가 차단(side-effect 0). L0/L1 필수.
-    ADVISORY_ALERT = "advisory_alert"            # judge no_go 누적/online eval alert. L2/L3.
-    HITL_APPROVAL = "hitl_approval"              # 사람 승인 게이트. 비가역·고위험만.
+    ADVISORY_ALERT = "advisory_alert"  # judge no_go 누적/online eval alert. L2/L3.
+    HITL_APPROVAL = "hitl_approval"  # 사람 승인 게이트. 비가역·고위험만.
 
 
 @dataclass(frozen=True)
@@ -638,11 +758,12 @@ class JudgeVerdict:
     feedback_source=typed AutoEval 객체(scalar 아님). 운영 배선은 PLAN_29.
     disagreement_threshold/calibration은 JudgeCalibrationReport+PLAN_11 소유.
     """
+
     verdict: Literal["go", "no_go"]
-    category: str          # feedback_key (카테고리당 1 judge)
-    reason: str            # judge 분석 사유 → LangSmith comment 누적
+    category: str  # feedback_key (카테고리당 1 judge)
+    reason: str  # judge 분석 사유 → LangSmith comment 누적
     evaluator_version: str  # EvaluatorVersion.version_id 참조(재현성)
-    run_id: str            # ObservabilityEnvelope 결박(sink join, NOT NULL)
+    run_id: str  # ObservabilityEnvelope 결박(sink join, NOT NULL)
     trace_id: str
 
 
@@ -656,14 +777,15 @@ class FeedbackFlywheelEntry:
     correction_ref != None이면 golden seed(create_feedback(correction=)·
     Run Rule add_to_dataset_prefer_correction). 승급 임계·동작은 PLAN_11(golden flywheel).
     """
+
     source_run_id: str
-    target_dataset_ref: str       # HoldoutDatasetRef.sha_ref(=as_of/tag) 대상
+    target_dataset_ref: str  # HoldoutDatasetRef.sha_ref(=as_of/tag) 대상
     inputs_ref: str
     outputs_ref: str
-    correction_ref: str | None    # 사람 교정값(golden seed). None이면 라벨 후보만
-    sme_approved: bool            # 3단계 게이트 ① SME 승인
-    redaction_applied: bool       # 3단계 게이트 ② redaction/anonymization 완료
-    assertion_eval_passed: bool   # 3단계 게이트 ③ assertion-based 사전 검증
+    correction_ref: str | None  # 사람 교정값(golden seed). None이면 라벨 후보만
+    sme_approved: bool  # 3단계 게이트 ① SME 승인
+    redaction_applied: bool  # 3단계 게이트 ② redaction/anonymization 완료
+    assertion_eval_passed: bool  # 3단계 게이트 ③ assertion-based 사전 검증
     promotion_status: Literal["candidate", "promoted", "rejected"]
 
 
@@ -673,10 +795,11 @@ EvalLoopLevel = Literal["L0_step", "L1_run", "L2_release", "L3_production"]
 @dataclass(frozen=True)
 class EvalLayerSpec:
     """한 평가 층(L0~L3)의 게이트 배치 (PLAN_33)."""
+
     level: EvalLoopLevel
     gate_type: GateType
     enforcement: EnforcementMode
-    blocking: bool                          # CI/런타임 진행 차단 여부 (L2 regression=True)
+    blocking: bool  # CI/런타임 진행 차단 여부 (L2 regression=True)
     judge_categories: tuple[str, ...] = ()  # LLM_JUDGE일 때 카테고리당 feedback_key
 
 
@@ -689,38 +812,42 @@ class EvaluationContract:
     L2/L3는 LLM_JUDGE/HITL 허용. 필드 정의는 ports.py, 임계·promotion 값은 PLAN_11 §8,
     layer 값·불변식 *검증 센서*는 PLAN_33이 소유. 여기는 *_ref만 보유(필드 복제 금지).
     """
+
     capability: str
-    rubric_registry_ref: str       # EvalRubricRegistry.capability 바인딩
+    rubric_registry_ref: str  # EvalRubricRegistry.capability 바인딩
     layers: tuple[EvalLayerSpec, ...]
-    holdout_dataset_ref: str       # HoldoutDatasetRef.sha_ref (L2 offline eval data)
+    holdout_dataset_ref: str  # HoldoutDatasetRef.sha_ref (L2 offline eval data)
 
 
 class TriggerKind(StrEnum):
     """Automation 트리거 종류 (PLAN_33 갭 ④). MVP=schedule/event, goal=Phase 2 fail-closed."""
+
     SCHEDULE = "schedule"  # cron/interval
-    EVENT = "event"        # 도메인 이벤트(예: 마감 임박·신규 지원금)
-    GOAL = "goal"          # 사장 선언 목표 기반 재평가
+    EVENT = "event"  # 도메인 이벤트(예: 마감 임박·신규 지원금)
+    GOAL = "goal"  # 사장 선언 목표 기반 재평가
 
 
 @dataclass(frozen=True)
 class TriggerSpec:
     """Automation 발동 조건 (PLAN_33). policy_snapshot_ref로 frozen replay 일관."""
+
     trigger_id: str
     kind: TriggerKind
     capability: str
-    cron_expr: str | None        # SCHEDULE 전용
-    event_name: str | None       # EVENT 전용(ObservabilityEnvelope.event_name vocabulary)
-    goal_ref: str | None         # GOAL 전용
+    cron_expr: str | None  # SCHEDULE 전용
+    event_name: str | None  # EVENT 전용(ObservabilityEnvelope.event_name vocabulary)
+    goal_ref: str | None  # GOAL 전용
     policy_snapshot_ref: PolicySnapshotRef  # 발동 시 frozen policy로 run 시작(replay 일관)
 
 
 @dataclass(frozen=True)
 class Automation:
     """트리거→capability run 바인딩 + 자율도 (PLAN_33 갭 ④)."""
+
     automation_id: str
     identity: RuntimeIdentity
     trigger: TriggerSpec
-    max_action_risk_tier: ActionRiskTier   # 자동 발동 run의 위험 상한(R3+는 HITL 의무)
+    max_action_risk_tier: ActionRiskTier  # 자동 발동 run의 위험 상한(R3+는 HITL 의무)
     enabled: bool = True
 
 
@@ -759,6 +886,14 @@ class StateRepository(Protocol):
 class RunStateStore(Protocol):
     """Durable runtime state transitions use CAS and preserve terminal immutability."""
 
+    def create(
+        self,
+        identity: RuntimeIdentity,
+        policy: PolicySnapshot,
+        scope: TenantScope,
+        *,
+        capability: str | None = None,
+    ) -> RuntimeState: ...
     def load(self, run_id: str, scope: TenantScope) -> RuntimeState: ...
     def compare_and_set(
         self,
@@ -788,8 +923,9 @@ class ApprovalGate(Protocol):
 class OKFPort(Protocol):
     """Knowledge Plane thin adapter — deep lock-in 금지 (SPEC §6, 진단 §B)."""
 
-    def search(self, query: str, type: str | None, tags: list[str] | None,
-               scope: TenantScope) -> list[OKFSearchResult]: ...
+    def search(
+        self, query: str, type: str | None, tags: list[str] | None, scope: TenantScope
+    ) -> list[OKFSearchResult]: ...
     def view(self, concept_id: str, scope: TenantScope) -> OKFConcept: ...
     def propose_patch(self, concept_id: str, patch: Diff, rationale: str) -> PendingWriteId: ...
 
@@ -881,6 +1017,7 @@ class Observation:
     capability: str
     summary_ref: str
     signals: Mapping[str, str] = field(default_factory=dict)
+    facts: tuple[ContextFact, ...] = ()
 
 
 @runtime_checkable
@@ -895,13 +1032,68 @@ class RunContext:
     """ClaimedRun을 구동 가능한 형태로 하이드레이션한 값객체 (F-D-2).
 
     identity·policy(정책 게이트)·control(budget)·capability(sensor 선택)를 한 번에 운반한다.
-    RunContextResolver가 RunStateStore + PolicyProviderPort로 조립한다.
+    생성 경계가 PolicyProviderPort로 snapshot을 고정하고, RunContextResolver는 RunStateStore에서
+    그 identity/policy를 그대로 복원한다.
     """
 
     identity: RuntimeIdentity
     policy: PolicySnapshot
     control: RuntimeControlKnobs
     capability: str
+    # Active queue claim and durable graph-step identity. They must never be
+    # checkpointed as authority or used to mutate the frozen identity/policy.
+    lease_owner: str | None = None
+    run_version: int | None = None
+    model_call_id: str | None = None
+
+
+@runtime_checkable
+class InnerAgentPort(Protocol):
+    """Bounded, read-only LangChain loop nested inside the outer LangGraph runtime."""
+
+    def supports(self, ctx: RunContext, projection: AgentContextProjection) -> bool: ...
+
+    def complete(
+        self,
+        ctx: RunContext,
+        request: ModelRequest,
+        *,
+        task_ref: str,
+    ) -> ModelResult: ...
+
+
+@runtime_checkable
+class SoftMemoryContextPort(Protocol):
+    """Read-only projection of approved preferences for one frozen run identity."""
+
+    def project(self, ctx: RunContext) -> tuple[tuple[str, ...], str]: ...
+
+
+@dataclass(frozen=True)
+class ModelBudgetReservation:
+    """One atomic pre-provider reservation against a run's frozen model budget."""
+
+    allowed: bool
+    reason: str | None = None
+
+
+@runtime_checkable
+class ModelBudgetLedger(Protocol):
+    """Reserve worst-case usage before egress and settle provider-measured usage."""
+
+    def reserve(
+        self,
+        request: ModelRequest,
+        policy: PolicySnapshot,
+        budget: TokenBudget,
+        *,
+        estimator_version: str,
+        estimated_input_tokens: int,
+        reserved_output_tokens: int,
+        reserved_cost_krw: int,
+    ) -> ModelBudgetReservation: ...
+
+    def settle(self, request: ModelRequest, usage: ModelUsage) -> None: ...
 
 
 @runtime_checkable
@@ -943,8 +1135,11 @@ class AuditSink(Protocol):
 class ToolPolicyGateway(Protocol):
     """모든 R0~R4 tool call의 단일 정책 경계."""
 
+    def prepare(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> PreparedToolCall: ...
     def authorize(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> ToolDecision: ...
-    def record_result(self, call_id: str, result: ToolResult) -> None: ...
+    def record_result(
+        self, call: ToolCallEnvelope, decision: ToolDecision, result: ToolResult
+    ) -> None: ...
 
 
 @runtime_checkable
@@ -1028,3 +1223,62 @@ class InquiryPort(Protocol):
 
     def open(self, thread: InquiryThread) -> InquiryResult: ...
     def reply(self, thread_id: str, message: str, from_role: str) -> InquiryResult: ...
+
+
+@dataclass(frozen=True)
+class SandboxLimits:
+    """Hard resource ceilings for one isolated execution."""
+
+    cpu_millis: int
+    memory_mb: int
+    max_processes: int
+    timeout_ms: int
+    max_output_bytes: int
+    max_artifact_bytes: int
+
+
+@dataclass(frozen=True)
+class SandboxRequest:
+    """Authority-bound request for a remote, per-run ephemeral workspace.
+
+    Inputs and credentials are opaque references. Raw bytes, environment values,
+    host paths, and mounts deliberately have no field in this contract.
+    """
+
+    request_id: str
+    identity: RuntimeIdentity
+    policy_snapshot_ref: PolicySnapshotRef
+    authorization_ref: str
+    image_ref: str
+    argv: tuple[str, ...]
+    input_refs: tuple[str, ...]
+    network_allowlist: tuple[str, ...]
+    credential_refs: tuple[str, ...]
+    limits: SandboxLimits
+
+
+@dataclass(frozen=True)
+class SandboxResult:
+    """Sandbox result surface: references only, never inline process output."""
+
+    request_id: str
+    success: bool
+    exit_code: int | None
+    stdout_ref: str | None
+    stderr_ref: str | None
+    artifact_refs: tuple[str, ...]
+    teardown_ref: str
+    timed_out: bool = False
+    error_code: str | None = None
+
+
+@runtime_checkable
+class SandboxPort(Protocol):
+    """Remote/container isolation boundary used by production agent execution."""
+
+    def execute(
+        self,
+        request: SandboxRequest,
+        policy: PolicySnapshot,
+        scope: TenantScope,
+    ) -> SandboxResult: ...

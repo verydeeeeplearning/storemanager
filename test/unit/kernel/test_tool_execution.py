@@ -1,0 +1,273 @@
+"""Real capability tool adapters: scope, validation and replay safety."""
+
+from datetime import date, datetime
+
+from src.domain.interfaces.ports import ActionRiskTier
+from src.infrastructure.runtime.tool_execution import ToolExecutionRegistry
+from test.builders import make_identity, make_tool_call
+from test.fakes import FakeTenantScope, InMemoryStateRepository
+
+
+def _grant_repo() -> InMemoryStateRepository:
+    repo = InMemoryStateRepository()
+    repo.rows.extend(
+        [
+            {
+                "_entity": "stores",
+                "id": "s1",
+                "tenant_id": "t1",
+                "biz_type": "음식점",
+                "region": "서울",
+                "annual_revenue_krw": 50_000_000,
+                "employee_count": 3,
+            },
+            {
+                "_entity": "grants_catalog",
+                "id": "catalog-1",
+                "tenant_id": None,
+                "external_id": "g1",
+                "title": "소상공인 지원",
+                "region": "서울",
+                "apply_end": "20260731",
+                "source_url": "https://example.test/g1",
+                "confidence": 0.9,
+                "ttl_days": 30,
+                "extracted_at": "2026-07-01T00:00:00Z",
+            },
+        ]
+    )
+    return repo
+
+
+def _grant_call():
+    identity = make_identity(tenant_id="t1", store_id="s1", run_id="run-1")
+    return make_tool_call(
+        "draft_grant_match",
+        category="domain",
+        tier=ActionRiskTier.R2,
+        identity=identity,
+        arguments={
+            "grant_external_id": "g1",
+            "draft_fields": {
+                "summary": "지원 가능성 검토 초안",
+                "eligibility_basis": "공개 공고와 매장 프로필 일치",
+                "next_steps": "점주가 원문을 확인",
+            },
+        },
+        evidence_refs=("grant:g1",),
+    )
+
+
+def test_mon03_retry_is_one_reversible_draft_with_immutable_hashes():
+    repo = _grant_repo()
+    registry = ToolExecutionRegistry(repo, today=lambda: date(2026, 7, 13))
+    scope = FakeTenantScope("t1")
+
+    first = registry.execute(_grant_call(), scope)
+    second = registry.execute(_grant_call(), scope)
+
+    assert first.success and second.success
+    assert first.payload_ref == second.payload_ref
+    rows = repo.query("grant_applications", {}, scope)
+    assert len(rows) == 1
+    assert rows[0]["status"] == "draft"
+    assert len(rows[0]["input_hash"]) == len(rows[0]["preview_hash"]) == 64
+    assert "submit" not in repr(rows[0]).lower()
+    assert "qualified" not in repr(rows[0]).lower()
+
+
+def test_unknown_and_invalid_tool_calls_fail_closed_without_write():
+    repo = _grant_repo()
+    registry = ToolExecutionRegistry(repo, today=lambda: date(2026, 7, 13))
+    scope = FakeTenantScope("t1")
+    unknown = make_tool_call(
+        "auto_submit_grant",
+        category="commit",
+        tier=ActionRiskTier.R4,
+        identity=make_identity(tenant_id="t1", store_id="s1"),
+    )
+    bad = make_tool_call(
+        "draft_grant_match",
+        category="domain",
+        tier=ActionRiskTier.R2,
+        identity=make_identity(tenant_id="t1", store_id="s1"),
+        arguments={"grant_external_id": "g1", "draft_fields": {"summary": "missing"}},
+    )
+
+    assert registry.execute(unknown, scope).error == "unknown_tool"
+    assert not registry.execute(bad, scope).success
+    assert repo.query("grant_applications", {}, scope) == []
+
+
+def test_manual_read_returns_real_scoped_state_ref():
+    repo = _grant_repo()
+    repo.rows.append(
+        {
+            "_entity": "manual_checks",
+            "id": "m1",
+            "tenant_id": "t1",
+            "store_id": "s1",
+            "status": "received",
+        }
+    )
+    call = make_tool_call(
+        "check_manual_submission",
+        category="read",
+        tier=ActionRiskTier.R1,
+        identity=make_identity(tenant_id="t1", store_id="s1"),
+        arguments={"check_id": "m1"},
+    )
+    result = ToolExecutionRegistry(repo).execute(call, FakeTenantScope("t1"))
+    assert result.success
+    assert result.payload_ref == "state:manual_checks:m1"
+
+
+def test_labor_review_reads_only_the_identity_store_and_returns_opaque_ref():
+    repo = _grant_repo()
+    repo.rows.extend(
+        [
+            {
+                "_entity": "labor_calcs",
+                "id": "lc-s1",
+                "tenant_id": "t1",
+                "store_id": "s1",
+                "gross": 120_000,
+            },
+            {
+                "_entity": "labor_calcs",
+                "id": "lc-s2",
+                "tenant_id": "t1",
+                "store_id": "s2",
+                "gross": 900_000,
+            },
+        ]
+    )
+    identity = make_identity(tenant_id="t1", store_id="s1")
+    registry = ToolExecutionRegistry(repo)
+    allowed = make_tool_call(
+        "review_labor_calculation",
+        category="read",
+        tier=ActionRiskTier.R1,
+        identity=identity,
+        arguments={"calculation_id": "lc-s1"},
+    )
+    other_store = make_tool_call(
+        "review_labor_calculation",
+        category="read",
+        tier=ActionRiskTier.R1,
+        identity=identity,
+        arguments={"calculation_id": "lc-s2"},
+    )
+
+    result = registry.execute(allowed, FakeTenantScope("t1"))
+    denied = registry.execute(other_store, FakeTenantScope("t1"))
+
+    assert result.success and result.payload_ref == "state:labor_calcs:lc-s1"
+    assert not denied.success
+    assert denied.error and "exactly one row" in denied.error
+
+
+def test_schedule_generation_is_real_and_retry_safe():
+    repo = _grant_repo()
+    repo.rows.append(
+        {
+            "_entity": "staff",
+            "id": "staff-row",
+            "tenant_id": "t1",
+            "staff_id": "staff-a",
+            "is_minor": False,
+        }
+    )
+    arguments = {
+        "profiles": [{"staff_id": "staff-a"}],
+        "availabilities": [
+            {
+                "staff_id": "staff-a",
+                "windows": [{"start_at": "2026-07-14T09:00:00", "end_at": "2026-07-14T17:00:00"}],
+            }
+        ],
+        "demands": [
+            {
+                "start_at": "2026-07-14T09:00:00",
+                "end_at": "2026-07-14T17:00:00",
+                "required_headcount": 1,
+            }
+        ],
+        "peak_from_pos": True,
+        "store_rules_loaded": True,
+    }
+    call = make_tool_call(
+        "propose_schedule",
+        category="propose",
+        tier=ActionRiskTier.R2,
+        identity=make_identity(tenant_id="t1", store_id="s1"),
+        arguments=arguments,
+    )
+    registry = ToolExecutionRegistry(repo)
+    first = registry.execute(call, FakeTenantScope("t1"))
+    second = registry.execute(call, FakeTenantScope("t1"))
+    assert first.success and first.payload_ref == second.payload_ref
+    assert len(repo.query("pending_writes", {}, FakeTenantScope("t1"))) == 1
+    assert not first.payload_ref.startswith("sync:")
+
+
+def test_attendance_notification_queues_once_for_authorized_store_target():
+    repo = _grant_repo()
+    work_date = date(2026, 7, 13)
+    repo.rows.extend(
+        [
+            {
+                "_entity": "work_sessions",
+                "id": "ws-row",
+                "tenant_id": "t1",
+                "store_id": "s1",
+                "session_id": "ws1",
+                "staff_id": "staff-a",
+                "work_date": work_date,
+                "actual_in": datetime(2026, 7, 13, 9),
+                "actual_out": datetime(2026, 7, 13, 18),
+                "break_minutes": 60,
+                "source": "self_report",
+            },
+            {
+                "_entity": "attendance_records",
+                "id": "ar-row",
+                "tenant_id": "t1",
+                "store_id": "s1",
+                "staff_id": "staff-a",
+                "work_date": work_date,
+                "status": "on_time",
+                "worked_hours": 8,
+                "planned_hours": 8,
+            },
+            {
+                "_entity": "users",
+                "id": "mgr-1",
+                "tenant_id": "t1",
+                "store_id": "s1",
+                "role": "store_mgr",
+            },
+        ]
+    )
+    call = make_tool_call(
+        "notify_attendance",
+        category="notify",
+        tier=ActionRiskTier.R1,
+        identity=make_identity(tenant_id="t1", store_id="s1"),
+        arguments={"session_id": "ws1"},
+    )
+    registry = ToolExecutionRegistry(repo)
+    assert registry.execute(call, FakeTenantScope("t1")).success
+    assert registry.execute(call, FakeTenantScope("t1")).success
+    assert len(repo.query("notification_deliveries", {}, FakeTenantScope("t1"))) == 1
+
+
+def test_registry_declares_all_required_real_handlers():
+    assert set(ToolExecutionRegistry(_grant_repo()).supported_tools) == {
+        "okf_search",
+        "draft_grant_match",
+        "check_manual_submission",
+        "propose_schedule",
+        "notify_attendance",
+        "review_labor_calculation",
+    }

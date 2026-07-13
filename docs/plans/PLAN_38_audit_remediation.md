@@ -98,7 +98,7 @@
 - **로컬 Postgres(State Plane)** + RLS app role: `STOREOS_REQUIRE_PG=1` CI 게이트(conftest.py:82-87). F-D-2/4·R10·dyn-concurrency·sec-okf-rls의 integration 테스트가 의존(없으면 graceful skip이나 CI는 fail).
 - **로컬 KP-db(AGE+pgvector)** + `kp_app` 역할: F-J·sec-okf-rls/cypher/corpus. `deploy/local/compose.yaml`에 `kp_app` 부트스트랩 추가 필요.
 - **신규 외부 의존**: `Pillow`(sec-vision, infra 전용). pyproject `[dependencies]`+requirements-dev+uv.lock 3원 동기.
-- **OpenAI 키 불요(테스트)**: 전 단위/e2e는 `FakeModelGateway`/`FakeImageSanitizer` 등 fake로 포트 검증(실 provider는 fixture 교체점).
+- **외부 provider 키 불요(테스트)**: 전 단위/e2e는 `FakeModelGateway`/`FakeImageSanitizer` 등 fake로 포트 검증(실 provider는 fixture 교체점).
 
 ---
 
@@ -223,7 +223,7 @@
 **Status**: Complete (2026-06-27, architect THOROUGH) — **INV-1 fresh/completed/interrupted 3분기**(created_at 마커)·crash-window 멱등(모델콜 1·side-effect 1)·CapabilitySensorRegistry(mon03/exe01/peo01/peo02)·`build_model_gateway()` 실배선·`/tick` driver_kind/model_configured 관측·e2e_loop 4종(read/write/budget/회귀)·PG durable cross-tick GREEN. **deferrable 5건 모두 반영**: ① CapabilityState policy hash/version pin→act 드리프트 fail-closed(INV-4 sub) ② 거부=APPROVAL_REJECTED terminal(원자) ③ read-sync outbox 생략 ④ no-signal decide 모델콜 단락 ⑤ approve/reject 원자 처리(PostgresApprovalProcessor). **F-D 배선 GREEN**.
 
 - [x] **F-D-4** (HIGH, 5-6h):
-  - GREEN: `build_capability_driver()`에 capability별 **sensor 레지스트리**(mon03/exe01/peo01/peo02→기존 use case) + `model_gateway=build_model_gateway()` + `tool_policy=StaticToolPolicyGateway` + `policy_provider=StaticPolicyProvider` 조립(6.4 스왑 위에). OPENAI 키 없으면 degraded provider라도 **게이트·budget 평가가 호출됨**을 보장. `build_tick_runtime`에 per-tenant resume resolver. api/main.py /tick 응답에 driver-kind/model-configured 플래그(관측).
+  - GREEN: `build_capability_driver()`에 capability별 **sensor 레지스트리**(mon03/exe01/peo01/peo02→기존 use case) + `model_gateway=build_model_gateway()` + `tool_policy=StaticToolPolicyGateway` 조립(6.4 스왑 위에). 신규 run에서 동결·저장한 PolicySnapshot을 resume 때 복원한다. NVIDIA 키 없으면 degraded provider라도 **게이트·budget 평가가 호출됨**을 보장. `build_tick_runtime`에 per-tenant resume resolver. api/main.py /tick 응답에 driver-kind/model-configured 플래그(관측).
   - GREEN(**INV-1 정합**): `GraphRunDriver.drive()`가 fresh-vs-resume를 history 부재(never-run) vs history존재∧next==()(이미완료→`done=True` 멱등, 재시드 금지)로 구분. `run_tick`이 완료 run의 status를 전진 정합(graph_runs.status==COMPLETED ⇔ next==()).
   - RED: `test/e2e/test_tick_capability_loop.py`(e2e_loop) — (a) read tick: complete 1 + authorize 1 + budget≠0 후 done(park 0) (b) write tick: interrupt→park_waiting(outbox 0)→승인 후 resume·outbox 정확히 1회 멱등 (c) budget cap→BUDGET_EXHAUSTED·act 0 (d) 회귀: 기본 driver가 capability 그래프(모델콜 발생). `test/integration/test_tick_capability_pg.py`(PG durable: write run 크로스-tick park→2차 tick 승인 resume·outbox). **`test/integration/test_tick_crash_window.py`(INV-1): invoke-commit 후 `queue.complete` 전 크래시 시뮬(예외 주입)→재tick→side-effect count==1·중복 모델콜 0**(PG, graceful skip).
   - **risk**: degraded provider 시 e2e는 "토큰 실측"이 아니라 "게이트·budget 호출됨"을 단언(거짓 GREEN 방지). provider timeout(F-F, 기적용)으로 hung 모델콜이 순차 테넌트 루프 블로킹 안 함.

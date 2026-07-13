@@ -17,7 +17,7 @@ from src.domain.interfaces.ports import (
 from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
-from test.builders import make_identity, make_policy
+from test.builders import make_identity, make_model_usage, make_policy
 
 pytestmark = [pytest.mark.integration]
 
@@ -27,17 +27,27 @@ def test_vision_call_goes_through_model_gateway_with_versions_and_cost():
 
     def provider(payload: dict) -> str:
         provider_calls.append(payload)
-        return json.dumps({"status": "pass", "confidence": 0.9})
+        return (
+            json.dumps({"status": "pass", "confidence": 0.9}),
+            make_model_usage(model_name="claude-vision"),
+        )
 
-    gateway = StaticModelGateway(provider=provider)
+    gateway = StaticModelGateway(
+        provider=provider, provider_name="anthropic", model_name="claude-vision"
+    )
     driver = VisionDriver(
         gateway=gateway,
-        policy=make_policy(),
+        policy=make_policy(allowed_models=("claude-vision",)),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
     )
     identity = make_identity(trace_id="trace-xyz", model_name="claude-vision")
 
-    judgment = driver.evaluate(identity=identity, checklist=["청소"], photo_ref="p.jpg")
+    judgment = driver.evaluate(
+        identity=identity,
+        checklist=["청소"],
+        photo_ref="p.jpg",
+        data_class="public",
+    )
 
     # gateway를 경유했는지 — gateway audit + provider는 gateway 통해 1회만.
     assert len(gateway.audit) >= 1

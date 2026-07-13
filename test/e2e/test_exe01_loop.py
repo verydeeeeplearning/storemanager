@@ -22,7 +22,7 @@ from src.infrastructure.drivers.notify import InAppNotifyDriver
 from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
-from test.builders import make_identity, make_policy
+from test.builders import make_identity, make_model_usage, make_policy
 from test.fakes import FakeTenantScope, InMemoryRenderedResultStore
 
 pytestmark = [pytest.mark.e2e_loop]
@@ -31,10 +31,15 @@ pytestmark = [pytest.mark.e2e_loop]
 def _vision() -> VisionDriver:
     return VisionDriver(
         gateway=StaticModelGateway(
-            provider=lambda _p: json.dumps({"status": "pass", "confidence": 0.9})
+            provider=lambda _p: (
+                json.dumps({"status": "pass", "confidence": 0.9}),
+                make_model_usage(),
+            ),
+            provider_name="anthropic", model_name="claude",
         ),
-        policy=make_policy(),
+        policy=make_policy(tenant_id="t1"),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
+        data_class="public",
     )
 
 

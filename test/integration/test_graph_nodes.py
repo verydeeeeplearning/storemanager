@@ -23,7 +23,11 @@ def test_graph_node_path_and_gate():
     identity = make_identity(run_id="run-read")
     policy = make_policy(allowed_tools={"okf_search": "R1"})
     read_call = make_tool_call(
-        "okf_search", category="read", tier=ActionRiskTier.R1, identity=identity
+        "okf_search",
+        category="context",
+        tier=ActionRiskTier.R1,
+        identity=identity,
+        arguments={"query": "weekly sales"},
     )
     out = orch.run(
         identity=identity, scope=scope, policy=policy, tool_call=read_call,

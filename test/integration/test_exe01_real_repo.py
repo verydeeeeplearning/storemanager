@@ -20,7 +20,7 @@ from src.domain.value_objects.manual_eval import ItemResult
 from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
-from test.builders import make_identity, make_policy
+from test.builders import make_identity, make_model_usage, make_policy
 from test.conftest import DB_TENANT_A, DB_TENANT_B
 
 pytestmark = pytest.mark.integration
@@ -29,10 +29,15 @@ pytestmark = pytest.mark.integration
 def _vision() -> VisionDriver:
     return VisionDriver(
         gateway=StaticModelGateway(
-            provider=lambda _p: json.dumps({"status": "pass", "confidence": 0.9})
+            provider=lambda _p: (
+                json.dumps({"status": "pass", "confidence": 0.9}),
+                make_model_usage(),
+            ),
+            provider_name="anthropic", model_name="claude",
         ),
         policy=make_policy(),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
+        data_class="public",
     )
 
 

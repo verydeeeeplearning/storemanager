@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import logging
 import os
+import uuid
+from collections.abc import Mapping
 from typing import Any
 
 _log = logging.getLogger(__name__)
@@ -44,6 +46,50 @@ def _run_setup_default() -> bool:
 _CHECKPOINT_TABLES = ("checkpoints", "checkpoint_writes", "checkpoint_blobs")
 
 
+class CheckpointSecurityError(RuntimeError):
+    """Checkpoint persistence is not enforcing the requested tenant boundary."""
+
+
+def _canonical_tenant_id(tenant_id: str) -> str:
+    try:
+        return str(uuid.UUID(tenant_id))
+    except (AttributeError, ValueError) as exc:
+        raise ValueError("checkpoint tenant_id must be a UUID") from exc
+
+
+def _connection_role(conn: Any) -> tuple[str, bool, bool]:
+    row = conn.execute(
+        """
+        SELECT rolname, rolsuper, rolbypassrls
+        FROM pg_roles
+        WHERE rolname = current_user
+        """
+    ).fetchone()
+    if row is None:
+        raise CheckpointSecurityError("checkpoint database role could not be resolved")
+    if isinstance(row, Mapping):
+        return str(row["rolname"]), bool(row["rolsuper"]), bool(row["rolbypassrls"])
+    return str(row[0]), bool(row[1]), bool(row[2])
+
+
+def _bind_checkpoint_tenant(conn: Any, tenant_id: str) -> None:
+    role, is_superuser, bypasses_rls = _connection_role(conn)
+    if is_superuser or bypasses_rls:
+        raise PermissionError(
+            f"checkpoint tenant binding refuses superuser/BYPASSRLS role {role!r}"
+        )
+    conn.execute("SELECT set_config('app.tenant_id', %s, false)", (tenant_id,))
+
+
+def install_checkpoint_rls(conn: Any) -> None:
+    """Install checkpoint RLS after ``PostgresSaver.setup()`` using an admin connection."""
+    # The existing setup unit test uses a minimal connection double. A real
+    # psycopg connection always exposes execute().
+    if not hasattr(conn, "execute"):
+        return
+    conn.execute("SELECT public.storeos_install_checkpoint_rls()")
+
+
 def checkpoint_schema_ready(conn: Any) -> bool:
     """Return True only when the LangGraph PostgresSaver schema is query-ready.
 
@@ -62,7 +108,38 @@ def checkpoint_schema_ready(conn: Any) -> bool:
         return False
     for table in _CHECKPOINT_TABLES:
         conn.execute(f"SELECT 1 FROM {table} LIMIT 1")
-    return True
+    policy_row = conn.execute(
+        """
+        SELECT (
+          count(DISTINCT c.relname) = %s
+          AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
+          AND bool_and(has_table_privilege('app', c.oid, 'SELECT'))
+          AND bool_and(has_table_privilege('app', c.oid, 'INSERT'))
+          AND bool_and(has_table_privilege('app', c.oid, 'UPDATE'))
+          AND bool_and(has_table_privilege('app', c.oid, 'DELETE'))
+          AND EXISTS (
+            SELECT 1 FROM pg_roles
+            WHERE rolname = 'app' AND NOT rolsuper AND NOT rolbypassrls
+          )
+        ) AS ready
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_policies p
+          ON p.schemaname = n.nspname AND p.tablename = c.relname
+        WHERE n.nspname = 'public'
+          AND c.relname = ANY(%s)
+          AND p.policyname = 'storeos_checkpoint_tenant_isolation'
+          AND p.qual LIKE '%%storeos_checkpoint_thread_tenant%%'
+          AND p.qual LIKE '%%storeos_checkpoint_current_tenant%%'
+          AND p.with_check LIKE '%%storeos_checkpoint_thread_tenant%%'
+          AND p.with_check LIKE '%%storeos_checkpoint_current_tenant%%'
+        """,
+        (len(_CHECKPOINT_TABLES), list(_CHECKPOINT_TABLES)),
+    ).fetchone()
+    if policy_row is None:
+        return False
+    ready = policy_row["ready"] if isinstance(policy_row, Mapping) else policy_row[0]
+    return bool(ready)
 
 
 def build_graph_checkpointer(
@@ -70,6 +147,7 @@ def build_graph_checkpointer(
     *,
     require_durable: bool | None = None,
     run_setup: bool | None = None,
+    tenant_id: str | None = None,
 ) -> Any:
     """Postgres 영속 checkpointer 조립. 실패 시 로그+(운영)fail-fast 또는 InMemory degrade.
 
@@ -82,10 +160,17 @@ def build_graph_checkpointer(
     """
     from langgraph.checkpoint.memory import InMemorySaver
 
-    if not dsn:
-        return InMemorySaver()  # 개발/CI — durable 불요(조용히)
-
     strict = _require_durable_default() if require_durable is None else require_durable
+    do_setup = _run_setup_default() if run_setup is None else run_setup
+    canonical_tenant = _canonical_tenant_id(tenant_id) if tenant_id is not None else None
+
+    if do_setup and canonical_tenant is not None:
+        raise ValueError("checkpointer setup and tenant-bound runtime connections must be separate")
+
+    if not dsn:
+        if strict or do_setup or canonical_tenant is not None:
+            raise RuntimeError("durable checkpointer requires a PostgreSQL DSN")
+        return InMemorySaver()  # 개발/CI — durable 불요(조용히)
 
     try:
         import psycopg
@@ -110,10 +195,12 @@ def build_graph_checkpointer(
             row_factory=dict_row,
         )
         saver = PostgresSaver(conn)
-        do_setup = _run_setup_default() if run_setup is None else run_setup
         if do_setup:
             # checkpoints/checkpoint_writes/checkpoint_blobs 마이그레이션(idempotent) — 배포 1회.
             saver.setup()
+            install_checkpoint_rls(conn)
+        if canonical_tenant is not None:
+            _bind_checkpoint_tenant(conn, canonical_tenant)
         return saver
     except Exception as exc:
         # 연결·setup 실패. 커넥션 누수 방지 후 정책에 따라 fail-fast 또는 가시적 degrade.
@@ -122,7 +209,7 @@ def build_graph_checkpointer(
                 conn.close()
             except Exception:  # noqa: BLE001 — close 실패는 부차적, 원예외 우선
                 pass
-        if strict:
+        if strict or do_setup or canonical_tenant is not None:
             _log.error(
                 "Postgres checkpointer 조립 실패 — fail-fast(REQUIRE_DURABLE), "
                 "durable HITL 보장 불가: %s",

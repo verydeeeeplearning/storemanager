@@ -1,0 +1,525 @@
+"""Run-local model budget reservation and measured settlement (PLAN_39 M0.2)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from threading import Lock
+from typing import Any, cast
+from uuid import UUID
+
+from psycopg import Connection
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+
+from src.domain.interfaces.ports import (
+    ModelBudgetReservation,
+    ModelRequest,
+    ModelUsage,
+    PolicySnapshot,
+    RuntimeIdentity,
+    TokenBudget,
+)
+from src.domain.value_objects.run_state import RunStatus
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+ConnFactory = Callable[[], Connection]
+_Caps = tuple[int, int, int]
+_DEEP_AGENT_LEASE_PREFIX = "deep-agent:"
+
+
+@dataclass
+class _Record:
+    caps: _Caps
+    budget_policy_version: str
+    estimator_version: str
+    reserved: _Caps
+    identity: RuntimeIdentity
+    policy: PolicySnapshot
+    model_name: str
+    usage: ModelUsage | None = None
+
+
+_MODEL_CALLABLE_STATUSES = frozenset(
+    {
+        RunStatus.CREATED.value,
+        RunStatus.CONTEXT_LOADING.value,
+        RunStatus.PLANNING.value,
+        RunStatus.RUNNING.value,
+        RunStatus.RESUMING.value,
+    }
+)
+_DELEGATED_PARENT_STATUSES = _MODEL_CALLABLE_STATUSES
+
+
+def _caps(budget: TokenBudget) -> _Caps:
+    return (budget.max_input_tokens, budget.max_output_tokens, budget.max_cost_krw)
+
+
+def _policy_caps(policy: PolicySnapshot) -> _Caps | None:
+    names = ("max_input_tokens", "max_output_tokens", "max_cost_krw")
+    values = tuple(policy.budget_caps.get(name) for name in names)
+    if all(type(value) is int for value in values):
+        return values  # type: ignore[return-value]
+    return None
+
+
+def _valid_amounts(*values: int) -> bool:
+    return all(type(value) is int and value >= 0 for value in values)
+
+
+def _usage_tuple(usage: ModelUsage) -> tuple[int, int, int, str, int]:
+    required = (
+        "input_tokens",
+        "output_tokens",
+        "estimated_cost_krw",
+        "model_name",
+        "latency_ms",
+    )
+    if any(name not in usage for name in required):
+        raise ValueError("model usage is incomplete")
+    counters = (
+        usage["input_tokens"],
+        usage["output_tokens"],
+        usage["estimated_cost_krw"],
+        usage["latency_ms"],
+    )
+    if (
+        not _valid_amounts(*counters)
+        or not isinstance(usage["model_name"], str)
+        or not usage["model_name"]
+    ):
+        raise ValueError("model usage is invalid")
+    return (*counters[:3], usage["model_name"], counters[3])
+
+
+def _reservation_amounts(
+    estimated_input_tokens: int,
+    reserved_output_tokens: int,
+    reserved_cost_krw: int,
+) -> _Caps | None:
+    values = (estimated_input_tokens, reserved_output_tokens, reserved_cost_krw)
+    return values if _valid_amounts(*values) else None
+
+
+def _deep_agent_lease(value: str) -> tuple[str, str] | None:
+    if not value.startswith(_DEEP_AGENT_LEASE_PREFIX):
+        return None
+    parts = value.split(":", 2)
+    if len(parts) != 3 or not parts[2] or len(parts[2]) > 120:
+        return None
+    try:
+        job_id = str(UUID(parts[1]))
+    except ValueError:
+        return None
+    return job_id, parts[2]
+
+
+def _request_model(request: ModelRequest, policy: PolicySnapshot) -> str | None:
+    """Resolve the provider model from the frozen policy, never caller text."""
+    identity = request.identity
+    if not identity.model_name or identity.model_name not in policy.allowed_models:
+        return None
+    if request.model_route == "identity":
+        return identity.model_name
+    if request.model_route == "embedding":
+        provider = policy.embedding_provider
+        model = policy.embedding_model
+        if (
+            provider
+            and model
+            and provider in request.provider_allowlist
+            and provider in policy.provider_allowlist
+        ):
+            return model
+    return None
+
+
+class InMemoryModelBudgetLedger:
+    """Thread-safe contract twin used outside the durable runtime composition."""
+
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._records: dict[tuple[str, str, str], _Record] = {}
+
+    def reserve(
+        self,
+        request: ModelRequest,
+        policy: PolicySnapshot,
+        budget: TokenBudget,
+        *,
+        estimator_version: str,
+        estimated_input_tokens: int,
+        reserved_output_tokens: int,
+        reserved_cost_krw: int,
+    ) -> ModelBudgetReservation:
+        reserved = _reservation_amounts(
+            estimated_input_tokens, reserved_output_tokens, reserved_cost_krw
+        )
+        requested_caps = _caps(budget)
+        frozen_caps = _policy_caps(policy)
+        caps = frozen_caps or requested_caps
+        if (
+            reserved is None
+            or not isinstance(estimator_version, str)
+            or not estimator_version.strip()
+            or not _valid_amounts(*requested_caps, *caps)
+            or any(value > limit for value, limit in zip(reserved, requested_caps, strict=True))
+            or any(requested > cap for requested, cap in zip(requested_caps, caps, strict=True))
+            or (bool(policy.budget_caps) and frozen_caps is None)
+        ):
+            return ModelBudgetReservation(False, "invalid model budget reservation")
+        identity = request.identity
+        selected_model = _request_model(request, policy)
+        if (
+            selected_model is None
+            or identity.tenant_id != policy.tenant_id
+            or (
+                identity.policy_version != policy.policy_version
+                or identity.model_policy_version != policy.model_policy_version
+            )
+        ):
+            return ModelBudgetReservation(False, "model budget policy mismatch")
+        key = (identity.tenant_id, identity.run_id, request.request_id)
+        run_key = key[:2]
+        with self._lock:
+            if key in self._records:
+                return ModelBudgetReservation(False, "model budget request already reserved")
+            if frozen_caps is None:
+                # Legacy/non-run callers have no authoritative cumulative cap. Their TokenBudget is
+                # a per-call remaining slice; retain duplicate/crash protection without inventing
+                # a run cap.
+                self._records[key] = _Record(
+                    caps=caps,
+                    budget_policy_version=policy.budget_policy_version,
+                    estimator_version=estimator_version,
+                    reserved=reserved,
+                    identity=identity,
+                    policy=policy,
+                    model_name=selected_model,
+                )
+                return ModelBudgetReservation(True)
+            records = [
+                record for current, record in self._records.items() if current[:2] == run_key
+            ]
+            if any(
+                record.caps != caps
+                or record.budget_policy_version != policy.budget_policy_version
+                or record.identity != identity
+                or record.policy != policy
+                for record in records
+            ):
+                return ModelBudgetReservation(False, "model budget policy mismatch")
+            totals = [0, 0, 0]
+            for record in records:
+                values = (
+                    (
+                        record.usage["input_tokens"],
+                        record.usage["output_tokens"],
+                        record.usage["estimated_cost_krw"],
+                    )
+                    if record.usage is not None
+                    else record.reserved
+                )
+                totals = [total + value for total, value in zip(totals, values, strict=True)]
+            if any(
+                total + value > cap
+                for total, value, cap in zip(totals, reserved, caps, strict=True)
+            ):
+                return ModelBudgetReservation(False, "remaining model budget exhausted")
+            self._records[key] = _Record(
+                caps=caps,
+                budget_policy_version=policy.budget_policy_version,
+                estimator_version=estimator_version,
+                reserved=reserved,
+                identity=identity,
+                policy=policy,
+                model_name=selected_model,
+            )
+            return ModelBudgetReservation(True)
+
+    def settle(self, request: ModelRequest, usage: ModelUsage) -> None:
+        _usage_tuple(usage)
+        identity = request.identity
+        key = (identity.tenant_id, identity.run_id, request.request_id)
+        with self._lock:
+            record = self._records.get(key)
+            if record is None:
+                raise ValueError("model budget reservation missing")
+            if (
+                record.identity != request.identity
+                or usage["model_name"] != record.model_name
+            ):
+                raise ValueError("model budget identity mismatch")
+            if record.usage is None:
+                record.usage = ModelUsage(**usage)
+            elif record.usage != usage:
+                raise ValueError("model budget already settled with different usage")
+
+
+class PostgresModelBudgetLedger:
+    """Atomic reservation/settlement serialized by the owning graph_runs row."""
+
+    def __init__(self, conn_factory: ConnFactory) -> None:
+        self._connect = conn_factory
+
+    def reserve(
+        self,
+        request: ModelRequest,
+        policy: PolicySnapshot,
+        budget: TokenBudget,
+        *,
+        estimator_version: str,
+        estimated_input_tokens: int,
+        reserved_output_tokens: int,
+        reserved_cost_krw: int,
+    ) -> ModelBudgetReservation:
+        reserved = _reservation_amounts(
+            estimated_input_tokens, reserved_output_tokens, reserved_cost_krw
+        )
+        requested_caps = _caps(budget)
+        if (
+            reserved is None
+            or not isinstance(estimator_version, str)
+            or not estimator_version.strip()
+            or not _valid_amounts(*requested_caps)
+            or any(value > limit for value, limit in zip(reserved, requested_caps, strict=True))
+        ):
+            return ModelBudgetReservation(False, "invalid model budget reservation")
+        identity = request.identity
+        selected_model = _request_model(request, policy)
+        if selected_model is None:
+            return ModelBudgetReservation(False, "model budget policy mismatch")
+        lease_owner = getattr(request, "lease_owner", None)
+        run_version = getattr(request, "run_version", None)
+        if (
+            not isinstance(lease_owner, str)
+            or not lease_owner.strip()
+            or type(run_version) is not int
+            or run_version < 0
+        ):
+            return ModelBudgetReservation(False, "run claim mismatch")
+        delegated_claim = _deep_agent_lease(lease_owner)
+        if lease_owner.startswith(_DEEP_AGENT_LEASE_PREFIX) and delegated_claim is None:
+            return ModelBudgetReservation(False, "run claim mismatch")
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(identity.tenant_id).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status, lease_owner = %s AND run_version = %s "
+                    "AND lease_expires_at > now() AS claim_matches, policy_snapshot, "
+                    "runtime_identity = %s AS identity_matches, "
+                    "policy_snapshot = %s AS policy_matches FROM graph_runs "
+                    "WHERE tenant_id=%s AND run_id=%s FOR UPDATE",
+                    (
+                        lease_owner,
+                        run_version,
+                        Jsonb(asdict(identity)),
+                        Jsonb(asdict(policy)),
+                        identity.tenant_id,
+                        identity.run_id,
+                    ),
+                )
+                run = cur.fetchone()
+                if run is None:
+                    return ModelBudgetReservation(False, "run budget ledger unavailable")
+                if not run["identity_matches"] or not run["policy_matches"]:
+                    return ModelBudgetReservation(False, "model budget policy mismatch")
+                deep_agent_job_id: str | None = None
+                if delegated_claim is None:
+                    if run["status"] not in _MODEL_CALLABLE_STATUSES:
+                        return ModelBudgetReservation(False, "run is not model-callable")
+                    if not run["claim_matches"]:
+                        return ModelBudgetReservation(False, "run claim mismatch")
+                else:
+                    if run["status"] not in _DELEGATED_PARENT_STATUSES:
+                        return ModelBudgetReservation(
+                            False, "delegated parent is not model-callable"
+                        )
+                    deep_agent_job_id, delegated_worker = delegated_claim
+                    cur.execute(
+                        "SELECT job_id FROM deep_agent_jobs "
+                        "WHERE tenant_id=%s AND job_id=%s AND parent_run_id=%s "
+                        "AND parent_run_version=%s AND status='running' "
+                        "AND lease_owner=%s AND lease_expires_at > now() "
+                        "AND deadline_at > now() AND policy_snapshot_hash=%s "
+                        "AND graph_version=%s AND prompt_version=%s AND agent_version=%s "
+                        "AND model_name=%s AND tool_registry_version=%s "
+                        "AND model_policy_version=%s AND policy_version=%s FOR UPDATE",
+                        (
+                            identity.tenant_id,
+                            deep_agent_job_id,
+                            identity.run_id,
+                            run_version,
+                            delegated_worker,
+                            policy.snapshot_hash,
+                            identity.graph_version,
+                            identity.prompt_version,
+                            identity.agent_version,
+                            identity.model_name,
+                            identity.tool_registry_version,
+                            identity.model_policy_version,
+                            identity.policy_version,
+                        ),
+                    )
+                    if cur.fetchone() is None:
+                        return ModelBudgetReservation(False, "deep agent job claim mismatch")
+                caps = self._frozen_caps(run["policy_snapshot"], policy, budget)
+                if caps is None:
+                    return ModelBudgetReservation(False, "model budget policy mismatch")
+                cur.execute(
+                    "SELECT cap_input_tokens, cap_output_tokens, cap_cost_krw, "
+                    "policy_snapshot_hash, budget_policy_version, model_name, estimator_version, "
+                    "reserved_input_tokens, reserved_output_tokens, "
+                    "reserved_cost_krw, deep_agent_job_id FROM model_budget_reservations "
+                    "WHERE tenant_id=%s AND run_id=%s AND request_id=%s",
+                    (identity.tenant_id, identity.run_id, request.request_id),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    same = (
+                        tuple(
+                            int(existing[name])
+                            for name in ("cap_input_tokens", "cap_output_tokens", "cap_cost_krw")
+                        )
+                        == caps
+                        and existing["policy_snapshot_hash"] == policy.snapshot_hash
+                        and existing["budget_policy_version"] == policy.budget_policy_version
+                        and existing["model_name"] == selected_model
+                        and existing["estimator_version"] == estimator_version
+                        and (
+                            str(existing["deep_agent_job_id"])
+                            if existing["deep_agent_job_id"] is not None
+                            else None
+                        )
+                        == deep_agent_job_id
+                        and tuple(
+                            int(existing[name])
+                            for name in (
+                                "reserved_input_tokens",
+                                "reserved_output_tokens",
+                                "reserved_cost_krw",
+                            )
+                        )
+                        == reserved
+                    )
+                    reason = (
+                        "model budget request already reserved"
+                        if same
+                        else "model budget reservation conflict"
+                    )
+                    return ModelBudgetReservation(False, reason)
+                cur.execute(
+                    "SELECT "
+                    "COALESCE(SUM(CASE WHEN status='settled' THEN actual_input_tokens "
+                    "ELSE reserved_input_tokens END),0) AS input_tokens, "
+                    "COALESCE(SUM(CASE WHEN status='settled' THEN actual_output_tokens "
+                    "ELSE reserved_output_tokens END),0) AS output_tokens, "
+                    "COALESCE(SUM(CASE WHEN status='settled' THEN actual_cost_krw "
+                    "ELSE reserved_cost_krw END),0) AS cost_krw "
+                    "FROM model_budget_reservations WHERE tenant_id=%s AND run_id=%s",
+                    (identity.tenant_id, identity.run_id),
+                )
+                totals_row = cur.fetchone()
+                assert totals_row is not None
+                totals = tuple(
+                    int(totals_row[name]) for name in ("input_tokens", "output_tokens", "cost_krw")
+                )
+                if any(
+                    total + value > cap
+                    for total, value, cap in zip(totals, reserved, caps, strict=True)
+                ):
+                    return ModelBudgetReservation(False, "remaining model budget exhausted")
+                cur.execute(
+                    "INSERT INTO model_budget_reservations("
+                    "tenant_id,run_id,request_id,policy_snapshot_hash,budget_policy_version,model_name,"
+                    "estimator_version,"
+                    "cap_input_tokens,cap_output_tokens,cap_cost_krw,"
+                    "reserved_input_tokens,reserved_output_tokens,reserved_cost_krw,status"
+                    ",deep_agent_job_id) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'reserved',%s)",
+                    (
+                        identity.tenant_id,
+                        identity.run_id,
+                        request.request_id,
+                        policy.snapshot_hash,
+                        policy.budget_policy_version,
+                        selected_model,
+                        estimator_version,
+                        *caps,
+                        *reserved,
+                        deep_agent_job_id,
+                    ),
+                )
+                return ModelBudgetReservation(True)
+
+    def settle(self, request: ModelRequest, usage: ModelUsage) -> None:
+        actual = _usage_tuple(usage)
+        identity = request.identity
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(identity.tenant_id).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT runtime_identity = %s AS identity_matches FROM graph_runs "
+                    "WHERE tenant_id=%s AND run_id=%s FOR UPDATE",
+                    (Jsonb(asdict(identity)), identity.tenant_id, identity.run_id),
+                )
+                run = cur.fetchone()
+                if run is None:
+                    raise ValueError("run budget ledger unavailable")
+                if not run["identity_matches"]:
+                    raise ValueError("model budget identity mismatch")
+                cur.execute(
+                    "SELECT status, model_name, actual_input_tokens, actual_output_tokens, "
+                    "actual_cost_krw, "
+                    "actual_model_name, actual_latency_ms FROM model_budget_reservations "
+                    "WHERE tenant_id=%s AND run_id=%s AND request_id=%s FOR UPDATE",
+                    (identity.tenant_id, identity.run_id, request.request_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise ValueError("model budget reservation missing")
+                if actual[3] != row["model_name"]:
+                    raise ValueError("model budget identity mismatch")
+                if row["status"] == "settled":
+                    stored = (
+                        int(row["actual_input_tokens"]),
+                        int(row["actual_output_tokens"]),
+                        int(row["actual_cost_krw"]),
+                        row["actual_model_name"],
+                        int(row["actual_latency_ms"]),
+                    )
+                    if stored != actual:
+                        raise ValueError("model budget already settled with different usage")
+                    return
+                cur.execute(
+                    "UPDATE model_budget_reservations SET status='settled', "
+                    "actual_input_tokens=%s, actual_output_tokens=%s, actual_cost_krw=%s, "
+                    "actual_model_name=%s, actual_latency_ms=%s, settled_at=now() "
+                    "WHERE tenant_id=%s AND run_id=%s AND request_id=%s",
+                    (*actual, identity.tenant_id, identity.run_id, request.request_id),
+                )
+
+    @staticmethod
+    def _frozen_caps(stored: Any, policy: PolicySnapshot, budget: TokenBudget) -> _Caps | None:
+        if not isinstance(stored, dict):
+            return None
+        caps = stored.get("budget_caps")
+        if not isinstance(caps, dict):
+            return None
+        names = ("max_input_tokens", "max_output_tokens", "max_cost_krw")
+        frozen = tuple(caps.get(name) for name in names)
+        requested = _caps(budget)
+        identity_matches = (
+            stored.get("tenant_id") == policy.tenant_id
+            and stored.get("snapshot_hash") == policy.snapshot_hash
+            and stored.get("policy_version") == policy.policy_version
+            and stored.get("model_policy_version") == policy.model_policy_version
+            and stored.get("budget_policy_version") == policy.budget_policy_version
+        )
+        if not identity_matches or not all(type(value) is int and value >= 0 for value in frozen):
+            return None
+        frozen_caps = cast(_Caps, frozen)
+        if any(value > cap for value, cap in zip(requested, frozen_caps, strict=True)):
+            return None
+        return frozen_caps

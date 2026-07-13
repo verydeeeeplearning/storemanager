@@ -5,6 +5,7 @@ GREEN: write tool은 gate에서 WAITING_APPROVAL로 중단(side-effect 0). 새 o
 인스턴스(+새 커넥션 = 프로세스 재시작 모사)가 Postgres에 영속된 run을 적재해 승인 후 재개한다.
 resume nonce는 정확히 한 번만 소비(중복 재개 차단). DB 미가용 시 graceful skip.
 """
+
 import uuid
 
 import pytest
@@ -26,10 +27,11 @@ def test_hitl_interrupt_then_resume(seed_tenants, make_approval, app_conn_factor
     tenant = seed_tenants["tenant_a"]
     scope = GucTenantScope(tenant)
     run_id = str(uuid.uuid4())
-    appr = make_approval(tenant, idem="hitl-1", run_id=run_id)
     nonce = "nonce-hitl-1"
     identity = make_identity(tenant_id=tenant, run_id=run_id)
     policy = make_policy(tenant_id=tenant, allowed_tools={"propose_manual": "R2"})
+    PostgresRunStateStore(app_conn_factory).create(identity, policy, scope)
+    appr = make_approval(tenant, idem="hitl-1", run_id=run_id)
     write_call = make_tool_call(
         "propose_manual", category="propose", tier=ActionRiskTier.R2, identity=identity
     )
@@ -37,8 +39,13 @@ def test_hitl_interrupt_then_resume(seed_tenants, make_approval, app_conn_factor
     # instance #1: write tool → gate에서 WAITING_APPROVAL로 중단, side-effect 0.
     k1 = KernelOrchestrator(PostgresRunStateStore(app_conn_factory), StaticToolPolicyGateway())
     out = k1.run(
-        identity=identity, scope=scope, policy=policy, tool_call=write_call,
-        approval_request_id=appr, resume_nonce=nonce, executor=lambda: "must-not-run",
+        identity=identity,
+        scope=scope,
+        policy=policy,
+        tool_call=write_call,
+        approval_request_id=appr,
+        resume_nonce=nonce,
+        executor=lambda: "must-not-run",
     )
     assert out.status == "waiting_approval"
     assert out.interrupt is not None
@@ -49,8 +56,12 @@ def test_hitl_interrupt_then_resume(seed_tenants, make_approval, app_conn_factor
     # 상태는 Postgres에서만 적재된다(메모리 공유 없음 = durable resume).
     k2 = KernelOrchestrator(PostgresRunStateStore(app_conn_factory), StaticToolPolicyGateway())
     resumed = k2.resume(
-        run_id=run_id, scope=scope, approved=True,
-        approval_request_id=appr, resume_nonce=nonce, executor=lambda: "sent:1",
+        run_id=run_id,
+        scope=scope,
+        approved=True,
+        approval_request_id=appr,
+        resume_nonce=nonce,
+        executor=lambda: "sent:1",
     )
     assert resumed.status == "completed"
     assert resumed.side_effects == ("sent:1",)  # 승인 후에만 side-effect 실행
@@ -58,31 +69,42 @@ def test_hitl_interrupt_then_resume(seed_tenants, make_approval, app_conn_factor
     # 완료된 run의 중복 resume은 nonce 재소비 전 terminal 상태에서 거부된다.
     with pytest.raises(IllegalTransition):
         k2.resume(
-            run_id=run_id, scope=scope, approved=True,
-            approval_request_id=appr, resume_nonce=nonce, executor=lambda: "sent:2",
+            run_id=run_id,
+            scope=scope,
+            approved=True,
+            approval_request_id=appr,
+            resume_nonce=nonce,
+            executor=lambda: "sent:2",
         )
 
 
-def test_hitl_reject_terminates_without_side_effect(
-    seed_tenants, make_approval, app_conn_factory
-):
+def test_hitl_reject_terminates_without_side_effect(seed_tenants, make_approval, app_conn_factory):
     tenant = seed_tenants["tenant_a"]
     scope = GucTenantScope(tenant)
     run_id = str(uuid.uuid4())
-    appr = make_approval(tenant, idem="hitl-rej", run_id=run_id)
     identity = make_identity(tenant_id=tenant, run_id=run_id)
     policy = make_policy(tenant_id=tenant, allowed_tools={"propose_manual": "R2"})
+    PostgresRunStateStore(app_conn_factory).create(identity, policy, scope)
+    appr = make_approval(tenant, idem="hitl-rej", run_id=run_id)
     write_call = make_tool_call(
         "propose_manual", category="propose", tier=ActionRiskTier.R2, identity=identity
     )
     k = KernelOrchestrator(PostgresRunStateStore(app_conn_factory), StaticToolPolicyGateway())
     k.run(
-        identity=identity, scope=scope, policy=policy, tool_call=write_call,
-        approval_request_id=appr, resume_nonce="nonce-rej", executor=lambda: "x",
+        identity=identity,
+        scope=scope,
+        policy=policy,
+        tool_call=write_call,
+        approval_request_id=appr,
+        resume_nonce="nonce-rej",
+        executor=lambda: "x",
     )
     rejected = k.resume(
-        run_id=run_id, scope=scope, approved=False,
-        approval_request_id=appr, resume_nonce="nonce-rej",
+        run_id=run_id,
+        scope=scope,
+        approved=False,
+        approval_request_id=appr,
+        resume_nonce="nonce-rej",
     )
     assert rejected.status == "approval_rejected"
     assert rejected.side_effects == ()
@@ -94,10 +116,11 @@ def test_approved_resume_without_executor_does_not_consume_nonce(
     tenant = seed_tenants["tenant_a"]
     scope = GucTenantScope(tenant)
     run_id = str(uuid.uuid4())
-    appr = make_approval(tenant, idem="hitl-missing-exec", run_id=run_id)
     nonce = "nonce-missing-exec"
     identity = make_identity(tenant_id=tenant, run_id=run_id)
     policy = make_policy(tenant_id=tenant, allowed_tools={"propose_manual": "R2"})
+    PostgresRunStateStore(app_conn_factory).create(identity, policy, scope)
+    appr = make_approval(tenant, idem="hitl-missing-exec", run_id=run_id)
     write_call = make_tool_call(
         "propose_manual", category="propose", tier=ActionRiskTier.R2, identity=identity
     )

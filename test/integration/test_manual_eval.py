@@ -15,7 +15,7 @@ from src.domain.value_objects.manual_eval import ItemResult
 from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
-from test.builders import make_identity, make_policy
+from test.builders import make_identity, make_model_usage, make_policy
 from test.fakes import FakeTenantScope, InMemoryRenderedResultStore
 
 pytestmark = [pytest.mark.integration]
@@ -27,14 +27,17 @@ _RESPONSES = {
 
 
 def _provider(payload: dict) -> str:
-    return json.dumps(_RESPONSES[payload["photo_ref"]])
+    return json.dumps(_RESPONSES[payload["photo_ref"]]), make_model_usage()
 
 
 def _vision() -> VisionDriver:
     return VisionDriver(
-        gateway=StaticModelGateway(provider=_provider),
-        policy=make_policy(),
+        gateway=StaticModelGateway(
+            provider=_provider, provider_name="anthropic", model_name="claude"
+        ),
+        policy=make_policy(tenant_id="t1"),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
+        data_class="public",
     )
 
 

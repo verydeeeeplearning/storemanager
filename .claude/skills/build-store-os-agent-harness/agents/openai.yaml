@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build Store OS Agent Harness"
+  short_description: "Store OS LangChain harness implementation guide"
+  default_prompt: "Use $build-store-os-agent-harness to implement a Store OS agent feature safely."

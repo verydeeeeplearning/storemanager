@@ -17,7 +17,7 @@
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
 
-**현재 상태(2026-06-28)**: **Phase 1 backend kernel/local contract GREEN** — PLAN_01 기반·PLAN_02 드라이버·MVP capability 4종(EXE-01·MON-03·PEO-01·MON-02)·PEO-02/LAB-01 backend slice·PLAN_06/28/29/34 readiness·PLAN_38 F-D `/tick` 실배선까지 active GREEN. 로컬 PG/LangGraph/tick/OKF/observability walking skeleton은 구현됨. 남은 것은 정상 pending인 production rollout, 외부 채널/계정, web 표면, OKF 품질/운영 tail이다.
+**현재 상태(2026-07-13)**: **Phase 1 backend kernel + PLAN_39 M0.1~M6 production code path 구현 완료** — frozen runtime artifact/identity, NVIDIA ModelGateway·durable budget, policy-bound real tool/HITL/outbox, active trajectory/golden canary, bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox가 composition에 배선됐다.
 
 **다음 순서**:
 1. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~ · ~~W2 드라이버 PLAN_02~~ · ~~MVP capability 4종(03·04·05·05B) seam GREEN~~.
@@ -25,7 +25,10 @@
 3. *(완료)* **PLAN_06/28/29 크로스커팅 활성 RED GREEN 전환** — readiness manifest/runbook seam, PLAN_29 observability entries, eval sampling/retention, agent trace spans, connector credential, tenant trace isolation, privacy/quality gates 모두 active tests GREEN(2026-06-25). `pytest -m awaiting_impl --collect-only`는 활성 수집 0개.
 4. *(완료)* **PLAN_34 로컬 배포 readiness materialization** — `/healthz`·`/readyz`·graceful drain·`/tick` claim 멱등·checkpoint rollback 호환·시크릿 비-bake·service_role 경로 분리 active tests GREEN(2026-06-25).
 5. *(완료)* **실 어댑터/composition-root walking skeleton** — State Plane 실어댑터, `/tick` DB-as-queue, 실 LangGraph GraphDriver, durable HITL(PostgresSaver), OKF AGE+pgvector, OTel/LangSmith env-gated exporter, MON-02·MON-03·EXE-01·PEO-01 실 PG end-to-end, PEO-02/LAB-01 backend loop GREEN.
-6. **현재 다음 작업** — PLAN_38 F-J는 구현 반영됨; rollback/orphan negative test evidence와 문서 closeout만 남음. 이후 OKF 잔여(A7 임베딩 dim 동결·A10 인입측 자동승급 e2e·전14법령 대량적재)와 카카오/POS 외부 게이트, production rollout(Cloud Run/Scheduler/Supabase/env/secrets/CI)을 진행한다.
+6. *(완료)* **PLAN_39 M0.1/PR-01** — RuntimeIdentity + full PolicySnapshot 원자 저장·복원, live policy fallback 0.
+7. *(완료)* **PLAN_39 M0.1~M6 implementation** — 각 단계 active composition·migration·security/integration/E2E 센서 materialize.
+8. **현재 다음 작업** — local technical gate(`ruff`·`mypy`·security/full pytest·web E2E·typecheck/build·Docker/Trivy)는 2026-07-13 GREEN. fresh readiness manifest가 정확히 차단한 LAB-01 독립 노무 검수 2건을 완료하고, protected GitHub `production` environment의 GCP WIF/Cloud Run/Scheduler/Supabase/secret/MCP/sandbox endpoint와 실 tenant baseline을 입력해 `backend-deploy.yml`의 candidate readiness→promotion→smoke evidence를 확보한다.
+9. **병렬/후속 잔여** — PLAN_38 F-J rollback/orphan evidence closeout, OKF A7/A10·전14법령 적재, 카카오/POS 외부 계약·credential.
 
 **완료 기준(M1)**: ✅ 충족(2026-06-25) — 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 
@@ -86,11 +89,11 @@ Gate split:
 | Task 1 durable state | runtime state machine RED/GREEN | 민수 | ✅ **GREEN (2026-06-19, 로컬 Postgres)** — `run_state.py`(도메인 전이) + `PostgresRunStateStore`(CAS·terminal immutable·checkpoint·resume nonce). `test_runtime_state_machine.py`·`test_run_state.py` green |
 | Task 2 all-tool gateway | `test/security/test_tool_gateway_policy.py` | 태환 | ✅ **GREEN** — `StaticToolPolicyGateway`(envelope authorize·우회 DENY·record_result). 18 테스트 green |
 | Task 3 approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` | 민수 | ✅ **GREEN** — `OutboxService`(approve CAS+outbox 원자성, approved-only enqueue, UNIQUE 멱등, retry/dead-letter). 7 테스트 green (architect 검증 통과) |
-| Task 4 ModelGateway/PolicySnapshot | `test/security/test_model_gateway_privacy.py` + runtime contract tests | 태환 | ✅ **GREEN** — `StaticModelGateway`(PrivacyDecision 필수·confidential redact·provider allowlist). 4 테스트 green |
+| Task 4 ModelGateway/PolicySnapshot | `test/security/test_model_gateway_privacy.py` + runtime contract tests | 태환 | ✅ **PLAN_39 hardened path implemented** — tenant/version/privacy/DCM·provider/model binding, profile-aware selective redaction, input/output/cost admission, durable reservation/settlement, exact claim/logical-call replay, active `cost_ref` trajectory, run-backed OKF builder를 강제한다. |
 | Task 5 C5 boundary | Phase 1 direct path disabled/fail-closed + PLAN_08 future JWT direct path split | 민수 | ✅ **GREEN (Phase 2)** — backend-mediated GUC + RLS fail-closed, 로컬 Postgres 검증 완료 |
 | Task 6 async identity/policy refs | outbox/review/eval/cron dispatch surfaces carry `PolicySnapshotRef` | 민수+태환 | ✅ **GREEN (2026-06-25)** — `test/integration/test_async_identity_handoff.py` 3개 green. `SideEffectJob`/`ReviewJob`가 원 `RuntimeIdentity` + `PolicySnapshotRef`를 carry하고, replay version freeze가 `version_unavailable`로 fail-closed |
 | Task 7 subagent/budget/failure | subagent manifest, budget ledger, VFS promotion boundary, failure envelope | 태환 | ✅ **GREEN (verified 2026-06-25)** — `test/unit/kernel/test_subagent_runtime_manifest.py` 3개 green. leaf R1 cap/write-tool 승인, parent `BudgetLedger` debit, VFS→OKF/State propose boundary 강제 |
-| PLAN_28 control-plane-ready overlay | `PLAN_28`, `ReadinessManifest`, `docs/specs/data-classification.md`, W5/M2 gate split | 민수+태환 | ✅ **GREEN (active manifest/self-check)** — active blocking entries collected·non-awaiting·passing, including PLAN_34 local deployment-readiness entries |
+| PLAN_28 control-plane-ready overlay | `PLAN_28`, `ReadinessManifest`, `docs/specs/data-classification.md`, W5/M2 gate split | 민수+태환 | ⚠️ **local tests GREEN / release claim BLOCKED** — 33 readiness tests와 PLAN_34 entries는 collected·passing; `lab01_calc_accuracy`·`lab01_eligibility_exposure`만 독립 검수 전 `release_claim_allowed=false` |
 | PLAN_29 observability overlay | `PLAN_29`, LangSmith/OTel sink contract, observability manifest entries, W7.2/W7.6/W12 evidence | 민수+태환 | ✅ **GREEN (active readiness + env-gated adapters)** — trace schema/redaction, metric/cost/SLO, eval sampling/retention, agent trace spans, credential no-trace, tenant isolation, OTel/LangSmith exporter adapters all active GREEN. Operational OTLP collector/LangSmith project/secret setup remains rollout work |
 
 ---

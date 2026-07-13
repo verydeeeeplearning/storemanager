@@ -3,10 +3,12 @@
 감사 application-3: EXECUTE_SYNC·승인 resume이 executor=None이면 리터럴 'side-effect'를 기록하고
 COMPLETED를 반환 → write 미실행인데 성공 종료(silent no-op). fail-closed로 ExecutorRequired.
 """
+
 import pytest
 from src.application.kernel import KernelOrchestrator
 from src.domain.errors import ExecutorRequired
-from src.domain.interfaces.ports import ActionRiskTier, ToolDecision
+from src.domain.interfaces.ports import ActionRiskTier, PreparedToolCall, ToolDecision
+from src.domain.value_objects.run_state import RunStatus
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
 from test.builders import make_identity, make_policy, make_tool_call
 from test.fakes import FakeTenantScope, InMemoryRunStore
@@ -24,14 +26,16 @@ class _FixedGateway:
     def authorize(self, call, policy):  # noqa: ANN001, ANN201
         return ToolDecision(kind=self._kind, reason="test")  # type: ignore[arg-type]
 
-    def record_result(self, call_id, result):  # noqa: ANN001, ANN201
-        self.recorded.append(call_id)
+    def prepare(self, call, policy):  # noqa: ANN001, ANN201
+        decision = self.authorize(call, policy)
+        return PreparedToolCall(call, decision, call.arguments, b"{}", "test")
+
+    def record_result(self, call, decision, result):  # noqa: ANN001, ANN201
+        self.recorded.append(call.tool_call_id)
 
 
 def _read_call(identity):  # noqa: ANN001, ANN202
-    return make_tool_call(
-        "okf_search", category="read", tier=ActionRiskTier.R1, identity=identity
-    )
+    return make_tool_call("okf_search", category="read", tier=ActionRiskTier.R1, identity=identity)
 
 
 def test_execute_sync_requires_executor():
@@ -43,8 +47,11 @@ def test_execute_sync_requires_executor():
 
     with pytest.raises(ExecutorRequired):
         orch.run(
-            identity=identity, scope=scope, policy=policy,
-            tool_call=_read_call(identity), executor=None,
+            identity=identity,
+            scope=scope,
+            policy=policy,
+            tool_call=_read_call(identity),
+            executor=None,
         )
     cps = store.checkpoints("run-sync", scope)
     assert "tool_result" not in cps  # 가짜 side-effect 기록 없음
@@ -60,8 +67,11 @@ def test_execute_sync_happy_path_runs_executor_once():
     policy = make_policy(allowed_tools={"okf_search": "R1"})
 
     out = orch.run(
-        identity=identity, scope=scope, policy=policy,
-        tool_call=_read_call(identity), executor=lambda: (calls.append(1) or "ref:1"),
+        identity=identity,
+        scope=scope,
+        policy=policy,
+        tool_call=_read_call(identity),
+        executor=lambda: calls.append(1) or "ref:1",
     )
     assert out.status == "completed"
     assert out.side_effects == ("ref:1",)
@@ -75,8 +85,11 @@ def test_degrade_records_explicit_marker_without_executor():
     policy = make_policy(allowed_tools={"okf_search": "R1"})
 
     out = orch.run(
-        identity=identity, scope=scope, policy=policy,
-        tool_call=_read_call(identity), executor=None,
+        identity=identity,
+        scope=scope,
+        policy=policy,
+        tool_call=_read_call(identity),
+        executor=None,
     )
     # DEGRADE는 executor 불요 — 가짜 'side-effect' 리터럴 금지, 외부효과 0.
     assert out.side_effects == ()
@@ -88,8 +101,11 @@ def test_read_path_completes_without_executor():
     scope = FakeTenantScope(_TENANT)
     identity = make_identity(run_id="run-read")
     out = orch.run(
-        identity=identity, scope=scope, policy=make_policy(),
-        tool_call=None, executor=None,
+        identity=identity,
+        scope=scope,
+        policy=make_policy(),
+        tool_call=None,
+        executor=None,
     )
     assert out.status == "completed"
     assert out.side_effects == ()
@@ -105,13 +121,38 @@ def test_resume_approved_requires_executor():
         "propose_manual", category="propose", tier=ActionRiskTier.R2, identity=identity
     )
     out = orch.run(
-        identity=identity, scope=scope, policy=policy, tool_call=write_call,
-        approval_request_id="appr-1", resume_nonce="n1", executor=lambda: "x",
+        identity=identity,
+        scope=scope,
+        policy=policy,
+        tool_call=write_call,
+        approval_request_id="appr-1",
+        resume_nonce="n1",
+        executor=lambda: "x",
     )
     assert out.status == "waiting_approval"
 
     with pytest.raises(ExecutorRequired):
         orch.resume(
-            run_id="run-resume", scope=scope, approved=True,
-            approval_request_id="appr-1", resume_nonce="n1", executor=None,
+            run_id="run-resume",
+            scope=scope,
+            approved=True,
+            approval_request_id="appr-1",
+            resume_nonce="n1",
+            executor=None,
         )
+
+
+def test_inmemory_store_create_is_idempotent_without_resetting_progress():
+    store = InMemoryRunStore()
+    scope = FakeTenantScope(_TENANT)
+    identity = make_identity(run_id="run-idempotent")
+    policy = make_policy()
+    created = store.create(identity, policy, scope)
+    progressed = store.compare_and_set(created, RunStatus.CONTEXT_LOADING.value, scope)
+
+    replay = store.create(identity, policy, scope)
+    assert replay.status == progressed.status
+    assert replay.run_version == progressed.run_version
+
+    with pytest.raises(ValueError, match="different snapshot"):
+        store.create(identity, make_policy(snapshot_hash="different"), scope)

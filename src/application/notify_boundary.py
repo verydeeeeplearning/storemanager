@@ -22,6 +22,7 @@ from src.domain.interfaces.ports import (
     TenantScope,
     ToolCallEnvelope,
     ToolPolicyGateway,
+    ToolRegistryPort,
     ToolResult,
 )
 
@@ -57,6 +58,7 @@ class PolicyBoundNotifyPort:
 
     inner: NotifyPort
     tool_policy: ToolPolicyGateway
+    tool_registry: ToolRegistryPort
     policy: PolicySnapshot
     identity: RuntimeIdentity
     outbox: Any | None = None
@@ -71,13 +73,27 @@ class PolicyBoundNotifyPort:
             f"notify:{self.identity.tenant_id}:{target_id}:{channel}:"
             f"{_stable_hash(message)}"
         )
+        requested_tier = self.channel_risk_tiers.get(channel, ActionRiskTier.R3)
+        tool_name = (
+            "notify_in_app"
+            if requested_tier in {ActionRiskTier.R0, ActionRiskTier.R1, ActionRiskTier.R2}
+            else "notify_send"
+        )
+        spec = self.tool_registry.resolve(tool_name, "")
+        if spec is None:
+            return DeliveryResult(
+                status="failed",
+                channel=channel,
+                target_id=target_id,
+                detail=f"canonical notify tool unavailable: {tool_name}",
+            )
         call = ToolCallEnvelope(
             tool_call_id=f"notify:{_stable_hash([self.identity.run_id, idempotency_key])[:16]}",
             identity=self.identity,
-            tool_name="notify_send",
-            category="notify",
-            action_risk_tier=self.channel_risk_tiers.get(channel, ActionRiskTier.R3),
-            args_schema_ref="schema:notify_send",
+            tool_name=spec.name,
+            category=spec.category,
+            action_risk_tier=spec.action_risk_tier,
+            args_schema_ref=spec.args_schema_ref,
             arguments={
                 "target_id": target_id,
                 "channel": channel,
@@ -85,17 +101,36 @@ class PolicyBoundNotifyPort:
             },
             idempotency_key=idempotency_key,
             policy_version=self.policy.policy_version,
+            input_schema_hash=spec.input_schema_hash,
             input_payload_ref=payload_ref,
         )
-        decision = self.tool_policy.authorize(call, self.policy)
+        prepared = self.tool_policy.prepare(call, self.policy)
+        call = prepared.call
+        decision = prepared.decision
         if decision.kind == "DENY":
             return DeliveryResult(
                 status="failed", channel=channel, target_id=target_id, detail=decision.reason
             )
         if decision.kind == "EXECUTE_SYNC":
-            result = self.inner.send(target, message, channel)
+            try:
+                result = self.inner.send(target, message, channel)
+            except Exception as exc:
+                try:
+                    self.tool_policy.record_result(
+                        call,
+                        decision,
+                        ToolResult(
+                            tool_call_id=call.tool_call_id,
+                            success=False,
+                            error=f"{type(exc).__name__}: {exc}"[:500],
+                        ),
+                    )
+                except Exception as audit_exc:
+                    exc.add_note(f"tool result audit failed: {type(audit_exc).__name__}")
+                raise
             self.tool_policy.record_result(
-                call.tool_call_id,
+                call,
+                decision,
                 ToolResult(
                     tool_call_id=call.tool_call_id,
                     success=_delivered_success(result.status),

@@ -26,7 +26,16 @@ def test_hitl_gate_only_fires_for_r3_r4_actions():
         policy,
     ).kind == "EXECUTE_SYNC"
     assert gw.authorize(
-        make_tool_call("notify_send", category="notify", tier=ActionRiskTier.R3),
+        make_tool_call(
+            "notify_send",
+            category="notify",
+            tier=ActionRiskTier.R3,
+            arguments={
+                "target_id": "staff-1",
+                "channel": "kakao",
+                "message_type": "attendance_alert",
+            },
+        ),
         policy,
     ).kind == "ENQUEUE_OUTBOX_AFTER_APPROVAL"
 

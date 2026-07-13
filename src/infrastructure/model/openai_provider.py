@@ -51,15 +51,15 @@ def _usage_from_resp(resp: Any, model: str, latency_ms: int) -> ModelUsage:
 def _to_messages(payload: Mapping[str, Any]) -> list[dict[str, str]]:
     """gateway가 넘긴 (redact 가능) payload를 chat messages로 변환."""
     messages = payload.get("messages")
-    if isinstance(messages, list):
+    if isinstance(messages, list) and messages:
         return [
             {"role": str(m.get("role", "user")), "content": str(m.get("content", ""))}
             for m in messages
         ]
     for key in ("prompt", "text", "input"):
-        if key in payload:
+        if payload.get(key) not in (None, ""):
             return [{"role": "user", "content": str(payload[key])}]
-    return [{"role": "user", "content": str(dict(payload))}]
+    raise ValueError("model input missing; refusing dict-string fallback")
 
 
 def _completion_options(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -70,6 +70,8 @@ def _completion_options(payload: Mapping[str, Any]) -> dict[str, Any]:
         options["top_p"] = payload["_model_top_p"]
     if payload.get("_model_seed") is not None:
         options["seed"] = payload["_model_seed"]
+    if payload.get("_model_max_tokens") is not None:
+        options["max_completion_tokens"] = payload["_model_max_tokens"]
     return options
 
 

@@ -3,8 +3,8 @@
 Cloud Scheduler가 주기 호출하는 `/tick`의 본체. 한 패스에서 (a) due/resumable run을 claim,
 (b) 각 run을 driver로 다음 interrupt/완료까지 구동, (c) 경계를 checkpoint, (d) Outbox 1패스.
 멱등: lease 기반 claim(이중 처리 0) + outbox UNIQUE(중복 dispatch 0). wall-clock 상한 내 종료,
-미완 run은 release되어 다음 tick이 이어받는다(부분 진행 durable). Phase A는 seam driver, Phase B에서
-실 LangGraph GraphDriver로 교체(콜러블 시그니처 유지).
+미완 run은 release되어 다음 tick이 이어받는다(부분 진행 durable). production composition은
+실 LangGraph capability driver만 주입하며 seam driver는 테스트에서만 명시적으로 주입한다.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from src.domain.services.async_handoff import VersionUnavailable
 from src.infrastructure.kernel.run_queue import ClaimedRun
 
 
@@ -84,7 +85,16 @@ def run_tick(
                 ):
                     quota_denied.append(run.run_id)
                 continue
-        outcome = driver(run, scope)
+        try:
+            outcome = driver(run, scope)
+        except VersionUnavailable:
+            # Missing version bundles are deterministic failures, not retryable provider errors.
+            # Close the leased run before any model/tool/outbox execution.
+            outcome = DriveOutcome(
+                done=True,
+                event_name="runtime.version_unavailable",
+                termination_reason="version_unavailable",
+            )
         if outcome.done:
             transitioned = queue.complete(
                 run.run_id,

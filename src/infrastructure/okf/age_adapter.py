@@ -96,6 +96,7 @@ class AgeOKFAdapter:
         embedder: Embedder,
         usage_sink: UsageSink | None = None,
         writer_conn_factory: ConnFactory | None = None,
+        embedding_tenant_id: str | None = None,
     ) -> None:
         # reader=conn_factory(kp_app, RLS — read마다 GUC app.tenant_id 설정). writer=service-role
         # (전역/corpus 쓰기, RLS 우회). 미주입 시 writer=reader(로컬/superuser 하위호환).
@@ -103,11 +104,14 @@ class AgeOKFAdapter:
         self._connect_writer = writer_conn_factory or conn_factory
         self._embedder = embedder
         self._usage_sink = usage_sink
+        self._embedding_tenant_id = embedding_tenant_id
 
-    def _embed_vec(self, text: str) -> str:
+    def _embed_vec(self, text: str, *, tenant: str | None = None) -> str:
         """임베더 결과를 pgvector 리터럴로. bare-list/(vector, usage) 둘 다 정규화하고,
         측정 usage가 있으면 usage_sink로 흘린다(감사 F-A: search-time 임베딩 비용 관측).
         """
+        if self._embedding_tenant_id is not None and tenant != self._embedding_tenant_id:
+            raise ValueError("OKF embedding tenant mismatch")
         result = self._embedder(text)
         if isinstance(result, tuple):
             vector, usage = result
@@ -183,7 +187,7 @@ class AgeOKFAdapter:
             f"SELECT * FROM cypher('{_GRAPH}', $$ MERGE (n:Concept {{cid: $cid}}) "
             f"SET {set_clause} $$, %s) AS (v agtype)"
         )
-        emb = self._embed_vec(f"{props['title']} {props['body']}")
+        emb = self._embed_vec(f"{props['title']} {props['body']}", tenant=tenant)
         with self._connect_writer() as conn:  # upsert(전역/테넌트 corpus 쓰기) = service-role
             with conn.transaction():
                 self._prep(conn)
@@ -208,7 +212,7 @@ class AgeOKFAdapter:
     ) -> list[OKFSearchResult]:
         """hybrid 검색: 임베딩 top-k(테넌트/workspace 격리·전역 허용) → hydrate + type 필터."""
         tenant = scope.tenant_id or ""
-        qvec = self._embed_vec(query) if query else None
+        qvec = self._embed_vec(query, tenant=tenant) if query else None
         with self._connect() as conn:
             conn.autocommit = True
             self._prep(conn)

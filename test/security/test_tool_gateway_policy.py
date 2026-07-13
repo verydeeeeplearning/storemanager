@@ -3,7 +3,7 @@
 PLAN: PLAN_27 Task 2 · SPEC §5. in-memory(DB 불요).
 """
 import pytest
-from src.domain.interfaces.ports import ActionRiskTier, ToolResult
+from src.domain.interfaces.ports import ActionRiskTier, ToolDecision, ToolResult
 from src.infrastructure.kernel.policy_hook import (
     StaticToolPolicyGateway,
     ToolPolicyViolation,
@@ -23,6 +23,15 @@ _TOOLS = {
     "schedule_draft_generate": ("propose", ActionRiskTier.R2),
     "notify_send": ("notify", ActionRiskTier.R3),
 }
+_ARGS = {
+    "okf_search": {"query": "grant"},
+    "notify_send": {"target_id": "staff-1", "channel": "app", "message_type": "notice"},
+    "notify_send_staff": {
+        "target_id": "staff-1",
+        "channel": "app",
+        "message_type": "notice",
+    },
+}
 
 
 @pytest.mark.parametrize("tool_name", list(_TOOLS))
@@ -30,7 +39,9 @@ def test_every_tool_call_passes_policy_gateway(tool_name):
     category, tier = _TOOLS[tool_name]
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={t: _TOOLS[t][1].value for t in _TOOLS})
-    call = make_tool_call(tool_name, category=category, tier=tier)
+    call = make_tool_call(
+        tool_name, category=category, tier=tier, arguments=_ARGS.get(tool_name, {})
+    )
     decision = gw.authorize(call, policy)
     assert decision.kind != "DENY"
     assert decision.audit_ref and decision.rate_limit_key  # 증거 노출
@@ -57,7 +68,12 @@ def test_missing_schema_is_denied():
 def test_notify_r3_requires_approval_outbox():
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={"notify_send": "R3"})
-    call = make_tool_call("notify_send", category="notify", tier=ActionRiskTier.R3)
+    call = make_tool_call(
+        "notify_send",
+        category="notify",
+        tier=ActionRiskTier.R3,
+        arguments=_ARGS["notify_send"],
+    )
     decision = gw.authorize(call, policy)
     assert decision.kind == "ENQUEUE_OUTBOX_AFTER_APPROVAL"
     assert decision.required_approval_role == "tenant"
@@ -68,7 +84,12 @@ def test_store_scoped_execution_requires_store_manager_approval(tool_name: str):
     gw = StaticToolPolicyGateway()
     category = "commit" if tool_name == "schedule_confirm" else "notify"
     policy = make_policy(allowed_tools={tool_name: "R3"})
-    call = make_tool_call(tool_name, category=category, tier=ActionRiskTier.R3)
+    call = make_tool_call(
+        tool_name,
+        category=category,
+        tier=ActionRiskTier.R3,
+        arguments=_ARGS.get(tool_name, {}),
+    )
     decision = gw.authorize(call, policy)
     assert decision.kind == "ENQUEUE_OUTBOX_AFTER_APPROVAL"
     assert decision.required_approval_role == "store_mgr"
@@ -78,8 +99,10 @@ def test_gateway_records_result_for_read_tool():
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={"state_query": "R0"})
     call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0)
-    gw.authorize(call, policy)
-    gw.record_result(call.tool_call_id, ToolResult(tool_call_id=call.tool_call_id, success=True))
+    decision = gw.authorize(call, policy)
+    gw.record_result(
+        call, decision, ToolResult(tool_call_id=call.tool_call_id, success=True)
+    )
     assert any(a["event"] == "record_result" for a in gw.audit)
 
 
@@ -121,5 +144,36 @@ def test_allowed_unknown_tool_cannot_self_classify_as_domain_sync():
 
 def test_record_result_without_authorize_is_rejected():
     gw = StaticToolPolicyGateway()
+    call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0)
     with pytest.raises(ToolPolicyViolation):
-        gw.record_result("never-authorized", ToolResult(tool_call_id="x", success=True))
+        gw.record_result(
+            call,
+            ToolDecision(kind="EXECUTE_SYNC", reason="forged"),
+            ToolResult(tool_call_id=call.tool_call_id, success=True),
+        )
+
+
+def test_async_receipt_preflight_binds_call_and_frozen_policy_before_effect():
+    gw = StaticToolPolicyGateway(receipt_key=b"s" * 32)
+    policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
+    call = make_tool_call(
+        "sandbox_execute",
+        category="commit",
+        tier=ActionRiskTier.R3,
+        arguments={
+            "profile": "python-readonly",
+            "argv": ["python", "-I", "job.py"],
+            "input_refs": [],
+        },
+    )
+    decision = gw.authorize(call, policy)
+
+    gw.verify_authorization(call, decision, policy)
+    with pytest.raises(ToolPolicyViolation):
+        gw.verify_authorization(
+            call,
+            ToolDecision(**{**decision.__dict__, "audit_ref": f"{decision.audit_ref}0"}),
+            policy,
+        )
+    with pytest.raises(ToolPolicyViolation):
+        gw.verify_authorization(call, decision, make_policy(allowed_tools={}))

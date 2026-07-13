@@ -5,8 +5,11 @@
 """
 
 import uuid
+from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
+from src.domain.services.async_handoff import VersionUnavailable
 from src.infrastructure.kernel.run_queue import PostgresRunQueue
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.outbox.worker import OutboxService
@@ -157,11 +160,57 @@ def test_tick_outbox_idempotent_one_pass(_seed, app_conn_factory, scope_a):
     assert r2.dispatched == 0  # 이미 dispatched → 중복 0
 
 
-def test_build_tick_runtime_runs_per_tenant(_seed, pg_admin, app_conn_factory, admin_conn_factory):
+def test_tick_marks_version_unavailable_as_failed(_seed, pg_admin, app_conn_factory, scope_a):
+    run_id = _seed_run(pg_admin)
+    queue, run_store, outbox = _rt(app_conn_factory)
+
+    def unavailable(_claimed, _scope):
+        raise VersionUnavailable("legacy run has no frozen snapshot")
+
+    report = run_tick(
+        queue=queue,
+        run_store=run_store,
+        outbox=outbox,
+        driver=unavailable,
+        dispatcher=lambda ref: ref,
+        scope=scope_a,
+        worker_id="tick-version",
+    )
+
+    row = pg_admin.execute(
+        "SELECT status, termination_reason FROM graph_runs WHERE run_id = %s", (run_id,)
+    ).fetchone()
+    assert report.completed == (run_id,)
+    assert row["status"] == "failed"
+    assert row["termination_reason"] == "version_unavailable"
+
+
+def test_build_tick_runtime_runs_per_tenant(
+    _seed, pg_admin, app_conn_factory, admin_conn_factory, scope_a
+):
     """composition.build_tick_runtime — 테넌트별 GucTenantScope 순회 구동(seam driver 완료)."""
     from src.infrastructure.composition import build_tick_runtime
+    from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
 
-    run_id = _seed_run(pg_admin)
+    from test.builders import make_identity
+
+    run_id = str(uuid.uuid4())
+    identity = make_identity(
+        tenant_id=DB_TENANT_A,
+        run_id=run_id,
+        actor_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        model_name="gpt-4o-mini",
+        policy_version="static-v1",
+        tool_registry_version="static-v1",
+        model_policy_version="static-v1",
+    )
+    policy = StaticPolicyProvider().snapshot_for(identity)
+    PostgresRunStateStore(app_conn_factory).create(
+        identity,
+        policy,
+        scope_a,
+        capability="mon03",
+    )
     runner = build_tick_runtime(
         app_factory=app_conn_factory, admin_factory=admin_conn_factory, worker_id="tick-local"
     )
@@ -172,6 +221,242 @@ def test_build_tick_runtime_runs_per_tenant(_seed, pg_admin, app_conn_factory, a
     # 관측 플래그(F-D-4): 실 capability 그래프 driver + 모델 구성 여부 노출.
     assert report["driver_kind"] == "capability"
     assert report["model_configured"] in (True, False)
+
+
+def test_build_tick_runtime_drains_golden_jobs_after_live_with_bounds(
+    _seed, pg_admin, app_conn_factory, admin_conn_factory
+):
+    from src.infrastructure.composition import build_tick_runtime
+
+    _seed_run(pg_admin)
+    events: list[str] = []
+    deadlines = []
+    sequence = 0
+
+    class GoldenRuntime:
+        def __init__(self, tenant_id: str) -> None:
+            self.tenant_id = tenant_id
+
+        def run_next(self, *, worker_id, deadline_at):
+            nonlocal sequence
+            sequence += 1
+            events.append(f"golden:{self.tenant_id}:{sequence}")
+            deadlines.append(deadline_at)
+            return SimpleNamespace(
+                job_id=f"00000000-0000-4000-8000-{sequence:012d}",
+                status="completed",
+                eval_run=SimpleNamespace(
+                    eval_run_id=f"eval:{sequence}",
+                    evidence_ref=f"eval-evidence:{sequence}",
+                ),
+                error_code=None,
+            )
+
+        def close(self):
+            events.append(f"close:{self.tenant_id}")
+
+    def live_driver(_claimed, scope):
+        events.append(f"live:{scope.tenant_id}")
+        return DriveOutcome(True, "done")
+
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=live_driver,
+        dispatcher=lambda ref: ref,
+        artifact_resolver=object(),  # type: ignore[arg-type]
+        golden_eval_runtime_factory=GoldenRuntime,
+        golden_eval_limit=2,
+        golden_eval_global_limit=5,
+        golden_eval_drain_seconds=120,
+    )
+
+    assert runner is not None
+    report = runner()
+    assert events.index(f"live:{DB_TENANT_A}") < events.index(
+        f"golden:{DB_TENANT_A}:1"
+    )
+    assert sequence == 2
+    assert events.count(f"close:{DB_TENANT_A}") == 2
+    assert all(deadline.utcoffset() is not None for deadline in deadlines)
+    assert all(deadline > datetime.now(UTC) for deadline in deadlines)
+    assert report["golden_eval_configured"] is True
+    assert report["golden_eval_per_tenant_limit"] == 2
+    assert report["golden_eval_global_limit"] == 5
+    assert [item["status"] for item in report["golden_eval_outcomes"]] == [
+        "completed",
+        "completed",
+    ]
+    assert report["golden_eval_errors"] == []
+
+
+def test_build_tick_runtime_enforces_global_golden_job_cap(
+    _seed, app_conn_factory, admin_conn_factory, monkeypatch
+):
+    import src.infrastructure.composition as composition
+
+    calls: list[str] = []
+
+    class GoldenRuntime:
+        def __init__(self, tenant_id: str) -> None:
+            self.tenant_id = tenant_id
+
+        def run_next(self, **_kwargs):
+            calls.append(self.tenant_id)
+            return SimpleNamespace(
+                job_id="00000000-0000-4000-8000-000000000001",
+                status="failed",
+                eval_run=None,
+                error_code="provider_error",
+            )
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(
+        composition,
+        "_list_tenant_ids",
+        lambda _factory: [DB_TENANT_A, "22222222-2222-2222-2222-222222222222"],
+    )
+    runner = composition.build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=lambda _claimed, _scope: DriveOutcome(True, "done"),
+        dispatcher=lambda ref: ref,
+        artifact_resolver=object(),  # type: ignore[arg-type]
+        golden_eval_runtime_factory=GoldenRuntime,
+        golden_eval_limit=3,
+        golden_eval_global_limit=1,
+        golden_eval_drain_seconds=120,
+    )
+
+    assert runner is not None
+    report = runner()
+    assert len(calls) == 1
+    assert len(report["golden_eval_outcomes"]) == 1
+    assert report["golden_eval_outcomes"][0]["error_code"] == "provider_error"
+    assert len(report["golden_eval_errors"]) == 1
+    assert report["errors"] == [f"golden:{calls[0]}"]
+
+
+def test_build_tick_runtime_counts_failed_golden_runtime_construction_against_global_cap(
+    _seed, app_conn_factory, admin_conn_factory, monkeypatch
+):
+    import src.infrastructure.composition as composition
+
+    calls: list[str] = []
+
+    def failing_factory(tenant_id: str):
+        calls.append(tenant_id)
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(
+        composition,
+        "_list_tenant_ids",
+        lambda _factory: [DB_TENANT_A, "22222222-2222-2222-2222-222222222222"],
+    )
+    runner = composition.build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=lambda _claimed, _scope: DriveOutcome(True, "done"),
+        dispatcher=lambda ref: ref,
+        artifact_resolver=object(),  # type: ignore[arg-type]
+        golden_eval_runtime_factory=failing_factory,
+        golden_eval_limit=3,
+        golden_eval_global_limit=1,
+        golden_eval_drain_seconds=120,
+    )
+
+    assert runner is not None
+    report = runner()
+    assert len(calls) == 1
+    assert report["golden_eval_attempts"] == 1
+    assert report["golden_eval_outcomes"] == []
+    assert len(report["golden_eval_errors"]) == 1
+
+
+def test_build_tick_runtime_drains_bounded_deep_agent_jobs_per_tenant(
+    _seed, app_conn_factory, admin_conn_factory
+):
+    from src.infrastructure.composition import build_tick_runtime
+
+    class DeepRuntime:
+        def __init__(self):
+            self.calls: list[tuple[str, str]] = []
+
+        def run_next(self, *, worker_id, scope):
+            self.calls.append((worker_id, scope.tenant_id))
+            sequence = len(self.calls)
+            return SimpleNamespace(
+                job_id=f"00000000-0000-4000-8000-{sequence:012d}",
+                status="completed",
+                result_ref=f"storage:deep/{sequence}.json",
+                error_code=None,
+            )
+
+    deep_runtime = DeepRuntime()
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=lambda _claimed, _scope: DriveOutcome(True, "done"),
+        dispatcher=lambda ref: ref,
+        worker_id="tick-bounded",
+        deep_agent_runtime=deep_runtime,
+        deep_agent_limit=2,
+        deep_agent_global_limit=2,
+    )
+
+    assert runner is not None
+    report = runner()
+    assert len(deep_runtime.calls) == 2
+    assert report["deep_agent_advanced"] == [
+        "00000000-0000-4000-8000-000000000001",
+        "00000000-0000-4000-8000-000000000002",
+    ]
+    assert report["deep_agent_completed"] == report["deep_agent_advanced"]
+
+
+def test_build_tick_runtime_drains_child_even_when_outer_driver_fails(
+    _seed, pg_admin, app_conn_factory, admin_conn_factory
+):
+    from src.infrastructure.composition import build_tick_runtime
+
+    _seed_run(pg_admin)
+
+    class DeepRuntime:
+        calls = 0
+
+        def run_next(self, *, worker_id, scope):
+            self.calls += 1
+            return SimpleNamespace(
+                job_id="00000000-0000-4000-8000-000000000099",
+                status="completed",
+                result_ref="storage:deep/99.json",
+                error_code=None,
+            )
+
+    def broken_driver(_claimed, _scope):
+        raise RuntimeError("poisoned outer run")
+
+    deep_runtime = DeepRuntime()
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=broken_driver,
+        dispatcher=lambda ref: ref,
+        worker_id="tick-outer-error",
+        deep_agent_runtime=deep_runtime,
+        deep_agent_limit=1,
+        deep_agent_global_limit=1,
+    )
+
+    assert runner is not None
+    report = runner()
+    assert deep_runtime.calls == 1
+    assert report["deep_agent_completed"] == [
+        "00000000-0000-4000-8000-000000000099"
+    ]
+    assert report["errors"] == [DB_TENANT_A]
 
 
 def test_build_tick_runtime_none_without_db(monkeypatch):

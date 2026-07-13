@@ -11,6 +11,7 @@ def _privacy() -> PrivacyDecision:
         decision_id="pd-1", request_id="req-1", purpose="grant_match",
         data_class="internal", allowed_provider_transfer=True, redaction_profile="default",
         trace_policy="metrics_only", legal_basis="contract", consent_refs=(), policy_version="pv1",
+        data_classification_row_id="DCM-001", data_classification_policy_ref="dc1",
     )
 
 

@@ -1,137 +1,609 @@
-"""All-Tool ToolPolicyGateway — 모든 R0~R4 tool call의 단일 정책 경계 (PLAN_27 Task 2).
-
-deepagents `permissions=`는 파일시스템 전용이라(진단 §A-4) 권한 검사를 자체 구현한다.
-모든 tool call은 ToolCallEnvelope로 표현되어 authorize를 통과해야 하며(우회 시 DENY),
-read/context도 schema·tenant policy·sanitizer·audit를 거친다. 결과는 record_result로 감사한다.
-"""
+"""Server-owned ToolPolicyGateway enforcement boundary (PLAN_27 Task 2 / PLAN_39 M0.3)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Literal
+import base64
+import hashlib
+import hmac
+import json
+import math
+import secrets
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field, replace
+from types import MappingProxyType
+from typing import Any, Literal, Protocol
 
 from src.domain.interfaces.ports import (
     ActionRiskTier,
+    AuditSink,
     PolicySnapshot,
+    PreparedToolCall,
     ToolCallEnvelope,
     ToolDecision,
+    ToolRegistryPort,
     ToolResult,
+    ToolSpec,
 )
 
 DecisionKind = Literal[
     "DENY", "EXECUTE_SYNC", "STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL", "DEGRADE"
 ]
+JsonTypeName = Literal["string", "integer", "number", "boolean", "object", "array"]
+Sanitizer = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 
-# category → 기본 decision kind. commit/notify는 risk tier로 추가 분기.
 _SYNC_CATEGORIES = {"read", "context", "driver", "domain"}
 _HIGH_RISK = {ActionRiskTier.R3, ActionRiskTier.R4}
-_SYNC_FORBIDDEN_RISK = _HIGH_RISK
-_ACTION_RISK_VALUES = {tier.value for tier in ActionRiskTier}
-_KNOWN_TOOL_CATEGORIES: dict[str, frozenset[str]] = {
-    "okf_search": frozenset({"context", "read"}),
-    "okf_view": frozenset({"context", "read"}),
-    "state_query": frozenset({"read"}),
-    "session_search": frozenset({"read"}),
-    "grant_api_fetch": frozenset({"driver"}),
-    "check_manual_submission": frozenset({"read"}),
-    "schedule_validate": frozenset({"domain"}),
-    "draft_grant_match": frozenset({"propose"}),
-    "schedule_draft_generate": frozenset({"propose"}),
-    "propose_manual": frozenset({"propose"}),
-    "propose_x": frozenset({"propose"}),
-    "propose_schedule": frozenset({"propose"}),
-    "schedule_confirm": frozenset({"commit"}),
-    "commit_grant": frozenset({"commit"}),
-    "notify_send": frozenset({"notify"}),
-    "notify_attendance": frozenset({"notify"}),
-    "notify_send_staff": frozenset({"notify"}),
-}
+_MAX_ARGUMENT_BYTES = 64 * 1024
+_MAX_JSON_DEPTH = 20
+_RESERVED_AUTHORITY_ARGUMENTS = frozenset(
+    {
+        "tenant_id",
+        "store_id",
+        "actor_id",
+        "actor_role",
+        "policy_version",
+        "tool_registry_version",
+        "model_policy_version",
+    }
+)
 _STORE_MANAGER_APPROVAL_TOOLS = {
     "schedule_confirm",
     "schedule_draft_generate",
-    "propose_schedule",
     "notify_attendance",
     "notify_send_staff",
 }
 
 
 class ToolPolicyViolation(Exception):
-    """gateway 우회 또는 정책 위반."""
+    """The caller attempted to bypass or mutate the tool-policy boundary."""
+
+
+class ToolQuotaEnforcer(Protocol):
+    """Durable quota admission supplied by the composition root."""
+
+    def admit(
+        self,
+        call: ToolCallEnvelope,
+        *,
+        per_run_limit: int,
+        tenant_daily_limit: int,
+    ) -> bool: ...
+
+
+def _canonical_json(value: Any) -> bytes:
+    return json.dumps(
+        _plain_json(value),
+        ensure_ascii=False,
+        allow_nan=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+
+
+def _plain_json(value: Any) -> Any:
+    """Detach immutable MappingProxy/tuple authority into JSON-native values."""
+
+    if isinstance(value, Mapping):
+        return {key: _plain_json(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain_json(item) for item in value]
+    return value
+
+
+@dataclass(frozen=True)
+class ToolArgumentSchema:
+    """Small, closed JSON-object schema; no plugin/schema engine is needed for current tools."""
+
+    properties: Mapping[str, JsonTypeName] = field(default_factory=lambda: MappingProxyType({}))
+    required: frozenset[str] = frozenset()
+
+    def hash_for(self, tool_name: str) -> str:
+        encoded = _canonical_json(
+            {
+                "tool": tool_name,
+                "properties": dict(sorted(self.properties.items())),
+                "required": sorted(self.required),
+                "additionalProperties": False,
+            }
+        )
+        return f"sha256:{hashlib.sha256(encoded).hexdigest()}"
+
+
+def _schema(
+    properties: Mapping[str, JsonTypeName] | None = None,
+    *,
+    required: tuple[str, ...] = (),
+) -> ToolArgumentSchema:
+    return ToolArgumentSchema(
+        properties=MappingProxyType(dict(properties or {})), required=frozenset(required)
+    )
+
+
+_EMPTY_SCHEMA = _schema()
+_NOTIFY_SCHEMA = _schema(
+    {"target_id": "string", "channel": "string", "message_type": "string"},
+    required=("target_id", "channel", "message_type"),
+)
+_OKF_SEARCH_SCHEMA = _schema(
+    {"query": "string", "type": "string", "tags": "array"}, required=("query",)
+)
+_MANUAL_CHECK_SCHEMA = _schema({"check_id": "string"}, required=("check_id",))
+_GRANT_DRAFT_SCHEMA = _schema(
+    {"grant_external_id": "string", "draft_fields": "object"},
+    required=("grant_external_id", "draft_fields"),
+)
+_SCHEDULE_PROPOSAL_SCHEMA = _schema(
+    {
+        "availabilities": "array",
+        "demands": "array",
+        "profiles": "array",
+        "peak_from_pos": "boolean",
+        "store_rules_loaded": "boolean",
+    },
+    required=(
+        "availabilities",
+        "demands",
+        "profiles",
+        "peak_from_pos",
+        "store_rules_loaded",
+    ),
+)
+_ATTENDANCE_NOTIFY_SCHEMA = _schema({"session_id": "string"}, required=("session_id",))
+_LABOR_REVIEW_SCHEMA = _schema(
+    {"calculation_id": "string"}, required=("calculation_id",)
+)
+_SANDBOX_EXECUTE_SCHEMA = _schema(
+    {"profile": "string", "argv": "array", "input_refs": "array"},
+    required=("profile", "argv", "input_refs"),
+)
+
+TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
+    {
+        "schema:okf_search": _OKF_SEARCH_SCHEMA,
+        "schema:okf_view": _EMPTY_SCHEMA,
+        "schema:state_query": _EMPTY_SCHEMA,
+        "schema:session_search": _EMPTY_SCHEMA,
+        "schema:grant_api_fetch": _EMPTY_SCHEMA,
+        "schema:check_manual_submission": _MANUAL_CHECK_SCHEMA,
+        "schema:schedule_validate": _EMPTY_SCHEMA,
+        "schema:draft_grant_match": _GRANT_DRAFT_SCHEMA,
+        "schema:schedule_draft_generate": _EMPTY_SCHEMA,
+        "schema:propose_manual": _EMPTY_SCHEMA,
+        "schema:propose_x": _EMPTY_SCHEMA,
+        "schema:propose_schedule": _SCHEDULE_PROPOSAL_SCHEMA,
+        "schema:schedule_confirm": _EMPTY_SCHEMA,
+        "schema:commit_grant": _EMPTY_SCHEMA,
+        "schema:notify_in_app": _NOTIFY_SCHEMA,
+        "schema:notify_send": _NOTIFY_SCHEMA,
+        "schema:notify_attendance": _ATTENDANCE_NOTIFY_SCHEMA,
+        "schema:review_labor_calculation": _LABOR_REVIEW_SCHEMA,
+        "schema:notify_send_staff": _NOTIFY_SCHEMA,
+        "schema:sandbox_execute": _SANDBOX_EXECUTE_SCHEMA,
+    }
+)
+
+
+def _tool_spec(
+    name: str,
+    category: Literal["context", "driver", "domain", "read", "propose", "commit", "notify"],
+    risk: ActionRiskTier,
+    *,
+    sanitizer: str = "sanitize:default",
+    capabilities: tuple[str, ...] = (),
+) -> ToolSpec:
+    schema_ref = f"schema:{name}"
+    schema = TOOL_SCHEMAS[schema_ref]
+    return ToolSpec(
+        name=name,
+        category=category,
+        action_risk_tier=risk,
+        args_schema_ref=schema_ref,
+        input_schema_hash=schema.hash_for(name),
+        sanitizer_policy_ref=sanitizer,
+        allowed_capabilities=capabilities,
+        # Display-only schema for model context. Enforcement uses TOOL_SCHEMAS + pinned hash.
+        arguments_schema=MappingProxyType(
+            {
+                "type": "object",
+                "properties": {key: {"type": value} for key, value in schema.properties.items()},
+                "required": tuple(sorted(schema.required)),
+                "additionalProperties": False,
+            }
+        ),
+    )
+
+
+TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
+    {
+        spec.name: spec
+        for spec in (
+            _tool_spec("okf_search", "context", ActionRiskTier.R1),
+            _tool_spec("okf_view", "context", ActionRiskTier.R1),
+            _tool_spec("state_query", "read", ActionRiskTier.R0),
+            _tool_spec("session_search", "read", ActionRiskTier.R1),
+            _tool_spec("grant_api_fetch", "driver", ActionRiskTier.R1),
+            _tool_spec(
+                "check_manual_submission", "read", ActionRiskTier.R1, capabilities=("exe01",)
+            ),
+            _tool_spec("schedule_validate", "domain", ActionRiskTier.R2),
+            _tool_spec("draft_grant_match", "domain", ActionRiskTier.R2, capabilities=("mon03",)),
+            _tool_spec("schedule_draft_generate", "propose", ActionRiskTier.R2),
+            _tool_spec("propose_manual", "propose", ActionRiskTier.R2),
+            _tool_spec("propose_x", "propose", ActionRiskTier.R2),
+            _tool_spec("propose_schedule", "domain", ActionRiskTier.R2, capabilities=("peo01",)),
+            _tool_spec("schedule_confirm", "commit", ActionRiskTier.R3),
+            _tool_spec("commit_grant", "commit", ActionRiskTier.R3),
+            _tool_spec("notify_in_app", "notify", ActionRiskTier.R2, sanitizer="sanitize:notify"),
+            _tool_spec("notify_send", "notify", ActionRiskTier.R3, sanitizer="sanitize:notify"),
+            _tool_spec(
+                "notify_attendance",
+                "notify",
+                ActionRiskTier.R1,
+                sanitizer="sanitize:notify",
+                capabilities=("peo02",),
+            ),
+            _tool_spec(
+                "review_labor_calculation",
+                "read",
+                ActionRiskTier.R1,
+                capabilities=("lab01",),
+            ),
+            _tool_spec(
+                "notify_send_staff", "notify", ActionRiskTier.R3, sanitizer="sanitize:notify"
+            ),
+            _tool_spec("sandbox_execute", "commit", ActionRiskTier.R3),
+        )
+    }
+)
+
+
+@dataclass(frozen=True)
+class StaticToolRegistry:
+    """Canonical server registry; tenant policy may only intersect with these entries."""
+
+    specs: Mapping[str, ToolSpec] = field(default_factory=lambda: TOOL_SPECS)
+
+    def resolve(self, tool_name: str, capability: str) -> ToolSpec | None:
+        spec = self.specs.get(tool_name)
+        if spec is None:
+            return None
+        if capability and spec.allowed_capabilities and capability not in spec.allowed_capabilities:
+            return None
+        return spec
+
+    def bind_executables(self, tool_names: Iterable[str]) -> StaticToolRegistry:
+        """Return an expose-only-what-can-run registry and reject binding drift."""
+
+        names = frozenset(tool_names)
+        unknown = sorted(names.difference(self.specs))
+        if unknown:
+            raise ValueError(
+                "executable tools are absent from the canonical registry: "
+                + ",".join(unknown)
+            )
+        return StaticToolRegistry(
+            MappingProxyType({name: self.specs[name] for name in sorted(names)})
+        )
+
+
+def _default_sanitizer(arguments: Mapping[str, Any]) -> Mapping[str, Any]:
+    return dict(arguments)
+
+
+def _notify_sanitizer(arguments: Mapping[str, Any]) -> Mapping[str, Any]:
+    return {
+        key: value.strip() if isinstance(value, str) else value for key, value in arguments.items()
+    }
+
+
+SANITIZERS: Mapping[str, Sanitizer] = MappingProxyType(
+    {"sanitize:default": _default_sanitizer, "sanitize:notify": _notify_sanitizer}
+)
 
 
 @dataclass
 class StaticToolPolicyGateway:
-    """Phase 1 static ToolPolicyGateway 구현 — in-memory audit."""
+    """Fail-closed gateway with server binding, strict arguments, quota, receipt and audit."""
 
-    audit: list[dict[str, str]] = field(default_factory=list)
-    _decisions: dict[str, ToolDecision] = field(default_factory=dict)
+    registry: ToolRegistryPort = field(default_factory=StaticToolRegistry)
+    schemas: Mapping[str, ToolArgumentSchema] = field(default_factory=lambda: TOOL_SCHEMAS)
+    sanitizers: Mapping[str, Sanitizer] = field(default_factory=lambda: SANITIZERS)
+    quota: ToolQuotaEnforcer | None = None
+    audit_sink: AuditSink | None = None
+    receipt_key: bytes = field(default_factory=lambda: secrets.token_bytes(32), repr=False)
+    audit: list[Mapping[str, str]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if len(self.receipt_key) < 32:
+            raise ValueError("tool authorization receipt key must be at least 32 bytes")
 
     def authorize(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> ToolDecision:
-        # 1) 필수 계약 필드 — 누락은 fail-closed DENY.
-        if not call.tool_name or not call.args_schema_ref:
-            return self._deny(call, "missing tool_name/args_schema_ref (schema 검증 불가)")
-        if call.action_risk_tier is None:
-            return self._deny(call, "missing action_risk_tier")
-        # 2) tenant 정책 allowlist — 미등록 tool은 우회로 간주, DENY.
-        if call.tool_name not in policy.allowed_tools:
-            return self._deny(call, f"tool {call.tool_name} not in tenant allowlist")
-        canonical_tier = self._canonical_tier(call.tool_name, policy)
-        if canonical_tier is None:
-            return self._deny(call, f"tool {call.tool_name} has invalid canonical risk tier")
-        if call.action_risk_tier != canonical_tier:
-            return self._deny(
-                call,
-                "tool risk tier mismatch: "
-                f"envelope={call.action_risk_tier.value} registry={canonical_tier.value}",
-            )
-        allowed_categories = self._allowed_categories(call.tool_name)
-        if allowed_categories is None:
-            return self._deny(call, f"tool {call.tool_name} has no registered category")
-        if call.category not in allowed_categories:
-            return self._deny(
-                call,
-                f"tool category mismatch: envelope={call.category} "
-                f"registry={','.join(sorted(allowed_categories))}",
-            )
-        if canonical_tier in _SYNC_FORBIDDEN_RISK and call.category in _SYNC_CATEGORIES:
-            return self._deny(
-                call,
-                f"tool {call.tool_name} cannot use sync category {call.category} "
-                f"at risk {canonical_tier.value}",
-            )
-        # 3) commit은 idempotency_key 필수(중복 side-effect 방지).
-        if call.category == "commit" and not call.idempotency_key:
-            return self._deny(call, "commit requires idempotency_key")
+        return self.prepare(call, policy).decision
 
-        kind = self._decide_kind(call.category, canonical_tier)
+    def prepare(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> PreparedToolCall:
+        """Validate and freeze the exact canonical bytes a sync handler may receive."""
+
+        reason = self._binding_error(call, policy)
+        if reason is not None:
+            return self._denied_prepared(call, reason)
+
+        spec = self.registry.resolve(call.tool_name, "")
+        assert spec is not None  # checked by _binding_error
+        try:
+            arguments, canonical_bytes = self._sanitize_and_validate(call, spec)
+        except (TypeError, ValueError, KeyError) as exc:
+            return self._denied_prepared(call, f"schema/sanitizer rejected arguments: {exc}")
+
+        quota_reason = self._quota_error(call, policy)
+        if quota_reason is not None:
+            return self._denied_prepared(call, quota_reason)
+
+        kind = self._decide_kind(spec.category, call.action_risk_tier)
+        if kind == "DENY":
+            return self._denied_prepared(call, "unsupported canonical category")
+        payload_hash = hashlib.sha256(canonical_bytes).hexdigest()
+        preview_ref = (
+            f"payload:sha256:{payload_hash}"
+            if kind in {"STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL"}
+            else None
+        )
+        frozen_arguments = _deep_freeze(json.loads(canonical_bytes))
+        canonical_call = replace(
+            call,
+            arguments=frozen_arguments,
+            input_payload_ref=f"sha256:{payload_hash}",
+        )
+        receipt = self._make_receipt(canonical_call, kind, payload_hash)
         decision = ToolDecision(
             kind=kind,
-            reason=f"{call.category}/{canonical_tier.value} authorized",
+            reason=f"{spec.category}/{call.action_risk_tier.value} authorized",
+            preview_ref=preview_ref,
             required_approval_role=(
                 "store_mgr" if call.tool_name in _STORE_MANAGER_APPROVAL_TOOLS else "tenant"
             )
-            if kind in ("STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL")
+            if kind in {"STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL"}
             else None,
-            audit_ref=f"audit:{call.tool_call_id}",
+            audit_ref=receipt,
             rate_limit_key=f"{call.identity.tenant_id}:{call.tool_name}",
-            sanitizer_policy_ref=f"sanitize:{call.category}",
-            output_schema_hash=call.input_schema_hash,
+            sanitizer_policy_ref=spec.sanitizer_policy_ref,
+            output_schema_hash=spec.input_schema_hash,
         )
-        self._decisions[call.tool_call_id] = decision
-        self.audit.append({"event": "authorize", "call": call.tool_call_id, "kind": kind})
-        return decision
+        try:
+            self._emit(canonical_call, "authorize", decision=kind, payload_hash=payload_hash)
+        except Exception as exc:  # audit is authority; exporter-style best effort is forbidden here
+            return self._denied_prepared(call, f"audit sink unavailable: {type(exc).__name__}")
+        return PreparedToolCall(
+            call=canonical_call,
+            decision=decision,
+            arguments=frozen_arguments,
+            canonical_bytes=canonical_bytes,
+            payload_hash=payload_hash,
+        )
 
-    def record_result(self, call_id: str, result: ToolResult) -> None:
-        if call_id not in self._decisions:
-            # authorize를 거치지 않은 결과는 우회 → 거부.
-            raise ToolPolicyViolation(f"record_result without authorize: {call_id}")
-        self.audit.append(
-            {
-                "event": "record_result",
-                "call": call_id,
-                "success": str(result.success),
-            }
+    def record_result(
+        self,
+        call: ToolCallEnvelope,
+        decision: ToolDecision,
+        result: ToolResult,
+    ) -> None:
+        """Persist a result using only the self-contained signed authorization receipt."""
+
+        if result.tool_call_id != call.tool_call_id:
+            raise ToolPolicyViolation("result tool_call_id does not match authorization")
+        payload_hash = self._verify_receipt(call, decision)
+        self._emit(
+            call,
+            "record_result",
+            decision=decision.kind,
+            payload_hash=payload_hash,
+            success=str(result.success),
+            result_ref=result.payload_ref or "",
+            error_digest=(
+                hashlib.sha256(result.error.encode("utf-8")).hexdigest() if result.error else ""
+            ),
         )
+
+    def verify_authorization(
+        self,
+        call: ToolCallEnvelope,
+        decision: ToolDecision,
+        policy: PolicySnapshot,
+    ) -> None:
+        """Verify a persisted authorization without admitting quota or emitting audit.
+
+        Async transports call this immediately before an external effect.  Admission
+        already happened in the graph, so repeating ``prepare`` would double-charge
+        quota and mint a different receipt instead of verifying the frozen one.
+        """
+
+        reason = self._binding_error(call, policy)
+        if reason is not None:
+            raise ToolPolicyViolation(reason)
+        spec = self.registry.resolve(call.tool_name, "")
+        assert spec is not None  # checked by _binding_error
+        expected_kind = self._decide_kind(spec.category, spec.action_risk_tier)
+        if decision.kind != expected_kind:
+            raise ToolPolicyViolation("authorization decision no longer matches tool policy")
+        # Every execution kind carries the same signed authority receipt.  Verify it
+        # before any transport is allowed to perform an external effect; preview-only
+        # verification would otherwise leave EXECUTE_SYNC receipts unauthenticated.
+        payload_hash = self._verify_receipt(call, decision)
+        expected_preview = (
+            f"payload:sha256:{payload_hash}"
+            if expected_kind in {"STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL"}
+            else None
+        )
+        if decision.preview_ref != expected_preview:
+            raise ToolPolicyViolation("authorization preview does not bind the tool payload")
+        expected_role = (
+            ("store_mgr" if call.tool_name in _STORE_MANAGER_APPROVAL_TOOLS else "tenant")
+            if expected_preview is not None
+            else None
+        )
+        if decision.required_approval_role != expected_role:
+            raise ToolPolicyViolation("authorization approval role no longer matches tool policy")
+        if (
+            decision.sanitizer_policy_ref != spec.sanitizer_policy_ref
+            or decision.output_schema_hash != spec.input_schema_hash
+        ):
+            raise ToolPolicyViolation("authorization schema or sanitizer binding changed")
+
+    def _binding_error(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> str | None:
+        identity = call.identity
+        required = {
+            "tool_call_id": call.tool_call_id,
+            "tool_name": call.tool_name,
+            "args_schema_ref": call.args_schema_ref,
+            "tenant_id": identity.tenant_id,
+            "actor_id": identity.actor_id,
+            "actor_role": identity.actor_role,
+            "run_id": identity.run_id,
+            "policy_version": call.policy_version,
+            "snapshot_hash": policy.snapshot_hash,
+            "tool_policy_version": policy.tool_policy_version,
+        }
+        missing = sorted(key for key, value in required.items() if not value)
+        if missing:
+            return f"missing authority fields: {','.join(missing)}"
+        if identity.tenant_id != policy.tenant_id:
+            return "tool identity tenant does not match policy tenant"
+        if not (call.policy_version == identity.policy_version == policy.policy_version):
+            return "tool policy version binding mismatch"
+        if identity.tool_registry_version != policy.tool_registry_version:
+            return "tool registry version binding mismatch"
+        if identity.model_policy_version != policy.model_policy_version:
+            return "model policy version binding mismatch"
+        spec = self.registry.resolve(call.tool_name, "")
+        if spec is None:
+            return f"tool {call.tool_name} has no registered category/spec"
+        configured_tier = policy.allowed_tools.get(call.tool_name)
+        if configured_tier is None:
+            return f"tool {call.tool_name} not in tenant allowlist"
+        if configured_tier != spec.action_risk_tier.value:
+            return "tenant policy risk does not match canonical ToolSpec"
+        if call.action_risk_tier.value != configured_tier:
+            return "envelope risk does not match tenant policy"
+        if call.action_risk_tier != spec.action_risk_tier:
+            return "envelope risk does not match canonical ToolSpec"
+        if call.category != spec.category:
+            return "tool category mismatch with canonical ToolSpec"
+        if spec.action_risk_tier in _HIGH_RISK and call.category in _SYNC_CATEGORIES:
+            return "high-risk tool cannot use a synchronous category"
+        if call.args_schema_ref != spec.args_schema_ref:
+            return "envelope schema ref does not match canonical ToolSpec"
+        if call.input_schema_hash != spec.input_schema_hash:
+            return "envelope schema hash does not match canonical ToolSpec"
+        if _RESERVED_AUTHORITY_ARGUMENTS.intersection(call.arguments):
+            return "tool arguments contain reserved authority fields"
+        if call.category == "commit" and not call.idempotency_key:
+            return "commit requires idempotency_key"
+        return None
+
+    def _sanitize_and_validate(
+        self, call: ToolCallEnvelope, spec: ToolSpec
+    ) -> tuple[Mapping[str, Any], bytes]:
+        schema = self.schemas.get(spec.args_schema_ref)
+        if schema is None or schema.hash_for(spec.name) != spec.input_schema_hash:
+            raise ValueError("server schema unavailable or hash drifted")
+        self._validate_arguments(call.arguments, schema)
+        sanitizer = self.sanitizers.get(spec.sanitizer_policy_ref)
+        if sanitizer is None:
+            raise ValueError("sanitizer policy unavailable")
+        try:
+            sanitized = sanitizer(call.arguments)
+        except Exception as exc:
+            raise ValueError(f"sanitizer failed: {type(exc).__name__}") from exc
+        self._validate_arguments(sanitized, schema)
+        canonical = _canonical_json(sanitized)
+        if len(canonical) > _MAX_ARGUMENT_BYTES:
+            raise ValueError(f"canonical arguments exceed {_MAX_ARGUMENT_BYTES} bytes")
+        return sanitized, canonical
+
+    @staticmethod
+    def _validate_arguments(arguments: Mapping[str, Any], schema: ToolArgumentSchema) -> None:
+        if not isinstance(arguments, Mapping) or any(not isinstance(k, str) for k in arguments):
+            raise TypeError("arguments must be a JSON object with string keys")
+        _assert_json_value(arguments)
+        extra = set(arguments).difference(schema.properties)
+        if extra:
+            raise ValueError(f"additional properties are forbidden: {','.join(sorted(extra))}")
+        missing = schema.required.difference(arguments)
+        if missing:
+            raise ValueError(f"required properties missing: {','.join(sorted(missing))}")
+        for key, value in arguments.items():
+            if not _json_type_matches(value, schema.properties[key]):
+                raise TypeError(f"{key} must be {schema.properties[key]}")
+        _canonical_json(arguments)  # rejects non-JSON values and NaN/Infinity
+
+    def _quota_error(self, call: ToolCallEnvelope, policy: PolicySnapshot) -> str | None:
+        per_run = policy.autonomy_limits.get("max_tool_calls", 0)
+        daily = policy.autonomy_limits.get("max_tool_calls_per_day", 0)
+        if per_run < 0 or daily < 0:
+            return "invalid negative tool quota"
+        if per_run == 0 and daily == 0:
+            return None
+        if self.quota is None:
+            return "durable quota enforcer unavailable"
+        try:
+            admitted = self.quota.admit(call, per_run_limit=per_run, tenant_daily_limit=daily)
+        except Exception as exc:
+            return f"quota admission failed: {type(exc).__name__}"
+        return None if admitted else "tool quota exceeded"
+
+    def _make_receipt(self, call: ToolCallEnvelope, kind: str, payload_hash: str) -> str:
+        payload = _canonical_json(self._receipt_fields(call, kind, payload_hash))
+        encoded = base64.urlsafe_b64encode(payload).rstrip(b"=")
+        signature = hmac.new(self.receipt_key, encoded, hashlib.sha256).hexdigest()
+        return f"tool-auth:v1:{encoded.decode('ascii')}.{signature}"
+
+    def _verify_receipt(self, call: ToolCallEnvelope, decision: ToolDecision) -> str:
+        receipt = decision.audit_ref or ""
+        if not receipt.startswith("tool-auth:v1:"):
+            raise ToolPolicyViolation("authorization receipt missing")
+        try:
+            encoded_text, signature = receipt.removeprefix("tool-auth:v1:").rsplit(".", 1)
+            encoded = encoded_text.encode("ascii")
+            expected_signature = hmac.new(self.receipt_key, encoded, hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(signature, expected_signature):
+                raise ToolPolicyViolation("authorization receipt signature mismatch")
+            padded = encoded + b"=" * (-len(encoded) % 4)
+            fields = json.loads(base64.urlsafe_b64decode(padded))
+        except ToolPolicyViolation:
+            raise
+        except Exception as exc:
+            raise ToolPolicyViolation("authorization receipt is malformed") from exc
+
+        spec = self.registry.resolve(call.tool_name, "")
+        if spec is None:
+            raise ToolPolicyViolation("authorization receipt references unknown tool")
+        try:
+            _, canonical = self._sanitize_and_validate(call, spec)
+        except (TypeError, ValueError, KeyError) as exc:
+            raise ToolPolicyViolation("authorization receipt payload no longer validates") from exc
+        payload_hash = hashlib.sha256(canonical).hexdigest()
+        expected_fields = self._receipt_fields(call, decision.kind, payload_hash)
+        if fields != expected_fields:
+            raise ToolPolicyViolation("authorization receipt does not bind this call")
+        return payload_hash
+
+    @staticmethod
+    def _receipt_fields(call: ToolCallEnvelope, kind: str, payload_hash: str) -> dict[str, str]:
+        identity = call.identity
+        return {
+            "tenant_id": identity.tenant_id,
+            "store_id": identity.store_id or "",
+            "actor_id": identity.actor_id,
+            "actor_role": identity.actor_role,
+            "run_id": identity.run_id,
+            "tool_call_id": call.tool_call_id,
+            "tool_name": call.tool_name,
+            "category": call.category,
+            "risk_tier": call.action_risk_tier.value,
+            "policy_version": call.policy_version,
+            "tool_registry_version": identity.tool_registry_version,
+            "decision": kind,
+            "payload_hash": payload_hash,
+        }
 
     @staticmethod
     def _decide_kind(category: str, tier: ActionRiskTier) -> DecisionKind:
@@ -142,37 +614,140 @@ class StaticToolPolicyGateway:
         if category == "commit":
             return "ENQUEUE_OUTBOX_AFTER_APPROVAL"
         if category == "notify":
-            # R3+ (예: 카카오 알림톡)은 승인 후 outbox, 그 외(인앱)는 즉시.
             return "ENQUEUE_OUTBOX_AFTER_APPROVAL" if tier in _HIGH_RISK else "EXECUTE_SYNC"
-        # 알 수 없는 category(닫힌 Literal 우회 시) → fail-closed DENY(EXECUTE_SYNC fail-open 금지).
         return "DENY"
 
-    @staticmethod
-    def _canonical_tier(tool_name: str, policy: PolicySnapshot) -> ActionRiskTier | None:
-        raw = policy.allowed_tools.get(tool_name)
-        if raw not in _ACTION_RISK_VALUES:
-            return None
-        return ActionRiskTier(raw)
-
-    @staticmethod
-    def _allowed_categories(tool_name: str) -> frozenset[str] | None:
-        known = _KNOWN_TOOL_CATEGORIES.get(tool_name)
-        if known is not None:
-            return known
-        if tool_name.startswith("propose_") or tool_name.startswith("draft_"):
-            return frozenset({"propose"})
-        if tool_name.startswith("commit_"):
-            return frozenset({"commit"})
-        if tool_name.startswith("notify_") or tool_name.endswith("_send"):
-            return frozenset({"notify"})
-        if tool_name.startswith("okf_"):
-            return frozenset({"context", "read"})
-        if tool_name.endswith("_query") or tool_name.endswith("_search"):
-            return frozenset({"read"})
-        if tool_name.endswith("_fetch"):
-            return frozenset({"driver"})
-        return None
+    def _denied_prepared(self, call: ToolCallEnvelope, reason: str) -> PreparedToolCall:
+        decision = self._deny(call, reason)
+        return PreparedToolCall(
+            call=call,
+            decision=decision,
+            arguments=MappingProxyType({}),
+            canonical_bytes=b"{}",
+            payload_hash=hashlib.sha256(b"{}").hexdigest(),
+        )
 
     def _deny(self, call: ToolCallEnvelope, reason: str) -> ToolDecision:
-        self.audit.append({"event": "deny", "call": call.tool_call_id, "reason": reason})
+        try:
+            self._emit(call, "deny", decision="DENY", reason=reason)
+        except Exception:
+            # No execution follows a denial; local immutable evidence remains in self.audit.
+            pass
         return ToolDecision(kind="DENY", reason=reason, audit_ref=f"audit:{call.tool_call_id}")
+
+    def _emit(self, call: ToolCallEnvelope, event: str, **details: str) -> Mapping[str, str]:
+        identity = call.identity
+        payload = MappingProxyType(
+            {
+                "event": event,
+                "tenant_id": identity.tenant_id,
+                "store_id": identity.store_id or "",
+                "actor_id": identity.actor_id,
+                "actor_role": identity.actor_role,
+                "run_id": identity.run_id,
+                "trace_id": identity.trace_id,
+                "tool_call_id": call.tool_call_id,
+                "tool_name": call.tool_name,
+                "category": call.category,
+                "risk_tier": call.action_risk_tier.value,
+                "policy_version": call.policy_version,
+                "tool_registry_version": identity.tool_registry_version,
+                "audit_event_id": (
+                    f"tool:{identity.tenant_id}:{identity.run_id}:{call.tool_call_id}:{event}"
+                ),
+                **details,
+            }
+        )
+        self.audit.append(payload)
+        if self.audit_sink is not None:
+            self.audit_sink.record(payload)
+        return payload
+
+
+@dataclass(frozen=True)
+class PolicyBoundExecutor:
+    """One sync boundary: prepare canonical bytes, execute once, record exactly one result."""
+
+    gateway: StaticToolPolicyGateway
+
+    def execute(
+        self,
+        call: ToolCallEnvelope,
+        policy: PolicySnapshot,
+        handler: Callable[[Mapping[str, Any]], ToolResult],
+    ) -> ToolResult:
+        prepared = self.gateway.prepare(call, policy)
+        if prepared.decision.kind != "EXECUTE_SYNC":
+            raise ToolPolicyViolation(prepared.decision.reason)
+        try:
+            result = handler(prepared.arguments)
+            if (
+                not isinstance(result, ToolResult)
+                or result.tool_call_id != prepared.call.tool_call_id
+            ):
+                raise ToolPolicyViolation("handler returned an unbound ToolResult")
+        except Exception as exc:
+            failure = ToolResult(
+                tool_call_id=call.tool_call_id,
+                success=False,
+                error=f"{type(exc).__name__}: {exc}"[:500],
+            )
+            try:
+                self.gateway.record_result(prepared.call, prepared.decision, failure)
+            except Exception as audit_exc:
+                exc.add_note(f"tool result audit failed: {type(audit_exc).__name__}")
+            raise
+        self.gateway.record_result(prepared.call, prepared.decision, result)
+        return result
+
+
+def _json_type_matches(value: Any, expected: JsonTypeName) -> bool:
+    if expected == "string":
+        return isinstance(value, str)
+    if expected == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if expected == "number":
+        return (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and (not isinstance(value, float) or math.isfinite(value))
+        )
+    if expected == "boolean":
+        return isinstance(value, bool)
+    if expected == "object":
+        return isinstance(value, Mapping)
+    if expected == "array":
+        return isinstance(value, (list, tuple))
+    return False
+
+
+def _assert_json_value(value: Any, depth: int = 0) -> None:
+    if depth > _MAX_JSON_DEPTH:
+        raise ValueError(f"JSON nesting exceeds {_MAX_JSON_DEPTH}")
+    if value is None or isinstance(value, (str, bool)):
+        return
+    if isinstance(value, int):
+        return
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("JSON numbers must be finite")
+        return
+    if isinstance(value, Mapping):
+        if any(not isinstance(key, str) for key in value):
+            raise TypeError("JSON object keys must be strings")
+        for item in value.values():
+            _assert_json_value(item, depth + 1)
+        return
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            _assert_json_value(item, depth + 1)
+        return
+    raise TypeError(f"value of type {type(value).__name__} is not JSON")
+
+
+def _deep_freeze(value: Any) -> Any:
+    if isinstance(value, dict):
+        return MappingProxyType({key: _deep_freeze(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_deep_freeze(item) for item in value)
+    return value

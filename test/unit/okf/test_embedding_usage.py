@@ -3,6 +3,7 @@
 감사 F-A(부분): embed()가 resp.usage를 버려 pricing의 text-embedding rate가 死코드였다.
 호출자 주입 client로 네트워크 없이 검증.
 """
+
 import pytest
 from src.domain.interfaces.ports import TokenBudget
 from src.infrastructure.model.gateway import StaticModelGateway
@@ -49,15 +50,12 @@ def test_embedder_returns_vector_and_usage():
     assert usage["estimated_cost_krw"] > 0  # 死 rate 활성화
 
 
-def test_embedder_missing_usage_is_zero():
+def test_embedder_missing_usage_is_rejected():
     client = _Client(_Resp([0.1], usage=None))
     embed = make_openai_embedder(api_key="sk-test", client=client)
 
-    vector, usage = embed("q")
-
-    assert vector == [0.1]
-    assert usage["input_tokens"] == 0
-    assert usage["estimated_cost_krw"] == 0
+    with pytest.raises(ValueError, match="usage missing"):
+        embed("q")
 
 
 def test_pricing_embedding_rate_is_live():
@@ -77,31 +75,110 @@ def test_gateway_embedder_routes_through_model_gateway():
     gateway = StaticModelGateway(
         provider=lambda _p: "unused",
         embedding_provider=lambda payload: (calls.append(dict(payload)) or [0.2, 0.4], usage),
+        provider_name="nvidia",
+        model_name="z-ai/glm-5.2",
+        embedding_provider_name="openai",
+        embedding_model_name="text-embedding-3-small",
     )
     embedder = make_gateway_embedder(
         gateway=gateway,
-        policy=make_policy(provider_allowlist=("openai",)),
+        policy=make_policy(
+            provider_allowlist=("nvidia", "openai"),
+            allowed_models=("z-ai/glm-5.2",),
+            embedding_provider="openai",
+            embedding_model="text-embedding-3-small",
+        ),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=0, max_cost_krw=1000),
-        identity=make_identity(model_name="text-embedding-3-small"),
+        identity=make_identity(model_name="z-ai/glm-5.2"),
+        logical_call_id="test:embed:1",
     )
 
     vector, result_usage = embedder("query text")
+    repeated_vector, _ = embedder("query text")
 
     assert vector == [0.2, 0.4]
+    assert repeated_vector == vector
     assert result_usage["input_tokens"] == 3
-    assert calls == [{"text": "query text"}]
-    assert any(event["event"] == "embed.EXECUTE" for event in gateway.audit)
+    assert calls == [{"text": "[REDACTED]"}]
+    assert any(event["event"] == "embed.REDACT_AND_EXECUTE" for event in gateway.audit)
 
 
 def test_gateway_embedder_fails_when_gateway_blocks():
-    gateway = StaticModelGateway(provider=lambda _p: "unused", embedding_provider=lambda _p: [1.0])
+    gateway = StaticModelGateway(
+        provider=lambda _p: "unused",
+        embedding_provider=lambda _p: [1.0],
+        embedding_provider_name="openai",
+        embedding_model_name="text-embedding-3-small",
+    )
     embedder = make_gateway_embedder(
         gateway=gateway,
-        policy=make_policy(provider_allowlist=()),
+        policy=make_policy(
+            provider_allowlist=("nvidia",),
+            allowed_models=("z-ai/glm-5.2",),
+            embedding_provider="openai",
+            embedding_model="text-embedding-3-small",
+        ),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=0, max_cost_krw=1000),
-        identity=make_identity(model_name="text-embedding-3-small"),
+        identity=make_identity(model_name="z-ai/glm-5.2"),
+        logical_call_id="test:embed:blocked",
     )
 
     with pytest.raises(RuntimeError, match="blocked"):
         embedder("query text")
     assert gateway.audit[0]["event"] == "embed.block"
+
+
+def test_gateway_embedder_binds_replay_and_distinct_logical_calls():
+    calls = []
+    usage = {
+        "input_tokens": 3,
+        "output_tokens": 0,
+        "model_name": "text-embedding-3-small",
+        "latency_ms": 0,
+        "estimated_cost_krw": 1,
+    }
+    gateway = StaticModelGateway(
+        provider=lambda _p: "unused",
+        embedding_provider=lambda payload: (calls.append(payload) or [0.2], usage),
+        embedding_provider_name="openai",
+        embedding_model_name="text-embedding-3-small",
+    )
+    policy = make_policy(
+        provider_allowlist=("nvidia", "openai"),
+        allowed_models=("z-ai/glm-5.2",),
+        embedding_provider="openai",
+        embedding_model="text-embedding-3-small",
+    )
+    budget = TokenBudget(max_input_tokens=1000, max_output_tokens=0, max_cost_krw=1000)
+    identity = make_identity(model_name="z-ai/glm-5.2")
+
+    first = make_gateway_embedder(
+        gateway=gateway,
+        policy=policy,
+        budget=budget,
+        identity=identity,
+        logical_call_id="graph:decide:1",
+    )
+    retry = make_gateway_embedder(
+        gateway=gateway,
+        policy=policy,
+        budget=budget,
+        identity=identity,
+        logical_call_id="graph:decide:1",
+    )
+    next_call = make_gateway_embedder(
+        gateway=gateway,
+        policy=policy,
+        budget=budget,
+        identity=identity,
+        logical_call_id="graph:decide:2",
+    )
+
+    assert first("same text")[0] == [0.2]
+    assert first("other text")[0] == [0.2]
+    with pytest.raises(RuntimeError, match="already reserved"):
+        retry("same text")
+    with pytest.raises(RuntimeError, match="already reserved"):
+        retry("other text")
+    assert next_call("same text")[0] == [0.2]
+    assert len(calls) == 3

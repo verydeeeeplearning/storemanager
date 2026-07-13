@@ -1,6 +1,9 @@
 # TESTING.md — 백엔드 Agent Kernel 테스트 하네스 (단일 출처)
 
-> LangGraph active runtime 커널의 테스트 운영 규칙 단일 출처. deepagents는 planned/contract-only 하니스로, 실제 lifecycle wiring 전까지 active runtime으로 보지 않는다. 웹 UI E2E는 `e2e/SSOT.md`.
+> LangGraph active runtime 커널의 테스트 운영 규칙 단일 출처. bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox까지 PLAN_39 active 범위를 포함한다. 웹 UI E2E는 `e2e/SSOT.md`.
+
+M5 status: MON-03 async dossier Deep Agents lifecycle is active; general-purpose Deep Agents remains planned/contract-only.
+> **PLAN_39 status: M0.1~M6 production code path implemented; 아래 센서와 최종 gate 결과로 판정한다.**
 > 이 하네스는 **PLAN_01·PLAN_06 + 각 capability(PLAN_03/04/05/05B) Phase 5**의 RED 단계를 정확한 경로로 미리 깐 것이다.
 
 Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐다. `test/unit/phase2/`는 순수 domain/use-case 규칙, `test/integration/test_phase2_platform_schema.py`는 로컬 schema/JWT/RLS, FastAPI composition root는 runtime approval CAS→approval-linked outbox→run resume, control/quota, signed POS webhook, eval/promotion/canary, growth/internal-operation, dashboard, automation registry를 연결한다. `e2e/tests/`와 web/mobile typecheck는 runtime approval·대시보드 inspector·직원 출퇴근/업무/동의 표면을 센싱한다. 이 GREEN은 **로컬 DB/API 경계**의 증거일 뿐, hosted 배포나 외부 공급자 실행의 완료를 뜻하지 않는다. PLAN_21은 PLAN_35/36으로 superseded 상태를 유지하며 활성 `awaiting_impl` RED는 0개다.
@@ -10,7 +13,7 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 - 로컬 bootstrap도 migration runner·Compose one-shot migration service·E2E CI mock-production guard까지 배선됐다. 다만 웹 E2E의 mock은 실제 Supabase/공급자 계정을 대체하지 않는다.
 - 아직 사람/외부 게이트인 것은 vendor OAuth 및 실제 publish/send, 카카오 채널·템플릿 심사와 credential, POS 파트너/가맹점 live credential, 세무·법률 sign-off, hosted/native/cloud rollout, 실제 platform identity·tenant 설정이다. 이 항목은 로컬 API가 존재해도 자동으로 열린 것으로 취급하지 않는다.
 - 지금 green인 것: harness self-check, domain/runtime contracts, PLAN_01·02 기반 seam, MVP capability seam, PLAN_06/27/28/29 security/readiness/observability 대표 센서.
-- Readiness current-state note: 2026-06-25 기준 `pytest -m readiness`는 28개 readiness 테스트를 수집해 GREEN이다. PLAN_06 online eval automation/triage/unattended guardrail과 PLAN_34 deployment-readiness entries도 로컬 계약 테스트로 materialize되어 manifest에서 collected/passing/release-claim allowed 상태다. 실제 LangSmith Run Rule REST 배선과 Cloud Run/Scheduler/Supabase/CI rollout은 운영값·시크릿 사인오프 후 composition root에서 진행한다.
+- Readiness current-state note: 2026-07-13 기준 `pytest -m readiness`는 33개를 수집해 모두 GREEN이다. 그러나 fresh manifest release claim은 `lab01_calc_accuracy`·`lab01_eligibility_exposure` 두 항목이 독립 노무 검수 전 `release_claim_allowed=false`라 정확히 FAIL한다. 나머지 PLAN_06/28/29/34 로컬 계약 evidence는 collected/passing이다. 이 두 값을 테스트 통과만으로 변경하지 않으며, 실제 Cloud Run/Scheduler/Supabase/CI rollout도 운영값·시크릿 입력 후 별도 증거를 남긴다.
 - **TDD 전환 절차**: 해당 PLAN phase 구현 시 ① `src/...` GREEN 작성 ② 해당 테스트의 `awaiting_impl` 마커 제거 + 본문 작성 ③ `pytest` green 확인.
 
 ### 0.1 신규 계약 테스트 — PLAN_31 Tier 0 적용 완료 (2026-06-19, GREEN) [PLAN_31 T0-1~T0-4]
@@ -23,6 +26,7 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | `PolicySnapshotRef` 11필드 exact-field parity + `SideEffectJob`·`ReviewJob`에 `policy_snapshot_ref` 존재 | async carrier policy bypass 차단 | PLAN_31 T0-2 ([T1]·[T2]·[T3]·[T6]) |
 | `ToolCallEnvelope.category` Literal에 `'notify'` 포함 | `NotifyPort.send()` syscall boundary 경유 보장 | PLAN_31 T0-3 ([T2]·[T5]·[T6]) |
 | `ModelGatewayPort.embed()` + `EmbeddingResult` | OKF embedding egress도 privacy/provider/budget gateway 경계 경유 | PLAN_27 Task 4 · PLAN_32 |
+| `PolicySnapshot.embedding_provider/embedding_model` + `ModelRequest.model_route` | frozen NVIDIA text identity와 별도 embedding route를 정책 snapshot·budget 원장에 결박 | PLAN_39 M0.2 |
 | `SubagentRuntimeManifest`·`BudgetLedger`·`FailureEnvelope` 필드 존재 | subagent lifecycle 계약 materialize | PLAN_31 T0-4 ([T3] F1/F4/F5/F6) |
 
 이 테스트들은 `ports.py` 계약 변경 시 **즉시 회귀를 잡는 sentinel**이다. 마커 제거/추가 없이 유지한다.
@@ -57,6 +61,92 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | `ports.ImageSanitizerPort`·`SanitizedImage` | 신규 `@runtime_checkable Protocol`(`sanitize(bytes)->SanitizedImage`) + frozen VO(data/format/width/height). vision egress 정화 경계(EXIF/GPS 제거·포맷 화이트리스트·decode-bomb 가드). names sentinel + `hasattr(sanitize)` + VO 필드 exact | PLAN_38 9A sec-vision |
 
 후속(다음 ralph 런): F-I egress fail-closed·F-J AGE 원자성·F-D /tick 실배선·§6 보안 동적검증은 `PLAN_38_audit_remediation.md` Phase별로 진행.
+
+### 0.4 PLAN_27 runtime snapshot freeze 보강 (2026-07-13, GREEN)
+
+`RuntimeState.policy`와 `RunStateStore.create(identity, policy, scope)` 계약을 추가했다. 신규 agentic
+run은 full `RuntimeIdentity`·`PolicySnapshot`을 원자 저장하고 load/resume은 저장본만 사용한다.
+snapshot 없는 legacy non-terminal row는 model/tool 진입 전 `version_unavailable`로 종료한다.
+
+| 검증 대상 | 센서 |
+|---|---|
+| contract shape | `test/unit/domain/test_runtime_contracts.py::test_fd2_run_context_substrate_contracts` |
+| create→fresh load→resume exact round-trip + DB binding | `test/integration/test_runtime_state_machine.py` |
+| live policy 재조회 없는 context 복원 + legacy fail-closed | `test/unit/application/test_run_context.py`·`test/integration/test_run_context_resolver.py` |
+| 빈/불일치 replay version 거부 | `test/integration/test_async_identity_handoff.py::test_resume_replays_with_original_versions` |
+| `/tick` terminal reason/status 정합 | `test/integration/test_tick_runtime.py::test_tick_marks_version_unavailable_as_failed` |
+
+### 0.5 PLAN_39 M0.2~M4 active agent path (2026-07-13, 구현 완료)
+
+`StaticModelGateway`는 frozen tenant/model-policy/policy, request↔PrivacyDecision tuple, DCM row와
+policy ref, 선택된 provider/model을 결합 검증한다. 설정 누락·deny row·budget admission 실패는
+provider 0회로 BLOCK하며, provider 호출 뒤에는 측정 usage의 필드·음수·model·cap 초과를 검증한다.
+OpenAI/NVIDIA provider는 native output cap을 사용하고 빈 payload 문자열 fallback은 금지한다.
+Tokenizer가 제공되지 않는 현재 경로는 canonical JSON UTF-8 byte 상한을
+`utf8-json-bytes-v1`로 고정한다. 예약 row에 estimator version·reserved input·actual input을 함께
+보존해 eval이 signed 오차(`actual - reserved`)를 재현할 수 있으며, version 누락은 provider 전 BLOCK한다.
+OKF 기본 embedder 조립은 인증 identity에서 서버가 생성·저장한 embedding 전용 `RunContext`와
+State DB factory를 요구한다. synthetic 빈 tenant/run fallback은 제거했으며, 저장된 full identity/policy
+JSONB exact mismatch, terminal/non-callable status, 만료 lease, `(lease_owner, run_version)` claim 또는
+OKF scope tenant mismatch는 provider 0회로 차단한다. claim은 checkpoint state/config/metadata가 아닌
+LangGraph 비영속 Runtime context로 전달되고 graph node/task에서 stable logical-call ID를 만든다. 동일
+wrapper 반복은 완료 cache를 쓰며, wrapper/process 재생성 후 같은 logical call은 crash-hold로 provider
+0회 BLOCK되고, 같은 run/text의 다음 logical call은 별도 request id를 가진다. app role은
+frozen identity/policy를 UPDATE하거나 graph run을 DELETE할 수 없다. production injected embedder와
+1536차원 schema에 맞지 않는 embedding model도 조립 단계에서 거부한다.
+
+| 검증 대상 | 센서 |
+|---|---|
+| tenant/version/privacy/DCM/provider/model binding + provider 0 | `test/security/test_model_gateway_privacy.py` |
+| input/output/cost admission, measured·음수 usage, soft-cap warning | `test/unit/model/test_model_usage_measurement.py` |
+| durable remaining-budget 예약/정산, duplicate/crash hold, overage·동시성·RLS·불변 settlement | `test/unit/model/test_model_budget_ledger.py`·`test/integration/test_model_budget_ledger.py` |
+| stale-worker 차단: exact claim + graph logical-call replay/다음 호출 분리 | `test/integration/test_run_queue_pg.py`·`test/integration/test_run_context_resolver.py`·`test/integration/test_capability_graph.py::test_active_claim_and_graph_step_reach_context_resolver`·`test/unit/okf/test_embedding_usage.py::test_gateway_embedder_binds_replay_and_distinct_logical_calls`·`test/integration/test_model_budget_ledger.py::test_run_claim_mismatch_blocks_embedding_before_provider` |
+| claim checkpoint metadata 비유출 + lease 만료 뒤 실제 usage 정산 | `test/integration/test_checkpoint_state_json_safe.py::test_parked_state_is_json_serializable`·`test/integration/test_model_budget_ledger.py::test_postgres_settlement_records_provider_cost_after_claim_expires` |
+| versioned estimator 결정성·누락 차단·reservation↔actual 오차 재현 | `test/unit/model/test_token_estimator.py`·`test/unit/model/test_model_usage_measurement.py`·`test/integration/test_model_budget_ledger.py::test_postgres_ledger_settles_actual_usage_and_enforces_remaining` |
+| run-backed OKF builder, stored bundle/active lease/tenant exact binding, repeated calls, measured usage | `test/unit/test_composition.py`·`test/unit/okf/test_embedding_usage.py`·`test/unit/okf/test_age_adapter_embed_usage.py`·`test/integration/test_model_budget_ledger.py` |
+| frozen run authority DB immutability | `test/integration/test_runtime_state_machine.py::test_app_role_cannot_mutate_or_delete_frozen_run_snapshot` |
+| provider-native output cap·빈 payload fail-closed | `test/unit/model/test_openai_provider.py`·`test/unit/model/test_nvidia_provider.py` |
+| capability/vision/OKF gateway 회귀 | `test/unit/application/test_capability_tick.py`·`test/integration/test_vision_gateway.py`·`test/unit/okf/test_embedding_usage.py` |
+
+active path는 profile-aware selective redactor, factual/context projection, typed `AgentDecision`, real
+tool executor, active `cost_ref`/trajectory emission까지 연결한다. `create_agent` inner loop는 같은
+ModelGateway를 chat-model adapter로 사용하고 before-model에서 identity/context/turn/budget을,
+wrap-tool에서 server registry·ToolPolicyGateway를, after-model에서 structured decision/evidence를
+검증한다. inner checkpointer/HITL/side-effect tool은 없다. soft memory는 tenant/user/agent RLS,
+consent·purpose·TTL·provenance, propose-only/quarantine/delete/export를 강제하며 State Plane/OKF를
+덮지 않는다.
+
+| 추가 검증 대상 | 센서 |
+|---|---|
+| factual sensor·deterministic context trim·typed opposite decision | `test/unit/application/test_capability_tick.py`·`test/integration/test_capability_graph.py` |
+| real use-case executor·immutable proposal·durable audit | `test/integration/test_agent_tool_execution_pg.py`·`test/e2e/test_tick_capability_loop.py` |
+| active terminal trajectory·cost/eval refs | `test/integration/test_agent_trace_spans.py`·`test/integration/test_runtime_trajectory_eval_canary_pg.py` |
+| bounded LangChain middleware inner loop | `test/unit/agents/test_inner_agent.py` |
+| soft-memory RLS/consent/TTL/quarantine/delete/export | `test/security/test_soft_memory_rls.py`·`test/security/test_soft_memory_api_security.py`·`test/integration/test_soft_memory_pg.py` |
+
+### 0.6 PLAN_39 M5 MON-03 Deep Agents production pilot (2026-07-13, GREEN)
+
+MON-03 sensor가 명시적으로 dossier를 선택한 경우에만 frozen ref projection을 durable
+`deep_agent_jobs`에 enqueue한다. 부모 LangGraph run은 child job ref를 checkpoint에 보존한 채
+active/pending으로 lease를 반환하고, 다음 `/tick`에서 child terminal 상태를 exact rollup한다.
+worker는 tenant별·전체 claim 수와 wall-clock을 제한하고, model/tool 경계마다 heartbeat·취소·deadline을
+확인한다. crash reclaim은 attempt-scoped model/tool idempotency namespace를 사용하되 누적 budget은
+동일 parent ledger에서 차감한다. authenticated GET/cancel 표면은 tenant/store membership과 manager role을
+강제하며 frozen context·prompt·transcript·secret을 응답하지 않는다.
+
+| 검증 대상 | 센서 |
+|---|---|
+| selective enqueue, frozen projection, deterministic idempotency | `test/unit/application/test_mon03_dossier.py` |
+| bounded specialist graph, attempt-scoped replay, timeout/heartbeat | `test/unit/agents/test_mon03_deep_agent.py` |
+| parent pending→terminal exact rollup과 missing resolver fail-closed | `test/integration/test_capability_graph.py` |
+| PostgreSQL RLS, heartbeat/reclaim, cancel-vs-complete 단일 winner | `test/integration/test_deep_agent_jobs_pg.py` |
+| authenticated safe GET/cancel API | `test/unit/api/test_deep_agent_jobs_api.py` |
+| outer enqueue→child graph/model/tool→parent complete 전체 경로 | `test/e2e/test_mon03_deep_agent_job.py` |
+| per-tenant/global bounded drain과 outer failure 독립 drain | `test/integration/test_tick_runtime.py` |
+| provider/lease/job/tick timeout window 조립 검증 | `test/unit/test_composition.py` |
+
+현재 active multi-agent scope는 MON-03 비동기 dossier 한정이다. 다른 capability는 single-decision 또는
+bounded inner-agent 경로를 사용하며 child lifecycle을 임의로 생성하지 않는다.
 
 ## 1. 실행
 ```
@@ -202,9 +292,10 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | Area | 테스트 |
 |---|---|
 | durable runtime state machine | `test/integration/test_runtime_state_machine.py` |
+| runtime identity/full policy snapshot freeze | `test/integration/test_runtime_state_machine.py`·`test/integration/test_run_context_resolver.py` |
 | canonical runtime contract parity | `test/unit/domain/test_runtime_contracts.py` |
 | all-tool gateway | `test/security/test_tool_gateway_policy.py` |
-| model privacy gateway | `test/security/test_model_gateway_privacy.py` |
+| model privacy/binding/budget gateway | `test/security/test_model_gateway_privacy.py`·`test/unit/model/test_model_usage_measurement.py`·`test/unit/model/test_openai_provider.py`·`test/unit/model/test_nvidia_provider.py` |
 | C5 GUC/JWT | `test/security/test_jwt_rls.py` |
 | approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` |
 | async identity handoff | `test/integration/test_async_identity_handoff.py` |
@@ -301,3 +392,22 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 - `test/` (pytest) = 커널 불변식 + capability 루프. **권한·격리·룰엔진 결정성은 여기서 강제**(SPEC §5.1).
 - `e2e/` (Playwright) = 웹 UI 표면 센서(`e2e/SSOT.md`).
 - Hermes Agent(내부 팀 운영, production 분리)는 두 하네스 대상 아님.
+
+## PLAN_39 M6 MCP / remote sandbox
+
+- `test/unit/mcp/test_secure_runtime.py`: 명시적 server/tool/capability allowlist, live schema·server/tool/protocol version pin, tenant-bound credential resolution, ToolPolicyGateway 선승인, raw output quarantine/ref-only와 structured projection 계약.
+- `test/unit/mcp/test_integration.py`: outer gateway의 signed decision을 transport까지 보존하고 authorize 1회·remote effect 1회·result audit 1회를 강제하며 active event-loop sync bridge를 검증.
+- MCP output은 raw quarantine과 별도로 pinned output schema 및 reviewed sanitizer를 통과한 `trusted_projection`만 inner-agent ToolMessage에 노출한다. 변조 영수증·native JSON type drift는 remote effect 전에 차단한다.
+- `test/unit/sandbox/test_remote_sandbox.py`: per-run ephemeral workspace, network default-deny, host mount 0, digest-pinned image, CPU/memory/process/time/output 한도, timeout/create-response-loss teardown, artifact path traversal·inline output 차단.
+- `test/integration/test_mcp_sandbox_audit_pg.py`: `sandbox_executions` terminal idempotency와 app-role cross-tenant RLS.
+- `test/integration/test_sandbox_outbox_dispatch_pg.py`: approved/resumed/completed outbox lease + frozen artifact exact match에서만 remote sandbox를 1회 호출하고 stale/변조/duplicate는 0회임을 검증.
+- `test/security/test_mcp_sandbox_production_boundary.py`: API/runtime host shell·filesystem backend import 금지와 migration reference-only sensor.
+
+Focused gate:
+
+```powershell
+uv run pytest test/unit/mcp test/unit/sandbox test/security/test_mcp_sandbox_production_boundary.py
+uv run pytest test/integration/test_mcp_sandbox_audit_pg.py
+uv run ruff check src/infrastructure/mcp src/infrastructure/sandbox test/unit/mcp test/unit/sandbox
+uv run mypy src/infrastructure/mcp src/infrastructure/sandbox
+```

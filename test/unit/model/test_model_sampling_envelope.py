@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from src.domain.interfaces.ports import ModelDecision, PrivacyDecision, TokenBudget
 from src.infrastructure.model.gateway import StaticModelGateway
 from src.infrastructure.model.openai_provider import make_openai_provider
-from test.builders import make_model_request, make_policy
+from test.builders import make_identity, make_model_request, make_model_usage, make_policy
 
 
 @dataclass
@@ -57,21 +57,28 @@ def _privacy() -> PrivacyDecision:
         decision_id="pd1",
         request_id="mr-1",
         purpose="manual_check",
-        data_class="public",
+        data_class="internal",
         allowed_provider_transfer=True,
         redaction_profile="default",
         trace_policy="metrics_only",
         legal_basis="contract",
         consent_refs=(),
         policy_version="pv1",
+        data_classification_row_id="DCM-001",
+        data_classification_policy_ref="dc1",
     )
 
 
 def test_gateway_forwards_sampling_envelope_to_openai_provider():
     client = _Client()
     provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
-    gateway = StaticModelGateway(provider=provider)
+    gateway = StaticModelGateway(
+        provider=provider,
+        provider_name="openai",
+        model_name="gpt-4o-mini",
+    )
     request = make_model_request(
+        identity=make_identity(model_name="gpt-4o-mini"),
         raw_payload={"prompt": "hello"},
         provider_allowlist=("openai",),
         privacy_decision=_privacy(),
@@ -83,7 +90,9 @@ def test_gateway_forwards_sampling_envelope_to_openai_provider():
 
     result = gateway.complete(
         request,
-        make_policy(provider_allowlist=("openai",)),
+        make_policy(
+            provider_allowlist=("openai",), allowed_models=("gpt-4o-mini",)
+        ),
         TokenBudget(max_input_tokens=10000, max_output_tokens=1000, max_cost_krw=1000),
     )
 
@@ -94,8 +103,37 @@ def test_gateway_forwards_sampling_envelope_to_openai_provider():
     assert call["seed"] == 42
 
 
+def test_gateway_forwards_output_budget_as_provider_cap():
+    seen: list[dict] = []
+    gateway = StaticModelGateway(
+        provider=lambda payload: (
+            seen.append(dict(payload)) or "ok",
+            make_model_usage(),
+        ),
+        provider_name="openai",
+        model_name="claude",
+    )
+    request = make_model_request(
+        raw_payload={"prompt": "hello"},
+        provider_allowlist=("openai",),
+        privacy_decision=_privacy(),
+    )
+
+    gateway.complete(
+        request,
+        make_policy(provider_allowlist=("openai",)),
+        TokenBudget(max_input_tokens=10000, max_output_tokens=512, max_cost_krw=1000),
+    )
+
+    assert seen[0]["_model_max_tokens"] == 512
+
+
 def test_byte_deterministic_request_without_seed_is_blocked():
-    gateway = StaticModelGateway(provider=lambda _payload: "never")
+    gateway = StaticModelGateway(
+        provider=lambda _payload: ("never", make_model_usage()),
+        provider_name="openai",
+        model_name="claude",
+    )
     request = make_model_request(
         provider_allowlist=("openai",),
         privacy_decision=_privacy(),
@@ -117,8 +155,13 @@ def test_byte_deterministic_request_without_seed_is_blocked():
 def test_raw_payload_cannot_inject_reserved_sampling_keys():
     client = _Client()
     provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
-    gateway = StaticModelGateway(provider=provider)
+    gateway = StaticModelGateway(
+        provider=provider,
+        provider_name="openai",
+        model_name="gpt-4o-mini",
+    )
     request = make_model_request(
+        identity=make_identity(model_name="gpt-4o-mini"),
         raw_payload={
             "prompt": "hello",
             "_model_temperature": 0.0,
@@ -131,7 +174,9 @@ def test_raw_payload_cannot_inject_reserved_sampling_keys():
 
     result = gateway.complete(
         request,
-        make_policy(provider_allowlist=("openai",)),
+        make_policy(
+            provider_allowlist=("openai",), allowed_models=("gpt-4o-mini",)
+        ),
         TokenBudget(max_input_tokens=10000, max_output_tokens=1000, max_cost_krw=1000),
     )
 

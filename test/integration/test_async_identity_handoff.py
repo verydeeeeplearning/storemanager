@@ -20,6 +20,8 @@ def test_outbox_job_carries_runtime_identity_and_policy_versions():
         graph_version="graph-v1",
         prompt_version="prompt-v1",
         agent_version="agent-v1",
+        policy_version="policy-v1",
+        tool_registry_version="tools-v1",
     )
     policy_ref = make_policy_snapshot_ref(
         tenant_id="tenant-a",
@@ -47,6 +49,21 @@ def test_outbox_job_carries_runtime_identity_and_policy_versions():
     assert job.policy_version == policy_ref.policy_version
     assert job.identity.tenant_id == policy_ref.tenant_id
 
+    with pytest.raises(VersionUnavailable, match="tenant_id"):
+        build_side_effect_job(
+            job_id="job-bad",
+            identity=identity,
+            policy_snapshot_ref=make_policy_snapshot_ref(tenant_id="tenant-b"),
+            proposer_actor_id=identity.actor_id,
+            approver_actor_id=None,
+            tool_call_id="tool-bad",
+            approval_request_id=None,
+            action_risk_tier="R3",
+            idempotency_key="bad",
+            payload_ref="payload:bad",
+            target="notify:in-app",
+        )
+
 
 def test_review_job_cannot_reopen_parent_run():
     """Async review/eval failures must not mutate terminal parent run state."""
@@ -66,6 +83,17 @@ def test_review_job_cannot_reopen_parent_run():
     assert review.identity.run_id == "review-run"
     assert review.identity.thread_id == parent_identity.thread_id
     assert review.policy_snapshot_ref == policy_ref
+
+    with pytest.raises(VersionUnavailable, match="model_policy_version"):
+        build_review_job(
+            parent_identity=parent_identity,
+            review_run_id="review-bad",
+            policy_snapshot_ref=make_policy_snapshot_ref(
+                tenant_id="tenant-a", model_policy_version="different"
+            ),
+            eval_dataset_ref="dataset:grant-matching",
+            trace_refs=(),
+        )
 
     with pytest.raises(ValueError, match="review_run_id must differ"):
         build_review_job(
@@ -116,3 +144,15 @@ def test_resume_replays_with_original_versions():
             available_versions={"okf_commit_sha": {"other-sha"}},
         )
     assert exc.value.failure_class == "version_unavailable"
+
+    with pytest.raises(VersionUnavailable, match="graph_version"):
+        freeze_replay_versions(
+            make_identity(graph_version=""),
+            make_policy_snapshot_ref(),
+        )
+
+    with pytest.raises(VersionUnavailable, match="policy_version"):
+        freeze_replay_versions(
+            identity,
+            make_policy_snapshot_ref(policy_version="different-policy"),
+        )

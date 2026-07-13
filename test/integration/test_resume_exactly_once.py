@@ -17,7 +17,17 @@ from src.infrastructure.kernel.run_state_store import (
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
+from test.builders import make_identity, make_policy
+
 pytestmark = [pytest.mark.integration]
+
+
+def _create(store, run_id, scope, *, store_id=None):
+    return store.create(
+        make_identity(tenant_id=scope.tenant_id, store_id=store_id, run_id=run_id),
+        make_policy(tenant_id=scope.tenant_id),
+        scope,
+    )
 
 
 def _count_resumes(conn_factory, scope, run_id) -> int:
@@ -28,9 +38,7 @@ def _count_resumes(conn_factory, scope, run_id) -> int:
             return int(cur.fetchone()[0])
 
 
-def test_stage_idempotent_and_nonce_consumes_exactly_once(
-    seed_tenants, app_conn_factory, pg_admin
-):
+def test_stage_idempotent_and_nonce_consumes_exactly_once(seed_tenants, app_conn_factory, pg_admin):
     scope = GucTenantScope(seed_tenants["tenant_a"])
     stager = PostgresApprovalStager(app_conn_factory)
     store = PostgresRunStateStore(app_conn_factory)
@@ -47,7 +55,7 @@ def test_stage_idempotent_and_nonce_consumes_exactly_once(
         "preview_ref": f"preview:{run_id}",
         "store_id": seed_tenants["store_a"],
     }
-    store.create(run_id, scope, store_id=seed_tenants["store_a"])
+    _create(store, run_id, scope, store_id=seed_tenants["store_a"])
     assert store.load(run_id, scope).identity.store_id == seed_tenants["store_a"]
 
     aid1 = stager(run_id, scope, intent)
@@ -85,12 +93,10 @@ def test_stage_idempotent_and_nonce_consumes_exactly_once(
         },
     ],
 )
-def test_stager_fails_closed_without_durable_requester(
-    seed_tenants, app_conn_factory, identity
-):
+def test_stager_fails_closed_without_durable_requester(seed_tenants, app_conn_factory, identity):
     scope = GucTenantScope(seed_tenants["tenant_a"])
     run_id = str(uuid.uuid4())
-    PostgresRunStateStore(app_conn_factory).create(run_id, scope)
+    _create(PostgresRunStateStore(app_conn_factory), run_id, scope)
     intent = {
         "tool_name": "propose_x",
         "tier": "R2",
@@ -108,7 +114,7 @@ def test_unstaged_tier_is_clamped_to_valid_approval_tier(seed_tenants, app_conn_
     stager = PostgresApprovalStager(app_conn_factory)
     store = PostgresRunStateStore(app_conn_factory)
     run_id = str(uuid.uuid4())
-    store.create(run_id, scope)
+    _create(store, run_id, scope)
     aid = stager(
         run_id,
         scope,
@@ -128,8 +134,11 @@ def test_unstaged_tier_is_clamped_to_valid_approval_tier(seed_tenants, app_conn_
 def test_stager_rejects_store_different_from_durable_run(seed_tenants, app_conn_factory):
     scope = GucTenantScope(seed_tenants["tenant_a"])
     run_id = str(uuid.uuid4())
-    PostgresRunStateStore(app_conn_factory).create(
-        run_id, scope, store_id=seed_tenants["store_a"]
+    _create(
+        PostgresRunStateStore(app_conn_factory),
+        run_id,
+        scope,
+        store_id=seed_tenants["store_a"],
     )
     intent = {
         "tool_name": "propose_x",

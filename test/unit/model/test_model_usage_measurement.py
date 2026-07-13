@@ -6,9 +6,12 @@ resp.usage를 (text, ModelUsage)로 반환, (3) gateway가 그 usage를 ModelRes
 (4) str-반환 legacy provider도 정규화(하위호환)됨을 강제한다. 네트워크 0(client 주입).
 """
 
+import logging
 from dataclasses import dataclass, replace
 
 from src.domain.interfaces.ports import (
+    ModelBudgetReservation,
+    ModelDecision,
     ModelRequest,
     PolicySnapshot,
     PrivacyDecision,
@@ -82,6 +85,7 @@ def _request() -> ModelRequest:
             decision_id="pd1", request_id="req1", purpose="manual_check", data_class="public",
             allowed_provider_transfer=True, redaction_profile="none", trace_policy="metrics_only",
             legal_basis="contract", consent_refs=(), policy_version="pv1",
+            data_classification_row_id="DCM-000", data_classification_policy_ref="dc1",
         ),
     )
 
@@ -92,6 +96,7 @@ def _policy() -> PolicySnapshot:
         model_policy_version="mp1", tool_policy_version="tp1", budget_policy_version="bp1",
         approval_policy_version="ap1", data_classification_policy_ref="dc1",
         redaction_policy_ref="rd1", trace_policy_ref="trp1", provider_allowlist=("openai",),
+        allowed_models=("gpt-4o-mini",),
     )
 
 
@@ -102,6 +107,11 @@ def test_pricing_nonzero_for_known_model():
 
 def test_pricing_unknown_model_not_zero():
     assert estimate_cost_krw("some-future-model", 1_000_000, 0) > 0
+
+
+def test_nvidia_glm_free_endpoint_still_consumes_resource_budget():
+    assert estimate_cost_krw("z-ai/glm-5.2", 1_000_000, 1_000_000) > 0
+    assert estimate_cost_krw("z-ai/glm-5.2", 1, 0) == 1
 
 
 def test_openai_provider_returns_text_and_usage():
@@ -121,7 +131,9 @@ def test_openai_provider_returns_text_and_usage():
 def test_gateway_propagates_real_usage():
     client = _Client(_Usage(prompt_tokens=200_000, completion_tokens=80_000))
     provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
-    gw = StaticModelGateway(provider=provider)
+    gw = StaticModelGateway(
+        provider=provider, provider_name="openai", model_name="gpt-4o-mini"
+    )
     budget = TokenBudget(max_input_tokens=1_000_000, max_output_tokens=200_000, max_cost_krw=100000)
     result = gw.complete(_request(), _policy(), budget)
     assert result.output_ref == "hi"
@@ -130,14 +142,196 @@ def test_gateway_propagates_real_usage():
     assert result.usage["estimated_cost_krw"] > 0  # 더 이상 0 하드코딩 아님
 
 
-def test_gateway_normalizes_legacy_str_provider():
-    # str만 반환하는 legacy/fake provider도 하위호환(usage=0 채움)으로 동작해야 한다.
-    gw = StaticModelGateway(provider=lambda _p: "raw-out")
+def test_gateway_blocks_result_when_reported_usage_exceeds_admitted_budget():
+    client = _Client(_Usage(prompt_tokens=200_000, completion_tokens=80_000))
+    provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
+    gw = StaticModelGateway(provider=provider, provider_name="openai", model_name="gpt-4o-mini")
+
+    result = gw.complete(
+        _request(),
+        _policy(),
+        TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
+    )
+
+    assert result.decision.value == "BLOCK"
+    assert result.output_ref is None
+
+
+def test_gateway_pending_reservation_blocks_duplicate_provider_call():
+    calls = 0
+
+    def provider(_payload):
+        nonlocal calls
+        calls += 1
+        return "unmeasured"
+
+    gateway = StaticModelGateway(
+        provider=provider, provider_name="openai", model_name="gpt-4o-mini"
+    )
+    budget = TokenBudget(max_input_tokens=10_000, max_output_tokens=2_000, max_cost_krw=100_000)
+
+    assert gateway.complete(_request(), _policy(), budget).decision is ModelDecision.BLOCK
+    duplicate = gateway.complete(_request(), _policy(), budget)
+
+    assert duplicate.decision is ModelDecision.BLOCK
+    assert duplicate.reason == "model budget request already reserved"
+    assert calls == 1
+
+
+class _RecordingLedger:
+    def __init__(self) -> None:
+        self.reservations = []
+        self.settled = []
+
+    def reserve(self, *_args, **_kwargs):
+        self.reservations.append(_kwargs)
+        return ModelBudgetReservation(True)
+
+    def settle(self, _request, usage):
+        self.settled.append(usage)
+
+
+def test_gateway_settles_measured_overage_before_blocking_output():
+    usage = {
+        "input_tokens": 10,
+        "output_tokens": 101,
+        "model_name": "gpt-4o-mini",
+        "latency_ms": 1,
+        "estimated_cost_krw": 1,
+    }
+    ledger = _RecordingLedger()
+    gateway = StaticModelGateway(
+        provider=lambda _payload: ("charged-output", usage),
+        provider_name="openai",
+        model_name="gpt-4o-mini",
+        budget_ledger=ledger,
+    )
+
+    result = gateway.complete(
+        _request(),
+        _policy(),
+        TokenBudget(max_input_tokens=10_000, max_output_tokens=100, max_cost_krw=100),
+    )
+
+    assert result.decision is ModelDecision.BLOCK
+    assert result.output_ref is None
+    assert ledger.reservations[0]["estimator_version"] == "utf8-json-bytes-v1"
+    assert ledger.settled == [usage]
+
+
+def test_gateway_blocks_legacy_unmeasured_provider():
+    gw = StaticModelGateway(
+        provider=lambda _p: "raw-out", provider_name="openai", model_name="gpt-4o-mini"
+    )
     budget = TokenBudget(max_input_tokens=10000, max_output_tokens=2000, max_cost_krw=100000)
     result = gw.complete(_request(), _policy(), budget)
-    assert result.output_ref == "raw-out"
-    assert result.usage["input_tokens"] == 0
-    assert result.usage["model_name"] == "gpt-4o-mini"  # identity에서 채움
+    assert result.decision is ModelDecision.BLOCK
+    assert result.output_ref is None
+    assert result.reason == "provider did not return measured usage"
+
+
+def test_gateway_blocks_negative_provider_usage():
+    usage = {
+        "input_tokens": -1,
+        "output_tokens": 1,
+        "model_name": "gpt-4o-mini",
+        "latency_ms": 1,
+        "estimated_cost_krw": 0,
+    }
+    gw = StaticModelGateway(
+        provider=lambda _p: ("raw-out", usage),
+        provider_name="openai",
+        model_name="gpt-4o-mini",
+    )
+
+    result = gw.complete(
+        _request(),
+        _policy(),
+        TokenBudget(max_input_tokens=10000, max_output_tokens=2000, max_cost_krw=100000),
+    )
+
+    assert result.decision is ModelDecision.BLOCK
+    assert result.reason == "provider usage contains invalid counters"
+
+
+def test_gateway_emits_soft_cap_warning(caplog):
+    usage = {
+        "input_tokens": 10,
+        "output_tokens": 10,
+        "model_name": "gpt-4o-mini",
+        "latency_ms": 1,
+        "estimated_cost_krw": 80,
+    }
+    gw = StaticModelGateway(
+        provider=lambda _p: ("out", usage),
+        provider_name="openai",
+        model_name="gpt-4o-mini",
+    )
+
+    with caplog.at_level(logging.WARNING):
+        result = gw.complete(
+            _request(),
+            _policy(),
+            TokenBudget(
+                max_input_tokens=10000,
+                max_output_tokens=2000,
+                max_cost_krw=100,
+                warning_threshold_pct=80,
+            ),
+        )
+
+    assert result.decision is ModelDecision.EXECUTE
+    assert "soft-cap warning" in caplog.text
+
+
+def test_gateway_audit_contains_measured_cost_without_model_payload():
+    usage = {
+        "input_tokens": 12,
+        "output_tokens": 7,
+        "model_name": "gpt-4o-mini",
+        "latency_ms": 9,
+        "estimated_cost_krw": 3,
+    }
+    gateway = StaticModelGateway(
+        provider=lambda _payload: ("out", usage),
+        provider_name="openai",
+        model_name="gpt-4o-mini",
+    )
+    request = replace(
+        _request(),
+        raw_payload={"prompt": "safe projection", "api_key": "secret-never-audited"},
+    )
+
+    result = gateway.complete(
+        request,
+        _policy(),
+        TokenBudget(max_input_tokens=10_000, max_output_tokens=2_000, max_cost_krw=100_000),
+    )
+
+    assert result.decision is ModelDecision.EXECUTE
+    assert gateway.audit[-1] == {
+        "event": "EXECUTE",
+        "request": "req1",
+        "tenant_id": "t1",
+        "actor_id": "a",
+        "run_id": "r",
+        "decision": "EXECUTE",
+        "data_class": "public",
+        "redaction_profile": "none",
+        "estimator_version": "utf8-json-bytes-v1",
+        "reserved_input_tokens": gateway.audit[-1]["reserved_input_tokens"],
+        "reserved_output_tokens": "2000",
+        "reserved_cost_krw": gateway.audit[-1]["reserved_cost_krw"],
+        "usage_status": "measured",
+        "input_tokens": "12",
+        "output_tokens": "7",
+        "model_name": "gpt-4o-mini",
+        "latency_ms": "9",
+        "estimated_cost_krw": "3",
+        "input_estimation_error": gateway.audit[-1]["input_estimation_error"],
+    }
+    assert "safe projection" not in str(gateway.audit[-1])
+    assert "secret-never-audited" not in str(gateway.audit[-1])
 
 
 def test_gateway_embed_uses_embedding_provider_and_usage():
@@ -148,20 +342,34 @@ def test_gateway_embed_uses_embedding_provider_and_usage():
         "latency_ms": 3,
         "estimated_cost_krw": 1,
     }
+    ledger = _RecordingLedger()
     gw = StaticModelGateway(
         provider=lambda _p: "unused",
         embedding_provider=lambda payload: ([0.1, 0.2], usage),
+        embedding_provider_name="openai",
+        embedding_model_name="text-embedding-3-small",
+        budget_ledger=ledger,
     )
-    request = _request()
+    request = replace(
+        _request(),
+        model_route="embedding",
+        raw_payload={"text": "안녕"},
+    )
     result = gw.embed(
         request,
-        _policy(),
+        replace(
+            _policy(),
+            embedding_provider="openai",
+            embedding_model="text-embedding-3-small",
+        ),
         TokenBudget(max_input_tokens=10000, max_output_tokens=0, max_cost_krw=100000),
     )
 
     assert result.decision.value == "EXECUTE"
     assert result.vector == (0.1, 0.2)
     assert result.usage["input_tokens"] == 9
+    assert ledger.reservations[0]["estimator_version"] == "utf8-json-bytes-v1"
+    assert ledger.reservations[0]["reserved_output_tokens"] == 0
 
 
 def test_gateway_embed_blocks_without_privacy():
@@ -176,3 +384,62 @@ def test_gateway_embed_blocks_without_privacy():
 
     assert result.decision.value == "BLOCK"
     assert result.vector is None
+
+
+def test_gateway_validates_agent_decision_and_keeps_only_hash_reference():
+    usage = {
+        "input_tokens": 10,
+        "output_tokens": 12,
+        "model_name": "gpt-4o-mini",
+        "latency_ms": 4,
+        "estimated_cost_krw": 1,
+    }
+    raw = (
+        '{"action":"USE_TOOL","tool_name":"okf_search",'
+        '"arguments":{"query":"grant"},"evidence_refs":["fact:1"],'
+        '"reason":"search catalog"}'
+    )
+    gateway = StaticModelGateway(
+        provider=lambda _payload: (raw, usage),
+        provider_name="openai",
+        model_name="gpt-4o-mini",
+    )
+
+    result = gateway.complete(
+        replace(_request(), output_schema_ref="agent-decision.v1"),
+        _policy(),
+        TokenBudget(max_input_tokens=10_000, max_output_tokens=2_000, max_cost_krw=100_000),
+    )
+
+    assert result.decision == ModelDecision.EXECUTE
+    assert result.structured_output is not None
+    assert result.structured_output.tool_name == "okf_search"
+    assert result.output_ref is not None and result.output_ref.startswith("sha256:")
+    assert raw not in result.output_ref
+
+
+def test_gateway_blocks_invalid_typed_output_after_measured_usage():
+    usage = {
+        "input_tokens": 10,
+        "output_tokens": 3,
+        "model_name": "gpt-4o-mini",
+        "latency_ms": 4,
+        "estimated_cost_krw": 1,
+    }
+    gateway = StaticModelGateway(
+        provider=lambda _payload: ("not-json", usage),
+        provider_name="openai",
+        model_name="gpt-4o-mini",
+    )
+
+    result = gateway.complete(
+        replace(_request(), output_schema_ref="agent-decision.v1"),
+        _policy(),
+        TokenBudget(max_input_tokens=10_000, max_output_tokens=2_000, max_cost_krw=100_000),
+    )
+
+    assert result.decision == ModelDecision.BLOCK
+    assert result.structured_output is None
+    assert result.output_ref is None
+    assert result.usage == usage
+    assert result.reason is not None and "invalid agent decision" in result.reason

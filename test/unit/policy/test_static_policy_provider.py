@@ -12,9 +12,12 @@ def test_is_policy_provider_port():
 
 
 def test_snapshot_for_carries_tenant_and_allowlist():
-    snap = StaticPolicyProvider().snapshot_for(make_identity(tenant_id="tenant-x"))
+    snap = StaticPolicyProvider().snapshot_for(
+        make_identity(tenant_id="tenant-x", model_name=None)
+    )
     assert snap.tenant_id == "tenant-x"
-    assert "openai" in snap.provider_allowlist
+    assert snap.provider_allowlist == ("nvidia",)
+    assert snap.allowed_models == ("z-ai/glm-5.2",)
 
 
 def test_budget_caps_have_token_and_turn_limits():
@@ -24,3 +27,15 @@ def test_budget_caps_have_token_and_turn_limits():
     assert snap.budget_caps["max_cost_krw"] > 0
     assert snap.budget_caps["max_no_progress_turns"] > 0
     assert snap.budget_caps["max_repeated_tool_calls"] > 0
+
+
+def test_embedding_route_is_frozen_separately_from_text_model():
+    snap = StaticPolicyProvider(
+        provider_allowlist=("nvidia", "openai"),
+        embedding_provider="openai",
+        embedding_model="text-embedding-3-small",
+    ).snapshot_for(make_identity(model_name="z-ai/glm-5.2"))
+
+    assert snap.allowed_models == ("z-ai/glm-5.2",)
+    assert snap.embedding_provider == "openai"
+    assert snap.embedding_model == "text-embedding-3-small"

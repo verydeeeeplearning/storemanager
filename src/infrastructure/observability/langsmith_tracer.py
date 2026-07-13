@@ -8,6 +8,7 @@ client. Raw payloads never bypass ``prepare_trace_export``.
 from __future__ import annotations
 
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.interfaces.ports import ObservabilityEnvelope
 from src.domain.services.observability import prepare_trace_export
@@ -39,10 +40,24 @@ class LangSmithTracer:
         extra = dict(projection["attributes"])
         if projection["payload"] is not None:
             extra["payload.redacted"] = projection["payload"]
+        run_id = uuid5(
+            NAMESPACE_URL,
+            f"store-os:langsmith:{envelope.tenant_id}:{envelope.run_id}:{envelope.span_id}",
+        )
+        parent_run_id = (
+            uuid5(
+                NAMESPACE_URL,
+                f"store-os:langsmith:{envelope.tenant_id}:{envelope.run_id}:"
+                f"{envelope.parent_span_id}",
+            )
+            if envelope.parent_span_id is not None
+            else None
+        )
         self._client.create_run(
-            name=envelope.capability,
+            name=envelope.event_name,
             inputs={},
-            run_id=envelope.run_id,
+            run_id=run_id,
+            parent_run_id=parent_run_id,
             run_type="chain",
             extra=extra,
         )

@@ -13,7 +13,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from src.domain.interfaces.ports import PolicySnapshot, RuntimeIdentity
 from src.domain.value_objects.run_state import RunStatus, run_transition
+
+_AUTO_STRUCTURED_OUTPUT = object()
 
 # ── write-path 상태머신 (SPEC §5.5 / PLAN_01 P1) ──
 WRITE_PATH_TRANSITIONS: dict[str, set[str]] = {
@@ -140,6 +143,9 @@ class _RunRow:
     version: int
     status: str
     tenant_id: str
+    identity: RuntimeIdentity
+    policy: PolicySnapshot
+    capability: str | None
 
 
 @dataclass
@@ -154,9 +160,39 @@ class InMemoryRunStore:
     _checkpoints: dict[str, list[str]] = field(default_factory=dict)
     _nonces: set[tuple[str, str]] = field(default_factory=set)
 
-    def create(self, run_id: str, scope: object, status: RunStatus = RunStatus.CREATED) -> object:
+    def create(
+        self,
+        identity: RuntimeIdentity,
+        policy: PolicySnapshot,
+        scope: object,
+        status: RunStatus = RunStatus.CREATED,
+        *,
+        capability: str | None = None,
+    ) -> object:
         tenant = getattr(scope, "tenant_id", "")
-        self._runs[run_id] = _RunRow(version=0, status=status.value, tenant_id=tenant)
+        if (
+            getattr(identity, "tenant_id", None) != tenant
+            or getattr(policy, "tenant_id", None) != tenant
+        ):
+            raise ValueError("identity/policy tenant must match scope")
+        run_id = identity.run_id
+        existing = self._runs.get(run_id)
+        if existing is not None:
+            if (
+                existing.identity == identity
+                and existing.policy == policy
+                and existing.capability == capability
+            ):
+                return self._state(run_id)
+            raise ValueError(f"run {run_id} already exists with a different snapshot")
+        self._runs[run_id] = _RunRow(
+            version=0,
+            status=status.value,
+            tenant_id=tenant,
+            identity=identity,
+            policy=policy,
+            capability=capability,
+        )
         self._checkpoints[run_id] = []
         return self._state(run_id)
 
@@ -194,16 +230,16 @@ class InMemoryRunStore:
     def _state(self, run_id: str) -> object:
         from src.domain.interfaces.ports import RuntimeControlKnobs, RuntimeState
 
-        from test.builders import make_identity
-
         row = self._runs[run_id]
         return RuntimeState(
             run_id=run_id,
             run_version=row.version,
             status=row.status,
-            identity=make_identity(tenant_id=row.tenant_id, run_id=run_id),
+            identity=row.identity,
             control=RuntimeControlKnobs(),
+            policy=row.policy,
             termination_reason=None,
+            capability=row.capability or "",
         )
 
 
@@ -232,6 +268,7 @@ class FakeModelGateway:
 
     forced: object | None = None  # ports.ModelDecision | None
     usage: object | None = None
+    structured_output: object = _AUTO_STRUCTURED_OUTPUT
     calls: int = 0
     last_request: object | None = None
 
@@ -255,7 +292,7 @@ class FakeModelGateway:
         )
 
     def _run(self, request: object) -> object:
-        from src.domain.interfaces.ports import ModelDecision, ModelResult
+        from src.domain.interfaces.ports import AgentDecision, ModelDecision, ModelResult
 
         self.calls += 1
         self.last_request = request
@@ -267,14 +304,59 @@ class FakeModelGateway:
             decision = ModelDecision.EXECUTE
         request_id = getattr(request, "request_id", "req")
         output = None if decision == ModelDecision.BLOCK else f"out:{request_id}"
+        structured = None
+        if decision != ModelDecision.BLOCK:
+            if self.structured_output is not _AUTO_STRUCTURED_OUTPUT:
+                structured = self.structured_output
+            else:
+                projection = getattr(request, "context_projection", None)
+                candidates = getattr(projection, "candidate_tools", ())
+                selected_refs = getattr(projection, "selected_refs", ())
+                if candidates:
+                    schema = candidates[0].get("arguments_schema", {})
+                    properties = schema.get("properties", {}) if isinstance(schema, dict) else {}
+                    required = schema.get("required", ()) if isinstance(schema, dict) else ()
+                    defaults = {
+                        "string": "test",
+                        "integer": 1,
+                        "number": 1,
+                        "boolean": True,
+                        "object": {},
+                        "array": [],
+                    }
+                    arguments = {
+                        name: defaults.get(properties.get(name, {}).get("type"), "test")
+                        for name in required
+                    }
+                    structured = AgentDecision(
+                        action="USE_TOOL",
+                        tool_name=str(candidates[0]["name"]),
+                        arguments=arguments,
+                        evidence_refs=tuple(selected_refs),
+                        reason="fake selected the first server-admitted tool",
+                    )
+                else:
+                    structured = AgentDecision(
+                        action="NO_ACTION",
+                        tool_name=None,
+                        arguments={},
+                        evidence_refs=tuple(selected_refs),
+                        reason="no server-admitted tool",
+                    )
         if self.usage is not None:
             return ModelResult(
                 request_id=request_id,
                 decision=decision,
                 output_ref=output,
+                structured_output=structured,  # type: ignore[arg-type]
                 usage=self.usage,  # type: ignore[arg-type]
             )
-        return ModelResult(request_id=request_id, decision=decision, output_ref=output)
+        return ModelResult(
+            request_id=request_id,
+            decision=decision,
+            output_ref=output,
+            structured_output=structured,  # type: ignore[arg-type]
+        )
 
 
 @dataclass

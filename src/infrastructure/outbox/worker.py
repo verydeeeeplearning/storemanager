@@ -40,7 +40,12 @@ class ApprovalNotApproved(Exception):
     """approved 상태가 아닌 approval을 enqueue 시도 — 미승인 side-effect 차단."""
 
 
-def _call_dispatcher(dispatcher: Dispatcher, payload_ref: str, idempotency_key: str) -> str:
+def _call_dispatcher(
+    dispatcher: Dispatcher,
+    payload_ref: str,
+    idempotency_key: str,
+    tenant_id: str,
+) -> str:
     try:
         sig = inspect.signature(dispatcher)
     except (TypeError, ValueError):
@@ -53,7 +58,9 @@ def _call_dispatcher(dispatcher: Dispatcher, payload_ref: str, idempotency_key: 
         for p in params
         if p.kind in {inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD}
     ]
-    if accepts_varargs or len(positional) >= 2:
+    if accepts_varargs or len(positional) >= 3:
+        return dispatcher(payload_ref, idempotency_key, tenant_id)
+    if len(positional) >= 2:
         return dispatcher(payload_ref, idempotency_key)
     idempotency_param = sig.parameters.get("idempotency_key")
     if accepts_kwargs or (
@@ -66,8 +73,9 @@ def _call_dispatcher(dispatcher: Dispatcher, payload_ref: str, idempotency_key: 
 
 
 class OutboxService:
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(self, conn_factory: ConnFactory, *, trace_hook: Any | None = None) -> None:
         self._connect = conn_factory
+        self._trace_hook = trace_hook
 
     def approve_and_enqueue(
         self,
@@ -233,16 +241,26 @@ class OutboxService:
     def _dispatch_claimed(self, job: dict[str, Any], dispatcher: Dispatcher, scope: Any) -> int:
         try:
             raw_ref = _call_dispatcher(
-                dispatcher, str(job["payload_ref"]), str(job["idempotency_key"])
+                dispatcher,
+                str(job["payload_ref"]),
+                str(job["idempotency_key"]),
+                str(scope.tenant_id),
             )
         except PermanentDispatchError:
-            self._finalize_dispatch(job, scope, status="dead_letter")
+            finalized = self._finalize_dispatch(job, scope, status="dead_letter")
+            if finalized and self._trace_hook is not None:
+                self._trace_hook(job, "dead_letter", None)
             return 0
         except RetryableDispatchError:
             status = "dead_letter" if int(job["attempts"]) >= MAX_ATTEMPTS else "failed"
-            self._finalize_dispatch(job, scope, status=status)
+            finalized = self._finalize_dispatch(job, scope, status=status)
+            if finalized and self._trace_hook is not None:
+                self._trace_hook(job, status, None)
             return 0
-        return int(self._finalize_dispatch(job, scope, status="dispatched", raw_ref=raw_ref))
+        finalized = self._finalize_dispatch(job, scope, status="dispatched", raw_ref=raw_ref)
+        if finalized and self._trace_hook is not None:
+            self._trace_hook(job, "dispatched", raw_ref)
+        return int(finalized)
 
     def _finalize_dispatch(
         self,

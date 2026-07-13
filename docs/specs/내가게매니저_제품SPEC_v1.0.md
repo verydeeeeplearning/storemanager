@@ -33,7 +33,7 @@
 ### 0.2 범위 (In scope)
 
 - Store OS 6-레이어의 런타임 구성
-- Agent Kernel (LangGraph 그래프 active + deepagents 하니스 planned/contract-only)
+- Agent Kernel (LangGraph 그래프 active + MON-03 async dossier Deep Agents active pilot; 범용 Deep Agents planned/contract-only)
 - 전 tool 레지스트리 (read / propose / commit / domain / driver)
 - RBAC·MutabilityTier·write-path 강제 메커니즘
 - OKF Knowledge Plane 스키마 + State Plane(Supabase) 스키마
@@ -324,17 +324,19 @@ ingress
 
 `policy_gate`, `tool_execute`, `approval_interrupt`는 외부 side effect를 직접 실행하지 않는다. R3+ action은 approval 후 outbox/job에서만 실행하고, `idempotency_key`를 반드시 가진다. checkpoint는 model turn, tool request, policy decision, tool result, interrupt, resume, outbox enqueue 전후에 남긴다 (`MUST`).
 
-### 3.3 deepagents 하니스 구성 (planned/contract-only)
+### 3.3 Deep Agents 하니스 구성 (MON-03 pilot active; 범용 planned/contract-only)
 
-- **planning**: 현재는 application/kernel 계획 경로가 active이다. deepagents 배선 후 `write_todos`로 대체/보강한다 (`SHOULD`).
-- **subagents**: 현재 `spawn_subagent`는 identity 전파 helper이며 lifecycle runtime이 아니다. 실제 deepagents subagent 도입 시 isolated context, timeout, failure rollup, memory boundary를 manifest와 함께 강제한다 (`MUST`).
-- **virtual filesystem**: deepagents 도입 시 런타임 작업 메모리로만 사용한다. 영속 지식은 OKF/State로 내려쓴다 (VFS를 source of truth로 쓰지 않음).
-- **context management**: 장기 실행 시 history 압축·tool 결과 offload는 deepagents 배선 시 활성화한다. compaction 임계는 운영값으로 외부화.
+**M5 status: MON-03 async dossier Deep Agents lifecycle is active; general-purpose Deep Agents remains planned/contract-only.**
+
+- **planning**: MON-03 dossier child는 bounded specialist graph와 internal task/VFS 도구를 사용한다. 그 밖의 application/kernel 계획 경로는 기존 active LangGraph 경로를 유지한다 (`SHOULD`).
+- **subagents**: MON-03 dossier는 frozen ref projection, isolated context, hard timeout, parent failure rollup, attempt-scoped idempotency, parent budget ledger를 강제한다 (`MUST`). 기존 `spawn_subagent` identity helper는 여전히 lifecycle 생성 경로가 아니다.
+- **virtual filesystem**: MON-03 child의 런타임 작업 메모리로만 사용한다. 영속 지식은 OKF/State로 내려쓴다 (VFS를 source of truth로 쓰지 않음).
+- **context management**: MON-03 scope는 bounded input/output과 tool/model quota로 제한한다. 범용 history compaction과 장기 context offload는 아직 active 범위가 아니다.
 - **HITL**: 승인 지점은 현재 LangGraph `interrupt()`로 구현한다.
 
 ### 3.3.1 Subagent/VFS runtime manifest
 
-Status note: this section applies to future deepagents lifecycle subagents. The current `spawn_subagent` helper only clones actor/tenant/identity context and is not a runtime lifecycle creation path.
+Status note: the manifest contract applies to the active MON-03 dossier lifecycle. Other future Deep Agents lifecycle subagents remain out of active scope. The legacy `spawn_subagent` helper only clones actor/tenant/identity context and is not a runtime lifecycle creation path.
 
 subagent 생성 시 `SubagentRuntimeManifest`를 기록한다 (`MUST`). leaf subagent의 기본 `max_action_risk_tier`는 `R1`이며, write tool 노출은 parent run의 policy decision과 manifest에 모두 명시된 경우만 허용한다.
 

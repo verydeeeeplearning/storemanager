@@ -14,8 +14,10 @@
 > 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + 루트 `TESTING.md`(Agent Kernel).
 
 ## 프로젝트 개요
-- 제품: **내 가게 매니저 (Store OS)** — LangGraph active runtime 기반의 자영업 운영 OS. deepagents는 planned/contract-only 하니스이며 실제 lifecycle wiring 전까지 active runtime으로 보지 않는다. 상세: `docs/specs/`, `docs/plans/`.
-- 표면(Phase 1): Next.js 웹 대시보드 + 모바일웹(매직링크). 백엔드: FastAPI + LangGraph active runtime + deepagents planned/contract-only. 상태: Supabase.
+- 제품: **내 가게 매니저 (Store OS)** — LangGraph outer runtime 기반의 자영업 운영 OS. bounded LangChain inner agent, propose-only soft memory, MON-03 async Deep Agents, reviewed MCP와 approved-outbox remote sandbox가 active runtime에 연결돼 있다. 상세: `docs/specs/`, `docs/plans/`.
+- M5 status: MON-03 async dossier Deep Agents lifecycle is active; general-purpose Deep Agents remains planned/contract-only.
+- 표면(Phase 1): Next.js 웹 대시보드 + 모바일웹(매직링크). 백엔드: FastAPI + LangGraph active runtime + MON-03 Deep Agents lifecycle. 상태: Supabase.
+- **PLAN_39 status: M0.1~M6 production code path implemented; 최종 local gates와 external rollout evidence는 `PLAN_39`/`TESTING.md`를 따른다.**
 - 패키지매니저: pnpm(웹) / pip(백엔드). 개발 서버: `pnpm dev` (http://localhost:3000)
 - Next.js 웹·모바일웹과 Expo 직원앱의 **정적 제품 프로토타입**, store-scoped 비실행 proposal API/검토함, Playwright critical flow가 구현돼 있다. 실 capability read model·runtime 실행승인·push/native 배포는 아직 미완료다. 백엔드 커널(`src/`)은 mid-flight다 — 아래 "구현 실행" 참조.
 
@@ -47,7 +49,7 @@
 ## 구현 실행: 상태 & 다음 작업 (Execution — Status & Next Action)
 > **백엔드 구현 착수 전 필독.** AGENT는 이 섹션 → `docs/plans/PLAN_00_index.md`(레지스터) → `docs/plans/PLAN_25_phase1_wbs.md`(WBS) 순으로 읽어 "지금 무엇을 할지"를 결정한다.
 
-**현재 상태**: Phase 1 **mid-flight**, Phase 2 **In Progress**. 기반·드라이버·MVP capability seam·크로스커팅 readiness/security/observability·PLAN_34 로컬 배포-readiness 계약의 활성 실행계약은 GREEN이다. Phase 2는 순수 domain/use-case 계약, 로컬 schema/JWT, store-scoped 비실행 proposal 표면과 UI prototype까지만 GREEN이며 production wiring은 남아 있다. **정확한 활성 상태의 정본은 `PLAN_00_index.md §1.1 Active Plan Registry`(`implementation_status` 열)** 다(여기에 숫자를 박지 않아 stale을 방지한다). `test/`의 `@pytest.mark.awaiting_impl` RED 스텁이 남으면 그것이 다음 실행 spec이다. 2026-07-13 기준 `pytest -m awaiting_impl --collect-only`는 활성 RED 0개를 반환한다. ⚠️ **`pytest`가 전부 통과해도 완료가 아니다** — future/backlog와 운영 실어댑터·사람 사인오프는 별도 확인한다.
+**현재 상태**: Phase 1 **mid-flight**, Phase 2 **In Progress**. 기반·드라이버·MVP capability·크로스커팅 readiness/security/observability와 PLAN_39 M0.1~M6의 production code path가 구현됐다. 실제 Cloud Run/Scheduler/Supabase/외부 endpoint rollout은 외부 자원·secret 설정과 배포 run evidence가 별도로 필요하다. **정확한 활성 상태의 정본은 `PLAN_00_index.md §1.1 Active Plan Registry`(`implementation_status` 열)** 다. `test/`의 `@pytest.mark.awaiting_impl` RED 스텁이 남으면 그것이 다음 실행 spec이다. ⚠️ **`pytest`가 전부 통과해도 hosted rollout 완료를 뜻하지 않는다.**
 
 **다음 작업을 찾는 절차(결정론적)**:
 1. `PLAN_00_index.md §1.1 Active Plan Registry` → `gate_status=Blocking` 행의 `blocking_gate`/`next_action`에서 **현재 차단 게이트**를 확인.
@@ -56,15 +58,16 @@
 4. 남은 RED는 `pytest -m awaiting_impl`로 확인. 구현 시 마커를 제거하며 GREEN 전환.
 
 **현재 진입점(요약 — 정본 순서는 `PLAN_25` 상단 `▶ 다음 실행 작업`)**:
-- **완료된 선결**: Sprint 0 포트 계약 동결, `PLAN_27` Tasks 0–7 계약/센서, `PLAN_01`·`PLAN_02` 기반, MVP 4개 capability seam + real PG 배선(EXE-01·MON-03·PEO-01·MON-02), `PLAN_28` readiness manifest baseline/self-check, `PLAN_29` observability/readiness entries, `PLAN_06` active security/privacy/eval/quality gates. **PEO-02(PLAN_35)** 도메인+분류기+persistence+notify+e2e GREEN(2026-06-25). **LAB-01(PLAN_36)** calc+persistence+real adapter loop GREEN, W0.5 노무사법 게이트 해제(2026-06-25). FastAPI api container(`src/infrastructure/api/main.py`) + composition root(`src/infrastructure/composition.py`) 신설. State Plane 실어댑터(PostgresStateRepository·OutboxService·GucTenantScope) 로컬 Postgres 배선(373 tests). ModelGateway OpenAI provider 배선. MON-03 BizinfoDriver 실배선·live 검증 완료.
-- **현재 차례**: 활성 `awaiting_impl` RED는 0개다. **F-D /tick 실배선 GREEN**(PLAN_38 Phase 4~7 완료 2026-06-27, **Agent Kernel GREEN** 게이트): CapabilityTickService(sense/decide/act, PrivacyDecision 모델콜·budget·정책 게이트)·RunContext 하이드레이션·capability HITL 그래프(`build_capability_driver`, durable interrupt/resume)·CapabilitySensorRegistry(mon03/exe01/peo01/peo02)·`build_model_gateway()`가 기본 `/tick` driver로 배선 — placeholder OODA seam 대체, 정책 게이트·budget·모델콜 실구동. **INV-1~6 강제**(INV-1 fresh/completed/interrupted 3분기·crash-window 멱등 포함), `/tick` 응답에 driver_kind/model_configured 관측. 잔여: PLAN_32 OKF 실어댑터(AGE P0 confirmation 후), LangSmith/OTel real exporter, 카카오(PLAN_37)·POS 실배선, PLAN_34 Cloud Run/Scheduler/CI 실제 rollout, KernelOrchestrator(레거시 OODA orchestrator)는 deepagents subagent 도입 시 정리. 아래 사람 개입 항목 확정 전 fake/seam까지만 진행한다. (안정성 보강: provider timeout/재시도·테넌트 격리·checkpointer fail-loud·노드 RetryPolicy·recursion_limit 적용 — 감사 R1~R6, `docs/audits/AUDIT_langgraph_deepagents_20260627.md`.)
+- **완료된 선결**: Sprint 0 포트 계약 동결, `PLAN_27` Tasks 0–7 계약/센서, `PLAN_01`·`PLAN_02` 기반, MVP 4개 capability seam + real PG 배선(EXE-01·MON-03·PEO-01·MON-02), `PLAN_28` readiness manifest baseline/self-check, `PLAN_29` observability/readiness entries, `PLAN_06` active security/privacy/eval/quality gates. **PEO-02(PLAN_35)** 도메인+분류기+persistence+notify+e2e GREEN(2026-06-25). **LAB-01(PLAN_36)** calc+persistence+real adapter loop GREEN, W0.5 노무사법 게이트 해제(2026-06-25). FastAPI api container(`src/infrastructure/api/main.py`) + composition root(`src/infrastructure/composition.py`) 신설. State Plane 실어댑터(PostgresStateRepository·OutboxService·GucTenantScope) 로컬 Postgres 배선(373 tests). ModelGateway text provider는 NVIDIA ChatNVIDIA(`z-ai/glm-5.2`)로 전환; OpenAI는 OKF 임베딩·비전에만 유지. MON-03 BizinfoDriver 실배선·live 검증 완료.
+- **현재 차례**: PLAN_39 M0.1~M6 구현과 local technical gate는 complete다. active `/tick`은 frozen artifact/runtime identity, factual context→typed decision, NVIDIA ModelGateway+durable budget, policy-bound real tool, durable HITL/outbox, trajectory/eval/canary를 실행한다. bounded LangChain inner loop, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox도 outer authority 아래 배선됐다. 2026-07-13 검증은 full pytest 1,494 collected(외부 credential live 8건만 명시 skip), security 238 pass, web E2E 12 pass, typecheck/build, Docker build와 HIGH/CRITICAL 0을 기록했다. 잔여는 `lab01_calc_accuracy`·`lab01_eligibility_exposure` 실값/노출 노무 검수와 protected GitHub `production` environment/GCP WIF·Secret Manager·실 tenant baseline을 입력한 실제 hosted rollout이다.
 - **남은 구현 묶음**: `PLAN_32` OKF Knowledge Plane 실어댑터(AGE GO P0 confirmation 후), ~~F-D /tick 실배선~~(✅ PLAN_38 Phase 4~7), ~~운영 표면 하드닝~~(✅ Phase 8), ~~§6 보안 동적검증~~(✅ Phase 9 — vision sanitizer·KP RLS·Cypher lock-in·동시성 2026-06-27), LangSmith/OTel real sink/exporter, 카카오·POS 실배선(PLAN_37·PLAN_02), PLAN_34 Cloud Run/Scheduler/CI 실제 rollout, **PLAN_38 유일 잔여=F-J(age_adapter AGE MERGE+pgvector INSERT 단일 트랜잭션)**. PLAN_35 잔여=실 read model web 표면. PLAN_36 잔여=labor_rate_set 실값 적재·알림·실 read model web. PLAN_37 amendments overlay(EXE-01 사진재설계·문의하기·카카오 부분개방·온보딩 동의). Phase 2 `PLAN_08`–`PLAN_23`은 In Progress이며, 특히 실제 실행승인은 approval-linked outbox+resume 원자 계약 전까지 제품 표면에서 fail-closed다. Phase 2는 현재 Phase 1 완료 게이트로 세지 않는다.
-- **계획 문서 범위**: 계획 문서는 번호상 `PLAN_38`까지 존재한다(2026-06-25 PLAN_35/36/37 추가, 2026-06-27 PLAN_38 감사 리메디에이션 추가). "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
+- **계획 문서 범위**: 계획 문서는 `PLAN_39`까지 존재한다. "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
 
 **사람 개입 필요(작업 전 확인)**:
 - `PLAN_00` C4 가격: ✅ **운영 중 결정**(2026-06-26) — 최종 가격 숫자는 출시·운영하며 확정, 현 시점 비차단. cost 게이트는 잠정값으로 진행.
 - `PLAN_25` W0.4 개인정보보호법 입력: **직원 동의문서 = 사용자 전달 → 반영**(2026-06-26, 동의 문구·범위는 개발 결정사항 아님). 개발측 잔여 = 목적 제한·retention/redaction 메커니즘.
 - `PLAN_25` W0.5 노무 검토: ✅ 노무사법 검토 완료(2026-06-25) — LAB-01(PLAN_36) 착수 게이트 해제. 세무(MON-01)는 Phase 2 착수 전 법무 확인 필요(현재 비차단).
+- `PLAN_36` LAB-01 출시 검수: **사람 확인 필수** — 2026 실 요율·공휴일·5인 분기 계산 정확도(`lab01_calc_accuracy`)와 연차/퇴직금 자격 임계 및 점주 노출(`lab01_eligibility_exposure`)은 노무 전문가가 maker와 독립적으로 승인해야 한다. 코딩 에이전트가 이 사인오프를 대신하거나 readiness 값을 임의로 바꾸면 안 된다.
 - `PLAN_25` W0.6 인프라/시크릿 결정: ✅ 결정됨(2026-06-25) Supabase=Seoul, LangSmith=hosted, project=`store-os-prod`/`store-os-dev`, RBAC=전원 Admin, trace-off=`LANGSMITH_TRACING`, env=`.env.example`. 잔여=콘솔 실셋업 + service key 발급(API 키 값은 env 전용).
 - `PLAN_32` ✅ AGE GO 확정(2026-06-25): self-host PG16+AGE+pgvector 전용DB·인입 Cloud Run Job(PLAN_34 A.12). 잔여=AGE 실설치 confirmation(P0)·embedding/D3/D12 측정 확정.
 - `PLAN_34` 배포 사인오프: Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, auto-deploy/prod-preview 정책.
@@ -91,7 +94,7 @@
 
 **계층 분담(중요):**
 - `e2e/` (Playwright) = **웹 UI 표면** 센서. PLAN_23 대시보드(Phase 2) 정렬.
-- `test/` (pytest) = LangGraph active runtime **커널 불변식 + capability 루프**와 deepagents planned/contract-only 경계 센서. 플랜의 "E2E"는 여기 `test/e2e/`의 Python 전체-루프 테스트다(Playwright 아님).
+- `test/` (pytest) = LangGraph active runtime **커널 불변식 + capability 루프**, bounded inner agent·soft memory·MON-03 Deep Agents·reviewed MCP·remote sandbox의 authority/RLS/lifecycle E2E. 플랜의 "E2E"는 여기 `test/e2e/`의 Python 전체-루프 테스트다(Playwright 아님).
 - 권한 강제·cross-tenant 격리·자율성 게이트·룰엔진 결정성은 **프롬프트가 아니라 `test/`가 강제**한다(SPEC §5.1).
 - Hermes Agent는 내부 팀 운영(production 분리)이라 두 하네스의 대상이 아니다.
 

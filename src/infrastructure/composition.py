@@ -1,8 +1,8 @@
 """Composition root — env 기반으로 실 어댑터를 조립한다 (Clean Arch: DI는 여기서만).
 
 도메인/애플리케이션은 포트(`ports.py`)에만 의존하고, 실제 구현 선택·배선은 이 모듈이 한다.
-미설정(개발 초기)이면 fake/no-op로 degrade하고, env가 설정되면 실 어댑터로 동작한다.
-실 adapter가 더 생기면(ModelGateway·LangGraph 등) 여기에 빌더를 추가한다.
+개발 환경은 일부 외부 exporter를 비활성화할 수 있지만, production 필수 dependency는
+구성 누락 시 fail-closed한다. ModelGateway·LangGraph·HITL·MCP·sandbox 배선도 여기서 조립한다.
 """
 
 from __future__ import annotations
@@ -11,19 +11,25 @@ import json
 import logging
 import os
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 from src.infrastructure.deploy.contracts import DependencyStatus
 
 if TYPE_CHECKING:
+    from src.domain.interfaces.ports import RunContext, ToolRegistryPort
+    from src.infrastructure.api.agent_runs import PostgresAgentRunService
     from src.infrastructure.api.automation import PostgresAutomationService
     from src.infrastructure.api.control_plane import PostgresControlPlaneService
     from src.infrastructure.api.dashboard import PostgresDashboardService
+    from src.infrastructure.api.deep_agent_jobs import PostgresDeepAgentJobService
     from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
     from src.infrastructure.api.growth import PostgresGrowthService
     from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
     from src.infrastructure.api.operations import PostgresOperationsService
     from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
+    from src.infrastructure.api.soft_memory import PostgresSoftMemoryService
+    from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger(__name__)
 
@@ -31,6 +37,58 @@ _log = logging.getLogger(__name__)
 def state_db_dsn() -> str | None:
     """운영 State Plane(Postgres RLS) 연결 문자열. 미설정이면 None."""
     return os.environ.get("DATABASE_URL") or os.environ.get("STOREOS_APP_DSN")
+
+
+def _runtime_required_capabilities() -> tuple[str, ...]:
+    capabilities = tuple(
+        value.strip()
+        for value in os.environ.get(
+            "RUNTIME_REQUIRED_CAPABILITIES", "mon03,exe01,peo01,peo02,lab01"
+        ).split(",")
+        if value.strip()
+    )
+    if not capabilities or len(set(capabilities)) != len(capabilities):
+        raise RuntimeError("RUNTIME_REQUIRED_CAPABILITIES must be non-empty and unique")
+    return capabilities
+
+
+def build_runtime_artifact_resolver(
+    *, required: bool | None = None
+) -> RuntimeArtifactResolver | None:
+    """Load the immutable artifact allowlist bound to this exact service revision."""
+
+    required = _is_prod() if required is None else required
+    raw = os.environ.get("RUNTIME_ARTIFACT_MANIFEST_JSON", "")
+    service_version = os.environ.get("SERVICE_VERSION", "").strip()
+    if not raw:
+        if required:
+            raise RuntimeError(
+                "runtime requires RUNTIME_ARTIFACT_MANIFEST_JSON and SERVICE_VERSION"
+            )
+        return None
+    if not service_version:
+        raise RuntimeError(
+            "RUNTIME_ARTIFACT_MANIFEST_JSON and SERVICE_VERSION must be configured together"
+        )
+    from src.infrastructure.runtime.artifacts import (
+        RuntimeArtifactManifestError,
+        RuntimeArtifactResolver,
+        load_runtime_artifact_manifest,
+    )
+
+    try:
+        resolver = RuntimeArtifactResolver(
+            load_runtime_artifact_manifest(
+                raw, expected_deployment_id=service_version
+            )
+        )
+        resolver.validate_readiness(
+            expected_deployment_id=service_version,
+            required_capabilities=_runtime_required_capabilities(),
+        )
+    except RuntimeArtifactManifestError as exc:
+        raise RuntimeError("runtime artifact manifest is invalid for this revision") from exc
+    return resolver
 
 
 def build_product_identity_resolver() -> Callable[[str], object] | None:
@@ -69,6 +127,116 @@ def build_product_approval_service() -> object | None:
     return PostgresProductApprovalService(lambda: psycopg.connect(dsn))
 
 
+def build_soft_memory_store() -> object | None:
+    """Governed soft-preference store; DB 미설정 시 API/runtime이 fail-closed한다."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    from src.infrastructure.memory import PostgresSoftMemoryStore
+
+    return PostgresSoftMemoryStore(_conn_factory(dsn))
+
+
+def build_soft_memory_service() -> PostgresSoftMemoryService | None:
+    """Authenticated proposal/approval/export/delete surface for governed memory."""
+
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    from src.infrastructure.api.soft_memory import PostgresSoftMemoryService
+
+    return PostgresSoftMemoryService(_conn_factory(dsn))
+
+
+def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryPort:
+    """Build the canonical registry used by both run freeze and active execution."""
+
+    from src.infrastructure.kernel.policy_hook import StaticToolRegistry
+    from src.infrastructure.runtime.tool_execution import LOCAL_SYNC_TOOL_NAMES
+
+    local_names = list(LOCAL_SYNC_TOOL_NAMES)
+    if os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}:
+        local_names.append("sandbox_execute")
+    local_registry = StaticToolRegistry().bind_executables(local_names)
+    if mcp_runtime is None:
+        return local_registry
+    from src.infrastructure.mcp import CompositeToolRegistry
+
+    remote_names = {
+        tool.exposed_name
+        for server in mcp_runtime.manifest.servers
+        for tool in server.tools
+    }
+    collisions = sorted(
+        name for name in remote_names if local_registry.resolve(name, "") is not None
+    )
+    if collisions:
+        raise RuntimeError(
+            "MCP exposed tool names collide with the local registry: "
+            + ",".join(collisions)
+        )
+
+    return CompositeToolRegistry(
+        (local_registry, cast(Any, mcp_runtime.gateway.registry))
+    )
+
+
+def build_agent_run_service(
+    *,
+    mcp_runtime: Any | None = None,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> PostgresAgentRunService | None:
+    """Authenticated run creation with tenant policy + atomic runtime canary freeze."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    salt = os.environ.get("RUNTIME_CANARY_SALT_VERSION")
+    if not salt:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires RUNTIME_CANARY_SALT_VERSION")
+        salt = "local-v1"
+    from src.infrastructure.api.agent_runs import PostgresAgentRunService
+    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
+    from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
+
+    factory = _conn_factory(dsn)
+    if (
+        _is_prod()
+        and os.environ.get("MCP_ENABLED", "").lower() in {"1", "true", "on"}
+        and mcp_runtime is None
+    ):
+        raise RuntimeError("production agent run service requires the composed MCP runtime")
+    registry = build_runtime_tool_registry(mcp_runtime)
+    embedding_route = _embedding_route(required=_is_prod())
+    providers = ("nvidia",) + (
+        (embedding_route[0],) if embedding_route is not None else ()
+    )
+    policy_provider = PostgresPolicyProvider(
+        factory,
+        registry=registry,
+        provider_allowlist=providers,
+        embedding_provider=(embedding_route[0] if embedding_route else None),
+        embedding_model=(embedding_route[1] if embedding_route else None),
+    )
+    run_factory = PostgresAgentRunFactory(
+        factory,
+        policy_provider=policy_provider,
+        artifact_resolver=(artifact_resolver or build_runtime_artifact_resolver()),
+    )
+    return PostgresAgentRunService(factory, run_factory=run_factory, salt_version=salt)
+
+
+def build_deep_agent_job_service() -> PostgresDeepAgentJobService | None:
+    """Authenticated tenant/store-scoped read and cancellation surface for M5 jobs."""
+
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    from src.infrastructure.api.deep_agent_jobs import PostgresDeepAgentJobService
+
+    return PostgresDeepAgentJobService(_conn_factory(dsn))
+
+
 def build_operations_service() -> PostgresOperationsService | None:
     """PEO-02/LAB-01/AutomationInbox product API service; DB 미설정 시 fail-closed."""
     dsn = state_db_dsn()
@@ -105,16 +273,46 @@ def build_control_plane_service() -> PostgresControlPlaneService | None:
     return PostgresControlPlaneService(lambda: psycopg.connect(dsn))
 
 
-def build_eval_promotion_service() -> PostgresEvalPromotionService | None:
+def build_eval_promotion_service(
+    *, artifact_resolver: RuntimeArtifactResolver | None = None
+) -> PostgresEvalPromotionService | None:
     """PLAN_11 eval/promotion control plane; DB 미설정 시 API는 fail-closed한다."""
     dsn = state_db_dsn()
     if not dsn:
         return None
-    import psycopg
-
     from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
+    from src.infrastructure.evaluation.curation import PostgresGoldenCaseCurator
+    from src.infrastructure.evaluation.runtime_eval import PostgresGoldenEvalRunner
+    from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
+    from src.infrastructure.observability.runtime_trace import PostgresTrajectoryStore
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
 
-    return PostgresEvalPromotionService(lambda: psycopg.connect(dsn))
+    factory = _conn_factory(dsn)
+    artifacts = artifact_resolver or build_runtime_artifact_resolver()
+    golden_max_cases = _bounded_int_env(
+        "GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100
+    )
+    curator = None
+    if artifacts is not None:
+        trajectory = PostgresTrajectoryStore(factory)
+        curator = PostgresGoldenCaseCurator(
+            factory,
+            sensor_resolver=CapabilitySensorRegistry(
+                PostgresStateRepository(factory)
+            ).resolve,
+            case_registry=PostgresGoldenEvalRunner(
+                factory,
+                trajectory,
+                max_cases=golden_max_cases,
+            ),
+            artifact_resolver=artifacts,
+        )
+    return PostgresEvalPromotionService(
+        factory,
+        golden_case_curator=curator,
+        artifact_resolver=artifacts,
+        golden_max_cases=golden_max_cases,
+    )
 
 
 def build_growth_service() -> PostgresGrowthService | None:
@@ -182,8 +380,34 @@ def build_dashboard_service() -> PostgresDashboardService | None:
 
 
 def openai_api_key() -> str | None:
-    """OpenAI 키(env 전용). 미설정이면 None → ModelGateway degrade."""
+    """OpenAI 키(env 전용). OKF embedding/vision에만 사용한다."""
     return os.environ.get("OPENAI_API_KEY")
+
+
+def nvidia_api_key() -> str | None:
+    """NVIDIA hosted inference key (env only)."""
+    return os.environ.get("NVIDIA_API_KEY")
+
+
+def _embedding_route(*, required: bool = False) -> tuple[str, str] | None:
+    """Return the only supported, dimension-pinned OKF embedding route."""
+    provider = os.environ.get("KP_EMBEDDING_PROVIDER", "openai").strip()
+    model = os.environ.get("KP_EMBEDDING_MODEL", "text-embedding-3-small").strip()
+    try:
+        dimension = int(os.environ.get("KP_EMBEDDING_DIM", "1536"))
+    except ValueError as exc:
+        raise RuntimeError("KP_EMBEDDING_DIM must be an integer") from exc
+    if provider != "openai":
+        raise RuntimeError("KP_EMBEDDING_PROVIDER must be openai for the active gateway")
+    if model != "text-embedding-3-small" or dimension != 1536:
+        raise RuntimeError(
+            "OKF pgvector schema requires the 1536-dimensional text-embedding-3-small model"
+        )
+    if not openai_api_key():
+        if required:
+            raise RuntimeError("APP_ENV=prod requires OPENAI_API_KEY for OKF embedding")
+        return None
+    return provider, model
 
 
 _BIZINFO_CRED_REF = "cred://bizinfo/crtfcKey"
@@ -438,7 +662,7 @@ def build_okf_ingest_vision(
     )
 
 
-def _ingest_identity(job_id: str) -> Any:
+def _ingest_identity(job_id: str, *, model_name: str = "gpt-4o") -> Any:
     """인입 워커용 최소 RuntimeIdentity. vision/모델 호출 메타용.
 
     trace_id/run_id 등 잡-스코프 필드는 호출자 주입 `job_id`로 유일화한다(감사 infra-mod-okf-10:
@@ -462,7 +686,7 @@ def _ingest_identity(job_id: str) -> Any:
         graph_version="g1",
         prompt_version="p1",
         agent_version="a1",
-        model_name="gpt-4o",
+        model_name=model_name,
         tool_registry_version="tr1",
         model_policy_version="mp1",
         policy_version="pv1",
@@ -497,8 +721,12 @@ def build_okf_openai_vision(
     if identity is None:
         import uuid
 
-        identity = _ingest_identity(job_id or uuid.uuid4().hex)
-    gateway = StaticModelGateway(provider=make_openai_vision_provider(api_key=key, model=model))
+        identity = _ingest_identity(job_id or uuid.uuid4().hex, model_name=model)
+    gateway = StaticModelGateway(
+        provider=make_openai_vision_provider(api_key=key, model=model),
+        provider_name="openai",
+        model_name=model,
+    )
     policy = PolicySnapshot(
         tenant_id="",
         snapshot_hash="okf-vision",
@@ -511,6 +739,7 @@ def build_okf_openai_vision(
         data_classification_policy_ref="dc1",
         redaction_policy_ref="rd1",
         trace_policy_ref="trp1",
+        allowed_models=(model,),
         provider_allowlist=("openai",),
     )
     budget = TokenBudget(max_input_tokens=8000, max_output_tokens=2000, max_cost_krw=10000)
@@ -537,6 +766,230 @@ def build_storage_adapter() -> object | None:
         return None
     bucket = os.environ.get("SUPABASE_STORAGE_BUCKET", "uploads")
     return SupabaseStorageAdapter(base_url=url, service_key=key, bucket=bucket)
+
+
+def _bounded_int_env(name: str, default: int, *, minimum: int, maximum: int) -> int:
+    raw = os.environ.get(name, str(default))
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be an integer") from exc
+    if not minimum <= value <= maximum:
+        raise RuntimeError(f"{name} must be between {minimum} and {maximum}")
+    return value
+
+
+def _bounded_float_env(
+    name: str, default: float, *, minimum: float, maximum: float
+) -> float:
+    raw = os.environ.get(name, str(default))
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be a number") from exc
+    if not minimum <= value <= maximum:
+        raise RuntimeError(f"{name} must be between {minimum} and {maximum}")
+    return value
+
+
+def build_mon03_dossier_runtime(
+    *,
+    conn_factory: Callable[[], Any] | None = None,
+    storage: Any | None = None,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> object | None:
+    """Compose the production DB-queued, stateless MON-03 Deep Agent worker."""
+
+    if conn_factory is None:
+        dsn = state_db_dsn()
+        if not dsn:
+            return None
+        conn_factory = _conn_factory(dsn)
+    artifact_storage = storage if storage is not None else build_storage_adapter()
+    if artifact_storage is None:
+        if _is_prod():
+            raise RuntimeError(
+                "APP_ENV=prod requires Supabase Storage for MON-03 Deep Agent results"
+            )
+        return None
+
+    from src.application.run_context import RunContextResolver
+    from src.infrastructure.agents import (
+        PostgresDeepAgentJobStore,
+        build_mon03_deep_agent_runtime,
+        default_mon03_specialists,
+    )
+    from src.infrastructure.kernel.policy_hook import (
+        StaticToolPolicyGateway,
+        StaticToolRegistry,
+    )
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+
+    registry = StaticToolRegistry()
+    repo = PostgresStateRepository(conn_factory)
+    tool_policy = StaticToolPolicyGateway(
+        registry=registry,
+        quota=PostgresToolQuotaEnforcer(conn_factory),
+        audit_sink=RepositoryToolAuditSink(repo),
+        receipt_key=_tool_receipt_key(),
+    )
+    artifacts = artifact_resolver or build_runtime_artifact_resolver()
+    run_store = PostgresRunStateStore(conn_factory)
+    resolver = RunContextResolver(
+        run_store=run_store,
+        artifact_available=(artifacts.identity_available if artifacts is not None else None),
+    )
+    return build_mon03_deep_agent_runtime(
+        job_store=PostgresDeepAgentJobStore(
+            conn_factory,
+            lease_seconds=_bounded_int_env(
+                "DEEP_AGENT_LEASE_SECONDS", 120, minimum=30, maximum=240
+            ),
+        ),
+        context_resolver=lambda run_id, scope: resolver.resolve(run_id, scope),
+        model_gateway=cast(
+            Any,
+            build_runtime_model_gateway(
+                conn_factory,
+                nvidia_timeout_s=_bounded_int_env(
+                    "DEEP_AGENT_MODEL_TIMEOUT_SECONDS", 60, minimum=10, maximum=120
+                ),
+                nvidia_max_retries=_bounded_int_env(
+                    "DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1
+                ),
+            ),
+        ),
+        tool_registry=registry,
+        tool_policy=tool_policy,
+        storage=cast(Any, artifact_storage),
+        tools=(),
+        specialists=default_mon03_specialists(),
+        max_model_calls=_bounded_int_env(
+            "DEEP_AGENT_MAX_MODEL_CALLS", 12, minimum=1, maximum=64
+        ),
+        max_tool_calls=_bounded_int_env(
+            "DEEP_AGENT_MAX_TOOL_CALLS", 24, minimum=1, maximum=128
+        ),
+        model_call_window_seconds=(
+            _bounded_int_env(
+                "DEEP_AGENT_MODEL_TIMEOUT_SECONDS", 60, minimum=10, maximum=120
+            )
+            * (
+                _bounded_int_env(
+                    "DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1
+                )
+                + 1
+            )
+            + 2
+        ),
+    )
+
+
+def _scoped_credential_resolver() -> object | None:
+    raw = os.environ.get("STOREOS_SCOPED_CREDENTIALS_JSON")
+    if not raw:
+        return None
+    from src.infrastructure.security.credential_resolver import ScopedCredentialResolver
+
+    return ScopedCredentialResolver.from_json(raw)
+
+
+def build_secure_mcp_runtime_from_env() -> object | None:
+    """Build the reviewed MCP allowlist; production cannot silently omit it."""
+    enabled = os.environ.get("MCP_ENABLED", "").lower() in {"1", "true", "on"}
+    if not enabled:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires MCP_ENABLED=true")
+        return None
+    raw = os.environ.get("MCP_MANIFEST_JSON")
+    if not raw:
+        raise RuntimeError("MCP_ENABLED requires MCP_MANIFEST_JSON")
+    dsn = state_db_dsn()
+    storage = build_storage_adapter()
+    credentials = _scoped_credential_resolver()
+    if not dsn or storage is None or credentials is None:
+        raise RuntimeError("MCP requires State DB, Storage, and scoped credentials")
+    try:
+        source = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("MCP_MANIFEST_JSON is invalid") from exc
+    if not isinstance(source, dict) or not isinstance(source.get("servers"), list):
+        raise RuntimeError("MCP manifest must contain an explicit server list")
+
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
+    from src.infrastructure.mcp import (
+        build_secure_mcp_runtime,
+        parse_mcp_manifest,
+    )
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+
+    try:
+        manifest = parse_mcp_manifest(source)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("MCP manifest does not satisfy the pinned contract") from exc
+    factory = _conn_factory(dsn)
+    repo = PostgresStateRepository(factory)
+    return build_secure_mcp_runtime(
+        manifest,
+        storage=cast(Any, storage),
+        credential_resolver=cast(Any, credentials),
+        quota=PostgresToolQuotaEnforcer(factory),
+        audit_sink=RepositoryToolAuditSink(repo),
+        receipt_key=_tool_receipt_key(),
+    )
+
+
+def build_remote_sandbox_from_env() -> object | None:
+    """Build the remote-only sandbox adapter; there is intentionally no host fallback."""
+    enabled = os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}
+    if not enabled:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires SANDBOX_ENABLED=true")
+        return None
+    endpoint = os.environ.get("SANDBOX_CONTROL_ENDPOINT")
+    if not endpoint:
+        raise RuntimeError("SANDBOX_ENABLED requires SANDBOX_CONTROL_ENDPOINT")
+    dsn = state_db_dsn()
+    credentials = _scoped_credential_resolver()
+    credential_ref = os.environ.get("SANDBOX_CONTROL_CREDENTIAL_REF")
+    if not dsn or credentials is None or not credential_ref:
+        raise RuntimeError("sandbox requires State DB and a scoped control credential")
+    from src.domain.interfaces.ports import SandboxLimits
+    from src.infrastructure.sandbox import (
+        PostgresSandboxAuditStore,
+        build_remote_sandbox_adapter,
+    )
+
+    def _json_list(name: str) -> frozenset[str]:
+        value = json.loads(os.environ.get(name, "[]"))
+        if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+            raise RuntimeError(f"{name} must be a JSON string list")
+        return frozenset(value)
+
+    limits = SandboxLimits(
+        cpu_millis=int(os.environ.get("SANDBOX_MAX_CPU_MILLIS", "2000")),
+        memory_mb=int(os.environ.get("SANDBOX_MAX_MEMORY_MB", "1024")),
+        max_processes=int(os.environ.get("SANDBOX_MAX_PROCESSES", "32")),
+        timeout_ms=int(os.environ.get("SANDBOX_MAX_TIMEOUT_MS", "120000")),
+        max_output_bytes=int(os.environ.get("SANDBOX_MAX_OUTPUT_BYTES", "1048576")),
+        max_artifact_bytes=int(
+            os.environ.get("SANDBOX_MAX_ARTIFACT_BYTES", "8388608")
+        ),
+    )
+    return build_remote_sandbox_adapter(
+        endpoint=endpoint,
+        api_version=os.environ.get("SANDBOX_API_VERSION", "v1"),
+        control_credential_ref=credential_ref,
+        credential_resolver=cast(Any, credentials),
+        audit_store=PostgresSandboxAuditStore(_conn_factory(dsn)),
+        max_limits=limits,
+        allowed_network_hosts=_json_list("SANDBOX_ALLOWED_NETWORK_HOSTS_JSON"),
+        allowed_secret_refs=_json_list("SANDBOX_ALLOWED_SECRET_REFS_JSON"),
+    )
 
 
 def build_law_egress_policy() -> Any:
@@ -609,59 +1062,442 @@ def _conn_factory(dsn: str) -> Callable[[], Any]:
     return factory
 
 
-class _NoOpSensor:
-    """Phase 7 sensor 레지스트리 전까지의 기본 sensor — tool 의도 없는 read no-op (F-D-3 6.4).
-
-    capability별 실 sensor(mon03/exe01/peo01/peo02→use case)는 Phase 7(F-D-4)에서 레지스트리로
-    교체한다. 그 전까지 기본 /tick은 정책·budget·게이트는 구동하되 외부효과 없는 no-op로 완료한다.
-    """
+class _MissingSensor:
+    """Registry drift must fail instead of turning a required capability into a no-op."""
 
     def observe(self, identity: Any, scope: Any) -> Any:
-        from src.domain.interfaces.ports import Observation
+        raise RuntimeError(
+            f"capability sensor is not bound for run {getattr(identity, 'run_id', 'unknown')}"
+        )
 
-        return Observation(capability="", summary_ref="noop:default", signals={})
+
+def _tool_receipt_key() -> bytes:
+    """Stable cross-process HMAC key for stateless tool authorization receipts."""
+    import base64
+    import binascii
+    import hashlib
+
+    configured = os.environ.get("TOOL_RECEIPT_HMAC_KEY")
+    if not configured:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires TOOL_RECEIPT_HMAC_KEY")
+        return hashlib.sha256(b"store-os-local-tool-receipt-key").digest()
+    try:
+        decoded = base64.b64decode(configured, validate=True)
+    except (ValueError, binascii.Error):
+        decoded = configured.encode("utf-8")
+    if len(decoded) < 32:
+        raise RuntimeError("TOOL_RECEIPT_HMAC_KEY must contain at least 32 bytes")
+    return decoded
 
 
-def _default_graph_driver(conn_factory: Callable[[], Any]) -> Any:
+def _required_secret_bytes(name: str) -> bytes:
+    """Decode one 32+ byte env secret without logging or returning its source text."""
+
+    import base64
+    import binascii
+
+    configured = os.environ.get(name)
+    if not configured:
+        raise RuntimeError(f"{name} is required")
+    try:
+        decoded = base64.b64decode(configured, validate=True)
+    except (ValueError, binascii.Error):
+        decoded = configured.encode("utf-8")
+    if len(decoded) < 32:
+        raise RuntimeError(f"{name} must contain at least 32 bytes")
+    return decoded
+
+
+def build_tick_outbox_dispatcher() -> Callable[..., str] | None:
+    """Build the real signed HTTPS outbox relay selected by deployment config."""
+
+    mode = os.environ.get("TICK_OUTBOX_DISPATCHER", "").strip().lower()
+    if not mode:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires TICK_OUTBOX_DISPATCHER=http")
+        return None
+    if mode != "http":
+        raise RuntimeError("TICK_OUTBOX_DISPATCHER must be http")
+    endpoint = os.environ.get("OUTBOX_DISPATCH_ENDPOINT", "").strip()
+    if not endpoint:
+        raise RuntimeError("OUTBOX_DISPATCH_ENDPOINT is required")
+    from src.infrastructure.outbox.http_dispatcher import build_http_outbox_dispatcher
+
+    return cast(
+        Callable[..., str],
+        build_http_outbox_dispatcher(
+            endpoint=endpoint,
+            signing_key=_required_secret_bytes("OUTBOX_DISPATCH_HMAC_KEY"),
+            timeout_ms=_bounded_int_env(
+                "OUTBOX_DISPATCH_TIMEOUT_MS", 10_000, minimum=100, maximum=120_000
+            ),
+        ),
+    )
+
+
+def build_sandbox_tool_executor_from_env(
+    sandbox_runtime: Any | None,
+    gateway: Any,
+) -> object | None:
+    """Bind reviewed server-owned execution profiles to the remote sandbox."""
+
+    if sandbox_runtime is None:
+        return None
+    raw = os.environ.get("SANDBOX_EXECUTION_PROFILES_JSON")
+    if not raw:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires SANDBOX_EXECUTION_PROFILES_JSON")
+        return None
+    try:
+        source = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("SANDBOX_EXECUTION_PROFILES_JSON is invalid") from exc
+    if not isinstance(source, dict) or not source:
+        raise RuntimeError("sandbox execution profiles must be a non-empty object")
+    from src.domain.interfaces.ports import SandboxLimits
+    from src.infrastructure.sandbox import SandboxExecutionProfile, SandboxToolExecutor
+
+    profiles: dict[str, Any] = {}
+    try:
+        for name, value in source.items():
+            if not isinstance(name, str) or not isinstance(value, dict):
+                raise TypeError
+            if set(value) != {
+                "image_ref",
+                "allowed_capabilities",
+                "network_allowlist",
+                "credential_refs",
+                "limits",
+            }:
+                raise TypeError
+            limits = value["limits"]
+            if not isinstance(limits, dict) or set(limits) != {
+                "cpu_millis",
+                "memory_mb",
+                "max_processes",
+                "timeout_ms",
+                "max_output_bytes",
+                "max_artifact_bytes",
+            }:
+                raise TypeError
+            image_ref = value["image_ref"]
+            capabilities = value["allowed_capabilities"]
+            networks = value["network_allowlist"]
+            credential_refs = value["credential_refs"]
+            if (
+                not isinstance(image_ref, str)
+                or not isinstance(capabilities, list)
+                or not capabilities
+                or any(not isinstance(item, str) for item in capabilities)
+                or not isinstance(networks, list)
+                or any(not isinstance(item, str) for item in networks)
+                or not isinstance(credential_refs, list)
+                or any(not isinstance(item, str) for item in credential_refs)
+                or any(type(item) is not int for item in limits.values())
+            ):
+                raise TypeError
+            profiles[name] = SandboxExecutionProfile(
+                name=name,
+                image_ref=image_ref,
+                allowed_capabilities=tuple(capabilities),
+                network_allowlist=tuple(networks),
+                credential_refs=tuple(credential_refs),
+                limits=SandboxLimits(
+                    cpu_millis=limits["cpu_millis"],
+                    memory_mb=limits["memory_mb"],
+                    max_processes=limits["max_processes"],
+                    timeout_ms=limits["timeout_ms"],
+                    max_output_bytes=limits["max_output_bytes"],
+                    max_artifact_bytes=limits["max_artifact_bytes"],
+                ),
+            )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RuntimeError("sandbox execution profile contract is invalid") from exc
+    return SandboxToolExecutor(cast(Any, sandbox_runtime), profiles, gateway)
+
+
+def build_authorized_tick_dispatcher(
+    conn_factory: Callable[[], Any],
+    *,
+    fallback: Callable[..., str] | None,
+    sandbox_runtime: Any | None,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> Callable[..., str] | None:
+    """Bind R3 sandbox execution to the approval-linked leased outbox worker."""
+
+    if sandbox_runtime is None:
+        if _is_prod():
+            raise RuntimeError("production /tick requires the remote sandbox runtime")
+        return fallback
+    if fallback is None:
+        raise RuntimeError("sandbox outbox execution requires a real fallback dispatcher")
+    artifacts = artifact_resolver or build_runtime_artifact_resolver(required=True)
+    assert artifacts is not None
+
+    from src.application.run_context import RunContextResolver
+    from src.infrastructure.kernel.policy_hook import (
+        StaticToolPolicyGateway,
+        StaticToolRegistry,
+    )
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.outbox.authorized_dispatcher import (
+        AuthorizedOutboxDispatcher,
+        PostgresAuthorizedSandboxLoader,
+    )
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+    from src.infrastructure.runtime.tool_call_store import PostgresToolAuthorizationStore
+
+    gateway = StaticToolPolicyGateway(
+        registry=StaticToolRegistry(),
+        audit_sink=RepositoryToolAuditSink(PostgresStateRepository(conn_factory)),
+        receipt_key=_tool_receipt_key(),
+    )
+    executor = build_sandbox_tool_executor_from_env(sandbox_runtime, gateway)
+    if executor is None:
+        raise RuntimeError("sandbox execution profiles are required")
+    run_store = PostgresRunStateStore(conn_factory)
+    loader = PostgresAuthorizedSandboxLoader(
+        conn_factory,
+        RunContextResolver(
+            run_store=run_store,
+            artifact_available=artifacts.identity_available,
+        ),
+        PostgresToolAuthorizationStore(conn_factory),
+        artifact_resolver=artifacts,
+    )
+    return AuthorizedOutboxDispatcher(
+        loader,
+        cast(Any, executor),
+        gateway,
+        fallback,
+    )
+
+
+@dataclass(frozen=True)
+class _TenantCapabilityRuntime:
+    driver: Any
+    service: Any
+    sensor_resolver: Any
+    run_store: Any
+    policy_provider: Any
+
+
+def _build_default_graph_runtime(
+    conn_factory: Callable[[], Any],
+    tenant_id: str,
+    *,
+    runtime_tracer: Any | None = None,
+    deep_agent_runtime: Any | None = None,
+    mcp_runtime: Any | None = None,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> _TenantCapabilityRuntime:
     """`/tick` 기본 driver — capability HITL 그래프(sense→decide→stage→gate→consume_resume→act).
 
-    F-D-4: 실 driver 조립 — `build_model_gateway()`(OPENAI 키 있으면 실 provider, 없으면 degraded,
-    어느 쪽이든 privacy/budget/정책 게이트는 실제 구동) + capability sensor 레지스트리(mon03/exe01/
-    peo01/peo02, 미매핑은 no-op fallback) + StaticToolPolicyGateway + StaticPolicyProvider(deny-all=
-    안전 기본). read는 즉시 done, write(propose)는 park(durable HITL). PG 어댑터(approval stage·
-    nonce 단일소비·outbox·tri-state resume_resolver)는 `build_capability_driver`가 조립.
+    F-D-4: 실 driver 조립 — NVIDIA ModelGateway(privacy/budget/trace 포함) + capability sensor
+    레지스트리(mon03/exe01/peo01/peo02/lab01, 미매핑 fail-closed) + ToolPolicyGateway.
+    policy는 run 생성 시 저장한 full snapshot만 복원한다. read는 즉시 done,
+    write(propose)는 park(durable HITL).
+    PG 어댑터(approval stage·nonce 단일소비·outbox·tri-state resume_resolver)는
+    `build_capability_driver`가 조립.
     """
     from src.application.capability_tick import CapabilityTickService
+    from src.application.mon03_dossier import Mon03DossierDispatcher
     from src.application.run_context import RunContextResolver
+    from src.domain.services.soft_memory import SOFT_MEMORY_AGENT_NAME
     from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
-    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
+    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
-    from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
+    from src.infrastructure.memory import (
+        PostgresSoftMemoryStore,
+        RunSoftMemoryContextProvider,
+        SoftMemoryContextHook,
+    )
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
     from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
     from src.infrastructure.runtime.graph_driver import build_capability_driver
+    from src.infrastructure.runtime.tool_call_store import PostgresToolAuthorizationStore
+    from src.infrastructure.runtime.tool_execution import (
+        LOCAL_SYNC_TOOL_NAMES,
+        ToolExecutionRegistry,
+    )
 
+    repo = PostgresStateRepository(conn_factory)
+    local_names = list(LOCAL_SYNC_TOOL_NAMES)
+    if os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}:
+        local_names.append("sandbox_execute")
+    local_registry = StaticToolRegistry().bind_executables(local_names)
+    local_tool_policy = StaticToolPolicyGateway(
+        registry=local_registry,
+        quota=PostgresToolQuotaEnforcer(conn_factory),
+        audit_sink=RepositoryToolAuditSink(repo),
+        receipt_key=_tool_receipt_key(),
+    )
+    mcp_executor = None
+    mcp_tools: tuple[Any, ...] = ()
+    registry: Any = local_registry
+    tool_policy: Any = local_tool_policy
+    if mcp_runtime is not None:
+        from src.infrastructure.mcp import (
+            MCPToolExecutor,
+            RoutingToolPolicyGateway,
+            langchain_tools_from_mcp_manifest,
+        )
+
+        mcp_executor = MCPToolExecutor(cast(Any, mcp_runtime))
+        mcp_tools = langchain_tools_from_mcp_manifest(mcp_runtime.manifest)
+        registry = build_runtime_tool_registry(mcp_runtime)
+        tool_policy = RoutingToolPolicyGateway(
+            local_tool_policy,
+            {name: mcp_runtime.gateway for name in mcp_executor.tool_names},
+        )
+    embedding_route = _embedding_route(required=_is_prod())
+    providers = ("nvidia",) + (
+        (embedding_route[0],) if embedding_route is not None else ()
+    )
+    policy_provider = PostgresPolicyProvider(
+        conn_factory,
+        registry=registry,
+        provider_allowlist=providers,
+        embedding_provider=(embedding_route[0] if embedding_route else None),
+        embedding_model=(embedding_route[1] if embedding_route else None),
+    )
+    tool_execution = ToolExecutionRegistry(
+        repo=repo,
+        okf_factory=lambda ctx: cast(
+            Any,
+            build_knowledge_retrieval(run_context=ctx, state_conn_factory=conn_factory),
+        ),
+        mcp_executor=mcp_executor,
+    )
+
+    from langchain_core.tools import tool
+
+    from src.infrastructure.agents.inner_agent import build_bounded_inner_agent
+
+    @tool
+    def okf_search(
+        query: str,
+        type: str | None = None,
+        tags: list[str] | None = None,
+    ) -> str:
+        """Search approved Store OS knowledge and return one opaque result reference."""
+        raise RuntimeError("inner read tool must be executed by the Store OS policy middleware")
+
+    @tool
+    def check_manual_submission(check_id: str) -> str:
+        """Load one tenant-scoped manual check and return its opaque state reference."""
+        raise RuntimeError("inner read tool must be executed by the Store OS policy middleware")
+
+    model_gateway = cast(Any, build_runtime_model_gateway(conn_factory))
+    memory_context = RunSoftMemoryContextProvider(
+        SoftMemoryContextHook(PostgresSoftMemoryStore(conn_factory)),
+        agent_name=SOFT_MEMORY_AGENT_NAME,
+    )
+    inner_agent = build_bounded_inner_agent(
+        model_gateway=model_gateway,
+        tool_registry=registry,
+        tool_policy=tool_policy,
+        tools=[okf_search, check_manual_submission, *mcp_tools],
+        tool_executor=lambda call, decision, ctx: tool_execution.execute(
+            call,
+            cast(Any, GucTenantScope(ctx.identity.tenant_id)),
+            context=ctx,
+            decision=decision,
+        ),
+        hard_max_turns=int(os.environ.get("INNER_AGENT_MAX_TURNS", "4")),
+        hard_max_tool_calls=int(os.environ.get("INNER_AGENT_MAX_TOOL_CALLS", "3")),
+    )
     service = CapabilityTickService(
-        sensor=_NoOpSensor(),  # capability 미매핑(레지스트리 resolve None) 시 fallback
-        model_gateway=cast(Any, build_model_gateway()),  # 키 유무와 무관히 게이트·budget 구동
-        tool_policy=StaticToolPolicyGateway(),
+        sensor=_MissingSensor(),
+        model_gateway=model_gateway,
+        tool_policy=tool_policy,
+        tool_registry=registry,
+        inner_agent=inner_agent,
+        memory_context=memory_context,
     )
+    run_store = PostgresRunStateStore(conn_factory)
     ctx_resolver = RunContextResolver(
-        run_store=PostgresRunStateStore(conn_factory), policy_provider=StaticPolicyProvider()
+        run_store=run_store,
+        artifact_available=(
+            artifact_resolver.identity_available
+            if artifact_resolver is not None
+            else None
+        ),
     )
-    return build_capability_driver(
+    runtime_tracer = runtime_tracer or build_active_runtime_tracer(
+        conn_factory, run_store=run_store
+    )
+    sensors = CapabilitySensorRegistry(repo)
+    checkpoint_dsn = state_db_dsn()
+    checkpointer = build_graph_checkpointer(
+        checkpoint_dsn,
+        tenant_id=tenant_id if checkpoint_dsn else None,
+        require_durable=_is_prod(),
+    )
+    driver = build_capability_driver(
         service=service,
         ctx_resolver=ctx_resolver,
         conn_factory=conn_factory,
-        checkpointer=build_graph_checkpointer(state_db_dsn()),
-        sensor_resolver=CapabilitySensorRegistry().resolve,
+        checkpointer=checkpointer,
+        sensor_resolver=sensors.resolve,
+        tool_authorization_store=PostgresToolAuthorizationStore(conn_factory),
+        tool_execution_registry=tool_execution,
+        runtime_tracer=runtime_tracer,
+        dossier_dispatcher=(
+            Mon03DossierDispatcher(
+                cast(Any, deep_agent_runtime),
+                timeout_seconds=_bounded_int_env(
+                    "DEEP_AGENT_JOB_TIMEOUT_SECONDS", 240, minimum=30, maximum=240
+                ),
+                max_attempts=_bounded_int_env(
+                    "DEEP_AGENT_MAX_ATTEMPTS", 3, minimum=1, maximum=10
+                ),
+            )
+            if deep_agent_runtime is not None
+            else None
+        ),
     )
+    return _TenantCapabilityRuntime(
+        driver=driver,
+        service=service,
+        sensor_resolver=sensors.resolve,
+        run_store=run_store,
+        policy_provider=policy_provider,
+    )
+
+
+def _default_graph_driver(
+    conn_factory: Callable[[], Any],
+    tenant_id: str,
+    *,
+    runtime_tracer: Any | None = None,
+    deep_agent_runtime: Any | None = None,
+    mcp_runtime: Any | None = None,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> Any:
+    """Backward-compatible driver facade over the shared tenant runtime bundle."""
+
+    return _build_default_graph_runtime(
+        conn_factory,
+        tenant_id,
+        runtime_tracer=runtime_tracer,
+        deep_agent_runtime=deep_agent_runtime,
+        mcp_runtime=mcp_runtime,
+        artifact_resolver=artifact_resolver,
+    ).driver
 
 
 def _list_tenant_ids(admin_factory: Callable[[], Any]) -> list[str]:
     conn = admin_factory()
     try:
         with conn.cursor() as cur:  # type: ignore[attr-defined]
-            cur.execute("SELECT id FROM tenants")
+            cur.execute("SELECT id FROM tenants ORDER BY id")
             return [str(r[0]) for r in cur.fetchall()]
     finally:
         conn.close()  # type: ignore[attr-defined]
@@ -702,6 +1538,176 @@ def _admin_tenant_listing_ready() -> bool:
         return False
 
 
+def _runtime_registry_ready(
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> bool:
+    """Verify DB traffic routes resolve to artifacts shipped in this exact revision."""
+    admin_dsn = os.environ.get("STOREOS_ADMIN_DSN")
+    if not admin_dsn:
+        return False
+    capabilities = _runtime_required_capabilities()
+    allowed_models = {
+        value.strip()
+        for value in os.environ.get("NVIDIA_ALLOWED_MODELS", "").split(",")
+        if value.strip()
+    }
+    if not allowed_models:
+        return False
+    try:
+        from psycopg.rows import dict_row
+
+        artifacts = artifact_resolver or build_runtime_artifact_resolver(required=True)
+        assert artifacts is not None
+        with _conn_factory(admin_dsn)() as conn:
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute("SELECT id FROM tenants ORDER BY id")
+                tenants = [str(row["id"]) for row in cur.fetchall()]
+                if not tenants:
+                    return False
+                cur.execute(
+                    "SELECT tenant_id::text,capability,version,model_name,status,"
+                    "traffic_percent,version_bundle FROM model_versions "
+                    "WHERE status IN ('known_good','canary','active') "
+                    "AND traffic_percent > 0"
+                )
+                rows = [dict(row) for row in cur.fetchall()]
+        if any(str(row["model_name"]) not in allowed_models for row in rows):
+            return False
+        artifacts.validate_active_registry_rows(
+            rows,
+            required_routes=tuple(
+                (tenant_id, capability)
+                for tenant_id in tenants
+                for capability in capabilities
+            ),
+        )
+        return True
+    except Exception as exc:  # noqa: BLE001 -- readiness reports unhealthy.
+        _log.warning("runtime registry readiness failed: %s", exc)
+        return False
+
+
+def _trace_sink_configured() -> bool:
+    langsmith = (
+        os.environ.get("LANGSMITH_TRACING", "").lower() in {"1", "true", "on"}
+        and bool(os.environ.get("LANGSMITH_API_KEY"))
+        and bool(os.environ.get("LANGSMITH_PROJECT"))
+    )
+    return langsmith or bool(os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT"))
+
+
+def _outbox_dispatcher_configured() -> bool:
+    """Readiness contract for the concrete signed HTTPS outbox relay."""
+
+    from urllib.parse import urlsplit
+
+    if os.environ.get("TICK_OUTBOX_DISPATCHER", "").strip().lower() != "http":
+        return False
+    endpoint = os.environ.get("OUTBOX_DISPATCH_ENDPOINT", "").strip()
+    parsed = urlsplit(endpoint)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+    ):
+        return False
+    try:
+        _required_secret_bytes("OUTBOX_DISPATCH_HMAC_KEY")
+    except RuntimeError:
+        return False
+    return True
+
+
+def _mcp_runtime_configured() -> bool:
+    return all(
+        (
+            os.environ.get("MCP_ENABLED", "").lower() in {"1", "true", "on"},
+            bool(os.environ.get("MCP_MANIFEST_JSON")),
+            bool(os.environ.get("STOREOS_SCOPED_CREDENTIALS_JSON")),
+            bool(os.environ.get("SUPABASE_URL")),
+            bool(os.environ.get("SUPABASE_SERVICE_ROLE_KEY")),
+        )
+    )
+
+
+def _sandbox_runtime_configured() -> bool:
+    from urllib.parse import urlsplit
+
+    if os.environ.get("SANDBOX_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return False
+    endpoint = os.environ.get("SANDBOX_CONTROL_ENDPOINT", "").strip()
+    parsed = urlsplit(endpoint)
+    if parsed.scheme != "https" or not parsed.hostname:
+        return False
+    if not (
+        os.environ.get("SANDBOX_CONTROL_CREDENTIAL_REF")
+        and os.environ.get("STOREOS_SCOPED_CREDENTIALS_JSON")
+    ):
+        return False
+    try:
+        networks = json.loads(os.environ["SANDBOX_ALLOWED_NETWORK_HOSTS_JSON"])
+        secrets = json.loads(os.environ["SANDBOX_ALLOWED_SECRET_REFS_JSON"])
+        profiles = json.loads(os.environ["SANDBOX_EXECUTION_PROFILES_JSON"])
+    except (KeyError, json.JSONDecodeError):
+        return False
+    if (
+        not isinstance(networks, list)
+        or any(not isinstance(value, str) for value in networks)
+        or not isinstance(secrets, list)
+        or any(not isinstance(value, str) for value in secrets)
+        or not isinstance(profiles, dict)
+        or not profiles
+    ):
+        return False
+    network_allowlist = set(networks)
+    secret_allowlist = set(secrets)
+    for profile_name, profile in profiles.items():
+        if (
+            not isinstance(profile_name, str)
+            or not isinstance(profile, dict)
+            or set(profile)
+            != {
+            "image_ref",
+            "allowed_capabilities",
+            "network_allowlist",
+            "credential_refs",
+            "limits",
+            }
+        ):
+            return False
+        capabilities = profile.get("allowed_capabilities")
+        profile_networks = profile.get("network_allowlist", [])
+        profile_secrets = profile.get("credential_refs", [])
+        limits = profile.get("limits")
+        if (
+            not isinstance(profile.get("image_ref"), str)
+            or not isinstance(capabilities, list)
+            or not capabilities
+            or any(not isinstance(value, str) for value in capabilities)
+            or not isinstance(profile_networks, list)
+            or any(not isinstance(value, str) for value in profile_networks)
+            or not set(profile_networks).issubset(network_allowlist)
+            or not isinstance(profile_secrets, list)
+            or any(not isinstance(value, str) for value in profile_secrets)
+            or not set(profile_secrets).issubset(secret_allowlist)
+            or not isinstance(limits, dict)
+            or set(limits) != {
+                "cpu_millis",
+                "memory_mb",
+                "max_processes",
+                "timeout_ms",
+                "max_output_bytes",
+                "max_artifact_bytes",
+            }
+            or any(type(value) is not int for value in limits.values())
+        ):
+            return False
+    return True
+
+
 def _run_tenants(
     tenant_ids: Sequence[str], run_one: Callable[[str], Any]
 ) -> tuple[list[str], list[str], int, list[str]]:
@@ -736,15 +1742,105 @@ def _is_prod() -> bool:
     return _app_env() == "prod"
 
 
+def build_runtime_canary_reconciler(
+    conn_factory: Callable[[], Any],
+    *,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> object | None:
+    """Build fixed-window server evidence reconciliation for active canaries."""
+
+    enabled = os.environ.get(
+        "RUNTIME_CANARY_RECONCILIATION_ENABLED", "true" if _is_prod() else "false"
+    ).lower() in {"1", "true", "on"}
+    if not enabled:
+        if _is_prod():
+            raise RuntimeError("production requires runtime canary reconciliation")
+        return None
+    from datetime import timedelta
+
+    from src.domain.entities.phase2_foundations import CanaryPolicy
+    from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
+    from src.infrastructure.runtime.canary import PostgresRuntimeCanaryReconciler
+
+    initial_percent = _bounded_int_env(
+        "RUNTIME_CANARY_INITIAL_PERCENT", 5, minimum=1, maximum=50
+    )
+    service = PostgresEvalPromotionService(
+        conn_factory,
+        initial_canary_percent=initial_percent,
+        artifact_resolver=(artifact_resolver or build_runtime_artifact_resolver()),
+    )
+    return PostgresRuntimeCanaryReconciler(
+        conn_factory,
+        evaluate_canary=service.evaluate_canary_system,
+        policy=CanaryPolicy(
+            min_samples=_bounded_int_env(
+                "RUNTIME_CANARY_MIN_SAMPLES", 30, minimum=1, maximum=1_000_000
+            ),
+            min_success_rate=_bounded_float_env(
+                "RUNTIME_CANARY_MIN_SUCCESS_RATE", 0.95, minimum=0.0, maximum=1.0
+            ),
+            max_error_rate=_bounded_float_env(
+                "RUNTIME_CANARY_MAX_ERROR_RATE", 0.05, minimum=0.0, maximum=1.0
+            ),
+            max_average_cost_krw=_bounded_int_env(
+                "RUNTIME_CANARY_MAX_AVERAGE_COST_KRW",
+                5_000,
+                minimum=0,
+                maximum=100_000_000,
+            ),
+            rollout_step_percent=_bounded_int_env(
+                "RUNTIME_CANARY_ROLLOUT_STEP_PERCENT", 20, minimum=1, maximum=100
+            ),
+        ),
+        window_size=timedelta(
+            seconds=_bounded_int_env(
+                "RUNTIME_CANARY_WINDOW_SECONDS",
+                3_600,
+                minimum=60,
+                maximum=2_592_000,
+            )
+        ),
+    )
+
+
 def build_tick_auth_secret() -> str | None:
     """POST /tick app-level 인증 시크릿(TICK_SHARED_SECRET) — composition root에서만 env 조회.
 
     미설정이면 None(dev open). prod인데 미설정이면 fail-closed로 시작을 막는다.
     """
+    mode = os.environ.get("TICK_AUTH_MODE", "shared_secret").strip().lower()
+    if mode == "google_oidc":
+        return None
+    if mode != "shared_secret":
+        raise RuntimeError("TICK_AUTH_MODE must be shared_secret or google_oidc")
     secret = os.environ.get("TICK_SHARED_SECRET") or None
     if secret is None and _is_prod():
-        raise RuntimeError("APP_ENV=prod requires TICK_SHARED_SECRET for /tick")
+        raise RuntimeError("APP_ENV=prod shared_secret mode requires TICK_SHARED_SECRET")
     return secret
+
+
+def build_tick_token_verifier() -> Callable[[str], bool] | None:
+    """Build exact Cloud Scheduler OIDC verification for production `/tick`."""
+
+    mode = os.environ.get("TICK_AUTH_MODE", "shared_secret").strip().lower()
+    if mode == "shared_secret":
+        return None
+    if mode != "google_oidc":
+        raise RuntimeError("TICK_AUTH_MODE must be shared_secret or google_oidc")
+    audience = os.environ.get("TICK_OIDC_AUDIENCE", "").strip()
+    service_account = os.environ.get("TICK_OIDC_SERVICE_ACCOUNT", "").strip()
+    if not audience or not service_account:
+        raise RuntimeError(
+            "google_oidc tick auth requires TICK_OIDC_AUDIENCE and "
+            "TICK_OIDC_SERVICE_ACCOUNT"
+        )
+    from src.infrastructure.security.google_oidc import GoogleOIDCTokenVerifier
+
+    return GoogleOIDCTokenVerifier(
+        audience=audience,
+        service_account=service_account,
+    )
 
 
 def build_tick_runtime(
@@ -752,15 +1848,28 @@ def build_tick_runtime(
     app_factory: Callable[[], Any] | None = None,
     admin_factory: Callable[[], Any] | None = None,
     driver: Callable[..., Any] | None = None,
-    dispatcher: Callable[[str], str] | None = None,
+    dispatcher: Callable[..., str] | None = None,
     worker_id: str = "tick-local",
+    deep_agent_runtime: Any | None = None,
+    mcp_runtime: Any | None = None,
+    sandbox_runtime: Any | None = None,
+    canary_reconciler: Any | None = None,
+    deep_agent_limit: int | None = None,
+    deep_agent_global_limit: int | None = None,
+    deep_agent_drain_seconds: int | None = None,
+    golden_eval_runtime_factory: Callable[[str], Any] | None = None,
+    golden_eval_limit: int | None = None,
+    golden_eval_global_limit: int | None = None,
+    golden_eval_drain_seconds: int | None = None,
+    trace_exporter: Any | None = None,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
 ) -> Callable[[], dict[str, object]] | None:
     """`/tick` 런타임 조립 (PLAN_34 §3.2 · IMPL_TRAJECTORY A4).
 
     테넌트별 GucTenantScope로 run_tick을 순회 구동한다(RLS — 각 run/checkpoint를 소속 테넌트로
-    격리). app DSN 미설정(개발)이면 None → `/tick`은 503. admin DSN 미설정 시 app factory로 대체.
-    driver/dispatcher 미주입 시 Phase A seam(완료-1스텝)·no-op dispatcher. service-role 전역 워커·
-    DSN pooler/직결 분리는 실 배포(PLAN_34 §3.6)에서 확정.
+    격리). app DSN 미설정(개발)이면 None → `/tick`은 503. production은 admin DSN, durable
+    checkpointer, artifact manifest, real dispatcher, model/MCP/sandbox/deep-agent/golden-eval
+    구성을 모두 검증하고 누락 시 시작 또는 readiness 단계에서 실패한다.
     """
     prod = _is_prod()
     if app_factory is None:
@@ -776,17 +1885,160 @@ def build_tick_runtime(
             raise RuntimeError("APP_ENV=prod requires STOREOS_ADMIN_DSN for /tick")
         else:
             admin_factory = app_factory
+    if dispatcher is None:
+        try:
+            dispatcher = build_tick_outbox_dispatcher()
+        except RuntimeError as exc:
+            raise RuntimeError(f"/tick dispatcher configuration invalid: {exc}") from exc
     if dispatcher is None and prod:
         raise RuntimeError("APP_ENV=prod requires a real /tick dispatcher")
+    artifacts = artifact_resolver or build_runtime_artifact_resolver(required=prod)
 
-    drive: Any = driver or _default_graph_driver(app_factory)
+    drive: Any = driver
+    runtime_tracer = build_active_runtime_tracer(
+        app_factory,
+        trace_exporter=trace_exporter,
+    )
+    if drive is None:
+        if mcp_runtime is None:
+            mcp_runtime = build_secure_mcp_runtime_from_env()
+        if sandbox_runtime is None:
+            sandbox_runtime = build_remote_sandbox_from_env()
+        dispatcher = build_authorized_tick_dispatcher(
+            app_factory,
+            fallback=dispatcher,
+            sandbox_runtime=sandbox_runtime,
+            artifact_resolver=artifacts,
+        )
     relay: Any = dispatcher or (lambda ref: "ok")
+    if canary_reconciler is None:
+        canary_reconciler = build_runtime_canary_reconciler(
+            app_factory, artifact_resolver=artifacts
+        )
+    deep_runtime = deep_agent_runtime
+    if deep_runtime is None and drive is None:
+        deep_runtime = build_mon03_dossier_runtime(
+            conn_factory=app_factory,
+            artifact_resolver=artifacts,
+        )
+    if prod and drive is None and deep_runtime is None:
+        raise RuntimeError("APP_ENV=prod requires the MON-03 Deep Agent runtime")
+    if golden_eval_limit is None:
+        golden_limit = _bounded_int_env(
+            "GOLDEN_EVAL_JOBS_PER_TENANT", 1, minimum=1, maximum=10
+        )
+    elif type(golden_eval_limit) is not int or not 1 <= golden_eval_limit <= 10:
+        raise ValueError("golden_eval_limit must be an integer between one and ten")
+    else:
+        golden_limit = golden_eval_limit
+    if golden_eval_global_limit is None:
+        golden_global_limit = _bounded_int_env(
+            "GOLDEN_EVAL_JOBS_PER_TICK", 1, minimum=1, maximum=50
+        )
+    elif (
+        type(golden_eval_global_limit) is not int
+        or not 1 <= golden_eval_global_limit <= 50
+    ):
+        raise ValueError(
+            "golden_eval_global_limit must be an integer between one and fifty"
+        )
+    else:
+        golden_global_limit = golden_eval_global_limit
+    if golden_eval_drain_seconds is None:
+        golden_drain_seconds = _bounded_int_env(
+            "GOLDEN_EVAL_DRAIN_BUDGET_SECONDS", 300, minimum=30, maximum=1800
+        )
+    elif (
+        type(golden_eval_drain_seconds) is not int
+        or not 30 <= golden_eval_drain_seconds <= 1800
+    ):
+        raise ValueError("golden_eval_drain_seconds must be between 30 and 1800")
+    else:
+        golden_drain_seconds = golden_eval_drain_seconds
+    golden_max_cases = _bounded_int_env(
+        "GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100
+    )
+    golden_evaluator_version = os.environ.get(
+        "GOLDEN_EVAL_EVALUATOR_VERSION", "trajectory-grader:v1"
+    )
+    golden_configured = artifacts is not None and (
+        drive is None or golden_eval_runtime_factory is not None
+    )
+    if prod and drive is None and not golden_configured:
+        raise RuntimeError("production /tick requires the golden evaluation runtime")
+    if deep_agent_limit is None:
+        deep_limit = _bounded_int_env(
+            "DEEP_AGENT_JOBS_PER_TENANT", 1, minimum=1, maximum=10
+        )
+    elif type(deep_agent_limit) is not int or not 1 <= deep_agent_limit <= 10:
+        raise ValueError("deep_agent_limit must be an integer between one and ten")
+    else:
+        deep_limit = deep_agent_limit
+    if deep_agent_global_limit is None:
+        deep_global_limit = _bounded_int_env(
+            "DEEP_AGENT_JOBS_PER_TICK", 1, minimum=1, maximum=50
+        )
+    elif (
+        type(deep_agent_global_limit) is not int
+        or not 1 <= deep_agent_global_limit <= 50
+    ):
+        raise ValueError("deep_agent_global_limit must be an integer between one and fifty")
+    else:
+        deep_global_limit = deep_agent_global_limit
+    if deep_agent_drain_seconds is None:
+        deep_drain_seconds = _bounded_int_env(
+            "DEEP_AGENT_DRAIN_BUDGET_SECONDS", 300, minimum=30, maximum=3600
+        )
+    elif (
+        type(deep_agent_drain_seconds) is not int
+        or not 30 <= deep_agent_drain_seconds <= 3600
+    ):
+        raise ValueError("deep_agent_drain_seconds must be between 30 and 3600")
+    else:
+        deep_drain_seconds = deep_agent_drain_seconds
+    deep_job_timeout = _bounded_int_env(
+        "DEEP_AGENT_JOB_TIMEOUT_SECONDS", 240, minimum=30, maximum=240
+    )
+    deep_model_timeout = _bounded_int_env(
+        "DEEP_AGENT_MODEL_TIMEOUT_SECONDS", 60, minimum=10, maximum=120
+    )
+    deep_model_retries = _bounded_int_env(
+        "DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1
+    )
+    deep_lease_seconds = _bounded_int_env(
+        "DEEP_AGENT_LEASE_SECONDS", 120, minimum=30, maximum=240
+    )
+    tick_request_timeout = _bounded_int_env(
+        "TICK_REQUEST_TIMEOUT_SECONDS", 900, minimum=120, maximum=3600
+    )
+    provider_window = deep_model_timeout * (deep_model_retries + 1) + 2
+    safety_margin = 30
+    if (
+        golden_configured
+        and golden_drain_seconds + provider_window + safety_margin
+        > tick_request_timeout
+    ):
+        raise RuntimeError("golden eval drain/provider windows exceed /tick request timeout")
+    if deep_runtime is not None:
+        if not provider_window + safety_margin <= deep_lease_seconds <= deep_job_timeout:
+            raise RuntimeError(
+                "Deep Agent lease must cover one provider retry window and not exceed job timeout"
+            )
+        if (
+            deep_drain_seconds + deep_job_timeout + provider_window + safety_margin
+            > tick_request_timeout
+        ):
+            raise RuntimeError(
+                "Deep Agent drain/job/provider windows exceed the /tick request timeout"
+            )
     # 관측(F-D-4): /tick 응답에 driver 종류·모델 구성 여부 노출(거짓 GREEN 진단·운영 가시성).
     # driver 주입=injected, 미주입=실 capability 그래프. model_configured=실 provider 키 유무.
     driver_kind = "injected" if driver is not None else "capability"
-    model_configured = openai_api_key() is not None
+    model_configured = nvidia_api_key() is not None
 
     def runner() -> dict[str, object]:
+        import time
+
         from src.infrastructure.kernel.run_queue import PostgresRunQueue
         from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
         from src.infrastructure.outbox.worker import OutboxService
@@ -796,9 +2048,14 @@ def build_tick_runtime(
 
         queue = PostgresRunQueue(app_factory)
         run_store = PostgresRunStateStore(app_factory)
-        outbox = OutboxService(app_factory)
+        outbox = OutboxService(app_factory, trace_hook=runtime_tracer.record_outbox)
         quota = PostgresTenantRunQuota(app_factory)
         tenant_ids = _list_tenant_ids(admin_factory)
+        if tenant_ids:
+            # Global child cap must not permanently privilege the first tenant.  Rotate the
+            # deterministic admin list once per minute; PG leases still arbitrate overlap.
+            offset = int(time.time() // 60) % len(tenant_ids)
+            tenant_ids = [*tenant_ids[offset:], *tenant_ids[:offset]]
         errors: list[str] = []
         if not tenant_ids:
             # F-H: admin DSN 미설정 시 app role(RLS)이 0행을 반환해 자율 루프가 조용히 무효화될 수
@@ -810,29 +2067,234 @@ def build_tick_runtime(
         if not tenant_ids and prod:
             errors.append("__tenant_enumeration_empty__")
         quota_denied: list[str] = []
+        deep_agent_advanced: list[str] = []
+        deep_agent_completed: list[str] = []
+        deep_agent_failed: list[str] = []
+        golden_eval_outcomes: list[dict[str, object]] = []
+        golden_eval_errors: list[str] = []
+        golden_eval_attempts = 0
+        tick_started = time.monotonic()
+        deep_agent_drain_deadline = tick_started + deep_drain_seconds
+        tick_hard_deadline = tick_started + tick_request_timeout
+        golden_eval_drain_deadline: float | None = None
 
         def _run_one(tid: str) -> Any:
-            report = run_tick(
-                queue=queue,
-                run_store=run_store,
-                outbox=outbox,
-                quota=quota,
-                driver=drive,
-                dispatcher=relay,
-                scope=GucTenantScope(tid),
-                worker_id=worker_id,
-            )
-            quota_denied.extend(report.quota_denied)
+            nonlocal golden_eval_attempts, golden_eval_drain_deadline
+            tenant_runtime = None
+            if drive is None:
+                tenant_runtime = _build_default_graph_runtime(
+                    app_factory,
+                    tid,
+                    runtime_tracer=runtime_tracer,
+                    deep_agent_runtime=deep_runtime,
+                    mcp_runtime=mcp_runtime,
+                    artifact_resolver=artifacts,
+                )
+                tenant_driver = tenant_runtime.driver
+            else:
+                tenant_driver = drive
+            report = None
+            outer_error: Exception | None = None
+            try:
+                report = run_tick(
+                    queue=queue,
+                    run_store=run_store,
+                    outbox=outbox,
+                    quota=quota,
+                    driver=tenant_driver,
+                    dispatcher=relay,
+                    scope=GucTenantScope(tid),
+                    worker_id=worker_id,
+                )
+            except Exception as exc:  # child drain remains independent of a poisoned parent.
+                outer_error = exc
+            finally:
+                if drive is None:
+                    close = getattr(tenant_driver, "close", None)
+                    if callable(close):
+                        close()
+            if report is not None:
+                quota_denied.extend(report.quota_denied)
+            if report is not None and golden_configured:
+                remaining = golden_global_limit - golden_eval_attempts
+                if remaining > 0 and golden_eval_drain_deadline is None:
+                    golden_eval_drain_deadline = min(
+                        time.monotonic() + golden_drain_seconds,
+                        tick_hard_deadline - safety_margin,
+                    )
+                for index in range(min(golden_limit, max(0, remaining))):
+                    assert golden_eval_drain_deadline is not None
+                    now = time.monotonic()
+                    if now + provider_window + safety_margin > golden_eval_drain_deadline:
+                        break
+                    golden_runtime = None
+                    shadow_checkpointer = None
+                    golden_eval_attempts += 1
+                    try:
+                        if golden_eval_runtime_factory is not None:
+                            golden_runtime = golden_eval_runtime_factory(tid)
+                        else:
+                            if tenant_runtime is None or artifacts is None:
+                                raise RuntimeError(
+                                    "golden runtime requires active tenant components"
+                                )
+                            from datetime import UTC, datetime, timedelta
+
+                            from src.infrastructure.evaluation.tenant_runtime import (
+                                build_tenant_golden_eval_runtime,
+                            )
+                            from src.infrastructure.observability.runtime_trace import (
+                                PostgresTrajectoryStore,
+                            )
+                            from src.infrastructure.runtime.checkpointer import (
+                                build_graph_checkpointer,
+                            )
+
+                            checkpoint_dsn = state_db_dsn()
+                            shadow_checkpointer = build_graph_checkpointer(
+                                checkpoint_dsn,
+                                tenant_id=tid if checkpoint_dsn else None,
+                                require_durable=prod,
+                            )
+                            golden_runtime = build_tenant_golden_eval_runtime(
+                                tenant_id=tid,
+                                conn_factory=app_factory,
+                                policy_provider=tenant_runtime.policy_provider,
+                                artifact_resolver=artifacts,
+                                run_store=tenant_runtime.run_store,
+                                capability_service=tenant_runtime.service,
+                                sensor_resolver=tenant_runtime.sensor_resolver,
+                                runtime_tracer=runtime_tracer,
+                                checkpointer=shadow_checkpointer,
+                                trajectory_store=PostgresTrajectoryStore(app_factory),
+                                evaluator_version=golden_evaluator_version,
+                                max_cases=golden_max_cases,
+                            )
+                        suffix = f":golden:{index + 1}"
+                        child_worker = f"{worker_id}{suffix}"
+                        if len(child_worker) > 120:
+                            import hashlib
+
+                            digest = hashlib.sha256(
+                                child_worker.encode("utf-8")
+                            ).hexdigest()[:16]
+                            child_worker = f"{worker_id[:95]}:golden:{digest}"
+                        from datetime import UTC, datetime, timedelta
+
+                        deadline_at = datetime.now(UTC) + timedelta(
+                            seconds=max(
+                                1,
+                                int(golden_eval_drain_deadline - time.monotonic()),
+                            )
+                        )
+                        outcome = golden_runtime.run_next(
+                            worker_id=child_worker,
+                            deadline_at=deadline_at,
+                        )
+                        if outcome is None:
+                            break
+                        item: dict[str, object] = {
+                            "tenant_id": tid,
+                            "job_id": str(outcome.job_id),
+                            "status": str(outcome.status),
+                        }
+                        if outcome.eval_run is not None:
+                            item["eval_run_id"] = outcome.eval_run.eval_run_id
+                            item["evidence_ref"] = outcome.eval_run.evidence_ref
+                        if outcome.error_code is not None:
+                            item["error_code"] = outcome.error_code
+                        golden_eval_outcomes.append(item)
+                        if outcome.status != "completed":
+                            code = outcome.error_code or str(outcome.status)
+                            golden_eval_errors.append(f"{tid}:{outcome.job_id}:{code}")
+                            errors.append(f"golden:{tid}")
+                    except Exception as exc:  # bounded eval failure cannot roll back live work.
+                        code = type(exc).__name__
+                        _log.warning("golden eval tenant failure %s: %s", tid, code)
+                        golden_eval_errors.append(f"{tid}:{code}")
+                        errors.append(f"golden:{tid}")
+                        break
+                    finally:
+                        close = getattr(golden_runtime, "close", None)
+                        if callable(close):
+                            close()
+                        elif shadow_checkpointer is not None:
+                            conn = getattr(shadow_checkpointer, "conn", None)
+                            if conn is not None and not getattr(conn, "closed", False):
+                                conn.close()
+            if deep_runtime is not None:
+                scope = GucTenantScope(tid)
+                remaining = deep_global_limit - len(deep_agent_advanced)
+                for index in range(min(deep_limit, max(0, remaining))):
+                    if time.monotonic() >= deep_agent_drain_deadline:
+                        break
+                    if (
+                        time.monotonic()
+                        + deep_job_timeout
+                        + provider_window
+                        + safety_margin
+                        > tick_hard_deadline
+                    ):
+                        break
+                    suffix = f":deep:{index + 1}"
+                    child_worker = f"{worker_id}{suffix}"
+                    if len(child_worker) > 120:
+                        import hashlib
+
+                        digest = hashlib.sha256(child_worker.encode("utf-8")).hexdigest()[:16]
+                        child_worker = f"{worker_id[:97]}:deep:{digest}"
+                    result = deep_runtime.run_next(
+                        worker_id=child_worker,
+                        scope=scope,
+                    )
+                    if result is None:
+                        break
+                    job_id = str(result.job_id)
+                    deep_agent_advanced.append(job_id)
+                    if result.status == "completed":
+                        deep_agent_completed.append(job_id)
+                    else:
+                        deep_agent_failed.append(job_id)
+            if outer_error is not None:
+                raise outer_error
+            if report is None:
+                raise RuntimeError("tenant tick returned no report")
             return report
 
         advanced, completed, dispatched, tenant_errors = _run_tenants(tenant_ids, _run_one)
         errors.extend(tenant_errors)
+        canary_outcomes: list[dict[str, Any]] = []
+        canary_errors: list[str] = []
+        if canary_reconciler is not None:
+            from src.infrastructure.runtime.canary_tick import reconcile_runtime_canaries
+
+            canary_outcomes, canary_errors = reconcile_runtime_canaries(
+                tenant_ids, canary_reconciler
+            )
+            errors.extend(f"canary:{tenant_id}" for tenant_id in canary_errors)
         return {
             "tenants": len(tenant_ids),
             "advanced": advanced,
             "completed": completed,
             "dispatched": dispatched,
             "quota_denied": quota_denied,
+            "deep_agent_advanced": deep_agent_advanced,
+            "deep_agent_completed": deep_agent_completed,
+            "deep_agent_failed": deep_agent_failed,
+            "deep_agent_configured": deep_runtime is not None,
+            "deep_agent_global_limit": deep_global_limit,
+            "deep_agent_drain_seconds": deep_drain_seconds,
+            "golden_eval_outcomes": golden_eval_outcomes,
+            "golden_eval_errors": golden_eval_errors,
+            "golden_eval_attempts": golden_eval_attempts,
+            "golden_eval_configured": golden_configured,
+            "golden_eval_per_tenant_limit": golden_limit,
+            "golden_eval_global_limit": golden_global_limit,
+            "golden_eval_drain_seconds": golden_drain_seconds,
+            "golden_eval_max_cases": golden_max_cases,
+            "canary_outcomes": canary_outcomes,
+            "canary_errors": canary_errors,
+            "canary_reconciliation_configured": canary_reconciler is not None,
             "errors": errors,
             "driver_kind": driver_kind,
             "model_configured": model_configured,
@@ -846,34 +2308,124 @@ def _degraded_provider(_payload: object) -> str:
     return ""
 
 
-def build_model_gateway() -> object:
-    """ModelGateway 조립. OPENAI_API_KEY 있으면 OpenAI provider 주입, 없으면 degrade.
+def build_model_gateway(
+    conn_factory: Callable[[], Any] | None = None,
+    *,
+    text_model: str | None = None,
+    nvidia_timeout_s: int | None = None,
+    nvidia_max_retries: int | None = None,
+) -> object:
+    """ModelGateway 조립. NVIDIA text provider와 선택적 OpenAI embedding을 배선한다.
 
     privacy/redaction/allowlist 강제는 StaticModelGateway가 담당하고, provider는 전송만 한다
     (Clean Arch: DI는 여기 composition root에서만). 실 provider는 make_resilient_provider로 감싸
-    transient(429/5xx/timeout) 재시도 + 선택 fallback을 적용한다(감사 R1·F-F).
-    모델/폴백은 env로 조정: OPENAI_MODEL(기본 gpt-4o-mini), OPENAI_FALLBACK_MODEL(설정 시만 폴백).
+    transient(429/5xx/timeout) 재시도를 적용한다(감사 R1·F-F).
     """
     from src.infrastructure.model.gateway import StaticModelGateway
+    from src.infrastructure.model.nvidia_provider import DEFAULT_MODEL
 
-    key = openai_api_key()
-    if not key:
-        if _is_prod():
-            raise RuntimeError("APP_ENV=prod requires OPENAI_API_KEY for ModelGateway")
-        return StaticModelGateway(provider=_degraded_provider)
-    from src.infrastructure.model.openai_provider import make_openai_provider
-    from src.infrastructure.model.resilient_provider import make_resilient_provider
-    from src.infrastructure.okf.embedding import make_openai_embedder
+    model = text_model or os.environ.get("NVIDIA_MODEL", DEFAULT_MODEL)
+    nvidia_key = nvidia_api_key()
+    if not nvidia_key and _is_prod():
+        raise RuntimeError("APP_ENV=prod requires NVIDIA_API_KEY for ModelGateway")
+    if nvidia_key:
+        from src.infrastructure.model.nvidia_provider import make_nvidia_provider
+        from src.infrastructure.model.resilient_provider import make_resilient_provider
 
-    model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
-    primary = make_openai_provider(api_key=key, model=model)
-    fallback_model = os.environ.get("OPENAI_FALLBACK_MODEL")
-    fallback = make_openai_provider(api_key=key, model=fallback_model) if fallback_model else None
-    embedding_model = os.environ.get("KP_EMBEDDING_MODEL", "text-embedding-3-small")
-    embed_text = make_openai_embedder(api_key=key, model=embedding_model)
+        primary = make_nvidia_provider(
+            api_key=nvidia_key,
+            model=model,
+            timeout_s=nvidia_timeout_s,
+        )
+        provider = make_resilient_provider(
+            primary,
+            max_retries=(
+                nvidia_max_retries
+                if nvidia_max_retries is not None
+                else int(os.environ.get("NVIDIA_MAX_RETRIES", "2"))
+            ),
+        )
+    else:
+        provider = _degraded_provider
+
+    embedding_provider: Any = None
+    embedding_provider_name = None
+    embedding_model = None
+    openai_key = openai_api_key()
+    embedding_route = _embedding_route(required=_is_prod())
+    if openai_key and embedding_route is not None:
+        from src.infrastructure.okf.embedding import make_openai_embedder
+
+        embedding_provider_name, embedding_model = embedding_route
+        embed_text = make_openai_embedder(api_key=openai_key, model=embedding_model)
+
+        def _embedding_provider(payload: Any) -> Any:
+            return embed_text(str(payload.get("text", "")))
+
+        embedding_provider = _embedding_provider
+    gateway_kwargs: dict[str, Any] = {}
+    if conn_factory is not None:
+        from src.infrastructure.model.audit_sink import RepositoryAuditSink
+        from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
+        from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+
+        gateway_kwargs["budget_ledger"] = PostgresModelBudgetLedger(conn_factory)
+        gateway_kwargs["audit_sink"] = RepositoryAuditSink(
+            PostgresStateRepository(conn_factory)
+        )
+        gateway_kwargs["audit_required"] = _is_prod()
     return StaticModelGateway(
-        provider=make_resilient_provider(primary, fallback=fallback),
-        embedding_provider=lambda payload: embed_text(str(payload.get("text", ""))),
+        provider=provider,
+        embedding_provider=embedding_provider,
+        provider_name="nvidia" if nvidia_key else None,
+        embedding_provider_name=embedding_provider_name,
+        model_name=model if nvidia_key else None,
+        embedding_model_name=embedding_model,
+        **gateway_kwargs,
+    )
+
+
+def build_runtime_model_gateway(
+    conn_factory: Callable[[], Any],
+    *,
+    nvidia_timeout_s: int | None = None,
+    nvidia_max_retries: int | None = None,
+) -> object:
+    """Build the active text gateway router for frozen baseline/canary identities."""
+    from src.infrastructure.model.nvidia_provider import DEFAULT_MODEL
+    from src.infrastructure.model.routing_gateway import FrozenModelGatewayRouter
+
+    configured_model = os.environ.get("NVIDIA_MODEL", DEFAULT_MODEL).strip()
+    allowed_models = frozenset(
+        value.strip()
+        for value in os.environ.get("NVIDIA_ALLOWED_MODELS", configured_model).split(",")
+        if value.strip()
+    )
+    if not allowed_models or configured_model not in allowed_models:
+        raise RuntimeError("NVIDIA_MODEL must be present in NVIDIA_ALLOWED_MODELS")
+    embedding_gateway = cast(
+        Any,
+        build_model_gateway(
+            conn_factory,
+            nvidia_timeout_s=nvidia_timeout_s,
+            nvidia_max_retries=nvidia_max_retries,
+        ),
+    )
+
+    def build_text_gateway(model: str) -> Any:
+        return build_model_gateway(
+            conn_factory,
+            text_model=model,
+            nvidia_timeout_s=nvidia_timeout_s,
+            nvidia_max_retries=nvidia_max_retries,
+        )
+
+    return FrozenModelGatewayRouter(
+        allowed_text_models=allowed_models,
+        text_gateway_factory=build_text_gateway,
+        embedding_gateway=embedding_gateway,
+        audit_sink=getattr(embedding_gateway, "audit_sink", None),
+        audit_required=_is_prod(),
     )
 
 
@@ -892,19 +2444,25 @@ def build_okf_adapter(
     conn_factory: Callable[[], Any] | None = None,
     embedder: Callable[[str], Any] | None = None,
     writer_conn_factory: Callable[[], Any] | None = None,
+    run_context: RunContext | None = None,
+    state_conn_factory: Callable[[], Any] | None = None,
 ) -> object | None:
     """OKF Knowledge Plane 어댑터 조립 (PLAN_32 · TRAJECTORY C3 · PLAN_38 9B).
 
     kp-db(AGE+pgvector) + OpenAI 임베딩으로 AgeOKFAdapter를 배선한다. reader=KP_APP_DATABASE_URL
     (kp_app, NOBYPASSRLS — read마다 GUC로 self+global 격리), writer=KP_DATABASE_URL(service-role,
     전역/corpus 쓰기 RLS 우회). KP_APP 미설정 시 writer DSN fallback(로컬). KP_DATABASE_URL 또는
-    OPENAI_API_KEY 미설정이면 None(degrade). embedder/conn_factory 주입 가능(테스트).
+    OPENAI_API_KEY 미설정이면 None(degrade). 기본 embedder는 로그인 identity에서 생성·저장된
+    embedding 전용 RunContext와 State DB factory가 모두 있어야 조립된다.
+    synthetic/non-run fallback은 없다. embedder/conn_factory 주입은 테스트·로컬 어댑터용이다.
     """
     from src.infrastructure.okf.age_adapter import AgeOKFAdapter
 
     if conn_factory is None:
         kp_writer_dsn = os.environ.get("KP_DATABASE_URL")
         if not kp_writer_dsn:
+            if _is_prod():
+                raise RuntimeError("APP_ENV=prod requires KP_DATABASE_URL for OKF")
             return None
         kp_reader_dsn = os.environ.get("KP_APP_DATABASE_URL")
         if not kp_reader_dsn:
@@ -914,33 +2472,41 @@ def build_okf_adapter(
         conn_factory = _conn_factory(kp_reader_dsn)
         if writer_conn_factory is None:
             writer_conn_factory = _conn_factory(kp_writer_dsn)
+    if embedder is not None and _is_prod():
+        raise RuntimeError("APP_ENV=prod forbids injected embedder")
     if embedder is None:
         key = openai_api_key()
         if not key:
+            if _is_prod():
+                raise RuntimeError("APP_ENV=prod requires OPENAI_API_KEY for OKF embedding")
             return None
-        from src.domain.interfaces.ports import PolicySnapshot, TokenBudget
         from src.infrastructure.okf.embedding import make_gateway_embedder
 
-        policy = PolicySnapshot(
-            tenant_id="",
-            snapshot_hash="okf-embedding",
-            policy_version="pv1",
-            tool_registry_version="tr1",
-            model_policy_version="mp1",
-            tool_policy_version="tp1",
-            budget_policy_version="bp1",
-            approval_policy_version="ap1",
-            data_classification_policy_ref="dc1",
-            redaction_policy_ref="rd1",
-            trace_policy_ref="trp1",
-            provider_allowlist=("openai",),
-        )
-        budget = TokenBudget(max_input_tokens=8192, max_output_tokens=0, max_cost_krw=10000)
+        route = _embedding_route(required=True)
+        assert route is not None
+        embedding_provider, embedding_model = route
+        if (
+            run_context is None
+            or state_conn_factory is None
+            or run_context.control.token_budget is None
+            or not run_context.identity.tenant_id
+            or not run_context.lease_owner
+            or type(run_context.run_version) is not int
+            or run_context.run_version < 0
+            or not run_context.model_call_id
+            or run_context.identity.tenant_id != run_context.policy.tenant_id
+            or run_context.policy.embedding_provider != embedding_provider
+            or run_context.policy.embedding_model != embedding_model
+        ):
+            return None
         embedder = make_gateway_embedder(
-            gateway=cast(Any, build_model_gateway()),
-            policy=policy,
-            budget=budget,
-            identity=_ingest_identity("okf-embedding"),
+            gateway=cast(Any, build_model_gateway(state_conn_factory)),
+            policy=run_context.policy,
+            budget=run_context.control.token_budget,
+            identity=run_context.identity,
+            logical_call_id=run_context.model_call_id,
+            lease_owner=run_context.lease_owner,
+            run_version=run_context.run_version,
             data_class="internal",
             allowed_provider_transfer=True,
         )
@@ -949,11 +2515,16 @@ def build_okf_adapter(
         embedder=embedder,
         usage_sink=_okf_embed_usage_sink,
         writer_conn_factory=writer_conn_factory,
+        embedding_tenant_id=(run_context.identity.tenant_id if run_context is not None else None),
     )
 
 
 def build_knowledge_retrieval(
-    *, okf_adapter: Any = None, conn_factory: Callable[[], Any] | None = None
+    *,
+    okf_adapter: Any = None,
+    conn_factory: Callable[[], Any] | None = None,
+    run_context: RunContext | None = None,
+    state_conn_factory: Callable[[], Any] | None = None,
 ) -> object | None:
     """capability 검색 라우팅 use case 조립 (PLAN_38 9B sec-okf-corpus).
 
@@ -963,9 +2534,13 @@ def build_knowledge_retrieval(
     from src.application.use_cases.okf_retrieval import RetrieveKnowledgeUseCase
     from src.domain.interfaces.ports import OKFPort
 
-    adapter = (
-        okf_adapter if okf_adapter is not None else build_okf_adapter(conn_factory=conn_factory)
-    )
+    adapter = okf_adapter
+    if adapter is None:
+        adapter = build_okf_adapter(
+            conn_factory=conn_factory,
+            run_context=run_context,
+            state_conn_factory=state_conn_factory,
+        )
     if adapter is None:
         return None
     return RetrieveKnowledgeUseCase(okf=cast(OKFPort, adapter))
@@ -985,6 +2560,44 @@ def build_knowledge_ingestion(*, conn_factory: Callable[[], Any] | None = None) 
             return None
         conn_factory = _conn_factory(dsn)
     return PostgresKnowledgeIngestion(conn_factory)
+
+
+def build_active_runtime_tracer(
+    conn_factory: Callable[[], Any],
+    *,
+    run_store: Any | None = None,
+    trace_exporter: Any | None = None,
+    langsmith_tracer: Any | None = None,
+) -> Any:
+    """Compose the persist-first active runtime trajectory recorder."""
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.observability.runtime_trace import (
+        ActiveRuntimeTracer,
+        PostgresTrajectoryStore,
+        RuntimeTracePublisher,
+    )
+
+    trajectory = PostgresTrajectoryStore(conn_factory)
+    publisher = RuntimeTracePublisher(
+        trajectory_store=trajectory,
+        otel_exporter=(
+            trace_exporter if trace_exporter is not None else build_trace_exporter()
+        ),
+        langsmith_tracer=(
+            langsmith_tracer
+            if langsmith_tracer is not None
+            else build_langsmith_tracer()
+        ),
+        # The durable store is mandatory. External exporters are telemetry and may
+        # never abort a model/tool/outbox transaction.
+        fail_closed=False,
+    )
+    return ActiveRuntimeTracer(
+        publisher=publisher,
+        trajectory_store=trajectory,
+        run_store=run_store or PostgresRunStateStore(conn_factory),
+        conn_factory=conn_factory,
+    )
 
 
 def build_trace_exporter(*, tracer: Any | None = None) -> object:
@@ -1053,6 +2666,11 @@ def build_readiness_probe(
     admin_tenant_listing_ready: Callable[[], bool] | None = None,
     outbox_dispatcher_configured: Callable[[], bool] | None = None,
     model_gateway_configured: Callable[[], bool] | None = None,
+    runtime_registry_ready: Callable[[], bool] | None = None,
+    trace_sink_configured: Callable[[], bool] | None = None,
+    mcp_runtime_configured: Callable[[], bool] | None = None,
+    sandbox_runtime_configured: Callable[[], bool] | None = None,
+    runtime_artifact_resolver: RuntimeArtifactResolver | None = None,
 ) -> Callable[[], Sequence[DependencyStatus]]:
     """api `/readyz`용 probe. State DB가 설정돼 있으면 실제 도달성을 확인한다.
 
@@ -1083,18 +2701,68 @@ def build_readiness_probe(
             )
             deps.append(DependencyStatus("admin_tenant_listing", admin_ready))
             dispatcher_ready = (
-                os.environ.get("TICK_OUTBOX_DISPATCHER", "").lower()
-                in {"http", "kakao", "discord", "real"}
+                _outbox_dispatcher_configured()
                 if outbox_dispatcher_configured is None
                 else outbox_dispatcher_configured()
             )
             deps.append(DependencyStatus("outbox_dispatcher", dispatcher_ready))
             model_ready = (
-                openai_api_key() is not None
+                nvidia_api_key() is not None
                 if model_gateway_configured is None
                 else model_gateway_configured()
             )
             deps.append(DependencyStatus("model_gateway", model_ready))
+            kp_reader = os.environ.get("KP_APP_DATABASE_URL", "").strip()
+            kp_writer = os.environ.get("KP_DATABASE_URL", "").strip()
+            deps.append(
+                DependencyStatus(
+                    "knowledge_plane_reader",
+                    bool(kp_reader) and reachable(kp_reader),
+                )
+            )
+            deps.append(
+                DependencyStatus(
+                    "knowledge_plane_writer",
+                    bool(kp_writer) and reachable(kp_writer),
+                )
+            )
+            try:
+                embedding_ready = _embedding_route(required=True) is not None
+            except RuntimeError:
+                embedding_ready = False
+            deps.append(DependencyStatus("embedding_gateway", embedding_ready))
+            deps.append(
+                DependencyStatus(
+                    "runtime_registry",
+                    _runtime_registry_ready(runtime_artifact_resolver)
+                    if runtime_registry_ready is None
+                    else runtime_registry_ready(),
+                )
+            )
+            deps.append(
+                DependencyStatus(
+                    "trace_sink",
+                    _trace_sink_configured()
+                    if trace_sink_configured is None
+                    else trace_sink_configured(),
+                )
+            )
+            deps.append(
+                DependencyStatus(
+                    "mcp_runtime",
+                    _mcp_runtime_configured()
+                    if mcp_runtime_configured is None
+                    else mcp_runtime_configured(),
+                )
+            )
+            deps.append(
+                DependencyStatus(
+                    "sandbox_runtime",
+                    _sandbox_runtime_configured()
+                    if sandbox_runtime_configured is None
+                    else sandbox_runtime_configured(),
+                )
+            )
         return deps
 
     return probe

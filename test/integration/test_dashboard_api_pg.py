@@ -185,8 +185,8 @@ def _seed(pg_admin):
     ):
         pg_admin.execute(
             "INSERT INTO model_versions("
-            "id, tenant_id, capability, version, status, traffic_percent, version_bundle) "
-            "VALUES (%s,%s,'MON-03',%s,%s,%s,%s)",
+            "id, tenant_id, capability, version, model_name, status, traffic_percent, "
+            "version_bundle) VALUES (%s,%s,'MON-03',%s,'model:test',%s,%s,%s)",
             (str(uuid4()), tenant_id, version, status, traffic, Jsonb({"secret": "hidden"})),
         )
     eval_a, eval_b = str(uuid4()), str(uuid4())
@@ -255,14 +255,10 @@ def client_context(_seed, app_conn_factory):
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
         "hq": ProductIdentity(DB_TENANT_A, _HQ, "hq_admin"),
-        "manager": ProductIdentity(
-            DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A
-        ),
+        "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
         "auditor": ProductIdentity(DB_TENANT_A, _AUDITOR, "auditor", DB_STORE_A),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
-        "tenant-b": ProductIdentity(
-            DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B
-        ),
+        "tenant-b": ProductIdentity(DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B),
     }
     client = TestClient(
         create_app(
@@ -297,13 +293,9 @@ def test_manager_and_hq_overviews_are_store_scoped_and_redacted(client_context):
         "by_risk": {"R2": 1, "R3": 1},
     }
     assert overview["outbox_state_counts"] == {"pending": 1}
-    assert [item["store_id"] for item in overview["latest_store_metrics"]] == [
-        DB_STORE_A
-    ]
+    assert [item["store_id"] for item in overview["latest_store_metrics"]] == [DB_STORE_A]
     assert overview["eval_canary"]["latest_evals"][0]["candidate_version"] == "v2"
-    assert {
-        item["version"] for item in overview["eval_canary"]["model_states"]
-    } == {"v1", "v3"}
+    assert {item["version"] for item in overview["eval_canary"]["model_states"]} == {"v1", "v3"}
     assert overview["eval_canary"]["pending_promotion_count"] == 1
     assert overview["tenant_policy_quota"]["allowed_model_count"] == 2
     assert overview["tenant_policy_quota"]["allowed_tool_count"] == 1

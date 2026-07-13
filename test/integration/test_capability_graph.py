@@ -8,9 +8,13 @@ import uuid
 from dataclasses import replace
 
 import pytest
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
 from src.application.capability_tick import CapabilityTickService
-from src.domain.interfaces.ports import Observation
+from src.application.mon03_dossier import DossierJobStatus
+from src.domain.interfaces.ports import ContextFact, Observation
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
+from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_capability_graph
 
 from test.builders import make_run_context
@@ -25,8 +29,10 @@ class _Resolver:
     def __init__(self, allowed_tools, max_turns):
         self._allowed = allowed_tools
         self._max_turns = max_turns
+        self.seen: list[dict[str, object]] = []
 
-    def resolve(self, run_id, scope):
+    def resolve(self, run_id, scope, **claim):
+        self.seen.append(claim)
         return make_run_context(
             allowed_tools=self._allowed,
             max_turns=self._max_turns,
@@ -34,6 +40,7 @@ class _Resolver:
             actor_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
             actor_role="agent",
             auth_type="platform_service_account",
+            **claim,
         )
 
 
@@ -58,9 +65,15 @@ def _build(
     nonce=None,
     action_exists=None,
     approval_stager=None,
+    resolver=None,
+    runtime_tracer=None,
+    facts=(),
+    dossier_dispatcher=None,
 ):
     calls: list[str] = []
-    sensor = FakeSensor(Observation(capability="mon03", summary_ref="s:1", signals=signals))
+    sensor = FakeSensor(
+        Observation(capability="mon03", summary_ref="s:1", signals=signals, facts=facts)
+    )
     service = CapabilityTickService(
         sensor=sensor, model_gateway=FakeModelGateway(), tool_policy=StaticToolPolicyGateway()
     )
@@ -74,18 +87,36 @@ def _build(
 
     graph = build_capability_graph(
         service=service,
-        ctx_resolver=_Resolver(allowed_tools, max_turns),
+        ctx_resolver=resolver or _Resolver(allowed_tools, max_turns),
         scope_factory=FakeTenantScope,
         approval_stager=approval_stager or (lambda run_id, scope, intent: f"appr:{run_id}"),
         nonce_consumer=nonce or _Nonce(),
         executor_factory=executor_factory,
         action_exists=action_exists,
+        runtime_tracer=runtime_tracer,
+        dossier_dispatcher=dossier_dispatcher,
     )
-    return GraphRunDriver(graph, initial_state={"steps": []}, seed_identity=True), calls
+    return (
+        GraphRunDriver(
+            graph,
+            initial_state={"steps": []},
+            seed_identity=True,
+            runtime_tracer=runtime_tracer,
+            async_job_resolver=(
+                lambda job_ref, tenant_id: dossier_dispatcher.job_status(
+                    job_ref=job_ref,
+                    scope=FakeTenantScope(tenant_id),
+                )
+            )
+            if dossier_dispatcher is not None
+            else None,
+        ),
+        calls,
+    )
 
 
-_READ = {"tool_name": "okf_search", "category": "read"}
-_WRITE = {"tool_name": "propose_x", "category": "propose", "tier": "R2"}
+_READ = {"source": "state:knowledge", "row_count": "1"}
+_WRITE = {"source": "state:proposal_inputs", "row_count": "1"}
 
 
 def test_system_run_carries_stable_requester_and_tool_ids_to_approval_stage():
@@ -106,10 +137,8 @@ def test_system_run_carries_stable_requester_and_tool_ids_to_approval_stage():
     assert intent["auth_type"] == "platform_service_account"
     assert intent["required_approval_role"] == "tenant"
     assert uuid.UUID(intent["requester_actor_id"])
-    assert intent["tool_call_id"] == str(
-        uuid.uuid5(uuid.NAMESPACE_URL, "storeos:tool-call:tc:run-system")
-    )
-    assert intent["preview_ref"] == "tc:run-system"
+    assert str(uuid.UUID(intent["tool_call_id"])) == intent["tool_call_id"]
+    assert intent["preview_ref"].startswith("payload:sha256:")
 
 
 def test_read_capability_completes_without_interrupt():
@@ -118,6 +147,208 @@ def test_read_capability_completes_without_interrupt():
     assert out.done is True
     assert out.termination_reason == "completed"
     assert calls == ["run-read"]  # read=EXECUTE_SYNC → act 1회, park 0
+
+
+def test_active_claim_and_graph_step_reach_context_resolver():
+    resolver = _Resolver({"okf_search": "R1"}, 8)
+    driver, _ = _build(
+        signals=_READ,
+        allowed_tools={"okf_search": "R1"},
+        resolver=resolver,
+    )
+
+    out = driver(
+        ClaimedRun(
+            run_id="run-claim",
+            run_version=7,
+            status="running",
+            lease_owner="worker-a",
+        ),
+        FakeTenantScope("t1"),
+    )
+
+    assert out.done is True
+    assert all(item["lease_owner"] == "worker-a" for item in resolver.seen)
+    assert all(item["run_version"] == 7 for item in resolver.seen)
+    call_ids = [item["model_call_id"] for item in resolver.seen]
+    assert len(call_ids) == len(set(call_ids))
+    assert any(":sense:" in str(call_id) for call_id in call_ids)
+    assert any(":decide:" in str(call_id) for call_id in call_ids)
+    assert any(":act:" in str(call_id) for call_id in call_ids)
+
+
+class _DossierDispatcher:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, object]] = []
+        self.status = "queued"
+
+    def enqueue(self, **kwargs):
+        self.calls.append(kwargs)
+        return "deep-agent-job:11111111-1111-4111-8111-111111111111"
+
+    def job_status(self, *, job_ref, scope):
+        assert job_ref == "deep-agent-job:11111111-1111-4111-8111-111111111111"
+        assert scope.tenant_id == "t1"
+        return DossierJobStatus(
+            job_id="11111111-1111-4111-8111-111111111111",
+            status=self.status,
+        )
+
+
+def test_mon03_dossier_enqueue_uses_live_claim_and_returns_durable_parent_ref():
+    fact = ContextFact(
+        fact_ref="grant:2026-1",
+        text="Reviewed public grant closes on 2026-08-01.",
+        citation_ref="source:bizinfo:2026-1",
+        data_class="public",
+        trust_level="reviewed",
+    )
+    resolver = _Resolver({}, 8)
+    dispatcher = _DossierDispatcher()
+    driver, executor_calls = _build(
+        signals=_READ,
+        allowed_tools={},
+        facts=(fact,),
+        resolver=resolver,
+        dossier_dispatcher=dispatcher,
+    )
+
+    outcome = driver(
+        ClaimedRun(
+            run_id="run-deep-agent",
+            run_version=9,
+            status="running",
+            lease_owner="worker-deep-parent",
+        ),
+        FakeTenantScope("t1"),
+    )
+
+    assert outcome.done is False
+    assert outcome.event_name == "deep_agent.pending"
+    assert outcome.payload_ref == "deep-agent-job:11111111-1111-4111-8111-111111111111"
+    assert executor_calls == []
+    assert len(dispatcher.calls) == 1
+    ctx = dispatcher.calls[0]["ctx"]
+    assert ctx.lease_owner == "worker-deep-parent"
+    assert ctx.run_version == 9
+    assert all(item["lease_owner"] == "worker-deep-parent" for item in resolver.seen)
+
+    dispatcher.status = "completed"
+    terminal = driver(
+        ClaimedRun(
+            run_id="run-deep-agent",
+            run_version=10,
+            status="running",
+            lease_owner="worker-deep-parent-2",
+        ),
+        FakeTenantScope("t1"),
+    )
+    assert terminal.done is True
+    assert terminal.event_name == "deep_agent.completed"
+    assert terminal.termination_reason == "completed"
+    assert terminal.payload_ref == outcome.payload_ref
+
+
+@pytest.mark.parametrize(
+    ("child_status", "termination_reason"),
+    [
+        ("failed", "failed"),
+        ("timed_out", "timed_out"),
+        ("budget_exhausted", "budget_exhausted"),
+        ("cancelled", "cancelled"),
+    ],
+)
+def test_mon03_dossier_child_failure_rolls_up_exactly(child_status, termination_reason):
+    fact = ContextFact(
+        fact_ref="grant:rollup",
+        text="Reviewed public grant fact.",
+        citation_ref="source:bizinfo:rollup",
+        data_class="public",
+        trust_level="reviewed",
+    )
+    dispatcher = _DossierDispatcher()
+    driver, _ = _build(
+        signals=_READ,
+        allowed_tools={},
+        facts=(fact,),
+        dossier_dispatcher=dispatcher,
+    )
+    claimed = ClaimedRun("run-deep-rollup", 1, "running", "worker-rollup")
+    pending = driver(claimed, FakeTenantScope("t1"))
+    assert pending.done is False
+
+    dispatcher.status = child_status
+    terminal = driver(
+        ClaimedRun("run-deep-rollup", 2, "running", "worker-rollup-2"),
+        FakeTenantScope("t1"),
+    )
+    assert terminal.done is True
+    assert terminal.event_name == f"deep_agent.{child_status}"
+    assert terminal.termination_reason == termination_reason
+    assert terminal.payload_ref == pending.payload_ref
+
+
+def test_async_job_ref_without_status_resolver_fails_closed():
+    graph = StateGraph(dict)
+    graph.add_node(
+        "enqueue",
+        lambda _state: {
+            "async_job_ref": "deep-agent-job:11111111-1111-4111-8111-111111111111"
+        },
+    )
+    graph.add_edge(START, "enqueue")
+    graph.add_edge("enqueue", END)
+    driver = GraphRunDriver(graph.compile(checkpointer=InMemorySaver()), initial_state={})
+
+    outcome = driver.drive("run-missing-child-resolver", tenant_id="t1")
+
+    assert outcome.done is True
+    assert outcome.event_name == "deep_agent.status_unavailable"
+    assert outcome.termination_reason == "failed"
+
+
+class _Trace:
+    def __init__(self):
+        self.events: list[str] = []
+
+    def record(self, _ctx, event_name, _logical_key, **_refs):
+        self.events.append(event_name)
+
+    def record_run(self, _run_id, _tenant_id, event_name, _logical_key, **_refs):
+        self.events.append(event_name)
+
+
+def test_active_read_path_emits_ordered_runtime_trace():
+    trace = _Trace()
+    driver, _ = _build(
+        signals=_READ,
+        allowed_tools={"okf_search": "R1"},
+        runtime_tracer=trace,
+    )
+
+    outcome = driver(
+        ClaimedRun(
+            run_id="run-trace",
+            run_version=3,
+            status="running",
+            lease_owner="worker-a",
+        ),
+        FakeTenantScope("t1"),
+    )
+
+    assert outcome.done
+    assert trace.events == [
+        "agent.run",
+        "agent.step",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "model.turn",
+        "output.sanitize",
+        "eval.sample_decision",
+        "tool.call",
+        "driver.call",
+        "trace.persist",
+    ]
 
 
 def test_write_parks_then_resume_yes_acts_once():
@@ -203,7 +434,7 @@ class _DriftResolver:
         self._allowed = allowed_tools
         self._hashes = iter(hashes)
 
-    def resolve(self, run_id, scope):
+    def resolve(self, run_id, scope, **claim):
         h = next(self._hashes, "H2")
         ctx = make_run_context(
             allowed_tools=self._allowed,
@@ -211,6 +442,7 @@ class _DriftResolver:
             actor_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
             actor_role="agent",
             auth_type="platform_service_account",
+            **claim,
         )
         return replace(ctx, policy=replace(ctx.policy, snapshot_hash=h))
 

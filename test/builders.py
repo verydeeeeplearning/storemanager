@@ -8,6 +8,7 @@ from src.domain.interfaces.ports import (
     ActionRiskTier,
     Automation,
     ModelRequest,
+    ModelUsage,
     PolicySnapshot,
     PolicySnapshotRef,
     RunContext,
@@ -20,6 +21,23 @@ from src.domain.interfaces.ports import (
 )
 
 _TENANT = "11111111-1111-1111-1111-111111111111"
+
+
+def make_model_usage(
+    *,
+    model_name: str = "claude",
+    input_tokens: int = 1,
+    output_tokens: int = 1,
+    estimated_cost_krw: int = 0,
+    latency_ms: int = 1,
+) -> ModelUsage:
+    return ModelUsage(
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        model_name=model_name,
+        latency_ms=latency_ms,
+        estimated_cost_krw=estimated_cost_krw,
+    )
 
 
 def make_identity(
@@ -84,17 +102,21 @@ def make_tool_call(
     identity: RuntimeIdentity | None = None,
     **kw: Any,
 ) -> ToolCallEnvelope:
+    # Test calls use the same server-owned schema binding as production.
+    from src.infrastructure.kernel.policy_hook import TOOL_SPECS
+
+    spec = TOOL_SPECS.get(tool_name)
     base = dict(
         tool_call_id=f"tc-{tool_name}",
         identity=identity or make_identity(),
         tool_name=tool_name,
         category=category,
         action_risk_tier=tier,
-        args_schema_ref=f"schema:{tool_name}",
+        args_schema_ref=spec.args_schema_ref if spec is not None else f"schema:{tool_name}",
         arguments={},
         idempotency_key=f"idem-{tool_name}",
         policy_version="pv1",
-        input_schema_hash="sh1",
+        input_schema_hash=spec.input_schema_hash if spec is not None else "unknown-tool",
     )
     base.update(kw)
     return ToolCallEnvelope(**base)  # type: ignore[arg-type]
@@ -158,6 +180,9 @@ def make_run_context(
     allowed_tools: dict[str, str] | None = None,
     max_turns: int = 8,
     provider_allowlist: tuple[str, ...] = ("openai",),
+    lease_owner: str | None = None,
+    run_version: int | None = None,
+    model_call_id: str | None = "test:node:1",
     **kw: Any,
 ) -> RunContext:
     """CapabilityTickService 단위 테스트용 RunContext(F-D-1). 실 budget knobs 포함."""
@@ -175,6 +200,9 @@ def make_run_context(
         ),
         control=control,
         capability=capability,
+        lease_owner=lease_owner,
+        run_version=run_version,
+        model_call_id=model_call_id,
     )
 
 

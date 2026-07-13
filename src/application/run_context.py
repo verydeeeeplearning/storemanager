@@ -1,19 +1,17 @@
 """RunContextResolver — ClaimedRun을 구동 가능한 RunContext로 하이드레이션 (PLAN_38 F-D-2).
 
 `/tick` 실경로(F-D-1 CapabilityTickService)가 claim한 run_id를 받아 RunStateStore에서
-durable RuntimeState를 적재하고, PolicyProviderPort로 tenant 정책 스냅샷을 조회해
-identity·policy(게이트)·control(실 budget)·capability(sensor 선택)를 한 묶음(RunContext)으로
-조립한다. Clean Arch: 포트(ports.py)에만 의존하며 infrastructure를 import하지 않는다 —
-실 store/provider는 composition root에서 주입한다.
+run 생성 시 고정한 RuntimeIdentity와 full PolicySnapshot을 함께 복원한다. 기존 run의 load/resume은
+live policy를 재조회하지 않는다. snapshot이 없는 legacy row는 version_unavailable로 fail-closed한다.
 """
 
 from __future__ import annotations
 
-from dataclasses import replace
+from collections.abc import Callable
 
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
-    PolicyProviderPort,
+    ActionRiskTier,
     PolicySnapshot,
     RunContext,
     RunStateStore,
@@ -22,6 +20,7 @@ from src.domain.interfaces.ports import (
     TenantScope,
     TokenBudget,
 )
+from src.domain.services.async_handoff import VersionUnavailable
 
 # 예산 게이트(SPEC §5.1)를 구동하려면 정책이 이 cap을 모두 명시해야 한다. budget.py는
 # 0/None을 '무제한'으로 해석하므로 누락 cap을 0으로 채우면 게이트가 조용히 꺼진다(fail-open).
@@ -37,36 +36,54 @@ _REQUIRED_BUDGET_CAPS = (
 
 
 class RunContextResolver:
-    """RunStateStore + PolicyProviderPort로 RunContext를 합성한다 (F-D-2)."""
+    """RunStateStore의 frozen identity/policy로 RunContext를 복원한다 (F-D-2)."""
 
     def __init__(
         self,
         *,
         run_store: RunStateStore,
-        policy_provider: PolicyProviderPort,
+        artifact_available: Callable[[str, RuntimeIdentity], bool] | None = None,
     ) -> None:
         self._run_store = run_store
-        self._policy_provider = policy_provider
+        self._artifact_available = artifact_available
 
-    def resolve(self, run_id: str, scope: TenantScope) -> RunContext:
-        """run_id(claim된 run)를 durable state + 정책으로 RunContext로 환원한다."""
+    def resolve(
+        self,
+        run_id: str,
+        scope: TenantScope,
+        *,
+        lease_owner: str | None = None,
+        run_version: int | None = None,
+        model_call_id: str | None = None,
+    ) -> RunContext:
+        """run_id(claim된 run)를 durable frozen state로 RunContext로 환원한다."""
         state = self._run_store.load(run_id, scope)
-        policy = self._policy_provider.snapshot_for(state.identity)
-        identity = self._bind_identity(state.identity, policy)
+        if run_version is not None and (
+            type(run_version) is not int or state.run_version != run_version
+        ):
+            raise VersionUnavailable(
+                f"stale run claim for {run_id}: expected version {run_version}, "
+                f"found {state.run_version}"
+            )
+        if self._artifact_available is not None and not self._artifact_available(
+            state.capability, state.identity
+        ):
+            raise VersionUnavailable(
+                f"run {run_id} references an artifact absent from this deployment"
+            )
+        policy = state.policy
+        if policy is None:
+            raise VersionUnavailable(f"run {run_id} has no frozen PolicySnapshot")
         control = self._control_from_policy(policy)
         return RunContext(
-            identity=identity,
+            identity=state.identity,
             policy=policy,
             control=control,
             capability=state.capability,
+            lease_owner=lease_owner,
+            run_version=run_version,
+            model_call_id=model_call_id,
         )
-
-    @staticmethod
-    def _bind_identity(identity: RuntimeIdentity, policy: PolicySnapshot) -> RuntimeIdentity:
-        """정책의 allowed_models[0]로 실행 모델을 확정한다(미지정 시 정책이 단일 출처)."""
-        if not policy.allowed_models:
-            return identity
-        return replace(identity, model_name=policy.allowed_models[0])
 
     @staticmethod
     def _control_from_policy(policy: PolicySnapshot) -> RuntimeControlKnobs:
@@ -87,6 +104,9 @@ class RunContextResolver:
             step_budget=caps["step_budget"],
             max_no_progress_turns=caps["max_no_progress_turns"],
             max_repeated_tool_calls=caps["max_repeated_tool_calls"],
+            max_subagents=policy.autonomy_limits.get("max_subagents", 0),
+            max_tool_calls=policy.autonomy_limits.get("max_tool_calls", 0),
+            max_action_risk_tier=ActionRiskTier.R1,
             token_budget=TokenBudget(
                 max_input_tokens=caps["max_input_tokens"],
                 max_output_tokens=caps["max_output_tokens"],

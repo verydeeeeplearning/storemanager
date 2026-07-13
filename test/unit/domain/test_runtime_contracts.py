@@ -1,3 +1,4 @@
+import inspect
 from dataclasses import fields, is_dataclass
 from typing import get_args, get_type_hints
 
@@ -21,6 +22,9 @@ def test_runtime_contract_names_exist():
         "TerminationReason",
         "PolicySnapshot",
         "PrivacyDecision",
+        "AgentDecision",
+        "AgentContextProjection",
+        "ContextFact",
         "OKFSearchResult",
         "KnowledgeContext",
         "ToolCallEnvelope",
@@ -31,6 +35,8 @@ def test_runtime_contract_names_exist():
         "RunStateStore",
         "Checkpointer",
         "ModelGatewayPort",
+        "ModelBudgetLedger",
+        "ModelBudgetReservation",
         "EmbeddingResult",
         "AuditSink",
         "ToolPolicyGateway",
@@ -93,14 +99,47 @@ def test_fd2_run_context_substrate_contracts():
     from dataclasses import fields, is_dataclass
 
     assert hasattr(ports.SensorPort, "observe")  # capability별 sense seam
-    # RunContext: 구동 가능한 형태(identity·policy·control·capability) 운반.
+    # RunContext: frozen authority + ephemeral claim/model-call identity 운반.
     assert is_dataclass(ports.RunContext)
-    _assert_exact_fields(ports.RunContext, {"identity", "policy", "control", "capability"})
+    _assert_exact_fields(
+        ports.RunContext,
+        {
+            "identity",
+            "policy",
+            "control",
+            "capability",
+            "lease_owner",
+            "run_version",
+            "model_call_id",
+        },
+    )
     # Observation: sense 산출 DTO.
     assert is_dataclass(ports.Observation)
     assert {"capability", "summary_ref", "signals"} <= {f.name for f in fields(ports.Observation)}
-    # RuntimeState는 capability를 운반한다(default — 기존 생성처 무파손).
-    assert "capability" in {f.name for f in fields(ports.RuntimeState)}
+    # RuntimeState는 durable full policy snapshot과 capability를 함께 운반한다.
+    _assert_exact_fields(
+        ports.RuntimeState,
+        {
+            "run_id",
+            "run_version",
+            "status",
+            "identity",
+            "control",
+            "policy",
+            "termination_reason",
+            "capability",
+        },
+    )
+    state_hints = get_type_hints(ports.RuntimeState)
+    assert set(get_args(state_hints["policy"])) == {ports.PolicySnapshot, type(None)}
+
+    # 신규 agentic run 생성은 authenticated identity + full snapshot을 원자 입력으로 받는다.
+    assert hasattr(ports.RunStateStore, "create")
+    create_hints = get_type_hints(ports.RunStateStore.create)
+    assert create_hints["identity"] is ports.RuntimeIdentity
+    assert create_hints["policy"] is ports.PolicySnapshot
+    assert create_hints["scope"] is ports.TenantScope
+    assert create_hints["return"] is ports.RuntimeState
 
 
 def test_knowledge_ingestion_port_contract_matches_plan_32():
@@ -108,14 +147,34 @@ def test_knowledge_ingestion_port_contract_matches_plan_32():
     for method in ("enqueue", "status", "delete", "reindex"):
         assert hasattr(ports.KnowledgeIngestionPort, method)
     assert is_dataclass(ports.DocumentRef)
-    _assert_exact_fields(ports.DocumentRef, {
-        "tenant_id", "scope", "doc_id", "storage_key", "content_type", "content_hash",
-        "source_type", "trust_level", "review_status", "sensitivity",
-        "uploader_actor_id", "uploader_role", "store_id", "uploader_context",
-    })
+    _assert_exact_fields(
+        ports.DocumentRef,
+        {
+            "tenant_id",
+            "scope",
+            "doc_id",
+            "storage_key",
+            "content_type",
+            "content_hash",
+            "source_type",
+            "trust_level",
+            "review_status",
+            "sensitivity",
+            "uploader_actor_id",
+            "uploader_role",
+            "store_id",
+            "uploader_context",
+        },
+    )
     # DocStatus 7값 매핑(LightRAG lifecycle).
     assert {s.value for s in ports.IngestStatus} == {
-        "pending", "parsing", "analyzing", "processing", "preprocessed", "processed", "failed",
+        "pending",
+        "parsing",
+        "analyzing",
+        "processing",
+        "preprocessed",
+        "processed",
+        "failed",
     }
 
 
@@ -140,16 +199,30 @@ def test_sales_source_and_business_verification_contracts_match_plan_02():
     _assert_exact_fields(
         SalesSnapshot,
         {
-            "tenant_id", "source", "period_start", "period_end", "total_sales_krw",
-            "lines", "currency", "captured_at", "raw_ref", "source_url", "store_id",
+            "tenant_id",
+            "source",
+            "period_start",
+            "period_end",
+            "total_sales_krw",
+            "lines",
+            "currency",
+            "captured_at",
+            "raw_ref",
+            "source_url",
+            "store_id",
         },
     )
     # 사업자검증: fail-closed 입력 DTO(진위 valid + 사업상태 + 개별 일치 여부).
     _assert_exact_fields(
         BusinessRegistrationCheck,
         {
-            "b_no", "valid", "business_status", "representative_match",
-            "start_date_match", "source_url", "tenant_id",
+            "b_no",
+            "valid",
+            "business_status",
+            "representative_match",
+            "start_date_match",
+            "source_url",
+            "tenant_id",
         },
     )
 
@@ -174,31 +247,39 @@ def test_runtime_value_objects_are_real_types():
     assert is_dataclass(ports.ReviewJob)
 
     assert {tier.value for tier in ports.ActionRiskTier} == {"R0", "R1", "R2", "R3", "R4"}
-    _assert_exact_fields(ports.ModelRequest, {
-        "request_id",
-        "identity",
-        "purpose",
-        "data_class",
-        "pii_categories",
-        "consent_refs",
-        "legal_basis",
-        "redaction_profile",
-        "trace_policy",
-        "eval_sampling_policy",
-        "retention_class",
-        "provider_allowlist",
-        "model_policy_version",
-        "prompt_ref",
-        "payload_refs",
-        "privacy_decision",
-        "raw_payload",
-        # PLAN_31 §8.2 [T4-F8]: 프롬프트 캐시 프로파일(Phase 2 활용, 기본 none)
-        "cache_profile",
-        "temperature",
-        "top_p",
-        "seed",
-        "replay_semantics",
-    })
+    _assert_exact_fields(
+        ports.ModelRequest,
+        {
+            "request_id",
+            "identity",
+            "purpose",
+            "data_class",
+            "pii_categories",
+            "consent_refs",
+            "legal_basis",
+            "redaction_profile",
+            "trace_policy",
+            "eval_sampling_policy",
+            "retention_class",
+            "provider_allowlist",
+            "model_policy_version",
+            "prompt_ref",
+            "payload_refs",
+            "privacy_decision",
+            "raw_payload",
+            "output_schema_ref",
+            "context_projection",
+            # PLAN_31 §8.2 [T4-F8]: 프롬프트 캐시 프로파일(Phase 2 활용, 기본 none)
+            "cache_profile",
+            "temperature",
+            "top_p",
+            "seed",
+            "replay_semantics",
+            "model_route",
+            "lease_owner",
+            "run_version",
+        },
+    )
     # cache_profile은 typed Literal admission
     assert set(get_args(get_type_hints(ports.ModelRequest)["cache_profile"])) == {
         "full",
@@ -208,6 +289,10 @@ def test_runtime_value_objects_are_real_types():
     assert set(get_args(get_type_hints(ports.ModelRequest)["replay_semantics"])) == {
         "semantic",
         "byte_deterministic",
+    }
+    assert set(get_args(get_type_hints(ports.ModelRequest)["model_route"])) == {
+        "identity",
+        "embedding",
     }
     # purpose Literal — PLAN_32A P2로 okf_ingest 추가(vision/캡션도 gateway 경계 경유). 계약 고정.
     assert set(get_args(get_type_hints(ports.ModelRequest)["purpose"])) == {
@@ -219,55 +304,79 @@ def test_runtime_value_objects_are_real_types():
         "eval",
         "okf_ingest",
     }
-    _assert_exact_fields(ports.ToolCallEnvelope, {
-        "tool_call_id",
-        "identity",
-        "tool_name",
-        "category",
-        "action_risk_tier",
-        "args_schema_ref",
-        "arguments",
-        "idempotency_key",
-        "policy_version",
-        "input_schema_hash",
-        "input_payload_ref",
-        "requested_at",
-    })
-    _assert_exact_fields(ports.ToolDecision, {
-        "kind",
-        "reason",
-        "preview_ref",
-        "required_approval_role",
-        "audit_ref",
-        "rate_limit_key",
-        "sanitizer_policy_ref",
-        "output_schema_hash",
-        "degraded_reason",
-    })
-    _assert_exact_fields(ports.OKFSearchResult, {
-        "concept_id",
-        "tenant_id",
-        "scope",
-        "title",
-        "snippet",
-        "citation_ref",
-        "source_url",
-        "source_type",
-        "trust_level",
-        "review_status",
-        "sensitivity",
-        "injection_policy",
-        "ttl_days",
-        "stale",
-        "score",
-    })
-    _assert_exact_fields(ports.KnowledgeContext, {
-        "results",
-        "prompt_allowed",
-        "citation_required",
-        "max_action_risk_tier",
-        "downgrade_reason",
-    })
+    _assert_exact_fields(
+        ports.ToolCallEnvelope,
+        {
+            "tool_call_id",
+            "identity",
+            "tool_name",
+            "category",
+            "action_risk_tier",
+            "args_schema_ref",
+            "arguments",
+            "idempotency_key",
+            "policy_version",
+            "input_schema_hash",
+            "input_payload_ref",
+            "requested_at",
+            "evidence_refs",
+        },
+    )
+    _assert_exact_fields(
+        ports.ToolDecision,
+        {
+            "kind",
+            "reason",
+            "preview_ref",
+            "required_approval_role",
+            "audit_ref",
+            "rate_limit_key",
+            "sanitizer_policy_ref",
+            "output_schema_hash",
+            "degraded_reason",
+        },
+    )
+    _assert_exact_fields(
+        ports.ToolResult,
+        {
+            "tool_call_id",
+            "success",
+            "payload_ref",
+            "error",
+            "trusted_projection",
+            "provenance_refs",
+        },
+    )
+    _assert_exact_fields(
+        ports.OKFSearchResult,
+        {
+            "concept_id",
+            "tenant_id",
+            "scope",
+            "title",
+            "snippet",
+            "citation_ref",
+            "source_url",
+            "source_type",
+            "trust_level",
+            "review_status",
+            "sensitivity",
+            "injection_policy",
+            "ttl_days",
+            "stale",
+            "score",
+        },
+    )
+    _assert_exact_fields(
+        ports.KnowledgeContext,
+        {
+            "results",
+            "prompt_allowed",
+            "citation_required",
+            "max_action_risk_tier",
+            "downgrade_reason",
+        },
+    )
     # PLAN_31 T0-1: injection_policy는 typed Literal admission(PLAN_28 §7 vocabulary)
     assert set(get_args(get_type_hints(ports.OKFSearchResult)["injection_policy"])) == {
         "allow",
@@ -281,30 +390,33 @@ def test_runtime_value_objects_are_real_types():
 
 def test_runtime_identity_matches_spec_and_plan_01_required_fields():
     """RuntimeIdentity must carry actor, trace, and pinned version refs for replay/audit."""
-    _assert_exact_fields(ports.RuntimeIdentity, {
-        "tenant_id",
-        "store_id",
-        "actor_id",
-        "actor_role",
-        "session_id",
-        "thread_id",
-        "run_id",
-        "trace_id",
-        "event_id",
-        "idempotency_key",
-        "graph_version",
-        "prompt_version",
-        "agent_version",
-        "model_name",
-        "tool_registry_version",
-        "model_policy_version",
-        "policy_version",
-        "okf_commit_sha",
-        "ruleset_version",
-        # PLAN_31 §8.2 [T10-F3·T11-F4]: 인가 유형 (SPEC §5.5.1)
-        "auth_type",
-        "caller_actor_id",
-    })
+    _assert_exact_fields(
+        ports.RuntimeIdentity,
+        {
+            "tenant_id",
+            "store_id",
+            "actor_id",
+            "actor_role",
+            "session_id",
+            "thread_id",
+            "run_id",
+            "trace_id",
+            "event_id",
+            "idempotency_key",
+            "graph_version",
+            "prompt_version",
+            "agent_version",
+            "model_name",
+            "tool_registry_version",
+            "model_policy_version",
+            "policy_version",
+            "okf_commit_sha",
+            "ruleset_version",
+            # PLAN_31 §8.2 [T10-F3·T11-F4]: 인가 유형 (SPEC §5.5.1)
+            "auth_type",
+            "caller_actor_id",
+        },
+    )
     # auth_type은 typed Literal (on_behalf_of=채널 대리 / platform_service_account=고정 credential)
     assert set(get_args(get_type_hints(ports.RuntimeIdentity)["auth_type"])) == {
         "on_behalf_of",
@@ -314,38 +426,47 @@ def test_runtime_identity_matches_spec_and_plan_01_required_fields():
 
 def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
     """Budget and timeout guards are active contract fields, not later implementation notes."""
-    _assert_exact_fields(ports.RuntimeControlKnobs, {
-        "max_turns",
-        "step_budget",
-        "token_budget",
-        # PLAN_31 §8.2: timeout 2종은 TimeoutPolicy로 이동, retry_policy는 RetryPolicy로 승격
-        "retry_policy",
-        "timeout_policy",
-        "concurrent_input_policy",
-        "hitl_checkpoint",
-        "max_subagents",
-        "max_tool_calls",
-        "max_no_progress_turns",
-        "max_repeated_tool_calls",
-        "max_runtime_ms",
-        "max_action_risk_tier",
-        "termination_reason",
-    })
+    _assert_exact_fields(
+        ports.RuntimeControlKnobs,
+        {
+            "max_turns",
+            "step_budget",
+            "token_budget",
+            # PLAN_31 §8.2: timeout 2종은 TimeoutPolicy로 이동, retry_policy는 RetryPolicy로 승격
+            "retry_policy",
+            "timeout_policy",
+            "concurrent_input_policy",
+            "hitl_checkpoint",
+            "max_subagents",
+            "max_tool_calls",
+            "max_no_progress_turns",
+            "max_repeated_tool_calls",
+            "max_runtime_ms",
+            "max_action_risk_tier",
+            "termination_reason",
+        },
+    )
     # RetryPolicy/TimeoutPolicy는 구조화 dataclass (PLAN_31 §8.2 [T1-F1·F8·T11-F2])
     assert is_dataclass(ports.RetryPolicy)
     assert is_dataclass(ports.TimeoutPolicy)
-    _assert_exact_fields(ports.RetryPolicy, {
-        "max_retries",
-        "backoff_ms",
-        "backoff_multiplier",
-        "retry_on",
-    })
-    _assert_exact_fields(ports.TimeoutPolicy, {
-        "wall_clock_timeout_ms",
-        "per_tool_timeout_ms",
-        "idle_timeout_ms",
-        "hitl_approval_timeout_ms",
-    })
+    _assert_exact_fields(
+        ports.RetryPolicy,
+        {
+            "max_retries",
+            "backoff_ms",
+            "backoff_multiplier",
+            "retry_on",
+        },
+    )
+    _assert_exact_fields(
+        ports.TimeoutPolicy,
+        {
+            "wall_clock_timeout_ms",
+            "per_tool_timeout_ms",
+            "idle_timeout_ms",
+            "hitl_approval_timeout_ms",
+        },
+    )
     # retry_on 기본값 = transient failure_class만 (결정적 실패 제외 → 버그 은폐 방지) [T1-F1]
     assert ports.RetryPolicy().retry_on == ("provider_error", "timeout")
     # concurrent_input_policy는 typed double-texting 정책 [T11-F7]
@@ -385,86 +506,105 @@ def test_tool_decision_kind_matches_spec_exactly():
 
 
 def test_policy_snapshot_matches_phase_1_static_registry_contract():
-    _assert_exact_fields(ports.PolicySnapshot, {
-        "tenant_id",
-        "snapshot_hash",
-        "policy_version",
-        "tool_registry_version",
-        "model_policy_version",
-        "tool_policy_version",
-        "budget_policy_version",
-        "approval_policy_version",
-        "allowed_tools",
-        "allowed_models",
-        "approval_thresholds",
-        "autonomy_limits",
-        "budget_caps",
-        "trace_retention_policy",
-        "data_classification_policy_ref",
-        "redaction_policy_ref",
-        "trace_policy_ref",
-        "provider_allowlist",
-    })
+    _assert_exact_fields(
+        ports.PolicySnapshot,
+        {
+            "tenant_id",
+            "snapshot_hash",
+            "policy_version",
+            "tool_registry_version",
+            "model_policy_version",
+            "tool_policy_version",
+            "budget_policy_version",
+            "approval_policy_version",
+            "allowed_tools",
+            "allowed_models",
+            "approval_thresholds",
+            "autonomy_limits",
+            "budget_caps",
+            "trace_retention_policy",
+            "data_classification_policy_ref",
+            "redaction_policy_ref",
+            "trace_policy_ref",
+            "provider_allowlist",
+            "embedding_provider",
+            "embedding_model",
+        },
+    )
 
 
 def test_async_jobs_and_privacy_decision_are_typed_contracts():
-    _assert_exact_fields(ports.SideEffectJob, {
-        "job_id",
-        "identity",
-        "proposer_actor_id",
-        "approver_actor_id",
-        "tool_call_id",
-        "approval_request_id",
-        "action_risk_tier",
-        "policy_version",
-        "policy_snapshot_ref",
-        "idempotency_key",
-        "payload_ref",
-        "target",
-        # PLAN_31 §8.2 / PLAN_01 P6 [T1-F2]: SAGA 역순 보상 경로 참조
-        "compensation_ref",
-    })
-    _assert_exact_fields(ports.ReviewJob, {
-        "review_run_id",
-        "parent_run_id",
-        "identity",
-        "eval_dataset_ref",
-        "trace_refs",
-        "policy_version",
-        "policy_snapshot_ref",
-        "status",
-    })
-    _assert_exact_fields(ports.PrivacyDecision, {
-        "decision_id",
-        "request_id",
-        "purpose",
-        "data_class",
-        "allowed_provider_transfer",
-        "redaction_profile",
-        "trace_policy",
-        "legal_basis",
-        "consent_refs",
-        "policy_version",
-        "reason",
-    })
+    _assert_exact_fields(
+        ports.SideEffectJob,
+        {
+            "job_id",
+            "identity",
+            "proposer_actor_id",
+            "approver_actor_id",
+            "tool_call_id",
+            "approval_request_id",
+            "action_risk_tier",
+            "policy_version",
+            "policy_snapshot_ref",
+            "idempotency_key",
+            "payload_ref",
+            "target",
+            # PLAN_31 §8.2 / PLAN_01 P6 [T1-F2]: SAGA 역순 보상 경로 참조
+            "compensation_ref",
+        },
+    )
+    _assert_exact_fields(
+        ports.ReviewJob,
+        {
+            "review_run_id",
+            "parent_run_id",
+            "identity",
+            "eval_dataset_ref",
+            "trace_refs",
+            "policy_version",
+            "policy_snapshot_ref",
+            "status",
+        },
+    )
+    _assert_exact_fields(
+        ports.PrivacyDecision,
+        {
+            "decision_id",
+            "request_id",
+            "purpose",
+            "data_class",
+            "allowed_provider_transfer",
+            "redaction_profile",
+            "trace_policy",
+            "legal_basis",
+            "consent_refs",
+            "policy_version",
+            "data_classification_row_id",
+            "data_classification_policy_ref",
+            "reason",
+        },
+    )
 
 
 def test_policy_snapshot_ref_matches_plan_27_section_4_5():
     """PLAN_31 T0-2: async/model/tool/eval carrier가 운반할 frozen freeze ref(PLAN_27 §4.5)."""
     assert is_dataclass(ports.PolicySnapshotRef)
-    _assert_exact_fields(ports.PolicySnapshotRef, {
-        "tenant_id",
-        "snapshot_hash",
-        "policy_version",
-        "tool_registry_version",
-        "model_policy_version",
-        "tool_policy_version",
-        "budget_policy_version",
-        "approval_policy_version",
-        "data_classification_policy_ref",
-        "redaction_policy_ref",
-        "trace_policy_ref",
-    })
+    _assert_exact_fields(
+        ports.PolicySnapshotRef,
+        {
+            "tenant_id",
+            "snapshot_hash",
+            "policy_version",
+            "tool_registry_version",
+            "model_policy_version",
+            "tool_policy_version",
+            "budget_policy_version",
+            "approval_policy_version",
+            "data_classification_policy_ref",
+            "redaction_policy_ref",
+            "trace_policy_ref",
+        },
+    )
 
 
 def test_async_carriers_freeze_policy_snapshot_ref():
@@ -493,9 +633,7 @@ def test_port_aliases_are_real_types():
         ports.ApprovalGate.stage, localns={"PendingWrite": PendingWrite}
     )
     assert stage_hints["pw"] is PendingWrite
-    approve_hints = typing.get_type_hints(
-        ports.ApprovalGate.approve, localns={"Actor": Actor}
-    )
+    approve_hints = typing.get_type_hints(ports.ApprovalGate.approve, localns={"Actor": Actor})
     assert approve_hints["approver"] is Actor
 
 
@@ -504,24 +642,27 @@ def test_subagent_lifecycle_contracts_match_plan_27_task_7():
     assert is_dataclass(ports.SubagentRuntimeManifest)
     assert is_dataclass(ports.BudgetLedger)
     assert is_dataclass(ports.FailureEnvelope)
-    _assert_exact_fields(ports.SubagentRuntimeManifest, {
-        "subagent_id",
-        "parent_run_id",
-        "parent_step_id",
-        "identity",
-        "allowed_tools",
-        "max_action_risk_tier",
-        "vfs_root",
-        "memory_write_policy",
-        "compaction_redaction_profile",
-        "budget_slice_ref",
-        # PLAN_31 §8.1 채택 — PLAN_27 Task 7 T3/T4 proposed extension
-        "description",
-        "input_schema_ref",
-        "output_schema_ref",
-        "execution_mode",
-        "retention_policy",
-    })
+    _assert_exact_fields(
+        ports.SubagentRuntimeManifest,
+        {
+            "subagent_id",
+            "parent_run_id",
+            "parent_step_id",
+            "identity",
+            "allowed_tools",
+            "max_action_risk_tier",
+            "vfs_root",
+            "memory_write_policy",
+            "compaction_redaction_profile",
+            "budget_slice_ref",
+            # PLAN_31 §8.1 채택 — PLAN_27 Task 7 T3/T4 proposed extension
+            "description",
+            "input_schema_ref",
+            "output_schema_ref",
+            "execution_mode",
+            "retention_policy",
+        },
+    )
     # PLAN_31 T3-F3: execution_mode는 inline(현재)·async(Phase 2 후보) typed
     assert set(get_args(get_type_hints(ports.SubagentRuntimeManifest)["execution_mode"])) == {
         "inline",
@@ -533,24 +674,30 @@ def test_subagent_lifecycle_contracts_match_plan_27_task_7():
         "archive_30d",
         "archive_policy_ref",
     }
-    _assert_exact_fields(ports.BudgetLedger, {
-        "run_id",
-        "max_turns",
-        "step_budget",
-        "token_budget",
-        "wall_clock_deadline",
-        "per_tool_timeout_ms",
-    })
+    _assert_exact_fields(
+        ports.BudgetLedger,
+        {
+            "run_id",
+            "max_turns",
+            "step_budget",
+            "token_budget",
+            "wall_clock_deadline",
+            "per_tool_timeout_ms",
+        },
+    )
     # PLAN_38 domain-3: BudgetLedger는 frozen(불변) — 동시 subagent lost-update 차단.
     assert ports.BudgetLedger.__dataclass_params__.frozen is True
-    _assert_exact_fields(ports.FailureEnvelope, {
-        "failure_class",
-        "retryable",
-        "retry_count",
-        "degraded_mode",
-        "child_run_id",
-        "termination_candidate",
-    })
+    _assert_exact_fields(
+        ports.FailureEnvelope,
+        {
+            "failure_class",
+            "retryable",
+            "retry_count",
+            "degraded_mode",
+            "child_run_id",
+            "termination_candidate",
+        },
+    )
     assert set(get_args(get_type_hints(ports.SubagentRuntimeManifest)["memory_write_policy"])) == {
         "never",
         "propose_only",
@@ -571,43 +718,46 @@ def test_observability_envelope_matches_plan_29_section_5():
     canonical 출처 PLAN_29 §5 코드블록(35필드). proposed policy_event_ref는 제외(미확정).
     """
     assert is_dataclass(ports.ObservabilityEnvelope)
-    _assert_exact_fields(ports.ObservabilityEnvelope, {
-        "trace_id",
-        "span_id",
-        "parent_span_id",
-        "traceparent",
-        "run_id",
-        "session_id",
-        "tenant_id",
-        "store_id",
-        "actor_id",
-        "actor_role",
-        "capability",
-        "event_seq",
-        "event_name",
-        "span_kind",
-        "started_at",
-        "ended_at",
-        "service_name",
-        "service_version",
-        "deployment_env",
-        "graph_version",
-        "prompt_version",
-        "agent_version",
-        "model_name",
-        "tool_registry_version",
-        "model_policy_version",
-        "policy_snapshot_hash",
-        "data_class",
-        "redaction_profile",
-        "redaction_policy_ref",
-        "trace_policy_ref",
-        "retention_class",
-        "payload_ref",
-        "payload_ref_acl",
-        "cost_ref",
-        "eval_ref",
-    })
+    _assert_exact_fields(
+        ports.ObservabilityEnvelope,
+        {
+            "trace_id",
+            "span_id",
+            "parent_span_id",
+            "traceparent",
+            "run_id",
+            "session_id",
+            "tenant_id",
+            "store_id",
+            "actor_id",
+            "actor_role",
+            "capability",
+            "event_seq",
+            "event_name",
+            "span_kind",
+            "started_at",
+            "ended_at",
+            "service_name",
+            "service_version",
+            "deployment_env",
+            "graph_version",
+            "prompt_version",
+            "agent_version",
+            "model_name",
+            "tool_registry_version",
+            "model_policy_version",
+            "policy_snapshot_hash",
+            "data_class",
+            "redaction_profile",
+            "redaction_policy_ref",
+            "trace_policy_ref",
+            "retention_class",
+            "payload_ref",
+            "payload_ref_acl",
+            "cost_ref",
+            "eval_ref",
+        },
+    )
     # proposed(미확정) 필드는 포함되지 않아야 한다 (PLAN_29 §5 / PLAN_31 T9-F7)
     assert "policy_event_ref" not in _field_names(ports.ObservabilityEnvelope)
 
@@ -628,38 +778,56 @@ def test_eval_contracts_match_plan_11_section_8():
     ):
         assert is_dataclass(getattr(ports, name)), f"eval contract not a dataclass: {name}"
 
-    _assert_exact_fields(ports.EvaluatorVersion, {
-        "version_id",
-        "rubric_ref",
-        "judge_type",
-    })
-    _assert_exact_fields(ports.HoldoutDatasetRef, {
-        "sha_ref",
-        "capability",
-        "tenant_scope",
-    })
-    _assert_exact_fields(ports.JudgeCalibrationReport, {
-        "calibration_set_ref",
-        "judge_disagreement_threshold",
-        "annotation_queue_routing",
-    })
-    _assert_exact_fields(ports.EvalBacktestRun, {
-        "run_id",
-        "baseline_window",
-        "evaluator_version",
-    })
-    _assert_exact_fields(ports.PromotionProposal, {
-        "identity",
-        "policy_snapshot_ref",
-        "proposed_tier",
-    })
-    _assert_exact_fields(ports.EvalRubricRegistry, {
-        "capability",
-        "evaluator_version_ref",
-        "holdout_dataset_ref",
-        "judge_calibration_ref",
-        "promotion_proposal_schema_ref",
-    })
+    _assert_exact_fields(
+        ports.EvaluatorVersion,
+        {
+            "version_id",
+            "rubric_ref",
+            "judge_type",
+        },
+    )
+    _assert_exact_fields(
+        ports.HoldoutDatasetRef,
+        {
+            "sha_ref",
+            "capability",
+            "tenant_scope",
+        },
+    )
+    _assert_exact_fields(
+        ports.JudgeCalibrationReport,
+        {
+            "calibration_set_ref",
+            "judge_disagreement_threshold",
+            "annotation_queue_routing",
+        },
+    )
+    _assert_exact_fields(
+        ports.EvalBacktestRun,
+        {
+            "run_id",
+            "baseline_window",
+            "evaluator_version",
+        },
+    )
+    _assert_exact_fields(
+        ports.PromotionProposal,
+        {
+            "identity",
+            "policy_snapshot_ref",
+            "proposed_tier",
+        },
+    )
+    _assert_exact_fields(
+        ports.EvalRubricRegistry,
+        {
+            "capability",
+            "evaluator_version_ref",
+            "holdout_dataset_ref",
+            "judge_calibration_ref",
+            "promotion_proposal_schema_ref",
+        },
+    )
     # PromotionProposal은 원 run replay용 RuntimeIdentity·PolicySnapshotRef carry (PLAN_11 §136)
     assert get_type_hints(ports.PromotionProposal)["identity"] is ports.RuntimeIdentity
     assert get_type_hints(ports.PromotionProposal)["policy_snapshot_ref"] is ports.PolicySnapshotRef
@@ -673,28 +841,34 @@ def test_run_transition_matches_plan_27_task_0():
     terminal immutable, worker-owned transition은 lease_owner 보유.
     """
     assert is_dataclass(ports.RunTransition)
-    _assert_exact_fields(ports.RunTransition, {
-        "run_id",
-        "expected_version",
-        "expected_status",
-        "next_status",
-        "lease_owner",
-        "event_id",
-        "transition_reason",
-        "termination_reason",
-        "failure_class",
-        "checkpoint_ref",
-    })
+    _assert_exact_fields(
+        ports.RunTransition,
+        {
+            "run_id",
+            "expected_version",
+            "expected_status",
+            "next_status",
+            "lease_owner",
+            "event_id",
+            "transition_reason",
+            "termination_reason",
+            "failure_class",
+            "checkpoint_ref",
+        },
+    )
 
 
 def test_token_budget_soft_cap_field():
     """PLAN_31 §8.2 [T9-F2]: soft/hard cap 분리 — warning_threshold_pct(soft-cap alerting)."""
-    _assert_exact_fields(ports.TokenBudget, {
-        "max_input_tokens",
-        "max_output_tokens",
-        "max_cost_krw",
-        "warning_threshold_pct",
-    })
+    _assert_exact_fields(
+        ports.TokenBudget,
+        {
+            "max_input_tokens",
+            "max_output_tokens",
+            "max_cost_krw",
+            "warning_threshold_pct",
+        },
+    )
 
 
 def test_model_usage_typeddict_replaces_placeholder():
@@ -713,15 +887,71 @@ def test_model_usage_typeddict_replaces_placeholder():
     }
     # ModelResult.usage가 ModelUsage로 타이핑됨 (Any placeholder 제거)
     assert get_type_hints(ports.ModelResult)["usage"] is ports.ModelUsage
-    _assert_exact_fields(ports.EmbeddingResult, {
-        "request_id",
-        "decision",
-        "vector",
-        "usage",
-        "reason",
-    })
+    _assert_exact_fields(
+        ports.EmbeddingResult,
+        {
+            "request_id",
+            "decision",
+            "vector",
+            "usage",
+            "reason",
+        },
+    )
     assert get_type_hints(ports.EmbeddingResult)["usage"] is ports.ModelUsage
     assert hasattr(ports.ModelGatewayPort, "embed")
+
+
+def test_agent_decision_and_context_projection_contracts_are_exact_and_frozen():
+    """PLAN_39 M1.1/M1.2: model output and projected context are typed contracts."""
+    _assert_exact_fields(
+        ports.AgentDecision,
+        {"action", "tool_name", "arguments", "evidence_refs", "reason"},
+    )
+    assert ports.AgentDecision.__dataclass_params__.frozen is True
+    assert set(get_args(get_type_hints(ports.AgentDecision)["action"])) == {
+        "NO_ACTION",
+        "USE_TOOL",
+    }
+    _assert_exact_fields(
+        ports.ContextFact,
+        {
+            "fact_ref",
+            "text",
+            "citation_ref",
+            "data_class",
+            "trust_level",
+            "contains_pii",
+        },
+    )
+    _assert_exact_fields(
+        ports.AgentContextProjection,
+        {
+            "capability",
+            "summary_ref",
+            "facts",
+            "citation_refs",
+            "candidate_tools",
+            "selected_refs",
+            "dropped_refs",
+            "blocked_count",
+            "estimated_input_tokens",
+            "estimator_version",
+            "soft_memory_refs",
+            "soft_memory_context",
+        },
+    )
+    assert ports.AgentContextProjection.__dataclass_params__.frozen is True
+    assert "output_schema_ref" in _field_names(ports.ModelRequest)
+    assert "structured_output" in _field_names(ports.ModelResult)
+    assert get_type_hints(ports.ModelResult)["structured_output"] == (ports.AgentDecision | None)
+
+
+def test_model_budget_ledger_contract_is_atomic_reserve_then_settle():
+    _assert_exact_fields(ports.ModelBudgetReservation, {"allowed", "reason"})
+    assert ports.ModelBudgetReservation.__dataclass_params__.frozen is True
+    assert hasattr(ports.ModelBudgetLedger, "reserve")
+    assert hasattr(ports.ModelBudgetLedger, "settle")
+    assert "estimator_version" in inspect.signature(ports.ModelBudgetLedger.reserve).parameters
 
 
 def test_edd_loop_synthesis_contracts_match_plan_33():
@@ -740,29 +970,35 @@ def test_edd_loop_synthesis_contracts_match_plan_33():
 
     # LLM-Judge = 카테고리별 go/no_go(bool) + 사유 누적 (rubric 점수 아님)
     assert is_dataclass(ports.JudgeVerdict)
-    _assert_exact_fields(ports.JudgeVerdict, {
-        "verdict",
-        "category",
-        "reason",
-        "evaluator_version",
-        "run_id",
-        "trace_id",
-    })
+    _assert_exact_fields(
+        ports.JudgeVerdict,
+        {
+            "verdict",
+            "category",
+            "reason",
+            "evaluator_version",
+            "run_id",
+            "trace_id",
+        },
+    )
     assert set(get_args(get_type_hints(ports.JudgeVerdict)["verdict"])) == {"go", "no_go"}
 
     # 실패→golden dataset 환류 (3단계 게이트: traces are not automatically datasets)
     assert is_dataclass(ports.FeedbackFlywheelEntry)
-    _assert_exact_fields(ports.FeedbackFlywheelEntry, {
-        "source_run_id",
-        "target_dataset_ref",
-        "inputs_ref",
-        "outputs_ref",
-        "correction_ref",
-        "sme_approved",
-        "redaction_applied",
-        "assertion_eval_passed",
-        "promotion_status",
-    })
+    _assert_exact_fields(
+        ports.FeedbackFlywheelEntry,
+        {
+            "source_run_id",
+            "target_dataset_ref",
+            "inputs_ref",
+            "outputs_ref",
+            "correction_ref",
+            "sme_approved",
+            "redaction_applied",
+            "assertion_eval_passed",
+            "promotion_status",
+        },
+    )
     assert set(get_args(get_type_hints(ports.FeedbackFlywheelEntry)["promotion_status"])) == {
         "candidate",
         "promoted",
@@ -778,40 +1014,52 @@ def test_edd_loop_synthesis_contracts_match_plan_33():
         "L2_release",
         "L3_production",
     }
-    _assert_exact_fields(ports.EvalLayerSpec, {
-        "level",
-        "gate_type",
-        "enforcement",
-        "blocking",
-        "judge_categories",
-    })
-    _assert_exact_fields(ports.EvaluationContract, {
-        "capability",
-        "rubric_registry_ref",
-        "layers",
-        "holdout_dataset_ref",
-    })
+    _assert_exact_fields(
+        ports.EvalLayerSpec,
+        {
+            "level",
+            "gate_type",
+            "enforcement",
+            "blocking",
+            "judge_categories",
+        },
+    )
+    _assert_exact_fields(
+        ports.EvaluationContract,
+        {
+            "capability",
+            "rubric_registry_ref",
+            "layers",
+            "holdout_dataset_ref",
+        },
+    )
 
     # Automations(스케줄/이벤트/goal) + 트리아지 인박스
     assert {k.value for k in ports.TriggerKind} == {"schedule", "event", "goal"}
     assert is_dataclass(ports.TriggerSpec)
     assert is_dataclass(ports.Automation)
-    _assert_exact_fields(ports.TriggerSpec, {
-        "trigger_id",
-        "kind",
-        "capability",
-        "cron_expr",
-        "event_name",
-        "goal_ref",
-        "policy_snapshot_ref",
-    })
-    _assert_exact_fields(ports.Automation, {
-        "automation_id",
-        "identity",
-        "trigger",
-        "max_action_risk_tier",
-        "enabled",
-    })
+    _assert_exact_fields(
+        ports.TriggerSpec,
+        {
+            "trigger_id",
+            "kind",
+            "capability",
+            "cron_expr",
+            "event_name",
+            "goal_ref",
+            "policy_snapshot_ref",
+        },
+    )
+    _assert_exact_fields(
+        ports.Automation,
+        {
+            "automation_id",
+            "identity",
+            "trigger",
+            "max_action_risk_tier",
+            "enabled",
+        },
+    )
     # TriggerSpec는 발동 시 frozen policy carry (replay 일관, PLAN_27 §4.5 패턴)
     assert get_type_hints(ports.TriggerSpec)["policy_snapshot_ref"] is ports.PolicySnapshotRef
     # AutomationInbox는 runtime_checkable Protocol (트리아지 인박스, 자동제출금지)

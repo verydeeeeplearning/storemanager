@@ -2,13 +2,18 @@
 
 State Plane PG. DB 미가용 시 skip(STOREOS_REQUIRE_PG=1이면 fail).
 """
+
 import uuid
 
 import pytest
 from src.application.run_context import RunContextResolver
+from src.domain.services.async_handoff import VersionUnavailable
+from src.infrastructure.kernel.run_queue import PostgresRunQueue
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
+
+from test.builders import make_identity
 
 pytestmark = [pytest.mark.integration]
 
@@ -18,9 +23,19 @@ def test_resolve_builds_runcontext_with_real_budget_and_policy(seed_tenants, app
     scope = GucTenantScope(tenant)
     store = PostgresRunStateStore(app_conn_factory)
     run_id = str(uuid.uuid4())
-    store.create(run_id, scope, capability="mon03")
+    provider = StaticPolicyProvider()
+    seed_identity = make_identity(
+        tenant_id=tenant,
+        run_id=run_id,
+        model_name="gpt-4o-mini",
+        policy_version="static-v1",
+        tool_registry_version="static-v1",
+        model_policy_version="static-v1",
+    )
+    pinned = provider.snapshot_for(seed_identity)
+    store.create(seed_identity, pinned, scope, capability="mon03")
 
-    resolver = RunContextResolver(run_store=store, policy_provider=StaticPolicyProvider())
+    resolver = RunContextResolver(run_store=store)
     ctx = resolver.resolve(run_id, scope)
 
     assert ctx.capability == "mon03"
@@ -29,3 +44,71 @@ def test_resolve_builds_runcontext_with_real_budget_and_policy(seed_tenants, app
     assert ctx.control.token_budget.max_input_tokens > 0  # default 0 아님
     assert ctx.control.max_turns > 0
     assert ctx.identity.tenant_id == scope.tenant_id
+    assert ctx.identity == seed_identity
+    assert ctx.policy == pinned
+
+
+def test_legacy_nonterminal_run_is_version_unavailable(seed_tenants, app_conn_factory, pg_admin):
+    tenant = seed_tenants["tenant_a"]
+    scope = GucTenantScope(tenant)
+    run_id = str(uuid.uuid4())
+    pg_admin.execute(
+        "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
+        "VALUES (%s, %s, 0, 'created', 'mon03')",
+        (run_id, tenant),
+    )
+
+    resolver = RunContextResolver(run_store=PostgresRunStateStore(app_conn_factory))
+    with pytest.raises(VersionUnavailable) as exc:
+        resolver.resolve(run_id, scope)
+
+    assert exc.value.failure_class == "version_unavailable"
+
+
+def test_resolver_binds_claim_version_and_rejects_stale_worker(
+    seed_tenants, app_conn_factory, pg_admin
+):
+    tenant = seed_tenants["tenant_a"]
+    scope = GucTenantScope(tenant)
+    store = PostgresRunStateStore(app_conn_factory)
+    run_id = str(uuid.uuid4())
+    identity = make_identity(
+        tenant_id=tenant,
+        run_id=run_id,
+        model_name="gpt-4o-mini",
+        policy_version="static-v1",
+        tool_registry_version="static-v1",
+        model_policy_version="static-v1",
+    )
+    store.create(identity, StaticPolicyProvider().snapshot_for(identity), scope, capability="mon03")
+    queue = PostgresRunQueue(app_conn_factory)
+    [first] = queue.claim_due("worker-a", scope)
+    resolver = RunContextResolver(run_store=store)
+
+    ctx = resolver.resolve(
+        run_id,
+        scope,
+        lease_owner=first.lease_owner,
+        run_version=first.run_version,
+        model_call_id="graph:decide:1",
+    )
+    assert (ctx.lease_owner, ctx.run_version, ctx.model_call_id) == (
+        "worker-a",
+        first.run_version,
+        "graph:decide:1",
+    )
+
+    pg_admin.execute(
+        "UPDATE graph_runs SET lease_expires_at=now() - interval '1 second' WHERE run_id=%s",
+        (run_id,),
+    )
+    [second] = queue.claim_due("worker-b", scope)
+    assert second.run_version > first.run_version
+    with pytest.raises(VersionUnavailable, match="stale run claim"):
+        resolver.resolve(
+            run_id,
+            scope,
+            lease_owner=first.lease_owner,
+            run_version=first.run_version,
+            model_call_id="graph:decide:1",
+        )

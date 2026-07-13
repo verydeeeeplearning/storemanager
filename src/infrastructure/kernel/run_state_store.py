@@ -7,14 +7,21 @@ HITL resume nonce는 graph_resumes UNIQUE로 정확히 한 번만 소비한다.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import asdict
 from typing import Any
-from uuid import NAMESPACE_URL, uuid5
 
 from psycopg import Connection
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
-from src.domain.interfaces.ports import RuntimeControlKnobs, RuntimeIdentity, RuntimeState
+from src.domain.interfaces.ports import (
+    PolicySnapshot,
+    RuntimeControlKnobs,
+    RuntimeIdentity,
+    RuntimeState,
+)
+from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus, run_transition
 
 ConnFactory = Callable[[], Connection]
@@ -28,44 +35,178 @@ class ResumeAlreadyConsumed(Exception):
     """동일 approval_request_id/resume_nonce 재소비 시도 (멱등 위반)."""
 
 
-def _stub_identity(tenant_id: str, run_id: str, store_id: str | None) -> RuntimeIdentity:
-    """Scheduler-origin run identity until user-origin identity persistence is wired."""
-    return RuntimeIdentity(
-        tenant_id=tenant_id,
-        store_id=store_id,
-        actor_id=str(uuid5(NAMESPACE_URL, f"storeos:platform-service-account:{tenant_id}")),
-        actor_role="agent",
-        session_id="",
-        thread_id="",
-        run_id=run_id,
-        trace_id="",
-        event_id="",
-        idempotency_key="",
-        graph_version="",
-        prompt_version="",
-        agent_version="",
-        model_name=None,
-        tool_registry_version="",
-        model_policy_version="",
-        policy_version="",
-        okf_commit_sha="",
-        ruleset_version="",
-        auth_type="platform_service_account",
-        caller_actor_id=None,
-    )
+_SNAPSHOT_SCHEMA_VERSION = 1
+_REQUIRED_IDENTITY_VERSIONS = (
+    "graph_version",
+    "prompt_version",
+    "agent_version",
+    "tool_registry_version",
+    "model_policy_version",
+    "policy_version",
+    "okf_commit_sha",
+    "ruleset_version",
+)
+_REQUIRED_IDENTITY_TEXT_FIELDS = (
+    "tenant_id",
+    "actor_id",
+    "actor_role",
+    "session_id",
+    "thread_id",
+    "run_id",
+    "trace_id",
+    "event_id",
+    "idempotency_key",
+    *_REQUIRED_IDENTITY_VERSIONS,
+)
+_REQUIRED_POLICY_TEXT_FIELDS = (
+    "tenant_id",
+    "snapshot_hash",
+    "policy_version",
+    "tool_registry_version",
+    "model_policy_version",
+    "tool_policy_version",
+    "budget_policy_version",
+    "approval_policy_version",
+    "data_classification_policy_ref",
+    "redaction_policy_ref",
+    "trace_policy_ref",
+)
+_POLICY_MAPPING_FIELDS = (
+    "allowed_tools",
+    "approval_thresholds",
+    "autonomy_limits",
+    "budget_caps",
+    "trace_retention_policy",
+)
+
+
+def _validate_nonempty_text_fields(value: Any, names: tuple[str, ...], label: str) -> None:
+    invalid = [
+        name
+        for name in names
+        if not isinstance(getattr(value, name, None), str) or not getattr(value, name)
+    ]
+    if invalid:
+        raise ValueError(f"{label} fields must be non-empty strings: {', '.join(invalid)}")
+
+
+def _validate_string_mapping(name: str, value: Any) -> None:
+    if not isinstance(value, Mapping) or any(
+        not isinstance(key, str) or not key or not isinstance(item, str) or not item
+        for key, item in value.items()
+    ):
+        raise ValueError(f"policy.{name} must map non-empty strings to non-empty strings")
+
+
+def _validate_nonnegative_int_mapping(name: str, value: Any) -> None:
+    if not isinstance(value, Mapping) or any(
+        not isinstance(key, str)
+        or not key
+        or isinstance(item, bool)
+        or not isinstance(item, int)
+        or item < 0
+        for key, item in value.items()
+    ):
+        raise ValueError(f"policy.{name} must map strings to non-negative integers")
+
+
+def _validate_snapshot_bundle(
+    identity: RuntimeIdentity,
+    policy: PolicySnapshot,
+    *,
+    tenant_id: str,
+    run_id: str,
+    store_id: str | None,
+) -> None:
+    """Validate the frozen bundle before persistence or after strict decoding."""
+    _validate_nonempty_text_fields(identity, _REQUIRED_IDENTITY_TEXT_FIELDS, "runtime identity")
+    _validate_nonempty_text_fields(policy, _REQUIRED_POLICY_TEXT_FIELDS, "policy")
+    if identity.auth_type not in {"on_behalf_of", "platform_service_account"}:
+        raise ValueError("identity.auth_type is invalid")
+    if identity.tenant_id != tenant_id or policy.tenant_id != tenant_id:
+        raise ValueError("identity/policy tenant_id must match the scoped graph_runs row")
+    if identity.run_id != run_id:
+        raise ValueError("identity.run_id must match graph_runs.run_id")
+    if identity.store_id != store_id:
+        raise ValueError("identity.store_id must match graph_runs.store_id")
+    if not isinstance(identity.model_name, str) or not identity.model_name:
+        raise ValueError("identity.model_name must be selected at run creation")
+    for name in ("policy_version", "tool_registry_version", "model_policy_version"):
+        if getattr(identity, name) != getattr(policy, name):
+            raise ValueError(f"identity.{name} must match policy.{name}")
+    if identity.model_name not in policy.allowed_models:
+        raise ValueError("identity.model_name must be in policy.allowed_models")
+    for name in ("allowed_models", "provider_allowlist"):
+        values = getattr(policy, name)
+        if not isinstance(values, tuple) or any(
+            not isinstance(item, str) or not item for item in values
+        ):
+            raise ValueError(f"policy.{name} must contain non-empty strings")
+    embedding_route = (policy.embedding_provider, policy.embedding_model)
+    if (embedding_route[0] is None) != (embedding_route[1] is None):
+        raise ValueError("policy embedding provider and model must be pinned together")
+    if embedding_route[0] is not None and (
+        not embedding_route[0]
+        or not embedding_route[1]
+        or embedding_route[0] not in policy.provider_allowlist
+    ):
+        raise ValueError("policy embedding route is not in the provider allowlist")
+    for name in ("allowed_tools", "approval_thresholds", "trace_retention_policy"):
+        _validate_string_mapping(name, getattr(policy, name))
+    for name in ("autonomy_limits", "budget_caps"):
+        _validate_nonnegative_int_mapping(name, getattr(policy, name))
+
+
+def _decode_identity(raw: Any) -> RuntimeIdentity:
+    if not isinstance(raw, dict):
+        raise ValueError("runtime_identity must be a JSON object")
+    return RuntimeIdentity(**raw)
+
+
+def _decode_policy(raw: Any) -> PolicySnapshot:
+    if not isinstance(raw, dict):
+        raise ValueError("policy_snapshot must be a JSON object")
+    values = dict(raw)
+    for name in ("allowed_models", "provider_allowlist"):
+        value = values.get(name)
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise ValueError(f"policy_snapshot.{name} must be a JSON string array")
+        values[name] = tuple(value)
+    for name in _POLICY_MAPPING_FIELDS:
+        value = values.get(name)
+        if not isinstance(value, dict):
+            raise ValueError(f"policy_snapshot.{name} must be a JSON object")
+        values[name] = dict(value)
+    return PolicySnapshot(**values)
 
 
 def _to_state(row: dict[str, Any]) -> RuntimeState:
+    run_id = str(row["run_id"])
+    tenant_id = str(row["tenant_id"])
+    store_id = str(row["store_id"]) if row.get("store_id") is not None else None
+    try:
+        if row.get("snapshot_schema_version") != _SNAPSHOT_SCHEMA_VERSION:
+            raise ValueError("runtime snapshot schema is missing or unsupported")
+        identity = _decode_identity(row.get("runtime_identity"))
+        policy = _decode_policy(row.get("policy_snapshot"))
+        _validate_snapshot_bundle(
+            identity,
+            policy,
+            tenant_id=tenant_id,
+            run_id=run_id,
+            store_id=store_id,
+        )
+    except (TypeError, ValueError) as exc:
+        raise VersionUnavailable(
+            f"run {run_id} has no usable frozen version bundle: {exc}"
+        ) from exc
     return RuntimeState(
-        run_id=str(row["run_id"]),
+        run_id=run_id,
         run_version=row["run_version"],
         status=row["status"],
-        identity=_stub_identity(
-            str(row["tenant_id"]),
-            str(row["run_id"]),
-            str(row["store_id"]) if row.get("store_id") is not None else None,
-        ),
+        identity=identity,
         control=RuntimeControlKnobs(),
+        policy=policy,
         termination_reason=None,
         capability=row.get("capability") or "",  # NULL/미존재 → '' (F-D-2)
     )
@@ -79,29 +220,53 @@ class PostgresRunStateStore:
 
     def create(
         self,
-        run_id: str,
+        identity: RuntimeIdentity,
+        policy: PolicySnapshot,
         scope: Any,
         status: RunStatus = RunStatus.CREATED,
         *,
         capability: str | None = None,
-        store_id: str | None = None,
     ) -> RuntimeState:
+        run_id = identity.run_id
+        store_id = identity.store_id
+        _validate_snapshot_bundle(
+            identity,
+            policy,
+            tenant_id=str(scope.tenant_id),
+            run_id=run_id,
+            store_id=store_id,
+        )
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "INSERT INTO graph_runs(run_id, tenant_id, store_id, run_version, "
-                    "status, capability) "
-                    "VALUES (%s, %s, %s, 0, %s, %s) "
+                    "status, capability, runtime_identity, policy_snapshot, "
+                    "snapshot_schema_version) "
+                    "VALUES (%s, %s, %s, 0, %s, %s, %s, %s, %s) "
                     "ON CONFLICT (run_id) DO UPDATE SET "
                     "updated_at = graph_runs.updated_at "
                     "WHERE graph_runs.tenant_id = EXCLUDED.tenant_id "
                     "AND graph_runs.store_id IS NOT DISTINCT FROM EXCLUDED.store_id "
+                    "AND graph_runs.capability IS NOT DISTINCT FROM EXCLUDED.capability "
+                    "AND graph_runs.runtime_identity = EXCLUDED.runtime_identity "
+                    "AND graph_runs.policy_snapshot = EXCLUDED.policy_snapshot "
+                    "AND graph_runs.snapshot_schema_version = EXCLUDED.snapshot_schema_version "
                     "RETURNING *",
-                    (run_id, scope.tenant_id, store_id, status.value, capability),
+                    (
+                        run_id,
+                        scope.tenant_id,
+                        store_id,
+                        status.value,
+                        capability,
+                        Jsonb(asdict(identity)),
+                        Jsonb(asdict(policy)),
+                        _SNAPSHOT_SCHEMA_VERSION,
+                    ),
                 )
                 row = cur.fetchone()
-                assert row is not None
+                if row is None:
+                    raise ValueError(f"run {run_id} already exists with a different snapshot")
                 return _to_state(row)
 
     def load(self, run_id: str, scope: Any) -> RuntimeState:

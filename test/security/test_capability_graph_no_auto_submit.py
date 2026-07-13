@@ -3,6 +3,7 @@
 PLAN_38 F-D-3 INV-5/INV-3. write capability는 gate에서 정지(executor 0)하고, 거부는 act 0으로
 terminal화한다. 권한·게이트는 프롬프트가 아니라 그래프 구조(코드)로 강제한다.
 """
+
 import pytest
 from src.application.capability_tick import CapabilityTickService
 from src.domain.interfaces.ports import Observation
@@ -14,17 +15,18 @@ from test.fakes import FakeModelGateway, FakeSensor, FakeTenantScope
 
 pytestmark = [pytest.mark.security]
 
-_WRITE = {"tool_name": "propose_x", "category": "propose", "tier": "R2"}
+_WRITE = {"source": "state:proposal_inputs", "row_count": "1"}
 
 
 class _Resolver:
-    def resolve(self, run_id, scope):
+    def resolve(self, run_id, scope, **claim):
         return make_run_context(
             allowed_tools={"propose_x": "R2"},
             run_id=run_id,
             actor_id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
             actor_role="agent",
             auth_type="platform_service_account",
+            **claim,
         )
 
 
@@ -40,7 +42,7 @@ def _build():
         scope_factory=FakeTenantScope,
         approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
         nonce_consumer=lambda run_id, approval_request_id, scope: True,
-        executor_factory=lambda r, s, i: (lambda: calls.append(r) or f"ref:{r}"),
+        executor_factory=lambda r, s, i: lambda: calls.append(r) or f"ref:{r}",
     )
     return GraphRunDriver(graph, initial_state={"steps": []}, seed_identity=True), calls
 

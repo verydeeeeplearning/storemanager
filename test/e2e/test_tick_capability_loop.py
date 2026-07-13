@@ -10,14 +10,16 @@ degraded provider라 토큰 실측이 아니라 "게이트·budget·모델콜이
 DB 미가용 시 graceful skip.
 """
 
+import json
 import os
 import uuid
+from dataclasses import replace
 
 import pytest
 from src.application.capability_tick import CapabilityTickService
 from src.application.run_context import RunContextResolver
 from src.domain.entities.core import Actor
-from src.domain.interfaces.ports import Observation
+from src.domain.interfaces.ports import Observation, ToolResult
 from src.infrastructure.kernel.approval_reader import PostgresApprovalProcessor
 from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
@@ -30,7 +32,7 @@ from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
 from src.infrastructure.runtime.graph_driver import build_capability_driver
 from src.infrastructure.runtime.tick import run_tick
 
-from test.builders import make_policy
+from test.builders import make_identity, make_model_usage, make_policy
 from test.conftest import DB_TENANT_A
 from test.fakes import FakeSensor
 
@@ -49,6 +51,13 @@ _BUDGET = {
     "max_repeated_tool_calls": 4,
 }
 _FALLBACK = FakeSensor(Observation(capability="", summary_ref="noop", signals={}))
+
+
+class _Execution:
+    supported_tools = ("check_manual_submission",)
+
+    def execute(self, call, scope, *, context=None, decision=None):
+        return ToolResult(call.tool_call_id, True, payload_ref="state:manual_checks:test")
 
 
 class _Provider:
@@ -72,35 +81,63 @@ def _seed(pg_admin):
     pg_admin.execute("INSERT INTO tenants(id, name) VALUES (%s, 'A')", (DB_TENANT_A,))
 
 
-def _seed_run(pg_admin, capability: str) -> str:
+def _seed_run(conn_factory, scope, capability: str, provider) -> str:
     run_id = str(uuid.uuid4())
-    pg_admin.execute(
-        "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
-        "VALUES (%s, %s, 0, 'created', %s)",
-        (run_id, DB_TENANT_A, capability),
+    draft_identity = make_identity(
+        tenant_id=scope.tenant_id,
+        run_id=run_id,
+        actor_id=str(
+            uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                f"storeos:platform-service-account:{scope.tenant_id}",
+            )
+        ),
+        auth_type="platform_service_account",
     )
+    policy = provider.snapshot_for(draft_identity)
+    identity = replace(
+        draft_identity,
+        model_name=policy.allowed_models[0],
+        policy_version=policy.policy_version,
+        tool_registry_version=policy.tool_registry_version,
+        model_policy_version=policy.model_policy_version,
+    )
+    PostgresRunStateStore(conn_factory).create(identity, policy, scope, capability=capability)
     return run_id
 
 
-def _driver(provider, conn_factory, saver, model_counter, tool_policy):
-    def provider_fn(_payload):
+def _driver(conn_factory, saver, model_counter, tool_policy):
+    def provider_fn(payload):
         model_counter["n"] += 1
-        return "out"
+        candidates = payload["input"]["candidate_tools"]
+        name = candidates[0]["name"] if candidates else "propose_x"
+        arguments = {"check_id": "test"} if name == "check_manual_submission" else {}
+        return json.dumps(
+            {
+                "action": "USE_TOOL",
+                "tool_name": name,
+                "arguments": arguments,
+                "evidence_refs": [],
+                "reason": "typed e2e decision",
+            }
+        )
 
     service = CapabilityTickService(
         sensor=_FALLBACK,
-        model_gateway=StaticModelGateway(provider=provider_fn),
+        model_gateway=StaticModelGateway(
+            provider=lambda payload: (provider_fn(payload), make_model_usage()),
+            provider_name="openai", model_name="claude",
+        ),
         tool_policy=tool_policy,
     )
-    ctx_resolver = RunContextResolver(
-        run_store=PostgresRunStateStore(conn_factory), policy_provider=provider
-    )
+    ctx_resolver = RunContextResolver(run_store=PostgresRunStateStore(conn_factory))
     return build_capability_driver(
         service=service,
         ctx_resolver=ctx_resolver,
         conn_factory=conn_factory,
         checkpointer=saver,
         sensor_resolver=CapabilitySensorRegistry().resolve,
+        tool_execution_registry=_Execution(),
     )
 
 
@@ -147,15 +184,16 @@ def _approver() -> Actor:
 
 
 def test_a_read_tick_completes_no_park(_seed, pg_admin, app_conn_factory, scope_a):
-    run_id = _seed_run(pg_admin, "exe01")  # read(check_manual_submission)
     counter = {"n": 0}
     tp = StaticToolPolicyGateway()
     provider = _Provider({"check_manual_submission": "R1"})
+    run_id = _seed_run(app_conn_factory, scope_a, "exe01", provider)
     saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     assert saver.__class__.__name__ == "PostgresSaver"
     try:
-        report = _tick(_driver(provider, app_conn_factory, saver, counter, tp), app_conn_factory,
-                       scope_a, "w-read")
+        report = _tick(
+            _driver(app_conn_factory, saver, counter, tp), app_conn_factory, scope_a, "w-read"
+        )
     finally:
         saver.conn.close()
     assert run_id in report.completed  # 완료(park 0)
@@ -166,16 +204,15 @@ def test_a_read_tick_completes_no_park(_seed, pg_admin, app_conn_factory, scope_
 
 
 def test_b_write_tick_parks_then_resume_acts_once(_seed, pg_admin, app_conn_factory, scope_a):
-    run_id = _seed_run(pg_admin, "mon03")  # propose(draft_grant_match) → 승인 게이트
     counter = {"n": 0}
     tp = StaticToolPolicyGateway()
-    provider = _Provider({"draft_grant_match": "R2"})
+    provider = _Provider({"propose_x": "R2"})
+    run_id = _seed_run(app_conn_factory, scope_a, "mon03", provider)
 
     # ── tick 1: interrupt → WAITING_APPROVAL 주차(act 0) ──
     saver1 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
-        r1 = _tick(_driver(provider, app_conn_factory, saver1, counter, tp), app_conn_factory,
-                   scope_a, "w1")
+        r1 = _tick(_driver(app_conn_factory, saver1, counter, tp), app_conn_factory, scope_a, "w1")
     finally:
         saver1.conn.close()
     assert r1.completed == ()  # 미완료(gate)
@@ -191,8 +228,7 @@ def test_b_write_tick_parks_then_resume_acts_once(_seed, pg_admin, app_conn_fact
     # ── tick 2(새 saver/conn = 프로세스 재시작): durable resume → act 1회 → 완료 ──
     saver2 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
-        r2 = _tick(_driver(provider, app_conn_factory, saver2, counter, tp), app_conn_factory,
-                   scope_a, "w2")
+        r2 = _tick(_driver(app_conn_factory, saver2, counter, tp), app_conn_factory, scope_a, "w2")
     finally:
         saver2.conn.close()
     assert run_id in r2.completed
@@ -201,14 +237,15 @@ def test_b_write_tick_parks_then_resume_acts_once(_seed, pg_admin, app_conn_fact
 
 
 def test_c_budget_exhausted_tick_no_act(_seed, pg_admin, app_conn_factory, scope_a):
-    run_id = _seed_run(pg_admin, "mon03")
     counter = {"n": 0}
     tp = StaticToolPolicyGateway()
-    provider = _Provider({"draft_grant_match": "R2"}, budget_caps={**_BUDGET, "max_turns": 1})
+    provider = _Provider({"propose_x": "R2"}, budget_caps={**_BUDGET, "max_turns": 1})
+    run_id = _seed_run(app_conn_factory, scope_a, "mon03", provider)
     saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
-        report = _tick(_driver(provider, app_conn_factory, saver, counter, tp), app_conn_factory,
-                       scope_a, "w-budget")
+        report = _tick(
+            _driver(app_conn_factory, saver, counter, tp), app_conn_factory, scope_a, "w-budget"
+        )
     finally:
         saver.conn.close()
     assert run_id in report.completed  # 종료(done)
@@ -222,13 +259,12 @@ def test_d_default_driver_runs_capability_graph_with_model_call(
 ):
     # 기본 driver 모사(레지스트리 + StaticPolicyProvider deny-all). mon03 run이 capability 그래프로
     # 모델콜을 발생시키고(no-op OODA 아님), deny-all이라 DENY→act 0으로 완료된다.
-    run_id = _seed_run(pg_admin, "mon03")
     counter = {"n": 0}
+    provider = StaticPolicyProvider(provider_allowlist=("openai",))
+    run_id = _seed_run(app_conn_factory, scope_a, "mon03", provider)
     saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
-        driver = _driver(
-            StaticPolicyProvider(), app_conn_factory, saver, counter, StaticToolPolicyGateway()
-        )
+        driver = _driver(app_conn_factory, saver, counter, StaticToolPolicyGateway())
         report = _tick(driver, app_conn_factory, scope_a, "w-default")
     finally:
         saver.conn.close()

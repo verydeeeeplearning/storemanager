@@ -38,9 +38,11 @@ def _embedding_usage(response: Any, model: str) -> ModelUsage:
     usage 부재 시 0(크래시 금지). 비용은 단가표로 산출.
     """
     usage = getattr(response, "usage", None)
-    total = int(
-        getattr(usage, "total_tokens", 0) or getattr(usage, "prompt_tokens", 0) or 0
-    )
+    if usage is None:
+        raise ValueError("embedding provider usage missing")
+    total = getattr(usage, "total_tokens", None) or getattr(usage, "prompt_tokens", None)
+    if type(total) is not int or total <= 0:
+        raise ValueError("embedding provider usage missing")
     return ModelUsage(
         input_tokens=total,
         output_tokens=0,
@@ -82,14 +84,40 @@ def make_gateway_embedder(
     policy: PolicySnapshot,
     budget: TokenBudget,
     identity: RuntimeIdentity,
+    logical_call_id: str,
+    lease_owner: str | None = None,
+    run_version: int | None = None,
     data_class: Literal["public", "internal", "confidential", "restricted"] = "internal",
     allowed_provider_transfer: bool = True,
 ) -> MeasuredEmbedder:
-    """Build an OKF embedder that can only call through ModelGatewayPort.embed."""
+    """Build an OKF embedder that can only call through ModelGatewayPort.embed.
+
+    ``logical_call_id`` comes from the durable graph node/task. Replaying the same
+    logical call therefore reuses its reservation key even after wrapper/process
+    recreation, while a later legitimate call in the same run gets a new key.
+    """
+
+    if not logical_call_id.strip():
+        raise ValueError("logical_call_id must be non-empty")
+    embedding_provider = policy.embedding_provider
+    embedding_model = policy.embedding_model
+    if not embedding_provider or not embedding_model:
+        raise ValueError("frozen embedding route is required")
+
+    call_scope = hashlib.sha256(logical_call_id.encode("utf-8")).hexdigest()[:16]
+    completed: dict[str, tuple[list[float], ModelUsage]] = {}
 
     def embed(text: str) -> tuple[list[float], ModelUsage]:
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
-        request_id = f"okfemb:{identity.run_id}:{digest}"
+        request_id = f"okfemb:{identity.run_id}:{call_scope}:{digest}"
+        if cached := completed.get(request_id):
+            return list(cached[0]), cached[1]
+        row_id = {
+            "public": "DCM-000",
+            "internal": "DCM-001",
+            "confidential": "DCM-005",
+            "restricted": "DCM-006",
+        }[data_class]
         privacy = PrivacyDecision(
             decision_id=f"pd:{request_id}",
             request_id=request_id,
@@ -101,6 +129,8 @@ def make_gateway_embedder(
             legal_basis="contract",
             consent_refs=(),
             policy_version=policy.policy_version,
+            data_classification_row_id=row_id,
+            data_classification_policy_ref=policy.data_classification_policy_ref,
         )
         request = ModelRequest(
             request_id=request_id,
@@ -114,15 +144,20 @@ def make_gateway_embedder(
             trace_policy="metrics_only",
             eval_sampling_policy="none",
             retention_class="short",
-            provider_allowlist=policy.provider_allowlist,
+            provider_allowlist=(embedding_provider,),
             model_policy_version=policy.model_policy_version,
             prompt_ref="okf:embedding:v1",
             privacy_decision=privacy,
             raw_payload={"text": text},
+            model_route="embedding",
+            lease_owner=lease_owner,
+            run_version=run_version,
         )
         result = gateway.embed(request, policy, budget)
         if result.decision == ModelDecision.BLOCK or result.vector is None:
             raise RuntimeError(f"OKF embedding blocked: {result.reason or result.decision}")
-        return list(result.vector), result.usage
+        measured = (list(result.vector), result.usage)
+        completed[request_id] = measured
+        return list(measured[0]), measured[1]
 
     return embed

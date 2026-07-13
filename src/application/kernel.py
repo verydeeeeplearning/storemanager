@@ -3,13 +3,9 @@
 Clean Architecture: 오케스트레이션 로직(노드 파이프라인·gate 분기·budget 강제·HITL
 interrupt/resume)은 application에 있고 **port에만** 의존한다. LangGraph는 설치·사용 중이며
 infra 어댑터는 `src/infrastructure/runtime/graph_driver.py`(StateGraph 구동)·`checkpointer.py`
-(PostgresSaver durable)에 있다. deepagents는 현재 미사용(PLAN_27 T6 예정).
-
-⚠️ 배선 현황(감사 F-D, docs/audits/AUDIT_langgraph_deepagents_20260627.md): 이 KernelOrchestrator/
-run_agent_loop는 아직 /tick 실경로에 **미배선**이다. 현 /tick은 graph_driver의 placeholder OODA
-그래프(정책 게이트·ModelGateway·budget 없음)를 구동한다. capability별 그래프가 이 오케스트레이터
-(또는 동등 정책 경로)를 감싸 배선하는 것이 잔여 작업이다 — 그 전까지 여기 계약은 프레임워크
-독립적으로 강제되나 production 자율 루프에서 실행되지는 않는다.
+(PostgresSaver durable)에 있다. `run_agent_loop`의 budget 계약은 active CapabilityTickService가
+사용하며, 동등 정책 경로가 `/tick`의 factual sensor→typed decision→tool gate→HITL/outbox를
+구동한다. MON-03 Deep Agent는 이 outer runtime이 승인한 durable child-job으로만 실행된다.
 
 포함:
   - `run_agent_loop`: max_turns/step_budget/token/wall-clock budget을 강제하는 턴 루프(P4 budgets).
@@ -139,7 +135,14 @@ class RunStore(Protocol):
     구조적 계약. 전이 규칙·terminal immutability는 store가 도메인 `run_transition`으로 강제한다.
     """
 
-    def create(self, run_id: str, scope: Any, status: RunStatus = ...) -> RuntimeState: ...
+    def create(
+        self,
+        identity: RuntimeIdentity,
+        policy: PolicySnapshot,
+        scope: Any,
+        *,
+        capability: str | None = None,
+    ) -> RuntimeState: ...
     def load(self, run_id: str, scope: Any) -> RuntimeState: ...
     def compare_and_set(
         self, current: RuntimeState, next_status: str, scope: Any
@@ -197,7 +200,7 @@ class KernelOrchestrator:
         executor: SideEffectExecutor | None = None,
     ) -> KernelOutcome:
         run_id = identity.run_id
-        state = self.store.create(run_id, scope, RunStatus.CREATED)
+        state = self.store.create(identity, policy, scope)
         self.store.checkpoint(run_id, "ingress", None, scope)
         state = self._advance(state, RunStatus.CONTEXT_LOADING, "context_loaded", scope)
         state = self._advance(state, RunStatus.PLANNING, "planned", scope)
@@ -207,7 +210,9 @@ class KernelOrchestrator:
         if tool_call is None:
             return self._finalize(state, run_id, scope, side_effects=())
 
-        decision = self.tool_policy.authorize(tool_call, policy)
+        prepared = self.tool_policy.prepare(tool_call, policy)
+        tool_call = prepared.call
+        decision = prepared.decision
         if decision.kind == "DENY":
             self._advance(state, RunStatus.POLICY_DENIED, "policy_denied", scope)
             return KernelOutcome(
@@ -305,9 +310,30 @@ class KernelOrchestrator:
         # EXECUTE_SYNC은 실제 executor 필수 — 없으면 위조하지 않고 fail-closed(감사 app-3).
         if executor is None:
             raise ExecutorRequired("EXECUTE_SYNC은 side-effect executor가 필수 (가짜 완료 금지)")
-        side_effect = executor()
+        try:
+            side_effect = executor()
+        except Exception as exc:
+            try:
+                self.tool_policy.record_result(
+                    tool_call,
+                    decision,
+                    ToolResult(
+                        tool_call_id=tool_call.tool_call_id,
+                        success=False,
+                        error=f"{type(exc).__name__}: {exc}"[:500],
+                    ),
+                )
+            except Exception as audit_exc:
+                exc.add_note(f"tool result audit failed: {type(audit_exc).__name__}")
+            raise
         self.tool_policy.record_result(
-            tool_call.tool_call_id, ToolResult(tool_call_id=tool_call.tool_call_id, success=True)
+            tool_call,
+            decision,
+            ToolResult(
+                tool_call_id=tool_call.tool_call_id,
+                success=True,
+                payload_ref=side_effect,
+            ),
         )
         self.store.checkpoint(run_id, "tool_result", side_effect, scope)
         return self._finalize(state, run_id, scope, side_effects=(side_effect,))

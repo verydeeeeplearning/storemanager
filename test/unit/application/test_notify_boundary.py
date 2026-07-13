@@ -8,7 +8,7 @@ from src.application.use_cases.notify_missing import notify_missing
 from src.domain.entities.shift import Availability, StaffingDemand, StaffProfile, TimeWindow
 from src.domain.interfaces.ports import ActionRiskTier
 from src.infrastructure.drivers.notify import InAppNotifyDriver
-from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
+from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
 
 from test.builders import make_identity, make_policy
 from test.fakes import FakeActor, FakeTenantScope, InMemoryStateRepository
@@ -25,11 +25,13 @@ class _Outbox:
 
 def _boundary(*, tier: ActionRiskTier, sent: list) -> tuple[PolicyBoundNotifyPort, _Outbox]:
     outbox = _Outbox()
+    tool_name = "notify_in_app" if tier is ActionRiskTier.R2 else "notify_send"
     return (
         PolicyBoundNotifyPort(
             inner=InAppNotifyDriver(deliver=lambda t, m, c: sent.append((t, m, c))),
             tool_policy=StaticToolPolicyGateway(),
-            policy=make_policy(allowed_tools={"notify_send": tier.value}),
+            tool_registry=StaticToolRegistry(),
+            policy=make_policy(tenant_id="t1", allowed_tools={tool_name: tier.value}),
             identity=make_identity(tenant_id="t1"),
             outbox=outbox,
             scope=FakeTenantScope("t1"),

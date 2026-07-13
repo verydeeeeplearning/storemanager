@@ -44,7 +44,9 @@ def test_claim_due_then_excludes_leased(_seed, pg_admin, app_conn_factory, scope
     r2 = _seed_run(pg_admin, DB_TENANT_A)
     q = PostgresRunQueue(app_conn_factory)
 
-    first = {c.run_id for c in q.claim_due("tick-a", scope_a, limit=10)}
+    claims = q.claim_due("tick-a", scope_a, limit=10)
+    assert all(c.lease_owner == "tick-a" for c in claims)
+    first = {c.run_id for c in claims}
     second = {c.run_id for c in q.claim_due("tick-b", scope_a, limit=10)}
 
     assert first == {r1, r2}  # 처음엔 둘 다 claim

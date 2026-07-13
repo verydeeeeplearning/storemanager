@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal, cast
@@ -93,9 +95,24 @@ def build_okf_vision_func(
         prompt: str, system_prompt: str | None, payload: dict[str, Any]
     ) -> ModelRequest:
         sys = (system_prompt or "") + _ISOLATION_DIRECTIVE
+        digest = hashlib.sha256(
+            json.dumps(
+                {"payload": payload, "prompt": prompt, "system_prompt": sys},
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        request_id = f"okfvis:{identity.run_id}:{digest}"
+        row_id = {
+            "public": "DCM-000",
+            "internal": "DCM-001",
+            "confidential": "DCM-005",
+            "restricted": "DCM-006",
+        }[data_class]
         privacy = PrivacyDecision(
-            decision_id=f"pd:okf:{identity.run_id}",
-            request_id=f"okfvis:{identity.run_id}",
+            decision_id=f"pd:{request_id}",
+            request_id=request_id,
             purpose="okf_ingest",
             data_class=data_class,
             allowed_provider_transfer=allowed_provider_transfer,
@@ -104,9 +121,11 @@ def build_okf_vision_func(
             legal_basis=legal_basis,
             consent_refs=consent_refs,
             policy_version=policy.policy_version,
+            data_classification_row_id=row_id,
+            data_classification_policy_ref=policy.data_classification_policy_ref,
         )
         return ModelRequest(
-            request_id=f"okfvis:{identity.run_id}",
+            request_id=request_id,
             identity=identity,
             purpose="okf_ingest",
             data_class=data_class,
@@ -118,7 +137,7 @@ def build_okf_vision_func(
             eval_sampling_policy="none",
             retention_class="short",
             provider_allowlist=allowlist,
-            model_policy_version="mp1",
+            model_policy_version=policy.model_policy_version,
             prompt_ref=prompt_ref,
             raw_payload={"prompt": prompt, "system_prompt": sys, **payload},
             privacy_decision=privacy,

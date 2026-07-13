@@ -12,9 +12,13 @@ seam(감사 F-D)을 대체할 실 경로다. Clean Arch: 포트(ports.py)와 app
 
 from __future__ import annotations
 
+import hashlib
+import json
+import uuid
 from dataclasses import dataclass
 from typing import Literal, cast, get_args
 
+from src.application.agent_context import build_agent_context_projection
 from src.application.kernel import (
     _INTERRUPT_KINDS,
     _SYNC_KINDS,
@@ -25,6 +29,9 @@ from src.application.kernel import (
 from src.domain.errors import ExecutorRequired, InvalidValue
 from src.domain.interfaces.ports import (
     ActionRiskTier,
+    AgentContextProjection,
+    AgentDecision,
+    InnerAgentPort,
     ModelDecision,
     ModelGatewayPort,
     ModelRequest,
@@ -33,12 +40,16 @@ from src.domain.interfaces.ports import (
     PrivacyDecision,
     RunContext,
     SensorPort,
+    SoftMemoryContextPort,
     TenantScope,
     TerminationReason,
     ToolCallEnvelope,
     ToolDecision,
     ToolPolicyGateway,
+    ToolRegistryPort,
+    ToolResult,
 )
+from src.domain.services.agent_decision import parse_agent_decision
 from src.domain.services.budget import evaluate_budget, model_usage_to_budget_usage
 
 _Purpose = Literal[
@@ -63,9 +74,7 @@ _ToolCategory = Literal[
 
 # 런타임 검증 집합 — Literal 멤버에서 파생(중복 명시·드리프트 방지).
 _DATA_CLASSES: frozenset[str] = frozenset(get_args(_DataClass))
-_TOOL_CATEGORIES: frozenset[str] = frozenset(get_args(_ToolCategory))
 _DATA_CLASS_RANK = {"public": 0, "internal": 1, "confidential": 2, "restricted": 3}
-_ACTION_RISK_VALUES = {tier.value for tier in ActionRiskTier}
 # 민감 등급 — provider egress 전 redact/block 대상(gateway._decide). transfer 미허용 기본.
 _SENSITIVE_CLASSES: frozenset[str] = frozenset({"confidential", "restricted"})
 
@@ -75,6 +84,7 @@ _CAPABILITY_PURPOSE: dict[str, _Purpose] = {
     "exe01": "manual_check",
     "peo01": "schedule_explain",
     "peo02": "schedule_explain",
+    "lab01": "support_reply",
 }
 
 # capability → 데이터 분류. 직원/근태/노무 PII는 confidential. **미매핑은 보수적 confidential**
@@ -86,7 +96,6 @@ _CAPABILITY_DATA_CLASS: dict[str, _DataClass] = {
     "peo02": "confidential",
     "lab01": "confidential",
 }
-
 
 @dataclass(frozen=True)
 class DecideResult:
@@ -106,6 +115,7 @@ class ActResult:
     executed: bool = False
     side_effect: str | None = None
     needs_approval: bool = False
+    queued: bool = False
     degraded: bool = False
     denied: bool = False
 
@@ -117,6 +127,9 @@ class CapabilityTickService:
     sensor: SensorPort
     model_gateway: ModelGatewayPort
     tool_policy: ToolPolicyGateway
+    tool_registry: ToolRegistryPort | None = None
+    inner_agent: InnerAgentPort | None = None
+    memory_context: SoftMemoryContextPort | None = None
 
     def sense(
         self, ctx: RunContext, scope: TenantScope, *, sensor: SensorPort | None = None
@@ -135,22 +148,37 @@ class CapabilityTickService:
         if budget is None:
             raise InvalidValue("RunContext.control.token_budget 미설정 — 예산 게이트 불가")
         # deferrable ④: 관측 신호 0(no-op)이면 결정할 게 없다 → 유료 모델콜 단락 후 완료.
-        if not observation.signals:
-            return DecideResult(
-                model_result=None, termination_reason=TerminationReason.COMPLETED
-            )
+        if not observation.signals and not observation.facts:
+            return DecideResult(model_result=None, termination_reason=TerminationReason.COMPLETED)
         request = self._model_request(ctx, observation)
-        holder: dict[str, ModelResult] = {}
+        projection = request.context_projection
+        inner_used = bool(
+            self.inner_agent is not None
+            and projection is not None
+            and self.inner_agent.supports(ctx, projection)
+        )
+        loop_reason = TerminationReason.COMPLETED
+        result: ModelResult | None
+        if inner_used:
+            assert self.inner_agent is not None
+            result = self.inner_agent.complete(
+                ctx,
+                request,
+                task_ref=f"task:{ctx.identity.run_id}",
+            )
+        else:
+            holder: dict[str, ModelResult] = {}
 
-        def _agent(turn: int) -> PlannedStep:
-            # turn 0: 모델콜 정확히 1회(게이트웨이가 privacy/budget/trace 단일 경계 강제).
-            if turn == 0:
-                holder["result"] = self.model_gateway.complete(request, ctx.policy, budget)
-                return PlannedStep(kind="model_turn")
-            return PlannedStep(kind="finish")
+            def _agent(turn: int) -> PlannedStep:
+                # turn 0: 모델콜 정확히 1회(게이트웨이가 privacy/budget/trace 단일 경계 강제).
+                if turn == 0:
+                    holder["result"] = self.model_gateway.complete(request, ctx.policy, budget)
+                    return PlannedStep(kind="model_turn")
+                return PlannedStep(kind="finish")
 
-        loop = run_agent_loop(ctx.control, _agent)
-        result = holder.get("result")
+            loop = run_agent_loop(ctx.control, _agent)
+            loop_reason = loop.termination_reason
+            result = holder.get("result")
         # privacy 미합성/거부 → 게이트웨이 BLOCK → tool 미도달·act 미실행(egress-0).
         if result is not None and result.decision == ModelDecision.BLOCK:
             return DecideResult(
@@ -159,19 +187,38 @@ class CapabilityTickService:
                 blocked=True,
             )
         if result is not None:
-            usage_reason = evaluate_budget(
-                ctx.control, model_usage_to_budget_usage(result.usage)
-            )
+            usage_reason = evaluate_budget(ctx.control, model_usage_to_budget_usage(result.usage))
             if usage_reason is not None:
                 return DecideResult(model_result=result, termination_reason=usage_reason)
         # budget 소진 등 비정상 종료 → 게이트 미도달.
-        if loop.termination_reason is not TerminationReason.COMPLETED:
-            return DecideResult(model_result=result, termination_reason=loop.termination_reason)
-        # 모델 정상 → tool 의도 구성 → 정책 게이트.
-        tool_call = self._tool_intent(ctx, observation)
-        if tool_call is None:
+        if loop_reason is not TerminationReason.COMPLETED:
+            return DecideResult(model_result=result, termination_reason=loop_reason)
+        # Provider success is not executable until the typed response and its
+        # evidence provenance have been validated locally.
+        typed = self._validated_decision(result, request.context_projection)
+        if typed is None:
+            return DecideResult(
+                model_result=result,
+                termination_reason=TerminationReason.MODEL_BLOCKED,
+                blocked=True,
+            )
+        # The inner loop already executed any bounded R0/R1 reads through the
+        # ToolPolicyGateway. A residual tool request must never escape into the outer
+        # act stage or execute twice.
+        if inner_used and typed.action != "NO_ACTION":
+            return DecideResult(
+                model_result=result,
+                termination_reason=TerminationReason.MODEL_BLOCKED,
+                blocked=True,
+            )
+        if typed.action == "NO_ACTION":
             return DecideResult(model_result=result, termination_reason=TerminationReason.COMPLETED)
-        decision = self.tool_policy.authorize(tool_call, ctx.policy)
+        # The model supplies only name/arguments/evidence. Trusted code restores
+        # category, risk, schema, and idempotency before policy authorization.
+        tool_call = self._tool_intent(ctx, typed)
+        prepared = self.tool_policy.prepare(tool_call, ctx.policy)
+        tool_call = prepared.call
+        decision = prepared.decision
         reason = (
             TerminationReason.POLICY_DENIED
             if decision.kind == "DENY"
@@ -185,7 +232,11 @@ class CapabilityTickService:
         )
 
     def act(
-        self, decide_result: DecideResult, *, executor: SideEffectExecutor | None = None
+        self,
+        decide_result: DecideResult,
+        *,
+        executor: SideEffectExecutor | None = None,
+        approved: bool = False,
     ) -> ActResult:
         """게이트 결정에 따라 side-effect를 분기 실행한다(interrupt 전 부작용 0).
 
@@ -199,16 +250,56 @@ class CapabilityTickService:
             return ActResult()
         if decision.kind == "DENY":
             return ActResult(denied=True)
-        if decision.kind in _INTERRUPT_KINDS:
+        if decision.kind in _INTERRUPT_KINDS and not approved:
             return ActResult(needs_approval=True)  # 승인 전 side-effect 0
-        if decision.kind not in _SYNC_KINDS:  # 미지 게이트 kind → fail-closed(가짜 실행 금지).
+        executable = decision.kind in _SYNC_KINDS or (
+            approved and decision.kind in _INTERRUPT_KINDS
+        )
+        if not executable:  # 미지 게이트 kind → fail-closed(가짜 실행 금지).
             raise InvalidValue(f"알 수 없는 게이트 kind: {decision.kind}")
         if decision.kind == "DEGRADE":
             return ActResult(degraded=True)  # 의도적 degrade — executor 불요
         # EXECUTE_SYNC — 실제 executor 필수(가짜 완료 금지, 감사 app-3).
         if executor is None:
             raise ExecutorRequired("EXECUTE_SYNC은 side-effect executor가 필수 (가짜 완료 금지)")
-        return ActResult(executed=True, side_effect=executor())
+        call = decide_result.tool_call
+        try:
+            side_effect = executor()
+        except Exception as exc:
+            if call is not None:
+                self.tool_policy.record_result(
+                    call,
+                    decision,
+                    ToolResult(
+                        tool_call_id=call.tool_call_id,
+                        success=False,
+                        error=f"{type(exc).__name__}: {exc}"[:500],
+                    ),
+                )
+            raise
+        if decision.kind in _INTERRUPT_KINDS:
+            # Approval-linked outbox insertion is not the external effect.  The leased
+            # worker verifies the stored authorization and owns the sole final result
+            # audit after the provider/sandbox effect actually completes.
+            return ActResult(side_effect=side_effect, queued=True)
+        if call is not None:
+            self.tool_policy.record_result(
+                call,
+                decision,
+                ToolResult(
+                    tool_call_id=call.tool_call_id,
+                    success=True,
+                    payload_ref=side_effect,
+                ),
+            )
+        return ActResult(executed=True, side_effect=side_effect)
+
+    def prepare_model_request(
+        self, ctx: RunContext, observation: Observation
+    ) -> ModelRequest:
+        """Build the same admitted request used by decide for an outer-owned async seam."""
+
+        return self._model_request(ctx, observation)
 
     # ── 내부 헬퍼 ──
     def _model_request(self, ctx: RunContext, observation: Observation) -> ModelRequest:
@@ -222,7 +313,10 @@ class CapabilityTickService:
         purpose = _CAPABILITY_PURPOSE.get(ctx.capability, "manual_check")
         data_class = self._data_class(ctx, observation)
         transfer_ok = data_class not in _SENSITIVE_CLASSES
-        request_id = f"mr:{ctx.identity.run_id}"
+        logical_call_id = ctx.model_call_id or ctx.identity.event_id
+        call_digest = hashlib.sha256(logical_call_id.encode("utf-8")).hexdigest()[:16]
+        request_id = f"mr:{ctx.identity.run_id}:{call_digest}"
+        row_id = "DCM-001" if data_class == "internal" else "DCM-002"
         privacy = PrivacyDecision(
             decision_id=f"pd:{ctx.identity.run_id}",
             request_id=request_id,
@@ -234,6 +328,21 @@ class CapabilityTickService:
             legal_basis="contract",
             consent_refs=(),
             policy_version=ctx.policy.policy_version,
+            data_classification_row_id=row_id,
+            data_classification_policy_ref=ctx.policy.data_classification_policy_ref,
+        )
+        registry = self.tool_registry or getattr(self.tool_policy, "registry", None)
+        budget = ctx.control.token_budget
+        if budget is None:
+            raise InvalidValue("RunContext.control.token_budget is required")
+        soft_memory = self.memory_context.project(ctx) if self.memory_context is not None else None
+        projection, provider_payload = build_agent_context_projection(
+            observation=observation,
+            policy=ctx.policy,
+            budget=budget,
+            tool_registry=registry,
+            soft_memory=soft_memory,
+            prompt_version=ctx.identity.prompt_version,
         )
         return ModelRequest(
             request_id=request_id,
@@ -249,8 +358,13 @@ class CapabilityTickService:
             retention_class="short",
             provider_allowlist=ctx.policy.provider_allowlist,
             model_policy_version=ctx.policy.model_policy_version,
-            prompt_ref=observation.summary_ref,
+            prompt_ref=f"{ctx.identity.prompt_version}:{observation.summary_ref}",
+            raw_payload=provider_payload,
+            output_schema_ref="agent-decision.v1",
+            context_projection=projection,
             privacy_decision=privacy,
+            lease_owner=ctx.lease_owner,
+            run_version=ctx.run_version,
         )
 
     @staticmethod
@@ -262,30 +376,67 @@ class CapabilityTickService:
             return cast(_DataClass, hint)
         return base
 
-    def _tool_intent(self, ctx: RunContext, observation: Observation) -> ToolCallEnvelope | None:
-        """observation.signals가 제안한 tool 의도를 ToolCallEnvelope로 환원(없으면 no-op)."""
-        signals = observation.signals
-        tool_name = signals.get("tool_name")
+    @staticmethod
+    def _validated_decision(
+        result: ModelResult | None,
+        projection: AgentContextProjection | None,
+    ) -> AgentDecision | None:
+        if result is None or result.structured_output is None or projection is None:
+            return None
+        value = result.structured_output
+        try:
+            decision = parse_agent_decision(
+                {
+                    "action": value.action,
+                    "tool_name": value.tool_name,
+                    "arguments": value.arguments,
+                    "evidence_refs": list(value.evidence_refs),
+                    "reason": value.reason,
+                }
+            )
+        except (AttributeError, InvalidValue, TypeError):
+            return None
+        if not set(decision.evidence_refs).issubset(projection.selected_refs):
+            return None
+        return decision
+
+    def _tool_intent(self, ctx: RunContext, decision: AgentDecision) -> ToolCallEnvelope:
+        """Restore a typed model request into a server-authoritative envelope."""
+        tool_name = decision.tool_name
         if not tool_name:
-            return None  # read-only/no-op capability — 게이트할 tool 없음
-        category_str = signals.get("category", "read")
-        if category_str not in _TOOL_CATEGORIES:  # tier처럼 미지 카테고리는 raise(cast 우회 방지).
-            raise InvalidValue(f"알 수 없는 tool category: {category_str}")
-        category = cast(_ToolCategory, category_str)
-        raw_tier = ctx.policy.allowed_tools.get(tool_name)
-        tier = (
-            ActionRiskTier(raw_tier)
-            if raw_tier in _ACTION_RISK_VALUES
-            else ActionRiskTier(signals.get("tier", "R1"))
+            raise InvalidValue("USE_TOOL requires tool_name")
+        registry = self.tool_registry or getattr(self.tool_policy, "registry", None)
+        spec = registry.resolve(tool_name, ctx.capability) if registry is not None else None
+        category: _ToolCategory = spec.category if spec is not None else "context"
+        tier = spec.action_risk_tier if spec is not None else ActionRiskTier.R4
+        schema_ref = spec.args_schema_ref if spec is not None else "schema:unbound"
+        schema_hash = (
+            spec.input_schema_hash
+            if spec is not None
+            else "sha256:" + hashlib.sha256(schema_ref.encode("utf-8")).hexdigest()
+        )
+        arguments_json = json.dumps(
+            dict(decision.arguments), ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+        arguments_hash = hashlib.sha256(arguments_json.encode("utf-8")).hexdigest()
+        tool_call_id = str(
+            uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                "store-os/tool-call/"
+                f"{ctx.identity.tenant_id}/{ctx.identity.run_id}/{tool_name}/{arguments_hash}",
+            )
         )
         return ToolCallEnvelope(
-            tool_call_id=f"tc:{ctx.identity.run_id}",
+            tool_call_id=tool_call_id,
             identity=ctx.identity,
             tool_name=tool_name,
             category=category,
             action_risk_tier=tier,
-            args_schema_ref=f"schema:{tool_name}",
-            arguments={},
-            idempotency_key=f"idem:{ctx.identity.run_id}:{tool_name}",
+            args_schema_ref=schema_ref,
+            arguments=dict(decision.arguments),
+            idempotency_key=f"idem:{ctx.identity.run_id}:{tool_name}:{arguments_hash[:16]}",
             policy_version=ctx.policy.policy_version,
+            input_schema_hash=schema_hash,
+            input_payload_ref=f"sha256:{arguments_hash}",
+            evidence_refs=decision.evidence_refs,
         )

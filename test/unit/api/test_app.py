@@ -41,7 +41,21 @@ def test_readyz_503_when_dependency_unhealthy():
 
 
 def test_tick_runs_when_runner_configured():
-    report = {"tenants": 1, "advanced": ["r1"], "completed": ["r1"], "dispatched": 0}
+    report = {
+        "tenants": 1,
+        "advanced": ["r1"],
+        "completed": ["r1"],
+        "dispatched": 0,
+        "golden_eval_outcomes": [
+            {
+                "tenant_id": "tenant-a",
+                "job_id": "job-1",
+                "status": "completed",
+                "eval_run_id": "eval-1",
+            }
+        ],
+        "golden_eval_errors": [],
+    }
     client = TestClient(create_app(readiness_probe=lambda: [], tick_runner=lambda: report))
 
     response = client.post("/tick")
@@ -49,6 +63,7 @@ def test_tick_runs_when_runner_configured():
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
     assert response.json()["completed"] == ["r1"]
+    assert response.json()["golden_eval_outcomes"][0]["eval_run_id"] == "eval-1"
 
 
 def test_tick_500_when_runner_reports_errors():
@@ -83,13 +98,64 @@ def test_tick_503_when_draining():
 
 def test_tick_503_when_not_configured(monkeypatch):
     """tick_runner 미설정(DB 없음)이면 503 not_configured."""
-    monkeypatch.setattr(api_main, "build_tick_runtime", lambda: None)
+    monkeypatch.setattr(api_main, "build_tick_runtime", lambda **_kwargs: None)
     client = TestClient(create_app(readiness_probe=lambda: []))
 
     response = client.post("/tick")
 
     assert response.status_code == 503
     assert response.json()["status"] == "tick_not_configured"
+
+
+def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
+    mcp_runtime = object()
+    sandbox_runtime = object()
+    artifact_resolver = object()
+    seen: list[dict[str, object]] = []
+    run_service_seen: list[dict[str, object]] = []
+    eval_service_seen: list[dict[str, object]] = []
+    monkeypatch.setattr(
+        api_main, "build_secure_mcp_runtime_from_env", lambda: mcp_runtime
+    )
+    monkeypatch.setattr(
+        api_main, "build_remote_sandbox_from_env", lambda: sandbox_runtime
+    )
+    monkeypatch.setattr(
+        api_main,
+        "build_tick_runtime",
+        lambda **kwargs: seen.append(kwargs) or (lambda: {"errors": []}),
+    )
+    monkeypatch.setattr(
+        api_main,
+        "build_agent_run_service",
+        lambda **kwargs: run_service_seen.append(kwargs) or None,
+    )
+    monkeypatch.setattr(
+        api_main,
+        "build_eval_promotion_service",
+        lambda **kwargs: eval_service_seen.append(kwargs) or None,
+    )
+
+    app = create_app(
+        readiness_probe=lambda: [],
+        runtime_artifact_resolver=artifact_resolver,  # type: ignore[arg-type]
+    )
+
+    assert app.state.mcp_runtime is mcp_runtime
+    assert app.state.sandbox_runtime is sandbox_runtime
+    assert app.state.runtime_artifact_resolver is artifact_resolver
+    assert seen == [
+        {
+            "mcp_runtime": mcp_runtime,
+            "sandbox_runtime": sandbox_runtime,
+            "trace_exporter": app.state.trace_exporter,
+            "artifact_resolver": artifact_resolver,
+        }
+    ]
+    assert run_service_seen == [
+        {"mcp_runtime": mcp_runtime, "artifact_resolver": artifact_resolver}
+    ]
+    assert eval_service_seen == [{"artifact_resolver": artifact_resolver}]
 
 
 def test_drain_flushes_and_shuts_down_traces():

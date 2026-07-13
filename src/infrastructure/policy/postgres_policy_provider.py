@@ -1,0 +1,175 @@
+"""Tenant-scoped production policy snapshots for newly-created agent runs.
+
+The control-plane row is read exactly once at run creation.  The returned full
+``PolicySnapshot`` is subsequently frozen with the run; resume/retry paths never
+consult this adapter again.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from psycopg import Connection
+from psycopg.rows import dict_row
+
+from src.domain.errors import InvalidValue
+from src.domain.interfaces.ports import PolicySnapshot, RuntimeIdentity, ToolRegistryPort
+from src.infrastructure.kernel.policy_hook import StaticToolRegistry
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+ConnFactory = Callable[[], Connection]
+
+_DEFAULT_BUDGET_CAPS: Mapping[str, int] = {
+    "max_turns": 8,
+    "step_budget": 40,
+    "max_input_tokens": 200_000,
+    "max_output_tokens": 40_000,
+    "max_cost_krw": 5_000,
+    "max_no_progress_turns": 3,
+    "max_repeated_tool_calls": 4,
+}
+
+
+def _string_list(value: Any, field: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or any(
+        not isinstance(item, str) or not item.strip() for item in value
+    ):
+        raise InvalidValue(f"tenant policy {field} must be a list of non-empty strings")
+    if len(value) != len(set(value)):
+        raise InvalidValue(f"tenant policy {field} contains duplicates")
+    return tuple(value)
+
+
+class PostgresPolicyProvider:
+    """Build a full fail-closed snapshot from one RLS-scoped policy row."""
+
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        registry: ToolRegistryPort | None = None,
+        provider_allowlist: tuple[str, ...] = ("nvidia",),
+        budget_caps: Mapping[str, int] | None = None,
+        embedding_provider: str | None = None,
+        embedding_model: str | None = None,
+    ) -> None:
+        if (embedding_provider is None) != (embedding_model is None):
+            raise ValueError("embedding provider and model must be configured together")
+        if embedding_provider is not None and embedding_provider not in provider_allowlist:
+            raise ValueError("embedding provider must be in provider_allowlist")
+        self._connect = conn_factory
+        self._registry = registry or StaticToolRegistry()
+        self._providers = tuple(provider_allowlist)
+        self._budget_caps = dict(budget_caps or _DEFAULT_BUDGET_CAPS)
+        self._embedding_provider = embedding_provider
+        self._embedding_model = embedding_model
+
+    def snapshot_for(self, identity: RuntimeIdentity, *, capability: str) -> PolicySnapshot:
+        if not identity.model_name:
+            raise InvalidValue("a frozen model is required before policy snapshot creation")
+        if not capability.strip():
+            raise InvalidValue("capability is required for tool-policy projection")
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(identity.tenant_id).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                return self.snapshot_from_cursor(cur, identity, capability=capability)
+
+    def snapshot_from_cursor(
+        self, cur: Any, identity: RuntimeIdentity, *, capability: str
+    ) -> PolicySnapshot:
+        """Read and freeze policy inside the caller's atomic run-create transaction."""
+        if not identity.model_name:
+            raise InvalidValue("a frozen model is required before policy snapshot creation")
+        if not capability.strip():
+            raise InvalidValue("capability is required for tool-policy projection")
+        cur.execute(
+            "SELECT monthly_model_budget_krw,max_runs_per_day,allowed_models,"
+            "allowed_tools,updated_at FROM tenant_policies WHERE tenant_id=%s FOR SHARE",
+            (identity.tenant_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise InvalidValue("tenant policy is not configured")
+
+        allowed_models = _string_list(row["allowed_models"], "allowed_models")
+        configured_tools = _string_list(row["allowed_tools"], "allowed_tools")
+        if identity.model_name not in allowed_models:
+            raise InvalidValue("the selected runtime model is not allowed by tenant policy")
+        if not self._providers:
+            raise InvalidValue("provider allowlist is empty")
+
+        tools: dict[str, str] = {}
+        for name in configured_tools:
+            canonical = self._registry.resolve(name, "")
+            if canonical is None:
+                raise InvalidValue(f"tenant policy tool {name!r} is unknown")
+            spec = self._registry.resolve(name, capability)
+            if spec is None:
+                # Tenant policy is global, while each registry entry can be scoped to a
+                # capability.  Freeze the per-run intersection; a known tool intended for
+                # another capability must not make this run impossible to create.
+                continue
+            tools[name] = spec.action_risk_tier.value
+
+        monthly_cap = int(row["monthly_model_budget_krw"])
+        if monthly_cap <= 0:
+            raise InvalidValue("tenant model budget is disabled")
+        budget_caps = dict(self._budget_caps)
+        budget_caps["max_cost_krw"] = min(budget_caps["max_cost_krw"], monthly_cap)
+        if any(type(value) is not int or value <= 0 for value in budget_caps.values()):
+            raise InvalidValue("tenant runtime budget caps must be positive integers")
+
+        frozen_source = {
+            "tenant_id": identity.tenant_id,
+            "updated_at": row["updated_at"].isoformat(),
+            "model": identity.model_name,
+            "allowed_models": allowed_models,
+            "allowed_tools": tools,
+            "providers": self._providers,
+            "embedding_provider": self._embedding_provider,
+            "embedding_model": self._embedding_model,
+            "versions": {
+                "policy": identity.policy_version,
+                "model_policy": identity.model_policy_version,
+                "tool_registry": identity.tool_registry_version,
+            },
+            "budget_caps": budget_caps,
+            "max_runs_per_day": int(row["max_runs_per_day"]),
+        }
+        digest = hashlib.sha256(
+            json.dumps(
+                frozen_source,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            ).encode("utf-8")
+        ).hexdigest()
+        return PolicySnapshot(
+            tenant_id=identity.tenant_id,
+            snapshot_hash=f"sha256:{digest}",
+            policy_version=identity.policy_version,
+            tool_registry_version=identity.tool_registry_version,
+            model_policy_version=identity.model_policy_version,
+            tool_policy_version=f"tool-policy:{identity.policy_version}",
+            budget_policy_version=f"budget-policy:{identity.policy_version}",
+            approval_policy_version=f"approval-policy:{identity.policy_version}",
+            data_classification_policy_ref="dc1",
+            redaction_policy_ref="redact-contact-v1",
+            trace_policy_ref="trace-redacted-v1",
+            allowed_tools=tools,
+            allowed_models=allowed_models,
+            approval_thresholds={"R3": "store_mgr", "R4": "tenant"},
+            autonomy_limits={
+                "max_tool_calls": 8,
+                "max_tool_calls_per_day": 1_000,
+                "max_subagents": 3,
+            },
+            budget_caps=budget_caps,
+            trace_retention_policy={"retention_class": "trace_standard"},
+            provider_allowlist=self._providers,
+            embedding_provider=self._embedding_provider,
+            embedding_model=self._embedding_model,
+        )

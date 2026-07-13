@@ -18,7 +18,7 @@ from src.domain.interfaces.ports import (
 from src.infrastructure.model.gateway import StaticModelGateway
 from src.infrastructure.okf.vision_gateway import build_okf_vision_func
 
-from test.builders import make_identity, make_policy
+from test.builders import make_identity, make_model_usage, make_policy
 
 pytestmark = [pytest.mark.integration]
 
@@ -83,9 +83,11 @@ def test_egress0_provider_called_once_through_gateway():
 
     def provider(payload: dict) -> str:
         seen.append(payload)
-        return "ok"
+        return "ok", make_model_usage()
 
-    gw = StaticModelGateway(provider=provider)
+    gw = StaticModelGateway(
+        provider=provider, provider_name="anthropic", model_name="claude"
+    )
     vf = build_okf_vision_func(
         gw,
         make_policy(),
@@ -107,9 +109,11 @@ def test_confidential_default_redacts_payload_to_provider():
 
     def provider(payload: dict) -> str:
         seen.append(payload)
-        return "ok"
+        return "ok", make_model_usage()
 
-    gw = StaticModelGateway(provider=provider)
+    gw = StaticModelGateway(
+        provider=provider, provider_name="anthropic", model_name="claude"
+    )
     vf = build_okf_vision_func(gw, make_policy(), _budget(), identity=make_identity())
     out = asyncio.run(vf("표", image_data="SECRET_B64"))
     assert out == "ok"

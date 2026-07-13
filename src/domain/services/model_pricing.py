@@ -5,6 +5,9 @@ from __future__ import annotations
 _USD_TO_KRW = 1400.0
 
 _USD_PER_1M: dict[str, tuple[float, float]] = {
+    # Operational resource-budget equivalent, not the hosted endpoint invoice price.
+    # A free provider must not disable the production cost circuit breaker.
+    "z-ai/glm-5.2": (2.50, 10.00),
     "gpt-4o-mini": (0.15, 0.60),
     "gpt-4o": (2.50, 10.00),
     "gpt-4.1-mini": (0.40, 1.60),
@@ -31,4 +34,4 @@ def estimate_cost_krw(model: str, input_tokens: int, output_tokens: int) -> int:
     out_tok = max(0, output_tokens)
     in_usd, out_usd = _rate_for(model)
     cost_usd = (in_tok * in_usd + out_tok * out_usd) / 1_000_000.0
-    return round(cost_usd * _USD_TO_KRW)
+    return max(1, round(cost_usd * _USD_TO_KRW)) if cost_usd > 0 else 0

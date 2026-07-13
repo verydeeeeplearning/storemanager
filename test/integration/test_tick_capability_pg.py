@@ -8,6 +8,7 @@ test_tick_durable_hitl(OODA hitl 그래프)의 capability 그래프 판. 실 Pos
 DB 미가용 시 graceful skip.
 """
 
+import json
 import os
 import uuid
 
@@ -27,7 +28,7 @@ from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
 from src.infrastructure.runtime.graph_driver import build_capability_driver
 from src.infrastructure.runtime.tick import run_tick
 
-from test.builders import make_policy
+from test.builders import make_identity, make_model_usage, make_policy
 from test.conftest import DB_TENANT_A
 from test.fakes import FakeSensor
 
@@ -50,11 +51,13 @@ _BUDGET = {
 class _Provider:
     def __init__(self, snapshot_hash="h1"):
         self.snapshot_hash = snapshot_hash
+        self.calls = 0
 
     def snapshot_for(self, identity):
+        self.calls += 1
         return make_policy(
             tenant_id=identity.tenant_id,
-            allowed_tools={"draft_grant_match": "R2"},
+            allowed_tools={"propose_x": "R2"},
             provider_allowlist=("openai",),
             budget_caps=_BUDGET,
             snapshot_hash=self.snapshot_hash,
@@ -66,18 +69,49 @@ def _seed(pg_admin):
     pg_admin.execute("INSERT INTO tenants(id, name) VALUES (%s, 'A')", (DB_TENANT_A,))
 
 
-def _tick(conn_factory, scope, saver, worker, provider=None):
+def _create_run(conn_factory, scope, *, snapshot_hash="h1"):
+    run_id = str(uuid.uuid4())
+    identity = make_identity(
+        tenant_id=scope.tenant_id,
+        run_id=run_id,
+        actor_id=str(
+            uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                f"storeos:platform-service-account:{scope.tenant_id}",
+            )
+        ),
+        auth_type="platform_service_account",
+    )
+    provider = _Provider(snapshot_hash=snapshot_hash)
+    policy = provider.snapshot_for(identity)
+    PostgresRunStateStore(conn_factory).create(identity, policy, scope, capability="mon03")
+    return run_id, provider
+
+
+def _tick(conn_factory, scope, saver, worker):
     # 매 tick 새 saver/queue/store = 프로세스 재시작 모사. durability는 Postgres에만.
     service = CapabilityTickService(
         sensor=FakeSensor(Observation(capability="", summary_ref="noop", signals={})),
-        model_gateway=StaticModelGateway(provider=lambda _p: "out"),
+        model_gateway=StaticModelGateway(
+            provider=lambda payload: (
+                json.dumps(
+                    {
+                        "action": "USE_TOOL",
+                        "tool_name": payload["input"]["candidate_tools"][0]["name"],
+                        "arguments": {},
+                        "evidence_refs": [],
+                        "reason": "typed test decision",
+                    }
+                ),
+                make_model_usage(),
+            ),
+            provider_name="openai", model_name="claude",
+        ),
         tool_policy=StaticToolPolicyGateway(),
     )
     driver = build_capability_driver(
         service=service,
-        ctx_resolver=RunContextResolver(
-            run_store=PostgresRunStateStore(conn_factory), policy_provider=provider or _Provider()
-        ),
+        ctx_resolver=RunContextResolver(run_store=PostgresRunStateStore(conn_factory)),
         conn_factory=conn_factory,
         checkpointer=saver,
         sensor_resolver=CapabilitySensorRegistry().resolve,
@@ -120,12 +154,7 @@ def _approver() -> Actor:
 def test_capability_durable_resume_across_fresh_instances(
     _seed, pg_admin, app_conn_factory, scope_a
 ):
-    run_id = str(uuid.uuid4())
-    pg_admin.execute(
-        "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
-        "VALUES (%s, %s, 0, 'created', 'mon03')",
-        (run_id, DB_TENANT_A),
-    )
+    run_id, _provider = _create_run(app_conn_factory, scope_a)
 
     # ── tick N(인스턴스 #1): interrupt → 주차 ──
     saver1 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
@@ -165,38 +194,32 @@ def test_capability_durable_resume_across_fresh_instances(
     assert _outbox(pg_admin, run_id) == 1  # act 정확히 1회(durable resume 후)
 
 
-def test_capability_policy_drift_blocks_execution(_seed, pg_admin, app_conn_factory, scope_a):
-    # preview(H1)↔execution(H2) 정책 드리프트(①) → 집행 0 + terminal status=policy_drift.
-    run_id = str(uuid.uuid4())
-    pg_admin.execute(
-        "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
-        "VALUES (%s, %s, 0, 'created', 'mon03')",
-        (run_id, DB_TENANT_A),
-    )
-    provider = _Provider(snapshot_hash="H1")
+def test_capability_resume_reuses_pinned_policy(_seed, pg_admin, app_conn_factory, scope_a):
+    # preview 시점 H1은 run에 고정된다. registry 객체가 H2로 바뀌어도 resume은 재조회하지 않는다.
+    run_id, provider = _create_run(app_conn_factory, scope_a, snapshot_hash="H1")
 
     # ── tick 1: decide가 H1 pin → park ──
     saver1 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
-        r1 = _tick(app_conn_factory, scope_a, saver1, "d1", provider=provider)
+        r1 = _tick(app_conn_factory, scope_a, saver1, "d1")
     finally:
         saver1.conn.close()
     assert r1.completed == ()
     assert _status(pg_admin, run_id) == "waiting_approval"
 
-    # ── 정책 드리프트(H1→H2) + 승인 ──
+    # ── live registry 후보가 H1→H2로 바뀌어도 frozen run은 재조회하지 않음 + 승인 ──
     provider.snapshot_hash = "H2"
     PostgresApprovalProcessor(app_conn_factory).approve(
         _approval_id(pg_admin, run_id), scope_a, approver=_approver()
     )
 
-    # ── tick 2: act가 H2 resolve → pin(H1) 불일치 → 집행 0, terminal policy_drift ──
+    # ── tick 2: 저장된 H1로 durable resume → 정상 집행 ──
     saver2 = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
     try:
-        r2 = _tick(app_conn_factory, scope_a, saver2, "d2", provider=provider)
+        r2 = _tick(app_conn_factory, scope_a, saver2, "d2")
     finally:
         saver2.conn.close()
     assert run_id in r2.completed  # done(terminal)
-    assert _status(pg_admin, run_id) == "policy_drift"  # fail-closed status(거짓 completed 아님)
+    assert _status(pg_admin, run_id) == "completed"
     assert _outbox(pg_admin, run_id) == 1  # 승인 트랜잭션의 bound outbox 감사 행
-    assert r2.dispatched == 0  # policy_drift는 dispatch 불가
+    assert provider.calls == 1  # run 생성 시에만 조회; resume 재조회 0

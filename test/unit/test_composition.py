@@ -1,16 +1,74 @@
+import json
 import logging
 import sys
+from dataclasses import replace
 
 import pytest
 from src.infrastructure.composition import (
     _checkpointer_ready,
     _postgres_reachable,
+    _sandbox_runtime_configured,
+    build_active_runtime_tracer,
+    build_authorized_tick_dispatcher,
+    build_eval_promotion_service,
+    build_knowledge_retrieval,
     build_model_gateway,
     build_okf_adapter,
     build_readiness_probe,
+    build_remote_sandbox_from_env,
+    build_runtime_artifact_resolver,
+    build_runtime_model_gateway,
+    build_runtime_tool_registry,
+    build_secure_mcp_runtime_from_env,
     build_tick_auth_secret,
     build_tick_runtime,
 )
+
+
+def _set_runtime_artifact_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
+    artifacts = []
+    for capability in ("mon03", "exe01", "peo01", "peo02", "lab01"):
+        artifacts.append(
+            {
+                "artifact_ref": f"{capability}-v1",
+                "capability": capability,
+                "graph_version": "graph-v1",
+                "prompt_version": "prompt-v1",
+                "agent_version": "agent-v1",
+                "model_name": "z-ai/glm-5.2",
+                "tool_registry_version": "tools-v1",
+                "model_policy_version": "model-policy-v1",
+                "policy_version": "policy-v1",
+                "okf_commit_sha": "okf-v1",
+                "ruleset_version": "rules-v1",
+            }
+        )
+    monkeypatch.setenv("SERVICE_VERSION", "sha-test")
+    monkeypatch.setenv(
+        "RUNTIME_ARTIFACT_MANIFEST_JSON",
+        json.dumps(
+            {
+                "schema_version": 1,
+                "deployment_id": "sha-test",
+                "artifacts": artifacts,
+            },
+            separators=(",", ":"),
+        ),
+    )
+
+
+def test_active_runtime_tracer_reuses_injected_exporter_for_sigterm_drain():
+    exporter = object()
+    langsmith = object()
+    tracer = build_active_runtime_tracer(
+        lambda: None,
+        run_store=object(),
+        trace_exporter=exporter,
+        langsmith_tracer=langsmith,
+    )
+
+    assert tracer._publisher._otel is exporter
+    assert tracer._publisher._langsmith is langsmith
 
 
 def test_postgres_reachable_logs_warning_on_connect_failure(
@@ -49,6 +107,8 @@ def test_postgres_reachable_logs_on_import_error(
 def _clear_dsn(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.delenv("STOREOS_APP_DSN", raising=False)
+    monkeypatch.delenv("KP_DATABASE_URL", raising=False)
+    monkeypatch.delenv("KP_APP_DATABASE_URL", raising=False)
 
 
 def test_probe_empty_when_no_state_db_configured(_clear_dsn: None):
@@ -72,6 +132,13 @@ def test_prod_probe_reports_state_db_unhealthy_when_missing(
         "admin_tenant_listing": False,
         "outbox_dispatcher": False,
         "model_gateway": False,
+        "knowledge_plane_reader": False,
+        "knowledge_plane_writer": False,
+        "embedding_gateway": False,
+        "runtime_registry": False,
+        "trace_sink": False,
+        "mcp_runtime": False,
+        "sandbox_runtime": False,
     }
 
 
@@ -80,12 +147,21 @@ def test_prod_probe_reports_all_runtime_dependencies(
 ):
     monkeypatch.setenv("APP_ENV", "prod")
     monkeypatch.setenv("DATABASE_URL", "postgresql://app/db")
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    monkeypatch.setenv("TICK_OUTBOX_DISPATCHER", "real")
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
+    monkeypatch.setenv("KP_DATABASE_URL", "postgresql://writer/kp")
+    monkeypatch.setenv("KP_APP_DATABASE_URL", "postgresql://reader/kp")
+    monkeypatch.setenv("TICK_OUTBOX_DISPATCHER", "http")
+    monkeypatch.setenv("OUTBOX_DISPATCH_ENDPOINT", "https://relay.internal")
+    monkeypatch.setenv("OUTBOX_DISPATCH_HMAC_KEY", "!" * 32)
     probe = build_readiness_probe(
         reachable=lambda _dsn: True,
         checkpointer_ready=lambda: True,
         admin_tenant_listing_ready=lambda: True,
+        runtime_registry_ready=lambda: True,
+        trace_sink_configured=lambda: True,
+        mcp_runtime_configured=lambda: True,
+        sandbox_runtime_configured=lambda: True,
     )
 
     by_name = {dep.name: dep.healthy for dep in probe()}
@@ -96,6 +172,13 @@ def test_prod_probe_reports_all_runtime_dependencies(
         "admin_tenant_listing": True,
         "outbox_dispatcher": True,
         "model_gateway": True,
+        "knowledge_plane_reader": True,
+        "knowledge_plane_writer": True,
+        "embedding_gateway": True,
+        "runtime_registry": True,
+        "trace_sink": True,
+        "mcp_runtime": True,
+        "sandbox_runtime": True,
     }
 
 
@@ -175,6 +258,7 @@ def test_prod_tick_runtime_reports_empty_tenant_enumeration(
     _clear_dsn: None, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setenv("APP_ENV", "prod")
+    _set_runtime_artifact_manifest(monkeypatch)
     monkeypatch.setattr(
         "src.infrastructure.composition._list_tenant_ids",
         lambda _admin_factory: [],
@@ -193,12 +277,246 @@ def test_prod_tick_runtime_reports_empty_tenant_enumeration(
     assert report["errors"] == ["__tenant_enumeration_empty__"]
 
 
-def test_prod_model_gateway_requires_openai_key(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("APP_ENV", "prod")
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+def test_deep_agent_windows_must_fit_tick_timeout(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("DEEP_AGENT_DRAIN_BUDGET_SECONDS", "300")
+    monkeypatch.setenv("DEEP_AGENT_JOB_TIMEOUT_SECONDS", "240")
+    monkeypatch.setenv("DEEP_AGENT_MODEL_TIMEOUT_SECONDS", "60")
+    monkeypatch.setenv("DEEP_AGENT_MODEL_MAX_RETRIES", "0")
+    monkeypatch.setenv("DEEP_AGENT_LEASE_SECONDS", "120")
+    monkeypatch.setenv("TICK_REQUEST_TIMEOUT_SECONDS", "600")
 
-    with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
+    with pytest.raises(RuntimeError, match="exceed the /tick request timeout"):
+        build_tick_runtime(
+            app_factory=lambda: None,
+            admin_factory=lambda: None,
+            driver=lambda *_args: None,
+            dispatcher=lambda ref: ref,
+            deep_agent_runtime=object(),
+        )
+
+
+def test_deep_agent_lease_must_cover_provider_window(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("DEEP_AGENT_MODEL_TIMEOUT_SECONDS", "60")
+    monkeypatch.setenv("DEEP_AGENT_MODEL_MAX_RETRIES", "0")
+    monkeypatch.setenv("DEEP_AGENT_LEASE_SECONDS", "60")
+
+    with pytest.raises(RuntimeError, match="lease must cover"):
+        build_tick_runtime(
+            app_factory=lambda: None,
+            admin_factory=lambda: None,
+            driver=lambda *_args: None,
+            dispatcher=lambda ref: ref,
+            deep_agent_runtime=object(),
+        )
+
+
+def test_prod_model_gateway_requires_nvidia_key(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("APP_ENV", "prod")
+    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+
+    with pytest.raises(RuntimeError, match="NVIDIA_API_KEY"):
         build_model_gateway()
+
+
+def test_prod_requires_explicit_mcp_and_remote_sandbox(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("APP_ENV", "prod")
+    monkeypatch.delenv("MCP_ENABLED", raising=False)
+    monkeypatch.delenv("SANDBOX_ENABLED", raising=False)
+
+    with pytest.raises(RuntimeError, match="MCP_ENABLED"):
+        build_secure_mcp_runtime_from_env()
+    with pytest.raises(RuntimeError, match="SANDBOX_ENABLED"):
+        build_remote_sandbox_from_env()
+
+
+def test_sandbox_readiness_requires_profiles_within_reviewed_allowlists(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SANDBOX_ENABLED", "true")
+    monkeypatch.setenv("SANDBOX_CONTROL_ENDPOINT", "https://sandbox.internal")
+    monkeypatch.setenv("SANDBOX_CONTROL_CREDENTIAL_REF", "cred://sandbox/control")
+    monkeypatch.setenv("STOREOS_SCOPED_CREDENTIALS_JSON", '{"tenant-a": {}}')
+    monkeypatch.setenv("SANDBOX_ALLOWED_NETWORK_HOSTS_JSON", '["api.example"]')
+    monkeypatch.setenv("SANDBOX_ALLOWED_SECRET_REFS_JSON", '["cred://tool"]')
+    monkeypatch.setenv(
+        "SANDBOX_EXECUTION_PROFILES_JSON",
+        '{"reviewed":{"image_ref":"registry.example/runner@sha256:'
+        + "a" * 64
+        + '","allowed_capabilities":["mon03"],'
+        '"network_allowlist":["api.example"],"credential_refs":["cred://tool"],'
+        '"limits":{"cpu_millis":1000,"memory_mb":512,"max_processes":8,'
+        '"timeout_ms":10000,"max_output_bytes":65536,'
+        '"max_artifact_bytes":1048576}}}',
+    )
+
+    assert _sandbox_runtime_configured() is True
+
+    monkeypatch.setenv(
+        "SANDBOX_EXECUTION_PROFILES_JSON",
+        '{"reviewed":{"image_ref":"registry.example/runner@sha256:'
+        + "a" * 64
+        + '","allowed_capabilities":["mon03"],'
+        '"network_allowlist":["attacker.example"],"credential_refs":[],'
+        '"limits":{"cpu_millis":1000,"memory_mb":512,"max_processes":8,'
+        '"timeout_ms":10000,"max_output_bytes":65536,'
+        '"max_artifact_bytes":1048576}}}',
+    )
+    assert _sandbox_runtime_configured() is False
+
+
+def test_authorized_tick_dispatcher_owns_the_composed_sandbox_executor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.infrastructure.outbox.authorized_dispatcher import AuthorizedOutboxDispatcher
+
+    sandbox_runtime = object()
+    _set_runtime_artifact_manifest(monkeypatch)
+    artifacts = build_runtime_artifact_resolver(required=True)
+    assert artifacts is not None
+    monkeypatch.setenv("TOOL_RECEIPT_HMAC_KEY", "!" * 32)
+    monkeypatch.setenv(
+        "SANDBOX_EXECUTION_PROFILES_JSON",
+        '{"python-readonly":{"image_ref":"registry.example/runner@sha256:'
+        + "a" * 64
+        + '","allowed_capabilities":["mon03"],"network_allowlist":[],'
+        '"credential_refs":[],"limits":{"cpu_millis":1000,"memory_mb":512,'
+        '"max_processes":8,"timeout_ms":10000,"max_output_bytes":65536,'
+        '"max_artifact_bytes":1048576}}}',
+    )
+
+    dispatcher = build_authorized_tick_dispatcher(
+        lambda: None,
+        fallback=lambda *_args: "delivery:fallback",
+        sandbox_runtime=sandbox_runtime,
+        artifact_resolver=artifacts,
+    )
+
+    assert isinstance(dispatcher, AuthorizedOutboxDispatcher)
+    assert dispatcher.sandbox_executor.sandbox is sandbox_runtime
+    assert dispatcher.sandbox_executor.gateway is dispatcher.gateway
+    assert dispatcher.loader.artifact_resolver is artifacts
+
+
+def test_runtime_artifact_resolver_is_revision_bound_and_prod_required(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_ENV", "prod")
+    monkeypatch.delenv("RUNTIME_ARTIFACT_MANIFEST_JSON", raising=False)
+    with pytest.raises(RuntimeError, match="RUNTIME_ARTIFACT_MANIFEST_JSON"):
+        build_runtime_artifact_resolver()
+
+    _set_runtime_artifact_manifest(monkeypatch)
+    resolver = build_runtime_artifact_resolver()
+    assert resolver is not None
+    assert resolver.manifest.deployment_id == "sha-test"
+
+    monkeypatch.setenv("SERVICE_VERSION", "sha-other")
+    with pytest.raises(RuntimeError, match="invalid for this revision"):
+        build_runtime_artifact_resolver()
+
+
+def test_eval_curation_uses_active_sensor_and_shared_artifact_resolver(
+    _clear_dsn: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://app:app@localhost/storeos")
+    monkeypatch.setenv("GOLDEN_EVAL_MAX_CASES", "7")
+    _set_runtime_artifact_manifest(monkeypatch)
+    artifacts = build_runtime_artifact_resolver(required=True)
+    assert artifacts is not None
+
+    service = build_eval_promotion_service(artifact_resolver=artifacts)
+
+    assert service is not None
+    assert service._artifacts is artifacts
+    curator = service._golden_case_curator
+    assert curator is not None
+    assert curator._artifacts is artifacts
+    assert curator._sensors("mon03") is not None
+    assert curator._cases._max_cases == 7
+    assert service._eval_jobs.max_cases == 7
+
+
+def test_model_gateway_state_factory_uses_postgres_budget_ledger(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
+
+    monkeypatch.setenv("APP_ENV", "dev")
+
+    gateway = build_model_gateway(lambda: None)
+
+    assert isinstance(gateway.budget_ledger, PostgresModelBudgetLedger)
+
+
+def test_runtime_model_gateway_uses_deployment_model_allowlist(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from src.infrastructure.model.routing_gateway import FrozenModelGatewayRouter
+
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("NVIDIA_MODEL", "model-a")
+    monkeypatch.setenv("NVIDIA_ALLOWED_MODELS", "model-a,model-b")
+
+    gateway = build_runtime_model_gateway(lambda: None)
+
+    assert isinstance(gateway, FrozenModelGatewayRouter)
+    assert gateway.allowed_text_models == frozenset({"model-a", "model-b"})
+
+
+def test_runtime_model_gateway_rejects_missing_default_model(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("NVIDIA_MODEL", "model-a")
+    monkeypatch.setenv("NVIDIA_ALLOWED_MODELS", "model-b")
+
+    with pytest.raises(RuntimeError, match="NVIDIA_MODEL"):
+        build_runtime_model_gateway(lambda: None)
+
+
+def test_runtime_tool_registry_combines_reviewed_mcp_and_rejects_name_collisions() -> None:
+    from types import SimpleNamespace
+
+    from src.domain.interfaces.ports import ActionRiskTier, ToolSpec
+
+    remote_spec = ToolSpec(
+        name="mcp_lookup",
+        category="read",
+        action_risk_tier=ActionRiskTier.R1,
+        args_schema_ref="schema:mcp_lookup",
+        input_schema_hash="a" * 64,
+        sanitizer_policy_ref="sanitize:default",
+        allowed_capabilities=("mon03",),
+    )
+
+    class RemoteRegistry:
+        def resolve(self, name: str, capability: str):
+            if name != remote_spec.name:
+                return None
+            if capability and capability not in remote_spec.allowed_capabilities:
+                return None
+            return remote_spec
+
+    def runtime(exposed_name: str):
+        return SimpleNamespace(
+            manifest=SimpleNamespace(
+                servers=(
+                    SimpleNamespace(
+                        tools=(SimpleNamespace(exposed_name=exposed_name),)
+                    ),
+                )
+            ),
+            gateway=SimpleNamespace(registry=RemoteRegistry()),
+        )
+
+    registry = build_runtime_tool_registry(runtime("mcp_lookup"))
+    assert registry.resolve("mcp_lookup", "mon03") is remote_spec
+    assert registry.resolve("okf_search", "mon03") is not None
+
+    with pytest.raises(RuntimeError, match="collide"):
+        build_runtime_tool_registry(runtime("okf_search"))
 
 
 def test_prod_okf_adapter_requires_reader_dsn(monkeypatch: pytest.MonkeyPatch):
@@ -208,3 +526,146 @@ def test_prod_okf_adapter_requires_reader_dsn(monkeypatch: pytest.MonkeyPatch):
 
     with pytest.raises(RuntimeError, match="KP_APP_DATABASE_URL"):
         build_okf_adapter(embedder=lambda _text: [0.0] * 1536)
+
+
+def test_okf_default_embedder_requires_run_context_and_state_ledger(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import src.infrastructure.composition as composition
+
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+
+    def forbidden_gateway(_conn_factory=None):
+        raise AssertionError("gateway must not be built without durable run context")
+
+    monkeypatch.setattr(composition, "build_model_gateway", forbidden_gateway)
+
+    assert build_okf_adapter(conn_factory=lambda: None) is None
+
+
+def test_okf_default_embedder_uses_exact_run_context_and_state_factory(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import src.infrastructure.composition as composition
+    from src.domain.interfaces.ports import EmbeddingResult, ModelDecision
+
+    from test.builders import make_model_usage, make_run_context
+
+    model = "text-embedding-3-small"
+    context = make_run_context(
+        model_name="z-ai/glm-5.2",
+        lease_owner="worker-1",
+        run_version=0,
+        model_call_id="graph:decide:1",
+    )
+    context = replace(
+        context,
+        policy=replace(
+            context.policy,
+                allowed_models=("z-ai/glm-5.2",),
+                provider_allowlist=("nvidia", "openai"),
+                embedding_provider="openai",
+                embedding_model=model,
+        ),
+    )
+    seen = []
+
+    class Gateway:
+        def embed(self, request, policy, budget):
+            seen.append((request, policy, budget))
+            return EmbeddingResult(
+                request_id=request.request_id,
+                decision=ModelDecision.EXECUTE,
+                vector=(0.25,),
+                usage=make_model_usage(model_name=model, output_tokens=0),
+            )
+
+    def state_conn_factory():
+        return None
+
+    built_with = []
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setenv("KP_EMBEDDING_MODEL", model)
+    monkeypatch.setattr(
+        composition,
+        "build_model_gateway",
+        lambda conn_factory=None: built_with.append(conn_factory) or Gateway(),
+    )
+
+    adapter = build_okf_adapter(
+        conn_factory=lambda: None,
+        run_context=context,
+        state_conn_factory=state_conn_factory,
+    )
+
+    assert adapter is not None
+    assert adapter._embed_vec("query", tenant=context.identity.tenant_id) == "[0.25]"
+    assert built_with == [state_conn_factory]
+    assert seen[0][0].identity is context.identity
+    assert seen[0][1] is context.policy
+    assert seen[0][2] is context.control.token_budget
+
+
+def test_knowledge_retrieval_forwards_run_context_and_state_factory(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import src.infrastructure.composition as composition
+
+    from test.builders import make_run_context
+
+    context = make_run_context(model_name="text-embedding-3-small")
+
+    def state_factory():
+        return None
+
+    def kp_factory():
+        return None
+
+    seen = []
+    adapter = object()
+    monkeypatch.setattr(
+        composition,
+        "build_okf_adapter",
+        lambda **kwargs: seen.append(kwargs) or adapter,
+    )
+
+    use_case = build_knowledge_retrieval(
+        conn_factory=kp_factory,
+        run_context=context,
+        state_conn_factory=state_factory,
+    )
+
+    assert use_case is not None
+    assert seen == [
+        {
+            "conn_factory": kp_factory,
+            "run_context": context,
+            "state_conn_factory": state_factory,
+        }
+    ]
+
+
+def test_prod_okf_adapter_rejects_injected_embedder(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("APP_ENV", "prod")
+
+    with pytest.raises(RuntimeError, match="injected embedder"):
+        build_okf_adapter(conn_factory=lambda: None, embedder=lambda _text: [0.0] * 1536)
+
+
+def test_okf_default_embedder_rejects_model_with_incompatible_dimension(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from test.builders import make_run_context
+
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setenv("KP_EMBEDDING_MODEL", "text-embedding-3-large")
+
+    with pytest.raises(RuntimeError, match="1536-dimensional"):
+        build_okf_adapter(
+            conn_factory=lambda: None,
+            run_context=make_run_context(model_name="text-embedding-3-large"),
+            state_conn_factory=lambda: None,
+        )

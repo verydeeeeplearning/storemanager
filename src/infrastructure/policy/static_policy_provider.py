@@ -1,8 +1,8 @@
 """StaticPolicyProvider — PolicyProviderPort Phase 1 구현 (PLAN_38 F-D-2).
 
 identity(tenant)별 PolicySnapshot을 정적 레지스트리로 구성한다(Phase 2는 control plane backing
-store로 교체). budget_caps·provider_allowlist·allowed_models를 채워 RunContextResolver가 실
-budget(RuntimeControlKnobs)과 정책 게이트를 파생할 수 있게 한다. composition root에서 주입한다.
+store로 교체). 신규 run 생성 시 한 번 조회해 full snapshot과 selected model을 영속한다.
+budget_caps·provider_allowlist·allowed_models를 채워 runtime이 실 budget과 정책 게이트를 파생한다.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ _DEFAULT_BUDGET_CAPS: Mapping[str, int] = {
     "max_no_progress_turns": 3,
     "max_repeated_tool_calls": 4,
 }
-_DEFAULT_MODEL = "gpt-4o-mini"
+_DEFAULT_MODEL = "z-ai/glm-5.2"
 
 
 class StaticPolicyProvider:
@@ -30,11 +30,19 @@ class StaticPolicyProvider:
     def __init__(
         self,
         *,
-        provider_allowlist: tuple[str, ...] = ("openai",),
+        provider_allowlist: tuple[str, ...] = ("nvidia",),
         budget_caps: Mapping[str, int] | None = None,
+        embedding_provider: str | None = None,
+        embedding_model: str | None = None,
     ) -> None:
+        if (embedding_provider is None) != (embedding_model is None):
+            raise ValueError("embedding provider and model must be configured together")
+        if embedding_provider is not None and embedding_provider not in provider_allowlist:
+            raise ValueError("embedding provider must be in provider_allowlist")
         self._provider_allowlist = tuple(provider_allowlist)
         self._budget_caps: dict[str, int] = dict(budget_caps or _DEFAULT_BUDGET_CAPS)
+        self._embedding_provider = embedding_provider
+        self._embedding_model = embedding_model
 
     def snapshot_for(self, identity: RuntimeIdentity) -> PolicySnapshot:
         model = identity.model_name or _DEFAULT_MODEL
@@ -53,5 +61,12 @@ class StaticPolicyProvider:
             allowed_tools={},
             allowed_models=(model,),
             provider_allowlist=self._provider_allowlist,
+            embedding_provider=self._embedding_provider,
+            embedding_model=self._embedding_model,
             budget_caps=dict(self._budget_caps),
+            autonomy_limits={
+                "max_tool_calls": 8,
+                "max_tool_calls_per_day": 1_000,
+                "max_subagents": 3,
+            },
         )

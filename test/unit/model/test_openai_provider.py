@@ -70,6 +70,7 @@ def test_provider_forwards_sampling_options():
             "_model_temperature": 0.0,
             "_model_top_p": 1.0,
             "_model_seed": 123,
+            "_model_max_tokens": 456,
         }
     )
 
@@ -77,19 +78,37 @@ def test_provider_forwards_sampling_options():
     assert call["temperature"] == 0.0
     assert call["top_p"] == 1.0
     assert call["seed"] == 123
+    assert call["max_completion_tokens"] == 456
 
 
-def test_build_model_gateway_degrades_without_key(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+def test_to_messages_rejects_empty_payload():
+    with pytest.raises(ValueError, match="model input"):
+        _to_messages({})
+
+
+def test_build_model_gateway_degrades_chat_without_nvidia_key(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-embedding-test")
     gw = build_model_gateway()
     assert isinstance(gw, StaticModelGateway)
+    assert gw.provider_name is None
+    assert gw.model_name is None
+    assert gw.embedding_provider_name == "openai"
     # degrade provider는 외부 호출 없이 빈 문자열
     assert gw.provider({"prompt": "x"}) == ""
 
 
-def test_build_model_gateway_uses_openai_when_key_set(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+def test_build_model_gateway_uses_nvidia_without_openai_embedding(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-key")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     gw = build_model_gateway()
     assert isinstance(gw, StaticModelGateway)
-    # provider는 openai provider(콜러블) — 네트워크는 실제 호출 시에만(여기선 미호출)
+    assert gw.provider_name == "nvidia"
+    assert gw.embedding_provider is None
+    assert gw.embedding_provider_name is None
+    # provider는 ChatNVIDIA 콜러블 — 네트워크는 실제 호출 시에만(여기선 미호출)
     assert callable(gw.provider)

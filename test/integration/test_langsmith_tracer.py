@@ -1,5 +1,7 @@
 """LangSmithTracer privacy-gated run export."""
 
+from uuid import UUID
+
 import pytest
 from src.domain.interfaces.ports import ObservabilityEnvelope
 from src.infrastructure.observability.langsmith_tracer import LangSmithTracer
@@ -74,7 +76,9 @@ def test_run_metadata_is_exported_through_redaction_gate():
 
     assert len(client.calls) == 1
     meta = client.calls[0]
-    assert meta["run_id"] == "run-1"
+    assert isinstance(meta["run_id"], UUID)
+    assert meta["parent_run_id"] is None
+    assert meta["name"] == "trace.persist"
     extra = meta["extra"]
     assert extra["langsmith.metadata.tenant_id"] == "tenant-1"
     assert extra["langsmith.metadata.capability"] == "manual_check"
@@ -84,6 +88,19 @@ def test_run_metadata_is_exported_through_redaction_gate():
         "note": "hello",
     }
     assert "a@b.com" not in str(meta)
+
+
+def test_each_runtime_span_has_a_distinct_idempotent_langsmith_run_id():
+    client = _FakeClient()
+    tracer = LangSmithTracer(client=client, enabled=True)
+
+    first = _envelope(span_id="span-1")
+    second = _envelope(span_id="span-2", parent_span_id="span-1", event_seq=2)
+    tracer.record_run(first)
+    tracer.record_run(second)
+
+    assert client.calls[0]["run_id"] != client.calls[1]["run_id"]
+    assert client.calls[1]["parent_run_id"] == client.calls[0]["run_id"]
 
 
 def test_trace_policy_and_tenant_optout_are_noop_even_when_enabled():

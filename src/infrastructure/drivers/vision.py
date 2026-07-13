@@ -7,6 +7,7 @@ model_name·prompt_version·token_cost·trace_id 메타를 남긴다.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -35,6 +36,7 @@ class VisionDriver:
     budget: TokenBudget
     min_confidence: float = 0.6
     output_decoder: OutputDecoder = field(default=json.loads)
+    data_class: Literal["public", "internal", "confidential", "restricted"] = "restricted"
     # 원문 전송 허용 — 하드코딩 금지(9A sec-vision). 사진 판정은 본질상 이미지 전송이 필요해
     # 기본 True지만 필드로 노출해 redacted-eval 모드 등으로 override 가능. 전송 근거는 consent
     # (legal_basis='consent', consent_refs)로 제한한다.
@@ -51,8 +53,9 @@ class VisionDriver:
         checklist: list[str],
         photo_ref: str,
         prompt_ref: str = "vision:checklist:v1",
-        data_class: Literal["public", "internal", "confidential", "restricted"] = "confidential",
+        data_class: Literal["public", "internal", "confidential", "restricted"] | None = None,
     ) -> VisionJudgment:
+        data_class = data_class or self.data_class
         request = self._build_request(identity, checklist, photo_ref, prompt_ref, data_class)
         result = self.gateway.classify(request, self.policy, self.budget)
         if result.decision is ModelDecision.BLOCK or result.output_ref is None:
@@ -80,21 +83,51 @@ class VisionDriver:
         self, identity: RuntimeIdentity, checklist: list[str], photo_ref: str,
         prompt_ref: str, data_class: str,
     ) -> ModelRequest:
+        digest = hashlib.sha256(
+            json.dumps(
+                {
+                    "checklist": checklist,
+                    "data_class": data_class,
+                    "photo_ref": photo_ref,
+                    "prompt_ref": prompt_ref,
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        request_id = f"vis:{identity.run_id}:{digest}"
+        row_id = {
+            "public": "DCM-000",
+            "internal": "DCM-001",
+            "confidential": "DCM-002",
+            "restricted": "DCM-003",
+        }[data_class]
         privacy = PrivacyDecision(
-            decision_id=f"pd:{identity.run_id}", request_id=f"vis:{identity.run_id}",
+            decision_id=f"pd:{request_id}", request_id=request_id,
             purpose="manual_check", data_class=cast(Any, data_class),
             allowed_provider_transfer=self.allowed_provider_transfer,  # 필드(하드코딩 제거)
             redaction_profile="vision", trace_policy="redacted_trace",
             legal_basis="consent", consent_refs=("consent:staff_photo",),
             policy_version=self.policy.policy_version,
+            data_classification_row_id=row_id,
+            data_classification_policy_ref=self.policy.data_classification_policy_ref,
         )
         return ModelRequest(
-            request_id=f"vis:{identity.run_id}", identity=identity, purpose="manual_check",
-            data_class=cast(Any, data_class), pii_categories=(), consent_refs=privacy.consent_refs,
+            request_id=request_id, identity=identity, purpose="manual_check",
+            data_class=cast(Any, data_class),
+            pii_categories=("staff_photo",) if data_class == "restricted" else (),
+            consent_refs=privacy.consent_refs,
             legal_basis="consent", redaction_profile="vision", trace_policy="redacted_trace",
             eval_sampling_policy="none", retention_class="short",
-            provider_allowlist=self.policy.provider_allowlist, model_policy_version="mp1",
-            prompt_ref=prompt_ref, raw_payload={"photo_ref": photo_ref, "checklist": checklist},
+            provider_allowlist=self.policy.provider_allowlist,
+            model_policy_version=self.policy.model_policy_version,
+            prompt_ref=prompt_ref,
+            raw_payload={
+                "prompt": prompt_ref,
+                "photo_ref": photo_ref,
+                "checklist": checklist,
+            },
             privacy_decision=privacy,
         )
 

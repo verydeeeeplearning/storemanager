@@ -8,12 +8,14 @@ never-run으로 오인해 **재invoke**했다(중복 유료 모델콜·act 재�
 재invoke되지 않음을 단언한다: 모델콜 count==1(중복 0)·outbox 1행(멱등). PG 미가용 시 skip.
 """
 
+import json
 import os
 import uuid
 
 import pytest
 from src.application.capability_tick import CapabilityTickService
 from src.application.run_context import RunContextResolver
+from src.domain.value_objects.run_state import RunStatus
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
 from src.infrastructure.kernel.run_queue import PostgresRunQueue
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
@@ -21,7 +23,7 @@ from src.infrastructure.model.gateway import StaticModelGateway
 from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
 from src.infrastructure.runtime.graph_driver import build_capability_driver
 
-from test.builders import make_policy
+from test.builders import make_identity, make_model_usage, make_policy
 from test.conftest import DB_TENANT_A
 from test.fakes import FakeSensor
 
@@ -39,8 +41,10 @@ _BUDGET = {
     "max_no_progress_turns": 3,
     "max_repeated_tool_calls": 4,
 }
-# notify R1 = EXECUTE_SYNC(외부효과) — 사람 승인 없이 sync 완료하며 outbox 1행을 남긴다.
-_NOTIFY = {"tool_name": "notify_x", "category": "notify", "tier": "R1"}
+# 실제 server registry의 PEO-02 R1 알림 도구. 모델은 factual observation을 보고
+# typed decision을 만들며 category/risk/schema는 registry가 복원한다.
+_TOOL_NAME = "notify_attendance"
+_OBS_SIGNALS = {"source": "state:attendance", "row_count": "1"}
 
 
 class _Provider:
@@ -61,11 +65,22 @@ class _Provider:
 def _service(model_counter):
     def provider(_payload):
         model_counter["n"] += 1
-        return "out"
+        return json.dumps(
+            {
+                "action": "USE_TOOL",
+                "tool_name": _TOOL_NAME,
+                "arguments": {"session_id": "session-1"},
+                "evidence_refs": [],
+                "reason": "attendance notification is due",
+            }
+        )
 
     return CapabilityTickService(
         sensor=FakeSensor(_obs()),
-        model_gateway=StaticModelGateway(provider=provider),
+        model_gateway=StaticModelGateway(
+            provider=lambda payload: (provider(payload), make_model_usage()),
+            provider_name="openai", model_name="claude",
+        ),
         tool_policy=StaticToolPolicyGateway(),
     )
 
@@ -73,14 +88,11 @@ def _service(model_counter):
 def _obs():
     from src.domain.interfaces.ports import Observation
 
-    return Observation(capability="mon03", summary_ref="s", signals=_NOTIFY)
+    return Observation(capability="peo02", summary_ref="s", signals=_OBS_SIGNALS)
 
 
 def _driver(service, conn_factory, saver):
-    ctx_resolver = RunContextResolver(
-        run_store=PostgresRunStateStore(conn_factory),
-        policy_provider=_Provider({"notify_x": "R1"}),
-    )
+    ctx_resolver = RunContextResolver(run_store=PostgresRunStateStore(conn_factory))
     return build_capability_driver(
         service=service, ctx_resolver=ctx_resolver, conn_factory=conn_factory, checkpointer=saver
     )
@@ -95,10 +107,20 @@ def test_crash_after_invoke_before_complete_no_duplicate_on_retick(
     _seed, pg_admin, app_conn_factory, scope_a
 ):
     run_id = str(uuid.uuid4())
-    pg_admin.execute(
-        "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, capability) "
-        "VALUES (%s, %s, 0, 'running', 'mon03')",
-        (run_id, DB_TENANT_A),
+    identity = make_identity(
+        tenant_id=DB_TENANT_A,
+        run_id=run_id,
+        actor_id=str(
+            uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                f"storeos:platform-service-account:{DB_TENANT_A}",
+            )
+        ),
+        auth_type="platform_service_account",
+    )
+    policy = _Provider({_TOOL_NAME: "R1"}).snapshot_for(identity)
+    PostgresRunStateStore(app_conn_factory).create(
+        identity, policy, scope_a, status=RunStatus.RUNNING, capability="peo02"
     )
     counter = {"n": 0}
     service = _service(counter)
@@ -110,8 +132,10 @@ def test_crash_after_invoke_before_complete_no_duplicate_on_retick(
     try:
         claimed1 = queue.claim_due("w1", scope_a)
         assert len(claimed1) == 1
-        out1 = _driver(service, app_conn_factory, saver1)(claimed1[0], scope_a)
+        driver1 = _driver(service, app_conn_factory, saver1)
+        out1 = driver1(claimed1[0], scope_a)
         assert out1.done is True  # graph 완료(COMPLETED 체크포인트 커밋)
+        assert out1.termination_reason == "completed", out1
         # ★ 크래시 시뮬: queue.complete 미호출(프로세스 사망). status는 'running' 유지(claim 가능).
     finally:
         saver1.conn.close()

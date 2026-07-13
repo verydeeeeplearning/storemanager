@@ -15,6 +15,7 @@ from typing import Any
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from src.domain.interfaces.ports import TerminationReason
 from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus
 
 ConnFactory = Callable[[], Connection]
@@ -35,6 +36,8 @@ _TERMINAL_STATUS_BY_REASON: dict[str, str] = {
     RunStatus.POLICY_DRIFT.value: RunStatus.POLICY_DRIFT.value,
     RunStatus.TIMED_OUT.value: RunStatus.TIMED_OUT.value,
     RunStatus.FAILED.value: RunStatus.FAILED.value,
+    RunStatus.CANCELLED.value: RunStatus.CANCELLED.value,
+    TerminationReason.VERSION_UNAVAILABLE.value: RunStatus.FAILED.value,
 }
 
 
@@ -45,6 +48,7 @@ class ClaimedRun:
     run_id: str
     run_version: int
     status: str
+    lease_owner: str = ""
 
 
 class PostgresRunQueue:
@@ -69,6 +73,7 @@ class PostgresRunQueue:
             "WHERE run_id IN ("
             "  SELECT run_id FROM graph_runs"
             "  WHERE status = ANY(%(states)s)"
+            "    AND execution_mode = 'live'"
             "    AND (lease_owner IS NULL OR lease_expires_at < now())"
             "  ORDER BY created_at"
             "  FOR UPDATE SKIP LOCKED"
@@ -87,7 +92,12 @@ class PostgresRunQueue:
                 cur.execute(stmt, params)
                 rows = cur.fetchall()
         return tuple(
-            ClaimedRun(run_id=str(r["run_id"]), run_version=r["run_version"], status=r["status"])
+            ClaimedRun(
+                run_id=str(r["run_id"]),
+                run_version=r["run_version"],
+                status=r["status"],
+                lease_owner=worker_id,
+            )
             for r in rows
         )
 

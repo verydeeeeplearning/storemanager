@@ -2,6 +2,9 @@
 
 DB 미접촉(순수 정규화 헬퍼만 검증). bare-list 하위호환(기존 kp fake) 유지. (PLAN_38 F-A-embed)
 """
+from types import SimpleNamespace
+
+import pytest
 from src.infrastructure.okf.age_adapter import AgeOKFAdapter
 
 
@@ -33,3 +36,17 @@ def test_embed_vec_bare_list_does_not_call_sink():
     adapter._embed_vec("q")
 
     assert usages == []  # bare-list는 usage 없음 → sink 미호출(하위호환)
+
+
+def test_run_bound_embedder_rejects_other_tenant_before_provider_call():
+    calls: list[str] = []
+    adapter = AgeOKFAdapter(
+        conn_factory=lambda: None,
+        embedder=lambda text: calls.append(text) or [0.1],
+        embedding_tenant_id="tenant-a",
+    )
+
+    with pytest.raises(ValueError, match="embedding tenant mismatch"):
+        adapter.search("query", None, None, SimpleNamespace(tenant_id="tenant-b"))
+
+    assert calls == []

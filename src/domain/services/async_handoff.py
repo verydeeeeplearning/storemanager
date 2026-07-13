@@ -1,4 +1,5 @@
 """Async handoff/version freeze rules - pure domain helpers (PLAN_27 Task 6)."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Set
@@ -51,6 +52,7 @@ def build_side_effect_job(
     compensation_ref: str | None = None,
 ) -> SideEffectJob:
     """Create an outbox job carrying original runtime identity and frozen policy ref."""
+    freeze_replay_versions(identity, policy_snapshot_ref)
     return SideEffectJob(
         job_id=job_id,
         identity=identity,
@@ -78,6 +80,7 @@ def build_review_job(
     status: Literal["pending", "running", "completed", "failed"] = "pending",
 ) -> ReviewJob:
     """Create a child review run; reviews never reuse the terminal parent run id."""
+    freeze_replay_versions(parent_identity, policy_snapshot_ref)
     if review_run_id == parent_identity.run_id:
         raise ValueError("review_run_id must differ from parent run_id")
     return ReviewJob(
@@ -101,6 +104,14 @@ def freeze_replay_versions(
     """Return the run-creation version pins used for resume/retry/replay."""
     frozen = {field: str(getattr(identity, field)) for field in _REPLAY_VERSION_FIELDS}
     frozen["policy_snapshot_hash"] = policy_snapshot_ref.snapshot_hash
+    missing = [field for field, value in frozen.items() if not value]
+    if missing:
+        raise VersionUnavailable(f"missing replay version: {', '.join(missing)}")
+    if identity.tenant_id != policy_snapshot_ref.tenant_id:
+        raise VersionUnavailable("tenant_id does not match frozen policy snapshot")
+    for field in ("policy_version", "tool_registry_version", "model_policy_version"):
+        if frozen[field] != getattr(policy_snapshot_ref, field):
+            raise VersionUnavailable(f"{field} does not match frozen policy snapshot")
     if available_versions:
         for field, allowed in available_versions.items():
             value = frozen[field]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import string
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -12,15 +13,82 @@ MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "src/infrastructure/persi
 MIGRATION_LOCK_ID = 7_120_260_713
 
 
+def production_app_password(env: Mapping[str, str] = os.environ) -> str:
+    """Validate the runtime role credential before any production migration runs."""
+    dsn = env.get("STOREOS_APP_DSN")
+    if not dsn:
+        raise RuntimeError("STOREOS_APP_DSN is required for production migration")
+    from psycopg.conninfo import conninfo_to_dict
+
+    try:
+        credentials = conninfo_to_dict(dsn)
+    except Exception as exc:  # psycopg deliberately owns all supported DSN formats
+        raise RuntimeError("STOREOS_APP_DSN is invalid") from exc
+    if credentials.get("user") != "app":
+        raise RuntimeError("STOREOS_APP_DSN username must be exactly app")
+    password = credentials.get("password", "")
+    classes = (
+        any(char.islower() for char in password),
+        any(char.isupper() for char in password),
+        any(char.isdigit() for char in password),
+        any(char in string.punctuation for char in password),
+    )
+    if (
+        len(password) < 24
+        or not all(classes)
+        or password.casefold() in {"app", "password", "postgres", "storeos"}
+    ):
+        raise RuntimeError("STOREOS_APP_DSN requires a strong non-default password")
+    return password
+
+
+def provision_production_app_role(admin_dsn: str, password: str) -> None:
+    """Create or rotate the non-bypass runtime role with a SCRAM verifier."""
+    import psycopg
+    from psycopg import sql
+
+    with psycopg.connect(admin_dsn, autocommit=True) as conn:
+        conn.execute("SET password_encryption = 'scram-sha-256'")
+        exists = conn.execute(
+            "SELECT 1 FROM pg_roles WHERE rolname = 'app'"
+        ).fetchone()
+        if exists is None:
+            conn.execute(
+                sql.SQL(
+                    "CREATE ROLE app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB "
+                    "NOCREATEROLE NOREPLICATION PASSWORD {}"
+                ).format(sql.Literal(password)).as_string()
+            )
+        else:
+            conn.execute(
+                sql.SQL(
+                    "ALTER ROLE app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB "
+                    "NOCREATEROLE NOREPLICATION PASSWORD {}"
+                ).format(sql.Literal(password)).as_string()
+            )
+        role = conn.execute(
+            "SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication,"
+            "rolpassword FROM pg_authid WHERE rolname = 'app'"
+        ).fetchone()
+        if role is None or any(bool(value) for value in role[:5]):
+            raise RuntimeError("production app role privilege verification failed")
+        if not str(role[5]).startswith("SCRAM-SHA-256$"):
+            raise RuntimeError("production app role is not using a SCRAM verifier")
+
+
 def migration_dsn(env: Mapping[str, str] = os.environ) -> str:
-    """Return the explicitly opted-in local admin DSN, never a production one."""
-    if env.get("APP_ENV", "dev").lower() in {"prod", "production"}:
-        raise RuntimeError("local migration bootstrap is disabled in production")
-    if env.get("STOREOS_LOCAL_MIGRATIONS") != "1":
-        raise RuntimeError("set STOREOS_LOCAL_MIGRATIONS=1 to apply local migrations")
+    """Return a migration DSN only after an environment-specific explicit opt-in.
+
+    Production uses a dedicated Cloud Run Job identity. The API revision never sets
+    either opt-in, so application startup cannot mutate schema.
+    """
+    production = env.get("APP_ENV", "dev").lower() in {"prod", "production"}
+    authorization = "STOREOS_PRODUCTION_MIGRATIONS" if production else "STOREOS_LOCAL_MIGRATIONS"
+    if env.get(authorization) != "1":
+        raise RuntimeError(f"set {authorization}=1 to apply migrations")
     dsn = env.get("STOREOS_MIGRATION_DSN")
     if not dsn:
-        raise RuntimeError("STOREOS_MIGRATION_DSN is required for local migration bootstrap")
+        raise RuntimeError("STOREOS_MIGRATION_DSN is required for migration")
     return dsn
 
 
@@ -87,8 +155,15 @@ def apply_migrations(dsn: str, files: Sequence[Path] | None = None) -> tuple[lis
     return applied, skipped
 
 
+def run_migrations(env: Mapping[str, str] = os.environ) -> tuple[list[str], list[str]]:
+    dsn = migration_dsn(env)
+    if env.get("APP_ENV", "dev").lower() in {"prod", "production"}:
+        provision_production_app_role(dsn, production_app_password(env))
+    return apply_migrations(dsn)
+
+
 def main() -> None:
-    applied, skipped = apply_migrations(migration_dsn())
+    applied, skipped = run_migrations()
     print(f"storeos migrations: applied={len(applied)} skipped={len(skipped)}")
 
 
