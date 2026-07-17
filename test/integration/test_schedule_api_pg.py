@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -18,6 +18,12 @@ pytestmark = pytest.mark.integration
 
 _WEEK = date(2026, 7, 13)
 _NOW = datetime(2026, 7, 14, 12, tzinfo=UTC)
+# Approval execution deadlines are enforced by the DB clock (`clock_timestamp()` in
+# approval_reader._decide) — a safety control that deliberately does not trust an
+# app-supplied time, so it cannot be frozen with the injected _NOW.  A runtime approval
+# deadline therefore has to sit in the future of *both* clocks: the frozen _NOW that
+# stamps the preparation and the real clock that decides the approval.
+_RUNTIME_DEADLINE = datetime.now(UTC) + timedelta(days=1)
 _OWNER = "schedule-owner"
 _MANAGER = "schedule-manager"
 _STAFF = "schedule-staff"
@@ -419,7 +425,7 @@ def test_schedule_approval_runs_shared_graph_and_exact_local_saga(
     approval_body = {
         "channel": "app",
         "expected_cost_per_recipient_krw": 0,
-        "execute_before": datetime(2026, 7, 15, 14, tzinfo=UTC).isoformat(),
+        "execute_before": _RUNTIME_DEADLINE.isoformat(),
         "idempotency_key": "runtime-schedule-approval:1",
     }
     prepared_response = runtime_client.post(
@@ -461,6 +467,7 @@ def test_schedule_approval_runs_shared_graph_and_exact_local_saga(
             app_conn_factory,
             tool_policy=tool_policy,
             registry=registry,
+            clock=lambda: _NOW,
         ),
     )
     queue = PostgresRunQueue(app_conn_factory)

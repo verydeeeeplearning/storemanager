@@ -84,9 +84,7 @@ def current_schedule_input_watermark(
                     "staff_id": staff_id,
                     "version": int(latest[staff_id]["version"]) if staff_id in latest else 0,
                     "payload_hash": (
-                        str(latest[staff_id]["payload_hash"])
-                        if staff_id in latest
-                        else None
+                        str(latest[staff_id]["payload_hash"]) if staff_id in latest else None
                     ),
                 }
                 for staff_id in staff_ids
@@ -174,10 +172,21 @@ def validate_schedule_approval_from_cursor(
 class PostgresSchedulePreparedDecisionResolver:
     """Restore one server-created F03 preparation as a deterministic graph decision."""
 
-    def __init__(self, conn_factory: ConnFactory, *, tool_policy: Any, registry: Any) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        tool_policy: Any,
+        registry: Any,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
         self._connect = conn_factory
         self._policy = tool_policy
         self._registry = registry
+        # The staging deadline must be judged against the same now() the rest of the
+        # F03 surface used to validate and persist the preparation; mixing an injected
+        # clock with the wall clock makes an in-window preparation look expired.
+        self._clock = clock or (lambda: datetime.now(UTC))
 
     def __call__(self, ctx: Any, scope: Any) -> tuple[DecideResult, dict[str, Any]] | None:
         authority = dict(ctx.identity.authority_context)
@@ -211,7 +220,7 @@ class PostgresSchedulePreparedDecisionResolver:
         expected_hash = str(authority.get("aggregate_payload_hash") or "")
         if not hmac.compare_digest(expected_hash, preparation["aggregate_payload_hash"]):
             raise InvalidValue("schedule preparation authority hash changed")
-        if preparation["execute_before"].astimezone(UTC) <= datetime.now(UTC):
+        if preparation["execute_before"].astimezone(UTC) <= self._clock():
             raise InvalidValue("schedule approval preparation expired before staging")
         spec = self._registry.resolve("schedule_confirm", ctx.capability)
         if spec is None:
@@ -257,12 +266,9 @@ class PostgresSchedulePreparedDecisionResolver:
             "execute_before": preparation["execute_before"].astimezone(UTC).isoformat(),
             "job_type": "aggregate_saga",
             "outbox_idempotency_key": f"f03:aggregate:{preparation_id}",
-            "payload_ref": (
-                "aggregate-saga:sha256:" + preparation["aggregate_payload_hash"]
-            ),
+            "payload_ref": ("aggregate-saga:sha256:" + preparation["aggregate_payload_hash"]),
             "preview_ref": (
-                f"schedule-approval:{preparation_id}:sha256:"
-                f"{preparation['aggregate_payload_hash']}"
+                f"schedule-approval:{preparation_id}:sha256:{preparation['aggregate_payload_hash']}"
             ),
         }
 
@@ -349,8 +355,7 @@ class _ScheduleAggregateHandlers:
                     )
                 )
                 cur.execute(
-                    "SELECT * FROM schedule_confirmations WHERE tenant_id=%s "
-                    "AND preparation_id=%s",
+                    "SELECT * FROM schedule_confirmations WHERE tenant_id=%s AND preparation_id=%s",
                     (claim.tenant_id, preparation["id"]),
                 )
                 existing = cur.fetchone()
