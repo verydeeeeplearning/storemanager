@@ -23,6 +23,7 @@ from src.domain.entities.core import Actor
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.identifiers import TenantId
+from src.infrastructure.api.authz import active_membership_store_ids
 from src.infrastructure.kernel.approval_reader import (
     ApprovalNotFound,
     ApprovalStateConflict,
@@ -81,15 +82,7 @@ class PostgresProductApprovalService:
 
     @staticmethod
     def _active_store_scope(cur: Any, identity: ProductIdentity) -> tuple[bool, tuple[str, ...]]:
-        cur.execute(
-            "SELECT store_id FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
-            "AND role=%s AND status='active' FOR SHARE",
-            (identity.tenant_id, identity.actor_id, identity.role),
-        )
-        rows = cur.fetchall()
-        if not rows:
-            raise PermissionDenied("active tenant membership is required")
-        stores = tuple(str(row["store_id"]) for row in rows if row["store_id"] is not None)
+        stores = active_membership_store_ids(cur, identity)
         if identity.role == "hq_admin":
             return True, stores
         if not stores:

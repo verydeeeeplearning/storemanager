@@ -33,6 +33,7 @@ from src.domain.errors import (
     PermissionDenied,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import require_store_in_scope
 from src.infrastructure.drivers.pos_sales import (
     map_codef_card_sales,
     map_tossplace_sales,
@@ -81,23 +82,7 @@ class PostgresPosWebhookService:
 
     @staticmethod
     def _require_store_access(cur: Any, identity: ProductIdentity, store_id: str) -> None:
-        cur.execute(
-            "SELECT store_id FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
-            "AND role=%s AND status='active' FOR SHARE",
-            (identity.tenant_id, identity.actor_id, identity.role),
-        )
-        memberships = cur.fetchall()
-        if not memberships:
-            raise PermissionDenied("active tenant membership is required")
-        allowed = {str(row["store_id"]) for row in memberships if row["store_id"] is not None}
-        if identity.role != "hq_admin" and store_id not in allowed:
-            raise PermissionDenied("store is outside the active membership scope")
-        cur.execute(
-            "SELECT 1 FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
-            (identity.tenant_id, store_id),
-        )
-        if cur.fetchone() is None:
-            raise PermissionDenied("store is outside the tenant scope")
+        require_store_in_scope(cur, identity, store_id)
 
     def _resolved(self, credential_ref: str | None) -> bool:
         return bool(

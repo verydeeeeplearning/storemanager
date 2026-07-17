@@ -49,6 +49,7 @@ from src.domain.value_objects.manager import (
     UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import require_store_in_scope
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
@@ -472,25 +473,14 @@ class PostgresOperationSessionService:
             raise PermissionDenied("operation-session action is outside the role boundary")
         if identity.store_id is not None and identity.store_id != store_id:
             raise PermissionDenied("store is outside the verified identity scope")
-        cur.execute(
-            "SELECT store_id::text FROM tenant_memberships WHERE tenant_id=%s "
-            "AND user_id=%s AND role=%s AND status='active' FOR SHARE",
-            (identity.tenant_id, identity.actor_id, identity.role),
+        # 이 표면은 owner도 tenant-wide다(기존 의미 보존). lock=True는 store 행을 FOR UPDATE.
+        require_store_in_scope(
+            cur,
+            identity,
+            store_id,
+            tenant_wide_roles=frozenset({"owner", "hq_admin"}),
+            store_lock="update" if lock else "share",
         )
-        memberships = cur.fetchall()
-        if not memberships:
-            raise PermissionDenied("active tenant membership is required")
-        if identity.role not in {"owner", "hq_admin"} and store_id not in {
-            row["store_id"] for row in memberships if row["store_id"] is not None
-        }:
-            raise PermissionDenied("store is outside the active membership scope")
-        cur.execute(
-            "SELECT id::text FROM stores WHERE tenant_id=%s AND id=%s"
-            + (" FOR UPDATE" if lock else " FOR SHARE"),
-            (identity.tenant_id, store_id),
-        )
-        if cur.fetchone() is None:
-            raise PermissionDenied("store is outside the tenant scope")
 
     @staticmethod
     def _definition(row: dict[str, Any]) -> OperationItemDefinition:

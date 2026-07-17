@@ -48,6 +48,7 @@ from src.domain.value_objects.manager import (
     UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import active_membership_store_ids
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
@@ -606,27 +607,19 @@ class PostgresGrantService:
     @staticmethod
     def _require_membership(
         cur: Any, identity: ProductIdentity, *, store_id: str | None = None
-    ) -> list[dict[str, Any]]:
+    ) -> None:
         if identity.role not in _READ_ROLES:
             raise PermissionDenied("grant reads are restricted to operations roles")
         if store_id is not None and identity.store_id is not None and identity.store_id != store_id:
             raise PermissionDenied("store is outside the verified identity scope")
-        cur.execute(
-            "SELECT store_id::text FROM tenant_memberships "
-            "WHERE tenant_id=%s AND user_id=%s AND role=%s AND status='active' FOR SHARE",
-            (identity.tenant_id, identity.actor_id, identity.role),
-        )
-        memberships = [dict(row) for row in cur.fetchall()]
-        if not memberships:
-            raise PermissionDenied("active tenant membership is required")
+        # 기존 의미 보존: grants 표면은 stores 실재 확인 없이 멤버십 스코프만 판정한다.
+        member_store_ids = active_membership_store_ids(cur, identity)
         if (
             store_id is not None
             and identity.role != "hq_admin"
-            and store_id
-            not in {row["store_id"] for row in memberships if row["store_id"] is not None}
+            and store_id not in member_store_ids
         ):
             raise PermissionDenied("store is outside the active membership scope")
-        return memberships
 
     @staticmethod
     def _source_evidence(

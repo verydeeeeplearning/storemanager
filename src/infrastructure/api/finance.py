@@ -40,6 +40,7 @@ from src.domain.value_objects.manager import (
     UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import require_store_in_scope
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
@@ -244,24 +245,7 @@ class PostgresFinanceService:
             raise PermissionDenied("finance margin reads are restricted to operations roles")
         if identity.store_id is not None and identity.store_id != store_id:
             raise PermissionDenied("store is outside the verified identity scope")
-        cur.execute(
-            "SELECT store_id::text FROM tenant_memberships "
-            "WHERE tenant_id=%s AND user_id=%s AND role=%s AND status='active' FOR SHARE",
-            (identity.tenant_id, identity.actor_id, identity.role),
-        )
-        memberships = cur.fetchall()
-        if not memberships:
-            raise PermissionDenied("active tenant membership is required")
-        if identity.role != "hq_admin" and store_id not in {
-            row["store_id"] for row in memberships if row["store_id"] is not None
-        }:
-            raise PermissionDenied("store is outside the active membership scope")
-        cur.execute(
-            "SELECT 1 FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
-            (identity.tenant_id, store_id),
-        )
-        if cur.fetchone() is None:
-            raise PermissionDenied("store is outside the tenant scope")
+        require_store_in_scope(cur, identity, store_id)
 
     @staticmethod
     def _read_inputs(

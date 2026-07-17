@@ -60,6 +60,7 @@ from src.domain.value_objects.manager import (
     UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import active_membership_store_ids, require_store_exists
 from src.infrastructure.api.finance import PostgresFinanceService
 from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
 from src.infrastructure.api.manager_contracts import (
@@ -546,29 +547,14 @@ class PostgresGrowthService:
     def _store_access(
         cur: Any, identity: ProductIdentity, requested_store_id: str | None = None
     ) -> tuple[str, ...]:
-        cur.execute(
-            "SELECT store_id FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
-            "AND role=%s AND status='active' FOR SHARE",
-            (identity.tenant_id, identity.actor_id, identity.role),
-        )
-        rows = cur.fetchall()
-        if not rows:
-            raise PermissionDenied("active tenant membership is required")
+        allowed = active_membership_store_ids(cur, identity)
         tenant_wide = identity.role == "hq_admin"
-        allowed = tuple(
-            sorted({str(row["store_id"]) for row in rows if row["store_id"] is not None})
-        )
         if not tenant_wide and not allowed:
             raise PermissionDenied("active store membership is required")
         if requested_store_id is not None:
             if not tenant_wide and requested_store_id not in allowed:
                 raise PermissionDenied("store is outside the active membership scope")
-            cur.execute(
-                "SELECT 1 FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
-                (identity.tenant_id, requested_store_id),
-            )
-            if cur.fetchone() is None:
-                raise PermissionDenied("store is outside the tenant scope")
+            require_store_exists(cur, identity, requested_store_id)
             return (requested_store_id,)
         if tenant_wide:
             cur.execute(

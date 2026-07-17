@@ -64,6 +64,7 @@ from src.domain.value_objects.manager import (
     UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import require_store_in_scope
 from src.infrastructure.persistence.incident_repository import (
     IncidentConflict,
     PostgresIncidentRepository,
@@ -502,24 +503,8 @@ class PostgresIncidentService:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    "SELECT store_id::text FROM tenant_memberships WHERE tenant_id=%s "
-                    "AND user_id=%s AND role=%s AND status='active' FOR SHARE",
-                    (identity.tenant_id, identity.actor_id, identity.role),
-                )
-                memberships = cur.fetchall()
-                if not memberships:
-                    raise PermissionDenied("active tenant membership is required")
-                if identity.role != "hq_admin" and store_id not in {
-                    item["store_id"] for item in memberships if item["store_id"] is not None
-                }:
-                    raise PermissionDenied("store is outside the active membership scope")
-                cur.execute(
-                    "SELECT 1 FROM stores WHERE tenant_id=%s AND id=%s",
-                    (identity.tenant_id, store_id),
-                )
-                if cur.fetchone() is None:
-                    raise PermissionDenied("store is outside the tenant scope")
+                # stores 실재 확인은 기존 의미(잠금 없음)를 보존한다.
+                require_store_in_scope(cur, identity, store_id, store_lock=None)
         return scope
 
     @staticmethod

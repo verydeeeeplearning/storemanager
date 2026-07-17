@@ -63,6 +63,7 @@ from src.domain.value_objects.manager import (
     StatusBasis,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import active_membership_store_ids, require_store_exists
 from src.infrastructure.api.dashboard import PostgresDashboardService
 from src.infrastructure.api.manager_contracts import (
     ActionReceiptDTO,
@@ -832,20 +833,9 @@ class PostgresManagerService:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    "SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
-                    "AND role=%s AND status='active' FOR SHARE",
-                    (identity.tenant_id, identity.actor_id, identity.role),
-                )
-                if cur.fetchone() is None:
-                    raise PermissionDenied("active tenant membership is required")
+                active_membership_store_ids(cur, identity)
                 if store_id is not None:
-                    cur.execute(
-                        "SELECT 1 FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
-                        (identity.tenant_id, store_id),
-                    )
-                    if cur.fetchone() is None:
-                        raise PermissionDenied("store is outside tenant scope")
+                    require_store_exists(cur, identity, store_id)
         return scope
 
     def policies(
