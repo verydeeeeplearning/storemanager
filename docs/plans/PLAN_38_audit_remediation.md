@@ -136,7 +136,7 @@
 
 ### Phase 2 — 계약·정확성 하드닝 (low blast-radius, F-D 선행 정리)
 **Goal**: ports.py 계약 정직화 + 도메인 정확성. F-D-1이 쓰는 budget·타입 기반 정비. **ports.py 편집은 F-K→domain-3 순서로 직렬화**(병합충돌 방지).
-**Status**: Implemented in code path; checklist below is historical. Remaining evidence caveat: F-J rollback/orphan negative-test closeout if retained.
+**Status**: Implemented in code path; checklist below is historical. F-J rollback/orphan negative-test evidence closed 2026-07-17 (`test_upsert_is_atomic_across_age_and_pgvector`, 실 kp-db GREEN).
 
 - [ ] **F-K** (MED, 1.5h): ports.py `DeliveryResult=Any`(L37)→`driver_data` 런타임 import; `Actor=Any`(L38)·`PendingWrite=Any`(L29)→`TYPE_CHECKING` import(write.py↔ports.py 순환 회피). `CommitResult` 등 실타입 없는 것만 `Any` 유지(주석).
   - RED: `test/unit/domain/test_runtime_contracts.py` always-green sentinel — `get_type_hints`로 `ApprovalGate.stage.pw is PendingWrite`·`approve.approver is Actor`·`NotifyPort.send 반환 is DeliveryResult`. 3파일 동기(+TESTING.md).
@@ -340,7 +340,7 @@ uv lock --check                     # 의존성 lock 드리프트 게이트(§6 
 - Phase 6: Complete(F-D-3) · **Phase 7: Complete(F-D-4 capstone — Agent Kernel GREEN)**
 - **Phase 8: Complete(운영 표면 하드닝 — R7·otel·audit·F-A-embed·setup-once + env-parity 센서)**
 - **Phase 9: Complete(§6 보안 동적검증 — 9A 드라이버·9B OKF(KP RLS 포함)·9C 동시성·sec-reaudit)**
-- **별도 evidence 잔여: F-J rollback/orphan negative test closeout.** 코드 경로는 `age_adapter.upsert()`의 AGE MERGE + pgvector INSERT 단일 트랜잭션으로 반영됐지만, 차원불일치 실패 시 AGE 고아 0개를 직접 증명하는 integration evidence가 아직 checklist closeout 항목이다.
+- **F-J evidence closeout ✅ (2026-07-17)**: `test/integration/test_okf_age_adapter.py::test_upsert_is_atomic_across_age_and_pgvector` — 차원불일치 embedder로 pgvector INSERT를 실패시키고 (1) 신규 개념 AGE 고아 vertex 0(superuser 직접 cypher count), (2) 기존 개념 속성 부분 갱신 0(이전 값 유지)을 실 kp-db에서 증명. PLAN_38 잔여 항목 0.
 
 ## 11. Notes & Learnings
 - (착수 시 기록) F-D durability 단일화(AD-1) 실제 검증 결과, checkpointer 직렬화 제약, KP RLS WITH CHECK와 corpus 쓰기 상호작용 등.

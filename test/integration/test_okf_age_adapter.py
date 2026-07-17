@@ -142,6 +142,58 @@ def test_related_workspace_isolation(kp_okf_adapter):
     assert kp_okf_adapter.related("w1", scope_a, workspace="ws-2") == []  # 타 workspace 0
 
 
+def test_upsert_is_atomic_across_age_and_pgvector(kp_okf_adapter):
+    """F-J(PLAN_38): pgvector INSERT 실패 시 같은 트랜잭션의 AGE MERGE도 롤백된다.
+
+    vector(1536) 컬럼에 3차원 embedder로 upsert하면 INSERT가 실패한다.
+    (1) 신규 개념: AGE 고아 vertex 0 — superuser 직접 cypher count로 증명.
+    (2) 기존 개념: 속성 부분 갱신 0 — 이전 값이 그대로 남는다.
+    """
+    import psycopg
+    from src.infrastructure.okf.age_adapter import _GRAPH, AgeOKFAdapter
+
+    from test.conftest import _KP_DSN
+
+    scope_a = FakeTenantScope(_A)
+
+    def factory():
+        return psycopg.connect(_KP_DSN)
+
+    bad = AgeOKFAdapter(
+        factory,
+        embedder=lambda text: [0.1, 0.2, 0.3],  # 1536이 아닌 3차원 → INSERT 실패
+        writer_conn_factory=factory,
+    )
+
+    def _age_vertex_count(public_cid: str) -> int:
+        with psycopg.connect(_KP_DSN, autocommit=True) as conn:
+            conn.execute("LOAD 'age'")
+            conn.execute("SET search_path = ag_catalog, public")
+            rows = conn.execute(
+                f"SELECT * FROM cypher('{_GRAPH}', $$ MATCH (n:Concept) "
+                f"WHERE n.public_cid = $cid RETURN n.cid $$, %s) AS (c agtype)",
+                (f'{{"cid": "{public_cid}"}}',),
+            ).fetchall()
+        return len(rows)
+
+    # (1) 신규 개념 실패 → AGE 고아 0 + 임베딩 0
+    with pytest.raises(psycopg.Error):
+        bad.upsert(_concept("atomic-new", "원자성 신규"), scope_a)
+    assert _age_vertex_count("atomic-new") == 0  # MERGE 롤백 — 고아 vertex 없음
+    assert kp_okf_adapter.view("atomic-new", scope_a) is None
+    assert all(
+        r.concept_id != "atomic-new"
+        for r in kp_okf_adapter.search("원자성", None, None, scope_a)
+    )
+
+    # (2) 기존 개념 갱신 실패 → 이전 속성 유지(부분 갱신 없음)
+    kp_okf_adapter.upsert(_concept("atomic-old", "이전 제목"), scope_a)
+    with pytest.raises(psycopg.Error):
+        bad.upsert(_concept("atomic-old", "새 제목"), scope_a)
+    assert kp_okf_adapter.view("atomic-old", scope_a)["title"] == "이전 제목"
+    assert _age_vertex_count("atomic-old") == 1  # 중복/고아 없이 원본 1개 유지
+
+
 def test_composition_build_okf_none_without_env(monkeypatch):
     """KP_APP_DATABASE_URL 미설정이면 runtime adapter는 writer로 fallback하지 않는다."""
     import src.infrastructure.composition as comp
