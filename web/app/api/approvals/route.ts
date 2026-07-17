@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { proxyUpstream } from '@/lib/upstream';
 
 export async function GET() {
   const identity = await getVerifiedIdentity();
@@ -18,15 +19,14 @@ export async function GET() {
   }
   const apiUrl = process.env.STOREOS_API_URL;
   if (!apiUrl || !identity.accessToken) return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
-  const upstream = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/approvals`, { headers: { authorization: `Bearer ${identity.accessToken}` }, cache: 'no-store' });
-  return new NextResponse(await upstream.text(), { status: upstream.status, headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' } });
+  return proxyUpstream(`${apiUrl.replace(/\/$/, '')}/v1/approvals`, { headers: { authorization: `Bearer ${identity.accessToken}` } });
 }
 
 export async function POST(request: Request) {
   const identity = await getVerifiedIdentity();
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
-  const body = await request.json() as { approvalId?: string; decision?: 'approve' | 'reject'; expectedPreviewHash?: string };
-  if (!body.approvalId || !['approve', 'reject'].includes(body.decision ?? '') || !/^[0-9a-f]{64}$/.test(body.expectedPreviewHash ?? '')) return NextResponse.json({ detail: '제안 결정 요청 형식이 올바르지 않습니다.' }, { status: 422 });
+  const body = await request.json().catch(() => null) as { approvalId?: string; decision?: 'approve' | 'reject'; expectedPreviewHash?: string } | null;
+  if (!body?.approvalId || !['approve', 'reject'].includes(body.decision ?? '') || !/^[0-9a-f]{64}$/.test(body.expectedPreviewHash ?? '')) return NextResponse.json({ detail: '제안 결정 요청 형식이 올바르지 않습니다.' }, { status: 422 });
   if (isE2EMockEnabled()) {
     if (/^proposal:[0-9a-f-]{36}$/.test(body.approvalId)) {
       return NextResponse.json({ status: body.decision === 'approve' ? 'proposal_approved' : 'proposal_rejected', kind: 'proposal', execution_performed: false, execution_authorized: false, detail: `제안이 ${body.decision === 'approve' ? '채택' : '반려'}되었습니다. 실행은 수행되지 않았습니다.` });
@@ -39,6 +39,9 @@ export async function POST(request: Request) {
   }
   const apiUrl = process.env.STOREOS_API_URL;
   if (!apiUrl || !identity.accessToken) return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
-  const upstream = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/approvals/${encodeURIComponent(body.approvalId)}/decision`, { method: 'POST', headers: { authorization: `Bearer ${identity.accessToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ decision: body.decision, expectedPreviewHash: body.expectedPreviewHash }), cache: 'no-store' });
-  return new NextResponse(await upstream.text(), { status: upstream.status, headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' } });
+  return proxyUpstream(`${apiUrl.replace(/\/$/, '')}/v1/approvals/${encodeURIComponent(body.approvalId)}/decision`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${identity.accessToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ decision: body.decision, expectedPreviewHash: body.expectedPreviewHash }),
+  });
 }

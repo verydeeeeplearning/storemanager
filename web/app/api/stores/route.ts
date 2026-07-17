@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { proxyUpstream } from '@/lib/upstream';
 
 // RFC-4122 유효 UUID(version·variant nibble) — LiveFeatureSurface의 strict UUID 검증을
 // 통과해야 live 표면 store 선택이 동작한다(무효 id는 클라이언트에서 필터링된다).
@@ -15,9 +16,7 @@ export async function GET() {
   if (isE2EMockEnabled()) return NextResponse.json({ status: 'ok', items: mockStores, default_store_id: mockStores[0].id });
   const apiUrl = process.env.STOREOS_API_URL;
   if (!apiUrl || !identity.accessToken) return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
-  const upstream = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/stores`, {
+  return proxyUpstream(`${apiUrl.replace(/\/$/, '')}/v1/stores`, {
     headers: { authorization: `Bearer ${identity.accessToken}` },
-    cache: 'no-store',
   });
-  return new NextResponse(await upstream.text(), { status: upstream.status, headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' } });
 }

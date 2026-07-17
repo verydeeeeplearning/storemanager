@@ -1,15 +1,15 @@
 import { cookies } from 'next/headers';
 import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { verifyE2ESession } from '@/lib/e2e-session';
 import { createClient, isServerSupabaseConfigured } from '@/lib/supabase/server';
 
 export type VerifiedIdentity = { actorId: string; tenantId: string; role: string; accessToken?: string };
 
 function parseE2E(value: string | undefined): VerifiedIdentity | null {
   if (!isE2EMockEnabled() || !value) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as VerifiedIdentity;
-    return parsed.actorId && parsed.tenantId && parsed.role ? parsed : null;
-  } catch { return null; }
+  // HMAC 검증 — 발급 route(/api/test/session)만 유효 쿠키를 만들 수 있다.
+  // E2E_TEST_SECRET 미구성이면 어떤 E2E 쿠키도 신뢰하지 않는다(fail-closed).
+  return verifyE2ESession(value, process.env.E2E_TEST_SECRET);
 }
 
 export async function getVerifiedIdentity(): Promise<VerifiedIdentity | null> {

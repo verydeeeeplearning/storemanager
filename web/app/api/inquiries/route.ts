@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { proxyUpstream } from '@/lib/upstream';
 
 type InquiryBody = { storeId?: string; subject?: string; message?: string };
 
@@ -26,14 +27,10 @@ export async function GET(request: Request) {
   if (!apiUrl || !identity.accessToken) {
     return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
   }
-  const upstream = await fetch(
+  return proxyUpstream(
     `${apiUrl.replace(/\/$/, '')}/v1/inquiries?storeId=${encodeURIComponent(storeId)}`,
-    { headers: { authorization: `Bearer ${identity.accessToken}` }, cache: 'no-store' },
+    { headers: { authorization: `Bearer ${identity.accessToken}` } },
   );
-  return new NextResponse(await upstream.text(), {
-    status: upstream.status,
-    headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' },
-  });
 }
 
 export async function POST(request: Request) {
@@ -55,7 +52,7 @@ export async function POST(request: Request) {
   if (!apiUrl || !identity.accessToken) {
     return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
   }
-  const upstream = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/inquiries`, {
+  return proxyUpstream(`${apiUrl.replace(/\/$/, '')}/v1/inquiries`, {
     method: 'POST',
     headers: { authorization: `Bearer ${identity.accessToken}`, 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -63,10 +60,5 @@ export async function POST(request: Request) {
       subject: body.subject.trim(),
       message: body.message.trim(),
     }),
-    cache: 'no-store',
-  });
-  return new NextResponse(await upstream.text(), {
-    status: upstream.status,
-    headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' },
   });
 }

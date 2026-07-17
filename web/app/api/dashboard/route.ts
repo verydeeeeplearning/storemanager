@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { proxyUpstream } from '@/lib/upstream';
 
 export async function GET() {
   const identity = await getVerifiedIdentity();
@@ -76,12 +77,7 @@ export async function GET() {
       { status: 503 },
     );
   }
-  const upstream = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/dashboard/overview`, {
+  return proxyUpstream(`${apiUrl.replace(/\/$/, '')}/v1/dashboard/overview`, {
     headers: { authorization: `Bearer ${identity.accessToken}` },
-    cache: 'no-store',
-  });
-  return new NextResponse(await upstream.text(), {
-    status: upstream.status,
-    headers: { 'content-type': upstream.headers.get('content-type') ?? 'application/json' },
   });
 }
