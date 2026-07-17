@@ -9,6 +9,7 @@ Cloud Scheduler가 주기 호출하는 `/tick`의 본체. 한 패스에서 (a) d
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from threading import Event, Thread
@@ -17,6 +18,8 @@ from typing import Any
 
 from src.domain.services.async_handoff import VersionUnavailable
 from src.infrastructure.kernel.run_queue import ClaimedRun
+
+_log = logging.getLogger("storeos.runtime.tick")
 
 
 @dataclass(frozen=True)
@@ -83,7 +86,11 @@ class _LeaseHeartbeat:
                     worker_id=self._worker_id,
                     run_version=self._run.run_version,
                 )
-            except Exception:
+            except Exception as exc:
+                # lease 갱신 실패 원인(연결 단절 vs CAS 패배)을 남긴다 — 진단 #18. fail-closed 유지.
+                _log.warning(
+                    "tick lease renew failed run=%s (%s)", self._run.run_id, type(exc).__name__
+                )
                 renewed = False
             if not renewed:
                 self._lost.set()

@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hmac
+import logging
 from collections.abc import Callable, Mapping
 from typing import Any
 from urllib.parse import urlparse
 
 from google.auth.transport.requests import Request
 from google.oauth2 import id_token
+
+_log = logging.getLogger("storeos.security.google_oidc")
 
 TokenClaims = Mapping[str, Any]
 TokenVerifier = Callable[[str, Request, str], TokenClaims]
@@ -51,7 +54,9 @@ class GoogleOIDCTokenVerifier:
             return False
         try:
             claims = self._verify(token, self._request, self._audience)
-        except Exception:  # noqa: BLE001 -- any verifier/network/JWK failure is authentication failure
+        except Exception as exc:  # noqa: BLE001 -- any verifier/network/JWK failure is authentication failure
+            # fail-closed 유지 + 원인 타입만 로깅(토큰/클레임은 절대 로깅 금지) — 진단 #18.
+            _log.warning("tick OIDC verification failed (%s)", type(exc).__name__)
             return False
         issuer = claims.get("iss")
         audience = claims.get("aud")

@@ -13,12 +13,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from src.domain.entities.write import ADMIN_ROLES  # 도메인 정본 재사용 — 발산 차단(진단 #19)
+from src.domain.errors import (  # 페이크도 canonical 도메인 예외를 raise한다(진단 #19)
+    CrossTenantAccess,
+    IllegalTransition,
+    PermissionDenied,
+)
 from src.domain.interfaces.ports import PolicySnapshot, RuntimeIdentity
 from src.domain.value_objects.run_state import RunStatus, run_transition
 
 _AUTO_STRUCTURED_OUTPUT = object()
 
 # ── write-path 상태머신 (SPEC §5.5 / PLAN_01 P1) ──
+# (test/unit/domain/test_write_path.py의 parity 센서가 도메인 전이규칙과 동치를 강제한다)
 WRITE_PATH_TRANSITIONS: dict[str, set[str]] = {
     "proposed": {"staged"},
     "staged": {"approved", "rejected"},
@@ -26,19 +33,6 @@ WRITE_PATH_TRANSITIONS: dict[str, set[str]] = {
     "committed": set(),
     "rejected": set(),
 }
-ADMIN_ROLES = {"platform", "tenant"}  # commit/approve 가능 role (SPEC §5.4)
-
-
-class IllegalTransition(Exception):
-    """write-path 불법 전이."""
-
-
-class PermissionDenied(Exception):
-    """RBAC/role 위반."""
-
-
-class CrossTenantAccess(Exception):
-    """테넌트 격리 위반 (SPEC §7.2)."""
 
 
 @dataclass(frozen=True)

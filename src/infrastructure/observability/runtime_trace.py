@@ -16,6 +16,7 @@ from psycopg.types.json import Jsonb
 
 from src.domain.interfaces.ports import ObservabilityEnvelope, PolicySnapshot, RuntimeIdentity
 from src.domain.services.observability import REQUIRED_SPAN_NAMES, prepare_trace_export
+from src.infrastructure.app_env import app_env, is_prod
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger(__name__)
@@ -883,7 +884,7 @@ class ActiveRuntimeTracer:
                     "AND status='settled' AND actual_cost_krw IS NOT NULL",
                     (ctx.identity.tenant_id, ctx.identity.run_id, request_id),
                 )
-                if cur.fetchone() is not None or os.environ.get("APP_ENV", "dev") != "prod":
+                if cur.fetchone() is not None or not is_prod():
                     return f"model-budget:{request_id}"
                 return None
 
@@ -955,7 +956,7 @@ class ActiveRuntimeTracer:
             ended_at=now,
             service_name="store-os",
             service_version=os.environ.get("SERVICE_VERSION", "dev"),
-            deployment_env=os.environ.get("APP_ENV", "dev"),
+            deployment_env=app_env(),
             graph_version=identity.graph_version,
             prompt_version=identity.prompt_version,
             agent_version=identity.agent_version,

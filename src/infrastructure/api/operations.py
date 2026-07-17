@@ -1708,7 +1708,13 @@ class PostgresOperationsService:
         try:
             reviewed_bundle = self._lab01_bundle_loader()
             signed_requirements = {requirement: True for requirement in LAB01_REQUIREMENTS}
-        except Exception:  # verifier/keyring failure is a blocked product state
+        except Exception as exc:  # verifier/keyring failure is a blocked product state
+            # fail-closed는 유지하되 원인 타입은 남긴다 — '아직 미서명'과 '검증기/키링 장애'를
+            # 운영에서 구분하기 위함(진단 #18). PII 없음(예외 타입명만).
+            _log.warning(
+                "lab01 reviewed bundle unavailable (%s) — payroll close stays blocked",
+                type(exc).__name__,
+            )
             reviewed_bundle = None
             signed_requirements = {requirement: False for requirement in LAB01_REQUIREMENTS}
         return _payroll_close_envelope(

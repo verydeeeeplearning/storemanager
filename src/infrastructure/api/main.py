@@ -25,7 +25,17 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.use_cases.product_actions import ProductAction, ProductIdentity
-from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.errors import (
+    BudgetExhausted,
+    ConsentRequired,
+    CrossTenantAccess,
+    DomainError,
+    IllegalTransition,
+    InsufficientInputError,
+    InvalidValue,
+    PermissionDenied,
+    ThirdPartyDataRejected,
+)
 from src.infrastructure.api.agent_runs import (
     PostgresAgentRunService,
     create_agent_run_router,
@@ -91,6 +101,7 @@ from src.infrastructure.api.soft_memory import (
     PostgresSoftMemoryService,
     create_soft_memory_router,
 )
+from src.infrastructure.app_env import is_prod
 from src.infrastructure.composition import (
     build_agent_run_service,
     build_automation_service,
@@ -363,9 +374,44 @@ def create_app(
             status_code=500, content={"status": "error", "detail": "internal_error"}
         )
 
+    # 라우터별 translate가 놓친 DomainError의 앱 수준 안전망(진단 #17) — 예: cross-tenant
+    # 시도가 403 대신 sanitized 500으로 기록되어 모니터링 의미론이 왜곡되는 것을 막는다.
+    # 메시지 본문은 노출하지 않고 타입 기반 고정 detail만 반환한다.
+    _DOMAIN_ERROR_STATUS: tuple[tuple[type[DomainError], int, str], ...] = (
+        (CrossTenantAccess, 403, "forbidden"),
+        (PermissionDenied, 403, "forbidden"),
+        (ConsentRequired, 403, "consent_required"),
+        (IllegalTransition, 409, "illegal_transition"),
+        (BudgetExhausted, 429, "budget_exhausted"),
+        (InsufficientInputError, 422, "insufficient_input"),
+        (ThirdPartyDataRejected, 422, "third_party_data_rejected"),
+        (InvalidValue, 422, "invalid_input"),
+    )
+
+    @app.exception_handler(DomainError)
+    async def _domain_error(request: Request, exc: DomainError) -> JSONResponse:
+        for error_type, status_code, detail in _DOMAIN_ERROR_STATUS:
+            if isinstance(exc, error_type):
+                _log.warning(
+                    "domain error %s -> %d: %s %s",
+                    type(exc).__name__,
+                    status_code,
+                    request.method,
+                    request.url.path,
+                )
+                return JSONResponse(
+                    status_code=status_code, content={"status": "error", "detail": detail}
+                )
+        _log.exception("unmapped domain error: %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500, content={"status": "error", "detail": "internal_error"}
+        )
+
     def _internal_request_authorized(request: Request) -> bool:
         if tick_secret is None and tick_token_verifier is None:
-            return True
+            # 인증 수단 미구성: dev에서만 open. prod 판정이면 무조건 거부 —
+            # composition 기동 가드(TICK_SHARED_SECRET 강제)와 요청 경로 가드의 이중화(진단 #11).
+            return not is_prod()
         authorization = request.headers.get("Authorization", "")
         token = authorization[7:] if authorization.startswith("Bearer ") else ""
         if tick_secret is not None:

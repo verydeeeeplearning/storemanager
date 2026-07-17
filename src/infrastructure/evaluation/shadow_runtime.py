@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from datetime import UTC, datetime
 from typing import Any, TypedDict
 
@@ -21,6 +20,7 @@ from psycopg.rows import dict_row
 from src.domain.interfaces.ports import Observation
 from src.domain.services.safe_model_data import contains_sensitive_identity_data
 from src.domain.value_objects.run_state import TERMINAL_STATES
+from src.infrastructure.app_env import is_prod
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.node_safety import (
     GRAPH_TASK_FAILURE_REF,
@@ -97,9 +97,7 @@ class PostgresGoldenShadowCaseExecutor:
             raise ValueError("shadow executor tenant_id is required")
         if checkpointer is None:
             raise ValueError("shadow executor requires a durable outer checkpointer")
-        if os.environ.get("APP_ENV") == "prod" and checkpointer.__class__.__module__.endswith(
-            ".memory"
-        ):
+        if is_prod() and checkpointer.__class__.__module__.endswith(".memory"):
             raise RuntimeError("production shadow evaluation forbids an in-memory checkpointer")
         self._tenant_id = tenant_id
         self._connect = conn_factory

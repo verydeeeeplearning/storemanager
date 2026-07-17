@@ -20,6 +20,8 @@ from src.domain.services.capability_catalog import (
     DEFAULT_REQUIRED_CAPABILITIES,
     require_agent_run_capability,
 )
+from src.infrastructure.app_env import app_env as canonical_app_env
+from src.infrastructure.app_env import is_prod as canonical_is_prod
 from src.infrastructure.deploy.contracts import DependencyStatus
 
 if TYPE_CHECKING:
@@ -2147,11 +2149,12 @@ def _run_tenants(
 
 
 def _app_env() -> str:
-    return os.environ.get("APP_ENV", "dev")
+    # 정본 위임 — APP_ENV 판정은 src.infrastructure.app_env 단일 출처(스크립트와 공유).
+    return canonical_app_env()
 
 
 def _is_prod() -> bool:
-    return _app_env() == "prod"
+    return canonical_is_prod()
 
 
 def build_runtime_canary_reconciler(

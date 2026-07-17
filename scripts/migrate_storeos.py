@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.infrastructure.app_env import is_prod  # noqa: E402
 from src.infrastructure.persistence.lab01_rules import (  # noqa: E402
     lab01_trusted_reviewer_keys,
     load_reviewed_lab01_bundle,
@@ -97,7 +98,7 @@ def migration_dsn(env: Mapping[str, str] = os.environ) -> str:
     Production uses a dedicated Cloud Run Job identity. The API revision never sets
     either opt-in, so application startup cannot mutate schema.
     """
-    production = env.get("APP_ENV", "dev").lower() in {"prod", "production"}
+    production = is_prod(env)
     authorization = "STOREOS_PRODUCTION_MIGRATIONS" if production else "STOREOS_LOCAL_MIGRATIONS"
     if env.get(authorization) != "1":
         raise RuntimeError(f"set {authorization}=1 to apply migrations")
@@ -172,7 +173,7 @@ def apply_migrations(dsn: str, files: Sequence[Path] | None = None) -> tuple[lis
 
 def run_migrations(env: Mapping[str, str] = os.environ) -> tuple[list[str], list[str]]:
     dsn = migration_dsn(env)
-    production = env.get("APP_ENV", "dev").lower() in {"prod", "production"}
+    production = is_prod(env)
     if production:
         provision_production_app_role(dsn, production_app_password(env))
     result = apply_migrations(dsn)

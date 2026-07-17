@@ -28,13 +28,14 @@ import uuid
 from collections.abc import Mapping
 from typing import Any
 
+from src.infrastructure.app_env import is_prod
+
 _log = logging.getLogger(__name__)
 
 
 def _require_durable_default() -> bool:
     return (
-        os.environ.get("STOREOS_REQUIRE_DURABLE", "").lower() in {"1", "true", "on"}
-        or os.environ.get("APP_ENV") == "prod"
+        os.environ.get("STOREOS_REQUIRE_DURABLE", "").lower() in {"1", "true", "on"} or is_prod()
     )
 
 

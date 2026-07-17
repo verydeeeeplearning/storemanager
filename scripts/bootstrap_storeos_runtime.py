@@ -20,6 +20,7 @@ from src.domain.services.capability_catalog import (  # noqa: E402
     AGENT_RUN_CAPABILITY_IDS,
     DEFAULT_REQUIRED_CAPABILITIES,
 )
+from src.infrastructure.app_env import is_prod  # noqa: E402
 from src.infrastructure.kernel.capability_sensors import (  # noqa: E402
     CONTEXT_SENSOR_TOOL_BY_CAPABILITY,
 )
@@ -441,7 +442,7 @@ def provision_runtime_baselines(
 
 
 def run_bootstrap(env: Mapping[str, str] = os.environ) -> int:
-    if env.get("APP_ENV", "").lower() not in {"prod", "production"}:
+    if not is_prod(env):
         raise RuntimeBaselineBootstrapError("runtime baseline bootstrap is production-only")
     if env.get("STOREOS_PRODUCTION_BOOTSTRAP") != "1":
         raise RuntimeBaselineBootstrapError("set STOREOS_PRODUCTION_BOOTSTRAP=1 explicitly")

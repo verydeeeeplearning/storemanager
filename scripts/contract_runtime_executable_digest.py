@@ -12,6 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.migrate_storeos import apply_migrations  # noqa: E402
+from src.infrastructure.app_env import is_prod  # noqa: E402
 
 CONTRACT_FILE = (
     ROOT
@@ -20,7 +21,7 @@ CONTRACT_FILE = (
 
 
 def contract_dsn(env: Mapping[str, str] = os.environ) -> str:
-    if env.get("APP_ENV", "").lower() not in {"prod", "production"}:
+    if not is_prod(env):
         raise RuntimeError("runtime executable digest contract is production-only")
     if env.get("STOREOS_PRODUCTION_RUNTIME_DIGEST_CONTRACT") != "1":
         raise RuntimeError("set STOREOS_PRODUCTION_RUNTIME_DIGEST_CONTRACT=1 after drain")

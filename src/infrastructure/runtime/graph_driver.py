@@ -36,6 +36,7 @@ from src.domain.interfaces.ports import ModelDecision, TenantScope
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.capability_catalog import AGENT_RUN_CAPABILITY_IDS
 from src.domain.services.safe_model_data import contains_sensitive_identity_data
+from src.infrastructure.app_env import is_prod
 from src.infrastructure.runtime.node_safety import (
     GRAPH_TASK_FAILURE_REF,
     VERSION_UNAVAILABLE_FAILURE_REF,
@@ -1224,7 +1225,7 @@ def build_capability_driver(
             # run_id 파생 결정적 멱등키(INV-5) — 재시도/재구동에도 outbox 1행. 중복=None→키 참조.
             if (intent or {}).get("requires_approval") != "true":
                 authorization_ref = (intent or {}).get("authorization_ref")
-                if not authorization_ref and os.environ.get("APP_ENV") == "prod":
+                if not authorization_ref and is_prod():
                     raise RuntimeError(
                         "production async tool requires a durable authorization carrier"
                     )
