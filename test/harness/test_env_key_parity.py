@@ -49,11 +49,7 @@ def _is_os_environ(node: ast.expr) -> bool:
 
 
 def _is_env_getter(func: ast.expr) -> bool:
-    """`os.getenv`·`getenv`(alias)·`os.environ.get`·`environ.get` 호출 대상인지.
-
-    ⚠️ 한계: literal 키 직접 호출만 잡는다 — 래퍼 헬퍼(`def env(k): return os.getenv(k)`)나
-    비-literal 키는 dataflow가 필요해 잡지 않는다. 그런 간접 패턴은 도입하지 않는다(직접 호출 규약).
-    """
+    """`os.getenv`·`getenv`(alias)·`os.environ.get`·`environ.get` 호출 대상인지."""
     if isinstance(func, ast.Name):  # from os import getenv → bare getenv(...)
         return func.id == "getenv"
     if isinstance(func, ast.Attribute):
@@ -94,12 +90,67 @@ class _EnvReadVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
 
+def _wrapper_key_params(tree: ast.Module) -> dict[str, tuple[int, str]]:
+    """env를 자기 파라미터로 읽는 래퍼 함수를 자동발견 — {함수명: (키 파라미터 위치, 이름)}.
+
+    예: `def _bounded_int_env(name, ...): os.environ.get(name, ...)` → `(0, "name")`.
+    래퍼를 새로 만들어도 등록 없이 잡힌다(사각지대 차단 — 이전엔 래퍼 경유 키가 미탐지였다).
+    """
+    wrappers: dict[str, tuple[int, str]] = {}
+    for fn in ast.walk(tree):
+        if not isinstance(fn, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        params = [a.arg for a in fn.args.args]
+        for node in ast.walk(fn):
+            key_name: str | None = None
+            if isinstance(node, ast.Call) and node.args and _is_env_getter(node.func):
+                if isinstance(node.args[0], ast.Name):
+                    key_name = node.args[0].id
+            elif isinstance(node, ast.Subscript) and _is_os_environ(node.value):
+                if isinstance(node.slice, ast.Name):
+                    key_name = node.slice.id
+            if key_name is not None and key_name in params:
+                wrappers[fn.name] = (params.index(key_name), key_name)
+    return wrappers
+
+
+def _wrapper_call_reads(tree: ast.Module, wrappers: dict[str, tuple[int, str]]) -> set[str]:
+    """발견된 래퍼의 호출부에서 literal 키를 READ로 수집(위치 인자·키워드 인자 모두)."""
+    reads: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        fn_name = (
+            func.id
+            if isinstance(func, ast.Name)
+            else (func.attr if isinstance(func, ast.Attribute) else None)
+        )
+        if fn_name not in wrappers:
+            continue
+        idx, param_name = wrappers[fn_name]
+        key = _str_const(node.args[idx]) if len(node.args) > idx else None
+        if key is None:
+            key = next(
+                (_str_const(kw.value) for kw in node.keywords if kw.arg == param_name),
+                None,
+            )
+        if key:
+            reads.add(key)
+    return reads
+
+
 def _src_env_reads() -> set[str]:
     reads: set[str] = set()
-    for py in _SRC.rglob("*.py"):
+    trees = [ast.parse(py.read_text(encoding="utf-8")) for py in _SRC.rglob("*.py")]
+    wrappers: dict[str, tuple[int, str]] = {}
+    for tree in trees:  # 1차: 래퍼 자동발견(모듈 경계 무관 — 이름 기준)
+        wrappers.update(_wrapper_key_params(tree))
+    for tree in trees:  # 2차: 직접 READ + 래퍼 호출 READ
         visitor = _EnvReadVisitor()
-        visitor.visit(ast.parse(py.read_text(encoding="utf-8")))
+        visitor.visit(tree)
         reads |= visitor.reads
+        reads |= _wrapper_call_reads(tree, wrappers)
     return reads
 
 
@@ -131,6 +182,28 @@ def test_aliased_environ_and_getenv_reads_detected():
     visitor.visit(ast.parse(src))
     assert {"ALIASED_SUB", "ALIASED_GET", "ALIASED_FN"} <= visitor.reads
     assert "ALIASED_WRITE" not in visitor.reads
+
+
+def test_wrapper_reads_detected():
+    # 회귀: 래퍼 헬퍼(_bounded_int_env 등) 경유 키도 READ로 잡는다 — 이전 사각지대.
+    src = (
+        "import os\n"
+        "def _bounded_int_env(name, default, *, minimum, maximum):\n"
+        "    return int(os.environ.get(name, str(default)))\n"
+        "a = _bounded_int_env('WRAPPED_POS', 1, minimum=0, maximum=9)\n"
+        "b = _bounded_int_env(name='WRAPPED_KW', default=1, minimum=0, maximum=9)\n"
+        "c = _bounded_int_env(dynamic_key, 1, minimum=0, maximum=9)\n"  # 비-literal은 제외
+    )
+    tree = ast.parse(src)
+    wrappers = _wrapper_key_params(tree)
+    assert wrappers == {"_bounded_int_env": (0, "name")}
+    reads = _wrapper_call_reads(tree, wrappers)
+    assert reads == {"WRAPPED_POS", "WRAPPED_KW"}
+
+
+def test_known_wrapper_keys_present_in_src_reads():
+    # 실 코드 고정: composition.py의 _bounded_int_env 경유 키가 수집돼야 한다.
+    assert "DEEP_AGENT_JOB_TIMEOUT_SECONDS" in _src_env_reads()
 
 
 def test_documented_keys_accepts_export_prefix(tmp_path):
