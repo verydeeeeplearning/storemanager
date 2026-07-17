@@ -286,8 +286,10 @@ def _kp_fake_embed(text: str) -> list[float]:
 
 @pytest.fixture
 def kp_okf_adapter() -> Any:
-    """AgeOKFAdapter(실 kp-db) + schema 보장 + 테스트 간 graph/embedding clean. 미가용 시 skip."""
+    """AgeOKFAdapter(실 kp-db) + schema 보장 + 테스트 간 graph/embedding clean. 미가용 시 skip/fail."""
     if not _kp_available():
+        if _require_pg():
+            pytest.fail("STOREOS_REQUIRE_PG=1인데 kp-db 미가용 — OKF AGE(보안 포함) 테스트가 skip될 수 없다")
         pytest.skip("kp-db(AGE) 미가용 (KP_DATABASE_URL) — OKF AGE 테스트 skip")
     import psycopg
     from src.infrastructure.okf.age_adapter import _GRAPH, AgeOKFAdapter

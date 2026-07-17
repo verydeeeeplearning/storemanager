@@ -1,12 +1,12 @@
 # 내 가게 매니저 (Store OS)
 
-LangGraph 커널 위에서 동작하는 **자영업 운영 OS**. 사장님의 반복 운영(매뉴얼 사진 인증·지원금 헌터·AI 스케줄러·순마진 계산)을 에이전트가 거든다. (deepagents subagent 하니스는 PLAN_27 예정 — 현재 미사용.)
+LangGraph 커널 위에서 동작하는 **자영업 운영 OS**. 사장님의 반복 운영(매뉴얼 사진 인증·지원금 헌터·AI 스케줄러·순마진 계산)을 에이전트가 거든다. (MON-03 async dossier Deep Agents lifecycle은 active — general-purpose Deep Agents는 planned/contract-only.)
 
 - **백엔드**: FastAPI + LangGraph · **상태**: Supabase(Postgres + RLS)
 - **웹**: Next.js 대시보드 + 모바일웹(매직링크)
 - **아키텍처**: Clean Architecture · contract-first(`src/domain/interfaces/ports.py`) · TDD(RED→GREEN→REFACTOR)
 
-> **상태(2026-06 기준): Phase 1 mid-flight.** 기반·드라이버·일부 capability(PLAN_01·02·03·04)는 실행계약 GREEN, 나머지는 진행중. 웹앱(Next.js)은 미구현(기획). 정확한 활성 상태의 정본은 [`docs/plans/PLAN_00_index.md` §1.1 Active Plan Registry](docs/plans/PLAN_00_index.md)다.
+> **상태: Phase 1 mid-flight.** 백엔드 커널(PLAN_39 M0.1~M6 production code path)과 Next.js 웹 대시보드·모바일웹 표면이 로컬 vertical slice GREEN이다. 잔여는 hosted rollout과 사람 게이트(독립 노무 검수 등). 정확한 활성 상태의 정본은 [`docs/plans/PLAN_00_index.md` §1.1 Active Plan Registry](docs/plans/PLAN_00_index.md)다 — 본 문서에는 라이브 수치·날짜를 두지 않는다.
 >
 > ⚠️ `pytest`가 전부 통과해도 *완료가 아니다* — RED 스텁(`@pytest.mark.awaiting_impl`)은 자동 skip된다. 남은 작업은 `pytest -m awaiting_impl --collect-only`로 확인한다.
 
@@ -27,8 +27,8 @@ uv run pytest -m "not awaiting_impl"                 # self-check·미러·clean
 
 ```bash
 pnpm install
-pnpm dev            # http://localhost:3000  (앱 생성 후)
-pnpm run e2e:test   # 웹 E2E (앱 생성 후)
+pnpm dev            # http://localhost:3000
+pnpm run e2e:test   # 웹 E2E
 ```
 
 ---

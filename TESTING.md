@@ -376,7 +376,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | PEO-01 (PLAN_05) | `test/unit/peo/test_labor_constraints.py`·`test_conflict.py` · `test/integration/test_{schedule_input,generate_schedule,confirm_schedule}.py` · 실PG `test/integration/test_peo01_real_repo.py` | `test/e2e/test_peo01_loop.py` |
 | MON-02 (PLAN_05B) | `test/unit/mon/test_margin_calc.py` · `test/integration/test_margin_{input,report}.py` · 실PG `test/integration/test_mon02_real_repo.py` | `test/e2e/test_mon02.py` |
 | PEO-02 (PLAN_35) 출퇴근·근태 | `test/unit/peo02/test_attendance_{classifier,entities}.py`·`test_notify_attendance.py` · 실PG `test/integration/test_peo02_persistence.py` | `test/e2e/test_peo02_loop.py` |
-| LAB-01 (PLAN_36) 노무 | `test/unit/lab01/*` · `test/security/test_labor_no_autosubmit.py` · 실PG `test/integration/test_lab01_persistence.py`·`test_labor_rate_schema.py` · signed release gate `test/readiness/test_readiness_fresh_results.py` | (Phase 5 알림·web 후속) |
+| LAB-01 (PLAN_36) 노무 | `test/unit/lab01/*` · `test/security/test_labor_no_autosubmit.py` · 실PG `test/integration/test_lab01_persistence.py`·`test_labor_rate_schema.py` · signed release gate `test/readiness/test_readiness_fresh_results.py` | 알림·web `labor` live 표면 GREEN(2026-07-17) — 잔여=독립 노무 검수 Ed25519 서명 |
 
 ### PLAN_33 EDD×Loop 합성 오버레이
 | Phase | GREEN(센서·순수 도메인) | RED(awaiting_impl, 런타임 위임) |

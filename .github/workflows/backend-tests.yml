@@ -2,8 +2,19 @@
 name: backend-tests
 on:
   pull_request:
+  push:
+    branches: [main]  # 머지 후 시맨틱 충돌 회귀 감지
   workflow_call:
   workflow_dispatch:
+
+# 최소권한. workflow_call(backend-deploy gate)로 호출될 때도 이 선언이 적용되어
+# caller의 id-token: write가 테스트 job에 불필요하게 상속되지 않는다.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pytest:

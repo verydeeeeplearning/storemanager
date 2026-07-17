@@ -12,9 +12,13 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   notify:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Post to Discord
         env:
@@ -44,6 +48,6 @@ jobs:
             CONTENT="✅ main push by ${ACTOR}: ${COMMIT_MSG}
           ${COMMIT_URL}"
           fi
-          curl -fsS -X POST "$WEBHOOK" \
+          curl -fsS --max-time 10 -X POST "$WEBHOOK" \
             -H "Content-Type: application/json" \
             -d "$(jq -nc --arg c "$CONTENT" '{content: $c}')"
