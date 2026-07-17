@@ -1,7 +1,7 @@
 """지식 플레인 인입 계약 값객체 — DocumentRef·IngestStatus (PLAN_32 §2.1).
 
 OKF 문서 인입(RAG-Anything)의 도메인 경계. **외부 의존 0**(stdlib만) — RAG-Anything/LightRAG/MinerU
-어댑터는 infrastructure에만(Clean Arch). 검색측 OKFSearchResult/KnowledgeContext는 ports.py.
+어댑터는 infrastructure에만(Clean Arch). 검색측 OKFSearchResult/KnowledgeContext는 ports 패키지.
 """
 
 from __future__ import annotations

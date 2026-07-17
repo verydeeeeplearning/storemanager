@@ -33,7 +33,7 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | `ModelRequest.purpose` = shared `ModelPurpose` + PLAN_40 phase2 purposes | catalog와 model egress 목적의 중복 Literal drift 차단 | PLAN_40 WP1 |
 | `SubagentRuntimeManifest`·`BudgetLedger`·`FailureEnvelope` 필드 존재 | subagent lifecycle 계약 materialize | PLAN_31 T0-4 ([T3] F1/F4/F5/F6) |
 
-이 테스트들은 `ports.py` 계약 변경 시 **즉시 회귀를 잡는 sentinel**이다. 마커 제거/추가 없이 유지한다.
+이 테스트들은 `ports` 패키지 계약 변경 시 **즉시 회귀를 잡는 sentinel**이다. 마커 제거/추가 없이 유지한다.
 
 ### 0.2 EDD×Loop 합성 계약 테스트 — PLAN_33 P0 적용 (2026-06-24, GREEN) [PLAN_33]
 
@@ -48,12 +48,12 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | `TriggerKind`·`TriggerSpec`·`Automation`·`AutomationInbox` | Automations(스케줄/이벤트/goal) + 트리아지 인박스 | PLAN_33 P3 |
 | `TerminationReason`에 `no_progress`·`stalled` + `detect_no_progress()` | 정지 3중의 무진전/오실레이션 축(`src/domain/services/progress.py`) | PLAN_33 P2 |
 
-> **단일 PR 동기화**(HARNESS_PROTOCOL §5): `ports.py` ↔ 이 sentinel ↔ 본 문서. EDD 마커 `cheap_grader`·`llm_judge`·`capability`·`regression`는 `pyproject.toml`에 등록됐고, `test/evals/`에는 현재 dataset/Wilson smoke만 materialize됐다(§2.4).
+> **단일 PR 동기화**(HARNESS_PROTOCOL §5): `ports` 패키지 ↔ 이 sentinel ↔ 본 문서. EDD 마커 `cheap_grader`·`llm_judge`·`capability`·`regression`는 `pyproject.toml`에 등록됐고, `test/evals/`에는 현재 dataset/Wilson smoke만 materialize됐다(§2.4).
 > **P1~P4 GREEN 센서**: `test/unit/domain/test_gate_placement.py`·`test_automation.py`·`test_progress.py` + `test/harness/test_inward_promotion_invariant.py`(상시) + runtime-delegated sensors `test/security/test_gate_placement_runtime.py`·`test/security/test_triage_routing.py`·`test/integration/test_runtime_state_machine.py::test_no_progress_detection_terminates_run`(DB fixture 없으면 skip). 매핑 표: §3 PLAN_33.
 
 ### 0.3 PLAN_38 감사 리메디에이션 — 계약 변경(2026-06-27, GREEN) [PLAN_38]
 
-`test/unit/domain/test_runtime_contracts.py`(non-awaiting sentinel)에 다음 계약 변경이 단일 PR 3파일 동기로 반영됐다(ports.py / test_runtime_contracts.py / 본 문서):
+`test/unit/domain/test_runtime_contracts.py`(non-awaiting sentinel)에 다음 계약 변경이 단일 PR 3파일 동기로 반영됐다(ports 패키지 / test_runtime_contracts.py / 본 문서):
 
 | 검증 대상 | 계약 변경 | 근거 |
 |---|---|---|
@@ -180,7 +180,7 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 ```
 
 ## 2. 계층 구조 (Clean Architecture)
-- `src/domain/interfaces/ports.py` — **contract-first** 포트(계약). capability·infra가 의존할 단일 표면.
+- `src/domain/interfaces/ports/` — **contract-first** 포트(계약) 패키지. import 표면은 `src.domain.interfaces.ports`(모든 public 이름을 `__init__.py`가 명시 재수출), 물리 파일은 주제별 분할. capability·infra가 의존할 단일 표면.
 - `test/conftest.py` — `awaiting_impl` 자동 skip 훅 + 공통 픽스처(actor/tenant/페이크).
 - `test/fakes.py` — in-memory 테스트 더블(포트 구현). 실제 어댑터가 생기면 픽스처만 교체.
 - 테스트는 포트에 대해 작성, 지금은 페이크로 검증 → 실제 구현으로 무중단 전환.

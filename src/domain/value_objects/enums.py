@@ -1,7 +1,7 @@
 """열거 VO — Role / MutabilityTier / AutonomyLevel. PLAN_01 Phase 1 · SPEC §5.
 
 용어 분리(SPEC §5.3): MutabilityTier(T0~T3)·AutonomyLevel(L0~L4)·ActionRiskTier(R0~R4)는
-서로 다른 축이다. ActionRiskTier는 런타임 계약이라 ports.py에 산다.
+서로 다른 축이다. ActionRiskTier는 런타임 계약이라 ports 패키지에 산다.
 """
 
 from __future__ import annotations

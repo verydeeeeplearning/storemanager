@@ -54,7 +54,7 @@
 **다음 작업을 찾는 절차(결정론적)**:
 1. `PLAN_00_index.md §1.1 Active Plan Registry` → `gate_status=Blocking` 행의 `blocking_gate`/`next_action`에서 **현재 차단 게이트**를 확인.
 2. `PLAN_25` 상단 `▶ 다음 실행 작업`(현재 포인터) → `§3 주차별 To-Do`에서 현재 주차의 미완 작업(`W1.x …`)을 고른다. 순서는 `PLAN_00 §6` / `PLAN_25 §2` 종속 그래프를 따른다.
-3. 해당 작업의 상세 PLAN(예: `PLAN_01_foundation.md` Phase N)에서 **RED 테스트 경로 → GREEN 구현 파일**을 따른다. TDD: RED→GREEN→REFACTOR + 품질게이트. 구현은 항상 `ports.py`(포트)에만 의존(Clean Arch).
+3. 해당 작업의 상세 PLAN(예: `PLAN_01_foundation.md` Phase N)에서 **RED 테스트 경로 → GREEN 구현 파일**을 따른다. TDD: RED→GREEN→REFACTOR + 품질게이트. 구현은 항상 `ports` 패키지(포트)에만 의존(Clean Arch).
 4. 남은 RED는 `pytest -m awaiting_impl`로 확인. 구현 시 마커를 제거하며 GREEN 전환.
 
 **현재 진입점(요약 — 정본 순서는 `PLAN_25` 상단 `▶ 다음 실행 작업`)**:
@@ -102,7 +102,7 @@
 
 ## 테스트 자산 위치
 - 웹: 테스트 `e2e/tests/*.spec.ts`, 계획서 `e2e/specs/*.md`, 픽스처 `e2e/fixtures/*`, 스모크 `e2e/selftest/*`.
-- 백엔드: `test/{unit,integration,security,e2e,readiness}/`, 계약(contract-first) `src/domain/interfaces/ports.py`, 페이크 `test/fakes.py`, 픽스처 `test/conftest.py`.
+- 백엔드: `test/{unit,integration,security,e2e,readiness}/`, 계약(contract-first) `src/domain/interfaces/ports/` 패키지(import 표면 `src.domain.interfaces.ports`), 페이크 `test/fakes.py`, 픽스처 `test/conftest.py`.
 - ⚠️ 백엔드 활성 RED 스텁은 2026-06-25 기준 0개다. 신규/미래 workstream이 `@pytest.mark.awaiting_impl`을 추가하면 `src/` 구현과 동시에 마커를 제거하며 GREEN으로 전환한다(플랜의 RED→GREEN 단계).
 - 에이전트 역할: planner / generator / healer (`.claude/agents/`).
 - 스킬: playwright-cli, trace-debug, e2e-debug, flaky-prevention (`.claude/skills/`).

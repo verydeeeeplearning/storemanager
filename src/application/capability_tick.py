@@ -3,7 +3,7 @@
 RunContext(F-D-2)로 한 capability tick을 구동한다: SensorPort로 외부 상태 관측(sense) →
 ModelGatewayPort로 PrivacyDecision 포함 모델콜 + budget 강제 + ToolPolicyGateway 정책 게이트
 (decide) → 게이트 결정에 따라 side-effect 분기(act). 정책·모델·budget 없는 placeholder OODA
-seam(감사 F-D)을 대체할 실 경로다. Clean Arch: 포트(ports.py)와 application kernel에만 의존 —
+seam(감사 F-D)을 대체할 실 경로다. Clean Arch: 포트(ports 패키지)와 application kernel에만 의존 —
 실 sensor/gateway/tool_policy는 composition root에서 주입한다.
 
 게이트 분기 의미(DENY/interrupt/sync/degrade)는 kernel의 `_INTERRUPT_KINDS/_SYNC_KINDS`를

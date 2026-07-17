@@ -753,7 +753,7 @@ def test_subagent_lifecycle_contracts_match_plan_27_task_7():
 
 
 def test_observability_envelope_matches_plan_29_section_5():
-    """PLAN_31 T7-F1: sink-facing ObservabilityEnvelope를 ports.py에 materialize.
+    """PLAN_31 T7-F1: sink-facing ObservabilityEnvelope를 ports 패키지에 materialize.
 
     canonical 출처 PLAN_29 §5 코드블록(35필드). proposed policy_event_ref는 제외(미확정).
     """
@@ -1011,7 +1011,7 @@ def test_model_budget_ledger_contract_is_atomic_reserve_then_settle():
 def test_edd_loop_synthesis_contracts_match_plan_33():
     """PLAN_33 EDD×Loop 합성 계약 — 게이트 3종·judge verdict·평가계약·환류·Automations.
 
-    형상(필드/enum)만 ports.py가 소유. 임계·calibration·promotion 동작은 PLAN_11,
+    형상(필드/enum)만 ports 패키지가 소유. 임계·calibration·promotion 동작은 PLAN_11,
     정지 강제 배선은 PLAN_27, sink 운영은 PLAN_29. 동작 테스트는 owning PLAN 착수까지 별도.
     """
     # 게이트 3종 + 강제 모드 3종 (모든 EDD 게이트가 결정론적이지 않다)

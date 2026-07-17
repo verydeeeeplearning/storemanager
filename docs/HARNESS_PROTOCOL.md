@@ -12,7 +12,7 @@
 
 ```
 제품SPEC (docs/specs) · TESTING.md   ← 행동/테스트 계약의 최상위
-  > src/domain/interfaces/ports.py    ← contract-first 단일 포트 표면
+  > src/domain/interfaces/ports/ 패키지 ← contract-first 단일 포트 표면 (import 표면 src.domain.interfaces.ports)
   > PLAN_27/28/29 (런타임/오버레이 계약)
   > 개별 PLAN_NN (workstream 상세)
   > reference/.../playbook card·checklist   ← advisory (가이던스)
@@ -42,7 +42,7 @@ playbook/handbook은 **advisory**다. Store OS 로컬 계약·테스트·플랜�
 각 Phase는 이 순서를 지킨다:
 
 1. **RED**: 실패하는 테스트를 *먼저* 쓴다(또는 기존 `awaiting_impl` 스텁을 활성화). 테스트가 명세다.
-2. **GREEN**: 테스트를 통과시키는 *최소* 구현. 구현은 항상 `ports.py`(포트)에만 의존한다(§4).
+2. **GREEN**: 테스트를 통과시키는 *최소* 구현. 구현은 항상 `ports` 패키지(포트)에만 의존한다(§4).
 3. **REFACTOR**: 테스트가 green인 채로 중복 제거·명명 개선·추출.
 
 **`awaiting_impl` 마커 lifecycle** (정본 의미는 `TESTING.md §0`):
@@ -70,7 +70,7 @@ playbook/handbook은 **advisory**다. Store OS 로컬 계약·테스트·플랜�
 의존은 **안쪽으로만** 흐른다: `domain ← application ← infrastructure`.
 
 - **domain** (`src/domain/`): 엔티티·값객체·도메인 서비스·포트 계약. **외부 의존 0** (stdlib + `src.domain`만).
-- **application** (`src/application/`): use case. **`ports.py`(포트)·도메인에만 의존.** infrastructure·외부 프레임워크를 직접 import하지 않는다.
+- **application** (`src/application/`): use case. **`ports` 패키지(포트)·도메인에만 의존.** infrastructure·외부 프레임워크를 직접 import하지 않는다.
 - **infrastructure** (`src/infrastructure/`): 어댑터·외부 배선. 외부 의존이 합법인 유일한 레이어. DI는 여기(composition root)에서만.
 - 경계는 DTO로 교차한다. 프레임워크 객체를 안쪽으로 넘기지 않는다.
 
@@ -78,12 +78,12 @@ playbook/handbook은 **advisory**다. Store OS 로컬 계약·테스트·플랜�
 
 ---
 
-## 5. Contract-first: `ports.py` 단일 표면
+## 5. Contract-first: `ports` 패키지 단일 표면
 
-- `src/domain/interfaces/ports.py`가 **단일 포트 표면**이다. capability·infra는 모두 이 포트에만 의존한다.
+- `src/domain/interfaces/ports/` 패키지(= import 표면 `src.domain.interfaces.ports`)가 **단일 포트 표면**이다 — 물리 파일은 주제별 분할, 재수출은 `__init__.py`. capability·infra는 모두 이 포트에만 의존한다.
 - 테스트는 포트(계약)에 대해 작성하고, 지금은 `test/fakes.py`의 in-memory fake로 검증한다. 실제 어댑터가 생기면 **fixture만 교체**한다.
 - **신규/변경 계약 = 단일 PR 동기화.** 포트를 바꾸면 한 PR 안에서 함께 갱신한다:
-  1. `src/domain/interfaces/ports.py` (계약)
+  1. `src/domain/interfaces/ports/` 패키지 (계약 — 주제별 하위 모듈 + `__init__.py` 재수출)
   2. `test/unit/domain/test_runtime_contracts.py` (계약 회귀 sentinel — 마커 없이 상시 GREEN)
   3. `TESTING.md` RED 인벤토리 (해당 시)
 

@@ -1,4 +1,4 @@
-"""In-memory 테스트 더블(페이크) — 포트 계약(src/domain/interfaces/ports.py)의 최소 구현.
+"""In-memory 테스트 더블(페이크) — 포트 계약(src/domain/interfaces/ports/ 패키지)의 최소 구현.
 
 목적:
   1) 하네스 self-check가 '테스트 로직'을 실제로 검증할 수 있게 한다(실제 src 없이도 green).

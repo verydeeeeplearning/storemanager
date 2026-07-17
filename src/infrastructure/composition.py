@@ -1,6 +1,6 @@
 """Composition root — env 기반으로 실 어댑터를 조립한다 (Clean Arch: DI는 여기서만).
 
-도메인/애플리케이션은 포트(`ports.py`)에만 의존하고, 실제 구현 선택·배선은 이 모듈이 한다.
+도메인/애플리케이션은 포트(`ports` 패키지)에만 의존하고, 실제 구현 선택·배선은 이 모듈이 한다.
 개발 환경은 일부 외부 exporter를 비활성화할 수 있지만, production 필수 dependency는
 구성 누락 시 fail-closed한다. ModelGateway·LangGraph·HITL·MCP·sandbox 배선도 여기서 조립한다.
 """
