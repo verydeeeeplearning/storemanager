@@ -1,35 +1,32 @@
-export type ManagerFreshness = {
-  source_mode: 'LIVE' | 'USER_INPUT' | 'CSV' | 'MANUAL_ATTESTATION' | 'MIXED';
-  observed_at: string;
-  stale_after: string;
-  is_stale: boolean;
-  completeness_ratio: number;
-  missing_fields: string[];
-};
+import type { components } from './api/generated';
+
+// enum 필드는 생성 계약(components)을 직접 참조한다 — 백엔드 enum 변경 시 tsc가 즉시
+// 표류를 드러낸다(contract-parity.test.ts의 양방향 할당 호환 단언과 한 쌍).
+export type ManagerFreshness = components['schemas']['FreshnessDTO'];
 
 export type ManagerBriefingItem = {
   id: string;
   case_id: string;
-  feature_id: `F${string}`;
+  case_version: number;
+  feature_id: 'F01' | 'F02' | 'F03' | 'F04' | 'F05' | 'F06' | 'F07' | 'F08' | 'F09' | 'F10';
   primary_capability_id: string;
+  confidence: number;
+  confidence_basis: string;
+  store: { id: string; name: string } | null;
   severity: 'normal' | 'info' | 'attention' | 'urgent' | 'critical';
   user_attention: 'none' | 'digest' | 'decision' | 'immediate';
   state: string;
   title: string;
   one_line_impact: string;
   agent_work_summary: string;
-  next_user_action?: {
-    kind: 'APPROVE' | 'CHOOSE' | 'PROVIDE_FACTS' | 'REVIEW' | 'TAKEOVER' | 'NONE';
-    label: string;
-    inaction_behavior: string;
-  } | null;
+  next_user_action?: components['schemas']['NextUserActionDTO'] | null;
   freshness: ManagerFreshness;
-  delivery_evidence_level: string;
-  data_source_mode: 'LIVE' | 'USER_INPUT' | 'CSV' | 'MANUAL_ATTESTATION' | 'MIXED';
-  effect_capability: string;
-  execution_status: string;
-  status_basis: string;
-  retry_state: string;
+  delivery_evidence_level: components['schemas']['DeliveryEvidenceLevel'];
+  data_source_mode: components['schemas']['DataSourceMode'];
+  effect_capability: components['schemas']['EffectCapability'];
+  execution_status: components['schemas']['ExecutionStatus'];
+  status_basis: components['schemas']['StatusBasis'];
+  retry_state: components['schemas']['RetryState'];
   evidence_count: number;
   approval_id?: string | null;
   updated_at: string;
@@ -121,7 +118,12 @@ function record(value: unknown): value is Record<string, unknown> {
 
 function item(value: unknown): value is ManagerBriefingItem {
   if (!record(value)) return false;
+  // 계약 DataSourceMode에는 'FIXTURE'가 있지만 production 표면 가드는 **의도적으로 거부**한다
+  // — fixture-shaped 데이터가 실 briefing에 섞이면 정직한 비가용으로 떨어뜨린다
+  // (manager-types.test.ts "rejects fixture-shaped production data"가 이 정책을 고정).
   const sourceModes = ['LIVE', 'USER_INPUT', 'CSV', 'MANUAL_ATTESTATION', 'MIXED'];
+  // 최소 spot-check 가드 — 전체 계약 형태는 타입 차원(components 참조 +
+  // contract-parity.test.ts)이 강제하고, 런타임은 렌더 필수 필드만 확인한다.
   return typeof value.id === 'string'
     && typeof value.case_id === 'string'
     && /^F(?:0[1-9]|10)$/.test(String(value.feature_id))

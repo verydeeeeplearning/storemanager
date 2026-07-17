@@ -36,8 +36,9 @@ test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검�
   });
 
   await test.step('실행 상태·status_basis·승인 검토 액션이 보인다', async () => {
-    await expect(card.getByText('NOT_EXECUTED')).toBeVisible();
-    await expect(card.getByText('근거: 실행 기록 없음 · 승인 대기')).toBeVisible();
+    // 계약(OpenAPI) 어휘로 정합화 — ExecutionStatus 'not_executed' · StatusBasis 'APPROVAL'
+    await expect(card.getByText('not_executed')).toBeVisible();
+    await expect(card.getByText('근거: APPROVAL')).toBeVisible();
     await expect(card.getByRole('link', { name: '승인 검토' })).toBeVisible();
   });
 
