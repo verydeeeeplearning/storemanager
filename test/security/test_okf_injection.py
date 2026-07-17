@@ -93,9 +93,13 @@ def _install_fake_lightrag(
         async def initialize_storages(self):
             pass
 
+        async def adelete_by_doc_id(self, doc_id):
+            captured.setdefault("calls", []).append(("adelete_by_doc_id", doc_id))
+
         async def ainsert(self, content, ids=None, file_paths=None):
             captured["content"] = content
             captured["ids"] = ids
+            captured.setdefault("calls", []).append(("ainsert", ids))
 
         async def finalize_storages(self):
             pass
@@ -192,9 +196,56 @@ def test_ingest_text_job_uses_per_job_tempdir_when_not_provided(monkeypatch):
     assert not os.path.exists(workdir)
 
 
-def test_ingest_text_job_restores_pg_env_when_lightrag_constructor_fails(
-    monkeypatch, tmp_path
-):
+def test_ingest_text_job_deletes_old_doc_before_insert(monkeypatch):
+    """재색인 정확성 — ainsert 전에 adelete_by_doc_id로 이전 버전을 파기한다.
+
+    LightRAG는 이미 처리된 doc_id의 재인입을 doc-status로 스킵/충돌 처리하므로,
+    공식 권고(forced refresh = 명시적 삭제 후 재업로드)대로 항상 delete-then-insert.
+    신규 문서에는 no-op이다.
+    """
+    captured: dict = {}
+    _install_fake_lightrag(monkeypatch, captured)
+    job = {"workspace": "tenant_x", "doc_id": "dR", "storage_key": "kR", "uploader_context": ""}
+    asyncio.run(
+        ingest_processor.ingest_text_job(
+            job,
+            kp_dsn="postgresql://kp:kp@localhost:5432/kp",
+            text="body",
+            llm_model_func=lambda *a, **k: "x",
+            embedding_func=lambda *a, **k: [0.0],
+            embedding_dim=8,
+        )
+    )
+    assert captured["calls"] == [("adelete_by_doc_id", "dR"), ("ainsert", ["dR"])]
+
+
+def test_purge_doc_index_job_wires_delete_and_d9(monkeypatch, tmp_path):
+    """파기 잡 — LightRAG(workspace 격리)로 adelete_by_doc_id 수행 + D9 cleanup/env 복원."""
+    captured: dict = {}
+    _install_fake_lightrag(monkeypatch, captured)
+    monkeypatch.setenv("POSTGRES_HOST", "original-host")
+    monkeypatch.delenv("POSTGRES_PORT", raising=False)
+    work = str(tmp_path / "purge-work")
+    os.makedirs(work, exist_ok=True)
+    job = {"workspace": "tenant_x", "doc_id": "dX", "storage_key": "kX", "uploader_context": ""}
+    asyncio.run(
+        ingest_processor.purge_doc_index_job(
+            job,
+            kp_dsn="postgresql://kp:kp@localhost:5432/kp",
+            llm_model_func=lambda *a, **k: "x",
+            embedding_func=lambda *a, **k: [0.0],
+            embedding_dim=8,
+            working_dir=work,
+        )
+    )
+    assert captured["workspace"] == "tenant_x"  # workspace 격리로 파기
+    assert captured["calls"] == [("adelete_by_doc_id", "dX")]  # 인입 없음 — 파기만
+    assert not os.path.exists(work)  # D9
+    assert os.environ["POSTGRES_HOST"] == "original-host"
+    assert "POSTGRES_PORT" not in os.environ
+
+
+def test_ingest_text_job_restores_pg_env_when_lightrag_constructor_fails(monkeypatch, tmp_path):
     captured: dict = {}
     _install_fake_lightrag(monkeypatch, captured, raise_on_lightrag_init=True)
     monkeypatch.setenv("POSTGRES_HOST", "original-host")

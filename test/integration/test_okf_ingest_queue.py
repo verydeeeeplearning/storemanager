@@ -6,7 +6,11 @@ DB 미가용 시 fixture가 graceful skip.
 
 import pytest
 from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
-from src.infrastructure.okf.ingest_processor import claim_pending_job
+from src.infrastructure.okf.ingest_processor import (
+    claim_pending_job,
+    claim_pending_purge_job,
+    finish_purge,
+)
 from src.infrastructure.okf.ingest_queue import PostgresKnowledgeIngestion, workspace_for
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -17,9 +21,16 @@ pytestmark = pytest.mark.integration
 
 def _ref(tenant: str, doc_id: str, **kw) -> DocumentRef:
     base = dict(
-        tenant_id=tenant, scope="tenant", doc_id=doc_id, storage_key=f"s/{doc_id}",
-        content_type="application/pdf", content_hash=f"h-{doc_id}", source_type="manual",
-        trust_level="tenant_admin", review_status="approved", sensitivity="internal",
+        tenant_id=tenant,
+        scope="tenant",
+        doc_id=doc_id,
+        storage_key=f"s/{doc_id}",
+        content_type="application/pdf",
+        content_hash=f"h-{doc_id}",
+        source_type="manual",
+        trust_level="tenant_admin",
+        review_status="approved",
+        sensitivity="internal",
     )
     base.update(kw)
     return DocumentRef(**base)  # type: ignore[arg-type]
@@ -99,20 +110,89 @@ def test_expired_processing_lease_is_reclaimed(
     assert row["attempts"] == 1
 
 
-def test_delete_removes_job(seed_tenants, app_conn_factory):
+def test_delete_marks_purge_pending_for_worker(seed_tenants, app_conn_factory):
+    """delete는 행을 즉시 지우지 않는다 — KP측 인덱스 파기 신호(purge_pending)를 남긴다.
+
+    행을 바로 DELETE하면 워커가 파기할 대상을 잃어 LightRAG 인덱스가 영구 잔존한다
+    (full lifecycle #7). 실제 행 제거는 파기 완료 후 finish_purge가 수행한다.
+    """
     q = PostgresKnowledgeIngestion(app_conn_factory)
     scope = GucTenantScope(DB_TENANT_A)
     tid = q.enqueue(_ref(DB_TENANT_A, "docD"), idempotency_key="idem-d")
     q.delete("docD", scope)
+    assert q.status(tid, scope) == IngestStatus.PURGE_PENDING
+    q.delete("docD", scope)  # 멱등
+    assert q.status(tid, scope) == IngestStatus.PURGE_PENDING
+
+
+def test_delete_is_tenant_isolated(seed_tenants, app_conn_factory):
+    q = PostgresKnowledgeIngestion(app_conn_factory)
+    tid = q.enqueue(_ref(DB_TENANT_A, "docDI"), idempotency_key="idem-di")
+    q.delete("docDI", GucTenantScope(DB_TENANT_B))  # 타 테넌트의 파기 시도 → no-op(RLS)
+    assert q.status(tid, GucTenantScope(DB_TENANT_A)) == IngestStatus.PENDING
+
+
+def test_purge_claim_and_finish_full_lifecycle(
+    seed_tenants, app_conn_factory, pg_admin, admin_conn_factory
+):
+    """purge_pending → claim(purging+lease) → finish(행 제거). 인입 claim은 파기 잡 제외."""
+    q = PostgresKnowledgeIngestion(app_conn_factory)
+    scope = GucTenantScope(DB_TENANT_A)
+    tid = q.enqueue(_ref(DB_TENANT_A, "docP"), idempotency_key="idem-p")
+    q.delete("docP", scope)
+
+    with admin_conn_factory() as conn:
+        assert claim_pending_job(conn, "ingest-worker") is None  # 인입 claim 대상 아님
+
+    with admin_conn_factory() as conn:
+        job = claim_pending_purge_job(conn, "purge-worker")
+    assert job is not None and str(job["track_id"]) == tid
+    assert job["workspace"] and job["doc_id"] == "docP"
+    row = pg_admin.execute(
+        "SELECT status, lease_owner FROM okf_ingest_jobs WHERE track_id=%s", (tid,)
+    ).fetchone()
+    assert row["status"] == "purging"
+    assert row["lease_owner"] == "purge-worker"
+
+    with admin_conn_factory() as conn:
+        assert claim_pending_purge_job(conn, "second-worker") is None  # lease 중 재claim 0
+
+    with admin_conn_factory() as conn:
+        finish_purge(conn, tid)
     with pytest.raises(LookupError):
-        q.status(tid, scope)
+        q.status(tid, scope)  # 파기 완료 — 행 제거
+
+
+def test_expired_purging_lease_is_reclaimed_by_purge_claim_only(
+    seed_tenants, app_conn_factory, pg_admin, admin_conn_factory
+):
+    q = PostgresKnowledgeIngestion(app_conn_factory)
+    tid = q.enqueue(_ref(DB_TENANT_A, "docPL"), idempotency_key="idem-pl")
+    q.delete("docPL", GucTenantScope(DB_TENANT_A))
+    pg_admin.execute(
+        "UPDATE okf_ingest_jobs SET status='purging', lease_owner='dead-worker', "
+        "lease_expires_at=now() - interval '1 minute' WHERE track_id=%s",
+        (tid,),
+    )
+    with admin_conn_factory() as conn:
+        assert claim_pending_job(conn, "ingest-worker") is None  # 만료 purging도 인입 claim 금지
+    with admin_conn_factory() as conn:
+        job = claim_pending_purge_job(conn, "new-purge-worker")
+    assert job is not None and str(job["track_id"]) == tid
 
 
 def test_workspace_global_is_law_common():
     ref = DocumentRef(
-        tenant_id="", scope="global", doc_id="law1", storage_key="s", content_type="text/plain",
-        content_hash="h", source_type="law_ref", trust_level="official",
-        review_status="approved", sensitivity="public",
+        tenant_id="",
+        scope="global",
+        doc_id="law1",
+        storage_key="s",
+        content_type="text/plain",
+        content_hash="h",
+        source_type="law_ref",
+        trust_level="official",
+        review_status="approved",
+        sensitivity="public",
     )
     assert workspace_for(ref) == "law_common"
 

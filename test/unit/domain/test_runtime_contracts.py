@@ -171,7 +171,8 @@ def test_knowledge_ingestion_port_contract_matches_plan_32():
             "uploader_context",
         },
     )
-    # DocStatus 7값 매핑(LightRAG lifecycle).
+    # DocStatus 7값 매핑(LightRAG lifecycle) + 파기 lifecycle 2값(#7 full lifecycle —
+    # delete는 행 즉시 삭제가 아니라 purge_pending→purging→행 제거로 KP 인덱스까지 파기).
     assert {s.value for s in ports.IngestStatus} == {
         "pending",
         "parsing",
@@ -180,6 +181,8 @@ def test_knowledge_ingestion_port_contract_matches_plan_32():
         "preprocessed",
         "processed",
         "failed",
+        "purge_pending",
+        "purging",
     }
 
 
@@ -924,9 +927,7 @@ def test_model_usage_typeddict_replaces_placeholder():
         "usage_provenance",
         "usage_estimator_version",
     }
-    assert ports.ModelUsage.__required_keys__ == frozenset(
-        ports.ModelUsage.__annotations__
-    )
+    assert ports.ModelUsage.__required_keys__ == frozenset(ports.ModelUsage.__annotations__)
     assert ports.ModelUsage.__optional_keys__ == frozenset()
     # ModelResult.usage가 ModelUsage로 타이핑됨 (Any placeholder 제거)
     assert get_type_hints(ports.ModelResult)["usage"] is ports.ModelUsage
@@ -993,9 +994,10 @@ def test_agent_decision_and_context_projection_contracts_are_exact_and_frozen():
     assert "output_schema_ref" in _field_names(ports.ModelRequest)
     assert "structured_output" in _field_names(ports.ModelResult)
     assert get_type_hints(ports.ModelResult)["structured_output"] == (ports.AgentDecision | None)
-    assert get_type_hints(ports.ModelResult)["memory_candidates"] == tuple[
-        ports.MemoryProposalCandidate, ...
-    ]
+    assert (
+        get_type_hints(ports.ModelResult)["memory_candidates"]
+        == tuple[ports.MemoryProposalCandidate, ...]
+    )
 
 
 def test_model_budget_ledger_contract_is_atomic_reserve_then_settle():

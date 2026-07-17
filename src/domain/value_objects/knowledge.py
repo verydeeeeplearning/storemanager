@@ -12,7 +12,11 @@ from typing import Literal
 
 
 class IngestStatus(StrEnum):
-    """문서 인입 lifecycle — LightRAG DocStatus 7값 매핑 (PLAN_32 §2.1)."""
+    """문서 인입 lifecycle — LightRAG DocStatus 7값 + 파기 lifecycle 2값 (PLAN_32 §2.1·#7).
+
+    delete(GDPR/파기)는 행을 즉시 지우지 않고 PURGE_PENDING으로 전이한다 — 워커가
+    KP측 인덱스(adelete_by_doc_id)를 파기(PURGING)한 뒤 행을 제거한다(full lifecycle).
+    """
 
     PENDING = "pending"
     PARSING = "parsing"
@@ -21,6 +25,8 @@ class IngestStatus(StrEnum):
     PREPROCESSED = "preprocessed"
     PROCESSED = "processed"
     FAILED = "failed"
+    PURGE_PENDING = "purge_pending"
+    PURGING = "purging"
 
 
 @dataclass(frozen=True)

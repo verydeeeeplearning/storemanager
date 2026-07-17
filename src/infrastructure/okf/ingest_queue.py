@@ -111,10 +111,20 @@ class PostgresKnowledgeIngestion:
         return IngestStatus(row[0])
 
     def delete(self, doc_id: str, scope: Any) -> None:
-        """문서 인입 잡 파기(GDPR/파기, #7). 테넌트 격리. 실제 인덱스 파기는 워커가 수행."""
+        """문서 파기 신호(GDPR/파기, #7) — purge_pending 마킹(테넌트 격리, 멱등).
+
+        행을 즉시 지우면 워커가 KP측 인덱스 파기 대상을 잃는다. 워커가
+        claim_pending_purge_job → purge_doc_index_job(adelete_by_doc_id) →
+        finish_purge(행 제거) 순으로 full lifecycle을 완결한다.
+        """
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
-            conn.execute("DELETE FROM okf_ingest_jobs WHERE doc_id = %s", (doc_id,))
+            conn.execute(
+                "UPDATE okf_ingest_jobs SET status = 'purge_pending', attempts = 0, "
+                "error = NULL, lease_owner = NULL, lease_expires_at = NULL, "
+                "updated_at = now() WHERE doc_id = %s AND status <> 'purging'",
+                (doc_id,),
+            )
 
     def reindex(self, doc_id: str, scope: Any) -> str:
         """개정/재색인(#7·#17) — 기존 잡을 pending으로 되돌려 워커가 재처리. track_id 반환."""
