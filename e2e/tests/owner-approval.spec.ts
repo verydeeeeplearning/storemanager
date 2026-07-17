@@ -1,11 +1,14 @@
 import { expect, test } from '../fixtures/seed-state';
 
 test('점주 홈 → 승인 Inbox → 온보딩', async ({ page, seedTo }) => {
-  await seedTo('owner-attention');
+  // ManagerBriefingSurface 전환(PLAN_40C F01-P1): 정적 '핵심 지표'/'운영 실시간 현황' 카드 대신
+  // briefing 결정 카드가 '확인 필요' 신호다. 홈 표면 상세 단언은 owner-briefing.spec.ts가 담당.
+  await seedTo('briefing:approval-pending');
   await page.goto('/owner');
   await expect(page.getByRole('heading', { name: '오늘, 가게는 잘 돌고 있어요' })).toBeVisible();
-  await expect(page.getByRole('region', { name: '핵심 지표' }).getByText('제안 검토', { exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: '운영 실시간 현황' }).getByText('대기 승인')).toBeVisible();
+  const decisions = page.getByRole('region', { name: '내 결정이 필요한 일' });
+  await expect(decisions.getByRole('article')).toHaveCount(1);
+  await expect(decisions.getByRole('link', { name: '승인 검토' })).toBeVisible();
 
   await page.goto('/approvals');
   await expect(page.getByText('다음 주 근무표 확정')).toBeVisible();

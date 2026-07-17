@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { VerifiedIdentity } from '@/lib/auth';
 import { managerTimeoutMs, proxyManagerGet } from '@/lib/manager-bff';
+import { e2eManagerBriefing } from '@/lib/manager-briefing-e2e';
 import {
   isManagerBriefing,
   isManagerCaseDetail,
@@ -13,6 +14,10 @@ import {
 export async function loadManagerBriefing(
   identity: VerifiedIdentity | null,
 ): Promise<ManagerBriefing | null> {
+  // E2E 서버측 mock 훅(SSOT §5): 인증(accessToken) 가드는 유지한 채,
+  // E2E_MOCK=1 + `briefing:*` seed 갈래에서만 고정 fixture로 단락한다. prod에선 항상 undefined.
+  const mocked = identity?.accessToken ? await e2eManagerBriefing() : undefined;
+  if (mocked !== undefined) return mocked;
   const apiUrl = process.env.STOREOS_API_URL;
   if (!identity?.accessToken || !apiUrl) return null;
   const response = await proxyManagerGet({
