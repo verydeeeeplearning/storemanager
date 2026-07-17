@@ -36,7 +36,8 @@ def test_f07_api_has_no_supplier_dispatch_or_auto_submit_route() -> None:
     assert "execute_approved_order" not in source
     assert "execute_auto_order" not in source
     assert "supplier_order_write" not in source.lower()
-    paths = {route.path for route in create_app().routes}
+    # fastapi>=0.138 lazy include 호환 — OpenAPI paths가 공개 표면 열거의 정본.
+    paths = set(create_app().openapi()["paths"].keys())
     order_paths = {path for path in paths if "order" in path or "inventory" in path}
     assert not any("auto-submit" in path or "dispatch" in path for path in order_paths)
     assert "/v1/order-proposals/{proposal_id}/manual-order-attestations" in paths

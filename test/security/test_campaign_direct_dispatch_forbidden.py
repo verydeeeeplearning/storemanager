@@ -28,7 +28,9 @@ def test_f10_schema_is_force_rls_append_only_and_non_causal() -> None:
 
 
 def test_f10_exposes_preview_and_manual_routes_but_no_effect_route() -> None:
-    paths = {route.path for route in create_app().routes}
+    # fastapi>=0.138의 lazy include(_IncludedRouter)는 route.path 직접 열거를 깨므로
+    # 공개 표면의 정본인 OpenAPI paths로 열거한다(런타임 라우팅과 동일 해석).
+    paths = set(create_app().openapi()["paths"].keys())
     assert "/v1/growth/campaign-opportunities" in paths
     assert "/v1/growth/campaign-opportunities/{opportunity_id}/plans" in paths
     assert "/v1/growth/campaigns/{campaign_id}/manual-result-attestations" in paths
