@@ -92,7 +92,11 @@ class _LeaseHeartbeat:
 
 @dataclass(frozen=True)
 class TickReport:
-    """tick 한 패스 결과 — 구동/완료 run + outbox dispatch 수."""
+    """tick 한 패스 결과 — 구동/완료 run + outbox dispatch 수.
+
+    ``completed`` 는 terminal 전이된 run 전부다(failed/policy_denied 등 포함) —
+    성공 여부는 graph_runs.termination_reason 이 정본이다.
+    """
 
     advanced: tuple[str, ...]
     completed: tuple[str, ...]

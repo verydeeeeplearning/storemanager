@@ -16,6 +16,7 @@ import pytest
 from src.application.capability_tick import CapabilityTickService
 from src.application.run_context import RunContextResolver
 from src.domain.entities.core import Actor
+from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import Observation
 from src.infrastructure.kernel.approval_reader import PostgresApprovalProcessor
 from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
@@ -88,7 +89,7 @@ def _create_run(conn_factory, scope, *, snapshot_hash="h1"):
     return run_id, provider
 
 
-def _tick(conn_factory, scope, saver, worker):
+def _tick(conn_factory, scope, saver, worker, *, prepared_decision_resolver=None):
     # 매 tick 새 saver/queue/store = 프로세스 재시작 모사. durability는 Postgres에만.
     service = CapabilityTickService(
         sensor=FakeSensor(Observation(capability="", summary_ref="noop", signals={})),
@@ -116,6 +117,7 @@ def _tick(conn_factory, scope, saver, worker):
         conn_factory=conn_factory,
         checkpointer=saver,
         sensor_resolver=CapabilitySensorRegistry().resolve,
+        prepared_decision_resolver=prepared_decision_resolver,
     )
     return run_tick(
         queue=PostgresRunQueue(conn_factory),
@@ -193,6 +195,41 @@ def test_capability_durable_resume_across_fresh_instances(
     assert run_id in r2.completed
     assert _status(pg_admin, run_id) == "completed"
     assert _outbox(pg_admin, run_id) == 1  # act 정확히 1회(durable resume 후)
+
+
+def test_prepared_decision_resolver_failure_never_reports_completed(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    """resolver 예외(만료된 준비 등)는 run을 조용히 'completed'로 만들지 않는다.
+
+    기대 경로: _decide 예외 → safe_graph_node 정규화 → checkpoint 실패 task →
+    DriveOutcome(termination_reason='failed') → queue.complete가 status='failed' 기록.
+    side-effect(outbox)는 0이어야 한다.
+    """
+    run_id, _provider = _create_run(app_conn_factory, scope_a)
+
+    def _raising_resolver(ctx, scope):
+        raise InvalidValue("schedule approval preparation expired before staging")
+
+    saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=True)
+    try:
+        _tick(
+            app_conn_factory,
+            scope_a,
+            saver,
+            "w-resolver-fail",
+            prepared_decision_resolver=_raising_resolver,
+        )
+    finally:
+        saver.conn.close()
+
+    row = pg_admin.execute(
+        "SELECT status, termination_reason FROM graph_runs WHERE run_id = %s",
+        (run_id,),
+    ).fetchone()
+    assert row["status"] == "failed", f"fail-open: run terminal state was {row!r}"
+    assert row["termination_reason"] == "failed"
+    assert _outbox(pg_admin, run_id) == 0
 
 
 def test_capability_resume_reuses_pinned_policy(_seed, pg_admin, app_conn_factory, scope_a):
