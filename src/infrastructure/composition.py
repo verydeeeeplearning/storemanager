@@ -1679,41 +1679,10 @@ def _build_default_graph_runtime(
         mcp_executor=mcp_executor,
     )
 
-    from langchain_core.tools import tool
-
     from src.infrastructure.agents.inner_agent import build_bounded_inner_agent
+    from src.infrastructure.agents.inner_agent_tools import INNER_AGENT_SCHEMA_TOOLS
     from src.infrastructure.agents.model_replay import PostgresInnerModelReplayStore
     from src.infrastructure.model.replay_gateway import ReplayModelGateway
-
-    @tool
-    def okf_search(
-        query: str,
-        type: str | None = None,
-        tags: list[str] | None = None,
-    ) -> str:
-        """Search approved Store OS knowledge and return one opaque result reference."""
-        raise RuntimeError("inner read tool must be executed by the Store OS policy middleware")
-
-    @tool
-    def check_manual_submission(check_id: str) -> str:
-        """Load one tenant-scoped manual check and return its opaque state reference."""
-        raise RuntimeError("inner read tool must be executed by the Store OS policy middleware")
-
-    @tool
-    def review_labor_calculation(calculation_id: str) -> str:
-        """Load one store-scoped labor calculation as a redacted reviewed projection."""
-        raise RuntimeError("inner read tool must be executed by the Store OS policy middleware")
-
-    @tool
-    def propose_soft_memory(
-        kind: str,
-        key: str,
-        value: str,
-        confidence: float,
-        ttl_days: int,
-    ) -> str:
-        """Emit one narrow preference candidate; the outer runtime owns review staging."""
-        raise RuntimeError("memory candidates must be captured by the Store OS middleware")
 
     model_gateway = cast(
         Any,
@@ -1737,13 +1706,7 @@ def _build_default_graph_runtime(
         model_gateway=model_gateway,
         tool_registry=registry,
         tool_policy=tool_policy,
-        tools=[
-            okf_search,
-            check_manual_submission,
-            review_labor_calculation,
-            propose_soft_memory,
-            *mcp_tools,
-        ],
+        tools=[*INNER_AGENT_SCHEMA_TOOLS, *mcp_tools],
         tool_executor=lambda call, decision, ctx: tool_execution.execute(
             call,
             cast(Any, GucTenantScope(ctx.identity.tenant_id)),
