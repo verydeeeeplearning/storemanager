@@ -109,7 +109,11 @@ def test_runtime_proposal_uses_only_the_latest_consent_state(
         "VALUES (%s,%s,%s,'agent_soft_memory','agent','objected','v2',now())",
         (str(uuid4()), tenant_id, user_id),
     )
-    hook = RunSoftMemoryProposalHook(PostgresSoftMemoryService(app_conn_factory), app_conn_factory)
+    hook = RunSoftMemoryProposalHook(
+        PostgresSoftMemoryService(app_conn_factory),
+        app_conn_factory,
+        StaticToolPolicyGateway(),
+    )
 
     assert (
         hook._consent_ref(  # noqa: SLF001 -- regression for consent precedence
@@ -191,6 +195,7 @@ def test_runtime_candidate_creates_one_audited_pending_proposal_on_replay(
         auth_type="on_behalf_of",
         caller_actor_id=user_id,
         run_id="33333333-3333-3333-3333-333333333333",
+        allowed_tools={"propose_soft_memory": "R1"},
     )
     ctx = replace(ctx, policy=replace(ctx.policy, tenant_id=tenant_id))
     candidate = MemoryProposalCandidate(
@@ -204,6 +209,7 @@ def test_runtime_candidate_creates_one_audited_pending_proposal_on_replay(
     hook = RunSoftMemoryProposalHook(
         PostgresSoftMemoryService(app_conn_factory),  # type: ignore[arg-type]
         app_conn_factory,
+        StaticToolPolicyGateway(),
     )
 
     first = hook.propose(ctx, (candidate,))

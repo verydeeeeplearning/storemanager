@@ -12,7 +12,7 @@
 
 - 직원 "내 근무시간 입력": 예 "오전 10시~오후 4시 근무 완료" → 대표·점주 알림("이알바 오늘 10–16시 완료")
 - 출근·퇴근 시 알림 + 그날 상태 기록
-- 근태 상태 분류(결정론): **정시출근 / 지각 / 무단결근 / 병결 / 조기퇴근**
+- 근태 상태 분류(결정론): **정시출근 / 지각 / 기록 누락·확인 필요 / 사람 확인 결근 / 병결 / 조기퇴근**
 - 조기퇴근 시 **사유** 입력 필수
 - 출퇴근 기록도 **사진**으로 남길 수 있음(선택, 다중)
 - 계획(스케줄) vs 실제(입력) 차이를 점주가 한눈에 크로스체크
@@ -32,7 +32,7 @@
 | Infrastructure | StateRepository(근태 엔티티 persistence)·StoragePort(사진)·NotifyPort(알림) 어댑터 | 외부 I/O |
 
 **핵심 결정**
-- **D1. 근태 분류 = 결정론 룰엔진**: 지각=`actual_in > planned_in + grace`, 조기퇴근=`actual_out < planned_out - grace`, 무단결근=clock-in 없음 ∧ 병결/사유 없음. AI 아님(SPEC §5.1 — 코드/테스트 강제).
+- **D1. 근태 분류 = 결정론 룰엔진**: 지각=`actual_in > planned_in + grace`, 조기퇴근=`actual_out < planned_out - grace`, clock-in 없음 ∧ 병결/사유 없음=`RECORD_MISSING`. `CONFIRMED_ABSENCE`는 사람 확인/정정 절차 뒤에만 기록한다. AI 아님(SPEC §5.1 — 코드/테스트 강제).
 - **D2. Phase 1 출근 방식 = 자기입력 + 사진(선택)**. GPS/QR/생체는 Phase 2(조작 방지 강화). Phase 1은 사진이 증빙.
 - **D3. grace period(지각 허용)·근무 라운딩 정책 = 점주 설정값**(테넌트 config). 기본값은 정책 결정 필요(0분).
 - **D4. 기록부 스키마는 노무사 친화**: status·근무시간·연장/야간 구분 필드를 LAB-01이 그대로 소비.
@@ -47,7 +47,7 @@
 ## 3. Test Strategy
 | 유형 | 대상 |
 |---|---|
-| Unit(도메인) | `attendance_classifier` 상태 분류 전 케이스(정시/지각/무단결근/병결/조기퇴근·경계값) ≥90% |
+| Unit(도메인) | `attendance_classifier` 상태 분류 전 케이스(정시/지각/기록 누락/병결/조기퇴근·경계값) ≥90%; clock-in 부재→결근 확정 0 |
 | Integration | 입력→RLS persistence→스케줄 크로스체크→기록부 집계, 사진 다중 업로드 |
 | Security | cross-tenant 격리(직원 본인 범위), 타 매장 근태 열람 차단 |
 | E2E loop | 입력→분류→알림→기록부 누적 (`test/e2e/test_peo02_loop.py`) |
@@ -92,7 +92,8 @@
 ```python
 # value_objects/attendance.py
 class AttendanceStatus(StrEnum):
-    ON_TIME = "on_time"; LATE = "late"; ABSENT = "absent"
+    ON_TIME = "on_time"; LATE = "late"; RECORD_MISSING = "record_missing"
+    CONFIRMED_ABSENCE = "confirmed_absence"  # 사람 확인 뒤에만
     SICK_LEAVE = "sick_leave"; EARLY_LEAVE = "early_leave"
     UNSCHEDULED = "unscheduled"   # 스케줄 미배정 → 근태평가 제외(기록만)
 
@@ -127,7 +128,7 @@ class AttendanceLedger:   # 월 집계(노무사 친화 export → LAB-01 입력
 ```
 classify(session, *, grace_minutes=5) -> AttendanceRecord:     # grace 기본 5분(점주 설정값)
   planned 없음                                  → UNSCHEDULED (기록만)
-  planned 있음 ∧ actual_in 없음 ∧ ¬sick/leave   → ABSENT
+  planned 있음 ∧ actual_in 없음 ∧ ¬sick/leave   → RECORD_MISSING (확인 필요)
   sick 선언                                      → SICK_LEAVE (점주 정정 가능)
   actual_in > planned.start + grace             → LATE(late_minutes)
   actual_out < planned.end  - grace             → EARLY_LEAVE(reason 필수, 없으면 InsufficientInput)

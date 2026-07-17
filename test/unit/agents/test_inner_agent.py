@@ -22,6 +22,8 @@ from src.infrastructure.agents.inner_agent import (
     InnerAgentDenied,
     build_bounded_inner_agent,
 )
+from src.infrastructure.agents.model_replay import InMemoryInnerModelReplayStore
+from src.infrastructure.kernel.policy_hook import TOOL_SPECS
 from test.builders import make_model_request, make_model_usage, make_run_context
 
 
@@ -52,6 +54,11 @@ class _Registry:
         self.tier = tier
 
     def resolve(self, tool_name: str, capability: str) -> ToolSpec | None:
+        if tool_name == "propose_soft_memory" and capability == "mon03":
+            return replace(
+                TOOL_SPECS[tool_name],
+                sanitizer_policy_ref="sanitize:read:v1",
+            )
         if tool_name != "okf_search" or capability != "mon03":
             return None
         return ToolSpec(
@@ -87,9 +94,17 @@ class _PolicyGateway:
         self.results.append(result)
 
 
-def _context(*, max_turns: int = 3, max_tool_calls: int = 2) -> InnerAgentContext:
+def _context(
+    *,
+    max_turns: int = 3,
+    max_tool_calls: int = 2,
+    memory_proposal: bool = False,
+) -> InnerAgentContext:
+    allowed_tools = {"okf_search": "R1"}
+    if memory_proposal:
+        allowed_tools["propose_soft_memory"] = "R1"
     run = make_run_context(
-        allowed_tools={"okf_search": "R1"},
+        allowed_tools=allowed_tools,
         max_turns=max_turns,
         provider_allowlist=("anthropic",),
         lease_owner="worker-1",
@@ -145,7 +160,7 @@ def _context(*, max_turns: int = 3, max_tool_calls: int = 2) -> InnerAgentContex
         data_class="public",
         provider_allowlist=run.policy.provider_allowlist,
         privacy_decision=privacy,
-        output_schema_ref="agent-decision.v1",
+        output_schema_ref="agent-decision.v2",
         context_projection=projection,
         lease_owner=run.lease_owner,
         run_version=run.run_version,
@@ -203,7 +218,7 @@ def test_inner_agent_routes_models_and_read_tools_through_store_os_gateways() ->
     result = agent.invoke(context=_context(), task_ref="task:grant-1")
 
     assert len(gateway.requests) == 2
-    assert all(request.output_schema_ref == "agent-decision.v1" for request in gateway.requests)
+    assert all(request.output_schema_ref == "agent-decision.v2" for request in gateway.requests)
     assert all(request.identity == _context().run.identity for request in gateway.requests)
     assert len(policy.calls) == 1
     assert policy.calls[0].evidence_refs == ("fact:grant-1",)
@@ -300,14 +315,18 @@ def test_inner_agent_port_returns_aggregated_typed_result() -> None:
     assert result.output_ref and result.output_ref.startswith("artifact:inner-agent/")
     assert result.usage["input_tokens"] == 2
     assert result.usage["output_tokens"] == 2
+    assert result.usage["usage_provenance"] == "measured"
+    assert result.usage["usage_estimator_version"] == (
+        "aggregate-v1:provider-reported,provider-reported"
+    )
     assert result.model_request_ids == tuple(request.request_id for request in gateway.requests)
 
 
 def test_inner_agent_captures_memory_candidate_without_executing_a_write_tool() -> None:
-    context = _context()
+    context = _context(memory_proposal=True)
     proposal = {
         "name": "propose_soft_memory",
-        "args_schema_ref": "schema:soft-memory-proposal:v1",
+        "args_schema_ref": "schema:propose_soft_memory",
     }
     projection = replace(context.projection, candidate_tools=(proposal,))
     context = replace(
@@ -343,8 +362,100 @@ def test_inner_agent_captures_memory_candidate_without_executing_a_write_tool() 
 
     assert result.memory_candidates[0].key == "response_length"
     assert result.memory_candidates[0].evidence_refs == ("fact:grant-1",)
-    assert policy.calls == []
-    assert policy.results == []
+    assert len(policy.calls) == 1
+    assert policy.calls[0].tool_name == "propose_soft_memory"
+    assert policy.results[0].success is True
+    assert policy.results[0].payload_ref.startswith("ref:memory-candidate/")
+
+
+def test_inner_agent_replays_settled_model_turns_without_recalling_provider() -> None:
+    gateway = _Gateway(
+        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done")
+    )
+    replay = InMemoryInnerModelReplayStore()
+    agent = build_bounded_inner_agent(
+        model_gateway=gateway,
+        tool_registry=_Registry(),
+        tool_policy=_PolicyGateway(),
+        tools=[okf_search],
+        model_replay_store=replay,
+    )
+    context = _context()
+
+    first = agent.complete(context.run, context.model_request, task_ref="task:replay")
+    second = agent.complete(context.run, context.model_request, task_ref="task:replay")
+
+    assert len(gateway.requests) == 1
+    assert second.structured_output == first.structured_output
+    assert second.model_request_ids == first.model_request_ids
+    assert second.usage == first.usage
+
+
+@pytest.mark.parametrize(
+    "request_change",
+    [
+        {"pii_categories": ("staff_id",)},
+        {"cache_profile": "full"},
+        {"model_route": "embedding"},
+        {"retention_class": "long_lived"},
+    ],
+    ids=["pii-categories", "cache-profile", "model-route", "retention-class"],
+)
+def test_inner_agent_replay_binding_covers_every_model_request_field(
+    request_change,
+) -> None:
+    gateway = _Gateway(
+        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done")
+    )
+    replay = InMemoryInnerModelReplayStore()
+    agent = build_bounded_inner_agent(
+        model_gateway=gateway,
+        tool_registry=_Registry(),
+        tool_policy=_PolicyGateway(),
+        tools=[okf_search],
+        model_replay_store=replay,
+    )
+    context = _context()
+    agent.complete(context.run, context.model_request, task_ref="task:binding")
+    changed = replace(
+        context,
+        model_request=replace(context.model_request, **request_change),
+    )
+
+    with pytest.raises(InnerAgentDenied, match="binding collision"):
+        agent.complete(changed.run, changed.model_request, task_ref="task:binding")
+
+    assert len(gateway.requests) == 1
+
+
+def test_inner_agent_replay_binding_covers_exact_token_budget() -> None:
+    gateway = _Gateway(
+        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done")
+    )
+    replay = InMemoryInnerModelReplayStore()
+    agent = build_bounded_inner_agent(
+        model_gateway=gateway,
+        tool_registry=_Registry(),
+        tool_policy=_PolicyGateway(),
+        tools=[okf_search],
+        model_replay_store=replay,
+    )
+    context = _context()
+    agent.complete(context.run, context.model_request, task_ref="task:budget-binding")
+    budget = context.run.control.token_budget
+    assert budget is not None
+    changed_run = replace(
+        context.run,
+        control=replace(
+            context.run.control,
+            token_budget=replace(budget, warning_threshold_pct=71),
+        ),
+    )
+
+    with pytest.raises(InnerAgentDenied, match="binding collision"):
+        agent.complete(changed_run, context.model_request, task_ref="task:budget-binding")
+
+    assert len(gateway.requests) == 1
 
 
 def test_inner_agent_rejects_identity_mismatch_before_model_egress() -> None:
@@ -404,6 +515,22 @@ def test_inner_agent_rejects_non_read_or_r2_tool_before_handler() -> None:
         agent.invoke(context=_context(), task_ref="task:grant-1")
 
     assert policy.calls == []
+
+
+def test_inner_agent_does_not_select_r2_candidate_for_bounded_loop() -> None:
+    gateway = _Gateway(
+        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "must not run")
+    )
+    agent = build_bounded_inner_agent(
+        model_gateway=gateway,
+        tool_registry=_Registry(ActionRiskTier.R2),
+        tool_policy=_PolicyGateway(),
+        tools=[okf_search],
+    )
+    context = _context()
+
+    assert agent.supports(context.run, context.projection) is False
+    assert gateway.requests == []
 
 
 def test_inner_agent_accepts_only_reference_task_input() -> None:

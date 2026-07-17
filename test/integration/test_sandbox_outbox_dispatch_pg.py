@@ -66,6 +66,7 @@ def _artifact_resolver(
         "artifact_ref": "mon03-runtime-v1",
         "capability": "mon03",
         "graph_version": identity.graph_version,
+        "executable_digest": identity.executable_digest,
         "prompt_version": identity.prompt_version,
         "agent_version": identity.agent_version,
         "model_name": model_name or identity.model_name,
@@ -78,7 +79,7 @@ def _artifact_resolver(
     return RuntimeArtifactResolver(
         parse_runtime_artifact_manifest(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "deployment_id": "sandbox-test-sha",
                 "artifacts": [artifact],
             }
@@ -209,8 +210,12 @@ def test_approved_sandbox_dispatch_loads_frozen_authority_once(
     ).fetchone()
     assert denied["status"] == "dead_letter"
     pg_admin.execute(
+        # Model a genuinely fresh pending row: the exactly-once guard refuses to
+        # re-dispatch any row whose provider attempt already started, so the retry
+        # reset must also clear dispatch_started_at (and next_attempt_at).
         "UPDATE outbox SET status='pending', attempts=0, lease_owner=NULL, "
-        "lease_expires_at=NULL WHERE approval_request_id=%s",
+        "lease_expires_at=NULL, dispatch_started_at=NULL, next_attempt_at=NULL "
+        "WHERE approval_request_id=%s",
         (approval_id,),
     )
 

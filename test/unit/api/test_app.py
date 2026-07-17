@@ -176,7 +176,9 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
     assert run_service_seen == [
         {"mcp_runtime": mcp_runtime, "artifact_resolver": artifact_resolver}
     ]
-    assert eval_service_seen == [{"artifact_resolver": artifact_resolver}]
+    assert eval_service_seen == [
+        {"artifact_resolver": artifact_resolver, "mcp_runtime": mcp_runtime}
+    ]
 
 
 def test_readyz_uses_the_active_authenticated_m6_probes(monkeypatch):

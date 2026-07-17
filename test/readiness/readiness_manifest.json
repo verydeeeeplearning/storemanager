@@ -45,6 +45,21 @@
     "release_claim_allowed": true
   },
   {
+    "test_id": "test/readiness/test_readiness_fresh_results.py::test_technical_ci_defers_only_exact_external_lab_approvals",
+    "marker": "readiness",
+    "source_plan": "PLAN_39",
+    "w12_requirement": "technical_ci_external_approval_boundary",
+    "owner": "minsuu+taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
+  },
+  {
     "test_id": "test/readiness/test_readiness_fresh_results.py::test_lab01_approval_is_bound_to_exact_review_target",
     "marker": "readiness",
     "source_plan": "PLAN_36",
@@ -64,6 +79,21 @@
     "marker": "readiness",
     "source_plan": "PLAN_06",
     "w12_requirement": "runbooks_minimal",
+    "owner": "minsuu+taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
+  },
+  {
+    "test_id": "test/integration/test_soft_memory_pg.py::test_retention_health_is_durable_tenant_scoped_and_sla_bound",
+    "marker": "readiness",
+    "source_plan": "PLAN_39",
+    "w12_requirement": "soft_memory_retention_sla",
     "owner": "minsuu+taehwan",
     "active_now": true,
     "blocking": true,
@@ -448,5 +478,20 @@
     "collected_by_readiness": true,
     "last_result": "blocked",
     "release_claim_allowed": false
+  },
+  {
+    "test_id": "test/readiness/test_plan40_connector_boundaries.py::test_plan40_connector_writes_default_off_and_forbidden_routes_absent",
+    "marker": "readiness",
+    "source_plan": "PLAN_40F",
+    "w12_requirement": "plan40_connector_write_boundaries",
+    "owner": "minsuu+taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
   }
 ]

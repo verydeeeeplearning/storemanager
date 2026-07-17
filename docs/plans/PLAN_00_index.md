@@ -48,10 +48,14 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | PLAN_37 | Proposed Overlay | Phase 1 피드백 amendments | Open | — | EXE-01 사진 재설계(항목별·다중·점주선택) + 문의하기(👍👎 대체) + 카카오 부분개방 + 온보딩 동의. 반영 대상 문서 체크리스트 보유 | 기존 capability/UX 변경 overlay | 2026-06-25 |
 | PLAN_38 | Accepted | **Implementation evidence present (Phase 1~9 GREEN; F-J code reflected, evidence closeout pending)** | Open | — | **Phase 4~7(F-D)**: capability HITL 그래프(durable)·sensor 레지스트리·build_model_gateway가 기본 /tick driver(INV-1~6). **Phase 8**: R7 인입방어·env-parity 센서·otel flush·AuditSink·임베딩 비용·setup-once. **Phase 9 GREEN(2026-06-27)**: 9A 드라이버(업로드 매직바이트·notify 채널 allowlist/카카오 injection·OKF vision_gateway 경유 **PillowImageSanitizer** EXIF/bomb 가드)·9B OKF(**KP-db kp_app NOBYPASSRLS RLS** 어댑터우회 직접쿼리로 증명·Cypher lock-in 가드·corpus quarantine 게이트)·9C 동시성(SKIP LOCKED·outbox exactly-once·tick per-conn)·sec-reaudit. **F-J 구현은 age_adapter 단일 트랜잭션으로 반영됨**; 별도 잔여는 rollback/orphan negative test evidence closeout. 제외=PLAN_34 위임. 정본=`PLAN_38_audit_remediation.md` | 감사 보고서 evidence closeout. PLAN_01 F-D 행 해소(✅) | 2026-06-28 |
 | PLAN_39 | Accepted | **M0.1~M6 production code path + local technical gate GREEN; hosted rollout pending** | Blocking | LAB-01 독립 검수와 protected production environment/GCP WIF·Secret Manager·tenant baseline 입력 후 deploy workflow 실행 | full pytest/security/web E2E/typecheck/build/Docker/Trivy GREEN; NVIDIA GLM live smoke GREEN | PLAN_27 runtime·PLAN_11 eval·PLAN_29 observability 소유권 유지 | 2026-07-13 |
+| PLAN_40 | Applied | WP0~WP2 local GREEN; WP3 case domain/PG GREEN, briefing·delegation integration in progress | Open | — | finish WP3-B manager API/RBAC/briefing and delegation snapshot replay gate, then WP4 feature productization | Draft family decisions absorbed into owning plans; decision log=`PLAN_40_agentic_manager_adoption_record.md` | 2026-07-14 |
+| PLAN_41 | Accepted | Not Started | Blocking | settlement provider/source contract + golden statement | connector decision 뒤 first RED 활성화 | PLAN_40 F05-B split | 2026-07-14 |
+| PLAN_42 | Accepted | Awaiting Impl | Open | — | CustomerCase state machine first RED after common spine | PLAN_40 F08 split | 2026-07-14 |
+| PLAN_43 | Accepted | Not Started | Blocking | reviewed runbook + forbidden-action safety review | 검토 후 incident first RED 활성화 | PLAN_40 F09 split | 2026-07-14 |
 
 ### 1.1.1 Remaining Implementation Scope & Human Gates (2026-06-25)
 
-계획 문서는 번호상 **PLAN_39까지** 존재한다(2026-07-13 PLAN_39 agent system evolution 채택). 현재 Phase 1에서 "남은 plan"은 문서 번호가 아니라 아래 활성 구현 묶음과 `gate_status=Blocking` 여부로 판단한다.
+계획 문서는 번호상 **PLAN_43까지** 존재한다(2026-07-14 PLAN_40 채택과 신규 bounded workstream PLAN_41~43 등록). 현재 Phase 1에서 "남은 plan"은 문서 번호가 아니라 아래 활성 구현 묶음과 `gate_status=Blocking` 여부로 판단한다.
 
 > 📋 **Agent 실행용 통합 작업 보드**: `docs/plans/WORKLIST_remaining_phase1.md` — Phase 1 잔여 작업을 ID·상태·담당(🤖/👤)·선행·RED/GREEN 경로·수용 게이트·의존성 정렬로 단일 보드화(advisory 집계; 본 §1.1 레지스터가 정본). 다음 한 걸음은 그 보드 §2 실행 순서에서 `⬜ & 🤖 & 선행✅` 첫 작업.
 

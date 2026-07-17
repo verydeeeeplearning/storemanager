@@ -175,6 +175,7 @@ def build_graph_checkpointer(
     try:
         import psycopg
         from langgraph.checkpoint.postgres import PostgresSaver
+        from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
         from psycopg.rows import dict_row
     except ImportError as exc:
         # 드라이버/패키지 부재(개발/CI). 운영에서 durable 요구면 숨기지 않고 전파.
@@ -194,7 +195,10 @@ def build_graph_checkpointer(
             prepare_threshold=None,
             row_factory=dict_row,
         )
-        saver = PostgresSaver(conn)
+        saver = PostgresSaver(
+            conn,
+            serde=JsonPlusSerializer(allowed_msgpack_modules=None),
+        )
         if do_setup:
             # checkpoints/checkpoint_writes/checkpoint_blobs 마이그레이션(idempotent) — 배포 1회.
             saver.setup()

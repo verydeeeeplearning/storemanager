@@ -12,10 +12,11 @@ def test_is_policy_provider_port():
 
 
 def test_snapshot_for_carries_tenant_and_allowlist():
+    tenant_id = "22222222-2222-2222-2222-222222222222"
     snap = StaticPolicyProvider().snapshot_for(
-        make_identity(tenant_id="tenant-x", model_name=None)
+        make_identity(tenant_id=tenant_id, model_name=None)
     )
-    assert snap.tenant_id == "tenant-x"
+    assert snap.tenant_id == tenant_id
     assert snap.provider_allowlist == ("nvidia",)
     assert snap.allowed_models == ("z-ai/glm-5.2",)
 
@@ -27,6 +28,18 @@ def test_budget_caps_have_token_and_turn_limits():
     assert snap.budget_caps["max_cost_krw"] > 0
     assert snap.budget_caps["max_no_progress_turns"] > 0
     assert snap.budget_caps["max_repeated_tool_calls"] > 0
+    assert snap.approval_thresholds["hitl_approval_timeout_ms"] == "259200000"
+
+
+def test_hitl_timeout_override_is_frozen_in_snapshot_hash():
+    identity = make_identity()
+    default = StaticPolicyProvider().snapshot_for(identity)
+    overridden = StaticPolicyProvider(hitl_approval_timeout_ms=86_400_000).snapshot_for(
+        identity
+    )
+
+    assert overridden.approval_thresholds["hitl_approval_timeout_ms"] == "86400000"
+    assert overridden.snapshot_hash != default.snapshot_hash
 
 
 def test_embedding_route_is_frozen_separately_from_text_model():
@@ -39,3 +52,16 @@ def test_embedding_route_is_frozen_separately_from_text_model():
     assert snap.allowed_models == ("z-ai/glm-5.2",)
     assert snap.embedding_provider == "openai"
     assert snap.embedding_model == "text-embedding-3-small"
+
+
+def test_conservative_delegation_authority_is_frozen_and_epoch_changes_hash():
+    identity = make_identity()
+    initial = StaticPolicyProvider(revocation_epoch=4).snapshot_for(identity)
+    revoked = StaticPolicyProvider(revocation_epoch=5).snapshot_for(identity)
+
+    assert initial.delegation_policy_ref == "delegation-policy:server-conservative-default"
+    assert initial.delegation_policy_version == 1
+    assert len(initial.delegation_policy_hash) == 64
+    assert initial.compiled_authorization_digest.startswith("sha256:")
+    assert initial.revocation_epoch == 4
+    assert revoked.snapshot_hash != initial.snapshot_hash

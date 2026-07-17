@@ -1,0 +1,3312 @@
+"""F03 schedule/vacancy local proposal API; no confirm, share, or contact effect."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Any, Literal, NoReturn, Protocol
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from psycopg import Connection
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.manager_case import ManagerCaseKind
+from src.domain.entities.shift import Shift, StaffProfile
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.labor_constraints import check_labor_constraints, detect_conflicts
+from src.domain.services.manager_case_projection import FeatureCaseProjection
+from src.domain.services.vacancy_candidates import (
+    RankedVacancyCandidate,
+    VacancyCandidateInput,
+    rank_vacancy_candidates,
+)
+from src.domain.value_objects.approval import ApprovalContract, canonical_payload_hash
+from src.domain.value_objects.approval_saga import (
+    aggregate_payload_hash,
+    aggregate_steps_payload,
+    canonicalize_aggregate_steps,
+)
+from src.domain.value_objects.manager import (
+    CaseLifecycle,
+    CaseOwnerKind,
+    CaseSeverity,
+    DataSourceMode,
+    DeliveryEvidenceLevel,
+    EffectCapability,
+    NextActionKind,
+    UserAttention,
+)
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.dashboard import PostgresDashboardService
+from src.infrastructure.api.manager_contracts import (
+    FeatureEnvelopeDTO,
+    FreshnessDTO,
+    SourceEvidenceDTO,
+)
+from src.infrastructure.persistence.manager_case_projector import PostgresFeatureCaseProjector
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.runtime.schedule_approval import current_schedule_input_watermark
+
+_log = logging.getLogger("storeos.api.schedules")
+_WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
+_MAX_RANGE_DAYS = 31
+_FRESHNESS = timedelta(days=14)
+_KOREA_TIMEZONE = ZoneInfo("Asia/Seoul")
+_RUNTIME_LINKAGE_REASON = (
+    "no durable graph run owns this product preparation; approval and outbox were not created"
+)
+
+ConnFactory = Callable[[], Connection]
+Clock = Callable[[], datetime]
+
+
+class ScheduleApprovalRuntimeGateway(Protocol):
+    def create_product_workflow(
+        self,
+        identity: ProductIdentity,
+        *,
+        capability: str,
+        store_id: str,
+        session_id: str,
+        idempotency_key: str,
+        authority_context: Mapping[str, str | int],
+    ) -> dict[str, object]: ...
+
+
+class ScheduleVersionConflict(InvalidValue):
+    """The caller edited a stale immutable draft version."""
+
+
+class _ScheduleModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+def _aware(value: datetime, field: str) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{field} must include a timezone")
+    return value
+
+
+class ScheduleAssignmentDTO(_ScheduleModel):
+    assignment_id: str = Field(min_length=1, max_length=120)
+    staff_id: str = Field(min_length=1, max_length=120)
+    start_at: datetime
+    end_at: datetime
+    break_minutes: int = Field(default=0, ge=0, le=24 * 60)
+    role: str | None = Field(default=None, max_length=120)
+    availability_basis: Literal["employee_submission", "manager_attestation", "missing"] = "missing"
+    availability_ref: str | None = Field(default=None, max_length=300)
+
+    @field_validator("start_at", "end_at")
+    @classmethod
+    def timestamps_are_aware(cls, value: datetime, info: Any) -> datetime:
+        return _aware(value, info.field_name)
+
+    @model_validator(mode="after")
+    def valid_interval_and_availability_ref(self) -> ScheduleAssignmentDTO:
+        if self.end_at <= self.start_at:
+            raise ValueError("assignment end_at must be after start_at")
+        if self.availability_basis == "missing" and self.availability_ref is not None:
+            raise ValueError("missing availability cannot carry a reference")
+        if self.availability_basis != "missing" and not (self.availability_ref or "").strip():
+            raise ValueError("availability evidence reference is required")
+        return self
+
+
+class UncoveredSlotDTO(_ScheduleModel):
+    start_at: datetime
+    end_at: datetime
+    shortfall: int = Field(gt=0, le=100)
+    role: str | None = Field(default=None, max_length=120)
+
+    @field_validator("start_at", "end_at")
+    @classmethod
+    def timestamps_are_aware(cls, value: datetime, info: Any) -> datetime:
+        return _aware(value, info.field_name)
+
+    @model_validator(mode="after")
+    def valid_interval(self) -> UncoveredSlotDTO:
+        if self.end_at <= self.start_at:
+            raise ValueError("uncovered slot end_at must be after start_at")
+        return self
+
+
+class HardViolationDTO(_ScheduleModel):
+    code: str
+    staff_id: str
+    detail: str
+    rule_ref: str | None = None
+
+
+class ConfirmedShiftDTO(_ScheduleModel):
+    id: str
+    staff_id: str
+    start_at: datetime
+    end_at: datetime
+    break_minutes: int
+    role: str | None = None
+    status: Literal["committed"] = "committed"
+
+
+class ScheduleCycleDTO(_ScheduleModel):
+    id: str
+    store_id: str
+    week_start: date
+    timezone: str
+    status: Literal["planning", "draft_ready", "approval_required", "confirmed", "cancelled"]
+    current_draft_version: int
+    confirmed_version: int | None = None
+    input_deadline: datetime | None = None
+    planning_deadline: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ScheduleDraftVersionDTO(_ScheduleModel):
+    id: str
+    cycle_id: str
+    store_id: str
+    version: int
+    base_version: int
+    assignments: tuple[ScheduleAssignmentDTO, ...]
+    uncovered_slots: tuple[UncoveredSlotDTO, ...]
+    hard_violations: tuple[HardViolationDTO, ...]
+    soft_tradeoffs: tuple[str, ...]
+    diff: dict[str, Any]
+    input_watermark: str
+    current_input_watermark: str | None = None
+    input_stale: bool = False
+    ruleset_version: str
+    blocking_inputs: tuple[str, ...]
+    approval_ready: bool
+    source_mode: Literal["USER_INPUT"] = "USER_INPUT"
+    effect_capability: Literal["PROPOSAL_ONLY"] = "PROPOSAL_ONLY"
+    approval_contract: Literal["A1"] = "A1"
+    execution_status: Literal["approval_required"] = "approval_required"
+    payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    created_at: datetime
+    external_effect_count: Literal[0] = 0
+
+
+class ScheduleReadModelDTO(_ScheduleModel):
+    store_id: str
+    date_from: date
+    date_to: date
+    cycles: tuple[ScheduleCycleDTO, ...]
+    current_drafts: tuple[ScheduleDraftVersionDTO, ...]
+    confirmed_shifts: tuple[ConfirmedShiftDTO, ...]
+    excluded_invalid_shift_count: int = 0
+    manager_case_refs: tuple[str, ...] = ()
+    execution_status: Literal["approval_required", "not_executed"]
+    approval_contract: Literal["A1"] = "A1"
+    static_prototype: Literal[False] = False
+    external_effect_count: Literal[0] = 0
+
+
+class ScheduleDetailDTO(_ScheduleModel):
+    cycle: ScheduleCycleDTO
+    versions: tuple[ScheduleDraftVersionDTO, ...]
+    manager_case_refs: tuple[str, ...] = ()
+    external_effect_count: Literal[0] = 0
+
+
+class ScheduleReadEnvelopeDTO(FeatureEnvelopeDTO):
+    data: ScheduleReadModelDTO  # type: ignore[assignment]
+
+
+class ScheduleDetailEnvelopeDTO(FeatureEnvelopeDTO):
+    data: ScheduleDetailDTO  # type: ignore[assignment]
+
+
+class ScheduleDraftEnvelopeDTO(FeatureEnvelopeDTO):
+    data: ScheduleDraftVersionDTO  # type: ignore[assignment]
+
+
+class VacancyDTO(_ScheduleModel):
+    id: str
+    store_id: str
+    affected_shift_id: str
+    attendance_record_id: str
+    absence_evidence_ref: str
+    staff_id: str
+    shift_start_at: datetime
+    shift_end_at: datetime
+    reason: Literal["confirmed_absence"] = "confirmed_absence"
+    state: Literal["detected"] = "detected"
+    candidate_order: tuple[str, ...] = ()
+    candidate_snapshot_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    contact_state: Literal["not_prepared"] = "not_prepared"
+    blocking_inputs: tuple[str, ...]
+    effect_capability: Literal["PROPOSAL_ONLY"] = "PROPOSAL_ONLY"
+    approval_contract: Literal["A1"] = "A1"
+    execution_status: Literal["approval_required"] = "approval_required"
+    payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    detected_at: datetime
+    external_effect_count: Literal[0] = 0
+
+
+class VacancyReadModelDTO(_ScheduleModel):
+    store_id: str
+    date_from: date
+    date_to: date
+    items: tuple[VacancyDTO, ...]
+    manager_case_refs: tuple[str, ...] = ()
+    neutral_record_missing_ignored: int = 0
+    external_effect_count: Literal[0] = 0
+
+
+class VacancyEnvelopeDTO(FeatureEnvelopeDTO):
+    data: VacancyReadModelDTO  # type: ignore[assignment]
+
+
+class AvailabilityWindowDTO(_ScheduleModel):
+    start_at: datetime
+    end_at: datetime
+
+    @field_validator("start_at", "end_at")
+    @classmethod
+    def timestamps_are_aware(cls, value: datetime, info: Any) -> datetime:
+        return _aware(value, info.field_name)
+
+    @model_validator(mode="after")
+    def valid_interval(self) -> AvailabilityWindowDTO:
+        if self.end_at <= self.start_at:
+            raise ValueError("availability window end_at must be after start_at")
+        return self
+
+
+class AvailabilitySubmissionDTO(_ScheduleModel):
+    id: str
+    cycle_id: str
+    store_id: str
+    staff_id: str
+    version: int
+    available_windows: tuple[AvailabilityWindowDTO, ...]
+    unavailable_windows: tuple[AvailabilityWindowDTO, ...]
+    preferred_windows: tuple[AvailabilityWindowDTO, ...]
+    avoid_windows: tuple[AvailabilityWindowDTO, ...]
+    source: Literal["employee_self"] = "employee_self"
+    payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    created_at: datetime
+    external_effect_count: Literal[0] = 0
+
+
+class CandidateEvidenceDTO(_ScheduleModel):
+    code: str
+    kind: Literal["hard", "soft"]
+    outcome: Literal["pass", "fail", "info"]
+    detail: str
+
+
+class VacancyCandidateDTO(_ScheduleModel):
+    staff_id: str
+    eligible: bool
+    rank: int | None
+    recent_burden_minutes: int
+    burden_delta_from_least: int | None
+    hard_evidence: tuple[CandidateEvidenceDTO, ...]
+    soft_evidence: tuple[CandidateEvidenceDTO, ...]
+
+
+class VacancyCandidateSnapshotDTO(_ScheduleModel):
+    ordered_candidates: tuple[VacancyCandidateDTO, ...]
+    input_watermark: str
+    fairness_audit: dict[str, Any]
+    payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    created_at: datetime
+
+
+class VacancyArtifactDTO(_ScheduleModel):
+    id: str
+    artifact_kind: Literal[
+        "candidate_snapshot",
+        "candidate_response",
+        "withdrawal",
+        "employee_objection",
+        "fairness_review",
+        "contact_bundle",
+        "selection_proposal",
+    ]
+    subject_staff_id: str | None = None
+    payload: dict[str, Any]
+    payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    risk_tier: Literal["R1", "R2", "R3"]
+    approval_contract: Literal["NONE", "A1"]
+    effect_capability: Literal["PROPOSAL_ONLY"] = "PROPOSAL_ONLY"
+    created_at: datetime
+    external_effect_count: Literal[0] = 0
+
+
+class VacancyDetailDTO(_ScheduleModel):
+    vacancy: VacancyDTO
+    coordination_state: Literal[
+        "detected",
+        "candidate_available",
+        "selection_proposed",
+        "reopened",
+        "fairness_review_required",
+    ]
+    candidate_snapshot: VacancyCandidateSnapshotDTO | None = None
+    responses: tuple[VacancyArtifactDTO, ...] = ()
+    withdrawals: tuple[VacancyArtifactDTO, ...] = ()
+    objections: tuple[VacancyArtifactDTO, ...] = ()
+    fairness_reviews: tuple[VacancyArtifactDTO, ...] = ()
+    approval_previews: tuple[VacancyArtifactDTO, ...] = ()
+    selection_proposals: tuple[VacancyArtifactDTO, ...] = ()
+    external_effect_count: Literal[0] = 0
+
+
+class VacancyDetailEnvelopeDTO(FeatureEnvelopeDTO):
+    data: VacancyDetailDTO  # type: ignore[assignment]
+
+
+class VacancySelfStatusDTO(_ScheduleModel):
+    id: str
+    vacancy_ref: str
+    shift_ref: str
+    shift_start_at: datetime
+    shift_end_at: datetime
+    relations: tuple[Literal["affected_staff", "candidate"], ...]
+    candidate_eligible: bool | None = None
+    candidate_snapshot_ref: str | None = None
+    response_state: Literal[
+        "not_responded", "available", "unavailable", "question", "withdrawn"
+    ]
+    latest_response_ref: str | None = None
+    objection_state: Literal["none", "pending", "reviewed"] = "none"
+    latest_objection_ref: str | None = None
+    available_response_options: tuple[
+        Literal["available", "unavailable", "question"], ...
+    ] = ()
+    external_effect_count: Literal[0] = 0
+
+
+class VacancySelfEnvelopeDTO(FeatureEnvelopeDTO):
+    data: VacancySelfStatusDTO  # type: ignore[assignment]
+
+
+class ScheduleApprovalPreparationDTO(_ScheduleModel):
+    id: str
+    store_id: str
+    cycle_id: str
+    draft_id: str
+    draft_version: int
+    draft_payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    input_watermark: str
+    recipient_ids: tuple[str, ...]
+    channel: Literal["app", "kakao_alimtalk"]
+    expected_cost_krw: int
+    execute_before: datetime
+    step_payloads: tuple[dict[str, Any], ...]
+    aggregate_steps: tuple[dict[str, Any], ...]
+    aggregate_payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    risk_tier: Literal["R3"] = "R3"
+    approval_contract: Literal["A1"] = "A1"
+    runtime_linkage_status: Literal[
+        "unavailable",
+        "blocked",
+        "queued",
+        "awaiting_approval",
+        "approved",
+        "executing",
+        "completed",
+        "cancelled",
+        "failed",
+        "stale",
+    ] = "unavailable"
+    runtime_linkage_reason: str
+    usable: bool
+    approval_executable: bool = False
+    run_id: str | None = None
+    approval_request_id: str | None = None
+    outbox_id: str | None = None
+    effect_capability: Literal["PROPOSAL_ONLY"] = "PROPOSAL_ONLY"
+    created_at: datetime
+    external_effect_count: Literal[0] = 0
+
+
+class CreateScheduleCycleBody(_ScheduleModel):
+    store_id: UUID
+    week_start: date
+    timezone: str = Field(default="Asia/Seoul", min_length=1, max_length=100)
+    input_deadline: datetime | None = None
+    planning_deadline: datetime | None = None
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+    @field_validator("input_deadline", "planning_deadline")
+    @classmethod
+    def deadlines_are_aware(cls, value: datetime | None, info: Any) -> datetime | None:
+        return None if value is None else _aware(value, info.field_name)
+
+    @model_validator(mode="after")
+    def valid_week_and_timezone(self) -> CreateScheduleCycleBody:
+        if self.week_start.isoweekday() != 1:
+            raise ValueError("week_start must be Monday")
+        try:
+            ZoneInfo(self.timezone)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("unknown timezone") from exc
+        if (
+            self.input_deadline is not None
+            and self.planning_deadline is not None
+            and self.input_deadline > self.planning_deadline
+        ):
+            raise ValueError("input_deadline must not follow planning_deadline")
+        return self
+
+
+class CreateScheduleDraftBody(_ScheduleModel):
+    expected_version: int = Field(ge=0)
+    assignments: tuple[ScheduleAssignmentDTO, ...] = ()
+    uncovered_slots: tuple[UncoveredSlotDTO, ...] = ()
+    soft_tradeoffs: tuple[str, ...] = ()
+    # Optional optimistic input binding. The stored watermark is always computed
+    # from the latest immutable employee-self versions on the server.
+    input_watermark: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    ruleset_version: str = Field(min_length=1, max_length=200)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def contains_a_proposal(self) -> CreateScheduleDraftBody:
+        if not self.assignments and not self.uncovered_slots:
+            raise ValueError("draft must contain an assignment or uncovered slot")
+        if len({item.assignment_id for item in self.assignments}) != len(self.assignments):
+            raise ValueError("assignment_id must be unique in one draft")
+        return self
+
+
+class DetectVacanciesBody(_ScheduleModel):
+    store_id: UUID
+    date_from: date
+    date_to: date
+    timezone: str = Field(default="Asia/Seoul", min_length=1, max_length=100)
+
+    @field_validator("timezone")
+    @classmethod
+    def timezone_exists(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError("unknown timezone") from exc
+        return value
+
+
+class PutAvailabilityBody(_ScheduleModel):
+    expected_version: int = Field(ge=0)
+    available_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    unavailable_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    preferred_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    avoid_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class VacancyResponseBody(_ScheduleModel):
+    response: Literal["available", "unavailable", "question"]
+    note: str | None = Field(default=None, max_length=500)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class VacancyWithdrawalBody(_ScheduleModel):
+    reason: str = Field(min_length=1, max_length=500)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class VacancyObjectionBody(_ScheduleModel):
+    reason: str = Field(min_length=1, max_length=1000)
+    evidence_refs: tuple[str, ...] = Field(default=(), max_length=20)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class VacancyFairnessReviewBody(_ScheduleModel):
+    objection_id: UUID
+    outcome: Literal["confirmed_fair", "adjustment_required"]
+    reason: str = Field(min_length=1, max_length=1000)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class VacancyApprovalPreviewBody(_ScheduleModel):
+    candidate_ids: tuple[str, ...] = Field(min_length=1, max_length=10)
+    channel: Literal["app", "kakao_alimtalk"] = "app"
+    expected_cost_per_recipient_krw: int = Field(default=0, ge=0, le=100_000)
+    execute_before: datetime
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+    @field_validator("execute_before")
+    @classmethod
+    def deadline_is_aware(cls, value: datetime) -> datetime:
+        return _aware(value, "execute_before")
+
+    @field_validator("candidate_ids")
+    @classmethod
+    def candidates_are_unique(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        if any(not item.strip() for item in value) or len(set(value)) != len(value):
+            raise ValueError("candidate_ids must be unique non-empty staff ids")
+        return value
+
+
+class VacancySelectionProposalBody(_ScheduleModel):
+    candidate_id: str = Field(min_length=1, max_length=120)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class ScheduleApprovalPreparationBody(_ScheduleModel):
+    channel: Literal["app", "kakao_alimtalk"] = "app"
+    expected_cost_per_recipient_krw: int = Field(default=0, ge=0, le=100_000)
+    execute_before: datetime
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+    @field_validator("execute_before")
+    @classmethod
+    def deadline_is_aware(cls, value: datetime) -> datetime:
+        return _aware(value, "execute_before")
+
+
+def _validate_range(date_from: date, date_to: date) -> None:
+    if date_to < date_from or (date_to - date_from).days > _MAX_RANGE_DAYS:
+        raise InvalidValue("schedule date range must be ordered and at most 31 days")
+
+
+def _assignment_payload(item: ScheduleAssignmentDTO) -> dict[str, Any]:
+    return item.model_dump(mode="json")
+
+
+def _schedule_diff(
+    previous: Sequence[Mapping[str, Any]], current: Sequence[Mapping[str, Any]]
+) -> dict[str, Any]:
+    """Stable exact diff bound into the immutable proposal hash."""
+    old = {str(item["assignment_id"]): dict(item) for item in previous}
+    new = {str(item["assignment_id"]): dict(item) for item in current}
+    return {
+        "added": [new[key] for key in sorted(new.keys() - old.keys())],
+        "removed": [old[key] for key in sorted(old.keys() - new.keys())],
+        "changed": [
+            {"assignment_id": key, "before": old[key], "after": new[key]}
+            for key in sorted(old.keys() & new.keys())
+            if old[key] != new[key]
+        ],
+    }
+
+
+def _cycle_from_row(row: Mapping[str, Any]) -> ScheduleCycleDTO:
+    return ScheduleCycleDTO(
+        id=str(row["id"]),
+        store_id=str(row["store_id"]),
+        week_start=row["week_start"],
+        timezone=str(row["timezone"]),
+        status=row["status"],
+        current_draft_version=int(row["current_draft_version"]),
+        confirmed_version=row.get("confirmed_version"),
+        input_deadline=row.get("input_deadline"),
+        planning_deadline=row.get("planning_deadline"),
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
+
+
+def _draft_from_row(row: Mapping[str, Any]) -> ScheduleDraftVersionDTO:
+    current_watermark = row.get("current_input_watermark")
+    return ScheduleDraftVersionDTO(
+        id=str(row["id"]),
+        cycle_id=str(row["cycle_id"]),
+        store_id=str(row["store_id"]),
+        version=int(row["version"]),
+        base_version=int(row["base_version"]),
+        assignments=tuple(row["assignments"]),
+        uncovered_slots=tuple(row["uncovered_slots"]),
+        hard_violations=tuple(row["hard_violations"]),
+        soft_tradeoffs=tuple(row["soft_tradeoffs"]),
+        diff=dict(row["diff"]),
+        input_watermark=str(row["input_watermark"]),
+        current_input_watermark=(str(current_watermark) if current_watermark is not None else None),
+        input_stale=(
+            current_watermark is not None and str(current_watermark) != str(row["input_watermark"])
+        ),
+        ruleset_version=str(row["ruleset_version"]),
+        blocking_inputs=tuple(row["blocking_inputs"]),
+        approval_ready=bool(row["approval_ready"]),
+        source_mode=row["source_mode"],
+        effect_capability=row["effect_capability"],
+        approval_contract=row["approval_contract"],
+        execution_status=row["execution_status"],
+        payload_hash=str(row["payload_hash"]),
+        created_at=row["created_at"],
+    )
+
+
+def _vacancy_from_row(row: Mapping[str, Any]) -> VacancyDTO:
+    snapshot = row.get("candidate_snapshot_payload")
+    candidate_order = tuple(row["candidate_order"])
+    if isinstance(snapshot, Mapping):
+        ranked = snapshot.get("candidates")
+        if isinstance(ranked, list):
+            candidate_order = tuple(
+                str(item["staff_id"])
+                for item in ranked
+                if isinstance(item, Mapping) and item.get("eligible") is True
+            )
+    return VacancyDTO(
+        id=str(row["id"]),
+        store_id=str(row["store_id"]),
+        affected_shift_id=str(row["affected_shift_id"]),
+        attendance_record_id=str(row["attendance_record_id"]),
+        absence_evidence_ref=str(row["absence_evidence_ref"]),
+        staff_id=str(row["staff_id"]),
+        shift_start_at=row["shift_start_at"],
+        shift_end_at=row["shift_end_at"],
+        reason=row["reason"],
+        state=row["state"],
+        candidate_order=candidate_order,
+        candidate_snapshot_hash=(
+            str(row["candidate_snapshot_hash"])
+            if row.get("candidate_snapshot_hash") is not None
+            else None
+        ),
+        contact_state=row["contact_state"],
+        blocking_inputs=tuple(row["blocking_inputs"]),
+        effect_capability=row["effect_capability"],
+        approval_contract=row["approval_contract"],
+        execution_status=row["execution_status"],
+        payload_hash=str(row["payload_hash"]),
+        detected_at=row["detected_at"],
+    )
+
+
+def _availability_from_row(row: Mapping[str, Any]) -> AvailabilitySubmissionDTO:
+    preferences = row["preferences"]
+    return AvailabilitySubmissionDTO(
+        id=str(row["id"]),
+        cycle_id=str(row["cycle_id"]),
+        store_id=str(row["store_id"]),
+        staff_id=str(row["staff_id"]),
+        version=int(row["version"]),
+        available_windows=tuple(row["available_windows"]),
+        unavailable_windows=tuple(row["unavailable_windows"]),
+        preferred_windows=tuple(preferences.get("preferred_windows", [])),
+        avoid_windows=tuple(preferences.get("avoid_windows", [])),
+        source=row["source"],
+        payload_hash=str(row["payload_hash"]),
+        created_at=row["created_at"],
+    )
+
+
+def _artifact_from_row(row: Mapping[str, Any]) -> VacancyArtifactDTO:
+    return VacancyArtifactDTO(
+        id=str(row["id"]),
+        artifact_kind=row["artifact_kind"],
+        subject_staff_id=row.get("subject_staff_id"),
+        payload=dict(row["payload"]),
+        payload_hash=str(row["payload_hash"]),
+        risk_tier=row["risk_tier"],
+        approval_contract=row["approval_contract"],
+        effect_capability=row["effect_capability"],
+        created_at=row["created_at"],
+    )
+
+
+def _ranked_candidate_payload(item: RankedVacancyCandidate) -> dict[str, Any]:
+    return {
+        "staff_id": item.staff_id,
+        "eligible": item.eligible,
+        "rank": item.rank,
+        "recent_burden_minutes": item.recent_burden_minutes,
+        "burden_delta_from_least": item.burden_delta_from_least,
+        "hard_evidence": [asdict(evidence) for evidence in item.hard_evidence],
+        "soft_evidence": [asdict(evidence) for evidence in item.soft_evidence],
+    }
+
+
+def _preparation_from_row(
+    row: Mapping[str, Any], *, current_watermark: str, current_draft_version: int
+) -> ScheduleApprovalPreparationDTO:
+    return ScheduleApprovalPreparationDTO(
+        id=str(row["id"]),
+        store_id=str(row["store_id"]),
+        cycle_id=str(row["cycle_id"]),
+        draft_id=str(row["draft_id"]),
+        draft_version=int(row["draft_version"]),
+        draft_payload_hash=str(row["draft_payload_hash"]),
+        input_watermark=str(row["input_watermark"]),
+        recipient_ids=tuple(row["recipient_ids"]),
+        channel=row["channel"],
+        expected_cost_krw=int(row["expected_cost_krw"]),
+        execute_before=row["execute_before"],
+        step_payloads=tuple(row["step_payloads"]),
+        aggregate_steps=tuple(row["aggregate_steps"]),
+        aggregate_payload_hash=str(row["aggregate_payload_hash"]),
+        risk_tier=row["risk_tier"],
+        approval_contract=row["approval_contract"],
+        runtime_linkage_status=row["runtime_linkage_status"],
+        runtime_linkage_reason=str(row["runtime_linkage_reason"]),
+        usable=(
+            str(row["input_watermark"]) == current_watermark
+            and int(row["draft_version"]) == current_draft_version
+        ),
+        effect_capability=row["effect_capability"],
+        created_at=row["created_at"],
+    )
+
+
+def _source_evidence(
+    *, source_ref: str, observed_at: datetime, watermark: str, as_of: datetime
+) -> SourceEvidenceDTO:
+    stale_after = observed_at + _FRESHNESS
+    return SourceEvidenceDTO(
+        source_ref=source_ref,
+        source_mode=DataSourceMode.USER_INPUT,
+        observed_at=observed_at,
+        watermark=watermark,
+        freshness=FreshnessDTO(
+            source_mode=DataSourceMode.USER_INPUT,
+            observed_at=observed_at,
+            watermark=watermark,
+            stale_after=stale_after,
+            is_stale=as_of > stale_after,
+            completeness_ratio=1,
+        ),
+    )
+
+
+def _vacancy_case_projection(
+    identity: ProductIdentity,
+    vacancy: Mapping[str, Any],
+    *,
+    transition_ref: str | None = None,
+) -> FeatureCaseProjection:
+    observed_at = vacancy["detected_at"]
+    shift_end_at = vacancy["shift_end_at"]
+    assert isinstance(observed_at, datetime)
+    assert isinstance(shift_end_at, datetime)
+    owner_kind = {
+        "owner": CaseOwnerKind.OWNER,
+        "hq_admin": CaseOwnerKind.HQ_ADMIN,
+        "store_manager": CaseOwnerKind.STORE_MANAGER,
+    }.get(identity.role, CaseOwnerKind.STORE_MANAGER)
+    owner_ref = (
+        identity.actor_id
+        if identity.role in {"owner", "hq_admin", "store_manager"}
+        else "role:store_manager"
+    )
+    return FeatureCaseProjection(
+        tenant_id=identity.tenant_id,
+        store_id=str(vacancy["store_id"]),
+        feature_id="F03",
+        primary_capability_id="peo01",
+        source_type="schedule_vacancy",
+        source_ref=f"schedule-vacancy:{vacancy['id']}",
+        goal_ref="goal:restore-schedule-coverage",
+        title="근무 결원 조정 필요",
+        kind=ManagerCaseKind.EXCEPTION,
+        severity=CaseSeverity.URGENT,
+        user_attention=UserAttention.DECISION,
+        owner_kind=owner_kind,
+        owner_ref=owner_ref,
+        observed_at=observed_at,
+        stale_after=max(shift_end_at + timedelta(days=1), observed_at + timedelta(days=1)),
+        source_watermark=(
+            f"schedule-vacancy:{vacancy['payload_hash']}"
+            + (f":{transition_ref}" if transition_ref is not None else "")
+        ),
+        confidence=1.0,
+        confidence_basis="confirmed_absence_and_committed_shift",
+        data_source_mode=DataSourceMode.USER_INPUT,
+        effect_capability=EffectCapability.PROPOSAL_ONLY,
+        canonical_refs=(
+            f"schedule-vacancy:{vacancy['id']}",
+            f"shift:{vacancy['affected_shift_id']}",
+        ),
+        evidence_refs=(str(vacancy["absence_evidence_ref"]),),
+        due_at=vacancy["shift_start_at"],
+        next_check_at=vacancy["shift_start_at"],
+        next_action_kind=NextActionKind.REVIEW,
+        next_action_label="결원 후보 검토",
+        contributing_capability_refs=(
+            f"peo02:attendance:{vacancy['attendance_record_id']}",
+        ),
+    )
+
+
+class PostgresScheduleService:
+    """Membership-scoped F03 read/proposal slice over canonical scheduling rows."""
+
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        clock: Clock | None = None,
+        runtime_gateway: ScheduleApprovalRuntimeGateway | None = None,
+    ) -> None:
+        self._connect = conn_factory
+        self._clock = clock or (lambda: datetime.now(UTC))
+        self._runtime = runtime_gateway
+        self._case_projector = PostgresFeatureCaseProjector(conn_factory)
+
+    @staticmethod
+    def _access(cur: Any, identity: ProductIdentity, store_id: str) -> None:
+        PostgresDashboardService._access(cur, identity, store_id)
+
+    @staticmethod
+    def _require_write(identity: ProductIdentity) -> None:
+        if identity.role not in _WRITE_ROLES:
+            raise PermissionDenied("schedule proposal writes require store manager authority")
+
+    @staticmethod
+    def _manager_case_refs(cur: Any, identity: ProductIdentity, store_id: str) -> tuple[str, ...]:
+        cur.execute(
+            "SELECT case_id::text FROM manager_cases WHERE tenant_id=%s AND store_id=%s "
+            "AND feature_id='F03' AND lifecycle NOT IN ('resolved','cancelled') "
+            "ORDER BY opened_at,case_id",
+            (identity.tenant_id, store_id),
+        )
+        return tuple(str(row["case_id"]) for row in cur.fetchall())
+
+    @staticmethod
+    def _self_access(cur: Any, identity: ProductIdentity, store_id: str) -> None:
+        if identity.role != "staff":
+            raise PermissionDenied("employee self endpoint requires the staff role")
+        if identity.store_id != store_id:
+            raise PermissionDenied("staff requests must remain in the verified store scope")
+        cur.execute(
+            "SELECT 1 FROM tenant_memberships membership JOIN staff "
+            "ON staff.tenant_id=membership.tenant_id "
+            "AND staff.staff_id=membership.user_id "
+            "WHERE membership.tenant_id=%s AND membership.store_id=%s "
+            "AND membership.user_id=%s AND membership.role='staff' "
+            "AND membership.status='active' AND staff.employment_status='employed'",
+            (identity.tenant_id, store_id, identity.actor_id),
+        )
+        if cur.fetchone() is None:
+            raise PermissionDenied("active employee membership is required")
+
+    @staticmethod
+    def _latest_availability(
+        cur: Any, identity: ProductIdentity, cycle_id: str
+    ) -> dict[str, dict[str, Any]]:
+        cur.execute(
+            "SELECT DISTINCT ON (staff_id) * FROM schedule_availability_versions "
+            "WHERE tenant_id=%s AND cycle_id=%s ORDER BY staff_id,version DESC,id DESC",
+            (identity.tenant_id, cycle_id),
+        )
+        return {str(row["staff_id"]): dict(row) for row in cur.fetchall()}
+
+    @staticmethod
+    def _current_input_watermark(
+        cur: Any, identity: ProductIdentity, *, cycle_id: str, store_id: str
+    ) -> str:
+        return current_schedule_input_watermark(
+            cur,
+            tenant_id=identity.tenant_id,
+            cycle_id=cycle_id,
+            store_id=store_id,
+        )
+
+    @staticmethod
+    def _window_items(raw: Sequence[Mapping[str, Any]]) -> tuple[AvailabilityWindowDTO, ...]:
+        return tuple(AvailabilityWindowDTO.model_validate(item) for item in raw)
+
+    @staticmethod
+    def _contains_shift(
+        available: Sequence[AvailabilityWindowDTO],
+        unavailable: Sequence[AvailabilityWindowDTO],
+        *,
+        start_at: datetime,
+        end_at: datetime,
+    ) -> bool:
+        contained = any(
+            window.start_at <= start_at and end_at <= window.end_at for window in available
+        )
+        blocked = any(
+            window.start_at < end_at and start_at < window.end_at for window in unavailable
+        )
+        return contained and not blocked
+
+    @staticmethod
+    def _insert_artifact(
+        cur: Any,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        vacancy_id: str,
+        artifact_kind: str,
+        subject_staff_id: str | None,
+        payload: Mapping[str, Any],
+        risk_tier: str,
+        approval_contract: str,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        payload_hash = canonical_payload_hash(payload)
+        cur.execute(
+            "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND idempotency_key=%s",
+            (identity.tenant_id, idempotency_key),
+        )
+        replay = cur.fetchone()
+        if replay is not None:
+            if (
+                str(replay["vacancy_id"]) != vacancy_id
+                or replay["artifact_kind"] != artifact_kind
+                or replay["payload_hash"] != payload_hash
+                or replay["subject_staff_id"] != subject_staff_id
+            ):
+                raise InvalidValue("vacancy artifact idempotency key changed its binding")
+            return dict(replay)
+        cur.execute(
+            "INSERT INTO schedule_vacancy_artifacts("
+            "id,tenant_id,store_id,vacancy_id,artifact_kind,subject_staff_id,"
+            "actor_id,actor_role,payload,payload_hash,risk_tier,approval_contract,"
+            "idempotency_key) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+            "RETURNING *",
+            (
+                str(uuid4()),
+                identity.tenant_id,
+                store_id,
+                vacancy_id,
+                artifact_kind,
+                subject_staff_id,
+                identity.actor_id,
+                identity.role,
+                Jsonb(dict(payload)),
+                payload_hash,
+                risk_tier,
+                approval_contract,
+                idempotency_key,
+            ),
+        )
+        row = cur.fetchone()
+        assert row is not None
+        return dict(row)
+
+    def put_availability(
+        self,
+        identity: ProductIdentity,
+        *,
+        cycle_id: str,
+        body: PutAvailabilityBody,
+    ) -> AvailabilitySubmissionDTO:
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND id=%s FOR UPDATE",
+                    (identity.tenant_id, cycle_id),
+                )
+                cycle = cur.fetchone()
+                if cycle is None:
+                    raise InvalidValue("schedule cycle not found")
+                store_id = str(cycle["store_id"])
+                self._self_access(cur, identity, store_id)
+                timezone = ZoneInfo(str(cycle["timezone"]))
+                cycle_start = datetime.combine(cycle["week_start"], datetime.min.time(), timezone)
+                cycle_end = cycle_start + timedelta(days=7)
+                windows = (
+                    *body.available_windows,
+                    *body.unavailable_windows,
+                    *body.preferred_windows,
+                    *body.avoid_windows,
+                )
+                if any(
+                    item.start_at.astimezone(timezone) < cycle_start
+                    or item.end_at.astimezone(timezone) > cycle_end
+                    for item in windows
+                ):
+                    raise InvalidValue("availability windows must stay inside the cycle week")
+                if any(
+                    available.start_at < unavailable.end_at
+                    and unavailable.start_at < available.end_at
+                    for available in body.available_windows
+                    for unavailable in body.unavailable_windows
+                ):
+                    raise InvalidValue("available and unavailable windows cannot overlap")
+                available = [item.model_dump(mode="json") for item in body.available_windows]
+                unavailable = [item.model_dump(mode="json") for item in body.unavailable_windows]
+                preferences = {
+                    "preferred_windows": [
+                        item.model_dump(mode="json") for item in body.preferred_windows
+                    ],
+                    "avoid_windows": [item.model_dump(mode="json") for item in body.avoid_windows],
+                }
+                payload = {
+                    "tenant_id": identity.tenant_id,
+                    "store_id": store_id,
+                    "cycle_id": cycle_id,
+                    "staff_id": identity.actor_id,
+                    "available_windows": available,
+                    "unavailable_windows": unavailable,
+                    "preferences": preferences,
+                    "source": "employee_self",
+                }
+                payload_hash = canonical_payload_hash(payload)
+                cur.execute(
+                    "SELECT * FROM schedule_availability_versions WHERE tenant_id=%s "
+                    "AND idempotency_key=%s",
+                    (identity.tenant_id, body.idempotency_key),
+                )
+                replay = cur.fetchone()
+                if replay is not None:
+                    if (
+                        str(replay["cycle_id"]) != cycle_id
+                        or replay["staff_id"] != identity.actor_id
+                        or int(replay["version"]) != body.expected_version + 1
+                        or replay["payload_hash"] != payload_hash
+                    ):
+                        raise InvalidValue("availability idempotency key changed its binding")
+                    return _availability_from_row(replay)
+                cur.execute(
+                    "SELECT COALESCE(max(version),0) AS version "
+                    "FROM schedule_availability_versions WHERE tenant_id=%s "
+                    "AND cycle_id=%s AND staff_id=%s",
+                    (identity.tenant_id, cycle_id, identity.actor_id),
+                )
+                current = cur.fetchone()
+                assert current is not None
+                current_version = int(current["version"])
+                if current_version != body.expected_version:
+                    raise ScheduleVersionConflict("availability version conflict")
+                cur.execute(
+                    "INSERT INTO schedule_availability_versions("
+                    "id,tenant_id,store_id,cycle_id,staff_id,version,available_windows,"
+                    "unavailable_windows,preferences,payload_hash,idempotency_key,created_by) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        store_id,
+                        cycle_id,
+                        identity.actor_id,
+                        current_version + 1,
+                        Jsonb(available),
+                        Jsonb(unavailable),
+                        Jsonb(preferences),
+                        payload_hash,
+                        body.idempotency_key,
+                        identity.actor_id,
+                    ),
+                )
+                row = cur.fetchone()
+                assert row is not None
+                return _availability_from_row(row)
+
+    def create_cycle(
+        self, identity: ProductIdentity, body: CreateScheduleCycleBody
+    ) -> ScheduleCycleDTO:
+        self._require_write(identity)
+        store_id = str(body.store_id)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND idempotency_key=%s",
+                    (identity.tenant_id, body.idempotency_key),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    if (
+                        str(existing["store_id"]) != store_id
+                        or existing["week_start"] != body.week_start
+                        or existing["timezone"] != body.timezone
+                    ):
+                        raise InvalidValue("cycle idempotency key reused for a different payload")
+                    return _cycle_from_row(existing)
+                cur.execute(
+                    "INSERT INTO schedule_cycles("
+                    "id,tenant_id,store_id,week_start,timezone,input_deadline,"
+                    "planning_deadline,idempotency_key,created_by) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                    "ON CONFLICT (tenant_id,store_id,week_start) DO NOTHING RETURNING *",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        store_id,
+                        body.week_start,
+                        body.timezone,
+                        body.input_deadline,
+                        body.planning_deadline,
+                        body.idempotency_key,
+                        identity.actor_id,
+                    ),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    cur.execute(
+                        "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s "
+                        "AND week_start=%s",
+                        (identity.tenant_id, store_id, body.week_start),
+                    )
+                    row = cur.fetchone()
+                assert row is not None
+                if row["timezone"] != body.timezone:
+                    raise ScheduleVersionConflict("cycle already exists with a different timezone")
+                return _cycle_from_row(row)
+
+    def create_draft(
+        self,
+        identity: ProductIdentity,
+        *,
+        cycle_id: str,
+        body: CreateScheduleDraftBody,
+    ) -> ScheduleDraftVersionDTO:
+        self._require_write(identity)
+        uncovered = [item.model_dump(mode="json") for item in body.uncovered_slots]
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND id=%s FOR UPDATE",
+                    (identity.tenant_id, cycle_id),
+                )
+                cycle = cur.fetchone()
+                if cycle is None:
+                    raise InvalidValue("schedule cycle not found")
+                store_id = str(cycle["store_id"])
+                self._access(cur, identity, store_id)
+                input_watermark = self._current_input_watermark(
+                    cur, identity, cycle_id=cycle_id, store_id=store_id
+                )
+                if body.input_watermark is not None and body.input_watermark != input_watermark:
+                    raise ScheduleVersionConflict("schedule input watermark changed")
+                latest = self._latest_availability(cur, identity, cycle_id)
+                normalized: list[ScheduleAssignmentDTO] = []
+                availability_violations: list[dict[str, Any]] = []
+                for item in body.assignments:
+                    if item.availability_basis == "manager_attestation":
+                        normalized.append(item)
+                        continue
+                    submission = latest.get(item.staff_id)
+                    if submission is None:
+                        if item.availability_basis == "employee_submission":
+                            raise InvalidValue("employee availability reference does not exist")
+                        normalized.append(
+                            item.model_copy(
+                                update={"availability_basis": "missing", "availability_ref": None}
+                            )
+                        )
+                        continue
+                    ref = (
+                        f"state:schedule_availability_versions:{submission['id']}:"
+                        f"v{submission['version']}"
+                    )
+                    if item.availability_ref is not None and item.availability_ref != ref:
+                        raise InvalidValue("employee availability reference is not current")
+                    available = self._window_items(submission["available_windows"])
+                    unavailable = self._window_items(submission["unavailable_windows"])
+                    normalized.append(
+                        item.model_copy(
+                            update={
+                                "availability_basis": "employee_submission",
+                                "availability_ref": ref,
+                            }
+                        )
+                    )
+                    if not self._contains_shift(
+                        available,
+                        unavailable,
+                        start_at=item.start_at,
+                        end_at=item.end_at,
+                    ):
+                        availability_violations.append(
+                            {
+                                "code": "availability_outside_submitted_windows",
+                                "staff_id": item.staff_id,
+                                "detail": "assignment is outside current employee availability",
+                                "rule_ref": ref,
+                            }
+                        )
+                assignments = [_assignment_payload(item) for item in normalized]
+                cur.execute(
+                    "SELECT * FROM schedule_draft_versions WHERE tenant_id=%s "
+                    "AND idempotency_key=%s",
+                    (identity.tenant_id, body.idempotency_key),
+                )
+                replay = cur.fetchone()
+                if replay is not None:
+                    if (
+                        str(replay["cycle_id"]) != cycle_id
+                        or int(replay["base_version"]) != body.expected_version
+                        or replay["assignments"] != assignments
+                        or replay["uncovered_slots"] != uncovered
+                        or replay["input_watermark"] != input_watermark
+                        or replay["ruleset_version"] != body.ruleset_version
+                    ):
+                        raise InvalidValue("draft idempotency key reused for a different payload")
+                    replay = dict(replay)
+                    replay["current_input_watermark"] = input_watermark
+                    return _draft_from_row(replay)
+                current_version = int(cycle["current_draft_version"])
+                if current_version != body.expected_version:
+                    raise ScheduleVersionConflict(
+                        f"draft version conflict: expected {body.expected_version}, "
+                        f"current {current_version}"
+                    )
+                self._validate_assignments(cur, identity, cycle, normalized)
+                previous: Sequence[Mapping[str, Any]] = ()
+                if current_version:
+                    cur.execute(
+                        "SELECT assignments FROM schedule_draft_versions WHERE tenant_id=%s "
+                        "AND cycle_id=%s AND version=%s",
+                        (identity.tenant_id, cycle_id, current_version),
+                    )
+                    prior = cur.fetchone()
+                    if prior is None:
+                        raise ScheduleVersionConflict("cycle draft pointer is missing")
+                    previous = prior["assignments"]
+                violations = self._hard_violations(
+                    cur,
+                    identity,
+                    normalized,
+                    timezone=ZoneInfo(str(cycle["timezone"])),
+                )
+                violations.extend(availability_violations)
+                violations.sort(key=lambda item: (item["staff_id"], item["code"], item["detail"]))
+                blocking: list[str] = []
+                if any(item.availability_basis == "missing" for item in normalized):
+                    blocking.append("staff_availability")
+                if uncovered:
+                    blocking.append("uncovered_slots")
+                if violations:
+                    blocking.append("hard_constraint_violations")
+                version = current_version + 1
+                diff = _schedule_diff(previous, assignments)
+                payload = {
+                    "tenant_id": identity.tenant_id,
+                    "store_id": store_id,
+                    "cycle_id": cycle_id,
+                    "version": version,
+                    "base_version": current_version,
+                    "assignments": assignments,
+                    "uncovered_slots": uncovered,
+                    "hard_violations": violations,
+                    "soft_tradeoffs": list(body.soft_tradeoffs),
+                    "diff": diff,
+                    "input_watermark": input_watermark,
+                    "ruleset_version": body.ruleset_version,
+                    "approval_contract": ApprovalContract.A1.value,
+                }
+                cur.execute(
+                    "INSERT INTO schedule_draft_versions("
+                    "id,tenant_id,store_id,cycle_id,version,base_version,assignments,"
+                    "uncovered_slots,hard_violations,soft_tradeoffs,diff,input_watermark,"
+                    "ruleset_version,blocking_inputs,approval_ready,payload_hash,"
+                    "idempotency_key,created_by) VALUES "
+                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        store_id,
+                        cycle_id,
+                        version,
+                        current_version,
+                        Jsonb(assignments),
+                        Jsonb(uncovered),
+                        Jsonb(violations),
+                        Jsonb(list(body.soft_tradeoffs)),
+                        Jsonb(diff),
+                        input_watermark,
+                        body.ruleset_version,
+                        blocking,
+                        not blocking,
+                        canonical_payload_hash(payload),
+                        body.idempotency_key,
+                        identity.actor_id,
+                    ),
+                )
+                row = cur.fetchone()
+                assert row is not None
+                cur.execute(
+                    "UPDATE schedule_cycles SET current_draft_version=%s,status='draft_ready',"
+                    "updated_at=GREATEST(updated_at,%s) WHERE tenant_id=%s AND id=%s "
+                    "AND current_draft_version=%s",
+                    (
+                        version,
+                        self._now(),
+                        identity.tenant_id,
+                        cycle_id,
+                        current_version,
+                    ),
+                )
+                if cur.rowcount != 1:
+                    raise ScheduleVersionConflict("schedule draft CAS failed")
+                row = dict(row)
+                row["current_input_watermark"] = input_watermark
+                return _draft_from_row(row)
+
+    @staticmethod
+    def _validate_assignments(
+        cur: Any,
+        identity: ProductIdentity,
+        cycle: Mapping[str, Any],
+        assignments: Sequence[ScheduleAssignmentDTO],
+    ) -> None:
+        timezone = ZoneInfo(str(cycle["timezone"]))
+        week_start = cycle["week_start"]
+        cycle_start = datetime.combine(week_start, datetime.min.time(), timezone)
+        cycle_end = cycle_start + timedelta(days=7)
+        for item in assignments:
+            if (
+                item.start_at.astimezone(timezone) < cycle_start
+                or item.end_at.astimezone(timezone) > cycle_end
+            ):
+                raise InvalidValue("assignment must stay inside the schedule cycle week")
+        staff_ids = sorted({item.staff_id for item in assignments})
+        if not staff_ids:
+            return
+        cur.execute(
+            "SELECT staff_id FROM staff WHERE tenant_id=%s AND staff_id=ANY(%s::text[])",
+            (identity.tenant_id, staff_ids),
+        )
+        registered = {str(row["staff_id"]) for row in cur.fetchall()}
+        missing = sorted(set(staff_ids) - registered)
+        if missing:
+            raise InvalidValue(f"unregistered schedule staff: {','.join(missing)}")
+        cur.execute(
+            "SELECT user_id FROM tenant_memberships WHERE tenant_id=%s AND store_id=%s "
+            "AND status='active' AND user_id=ANY(%s::text[])",
+            (identity.tenant_id, str(cycle["store_id"]), staff_ids),
+        )
+        store_members = {str(row["user_id"]) for row in cur.fetchall()}
+        outside_store = sorted(set(staff_ids) - store_members)
+        if outside_store:
+            raise PermissionDenied(
+                f"schedule staff outside active store membership: {','.join(outside_store)}"
+            )
+
+    @staticmethod
+    def _hard_violations(
+        cur: Any,
+        identity: ProductIdentity,
+        assignments: Sequence[ScheduleAssignmentDTO],
+        *,
+        timezone: ZoneInfo,
+    ) -> list[dict[str, Any]]:
+        staff_ids = sorted({item.staff_id for item in assignments})
+        profiles: dict[str, StaffProfile] = {}
+        if staff_ids:
+            cur.execute(
+                "SELECT staff_id,is_minor FROM staff WHERE tenant_id=%s "
+                "AND staff_id=ANY(%s::text[])",
+                (identity.tenant_id, staff_ids),
+            )
+            profiles = {
+                str(row["staff_id"]): StaffProfile(
+                    staff_id=str(row["staff_id"]), is_minor=bool(row["is_minor"])
+                )
+                for row in cur.fetchall()
+            }
+        shifts = [
+            Shift(
+                shift_id=item.assignment_id,
+                staff_id=item.staff_id,
+                start_at=item.start_at.astimezone(timezone).replace(tzinfo=None),
+                end_at=item.end_at.astimezone(timezone).replace(tzinfo=None),
+                break_minutes=item.break_minutes,
+            )
+            for item in assignments
+        ]
+        violations: list[dict[str, Any]] = [
+            {
+                "code": item.code.value,
+                "staff_id": item.staff_id,
+                "detail": item.detail,
+                "rule_ref": item.rule_ref,
+            }
+            for item in check_labor_constraints(shifts, profiles=profiles)
+        ]
+        violations.extend(
+            {
+                "code": item.code.value,
+                "staff_id": item.staff_id,
+                "detail": item.detail,
+                "rule_ref": None,
+            }
+            for item in detect_conflicts(shifts)
+        )
+        return sorted(
+            violations,
+            key=lambda item: (item["staff_id"], item["code"], item["detail"]),
+        )
+
+    def schedules(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        date_from: date,
+        date_to: date,
+    ) -> ScheduleReadEnvelopeDTO:
+        _validate_range(date_from, date_to)
+        as_of = self._now()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s "
+                    "AND week_start<=%s AND week_start+6>=%s ORDER BY week_start,id",
+                    (identity.tenant_id, store_id, date_to, date_from),
+                )
+                cycle_rows = [dict(row) for row in cur.fetchall()]
+                cycle_ids = [str(row["id"]) for row in cycle_rows]
+                drafts: list[dict[str, Any]] = []
+                if cycle_ids:
+                    cur.execute(
+                        "SELECT draft.* FROM schedule_draft_versions draft "
+                        "JOIN schedule_cycles cycle ON cycle.tenant_id=draft.tenant_id "
+                        "AND cycle.id=draft.cycle_id "
+                        "WHERE draft.tenant_id=%s AND draft.cycle_id=ANY(%s::uuid[]) "
+                        "AND draft.version=cycle.current_draft_version "
+                        "ORDER BY cycle.week_start,draft.id",
+                        (identity.tenant_id, cycle_ids),
+                    )
+                    drafts = [dict(row) for row in cur.fetchall()]
+                    cycle_by_id = {str(row["id"]): row for row in cycle_rows}
+                    for draft in drafts:
+                        owner = cycle_by_id[str(draft["cycle_id"])]
+                        draft["current_input_watermark"] = self._current_input_watermark(
+                            cur,
+                            identity,
+                            cycle_id=str(draft["cycle_id"]),
+                            store_id=str(owner["store_id"]),
+                        )
+                cur.execute(
+                    "SELECT id::text,COALESCE(staff_id,user_id::text) AS staff_id,"
+                    "start_at,end_at,COALESCE(break_minutes,0) AS break_minutes,role,"
+                    "'committed' AS status FROM shifts WHERE tenant_id=%s AND store_id=%s "
+                    "AND status='committed' AND start_at<%s AND end_at>%s "
+                    "ORDER BY start_at,end_at,id",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        datetime.combine(
+                            date_to + timedelta(days=1),
+                            datetime.min.time(),
+                            _KOREA_TIMEZONE,
+                        ),
+                        datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE),
+                    ),
+                )
+                shift_rows = [dict(row) for row in cur.fetchall()]
+                valid_shift_rows = [row for row in shift_rows if row["staff_id"] is not None]
+                shifts = [ConfirmedShiftDTO(**row) for row in valid_shift_rows]
+                invalid_shift_count = len(shift_rows) - len(valid_shift_rows)
+                manager_case_refs = self._manager_case_refs(cur, identity, store_id)
+        evidence: tuple[SourceEvidenceDTO, ...] = ()
+        if cycle_rows:
+            observed_at = max(row["updated_at"] for row in cycle_rows)
+            watermark = canonical_payload_hash(
+                {str(row["id"]): int(row["current_draft_version"]) for row in cycle_rows}
+            )
+            evidence = (
+                _source_evidence(
+                    source_ref=f"state:schedule_cycles:{store_id}:{date_from}:{date_to}",
+                    observed_at=observed_at,
+                    watermark=watermark,
+                    as_of=as_of,
+                ),
+            )
+        data = ScheduleReadModelDTO(
+            store_id=store_id,
+            date_from=date_from,
+            date_to=date_to,
+            cycles=tuple(_cycle_from_row(row) for row in cycle_rows),
+            current_drafts=tuple(_draft_from_row(row) for row in drafts),
+            confirmed_shifts=tuple(shifts),
+            excluded_invalid_shift_count=invalid_shift_count,
+            manager_case_refs=manager_case_refs,
+            execution_status=("approval_required" if drafts else "not_executed"),
+        )
+        return ScheduleReadEnvelopeDTO(
+            data=data,
+            primary_capability_id="peo01",
+            contributing_capability_refs=(),
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=evidence,
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=(
+                ("create_cycle", "edit_draft") if identity.role in _WRITE_ROLES else ()
+            ),
+            projection_as_of=as_of,
+        )
+
+    def cycle_detail(
+        self, identity: ProductIdentity, *, cycle_id: str
+    ) -> ScheduleDetailEnvelopeDTO:
+        as_of = self._now()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, cycle_id),
+                )
+                cycle = cur.fetchone()
+                if cycle is None:
+                    raise InvalidValue("schedule cycle not found")
+                self._access(cur, identity, str(cycle["store_id"]))
+                cur.execute(
+                    "SELECT * FROM schedule_draft_versions WHERE tenant_id=%s "
+                    "AND cycle_id=%s ORDER BY version",
+                    (identity.tenant_id, cycle_id),
+                )
+                versions = [dict(row) for row in cur.fetchall()]
+                current_watermark = self._current_input_watermark(
+                    cur,
+                    identity,
+                    cycle_id=cycle_id,
+                    store_id=str(cycle["store_id"]),
+                )
+                for version in versions:
+                    version["current_input_watermark"] = current_watermark
+                manager_case_refs = self._manager_case_refs(cur, identity, str(cycle["store_id"]))
+        evidence = (
+            _source_evidence(
+                source_ref=f"state:schedule_cycles:{cycle_id}",
+                observed_at=cycle["updated_at"],
+                watermark=f"draft-version:{cycle['current_draft_version']}",
+                as_of=as_of,
+            ),
+        )
+        return ScheduleDetailEnvelopeDTO(
+            data=ScheduleDetailDTO(
+                cycle=_cycle_from_row(cycle),
+                versions=tuple(_draft_from_row(row) for row in versions),
+                manager_case_refs=manager_case_refs,
+            ),
+            primary_capability_id="peo01",
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=evidence,
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=(("edit_draft",) if identity.role in _WRITE_ROLES else ()),
+            projection_as_of=as_of,
+        )
+
+    def draft_detail(self, identity: ProductIdentity, *, draft_id: str) -> ScheduleDraftEnvelopeDTO:
+        as_of = self._now()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_draft_versions WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, draft_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise InvalidValue("schedule draft not found")
+                self._access(cur, identity, str(row["store_id"]))
+                row = dict(row)
+                row["current_input_watermark"] = self._current_input_watermark(
+                    cur,
+                    identity,
+                    cycle_id=str(row["cycle_id"]),
+                    store_id=str(row["store_id"]),
+                )
+        draft = _draft_from_row(row)
+        return ScheduleDraftEnvelopeDTO(
+            data=draft,
+            primary_capability_id="peo01",
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(
+                _source_evidence(
+                    source_ref=f"state:schedule_draft_versions:{draft_id}",
+                    observed_at=row["created_at"],
+                    watermark=draft.payload_hash,
+                    as_of=as_of,
+                ),
+            ),
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=(("edit_draft",) if identity.role in _WRITE_ROLES else ()),
+            projection_as_of=as_of,
+        )
+
+    def _rank_candidates(
+        self, cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+    ) -> tuple[tuple[RankedVacancyCandidate, ...], str, dict[str, Any]]:
+        store_id = str(vacancy["store_id"])
+        start_at = vacancy["shift_start_at"]
+        end_at = vacancy["shift_end_at"]
+        cur.execute(
+            "SELECT * FROM schedule_cycles cycle WHERE cycle.tenant_id=%s "
+            "AND cycle.store_id=%s "
+            "AND cycle.week_start<=timezone(cycle.timezone,%s)::date "
+            "AND cycle.week_start+6>=timezone(cycle.timezone,%s)::date "
+            "ORDER BY cycle.week_start DESC,cycle.id LIMIT 1",
+            (identity.tenant_id, store_id, start_at, start_at),
+        )
+        cycle = cur.fetchone()
+        timezone = ZoneInfo(str(cycle["timezone"])) if cycle is not None else _KOREA_TIMEZONE
+        latest = (
+            self._latest_availability(cur, identity, str(cycle["id"])) if cycle is not None else {}
+        )
+        cur.execute(
+            "SELECT staff.staff_id,staff.is_minor FROM staff JOIN tenant_memberships membership "
+            "ON membership.tenant_id=staff.tenant_id AND membership.user_id=staff.staff_id "
+            "WHERE staff.tenant_id=%s AND membership.store_id=%s "
+            "AND membership.role='staff' AND membership.status='active' "
+            "AND staff.employment_status='employed' ORDER BY staff.staff_id",
+            (identity.tenant_id, store_id),
+        )
+        staff_rows = [dict(row) for row in cur.fetchall()]
+        staff_ids = [str(row["staff_id"]) for row in staff_rows]
+        cur.execute(
+            "SELECT id::text,COALESCE(staff_id,user_id::text) AS staff_id,start_at,end_at,"
+            "COALESCE(break_minutes,0) AS break_minutes FROM shifts "
+            "WHERE tenant_id=%s AND store_id=%s AND status='committed' "
+            "AND COALESCE(staff_id,user_id::text)=ANY(%s::text[]) "
+            "AND start_at<%s AND end_at>%s ORDER BY start_at,id",
+            (
+                identity.tenant_id,
+                store_id,
+                staff_ids,
+                end_at + timedelta(days=7),
+                start_at - timedelta(days=28),
+            ),
+        )
+        shift_rows = [dict(row) for row in cur.fetchall()]
+        affected_break = next(
+            (
+                int(row["break_minutes"])
+                for row in shift_rows
+                if str(row["id"]) == str(vacancy["affected_shift_id"])
+            ),
+            0,
+        )
+        profiles = {
+            str(row["staff_id"]): StaffProfile(
+                staff_id=str(row["staff_id"]), is_minor=bool(row["is_minor"])
+            )
+            for row in staff_rows
+        }
+        inputs: list[VacancyCandidateInput] = []
+        availability_sources: list[dict[str, Any]] = []
+        for staff_id in staff_ids:
+            submission = latest.get(staff_id)
+            availability_sources.append(
+                {
+                    "staff_id": staff_id,
+                    "version": int(submission["version"]) if submission is not None else 0,
+                    "payload_hash": (
+                        str(submission["payload_hash"]) if submission is not None else None
+                    ),
+                }
+            )
+            availability_verified = False
+            preferred = False
+            avoid = False
+            if submission is not None:
+                available = self._window_items(submission["available_windows"])
+                unavailable = self._window_items(submission["unavailable_windows"])
+                availability_verified = self._contains_shift(
+                    available,
+                    unavailable,
+                    start_at=start_at,
+                    end_at=end_at,
+                )
+                preferences = submission["preferences"]
+                preferred_windows = self._window_items(preferences.get("preferred_windows", []))
+                avoid_windows = self._window_items(preferences.get("avoid_windows", []))
+                preferred = any(
+                    item.start_at < end_at and start_at < item.end_at for item in preferred_windows
+                )
+                avoid = any(
+                    item.start_at < end_at and start_at < item.end_at for item in avoid_windows
+                )
+            own_shifts = [row for row in shift_rows if row["staff_id"] == staff_id]
+            overlap = any(
+                row["start_at"] < end_at and start_at < row["end_at"] for row in own_shifts
+            )
+            burden_start = start_at - timedelta(days=28)
+            burden_minutes = round(
+                sum(
+                    max(
+                        0.0,
+                        (
+                            min(row["end_at"], start_at) - max(row["start_at"], burden_start)
+                        ).total_seconds()
+                        / 60,
+                    )
+                    for row in own_shifts
+                    if row["start_at"] < start_at and row["end_at"] > burden_start
+                )
+            )
+            relevant = [
+                Shift(
+                    shift_id=str(row["id"]),
+                    staff_id=staff_id,
+                    start_at=row["start_at"].astimezone(timezone).replace(tzinfo=None),
+                    end_at=row["end_at"].astimezone(timezone).replace(tzinfo=None),
+                    break_minutes=int(row["break_minutes"]),
+                )
+                for row in own_shifts
+                if row["start_at"] < end_at + timedelta(days=7)
+                and row["end_at"] > start_at - timedelta(days=7)
+            ]
+            proposed = Shift(
+                shift_id=f"vacancy-{vacancy['id']}-{staff_id}",
+                staff_id=staff_id,
+                start_at=start_at.astimezone(timezone).replace(tzinfo=None),
+                end_at=end_at.astimezone(timezone).replace(tzinfo=None),
+                break_minutes=affected_break,
+            )
+            candidate_shifts = [*relevant, proposed]
+            labor_codes = tuple(
+                sorted(
+                    {
+                        *(
+                            item.code.value
+                            for item in check_labor_constraints(
+                                candidate_shifts, profiles={staff_id: profiles[staff_id]}
+                            )
+                        ),
+                        *(item.code.value for item in detect_conflicts(candidate_shifts)),
+                    }
+                )
+            )
+            inputs.append(
+                VacancyCandidateInput(
+                    staff_id=staff_id,
+                    availability_verified=availability_verified,
+                    has_committed_overlap=overlap,
+                    labor_violation_codes=labor_codes,
+                    recent_burden_minutes=int(burden_minutes),
+                    is_affected_staff=staff_id == str(vacancy["staff_id"]),
+                    preferred=preferred,
+                    avoid=avoid,
+                )
+            )
+        ranked = rank_vacancy_candidates(tuple(inputs))
+        watermark = canonical_payload_hash(
+            {
+                "vacancy_id": str(vacancy["id"]),
+                "affected_shift_id": str(vacancy["affected_shift_id"]),
+                "availability_sources": availability_sources,
+                "candidate_inputs": [asdict(item) for item in inputs],
+            }
+        )
+        fairness = {
+            "ordering": "recent_committed_burden_then_preference_then_staff_id",
+            "burden_window_days": 28,
+            "burden_source": "committed_shifts_only",
+            "response_penalty_applied": False,
+            "eligible_count": sum(1 for item in ranked if item.eligible),
+        }
+        return ranked, watermark, fairness
+
+    def _create_candidate_snapshot(
+        self, cur: Any, identity: ProductIdentity, vacancy: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        ranked, watermark, fairness = self._rank_candidates(cur, identity, vacancy)
+        payload = {
+            "candidates": [_ranked_candidate_payload(item) for item in ranked],
+            "input_watermark": watermark,
+            "fairness_audit": fairness,
+        }
+        return self._insert_artifact(
+            cur,
+            identity,
+            store_id=str(vacancy["store_id"]),
+            vacancy_id=str(vacancy["id"]),
+            artifact_kind="candidate_snapshot",
+            subject_staff_id=None,
+            payload=payload,
+            risk_tier="R1",
+            approval_contract="NONE",
+            idempotency_key=f"f03:candidate-snapshot:{vacancy['id']}:{watermark}",
+        )
+
+    def detect_vacancies(
+        self, identity: ProductIdentity, body: DetectVacanciesBody
+    ) -> VacancyEnvelopeDTO:
+        self._require_write(identity)
+        _validate_range(body.date_from, body.date_to)
+        store_id = str(body.store_id)
+        scope = GucTenantScope(identity.tenant_id)
+        projected: list[dict[str, Any]] = []
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT attendance.id::text AS attendance_record_id,"
+                    "attendance.staff_id,shift.id::text AS affected_shift_id,"
+                    "shift.start_at AS shift_start_at,shift.end_at AS shift_end_at,"
+                    "CASE WHEN verified.event_id IS NOT NULL "
+                    "AND verified.resulting_state='approved' "
+                    "AND verified.proposed_status='confirmed_absence' "
+                    "THEN 'state:attendance_correction_events:'||verified.event_id "
+                    "ELSE 'state:attendance_records:'||attendance.id::text END "
+                    "AS absence_evidence_ref "
+                    "FROM attendance_records attendance JOIN shifts shift "
+                    "ON shift.tenant_id=attendance.tenant_id "
+                    "AND shift.store_id=attendance.store_id "
+                    "AND COALESCE(shift.staff_id,shift.user_id::text)=attendance.staff_id "
+                    "AND timezone(%s,shift.start_at)::date=attendance.work_date "
+                    "LEFT JOIN LATERAL ("
+                    "SELECT latest.id::text AS event_id,latest.resulting_state,"
+                    "correction.proposed_change->>'status' AS proposed_status "
+                    "FROM attendance_corrections correction "
+                    "JOIN LATERAL (SELECT event.id,event.resulting_state "
+                    "FROM attendance_correction_events event "
+                    "WHERE event.tenant_id=correction.tenant_id "
+                    "AND event.correction_id=correction.id "
+                    "ORDER BY event.sequence DESC LIMIT 1) latest ON TRUE "
+                    "WHERE correction.tenant_id=attendance.tenant_id "
+                    "AND correction.store_id=attendance.store_id "
+                    "AND correction.original_attendance_id=attendance.id "
+                    "ORDER BY correction.created_at DESC,correction.id DESC LIMIT 1"
+                    ") verified ON TRUE "
+                    "WHERE attendance.tenant_id=%s AND attendance.store_id=%s "
+                    "AND attendance.work_date BETWEEN %s AND %s "
+                    "AND (attendance.status='confirmed_absence' OR ("
+                    "verified.event_id IS NOT NULL AND verified.resulting_state='approved' "
+                    "AND verified.proposed_status='confirmed_absence')) "
+                    "AND shift.status='committed' ORDER BY shift.start_at,shift.id",
+                    (
+                        body.timezone,
+                        identity.tenant_id,
+                        store_id,
+                        body.date_from,
+                        body.date_to,
+                    ),
+                )
+                detected = [dict(row) for row in cur.fetchall()]
+                for item in detected:
+                    payload = {
+                        "tenant_id": identity.tenant_id,
+                        "store_id": store_id,
+                        "affected_shift_id": item["affected_shift_id"],
+                        "attendance_record_id": item["attendance_record_id"],
+                        "absence_evidence_ref": item["absence_evidence_ref"],
+                        "staff_id": item["staff_id"],
+                        "shift_start_at": item["shift_start_at"].isoformat(),
+                        "shift_end_at": item["shift_end_at"].isoformat(),
+                        "reason": "confirmed_absence",
+                        "candidate_order": [],
+                        "approval_contract": ApprovalContract.A1.value,
+                    }
+                    key = f"f03:vacancy:{item['attendance_record_id']}:{item['affected_shift_id']}"
+                    cur.execute(
+                        "INSERT INTO schedule_vacancies("
+                        "id,tenant_id,store_id,affected_shift_id,attendance_record_id,"
+                        "absence_evidence_ref,"
+                        "staff_id,shift_start_at,shift_end_at,payload_hash,idempotency_key,"
+                        "detected_by) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                        "ON CONFLICT (tenant_id,store_id,attendance_record_id,affected_shift_id) "
+                        "DO NOTHING",
+                        (
+                            str(uuid4()),
+                            identity.tenant_id,
+                            store_id,
+                            item["affected_shift_id"],
+                            item["attendance_record_id"],
+                            item["absence_evidence_ref"],
+                            item["staff_id"],
+                            item["shift_start_at"],
+                            item["shift_end_at"],
+                            canonical_payload_hash(payload),
+                            key,
+                            identity.actor_id,
+                        ),
+                    )
+                    cur.execute(
+                        "SELECT * FROM schedule_vacancies WHERE tenant_id=%s "
+                        "AND store_id=%s AND attendance_record_id=%s "
+                        "AND affected_shift_id=%s",
+                        (
+                            identity.tenant_id,
+                            store_id,
+                            item["attendance_record_id"],
+                            item["affected_shift_id"],
+                        ),
+                    )
+                    vacancy = cur.fetchone()
+                    assert vacancy is not None
+                    self._create_candidate_snapshot(cur, identity, vacancy)
+                    projected.append(dict(vacancy))
+        for vacancy in projected:
+            self._case_projector.project(
+                _vacancy_case_projection(identity, vacancy),
+                scope,
+                actor_type="product_user",
+                actor_ref=identity.actor_id,
+            )
+        return self.vacancies(
+            identity,
+            store_id=store_id,
+            date_from=body.date_from,
+            date_to=body.date_to,
+        )
+
+    def vacancies(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        date_from: date,
+        date_to: date,
+    ) -> VacancyEnvelopeDTO:
+        _validate_range(date_from, date_to)
+        as_of = self._now()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT vacancy.*,snapshot.payload AS candidate_snapshot_payload,"
+                    "snapshot.payload_hash AS candidate_snapshot_hash "
+                    "FROM schedule_vacancies vacancy LEFT JOIN LATERAL ("
+                    "SELECT artifact.payload,artifact.payload_hash "
+                    "FROM schedule_vacancy_artifacts artifact "
+                    "WHERE artifact.tenant_id=vacancy.tenant_id "
+                    "AND artifact.vacancy_id=vacancy.id "
+                    "AND artifact.artifact_kind='candidate_snapshot' "
+                    "ORDER BY artifact.created_at DESC,artifact.id DESC LIMIT 1"
+                    ") snapshot ON TRUE WHERE vacancy.tenant_id=%s AND vacancy.store_id=%s "
+                    "AND vacancy.shift_start_at<%s AND vacancy.shift_end_at>%s "
+                    "ORDER BY vacancy.shift_start_at,vacancy.id",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        datetime.combine(
+                            date_to + timedelta(days=1),
+                            datetime.min.time(),
+                            _KOREA_TIMEZONE,
+                        ),
+                        datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE),
+                    ),
+                )
+                rows = [dict(row) for row in cur.fetchall()]
+                cur.execute(
+                    "SELECT count(*) AS count FROM attendance_records attendance "
+                    "WHERE attendance.tenant_id=%s AND attendance.store_id=%s "
+                    "AND attendance.work_date BETWEEN %s AND %s "
+                    "AND attendance.status='record_missing' AND NOT COALESCE(("
+                    "SELECT latest.resulting_state='approved' AND "
+                    "correction.proposed_change->>'status'='confirmed_absence' "
+                    "FROM attendance_corrections correction "
+                    "JOIN LATERAL (SELECT event.resulting_state "
+                    "FROM attendance_correction_events event "
+                    "WHERE event.tenant_id=correction.tenant_id "
+                    "AND event.correction_id=correction.id "
+                    "ORDER BY event.sequence DESC LIMIT 1) latest ON TRUE "
+                    "WHERE correction.tenant_id=attendance.tenant_id "
+                    "AND correction.store_id=attendance.store_id "
+                    "AND correction.original_attendance_id=attendance.id "
+                    "ORDER BY correction.created_at DESC,correction.id DESC LIMIT 1"
+                    "),false)",
+                    (identity.tenant_id, store_id, date_from, date_to),
+                )
+                count_row = cur.fetchone()
+                assert count_row is not None
+                neutral = int(count_row["count"])
+                manager_case_refs = self._manager_case_refs(cur, identity, store_id)
+        evidence: tuple[SourceEvidenceDTO, ...] = ()
+        if rows:
+            observed = max(row["detected_at"] for row in rows)
+            evidence = (
+                _source_evidence(
+                    source_ref=f"state:schedule_vacancies:{store_id}:{date_from}:{date_to}",
+                    observed_at=observed,
+                    watermark=canonical_payload_hash(
+                        {str(row["id"]): row["payload_hash"] for row in rows}
+                    ),
+                    as_of=as_of,
+                ),
+            )
+        return VacancyEnvelopeDTO(
+            data=VacancyReadModelDTO(
+                store_id=store_id,
+                date_from=date_from,
+                date_to=date_to,
+                items=tuple(_vacancy_from_row(row) for row in rows),
+                manager_case_refs=manager_case_refs,
+                neutral_record_missing_ignored=neutral,
+            ),
+            primary_capability_id="peo01",
+            contributing_capability_refs=("peo02",),
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=evidence,
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=(),
+            projection_as_of=as_of,
+        )
+
+    def submit_vacancy_response(
+        self,
+        identity: ProductIdentity,
+        *,
+        vacancy_id: str,
+        body: VacancyResponseBody,
+    ) -> VacancyArtifactDTO:
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._self_access(cur, identity, str(vacancy["store_id"]))
+                ranked, watermark, _ = self._rank_candidates(cur, identity, vacancy)
+                candidate = next(
+                    (item for item in ranked if item.staff_id == identity.actor_id), None
+                )
+                if body.response == "available" and (candidate is None or not candidate.eligible):
+                    raise InvalidValue("candidate failed full constraint revalidation")
+                payload = {
+                    "response": body.response,
+                    "note": body.note,
+                    "candidate_input_watermark": watermark,
+                    "constraint_revalidation": {
+                        "status": ("passed" if body.response == "available" else "not_required"),
+                        "hard_evidence": (
+                            [asdict(item) for item in candidate.hard_evidence]
+                            if candidate is not None
+                            else []
+                        ),
+                    },
+                    "fairness_penalty_applied": False,
+                }
+                row = self._insert_artifact(
+                    cur,
+                    identity,
+                    store_id=str(vacancy["store_id"]),
+                    vacancy_id=vacancy_id,
+                    artifact_kind="candidate_response",
+                    subject_staff_id=identity.actor_id,
+                    payload=payload,
+                    risk_tier="R1",
+                    approval_contract="NONE",
+                    idempotency_key=body.idempotency_key,
+                )
+                return _artifact_from_row(row)
+
+    def withdraw_vacancy_response(
+        self,
+        identity: ProductIdentity,
+        *,
+        vacancy_id: str,
+        body: VacancyWithdrawalBody,
+    ) -> VacancyArtifactDTO:
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._self_access(cur, identity, str(vacancy["store_id"]))
+                cur.execute(
+                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND artifact_kind='candidate_response' "
+                    "AND subject_staff_id=%s ORDER BY created_at DESC,id DESC LIMIT 1",
+                    (identity.tenant_id, vacancy_id, identity.actor_id),
+                )
+                response = cur.fetchone()
+                if response is None or response["payload"].get("response") != "available":
+                    raise InvalidValue("only an available response can be withdrawn")
+                row = self._insert_artifact(
+                    cur,
+                    identity,
+                    store_id=str(vacancy["store_id"]),
+                    vacancy_id=vacancy_id,
+                    artifact_kind="withdrawal",
+                    subject_staff_id=identity.actor_id,
+                    payload={
+                        "reason": body.reason,
+                        "withdrawn_response_id": str(response["id"]),
+                        "vacancy_reopened": True,
+                        "fairness_penalty_applied": False,
+                    },
+                    risk_tier="R1",
+                    approval_contract="NONE",
+                    idempotency_key=body.idempotency_key,
+                )
+                result = _artifact_from_row(row)
+                vacancy_record = dict(vacancy)
+        self._case_projector.transition(
+            _vacancy_case_projection(
+                identity,
+                vacancy_record,
+                transition_ref=f"vacancy-artifact:{result.id}",
+            ),
+            scope,
+            target=CaseLifecycle.ASSESSING,
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+            occurred_at=result.created_at,
+        )
+        return result
+
+    def create_vacancy_objection(
+        self,
+        identity: ProductIdentity,
+        *,
+        vacancy_id: str,
+        body: VacancyObjectionBody,
+    ) -> VacancyArtifactDTO:
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._self_access(cur, identity, str(vacancy["store_id"]))
+                row = self._insert_artifact(
+                    cur,
+                    identity,
+                    store_id=str(vacancy["store_id"]),
+                    vacancy_id=vacancy_id,
+                    artifact_kind="employee_objection",
+                    subject_staff_id=identity.actor_id,
+                    payload={
+                        "reason": body.reason,
+                        "evidence_refs": list(body.evidence_refs),
+                        "review_required": True,
+                    },
+                    risk_tier="R2",
+                    approval_contract="NONE",
+                    idempotency_key=body.idempotency_key,
+                )
+                result = _artifact_from_row(row)
+                vacancy_record = dict(vacancy)
+        self._case_projector.transition(
+            _vacancy_case_projection(
+                identity,
+                vacancy_record,
+                transition_ref=f"vacancy-artifact:{result.id}",
+            ),
+            scope,
+            target=CaseLifecycle.NEEDS_TAKEOVER,
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+            occurred_at=result.created_at,
+            evidence_refs=body.evidence_refs,
+        )
+        return result
+
+    def review_vacancy_fairness(
+        self,
+        identity: ProductIdentity,
+        *,
+        vacancy_id: str,
+        body: VacancyFairnessReviewBody,
+    ) -> VacancyArtifactDTO:
+        self._require_write(identity)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._access(cur, identity, str(vacancy["store_id"]))
+                cur.execute(
+                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND id=%s AND artifact_kind='employee_objection'",
+                    (identity.tenant_id, vacancy_id, str(body.objection_id)),
+                )
+                objection = cur.fetchone()
+                if objection is None:
+                    raise InvalidValue("employee objection not found")
+                row = self._insert_artifact(
+                    cur,
+                    identity,
+                    store_id=str(vacancy["store_id"]),
+                    vacancy_id=vacancy_id,
+                    artifact_kind="fairness_review",
+                    subject_staff_id=str(objection["subject_staff_id"]),
+                    payload={
+                        "objection_id": str(body.objection_id),
+                        "outcome": body.outcome,
+                        "reason": body.reason,
+                        "reviewer_id": identity.actor_id,
+                    },
+                    risk_tier="R2",
+                    approval_contract="NONE",
+                    idempotency_key=body.idempotency_key,
+                )
+                result = _artifact_from_row(row)
+                vacancy_record = dict(vacancy)
+        target = (
+            CaseLifecycle.ASSESSING
+            if body.outcome == "confirmed_fair"
+            else CaseLifecycle.NEEDS_TAKEOVER
+        )
+        self._case_projector.transition(
+            _vacancy_case_projection(
+                identity,
+                vacancy_record,
+                transition_ref=f"vacancy-artifact:{result.id}",
+            ),
+            scope,
+            target=target,
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+            occurred_at=result.created_at,
+        )
+        return result
+
+    def propose_vacancy_selection(
+        self,
+        identity: ProductIdentity,
+        *,
+        vacancy_id: str,
+        body: VacancySelectionProposalBody,
+    ) -> VacancyArtifactDTO:
+        self._require_write(identity)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._access(cur, identity, str(vacancy["store_id"]))
+                cur.execute(
+                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND artifact_kind='candidate_response' "
+                    "AND subject_staff_id=%s ORDER BY created_at DESC,id DESC LIMIT 1",
+                    (identity.tenant_id, vacancy_id, body.candidate_id),
+                )
+                response = cur.fetchone()
+                if response is None or response["payload"].get("response") != "available":
+                    raise InvalidValue("candidate has not accepted the vacancy")
+                cur.execute(
+                    "SELECT 1 FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND artifact_kind='withdrawal' "
+                    "AND subject_staff_id=%s AND created_at>%s LIMIT 1",
+                    (
+                        identity.tenant_id,
+                        vacancy_id,
+                        body.candidate_id,
+                        response["created_at"],
+                    ),
+                )
+                if cur.fetchone() is not None:
+                    raise InvalidValue("candidate withdrew and the vacancy is reopened")
+                ranked, watermark, _ = self._rank_candidates(cur, identity, vacancy)
+                candidate = next(
+                    (item for item in ranked if item.staff_id == body.candidate_id), None
+                )
+                if candidate is None or not candidate.eligible:
+                    raise InvalidValue("candidate failed full constraint revalidation")
+                row = self._insert_artifact(
+                    cur,
+                    identity,
+                    store_id=str(vacancy["store_id"]),
+                    vacancy_id=vacancy_id,
+                    artifact_kind="selection_proposal",
+                    subject_staff_id=body.candidate_id,
+                    payload={
+                        "candidate_id": body.candidate_id,
+                        "response_id": str(response["id"]),
+                        "candidate_input_watermark": watermark,
+                        "hard_evidence": [asdict(item) for item in candidate.hard_evidence],
+                        "state": "approval_required",
+                    },
+                    risk_tier="R3",
+                    approval_contract="A1",
+                    idempotency_key=body.idempotency_key,
+                )
+                result = _artifact_from_row(row)
+                vacancy_record = dict(vacancy)
+        self._case_projector.transition(
+            _vacancy_case_projection(
+                identity,
+                vacancy_record,
+                transition_ref=f"vacancy-artifact:{result.id}",
+            ),
+            scope,
+            target=CaseLifecycle.ASSESSING,
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+            occurred_at=result.created_at,
+        )
+        return result
+
+    def create_vacancy_approval_preview(
+        self,
+        identity: ProductIdentity,
+        *,
+        vacancy_id: str,
+        body: VacancyApprovalPreviewBody,
+    ) -> VacancyArtifactDTO:
+        self._require_write(identity)
+        if body.execute_before <= self._now():
+            raise InvalidValue("vacancy approval preview deadline must be in the future")
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._access(cur, identity, str(vacancy["store_id"]))
+                ranked, watermark, fairness = self._rank_candidates(cur, identity, vacancy)
+                eligible = {item.staff_id: item for item in ranked if item.eligible}
+                if any(candidate not in eligible for candidate in body.candidate_ids):
+                    raise InvalidValue("approval preview contains an ineligible candidate")
+                cur.execute(
+                    "SELECT DISTINCT ON (subject_staff_id) subject_staff_id,artifact_kind,payload "
+                    "FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND vacancy_id=%s "
+                    "AND subject_staff_id=ANY(%s::text[]) "
+                    "AND artifact_kind IN ('candidate_response','withdrawal') "
+                    "ORDER BY subject_staff_id,created_at DESC,id DESC",
+                    (identity.tenant_id, vacancy_id, list(body.candidate_ids)),
+                )
+                latest_response = {str(row["subject_staff_id"]): row for row in cur.fetchall()}
+                blocked = {
+                    staff_id
+                    for staff_id, row in latest_response.items()
+                    if row["artifact_kind"] == "withdrawal"
+                    or row["payload"].get("response") == "unavailable"
+                }
+                if blocked:
+                    raise InvalidValue("withdrawn or unavailable candidates cannot be contacted")
+                recipients = sorted(
+                    body.candidate_ids,
+                    key=lambda staff_id: (eligible[staff_id].rank or 0, staff_id),
+                )
+                payload = {
+                    "bundle_kind": "vacancy_candidate_contact",
+                    "vacancy_id": vacancy_id,
+                    "affected_shift_id": str(vacancy["affected_shift_id"]),
+                    "recipients": recipients,
+                    "channel": body.channel,
+                    "message": "결원 근무 가능 여부를 앱에서 응답해 주세요.",
+                    "expected_cost_krw": (body.expected_cost_per_recipient_krw * len(recipients)),
+                    "execute_before": body.execute_before.astimezone(UTC).isoformat(),
+                    "candidate_input_watermark": watermark,
+                    "fairness_audit": fairness,
+                    "approval_contract": "A1",
+                    "risk_tier": "R3",
+                }
+                row = self._insert_artifact(
+                    cur,
+                    identity,
+                    store_id=str(vacancy["store_id"]),
+                    vacancy_id=vacancy_id,
+                    artifact_kind="contact_bundle",
+                    subject_staff_id=None,
+                    payload=payload,
+                    risk_tier="R3",
+                    approval_contract="A1",
+                    idempotency_key=body.idempotency_key,
+                )
+                return _artifact_from_row(row)
+
+    def _prepare_schedule_approval(
+        self,
+        identity: ProductIdentity,
+        *,
+        draft_id: str,
+        body: ScheduleApprovalPreparationBody,
+    ) -> ScheduleApprovalPreparationDTO:
+        self._require_write(identity)
+        if body.execute_before <= self._now():
+            raise InvalidValue("schedule approval deadline must be in the future")
+        if body.channel == "app" and body.expected_cost_per_recipient_krw != 0:
+            raise InvalidValue("in-app schedule notification cost must be zero")
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT draft.*,cycle.current_draft_version FROM schedule_draft_versions draft "
+                    "JOIN schedule_cycles cycle ON cycle.tenant_id=draft.tenant_id "
+                    "AND cycle.id=draft.cycle_id WHERE draft.tenant_id=%s AND draft.id=%s "
+                    "FOR UPDATE OF cycle",
+                    (identity.tenant_id, draft_id),
+                )
+                draft = cur.fetchone()
+                if draft is None:
+                    raise InvalidValue("schedule draft not found")
+                store_id = str(draft["store_id"])
+                cycle_id = str(draft["cycle_id"])
+                self._access(cur, identity, store_id)
+                current_watermark = self._current_input_watermark(
+                    cur, identity, cycle_id=cycle_id, store_id=store_id
+                )
+                current_version = int(draft["current_draft_version"])
+                cur.execute(
+                    "SELECT * FROM schedule_approval_preparations WHERE tenant_id=%s "
+                    "AND idempotency_key=%s",
+                    (identity.tenant_id, body.idempotency_key),
+                )
+                replay = cur.fetchone()
+                if replay is not None:
+                    if (
+                        str(replay["draft_id"]) != draft_id
+                        or replay["channel"] != body.channel
+                        or int(replay["expected_cost_krw"])
+                        != body.expected_cost_per_recipient_krw * len(replay["recipient_ids"])
+                        or replay["execute_before"].astimezone(UTC)
+                        != body.execute_before.astimezone(UTC)
+                    ):
+                        raise InvalidValue("approval preparation idempotency key changed binding")
+                    return _preparation_from_row(
+                        replay,
+                        current_watermark=current_watermark,
+                        current_draft_version=current_version,
+                    )
+                if int(draft["version"]) != current_version:
+                    raise ScheduleVersionConflict("draft is no longer the current version")
+                if str(draft["input_watermark"]) != current_watermark:
+                    raise ScheduleVersionConflict("draft inputs changed after generation")
+                if not draft["approval_ready"] or draft["blocking_inputs"]:
+                    raise InvalidValue("draft has unresolved approval blockers")
+                recipients = tuple(sorted({str(item["staff_id"]) for item in draft["assignments"]}))
+                if not recipients or len(recipients) > 49:
+                    raise InvalidValue("approval preparation requires 1 to 49 recipients")
+                preparation_id = str(uuid4())
+                deadline = body.execute_before.astimezone(UTC).isoformat()
+                step_payloads: list[dict[str, Any]] = [
+                    {
+                        "kind": "schedule_shift_version_commit",
+                        "tenant_id": identity.tenant_id,
+                        "store_id": store_id,
+                        "cycle_id": cycle_id,
+                        "draft_id": draft_id,
+                        "draft_version": int(draft["version"]),
+                        "draft_payload_hash": str(draft["payload_hash"]),
+                        "input_watermark": current_watermark,
+                        "assignments": draft["assignments"],
+                        "expected_current_draft_version": current_version,
+                    }
+                ]
+                for staff_id in recipients:
+                    step_payloads.append(
+                        {
+                            "kind": "schedule_staff_notification",
+                            "tenant_id": identity.tenant_id,
+                            "store_id": store_id,
+                            "draft_id": draft_id,
+                            "draft_version": int(draft["version"]),
+                            "draft_payload_hash": str(draft["payload_hash"]),
+                            "recipient_id": staff_id,
+                            "channel": body.channel,
+                            "message": "근무표가 확정되었습니다. 앱에서 확인해 주세요.",
+                            "expected_cost_krw": body.expected_cost_per_recipient_krw,
+                            "execute_before": deadline,
+                        }
+                    )
+                raw_steps = []
+                for index, payload in enumerate(step_payloads):
+                    is_commit = index == 0
+                    raw_steps.append(
+                        {
+                            "step_kind": "commit" if is_commit else "notify",
+                            "tool_name": (
+                                "schedule_shift_version_commit"
+                                if is_commit
+                                else "schedule_staff_notify"
+                            ),
+                            "tool_schema_hash": (
+                                "schema:schedule-shift-version-commit:v1"
+                                if is_commit
+                                else "schema:schedule-staff-notification:v1"
+                            ),
+                            "risk_tier": "R3",
+                            "target_ref": (
+                                f"schedule-draft:{draft_id}:v{draft['version']}"
+                                if is_commit
+                                else f"staff:{payload['recipient_id']}"
+                            ),
+                            "payload_ref": (
+                                f"state:schedule_approval_preparations:{preparation_id}:"
+                                f"step:{index}"
+                            ),
+                            "payload_hash": canonical_payload_hash(payload),
+                            "idempotency_key": (
+                                f"f03:commit:{draft_id}:v{draft['version']}"
+                                if is_commit
+                                else (
+                                    f"f03:notify:{draft_id}:v{draft['version']}:"
+                                    f"{payload['recipient_id']}:{body.channel}"
+                                )
+                            ),
+                            "execute_before": deadline,
+                        }
+                    )
+                frozen = canonicalize_aggregate_steps(
+                    run_id=preparation_id,
+                    approval_risk_tier="R3",
+                    execute_before=deadline,
+                    steps=raw_steps,
+                )
+                aggregate_steps = aggregate_steps_payload(frozen)
+                aggregate_hash = aggregate_payload_hash(frozen)
+                cur.execute(
+                    # created_at is stamped from the service's authoritative clock,
+                    # not the DB wall clock, so the execute_before > created_at
+                    # invariant is enforced against the same now() the request was
+                    # validated against (keeps an injected clock fully hermetic).
+                    "INSERT INTO schedule_approval_preparations("
+                    "id,tenant_id,store_id,cycle_id,draft_id,draft_version,"
+                    "draft_payload_hash,input_watermark,recipient_ids,channel,"
+                    "expected_cost_krw,execute_before,step_payloads,aggregate_steps,"
+                    "aggregate_payload_hash,runtime_linkage_reason,idempotency_key,"
+                    "prepared_by,created_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                    "RETURNING *",
+                    (
+                        preparation_id,
+                        identity.tenant_id,
+                        store_id,
+                        cycle_id,
+                        draft_id,
+                        int(draft["version"]),
+                        str(draft["payload_hash"]),
+                        current_watermark,
+                        list(recipients),
+                        body.channel,
+                        body.expected_cost_per_recipient_krw * len(recipients),
+                        body.execute_before,
+                        Jsonb(step_payloads),
+                        Jsonb(aggregate_steps),
+                        aggregate_hash,
+                        _RUNTIME_LINKAGE_REASON,
+                        body.idempotency_key,
+                        identity.actor_id,
+                        self._now(),
+                    ),
+                )
+                row = cur.fetchone()
+                assert row is not None
+                return _preparation_from_row(
+                    row,
+                    current_watermark=current_watermark,
+                    current_draft_version=current_version,
+                )
+
+    def prepare_schedule_approval(
+        self,
+        identity: ProductIdentity,
+        *,
+        draft_id: str,
+        body: ScheduleApprovalPreparationBody,
+    ) -> ScheduleApprovalPreparationDTO:
+        preparation = self._prepare_schedule_approval(
+            identity,
+            draft_id=draft_id,
+            body=body,
+        )
+        return self._attach_schedule_runtime(identity, preparation)
+
+    def _attach_schedule_runtime(
+        self,
+        identity: ProductIdentity,
+        preparation: ScheduleApprovalPreparationDTO,
+    ) -> ScheduleApprovalPreparationDTO:
+        """Idempotently link a committed preparation to one frozen shared-graph run."""
+
+        if preparation.channel != "app":
+            return preparation.model_copy(
+                update={
+                    "runtime_linkage_status": "blocked",
+                    "runtime_linkage_reason": (
+                        "kakao_alimtalk connector is not bound; no runtime run was created"
+                    ),
+                }
+            )
+        existing = self._runtime_link_row(identity, preparation.id)
+        if existing is None and preparation.usable and self._runtime is not None:
+            try:
+                UUID(identity.actor_id)
+            except ValueError as exc:
+                raise InvalidValue(
+                    "runtime approval requester must be a durable UUID subject"
+                ) from exc
+            created = self._runtime.create_product_workflow(
+                identity,
+                capability="peo01",
+                store_id=preparation.store_id,
+                session_id=f"f03:schedule-approval:{preparation.id}",
+                idempotency_key=f"f03:schedule-approval:{preparation.id}",
+                authority_context={
+                    "authority_kind": "product_preparation",
+                    "preparation_kind": "f03_schedule_approval",
+                    "preparation_id": preparation.id,
+                    "aggregate_payload_hash": preparation.aggregate_payload_hash,
+                },
+            )
+            run_id = str(created["run_id"])
+            scope = GucTenantScope(identity.tenant_id)
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "INSERT INTO schedule_approval_runtime_links(tenant_id,store_id,"
+                        "preparation_id,run_id,aggregate_payload_hash) "
+                        "VALUES (%s,%s,%s,%s,%s) ON CONFLICT (tenant_id,preparation_id) "
+                        "DO NOTHING",
+                        (
+                            identity.tenant_id,
+                            preparation.store_id,
+                            preparation.id,
+                            run_id,
+                            preparation.aggregate_payload_hash,
+                        ),
+                    )
+                    cur.execute(
+                        "SELECT run_id::text,aggregate_payload_hash "
+                        "FROM schedule_approval_runtime_links WHERE tenant_id=%s "
+                        "AND preparation_id=%s",
+                        (identity.tenant_id, preparation.id),
+                    )
+                    linked = cur.fetchone()
+                    if linked is None or (
+                        linked["run_id"] != run_id
+                        or linked["aggregate_payload_hash"]
+                        != preparation.aggregate_payload_hash
+                    ):
+                        raise InvalidValue(
+                            "schedule preparation runtime replay changed its binding"
+                        )
+            existing = self._runtime_link_row(identity, preparation.id)
+        if existing is None:
+            return preparation
+        run_status = str(existing["run_status"])
+        approval_status = existing.get("approval_status")
+        outbox_status = existing.get("outbox_status")
+        executable = bool(
+            preparation.usable
+            and run_status == "waiting_approval"
+            and approval_status == "pending"
+        )
+        if not preparation.usable:
+            linkage_status = "stale"
+            reason = "schedule inputs or draft version changed; old approval is not executable"
+        elif executable:
+            linkage_status = "awaiting_approval"
+            reason = "durable LangGraph run is waiting on the exact immutable A1 approval"
+        elif approval_status == "approved" and run_status == "resuming":
+            linkage_status = "approved"
+            reason = "approval and aggregate outbox were created atomically; resume is pending"
+        elif run_status == "completed" and outbox_status in {"pending", "leased", "failed"}:
+            linkage_status = "executing"
+            reason = "approved aggregate saga is executing its immutable child steps"
+        elif run_status == "completed" and outbox_status == "dispatched":
+            linkage_status = "completed"
+            reason = "approved aggregate saga completed with durable step receipts"
+        elif run_status in {"cancelled", "approval_rejected"}:
+            linkage_status = "cancelled"
+            reason = "schedule approval runtime was cancelled or rejected"
+        elif run_status in {
+            "failed",
+            "timed_out",
+            "budget_exhausted",
+            "policy_denied",
+            "model_blocked",
+            "policy_drift",
+        }:
+            linkage_status = "failed"
+            reason = f"schedule approval runtime terminated as {run_status}"
+        else:
+            linkage_status = "queued"
+            reason = "frozen LangGraph run is queued; approval and outbox do not exist yet"
+        return preparation.model_copy(
+            update={
+                "runtime_linkage_status": linkage_status,
+                "runtime_linkage_reason": reason,
+                "approval_executable": executable,
+                "run_id": str(existing["run_id"]),
+                "approval_request_id": (
+                    str(existing["approval_request_id"])
+                    if existing.get("approval_request_id") is not None
+                    else None
+                ),
+                "outbox_id": (
+                    str(existing["outbox_id"])
+                    if existing.get("outbox_id") is not None
+                    else None
+                ),
+            }
+        )
+
+    def _runtime_link_row(
+        self, identity: ProductIdentity, preparation_id: str
+    ) -> dict[str, Any] | None:
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT link.run_id::text AS run_id,run.status AS run_status,"
+                    "approval.id::text AS approval_request_id,"
+                    "approval.status AS approval_status,outbox.id::text AS outbox_id,"
+                    "outbox.status AS outbox_status "
+                    "FROM schedule_approval_runtime_links link "
+                    "JOIN graph_runs run ON run.tenant_id=link.tenant_id "
+                    "AND run.run_id=link.run_id "
+                    "LEFT JOIN LATERAL (SELECT item.id,item.status "
+                    "FROM approval_requests item WHERE item.tenant_id=link.tenant_id "
+                    "AND item.run_id=link.run_id ORDER BY item.created_at DESC,item.id DESC "
+                    "LIMIT 1) approval ON TRUE "
+                    "LEFT JOIN outbox ON outbox.tenant_id=link.tenant_id "
+                    "AND outbox.approval_request_id=approval.id "
+                    "WHERE link.tenant_id=%s AND link.preparation_id=%s",
+                    (identity.tenant_id, preparation_id),
+                )
+                row = cur.fetchone()
+                return dict(row) if row is not None else None
+
+    def vacancy_detail(
+        self, identity: ProductIdentity, *, vacancy_id: str
+    ) -> VacancyDetailEnvelopeDTO:
+        as_of = self._now()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT vacancy.*,snapshot.payload AS candidate_snapshot_payload,"
+                    "snapshot.payload_hash AS candidate_snapshot_hash "
+                    "FROM schedule_vacancies vacancy LEFT JOIN LATERAL ("
+                    "SELECT artifact.payload,artifact.payload_hash "
+                    "FROM schedule_vacancy_artifacts artifact "
+                    "WHERE artifact.tenant_id=vacancy.tenant_id "
+                    "AND artifact.vacancy_id=vacancy.id "
+                    "AND artifact.artifact_kind='candidate_snapshot' "
+                    "ORDER BY artifact.created_at DESC,artifact.id DESC LIMIT 1"
+                    ") snapshot ON TRUE WHERE vacancy.tenant_id=%s AND vacancy.id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._access(cur, identity, str(row["store_id"]))
+                cur.execute(
+                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s ORDER BY created_at,id",
+                    (identity.tenant_id, vacancy_id),
+                )
+                artifact_rows = [dict(item) for item in cur.fetchall()]
+        item = _vacancy_from_row(row)
+        by_kind: dict[str, list[dict[str, Any]]] = {}
+        for artifact in artifact_rows:
+            by_kind.setdefault(str(artifact["artifact_kind"]), []).append(artifact)
+        snapshot_dto: VacancyCandidateSnapshotDTO | None = None
+        snapshots = by_kind.get("candidate_snapshot", [])
+        if snapshots:
+            latest_snapshot = snapshots[-1]
+            payload = latest_snapshot["payload"]
+            snapshot_dto = VacancyCandidateSnapshotDTO(
+                ordered_candidates=tuple(payload["candidates"]),
+                input_watermark=str(payload["input_watermark"]),
+                fairness_audit=dict(payload["fairness_audit"]),
+                payload_hash=str(latest_snapshot["payload_hash"]),
+                created_at=latest_snapshot["created_at"],
+            )
+        responses = by_kind.get("candidate_response", [])
+        withdrawals = by_kind.get("withdrawal", [])
+        objections = by_kind.get("employee_objection", [])
+        reviews = by_kind.get("fairness_review", [])
+        selections = by_kind.get("selection_proposal", [])
+        state: Literal[
+            "detected",
+            "candidate_available",
+            "selection_proposed",
+            "reopened",
+            "fairness_review_required",
+        ] = "detected"
+        if responses and responses[-1]["payload"].get("response") == "available":
+            state = "candidate_available"
+        if selections:
+            state = "selection_proposed"
+        if withdrawals:
+            state = "reopened"
+        reviewed_ids = {str(review["payload"].get("objection_id")) for review in reviews}
+        if any(str(objection["id"]) not in reviewed_ids for objection in objections):
+            state = "fairness_review_required"
+        return VacancyDetailEnvelopeDTO(
+            data=VacancyDetailDTO(
+                vacancy=item,
+                coordination_state=state,
+                candidate_snapshot=snapshot_dto,
+                responses=tuple(_artifact_from_row(row) for row in responses),
+                withdrawals=tuple(_artifact_from_row(row) for row in withdrawals),
+                objections=tuple(_artifact_from_row(row) for row in objections),
+                fairness_reviews=tuple(_artifact_from_row(row) for row in reviews),
+                approval_previews=tuple(
+                    _artifact_from_row(row) for row in by_kind.get("contact_bundle", [])
+                ),
+                selection_proposals=tuple(_artifact_from_row(row) for row in selections),
+            ),
+            primary_capability_id="peo01",
+            contributing_capability_refs=("peo02",),
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(
+                _source_evidence(
+                    source_ref=f"state:schedule_vacancies:{vacancy_id}",
+                    observed_at=row["detected_at"],
+                    watermark=item.payload_hash,
+                    as_of=as_of,
+                ),
+            ),
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=(
+                ("prepare_candidate_contact", "review_fairness", "propose_selection")
+                if identity.role in _WRITE_ROLES
+                else ()
+            ),
+            projection_as_of=as_of,
+        )
+
+    def vacancy_self_status(
+        self, identity: ProductIdentity, *, vacancy_id: str
+    ) -> VacancySelfEnvelopeDTO:
+        """Return only the verified employee's action state for one related vacancy."""
+        as_of = self._now()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                self._self_access(cur, identity, str(vacancy["store_id"]))
+                cur.execute(
+                    "SELECT id,payload,payload_hash,created_at "
+                    "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND artifact_kind='candidate_snapshot' "
+                    "ORDER BY created_at DESC,id DESC LIMIT 1",
+                    (identity.tenant_id, vacancy_id),
+                )
+                snapshot = cur.fetchone()
+                candidate: Mapping[str, Any] | None = None
+                if snapshot is not None and isinstance(snapshot["payload"], Mapping):
+                    candidates = snapshot["payload"].get("candidates")
+                    if isinstance(candidates, list):
+                        candidate = next(
+                            (
+                                item
+                                for item in candidates
+                                if isinstance(item, Mapping)
+                                and item.get("staff_id") == identity.actor_id
+                            ),
+                            None,
+                        )
+                affected = str(vacancy["staff_id"]) == identity.actor_id
+                if not affected and candidate is None:
+                    raise PermissionDenied("staff may read only related schedule vacancies")
+                cur.execute(
+                    "SELECT id,artifact_kind,payload,created_at "
+                    "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND subject_staff_id=%s "
+                    "AND artifact_kind IN ('candidate_response','withdrawal',"
+                    "'employee_objection','fairness_review') ORDER BY created_at,id",
+                    (identity.tenant_id, vacancy_id, identity.actor_id),
+                )
+                own_artifacts = [dict(row) for row in cur.fetchall()]
+
+        response_state: Literal[
+            "not_responded", "available", "unavailable", "question", "withdrawn"
+        ] = "not_responded"
+        latest_response_ref: str | None = None
+        latest_objection: dict[str, Any] | None = None
+        reviewed_objections: set[str] = set()
+        for artifact in own_artifacts:
+            artifact_ref = f"state:schedule_vacancy_artifacts:{artifact['id']}"
+            kind = str(artifact["artifact_kind"])
+            payload = artifact["payload"] if isinstance(artifact["payload"], Mapping) else {}
+            if kind == "candidate_response" and payload.get("response") in {
+                "available",
+                "unavailable",
+                "question",
+            }:
+                response_state = payload["response"]
+                latest_response_ref = artifact_ref
+            elif kind == "withdrawal" and latest_response_ref is not None:
+                response_state = "withdrawn"
+                latest_response_ref = artifact_ref
+            elif kind == "employee_objection":
+                latest_objection = artifact
+            elif kind == "fairness_review" and payload.get("objection_id") is not None:
+                reviewed_objections.add(str(payload["objection_id"]))
+
+        actions: list[str] = []
+        response_options: tuple[Literal["available", "unavailable", "question"], ...] = ()
+        if candidate is not None and not affected:
+            response_options = (
+                ("available", "unavailable", "question")
+                if candidate.get("eligible") is True
+                else ("unavailable", "question")
+            )
+            actions.append("submit_response")
+        if response_state == "available":
+            actions.append("withdraw_response")
+        actions.append("submit_objection")
+        latest_objection_ref = (
+            f"state:schedule_vacancy_artifacts:{latest_objection['id']}"
+            if latest_objection is not None
+            else None
+        )
+        objection_state: Literal["none", "pending", "reviewed"] = "none"
+        if latest_objection is not None:
+            objection_state = (
+                "reviewed"
+                if str(latest_objection["id"]) in reviewed_objections
+                else "pending"
+            )
+        relations: list[Literal["affected_staff", "candidate"]] = []
+        if affected:
+            relations.append("affected_staff")
+        if candidate is not None:
+            relations.append("candidate")
+        data = VacancySelfStatusDTO(
+            id=vacancy_id,
+            vacancy_ref=f"state:schedule_vacancies:{vacancy_id}",
+            shift_ref=f"state:shifts:{vacancy['affected_shift_id']}",
+            shift_start_at=vacancy["shift_start_at"],
+            shift_end_at=vacancy["shift_end_at"],
+            relations=tuple(relations),
+            candidate_eligible=(
+                candidate.get("eligible") is True if candidate is not None else None
+            ),
+            candidate_snapshot_ref=(
+                f"state:schedule_vacancy_artifacts:{snapshot['id']}"
+                if snapshot is not None and candidate is not None
+                else None
+            ),
+            response_state=response_state,
+            latest_response_ref=latest_response_ref,
+            objection_state=objection_state,
+            latest_objection_ref=latest_objection_ref,
+            available_response_options=response_options,
+        )
+        return VacancySelfEnvelopeDTO(
+            data=data,
+            primary_capability_id="peo01",
+            contributing_capability_refs=("peo02",),
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(
+                _source_evidence(
+                    source_ref=data.vacancy_ref,
+                    observed_at=vacancy["detected_at"],
+                    watermark=str(vacancy["payload_hash"]),
+                    as_of=as_of,
+                ),
+            ),
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=tuple(actions),
+            projection_as_of=as_of,
+        )
+
+    def _now(self) -> datetime:
+        current = self._clock()
+        if current.tzinfo is None or current.utcoffset() is None:
+            raise InvalidValue("schedule clock must be timezone-aware")
+        return current
+
+
+def create_schedule_router(
+    *, identity_resolver: IdentityResolver | None, service: PostgresScheduleService | None
+) -> APIRouter:
+    router = APIRouter()
+
+    def identity(request: Request) -> ProductIdentity:
+        if identity_resolver is None:
+            raise HTTPException(status_code=503, detail="identity_not_configured")
+        return resolve_http_product_identity(
+            request,
+            identity_resolver,
+            _log,
+            "schedule identity verification unavailable",
+        )
+
+    def configured() -> PostgresScheduleService:
+        if service is None:
+            raise HTTPException(status_code=503, detail="schedule_not_configured")
+        return service
+
+    def translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, ScheduleVersionConflict):
+            raise HTTPException(status_code=409, detail="schedule_version_conflict") from exc
+        if isinstance(exc, PermissionDenied):
+            raise HTTPException(status_code=403, detail="forbidden") from exc
+        if isinstance(exc, InvalidValue):
+            raise HTTPException(status_code=422, detail="invalid_schedule_request") from exc
+        raise exc
+
+    @router.get("/v1/schedules", response_model=ScheduleReadEnvelopeDTO)
+    def schedules(
+        request: Request,
+        store_id: Annotated[UUID, Query()],
+        date_from: Annotated[date, Query()],
+        date_to: Annotated[date, Query()],
+    ) -> ScheduleReadEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().schedules(
+                actor,
+                store_id=str(store_id),
+                date_from=date_from,
+                date_to=date_to,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post("/v1/schedules/cycles", response_model=ScheduleCycleDTO, status_code=201)
+    def create_cycle(request: Request, body: CreateScheduleCycleBody) -> ScheduleCycleDTO:
+        try:
+            actor = identity(request)
+            return configured().create_cycle(actor, body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/schedules/cycles/{cycle_id}", response_model=ScheduleDetailEnvelopeDTO)
+    def cycle_detail(cycle_id: UUID, request: Request) -> ScheduleDetailEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().cycle_detail(actor, cycle_id=str(cycle_id))
+        except Exception as exc:
+            translate(exc)
+
+    @router.put(
+        "/v1/schedules/cycles/{cycle_id}/availability/me",
+        response_model=AvailabilitySubmissionDTO,
+    )
+    def put_availability(
+        cycle_id: UUID, request: Request, body: PutAvailabilityBody
+    ) -> AvailabilitySubmissionDTO:
+        try:
+            actor = identity(request)
+            return configured().put_availability(actor, cycle_id=str(cycle_id), body=body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/schedules/cycles/{cycle_id}/drafts",
+        response_model=ScheduleDraftVersionDTO,
+        status_code=201,
+    )
+    def create_draft(
+        cycle_id: UUID, request: Request, body: CreateScheduleDraftBody
+    ) -> ScheduleDraftVersionDTO:
+        try:
+            actor = identity(request)
+            return configured().create_draft(actor, cycle_id=str(cycle_id), body=body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/schedules/drafts/{draft_id}", response_model=ScheduleDraftEnvelopeDTO)
+    def draft_detail(draft_id: UUID, request: Request) -> ScheduleDraftEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().draft_detail(actor, draft_id=str(draft_id))
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/schedules/drafts/{draft_id}/approval-request",
+        response_model=ScheduleApprovalPreparationDTO,
+        status_code=201,
+    )
+    def prepare_schedule_approval(
+        draft_id: UUID, request: Request, body: ScheduleApprovalPreparationBody
+    ) -> ScheduleApprovalPreparationDTO:
+        try:
+            actor = identity(request)
+            return configured().prepare_schedule_approval(actor, draft_id=str(draft_id), body=body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/vacancies", response_model=VacancyEnvelopeDTO)
+    def vacancies(
+        request: Request,
+        store_id: Annotated[UUID, Query()],
+        date_from: Annotated[date, Query()],
+        date_to: Annotated[date, Query()],
+    ) -> VacancyEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().vacancies(
+                actor,
+                store_id=str(store_id),
+                date_from=date_from,
+                date_to=date_to,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post("/v1/vacancies/detect", response_model=VacancyEnvelopeDTO)
+    def detect_vacancies(request: Request, body: DetectVacanciesBody) -> VacancyEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().detect_vacancies(actor, body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/vacancies/{vacancy_id}", response_model=VacancyDetailEnvelopeDTO)
+    def vacancy_detail(vacancy_id: UUID, request: Request) -> VacancyDetailEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().vacancy_detail(actor, vacancy_id=str(vacancy_id))
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/v1/vacancies/{vacancy_id}/me",
+        response_model=VacancySelfEnvelopeDTO,
+    )
+    def vacancy_self_status(vacancy_id: UUID, request: Request) -> VacancySelfEnvelopeDTO:
+        try:
+            actor = identity(request)
+            return configured().vacancy_self_status(actor, vacancy_id=str(vacancy_id))
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/vacancies/{vacancy_id}/responses/me",
+        response_model=VacancyArtifactDTO,
+        status_code=201,
+    )
+    def vacancy_response(
+        vacancy_id: UUID, request: Request, body: VacancyResponseBody
+    ) -> VacancyArtifactDTO:
+        try:
+            actor = identity(request)
+            return configured().submit_vacancy_response(
+                actor, vacancy_id=str(vacancy_id), body=body
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/vacancies/{vacancy_id}/withdrawals/me",
+        response_model=VacancyArtifactDTO,
+        status_code=201,
+    )
+    def vacancy_withdrawal(
+        vacancy_id: UUID, request: Request, body: VacancyWithdrawalBody
+    ) -> VacancyArtifactDTO:
+        try:
+            actor = identity(request)
+            return configured().withdraw_vacancy_response(
+                actor, vacancy_id=str(vacancy_id), body=body
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/vacancies/{vacancy_id}/objections/me",
+        response_model=VacancyArtifactDTO,
+        status_code=201,
+    )
+    def vacancy_objection(
+        vacancy_id: UUID, request: Request, body: VacancyObjectionBody
+    ) -> VacancyArtifactDTO:
+        try:
+            actor = identity(request)
+            return configured().create_vacancy_objection(
+                actor, vacancy_id=str(vacancy_id), body=body
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/vacancies/{vacancy_id}/fairness-reviews",
+        response_model=VacancyArtifactDTO,
+        status_code=201,
+    )
+    def vacancy_fairness_review(
+        vacancy_id: UUID, request: Request, body: VacancyFairnessReviewBody
+    ) -> VacancyArtifactDTO:
+        try:
+            actor = identity(request)
+            return configured().review_vacancy_fairness(
+                actor, vacancy_id=str(vacancy_id), body=body
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/vacancies/{vacancy_id}/selection-proposals",
+        response_model=VacancyArtifactDTO,
+        status_code=201,
+    )
+    def vacancy_selection(
+        vacancy_id: UUID, request: Request, body: VacancySelectionProposalBody
+    ) -> VacancyArtifactDTO:
+        try:
+            actor = identity(request)
+            return configured().propose_vacancy_selection(
+                actor, vacancy_id=str(vacancy_id), body=body
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/vacancies/{vacancy_id}/approval-previews",
+        response_model=VacancyArtifactDTO,
+        status_code=201,
+    )
+    def vacancy_approval_preview(
+        vacancy_id: UUID, request: Request, body: VacancyApprovalPreviewBody
+    ) -> VacancyArtifactDTO:
+        try:
+            actor = identity(request)
+            return configured().create_vacancy_approval_preview(
+                actor, vacancy_id=str(vacancy_id), body=body
+            )
+        except Exception as exc:
+            translate(exc)
+
+    return router
+
+
+__all__ = [
+    "CreateScheduleCycleBody",
+    "CreateScheduleDraftBody",
+    "DetectVacanciesBody",
+    "PostgresScheduleService",
+    "ScheduleAssignmentDTO",
+    "ScheduleVersionConflict",
+    "create_schedule_router",
+]

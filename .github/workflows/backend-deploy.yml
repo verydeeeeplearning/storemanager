@@ -17,7 +17,7 @@ jobs:
 
   deploy:
     needs: gate
-    # A running deployment must reach its always() rollback finalizer on ordinary cancellation.
+    # Before the forward-only contract boundary, cancellation reaches the rollback finalizer.
     if: ${{ always() && needs.gate.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -163,15 +163,23 @@ jobs:
             echo "::error::RUNTIME_ARTIFACTS_JSON must be a bounded exact-schema artifact array without pipe/newline characters"
             exit 1
           fi
+          executable_digest="$(python -m src.infrastructure.runtime.executable_digest)"
+          if ! jq -en --arg executable_digest "$executable_digest" \
+            '$executable_digest | test("^sha256:[0-9a-f]{64}$")' >/dev/null; then
+            echo "::error::executable bundle digest is not canonical"
+            exit 1
+          fi
+          runtime_artifacts="$(jq -c --arg executable_digest "$executable_digest" \
+            'map(. + {executable_digest:$executable_digest})' \
+            <<<"$RUNTIME_ARTIFACTS_JSON")"
           runtime_manifest="$(jq -cn \
             --arg deployment_id "$GITHUB_SHA" \
-            --argjson artifacts "$RUNTIME_ARTIFACTS_JSON" \
-            '{schema_version:1,deployment_id:$deployment_id,artifacts:$artifacts}')"
+            --argjson artifacts "$runtime_artifacts" \
+            '{schema_version:2,deployment_id:$deployment_id,artifacts:$artifacts}')"
           if [ "$(printf %s "$runtime_manifest" | wc -c)" -gt 30720 ]; then
             echo "::error::runtime artifact manifest exceeds the 30 KiB Cloud Run safety bound"
             exit 1
           fi
-          echo "RUNTIME_ARTIFACT_MANIFEST_JSON=$runtime_manifest" >> "$GITHUB_ENV"
           if [[ "$RUNTIME_BASELINE_ROUTES_JSON" == *$'\n'* || \
                 "$RUNTIME_BASELINE_ROUTES_JSON" == *"|"* ]] || \
              ! jq -e '
@@ -258,7 +266,12 @@ jobs:
             echo "::error::migration/app DSN refs must be numeric and app DSN must match the runtime map"
             exit 1
           fi
-          echo "MCP_MANIFEST_SECRET_REF=${secret_refs[MCP_MANIFEST_JSON]}" >> "$GITHUB_ENV"
+          {
+            echo "RUNTIME_ARTIFACT_MANIFEST_JSON=$runtime_manifest"
+            echo "MCP_MANIFEST_SECRET_REF=${secret_refs[MCP_MANIFEST_JSON]}"
+            echo "NVIDIA_API_KEY_SECRET_REF=${secret_refs[NVIDIA_API_KEY]}"
+            echo "OPENAI_API_KEY_SECRET_REF=${secret_refs[OPENAI_API_KEY]}"
+          } >> "$GITHUB_ENV"
 
       - name: Authenticate with keyless Workload Identity Federation
         timeout-minutes: 5
@@ -308,7 +321,31 @@ jobs:
           test -n "$digest"
           echo "ref=${{ steps.image.outputs.repository }}@${digest}" >> "$GITHUB_OUTPUT"
 
-      - name: Apply additive migrations with the dedicated job identity
+      - name: Verify live model providers with the candidate image
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          smoke_job="store-os-provider-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() {
+            gcloud run jobs delete "$smoke_job" \
+              --project "$PROJECT_ID" --region "$REGION" --quiet
+          }
+          trap cleanup EXIT
+          gcloud run jobs deploy "$smoke_job" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/smoke_model_providers.py \
+            --set-env-vars "NVIDIA_MODEL=z-ai/glm-5.2,KP_EMBEDDING_MODEL=text-embedding-3-small,KP_EMBEDDING_DIM=1536" \
+            --set-secrets "NVIDIA_API_KEY=${NVIDIA_API_KEY_SECRET_REF},OPENAI_API_KEY=${OPENAI_API_KEY_SECRET_REF}" \
+            --tasks 1 --max-retries 0 --task-timeout 5m --quiet
+          gcloud run jobs execute "$smoke_job" \
+            --project "$PROJECT_ID" --region "$REGION" --wait --quiet
+
+      - name: Apply expand migrations with the dedicated job identity
         timeout-minutes: 25
         shell: bash
         run: |
@@ -497,7 +534,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="$CANDIDATE_TAG"
-          runtime_env="^|^APP_ENV=prod|SERVICE_VERSION=${GITHUB_SHA}|RUNTIME_ARTIFACT_MANIFEST_JSON=${RUNTIME_ARTIFACT_MANIFEST_JSON}|STOREOS_REQUIRE_DURABLE=1|STOREOS_RUN_CHECKPOINTER_SETUP=0|LANGSMITH_TRACING=true|LANGSMITH_PROJECT=store-os-prod|NVIDIA_MODEL=z-ai/glm-5.2|NVIDIA_ALLOWED_MODELS=z-ai/glm-5.2|KP_EMBEDDING_PROVIDER=openai|KP_EMBEDDING_MODEL=text-embedding-3-small|KP_EMBEDDING_DIM=1536|RUNTIME_CANARY_SALT_VERSION=${GITHUB_SHA}|RUNTIME_CANARY_RECONCILIATION_ENABLED=true|RUNTIME_CANARY_INITIAL_PERCENT=5|RUNTIME_REQUIRED_CAPABILITIES=mon03,exe01,peo01,peo02,lab01|INNER_AGENT_MAX_TURNS=4|INNER_AGENT_MAX_TOOL_CALLS=3|GRAPH_RECURSION_LIMIT=50|MCP_ENABLED=true|SANDBOX_ENABLED=true|SANDBOX_CONTROL_CREDENTIAL_REF=${SANDBOX_CONTROL_CREDENTIAL_REF}|SANDBOX_ALLOWED_NETWORK_HOSTS_JSON=${SANDBOX_ALLOWED_NETWORK_HOSTS_JSON}|SANDBOX_ALLOWED_SECRET_REFS_JSON=${SANDBOX_ALLOWED_SECRET_REFS_JSON}|SANDBOX_EXECUTION_PROFILES_JSON=${SANDBOX_EXECUTION_PROFILES_JSON}|RUNTIME_LIVE_DEPENDENCY_PROBES_JSON=${RUNTIME_LIVE_DEPENDENCY_PROBES_JSON}|TICK_OUTBOX_DISPATCHER=http|OUTBOX_DISPATCH_ENDPOINT=${OUTBOX_DISPATCH_ENDPOINT}|TICK_AUTH_MODE=google_oidc|TICK_OIDC_AUDIENCE=${TICK_AUDIENCE}|TICK_OIDC_SERVICE_ACCOUNT=${SCHEDULER_SERVICE_ACCOUNT}"
+          runtime_env="^|^APP_ENV=prod|SERVICE_VERSION=${GITHUB_SHA}|RUNTIME_ARTIFACT_MANIFEST_JSON=${RUNTIME_ARTIFACT_MANIFEST_JSON}|STOREOS_REQUIRE_DURABLE=1|STOREOS_RUN_CHECKPOINTER_SETUP=0|HITL_APPROVAL_SWEEP_BATCH_SIZE=100|SOFT_MEMORY_RETENTION_MAX_AGE_SECONDS=300|LANGSMITH_TRACING=true|LANGSMITH_PROJECT=store-os-prod|NVIDIA_MODEL=z-ai/glm-5.2|NVIDIA_ALLOWED_MODELS=z-ai/glm-5.2|NVIDIA_TIMEOUT_S=60|NVIDIA_MAX_RETRIES=1|KP_EMBEDDING_PROVIDER=openai|KP_EMBEDDING_MODEL=text-embedding-3-small|KP_EMBEDDING_DIM=1536|RUNTIME_CANARY_SALT_VERSION=${GITHUB_SHA}|RUNTIME_CANARY_RECONCILIATION_ENABLED=true|RUNTIME_CANARY_INITIAL_PERCENT=5|RUNTIME_REQUIRED_CAPABILITIES=mon03,exe01,peo01,peo02,lab01|INNER_AGENT_MAX_TURNS=4|INNER_AGENT_MAX_TOOL_CALLS=3|OUTER_RUN_LEASE_SECONDS=600|OUTER_RUN_LEASE_HEARTBEAT_SECONDS=60|TICK_LIVE_RUNS_PER_REQUEST=1|TICK_REQUEST_TIMEOUT_SECONDS=900|GRAPH_RECURSION_LIMIT=50|MCP_ENABLED=true|SANDBOX_ENABLED=true|SANDBOX_CONTROL_CREDENTIAL_REF=${SANDBOX_CONTROL_CREDENTIAL_REF}|SANDBOX_ALLOWED_NETWORK_HOSTS_JSON=${SANDBOX_ALLOWED_NETWORK_HOSTS_JSON}|SANDBOX_ALLOWED_SECRET_REFS_JSON=${SANDBOX_ALLOWED_SECRET_REFS_JSON}|SANDBOX_EXECUTION_PROFILES_JSON=${SANDBOX_EXECUTION_PROFILES_JSON}|RUNTIME_LIVE_DEPENDENCY_PROBES_JSON=${RUNTIME_LIVE_DEPENDENCY_PROBES_JSON}|TICK_OUTBOX_DISPATCHER=http|OUTBOX_DISPATCH_ENDPOINT=${OUTBOX_DISPATCH_ENDPOINT}|TICK_AUTH_MODE=google_oidc|TICK_OIDC_AUDIENCE=${TICK_AUDIENCE}|TICK_OIDC_SERVICE_ACCOUNT=${SCHEDULER_SERVICE_ACCOUNT}"
           candidate="$(gcloud run deploy "$API_SERVICE" \
             --project "$PROJECT_ID" --region "$REGION" \
             --image "${{ steps.digest.outputs.ref }}" \
@@ -532,7 +569,7 @@ jobs:
             | jq -e '.status == "ready"' >/dev/null
 
       - name: Promote candidate, configure Scheduler, and smoke the active route
-        id: commit
+        id: promote
         if: ${{ !cancelled() && steps.rollout.outcome == 'success' }}
         timeout-minutes: 20
         shell: bash
@@ -545,9 +582,9 @@ jobs:
             --oidc-token-audience "$TICK_AUDIENCE" \
             --attempt-deadline 15m --max-retry-attempts 3 \
             --min-backoff 10s --max-backoff 5m --max-doublings 3 --quiet)
-          scheduler_placeholder_args=(--project "$PROJECT_ID" --location "$REGION" \
+          scheduler_staging_args=(--project "$PROJECT_ID" --location "$REGION" \
             --schedule "0 0 31 2 *" --time-zone "Etc/UTC" \
-            --uri "https://example.invalid/store-os-rollout-placeholder" \
+            --uri "${{ steps.rollout.outputs.service_url }}/tick" \
             --http-method POST --attempt-deadline 15s --max-retry-attempts 0 --quiet)
           if [ "${{ steps.snapshot.outputs.scheduler_existed }}" = true ]; then
             if [ "${{ steps.snapshot.outputs.scheduler_state }}" = ENABLED ]; then
@@ -556,7 +593,7 @@ jobs:
             fi
             gcloud scheduler jobs update http "$TICK_JOB" "${scheduler_args[@]}"
           else
-            gcloud scheduler jobs create http "$TICK_JOB" "${scheduler_placeholder_args[@]}"
+            gcloud scheduler jobs create http "$TICK_JOB" "${scheduler_staging_args[@]}"
             gcloud scheduler jobs pause "$TICK_JOB" \
               --project "$PROJECT_ID" --location "$REGION" --quiet
             gcloud scheduler jobs update http "$TICK_JOB" "${scheduler_args[@]}"
@@ -564,6 +601,7 @@ jobs:
 
           gcloud run services update-traffic "$API_SERVICE" \
             --project "$PROJECT_ID" --region "$REGION" \
+            --clear-tags \
             --to-revisions "${{ steps.rollout.outputs.candidate }}=100" --quiet
 
           token="$(gcloud auth print-identity-token \
@@ -583,16 +621,100 @@ jobs:
             gcloud scheduler jobs resume "$TICK_JOB" \
               --project "$PROJECT_ID" --location "$REGION" --quiet
           fi
-          echo "committed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Retire digest-less revisions after the 100% cutover
+        id: drain
+        if: ${{ !cancelled() && steps.promote.outcome == 'success' }}
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "irreversible=false" >> "$GITHUB_OUTPUT"
+          gcloud run services describe "$API_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" --format=json \
+            > /tmp/service-post-cutover.json
+          jq -e --arg candidate "${{ steps.rollout.outputs.candidate }}" '
+            [.status.traffic[]? | select((.percent // 0) > 0)] as $active
+            | ($active | length) == 1
+              and $active[0].revisionName == $candidate
+              and $active[0].percent == 100
+              and ([.status.traffic[]? | select((.tag // "") != "")] | length) == 0
+          ' /tmp/service-post-cutover.json >/dev/null
+
+          gcloud run revisions list --service "$API_SERVICE" \
+            --project "$PROJECT_ID" --region "$REGION" --format=json \
+            > /tmp/revisions-pre-contract.json
+          mapfile -t legacy_revisions < <(jq -r \
+            --arg candidate "${{ steps.rollout.outputs.candidate }}" '
+              .[]
+              | select(.metadata.name != $candidate)
+              | ([.spec.containers[0].env[]?
+                    | select(.name == "RUNTIME_ARTIFACT_MANIFEST_JSON")
+                    | .value] | last // "") as $raw
+              | (try ($raw | fromjson) catch {}) as $manifest
+              | select(
+                  $manifest.schema_version != 2
+                  or ($manifest.artifacts | type) != "array"
+                  or ($manifest.artifacts | length) == 0
+                  or any($manifest.artifacts[]?;
+                    ((.executable_digest // "")
+                      | test("^sha256:[0-9a-f]{64}$") | not))
+                )
+              | .metadata.name
+            ' /tmp/revisions-pre-contract.json)
+
+          if (( ${#legacy_revisions[@]} > 0 )); then
+            # From here, restoring a schema-v1 revision is intentionally disabled.
+            echo "irreversible=true" >> "$GITHUB_OUTPUT"
+            for revision in "${legacy_revisions[@]}"; do
+              gcloud run revisions delete "$revision" \
+                --project "$PROJECT_ID" --region "$REGION" --quiet
+            done
+            gcloud run revisions list --service "$API_SERVICE" \
+              --project "$PROJECT_ID" --region "$REGION" --format=json \
+              > /tmp/revisions-post-drain.json
+            for revision in "${legacy_revisions[@]}"; do
+              jq -e --arg revision "$revision" \
+                'all(.[]; .metadata.name != $revision)' \
+                /tmp/revisions-post-drain.json >/dev/null
+            done
+          fi
+
+      - name: Activate the atomic post-drain executable-digest contract
+        id: contract
+        if: ${{ !cancelled() && steps.drain.outcome == 'success' }}
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcloud run jobs deploy "$MIGRATION_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$MIGRATION_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/contract_runtime_executable_digest.py \
+            --set-env-vars APP_ENV=prod,STOREOS_PRODUCTION_RUNTIME_DIGEST_CONTRACT=1 \
+            --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF}" \
+            --tasks 1 --max-retries 0 --task-timeout 20m --quiet
+          gcloud run jobs execute "$MIGRATION_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" --wait --quiet
 
       - name: Restore production after failure or cancellation
-        if: ${{ always() && steps.snapshot.outputs.captured == 'true' && steps.rollout.outcome != 'skipped' && steps.commit.outputs.committed != 'true' }}
+        if: ${{ always() && steps.snapshot.outputs.captured == 'true' && steps.rollout.outcome != 'skipped' && steps.contract.outcome != 'success' && steps.drain.outputs.irreversible != 'true' }}
         timeout-minutes: 20
         env:
           SNAPSHOT_DIR: ${{ runner.temp }}/production-rollback
           CANDIDATE_REVISION: ${{ steps.snapshot.outputs.candidate_revision }}
         shell: bash
         run: bash deploy/gcp/restore-production-snapshot.sh
+
+      - name: Report a forward-only cutover failure
+        if: ${{ always() && steps.drain.outputs.irreversible == 'true' && steps.contract.outcome != 'success' }}
+        shell: bash
+        run: |
+          echo "::error::Digest-less revisions were retired. Database changes are forward-only; automatic schema-v1 rollback is disabled. Keep the v2 candidate active, fix the contract job, and rerun this workflow."
+          exit 1
 
   notify:
     needs: [gate, deploy]

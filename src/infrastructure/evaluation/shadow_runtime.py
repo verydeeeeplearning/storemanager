@@ -19,8 +19,15 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from psycopg.rows import dict_row
 from src.domain.interfaces.ports import Observation
+from src.domain.services.safe_model_data import contains_sensitive_identity_data
 from src.domain.value_objects.run_state import TERMINAL_STATES
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.runtime.node_safety import (
+    GRAPH_TASK_FAILURE_REF,
+    VERSION_UNAVAILABLE_FAILURE_REF,
+    checkpoint_failure_reason,
+    safe_graph_node,
+)
 
 
 class GoldenShadowState(TypedDict, total=False):
@@ -30,7 +37,6 @@ class GoldenShadowState(TypedDict, total=False):
     tenant_id: str
     case_id: str
     store_id: str
-    input_ref: str
     input_ref_acl: str
     output_ref: str | None
     termination_reason: str
@@ -39,10 +45,17 @@ class GoldenShadowState(TypedDict, total=False):
 class GoldenShadowClaim(TypedDict):
     lease_owner: str
     run_version: int
+    input_ref: str
 
 
 def golden_observation_ref(observation: Observation) -> str:
     """Return a run-id-independent digest of the active sensor projection."""
+
+    if any(
+        fact.contains_pii or contains_sensitive_identity_data(fact.text)
+        for fact in observation.facts
+    ):
+        raise ValueError("golden shadow observation contains sensitive fact text")
 
     value = {
         "capability": observation.capability,
@@ -123,14 +136,20 @@ class PostgresGoldenShadowCaseExecutor:
             if sensor is None:
                 raise ValueError("golden shadow capability has no active sensor")
             scope = GucTenantScope(state["tenant_id"])
-            observed = sensor.observe(ctx.identity, scope)
+            observe_context = getattr(sensor, "observe_context", None)
+            observed = (
+                observe_context(ctx, scope)
+                if callable(observe_context)
+                else sensor.observe(ctx.identity, scope)
+            )
             if observed.capability != ctx.capability:
                 raise ValueError("active sensor returned a different capability")
-            if golden_observation_ref(observed) != state["input_ref"]:
+            input_ref = runtime.context["input_ref"]
+            if golden_observation_ref(observed) != input_ref:
                 raise ValueError("active sensor projection differs from the curated input ref")
             observation = Observation(
                 capability=observed.capability,
-                summary_ref=state["input_ref"],
+                summary_ref=input_ref,
                 signals=observed.signals,
                 facts=observed.facts,
             )
@@ -140,7 +159,7 @@ class PostgresGoldenShadowCaseExecutor:
                 ctx,
                 "agent.step",
                 f"shadow:case:{state['case_id']}:input",
-                payload_ref=state["input_ref"],
+                payload_ref=input_ref,
                 payload_ref_acl=acl,
             )
             has_context = bool(observation.signals or observation.facts)
@@ -215,8 +234,14 @@ class PostgresGoldenShadowCaseExecutor:
             return {}
 
         graph = StateGraph(GoldenShadowState, context_schema=GoldenShadowClaim)
-        graph.add_node("execute_read_only", execute)
-        graph.add_node("persist_terminal", terminal)
+        graph.add_node(
+            "execute_read_only",
+            safe_graph_node("shadow:execute_read_only", execute),
+        )
+        graph.add_node(
+            "persist_terminal",
+            safe_graph_node("shadow:persist_terminal", terminal),
+        )
         graph.add_edge(START, "execute_read_only")
         graph.add_edge("execute_read_only", "persist_terminal")
         graph.add_edge("persist_terminal", END)
@@ -267,15 +292,18 @@ class PostgresGoldenShadowCaseExecutor:
         context: GoldenShadowClaim = {
             "lease_owner": created.lease_owner,
             "run_version": created.run_version,
+            "input_ref": request.case.input_ref,
         }
         snapshot = self._graph.get_state(config)
+        failure = self._checkpoint_failure(snapshot)
+        if failure is not None:
+            return self._finish_checkpoint_failure(request, created, failure)
         if snapshot.created_at is None:
             payload: dict[str, Any] | None = {
                 "run_id": created.run_id,
                 "tenant_id": request.tenant_id,
                 "case_id": request.case.case_id,
                 "store_id": request.case.store_id,
-                "input_ref": request.case.input_ref,
                 "input_ref_acl": request.case.input_ref_acl,
             }
         elif snapshot.next:
@@ -283,8 +311,22 @@ class PostgresGoldenShadowCaseExecutor:
         else:
             payload = None
         if snapshot.created_at is None or snapshot.next:
-            self._graph.invoke(payload, config, context=context)
+            try:
+                self._graph.invoke(payload, config, context=context)
+            except Exception:
+                # A safe node failure is already durable when invoke re-raises.  Do
+                # not wait for another worker tick, but never swallow raw failures.
+                try:
+                    failure = self._checkpoint_failure(self._graph.get_state(config))
+                except Exception:
+                    failure = None
+                if failure is not None:
+                    return self._finish_checkpoint_failure(request, created, failure)
+                raise
         final = self._graph.get_state(config)
+        failure = self._checkpoint_failure(final)
+        if failure is not None:
+            return self._finish_checkpoint_failure(request, created, failure)
         if final.next or final.created_at is None:
             raise RuntimeError("golden shadow graph did not reach a terminal checkpoint")
         values = final.values
@@ -298,6 +340,69 @@ class PostgresGoldenShadowCaseExecutor:
         )
         self._assert_terminal(request, created.run_id)
         return created.run_id
+
+    @staticmethod
+    def _checkpoint_failure(snapshot: Any) -> str | None:
+        """Classify a persisted task failure without replaying or exposing it."""
+
+        for task in getattr(snapshot, "tasks", ()):
+            error = getattr(task, "error", None)
+            if error is not None:
+                reason = checkpoint_failure_reason(error)
+                if reason is not None:
+                    return reason
+        return None
+
+    def _finish_checkpoint_failure(
+        self,
+        request: Any,
+        created: Any,
+        termination_reason: str,
+    ) -> str:
+        """Close a failed durable task without re-entering its provider or sensor."""
+
+        failure_ref = (
+            VERSION_UNAVAILABLE_FAILURE_REF
+            if termination_reason == "version_unavailable"
+            else GRAPH_TASK_FAILURE_REF
+        )
+        run_id = created.run_id
+        acl = request.case.input_ref_acl
+        for event_name, logical_key, payload_ref in (
+            ("agent.run", f"shadow:case:{request.case.case_id}:failure:start", None),
+            (
+                "agent.step",
+                f"shadow:case:{request.case.case_id}:failure:input",
+                request.case.input_ref,
+            ),
+            (
+                "guardrail.block",
+                f"shadow:case:{request.case.case_id}:failure:{termination_reason}",
+                None,
+            ),
+            (
+                "trace.persist",
+                f"shadow:case:{request.case.case_id}:failure:persist",
+                failure_ref,
+            ),
+        ):
+            self._tracer.record_run(
+                run_id,
+                request.tenant_id,
+                event_name,
+                logical_key,
+                payload_ref=payload_ref,
+                payload_ref_acl=acl if payload_ref is not None else None,
+            )
+        self._finalize(
+            request,
+            run_id=run_id,
+            run_version=created.run_version,
+            lease_owner=created.lease_owner,
+            termination_reason=termination_reason,
+        )
+        self._assert_terminal(request, run_id)
+        return run_id
 
     def _validate_case(self, request: Any) -> None:
         expected_acl = f"store:{request.case.store_id}:read"
@@ -337,7 +442,13 @@ class PostgresGoldenShadowCaseExecutor:
         termination_reason: str,
     ) -> None:
         terminal_values = {state.value for state in TERMINAL_STATES}
-        status = termination_reason if termination_reason in terminal_values else "completed"
+        status = (
+            "failed"
+            if termination_reason == "version_unavailable"
+            else termination_reason
+            if termination_reason in terminal_values
+            else "completed"
+        )
         with self._connect() as conn, conn.transaction():
             GucTenantScope(request.tenant_id).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:

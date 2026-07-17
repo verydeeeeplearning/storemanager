@@ -17,7 +17,7 @@
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
 
-**현재 상태(2026-07-13)**: **Phase 1 backend kernel + PLAN_39 M0.1~M6 production code path 구현 완료** — frozen runtime artifact/identity, NVIDIA ModelGateway·durable budget, policy-bound real tool/HITL/outbox, active trajectory/golden canary, bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox가 composition에 배선됐다.
+**현재 상태(2026-07-14)**: **Phase 1 backend kernel + PLAN_39 M0.1~M6 production code path 구현 완료, PLAN_40 WP0~WP2 local GREEN·WP3 진행** — canonical capability catalog, server-only proactive frozen run, ManagerCase domain/PG CAS·RLS가 추가됐고 briefing/delegation integration을 진행한다. 기존 frozen runtime artifact/identity, NVIDIA ModelGateway·durable budget, policy-bound real tool/HITL/outbox, active trajectory/golden canary, bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox 배선은 유지한다.
 
 **다음 순서**:
 1. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~ · ~~W2 드라이버 PLAN_02~~ · ~~MVP capability 4종(03·04·05·05B) seam GREEN~~.
@@ -27,8 +27,9 @@
 5. *(완료)* **실 어댑터/composition-root walking skeleton** — State Plane 실어댑터, `/tick` DB-as-queue, 실 LangGraph GraphDriver, durable HITL(PostgresSaver), OKF AGE+pgvector, OTel/LangSmith env-gated exporter, MON-02·MON-03·EXE-01·PEO-01 실 PG end-to-end, PEO-02/LAB-01 backend loop GREEN.
 6. *(완료)* **PLAN_39 M0.1/PR-01** — RuntimeIdentity + full PolicySnapshot 원자 저장·복원, live policy fallback 0.
 7. *(완료)* **PLAN_39 M0.1~M6 implementation** — 각 단계 active composition·migration·security/integration/E2E 센서 materialize.
-8. **현재 다음 작업** — local technical gate(`ruff`·`mypy`·security/full pytest·web E2E·typecheck/build·Docker/Trivy)는 2026-07-13 GREEN. fresh readiness manifest가 정확히 차단한 LAB-01 독립 노무 검수 2건을 완료하고, protected GitHub `production` environment의 GCP WIF/Cloud Run/Scheduler/Supabase/secret/MCP/sandbox endpoint와 실 tenant baseline을 입력해 `backend-deploy.yml`의 candidate readiness→promotion→smoke evidence를 확보한다.
-9. **병렬/후속 잔여** — PLAN_38 F-J rollback/orphan evidence closeout, OKF A7/A10·전14법령 적재, 카카오/POS 외부 계약·credential.
+8. **현재 구현 트랙** — *(완료)* PLAN_40 WP0 보수적 G0/G1, WP1 canonical catalog, WP2 proactive frozen run. **현재는 WP3-B** manager briefing API/RBAC, delegation snapshot replay, F01/F02 live projection을 GREEN으로 닫는다. 이후 WP4의 F02/F04/F06 제품화 lane으로 이동한다.
+9. **병렬 사람/rollout 트랙** — fresh readiness manifest가 차단한 LAB-01 독립 노무 검수 2건과 protected GitHub `production` environment의 GCP WIF/Cloud Run/Scheduler/Supabase/secret/MCP/sandbox endpoint·실 tenant baseline을 입력해 `backend-deploy.yml` 증거를 확보한다. 구현 트랙이 이 gate를 임의 해제하지 않는다.
+10. **병렬/후속 잔여** — PLAN_38 F-J rollback/orphan evidence closeout, OKF A7/A10·전14법령 적재, 카카오/POS/Google/supplier 외부 계약·credential.
 
 **완료 기준(M1)**: ✅ 충족(2026-06-25) — 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 

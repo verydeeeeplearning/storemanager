@@ -21,8 +21,18 @@ def test_retries_then_succeeds():
         calls["n"] += 1
         if calls["n"] < 3:
             raise TimeoutError("일시적")
-        return ("ok", {"input_tokens": 1, "output_tokens": 1, "model_name": "m",
-                        "latency_ms": 1, "estimated_cost_krw": 0})
+        return (
+            "ok",
+            {
+                "input_tokens": 1,
+                "output_tokens": 1,
+                "model_name": "m",
+                "latency_ms": 1,
+                "estimated_cost_krw": 1,
+                "usage_provenance": "measured",
+                "usage_estimator_version": "provider-reported",
+            },
+        )
 
     provider = make_resilient_provider(flaky, max_retries=3, sleeper=_no_sleep)
     text, usage = provider({"prompt": "x"})

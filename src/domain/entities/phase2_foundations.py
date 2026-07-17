@@ -15,6 +15,7 @@ from typing import Any, Literal
 from src.domain.errors import CrossTenantAccess, InvalidValue
 from src.domain.interfaces.ports import PolicySnapshotRef, RuntimeIdentity
 from src.domain.value_objects.enums import AutonomyLevel, MutabilityTier, Role, coerce_role
+from src.domain.value_objects.executable_digest import require_executable_digest
 
 
 def _required(value: str, name: str) -> None:
@@ -480,6 +481,7 @@ class EvalDataset:
 @dataclass(frozen=True)
 class VersionBundle:
     graph_version: str
+    executable_digest: str
     prompt_version: str
     agent_version: str
     tool_registry_version: str
@@ -491,6 +493,7 @@ class VersionBundle:
     def __post_init__(self) -> None:
         for name, value in self.__dict__.items():
             _required(value, name)
+        require_executable_digest(self.executable_digest)
 
 
 @dataclass(frozen=True)

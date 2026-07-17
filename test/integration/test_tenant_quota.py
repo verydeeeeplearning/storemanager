@@ -77,7 +77,7 @@ def _runtime(app_conn_factory):
 
 
 def test_daily_cap_denies_before_driver_releases_run_and_isolates_tenants(
-    _seed, pg_admin, app_conn_factory, admin_conn_factory
+    _seed, pg_admin, app_conn_factory, admin_conn_factory, monkeypatch
 ):
     from src.infrastructure.composition import build_tick_runtime
 
@@ -99,10 +99,18 @@ def test_daily_cap_denies_before_driver_releases_run_and_isolates_tenants(
         worker_id="quota-tick",
     )
     assert runner is not None
-    report = runner()
+    # Keep tenant A first so the global one-live-run budget is deterministic.
+    monkeypatch.setattr("time.time", lambda: 0.0)
+    first = runner()
 
     called_a = {run_id for tenant_id, run_id in calls if tenant_id == DB_TENANT_A}
     assert len(called_a) == 1
+    assert (DB_TENANT_B, run_b) not in calls
+    assert first["outer_driven"] == [next(iter(called_a))]
+
+    # On the next request A's remaining row is quota-denied without consuming
+    # the live graph budget, so tenant B still runs in the same request.
+    report = runner()
     assert (DB_TENANT_B, run_b) in calls
     denied_id = next(iter(runs_a - called_a))
     assert report["quota_denied"] == [denied_id]
@@ -123,8 +131,8 @@ def test_daily_cap_denies_before_driver_releases_run_and_isolates_tenants(
     assert claim.run_id == denied_id  # denial leaves the run immediately claimable
     assert queue.release(denied_id, scope_a, worker_id="quota-check", run_version=claim.run_version)
 
-    second = runner()
-    assert second["quota_denied"] == [denied_id]
+    third = runner()
+    assert third["quota_denied"] == [denied_id]
     assert len(calls) == 2  # A allowed run + B run only; denied run never enters driver
     assert (
         pg_admin.execute(

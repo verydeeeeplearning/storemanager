@@ -81,6 +81,7 @@ def _policy_payload() -> dict[str, object]:
     return {
         "monthlyModelBudgetKrw": 120000,
         "maxRunsPerDay": 40,
+        "hitlApprovalTimeoutMs": 86_400_000,
         "allowedModels": ["gpt-4o-mini"],
         "allowedTools": ["notify_send", "pos_fetch"],
         "connectorSecretRefs": {"tossplace": "cred://tossplace/access"},
@@ -93,6 +94,7 @@ def test_tenant_policy_is_durable_and_owner_hq_only(client):
     )
     assert updated.status_code == 200
     assert updated.json()["policy"]["monthly_model_budget_krw"] == 120000
+    assert updated.json()["policy"]["hitl_approval_timeout_ms"] == 86_400_000
     assert updated.json()["policy"]["connector_secret_refs"] == {
         "tossplace": "cred://tossplace/access"
     }
@@ -100,6 +102,7 @@ def test_tenant_policy_is_durable_and_owner_hq_only(client):
     read = client.get("/v1/control/tenant-policy", headers=_auth("hq"))
     assert read.status_code == 200
     assert read.json()["policy"]["allowed_tools"] == ["notify_send", "pos_fetch"]
+    assert read.json()["policy"]["hitl_approval_timeout_ms"] == 86_400_000
 
     assert client.get("/v1/control/tenant-policy", headers=_auth("manager")).status_code == 403
     assert (

@@ -30,6 +30,8 @@ def test_compute_menu_margin_healthy():
     """판매가>원가 충분 → HEALTHY, 순마진=마진×판매량."""
     m = compute_menu_margin(unit_cost_krw=2200, sell_price_krw=8000, units_sold=10)
     assert m.net_margin_krw == 58000  # (8000-2200)*10
+    assert m.direct_cost_margin_krw == 58000
+    assert m.metric_scope == "sales_minus_direct_ingredient_cost"
     assert m.margin_rate == pytest.approx(0.725)  # 5800/8000
     assert m.zone is LossZone.HEALTHY
 

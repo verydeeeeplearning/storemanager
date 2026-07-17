@@ -10,6 +10,7 @@ import secrets
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
@@ -43,6 +44,21 @@ class SandboxContractError(ValueError):
     """The caller or remote service violated the isolation contract."""
 
 
+class SandboxRetryableError(RuntimeError):
+    """A transient sandbox condition that is safe to retry by request identity."""
+
+    def __init__(
+        self,
+        code: str,
+        *,
+        retry_after: datetime | None = None,
+        consume_attempt: bool = False,
+    ) -> None:
+        super().__init__(code)
+        self.retry_after = retry_after
+        self.consume_attempt = consume_attempt
+
+
 @dataclass(frozen=True)
 class SandboxAdmission:
     """One durable owner or an exact terminal replay for a sandbox request."""
@@ -53,6 +69,9 @@ class SandboxAdmission:
     recovery_required: bool
     replay_result: SandboxResult | None = None
     request_digest: str = ""
+    attempt_generation: int = 1
+    lease_expires_at: datetime | None = None
+    execute_submitted: bool = False
 
 
 @dataclass(frozen=True)
@@ -75,6 +94,13 @@ class SandboxAuditStore(Protocol):
         lease_owner: str,
         lease_seconds: int,
     ) -> SandboxAdmission: ...
+
+    def mark_execute_submitted(
+        self,
+        admission: SandboxAdmission,
+        *,
+        tenant_id: str,
+    ) -> None: ...
 
     def finish(
         self,
@@ -157,7 +183,8 @@ class PostgresSandboxAuditStore:
                     "tool_registry_version,image_ref,authorization_digest,"
                     "network_allowlist::text,credential_ref_hashes::text,limits::text,"
                     "evidence_ref,request_digest,status,terminal_result::text,"
-                    "lease_owner::text,lease_expires_at FROM app.admit_sandbox_execution("
+                    "lease_owner::text,lease_expires_at,attempt_generation,execute_submitted "
+                    "FROM app.admit_sandbox_execution_v2("
                     "%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s::jsonb,%s,%s,%s,%s)",
                     (*values, lease_owner, lease_seconds),
                 ).fetchone()
@@ -196,22 +223,60 @@ class PostgresSandboxAuditStore:
                     str(row[13]), request.request_id, evidence_ref
                 )
                 return SandboxAdmission(
-                    execution_id,
-                    evidence_ref,
-                    None,
-                    False,
-                    result,
-                    request_digest,
+                    execution_id=execution_id,
+                    evidence_ref=evidence_ref,
+                    lease_owner=None,
+                    recovery_required=False,
+                    replay_result=result,
+                    request_digest=request_digest,
+                    attempt_generation=int(row[16]),
+                    lease_expires_at=row[15],
+                    execute_submitted=bool(row[17]),
                 )
             if not row[1] or row[14] != lease_owner:
-                raise SandboxContractError("sandbox_execution_in_progress")
+                raise SandboxRetryableError(
+                    "sandbox_execution_in_progress",
+                    retry_after=row[15],
+                )
         return SandboxAdmission(
             execution_id=execution_id,
             evidence_ref=evidence_ref,
             lease_owner=lease_owner,
             recovery_required=True,
             request_digest=request_digest,
+            attempt_generation=int(row[16]),
+            lease_expires_at=row[15],
+            execute_submitted=bool(row[17]),
         )
+
+    def mark_execute_submitted(
+        self,
+        admission: SandboxAdmission,
+        *,
+        tenant_id: str,
+    ) -> None:
+        if admission.lease_owner is None:
+            raise SandboxContractError("sandbox_execute_owner_invalid")
+        scope = GucTenantScope(
+            tenant_id, admission.lease_owner, "platform_service_account"
+        )
+        with self.connect() as conn, conn.transaction():
+            scope.apply(conn)
+            row = conn.execute(
+                "SELECT app.mark_sandbox_execute_submitted_v2(%s,%s,%s,%s,%s)",
+                (
+                    tenant_id,
+                    admission.execution_id,
+                    admission.request_digest,
+                    admission.lease_owner,
+                    admission.attempt_generation,
+                ),
+            ).fetchone()
+            if row is None or not row[0]:
+                raise SandboxRetryableError(
+                    "sandbox_execute_submission_not_recorded",
+                    retry_after=admission.lease_expires_at,
+                )
 
     def finish(
         self,
@@ -272,25 +337,27 @@ class PostgresSandboxAuditStore:
         with self.connect() as conn, conn.transaction():
             scope.apply(conn)
             teardown = conn.execute(
-                "SELECT app.record_sandbox_teardown(%s,%s,%s,%s,%s)",
+                "SELECT app.record_sandbox_teardown_v2(%s,%s,%s,%s,%s,%s)",
                 (
                     tenant_id,
                     execution_id,
                     admission.request_digest,
                     admission.lease_owner,
+                    admission.attempt_generation,
                     remote_teardown_ref,
                 ),
             ).fetchone()
             if teardown is None or not teardown[0]:
                 raise SandboxContractError("sandbox teardown audit is missing or conflicting")
             row = conn.execute(
-                "SELECT app.finalize_sandbox_execution("
-                "%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb)::text",
+                "SELECT app.finalize_sandbox_execution_v2("
+                "%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb)::text",
                 (
                     tenant_id,
                     execution_id,
                     admission.request_digest,
                     admission.lease_owner,
+                    admission.attempt_generation,
                     status,
                     workspace_digest,
                     refs_json,
@@ -302,12 +369,14 @@ class PostgresSandboxAuditStore:
                 existing = conn.execute(
                     "SELECT status,workspace_digest,output_refs::text,error_code,"
                     "teardown_attempted,teardown_succeeded,remote_teardown_ref,"
-                    "terminal_result::text FROM app.recover_sandbox_execution(%s,%s,%s,%s)",
+                    "terminal_result::text FROM app.recover_sandbox_execution_v2("
+                    "%s,%s,%s,%s,%s)",
                     (
                         tenant_id,
                         execution_id,
                         admission.request_digest,
                         admission.lease_owner,
+                        admission.attempt_generation,
                     ),
                 ).fetchone()
                 expected = (
@@ -517,15 +586,70 @@ class RemoteSandboxAdapter:
         exit_code: int | None = None
         error_code: str | None = None
         timed_out = False
-        headers = self._headers(identity.tenant_id)
-        recovery = self._recover(request, headers)
+        deferred_error: SandboxRetryableError | None = None
+        execute_submitted = admission.execute_submitted
+        retry_after = admission.lease_expires_at or (
+            datetime.now(UTC) + timedelta(seconds=lease_seconds)
+        )
+        try:
+            headers = self._headers(identity.tenant_id)
+        except Exception as exc:
+            error_code = (
+                str(exc)
+                if isinstance(exc, SandboxContractError)
+                else "sandbox_control_credential_unavailable"
+            )
+            teardown_attempted = True
+            teardown_succeeded = True
+            remote_teardown_ref = _absence_teardown_ref(request, "local-preflight")
+            result = SandboxResult(
+                request_id=request.request_id,
+                success=False,
+                exit_code=None,
+                stdout_ref=None,
+                stderr_ref=None,
+                artifact_refs=(),
+                teardown_ref=admission.evidence_ref,
+                error_code=error_code,
+            )
+            return self.audit_store.finish(
+                admission,
+                tenant_id=identity.tenant_id,
+                status="failed",
+                workspace_digest=None,
+                result=result,
+                teardown_attempted=teardown_attempted,
+                teardown_succeeded=teardown_succeeded,
+                remote_teardown_ref=remote_teardown_ref,
+            )
+        try:
+            recovery = self._recover(request, headers)
+        except SandboxRetryableError as exc:
+            raise SandboxRetryableError(
+                str(exc),
+                retry_after=retry_after,
+            ) from exc
         if recovery.phase == "executing":
-            raise SandboxContractError("sandbox_recovery_in_progress")
+            if not execute_submitted:
+                self.audit_store.mark_execute_submitted(
+                    admission,
+                    tenant_id=identity.tenant_id,
+                )
+            raise SandboxRetryableError(
+                "sandbox_recovery_in_progress",
+                retry_after=retry_after,
+            )
         workspace_id = recovery.workspace_id
         if workspace_id is not None:
             workspace_digest = _digest(workspace_id)
             create_attempted = True
         if recovery.phase in {"executed", "torn_down"}:
+            if not execute_submitted:
+                self.audit_store.mark_execute_submitted(
+                    admission,
+                    tenant_id=identity.tenant_id,
+                )
+                execute_submitted = True
             exit_code = recovery.exit_code
             stdout_ref = recovery.stdout_ref
             stderr_ref = recovery.stderr_ref
@@ -536,47 +660,152 @@ class RemoteSandboxAdapter:
             teardown_attempted = True
             teardown_succeeded = True
         try:
-            if recovery.phase == "not_found":
+            if recovery.phase == "not_found" and not execute_submitted:
                 create_attempted = True
-                created = self._post(
-                    "/v1/workspaces",
-                    self._create_payload(request, policy),
-                    headers,
-                    timeout_ms=min(request.limits.timeout_ms, 30_000),
-                )
-                workspace_id = self._workspace(created, request)
-                workspace_digest = _digest(workspace_id)
-            if recovery.phase in {"not_found", "created"}:
+                try:
+                    created = self._post(
+                        "/v1/workspaces",
+                        self._create_payload(request, policy),
+                        headers,
+                        timeout_ms=min(request.limits.timeout_ms, 30_000),
+                    )
+                    workspace_id = self._workspace(created, request)
+                    workspace_digest = _digest(workspace_id)
+                    recovery = _RemoteRecovery("created", workspace_id=workspace_id)
+                except (TimeoutError, httpx.TransportError):
+                    try:
+                        recovery = self._recover(request, headers)
+                    except SandboxRetryableError:
+                        deferred_error = SandboxRetryableError(
+                            "sandbox_create_reconciliation_pending",
+                            retry_after=retry_after,
+                        )
+                    else:
+                        workspace_id = recovery.workspace_id
+                        workspace_digest = (
+                            _digest(workspace_id) if workspace_id is not None else None
+                        )
+                        if recovery.phase == "not_found":
+                            error_code = "sandbox_pre_execution_transient"
+                            teardown_attempted = True
+                            teardown_succeeded = True
+                            remote_teardown_ref = _absence_teardown_ref(
+                                request, "remote-ledger-not-found"
+                            )
+                        elif recovery.phase == "executing":
+                            if not execute_submitted:
+                                self.audit_store.mark_execute_submitted(
+                                    admission,
+                                    tenant_id=identity.tenant_id,
+                                )
+                                execute_submitted = True
+                            deferred_error = SandboxRetryableError(
+                                "sandbox_recovery_in_progress",
+                                retry_after=retry_after,
+                            )
+                        elif recovery.phase in {"executed", "torn_down"}:
+                            if not execute_submitted:
+                                self.audit_store.mark_execute_submitted(
+                                    admission,
+                                    tenant_id=identity.tenant_id,
+                                )
+                                execute_submitted = True
+                            exit_code = recovery.exit_code
+                            stdout_ref = recovery.stdout_ref
+                            stderr_ref = recovery.stderr_ref
+                            output_refs = recovery.artifact_refs
+                            error_code = (
+                                None if exit_code == 0 else "sandbox_process_failed"
+                            )
+                            if recovery.phase == "torn_down":
+                                remote_teardown_ref = recovery.teardown_ref
+                                teardown_attempted = True
+                                teardown_succeeded = True
+            if (
+                recovery.phase in {"not_found", "created"}
+                and error_code is None
+                and deferred_error is None
+                and execute_submitted
+            ):
+                error_code = "sandbox_execute_outcome_unknown"
+                create_attempted = True
+            if (
+                recovery.phase in {"not_found", "created"}
+                and error_code is None
+                and deferred_error is None
+                and not execute_submitted
+            ):
                 if workspace_id is None:
                     raise SandboxContractError("sandbox_recovery_workspace_missing")
-                executed = self._post(
-                    f"/v1/workspaces/{workspace_id}/execute",
-                    {
-                        "api_version": self.api_version,
-                        "tenant_id": identity.tenant_id,
-                        "run_id": identity.run_id,
-                        "request_id": request.request_id,
-                        "request_digest": _request_digest(request),
-                        "argv": list(request.argv),
-                        "shell": False,
-                        "max_output_bytes": request.limits.max_output_bytes,
-                        "max_artifact_bytes": request.limits.max_artifact_bytes,
-                    },
-                    headers,
-                    timeout_ms=request.limits.timeout_ms,
+                self.audit_store.mark_execute_submitted(
+                    admission,
+                    tenant_id=identity.tenant_id,
                 )
-                exit_code, stdout_ref, stderr_ref, output_refs = self._execution(
-                    executed, request, workspace_id
-                )
-                error_code = None if exit_code == 0 else "sandbox_process_failed"
-        except (TimeoutError, httpx.TimeoutException):
-            timed_out = True
-            error_code = "sandbox_timeout"
+                execute_submitted = True
+                try:
+                    executed = self._post(
+                        f"/v1/workspaces/{workspace_id}/execute",
+                        {
+                            "api_version": self.api_version,
+                            "tenant_id": identity.tenant_id,
+                            "run_id": identity.run_id,
+                            "request_id": request.request_id,
+                            "request_digest": _request_digest(request),
+                            "argv": list(request.argv),
+                            "shell": False,
+                            "max_output_bytes": request.limits.max_output_bytes,
+                            "max_artifact_bytes": request.limits.max_artifact_bytes,
+                        },
+                        headers,
+                        timeout_ms=request.limits.timeout_ms,
+                    )
+                    exit_code, stdout_ref, stderr_ref, output_refs = self._execution(
+                        executed, request, workspace_id
+                    )
+                    error_code = None if exit_code == 0 else "sandbox_process_failed"
+                except (TimeoutError, httpx.TransportError):
+                    try:
+                        reconciled = self._recover(request, headers)
+                    except SandboxRetryableError:
+                        error_code = "sandbox_execute_outcome_unknown"
+                    else:
+                        if reconciled.phase == "executing":
+                            deferred_error = SandboxRetryableError(
+                                "sandbox_recovery_in_progress",
+                                retry_after=retry_after,
+                            )
+                        elif reconciled.phase in {"executed", "torn_down"}:
+                            workspace_id = reconciled.workspace_id
+                            workspace_digest = (
+                                _digest(workspace_id) if workspace_id is not None else None
+                            )
+                            exit_code = reconciled.exit_code
+                            stdout_ref = reconciled.stdout_ref
+                            stderr_ref = reconciled.stderr_ref
+                            output_refs = reconciled.artifact_refs
+                            error_code = (
+                                None if exit_code == 0 else "sandbox_process_failed"
+                            )
+                            if reconciled.phase == "torn_down":
+                                remote_teardown_ref = reconciled.teardown_ref
+                                teardown_attempted = True
+                                teardown_succeeded = True
+                        else:
+                            error_code = "sandbox_execute_outcome_unknown"
+        except SandboxRetryableError as exc:
+            deferred_error = SandboxRetryableError(
+                str(exc),
+                retry_after=exc.retry_after or retry_after,
+                consume_attempt=exc.consume_attempt,
+            )
         except Exception as exc:
             error_code = (
                 str(exc) if isinstance(exc, SandboxContractError) else "sandbox_remote_error"
             )
         finally:
+            if deferred_error is not None:
+                raise deferred_error
+            teardown_failure: Exception | None = None
             if create_attempted and not teardown_succeeded:
                 teardown_attempted = True
                 try:
@@ -607,12 +836,27 @@ class RemoteSandboxAdapter:
                         teardown_payload, request, workspace_id
                     )
                     teardown_succeeded = True
-                except Exception:
+                except Exception as exc:
+                    teardown_failure = exc
                     teardown_succeeded = False
                     if error_code is None:
-                        error_code = "sandbox_teardown_failed"
+                        error_code = (
+                            str(exc)
+                            if isinstance(exc, SandboxContractError)
+                            else "sandbox_teardown_failed"
+                        )
             if create_attempted and not teardown_succeeded:
-                raise SandboxContractError("sandbox_teardown_incomplete")
+                if isinstance(teardown_failure, SandboxContractError):
+                    raise teardown_failure
+                if isinstance(
+                    teardown_failure,
+                    (TimeoutError, httpx.TransportError),
+                ):
+                    raise SandboxRetryableError(
+                        "sandbox_teardown_incomplete",
+                        retry_after=retry_after,
+                    ) from teardown_failure
+                raise SandboxContractError("sandbox_teardown_incomplete") from teardown_failure
             terminal_status = (
                 "timed_out" if timed_out else "succeeded" if error_code is None else "failed"
             )
@@ -664,6 +908,11 @@ class RemoteSandboxAdapter:
             ref.data_classification_policy_ref,
             ref.redaction_policy_ref,
             ref.trace_policy_ref,
+            ref.delegation_policy_ref,
+            ref.delegation_policy_version,
+            ref.delegation_policy_hash,
+            ref.compiled_authorization_digest,
+            ref.revocation_epoch,
         )
         current = (
             policy.snapshot_hash,
@@ -676,6 +925,11 @@ class RemoteSandboxAdapter:
             policy.data_classification_policy_ref,
             policy.redaction_policy_ref,
             policy.trace_policy_ref,
+            policy.delegation_policy_ref,
+            policy.delegation_policy_version,
+            policy.delegation_policy_hash,
+            policy.compiled_authorization_digest,
+            policy.revocation_epoch,
         )
         if frozen != current:
             raise SandboxContractError("sandbox_policy_snapshot_mismatch")
@@ -773,8 +1027,10 @@ class RemoteSandboxAdapter:
                 },
                 timeout_seconds=min(request.limits.timeout_ms / 1_000, 10),
             )
+        except SandboxContractError:
+            raise
         except Exception as exc:
-            raise SandboxContractError("sandbox_recovery_status_unavailable") from exc
+            raise SandboxRetryableError("sandbox_recovery_status_unavailable") from exc
         if not isinstance(payload, Mapping):
             raise SandboxContractError("sandbox_recovery_status_invalid")
         expected = {
@@ -1109,6 +1365,15 @@ def _canonical_json(value: Any) -> bytes:
 
 def _request_digest(request: SandboxRequest) -> str:
     return f"sha256:{hashlib.sha256(_canonical_json(asdict(request))).hexdigest()}"
+
+
+def _absence_teardown_ref(request: SandboxRequest, reason: str) -> str:
+    """Reference a verified no-workspace/no-remote-effect cleanup condition."""
+
+    digest = hashlib.sha256(
+        f"{_request_digest(request)}:{reason}".encode()
+    ).hexdigest()[:48]
+    return f"teardown:sandbox:absence-{digest}"
 
 
 def _sandbox_result_json(result: SandboxResult) -> str:

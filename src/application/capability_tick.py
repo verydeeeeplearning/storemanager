@@ -52,23 +52,16 @@ from src.domain.interfaces.ports import (
 )
 from src.domain.services.agent_decision import parse_agent_decision
 from src.domain.services.budget import evaluate_budget, model_usage_to_budget_usage
+from src.domain.services.capability_catalog import require_agent_run_capability
 from src.domain.services.soft_memory import (
     MAX_MEMORY_PROPOSALS_PER_TURN,
     SOFT_MEMORY_PROPOSAL_TOOL,
     MemoryProposalCandidate,
     parse_memory_proposal_candidate,
 )
+from src.domain.value_objects.model import ModelDataClass
 
-_Purpose = Literal[
-    "manual_check",
-    "grant_match",
-    "grant_draft",
-    "schedule_explain",
-    "support_reply",
-    "eval",
-    "okf_ingest",
-]
-_DataClass = Literal["public", "internal", "confidential", "restricted"]
+_DataClass = ModelDataClass
 _ToolCategory = Literal[
     "context",
     "driver",
@@ -84,25 +77,6 @@ _DATA_CLASSES: frozenset[str] = frozenset(get_args(_DataClass))
 _DATA_CLASS_RANK = {"public": 0, "internal": 1, "confidential": 2, "restricted": 3}
 # 민감 등급 — provider egress 전 redact/block 대상(gateway._decide). transfer 미허용 기본.
 _SENSITIVE_CLASSES: frozenset[str] = frozenset({"confidential", "restricted"})
-
-# capability → 모델 호출 purpose. 미매핑은 보수적 기본(manual_check).
-_CAPABILITY_PURPOSE: dict[str, _Purpose] = {
-    "mon03": "grant_match",
-    "exe01": "manual_check",
-    "peo01": "schedule_explain",
-    "peo02": "schedule_explain",
-    "lab01": "support_reply",
-}
-
-# capability → 데이터 분류. 직원/근태/노무 PII는 confidential. **미매핑은 보수적 confidential**
-# (transfer 미허용 → gateway가 redact/block) — 일률 'internal'로 분류 게이트를 무력화하지 않는다.
-_CAPABILITY_DATA_CLASS: dict[str, _DataClass] = {
-    "mon03": "internal",
-    "exe01": "internal",
-    "peo01": "confidential",
-    "peo02": "confidential",
-    "lab01": "confidential",
-}
 
 @dataclass(frozen=True)
 class DecideResult:
@@ -148,7 +122,11 @@ class CapabilityTickService:
         driver가 capability 레지스트리(F-D-4)로 sensor를 선택해 주입한다. 미주입이면 생성 시
         주입된 기본 sensor를 쓴다(Phase 5/6 하위호환).
         """
-        return (sensor or self.sensor).observe(ctx.identity, scope)
+        selected = sensor or self.sensor
+        observe_context = getattr(selected, "observe_context", None)
+        if callable(observe_context):
+            return observe_context(ctx, scope)
+        return selected.observe(ctx.identity, scope)
 
     def decide(self, ctx: RunContext, observation: Observation) -> DecideResult:
         """PrivacyDecision 포함 모델콜 + budget 강제 + 정책 게이트로 결정을 합성한다."""
@@ -227,16 +205,60 @@ class CapabilityTickService:
                     termination_reason=TerminationReason.MODEL_BLOCKED,
                     blocked=True,
                 )
+            tool_call = self._tool_intent(ctx, typed)
+            prepared = self.tool_policy.prepare(tool_call, ctx.policy)
+            tool_call = prepared.call
+            decision = prepared.decision
+            if decision.kind != "EXECUTE_SYNC":
+                return DecideResult(
+                    model_result=result,
+                    termination_reason=TerminationReason.POLICY_DENIED,
+                    blocked=True,
+                )
             try:
                 candidate = parse_memory_proposal_candidate(
-                    typed.arguments, typed.evidence_refs
+                    tool_call.arguments, typed.evidence_refs
                 )
             except InvalidValue:
+                self.tool_policy.record_result(
+                    tool_call,
+                    decision,
+                    ToolResult(
+                        tool_call_id=tool_call.tool_call_id,
+                        success=False,
+                        error="invalid_memory_candidate",
+                    ),
+                )
                 return DecideResult(
                     model_result=result,
                     termination_reason=TerminationReason.MODEL_BLOCKED,
                     blocked=True,
                 )
+            candidate_digest = hashlib.sha256(
+                json.dumps(
+                    {
+                        "kind": candidate.kind,
+                        "key": candidate.key,
+                        "value": candidate.value,
+                        "confidence": candidate.confidence,
+                        "ttl_days": candidate.ttl_days,
+                        "evidence_refs": candidate.evidence_refs,
+                    },
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ).hexdigest()
+            self.tool_policy.record_result(
+                tool_call,
+                decision,
+                ToolResult(
+                    tool_call_id=tool_call.tool_call_id,
+                    success=True,
+                    payload_ref=f"ref:memory-candidate/{candidate_digest}",
+                ),
+            )
             return DecideResult(
                 model_result=result,
                 termination_reason=TerminationReason.COMPLETED,
@@ -289,6 +311,7 @@ class CapabilityTickService:
         *,
         executor: SideEffectExecutor | None = None,
         approved: bool = False,
+        async_result_pending: bool = False,
     ) -> ActResult:
         """게이트 결정에 따라 side-effect를 분기 실행한다(interrupt 전 부작용 0).
 
@@ -329,10 +352,12 @@ class CapabilityTickService:
                     ),
                 )
             raise
-        if decision.kind in _INTERRUPT_KINDS:
-            # Approval-linked outbox insertion is not the external effect.  The leased
-            # worker verifies the stored authorization and owns the sole final result
-            # audit after the provider/sandbox effect actually completes.
+        if decision.kind in _INTERRUPT_KINDS or async_result_pending:
+            # Outbox insertion is not the external effect, including an R2 notify
+            # whose policy decision is EXECUTE_SYNC but whose concrete executor is an
+            # asynchronous provider.  The leased worker verifies the stored
+            # authorization and owns the sole final result audit after the provider or
+            # sandbox effect actually completes.
             return ActResult(side_effect=side_effect, queued=True)
         if call is not None:
             self.tool_policy.record_result(
@@ -362,8 +387,9 @@ class CapabilityTickService:
         민감 등급은 gateway가 redact/block(`_decide`). PrivacyDecision은 gateway BLOCK(privacy
         부재)을 피하되, 실제 egress 허용 여부는 등급으로 결정한다.
         """
-        purpose = _CAPABILITY_PURPOSE.get(ctx.capability, "manual_check")
-        data_class = self._data_class(ctx, observation)
+        definition = require_agent_run_capability(ctx.capability)
+        purpose = definition.purpose
+        data_class = self._data_class(definition.default_data_class, observation)
         transfer_ok = data_class not in _SENSITIVE_CLASSES
         logical_call_id = ctx.model_call_id or ctx.identity.event_id
         call_digest = hashlib.sha256(logical_call_id.encode("utf-8")).hexdigest()[:16]
@@ -416,7 +442,7 @@ class CapabilityTickService:
             model_policy_version=ctx.policy.model_policy_version,
             prompt_ref=f"{ctx.identity.prompt_version}:{observation.summary_ref}",
             raw_payload=provider_payload,
-            output_schema_ref="agent-decision.v1",
+            output_schema_ref="agent-decision.v2",
             context_projection=projection,
             privacy_decision=privacy,
             lease_owner=ctx.lease_owner,
@@ -424,9 +450,8 @@ class CapabilityTickService:
         )
 
     @staticmethod
-    def _data_class(ctx: RunContext, observation: Observation) -> _DataClass:
-        """sensor 신호(있으면) → capability 분류 → 보수적 confidential 순으로 등급을 정한다."""
-        base = _CAPABILITY_DATA_CLASS.get(ctx.capability, "confidential")
+    def _data_class(base: _DataClass, observation: Observation) -> _DataClass:
+        """Sensor may only raise the catalog-owned default classification."""
         hint = observation.signals.get("data_class")
         if hint in _DATA_CLASSES and _DATA_CLASS_RANK[hint] >= _DATA_CLASS_RANK[base]:
             return cast(_DataClass, hint)
@@ -448,6 +473,7 @@ class CapabilityTickService:
                     "arguments": value.arguments,
                     "evidence_refs": list(value.evidence_refs),
                     "reason": value.reason,
+                    "uncertainty": value.uncertainty,
                 }
             )
         except (AttributeError, InvalidValue, TypeError):

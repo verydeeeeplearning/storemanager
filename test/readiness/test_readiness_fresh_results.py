@@ -11,6 +11,7 @@ from scripts.check_readiness_manifest import (
     check_readiness_manifest,
     fresh_results_from_junit,
     lab01_approval_results,
+    only_external_approvals_pending,
     review_target_sha256,
 )
 from src.infrastructure.persistence.lab01_rules import lab01_approval_signing_payload
@@ -82,6 +83,20 @@ def test_check_readiness_manifest_requires_fresh_passing_result(tmp_path: Path):
     assert result["ready"] is False
     assert result["failures"] == ("trace_redaction",)
     assert result["missing"] == (TRACE_REDACTION_ID,)
+
+
+def test_technical_ci_defers_only_exact_external_lab_approvals():
+    pending = {
+        "ready": False,
+        "failures": ("lab01_calc_accuracy", "lab01_eligibility_exposure"),
+        "missing": (),
+    }
+
+    assert only_external_approvals_pending(pending)
+    assert not only_external_approvals_pending(
+        pending | {"failures": (*pending["failures"], "trace_redaction")}
+    )
+    assert not only_external_approvals_pending(pending | {"missing": (TRACE_REDACTION_ID,)})
 
 
 def test_lab01_approval_is_bound_to_exact_review_target(tmp_path: Path):

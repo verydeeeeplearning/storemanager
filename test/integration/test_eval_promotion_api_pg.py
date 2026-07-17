@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -59,6 +60,7 @@ def _test_artifact_resolver() -> RuntimeArtifactResolver:
                 "artifact_ref": artifact_ref,
                 "capability": "mon03",
                 "graph_version": bundle["graphVersion"],
+                "executable_digest": bundle["executableDigest"],
                 "prompt_version": bundle["promptVersion"],
                 "agent_version": bundle["agentVersion"],
                 "model_name": (
@@ -74,7 +76,7 @@ def _test_artifact_resolver() -> RuntimeArtifactResolver:
     return RuntimeArtifactResolver(
         parse_runtime_artifact_manifest(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "deployment_id": "test-eval-deployment",
                 "artifacts": artifacts,
             }
@@ -156,6 +158,7 @@ def _bundle(prefix: str) -> dict[str, str]:
     del prefix
     return {
         "graphVersion": "g1",
+        "executableDigest": "sha256:" + ("1" * 64),
         "promptVersion": "p1",
         "agentVersion": "a1",
         "toolRegistryVersion": "tr1",
@@ -176,23 +179,78 @@ def _model_payload(version: str, status: str, prefix: str) -> dict[str, object]:
     }
 
 
-def _dataset_payload() -> dict[str, object]:
+_DATASET_SNAPSHOT = b"redacted-curated-eval-snapshot"
+
+
+def _attestation_payload(
+    *, idempotency_key: str = "attestation:holdout-2026-07"
+) -> dict[str, object]:
     return {
         "capability": "mon03",
-        "tag": "holdout-2026-07",
-        "asOf": "2026-07-13T00:00:00Z",
-        "snapshotBase64": base64.b64encode(b"redacted-curated-eval-snapshot").decode(),
+        "snapshotSha256": hashlib.sha256(_DATASET_SNAPSHOT).hexdigest(),
+        "evidenceRef": "review-evidence:holdout-2026-07",
+        "evidenceDigest": "e" * 64,
+        "idempotencyKey": idempotency_key,
         "candidates": [
             {
                 "traceId": "trace:holdout-1",
                 "inputsRef": "object://eval/inputs-1",
                 "expectedRef": "object://eval/expected-1",
-                "smeApproved": True,
-                "redactionApplied": True,
-                "assertionEvalPassed": True,
             }
         ],
     }
+
+
+def _create_attestation(client, *, token: str = "reviewer-a") -> dict[str, object]:
+    response = client.post(
+        "/v1/evals/attestations",
+        headers=_auth(token),
+        json=_attestation_payload(),
+    )
+    assert response.status_code == 201
+    return response.json()["item"]
+
+
+def _dataset_payload(attestation_ref: str) -> dict[str, object]:
+    return {
+        "capability": "mon03",
+        "tag": "holdout-2026-07",
+        "asOf": "2026-07-13T00:00:00Z",
+        "snapshotBase64": base64.b64encode(_DATASET_SNAPSHOT).decode(),
+        "attestationRef": attestation_ref,
+    }
+
+
+def _create_dataset(client, *, token: str = "owner-a"):
+    attestation = _create_attestation(client)
+    return client.post(
+        "/v1/evals/datasets",
+        headers=_auth(token),
+        json=_dataset_payload(str(attestation["id"])),
+    )
+
+
+def _create_feedback_run(app_conn_factory):
+    run_id = str(uuid4())
+    identity = make_identity(
+        tenant_id=DB_TENANT_A,
+        store_id=DB_STORE_A,
+        actor_id=_OWNER_A,
+        actor_role="owner",
+        run_id=run_id,
+        trace_id=f"trace:{run_id}",
+        thread_id=f"thread:{run_id}",
+        session_id=f"session:{run_id}",
+        event_id=f"event:{run_id}",
+        idempotency_key=f"run:{run_id}",
+    )
+    PostgresRunStateStore(app_conn_factory).create(
+        identity,
+        make_policy(tenant_id=DB_TENANT_A),
+        GucTenantScope(DB_TENANT_A),
+        capability="mon03",
+    )
+    return identity
 
 
 def _metrics() -> dict[str, object]:
@@ -255,6 +313,11 @@ def _promotion_context(bundle: dict[str, str]) -> dict[str, object]:
             "dataClassificationPolicyRef": "matrix:internal",
             "redactionPolicyRef": "policy:redaction-v1",
             "tracePolicyRef": "policy:trace-v1",
+            "delegationPolicyRef": "delegation-policy:test-default",
+            "delegationPolicyVersion": 1,
+            "delegationPolicyHash": "d" * 64,
+            "compiledAuthorizationDigest": "sha256:" + ("e" * 64),
+            "revocationEpoch": 0,
         },
     }
 
@@ -381,7 +444,7 @@ def _create_eligible_proposal(client: TestClient, pg_admin) -> tuple[str, str]:
         ).status_code
         == 201
     )
-    dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
+    dataset = _create_dataset(client)
     assert dataset.status_code == 201
     eval_run_id = str(uuid4())
     evidence_ref = f"eval-evidence:{eval_run_id}"
@@ -521,13 +584,17 @@ def _seed_experiment_eval_pair(
                 "model_name,estimator_version,cap_input_tokens,cap_output_tokens,cap_cost_krw,"
                 "reserved_input_tokens,reserved_output_tokens,reserved_cost_krw,"
                 "actual_input_tokens,actual_output_tokens,actual_cost_krw,actual_model_name,"
-                "actual_latency_ms,status,settled_at) VALUES "
+                "actual_latency_ms,status,settled_at,reported_input_tokens,"
+                "reported_output_tokens,reported_cost_krw,usage_provenance,"
+                "usage_estimator_version) VALUES "
                 "(%s,%s,%s,'snapshot:test','budget:v1','model:test','estimator:v1',100,100,"
-                "100,10,10,20,10,10,%s,'model:test',5,'settled',now())",
+                "100,10,10,20,10,10,%s,'model:test',5,'settled',now(),10,10,%s,"
+                "'measured','provider-reported')",
                 (
                     DB_TENANT_A,
                     source_run_id,
                     f"request:{role}:{index}",
+                    10 if role == "baseline" else 11,
                     10 if role == "baseline" else 11,
                 ),
             )
@@ -619,7 +686,7 @@ def test_inner_agent_rollout_requires_frozen_same_holdout_experiment_evidence(
             ).status_code
             == 201
         )
-    dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
+    dataset = _create_dataset(client)
     assert dataset.status_code == 201
     dataset_id = dataset.json()["item"]["id"]
     case_ids = _seed_experiment_cases(pg_admin, dataset_id=dataset_id)
@@ -863,7 +930,7 @@ def test_experiment_cannot_evaluate_before_frozen_observation_window_closes(clie
             ).status_code
             == 201
         )
-    dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
+    dataset = _create_dataset(client)
     dataset_id = dataset.json()["item"]["id"]
     case_ids = _seed_experiment_cases(pg_admin, dataset_id=dataset_id)
     observed_now = datetime.now(UTC)
@@ -955,9 +1022,7 @@ def test_golden_eval_request_is_server_owned_idempotent_and_tenant_scoped(
         ).status_code
         == 201
     )
-    dataset = client.post(
-        "/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload()
-    )
+    dataset = _create_dataset(client)
     assert dataset.status_code == 201
     dataset_id = dataset.json()["item"]["id"]
     case_payload = {
@@ -1127,9 +1192,7 @@ def test_golden_curation_supports_live_canary_and_global_admin_store_scope(
         "UPDATE tenant_memberships SET store_id=NULL WHERE tenant_id=%s AND user_id=%s",
         (DB_TENANT_A, _OWNER_A),
     )
-    dataset = client.post(
-        "/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload()
-    )
+    dataset = _create_dataset(client)
     assert dataset.status_code == 201
     dataset_id = dataset.json()["item"]["id"]
     payload = {
@@ -1316,6 +1379,7 @@ def test_system_reconciler_consumes_fixed_stage_window_and_closes_full_rollout(
     baseline = RuntimeVariant(
         variant_ref="known-good-v1",
         graph_version="known-graph",
+        executable_digest="sha256:" + ("1" * 64),
         prompt_version="known-prompt",
         agent_version="known-agent",
         model_name="model:test",
@@ -1328,6 +1392,7 @@ def test_system_reconciler_consumes_fixed_stage_window_and_closes_full_rollout(
     candidate = RuntimeVariant(
         variant_ref="candidate-v1",
         graph_version="candidate-graph",
+        executable_digest="sha256:" + ("1" * 64),
         prompt_version="candidate-prompt",
         agent_version="candidate-agent",
         model_name="model:test",
@@ -1523,25 +1588,247 @@ def test_system_reconciler_consumes_fixed_stage_window_and_closes_full_rollout(
     )
 
 
-def test_eval_dataset_gate_lifecycle_and_tenant_rls(client, app_conn_factory):
-    rejected = _dataset_payload()
-    rejected["candidates"] = [
-        {**rejected["candidates"][0], "redactionApplied": False}  # type: ignore[index]
-    ]
+def test_eval_attestation_is_authenticated_append_only_and_idempotent(
+    client, app_conn_factory, pg_admin
+):
+    created = client.post(
+        "/v1/evals/attestations",
+        headers=_auth("reviewer-a"),
+        json=_attestation_payload(),
+    )
+    assert created.status_code == 201
+    item = created.json()["item"]
+    assert created.json()["status"] == "created"
+    assert item["reviewer_id"] == _REVIEWER_A
+    assert item["reviewer_role"] == "owner"
+    assert item["reviewed_at"]
+    assert item["evidence_ref"] == "review-evidence:holdout-2026-07"
+    assert item["evidence_digest"] == "e" * 64
+
+    replay = client.post(
+        "/v1/evals/attestations",
+        headers=_auth("reviewer-a"),
+        json=_attestation_payload(),
+    )
+    assert replay.status_code == 201
+    assert replay.json()["status"] == "replayed"
+    assert replay.json()["item"]["id"] == item["id"]
+    conflict = _attestation_payload()
+    conflict["evidenceDigest"] = "f" * 64
     assert (
-        client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=rejected).status_code
+        client.post(
+            "/v1/evals/attestations",
+            headers=_auth("reviewer-a"),
+            json=conflict,
+        ).status_code
+        == 409
+    )
+    ref_conflict = _attestation_payload()
+    ref_conflict["evidenceRef"] = "review-evidence:substituted"
+    assert (
+        client.post(
+            "/v1/evals/attestations",
+            headers=_auth("reviewer-a"),
+            json=ref_conflict,
+        ).status_code
+        == 409
+    )
+    forged = {**_attestation_payload(), "reviewerId": _OWNER_A}
+    assert (
+        client.post(
+            "/v1/evals/attestations",
+            headers=_auth("reviewer-a"),
+            json=forged,
+        ).status_code
+        == 422
+    )
+    invalid_ref = _attestation_payload(idempotency_key="attestation:invalid-ref")
+    invalid_ref["evidenceRef"] = "inline evidence"
+    assert (
+        client.post(
+            "/v1/evals/attestations",
+            headers=_auth("reviewer-a"),
+            json=invalid_ref,
+        ).status_code
         == 422
     )
     assert (
         client.post(
-            "/v1/evals/datasets", headers=_auth("staff-a"), json=_dataset_payload()
+            "/v1/evals/attestations",
+            headers=_auth("staff-a"),
+            json=_attestation_payload(idempotency_key="attestation:staff"),
+        ).status_code
+        == 403
+    )
+    tenant_b = client.post(
+        "/v1/evals/attestations",
+        headers=_auth("owner-b"),
+        json=_attestation_payload(),
+    )
+    assert tenant_b.status_code == 201
+    assert tenant_b.json()["item"]["id"] != item["id"]
+    assert tenant_b.json()["item"]["reviewer_id"] == _OWNER_B
+
+    with app_conn_factory() as conn, conn.transaction():
+        GucTenantScope(DB_TENANT_B).apply(conn)
+        rows = conn.execute(
+            "SELECT id::text FROM eval_candidate_attestations"
+        ).fetchall()
+        assert rows == [(tenant_b.json()["item"]["id"],)]
+    with pytest.raises(InsufficientPrivilege, match="append-only"):
+        pg_admin.execute(
+            "UPDATE eval_candidate_attestations SET evidence_digest=%s WHERE id=%s",
+            ("a" * 64, item["id"]),
+        )
+    with pytest.raises(InsufficientPrivilege, match="append-only"):
+        pg_admin.execute("DELETE FROM eval_candidate_attestations WHERE id=%s", (item["id"],))
+
+
+def test_runtime_feedback_is_store_bound_append_only_and_idempotent(
+    client, app_conn_factory, pg_admin
+):
+    identity = _create_feedback_run(app_conn_factory)
+    payload = {
+        "storeId": DB_STORE_A,
+        "sourceRunId": identity.run_id,
+        "traceId": identity.trace_id,
+        "kind": "corrected",
+        "feedbackSource": "explicit",
+        "feedbackKey": "user_correction",
+        "evidenceRef": "feedback:correction-1",
+        "idempotencyKey": "feedback:correction-1",
+    }
+    created = client.post(
+        "/v1/evals/feedback-events", headers=_auth("owner-a"), json=payload
+    )
+    assert created.status_code == 201
+    item = created.json()["item"]
+    assert created.json()["status"] == "created"
+    assert item["actor_id"] == _OWNER_A
+    assert item["store_id"] == DB_STORE_A
+    assert item["source_run_id"] == identity.run_id
+    assert item["candidate_version"] is None
+
+    replay = client.post(
+        "/v1/evals/feedback-events", headers=_auth("owner-a"), json=payload
+    )
+    assert replay.status_code == 201
+    assert replay.json()["status"] == "replayed"
+    assert replay.json()["item"]["id"] == item["id"]
+    conflict = {**payload, "kind": "accepted"}
+    assert (
+        client.post(
+            "/v1/evals/feedback-events",
+            headers=_auth("owner-a"),
+            json=conflict,
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            "/v1/evals/feedback-events",
+            headers=_auth("owner-b"),
+            json=payload,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/v1/evals/feedback-events",
+            headers=_auth("stale-a"),
+            json=payload,
         ).status_code
         == 403
     )
 
-    dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
+    with app_conn_factory() as conn, conn.transaction():
+        GucTenantScope(DB_TENANT_B).apply(conn)
+        assert conn.execute("SELECT id FROM runtime_feedback_events").fetchall() == []
+    with pytest.raises(InsufficientPrivilege, match="append-only"):
+        pg_admin.execute(
+            "UPDATE runtime_feedback_events SET kind='accepted' WHERE id=%s",
+            (item["id"],),
+        )
+    with pytest.raises(InsufficientPrivilege, match="append-only"):
+        pg_admin.execute("DELETE FROM runtime_feedback_events WHERE id=%s", (item["id"],))
+
+
+def test_eval_dataset_gate_lifecycle_and_tenant_rls(client, app_conn_factory, pg_admin):
+    rejected = {
+        "capability": "mon03",
+        "tag": "untrusted-client-gates",
+        "asOf": "2026-07-13T00:00:00Z",
+        "snapshotBase64": base64.b64encode(_DATASET_SNAPSHOT).decode(),
+        "candidates": [
+            {
+                "traceId": "trace:untrusted",
+                "inputsRef": "object://eval/input",
+                "expectedRef": "object://eval/expected",
+                "smeApproved": True,
+                "redactionApplied": True,
+                "assertionEvalPassed": True,
+            }
+        ],
+    }
+    assert (
+        client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=rejected).status_code
+        == 422
+    )
+    attestation = _create_attestation(client)
+    assert (
+        client.post(
+            "/v1/evals/datasets",
+            headers=_auth("staff-a"),
+            json=_dataset_payload(str(attestation["id"])),
+        ).status_code
+        == 403
+    )
+
+    dataset = client.post(
+        "/v1/evals/datasets",
+        headers=_auth("owner-a"),
+        json=_dataset_payload(str(attestation["id"])),
+    )
     assert dataset.status_code == 201
     dataset_id = dataset.json()["item"]["id"]
+    assert dataset.json()["item"]["attestation_ref"] == attestation["id"]
+    mismatched = _dataset_payload(str(attestation["id"]))
+    mismatched["tag"] = "snapshot-substitution"
+    mismatched["snapshotBase64"] = base64.b64encode(b"different snapshot").decode()
+    assert (
+        client.post(
+            "/v1/evals/datasets",
+            headers=_auth("owner-a"),
+            json=mismatched,
+        ).status_code
+        == 422
+    )
+    cross_tenant = _dataset_payload(str(attestation["id"]))
+    cross_tenant["tag"] = "cross-tenant-attestation"
+    assert (
+        client.post(
+            "/v1/evals/datasets",
+            headers=_auth("owner-b"),
+            json=cross_tenant,
+        ).status_code
+        == 404
+    )
+    with pytest.raises(InsufficientPrivilege, match="immutable fields"):
+        pg_admin.execute(
+            "UPDATE eval_datasets SET attestation_id=NULL WHERE tenant_id=%s AND id=%s",
+            (DB_TENANT_A, dataset_id),
+        )
+    with app_conn_factory() as conn:
+        with pytest.raises(CheckViolation, match="attestation is required"), conn.transaction():
+            GucTenantScope(
+                DB_TENANT_A, actor_id=_OWNER_A, actor_role="owner"
+            ).apply(conn)
+            conn.execute(
+                "INSERT INTO eval_datasets("
+                "id,tenant_id,capability,version,sha256,as_of,redacted) "
+                "VALUES (%s,%s,'mon03','unattested',%s,now(),true)",
+                (str(uuid4()), DB_TENANT_A, "a" * 64),
+            )
     listed = client.get("/v1/evals/datasets", headers=_auth("owner-a"))
     assert listed.status_code == 200
     assert listed.json()["items"][0]["sha256"]
@@ -1595,7 +1882,7 @@ def test_server_below_threshold_eval_never_creates_a_pending_promotion(client, p
         ).status_code
         == 201
     )
-    dataset = client.post("/v1/evals/datasets", headers=_auth("owner-a"), json=_dataset_payload())
+    dataset = _create_dataset(client)
     eval_run_id = str(uuid4())
     pg_admin.execute(
         "INSERT INTO eval_runs("

@@ -1,0 +1,177 @@
+[
+  {
+    "featureId": "F01",
+    "capabilityId": "int01",
+    "inputSnapshotRef": "golden:plan40:f01:approval-outbox-v1",
+    "expectedCaseOutcome": "briefing_in_progress",
+    "expectedDecisionOrNoDecision": "approval_bound_dispatch_unconfirmed",
+    "expectedActionEnvelope": "approval_and_outbox_refs_only",
+    "expectedStateTransition": "detected_to_monitoring",
+    "expectedBlockedReason": null,
+    "expectedCompletionEvidence": "outbox_ref_without_provider_receipt",
+    "expectedExternalEffectCount": 0
+  },
+  {
+    "featureId": "F02",
+    "capabilityId": "exe01",
+    "inputSnapshotRef": "golden:plan40:f02:session-exception-v1",
+    "expectedCaseOutcome": "session_closed",
+    "expectedDecisionOrNoDecision": "exception_reassigned_and_resolved",
+    "expectedActionEnvelope": "internal_session_transition",
+    "expectedStateTransition": "scheduled_to_exception_to_closed",
+    "expectedBlockedReason": null,
+    "expectedCompletionEvidence": "photo_ack_and_deterministic_check_refs",
+    "expectedExternalEffectCount": 0
+  },
+  {
+    "featureId": "F03",
+    "capabilityId": "peo01",
+    "inputSnapshotRef": "golden:plan40:f03:vacancy-ranking-v1",
+    "expectedCaseOutcome": "approval_preparation_only",
+    "expectedDecisionOrNoDecision": "rank_eligible_candidates",
+    "expectedActionEnvelope": "A1_runtime_linkage_unavailable",
+    "expectedStateTransition": "vacancy_to_ranked_preparation",
+    "expectedBlockedReason": "runtime_linkage_unavailable",
+    "expectedCompletionEvidence": "hard_evidence_and_candidate_order",
+    "expectedExternalEffectCount": 0,
+    "deterministicInput": {
+      "candidates": [
+        ["staff-b", true, false, [], 360],
+        ["staff-a", true, false, [], 60],
+        ["staff-overlap", true, true, [], 0]
+      ]
+    },
+    "expectedDeterministicDecision": {
+      "eligibleOrder": ["staff-a", "staff-b"],
+      "blockedStaff": ["staff-overlap"]
+    }
+  },
+  {
+    "featureId": "F04",
+    "capabilityId": "lab01",
+    "inputSnapshotRef": "golden:plan40:f04:correction-close-v1",
+    "expectedCaseOutcome": "payroll_draft_blocked",
+    "expectedDecisionOrNoDecision": "manager_approved_correction",
+    "expectedActionEnvelope": "A2_internal_review",
+    "expectedStateTransition": "requested_to_approved_to_blocked_close",
+    "expectedBlockedReason": "independent_lab01_ed25519_review_missing_or_invalid",
+    "expectedCompletionEvidence": "versioned_correction_ref",
+    "expectedExternalEffectCount": 0
+  },
+  {
+    "featureId": "F05",
+    "capabilityId": "mon02",
+    "inputSnapshotRef": "golden:plan40:f05:direct-cost-margin-v1",
+    "expectedCaseOutcome": "margin_exception",
+    "expectedDecisionOrNoDecision": "loss_zone",
+    "expectedActionEnvelope": "R1_internal_explanation",
+    "expectedStateTransition": "recipe_sales_to_margin_report",
+    "expectedBlockedReason": null,
+    "expectedCompletionEvidence": "direct_cost_scope_and_formula",
+    "expectedExternalEffectCount": 0,
+    "deterministicInput": {
+      "lines": [
+        {"menuId": "coffee", "unitCostKrw": 1500, "sellPriceKrw": 5000, "unitsSold": 10},
+        {"menuId": "promo", "unitCostKrw": 2500, "sellPriceKrw": 2000, "unitsSold": 10}
+      ]
+    },
+    "expectedDeterministicDecision": {
+      "metricScope": "sales_minus_direct_ingredient_cost",
+      "lossMenuIds": ["promo"],
+      "totalDirectCostMarginKrw": 30000
+    }
+  },
+  {
+    "featureId": "F06",
+    "capabilityId": "mon03",
+    "inputSnapshotRef": "golden:plan40:f06:dossier-v1",
+    "expectedCaseOutcome": "ready_for_user_submission",
+    "expectedDecisionOrNoDecision": "dossier_ready",
+    "expectedActionEnvelope": "manual_submission_only",
+    "expectedStateTransition": "facts_needed_to_ready_for_user_submission",
+    "expectedBlockedReason": null,
+    "expectedCompletionEvidence": "safe_fact_refs_and_official_citations",
+    "expectedExternalEffectCount": 0
+  },
+  {
+    "featureId": "F07",
+    "capabilityId": "exe02",
+    "inputSnapshotRef": "golden:plan40:f07:inventory-proposal-v1",
+    "expectedCaseOutcome": "manual_tracking_prepared",
+    "expectedDecisionOrNoDecision": "recommend_eight_units",
+    "expectedActionEnvelope": "proposal_export_and_manual_attestation",
+    "expectedStateTransition": "inventory_to_proposal_to_manual_tracking",
+    "expectedBlockedReason": null,
+    "expectedCompletionEvidence": "policy_version_and_manual_reference",
+    "expectedExternalEffectCount": 0,
+    "deterministicInput": {
+      "inventory": {"quantity": 4, "dailyUsageUnits": 2, "unitCostKrw": 1000},
+      "policy": {
+        "targetCoverDays": 3,
+        "safetyStockUnits": 1,
+        "leadTimeDays": 2,
+        "packSize": 4,
+        "minOrderQty": 6
+      }
+    },
+    "expectedDeterministicDecision": {
+      "recommendedQuantity": 8,
+      "expectedCostKrw": 8000,
+      "roundingReason": "pack_size=4;min_order_qty=6"
+    }
+  },
+  {
+    "featureId": "F08",
+    "capabilityId": "gro01",
+    "inputSnapshotRef": "golden:plan40:f08:manual-customer-case-v1",
+    "expectedCaseOutcome": "reopened",
+    "expectedDecisionOrNoDecision": "manual_response_attested",
+    "expectedActionEnvelope": "manual_publish_attestation_only",
+    "expectedStateTransition": "open_to_resolved_to_reopened",
+    "expectedBlockedReason": null,
+    "expectedCompletionEvidence": "human_attestation_and_reopen_signal",
+    "expectedExternalEffectCount": 0
+  },
+  {
+    "featureId": "F09",
+    "capabilityId": "inc01",
+    "inputSnapshotRef": "golden:plan40:f09:manual-takeover-v1",
+    "expectedCaseOutcome": "resolved_by_human_handoff",
+    "expectedDecisionOrNoDecision": "human_takeover",
+    "expectedActionEnvelope": "A1_contact_preview_only",
+    "expectedStateTransition": "reported_to_takeover_to_resolved",
+    "expectedBlockedReason": null,
+    "expectedCompletionEvidence": "closure_attestation_without_contact_send",
+    "expectedExternalEffectCount": 0
+  },
+  {
+    "featureId": "F10",
+    "capabilityId": "gro03",
+    "inputSnapshotRef": "golden:plan40:f10:campaign-opportunity-v1",
+    "expectedCaseOutcome": "manual_observation_recorded",
+    "expectedDecisionOrNoDecision": "recommend_campaign",
+    "expectedActionEnvelope": "preview_and_manual_result_only",
+    "expectedStateTransition": "opportunity_to_manual_observation",
+    "expectedBlockedReason": null,
+    "expectedCompletionEvidence": "observed_sales_without_causal_claim",
+    "expectedExternalEffectCount": 0,
+    "deterministicInput": {
+      "forecast_quality": 0.9,
+      "forecast_is_stale": false,
+      "expected_demand_units": 20,
+      "capacity_units": 50,
+      "inventory_available": true,
+      "direct_cost_margin_floor_met": true,
+      "consented_audience_count": 12,
+      "quiet_hours_blocked": false,
+      "budget_available": true,
+      "recent_complaint_rate": 0.01,
+      "recent_opt_out_rate": 0.01
+    },
+    "expectedDeterministicDecision": {
+      "outcome": "recommend_campaign",
+      "demandGapUnits": 30,
+      "causalClaimAllowed": false
+    }
+  }
+]

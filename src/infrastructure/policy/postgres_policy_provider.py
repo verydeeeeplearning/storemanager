@@ -10,14 +10,26 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
 from typing import Any
 
 from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.domain.errors import InvalidValue
-from src.domain.interfaces.ports import PolicySnapshot, RuntimeIdentity, ToolRegistryPort
+from src.domain.interfaces.ports import (
+    HITL_APPROVAL_TIMEOUT_KEY,
+    MAX_HITL_APPROVAL_TIMEOUT_MS,
+    MIN_HITL_APPROVAL_TIMEOUT_MS,
+    PolicySnapshot,
+    RuntimeIdentity,
+    ToolRegistryPort,
+)
+from src.domain.services.capability_catalog import require_capability
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
+from src.infrastructure.persistence.delegation_policy_repository import (
+    PostgresDelegationPolicyRepository,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 ConnFactory = Callable[[], Connection]
@@ -87,7 +99,8 @@ class PostgresPolicyProvider:
             raise InvalidValue("capability is required for tool-policy projection")
         cur.execute(
             "SELECT monthly_model_budget_krw,max_runs_per_day,allowed_models,"
-            "allowed_tools,updated_at FROM tenant_policies WHERE tenant_id=%s FOR SHARE",
+            "allowed_tools,hitl_approval_timeout_ms,updated_at FROM tenant_policies "
+            "WHERE tenant_id=%s FOR SHARE",
             (identity.tenant_id,),
         )
         row = cur.fetchone()
@@ -100,6 +113,14 @@ class PostgresPolicyProvider:
             raise InvalidValue("the selected runtime model is not allowed by tenant policy")
         if not self._providers:
             raise InvalidValue("provider allowlist is empty")
+        hitl_timeout_ms = row["hitl_approval_timeout_ms"]
+        if (
+            type(hitl_timeout_ms) is not int
+            or not MIN_HITL_APPROVAL_TIMEOUT_MS
+            <= hitl_timeout_ms
+            <= MAX_HITL_APPROVAL_TIMEOUT_MS
+        ):
+            raise InvalidValue("tenant HITL approval timeout is invalid")
 
         tools: dict[str, str] = {}
         for name in configured_tools:
@@ -122,6 +143,15 @@ class PostgresPolicyProvider:
         if any(type(value) is not int or value <= 0 for value in budget_caps.values()):
             raise InvalidValue("tenant runtime budget caps must be positive integers")
 
+        definition = require_capability(capability)
+        delegation = PostgresDelegationPolicyRepository.compile_from_cursor(
+            cur,
+            tenant_id=identity.tenant_id,
+            store_id=identity.store_id,
+            feature_id=definition.feature_ids[0],
+            now=datetime.now(UTC),
+        )
+
         frozen_source = {
             "tenant_id": identity.tenant_id,
             "updated_at": row["updated_at"].isoformat(),
@@ -138,6 +168,12 @@ class PostgresPolicyProvider:
             },
             "budget_caps": budget_caps,
             "max_runs_per_day": int(row["max_runs_per_day"]),
+            HITL_APPROVAL_TIMEOUT_KEY: hitl_timeout_ms,
+            "delegation_policy_ref": delegation.delegation_policy_ref,
+            "delegation_policy_version": delegation.delegation_policy_version,
+            "delegation_policy_hash": delegation.delegation_policy_hash,
+            "compiled_authorization_digest": delegation.compiled_authorization_digest,
+            "revocation_epoch": delegation.revocation_epoch,
         }
         digest = hashlib.sha256(
             json.dumps(
@@ -159,9 +195,18 @@ class PostgresPolicyProvider:
             data_classification_policy_ref="dc1",
             redaction_policy_ref="redact-contact-v1",
             trace_policy_ref="trace-redacted-v1",
+            delegation_policy_ref=delegation.delegation_policy_ref,
+            delegation_policy_version=delegation.delegation_policy_version,
+            delegation_policy_hash=delegation.delegation_policy_hash,
+            compiled_authorization_digest=delegation.compiled_authorization_digest,
+            revocation_epoch=delegation.revocation_epoch,
             allowed_tools=tools,
             allowed_models=allowed_models,
-            approval_thresholds={"R3": "store_mgr", "R4": "tenant"},
+            approval_thresholds={
+                "R3": "store_mgr",
+                "R4": "tenant",
+                HITL_APPROVAL_TIMEOUT_KEY: str(hitl_timeout_ms),
+            },
             autonomy_limits={
                 "max_tool_calls": 8,
                 "max_tool_calls_per_day": 1_000,

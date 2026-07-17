@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from threading import Event, Thread
+from time import monotonic
 from typing import Any
 
 from src.domain.services.async_handoff import VersionUnavailable
@@ -33,6 +35,61 @@ GraphDriver = Callable[[ClaimedRun, Any], DriveOutcome]
 Dispatcher = Callable[[str], str]
 
 
+class _LeaseHeartbeat:
+    """Renew one claimed run while synchronous provider/tool work is in flight."""
+
+    def __init__(
+        self,
+        *,
+        queue: Any,
+        run: ClaimedRun,
+        scope: Any,
+        worker_id: str,
+        interval_seconds: float,
+    ) -> None:
+        self._queue = queue
+        self._run = run
+        self._scope = scope
+        self._worker_id = worker_id
+        self._interval = interval_seconds
+        self._stop = Event()
+        self._lost = Event()
+        self._thread = Thread(
+            target=self._run_loop,
+            name=f"lease-heartbeat:{run.run_id}",
+            daemon=True,
+        )
+
+    @property
+    def lost(self) -> bool:
+        return self._lost.is_set()
+
+    def __enter__(self) -> _LeaseHeartbeat:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self._stop.set()
+        self._thread.join(timeout=max(1.0, min(self._interval, 5.0)))
+        if self._thread.is_alive():
+            self._lost.set()
+
+    def _run_loop(self) -> None:
+        while not self._stop.wait(self._interval):
+            try:
+                renewed = self._queue.renew(
+                    self._run.run_id,
+                    self._scope,
+                    worker_id=self._worker_id,
+                    run_version=self._run.run_version,
+                )
+            except Exception:
+                renewed = False
+            if not renewed:
+                self._lost.set()
+                return
+
+
 @dataclass(frozen=True)
 class TickReport:
     """tick 한 패스 결과 — 구동/완료 run + outbox dispatch 수."""
@@ -41,6 +98,10 @@ class TickReport:
     completed: tuple[str, ...]
     dispatched: int
     quota_denied: tuple[str, ...] = ()
+    claimed: tuple[str, ...] = ()
+    driven: tuple[str, ...] = ()
+    lease_lost: tuple[str, ...] = ()
+    deadline_exhausted: bool = False
 
 
 def run_tick(
@@ -54,47 +115,106 @@ def run_tick(
     worker_id: str,
     limit: int = 10,
     quota: Any | None = None,
+    lease_heartbeat_seconds: float = 60.0,
+    deadline_monotonic: float | None = None,
+    required_run_window_seconds: float = 0.0,
 ) -> TickReport:
     """자율 루프 한 패스. 멱등(lease claim + outbox UNIQUE)."""
-    claimed = queue.claim_due(worker_id, scope, limit=limit)
+    if type(limit) is not int or not 0 <= limit <= 100:
+        raise ValueError("limit must be an integer between zero and 100")
+    if lease_heartbeat_seconds <= 0:
+        raise ValueError("lease_heartbeat_seconds must be positive")
+    if required_run_window_seconds < 0:
+        raise ValueError("required_run_window_seconds must be non-negative")
     advanced: list[str] = []
     completed: list[str] = []
     quota_denied: list[str] = []
-    for run in claimed:
-        if quota is not None:
-            try:
-                reservation = quota.reserve(run.run_id, scope)
-            except Exception:
-                # Quota storage is an admission boundary: if it is unavailable, do
-                # not enter model/tool/outbox code and immediately make the run retryable.
+    claimed_ids: list[str] = []
+    driven_ids: list[str] = []
+    lease_lost: list[str] = []
+    deadline_exhausted = False
+    # Quota-denied rows do not enter the graph and therefore must not consume the
+    # expensive live-run budget.  Bound the admission scan so a tenant with many
+    # denied rows cannot monopolize one scheduler request.
+    max_claims = min(100, max(limit, limit * 10))
+    while len(driven_ids) < limit and len(claimed_ids) < max_claims:
+        if (
+            deadline_monotonic is not None
+            and monotonic() + required_run_window_seconds > deadline_monotonic
+        ):
+            deadline_exhausted = True
+            break
+        claimed = queue.claim_due(
+            worker_id,
+            scope,
+            limit=1,
+            exclude_run_ids=tuple(claimed_ids),
+        )
+        if not claimed:
+            break
+        if len(claimed) != 1:
+            raise RuntimeError("RunQueue violated single-claim contract")
+        run = claimed[0]
+        claimed_ids.append(run.run_id)
+        heartbeat = _LeaseHeartbeat(
+            queue=queue,
+            run=run,
+            scope=scope,
+            worker_id=worker_id,
+            interval_seconds=lease_heartbeat_seconds,
+        )
+        reservation = None
+        outcome: DriveOutcome | None = None
+        try:
+            with heartbeat:
+                if quota is not None:
+                    reservation = quota.reserve(run.run_id, scope)
+                if reservation is None or reservation.allowed:
+                    driven_ids.append(run.run_id)
+                    try:
+                        outcome = driver(run, scope)
+                    except VersionUnavailable:
+                        # Missing version bundles are deterministic, not retryable.
+                        outcome = DriveOutcome(
+                            done=True,
+                            event_name="runtime.version_unavailable",
+                            termination_reason="version_unavailable",
+                        )
+        except Exception:
+            # Storage/provider failures remain retryable, but a stale worker must
+            # never release a lease whose ownership is indeterminate.
+            if not heartbeat.lost:
                 queue.release(
                     run.run_id,
                     scope,
                     worker_id=worker_id,
                     run_version=run.run_version,
                 )
-                raise
-            if not reservation.allowed:
-                # Cap denial is not a terminal run result.  Releasing the lease keeps
-                # the run claimable after a policy change without executing its driver.
-                if queue.release(
-                    run.run_id,
-                    scope,
-                    worker_id=worker_id,
-                    run_version=run.run_version,
-                ):
-                    quota_denied.append(run.run_id)
-                continue
-        try:
-            outcome = driver(run, scope)
-        except VersionUnavailable:
-            # Missing version bundles are deterministic failures, not retryable provider errors.
-            # Close the leased run before any model/tool/outbox execution.
-            outcome = DriveOutcome(
-                done=True,
-                event_name="runtime.version_unavailable",
-                termination_reason="version_unavailable",
-            )
+            raise
+        consume_stop = getattr(queue, "consume_stop_request", None)
+        if callable(consume_stop) and consume_stop(
+            run.run_id,
+            scope,
+            worker_id=worker_id,
+            run_version=run.run_version,
+        ):
+            advanced.append(run.run_id)
+            completed.append(run.run_id)
+            continue
+        if heartbeat.lost:
+            lease_lost.append(run.run_id)
+            continue
+        if reservation is not None and not reservation.allowed:
+            if queue.release(
+                run.run_id,
+                scope,
+                worker_id=worker_id,
+                run_version=run.run_version,
+            ):
+                quota_denied.append(run.run_id)
+            continue
+        if outcome is None:
+            raise RuntimeError("driver returned no outcome")
         if outcome.done:
             transitioned = queue.complete(
                 run.run_id,
@@ -126,10 +246,14 @@ def run_tick(
                 run_store.checkpoint(run.run_id, outcome.event_name, outcome.payload_ref, scope)
         if transitioned:
             advanced.append(run.run_id)
-    dispatched = outbox.dispatch(scope, dispatcher)
+    dispatched = outbox.dispatch(scope, dispatcher, include_failed=True)
     return TickReport(
         advanced=tuple(advanced),
         completed=tuple(completed),
         dispatched=dispatched,
         quota_denied=tuple(quota_denied),
+        claimed=tuple(claimed_ids),
+        driven=tuple(driven_ids),
+        lease_lost=tuple(lease_lost),
+        deadline_exhausted=deadline_exhausted,
     )

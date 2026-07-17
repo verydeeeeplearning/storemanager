@@ -62,6 +62,7 @@ def _model_output(payload):
             "arguments": arguments,
             "evidence_refs": [],
             "reason": "typed test decision",
+            "uncertainty": "low",
         }
     )
 
@@ -75,7 +76,13 @@ class _Execution:
 
 def _driver(signals, conn_factory, *, runtime_tracer=None):
     service = CapabilityTickService(
-        sensor=FakeSensor(Observation(capability="mon03", summary_ref="s", signals=signals)),
+        sensor=FakeSensor(
+            Observation(
+                capability="mon03",
+                summary_ref="state:mon03-observation",
+                signals=signals,
+            )
+        ),
         model_gateway=StaticModelGateway(
             provider=lambda payload: (_model_output(payload), make_model_usage()),
             provider_name="openai", model_name="claude",
@@ -92,7 +99,7 @@ def _driver(signals, conn_factory, *, runtime_tracer=None):
     )
 
 
-def _seed(conn_factory, scope, allowed_tools, *, capability: str = "") -> str:
+def _seed(conn_factory, scope, allowed_tools, *, capability: str = "mon03") -> str:
     run_id = str(uuid.uuid4())
     identity = make_identity(
         tenant_id=scope.tenant_id,

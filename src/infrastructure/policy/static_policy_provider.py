@@ -8,8 +8,20 @@ budget_caps·provider_allowlist·allowed_models를 채워 runtime이 실 budget�
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import UTC, datetime
 
-from src.domain.interfaces.ports import PolicySnapshot, RuntimeIdentity
+from src.domain.interfaces.ports import (
+    DEFAULT_HITL_APPROVAL_TIMEOUT_MS,
+    HITL_APPROVAL_TIMEOUT_KEY,
+    MAX_HITL_APPROVAL_TIMEOUT_MS,
+    MIN_HITL_APPROVAL_TIMEOUT_MS,
+    PolicySnapshot,
+    RuntimeIdentity,
+)
+from src.domain.services.delegation_policy import (
+    SafetyDenyOverlay,
+    compile_delegation_policy,
+)
 
 # Phase 1 잠정 budget(PLAN_00 C4 cost 게이트 확정 전). runaway 방지 상한 — 운영 중 조정.
 _DEFAULT_BUDGET_CAPS: Mapping[str, int] = {
@@ -34,21 +46,46 @@ class StaticPolicyProvider:
         budget_caps: Mapping[str, int] | None = None,
         embedding_provider: str | None = None,
         embedding_model: str | None = None,
+        hitl_approval_timeout_ms: int = DEFAULT_HITL_APPROVAL_TIMEOUT_MS,
+        delegation_feature_id: str = "F06",
+        revocation_epoch: int = 0,
     ) -> None:
         if (embedding_provider is None) != (embedding_model is None):
             raise ValueError("embedding provider and model must be configured together")
         if embedding_provider is not None and embedding_provider not in provider_allowlist:
             raise ValueError("embedding provider must be in provider_allowlist")
+        if (
+            type(hitl_approval_timeout_ms) is not int
+            or not MIN_HITL_APPROVAL_TIMEOUT_MS
+            <= hitl_approval_timeout_ms
+            <= MAX_HITL_APPROVAL_TIMEOUT_MS
+        ):
+            raise ValueError("hitl_approval_timeout_ms is out of bounds")
         self._provider_allowlist = tuple(provider_allowlist)
         self._budget_caps: dict[str, int] = dict(budget_caps or _DEFAULT_BUDGET_CAPS)
         self._embedding_provider = embedding_provider
         self._embedding_model = embedding_model
+        self._hitl_approval_timeout_ms = hitl_approval_timeout_ms
+        self._delegation_feature_id = delegation_feature_id
+        self._revocation_epoch = revocation_epoch
 
     def snapshot_for(self, identity: RuntimeIdentity) -> PolicySnapshot:
         model = identity.model_name or _DEFAULT_MODEL
+        delegation = compile_delegation_policy(
+            tenant_id=identity.tenant_id,
+            store_id=identity.store_id,
+            feature_id=self._delegation_feature_id,
+            policies=(),
+            platform_hard_denies=frozenset(),
+            safety_overlay=SafetyDenyOverlay((), self._revocation_epoch),
+            now=datetime.now(UTC),
+        )
         return PolicySnapshot(
             tenant_id=identity.tenant_id,
-            snapshot_hash=f"static:{identity.tenant_id}",
+            snapshot_hash=(
+                f"static:{identity.tenant_id}:hitl-{self._hitl_approval_timeout_ms}:"
+                f"{delegation.compiled_authorization_digest}"
+            ),
             policy_version="static-v1",
             tool_registry_version="static-v1",
             model_policy_version="static-v1",
@@ -58,8 +95,16 @@ class StaticPolicyProvider:
             data_classification_policy_ref="static-dc",
             redaction_policy_ref="static-rd",
             trace_policy_ref="static-tp",
+            delegation_policy_ref=delegation.delegation_policy_ref,
+            delegation_policy_version=delegation.delegation_policy_version,
+            delegation_policy_hash=delegation.delegation_policy_hash,
+            compiled_authorization_digest=delegation.compiled_authorization_digest,
+            revocation_epoch=delegation.revocation_epoch,
             allowed_tools={},
             allowed_models=(model,),
+            approval_thresholds={
+                HITL_APPROVAL_TIMEOUT_KEY: str(self._hitl_approval_timeout_ms)
+            },
             provider_allowlist=self._provider_allowlist,
             embedding_provider=self._embedding_provider,
             embedding_model=self._embedding_model,

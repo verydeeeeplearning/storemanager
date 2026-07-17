@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from src.domain.interfaces.ports import (
     ActionRiskTier,
@@ -19,6 +19,7 @@ from src.domain.interfaces.ports import (
     TriggerKind,
     TriggerSpec,
 )
+from src.domain.services.model_pricing import estimate_cost_krw
 
 _TENANT = "11111111-1111-1111-1111-111111111111"
 
@@ -28,15 +29,23 @@ def make_model_usage(
     model_name: str = "claude",
     input_tokens: int = 1,
     output_tokens: int = 1,
-    estimated_cost_krw: int = 0,
+    estimated_cost_krw: int | None = None,
     latency_ms: int = 1,
+    usage_provenance: Literal["measured", "estimated"] = "measured",
+    usage_estimator_version: str = "provider-reported",
 ) -> ModelUsage:
     return ModelUsage(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         model_name=model_name,
         latency_ms=latency_ms,
-        estimated_cost_krw=estimated_cost_krw,
+        estimated_cost_krw=(
+            estimate_cost_krw(model_name, input_tokens, output_tokens)
+            if estimated_cost_krw is None
+            else estimated_cost_krw
+        ),
+        usage_provenance=usage_provenance,
+        usage_estimator_version=usage_estimator_version,
     )
 
 
@@ -55,6 +64,7 @@ def make_identity(
         event_id="e1",
         idempotency_key="idem-1",
         graph_version="g1",
+        executable_digest="sha256:" + ("1" * 64),
         prompt_version="p1",
         agent_version="a1",
         model_name="claude",
@@ -86,8 +96,14 @@ def make_policy(
         data_classification_policy_ref="dc1",
         redaction_policy_ref="rd1",
         trace_policy_ref="tp1",
+        delegation_policy_ref="delegation-policy:test-default",
+        delegation_policy_version=1,
+        delegation_policy_hash="d" * 64,
+        compiled_authorization_digest="sha256:" + ("e" * 64),
+        revocation_epoch=0,
         allowed_tools=allowed_tools or {},
         allowed_models=("claude",),
+        approval_thresholds={"hitl_approval_timeout_ms": "259200000"},
         provider_allowlist=provider_allowlist,
     )
     base.update(kw)
@@ -135,6 +151,11 @@ def make_policy_snapshot_ref(*, tenant_id: str = _TENANT, **kw: Any) -> PolicySn
         data_classification_policy_ref="dc1",
         redaction_policy_ref="rd1",
         trace_policy_ref="trp1",
+        delegation_policy_ref="delegation-policy:test-default",
+        delegation_policy_version=1,
+        delegation_policy_hash="d" * 64,
+        compiled_authorization_digest="sha256:" + ("e" * 64),
+        revocation_epoch=0,
     )
     base.update(kw)
     return PolicySnapshotRef(**base)  # type: ignore[arg-type]

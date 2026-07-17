@@ -8,7 +8,28 @@ from src.infrastructure.deploy.contracts import (
 
 
 @pytest.mark.readiness
-def test_concurrent_tick_no_double_claim():
+def test_concurrent_tick_no_double_claim(monkeypatch):
+    from src.infrastructure.composition import _outer_run_timing_from_env
+
+    for name in (
+        "NVIDIA_TIMEOUT_S",
+        "NVIDIA_MAX_RETRIES",
+        "INNER_AGENT_MAX_TURNS",
+        "OUTER_RUN_LEASE_SECONDS",
+        "OUTER_RUN_LEASE_HEARTBEAT_SECONDS",
+        "TICK_LIVE_RUNS_PER_REQUEST",
+        "TICK_REQUEST_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    timing = _outer_run_timing_from_env()
+    assert timing.lease_seconds >= (
+        timing.run_window_seconds + timing.safety_margin_seconds
+    )
+    assert timing.tick_timeout_seconds >= (
+        timing.run_window_seconds * timing.live_runs_per_request
+        + timing.safety_margin_seconds
+    )
+
     queue = InMemoryRunQueue(
         {
             "run-1": RunQueueItem("run-1"),

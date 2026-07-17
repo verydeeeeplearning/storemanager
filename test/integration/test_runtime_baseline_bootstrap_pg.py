@@ -26,13 +26,14 @@ def _resolver(*, tool_registry_version: str = "tools-v1") -> RuntimeArtifactReso
     return RuntimeArtifactResolver(
         parse_runtime_artifact_manifest(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "deployment_id": "bootstrap-sha",
                 "artifacts": [
                     {
                         "artifact_ref": "mon03-v1",
                         "capability": "mon03",
                         "graph_version": "graph-v1",
+                        "executable_digest": "sha256:" + ("1" * 64),
                         "prompt_version": "prompt-v1",
                         "agent_version": "agent-v1",
                         "model_name": "z-ai/glm-5.2",
@@ -68,7 +69,7 @@ def _policies(
             (
                 tenant_id,
                 Jsonb(["z-ai/glm-5.2"]),
-                Jsonb(allowed_tools or ["draft_grant_match"]),
+                Jsonb(allowed_tools or ["draft_grant_match", "grant_api_fetch"]),
             ),
         )
 
@@ -165,6 +166,22 @@ def test_bootstrap_refuses_missing_policy_and_never_creates_business_tenants(
     assert pg_admin.execute("SELECT count(*) AS count FROM model_versions").fetchone()["count"] == 0
 
 
+def test_bootstrap_requires_policy_bound_sensor_tool(pg_admin, seed_tenants) -> None:
+    _policies(pg_admin, seed_tenants, allowed_tools=["draft_grant_match"])
+
+    with pytest.raises(RuntimeBaselineBootstrapError, match="sensor tools"):
+        provision_runtime_baselines(
+            pg_admin,
+            resolver=_resolver(),
+            routes=_routes(seed_tenants),
+            required_capabilities=("mon03",),
+        )
+
+    assert pg_admin.execute("SELECT count(*) AS count FROM model_versions").fetchone()[
+        "count"
+    ] == 0
+
+
 def test_fresh_database_stops_for_explicit_business_bootstrap(pg_admin) -> None:
     route = RuntimeBaselineRoute(
         "11111111-1111-1111-1111-111111111111", "mon03", "mon03-v1"
@@ -185,6 +202,7 @@ def test_bootstrap_refuses_to_promote_an_existing_zero_traffic_candidate(
     _policies(pg_admin, seed_tenants)
     bundle = {
         "graph_version": "graph-v1",
+        "executable_digest": "sha256:" + ("1" * 64),
         "prompt_version": "prompt-v1",
         "agent_version": "agent-v1",
         "tool_registry_version": "tools-v1",
@@ -217,7 +235,11 @@ def test_bootstrap_refuses_to_promote_an_existing_zero_traffic_candidate(
 def test_reviewed_mcp_policy_requires_and_accepts_exact_manifest_version(
     pg_admin, seed_tenants
 ) -> None:
-    _policies(pg_admin, seed_tenants, allowed_tools=["mcp_search"])
+    _policies(
+        pg_admin,
+        seed_tenants,
+        allowed_tools=["mcp_search", "grant_api_fetch"],
+    )
     manifest = parse_mcp_manifest_json(_mcp_manifest_json())
     routes = _routes(seed_tenants)
 

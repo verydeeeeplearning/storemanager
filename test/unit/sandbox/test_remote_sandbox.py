@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -16,6 +17,7 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.sandbox import (
     SandboxAdmission,
     SandboxContractError,
+    SandboxRetryableError,
     build_remote_sandbox_adapter,
 )
 from test.builders import make_identity, make_policy
@@ -39,6 +41,8 @@ class FakeAudit:
     finished: list[dict[str, Any]] = field(default_factory=list)
     terminal: Any | None = None
     recovery_required: bool = False
+    attempt_generation: int = 1
+    execute_submitted: bool = False
 
     def admit(
         self,
@@ -50,15 +54,44 @@ class FakeAudit:
     ) -> SandboxAdmission:
         self.begun.append(request)
         if self.terminal is not None:
+            if (
+                self.terminal.error_code
+                == "sandbox_pre_execution_transient"
+                and self.attempt_generation < 3
+            ):
+                self.terminal = None
+                self.attempt_generation += 1
+                return SandboxAdmission(
+                    "execution-1",
+                    "audit:sandbox:execution-1",
+                    lease_owner,
+                    True,
+                    attempt_generation=self.attempt_generation,
+                    lease_expires_at=datetime.now(UTC) + timedelta(seconds=lease_seconds),
+                )
             return SandboxAdmission(
-                "execution-1", "audit:sandbox:execution-1", None, False, self.terminal
+                "execution-1",
+                "audit:sandbox:execution-1",
+                None,
+                False,
+                self.terminal,
+                attempt_generation=self.attempt_generation,
+                execute_submitted=self.execute_submitted,
             )
         return SandboxAdmission(
             "execution-1",
             "audit:sandbox:execution-1",
             lease_owner,
             self.recovery_required,
+            attempt_generation=self.attempt_generation,
+            lease_expires_at=datetime.now(UTC) + timedelta(seconds=lease_seconds),
+            execute_submitted=self.execute_submitted,
         )
+
+    def mark_execute_submitted(
+        self, admission: SandboxAdmission, *, tenant_id: str
+    ) -> None:
+        self.execute_submitted = True
 
     def finish(self, admission: SandboxAdmission, **values: Any) -> Any:
         self.finished.append({"execution_id": admission.execution_id, **values})
@@ -84,8 +117,12 @@ class FakeResponse:
 @dataclass
 class FakeClient:
     fail_create: bool = False
+    fail_create_network: bool = False
     fail_execute: bool = False
+    fail_execute_network: bool = False
+    execute_loss_recovery_phase: str | None = None
     fail_delete: bool = False
+    fail_recovery: bool = False
     inline_output: bool = False
     oversized_create: bool = False
     stale_digest_phase: str | None = None
@@ -94,6 +131,7 @@ class FakeClient:
     gets: list[dict[str, Any]] = field(default_factory=list)
     deletes: list[dict[str, Any]] = field(default_factory=list)
     recovery_phase: str = "not_found"
+    execution_mutations: int = 0
 
     def _response_digest(
         self, payload: dict[str, Any], body: dict[str, Any], phase: str
@@ -108,6 +146,11 @@ class FakeClient:
 
     def get(self, url: str, **kwargs: Any) -> FakeResponse:
         self.gets.append({"url": url, **kwargs})
+        if self.fail_recovery:
+            raise httpx.ConnectError(
+                "sandbox control plane unavailable",
+                request=httpx.Request("GET", url),
+            )
         headers = kwargs["headers"]
         request_id = url.rsplit("/", 1)[-1]
         payload: dict[str, Any] = {
@@ -142,6 +185,11 @@ class FakeClient:
         self.posts.append({"url": url, **kwargs})
         body = kwargs["json"]
         if url.endswith("/v1/workspaces"):
+            if self.fail_create_network:
+                raise httpx.ConnectError(
+                    "sandbox control plane unavailable",
+                    request=httpx.Request("POST", url),
+                )
             if self.fail_create:
                 raise httpx.ReadTimeout("create response lost")
             payload: dict[str, Any] = {
@@ -155,6 +203,14 @@ class FakeClient:
             if self.oversized_create:
                 payload["padding"] = "x" * (256 * 1024)
             return FakeResponse(payload)
+        self.execution_mutations += 1
+        if self.execute_loss_recovery_phase is not None:
+            self.recovery_phase = self.execute_loss_recovery_phase
+        if self.fail_execute_network:
+            raise httpx.ConnectError(
+                "execute response lost",
+                request=httpx.Request("POST", url),
+            )
         if self.fail_execute:
             raise httpx.ReadTimeout("remote body must never escape")
         payload = {
@@ -207,6 +263,11 @@ def _policy_ref(policy: PolicySnapshot) -> PolicySnapshotRef:
         data_classification_policy_ref=policy.data_classification_policy_ref,
         redaction_policy_ref=policy.redaction_policy_ref,
         trace_policy_ref=policy.trace_policy_ref,
+        delegation_policy_ref=policy.delegation_policy_ref,
+        delegation_policy_version=policy.delegation_policy_version,
+        delegation_policy_hash=policy.delegation_policy_hash,
+        compiled_authorization_digest=policy.compiled_authorization_digest,
+        revocation_epoch=policy.revocation_epoch,
     )
 
 
@@ -238,6 +299,7 @@ def _adapter(client: FakeClient) -> tuple[Any, FakeAudit, FakeCredentials]:
         credential_resolver=credentials,
         audit_store=audit,
         max_limits=SandboxLimits(4000, 4096, 64, 60_000, 1_048_576, 8_388_608),
+        allowed_network_hosts=frozenset({"api.example.com"}),
         allowed_secret_refs=frozenset({"cred://sandbox/job-token"}),
         client=client,
     )
@@ -360,6 +422,94 @@ def test_row_loss_recovers_remote_tombstone_before_any_new_mutation() -> None:
     assert audit.finished[0]["status"] == "succeeded"
 
 
+def test_executing_recovery_is_retryable_then_recovers_without_new_mutation() -> None:
+    client = FakeClient(recovery_phase="executing")
+    adapter, audit, _ = _adapter(client)
+    policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
+    request = _request(policy)
+
+    with pytest.raises(SandboxRetryableError, match="sandbox_recovery_in_progress"):
+        adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+
+    assert client.posts == []
+    assert client.deletes == []
+    assert audit.finished == []
+
+    client.recovery_phase = "torn_down"
+    result = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+
+    assert result.success is True
+    assert client.posts == []
+    assert client.deletes == []
+    assert len(client.gets) == 2
+    assert audit.finished[0]["status"] == "succeeded"
+
+
+def test_unavailable_recovery_status_is_retryable_before_any_mutation() -> None:
+    client = FakeClient(fail_recovery=True)
+    adapter, audit, _ = _adapter(client)
+    policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
+
+    with pytest.raises(
+        SandboxRetryableError, match="sandbox_recovery_status_unavailable"
+    ):
+        adapter.execute(_request(policy), policy, GucTenantScope(policy.tenant_id))
+
+    assert client.posts == []
+    assert client.deletes == []
+    assert audit.finished == []
+
+
+def test_pre_execution_network_failure_is_retryable_only_after_not_found_proof() -> None:
+    client = FakeClient(fail_create_network=True)
+    adapter, audit, _ = _adapter(client)
+    policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
+
+    result = adapter.execute(_request(policy), policy, GucTenantScope(policy.tenant_id))
+
+    assert result.success is False
+    assert result.error_code == "sandbox_pre_execution_transient"
+    assert len(client.deletes) == 0
+    assert audit.finished[0]["status"] == "failed"
+    assert audit.finished[0]["teardown_succeeded"] is True
+    assert audit.execute_submitted is False
+
+
+def test_safe_pre_execution_retry_reuses_one_remote_request_namespace() -> None:
+    client = FakeClient(fail_create_network=True)
+    adapter, audit, _ = _adapter(client)
+    policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
+    request = _request(policy)
+
+    first = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+    assert first.error_code == "sandbox_pre_execution_transient"
+    first_remote_counts = (len(client.gets), len(client.posts), len(client.deletes))
+
+    client.fail_create_network = False
+    second = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+
+    assert second.success is True
+    assert audit.attempt_generation == 2
+    assert all(
+        after > before
+        for after, before in zip(
+            (len(client.gets), len(client.posts), len(client.deletes)),
+            first_remote_counts,
+            strict=True,
+        )
+    )
+    assert client.posts[-2]["json"]["request_id"] == request.request_id
+    assert {call["json"]["request_id"] for call in client.posts} == {
+        request.request_id
+    }
+    successful_counts = (len(client.gets), len(client.posts), len(client.deletes))
+
+    replay = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+
+    assert replay == second
+    assert (len(client.gets), len(client.posts), len(client.deletes)) == successful_counts
+
+
 @pytest.mark.security
 def test_row_loss_stale_remote_digest_fails_closed_before_mutation() -> None:
     client = FakeClient(recovery_phase="torn_down", stale_digest_phase="recovery")
@@ -379,21 +529,84 @@ def test_row_loss_stale_remote_digest_fails_closed_before_mutation() -> None:
 
 
 @pytest.mark.security
-def test_timeout_still_tears_down_and_persists_terminal_evidence() -> None:
-    client = FakeClient(fail_execute=True)
+def test_execute_response_loss_recovers_exact_result_without_repeating_mutation() -> None:
+    client = FakeClient(
+        fail_execute=True,
+        execute_loss_recovery_phase="executed",
+    )
     adapter, audit, _ = _adapter(client)
     policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
 
     result = adapter.execute(_request(policy), policy, GucTenantScope(policy.tenant_id))
 
-    assert result.success is False
-    assert result.timed_out is True
-    assert result.error_code == "sandbox_timeout"
+    assert result.success is True
+    assert result.timed_out is False
+    assert result.error_code is None
     assert result.teardown_ref == "audit:sandbox:execution-1"
+    assert client.execution_mutations == 1
     assert len(client.deletes) == 1
-    assert audit.finished[0]["status"] == "timed_out"
+    assert audit.finished[0]["status"] == "succeeded"
     assert audit.finished[0]["teardown_attempted"] is True
     assert audit.finished[0]["teardown_succeeded"] is True
+
+
+@pytest.mark.security
+def test_execute_transport_loss_reconciles_same_ledger_with_one_mutation() -> None:
+    client = FakeClient(
+        fail_execute_network=True,
+        execute_loss_recovery_phase="executing",
+    )
+    adapter, audit, _ = _adapter(client)
+    policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
+    request = _request(policy, network_allowlist=("api.example.com",))
+
+    with pytest.raises(SandboxRetryableError) as exc_info:
+        adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+
+    assert str(exc_info.value) == "sandbox_recovery_in_progress"
+    assert exc_info.value.consume_attempt is False
+    assert exc_info.value.retry_after is not None
+    assert client.execution_mutations == 1
+    assert client.deletes == []
+    assert audit.finished == []
+    create_payload = client.posts[0]["json"]
+    assert create_payload["network"] == {
+        "mode": "allowlist",
+        "allowlist": ["api.example.com"],
+    }
+    assert create_payload["credential_refs"] == ["cred://sandbox/job-token"]
+
+    client.fail_execute_network = False
+    client.recovery_phase = "executed"
+    result = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+
+    assert result.success is True
+    assert client.execution_mutations == 1
+    assert len(client.deletes) == 1
+    assert all(
+        call["json"]["request_id"] == request.request_id for call in client.posts
+    )
+
+
+@pytest.mark.security
+def test_execute_unknown_outcome_is_permanent_and_never_starts_new_generation() -> None:
+    client = FakeClient(
+        fail_execute=True,
+        execute_loss_recovery_phase="created",
+    )
+    adapter, audit, _ = _adapter(client)
+    policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
+    request = _request(policy)
+
+    first = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+    mutations = (len(client.posts), len(client.deletes), client.execution_mutations)
+    replay = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
+
+    assert first.error_code == "sandbox_execute_outcome_unknown"
+    assert first.success is False
+    assert replay == first
+    assert audit.attempt_generation == 1
+    assert (len(client.posts), len(client.deletes), client.execution_mutations) == mutations
 
 
 def test_teardown_failure_stays_nonterminal_and_retry_only_recovers_cleanup() -> None:
@@ -402,7 +615,7 @@ def test_teardown_failure_stays_nonterminal_and_retry_only_recovers_cleanup() ->
     policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
     request = _request(policy)
 
-    with pytest.raises(SandboxContractError, match="sandbox_teardown_incomplete"):
+    with pytest.raises(SandboxRetryableError, match="sandbox_teardown_incomplete"):
         adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
     assert audit.finished == []
     mutation_posts = len(client.posts)
@@ -441,11 +654,8 @@ def test_lost_create_response_uses_request_id_teardown() -> None:
 
     result = adapter.execute(_request(policy), policy, GucTenantScope(policy.tenant_id))
 
-    assert result.timed_out is True
-    assert len(client.deletes) == 1
-    assert client.deletes[0]["url"].endswith(
-        "/v1/workspaces/by-request/sandbox-request-1"
-    )
+    assert result.error_code == "sandbox_pre_execution_transient"
+    assert len(client.deletes) == 0
     assert audit.finished[0]["teardown_attempted"] is True
     assert audit.finished[0]["teardown_succeeded"] is True
 

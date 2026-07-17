@@ -46,6 +46,8 @@ def test_register_recipe_derives_cost_from_bom():
     assert row["sell_price_krw"] == 8000
     assert row["tenant_id"] == _TENANT
     assert row["priced"] is True
+    assert row["basis_kind"] == "recipe"
+    assert row["source"] == "user_input"
 
 
 def test_register_menu_cost_direct_input():
@@ -58,6 +60,7 @@ def test_register_menu_cost_direct_input():
     assert row["unit_cost_krw"] == 1000
     assert row["sell_price_krw"] == 4000
     assert row["priced"] is True
+    assert row["basis_kind"] == "menu_cost"
 
 
 def test_ingest_sales_input_source_marked_non_pos():

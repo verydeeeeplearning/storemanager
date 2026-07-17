@@ -2,6 +2,7 @@ from dataclasses import replace
 from datetime import datetime
 
 import pytest
+from src.domain.entities.attendance import AttendanceLedger
 from src.domain.entities.payroll import PayItem, PayrollInput
 from src.domain.entities.shift import Shift
 from src.domain.errors import InsufficientInputError
@@ -10,6 +11,7 @@ from src.domain.services.labor_payroll import (
     compute_payslip,
     draft_filing,
 )
+from src.domain.value_objects.attendance import AttendanceStatus
 
 RATES = LaborRateSet(
     effective_from="2026-01-01",
@@ -90,6 +92,36 @@ def test_weekly_holiday_when_over_threshold_and_no_absent():
         _input(_shift(23, 10, 16), _shift(24, 10, 16), _shift(25, 10, 16)), RATES
     )
     assert slip.items[PayItem.WEEKLY_HOLIDAY] == 36000  # 3.6h * 10000
+
+
+def test_missing_clock_record_does_not_infer_absence_for_weekly_holiday():
+    payroll_input = replace(
+        _input(_shift(23, 10, 16), _shift(24, 10, 16), _shift(25, 10, 16)),
+        ledger=AttendanceLedger(
+            staff_id="staff-1",
+            month="2026-06",
+            by_status={AttendanceStatus.RECORD_MISSING: 1},
+        ),
+    )
+
+    slip = compute_payslip(payroll_input, RATES)
+
+    assert slip.items[PayItem.WEEKLY_HOLIDAY] == 36000
+
+
+def test_human_confirmed_absence_blocks_weekly_holiday():
+    payroll_input = replace(
+        _input(_shift(23, 10, 16), _shift(24, 10, 16), _shift(25, 10, 16)),
+        ledger=AttendanceLedger(
+            staff_id="staff-1",
+            month="2026-06",
+            by_status={AttendanceStatus.CONFIRMED_ABSENCE: 1},
+        ),
+    )
+
+    slip = compute_payslip(payroll_input, RATES)
+
+    assert slip.items[PayItem.WEEKLY_HOLIDAY] == 0
 
 
 def test_no_weekly_holiday_below_threshold():

@@ -38,3 +38,18 @@ def test_terminal_states_have_no_successors():
     for s in TERMINAL_STATES:
         with pytest.raises(IllegalTransition):
             run_transition(s, RunStatus.RUNNING)
+
+
+@pytest.mark.parametrize(
+    "status",
+    (
+        RunStatus.CONTEXT_LOADING,
+        RunStatus.PLANNING,
+        RunStatus.RUNNING,
+        RunStatus.RESUMING,
+        RunStatus.DISPATCHING,
+    ),
+)
+def test_every_active_step_can_converge_through_cancelling(status):
+    assert run_transition(status, RunStatus.CANCELLING) is RunStatus.CANCELLING
+    assert run_transition(RunStatus.CANCELLING, RunStatus.CANCELLED) is RunStatus.CANCELLED

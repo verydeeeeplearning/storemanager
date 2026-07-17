@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
@@ -12,18 +13,49 @@ from uuid import NAMESPACE_URL, uuid5
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from src.domain.errors import InvalidValue
-from src.domain.interfaces.ports import RuntimeIdentity
+from src.application.automations.create_automation_run import (
+    AutomationTriggerEvent,
+    CreatedAutomationRun,
+    PlatformServicePrincipal,
+)
+from src.domain.errors import BudgetExhausted, InvalidValue, PermissionDenied
+from src.domain.interfaces.ports import ActionRiskTier, RuntimeIdentity
+from src.domain.services.capability_catalog import (
+    require_agent_run_capability,
+    risk_tier_exceeds,
+)
 from src.infrastructure.kernel.run_state_store import _validate_snapshot_bundle
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
+from src.infrastructure.runtime.automation_worker import (
+    resolve_platform_service_principal_from_cursor,
+)
 from src.infrastructure.runtime.canary import (
     PostgresRuntimeCanaryAllocator,
     RuntimeCanaryAssignment,
     runtime_variant_from_registry,
 )
+from src.infrastructure.runtime.tenant_quota import reserve_run_quota_from_cursor
 
-_CAPABILITY_SLUGS = frozenset({"mon03", "exe01", "peo01", "peo02", "lab01"})
+_SERVICE_SNAPSHOT_FIELDS = frozenset(
+    {"service_credential_version", "service_revocation_epoch"}
+)
+
+
+def _automation_authority_context_matches(
+    frozen: object, current: Mapping[str, str | int]
+) -> bool:
+    """Keep event identity idempotent while preserving the original credential snapshot."""
+
+    if not isinstance(frozen, dict) or not _SERVICE_SNAPSHOT_FIELDS.issubset(frozen):
+        return False
+    if not _SERVICE_SNAPSHOT_FIELDS.issubset(current):
+        return False
+    return {
+        key: value for key, value in frozen.items() if key not in _SERVICE_SNAPSHOT_FIELDS
+    } == {
+        key: value for key, value in current.items() if key not in _SERVICE_SNAPSHOT_FIELDS
+    }
 
 
 @dataclass(frozen=True)
@@ -71,6 +103,7 @@ class PostgresAgentRunFactory:
         capability: str,
         idempotency_key: str,
         salt_version: str,
+        authority_context: Mapping[str, str | int] | None = None,
     ) -> CreatedAgentRun:
         values = {
             "tenant_id": tenant_id,
@@ -84,8 +117,17 @@ class PostgresAgentRunFactory:
         }
         if any(not value.strip() for value in values.values()):
             raise InvalidValue("agent run identity, capability, and routing salt are required")
-        if capability not in _CAPABILITY_SLUGS:
-            raise InvalidValue("agent run capability must use the canonical runtime slug")
+        require_agent_run_capability(capability)
+        frozen_authority = dict(authority_context or {})
+        if any(
+            not isinstance(key, str)
+            or not key.strip()
+            or not isinstance(value, (str, int))
+            or isinstance(value, bool)
+            or (isinstance(value, str) and not value.strip())
+            for key, value in frozen_authority.items()
+        ):
+            raise InvalidValue("agent run authority context must contain non-empty scalar bindings")
         run_id = str(uuid5(NAMESPACE_URL, f"store-os:run:{tenant_id}:{idempotency_key}"))
         existing = self._existing(
             tenant_id=tenant_id,
@@ -96,6 +138,9 @@ class PostgresAgentRunFactory:
             session_id=session_id,
             capability=capability,
             idempotency_key=idempotency_key,
+            auth_type="on_behalf_of",
+            caller_actor_id=actor_id,
+            authority_context=frozen_authority,
         )
         if existing is not None:
             return existing
@@ -105,85 +150,252 @@ class PostgresAgentRunFactory:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                # A missing row cannot be locked.  Serialize deterministic run ids so
-                # concurrent idempotent creates cannot both pass the absence check.
-                cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (run_id,))
-                cur.execute(
-                    "SELECT status,runtime_identity,capability,store_id FROM graph_runs "
-                    "WHERE tenant_id=%s AND run_id=%s FOR UPDATE",
-                    (tenant_id, run_id),
-                )
-                raced = cur.fetchone()
-                if raced is not None:
-                    return self._validate_existing_row(
-                        cur,
-                        row=dict(raced),
-                        tenant_id=tenant_id,
-                        run_id=run_id,
-                        store_id=store_id,
-                        actor_id=actor_id,
-                        actor_role=actor_role,
-                        session_id=session_id,
-                        capability=capability,
-                        idempotency_key=idempotency_key,
-                    )
-                assignment = self._allocator.plan_from_cursor(
+                return self._create_live_from_cursor(
                     cur,
                     tenant_id=tenant_id,
                     run_id=run_id,
-                    capability=capability,
-                    salt_version=salt_version,
-                )
-                variant = assignment.selected
-                identity = RuntimeIdentity(
-                    tenant_id=tenant_id,
                     store_id=store_id,
                     actor_id=actor_id,
                     actor_role=actor_role,
                     session_id=session_id,
-                    thread_id=f"thread:{tenant_id}:{store_id}:{session_id}",
-                    run_id=run_id,
-                    trace_id=f"trace:{run_id}",
                     event_id=f"event:{run_id}",
+                    capability=capability,
                     idempotency_key=idempotency_key,
-                    graph_version=variant.graph_version,
-                    prompt_version=variant.prompt_version,
-                    agent_version=variant.agent_version,
-                    model_name=variant.model_name,
-                    tool_registry_version=variant.tool_registry_version,
-                    model_policy_version=variant.model_policy_version,
-                    policy_version=variant.policy_version,
-                    okf_commit_sha=variant.okf_commit_sha,
-                    ruleset_version=variant.ruleset_version,
+                    salt_version=salt_version,
                     auth_type="on_behalf_of",
                     caller_actor_id=actor_id,
+                    authority_context=frozen_authority,
                 )
-                policy = self._policy_provider.snapshot_from_cursor(
-                    cur, identity, capability=capability
+
+    def create_automation_run(
+        self,
+        *,
+        event: AutomationTriggerEvent,
+        principal: PlatformServicePrincipal,
+        salt_version: str,
+        allow_tenant_wide: bool,
+    ) -> CreatedAutomationRun:
+        """Create one service-owned run from a locked automation registry row."""
+
+        idempotency_key = f"automation:{event.tenant_id}:{event.automation_id}:{event.event_id}"
+        run_id = str(uuid5(NAMESPACE_URL, f"store-os:run:{event.tenant_id}:{idempotency_key}"))
+        authority_context: dict[str, str | int] = {
+            "authority_kind": "automation",
+            "automation_id": event.automation_id,
+            "source_event_id": event.event_id,
+            "source_payload_ref": event.payload_ref,
+            "source_payload_hash": event.payload_hash,
+            "service_credential_version": principal.credential_version,
+            "service_revocation_epoch": principal.revocation_epoch,
+        }
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(event.tenant_id).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                current_principal = resolve_platform_service_principal_from_cursor(
+                    cur, event.tenant_id
                 )
-                _validate_snapshot_bundle(
-                    identity,
-                    policy,
-                    tenant_id=tenant_id,
+                if current_principal != principal:
+                    raise PermissionDenied(
+                        "platform service identity changed before run creation"
+                    )
+                principal = current_principal
+                cur.execute(
+                    "SELECT id,store_id,capability,trigger_kind,event_name,"
+                    "max_action_risk_tier,enabled FROM automation_registry "
+                    "WHERE tenant_id=%s AND id=%s FOR SHARE",
+                    (event.tenant_id, event.automation_id),
+                )
+                automation = cur.fetchone()
+                if automation is None:
+                    raise PermissionDenied("automation is unavailable in tenant scope")
+                if not automation["enabled"]:
+                    raise PermissionDenied("disabled automation cannot create a run")
+                if automation["trigger_kind"] != event.trigger_kind or (
+                    event.trigger_kind == "event" and automation["event_name"] != event.event_name
+                ):
+                    raise InvalidValue("automation trigger does not match the event")
+                store_id = (
+                    str(automation["store_id"]) if automation["store_id"] is not None else None
+                )
+                if store_id is None and not allow_tenant_wide:
+                    raise PermissionDenied("tenant-wide automation is not enabled for this worker")
+                capability = str(automation["capability"])
+                definition = require_agent_run_capability(capability)
+                try:
+                    automation_risk = ActionRiskTier(str(automation["max_action_risk_tier"]))
+                except ValueError as exc:
+                    raise InvalidValue("automation risk tier is invalid") from exc
+                if risk_tier_exceeds(automation_risk, definition.max_risk_tier):
+                    raise InvalidValue("automation risk exceeds the capability catalog")
+                created = self._create_live_from_cursor(
+                    cur,
+                    tenant_id=event.tenant_id,
                     run_id=run_id,
                     store_id=store_id,
+                    actor_id=principal.principal_id,
+                    actor_role="platform_service_account",
+                    session_id=f"automation:{event.automation_id}:{event.event_id}",
+                    event_id=f"automation-event:{event.automation_id}:{event.event_id}",
+                    capability=capability,
+                    idempotency_key=idempotency_key,
+                    salt_version=salt_version,
+                    auth_type="platform_service_account",
+                    caller_actor_id=None,
+                    authority_context=authority_context,
+                    require_high_risk_hitl=(automation["max_action_risk_tier"] in {"R3", "R4"}),
                 )
-                cur.execute(
-                    "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,"
-                    "capability,runtime_identity,policy_snapshot,snapshot_schema_version) "
-                    "VALUES (%s,%s,%s,0,'created',%s,%s,%s,1) RETURNING status",
-                    (
-                        run_id,
-                        tenant_id,
-                        store_id,
-                        capability,
-                        Jsonb(asdict(identity)),
-                        Jsonb(asdict(policy)),
-                    ),
+                if created.created:
+                    quota = reserve_run_quota_from_cursor(
+                        cur, tenant_id=event.tenant_id, run_id=created.run_id
+                    )
+                    if not quota.allowed:
+                        raise BudgetExhausted("tenant daily run quota is exhausted")
+                    cur.execute(
+                        "SELECT policy_snapshot->>'snapshot_hash' AS policy_hash "
+                        "FROM graph_runs WHERE tenant_id=%s AND run_id=%s",
+                        (event.tenant_id, created.run_id),
+                    )
+                    frozen = cur.fetchone()
+                    assert frozen is not None
+                    audit_id = str(
+                        uuid5(
+                            NAMESPACE_URL,
+                            f"store-os:audit:automation-run:{event.tenant_id}:{created.run_id}",
+                        )
+                    )
+                    cur.execute(
+                        "INSERT INTO audit_log(id,tenant_id,actor_id,action,target,diff_ref) "
+                        "VALUES (%s,%s,%s,'automation_run_created',%s,%s)",
+                        (
+                            audit_id,
+                            event.tenant_id,
+                            principal.principal_id,
+                            created.run_id,
+                            json.dumps(
+                                {
+                                    **authority_context,
+                                    "capability": capability,
+                                    "store_id": store_id,
+                                    "policy_snapshot_hash": frozen["policy_hash"],
+                                    "runtime_variant_ref": created.variant_ref,
+                                },
+                                sort_keys=True,
+                                separators=(",", ":"),
+                            ),
+                        ),
+                    )
+                return CreatedAutomationRun(
+                    run_id=created.run_id,
+                    status=created.status,
+                    assignment=created.assignment,
+                    variant_ref=created.variant_ref,
+                    model_name=created.model_name,
+                    created=created.created,
                 )
-                inserted = cur.fetchone()
-                assert inserted is not None
-                self._insert_assignment(cur, assignment)
+
+    def _create_live_from_cursor(
+        self,
+        cur: Any,
+        *,
+        tenant_id: str,
+        run_id: str,
+        store_id: str | None,
+        actor_id: str,
+        actor_role: str,
+        session_id: str,
+        event_id: str,
+        capability: str,
+        idempotency_key: str,
+        salt_version: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+        authority_context: dict[str, str | int],
+        require_high_risk_hitl: bool = False,
+    ) -> CreatedAgentRun:
+        cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (run_id,))
+        cur.execute(
+            "SELECT status,runtime_identity,capability,store_id FROM graph_runs "
+            "WHERE tenant_id=%s AND run_id=%s FOR UPDATE",
+            (tenant_id, run_id),
+        )
+        raced = cur.fetchone()
+        if raced is not None:
+            return self._validate_existing_row(
+                cur,
+                row=dict(raced),
+                tenant_id=tenant_id,
+                run_id=run_id,
+                store_id=store_id,
+                actor_id=actor_id,
+                actor_role=actor_role,
+                session_id=session_id,
+                capability=capability,
+                idempotency_key=idempotency_key,
+                auth_type=auth_type,
+                caller_actor_id=caller_actor_id,
+                authority_context=authority_context,
+            )
+        assignment = self._allocator.plan_from_cursor(
+            cur,
+            tenant_id=tenant_id,
+            run_id=run_id,
+            capability=capability,
+            salt_version=salt_version,
+        )
+        variant = assignment.selected
+        identity = RuntimeIdentity(
+            tenant_id=tenant_id,
+            store_id=store_id,
+            actor_id=actor_id,
+            actor_role=actor_role,
+            session_id=session_id,
+            thread_id=f"thread:{tenant_id}:{store_id}:{session_id}",
+            run_id=run_id,
+            trace_id=f"trace:{run_id}",
+            event_id=event_id,
+            idempotency_key=idempotency_key,
+            graph_version=variant.graph_version,
+            executable_digest=variant.executable_digest,
+            prompt_version=variant.prompt_version,
+            agent_version=variant.agent_version,
+            model_name=variant.model_name,
+            tool_registry_version=variant.tool_registry_version,
+            model_policy_version=variant.model_policy_version,
+            policy_version=variant.policy_version,
+            okf_commit_sha=variant.okf_commit_sha,
+            ruleset_version=variant.ruleset_version,
+            auth_type=auth_type,  # type: ignore[arg-type]
+            caller_actor_id=caller_actor_id,
+            authority_context=authority_context,
+        )
+        policy = self._policy_provider.snapshot_from_cursor(cur, identity, capability=capability)
+        if require_high_risk_hitl and not all(
+            policy.approval_thresholds.get(tier) for tier in ("R3", "R4")
+        ):
+            raise InvalidValue("platform high-risk run requires frozen human approval policy")
+        _validate_snapshot_bundle(
+            identity,
+            policy,
+            tenant_id=tenant_id,
+            run_id=run_id,
+            store_id=store_id,
+        )
+        cur.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,"
+            "capability,runtime_identity,policy_snapshot,snapshot_schema_version) "
+            "VALUES (%s,%s,%s,0,'created',%s,%s,%s,3) RETURNING status",
+            (
+                run_id,
+                tenant_id,
+                store_id,
+                capability,
+                Jsonb(asdict(identity)),
+                Jsonb(asdict(policy)),
+            ),
+        )
+        inserted = cur.fetchone()
+        assert inserted is not None
+        self._insert_assignment(cur, assignment)
         return CreatedAgentRun(
             run_id=run_id,
             status=str(inserted["status"]),
@@ -222,13 +434,10 @@ class PostgresAgentRunFactory:
         }
         if any(not value.strip() for value in values.values()):
             raise InvalidValue("shadow run identity, candidate, and job claim are required")
-        if capability not in _CAPABILITY_SLUGS:
-            raise InvalidValue("shadow run capability must use the canonical runtime slug")
+        require_agent_run_capability(capability)
         if deadline_at.utcoffset() is None:
             raise InvalidValue("shadow run deadline must be timezone-aware")
-        run_id = str(
-            uuid5(NAMESPACE_URL, f"store-os:shadow-run:{tenant_id}:{idempotency_key}")
-        )
+        run_id = str(uuid5(NAMESPACE_URL, f"store-os:shadow-run:{tenant_id}:{idempotency_key}"))
         lease_owner = f"golden-eval:{job_id}:{worker_id}"
         if len(lease_owner) > 240:
             raise InvalidValue("shadow run lease owner is too long")
@@ -311,6 +520,7 @@ class PostgresAgentRunFactory:
                     event_id=f"event:{run_id}",
                     idempotency_key=idempotency_key,
                     graph_version=candidate.graph_version,
+                    executable_digest=candidate.executable_digest,
                     prompt_version=candidate.prompt_version,
                     agent_version=candidate.agent_version,
                     model_name=candidate.model_name,
@@ -335,7 +545,7 @@ class PostgresAgentRunFactory:
                     "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,"
                     "capability,runtime_identity,policy_snapshot,snapshot_schema_version,"
                     "execution_mode,lease_owner,lease_expires_at) "
-                    "VALUES (%s,%s,%s,1,'running',%s,%s,%s,1,'shadow',%s,%s)",
+                    "VALUES (%s,%s,%s,1,'running',%s,%s,%s,3,'shadow',%s,%s)",
                     (
                         run_id,
                         tenant_id,
@@ -496,12 +706,15 @@ class PostgresAgentRunFactory:
         *,
         tenant_id: str,
         run_id: str,
-        store_id: str,
+        store_id: str | None,
         actor_id: str,
         actor_role: str,
         session_id: str,
         capability: str,
         idempotency_key: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+        authority_context: dict[str, str | int],
     ) -> CreatedAgentRun | None:
         with self._connect() as conn, conn.transaction():
             GucTenantScope(tenant_id).apply(conn)
@@ -526,6 +739,9 @@ class PostgresAgentRunFactory:
                     session_id=session_id,
                     capability=capability,
                     idempotency_key=idempotency_key,
+                    auth_type=auth_type,
+                    caller_actor_id=caller_actor_id,
+                    authority_context=authority_context,
                 )
 
     @staticmethod
@@ -535,24 +751,39 @@ class PostgresAgentRunFactory:
         row: dict[str, Any],
         tenant_id: str,
         run_id: str,
-        store_id: str,
+        store_id: str | None,
         actor_id: str,
         actor_role: str,
         session_id: str,
         capability: str,
         idempotency_key: str,
+        auth_type: str,
+        caller_actor_id: str | None,
+        authority_context: dict[str, str | int],
     ) -> CreatedAgentRun:
         identity = row["runtime_identity"]
         if isinstance(identity, str):
             identity = json.loads(identity)
+        existing_context = identity.get("authority_context") or {}
+        context_matches = existing_context == authority_context
         if (
-            str(row["store_id"]) != store_id
+            auth_type == "platform_service_account"
+            and authority_context.get("authority_kind") == "automation"
+        ):
+            context_matches = _automation_authority_context_matches(
+                existing_context, authority_context
+            )
+        if (
+            (str(row["store_id"]) if row["store_id"] is not None else None) != store_id
             or row["capability"] != capability
             or identity.get("tenant_id") != tenant_id
             or identity.get("actor_id") != actor_id
             or identity.get("actor_role") != actor_role
             or identity.get("session_id") != session_id
             or identity.get("idempotency_key") != idempotency_key
+            or identity.get("auth_type") != auth_type
+            or identity.get("caller_actor_id") != caller_actor_id
+            or not context_matches
         ):
             raise InvalidValue("agent run idempotency key was reused with different authority")
         cur.execute(
@@ -570,6 +801,7 @@ class PostgresAgentRunFactory:
             identity.get(field) != selected.get(field)
             for field in (
                 "graph_version",
+                "executable_digest",
                 "prompt_version",
                 "agent_version",
                 "model_name",

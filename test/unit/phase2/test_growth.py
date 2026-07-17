@@ -5,6 +5,7 @@ from src.application.use_cases.phase2_growth import (
     build_customer_segment,
     build_monitor_alerts,
     build_monitor_snapshot,
+    campaign_approval_payload_hash,
     draft_review_reply,
     draft_sns_content,
     ingest_reviews,
@@ -39,10 +40,27 @@ from src.domain.errors import (
     PermissionDenied,
     SubagentPolicyError,
 )
+from src.domain.value_objects.approval import ApprovalContract, ExactApproval
 
 TENANT = "tenant-a"
 OTHER = "tenant-b"
 VOICE = BrandVoice(TENANT, tone="따뜻하고 간결하게", signature="내 가게 드림")
+
+
+def _campaign_approval(
+    campaign: Campaign,
+    segment,
+    *,
+    contract: ApprovalContract = ApprovalContract.A1,
+) -> ExactApproval:
+    return ExactApproval(
+        approval_ref=f"approval:{campaign.campaign_id}",
+        contract=contract,
+        tenant_id=TENANT,
+        target_kind="campaign_dispatch",
+        target_id=campaign.campaign_id,
+        payload_hash=campaign_approval_payload_hash(campaign, segment),
+    )
 
 
 def _review(*, tenant_id: str = TENANT, platform: str = "google", rating: int = 5) -> Review:
@@ -184,13 +202,14 @@ def test_kakao_campaign_enforces_template_approval_quiet_hours_frequency_and_opt
         template_approved=True,
     )
     sent: list[str] = []
+    approval = _campaign_approval(campaign, segment)
 
     result = run_kakao_campaign(
         TENANT,
         campaign,
         segment,
         customers,
-        approval_ref="approval:camp-1",
+        approval=approval,
         local_hour=14,
         kill_switch=False,
         send=lambda customer, _campaign, key: sent.append(key) or f"kakao:{customer.customer_id}",
@@ -198,25 +217,32 @@ def test_kakao_campaign_enforces_template_approval_quiet_hours_frequency_and_opt
     assert result.delivered_customer_ids == ("c1", "c2")
     assert sent == ["camp-1:c1", "camp-1:c2"]
 
-    for approval_ref, hour, kill_switch in (("", 14, False), ("a", 23, False), ("a", 14, True)):
+    for effective_approval, hour, kill_switch in (
+        (_campaign_approval(campaign, segment, contract=ApprovalContract.A0), 14, False),
+        (approval, 23, False),
+        (approval, 14, True),
+    ):
         with pytest.raises(PermissionDenied):
             run_kakao_campaign(
                 TENANT,
                 campaign,
                 segment,
                 customers,
-                approval_ref=approval_ref,
+                approval=effective_approval,
                 local_hour=hour,
                 kill_switch=kill_switch,
                 send=lambda *_: pytest.fail("guard 뒤 callback이 실행됨"),
             )
     with pytest.raises(PermissionDenied):
+        unapproved_template = Campaign(
+            TENANT, "camp-2", "tpl-x", "x", 1, template_approved=False
+        )
         run_kakao_campaign(
             TENANT,
-            Campaign(TENANT, "camp-2", "tpl-x", "x", 1, template_approved=False),
+            unapproved_template,
             segment,
             customers,
-            approval_ref="a",
+            approval=_campaign_approval(unapproved_template, segment),
             local_hour=14,
             kill_switch=False,
             send=lambda *_: pytest.fail("미승인 template callback 실행"),
@@ -237,17 +263,37 @@ def test_kakao_campaign_rechecks_stale_segment_before_each_send():
         Customer(TENANT, "out", 3, "consent:out", opted_out=True),
         Customer(TENANT, "capped", 3, "consent:capped", sends_in_period=2),
     )
+    campaign = Campaign(TENANT, "camp", "tpl", "message", 2, template_approved=True)
     result = run_kakao_campaign(
         TENANT,
-        Campaign(TENANT, "camp", "tpl", "message", 2, template_approved=True),
+        campaign,
         segment,
         current,
-        approval_ref="approval",
+        approval=_campaign_approval(campaign, segment),
         local_hour=14,
         kill_switch=False,
         send=lambda *_: pytest.fail("철회/빈도 cap 고객에게 발송됨"),
     )
     assert result.delivered_customer_ids == ()
+
+
+def test_campaign_approval_is_invalidated_when_copy_changes():
+    customers = (Customer(TENANT, "c1", visits=5, consent_ref="consent:c1"),)
+    segment = build_customer_segment(TENANT, customers, min_visits=2, frequency_cap=2)
+    original = Campaign(TENANT, "camp", "tpl", "original", 2, template_approved=True)
+    approval = _campaign_approval(original, segment)
+
+    with pytest.raises(PermissionDenied, match="immutable"):
+        run_kakao_campaign(
+            TENANT,
+            Campaign(TENANT, "camp", "tpl", "changed", 2, template_approved=True),
+            segment,
+            customers,
+            approval=approval,
+            local_hour=14,
+            kill_switch=False,
+            send=lambda *_: pytest.fail("changed payload was dispatched"),
+        )
 
 
 def test_store_heatmap_and_weather_season_alerts_are_l0_read_models():
@@ -366,13 +412,14 @@ def test_every_external_entrypoint_fails_closed_without_executor():
 
     customer = Customer(TENANT, "c", 3, "consent:c")
     segment = build_customer_segment(TENANT, (customer,), min_visits=1, frequency_cap=1)
+    campaign = Campaign(TENANT, "camp", "tpl", "message", 1, template_approved=True)
     with pytest.raises(ExecutorRequired):
         run_kakao_campaign(
             TENANT,
-            Campaign(TENANT, "camp", "tpl", "message", 1, template_approved=True),
+            campaign,
             segment,
             (customer,),
-            approval_ref="approval",
+            approval=_campaign_approval(campaign, segment),
             local_hour=14,
             kill_switch=False,
             send=None,

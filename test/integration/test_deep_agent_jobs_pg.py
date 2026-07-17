@@ -6,7 +6,7 @@ from threading import Barrier
 from uuid import uuid4
 
 import pytest
-from psycopg.errors import InsufficientPrivilege
+from psycopg.errors import CheckViolation, InsufficientPrivilege
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import (
@@ -197,6 +197,33 @@ def test_deep_agent_job_lifecycle_is_idempotent_tenant_scoped_and_ref_only(
     )
     job_id = store.enqueue(**common)
     assert store.enqueue(**common) == job_id
+    assert store.load(job_id=job_id, scope=scope_a)["executable_digest"] == (
+        state.identity.executable_digest
+    )
+    with pytest.raises(InsufficientPrivilege, match="immutable authority"):
+        pg_admin.execute(
+            "UPDATE deep_agent_jobs SET executable_digest=%s "
+            "WHERE tenant_id=%s AND job_id=%s",
+            ("sha256:" + "3" * 64, DB_TENANT_A, job_id),
+        )
+    with pytest.raises(CheckViolation, match="frozen parent authority"):
+        pg_admin.execute(
+            "INSERT INTO deep_agent_jobs("
+            "job_id,tenant_id,parent_run_id,parent_run_version,enqueued_by_lease_owner,"
+            "parent_step_id,capability,job_kind,task_ref,input_ref,input_schema_ref,"
+            "output_schema_ref,policy_snapshot_hash,graph_version,prompt_version,"
+            "agent_version,model_name,tool_registry_version,model_policy_version,"
+            "policy_version,context_projection,model_request,specialist_manifest,"
+            "payload_hash,idempotency_key,timeout_seconds,max_attempts,deadline_at) "
+            "SELECT %s,tenant_id,parent_run_id,parent_run_version,enqueued_by_lease_owner,"
+            "parent_step_id,capability,job_kind,task_ref,input_ref,input_schema_ref,"
+            "output_schema_ref,policy_snapshot_hash,graph_version,prompt_version,"
+            "agent_version,model_name,tool_registry_version,model_policy_version,"
+            "policy_version,context_projection,model_request,specialist_manifest,"
+            "payload_hash,%s,timeout_seconds,max_attempts,deadline_at "
+            "FROM deep_agent_jobs WHERE tenant_id=%s AND job_id=%s",
+            (str(uuid4()), f"deep-agent:{run_id}:missing-digest", DB_TENANT_A, job_id),
+        )
     pg_admin.execute(
         "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
         "VALUES (gen_random_uuid(),%s,'deep-owner-a',%s,'owner','active')",
@@ -268,6 +295,15 @@ def test_deep_agent_job_lifecycle_is_idempotent_tenant_scoped_and_ref_only(
             "WHERE tenant_id=%s AND job_id=%s",
             (DB_TENANT_A, job_id),
         )
+    assert not store.fail(
+        job_id=job_id,
+        worker_id="worker-a",
+        status="failed",
+        error_code="provider_error",
+        scope=scope_a,
+    )
+    expired = store.load(job_id=job_id, scope=scope_a)
+    assert expired["status"] == "running" and expired["lease_owner"] == "worker-a"
     reclaimed = store.claim_next(worker_id="worker-a-retry", scope=scope_a)
     assert reclaimed is not None
     assert reclaimed["attempts"] == 2
@@ -430,7 +466,7 @@ def test_deep_agent_cancel_revokes_live_worker_lease(
         assert not denied.allowed and denied.reason == "deep agent job claim mismatch"
     ledger.settle(
         delegated,
-        make_model_usage(input_tokens=8, output_tokens=12, estimated_cost_krw=3),
+        make_model_usage(input_tokens=8, output_tokens=12),
     )
     with app_conn_factory() as conn, conn.transaction():
         scope_a.apply(conn)
@@ -543,6 +579,7 @@ def test_deep_agent_cancel_revokes_live_worker_lease(
 @pytest.mark.security
 def test_database_rejects_job_with_drifted_parent_version(
     seed_tenants,
+    pg_admin,
     run_store,
     scope_a,
     app_conn_factory,
@@ -586,3 +623,54 @@ def test_database_rejects_job_with_drifted_parent_version(
             idempotency_key=f"deep-agent:{run_id}:drift",
             scope=scope_a,
         )
+
+    digest_identity = replace(
+        state.identity,
+        executable_digest="sha256:" + "2" * 64,
+    )
+    with pytest.raises(Exception, match="frozen parent authority"):
+        store.enqueue(
+            run=replace(run, identity=digest_identity),
+            request=replace(request, identity=digest_identity),
+            projection=projection,
+            specialists=(_specialist(),),
+            parent_step_id="step:digest-drift",
+            task_ref="task:grant-dossier:digest-drift",
+            input_ref="state:mon03:grant-candidates",
+            idempotency_key=f"deep-agent:{run_id}:digest-drift",
+            scope=scope_a,
+        )
+
+    legacy_job_id = store.enqueue(
+        run=replace(run, identity=state.identity),
+        request=request,
+        projection=projection,
+        specialists=(_specialist(),),
+        parent_step_id="step:legacy-rolling",
+        task_ref="task:grant-dossier:legacy-rolling",
+        input_ref="state:mon03:grant-candidates",
+        idempotency_key=f"deep-agent:{run_id}:legacy-rolling",
+        scope=scope_a,
+    )
+    with pg_admin.transaction():
+        pg_admin.execute("SET LOCAL session_replication_role = replica")
+        pg_admin.execute(
+            "UPDATE deep_agent_jobs SET executable_digest=NULL "
+            "WHERE tenant_id=%s AND job_id=%s",
+            (DB_TENANT_A, legacy_job_id),
+        )
+    assert store.claim_next(worker_id="legacy-worker", scope=scope_a) is None
+    legacy = store.load(job_id=legacy_job_id, scope=scope_a)
+    assert legacy["status"] == "failed"
+    assert legacy["error_code"] == "version_unavailable"
+    assert legacy["executable_digest"] is None
+    events = pg_admin.execute(
+        "SELECT event_name,details->>'error_code' AS error_code "
+        "FROM deep_agent_job_events WHERE tenant_id=%s AND job_id=%s "
+        "ORDER BY event_seq",
+        (DB_TENANT_A, legacy_job_id),
+    ).fetchall()
+    assert [(row["event_name"], row["error_code"]) for row in events] == [
+        ("queued", None),
+        ("failed", "version_unavailable"),
+    ]

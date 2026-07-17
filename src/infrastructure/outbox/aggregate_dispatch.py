@@ -1,0 +1,516 @@
+"""Server-owned dispatch boundary for approval-bound aggregate saga steps."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from psycopg import Connection
+from psycopg.rows import dict_row
+
+from src.infrastructure.outbox.aggregate_saga import (
+    AggregateSagaConflict,
+    ClaimedApprovedActionStep,
+    PostgresAggregateSagaService,
+)
+
+ConnFactory = Callable[[], Connection]
+AggregateHandler = Callable[[ClaimedApprovedActionStep, Any], str]
+
+
+class AggregateDispatchAuthorizationDenied(PermissionError):
+    """Current dispatch authority no longer permits the frozen effect."""
+
+
+class AggregateRetryableDispatchError(RuntimeError):
+    """The handler proved that no external effect was accepted; retry is safe."""
+
+
+class AggregatePermanentDispatchError(RuntimeError):
+    """The handler proved that no external effect was accepted; retry is forbidden."""
+
+
+@dataclass(frozen=True)
+class AggregateSagaToolSpec:
+    """Immutable server-owned binding for one exact child-effect contract."""
+
+    tool_name: str
+    tool_schema_hash: str
+    risk_tier: str
+    handler: AggregateHandler
+    consent_purpose: str | None = None
+    consent_channel: str | None = None
+    policy_tool_name: str | None = None
+
+    def __post_init__(self) -> None:
+        for value, field in (
+            (self.tool_name, "tool_name"),
+            (self.tool_schema_hash, "tool_schema_hash"),
+            (self.risk_tier, "risk_tier"),
+        ):
+            if not value.strip():
+                raise ValueError(f"aggregate tool {field} must be non-empty")
+        if self.risk_tier not in {"R2", "R3", "R4"}:
+            raise ValueError("aggregate tool risk_tier must be R2, R3, or R4")
+        if not callable(self.handler):
+            raise ValueError("aggregate tool handler must be callable")
+        if (self.consent_purpose is None) != (self.consent_channel is None):
+            raise ValueError("aggregate consent purpose and channel must be configured together")
+        for consent_value in (self.consent_purpose, self.consent_channel):
+            if consent_value is not None and not consent_value.strip():
+                raise ValueError("aggregate consent fields must be non-empty")
+        if self.policy_tool_name is not None and not self.policy_tool_name.strip():
+            raise ValueError("aggregate policy tool name must be non-empty")
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        return self.tool_name, self.tool_schema_hash, self.risk_tier
+
+
+class AggregateSagaToolRegistry:
+    """Exact-match registry; an absent binding is a permanent fail-closed denial."""
+
+    def __init__(self, specs: Iterable[AggregateSagaToolSpec] = ()) -> None:
+        bindings: dict[tuple[str, str, str], AggregateSagaToolSpec] = {}
+        for spec in specs:
+            if spec.key in bindings:
+                raise ValueError("duplicate aggregate saga tool binding")
+            bindings[spec.key] = spec
+        self._bindings = bindings
+
+    def resolve(self, claim: ClaimedApprovedActionStep) -> AggregateSagaToolSpec | None:
+        return self._bindings.get((claim.tool_name, claim.tool_schema_hash, claim.risk_tier))
+
+    @property
+    def registered_keys(self) -> tuple[tuple[str, str, str], ...]:
+        return tuple(sorted(self._bindings))
+
+
+class AggregateDispatchAuthorizer(Protocol):
+    def authorize(
+        self,
+        claim: ClaimedApprovedActionStep,
+        scope: Any,
+        spec: AggregateSagaToolSpec,
+        *,
+        step_row: dict[str, Any],
+    ) -> None: ...
+
+
+@dataclass(frozen=True)
+class _BoundAuthorizationGuard:
+    authorizer: AggregateDispatchAuthorizer
+    claim: ClaimedApprovedActionStep
+    scope: Any
+    spec: AggregateSagaToolSpec
+
+    def __call__(self, step_row: dict[str, Any]) -> None:
+        self.authorizer.authorize(
+            self.claim,
+            self.scope,
+            self.spec,
+            step_row=step_row,
+        )
+
+    def authorize_in_transaction(self, cur: Any, step_row: dict[str, Any]) -> None:
+        authorize_from_cursor = getattr(self.authorizer, "authorize_from_cursor", None)
+        if callable(authorize_from_cursor):
+            authorize_from_cursor(
+                cur,
+                self.claim,
+                self.scope,
+                self.spec,
+                step_row=step_row,
+            )
+            return
+        self(step_row)
+
+
+class PostgresAggregateDispatchAuthorizer:
+    """Recheck frozen authority and current safety immediately before dispatch."""
+
+    def __init__(self, conn_factory: ConnFactory) -> None:
+        self._connect = conn_factory
+
+    def authorize(
+        self,
+        claim: ClaimedApprovedActionStep,
+        scope: Any,
+        spec: AggregateSagaToolSpec,
+        *,
+        step_row: dict[str, Any],
+    ) -> None:
+        if claim.tenant_id != str(scope.tenant_id):
+            raise AggregateDispatchAuthorizationDenied("aggregate_tenant_scope_mismatch")
+        if (
+            str(step_row.get("tool_name")) != spec.tool_name
+            or str(step_row.get("tool_schema_hash")) != spec.tool_schema_hash
+            or str(step_row.get("risk_tier")) != spec.risk_tier
+        ):
+            raise AggregateDispatchAuthorizationDenied("aggregate_registry_binding_mismatch")
+
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self.authorize_from_cursor(
+                    cur,
+                    claim,
+                    scope,
+                    spec,
+                    step_row=step_row,
+                )
+
+    def authorize_from_cursor(
+        self,
+        cur: Any,
+        claim: ClaimedApprovedActionStep,
+        scope: Any,
+        spec: AggregateSagaToolSpec,
+        *,
+        step_row: dict[str, Any],
+    ) -> None:
+        """Authorize under the saga claim transaction's dispatch-start lock."""
+
+        if claim.tenant_id != str(scope.tenant_id):
+            raise AggregateDispatchAuthorizationDenied("aggregate_tenant_scope_mismatch")
+        if (
+            str(step_row.get("tool_name")) != spec.tool_name
+            or str(step_row.get("tool_schema_hash")) != spec.tool_schema_hash
+            or str(step_row.get("risk_tier")) != spec.risk_tier
+        ):
+            raise AggregateDispatchAuthorizationDenied("aggregate_registry_binding_mismatch")
+        cur.execute(
+            "SELECT approval.tenant_id,approval.store_id,approval.requester_actor_id,"
+            "approval.required_role,approval.action_risk_tier,approval.decided_by,"
+            "run.snapshot_schema_version,run.runtime_identity,run.policy_snapshot,"
+            "run.capability,policy.allowed_tools,policy.effect_kill_switch "
+            "FROM approval_requests approval JOIN graph_runs run "
+            "ON run.tenant_id=approval.tenant_id AND run.run_id=approval.run_id "
+            "JOIN tenant_policies policy ON policy.tenant_id=approval.tenant_id "
+            "WHERE approval.tenant_id=%s AND approval.id=%s "
+            "AND approval.status='approved' AND run.status='completed' "
+            "AND run.stop_requested_at IS NULL "
+            "FOR SHARE OF approval,run,policy",
+            (scope.tenant_id, claim.approval_request_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise AggregateDispatchAuthorizationDenied("aggregate_execution_authority_unavailable")
+        self._validate_frozen_and_current_tool(row, claim, spec)
+        self._validate_safety_overlay(cur, row, claim, spec)
+        self._validate_current_approver(cur, row)
+        self._validate_current_requester(cur, row)
+        self._validate_consent(cur, claim, spec)
+
+    @staticmethod
+    def _validate_frozen_and_current_tool(
+        row: dict[str, Any], claim: Any, spec: AggregateSagaToolSpec
+    ) -> None:
+        if row["snapshot_schema_version"] != 3:
+            raise AggregateDispatchAuthorizationDenied("aggregate_legacy_snapshot_denied")
+        policy_snapshot = row["policy_snapshot"]
+        runtime_identity = row["runtime_identity"]
+        if not isinstance(policy_snapshot, dict) or not isinstance(runtime_identity, dict):
+            raise AggregateDispatchAuthorizationDenied("aggregate_frozen_authority_invalid")
+        authority_tool = spec.policy_tool_name or claim.tool_name
+        allowed = policy_snapshot.get("allowed_tools")
+        if not isinstance(allowed, dict) or allowed.get(authority_tool) != claim.risk_tier:
+            raise AggregateDispatchAuthorizationDenied("aggregate_tool_not_frozen")
+        current_allowed = row["allowed_tools"]
+        if not isinstance(current_allowed, list) or authority_tool not in current_allowed:
+            raise AggregateDispatchAuthorizationDenied("aggregate_current_tool_denied")
+        if row["effect_kill_switch"] is not False:
+            raise AggregateDispatchAuthorizationDenied("aggregate_effect_kill_switch")
+        ranks = {"R2": 2, "R3": 3, "R4": 4}
+        if ranks.get(str(row["action_risk_tier"]), -1) < ranks[claim.risk_tier]:
+            raise AggregateDispatchAuthorizationDenied("aggregate_approval_risk_mismatch")
+        if str(row["requester_actor_id"]) != str(runtime_identity.get("actor_id")):
+            raise AggregateDispatchAuthorizationDenied("aggregate_requester_binding_mismatch")
+
+    @staticmethod
+    def _validate_safety_overlay(
+        cur: Any,
+        row: dict[str, Any],
+        claim: Any,
+        spec: AggregateSagaToolSpec,
+    ) -> None:
+        frozen = row["policy_snapshot"].get("revocation_epoch")
+        if type(frozen) is not int or frozen < 0:
+            raise AggregateDispatchAuthorizationDenied("aggregate_frozen_revocation_invalid")
+        # Share the append trigger's advisory-lock key so an epoch insertion and
+        # dispatch-start CAS have one deterministic order even when no prior row exists.
+        cur.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s || ':delegation-revocation',0))",
+            (claim.tenant_id,),
+        )
+        cur.execute(
+            "SELECT revocation_epoch,forbidden_actions "
+            "FROM delegation_policy_revocations WHERE tenant_id=%s "
+            # Inserts take the same tenant-scoped advisory xact lock above.  The
+            # append-only stream grants app SELECT only, so a row lock would both
+            # be redundant and incorrectly require UPDATE privilege.
+            "ORDER BY revocation_epoch DESC LIMIT 1",
+            (claim.tenant_id,),
+        )
+        latest = cur.fetchone()
+        current_epoch = int(latest["revocation_epoch"]) if latest is not None else 0
+        forbidden = set(latest["forbidden_actions"]) if latest is not None else set()
+        if current_epoch != frozen:
+            raise AggregateDispatchAuthorizationDenied("aggregate_safety_revocation_drift")
+        if forbidden.intersection(
+            {
+                "*",
+                "aggregate_saga",
+                claim.tool_name,
+                spec.policy_tool_name or claim.tool_name,
+                str(row["capability"]),
+            }
+        ):
+            raise AggregateDispatchAuthorizationDenied("aggregate_action_revoked")
+
+    @classmethod
+    def _validate_current_approver(cls, cur: Any, row: dict[str, Any]) -> None:
+        decided_by = row["decided_by"]
+        if decided_by is None or str(decided_by) == str(row["requester_actor_id"]):
+            raise AggregateDispatchAuthorizationDenied("aggregate_human_approver_invalid")
+        store_id = str(row["store_id"]) if row["store_id"] is not None else None
+        required_role = str(row["required_role"])
+        roles: tuple[str, ...]
+        if required_role == "tenant":
+            roles = ("owner", "hq_admin")
+        elif required_role == "store_mgr" and store_id is not None:
+            roles = ("owner", "hq_admin", "store_manager")
+        else:
+            raise AggregateDispatchAuthorizationDenied("aggregate_approval_scope_invalid")
+        if not cls._active_membership(
+            cur,
+            tenant_id=str(row["tenant_id"]),
+            actor_id=str(decided_by),
+            roles=roles,
+            store_id=store_id,
+        ):
+            raise AggregateDispatchAuthorizationDenied("aggregate_approver_membership_revoked")
+
+    @classmethod
+    def _validate_current_requester(cls, cur: Any, row: dict[str, Any]) -> None:
+        identity = row["runtime_identity"]
+        actor_id = str(identity.get("actor_id", ""))
+        auth_type = identity.get("auth_type")
+        store_id = str(row["store_id"]) if row["store_id"] is not None else None
+        tenant_id = str(row["tenant_id"])
+        if auth_type == "on_behalf_of":
+            actor_role = str(identity.get("actor_role", ""))
+            caller_actor_id = str(identity.get("caller_actor_id", ""))
+            if (
+                not actor_id
+                or caller_actor_id != actor_id
+                or actor_role
+                not in {
+                    "owner",
+                    "hq_admin",
+                    "store_manager",
+                    "staff",
+                    "auditor",
+                }
+            ):
+                raise AggregateDispatchAuthorizationDenied("aggregate_requester_authority_invalid")
+            if not cls._active_membership(
+                cur,
+                tenant_id=tenant_id,
+                actor_id=actor_id,
+                roles=(actor_role,),
+                store_id=store_id,
+            ):
+                raise AggregateDispatchAuthorizationDenied("aggregate_requester_membership_revoked")
+            return
+        if auth_type != "platform_service_account":
+            raise AggregateDispatchAuthorizationDenied("aggregate_auth_type_invalid")
+        authority = identity.get("authority_context")
+        if not isinstance(authority, dict) or authority.get("authority_kind") != "automation":
+            raise AggregateDispatchAuthorizationDenied("aggregate_service_authority_invalid")
+        automation_id = authority.get("automation_id")
+        if not isinstance(automation_id, str) or not automation_id:
+            raise AggregateDispatchAuthorizationDenied("aggregate_service_authority_invalid")
+        cur.execute(
+            "SELECT 1 FROM automation_registry WHERE tenant_id=%s AND id::text=%s "
+            "AND enabled IS TRUE AND capability=%s AND store_id IS NOT DISTINCT FROM %s "
+            "FOR SHARE",
+            (tenant_id, automation_id, row["capability"], store_id),
+        )
+        if cur.fetchone() is None:
+            raise AggregateDispatchAuthorizationDenied("aggregate_service_authority_revoked")
+
+    @staticmethod
+    def _active_membership(
+        cur: Any,
+        *,
+        tenant_id: str,
+        actor_id: str,
+        roles: tuple[str, ...],
+        store_id: str | None,
+    ) -> bool:
+        cur.execute(
+            "SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+            "AND role=ANY(%s) AND status='active' AND ("
+            "role IN ('owner','hq_admin') OR store_id=%s) LIMIT 1 FOR SHARE",
+            (tenant_id, actor_id, list(roles), store_id),
+        )
+        return cur.fetchone() is not None
+
+    @staticmethod
+    def _validate_consent(
+        cur: Any,
+        claim: ClaimedApprovedActionStep,
+        spec: AggregateSagaToolSpec,
+    ) -> None:
+        if spec.consent_purpose is None:
+            return
+        cur.execute(
+            "SELECT status FROM consent_records WHERE tenant_id=%s AND subject_id=%s "
+            "AND purpose=%s AND channel=%s ORDER BY recorded_at DESC,id DESC "
+            "LIMIT 1 FOR SHARE",
+            (
+                claim.tenant_id,
+                claim.target_ref,
+                spec.consent_purpose,
+                spec.consent_channel,
+            ),
+        )
+        consent = cur.fetchone()
+        if consent is None or consent["status"] != "granted":
+            raise AggregateDispatchAuthorizationDenied("aggregate_consent_revoked")
+
+
+class AggregateSagaWorker:
+    """Bounded dispatcher with explicit before/after-effect crash semantics."""
+
+    def __init__(
+        self,
+        service: PostgresAggregateSagaService,
+        registry: AggregateSagaToolRegistry,
+        authorizer: AggregateDispatchAuthorizer,
+        *,
+        max_steps_per_tick: int = 50,
+    ) -> None:
+        if type(max_steps_per_tick) is not int or not 1 <= max_steps_per_tick <= 1000:
+            raise ValueError("max_steps_per_tick must be between 1 and 1000")
+        self._service = service
+        self._registry = registry
+        self._authorizer = authorizer
+        self._max_steps = max_steps_per_tick
+
+    def dispatch(
+        self,
+        scope: Any,
+        *,
+        worker_id: str,
+        lease_seconds: int = 300,
+    ) -> int:
+        completed = 0
+        for _ in range(self._max_steps):
+            claim = self._service.claim_next(
+                scope,
+                worker_id=worker_id,
+                lease_seconds=lease_seconds,
+            )
+            if claim is None:
+                break
+            spec = self._registry.resolve(claim)
+            if spec is None:
+                self._reject(claim, scope, retryable=False)
+                continue
+            try:
+                confirmed = self._service.confirm_dispatch(
+                    claim,
+                    scope,
+                    authorization_guard=_BoundAuthorizationGuard(
+                        self._authorizer,
+                        claim,
+                        scope,
+                        spec,
+                    ),
+                )
+            except AggregateDispatchAuthorizationDenied:
+                self._reject(claim, scope, retryable=False)
+                continue
+            except AggregateSagaConflict:
+                continue
+            except Exception:
+                self._reject(claim, scope, retryable=True)
+                break
+            if not confirmed:
+                continue
+
+            try:
+                receipt_ref = spec.handler(claim, scope)
+            except AggregateRetryableDispatchError:
+                self._finish(
+                    claim,
+                    scope,
+                    outcome="failed",
+                    receipt_ref=None,
+                    retryable=True,
+                )
+                break
+            except AggregatePermanentDispatchError:
+                self._finish(
+                    claim,
+                    scope,
+                    outcome="failed",
+                    receipt_ref=None,
+                    retryable=False,
+                )
+                continue
+            except Exception:
+                self._finish(
+                    claim,
+                    scope,
+                    outcome="outcome_unknown",
+                    receipt_ref=None,
+                )
+                continue
+            if not isinstance(receipt_ref, str) or not receipt_ref.strip():
+                self._finish(
+                    claim,
+                    scope,
+                    outcome="outcome_unknown",
+                    receipt_ref=None,
+                )
+                continue
+            if self._finish(
+                claim,
+                scope,
+                outcome="completed",
+                receipt_ref=receipt_ref,
+            ):
+                completed += 1
+        return completed
+
+    def _reject(self, claim: Any, scope: Any, *, retryable: bool) -> None:
+        try:
+            self._service.reject_unstarted(
+                claim,
+                scope,
+                retryable=retryable,
+            )
+        except AggregateSagaConflict:
+            return
+
+    def _finish(self, claim: Any, scope: Any, **kwargs: Any) -> bool:
+        try:
+            self._service.finish_step(claim, scope, **kwargs)
+        except AggregateSagaConflict:
+            return False
+        return True
+
+
+__all__ = [
+    "AggregateDispatchAuthorizationDenied",
+    "AggregatePermanentDispatchError",
+    "AggregateRetryableDispatchError",
+    "AggregateSagaToolRegistry",
+    "AggregateSagaToolSpec",
+    "AggregateSagaWorker",
+    "PostgresAggregateDispatchAuthorizer",
+]

@@ -72,6 +72,7 @@ def _service(model_counter):
                 "arguments": {"session_id": "session-1"},
                 "evidence_refs": [],
                 "reason": "attendance notification is due",
+                "uncertainty": "low",
             }
         )
 
@@ -88,7 +89,11 @@ def _service(model_counter):
 def _obs():
     from src.domain.interfaces.ports import Observation
 
-    return Observation(capability="peo02", summary_ref="s", signals=_OBS_SIGNALS)
+    return Observation(
+        capability="peo02",
+        summary_ref="state:peo02-attendance",
+        signals=_OBS_SIGNALS,
+    )
 
 
 def _driver(service, conn_factory, saver):

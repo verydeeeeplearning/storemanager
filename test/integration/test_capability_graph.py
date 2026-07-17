@@ -19,9 +19,14 @@ from src.domain.interfaces.ports import (
     ModelResult,
     Observation,
 )
+from src.domain.services.async_handoff import VersionUnavailable
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
 from src.infrastructure.kernel.run_queue import ClaimedRun
-from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_capability_graph
+from src.infrastructure.runtime.graph_driver import (
+    GraphRunDriver,
+    _checkpoint_observation,
+    build_capability_graph,
+)
 
 from test.builders import make_run_context
 from test.fakes import FakeModelGateway, FakeSensor, FakeTenantScope
@@ -128,6 +133,38 @@ _READ = {"source": "state:knowledge", "row_count": "1"}
 _WRITE = {"source": "state:proposal_inputs", "row_count": "1"}
 
 
+def test_sensor_capability_must_match_frozen_runtime():
+    gateway = FakeModelGateway()
+    service = CapabilityTickService(
+        sensor=FakeSensor(
+            Observation(
+                capability="exe01",
+                summary_ref="summary:wrong-capability",
+                signals=_READ,
+            )
+        ),
+        model_gateway=gateway,
+        tool_policy=StaticToolPolicyGateway(),
+    )
+    graph = build_capability_graph(
+        service=service,
+        ctx_resolver=_Resolver({"okf_search": "R1"}, 8),
+        scope_factory=FakeTenantScope,
+        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        nonce_consumer=_Nonce(),
+        executor_factory=lambda run_id, scope, intent: lambda: f"ref:{run_id}",
+    )
+
+    outcome = GraphRunDriver(
+        graph,
+        initial_state={"steps": []},
+        seed_identity=True,
+    ).drive("run-wrong-capability", tenant_id="t1")
+
+    assert outcome.termination_reason == "failed"
+    assert gateway.calls == 0
+
+
 def test_system_run_carries_stable_requester_and_tool_ids_to_approval_stage():
     captured: list[dict[str, str]] = []
 
@@ -158,6 +195,360 @@ def test_read_capability_completes_without_interrupt():
     assert calls == ["run-read"]  # read=EXECUTE_SYNC → act 1회, park 0
 
 
+def test_act_transient_retry_records_only_one_terminal_result():
+    attempts: list[int] = []
+    policy = StaticToolPolicyGateway()
+    service = CapabilityTickService(
+        sensor=FakeSensor(
+            Observation(
+                capability="mon03",
+                summary_ref="s:retry",
+                signals=_READ,
+            )
+        ),
+        model_gateway=FakeModelGateway(),
+        tool_policy=policy,
+    )
+
+    def executor_factory(run_id, scope, intent):
+        def _exec() -> str:
+            attempts.append(len(attempts) + 1)
+            if len(attempts) == 1:
+                raise TimeoutError("transient adapter timeout")
+            return f"ref:{run_id}"
+
+        return _exec
+
+    graph = build_capability_graph(
+        service=service,
+        ctx_resolver=_Resolver({"okf_search": "R1"}, 8),
+        scope_factory=FakeTenantScope,
+        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        nonce_consumer=_Nonce(),
+        executor_factory=executor_factory,
+    )
+    driver = GraphRunDriver(
+        graph,
+        initial_state={"steps": []},
+        seed_identity=True,
+    )
+    outcome = driver.drive("run-retry", tenant_id="t1")
+
+    assert outcome.done is True
+    assert attempts == [1, 2]
+    results = [event for event in policy.audit if event["event"] == "record_result"]
+    assert len(results) == 1
+    assert results[0]["success"] == "True"
+    assert driver.drive("run-retry", tenant_id="t1").done is True
+    assert attempts == [1, 2]
+    assert len([event for event in policy.audit if event["event"] == "record_result"]) == 1
+
+
+def test_act_transient_retry_exhaustion_is_one_non_retryable_failure_audit():
+    attempts: list[int] = []
+    policy = StaticToolPolicyGateway()
+    service = CapabilityTickService(
+        sensor=FakeSensor(
+            Observation(
+                capability="mon03",
+                summary_ref="s:retry-exhausted",
+                signals=_READ,
+            )
+        ),
+        model_gateway=FakeModelGateway(),
+        tool_policy=policy,
+    )
+
+    def executor_factory(run_id, scope, intent):
+        def _exec() -> str:
+            attempts.append(len(attempts) + 1)
+            raise TimeoutError("secret adapter detail")
+
+        return _exec
+
+    graph = build_capability_graph(
+        service=service,
+        ctx_resolver=_Resolver({"okf_search": "R1"}, 8),
+        scope_factory=FakeTenantScope,
+        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        nonce_consumer=_Nonce(),
+        executor_factory=executor_factory,
+    )
+
+    outcome = GraphRunDriver(
+        graph,
+        initial_state={"steps": []},
+        seed_identity=True,
+    ).drive("run-retry-exhausted", tenant_id="t1")
+
+    assert outcome.termination_reason == "failed"
+    assert "secret adapter detail" not in repr(outcome)
+    assert attempts == [1, 2, 3]
+    results = [event for event in policy.audit if event["event"] == "record_result"]
+    assert len(results) == 1
+    assert results[0]["success"] == "False"
+
+
+def test_stage_retries_sanitized_transient_with_one_durable_approval() -> None:
+    attempts = 0
+    approvals: dict[str, str] = {}
+
+    def stage(run_id, _scope, _intent):
+        nonlocal attempts
+        attempts += 1
+        approval_id = approvals.setdefault(run_id, f"appr:{run_id}")
+        if attempts == 1:
+            # Simulate a lost response after the idempotent approval row was created.
+            raise ConnectionError("secret database response detail")
+        return approval_id
+
+    driver, calls = _build(
+        signals=_WRITE,
+        allowed_tools={"propose_x": "R2"},
+        approval_stager=stage,
+    )
+
+    outcome = driver.drive("run-stage-retry", tenant_id="t1")
+
+    assert outcome.termination_reason == "waiting_approval"
+    assert attempts == 2
+    assert approvals == {"run-stage-retry": "appr:run-stage-retry"}
+    assert calls == []
+
+
+def test_stage_does_not_retry_deterministic_failure() -> None:
+    attempts = 0
+
+    def stage(_run_id, _scope, _intent):
+        nonlocal attempts
+        attempts += 1
+        raise ValueError("invalid approval envelope")
+
+    driver, _ = _build(
+        signals=_WRITE,
+        allowed_tools={"propose_x": "R2"},
+        approval_stager=stage,
+    )
+
+    outcome = driver.drive("run-stage-invalid", tenant_id="t1")
+
+    assert outcome.termination_reason == "failed"
+    assert attempts == 1
+
+
+def test_model_node_does_not_reenter_logical_call_after_transport_failure() -> None:
+    class _FailingGateway(FakeModelGateway):
+        def complete(self, request, policy, budget):
+            self.calls += 1
+            raise TimeoutError("secret provider transport detail")
+
+    gateway = _FailingGateway()
+    driver, calls = _build(
+        signals=_READ,
+        allowed_tools={"okf_search": "R1"},
+        model_gateway=gateway,
+    )
+
+    outcome = driver.drive("run-model-no-reentry", tenant_id="t1")
+
+    # Provider retries live below ModelGateway. Re-entering the decide node could
+    # create a second logical call when a non-production gateway lacks replay storage.
+    assert outcome.termination_reason == "failed"
+    assert gateway.calls == 1
+    assert calls == []
+
+
+def test_resume_retry_recovers_after_nonce_commit_without_reexecuting_act() -> None:
+    class _LostNonceResponse(_Nonce):
+        def __init__(self):
+            super().__init__()
+            self.attempts = 0
+
+        def __call__(self, run_id, approval_request_id, scope):
+            self.attempts += 1
+            consumed = super().__call__(run_id, approval_request_id, scope)
+            if self.attempts == 1:
+                raise ConnectionError("secret nonce response detail")
+            return consumed
+
+    nonce = _LostNonceResponse()
+    driver, calls = _build(
+        signals=_WRITE,
+        allowed_tools={"propose_x": "R2"},
+        nonce=nonce,
+        action_exists=lambda _run_id, _scope, _intent: True,
+    )
+    assert driver.drive("run-nonce-retry", tenant_id="t1").termination_reason == (
+        "waiting_approval"
+    )
+
+    outcome = driver.drive("run-nonce-retry", resume="yes", tenant_id="t1")
+
+    assert outcome.termination_reason == "completed"
+    assert nonce.attempts == 2
+    assert calls == []
+
+
+def test_pending_step_rehydrates_fact_text_outside_checkpoint_state():
+    observation = Observation(
+        capability="mon03",
+        summary_ref="s:rehydrate",
+        signals=_READ,
+        facts=(
+            ContextFact(
+                fact_ref="fact:grant:rehydrate",
+                text="reviewed grant fact",
+                citation_ref="source:grant:rehydrate",
+                data_class="public",
+                trust_level="reviewed",
+            ),
+        ),
+    )
+    sensor = FakeSensor(observation)
+    service = CapabilityTickService(
+        sensor=sensor,
+        model_gateway=FakeModelGateway(),
+        tool_policy=StaticToolPolicyGateway(),
+    )
+    graph = build_capability_graph(
+        service=service,
+        ctx_resolver=_Resolver({"okf_search": "R1"}, 8),
+        scope_factory=FakeTenantScope,
+        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        nonce_consumer=_Nonce(),
+        executor_factory=lambda run_id, scope, intent: lambda: f"ref:{run_id}",
+    )
+    config = {"configurable": {"thread_id": "t1:run-rehydrate"}}
+    graph.update_state(
+        config,
+        {
+            "run_id": "run-rehydrate",
+            "tenant_id": "t1",
+            "steps": ["sense"],
+            "observation": _checkpoint_observation(observation),
+        },
+        as_node="sense",
+    )
+
+    outcome = GraphRunDriver(
+        graph,
+        initial_state={"steps": []},
+        seed_identity=True,
+    ).drive("run-rehydrate", tenant_id="t1")
+
+    assert outcome.done is True
+    assert sensor.calls == 1
+    persisted = graph.get_state(config).values["observation"]
+    assert "reviewed grant fact" not in str(persisted)
+
+
+def test_pending_step_fails_closed_when_rehydrated_fact_content_drifted():
+    frozen = Observation(
+        capability="mon03",
+        summary_ref="s:drift",
+        signals=_READ,
+        facts=(
+            ContextFact(
+                fact_ref="fact:grant:drift",
+                text="original reviewed fact",
+                citation_ref="source:grant:drift",
+                data_class="public",
+                trust_level="reviewed",
+            ),
+        ),
+    )
+    changed = replace(
+        frozen,
+        facts=(replace(frozen.facts[0], text="changed secret fact"),),
+    )
+    service = CapabilityTickService(
+        sensor=FakeSensor(changed),
+        model_gateway=FakeModelGateway(),
+        tool_policy=StaticToolPolicyGateway(),
+    )
+    graph = build_capability_graph(
+        service=service,
+        ctx_resolver=_Resolver({"okf_search": "R1"}, 8),
+        scope_factory=FakeTenantScope,
+        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        nonce_consumer=_Nonce(),
+        executor_factory=lambda run_id, scope, intent: lambda: f"ref:{run_id}",
+    )
+    config = {"configurable": {"thread_id": "t1:run-drifted-observation"}}
+    graph.update_state(
+        config,
+        {
+            "run_id": "run-drifted-observation",
+            "tenant_id": "t1",
+            "steps": ["sense"],
+            "observation": _checkpoint_observation(frozen),
+        },
+        as_node="sense",
+    )
+
+    outcome = GraphRunDriver(
+        graph,
+        initial_state={"steps": []},
+        seed_identity=True,
+    ).drive("run-drifted-observation", tenant_id="t1")
+
+    assert outcome.termination_reason == "failed"
+    assert "changed secret fact" not in repr(outcome)
+    assert "original reviewed fact" not in str(graph.get_state(config).values)
+
+
+def test_pending_step_does_not_rehydrate_sensitive_fact_from_digest():
+    sensitive = Observation(
+        capability="mon03",
+        summary_ref="s:sensitive-rehydrate",
+        signals=_READ,
+        facts=(
+            ContextFact(
+                fact_ref="fact:owner-contact",
+                text="owner phone 010-9876-5432",
+                citation_ref="source:owner-contact",
+                data_class="confidential",
+                trust_level="reviewed",
+                contains_pii=False,
+            ),
+        ),
+    )
+    sensor = FakeSensor(sensitive)
+    service = CapabilityTickService(
+        sensor=sensor,
+        model_gateway=FakeModelGateway(),
+        tool_policy=StaticToolPolicyGateway(),
+    )
+    graph = build_capability_graph(
+        service=service,
+        ctx_resolver=_Resolver({"okf_search": "R1"}, 8),
+        scope_factory=FakeTenantScope,
+        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        nonce_consumer=_Nonce(),
+        executor_factory=lambda run_id, scope, intent: lambda: f"ref:{run_id}",
+    )
+    config = {"configurable": {"thread_id": "t1:run-sensitive-rehydrate"}}
+    graph.update_state(
+        config,
+        {
+            "run_id": "run-sensitive-rehydrate",
+            "tenant_id": "t1",
+            "steps": ["sense"],
+            "observation": _checkpoint_observation(sensitive),
+        },
+        as_node="sense",
+    )
+
+    outcome = GraphRunDriver(
+        graph,
+        initial_state={"steps": []},
+        seed_identity=True,
+    ).drive("run-sensitive-rehydrate", tenant_id="t1")
+
+    assert outcome.termination_reason == "failed"
+    assert sensor.calls == 0
+
+
 def test_active_claim_and_graph_step_reach_context_resolver():
     resolver = _Resolver({"okf_search": "R1"}, 8)
     driver, _ = _build(
@@ -181,9 +572,9 @@ def test_active_claim_and_graph_step_reach_context_resolver():
     assert all(item["run_version"] == 7 for item in resolver.seen)
     call_ids = [item["model_call_id"] for item in resolver.seen]
     assert len(call_ids) == len(set(call_ids))
-    assert any(":sense:" in str(call_id) for call_id in call_ids)
-    assert any(":decide:" in str(call_id) for call_id in call_ids)
-    assert any(":act:" in str(call_id) for call_id in call_ids)
+    assert "run-claim:sense" in call_ids
+    assert "run-claim:decide" in call_ids
+    assert "run-claim:act" in call_ids
 
 
 class _DossierDispatcher:
@@ -202,6 +593,48 @@ class _DossierDispatcher:
             job_id="11111111-1111-4111-8111-111111111111",
             status=self.status,
         )
+
+
+def test_dossier_enqueue_retry_reuses_one_logical_child_job() -> None:
+    class _LostResponseDispatcher(_DossierDispatcher):
+        def __init__(self) -> None:
+            super().__init__()
+            self.jobs: set[str] = set()
+
+        def enqueue(self, **kwargs):
+            self.calls.append(kwargs)
+            self.jobs.add(kwargs["ctx"].identity.run_id)
+            if len(self.calls) == 1:
+                raise ConnectionError("secret queue response detail")
+            return "deep-agent-job:11111111-1111-4111-8111-111111111111"
+
+    fact = ContextFact(
+        fact_ref="grant:retry",
+        text="Reviewed public grant fact.",
+        citation_ref="source:bizinfo:retry",
+        data_class="public",
+        trust_level="reviewed",
+    )
+    dispatcher = _LostResponseDispatcher()
+    driver, calls = _build(
+        signals=_READ,
+        allowed_tools={},
+        facts=(fact,),
+        dossier_dispatcher=dispatcher,
+    )
+
+    outcome = driver(
+        ClaimedRun("run-dossier-retry", 1, "running", "worker-dossier"),
+        FakeTenantScope("t1"),
+    )
+
+    assert outcome.event_name == "deep_agent.pending"
+    assert len(dispatcher.calls) == 2
+    assert dispatcher.jobs == {"run-dossier-retry"}
+    request_ids = {call["request"].request_id for call in dispatcher.calls}
+    assert len(request_ids) == 1
+    assert next(iter(request_ids)).startswith("mr:run-dossier-retry:")
+    assert calls == []
 
 
 def test_mon03_dossier_enqueue_uses_live_claim_and_returns_durable_parent_ref():
@@ -329,6 +762,124 @@ class _Trace:
         self.validated.append((run_id, tenant_id, terminal_status))
 
 
+def test_node_exception_is_sanitized_before_langgraph_checkpoint_write():
+    secret = "nvapi-secret-must-never-reach-checkpoint"
+    saver = InMemorySaver()
+
+    class _SecretSensor:
+        def __init__(self):
+            self.calls = 0
+
+        def observe(self, identity, scope):
+            self.calls += 1
+            raise ValueError(secret)
+
+    class _CaptureTrace:
+        def __init__(self):
+            self.records = []
+
+        def record(self, *args, **kwargs):
+            self.records.append((args, kwargs))
+
+        def record_run(self, *args, **kwargs):
+            self.records.append((args, kwargs))
+
+    trace = _CaptureTrace()
+    sensor = _SecretSensor()
+    gateway = FakeModelGateway()
+    service = CapabilityTickService(
+        sensor=sensor,
+        model_gateway=gateway,
+        tool_policy=StaticToolPolicyGateway(),
+    )
+    graph = build_capability_graph(
+        service=service,
+        ctx_resolver=_Resolver({"okf_search": "R1"}, 8),
+        scope_factory=FakeTenantScope,
+        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        nonce_consumer=_Nonce(),
+        executor_factory=lambda run_id, scope, intent: lambda: f"ref:{run_id}",
+        checkpointer=saver,
+        runtime_tracer=trace,
+    )
+    driver = GraphRunDriver(
+        graph,
+        initial_state={"steps": []},
+        seed_identity=True,
+        runtime_tracer=trace,
+    )
+    claimed = ClaimedRun(
+        run_id="run-secret-node",
+        run_version=1,
+        status="running",
+        lease_owner="worker-a",
+    )
+
+    outcome = driver(claimed, FakeTenantScope("t1"))
+
+    config = {"configurable": {"thread_id": "t1:run-secret-node"}}
+    snapshot = graph.get_state(config)
+    replay = driver.drive("run-secret-node", tenant_id="t1")
+
+    assert outcome.done is True
+    assert outcome.payload_ref == "error:graph-task-failed"
+    assert replay == outcome
+    assert sensor.calls == 1
+    assert gateway.calls == 0
+    assert secret not in repr(snapshot)
+    assert secret not in repr(saver.storage)
+    assert secret not in repr(saver.writes)
+    assert secret not in repr(saver.blobs)
+    assert secret not in repr(trace.records)
+
+
+def test_version_unavailable_is_sanitized_and_remains_terminally_classified():
+    secret = "artifact registry leaked credential detail"
+    saver = InMemorySaver()
+
+    class _UnavailableResolver:
+        def __init__(self):
+            self.calls = 0
+
+        def resolve(self, run_id, scope, **claim):
+            self.calls += 1
+            raise VersionUnavailable(secret)
+
+    resolver = _UnavailableResolver()
+    gateway = FakeModelGateway()
+    service = CapabilityTickService(
+        sensor=FakeSensor(Observation(capability="mon03", summary_ref="s:1")),
+        model_gateway=gateway,
+        tool_policy=StaticToolPolicyGateway(),
+    )
+    graph = build_capability_graph(
+        service=service,
+        ctx_resolver=resolver,
+        scope_factory=FakeTenantScope,
+        approval_stager=lambda run_id, scope, intent: f"appr:{run_id}",
+        nonce_consumer=_Nonce(),
+        executor_factory=lambda run_id, scope, intent: lambda: f"ref:{run_id}",
+        checkpointer=saver,
+    )
+    driver = GraphRunDriver(graph, initial_state={"steps": []}, seed_identity=True)
+
+    outcome = driver.drive("run-missing-artifact", tenant_id="t1")
+
+    config = {"configurable": {"thread_id": "t1:run-missing-artifact"}}
+    snapshot = graph.get_state(config)
+    replay = driver.drive("run-missing-artifact", tenant_id="t1")
+
+    assert outcome.event_name == "runtime.version_unavailable"
+    assert outcome.termination_reason == "version_unavailable"
+    assert outcome.payload_ref == "error:runtime-version-unavailable"
+    assert replay == outcome
+    assert resolver.calls == 1
+    assert gateway.calls == 0
+    assert secret not in repr(snapshot)
+    assert secret not in repr(saver.storage)
+    assert secret not in repr(saver.writes)
+
+
 def test_active_read_path_emits_ordered_runtime_trace():
     trace = _Trace()
     driver, _ = _build(
@@ -375,17 +926,17 @@ def test_model_turn_without_durable_cost_evidence_fails_closed():
         runtime_tracer=trace,
     )
 
-    with pytest.raises(RuntimeError, match="durable cost evidence"):
-        driver(
-            ClaimedRun(
-                run_id="run-missing-cost",
-                run_version=3,
-                status="running",
-                lease_owner="worker-a",
-            ),
-            FakeTenantScope("t1"),
-        )
+    outcome = driver(
+        ClaimedRun(
+            run_id="run-missing-cost",
+            run_version=3,
+            status="running",
+            lease_owner="worker-a",
+        ),
+        FakeTenantScope("t1"),
+    )
 
+    assert outcome.termination_reason == "failed"
     assert "model.turn" not in trace.events
 
 
@@ -587,8 +1138,12 @@ def _build_drift(*, hashes):
 
 
 def test_policy_drift_between_preview_and_execution_blocks_act():
-    # resolve 순서: sense=H1, decide=H1(pin), act=H2 → 드리프트 → 집행 0(fail-closed).
-    driver, calls = _build_drift(hashes=["H1", "H1", "H2"])
+    # Every safe boundary restores the fenced context. Keep the pinned hash through
+    # sense/dossier/decide/stage/gate/re-entered-gate/resume-consume and drift only
+    # at the effect boundary.
+    driver, calls = _build_drift(
+        hashes=["H1", "H1", "H1", "H1", "H1", "H1", "H1", "H2"]
+    )
     driver.drive("run-d", tenant_id="t1")  # park(decide가 H1 pin)
     out = driver.drive("run-d", resume="yes", tenant_id="t1")  # act resolve→H2
     assert out.done is True
@@ -598,7 +1153,7 @@ def test_policy_drift_between_preview_and_execution_blocks_act():
 
 def test_no_policy_drift_executes_normally():
     # 정책 불변(H1 내내) → 드리프트 없음 → 승인 후 정상 집행 1회.
-    driver, calls = _build_drift(hashes=["H1", "H1", "H1"])
+    driver, calls = _build_drift(hashes=["H1"] * 8)
     driver.drive("run-n", tenant_id="t1")
     out = driver.drive("run-n", resume="yes", tenant_id="t1")
     assert out.done is True

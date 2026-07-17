@@ -8,15 +8,23 @@ StaticModelGateway가 privacy decision·redaction·provider allowlist·budget를
 
 from __future__ import annotations
 
+import math
 import os
+import re
 import time
 from collections.abc import Mapping
-from typing import Any
+from decimal import Decimal
+from typing import Any, Literal
 
 from src.domain.interfaces.ports import ModelUsage
-from src.infrastructure.model.pricing import estimate_cost_krw
+from src.domain.services.model_pricing import estimate_cost_krw
+from src.domain.services.model_token_estimator import (
+    estimate_input_tokens,
+    estimate_output_tokens,
+)
 
 DEFAULT_MODEL = "gpt-4o-mini"
+_INTEGER_USAGE_COUNTER = re.compile(r"\+?[0-9]+\Z")
 
 
 def _client_kwargs() -> dict[str, Any]:
@@ -31,21 +39,70 @@ def _client_kwargs() -> dict[str, Any]:
     }
 
 
-def _usage_from_resp(resp: Any, model: str, latency_ms: int) -> ModelUsage:
+def _usage_from_resp(
+    resp: Any,
+    model: str,
+    latency_ms: int,
+    *,
+    payload: Mapping[str, Any],
+    text: str,
+) -> ModelUsage:
     """OpenAI 응답의 usage(prompt/completion tokens)를 ModelUsage로 환산(감사 F-A).
 
-    resp.usage가 없으면(테스트 fake·구버전) 0 토큰으로 안전 처리. 비용은 단가표로 산출.
+    누락·무효 counter와 비어 있지 않은 input/output의 0은 versioned
+    conservative estimate로 표시한다. 빈 response의 명시적 output 0만 측정값이다.
     """
     u = getattr(resp, "usage", None)
-    in_tok = int(getattr(u, "prompt_tokens", 0) or 0) if u is not None else 0
-    out_tok = int(getattr(u, "completion_tokens", 0) or 0) if u is not None else 0
+    in_tok = _usage_counter(u, "prompt_tokens")
+    out_tok = _usage_counter(u, "completion_tokens")
+    estimator_versions: list[str] = []
+    if in_tok in (None, 0):
+        estimator, in_tok = estimate_input_tokens(payload)
+        estimator_versions.append(f"input:{estimator}")
+    if out_tok is None or (out_tok == 0 and text):
+        estimator, out_tok = estimate_output_tokens(text)
+        estimator_versions.append(f"output:{estimator}")
+    assert in_tok is not None and out_tok is not None
+    provenance: Literal["measured", "estimated"] = (
+        "estimated" if estimator_versions else "measured"
+    )
     return ModelUsage(
         input_tokens=in_tok,
         output_tokens=out_tok,
         model_name=model,
         latency_ms=latency_ms,
         estimated_cost_krw=estimate_cost_krw(model, in_tok, out_tok),
+        usage_provenance=provenance,
+        usage_estimator_version=(
+            ",".join(estimator_versions) if estimator_versions else "provider-reported"
+        ),
     )
+
+
+def _usage_counter(usage: Any, name: str) -> int | None:
+    if usage is None or not hasattr(usage, name):
+        return None
+    return _coerce_usage_counter(getattr(usage, name))
+
+
+def _coerce_usage_counter(value: Any) -> int | None:
+    """Accept only finite, non-negative, integral provider counters."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    if isinstance(value, str):
+        raw = value.strip()
+        return int(raw) if _INTEGER_USAGE_COUNTER.fullmatch(raw) else None
+    if isinstance(value, float):
+        if not math.isfinite(value) or value < 0 or not value.is_integer():
+            return None
+        return int(value)
+    if isinstance(value, Decimal):
+        if not value.is_finite() or value < 0 or value != value.to_integral_value():
+            return None
+        return int(value)
+    return None
 
 
 def _to_messages(payload: Mapping[str, Any]) -> list[dict[str, str]]:
@@ -114,7 +171,9 @@ def make_openai_provider(
         )
         latency_ms = int((time.monotonic() - started) * 1000)
         text = resp.choices[0].message.content or ""
-        return text, _usage_from_resp(resp, model, latency_ms)
+        return text, _usage_from_resp(
+            resp, model, latency_ms, payload=payload, text=text
+        )
 
     return provider
 
@@ -162,6 +221,8 @@ def make_openai_vision_provider(*, api_key: str, model: str = "gpt-4o", client: 
         )
         latency_ms = int((time.monotonic() - started) * 1000)
         text = resp.choices[0].message.content or ""
-        return text, _usage_from_resp(resp, model, latency_ms)
+        return text, _usage_from_resp(
+            resp, model, latency_ms, payload=payload, text=text
+        )
 
     return provider

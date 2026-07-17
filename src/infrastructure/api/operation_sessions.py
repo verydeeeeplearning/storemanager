@@ -1,0 +1,1919 @@
+"""F02 local operation-session API over the existing EXE-01 authority boundary.
+
+Evidence is metadata/ref-only.  Notification rows are immutable R3/A1 previews;
+this module has no connector, provider, delivery, or external execution seam.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Any, Literal, NoReturn
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, HTTPException, Query, Request, status
+from psycopg import Connection
+from psycopg.errors import UniqueViolation
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.manager_case import ManagerCaseKind
+from src.domain.entities.operation_session import (
+    EvidenceKind,
+    OperationEvidence,
+    OperationEvidenceRule,
+    OperationItemDefinition,
+    OperationItemResult,
+    OperationItemStatus,
+    OperationKind,
+    OperationSession,
+    OperationSessionState,
+    OperationTemplate,
+)
+from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
+from src.domain.services.manager_case_projection import FeatureCaseProjection
+from src.domain.value_objects.manager import (
+    CaseLifecycle,
+    CaseOwnerKind,
+    CaseSeverity,
+    DataSourceMode,
+    DeliveryEvidenceLevel,
+    EffectCapability,
+    NextActionKind,
+    UserAttention,
+)
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.manager_contracts import (
+    FeatureEnvelopeDTO,
+    FreshnessDTO,
+    SourceEvidenceDTO,
+)
+from src.infrastructure.persistence.manager_case_projector import PostgresFeatureCaseProjector
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+_log = logging.getLogger("storeos.api.operation_sessions")
+_READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff", "auditor"})
+_MANAGE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
+_EVIDENCE_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff"})
+_OPAQUE_REF = r"^[A-Za-z][A-Za-z0-9._-]*:[A-Za-z0-9._:/-]+$"
+
+ConnFactory = Callable[[], Connection]
+Clock = Callable[[], datetime]
+
+
+class OperationSessionConflict(RuntimeError):
+    """A stable identity, idempotency key, or CAS version changed."""
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+def _aware(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("timestamp must include a timezone")
+    return value
+
+
+class EvidenceRuleBody(_Model):
+    allowed_kinds: tuple[EvidenceKind, ...] = Field(
+        alias="allowedKinds", min_length=1, max_length=4
+    )
+    minimum_count: int = Field(alias="minimumCount", ge=0, le=20)
+    acknowledgment_required: bool = Field(
+        default=False, alias="acknowledgmentRequired"
+    )
+
+
+class TemplateItemBody(_Model):
+    item_id: str = Field(alias="itemId", min_length=1, max_length=100)
+    label: str = Field(min_length=1, max_length=300)
+    required_role: str = Field(alias="requiredRole", min_length=1, max_length=100)
+    due_offset_minutes: int = Field(alias="dueOffsetMinutes", ge=-1440, le=1440)
+    severity_on_miss: Literal["info", "warning", "critical"] = Field(
+        alias="severityOnMiss"
+    )
+    evidence_rule: EvidenceRuleBody = Field(alias="evidenceRule")
+    privacy_class: Literal["public", "internal", "personal", "restricted"] = Field(
+        alias="privacyClass"
+    )
+
+
+class TemplateCreateBody(_Model):
+    store_id: UUID = Field(alias="storeId")
+    operation_kind: OperationKind = Field(alias="operationKind")
+    effective_from: datetime = Field(alias="effectiveFrom")
+    timezone: str = Field(min_length=1, max_length=100)
+    calendar_rule: str = Field(alias="calendarRule", min_length=1, max_length=1000)
+    items: tuple[TemplateItemBody, ...] = Field(min_length=1, max_length=100)
+
+    @field_validator("effective_from")
+    @classmethod
+    def effective_from_is_aware(cls, value: datetime) -> datetime:
+        return _aware(value)
+
+
+class EvidenceSubmitBody(_Model):
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    evidence_ref: str = Field(
+        alias="evidenceRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
+    )
+    kind: EvidenceKind
+    observed_at: datetime = Field(alias="observedAt")
+    content_sha256: str = Field(alias="contentSha256", pattern=r"^[0-9a-f]{64}$")
+    target_status: Literal["done", "missing", "uncertain", "rejected"] = Field(
+        alias="targetStatus"
+    )
+    deterministic_check_refs: tuple[str, ...] = Field(
+        default=(), alias="deterministicCheckRefs", max_length=50
+    )
+    vision_judgment_ref: str | None = Field(
+        default=None,
+        alias="visionJudgmentRef",
+        min_length=3,
+        max_length=500,
+        pattern=_OPAQUE_REF,
+    )
+    vision_confidence: float | None = Field(
+        default=None, alias="visionConfidence", ge=0, le=1
+    )
+    purpose: Literal["operation_evidence"] = "operation_evidence"
+    consent_ref: str | None = Field(
+        default=None,
+        alias="consentRef",
+        min_length=3,
+        max_length=500,
+        pattern=_OPAQUE_REF,
+    )
+    retention_until: datetime = Field(alias="retentionUntil")
+
+    @field_validator("observed_at", "retention_until")
+    @classmethod
+    def times_are_aware(cls, value: datetime) -> datetime:
+        return _aware(value)
+
+
+class WaiveBody(_Model):
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    reason_ref: str = Field(
+        alias="reasonRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
+    )
+
+
+class ReassignBody(_Model):
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    item_id: str = Field(alias="itemId", min_length=1, max_length=100)
+    assignee_id: str = Field(alias="assigneeId", min_length=1, max_length=200)
+    reason_ref: str = Field(
+        alias="reasonRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
+    )
+
+
+class NotificationPreviewBody(_Model):
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    item_id: str = Field(alias="itemId", min_length=1, max_length=100)
+    internal_task_id: UUID = Field(alias="internalTaskId")
+    recipient_ref: str = Field(alias="recipientRef", min_length=1, max_length=200)
+    channel: Literal["push", "kakao", "sms", "email"]
+    message_ref: str = Field(
+        alias="messageRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
+    )
+    deadline: datetime
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=8, max_length=200)
+
+    @field_validator("deadline")
+    @classmethod
+    def deadline_is_aware(cls, value: datetime) -> datetime:
+        return _aware(value)
+
+
+class EvidenceRuleDTO(_Model):
+    allowed_kinds: tuple[str, ...] = Field(alias="allowedKinds")
+    minimum_count: int = Field(alias="minimumCount")
+    acknowledgment_required: bool = Field(alias="acknowledgmentRequired")
+
+
+class TemplateItemDTO(_Model):
+    item_id: str = Field(alias="itemId")
+    label: str
+    required_role: str = Field(alias="requiredRole")
+    due_offset_minutes: int = Field(alias="dueOffsetMinutes")
+    severity_on_miss: str = Field(alias="severityOnMiss")
+    evidence_rule: EvidenceRuleDTO = Field(alias="evidenceRule")
+    privacy_class: str = Field(alias="privacyClass")
+
+
+class OperationTemplateDTO(_Model):
+    template_id: str = Field(alias="templateId")
+    store_id: str = Field(alias="storeId")
+    operation_kind: str = Field(alias="operationKind")
+    version: int
+    content_sha256: str = Field(alias="contentSha256")
+    effective_from: datetime = Field(alias="effectiveFrom")
+    timezone: str
+    calendar_rule: str = Field(alias="calendarRule")
+    items: tuple[TemplateItemDTO, ...]
+    created_by: str = Field(alias="createdBy")
+    created_at: datetime = Field(alias="createdAt")
+    external_effect_count: Literal[0] = Field(default=0, alias="externalEffectCount")
+
+
+class TemplateVersionsDTO(_Model):
+    store_id: str = Field(alias="storeId")
+    operation_kind: str = Field(alias="operationKind")
+    versions: tuple[OperationTemplateDTO, ...]
+
+
+class OperationEvidenceDTO(_Model):
+    evidence_ref: str = Field(alias="evidenceRef")
+    kind: str
+    submitted_by: str = Field(alias="submittedBy")
+    observed_at: datetime = Field(alias="observedAt")
+    received_at: datetime = Field(alias="receivedAt")
+    content_sha256: str = Field(alias="contentSha256")
+    purpose: Literal["operation_evidence"]
+    consent_ref: str | None = Field(alias="consentRef")
+    retention_until: datetime = Field(alias="retentionUntil")
+    privacy_class: str = Field(alias="privacyClass")
+    assignment_generation: int = Field(alias="assignmentGeneration")
+    active_assignment: bool = Field(alias="activeAssignment")
+
+
+class OperationItemDTO(_Model):
+    item_id: str = Field(alias="itemId")
+    label: str
+    assignee_id: str = Field(alias="assigneeId")
+    assignment_generation: int = Field(alias="assignmentGeneration")
+    status: str
+    evidence_rule: EvidenceRuleDTO = Field(alias="evidenceRule")
+    privacy_class: str = Field(alias="privacyClass")
+    evidence: tuple[OperationEvidenceDTO, ...]
+    deterministic_check_refs: tuple[str, ...] = Field(alias="deterministicCheckRefs")
+    vision_judgment_ref: str | None = Field(alias="visionJudgmentRef")
+    vision_confidence: float | None = Field(alias="visionConfidence")
+    override_ref: str | None = Field(alias="overrideRef")
+    submitted_at: datetime | None = Field(alias="submittedAt")
+
+
+class OperationAuditDTO(_Model):
+    event_id: str = Field(alias="eventId")
+    item_id: str = Field(alias="itemId")
+    event_type: str = Field(alias="eventType")
+    actor_ref: str = Field(alias="actorRef")
+    reason_ref: str = Field(alias="reasonRef")
+    previous_assignee_id: str = Field(alias="previousAssigneeId")
+    new_assignee_id: str | None = Field(alias="newAssigneeId")
+    from_session_version: int = Field(alias="fromSessionVersion")
+    to_session_version: int = Field(alias="toSessionVersion")
+    occurred_at: datetime = Field(alias="occurredAt")
+
+
+class NotificationPreviewDTO(_Model):
+    preview_id: str = Field(alias="previewId")
+    session_id: str = Field(alias="sessionId")
+    item_id: str = Field(alias="itemId")
+    session_version: int = Field(alias="sessionVersion")
+    internal_task_ref: str = Field(alias="internalTaskRef")
+    recipient_ref: str = Field(alias="recipientRef")
+    channel: str
+    message_ref: str = Field(alias="messageRef")
+    deadline: datetime
+    payload_sha256: str = Field(alias="payloadSha256")
+    risk_tier: Literal["R3"] = Field(default="R3", alias="riskTier")
+    approval_contract: Literal["A1"] = Field(default="A1", alias="approvalContract")
+    execution_status: Literal["approval_required"] = Field(
+        default="approval_required", alias="executionStatus"
+    )
+    external_effect_performed: Literal[False] = Field(
+        default=False, alias="externalEffectPerformed"
+    )
+
+
+class OperationSessionDTO(_Model):
+    session_id: str = Field(alias="sessionId")
+    store_id: str = Field(alias="storeId")
+    operation_kind: str = Field(alias="operationKind")
+    business_date: date = Field(alias="businessDate")
+    template_id: str = Field(alias="templateId")
+    template_version: int = Field(alias="templateVersion")
+    template_sha256: str = Field(alias="templateSha256")
+    lifecycle: str
+    opened_at: datetime | None = Field(alias="openedAt")
+    due_at: datetime = Field(alias="dueAt")
+    closed_at: datetime | None = Field(alias="closedAt")
+    items: tuple[OperationItemDTO, ...]
+    audit_timeline: tuple[OperationAuditDTO, ...] = Field(alias="auditTimeline")
+    notification_previews: tuple[NotificationPreviewDTO, ...] = Field(
+        alias="notificationPreviews"
+    )
+    attention_required: bool = Field(alias="attentionRequired")
+    briefing_projection: Literal[
+        "exception", "normal_summary", "suppressed_in_progress"
+    ] = Field(alias="briefingProjection")
+    version: int
+    created_at: datetime = Field(alias="createdAt")
+    updated_at: datetime = Field(alias="updatedAt")
+    external_effect_count: Literal[0] = Field(default=0, alias="externalEffectCount")
+
+
+class OperationTemplateFeatureEnvelopeDTO(FeatureEnvelopeDTO):
+    data: OperationTemplateDTO  # type: ignore[assignment]
+
+
+class OperationTemplateVersionsFeatureEnvelopeDTO(FeatureEnvelopeDTO):
+    data: TemplateVersionsDTO  # type: ignore[assignment]
+
+
+class OperationSessionFeatureEnvelopeDTO(FeatureEnvelopeDTO):
+    data: OperationSessionDTO  # type: ignore[assignment]
+
+
+class OperationNotificationPreviewFeatureEnvelopeDTO(FeatureEnvelopeDTO):
+    data: NotificationPreviewDTO  # type: ignore[assignment]
+
+
+def _rule_dto(item: OperationItemDefinition) -> EvidenceRuleDTO:
+    return EvidenceRuleDTO(
+        allowedKinds=tuple(kind.value for kind in item.evidence_rule.allowed_kinds),
+        minimumCount=item.evidence_rule.minimum_count,
+        acknowledgmentRequired=item.evidence_rule.acknowledgment_required,
+    )
+
+
+def _item_dto(item: OperationItemDefinition) -> TemplateItemDTO:
+    return TemplateItemDTO(
+        itemId=item.item_id,
+        label=item.label,
+        requiredRole=item.required_role,
+        dueOffsetMinutes=item.due_offset_minutes,
+        severityOnMiss=item.severity_on_miss,
+        evidenceRule=_rule_dto(item),
+        privacyClass=item.privacy_class,
+    )
+
+
+def _source(
+    source_ref: str,
+    *,
+    mode: DataSourceMode,
+    observed_at: datetime,
+    stale_after: datetime,
+    now: datetime,
+) -> SourceEvidenceDTO:
+    return SourceEvidenceDTO(
+        source_ref=source_ref,
+        source_mode=mode,
+        observed_at=observed_at,
+        watermark=source_ref,
+        freshness=FreshnessDTO(
+            source_mode=mode,
+            observed_at=observed_at,
+            watermark=source_ref,
+            stale_after=stale_after,
+            is_stale=now > stale_after,
+            completeness_ratio=1,
+        ),
+    )
+
+
+def _operation_session_case_projection(session: OperationSession) -> FeatureCaseProjection:
+    definitions = {item.item_id: item for item in session.template_items}
+    exception_ids = set(session.exception_item_ids)
+    exception_severities = {
+        definitions[item_id].severity_on_miss
+        for item_id in exception_ids
+        if item_id in definitions
+    }
+    severity = (
+        CaseSeverity.CRITICAL
+        if "critical" in exception_severities
+        else CaseSeverity.URGENT
+        if "warning" in exception_severities
+        else CaseSeverity.INFO
+    )
+    evidence_refs = tuple(
+        dict.fromkeys(
+            reference
+            for item in session.item_results
+            if item.item_id in exception_ids
+            for reference in (
+                *(evidence.evidence_ref for evidence in item.evidence),
+                *item.deterministic_check_refs,
+                *((item.override_ref,) if item.override_ref is not None else ()),
+            )
+        )
+    )
+    stale_after = max(
+        session.due_at + timedelta(hours=24),
+        session.updated_at + timedelta(hours=24),
+    )
+    return FeatureCaseProjection(
+        tenant_id=session.tenant_id,
+        store_id=session.store_id,
+        feature_id="F02",
+        primary_capability_id="exe01",
+        source_type="operation_session",
+        source_ref=f"operation-session:{session.session_id}",
+        goal_ref=f"goal:operation-session:{session.operation_kind.value}",
+        title=(
+            f"{session.operation_kind.value} 운영 예외 검토"
+            if exception_ids
+            else f"{session.operation_kind.value} 운영 완료"
+        ),
+        # A source binding must remain immutable across replay.  This projector is
+        # only created for exception sessions; once the item is corrected the
+        # exception list can be empty, but the existing case is still an
+        # exception case being completed.
+        kind=ManagerCaseKind.EXCEPTION,
+        severity=severity,
+        user_attention=(UserAttention.DECISION if exception_ids else UserAttention.NONE),
+        owner_kind=CaseOwnerKind.STORE_MANAGER,
+        owner_ref="role:store_manager",
+        observed_at=session.created_at,
+        stale_after=stale_after,
+        source_watermark=f"operation-session-v{session.version}:{session.lifecycle.value}",
+        confidence=1.0,
+        confidence_basis="frozen_template_and_durable_item_results",
+        data_source_mode=DataSourceMode.USER_INPUT,
+        effect_capability=EffectCapability.INTERNAL_WRITE,
+        canonical_refs=(
+            f"operation-session:{session.session_id}",
+            f"operation-template:{session.template_id}:v{session.template_version}",
+        ),
+        evidence_refs=evidence_refs,
+        due_at=session.due_at,
+        next_check_at=session.due_at,
+        next_action_kind=(NextActionKind.REVIEW if exception_ids else None),
+        next_action_label=("운영 예외 검토" if exception_ids else None),
+    )
+
+
+class PostgresOperationSessionService:
+    """Store-scoped F02 state; the only effects here are local durable writes."""
+
+    def __init__(self, conn_factory: ConnFactory, *, clock: Clock | None = None) -> None:
+        self._connect = conn_factory
+        self._clock = clock or (lambda: datetime.now(UTC))
+        self._case_projector = PostgresFeatureCaseProjector(conn_factory)
+
+    @staticmethod
+    def _scope(identity: ProductIdentity) -> GucTenantScope:
+        return GucTenantScope(
+            identity.tenant_id,
+            actor_id=identity.actor_id,
+            actor_role=identity.role,
+        )
+
+    @staticmethod
+    def _now(clock: Clock) -> datetime:
+        now = clock()
+        if now.tzinfo is None or now.utcoffset() is None:
+            raise InvalidValue("operation-session clock must be timezone-aware")
+        return now
+
+    @staticmethod
+    def _require_store(
+        cur: Any,
+        identity: ProductIdentity,
+        store_id: str,
+        *,
+        roles: frozenset[str],
+        lock: bool = False,
+    ) -> None:
+        if identity.role not in roles:
+            raise PermissionDenied("operation-session action is outside the role boundary")
+        if identity.store_id is not None and identity.store_id != store_id:
+            raise PermissionDenied("store is outside the verified identity scope")
+        cur.execute(
+            "SELECT store_id::text FROM tenant_memberships WHERE tenant_id=%s "
+            "AND user_id=%s AND role=%s AND status='active' FOR SHARE",
+            (identity.tenant_id, identity.actor_id, identity.role),
+        )
+        memberships = cur.fetchall()
+        if not memberships:
+            raise PermissionDenied("active tenant membership is required")
+        if identity.role not in {"owner", "hq_admin"} and store_id not in {
+            row["store_id"] for row in memberships if row["store_id"] is not None
+        }:
+            raise PermissionDenied("store is outside the active membership scope")
+        cur.execute(
+            "SELECT id::text FROM stores WHERE tenant_id=%s AND id=%s"
+            + (" FOR UPDATE" if lock else " FOR SHARE"),
+            (identity.tenant_id, store_id),
+        )
+        if cur.fetchone() is None:
+            raise PermissionDenied("store is outside the tenant scope")
+
+    @staticmethod
+    def _definition(row: dict[str, Any]) -> OperationItemDefinition:
+        return OperationItemDefinition(
+            item_id=row["item_id"],
+            label=row["label"],
+            required_role=row["required_role"],
+            due_offset_minutes=row["due_offset_minutes"],
+            severity_on_miss=row["severity_on_miss"],
+            evidence_rule=OperationEvidenceRule(
+                allowed_kinds=tuple(EvidenceKind(value) for value in row["allowed_evidence_kinds"]),
+                minimum_count=row["minimum_evidence_count"],
+                acknowledgment_required=row["acknowledgment_required"],
+            ),
+            privacy_class=row["privacy_class"],
+        )
+
+    @classmethod
+    def _template_from_rows(
+        cls, parent: dict[str, Any], items: list[dict[str, Any]]
+    ) -> OperationTemplate:
+        return OperationTemplate(
+            template_id=str(parent["template_id"]),
+            tenant_id=str(parent["tenant_id"]),
+            store_id=str(parent["store_id"]),
+            operation_kind=OperationKind(parent["operation_kind"]),
+            version=parent["version"],
+            effective_from=parent["effective_from"],
+            timezone=parent["timezone"],
+            calendar_rule=parent["calendar_rule"],
+            items=tuple(cls._definition(item) for item in items),
+            created_by=parent["created_by"],
+        )
+
+    @classmethod
+    def _load_template(
+        cls,
+        cur: Any,
+        *,
+        tenant_id: str,
+        store_id: str,
+        operation_kind: OperationKind,
+        version: int | None = None,
+    ) -> tuple[OperationTemplate, dict[str, Any]]:
+        cur.execute(
+            "SELECT * FROM operation_templates WHERE tenant_id=%s AND store_id=%s "
+            "AND operation_kind=%s AND (%s::integer IS NULL OR version=%s) "
+            "ORDER BY version DESC LIMIT 1",
+            (tenant_id, store_id, operation_kind.value, version, version),
+        )
+        parent = cur.fetchone()
+        if parent is None:
+            raise KeyError(f"template:{operation_kind.value}:{version}")
+        cur.execute(
+            "SELECT * FROM operation_template_items WHERE tenant_id=%s AND store_id=%s "
+            "AND template_id=%s AND template_version=%s ORDER BY item_id",
+            (tenant_id, store_id, parent["template_id"], parent["version"]),
+        )
+        items = cur.fetchall()
+        return cls._template_from_rows(parent, items), parent
+
+    @staticmethod
+    def _template_snapshot(template: OperationTemplate) -> list[dict[str, Any]]:
+        return [
+            {
+                "item_id": item.item_id,
+                "label": item.label,
+                "required_role": item.required_role,
+                "due_offset_minutes": item.due_offset_minutes,
+                "severity_on_miss": item.severity_on_miss,
+                "allowed_evidence_kinds": [
+                    kind.value for kind in item.evidence_rule.allowed_kinds
+                ],
+                "minimum_evidence_count": item.evidence_rule.minimum_count,
+                "acknowledgment_required": item.evidence_rule.acknowledgment_required,
+                "privacy_class": item.privacy_class,
+            }
+            for item in template.items
+        ]
+
+    @staticmethod
+    def _template_dto(
+        template: OperationTemplate, *, created_at: datetime
+    ) -> OperationTemplateDTO:
+        return OperationTemplateDTO(
+            templateId=template.template_id,
+            storeId=template.store_id,
+            operationKind=template.operation_kind.value,
+            version=template.version,
+            contentSha256=template.content_sha256,
+            effectiveFrom=template.effective_from,
+            timezone=template.timezone,
+            calendarRule=template.calendar_rule,
+            items=tuple(_item_dto(item) for item in template.items),
+            createdBy=template.created_by,
+            createdAt=created_at,
+        )
+
+    @staticmethod
+    def _template_envelope(
+        data: OperationTemplateDTO, *, now: datetime
+    ) -> OperationTemplateFeatureEnvelopeDTO:
+        evidence = _source(
+            f"operation_template:{data.template_id}:v{data.version}",
+            mode=DataSourceMode.USER_INPUT,
+            observed_at=data.created_at,
+            stale_after=data.effective_from + timedelta(days=3650),
+            now=now,
+        )
+        return OperationTemplateFeatureEnvelopeDTO(
+            data=data,
+            primary_capability_id="exe01",
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(evidence,),
+            effect_capability=EffectCapability.INTERNAL_WRITE,
+            available_actions=("create_next_version",),
+            projection_as_of=now,
+        )
+
+    def create_template(
+        self, identity: ProductIdentity, body: TemplateCreateBody
+    ) -> OperationTemplateFeatureEnvelopeDTO:
+        now = self._now(self._clock)
+        store_id = str(body.store_id)
+        definitions = tuple(
+            OperationItemDefinition(
+                item_id=item.item_id,
+                label=item.label,
+                required_role=item.required_role,
+                due_offset_minutes=item.due_offset_minutes,
+                severity_on_miss=item.severity_on_miss,
+                evidence_rule=OperationEvidenceRule(
+                    allowed_kinds=item.evidence_rule.allowed_kinds,
+                    minimum_count=item.evidence_rule.minimum_count,
+                    acknowledgment_required=item.evidence_rule.acknowledgment_required,
+                ),
+                privacy_class=item.privacy_class,
+            )
+            for item in body.items
+        )
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES, lock=True)
+                cur.execute(
+                    "SELECT template_id::text,version FROM operation_templates "
+                    "WHERE tenant_id=%s AND store_id=%s AND operation_kind=%s "
+                    "ORDER BY version DESC LIMIT 1",
+                    (identity.tenant_id, store_id, body.operation_kind.value),
+                )
+                latest = cur.fetchone()
+                template = OperationTemplate(
+                    template_id=(str(uuid4()) if latest is None else latest["template_id"]),
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    operation_kind=body.operation_kind,
+                    version=(1 if latest is None else int(latest["version"]) + 1),
+                    effective_from=body.effective_from,
+                    timezone=body.timezone,
+                    calendar_rule=body.calendar_rule,
+                    items=definitions,
+                    created_by=identity.actor_id,
+                )
+                cur.execute(
+                    "INSERT INTO operation_templates(tenant_id,store_id,template_id,version,"
+                    "operation_kind,effective_from,timezone,calendar_rule,content_sha256,"
+                    "created_by,created_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        template.template_id,
+                        template.version,
+                        template.operation_kind.value,
+                        template.effective_from,
+                        template.timezone,
+                        template.calendar_rule,
+                        template.content_sha256,
+                        identity.actor_id,
+                        now,
+                    ),
+                )
+                for item in template.items:
+                    cur.execute(
+                        "INSERT INTO operation_template_items(tenant_id,store_id,template_id,"
+                        "template_version,item_id,label,required_role,due_offset_minutes,"
+                        "severity_on_miss,allowed_evidence_kinds,minimum_evidence_count,"
+                        "acknowledgment_required,privacy_class) VALUES "
+                        "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            identity.tenant_id,
+                            store_id,
+                            template.template_id,
+                            template.version,
+                            item.item_id,
+                            item.label,
+                            item.required_role,
+                            item.due_offset_minutes,
+                            item.severity_on_miss,
+                            [kind.value for kind in item.evidence_rule.allowed_kinds],
+                            item.evidence_rule.minimum_count,
+                            item.evidence_rule.acknowledgment_required,
+                            item.privacy_class,
+                        ),
+                    )
+        return self._template_envelope(self._template_dto(template, created_at=now), now=now)
+
+    def template_versions(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        operation_kind: OperationKind,
+    ) -> OperationTemplateVersionsFeatureEnvelopeDTO:
+        now = self._now(self._clock)
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_READ_ROLES)
+                if identity.role == "staff":
+                    raise PermissionDenied("staff cannot inspect template history")
+                cur.execute(
+                    "SELECT * FROM operation_templates WHERE tenant_id=%s AND store_id=%s "
+                    "AND operation_kind=%s ORDER BY version DESC",
+                    (identity.tenant_id, store_id, operation_kind.value),
+                )
+                parents = cur.fetchall()
+                versions: list[OperationTemplateDTO] = []
+                for parent in parents:
+                    cur.execute(
+                        "SELECT * FROM operation_template_items WHERE tenant_id=%s "
+                        "AND store_id=%s AND template_id=%s AND template_version=%s "
+                        "ORDER BY item_id",
+                        (
+                            identity.tenant_id,
+                            store_id,
+                            parent["template_id"],
+                            parent["version"],
+                        ),
+                    )
+                    template = self._template_from_rows(parent, cur.fetchall())
+                    versions.append(
+                        self._template_dto(template, created_at=parent["created_at"])
+                    )
+        data = TemplateVersionsDTO(
+            storeId=store_id,
+            operationKind=operation_kind.value,
+            versions=tuple(versions),
+        )
+        observed = versions[0].created_at if versions else now
+        evidence = _source(
+            f"operation_templates:{store_id}:{operation_kind.value}",
+            mode=DataSourceMode.USER_INPUT,
+            observed_at=observed,
+            stale_after=observed + timedelta(days=3650),
+            now=now,
+        )
+        return OperationTemplateVersionsFeatureEnvelopeDTO(
+            data=data,
+            primary_capability_id="exe01",
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(evidence,),
+            effect_capability=EffectCapability.READ_ONLY,
+            available_actions=("create_next_version",),
+            projection_as_of=now,
+        )
+
+    @classmethod
+    def _load_session_entity(
+        cls,
+        cur: Any,
+        *,
+        tenant_id: str,
+        store_id: str,
+        session_id: str,
+        for_update: bool = False,
+    ) -> tuple[
+        OperationSession,
+        dict[str, Any],
+        list[dict[str, Any]],
+        list[dict[str, Any]],
+    ]:
+        cur.execute(
+            "SELECT * FROM operation_sessions WHERE tenant_id=%s AND store_id=%s "
+            "AND session_id=%s" + (" FOR UPDATE" if for_update else ""),
+            (tenant_id, store_id, session_id),
+        )
+        parent = cur.fetchone()
+        if parent is None:
+            raise KeyError(session_id)
+        cur.execute(
+            "SELECT * FROM operation_session_items WHERE tenant_id=%s AND store_id=%s "
+            "AND session_id=%s ORDER BY item_id",
+            (tenant_id, store_id, session_id),
+        )
+        items = cur.fetchall()
+        if not items:
+            raise OperationSessionConflict("session has no visible frozen items")
+        cur.execute(
+            "SELECT * FROM operation_item_evidence WHERE tenant_id=%s AND store_id=%s "
+            "AND session_id=%s ORDER BY received_at,evidence_id",
+            (tenant_id, store_id, session_id),
+        )
+        evidence_rows = cur.fetchall()
+        evidence_by_item: dict[tuple[str, int], list[OperationEvidence]] = {}
+        for row in evidence_rows:
+            evidence_by_item.setdefault(
+                (row["item_id"], row["assignment_generation"]), []
+            ).append(
+                OperationEvidence(
+                    evidence_ref=row["evidence_ref"],
+                    kind=EvidenceKind(row["kind"]),
+                    submitted_by=row["submitted_by"],
+                    observed_at=row["observed_at"],
+                    received_at=row["received_at"],
+                    content_sha256=row["content_sha256"],
+                )
+            )
+        definitions = tuple(cls._definition(item) for item in items)
+        results = tuple(
+            OperationItemResult(
+                item_id=item["item_id"],
+                assignee_id=item["assignee_id"],
+                status=OperationItemStatus(item["status"]),
+                evidence=tuple(
+                    evidence_by_item.get(
+                        (item["item_id"], item["assignment_generation"]), []
+                    )
+                ),
+                deterministic_check_refs=tuple(item["deterministic_check_refs"]),
+                vision_judgment_ref=item["vision_judgment_ref"],
+                vision_confidence=item["vision_confidence"],
+                override_ref=item["override_ref"],
+                submitted_at=item["submitted_at"],
+            )
+            for item in items
+        )
+        entity = OperationSession(
+            session_id=str(parent["session_id"]),
+            tenant_id=str(parent["tenant_id"]),
+            store_id=str(parent["store_id"]),
+            operation_kind=OperationKind(parent["operation_kind"]),
+            business_date=parent["business_date"],
+            template_id=str(parent["template_id"]),
+            template_version=parent["template_version"],
+            template_sha256=parent["template_sha256"],
+            template_items=definitions,
+            lifecycle=OperationSessionState(parent["lifecycle"]),
+            opened_at=parent["opened_at"],
+            due_at=parent["due_at"],
+            closed_at=parent["closed_at"],
+            item_results=results,
+            version=parent["version"],
+            created_at=parent["created_at"],
+            updated_at=parent["updated_at"],
+        )
+        return entity, parent, items, evidence_rows
+
+    @staticmethod
+    def _update_item(
+        cur: Any,
+        *,
+        desired: OperationItemResult,
+        current_row: dict[str, Any],
+        assignment_generation: int,
+    ) -> None:
+        cur.execute(
+            "UPDATE operation_session_items SET assignee_id=%s,assignment_generation=%s,"
+            "status=%s,deterministic_check_refs=%s,vision_judgment_ref=%s,"
+            "vision_confidence=%s,override_ref=%s,submitted_at=%s WHERE tenant_id=%s "
+            "AND store_id=%s AND session_id=%s AND item_id=%s",
+            (
+                desired.assignee_id,
+                assignment_generation,
+                desired.status.value,
+                list(desired.deterministic_check_refs),
+                desired.vision_judgment_ref,
+                desired.vision_confidence,
+                desired.override_ref,
+                desired.submitted_at,
+                current_row["tenant_id"],
+                current_row["store_id"],
+                current_row["session_id"],
+                current_row["item_id"],
+            ),
+        )
+        if cur.rowcount != 1:
+            raise OperationSessionConflict("operation item CAS target disappeared")
+
+    @staticmethod
+    def _update_session(cur: Any, desired: OperationSession, expected_version: int) -> None:
+        cur.execute(
+            "UPDATE operation_sessions SET lifecycle=%s,opened_at=%s,closed_at=%s,"
+            "version=%s,updated_at=%s WHERE tenant_id=%s AND store_id=%s AND session_id=%s "
+            "AND version=%s",
+            (
+                desired.lifecycle.value,
+                desired.opened_at,
+                desired.closed_at,
+                desired.version,
+                desired.updated_at,
+                desired.tenant_id,
+                desired.store_id,
+                desired.session_id,
+                expected_version,
+            ),
+        )
+        if cur.rowcount != 1:
+            raise OperationSessionConflict("operation session version conflict")
+
+    @staticmethod
+    def _preview_dto(row: dict[str, Any]) -> NotificationPreviewDTO:
+        return NotificationPreviewDTO(
+            previewId=str(row["preview_id"]),
+            sessionId=str(row["session_id"]),
+            itemId=row["item_id"],
+            sessionVersion=row["session_version"],
+            internalTaskRef=f"state:staff_tasks:{row['internal_task_id']}",
+            recipientRef=row["recipient_ref"],
+            channel=row["channel"],
+            messageRef=row["message_ref"],
+            deadline=row["deadline"],
+            payloadSha256=row["payload_sha256"],
+        )
+
+    @classmethod
+    def _session_dto(
+        cls,
+        cur: Any,
+        entity: OperationSession,
+        item_rows: list[dict[str, Any]],
+        evidence_rows: list[dict[str, Any]],
+    ) -> OperationSessionDTO:
+        evidence_by_item: dict[str, list[OperationEvidenceDTO]] = {}
+        generations = {row["item_id"]: row["assignment_generation"] for row in item_rows}
+        for row in evidence_rows:
+            evidence_by_item.setdefault(row["item_id"], []).append(
+                OperationEvidenceDTO(
+                    evidenceRef=row["evidence_ref"],
+                    kind=row["kind"],
+                    submittedBy=row["submitted_by"],
+                    observedAt=row["observed_at"],
+                    receivedAt=row["received_at"],
+                    contentSha256=row["content_sha256"],
+                    purpose=row["purpose"],
+                    consentRef=row["consent_ref"],
+                    retentionUntil=row["retention_until"],
+                    privacyClass=row["privacy_class"],
+                    assignmentGeneration=row["assignment_generation"],
+                    activeAssignment=(
+                        row["assignment_generation"] == generations[row["item_id"]]
+                    ),
+                )
+            )
+        definitions = {item.item_id: item for item in entity.template_items}
+        rows = {row["item_id"]: row for row in item_rows}
+        item_dtos = tuple(
+            OperationItemDTO(
+                itemId=result.item_id,
+                label=definitions[result.item_id].label,
+                assigneeId=result.assignee_id,
+                assignmentGeneration=rows[result.item_id]["assignment_generation"],
+                status=result.status.value,
+                evidence=tuple(evidence_by_item.get(result.item_id, [])),
+                evidenceRule=_rule_dto(definitions[result.item_id]),
+                privacyClass=definitions[result.item_id].privacy_class,
+                deterministicCheckRefs=result.deterministic_check_refs,
+                visionJudgmentRef=result.vision_judgment_ref,
+                visionConfidence=result.vision_confidence,
+                overrideRef=result.override_ref,
+                submittedAt=result.submitted_at,
+            )
+            for result in entity.item_results
+        )
+        cur.execute(
+            "SELECT * FROM operation_session_audit_events WHERE tenant_id=%s AND store_id=%s "
+            "AND session_id=%s ORDER BY occurred_at,from_session_version,event_id",
+            (entity.tenant_id, entity.store_id, entity.session_id),
+        )
+        audit = tuple(
+            OperationAuditDTO(
+                eventId=str(row["event_id"]),
+                itemId=row["item_id"],
+                eventType=row["event_type"],
+                actorRef=row["actor_ref"],
+                reasonRef=row["reason_ref"],
+                previousAssigneeId=row["previous_assignee_id"],
+                newAssigneeId=row["new_assignee_id"],
+                fromSessionVersion=row["from_session_version"],
+                toSessionVersion=row["to_session_version"],
+                occurredAt=row["occurred_at"],
+            )
+            for row in cur.fetchall()
+        )
+        cur.execute(
+            "SELECT * FROM operation_notification_previews WHERE tenant_id=%s AND store_id=%s "
+            "AND session_id=%s ORDER BY created_at,preview_id",
+            (entity.tenant_id, entity.store_id, entity.session_id),
+        )
+        previews = tuple(cls._preview_dto(row) for row in cur.fetchall())
+        attention = entity.lifecycle is OperationSessionState.EXCEPTION and bool(
+            entity.exception_item_ids
+        )
+        projection: Literal["exception", "normal_summary", "suppressed_in_progress"] = (
+            "exception"
+            if attention
+            else "normal_summary"
+            if entity.lifecycle is OperationSessionState.CLOSED
+            else "suppressed_in_progress"
+        )
+        return OperationSessionDTO(
+            sessionId=entity.session_id,
+            storeId=entity.store_id,
+            operationKind=entity.operation_kind.value,
+            businessDate=entity.business_date,
+            templateId=entity.template_id,
+            templateVersion=entity.template_version,
+            templateSha256=entity.template_sha256,
+            lifecycle=entity.lifecycle.value,
+            openedAt=entity.opened_at,
+            dueAt=entity.due_at,
+            closedAt=entity.closed_at,
+            items=item_dtos,
+            auditTimeline=audit,
+            notificationPreviews=previews,
+            attentionRequired=attention,
+            briefingProjection=projection,
+            version=entity.version,
+            createdAt=entity.created_at,
+            updatedAt=entity.updated_at,
+        )
+
+    @classmethod
+    def _session_envelope(
+        cls,
+        cur: Any,
+        entity: OperationSession,
+        item_rows: list[dict[str, Any]],
+        evidence_rows: list[dict[str, Any]],
+        *,
+        now: datetime,
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        data = cls._session_dto(cur, entity, item_rows, evidence_rows)
+        sources = [
+            _source(
+                f"operation_session:{entity.session_id}:v{entity.version}",
+                mode=DataSourceMode.USER_INPUT,
+                observed_at=entity.updated_at,
+                stale_after=max(entity.updated_at, entity.due_at) + timedelta(days=1),
+                now=now,
+            )
+        ]
+        if evidence_rows:
+            observed_at = max(row["received_at"] for row in evidence_rows)
+            sources.append(
+                _source(
+                    f"operation_evidence:{entity.session_id}",
+                    mode=DataSourceMode.MANUAL_ATTESTATION,
+                    observed_at=observed_at,
+                    stale_after=max(row["retention_until"] for row in evidence_rows),
+                    now=now,
+                )
+            )
+        mode = DataSourceMode.MIXED if len(sources) > 1 else DataSourceMode.USER_INPUT
+        return OperationSessionFeatureEnvelopeDTO(
+            data=data,
+            primary_capability_id="exe01",
+            contributing_capability_refs=("peo02",),
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=mode,
+            source_evidence=tuple(sources),
+            effect_capability=EffectCapability.INTERNAL_WRITE,
+            available_actions=("submit_evidence", "waive", "reassign", "prepare_notification"),
+            projection_as_of=now,
+        )
+
+    def schedule_session(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        operation_kind: OperationKind,
+        business_date: date,
+        template_version: int,
+        due_at: datetime,
+        assignments: tuple[tuple[str, str], ...],
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        """Local scheduler seam; intentionally not exposed as a public HTTP route."""
+        now = self._now(self._clock)
+        _aware(due_at)
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES, lock=True)
+                template, _ = self._load_template(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    operation_kind=operation_kind,
+                    version=template_version,
+                )
+                cur.execute(
+                    "SELECT session_id::text FROM operation_sessions WHERE tenant_id=%s "
+                    "AND store_id=%s AND operation_kind=%s AND business_date=%s "
+                    "AND template_version=%s",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        operation_kind.value,
+                        business_date,
+                        template_version,
+                    ),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    entity, _, item_rows, evidence_rows = self._load_session_entity(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        store_id=store_id,
+                        session_id=existing["session_id"],
+                    )
+                    if entity.due_at != due_at or tuple(
+                        (item.item_id, item.assignee_id) for item in entity.item_results
+                    ) != tuple(sorted(assignments)):
+                        raise OperationSessionConflict("session dedupe key changed its binding")
+                    return self._session_envelope(
+                        cur, entity, item_rows, evidence_rows, now=now
+                    )
+                entity = OperationSession.schedule(
+                    session_id=str(uuid4()),
+                    template=template,
+                    business_date=business_date,
+                    due_at=due_at,
+                    now=now,
+                    assignments=assignments,
+                )
+                cur.execute(
+                    "INSERT INTO operation_sessions(tenant_id,store_id,session_id,"
+                    "operation_kind,business_date,template_id,template_version,"
+                    "template_sha256,template_snapshot,lifecycle,opened_at,due_at,closed_at,"
+                    "version,created_at,updated_at) VALUES "
+                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        entity.tenant_id,
+                        entity.store_id,
+                        entity.session_id,
+                        entity.operation_kind.value,
+                        entity.business_date,
+                        entity.template_id,
+                        entity.template_version,
+                        entity.template_sha256,
+                        Jsonb(self._template_snapshot(template)),
+                        entity.lifecycle.value,
+                        entity.opened_at,
+                        entity.due_at,
+                        entity.closed_at,
+                        entity.version,
+                        entity.created_at,
+                        entity.updated_at,
+                    ),
+                )
+                definitions = {item.item_id: item for item in template.items}
+                for result in entity.item_results:
+                    item = definitions[result.item_id]
+                    cur.execute(
+                        "INSERT INTO operation_session_items(tenant_id,store_id,session_id,"
+                        "item_id,label,required_role,due_offset_minutes,severity_on_miss,"
+                        "allowed_evidence_kinds,minimum_evidence_count,acknowledgment_required,"
+                        "privacy_class,assignee_id,status) VALUES "
+                        "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'missing')",
+                        (
+                            entity.tenant_id,
+                            entity.store_id,
+                            entity.session_id,
+                            item.item_id,
+                            item.label,
+                            item.required_role,
+                            item.due_offset_minutes,
+                            item.severity_on_miss,
+                            [kind.value for kind in item.evidence_rule.allowed_kinds],
+                            item.evidence_rule.minimum_count,
+                            item.evidence_rule.acknowledgment_required,
+                            item.privacy_class,
+                            result.assignee_id,
+                        ),
+                    )
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=entity.session_id,
+                )
+                return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+
+    def open_session(
+        self, identity: ProductIdentity, *, store_id: str, session_id: str
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        """Local lifecycle seam for deterministic tests and the future hosted scheduler."""
+        now = self._now(self._clock)
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                    for_update=True,
+                )
+                desired = entity.open(now=now)
+                self._update_session(cur, desired, entity.version)
+                return self._session_envelope(
+                    cur, desired, item_rows, evidence_rows, now=now
+                )
+
+    def close_session(
+        self, identity: ProductIdentity, *, store_id: str, session_id: str
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        """Close only after the frozen completion contract is satisfied."""
+        now = self._now(self._clock)
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                    for_update=True,
+                )
+                desired = entity.close(now=now)
+                self._update_session(cur, desired, entity.version)
+                result = self._session_envelope(cur, desired, item_rows, evidence_rows, now=now)
+                cur.execute(
+                    "SELECT 1 FROM manager_cases WHERE tenant_id=%s AND store_id=%s "
+                    "AND source_type='operation_session' AND source_ref=%s "
+                    "AND lifecycle NOT IN ('resolved','cancelled')",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        f"operation-session:{session_id}",
+                    ),
+                )
+                projected_exception_exists = cur.fetchone() is not None
+        if projected_exception_exists:
+            self._case_projector.transition(
+                _operation_session_case_projection(desired),
+                scope,
+                target=CaseLifecycle.RESOLVED,
+                actor_type="product_user",
+                actor_ref=identity.actor_id,
+                occurred_at=now,
+                evidence_refs=tuple(
+                    dict.fromkeys(
+                        evidence.evidence_ref
+                        for item in desired.item_results
+                        for evidence in item.evidence
+                    )
+                ),
+                completion_attestation_ref=(
+                    f"state:operation_sessions:{desired.session_id}:v{desired.version}"
+                ),
+            )
+        return result
+
+    def get_session(
+        self, identity: ProductIdentity, *, store_id: str, session_id: str
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        now = self._now(self._clock)
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_READ_ROLES)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                )
+                return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+
+    @staticmethod
+    def _item(
+        entity: OperationSession,
+        item_rows: list[dict[str, Any]],
+        item_id: str,
+    ) -> tuple[OperationItemResult, dict[str, Any]]:
+        result = next((item for item in entity.item_results if item.item_id == item_id), None)
+        row = next((item for item in item_rows if item["item_id"] == item_id), None)
+        if result is None or row is None:
+            raise KeyError(item_id)
+        return result, row
+
+    @staticmethod
+    def _validate_consent(
+        cur: Any,
+        *,
+        identity: ProductIdentity,
+        assignee_id: str,
+        privacy_class: str,
+        consent_ref: str | None,
+    ) -> None:
+        if privacy_class not in {"personal", "restricted"}:
+            return
+        if consent_ref is None or not consent_ref.startswith("consent:"):
+            raise InvalidValue("personal operation evidence requires a consent record ref")
+        try:
+            consent_id = str(UUID(consent_ref.removeprefix("consent:")))
+        except ValueError as exc:
+            raise InvalidValue("consent ref must contain a canonical UUID") from exc
+        cur.execute(
+            "SELECT 1 FROM consent_records WHERE tenant_id=%s AND id=%s "
+            "AND subject_id=%s AND purpose='operation_evidence' AND status='granted'",
+            (identity.tenant_id, consent_id, assignee_id),
+        )
+        if cur.fetchone() is None:
+            raise PermissionDenied("active operation-evidence consent is required")
+
+    def submit_evidence(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        session_id: str,
+        item_id: str,
+        body: EvidenceSubmitBody,
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        now = self._now(self._clock)
+        if body.observed_at > now:
+            raise InvalidValue("operation evidence cannot be observed in the future")
+        if body.retention_until <= now:
+            raise InvalidValue("operation evidence retention must be in the future")
+        for reference in body.deterministic_check_refs:
+            if len(reference) > 500 or not reference or ":" not in reference:
+                raise InvalidValue("deterministic checks must be opaque refs")
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_EVIDENCE_ROLES)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                    for_update=True,
+                )
+                if entity.version != body.expected_version:
+                    raise OperationSessionConflict("operation session version conflict")
+                current, row = self._item(entity, item_rows, item_id)
+                if identity.role == "staff" and current.assignee_id != identity.actor_id:
+                    raise PermissionDenied("staff evidence is restricted to the assigned item")
+                self._validate_consent(
+                    cur,
+                    identity=identity,
+                    assignee_id=current.assignee_id,
+                    privacy_class=row["privacy_class"],
+                    consent_ref=body.consent_ref,
+                )
+                evidence = OperationEvidence(
+                    evidence_ref=body.evidence_ref,
+                    kind=body.kind,
+                    submitted_by=identity.actor_id,
+                    observed_at=body.observed_at,
+                    received_at=now,
+                    content_sha256=body.content_sha256,
+                )
+                checks = tuple(
+                    dict.fromkeys(current.deterministic_check_refs + body.deterministic_check_refs)
+                )
+                result = OperationItemResult(
+                    item_id=item_id,
+                    assignee_id=current.assignee_id,
+                    status=OperationItemStatus(body.target_status),
+                    evidence=current.evidence + (evidence,),
+                    deterministic_check_refs=checks,
+                    vision_judgment_ref=body.vision_judgment_ref,
+                    vision_confidence=body.vision_confidence,
+                    override_ref=None,
+                    submitted_at=now,
+                )
+                desired = entity.record_result(result=result, now=now)
+                if identity.role == "staff" and result.status is OperationItemStatus.DONE:
+                    desired = replace(
+                        desired,
+                        lifecycle=(
+                            OperationSessionState.EXCEPTION
+                            if entity.lifecycle is OperationSessionState.EXCEPTION
+                            else OperationSessionState.COLLECTING
+                        ),
+                    )
+                cur.execute(
+                    "INSERT INTO operation_item_evidence(evidence_id,tenant_id,store_id,"
+                    "session_id,item_id,assignment_generation,evidence_ref,kind,submitted_by,"
+                    "observed_at,received_at,content_sha256,purpose,consent_ref,retention_until,"
+                    "privacy_class,created_at) VALUES "
+                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'operation_evidence',%s,%s,%s,%s)",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        store_id,
+                        session_id,
+                        item_id,
+                        row["assignment_generation"],
+                        evidence.evidence_ref,
+                        evidence.kind.value,
+                        identity.actor_id,
+                        evidence.observed_at,
+                        evidence.received_at,
+                        evidence.content_sha256,
+                        body.consent_ref,
+                        body.retention_until,
+                        row["privacy_class"],
+                        now,
+                    ),
+                )
+                desired_item = next(
+                    item for item in desired.item_results if item.item_id == item_id
+                )
+                self._update_item(
+                    cur,
+                    desired=desired_item,
+                    current_row=row,
+                    assignment_generation=row["assignment_generation"],
+                )
+                self._update_session(cur, desired, entity.version)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                )
+                response = self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+        if entity.lifecycle is OperationSessionState.EXCEPTION:
+            self._case_projector.project(
+                _operation_session_case_projection(entity),
+                scope,
+                actor_type="product_user",
+                actor_ref=identity.actor_id,
+            )
+        return response
+
+    def waive_item(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        session_id: str,
+        item_id: str,
+        body: WaiveBody,
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        now = self._now(self._clock)
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                    for_update=True,
+                )
+                if entity.version != body.expected_version:
+                    raise OperationSessionConflict("operation session version conflict")
+                current, row = self._item(entity, item_rows, item_id)
+                result = OperationItemResult(
+                    **{
+                        **current.__dict__,
+                        "status": OperationItemStatus.WAIVED,
+                        "override_ref": body.reason_ref,
+                        "submitted_at": now,
+                    }
+                )
+                desired = entity.record_result(result=result, now=now)
+                cur.execute(
+                    "INSERT INTO operation_session_audit_events(event_id,tenant_id,store_id,"
+                    "session_id,item_id,event_type,actor_ref,reason_ref,previous_assignee_id,"
+                    "new_assignee_id,from_session_version,to_session_version,occurred_at) "
+                    "VALUES (%s,%s,%s,%s,%s,'manager_waived',%s,%s,%s,NULL,%s,%s,%s)",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        store_id,
+                        session_id,
+                        item_id,
+                        identity.actor_id,
+                        body.reason_ref,
+                        current.assignee_id,
+                        entity.version,
+                        desired.version,
+                        now,
+                    ),
+                )
+                self._update_item(
+                    cur,
+                    desired=next(
+                        item for item in desired.item_results if item.item_id == item_id
+                    ),
+                    current_row=row,
+                    assignment_generation=row["assignment_generation"],
+                )
+                self._update_session(cur, desired, entity.version)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                )
+                return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+
+    def reassign(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        session_id: str,
+        body: ReassignBody,
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        now = self._now(self._clock)
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
+                cur.execute(
+                    "SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND store_id=%s "
+                    "AND user_id=%s AND role='staff' AND status='active'",
+                    (identity.tenant_id, store_id, body.assignee_id),
+                )
+                if cur.fetchone() is None:
+                    raise InvalidValue("reassignment requires an active store staff member")
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                    for_update=True,
+                )
+                if entity.version != body.expected_version:
+                    raise OperationSessionConflict("operation session version conflict")
+                current, row = self._item(entity, item_rows, body.item_id)
+                audit_ref = f"audit:operation-reassignment:{uuid4()}"
+                desired = entity.reassign(
+                    item_id=body.item_id,
+                    assignee_id=body.assignee_id,
+                    manager_audit_ref=audit_ref,
+                    now=now,
+                )
+                cur.execute(
+                    "INSERT INTO operation_session_audit_events(event_id,tenant_id,store_id,"
+                    "session_id,item_id,event_type,actor_ref,reason_ref,previous_assignee_id,"
+                    "new_assignee_id,from_session_version,to_session_version,occurred_at) "
+                    "VALUES (%s,%s,%s,%s,%s,'manager_reassigned',%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        store_id,
+                        session_id,
+                        body.item_id,
+                        identity.actor_id,
+                        body.reason_ref,
+                        current.assignee_id,
+                        body.assignee_id,
+                        entity.version,
+                        desired.version,
+                        now,
+                    ),
+                )
+                self._update_item(
+                    cur,
+                    desired=next(
+                        item for item in desired.item_results if item.item_id == body.item_id
+                    ),
+                    current_row=row,
+                    assignment_generation=row["assignment_generation"] + 1,
+                )
+                self._update_session(cur, desired, entity.version)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                )
+                return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+
+    def create_notification_preview(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        session_id: str,
+        body: NotificationPreviewBody,
+    ) -> OperationNotificationPreviewFeatureEnvelopeDTO:
+        now = self._now(self._clock)
+        if body.deadline <= now:
+            raise InvalidValue("notification preview deadline must be in the future")
+        scope = self._scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
+                entity, _, item_rows, _ = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                    for_update=True,
+                )
+                if entity.version != body.expected_version:
+                    raise OperationSessionConflict("operation session version conflict")
+                if entity.lifecycle in {
+                    OperationSessionState.CLOSED,
+                    OperationSessionState.CANCELLED,
+                }:
+                    raise IllegalTransition(
+                        "terminal operation session cannot prepare a notification"
+                    )
+                current, _ = self._item(entity, item_rows, body.item_id)
+                if current.assignee_id != body.recipient_ref:
+                    raise InvalidValue("preview recipient must equal the frozen item assignee")
+                cur.execute(
+                    "SELECT id::text,assignee_id FROM staff_tasks WHERE tenant_id=%s "
+                    "AND store_id=%s AND id=%s",
+                    (identity.tenant_id, store_id, str(body.internal_task_id)),
+                )
+                task = cur.fetchone()
+                if task is None or task["assignee_id"] != body.recipient_ref:
+                    raise InvalidValue("preview must bind an exact internal staff task")
+                canonical = json.dumps(
+                    {
+                        "channel": body.channel,
+                        "deadline": body.deadline.isoformat(),
+                        "internal_task_id": str(body.internal_task_id),
+                        "item_id": body.item_id,
+                        "message_ref": body.message_ref,
+                        "recipient_ref": body.recipient_ref,
+                        "session_id": session_id,
+                        "session_version": body.expected_version,
+                    },
+                    ensure_ascii=True,
+                    separators=(",", ":"),
+                    sort_keys=True,
+                )
+                payload_sha256 = hashlib.sha256(canonical.encode()).hexdigest()
+                cur.execute(
+                    "SELECT * FROM operation_notification_previews WHERE tenant_id=%s "
+                    "AND idempotency_key=%s",
+                    (identity.tenant_id, body.idempotency_key),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    if existing["payload_sha256"] != payload_sha256:
+                        raise OperationSessionConflict(
+                            "notification preview idempotency key changed its binding"
+                        )
+                    preview = self._preview_dto(existing)
+                else:
+                    preview_id = str(uuid4())
+                    cur.execute(
+                        "INSERT INTO operation_notification_previews(preview_id,tenant_id,"
+                        "store_id,session_id,item_id,session_version,internal_task_id,"
+                        "recipient_ref,channel,message_ref,deadline,payload_sha256,"
+                        "idempotency_key,created_by,created_at) VALUES "
+                        "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                        "ON CONFLICT (tenant_id,idempotency_key) DO NOTHING RETURNING *",
+                        (
+                            preview_id,
+                            identity.tenant_id,
+                            store_id,
+                            session_id,
+                            body.item_id,
+                            body.expected_version,
+                            str(body.internal_task_id),
+                            body.recipient_ref,
+                            body.channel,
+                            body.message_ref,
+                            body.deadline,
+                            payload_sha256,
+                            body.idempotency_key,
+                            identity.actor_id,
+                            now,
+                        ),
+                    )
+                    inserted = cur.fetchone()
+                    if inserted is None:
+                        cur.execute(
+                            "SELECT * FROM operation_notification_previews "
+                            "WHERE tenant_id=%s AND idempotency_key=%s",
+                            (identity.tenant_id, body.idempotency_key),
+                        )
+                        inserted = cur.fetchone()
+                    if inserted is None or inserted["payload_sha256"] != payload_sha256:
+                        raise OperationSessionConflict(
+                            "notification preview idempotency key changed its binding"
+                        )
+                    preview = self._preview_dto(inserted)
+        source = _source(
+            f"notification_preview:{preview.preview_id}",
+            mode=DataSourceMode.USER_INPUT,
+            observed_at=now,
+            stale_after=preview.deadline,
+            now=now,
+        )
+        return OperationNotificationPreviewFeatureEnvelopeDTO(
+            data=preview,
+            primary_capability_id="exe01",
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(source,),
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            available_actions=("request_exact_a1_approval",),
+            projection_as_of=now,
+        )
+
+
+def create_operation_session_router(
+    *,
+    identity_resolver: IdentityResolver | None,
+    service: PostgresOperationSessionService | None,
+) -> APIRouter:
+    router = APIRouter()
+
+    def identity(request: Request) -> ProductIdentity:
+        if identity_resolver is None:
+            raise HTTPException(status_code=503, detail="identity_not_configured")
+        return resolve_http_product_identity(
+            request,
+            identity_resolver,
+            _log,
+            "operation-session identity verification unavailable",
+        )
+
+    def configured() -> PostgresOperationSessionService:
+        if service is None:
+            raise HTTPException(status_code=503, detail="operation_sessions_not_configured")
+        return service
+
+    def translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, PermissionDenied):
+            raise HTTPException(status_code=403, detail="forbidden") from exc
+        if isinstance(exc, KeyError):
+            raise HTTPException(status_code=404, detail="operation_resource_not_found") from exc
+        if isinstance(exc, (OperationSessionConflict, IllegalTransition, UniqueViolation)):
+            raise HTTPException(status_code=409, detail="operation_session_conflict") from exc
+        if isinstance(exc, InvalidValue):
+            raise HTTPException(status_code=422, detail="invalid_operation_session_data") from exc
+        raise exc
+
+    @router.post(
+        "/v1/operations/templates",
+        response_model=OperationTemplateFeatureEnvelopeDTO,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def create_template(
+        request: Request, body: TemplateCreateBody
+    ) -> OperationTemplateFeatureEnvelopeDTO:
+        try:
+            return configured().create_template(identity(request), body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/v1/operations/templates/{operation_kind}/versions",
+        response_model=OperationTemplateVersionsFeatureEnvelopeDTO,
+    )
+    def template_versions(
+        request: Request,
+        operation_kind: OperationKind,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationTemplateVersionsFeatureEnvelopeDTO:
+        try:
+            return configured().template_versions(
+                identity(request),
+                store_id=str(store_id),
+                operation_kind=operation_kind,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/v1/operations/sessions/{session_id}",
+        response_model=OperationSessionFeatureEnvelopeDTO,
+    )
+    def session_detail(
+        request: Request,
+        session_id: UUID,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        try:
+            return configured().get_session(
+                identity(request), store_id=str(store_id), session_id=str(session_id)
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/operations/sessions/{session_id}/items/{item_id}/evidence",
+        response_model=OperationSessionFeatureEnvelopeDTO,
+    )
+    def submit_evidence(
+        request: Request,
+        session_id: UUID,
+        item_id: Annotated[str, Field(min_length=1, max_length=100)],
+        body: EvidenceSubmitBody,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        try:
+            return configured().submit_evidence(
+                identity(request),
+                store_id=str(store_id),
+                session_id=str(session_id),
+                item_id=item_id,
+                body=body,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/operations/sessions/{session_id}/items/{item_id}/waive",
+        response_model=OperationSessionFeatureEnvelopeDTO,
+    )
+    def waive_item(
+        request: Request,
+        session_id: UUID,
+        item_id: Annotated[str, Field(min_length=1, max_length=100)],
+        body: WaiveBody,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        try:
+            return configured().waive_item(
+                identity(request),
+                store_id=str(store_id),
+                session_id=str(session_id),
+                item_id=item_id,
+                body=body,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/operations/sessions/{session_id}/reassign",
+        response_model=OperationSessionFeatureEnvelopeDTO,
+    )
+    def reassign(
+        request: Request,
+        session_id: UUID,
+        body: ReassignBody,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        try:
+            return configured().reassign(
+                identity(request),
+                store_id=str(store_id),
+                session_id=str(session_id),
+                body=body,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/operations/sessions/{session_id}/notification-previews",
+        response_model=OperationNotificationPreviewFeatureEnvelopeDTO,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def notification_preview(
+        request: Request,
+        session_id: UUID,
+        body: NotificationPreviewBody,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationNotificationPreviewFeatureEnvelopeDTO:
+        try:
+            return configured().create_notification_preview(
+                identity(request),
+                store_id=str(store_id),
+                session_id=str(session_id),
+                body=body,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    return router
+
+
+__all__ = [
+    "EvidenceSubmitBody",
+    "NotificationPreviewBody",
+    "OperationNotificationPreviewFeatureEnvelopeDTO",
+    "OperationSessionConflict",
+    "OperationSessionFeatureEnvelopeDTO",
+    "OperationTemplateFeatureEnvelopeDTO",
+    "OperationTemplateVersionsFeatureEnvelopeDTO",
+    "PostgresOperationSessionService",
+    "ReassignBody",
+    "TemplateCreateBody",
+    "WaiveBody",
+    "create_operation_session_router",
+]

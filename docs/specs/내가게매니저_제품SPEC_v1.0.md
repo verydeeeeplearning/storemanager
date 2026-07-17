@@ -587,7 +587,7 @@ def autonomy_set(capability: str, level: int) -> None: ...   # MutabilityTier T0
 | `crm_campaign` | 성장 | L3 | Campaign |
 | `manual_check_eval` | 실행 | L3 | ManualCheck status |
 | `manual_distribute` | 실행 | L2 | Manual version |
-| `order_recommend` | 실행 | L3 / L4(정형) | Order rec |
+| `order_recommend` | 제안 | L2 | Order rec; 실제 주문은 immutable payload exact A2 승인 뒤 별도 실행, L4 금지 |
 | `location_brief` | 인텔리전스 | L2 | Location brief |
 | `forecast_demand` | 인텔리전스 | L2 | Forecast |
 | `monitor_query` | 인텔리전스 | L0 | dashboard data |
@@ -876,7 +876,7 @@ Capability별 retrieval policy:
 | EXE-01 | tenant manual OKF, approved checklist | 내부 citation optional | `tenant_admin` 이상, agent proposal은 approval 전 read-only |
 | MON-03 | Bizinfo normalized state, OKF grant reference | required | daily primary, supplemental source는 stale 표시 |
 | PEO-01 | tenant rule, labor RuleReference | legal rationale required | 계산은 deterministic ruleset, OKF는 설명/근거만 |
-| PEO-02 (출퇴근·근태, PLAN_35) | 직원 입력(근무시간), PEO-01 스케줄(계획) | 불필요(사실 기록) | 근태 분류는 **deterministic 룰**(지각/무단결근/조기퇴근 등), 계획 vs 실제 크로스체크 |
+| PEO-02 (출퇴근·근태, PLAN_35) | 직원 입력(근무시간), PEO-01 스케줄(계획) | 불필요(사실 기록) | 근태 분류는 **deterministic 룰**(지각/기록 누락·확인 필요/조기퇴근 등). clock-in 부재만으로 결근·과실을 확정하지 않음 |
 | MON-02 | user input/POS state, cost assumptions | optional | structured State 우선, RAG는 해석/설명 |
 | LAB-01 (노무, PLAN_36 · ⚠️ W0.5 게이트) | PEO-02 출퇴근 기록부, labor RuleReference | legal rationale required | 계산=deterministic 룰엔진(세무 패턴), 자동제출 금지(R4), 노무사 아웃소싱. **파일럿 노출은 W0.5 통과 후** |
 | GRO-01 Phase 2 | brand voice OKF, review text | optional | approved brand voice only |
@@ -1057,7 +1057,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 - **Trigger**: 직원 출퇴근 입력 / Shift 확정 후 크로스체크.
 - **Input**: 직원 입력(실제 근무시간), PEO-01 스케줄(계획 Shift), `consent_ref`.
-- **Processing**: 계획 Shift 대비 실제 출퇴근을 **deterministic 룰**로 분류 — 지각·조기퇴근·무단결근·휴게 미준수 후보(grace 5분). LLM 판정 아님.
+- **Processing**: 계획 Shift 대비 실제 출퇴근을 **deterministic 룰**로 분류 — 지각·조기퇴근·기록 누락·휴게 미준수 후보(grace 5분). clock-in 부재는 `record_missing`이며, `confirmed_absence`는 사람 확인 뒤에만 기록한다. LLM 판정 아님.
 - **Output**: 근태 이상 후보를 관리자 인박스(L1/R2) → 직원 알림(R3, quiet hour + store_mgr approval). **LAB-01 노무 계산의 입력원**(출퇴근 기록부).
 - **Tools**: `attendance_record`, `notify_send`.
 - **Dependencies**: PLAN_35 도메인·결정론 분류기·영속(migration 0007).
@@ -1075,7 +1075,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 | 모듈 | 기능 | 자율성 | MutabilityTier |
 |---|---|---|---|
 | MON-01 | 세무 보조 | L1 + 세무사 HITL | T0 (룰엔진) |
-| MON-02 | 순마진 계산기 | L1 | T1 |
+| MON-02 | 직접 원재료비 기준 상품 마진 | L1 | T1 |
 | MON-03 | 지원금 헌터 | L1 | T1 |
 
 ### 9.2 MON-01 세무 보조
@@ -1098,11 +1098,11 @@ CREATE POLICY tenant_or_global ON grants_catalog
   - 면책 문구 필수, **L4 영구 금지**.
   - 신고·제출 자동화 0건 (침투/회귀 테스트로 검증).
 
-### 9.3 MON-02 순마진 계산기
+### 9.3 MON-02 직접 원재료비 기준 상품 마진
 
 - **Input**: 원재료비, 판매가, 메뉴별 판매량.
-- **Processing**: 실시간 순마진·로스 구간 산출, MON-01 `ParkingReserve` 단일 산식으로 파킹통장 적립액 참고값 계산.
-- **Output**: 순마진 리포트 + 로스 경보 + 파킹통장 적립액 리포트(L1, 면책, 세무 확정 아님).
+- **Processing**: 판매가에서 입력된 직접 원재료비만 차감한 상품 마진·로스 구간 산출, MON-01 `ParkingReserve` 단일 산식으로 파킹통장 적립액 참고값 계산. 인건비·임차료·수수료·세금·정산 차이는 포함하지 않는다.
+- **Output**: 직접 원재료비 기준 상품 마진 리포트 + 로스 경보 + 파킹통장 적립액 리포트(L1, 면책, 순이익·영업이익·정산·세무 확정 아님). 기존 `net_margin_*` 필드는 deprecated 호환 alias다.
 - **Tools**: `margin_calc`, `state_query`.
 
 ### 9.4 MON-03 지원금 헌터
@@ -1128,7 +1128,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 |---|---|---|---|
 | GRO-01 | 리뷰 자동화 | draft L1 / publish L2 | T2 |
 | GRO-02 | SNS 콘텐츠 | L1 | T2 |
-| GRO-03 | 단골 캠페인 | L3 | T2 |
+| GRO-03 | 단골 캠페인 preview | L2 제안 | T2 |
 
 ### 10.2 GRO-01 리뷰 자동화
 
@@ -1146,7 +1146,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 
 ### 10.4 GRO-03 단골 캠페인
 
-- **Output**: 단골 메시지 캠페인(L3 자동 + 사후 검토). **Phase 1 보류** — 고객향 카카오 친구톡은 템플릿 심사·수신동의 필요 → Phase 2.
+- **Output**: 단골 메시지 캠페인 preview. 외부 발송은 캠페인별 immutable audience+payload의 exact A1 승인과 approval-linked outbox가 필수이며 무승인 자동 dispatch는 금지한다. **Phase 1 보류** — 고객향 카카오 친구톡은 템플릿 심사·수신동의 필요 → Phase 2.
 - **Tools**: `crm_campaign` · [Phase 2: `kakao_send`(친구톡)].
 
 ---
@@ -1191,7 +1191,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 | 모듈 | 기능 | 자율성 | MutabilityTier |
 |---|---|---|---|
 | EXE-01 | 매뉴얼 디지털화 + 사진 인증 | L3 | T3 |
-| EXE-02 | 발주 추천 | L3 / L4(정형) | T3 |
+| EXE-02 | 발주 추천 | L2 제안; actual order exact A2 | T3 |
 | EXE-03 | 프랜차이즈 로드맵 | L2 | T2 |
 
 ### 12.2 EXE-01 매뉴얼 디지털화 + 사진 인증
@@ -1210,7 +1210,7 @@ CREATE POLICY tenant_or_global ON grants_catalog
 ### 12.3 EXE-02 발주 추천
 
 - **Input**: 재고, 메뉴 판매 속도.
-- **Output**: 재고 소진 예상일, 발주 타이밍 알림(정형 루틴은 L4 가능), 자동 발주 추천.
+- **Output**: 재고 소진 예상일, 발주 타이밍과 수량 제안, 발주서 준비/수동 결과 기록. 자동발주는 금지하며 supplier 주문은 immutable 주문 payload exact A2 승인과 provider receipt가 있을 때만 완료로 표현한다.
 - **Tools**: `order_recommend`.
 
 ### 12.4 EXE-03 프랜차이즈 로드맵
@@ -1584,7 +1584,7 @@ EXE-01 사진 인증, PEO-01 스케줄, PEO-03 직원 앱은 모두 직원 모�
 
 - MutabilityTier T0 (룰엔진·결제·RBAC): agent 수정 불가, L4 금지 → MON-01, LAB-01.
 - L1 영구: 세무·노무 계산.
-- L4 허용 후보(정형): EXE-02 발주 알림.
+- EXE-02 발주 **알림/추천**은 자동화할 수 있으나 supplier 실제 주문은 L4 후보가 아니며 exact A2 사건 승인을 제거할 수 없다.
 
 ### 20.3 용어집
 

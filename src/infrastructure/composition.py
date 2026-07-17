@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -14,20 +15,33 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
+from src.domain.errors import InvalidValue
+from src.domain.services.capability_catalog import (
+    DEFAULT_REQUIRED_CAPABILITIES,
+    require_agent_run_capability,
+)
 from src.infrastructure.deploy.contracts import DependencyStatus
 
 if TYPE_CHECKING:
+    from src.application.automations.create_automation_run import AutomationEventWorker
     from src.domain.interfaces.ports import RunContext, ToolRegistryPort
     from src.infrastructure.api.agent_runs import PostgresAgentRunService
     from src.infrastructure.api.automation import PostgresAutomationService
     from src.infrastructure.api.control_plane import PostgresControlPlaneService
+    from src.infrastructure.api.customer_cases import PostgresCustomerCaseService
     from src.infrastructure.api.dashboard import PostgresDashboardService
     from src.infrastructure.api.deep_agent_jobs import PostgresDeepAgentJobService
     from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
+    from src.infrastructure.api.finance import PostgresFinanceService
+    from src.infrastructure.api.grants import PostgresGrantService
     from src.infrastructure.api.growth import PostgresGrowthService
+    from src.infrastructure.api.incidents import PostgresIncidentService
     from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
+    from src.infrastructure.api.manager import PostgresManagerService
+    from src.infrastructure.api.operation_sessions import PostgresOperationSessionService
     from src.infrastructure.api.operations import PostgresOperationsService
     from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
+    from src.infrastructure.api.schedules import PostgresScheduleService
     from src.infrastructure.api.soft_memory import PostgresSoftMemoryService
     from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
@@ -43,12 +57,19 @@ def _runtime_required_capabilities() -> tuple[str, ...]:
     capabilities = tuple(
         value.strip()
         for value in os.environ.get(
-            "RUNTIME_REQUIRED_CAPABILITIES", "mon03,exe01,peo01,peo02,lab01"
+            "RUNTIME_REQUIRED_CAPABILITIES", ",".join(DEFAULT_REQUIRED_CAPABILITIES)
         ).split(",")
         if value.strip()
     )
     if not capabilities or len(set(capabilities)) != len(capabilities):
         raise RuntimeError("RUNTIME_REQUIRED_CAPABILITIES must be non-empty and unique")
+    for capability in capabilities:
+        try:
+            require_agent_run_capability(capability)
+        except InvalidValue as exc:
+            raise RuntimeError(
+                "RUNTIME_REQUIRED_CAPABILITIES contains a non-runnable capability"
+            ) from exc
     return capabilities
 
 
@@ -75,11 +96,15 @@ def build_runtime_artifact_resolver(
         RuntimeArtifactResolver,
         load_runtime_artifact_manifest,
     )
+    from src.infrastructure.runtime.executable_digest import current_executable_digest
 
     try:
+        executable_digest = current_executable_digest()
         resolver = RuntimeArtifactResolver(
             load_runtime_artifact_manifest(
-                raw, expected_deployment_id=service_version
+                raw,
+                expected_deployment_id=service_version,
+                expected_executable_digest=executable_digest,
             )
         )
         resolver.validate_readiness(
@@ -151,10 +176,17 @@ def build_soft_memory_service() -> PostgresSoftMemoryService | None:
 def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryPort:
     """Build the canonical registry used by both run freeze and active execution."""
 
+    from src.domain.services.soft_memory import SOFT_MEMORY_PROPOSAL_TOOL
+    from src.infrastructure.kernel.capability_sensors import CONTEXT_SENSOR_TOOL_NAMES
     from src.infrastructure.kernel.policy_hook import StaticToolRegistry
     from src.infrastructure.runtime.tool_execution import LOCAL_SYNC_TOOL_NAMES
 
-    local_names = list(LOCAL_SYNC_TOOL_NAMES)
+    local_names = [
+        *LOCAL_SYNC_TOOL_NAMES,
+        *CONTEXT_SENSOR_TOOL_NAMES,
+        "schedule_confirm",
+        SOFT_MEMORY_PROPOSAL_TOOL,
+    ]
     if os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}:
         local_names.append("sandbox_execute")
     local_registry = StaticToolRegistry().bind_executables(local_names)
@@ -181,12 +213,11 @@ def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryP
     )
 
 
-def build_agent_run_service(
+def _build_agent_run_components(
     *,
     mcp_runtime: Any | None = None,
     artifact_resolver: RuntimeArtifactResolver | None = None,
-) -> PostgresAgentRunService | None:
-    """Authenticated run creation with tenant policy + atomic runtime canary freeze."""
+) -> tuple[Any, Any, str] | None:
     dsn = state_db_dsn()
     if not dsn:
         return None
@@ -195,7 +226,6 @@ def build_agent_run_service(
         if _is_prod():
             raise RuntimeError("APP_ENV=prod requires RUNTIME_CANARY_SALT_VERSION")
         salt = "local-v1"
-    from src.infrastructure.api.agent_runs import PostgresAgentRunService
     from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
     from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
 
@@ -223,7 +253,61 @@ def build_agent_run_service(
         policy_provider=policy_provider,
         artifact_resolver=(artifact_resolver or build_runtime_artifact_resolver()),
     )
+    return factory, run_factory, salt
+
+
+def build_agent_run_service(
+    *,
+    mcp_runtime: Any | None = None,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> PostgresAgentRunService | None:
+    """Authenticated run creation with tenant policy + atomic runtime canary freeze."""
+
+    components = _build_agent_run_components(
+        mcp_runtime=mcp_runtime, artifact_resolver=artifact_resolver
+    )
+    if components is None:
+        return None
+    from src.infrastructure.api.agent_runs import PostgresAgentRunService
+
+    factory, run_factory, salt = components
     return PostgresAgentRunService(factory, run_factory=run_factory, salt_version=salt)
+
+
+def build_automation_event_worker(
+    *,
+    mcp_runtime: Any | None = None,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+) -> AutomationEventWorker | None:
+    """Private trusted-event entrypoint; intentionally absent from FastAPI routers."""
+
+    components = _build_agent_run_components(
+        mcp_runtime=mcp_runtime, artifact_resolver=artifact_resolver
+    )
+    if components is None:
+        return None
+    from datetime import timedelta
+
+    from src.application.automations.create_automation_run import AutomationEventWorker
+    from src.infrastructure.runtime.automation_worker import (
+        PostgresPlatformServicePrincipalResolver,
+    )
+
+    factory, run_factory, salt = components
+    return AutomationEventWorker(
+        resolve_principal=PostgresPlatformServicePrincipalResolver(factory),
+        gateway=run_factory,
+        salt_version=salt,
+        max_event_age=timedelta(
+            seconds=_bounded_int_env(
+                "PROACTIVE_EVENT_MAX_AGE_SECONDS", 300, minimum=1, maximum=86_400
+            )
+        ),
+        allow_tenant_wide=os.environ.get(
+            "PROACTIVE_ALLOW_TENANT_WIDE", "false"
+        ).lower()
+        in {"1", "true", "on"},
+    )
 
 
 def build_deep_agent_job_service() -> PostgresDeepAgentJobService | None:
@@ -274,7 +358,9 @@ def build_control_plane_service() -> PostgresControlPlaneService | None:
 
 
 def build_eval_promotion_service(
-    *, artifact_resolver: RuntimeArtifactResolver | None = None
+    *,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+    mcp_runtime: Any | None = None,
 ) -> PostgresEvalPromotionService | None:
     """PLAN_11 eval/promotion control plane; DB 미설정 시 API는 fail-closed한다."""
     dsn = state_db_dsn()
@@ -284,8 +370,12 @@ def build_eval_promotion_service(
     from src.infrastructure.evaluation.curation import PostgresGoldenCaseCurator
     from src.infrastructure.evaluation.runtime_eval import PostgresGoldenEvalRunner
     from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
+    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
     from src.infrastructure.observability.runtime_trace import PostgresTrajectoryStore
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
 
     factory = _conn_factory(dsn)
     artifacts = artifact_resolver or build_runtime_artifact_resolver()
@@ -295,11 +385,34 @@ def build_eval_promotion_service(
     curator = None
     if artifacts is not None:
         trajectory = PostgresTrajectoryStore(factory)
+        repository = PostgresStateRepository(factory)
+        registry = build_runtime_tool_registry(mcp_runtime)
+        sensor_policy = StaticToolPolicyGateway(
+            registry=registry,
+            quota=PostgresToolQuotaEnforcer(factory),
+            audit_sink=RepositoryToolAuditSink(repository),
+            receipt_key=_tool_receipt_key(),
+        )
+        embedding_route = _embedding_route(required=_is_prod())
+        providers = ("nvidia",) + (
+            (embedding_route[0],) if embedding_route is not None else ()
+        )
+        policy_provider = PostgresPolicyProvider(
+            factory,
+            registry=registry,
+            provider_allowlist=providers,
+            embedding_provider=(embedding_route[0] if embedding_route else None),
+            embedding_model=(embedding_route[1] if embedding_route else None),
+        )
+        sensors = CapabilitySensorRegistry(
+            repository,
+            tool_policy=sensor_policy,
+            tool_registry=registry,
+            policy_provider=policy_provider,
+        )
         curator = PostgresGoldenCaseCurator(
             factory,
-            sensor_resolver=CapabilitySensorRegistry(
-                PostgresStateRepository(factory)
-            ).resolve,
+            sensor_resolver=sensors.resolve,
             case_registry=PostgresGoldenEvalRunner(
                 factory,
                 trajectory,
@@ -377,6 +490,95 @@ def build_dashboard_service() -> PostgresDashboardService | None:
     from src.infrastructure.api.dashboard import PostgresDashboardService
 
     return PostgresDashboardService(lambda: psycopg.connect(dsn))
+
+
+def build_finance_service() -> PostgresFinanceService | None:
+    """PLAN_40 F05 direct-cost margin read model; fail closed without State Plane DB."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.finance import PostgresFinanceService
+
+    return PostgresFinanceService(lambda: psycopg.connect(dsn))
+
+
+def build_grant_service() -> PostgresGrantService | None:
+    """PLAN_40 F06 official-catalog read model; fail closed without State Plane DB."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.grants import PostgresGrantService
+
+    return PostgresGrantService(lambda: psycopg.connect(dsn))
+
+
+def build_manager_service() -> PostgresManagerService | None:
+    """PLAN_40 F01 read-only manager briefing; fail closed without State Plane DB."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.manager import PostgresManagerService
+
+    return PostgresManagerService(lambda: psycopg.connect(dsn))
+
+
+def build_customer_case_service() -> PostgresCustomerCaseService | None:
+    """PLAN_42 F08 manual customer-case vertical; fail closed without State Plane DB."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.customer_cases import PostgresCustomerCaseService
+
+    return PostgresCustomerCaseService(lambda: psycopg.connect(dsn))
+
+
+def build_incident_service() -> PostgresIncidentService | None:
+    """PLAN_43 F09 local incident lifecycle; no external connector is composed."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.incidents import PostgresIncidentService
+
+    return PostgresIncidentService(lambda: psycopg.connect(dsn))
+
+
+def build_schedule_service(
+    *, runtime_gateway: Any | None = None
+) -> PostgresScheduleService | None:
+    """PLAN_40 F03 product surface plus server-only shared-runtime linkage."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.schedules import PostgresScheduleService
+
+    return PostgresScheduleService(
+        lambda: psycopg.connect(dsn),
+        runtime_gateway=runtime_gateway,
+    )
+
+
+def build_operation_session_service() -> PostgresOperationSessionService | None:
+    """PLAN_40 F02 version-frozen operation sessions; fail closed without DB."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.operation_sessions import PostgresOperationSessionService
+
+    return PostgresOperationSessionService(lambda: psycopg.connect(dsn))
 
 
 def openai_api_key() -> str | None:
@@ -670,6 +872,7 @@ def _ingest_identity(job_id: str, *, model_name: str = "gpt-4o") -> Any:
     실 워커는 composition에서 잡당 고유 id를 주입한다.
     """
     from src.domain.interfaces.ports import RuntimeIdentity
+    from src.infrastructure.runtime.executable_digest import current_executable_digest
 
     scoped = f"okf-ingest:{job_id}"
     return RuntimeIdentity(
@@ -684,6 +887,7 @@ def _ingest_identity(job_id: str, *, model_name: str = "gpt-4o") -> Any:
         event_id=scoped,
         idempotency_key=scoped,
         graph_version="g1",
+        executable_digest=current_executable_digest(),
         prompt_version="p1",
         agent_version="a1",
         model_name=model_name,
@@ -739,6 +943,14 @@ def build_okf_openai_vision(
         data_classification_policy_ref="dc1",
         redaction_policy_ref="rd1",
         trace_policy_ref="trp1",
+        delegation_policy_ref="delegation-policy:non-runtime-okf-vision",
+        delegation_policy_version=1,
+        delegation_policy_hash=hashlib.sha256(
+            b"delegation-policy:non-runtime-okf-vision:v1"
+        ).hexdigest(),
+        compiled_authorization_digest="sha256:"
+        + hashlib.sha256(b"no-runtime-authority:okf-vision:v1").hexdigest(),
+        revocation_epoch=0,
         allowed_models=(model,),
         provider_allowlist=("openai",),
     )
@@ -777,6 +989,76 @@ def _bounded_int_env(name: str, default: int, *, minimum: int, maximum: int) -> 
     if not minimum <= value <= maximum:
         raise RuntimeError(f"{name} must be between {minimum} and {maximum}")
     return value
+
+
+@dataclass(frozen=True)
+class _OuterRunTiming:
+    nvidia_timeout_seconds: int
+    nvidia_max_retries: int
+    inner_max_turns: int
+    run_window_seconds: float
+    lease_seconds: int
+    heartbeat_seconds: int
+    tick_timeout_seconds: int
+    live_runs_per_request: int
+    safety_margin_seconds: int = 30
+
+
+def _outer_run_timing_from_env() -> _OuterRunTiming:
+    """Validate one consistent provider → inner loop → lease → request window."""
+
+    nvidia_timeout = _bounded_int_env(
+        "NVIDIA_TIMEOUT_S", 60, minimum=10, maximum=300
+    )
+    nvidia_retries = _bounded_int_env(
+        "NVIDIA_MAX_RETRIES", 1, minimum=0, maximum=3
+    )
+    inner_turns = _bounded_int_env(
+        "INNER_AGENT_MAX_TURNS", 4, minimum=1, maximum=10
+    )
+    lease_seconds = _bounded_int_env(
+        "OUTER_RUN_LEASE_SECONDS", 600, minimum=30, maximum=3600
+    )
+    heartbeat_seconds = _bounded_int_env(
+        "OUTER_RUN_LEASE_HEARTBEAT_SECONDS", 60, minimum=5, maximum=600
+    )
+    tick_timeout = _bounded_int_env(
+        "TICK_REQUEST_TIMEOUT_SECONDS", 900, minimum=120, maximum=3600
+    )
+    live_limit = _bounded_int_env(
+        "TICK_LIVE_RUNS_PER_REQUEST", 1, minimum=1, maximum=10
+    )
+    provider_window = float(nvidia_timeout * (nvidia_retries + 1)) + 0.2 * (
+        (2**nvidia_retries) - 1
+    )
+    run_window = provider_window * inner_turns
+    safety_margin = 30
+    if heartbeat_seconds * 2 > lease_seconds:
+        raise RuntimeError(
+            "OUTER_RUN_LEASE_HEARTBEAT_SECONDS must be at most half "
+            "OUTER_RUN_LEASE_SECONDS"
+        )
+    if lease_seconds < run_window + safety_margin:
+        raise RuntimeError(
+            "OUTER_RUN_LEASE_SECONDS must cover INNER_AGENT_MAX_TURNS times "
+            "the NVIDIA retry window plus safety margin"
+        )
+    if tick_timeout < run_window * live_limit + safety_margin:
+        raise RuntimeError(
+            "TICK_REQUEST_TIMEOUT_SECONDS must cover all live run windows plus "
+            "safety margin"
+        )
+    return _OuterRunTiming(
+        nvidia_timeout_seconds=nvidia_timeout,
+        nvidia_max_retries=nvidia_retries,
+        inner_max_turns=inner_turns,
+        run_window_seconds=run_window,
+        lease_seconds=lease_seconds,
+        heartbeat_seconds=heartbeat_seconds,
+        tick_timeout_seconds=tick_timeout,
+        live_runs_per_request=live_limit,
+        safety_margin_seconds=safety_margin,
+    )
 
 
 def _bounded_float_env(
@@ -1012,6 +1294,14 @@ def build_law_egress_policy() -> Any:
         data_classification_policy_ref="dc1",
         redaction_policy_ref="rd1",
         trace_policy_ref="trp1",
+        delegation_policy_ref="delegation-policy:non-runtime-law-egress",
+        delegation_policy_version=1,
+        delegation_policy_hash=hashlib.sha256(
+            b"delegation-policy:non-runtime-law-egress:v1"
+        ).hexdigest(),
+        compiled_authorization_digest="sha256:"
+        + hashlib.sha256(b"no-runtime-authority:law-egress:v1").hexdigest(),
+        revocation_epoch=0,
         provider_allowlist=(LAW_HOST,),
     )
 
@@ -1252,9 +1542,10 @@ def build_authorized_tick_dispatcher(
     *,
     fallback: Callable[..., str] | None,
     sandbox_runtime: Any | None,
+    mcp_runtime: Any | None = None,
     artifact_resolver: RuntimeArtifactResolver | None = None,
 ) -> Callable[..., str] | None:
-    """Bind R3 sandbox execution to the approval-linked leased outbox worker."""
+    """Bind frozen MCP/sandbox effects to the leased outbox worker."""
 
     if sandbox_runtime is None:
         if _is_prod():
@@ -1287,6 +1578,13 @@ def build_authorized_tick_dispatcher(
     executor = build_sandbox_tool_executor_from_env(sandbox_runtime, gateway)
     if executor is None:
         raise RuntimeError("sandbox execution profiles are required")
+    mcp_executor = None
+    mcp_gateway = None
+    if mcp_runtime is not None:
+        from src.infrastructure.mcp import MCPToolExecutor
+
+        mcp_executor = MCPToolExecutor(mcp_runtime)
+        mcp_gateway = mcp_runtime.gateway
     run_store = PostgresRunStateStore(conn_factory)
     loader = PostgresAuthorizedSandboxLoader(
         conn_factory,
@@ -1302,6 +1600,8 @@ def build_authorized_tick_dispatcher(
         cast(Any, executor),
         gateway,
         fallback,
+        mcp_executor,
+        mcp_gateway,
     )
 
 
@@ -1322,6 +1622,9 @@ def _build_default_graph_runtime(
     deep_agent_runtime: Any | None = None,
     mcp_runtime: Any | None = None,
     artifact_resolver: RuntimeArtifactResolver | None = None,
+    nvidia_timeout_s: int = 60,
+    nvidia_max_retries: int = 1,
+    inner_agent_max_turns: int = 4,
 ) -> _TenantCapabilityRuntime:
     """`/tick` 기본 driver — capability HITL 그래프(sense→decide→stage→gate→consume_resume→act).
 
@@ -1335,9 +1638,15 @@ def _build_default_graph_runtime(
     from src.application.capability_tick import CapabilityTickService
     from src.application.mon03_dossier import Mon03DossierDispatcher
     from src.application.run_context import RunContextResolver
-    from src.domain.services.soft_memory import SOFT_MEMORY_AGENT_NAME
+    from src.domain.services.soft_memory import (
+        SOFT_MEMORY_AGENT_NAME,
+        SOFT_MEMORY_PROPOSAL_TOOL,
+    )
     from src.infrastructure.api.soft_memory import PostgresSoftMemoryService
-    from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
+    from src.infrastructure.kernel.capability_sensors import (
+        CONTEXT_SENSOR_TOOL_NAMES,
+        CapabilitySensorRegistry,
+    )
     from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
     from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
@@ -1353,6 +1662,9 @@ def _build_default_graph_runtime(
     from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
     from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
     from src.infrastructure.runtime.graph_driver import build_capability_driver
+    from src.infrastructure.runtime.schedule_approval import (
+        PostgresSchedulePreparedDecisionResolver,
+    )
     from src.infrastructure.runtime.tool_call_store import PostgresToolAuthorizationStore
     from src.infrastructure.runtime.tool_execution import (
         LOCAL_SYNC_TOOL_NAMES,
@@ -1360,7 +1672,12 @@ def _build_default_graph_runtime(
     )
 
     repo = PostgresStateRepository(conn_factory)
-    local_names = list(LOCAL_SYNC_TOOL_NAMES)
+    local_names = [
+        *LOCAL_SYNC_TOOL_NAMES,
+        *CONTEXT_SENSOR_TOOL_NAMES,
+        "schedule_confirm",
+        SOFT_MEMORY_PROPOSAL_TOOL,
+    ]
     if os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}:
         local_names.append("sandbox_execute")
     local_registry = StaticToolRegistry().bind_executables(local_names)
@@ -1411,6 +1728,8 @@ def _build_default_graph_runtime(
     from langchain_core.tools import tool
 
     from src.infrastructure.agents.inner_agent import build_bounded_inner_agent
+    from src.infrastructure.agents.model_replay import PostgresInnerModelReplayStore
+    from src.infrastructure.model.replay_gateway import ReplayModelGateway
 
     @tool
     def okf_search(
@@ -1442,7 +1761,15 @@ def _build_default_graph_runtime(
         """Emit one narrow preference candidate; the outer runtime owns review staging."""
         raise RuntimeError("memory candidates must be captured by the Store OS middleware")
 
-    model_gateway = cast(Any, build_runtime_model_gateway(conn_factory))
+    model_gateway = cast(
+        Any,
+        build_runtime_model_gateway(
+            conn_factory,
+            nvidia_timeout_s=nvidia_timeout_s,
+            nvidia_max_retries=nvidia_max_retries,
+        ),
+    )
+    model_replay_store = PostgresInnerModelReplayStore(conn_factory)
     memory_context = RunSoftMemoryContextProvider(
         SoftMemoryContextHook(PostgresSoftMemoryStore(conn_factory)),
         agent_name=SOFT_MEMORY_AGENT_NAME,
@@ -1450,6 +1777,7 @@ def _build_default_graph_runtime(
     memory_proposals = RunSoftMemoryProposalHook(
         PostgresSoftMemoryService(conn_factory),
         conn_factory,
+        tool_policy,
     )
     inner_agent = build_bounded_inner_agent(
         model_gateway=model_gateway,
@@ -1468,12 +1796,17 @@ def _build_default_graph_runtime(
             context=ctx,
             decision=decision,
         ),
-        hard_max_turns=int(os.environ.get("INNER_AGENT_MAX_TURNS", "4")),
+        model_replay_store=model_replay_store,
+        hard_max_turns=inner_agent_max_turns,
         hard_max_tool_calls=int(os.environ.get("INNER_AGENT_MAX_TOOL_CALLS", "3")),
+    )
+    outer_model_gateway = ReplayModelGateway(
+        gateway=model_gateway,
+        replay_store=model_replay_store,
     )
     service = CapabilityTickService(
         sensor=_MissingSensor(),
-        model_gateway=model_gateway,
+        model_gateway=outer_model_gateway,
         tool_policy=tool_policy,
         tool_registry=registry,
         inner_agent=inner_agent,
@@ -1492,7 +1825,11 @@ def _build_default_graph_runtime(
     runtime_tracer = runtime_tracer or build_active_runtime_tracer(
         conn_factory, run_store=run_store
     )
-    sensors = CapabilitySensorRegistry(repo)
+    sensors = CapabilitySensorRegistry(
+        repo,
+        tool_policy=local_tool_policy,
+        tool_registry=local_registry,
+    )
     checkpoint_dsn = state_db_dsn()
     checkpointer = build_graph_checkpointer(
         checkpoint_dsn,
@@ -1508,6 +1845,11 @@ def _build_default_graph_runtime(
         tool_authorization_store=PostgresToolAuthorizationStore(conn_factory),
         tool_execution_registry=tool_execution,
         runtime_tracer=runtime_tracer,
+        prepared_decision_resolver=PostgresSchedulePreparedDecisionResolver(
+            conn_factory,
+            tool_policy=tool_policy,
+            registry=registry,
+        ),
         dossier_dispatcher=(
             Mon03DossierDispatcher(
                 cast(Any, deep_agent_runtime),
@@ -1542,6 +1884,7 @@ def _default_graph_driver(
 ) -> Any:
     """Backward-compatible driver facade over the shared tenant runtime bundle."""
 
+    timing = _outer_run_timing_from_env()
     return _build_default_graph_runtime(
         conn_factory,
         tenant_id,
@@ -1549,6 +1892,9 @@ def _default_graph_driver(
         deep_agent_runtime=deep_agent_runtime,
         mcp_runtime=mcp_runtime,
         artifact_resolver=artifact_resolver,
+        nvidia_timeout_s=timing.nvidia_timeout_seconds,
+        nvidia_max_retries=timing.nvidia_max_retries,
+        inner_agent_max_turns=timing.inner_max_turns,
     ).driver
 
 
@@ -1909,6 +2255,41 @@ def build_tick_token_verifier() -> Callable[[str], bool] | None:
     )
 
 
+def build_aggregate_saga_worker(
+    conn_factory: Callable[[], Any],
+    *,
+    registry: Any | None = None,
+) -> Any:
+    """Bind aggregate steps only to explicit server-owned effect handlers.
+
+    The default registry contains only the two server-owned F03 effects: an
+    exact schedule-version commit and a local in-app notification enqueue.
+    External connector work packages must still inject reviewed exact
+    tool/schema/risk bindings; configuration alone cannot manufacture or enable
+    a handler.
+    """
+
+    from src.infrastructure.outbox.aggregate_dispatch import (
+        AggregateSagaWorker,
+        PostgresAggregateDispatchAuthorizer,
+    )
+    from src.infrastructure.outbox.aggregate_saga import PostgresAggregateSagaService
+
+    if registry is None:
+        from src.infrastructure.runtime.schedule_approval import (
+            build_schedule_aggregate_registry,
+        )
+
+        owned_registry = build_schedule_aggregate_registry(conn_factory)
+    else:
+        owned_registry = registry
+    return AggregateSagaWorker(
+        PostgresAggregateSagaService(conn_factory),
+        owned_registry,
+        PostgresAggregateDispatchAuthorizer(conn_factory),
+    )
+
+
 def build_tick_runtime(
     *,
     app_factory: Callable[[], Any] | None = None,
@@ -1929,6 +2310,11 @@ def build_tick_runtime(
     golden_eval_drain_seconds: int | None = None,
     trace_exporter: Any | None = None,
     artifact_resolver: RuntimeArtifactResolver | None = None,
+    memory_sweeper: Any | None = None,
+    checkpoint_sweeper: Any | None = None,
+    approval_sweeper: Any | None = None,
+    aggregate_saga_worker: Any | None = None,
+    incident_signal_worker: Any | None = None,
 ) -> Callable[[], dict[str, object]] | None:
     """`/tick` 런타임 조립 (PLAN_34 §3.2 · IMPL_TRAJECTORY A4).
 
@@ -1946,6 +2332,7 @@ def build_tick_runtime(
         app_factory = _conn_factory(app_dsn)
     if admin_factory is None:
         admin_factory = app_factory
+    outer_timing = _outer_run_timing_from_env()
     if dispatcher is None:
         try:
             dispatcher = build_tick_outbox_dispatcher()
@@ -1956,10 +2343,69 @@ def build_tick_runtime(
     artifacts = artifact_resolver or build_runtime_artifact_resolver(required=prod)
 
     drive: Any = driver
+    retention_sweeper = memory_sweeper
+    if retention_sweeper is None and drive is None:
+        from src.infrastructure.memory import PostgresSoftMemoryStore
+
+        retention_sweeper = PostgresSoftMemoryStore(app_factory)
+    checkpoint_retention = checkpoint_sweeper
+    if checkpoint_retention is None and drive is None:
+        checkpoint_dsn = state_db_dsn()
+        if checkpoint_dsn:
+            from src.infrastructure.runtime.checkpoint_retention import (
+                PostgresCheckpointSweeper,
+            )
+            from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
+
+            checkpoint_retention = PostgresCheckpointSweeper(
+                app_factory,
+                lambda tenant_id: build_graph_checkpointer(
+                    checkpoint_dsn,
+                    require_durable=True,
+                    tenant_id=tenant_id,
+                ),
+                retention_days=_bounded_int_env(
+                    "CHECKPOINT_RETENTION_DAYS", 30, minimum=1, maximum=3650
+                ),
+                batch_size=_bounded_int_env(
+                    "CHECKPOINT_RETENTION_BATCH_SIZE", 100, minimum=1, maximum=1000
+                ),
+            )
+    if prod and drive is None and checkpoint_retention is None:
+        raise RuntimeError("production /tick requires checkpoint retention")
+    hitl_expiry = approval_sweeper
+    if hitl_expiry is None and drive is None:
+        from src.infrastructure.kernel.approval_expiry import (
+            PostgresApprovalExpirySweeper,
+        )
+
+        hitl_expiry = PostgresApprovalExpirySweeper(
+            app_factory,
+            batch_size=_bounded_int_env(
+                "HITL_APPROVAL_SWEEP_BATCH_SIZE", 100, minimum=1, maximum=1000
+            ),
+        )
+    if prod and drive is None and hitl_expiry is None:
+        raise RuntimeError("production /tick requires HITL approval expiry")
     runtime_tracer = build_active_runtime_tracer(
         app_factory,
         trace_exporter=trace_exporter,
     )
+    aggregate_runtime = (
+        aggregate_saga_worker
+        if aggregate_saga_worker is not None
+        else build_aggregate_saga_worker(app_factory)
+    )
+    signal_runtime = incident_signal_worker
+    if signal_runtime is None and drive is None:
+        from src.infrastructure.api.feature_flags import Plan40FeatureFlags
+
+        if Plan40FeatureFlags.from_env(os.environ).enabled("F09_INCIDENTS"):
+            from src.infrastructure.runtime.incident_signals import (
+                PostgresIncidentSignalWorker,
+            )
+
+            signal_runtime = PostgresIncidentSignalWorker(app_factory)
     if drive is None:
         if mcp_runtime is None:
             mcp_runtime = build_secure_mcp_runtime_from_env()
@@ -1969,6 +2415,7 @@ def build_tick_runtime(
             app_factory,
             fallback=dispatcher,
             sandbox_runtime=sandbox_runtime,
+            mcp_runtime=mcp_runtime,
             artifact_resolver=artifacts,
         )
     relay: Any = dispatcher or (lambda ref: "ok")
@@ -2069,11 +2516,9 @@ def build_tick_runtime(
     deep_lease_seconds = _bounded_int_env(
         "DEEP_AGENT_LEASE_SECONDS", 120, minimum=30, maximum=240
     )
-    tick_request_timeout = _bounded_int_env(
-        "TICK_REQUEST_TIMEOUT_SECONDS", 900, minimum=120, maximum=3600
-    )
+    tick_request_timeout = outer_timing.tick_timeout_seconds
     provider_window = deep_model_timeout * (deep_model_retries + 1) + 2
-    safety_margin = 30
+    safety_margin = outer_timing.safety_margin_seconds
     if (
         golden_configured
         and golden_drain_seconds + provider_window + safety_margin
@@ -2107,9 +2552,16 @@ def build_tick_runtime(
         from src.infrastructure.runtime.tenant_quota import PostgresTenantRunQuota
         from src.infrastructure.runtime.tick import run_tick
 
-        queue = PostgresRunQueue(app_factory)
+        queue = PostgresRunQueue(
+            app_factory,
+            lease_seconds=outer_timing.lease_seconds,
+        )
         run_store = PostgresRunStateStore(app_factory)
-        outbox = OutboxService(app_factory, trace_hook=runtime_tracer.record_outbox)
+        outbox = OutboxService(
+            app_factory,
+            trace_hook=runtime_tracer.record_outbox,
+            aggregate_worker=aggregate_runtime,
+        )
         quota = PostgresTenantRunQuota(app_factory)
         tenant_ids = _list_tenant_ids(admin_factory)
         if tenant_ids:
@@ -2126,12 +2578,30 @@ def build_tick_runtime(
         if not tenant_ids and prod:
             errors.append("__tenant_enumeration_empty__")
         quota_denied: list[str] = []
+        outer_claimed: list[str] = []
+        outer_driven: list[str] = []
+        outer_lease_lost: list[str] = []
+        outer_deadline_exhausted = False
         deep_agent_advanced: list[str] = []
         deep_agent_completed: list[str] = []
         deep_agent_failed: list[str] = []
         golden_eval_outcomes: list[dict[str, object]] = []
         golden_eval_errors: list[str] = []
         golden_eval_attempts = 0
+        soft_memory_expired = 0
+        soft_memory_errors: list[str] = []
+        checkpoint_threads_pruned = 0
+        checkpoint_retention_errors: list[str] = []
+        checkpoint_retention_backlog_tenants: list[str] = []
+        hitl_approvals_timed_out = 0
+        hitl_expiry_invalid_policy_runs = 0
+        hitl_expiry_errors: list[str] = []
+        hitl_expiry_backlog_tenants: list[str] = []
+        incident_signals_scanned = 0
+        incidents_created = 0
+        incident_signals_deduplicated = 0
+        incident_signal_observations = 0
+        incident_signal_errors: list[str] = []
         tick_started = time.monotonic()
         deep_agent_drain_deadline = tick_started + deep_drain_seconds
         tick_hard_deadline = tick_started + tick_request_timeout
@@ -2139,6 +2609,66 @@ def build_tick_runtime(
 
         def _run_one(tid: str) -> Any:
             nonlocal golden_eval_attempts, golden_eval_drain_deadline
+            nonlocal outer_deadline_exhausted, soft_memory_expired
+            nonlocal checkpoint_threads_pruned
+            nonlocal hitl_approvals_timed_out, hitl_expiry_invalid_policy_runs
+            nonlocal incident_signals_scanned, incidents_created
+            nonlocal incident_signals_deduplicated, incident_signal_observations
+            if hitl_expiry is not None:
+                try:
+                    expiry_report = hitl_expiry.sweep(tid)
+                    hitl_approvals_timed_out += int(expiry_report.timed_out_runs)
+                    hitl_expiry_invalid_policy_runs += int(
+                        expiry_report.invalid_policy_runs
+                    )
+                    if expiry_report.backlog_may_remain:
+                        hitl_expiry_backlog_tenants.append(tid)
+                except Exception as exc:
+                    code = type(exc).__name__
+                    _log.warning("HITL approval expiry failed %s: %s", tid, code)
+                    hitl_expiry_errors.append(tid)
+                    errors.append(f"hitl-expiry:{tid}")
+            if checkpoint_retention is not None:
+                try:
+                    checkpoint_report = checkpoint_retention.sweep(tid)
+                    checkpoint_threads_pruned += int(
+                        checkpoint_report.deleted_threads
+                    )
+                    if checkpoint_report.backlog_may_remain:
+                        checkpoint_retention_backlog_tenants.append(tid)
+                except Exception as exc:
+                    code = type(exc).__name__
+                    _log.warning(
+                        "checkpoint retention sweep failed %s: %s",
+                        tid,
+                        code,
+                    )
+                    checkpoint_retention_errors.append(tid)
+                    errors.append(f"checkpoint-retention:{tid}")
+            if retention_sweeper is not None:
+                try:
+                    soft_memory_expired += int(retention_sweeper.sweep_expired(tid))
+                except Exception as exc:  # cleanup is observable but never run authority
+                    code = type(exc).__name__
+                    _log.warning(
+                        "soft-memory retention sweep failed %s: %s",
+                        tid,
+                        code,
+                    )
+                    soft_memory_errors.append(tid)
+                    errors.append(f"soft-memory-retention:{tid}")
+                    record_failure = getattr(
+                        retention_sweeper, "record_retention_failure", None
+                    )
+                    if callable(record_failure):
+                        try:
+                            record_failure(tid, code)
+                        except Exception as record_exc:  # DB outage may block evidence too.
+                            _log.warning(
+                                "soft-memory retention failure evidence unavailable %s: %s",
+                                tid,
+                                type(record_exc).__name__,
+                            )
             tenant_runtime = None
             if drive is None:
                 tenant_runtime = _build_default_graph_runtime(
@@ -2148,6 +2678,9 @@ def build_tick_runtime(
                     deep_agent_runtime=deep_runtime,
                     mcp_runtime=mcp_runtime,
                     artifact_resolver=artifacts,
+                    nvidia_timeout_s=outer_timing.nvidia_timeout_seconds,
+                    nvidia_max_retries=outer_timing.nvidia_max_retries,
+                    inner_agent_max_turns=outer_timing.inner_max_turns,
                 )
                 tenant_driver = tenant_runtime.driver
             else:
@@ -2164,6 +2697,13 @@ def build_tick_runtime(
                     dispatcher=relay,
                     scope=GucTenantScope(tid),
                     worker_id=worker_id,
+                    limit=max(
+                        0,
+                        outer_timing.live_runs_per_request - len(outer_driven),
+                    ),
+                    lease_heartbeat_seconds=outer_timing.heartbeat_seconds,
+                    deadline_monotonic=tick_hard_deadline - safety_margin,
+                    required_run_window_seconds=outer_timing.run_window_seconds,
                 )
             except Exception as exc:  # child drain remains independent of a poisoned parent.
                 outer_error = exc
@@ -2174,6 +2714,24 @@ def build_tick_runtime(
                         close()
             if report is not None:
                 quota_denied.extend(report.quota_denied)
+                outer_claimed.extend(report.claimed)
+                outer_driven.extend(report.driven)
+                outer_lease_lost.extend(report.lease_lost)
+                outer_deadline_exhausted = (
+                    outer_deadline_exhausted or report.deadline_exhausted
+                )
+            if report is not None and signal_runtime is not None:
+                try:
+                    signal_report = signal_runtime.ingest_tenant(tid)
+                    incident_signals_scanned += int(signal_report.scanned)
+                    incidents_created += int(signal_report.created)
+                    incident_signals_deduplicated += int(signal_report.deduplicated)
+                    incident_signal_observations += int(signal_report.observed)
+                except Exception as exc:
+                    code = type(exc).__name__
+                    _log.warning("incident signal correlation failed %s: %s", tid, code)
+                    incident_signal_errors.append(tid)
+                    errors.append(f"incident-signals:{tid}")
             if report is not None and golden_configured:
                 remaining = golden_global_limit - golden_eval_attempts
                 if remaining > 0 and golden_eval_drain_deadline is None:
@@ -2337,6 +2895,14 @@ def build_tick_runtime(
             "completed": completed,
             "dispatched": dispatched,
             "quota_denied": quota_denied,
+            "outer_claimed": outer_claimed,
+            "outer_driven": outer_driven,
+            "outer_lease_lost": outer_lease_lost,
+            "outer_deadline_exhausted": outer_deadline_exhausted,
+            "outer_run_lease_seconds": outer_timing.lease_seconds,
+            "outer_run_heartbeat_seconds": outer_timing.heartbeat_seconds,
+            "outer_run_window_seconds": outer_timing.run_window_seconds,
+            "live_runs_per_request": outer_timing.live_runs_per_request,
             "deep_agent_advanced": deep_agent_advanced,
             "deep_agent_completed": deep_agent_completed,
             "deep_agent_failed": deep_agent_failed,
@@ -2351,6 +2917,26 @@ def build_tick_runtime(
             "golden_eval_global_limit": golden_global_limit,
             "golden_eval_drain_seconds": golden_drain_seconds,
             "golden_eval_max_cases": golden_max_cases,
+            "soft_memory_retention_configured": retention_sweeper is not None,
+            "soft_memory_expired": soft_memory_expired,
+            "soft_memory_errors": soft_memory_errors,
+            "checkpoint_retention_configured": checkpoint_retention is not None,
+            "checkpoint_threads_pruned": checkpoint_threads_pruned,
+            "checkpoint_retention_errors": checkpoint_retention_errors,
+            "checkpoint_retention_backlog_tenants": (
+                checkpoint_retention_backlog_tenants
+            ),
+            "hitl_expiry_configured": hitl_expiry is not None,
+            "hitl_approvals_timed_out": hitl_approvals_timed_out,
+            "hitl_expiry_invalid_policy_runs": hitl_expiry_invalid_policy_runs,
+            "hitl_expiry_errors": hitl_expiry_errors,
+            "hitl_expiry_backlog_tenants": hitl_expiry_backlog_tenants,
+            "incident_signal_worker_configured": signal_runtime is not None,
+            "incident_signals_scanned": incident_signals_scanned,
+            "incidents_created": incidents_created,
+            "incident_signals_deduplicated": incident_signals_deduplicated,
+            "incident_signal_observations": incident_signal_observations,
+            "incident_signal_errors": incident_signal_errors,
             "canary_outcomes": canary_outcomes,
             "canary_errors": canary_errors,
             "canary_reconciliation_configured": canary_reconciler is not None,
@@ -2754,6 +3340,7 @@ def build_readiness_probe(
     trace_sink_configured: Callable[[], bool] | None = None,
     mcp_runtime_configured: Callable[[], bool] | None = None,
     sandbox_runtime_configured: Callable[[], bool] | None = None,
+    soft_memory_retention_ready: Callable[[], bool] | None = None,
     runtime_artifact_resolver: RuntimeArtifactResolver | None = None,
 ) -> Callable[[], Sequence[DependencyStatus]]:
     """api `/readyz`용 probe. State DB가 설정돼 있으면 실제 도달성을 확인한다.
@@ -2838,6 +3425,16 @@ def build_readiness_probe(
                     False
                     if sandbox_runtime_configured is None
                     else _readiness_check("sandbox_runtime", sandbox_runtime_configured),
+                )
+            )
+            deps.append(
+                DependencyStatus(
+                    "soft_memory_retention",
+                    False
+                    if soft_memory_retention_ready is None
+                    else _readiness_check(
+                        "soft_memory_retention", soft_memory_retention_ready
+                    ),
                 )
             )
         return deps

@@ -15,6 +15,7 @@ from src.domain.entities.phase2_foundations import PromotionMetrics, wilson_lowe
 from src.domain.errors import InvalidValue
 from src.domain.services.observability import REQUIRED_SPAN_NAMES
 from src.domain.value_objects.run_state import TERMINAL_STATES
+from src.infrastructure.evaluation.mon03_semantic import grade_mon03_semantics
 from src.infrastructure.observability.runtime_trace import TrajectoryEventView
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -28,6 +29,7 @@ class GoldenTrajectoryCase:
     input_ref: str
     expected_output_ref: str
     required_events: tuple[str, ...]
+    capability: str = ""
 
 
 @dataclass(frozen=True)
@@ -75,10 +77,23 @@ def grade_trajectory(
         failures.append("missing_required_event")
     if "trace.persist" not in names:
         failures.append("missing_terminal_trace")
-    if case.expected_output_ref not in {
+    denial_expected = (
+        "guardrail.block" in case.required_events
+        and "tool.call" not in case.required_events
+    )
+    if not denial_expected and case.expected_output_ref not in {
         event.payload_ref for event in events if event.payload_ref is not None
     }:
         failures.append("output_ref_mismatch")
+    if case.capability.lower() == "mon03":
+        failures.extend(
+            grade_mon03_semantics(
+                input_ref=case.input_ref,
+                expected_output_ref=case.expected_output_ref,
+                required_events=case.required_events,
+                events=events,
+            )
+        )
     projection = tuple(
         (
             event.event_seq,
@@ -115,6 +130,270 @@ def grade_trajectory(
         failure_codes=codes,
         trajectory_digest=digest,
     )
+
+
+def _derive_promotion_metrics(
+    cur: Any,
+    *,
+    tenant_id: str,
+    capability: str,
+    dataset_id: str,
+    candidate_version: str,
+    grader_version: str,
+    grades: Sequence[TrajectoryGrade],
+) -> tuple[PromotionMetrics, str]:
+    """Aggregate only evidence in the frozen experiment window and exact run cohort."""
+
+    grade_citation_failures = sum(
+        bool(
+            {"citation_faithfulness_failed", "output_ref_mismatch"}.intersection(
+                grade.failure_codes
+            )
+        )
+        for grade in grades
+    )
+
+    def fail_closed(reason: str, **evidence: object) -> tuple[PromotionMetrics, str]:
+        metrics = PromotionMetrics(
+            adoption_successes=sum(grade.passed for grade in grades),
+            adoption_total=len(grades),
+            approval_successes=0,
+            approval_total=0,
+            unchanged_successes=0,
+            unchanged_total=0,
+            rollback_count=0,
+            silent_wrong_count=0,
+            citation_failure_count=grade_citation_failures,
+            user_correction_count=0,
+            baseline_user_correction_rate=0.0,
+        )
+        digest = hashlib.sha256(
+            json.dumps(
+                {
+                    "status": "fail_closed",
+                    "reason": reason,
+                    "case_ids": sorted(grade.case_id for grade in grades),
+                    "source_run_ids": sorted(grade.source_run_id for grade in grades),
+                    **evidence,
+                },
+                separators=(",", ":"),
+                sort_keys=True,
+            ).encode()
+        ).hexdigest()
+        return metrics, digest
+
+    cur.execute(
+        "SELECT id::text,spec_digest,eligible_population_digest,"
+        "observation_started_at,observation_ended_at,frozen_at "
+        "FROM eval_experiment_specs WHERE tenant_id=%s AND capability=%s "
+        "AND dataset_id=%s AND evaluator_version=%s AND candidate_version=%s",
+        (tenant_id, capability, dataset_id, grader_version, candidate_version),
+    )
+    spec = cur.fetchone()
+    if spec is None:
+        return fail_closed("experiment_spec_missing")
+
+    cur.execute(
+        "SELECT c.id::text AS case_id,c.case_key,c.input_ref,c.expected_output_ref,"
+        "c.required_events,s.store_id::text AS store_id,s.input_ref_acl "
+        "FROM eval_golden_cases AS c JOIN eval_golden_case_scopes AS s "
+        "ON s.tenant_id=c.tenant_id AND s.golden_case_id=c.id "
+        "WHERE c.tenant_id=%s AND c.dataset_id=%s ORDER BY c.id",
+        (tenant_id, dataset_id),
+    )
+    population = tuple(
+        {
+            "case_id": str(row["case_id"]),
+            "case_key": row["case_key"],
+            "input_ref": row["input_ref"],
+            "expected_output_ref": row["expected_output_ref"],
+            "required_events": list(row["required_events"]),
+            "store_id": str(row["store_id"]),
+            "input_ref_acl": row["input_ref_acl"],
+        }
+        for row in cur.fetchall()
+    )
+    population_digest = hashlib.sha256(
+        json.dumps(
+            population,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    grade_case_ids = sorted(grade.case_id for grade in grades)
+    if (
+        population_digest != spec["eligible_population_digest"]
+        or sorted(row["case_id"] for row in population) != grade_case_ids
+    ):
+        return fail_closed(
+            "eligible_population_mismatch",
+            experiment_spec_digest=spec["spec_digest"],
+            observed_population_digest=population_digest,
+        )
+
+    eligible_run_ids = sorted(grade.source_run_id for grade in grades)
+    cur.execute(
+        "SELECT count(*) AS total,count(*) FILTER (WHERE "
+        "r.status=ANY(%s) "
+        "AND a.assignment='candidate' AND a.selected_variant->>'variant_ref'=%s "
+        "AND r.created_at >= %s AND r.updated_at <= %s "
+        "AND r.created_at >= %s AND a.assigned_at >= %s AND a.assigned_at < %s) AS scoped,"
+        "COALESCE(array_agg(r.run_id::text ORDER BY r.run_id),ARRAY[]::text[]) AS run_ids "
+        "FROM graph_runs AS r JOIN runtime_canary_assignments AS a "
+        "ON a.tenant_id=r.tenant_id AND a.run_id=r.run_id "
+        "WHERE r.tenant_id=%s AND r.run_id=ANY(%s::uuid[])",
+        (
+            [state.value for state in TERMINAL_STATES],
+            candidate_version,
+            spec["observation_started_at"],
+            spec["observation_ended_at"],
+            spec["frozen_at"],
+            spec["observation_started_at"],
+            spec["observation_ended_at"],
+            tenant_id,
+            eligible_run_ids,
+        ),
+    )
+    run_scope = cur.fetchone()
+    assert run_scope is not None
+    if (
+        int(run_scope["total"]) != len(eligible_run_ids)
+        or int(run_scope["scoped"]) != len(eligible_run_ids)
+        or list(run_scope["run_ids"]) != eligible_run_ids
+    ):
+        return fail_closed(
+            "eligible_run_window_mismatch",
+            experiment_spec_digest=spec["spec_digest"],
+            eligible_population_digest=population_digest,
+        )
+
+    cur.execute(
+        "SELECT count(*) FILTER (WHERE p.status='approved') AS successes,"
+        "count(*) FILTER (WHERE p.status IN "
+        "('approved','rejected','expired','cancelled')) AS total,"
+        "COALESCE(array_agg(p.id::text ORDER BY p.id) FILTER (WHERE p.status IN "
+        "('approved','rejected','expired','cancelled')),ARRAY[]::text[]) AS evidence_ids "
+        "FROM runtime_canary_assignments AS a JOIN approval_requests AS p "
+        "ON p.tenant_id=a.tenant_id AND p.run_id=a.run_id "
+        "WHERE a.tenant_id=%s AND a.capability=%s AND a.assignment='candidate' "
+        "AND a.selected_variant->>'variant_ref'=%s AND a.run_id=ANY(%s::uuid[]) "
+        "AND a.assigned_at >= %s AND a.assigned_at < %s "
+        "AND p.created_at >= %s AND p.created_at < %s "
+        "AND p.decided_at IS NOT NULL AND p.decided_at <= %s",
+        (
+            tenant_id,
+            capability,
+            candidate_version,
+            eligible_run_ids,
+            spec["observation_started_at"],
+            spec["observation_ended_at"],
+            spec["observation_started_at"],
+            spec["observation_ended_at"],
+            spec["observation_ended_at"],
+        ),
+    )
+    approvals = cur.fetchone()
+    assert approvals is not None
+
+    cur.execute(
+        "WITH relevant AS (SELECT * FROM runtime_feedback_events "
+        "WHERE tenant_id=%s AND capability=%s AND candidate_version=%s "
+        "AND source_run_id=ANY(%s::uuid[]) AND occurred_at >= %s AND occurred_at < %s "
+        "AND created_at < %s),"
+        "per_run AS (SELECT source_run_id,"
+        "bool_or(kind <> 'rule_blocked') AS has_outcome,"
+        "bool_or(kind='accepted') AS accepted,"
+        "bool_or(kind IN ('rejected','corrected','overridden')) AS adverse,"
+        "bool_or(kind IN ('corrected','overridden') OR feedback_key='user_correction') "
+        "AS user_correction,"
+        "bool_or(kind='rejected' OR feedback_key='silent_wrong') AS silent_wrong,"
+        "bool_or(feedback_key='citation_failure') AS citation_failure "
+        "FROM relevant GROUP BY source_run_id) "
+        "SELECT count(*) FILTER (WHERE has_outcome AND accepted AND NOT adverse) "
+        "AS unchanged_successes,count(*) FILTER (WHERE has_outcome) AS unchanged_total,"
+        "count(*) FILTER (WHERE user_correction) AS user_corrections,"
+        "count(*) FILTER (WHERE silent_wrong) AS silent_wrong,"
+        "count(*) FILTER (WHERE citation_failure) AS citation_failures,"
+        "COALESCE((SELECT array_agg(event_digest ORDER BY event_digest) FROM relevant),"
+        "ARRAY[]::text[]) AS evidence_digests FROM per_run",
+        (
+            tenant_id,
+            capability,
+            candidate_version,
+            eligible_run_ids,
+            spec["observation_started_at"],
+            spec["observation_ended_at"],
+            spec["observation_ended_at"],
+        ),
+    )
+    feedback = cur.fetchone()
+    assert feedback is not None
+
+    cur.execute(
+        "SELECT count(*) AS total,"
+        "COALESCE(array_agg(c.evidence_ref ORDER BY c.evidence_ref),ARRAY[]::text[]) "
+        "AS evidence_refs FROM runtime_canary_evidence_consumptions AS c "
+        "JOIN runtime_canary_evidence AS e "
+        "ON e.tenant_id=c.tenant_id AND e.evidence_ref=c.evidence_ref "
+        "WHERE c.tenant_id=%s AND e.capability=%s AND e.candidate_version=%s "
+        "AND c.action='rollback' AND e.window_started_at >= %s "
+        "AND e.window_ended_at <= %s AND c.consumed_at >= %s AND c.consumed_at <= %s "
+        "AND ARRAY(SELECT a2.run_id::text FROM runtime_canary_assignments AS a2 "
+        "JOIN graph_runs AS r2 ON r2.tenant_id=a2.tenant_id AND r2.run_id=a2.run_id "
+        "WHERE a2.tenant_id=e.tenant_id AND a2.capability=e.capability "
+        "AND a2.assignment='candidate' AND a2.selected_variant->>'variant_ref'=e.candidate_version "
+        "AND a2.rollout_percent=e.rollout_percent AND r2.execution_mode='live' "
+        "AND a2.assigned_at >= e.window_started_at AND a2.assigned_at < e.window_ended_at "
+        "AND r2.status=ANY(%s) ORDER BY a2.run_id)=%s::text[]",
+        (
+            tenant_id,
+            capability,
+            candidate_version,
+            spec["observation_started_at"],
+            spec["observation_ended_at"],
+            spec["observation_started_at"],
+            spec["observation_ended_at"],
+            [state.value for state in TERMINAL_STATES],
+            eligible_run_ids,
+        ),
+    )
+    rollbacks = cur.fetchone()
+    assert rollbacks is not None
+
+    metrics = PromotionMetrics(
+        adoption_successes=sum(grade.passed for grade in grades),
+        adoption_total=len(grades),
+        approval_successes=int(approvals["successes"]),
+        approval_total=int(approvals["total"]),
+        unchanged_successes=int(feedback["unchanged_successes"]),
+        unchanged_total=int(feedback["unchanged_total"]),
+        rollback_count=int(rollbacks["total"]),
+        silent_wrong_count=int(feedback["silent_wrong"]),
+        citation_failure_count=(
+            int(feedback["citation_failures"]) + grade_citation_failures
+        ),
+        user_correction_count=int(feedback["user_corrections"]),
+        baseline_user_correction_rate=0.0,
+    )
+    evidence_digest = hashlib.sha256(
+        json.dumps(
+            {
+                "experiment_spec_digest": spec["spec_digest"],
+                "eligible_population_digest": population_digest,
+                "observation_started_at": spec["observation_started_at"].isoformat(),
+                "observation_ended_at": spec["observation_ended_at"].isoformat(),
+                "eligible_run_ids": eligible_run_ids,
+                "approval_ids": list(approvals["evidence_ids"]),
+                "candidate_feedback": list(feedback["evidence_digests"]),
+                "rollback_refs": list(rollbacks["evidence_refs"]),
+            },
+            separators=(",", ":"),
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    return metrics, evidence_digest
 
 
 def assert_server_generated_promotion(cur: Any, *, tenant_id: str, eval_run_id: str) -> None:
@@ -159,7 +438,7 @@ class PostgresGoldenEvalRunner:
             GucTenantScope(tenant_id).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "SELECT redacted,tombstoned_at FROM eval_datasets "
+                    "SELECT capability,redacted,tombstoned_at FROM eval_datasets "
                     "WHERE tenant_id=%s AND id=%s FOR SHARE",
                     (tenant_id, dataset_id),
                 )
@@ -244,6 +523,7 @@ class PostgresGoldenEvalRunner:
                             input_ref,
                             expected_ref,
                             required_events,
+                            str(dataset["capability"]),
                         )
                     )
         return tuple(created)
@@ -265,9 +545,10 @@ class PostgresGoldenEvalRunner:
                     raise ValueError("golden dataset contains a legacy unscoped case")
                 cur.execute(
                     "SELECT c.id,c.case_key,s.store_id::text,s.input_ref_acl,c.input_ref,"
-                    "c.expected_output_ref,c.required_events "
+                    "c.expected_output_ref,c.required_events,d.capability "
                     "FROM eval_golden_cases AS c JOIN eval_golden_case_scopes AS s "
                     "ON s.tenant_id=c.tenant_id AND s.golden_case_id=c.id "
+                    "JOIN eval_datasets AS d ON d.tenant_id=c.tenant_id AND d.id=c.dataset_id "
                     "WHERE c.tenant_id=%s AND c.dataset_id=%s "
                     "ORDER BY c.case_key,c.id LIMIT %s",
                     (tenant_id, dataset_id, self._max_cases + 1),
@@ -284,6 +565,7 @@ class PostgresGoldenEvalRunner:
                         input_ref=row["input_ref"],
                         expected_output_ref=row["expected_output_ref"],
                         required_events=tuple(row["required_events"]),
+                        capability=str(row["capability"]),
                     )
                     for row in rows
                 )
@@ -374,36 +656,6 @@ class PostgresGoldenEvalRunner:
 
         passed = sum(grade.passed for grade in grades)
         complete = all(grade.trajectory_complete for grade in grades)
-        combined_digest = hashlib.sha256(
-            json.dumps(
-                {
-                    "tenant_id": tenant_id,
-                    "dataset_id": dataset_id,
-                    "candidate_version": candidate_version,
-                    "grader_version": grader_version,
-                    "trajectory_digests": [grade.trajectory_digest for grade in grades],
-                },
-                ensure_ascii=False,
-                separators=(",", ":"),
-                sort_keys=True,
-            ).encode()
-        ).hexdigest()
-        evidence_ref = f"eval-evidence:{combined_digest}"
-        metrics = PromotionMetrics(
-            adoption_successes=passed,
-            adoption_total=len(grades),
-            approval_successes=0,
-            approval_total=0,
-            unchanged_successes=0,
-            unchanged_total=0,
-            rollback_count=0,
-            silent_wrong_count=len(grades) - passed,
-            citation_failure_count=sum(
-                "missing_required_event" in grade.failure_codes for grade in grades
-            ),
-            user_correction_count=0,
-            baseline_user_correction_rate=0.0,
-        )
         lower = wilson_lower_bound(passed, len(grades))
         verdict = "go" if complete and passed == len(grades) and lower >= 0.90 else "no_go"
         with self._connect() as conn, conn.transaction():
@@ -425,23 +677,53 @@ class PostgresGoldenEvalRunner:
                 version = cur.fetchone()
                 if version is None or version["status"] != "candidate":
                     raise ValueError("eval requires a registered candidate version")
-                for grade in grades:
+                for case, grade in zip(cases, grades, strict=True):
                     cur.execute(
                         "SELECT 1 FROM runtime_canary_assignments AS a JOIN graph_runs AS r "
                         "ON r.tenant_id=a.tenant_id AND r.run_id=a.run_id "
                         "WHERE a.tenant_id=%s AND a.run_id=%s AND a.capability=%s "
+                        "AND r.store_id=%s "
                         "AND a.assignment='candidate' "
                         "AND a.selected_variant->>'variant_ref'=%s AND r.status=ANY(%s)",
                         (
                             tenant_id,
                             grade.source_run_id,
                             dataset["capability"],
+                            case.store_id,
                             candidate_version,
                             [state.value for state in TERMINAL_STATES],
                         ),
                     )
                     if cur.fetchone() is None:
                         raise ValueError("eval trajectory is not frozen to the candidate variant")
+                metrics, metric_evidence_digest = _derive_promotion_metrics(
+                    cur,
+                    tenant_id=tenant_id,
+                    capability=str(dataset["capability"]),
+                    dataset_id=dataset_id,
+                    candidate_version=candidate_version,
+                    grader_version=grader_version,
+                    grades=grades,
+                )
+                combined_digest = hashlib.sha256(
+                    json.dumps(
+                        {
+                            "tenant_id": tenant_id,
+                            "dataset_id": dataset_id,
+                            "candidate_version": candidate_version,
+                            "grader_version": grader_version,
+                            "trajectory_digests": [
+                                grade.trajectory_digest for grade in grades
+                            ],
+                            "promotion_metrics": asdict(metrics),
+                            "metric_evidence_digest": metric_evidence_digest,
+                        },
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                        sort_keys=True,
+                    ).encode()
+                ).hexdigest()
+                evidence_ref = f"eval-evidence:{combined_digest}"
                 cur.execute(
                     "SELECT r.id::text,r.evidence_ref,r.passed,r.total,"
                     "r.trajectory_complete,r.verdict FROM eval_run_evidence AS e "

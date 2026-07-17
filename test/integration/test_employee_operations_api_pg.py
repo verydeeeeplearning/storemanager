@@ -539,3 +539,346 @@ def test_clock_in_rejects_cross_store_cross_user_and_ambiguous_schedule(
     )
     assert ambiguous.status_code == 409
     assert pg_admin.execute("SELECT count(*) FROM work_sessions").fetchone()["count"] == 0
+
+
+def test_daily_status_projects_live_and_user_input_evidence_without_normal_alerts(
+    client_and_service, pg_admin
+):
+    client, _, _ = client_and_service
+    task_id, attendance_id, check_id = (str(uuid4()) for _ in range(3))
+    pg_admin.execute(
+        "INSERT INTO staff_tasks("
+        "id, tenant_id, store_id, assignee_id, title, status, evidence_ref, due_at) "
+        "VALUES (%s,%s,%s,%s,'마감 체크','done','object://proof',%s)",
+        (
+            task_id,
+            DB_TENANT_A,
+            DB_STORE_A,
+            _STAFF,
+            datetime(2026, 6, 25, 12, 0, tzinfo=UTC),
+        ),
+    )
+    pg_admin.execute(
+        "INSERT INTO work_sessions("
+        "id, tenant_id, store_id, session_id, staff_id, work_date, actual_in, "
+        "actual_out, source) VALUES (%s,%s,%s,'clock:daily',%s,%s,%s,%s,'clock')",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            DB_STORE_A,
+            _STAFF,
+            date(2026, 6, 25),
+            datetime(2026, 6, 25, 1, 0, tzinfo=UTC),
+            datetime(2026, 6, 25, 9, 0, tzinfo=UTC),
+        ),
+    )
+    pg_admin.execute(
+        "INSERT INTO attendance_records("
+        "id, tenant_id, store_id, work_date, staff_id, status) "
+        "VALUES (%s,%s,%s,%s,%s,'on_time')",
+        (attendance_id, DB_TENANT_A, DB_STORE_A, date(2026, 6, 25), _STAFF),
+    )
+    pg_admin.execute(
+        "INSERT INTO manual_checks("
+        "id, tenant_id, store_id, manual_id, submitted_by, captured_at, received_at, status) "
+        "VALUES (%s,%s,%s,'close-kitchen',%s,%s,%s,'received')",
+        (
+            check_id,
+            DB_TENANT_A,
+            DB_STORE_A,
+            str(uuid4()),
+            datetime(2026, 6, 25, 3, 0, tzinfo=UTC),
+            datetime(2026, 6, 25, 9, 58, tzinfo=UTC),
+        ),
+    )
+
+    response = client.get(
+        "/v1/operations/daily-status",
+        headers=_auth("owner"),
+        params={"store_id": DB_STORE_A, "date": "2026-06-25"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["primary_capability_id"] == "exe01"
+    assert body["contributing_capability_refs"] == ["peo02"]
+    assert body["delivery_evidence_level"] == "LOCAL_INTEGRATED"
+    assert body["effect_capability"] == "READ_ONLY"
+    assert body["data_source_mode"] == "MIXED"
+    assert {item["source_mode"] for item in body["source_evidence"]} == {
+        "LIVE",
+        "USER_INPUT",
+    }
+    evidence_by_ref = {item["source_ref"]: item for item in body["source_evidence"]}
+    task_evidence = evidence_by_ref[f"state:staff_tasks:{task_id}"]
+    attendance_evidence = evidence_by_ref[f"state:attendance_records:{attendance_id}"]
+    manual_evidence = evidence_by_ref[f"state:manual_checks:{check_id}"]
+    assert task_evidence["freshness"]["is_stale"] is True
+    assert task_evidence["freshness"]["missing_fields"] == ["source_observed_at"]
+    assert attendance_evidence["observed_at"] == "2026-06-25T09:00:00Z"
+    assert attendance_evidence["freshness"]["is_stale"] is True
+    assert manual_evidence["observed_at"] == "2026-06-25T09:58:00Z"
+    assert manual_evidence["freshness"]["is_stale"] is False
+    assert body["data"]["tasks"][0]["id"] == task_id
+    assert body["data"]["attendance"][0]["source_mode"] == "LIVE"
+    assert body["data"]["manual_checks"][0]["id"] == check_id
+    assert body["data"]["owner_exceptions"] == []
+    assert body["data"]["manager_notification_required"] is False
+    assert pg_admin.execute("SELECT count(*) FROM notification_deliveries").fetchone()["count"] == 0
+    assert pg_admin.execute("SELECT count(*) FROM automation_inbox").fetchone()["count"] == 0
+
+
+def test_daily_status_keeps_record_missing_distinct_from_confirmed_absence(
+    client_and_service, pg_admin
+):
+    client, _, _ = client_and_service
+    pg_admin.execute(
+        "INSERT INTO attendance_records("
+        "id, tenant_id, store_id, work_date, staff_id, status) VALUES "
+        "(%s,%s,%s,%s,%s,'record_missing'), "
+        "(%s,%s,%s,%s,%s,'confirmed_absence')",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            DB_STORE_A,
+            date(2026, 6, 25),
+            _STAFF,
+            str(uuid4()),
+            DB_TENANT_A,
+            DB_STORE_A,
+            date(2026, 6, 25),
+            _OTHER_STAFF,
+        ),
+    )
+
+    response = client.get(
+        "/v1/operations/daily-status",
+        headers=_auth("manager"),
+        params={"store_id": DB_STORE_A, "date": "2026-06-25"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert {item["status"] for item in data["attendance"]} == {
+        "record_missing",
+        "confirmed_absence",
+    }
+    assert {item["kind"] for item in data["owner_exceptions"]} == {
+        "attendance_record_missing",
+        "attendance_confirmed_absence",
+    }
+    assert all(item["status"] != "absent" for item in data["attendance"])
+
+
+@pytest.mark.security
+def test_daily_status_enforces_store_tenant_and_staff_self_scope(client_and_service, pg_admin):
+    client, _, _ = client_and_service
+    for assignee in (_STAFF, _OTHER_STAFF):
+        pg_admin.execute(
+            "INSERT INTO staff_tasks("
+            "id, tenant_id, store_id, assignee_id, title, due_at) "
+            "VALUES (%s,%s,%s,%s,%s,%s)",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                DB_STORE_A,
+                assignee,
+                f"task-{assignee}",
+                datetime(2026, 6, 25, 12, 0, tzinfo=UTC),
+            ),
+        )
+
+    own = client.get(
+        "/v1/operations/daily-status",
+        headers=_auth("staff"),
+        params={"store_id": DB_STORE_A, "date": "2026-06-25"},
+    )
+    wrong_store = client.get(
+        "/v1/operations/daily-status",
+        headers=_auth("manager"),
+        params={"store_id": _STORE_A2, "date": "2026-06-25"},
+    )
+    cross_tenant = client.get(
+        "/v1/operations/daily-status",
+        headers=_auth("tenant-b"),
+        params={"store_id": DB_STORE_A, "date": "2026-06-25"},
+    )
+
+    assert own.status_code == 200
+    assert [item["assignee_id"] for item in own.json()["data"]["tasks"]] == [_STAFF]
+    assert wrong_store.status_code == 403
+    assert cross_tenant.status_code == 403
+
+
+def test_f04_correction_dispute_and_payroll_close_remain_review_only(client_and_service, pg_admin):
+    client, _, _ = client_and_service
+    attendance = client.post(
+        "/v1/attendance/sessions",
+        headers=_auth("owner"),
+        json={
+            **_attendance_payload(),
+            "actualIn": "2026-06-25T10:12:00",
+            "actualOut": "2026-06-25T18:00:00",
+        },
+    )
+    assert attendance.status_code == 201
+    record = pg_admin.execute(
+        "SELECT id,status FROM attendance_records WHERE tenant_id=%s AND store_id=%s "
+        "AND staff_id=%s AND work_date=%s",
+        (DB_TENANT_A, DB_STORE_A, _STAFF, date(2026, 6, 25)),
+    ).fetchone()
+    assert record["status"] == "late"
+
+    exception_view = client.get(
+        "/v1/attendance/exceptions",
+        headers=_auth("manager"),
+        params={
+            "store_id": DB_STORE_A,
+            "date_from": "2026-06-25",
+            "date_to": "2026-06-25",
+        },
+    )
+    assert exception_view.status_code == 200
+    assert exception_view.json()["data"]["exceptions"][0]["status"] == "late"
+    assert exception_view.json()["data"]["normal_records_folded"] is True
+
+    request_body = {
+        "storeId": DB_STORE_A,
+        "staffId": _STAFF,
+        "originalAttendanceId": str(record["id"]),
+        "proposedChange": {"actualIn": "2026-06-25T10:00:00+00:00"},
+        "reason": "단말기 시각 오류 수정 요청",
+        "evidenceRefs": ["evidence:clock-photo:1"],
+        "idempotencyKey": "attendance-correction-1",
+    }
+    created = client.post("/v1/attendance/corrections", headers=_auth("staff"), json=request_body)
+    replay = client.post("/v1/attendance/corrections", headers=_auth("staff"), json=request_body)
+    assert created.status_code == replay.status_code == 201
+    assert created.json()["id"] == replay.json()["id"]
+    assert created.json()["approval_contract"] == "A2"
+    assert created.json()["state"] == "pending"
+
+    correction_id = created.json()["id"]
+    manager_case = pg_admin.execute(
+        "SELECT feature_id,lifecycle,approval_refs,outbox_refs,receipt_refs "
+        "FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+        (DB_TENANT_A, f"attendance-correction:{correction_id}"),
+    ).fetchone()
+    assert manager_case is not None
+    assert manager_case["feature_id"] == "F04"
+    assert manager_case["lifecycle"] == "detected"
+    assert manager_case["approval_refs"] == []
+    assert manager_case["outbox_refs"] == []
+    assert manager_case["receipt_refs"] == []
+    detail = client.get(f"/v1/attendance/corrections/{correction_id}", headers=_auth("staff"))
+    assert detail.status_code == 200
+    assert detail.json()["data"]["original_record"]["status"] == "late"
+    assert detail.json()["data"]["correction"]["proposed_change"] == {
+        "actual_in": "2026-06-25T10:00:00Z"
+    }
+    assert len(detail.json()["source_evidence"]) == 2
+
+    approved = client.post(
+        f"/v1/attendance/corrections/{correction_id}/decision",
+        headers=_auth("manager"),
+        json={
+            "expectedVersion": 1,
+            "expectedPreviewHash": created.json()["preview_hash"],
+            "decision": "approve",
+            "reason": "증빙과 원기록 확인",
+        },
+    )
+    assert approved.status_code == 200
+    assert approved.json()["state"] == "approved"
+    assert approved.json()["events"][-1]["decision_ref"].startswith("a2:")
+    assert pg_admin.execute(
+        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+        (DB_TENANT_A, f"attendance-correction:{correction_id}"),
+    ).fetchone()["lifecycle"] == "resolved"
+
+    disputed = client.post(
+        f"/v1/attendance/corrections/{correction_id}/dispute",
+        headers=_auth("staff"),
+        json={
+            "expectedVersion": 2,
+            "reason": "수정 시각에 이의가 있습니다",
+            "evidenceRefs": ["evidence:device-log:2"],
+        },
+    )
+    assert disputed.status_code == 200
+    assert disputed.json()["state"] == "disputed"
+    assert pg_admin.execute(
+        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+        (DB_TENANT_A, f"attendance-correction:{correction_id}"),
+    ).fetchone()["lifecycle"] == "assessing"
+    assert (
+        pg_admin.execute(
+            "SELECT status FROM attendance_records WHERE id=%s", (str(record["id"]),)
+        ).fetchone()["status"]
+        == "late"
+    )
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) FROM attendance_correction_events WHERE correction_id=%s",
+            (correction_id,),
+        ).fetchone()["count"]
+        == 3
+    )
+
+    close = client.get(
+        "/v1/labor/close",
+        headers=_auth("owner"),
+        params={"store_id": DB_STORE_A, "month": "2026-06"},
+    )
+    assert close.status_code == 200
+    payload = close.json()
+    assert payload["effect_capability"] == "BLOCKED"
+    assert payload["data"]["expert_readiness"]["independent_expert_signoff"] is False
+    assert correction_id in payload["data"]["unresolved_refs"]
+    assert payload["data"]["payment_or_filing_performed"] is False
+
+
+@pytest.mark.security
+def test_f04_manager_views_and_subject_corrections_are_scoped(client_and_service, pg_admin):
+    client, _, _ = client_and_service
+    record_id = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO attendance_records("
+        "id,tenant_id,store_id,work_date,staff_id,status) "
+        "VALUES (%s,%s,%s,%s,%s,'record_missing')",
+        (record_id, DB_TENANT_A, DB_STORE_A, date(2026, 6, 25), _OTHER_STAFF),
+    )
+
+    cross_subject = client.post(
+        "/v1/attendance/corrections",
+        headers=_auth("staff"),
+        json={
+            "storeId": DB_STORE_A,
+            "staffId": _OTHER_STAFF,
+            "originalAttendanceId": record_id,
+            "proposedChange": {
+                "status": "confirmed_absence",
+                "absenceReason": "직원 확인 필요",
+            },
+            "reason": "대리 수정",
+            "idempotencyKey": "cross-subject-correction",
+        },
+    )
+    staff_close = client.get(
+        "/v1/labor/close",
+        headers=_auth("staff"),
+        params={"store_id": DB_STORE_A, "month": "2026-06"},
+    )
+    wrong_store = client.get(
+        "/v1/attendance/exceptions",
+        headers=_auth("manager"),
+        params={
+            "store_id": _STORE_A2,
+            "date_from": "2026-06-25",
+            "date_to": "2026-06-25",
+        },
+    )
+
+    assert cross_subject.status_code == 403
+    assert staff_close.status_code == 403
+    assert wrong_store.status_code == 403

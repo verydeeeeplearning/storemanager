@@ -5,11 +5,13 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
+from psycopg.errors import CheckViolation, InsufficientPrivilege
 from src.domain.services.soft_memory import MemoryCandidate, MemoryNamespace
 from src.infrastructure.memory.postgres_store import (
     MemoryConflict,
     PostgresSoftMemoryStore,
 )
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 pytestmark = pytest.mark.integration
 
@@ -97,7 +99,10 @@ def test_propose_approve_conflict_delete_export_and_expiry(
     app_conn_factory: object,
     seed_tenants: dict[str, str],
 ) -> None:
-    now = datetime(2026, 7, 13, tzinfo=UTC)
+    # Keep the injected expiry clock behind the database wall clock.  Retention
+    # health deliberately rejects future success evidence, while this scenario
+    # only needs an already-expired one-day TTL.
+    now = datetime.now(UTC) - timedelta(days=3)
     user_id = _seed_user(pg_admin, seed_tenants["tenant_a"])
     consent_ref = _seed_consent(pg_admin, seed_tenants["tenant_a"], user_id)
     ns = MemoryNamespace(seed_tenants["tenant_a"], user_id, "store-assistant")
@@ -182,6 +187,89 @@ def test_propose_approve_conflict_delete_export_and_expiry(
     )
     assert store.sweep_expired(ns.tenant_id, now=now + timedelta(days=2)) == 1
     assert store.retrieve(ns, now=now + timedelta(days=2)) == ()
+
+
+@pytest.mark.readiness
+def test_retention_health_is_durable_tenant_scoped_and_sla_bound(
+    pg_admin: object,
+    app_conn_factory: object,
+    seed_tenants: dict[str, str],
+) -> None:
+    store = PostgresSoftMemoryStore(app_conn_factory)  # type: ignore[arg-type]
+    tenant_a = seed_tenants["tenant_a"]
+    tenant_b = seed_tenants["tenant_b"]
+    now = datetime.now(UTC)
+
+    # Fresh migrations/new tenants have a bounded bootstrap grace, not a fake
+    # success.  The first real sweep replaces it with measured evidence.
+    assert store.retention_ready(max_age_seconds=300)
+    assert store.sweep_expired(tenant_a, now=now) == 0
+    row = pg_admin.execute(  # type: ignore[attr-defined]
+        "SELECT status,last_success_at,last_expired_count FROM "
+        "soft_memory_retention_health WHERE tenant_id=%s",
+        (tenant_a,),
+    ).fetchone()
+    assert row["status"] == "healthy"
+    assert row["last_success_at"] == now
+    assert row["last_expired_count"] == 0
+
+    store.record_retention_failure(tenant_a, "OperationalError", now=now + timedelta(seconds=1))
+    assert not store.retention_ready(max_age_seconds=300)
+    failed = pg_admin.execute(  # type: ignore[attr-defined]
+        "SELECT status,consecutive_failures,failure_code FROM "
+        "soft_memory_retention_health WHERE tenant_id=%s",
+        (tenant_a,),
+    ).fetchone()
+    assert failed == {
+        "status": "failed",
+        "consecutive_failures": 1,
+        "failure_code": "OperationalError",
+    }
+
+    # A later successful sweep clears the alert.  Expiring another tenant's
+    # bootstrap grace makes readiness fail until that tenant is actually swept.
+    assert store.sweep_expired(tenant_a, now=now + timedelta(seconds=2)) == 0
+    store.record_retention_failure(
+        tenant_a,
+        "StaleWorkerError",
+        now=now + timedelta(seconds=1),
+    )
+    latest = pg_admin.execute(  # type: ignore[attr-defined]
+        "SELECT status,last_success_at,failure_code FROM "
+        "soft_memory_retention_health WHERE tenant_id=%s",
+        (tenant_a,),
+    ).fetchone()
+    assert latest["status"] == "healthy"
+    assert latest["last_success_at"] == now + timedelta(seconds=2)
+    assert latest["failure_code"] is None
+    pg_admin.execute(  # type: ignore[attr-defined]
+        "UPDATE soft_memory_retention_health SET grace_expires_at=now()-interval '1 second' "
+        "WHERE tenant_id=%s",
+        (tenant_b,),
+    )
+    assert not store.retention_ready(max_age_seconds=300)
+    assert store.sweep_expired(tenant_b, now=now + timedelta(seconds=2)) == 0
+    assert store.retention_ready(max_age_seconds=300)
+
+    with app_conn_factory() as conn, conn.transaction():  # type: ignore[operator]
+        GucTenantScope(tenant_a).apply(conn)
+        visible = conn.execute(
+            "SELECT tenant_id::text FROM soft_memory_retention_health ORDER BY tenant_id"
+        ).fetchall()
+        assert visible == [(tenant_a,)]
+    with pytest.raises(InsufficientPrivilege):
+        with app_conn_factory() as conn, conn.transaction():  # type: ignore[operator]
+            GucTenantScope(tenant_a).apply(conn)
+            conn.execute(
+                "UPDATE soft_memory_retention_health SET failure_code='forged' "
+                "WHERE tenant_id=%s",
+                (tenant_a,),
+            )
+
+    # A compromised/misconfigured worker clock cannot pin readiness healthy far
+    # into the future and prevent subsequent real sweeps from replacing it.
+    with pytest.raises(CheckViolation, match="retention success evidence invalid"):
+        store.sweep_expired(tenant_a, now=now + timedelta(days=365))
 
 
 def test_quarantine_and_stale_conflict_never_become_retrievable(

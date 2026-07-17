@@ -1,10 +1,15 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import ActionRiskTier, ToolSpec
+from src.domain.services.delegation_policy import (
+    DelegationScope,
+    create_delegation_policy_version,
+)
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
 from test.builders import make_identity
@@ -23,27 +28,41 @@ def _spec(name: str, capability: str) -> ToolSpec:
 
 
 class _Cursor:
-    def __init__(self, allowed_tools: list[str]) -> None:
+    def __init__(
+        self,
+        allowed_tools: list[str],
+        policies: list[dict[str, object]] | None = None,
+        revocation: dict[str, object] | None = None,
+    ) -> None:
+        self._last_sql = ""
+        self._policies = policies or []
+        self._revocation = revocation
         self._row = {
             "monthly_model_budget_krw": 100_000,
             "max_runs_per_day": 100,
+            "hitl_approval_timeout_ms": 86_400_000,
             "allowed_models": ["model-a"],
             "allowed_tools": allowed_tools,
             "updated_at": datetime(2026, 7, 13, tzinfo=UTC),
         }
 
-    def execute(self, _sql: str, _params: object) -> None:
-        return None
+    def execute(self, sql: str, _params: object) -> None:
+        self._last_sql = sql
 
-    def fetchone(self) -> dict[str, object]:
+    def fetchone(self) -> dict[str, object] | None:
+        if "delegation_policy_revocations" in self._last_sql:
+            return self._revocation
         return self._row
+
+    def fetchall(self) -> list[dict[str, object]]:
+        return self._policies if "delegation_policy_versions" in self._last_sql else []
 
 
 def _provider() -> PostgresPolicyProvider:
     registry = StaticToolRegistry(
         specs={
-            "mon_lookup": _spec("mon_lookup", "mon03"),
-            "exe_lookup": _spec("exe_lookup", "exe01"),
+            "grant_api_fetch": _spec("grant_api_fetch", "mon03"),
+            "check_manual_submission": _spec("check_manual_submission", "exe01"),
         }
     )
     return PostgresPolicyProvider(lambda: None, registry=registry)
@@ -51,7 +70,7 @@ def _provider() -> PostgresPolicyProvider:
 
 def test_global_tenant_tools_freeze_the_current_capability_intersection() -> None:
     identity = make_identity(model_name="model-a")
-    configured = ["mon_lookup", "exe_lookup"]
+    configured = ["grant_api_fetch", "check_manual_submission"]
 
     mon = _provider().snapshot_from_cursor(
         _Cursor(configured), identity, capability="mon03"
@@ -60,8 +79,12 @@ def test_global_tenant_tools_freeze_the_current_capability_intersection() -> Non
         _Cursor(configured), identity, capability="exe01"
     )
 
-    assert mon.allowed_tools == {"mon_lookup": "R1"}
-    assert exe.allowed_tools == {"exe_lookup": "R1"}
+    assert mon.allowed_tools == {"grant_api_fetch": "R1"}
+    assert exe.allowed_tools == {"check_manual_submission": "R1"}
+    assert mon.approval_thresholds["hitl_approval_timeout_ms"] == "86400000"
+    assert mon.delegation_policy_ref == "delegation-policy:server-conservative-default"
+    assert mon.delegation_policy_version == 1
+    assert mon.compiled_authorization_digest.startswith("sha256:")
 
 
 def test_global_tenant_policy_still_rejects_an_unknown_tool() -> None:
@@ -73,8 +96,48 @@ def test_global_tenant_policy_still_rejects_an_unknown_tool() -> None:
         )
 
 
+def test_snapshot_freezes_persisted_delegation_policy_and_revocation() -> None:
+    identity = make_identity(model_name="model-a")
+    now = datetime.now(UTC)
+    policy = create_delegation_policy_version(
+        policy_id=str(uuid4()),
+        tenant_id=identity.tenant_id,
+        scope_kind=DelegationScope.FEATURE,
+        store_id=None,
+        feature_id="F06",
+        version=1,
+        goal="Prepare grant drafts only.",
+        thresholds={},
+        digest_schedule=(),
+        escalation_chain=("owner",),
+        allowed_a0_actions=("draft_dossier", "external_submit"),
+        a1_bundle_limits={},
+        forbidden_actions=(),
+        retention_days=30,
+        effective_from=now - timedelta(minutes=1),
+        expires_at=None,
+        created_by="owner-1",
+        approved_by="owner-1",
+        supersedes_version=None,
+    )
+    cursor = _Cursor(
+        ["grant_api_fetch"],
+        policies=[policy.__dict__],
+        revocation={"revocation_epoch": 2, "forbidden_actions": ["external_submit"]},
+    )
+
+    snapshot = _provider().snapshot_from_cursor(cursor, identity, capability="mon03")
+
+    assert snapshot.delegation_policy_ref == f"delegation-policy:{policy.policy_id}"
+    assert snapshot.delegation_policy_version == 1
+    assert snapshot.delegation_policy_hash == policy.canonical_hash
+    assert snapshot.revocation_epoch == 2
+
+
 def test_postgres_snapshot_hash_and_payload_include_frozen_embedding_route() -> None:
-    registry = StaticToolRegistry(specs={"mon_lookup": _spec("mon_lookup", "mon03")})
+    registry = StaticToolRegistry(
+        specs={"grant_api_fetch": _spec("grant_api_fetch", "mon03")}
+    )
     provider = PostgresPolicyProvider(
         lambda: None,
         registry=registry,
@@ -84,7 +147,7 @@ def test_postgres_snapshot_hash_and_payload_include_frozen_embedding_route() -> 
     )
 
     snapshot = provider.snapshot_from_cursor(
-        _Cursor(["mon_lookup"]),
+        _Cursor(["grant_api_fetch"]),
         make_identity(model_name="model-a"),
         capability="mon03",
     )
@@ -97,7 +160,7 @@ def test_postgres_snapshot_hash_and_payload_include_frozen_embedding_route() -> 
         registry=registry,
         provider_allowlist=("nvidia", "openai"),
     ).snapshot_from_cursor(
-        _Cursor(["mon_lookup"]),
+        _Cursor(["grant_api_fetch"]),
         make_identity(model_name="model-a"),
         capability="mon03",
     )

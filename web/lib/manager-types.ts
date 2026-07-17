@@ -1,0 +1,280 @@
+export type ManagerFreshness = {
+  source_mode: 'LIVE' | 'USER_INPUT' | 'CSV' | 'MANUAL_ATTESTATION' | 'MIXED';
+  observed_at: string;
+  stale_after: string;
+  is_stale: boolean;
+  completeness_ratio: number;
+  missing_fields: string[];
+};
+
+export type ManagerBriefingItem = {
+  id: string;
+  case_id: string;
+  feature_id: `F${string}`;
+  primary_capability_id: string;
+  severity: 'normal' | 'info' | 'attention' | 'urgent' | 'critical';
+  user_attention: 'none' | 'digest' | 'decision' | 'immediate';
+  state: string;
+  title: string;
+  one_line_impact: string;
+  agent_work_summary: string;
+  next_user_action?: {
+    kind: 'APPROVE' | 'CHOOSE' | 'PROVIDE_FACTS' | 'REVIEW' | 'TAKEOVER' | 'NONE';
+    label: string;
+    inaction_behavior: string;
+  } | null;
+  freshness: ManagerFreshness;
+  delivery_evidence_level: string;
+  data_source_mode: 'LIVE' | 'USER_INPUT' | 'CSV' | 'MANUAL_ATTESTATION' | 'MIXED';
+  effect_capability: string;
+  execution_status: string;
+  status_basis: string;
+  retry_state: string;
+  evidence_count: number;
+  approval_id?: string | null;
+  updated_at: string;
+};
+
+export type ManagerBriefing = {
+  as_of: string;
+  tenant_id: string;
+  store_scope: string[];
+  source_freshness: 'fresh' | 'stale' | 'updating' | 'unavailable';
+  decision_items: ManagerBriefingItem[];
+  in_progress_items: ManagerBriefingItem[];
+  normal_summary: Record<string, unknown>;
+  connection_warnings: string[];
+  next_refresh_at: string;
+};
+
+export type ManagerCaseSummary = {
+  case_id: string;
+  store_id: string | null;
+  feature_id: `F${string}`;
+  primary_capability_id: string;
+  kind: 'task' | 'decision' | 'approval' | 'exception';
+  title: string;
+  lifecycle: string;
+  severity: string;
+  user_attention: string;
+  confidence: number;
+  execution_status: string;
+  status_basis: string;
+  retry_state: string;
+  cancel_outcome: string;
+  available_actions: string[];
+  evidence_count: number;
+  version: number;
+  updated_at: string;
+};
+
+export type ManagerCaseDetail = {
+  case: ManagerCaseSummary;
+  summary: string;
+  goal: string;
+  state: string;
+  state_reason: string;
+  plan_steps: Record<string, unknown>[];
+  canonical_facts: Record<string, unknown>[];
+  evidence: Record<string, unknown>[];
+  policy_snapshot_summary: Record<string, unknown>;
+  approvals: Record<string, unknown>[];
+  execution_receipts: Record<string, unknown>[];
+  execution_status: string;
+  retry_state: string;
+  status_basis: string;
+  timeline_cursor: string | null;
+  available_actions: string[];
+  privacy_notice: string | null;
+  completion_status: string;
+  forbidden_claims: string[];
+  limitations: string[];
+};
+
+export type ManagerCaseEvent = {
+  event_id: string;
+  event_type: string;
+  actor_type: string;
+  actor_ref: string;
+  source_type: string;
+  source_ref: string;
+  occurred_at: string;
+  payload_ref: string;
+  payload_hash: string;
+  evidence_refs: string[];
+  redaction_profile: string;
+};
+
+export type ManagerCaseEvents = {
+  items: ManagerCaseEvent[];
+  next_cursor: string | null;
+};
+
+export type ManagerCaseBundle = {
+  detail: ManagerCaseDetail;
+  events: ManagerCaseEvents;
+};
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function item(value: unknown): value is ManagerBriefingItem {
+  if (!record(value)) return false;
+  const sourceModes = ['LIVE', 'USER_INPUT', 'CSV', 'MANUAL_ATTESTATION', 'MIXED'];
+  return typeof value.id === 'string'
+    && typeof value.case_id === 'string'
+    && /^F(?:0[1-9]|10)$/.test(String(value.feature_id))
+    && typeof value.primary_capability_id === 'string'
+    && typeof value.title === 'string'
+    && typeof value.execution_status === 'string'
+    && sourceModes.includes(String(value.data_source_mode));
+}
+
+export function isManagerBriefing(value: unknown): value is ManagerBriefing {
+  if (!record(value)) return false;
+  const freshness = value.source_freshness;
+  return typeof value.as_of === 'string'
+    && typeof value.tenant_id === 'string'
+    && Array.isArray(value.store_scope)
+    && value.store_scope.every((entry) => typeof entry === 'string')
+    && ['fresh', 'stale', 'updating', 'unavailable'].includes(String(freshness))
+    && Array.isArray(value.decision_items)
+    && value.decision_items.every(item)
+    && Array.isArray(value.in_progress_items)
+    && value.in_progress_items.every(item)
+    && record(value.normal_summary)
+    && Array.isArray(value.connection_warnings)
+    && value.connection_warnings.every((entry) => typeof entry === 'string')
+    && typeof value.next_refresh_at === 'string';
+}
+
+function stringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+}
+
+function recordList(value: unknown): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every(record);
+}
+
+function isManagerCaseSummary(value: unknown): value is ManagerCaseSummary {
+  return record(value)
+    && typeof value.case_id === 'string'
+    && (value.store_id === null || typeof value.store_id === 'string')
+    && /^F(?:0[1-9]|10)$/.test(String(value.feature_id))
+    && typeof value.primary_capability_id === 'string'
+    && ['task', 'decision', 'approval', 'exception'].includes(String(value.kind))
+    && typeof value.title === 'string'
+    && typeof value.lifecycle === 'string'
+    && typeof value.execution_status === 'string'
+    && typeof value.status_basis === 'string'
+    && stringList(value.available_actions)
+    && Number.isInteger(value.version)
+    && Number(value.version) >= 1
+    && typeof value.updated_at === 'string';
+}
+
+export function isManagerCaseDetail(value: unknown): value is ManagerCaseDetail {
+  return record(value)
+    && isManagerCaseSummary(value.case)
+    && typeof value.summary === 'string'
+    && typeof value.goal === 'string'
+    && typeof value.state === 'string'
+    && typeof value.state_reason === 'string'
+    && recordList(value.plan_steps)
+    && recordList(value.canonical_facts)
+    && recordList(value.evidence)
+    && record(value.policy_snapshot_summary)
+    && recordList(value.approvals)
+    && recordList(value.execution_receipts)
+    && typeof value.execution_status === 'string'
+    && typeof value.retry_state === 'string'
+    && typeof value.status_basis === 'string'
+    && (value.timeline_cursor === null || typeof value.timeline_cursor === 'string')
+    && stringList(value.available_actions)
+    && (value.privacy_notice === null || typeof value.privacy_notice === 'string')
+    && typeof value.completion_status === 'string'
+    && stringList(value.forbidden_claims)
+    && stringList(value.limitations);
+}
+
+export function isManagerCaseEvents(value: unknown): value is ManagerCaseEvents {
+  return record(value)
+    && Array.isArray(value.items)
+    && value.items.every((entry) => record(entry)
+      && typeof entry.event_id === 'string'
+      && typeof entry.event_type === 'string'
+      && typeof entry.actor_type === 'string'
+      && typeof entry.actor_ref === 'string'
+      && typeof entry.source_type === 'string'
+      && typeof entry.source_ref === 'string'
+      && typeof entry.occurred_at === 'string'
+      && typeof entry.payload_ref === 'string'
+      && /^[0-9a-f]{64}$/.test(String(entry.payload_hash))
+      && stringList(entry.evidence_refs)
+      && typeof entry.redaction_profile === 'string')
+    && (value.next_cursor === null || typeof value.next_cursor === 'string');
+}
+
+export type DelegationPolicyVersion = {
+  policy_id: string;
+  scope_kind: 'TENANT' | 'STORE' | 'FEATURE' | 'STORE_FEATURE';
+  store_id: string | null;
+  feature_id: `F${string}` | null;
+  version: number;
+  goal: string;
+  thresholds: Record<string, number>;
+  digest_schedule: string[];
+  escalation_chain: string[];
+  allowed_a0_actions: string[];
+  a1_bundle_limits: Record<string, number>;
+  forbidden_actions: string[];
+  retention_days: number | null;
+  canonical_hash: string;
+  effective_from: string;
+  expires_at: string | null;
+};
+
+export type EffectiveDelegationPolicy = {
+  store_id: string | null;
+  feature_id: `F${string}`;
+  goal: string;
+  allowed_a0_actions: string[];
+  forbidden_actions: string[];
+  policy_refs: string[];
+  delegation_policy_version: number;
+  compiled_authorization_digest: string;
+  revocation_epoch: number;
+  compiled_diff: Record<string, unknown>;
+};
+
+export type DelegationPolicyList = {
+  as_of: string;
+  store_id: string | null;
+  feature_ids: `F${string}`[];
+  versions: DelegationPolicyVersion[];
+  effective: EffectiveDelegationPolicy[];
+};
+
+export function isDelegationPolicyList(value: unknown): value is DelegationPolicyList {
+  if (!record(value) || !Array.isArray(value.versions) || !Array.isArray(value.effective)) {
+    return false;
+  }
+  const feature = (candidate: unknown) => /^F(?:0[1-9]|10)$/.test(String(candidate));
+  return typeof value.as_of === 'string'
+    && (value.store_id === null || typeof value.store_id === 'string')
+    && Array.isArray(value.feature_ids)
+    && value.feature_ids.every(feature)
+    && value.versions.every((candidate) => record(candidate)
+      && typeof candidate.policy_id === 'string'
+      && ['TENANT', 'STORE', 'FEATURE', 'STORE_FEATURE'].includes(String(candidate.scope_kind))
+      && Number.isInteger(candidate.version)
+      && typeof candidate.goal === 'string'
+      && /^[0-9a-f]{64}$/.test(String(candidate.canonical_hash)))
+    && value.effective.every((candidate) => record(candidate)
+      && feature(candidate.feature_id)
+      && Number.isInteger(candidate.delegation_policy_version)
+      && /^sha256:[0-9a-f]{64}$/.test(String(candidate.compiled_authorization_digest))
+      && Number.isInteger(candidate.revocation_epoch)
+      && record(candidate.compiled_diff));
+}

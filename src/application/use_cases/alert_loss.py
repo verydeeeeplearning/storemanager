@@ -34,7 +34,10 @@ def alert_loss(
             name=line.name,
             net_margin_krw=line.net_margin_krw,
             margin_rate=line.margin_rate,
-            message=f"'{line.name}' 적자: 순마진 {line.net_margin_krw:,}원 (원가가 판매가를 초과)",
+            message=(
+                f"'{line.name}' 직접 원재료비 기준 상품 마진 "
+                f"{line.direct_cost_margin_krw:,}원 (원재료비가 판매가를 초과)"
+            ),
         )
         if notify is not None:
             notify(alert)

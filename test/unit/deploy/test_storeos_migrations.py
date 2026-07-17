@@ -4,8 +4,10 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import scripts.contract_runtime_executable_digest as digest_contract
 import scripts.migrate_storeos as migrations
 from scripts.migrate_storeos import _reject_untracked_schema, migration_dsn, migration_files
+from src.infrastructure.runtime.executable_digest import EXECUTABLE_BUNDLE_FILES
 
 
 def test_migration_bootstrap_requires_environment_specific_opt_in() -> None:
@@ -37,6 +39,160 @@ def test_local_migration_bootstrap_discovers_ordered_sql_files() -> None:
     assert names == sorted(names)
     assert "0015_phase2_platform.sql" in names
     assert "0041_soft_memory_subject_authority.sql" in names
+    assert "0048_runtime_executable_digest.sql" in names
+    assert "0049_hitl_approval_timeout.sql" in names
+    assert "0052_policy_snapshot_delegation_v3.sql" in names
+    assert "0053_f05_margin_read_model.sql" in names
+    assert "0054_f04_attendance_corrections.sql" in names
+
+
+def test_executable_digest_expand_keeps_v1_writers_and_defers_contract_guards() -> None:
+    expand = Path(
+        "src/infrastructure/persistence/migrations/0048_runtime_executable_digest.sql"
+    ).read_text(encoding="utf-8")
+    expand_sql = "\n".join(
+        line for line in expand.splitlines() if not line.lstrip().startswith("--")
+    )
+
+    assert "snapshot_schema_version IN (1, 2)" in expand_sql
+    assert "CONSTRAINT graph_runs_runtime_executable_digest_v2 CHECK" in expand_sql
+    assert "ADD COLUMN executable_digest text NULL" in expand_sql
+    assert "CREATE TRIGGER" not in expand_sql
+    assert "snapshot_schema_version IS DISTINCT FROM 2" in expand_sql
+    assert expand_sql.count("NOT VALID") == 2
+    assert "\nUPDATE " not in expand_sql
+    assert "\nDELETE " not in expand_sql
+    assert "\nTRUNCATE " not in expand_sql
+
+
+def test_executable_digest_contract_is_separate_atomic_and_complete() -> None:
+    source = digest_contract.CONTRACT_FILE.read_text(encoding="utf-8")
+    sql = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("--"))
+
+    assert digest_contract.CONTRACT_FILE.parent.name == "contracts"
+    assert digest_contract.CONTRACT_FILE not in migration_files()
+    assert "LOCK TABLE graph_runs, model_versions" in sql
+    assert "IN SHARE ROW EXCLUSIVE MODE" in sql
+    assert "graph_runs_runtime_executable_digest_v2" in sql
+    assert "attname = 'executable_digest'" in sql
+    for trigger in (
+        "graph_runs_executable_digest_guard",
+        "model_versions_executable_digest_guard",
+        "runtime_canary_executable_digest_guard",
+        "promotion_proposals_executable_digest_guard",
+        "automation_registry_executable_digest_guard",
+    ):
+        assert f"CREATE TRIGGER {trigger}" in sql
+    assert "TG_OP = 'UPDATE'" in sql
+    assert "new_value IS NOT DISTINCT FROM old_value" in sql
+    assert "NEW.snapshot_schema_version IS DISTINCT FROM 3" in sql
+    assert "OLD.snapshot_schema_version IN (1, 2)" in sql
+    assert "NEW.runtime_identity IS NOT DISTINCT FROM OLD.runtime_identity" in sql
+    assert "NEW.policy_snapshot IS NOT DISTINCT FROM OLD.policy_snapshot" in sql
+    assert "NEW.status = 'failed'" in sql
+    assert "NEW.termination_reason = 'version_unavailable'" in sql
+    assert "'baseline_variant', 'candidate_variant', 'selected_variant'" in sql
+    assert "'candidate_bundle', 'known_good_bundle', 'runtime_identity'" in sql
+    assert "CREATE TRIGGER deep_agent_executable_digest_guard" in sql
+    assert "BEFORE UPDATE ON deep_agent_jobs" in sql
+    assert "NEW.error_code = 'version_unavailable'" in sql
+    assert "parent_identity ->> 'executable_digest'" in sql
+    assert "IS DISTINCT FROM NEW.executable_digest" in sql
+    assert "\nUPDATE " not in sql
+    assert "\nDELETE " not in sql
+    assert "\nTRUNCATE " not in sql
+
+
+def test_delegation_v3_migration_is_additive_without_authority_backfill() -> None:
+    source = Path(
+        "src/infrastructure/persistence/migrations/0052_policy_snapshot_delegation_v3.sql"
+    ).read_text(encoding="utf-8")
+    sql = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("--"))
+
+    assert "snapshot_schema_version IN (1, 2, 3)" in sql
+    assert "CONSTRAINT graph_runs_runtime_delegation_v3 CHECK" in sql
+    assert "OLD.snapshot_schema_version IN (1, 2)" in sql
+    assert "NEW.snapshot_schema_version IS DISTINCT FROM 3" in sql
+    assert "delegation_policy_ref" in sql
+    assert "compiled_authorization_digest" in sql
+    assert "revocation_epoch" in sql
+    assert "\nUPDATE " not in sql
+    assert "\nDELETE " not in sql
+    assert "\nTRUNCATE " not in sql
+
+
+def test_f05_margin_read_model_is_additive_versioned_and_fixture_free() -> None:
+    source = Path(
+        "src/infrastructure/persistence/migrations/0053_f05_margin_read_model.sql"
+    ).read_text(encoding="utf-8")
+    sql = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("--"))
+
+    assert "ADD COLUMN effective_from date NOT NULL" in sql
+    assert "ADD COLUMN ingested_at timestamptz NOT NULL" in sql
+    assert "lower(btrim(source)) <> 'fixture'" in sql
+    assert "menu_costs_effective_lookup_idx" in sql
+    assert "\nUPDATE " not in sql
+    assert "\nDELETE " not in sql
+    assert "\nTRUNCATE " not in sql
+
+
+def test_f04_correction_ledger_is_append_only_rls_scoped_and_a2_bound() -> None:
+    source = Path(
+        "src/infrastructure/persistence/migrations/0054_f04_attendance_corrections.sql"
+    ).read_text(encoding="utf-8")
+    sql = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("--"))
+
+    assert "approval_contract = 'A2'" in sql
+    assert "attendance_correction_event_chain" in sql
+    assert "BEFORE UPDATE OR DELETE ON attendance_correction_events" in sql
+    assert "ALTER TABLE %I FORCE ROW LEVEL SECURITY" in sql
+    assert "FOREIGN KEY (tenant_id, store_id, original_attendance_id)" in sql
+    assert "A2 attendance correction requires maker-checker review" in sql
+    assert "only the employee subject may dispute a correction" in sql
+    assert "REVOKE UPDATE,DELETE,TRUNCATE" in sql
+    assert sql.count("SECURITY INVOKER") == 2
+    assert sql.count("SET search_path = pg_catalog, public, app") == 2
+
+
+def test_runtime_digest_contract_requires_production_post_drain_opt_in(monkeypatch) -> None:
+    with pytest.raises(RuntimeError, match="production-only"):
+        digest_contract.contract_dsn(
+            {
+                "APP_ENV": "dev",
+                "STOREOS_PRODUCTION_RUNTIME_DIGEST_CONTRACT": "1",
+                "STOREOS_MIGRATION_DSN": "postgresql://admin/db",
+            }
+        )
+    with pytest.raises(RuntimeError, match="after drain"):
+        digest_contract.contract_dsn(
+            {"APP_ENV": "prod", "STOREOS_MIGRATION_DSN": "postgresql://admin/db"}
+        )
+
+    calls: list[tuple[str, tuple[Path, ...]]] = []
+    monkeypatch.setattr(
+        digest_contract,
+        "apply_migrations",
+        lambda dsn, files: calls.append((dsn, tuple(files))) or ([files[0].name], []),
+    )
+    env = {
+        "APP_ENV": "production",
+        "STOREOS_PRODUCTION_RUNTIME_DIGEST_CONTRACT": "1",
+        "STOREOS_MIGRATION_DSN": "postgresql://admin/db",
+    }
+
+    assert digest_contract.run_contract(env) == (
+        ["0048_runtime_executable_digest_contract.sql"],
+        [],
+    )
+    assert calls == [("postgresql://admin/db", (digest_contract.CONTRACT_FILE,))]
+
+
+def test_runtime_digest_contract_entrypoint_is_shipped_and_digest_bound() -> None:
+    entrypoint = "scripts/contract_runtime_executable_digest.py"
+    dockerfile = Path("deploy/api/Dockerfile").read_text(encoding="utf-8")
+
+    assert f"COPY {entrypoint} /app/{entrypoint}" in dockerfile
+    assert entrypoint in EXECUTABLE_BUNDLE_FILES
 
 
 def test_local_migration_bootstrap_does_not_adopt_an_untracked_schema() -> None:

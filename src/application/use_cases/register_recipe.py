@@ -14,7 +14,13 @@ from src.domain.interfaces.ports import Row, StateRepository, TenantScope
 
 
 def _menu_row(
-    *, menu_id: str, name: str, unit_cost_krw: int, sell_price_krw: int, tenant_id: str
+    *,
+    menu_id: str,
+    name: str,
+    unit_cost_krw: int,
+    sell_price_krw: int,
+    tenant_id: str,
+    basis_kind: str,
 ) -> Row:
     return {
         "id": str(uuid4()),
@@ -24,6 +30,8 @@ def _menu_row(
         "unit_cost_krw": unit_cost_krw,
         "sell_price_krw": sell_price_krw,
         "priced": unit_cost_krw > 0 and sell_price_krw > 0,
+        "basis_kind": basis_kind,
+        "source": "user_input",
     }
 
 
@@ -35,6 +43,7 @@ def register_recipe(*, recipe: Recipe, repo: StateRepository, scope: TenantScope
         unit_cost_krw=recipe.material_cost_krw,
         sell_price_krw=recipe.sell_price_krw,
         tenant_id=scope.tenant_id,
+        basis_kind="recipe",
     )
     return repo.insert("menu_costs", row, scope)
 
@@ -47,5 +56,6 @@ def register_menu_cost(*, menu_cost: MenuCost, repo: StateRepository, scope: Ten
         unit_cost_krw=menu_cost.unit_cost_krw,
         sell_price_krw=menu_cost.sell_price_krw,
         tenant_id=scope.tenant_id,
+        basis_kind="menu_cost",
     )
     return repo.insert("menu_costs", row, scope)

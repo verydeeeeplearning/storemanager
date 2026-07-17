@@ -19,7 +19,36 @@ _ADMIN_DSN = os.environ.get(
 )
 _APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos")
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
+_CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    "grant_dossier_results",
+    "grant_dossier_supplements",
+    "grant_dossier_manual_attestations",
+    "grant_dossier_reviews",
+    "grant_dossier_artifacts",
+    "grant_dossier_document_selections",
+    "grant_dossier_document_candidates",
+    "grant_dossier_answers",
+    "grant_dossier_questions",
+    "grant_dossier_cases",
+    "order_arrival_events",
+    "manual_order_attestations",
+    "order_proposal_exports",
+    "order_proposal_versions",
+    "inventory_snapshots",
+    "inventory_policies",
+    "customer_case_quarantine_refs",
+    "customer_case_resolutions",
+    "customer_case_provider_receipts",
+    "customer_case_manual_attestations",
+    "customer_case_drafts",
+    "customer_case_interactions",
+    "customer_cases",
+    "manager_case_links",
+    "manager_case_events",
+    "manager_cases",
+    "delegation_policy_revocations",
+    "delegation_policy_versions",
     "golden_eval_jobs",
     "eval_experiment_evidence",
     "eval_experiment_reviews",
@@ -30,7 +59,9 @@ _DB_TABLES = (
     "deep_agent_jobs",
     "agent_soft_memory_events",
     "agent_soft_memories",
+    "soft_memory_retention_health",
     "agent_tool_authorizations",
+    "inner_model_results",
     "model_budget_reservations",
     "runtime_canary_evidence_consumptions",
     "runtime_canary_evidence",
@@ -38,6 +69,7 @@ _DB_TABLES = (
     "eval_case_results",
     "eval_golden_case_scopes",
     "eval_golden_cases",
+    "runtime_feedback_events",
     "runtime_canary_assignments",
     "agent_trajectory_events",
     "agent_trace_baselines",
@@ -45,7 +77,10 @@ _DB_TABLES = (
     "promotion_decisions",
     "eval_runs",
     "eval_datasets",
+    "eval_candidate_attestations",
     "model_versions",
+    "proactive_service_principal_audit",
+    "proactive_service_principals",
     "automation_registry",
     "automation_inbox",
     "notification_deliveries",
@@ -72,6 +107,8 @@ _DB_TABLES = (
     "users",
     "staff",
     "stores",
+    "attendance_correction_events",
+    "attendance_corrections",
     "work_sessions",
     "attendance_records",
     "payslips",
@@ -94,6 +131,7 @@ _DB_TABLES = (
     "messages",
     "audit_log",
     "driver_calls",
+    "approved_action_steps",
     "outbox",
     "graph_resumes",
     "approval_requests",
@@ -136,6 +174,10 @@ def pg_migrated() -> bool:
     with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
         conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
         for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+            conn.execute(sql_file.read_text(encoding="utf-8"))
+        # Tests exercise the final post-cutover schema.  Production activates
+        # these separately only after the previous revision is drained.
+        for sql_file in sorted(_CONTRACTS.glob("*.sql")):
             conn.execute(sql_file.read_text(encoding="utf-8"))
     return True
 

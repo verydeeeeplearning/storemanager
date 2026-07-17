@@ -16,6 +16,7 @@ from psycopg.types.json import Jsonb
 from src.domain.entities.phase2_foundations import CanaryMetrics, CanaryPolicy
 from src.domain.interfaces.ports import RuntimeIdentity
 from src.domain.services.async_handoff import VersionUnavailable
+from src.domain.value_objects.executable_digest import require_executable_digest
 from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus
 from src.infrastructure.observability.runtime_trace import trajectory_coverage
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
@@ -26,6 +27,7 @@ from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 class RuntimeVariant:
     variant_ref: str
     graph_version: str
+    executable_digest: str
     prompt_version: str
     agent_version: str
     model_name: str
@@ -38,6 +40,7 @@ class RuntimeVariant:
     def __post_init__(self) -> None:
         if any(not str(value).strip() for value in asdict(self).values()):
             raise ValueError("runtime variant fields must be non-empty")
+        require_executable_digest(self.executable_digest)
 
     @property
     def digest(self) -> str:
@@ -51,6 +54,7 @@ class RuntimeVariant:
             getattr(identity, field) == getattr(self, field)
             for field in (
                 "graph_version",
+                "executable_digest",
                 "prompt_version",
                 "agent_version",
                 "model_name",
@@ -161,6 +165,7 @@ def runtime_variant_from_registry(row: dict[str, Any]) -> RuntimeVariant:
         return RuntimeVariant(
             variant_ref=str(row["version"]),
             graph_version=str(bundle["graph_version"]),
+            executable_digest=str(bundle["executable_digest"]),
             prompt_version=str(bundle["prompt_version"]),
             agent_version=str(bundle["agent_version"]),
             model_name=model_name,

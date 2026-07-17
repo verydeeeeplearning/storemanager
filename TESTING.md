@@ -25,10 +25,12 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | 검증 대상 | 계약 | 근거 finding |
 |---|---|---|
 | `InjectionPolicy = Literal['allow','sanitize','quarantine','block']` | `OKFSearchResult.injection_policy` typed admission gate | PLAN_31 T0-1 ([T2]·[T4]·[T5]·[T6]·[T7]·[T10]) |
-| `PolicySnapshotRef` 11필드 exact-field parity + `SideEffectJob`·`ReviewJob`에 `policy_snapshot_ref` 존재 | async carrier policy bypass 차단 | PLAN_31 T0-2 ([T1]·[T2]·[T3]·[T6]) |
+| `PolicySnapshotRef` 16필드 exact-field parity + `SideEffectJob`·`ReviewJob`에 `policy_snapshot_ref` 존재 | delegation ref/version/hash·compiled authorization digest·revocation epoch를 포함한 async carrier policy bypass 차단 | PLAN_31 T0-2 + PLAN_40A §5 |
+| graph runtime snapshot schema v3 strict decode + v1/v2 `version_unavailable` terminalization-only | PLAN_39가 점유한 v2 의미를 바꾸거나 legacy JSON에 권한을 backfill하지 않고 delegation authority freeze | PLAN_40A §5 |
 | `ToolCallEnvelope.category` Literal에 `'notify'` 포함 | `NotifyPort.send()` syscall boundary 경유 보장 | PLAN_31 T0-3 ([T2]·[T5]·[T6]) |
 | `ModelGatewayPort.embed()` + `EmbeddingResult` | OKF embedding egress도 privacy/provider/budget gateway 경계 경유 | PLAN_27 Task 4 · PLAN_32 |
 | `PolicySnapshot.embedding_provider/embedding_model` + `ModelRequest.model_route` | frozen NVIDIA text identity와 별도 embedding route를 정책 snapshot·budget 원장에 결박 | PLAN_39 M0.2 |
+| `ModelRequest.purpose` = shared `ModelPurpose` + PLAN_40 phase2 purposes | catalog와 model egress 목적의 중복 Literal drift 차단 | PLAN_40 WP1 |
 | `SubagentRuntimeManifest`·`BudgetLedger`·`FailureEnvelope` 필드 존재 | subagent lifecycle 계약 materialize | PLAN_31 T0-4 ([T3] F1/F4/F5/F6) |
 
 이 테스트들은 `ports.py` 계약 변경 시 **즉시 회귀를 잡는 sentinel**이다. 마커 제거/추가 없이 유지한다.
@@ -77,6 +79,7 @@ snapshot 없는 legacy non-terminal row는 model/tool 진입 전 `version_unavai
 | live policy 재조회 없는 context 복원 + legacy fail-closed | `test/unit/application/test_run_context.py`·`test/integration/test_run_context_resolver.py` |
 | 빈/불일치 replay version 거부 | `test/integration/test_async_identity_handoff.py::test_resume_replays_with_original_versions` |
 | `/tick` terminal reason/status 정합 | `test/integration/test_tick_runtime.py::test_tick_marks_version_unavailable_as_failed` |
+| frozen HITL timeout 복원·tenant RLS·bounded expiry·approval CAS race·legacy fail-closed | `test/unit/application/test_run_context.py`·`test/unit/kernel/test_hitl_approval_expiry.py`·`test/unit/runtime/test_hitl_approval_expiry_composition.py`·`test/integration/test_hitl_approval_expiry_pg.py` |
 
 ### 0.5 PLAN_39 M0.2~M4 active agent path (2026-07-13, 구현 완료)
 
@@ -125,8 +128,9 @@ consent·purpose·TTL·provenance, propose-only/quarantine/delete/export를 강�
 | active terminal trajectory·cost/eval refs | `test/integration/test_agent_trace_spans.py`·`test/integration/test_runtime_trajectory_eval_canary_pg.py` |
 | frozen observation window/cohort digest, authenticated independent review, DB-recomputed same-holdout primary·safety·cost·p95 evidence, promotion maker/checker | `test/unit/evaluation/test_experiment_gate.py`·`test/integration/test_eval_promotion_api_pg.py` |
 | bounded LangChain middleware inner loop | `test/unit/agents/test_inner_agent.py` |
+| inner model settled-result exact replay, collision/pending fail-closed, PII-free RLS ledger | `test/unit/agents/test_inner_model_replay.py`·`test/integration/test_inner_model_replay_pg.py` |
 | soft-memory RLS/consent/TTL/quarantine/delete/export | `test/security/test_soft_memory_rls.py`·`test/security/test_soft_memory_api_security.py`·`test/integration/test_soft_memory_pg.py` |
-| active soft-memory candidate admission·propose-only persistence·replay idempotency·opaque checkpoint refs | `test/unit/memory/test_soft_memory_proposal_hook.py`·`test/unit/application/test_capability_tick.py`·`test/unit/agents/test_inner_agent.py`·`test/integration/test_soft_memory_runtime_proposal.py`·`test/integration/test_soft_memory_api_pg.py::test_runtime_candidate_creates_one_audited_pending_proposal_on_replay` |
+| active soft-memory candidate ToolPolicyGateway/quota/audit admission·frozen deny persistence 0·propose-only persistence·replay idempotency·opaque checkpoint refs | `test/unit/memory/test_soft_memory_proposal_hook.py`·`test/unit/application/test_capability_tick.py`·`test/unit/agents/test_inner_agent.py`·`test/integration/test_soft_memory_runtime_proposal.py`·`test/integration/test_soft_memory_api_pg.py::test_runtime_candidate_creates_one_audited_pending_proposal_on_replay` |
 
 ### 0.6 PLAN_39 M5 MON-03 Deep Agents production pilot (2026-07-13, GREEN)
 
@@ -151,6 +155,19 @@ worker는 tenant별·전체 claim 수와 wall-clock을 제한하고, model/tool 
 
 현재 active multi-agent scope는 MON-03 비동기 dossier 한정이다. 다른 capability는 single-decision 또는
 bounded inner-agent 경로를 사용하며 child lifecycle을 임의로 생성하지 않는다.
+
+### 0.7 Executable digest rolling contract
+
+`0048_runtime_executable_digest.sql`은 v1/v2 동시 쓰기를 허용하는 expand 단계다. 배포 workflow가
+schema-v2 image를 100%로 전환하고 digest-less Cloud Run revision을 drain한 뒤에만 별도 contract job이
+fresh v1/digest-less write를 원자적으로 차단한다. 기존 v1 run/job은 `version_unavailable`로만 종료된다.
+
+| 검증 대상 | 센서 |
+|---|---|
+| expand/contract SQL 분리·명시적 production opt-in | `test/unit/deploy/test_storeos_migrations.py` |
+| traffic 100%→legacy revision drain→contract 순서와 forward-only rollback | `test/unit/deploy/test_backend_deploy_workflow.py` |
+| v1 writer expand 호환·v2 즉시 binding·atomic contract | `test/integration/test_runtime_executable_digest_migration_pg.py` |
+| 기존 v1 run을 lease 없이 `version_unavailable` terminalize | `test/integration/test_run_queue_pg.py` |
 
 ## 1. 실행
 ```
@@ -423,3 +440,19 @@ uv run pytest test/integration/test_mcp_sandbox_audit_pg.py
 uv run ruff check src/infrastructure/mcp src/infrastructure/sandbox test/unit/mcp test/unit/sandbox
 uv run mypy src/infrastructure/mcp src/infrastructure/sandbox
 ```
+
+# PLAN_40 Agentic Manager 채택 테스트 (2026-07-14)
+
+실행 소유권은 `PLAN_40_agentic_manager_adoption_record.md`와 owning PLAN/PLAN_41~43에 있다.
+Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일반 테스트로 수집한다.
+
+- WP0 G0: `test/unit/phase2/test_operations.py`, `test/unit/phase2/test_growth.py`,
+  `test/unit/peo02/`, `test/unit/mon/`, `test/unit/lab01/test_labor_payroll.py`.
+- WP1 catalog: `test/unit/domain/test_capability_catalog.py`,
+  `test/security/test_unknown_capability_fail_closed.py`, API/composition/artifact parity tests.
+- WP2 proactive run: `test/integration/test_automation_to_graph_run_pg.py`,
+  `test/security/test_automation_service_identity.py`.
+- WP3 ManagerCase: unit → PG/RLS → API/RBAC → briefing projection → manager E2E 순서.
+- PLAN_42 Customer Case는 common spine 뒤 활성화한다. PLAN_41 settlement와 PLAN_43 incident는 각
+  blocking gate가 열린 뒤 first RED를 활성화한다.
+- 외부 effect 테스트의 local callback/mock은 `HOSTED_VERIFIED` 증거가 아니다.

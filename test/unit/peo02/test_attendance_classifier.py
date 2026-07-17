@@ -35,7 +35,7 @@ def test_unscheduled_when_no_planned():
 
 def test_absent_when_planned_but_no_clock_in():
     rec = classify(_session(planned=_planned(10, 16)))
-    assert rec.status is AttendanceStatus.ABSENT
+    assert rec.status is AttendanceStatus.RECORD_MISSING
 
 
 def test_sick_leave_takes_priority_over_absent():

@@ -35,6 +35,7 @@ _OWNER_B = "owner-b"
 def _bundle() -> dict[str, str]:
     return {
         "graph_version": "graph-v1",
+        "executable_digest": "sha256:" + ("1" * 64),
         "prompt_version": "prompt-v1",
         "agent_version": "agent-v1",
         "tool_registry_version": "tools-v1",
@@ -69,7 +70,7 @@ def _artifact_resolver(*, model_name: str = "z-ai/glm-5.2") -> RuntimeArtifactRe
     return RuntimeArtifactResolver(
         parse_runtime_artifact_manifest(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "deployment_id": "test-run-factory",
                 "artifacts": [
                     {

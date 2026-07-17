@@ -14,7 +14,7 @@
 |---|---|---|---|
 | login | 매직링크 로그인 | /login | 인증 prerequisite/smoke: 사용자가 로그인하여 대시보드에 도달 |
 | exe-01-manual-check | EXE-01 매뉴얼 사진 인증 | /m/check | 모바일웹 사진 업로드 → 체크리스트 이행 판정 → 관리자 대시보드 반영 |
-| mon-02-margin | MON-02 순마진 계산기 | /margin | 원가·판매량 입력 → 순마진/로스/파킹통장 적립액 리포트 표시 |
+| mon-02-margin | MON-02 직접원가 상품 마진 | /margin | 원가·판매량 입력 → 직접 원재료비 기준 상품 마진/로스/파킹통장 적립액 참고 리포트 표시 |
 | mon-03-grant-hunter | MON-03 지원금 헌터 | /grants | 지원사업 매칭 목록 → 신청서 초안. **자동 제출 금지(T3)** |
 | peo-01-scheduler | PEO-01 AI 스케줄러 | /schedule | 근무 스케줄 생성 → 근로기준법 위반 0건 → 1-click 확정(L2) |
 | staff-workspace | PEO-02·03 직원 업무/출퇴근 | /staff | 동의 게이트 → 체크리스트 → 출근 기록 |
@@ -66,7 +66,7 @@
 
 ## 7. 이전 의사결정 / 백로그
 - (결정) 매직링크는 ui-login 대신 api-token(테스트 세션 endpoint)으로 우회 — 이메일 왕복 회피, 안정성.
-- (결정) Phase 1 capability flow 4개로 제한(과적합 방지). MON-02 순마진은 `/margin` critical flow로 포함하되, 권한·계산 불변식은 pytest loop가 강제.
+- (결정) Phase 1 capability flow 4개로 제한(과적합 방지). MON-02 직접원가 상품 마진은 `/margin` critical flow로 포함하되, 범위 문구·권한·계산 불변식은 pytest loop가 강제.
 - (백로그) 앱 구현 시 `/api/test/session`·`/api/test/seed`를 가드와 함께 신설 — 이 둘이 없으면 setup/seed가 동작하지 않는다.
 - (백로그) `E2E_MOCK=1` 서버 훅을 외부 클라이언트 래퍼 한 곳에 모아 최소 침습으로 구현.
 - (백로그) Phase 2 카카오/POS 도입 시 해당 flow·mock 추가.

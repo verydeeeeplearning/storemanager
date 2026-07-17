@@ -12,8 +12,16 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 # Runtime image contains executable backend code and the exact reviewed LAB-01 evidence only.
 COPY src /app/src
-COPY scripts /app/scripts
+COPY scripts/bootstrap_storeos_runtime.py /app/scripts/bootstrap_storeos_runtime.py
+COPY scripts/contract_runtime_executable_digest.py /app/scripts/contract_runtime_executable_digest.py
+COPY scripts/migrate_storeos.py /app/scripts/migrate_storeos.py
+COPY scripts/setup_storeos_checkpointer.py /app/scripts/setup_storeos_checkpointer.py
+COPY scripts/smoke_model_providers.py /app/scripts/smoke_model_providers.py
 COPY docs/release/lab01 /app/docs/release/lab01
+# Startup recomputes the executable digest from image bytes.  Keep the exact
+# dependency contract in the runtime image instead of trusting an env claim.
+COPY pyproject.toml uv.lock /app/
+COPY deploy/api/Dockerfile /app/deploy/api/Dockerfile
 
 FROM cgr.dev/chainguard/wolfi-base@sha256:02dab76bd852a70556b5b2002195c8a5fdab77d323c433bf6642aab080489795 AS runtime
 # The Debian runtime currently carries unfixed HIGH/CRITICAL OS CVEs.  Keep the

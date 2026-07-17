@@ -119,6 +119,7 @@ def _driver(conn_factory, saver, model_counter, tool_policy):
                 "arguments": arguments,
                 "evidence_refs": [],
                 "reason": "typed e2e decision",
+                "uncertainty": "low",
             }
         )
 

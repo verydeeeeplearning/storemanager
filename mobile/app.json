@@ -6,9 +6,22 @@
     "orientation": "portrait",
     "scheme": "storeos",
     "userInterfaceStyle": "light",
-    "plugins": ["expo-router"],
-    "ios": { "supportsTablet": true, "bundleIdentifier": "kr.storeos.manager" },
-    "android": { "package": "kr.storeos.manager", "adaptiveIcon": { "backgroundColor": "#202426" } },
-    "experiments": { "typedRoutes": true }
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "kr.storeos.manager"
+    },
+    "android": {
+      "package": "kr.storeos.manager",
+      "adaptiveIcon": {
+        "backgroundColor": "#202426"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

@@ -16,17 +16,22 @@ from typing import Any, Protocol
 
 from src.domain.entities.phase2_foundations import VersionBundle
 from src.domain.services.async_handoff import VersionUnavailable
+from src.domain.services.capability_catalog import (
+    AGENT_RUN_CAPABILITY_IDS,
+    require_agent_run_capability,
+)
+from src.domain.value_objects.executable_digest import require_executable_digest
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 _MAX_MANIFEST_BYTES = 30 * 1024
 _MAX_ARTIFACTS = 32
 _MAX_TEXT = 200
-_CAPABILITIES = frozenset({"mon03", "exe01", "peo01", "peo02", "lab01"})
 _ARTIFACT_FIELDS = frozenset(
     {
         "artifact_ref",
         "capability",
         "graph_version",
+        "executable_digest",
         "prompt_version",
         "agent_version",
         "model_name",
@@ -40,6 +45,7 @@ _ARTIFACT_FIELDS = frozenset(
 _BUNDLE_FIELDS = frozenset(
     {
         "graph_version",
+        "executable_digest",
         "prompt_version",
         "agent_version",
         "tool_registry_version",
@@ -55,6 +61,17 @@ _COMPILED_IMPLEMENTATION_VERSIONS = {
     "prompt_version": frozenset({"p1", "prompt-v1"}),
     "agent_version": frozenset({"a1", "agent-v1"}),
 }
+_ARTIFACT_KIND_FIELDS = {
+    "graph": "graph_version",
+    "prompt": "prompt_version",
+    "agent": "agent_version",
+    "model": "model_name",
+    "tool_registry": "tool_registry_version",
+    "model_policy": "model_policy_version",
+    "policy": "policy_version",
+    "okf": "okf_commit_sha",
+    "ruleset": "ruleset_version",
+}
 
 
 class RuntimeArtifactManifestError(ValueError):
@@ -64,6 +81,9 @@ class RuntimeArtifactManifestError(ValueError):
 class RuntimePins(Protocol):
     @property
     def graph_version(self) -> str: ...
+
+    @property
+    def executable_digest(self) -> str: ...
 
     @property
     def prompt_version(self) -> str: ...
@@ -95,6 +115,7 @@ class RuntimeArtifact:
     artifact_ref: str
     capability: str
     graph_version: str
+    executable_digest: str
     prompt_version: str
     agent_version: str
     model_name: str
@@ -104,10 +125,19 @@ class RuntimeArtifact:
     okf_commit_sha: str
     ruleset_version: str
 
+    def __post_init__(self) -> None:
+        require_executable_digest(self.executable_digest)
+        definition = require_agent_run_capability(self.capability)
+        for kind in definition.required_artifact_kinds:
+            field = _ARTIFACT_KIND_FIELDS[kind]
+            if not getattr(self, field):
+                raise ValueError(f"required {kind} artifact is unavailable")
+
     @property
     def bundle(self) -> VersionBundle:
         return VersionBundle(
             graph_version=self.graph_version,
+            executable_digest=self.executable_digest,
             prompt_version=self.prompt_version,
             agent_version=self.agent_version,
             tool_registry_version=self.tool_registry_version,
@@ -167,6 +197,7 @@ class RuntimeArtifactResolver:
             capability,
             VersionBundle(
                 graph_version=pins.graph_version,
+                executable_digest=pins.executable_digest,
                 prompt_version=pins.prompt_version,
                 agent_version=pins.agent_version,
                 tool_registry_version=pins.tool_registry_version,
@@ -245,6 +276,12 @@ class RuntimeArtifactResolver:
                 "runtime artifact manifest deployment_id does not match this revision"
             )
         advertised = {artifact.capability for artifact in self.manifest.artifacts}
+        for capability in required_capabilities:
+            requirements = require_agent_run_capability(capability).readiness_requirements
+            if "runtime_artifact" not in requirements or "active_sensor" not in requirements:
+                raise RuntimeArtifactManifestError(
+                    "runnable capability lacks runtime artifact/sensor readiness requirements"
+                )
         missing = sorted(set(required_capabilities) - advertised)
         if missing:
             raise RuntimeArtifactManifestError(
@@ -263,7 +300,7 @@ class RuntimeArtifactResolver:
         for index, row in enumerate(rows):
             tenant_id = _text(row.get("tenant_id"), f"registry[{index}].tenant_id")
             capability = _text(row.get("capability"), f"registry[{index}].capability")
-            if capability not in _CAPABILITIES:
+            if capability not in AGENT_RUN_CAPABILITY_IDS:
                 raise RuntimeArtifactManifestError(
                     f"registry[{index}] capability is not canonical"
                 )
@@ -315,6 +352,7 @@ def parse_runtime_artifact_manifest(
     source: Mapping[str, Any],
     *,
     expected_deployment_id: str | None = None,
+    expected_executable_digest: str | None = None,
 ) -> RuntimeArtifactManifest:
     _exact_keys(source, {"schema_version", "deployment_id", "artifacts"}, "manifest")
     schema_version = source.get("schema_version")
@@ -325,6 +363,14 @@ def parse_runtime_artifact_manifest(
         raise RuntimeArtifactManifestError(
             "runtime artifact manifest deployment_id does not match this revision"
         )
+    if expected_executable_digest is not None:
+        try:
+            expected_executable_digest = require_executable_digest(
+                expected_executable_digest,
+                name="expected_executable_digest",
+            )
+        except ValueError as exc:
+            raise RuntimeArtifactManifestError(str(exc)) from exc
     raw_artifacts = source.get("artifacts")
     if not isinstance(raw_artifacts, list) or not 1 <= len(raw_artifacts) <= _MAX_ARTIFACTS:
         raise RuntimeArtifactManifestError(
@@ -334,20 +380,39 @@ def parse_runtime_artifact_manifest(
     refs: set[tuple[str, str]] = set()
     fingerprints: set[tuple[str, ...]] = set()
     implementation_bundles: dict[str, VersionBundle] = {}
+    manifest_executable_digest: str | None = None
     for index, raw in enumerate(raw_artifacts):
         if not isinstance(raw, dict):
             raise RuntimeArtifactManifestError(f"artifact[{index}] must be an object")
         _exact_keys(raw, _ARTIFACT_FIELDS, f"artifact[{index}]")
         values = {field: _text(raw.get(field), f"artifact[{index}].{field}") for field in raw}
         capability = values["capability"]
-        if capability not in _CAPABILITIES:
+        if capability not in AGENT_RUN_CAPABILITY_IDS:
             raise RuntimeArtifactManifestError(f"artifact[{index}] capability is not canonical")
         for field, supported in _COMPILED_IMPLEMENTATION_VERSIONS.items():
             if values[field] not in supported:
                 raise RuntimeArtifactManifestError(
                     f"artifact[{index}].{field} has no implementation compiled into this image"
                 )
-        artifact = RuntimeArtifact(**values)
+        try:
+            artifact = RuntimeArtifact(**values)
+        except ValueError as exc:
+            raise RuntimeArtifactManifestError(
+                f"artifact[{index}].executable_digest is not canonical"
+            ) from exc
+        if (
+            expected_executable_digest is not None
+            and artifact.executable_digest != expected_executable_digest
+        ):
+            raise RuntimeArtifactManifestError(
+                f"artifact[{index}].executable_digest does not match this image"
+            )
+        if manifest_executable_digest is None:
+            manifest_executable_digest = artifact.executable_digest
+        elif artifact.executable_digest != manifest_executable_digest:
+            raise RuntimeArtifactManifestError(
+                "one image cannot advertise multiple executable digests"
+            )
         ref_key = (artifact.capability, artifact.artifact_ref)
         fingerprint = (
             artifact.capability,
@@ -372,6 +437,7 @@ def load_runtime_artifact_manifest(
     raw: str,
     *,
     expected_deployment_id: str | None = None,
+    expected_executable_digest: str | None = None,
 ) -> RuntimeArtifactManifest:
     if not isinstance(raw, str) or not raw or len(raw.encode()) > _MAX_MANIFEST_BYTES:
         raise RuntimeArtifactManifestError("runtime artifact manifest JSON is missing or too large")
@@ -393,7 +459,9 @@ def load_runtime_artifact_manifest(
     if not isinstance(source, dict):
         raise RuntimeArtifactManifestError("runtime artifact manifest must be an object")
     return parse_runtime_artifact_manifest(
-        source, expected_deployment_id=expected_deployment_id
+        source,
+        expected_deployment_id=expected_deployment_id,
+        expected_executable_digest=expected_executable_digest,
     )
 
 

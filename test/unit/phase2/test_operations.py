@@ -7,13 +7,13 @@ import pytest
 from src.application.use_cases import phase2_operations as operations
 from src.domain.entities.margin import ParkingReserve
 from src.domain.entities.phase2_operations import (
-    AutoOrderPolicy,
     BrandMembership,
     BrandScope,
     InventoryPosition,
     LocationChecklistRule,
     ObjectionStatus,
     OrderExecutionStatus,
+    OrderExecutionPolicy,
     RoadmapStage,
     StaffSummary,
     TaxEstimateInput,
@@ -21,6 +21,7 @@ from src.domain.entities.phase2_operations import (
     WorkspaceItem,
 )
 from src.domain.errors import ConsentRequired, CrossTenantAccess, PermissionDenied
+from src.domain.value_objects.approval import ApprovalContract, ExactApproval
 from src.domain.value_objects.enums import Role
 
 TENANT = "tenant-a"
@@ -80,58 +81,115 @@ def test_order_recommendation_rejects_cross_tenant_input():
         )
 
 
-def test_auto_order_enforces_cap_and_kill_switch_before_callback():
+def _order_approval(*, contract: ApprovalContract = ApprovalContract.A2) -> ExactApproval:
+    recommendation = _recommendation()
+    return ExactApproval(
+        approval_ref="approval:order-1",
+        contract=contract,
+        tenant_id=TENANT,
+        target_kind="supplier_order",
+        target_id=recommendation.item_id,
+        payload_hash=operations.order_approval_payload_hash(recommendation),
+    )
+
+
+def test_approved_order_requires_exact_a2_before_callback():
     calls: list[int] = []
 
-    execution = operations.execute_auto_order(
+    execution = operations.execute_approved_order(
         tenant_id=TENANT,
         recommendation=_recommendation(),
-        policy=AutoOrderPolicy(tenant_id=TENANT, max_order_krw=6_000),
+        policy=OrderExecutionPolicy(tenant_id=TENANT, max_order_krw=6_000),
+        approval=_order_approval(),
         executor=lambda rec: calls.append(rec.quantity) or "receipt-1",
     )
 
     assert calls == [6]
-    assert execution.status is OrderExecutionStatus.EXECUTED
+    assert execution.status is OrderExecutionStatus.PROVIDER_ACCEPTED
     assert execution.receipt_ref == "receipt-1"
 
     calls.clear()
     with pytest.raises(PermissionDenied):
-        operations.execute_auto_order(
+        operations.execute_approved_order(
             tenant_id=TENANT,
             recommendation=_recommendation(),
-            policy=AutoOrderPolicy(tenant_id=TENANT, max_order_krw=10_000, kill_switch=True),
+            policy=OrderExecutionPolicy(
+                tenant_id=TENANT, max_order_krw=10_000, kill_switch=True
+            ),
+            approval=_order_approval(),
             executor=lambda rec: calls.append(rec.quantity) or "must-not-run",
         )
     assert calls == []
 
 
-def test_auto_order_rejects_amount_above_cap():
-    with pytest.raises(PermissionDenied):
-        operations.execute_auto_order(
+def test_approved_order_rejects_non_a2_or_changed_payload():
+    calls: list[int] = []
+    with pytest.raises(PermissionDenied, match="exact A2"):
+        operations.execute_approved_order(
             tenant_id=TENANT,
             recommendation=_recommendation(),
-            policy=AutoOrderPolicy(tenant_id=TENANT, max_order_krw=5_999),
+            policy=OrderExecutionPolicy(tenant_id=TENANT, max_order_krw=6_000),
+            approval=_order_approval(contract=ApprovalContract.A1),
+            executor=lambda rec: calls.append(rec.quantity) or "must-not-run",
+        )
+
+    changed = operations.recommend_order(
+        tenant_id=TENANT,
+        inventory=InventoryPosition(
+            tenant_id=TENANT,
+            item_id="beans",
+            on_hand_units=2,
+            daily_usage_units=2,
+            unit_cost_krw=1_000,
+            lead_time_days=2,
+            target_cover_days=3,
+        ),
+        as_of=date(2026, 7, 13),
+    )
+    with pytest.raises(PermissionDenied, match="exact A2"):
+        operations.execute_approved_order(
+            tenant_id=TENANT,
+            recommendation=changed,
+            policy=OrderExecutionPolicy(tenant_id=TENANT, max_order_krw=20_000),
+            approval=_order_approval(),
+            executor=lambda rec: calls.append(rec.quantity) or "must-not-run",
+        )
+    assert calls == []
+
+
+def test_approved_order_rejects_amount_above_cap():
+    with pytest.raises(PermissionDenied):
+        operations.execute_approved_order(
+            tenant_id=TENANT,
+            recommendation=_recommendation(),
+            policy=OrderExecutionPolicy(tenant_id=TENANT, max_order_krw=5_999),
+            approval=_order_approval(),
             executor=lambda _rec: "must-not-run",
         )
 
 
-def test_auto_order_can_rollback_through_injected_callback():
-    execution = operations.execute_auto_order(
+def test_approved_order_can_cancel_through_injected_callback():
+    execution = operations.execute_approved_order(
         tenant_id=TENANT,
         recommendation=_recommendation(),
-        policy=AutoOrderPolicy(tenant_id=TENANT, max_order_krw=6_000),
+        policy=OrderExecutionPolicy(tenant_id=TENANT, max_order_krw=6_000),
+        approval=_order_approval(),
         executor=lambda _rec: "receipt-1",
     )
     rolled_back: list[str] = []
 
-    result = operations.rollback_auto_order(
+    result = operations.cancel_approved_order(
         tenant_id=TENANT,
         execution=execution,
         rollback=lambda receipt: rolled_back.append(receipt),
     )
 
     assert rolled_back == ["receipt-1"]
-    assert result.status is OrderExecutionStatus.ROLLED_BACK
+    assert result.status is OrderExecutionStatus.CANCEL_CONFIRMED
+
+
+def test_legacy_auto_order_entrypoint_is_absent():
+    assert not hasattr(operations, "execute_auto_order")
 
 
 def test_roadmap_consumes_plan17_brief_without_redefining_it():

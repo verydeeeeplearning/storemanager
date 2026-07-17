@@ -107,6 +107,8 @@ def test_repository_audit_sink_writes_privacy_safe_entry_to_existing_audit_log()
             "input_tokens": "12",
             "output_tokens": "7",
             "estimated_cost_krw": "3",
+            "usage_provenance": "estimated",
+            "usage_estimator_version": "input:utf8-json-bytes-v1",
         }
     )
 
@@ -116,6 +118,8 @@ def test_repository_audit_sink_writes_privacy_safe_entry_to_existing_audit_log()
     assert row["action"] == "model_gateway.EXECUTE"
     assert row["target"] == "req-1"
     assert '"input_tokens":"12"' in row["diff_ref"]
+    assert '"usage_provenance":"estimated"' in row["diff_ref"]
+    assert '"usage_estimator_version":"input:utf8-json-bytes-v1"' in row["diff_ref"]
 
 
 def test_repository_audit_sink_requires_tenant_and_request_binding():

@@ -29,6 +29,7 @@ from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 _ADMIN_ROLES = frozenset({"owner", "hq_admin"})
 _BUNDLE_FIELDS = (
     "graph_version",
+    "executable_digest",
     "prompt_version",
     "agent_version",
     "tool_registry_version",
@@ -209,6 +210,7 @@ class PostgresGoldenCaseCurator:
             event_id=f"{identity_ref}:event",
             idempotency_key=identity_ref,
             graph_version=bundle["graph_version"],
+            executable_digest=bundle["executable_digest"],
             prompt_version=bundle["prompt_version"],
             agent_version=bundle["agent_version"],
             model_name=str(version["model_name"]),

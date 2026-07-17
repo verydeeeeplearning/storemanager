@@ -9,18 +9,22 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from src.domain.errors import InvalidValue
+from src.domain.errors import InvalidValue, RunStopRequested
 from src.domain.interfaces.ports import (
-    ActionRiskTier,
+    HITL_APPROVAL_TIMEOUT_KEY,
+    MAX_HITL_APPROVAL_TIMEOUT_MS,
+    MIN_HITL_APPROVAL_TIMEOUT_MS,
     PolicySnapshot,
     RunContext,
     RunStateStore,
     RuntimeControlKnobs,
     RuntimeIdentity,
     TenantScope,
+    TimeoutPolicy,
     TokenBudget,
 )
 from src.domain.services.async_handoff import VersionUnavailable
+from src.domain.services.capability_catalog import require_agent_run_capability
 
 # 예산 게이트(SPEC §5.1)를 구동하려면 정책이 이 cap을 모두 명시해야 한다. budget.py는
 # 0/None을 '무제한'으로 해석하므로 누락 cap을 0으로 채우면 게이트가 조용히 꺼진다(fail-open).
@@ -58,6 +62,8 @@ class RunContextResolver:
     ) -> RunContext:
         """run_id(claim된 run)를 durable frozen state로 RunContext로 환원한다."""
         state = self._run_store.load(run_id, scope)
+        if state.stop_requested_at is not None and state.stop_consumed_at is None:
+            raise RunStopRequested(f"run {run_id} has a durable stop request")
         if run_version is not None and (
             type(run_version) is not int or state.run_version != run_version
         ):
@@ -74,7 +80,7 @@ class RunContextResolver:
         policy = state.policy
         if policy is None:
             raise VersionUnavailable(f"run {run_id} has no frozen PolicySnapshot")
-        control = self._control_from_policy(policy)
+        control = self._control_from_policy(policy, state.capability)
         return RunContext(
             identity=state.identity,
             policy=policy,
@@ -86,7 +92,9 @@ class RunContextResolver:
         )
 
     @staticmethod
-    def _control_from_policy(policy: PolicySnapshot) -> RuntimeControlKnobs:
+    def _control_from_policy(
+        policy: PolicySnapshot, capability: str
+    ) -> RuntimeControlKnobs:
         """policy.budget_caps에서 실 budget(RuntimeControlKnobs)을 fail-closed로 파생한다.
 
         필수 cap이 하나라도 누락되면 .get(key, 0)으로 0(=무제한)을 채우는 대신
@@ -99,17 +107,44 @@ class RunContextResolver:
                 f"PolicySnapshot.budget_caps에 필수 cap 누락: {missing} "
                 "— 예산 게이트가 조용히 비활성화됨(fail-closed)"
             )
+        raw_timeout = policy.approval_thresholds.get(HITL_APPROVAL_TIMEOUT_KEY)
+        try:
+            hitl_timeout_ms = int(raw_timeout or "")
+        except (TypeError, ValueError) as exc:
+            raise InvalidValue(
+                "PolicySnapshot.approval_thresholds.hitl_approval_timeout_ms must be an integer"
+            ) from exc
+        if (
+            str(hitl_timeout_ms) != raw_timeout
+            or not MIN_HITL_APPROVAL_TIMEOUT_MS
+            <= hitl_timeout_ms
+            <= MAX_HITL_APPROVAL_TIMEOUT_MS
+        ):
+            raise InvalidValue(
+                "PolicySnapshot.approval_thresholds.hitl_approval_timeout_ms is out of bounds"
+            )
+        definition = require_agent_run_capability(capability)
+        defaults = definition.default_runtime_controls
         return RuntimeControlKnobs(
             max_turns=caps["max_turns"],
             step_budget=caps["step_budget"],
             max_no_progress_turns=caps["max_no_progress_turns"],
             max_repeated_tool_calls=caps["max_repeated_tool_calls"],
-            max_subagents=policy.autonomy_limits.get("max_subagents", 0),
-            max_tool_calls=policy.autonomy_limits.get("max_tool_calls", 0),
-            max_action_risk_tier=ActionRiskTier.R1,
+            retry_policy=defaults.retry_policy,
+            concurrent_input_policy=defaults.concurrent_input_policy,
+            hitl_checkpoint=defaults.hitl_checkpoint,
+            max_subagents=policy.autonomy_limits.get(
+                "max_subagents", defaults.max_subagents
+            ),
+            max_tool_calls=policy.autonomy_limits.get(
+                "max_tool_calls", defaults.max_tool_calls
+            ),
+            max_runtime_ms=defaults.max_runtime_ms,
+            max_action_risk_tier=definition.max_risk_tier,
             token_budget=TokenBudget(
                 max_input_tokens=caps["max_input_tokens"],
                 max_output_tokens=caps["max_output_tokens"],
                 max_cost_krw=caps["max_cost_krw"],
             ),
+            timeout_policy=TimeoutPolicy(hitl_approval_timeout_ms=hitl_timeout_ms),
         )

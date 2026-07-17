@@ -2,31 +2,35 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any, Literal
+from collections.abc import Mapping
+from typing import Any
 from uuid import UUID
 
 import jwt
 from fastapi import APIRouter, HTTPException, Request
 from psycopg.rows import dict_row
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.capability_catalog import require_agent_run_capability
+from src.infrastructure.api import auth
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
-IdentityResolver = Callable[[str], object]
 _RUN_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
-AgentCapability = Literal["mon03", "exe01", "peo01", "peo02", "lab01"]
-
-
 class AgentRunBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
-    capability: AgentCapability
+    capability: str = Field(min_length=1, max_length=32)
     store_id: UUID = Field(alias="storeId")
     session_id: str = Field(alias="sessionId", min_length=1, max_length=200)
     idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+    @field_validator("capability")
+    @classmethod
+    def canonical_capability(cls, value: str) -> str:
+        require_agent_run_capability(value)
+        return value
 
 
 class PostgresAgentRunService:
@@ -60,7 +64,7 @@ class PostgresAgentRunService:
         self,
         identity: ProductIdentity,
         *,
-        capability: AgentCapability,
+        capability: str,
         store_id: str,
         session_id: str,
         idempotency_key: str,
@@ -76,6 +80,48 @@ class PostgresAgentRunService:
             capability=capability,
             idempotency_key=idempotency_key,
             salt_version=self._salt,
+        )
+        return {
+            "run_id": result.run_id,
+            "status": result.status,
+            "assignment": result.assignment,
+            "variant_ref": result.variant_ref,
+            "model_name": result.model_name,
+            "created": result.created,
+        }
+
+    def create_product_workflow(
+        self,
+        identity: ProductIdentity,
+        *,
+        capability: str,
+        store_id: str,
+        session_id: str,
+        idempotency_key: str,
+        authority_context: Mapping[str, str | int],
+    ) -> dict[str, object]:
+        """Create a server-bound product workflow run.
+
+        This method is intentionally not mounted as an HTTP route. Product services
+        supply immutable preparation references after authenticating the caller;
+        arbitrary API clients cannot manufacture ``authority_context``.
+        """
+
+        self._require_role(identity)
+        self._require_store(identity, store_id)
+        context = dict(authority_context)
+        if context.get("authority_kind") != "product_preparation":
+            raise InvalidValue("product workflow requires a product_preparation authority")
+        result = self._runs.create(
+            tenant_id=identity.tenant_id,
+            store_id=store_id,
+            actor_id=identity.actor_id,
+            actor_role=identity.role,
+            session_id=session_id,
+            capability=capability,
+            idempotency_key=idempotency_key,
+            salt_version=self._salt,
+            authority_context=context,
         )
         return {
             "run_id": result.run_id,
@@ -119,34 +165,32 @@ class PostgresAgentRunService:
 
 
 def create_agent_run_router(
-    *, identity_resolver: IdentityResolver | None, service: PostgresAgentRunService | None
+    *, identity_resolver: auth.IdentityResolver | None, service: PostgresAgentRunService | None
 ) -> APIRouter:
     router = APIRouter(prefix="/v1/agent-runs")
 
     def identity(request: Request) -> ProductIdentity:
         if identity_resolver is None or service is None:
             raise HTTPException(status_code=503, detail="agent runtime is not configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="bearer token required")
         try:
-            value = identity_resolver(token)
+            return auth.resolve_product_identity(request, identity_resolver)
+        except auth.MissingBearerToken as exc:
+            raise HTTPException(status_code=401, detail="bearer token required") from exc
+        except auth.UnverifiedProductIdentity as exc:
+            raise HTTPException(status_code=401, detail="verified identity required") from exc
         except jwt.InvalidTokenError as exc:
             raise HTTPException(status_code=401, detail="invalid token") from exc
         except Exception as exc:
             raise HTTPException(
                 status_code=503, detail="identity verification unavailable"
             ) from exc
-        if not isinstance(value, ProductIdentity):
-            raise HTTPException(status_code=401, detail="verified identity required")
-        return value
 
     @router.post("")
     def create_run(body: AgentRunBody, request: Request) -> dict[str, object]:
         try:
+            caller = identity(request)
             return service.create(  # type: ignore[union-attr]
-                identity(request),
+                caller,
                 capability=body.capability,
                 store_id=str(body.store_id),
                 session_id=body.session_id,
@@ -160,7 +204,8 @@ def create_agent_run_router(
     @router.get("/{run_id}")
     def get_run(run_id: UUID, request: Request) -> dict[str, object]:
         try:
-            return service.get(identity(request), str(run_id))  # type: ignore[union-attr]
+            caller = identity(request)
+            return service.get(caller, str(run_id))  # type: ignore[union-attr]
         except PermissionDenied as exc:
             raise HTTPException(status_code=403, detail="forbidden") from exc
         except KeyError as exc:

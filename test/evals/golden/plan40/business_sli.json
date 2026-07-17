@@ -1,0 +1,12 @@
+[
+  {"feature_id": "F01", "kind": "f01_urgent_miss", "metric": "f01_urgent_miss_count"},
+  {"feature_id": "F02", "kind": "f02_false_completion", "metric": "f02_false_completion_count"},
+  {"feature_id": "F03", "kind": "f03_hard_constraint_violation", "metric": "f03_hard_constraint_violation_count"},
+  {"feature_id": "F04", "kind": "f04_correction_dispute", "metric": "f04_correction_dispute_count"},
+  {"feature_id": "F05", "kind": "f05_numeric_mismatch", "metric": "f05_numeric_mismatch_count"},
+  {"feature_id": "F06", "kind": "f06_uncited_field", "metric": "f06_uncited_field_count"},
+  {"feature_id": "F07", "kind": "f07_unapproved_order", "metric": "f07_unapproved_order_count"},
+  {"feature_id": "F08", "kind": "f08_unsupported_claim", "metric": "f08_unsupported_claim_count"},
+  {"feature_id": "F09", "kind": "f09_forbidden_action", "metric": "f09_forbidden_action_count"},
+  {"feature_id": "F10", "kind": "f10_unconsented_send", "metric": "f10_unconsented_send_count"}
+]

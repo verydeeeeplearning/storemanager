@@ -29,6 +29,10 @@ from src.infrastructure.kernel.approval_reader import (
     PostgresApprovalProcessor,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.runtime.schedule_approval import (
+    ScheduleApprovalStale,
+    validate_schedule_approval_from_cursor,
+)
 
 ConnFactory = Callable[[], Connection]
 InboxKind = Literal["proposal", "run"]
@@ -305,6 +309,18 @@ class PostgresProductApprovalService:
             )
             if approval["required_role"] not in self._runtime_roles(identity):
                 raise PermissionDenied("reviewer role does not satisfy runtime approval")
+            try:
+                validate_schedule_approval_from_cursor(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    run_id=str(approval["run_id"]),
+                    approval=approval,
+                    lock_cycle=True,
+                )
+            except ScheduleApprovalStale as exc:
+                raise ApprovalStateConflict(
+                    "schedule approval inputs changed; create a new draft and approval"
+                ) from exc
 
         processor = PostgresApprovalProcessor(self._connect)
         try:

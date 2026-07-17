@@ -8,15 +8,18 @@ from math import ceil, isfinite
 from typing import Any
 
 from src.domain.entities.phase2_operations import (
-    AutoOrderPolicy,
     BrandMembership,
     FranchiseRoadmap,
+    InventoryOrderProjection,
+    InventoryPolicy,
     InventoryPosition,
+    InventorySnapshotLine,
     LocationChecklistResult,
     LocationChecklistRule,
     ManagerViewVM,
     ObjectionStatus,
     OrderExecution,
+    OrderExecutionPolicy,
     OrderExecutionStatus,
     OrderRecommendation,
     RoadmapStage,
@@ -33,6 +36,11 @@ from src.domain.errors import (
     ExecutorRequired,
     InvalidValue,
     PermissionDenied,
+)
+from src.domain.value_objects.approval import (
+    ApprovalContract,
+    ExactApproval,
+    canonical_payload_hash,
 )
 from src.domain.value_objects.enums import Role
 
@@ -77,24 +85,112 @@ def recommend_order(
     )
 
 
-def execute_auto_order(
+def recommend_order_with_policy(
+    *,
+    tenant_id: str,
+    inventory: InventorySnapshotLine,
+    policy: InventoryPolicy,
+    as_of: date,
+    confirmed_inbound: int = 0,
+) -> InventoryOrderProjection:
+    """Apply exact-unit policy and deterministic pack/minimum rounding."""
+
+    _require_tenant(tenant_id, inventory.tenant_id)
+    _require_tenant(tenant_id, policy.tenant_id)
+    if inventory.item_id != policy.item_id:
+        raise InvalidValue("inventory item과 policy item 불일치")
+    if inventory.unit != policy.unit:
+        raise InvalidValue("server-owned unit conversion 없음 — 해당 line block")
+    if confirmed_inbound < 0:
+        raise InvalidValue("confirmed inbound는 음수 불가")
+
+    target_period_demand = ceil(
+        inventory.daily_usage_units * (policy.lead_time_days + policy.target_cover_days)
+    )
+    need = max(
+        target_period_demand + policy.safety_stock_units - inventory.quantity - confirmed_inbound,
+        0,
+    )
+    rounded = (
+        ceil(max(need, policy.min_order_qty) / policy.pack_size) * policy.pack_size if need else 0
+    )
+    if inventory.daily_usage_units:
+        depletion_on = as_of + timedelta(
+            days=ceil(inventory.quantity / inventory.daily_usage_units)
+        )
+        reorder_on = max(as_of, depletion_on - timedelta(days=policy.lead_time_days))
+    else:
+        depletion_on = None
+        reorder_on = None
+    return InventoryOrderProjection(
+        tenant_id=tenant_id,
+        store_id=policy.store_id,
+        item_id=inventory.item_id,
+        unit=inventory.unit,
+        supplier_id=policy.supplier_id,
+        policy_version=policy.version,
+        depletion_on=depletion_on,
+        reorder_on=reorder_on,
+        projected_need_units=need,
+        recommended_quantity=rounded,
+        expected_cost_krw=rounded * inventory.unit_cost_krw,
+        formula_inputs={
+            "target_period_demand": target_period_demand,
+            "safety_stock": policy.safety_stock_units,
+            "usable_on_hand": inventory.quantity,
+            "confirmed_inbound": confirmed_inbound,
+        },
+        rounding_reason=(f"pack_size={policy.pack_size};min_order_qty={policy.min_order_qty}"),
+    )
+
+
+def order_approval_payload_hash(recommendation: OrderRecommendation) -> str:
+    """Canonical A2 payload; changing any priced line invalidates the approval."""
+
+    return canonical_payload_hash(
+        {
+            "tenant_id": recommendation.tenant_id,
+            "item_id": recommendation.item_id,
+            "depletion_on": (
+                recommendation.depletion_on.isoformat() if recommendation.depletion_on else None
+            ),
+            "reorder_on": (
+                recommendation.reorder_on.isoformat() if recommendation.reorder_on else None
+            ),
+            "quantity": recommendation.quantity,
+            "unit_cost_krw": recommendation.unit_cost_krw,
+            "total_amount_krw": recommendation.total_amount_krw,
+        }
+    )
+
+
+def execute_approved_order(
     *,
     tenant_id: str,
     recommendation: OrderRecommendation,
-    policy: AutoOrderPolicy,
+    policy: OrderExecutionPolicy,
+    approval: ExactApproval,
     executor: OrderExecutor,
 ) -> OrderExecution:
-    """L4 발주: kill-switch와 tenant 금액 cap을 통과한 뒤에만 외부 callback을 호출한다."""
+    """Execute only the exact supplier-order payload approved under contract A2."""
     _require_tenant(tenant_id, recommendation.tenant_id)
     _require_tenant(tenant_id, policy.tenant_id)
+    _require_tenant(tenant_id, approval.tenant_id)
+    if (
+        approval.contract is not ApprovalContract.A2
+        or approval.target_kind != "supplier_order"
+        or approval.target_id != recommendation.item_id
+        or approval.payload_hash != order_approval_payload_hash(recommendation)
+    ):
+        raise PermissionDenied("발주는 exact A2 승인 payload와 일치해야 함")
     if policy.kill_switch:
-        raise PermissionDenied("자동발주 kill switch 활성")
+        raise PermissionDenied("발주 kill switch 활성")
     if recommendation.quantity == 0:
         raise PermissionDenied("발주 추천량 0 — 외부 실행 금지")
     if recommendation.total_amount_krw > policy.max_order_krw:
-        raise PermissionDenied("자동발주 금액 cap 초과 — 사람 에스컬레이션 필요")
+        raise PermissionDenied("승인 발주 금액 cap 초과 — 재검토 필요")
     if executor is None:
-        raise ExecutorRequired("자동발주 executor 필수")
+        raise ExecutorRequired("승인 발주 executor 필수")
     receipt_ref = executor(recommendation)
     if not receipt_ref.strip():
         raise InvalidValue("외부 발주 receipt_ref 필수")
@@ -105,22 +201,22 @@ def execute_auto_order(
     )
 
 
-def rollback_auto_order(
+def cancel_approved_order(
     *, tenant_id: str, execution: OrderExecution, rollback: OrderRollback
 ) -> OrderExecution:
     """외부 executor가 돌려준 receipt를 이용해 실행된 발주를 명시적으로 취소한다."""
     _require_tenant(tenant_id, execution.tenant_id)
     _require_tenant(tenant_id, execution.recommendation.tenant_id)
-    if execution.status is not OrderExecutionStatus.EXECUTED:
-        raise PermissionDenied("실행 상태의 발주만 rollback 가능")
+    if execution.status is not OrderExecutionStatus.PROVIDER_ACCEPTED:
+        raise PermissionDenied("provider accepted 상태의 발주만 취소 가능")
     if rollback is None:
-        raise ExecutorRequired("자동발주 rollback callback 필수")
+        raise ExecutorRequired("승인 발주 cancel callback 필수")
     rollback(execution.receipt_ref)
     return OrderExecution(
         tenant_id=tenant_id,
         recommendation=execution.recommendation,
         receipt_ref=execution.receipt_ref,
-        status=OrderExecutionStatus.ROLLED_BACK,
+        status=OrderExecutionStatus.CANCEL_CONFIRMED,
     )
 
 

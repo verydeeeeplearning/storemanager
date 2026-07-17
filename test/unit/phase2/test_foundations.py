@@ -95,6 +95,7 @@ def policy(tenant_id: str = T1) -> TenantPolicy:
 def versions(suffix: str) -> VersionBundle:
     return VersionBundle(
         graph_version=f"g-{suffix}",
+        executable_digest="sha256:" + ("1" * 64),
         prompt_version=f"p-{suffix}",
         agent_version=f"a-{suffix}",
         tool_registry_version=f"t-{suffix}",

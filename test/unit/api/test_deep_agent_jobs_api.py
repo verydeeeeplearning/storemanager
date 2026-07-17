@@ -74,3 +74,30 @@ def test_deep_agent_job_router_cancel_and_terminal_conflict():
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
     assert client.post(path, headers=_auth("terminal")).status_code == 409
+
+
+def test_deep_agent_job_router_preserves_boundary_error_details():
+    path = f"/v1/deep-agent-jobs/{_JOB_ID}"
+    unconfigured = FastAPI()
+    unconfigured.include_router(
+        create_deep_agent_job_router(
+            identity_resolver=lambda _token: object(), service=None
+        )
+    )
+    response = TestClient(unconfigured).get(path)
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Deep Agent jobs are not configured"
+
+    app = FastAPI()
+    app.include_router(
+        create_deep_agent_job_router(
+            identity_resolver=lambda _token: object(), service=_Service()  # type: ignore[arg-type]
+        )
+    )
+    client = TestClient(app)
+
+    assert client.get(path).json()["detail"] == "bearer token required"
+    assert (
+        client.get(path, headers=_auth("wrong-type")).json()["detail"]
+        == "verified identity required"
+    )

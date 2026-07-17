@@ -21,7 +21,9 @@ from src.domain.interfaces.ports import (
     RuntimeIdentity,
     TokenBudget,
 )
-from src.infrastructure.model.pricing import estimate_cost_krw
+from src.domain.services.model_pricing import estimate_cost_krw
+from src.domain.services.model_token_estimator import estimate_input_tokens
+from src.infrastructure.model.openai_provider import _coerce_usage_counter
 
 # (vector, ModelUsage) — 임베딩 비용 측정 동봉(감사 F-A). 하위호환으로 bare-list 임베더도
 # AgeOKFAdapter가 흡수한다(_embed_vec 정규화).
@@ -31,24 +33,35 @@ Embedder = MeasuredEmbedder
 DEFAULT_MODEL = "text-embedding-3-small"  # 1536차원 (AgeOKFAdapter.EMBED_DIM과 정합)
 
 
-def _embedding_usage(response: Any, model: str) -> ModelUsage:
+def _embedding_usage(response: Any, model: str, *, text: str) -> ModelUsage:
     """embeddings API 응답의 usage를 ModelUsage로(감사 F-A: 死 pricing rate 활성화).
 
     embeddings는 completion_tokens가 없다 — total_tokens(또는 prompt_tokens)를 input으로 본다.
     usage 부재 시 0(크래시 금지). 비용은 단가표로 산출.
     """
     usage = getattr(response, "usage", None)
-    if usage is None:
-        raise ValueError("embedding provider usage missing")
-    total = getattr(usage, "total_tokens", None) or getattr(usage, "prompt_tokens", None)
-    if type(total) is not int or total <= 0:
-        raise ValueError("embedding provider usage missing")
+    total = None
+    if usage is not None:
+        for name in ("total_tokens", "prompt_tokens"):
+            counter = _coerce_usage_counter(getattr(usage, name, None))
+            if counter is not None and counter > 0:
+                total = counter
+                break
+    if total is None:
+        estimator_version, total = estimate_input_tokens({"text": text})
+        provenance: Literal["measured", "estimated"] = "estimated"
+        usage_estimator_version = f"input:{estimator_version}"
+    else:
+        provenance = "measured"
+        usage_estimator_version = "provider-reported"
     return ModelUsage(
         input_tokens=total,
         output_tokens=0,
         model_name=model,
         latency_ms=0,
         estimated_cost_krw=estimate_cost_krw(model, total, 0),
+        usage_provenance=provenance,
+        usage_estimator_version=usage_estimator_version,
     )
 
 
@@ -73,7 +86,9 @@ def make_openai_embedder(
                 max_retries=int(os.environ.get("OPENAI_MAX_RETRIES", "2")),
             )
         response = _client.embeddings.create(model=model, input=text)
-        return list(response.data[0].embedding), _embedding_usage(response, model)
+        return list(response.data[0].embedding), _embedding_usage(
+            response, model, text=text
+        )
 
     return embed
 

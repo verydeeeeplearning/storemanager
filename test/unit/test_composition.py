@@ -2,10 +2,12 @@ import json
 import logging
 import sys
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from src.infrastructure.composition import (
     _checkpointer_ready,
+    _outer_run_timing_from_env,
     _postgres_reachable,
     _sandbox_runtime_configured,
     build_active_runtime_tracer,
@@ -27,6 +29,9 @@ from src.infrastructure.composition import (
 
 
 def _set_runtime_artifact_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.infrastructure.runtime.executable_digest import current_executable_digest
+
+    executable_digest = current_executable_digest()
     artifacts = []
     for capability in ("mon03", "exe01", "peo01", "peo02", "lab01"):
         artifacts.append(
@@ -34,6 +39,7 @@ def _set_runtime_artifact_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
                 "artifact_ref": f"{capability}-v1",
                 "capability": capability,
                 "graph_version": "graph-v1",
+                "executable_digest": executable_digest,
                 "prompt_version": "prompt-v1",
                 "agent_version": "agent-v1",
                 "model_name": "z-ai/glm-5.2",
@@ -49,7 +55,7 @@ def _set_runtime_artifact_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
         "RUNTIME_ARTIFACT_MANIFEST_JSON",
         json.dumps(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "deployment_id": "sha-test",
                 "artifacts": artifacts,
             },
@@ -139,6 +145,7 @@ def test_prod_probe_reports_state_db_unhealthy_when_missing(
         "trace_sink": False,
         "mcp_runtime": False,
         "sandbox_runtime": False,
+        "soft_memory_retention": False,
     }
 
 
@@ -162,6 +169,7 @@ def test_prod_probe_reports_all_runtime_dependencies(
         trace_sink_configured=lambda: True,
         mcp_runtime_configured=lambda: True,
         sandbox_runtime_configured=lambda: True,
+        soft_memory_retention_ready=lambda: True,
     )
 
     by_name = {dep.name: dep.healthy for dep in probe()}
@@ -178,6 +186,7 @@ def test_prod_probe_reports_all_runtime_dependencies(
         "trace_sink": True,
         "mcp_runtime": True,
         "sandbox_runtime": True,
+        "soft_memory_retention": True,
     }
 
 
@@ -316,6 +325,62 @@ def test_deep_agent_lease_must_cover_provider_window(monkeypatch: pytest.MonkeyP
         )
 
 
+def test_outer_run_timing_defaults_fit_lease_and_cloud_run_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    for name in (
+        "NVIDIA_TIMEOUT_S",
+        "NVIDIA_MAX_RETRIES",
+        "INNER_AGENT_MAX_TURNS",
+        "OUTER_RUN_LEASE_SECONDS",
+        "OUTER_RUN_LEASE_HEARTBEAT_SECONDS",
+        "TICK_LIVE_RUNS_PER_REQUEST",
+        "TICK_REQUEST_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    timing = _outer_run_timing_from_env()
+
+    assert timing.nvidia_timeout_seconds == 60
+    assert timing.nvidia_max_retries == 1
+    assert timing.run_window_seconds == pytest.approx(480.8)
+    assert timing.lease_seconds == 600
+    assert timing.heartbeat_seconds == 60
+    assert timing.tick_timeout_seconds == 900
+    assert timing.live_runs_per_request == 1
+
+
+def test_outer_run_lease_must_cover_all_inner_provider_attempts(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("NVIDIA_TIMEOUT_S", "120")
+    monkeypatch.setenv("NVIDIA_MAX_RETRIES", "2")
+    monkeypatch.setenv("INNER_AGENT_MAX_TURNS", "4")
+    monkeypatch.setenv("OUTER_RUN_LEASE_SECONDS", "600")
+
+    with pytest.raises(RuntimeError, match="must cover INNER_AGENT_MAX_TURNS"):
+        _outer_run_timing_from_env()
+
+
+def test_outer_run_heartbeat_must_leave_renewal_margin(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("OUTER_RUN_LEASE_SECONDS", "600")
+    monkeypatch.setenv("OUTER_RUN_LEASE_HEARTBEAT_SECONDS", "301")
+
+    with pytest.raises(RuntimeError, match="at most half"):
+        _outer_run_timing_from_env()
+
+
+def test_tick_timeout_must_cover_configured_live_run_windows(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("TICK_REQUEST_TIMEOUT_SECONDS", "500")
+
+    with pytest.raises(RuntimeError, match="cover all live run windows"):
+        _outer_run_timing_from_env()
+
+
 def test_prod_model_gateway_requires_nvidia_key(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("APP_ENV", "prod")
     monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
@@ -392,16 +457,26 @@ def test_authorized_tick_dispatcher_owns_the_composed_sandbox_executor(
         '"max_artifact_bytes":1048576}}}',
     )
 
+    mcp_gateway = object()
+    mcp_runtime = SimpleNamespace(
+        gateway=mcp_gateway,
+        manifest=SimpleNamespace(
+            servers=(SimpleNamespace(tools=(SimpleNamespace(exposed_name="reviewed_mcp_notify"),)),)
+        ),
+    )
     dispatcher = build_authorized_tick_dispatcher(
         lambda: None,
         fallback=lambda *_args: "delivery:fallback",
         sandbox_runtime=sandbox_runtime,
+        mcp_runtime=mcp_runtime,
         artifact_resolver=artifacts,
     )
 
     assert isinstance(dispatcher, AuthorizedOutboxDispatcher)
     assert dispatcher.sandbox_executor.sandbox is sandbox_runtime
     assert dispatcher.sandbox_executor.gateway is dispatcher.gateway
+    assert dispatcher.mcp_executor.runtime is mcp_runtime
+    assert dispatcher.mcp_gateway is mcp_gateway
     assert dispatcher.loader.artifact_resolver is artifacts
 
 

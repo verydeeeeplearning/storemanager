@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from src.domain.interfaces.ports import Automation, TriggerKind
+from src.domain.services.business_sli import EVALUATOR_VERSION as BUSINESS_SLI_EVALUATOR
 
 
 @dataclass(frozen=True)
@@ -50,10 +51,16 @@ def build_online_eval_run_rule(
     annotation_queue_id: str,
     sampling_rate: float,
     evaluators: tuple[str, ...] = ("quality_judge",),
-    code_evaluators: tuple[str, ...] = ("total_cost", "error_count"),
+    code_evaluators: tuple[str, ...] = (
+        "total_cost",
+        "error_count",
+        BUSINESS_SLI_EVALUATOR,
+    ),
 ) -> RunRulePolicy:
     if not 0 < sampling_rate <= 1:
         raise ValueError("sampling_rate must be in (0, 1]")
+    if not code_evaluators:
+        raise ValueError("online evaluation requires a deterministic code evaluator")
 
     tenant_id = automation.identity.tenant_id
     capability = automation.trigger.capability

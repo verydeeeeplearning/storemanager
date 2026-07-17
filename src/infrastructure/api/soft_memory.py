@@ -24,13 +24,13 @@ from src.domain.services.soft_memory import (
     MemoryMutation,
     MemoryNamespace,
 )
+from src.infrastructure.api import auth
 from src.infrastructure.memory.postgres_store import (
     MemoryConflict,
     PostgresSoftMemoryStore,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
-IdentityResolver = Callable[[str], object]
 ConnFactory = Callable[[], Connection[Any]]
 
 _SERVER_AGENT_ALLOWLIST = frozenset({SOFT_MEMORY_AGENT_NAME})
@@ -642,19 +642,19 @@ class PostgresSoftMemoryService:
 
 
 def create_soft_memory_router(
-    *, identity_resolver: IdentityResolver | None, service: PostgresSoftMemoryService | None
+    *, identity_resolver: auth.IdentityResolver | None, service: PostgresSoftMemoryService | None
 ) -> APIRouter:
     router = APIRouter(prefix="/v1/agent-memory")
 
     def identity(request: Request) -> ProductIdentity:
         if identity_resolver is None or service is None:
             raise HTTPException(status_code=503, detail="soft memory is not configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="bearer token required")
         try:
-            value = identity_resolver(token)
+            return auth.resolve_product_identity(request, identity_resolver)
+        except auth.MissingBearerToken as exc:
+            raise HTTPException(status_code=401, detail="bearer token required") from exc
+        except auth.UnverifiedProductIdentity as exc:
+            raise HTTPException(status_code=401, detail="verified identity required") from exc
         except jwt.InvalidTokenError as exc:
             raise HTTPException(status_code=401, detail="invalid token") from exc
         except Exception as exc:
@@ -662,9 +662,6 @@ def create_soft_memory_router(
             raise HTTPException(
                 status_code=503, detail="identity verification unavailable"
             ) from exc
-        if not isinstance(value, ProductIdentity):
-            raise HTTPException(status_code=401, detail="verified identity required")
-        return value
 
     def translate(exc: Exception) -> NoReturn:
         if isinstance(exc, PermissionDenied):
@@ -678,7 +675,8 @@ def create_soft_memory_router(
     @router.post("/proposals", status_code=201)
     def propose(body: MemoryProposalBody, request: Request) -> dict[str, object]:
         try:
-            item = service.propose(identity(request), body)  # type: ignore[union-attr]
+            caller = identity(request)
+            item = service.propose(caller, body)  # type: ignore[union-attr]
         except Exception as exc:
             translate(exc)
         return {"status": "created", "item": item}
@@ -686,8 +684,9 @@ def create_soft_memory_router(
     @router.post("/{memory_id}/approve")
     def approve(memory_id: UUID, body: MemoryApprovalBody, request: Request) -> dict[str, object]:
         try:
+            caller = identity(request)
             item = service.approve(  # type: ignore[union-attr]
-                identity(request),
+                caller,
                 str(memory_id),
                 approval_id=str(body.approval_id),
                 expected_version=body.expected_version,
@@ -700,7 +699,8 @@ def create_soft_memory_router(
     @router.get("/export")
     def export_self(request: Request) -> dict[str, object]:
         try:
-            items = service.export_self(identity(request))  # type: ignore[union-attr]
+            caller = identity(request)
+            items = service.export_self(caller)  # type: ignore[union-attr]
         except Exception as exc:
             translate(exc)
         return {"status": "ok", "items": items}
@@ -708,8 +708,9 @@ def create_soft_memory_router(
     @router.delete("/{memory_id}")
     def delete(memory_id: UUID, body: MemoryDeleteBody, request: Request) -> dict[str, object]:
         try:
+            caller = identity(request)
             item = service.delete(  # type: ignore[union-attr]
-                identity(request),
+                caller,
                 str(memory_id),
                 expected_version=body.expected_version,
                 reason=body.reason,
@@ -721,7 +722,8 @@ def create_soft_memory_router(
     @router.post("/consent/withdraw")
     def withdraw_consent(body: MemoryConsentWithdrawalBody, request: Request) -> dict[str, object]:
         try:
-            count = service.withdraw_consent(identity(request), body.consent_ref)  # type: ignore[union-attr]
+            caller = identity(request)
+            count = service.withdraw_consent(caller, body.consent_ref)  # type: ignore[union-attr]
         except Exception as exc:
             translate(exc)
         return {"status": "ok", "tombstoned": count}

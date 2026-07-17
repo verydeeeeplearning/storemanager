@@ -88,6 +88,24 @@ class MCPToolExecutor:
             tool.exposed_name for server in self.runtime.manifest.servers for tool in server.tools
         )
 
+    def is_retryable_failure(self, tool_name: str, error: str | None) -> bool:
+        """Classify only reviewed idempotent transport failures as retryable."""
+
+        pin = next(
+            (
+                tool
+                for server in self.runtime.manifest.servers
+                for tool in server.tools
+                if tool.exposed_name == tool_name
+            ),
+            None,
+        )
+        return bool(
+            pin is not None
+            and pin.idempotent
+            and error in {"mcp_timeout", "mcp_connection_unavailable"}
+        )
+
     def execute(
         self,
         call: ToolCallEnvelope,

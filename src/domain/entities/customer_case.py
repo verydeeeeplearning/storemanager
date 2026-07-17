@@ -1,0 +1,870 @@
+"""Bounded F08 customer inquiry/review lifecycle (PLAN_40E, PLAN_42)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from datetime import datetime
+from enum import StrEnum
+from typing import Literal
+from uuid import UUID
+
+from src.domain.entities.manager_case import CompletionContract, CompletionEvidence
+from src.domain.errors import CrossTenantAccess, IllegalTransition, InvalidValue
+from src.domain.services.capability_catalog import require_capability
+from src.domain.value_objects.identifiers import StoreId, TenantId
+from src.domain.value_objects.manager import CaseOwnerKind, CaseSeverity
+
+
+class CustomerCaseType(StrEnum):
+    INQUIRY = "inquiry"
+    REVIEW_ISSUE = "review_issue"
+
+
+class CustomerCaseSensitivity(StrEnum):
+    NORMAL = "normal"
+    SENSITIVE = "sensitive"
+    HIGH = "high"
+
+
+class CustomerCaseState(StrEnum):
+    RECEIVED = "received"
+    TRIAGED = "triaged"
+    FACTS_REQUESTED = "facts_requested"
+    DRAFT_READY = "draft_ready"
+    AWAITING_RESPONSE_APPROVAL = "awaiting_response_approval"
+    PUBLISHED_MANUALLY_ATTESTED = "published_manually_attested"
+    PUBLISH_PROVIDER_ACCEPTED = "publish_provider_accepted"
+    PUBLISH_PROVIDER_DELIVERED = "publish_provider_delivered"
+    WAITING_CUSTOMER = "waiting_customer"
+    RESOLVED = "resolved"
+    REOPENED = "reopened"
+    NEEDS_SCOPED_SPECIALIST_OR_OWNER = "needs_scoped_specialist_or_owner"
+
+
+class InteractionDirection(StrEnum):
+    INBOUND = "inbound"
+    OUTBOUND = "outbound"
+
+
+class ManualResponseKind(StrEnum):
+    PUBLISH = "publish"
+    RESPONSE = "response"
+
+
+class ProviderReceiptState(StrEnum):
+    ACCEPTED = "accepted"
+    DELIVERED = "delivered"
+
+
+class CustomerResolutionCode(StrEnum):
+    ANSWERED = "answered"
+    CORRECTED = "corrected"
+    REPLACED_MANUALLY = "replaced_manually"
+    REFUNDED_MANUALLY = "refunded_manually"
+    NO_RESPONSE = "no_response"
+    INVALID = "invalid"
+
+
+FACT_REQUEST_REF_PREFIX = "fact-request:"
+FACT_REQUEST_CHANNEL_PREFIX = "internal_fact_request:"
+FACT_REQUEST_TARGETS = frozenset({"staff", "manager", "system"})
+FACT_RESPONSE_REF_PREFIX = "fact-response:"
+FACT_RESPONSE_CHANNEL_PREFIX = "internal_fact_response:"
+FACT_RESPONSE_EVIDENCE_REF_PREFIX = "fact-response-evidence:"
+FACT_RESPONSE_EVIDENCE_CHANNEL = "internal_fact_response_evidence"
+
+
+def _required(value: str, label: str) -> None:
+    if not value or not value.strip():
+        raise InvalidValue(f"{label} is required")
+
+
+def _aware(value: datetime | None, label: str) -> None:
+    if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+        raise InvalidValue(f"{label} must be timezone-aware")
+
+
+def _uuid(value: str, label: str) -> None:
+    try:
+        UUID(value)
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise InvalidValue(f"{label} must be a UUID") from exc
+
+
+def _refs(values: tuple[str, ...], label: str, *, required: bool = False) -> None:
+    if required and not values:
+        raise InvalidValue(f"{label} must not be empty")
+    if any(not value or not value.strip() for value in values):
+        raise InvalidValue(f"{label} must contain non-empty refs")
+    if len(values) != len(set(values)):
+        raise InvalidValue(f"{label} must be unique")
+
+
+@dataclass(frozen=True)
+class CustomerInteraction:
+    interaction_ref: str
+    direction: InteractionDirection
+    channel: str
+    occurred_at: datetime
+    redacted_body_ref: str
+    source_ref: str
+    external_message_id: str | None = None
+    manual_attestation_ref: str | None = None
+
+    def __post_init__(self) -> None:
+        for value, label in (
+            (self.interaction_ref, "interaction_ref"),
+            (self.channel, "channel"),
+            (self.redacted_body_ref, "redacted_body_ref"),
+            (self.source_ref, "source_ref"),
+        ):
+            _required(value, label)
+        if not isinstance(self.direction, InteractionDirection):
+            raise InvalidValue("direction must use canonical vocabulary")
+        _aware(self.occurred_at, "occurred_at")
+        if self.external_message_id is not None:
+            _required(self.external_message_id, "external_message_id")
+        if self.manual_attestation_ref is not None:
+            _required(self.manual_attestation_ref, "manual_attestation_ref")
+
+
+@dataclass(frozen=True)
+class ResponseDraftVersion:
+    draft_ref: str
+    version: int
+    channel: str
+    brand_voice_version: str
+    body_ref: str
+    factual_claim_refs: tuple[str, ...]
+    policy_warnings: tuple[str, ...]
+    model_or_rule_version: str
+    created_by: str
+    created_at: datetime
+    preview_hash: str
+
+    def __post_init__(self) -> None:
+        for value, label in (
+            (self.draft_ref, "draft_ref"),
+            (self.channel, "channel"),
+            (self.brand_voice_version, "brand_voice_version"),
+            (self.body_ref, "body_ref"),
+            (self.model_or_rule_version, "model_or_rule_version"),
+            (self.created_by, "created_by"),
+        ):
+            _required(value, label)
+        if self.version < 1:
+            raise InvalidValue("draft version must be positive")
+        _refs(self.factual_claim_refs, "factual_claim_refs")
+        _refs(self.policy_warnings, "policy_warnings")
+        _aware(self.created_at, "created_at")
+        if len(self.preview_hash) != 64 or any(
+            character not in "0123456789abcdef" for character in self.preview_hash
+        ):
+            raise InvalidValue("preview_hash must be a lowercase sha256")
+
+
+@dataclass(frozen=True)
+class ManualPublishAttestation:
+    channel: str
+    published_by: str
+    published_at: datetime
+    external_reference: str
+    draft_version: int
+    action: ManualResponseKind
+    manual: Literal[True] = True
+
+    def __post_init__(self) -> None:
+        for value, label in (
+            (self.channel, "channel"),
+            (self.published_by, "published_by"),
+            (self.external_reference, "external_reference"),
+        ):
+            _required(value, label)
+        _aware(self.published_at, "published_at")
+        if self.draft_version < 1:
+            raise InvalidValue("draft_version must be positive")
+        if not isinstance(self.action, ManualResponseKind):
+            raise InvalidValue("action must use canonical vocabulary")
+        if self.manual is not True:
+            raise InvalidValue("manual publish attestation cannot claim provider evidence")
+
+
+@dataclass(frozen=True)
+class ProviderPublishReceipt:
+    receipt_ref: str
+    provider: str
+    state: ProviderReceiptState
+    occurred_at: datetime
+    draft_version: int
+
+    def __post_init__(self) -> None:
+        _required(self.receipt_ref, "receipt_ref")
+        _required(self.provider, "provider")
+        if not isinstance(self.state, ProviderReceiptState):
+            raise InvalidValue("provider receipt state must use canonical vocabulary")
+        _aware(self.occurred_at, "occurred_at")
+        if self.draft_version < 1:
+            raise InvalidValue("draft_version must be positive")
+
+
+@dataclass(frozen=True)
+class CustomerResolution:
+    code: CustomerResolutionCode
+    human_attestation_ref: str
+    resolved_by: str
+    resolved_at: datetime
+    follow_up_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.code, CustomerResolutionCode):
+            raise InvalidValue("resolution code must use canonical vocabulary")
+        _required(self.human_attestation_ref, "human_attestation_ref")
+        _required(self.resolved_by, "resolved_by")
+        _aware(self.resolved_at, "resolved_at")
+        _aware(self.follow_up_at, "follow_up_at")
+        if self.follow_up_at is not None and self.follow_up_at < self.resolved_at:
+            raise InvalidValue("follow_up_at cannot precede resolved_at")
+
+
+@dataclass(frozen=True)
+class CustomerCase:
+    case_id: str
+    tenant_id: str
+    store_id: str
+    case_type: CustomerCaseType
+    customer_subject_ref: str | None
+    order_or_reservation_refs: tuple[str, ...]
+    source_refs: tuple[str, ...]
+    channel_refs: tuple[str, ...]
+    severity: CaseSeverity
+    sensitivity: CustomerCaseSensitivity
+    sla_due_at: datetime
+    state: CustomerCaseState
+    owner_kind: CaseOwnerKind
+    owner_ref: str
+    interactions: tuple[CustomerInteraction, ...]
+    drafts: tuple[ResponseDraftVersion, ...]
+    manual_publish_attestations: tuple[ManualPublishAttestation, ...]
+    provider_receipts: tuple[ProviderPublishReceipt, ...]
+    resolutions: tuple[CustomerResolution, ...]
+    reopen_signal_refs: tuple[str, ...]
+    connector_ref: str | None
+    feature_id: str
+    capability_id: str
+    version: int
+    opened_at: datetime
+    updated_at: datetime
+
+    def __post_init__(self) -> None:
+        _uuid(self.case_id, "case_id")
+        TenantId(self.tenant_id)
+        StoreId(self.store_id)
+        for value, expected, label in (
+            (self.case_type, CustomerCaseType, "case_type"),
+            (self.severity, CaseSeverity, "severity"),
+            (self.sensitivity, CustomerCaseSensitivity, "sensitivity"),
+            (self.state, CustomerCaseState, "state"),
+            (self.owner_kind, CaseOwnerKind, "owner_kind"),
+        ):
+            if not isinstance(value, expected):
+                raise InvalidValue(f"{label} must use canonical vocabulary")
+        _required(self.owner_ref, "owner_ref")
+        if self.customer_subject_ref is not None:
+            _required(self.customer_subject_ref, "customer_subject_ref")
+        for values, label in (
+            (self.order_or_reservation_refs, "order_or_reservation_refs"),
+            (self.source_refs, "source_refs"),
+            (self.channel_refs, "channel_refs"),
+            (self.reopen_signal_refs, "reopen_signal_refs"),
+        ):
+            _refs(values, label, required=label in {"source_refs", "channel_refs"})
+        if self.connector_ref is not None:
+            _required(self.connector_ref, "connector_ref")
+        definition = require_capability(self.capability_id)
+        if self.feature_id != "F08" or self.capability_id != "gro01":
+            raise InvalidValue("customer case authority must be gro01/F08")
+        if self.feature_id not in definition.feature_ids:
+            raise InvalidValue("capability does not own customer case feature")
+        if self.version < 1:
+            raise InvalidValue("case version must be positive")
+        for timestamp, label in (
+            (self.sla_due_at, "sla_due_at"),
+            (self.opened_at, "opened_at"),
+            (self.updated_at, "updated_at"),
+        ):
+            _aware(timestamp, label)
+        if self.sla_due_at <= self.opened_at:
+            raise InvalidValue("sla_due_at must follow opened_at")
+        if self.updated_at < self.opened_at:
+            raise InvalidValue("updated_at cannot precede opened_at")
+        if not self.interactions:
+            raise InvalidValue("customer case requires an intake interaction")
+        if self.state is CustomerCaseState.RESOLVED and not self.resolutions:
+            raise InvalidValue("resolved customer case requires closure evidence")
+        if (
+            self.state
+            in {
+                CustomerCaseState.DRAFT_READY,
+                CustomerCaseState.AWAITING_RESPONSE_APPROVAL,
+                CustomerCaseState.PUBLISHED_MANUALLY_ATTESTED,
+                CustomerCaseState.PUBLISH_PROVIDER_ACCEPTED,
+                CustomerCaseState.PUBLISH_PROVIDER_DELIVERED,
+            }
+            and not self.drafts
+        ):
+            raise InvalidValue("response state requires a stored draft")
+        if (
+            self.state is CustomerCaseState.PUBLISHED_MANUALLY_ATTESTED
+            and not self.manual_publish_attestations
+        ):
+            raise InvalidValue("manual published state requires manual attestation")
+        required_provider_state = {
+            CustomerCaseState.PUBLISH_PROVIDER_ACCEPTED: ProviderReceiptState.ACCEPTED,
+            CustomerCaseState.PUBLISH_PROVIDER_DELIVERED: ProviderReceiptState.DELIVERED,
+        }.get(self.state)
+        if required_provider_state is not None:
+            if self.connector_ref is None or not any(
+                receipt.state is required_provider_state for receipt in self.provider_receipts
+            ):
+                raise InvalidValue("provider state requires its typed provider receipt")
+
+
+_ALLOWED: dict[CustomerCaseState, frozenset[CustomerCaseState]] = {
+    CustomerCaseState.RECEIVED: frozenset(
+        {
+            CustomerCaseState.TRIAGED,
+            CustomerCaseState.NEEDS_SCOPED_SPECIALIST_OR_OWNER,
+        }
+    ),
+    CustomerCaseState.TRIAGED: frozenset(
+        {
+            CustomerCaseState.FACTS_REQUESTED,
+            CustomerCaseState.DRAFT_READY,
+            CustomerCaseState.RESOLVED,
+            CustomerCaseState.NEEDS_SCOPED_SPECIALIST_OR_OWNER,
+        }
+    ),
+    CustomerCaseState.FACTS_REQUESTED: frozenset(
+        {
+            CustomerCaseState.TRIAGED,
+            CustomerCaseState.DRAFT_READY,
+            CustomerCaseState.NEEDS_SCOPED_SPECIALIST_OR_OWNER,
+        }
+    ),
+    CustomerCaseState.DRAFT_READY: frozenset(
+        {
+            CustomerCaseState.AWAITING_RESPONSE_APPROVAL,
+            CustomerCaseState.PUBLISHED_MANUALLY_ATTESTED,
+            CustomerCaseState.NEEDS_SCOPED_SPECIALIST_OR_OWNER,
+        }
+    ),
+    CustomerCaseState.AWAITING_RESPONSE_APPROVAL: frozenset(
+        {
+            CustomerCaseState.PUBLISHED_MANUALLY_ATTESTED,
+            CustomerCaseState.PUBLISH_PROVIDER_ACCEPTED,
+            CustomerCaseState.NEEDS_SCOPED_SPECIALIST_OR_OWNER,
+        }
+    ),
+    CustomerCaseState.PUBLISHED_MANUALLY_ATTESTED: frozenset(
+        {
+            CustomerCaseState.WAITING_CUSTOMER,
+            CustomerCaseState.RESOLVED,
+            CustomerCaseState.REOPENED,
+        }
+    ),
+    CustomerCaseState.PUBLISH_PROVIDER_ACCEPTED: frozenset(
+        {
+            CustomerCaseState.PUBLISH_PROVIDER_DELIVERED,
+            CustomerCaseState.NEEDS_SCOPED_SPECIALIST_OR_OWNER,
+        }
+    ),
+    CustomerCaseState.PUBLISH_PROVIDER_DELIVERED: frozenset(
+        {
+            CustomerCaseState.WAITING_CUSTOMER,
+            CustomerCaseState.RESOLVED,
+            CustomerCaseState.REOPENED,
+        }
+    ),
+    CustomerCaseState.WAITING_CUSTOMER: frozenset(
+        {CustomerCaseState.RESOLVED, CustomerCaseState.REOPENED}
+    ),
+    CustomerCaseState.RESOLVED: frozenset({CustomerCaseState.REOPENED}),
+    CustomerCaseState.REOPENED: frozenset(
+        {
+            CustomerCaseState.TRIAGED,
+            CustomerCaseState.FACTS_REQUESTED,
+            CustomerCaseState.DRAFT_READY,
+            CustomerCaseState.NEEDS_SCOPED_SPECIALIST_OR_OWNER,
+        }
+    ),
+    CustomerCaseState.NEEDS_SCOPED_SPECIALIST_OR_OWNER: frozenset({CustomerCaseState.TRIAGED}),
+}
+
+
+def _scope(case: CustomerCase, tenant_id: str, store_id: str) -> None:
+    if case.tenant_id != tenant_id or case.store_id != store_id:
+        raise CrossTenantAccess("customer case tenant/store scope mismatch")
+
+
+def _advance(
+    case: CustomerCase,
+    target: CustomerCaseState,
+    occurred_at: datetime,
+    *,
+    interactions: tuple[CustomerInteraction, ...] | None = None,
+    drafts: tuple[ResponseDraftVersion, ...] | None = None,
+    manual_publish_attestations: tuple[ManualPublishAttestation, ...] | None = None,
+    provider_receipts: tuple[ProviderPublishReceipt, ...] | None = None,
+    resolutions: tuple[CustomerResolution, ...] | None = None,
+    reopen_signal_refs: tuple[str, ...] | None = None,
+) -> CustomerCase:
+    _aware(occurred_at, "occurred_at")
+    if occurred_at < case.updated_at:
+        raise IllegalTransition("customer case audit clock cannot move backwards")
+    if target not in _ALLOWED[case.state]:
+        raise IllegalTransition(f"{case.state.value} -> {target.value} is not allowed")
+    return replace(
+        case,
+        state=target,
+        interactions=case.interactions if interactions is None else interactions,
+        drafts=case.drafts if drafts is None else drafts,
+        manual_publish_attestations=(
+            case.manual_publish_attestations
+            if manual_publish_attestations is None
+            else manual_publish_attestations
+        ),
+        provider_receipts=(
+            case.provider_receipts if provider_receipts is None else provider_receipts
+        ),
+        resolutions=case.resolutions if resolutions is None else resolutions,
+        reopen_signal_refs=(
+            case.reopen_signal_refs if reopen_signal_refs is None else reopen_signal_refs
+        ),
+        version=case.version + 1,
+        updated_at=occurred_at,
+    )
+
+
+def open_customer_case(
+    *,
+    case_id: str,
+    tenant_id: str,
+    store_id: str,
+    case_type: CustomerCaseType,
+    customer_subject_ref: str | None,
+    order_or_reservation_refs: tuple[str, ...],
+    source_refs: tuple[str, ...],
+    channel_refs: tuple[str, ...],
+    severity: CaseSeverity,
+    sensitivity: CustomerCaseSensitivity,
+    sla_due_at: datetime,
+    owner_kind: CaseOwnerKind,
+    owner_ref: str,
+    intake_interaction: CustomerInteraction,
+    opened_at: datetime,
+    connector_ref: str | None = None,
+    feature_id: str = "F08",
+    capability_id: str = "gro01",
+) -> CustomerCase:
+    return CustomerCase(
+        case_id=case_id,
+        tenant_id=tenant_id,
+        store_id=store_id,
+        case_type=case_type,
+        customer_subject_ref=customer_subject_ref,
+        order_or_reservation_refs=order_or_reservation_refs,
+        source_refs=source_refs,
+        channel_refs=channel_refs,
+        severity=severity,
+        sensitivity=sensitivity,
+        sla_due_at=sla_due_at,
+        state=CustomerCaseState.RECEIVED,
+        owner_kind=owner_kind,
+        owner_ref=owner_ref,
+        interactions=(intake_interaction,),
+        drafts=(),
+        manual_publish_attestations=(),
+        provider_receipts=(),
+        resolutions=(),
+        reopen_signal_refs=(),
+        connector_ref=connector_ref,
+        feature_id=feature_id,
+        capability_id=capability_id,
+        version=1,
+        opened_at=opened_at,
+        updated_at=opened_at,
+    )
+
+
+def transition_customer_case(
+    case: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+    target: CustomerCaseState,
+    occurred_at: datetime,
+) -> CustomerCase:
+    """Advance states without side-effect evidence; evidence states use dedicated helpers."""
+
+    _scope(case, expected_tenant_id, expected_store_id)
+    if target in {
+        CustomerCaseState.DRAFT_READY,
+        CustomerCaseState.PUBLISHED_MANUALLY_ATTESTED,
+        CustomerCaseState.PUBLISH_PROVIDER_ACCEPTED,
+        CustomerCaseState.PUBLISH_PROVIDER_DELIVERED,
+        CustomerCaseState.RESOLVED,
+        CustomerCaseState.REOPENED,
+    }:
+        raise IllegalTransition("target requires its typed evidence helper")
+    return _advance(case, target, occurred_at)
+
+
+def record_customer_fact_request(
+    case: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+    request: CustomerInteraction,
+) -> CustomerCase:
+    """Persist a scoped question bundle as an internal interaction, never as a send."""
+
+    _scope(case, expected_tenant_id, expected_store_id)
+    target = request.channel.removeprefix(FACT_REQUEST_CHANNEL_PREFIX)
+    if (
+        not request.interaction_ref.startswith(FACT_REQUEST_REF_PREFIX)
+        or request.direction is not InteractionDirection.OUTBOUND
+        or not request.channel.startswith(FACT_REQUEST_CHANNEL_PREFIX)
+        or target not in FACT_REQUEST_TARGETS
+        or request.external_message_id is not None
+        or request.manual_attestation_ref is None
+    ):
+        raise InvalidValue("fact request must be a scoped internal interaction")
+    if any(item.interaction_ref == request.interaction_ref for item in case.interactions):
+        raise IllegalTransition("fact request ref must be unique")
+    return _advance(
+        case,
+        CustomerCaseState.FACTS_REQUESTED,
+        request.occurred_at,
+        interactions=(*case.interactions, request),
+    )
+
+
+def record_customer_fact_response(
+    case: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+    response: CustomerInteraction,
+    evidence: tuple[CustomerInteraction, ...],
+) -> CustomerCase:
+    """Append one purpose-bound response and its redacted evidence refs."""
+
+    _scope(case, expected_tenant_id, expected_store_id)
+    if case.state is not CustomerCaseState.FACTS_REQUESTED:
+        raise IllegalTransition("fact response requires facts_requested state")
+    request = next(
+        (
+            item
+            for item in case.interactions
+            if item.interaction_ref == response.source_ref
+            and item.interaction_ref.startswith(FACT_REQUEST_REF_PREFIX)
+            and item.channel.startswith(FACT_REQUEST_CHANNEL_PREFIX)
+        ),
+        None,
+    )
+    if request is None:
+        raise InvalidValue("fact response must link an exact case fact request")
+    target = request.channel.removeprefix(FACT_REQUEST_CHANNEL_PREFIX)
+    if (
+        not response.interaction_ref.startswith(FACT_RESPONSE_REF_PREFIX)
+        or response.direction is not InteractionDirection.INBOUND
+        or response.channel != f"{FACT_RESPONSE_CHANNEL_PREFIX}{target}"
+        or not response.redacted_body_ref.startswith("redacted:")
+        or response.external_message_id is not None
+        or response.manual_attestation_ref is None
+        or not evidence
+    ):
+        raise InvalidValue("fact response must be scoped, redacted, and internally attested")
+    if any(item.interaction_ref == response.interaction_ref for item in case.interactions):
+        raise IllegalTransition("fact response ref must be unique")
+    if response.occurred_at < case.updated_at:
+        raise IllegalTransition("customer case audit clock cannot move backwards")
+    if len({item.redacted_body_ref for item in evidence}) != len(evidence):
+        raise InvalidValue("fact response evidence refs must be unique")
+    for item in evidence:
+        if (
+            not item.interaction_ref.startswith(FACT_RESPONSE_EVIDENCE_REF_PREFIX)
+            or item.direction is not InteractionDirection.INBOUND
+            or item.channel != FACT_RESPONSE_EVIDENCE_CHANNEL
+            or item.source_ref != response.interaction_ref
+            or item.occurred_at != response.occurred_at
+            or not item.redacted_body_ref.startswith("redacted:")
+            or item.external_message_id is not None
+            or item.manual_attestation_ref != response.manual_attestation_ref
+        ):
+            raise InvalidValue("fact response evidence must be a linked redacted ref")
+    appended = (response, *evidence)
+    refs = [item.interaction_ref for item in (*case.interactions, *appended)]
+    if len(refs) != len(set(refs)):
+        raise IllegalTransition("fact response evidence refs must be unique")
+    request_refs = {
+        item.interaction_ref
+        for item in case.interactions
+        if item.interaction_ref.startswith(FACT_REQUEST_REF_PREFIX)
+        and item.channel.startswith(FACT_REQUEST_CHANNEL_PREFIX)
+    }
+    answered_refs = {
+        item.source_ref
+        for item in (*case.interactions, response)
+        if item.interaction_ref.startswith(FACT_RESPONSE_REF_PREFIX)
+        and item.channel.startswith(FACT_RESPONSE_CHANNEL_PREFIX)
+    }
+    interactions = (*case.interactions, *appended)
+    if request_refs <= answered_refs:
+        return _advance(
+            case,
+            CustomerCaseState.TRIAGED,
+            response.occurred_at,
+            interactions=interactions,
+        )
+    return replace(
+        case,
+        interactions=interactions,
+        version=case.version + 1,
+        updated_at=response.occurred_at,
+    )
+
+
+def save_response_draft(
+    case: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+    draft: ResponseDraftVersion,
+) -> CustomerCase:
+    _scope(case, expected_tenant_id, expected_store_id)
+    if draft.version != len(case.drafts) + 1:
+        raise IllegalTransition("response draft version must be contiguous")
+    if any(item.draft_ref == draft.draft_ref for item in case.drafts):
+        raise IllegalTransition("response draft ref must be unique")
+    return _advance(
+        case,
+        CustomerCaseState.DRAFT_READY,
+        draft.created_at,
+        drafts=(*case.drafts, draft),
+    )
+
+
+def record_manual_publish_attestation(
+    case: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+    attestation: ManualPublishAttestation,
+) -> CustomerCase:
+    _scope(case, expected_tenant_id, expected_store_id)
+    if not any(draft.version == attestation.draft_version for draft in case.drafts):
+        raise IllegalTransition("manual attestation must reference a stored draft version")
+    if any(
+        item.external_reference == attestation.external_reference
+        for item in case.manual_publish_attestations
+    ):
+        raise IllegalTransition("manual attestation external reference must be unique")
+    return _advance(
+        case,
+        CustomerCaseState.PUBLISHED_MANUALLY_ATTESTED,
+        attestation.published_at,
+        manual_publish_attestations=(*case.manual_publish_attestations, attestation),
+    )
+
+
+def record_provider_publish_receipt(
+    case: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+    receipt: ProviderPublishReceipt,
+) -> CustomerCase:
+    _scope(case, expected_tenant_id, expected_store_id)
+    if not isinstance(receipt, ProviderPublishReceipt):
+        raise InvalidValue("manual attestation is not a provider receipt")
+    if case.connector_ref is None:
+        raise IllegalTransition("provider receipt requires a configured connector")
+    if not any(draft.version == receipt.draft_version for draft in case.drafts):
+        raise IllegalTransition("provider receipt must reference a stored draft version")
+    if any(item.receipt_ref == receipt.receipt_ref for item in case.provider_receipts):
+        raise IllegalTransition("provider receipt ref must be unique")
+    target = (
+        CustomerCaseState.PUBLISH_PROVIDER_ACCEPTED
+        if receipt.state is ProviderReceiptState.ACCEPTED
+        else CustomerCaseState.PUBLISH_PROVIDER_DELIVERED
+    )
+    if target is CustomerCaseState.PUBLISH_PROVIDER_DELIVERED and not any(
+        item.state is ProviderReceiptState.ACCEPTED
+        and item.provider == receipt.provider
+        and item.draft_version == receipt.draft_version
+        for item in case.provider_receipts
+    ):
+        raise IllegalTransition("provider delivered requires a prior accepted receipt")
+    return _advance(
+        case,
+        target,
+        receipt.occurred_at,
+        provider_receipts=(*case.provider_receipts, receipt),
+    )
+
+
+def customer_case_completion_evidence(
+    case: CustomerCase,
+    resolution: CustomerResolution,
+    *,
+    facts: frozenset[str] = frozenset(),
+    internal_writes: frozenset[str] = frozenset(),
+    approvals: frozenset[str] = frozenset(),
+) -> CompletionEvidence:
+    derived_facts = set(facts)
+    if case.drafts:
+        derived_facts.add("response_draft_saved")
+    if case.manual_publish_attestations:
+        derived_facts.add("manual_response_attested")
+    delivered = frozenset(
+        item.receipt_ref
+        for item in case.provider_receipts
+        if item.state is ProviderReceiptState.DELIVERED
+    )
+    if delivered:
+        derived_facts.add("provider_delivered")
+    return CompletionEvidence(
+        facts=frozenset(derived_facts),
+        internal_writes=internal_writes,
+        approvals=approvals,
+        external_receipts=delivered,
+        human_attestation_ref=resolution.human_attestation_ref,
+    )
+
+
+def resolve_customer_case(
+    case: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+    resolution: CustomerResolution,
+    completion_contract: CompletionContract,
+    facts: frozenset[str] = frozenset(),
+    internal_writes: frozenset[str] = frozenset(),
+    approvals: frozenset[str] = frozenset(),
+) -> CustomerCase:
+    _scope(case, expected_tenant_id, expected_store_id)
+    response_codes = {
+        CustomerResolutionCode.ANSWERED,
+        CustomerResolutionCode.CORRECTED,
+        CustomerResolutionCode.REPLACED_MANUALLY,
+        CustomerResolutionCode.REFUNDED_MANUALLY,
+    }
+    if resolution.code in response_codes and not (
+        case.manual_publish_attestations
+        or any(item.state is ProviderReceiptState.DELIVERED for item in case.provider_receipts)
+    ):
+        raise IllegalTransition("resolution requires manual response or provider delivery evidence")
+    if (
+        resolution.code is CustomerResolutionCode.NO_RESPONSE
+        and case.state is not CustomerCaseState.WAITING_CUSTOMER
+    ):
+        raise IllegalTransition("no_response requires waiting_customer state")
+    evidence = customer_case_completion_evidence(
+        case,
+        resolution,
+        facts=facts,
+        internal_writes=internal_writes,
+        approvals=approvals,
+    )
+    missing = completion_contract.unmet(evidence)
+    if missing:
+        raise IllegalTransition(f"completion evidence missing: {', '.join(missing)}")
+    return _advance(
+        case,
+        CustomerCaseState.RESOLVED,
+        resolution.resolved_at,
+        resolutions=(*case.resolutions, resolution),
+    )
+
+
+def reopen_customer_case(
+    case: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+    interaction: CustomerInteraction,
+    reopen_signal_ref: str,
+    completion_contract: CompletionContract,
+) -> CustomerCase:
+    _scope(case, expected_tenant_id, expected_store_id)
+    if interaction.direction is not InteractionDirection.INBOUND:
+        raise IllegalTransition("customer reopen requires an inbound interaction")
+    _required(reopen_signal_ref, "reopen_signal_ref")
+    if reopen_signal_ref not in completion_contract.reopen_signals:
+        raise IllegalTransition("reopen signal is not registered by the completion contract")
+    if reopen_signal_ref in case.reopen_signal_refs:
+        raise IllegalTransition("reopen signal ref must be unique")
+    if any(item.interaction_ref == interaction.interaction_ref for item in case.interactions):
+        raise IllegalTransition("customer interaction ref must be unique")
+    return _advance(
+        case,
+        CustomerCaseState.REOPENED,
+        interaction.occurred_at,
+        interactions=(*case.interactions, interaction),
+        reopen_signal_refs=(*case.reopen_signal_refs, reopen_signal_ref),
+    )
+
+
+def has_exact_case_correlation(
+    left: CustomerCase,
+    right: CustomerCase,
+    *,
+    expected_tenant_id: str,
+    expected_store_id: str,
+) -> bool:
+    """Correlate only exact source/customer/order refs; fuzzy similarity never merges cases."""
+
+    _scope(left, expected_tenant_id, expected_store_id)
+    _scope(right, expected_tenant_id, expected_store_id)
+    if set(left.source_refs) & set(right.source_refs):
+        return True
+    if left.customer_subject_ref and left.customer_subject_ref == right.customer_subject_ref:
+        return True
+    return bool(set(left.order_or_reservation_refs) & set(right.order_or_reservation_refs))
+
+
+__all__ = [
+    "CustomerCase",
+    "CustomerCaseSensitivity",
+    "CustomerCaseState",
+    "CustomerCaseType",
+    "CustomerInteraction",
+    "CustomerResolution",
+    "CustomerResolutionCode",
+    "FACT_REQUEST_CHANNEL_PREFIX",
+    "FACT_REQUEST_REF_PREFIX",
+    "FACT_REQUEST_TARGETS",
+    "FACT_RESPONSE_CHANNEL_PREFIX",
+    "FACT_RESPONSE_EVIDENCE_CHANNEL",
+    "FACT_RESPONSE_EVIDENCE_REF_PREFIX",
+    "FACT_RESPONSE_REF_PREFIX",
+    "InteractionDirection",
+    "ManualPublishAttestation",
+    "ManualResponseKind",
+    "ProviderPublishReceipt",
+    "ProviderReceiptState",
+    "ResponseDraftVersion",
+    "customer_case_completion_evidence",
+    "has_exact_case_correlation",
+    "open_customer_case",
+    "record_manual_publish_attestation",
+    "record_customer_fact_request",
+    "record_customer_fact_response",
+    "record_provider_publish_receipt",
+    "reopen_customer_case",
+    "resolve_customer_case",
+    "save_response_draft",
+    "transition_customer_case",
+]

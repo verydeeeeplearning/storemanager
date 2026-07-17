@@ -6,7 +6,19 @@ from src.infrastructure.runtime.canary import RuntimeVariant, choose_runtime_var
 
 
 def _variant(ref: str) -> RuntimeVariant:
-    return RuntimeVariant(ref, "g1", "p1", "a1", "z-ai/glm-5.2", "tr1", "mp1", "pv1", "sha1", "rs1")
+    return RuntimeVariant(
+        ref,
+        "g1",
+        "sha256:" + ("1" * 64),
+        "p1",
+        "a1",
+        "z-ai/glm-5.2",
+        "tr1",
+        "mp1",
+        "pv1",
+        "sha1",
+        "rs1",
+    )
 
 
 def test_runtime_canary_bucket_is_stable_and_freezes_complete_variant() -> None:

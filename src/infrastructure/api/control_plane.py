@@ -7,7 +7,6 @@ from collections.abc import Callable
 from typing import Any, Literal, NoReturn
 from uuid import UUID, uuid4
 
-import jwt
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -16,11 +15,16 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.interfaces.ports import (
+    DEFAULT_HITL_APPROVAL_TIMEOUT_MS,
+    MAX_HITL_APPROVAL_TIMEOUT_MS,
+    MIN_HITL_APPROVAL_TIMEOUT_MS,
+)
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.control_plane")
 ConnFactory = Callable[[], Connection]
-IdentityResolver = Callable[[str], object]
 _TENANT_ADMIN_ROLES = frozenset({"owner", "hq_admin"})
 
 
@@ -33,6 +37,12 @@ class TenantPolicyBody(BaseModel):
 
     monthly_model_budget_krw: int = Field(alias="monthlyModelBudgetKrw", ge=0)
     max_runs_per_day: int = Field(alias="maxRunsPerDay", ge=0)
+    hitl_approval_timeout_ms: int = Field(
+        default=DEFAULT_HITL_APPROVAL_TIMEOUT_MS,
+        alias="hitlApprovalTimeoutMs",
+        ge=MIN_HITL_APPROVAL_TIMEOUT_MS,
+        le=MAX_HITL_APPROVAL_TIMEOUT_MS,
+    )
     allowed_models: list[str] = Field(alias="allowedModels", min_length=1, max_length=100)
     allowed_tools: list[str] = Field(alias="allowedTools", max_length=100)
     connector_secret_refs: dict[str, str] = Field(alias="connectorSecretRefs", max_length=100)
@@ -70,6 +80,9 @@ def _policy_item(row: dict[str, Any] | None, tenant_id: str) -> dict[str, Any]:
         "tenant_id": tenant_id,
         "monthly_model_budget_krw": int(source.get("monthly_model_budget_krw", 0)),
         "max_runs_per_day": int(source.get("max_runs_per_day", 0)),
+        "hitl_approval_timeout_ms": int(
+            source.get("hitl_approval_timeout_ms", DEFAULT_HITL_APPROVAL_TIMEOUT_MS)
+        ),
         "allowed_models": list(source.get("allowed_models") or []),
         "allowed_tools": list(source.get("allowed_tools") or []),
         "connector_secret_refs": dict(source.get("connector_secret_refs") or {}),
@@ -158,6 +171,7 @@ class PostgresControlPlaneService:
         *,
         monthly_model_budget_krw: int,
         max_runs_per_day: int,
+        hitl_approval_timeout_ms: int,
         allowed_models: list[str],
         allowed_tools: list[str],
         connector_secret_refs: dict[str, str],
@@ -170,10 +184,12 @@ class PostgresControlPlaneService:
                 self._active_memberships(cur, identity)
                 cur.execute(
                     "INSERT INTO tenant_policies(tenant_id, monthly_model_budget_krw, "
-                    "max_runs_per_day, allowed_models, allowed_tools, connector_secret_refs) "
-                    "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (tenant_id) DO UPDATE SET "
+                    "max_runs_per_day, hitl_approval_timeout_ms, allowed_models, allowed_tools, "
+                    "connector_secret_refs) VALUES (%s,%s,%s,%s,%s,%s,%s) "
+                    "ON CONFLICT (tenant_id) DO UPDATE SET "
                     "monthly_model_budget_krw=EXCLUDED.monthly_model_budget_krw, "
                     "max_runs_per_day=EXCLUDED.max_runs_per_day, "
+                    "hitl_approval_timeout_ms=EXCLUDED.hitl_approval_timeout_ms, "
                     "allowed_models=EXCLUDED.allowed_models, allowed_tools=EXCLUDED.allowed_tools, "
                     "connector_secret_refs=EXCLUDED.connector_secret_refs, updated_at=now() "
                     "RETURNING *",
@@ -181,6 +197,7 @@ class PostgresControlPlaneService:
                         identity.tenant_id,
                         monthly_model_budget_krw,
                         max_runs_per_day,
+                        hitl_approval_timeout_ms,
                         Jsonb(allowed_models),
                         Jsonb(allowed_tools),
                         Jsonb(connector_secret_refs),
@@ -370,22 +387,12 @@ def create_control_plane_router(
     def _identity(request: Request) -> ProductIdentity:
         if identity_resolver is None:
             raise HTTPException(status_code=503, detail="identity_not_configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="unauthorized")
-        try:
-            identity = identity_resolver(token)
-        except jwt.InvalidTokenError as exc:
-            raise HTTPException(status_code=401, detail="unauthorized") from exc
-        except Exception as exc:
-            _log.exception("control-plane identity verification unavailable")
-            raise HTTPException(
-                status_code=503, detail="identity_verification_unavailable"
-            ) from exc
-        if not isinstance(identity, ProductIdentity):
-            raise HTTPException(status_code=401, detail="unauthorized")
-        return identity
+        return resolve_http_product_identity(
+            request,
+            identity_resolver,
+            _log,
+            "control-plane identity verification unavailable",
+        )
 
     def _configured() -> PostgresControlPlaneService:
         if service is None:
@@ -416,6 +423,7 @@ def create_control_plane_router(
                 _identity(request),
                 monthly_model_budget_krw=body.monthly_model_budget_krw,
                 max_runs_per_day=body.max_runs_per_day,
+                hitl_approval_timeout_ms=body.hitl_approval_timeout_ms,
                 allowed_models=body.allowed_models,
                 allowed_tools=body.allowed_tools,
                 connector_secret_refs=body.connector_secret_refs,

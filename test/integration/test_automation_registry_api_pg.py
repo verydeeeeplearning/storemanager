@@ -89,7 +89,7 @@ def _auth(token: str) -> dict[str, str]:
 
 def _event_payload(*, tier: str = "R3", store_id: str | None = DB_STORE_A) -> dict[str, object]:
     payload: dict[str, object] = {
-        "capability": "MON-03",
+        "capability": "mon03",
         "triggerKind": "event",
         "eventName": "grant.deadline_near",
         "maxActionRiskTier": tier,
@@ -213,7 +213,7 @@ def test_automation_registry_enforces_active_role_store_and_tenant_scope(
 
 def test_schedule_registry_can_toggle_but_never_executes_and_goal_is_rejected(client, pg_admin):
     owner_tenant_scope = {
-        "capability": "PEO-01",
+        "capability": "peo01",
         "triggerKind": "schedule",
         "cronExpr": "0 9 * * *",
         "maxActionRiskTier": "R2",

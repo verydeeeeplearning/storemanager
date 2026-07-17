@@ -101,6 +101,7 @@ def _tick(conn_factory, scope, saver, worker):
                         "arguments": {},
                         "evidence_refs": [],
                         "reason": "typed test decision",
+                        "uncertainty": "low",
                     }
                 ),
                 make_model_usage(),

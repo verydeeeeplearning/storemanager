@@ -25,6 +25,7 @@ from src.infrastructure.kernel.policy_hook import (
     StaticToolPolicyGateway,
     ToolPolicyViolation,
 )
+from src.infrastructure.sandbox.remote import SandboxRetryableError
 
 _PROFILE = re.compile(r"^[a-z][a-z0-9_.-]{0,63}$")
 _IMAGE = re.compile(r"^[A-Za-z0-9._:/-]+@sha256:[0-9a-f]{64}$")
@@ -71,6 +72,11 @@ def _policy_ref(policy: PolicySnapshot) -> PolicySnapshotRef:
         data_classification_policy_ref=policy.data_classification_policy_ref,
         redaction_policy_ref=policy.redaction_policy_ref,
         trace_policy_ref=policy.trace_policy_ref,
+        delegation_policy_ref=policy.delegation_policy_ref,
+        delegation_policy_version=policy.delegation_policy_version,
+        delegation_policy_hash=policy.delegation_policy_hash,
+        compiled_authorization_digest=policy.compiled_authorization_digest,
+        revocation_epoch=policy.revocation_epoch,
     )
 
 
@@ -148,6 +154,8 @@ class SandboxToolExecutor:
         )
         try:
             result = self.sandbox.execute(request, context.policy, scope)
+        except SandboxRetryableError:
+            raise
         except Exception as exc:  # noqa: BLE001 -- return a sanitized code to the graph
             return ToolResult(
                 call.tool_call_id,
@@ -155,10 +163,13 @@ class SandboxToolExecutor:
                 error=f"sandbox_boundary_{type(exc).__name__}"[:120],
             )
         if not result.success:
+            error_code = result.error_code or "sandbox_execution_failed"
+            if error_code == "sandbox_pre_execution_transient":
+                raise SandboxRetryableError(error_code, consume_attempt=True)
             return ToolResult(
                 call.tool_call_id,
                 False,
-                error=(result.error_code or "sandbox_execution_failed")[:120],
+                error=error_code[:120],
             )
         if not result.teardown_ref.startswith("audit:sandbox:"):
             return ToolResult(call.tool_call_id, False, error="sandbox_audit_ref_missing")

@@ -16,6 +16,13 @@ if str(ROOT) not in sys.path:
 
 from psycopg.rows import dict_row  # noqa: E402
 from psycopg.types.json import Jsonb  # noqa: E402
+from src.domain.services.capability_catalog import (  # noqa: E402
+    AGENT_RUN_CAPABILITY_IDS,
+    DEFAULT_REQUIRED_CAPABILITIES,
+)
+from src.infrastructure.kernel.capability_sensors import (  # noqa: E402
+    CONTEXT_SENSOR_TOOL_BY_CAPABILITY,
+)
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry  # noqa: E402
 from src.infrastructure.mcp import (  # noqa: E402
     MCPManifestError,
@@ -27,10 +34,13 @@ from src.infrastructure.runtime.artifacts import (  # noqa: E402
     RuntimeArtifactResolver,
     load_runtime_artifact_manifest,
 )
+from src.infrastructure.runtime.executable_digest import (  # noqa: E402
+    current_executable_digest,
+)
 
 _MAX_CONFIG_BYTES = 30 * 1024
 _MAX_ROUTES = 500
-_CAPABILITIES = frozenset({"mon03", "exe01", "peo01", "peo02", "lab01"})
+_CAPABILITIES = AGENT_RUN_CAPABILITY_IDS
 _FIELDS = frozenset({"tenant_id", "capability", "artifact_ref"})
 _LOCK_ID = 7_120_260_714
 
@@ -224,7 +234,13 @@ def provision_runtime_baselines(
     route_map = {(route.tenant_id, route.capability): route for route in routes}
     from src.infrastructure.runtime.tool_execution import LOCAL_SYNC_TOOL_NAMES
 
-    local_tools = list(LOCAL_SYNC_TOOL_NAMES)
+    # The protected baseline must validate against the same executable registry
+    # as the active capability runtime.  Context sensors are policy-bound tools,
+    # not implicit database reads, so omitting them here rejects every valid
+    # production policy before the more specific sensor-policy assertion runs.
+    local_tools = sorted(
+        {*LOCAL_SYNC_TOOL_NAMES, *CONTEXT_SENSOR_TOOL_BY_CAPABILITY.values()}
+    )
     if sandbox_enabled:
         local_tools.append("sandbox_execute")
     registry = StaticToolRegistry().bind_executables(local_tools)
@@ -304,6 +320,17 @@ def provision_runtime_baselines(
                 ):
                     raise RuntimeBaselineBootstrapError(
                         "tenant policy references a tool absent from the server registry"
+                    )
+                missing_context_tools = sorted(
+                    {
+                        CONTEXT_SENSOR_TOOL_BY_CAPABILITY[capability]
+                        for capability in required
+                    }.difference(tools)
+                )
+                if missing_context_tools:
+                    raise RuntimeBaselineBootstrapError(
+                        "tenant policy is missing policy-bound sensor tools: "
+                        + ",".join(missing_context_tools)
                     )
                 for capability in required:
                     artifact = artifacts[(tenant_id, capability)]
@@ -427,13 +454,23 @@ def run_bootstrap(env: Mapping[str, str] = os.environ) -> int:
             "migration DSN, service version, artifact manifest, and baseline routes are required"
         )
     try:
+        executable_digest = current_executable_digest()
+    except ValueError as exc:
+        raise RuntimeBaselineBootstrapError(
+            "runtime executable digest is unavailable"
+        ) from exc
+    try:
         resolver = RuntimeArtifactResolver(
-            load_runtime_artifact_manifest(manifest_raw, expected_deployment_id=service_version)
+            load_runtime_artifact_manifest(
+                manifest_raw,
+                expected_deployment_id=service_version,
+                expected_executable_digest=executable_digest,
+            )
         )
     except RuntimeArtifactManifestError as exc:
         raise RuntimeBaselineBootstrapError("runtime artifact manifest is invalid") from exc
     required = parse_required_capabilities(
-        env.get("RUNTIME_REQUIRED_CAPABILITIES", "mon03,exe01,peo01,peo02,lab01")
+        env.get("RUNTIME_REQUIRED_CAPABILITIES", ",".join(DEFAULT_REQUIRED_CAPABILITIES))
     )
     resolver.validate_readiness(
         expected_deployment_id=service_version, required_capabilities=required

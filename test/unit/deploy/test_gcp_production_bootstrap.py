@@ -6,6 +6,11 @@ SCRIPT = Path("deploy/gcp/bootstrap-production.sh")
 TEMPLATE = Path("deploy/gcp/production.env.example")
 
 
+def _bash() -> str:
+    git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
+    return str(git_bash) if git_bash.is_file() else "bash"
+
+
 def _source() -> str:
     return SCRIPT.read_text(encoding="utf-8")
 
@@ -18,7 +23,9 @@ def _array(source: str, name: str) -> list[str]:
 
 def test_bootstrap_is_valid_bash_and_preflights_before_mutation() -> None:
     source = _source()
-    result = subprocess.run(["bash", "-n"], input=source.encode(), capture_output=True, check=False)
+    result = subprocess.run(
+        [_bash(), "-n"], input=source.encode(), capture_output=True, check=False
+    )
     assert result.returncode == 0, result.stderr.decode()
     main = source.split("main() {", 1)[1]
     assert main.index("preflight\n") < main.index("enable_apis\n")

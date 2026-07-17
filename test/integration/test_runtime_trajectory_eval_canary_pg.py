@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -28,6 +30,7 @@ def _variant(ref: str, *, graph: str = "g1") -> RuntimeVariant:
     return RuntimeVariant(
         ref,
         graph,
+        "sha256:" + ("1" * 64),
         "p1",
         "a1",
         "claude",
@@ -138,7 +141,7 @@ def test_active_append_assigns_sequence_and_deduplicates_logical_span(
 @pytest.mark.integration
 @pytest.mark.security
 def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped(
-    seed_tenants, run_store, scope_a, app_conn_factory, pg_admin
+    seed_tenants, run_store, scope_a, app_conn_factory, pg_admin, make_approval
 ):
     run_id = str(uuid4())
     identity = make_identity(
@@ -147,23 +150,28 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
         trace_id=f"trace:{run_id}",
         event_id=f"event:{run_id}",
         idempotency_key=f"run:{run_id}",
+        store_id=seed_tenants["store_a"],
     )
     policy = make_policy(
         tenant_id=DB_TENANT_A,
         redaction_policy_ref="redact-contact-v1",
         trace_policy_ref="trace-redacted-v1",
     )
+    observation_started_at = datetime.now(UTC) - timedelta(hours=1)
+    observation_ended_at = datetime.now(UTC) + timedelta(hours=1)
     run_store.create(identity, policy, scope_a, capability="mon03")
 
     trajectory = PostgresTrajectoryStore(app_conn_factory)
+    input_ref = "sha256:" + "a" * 64
+    output_ref = "sha256:" + "b" * 64
     events = (
-        ("agent.step", "input:case-1"),
+        ("agent.step", input_ref),
         ("privacy.policy_decision", None),
         ("redaction.apply", None),
-        ("model.turn", None),
-        ("output.sanitize", "output:expected"),
+        ("model.turn", output_ref),
+        ("output.sanitize", output_ref),
         ("eval.sample_decision", None),
-        ("trace.persist", "output:expected"),
+        ("trace.persist", output_ref),
     )
     trajectory.register_baseline(
         tenant_id=DB_TENANT_A,
@@ -183,7 +191,7 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
         )
         assert result.created
     assert not trajectory.append(
-        _envelope(identity, policy, 7, "trace.persist", payload_ref="output:expected"),
+        _envelope(identity, policy, 7, "trace.persist", payload_ref=output_ref),
         identity,
         policy,
         baseline_ref="model-version:known-good-v1",
@@ -196,7 +204,7 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
                     policy,
                     7,
                     "trace.persist",
-                    payload_ref="output:expected",
+                    payload_ref=output_ref,
                 ),
                 eval_ref="eval:changed-retry",
             ),
@@ -217,6 +225,7 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
         trace_id=f"trace:{reversed_run_id}",
         event_id=f"event:{reversed_run_id}",
         idempotency_key=f"run:{reversed_run_id}",
+        store_id=seed_tenants["store_a"],
     )
     run_store.create(reversed_identity, policy, scope_a, capability="mon03")
     trajectory.register_baseline(
@@ -274,19 +283,6 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
     )
     assert frozen == assignment
     pg_admin.execute(
-        "UPDATE graph_runs SET status='completed' WHERE tenant_id=%s "
-        "AND run_id = ANY(%s)",
-        (DB_TENANT_A, [run_id, reversed_run_id]),
-    )
-
-    dataset_id = str(uuid4())
-    pg_admin.execute(
-        "INSERT INTO eval_datasets("
-        "id,tenant_id,capability,version,sha256,as_of,redacted) "
-        "VALUES (%s,%s,'mon03','golden:v1',%s,now(),true)",
-        (dataset_id, DB_TENANT_A, "a" * 64),
-    )
-    pg_admin.execute(
         "INSERT INTO model_versions("
         "id,tenant_id,capability,version,model_name,status,traffic_percent,version_bundle) "
         "VALUES (%s,%s,'mon03','candidate:v2','claude','candidate',0,%s)",
@@ -302,19 +298,189 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
             ),
         ),
     )
+    pg_admin.execute(
+        "UPDATE graph_runs SET status='completed' WHERE tenant_id=%s "
+        "AND run_id = ANY(%s)",
+        (DB_TENANT_A, [run_id, reversed_run_id]),
+    )
+    approval_id = make_approval(
+        DB_TENANT_A, idem=f"eval-approval:{run_id}", run_id=run_id
+    )
+    pg_admin.execute(
+        "UPDATE approval_requests SET status='approved',decided_at=now(),decided_by=%s "
+        "WHERE id=%s",
+        (str(uuid4()), approval_id),
+    )
+    pg_admin.execute(
+        "INSERT INTO approval_requests(id,tenant_id,run_id,tool_call_id,requester_actor_id,"
+        "required_role,action_risk_tier,target_kind,target_id,action_hash,preview_hash,"
+        "idempotency_key,status,created_at,decided_at,decided_by) VALUES "
+        "(%s,%s,%s,%s,%s,'tenant','R3','okf',%s,'outside-hash','outside-preview',%s,"
+        "'approved',%s,%s,%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            run_id,
+            str(uuid4()),
+            str(uuid4()),
+            f"outside-target:{run_id}",
+            f"outside-approval:{run_id}",
+            observation_started_at - timedelta(minutes=5),
+            observation_started_at - timedelta(minutes=4),
+            str(uuid4()),
+        ),
+    )
+    pg_admin.execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+        "VALUES (%s,%s,'eval-owner',%s,'owner','active')",
+        (str(uuid4()), DB_TENANT_A, seed_tenants["store_a"]),
+    )
+    claims = json.dumps(
+        {
+            "sub": "eval-owner",
+            "app_metadata": {"tenant_id": DB_TENANT_A, "role": "owner"},
+        }
+    )
+    with app_conn_factory() as conn, conn.transaction():
+        scope_a.apply(conn)
+        conn.execute("SELECT set_config('request.jwt.claims',%s,true)", (claims,))
+        conn.execute(
+            "INSERT INTO runtime_feedback_events("
+            "id,tenant_id,store_id,source_run_id,trace_id,capability,candidate_version,"
+            "kind,feedback_source,feedback_key,evidence_ref,actor_id,actor_role,event_digest,"
+            "idempotency_key,occurred_at) VALUES "
+            "(%s,%s,%s,%s,%s,'mon03','candidate:v2','corrected','explicit',"
+            "'citation_failure','feedback:eval-correction','eval-owner','owner',%s,%s,now())",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                seed_tenants["store_a"],
+                run_id,
+                identity.trace_id,
+                "c" * 64,
+                f"feedback:{run_id}:correction",
+            ),
+        )
+        conn.execute(
+            "INSERT INTO runtime_feedback_events("
+            "id,tenant_id,store_id,source_run_id,trace_id,capability,candidate_version,"
+            "kind,feedback_source,feedback_key,evidence_ref,actor_id,actor_role,event_digest,"
+            "idempotency_key,occurred_at) VALUES "
+            "(%s,%s,%s,%s,%s,'mon03','candidate:v2','accepted','indirect',"
+            "'accepted','feedback:outside-cohort','eval-owner','owner',%s,%s,now())",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                seed_tenants["store_a"],
+                reversed_run_id,
+                reversed_identity.trace_id,
+                "d" * 64,
+                f"feedback:{reversed_run_id}:outside-cohort",
+            ),
+        )
+    with pg_admin.transaction():
+        pg_admin.execute("SET LOCAL session_replication_role = replica")
+        pg_admin.execute(
+            "INSERT INTO runtime_feedback_events("
+            "id,tenant_id,store_id,source_run_id,trace_id,capability,candidate_version,"
+            "kind,feedback_source,feedback_key,evidence_ref,actor_id,actor_role,event_digest,"
+            "idempotency_key,occurred_at,created_at) VALUES "
+            "(%s,%s,%s,%s,%s,'mon03','candidate:v2','rejected','explicit','silent_wrong',"
+            "'feedback:outside-window','eval-owner','owner',%s,%s,%s,%s)",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                seed_tenants["store_a"],
+                run_id,
+                identity.trace_id,
+                "e" * 64,
+                f"feedback:{run_id}:outside-window",
+                observation_started_at - timedelta(minutes=3),
+                observation_started_at - timedelta(minutes=3),
+            ),
+        )
+
+    dataset_id = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO eval_datasets("
+        "id,tenant_id,capability,version,sha256,as_of,redacted) "
+        "VALUES (%s,%s,'mon03','golden:v1',%s,now(),true)",
+        (dataset_id, DB_TENANT_A, "a" * 64),
+    )
+    pg_admin.execute(
+        "INSERT INTO model_versions("
+        "id,tenant_id,capability,version,model_name,status,traffic_percent,version_bundle) "
+        "VALUES (%s,%s,'mon03','known-good:v1','claude','known_good',0,%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            Jsonb(
+                {
+                    key: value
+                    for key, value in asdict(_variant("known-good:v1", graph="g0")).items()
+                    if key != "variant_ref" and key != "model_name"
+                }
+            ),
+        ),
+    )
 
     runner = PostgresGoldenEvalRunner(app_conn_factory, trajectory)
-    runner.register_cases(
+    registered = runner.register_cases(
         tenant_id=DB_TENANT_A,
         dataset_id=dataset_id,
         cases=(
             (
                 "case-1",
                 seed_tenants["store_a"],
-                "input:case-1",
-                "output:expected",
+                input_ref,
+                output_ref,
                 tuple(name for name, _ in events),
             ),
+        ),
+    )
+    population = (
+        {
+            "case_id": registered[0].case_id,
+            "case_key": registered[0].case_key,
+            "input_ref": registered[0].input_ref,
+            "expected_output_ref": registered[0].expected_output_ref,
+            "required_events": list(registered[0].required_events),
+            "store_id": registered[0].store_id,
+            "input_ref_acl": registered[0].input_ref_acl,
+        },
+    )
+    population_digest = hashlib.sha256(
+        json.dumps(
+            population,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    pg_admin.execute(
+        "INSERT INTO eval_experiment_specs("
+        "id,tenant_id,capability,experiment_ref,spec_digest,dataset_id,dataset_sha256,"
+        "evaluator_version,baseline_version,candidate_version,eligible_population_ref,"
+        "eligible_population_digest,observation_started_at,observation_ended_at,"
+        "min_sample_size,primary_metric,minimum_effect,max_safety_violations,"
+        "max_cost_per_run_krw,max_p95_latency_ms,rollback_criterion,decision_owner,"
+        "architecture_reviewer,frozen_at) VALUES "
+        "(%s,%s,'mon03',%s,%s,%s,%s,'trajectory-grader:v1','known-good:v1',"
+        "'candidate:v2',%s,%s,%s,%s,50,'trajectory_success_rate',0,0,10000,30000,"
+        "'rollback:on-regression','eval-owner','eval-reviewer',%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            f"eval-experiment:{'e' * 64}",
+            "e" * 64,
+            dataset_id,
+            "a" * 64,
+            f"eligible-population:{population_digest}",
+            population_digest,
+            observation_started_at,
+            observation_ended_at,
+            observation_started_at,
         ),
     )
     eval_result = runner.run(
@@ -338,27 +504,22 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
                 (DB_TENANT_A, eval_result.eval_run_id),
             )
             assert cur.fetchone() == (True, True, eval_result.evidence_ref)
+            cur.execute(
+                "SELECT promotion_metrics FROM eval_runs WHERE tenant_id=%s AND id=%s",
+                (DB_TENANT_A, eval_result.eval_run_id),
+            )
+            metrics = cur.fetchone()[0]
+            assert metrics["approval_successes"] == metrics["approval_total"] == 1
+            assert metrics["unchanged_successes"] == 0
+            assert metrics["unchanged_total"] == 1
+            assert metrics["user_correction_count"] == 1
+            assert metrics["citation_failure_count"] == 1
+            assert metrics["silent_wrong_count"] == 0
 
     pg_admin.execute(
         "UPDATE model_versions SET status='canary',traffic_percent=100 "
         "WHERE tenant_id=%s AND capability='mon03' AND version='candidate:v2'",
         (DB_TENANT_A,),
-    )
-    pg_admin.execute(
-        "INSERT INTO model_versions("
-        "id,tenant_id,capability,version,model_name,status,traffic_percent,version_bundle) "
-        "VALUES (%s,%s,'mon03','known-good:v1','claude','known_good',0,%s)",
-        (
-            str(uuid4()),
-            DB_TENANT_A,
-            Jsonb(
-                {
-                    key: value
-                    for key, value in asdict(_variant("known-good:v1", graph="g0")).items()
-                    if key != "variant_ref" and key != "model_name"
-                }
-            ),
-        ),
     )
     planned = allocator.plan_from_registry(
         tenant_id=DB_TENANT_A,

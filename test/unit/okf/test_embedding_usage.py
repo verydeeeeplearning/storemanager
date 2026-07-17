@@ -6,8 +6,8 @@
 
 import pytest
 from src.domain.interfaces.ports import TokenBudget
+from src.domain.services.model_pricing import estimate_cost_krw
 from src.infrastructure.model.gateway import StaticModelGateway
-from src.infrastructure.model.pricing import estimate_cost_krw
 from src.infrastructure.okf.embedding import make_gateway_embedder, make_openai_embedder
 
 from test.builders import make_identity, make_policy
@@ -50,12 +50,16 @@ def test_embedder_returns_vector_and_usage():
     assert usage["estimated_cost_krw"] > 0  # 死 rate 활성화
 
 
-def test_embedder_missing_usage_is_rejected():
+def test_embedder_missing_usage_uses_versioned_conservative_estimate():
     client = _Client(_Resp([0.1], usage=None))
     embed = make_openai_embedder(api_key="sk-test", client=client)
 
-    with pytest.raises(ValueError, match="usage missing"):
-        embed("q")
+    _, usage = embed("q")
+
+    assert usage["input_tokens"] > 0
+    assert usage["output_tokens"] == 0
+    assert usage["usage_provenance"] == "estimated"
+    assert usage["usage_estimator_version"] == "input:utf8-json-bytes-v1"
 
 
 def test_pricing_embedding_rate_is_live():
@@ -71,6 +75,8 @@ def test_gateway_embedder_routes_through_model_gateway():
         "model_name": "text-embedding-3-small",
         "latency_ms": 0,
         "estimated_cost_krw": 1,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported",
     }
     gateway = StaticModelGateway(
         provider=lambda _p: "unused",
@@ -136,6 +142,8 @@ def test_gateway_embedder_binds_replay_and_distinct_logical_calls():
         "model_name": "text-embedding-3-small",
         "latency_ms": 0,
         "estimated_cost_krw": 1,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported",
     }
     gateway = StaticModelGateway(
         provider=lambda _p: "unused",

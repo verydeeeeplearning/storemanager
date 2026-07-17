@@ -11,7 +11,6 @@ from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, NoReturn
 from uuid import UUID, uuid4
 
-import jwt
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from psycopg import Connection
@@ -33,6 +32,7 @@ from src.domain.errors import (
     InvalidValue,
     PermissionDenied,
 )
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.drivers.pos_sales import (
     map_codef_card_sales,
     map_tossplace_sales,
@@ -43,7 +43,6 @@ _log = logging.getLogger("storeos.api.pos_webhooks")
 
 ConnFactory = Callable[[], Connection]
 SecretResolver = Callable[[str], str | bytes | None]
-IdentityResolver = Callable[[str], object]
 Clock = Callable[[], datetime]
 _STATUS_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _MAX_WEBHOOK_BYTES = 1_000_000
@@ -419,22 +418,9 @@ def create_pos_webhook_router(
     def identity(request: Request) -> ProductIdentity:
         if identity_resolver is None:
             raise HTTPException(status_code=503, detail="identity_not_configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="unauthorized")
-        try:
-            result = identity_resolver(token)
-        except jwt.InvalidTokenError as exc:
-            raise HTTPException(status_code=401, detail="unauthorized") from exc
-        except Exception as exc:
-            _log.exception("POS identity verification unavailable")
-            raise HTTPException(
-                status_code=503, detail="identity_verification_unavailable"
-            ) from exc
-        if not isinstance(result, ProductIdentity):
-            raise HTTPException(status_code=401, detail="unauthorized")
-        return result
+        return resolve_http_product_identity(
+            request, identity_resolver, _log, "POS identity verification unavailable"
+        )
 
     def translate(exc: Exception) -> NoReturn:
         if isinstance(exc, PosConnectionNotFound):

@@ -25,6 +25,20 @@ _LAB01_REQUIREMENTS = LAB01_REQUIREMENTS
 _LAB01_REVIEW_PATHS = LAB01_REVIEW_PATHS
 
 
+def only_external_approvals_pending(result: dict[str, Any]) -> bool:
+    """Allow technical CI to defer only the independently signed LAB evidence.
+
+    The production migration verifies the same exact-target signature against the
+    deploy-pinned Secret Manager keyring before any runtime candidate is created.
+    """
+
+    return (
+        result.get("ready") is False
+        and not result.get("missing")
+        and set(result.get("failures", ())) == set(_LAB01_REQUIREMENTS)
+    )
+
+
 def fresh_results_from_junit(path: Path) -> dict[str, str]:
     root = ET.parse(path).getroot()
     results: dict[str, str] = {}
@@ -87,6 +101,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--junit", type=Path)
     parser.add_argument("--print-lab01-review-target", action="store_true")
+    parser.add_argument(
+        "--defer-external-approvals-to-production",
+        action="store_true",
+        help=(
+            "pass technical CI only when the exact independent LAB approvals are "
+            "the sole remaining failures; production migration still verifies them"
+        ),
+    )
     args = parser.parse_args(argv)
 
     if args.print_lab01_review_target:
@@ -99,6 +121,9 @@ def main(argv: list[str] | None = None) -> int:
     result = check_readiness_manifest(args.manifest, args.junit)
     if result["ready"]:
         print("READINESS_FRESH_PASS")
+        return 0
+    if args.defer_external_approvals_to_production and only_external_approvals_pending(result):
+        print("READINESS_TECHNICAL_PASS_EXTERNAL_APPROVAL_DEFERRED")
         return 0
     print("READINESS_FRESH_FAIL")
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))

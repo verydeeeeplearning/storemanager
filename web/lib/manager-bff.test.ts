@@ -1,0 +1,324 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  managerApiBase,
+  managerCaseId,
+  managerCaseCommandMutation,
+  managerCaseMutation,
+  managerCaseQuery,
+  grantMatchQuery,
+  grantOpportunityId,
+  attendanceExceptionQuery,
+  customerCaseQuery,
+  delegationPolicyMutation,
+  delegationPolicyActivationMutation,
+  delegationPolicyQuery,
+  incidentQuery,
+  managerStoreId,
+  managerTimeoutMs,
+  featureMutation,
+  proxyManagerGet,
+  proxyManagerJson,
+  storeDateQuery,
+  storeMonthQuery,
+  storeRangeQuery,
+} from './manager-bff';
+
+const signal = new AbortController().signal;
+
+describe('manager BFF boundary', () => {
+  it('allowlists API origins, store scope, and timeout bounds', () => {
+    expect(managerApiBase('https://api.example.com/')).toBe('https://api.example.com');
+    expect(managerApiBase('file:///secret')).toBeNull();
+    expect(managerApiBase('https://user:pass@example.com')).toBeNull();
+    expect(managerStoreId(new URLSearchParams())).toBeUndefined();
+    expect(managerStoreId(new URLSearchParams('storeId=not-a-uuid'))).toBeNull();
+    expect(managerStoreId(new URLSearchParams('storeId=a&storeId=b'))).toBeNull();
+    expect(managerTimeoutMs('999')).toBe(5000);
+    expect(managerTimeoutMs('15000')).toBe(15_000);
+  });
+
+  it('forwards only the verified bearer and allowlisted store query', async () => {
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ status: 'ok', briefing: { decision_items: [] } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    const response = await proxyManagerGet({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/manager/briefings/today',
+      requestSignal: signal,
+      searchParams: new URLSearchParams(
+        'storeId=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA&tenantId=attacker',
+      ),
+      fetchImpl,
+    });
+
+    expect(response.status).toBe(200);
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(String(url)).toBe(
+      'https://api.example.com/v1/manager/briefings/today?storeId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    );
+    expect(init?.headers).toEqual({ authorization: 'Bearer verified-token' });
+    expect(init?.cache).toBe('no-store');
+  });
+
+  it('never forwards raw upstream errors or trace values outside the allowlist', async () => {
+    const response = await proxyManagerGet({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/manager/briefings/today',
+      requestSignal: signal,
+      fetchImpl: vi.fn(async () =>
+        new Response(JSON.stringify({ detail: 'secret vendor payload cred://key' }), {
+          status: 500,
+          headers: {
+            'content-type': 'application/json',
+            'x-trace-ref': 'unsafe trace value',
+          },
+        }),
+      ),
+    });
+
+    expect(response.status).toBe(502);
+    const text = await response.text();
+    expect(text).not.toContain('secret vendor payload');
+    expect(text).not.toContain('cred://');
+    expect(JSON.parse(text).trace_ref).toBeNull();
+  });
+
+  it('rejects malformed store scope before calling upstream', async () => {
+    const fetchImpl = vi.fn();
+    const response = await proxyManagerGet({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/manager/briefings/today',
+      requestSignal: signal,
+      searchParams: new URLSearchParams('storeId=../../tenant-b'),
+      fetchImpl,
+    });
+
+    expect(response.status).toBe(400);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('validates case ids, filters, and exact CAS mutation bodies', () => {
+    const caseId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    expect(managerCaseId(caseId.toUpperCase())).toBe(caseId);
+    expect(managerCaseId('../tenant-b')).toBeNull();
+    expect(managerCaseQuery(new URLSearchParams('featureId=F08&state=assessing&limit=25')))
+      .toEqual({ featureId: 'F08', state: 'assessing', limit: '25' });
+    expect(managerCaseQuery(new URLSearchParams('state=unknown'))).toBeNull();
+    expect(
+      managerCaseMutation({
+        expected_case_version: 2,
+        idempotency_key: 'case-command-1',
+        actor_intent: 'take over',
+        client_observed_at: '2026-07-14T02:00:00+09:00',
+      }),
+    ).not.toBeNull();
+    expect(
+      managerCaseMutation({
+        expected_case_version: 2,
+        idempotency_key: 'case-command-1',
+        actor_intent: 'take over',
+        client_observed_at: '2026-07-14T02:00:00+09:00',
+        tenant_id: 'attacker',
+      }),
+    ).toBeNull();
+    const common = {
+      expected_case_version: 2,
+      idempotency_key: 'case-command-2',
+      actor_intent: 'assign a scoped manager',
+      client_observed_at: '2026-07-14T02:00:00+09:00',
+    };
+    expect(managerCaseCommandMutation('assign', { ...common, assignee_ref: 'manager-1' }))
+      .not.toBeNull();
+    expect(managerCaseCommandMutation('assign', { ...common, assignee_ref: 'manager-1', role: 'owner' }))
+      .toBeNull();
+    expect(managerCaseCommandMutation('reopen', {
+      ...common, reopen_signal: 'human_dispute', evidence_ref: 'evidence:dispute:1',
+    })).not.toBeNull();
+    expect(managerCaseCommandMutation('manual-result', {
+      ...common, result: 'performed', human_attestation_ref: 'attestation:manager:1',
+      evidence_refs: ['evidence:manual:1'],
+    })).not.toBeNull();
+    expect(managerCaseCommandMutation('manual-result', {
+      ...common, result: 'performed', human_attestation_ref: 'receipt:provider:1',
+      evidence_refs: [],
+    })).toBeNull();
+    expect(managerCaseCommandMutation('revise-plan', {
+      ...common, superseded_plan_ref: 'plan:case:v1', replacement_plan_ref: 'plan:case:v2',
+      evidence_refs: ['evidence:revision:1'],
+    })).not.toBeNull();
+    expect(managerCaseCommandMutation('revise-plan', {
+      ...common, superseded_plan_ref: 'grant:42', replacement_plan_ref: 'plan:case:v2',
+      evidence_refs: [],
+    })).toBeNull();
+    expect(managerCaseCommandMutation('resume-monitoring', {
+      ...common, monitoring_ref: 'monitoring:case:after-takeover',
+      next_check_at: '2026-07-14T03:00:00+09:00', evidence_refs: ['evidence:stop:1'],
+    })).not.toBeNull();
+    expect(managerCaseCommandMutation('resume-monitoring', {
+      ...common, monitoring_ref: 'run:new-effect',
+      next_check_at: '2026-07-14T03:00:00+09:00', evidence_refs: [], outbox_ref: 'forged',
+    })).toBeNull();
+  });
+
+  it('accepts only purpose-bound redacted customer fact responses', () => {
+    const body = {
+      expectedVersion: 3,
+      factRequestRef: 'fact-request:request-1',
+      redactedValueRef: 'redacted:fact-value:request-1',
+      redactedEvidenceRefs: ['redacted:fact-evidence:request-1'],
+      idempotencyKey: 'fact-response-1',
+      occurredAt: '2026-07-14T09:05:00+09:00',
+    };
+    expect(featureMutation('customer-fact-response', body)).toEqual(body);
+    expect(featureMutation('customer-fact-response', { ...body, rawValue: 'secret' }))
+      .toBeNull();
+    expect(featureMutation('customer-fact-response', {
+      ...body,
+      redactedEvidenceRefs: ['evidence:raw-upload'],
+    })).toBeNull();
+  });
+
+  it('validates delegation policy scope, CAS, and strips query authority', () => {
+    const store = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    expect(delegationPolicyQuery(
+      new URLSearchParams(`storeId=${store}&featureId=F10&tenantId=attacker`),
+    )).toEqual({ storeId: store, featureId: 'F10' });
+    const body = {
+      scope_kind: 'FEATURE', feature_id: 'F10', expected_version: 0,
+      goal: 'Draft only', thresholds: {}, digest_schedule: [], escalation_chain: ['owner'],
+      allowed_a0_actions: ['draft_campaign'], a1_bundle_limits: {},
+      forbidden_actions: ['external_notify'], idempotency_key: 'policy-feature-1',
+    };
+    expect(delegationPolicyMutation(body)).toEqual(body);
+    expect(delegationPolicyMutation({ ...body, store_id: store })).toBeNull();
+    expect(delegationPolicyMutation({ ...body, tenant_id: 'attacker' })).toBeNull();
+    expect(delegationPolicyActivationMutation({
+      target_version: 2, expected_version: 2, idempotency_key: 'activate-policy-2',
+    })).not.toBeNull();
+    expect(delegationPolicyActivationMutation({
+      target_version: 2, expected_version: 2, idempotency_key: 'activate-policy-2', role: 'owner',
+    })).toBeNull();
+  });
+
+  it('builds grant queries from an allowlisted store and eligibility status', () => {
+    const opportunityId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    expect(grantOpportunityId(opportunityId.toUpperCase())).toBe(opportunityId);
+    expect(grantOpportunityId('../tenant-b')).toBeNull();
+    expect(
+      grantMatchQuery(
+        new URLSearchParams(
+          'storeId=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA&status=unknown&tenantId=attacker',
+        ),
+      ),
+    ).toEqual({ store_id: opportunityId, status: 'unknown' });
+    expect(grantMatchQuery(new URLSearchParams('status=pass'))).toBeNull();
+    expect(
+      grantMatchQuery(
+        new URLSearchParams(
+          'storeId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&status=qualified',
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it('normalizes bounded feature read queries without forwarding client authority', () => {
+    const store = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    expect(storeDateQuery(new URLSearchParams(`storeId=${store}&date=2026-07-14&role=owner`)))
+      .toEqual({ store_id: store, date: '2026-07-14' });
+    expect(storeDateQuery(new URLSearchParams(`storeId=${store}&date=2026-02-30`))).toBeNull();
+    expect(storeMonthQuery(new URLSearchParams(`storeId=${store}&month=2026-07`)))
+      .toEqual({ store_id: store, month: '2026-07' });
+    expect(
+      attendanceExceptionQuery(
+        new URLSearchParams(`storeId=${store}&dateFrom=2026-07-01&dateTo=2026-07-14`),
+      ),
+    ).toEqual({ store_id: store, date_from: '2026-07-01', date_to: '2026-07-14' });
+    expect(customerCaseQuery(new URLSearchParams(`storeId=${store}&state=reopened`)))
+      .toEqual({ storeId: store, state: 'reopened' });
+    expect(customerCaseQuery(new URLSearchParams(`storeId=${store}&state=published`)))
+      .toBeNull();
+    expect(incidentQuery(new URLSearchParams(`storeId=${store}&state=needs_takeover`)))
+      .toEqual({ storeId: store, state: 'needs_takeover' });
+    expect(incidentQuery(new URLSearchParams(`storeId=${store}&state=safe`))).toBeNull();
+    expect(storeRangeQuery(new URLSearchParams(`storeId=${store}&dateFrom=2026-07-13&dateTo=2026-07-19&actor=forged`)))
+      .toEqual({ store_id: store, date_from: '2026-07-13', date_to: '2026-07-19' });
+    expect(storeRangeQuery(new URLSearchParams(`storeId=${store}&dateFrom=2026-01-01&dateTo=2026-07-19`)))
+      .toBeNull();
+  });
+
+  it('accepts only exact feature mutation bodies and rejects browser authority', () => {
+    const version = { expectedVersion: 2, reasonRef: 'reason:manager-review' };
+    expect(featureMutation('operation-waive', version)).toEqual(version);
+    expect(featureMutation('operation-waive', { ...version, tenantId: 'tenant-b' })).toBeNull();
+
+    const dossier = {
+      store_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      expected_source_version: 'a'.repeat(64),
+      goal_ref: 'goal:prepare-only',
+      consent_ref: 'consent:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      retention_until: '2026-08-14T00:00:00+09:00',
+      missing_fact_fields: ['employee_count'],
+      document_candidates: [],
+      idempotency_key: 'dossier-create-1',
+    };
+    expect(featureMutation('dossier-create', dossier)).toEqual(dossier);
+    expect(featureMutation('dossier-create', { ...dossier, role: 'owner' })).toBeNull();
+
+    const campaign = {
+      campaign_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', expected_version: 0,
+      template_version: 'reviewed-v1', message_body: '오늘 10% 혜택',
+      offer: {
+        benefit_type: 'percent_discount', benefit_value: 10, message_fact_token: '10%',
+        menu_scope: ['menu:latte'], inventory_cap: 20,
+        valid_from: '2026-07-14T08:00:00+09:00', valid_until: '2026-07-15T08:00:00+09:00',
+        budget_cap_krw: 50000, margin_floor_rate: 0.2,
+      },
+      scheduled_at: '2026-07-14T15:00:00+09:00', expected_cost_krw: 1000,
+      status: 'preview', idempotency_key: 'campaign-plan-1',
+    };
+    expect(featureMutation('campaign-plan', campaign)).toEqual(campaign);
+    expect(featureMutation('campaign-plan', { ...campaign, actorId: 'forged' })).toBeNull();
+  });
+
+  it('forwards a validated JSON mutation without client authority headers', async () => {
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ lifecycle: 'cancelled' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    const body = {
+      expected_case_version: 1,
+      idempotency_key: 'case-stop-1',
+      actor_intent: 'stop',
+      client_observed_at: '2026-07-14T02:00:00Z',
+    };
+
+    const response = await proxyManagerJson({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/manager/cases/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/stop',
+      requestSignal: signal,
+      body,
+      fetchImpl,
+    });
+
+    expect(response.status).toBe(200);
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(init?.method).toBe('POST');
+    expect(init?.headers).toEqual({
+      authorization: 'Bearer verified-token',
+      'content-type': 'application/json',
+    });
+    expect(init?.body).toBe(JSON.stringify(body));
+  });
+});

@@ -17,12 +17,11 @@ LangGraph 커널 위에서 동작하는 **자영업 운영 OS**. 사장님의 �
 ### 백엔드 커널 (pytest 하네스)
 
 ```bash
-python -m venv .venv && . .venv/Scripts/activate   # Windows (POSIX: . .venv/bin/activate)
-pip install -r requirements-dev.txt                # pytest · ruff · mypy · psycopg
-pytest -m "not awaiting_impl"                       # 지금 도는 것: self-check·미러·clean-arch·계약 센서
+uv sync --frozen --group dev                         # 런타임 + pytest · ruff · mypy
+uv run pytest -m "not awaiting_impl"                 # self-check·미러·clean-arch·계약 센서
 ```
 
-> Python ≥ 3.12 필요. 런타임 의존성(langgraph·langgraph-checkpoint-postgres·fastapi·openai·langsmith·opentelemetry)은 `pyproject.toml [dependencies]`·`requirements-dev.txt`에 이미 선언돼 있다(floor=실제 검증 버전). deepagents는 미사용이라 `[project.optional-dependencies].agents`로 격리(`uv sync --extra agents`).
+> Python ≥ 3.12와 `uv`가 필요하다. 의존성은 `pyproject.toml`에 선언되고 `uv.lock`으로 고정된다.
 
 ### 웹 (Next.js + Playwright E2E)
 

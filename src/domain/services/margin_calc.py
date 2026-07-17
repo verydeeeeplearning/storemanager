@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 
 from src.domain.entities.margin import (
     LossZone,
@@ -107,8 +107,3 @@ def suggest_parking_reserve(
         suggested_krw=int(base * rate),
         disclaimer="적립 가이드는 참고용 추정이며 세무·재무 자문이 아닙니다 (면책).",
     )
-
-
-def total_net_margin(lines: Iterable[MenuMargin]) -> int:
-    """메뉴 마진 라인들의 순마진 합 — 적립/신호 입력용."""
-    return sum(line.net_margin_krw for line in lines)

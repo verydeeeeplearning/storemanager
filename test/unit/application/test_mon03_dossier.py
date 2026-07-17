@@ -71,7 +71,7 @@ def _inputs(*, capability: str = "mon03", selected: bool = True):
         context_projection=projection,
         privacy_decision=privacy,
         raw_payload={"messages": [{"role": "user", "content": "unsafe duplicate"}]},
-        output_schema_ref="agent-decision.v1",
+        output_schema_ref="agent-decision.v2",
         lease_owner=ctx.lease_owner,
         run_version=ctx.run_version,
     )

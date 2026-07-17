@@ -19,7 +19,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict, runtime_checkable
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Literal,
+    Protocol,
+    TypedDict,
+    runtime_checkable,
+)
 
 from src.domain.services.soft_memory import MemoryProposalCandidate
 from src.domain.value_objects.driver_data import (
@@ -27,7 +34,9 @@ from src.domain.value_objects.driver_data import (
     SalesSnapshot,
     VisionJudgment,
 )
+from src.domain.value_objects.executable_digest import require_executable_digest
 from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
+from src.domain.value_objects.model import ModelPurpose
 
 if TYPE_CHECKING:
     # 순환 회피(write.py→ports.py): 런타임 미참조라 TYPE_CHECKING import로 mypy만 실타입 해석.
@@ -133,6 +142,7 @@ class RuntimeIdentity:
     event_id: str
     idempotency_key: str
     graph_version: str
+    executable_digest: str
     prompt_version: str
     agent_version: str
     model_name: str | None
@@ -146,6 +156,10 @@ class RuntimeIdentity:
     # 서비스 계정(예: 기업마당·K-Startup 정부 API). 후자가 R3+ 위험 action 시 HITL 의무.
     auth_type: Literal["on_behalf_of", "platform_service_account"] = "on_behalf_of"
     caller_actor_id: str | None = None
+    authority_context: Mapping[str, str | int] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        require_executable_digest(self.executable_digest)
 
 
 @dataclass(frozen=True)
@@ -161,6 +175,12 @@ class RetryPolicy:
     backoff_ms: int = 0
     backoff_multiplier: float = 2.0
     retry_on: tuple[str, ...] = ("provider_error", "timeout")
+
+
+HITL_APPROVAL_TIMEOUT_KEY = "hitl_approval_timeout_ms"
+DEFAULT_HITL_APPROVAL_TIMEOUT_MS = 72 * 60 * 60 * 1000
+MIN_HITL_APPROVAL_TIMEOUT_MS = 60_000
+MAX_HITL_APPROVAL_TIMEOUT_MS = 365 * 24 * 60 * 60 * 1000
 
 
 @dataclass(frozen=True)
@@ -197,6 +217,30 @@ class RuntimeControlKnobs:
     termination_reason: TerminationReason | None = None
 
 
+def _validate_delegation_freeze(value: Any) -> None:
+    version = value.delegation_policy_version
+    epoch = value.revocation_epoch
+    policy_hash = value.delegation_policy_hash
+    digest = value.compiled_authorization_digest
+    if not isinstance(value.delegation_policy_ref, str) or not value.delegation_policy_ref:
+        raise ValueError("delegation_policy_ref must be non-empty")
+    if type(version) is not int or version < 1:
+        raise ValueError("delegation_policy_version must be a positive integer")
+    if not isinstance(policy_hash, str) or len(policy_hash) != 64 or any(
+        char not in "0123456789abcdef" for char in policy_hash
+    ):
+        raise ValueError("delegation_policy_hash must be a lowercase sha256")
+    if (
+        not isinstance(digest, str)
+        or not digest.startswith("sha256:")
+        or len(digest) != 71
+        or any(char not in "0123456789abcdef" for char in digest[7:])
+    ):
+        raise ValueError("compiled_authorization_digest must be a prefixed lowercase sha256")
+    if type(epoch) is not int or epoch < 0:
+        raise ValueError("revocation_epoch must be a non-negative integer")
+
+
 @dataclass(frozen=True)
 class PolicySnapshot:
     tenant_id: str
@@ -210,6 +254,11 @@ class PolicySnapshot:
     data_classification_policy_ref: str
     redaction_policy_ref: str
     trace_policy_ref: str
+    delegation_policy_ref: str
+    delegation_policy_version: int
+    delegation_policy_hash: str
+    compiled_authorization_digest: str
+    revocation_epoch: int
     allowed_tools: Mapping[str, str] = field(default_factory=dict)
     allowed_models: tuple[str, ...] = ()
     approval_thresholds: Mapping[str, str] = field(default_factory=dict)
@@ -222,6 +271,9 @@ class PolicySnapshot:
     # generation and a policy-approved embedding provider without changing identity.
     embedding_provider: str | None = None
     embedding_model: str | None = None
+
+    def __post_init__(self) -> None:
+        _validate_delegation_freeze(self)
 
 
 @dataclass(frozen=True)
@@ -243,6 +295,14 @@ class PolicySnapshotRef:
     data_classification_policy_ref: str
     redaction_policy_ref: str
     trace_policy_ref: str
+    delegation_policy_ref: str
+    delegation_policy_version: int
+    delegation_policy_hash: str
+    compiled_authorization_digest: str
+    revocation_epoch: int
+
+    def __post_init__(self) -> None:
+        _validate_delegation_freeze(self)
 
 
 @dataclass(frozen=True)
@@ -276,6 +336,7 @@ class AgentDecision:
     arguments: Mapping[str, Any]
     evidence_refs: tuple[str, ...]
     reason: str
+    uncertainty: Literal["low", "medium", "high", "unknown"] = "unknown"
 
 
 @dataclass(frozen=True)
@@ -312,17 +373,8 @@ class AgentContextProjection:
 class ModelRequest:
     request_id: str
     identity: RuntimeIdentity
-    purpose: Literal[
-        "manual_check",
-        "grant_match",
-        "grant_draft",
-        "schedule_explain",
-        "support_reply",
-        "eval",
-        # PLAN_32A P2: OKF 지식 인입(파싱·VLM 캡션·엔티티 추출) 모델 호출 용도.
-        # vision/캡션도 ModelGateway 단일 경계를 거치게 하기 위한 정직한 purpose 표기(egress-0).
-        "okf_ingest",
-    ]
+    # PLAN_32A/40: model egress purpose is one shared typed contract.
+    purpose: ModelPurpose
     data_class: Literal["public", "internal", "confidential", "restricted"]
     pii_categories: tuple[str, ...]
     consent_refs: tuple[str, ...]
@@ -371,6 +423,8 @@ class ModelUsage(TypedDict):
     model_name: str
     latency_ms: int
     estimated_cost_krw: int
+    usage_provenance: Literal["measured", "estimated"]
+    usage_estimator_version: str
 
 
 def _empty_model_usage() -> ModelUsage:
@@ -380,6 +434,8 @@ def _empty_model_usage() -> ModelUsage:
         model_name="",
         latency_ms=0,
         estimated_cost_krw=0,
+        usage_provenance="measured",
+        usage_estimator_version="provider-reported",
     )
 
 
@@ -555,6 +611,11 @@ class RuntimeState:
     termination_reason: TerminationReason | None = None
     # 이 run이 속한 capability(F-D-2) — durable 행에서 적재. default로 기존 생성처 무파손.
     capability: str = ""
+    stop_requested_at: datetime | None = None
+    stop_reason: str | None = None
+    stop_requested_by: str | None = None
+    stop_requested_run_version: int | None = None
+    stop_consumed_at: datetime | None = None
 
 
 @dataclass(frozen=True)

@@ -7,6 +7,7 @@ HITL resume nonce는 graph_resumes UNIQUE로 정확히 한 번만 소비한다.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from typing import Any
@@ -16,6 +17,9 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from src.domain.interfaces.ports import (
+    HITL_APPROVAL_TIMEOUT_KEY,
+    MAX_HITL_APPROVAL_TIMEOUT_MS,
+    MIN_HITL_APPROVAL_TIMEOUT_MS,
     PolicySnapshot,
     RuntimeControlKnobs,
     RuntimeIdentity,
@@ -35,9 +39,14 @@ class ResumeAlreadyConsumed(Exception):
     """동일 approval_request_id/resume_nonce 재소비 시도 (멱등 위반)."""
 
 
-_SNAPSHOT_SCHEMA_VERSION = 1
+# Schema v2 is already the PLAN_39 executable-digest contract. Delegation
+# authority is therefore additive schema v3; v1/v2 are terminalization-only.
+_SNAPSHOT_SCHEMA_VERSION = 3
+_SHA256 = re.compile(r"[0-9a-f]{64}\Z")
+_SHA256_REF = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _REQUIRED_IDENTITY_VERSIONS = (
     "graph_version",
+    "executable_digest",
     "prompt_version",
     "agent_version",
     "tool_registry_version",
@@ -70,6 +79,9 @@ _REQUIRED_POLICY_TEXT_FIELDS = (
     "data_classification_policy_ref",
     "redaction_policy_ref",
     "trace_policy_ref",
+    "delegation_policy_ref",
+    "delegation_policy_hash",
+    "compiled_authorization_digest",
 )
 _POLICY_MAPPING_FIELDS = (
     "allowed_tools",
@@ -123,6 +135,15 @@ def _validate_snapshot_bundle(
     _validate_nonempty_text_fields(policy, _REQUIRED_POLICY_TEXT_FIELDS, "policy")
     if identity.auth_type not in {"on_behalf_of", "platform_service_account"}:
         raise ValueError("identity.auth_type is invalid")
+    if not isinstance(identity.authority_context, Mapping) or any(
+        not isinstance(key, str)
+        or not key
+        or isinstance(value, bool)
+        or not isinstance(value, (str, int))
+        or (isinstance(value, str) and not value)
+        for key, value in identity.authority_context.items()
+    ):
+        raise ValueError("identity.authority_context must contain typed non-empty values")
     if identity.tenant_id != tenant_id or policy.tenant_id != tenant_id:
         raise ValueError("identity/policy tenant_id must match the scoped graph_runs row")
     if identity.run_id != run_id:
@@ -153,8 +174,31 @@ def _validate_snapshot_bundle(
         raise ValueError("policy embedding route is not in the provider allowlist")
     for name in ("allowed_tools", "approval_thresholds", "trace_retention_policy"):
         _validate_string_mapping(name, getattr(policy, name))
+    raw_timeout = policy.approval_thresholds.get(HITL_APPROVAL_TIMEOUT_KEY)
+    try:
+        timeout_ms = int(raw_timeout or "")
+    except ValueError as exc:
+        raise ValueError("policy HITL approval timeout must be an integer") from exc
+    if (
+        str(timeout_ms) != raw_timeout
+        or not MIN_HITL_APPROVAL_TIMEOUT_MS <= timeout_ms <= MAX_HITL_APPROVAL_TIMEOUT_MS
+    ):
+        raise ValueError("policy HITL approval timeout is missing or out of bounds")
     for name in ("autonomy_limits", "budget_caps"):
         _validate_nonnegative_int_mapping(name, getattr(policy, name))
+    if (
+        type(policy.delegation_policy_version) is not int
+        or policy.delegation_policy_version < 1
+    ):
+        raise ValueError("policy.delegation_policy_version must be a positive integer")
+    if not _SHA256.fullmatch(policy.delegation_policy_hash):
+        raise ValueError("policy.delegation_policy_hash must be a lowercase sha256")
+    if not _SHA256_REF.fullmatch(policy.compiled_authorization_digest):
+        raise ValueError(
+            "policy.compiled_authorization_digest must be a prefixed lowercase sha256"
+        )
+    if type(policy.revocation_epoch) is not int or policy.revocation_epoch < 0:
+        raise ValueError("policy.revocation_epoch must be a non-negative integer")
 
 
 def _decode_identity(raw: Any) -> RuntimeIdentity:
@@ -208,6 +252,11 @@ def _to_state(row: dict[str, Any]) -> RuntimeState:
         control=RuntimeControlKnobs(),
         policy=policy,
         termination_reason=None,
+        stop_requested_at=row.get("stop_requested_at"),
+        stop_reason=row.get("stop_reason"),
+        stop_requested_by=row.get("stop_requested_by"),
+        stop_requested_run_version=row.get("stop_requested_run_version"),
+        stop_consumed_at=row.get("stop_consumed_at"),
         capability=row.get("capability") or "",  # NULL/미존재 → '' (F-D-2)
     )
 
@@ -289,7 +338,8 @@ class PostgresRunStateStore:
                 cur.execute(
                     "UPDATE graph_runs SET status = %s, run_version = run_version + 1, "
                     "termination_reason = COALESCE(%s, termination_reason), updated_at = now() "
-                    "WHERE run_id = %s AND run_version = %s AND status = %s RETURNING *",
+                    "WHERE run_id = %s AND run_version = %s AND status = %s "
+                    "AND stop_requested_at IS NULL RETURNING *",
                     (
                         target.value,
                         termination,

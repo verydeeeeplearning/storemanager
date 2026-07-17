@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
+import scripts.bootstrap_storeos_runtime as bootstrap
 from scripts.bootstrap_storeos_runtime import (
     RuntimeBaselineBootstrapError,
     parse_mcp_manifest_json,
@@ -10,6 +11,8 @@ from scripts.bootstrap_storeos_runtime import (
     parse_runtime_baseline_routes,
 )
 from src.infrastructure.mcp import schema_hash
+
+_DIGEST = "sha256:" + "a" * 64
 
 
 def _routes() -> str:
@@ -21,6 +24,31 @@ def _routes() -> str:
                 "artifact_ref": "mon03-v1",
             }
         ]
+    )
+
+
+def _manifest(*, digest: str = _DIGEST) -> str:
+    return json.dumps(
+        {
+            "schema_version": 2,
+            "deployment_id": "deploy-sha",
+            "artifacts": [
+                {
+                    "artifact_ref": "mon03-v1",
+                    "capability": "mon03",
+                    "graph_version": "graph-v1",
+                    "executable_digest": digest,
+                    "prompt_version": "prompt-v1",
+                    "agent_version": "agent-v1",
+                    "model_name": "z-ai/glm-5.2",
+                    "tool_registry_version": "tools-v1",
+                    "model_policy_version": "model-policy-v1",
+                    "policy_version": "policy-v1",
+                    "okf_commit_sha": "okf-v1",
+                    "ruleset_version": "rules-v1",
+                }
+            ],
+        }
     )
 
 
@@ -106,3 +134,25 @@ def test_mcp_manifest_is_strict_and_capability_scoped() -> None:
         )
     with pytest.raises(RuntimeBaselineBootstrapError, match="duplicate JSON key"):
         parse_mcp_manifest_json('{"version":"mcp-v1","version":"other","servers":[]}')
+
+
+def test_bootstrap_recomputes_image_digest_before_any_database_write(monkeypatch) -> None:
+    monkeypatch.setattr(
+        bootstrap,
+        "current_executable_digest",
+        lambda: "sha256:" + "b" * 64,
+    )
+    env = {
+        "APP_ENV": "prod",
+        "STOREOS_PRODUCTION_BOOTSTRAP": "1",
+        "STOREOS_MIGRATION_DSN": "postgresql://unused",
+        "SERVICE_VERSION": "deploy-sha",
+        "RUNTIME_ARTIFACT_MANIFEST_JSON": _manifest(),
+        "RUNTIME_BASELINE_ROUTES_JSON": _routes(),
+        "RUNTIME_REQUIRED_CAPABILITIES": "mon03",
+        "MCP_ENABLED": "false",
+        "SANDBOX_ENABLED": "false",
+    }
+
+    with pytest.raises(RuntimeBaselineBootstrapError, match="artifact manifest is invalid"):
+        bootstrap.run_bootstrap(env)

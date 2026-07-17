@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -13,9 +12,9 @@ from psycopg.types.json import Jsonb
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.infrastructure.api import auth
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
-IdentityResolver = Callable[[str], object]
 _JOB_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _CANCELLABLE = frozenset({"queued", "running"})
 _TERMINAL = frozenset(
@@ -154,7 +153,7 @@ class PostgresDeepAgentJobService:
 
 def create_deep_agent_job_router(
     *,
-    identity_resolver: IdentityResolver | None,
+    identity_resolver: auth.IdentityResolver | None,
     service: PostgresDeepAgentJobService | None,
 ) -> APIRouter:
     router = APIRouter(prefix="/v1/deep-agent-jobs")
@@ -162,26 +161,24 @@ def create_deep_agent_job_router(
     def identity(request: Request) -> ProductIdentity:
         if identity_resolver is None or service is None:
             raise HTTPException(status_code=503, detail="Deep Agent jobs are not configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="bearer token required")
         try:
-            value = identity_resolver(token)
+            return auth.resolve_product_identity(request, identity_resolver)
+        except auth.MissingBearerToken as exc:
+            raise HTTPException(status_code=401, detail="bearer token required") from exc
+        except auth.UnverifiedProductIdentity as exc:
+            raise HTTPException(status_code=401, detail="verified identity required") from exc
         except jwt.InvalidTokenError as exc:
             raise HTTPException(status_code=401, detail="invalid token") from exc
         except Exception as exc:
             raise HTTPException(
                 status_code=503, detail="identity verification unavailable"
             ) from exc
-        if not isinstance(value, ProductIdentity):
-            raise HTTPException(status_code=401, detail="verified identity required")
-        return value
 
     @router.get("/{job_id}")
     def get_job(job_id: UUID, request: Request) -> dict[str, object]:
         try:
-            return service.get(identity(request), str(job_id))  # type: ignore[union-attr]
+            caller = identity(request)
+            return service.get(caller, str(job_id))  # type: ignore[union-attr]
         except PermissionDenied as exc:
             raise HTTPException(status_code=403, detail="forbidden") from exc
         except KeyError as exc:
@@ -190,7 +187,8 @@ def create_deep_agent_job_router(
     @router.post("/{job_id}/cancel")
     def cancel_job(job_id: UUID, request: Request) -> dict[str, object]:
         try:
-            return service.cancel(identity(request), str(job_id))  # type: ignore[union-attr]
+            caller = identity(request)
+            return service.cancel(caller, str(job_id))  # type: ignore[union-attr]
         except PermissionDenied as exc:
             raise HTTPException(status_code=403, detail="forbidden") from exc
         except KeyError as exc:

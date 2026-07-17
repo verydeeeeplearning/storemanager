@@ -1,11 +1,19 @@
 """US-005 — OpenAI provider 인터페이스 + composition degrade. 네트워크 없음(client 주입)."""
 
 from dataclasses import dataclass
+from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
+from src.domain.services.model_token_estimator import estimate_input_tokens
 from src.infrastructure.composition import build_model_gateway
 from src.infrastructure.model.gateway import StaticModelGateway
-from src.infrastructure.model.openai_provider import _to_messages, make_openai_provider
+from src.infrastructure.model.openai_provider import (
+    _to_messages,
+    _usage_counter,
+    _usage_from_resp,
+    make_openai_provider,
+)
 
 
 @dataclass
@@ -42,6 +50,37 @@ class _FakeClient:
         self.chat = _FakeChat()
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        True,
+        -1,
+        -1.0,
+        1.9,
+        Decimal("1.9"),
+        float("nan"),
+        float("inf"),
+        Decimal("NaN"),
+        Decimal("Infinity"),
+        "1.9",
+    ],
+)
+def test_usage_counter_rejects_non_integral_or_non_finite_values(value: object):
+    usage = SimpleNamespace(prompt_tokens=value)
+
+    assert _usage_counter(usage, "prompt_tokens") is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(0, 0), (7, 7), (7.0, 7), (Decimal("7"), 7), ("7", 7), (" +7 ", 7)],
+)
+def test_usage_counter_preserves_integral_provider_values(value: object, expected: int):
+    usage = SimpleNamespace(prompt_tokens=value)
+
+    assert _usage_counter(usage, "prompt_tokens") == expected
+
+
 def test_to_messages_from_messages_list():
     given = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
     assert _to_messages({"messages": given}) == given
@@ -57,6 +96,12 @@ def test_provider_calls_injected_client_no_network():
     text, usage = provider({"prompt": "hi"})  # 이제 (text, ModelUsage) 반환(감사 F-A)
     assert text == "ok-response"
     assert usage["model_name"] == "gpt-4o-mini"
+    assert usage["usage_provenance"] == "estimated"
+    assert usage["usage_estimator_version"] == (
+        "input:utf8-json-bytes-v1,output:utf8-text-bytes-v1"
+    )
+    assert usage["input_tokens"] > 0
+    assert usage["output_tokens"] > 0
     assert client.chat.completions.calls[0]["model"] == "gpt-4o-mini"
 
 
@@ -79,6 +124,54 @@ def test_provider_forwards_sampling_options():
     assert call["top_p"] == 1.0
     assert call["seed"] == 123
     assert call["max_completion_tokens"] == 456
+
+
+def test_missing_usage_with_empty_response_keeps_estimated_provenance():
+    payload = {"prompt": "hello"}
+
+    usage = _usage_from_resp(
+        SimpleNamespace(), "gpt-4o-mini", 1, payload=payload, text=""
+    )
+
+    assert usage["input_tokens"] == estimate_input_tokens(payload)[1]
+    assert usage["output_tokens"] == 0
+    assert usage["estimated_cost_krw"] > 0
+    assert usage["usage_provenance"] == "estimated"
+    assert usage["usage_estimator_version"] == (
+        "input:utf8-json-bytes-v1,output:utf8-text-bytes-v1"
+    )
+
+
+def test_explicit_zero_usage_is_not_confused_with_missing_usage():
+    response = SimpleNamespace(
+        usage=SimpleNamespace(prompt_tokens=5, completion_tokens=0)
+    )
+
+    usage = _usage_from_resp(
+        response, "gpt-4o-mini", 1, payload={"prompt": "hello"}, text=""
+    )
+
+    assert usage["input_tokens"] == 5
+    assert usage["output_tokens"] == 0
+    assert usage["estimated_cost_krw"] > 0
+    assert usage["usage_provenance"] == "measured"
+    assert usage["usage_estimator_version"] == "provider-reported"
+
+
+def test_explicit_zero_input_cannot_underreport_non_empty_request():
+    payload = {"prompt": "hello"}
+    response = SimpleNamespace(
+        usage=SimpleNamespace(prompt_tokens=0, completion_tokens=0)
+    )
+
+    usage = _usage_from_resp(
+        response, "gpt-4o-mini", 1, payload=payload, text=""
+    )
+
+    assert usage["input_tokens"] == estimate_input_tokens(payload)[1]
+    assert usage["output_tokens"] == 0
+    assert usage["usage_provenance"] == "estimated"
+    assert usage["usage_estimator_version"] == "input:utf8-json-bytes-v1"
 
 
 def test_to_messages_rejects_empty_payload():

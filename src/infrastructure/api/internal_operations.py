@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
-from typing import Annotated, Any, NoReturn
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Annotated, Any, Literal, NoReturn
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
-import jwt
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection
 from psycopg.errors import UniqueViolation
@@ -24,8 +26,10 @@ from src.application.use_cases.phase2_growth import (
 from src.application.use_cases.phase2_operations import (
     build_franchise_roadmap,
     recommend_order,
+    recommend_order_with_policy,
 )
 from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.entities.phase2_growth import (
     DemandForecast,
     DemandSample,
@@ -34,22 +38,37 @@ from src.domain.entities.phase2_growth import (
 )
 from src.domain.entities.phase2_operations import (
     FranchiseRoadmap,
+    InventoryPolicy,
     InventoryPosition,
+    InventorySnapshotLine,
     LocationChecklistRule,
     OrderRecommendation,
     RoadmapStage,
 )
 from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
+from src.domain.services.manager_case_projection import FeatureCaseProjection
+from src.domain.value_objects.approval import canonical_payload_hash
+from src.domain.value_objects.manager import (
+    CaseLifecycle,
+    CaseOwnerKind,
+    CaseSeverity,
+    DataSourceMode,
+    EffectCapability,
+    NextActionKind,
+    UserAttention,
+)
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.persistence.manager_case_projector import PostgresFeatureCaseProjector
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.internal_operations")
 
 ConnFactory = Callable[[], Connection]
-IdentityResolver = Callable[[str], object]
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _ROADMAP_WRITE_ROLES = frozenset({"owner", "hq_admin"})
 _INQUIRY_CREATE_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff"})
+_STORE_TIMEZONE = ZoneInfo("Asia/Seoul")
 
 
 class InternalOperationsConflict(Exception):
@@ -111,6 +130,128 @@ class OrderRecommendationBody(BaseModel):
     idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
 
 
+class InventoryPolicyBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    store_id: UUID = Field(alias="storeId")
+    expected_version: int = Field(alias="expectedVersion", ge=0)
+    unit: str = Field(min_length=1, max_length=30)
+    target_cover_days: int = Field(alias="targetCoverDays", ge=0)
+    safety_stock_units: int = Field(alias="safetyStockUnits", ge=0)
+    lead_time_days: int = Field(alias="leadTimeDays", ge=0)
+    pack_size: int = Field(alias="packSize", gt=0)
+    min_order_qty: int = Field(alias="minOrderQty", ge=0)
+    supplier_id: str = Field(alias="supplierId", min_length=1, max_length=200)
+    freshness_max_hours: int = Field(default=24, alias="freshnessMaxHours", gt=0)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+
+class InventorySnapshotLineBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    sku: str = Field(min_length=1, max_length=200)
+    quantity: int = Field(ge=0)
+    unit: str = Field(min_length=1, max_length=30)
+    daily_usage_units: float = Field(alias="dailyUsageUnits", ge=0)
+    unit_cost_krw: int = Field(alias="unitCostKrw", ge=0)
+    confidence: float = Field(ge=0, le=1)
+
+
+class InventorySnapshotBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    store_id: UUID = Field(alias="storeId")
+    observed_at: datetime = Field(alias="observedAt")
+    source_mode: Literal["USER_INPUT", "CSV"] = Field(alias="sourceMode")
+    source_watermark: str = Field(alias="sourceWatermark", min_length=1, max_length=500)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+    lines: list[InventorySnapshotLineBody] = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def _validate_snapshot(self) -> InventorySnapshotBody:
+        if self.observed_at.tzinfo is None or self.observed_at.utcoffset() is None:
+            raise ValueError("observedAt must be timezone-aware")
+        skus = [line.sku for line in self.lines]
+        if len(skus) != len(set(skus)):
+            raise ValueError("snapshot sku must be unique")
+        return self
+
+
+class OrderProposalLineBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    sku: str = Field(min_length=1, max_length=200)
+    unit: str = Field(min_length=1, max_length=30)
+    quantity: int = Field(ge=0)
+    unit_cost_krw: int = Field(alias="unitCostKrw", ge=0)
+
+
+class OrderProposalVersionBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    expected_version: int = Field(alias="expectedVersion", gt=0)
+    item_lines: list[OrderProposalLineBody] = Field(alias="itemLines", min_length=1)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _unique_skus(self) -> OrderProposalVersionBody:
+        skus = [line.sku for line in self.item_lines]
+        if len(skus) != len(set(skus)):
+            raise ValueError("proposal version sku must be unique")
+        return self
+
+
+class OrderProposalExportBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    proposal_version: int = Field(alias="proposalVersion", gt=0)
+    format: Literal["csv", "text"]
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+
+class ManualOrderAttestationBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    proposal_version: int = Field(alias="proposalVersion", gt=0)
+    ordered_at: datetime = Field(alias="orderedAt")
+    reference: str = Field(min_length=1, max_length=500)
+    edited_lines: list[OrderProposalLineBody] = Field(default_factory=list, alias="editedLines")
+    expected_arrival: datetime | None = Field(default=None, alias="expectedArrival")
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _aware_times(self) -> ManualOrderAttestationBody:
+        for value in (self.ordered_at, self.expected_arrival):
+            if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+                raise ValueError("manual order times must be timezone-aware")
+        return self
+
+
+class ArrivalLineBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    sku: str = Field(min_length=1, max_length=200)
+    unit: str = Field(min_length=1, max_length=30)
+    quantity: int = Field(gt=0)
+
+
+class OrderArrivalEventBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    proposal_version: int = Field(alias="proposalVersion", gt=0)
+    arrived_at: datetime = Field(alias="arrivedAt")
+    event_type: Literal["received", "partial", "discrepancy"] = Field(alias="eventType")
+    received_lines: list[ArrivalLineBody] = Field(alias="receivedLines", min_length=1)
+    evidence_ref: str = Field(alias="evidenceRef", min_length=1, max_length=500)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _aware_arrival(self) -> OrderArrivalEventBody:
+        if self.arrived_at.tzinfo is None or self.arrived_at.utcoffset() is None:
+            raise ValueError("arrivedAt must be timezone-aware")
+        return self
+
+
 class RoadmapStageBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
@@ -133,9 +274,7 @@ class FranchiseRoadmapBody(BaseModel):
     source_brief_ref: str = Field(alias="sourceBriefRef", min_length=1, max_length=500)
     metrics: dict[str, float]
     stages: list[RoadmapStageBody] = Field(min_length=1)
-    checklist_rules: list[ChecklistRuleBody] = Field(
-        default_factory=list, alias="checklistRules"
-    )
+    checklist_rules: list[ChecklistRuleBody] = Field(default_factory=list, alias="checklistRules")
 
 
 class InquiryBody(BaseModel):
@@ -152,11 +291,78 @@ class _StoreAccess:
     tenant_wide: bool
 
 
+def _order_proposal_case_projection(
+    identity: ProductIdentity,
+    *,
+    store_id: str,
+    proposal_id: str,
+    version: dict[str, Any],
+    observed_at: datetime,
+    transition_ref: str | None = None,
+) -> FeatureCaseProjection:
+    owner_kind = {
+        "owner": CaseOwnerKind.OWNER,
+        "hq_admin": CaseOwnerKind.HQ_ADMIN,
+        "store_manager": CaseOwnerKind.STORE_MANAGER,
+    }.get(identity.role, CaseOwnerKind.STORE_MANAGER)
+    return FeatureCaseProjection(
+        tenant_id=identity.tenant_id,
+        store_id=store_id,
+        feature_id="F07",
+        primary_capability_id="exe02",
+        source_type="order_proposal",
+        source_ref=f"order-proposal:{proposal_id}",
+        goal_ref="goal:prepare-inventory-order",
+        title="재고 발주안 검토",
+        kind=ManagerCaseKind.TASK,
+        severity=(
+            CaseSeverity.ATTENTION if version.get("warnings") else CaseSeverity.INFO
+        ),
+        user_attention=UserAttention.DECISION,
+        owner_kind=owner_kind,
+        owner_ref=identity.actor_id,
+        observed_at=observed_at,
+        stale_after=observed_at + timedelta(days=7),
+        source_watermark=(
+            f"order-proposal-v{version['version']}:{version['payload_hash']}"
+            + (f":{transition_ref}" if transition_ref is not None else "")
+        ),
+        confidence=1.0,
+        confidence_basis="deterministic_inventory_policy_projection",
+        data_source_mode=DataSourceMode(str(version["data_source_mode"])),
+        effect_capability=EffectCapability.PROPOSAL_ONLY,
+        canonical_refs=(
+            f"order-proposal:{proposal_id}",
+            f"order-proposal-version:{proposal_id}:v{version['version']}",
+        ),
+        evidence_refs=(
+            str(version["inventory_watermark"]),
+            str(version["demand_watermark"]),
+        ),
+        next_check_at=observed_at + timedelta(days=1),
+        next_action_kind=NextActionKind.REVIEW,
+        next_action_label="발주안 검토",
+        contributing_capability_refs=(
+            f"int02:demand:{version['demand_watermark']}",
+        ),
+    )
+
+
 class PostgresInternalOperationsService:
     """Membership-locked PostgreSQL vertical slice for internal Phase 2 operations."""
 
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
         self._connect = conn_factory
+        self._clock = clock or (lambda: datetime.now(UTC))
+        self._case_projector = PostgresFeatureCaseProjector(conn_factory)
+
+    def _now(self) -> datetime:
+        return self._clock()
 
     @staticmethod
     def _require_role(identity: ProductIdentity, roles: frozenset[str]) -> None:
@@ -177,13 +383,7 @@ class PostgresInternalOperationsService:
             raise PermissionDenied("active tenant membership is required")
         tenant_wide = identity.role == "hq_admin"
         allowed = tuple(
-            sorted(
-                {
-                    str(row["store_id"])
-                    for row in rows
-                    if row["store_id"] is not None
-                }
-            )
+            sorted({str(row["store_id"]) for row in rows if row["store_id"] is not None})
         )
         if not tenant_wide and not allowed:
             raise PermissionDenied("active store membership is required")
@@ -204,6 +404,291 @@ class PostgresInternalOperationsService:
             )
             allowed = tuple(row["id"] for row in cur.fetchall())
         return _StoreAccess(allowed, tenant_wide)
+
+    @staticmethod
+    def _policy_from_row(row: dict[str, Any]) -> InventoryPolicy:
+        return InventoryPolicy(
+            tenant_id=str(row["tenant_id"]),
+            store_id=str(row["store_id"]),
+            item_id=row["sku"],
+            unit=row["unit"],
+            target_cover_days=row["target_cover_days"],
+            safety_stock_units=row["safety_stock_units"],
+            lead_time_days=row["lead_time_days"],
+            pack_size=row["pack_size"],
+            min_order_qty=row["min_order_qty"],
+            supplier_id=row["supplier_id"],
+            version=row["version"],
+            freshness_max_hours=row["freshness_max_hours"],
+        )
+
+    @classmethod
+    def _latest_policy(
+        cls, cur: Any, *, tenant_id: str, store_id: str, sku: str, lock: bool = False
+    ) -> InventoryPolicy | None:
+        if lock:
+            cur.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                (f"{tenant_id}:inventory-policy:{store_id}:{sku}",),
+            )
+        cur.execute(
+            "SELECT * FROM inventory_policies WHERE tenant_id=%s AND store_id=%s "
+            "AND sku=%s ORDER BY version DESC LIMIT 1",
+            (tenant_id, store_id, sku),
+        )
+        row = cur.fetchone()
+        return cls._policy_from_row(dict(row)) if row is not None else None
+
+    def create_inventory_policy(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        sku: str,
+        expected_version: int,
+        unit: str,
+        target_cover_days: int,
+        safety_stock_units: int,
+        lead_time_days: int,
+        pack_size: int,
+        min_order_qty: int,
+        supplier_id: str,
+        freshness_max_hours: int,
+        idempotency_key: str,
+    ) -> InventoryPolicy:
+        self._require_role(identity, _WRITE_ROLES)
+        if not sku.strip() or len(sku) > 200:
+            raise InvalidValue("inventory policy sku must be 1..200 characters")
+        scope = GucTenantScope(identity.tenant_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._store_access(cur, identity, store_id)
+                    current = self._latest_policy(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        store_id=store_id,
+                        sku=sku,
+                        lock=True,
+                    )
+                    current_version = current.version if current is not None else 0
+                    if current_version != expected_version:
+                        raise InternalOperationsConflict("inventory policy version conflict")
+                    policy = InventoryPolicy(
+                        tenant_id=identity.tenant_id,
+                        store_id=store_id,
+                        item_id=sku,
+                        unit=unit,
+                        target_cover_days=target_cover_days,
+                        safety_stock_units=safety_stock_units,
+                        lead_time_days=lead_time_days,
+                        pack_size=pack_size,
+                        min_order_qty=min_order_qty,
+                        supplier_id=supplier_id,
+                        version=current_version + 1,
+                        freshness_max_hours=freshness_max_hours,
+                    )
+                    cur.execute(
+                        "INSERT INTO inventory_policies("
+                        "id,tenant_id,store_id,sku,version,unit,target_cover_days,"
+                        "safety_stock_units,lead_time_days,pack_size,min_order_qty,"
+                        "supplier_id,freshness_max_hours,idempotency_key,created_by) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            str(uuid4()),
+                            identity.tenant_id,
+                            store_id,
+                            sku,
+                            policy.version,
+                            unit,
+                            target_cover_days,
+                            safety_stock_units,
+                            lead_time_days,
+                            pack_size,
+                            min_order_qty,
+                            supplier_id,
+                            freshness_max_hours,
+                            idempotency_key,
+                            identity.actor_id,
+                        ),
+                    )
+                    return policy
+        except UniqueViolation as exc:
+            raise InternalOperationsConflict("inventory policy already exists") from exc
+
+    def create_inventory_snapshot(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        observed_at: datetime,
+        source_mode: str,
+        source_watermark: str,
+        lines: tuple[InventorySnapshotLine, ...],
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        self._require_role(identity, _WRITE_ROLES)
+        skus = [line.item_id for line in lines]
+        if len(skus) != len(set(skus)):
+            raise InvalidValue("inventory snapshot sku must be unique")
+        if source_mode not in {"USER_INPUT", "CSV"}:
+            raise InvalidValue("inventory source mode must be USER_INPUT or CSV")
+        if any(line.tenant_id != identity.tenant_id for line in lines):
+            raise CrossTenantAccess("inventory snapshot tenant mismatch")
+        payload = [
+            {
+                "sku": line.item_id,
+                "quantity": line.quantity,
+                "unit": line.unit,
+                "daily_usage_units": line.daily_usage_units,
+                "unit_cost_krw": line.unit_cost_krw,
+                "confidence": line.confidence,
+            }
+            for line in lines
+        ]
+        snapshot_id = str(uuid4())
+        scope = GucTenantScope(identity.tenant_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._store_access(cur, identity, store_id)
+                    cur.execute(
+                        "INSERT INTO inventory_snapshots("
+                        "id,tenant_id,store_id,observed_at,source_mode,source_watermark,"
+                        "lines,idempotency_key,created_by) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            snapshot_id,
+                            identity.tenant_id,
+                            store_id,
+                            observed_at,
+                            source_mode,
+                            source_watermark,
+                            Jsonb(payload),
+                            idempotency_key,
+                            identity.actor_id,
+                        ),
+                    )
+        except UniqueViolation as exc:
+            raise InternalOperationsConflict("inventory snapshot already exists") from exc
+        return {
+            "snapshot_id": snapshot_id,
+            "observed_at": observed_at,
+            "source_mode": source_mode,
+            "source_watermark": source_watermark,
+            "line_count": len(lines),
+        }
+
+    def inventory_status(self, identity: ProductIdentity, *, store_id: str) -> dict[str, Any]:
+        self._require_role(identity, _READ_ROLES)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._store_access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT * FROM inventory_snapshots WHERE tenant_id=%s AND store_id=%s "
+                    "ORDER BY observed_at DESC,created_at DESC,id DESC LIMIT 1",
+                    (identity.tenant_id, store_id),
+                )
+                snapshot = cur.fetchone()
+                if snapshot is None:
+                    return {
+                        "store_id": store_id,
+                        "snapshot": None,
+                        "items": [],
+                        "delivery_evidence_level": "LOCAL_INTEGRATED",
+                        "data_source_mode": None,
+                        "effect_capability": "PROPOSAL_ONLY",
+                    }
+                raw_lines = snapshot["lines"]
+                policies = {
+                    raw["sku"]: self._policy_from_row(dict(raw))
+                    for raw in cur.execute(
+                        "SELECT DISTINCT ON (sku) * FROM inventory_policies "
+                        "WHERE tenant_id=%s AND store_id=%s ORDER BY sku,version DESC",
+                        (identity.tenant_id, store_id),
+                    ).fetchall()
+                }
+
+        observed_at = snapshot["observed_at"]
+        items: list[dict[str, Any]] = []
+        for raw in raw_lines:
+            line = InventorySnapshotLine(
+                tenant_id=identity.tenant_id,
+                item_id=raw["sku"],
+                quantity=raw["quantity"],
+                unit=raw["unit"],
+                daily_usage_units=raw["daily_usage_units"],
+                unit_cost_krw=raw["unit_cost_krw"],
+                confidence=raw["confidence"],
+            )
+            policy = policies.get(line.item_id)
+            if policy is None:
+                items.append(
+                    {
+                        "sku": line.item_id,
+                        "unit": line.unit,
+                        "quantity": line.quantity,
+                        "status": "blocked",
+                        "warnings": ["policy_missing", "unit_conversion_unavailable"],
+                    }
+                )
+                continue
+            try:
+                projection = recommend_order_with_policy(
+                    tenant_id=identity.tenant_id,
+                    inventory=line,
+                    policy=policy,
+                    as_of=observed_at.astimezone(_STORE_TIMEZONE).date(),
+                )
+            except InvalidValue:
+                items.append(
+                    {
+                        "sku": line.item_id,
+                        "unit": line.unit,
+                        "quantity": line.quantity,
+                        "status": "blocked",
+                        "warnings": ["unit_conversion_unavailable"],
+                    }
+                )
+                continue
+            stale = self._now() > observed_at + timedelta(hours=policy.freshness_max_hours)
+            items.append(
+                {
+                    "sku": projection.item_id,
+                    "unit": projection.unit,
+                    "quantity": line.quantity,
+                    "depletion_on": (
+                        projection.depletion_on.isoformat() if projection.depletion_on else None
+                    ),
+                    "reorder_on": (
+                        projection.reorder_on.isoformat() if projection.reorder_on else None
+                    ),
+                    "recommended_quantity": projection.recommended_quantity,
+                    "expected_cost_krw": projection.expected_cost_krw,
+                    "formula_inputs": projection.formula_inputs,
+                    "rounding_reason": projection.rounding_reason,
+                    "policy_version": projection.policy_version,
+                    "supplier_id": projection.supplier_id,
+                    "status": "blocked" if stale else "proposal_ready",
+                    "warnings": ["inventory_stale"] if stale else [],
+                }
+            )
+        return {
+            "store_id": store_id,
+            "snapshot": {
+                "id": str(snapshot["id"]),
+                "observed_at": observed_at,
+                "source_mode": snapshot["source_mode"],
+                "source_watermark": snapshot["source_watermark"],
+            },
+            "items": items,
+            "delivery_evidence_level": "LOCAL_INTEGRATED",
+            "data_source_mode": snapshot["source_mode"],
+            "effect_capability": "PROPOSAL_ONLY",
+        }
 
     def save_store_metrics(
         self,
@@ -351,7 +836,7 @@ class PostgresInternalOperationsService:
         inventory: InventoryPosition,
         as_of: date,
         idempotency_key: str,
-    ) -> OrderRecommendation:
+    ) -> tuple[str, OrderRecommendation, dict[str, Any]]:
         self._require_role(identity, _WRITE_ROLES)
         scope = GucTenantScope(identity.tenant_id)
         try:
@@ -359,9 +844,53 @@ class PostgresInternalOperationsService:
                 scope.apply(conn)
                 with conn.cursor(row_factory=dict_row) as cur:
                     self._store_access(cur, identity, store_id)
-                    recommendation = recommend_order(
-                        tenant_id=identity.tenant_id, inventory=inventory, as_of=as_of
+                    policy = self._latest_policy(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        store_id=store_id,
+                        sku=inventory.item_id,
                     )
+                    if policy is None:
+                        recommendation = recommend_order(
+                            tenant_id=identity.tenant_id,
+                            inventory=inventory,
+                            as_of=as_of,
+                        )
+                        supplier_id = "manual"
+                        unit = "ea"
+                        policy_versions: dict[str, int] = {}
+                        warnings = ["policy_missing", "unit_conversion_unavailable"]
+                        formula_inputs: dict[str, int] = {}
+                        rounding_reason = "legacy_unpacked_recommendation"
+                    else:
+                        projection = recommend_order_with_policy(
+                            tenant_id=identity.tenant_id,
+                            inventory=InventorySnapshotLine(
+                                tenant_id=identity.tenant_id,
+                                item_id=inventory.item_id,
+                                quantity=inventory.on_hand_units,
+                                unit=policy.unit,
+                                daily_usage_units=inventory.daily_usage_units,
+                                unit_cost_krw=inventory.unit_cost_krw,
+                                confidence=1,
+                            ),
+                            policy=policy,
+                            as_of=as_of,
+                        )
+                        recommendation = OrderRecommendation(
+                            tenant_id=identity.tenant_id,
+                            item_id=inventory.item_id,
+                            depletion_on=projection.depletion_on,
+                            reorder_on=projection.reorder_on,
+                            quantity=projection.recommended_quantity,
+                            unit_cost_krw=inventory.unit_cost_krw,
+                        )
+                        supplier_id = policy.supplier_id
+                        unit = policy.unit
+                        policy_versions = {inventory.item_id: policy.version}
+                        warnings = []
+                        formula_inputs = projection.formula_inputs
+                        rounding_reason = projection.rounding_reason
                     proposal = _recommendation_item(recommendation)
                     proposal.update(
                         {
@@ -371,6 +900,14 @@ class PostgresInternalOperationsService:
                             "proposal_only": True,
                             "external_effect": False,
                             "execution_performed": False,
+                            "actual_order_contract": "A2",
+                            "effect_capability": "PROPOSAL_ONLY",
+                            "supplier_id": supplier_id,
+                            "unit": unit,
+                            "policy_versions": policy_versions,
+                            "warnings": warnings,
+                            "formula_inputs": formula_inputs,
+                            "rounding_reason": rounding_reason,
                         }
                     )
                     cur.execute(
@@ -390,13 +927,14 @@ class PostgresInternalOperationsService:
                             inventory.unit_cost_krw,
                         ),
                     )
+                    proposal_id = str(uuid4())
                     cur.execute(
                         "INSERT INTO orders("
                         "id, tenant_id, store_id, item, qty, recommended_at, status, "
                         "amount_krw, idempotency_key, proposal) "
                         "VALUES (%s,%s,%s,%s,%s,%s,'recommended',%s,%s,%s)",
                         (
-                            str(uuid4()),
+                            proposal_id,
                             identity.tenant_id,
                             store_id,
                             inventory.item_id,
@@ -407,11 +945,83 @@ class PostgresInternalOperationsService:
                             Jsonb(proposal),
                         ),
                     )
-                    return recommendation
+                    item_lines = [
+                        {
+                            "sku": inventory.item_id,
+                            "unit": unit,
+                            "quantity": recommendation.quantity,
+                            "unit_cost_krw": recommendation.unit_cost_krw,
+                            "total_krw": recommendation.total_amount_krw,
+                            "formula_inputs": formula_inputs,
+                            "rounding_reason": rounding_reason,
+                        }
+                    ]
+                    version_payload = {
+                        "proposal_id": proposal_id,
+                        "version": 1,
+                        "supplier_id": supplier_id,
+                        "item_lines": item_lines,
+                        "expected_cost_krw": recommendation.total_amount_krw,
+                        "policy_versions": policy_versions,
+                        "inventory_watermark": f"input:{idempotency_key}",
+                        "demand_watermark": (
+                            f"user:{as_of.isoformat()}:{inventory.daily_usage_units}"
+                        ),
+                        "warnings": warnings,
+                        "delivery_evidence_level": "LOCAL_INTEGRATED",
+                        "data_source_mode": "USER_INPUT",
+                        "effect_capability": "PROPOSAL_ONLY",
+                        "actual_order_contract": "A2",
+                    }
+                    payload_hash = canonical_payload_hash(version_payload)
+                    cur.execute(
+                        "INSERT INTO order_proposal_versions("
+                        "id,tenant_id,store_id,proposal_id,version,supplier_id,item_lines,"
+                        "expected_cost_krw,policy_versions,inventory_watermark,demand_watermark,"
+                        "warnings,data_source_mode,payload_hash,idempotency_key,created_by) "
+                        "VALUES (%s,%s,%s,%s,1,%s,%s,%s,%s,%s,%s,%s,'USER_INPUT',%s,%s,%s)",
+                        (
+                            str(uuid4()),
+                            identity.tenant_id,
+                            store_id,
+                            proposal_id,
+                            supplier_id,
+                            Jsonb(item_lines),
+                            recommendation.total_amount_krw,
+                            Jsonb(policy_versions),
+                            version_payload["inventory_watermark"],
+                            version_payload["demand_watermark"],
+                            warnings,
+                            payload_hash,
+                            f"proposal-version:{idempotency_key}",
+                            identity.actor_id,
+                        ),
+                    )
+                    result = (
+                        proposal_id,
+                        recommendation,
+                        {
+                            **version_payload,
+                            "payload_hash": payload_hash,
+                        },
+                    )
         except UniqueViolation as exc:
             raise InternalOperationsConflict(
                 "order recommendation idempotency key already exists"
             ) from exc
+        self._case_projector.project(
+            _order_proposal_case_projection(
+                identity,
+                store_id=store_id,
+                proposal_id=proposal_id,
+                version=result[2],
+                observed_at=datetime.now(UTC),
+            ),
+            scope,
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+        )
+        return result
 
     def list_order_recommendations(
         self, identity: ProductIdentity, *, store_id: str
@@ -423,11 +1033,472 @@ class PostgresInternalOperationsService:
             with conn.cursor(row_factory=dict_row) as cur:
                 self._store_access(cur, identity, store_id)
                 cur.execute(
-                    "SELECT * FROM orders WHERE tenant_id=%s AND store_id=%s "
-                    "AND status='recommended' ORDER BY recommended_at DESC, id DESC LIMIT 100",
+                    "SELECT o.*,v.version AS proposal_version,v.payload_hash,"
+                    "v.delivery_evidence_level,v.data_source_mode,v.effect_capability,"
+                    "v.actual_order_contract FROM orders o "
+                    "LEFT JOIN LATERAL (SELECT * FROM order_proposal_versions pv "
+                    "WHERE pv.tenant_id=o.tenant_id AND pv.store_id=o.store_id "
+                    "AND pv.proposal_id=o.id ORDER BY pv.version DESC LIMIT 1) v ON true "
+                    "WHERE o.tenant_id=%s AND o.store_id=%s AND o.status='recommended' "
+                    "ORDER BY o.recommended_at DESC,o.id DESC LIMIT 100",
                     (identity.tenant_id, store_id),
                 )
                 return [dict(row) for row in cur.fetchall()]
+
+    def _proposal_store(self, cur: Any, identity: ProductIdentity, proposal_id: str) -> str:
+        cur.execute(
+            "SELECT store_id::text FROM orders WHERE tenant_id=%s AND id=%s FOR SHARE",
+            (identity.tenant_id, proposal_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise PermissionDenied("order proposal is outside tenant scope")
+        store_id = row["store_id"]
+        self._store_access(cur, identity, store_id)
+        return store_id
+
+    @staticmethod
+    def _proposal_version(
+        cur: Any, *, tenant_id: str, proposal_id: str, version: int, lock: bool = False
+    ) -> dict[str, Any]:
+        if lock:
+            cur.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                (f"{tenant_id}:order-proposal:{proposal_id}",),
+            )
+        cur.execute(
+            "SELECT * FROM order_proposal_versions WHERE tenant_id=%s "
+            "AND proposal_id=%s AND version=%s",
+            (tenant_id, proposal_id, version),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise InvalidValue("unknown order proposal version")
+        return dict(row)
+
+    def create_order_proposal_version(
+        self,
+        identity: ProductIdentity,
+        *,
+        proposal_id: str,
+        expected_version: int,
+        item_lines: tuple[dict[str, Any], ...],
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        self._require_role(identity, _WRITE_ROLES)
+        skus = [line["sku"] for line in item_lines]
+        if len(skus) != len(set(skus)):
+            raise InvalidValue("order proposal version sku must be unique")
+        scope = GucTenantScope(identity.tenant_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    store_id = self._proposal_store(cur, identity, proposal_id)
+                    cur.execute(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                        (f"{identity.tenant_id}:order-proposal:{proposal_id}",),
+                    )
+                    cur.execute(
+                        "SELECT * FROM order_proposal_versions WHERE tenant_id=%s "
+                        "AND proposal_id=%s ORDER BY version DESC LIMIT 1",
+                        (identity.tenant_id, proposal_id),
+                    )
+                    previous_row = cur.fetchone()
+                    if previous_row is None or previous_row["version"] != expected_version:
+                        raise InternalOperationsConflict("order proposal version conflict")
+                    previous = dict(previous_row)
+                    policy_versions: dict[str, int] = {}
+                    supplier_ids: set[str] = set()
+                    normalized_lines: list[dict[str, Any]] = []
+                    for line in item_lines:
+                        policy = self._latest_policy(
+                            cur,
+                            tenant_id=identity.tenant_id,
+                            store_id=store_id,
+                            sku=line["sku"],
+                        )
+                        if policy is None or policy.unit != line["unit"]:
+                            raise InvalidValue(
+                                "server-owned unit policy missing or unit conversion unavailable"
+                            )
+                        policy_versions[line["sku"]] = policy.version
+                        supplier_ids.add(policy.supplier_id)
+                        normalized_lines.append(
+                            {
+                                **line,
+                                "total_krw": line["quantity"] * line["unit_cost_krw"],
+                            }
+                        )
+                    if supplier_ids != {previous["supplier_id"]}:
+                        raise InvalidValue("one proposal version must keep one supplier bundle")
+                    next_version = expected_version + 1
+                    expected_cost = sum(line["total_krw"] for line in normalized_lines)
+                    version_payload = {
+                        "proposal_id": proposal_id,
+                        "version": next_version,
+                        "supplier_id": previous["supplier_id"],
+                        "item_lines": normalized_lines,
+                        "expected_cost_krw": expected_cost,
+                        "policy_versions": policy_versions,
+                        "inventory_watermark": previous["inventory_watermark"],
+                        "demand_watermark": previous["demand_watermark"],
+                        "warnings": previous["warnings"],
+                        "delivery_evidence_level": "LOCAL_INTEGRATED",
+                        "data_source_mode": previous["data_source_mode"],
+                        "effect_capability": "PROPOSAL_ONLY",
+                        "actual_order_contract": "A2",
+                    }
+                    payload_hash = canonical_payload_hash(version_payload)
+                    version_id = str(uuid4())
+                    cur.execute(
+                        "INSERT INTO order_proposal_versions("
+                        "id,tenant_id,store_id,proposal_id,version,supplier_id,item_lines,"
+                        "expected_cost_krw,policy_versions,inventory_watermark,demand_watermark,"
+                        "warnings,data_source_mode,payload_hash,idempotency_key,created_by) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            version_id,
+                            identity.tenant_id,
+                            store_id,
+                            proposal_id,
+                            next_version,
+                            previous["supplier_id"],
+                            Jsonb(normalized_lines),
+                            expected_cost,
+                            Jsonb(policy_versions),
+                            previous["inventory_watermark"],
+                            previous["demand_watermark"],
+                            previous["warnings"],
+                            previous["data_source_mode"],
+                            payload_hash,
+                            idempotency_key,
+                            identity.actor_id,
+                        ),
+                    )
+                    result = {
+                        "id": version_id,
+                        **version_payload,
+                        "payload_hash": payload_hash,
+                    }
+        except UniqueViolation as exc:
+            raise InternalOperationsConflict("order proposal version already exists") from exc
+        occurred_at = datetime.now(UTC)
+        self._case_projector.transition(
+            _order_proposal_case_projection(
+                identity,
+                store_id=store_id,
+                proposal_id=proposal_id,
+                version=result,
+                observed_at=occurred_at,
+            ),
+            scope,
+            target=CaseLifecycle.ASSESSING,
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+            occurred_at=occurred_at,
+        )
+        return result
+
+    def export_order_proposal(
+        self,
+        identity: ProductIdentity,
+        *,
+        proposal_id: str,
+        proposal_version: int,
+        format: str,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        self._require_role(identity, _WRITE_ROLES)
+        scope = GucTenantScope(identity.tenant_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    store_id = self._proposal_store(cur, identity, proposal_id)
+                    version = self._proposal_version(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        proposal_id=proposal_id,
+                        version=proposal_version,
+                    )
+                    content = _order_export_content(version["item_lines"], format)
+                    artifact_hash = canonical_payload_hash({"format": format, "content": content})
+                    export_id = str(uuid4())
+                    cur.execute(
+                        "INSERT INTO order_proposal_exports("
+                        "id,tenant_id,store_id,proposal_id,proposal_version,format,"
+                        "artifact_content,artifact_hash,idempotency_key,created_by) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            export_id,
+                            identity.tenant_id,
+                            store_id,
+                            proposal_id,
+                            proposal_version,
+                            format,
+                            content,
+                            artifact_hash,
+                            idempotency_key,
+                            identity.actor_id,
+                        ),
+                    )
+                    result = {
+                        "export_id": export_id,
+                        "proposal_version": proposal_version,
+                        "format": format,
+                        "content": content,
+                        "artifact_hash": artifact_hash,
+                        "external_order_performed": False,
+                        "effect_capability": "PROPOSAL_ONLY",
+                    }
+        except UniqueViolation as exc:
+            raise InternalOperationsConflict("order proposal export already exists") from exc
+        export_ref = f"state:order_proposal_exports:{result['export_id']}"
+        occurred_at = datetime.now(UTC)
+        self._case_projector.transition(
+            _order_proposal_case_projection(
+                identity,
+                store_id=store_id,
+                proposal_id=proposal_id,
+                version=version,
+                observed_at=version["created_at"],
+                transition_ref=export_ref,
+            ),
+            scope,
+            target=CaseLifecycle.EXECUTING,
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+            occurred_at=occurred_at,
+            evidence_refs=(export_ref,),
+        )
+        return result
+
+    def attest_manual_order(
+        self,
+        identity: ProductIdentity,
+        *,
+        proposal_id: str,
+        proposal_version: int,
+        ordered_at: datetime,
+        reference: str,
+        edited_lines: tuple[dict[str, Any], ...],
+        expected_arrival: datetime | None,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        self._require_role(identity, _WRITE_ROLES)
+        scope = GucTenantScope(identity.tenant_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    store_id = self._proposal_store(cur, identity, proposal_id)
+                    version = self._proposal_version(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        proposal_id=proposal_id,
+                        version=proposal_version,
+                    )
+                    allowed_units = {line["sku"]: line["unit"] for line in version["item_lines"]}
+                    if any(allowed_units.get(line["sku"]) != line["unit"] for line in edited_lines):
+                        raise InvalidValue(
+                            "manual order line unit must match the immutable proposal version"
+                        )
+                    attestation_id = str(uuid4())
+                    cur.execute(
+                        "INSERT INTO manual_order_attestations("
+                        "id,tenant_id,store_id,proposal_id,proposal_version,ordered_at,"
+                        "reference,edited_lines,expected_arrival,idempotency_key,created_by) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            attestation_id,
+                            identity.tenant_id,
+                            store_id,
+                            proposal_id,
+                            proposal_version,
+                            ordered_at,
+                            reference,
+                            Jsonb(list(edited_lines)),
+                            expected_arrival,
+                            idempotency_key,
+                            identity.actor_id,
+                        ),
+                    )
+                    result = {
+                        "attestation_id": attestation_id,
+                        "proposal_version": proposal_version,
+                        "ordered_at": ordered_at,
+                        "reference": reference,
+                        "expected_arrival": expected_arrival,
+                        "manual": True,
+                        "provider_receipt": False,
+                        "status_basis": "manual_attestation",
+                        "execution_status": "manual_tracking",
+                    }
+        except UniqueViolation as exc:
+            raise InternalOperationsConflict("manual order attestation already exists") from exc
+        attestation_ref = (
+            f"state:manual_order_attestations:{result['attestation_id']}"
+        )
+        self._case_projector.transition(
+            _order_proposal_case_projection(
+                identity,
+                store_id=store_id,
+                proposal_id=proposal_id,
+                version=version,
+                observed_at=version["created_at"],
+                transition_ref=attestation_ref,
+            ),
+            scope,
+            target=CaseLifecycle.EXECUTING,
+            actor_type="product_user",
+            actor_ref=identity.actor_id,
+            occurred_at=ordered_at,
+            evidence_refs=(attestation_ref,),
+        )
+        return result
+
+    def record_order_arrival(
+        self,
+        identity: ProductIdentity,
+        *,
+        proposal_id: str,
+        proposal_version: int,
+        arrived_at: datetime,
+        event_type: str,
+        received_lines: tuple[dict[str, Any], ...],
+        evidence_ref: str,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        self._require_role(identity, _WRITE_ROLES)
+        scope = GucTenantScope(identity.tenant_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    store_id = self._proposal_store(cur, identity, proposal_id)
+                    version = self._proposal_version(
+                        cur,
+                        tenant_id=identity.tenant_id,
+                        proposal_id=proposal_id,
+                        version=proposal_version,
+                    )
+                    allowed_units = {line["sku"]: line["unit"] for line in version["item_lines"]}
+                    if any(
+                        allowed_units.get(line["sku"]) != line["unit"] for line in received_lines
+                    ):
+                        raise InvalidValue(
+                            "arrival line unit must match the immutable proposal version"
+                        )
+                    event_id = str(uuid4())
+                    cur.execute(
+                        "INSERT INTO order_arrival_events("
+                        "id,tenant_id,store_id,proposal_id,proposal_version,event_type,"
+                        "arrived_at,received_lines,evidence_ref,idempotency_key,created_by) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            event_id,
+                            identity.tenant_id,
+                            store_id,
+                            proposal_id,
+                            proposal_version,
+                            event_type,
+                            arrived_at,
+                            Jsonb(list(received_lines)),
+                            evidence_ref,
+                            idempotency_key,
+                            identity.actor_id,
+                        ),
+                    )
+                    result = {
+                        "event_id": event_id,
+                        "proposal_version": proposal_version,
+                        "event_type": event_type,
+                        "arrived_at": arrived_at,
+                        "source_mode": "MANUAL_ATTESTATION",
+                        "provider_receipt": False,
+                        "effect_capability": "PROPOSAL_ONLY",
+                    }
+        except UniqueViolation as exc:
+            raise InternalOperationsConflict("order arrival event already exists") from exc
+        event_ref = f"state:order_arrival_events:{result['event_id']}"
+        projection = _order_proposal_case_projection(
+            identity,
+            store_id=store_id,
+            proposal_id=proposal_id,
+            version=version,
+            observed_at=version["created_at"],
+            transition_ref=event_ref,
+        )
+        if event_type == "received":
+            self._case_projector.transition(
+                projection,
+                scope,
+                target=CaseLifecycle.RESOLVED,
+                actor_type="product_user",
+                actor_ref=identity.actor_id,
+                occurred_at=arrived_at,
+                evidence_refs=(event_ref, evidence_ref),
+                completion_attestation_ref=event_ref,
+            )
+        else:
+            self._case_projector.transition(
+                projection,
+                scope,
+                target=CaseLifecycle.NEEDS_TAKEOVER,
+                actor_type="product_user",
+                actor_ref=identity.actor_id,
+                occurred_at=arrived_at,
+                evidence_refs=(event_ref, evidence_ref),
+                reopen_signal="order_arrival_exception",
+            )
+        return result
+
+    def get_order_proposal(self, identity: ProductIdentity, *, proposal_id: str) -> dict[str, Any]:
+        self._require_role(identity, _READ_ROLES)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._proposal_store(cur, identity, proposal_id)
+                collections: dict[str, list[dict[str, Any]]] = {}
+                for key, table in (
+                    ("versions", "order_proposal_versions"),
+                    ("exports", "order_proposal_exports"),
+                    ("manual_order_attestations", "manual_order_attestations"),
+                    ("arrival_events", "order_arrival_events"),
+                ):
+                    cur.execute(
+                        f"SELECT * FROM {table} WHERE tenant_id=%s AND proposal_id=%s "
+                        "ORDER BY created_at,id",
+                        (identity.tenant_id, proposal_id),
+                    )
+                    collections[key] = [dict(row) for row in cur.fetchall()]
+        has_versions = bool(collections["versions"])
+        has_attestation = bool(collections["manual_order_attestations"])
+        return {
+            "proposal_id": proposal_id,
+            **collections,
+            "delivery_evidence_level": "LOCAL_INTEGRATED",
+            "data_source_mode": (
+                "MANUAL_ATTESTATION"
+                if has_attestation
+                else (collections["versions"][-1]["data_source_mode"] if has_versions else None)
+            ),
+            "effect_capability": "PROPOSAL_ONLY",
+            "execution_status": (
+                "manual_tracking"
+                if has_attestation
+                else ("proposal_ready" if has_versions else "legacy_unversioned")
+            ),
+            "status_basis": (
+                "manual_attestation"
+                if has_attestation
+                else ("proposal_only" if has_versions else "legacy_unversioned")
+            ),
+            "provider_receipt": False,
+            "external_order_performed": False,
+        }
 
     def create_franchise_roadmap(
         self,
@@ -543,9 +1614,7 @@ class PostgresInternalOperationsService:
                 assert row is not None
                 return dict(row)
 
-    def list_inquiries(
-        self, identity: ProductIdentity, *, store_id: str
-    ) -> list[dict[str, Any]]:
+    def list_inquiries(self, identity: ProductIdentity, *, store_id: str) -> list[dict[str, Any]]:
         self._require_role(identity, _INQUIRY_CREATE_ROLES)
         scope = GucTenantScope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
@@ -628,6 +1697,44 @@ def _recommendation_item(recommendation: OrderRecommendation) -> dict[str, Any]:
     }
 
 
+def _policy_item(policy: InventoryPolicy) -> dict[str, Any]:
+    return {
+        "store_id": policy.store_id,
+        "sku": policy.item_id,
+        "version": policy.version,
+        "unit": policy.unit,
+        "target_cover_days": policy.target_cover_days,
+        "safety_stock_units": policy.safety_stock_units,
+        "lead_time_days": policy.lead_time_days,
+        "pack_size": policy.pack_size,
+        "min_order_qty": policy.min_order_qty,
+        "supplier_id": policy.supplier_id,
+        "freshness_max_hours": policy.freshness_max_hours,
+        "effect_capability": "PROPOSAL_ONLY",
+    }
+
+
+def _order_export_content(item_lines: list[dict[str, Any]], format: str) -> str:
+    if format == "text":
+        return "\n".join(f"{line['sku']} {line['quantity']} {line['unit']}" for line in item_lines)
+    if format != "csv":
+        raise InvalidValue("unsupported order proposal export format")
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("sku", "unit", "quantity", "unit_cost_krw", "total_krw"))
+    for line in item_lines:
+        writer.writerow(
+            (
+                line["sku"],
+                line["unit"],
+                line["quantity"],
+                line["unit_cost_krw"],
+                line["total_krw"],
+            )
+        )
+    return output.getvalue()
+
+
 def _roadmap_item(roadmap: FranchiseRoadmap) -> dict[str, Any]:
     return {
         "source_brief_ref": roadmap.source_brief_ref,
@@ -660,22 +1767,12 @@ def create_internal_operations_router(
     def _identity(request: Request) -> ProductIdentity:
         if identity_resolver is None:
             raise HTTPException(status_code=503, detail="identity_not_configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="unauthorized")
-        try:
-            identity = identity_resolver(token)
-        except jwt.InvalidTokenError as exc:
-            raise HTTPException(status_code=401, detail="unauthorized") from exc
-        except Exception as exc:
-            _log.exception("internal operations identity verification unavailable")
-            raise HTTPException(
-                status_code=503, detail="identity_verification_unavailable"
-            ) from exc
-        if not isinstance(identity, ProductIdentity):
-            raise HTTPException(status_code=401, detail="unauthorized")
-        return identity
+        return resolve_http_product_identity(
+            request,
+            identity_resolver,
+            _log,
+            "internal operations identity verification unavailable",
+        )
 
     def _configured() -> PostgresInternalOperationsService:
         if service is None:
@@ -766,20 +1863,78 @@ def create_internal_operations_router(
         request: Request, store_id: Annotated[UUID, Query(alias="storeId")]
     ) -> dict[str, Any]:
         try:
-            items = _configured().list_demand_forecasts(
-                _identity(request), store_id=str(store_id)
-            )
+            items = _configured().list_demand_forecasts(_identity(request), store_id=str(store_id))
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "items": items}
 
-    @router.post("/v1/ops/order-recommendations", status_code=201)
-    def order_recommendation(
-        body: OrderRecommendationBody, request: Request
-    ) -> dict[str, Any]:
+    @router.put("/v1/inventory/policies/{sku}")
+    def inventory_policy(sku: str, body: InventoryPolicyBody, request: Request) -> dict[str, Any]:
+        try:
+            policy = _configured().create_inventory_policy(
+                _identity(request),
+                store_id=str(body.store_id),
+                sku=sku,
+                expected_version=body.expected_version,
+                unit=body.unit,
+                target_cover_days=body.target_cover_days,
+                safety_stock_units=body.safety_stock_units,
+                lead_time_days=body.lead_time_days,
+                pack_size=body.pack_size,
+                min_order_qty=body.min_order_qty,
+                supplier_id=body.supplier_id,
+                freshness_max_hours=body.freshness_max_hours,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": _policy_item(policy)}
+
+    @router.post("/v1/inventory/snapshots", status_code=201)
+    def inventory_snapshot(body: InventorySnapshotBody, request: Request) -> dict[str, Any]:
         try:
             identity = _identity(request)
-            recommendation = _configured().create_order_recommendation(
+            item = _configured().create_inventory_snapshot(
+                identity,
+                store_id=str(body.store_id),
+                observed_at=body.observed_at,
+                source_mode=body.source_mode,
+                source_watermark=body.source_watermark,
+                lines=tuple(
+                    InventorySnapshotLine(
+                        tenant_id=identity.tenant_id,
+                        item_id=line.sku,
+                        quantity=line.quantity,
+                        unit=line.unit,
+                        daily_usage_units=line.daily_usage_units,
+                        unit_cost_krw=line.unit_cost_krw,
+                        confidence=line.confidence,
+                    )
+                    for line in body.lines
+                ),
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {
+            "status": "created",
+            "item": item,
+            "effect_capability": "PROPOSAL_ONLY",
+        }
+
+    @router.get("/v1/inventory/status")
+    def inventory_status(request: Request, store_id: Annotated[UUID, Query()]) -> dict[str, Any]:
+        try:
+            item = _configured().inventory_status(_identity(request), store_id=str(store_id))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", **item}
+
+    @router.post("/v1/ops/order-recommendations", status_code=201)
+    def order_recommendation(body: OrderRecommendationBody, request: Request) -> dict[str, Any]:
+        try:
+            identity = _identity(request)
+            proposal_id, recommendation, version = _configured().create_order_recommendation(
                 identity,
                 store_id=str(body.store_id),
                 name=body.name,
@@ -804,6 +1959,13 @@ def create_internal_operations_router(
                 "proposal_only": True,
                 "external_effect": False,
                 "execution_performed": False,
+                "proposal_id": proposal_id,
+                "proposal_version": version["version"],
+                "payload_hash": version["payload_hash"],
+                "delivery_evidence_level": "LOCAL_INTEGRATED",
+                "data_source_mode": "USER_INPUT",
+                "effect_capability": "PROPOSAL_ONLY",
+                "actual_order_contract": "A2",
             }
         )
         return {"status": "created", "item": item}
@@ -820,6 +1982,112 @@ def create_internal_operations_router(
             _translate(exc)
         return {"status": "ok", "items": items}
 
+    @router.get("/v1/order-proposals/{proposal_id}")
+    def order_proposal_detail(proposal_id: UUID, request: Request) -> dict[str, Any]:
+        try:
+            item = _configured().get_order_proposal(
+                _identity(request), proposal_id=str(proposal_id)
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "item": item}
+
+    @router.post("/v1/order-proposals/{proposal_id}/versions", status_code=201)
+    def order_proposal_version(
+        proposal_id: UUID, body: OrderProposalVersionBody, request: Request
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().create_order_proposal_version(
+                _identity(request),
+                proposal_id=str(proposal_id),
+                expected_version=body.expected_version,
+                item_lines=tuple(
+                    {
+                        "sku": line.sku,
+                        "unit": line.unit,
+                        "quantity": line.quantity,
+                        "unit_cost_krw": line.unit_cost_krw,
+                    }
+                    for line in body.item_lines
+                ),
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": item}
+
+    @router.post("/v1/order-proposals/{proposal_id}/export", status_code=201)
+    def order_proposal_export(
+        proposal_id: UUID, body: OrderProposalExportBody, request: Request
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().export_order_proposal(
+                _identity(request),
+                proposal_id=str(proposal_id),
+                proposal_version=body.proposal_version,
+                format=body.format,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": item}
+
+    @router.post(
+        "/v1/order-proposals/{proposal_id}/manual-order-attestations",
+        status_code=201,
+    )
+    def manual_order_attestation(
+        proposal_id: UUID, body: ManualOrderAttestationBody, request: Request
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().attest_manual_order(
+                _identity(request),
+                proposal_id=str(proposal_id),
+                proposal_version=body.proposal_version,
+                ordered_at=body.ordered_at,
+                reference=body.reference,
+                edited_lines=tuple(
+                    {
+                        "sku": line.sku,
+                        "unit": line.unit,
+                        "quantity": line.quantity,
+                        "unit_cost_krw": line.unit_cost_krw,
+                    }
+                    for line in body.edited_lines
+                ),
+                expected_arrival=body.expected_arrival,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": item}
+
+    @router.post("/v1/order-proposals/{proposal_id}/arrival-events", status_code=201)
+    def order_arrival_event(
+        proposal_id: UUID, body: OrderArrivalEventBody, request: Request
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().record_order_arrival(
+                _identity(request),
+                proposal_id=str(proposal_id),
+                proposal_version=body.proposal_version,
+                arrived_at=body.arrived_at,
+                event_type=body.event_type,
+                received_lines=tuple(
+                    {
+                        "sku": line.sku,
+                        "unit": line.unit,
+                        "quantity": line.quantity,
+                    }
+                    for line in body.received_lines
+                ),
+                evidence_ref=body.evidence_ref,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": item}
+
     @router.post("/v1/ops/franchise-roadmaps", status_code=201)
     def roadmap(body: FranchiseRoadmapBody, request: Request) -> dict[str, Any]:
         try:
@@ -829,8 +2097,7 @@ def create_internal_operations_router(
                 source_brief_ref=body.source_brief_ref,
                 metrics=body.metrics,
                 stages=tuple(
-                    RoadmapStage(stage.name, tuple(stage.exit_criteria))
-                    for stage in body.stages
+                    RoadmapStage(stage.name, tuple(stage.exit_criteria)) for stage in body.stages
                 ),
                 checklist_rules=tuple(
                     LocationChecklistRule(rule.metric, rule.label, rule.minimum)
@@ -871,9 +2138,7 @@ def create_internal_operations_router(
         request: Request, store_id: Annotated[UUID, Query(alias="storeId")]
     ) -> dict[str, Any]:
         try:
-            items = _configured().list_inquiries(
-                _identity(request), store_id=str(store_id)
-            )
+            items = _configured().list_inquiries(_identity(request), store_id=str(store_id))
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "items": items}

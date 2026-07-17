@@ -43,6 +43,11 @@ from src.domain.errors import (
     InvalidValue,
     PermissionDenied,
 )
+from src.domain.value_objects.approval import (
+    ApprovalContract,
+    ExactApproval,
+    canonical_payload_hash,
+)
 
 ReviewPublisher = Callable[[ReviewReply, str], str]
 InstagramPublisher = Callable[[InstagramSchedule, str], str]
@@ -162,24 +167,49 @@ def build_customer_segment(
     return consented_segment(tenant_id, items, min_visits=min_visits, frequency_cap=frequency_cap)
 
 
+def campaign_approval_payload_hash(
+    campaign: Campaign, segment: CustomerSegment
+) -> str:
+    """Canonical immutable audience+message bundle approved for one campaign."""
+
+    return canonical_payload_hash(
+        {
+            "tenant_id": campaign.tenant_id,
+            "campaign_id": campaign.campaign_id,
+            "template_id": campaign.template_id,
+            "message": campaign.message,
+            "frequency_cap": campaign.frequency_cap,
+            "customer_ids": list(segment.customer_ids),
+        }
+    )
+
+
 def run_kakao_campaign(
     tenant_id: str,
     campaign: Campaign,
     segment: CustomerSegment,
     customers: Iterable[Customer],
     *,
-    approval_ref: str,
+    approval: ExactApproval,
     local_hour: int,
     kill_switch: bool,
     send: CampaignSender | None,
 ) -> CampaignDispatch:
-    """동의 고객에게만 R3 승인·quiet hour·빈도 cap 뒤 친구톡 callback을 실행한다."""
+    """동의 고객에게만 캠페인별 exact A1 승인 뒤 친구톡 callback을 실행한다."""
     items = tuple(customers)
     _tenant_guard(tenant_id, campaign, segment, *items)
     if not 0 <= local_hour <= 23:
         raise InvalidValue("local_hour는 0~23")
-    if kill_switch or not approval_ref or local_hour < 8 or local_hour >= 21:
-        raise PermissionDenied("campaign R3 approval/quiet-hour/kill-switch guard")
+    if (
+        approval.tenant_id != tenant_id
+        or approval.contract is not ApprovalContract.A1
+        or approval.target_kind != "campaign_dispatch"
+        or approval.target_id != campaign.campaign_id
+        or approval.payload_hash != campaign_approval_payload_hash(campaign, segment)
+    ):
+        raise PermissionDenied("campaign은 immutable audience/payload의 exact A1 승인 필요")
+    if kill_switch or local_hour < 8 or local_hour >= 21:
+        raise PermissionDenied("campaign quiet-hour/kill-switch guard")
     if not campaign.template_approved:
         raise PermissionDenied("미승인 Kakao template")
     if send is None:

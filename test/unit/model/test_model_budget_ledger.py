@@ -1,7 +1,11 @@
 from dataclasses import replace
 
 from src.domain.interfaces.ports import TokenBudget
-from src.infrastructure.model.budget_ledger import InMemoryModelBudgetLedger
+from src.domain.services.model_pricing import estimate_cost_krw
+from src.infrastructure.model.budget_ledger import (
+    InMemoryModelBudgetLedger,
+    _charged_usage,
+)
 from test.builders import make_model_request, make_model_usage, make_policy
 
 _CAPS = {
@@ -57,7 +61,7 @@ def test_remaining_budget_uses_settled_usage_and_blocks_duplicate_request():
 
     ledger.settle(
         first,
-        make_model_usage(input_tokens=10, output_tokens=30, estimated_cost_krw=10),
+        make_model_usage(input_tokens=10, output_tokens=30),
     )
     second = replace(first, request_id="m2")
     assert (
@@ -79,7 +83,7 @@ def test_settlement_is_idempotent_but_changed_usage_is_rejected():
     budget = TokenBudget(max_input_tokens=100, max_output_tokens=100, max_cost_krw=100)
     request = make_model_request(request_id="m1")
     policy = make_policy(budget_caps=_CAPS)
-    usage = make_model_usage(input_tokens=10, output_tokens=20, estimated_cost_krw=5)
+    usage = make_model_usage(input_tokens=10, output_tokens=20)
     assert (
         ledger.reserve(
             request,
@@ -102,6 +106,149 @@ def test_settlement_is_idempotent_but_changed_usage_is_rejected():
         assert "different usage" in str(exc)
     else:
         raise AssertionError("changed settlement must fail")
+
+
+def test_estimated_settlement_never_releases_reserved_budget():
+    ledger = InMemoryModelBudgetLedger()
+    budget = TokenBudget(max_input_tokens=100, max_output_tokens=100, max_cost_krw=100)
+    policy = make_policy(budget_caps=_CAPS)
+    first = make_model_request(request_id="estimated-1")
+    assert ledger.reserve(
+        first,
+        policy,
+        budget,
+        estimator_version="utf8-json-bytes-v1",
+        estimated_input_tokens=10,
+        reserved_output_tokens=80,
+        reserved_cost_krw=20,
+    ).allowed
+
+    usage = make_model_usage(
+        input_tokens=7,
+        output_tokens=30,
+        usage_provenance="estimated",
+        usage_estimator_version="input:utf8-json-bytes-v1",
+    )
+    ledger.settle(first, usage)
+    ledger.settle(first, usage)
+
+    second = replace(first, request_id="estimated-2")
+    denied = ledger.reserve(
+        second,
+        policy,
+        budget,
+        estimator_version="utf8-json-bytes-v1",
+        estimated_input_tokens=10,
+        reserved_output_tokens=21,
+        reserved_cost_krw=10,
+    )
+    assert denied.allowed is False
+    assert denied.reason == "remaining model budget exhausted"
+
+
+def test_estimated_mixed_overage_is_repriced_from_charged_token_components() -> None:
+    usage = make_model_usage(
+        model_name="claude",
+        input_tokens=1,
+        output_tokens=1_000_000,
+        usage_provenance="estimated",
+        usage_estimator_version="output:utf8-text-bytes-v1",
+    )
+
+    charged = _charged_usage(
+        usage,
+        (
+            1_000_000,
+            0,
+            estimate_cost_krw("claude", 1_000_000, 0),
+        ),
+    )
+
+    assert charged["input_tokens"] == 1_000_000
+    assert charged["output_tokens"] == 1_000_000
+    assert charged["estimated_cost_krw"] == estimate_cost_krw(
+        "claude", 1_000_000, 1_000_000
+    )
+    assert charged["estimated_cost_krw"] > usage["estimated_cost_krw"]
+
+
+def test_estimated_charge_never_drops_below_conservative_reserved_cost() -> None:
+    usage = make_model_usage(
+        usage_provenance="estimated",
+        usage_estimator_version="input:utf8-json-bytes-v1",
+    )
+
+    charged = _charged_usage(usage, (1, 1, 50))
+
+    assert charged["estimated_cost_krw"] == 50
+
+
+def test_missing_usage_evidence_cannot_default_to_measured() -> None:
+    ledger = InMemoryModelBudgetLedger()
+    request = make_model_request(request_id="missing-evidence")
+    policy = make_policy(budget_caps=_CAPS)
+    budget = TokenBudget(max_input_tokens=100, max_output_tokens=100, max_cost_krw=100)
+    assert ledger.reserve(
+        request,
+        policy,
+        budget,
+        estimator_version="utf8-json-bytes-v1",
+        estimated_input_tokens=10,
+        reserved_output_tokens=10,
+        reserved_cost_krw=10,
+    ).allowed
+    usage = dict(make_model_usage())
+    usage.pop("usage_provenance")
+    usage.pop("usage_estimator_version")
+
+    try:
+        ledger.settle(request, usage)  # type: ignore[arg-type]
+    except ValueError as exc:
+        assert "evidence" in str(exc)
+    else:
+        raise AssertionError("missing usage evidence must fail closed")
+
+
+def test_zero_cost_report_cannot_release_reservation_for_double_spend() -> None:
+    ledger = InMemoryModelBudgetLedger()
+    budget = TokenBudget(max_input_tokens=100, max_output_tokens=100, max_cost_krw=20)
+    policy = make_policy(
+        budget_caps={
+            "max_input_tokens": 100,
+            "max_output_tokens": 100,
+            "max_cost_krw": 20,
+        }
+    )
+    first = make_model_request(request_id="zero-cost-1")
+    assert ledger.reserve(
+        first,
+        policy,
+        budget,
+        estimator_version="utf8-json-bytes-v1",
+        estimated_input_tokens=10,
+        reserved_output_tokens=10,
+        reserved_cost_krw=20,
+    ).allowed
+    forged = make_model_usage(input_tokens=10, output_tokens=10, estimated_cost_krw=0)
+
+    try:
+        ledger.settle(first, forged)
+    except ValueError as exc:
+        assert "pricing" in str(exc)
+    else:
+        raise AssertionError("zero-cost settlement must fail closed")
+
+    denied = ledger.reserve(
+        replace(first, request_id="zero-cost-2"),
+        policy,
+        budget,
+        estimator_version="utf8-json-bytes-v1",
+        estimated_input_tokens=1,
+        reserved_output_tokens=1,
+        reserved_cost_krw=1,
+    )
+    assert denied.allowed is False
+    assert denied.reason == "remaining model budget exhausted"
 
 
 def test_in_memory_ledger_binds_full_identity_policy_and_settlement():

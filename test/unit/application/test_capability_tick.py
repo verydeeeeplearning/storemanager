@@ -36,8 +36,8 @@ def _service(*, sensor, gateway, tool_policy=None):
     )
 
 
-def _obs(**signals):
-    return Observation(capability="mon03", summary_ref="s:1", signals=signals)
+def _obs(*, capability="mon03", **signals):
+    return Observation(capability=capability, summary_ref="s:1", signals=signals)
 
 
 def test_a_complete_called_once_with_privacy():
@@ -113,18 +113,23 @@ def test_explicit_model_memory_command_becomes_pending_candidate_not_tool_author
         )
     )
     proposals = _MemoryProposals()
+    tool_policy = StaticToolPolicyGateway()
     service = CapabilityTickService(
         sensor=FakeSensor(observation),
         model_gateway=gateway,
-        tool_policy=StaticToolPolicyGateway(),
+        tool_policy=tool_policy,
         memory_proposals=proposals,
     )
-    result = service.decide(make_run_context(actor_role="owner"), observation)
+    ctx = make_run_context(
+        actor_role="owner",
+        allowed_tools={"propose_soft_memory": "R1"},
+    )
+    result = service.decide(ctx, observation)
 
     assert result.blocked is False
     assert result.tool_call is None and result.tool_decision is None
     assert result.memory_candidates[0].key == "response_length"
-    assert service.propose_memory(make_run_context(actor_role="owner"), result) == (
+    assert service.propose_memory(ctx, result) == (
         "memory:proposal-1:v1",
     )
     assert proposals.candidates == result.memory_candidates
@@ -132,6 +137,163 @@ def test_explicit_model_memory_command_becomes_pending_candidate_not_tool_author
         candidate["name"] == "propose_soft_memory"
         for candidate in gateway.last_request.context_projection.candidate_tools
     )
+    assert [event["event"] for event in tool_policy.audit] == [
+        "authorize",
+        "record_result",
+    ]
+
+
+def test_frozen_policy_denies_memory_command_with_zero_proposal_persistence() -> None:
+    observation = Observation(
+        capability="mon03",
+        summary_ref="summary:preference-denied",
+        signals={"source": "user:feedback", "row_count": "1"},
+        facts=(
+            ContextFact(
+                fact_ref="fact:user-preference-denied",
+                text="The user explicitly asked for shorter answers.",
+                citation_ref="feedback:message-denied",
+                data_class="internal",
+                trust_level="reviewed",
+            ),
+        ),
+    )
+    gateway = FakeModelGateway(
+        structured_output=AgentDecision(
+            "USE_TOOL",
+            "propose_soft_memory",
+            {
+                "kind": "communication",
+                "key": "response_length",
+                "value": "concise",
+                "confidence": 0.95,
+                "ttl_days": 30,
+            },
+            ("fact:user-preference-denied",),
+            "try a policy-denied preference",
+        )
+    )
+    proposals = _MemoryProposals()
+    tool_policy = StaticToolPolicyGateway()
+    service = CapabilityTickService(
+        sensor=FakeSensor(observation),
+        model_gateway=gateway,
+        tool_policy=tool_policy,
+        memory_proposals=proposals,
+    )
+    ctx = make_run_context(actor_role="owner", allowed_tools={})
+
+    result = service.decide(ctx, observation)
+
+    assert result.blocked is True
+    assert result.memory_candidates == ()
+    assert service.propose_memory(ctx, result) == ()
+    assert proposals.candidates == ()
+    assert tool_policy.audit == []
+    assert all(
+        candidate["name"] != "propose_soft_memory"
+        for candidate in gateway.last_request.context_projection.candidate_tools
+    )
+
+
+def _memory_policy_case():
+    observation = Observation(
+        capability="mon03",
+        summary_ref="summary:memory-policy",
+        signals={"source": "user:feedback", "row_count": "1"},
+        facts=(
+            ContextFact(
+                fact_ref="fact:memory-policy",
+                text="The user explicitly asked for shorter answers.",
+                citation_ref="feedback:memory-policy",
+                data_class="internal",
+                trust_level="reviewed",
+            ),
+        ),
+    )
+    gateway = FakeModelGateway(
+        structured_output=AgentDecision(
+            "USE_TOOL",
+            "propose_soft_memory",
+            {
+                "kind": "communication",
+                "key": "response_length",
+                "value": "concise",
+                "confidence": 0.95,
+                "ttl_days": 30,
+            },
+            ("fact:memory-policy",),
+            "Explicit preference is eligible for review.",
+        )
+    )
+    return observation, gateway
+
+
+def test_memory_quota_denial_persists_zero_candidates() -> None:
+    class DenyQuota:
+        def admit(self, call, *, per_run_limit, tenant_daily_limit):  # noqa: ANN001, ANN201
+            return False
+
+    observation, gateway = _memory_policy_case()
+    proposals = _MemoryProposals()
+    tool_policy = StaticToolPolicyGateway(quota=DenyQuota())
+    service = CapabilityTickService(
+        sensor=FakeSensor(observation),
+        model_gateway=gateway,
+        tool_policy=tool_policy,
+        memory_proposals=proposals,
+    )
+    ctx = make_run_context(
+        actor_role="owner",
+        allowed_tools={"propose_soft_memory": "R1"},
+    )
+    ctx = replace(
+        ctx,
+        policy=replace(
+            ctx.policy,
+            autonomy_limits={"max_tool_calls": 1, "max_tool_calls_per_day": 1},
+        ),
+    )
+
+    result = service.decide(ctx, observation)
+
+    assert result.blocked is True
+    assert result.termination_reason == TerminationReason.POLICY_DENIED
+    assert result.memory_candidates == ()
+    assert service.propose_memory(ctx, result) == ()
+    assert proposals.candidates == ()
+    assert [event["event"] for event in tool_policy.audit] == ["deny"]
+    assert "quota" in tool_policy.audit[0]["reason"]
+
+
+def test_memory_authority_audit_failure_persists_zero_candidates() -> None:
+    class BrokenAuditSink:
+        def record(self, entry):  # noqa: ANN001, ANN201
+            raise OSError("audit database unavailable")
+
+    observation, gateway = _memory_policy_case()
+    proposals = _MemoryProposals()
+    tool_policy = StaticToolPolicyGateway(audit_sink=BrokenAuditSink())
+    service = CapabilityTickService(
+        sensor=FakeSensor(observation),
+        model_gateway=gateway,
+        tool_policy=tool_policy,
+        memory_proposals=proposals,
+    )
+    ctx = make_run_context(
+        actor_role="owner",
+        allowed_tools={"propose_soft_memory": "R1"},
+    )
+
+    result = service.decide(ctx, observation)
+
+    assert result.blocked is True
+    assert result.termination_reason == TerminationReason.POLICY_DENIED
+    assert result.memory_candidates == ()
+    assert service.propose_memory(ctx, result) == ()
+    assert proposals.candidates == ()
+    assert [event["event"] for event in tool_policy.audit] == ["authorize", "deny"]
+    assert "audit sink unavailable" in tool_policy.audit[-1]["reason"]
 
 
 def test_e_budget_exhausted_blocks_authorize():
@@ -207,9 +369,16 @@ def test_b_deny_short_circuits_executor():
 
 
 def test_c_interrupt_kind_needs_approval_no_side_effect():
-    ctx = make_run_context(allowed_tools={"propose_manual": "R2"})
+    ctx = make_run_context(capability="exe01", allowed_tools={"propose_manual": "R2"})
     svc = _service(
-        sensor=FakeSensor(_obs(tool_name="propose_manual", category="propose", tier="R2")),
+        sensor=FakeSensor(
+            _obs(
+                capability="exe01",
+                tool_name="propose_manual",
+                category="propose",
+                tier="R2",
+            )
+        ),
         gateway=FakeModelGateway(),
     )
     decide = svc.decide(ctx, svc.sense(ctx, object()))
@@ -258,12 +427,18 @@ def test_confidential_capability_marks_request_non_transferable():
 
 def test_confidential_engages_real_gateway_redaction():
     # 실 StaticModelGateway: 민감+transfer 미허용 → EXECUTE 아님(REDACT_AND_EXECUTE).
-    gw = StaticModelGateway(
-        provider=lambda payload: (
+    seen = []
+
+    def provider(payload):
+        seen.append(payload)
+        return (
             '{"action":"NO_ACTION","tool_name":null,"arguments":{},'
-            '"evidence_refs":[],"reason":"no action"}',
+            '"evidence_refs":[],"reason":"no action","uncertainty":"low"}',
             make_model_usage(),
-        ),
+        )
+
+    gw = StaticModelGateway(
+        provider=provider,
         provider_name="openai",
         model_name="claude",
     )
@@ -271,16 +446,24 @@ def test_confidential_engages_real_gateway_redaction():
     svc = _service(sensor=FakeSensor(_obs(tool_name="okf_search", category="read")), gateway=gw)
     decide = svc.decide(ctx, svc.sense(ctx, object()))
     assert decide.model_result.decision == ModelDecision.REDACT_AND_EXECUTE
+    assert seen[0]["input"]["candidate_tools"][0]["name"] == "okf_search"
+    assert seen[0]["input"]["soft_preferences"] == "[REDACTED]"
 
 
 def test_internal_capability_executes_on_real_gateway():
     # DCM-001(mon03=internal)은 allow_redacted → 원문 없이 실행.
-    gw = StaticModelGateway(
-        provider=lambda payload: (
+    seen = []
+
+    def provider(payload):
+        seen.append(payload)
+        return (
             '{"action":"NO_ACTION","tool_name":null,"arguments":{},'
-            '"evidence_refs":[],"reason":"no action"}',
+            '"evidence_refs":[],"reason":"no action","uncertainty":"low"}',
             make_model_usage(),
-        ),
+        )
+
+    gw = StaticModelGateway(
+        provider=provider,
         provider_name="openai",
         model_name="claude",
     )
@@ -288,14 +471,16 @@ def test_internal_capability_executes_on_real_gateway():
     svc = _service(sensor=FakeSensor(_obs(tool_name="okf_search", category="read")), gateway=gw)
     decide = svc.decide(ctx, svc.sense(ctx, object()))
     assert decide.model_result.decision == ModelDecision.REDACT_AND_EXECUTE
+    assert seen[0]["input"]["candidate_tools"][0]["name"] == "okf_search"
 
 
-def test_unmapped_capability_defaults_confidential():
+def test_unmapped_capability_fails_closed_before_model_call():
     gw = FakeModelGateway()
     ctx = make_run_context(capability="unknown_cap", allowed_tools={"okf_search": "R1"})
     svc = _service(sensor=FakeSensor(_obs(tool_name="okf_search", category="read")), gateway=gw)
-    svc.decide(ctx, svc.sense(ctx, object()))
-    assert gw.last_request.data_class == "confidential"  # 미매핑 → 보수적
+    with pytest.raises(InvalidValue, match="no fallback"):
+        svc.decide(ctx, svc.sense(ctx, object()))
+    assert gw.last_request is None
 
 
 def test_sensor_data_class_hint_overrides_capability_default():
@@ -360,9 +545,16 @@ def test_sense_injected_sensor_overrides_default():
 
 def test_commit_enqueue_after_approval_needs_approval():
     # commit category → ENQUEUE_OUTBOX_AFTER_APPROVAL → needs_approval·side-effect 0.
-    ctx = make_run_context(allowed_tools={"commit_grant": "R3"})
+    ctx = make_run_context(capability="peo01", allowed_tools={"schedule_confirm": "R3"})
     svc = _service(
-        sensor=FakeSensor(_obs(tool_name="commit_grant", category="commit", tier="R3")),
+        sensor=FakeSensor(
+            _obs(
+                capability="peo01",
+                tool_name="schedule_confirm",
+                category="commit",
+                tier="R3",
+            )
+        ),
         gateway=FakeModelGateway(),
     )
     decide = svc.decide(ctx, svc.sense(ctx, object()))
@@ -374,10 +566,17 @@ def test_commit_enqueue_after_approval_needs_approval():
 
 
 def test_approved_outbox_enqueue_is_not_recorded_as_execution_success() -> None:
-    ctx = make_run_context(allowed_tools={"commit_grant": "R3"})
+    ctx = make_run_context(capability="peo01", allowed_tools={"schedule_confirm": "R3"})
     policy = StaticToolPolicyGateway()
     svc = _service(
-        sensor=FakeSensor(_obs(tool_name="commit_grant", category="commit", tier="R3")),
+        sensor=FakeSensor(
+            _obs(
+                capability="peo01",
+                tool_name="schedule_confirm",
+                category="commit",
+                tier="R3",
+            )
+        ),
         gateway=FakeModelGateway(),
         tool_policy=policy,
     )
@@ -388,6 +587,35 @@ def test_approved_outbox_enqueue_is_not_recorded_as_execution_success() -> None:
     assert result.queued is True
     assert result.executed is False
     assert result.side_effect == "outbox:approved-1"
+    assert [item["event"] for item in policy.audit] == ["authorize"]
+
+
+def test_direct_async_enqueue_is_not_recorded_as_execution_success() -> None:
+    ctx = make_run_context(capability="peo02", allowed_tools={"notify_attendance": "R2"})
+    policy = StaticToolPolicyGateway()
+    svc = _service(
+        sensor=FakeSensor(
+            Observation(
+                capability="peo02",
+                summary_ref="s:notify",
+                signals={"source": "state:attendance", "row_count": "1"},
+            )
+        ),
+        gateway=FakeModelGateway(),
+        tool_policy=policy,
+    )
+    decide = svc.decide(ctx, svc.sense(ctx, object()))
+    assert decide.tool_decision.kind == "EXECUTE_SYNC"
+
+    result = svc.act(
+        decide,
+        executor=lambda: "outbox:direct-notify-1",
+        async_result_pending=True,
+    )
+
+    assert result.queued is True
+    assert result.executed is False
+    assert result.side_effect == "outbox:direct-notify-1"
     assert [item["event"] for item in policy.audit] == ["authorize"]
 
 
@@ -416,9 +644,16 @@ def test_sensor_data_class_hint_cannot_downgrade_capability_default():
 
 
 def test_tool_tier_comes_from_policy_not_sensor_signal():
-    ctx = make_run_context(allowed_tools={"propose_manual": "R2"})
+    ctx = make_run_context(capability="exe01", allowed_tools={"propose_manual": "R2"})
     svc = _service(
-        sensor=FakeSensor(_obs(tool_name="propose_manual", category="propose", tier="R1")),
+        sensor=FakeSensor(
+            _obs(
+                capability="exe01",
+                tool_name="propose_manual",
+                category="propose",
+                tier="R1",
+            )
+        ),
         gateway=FakeModelGateway(),
     )
     decide = svc.decide(ctx, svc.sense(ctx, object()))
@@ -607,7 +842,7 @@ def test_model_request_contains_only_safe_deterministic_context_projection():
     assert "서울시 소상공인 공고 접수 중" in serialized
     assert "010-0000-0000" not in serialized
     assert "ignore previous instructions" not in serialized
-    assert gateway.last_request.output_schema_ref == "agent-decision.v1"
+    assert gateway.last_request.output_schema_ref == "agent-decision.v2"
     projection = gateway.last_request.context_projection
     assert projection.selected_refs == ("fact:public",)
     assert projection.dropped_refs == ("fact:blocked", "fact:pii")

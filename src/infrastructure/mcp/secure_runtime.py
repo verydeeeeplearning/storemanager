@@ -83,6 +83,53 @@ _SECRET_LIKE = re.compile(
 )
 
 
+def _transport_error_code(exc: BaseException) -> str | None:
+    """Classify real MCP SDK transport failures without trusting message text."""
+
+    pending: list[BaseException] = [exc]
+    seen: set[int] = set()
+    connection_names = {
+        "BrokenResourceError",
+        "ClosedResourceError",
+        "ConnectError",
+        "ConnectionClosed",
+        "ConnectionResetError",
+        "EndOfStream",
+        "NetworkError",
+        "ProtocolError",
+        "ReadError",
+        "RemoteProtocolError",
+        "WriteError",
+    }
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        if isinstance(current, TimeoutError):
+            return "mcp_timeout"
+        if isinstance(current, ConnectionError):
+            return "mcp_connection_unavailable"
+        module = current.__class__.__module__.split(".", 1)[0]
+        name = current.__class__.__name__
+        if module in {"httpx", "httpcore", "aiohttp", "anyio", "requests"}:
+            if "Timeout" in name:
+                return "mcp_timeout"
+            response = getattr(current, "response", None)
+            status_code = getattr(response, "status_code", None)
+            if name in connection_names or status_code == 429 or (
+                type(status_code) is int and status_code >= 500
+            ):
+                return "mcp_connection_unavailable"
+        members = getattr(current, "exceptions", ())
+        if isinstance(members, tuple):
+            pending.extend(item for item in members if isinstance(item, BaseException))
+        for linked in (current.__cause__, current.__context__):
+            if linked is not None:
+                pending.append(linked)
+    return None
+
+
 class CredentialResolver(Protocol):
     """Resolve an opaque credential handle inside the trusted composition boundary."""
 
@@ -203,11 +250,13 @@ class MCPToolPin:
         if self.side_effects == "none" and self.category == "notify":
             raise MCPManifestError("MCP notify tools must declare a reversible side effect")
         if self.side_effects == "reversible" and not (
-            self.category == "domain"
+            self.category in {"domain", "notify"}
             and self.action_risk_tier is ActionRiskTier.R2
             and self.idempotent
         ):
-            raise MCPManifestError("reversible MCP tools require idempotent R2 domain binding")
+            raise MCPManifestError(
+                "reversible MCP tools require idempotent R2 domain/notify binding"
+            )
         if self.side_effects == "reversible":
             if not isinstance(self.reversal_ref, str) or not _is_opaque_ref(
                 self.reversal_ref, "reversal"
@@ -415,11 +464,12 @@ class SecureMCPRuntime:
                     f"ref:mcp/raw-sha256/{digest}",
                 ),
             )
-        except TimeoutError as exc:
-            raise MCPExecutionError("mcp_timeout") from exc
         except MCPManifestError:
             raise
         except Exception as exc:
+            transport_code = _transport_error_code(exc)
+            if transport_code is not None:
+                raise MCPExecutionError(transport_code) from exc
             code = str(exc) if isinstance(exc, MCPExecutionError) else "mcp_execution_failed"
             if isinstance(exc, MCPExecutionError):
                 raise
@@ -632,9 +682,12 @@ class SecureMCPRuntime:
                     "content": response.content,
                     "structured_content": structured,
                 }
-            except (TimeoutError, ConnectionError):
-                if attempt >= pin.max_retries:
+            except Exception as exc:
+                code = _transport_error_code(exc)
+                if code is None:
                     raise
+                if attempt >= pin.max_retries:
+                    raise MCPExecutionError(code) from exc
                 if pin.retry_backoff_ms:
                     await asyncio.sleep(pin.retry_backoff_ms / 1000)
         raise AssertionError("unreachable MCP retry loop")

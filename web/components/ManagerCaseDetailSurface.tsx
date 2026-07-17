@@ -1,0 +1,328 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { type FormEvent, useMemo, useState } from 'react';
+
+import type { ManagerCaseBundle } from '@/lib/manager-types';
+
+type Props = { bundle: ManagerCaseBundle };
+type SupportedCommand =
+  | 'acknowledge'
+  | 'assign'
+  | 'reopen'
+  | 'manual-result'
+  | 'revise-plan'
+  | 'resume-monitoring'
+  | 'stop'
+  | 'takeover';
+
+const commandLabel: Record<SupportedCommand, string> = {
+  acknowledge: '확인 시작',
+  assign: '담당자 지정',
+  reopen: '케이스 다시 열기',
+  'manual-result': '수동 결과 기록',
+  'revise-plan': '계획 수정',
+  'resume-monitoring': '모니터링 재개',
+  stop: '진행 중지',
+  takeover: '사람이 인계받기',
+};
+
+const supportedCommands = Object.keys(commandLabel) as SupportedCommand[];
+
+function displayTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.valueOf())) return '시각 확인 불가';
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function valueText(value: unknown): string {
+  if (value === null || value === undefined) return '없음';
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  return JSON.stringify(value);
+}
+
+function parseRefs(value: string): string[] {
+  return [...new Set(value.split('\n').map((item) => item.trim()).filter(Boolean))];
+}
+
+function FactRows({ title, items }: { title: string; items: Record<string, unknown>[] }) {
+  return (
+    <section className="case-card" aria-label={title}>
+      <h2>{title}</h2>
+      {items.length === 0 ? <p className="case-empty">기록된 항목이 없습니다.</p> : (
+        <ol className="case-records">
+          {items.map((item, index) => (
+            <li key={`${title}-${index}`}>
+              <dl>
+                {Object.entries(item).map(([key, value]) => (
+                  <div key={key}><dt>{key}</dt><dd>{valueText(value)}</dd></div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+export function ManagerCaseDetailSurface({ bundle }: Props) {
+  const router = useRouter();
+  const { detail, events } = bundle;
+  const allowedCommands = useMemo(
+    () => detail.available_actions.filter(
+      (action): action is SupportedCommand => supportedCommands.includes(action as SupportedCommand),
+    ),
+    [detail.available_actions],
+  );
+  const [command, setCommand] = useState<SupportedCommand>(allowedCommands[0] ?? 'acknowledge');
+  const [actorIntent, setActorIntent] = useState('케이스 상태를 확인하고 요청한 작업을 기록합니다.');
+  const [assigneeRef, setAssigneeRef] = useState('');
+  const [reopenSignal, setReopenSignal] = useState('new_evidence');
+  const [evidenceRef, setEvidenceRef] = useState('');
+  const [manualResult, setManualResult] = useState('performed');
+  const [attestationRef, setAttestationRef] = useState('');
+  const [manualEvidence, setManualEvidence] = useState('');
+  const [supersededPlanRef, setSupersededPlanRef] = useState('');
+  const [replacementPlanRef, setReplacementPlanRef] = useState('');
+  const [revisionEvidence, setRevisionEvidence] = useState('');
+  const [monitoringRef, setMonitoringRef] = useState('');
+  const [monitoringNextCheckAt, setMonitoringNextCheckAt] = useState('');
+  const [monitoringEvidence, setMonitoringEvidence] = useState('');
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState('');
+  const selectedCommand = allowedCommands.includes(command) ? command : allowedCommands[0];
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedCommand || pending) return;
+    const common = {
+      expected_case_version: detail.case.version,
+      idempotency_key: `case-${selectedCommand}-${crypto.randomUUID()}`,
+      actor_intent: actorIntent,
+      client_observed_at: new Date().toISOString(),
+    };
+    let body: Record<string, unknown> = common;
+    if (selectedCommand === 'assign') {
+      body = { ...common, assignee_ref: assigneeRef };
+    } else if (selectedCommand === 'reopen') {
+      body = { ...common, reopen_signal: reopenSignal, evidence_ref: evidenceRef };
+    } else if (selectedCommand === 'manual-result') {
+      body = {
+        ...common,
+        result: manualResult,
+        human_attestation_ref: attestationRef,
+        evidence_refs: parseRefs(manualEvidence),
+      };
+    } else if (selectedCommand === 'revise-plan') {
+      body = {
+        ...common,
+        superseded_plan_ref: supersededPlanRef,
+        replacement_plan_ref: replacementPlanRef,
+        evidence_refs: parseRefs(revisionEvidence),
+      };
+    } else if (selectedCommand === 'resume-monitoring') {
+      const nextCheck = new Date(monitoringNextCheckAt);
+      if (!monitoringNextCheckAt || Number.isNaN(nextCheck.valueOf())) {
+        setMessage('다음 확인 시각을 입력해 주세요.');
+        return;
+      }
+      body = {
+        ...common,
+        monitoring_ref: monitoringRef,
+        next_check_at: nextCheck.toISOString(),
+        evidence_refs: parseRefs(monitoringEvidence),
+      };
+    }
+    setPending(true);
+    setMessage('');
+    try {
+      const response = await fetch(
+        `/api/manager/cases/${detail.case.case_id}/${selectedCommand}`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      if (!response.ok) {
+        setMessage(response.status === 409
+          ? '다른 변경이 먼저 저장되었습니다. 새 상태를 불러온 뒤 다시 시도해 주세요.'
+          : '요청을 저장하지 못했습니다. 입력과 권한을 확인해 주세요.');
+        return;
+      }
+      setMessage('서버에 기록했습니다. 최신 상태를 다시 불러옵니다.');
+      router.refresh();
+    } catch {
+      setMessage('운영 API에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <header className="case-hero">
+        <div>
+          <p className="eyebrow">{detail.case.feature_id} · {detail.case.primary_capability_id}</p>
+          <h1>{detail.case.title}</h1>
+          <p>{detail.summary}</p>
+        </div>
+        <dl className="case-status-grid">
+          <div><dt>상태</dt><dd>{detail.state}</dd></div>
+          <div><dt>실행</dt><dd>{detail.execution_status}</dd></div>
+          <div><dt>완료 근거</dt><dd>{detail.completion_status}</dd></div>
+          <div><dt>Version</dt><dd>{detail.case.version}</dd></div>
+        </dl>
+      </header>
+
+      <div className="case-layout">
+        <div className="case-main">
+          <section className="case-card" aria-labelledby="case-goal-title">
+            <h2 id="case-goal-title">목표와 현재 판단</h2>
+            <dl className="case-summary-list">
+              <div><dt>목표</dt><dd>{detail.goal}</dd></div>
+              <div><dt>상태 이유</dt><dd>{detail.state_reason}</dd></div>
+              <div><dt>상태 근거</dt><dd>{detail.status_basis}</dd></div>
+              <div><dt>마지막 변경</dt><dd>{displayTime(detail.case.updated_at)}</dd></div>
+            </dl>
+            {detail.privacy_notice && <p className="case-notice">{detail.privacy_notice}</p>}
+          </section>
+          <FactRows title="계획" items={detail.plan_steps} />
+          <FactRows title="확정 사실" items={detail.canonical_facts} />
+          <FactRows title="근거" items={detail.evidence} />
+          <section className="case-card" aria-labelledby="case-timeline-title">
+            <h2 id="case-timeline-title">변경 이력</h2>
+            <ol className="case-timeline">
+              {events.items.map((item) => (
+                <li key={item.event_id}>
+                  <strong>{item.event_type}</strong>
+                  <span>{displayTime(item.occurred_at)} · {item.actor_type}</span>
+                  <small>근거 {item.evidence_refs.length}건 · {item.redaction_profile}</small>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+
+        <aside className="case-command-panel" aria-labelledby="case-command-title">
+          <h2 id="case-command-title">다음 작업</h2>
+          {allowedCommands.length === 0 ? (
+            <p>현재 허용된 명령이 없습니다.</p>
+          ) : (
+            <form onSubmit={submit}>
+              <div className="field">
+                <label htmlFor="case-command">작업</label>
+                <select
+                  id="case-command"
+                  value={selectedCommand}
+                  onChange={(event) => setCommand(event.target.value as SupportedCommand)}
+                  disabled={pending}
+                >
+                  {allowedCommands.map((item) => <option key={item} value={item}>{commandLabel[item]}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="case-intent">작업 의도</label>
+                <textarea id="case-intent" required maxLength={500} value={actorIntent} onChange={(event) => setActorIntent(event.target.value)} disabled={pending} />
+              </div>
+              {selectedCommand === 'assign' && (
+                <div className="field">
+                  <label htmlFor="case-assignee">담당자 식별자</label>
+                  <input id="case-assignee" required maxLength={200} value={assigneeRef} onChange={(event) => setAssigneeRef(event.target.value)} disabled={pending} />
+                </div>
+              )}
+              {selectedCommand === 'reopen' && (
+                <>
+                  <div className="field">
+                    <label htmlFor="case-reopen-signal">다시 여는 이유</label>
+                    <select id="case-reopen-signal" value={reopenSignal} onChange={(event) => setReopenSignal(event.target.value)} disabled={pending}>
+                      <option value="new_evidence">새 근거</option>
+                      <option value="human_dispute">사람의 이의 제기</option>
+                      <option value="provider_follow_up">외부 제공자 후속 신호</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="case-reopen-evidence">근거 참조</label>
+                    <input id="case-reopen-evidence" required maxLength={500} value={evidenceRef} onChange={(event) => setEvidenceRef(event.target.value)} disabled={pending} />
+                  </div>
+                </>
+              )}
+              {selectedCommand === 'manual-result' && (
+                <>
+                  <div className="field">
+                    <label htmlFor="case-manual-result">사람이 확인한 결과</label>
+                    <select id="case-manual-result" value={manualResult} onChange={(event) => setManualResult(event.target.value)} disabled={pending}>
+                      <option value="performed">수행함</option>
+                      <option value="not_performed">수행하지 않음</option>
+                      <option value="unknown">확인 불가</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="case-attestation">사람 확인 참조</label>
+                    <input id="case-attestation" required pattern="attestation:[A-Za-z0-9._:/-]+" placeholder="attestation:manager:..." maxLength={500} value={attestationRef} onChange={(event) => setAttestationRef(event.target.value)} disabled={pending} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="case-manual-evidence">추가 근거 참조 (한 줄에 하나)</label>
+                    <textarea id="case-manual-evidence" value={manualEvidence} onChange={(event) => setManualEvidence(event.target.value)} disabled={pending} />
+                  </div>
+                  <p className="case-guardrail">이 기록은 사람의 확인이며 provider receipt나 업무 완료 증명이 아닙니다.</p>
+                </>
+              )}
+              {selectedCommand === 'revise-plan' && (
+                <>
+                  <div className="field">
+                    <label htmlFor="case-superseded-plan">교체할 현재 계획 참조</label>
+                    <input id="case-superseded-plan" required pattern="plan:[A-Za-z0-9._:/-]+" placeholder="plan:case:v1" maxLength={500} value={supersededPlanRef} onChange={(event) => setSupersededPlanRef(event.target.value)} disabled={pending} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="case-replacement-plan">새 계획 참조</label>
+                    <input id="case-replacement-plan" required pattern="plan:[A-Za-z0-9._:/-]+" placeholder="plan:case:v2" maxLength={500} value={replacementPlanRef} onChange={(event) => setReplacementPlanRef(event.target.value)} disabled={pending} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="case-revision-evidence">수정 근거 참조 (한 줄에 하나)</label>
+                    <textarea id="case-revision-evidence" value={revisionEvidence} onChange={(event) => setRevisionEvidence(event.target.value)} disabled={pending} />
+                  </div>
+                  <p className="case-guardrail">기존 실행 단계와 승인·전송·영수증 증거는 보존되고, 현재 계획 참조만 새 계획으로 교체됩니다.</p>
+                </>
+              )}
+              {selectedCommand === 'resume-monitoring' && (
+                <>
+                  <div className="field">
+                    <label htmlFor="case-monitoring-ref">모니터링 참조</label>
+                    <input id="case-monitoring-ref" required pattern="monitoring:[A-Za-z0-9._:/-]+" placeholder="monitoring:case:follow-up" maxLength={500} value={monitoringRef} onChange={(event) => setMonitoringRef(event.target.value)} disabled={pending} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="case-monitoring-next-check">다음 확인 시각</label>
+                    <input id="case-monitoring-next-check" type="datetime-local" required value={monitoringNextCheckAt} onChange={(event) => setMonitoringNextCheckAt(event.target.value)} disabled={pending} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="case-monitoring-evidence">재개 근거 참조 (한 줄에 하나)</label>
+                    <textarea id="case-monitoring-evidence" value={monitoringEvidence} onChange={(event) => setMonitoringEvidence(event.target.value)} disabled={pending} />
+                  </div>
+                  <p className="case-guardrail">사람 인계로 실행 권한을 먼저 중지한 뒤 모니터링만 재개합니다. 새 실행이나 전송함 작업은 만들지 않습니다.</p>
+                </>
+              )}
+              <button className="button primary" type="submit" disabled={pending}>
+                {pending ? '저장 중…' : commandLabel[selectedCommand!]}
+              </button>
+            </form>
+          )}
+          <p className="case-command-message" role="status" aria-live="polite">{message}</p>
+          {detail.limitations.length > 0 && (
+            <section aria-labelledby="case-limit-title">
+              <h3 id="case-limit-title">제한</h3>
+              <ul>{detail.limitations.map((item) => <li key={item}>{item}</li>)}</ul>
+            </section>
+          )}
+        </aside>
+      </div>
+    </>
+  );
+}

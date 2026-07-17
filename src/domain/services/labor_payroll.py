@@ -169,11 +169,12 @@ def compute_payslip(
         # 휴일 8h 초과분은 HOLIDAY 항목에서 이미 연장 가산까지 지급한다.
         overtime_hours += max(0.0, statutory_overtime - weekly_holiday_overtime[week])
 
-    # 주휴수당(제55조): 주 소정 15h↑ 주에 대해 (주 소정/40)*8h, 8h 상한. 개근(무단결근 0) 조건.
+    # 주휴수당(제55조): 주 소정 15h↑ 주에 대해 (주 소정/40)*8h, 8h 상한.
+    # clock-in 누락(RECORD_MISSING)은 권리 계산에서 결근으로 추정하지 않는다.
     # 주휴는 규모 무관(5인 미만도 적용).
     absent = 0
     if inp.ledger is not None:
-        absent = inp.ledger.by_status.get(AttendanceStatus.ABSENT, 0)
+        absent = inp.ledger.by_status.get(AttendanceStatus.CONFIRMED_ABSENCE, 0)
     weekly_holiday_hours = 0.0
     if absent == 0:
         for hours in weekly.values():

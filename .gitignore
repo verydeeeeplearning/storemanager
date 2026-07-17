@@ -31,7 +31,8 @@ e2e/.auth/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.pytest-readiness.xml
+.coverage
+.pytest-readiness*.xml
 .mypy_cache/
 .ruff_cache/
 .venv/

@@ -31,7 +31,7 @@ def classify(
 ) -> AttendanceRecord:
     """단일 WorkSession을 근태 상태로 분류(결정론).
 
-    우선순위: 미배정 → 병결 → 무단결근 → 지각/조기퇴근/정시.
+    우선순위: 미배정 → 병결 → 기록 누락/확인 필요 → 지각/조기퇴근/정시.
     """
     grace = timedelta(minutes=max(0, grace_minutes))
     planned = session.planned
@@ -60,9 +60,9 @@ def classify(
     if session.sick_leave:
         return _record(AttendanceStatus.SICK_LEAVE)
 
-    # 3) 무단결근 — 계획 있음 ∧ 출근 기록 없음 ∧ 병결 아님
+    # 3) 기록 누락/확인 필요 — clock-in 부재만으로 결근·과실을 확정하지 않는다.
     if session.actual_in is None:
-        return _record(AttendanceStatus.ABSENT)
+        return _record(AttendanceStatus.RECORD_MISSING)
 
     # 4) 조기퇴근 — 사유 필수(추정 금지)
     if session.actual_out is not None and session.actual_out < planned.end_at - grace:

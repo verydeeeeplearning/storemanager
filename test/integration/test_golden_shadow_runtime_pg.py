@@ -56,6 +56,7 @@ _APP_DSN = os.environ.get(
 def _bundle(*, graph: str) -> dict[str, str]:
     return {
         "graph_version": graph,
+        "executable_digest": "sha256:" + ("1" * 64),
         "prompt_version": "prompt-v1",
         "agent_version": "agent-v1",
         "tool_registry_version": "tools-v1",
@@ -141,6 +142,7 @@ def test_golden_worker_executes_zero_traffic_candidate_in_dry_run_outer_graph(
             "arguments": {},
             "evidence_refs": [],
             "reason": "shadow read-only evaluation",
+            "uncertainty": "low",
         },
         separators=(",", ":"),
     )
@@ -191,6 +193,8 @@ def test_golden_worker_executes_zero_traffic_candidate_in_dry_run_outer_graph(
         model_name=_MODEL,
         latency_ms=5,
         estimated_cost_krw=1,
+        usage_provenance="measured",
+        usage_estimator_version="provider-reported",
     )
     gateway = StaticModelGateway(
         provider=lambda _payload: (provider_output, usage),

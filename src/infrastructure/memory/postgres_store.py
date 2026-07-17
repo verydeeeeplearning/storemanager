@@ -429,7 +429,48 @@ class PostgresSoftMemoryStore:
                     (tenant_id, timestamp),
                 )
                 rows = cur.fetchall()
+                cur.execute(
+                    "SELECT app.record_soft_memory_retention_success(%s,%s,%s)",
+                    (tenant_id, timestamp, len(rows)),
+                )
         return len(rows)
+
+    def record_retention_failure(
+        self,
+        tenant_id: str,
+        error_code: str,
+        *,
+        now: datetime | None = None,
+    ) -> None:
+        """Best-effort durable failure evidence written after a sweep rollback."""
+
+        tenant_id = _text(tenant_id, "tenant_id", maximum=100)
+        code = _text(error_code, "retention error code", maximum=120)
+        if re.fullmatch(r"[A-Za-z0-9_.:-]+", code) is None:
+            raise InvalidValue("retention error code must be a safe class-only code")
+        timestamp = _now(now)
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(
+                tenant_id,
+                "soft-memory-retention-worker",
+                "platform_service_account",
+            ).apply(conn)
+            conn.execute(
+                "SELECT app.record_soft_memory_retention_failure(%s,%s,%s)",
+                (tenant_id, timestamp, code),
+            )
+
+    def retention_ready(self, *, max_age_seconds: int = 300) -> bool:
+        """Return whether every tenant has fresh successful retention evidence."""
+
+        if type(max_age_seconds) is not int or not 60 <= max_age_seconds <= 86_400:
+            raise InvalidValue("retention max age must be an integer in [60, 86400]")
+        with self._connect() as conn, conn.transaction():
+            row = conn.execute(
+                "SELECT app.soft_memory_retention_ready(%s)",
+                (max_age_seconds,),
+            ).fetchone()
+        return bool(row and row[0] is True)
 
     @staticmethod
     def _get(cur: Any, namespace: MemoryNamespace, memory_id: str) -> Any:

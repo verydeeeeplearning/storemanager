@@ -33,7 +33,7 @@ def test_selective_redaction_preserves_safe_projection_and_removes_pii_and_secre
     gateway = StaticModelGateway(
         provider=lambda payload: (
             seen.append(dict(payload)) or "out",
-            make_model_usage(input_tokens=32, output_tokens=4, estimated_cost_krw=2),
+            make_model_usage(input_tokens=32, output_tokens=4),
         ),
         provider_name="anthropic",
         model_name="claude",

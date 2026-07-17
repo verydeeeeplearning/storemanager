@@ -3,7 +3,8 @@
 이 문서는 M0.1–M6 agent runtime을 `main`에서 production으로 올리는 실행 절차다. 배포는 자동 main
 push가 아니라 명시적 `workflow_dispatch`로만 시작한다. workflow는
 코드 품질 게이트, immutable image, migration, LangGraph checkpointer RLS, insert-only runtime
-baseline, zero-traffic readiness, 100% 전환, Scheduler OIDC smoke, 실패 시 rollback을 자동 수행한다.
+baseline, zero-traffic readiness, 100% 전환, Scheduler OIDC smoke를 수행한다. executable-digest
+contract 이전 실패는 자동 rollback하고, contract 경계 이후는 아래 forward-only 절차를 따른다.
 
 ## 1. 코드가 자동으로 수행하는 범위
 
@@ -197,3 +198,10 @@ gh run watch <run-id> --exit-status
   GREEN일 때만 재배포한다.
 - runtime artifact 불일치: manifest나 route를 임의 수정하지 말고 새 image/artifact bundle로 재배포한다.
 - 노출된 API key: 즉시 revoke/rotate하고 workflow를 다시 실행한다.
+
+## 7. Executable digest expand/contract
+
+- 일반 migration job은 `0048_runtime_executable_digest.sql`의 **expand**만 적용한다. 이 구간에는 기존 schema-v1 revision과 새 schema-v2 revision이 함께 쓸 수 있다.
+- 새 revision의 active smoke가 끝나고 100% traffic 전환과 tag 제거가 확인된 뒤, workflow는 manifest에 digest가 없는 이전 revision만 삭제해 old writer를 drain한다.
+- 그 다음 별도 `contract_runtime_executable_digest.py` job이 짧은 writer lock 안에서 모든 digest guard를 원자적으로 설치한다. 기존 v1 run/job은 성공 경로로 재개하지 않고 `version_unavailable`로만 종료된다.
+- DB migration과 contract는 **forward-only**다. digest-less revision 삭제 전 실패만 snapshot으로 자동 복구한다. 삭제 후 실패에는 schema-v1 rollback을 시도하지 않으며, 활성 v2 revision을 유지한 채 원인을 수정하고 contract job을 재실행한다. 이후 app rollback도 executable-digest 호환 image를 새 revision으로 재배포하는 방식으로 한다.

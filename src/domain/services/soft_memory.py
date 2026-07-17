@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from src.domain.errors import InvalidValue
+from src.domain.services.safe_model_data import contains_sensitive_identity_data
 
 MemoryKind = Literal["communication", "format", "style"]
 MemoryStatus = Literal[
@@ -206,7 +207,7 @@ def validate_memory_candidate(
 def memory_value_quarantine_reasons(value: str) -> tuple[str, ...]:
     """Return deterministic poison reasons for both write and read boundaries."""
 
-    return tuple(
+    reasons = [
         reason
         for reason, pattern in (
             ("prompt_injection", _INJECTION),
@@ -214,7 +215,14 @@ def memory_value_quarantine_reasons(value: str) -> tuple[str, ...]:
             ("secret", _SECRET),
         )
         if pattern.search(value)
-    )
+    ]
+    if (
+        contains_sensitive_identity_data(value)
+        and "pii" not in reasons
+        and "secret" not in reasons
+    ):
+        reasons.append("pii")
+    return tuple(reasons)
 
 
 def parse_memory_proposal_candidate(

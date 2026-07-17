@@ -28,24 +28,6 @@ action is NO_ACTION or USE_TOOL. For NO_ACTION tool_name must be null and argume
 For USE_TOOL choose one candidate tool. Do not emit category, risk, approval, or policy fields.
 Evidence refs must come from the supplied allowed evidence refs."""
 
-_MEMORY_PROPOSAL_CANDIDATE = {
-    "name": SOFT_MEMORY_PROPOSAL_TOOL,
-    "args_schema_ref": "schema:soft-memory-proposal:v1",
-    "description": "Emit one consent-governed soft-preference candidate for human review.",
-    "arguments_schema": {
-        "type": "object",
-        "properties": {
-            "kind": {"type": "string"},
-            "key": {"type": "string"},
-            "value": {"type": "string"},
-            "confidence": {"type": "number"},
-            "ttl_days": {"type": "integer"},
-        },
-        "required": ("kind", "key", "value", "confidence", "ttl_days"),
-        "additionalProperties": False,
-    },
-}
-
 # These aliases identify the one prompt implementation compiled into this image.
 # Adding a new prompt version requires adding its exact text here and a new image.
 _SYSTEM_INSTRUCTIONS = {
@@ -73,6 +55,8 @@ def build_agent_context_projection(
     candidates: list[dict[str, Any]] = []
     if tool_registry is not None:
         for name, configured_tier in sorted(policy.allowed_tools.items()):
+            if name == SOFT_MEMORY_PROPOSAL_TOOL and not memory_proposal_enabled:
+                continue
             spec = tool_registry.resolve(name, observation.capability)
             if spec is not None and configured_tier == spec.action_risk_tier.value:
                 candidates.append(
@@ -82,8 +66,6 @@ def build_agent_context_projection(
                         "arguments_schema": dict(spec.arguments_schema),
                     }
                 )
-    if memory_proposal_enabled:
-        candidates.append(_MEMORY_PROPOSAL_CANDIDATE)
     candidate_tools = tuple(candidates)
     allowed: list[ContextFact] = []
     dropped: list[str] = []

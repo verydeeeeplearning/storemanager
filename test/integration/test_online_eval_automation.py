@@ -1,6 +1,7 @@
 import pytest
 from src.application.automations.run_rule_policy import build_online_eval_run_rule
 from src.domain.interfaces.ports import TriggerKind
+from src.domain.services.business_sli import EVALUATOR_VERSION, FEATURE_SLI_CATALOG
 
 from test.builders import make_automation, make_trigger_spec
 
@@ -22,7 +23,8 @@ def test_online_eval_run_rule_policy_is_tenant_scoped_and_extended_retention():
     assert f"eq(metadata.tenant_id,{automation.identity.tenant_id})" in policy.filter
     assert "eq(metadata.capability,MON-03)" in policy.filter
     assert policy.evaluators
-    assert policy.code_evaluators == ("total_cost", "error_count")
+    assert policy.code_evaluators == ("total_cost", "error_count", EVALUATOR_VERSION)
+    assert set(FEATURE_SLI_CATALOG) == {f"F{index:02d}" for index in range(1, 11)}
     assert policy.add_to_annotation_queue_id == "queue-quality-review"
     assert policy.group_by == "thread_id"
     assert policy.retention_class == "extended"

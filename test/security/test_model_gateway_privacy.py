@@ -2,10 +2,16 @@
 
 provider 직접 호출 금지, 민감 데이터 redact. in-memory(DB 불요).
 """
+import json
 from dataclasses import replace
 
 import pytest
-from src.domain.interfaces.ports import ModelDecision, PrivacyDecision, TokenBudget
+from src.domain.interfaces.ports import (
+    AgentContextProjection,
+    ModelDecision,
+    PrivacyDecision,
+    TokenBudget,
+)
 from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_identity, make_model_request, make_model_usage, make_policy
@@ -64,6 +70,187 @@ def test_confidential_raw_payload_cannot_be_sent_to_provider():
     assert seen[0]["prompt"] == "[REDACTED]"
 
 
+@pytest.mark.parametrize(
+    "content",
+        (
+            "직원 이름: 김\u200b민수, 야간 근무",
+            '{"employee name": "John Smith", "shift": "night"}',
+            '{"employee_id": 42, "shift": "night"}',
+        [{"type": "text", "text": "staff_id=EMP-0042"}],
+        {"note": "직원 번호는 A-104"},
+        {"staff_name": "Jane Doe"},
+        {"staffName": "Jane Doe"},
+        {"name": "Jane Doe"},
+    ),
+)
+def test_confidential_nested_message_identity_is_blocked_before_provider(
+    content: object,
+):
+    gw, seen = _gateway()
+    req = make_model_request(
+        data_class="confidential",
+        raw_payload={"messages": [{"role": "user", "content": content}]},
+        privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
+    )
+
+    result = gw.complete(req, make_policy(), _BUDGET)
+
+    assert result.decision is ModelDecision.BLOCK
+    assert result.reason == "confidential message content contains unstructured PII"
+    assert seen == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    (
+        "Acme Corporation opens at 09:00",
+        "Seoul National University grant notice",
+        {"organization_name": "Acme Corporation", "district": "Mapo"},
+    ),
+)
+def test_confidential_organization_names_are_not_identity_false_positives(
+    content: object,
+) -> None:
+    gw, seen = _gateway()
+    req = make_model_request(
+        data_class="confidential",
+        raw_payload={"messages": [{"role": "user", "content": content}]},
+        privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
+    )
+
+    result = gw.complete(req, make_policy(), _BUDGET)
+
+    assert result.decision is ModelDecision.REDACT_AND_EXECUTE
+    assert seen
+
+
+def _candidate_projection(candidate: dict) -> AgentContextProjection:
+    return AgentContextProjection(
+        capability="mon03",
+        summary_ref="summary:1",
+        facts=(),
+        citation_refs=(),
+        candidate_tools=(candidate,),
+        selected_refs=(),
+        dropped_refs=(),
+        blocked_count=0,
+        estimated_input_tokens=64,
+        estimator_version="test-v1",
+    )
+
+
+def test_verified_candidate_tool_does_not_exempt_nested_user_name() -> None:
+    gw, seen = _gateway()
+    candidate = {
+        "name": "okf_search",
+        "args_schema_ref": "schema:okf-search:v1",
+        "arguments_schema": {"type": "object"},
+    }
+    model_input = {
+        "candidate_tools": [candidate],
+        "facts": [{"name": "Jane Doe"}],
+    }
+    req = make_model_request(
+        data_class="confidential",
+        raw_payload={
+            "input": model_input,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        model_input, ensure_ascii=False, sort_keys=True
+                    ),
+                }
+            ],
+        },
+        context_projection=_candidate_projection(candidate),
+        privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
+    )
+
+    result = gw.complete(
+        req, make_policy(allowed_tools={"okf_search": "R1"}), _BUDGET
+    )
+
+    assert result.decision is ModelDecision.BLOCK
+    assert seen == []
+
+
+def test_verified_candidate_tool_is_not_exempt_in_non_mirrored_message() -> None:
+    gw, seen = _gateway()
+    candidate = {
+        "name": "okf_search",
+        "args_schema_ref": "schema:okf-search:v1",
+        "arguments_schema": {"type": "object"},
+    }
+    model_input = {"candidate_tools": [candidate], "facts": []}
+    req = make_model_request(
+        data_class="confidential",
+        raw_payload={
+            "input": model_input,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        model_input, ensure_ascii=False, sort_keys=True
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        {"candidate_tools": [candidate]},
+                        ensure_ascii=False,
+                        sort_keys=True,
+                    ),
+                },
+            ],
+        },
+        context_projection=_candidate_projection(candidate),
+        privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
+    )
+
+    result = gw.complete(
+        req, make_policy(allowed_tools={"okf_search": "R1"}), _BUDGET
+    )
+
+    assert result.decision is ModelDecision.BLOCK
+    assert seen == []
+
+
+def test_declared_identity_category_blocks_unlabeled_free_text_before_provider():
+    gw, seen = _gateway()
+    req = make_model_request(
+        data_class="confidential",
+        pii_categories=("personal_name",),
+        raw_payload={"messages": [{"role": "user", "content": "김민수"}]},
+        privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
+    )
+
+    result = gw.complete(req, make_policy(), _BUDGET)
+
+    assert result.decision is ModelDecision.BLOCK
+    assert seen == []
+
+
+def test_confidential_typed_non_sensitive_message_content_is_preserved():
+    gw, seen = _gateway()
+    content = [
+        {
+            "type": "text",
+            "text": '{"district":"Mapo","store_type":"cafe"}',
+        }
+    ]
+    req = make_model_request(
+        data_class="confidential",
+        raw_payload={"messages": [{"role": "user", "content": content}]},
+        privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
+    )
+
+    result = gw.complete(req, make_policy(), _BUDGET)
+
+    assert result.decision is ModelDecision.REDACT_AND_EXECUTE
+    assert seen[0]["messages"][0]["content"] == content
+
+
 def test_internal_allow_redacted_row_never_sends_raw_payload():
     gw, seen = _gateway()
     req = make_model_request(
@@ -75,6 +262,20 @@ def test_internal_allow_redacted_row_never_sends_raw_payload():
 
     assert result.decision is ModelDecision.REDACT_AND_EXECUTE
     assert seen and "010-1234" not in str(seen[0])
+
+
+def test_internal_unstructured_identity_label_is_blocked_before_provider() -> None:
+    gw, seen = _gateway()
+    req = make_model_request(
+        raw_payload={"prompt": "staff_id=1042"},
+        privacy_decision=_privacy(allowed_transfer=True, data_class="internal"),
+    )
+
+    result = gw.complete(req, make_policy(), _BUDGET)
+
+    assert result.decision is ModelDecision.BLOCK
+    assert result.reason == "model input contains unstructured sensitive identity data"
+    assert seen == []
 
 
 def test_unknown_frozen_classification_policy_is_not_replayed_with_current_rows():

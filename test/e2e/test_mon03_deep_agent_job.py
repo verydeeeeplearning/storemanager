@@ -135,7 +135,6 @@ class _DeepAgentProvider:
             model_name="claude",
             input_tokens=40,
             output_tokens=20,
-            estimated_cost_krw=2,
             latency_ms=10,
         )
 

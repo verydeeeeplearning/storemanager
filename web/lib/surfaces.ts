@@ -57,6 +57,12 @@ export const surfaces = {
       { title: '잠실점', body: '품절 위험 SKU 2개', status: '확인 필요' },
     ], primary: '매장 비교', secondary: '주간 리포트',
   },
+  policies: {
+    title: 'Agent 위임 정책', eyebrow: 'Owner · HQ control',
+    summary: 'tenant·매장·기능 override를 합성한 실제 권한과 변경 diff를 확인합니다.',
+    metrics: [], sections: [], primary: '새 version 저장',
+    guardrail: '정책 변경은 새 run에만 적용되며 deny와 revocation은 allow보다 우선합니다.',
+  },
   approvals: {
     title: '제안 검토함', eyebrow: '사람이 검토할 일',
     summary: '실행 없는 운영 제안의 근거와 적용 매장을 확인한 뒤 채택하거나 반려합니다.',
@@ -76,49 +82,37 @@ export const surfaces = {
   },
   schedule: {
     title: 'AI 근무표', eyebrow: 'PEO-01',
-    summary: '희망시간과 법정 제약을 반영한 초안을 검토하고 한 번에 확정합니다.',
-    metrics: [{ label: '법정 위반', value: '0', tone: 'good' }, { label: '요청 반영', value: '92%' }],
-    sections: [
-      { title: '월–수', body: '오픈 김직원 · 마감 박매니저', status: '충족' },
-      { title: '목–금', body: '피크 2인 배치 · 휴게 30분', status: '충족' },
-      { title: '주말', body: '토요일 17–20시 인력 1명 부족', status: '확인 필요' },
-    ], primary: '근무표 확정', secondary: '조건 수정', guardrail: '확정 전에는 직원에게 발송되지 않습니다.',
+    summary: '확정 shift와 제약 근거가 있는 초안을 서버 projection 그대로 조회합니다.',
+    metrics: [], sections: [], primary: '새로고침',
+    guardrail: '초안 채택·확정·직원 연락은 별도 승인 계약 없이 실행하지 않습니다.',
   },
   labor: {
     title: '인건비·노무 요약', eyebrow: 'LAB-01',
-    summary: '승인된 법정값과 실제 근무기록으로 계산한 참고 초안입니다.',
-    metrics: [{ label: '예상 인건비', value: '₩8,420,000' }, { label: '지급의무 예정', value: '1', tone: 'warn' }],
-    sections: [
-      { title: '주휴수당 예정', body: '김직원 · 이번 주 예상 16.5시간', status: '2일 전' },
-      { title: '최저임금 점검', body: '승인 요율셋 2026-01-01 기준', status: '이상 없음' },
-      { title: '자격 분쟁', body: '근로자성·퇴직금 분쟁은 노무사에게 위임', status: 'HITL' },
-    ], primary: '급여 초안 보기', secondary: '노무사 문의', guardrail: '신고·제출·법률 확정은 자동화하지 않습니다.',
+    summary: '독립 전문가 서명과 근태 근거가 충족된 범위만 급여 검토 초안으로 표시합니다.',
+    metrics: [], sections: [], primary: '새로고침',
+    guardrail: '전문가 검수 전 금액을 노출하지 않으며 신고·지급·법률 확정은 자동화하지 않습니다.',
   },
   margin: {
-    title: '순마진 계산기', eyebrow: 'MON-02',
-    summary: '메뉴 원가와 판매량을 바꾸면 순마진과 파킹 적립액이 즉시 갱신됩니다.',
-    metrics: [{ label: '순마진', value: '18.4%', tone: 'good' }, { label: '입력 신뢰도', value: '0.92' }],
-    sections: [
-      { title: '아메리카노', body: '판매 412 · 단위원가 1,120원', status: '24.1%' },
-      { title: '라테', body: '판매 238 · 단위원가 1,860원', status: '17.6%' },
-      { title: '로스', body: '재료 폐기·할인 추정', status: '₩286,000' },
-    ], primary: '다시 계산', secondary: 'CSV 내보내기',
+    title: '상품 마진 가드', eyebrow: 'MON-02',
+    summary: '메뉴 판매가에서 입력된 직접 원재료비를 뺀 상품 마진과 파킹 적립 참고값입니다. 인건비·임차료·수수료·세금·정산 차이는 포함하지 않습니다.',
+    metrics: [], sections: [], primary: '새로고침',
   },
   grants: {
     title: '지원사업 매칭', eyebrow: 'MON-03',
     summary: '업종·지역·직원 수가 맞는 공고만 근거와 함께 보여줍니다.',
-    metrics: [{ label: '신규 매칭', value: '4' }, { label: '마감 임박', value: '1', tone: 'warn' }],
-    sections: [
-      { title: '소상공인 디지털 전환', body: '서울 · 음식점 · 상시근로자 5인 미만', status: '87% 적합' },
-      { title: '고용장려금', body: '신규채용 3개월 요건 확인 필요', status: '확인 필요' },
-      { title: '시설개선 지원', body: '마감 D-12', status: '72% 적합' },
-    ], primary: '신청서 초안', secondary: '조건 수정', guardrail: '신청·제출 버튼은 제공하지 않으며 최종 제출은 사용자가 직접 합니다.',
+    metrics: [], sections: [], primary: '새로고침',
+    guardrail: '준비실은 질문·문서 후보·citation artifact만 다루며 외부 제출 버튼은 제공하지 않습니다.',
   },
   reviews: {
-    title: '리뷰 응대', eyebrow: 'GRO-01', summary: '리뷰를 모으고 브랜드 말투로 답변 초안을 만듭니다.',
-    metrics: [{ label: '미응답', value: '6', tone: 'warn' }, { label: '평균 평점', value: '4.7', tone: 'good' }],
-    sections: [{ title: 'Google · ★★★★★', body: '직원이 친절하고 커피가 맛있어요.', status: '초안 준비' }, { title: '네이버 · ★★★', body: '주말에는 대기가 길어요.', status: '확인 필요' }],
-    primary: '답변 초안 만들기', secondary: 'Google 게시', guardrail: 'Google만 L2 승인 후 게시하며 다른 플랫폼은 초안까지만 제공합니다.',
+    title: '고객 케이스', eyebrow: 'F08', summary: '수신된 고객 케이스의 상태·SLA·초안 수를 서버 기록 그대로 표시합니다.',
+    metrics: [], sections: [], primary: '새로고침',
+    guardrail: '자동 게시·환불·교환은 제공하지 않습니다. 수동 조치는 attestation과 provider receipt를 구분합니다.',
+  },
+  incidents: {
+    title: '매장 사건 현황', eyebrow: 'INC-01',
+    summary: '직원 보고와 내부 신호를 사실·미확인·분쟁 상태로 나누고 다음 사람 확인 시각을 추적합니다.',
+    metrics: [], sections: [], primary: '새로고침',
+    guardrail: '외부 연락·물리 조치·의료·법률·기관 판단은 자동 실행하지 않습니다.',
   },
   social: {
     title: 'SNS 콘텐츠', eyebrow: 'GRO-02', summary: '브랜드 보이스와 행사 정보를 바탕으로 게시물 초안을 예약합니다.',
@@ -127,10 +121,9 @@ export const surfaces = {
     primary: '새 초안', secondary: '예약 보기', guardrail: '채널 동의와 승인 없이 게시되지 않습니다.',
   },
   campaigns: {
-    title: '고객 캠페인', eyebrow: 'GRO-03', summary: '목적 동의 고객만 세그먼트하고 빈도·비용 상한을 지킵니다.',
-    metrics: [{ label: '동의 고객', value: '184' }, { label: '예상 비용', value: '₩4,600' }],
-    sections: [{ title: '30일 미방문 고객', body: '친구톡 · 쿠폰 10% · 184명', status: 'L3 승인 대기' }, { title: '수신 거부', body: '실시간 제외', status: '12명' }],
-    primary: '승인 요청', secondary: '미리보기', guardrail: '옵트아웃·빈도·예산 상한 중 하나라도 실패하면 발송 전체를 차단합니다.',
+    title: '고객 캠페인', eyebrow: 'F10', summary: '재고·수요·동의 근거로 추천·관찰·금지 판정을 만들고 preview만 표시합니다.',
+    metrics: [], sections: [], primary: '새로고침',
+    guardrail: 'do-not-campaign을 우선하며 발송하지 않습니다. 수동 결과는 인과 효과 또는 provider receipt가 아닙니다.',
   },
   monitoring: {
     title: '매장 모니터링', eyebrow: 'INT-01', summary: '매출·객단가·회전·날씨 신호를 시간대별로 비교합니다.',
@@ -151,10 +144,9 @@ export const surfaces = {
     primary: '시나리오 비교', secondary: '출처 보기', guardrail: '리서치 subagent는 읽기 전용이며 외부 제출·계약을 실행하지 않습니다.',
   },
   orders: {
-    title: '재고·발주 추천', eyebrow: 'EXE-02', summary: '현재고와 예측 소진일을 바탕으로 필요한 수량만 추천합니다.',
-    metrics: [{ label: '품절 위험', value: '2', tone: 'risk' }, { label: '추천 금액', value: '₩318,000' }],
-    sections: [{ title: '원두 A', body: '1.8일 후 소진 · 리드타임 2일', status: '오늘 발주' }, { title: '우유 1L', body: '2.4일 후 소진', status: '12개 추천' }],
-    primary: '발주 승인', secondary: '수량 수정', guardrail: '자동발주는 kill switch·금액 상한·승인·rollback이 모두 유효할 때만 실행됩니다.',
+    title: '재고·발주 추천', eyebrow: 'F07', summary: '최신 재고 snapshot과 정책 version으로 계산한 제안만 표시합니다.',
+    metrics: [], sections: [], primary: '새로고침',
+    guardrail: '자동발주는 제공하지 않습니다. 내보내기와 수동 주문 attestation은 supplier provider receipt가 아닙니다.',
   },
   franchise: {
     title: '프랜차이즈 로드맵', eyebrow: 'EXE-03', summary: '입지 브리프를 바탕으로 표준화·2호점·가맹 준비 단계를 점검합니다.',
@@ -189,14 +181,15 @@ export const surfaces = {
 } as const satisfies Record<string, SurfaceDefinition>;
 
 export type SurfaceKey = keyof typeof surfaces;
-export const surfaceKeys = Object.keys(surfaces) as SurfaceKey[];
 
 export const navigation: readonly { label: string; href: `/${SurfaceKey}` }[] = [
   { label: '점주 홈', href: '/owner' }, { label: '본사', href: '/hq' },
+  { label: '위임 정책', href: '/policies' },
   { label: '직원', href: '/staff' }, { label: '제안 검토', href: '/approvals' },
   { label: '근무표', href: '/schedule' }, { label: '인건비', href: '/labor' },
   { label: '마진', href: '/margin' }, { label: '지원사업', href: '/grants' },
   { label: '리뷰', href: '/reviews' }, { label: 'SNS', href: '/social' },
+  { label: '사건', href: '/incidents' },
   { label: '캠페인', href: '/campaigns' }, { label: '모니터링', href: '/monitoring' },
   { label: '예측', href: '/forecast' }, { label: '상권', href: '/location' },
   { label: '발주', href: '/orders' }, { label: '로드맵', href: '/franchise' },

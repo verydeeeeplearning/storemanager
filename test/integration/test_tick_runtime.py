@@ -5,6 +5,7 @@
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -15,7 +16,7 @@ from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.outbox.worker import OutboxService
 from src.infrastructure.runtime.tick import DriveOutcome, run_tick
 
-from test.conftest import DB_TENANT_A
+from test.conftest import DB_TENANT_A, DB_TENANT_B
 
 pytestmark = pytest.mark.integration
 
@@ -204,20 +205,41 @@ def test_build_tick_runtime_runs_per_tenant(
         tool_registry_version="static-v1",
         model_policy_version="static-v1",
     )
-    policy = StaticPolicyProvider().snapshot_for(identity)
+    policy = replace(
+        StaticPolicyProvider().snapshot_for(identity),
+        allowed_tools={"grant_api_fetch": "R1"},
+    )
     PostgresRunStateStore(app_conn_factory).create(
         identity,
         policy,
         scope_a,
         capability="mon03",
     )
+    pg_admin.execute(
+        "INSERT INTO tenants(id, name) VALUES (%s, 'B')",
+        (DB_TENANT_B,),
+    )
+
+    class RetentionSweeper:
+        def sweep_expired(self, tenant_id: str) -> int:
+            if tenant_id == DB_TENANT_A:
+                raise RuntimeError("retention store temporarily unavailable")
+            return 2
+
     runner = build_tick_runtime(
-        app_factory=app_conn_factory, admin_factory=admin_conn_factory, worker_id="tick-local"
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        worker_id="tick-local",
+        memory_sweeper=RetentionSweeper(),
     )
     assert runner is not None
     report = runner()
     assert run_id in report["completed"]  # 기본 capability driver가 no-op run을 완료
-    assert report["tenants"] >= 1
+    assert report["tenants"] == 2
+    assert report["soft_memory_retention_configured"] is True
+    assert report["soft_memory_expired"] == 2
+    assert report["soft_memory_errors"] == [DB_TENANT_A]
+    assert report["errors"] == [f"soft-memory-retention:{DB_TENANT_A}"]
     # 관측 플래그(F-D-4): 실 capability 그래프 driver + 모델 구성 여부 노출.
     assert report["driver_kind"] == "capability"
     assert report["model_configured"] in (True, False)

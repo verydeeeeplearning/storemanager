@@ -72,6 +72,10 @@ class ExecutorRequired(DomainError):
     """
 
 
+class RunStopRequested(DomainError):
+    """The durable runtime authority forbids starting another graph step."""
+
+
 __all__ = [
     "DomainError",
     "InvalidValue",
@@ -85,4 +89,5 @@ __all__ = [
     "ConsentRequired",
     "ThirdPartyDataRejected",
     "ExecutorRequired",
+    "RunStopRequested",
 ]

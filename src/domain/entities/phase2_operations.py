@@ -40,6 +40,90 @@ class InventoryPosition:
 
 
 @dataclass(frozen=True)
+class InventoryPolicy:
+    """Versioned server-owned unit and replenishment policy for one SKU."""
+
+    tenant_id: str
+    store_id: str
+    item_id: str
+    unit: str
+    target_cover_days: int
+    safety_stock_units: int
+    lead_time_days: int
+    pack_size: int
+    min_order_qty: int
+    supplier_id: str
+    version: int
+    freshness_max_hours: int = 24
+
+    def __post_init__(self) -> None:
+        for value, label in (
+            (self.tenant_id, "tenant_id"),
+            (self.store_id, "store_id"),
+            (self.item_id, "item_id"),
+            (self.unit, "unit"),
+            (self.supplier_id, "supplier_id"),
+        ):
+            _require_text(value, label)
+        if (
+            min(
+                self.target_cover_days,
+                self.safety_stock_units,
+                self.lead_time_days,
+                self.min_order_qty,
+            )
+            < 0
+        ):
+            raise InvalidValue("재고 정책 수치는 음수 불가")
+        if min(self.pack_size, self.version, self.freshness_max_hours) <= 0:
+            raise InvalidValue("pack_size, policy version, freshness window는 양수여야 함")
+
+
+@dataclass(frozen=True)
+class InventorySnapshotLine:
+    """Observed stock plus bounded user/CSV demand evidence; no unit conversion."""
+
+    tenant_id: str
+    item_id: str
+    quantity: int
+    unit: str
+    daily_usage_units: float
+    unit_cost_krw: int
+    confidence: float
+
+    def __post_init__(self) -> None:
+        for value, label in (
+            (self.tenant_id, "tenant_id"),
+            (self.item_id, "item_id"),
+            (self.unit, "unit"),
+        ):
+            _require_text(value, label)
+        if self.quantity < 0 or self.unit_cost_krw < 0:
+            raise InvalidValue("재고·단가는 음수 불가")
+        if not isfinite(self.daily_usage_units) or self.daily_usage_units < 0:
+            raise InvalidValue("일 사용량은 유한한 0 이상 값이어야 함")
+        if not isfinite(self.confidence) or not 0 <= self.confidence <= 1:
+            raise InvalidValue("재고 confidence는 0~1의 유한한 값이어야 함")
+
+
+@dataclass(frozen=True)
+class InventoryOrderProjection:
+    tenant_id: str
+    store_id: str
+    item_id: str
+    unit: str
+    supplier_id: str
+    policy_version: int
+    depletion_on: date | None
+    reorder_on: date | None
+    projected_need_units: int
+    recommended_quantity: int
+    expected_cost_krw: int
+    formula_inputs: dict[str, int]
+    rounding_reason: str
+
+
+@dataclass(frozen=True)
 class OrderRecommendation:
     tenant_id: str
     item_id: str
@@ -60,7 +144,7 @@ class OrderRecommendation:
 
 
 @dataclass(frozen=True)
-class AutoOrderPolicy:
+class OrderExecutionPolicy:
     tenant_id: str
     max_order_krw: int
     kill_switch: bool = False
@@ -72,8 +156,8 @@ class AutoOrderPolicy:
 
 
 class OrderExecutionStatus(StrEnum):
-    EXECUTED = "executed"
-    ROLLED_BACK = "rolled_back"
+    PROVIDER_ACCEPTED = "provider_accepted"
+    CANCEL_CONFIRMED = "cancel_confirmed"
 
 
 @dataclass(frozen=True)
@@ -81,7 +165,7 @@ class OrderExecution:
     tenant_id: str
     recommendation: OrderRecommendation
     receipt_ref: str
-    status: OrderExecutionStatus = OrderExecutionStatus.EXECUTED
+    status: OrderExecutionStatus = OrderExecutionStatus.PROVIDER_ACCEPTED
 
     def __post_init__(self) -> None:
         _require_text(self.tenant_id, "tenant_id")

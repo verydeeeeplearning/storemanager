@@ -95,9 +95,9 @@
 ---
 
 ## 3. Dependencies & 사전조건
-- **로컬 Postgres(State Plane)** + RLS app role: `STOREOS_REQUIRE_PG=1` CI 게이트(conftest.py:82-87). F-D-2/4·R10·dyn-concurrency·sec-okf-rls의 integration 테스트가 의존(없으면 graceful skip이나 CI는 fail).
+- **로컬 Postgres(State Plane)** + RLS app role: `STOREOS_REQUIRE_PG=1` CI 게이트(`test/conftest.py`). F-D-2/4·R10·dyn-concurrency·sec-okf-rls의 integration 테스트가 의존(없으면 graceful skip이나 CI는 fail).
 - **로컬 KP-db(AGE+pgvector)** + `kp_app` 역할: F-J·sec-okf-rls/cypher/corpus. `deploy/local/compose.yaml`에 `kp_app` 부트스트랩 추가 필요.
-- **신규 외부 의존**: `Pillow`(sec-vision, infra 전용). pyproject `[dependencies]`+requirements-dev+uv.lock 3원 동기.
+- **신규 외부 의존**: `Pillow`(sec-vision, infra 전용). `pyproject.toml [dependencies]` 선언 + `uv.lock` 고정(`uv sync --frozen`). 중복 `requirements-dev.txt`는 폐기.
 - **외부 provider 키 불요(테스트)**: 전 단위/e2e는 `FakeModelGateway`/`FakeImageSanitizer` 등 fake로 포트 검증(실 provider는 fixture 교체점).
 
 ---
@@ -270,7 +270,7 @@
 - [x] **dyn-concurrency** (HIGH, 6-8h): characterization/documenting 센서(대부분 현 코드 GREEN — timing-독립 불변식). RED: `test/integration/test_run_queue_concurrency.py`(SKIP LOCKED 클레임 disjoint·만료 reclaim·테넌트격리, Barrier+ThreadPool)·`test_outbox_concurrency.py`(정확히 1회 dispatch·at-least-once+UNIQUE dedup)·`test_tick_concurrency.py`(#2 **shared single-PostgresSaver-conn 위험 documenting** `xfail(strict=False)`+PLAN_34 §3.6 인용; #3 per-conn isolated 정상). (선택) composition `threading.Lock` 최소완화(풀은 PLAN_34). `integration` 마커 재사용(신규 마커 금지).
 - [x] **sec-reaudit** (MED, 3h, §6 #2): 기존 **최상위 안전 계약** 보안테스트 본문 assertion 강도 재감사 — `test/security/`의 cross_tenant·jwt_rls·no_auto_submit·pii_policy 본문이 (a) 실제로 격리/차단을 *단언*하는지(통과만 확인 아님) (b) PG/KP 미가용 시 silent skip로 false-GREEN 안 나는지(`STOREOS_REQUIRE_PG`/KP fail-loud 게이트 적용). 약한 assertion은 강화, skip 누수는 게이트. RED 신규 아닌 **기존 본문 강화**(통과 유지하며 단언 추가).
 
-**Quality Gate**: security 전부 GREEN · KP RLS가 어댑터 우회 직접쿼리로 증명 · Pillow 3원 동기 · 동시성 센서 비-flaky(timing-독립) · `STOREOS_REQUIRE_PG`/KP 게이트로 silent-skip 차단 · 기존 최상위 보안테스트 assertion 강도 재감사 완료.
+**Quality Gate**: security 전부 GREEN · KP RLS가 어댑터 우회 직접쿼리로 증명 · Pillow의 `pyproject.toml` 선언/`uv.lock` 고정 정합 · 동시성 센서 비-flaky(timing-독립) · `STOREOS_REQUIRE_PG`/KP 게이트로 silent-skip 차단 · 기존 최상위 보안테스트 assertion 강도 재감사 완료.
 
 ---
 

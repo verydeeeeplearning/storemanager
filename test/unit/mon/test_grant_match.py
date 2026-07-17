@@ -8,7 +8,9 @@ from datetime import date
 
 from src.domain.entities.grant import Grant, TenantProfile
 from src.domain.services.grant_match import (
+    GrantProfileFacts,
     days_to_deadline,
+    explain_eligibility,
     is_eligible,
     match_grants,
 )
@@ -83,3 +85,33 @@ def test_match_grants_filters_ineligible_and_labels_urgency():
     assert urgent == {"ok-urgent": True, "ok-far": False}
     # 임박도 정렬: 마감 가까운 순.
     assert matches[0].days_to_deadline < matches[1].days_to_deadline
+
+
+def test_explain_eligibility_keeps_missing_profile_facts_unknown():
+    grant = _grant(min_employee_count=1)
+    assessment = explain_eligibility(
+        GrantProfileFacts(
+            biz_type=None,
+            region=grant.eligible_regions[0],
+            annual_revenue_krw=None,
+            employee_count=None,
+        ),
+        grant,
+    )
+
+    assert assessment.status == "unknown"
+    assert {rule.field: rule.status for rule in assessment.rules} == {
+        "biz_type": "unknown",
+        "region": "pass",
+        "annual_revenue_krw": "unknown",
+        "employee_count": "unknown",
+    }
+
+
+def test_explain_eligibility_fail_wins_over_unknown():
+    assessment = explain_eligibility(
+        GrantProfileFacts(None, "different-region", None, None),
+        _grant(min_employee_count=1),
+    )
+
+    assert assessment.status == "fail"

@@ -20,6 +20,7 @@ from src.domain.interfaces.ports import (
     RuntimeIdentity,
     TokenBudget,
 )
+from src.domain.services.model_pricing import estimate_cost_krw
 from src.domain.value_objects.run_state import RunStatus
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -38,6 +39,7 @@ class _Record:
     policy: PolicySnapshot
     model_name: str
     usage: ModelUsage | None = None
+    reported_usage: ModelUsage | None = None
 
 
 _MODEL_CALLABLE_STATUSES = frozenset(
@@ -86,11 +88,55 @@ def _usage_tuple(usage: ModelUsage) -> tuple[int, int, int, str, int]:
     )
     if (
         not _valid_amounts(*counters)
+        or usage["input_tokens"] == 0
         or not isinstance(usage["model_name"], str)
         or not usage["model_name"]
     ):
         raise ValueError("model usage is invalid")
+    expected_cost = estimate_cost_krw(
+        usage["model_name"], usage["input_tokens"], usage["output_tokens"]
+    )
+    if usage["estimated_cost_krw"] != expected_cost:
+        raise ValueError("model usage cost does not match frozen pricing")
     return (*counters[:3], usage["model_name"], counters[3])
+
+
+def _usage_evidence(usage: ModelUsage) -> tuple[str, str]:
+    if "usage_provenance" not in usage or "usage_estimator_version" not in usage:
+        raise ValueError("model usage estimator evidence missing")
+    provenance = usage["usage_provenance"]
+    estimator_version = usage["usage_estimator_version"]
+    if not isinstance(provenance, str) or provenance not in {"measured", "estimated"}:
+        raise ValueError("model usage provenance is invalid")
+    if not isinstance(estimator_version, str) or not estimator_version.strip():
+        raise ValueError("model usage estimator evidence missing")
+    return provenance, estimator_version
+
+
+def _charged_usage(usage: ModelUsage, reserved: _Caps) -> ModelUsage:
+    """Keep measured values exact; estimated values cannot release a reservation."""
+    provenance, _ = _usage_evidence(usage)
+    charged = ModelUsage(**usage)
+    if provenance == "estimated":
+        charged["input_tokens"] = max(usage["input_tokens"], reserved[0])
+        charged["output_tokens"] = max(usage["output_tokens"], reserved[1])
+        repriced = estimate_cost_krw(
+            usage["model_name"], charged["input_tokens"], charged["output_tokens"]
+        )
+        charged["estimated_cost_krw"] = max(repriced, reserved[2])
+    return charged
+
+
+def _charged_tuple(usage: ModelUsage) -> tuple[int, int, int, str, int]:
+    """Serialize an internally charged usage after reported usage was validated."""
+
+    return (
+        usage["input_tokens"],
+        usage["output_tokens"],
+        usage["estimated_cost_krw"],
+        usage["model_name"],
+        usage["latency_ms"],
+    )
 
 
 def _reservation_amounts(
@@ -240,6 +286,7 @@ class InMemoryModelBudgetLedger:
 
     def settle(self, request: ModelRequest, usage: ModelUsage) -> None:
         _usage_tuple(usage)
+        evidence = _usage_evidence(usage)
         identity = request.identity
         key = (identity.tenant_id, identity.run_id, request.request_id)
         with self._lock:
@@ -252,8 +299,12 @@ class InMemoryModelBudgetLedger:
             ):
                 raise ValueError("model budget identity mismatch")
             if record.usage is None:
-                record.usage = ModelUsage(**usage)
-            elif record.usage != usage:
+                record.reported_usage = ModelUsage(**usage)
+                record.usage = _charged_usage(usage, record.reserved)
+            elif record.reported_usage is None or (
+                _usage_tuple(record.reported_usage) != _usage_tuple(usage)
+                or _usage_evidence(record.reported_usage) != evidence
+            ):
                 raise ValueError("model budget already settled with different usage")
 
 
@@ -454,7 +505,8 @@ class PostgresModelBudgetLedger:
                 return ModelBudgetReservation(True)
 
     def settle(self, request: ModelRequest, usage: ModelUsage) -> None:
-        actual = _usage_tuple(usage)
+        reported = _usage_tuple(usage)
+        provenance, usage_estimator_version = _usage_evidence(usage)
         identity = request.identity
         with self._connect() as conn, conn.transaction():
             GucTenantScope(identity.tenant_id).apply(conn)
@@ -470,34 +522,57 @@ class PostgresModelBudgetLedger:
                 if not run["identity_matches"]:
                     raise ValueError("model budget identity mismatch")
                 cur.execute(
-                    "SELECT status, model_name, actual_input_tokens, actual_output_tokens, "
-                    "actual_cost_krw, "
-                    "actual_model_name, actual_latency_ms FROM model_budget_reservations "
+                    "SELECT status, model_name, reserved_input_tokens, reserved_output_tokens, "
+                    "reserved_cost_krw, actual_input_tokens, actual_output_tokens, "
+                    "actual_cost_krw, actual_model_name, actual_latency_ms, "
+                    "reported_input_tokens, reported_output_tokens, reported_cost_krw, "
+                    "usage_provenance, usage_estimator_version "
+                    "FROM model_budget_reservations "
                     "WHERE tenant_id=%s AND run_id=%s AND request_id=%s FOR UPDATE",
                     (identity.tenant_id, identity.run_id, request.request_id),
                 )
                 row = cur.fetchone()
                 if row is None:
                     raise ValueError("model budget reservation missing")
-                if actual[3] != row["model_name"]:
+                if reported[3] != row["model_name"]:
                     raise ValueError("model budget identity mismatch")
                 if row["status"] == "settled":
                     stored = (
-                        int(row["actual_input_tokens"]),
-                        int(row["actual_output_tokens"]),
-                        int(row["actual_cost_krw"]),
+                        int(row["reported_input_tokens"]),
+                        int(row["reported_output_tokens"]),
+                        int(row["reported_cost_krw"]),
                         row["actual_model_name"],
                         int(row["actual_latency_ms"]),
                     )
-                    if stored != actual:
+                    stored_evidence = (row["usage_provenance"], row["usage_estimator_version"])
+                    if stored != reported or stored_evidence != (
+                        provenance,
+                        usage_estimator_version,
+                    ):
                         raise ValueError("model budget already settled with different usage")
                     return
+                reserved = (
+                    int(row["reserved_input_tokens"]),
+                    int(row["reserved_output_tokens"]),
+                    int(row["reserved_cost_krw"]),
+                )
+                charged = _charged_tuple(_charged_usage(usage, reserved))
                 cur.execute(
                     "UPDATE model_budget_reservations SET status='settled', "
                     "actual_input_tokens=%s, actual_output_tokens=%s, actual_cost_krw=%s, "
-                    "actual_model_name=%s, actual_latency_ms=%s, settled_at=now() "
+                    "actual_model_name=%s, actual_latency_ms=%s, "
+                    "reported_input_tokens=%s, reported_output_tokens=%s, reported_cost_krw=%s, "
+                    "usage_provenance=%s, usage_estimator_version=%s, settled_at=now() "
                     "WHERE tenant_id=%s AND run_id=%s AND request_id=%s",
-                    (*actual, identity.tenant_id, identity.run_id, request.request_id),
+                    (
+                        *charged,
+                        *reported[:3],
+                        provenance,
+                        usage_estimator_version,
+                        identity.tenant_id,
+                        identity.run_id,
+                        request.request_id,
+                    ),
                 )
 
     @staticmethod

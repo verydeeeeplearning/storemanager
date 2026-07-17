@@ -1,0 +1,142 @@
+"""Fail-closed PLAN_40 feature-flag vocabulary and API route mapping."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+PLAN40_FEATURE_FLAGS = frozenset(
+    {
+        "MANAGER_CASES_READ",
+        "MANAGER_BRIEFING_READ",
+        "MANAGER_CASE_CONTROLS",
+        "DELEGATION_POLICY_EDIT",
+        "AUTOMATION_GRAPH_RUNS",
+        "F02_OPERATION_SESSIONS",
+        "F03_SCHEDULE_CYCLES",
+        "F03_VACANCY_COORDINATION",
+        "F04_ATTENDANCE_CORRECTIONS",
+        "F04_PAYROLL_CLOSE_READ",
+        "F05_MARGIN_GUARD",
+        "F06_DOSSIER_ROOM",
+        "F07_ORDER_PROPOSALS",
+        "F08_CUSTOMER_CASES",
+        "F09_INCIDENTS",
+        "F10_CAMPAIGN_OPPORTUNITIES",
+    }
+)
+
+PLAN40_CONNECTOR_FLAGS = frozenset(
+    {
+        "CONNECTOR_POS_READ",
+        "CONNECTOR_GOOGLE_REVIEW_READ",
+        "CONNECTOR_GOOGLE_REPLY_WRITE",
+        "CONNECTOR_KAKAO_EMPLOYEE_NOTIFY",
+        "CONNECTOR_KAKAO_CAMPAIGN_WRITE",
+        "CONNECTOR_SUPPLIER_ORDER_WRITE",
+        "CONNECTOR_INCIDENT_CONTACT_WRITE",
+    }
+)
+
+_TRUE = frozenset({"1", "true", "on"})
+_FALSE = frozenset({"", "0", "false", "off"})
+_DOSSIER_CREATE_RE = re.compile(r"^/v1/grants/[^/]+/dossiers/?$")
+_CASE_CONTROL_RE = re.compile(
+    r"^/v1/manager/cases/[^/]+/"
+    r"(?:acknowledge|assign|manual-result|reopen|stop|takeover)/?$"
+)
+_CAMPAIGN_RESULT_RE = re.compile(
+    r"^/v1/growth/campaigns/[^/]+/(?:manual-result-attestations|observations)/?$"
+)
+
+
+@dataclass(frozen=True)
+class Plan40FeatureFlags:
+    """Explicit flag snapshot; absent and malformed values are always disabled."""
+
+    values: Mapping[str, bool]
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> Plan40FeatureFlags:
+        names = PLAN40_FEATURE_FLAGS | PLAN40_CONNECTOR_FLAGS
+        return cls({name: _parse_bool(env.get(name)) for name in names})
+
+    def enabled(self, name: str) -> bool:
+        if name not in PLAN40_FEATURE_FLAGS | PLAN40_CONNECTOR_FLAGS:
+            return False
+        return self.values.get(name) is True
+
+
+def required_plan40_flag(method: str, path: str) -> str | None:
+    """Return the one product flag guarding a PLAN_40 HTTP surface."""
+
+    verb = method.upper()
+    normalized = "/" + path.strip("/")
+
+    if normalized.startswith("/v1/manager/briefings"):
+        return "MANAGER_BRIEFING_READ"
+    if normalized.startswith("/v1/manager/policies"):
+        return "DELEGATION_POLICY_EDIT"
+    if verb != "GET" and _CASE_CONTROL_RE.fullmatch(normalized):
+        return "MANAGER_CASE_CONTROLS"
+    if normalized.startswith("/v1/manager/cases"):
+        return "MANAGER_CASES_READ"
+    if normalized.startswith(("/v1/manager/connections", "/v1/manager/action-receipts")):
+        return "MANAGER_CASES_READ"
+    if normalized.startswith(("/v1/agent-runs", "/v1/automations")):
+        return "AUTOMATION_GRAPH_RUNS"
+    if normalized.startswith(
+        (
+            "/v1/operations/daily-status",
+            "/v1/operations/templates",
+            "/v1/operations/sessions",
+        )
+    ):
+        return "F02_OPERATION_SESSIONS"
+    if normalized.startswith("/v1/vacancies"):
+        return "F03_VACANCY_COORDINATION"
+    if normalized.startswith("/v1/schedules"):
+        return "F03_SCHEDULE_CYCLES"
+    if normalized.startswith(("/v1/attendance/corrections", "/v1/attendance/exceptions")):
+        return "F04_ATTENDANCE_CORRECTIONS"
+    if normalized.startswith("/v1/labor/close"):
+        return "F04_PAYROLL_CLOSE_READ"
+    if normalized.startswith(("/v1/finance/margins", "/v1/finance/margin-observations")):
+        return "F05_MARGIN_GUARD"
+    if normalized.startswith("/v1/grants/dossiers") or _DOSSIER_CREATE_RE.fullmatch(normalized):
+        return "F06_DOSSIER_ROOM"
+    if normalized.startswith(
+        (
+            "/v1/inventory",
+            "/v1/ops/order-recommendations",
+            "/v1/order-proposals",
+        )
+    ):
+        return "F07_ORDER_PROPOSALS"
+    if normalized.startswith("/v1/customer-cases"):
+        return "F08_CUSTOMER_CASES"
+    if normalized.startswith(("/v1/incidents", "/v1/runbooks")):
+        return "F09_INCIDENTS"
+    if normalized.startswith("/v1/growth/campaign-opportunities") or _CAMPAIGN_RESULT_RE.fullmatch(
+        normalized
+    ):
+        return "F10_CAMPAIGN_OPPORTUNITIES"
+    return None
+
+
+def _parse_bool(value: str | None) -> bool:
+    normalized = "" if value is None else value.strip().lower()
+    if normalized in _TRUE:
+        return True
+    if normalized in _FALSE:
+        return False
+    return False
+
+
+__all__ = [
+    "PLAN40_CONNECTOR_FLAGS",
+    "PLAN40_FEATURE_FLAGS",
+    "Plan40FeatureFlags",
+    "required_plan40_flag",
+]

@@ -14,6 +14,7 @@ jobs:
     environment: live-adapter-checks
     timeout-minutes: 30
     env:
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
       LANGSMITH_TRACING: "true"
       APP_ENV: "prod"
@@ -24,8 +25,8 @@ jobs:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       LAW_OC: ${{ secrets.LAW_OC }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
       - name: Install dependencies from lockfile
@@ -34,13 +35,15 @@ jobs:
         shell: bash
         run: |
           missing=0
-          for name in LANGSMITH_API_KEY SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY KP_DATABASE_URL KP_APP_DATABASE_URL OPENAI_API_KEY LAW_OC; do
+          for name in NVIDIA_API_KEY LANGSMITH_API_KEY SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY KP_DATABASE_URL KP_APP_DATABASE_URL OPENAI_API_KEY LAW_OC; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is required for live adapter checks"
               missing=1
             fi
           done
           exit "$missing"
+      - name: Verify live NVIDIA text and OpenAI embedding providers
+        run: uv run python scripts/smoke_model_providers.py
       - name: Run env-gated live adapter checks
         run: >
           uv run pytest

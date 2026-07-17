@@ -16,6 +16,7 @@ from src.domain.interfaces.ports import (
 
 _REPLAY_VERSION_FIELDS = (
     "graph_version",
+    "executable_digest",
     "prompt_version",
     "agent_version",
     "tool_registry_version",
@@ -104,6 +105,13 @@ def freeze_replay_versions(
     """Return the run-creation version pins used for resume/retry/replay."""
     frozen = {field: str(getattr(identity, field)) for field in _REPLAY_VERSION_FIELDS}
     frozen["policy_snapshot_hash"] = policy_snapshot_ref.snapshot_hash
+    frozen.update(
+        delegation_policy_ref=policy_snapshot_ref.delegation_policy_ref,
+        delegation_policy_version=str(policy_snapshot_ref.delegation_policy_version),
+        delegation_policy_hash=policy_snapshot_ref.delegation_policy_hash,
+        compiled_authorization_digest=policy_snapshot_ref.compiled_authorization_digest,
+        revocation_epoch=str(policy_snapshot_ref.revocation_epoch),
+    )
     missing = [field for field, value in frozen.items() if not value]
     if missing:
         raise VersionUnavailable(f"missing replay version: {', '.join(missing)}")

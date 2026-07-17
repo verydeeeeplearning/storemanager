@@ -2,7 +2,8 @@
 
 Phase A의 seam driver를 실 LangGraph로 교체한다. `/tick`이 호출하는 콜러블 시그니처
 (claimed, scope)→DriveOutcome를 유지하므로 run_tick은 무변경으로 실 그래프를 구동한다.
-thread_id=run_id로 체크포인트 격리. state.next가 비면 완료, 남으면 interrupt(사람 대기).
+tenant scope가 있으면 `thread_id={tenant_id}:{run_id}`로 체크포인트를 격리한다.
+state.next가 비면 완료, 남으면 interrupt(사람 대기)로 판정한다.
 
 체크포인터는 composition root(`build_graph_checkpointer`)에서 주입된다 — state DSN이 있으면
 PostgresSaver(크로스-tick durable HITL), 없으면 InMemorySaver로 degrade(운영 실패 시 fail-loud,
@@ -17,8 +18,10 @@ real executor 또는 durable HITL/outbox의 active capability graph를 이 drive
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
+import re
 from collections.abc import Callable
 from typing import Any, TypedDict, cast
 
@@ -28,16 +31,32 @@ from langgraph.runtime import Runtime
 from langgraph.types import Command, RetryPolicy, interrupt
 
 from src.application.mon03_dossier import DossierDispatcherPort, DossierJobStatus
-from src.domain.errors import InvalidValue
+from src.domain.errors import InvalidValue, RunStopRequested
 from src.domain.interfaces.ports import ModelDecision, TenantScope
+from src.domain.services.async_handoff import VersionUnavailable
+from src.domain.services.capability_catalog import AGENT_RUN_CAPABILITY_IDS
+from src.domain.services.safe_model_data import contains_sensitive_identity_data
+from src.infrastructure.runtime.node_safety import (
+    GRAPH_TASK_FAILURE_REF,
+    VERSION_UNAVAILABLE_FAILURE_REF,
+    GraphTransientNodeError,
+    checkpoint_failure_reason,
+    safe_graph_node,
+)
 from src.infrastructure.runtime.tick import DriveOutcome
 
 _log = logging.getLogger(__name__)
 
 # 노드 단위 transient 재시도(감사 R3) — 네트워크/timeout 한정. 결정적 예외(ValueError 등)는
-# 재시도하지 않아 버그를 은폐하지 않는다(HARNESS_PROTOCOL §7). 실 capability 노드가 ModelGateway/
-# 드라이버를 호출하기 시작하면 이 정책이 transient 실패를 super-step 실패로 격상시키지 않게 막는다.
-_NODE_RETRY = RetryPolicy(max_attempts=3, retry_on=(TimeoutError, ConnectionError))
+# 재시도하지 않아 버그를 은폐하지 않는다(HARNESS_PROTOCOL §7). active graph는 raw 오류를 먼저
+# GraphTransientNodeError로 정규화한 뒤, 멱등 carrier 노드에만 native retry를 붙인다.
+_TRANSIENT_NODE_ERRORS = (TimeoutError, ConnectionError)
+_NODE_RETRY = RetryPolicy(max_attempts=3, retry_on=_TRANSIENT_NODE_ERRORS)
+_SAFE_TRANSIENT_NODE_RETRY = RetryPolicy(
+    max_attempts=3,
+    retry_on=GraphTransientNodeError,
+)
+_SYNC_EFFECT_MAX_ATTEMPTS = 3
 
 # 그래프 재귀 상한(감사 R6) — 무한루프 차단. invoke config 최상위 키(configurable 밖).
 _RECURSION_LIMIT = int(os.environ.get("GRAPH_RECURSION_LIMIT", "50"))
@@ -46,8 +65,15 @@ _RECURSION_LIMIT = int(os.environ.get("GRAPH_RECURSION_LIMIT", "50"))
 # EXECUTE_SYNC라도 즉시 sync 실행(외부 발신 없음)이라 outbox에 적재하지 않는다 — 불필요한 dispatch
 # 행을 만들지 않는다. notify(발신)·commit(집행)·propose(승인 후 집행)만 outbox로 비동기 dispatch.
 _OUTBOX_DISPATCH_CATEGORIES: frozenset[str] = frozenset({"notify", "commit", "propose"})
-_CHECKPOINT_SIGNAL_KEYS = frozenset({"source", "row_count", "data_class"})
 _MAX_CHECKPOINT_SIGNAL_VALUE_LEN = 128
+_CHECKPOINT_REF = re.compile(
+    r"^[A-Za-z][A-Za-z0-9_.-]{0,63}:[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]{1,480}$"
+)
+_CHECKPOINT_DATA_CLASSES = frozenset({"public", "internal", "confidential", "restricted"})
+_CHECKPOINT_TRUST_LEVELS = frozenset({"trusted", "reviewed", "untrusted", "blocked"})
+_CHECKPOINT_ROW_COUNT = re.compile(r"^(?:0|[1-9][0-9]{0,8})$")
+_MAX_CHECKPOINT_FACTS = 20
+_MAX_CHECKPOINT_FACT_TEXT_BYTES = 4_000
 _TRACE_FAILURE_REASONS = frozenset(
     {"failed", "timed_out", "cancelled", "version_unavailable", "no_progress", "stalled"}
 )
@@ -61,14 +87,97 @@ def _supports_direct_execution(call: Any, registry: Any) -> bool:
     )
 
 
+def _checkpoint_ref(value: Any, field: str) -> str:
+    if (
+        not isinstance(value, str)
+        or len(value) > 544
+        or not _CHECKPOINT_REF.fullmatch(value)
+        or contains_sensitive_identity_data(value)
+    ):
+        raise ValueError(f"checkpoint {field} must be a bounded opaque reference")
+    return value
+
+
 def _checkpoint_safe_signals(signals: dict[str, Any]) -> dict[str, str]:
+    if len(signals) > 16:
+        raise ValueError("checkpoint signals exceed the bounded input limit")
+    admitted: dict[str, str] = {}
+    for key in ("source", "row_count", "data_class"):
+        if key not in signals:
+            continue
+        value = signals[key]
+        if not isinstance(value, str) or len(value) > _MAX_CHECKPOINT_SIGNAL_VALUE_LEN:
+            raise ValueError(f"checkpoint signal {key} is invalid")
+        if key == "source":
+            admitted[key] = _checkpoint_ref(value, "signal source")
+        elif key == "row_count":
+            if not _CHECKPOINT_ROW_COUNT.fullmatch(value):
+                raise ValueError("checkpoint signal row_count is invalid")
+            admitted[key] = value
+        elif key == "data_class":
+            if value not in _CHECKPOINT_DATA_CLASSES:
+                raise ValueError("checkpoint signal data_class is invalid")
+            admitted[key] = value
+    return admitted
+
+
+def _checkpoint_fact(fact: Any) -> dict[str, Any]:
+    """Persist authority metadata; omit text-derived digests for sensitive facts."""
+
+    if not isinstance(fact.text, str):
+        raise ValueError("checkpoint fact text must be a bounded string")
+    encoded = fact.text.encode("utf-8")
+    if len(encoded) > _MAX_CHECKPOINT_FACT_TEXT_BYTES:
+        raise ValueError("checkpoint fact text exceeds the bounded input limit")
+    if fact.data_class not in _CHECKPOINT_DATA_CLASSES:
+        raise ValueError("checkpoint fact data_class is invalid")
+    if fact.trust_level not in _CHECKPOINT_TRUST_LEVELS:
+        raise ValueError("checkpoint fact trust_level is invalid")
+    if type(fact.contains_pii) is not bool:
+        raise ValueError("checkpoint fact contains_pii must be boolean")
+    contains_sensitive_text = fact.contains_pii or contains_sensitive_identity_data(fact.text)
+    content_ref = (
+        None
+        if contains_sensitive_text
+        else f"sha256:{hashlib.sha256(encoded).hexdigest()}"
+    )
     return {
-        key: value
-        for key, value in signals.items()
-        if key in _CHECKPOINT_SIGNAL_KEYS
-        and isinstance(value, str)
-        and len(value) <= _MAX_CHECKPOINT_SIGNAL_VALUE_LEN
+        "fact_ref": _checkpoint_ref(fact.fact_ref, "fact_ref"),
+        "content_ref": content_ref,
+        "citation_ref": _checkpoint_ref(fact.citation_ref, "citation_ref"),
+        "data_class": fact.data_class,
+        "trust_level": fact.trust_level,
+        "contains_pii": contains_sensitive_text,
     }
+
+
+def _checkpoint_observation(observation: Any) -> dict[str, Any]:
+    if observation.capability not in AGENT_RUN_CAPABILITY_IDS:
+        raise ValueError("checkpoint observation capability is invalid")
+    if len(observation.facts) > _MAX_CHECKPOINT_FACTS:
+        raise ValueError("checkpoint observation facts exceed the bounded input limit")
+    facts = [_checkpoint_fact(fact) for fact in observation.facts]
+    fact_refs = [fact["fact_ref"] for fact in facts]
+    if len(fact_refs) != len(set(fact_refs)):
+        raise ValueError("checkpoint observation fact refs must be unique")
+    return {
+        "capability": observation.capability,
+        "summary_ref": _checkpoint_ref(observation.summary_ref, "summary_ref"),
+        "signals": _checkpoint_safe_signals(dict(observation.signals)),
+        "facts": facts,
+    }
+
+
+def _execute_sync_with_transient_retry(effect: Callable[[], str]) -> str:
+    """Retry an idempotent sync effect before emitting its one terminal audit result."""
+
+    for attempt in range(1, _SYNC_EFFECT_MAX_ATTEMPTS + 1):
+        try:
+            return effect()
+        except _TRANSIENT_NODE_ERRORS:
+            if attempt == _SYNC_EFFECT_MAX_ATTEMPTS:
+                raise RuntimeError("synchronous tool retry exhausted") from None
+    raise AssertionError("unreachable")
 
 
 class OodaState(TypedDict):
@@ -189,6 +298,10 @@ def build_capability_graph(
     tool_execution_registry: Any | None = None,
     runtime_tracer: Any | None = None,
     dossier_dispatcher: DossierDispatcherPort | None = None,
+    prepared_decision_resolver: Callable[
+        [Any, Any], tuple[Any, dict[str, Any]] | None
+    ]
+    | None = None,
 ) -> Any:
     """capability HITL 그래프: sense→decide→gate(interrupt)→[consume_resume→]act.
 
@@ -202,7 +315,6 @@ def build_capability_graph(
     from src.application.kernel import _INTERRUPT_KINDS, _SYNC_KINDS
     from src.domain.interfaces.ports import (
         ActionRiskTier,
-        ContextFact,
         Observation,
         TerminationReason,
         ToolCallEnvelope,
@@ -218,8 +330,10 @@ def build_capability_graph(
         claim = runtime.context or {}
         owner = claim.get("lease_owner")
         version = claim.get("run_version")
-        task_id = runtime.execution_info.task_id if runtime.execution_info is not None else "direct"
-        model_call_id = f"{state['run_id']}:{node_name}:{task_id}"
+        # Capability nodes are acyclic and execute at most once per run.  Do not use
+        # LangGraph's attempt task id here: native retries may allocate a new one,
+        # which would turn one logical model/child call into multiple durable calls.
+        model_call_id = f"{state['run_id']}:{node_name}"
         ctx = ctx_resolver.resolve(
             state["run_id"],
             scope,
@@ -229,6 +343,57 @@ def build_capability_graph(
         )
         return scope, ctx
 
+    observation_cache: dict[tuple[str, str], Observation] = {}
+
+    def _admit_observation(
+        observation: Observation,
+        expected_capability: str,
+    ) -> Observation:
+        if (
+            expected_capability not in AGENT_RUN_CAPABILITY_IDS
+            or observation.capability != expected_capability
+        ):
+            raise ValueError("sensor observation capability does not match frozen runtime")
+        _checkpoint_observation(observation)
+        return Observation(
+            capability=observation.capability,
+            summary_ref=observation.summary_ref,
+            signals=_checkpoint_safe_signals(dict(observation.signals)),
+            facts=tuple(observation.facts),
+        )
+
+    def _observation_for_state(
+        state: CapabilityState,
+        scope: Any,
+        ctx: Any,
+    ) -> Observation:
+        key = (state["tenant_id"], state["run_id"])
+        checkpoint_capability = state["observation"].get("capability")
+        if checkpoint_capability != ctx.capability:
+            raise RuntimeError("checkpoint observation capability does not match frozen runtime")
+        observation = observation_cache.get(key)
+        if observation is None:
+            checkpoint_facts = state["observation"].get("facts", ())
+            if any(
+                fact.get("contains_pii") is True or fact.get("content_ref") is None
+                for fact in checkpoint_facts
+                if isinstance(fact, dict)
+            ):
+                raise RuntimeError(
+                    "sensitive checkpoint observation cannot be rehydrated without its "
+                    "ephemeral fact text"
+                )
+            sensor = sensor_resolver(ctx.capability) if sensor_resolver else None
+            observation = _admit_observation(
+                service.sense(ctx, scope, sensor=sensor),
+                ctx.capability,
+            )
+            observation_cache[key] = observation
+        if _checkpoint_observation(observation) != state["observation"]:
+            observation_cache.pop(key, None)
+            raise RuntimeError("checkpoint observation content is no longer available")
+        return observation
+
     def _sense(
         state: CapabilityState,
         runtime: Runtime[ExecutionClaim],
@@ -237,7 +402,10 @@ def build_capability_graph(
         if runtime_tracer is not None:
             runtime_tracer.record(ctx, "agent.run", "run:start")
         sensor = sensor_resolver(ctx.capability) if sensor_resolver else None
-        obs = service.sense(ctx, scope, sensor=sensor)
+        obs = _admit_observation(
+            service.sense(ctx, scope, sensor=sensor),
+            ctx.capability,
+        )
         if runtime_tracer is not None:
             runtime_tracer.record(
                 ctx,
@@ -245,23 +413,9 @@ def build_capability_graph(
                 "step:sense",
                 payload_ref=obs.summary_ref,
             )
+        observation_cache[(state["tenant_id"], state["run_id"])] = obs
         return {
-            "observation": {
-                "capability": obs.capability,
-                "summary_ref": obs.summary_ref,
-                "signals": _checkpoint_safe_signals(dict(obs.signals)),
-                "facts": [
-                    {
-                        "fact_ref": fact.fact_ref,
-                        "text": fact.text,
-                        "citation_ref": fact.citation_ref,
-                        "data_class": fact.data_class,
-                        "trust_level": fact.trust_level,
-                        "contains_pii": fact.contains_pii,
-                    }
-                    for fact in obs.facts
-                ],
-            },
+            "observation": _checkpoint_observation(obs),
             "steps": [*state.get("steps", []), "sense"],
         }
 
@@ -269,33 +423,39 @@ def build_capability_graph(
         state: CapabilityState,
         runtime: Runtime[ExecutionClaim],
     ) -> dict[str, Any]:
-        _, ctx = _resolve_context(state, runtime, "decide")
-        raw_observation = state["observation"]
-        observation = Observation(
-            capability=raw_observation["capability"],
-            summary_ref=raw_observation["summary_ref"],
-            signals=raw_observation.get("signals", {}),
-            facts=tuple(ContextFact(**fact) for fact in raw_observation.get("facts", ())),
+        scope, ctx = _resolve_context(state, runtime, "decide")
+        prepared = (
+            prepared_decision_resolver(ctx, scope)
+            if prepared_decision_resolver is not None
+            else None
         )
-        has_context = bool(observation.signals or observation.facts)
-        if runtime_tracer is not None and has_context:
-            runtime_tracer.record(
-                ctx,
-                "privacy.policy_decision",
-                "model:privacy",
-            )
-            runtime_tracer.record(ctx, "redaction.apply", "model:redaction")
-        try:
-            dr = service.decide(ctx, observation)
-        except Exception as exc:
-            if runtime_tracer is not None:
+        prepared_intent: dict[str, Any] = {}
+        if prepared is not None:
+            dr, prepared_intent = prepared
+            observation_cache.pop((state["tenant_id"], state["run_id"]), None)
+            memory_proposal_refs: tuple[str, ...] = ()
+        else:
+            observation = _observation_for_state(state, scope, ctx)
+            observation_cache.pop((state["tenant_id"], state["run_id"]), None)
+            has_context = bool(observation.signals or observation.facts)
+            if runtime_tracer is not None and has_context:
                 runtime_tracer.record(
                     ctx,
-                    "guardrail.block",
-                    f"decide:error:{type(exc).__name__}",
+                    "privacy.policy_decision",
+                    "model:privacy",
                 )
-            raise
-        memory_proposal_refs = service.propose_memory(ctx, dr)
+                runtime_tracer.record(ctx, "redaction.apply", "model:redaction")
+            try:
+                dr = service.decide(ctx, observation)
+            except Exception as exc:
+                if runtime_tracer is not None:
+                    runtime_tracer.record(
+                        ctx,
+                        "guardrail.block",
+                        f"decide:error:{type(exc).__name__}",
+                    )
+                raise
+            memory_proposal_refs = service.propose_memory(ctx, dr)
         if runtime_tracer is not None and dr.model_result is not None:
             result = dr.model_result
             cost_resolver = getattr(runtime_tracer, "model_cost_ref", None)
@@ -394,6 +554,18 @@ def build_capability_graph(
                 ),
                 "requires_approval": "true" if approves else "false",
             }
+            if prepared_intent:
+                allowed_prepared_keys = {
+                    "aggregate_steps",
+                    "execute_before",
+                    "job_type",
+                    "outbox_idempotency_key",
+                    "payload_ref",
+                    "preview_ref",
+                }
+                if set(prepared_intent).difference(allowed_prepared_keys):
+                    raise InvalidValue("prepared decision attempted to replace runtime authority")
+                intent.update(prepared_intent)
             # Tests and non-durable local graphs may omit the authorization store. In that
             # case the exact typed envelope is still checkpointed, never a model-owned
             # category/risk binding. Production always uses the immutable PG carrier.
@@ -453,24 +625,24 @@ def build_capability_graph(
     ) -> dict[str, Any]:
         """Enqueue ref-only MON-03 research while the parent queue claim is live."""
 
+        scope, ctx = _resolve_context(state, runtime, "enqueue_dossier")
         if dossier_dispatcher is None:
             return {"steps": [*state.get("steps", []), "enqueue_dossier:skipped"]}
-        scope, ctx = _resolve_context(state, runtime, "enqueue_dossier")
-        raw_observation = state["observation"]
-        observation = Observation(
-            capability=raw_observation["capability"],
-            summary_ref=raw_observation["summary_ref"],
-            signals=raw_observation.get("signals", {}),
-            facts=tuple(ContextFact(**fact) for fact in raw_observation.get("facts", ())),
-        )
-        request = service.prepare_model_request(ctx, observation)
-        job_ref = dossier_dispatcher.enqueue(
-            ctx=ctx,
-            observation=observation,
-            request=request,
-            scope=scope,
-            parent_step_id="capability:enqueue-dossier",
-        )
+        observation = _observation_for_state(state, scope, ctx)
+        try:
+            request = service.prepare_model_request(ctx, observation)
+            job_ref = dossier_dispatcher.enqueue(
+                ctx=ctx,
+                observation=observation,
+                request=request,
+                scope=scope,
+                parent_step_id="capability:enqueue-dossier",
+            )
+        except Exception:
+            observation_cache.pop((state["tenant_id"], state["run_id"]), None)
+            raise
+        if job_ref is not None:
+            observation_cache.pop((state["tenant_id"], state["run_id"]), None)
         if runtime_tracer is not None and job_ref is not None:
             runtime_tracer.record(
                 ctx,
@@ -490,12 +662,11 @@ def build_capability_graph(
     ) -> dict[str, Any]:
         # gate 이전 단계 — needs_approval이면 approval_requests를 멱등 생성(INV-5: gate는 순수,
         # 승인행 생성은 별도 stage 노드 책임). resume 시엔 gate만 재실행돼 stage는 1회만 돈다.
+        scope, ctx = _resolve_context(state, runtime, "stage")
         if not state.get("needs_approval"):
             return {"steps": [*state.get("steps", []), "stage"]}
-        scope = scope_factory(state["tenant_id"])
         approval_request_id = approval_stager(state["run_id"], scope, state.get("tool_intent"))
         if runtime_tracer is not None:
-            _, ctx = _resolve_context(state, runtime, "stage")
             runtime_tracer.record(
                 ctx,
                 "approval.gate",
@@ -511,9 +682,9 @@ def build_capability_graph(
         state: CapabilityState,
         runtime: Runtime[ExecutionClaim],
     ) -> dict[str, Any]:
+        _, ctx = _resolve_context(state, runtime, "gate")
         result = _capability_gate(state)
         if runtime_tracer is not None and state.get("needs_approval"):
-            _, ctx = _resolve_context(state, runtime, "gate")
             decision = "approved" if result.get("approved") else "rejected"
             approval_id = state.get("approval_request_id", "missing")
             runtime_tracer.record(
@@ -524,8 +695,11 @@ def build_capability_graph(
             )
         return result
 
-    def _consume_resume(state: CapabilityState) -> dict[str, Any]:
-        scope = scope_factory(state["tenant_id"])
+    def _consume_resume(
+        state: CapabilityState,
+        runtime: Runtime[ExecutionClaim],
+    ) -> dict[str, Any]:
+        scope, _ = _resolve_context(state, runtime, "consume_resume")
         # graph_resumes UNIQUE 단일소비(INV-2): True=이번에 소비, False=이미 소비(act 우회).
         consumed_now = nonce_consumer(state["run_id"], state["approval_request_id"], scope)
         action_done = False
@@ -598,7 +772,7 @@ def build_capability_graph(
         )
         fallback_executor = executor_factory(state["run_id"], scope, state.get("tool_intent"))
 
-        def _execute() -> str:
+        def _execute_once() -> str:
             if call is not None and tool_execution_registry is not None:
                 if _supports_direct_execution(call, tool_execution_registry):
                     tool_result = tool_execution_registry.execute(
@@ -612,11 +786,17 @@ def build_capability_graph(
                     return tool_result.payload_ref
             return fallback_executor()
 
+        def _execute() -> str:
+            return _execute_sync_with_transient_retry(_execute_once)
+
         try:
             result = service.act(
                 decide_result,
                 executor=_execute,
                 approved=bool(state.get("approved") and state.get("needs_approval")),
+                async_result_pending=bool(
+                    call is not None and call.category in _OUTBOX_DISPATCH_CATEGORIES
+                ),
             )
         except Exception as exc:
             if runtime_tracer is not None:
@@ -648,13 +828,33 @@ def build_capability_graph(
         return END if state.get("already_consumed") else "act"  # 재소비 → act 우회(INV-2)
 
     graph = StateGraph(CapabilityState, context_schema=ExecutionClaim)
-    graph.add_node("sense", _sense)
-    graph.add_node("enqueue_dossier", _enqueue_dossier)
-    graph.add_node("decide", _decide)
-    graph.add_node("stage", _stage)  # 승인행 생성(부작용) — gate 이전, INV-5 gate 순수 유지
-    graph.add_node("gate", _gate)
-    graph.add_node("consume_resume", _consume_resume)
-    graph.add_node("act", _act, retry_policy=_NODE_RETRY)  # 외부효과 노드 — transient 재시도
+    # sense는 attempt별 policy result audit, decide는 provider replay claim, gate는
+    # interrupt, act는 effect-level retry를 각각 소유한다. 노드 전체를 다시 실행하면
+    # audit/claim/effect가 중복될 수 있으므로 native retry를 붙이지 않는다.
+    graph.add_node("sense", safe_graph_node("capability:sense", _sense))
+    # The three retried carriers have durable idempotency: child enqueue key,
+    # approval UNIQUE key, and single-use resume nonce plus action reconciliation.
+    graph.add_node(
+        "enqueue_dossier",
+        safe_graph_node("capability:enqueue_dossier", _enqueue_dossier),
+        retry_policy=_SAFE_TRANSIENT_NODE_RETRY,
+    )
+    graph.add_node("decide", safe_graph_node("capability:decide", _decide))
+    graph.add_node(
+        "stage",
+        safe_graph_node("capability:stage", _stage),
+        retry_policy=_SAFE_TRANSIENT_NODE_RETRY,
+    )
+    graph.add_node("gate", safe_graph_node("capability:gate", _gate))
+    graph.add_node(
+        "consume_resume",
+        safe_graph_node("capability:consume_resume", _consume_resume),
+        retry_policy=_SAFE_TRANSIENT_NODE_RETRY,
+    )
+    graph.add_node(
+        "act",
+        safe_graph_node("capability:act", _act),
+    )
     graph.add_edge(START, "sense")
     graph.add_edge("sense", "enqueue_dossier")
     graph.add_conditional_edges("enqueue_dossier", _route_after_dossier, ["decide", END])
@@ -684,6 +884,10 @@ class GraphRunDriver:
         seed_identity: bool = False,
         runtime_tracer: Any | None = None,
         async_job_resolver: Callable[[str, str], DossierJobStatus] | None = None,
+        runtime_preflight: Callable[
+            [str, str | None, str | None, int | None], Any
+        ]
+        | None = None,
     ) -> None:
         self._graph = graph
         self._initial = initial_state or {"steps": [], "approved": False}
@@ -692,6 +896,7 @@ class GraphRunDriver:
         self._seed_identity = seed_identity
         self._runtime_tracer = runtime_tracer
         self._async_job_resolver = async_job_resolver
+        self._runtime_preflight = runtime_preflight
 
     def __call__(self, claimed: Any, scope: Any) -> DriveOutcome:
         resume = self._resume_resolver(claimed.run_id, scope) if self._resume_resolver else None
@@ -779,6 +984,22 @@ class GraphRunDriver:
           · never-run(created_at None ∧ next==()): 최초 — fresh 초기 입력 invoke.
         `next`만으론 never-run·completed가 둘 다 ()라 구별 불가 → created_at으로 분기.
         """
+        if self._runtime_preflight is not None:
+            try:
+                self._runtime_preflight(run_id, tenant_id, lease_owner, run_version)
+            except RunStopRequested:
+                return DriveOutcome(
+                    done=True,
+                    event_name="runtime.stop.requested",
+                    termination_reason="cancelled",
+                )
+            except VersionUnavailable:
+                return DriveOutcome(
+                    done=True,
+                    event_name="runtime.version_unavailable",
+                    payload_ref=VERSION_UNAVAILABLE_FAILURE_REF,
+                    termination_reason="version_unavailable",
+                )
         configurable: dict[str, Any] = {"thread_id": self._thread_id(run_id, tenant_id)}
         config = {
             "configurable": configurable,
@@ -789,14 +1010,9 @@ class GraphRunDriver:
             runtime_context = {"lease_owner": lease_owner, "run_version": run_version}
         snapshot = self._graph.get_state(config)
         if snapshot.next:
-            error = self._snapshot_task_error(snapshot)
-            if error is not None:
-                return DriveOutcome(
-                    done=True,
-                    event_name="graph.failed",
-                    payload_ref=error,
-                    termination_reason="failed",
-                )
+            failure = self._snapshot_failure(snapshot)
+            if failure is not None:
+                return failure
             if self._snapshot_has_interrupt(snapshot):
                 if resume is None:
                     return DriveOutcome(  # 미승인 — durable interrupt 보존, 진행 0
@@ -815,20 +1031,27 @@ class GraphRunDriver:
             if self._seed_identity:  # capability 그래프 — 노드가 쓸 run/tenant 식별자 시드
                 payload["run_id"] = run_id
                 payload["tenant_id"] = tenant_id or ""
-        if runtime_context is None:
-            self._graph.invoke(payload, config)
-        else:
-            self._graph.invoke(payload, config, context=runtime_context)
+        try:
+            if runtime_context is None:
+                self._graph.invoke(payload, config)
+            else:
+                self._graph.invoke(payload, config, context=runtime_context)
+        except Exception:
+            # LangGraph persists a failed task before ``invoke`` re-raises it.  Close
+            # only our sanitized node failures in this tick; raw/unpersisted errors
+            # remain visible to the caller.
+            try:
+                failure = self._snapshot_failure(self._graph.get_state(config))
+            except Exception:
+                failure = None
+            if failure is not None:
+                return failure
+            raise
         final = self._graph.get_state(config)
         if final.next:
-            error = self._snapshot_task_error(final)
-            if error is not None:
-                return DriveOutcome(
-                    done=True,
-                    event_name="graph.failed",
-                    payload_ref=error,
-                    termination_reason="failed",
-                )
+            failure = self._snapshot_failure(final)
+            if failure is not None:
+                return failure
             if not self._snapshot_has_interrupt(final):
                 return DriveOutcome(
                     done=False,
@@ -849,11 +1072,31 @@ class GraphRunDriver:
         return any(getattr(task, "interrupts", ()) for task in getattr(snapshot, "tasks", ()))
 
     @staticmethod
-    def _snapshot_task_error(snapshot: Any) -> str | None:
+    def _snapshot_failure(snapshot: Any) -> DriveOutcome | None:
         for task in getattr(snapshot, "tasks", ()):
             error = getattr(task, "error", None)
             if error is not None:
-                return str(error)
+                reason = checkpoint_failure_reason(error)
+                if reason == "version_unavailable":
+                    return DriveOutcome(
+                        done=True,
+                        event_name="runtime.version_unavailable",
+                        payload_ref=VERSION_UNAVAILABLE_FAILURE_REF,
+                        termination_reason="version_unavailable",
+                    )
+                if reason == "failed":
+                    return DriveOutcome(
+                        done=True,
+                        event_name="graph.failed",
+                        payload_ref=GRAPH_TASK_FAILURE_REF,
+                        termination_reason="failed",
+                    )
+                if reason == "cancelled":
+                    return DriveOutcome(
+                        done=True,
+                        event_name="runtime.stop.requested",
+                        termination_reason="cancelled",
+                    )
         return None
 
     def _terminal_outcome(
@@ -938,6 +1181,10 @@ def build_capability_driver(
     tool_execution_registry: Any | None = None,
     runtime_tracer: Any | None = None,
     dossier_dispatcher: DossierDispatcherPort | None = None,
+    prepared_decision_resolver: Callable[
+        [Any, Any], tuple[Any, dict[str, Any]] | None
+    ]
+    | None = None,
 ) -> GraphRunDriver:
     """capability HITL 그래프 + PG durable 어댑터를 /tick driver로 조립 (F-D-3 6.4 · F-D-4).
 
@@ -976,13 +1223,20 @@ def build_capability_driver(
                 )
             # run_id 파생 결정적 멱등키(INV-5) — 재시도/재구동에도 outbox 1행. 중복=None→키 참조.
             if (intent or {}).get("requires_approval") != "true":
+                authorization_ref = (intent or {}).get("authorization_ref")
+                if not authorization_ref and os.environ.get("APP_ENV") == "prod":
+                    raise RuntimeError(
+                        "production async tool requires a durable authorization carrier"
+                    )
+                payload_ref = authorization_ref or f"act:{run_id}"
                 ref = outbox.enqueue(
                     idempotency_key=f"act:{run_id}",
                     job_type="capability_act",
-                    payload_ref=f"act:{run_id}",
+                    payload_ref=payload_ref,
                     scope=scope,
+                    run_id=run_id,
                 )
-                return ref or f"act:{run_id}"
+                return ref or payload_ref
             ref = outbox.approval_outbox_ref(run_id, scope)
             if ref is None:
                 raise RuntimeError("approved runtime action is missing its linked outbox row")
@@ -1010,6 +1264,21 @@ def build_capability_driver(
     def resume_resolver(run_id: str, scope: Any) -> Any:
         return reader.decision_for_run(run_id, scope)
 
+    def runtime_preflight(
+        run_id: str,
+        tenant_id: str | None,
+        lease_owner: str | None,
+        run_version: int | None,
+    ) -> None:
+        if not tenant_id:
+            raise VersionUnavailable("capability runtime requires tenant scope")
+        ctx_resolver.resolve(
+            run_id,
+            factory(tenant_id),
+            lease_owner=lease_owner,
+            run_version=run_version,
+        )
+
     graph = build_capability_graph(
         service=service,
         ctx_resolver=ctx_resolver,
@@ -1024,6 +1293,7 @@ def build_capability_driver(
         tool_execution_registry=tool_execution_registry,
         runtime_tracer=runtime_tracer,
         dossier_dispatcher=dossier_dispatcher,
+        prepared_decision_resolver=prepared_decision_resolver,
     )
     return GraphRunDriver(
         graph,
@@ -1031,6 +1301,7 @@ def build_capability_driver(
         resume_resolver=resume_resolver,
         seed_identity=True,
         runtime_tracer=runtime_tracer,
+        runtime_preflight=runtime_preflight,
         async_job_resolver=(
             lambda job_ref, tenant_id: dossier_dispatcher.job_status(
                 job_ref=job_ref,

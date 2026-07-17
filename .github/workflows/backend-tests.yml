@@ -31,6 +31,7 @@ jobs:
       STOREOS_TEST_ADMIN_DSN: postgresql://postgres:postgres@localhost:5433/storeos
       STOREOS_TEST_APP_DSN: postgresql://app:app@localhost:5433/storeos
       STOREOS_REQUIRE_PG: "1"   # PG 미가용 시 실 RLS 테스트 skip을 실패로 승격(거짓 GREEN 차단)
+      STOREOS_REQUIRE_BFF_PG: "1" # Next BFF→FastAPI→PG non-mock critical flow skip 금지
       # Knowledge Plane(kp-db: PG16+AGE+pgvector). KP RLS 보안 테스트(PLAN_38 9B)는
       # 이 DB가 없으면 STOREOS_REQUIRE_PG=1에 의해 skip→fail로 승격된다(거짓 GREEN 차단).
       # kp_app(NOBYPASSRLS) reader 역할은 conftest가 적용하는 kp_migrations/0002가 생성한다.
@@ -58,8 +59,16 @@ jobs:
         with:
           python-version: '3.12'
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      # package.json packageManager를 단일 출처로 사용한다(e2e.yml과 동일).
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
       - name: Install dev deps
         run: uv sync --frozen --group dev
+      - name: Install web deps for non-mock BFF↔FastAPI/PG gate
+        run: pnpm install --frozen-lockfile
       - name: Lock check
         run: uv lock --check
       - name: Lint
@@ -84,6 +93,11 @@ jobs:
       # 출시 게이트(SPEC §18): 구현이 진행되며 awaiting_impl이 풀리면 이 step이 실질 게이트가 된다.
       - name: Readiness gate
         run: uv run pytest -m readiness --junitxml=.pytest-readiness.xml
-      - name: Fresh readiness manifest gate
-        run: uv run python scripts/check_readiness_manifest.py --junit .pytest-readiness.xml
+      - name: Fresh technical readiness manifest gate
+        # The protected deploy migration verifies independent LAB signatures against
+        # its Secret Manager trust root. This reusable CI job cannot access that root.
+        run: >-
+          uv run python scripts/check_readiness_manifest.py
+          --junit .pytest-readiness.xml
+          --defer-external-approvals-to-production
 # block_merge_on_fail: 브랜치 보호 필수 체크로 지정.

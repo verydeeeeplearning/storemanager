@@ -13,6 +13,9 @@ from src.infrastructure.runtime.artifacts import (
     parse_runtime_artifact_manifest,
 )
 
+_DIGEST = "sha256:" + ("1" * 64)
+_OTHER_DIGEST = "sha256:" + ("2" * 64)
+
 
 def _artifact(
     *,
@@ -24,6 +27,7 @@ def _artifact(
         "artifact_ref": ref,
         "capability": capability,
         "graph_version": graph,
+        "executable_digest": _DIGEST,
         "prompt_version": "prompt-v1",
         "agent_version": "agent-v1",
         "model_name": "z-ai/glm-5.2",
@@ -37,7 +41,7 @@ def _artifact(
 
 def _source(*artifacts: dict[str, object]) -> dict[str, object]:
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "deployment_id": "sha-123",
         "artifacts": list(artifacts or (_artifact(),)),
     }
@@ -52,6 +56,7 @@ def _resolver() -> RuntimeArtifactResolver:
 def _bundle() -> VersionBundle:
     return VersionBundle(
         graph_version="graph-v1",
+        executable_digest=_DIGEST,
         prompt_version="prompt-v1",
         agent_version="agent-v1",
         tool_registry_version="tools-v1",
@@ -94,11 +99,22 @@ def test_resolver_accepts_only_the_complete_deployed_bundle() -> None:
             replace(_bundle(), graph_version="stale-graph"),
             model_name="z-ai/glm-5.2",
         )
+    with pytest.raises(VersionUnavailable):
+        resolver.require_bundle(
+            "mon03",
+            replace(_bundle(), executable_digest=_OTHER_DIGEST),
+            model_name="z-ai/glm-5.2",
+        )
 
 
 def test_manifest_parser_is_native_exact_and_deployment_bound() -> None:
     valid = _source()
-    assert parse_runtime_artifact_manifest(valid).deployment_id == "sha-123"
+    assert (
+        parse_runtime_artifact_manifest(
+            valid, expected_executable_digest=_DIGEST
+        ).deployment_id
+        == "sha-123"
+    )
 
     malformed = (
         {**valid, "schema_version": True},
@@ -107,11 +123,19 @@ def test_manifest_parser_is_native_exact_and_deployment_bound() -> None:
         {**valid, "artifacts": [{**_artifact(), "extra": "not-pinned"}]},
         {**valid, "artifacts": [{**_artifact(), "graph_version": " graph-v1"}]},
         {**valid, "artifacts": [{**_artifact(), "prompt_version": "prompt-v99"}]},
+        {**valid, "artifacts": [{**_artifact(), "executable_digest": "sha256:ABC"}]},
     )
     for index, source in enumerate(malformed):
         expected = "sha-123" if index == 1 else None
         with pytest.raises(RuntimeArtifactManifestError):
             parse_runtime_artifact_manifest(source, expected_deployment_id=expected)
+
+    with pytest.raises(RuntimeArtifactManifestError, match="does not match this image"):
+        parse_runtime_artifact_manifest(
+            valid,
+            expected_deployment_id="sha-123",
+            expected_executable_digest=_OTHER_DIGEST,
+        )
 
 
 def test_manifest_rejects_duplicate_refs_pins_and_json_keys() -> None:
@@ -122,7 +146,7 @@ def test_manifest_rejects_duplicate_refs_pins_and_json_keys() -> None:
             parse_runtime_artifact_manifest(_source(_artifact(), duplicate))
 
     raw = json.dumps(_source())
-    raw = raw.replace('"schema_version": 1', '"schema_version": 1, "schema_version": 1')
+    raw = raw.replace('"schema_version": 2', '"schema_version": 2, "schema_version": 2')
     with pytest.raises(RuntimeArtifactManifestError, match="duplicate key"):
         load_runtime_artifact_manifest(raw)
 

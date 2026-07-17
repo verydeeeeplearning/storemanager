@@ -167,6 +167,7 @@ class PostgresDeepAgentJobStore:
             "output_schema_ref": "schema:mon03-dossier.v1",
             "policy_snapshot_hash": policy.snapshot_hash,
             "graph_version": identity.graph_version,
+            "executable_digest": identity.executable_digest,
             "prompt_version": identity.prompt_version,
             "agent_version": identity.agent_version,
             "model_name": identity.model_name,
@@ -204,8 +205,9 @@ class PostgresDeepAgentJobStore:
                       job_id,tenant_id,parent_run_id,parent_run_version,
                       enqueued_by_lease_owner,parent_step_id,capability,job_kind,
                       task_ref,input_ref,input_schema_ref,output_schema_ref,
-                      policy_snapshot_hash,graph_version,prompt_version,agent_version,
-                      model_name,tool_registry_version,model_policy_version,policy_version,
+                      policy_snapshot_hash,graph_version,executable_digest,prompt_version,
+                      agent_version,model_name,tool_registry_version,model_policy_version,
+                      policy_version,
                       context_projection,model_request,specialist_manifest,payload_hash,
                       idempotency_key,timeout_seconds,max_attempts,deadline_at
                     ) VALUES (
@@ -213,8 +215,9 @@ class PostgresDeepAgentJobStore:
                       %(enqueued_by_lease_owner)s,%(parent_step_id)s,
                       %(capability)s,%(job_kind)s,%(task_ref)s,%(input_ref)s,
                       %(input_schema_ref)s,%(output_schema_ref)s,%(policy_snapshot_hash)s,
-                      %(graph_version)s,%(prompt_version)s,%(agent_version)s,%(model_name)s,
-                      %(tool_registry_version)s,%(model_policy_version)s,%(policy_version)s,
+                      %(graph_version)s,%(executable_digest)s,%(prompt_version)s,
+                      %(agent_version)s,%(model_name)s,%(tool_registry_version)s,
+                      %(model_policy_version)s,%(policy_version)s,
                       %(context_projection)s,%(model_request)s,%(specialist_manifest)s,
                       %(payload_hash)s,%(idempotency_key)s,%(timeout_seconds)s,%(max_attempts)s,
                       now() + make_interval(secs => %(timeout_seconds)s)
@@ -255,6 +258,28 @@ class PostgresDeepAgentJobStore:
         with self.conn_factory() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    """
+                    UPDATE deep_agent_jobs SET
+                      status='failed',lease_owner=NULL,lease_expires_at=NULL,
+                      error_code='version_unavailable',finished_at=now(),updated_at=now()
+                    WHERE tenant_id=%s AND status IN ('queued','running')
+                      AND (
+                        executable_digest IS NULL
+                        OR executable_digest !~ '^sha256:[0-9a-f]{64}$'
+                      )
+                    RETURNING job_id
+                    """,
+                    (scope.tenant_id,),
+                )
+                for unavailable in cur.fetchall():
+                    self._append_event(
+                        cur,
+                        tenant_id=scope.tenant_id,
+                        job_id=str(unavailable["job_id"]),
+                        event_name="failed",
+                        details={"error_code": "version_unavailable"},
+                    )
                 cur.execute(
                     """
                     UPDATE deep_agent_jobs SET
@@ -521,7 +546,8 @@ class PostgresDeepAgentJobStore:
                       status=%s,lease_owner=NULL,lease_expires_at=NULL,error_code=%s,
                       finished_at=now(),updated_at=now()
                     WHERE tenant_id=%s AND job_id=%s AND status='running'
-                      AND lease_owner=%s
+                      AND lease_owner=%s AND lease_expires_at > now()
+                      AND deadline_at > now()
                     RETURNING job_id
                     """,
                     (status, error_code, scope.tenant_id, job_id, worker_id),

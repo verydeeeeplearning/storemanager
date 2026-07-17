@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import json
 import logging
 from collections.abc import Callable
@@ -12,13 +13,12 @@ from datetime import datetime
 from typing import Any, Literal, NoReturn, cast
 from uuid import UUID, uuid4
 
-import jwt
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from psycopg import Connection
 from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.application.use_cases.phase2_foundations import (
     approve_promotion,
@@ -39,7 +39,9 @@ from src.domain.entities.phase2_foundations import (
 )
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import PolicySnapshotRef, RuntimeIdentity
+from src.domain.services.capability_catalog import require_agent_run_capability
 from src.domain.value_objects.enums import AutonomyLevel, MutabilityTier, Role
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.evaluation.curation import PostgresGoldenCaseCurator
 from src.infrastructure.evaluation.experiment_gate import (
     ExperimentThresholds,
@@ -59,11 +61,10 @@ from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger("storeos.api.eval_promotion")
 ConnFactory = Callable[[], Connection]
-IdentityResolver = Callable[[str], object]
 _ADMIN_ROLES = frozenset({"owner", "hq_admin"})
-_CAPABILITY_SLUGS = frozenset({"mon03", "exe01", "peo01", "peo02", "lab01"})
 _BUNDLE_FIELDS = (
     "graph_version",
+    "executable_digest",
     "prompt_version",
     "agent_version",
     "tool_registry_version",
@@ -91,8 +92,7 @@ class EvalCurationUnavailable(Exception):
 
 
 def _capability_slug(value: str) -> str:
-    if value not in _CAPABILITY_SLUGS:
-        raise InvalidValue("capability must use the canonical runtime slug")
+    require_agent_run_capability(value)
     return value
 
 
@@ -113,6 +113,22 @@ def _json_object(value: object, name: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise InvalidValue(f"{name} must be a JSON object")
     return dict(value)
+
+
+def _canonical_digest(value: object) -> str:
+    payload = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _opaque_ref(value: object, name: str) -> str:
+    if not isinstance(value, str) or ":" not in value or any(char.isspace() for char in value):
+        raise InvalidValue(f"{name} must be an opaque reference")
+    return value
 
 
 def _bundle_from_json(value: object) -> VersionBundle:
@@ -153,6 +169,7 @@ def _runtime_from_json(value: object) -> RuntimeIdentity:
         event_id=required("event_id"),
         idempotency_key=required("idempotency_key"),
         graph_version=required("graph_version"),
+        executable_digest=required("executable_digest"),
         prompt_version=required("prompt_version"),
         agent_version=required("agent_version"),
         model_name=optional("model_name"),
@@ -168,7 +185,7 @@ def _runtime_from_json(value: object) -> RuntimeIdentity:
 
 def _policy_from_json(value: object) -> PolicySnapshotRef:
     source = _json_object(value, "policy_snapshot")
-    fields = (
+    text_fields = (
         "tenant_id",
         "snapshot_hash",
         "policy_version",
@@ -180,11 +197,27 @@ def _policy_from_json(value: object) -> PolicySnapshotRef:
         "data_classification_policy_ref",
         "redaction_policy_ref",
         "trace_policy_ref",
+        "delegation_policy_ref",
+        "delegation_policy_hash",
+        "compiled_authorization_digest",
     )
+    if any(
+        not isinstance(source.get(field), str) or not source[field]
+        for field in text_fields
+    ):
+        raise InvalidValue("policy snapshot is incomplete")
+    version = source.get("delegation_policy_version")
+    epoch = source.get("revocation_epoch")
+    if type(version) is not int or version < 1 or type(epoch) is not int or epoch < 0:
+        raise InvalidValue("delegation policy snapshot is invalid")
     try:
-        return PolicySnapshotRef(**{field: str(source[field]) for field in fields})
-    except (KeyError, TypeError) as exc:
-        raise InvalidValue("policy snapshot is incomplete") from exc
+        return PolicySnapshotRef(
+            **{field: source[field] for field in text_fields},
+            delegation_policy_version=version,
+            revocation_epoch=epoch,
+        )
+    except ValueError as exc:
+        raise InvalidValue("delegation policy snapshot is invalid") from exc
 
 
 def _metrics_from_json(value: object) -> PromotionMetrics:
@@ -221,6 +254,45 @@ def _dataset_item(row: dict[str, Any]) -> dict[str, Any]:
         "created_at": row["created_at"],
         "tombstoned_at": row.get("tombstoned_at"),
         "tombstone_reason": row.get("tombstone_reason"),
+        "attestation_ref": (
+            str(row["attestation_id"]) if row.get("attestation_id") is not None else None
+        ),
+    }
+
+
+def _attestation_item(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "capability": row["capability"],
+        "candidate_digest": row["candidate_digest"],
+        "snapshot_sha256": row["snapshot_sha256"],
+        "evidence_ref": row["evidence_ref"],
+        "evidence_digest": row["evidence_digest"],
+        "attestation_digest": row["attestation_digest"],
+        "reviewer_id": row["reviewer_id"],
+        "reviewer_role": row["reviewer_role"],
+        "reviewed_at": row["reviewed_at"],
+        "created_at": row["created_at"],
+    }
+
+
+def _feedback_item(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "store_id": str(row["store_id"]),
+        "source_run_id": str(row["source_run_id"]),
+        "trace_id": row["trace_id"],
+        "capability": row["capability"],
+        "candidate_version": row["candidate_version"],
+        "kind": row["kind"],
+        "feedback_source": row["feedback_source"],
+        "feedback_key": row["feedback_key"],
+        "evidence_ref": row["evidence_ref"],
+        "actor_id": row["actor_id"],
+        "actor_role": row["actor_role"],
+        "event_digest": row["event_digest"],
+        "occurred_at": row["occurred_at"],
+        "created_at": row["created_at"],
     }
 
 
@@ -364,6 +436,146 @@ class PostgresEvalPromotionService:
             raise EvalPromotionNotFound("model version does not exist")
         return dict(row)
 
+    @staticmethod
+    def _require_store_member(cur: Any, identity: ProductIdentity, store_id: str) -> None:
+        cur.execute(
+            "SELECT 1 FROM stores AS stores WHERE stores.tenant_id=%s AND stores.id=%s "
+            "AND EXISTS (SELECT 1 FROM tenant_memberships AS memberships "
+            "WHERE memberships.tenant_id=stores.tenant_id "
+            "AND memberships.user_id=%s AND memberships.role=%s "
+            "AND memberships.status='active' AND (memberships.store_id=stores.id OR "
+            "(memberships.store_id IS NULL AND memberships.role IN ('owner','hq_admin')))) "
+            "FOR SHARE",
+            (identity.tenant_id, store_id, identity.actor_id, identity.role),
+        )
+        if cur.fetchone() is None:
+            raise PermissionDenied("active store membership is required")
+
+    @staticmethod
+    def _attested_candidates(
+        manifest: object, *, tenant_id: str, capability: str
+    ) -> tuple[EvalCandidate, ...]:
+        if isinstance(manifest, str):
+            try:
+                manifest = json.loads(manifest)
+            except json.JSONDecodeError as exc:
+                raise InvalidValue("attestation candidate manifest is invalid") from exc
+        if not isinstance(manifest, list) or not manifest:
+            raise InvalidValue("attestation candidate manifest is invalid")
+        candidates: list[EvalCandidate] = []
+        trace_ids: set[str] = set()
+        for raw in manifest:
+            if not isinstance(raw, dict) or set(raw) != {
+                "trace_id",
+                "inputs_ref",
+                "expected_ref",
+            }:
+                raise InvalidValue("attestation candidate manifest is invalid")
+            trace_id = str(raw["trace_id"])
+            if not trace_id.strip() or trace_id in trace_ids:
+                raise InvalidValue("attestation candidate trace ids must be unique")
+            trace_ids.add(trace_id)
+            candidates.append(
+                EvalCandidate(
+                    tenant_id=tenant_id,
+                    capability=capability,
+                    trace_id=trace_id,
+                    inputs_ref=_opaque_ref(raw["inputs_ref"], "inputs_ref"),
+                    expected_ref=_opaque_ref(raw["expected_ref"], "expected_ref"),
+                    sme_approved=True,
+                    redaction_applied=True,
+                    assertion_eval_passed=True,
+                )
+            )
+        return tuple(candidates)
+
+    def create_candidate_attestation(
+        self,
+        identity: ProductIdentity,
+        *,
+        capability: str,
+        candidates: tuple[dict[str, str], ...],
+        snapshot_sha256: str,
+        evidence_ref: str,
+        evidence_digest: str,
+        idempotency_key: str,
+    ) -> tuple[dict[str, Any], bool]:
+        capability = _capability_slug(capability)
+        evidence_ref = _opaque_ref(evidence_ref, "evidence_ref")
+        manifest = tuple(
+            sorted(
+                (
+                    {
+                        "trace_id": str(candidate.get("trace_id", "")),
+                        "inputs_ref": _opaque_ref(candidate.get("inputs_ref"), "inputs_ref"),
+                        "expected_ref": _opaque_ref(
+                            candidate.get("expected_ref"), "expected_ref"
+                        ),
+                    }
+                    for candidate in candidates
+                ),
+                key=lambda candidate: candidate["trace_id"],
+            )
+        )
+        self._attested_candidates(
+            list(manifest), tenant_id=identity.tenant_id, capability=capability
+        )
+        candidate_digest = _canonical_digest(manifest)
+        attestation_digest = _canonical_digest(
+            {
+                "tenant_id": identity.tenant_id,
+                "capability": capability,
+                "reviewer_id": identity.actor_id,
+                "reviewer_role": identity.role,
+                "candidate_digest": candidate_digest,
+                "snapshot_sha256": snapshot_sha256,
+                "evidence_ref": evidence_ref,
+                "evidence_digest": evidence_digest,
+            }
+        )
+        scope = _scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_admin(cur, identity)
+                cur.execute(
+                    "INSERT INTO eval_candidate_attestations("
+                    "id,tenant_id,capability,candidate_manifest,candidate_digest,"
+                    "snapshot_sha256,evidence_ref,evidence_digest,attestation_digest,"
+                    "reviewer_id,reviewer_role,idempotency_key,reviewed_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,clock_timestamp()) "
+                    "ON CONFLICT (tenant_id,idempotency_key) DO NOTHING RETURNING *",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        capability,
+                        Jsonb(list(manifest)),
+                        candidate_digest,
+                        snapshot_sha256,
+                        evidence_ref,
+                        evidence_digest,
+                        attestation_digest,
+                        identity.actor_id,
+                        identity.role,
+                        idempotency_key,
+                    ),
+                )
+                row = cur.fetchone()
+                created = row is not None
+                if row is None:
+                    cur.execute(
+                        "SELECT * FROM eval_candidate_attestations "
+                        "WHERE tenant_id=%s AND idempotency_key=%s",
+                        (identity.tenant_id, idempotency_key),
+                    )
+                    row = cur.fetchone()
+                    assert row is not None
+                    if row["attestation_digest"] != attestation_digest:
+                        raise EvalPromotionConflict(
+                            "eval attestation idempotency key was reused with different evidence"
+                        )
+                return _attestation_item(dict(row)), created
+
     def create_dataset(
         self,
         identity: ProductIdentity,
@@ -372,7 +584,7 @@ class PostgresEvalPromotionService:
         tag: str,
         as_of: datetime,
         snapshot_bytes: bytes,
-        candidates: tuple[EvalCandidate, ...],
+        attestation_ref: str,
     ) -> dict[str, Any]:
         capability = _capability_slug(capability)
         scope = _scope(identity)
@@ -381,14 +593,33 @@ class PostgresEvalPromotionService:
                 scope.apply(conn)
                 with conn.cursor(row_factory=dict_row) as cur:
                     self._require_admin(cur, identity)
+                    cur.execute(
+                        "SELECT * FROM eval_candidate_attestations "
+                        "WHERE tenant_id=%s AND id=%s",
+                        (identity.tenant_id, attestation_ref),
+                    )
+                    attestation = cur.fetchone()
+                    if attestation is None:
+                        raise EvalPromotionNotFound("eval candidate attestation does not exist")
+                    if attestation["capability"] != capability:
+                        raise InvalidValue("eval candidate attestation capability mismatch")
+                    snapshot_sha256 = hashlib.sha256(snapshot_bytes).hexdigest()
+                    if attestation["snapshot_sha256"] != snapshot_sha256:
+                        raise InvalidValue("eval snapshot does not match reviewed attestation")
+                    candidates = self._attested_candidates(
+                        attestation["candidate_manifest"],
+                        tenant_id=identity.tenant_id,
+                        capability=capability,
+                    )
                     stored: dict[str, Any] | None = None
 
                     def persist(dataset: Any) -> None:
                         nonlocal stored
                         cur.execute(
                             "INSERT INTO eval_datasets("
-                            "id, tenant_id, capability, version, sha256, as_of, redacted) "
-                            "VALUES (%s,%s,%s,%s,%s,%s,true) RETURNING *",
+                            "id,tenant_id,capability,version,sha256,as_of,redacted,"
+                            "attestation_id) "
+                            "VALUES (%s,%s,%s,%s,%s,%s,true,%s) RETURNING *",
                             (
                                 str(uuid4()),
                                 identity.tenant_id,
@@ -396,6 +627,7 @@ class PostgresEvalPromotionService:
                                 dataset.tag,
                                 dataset.external_sha256,
                                 dataset.as_of,
+                                attestation_ref,
                             ),
                         )
                         row = cur.fetchone()
@@ -452,6 +684,96 @@ class PostgresEvalPromotionService:
                         raise EvalPromotionNotFound("eval dataset does not exist")
                     raise EvalPromotionConflict("eval dataset is already tombstoned")
                 return _dataset_item(dict(row))
+
+    def record_runtime_feedback(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        source_run_id: str,
+        trace_id: str,
+        kind: Literal["accepted", "rejected", "corrected", "overridden", "rule_blocked"],
+        feedback_source: Literal["explicit", "indirect", "rule"],
+        feedback_key: str,
+        evidence_ref: str,
+        idempotency_key: str,
+    ) -> tuple[dict[str, Any], bool]:
+        evidence_ref = _opaque_ref(evidence_ref, "evidence_ref")
+        scope = _scope(identity)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store_member(cur, identity, store_id)
+                cur.execute(
+                    "SELECT runs.capability, CASE WHEN assignments.assignment='candidate' "
+                    "THEN assignments.selected_variant->>'variant_ref' END AS candidate_version "
+                    "FROM graph_runs AS runs LEFT JOIN runtime_canary_assignments AS assignments "
+                    "ON assignments.tenant_id=runs.tenant_id "
+                    "AND assignments.run_id=runs.run_id "
+                    "WHERE runs.tenant_id=%s AND runs.run_id=%s AND runs.store_id=%s "
+                    "AND runs.runtime_identity->>'trace_id'=%s FOR SHARE OF runs",
+                    (identity.tenant_id, source_run_id, store_id, trace_id),
+                )
+                run = cur.fetchone()
+                if run is None:
+                    raise EvalPromotionNotFound("feedback source run does not exist")
+                event_digest = _canonical_digest(
+                    {
+                        "tenant_id": identity.tenant_id,
+                        "store_id": store_id,
+                        "source_run_id": source_run_id,
+                        "trace_id": trace_id,
+                        "capability": run["capability"],
+                        "candidate_version": run["candidate_version"],
+                        "kind": kind,
+                        "feedback_source": feedback_source,
+                        "feedback_key": feedback_key,
+                        "evidence_ref": evidence_ref,
+                        "actor_id": identity.actor_id,
+                        "actor_role": identity.role,
+                    }
+                )
+                cur.execute(
+                    "INSERT INTO runtime_feedback_events("
+                    "id,tenant_id,store_id,source_run_id,trace_id,capability,"
+                    "candidate_version,kind,feedback_source,feedback_key,evidence_ref,"
+                    "actor_id,actor_role,event_digest,idempotency_key,occurred_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
+                    "clock_timestamp()) "
+                    "ON CONFLICT (tenant_id,idempotency_key) DO NOTHING RETURNING *",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        store_id,
+                        source_run_id,
+                        trace_id,
+                        run["capability"],
+                        run["candidate_version"],
+                        kind,
+                        feedback_source,
+                        feedback_key,
+                        evidence_ref,
+                        identity.actor_id,
+                        identity.role,
+                        event_digest,
+                        idempotency_key,
+                    ),
+                )
+                row = cur.fetchone()
+                created = row is not None
+                if row is None:
+                    cur.execute(
+                        "SELECT * FROM runtime_feedback_events "
+                        "WHERE tenant_id=%s AND idempotency_key=%s",
+                        (identity.tenant_id, idempotency_key),
+                    )
+                    row = cur.fetchone()
+                    assert row is not None
+                    if row["event_digest"] != event_digest:
+                        raise EvalPromotionConflict(
+                            "feedback idempotency key was reused with different evidence"
+                        )
+                return _feedback_item(dict(row)), created
 
     def register_model_version(
         self,
@@ -1447,8 +1769,20 @@ class _ApiBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
 
+class _CapabilityBody(_ApiBody):
+    capability: str = Field(min_length=1, max_length=32)
+
+    @field_validator("capability")
+    @classmethod
+    def canonical_capability(cls, value: str) -> str:
+        return _capability_slug(value)
+
+
 class VersionBundleBody(_ApiBody):
     graph_version: str = Field(alias="graphVersion", min_length=1, max_length=200)
+    executable_digest: str = Field(
+        alias="executableDigest", pattern=r"^sha256:[0-9a-f]{64}$"
+    )
     prompt_version: str = Field(alias="promptVersion", min_length=1, max_length=200)
     agent_version: str = Field(alias="agentVersion", min_length=1, max_length=200)
     tool_registry_version: str = Field(alias="toolRegistryVersion", min_length=1, max_length=200)
@@ -1461,41 +1795,36 @@ class VersionBundleBody(_ApiBody):
         return VersionBundle(**self.model_dump())
 
 
-class ModelVersionBody(_ApiBody):
-    capability: Literal["mon03", "exe01", "peo01", "peo02", "lab01"]
+class ModelVersionBody(_CapabilityBody):
     version: str = Field(min_length=1, max_length=200)
     model_name: str = Field(alias="modelName", min_length=1, max_length=200)
     status: Literal["candidate", "known_good"]
     bundle: VersionBundleBody
 
 
-class EvalCandidateBody(_ApiBody):
+class AttestationCandidateBody(_ApiBody):
     trace_id: str = Field(alias="traceId", min_length=1, max_length=300)
     inputs_ref: str = Field(alias="inputsRef", min_length=3, max_length=500)
     expected_ref: str = Field(alias="expectedRef", min_length=3, max_length=500)
-    sme_approved: bool = Field(alias="smeApproved")
-    redaction_applied: bool = Field(alias="redactionApplied")
-    assertion_eval_passed: bool = Field(alias="assertionEvalPassed")
-
-    def to_domain(self, tenant_id: str, capability: str) -> EvalCandidate:
-        return EvalCandidate(
-            tenant_id=tenant_id,
-            capability=capability,
-            trace_id=self.trace_id,
-            inputs_ref=self.inputs_ref,
-            expected_ref=self.expected_ref,
-            sme_approved=self.sme_approved,
-            redaction_applied=self.redaction_applied,
-            assertion_eval_passed=self.assertion_eval_passed,
-        )
 
 
-class EvalDatasetBody(_ApiBody):
-    capability: Literal["mon03", "exe01", "peo01", "peo02", "lab01"]
+class EvalAttestationBody(_CapabilityBody):
+    candidates: list[AttestationCandidateBody] = Field(min_length=1, max_length=10_000)
+    snapshot_sha256: str = Field(
+        alias="snapshotSha256", pattern=r"^[0-9a-f]{64}$"
+    )
+    evidence_ref: str = Field(alias="evidenceRef", min_length=3, max_length=500)
+    evidence_digest: str = Field(
+        alias="evidenceDigest", pattern=r"^[0-9a-f]{64}$"
+    )
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=240)
+
+
+class EvalDatasetBody(_CapabilityBody):
     tag: str = Field(min_length=1, max_length=200)
     as_of: datetime = Field(alias="asOf")
     snapshot_base64: str = Field(alias="snapshotBase64", min_length=4, max_length=1_400_000)
-    candidates: list[EvalCandidateBody] = Field(min_length=1, max_length=10_000)
+    attestation_ref: UUID = Field(alias="attestationRef")
 
     def snapshot_bytes(self) -> bytes:
         try:
@@ -1505,6 +1834,19 @@ class EvalDatasetBody(_ApiBody):
         if not value:
             raise InvalidValue("redacted eval snapshot bytes are required")
         return value
+
+
+class RuntimeFeedbackBody(_ApiBody):
+    store_id: UUID = Field(alias="storeId")
+    source_run_id: UUID = Field(alias="sourceRunId")
+    trace_id: str = Field(alias="traceId", min_length=1, max_length=300)
+    kind: Literal["accepted", "rejected", "corrected", "overridden", "rule_blocked"]
+    feedback_source: Literal["explicit", "indirect", "rule"] = Field(
+        alias="feedbackSource"
+    )
+    feedback_key: str = Field(alias="feedbackKey", min_length=1, max_length=200)
+    evidence_ref: str = Field(alias="evidenceRef", min_length=3, max_length=500)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=240)
 
 
 class EvalRunBody(_ApiBody):
@@ -1581,6 +1923,7 @@ class RuntimeEvidenceBody(VersionBundleBody):
             event_id=self.event_id,
             idempotency_key=self.idempotency_key,
             graph_version=self.graph_version,
+            executable_digest=self.executable_digest,
             prompt_version=self.prompt_version,
             agent_version=self.agent_version,
             model_name=self.model_name,
@@ -1609,6 +1952,17 @@ class PolicySnapshotBody(_ApiBody):
     )
     redaction_policy_ref: str = Field(alias="redactionPolicyRef", min_length=1, max_length=300)
     trace_policy_ref: str = Field(alias="tracePolicyRef", min_length=1, max_length=300)
+    delegation_policy_ref: str = Field(
+        alias="delegationPolicyRef", min_length=1, max_length=300
+    )
+    delegation_policy_version: int = Field(alias="delegationPolicyVersion", ge=1)
+    delegation_policy_hash: str = Field(
+        alias="delegationPolicyHash", pattern=r"^[0-9a-f]{64}$"
+    )
+    compiled_authorization_digest: str = Field(
+        alias="compiledAuthorizationDigest", pattern=r"^sha256:[0-9a-f]{64}$"
+    )
+    revocation_epoch: int = Field(alias="revocationEpoch", ge=0)
 
     def to_domain(self, identity: ProductIdentity) -> PolicySnapshotRef:
         return PolicySnapshotRef(tenant_id=identity.tenant_id, **self.model_dump())
@@ -1649,22 +2003,9 @@ def create_eval_promotion_router(
     def _identity(request: Request) -> ProductIdentity:
         if identity_resolver is None:
             raise HTTPException(status_code=503, detail="identity_not_configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="unauthorized")
-        try:
-            identity = identity_resolver(token)
-        except jwt.InvalidTokenError as exc:
-            raise HTTPException(status_code=401, detail="unauthorized") from exc
-        except Exception as exc:  # verifier outages are unavailable, not invalid identity
-            _log.exception("eval identity verification unavailable")
-            raise HTTPException(
-                status_code=503, detail="identity_verification_unavailable"
-            ) from exc
-        if not isinstance(identity, ProductIdentity):
-            raise HTTPException(status_code=401, detail="unauthorized")
-        return identity
+        return resolve_http_product_identity(
+            request, identity_resolver, _log, "eval identity verification unavailable"
+        )
 
     def _configured() -> PostgresEvalPromotionService:
         if service is None:
@@ -1709,6 +2050,24 @@ def create_eval_promotion_router(
             _translate(exc)
         return {"status": "ok", "items": items}
 
+    @router.post("/attestations", status_code=201)
+    def create_candidate_attestation(
+        body: EvalAttestationBody, request: Request
+    ) -> dict[str, object]:
+        try:
+            item, created = _configured().create_candidate_attestation(
+                _identity(request),
+                capability=body.capability,
+                candidates=tuple(candidate.model_dump() for candidate in body.candidates),
+                snapshot_sha256=body.snapshot_sha256,
+                evidence_ref=body.evidence_ref,
+                evidence_digest=body.evidence_digest,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created" if created else "replayed", "item": item}
+
     @router.post("/datasets", status_code=201)
     def create_dataset(body: EvalDatasetBody, request: Request) -> dict[str, object]:
         try:
@@ -1719,10 +2078,7 @@ def create_eval_promotion_router(
                 tag=body.tag,
                 as_of=body.as_of,
                 snapshot_bytes=body.snapshot_bytes(),
-                candidates=tuple(
-                    candidate.to_domain(identity.tenant_id, body.capability)
-                    for candidate in body.candidates
-                ),
+                attestation_ref=str(body.attestation_ref),
             )
         except Exception as exc:
             _translate(exc)
@@ -1735,6 +2091,26 @@ def create_eval_promotion_router(
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "items": items}
+
+    @router.post("/feedback-events", status_code=201)
+    def record_runtime_feedback(
+        body: RuntimeFeedbackBody, request: Request
+    ) -> dict[str, object]:
+        try:
+            item, created = _configured().record_runtime_feedback(
+                _identity(request),
+                store_id=str(body.store_id),
+                source_run_id=str(body.source_run_id),
+                trace_id=body.trace_id,
+                kind=body.kind,
+                feedback_source=body.feedback_source,
+                feedback_key=body.feedback_key,
+                evidence_ref=body.evidence_ref,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created" if created else "replayed", "item": item}
 
     @router.post("/datasets/{dataset_id}/tombstone")
     def tombstone_dataset(

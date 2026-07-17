@@ -4,12 +4,17 @@
 공식 권고(langgraph-persistence)는 배포 1회. STOREOS_RUN_CHECKPOINTER_SETUP=1(또는 명시 인자)
 일 때만 setup()을 돌리고, 평시 build는 skip한다. psycopg/PostgresSaver를 fake로 패치해 PG 불요.
 """
+from dataclasses import dataclass
+from typing import Any, ClassVar
+
 import src.infrastructure.runtime.checkpointer as cp
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 
 
 class _FakeSaver:
-    def __init__(self, conn: object) -> None:
+    def __init__(self, conn: object, *, serde: Any = None) -> None:
         self.setup_calls = 0
+        self.serde = serde
 
     def setup(self) -> None:
         self.setup_calls += 1
@@ -40,14 +45,23 @@ class _SchemaConn:
         return _Rows((1,))
 
 
+@dataclass
+class _UntrustedCheckpointValue:
+    value: str
+    constructions: ClassVar[int] = 0
+
+    def __post_init__(self) -> None:
+        type(self).constructions += 1
+
+
 def _patch_pg(monkeypatch, savers: list) -> None:  # noqa: ANN001
     import langgraph.checkpoint.postgres as pg
     import psycopg
 
     monkeypatch.setattr(psycopg, "connect", lambda *_a, **_k: _FakeConn())
 
-    def _factory(conn: object) -> _FakeSaver:
-        saver = _FakeSaver(conn)
+    def _factory(conn: object, *, serde: Any = None) -> _FakeSaver:
+        saver = _FakeSaver(conn, serde=serde)
         savers.append(saver)
         return saver
 
@@ -82,6 +96,23 @@ def test_setup_runs_when_param_true(monkeypatch):
     cp.build_graph_checkpointer("postgresql://x/y", require_durable=False, run_setup=True)
 
     assert savers[0].setup_calls == 1  # 명시 인자 우선
+
+
+def test_postgres_saver_blocks_untrusted_msgpack_object_reconstruction(monkeypatch):
+    savers: list[_FakeSaver] = []
+    _patch_pg(monkeypatch, savers)
+
+    saver = cp.build_graph_checkpointer("postgresql://x/y", require_durable=False)
+    assert isinstance(saver.serde, JsonPlusSerializer)
+    assert saver.serde._allowed_msgpack_modules is None
+
+    crafted = JsonPlusSerializer(allowed_msgpack_modules=True).dumps_typed(
+        _UntrustedCheckpointValue("tampered")
+    )
+    _UntrustedCheckpointValue.constructions = 0
+
+    assert saver.serde.loads_typed(crafted) == {"value": "tampered"}
+    assert _UntrustedCheckpointValue.constructions == 0
 
 
 def test_schema_ready_requires_checkpoint_tables():

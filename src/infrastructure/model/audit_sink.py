@@ -35,6 +35,8 @@ _DURABLE_FIELDS = {
     "run_id",
     "tenant_id",
     "usage_status",
+    "usage_provenance",
+    "usage_estimator_version",
 }
 
 

@@ -24,10 +24,17 @@ ConnFactory = Callable[[], Connection]
 _NON_CLAIMABLE = TERMINAL_STATES | {RunStatus.WAITING_APPROVAL, RunStatus.CANCELLING}
 CLAIMABLE_STATES: tuple[str, ...] = tuple(s.value for s in RunStatus if s not in _NON_CLAIMABLE)
 
-_DEFAULT_LEASE_SECONDS = 300  # wall-clock 상한 — 만료 시 다음 tick이 재claim(부분 진행 durable)
-
 # 종료 reason → terminal status (F-D-4). 동명 terminal status가 있으면 그것으로, 없으면 COMPLETED.
 # budget_exhausted/policy_drift/거부 run이 status=completed로 뭉쳐 거짓 completed가 되지 않게 한다.
+_DEFAULT_LEASE_SECONDS = 600
+
+
+def _validate_lease_seconds(value: int) -> int:
+    if type(value) is not int or not 30 <= value <= 3600:
+        raise ValueError("lease_seconds must be an integer between 30 and 3600")
+    return value
+
+
 _TERMINAL_STATUS_BY_REASON: dict[str, str] = {
     RunStatus.BUDGET_EXHAUSTED.value: RunStatus.BUDGET_EXHAUSTED.value,
     RunStatus.APPROVAL_REJECTED.value: RunStatus.APPROVAL_REJECTED.value,
@@ -54,8 +61,14 @@ class ClaimedRun:
 class PostgresRunQueue:
     """RunQueue — graph_runs lease로 claim. conn_factory는 app role(또는 service-role) 커넥션."""
 
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+    ) -> None:
         self._connect = conn_factory
+        self._lease_seconds = _validate_lease_seconds(lease_seconds)
 
     def claim_due(
         self,
@@ -63,31 +76,61 @@ class PostgresRunQueue:
         scope: Any,
         *,
         limit: int = 10,
-        lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+        lease_seconds: int | None = None,
+        exclude_run_ids: tuple[str, ...] = (),
     ) -> tuple[ClaimedRun, ...]:
         """due/resumable run을 lease 획득하며 claim. 이미 유효 lease면 제외(이중 claim 0)."""
+        if type(limit) is not int or not 0 <= limit <= 100:
+            raise ValueError("limit must be an integer between zero and 100")
+        if limit == 0:
+            return ()
+        effective_lease = _validate_lease_seconds(
+            self._lease_seconds if lease_seconds is None else lease_seconds
+        )
         stmt = (
             "UPDATE graph_runs SET lease_owner = %(worker)s, "
             "lease_expires_at = now() + make_interval(secs => %(lease)s), "
             "run_version = run_version + 1, updated_at = now() "
             "WHERE run_id IN ("
-            "  SELECT run_id FROM graph_runs"
-            "  WHERE status = ANY(%(states)s)"
-            "    AND execution_mode = 'live'"
-            "    AND (lease_owner IS NULL OR lease_expires_at < now())"
-            "  ORDER BY created_at"
+            "  SELECT candidate.run_id FROM graph_runs candidate"
+            "  WHERE candidate.status = ANY(%(states)s)"
+            "    AND candidate.execution_mode = 'live'"
+            "    AND candidate.stop_requested_at IS NULL"
+            "    AND (candidate.lease_owner IS NULL OR candidate.lease_expires_at < now())"
+            "    AND candidate.run_id::text <> ALL(%(excluded)s::text[])"
+            "    AND (COALESCE(candidate.runtime_identity->'authority_context'"
+            "      ->>'authority_kind','') <> 'product_preparation' OR EXISTS ("
+            "      SELECT 1 FROM schedule_approval_runtime_links link "
+            "      WHERE link.tenant_id=candidate.tenant_id "
+            "      AND link.run_id=candidate.run_id))"
+            "  ORDER BY candidate.created_at"
             "  FOR UPDATE SKIP LOCKED"
             "  LIMIT %(limit)s"
             ") RETURNING run_id, run_version, status"
         )
         params = {
             "worker": worker_id,
-            "lease": lease_seconds,
+            "lease": effective_lease,
             "states": list(CLAIMABLE_STATES),
             "limit": limit,
+            "excluded": list(exclude_run_ids),
         }
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
+            self._consume_abandoned_stop_requests(conn, scope)
+            # Legacy v1/v2 runs lack the complete delegation freeze and cannot be
+            # leased. Close them directly so one row cannot poison the claim batch.
+            # one legacy row cannot poison the whole SKIP LOCKED claim batch.
+            conn.execute(
+                "UPDATE graph_runs SET status = 'failed', "
+                "termination_reason = 'version_unavailable', lease_owner = NULL, "
+                "lease_expires_at = NULL, run_version = run_version + 1, "
+                "updated_at = now() WHERE snapshot_schema_version IN (1,2) "
+                "AND execution_mode = 'live' AND status = ANY(%s) "
+                "AND stop_requested_at IS NULL "
+                "AND (lease_owner IS NULL OR lease_expires_at < now())",
+                (list(CLAIMABLE_STATES),),
+            )
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(stmt, params)
                 rows = cur.fetchall()
@@ -101,6 +144,118 @@ class PostgresRunQueue:
             for r in rows
         )
 
+    @staticmethod
+    def _consume_stop_locked(cur: Any, row: dict[str, Any], tenant_id: str) -> None:
+        status = RunStatus(str(row["status"]))
+        if status not in {RunStatus.CREATED, RunStatus.WAITING_APPROVAL, RunStatus.CANCELLING}:
+            cur.execute(
+                "UPDATE graph_runs SET status='cancelling',run_version=run_version+1,"
+                "updated_at=now() WHERE tenant_id=%s AND run_id=%s AND status=%s",
+                (tenant_id, row["run_id"], status.value),
+            )
+            if cur.rowcount != 1:
+                raise RuntimeError("run stop transition lost its row lock")
+        cur.execute(
+            "UPDATE graph_runs SET status='cancelled',termination_reason='cancelled',"
+            "stop_consumed_at=now(),lease_owner=NULL,lease_expires_at=NULL,"
+            "run_version=run_version+1,updated_at=now() WHERE tenant_id=%s AND run_id=%s "
+            "AND status=ANY(%s) AND stop_requested_at IS NOT NULL "
+            "AND stop_consumed_at IS NULL",
+            (
+                tenant_id,
+                row["run_id"],
+                [
+                    RunStatus.CREATED.value,
+                    RunStatus.WAITING_APPROVAL.value,
+                    RunStatus.CANCELLING.value,
+                ],
+            ),
+        )
+        if cur.rowcount != 1:
+            raise RuntimeError("run stop consumption lost its row lock")
+        cur.execute(
+            "INSERT INTO graph_checkpoints(tenant_id,run_id,event_name,payload_ref) "
+            "VALUES (%s,%s,'runtime.stop.cancelled',NULL)",
+            (tenant_id, row["run_id"]),
+        )
+
+    def _consume_abandoned_stop_requests(self, conn: Connection, scope: Any) -> None:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT run_id,status FROM graph_runs WHERE stop_requested_at IS NOT NULL "
+                "AND stop_consumed_at IS NULL AND status<>ALL(%s) "
+                "AND (lease_owner IS NULL OR lease_expires_at<=now()) "
+                "ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 100",
+                (list(s.value for s in TERMINAL_STATES),),
+            )
+            for row in cur.fetchall():
+                self._consume_stop_locked(cur, dict(row), str(scope.tenant_id))
+
+    def consume_stop_request(
+        self,
+        run_id: str,
+        scope: Any,
+        *,
+        worker_id: str,
+        run_version: int,
+    ) -> bool:
+        """Finish the current step, then consume only its fenced stop request."""
+
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT run_id,status,lease_owner,stop_requested_run_version "
+                    "FROM graph_runs WHERE run_id=%s FOR UPDATE",
+                    (run_id,),
+                )
+                row = cur.fetchone()
+                if (
+                    row is None
+                    or row["status"] in {state.value for state in TERMINAL_STATES}
+                    or row["lease_owner"] != worker_id
+                    or row["stop_requested_run_version"] != run_version
+                ):
+                    return False
+                self._consume_stop_locked(cur, dict(row), str(scope.tenant_id))
+                return True
+
+    def renew(
+        self,
+        run_id: str,
+        scope: Any,
+        *,
+        worker_id: str,
+        run_version: int,
+        lease_seconds: int | None = None,
+    ) -> bool:
+        """Extend a live lease without changing its fencing generation.
+
+        An expired lease is never resurrected. The next worker must reclaim it,
+        which increments ``run_version`` and fences the previous owner.
+        """
+        effective_lease = _validate_lease_seconds(
+            self._lease_seconds if lease_seconds is None else lease_seconds
+        )
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            cur = conn.execute(
+                "UPDATE graph_runs SET "
+                "lease_expires_at = now() + make_interval(secs => %s), "
+                "updated_at = now() WHERE run_id = %s AND lease_owner = %s "
+                "AND run_version = %s AND lease_expires_at > now() "
+                "AND stop_requested_at IS NULL "
+                "AND execution_mode = 'live' AND status = ANY(%s)",
+                (
+                    effective_lease,
+                    run_id,
+                    worker_id,
+                    run_version,
+                    list(CLAIMABLE_STATES),
+                ),
+            )
+            return cur.rowcount == 1
+
     def release(self, run_id: str, scope: Any, *, worker_id: str, run_version: int) -> bool:
         """부분 진행 후 lease 해제 — 다음 tick이 재개(status 유지)."""
         with self._connect() as conn, conn.transaction():
@@ -108,7 +263,8 @@ class PostgresRunQueue:
             cur = conn.execute(
                 "UPDATE graph_runs SET lease_owner = NULL, lease_expires_at = NULL, "
                 "updated_at = now() "
-                "WHERE run_id = %s AND lease_owner = %s AND run_version = %s",
+                "WHERE run_id = %s AND lease_owner = %s AND run_version = %s "
+                "AND lease_expires_at > now() AND stop_requested_at IS NULL",
                 (run_id, worker_id, run_version),
             )
             return cur.rowcount == 1
@@ -125,6 +281,8 @@ class PostgresRunQueue:
                 "UPDATE graph_runs SET status = %s, lease_owner = NULL, "
                 "lease_expires_at = NULL, run_version = run_version + 1, updated_at = now() "
                 "WHERE run_id = %s AND lease_owner = %s AND run_version = %s "
+                "AND lease_expires_at > now() "
+                "AND stop_requested_at IS NULL "
                 "AND status <> ALL(%s)",
                 (
                     RunStatus.WAITING_APPROVAL.value,
@@ -147,7 +305,7 @@ class PostgresRunQueue:
             conn.execute(
                 "UPDATE graph_runs SET status = %s, lease_owner = NULL, "
                 "lease_expires_at = NULL, run_version = run_version + 1, updated_at = now() "
-                "WHERE run_id = %s AND status = %s",
+                "WHERE run_id = %s AND status = %s AND stop_requested_at IS NULL",
                 (RunStatus.RESUMING.value, run_id, RunStatus.WAITING_APPROVAL.value),
             )
 
@@ -174,6 +332,8 @@ class PostgresRunQueue:
                 "lease_owner = NULL, lease_expires_at = NULL, "
                 "run_version = run_version + 1, updated_at = now() "
                 "WHERE run_id = %s AND lease_owner = %s AND run_version = %s "
+                "AND lease_expires_at > now() "
+                "AND stop_requested_at IS NULL "
                 "AND status <> ALL(%s)",
                 (
                     status,

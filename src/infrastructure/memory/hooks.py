@@ -5,20 +5,23 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import uuid
 from datetime import datetime
 from typing import Any
 
 from psycopg.rows import dict_row
 
 from src.application.use_cases.product_actions import ProductIdentity
-from src.domain.interfaces.ports import RunContext
+from src.domain.interfaces.ports import RunContext, ToolCallEnvelope, ToolResult
 from src.domain.services.soft_memory import (
     MAX_MEMORY_PROPOSALS_PER_TURN,
+    SOFT_MEMORY_PROPOSAL_TOOL,
     MemoryCandidate,
     MemoryContextProjection,
     MemoryNamespace,
     MemoryProposalCandidate,
 )
+from src.infrastructure.kernel.policy_hook import TOOL_SPECS
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger(__name__)
@@ -83,11 +86,15 @@ class RunSoftMemoryProposalHook:
         self,
         service: Any,
         conn_factory: Any,
+        tool_policy: Any,
     ) -> None:
         self._service = service
         self._connect = conn_factory
+        self._tool_policy = tool_policy
 
     def eligible(self, ctx: RunContext) -> bool:
+        if ctx.policy.allowed_tools.get(SOFT_MEMORY_PROPOSAL_TOOL) != "R1":
+            return False
         identity = self._product_identity(ctx)
         if identity is None:
             return False
@@ -102,6 +109,8 @@ class RunSoftMemoryProposalHook:
         ctx: RunContext,
         candidates: tuple[MemoryProposalCandidate, ...],
     ) -> tuple[str, ...]:
+        if ctx.policy.allowed_tools.get(SOFT_MEMORY_PROPOSAL_TOOL) != "R1":
+            return ()
         identity = self._product_identity(ctx)
         if identity is None or not candidates:
             return ()
@@ -120,6 +129,10 @@ class RunSoftMemoryProposalHook:
             if source_digest in seen:
                 continue
             seen.add(source_digest)
+            call = self._tool_call(ctx, candidate)
+            prepared = self._tool_policy.prepare(call, ctx.policy)
+            if prepared.decision.kind != "EXECUTE_SYNC":
+                continue
             try:
                 result = self._service.propose_candidate(
                     identity,
@@ -136,10 +149,90 @@ class RunSoftMemoryProposalHook:
                     ),
                 )
             except Exception as exc:  # candidate persistence is fail-safe and per-item bounded
+                self._record_tool_result(
+                    prepared.call,
+                    prepared.decision,
+                    ToolResult(
+                        tool_call_id=prepared.call.tool_call_id,
+                        success=False,
+                        error=f"{type(exc).__name__}: {exc}"[:500],
+                    ),
+                    ctx,
+                    source_digest[:20],
+                )
                 self._record_failure(ctx, source_digest[:20], exc)
                 continue
-            refs.append(f"memory:{result['memory_id']}:v{result['version']}")
+            result_ref = f"memory:{result['memory_id']}:v{result['version']}"
+            self._record_tool_result(
+                prepared.call,
+                prepared.decision,
+                ToolResult(
+                    tool_call_id=prepared.call.tool_call_id,
+                    success=True,
+                    payload_ref=result_ref,
+                ),
+                ctx,
+                source_digest[:20],
+            )
+            refs.append(result_ref)
         return tuple(refs)
+
+    @staticmethod
+    def _tool_call(ctx: RunContext, candidate: MemoryProposalCandidate) -> ToolCallEnvelope:
+        spec = TOOL_SPECS[SOFT_MEMORY_PROPOSAL_TOOL]
+        arguments = {
+            "kind": candidate.kind,
+            "key": candidate.key,
+            "value": candidate.value,
+            "confidence": candidate.confidence,
+            "ttl_days": candidate.ttl_days,
+        }
+        encoded = json.dumps(
+            arguments,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        arguments_hash = hashlib.sha256(encoded).hexdigest()
+        tool_call_id = str(
+            uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                "store-os/tool-call/"
+                f"{ctx.identity.tenant_id}/{ctx.identity.run_id}/"
+                f"{SOFT_MEMORY_PROPOSAL_TOOL}/{arguments_hash}",
+            )
+        )
+        return ToolCallEnvelope(
+            tool_call_id=tool_call_id,
+            identity=ctx.identity,
+            tool_name=spec.name,
+            category=spec.category,
+            action_risk_tier=spec.action_risk_tier,
+            args_schema_ref=spec.args_schema_ref,
+            arguments=arguments,
+            idempotency_key=(
+                f"idem:{ctx.identity.run_id}:{SOFT_MEMORY_PROPOSAL_TOOL}:"
+                f"{arguments_hash[:16]}"
+            ),
+            policy_version=ctx.policy.policy_version,
+            input_schema_hash=spec.input_schema_hash,
+            input_payload_ref=f"sha256:{arguments_hash}",
+            evidence_refs=candidate.evidence_refs,
+        )
+
+    def _record_tool_result(
+        self,
+        call: ToolCallEnvelope,
+        decision: Any,
+        result: ToolResult,
+        ctx: RunContext,
+        stage: str,
+    ) -> None:
+        try:
+            self._tool_policy.record_result(call, decision, result)
+        except Exception as exc:
+            self._record_failure(ctx, f"audit:{stage}", exc)
 
     @staticmethod
     def _product_identity(ctx: RunContext) -> ProductIdentity | None:

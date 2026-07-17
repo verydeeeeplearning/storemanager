@@ -42,9 +42,11 @@ TERMINAL_STATES: frozenset[RunStatus] = frozenset({
 RUN_STATE_TRANSITIONS: dict[RunStatus, frozenset[RunStatus]] = {
     RunStatus.CREATED: frozenset({RunStatus.CONTEXT_LOADING, RunStatus.CANCELLED}),
     RunStatus.CONTEXT_LOADING: frozenset({
-        RunStatus.PLANNING, RunStatus.FAILED, RunStatus.TIMED_OUT}),
+        RunStatus.PLANNING, RunStatus.FAILED, RunStatus.TIMED_OUT,
+        RunStatus.CANCELLING}),
     RunStatus.PLANNING: frozenset({
-        RunStatus.RUNNING, RunStatus.FAILED, RunStatus.BUDGET_EXHAUSTED}),
+        RunStatus.RUNNING, RunStatus.FAILED, RunStatus.BUDGET_EXHAUSTED,
+        RunStatus.CANCELLING}),
     RunStatus.RUNNING: frozenset({
         RunStatus.WAITING_APPROVAL, RunStatus.DISPATCHING, RunStatus.COMPLETED,
         RunStatus.FAILED, RunStatus.TIMED_OUT, RunStatus.BUDGET_EXHAUSTED,
@@ -53,8 +55,10 @@ RUN_STATE_TRANSITIONS: dict[RunStatus, frozenset[RunStatus]] = {
         RunStatus.RESUMING, RunStatus.APPROVAL_REJECTED, RunStatus.CANCELLED,
         RunStatus.TIMED_OUT}),
     RunStatus.RESUMING: frozenset({
-        RunStatus.RUNNING, RunStatus.DISPATCHING, RunStatus.COMPLETED, RunStatus.FAILED}),
-    RunStatus.DISPATCHING: frozenset({RunStatus.COMPLETED, RunStatus.FAILED}),
+        RunStatus.RUNNING, RunStatus.DISPATCHING, RunStatus.COMPLETED, RunStatus.FAILED,
+        RunStatus.CANCELLING}),
+    RunStatus.DISPATCHING: frozenset({
+        RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLING}),
     RunStatus.CANCELLING: frozenset({RunStatus.CANCELLED}),
     **{s: frozenset() for s in TERMINAL_STATES},
 }

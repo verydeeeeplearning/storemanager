@@ -38,8 +38,10 @@ def build_attendance_message(
 
     if status is AttendanceStatus.LATE:
         text = f"{name} 지각 ({record.late_minutes}분, 출근 {_fmt_hour(session.actual_in)})"
-    elif status is AttendanceStatus.ABSENT:
-        text = f"{name} 결근"
+    elif status is AttendanceStatus.RECORD_MISSING:
+        text = f"{name} 출근 기록 누락 — 사실 확인 필요"
+    elif status is AttendanceStatus.CONFIRMED_ABSENCE:
+        text = f"{name} 결근 확인됨"
     elif status is AttendanceStatus.SICK_LEAVE:
         text = f"{name} 병가"
     elif status is AttendanceStatus.EARLY_LEAVE:

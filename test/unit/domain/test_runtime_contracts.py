@@ -128,6 +128,11 @@ def test_fd2_run_context_substrate_contracts():
             "policy",
             "termination_reason",
             "capability",
+            "stop_requested_at",
+            "stop_reason",
+            "stop_requested_by",
+            "stop_requested_run_version",
+            "stop_consumed_at",
         },
     )
     state_hints = get_type_hints(ports.RuntimeState)
@@ -301,6 +306,12 @@ def test_runtime_value_objects_are_real_types():
         "grant_draft",
         "schedule_explain",
         "support_reply",
+        "margin_explain",
+        "review_reply",
+        "campaign_preview",
+        "store_monitor",
+        "demand_forecast",
+        "order_proposal",
         "eval",
         "okf_ingest",
     }
@@ -404,6 +415,7 @@ def test_runtime_identity_matches_spec_and_plan_01_required_fields():
             "event_id",
             "idempotency_key",
             "graph_version",
+            "executable_digest",
             "prompt_version",
             "agent_version",
             "model_name",
@@ -415,6 +427,7 @@ def test_runtime_identity_matches_spec_and_plan_01_required_fields():
             # PLAN_31 §8.2 [T10-F3·T11-F4]: 인가 유형 (SPEC §5.5.1)
             "auth_type",
             "caller_actor_id",
+            "authority_context",
         },
     )
     # auth_type은 typed Literal (on_behalf_of=채널 대리 / platform_service_account=고정 credential)
@@ -526,6 +539,11 @@ def test_policy_snapshot_matches_phase_1_static_registry_contract():
             "data_classification_policy_ref",
             "redaction_policy_ref",
             "trace_policy_ref",
+            "delegation_policy_ref",
+            "delegation_policy_version",
+            "delegation_policy_hash",
+            "compiled_authorization_digest",
+            "revocation_epoch",
             "provider_allowlist",
             "embedding_provider",
             "embedding_model",
@@ -603,8 +621,27 @@ def test_policy_snapshot_ref_matches_plan_27_section_4_5():
             "data_classification_policy_ref",
             "redaction_policy_ref",
             "trace_policy_ref",
+            "delegation_policy_ref",
+            "delegation_policy_version",
+            "delegation_policy_hash",
+            "compiled_authorization_digest",
+            "revocation_epoch",
         },
     )
+
+
+def test_policy_snapshot_ref_rejects_invented_delegation_authority():
+    from dataclasses import asdict
+
+    import pytest
+
+    from test.builders import make_policy_snapshot_ref
+
+    valid = asdict(make_policy_snapshot_ref())
+    with pytest.raises(ValueError, match="delegation_policy_hash"):
+        ports.PolicySnapshotRef(**{**valid, "delegation_policy_hash": "legacy-default"})
+    with pytest.raises(ValueError, match="revocation_epoch"):
+        ports.PolicySnapshotRef(**{**valid, "revocation_epoch": -1})
 
 
 def test_async_carriers_freeze_policy_snapshot_ref():
@@ -884,7 +921,13 @@ def test_model_usage_typeddict_replaces_placeholder():
         "model_name",
         "latency_ms",
         "estimated_cost_krw",
+        "usage_provenance",
+        "usage_estimator_version",
     }
+    assert ports.ModelUsage.__required_keys__ == frozenset(
+        ports.ModelUsage.__annotations__
+    )
+    assert ports.ModelUsage.__optional_keys__ == frozenset()
     # ModelResult.usage가 ModelUsage로 타이핑됨 (Any placeholder 제거)
     assert get_type_hints(ports.ModelResult)["usage"] is ports.ModelUsage
     _assert_exact_fields(
@@ -905,12 +948,18 @@ def test_agent_decision_and_context_projection_contracts_are_exact_and_frozen():
     """PLAN_39 M1.1/M1.2: model output and projected context are typed contracts."""
     _assert_exact_fields(
         ports.AgentDecision,
-        {"action", "tool_name", "arguments", "evidence_refs", "reason"},
+        {"action", "tool_name", "arguments", "evidence_refs", "reason", "uncertainty"},
     )
     assert ports.AgentDecision.__dataclass_params__.frozen is True
     assert set(get_args(get_type_hints(ports.AgentDecision)["action"])) == {
         "NO_ACTION",
         "USE_TOOL",
+    }
+    assert set(get_args(get_type_hints(ports.AgentDecision)["uncertainty"])) == {
+        "low",
+        "medium",
+        "high",
+        "unknown",
     }
     _assert_exact_fields(
         ports.ContextFact,

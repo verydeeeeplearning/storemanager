@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import re
 from collections.abc import Callable, Mapping
@@ -22,9 +23,13 @@ from src.domain.interfaces.ports import (
     TokenBudget,
 )
 from src.domain.services.agent_decision import parse_agent_decision
+from src.domain.services.model_pricing import estimate_cost_krw
 from src.domain.services.model_token_estimator import estimate_input_tokens
+from src.domain.services.safe_model_data import (
+    contains_person_name_field,
+    contains_sensitive_identity_data,
+)
 from src.infrastructure.model.budget_ledger import InMemoryModelBudgetLedger
-from src.infrastructure.model.pricing import estimate_cost_krw
 
 _log = logging.getLogger(__name__)
 
@@ -125,6 +130,39 @@ _VALUE_REDACTIONS = (
         "[REDACTED:secret]",
     ),
 )
+_REDACTION_MARKER = re.compile(
+    r"\[REDACTED(?::(?:email|phone|national_id|secret))?\]"
+)
+_PERSON_IDENTITY_LABEL = re.compile(
+    r"(?ix)(?:\b(?:staff|employee|worker|personal|person|customer|client|owner|user)"
+    r"[\s_-]+(?:full[\s_-]+)?(?:name|id|identifier|number)\b\s*(?::|=|\#|\bis\b)"
+    r"|(?:직원|사원|근로자|고객|점주|소유자|사용자|개인)\s*"
+    r"(?:이름|성명|명|아이디|ID|번호)\s*(?::|=|\#|은|는|이|가))"
+)
+_PERSON_IDENTITY_SUBJECTS = frozenset(
+    {
+        "staff",
+        "employee",
+        "worker",
+        "personal",
+        "person",
+        "customer",
+        "client",
+        "owner",
+        "user",
+        "직원",
+        "사원",
+        "근로자",
+        "고객",
+        "점주",
+        "소유자",
+        "사용자",
+        "개인",
+    }
+)
+_PERSON_IDENTITY_ATTRIBUTES = frozenset(
+    {"name", "full_name", "id", "identifier", "number", "이름", "성명", "명", "아이디", "번호"}
+)
 _DCM_ROWS: dict[str, tuple[str, str, str | None]] = {
     "DCM-000": ("public", "allow", None),
     "DCM-001": ("internal", "allow_redacted", None),
@@ -137,6 +175,323 @@ _DCM_ROWS: dict[str, tuple[str, str, str | None]] = {
     "DCM-008": ("internal", "allow", None),
 }
 _DCM_REGISTRIES = {"dc1": _DCM_ROWS, "static-dc": _DCM_ROWS}
+
+
+def _has_unstructured_message_pii(
+    messages: Any,
+    pii_categories: tuple[str, ...],
+    *,
+    model_input: Mapping[str, Any] | None,
+    trusted_candidate_tools: tuple[Mapping[str, Any], ...] | None,
+) -> bool:
+    """Reject identity text that field-aware redaction cannot safely project."""
+
+    if not isinstance(messages, list):
+        return False
+    if {"personal_name", "staff_id"} & set(pii_categories):
+        return bool(messages)
+    for message in messages:
+        if not isinstance(message, Mapping) or "content" not in message:
+            return True
+        content = message["content"]
+        mirrored_input: Mapping[str, Any] | None = None
+        if (
+            message.get("role") == "user"
+            and isinstance(content, str)
+            and model_input is not None
+        ):
+            try:
+                expected = json.dumps(
+                    model_input, ensure_ascii=False, sort_keys=True
+                )
+            except (TypeError, ValueError, RecursionError):
+                expected = None
+            if content == expected:
+                mirrored_input = model_input
+        if mirrored_input is not None:
+            if _model_input_has_unstructured_pii(
+                mirrored_input, trusted_candidate_tools
+            ):
+                return True
+            continue
+        if _contains_unstructured_pii(content):
+            return True
+    return False
+
+
+def _has_unstructured_payload_pii(
+    payload: Mapping[str, Any],
+    pii_categories: tuple[str, ...],
+    *,
+    trusted_candidate_tools: tuple[Mapping[str, Any], ...] | None,
+) -> bool:
+    original_input = payload.get("input")
+    original_messages = payload.get("messages")
+    try:
+        payload = _residual_scan_projection(payload)
+    except ValueError:
+        return True
+    raw_input = payload.get("input")
+    model_input = raw_input if isinstance(raw_input, Mapping) else None
+    _restore_residual_message_mirrors(
+        original_input,
+        original_messages,
+        model_input,
+        payload.get("messages"),
+    )
+    if _model_input_has_unstructured_pii(raw_input, trusted_candidate_tools):
+        return True
+    if _has_unstructured_message_pii(
+        payload.get("messages"),
+        pii_categories,
+        model_input=model_input,
+        trusted_candidate_tools=trusted_candidate_tools,
+    ):
+        return True
+    return any(
+        _contains_unstructured_pii(value)
+        for key, value in payload.items()
+        if key not in {"input", "messages"}
+    )
+
+
+def _restore_residual_message_mirrors(
+    original_input: Any,
+    original_messages: Any,
+    projected_input: Mapping[str, Any] | None,
+    projected_messages: Any,
+) -> None:
+    """Keep a server-generated serialized input mirror aligned after marker removal."""
+
+    if (
+        not isinstance(original_input, Mapping)
+        or not isinstance(original_messages, list)
+        or projected_input is None
+        or not isinstance(projected_messages, list)
+    ):
+        return
+    try:
+        original_mirror = json.dumps(original_input, ensure_ascii=False, sort_keys=True)
+        projected_mirror = json.dumps(projected_input, ensure_ascii=False, sort_keys=True)
+    except (TypeError, ValueError, RecursionError):
+        return
+    for original, projected in zip(original_messages, projected_messages, strict=False):
+        if (
+            isinstance(original, Mapping)
+            and original.get("role") == "user"
+            and original.get("content") == original_mirror
+            and isinstance(projected, dict)
+        ):
+            projected["content"] = projected_mirror
+
+
+def _contains_unstructured_pii(value: Any) -> bool:
+    return contains_sensitive_identity_data(value) or contains_person_name_field(value)
+
+
+def _residual_scan_projection(
+    value: Any,
+    *,
+    depth: int = 0,
+    seen: set[int] | None = None,
+) -> Any:
+    """Remove only canonical redaction markers before scanning for residual PII.
+
+    The provider payload keeps its field names and markers for auditability.  A
+    second strict scan must not treat an already-redacted ``owner_phone`` key or
+    ``[REDACTED:email]`` marker as leaked identity data, while any unredacted
+    value under that key must still fail closed.
+    """
+
+    if depth > 12:
+        raise ValueError("redacted payload exceeds the scan depth")
+    if isinstance(value, str):
+        return _REDACTION_MARKER.sub("", value)
+    if isinstance(value, Mapping):
+        if len(value) > 100:
+            raise ValueError("redacted payload exceeds the collection bound")
+        marker = id(value)
+        active = seen if seen is not None else set()
+        if marker in active:
+            raise ValueError("redacted payload contains a cycle")
+        active.add(marker)
+        try:
+            projected: dict[str, Any] = {}
+            for key, item in value.items():
+                if isinstance(item, str) and _REDACTION_MARKER.fullmatch(item):
+                    continue
+                projected[str(key)] = _residual_scan_projection(
+                    item,
+                    depth=depth + 1,
+                    seen=active,
+                )
+            return projected
+        finally:
+            active.remove(marker)
+    if isinstance(value, (list, tuple)):
+        if len(value) > 100:
+            raise ValueError("redacted payload exceeds the collection bound")
+        marker = id(value)
+        active = seen if seen is not None else set()
+        if marker in active:
+            raise ValueError("redacted payload contains a cycle")
+        active.add(marker)
+        try:
+            return [
+                _residual_scan_projection(item, depth=depth + 1, seen=active)
+                for item in value
+            ]
+        finally:
+            active.remove(marker)
+    return value
+
+
+def _contains_unredactable_person_identity(
+    value: Any,
+    *,
+    trusted_candidate_tools: tuple[Mapping[str, Any], ...] | None,
+    depth: int = 0,
+    seen: set[int] | None = None,
+) -> bool:
+    """Detect person names/IDs that value-pattern redaction cannot prove safe."""
+
+    if depth > 12:
+        return True
+    if isinstance(value, str):
+        normalized = " ".join(value.split())
+        if _PERSON_IDENTITY_LABEL.search(normalized):
+            return True
+        stripped = normalized.lstrip()
+        if not stripped.startswith(("{", "[")) or len(normalized.encode("utf-8")) > 16_384:
+            return False
+        try:
+            decoded = json.loads(normalized)
+        except (json.JSONDecodeError, RecursionError):
+            return False
+        return _contains_unredactable_person_identity(
+            decoded,
+            trusted_candidate_tools=trusted_candidate_tools,
+            depth=depth + 1,
+            seen=seen,
+        )
+    if isinstance(value, Mapping):
+        if len(value) > 100:
+            return True
+        marker = id(value)
+        active = seen if seen is not None else set()
+        if marker in active:
+            return True
+        active.add(marker)
+        try:
+            for key, item in value.items():
+                if (
+                    key == "candidate_tools"
+                    and _matches_trusted_candidate_tools(item, trusted_candidate_tools)
+                ):
+                    continue
+                alias = (
+                    re.sub(
+                        r"[^\w]+",
+                        "_",
+                        re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key).casefold(),
+                    ).strip("_")
+                    if isinstance(key, str)
+                    else ""
+                )
+                parts = alias.split("_")
+                if alias in {"name", "full_name", "이름", "성명"} or (
+                    parts
+                    and parts[0] in _PERSON_IDENTITY_SUBJECTS
+                    and "_".join(parts[1:]) in _PERSON_IDENTITY_ATTRIBUTES
+                ):
+                    return True
+                if _contains_unredactable_person_identity(
+                    item,
+                    trusted_candidate_tools=trusted_candidate_tools,
+                    depth=depth + 1,
+                    seen=active,
+                ):
+                    return True
+            return False
+        finally:
+            active.remove(marker)
+    if isinstance(value, (list, tuple)):
+        if len(value) > 100:
+            return True
+        marker = id(value)
+        active = seen if seen is not None else set()
+        if marker in active:
+            return True
+        active.add(marker)
+        try:
+            return any(
+                _contains_unredactable_person_identity(
+                    item,
+                    trusted_candidate_tools=trusted_candidate_tools,
+                    depth=depth + 1,
+                    seen=active,
+                )
+                for item in value
+            )
+        finally:
+            active.remove(marker)
+    return False
+
+
+def _model_input_has_unstructured_pii(
+    value: Any,
+    trusted_candidate_tools: tuple[Mapping[str, Any], ...] | None,
+) -> bool:
+    if not isinstance(value, Mapping):
+        return _contains_unstructured_pii(value)
+    data = dict(value)
+    candidates = data.get("candidate_tools")
+    if _matches_trusted_candidate_tools(candidates, trusted_candidate_tools):
+        data.pop("candidate_tools")
+    return _contains_unstructured_pii(data)
+
+
+def _matches_trusted_candidate_tools(
+    value: Any,
+    trusted_candidate_tools: tuple[Mapping[str, Any], ...] | None,
+) -> bool:
+    if trusted_candidate_tools is None:
+        return False
+    try:
+        actual = json.dumps(
+            value,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        expected = json.dumps(
+            list(trusted_candidate_tools),
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+    except (TypeError, ValueError, RecursionError):
+        return False
+    return actual == expected
+
+
+def _verified_candidate_tools(
+    request: ModelRequest, policy: PolicySnapshot
+) -> tuple[Mapping[str, Any], ...] | None:
+    projection = request.context_projection
+    if projection is None:
+        return None
+    candidates = projection.candidate_tools
+    if any(
+        not isinstance(candidate, Mapping)
+        or not isinstance(candidate.get("name"), str)
+        or candidate.get("name") not in policy.allowed_tools
+        for candidate in candidates
+    ):
+        return None
+    return candidates
 
 
 @dataclass
@@ -426,7 +781,11 @@ class StaticModelGateway:
                 reason=reason,
             )
         usage_reason = self._usage_validation_reason(
-            usage, request, self.model_name, embedding=False
+            usage,
+            request,
+            self.model_name,
+            embedding=False,
+            completion=output_ref,
         )
         if usage_reason is not None:
             self._record_event(
@@ -471,7 +830,7 @@ class StaticModelGateway:
         structured_output = None
         durable_output_ref = output_ref
         if request.output_schema_ref is not None:
-            if request.output_schema_ref != "agent-decision.v1":
+            if request.output_schema_ref != "agent-decision.v2":
                 schema_reason = f"unsupported output schema: {request.output_schema_ref}"
                 self._record_event(
                     "output.block",
@@ -572,9 +931,10 @@ class StaticModelGateway:
                 }
             )
         if usage is not None:
+            usage_provenance = usage["usage_provenance"]
             entry.update(
                 {
-                    "usage_status": "measured",
+                    "usage_status": usage_provenance,
                     "input_tokens": str(usage["input_tokens"]),
                     "output_tokens": str(usage["output_tokens"]),
                     "model_name": usage["model_name"],
@@ -583,6 +943,8 @@ class StaticModelGateway:
                     "input_estimation_error": str(
                         usage["input_tokens"] - reserved_input_tokens
                     ),
+                    "usage_provenance": usage_provenance,
+                    "usage_estimator_version": usage["usage_estimator_version"],
                 }
             )
         elif usage_status:
@@ -711,7 +1073,7 @@ class StaticModelGateway:
             return ModelDecision.BLOCK, "model route mismatch"
         if request.replay_semantics == "byte_deterministic" and request.seed is None:
             return ModelDecision.BLOCK, "byte_deterministic replay requires seed"
-        if request.output_schema_ref not in (None, "agent-decision.v1"):
+        if request.output_schema_ref not in (None, "agent-decision.v2"):
             return ModelDecision.BLOCK, "unsupported output schema"
         if not set(request.provider_allowlist) & set(policy.provider_allowlist):
             return ModelDecision.BLOCK, "no allowed provider"
@@ -742,6 +1104,32 @@ class StaticModelGateway:
         if request.data_class in _SENSITIVE and pd.allowed_provider_transfer:
             return ModelDecision.BLOCK, "sensitive raw provider transfer is not authorized"
         if row[1] == "allow_redacted":
+            trusted_candidate_tools = _verified_candidate_tools(request, policy)
+            declared_unstructured_identity = bool(
+                {"personal_name", "staff_id"} & set(request.pii_categories)
+                and request.raw_payload.get("messages")
+            )
+            projected_payload = StaticModelGateway._redact(request.raw_payload, request)
+            if (
+                declared_unstructured_identity
+                or _contains_unredactable_person_identity(
+                    request.raw_payload,
+                    trusted_candidate_tools=trusted_candidate_tools,
+                )
+                or _has_unstructured_payload_pii(
+                    projected_payload,
+                    (),
+                    trusted_candidate_tools=trusted_candidate_tools,
+                )
+            ):
+                return (
+                    ModelDecision.BLOCK,
+                    (
+                        "confidential message content contains unstructured PII"
+                        if request.data_class == "confidential"
+                        else "model input contains unstructured sensitive identity data"
+                    ),
+                )
             return ModelDecision.REDACT_AND_EXECUTE, "classification requires redaction"
         if not pd.allowed_provider_transfer:
             return ModelDecision.REDACT_AND_EXECUTE, "sensitive payload redacted"
@@ -792,6 +1180,7 @@ class StaticModelGateway:
         selected_model: str | None,
         *,
         embedding: bool,
+        completion: str | None = None,
     ) -> str | None:
         required = (
             "input_tokens",
@@ -799,6 +1188,8 @@ class StaticModelGateway:
             "model_name",
             "latency_ms",
             "estimated_cost_krw",
+            "usage_provenance",
+            "usage_estimator_version",
         )
         if any(name not in usage for name in required):
             return "provider usage is incomplete"
@@ -811,8 +1202,31 @@ class StaticModelGateway:
         expected_model = selected_model or request.identity.model_name
         if expected_model and usage["model_name"] != expected_model:
             return "provider usage model mismatch"
+        if usage["input_tokens"] == 0:
+            return "provider usage input tokens missing"
         if embedding and usage["output_tokens"] != 0:
             return "embedding provider reported output tokens"
+        provenance = usage["usage_provenance"]
+        if not isinstance(provenance, str) or provenance not in {
+            "measured",
+            "estimated",
+        }:
+            return "provider usage provenance is invalid"
+        usage_estimator = usage["usage_estimator_version"]
+        if not isinstance(usage_estimator, str) or not usage_estimator.strip():
+            return "provider usage estimator evidence missing"
+        if (
+            not embedding
+            and completion
+            and provenance == "measured"
+            and usage["output_tokens"] == 0
+        ):
+            return "provider measured zero output tokens for a nonempty completion"
+        expected_cost = estimate_cost_krw(
+            usage["model_name"], usage["input_tokens"], usage["output_tokens"]
+        )
+        if usage["estimated_cost_krw"] != expected_cost:
+            return "provider usage cost mismatch"
         return None
 
     @staticmethod
@@ -847,10 +1261,43 @@ class StaticModelGateway:
             | _ROW_SENSITIVE_FIELDS.get(row_id, set())
             | _PROFILE_SENSITIVE_FIELDS.get(request.redaction_profile, set())
         )
-        return {
+        redacted = {
             str(key): cls._redact_value(value, str(key), sensitive_fields)
             for key, value in raw.items()
         }
+        raw_input = raw.get("input")
+        redacted_input = redacted.get("input")
+        raw_messages = raw.get("messages")
+        redacted_messages = redacted.get("messages")
+        if (
+            isinstance(raw_input, Mapping)
+            and isinstance(redacted_input, Mapping)
+            and isinstance(raw_messages, list)
+            and isinstance(redacted_messages, list)
+        ):
+            raw_mirror: str | None
+            redacted_mirror: str | None
+            try:
+                raw_mirror = json.dumps(
+                    raw_input, ensure_ascii=False, sort_keys=True
+                )
+                redacted_mirror = json.dumps(
+                    redacted_input, ensure_ascii=False, sort_keys=True
+                )
+            except (TypeError, ValueError, RecursionError):
+                raw_mirror = redacted_mirror = None
+            for raw_message, redacted_message in zip(
+                raw_messages, redacted_messages, strict=False
+            ):
+                if (
+                    raw_mirror is not None
+                    and isinstance(raw_message, Mapping)
+                    and raw_message.get("role") == "user"
+                    and raw_message.get("content") == raw_mirror
+                    and isinstance(redacted_message, dict)
+                ):
+                    redacted_message["content"] = redacted_mirror
+        return redacted
 
     @classmethod
     def _redact_value(

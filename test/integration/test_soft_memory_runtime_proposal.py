@@ -19,6 +19,7 @@ class _Resolver:
             actor_id="11111111-1111-1111-1111-111111111111",
             actor_role="owner",
             auth_type="on_behalf_of",
+            allowed_tools={"propose_soft_memory": "R1"},
             **claim,
         )
 

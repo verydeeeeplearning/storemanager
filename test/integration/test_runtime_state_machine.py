@@ -108,7 +108,7 @@ def test_no_progress_detection_terminates_run(seed_tenants, run_store, scope_a):
 
 
 def test_runtime_identity_and_full_policy_survive_create_load_and_resume(
-    seed_tenants, run_store, app_conn_factory, scope_a
+    seed_tenants, run_store, app_conn_factory, pg_admin, scope_a
 ):
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 
@@ -135,7 +135,10 @@ def test_runtime_identity_and_full_policy_survive_create_load_and_resume(
         model_policy_version=identity.model_policy_version,
         allowed_tools={"draft_grant_match": "R2"},
         allowed_models=(identity.model_name,),
-        approval_thresholds={"R2": "tenant"},
+        approval_thresholds={
+            "R2": "tenant",
+            "hitl_approval_timeout_ms": "259200000",
+        },
         autonomy_limits={"max_actions": 2},
         budget_caps={
             "max_turns": 8,
@@ -161,6 +164,9 @@ def test_runtime_identity_and_full_policy_survive_create_load_and_resume(
     assert loaded.identity == identity
     assert loaded.policy == policy
     assert loaded.capability == "mon03"
+    assert pg_admin.execute(
+        "SELECT snapshot_schema_version FROM graph_runs WHERE run_id=%s", (run_id,)
+    ).fetchone()["snapshot_schema_version"] == 3
 
 
 def test_create_rejects_snapshot_mismatch_before_insert(seed_tenants, run_store, pg_admin, scope_a):
@@ -230,7 +236,7 @@ def test_database_rejects_snapshot_identity_row_mismatch(seed_tenants, pg_admin)
         pg_admin.execute(
             "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, "
             "runtime_identity, policy_snapshot, snapshot_schema_version) "
-            "VALUES (%s, %s, 0, 'created', %s, %s, 1)",
+            "VALUES (%s, %s, 0, 'created', %s, %s, 3)",
             (
                 run_id,
                 seed_tenants["tenant_a"],
@@ -251,7 +257,7 @@ def test_database_rejects_snapshot_identity_row_mismatch(seed_tenants, pg_admin)
         pg_admin.execute(
             "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, "
             "runtime_identity, policy_snapshot, snapshot_schema_version) "
-            "VALUES (%s, %s, 0, 'created', %s, %s, 1)",
+            "VALUES (%s, %s, 0, 'created', %s, %s, 3)",
             (
                 missing_tenant_run_id,
                 seed_tenants["tenant_a"],
@@ -274,7 +280,7 @@ def test_runtime_load_rejects_malformed_snapshot_types(
     pg_admin.execute(
         "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, "
         "runtime_identity, policy_snapshot, snapshot_schema_version) "
-        "VALUES (%s, %s, 0, 'created', %s, %s, 1)",
+        "VALUES (%s, %s, 0, 'created', %s, %s, 3)",
         (run_id, scope_a.tenant_id, Jsonb(asdict(identity)), Jsonb(policy)),
     )
 

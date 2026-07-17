@@ -31,6 +31,7 @@ _RUN_B = "20000000-0000-0000-0000-000000000001"
 _APPROVAL_A = "30000000-0000-0000-0000-000000000001"
 _APPROVAL_A2 = "30000000-0000-0000-0000-000000000002"
 _APPROVAL_B = "30000000-0000-0000-0000-000000000003"
+_EXECUTABLE_DIGEST = "sha256:" + ("1" * 64)
 
 
 @pytest.fixture
@@ -189,7 +190,19 @@ def _seed(pg_admin):
             "INSERT INTO model_versions("
             "id, tenant_id, capability, version, model_name, status, traffic_percent, "
             "version_bundle) VALUES (%s,%s,'MON-03',%s,'model:test',%s,%s,%s)",
-            (str(uuid4()), tenant_id, version, status, traffic, Jsonb({"secret": "hidden"})),
+            (
+                str(uuid4()),
+                tenant_id,
+                version,
+                status,
+                traffic,
+                Jsonb(
+                    {
+                        "secret": "hidden",
+                        "executable_digest": "sha256:" + ("1" * 64),
+                    }
+                ),
+            ),
         )
     eval_a, eval_b, baseline_eval_a = str(uuid4()), str(uuid4()), str(uuid4())
     pg_admin.execute(
@@ -287,9 +300,24 @@ def _seed(pg_admin):
             str(uuid4()),
             DB_TENANT_A,
             eval_a,
-            Jsonb({"secret": "candidate"}),
-            Jsonb({"secret": "known-good"}),
-            Jsonb({"trace_id": "never expose"}),
+                Jsonb(
+                    {
+                        "secret": "candidate",
+                        "executable_digest": _EXECUTABLE_DIGEST,
+                    }
+                ),
+                Jsonb(
+                    {
+                        "secret": "known-good",
+                        "executable_digest": _EXECUTABLE_DIGEST,
+                    }
+                ),
+                Jsonb(
+                    {
+                        "trace_id": "never expose",
+                        "executable_digest": _EXECUTABLE_DIGEST,
+                    }
+                ),
             Jsonb({"secret_ref": "cred://never-expose"}),
             evidence_ref,
         ),

@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+import httpx
 import pytest
 from langchain_core.messages import ToolMessage
 from src.domain.interfaces.ports import ActionRiskTier, TokenBudget, ToolCallEnvelope
@@ -147,7 +148,12 @@ def _manifest() -> MCPRegistryManifest:
     )
 
 
-def _runtime(tool: FakeTool, *, extra_tools: list[Any] | None = None) -> tuple[Any, Any, Any, Any]:
+def _runtime(
+    tool: FakeTool,
+    *,
+    extra_tools: list[Any] | None = None,
+    manifest: MCPRegistryManifest | None = None,
+) -> tuple[Any, Any, Any, Any]:
     credentials = FakeCredentials()
     storage = FakeStorage()
     audit = FakeAudit()
@@ -158,7 +164,7 @@ def _runtime(tool: FakeTool, *, extra_tools: list[Any] | None = None) -> tuple[A
         return FakeClient([tool, *(extra_tools or [])])
 
     runtime = build_secure_mcp_runtime(
-        _manifest(),
+        manifest or _manifest(),
         storage=storage,
         credential_resolver=credentials,
         quota=None,
@@ -475,9 +481,43 @@ def test_discovery_timeout_and_response_count_are_bounded() -> None:
         replace(server, tools=(*server.tools, second), max_discovery_tools=1)
 
 
-def test_mcp_side_effect_contract_is_only_reversible_idempotent_r2_domain() -> None:
+def test_httpx_transport_failures_are_retried_and_sanitized() -> None:
+    class FailingTool(FakeTool):
+        async def ainvoke(self, arguments: dict[str, Any]) -> Any:
+            self.invocations += 1
+            request = httpx.Request("POST", "https://mcp.example.com/mcp")
+            raise httpx.ConnectError("remote detail must not escape", request=request)
+
+    tool = FailingTool()
+    manifest = _manifest()
+    retried = replace(manifest.servers[0].tools[0], max_retries=1)
+    runtime, _, _, _ = _runtime(
+        tool,
+        manifest=replace(manifest, servers=(replace(manifest.servers[0], tools=(retried,)),)),
+    )
+
+    with pytest.raises(MCPExecutionError, match="^mcp_connection_unavailable$"):
+        _invoke(runtime)
+
+    assert tool.invocations == 2
+
+
+def test_httpx_discovery_timeout_is_not_misclassified_as_permanent() -> None:
+    class FailingClient:
+        async def get_tools(self, *, server_name: str) -> list[Any]:
+            request = httpx.Request("GET", "https://mcp.example.com/mcp")
+            raise httpx.ReadTimeout("remote detail must not escape", request=request)
+
+    runtime, _, _, _ = _runtime(FakeTool())
+    runtime.client_factory = lambda _connections: FailingClient()
+
+    with pytest.raises(MCPExecutionError, match="^mcp_timeout$"):
+        _invoke(runtime)
+
+
+def test_mcp_side_effect_contract_is_only_reversible_idempotent_r2_domain_or_notify() -> None:
     base = _manifest().servers[0].tools[0]
-    with pytest.raises(MCPManifestError, match="R2 domain"):
+    with pytest.raises(MCPManifestError, match="R2 domain/notify"):
         replace(
             base,
             category="read",
@@ -501,6 +541,21 @@ def test_mcp_side_effect_contract_is_only_reversible_idempotent_r2_domain() -> N
         reversal_ref="ref:mcp/reversal/undo-search",
     )
     assert reversible.idempotent is True
+
+    notify = replace(
+        base,
+        category="notify",
+        action_risk_tier=ActionRiskTier.R2,
+        side_effects="reversible",
+        reversal_ref="ref:mcp/reversal/undo-notify",
+    )
+    assert notify.category == "notify" and notify.idempotent is True
+
+    with pytest.raises(MCPManifestError, match=r"R3\+ MCP"):
+        replace(
+            notify,
+            action_risk_tier=ActionRiskTier.R3,
+        )
 
 
 def test_live_readiness_discovers_and_invokes_only_the_pinned_read_only_tool() -> None:

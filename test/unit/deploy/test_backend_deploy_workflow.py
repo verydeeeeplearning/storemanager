@@ -6,6 +6,11 @@ WORKFLOW = Path(".github/workflows/backend-deploy.yml")
 ROLLBACK = Path("deploy/gcp/restore-production-snapshot.sh")
 
 
+def _bash() -> str:
+    git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
+    return str(git_bash) if git_bash.is_file() else "bash"
+
+
 def _source() -> str:
     return WORKFLOW.read_text(encoding="utf-8")
 
@@ -16,7 +21,7 @@ def _rollback_source() -> str:
 
 def test_rollback_entrypoint_has_valid_bash_syntax() -> None:
     result = subprocess.run(
-        ["bash", "-n", ROLLBACK.as_posix()],
+        [_bash(), "-n", ROLLBACK.as_posix()],
         capture_output=True,
         text=True,
         timeout=10,
@@ -33,7 +38,9 @@ def test_production_deploy_requires_explicit_manual_dispatch() -> None:
 
 def test_production_deploy_is_gate_bound_keyless_and_serialized() -> None:
     source = _source()
+    backend_tests = Path(".github/workflows/backend-tests.yml").read_text(encoding="utf-8")
     assert "uses: ./.github/workflows/backend-tests.yml" in source
+    assert "--defer-external-approvals-to-production" in backend_tests
     assert "needs: gate" in source
     assert "id-token: write" in source
     assert "google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed" in source
@@ -41,6 +48,21 @@ def test_production_deploy_is_gate_bound_keyless_and_serialized() -> None:
     assert "cancel-in-progress: false" in source
     assert "environment: production" in source
     assert "credentials_json" not in source
+
+
+def test_backend_tests_enforces_non_mock_bff_fastapi_pg_gate() -> None:
+    source = Path(".github/workflows/backend-tests.yml").read_text(encoding="utf-8")
+
+    assert 'STOREOS_REQUIRE_BFF_PG: "1"' in source
+    assert (
+        "pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320"
+        in source
+    )
+    assert (
+        "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020"
+        in source
+    )
+    assert "pnpm install --frozen-lockfile" in source
 
 
 def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() -> None:
@@ -81,11 +103,25 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     assert "RUNTIME_BASELINE_ROUTES_JSON: ${{ vars.RUNTIME_BASELINE_ROUTES_JSON }}" in source
     assert "RUNTIME_ARTIFACT_MANIFEST_JSON=${RUNTIME_ARTIFACT_MANIFEST_JSON}" in source
     assert "deployment_id:$deployment_id" in source
+    assert "python -m src.infrastructure.runtime.executable_digest" in source
+    assert "map(. + {executable_digest:$executable_digest})" in source
+    assert '--argjson artifacts "$runtime_artifacts"' in source
+    assert "{schema_version:2,deployment_id:$deployment_id,artifacts:$artifacts}" in source
     assert "SERVICE_VERSION=${GITHUB_SHA}" in source
     assert " -gt 30720" in source
     assert "scripts/bootstrap_storeos_runtime.py" in source
     assert 'gcloud run jobs execute "$RUNTIME_BOOTSTRAP_JOB"' in source
     assert "MCP_MANIFEST_SECRET_REF=${secret_refs[MCP_MANIFEST_JSON]}" in source
+    assert "NVIDIA_API_KEY_SECRET_REF=${secret_refs[NVIDIA_API_KEY]}" in source
+    assert "OPENAI_API_KEY_SECRET_REF=${secret_refs[OPENAI_API_KEY]}" in source
+    assert "SOFT_MEMORY_RETENTION_MAX_AGE_SECONDS=300" in source
+    assert "HITL_APPROVAL_SWEEP_BATCH_SIZE=100" in source
+    assert "NVIDIA_TIMEOUT_S=60|NVIDIA_MAX_RETRIES=1" in source
+    assert "OUTER_RUN_LEASE_SECONDS=600" in source
+    assert "OUTER_RUN_LEASE_HEARTBEAT_SECONDS=60" in source
+    assert "TICK_LIVE_RUNS_PER_REQUEST=1" in source
+    assert "TICK_REQUEST_TIMEOUT_SECONDS=900" in source
+    assert "--timeout 900" in source
     assert "contains an unreviewed extra binding" in source
     assert "[1-9][0-9]*" in source
     assert "every runtime route must reference a matching artifact" in source
@@ -104,6 +140,29 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
         < source.index("scripts/bootstrap_storeos_runtime.py")
         < source.index("Deploy a zero-traffic candidate")
     )
+    provider_smoke = source.split(
+        "- name: Verify live model providers with the candidate image", 1
+    )[1].split("- name: Apply expand migrations", 1)[0]
+    assert "scripts/smoke_model_providers.py" in provider_smoke
+    assert "NVIDIA_API_KEY=${NVIDIA_API_KEY_SECRET_REF}" in provider_smoke
+    assert "OPENAI_API_KEY=${OPENAI_API_KEY_SECRET_REF}" in provider_smoke
+    assert 'trap cleanup EXIT' in provider_smoke
+    assert 'gcloud run jobs delete "$smoke_job"' in provider_smoke
+
+
+def test_deploy_artifact_input_cannot_override_the_image_digest() -> None:
+    source = _source()
+    artifact_validation = source.split(
+        'if [[ "$RUNTIME_ARTIFACTS_JSON"', 1
+    )[1].split('runtime_artifacts="', 1)[0]
+
+    assert '"executable_digest"' not in artifact_validation
+    assert '--arg executable_digest "$executable_digest"' in source
+    assert "test(\"^sha256:[0-9a-f]{64}$\")" in source
+
+    env_example = Path(".env.example").read_text(encoding="utf-8")
+    assert "schema v2" in env_example
+    assert "deployment recomputes executable_digest" in env_example
 
 
 def test_rollback_preserves_full_traffic_and_scheduler_state() -> None:
@@ -145,8 +204,9 @@ def test_rollback_preserves_full_traffic_and_scheduler_state() -> None:
     assert 'gcloud scheduler jobs pause "$TICK_JOB"' in promote
     assert 'gcloud scheduler jobs resume "$TICK_JOB"' in promote
     assert '--schedule "0 0 31 2 *"' in promote
-    assert "https://example.invalid/store-os-rollout-placeholder" in promote
-    first_deploy = promote.split("scheduler_placeholder_args", 1)[1]
+    assert '--uri "${{ steps.rollout.outputs.service_url }}/tick"' in promote
+    assert "example.invalid" not in promote
+    first_deploy = promote.split("scheduler_staging_args", 1)[1]
     create = 'gcloud scheduler jobs create http "$TICK_JOB"'
     first_deploy = first_deploy[first_deploy.index(create) :]
     assert (
@@ -173,7 +233,10 @@ def test_first_deploy_failure_cleanup_and_rollback_failure_are_explicit() -> Non
     ].split("  notify:", 1)[0]
     assert "always()" in finalizer
     assert "steps.rollout.outcome != 'skipped'" in finalizer
-    assert "steps.commit.outputs.committed != 'true'" in finalizer
+    assert "steps.contract.outcome != 'success'" in finalizer
+    assert "steps.drain.outputs.irreversible != 'true'" in finalizer
+    assert "Database changes are forward-only" in finalizer
+    assert "automatic schema-v1 rollback is disabled" in finalizer
 
 
 def test_snapshot_is_durable_before_mutation_and_cancellation_runs_finalizer() -> None:
@@ -188,7 +251,27 @@ def test_snapshot_is_durable_before_mutation_and_cancellation_runs_finalizer() -
         "Deploy a zero-traffic candidate"
     )
     assert "steps.snapshot.outputs.captured == 'true'" in source
-    assert "steps.commit.outputs.committed != 'true'" in source
+    assert "steps.contract.outcome != 'success'" in source
+    assert "steps.drain.outputs.irreversible != 'true'" in source
+
+
+def test_digest_contract_runs_only_after_cutover_smoke_and_legacy_revision_drain() -> None:
+    source = _source()
+    expand = source.index("Apply expand migrations with the dedicated job identity")
+    candidate = source.index("Deploy a zero-traffic candidate and verify it")
+    promote = source.index("Promote candidate, configure Scheduler, and smoke the active route")
+    drain = source.index("Retire digest-less revisions after the 100% cutover")
+    contract = source.index("Activate the atomic post-drain executable-digest contract")
+
+    assert expand < candidate < promote < drain < contract
+    assert "--clear-tags" in source[promote:drain]
+    assert 'and $active[0].percent == 100' in source[drain:contract]
+    assert "RUNTIME_ARTIFACT_MANIFEST_JSON" in source[drain:contract]
+    assert "schema_version != 2" in source[drain:contract]
+    assert "gcloud run revisions delete" in source[drain:contract]
+    assert "scripts/contract_runtime_executable_digest.py" in source[contract:]
+    assert "STOREOS_PRODUCTION_RUNTIME_DIGEST_CONTRACT=1" in source[contract:]
+    assert source[contract:].count("STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF}") >= 1
 
 
 def test_audience_and_iam_mutations_have_an_exact_failure_snapshot() -> None:
@@ -220,7 +303,8 @@ def test_private_backends_use_direct_vpc_egress() -> None:
     deploy_commands = re.findall(
         r"gcloud run (?:jobs deploy|deploy) .*?--quiet", source, flags=re.DOTALL
     )
-    assert len(deploy_commands) == 4
+    # Provider smoke, expand/contract migration, runtime bootstrap, and API candidate.
+    assert len(deploy_commands) == 6
     for command in deploy_commands:
         assert '--network "$GCP_VPC_NETWORK"' in command
         assert '--subnet "$GCP_VPC_SUBNET"' in command

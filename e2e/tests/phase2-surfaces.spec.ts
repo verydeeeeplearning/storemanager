@@ -13,9 +13,9 @@ test('Phase 2 성장·예측·발주·AgentOps 표면', async ({ page, seedTo })
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
   await page.goto('/orders');
-  await page.getByRole('button', { name: '발주 승인 요청' }).click();
+  await page.getByRole('button', { name: '발주안 채택 요청' }).click();
   await expect(page.getByRole('status')).toContainText('실행은 수행되지 않았습니다');
-  await expect(page.getByText(/kill switch/)).toBeVisible();
+  await expect(page.getByText(/immutable 주문안 exact A2 승인/)).toBeVisible();
 });
 
 test('문의와 동의는 로컬 제안이 아니라 운영 API 프록시로 기록된다', async ({ page, seedTo }) => {

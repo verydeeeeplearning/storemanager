@@ -8,19 +8,18 @@ from dataclasses import dataclass
 from typing import Annotated, Any, NoReturn
 from uuid import UUID
 
-import jwt
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import PermissionDenied
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.dashboard")
 
 ConnFactory = Callable[[], Connection]
-IdentityResolver = Callable[[str], object]
 _DASHBOARD_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 
 
@@ -317,22 +316,9 @@ def create_dashboard_router(
     def identity(request: Request) -> ProductIdentity:
         if identity_resolver is None:
             raise HTTPException(status_code=503, detail="identity_not_configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="unauthorized")
-        try:
-            result = identity_resolver(token)
-        except jwt.InvalidTokenError as exc:
-            raise HTTPException(status_code=401, detail="unauthorized") from exc
-        except Exception as exc:
-            _log.exception("dashboard identity verification unavailable")
-            raise HTTPException(
-                status_code=503, detail="identity_verification_unavailable"
-            ) from exc
-        if not isinstance(result, ProductIdentity):
-            raise HTTPException(status_code=401, detail="unauthorized")
-        return result
+        return resolve_http_product_identity(
+            request, identity_resolver, _log, "dashboard identity verification unavailable"
+        )
 
     def configured() -> PostgresDashboardService:
         if service is None:

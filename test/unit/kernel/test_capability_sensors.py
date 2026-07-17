@@ -1,9 +1,16 @@
 """Factual capability sensors never choose a tool or authority."""
 
+from dataclasses import replace
+from typing import Any, cast
+
 import pytest
 from src.domain.interfaces.ports import Observation, SensorPort
-from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
-from test.builders import make_identity
+from src.infrastructure.kernel.capability_sensors import (
+    CONTEXT_SENSOR_TOOL_NAMES,
+    CapabilitySensorRegistry,
+)
+from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
+from test.builders import make_identity, make_run_context
 from test.fakes import FakeTenantScope, InMemoryStateRepository
 
 
@@ -99,3 +106,50 @@ def test_unmapped_capability_and_custom_mapping():
     reg = CapabilitySensorRegistry(sensors={"x": _S()})
     assert reg.resolve("x").observe(make_identity(), object()).summary_ref == "custom"
     assert reg.resolve("mon03") is None
+
+
+def test_active_sensor_read_is_authorized_and_records_one_result():
+    registry = StaticToolRegistry().bind_executables(CONTEXT_SENSOR_TOOL_NAMES)
+    gateway = StaticToolPolicyGateway(registry=registry, receipt_key=b"s" * 32)
+    sensor = CapabilitySensorRegistry(
+        _repo(), tool_policy=gateway, tool_registry=registry
+    ).resolve("mon03")
+    ctx = make_run_context(
+        capability="mon03",
+        allowed_tools={"grant_api_fetch": "R1"},
+        tenant_id="t1",
+        store_id="s1",
+    )
+    ctx = replace(ctx, policy=replace(ctx.policy, tenant_id="t1"))
+
+    assert sensor is not None
+    observation = cast(Any, sensor).observe_context(ctx, FakeTenantScope("t1"))
+
+    assert observation.facts[0].fact_ref == "grant:g1"
+    assert [entry["event"] for entry in gateway.audit] == [
+        "authorize",
+        "record_result",
+    ]
+
+
+def test_policy_bound_sensor_cannot_bypass_denial_with_direct_repository_read():
+    class ForbiddenRepository:
+        def query(self, *_args, **_kwargs):
+            raise AssertionError("repository must not be read after policy denial")
+
+    registry = StaticToolRegistry().bind_executables(CONTEXT_SENSOR_TOOL_NAMES)
+    gateway = StaticToolPolicyGateway(registry=registry, receipt_key=b"s" * 32)
+    sensor = CapabilitySensorRegistry(
+        ForbiddenRepository(),  # type: ignore[arg-type]
+        tool_policy=gateway,
+        tool_registry=registry,
+    ).resolve("mon03")
+    ctx = make_run_context(capability="mon03", tenant_id="t1", store_id="s1")
+    ctx = replace(ctx, policy=replace(ctx.policy, tenant_id="t1"))
+
+    assert sensor is not None
+    with pytest.raises(PermissionError, match="ToolPolicyGateway"):
+        cast(Any, sensor).observe_context(ctx, FakeTenantScope("t1"))
+    with pytest.raises(RuntimeError, match="frozen RunContext"):
+        sensor.observe(ctx.identity, FakeTenantScope("t1"))
+    assert [entry["event"] for entry in gateway.audit] == ["deny"]

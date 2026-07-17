@@ -19,7 +19,10 @@ class LossZone(StrEnum):
 
 @dataclass(frozen=True)
 class MenuMargin:
-    """메뉴 1건의 순마진 계산 결과."""
+    """메뉴 1건의 직접원가 기준 상품 마진 계산 결과.
+
+    ``net_margin_krw``는 기존 저장/API 호환 alias이며 영업이익·정산 금액이 아니다.
+    """
 
     menu_id: str
     name: str
@@ -30,10 +33,18 @@ class MenuMargin:
     margin_rate: float
     zone: LossZone
 
+    @property
+    def direct_cost_margin_krw(self) -> int:
+        return self.net_margin_krw
+
+    @property
+    def metric_scope(self) -> str:
+        return "sales_minus_direct_ingredient_cost"
+
 
 @dataclass(frozen=True)
 class MarginReport:
-    """매장 전체 실시간 순마진 리포트 (읽기 전용 아티팩트)."""
+    """매장 전체 직접원가 기준 상품 마진 리포트 (읽기 전용 아티팩트)."""
 
     tenant_id: str
     lines: tuple[MenuMargin, ...]
@@ -43,6 +54,14 @@ class MarginReport:
     overall_margin_rate: float
     quality_score: float  # 입력 완성도 [0,1] — POS 부재/결측 시 강등
     generated_at: str
+
+    @property
+    def total_direct_cost_margin_krw(self) -> int:
+        return self.total_net_margin_krw
+
+    @property
+    def metric_scope(self) -> str:
+        return "sales_minus_direct_ingredient_cost"
 
     @property
     def loss_lines(self) -> tuple[MenuMargin, ...]:

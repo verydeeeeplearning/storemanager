@@ -11,8 +11,8 @@ import hashlib
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
-from typing import Any, cast, override
+from dataclasses import asdict, dataclass, replace
+from typing import Any, Literal, cast, override
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
@@ -65,8 +65,13 @@ from src.domain.services.soft_memory import (
     MemoryProposalCandidate,
     parse_memory_proposal_candidate,
 )
+from src.infrastructure.agents.model_replay import (
+    InMemoryInnerModelReplayStore,
+    InnerModelReplayStore,
+    ModelReplayError,
+)
 
-_OUTPUT_SCHEMA_REF = "agent-decision.v1"
+_OUTPUT_SCHEMA_REF = "agent-decision.v2"
 _READ_CATEGORIES = {"read", "context"}
 _READ_TIERS = {ActionRiskTier.R0, ActionRiskTier.R1}
 _TASK_REF = re.compile(r"^[a-z][a-z0-9_.-]{0,31}:[A-Za-z0-9_.:/-]{1,160}$")
@@ -131,7 +136,7 @@ def _validate_context(value: InnerAgentContext) -> None:
     if request.provider_allowlist != policy.provider_allowlist:
         raise InnerAgentDenied("model provider allowlist is not frozen policy")
     if request.output_schema_ref != _OUTPUT_SCHEMA_REF:
-        raise InnerAgentDenied("inner model request requires agent-decision.v1")
+        raise InnerAgentDenied("inner model request requires agent-decision.v2")
     if request.context_projection != projection:
         raise InnerAgentDenied("model request context projection mismatch")
     privacy = request.privacy_decision
@@ -175,7 +180,7 @@ def _validate_context(value: InnerAgentContext) -> None:
         ):
             raise InnerAgentDenied("context projection contains unsafe facts")
     names = _candidate_names(projection)
-    if not (set(names) - {SOFT_MEMORY_PROPOSAL_TOOL}).issubset(policy.allowed_tools):
+    if not set(names).issubset(policy.allowed_tools):
         raise InnerAgentDenied("context projection contains a non-allowlisted tool")
     budget = run.control.token_budget
     if (
@@ -217,16 +222,19 @@ class _GatewayChatModel(BaseChatModel):
     """LangChain chat-model adapter that can only call ``ModelGatewayPort``."""
 
     _gateway: ModelGatewayPort = PrivateAttr()
+    _replay_store: InnerModelReplayStore = PrivateAttr()
     _context_value: InnerAgentContext | None = PrivateAttr(default=None)
 
     def __init__(
         self,
         *,
         gateway: ModelGatewayPort,
+        replay_store: InnerModelReplayStore,
         context_value: InnerAgentContext | None = None,
     ) -> None:
         super().__init__()
         self._gateway = gateway
+        self._replay_store = replay_store
         self._context_value = context_value
 
     @property
@@ -240,7 +248,11 @@ class _GatewayChatModel(BaseChatModel):
         return {"boundary": "ModelGatewayPort"}
 
     def with_context(self, value: InnerAgentContext) -> _GatewayChatModel:
-        return _GatewayChatModel(gateway=self._gateway, context_value=value)
+        return _GatewayChatModel(
+            gateway=self._gateway,
+            replay_store=self._replay_store,
+            context_value=value,
+        )
 
     @override
     def bind_tools(
@@ -267,7 +279,30 @@ class _GatewayChatModel(BaseChatModel):
         request = _gateway_request(self._context_value, messages)
         budget = self._context_value.run.control.token_budget
         assert budget is not None  # checked by _ContextGuardMiddleware before this call
-        result = self._gateway.complete(request, self._context_value.run.policy, budget)
+        binding_digest = _model_replay_binding(self._context_value, request, messages)
+        try:
+            claim = self._replay_store.claim(
+                request,
+                self._context_value.run.policy,
+                binding_digest,
+            )
+            if claim.result is not None:
+                result = claim.result
+            else:
+                if claim.owner_token is None:
+                    raise InnerAgentDenied("inner model replay claim has no owner")
+                fresh = self._gateway.complete(
+                    request, self._context_value.run.policy, budget
+                )
+                result = self._replay_store.complete(
+                    request,
+                    self._context_value.run.policy,
+                    binding_digest,
+                    claim.owner_token,
+                    fresh,
+                )
+        except ModelReplayError as exc:
+            raise InnerAgentDenied(str(exc)) from exc
         if result.decision is ModelDecision.BLOCK:
             raise InnerAgentDenied(result.reason or "ModelGateway blocked inner model call")
         decision = result.structured_output
@@ -347,7 +382,7 @@ class _DecisionValidationMiddleware(AgentMiddleware):
         try:
             decision = parse_agent_decision(raw)
         except InvalidValue as exc:
-            raise InnerAgentDenied("inner model response is not agent-decision.v1") from exc
+            raise InnerAgentDenied("inner model response is not agent-decision.v2") from exc
         allowed_evidence = set(value.projection.selected_refs)
         if not set(decision.evidence_refs).issubset(allowed_evidence):
             raise InnerAgentDenied("inner model cited evidence outside the context projection")
@@ -395,35 +430,6 @@ class _ReadToolPolicyMiddleware(AgentMiddleware):
         limit = min(value.run.control.max_tool_calls, self._hard_max_tool_calls)
         if current_calls > limit:
             raise InnerAgentDenied("inner agent tool-call budget exhausted")
-        if tool_name == SOFT_MEMORY_PROPOSAL_TOOL:
-            try:
-                candidate = parse_memory_proposal_candidate(
-                    args, _latest_decision(messages).evidence_refs
-                )
-            except InvalidValue as exc:
-                raise InnerAgentDenied("soft memory candidate is invalid") from exc
-            digest = hashlib.sha256(
-                json.dumps(
-                    {
-                        "kind": candidate.kind,
-                        "key": candidate.key,
-                        "value": candidate.value,
-                        "confidence": candidate.confidence,
-                        "ttl_days": candidate.ttl_days,
-                        "evidence_refs": candidate.evidence_refs,
-                    },
-                    ensure_ascii=False,
-                    allow_nan=False,
-                    sort_keys=True,
-                    separators=(",", ":"),
-                ).encode("utf-8")
-            ).hexdigest()
-            return ToolMessage(
-                content=f"ref:memory-candidate/{digest}",
-                tool_call_id=call_id,
-                name=SOFT_MEMORY_PROPOSAL_TOOL,
-                status="success",
-            )
         spec = self._registry.resolve(tool_name, value.run.capability)
         if spec is None:
             raise InnerAgentDenied("inner tool is absent from the server registry")
@@ -455,6 +461,54 @@ class _ReadToolPolicyMiddleware(AgentMiddleware):
             or decision.sanitizer_policy_ref != spec.sanitizer_policy_ref
         ):
             raise InnerAgentDenied("ToolPolicyGateway denied the bounded read tool")
+        if tool_name == SOFT_MEMORY_PROPOSAL_TOOL:
+            try:
+                candidate = parse_memory_proposal_candidate(
+                    envelope.arguments, evidence
+                )
+            except InvalidValue as exc:
+                self._policy.record_result(
+                    envelope,
+                    decision,
+                    ToolResult(
+                        tool_call_id=call_id,
+                        success=False,
+                        error="invalid_memory_candidate",
+                    ),
+                )
+                raise InnerAgentDenied("soft memory candidate is invalid") from exc
+            digest = hashlib.sha256(
+                json.dumps(
+                    {
+                        "kind": candidate.kind,
+                        "key": candidate.key,
+                        "value": candidate.value,
+                        "confidence": candidate.confidence,
+                        "ttl_days": candidate.ttl_days,
+                        "evidence_refs": candidate.evidence_refs,
+                    },
+                    ensure_ascii=False,
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
+            ).hexdigest()
+            result_ref = f"ref:memory-candidate/{digest}"
+            self._policy.record_result(
+                envelope,
+                decision,
+                ToolResult(
+                    tool_call_id=call_id,
+                    success=True,
+                    payload_ref=result_ref,
+                ),
+            )
+            return ToolMessage(
+                content=result_ref,
+                tool_call_id=call_id,
+                name=SOFT_MEMORY_PROPOSAL_TOOL,
+                status="success",
+            )
         result_ref = ""
         executed_result: ToolResult | None = None
         try:
@@ -508,11 +562,13 @@ class BoundedInnerAgent:
         self,
         graph: Any,
         *,
+        tool_registry: ToolRegistryPort,
         hard_max_turns: int,
         hard_max_tool_calls: int,
         tool_names: tuple[str, ...],
     ) -> None:
         self._graph = graph
+        self._registry = tool_registry
         self._hard_max_turns = hard_max_turns
         self._hard_max_tool_calls = hard_max_tool_calls
         self._tool_names = frozenset(tool_names)
@@ -523,6 +579,18 @@ class BoundedInnerAgent:
             names = set(_candidate_names(projection))
         except InnerAgentDenied:
             return False
+        for name in names:
+            spec = self._registry.resolve(name, ctx.capability)
+            if (
+                spec is None
+                or spec.category not in _READ_CATEGORIES
+                or spec.action_risk_tier not in _READ_TIERS
+                or (
+                    spec.allowed_capabilities
+                    and ctx.capability not in spec.allowed_capabilities
+                )
+            ):
+                return False
         return bool(
             names
             and projection.facts
@@ -569,7 +637,22 @@ class BoundedInnerAgent:
         )
         if not model_request_ids:
             raise InnerAgentDenied("inner agent lost its durable model request identities")
+        if not valid_usage or any(
+            item.get("usage_provenance") not in {"measured", "estimated"}
+            or not isinstance(item.get("usage_estimator_version"), str)
+            or not str(item["usage_estimator_version"]).strip()
+            for item in valid_usage
+        ):
+            raise InnerAgentDenied("inner agent lost model usage evidence")
         model_names = [str(item.get("model_name") or "") for item in valid_usage]
+        usage_provenance: Literal["measured", "estimated"] = (
+            "estimated"
+            if any(item["usage_provenance"] == "estimated" for item in valid_usage)
+            else "measured"
+        )
+        usage_estimator_version = "aggregate-v1:" + ",".join(
+            str(item["usage_estimator_version"]) for item in valid_usage
+        )
         usage = ModelUsage(
             input_tokens=sum(int(item.get("input_tokens") or 0) for item in valid_usage),
             output_tokens=sum(int(item.get("output_tokens") or 0) for item in valid_usage),
@@ -578,6 +661,8 @@ class BoundedInnerAgent:
             estimated_cost_krw=sum(
                 int(item.get("estimated_cost_krw") or 0) for item in valid_usage
             ),
+            usage_provenance=usage_provenance,
+            usage_estimator_version=usage_estimator_version,
         )
         digest = hashlib.sha256(
             json.dumps(
@@ -612,7 +697,7 @@ class BoundedInnerAgent:
                     HumanMessage(
                         content=(
                             f"Resolve {task_ref} using only the projected facts and bounded "
-                            "read tools. Return agent-decision.v1."
+                            "read tools. Return agent-decision.v2 with explicit uncertainty."
                         )
                     )
                 ]
@@ -630,6 +715,7 @@ def build_bounded_inner_agent(
     tool_policy: ToolPolicyGateway,
     tools: Sequence[BaseTool],
     tool_executor: Callable[[ToolCallEnvelope, ToolDecision, RunContext], ToolResult] | None = None,
+    model_replay_store: InnerModelReplayStore | None = None,
     hard_max_turns: int = 4,
     hard_max_tool_calls: int = 3,
 ) -> BoundedInnerAgent:
@@ -640,7 +726,10 @@ def build_bounded_inner_agent(
     names = [tool.name for tool in tools]
     if len(names) != len(set(names)):
         raise ValueError("inner tool names must be unique")
-    model = _GatewayChatModel(gateway=model_gateway)
+    model = _GatewayChatModel(
+        gateway=model_gateway,
+        replay_store=model_replay_store or InMemoryInnerModelReplayStore(),
+    )
     middleware: list[Any] = [
         _ContextGuardMiddleware(
             hard_max_turns=hard_max_turns,
@@ -676,6 +765,7 @@ def build_bounded_inner_agent(
     )
     return BoundedInnerAgent(
         graph,
+        tool_registry=tool_registry,
         hard_max_turns=hard_max_turns,
         hard_max_tool_calls=hard_max_tool_calls,
         tool_names=tuple(names),
@@ -689,6 +779,7 @@ def _decision_payload(decision: AgentDecision) -> dict[str, Any]:
         "arguments": dict(decision.arguments),
         "evidence_refs": list(decision.evidence_refs),
         "reason": decision.reason,
+        "uncertainty": decision.uncertainty,
     }
 
 
@@ -808,6 +899,55 @@ def _gateway_request(value: InnerAgentContext, messages: Sequence[BaseMessage]) 
         lease_owner=value.run.lease_owner,
         run_version=value.run.run_version,
     )
+
+
+def _model_replay_binding(
+    value: InnerAgentContext,
+    request: ModelRequest,
+    messages: Sequence[BaseMessage],
+) -> str:
+    """Bind replay to every frozen request field and model budget.
+
+    Only the ephemeral lease coordinates are intentionally omitted: a valid
+    retry may hold a newer claim for the same logical turn.  Large/raw model
+    material is represented by canonical digests so future ``ModelRequest``
+    fields are automatically included without persisting prompt content.
+    """
+
+    request_payload = asdict(request)
+    request_payload.pop("lease_owner")
+    request_payload.pop("run_version")
+    raw_payload = request_payload.pop("raw_payload")
+    context_projection = request_payload.pop("context_projection")
+    request_payload["raw_payload_digest"] = _canonical_json_digest(raw_payload)
+    request_payload["context_projection_digest"] = _canonical_json_digest(
+        context_projection
+    )
+    budget = value.run.control.token_budget
+    if budget is None:
+        raise InnerAgentDenied("inner model replay requires the frozen token budget")
+    payload = {
+        "schema": "inner-model-replay-binding.v1",
+        "model_request": request_payload,
+        "policy_snapshot": asdict(value.run.policy),
+        "capability": value.run.capability,
+        "token_budget": asdict(budget),
+        "langchain_messages_digest": _canonical_json_digest(
+            [_serialize_message(message) for message in messages]
+        ),
+    }
+    return _canonical_json_digest(payload)
+
+
+def _canonical_json_digest(value: Any) -> str:
+    encoded = json.dumps(
+        value,
+        ensure_ascii=False,
+        allow_nan=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def _serialize_message(message: BaseMessage) -> dict[str, str]:

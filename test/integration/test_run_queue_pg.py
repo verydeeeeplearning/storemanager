@@ -6,11 +6,14 @@ DB 미가용 시 graceful skip.
 """
 
 import uuid
+from dataclasses import asdict
 
 import pytest
+from psycopg.types.json import Jsonb
 from src.infrastructure.kernel.run_queue import PostgresRunQueue
 
-from test.conftest import DB_TENANT_A, DB_TENANT_B
+from test.builders import make_identity, make_policy
+from test.conftest import DB_STORE_A, DB_TENANT_A, DB_TENANT_B
 
 pytestmark = pytest.mark.integration
 
@@ -123,6 +126,70 @@ def test_release_requeues_for_next_tick(_seed, pg_admin, app_conn_factory, scope
     assert {c.run_id for c in q.claim_due("tick-b", scope_a)} == {r1}
 
 
+def test_renew_extends_live_lease_without_changing_fencing_generation(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    run_id = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory, lease_seconds=600)
+    [claim] = q.claim_due("tick-a", scope_a)
+    pg_admin.execute(
+        "UPDATE graph_runs SET lease_expires_at = now() + interval '1 min' "
+        "WHERE run_id = %s",
+        (run_id,),
+    )
+
+    assert q.renew(
+        run_id,
+        scope_a,
+        worker_id="tick-a",
+        run_version=claim.run_version,
+    )
+    row = pg_admin.execute(
+        "SELECT run_version, lease_expires_at > now() + interval '9 min' AS extended "
+        "FROM graph_runs WHERE run_id = %s",
+        (run_id,),
+    ).fetchone()
+    assert row == {"run_version": claim.run_version, "extended": True}
+
+
+def test_expired_owner_cannot_renew_or_transition(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    run_id = _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    [claim] = q.claim_due("tick-a", scope_a)
+    _expire_lease(pg_admin, run_id)
+
+    kwargs = {"worker_id": "tick-a", "run_version": claim.run_version}
+    assert not q.renew(run_id, scope_a, **kwargs)
+    assert not q.release(run_id, scope_a, **kwargs)
+    assert not q.park_waiting(run_id, scope_a, **kwargs)
+    assert not q.complete(run_id, scope_a, termination_reason="completed", **kwargs)
+
+
+def test_claim_exclusion_prevents_same_request_from_reclaiming_released_run(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    _seed_run(pg_admin, DB_TENANT_A)
+    _seed_run(pg_admin, DB_TENANT_A)
+    q = PostgresRunQueue(app_conn_factory)
+    [first] = q.claim_due("tick-a", scope_a, limit=1)
+    assert q.release(
+        first.run_id,
+        scope_a,
+        worker_id="tick-a",
+        run_version=first.run_version,
+    )
+
+    [second] = q.claim_due(
+        "tick-a",
+        scope_a,
+        limit=1,
+        exclude_run_ids=(first.run_id,),
+    )
+    assert second.run_id != first.run_id
+
+
 def test_stale_worker_cannot_complete_after_reclaim(_seed, pg_admin, app_conn_factory, scope_a):
     run_id = _seed_run(pg_admin, DB_TENANT_A)
     q = PostgresRunQueue(app_conn_factory)
@@ -199,6 +266,44 @@ def test_waiting_approval_not_claimed(_seed, pg_admin, app_conn_factory, scope_a
     _seed_run(pg_admin, DB_TENANT_A, status="waiting_approval")
     q = PostgresRunQueue(app_conn_factory)
     assert q.claim_due("tick-a", scope_a) == ()
+
+
+@pytest.mark.parametrize("schema_version", (1, 2))
+def test_contract_terminalizes_pre_v3_without_leasing_it(
+    _seed, pg_admin, app_conn_factory, scope_a, schema_version
+):
+    run_id = str(uuid.uuid4())
+    identity = asdict(
+        make_identity(tenant_id=DB_TENANT_A, store_id=DB_STORE_A, run_id=run_id)
+    )
+    if schema_version == 1:
+        identity.pop("executable_digest", None)
+    with pg_admin.transaction():
+        pg_admin.execute("SET LOCAL session_replication_role = replica")
+        pg_admin.execute(
+            "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,"
+            "capability,runtime_identity,policy_snapshot,snapshot_schema_version) "
+            "VALUES (%s,%s,%s,0,'created','mon03',%s,%s,%s)",
+            (
+                run_id,
+                DB_TENANT_A,
+                DB_STORE_A,
+                Jsonb(identity),
+                Jsonb(asdict(make_policy(tenant_id=DB_TENANT_A))),
+                schema_version,
+            ),
+        )
+
+    assert PostgresRunQueue(app_conn_factory).claim_due("tick-v2", scope_a) == ()
+    row = pg_admin.execute(
+        "SELECT status,termination_reason,lease_owner FROM graph_runs WHERE run_id=%s",
+        (run_id,),
+    ).fetchone()
+    assert row == {
+        "status": "failed",
+        "termination_reason": "version_unavailable",
+        "lease_owner": None,
+    }
 
 
 def test_tenant_isolated_claim(_seed, pg_admin, app_conn_factory, scope_a):

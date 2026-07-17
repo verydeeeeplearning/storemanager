@@ -91,7 +91,7 @@ def test_postgres_ledger_settles_actual_usage_and_enforces_remaining(
     assert _reserve(ledger, first, policy).allowed is True
     ledger.settle(
         first,
-        make_model_usage(input_tokens=7, output_tokens=30, estimated_cost_krw=10),
+        make_model_usage(input_tokens=7, output_tokens=30),
     )
     with app_conn_factory() as conn:
         scope_a.apply(conn)
@@ -108,7 +108,7 @@ def test_postgres_ledger_settles_actual_usage_and_enforces_remaining(
     assert _reserve(ledger, second, policy, output=70).allowed is True
     ledger.settle(
         second,
-        make_model_usage(input_tokens=10, output_tokens=70, estimated_cost_krw=10),
+        make_model_usage(input_tokens=10, output_tokens=70),
     )
     denied = _reserve(ledger, replace(first, request_id="m3"), policy, output=1)
     assert denied.allowed is False
@@ -139,7 +139,7 @@ def test_active_cost_trace_requires_settled_measured_usage(
 
     ledger.settle(
         request,
-        make_model_usage(input_tokens=7, output_tokens=30, estimated_cost_krw=10),
+        make_model_usage(input_tokens=7, output_tokens=30),
     )
     assert tracer.model_cost_ref(ctx, request.request_id) == "model-budget:trace-cost"
 
@@ -179,7 +179,7 @@ def test_postgres_settlement_is_idempotent_and_preserves_first_usage(
     identity, policy = _run(app_conn_factory, scope_a)
     ledger = PostgresModelBudgetLedger(app_conn_factory)
     request = make_model_request(request_id="m1", identity=identity)
-    usage = make_model_usage(input_tokens=10, output_tokens=20, estimated_cost_krw=5)
+    usage = make_model_usage(input_tokens=10, output_tokens=20)
     assert _reserve(ledger, request, policy, output=50).allowed is True
 
     ledger.settle(request, usage)
@@ -188,6 +188,48 @@ def test_postgres_settlement_is_idempotent_and_preserves_first_usage(
         ledger.settle(request, {**usage, "output_tokens": 21})
 
     assert _reserve(ledger, replace(request, request_id="m2"), policy, output=80).allowed is True
+
+
+def test_postgres_estimated_settlement_persists_evidence_and_keeps_reservation_charged(
+    _seed, app_conn_factory, scope_a
+):
+    identity, policy = _run(app_conn_factory, scope_a)
+    ledger = PostgresModelBudgetLedger(app_conn_factory)
+    request = make_model_request(request_id="estimated", identity=identity)
+    assert _reserve(ledger, request, policy, output=80).allowed is True
+    usage = make_model_usage(
+        input_tokens=7,
+        output_tokens=30,
+        usage_provenance="estimated",
+        usage_estimator_version="input:utf8-json-bytes-v1",
+    )
+
+    ledger.settle(request, usage)
+    ledger.settle(request, usage)
+
+    with app_conn_factory() as conn:
+        scope_a.apply(conn)
+        row = conn.execute(
+            "SELECT actual_input_tokens, actual_output_tokens, actual_cost_krw, "
+            "reported_input_tokens, reported_output_tokens, reported_cost_krw, "
+            "usage_provenance, usage_estimator_version "
+            "FROM model_budget_reservations "
+            "WHERE tenant_id=%s AND run_id=%s AND request_id=%s",
+            (identity.tenant_id, identity.run_id, request.request_id),
+        ).fetchone()
+    assert row == (
+        10,
+        80,
+        20,
+        7,
+        30,
+        1,
+        "estimated",
+        "input:utf8-json-bytes-v1",
+    )
+    denied = _reserve(ledger, replace(request, request_id="after-estimate"), policy, output=21)
+    assert denied.allowed is False
+    assert denied.reason == "remaining model budget exhausted"
 
 
 def test_postgres_settlement_records_provider_cost_after_claim_expires(
@@ -205,7 +247,7 @@ def test_postgres_settlement_records_provider_cost_after_claim_expires(
 
     ledger.settle(
         request,
-        make_model_usage(input_tokens=10, output_tokens=20, estimated_cost_krw=5),
+        make_model_usage(input_tokens=10, output_tokens=20),
     )
 
     row = pg_admin.execute(
@@ -231,7 +273,7 @@ def test_postgres_unsettled_and_overage_usage_remain_charged(_seed, app_conn_fac
     assert _reserve(ledger, overage, overage_policy).allowed is True
     ledger.settle(
         overage,
-        make_model_usage(input_tokens=10, output_tokens=120, estimated_cost_krw=10),
+        make_model_usage(input_tokens=10, output_tokens=120),
     )
     assert (
         _reserve(

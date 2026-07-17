@@ -3,11 +3,66 @@ from __future__ import annotations
 import pytest
 from src.application.agent_context import build_agent_context_projection
 from src.domain.interfaces.ports import ContextFact, Observation, TokenBudget
-from src.domain.services.safe_model_data import sanitize_model_data, sanitize_model_text
+from src.domain.services.safe_model_data import (
+    contains_sensitive_identity_data,
+    sanitize_model_data,
+    sanitize_model_text,
+)
 
 from test.builders import make_policy
 
 pytestmark = pytest.mark.security
+
+
+@pytest.mark.parametrize(
+    "value",
+    (
+        {"staff_id": 1042},
+        {"employee": {"id": 7}},
+        {"staff": {"profile": {"id": 42}}},
+        {"customerName": "Ada"},
+        {"owner": {"name": None}},
+        {"주소": {"district": "Mapo"}},
+        '{"employee_id": 42, "shift": "night"}',
+        '{"staff":{"profile":{"id":42}}}',
+        "employee name: Alice",
+        "직원 번호: 1042",
+        "owner@example.com",
+        "010-1234-5678",
+        "900101-1234567",
+        "api_key=abcdefghijk",
+    ),
+)
+def test_sensitive_identity_detector_covers_nested_json_labels_and_values(
+    value: object,
+) -> None:
+    assert contains_sensitive_identity_data(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    (
+        None,
+        True,
+        1042,
+        "John Smith starts at 09:00",
+        "Acme Corporation opens at 09:00",
+        "Seoul National University grant notice",
+        {"organization_name": "Acme Corporation"},
+        {"business_name": "내 가게 매니저", "store_type": "cafe"},
+        '{"institution_name":"Seoul National University","district":"Mapo"}',
+    ),
+)
+def test_sensitive_identity_detector_avoids_primitive_and_organization_false_positives(
+    value: object,
+) -> None:
+    assert not contains_sensitive_identity_data(value)
+
+
+def test_sensitive_identity_detector_fails_closed_on_unbounded_json() -> None:
+    value = '{"district":"' + ("x" * 128) + '"}'
+
+    assert contains_sensitive_identity_data(value, max_json_bytes=32)
 
 
 @pytest.mark.parametrize(

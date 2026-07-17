@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Literal, Protocol
 
+from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
     ActionRiskTier,
     AuditSink,
@@ -24,6 +25,8 @@ from src.domain.interfaces.ports import (
     ToolResult,
     ToolSpec,
 )
+from src.domain.services.capability_catalog import require_capability, risk_tier_exceeds
+from src.domain.services.soft_memory import SOFT_MEMORY_PROPOSAL_TOOL
 
 DecisionKind = Literal[
     "DENY", "EXECUTE_SYNC", "STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL", "DEGRADE"
@@ -148,6 +151,12 @@ _SCHEDULE_PROPOSAL_SCHEMA = _schema(
         "store_rules_loaded",
     ),
 )
+_SCHEDULE_CONFIRM_SCHEMA = _schema(
+    {
+        "preparation_ref": "string",
+        "aggregate_payload_hash": "string",
+    }
+)
 _ATTENDANCE_NOTIFY_SCHEMA = _schema({"session_id": "string"}, required=("session_id",))
 _LABOR_REVIEW_SCHEMA = _schema(
     {"calculation_id": "string"}, required=("calculation_id",)
@@ -155,6 +164,23 @@ _LABOR_REVIEW_SCHEMA = _schema(
 _SANDBOX_EXECUTE_SCHEMA = _schema(
     {"profile": "string", "argv": "array", "input_refs": "array"},
     required=("profile", "argv", "input_refs"),
+)
+_MCP_SEARCH_CATALOG_SCHEMA = _schema(
+    {"query": "string"}, required=("query",)
+)
+_MCP_NOTIFY_CATALOG_SCHEMA = _schema(
+    {"recipient_ref": "string", "message_ref": "string"},
+    required=("recipient_ref", "message_ref"),
+)
+_SOFT_MEMORY_PROPOSAL_SCHEMA = _schema(
+    {
+        "kind": "string",
+        "key": "string",
+        "value": "string",
+        "confidence": "number",
+        "ttl_days": "integer",
+    },
+    required=("kind", "key", "value", "confidence", "ttl_days"),
 )
 
 TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
@@ -171,7 +197,7 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:propose_manual": _EMPTY_SCHEMA,
         "schema:propose_x": _EMPTY_SCHEMA,
         "schema:propose_schedule": _SCHEDULE_PROPOSAL_SCHEMA,
-        "schema:schedule_confirm": _EMPTY_SCHEMA,
+        "schema:schedule_confirm": _SCHEDULE_CONFIRM_SCHEMA,
         "schema:commit_grant": _EMPTY_SCHEMA,
         "schema:notify_in_app": _NOTIFY_SCHEMA,
         "schema:notify_send": _NOTIFY_SCHEMA,
@@ -179,6 +205,12 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:review_labor_calculation": _LABOR_REVIEW_SCHEMA,
         "schema:notify_send_staff": _NOTIFY_SCHEMA,
         "schema:sandbox_execute": _SANDBOX_EXECUTE_SCHEMA,
+        # Catalog-only remote contracts. Production execution binds the reviewed MCP
+        # manifest's exact schema; these entries are never included in the local
+        # executable registry assembled by the composition root.
+        "schema:mcp_search": _MCP_SEARCH_CATALOG_SCHEMA,
+        "schema:mcp_notify": _MCP_NOTIFY_CATALOG_SCHEMA,
+        f"schema:{SOFT_MEMORY_PROPOSAL_TOOL}": _SOFT_MEMORY_PROPOSAL_SCHEMA,
     }
 )
 
@@ -252,6 +284,20 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
                 "notify_send_staff", "notify", ActionRiskTier.R3, sanitizer="sanitize:notify"
             ),
             _tool_spec("sandbox_execute", "commit", ActionRiskTier.R3),
+            _tool_spec(
+                "mcp_search", "context", ActionRiskTier.R1, capabilities=("mon03",)
+            ),
+            _tool_spec(
+                "mcp_notify",
+                "notify",
+                ActionRiskTier.R2,
+                sanitizer="sanitize:notify",
+                capabilities=("mon03",),
+            ),
+            # This command emits a typed candidate only.  The outer runtime owns
+            # consent validation and review-staged persistence, so the command
+            # itself remains a bounded context/R1 operation.
+            _tool_spec(SOFT_MEMORY_PROPOSAL_TOOL, "context", ActionRiskTier.R1),
         )
     }
 )
@@ -267,6 +313,15 @@ class StaticToolRegistry:
         spec = self.specs.get(tool_name)
         if spec is None:
             return None
+        if capability:
+            try:
+                definition = require_capability(capability)
+            except InvalidValue:
+                return None
+            if tool_name not in definition.tool_names:
+                return None
+            if risk_tier_exceeds(spec.action_risk_tier, definition.max_risk_tier):
+                return None
         if capability and spec.allowed_capabilities and capability not in spec.allowed_capabilities:
             return None
         return spec

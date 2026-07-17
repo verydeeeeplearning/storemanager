@@ -13,7 +13,8 @@ class AttendanceStatus(StrEnum):
 
     ON_TIME = "on_time"  # 정시 출근
     LATE = "late"  # 지각 (actual_in > planned.start + grace)
-    ABSENT = "absent"  # 무단결근 (planned 있음 ∧ 출근 없음 ∧ 병결/휴가 아님)
+    RECORD_MISSING = "record_missing"  # planned 있음 ∧ 출근 기록 없음; 사실 확인 전 중립 상태
+    CONFIRMED_ABSENCE = "confirmed_absence"  # 사람 확인/정정 절차를 거친 결근 사실
     SICK_LEAVE = "sick_leave"  # 병결
     EARLY_LEAVE = "early_leave"  # 조기퇴근 (actual_out < planned.end - grace), 사유 필수
     UNSCHEDULED = "unscheduled"  # 스케줄 미배정 — 기록만, 근태평가 제외

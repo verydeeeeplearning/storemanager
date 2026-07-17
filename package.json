@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "pnpm --dir web dev",
     "api:local": "docker compose -f deploy/local/compose.yaml up --build api",
+    "api:generate": "python scripts/generate_openapi_types.py",
+    "api:check": "python scripts/generate_openapi_types.py --check",
     "build": "pnpm --dir web build",
     "typecheck": "pnpm --dir web typecheck && pnpm --dir mobile typecheck",
     "e2e:test": "playwright test",

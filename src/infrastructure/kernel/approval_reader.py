@@ -11,13 +11,22 @@ import hashlib
 import hmac
 import json
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 from psycopg import Connection
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from src.domain.entities.core import Actor
+from src.domain.errors import InvalidValue
+from src.domain.value_objects.approval_saga import (
+    aggregate_payload_hash,
+    aggregate_steps_payload,
+    canonical_execute_before,
+    canonicalize_aggregate_steps,
+)
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.run_state import RunStatus
 
@@ -97,7 +106,7 @@ class PostgresApprovalStager:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
 
-    def __call__(self, run_id: str, scope: Any, tool_intent: dict[str, str] | None) -> str:
+    def __call__(self, run_id: str, scope: Any, tool_intent: dict[str, Any] | None) -> str:
         intent = tool_intent or {}
         tier = intent.get("tier", "R2")
         if tier not in _APPROVAL_TIERS:
@@ -105,12 +114,45 @@ class PostgresApprovalStager:
         target_kind = intent.get("tool_name") or "capability_action"
         idem = f"approve:{run_id}"
         preview_ref = intent.get("preview_ref") or ""
-        payload_ref = intent.get("payload_ref") or f"act:{run_id}"
+        aggregate_input = intent.get("aggregate_steps")
+        aggregate_steps: list[dict[str, Any]] | None = None
+        aggregate_hash: str | None = None
+        execute_before = intent.get("execute_before")
+        if aggregate_input is not None:
+            if not isinstance(aggregate_input, (list, tuple)):
+                raise ValueError("aggregate_steps must be an array")
+            if not isinstance(execute_before, (str, datetime)):
+                raise ValueError("aggregate approval requires execute_before")
+            frozen_steps = canonicalize_aggregate_steps(
+                run_id=run_id,
+                approval_risk_tier=tier,
+                execute_before=execute_before,
+                steps=aggregate_input,
+            )
+            aggregate_steps = aggregate_steps_payload(frozen_steps)
+            aggregate_hash = aggregate_payload_hash(frozen_steps)
+            execute_before = canonical_execute_before(execute_before)
+        elif execute_before is not None:
+            if not isinstance(execute_before, (str, datetime)):
+                raise ValueError("execute_before must be ISO-8601 or datetime")
+            execute_before = canonical_execute_before(execute_before)
+        payload_ref = intent.get("payload_ref") or (
+            f"aggregate-saga:sha256:{aggregate_hash}"
+            if aggregate_hash is not None
+            else f"act:{run_id}"
+        )
         outbox_idempotency_key = intent.get("outbox_idempotency_key") or f"act:{run_id}"
-        outbox_job_type = intent.get("job_type") or "capability_act"
+        outbox_job_type = intent.get("job_type") or (
+            "aggregate_saga" if aggregate_hash is not None else "capability_act"
+        )
         if not preview_ref or not payload_ref or not outbox_idempotency_key or not outbox_job_type:
             raise ValueError("approval requires immutable preview and outbox payload bindings")
-        payload_hash = hashlib.sha256(payload_ref.encode()).hexdigest()
+        if aggregate_hash is not None and (
+            payload_ref != f"aggregate-saga:sha256:{aggregate_hash}"
+            or outbox_job_type != "aggregate_saga"
+        ):
+            raise ValueError("aggregate approval payload/job binding mismatch")
+        payload_hash = aggregate_hash or hashlib.sha256(payload_ref.encode()).hexdigest()
         required_role = intent.get("required_approval_role", "tenant")
         if required_role not in {"tenant", "store_mgr"}:
             raise ValueError("unsupported required approval role")
@@ -125,6 +167,8 @@ class PostgresApprovalStager:
                 "payload_hash": payload_hash,
                 "outbox_job_type": outbox_job_type,
                 "outbox_idempotency_key": outbox_idempotency_key,
+                "aggregate_payload_hash": aggregate_hash,
+                "execute_before": execute_before,
                 "store_id": intent.get("store_id", "") or None,
                 "required_approval_role": required_role,
             },
@@ -134,7 +178,7 @@ class PostgresApprovalStager:
         preview_hash = hashlib.sha256(preview.encode()).hexdigest()
         action_hash = hashlib.sha256(
             f"{target_kind}\0{intent.get('idempotency_key', idem)}\0{payload_hash}\0"
-            f"{outbox_idempotency_key}".encode()
+            f"{outbox_idempotency_key}\0{aggregate_hash or ''}\0{execute_before or ''}".encode()
         ).hexdigest()
         requester = intent.get("requester_actor_id", "")
         auth_type = intent.get("auth_type", "")
@@ -169,13 +213,15 @@ class PostgresApprovalStager:
                     "INSERT INTO approval_requests(id, tenant_id, store_id, run_id, tool_call_id, "
                     "requester_actor_id, required_role, action_risk_tier, target_kind, target_id, "
                     "action_hash, preview_hash, preview_ref, payload_ref, payload_hash, "
-                    "outbox_job_type, outbox_idempotency_key, idempotency_key, status) VALUES "
+                    "outbox_job_type, outbox_idempotency_key, execute_before, aggregate_steps, "
+                    "aggregate_payload_hash, idempotency_key, status) VALUES "
                     "(gen_random_uuid(), %(t)s, %(store_id)s, %(r)s, "
                     "%(tool_call_id)s, %(requester)s, "
                     "%(required_role)s, %(tier)s, %(tk)s, %(tid)s, %(ah)s, %(ph)s, "
                     "%(preview_ref)s, "
                     "%(payload_ref)s, %(payload_hash)s, %(outbox_job_type)s, "
-                    "%(outbox_idempotency_key)s, %(idem)s, "
+                    "%(outbox_idempotency_key)s, %(execute_before)s, %(aggregate_steps)s, "
+                    "%(aggregate_payload_hash)s, %(idem)s, "
                     "'pending') "
                     "ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING *",
                     {
@@ -195,6 +241,11 @@ class PostgresApprovalStager:
                         "payload_hash": payload_hash,
                         "outbox_job_type": outbox_job_type,
                         "outbox_idempotency_key": outbox_idempotency_key,
+                        "execute_before": execute_before,
+                        "aggregate_steps": (
+                            Jsonb(aggregate_steps) if aggregate_steps is not None else None
+                        ),
+                        "aggregate_payload_hash": aggregate_hash,
                         "idem": idem,
                     },
                 )
@@ -222,6 +273,14 @@ class PostgresApprovalStager:
                     or row["payload_hash"] != payload_hash
                     or row["outbox_job_type"] != outbox_job_type
                     or row["outbox_idempotency_key"] != outbox_idempotency_key
+                    or (
+                        row["execute_before"].astimezone(UTC).isoformat()
+                        if row["execute_before"] is not None
+                        else None
+                    )
+                    != execute_before
+                    or row["aggregate_steps"] != aggregate_steps
+                    or row["aggregate_payload_hash"] != aggregate_hash
                 ):
                     raise ApprovalStateConflict(
                         "approval idempotency replay changed its immutable envelope"
@@ -252,7 +311,7 @@ class PostgresApprovalProcessor:
         expected_preview_hash: str | None = None,
         approval_guard: ApprovalGuard | None = None,
     ) -> None:
-        self._decide(
+        if not self._decide(
             approval_request_id,
             scope,
             "approved",
@@ -261,7 +320,8 @@ class PostgresApprovalProcessor:
             approver,
             expected_preview_hash,
             approval_guard,
-        )
+        ):
+            raise ApprovalStateConflict("approval execution deadline expired")
 
     def reject(
         self,
@@ -293,7 +353,7 @@ class PostgresApprovalProcessor:
         approver: Actor,
         expected_preview_hash: str | None,
         approval_guard: ApprovalGuard | None,
-    ) -> None:
+    ) -> bool:
         _validate_approver_scope(approver, scope)
         roles = _satisfied_approval_roles(approver)
         with self._connect() as conn, conn.transaction():
@@ -302,7 +362,10 @@ class PostgresApprovalProcessor:
                 cur.execute(
                     "SELECT status, requester_actor_id, required_role, run_id, "
                     "preview_hash, preview_ref, payload_ref, payload_hash, outbox_job_type, "
-                    "outbox_idempotency_key, store_id "
+                    "outbox_idempotency_key, store_id, action_risk_tier, execute_before, "
+                    "aggregate_steps, aggregate_payload_hash, "
+                    "(execute_before IS NOT NULL AND clock_timestamp() >= execute_before) "
+                    "AS execution_expired "
                     "FROM approval_requests WHERE id=%s FOR UPDATE",
                     (approval_request_id,),
                 )
@@ -336,10 +399,40 @@ class PostgresApprovalProcessor:
                     )
                 ):
                     raise ApprovalStateConflict("approval is missing immutable outbox bindings")
-                if not hmac.compare_digest(
-                    payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                aggregate_steps = approval["aggregate_steps"]
+                aggregate_hash = approval["aggregate_payload_hash"]
+                canonical_steps: list[dict[str, Any]] | None = None
+                if aggregate_steps is None and aggregate_hash is None:
+                    if not hmac.compare_digest(
+                        payload_hash, hashlib.sha256(payload_ref.encode()).hexdigest()
+                    ):
+                        raise ApprovalStateConflict("approval payload hash mismatch")
+                elif (
+                    not isinstance(aggregate_steps, list)
+                    or not isinstance(aggregate_hash, str)
+                    or approval["execute_before"] is None
+                    or job_type != "aggregate_saga"
+                    or payload_ref != f"aggregate-saga:sha256:{aggregate_hash}"
+                    or not hmac.compare_digest(payload_hash, aggregate_hash)
                 ):
-                    raise ApprovalStateConflict("approval payload hash mismatch")
+                    raise ApprovalStateConflict("aggregate approval envelope is incomplete")
+                else:
+                    try:
+                        frozen = canonicalize_aggregate_steps(
+                            run_id=str(approval["run_id"]),
+                            approval_risk_tier=str(approval["action_risk_tier"]),
+                            execute_before=approval["execute_before"],
+                            steps=aggregate_steps,
+                        )
+                    except InvalidValue as exc:
+                        raise ApprovalStateConflict(
+                            "aggregate approval step envelope is invalid"
+                        ) from exc
+                    canonical_steps = aggregate_steps_payload(frozen)
+                    if canonical_steps != aggregate_steps or not hmac.compare_digest(
+                        aggregate_payload_hash(frozen), aggregate_hash
+                    ):
+                        raise ApprovalStateConflict("aggregate approval payload hash mismatch")
                 cur.execute(
                     "SELECT status, store_id FROM graph_runs WHERE run_id=%s FOR UPDATE",
                     (approval["run_id"],),
@@ -357,6 +450,30 @@ class PostgresApprovalProcessor:
                     raise ApprovalStateConflict("approval store differs from its durable run")
                 if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
                     raise ApprovalStateConflict("approval decision requires a waiting_approval run")
+                if approval_status == "approved" and approval["execution_expired"]:
+                    cur.execute(
+                        "UPDATE approval_requests SET status='expired',decided_at=now(),"
+                        "decided_by=NULL WHERE id=%s AND status='pending'",
+                        (approval_request_id,),
+                    )
+                    if cur.rowcount != 1:
+                        raise ApprovalStateConflict("approval expiry lost its CAS race")
+                    cur.execute(
+                        "UPDATE graph_runs SET status='timed_out',termination_reason='timed_out',"
+                        "lease_owner=NULL,lease_expires_at=NULL,run_version=run_version+1,"
+                        "updated_at=now() WHERE run_id=%s AND status='waiting_approval'",
+                        (approval["run_id"],),
+                    )
+                    if cur.rowcount != 1:
+                        raise ApprovalStateConflict(
+                            "approval expiry requires a waiting_approval run"
+                        )
+                    cur.execute(
+                        "INSERT INTO graph_checkpoints(tenant_id,run_id,event_name,payload_ref) "
+                        "VALUES (%s,%s,'approval.execution_expired',NULL)",
+                        (scope.tenant_id, approval["run_id"]),
+                    )
+                    return False
                 cur.execute(
                     "UPDATE approval_requests SET status = %s, decided_at = now(), "
                     "decided_by = %s WHERE id = %s AND status = 'pending'",
@@ -368,22 +485,26 @@ class PostgresApprovalProcessor:
                 if approval_status == "approved":
                     cur.execute(
                         "INSERT INTO outbox(id, tenant_id, approval_request_id, idempotency_key, "
-                        "job_type, payload_ref, status) "
-                        "VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, 'pending') "
+                        "job_type, payload_ref, aggregate_payload_hash, execute_before, status) "
+                        "VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, 'pending') "
                         "ON CONFLICT (approval_request_id) DO NOTHING RETURNING id, "
-                        "idempotency_key, job_type, payload_ref",
+                        "idempotency_key, job_type, payload_ref, aggregate_payload_hash, "
+                        "execute_before",
                         (
                             scope.tenant_id,
                             approval_request_id,
                             idempotency_key,
                             job_type,
                             payload_ref,
+                            aggregate_hash,
+                            approval["execute_before"],
                         ),
                     )
                     outbox = cur.fetchone()
                     if outbox is None:
                         cur.execute(
-                            "SELECT id, idempotency_key, job_type, payload_ref "
+                            "SELECT id, idempotency_key, job_type, payload_ref, "
+                            "aggregate_payload_hash, execute_before "
                             "FROM outbox WHERE approval_request_id=%s FOR UPDATE",
                             (approval_request_id,),
                         )
@@ -392,8 +513,47 @@ class PostgresApprovalProcessor:
                         outbox["idempotency_key"],
                         outbox["job_type"],
                         outbox["payload_ref"],
-                    ) != (idempotency_key, job_type, payload_ref):
+                        outbox["aggregate_payload_hash"],
+                        outbox["execute_before"],
+                    ) != (
+                        idempotency_key,
+                        job_type,
+                        payload_ref,
+                        aggregate_hash,
+                        approval["execute_before"],
+                    ):
                         raise ApprovalStateConflict("approval-linked outbox binding conflict")
+                    if canonical_steps is not None:
+                        for step in canonical_steps:
+                            cur.execute(
+                                "INSERT INTO approved_action_steps(tenant_id,"
+                                "approval_request_id,aggregate_outbox_id,step_index,step_id,"
+                                "step_kind,tool_name,tool_schema_hash,risk_tier,target_ref,"
+                                "payload_ref,payload_hash,idempotency_key,precondition_step_ids,"
+                                "compensation_ref,execute_before,max_attempts,timeout_seconds) "
+                                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::uuid[],"
+                                "%s,%s,%s,%s)",
+                                (
+                                    scope.tenant_id,
+                                    approval_request_id,
+                                    outbox["id"],
+                                    step["step_index"],
+                                    step["step_id"],
+                                    step["step_kind"],
+                                    step["tool_name"],
+                                    step["tool_schema_hash"],
+                                    step["risk_tier"],
+                                    step["target_ref"],
+                                    step["payload_ref"],
+                                    step["payload_hash"],
+                                    step["idempotency_key"],
+                                    step["precondition_step_ids"],
+                                    step["compensation_ref"],
+                                    step["execute_before"],
+                                    step["max_attempts"],
+                                    step["timeout_seconds"],
+                                ),
+                            )
                 cur.execute(
                     "UPDATE graph_runs SET status = %s, "
                     "termination_reason = COALESCE(%s, termination_reason), "
@@ -404,3 +564,4 @@ class PostgresApprovalProcessor:
                 )
                 if cur.rowcount != 1:
                     raise ApprovalStateConflict("approval decision requires a waiting_approval run")
+                return True

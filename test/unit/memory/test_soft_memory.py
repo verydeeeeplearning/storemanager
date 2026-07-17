@@ -7,6 +7,7 @@ from src.domain.errors import InvalidValue
 from src.domain.services.soft_memory import (
     MemoryCandidate,
     MemoryNamespace,
+    memory_value_quarantine_reasons,
     parse_memory_proposal_candidate,
     validate_memory_candidate,
 )
@@ -72,6 +73,33 @@ def test_untrusted_memory_is_quarantined_without_retaining_raw_value(
     assert result.safe_value is None
     assert reason in result.quarantine_reasons
     assert len(result.value_digest) == 64
+
+
+@pytest.mark.parametrize(
+    "value",
+    (
+        "staff_id=1042",
+        "employee name: Alice",
+        "personal name is Jane Doe",
+        "customer id: 42",
+        "owner address: 10 Main Street",
+        "직원 번호: 1042",
+    ),
+)
+def test_identity_labels_are_quarantined_as_pii(value: str) -> None:
+    assert "pii" in memory_value_quarantine_reasons(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    (
+        "Acme Corporation style",
+        "Seoul National University tone",
+        "내 가게 매니저 응답 형식",
+    ),
+)
+def test_organization_names_are_not_quarantined(value: str) -> None:
+    assert memory_value_quarantine_reasons(value) == ()
 
 
 def test_namespace_and_candidate_are_bounded() -> None:

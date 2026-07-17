@@ -1,10 +1,11 @@
 """RunContextResolver — 저장된 identity/policy로 RunContext 복원. DB 불요 단위."""
 
 from dataclasses import replace
+from datetime import UTC, datetime
 
 import pytest
 from src.application.run_context import RunContextResolver
-from src.domain.errors import InvalidValue
+from src.domain.errors import InvalidValue, RunStopRequested
 from src.domain.interfaces.ports import (
     PolicySnapshot,
     RuntimeControlKnobs,
@@ -62,6 +63,8 @@ def test_resolve_uses_pinned_policy_budget_and_capability():
     assert ctx.control.max_turns > 0
     assert ctx.control.max_no_progress_turns > 0
     assert ctx.control.max_repeated_tool_calls > 0
+    assert ctx.control.timeout_policy is not None
+    assert ctx.control.timeout_policy.hitl_approval_timeout_ms == 259_200_000
     assert ctx.identity.tenant_id == _TENANT
     assert ctx.identity.model_name == "claude"  # 생성 시 고정된 모델을 그대로 복원
 
@@ -74,6 +77,38 @@ def test_resolve_fails_closed_on_missing_budget_cap():
         resolver.resolve("run-1", FakeTenantScope(_TENANT))
 
 
+@pytest.mark.parametrize(
+    "thresholds",
+    (
+        {},
+        {"hitl_approval_timeout_ms": "0"},
+        {"hitl_approval_timeout_ms": "later"},
+        {"hitl_approval_timeout_ms": None},
+        {"hitl_approval_timeout_ms": object()},
+    ),
+)
+def test_resolve_fails_closed_on_missing_or_invalid_hitl_timeout(
+    thresholds: dict[str, object],
+):
+    pinned = make_policy(
+        tenant_id=_TENANT,
+        approval_thresholds=thresholds,
+        budget_caps={
+            "max_turns": 8,
+            "step_budget": 40,
+            "max_input_tokens": 200_000,
+            "max_output_tokens": 40_000,
+            "max_cost_krw": 5_000,
+            "max_no_progress_turns": 3,
+            "max_repeated_tool_calls": 4,
+        },
+    )
+    resolver = RunContextResolver(run_store=_FakeStore(_state("mon03", pinned)))
+
+    with pytest.raises(InvalidValue, match="hitl_approval_timeout_ms"):
+        resolver.resolve("run-1", FakeTenantScope(_TENANT))
+
+
 def test_resolve_rejects_legacy_state_without_policy_snapshot():
     resolver = RunContextResolver(run_store=_FakeStore(_state("mon03")))
 
@@ -81,6 +116,21 @@ def test_resolve_rejects_legacy_state_without_policy_snapshot():
         resolver.resolve("run-1", FakeTenantScope(_TENANT))
 
     assert exc.value.failure_class == "version_unavailable"
+
+
+def test_resolve_blocks_the_next_node_after_a_durable_stop_request():
+    state = replace(
+        _state("mon03", make_policy(tenant_id=_TENANT)),
+        stop_requested_at=datetime(2026, 7, 14, tzinfo=UTC),
+        stop_reason="manager.stop_after_step",
+        stop_requested_by="owner",
+        stop_requested_run_version=0,
+    )
+
+    with pytest.raises(RunStopRequested):
+        RunContextResolver(run_store=_FakeStore(state)).resolve(
+            "run-stop", FakeTenantScope(_TENANT)
+        )
 
 
 def test_resolve_rejects_run_whose_frozen_artifact_left_the_deployment():
@@ -100,3 +150,21 @@ def test_resolve_rejects_run_whose_frozen_artifact_left_the_deployment():
         resolver.resolve("run-old", FakeTenantScope(_TENANT))
 
     assert checked == [("mon03", "g1")]
+
+
+def test_resolve_rejects_same_version_labels_with_a_different_executable_digest():
+    pinned = make_policy(tenant_id=_TENANT)
+    state = _state("mon03", pinned)
+    image_digest = "sha256:" + ("2" * 64)
+    assert state.identity.graph_version == "g1"
+    assert state.identity.executable_digest != image_digest
+
+    resolver = RunContextResolver(
+        run_store=_FakeStore(state),
+        artifact_available=lambda _capability, identity: (
+            identity.executable_digest == image_digest
+        ),
+    )
+
+    with pytest.raises(VersionUnavailable, match="absent from this deployment"):
+        resolver.resolve("run-same-label-different-bytes", FakeTenantScope(_TENANT))

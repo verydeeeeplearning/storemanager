@@ -127,6 +127,7 @@ def test_resume_replays_with_original_versions():
 
     assert frozen == {
         "graph_version": "graph-v1",
+        "executable_digest": identity.executable_digest,
         "prompt_version": "prompt-v1",
         "agent_version": "agent-v1",
         "tool_registry_version": "tools-v1",
@@ -135,6 +136,11 @@ def test_resume_replays_with_original_versions():
         "ruleset_version": "rules-v1",
         "policy_version": "policy-v1",
         "policy_snapshot_hash": policy_ref.snapshot_hash,
+        "delegation_policy_ref": policy_ref.delegation_policy_ref,
+        "delegation_policy_version": str(policy_ref.delegation_policy_version),
+        "delegation_policy_hash": policy_ref.delegation_policy_hash,
+        "compiled_authorization_digest": policy_ref.compiled_authorization_digest,
+        "revocation_epoch": str(policy_ref.revocation_epoch),
     }
 
     with pytest.raises(VersionUnavailable) as exc:

@@ -19,6 +19,7 @@ from src.domain.interfaces.ports import (
     RunContext,
     TenantScope,
 )
+from src.domain.services.capability_catalog import require_agent_run_capability
 
 
 @runtime_checkable
@@ -115,11 +116,12 @@ class Mon03DossierDispatcher:
         parent_step_id: str,
     ) -> str | None:
         projection = request.context_projection
+        definition = require_agent_run_capability(ctx.capability)
         if (
-            ctx.capability != "mon03"
-            or observation.capability != "mon03"
+            definition.async_job_kind != "mon03_dossier"
+            or observation.capability != ctx.capability
             or projection is None
-            or projection.capability != "mon03"
+            or projection.capability != ctx.capability
             or not projection.selected_refs
         ):
             return None

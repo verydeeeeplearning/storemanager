@@ -16,7 +16,6 @@ from dataclasses import asdict
 from typing import Any, Literal, NoReturn, cast
 from uuid import UUID, uuid4
 
-import jwt
 from fastapi import APIRouter, HTTPException, Request, Response
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -39,12 +38,14 @@ from src.domain.interfaces.ports import (
     TriggerSpec,
 )
 from src.domain.services.automation import validate_automation
+from src.domain.services.capability_catalog import require_capability, risk_tier_exceeds
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.runtime.executable_digest import current_executable_digest
 
 _log = logging.getLogger("storeos.api.automation")
 
 ConnFactory = Callable[[], Connection]
-IdentityResolver = Callable[[str], object]
 _ADMIN_ROLES = frozenset({"owner", "hq_admin"})
 _REGISTRY_VERSION = "automation-registry-v1"
 
@@ -55,6 +56,12 @@ class AutomationRegistryNotFound(Exception):
 
 class AutomationRegistryConflict(Exception):
     """An event idempotency key was reused with different review content."""
+
+
+def _validate_catalog_binding(capability: str, risk_tier: ActionRiskTier) -> None:
+    definition = require_capability(capability)
+    if risk_tier_exceeds(risk_tier, definition.max_risk_tier):
+        raise InvalidValue("automation risk exceeds the canonical capability ceiling")
 
 
 def _required_text(value: str, field: str) -> str:
@@ -104,6 +111,7 @@ def _runtime_from_json(value: object) -> RuntimeIdentity:
         event_id=required("event_id"),
         idempotency_key=required("idempotency_key"),
         graph_version=required("graph_version"),
+        executable_digest=required("executable_digest"),
         prompt_version=required("prompt_version"),
         agent_version=required("agent_version"),
         model_name=optional("model_name"),
@@ -119,7 +127,7 @@ def _runtime_from_json(value: object) -> RuntimeIdentity:
 
 def _policy_from_json(value: object) -> PolicySnapshotRef:
     source = _json_object(value, "policy_snapshot")
-    fields = (
+    text_fields = (
         "tenant_id",
         "snapshot_hash",
         "policy_version",
@@ -131,11 +139,27 @@ def _policy_from_json(value: object) -> PolicySnapshotRef:
         "data_classification_policy_ref",
         "redaction_policy_ref",
         "trace_policy_ref",
+        "delegation_policy_ref",
+        "delegation_policy_hash",
+        "compiled_authorization_digest",
     )
+    if any(
+        not isinstance(source.get(field), str) or not source[field]
+        for field in text_fields
+    ):
+        raise InvalidValue("automation policy snapshot is incomplete")
+    version = source.get("delegation_policy_version")
+    epoch = source.get("revocation_epoch")
+    if type(version) is not int or version < 1 or type(epoch) is not int or epoch < 0:
+        raise InvalidValue("automation delegation snapshot is invalid")
     try:
-        return PolicySnapshotRef(**{field: str(source[field]) for field in fields})
-    except (KeyError, TypeError) as exc:
-        raise InvalidValue("automation policy snapshot is incomplete") from exc
+        return PolicySnapshotRef(
+            **{field: source[field] for field in text_fields},
+            delegation_policy_version=version,
+            revocation_epoch=epoch,
+        )
+    except ValueError as exc:
+        raise InvalidValue("automation delegation snapshot is invalid") from exc
 
 
 def _automation_from_row(row: dict[str, Any]) -> Automation:
@@ -144,13 +168,15 @@ def _automation_from_row(row: dict[str, Any]) -> Automation:
         risk_tier = ActionRiskTier(row["max_action_risk_tier"])
     except ValueError as exc:
         raise InvalidValue("automation registry contains an unsupported enum") from exc
+    capability = str(row["capability"])
+    _validate_catalog_binding(capability, risk_tier)
     return Automation(
         automation_id=str(row["id"]),
         identity=_runtime_from_json(row["identity_snapshot"]),
         trigger=TriggerSpec(
             trigger_id=str(row["id"]),
             kind=trigger_kind,
-            capability=str(row["capability"]),
+            capability=capability,
             cron_expr=row["cron_expr"],
             event_name=row["event_name"],
             goal_ref=None,
@@ -162,6 +188,11 @@ def _automation_from_row(row: dict[str, Any]) -> Automation:
 
 
 def _automation_item(row: dict[str, Any]) -> dict[str, Any]:
+    try:
+        risk_tier = ActionRiskTier(row["max_action_risk_tier"])
+    except ValueError as exc:
+        raise InvalidValue("automation registry contains an unsupported risk tier") from exc
+    _validate_catalog_binding(str(row["capability"]), risk_tier)
     return {
         "id": str(row["id"]),
         "store_id": str(row["store_id"]) if row["store_id"] is not None else None,
@@ -208,6 +239,7 @@ def _frozen_snapshots(
         event_id=f"{base}:event",
         idempotency_key=f"{base}:registry",
         graph_version=_REGISTRY_VERSION,
+        executable_digest=current_executable_digest(),
         prompt_version=_REGISTRY_VERSION,
         agent_version=_REGISTRY_VERSION,
         model_name=None,
@@ -235,6 +267,14 @@ def _frozen_snapshots(
         data_classification_policy_ref=f"policy:{_REGISTRY_VERSION}:classification",
         redaction_policy_ref=f"policy:{_REGISTRY_VERSION}:redaction",
         trace_policy_ref=f"policy:{_REGISTRY_VERSION}:trace",
+        delegation_policy_ref=f"delegation-policy:automation-registry:{automation_id}",
+        delegation_policy_version=1,
+        delegation_policy_hash=hashlib.sha256(
+            f"{base}:delegation:v1".encode()
+        ).hexdigest(),
+        compiled_authorization_digest="sha256:"
+        + hashlib.sha256(f"{base}:no-action-authority:v1".encode()).hexdigest(),
+        revocation_epoch=0,
     )
     return runtime, policy
 
@@ -391,6 +431,7 @@ class PostgresAutomationService:
             risk_tier = ActionRiskTier(max_action_risk_tier)
         except ValueError as exc:
             raise InvalidValue("unsupported automation enum") from exc
+        _validate_catalog_binding(capability, risk_tier)
         self._validate_shape(
             trigger_kind=kind,
             cron_expr=cron_expr,
@@ -573,22 +614,9 @@ def create_automation_router(
     def _identity(request: Request) -> ProductIdentity:
         if identity_resolver is None:
             raise HTTPException(status_code=503, detail="identity_not_configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise HTTPException(status_code=401, detail="unauthorized")
-        try:
-            identity = identity_resolver(token)
-        except jwt.InvalidTokenError as exc:
-            raise HTTPException(status_code=401, detail="unauthorized") from exc
-        except Exception as exc:
-            _log.exception("automation identity verification unavailable")
-            raise HTTPException(
-                status_code=503, detail="identity_verification_unavailable"
-            ) from exc
-        if not isinstance(identity, ProductIdentity):
-            raise HTTPException(status_code=401, detail="unauthorized")
-        return identity
+        return resolve_http_product_identity(
+            request, identity_resolver, _log, "automation identity verification unavailable"
+        )
 
     def _configured() -> PostgresAutomationService:
         if service is None:

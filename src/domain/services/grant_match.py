@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Literal
 
 from src.domain.entities.grant import Grant, TenantProfile
 
@@ -23,6 +24,103 @@ class GrantMatch:
     grant: Grant
     days_to_deadline: int | None
     urgent: bool
+
+
+EligibilityRuleStatus = Literal["pass", "fail", "unknown"]
+
+
+@dataclass(frozen=True)
+class GrantProfileFacts:
+    """Possibly incomplete store facts used by the product read model."""
+
+    biz_type: str | None
+    region: str | None
+    annual_revenue_krw: int | None
+    employee_count: int | None
+
+
+@dataclass(frozen=True)
+class EligibilityRule:
+    field: str
+    status: EligibilityRuleStatus
+    source_value: str
+
+
+@dataclass(frozen=True)
+class GrantEligibilityAssessment:
+    status: EligibilityRuleStatus
+    rules: tuple[EligibilityRule, ...]
+
+
+def explain_eligibility(
+    profile: GrantProfileFacts, grant: Grant
+) -> GrantEligibilityAssessment:
+    """Return pass/fail/unknown without treating missing profile facts as failure."""
+
+    rules: list[EligibilityRule] = []
+
+    def categorical(
+        field: str, actual: str | None, allowed: tuple[str, ...]
+    ) -> None:
+        if not allowed:
+            status: EligibilityRuleStatus = "pass"
+        elif not actual:
+            status = "unknown"
+        else:
+            status = "pass" if actual in allowed else "fail"
+        rules.append(EligibilityRule(field, status, actual or "missing"))
+
+    categorical("biz_type", profile.biz_type, grant.eligible_biz_types)
+    categorical("region", profile.region, grant.eligible_regions)
+
+    if grant.max_revenue_krw is None:
+        revenue_status: EligibilityRuleStatus = "pass"
+    elif profile.annual_revenue_krw is None:
+        revenue_status = "unknown"
+    else:
+        revenue_status = (
+            "pass" if profile.annual_revenue_krw <= grant.max_revenue_krw else "fail"
+        )
+    rules.append(
+        EligibilityRule(
+            "annual_revenue_krw",
+            revenue_status,
+            str(profile.annual_revenue_krw)
+            if profile.annual_revenue_krw is not None
+            else "missing",
+        )
+    )
+
+    employee_restricted = (
+        grant.min_employee_count is not None or grant.max_employee_count is not None
+    )
+    if not employee_restricted:
+        employee_status: EligibilityRuleStatus = "pass"
+    elif profile.employee_count is None:
+        employee_status = "unknown"
+    elif (
+        grant.min_employee_count is not None
+        and profile.employee_count < grant.min_employee_count
+    ) or (
+        grant.max_employee_count is not None
+        and profile.employee_count > grant.max_employee_count
+    ):
+        employee_status = "fail"
+    else:
+        employee_status = "pass"
+    rules.append(
+        EligibilityRule(
+            "employee_count",
+            employee_status,
+            str(profile.employee_count) if profile.employee_count is not None else "missing",
+        )
+    )
+
+    statuses = {rule.status for rule in rules}
+    overall: EligibilityRuleStatus = (
+        "fail" if "fail" in statuses else "unknown" if "unknown" in statuses else "pass"
+    )
+    return GrantEligibilityAssessment(overall, tuple(rules))
 
 
 def is_eligible(profile: TenantProfile, grant: Grant) -> bool:

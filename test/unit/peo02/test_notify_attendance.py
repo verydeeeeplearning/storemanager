@@ -54,12 +54,13 @@ def test_message_late_includes_minutes():
     assert "12" in msg["text"]
 
 
-def test_message_absent():
+def test_message_missing_record_is_neutral():
     session = _session(None, None)
-    record = _record(AttendanceStatus.ABSENT)
+    record = _record(AttendanceStatus.RECORD_MISSING)
     msg = build_attendance_message(session, record, staff_name="이알바")
-    assert msg["status"] == "absent"
-    assert "결근" in msg["text"]
+    assert msg["status"] == "record_missing"
+    assert msg["text"] == "이알바 출근 기록 누락 — 사실 확인 필요"
+    assert "무단" not in msg["text"]
 
 
 def test_message_early_leave_includes_reason():

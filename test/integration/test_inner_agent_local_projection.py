@@ -167,7 +167,7 @@ def _context():
         data_class="public",
         provider_allowlist=run.policy.provider_allowlist,
         privacy_decision=privacy,
-        output_schema_ref="agent-decision.v1",
+        output_schema_ref="agent-decision.v2",
         context_projection=projection,
         lease_owner=run.lease_owner,
         run_version=run.run_version,

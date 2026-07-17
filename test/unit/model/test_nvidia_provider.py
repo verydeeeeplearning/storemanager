@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from decimal import Decimal
 from types import ModuleType, SimpleNamespace
 from typing import Any
 
@@ -11,7 +12,7 @@ from src.domain.services.model_token_estimator import (
     estimate_input_tokens,
     estimate_output_tokens,
 )
-from src.infrastructure.model.nvidia_provider import make_nvidia_provider
+from src.infrastructure.model.nvidia_provider import _counter, make_nvidia_provider
 
 
 class _Client:
@@ -25,6 +26,33 @@ class _Client:
     def invoke(self, messages: list[dict[str, str]], **kwargs: Any) -> object:
         self.calls.append((messages, kwargs))
         return self.response
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        True,
+        -1,
+        -1.0,
+        1.9,
+        Decimal("1.9"),
+        float("nan"),
+        float("inf"),
+        Decimal("NaN"),
+        Decimal("Infinity"),
+        "1.9",
+    ],
+)
+def test_counter_rejects_non_integral_or_non_finite_values(value: object):
+    assert _counter({"input_tokens": value}, "input_tokens") is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(0, 0), (7, 7), (7.0, 7), (Decimal("7"), 7), ("7", 7), (" +7 ", 7)],
+)
+def test_counter_preserves_integral_provider_values(value: object, expected: int):
+    assert _counter({"input_tokens": value}, "input_tokens") == expected
 
 
 def test_constructs_chatnvidia_with_glm_defaults(monkeypatch: pytest.MonkeyPatch):
@@ -75,28 +103,22 @@ def test_forwards_messages_sampling_and_budget_cap():
         "temperature": 0.2,
         "top_p": 0.8,
         "seed": 9,
-        "max_completion_tokens": 512,
+        "max_tokens": 512,
     }
     assert text == "ok-response"
     assert usage["input_tokens"] == 11
     assert usage["output_tokens"] == 7
     assert usage["model_name"] == "z-ai/glm-5.2"
     assert usage["estimated_cost_krw"] > 0
+    assert usage["usage_provenance"] == "measured"
+    assert usage["usage_estimator_version"] == "provider-reported"
 
 
-@pytest.mark.parametrize(
-    "response",
-    (
-        SimpleNamespace(content="fallback-response"),
-        SimpleNamespace(
-            content="fallback-response",
-            usage_metadata={"input_tokens": 0, "output_tokens": 0},
-        ),
-    ),
-)
-def test_missing_or_zero_usage_falls_back_to_versioned_conservative_estimate(response: object):
+def test_missing_usage_falls_back_to_versioned_conservative_estimate():
     payload = {"prompt": "hello"}
-    provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
+    provider = make_nvidia_provider(
+        api_key="test-key", client=_Client(SimpleNamespace(content="fallback-response"))
+    )
 
     text, usage = provider(payload)
 
@@ -104,12 +126,32 @@ def test_missing_or_zero_usage_falls_back_to_versioned_conservative_estimate(res
     assert usage["input_tokens"] == estimate_input_tokens(payload)[1]
     assert usage["output_tokens"] == estimate_output_tokens(text)[1]
     assert usage["estimated_cost_krw"] > 0
+    assert usage["usage_provenance"] == "estimated"
+    assert usage["usage_estimator_version"] == (
+        "input:utf8-json-bytes-v1,output:utf8-text-bytes-v1"
+    )
 
 
-def test_partial_zero_usage_cannot_bypass_input_accounting():
+def test_explicit_zero_usage_is_not_confused_with_missing_usage():
+    response = SimpleNamespace(
+        content="",
+        usage_metadata={"input_tokens": 5, "output_tokens": 0},
+    )
+    provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
+
+    _, usage = provider({"prompt": "hello"})
+
+    assert usage["input_tokens"] == 5
+    assert usage["output_tokens"] == 0
+    assert usage["estimated_cost_krw"] > 0
+    assert usage["usage_provenance"] == "measured"
+    assert usage["usage_estimator_version"] == "provider-reported"
+
+
+def test_partial_missing_usage_cannot_bypass_input_accounting():
     response = SimpleNamespace(
         content="measured-output",
-        usage_metadata={"input_tokens": 0, "output_tokens": 7},
+        usage_metadata={"output_tokens": 7},
     )
     payload = {"prompt": "hello"}
     provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
@@ -118,6 +160,36 @@ def test_partial_zero_usage_cannot_bypass_input_accounting():
 
     assert usage["input_tokens"] == estimate_input_tokens(payload)[1]
     assert usage["output_tokens"] == 7
+    assert usage["usage_provenance"] == "estimated"
+    assert usage["usage_estimator_version"] == "input:utf8-json-bytes-v1"
+
+
+def test_explicit_zero_input_cannot_underreport_non_empty_request():
+    response = SimpleNamespace(
+        content="", usage_metadata={"input_tokens": 0, "output_tokens": 0}
+    )
+    payload = {"prompt": "hello"}
+    provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
+
+    _, usage = provider(payload)
+
+    assert usage["input_tokens"] == estimate_input_tokens(payload)[1]
+    assert usage["output_tokens"] == 0
+    assert usage["usage_provenance"] == "estimated"
+    assert usage["usage_estimator_version"] == "input:utf8-json-bytes-v1"
+
+
+def test_missing_output_counter_with_empty_response_remains_estimated():
+    response = SimpleNamespace(content="", usage_metadata={"input_tokens": 5})
+    provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
+
+    _, usage = provider({"prompt": "hello"})
+
+    assert usage["input_tokens"] == 5
+    assert usage["output_tokens"] == 0
+    assert usage["estimated_cost_krw"] > 0
+    assert usage["usage_provenance"] == "estimated"
+    assert usage["usage_estimator_version"] == "output:utf8-text-bytes-v1"
 
 
 def test_provider_exception_does_not_expose_api_key(caplog: pytest.LogCaptureFixture):

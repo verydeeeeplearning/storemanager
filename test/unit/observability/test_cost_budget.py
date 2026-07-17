@@ -2,8 +2,8 @@
 
 import pytest
 from src.domain.interfaces.ports import ModelUsage, ObservabilityEnvelope, TokenBudget
+from src.domain.services.model_pricing import estimate_cost_krw
 from src.domain.services.observability import build_cost_budget_evidence
-from src.infrastructure.model.pricing import estimate_cost_krw
 
 pytestmark = [pytest.mark.readiness]
 
@@ -56,6 +56,8 @@ def test_token_budget_debits_parent_and_child_runs():
             model_name="claude",
             latency_ms=120,
             estimated_cost_krw=150,
+            usage_provenance="measured",
+            usage_estimator_version="provider-reported",
         ),
         "child-run": ModelUsage(
             input_tokens=250,
@@ -63,6 +65,8 @@ def test_token_budget_debits_parent_and_child_runs():
             model_name="claude-haiku",
             latency_ms=80,
             estimated_cost_krw=225,
+            usage_provenance="measured",
+            usage_estimator_version="provider-reported",
         ),
     }
     envelopes_by_run = {
@@ -142,6 +146,8 @@ def test_cost_budget_aggregates_small_calls_by_model_before_rounding():
             model_name="gpt-4o-mini",
             latency_ms=10,
             estimated_cost_krw=0,
+            usage_provenance="measured",
+            usage_estimator_version="provider-reported",
         )
         for i in range(50)
     }

@@ -21,13 +21,14 @@ def _resolver() -> RuntimeArtifactResolver:
     return RuntimeArtifactResolver(
         parse_runtime_artifact_manifest(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "deployment_id": "readiness-sha",
                 "artifacts": [
                     {
                         "artifact_ref": "mon03-v1",
                         "capability": "mon03",
                         "graph_version": "graph-v1",
+                        "executable_digest": "sha256:" + ("1" * 64),
                         "prompt_version": "prompt-v1",
                         "agent_version": "agent-v1",
                         "model_name": "z-ai/glm-5.2",
@@ -48,6 +49,7 @@ def test_readiness_rejects_a_db_route_absent_from_the_deployment(
 ) -> None:
     bundle = {
         "graph_version": "graph-v1",
+        "executable_digest": "sha256:" + ("1" * 64),
         "prompt_version": "prompt-v1",
         "agent_version": "agent-v1",
         "tool_registry_version": "tools-v1",

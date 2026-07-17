@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import os
 import signal
 import time
 from collections.abc import Callable, Sequence
@@ -29,6 +30,7 @@ from src.infrastructure.api.agent_runs import (
     PostgresAgentRunService,
     create_agent_run_router,
 )
+from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
 from src.infrastructure.api.automation import (
     PostgresAutomationService,
     create_automation_router,
@@ -36,6 +38,10 @@ from src.infrastructure.api.automation import (
 from src.infrastructure.api.control_plane import (
     PostgresControlPlaneService,
     create_control_plane_router,
+)
+from src.infrastructure.api.customer_cases import (
+    PostgresCustomerCaseService,
+    create_customer_case_router,
 )
 from src.infrastructure.api.dashboard import (
     PostgresDashboardService,
@@ -49,10 +55,25 @@ from src.infrastructure.api.eval_promotion import (
     PostgresEvalPromotionService,
     create_eval_promotion_router,
 )
+from src.infrastructure.api.feature_flags import (
+    Plan40FeatureFlags,
+    required_plan40_flag,
+)
+from src.infrastructure.api.finance import PostgresFinanceService, create_finance_router
+from src.infrastructure.api.grants import PostgresGrantService, create_grant_router
 from src.infrastructure.api.growth import PostgresGrowthService, create_growth_router
+from src.infrastructure.api.incidents import (
+    PostgresIncidentService,
+    create_incident_router,
+)
 from src.infrastructure.api.internal_operations import (
     PostgresInternalOperationsService,
     create_internal_operations_router,
+)
+from src.infrastructure.api.manager import PostgresManagerService, create_manager_router
+from src.infrastructure.api.operation_sessions import (
+    PostgresOperationSessionService,
+    create_operation_session_router,
 )
 from src.infrastructure.api.operations import (
     PostgresOperationsService,
@@ -62,6 +83,10 @@ from src.infrastructure.api.pos_webhooks import (
     PostgresPosWebhookService,
     create_pos_webhook_router,
 )
+from src.infrastructure.api.schedules import (
+    PostgresScheduleService,
+    create_schedule_router,
+)
 from src.infrastructure.api.soft_memory import (
     PostgresSoftMemoryService,
     create_soft_memory_router,
@@ -70,11 +95,17 @@ from src.infrastructure.composition import (
     build_agent_run_service,
     build_automation_service,
     build_control_plane_service,
+    build_customer_case_service,
     build_dashboard_service,
     build_deep_agent_job_service,
     build_eval_promotion_service,
+    build_finance_service,
+    build_grant_service,
     build_growth_service,
+    build_incident_service,
     build_internal_operations_service,
+    build_manager_service,
+    build_operation_session_service,
     build_operations_service,
     build_pos_webhook_service,
     build_product_action_stager,
@@ -84,8 +115,10 @@ from src.infrastructure.composition import (
     build_remote_sandbox_from_env,
     build_runtime_artifact_resolver,
     build_runtime_live_dependency_probes,
+    build_schedule_service,
     build_secure_mcp_runtime_from_env,
     build_soft_memory_service,
+    build_soft_memory_store,
     build_tick_auth_secret,
     build_tick_runtime,
     build_tick_token_verifier,
@@ -107,7 +140,6 @@ _log = logging.getLogger("storeos.api")
 
 ReadinessProbe = Callable[[], Sequence[DependencyStatus]]
 TickRunner = Callable[[], dict[str, Any]]
-ProductIdentityResolver = Callable[[str], object]
 ProductActionStager = Callable[[object, object], object]
 
 
@@ -163,16 +195,23 @@ def create_app(
     trace_exporter: Any | None = None,
     tick_secret: str | None = None,
     tick_token_verifier: Callable[[str], bool] | None = None,
-    product_identity_resolver: ProductIdentityResolver | None = None,
+    product_identity_resolver: IdentityResolver | None = None,
     product_action_stager: ProductActionStager | None = None,
     product_approval_service: Any = None,
     operations_service: PostgresOperationsService | None = None,
     automation_service: PostgresAutomationService | None = None,
     control_plane_service: PostgresControlPlaneService | None = None,
     eval_promotion_service: PostgresEvalPromotionService | None = None,
+    finance_service: PostgresFinanceService | None = None,
+    grant_service: PostgresGrantService | None = None,
     internal_operations_service: PostgresInternalOperationsService | None = None,
+    incident_service: PostgresIncidentService | None = None,
+    schedule_service: PostgresScheduleService | None = None,
+    operation_session_service: PostgresOperationSessionService | None = None,
     pos_webhook_service: PostgresPosWebhookService | None = None,
     dashboard_service: PostgresDashboardService | None = None,
+    manager_service: PostgresManagerService | None = None,
+    customer_case_service: PostgresCustomerCaseService | None = None,
     growth_service: PostgresGrowthService | None = None,
     agent_run_service: PostgresAgentRunService | None = None,
     deep_agent_job_service: PostgresDeepAgentJobService | None = None,
@@ -180,6 +219,7 @@ def create_app(
     mcp_runtime: Any | None = None,
     sandbox_runtime: Any | None = None,
     runtime_artifact_resolver: RuntimeArtifactResolver | None = None,
+    plan40_feature_flags: Plan40FeatureFlags | None = None,
 ) -> FastAPI:
     if tick_secret is not None and tick_token_verifier is not None:
         raise ValueError("configure exactly one /tick authentication mechanism")
@@ -192,6 +232,10 @@ def create_app(
     if sandbox_runtime is None:
         sandbox_runtime = build_remote_sandbox_from_env()
     if readiness_probe is None:
+        retention_store = build_soft_memory_store()
+        retention_max_age = int(
+            os.environ.get("SOFT_MEMORY_RETENTION_MAX_AGE_SECONDS", "300")
+        )
         live_probes = build_runtime_live_dependency_probes(
             mcp_runtime=mcp_runtime,
             sandbox_runtime=sandbox_runtime,
@@ -206,6 +250,13 @@ def create_app(
             ),
             sandbox_runtime_configured=(
                 None if live_probes is None else live_probes.sandbox_ready
+            ),
+            soft_memory_retention_ready=(
+                None
+                if retention_store is None
+                else lambda: retention_store.retention_ready(  # type: ignore[attr-defined]
+                    max_age_seconds=retention_max_age
+                )
             ),
         )
     if product_identity_resolver is None:
@@ -222,21 +273,40 @@ def create_app(
         control_plane_service = build_control_plane_service()
     if eval_promotion_service is None:
         eval_promotion_service = build_eval_promotion_service(
-            artifact_resolver=runtime_artifact_resolver
+            artifact_resolver=runtime_artifact_resolver,
+            mcp_runtime=mcp_runtime,
         )
+    if finance_service is None:
+        finance_service = build_finance_service()
+    if grant_service is None:
+        grant_service = build_grant_service()
     if internal_operations_service is None:
         internal_operations_service = build_internal_operations_service()
-    if pos_webhook_service is None:
-        pos_webhook_service = build_pos_webhook_service()
-    if dashboard_service is None:
-        dashboard_service = build_dashboard_service()
-    if growth_service is None:
-        growth_service = build_growth_service()
+    if incident_service is None:
+        incident_service = build_incident_service()
     if agent_run_service is None:
         agent_run_service = build_agent_run_service(
             mcp_runtime=mcp_runtime,
             artifact_resolver=runtime_artifact_resolver,
         )
+    if schedule_service is None:
+        schedule_service = (
+            build_schedule_service()
+            if agent_run_service is None
+            else build_schedule_service(runtime_gateway=agent_run_service)
+        )
+    if operation_session_service is None:
+        operation_session_service = build_operation_session_service()
+    if pos_webhook_service is None:
+        pos_webhook_service = build_pos_webhook_service()
+    if dashboard_service is None:
+        dashboard_service = build_dashboard_service()
+    if manager_service is None:
+        manager_service = build_manager_service()
+    if customer_case_service is None:
+        customer_case_service = build_customer_case_service()
+    if growth_service is None:
+        growth_service = build_growth_service()
     if deep_agent_job_service is None:
         deep_agent_job_service = build_deep_agent_job_service()
     if soft_memory_service is None:
@@ -254,7 +324,22 @@ def create_app(
     app.state.mcp_runtime = mcp_runtime
     app.state.sandbox_runtime = sandbox_runtime
     app.state.runtime_artifact_resolver = runtime_artifact_resolver
+    app.state.plan40_feature_flags = plan40_feature_flags
     _install_drain_handler(app, trace_exporter)
+
+    @app.middleware("http")
+    async def _plan40_feature_gate(request: Request, call_next: Any) -> Any:
+        required = required_plan40_flag(request.method, request.url.path)
+        if (
+            plan40_feature_flags is not None
+            and required is not None
+            and not plan40_feature_flags.enabled(required)
+        ):
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "feature_disabled", "featureFlag": required},
+            )
+        return await call_next(request)
 
     @app.middleware("http")
     async def _access_log(request: Request, call_next: Any) -> Any:
@@ -376,14 +461,7 @@ def create_app(
     def _product_identity(request: Request) -> ProductIdentity:
         if product_identity_resolver is None:
             raise RuntimeError("product identity resolver is not configured")
-        authorization = request.headers.get("Authorization", "")
-        token = authorization[7:] if authorization.startswith("Bearer ") else ""
-        if not token:
-            raise jwt.InvalidTokenError("bearer token required")
-        identity_obj = product_identity_resolver(token)
-        if not isinstance(identity_obj, ProductIdentity):
-            raise jwt.InvalidTokenError("verified ProductIdentity required")
-        return identity_obj
+        return resolve_product_identity(request, product_identity_resolver)
 
     @app.get("/v1/stores")
     def _store_options(request: Request, response: Response) -> dict[str, object]:
@@ -526,6 +604,18 @@ def create_app(
         )
     )
     app.include_router(
+        create_finance_router(
+            identity_resolver=product_identity_resolver,
+            service=finance_service,
+        )
+    )
+    app.include_router(
+        create_grant_router(
+            identity_resolver=product_identity_resolver,
+            service=grant_service,
+        )
+    )
+    app.include_router(
         create_internal_operations_router(
             identity_resolver=product_identity_resolver,
             service=internal_operations_service,
@@ -547,6 +637,36 @@ def create_app(
         create_growth_router(
             identity_resolver=product_identity_resolver,
             service=growth_service,
+        )
+    )
+    app.include_router(
+        create_manager_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_service,
+        )
+    )
+    app.include_router(
+        create_customer_case_router(
+            identity_resolver=product_identity_resolver,
+            service=customer_case_service,
+        )
+    )
+    app.include_router(
+        create_incident_router(
+            identity_resolver=product_identity_resolver,
+            service=incident_service,
+        )
+    )
+    app.include_router(
+        create_schedule_router(
+            identity_resolver=product_identity_resolver,
+            service=schedule_service,
+        )
+    )
+    app.include_router(
+        create_operation_session_router(
+            identity_resolver=product_identity_resolver,
+            service=operation_session_service,
         )
     )
     app.include_router(
@@ -573,4 +693,5 @@ def create_app(
 app = create_app(
     tick_secret=build_tick_auth_secret(),
     tick_token_verifier=build_tick_token_verifier(),
+    plan40_feature_flags=Plan40FeatureFlags.from_env(os.environ),
 )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import unicodedata
@@ -31,6 +32,120 @@ _SECRET_LIKE = re.compile(
 _SENSITIVE_KEY = re.compile(
     r"(?i)^(?:api[_ -]?key|password|credential|secret|access[_ -]?token)$"
 )
+_EMAIL_LIKE = re.compile(
+    r"(?<![\w.+-])[\w.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w.-])"
+)
+_PHONE_LIKE = re.compile(
+    r"(?<!\d)(?:(?:\+?82)[-.\s]?)?0?1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)"
+)
+_NATIONAL_ID_LIKE = re.compile(r"(?<!\d)\d{6}[-\s]?[1-8]\d{6}(?!\d)")
+_ENGLISH_IDENTITY_LABEL = re.compile(
+    r"(?ix)\b(?:"
+    r"(?:staff|employee|worker|personal|person|customer|client|owner|user)"
+    r"[\s_-]+(?:full[\s_-]+)?"
+    r"(?:name|id|identifier|number|address|e-?mail|phone|mobile)"
+    r"|(?:home|residential|mailing|street)[\s_-]+address"
+    r"|national[\s_-]+id|resident[\s_-]+registration[\s_-]+number|ssn|rrn"
+    r")\b\s*(?::|=|\#|\bis\b)\s*[\"']?(?=\S)[^,;\r\n]{1,120}"
+)
+_KOREAN_IDENTITY_LABEL = re.compile(
+    r"(?:직원|사원|근로자|고객|손님|점주|소유자|대표자|개인)\s*"
+    r"(?:이름|성명|명|아이디|ID|번호|주소|이메일|전화번호|휴대폰|휴대전화)"
+    r"\s*(?::|=|#|은|는|이|가)\s*[^,;\r\n]{1,120}",
+    re.IGNORECASE,
+)
+_DIRECT_SENSITIVE_KEYS = frozenset(
+    {
+        "address",
+        "email",
+        "email_address",
+        "home_address",
+        "mailing_address",
+        "mobile",
+        "mobile_number",
+        "mobile_phone",
+        "national_id",
+        "phone",
+        "phone_number",
+        "residential_address",
+        "resident_registration_number",
+        "rrn",
+        "ssn",
+        "street_address",
+        "api_key",
+        "access_token",
+        "authorization",
+        "bearer_token",
+        "cookie",
+        "credential",
+        "credentials",
+        "password",
+        "private_key",
+        "refresh_token",
+        "secret",
+        "session_token",
+        "token",
+        "주소",
+        "이메일",
+        "전자우편",
+        "전화",
+        "전화번호",
+        "휴대폰",
+        "휴대전화",
+        "주민등록번호",
+        "주민번호",
+        "비밀번호",
+        "비밀",
+        "인증정보",
+        "토큰",
+    }
+)
+_IDENTITY_SUBJECTS = frozenset(
+    {
+        "staff",
+        "employee",
+        "worker",
+        "personal",
+        "person",
+        "customer",
+        "client",
+        "owner",
+        "user",
+        "직원",
+        "사원",
+        "근로자",
+        "고객",
+        "손님",
+        "점주",
+        "소유자",
+        "대표자",
+        "개인",
+    }
+)
+_IDENTITY_ATTRIBUTES = frozenset(
+    {
+        "name",
+        "full_name",
+        "id",
+        "identifier",
+        "number",
+        "address",
+        "email",
+        "phone",
+        "mobile",
+        "이름",
+        "성명",
+        "명",
+        "아이디",
+        "번호",
+        "주소",
+        "이메일",
+        "전화번호",
+        "휴대폰",
+        "휴대전화",
+    }
+)
+_GENERIC_PERSON_NAME_KEYS = frozenset({"name", "full_name", "이름", "성명"})
 
 
 def normalize_model_text(value: str) -> str:
@@ -43,6 +158,252 @@ def normalize_model_text(value: str) -> str:
         char for char in normalized if unicodedata.category(char) != "Cf"
     )
     return " ".join(without_controls.split())
+
+
+def contains_sensitive_identity_data(
+    value: Any,
+    *,
+    max_depth: int = 12,
+    max_collection: int = 100,
+    max_json_bytes: int = 16_384,
+) -> bool:
+    """Detect identity/contact/credential data in a bounded recursive value.
+
+    Plain scalar numbers and booleans carry no identity semantics on their own.  A
+    value under a sensitive key is unsafe regardless of its type, which prevents
+    numeric employee/customer identifiers from bypassing string-only scanners.
+    JSON object/array strings are decoded only within ``max_json_bytes`` and then
+    inspected with the same key-aware rules.
+    """
+
+    return _contains_sensitive_identity(
+        value,
+        max_depth=max_depth,
+        max_collection=max_collection,
+        max_json_bytes=max_json_bytes,
+        depth=0,
+        identity_scope=False,
+        seen=set(),
+    )
+
+
+def contains_person_name_field(
+    value: Any,
+    *,
+    max_depth: int = 12,
+    max_collection: int = 100,
+    max_json_bytes: int = 16_384,
+) -> bool:
+    """Detect explicit generic person-name fields at strict trust boundaries.
+
+    The general detector cannot classify every ``name`` key as a person without
+    rejecting organization payloads. Durable replay and confidential provider
+    transfer opt into this stricter check; non-person entities should use explicit
+    keys such as ``organization_name`` or ``business_name``.
+    """
+
+    return _contains_person_name_field(
+        value,
+        max_depth=max_depth,
+        max_collection=max_collection,
+        max_json_bytes=max_json_bytes,
+        depth=0,
+        seen=set(),
+    )
+
+
+def _contains_person_name_field(
+    value: Any,
+    *,
+    max_depth: int,
+    max_collection: int,
+    max_json_bytes: int,
+    depth: int,
+    seen: set[int],
+) -> bool:
+    if depth > max_depth:
+        return True
+    if isinstance(value, str):
+        normalized = normalize_model_text(value)
+        if not normalized.lstrip().startswith(("{", "[")):
+            return False
+        if len(normalized.encode("utf-8")) > max_json_bytes:
+            return True
+        try:
+            decoded = json.loads(normalized)
+        except (json.JSONDecodeError, RecursionError):
+            return False
+        if not isinstance(decoded, (Mapping, list)):
+            return False
+        return _contains_person_name_field(
+            decoded,
+            max_depth=max_depth,
+            max_collection=max_collection,
+            max_json_bytes=max_json_bytes,
+            depth=depth + 1,
+            seen=seen,
+        )
+    if isinstance(value, Mapping):
+        marker = id(value)
+        if marker in seen or len(value) > max_collection:
+            return True
+        seen.add(marker)
+        try:
+            return any(
+                (
+                    isinstance(key, str)
+                    and _key_alias(key) in _GENERIC_PERSON_NAME_KEYS
+                )
+                or _contains_person_name_field(
+                    item,
+                    max_depth=max_depth,
+                    max_collection=max_collection,
+                    max_json_bytes=max_json_bytes,
+                    depth=depth + 1,
+                    seen=seen,
+                )
+                for key, item in value.items()
+            )
+        finally:
+            seen.remove(marker)
+    if isinstance(value, (list, tuple)):
+        marker = id(value)
+        if marker in seen or len(value) > max_collection:
+            return True
+        seen.add(marker)
+        try:
+            return any(
+                _contains_person_name_field(
+                    item,
+                    max_depth=max_depth,
+                    max_collection=max_collection,
+                    max_json_bytes=max_json_bytes,
+                    depth=depth + 1,
+                    seen=seen,
+                )
+                for item in value
+            )
+        finally:
+            seen.remove(marker)
+    return False
+
+
+def _contains_sensitive_identity(
+    value: Any,
+    *,
+    max_depth: int,
+    max_collection: int,
+    max_json_bytes: int,
+    depth: int,
+    identity_scope: bool,
+    seen: set[int],
+) -> bool:
+    if depth > max_depth:
+        return True
+    if isinstance(value, str):
+        normalized = normalize_model_text(value)
+        if _text_contains_sensitive_identity(normalized):
+            return True
+        stripped = normalized.lstrip()
+        if not stripped.startswith(("{", "[")):
+            return False
+        if len(normalized.encode("utf-8")) > max_json_bytes:
+            return True
+        try:
+            decoded = json.loads(normalized)
+        except (json.JSONDecodeError, RecursionError):
+            return False
+        if not isinstance(decoded, (Mapping, list)):
+            return False
+        return _contains_sensitive_identity(
+            decoded,
+            max_depth=max_depth,
+            max_collection=max_collection,
+            max_json_bytes=max_json_bytes,
+            depth=depth + 1,
+            identity_scope=identity_scope,
+            seen=seen,
+        )
+    if isinstance(value, Mapping):
+        marker = id(value)
+        if marker in seen or len(value) > max_collection:
+            return True
+        seen.add(marker)
+        try:
+            for key, item in value.items():
+                alias = _key_alias(key) if isinstance(key, str) else ""
+                if alias and _is_sensitive_key(alias, identity_scope=identity_scope):
+                    return True
+                child_scope = identity_scope or alias in _IDENTITY_SUBJECTS
+                if child_scope and not isinstance(item, (Mapping, list, tuple)):
+                    return True
+                if _contains_sensitive_identity(
+                    item,
+                    max_depth=max_depth,
+                    max_collection=max_collection,
+                    max_json_bytes=max_json_bytes,
+                    depth=depth + 1,
+                    identity_scope=child_scope,
+                    seen=seen,
+                ):
+                    return True
+        finally:
+            seen.remove(marker)
+        return False
+    if isinstance(value, (list, tuple)):
+        marker = id(value)
+        if marker in seen or len(value) > max_collection:
+            return True
+        seen.add(marker)
+        try:
+            return any(
+                _contains_sensitive_identity(
+                    item,
+                    max_depth=max_depth,
+                    max_collection=max_collection,
+                    max_json_bytes=max_json_bytes,
+                    depth=depth + 1,
+                    identity_scope=identity_scope,
+                    seen=seen,
+                )
+                for item in value
+            )
+        finally:
+            seen.remove(marker)
+    return False
+
+
+def _text_contains_sensitive_identity(value: str) -> bool:
+    return any(
+        pattern.search(value)
+        for pattern in (
+            _EMAIL_LIKE,
+            _PHONE_LIKE,
+            _NATIONAL_ID_LIKE,
+            _SECRET_LIKE,
+            _ENGLISH_IDENTITY_LABEL,
+            _KOREAN_IDENTITY_LABEL,
+        )
+    )
+
+
+def _key_alias(value: str) -> str:
+    normalized = normalize_model_text(value)
+    normalized = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", normalized)
+    return re.sub(r"[^\w]+", "_", normalized.casefold()).strip("_")
+
+
+def _is_sensitive_key(alias: str, *, identity_scope: bool) -> bool:
+    if alias in _DIRECT_SENSITIVE_KEYS:
+        return True
+    if identity_scope and alias in _IDENTITY_ATTRIBUTES:
+        return True
+    compact = alias.replace("_", "")
+    return any(
+        compact == f"{subject}{attribute}".replace("_", "")
+        for subject in _IDENTITY_SUBJECTS
+        for attribute in _IDENTITY_ATTRIBUTES
+    )
 
 
 def sanitize_model_text(value: str, *, max_bytes: int = 4_096) -> str:

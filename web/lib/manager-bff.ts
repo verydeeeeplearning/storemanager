@@ -1,0 +1,794 @@
+import { NextResponse } from 'next/server';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const FEATURE_ID = /^F(?:0[1-9]|10)$/;
+const CASE_STATES = new Set([
+  'detected',
+  'assessing',
+  'planned',
+  'awaiting_approval',
+  'executing',
+  'monitoring',
+  'resolved',
+  'cancelled',
+  'failed',
+  'needs_takeover',
+]);
+const GRANT_MATCH_STATUSES = new Set(['pass', 'fail', 'unknown']);
+const CUSTOMER_CASE_STATES = new Set([
+  'received',
+  'triaged',
+  'facts_requested',
+  'draft_ready',
+  'awaiting_response_approval',
+  'published_manually_attested',
+  'publish_provider_accepted',
+  'publish_provider_delivered',
+  'waiting_customer',
+  'resolved',
+  'reopened',
+  'needs_scoped_specialist_or_owner',
+]);
+const INCIDENT_STATES = new Set([
+  'reported',
+  'acknowledged',
+  'active',
+  'needs_takeover',
+  'resolved',
+  'reopened',
+]);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+const SHA256 = /^[0-9a-f]{64}$/;
+const OPAQUE_REF = /^[A-Za-z0-9._:/-]{1,500}$/;
+const PLAN_REF = /^plan:[A-Za-z0-9._:/-]+$/;
+const MONITORING_REF = /^monitoring:[A-Za-z0-9._:/-]+$/;
+const TRACE_REF = /^[A-Za-z0-9_.:-]{1,120}$/;
+const MAX_RESPONSE_BYTES = 1024 * 1024;
+const MAX_REQUEST_BYTES = 32 * 1024;
+const SAFE_UPSTREAM_STATUS = new Set([400, 401, 403, 404, 409, 410, 422, 424, 429, 503]);
+
+type FetchLike = typeof fetch;
+
+export const managerRequestMaxBytes = MAX_REQUEST_BYTES;
+
+export type ManagerProxyInput = {
+  accessToken: string;
+  apiUrl: string;
+  path: string;
+  requestSignal: AbortSignal;
+  searchParams?: URLSearchParams;
+  query?: Readonly<Record<string, string>>;
+  fetchImpl?: FetchLike;
+  timeoutMs?: number;
+};
+
+export type ManagerJsonProxyInput = ManagerProxyInput & {
+  body: unknown;
+};
+
+export function managerError(
+  status: number,
+  code: string,
+  message: string,
+  retryable: boolean,
+  nextSafeAction: string,
+  traceRef: string | null = null,
+) {
+  return NextResponse.json(
+    {
+      code,
+      message,
+      retryable,
+      next_safe_action: nextSafeAction,
+      trace_ref: traceRef,
+    },
+    { status },
+  );
+}
+
+export function managerApiBase(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    if (!['http:', 'https:'].includes(url.protocol)) return null;
+    if (url.username || url.password || url.search || url.hash) return null;
+    return url.toString().replace(/\/$/, '');
+  } catch {
+    return null;
+  }
+}
+
+export function managerStoreId(params: URLSearchParams): string | null | undefined {
+  const values = params.getAll('storeId');
+  if (values.length === 0) return undefined;
+  if (values.length !== 1 || !UUID.test(values[0])) return null;
+  return values[0].toLowerCase();
+}
+
+export function managerCaseId(value: string): string | null {
+  return UUID.test(value) ? value.toLowerCase() : null;
+}
+
+export function managerFeatureId(value: string): string | null {
+  return FEATURE_ID.test(value) ? value : null;
+}
+
+export function grantOpportunityId(value: string): string | null {
+  return UUID.test(value) ? value.toLowerCase() : null;
+}
+
+function one(params: URLSearchParams, key: string): string | null | undefined {
+  const values = params.getAll(key);
+  if (values.length === 0) return undefined;
+  return values.length === 1 ? values[0] : null;
+}
+
+export function managerCaseQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const featureId = one(params, 'featureId');
+  const state = one(params, 'state');
+  const limit = one(params, 'limit');
+  if (featureId === null || (featureId !== undefined && !FEATURE_ID.test(featureId))) {
+    return null;
+  }
+  if (state === null || (state !== undefined && !CASE_STATES.has(state))) return null;
+  if (
+    limit === null ||
+    (limit !== undefined && (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 200))
+  ) {
+    return null;
+  }
+  return {
+    ...(featureId ? { featureId } : {}),
+    ...(state ? { state } : {}),
+    ...(limit ? { limit } : {}),
+  };
+}
+
+export function delegationPolicyQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const featureId = one(params, 'featureId');
+  if (storeId === null || featureId === null) return null;
+  if (featureId !== undefined && !FEATURE_ID.test(featureId)) return null;
+  return {
+    ...(storeId ? { storeId } : {}),
+    ...(featureId ? { featureId } : {}),
+  };
+}
+
+export function grantMatchQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const status = one(params, 'status');
+  if (!storeId || status === null || (status !== undefined && !GRANT_MATCH_STATUSES.has(status))) {
+    return null;
+  }
+  return { store_id: storeId, ...(status ? { status } : {}) };
+}
+
+function validDate(value: string | undefined): value is string {
+  if (!value || !ISO_DATE.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function storeDateQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const date = one(params, 'date');
+  if (!storeId || date === null || !validDate(date)) return null;
+  return { store_id: storeId, date };
+}
+
+export function storeMonthQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const month = one(params, 'month');
+  if (!storeId || month === null || !month || !ISO_MONTH.test(month)) return null;
+  return { store_id: storeId, month };
+}
+
+export function attendanceExceptionQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const dateFrom = one(params, 'dateFrom');
+  const dateTo = one(params, 'dateTo');
+  if (
+    !storeId ||
+    dateFrom === null ||
+    dateTo === null ||
+    !validDate(dateFrom) ||
+    !validDate(dateTo) ||
+    dateFrom > dateTo
+  ) {
+    return null;
+  }
+  return { store_id: storeId, date_from: dateFrom, date_to: dateTo };
+}
+
+export function customerCaseQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const state = one(params, 'state');
+  if (!storeId || state === null || (state !== undefined && !CUSTOMER_CASE_STATES.has(state))) {
+    return null;
+  }
+  return { storeId, ...(state ? { state } : {}) };
+}
+
+export function incidentQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const state = one(params, 'state');
+  if (!storeId || state === null || (state !== undefined && !INCIDENT_STATES.has(state))) {
+    return null;
+  }
+  return { storeId, ...(state ? { state } : {}) };
+}
+
+export function storeRangeQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const dateFrom = one(params, 'dateFrom');
+  const dateTo = one(params, 'dateTo');
+  if (
+    !storeId
+    || dateFrom === null
+    || dateTo === null
+    || !validDate(dateFrom)
+    || !validDate(dateTo)
+    || dateFrom > dateTo
+  ) return null;
+  const days = (Date.parse(`${dateTo}T00:00:00Z`) - Date.parse(`${dateFrom}T00:00:00Z`)) / 86_400_000;
+  return days <= 42 ? { store_id: storeId, date_from: dateFrom, date_to: dateTo } : null;
+}
+
+export function managerPathToken(value: string, max = 120): string | null {
+  return value.length > 0 && value.length <= max && /^[A-Za-z0-9._:-]+$/.test(value)
+    ? value
+    : null;
+}
+
+type JsonRecord = Record<string, unknown>;
+type Check = (value: unknown) => boolean;
+
+function record(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function shape(
+  value: unknown,
+  required: Readonly<Record<string, Check>>,
+  optional: Readonly<Record<string, Check>> = {},
+): value is JsonRecord {
+  if (!record(value)) return false;
+  const allowed = new Set([...Object.keys(required), ...Object.keys(optional)]);
+  return Object.keys(value).every((key) => allowed.has(key))
+    && Object.entries(required).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]))
+    && Object.entries(optional).every(([key, check]) => !Object.hasOwn(value, key) || check(value[key]));
+}
+
+const text = (min: number, max: number, pattern?: RegExp): Check => (value) =>
+  typeof value === 'string'
+  && value.trim().length >= min
+  && value.length <= max
+  && (!pattern || pattern.test(value));
+const integer = (min: number, max = Number.MAX_SAFE_INTEGER): Check => (value) =>
+  Number.isInteger(value) && Number(value) >= min && Number(value) <= max;
+const number = (min: number, max: number): Check => (value) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+const literal = (...values: readonly unknown[]): Check => (value) => values.includes(value);
+const uuid: Check = (value) => typeof value === 'string' && UUID.test(value);
+const hash: Check = (value) => typeof value === 'string' && SHA256.test(value);
+const opaque: Check = (value) => typeof value === 'string' && OPAQUE_REF.test(value);
+const isoDate: Check = (value) => typeof value === 'string' && validDate(value);
+const isoTime: Check = (value) => typeof value === 'string'
+  && /(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+  && !Number.isNaN(Date.parse(value));
+const list = (check: Check, min = 0, max = 100): Check => (value) =>
+  Array.isArray(value) && value.length >= min && value.length <= max && value.every(check);
+
+const expectedVersion = { expectedVersion: integer(1) };
+const reason = text(1, 1000);
+const idempotency = text(1, 200);
+const factField = literal('biz_type', 'region', 'annual_revenue_krw', 'employee_count');
+
+export function delegationPolicyMutation(value: unknown): JsonRecord | null {
+  const namedNonNegative: Check = (candidate) => record(candidate)
+    && Object.keys(candidate).length <= 100
+    && Object.entries(candidate).every(([key, amount]) => (
+      key.trim().length > 0 && key.length <= 120 && integer(0)(amount)
+    ));
+  if (!shape(value, {
+    scope_kind: literal('TENANT', 'STORE', 'FEATURE', 'STORE_FEATURE'),
+    expected_version: integer(0),
+    goal: text(1, 500),
+    thresholds: namedNonNegative,
+    digest_schedule: list(text(1, 120), 0, 50),
+    escalation_chain: list(text(1, 120), 0, 50),
+    allowed_a0_actions: list(text(1, 120), 0, 100),
+    a1_bundle_limits: namedNonNegative,
+    forbidden_actions: list(text(1, 120), 0, 100),
+    idempotency_key: text(8, 200),
+  }, {
+    store_id: uuid,
+    feature_id: (candidate) => typeof candidate === 'string' && FEATURE_ID.test(candidate),
+    retention_days: integer(1, 3650),
+    effective_from: isoTime,
+    expires_at: isoTime,
+  })) return null;
+  const scope = String(value.scope_kind);
+  const hasStore = Object.hasOwn(value, 'store_id');
+  const hasFeature = Object.hasOwn(value, 'feature_id');
+  const expectedScope = {
+    TENANT: [false, false], STORE: [true, false],
+    FEATURE: [false, true], STORE_FEATURE: [true, true],
+  }[scope];
+  if (!expectedScope || hasStore !== expectedScope[0] || hasFeature !== expectedScope[1]) {
+    return null;
+  }
+  if (
+    typeof value.effective_from === 'string'
+    && typeof value.expires_at === 'string'
+    && Date.parse(value.expires_at) <= Date.parse(value.effective_from)
+  ) return null;
+  return value;
+}
+
+export type FeatureMutationKind =
+  | 'operation-template' | 'operation-evidence' | 'operation-waive'
+  | 'operation-reassign' | 'operation-notification-preview'
+  | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
+  | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
+  | 'attendance-withdraw' | 'dossier-create' | 'dossier-answers'
+  | 'dossier-version' | 'dossier-review' | 'dossier-manual-submission'
+  | 'dossier-supplement' | 'order-version' | 'order-export'
+  | 'order-manual-attestation' | 'order-arrival' | 'customer-draft'
+  | 'customer-fact-response' | 'customer-manual-attestation'
+  | 'customer-reopen' | 'customer-resolve'
+  | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
+  | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
+  | 'campaign-manual-result';
+
+/** Exact browser-to-BFF bodies. Actor, role and tenant fields are never accepted. */
+export function featureMutation(
+  kind: FeatureMutationKind,
+  value: unknown,
+): JsonRecord | null {
+  const evidenceRule: Check = (item) => shape(item, {
+    allowedKinds: list(literal('check', 'text', 'photo', 'acknowledgment'), 1, 4),
+    minimumCount: integer(0, 20),
+    acknowledgmentRequired: literal(true, false),
+  });
+  const templateItem: Check = (item) => shape(item, {
+    itemId: text(1, 100), label: text(1, 300), requiredRole: text(1, 100),
+    dueOffsetMinutes: integer(-1440, 1440), severityOnMiss: literal('info', 'warning', 'critical'),
+    evidenceRule, privacyClass: literal('public', 'internal', 'personal', 'restricted'),
+  });
+  const scheduleAssignment: Check = (item) => shape(item, {
+    assignment_id: text(1, 120), staff_id: text(1, 120), start_at: isoTime,
+    end_at: isoTime, break_minutes: integer(0, 1440),
+    availability_basis: literal('manager_attestation', 'missing'),
+  }, { role: text(1, 120), availability_ref: text(1, 300) });
+  const uncoveredSlot: Check = (item) => shape(item, {
+    start_at: isoTime, end_at: isoTime, shortfall: integer(1, 100),
+  }, { role: text(1, 120) });
+  const proposedChange: Check = (item) => shape(item, {}, {
+    actualIn: isoTime, actualOut: isoTime, breakMinutes: integer(0, 1440),
+    status: literal('on_time', 'late', 'record_missing', 'confirmed_absence', 'sick_leave', 'early_leave', 'unscheduled'),
+    absenceReason: text(1, 500),
+  }) && Object.keys(item as JsonRecord).length > 0;
+  const documentCandidate: Check = (item) => shape(item, {
+    document_ref: text(1, 500, /^document:approved:[A-Za-z0-9._:/-]+$/), source_sha256: hash,
+  });
+  const safeAnswer: Check = (item) => shape(item, {
+    field: factField, safe_fact_ref: text(1, 500, /^safe-fact:[A-Za-z0-9._:/-]+$/), source_sha256: hash,
+  });
+  const orderLine: Check = (item) => shape(item, {
+    sku: text(1, 200), unit: text(1, 30), quantity: integer(0), unitCostKrw: integer(0),
+  });
+  const arrivalLine: Check = (item) => shape(item, {
+    sku: text(1, 200), unit: text(1, 30), quantity: integer(1),
+  });
+  const offer: Check = (item) => shape(item, {
+    benefit_type: literal('percent_discount', 'amount_discount'), benefit_value: integer(1),
+    message_fact_token: text(2, 40), menu_scope: list(opaque, 1, 100), inventory_cap: integer(0),
+    valid_from: isoTime, valid_until: isoTime, budget_cap_krw: integer(0), margin_floor_rate: number(0, 1),
+  });
+
+  const valid = (() => {
+    switch (kind) {
+      case 'operation-template': return shape(value, {
+        storeId: uuid, operationKind: literal('open', 'close'), effectiveFrom: isoTime,
+        timezone: text(1, 100), calendarRule: text(1, 1000), items: list(templateItem, 1, 100),
+      });
+      case 'operation-evidence': return shape(value, {
+        ...expectedVersion, evidenceRef: opaque, kind: literal('check', 'text', 'photo', 'acknowledgment'),
+        observedAt: isoTime, contentSha256: hash, targetStatus: literal('done', 'missing', 'uncertain', 'rejected'),
+        deterministicCheckRefs: list(opaque, 0, 50), purpose: literal('operation_evidence'), retentionUntil: isoTime,
+      }, { visionJudgmentRef: opaque, visionConfidence: number(0, 1), consentRef: opaque });
+      case 'operation-waive': return shape(value, { ...expectedVersion, reasonRef: opaque });
+      case 'operation-reassign': return shape(value, {
+        ...expectedVersion, itemId: text(1, 100), assigneeId: text(1, 200), reasonRef: opaque,
+      });
+      case 'operation-notification-preview': return shape(value, {
+        ...expectedVersion, itemId: text(1, 100), internalTaskId: uuid, recipientRef: text(1, 200),
+        channel: literal('push', 'kakao', 'sms', 'email'), messageRef: opaque,
+        deadline: isoTime, idempotencyKey: text(8, 200),
+      });
+      case 'schedule-cycle': return shape(value, {
+        store_id: uuid, week_start: isoDate, timezone: text(1, 100), idempotency_key: idempotency,
+      }, { input_deadline: isoTime, planning_deadline: isoTime });
+      case 'schedule-draft': return shape(value, {
+        expected_version: integer(0), assignments: list(scheduleAssignment), uncovered_slots: list(uncoveredSlot),
+        soft_tradeoffs: list(text(1, 500)), input_watermark: text(1, 500),
+        ruleset_version: text(1, 200), idempotency_key: idempotency,
+      });
+      case 'vacancy-detect': return shape(value, {
+        store_id: uuid, date_from: isoDate, date_to: isoDate, timezone: text(1, 100),
+      });
+      case 'attendance-correction': return shape(value, {
+        storeId: uuid, staffId: text(1, 200), originalAttendanceId: uuid,
+        proposedChange, reason, evidenceRefs: list(text(1, 300), 0, 20), idempotencyKey: text(8, 200),
+      });
+      case 'attendance-decision': return shape(value, {
+        ...expectedVersion, expectedPreviewHash: hash, decision: literal('approve', 'reject'), reason,
+      });
+      case 'attendance-dispute': return shape(value, {
+        ...expectedVersion, reason, evidenceRefs: list(text(1, 300), 0, 20),
+      });
+      case 'attendance-withdraw': return shape(value, { ...expectedVersion, reason });
+      case 'dossier-create': return shape(value, {
+        store_id: uuid, expected_source_version: hash,
+        goal_ref: text(1, 300, /^goal:[A-Za-z0-9._:/-]+$/),
+        consent_ref: text(1, 300, /^consent:[0-9a-f-]+$/), retention_until: isoTime,
+        missing_fact_fields: list(factField, 0, 4), document_candidates: list(documentCandidate, 0, 50),
+        idempotency_key: idempotency,
+      });
+      case 'dossier-answers': return shape(value, {
+        expected_version: integer(1), answers: list(safeAnswer, 1, 4),
+      });
+      case 'dossier-version': return shape(value, { expected_version: integer(1) });
+      case 'dossier-review': return shape(value, {
+        expected_version: integer(1), review_ref: text(1, 500, /^review:[A-Za-z0-9._:/-]+$/), reviewed_at: isoTime,
+      });
+      case 'dossier-manual-submission': return shape(value, {
+        expected_version: integer(1), submitted_at: isoTime, portal: text(1, 200),
+        receipt_or_reference: text(1, 500), attachment_refs: list(text(1, 500, /^document:approved:/), 0, 50),
+      });
+      case 'dossier-supplement': return shape(value, {
+        expected_version: integer(1), request_ref: text(1, 500, /^manual-supplement:[A-Za-z0-9._:/-]+$/),
+        missing_fact_fields: list(factField, 0, 4), recorded_at: isoTime,
+      });
+      case 'order-version': return shape(value, {
+        expectedVersion: integer(1), itemLines: list(orderLine, 1, 500), idempotencyKey: idempotency,
+      });
+      case 'order-export': return shape(value, {
+        proposalVersion: integer(1), format: literal('csv', 'text'), idempotencyKey: idempotency,
+      });
+      case 'order-manual-attestation': return shape(value, {
+        proposalVersion: integer(1), orderedAt: isoTime, reference: text(1, 500),
+        editedLines: list(orderLine, 0, 500), idempotencyKey: idempotency,
+      }, { expectedArrival: isoTime });
+      case 'order-arrival': return shape(value, {
+        proposalVersion: integer(1), arrivedAt: isoTime, eventType: literal('received', 'partial', 'discrepancy'),
+        receivedLines: list(arrivalLine, 1, 500), evidenceRef: text(1, 500), idempotencyKey: idempotency,
+      });
+      case 'customer-draft': return shape(value, {
+        ...expectedVersion, channel: text(1, 200), brandVoiceVersion: text(1, 200), bodyRef: text(1, 500),
+        bodySha256: hash, factualClaimRefs: list(text(1, 500)), policyWarnings: list(text(1, 500)),
+        modelOrRuleVersion: text(1, 200), createdAt: isoTime,
+      });
+      case 'customer-fact-response': return shape(value, {
+        ...expectedVersion,
+        factRequestRef: text(14, 500, /^fact-request:[A-Za-z0-9._:/-]+$/),
+        redactedValueRef: text(10, 500, /^redacted:[A-Za-z0-9._:/-]+$/),
+        redactedEvidenceRefs: list(
+          text(10, 500, /^redacted:[A-Za-z0-9._:/-]+$/), 1, 50,
+        ),
+        idempotencyKey: text(8, 200, /^[A-Za-z0-9._:-]+$/),
+        occurredAt: isoTime,
+      });
+      case 'customer-manual-attestation': return shape(value, {
+        ...expectedVersion, channel: text(1, 200), publishedAt: isoTime,
+        externalReference: text(1, 500), draftVersion: integer(1),
+        action: literal('publish', 'response'),
+      });
+      case 'customer-reopen': return shape(value, {
+        ...expectedVersion, channel: text(1, 200), redactedBodyRef: text(1, 500),
+        sourceRef: text(1, 500), occurredAt: isoTime, reopenSignalRef: text(1, 500),
+      }, { rawQuarantineRef: text(1, 500, /^quarantine:/), externalMessageId: text(1, 500) });
+      case 'customer-resolve': return shape(value, {
+        ...expectedVersion, code: literal('answered', 'corrected', 'replaced_manually', 'refunded_manually', 'no_response', 'invalid'),
+        humanAttestationRef: text(1, 500), occurredAt: isoTime, factRefs: list(text(1, 500)),
+      });
+      case 'incident-fact': return shape(value, {
+        ...expectedVersion, factCode: text(1, 100, /^[A-Za-z0-9_.-]+$/), valueRef: opaque, sourceRef: opaque,
+        observedAt: isoTime, status: literal('known', 'reported', 'unknown', 'disputed'), confidence: number(0, 1),
+      });
+      case 'incident-acknowledge': return shape(value, { ...expectedVersion, occurredAt: isoTime, nextCheckAt: isoTime });
+      case 'incident-takeover': return shape(value, {
+        ...expectedVersion, occurredAt: isoTime, nextCheckAt: isoTime, reasonRef: opaque,
+      });
+      case 'incident-step': return shape(value, {
+        ...expectedVersion, occurredAt: isoTime, nextCheckAt: isoTime, evidenceRefs: list(opaque, 1, 50),
+      });
+      case 'incident-closure': return shape(value, {
+        ...expectedVersion, resolutionCode: literal('restored', 'contained', 'false_alarm', 'human_handoff'), occurredAt: isoTime,
+        evidenceRefs: list(opaque, 1, 50), residualRiskRef: opaque,
+      });
+      case 'incident-reopen': return shape(value, {
+        ...expectedVersion, occurredAt: isoTime, nextCheckAt: isoTime, evidenceRef: opaque,
+      });
+      case 'campaign-plan': return shape(value, {
+        campaign_id: uuid, expected_version: integer(0), template_version: text(1, 300),
+        message_body: text(1, 4000), offer, scheduled_at: isoTime, expected_cost_krw: integer(0),
+        status: literal('preview', 'adopted', 'held'), idempotency_key: text(8, 200),
+      });
+      case 'campaign-manual-result': return shape(value, {
+        plan_version_id: uuid, performed_at: isoTime, observation_start: isoDate, observation_end: isoDate,
+        sends: integer(0), deliveries: integer(0), opt_outs: integer(0), complaints: integer(0),
+        observed_sales_krw: integer(0), measurement_design: literal('manual_observation', 'comparable_baseline', 'holdout'),
+        evidence_refs: list(opaque, 1, 100), limitations: list(text(1, 500), 1, 50), idempotency_key: text(8, 200),
+      }, { redemptions: integer(0) });
+    }
+  })();
+  return valid ? value as JsonRecord : null;
+}
+
+export type ManagerCaseMutation = {
+  expected_case_version: number;
+  idempotency_key: string;
+  actor_intent: string;
+  client_observed_at: string;
+};
+
+export type ManagerCaseCommand =
+  | 'acknowledge'
+  | 'assign'
+  | 'reopen'
+  | 'manual-result'
+  | 'revise-plan'
+  | 'resume-monitoring'
+  | 'stop'
+  | 'takeover';
+
+function validCaseMutationBase(value: JsonRecord): boolean {
+  return Number.isInteger(value.expected_case_version)
+    && Number(value.expected_case_version) >= 1
+    && text(8, 200)(value.idempotency_key)
+    && text(1, 500)(value.actor_intent)
+    && isoTime(value.client_observed_at);
+}
+
+export function managerCaseMutation(value: unknown): ManagerCaseMutation | null {
+  if (!record(value)) return null;
+  const expectedKeys = [
+    'actor_intent',
+    'client_observed_at',
+    'expected_case_version',
+    'idempotency_key',
+  ];
+  if (
+    Object.keys(value).sort().join(',') !== expectedKeys.join(',')
+    || !validCaseMutationBase(value)
+  ) {
+    return null;
+  }
+  return value as ManagerCaseMutation;
+}
+
+/** Strict per-command body validation. Browser claims never provide actor or scope. */
+export function managerCaseCommandMutation(
+  command: ManagerCaseCommand,
+  value: unknown,
+): JsonRecord | null {
+  if (!record(value) || !validCaseMutationBase(value)) return null;
+  const common: Readonly<Record<string, Check>> = {
+    expected_case_version: integer(1),
+    idempotency_key: text(8, 200),
+    actor_intent: text(1, 500),
+    client_observed_at: isoTime,
+  };
+  const valid = (() => {
+    switch (command) {
+      case 'acknowledge':
+      case 'stop':
+      case 'takeover':
+        return shape(value, common);
+      case 'assign':
+        return shape(value, { ...common, assignee_ref: text(1, 200) });
+      case 'reopen':
+        return shape(value, {
+          ...common,
+          reopen_signal: literal('new_evidence', 'human_dispute', 'provider_follow_up'),
+          evidence_ref: text(1, 500),
+        });
+      case 'manual-result':
+        return shape(value, {
+          ...common,
+          result: literal('performed', 'not_performed', 'unknown'),
+          human_attestation_ref: text(1, 500, /^attestation:[A-Za-z0-9._:/-]+$/),
+          evidence_refs: (candidate) => Array.isArray(candidate)
+            && candidate.length <= 50
+            && candidate.every(text(1, 500))
+            && new Set(candidate).size === candidate.length,
+        });
+      case 'revise-plan':
+        return shape(value, {
+          ...common,
+          superseded_plan_ref: text(1, 500, PLAN_REF),
+          replacement_plan_ref: text(1, 500, PLAN_REF),
+          evidence_refs: (candidate) => Array.isArray(candidate)
+            && candidate.length <= 50
+            && candidate.every(text(1, 500))
+            && new Set(candidate).size === candidate.length,
+        });
+      case 'resume-monitoring':
+        return shape(value, {
+          ...common,
+          monitoring_ref: text(1, 500, MONITORING_REF),
+          next_check_at: isoTime,
+          evidence_refs: (candidate) => Array.isArray(candidate)
+            && candidate.length <= 50
+            && candidate.every(text(1, 500))
+            && new Set(candidate).size === candidate.length,
+        });
+    }
+  })();
+  return valid ? value : null;
+}
+
+export function delegationPolicyActivationMutation(value: unknown): JsonRecord | null {
+  return shape(value, {
+    target_version: integer(1),
+    expected_version: integer(1),
+    idempotency_key: text(8, 200),
+  }, { store_id: uuid }) ? value : null;
+}
+
+export function managerTimeoutMs(raw: string | undefined): number {
+  const parsed = Number(raw ?? '5000');
+  return Number.isInteger(parsed) && parsed >= 1000 && parsed <= 15_000 ? parsed : 5000;
+}
+
+async function proxyManager(
+  input: ManagerProxyInput,
+  method: 'GET' | 'POST',
+  body?: unknown,
+): Promise<NextResponse> {
+  const base = managerApiBase(input.apiUrl);
+  if (!base || !input.accessToken) {
+    return managerError(
+      503,
+      'manager_upstream_not_configured',
+      '운영 API 연결이 준비되지 않았습니다.',
+      true,
+      '잠시 후 다시 시도해 주세요.',
+    );
+  }
+  const target = new URL(`${base}${input.path}`);
+  const storeId = managerStoreId(input.searchParams ?? new URLSearchParams());
+  if (storeId === null) {
+    return managerError(
+      400,
+      'invalid_store_scope',
+      '매장 범위가 올바르지 않습니다.',
+      false,
+      '허용된 매장을 다시 선택해 주세요.',
+    );
+  }
+  if (storeId) target.searchParams.set('storeId', storeId);
+  for (const [key, value] of Object.entries(input.query ?? {})) {
+    target.searchParams.set(key, value);
+  }
+
+  const encodedBody = method === 'POST' ? JSON.stringify(body) : undefined;
+  if (encodedBody && Buffer.byteLength(encodedBody, 'utf8') > MAX_REQUEST_BYTES) {
+    return managerError(
+      400,
+      'manager_request_too_large',
+      '요청 범위가 너무 큽니다.',
+      false,
+      '입력 내용을 줄여 다시 시도해 주세요.',
+    );
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await (input.fetchImpl ?? fetch)(target, {
+      method,
+      headers: {
+        authorization: `Bearer ${input.accessToken}`,
+        ...(encodedBody ? { 'content-type': 'application/json' } : {}),
+      },
+      body: encodedBody,
+      cache: 'no-store',
+      signal: AbortSignal.any([
+        input.requestSignal,
+        AbortSignal.timeout(input.timeoutMs ?? 5000),
+      ]),
+    });
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+    return managerError(
+      timedOut ? 504 : 502,
+      timedOut ? 'manager_upstream_timeout' : 'manager_upstream_unavailable',
+      timedOut ? '응답 시간이 초과되었습니다.' : '운영 API에 연결할 수 없습니다.',
+      true,
+      '안전하게 다시 조회해 주세요.',
+    );
+  }
+
+  const trace = upstream.headers.get('x-trace-ref');
+  const traceRef = trace && TRACE_REF.test(trace) ? trace : null;
+  if (!upstream.ok) {
+    const status = SAFE_UPSTREAM_STATUS.has(upstream.status) ? upstream.status : 502;
+    return managerError(
+      status,
+      `manager_upstream_${status}`,
+      '요청을 처리하지 못했습니다.',
+      [429, 503].includes(status),
+      status === 403 ? '허용된 매장과 역할을 확인해 주세요.' : '잠시 후 다시 조회해 주세요.',
+      traceRef,
+    );
+  }
+  const contentType = upstream.headers.get('content-type') ?? '';
+  const contentLength = Number(upstream.headers.get('content-length') ?? '0');
+  if (!contentType.includes('application/json') || contentLength > MAX_RESPONSE_BYTES) {
+    return managerError(
+      502,
+      'manager_upstream_invalid_response',
+      '운영 API 응답 형식이 올바르지 않습니다.',
+      true,
+      '잠시 후 다시 조회해 주세요.',
+      traceRef,
+    );
+  }
+  const text = await upstream.text();
+  if (Buffer.byteLength(text, 'utf8') > MAX_RESPONSE_BYTES) {
+    return managerError(
+      502,
+      'manager_upstream_response_too_large',
+      '운영 API 응답이 허용 범위를 넘었습니다.',
+      true,
+      '조회 범위를 줄여 다시 시도해 주세요.',
+      traceRef,
+    );
+  }
+  try {
+    return NextResponse.json(JSON.parse(text), {
+      status: upstream.status,
+      headers: { 'cache-control': 'no-store' },
+    });
+  } catch {
+    return managerError(
+      502,
+      'manager_upstream_invalid_json',
+      '운영 API 응답을 읽을 수 없습니다.',
+      true,
+      '잠시 후 다시 조회해 주세요.',
+      traceRef,
+    );
+  }
+}
+
+export async function proxyManagerGet(input: ManagerProxyInput): Promise<NextResponse> {
+  return proxyManager(input, 'GET');
+}
+
+export async function proxyManagerJson(
+  input: ManagerJsonProxyInput,
+): Promise<NextResponse> {
+  return proxyManager(input, 'POST', input.body);
+}
