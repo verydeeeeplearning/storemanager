@@ -69,15 +69,33 @@ pytest -m awaiting_impl --collect-only -q
 실행 순서는 PLAN_40F의 `WP0 → WP1 → WP2 → WP3`를 유지한다. hosted rollout과 LAB-01 독립
 서명은 기존 blocking gate로 병렬 유지하며 구현 에이전트가 임의 해제하지 않는다.
 
-## 5. 2026-07-14 구현 증거와 현재 포인터
+## 5. 2026-07-17 구현 증거와 현재 포인터
 
 | WP | 로컬 구현 상태 | 대표 증거 | 다음 경계 |
 |---|---|---|---|
 | WP0 | GREEN | F07 exact A2, F10 exact A1, F04 absence 의미 분리, F05 직접 원재료비 기준 마진 | 외부 write flag는 계속 off |
-| WP1 | GREEN | canonical catalog 11종, unknown/non-runnable fail-closed, model purpose·artifact·sensor·readiness·risk parity | 새 capability는 catalog parity 없이 실행 불가 |
+| WP1 | GREEN | canonical catalog **12종**(`CAPABILITY_IDS`), unknown/non-runnable fail-closed, model purpose·artifact·sensor·readiness·risk parity | 새 capability는 catalog parity 없이 실행 불가 |
 | WP2 | GREEN | server-only service principal, frozen runtime identity/policy, quota·audit·event dedupe 원자 run 생성 | 공개 trigger/actor/capability 선택 endpoint 없음 |
-| WP3-A | GREEN | `ManagerCase`/`CaseEvent`/completion contract, authority matrix, execution projection, PG CAS·dedupe·FORCE RLS·append-only links | briefing/API와 delegation freeze 연결 |
-| WP3-B | In Progress | `/v1/manager` read-only briefing, F02 live read model, delegation snapshot contract | API/RBAC/PG와 snapshot replay gate 완료 후 WP4 |
+| WP3-A | GREEN | `ManagerCase`/`CaseEvent`/completion contract, authority matrix, execution projection, PG CAS·dedupe·FORCE RLS·append-only links | *(통과)* briefing/API·delegation freeze 연결 완료 |
+| WP3-B | **GREEN (local)** | `/v1/manager` **GET 8 + POST 10**(briefing·case 조회 + acknowledge/assign/reopen/manual-result/revise-plan/resume-monitoring/stop/takeover·delegation policy 생성/활성화), F02 version-frozen operation session lifecycle, delegation versioned policy CAS·replay·precedence·RLS, frozen v3 snapshot 게이트 | ⚠️ `e2e/tests/owner-briefing.spec.ts` 미작성(아래) |
 
-현재 단일 구현 포인터는 **WP3-B**다. PLAN_41 settlement와 PLAN_43 incident는 기존 blocking input 전에는
-착수하지 않고, PLAN_42 customer case는 common spine GREEN 이후 활성화한다.
+**현재 단일 구현 포인터는 WP4**(F02/F04/F06 제품화 lane)다. 활성 RED 0개, clean full run
+2290 passed / 0 failed(2026-07-17).
+
+> ⚠️ **WP3-B는 로컬 GREEN이나 대표 RED 1건이 비어 있다.** PLAN_40C §173·PLAN_40F §266이 WP3
+> 대표 RED로 지정한 `e2e/tests/owner-briefing.spec.ts`가 존재하지 않는다(현재 `e2e/tests/`는
+> capability-flows·owner-approval·phase2-surfaces·staff-flow 4종). 백엔드·BFF·typed client·
+> 실 PG flow는 GREEN이므로 WP4와 병렬로 닫되, 이 공백을 "완료"로 덮지 않는다.
+
+**정정(2026-07-17)** — 이전 판의 아래 서술은 코드와 어긋나 폐기한다:
+- ~~"`/v1/manager` read-only briefing"~~ → read-only가 아니다(POST 10개, 위 표 참조).
+- ~~"F02 live read model"~~ → read model을 넘어 version-frozen session lifecycle이다.
+- ~~"PLAN_43 incident는 기존 blocking input 전에는 착수하지 않는다"~~ → 이미 구현·배선됐다
+  (도메인·API·repository·signal worker·web 표면·테스트 GREEN, `build_incident_service`).
+  남은 blocking은 **사람의 reviewed runbook·forbidden-action 안전 검토**와 외부 연락
+  connector flag이지 착수 금지가 아니다.
+- ~~"PLAN_42 customer case는 common spine GREEN 이후 활성화한다"~~ → 이미 활성화·구현됐다
+  (`build_customer_case_service` 배선, web `reviews` 표면).
+
+PLAN_41 settlement는 여전히 blocking input(settlement provider/source contract + golden
+statement) 전에는 착수하지 않는다.

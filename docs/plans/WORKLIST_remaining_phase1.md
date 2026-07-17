@@ -2,7 +2,12 @@
 
 > **목적**: Phase 1에서 *지금 무엇을 구현해야 하는지*를 Agent가 한 장에서 보고 결정론적으로 집어 실행하기 위한 **통합 작업 보드**.
 > **권한**: 이 문서는 **편의용 집계(advisory)** 다. 충돌 시 **SPEC/TESTING.md > `src/domain/interfaces/ports.py` > PLAN_27/28/29 > 개별 PLAN > 본 WORKLIST** 순으로 진다(`HARNESS_PROTOCOL.md §0`). 활성 상태의 **정본은 `PLAN_00_index.md §1.1 Active Plan Registry`** 다 — 본 보드와 레지스터가 다르면 레지스터가 이긴다.
-> **작성**: 2026-06-26. 갱신 시 맨 아래 "변경 로그"에 한 줄.
+> **작성**: 2026-06-26 · **최종 동기화**: 2026-07-17. 갱신 시 맨 아래 "변경 로그"에 한 줄.
+>
+> ⚠️ **이 보드는 실제 코드와 어긋나기 쉽다.** 2026-06-26~07-17 약 3주간 갱신되지 않아
+> §F가 "웹 표면 전체 미구현"이라 단언하는 동안 실제로는 라우트 51개·웹 테스트 36개가
+> 존재했고, D6·B3은 완료됐는데 ⬜로 남아 있었다. **작업을 집기 전 이 보드의 상태를
+> 코드로 재확인하라.** 판정이 어긋나면 `PLAN_00 §1.1`(정본)과 코드가 이긴다.
 
 ---
 
@@ -56,7 +61,7 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 |---|---|---|---|---|---|---|---|---|
 | B1 | LangGraph **PostgresSaver** 배선 (크로스-tick durable HITL) | ✅ | 🤖 | — | PLAN_27 A.11 · PLAN_34 A.5 | `test_graph_checkpointer_durable.py` | `runtime/checkpointer.py` + composition | **✅ 2026-06-26**: `build_graph_checkpointer(dsn)` PostgresSaver(degrade-safe), 크로스-인스턴스 durable resume GREEN (commit 8550d6c) |
 | B2 | `/tick` durable HITL — gate 주차→승인→재개 (RunQueue claim) | ✅ | 🤖 | B1 | PLAN_27 §3.3 · PLAN_34 A.4/A.5 · D34-8 | `test_tick_durable_hitl.py` | `run_queue.py`·`tick.py`·`graph_driver.py` | **✅ 2026-06-26**: run_tick이 gate interrupt를 WAITING_APPROVAL 주차(claim 제외)→mark_resuming(승인)→새 인스턴스가 Postgres durable checkpoint에서 resume→완료. resume_resolver seam. 자동제출 금지(T3) 정합 |
-| B3 | checkpoint 테넌트 격리(D34-8) | 🟡 | 🤖 | B1 | PLAN_34 D34-8 · PLAN_27 T5 | `test/security/test_checkpoint_tenant_isolation.py` | `runtime/graph_driver.py::_thread_id` | **🟡 2026-06-26**: tenant-prefixed thread_id(`{tenant}:{run_id}`) app-enforced fail-closed 격리 가드 GREEN(`d7f6297`, security 3). 잔여=checkpoint-table prefix-RLS 정책(`thread_id LIKE '{tenant}:%'`, 실매장 PII 전 방어심도) |
+| B3 | checkpoint 테넌트 격리(D34-8) | ✅ | 🤖 | B1 | PLAN_34 D34-8 · PLAN_27 T5 | `test/security/test_checkpoint_tenant_isolation.py` | `runtime/graph_driver.py::_thread_id` + `migrations/0028_checkpoint_rls.sql` | **✅ 2026-07-17 갱신**: app-enforced tenant-prefixed thread_id 가드(`d7f6297`)에 더해 **잔여였던 checkpoint-table prefix-RLS가 `0028_checkpoint_rls.sql`(PLAN_39 M0.4)로 구현됨** — `storeos_checkpoint_thread_tenant(text)` 기반 RLS. 방어심도 확보 |
 
 ---
 
@@ -74,12 +79,12 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 | ID | 작업 | 상태 | 담당 | 선행 | PLAN/계약 | RED 테스트 | GREEN 파일 | 수용 게이트 |
 |---|---|---|---|---|---|---|---|---|
 | D1 | PEO-02(출퇴근) 도메인·영속·루프·알림·e2e | ✅ | — | — | PLAN_35 | `test/e2e/test_peo02_loop.py` | 0007 마이그 + src | GREEN(2026-06-25) |
-| D2 | PEO-02 **web 표면** | ⬜ | 🤖 | F(앱) | PLAN_35 잔여 | (web e2e) | `/web` | 출퇴근 입력/기록부 UI |
+| D2 | PEO-02 **web 표면** | 🟡 | 🤖 | — | PLAN_35 잔여 | (web e2e) | `/web` | **2026-07-17**: 백엔드 `/v1/attendance/clock-in`·`clock-out`·`today`·`sessions` GREEN, 웹 매니저측 정정(`/api/attendance/corrections`·`exceptions`) 배선. 잔여=점주 출퇴근 기록부 실 read model UI |
 | D3 | LAB-01(노무) 도메인·영속·루프 | ✅ | — | — | PLAN_36 | (integration) | 0008 마이그 + src | GREEN, W0.5 게이트 해제(2026-06-25) |
-| D4 | LAB-01 `labor_rate_set` **실값 적재** + 알림 + web | ⬜ | 🤖+👤 | F(web) | PLAN_36 잔여 | (integration) | src + 데이터 | 노무 실값=👤 입력, 적재/알림 배선=🤖 |
-| D5 | EXE-01 **사진 재설계** (항목별·다중·점주선택) | ⬜ | 🤖 | — | PLAN_37 §EXE-01 | `test/e2e/test_exe01_loop.py` | src EXE-01 + 0009 | 항목별 다중 사진, 점주 선택 플로우 |
-| D6 | **문의하기** (👍👎 피드백 대체) | ⬜ | 🤖 | — | PLAN_37 | (e2e) | src + web | 피드백 표면이 문의하기로 전환 |
-| D7 | 온보딩 **동의** overlay | ⬜ | 🤖+👤 | — | PLAN_37 · W0.4 | (e2e) | src 온보딩 | 동의문서=👤 전달→반영, **국외이전 동의 항목 포함 권장** |
+| D4 | LAB-01 `labor_rate_set` **실값 적재** + 알림 + web | 🟡🔒 | 👤 | — | PLAN_36 잔여 | (integration) | src + 데이터 | **2026-07-17**: 개발측 완료 — `seeds/labor_rate_set_2026.sql`·`holiday_calendar_2026.sql`(DRAFT), Ed25519 검수 로더 `lab01_rules.py`(0013/0037), 선제 지급의무 알림(`notify_payment_obligation.py`) GREEN, web `labor` live 표면 GREEN. **잔여=독립 노무 전문가가 `docs/release/lab01/2026-review-package.json` digest에 서명해야 실값이 적재되고 release claim이 열린다.** 에이전트가 대신할 수 없다 |
+| D5 | EXE-01 **사진 재설계** (항목별·다중·점주선택) | 🟡 | 🤖 | — | PLAN_37 §EXE-01 | `test/e2e/test_exe01_loop.py` | src EXE-01 + 0009 | **2026-07-17**: 도메인은 이미 항목별·다중 사진 지원 — `OperationItemDefinition`이 항목마다 독립 `evidence_rule`, `OperationEvidenceRule.allowed_kinds`(PHOTO 등). 잔여=점주 선택 플로우 UX |
+| D6 | **문의하기** (👍👎 피드백 대체) | ✅ | 🤖 | — | PLAN_37 | (e2e) | src + web | **2026-07-17**: 백엔드 `/v1/inquiries` POST/GET(`internal_operations.py:2123·2136`) + 역할 검증, 웹 `inquiries` 표면 + `/api/inquiries` 프록시 GREEN |
+| D7 | 온보딩 **동의** overlay | 🟡 | 🤖+👤 | — | PLAN_37 · W0.4 | (e2e) | src 온보딩 | **2026-07-17**: 메커니즘 GREEN — `consent` 표면 4항목(근태·위치·사진·알림)이 `/api/consents` GET/POST/DELETE → `/v1/control/consents`로 항목별 저장·철회. 잔여=👤가 전달할 실제 동의문서 문구 반영, **국외이전 동의 항목 포함 권장** |
 | D8 | 카카오 **부분개방** UX (근무·출퇴근·업무지시 알림) | ⬜ | 🤖 | E1 | PLAN_37 §3 | (e2e) | src + NotifyPort | 카카오 채널 승인 후 |
 
 ---
@@ -95,13 +100,19 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 
 ---
 
-## F. Web 표면 (Next.js) — *전체 미구현, 기획 단계*
+## F. Web 표면 (Next.js) — *하이브리드: BFF·live 표면 GREEN, 일부 정적 프로토타입*
+
+> **2026-07-17 정정.** 이전 판의 "전체 미구현, 기획 단계"는 **사실이 아니었다**. 실측:
+> 비테스트 소스 76개, 라우트 51개(page 4 + API 프록시 47), 웹 테스트 14파일 36 pass.
+> 다만 "완료"도 아니다 — `web/lib/surfaces.ts`는 하드코딩 문구를 담은 **정적 프로토타입
+> 레지스트리**이고, 그중 live 7종만 실 서버 데이터를 조회한다. AGENTS.md의 기존 표현
+> ("정적 제품 프로토타입 … 실 capability read model 미완료")이 이 문서보다 정확했다.
 
 | ID | 작업 | 상태 | 담당 | 선행 | PLAN/계약 | 비고 |
 |---|---|---|---|---|---|---|
-| F1 | Next.js 대시보드 (사장 critical flow) | ⬜ | 🤖 | api seam | PLAN_23(Phase 2 정렬) · `e2e/SSOT.md` | Playwright E2E 대상 |
-| F2 | 모바일웹 (매직링크) | ⬜ | 🤖 | F1 | 제품SPEC §표면 | 직원 표면 |
-| F3 | capability web 연결 (D2·D4·D5·D6 표면) | ⬜ | 🤖 | F1 | 각 PLAN | api ↔ web 배선 |
+| F1 | Next.js 대시보드 (사장 critical flow) | ✅ | 🤖 | — | PLAN_23 · `e2e/SSOT.md` | `/owner`·`/hq` → `ManagerBriefingSurface` + 서버측 `loadManagerBriefing`으로 실 briefing 로드. ⚠️ `e2e/tests/owner-briefing.spec.ts`(PLAN_40C §173·40F §266 대표 RED)는 **미작성** |
+| F2 | 모바일웹 (매직링크) | 🟡 | 🤖 | — | 제품SPEC §표면 | 매직링크 GREEN(`LoginForm`이 Supabase `signInWithOtp` 발송, `/auth/confirm` 콜백). 직원 표면 `/consent`·`/staff` 존재하나 `surfaces.ts` 정적 콘텐츠 |
+| F3 | capability web 연결 | 🟡 | 🤖 | — | 각 PLAN | live 7종(schedule·labor·margin·grants·orders·reviews·campaigns)이 `LiveFeatureSurface`로 실 `/api/*` fetch. BFF 프록시 47개(manager 10·growth 5·grants 4·incidents 3·customer-cases 3 …) 실배선. 잔여=정적 프로토타입 표면의 실 read model 전환 |
 
 ---
 
@@ -109,11 +120,11 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 
 | ID | 작업 | 상태 | 담당 | 선행 | PLAN/계약 | 비고 |
 |---|---|---|---|---|---|---|
-| G1 | Cloud Run(api/web) + Cloud Scheduler(`/tick`) 실배포 | ⬜🔒 | 🤖+👤 | 👤 사인오프 | PLAN_34 §3·A.9 | D34-2 |
+| G1 | Cloud Run(api/web) + Cloud Scheduler(`/tick`) 실배포 | 🟡🔒 | 🤖+👤 | 👤 사인오프 | PLAN_34 §3·A.9 | D34-2. **2026-07-17**: 배포 코드 경로는 작성 완료(G5 참조) — 차단 사유는 "미구현"이 아니라 외부 자원·사인오프다 |
 | G2 | hosted Supabase(Seoul) 콘솔 + service key 발급 | ⬜🔒 | 👤 | — | PLAN_34 D34-5 · W0.6 | 결정 확정, 콘솔 실셋업만 |
 | G3 | kp-db GCE self-host 배포 (A.12) | ⬜🔒 | 🤖+👤 | 👤 사인오프 | PLAN_34 A.12 | 로컬 이미지 검증 완료(A1) |
 | G4 | ingest = Cloud Run Job + in-VPC 임베딩 엔드포인트 | ⬜🔒 | 🤖+👤 | A5, 👤 | PLAN_34 D34-10 | 국외이전 게이트 해소 시점 |
-| G5 | CI/CD (`backend-deploy.yml`) + Discord notify | ⬜ | 🤖+👤 | G1 | PLAN_34 A.9 · D34-4 | trivy 스캔 게이트 |
+| G5 | CI/CD (`backend-deploy.yml`) + Discord notify | 🟡🔒 | 👤 | G1 | PLAN_34 A.9 · D34-4 | **2026-07-17**: 코드 완성 — `.github/workflows/backend-deploy.yml`이 backend-tests를 gate로 호출, trivy-action(digest 핀) 스캔, Cloud Run api/migration/checkpoint step 보유. 잔여=protected `production` environment·GCP WIF·secret 입력(👤) 후 실행 증거 |
 | G6 | 실매장 PII 전 **국외이전 게이트** (in-VPC 전환 OR 동의) | ⬜🔒 | 👤 | — | PLAN_32 §4 | D7 동의문서로 ⓑ 해소 가능 |
 
 ---
@@ -168,3 +179,4 @@ tenant quota · full control plane · KEDA/canary 자동화 · MON-01(세무) ·
 ## 변경 로그
 - 2026-06-26: 최초 작성. A1(AGE P0 confirmation) ✅ 로컬 docker 실측 완료 반영. 가격=운영중결정·동의문서=전달반영·임베딩=OpenAI 확정 동기화(PLAN_00 §1.1.1).
 - 2026-06-26 (동기화): 당일 29커밋 반영 점검 후 상태 동기화 — A5 잔여(vision 워커배선·docker·role_llm_funcs 0) 완료 제거, A10·B3·C2·E3·E4 ⬜→🟡(해당 커밋·잔여 명시), §2 실행순서 갱신. **D34-8 결정 정정**: checkpoint 격리=tenant-prefixed thread_id(app-enforced) + prefix-RLS=실매장 PII 전 방어심도 잔여로 PLAN_34와 일치. 정본=PLAN_00 §1.1.
+- **2026-07-17 (drift 동기화)**: 3주간 미갱신으로 누적된 어긋남을 코드 대조로 정정. §F 제목 "전체 미구현, 기획 단계"는 **오기술**이었음(실측 라우트 51·웹 테스트 36 pass) → 하이브리드(BFF·live 7종 GREEN / 정적 프로토타입 잔여)로 재작성, F1 ✅·F2·F3 🟡. **D6(문의하기) ⬜→✅**(백엔드 `/v1/inquiries` `internal_operations.py:2123·2136` + 웹 표면). **B3(checkpoint 격리) 🟡→✅**(잔여였던 prefix-RLS가 `0028_checkpoint_rls.sql`로 구현됨). D2·D5·D7 ⬜→🟡(부분 구현 근거 명시). **D4는 🤖→👤로 소유 이전** — 개발측 완료, 독립 노무 서명 대기. G1·G5 ⬜→🟡🔒(코드 완성, 외부 자원·사인오프 차단). 머리말에 재확인 경고 추가. 근거=clean full run 2290 passed / 0 failed(2026-07-17).

@@ -17,7 +17,9 @@
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
 
-**현재 상태(2026-07-14)**: **Phase 1 backend kernel + PLAN_39 M0.1~M6 production code path 구현 완료, PLAN_40 WP0~WP2 local GREEN·WP3 진행** — canonical capability catalog, server-only proactive frozen run, ManagerCase domain/PG CAS·RLS가 추가됐고 briefing/delegation integration을 진행한다. 기존 frozen runtime artifact/identity, NVIDIA ModelGateway·durable budget, policy-bound real tool/HITL/outbox, active trajectory/golden canary, bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox 배선은 유지한다.
+**현재 상태(2026-07-17)**: **Phase 1 backend kernel + PLAN_39 M0.1~M6 production code path 구현 완료, PLAN_40 WP0~WP3 local GREEN** — canonical capability catalog, server-only proactive frozen run, ManagerCase domain/PG CAS·RLS에 이어 `/v1/manager` briefing API/RBAC·delegation versioned policy/CAS/replay·F01/F02 live projection이 GREEN으로 닫혔다. 기존 frozen runtime artifact/identity, NVIDIA ModelGateway·durable budget, policy-bound real tool/HITL/outbox, active trajectory/golden canary, bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox 배선은 유지한다.
+
+**측정 근거(2026-07-17 clean full run)**: 백엔드 `pytest` **2290 passed / 9 skipped / 0 failed**(docker kp-db+storeos-db 기동), 웹 `tsc` 0 errors·`vitest` 36 passed / 1 skipped, `pytest -m awaiting_impl --collect-only` 0개. ⚠️ 이 수치는 **로컬 게이트**이며 hosted rollout 완료를 뜻하지 않는다(§ 사람 개입 필요 참조).
 
 **다음 순서**:
 1. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~ · ~~W2 드라이버 PLAN_02~~ · ~~MVP capability 4종(03·04·05·05B) seam GREEN~~.
@@ -27,9 +29,12 @@
 5. *(완료)* **실 어댑터/composition-root walking skeleton** — State Plane 실어댑터, `/tick` DB-as-queue, 실 LangGraph GraphDriver, durable HITL(PostgresSaver), OKF AGE+pgvector, OTel/LangSmith env-gated exporter, MON-02·MON-03·EXE-01·PEO-01 실 PG end-to-end, PEO-02/LAB-01 backend loop GREEN.
 6. *(완료)* **PLAN_39 M0.1/PR-01** — RuntimeIdentity + full PolicySnapshot 원자 저장·복원, live policy fallback 0.
 7. *(완료)* **PLAN_39 M0.1~M6 implementation** — 각 단계 active composition·migration·security/integration/E2E 센서 materialize.
-8. **현재 구현 트랙** — *(완료)* PLAN_40 WP0 보수적 G0/G1, WP1 canonical catalog, WP2 proactive frozen run. **현재는 WP3-B** manager briefing API/RBAC, delegation snapshot replay, F01/F02 live projection을 GREEN으로 닫는다. 이후 WP4의 F02/F04/F06 제품화 lane으로 이동한다.
+8. **현재 구현 트랙** — *(완료)* PLAN_40 WP0 보수적 G0/G1, WP1 canonical catalog, WP2 proactive frozen run, WP3-A ManagerCase domain/PG, **WP3-B** manager briefing API/RBAC·delegation versioned policy/CAS·replay·F01/F02 live projection. **현재는 WP4** — F02/F04/F06 제품화 lane.
+   - ⚠️ **WP3-B 잔여 증거 1건**: 백엔드·BFF·typed client·실 PG flow는 GREEN이나, PLAN_40C §173·PLAN_40F §266이 WP3 대표 RED로 지정한 **`e2e/tests/owner-briefing.spec.ts`가 미작성**이다(현재 `e2e/tests/`에는 capability-flows·owner-approval·phase2-surfaces·staff-flow 4종만 존재). WP4와 병렬로 `/e2e-plan owner-briefing` → `/e2e-gen`으로 닫는다. **이 미작성 RED를 WP3-B "완료"로 덮지 않는다.**
+   - WP4 실제 진척(2026-07-17, 코드 확인): **WP4-A F02**는 version-frozen operation session domain/API/migration 0062/테스트 4종 GREEN(잔여=daily status read model·owner briefing projection 확인). **WP4-C F06**은 grant dossier domain/API + migration 0060 GREEN(잔여=question/document preparation room·manual submission tracking). **WP4-B F04**가 가장 미진(correction/dispute append-only·payroll close projection).
 9. **병렬 사람/rollout 트랙** — fresh readiness manifest가 차단한 LAB-01 독립 노무 검수 2건과 protected GitHub `production` environment의 GCP WIF/Cloud Run/Scheduler/Supabase/secret/MCP/sandbox endpoint·실 tenant baseline을 입력해 `backend-deploy.yml` 증거를 확보한다. 구현 트랙이 이 gate를 임의 해제하지 않는다.
-10. **병렬/후속 잔여** — PLAN_38 F-J rollback/orphan evidence closeout, OKF A7/A10·전14법령 적재, 카카오/POS/Google/supplier 외부 계약·credential.
+10. **병렬/후속 잔여** — PLAN_38 F-J rollback/orphan evidence closeout, OKF A7/A10·전14법령 적재, 카카오/POS/Google/supplier 외부 계약·credential. **PLAN_42 customer case·PLAN_43 incident는 domain/use case/API/repository와 unit·integration·security 테스트가 이미 GREEN이며 `main.py`에 mount됐다**(레지스터 갱신 2026-07-17) — 잔여는 외부 write 해제에 필요한 credential/vendor/legal과 PLAN_43 reviewed runbook·forbidden-action 사람 검토다.
+11. **코드 위생 잔여(2026-07-17 발견)** — ① 주입 clock 서비스가 내부에서 `datetime.now(UTC)`를 혼용하는 지점 전수 정리(`internal_operations.py:1009·1177·1249` 확인됨). ② `prepared_decision_resolver` 예외가 run을 조용히 `completed`로 만드는 fail-open. ③ env-parity 센서가 `_bounded_int_env` 래퍼를 못 잡는 사각지대. ④ outbox `outcome_unknown` 라벨 정밀화(효과 발생·감사 불가 케이스).
 
 **완료 기준(M1)**: ✅ 충족(2026-06-25) — 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 
