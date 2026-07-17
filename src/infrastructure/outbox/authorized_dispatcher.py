@@ -248,9 +248,7 @@ class AuthorizedOutboxDispatcher:
 
     def __call__(self, payload_ref: str, idempotency_key: str, tenant_id: str) -> str:
         authorized = self.loader(payload_ref, idempotency_key, tenant_id)
-        return self._dispatch_authorized(
-            authorized, payload_ref, idempotency_key, tenant_id
-        )
+        return self._dispatch_authorized(authorized, payload_ref, idempotency_key, tenant_id)
 
     def dispatch_claimed(self, job: dict[str, Any]) -> str:
         """Dispatch only while owning the exact unexpired lease generation."""
@@ -325,8 +323,7 @@ class AuthorizedOutboxDispatcher:
             if not exc.consume_attempt:
                 raise DeferredDispatchError(
                     str(exc)[:120] or "sandbox_reconciliation_pending",
-                    retry_after=exc.retry_after
-                    or datetime.now(UTC) + timedelta(seconds=1),
+                    retry_after=exc.retry_after or datetime.now(UTC) + timedelta(seconds=1),
                 ) from exc
             raise RetryableDispatchError(str(exc)[:120] or "sandbox_retryable") from exc
         if not result.success or not result.payload_ref:
@@ -359,10 +356,17 @@ class AuthorizedOutboxDispatcher:
                 )
             )
         except PermanentDispatchError:
-            if job.get(_AUTHORIZED_GENERATION_MARKER) == _job_generation(job):
+            if (
+                job.get(_AUTHORIZED_GENERATION_MARKER) == _job_generation(job)
+                or job.get("result_recorded_at") is not None
+            ):
                 # Authority existed before execution.  Losing the frozen snapshot on
                 # result reconstruction must leave the row leased for safe replay;
                 # swallowing this would permit an unaudited terminal provider effect.
+                # Durable result evidence proves the same thing across a crash: the
+                # in-memory marker dies with the worker, so a recovery re-claim would
+                # otherwise swallow this and finalize an executed effect with no
+                # ToolResult audit at all.
                 raise
             # The effect was blocked before a valid authorization could be rebuilt;
             # DENY/invalid-authority paths intentionally have no ToolResult event.

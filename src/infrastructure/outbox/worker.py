@@ -353,10 +353,15 @@ class OutboxService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
+                    # Only a genuinely unknown outcome is quarantined: a row whose
+                    # provider already returned carries result evidence and is
+                    # finalized from it below (PLAN_40B §195 — absence of evidence
+                    # is what forbids presuming success/retry).
                     "UPDATE outbox SET status='outcome_unknown',lease_owner=NULL,"
                     "lease_expires_at=NULL WHERE job_type<>'aggregate_saga' "
                     "AND status='leased' AND lease_expires_at<now() "
-                    "AND dispatch_started_at IS NOT NULL"
+                    "AND dispatch_started_at IS NOT NULL "
+                    "AND result_recorded_at IS NULL"
                 )
                 cur.execute(
                     "UPDATE outbox SET status='leased', attempts=attempts+1, "
@@ -364,38 +369,51 @@ class OutboxService:
                     "next_attempt_at=NULL "
                     "WHERE id IN ("
                     "  SELECT candidate.id FROM outbox candidate "
-                    "  WHERE (candidate.status = ANY(%s) "
-                    "     OR (candidate.status='leased' AND candidate.lease_expires_at < now() "
-                    "         AND candidate.dispatch_started_at IS NULL)) "
-                    "    AND candidate.job_type <> 'aggregate_saga' "
-                    "    AND (candidate.status<>'failed' "
-                    "         OR candidate.dispatch_started_at IS NULL) "
-                    "    AND candidate.cancel_requested_at IS NULL "
-                    "    AND (candidate.execute_before IS NULL "
-                    "         OR candidate.execute_before > now()) "
-                    "    AND (candidate.next_attempt_at IS NULL "
-                    "         OR candidate.next_attempt_at <= now()) "
-                    "    AND (candidate.run_id IS NULL OR EXISTS ("
-                    "      SELECT 1 FROM graph_runs owned_run "
-                    "      WHERE owned_run.tenant_id=candidate.tenant_id "
-                    "        AND owned_run.run_id=candidate.run_id "
-                    "        AND owned_run.status='completed' "
-                    "        AND owned_run.stop_requested_at IS NULL"
-                    "    )) "
-                    "    AND (%s::boolean = false OR "
-                    "         candidate.trace_status IN ('not_required','emitted')) "
-                    "    AND (candidate.approval_request_id IS NULL OR EXISTS ("
-                    "      SELECT 1 FROM approval_requests approval "
-                    "      JOIN graph_resumes resume ON resume.tenant_id = approval.tenant_id "
-                    "        AND resume.approval_request_id = approval.id "
-                    "      JOIN graph_runs run ON run.tenant_id = approval.tenant_id "
-                    "        AND run.run_id = approval.run_id "
-                    "      WHERE approval.tenant_id = candidate.tenant_id "
-                    "        AND approval.id = candidate.approval_request_id "
-                    "        AND approval.status = 'approved' "
-                    "        AND resume.consumed_at IS NOT NULL "
-                    "        AND run.status = 'completed'"
-                    "    )) "
+                    "  WHERE candidate.job_type <> 'aggregate_saga' "
+                    # Recovery is not an admission decision.  The provider already
+                    # returned, so every guard in the second branch -- all of which
+                    # exist to stop an effect from *starting* -- has nothing left to
+                    # prevent.  Applying them here would strand an executed effect in
+                    # 'leased' forever, because the quarantine above deliberately no
+                    # longer reclaims evidenced rows.  _dispatch_claimed never re-calls
+                    # the provider for these; it only writes the audit and finalizes.
+                    "    AND ((candidate.status='leased' "
+                    "          AND candidate.lease_expires_at < now() "
+                    "          AND candidate.result_recorded_at IS NOT NULL) "
+                    "     OR ("
+                    "       (candidate.status = ANY(%s) "
+                    "        OR (candidate.status='leased' "
+                    "            AND candidate.lease_expires_at < now() "
+                    "            AND candidate.dispatch_started_at IS NULL)) "
+                    "       AND (candidate.status<>'failed' "
+                    "            OR candidate.dispatch_started_at IS NULL) "
+                    "       AND candidate.cancel_requested_at IS NULL "
+                    "       AND (candidate.execute_before IS NULL "
+                    "            OR candidate.execute_before > now()) "
+                    "       AND (candidate.next_attempt_at IS NULL "
+                    "            OR candidate.next_attempt_at <= now()) "
+                    "       AND (candidate.run_id IS NULL OR EXISTS ("
+                    "         SELECT 1 FROM graph_runs owned_run "
+                    "         WHERE owned_run.tenant_id=candidate.tenant_id "
+                    "           AND owned_run.run_id=candidate.run_id "
+                    "           AND owned_run.status='completed' "
+                    "           AND owned_run.stop_requested_at IS NULL"
+                    "       )) "
+                    "       AND (%s::boolean = false OR "
+                    "            candidate.trace_status IN ('not_required','emitted')) "
+                    "       AND (candidate.approval_request_id IS NULL OR EXISTS ("
+                    "         SELECT 1 FROM approval_requests approval "
+                    "         JOIN graph_resumes resume ON resume.tenant_id = approval.tenant_id "
+                    "           AND resume.approval_request_id = approval.id "
+                    "         JOIN graph_runs run ON run.tenant_id = approval.tenant_id "
+                    "           AND run.run_id = approval.run_id "
+                    "         WHERE approval.tenant_id = candidate.tenant_id "
+                    "           AND approval.id = candidate.approval_request_id "
+                    "           AND approval.status = 'approved' "
+                    "           AND resume.consumed_at IS NOT NULL "
+                    "           AND run.status = 'completed'"
+                    "       )) "
+                    "     )) "
                     "  ORDER BY candidate.created_at FOR UPDATE SKIP LOCKED"
                     ") RETURNING *",
                     (worker_id, lease_seconds, statuses, self._trace_hook is not None),
@@ -415,9 +433,30 @@ class OutboxService:
         # Production's authorized dispatcher exposes the final-result hook.  Keeping
         # the hook injectable preserves the generic outbox contract for non-tool jobs
         # and makes crash-window tests deterministic.
+        result_hook = self._tool_result_hook or getattr(dispatcher, "record_final_result", None)
+        if job.get("result_recorded_at") is not None:
+            # The provider already returned for this exact row; only the audit and/or
+            # the terminal CAS were lost.  Finalize from that evidence -- replaying the
+            # effect here would turn one approved action into two external effects.
+            # record_final_result derives a deterministic audit id, so re-entering it
+            # is an exact replay rather than a second result.
+            recovered_ref = str(job["result_ref"])
+            try:
+                if result_hook is not None:
+                    result_hook(job, "dispatched", recovered_ref, None)
+            except PermanentDispatchError:
+                # The effect happened, but its frozen authorization can no longer be
+                # rebuilt, so the single authorize/result audit pair cannot be closed.
+                # Never finalize an unaudited effect, and never spin on it either:
+                # quarantine for operator reconcile/takeover, which is exactly where
+                # this row went before evidence-based recovery existed.
+                self._quarantine_outcome_unknown(job, scope)
+                return 0
+            return int(
+                self._finalize_dispatch(job, scope, status="dispatched", raw_ref=recovered_ref)
+            )
         if not self._confirm_dispatch(job, scope):
             return 0
-        result_hook = self._tool_result_hook or getattr(dispatcher, "record_final_result", None)
         try:
             dispatch_claimed = getattr(dispatcher, "dispatch_claimed", None)
             raw_ref = (
@@ -456,14 +495,61 @@ class OutboxService:
                 )
             self._finalize_dispatch(job, scope, status=status)
             return 0
+        # Record the outcome evidence first: from here on the effect is known to have
+        # happened, so a crash must never let recovery presume "unknown" (and quarantine
+        # a completed effect) nor replay the provider.  This must precede the audit and
+        # the terminal CAS -- both of which can be lost to a crash.
+        self._record_result_evidence(job, scope, raw_ref)
         if result_hook is not None:
             # Persist the immutable result audit before the outbox row becomes
-            # terminal.  If the process crashes after this point, provider
-            # idempotency replays the effect and the deterministic audit id makes
-            # record_result idempotent before the CAS finalization is retried.
+            # terminal.  If the process crashes after this point, recovery finalizes
+            # from the evidence above and the deterministic audit id makes
+            # record_result an exact replay rather than a second result.
             result_hook(job, "dispatched", raw_ref, None)
         finalized = self._finalize_dispatch(job, scope, status="dispatched", raw_ref=raw_ref)
         return int(finalized)
+
+    def _quarantine_outcome_unknown(self, job: dict[str, Any], scope: Any) -> None:
+        """Park an executed-but-unauditable row where an operator must reconcile it.
+
+        Bound to the claiming generation so a stale worker cannot terminalize a row
+        that someone else already reclaimed.
+        """
+
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE outbox SET status='outcome_unknown',lease_owner=NULL,"
+                    "lease_expires_at=NULL WHERE tenant_id=%s AND id=%s "
+                    "AND status='leased' AND lease_owner=%s AND attempts=%s",
+                    (scope.tenant_id, job["id"], job["lease_owner"], job["attempts"]),
+                )
+
+    def _record_result_evidence(self, job: dict[str, Any], scope: Any, raw_ref: str) -> None:
+        """Durably record that this row's provider call returned, before any audit/CAS.
+
+        Bound to the claiming lease generation so a stale worker whose lease was already
+        reclaimed cannot stamp evidence for someone else's attempt.  Losing this write
+        is safe-by-omission: the row simply stays unknown and is quarantined instead of
+        being finalized from evidence that was never durably recorded.
+        """
+
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE outbox SET result_ref=%s, result_recorded_at=now() "
+                    "WHERE tenant_id=%s AND id=%s AND status='leased' AND lease_owner=%s "
+                    "AND attempts=%s AND result_recorded_at IS NULL",
+                    (
+                        raw_ref,
+                        scope.tenant_id,
+                        job["id"],
+                        job["lease_owner"],
+                        job["attempts"],
+                    ),
+                )
 
     def _confirm_dispatch(self, job: dict[str, Any], scope: Any) -> bool:
         """Persist the exact provider boundary after the final cancel/run recheck."""
