@@ -77,15 +77,18 @@ pytest -m awaiting_impl --collect-only -q
 | WP1 | GREEN | canonical catalog **12종**(`CAPABILITY_IDS`), unknown/non-runnable fail-closed, model purpose·artifact·sensor·readiness·risk parity | 새 capability는 catalog parity 없이 실행 불가 |
 | WP2 | GREEN | server-only service principal, frozen runtime identity/policy, quota·audit·event dedupe 원자 run 생성 | 공개 trigger/actor/capability 선택 endpoint 없음 |
 | WP3-A | GREEN | `ManagerCase`/`CaseEvent`/completion contract, authority matrix, execution projection, PG CAS·dedupe·FORCE RLS·append-only links | *(통과)* briefing/API·delegation freeze 연결 완료 |
-| WP3-B | **GREEN (local)** | `/v1/manager` **GET 8 + POST 10**(briefing·case 조회 + acknowledge/assign/reopen/manual-result/revise-plan/resume-monitoring/stop/takeover·delegation policy 생성/활성화), F02 version-frozen operation session lifecycle, delegation versioned policy CAS·replay·precedence·RLS, frozen v3 snapshot 게이트 | ⚠️ `e2e/tests/owner-briefing.spec.ts` 미작성(아래) |
+| WP3-B | **GREEN (local)** | `/v1/manager` **GET 8 + POST 10**(briefing·case 조회 + acknowledge/assign/reopen/manual-result/revise-plan/resume-monitoring/stop/takeover·delegation policy 생성/활성화), F02 version-frozen operation session lifecycle, delegation versioned policy CAS·replay·precedence·RLS, frozen v3 snapshot 게이트, `e2e/tests/owner-briefing.spec.ts` 5시나리오 | *(잔여 증거 없음)* |
 
 **현재 단일 구현 포인터는 WP4**(F02/F04/F06 제품화 lane)다. 활성 RED 0개, clean full run
 2290 passed / 0 failed(2026-07-17).
 
-> ⚠️ **WP3-B는 로컬 GREEN이나 대표 RED 1건이 비어 있다.** PLAN_40C §173·PLAN_40F §266이 WP3
-> 대표 RED로 지정한 `e2e/tests/owner-briefing.spec.ts`가 존재하지 않는다(현재 `e2e/tests/`는
-> capability-flows·owner-approval·phase2-surfaces·staff-flow 4종). 백엔드·BFF·typed client·
-> 실 PG flow는 GREEN이므로 WP4와 병렬로 닫되, 이 공백을 "완료"로 덮지 않는다.
+> ✅ **WP3 대표 RED 공백 해소(2026-07-17)**: PLAN_40C §173·PLAN_40F §266이 지정한
+> `e2e/tests/owner-briefing.spec.ts`를 작성했다(F01-P1 수용 기준 4종 + `/hq` smoke, 계획서
+> `e2e/specs/owner-briefing.md`). E2E 배선 공백 2건도 함께 닫았다 — 테스트 세션 accessToken
+> (`E2E_MOCK=1`+비prod에서만) + 서버측 briefing fixture 훅(`web/lib/manager-briefing-e2e.ts`,
+> `isE2EMockEnabled` 게이트·vitest 센서 등록). WP3-B 표면 전환에 맞춰 owner-approval·
+> phase2-surfaces·capability-flows 단언도 갱신(커버 의도는 음성 guardrail로 보존).
+> 웹 E2E 전체 **17 passed**.
 
 **정정(2026-07-17)** — 이전 판의 아래 서술은 코드와 어긋나 폐기한다:
 - ~~"`/v1/manager` read-only briefing"~~ → read-only가 아니다(POST 10개, 위 표 참조).

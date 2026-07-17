@@ -110,7 +110,7 @@ docker compose -f deploy/local/compose.yaml up -d --build kp-db storeos-db
 
 | ID | 작업 | 상태 | 담당 | 선행 | PLAN/계약 | 비고 |
 |---|---|---|---|---|---|---|
-| F1 | Next.js 대시보드 (사장 critical flow) | ✅ | 🤖 | — | PLAN_23 · `e2e/SSOT.md` | `/owner`·`/hq` → `ManagerBriefingSurface` + 서버측 `loadManagerBriefing`으로 실 briefing 로드. ⚠️ `e2e/tests/owner-briefing.spec.ts`(PLAN_40C §173·40F §266 대표 RED)는 **미작성** |
+| F1 | Next.js 대시보드 (사장 critical flow) | ✅ | 🤖 | — | PLAN_23 · `e2e/SSOT.md` | `/owner`·`/hq` → `ManagerBriefingSurface` + 서버측 `loadManagerBriefing`으로 실 briefing 로드. `e2e/tests/owner-briefing.spec.ts` 작성 완료(2026-07-17, 웹 E2E 17 passed) |
 | F2 | 모바일웹 (매직링크) | 🟡 | 🤖 | — | 제품SPEC §표면 | 매직링크 GREEN(`LoginForm`이 Supabase `signInWithOtp` 발송, `/auth/confirm` 콜백). 직원 표면 `/consent`·`/staff` 존재하나 `surfaces.ts` 정적 콘텐츠 |
 | F3 | capability web 연결 | 🟡 | 🤖 | — | 각 PLAN | live 7종(schedule·labor·margin·grants·orders·reviews·campaigns)이 `LiveFeatureSurface`로 실 `/api/*` fetch. BFF 프록시 47개(manager 10·growth 5·grants 4·incidents 3·customer-cases 3 …) 실배선. 잔여=정적 프로토타입 표면의 실 read model 전환 |
 
