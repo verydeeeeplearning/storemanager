@@ -103,7 +103,7 @@ playbook/handbook은 **advisory**다. Store OS 로컬 계약·테스트·플랜�
 
 ```bash
 ruff check src test            # 린트 (CI 머지 게이트)
-ruff format <변경한 파일>       # 포매팅: 작업한 파일만 (repo 전역 ruff format --check 는 아직 미적용 — 기존 미포맷 다수)
+ruff format --check src test scripts  # 포매팅 (2026-07-18 전량 적용 완료 — CI 머지 게이트)
 mypy src                       # 타입 (src 대상)
 pytest -m "not awaiting_impl"  # 지금 도는 것(센서·self-check·미러·clean-arch)
 pytest -m security             # 침투/회귀 (권한상승·cross-tenant·injection·자동제출금지)

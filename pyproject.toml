@@ -33,6 +33,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.0",
+    "pytest-cov>=6.0",  # 라인 커버리지 계측(진단 #25) — CI 정보성 리포트, 기준선 확인 후 ratchet 게이트 예정
     "ruff>=0.6",
     "mypy>=1.11",
 ]
@@ -77,3 +78,11 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.12"
 files = ["src"]
 ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+# 정보성 단계(진단 #25) — 실측 기준선 확인 후 fail_under ratchet를 도입한다.
+skip_covered = false
+precision = 1
