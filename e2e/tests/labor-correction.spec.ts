@@ -1,0 +1,99 @@
+/**
+ * labor-correction — F04 근태 예외 검토 · A2 정정 결정 (e2e/specs/labor-correction.md)
+ * PLAN_40C §4.11 "web Playwright correction review flow" 표면 센서.
+ * append-only 체인·maker-checker·RLS·close 불변식의 정본은 pytest(F04 loop) — 여기서는
+ * "사실 서술·A2 결정 기록·fail-closed 게이트가 화면에 보인다"까지만 단언한다.
+ * upstream은 서버측 fetch라 E2E_MOCK=1 fixture 훅(web/lib/labor-e2e.ts)이 응답한다.
+ */
+import { expect, test } from '../fixtures/seed-state';
+
+const INBOX = '근태 예외 검토';
+const DETAIL = '정정 요청 상세';
+
+test('근태 예외 inbox는 사실 서술로 표시하고 정상 기록은 접는다', async ({ page, seedTo }) => {
+  await seedTo('labor:correction-review');
+  await page.goto('/labor');
+
+  const inbox = page.getByRole('region', { name: INBOX });
+
+  await test.step('원본 불변·체인 기록 배지가 보인다', async () => {
+    await expect(inbox).toBeVisible();
+    await expect(inbox.getByText('원본 기록 불변 · 정정은 체인 기록')).toBeVisible();
+  });
+
+  await test.step('지각 후보는 사실과 확인 요청을 분리해 표시한다', async () => {
+    const late = inbox.getByRole('article').filter({ hasText: '지각 후보' });
+    await expect(late).toHaveCount(1);
+    await expect(late.getByText('예정보다 12분 늦게 기록됐어요 · 확인이 필요해요')).toBeVisible();
+    await expect(late.getByText('급여 반영 가능성 · 사람 검토(A2) 대상')).toBeVisible();
+  });
+
+  await test.step('기록 누락은 징계성 표현 없이 중립으로 표시한다', async () => {
+    const missing = inbox.getByRole('article').filter({ hasText: '기록 누락' });
+    await expect(missing).toHaveCount(1);
+    await expect(missing.getByText('출퇴근 기록이 없어요 · 사실 확인이 필요해요')).toBeVisible();
+  });
+
+  await test.step('정상 20건은 접힌 1줄로만 보인다', async () => {
+    await expect(inbox.getByText('정상 기록 20건은 접었습니다. 예외만 표시합니다.')).toBeVisible();
+    await expect(inbox.getByRole('article')).toHaveCount(2); // 예외 2건만 — 정상은 카드 0
+  });
+
+  await test.step('음성 단언: 확정·무단결근 표현이 없다 (§4.1.1 의미 Gate)', async () => {
+    await expect(page.getByText(/지각 확정|무단결근/)).toHaveCount(0);
+  });
+});
+
+test('A2 정정 결정은 사유와 함께 체인 이벤트로 기록된다', async ({ page, seedTo }) => {
+  await seedTo('labor:correction-review');
+  await page.goto('/labor');
+
+  const inbox = page.getByRole('region', { name: INBOX });
+  await inbox.getByRole('button', { name: /정정 검토 \(pending\)/ }).click();
+
+  const detail = page.getByRole('region', { name: DETAIL });
+
+  await test.step('원본 불변과 직원 제안이 나란히 보인다', async () => {
+    await expect(detail.getByText('원본 기록 (수정되지 않습니다)')).toBeVisible();
+    await expect(detail.getByText('원본 불변')).toBeVisible();
+    await expect(detail.getByText('사유: 버스 지연으로 실제 출근은 9시였습니다')).toBeVisible();
+    await expect(detail.getByText(/A2 사람 검토/)).toBeVisible();
+  });
+
+  await test.step('사유 없이 결정은 기록되지 않는다 (A2 사유 필수)', async () => {
+    await detail.getByRole('button', { name: '정정 승인 기록' }).click();
+    // Next route announcer도 role=alert라 텍스트로 한정한다(strict mode).
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'A2 결정에는 사유 기록이 필요합니다.' }),
+    ).toBeVisible();
+  });
+
+  await test.step('사유 입력 후 승인 → 체인 이벤트 추가로 기록', async () => {
+    await detail.getByLabel(/결정 사유/).fill('기록과 사유를 확인했습니다');
+    await detail.getByRole('button', { name: '정정 승인 기록' }).click();
+    await expect(detail.getByRole('status')).toContainText(
+      '승인 결정이 기록됐습니다 · 정정 체인 이벤트 2건 · v2',
+    );
+  });
+});
+
+test('급여 마감은 독립 전문가 서명 전 fail-closed로 표시된다', async ({ page, seedTo }) => {
+  await seedTo('labor:correction-review');
+  await page.goto('/labor');
+
+  await test.step('상태 metric과 금액 비공개 draft가 보인다', async () => {
+    await expect(page.getByText('blocked_pending_independent_review').first()).toBeVisible();
+    await expect(page.getByText('독립 전문가 검수 전 금액 비공개')).toBeVisible();
+  });
+
+  await test.step('blocker와 미수행 문구가 guardrail로 보인다', async () => {
+    await expect(
+      page.getByText('independent_lab01_ed25519_review_missing_or_invalid'),
+    ).toBeVisible();
+    await expect(page.getByText(/지급·신고·법률 확정은 수행하지 않습니다/)).toBeVisible();
+  });
+
+  await test.step('음성 단언: 금지 표현이 없다 (§4.1 완료 표현 계약)', async () => {
+    await expect(page.getByText(/급여 확정|지급 완료|직원 과실 확정/)).toHaveCount(0);
+  });
+});

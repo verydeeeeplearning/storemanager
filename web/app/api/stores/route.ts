@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { isE2EMockEnabled } from '@/lib/e2e-mock';
 
+// RFC-4122 유효 UUID(version·variant nibble) — LiveFeatureSurface의 strict UUID 검증을
+// 통과해야 live 표면 store 선택이 동작한다(무효 id는 클라이언트에서 필터링된다).
 const mockStores = [
-  { id: '11111111-1111-1111-1111-111111111111', name: '성수점' },
-  { id: '22222222-2222-2222-2222-222222222222', name: '연남점' },
+  { id: '11111111-1111-4111-8111-111111111111', name: '성수점' },
+  { id: '22222222-2222-4222-8222-222222222222', name: '연남점' },
 ];
 
 export async function GET() {

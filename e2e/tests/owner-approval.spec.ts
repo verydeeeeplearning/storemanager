@@ -50,6 +50,6 @@ test('다매장 owner는 활성 매장을 선택해 action storeId를 고정한�
   const actionRequest = page.waitForRequest((request) => request.url().endsWith('/api/actions') && request.method() === 'POST');
   await page.getByRole('button', { name: '연결 계속 요청' }).click();
   const body = (await actionRequest).postDataJSON() as { storeId?: string };
-  expect(body.storeId).toBe('22222222-2222-2222-2222-222222222222');
+  expect(body.storeId).toBe('22222222-2222-4222-8222-222222222222');
   await expect(page.getByRole('status')).toContainText('실행은 수행되지 않았습니다.');
 });

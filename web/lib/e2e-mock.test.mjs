@@ -9,7 +9,7 @@ test('production never enables the E2E mock', () => {
 });
 
 test('mock consumers use the production-safe gate', () => {
-  for (const path of ['./auth.ts', './manager-briefing-e2e.ts', './supabase/proxy.ts', '../app/api/actions/route.ts', '../app/api/approvals/route.ts', '../app/api/consents/route.ts', '../app/api/dashboard/route.ts', '../app/api/inquiries/route.ts', '../app/api/stores/route.ts']) {
+  for (const path of ['./auth.ts', './labor-e2e.ts', './manager-briefing-e2e.ts', './supabase/proxy.ts', '../app/api/actions/route.ts', '../app/api/approvals/route.ts', '../app/api/consents/route.ts', '../app/api/dashboard/route.ts', '../app/api/inquiries/route.ts', '../app/api/stores/route.ts']) {
     const source = readFileSync(new URL(path, import.meta.url), 'utf8');
     assert.match(source, /isE2EMockEnabled\(\)/, path);
     assert.doesNotMatch(source, /process\.env\.E2E_MOCK/, path);

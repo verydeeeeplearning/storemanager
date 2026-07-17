@@ -20,6 +20,7 @@
 | staff-workspace | PEO-02·03 직원 업무/출퇴근 | /staff | 동의 게이트 → 체크리스트 → 출근 기록 |
 | owner-approval | 점주 홈·승인·온보딩 | /owner | 확인 필요 → 승인 Inbox → 매장 연결 |
 | owner-briefing | Manager Briefing 보드 | /owner | 결정 필요/진행 중 카드·정상 1줄 요약·정직한 비가용 표시 (동일 표면 /hq). dedupe/folding projection 정본은 pytest |
+| labor-correction | F04 근태 예외·A2 정정 검토 | /labor | 예외 inbox(사실 서술·정상 접힘) → A2 결정 기록(원본 불변) → 미서명 close fail-closed. 체인/maker-checker 정본은 pytest |
 | phase2-surfaces | GRO/INT/EXE/MON Phase 2 prototype | /reviews | 정적 fixture 기반 성장·예측·발주·세무·AgentOps 표면과 action guardrail smoke; capability read-model E2E 아님 |
 
 - 원칙: 모든 분기·기능이 아니라, 실패 시 매출/데이터/신뢰가 깨지는 **핵심 경로**만.

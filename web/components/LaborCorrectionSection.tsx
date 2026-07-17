@@ -1,0 +1,217 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+import {
+  parseAttendanceExceptions,
+  parseCorrection,
+  parseDecisionResult,
+  type AttendanceExceptionsView,
+  type CorrectionView,
+  type DecisionResult,
+} from '@/lib/labor-correction-types';
+
+/**
+ * F04 근태 예외 inbox + A2 정정 검토 (PLAN_40C §4.4·§4.7 `/labor` 화면).
+ * 표면 규칙: 사실 서술과 확인 요청을 분리하고(지각 "확정"·과실 표현 금지),
+ * 원본 기록은 수정하지 않으며 정정은 append-only 체인으로만 기록됨을 그대로 보여준다.
+ * dedupe·분류 불변식의 정본은 pytest — 이 컴포넌트는 서버 projection을 그대로 렌더한다.
+ */
+
+type Props = { storeId: string; month: string };
+
+const TYPE_LABEL: Record<string, string> = {
+  late: '지각 후보',
+  early: '조퇴 후보',
+  missing_in_or_record: '기록 누락 · 확인 필요',
+  confirmed_absence: '확인된 결근',
+  sick_leave: '병가',
+  unmatched: '예정 외 기록',
+};
+
+function monthRange(month: string): { from: string; to: string } {
+  const [year, mon] = month.split('-').map(Number);
+  const last = new Date(Date.UTC(year, mon, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+}
+
+export function LaborCorrectionSection({ storeId, month }: Props) {
+  const [view, setView] = useState<AttendanceExceptionsView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [correction, setCorrection] = useState<CorrectionView | null>(null);
+  const [correctionLoading, setCorrectionLoading] = useState(false);
+  const [decision, setDecision] = useState<DecisionResult | null>(null);
+  const [decisionReason, setDecisionReason] = useState('');
+  const [deciding, setDeciding] = useState(false);
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true); setError('');
+    try {
+      const range = monthRange(month);
+      const response = await fetch(
+        `/api/attendance/exceptions?storeId=${encodeURIComponent(storeId)}&dateFrom=${range.from}&dateTo=${range.to}`,
+        { cache: 'no-store', signal },
+      );
+      const payload: unknown = await response.json().catch(() => null);
+      const parsed = response.ok ? parseAttendanceExceptions(payload) : null;
+      if (!parsed) throw new Error('invalid exceptions projection');
+      if (!signal?.aborted) setView(parsed);
+    } catch {
+      if (!signal?.aborted) {
+        setView(null);
+        setError('근태 예외 projection을 불러오지 못했습니다. 예외 0건으로 추정하지 않습니다.');
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [month, storeId]);
+
+  useEffect(() => {
+    if (!storeId) return;
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load, storeId]);
+
+  async function openCorrection(correctionId: string) {
+    setCorrectionLoading(true); setError(''); setDecision(null);
+    try {
+      const response = await fetch(`/api/attendance/corrections/${encodeURIComponent(correctionId)}`, { cache: 'no-store' });
+      const payload: unknown = await response.json().catch(() => null);
+      const parsed = response.ok ? parseCorrection(payload) : null;
+      if (!parsed) throw new Error('invalid correction projection');
+      setCorrection(parsed);
+    } catch {
+      setCorrection(null);
+      setError('정정 요청 상세를 불러오지 못했습니다. 결정 상태를 추정하지 않습니다.');
+    } finally {
+      setCorrectionLoading(false);
+    }
+  }
+
+  async function decide(target: CorrectionView, kind: 'approve' | 'reject') {
+    if (decisionReason.trim().length === 0) {
+      setError('A2 결정에는 사유 기록이 필요합니다.');
+      return;
+    }
+    setDeciding(true); setError('');
+    try {
+      const response = await fetch(`/api/attendance/corrections/${encodeURIComponent(target.id)}/decision`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          expectedVersion: target.version,
+          expectedPreviewHash: target.previewHash,
+          decision: kind,
+          reason: decisionReason.trim(),
+        }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      const parsed = response.ok ? parseDecisionResult(payload) : null;
+      if (!parsed) throw new Error('decision not recorded');
+      setDecision(parsed);
+    } catch {
+      setDecision(null);
+      setError('결정이 기록되지 않았습니다. 완료로 추정하지 말고 상태를 다시 확인해 주세요.');
+    } finally {
+      setDeciding(false);
+    }
+  }
+
+  return (
+    <section className="labor-corrections" aria-label="근태 예외 검토">
+      <div className="panel-title-row">
+        <h2 className="panel-title">근태 예외 검토</h2>
+        <span className="read-only-badge">원본 기록 불변 · 정정은 체인 기록</span>
+      </div>
+      {loading ? <p className="live-state" role="status">근태 예외를 불러오는 중입니다.</p> : null}
+      {view ? (
+        <>
+          {view.exceptions.length === 0 ? (
+            <p className="live-state">이번 달 확인이 필요한 근태 예외가 없습니다.</p>
+          ) : null}
+          {view.exceptions.map((item) => (
+            <article className="list-row" key={item.recordRef}>
+              <div>
+                <h3>{TYPE_LABEL[item.type] ?? item.type} · {item.staffId}</h3>
+                <p>{item.workDate} · {item.factLine}</p>
+                <small>{item.payrollImpact ? '급여 반영 가능성 · 사람 검토(A2) 대상' : '급여 영향 없음'}</small>
+              </div>
+              {item.correction ? (
+                <button
+                  className="button secondary"
+                  disabled={correctionLoading}
+                  onClick={() => void openCorrection(item.correction!.id)}
+                >
+                  정정 검토 ({item.correction.state})
+                </button>
+              ) : (
+                <span className="status">정정 요청 없음</span>
+              )}
+            </article>
+          ))}
+          <p className="live-state">정상 기록 {view.normalHiddenCount}건은 접었습니다. 예외만 표시합니다.</p>
+        </>
+      ) : null}
+      {correction ? (
+        <section className="correction-detail" aria-label="정정 요청 상세">
+          <div className="panel-title-row">
+            <h3 className="panel-title">정정 요청 · {correction.staffId}</h3>
+            <span className="status">A2 사람 검토 · v{correction.version} · {correction.state}</span>
+          </div>
+          <article className="list-row">
+            <div>
+              <h4>원본 기록 (수정되지 않습니다)</h4>
+              <p>
+                출근 {String(correction.originalRecord.actual_in ?? '기록 없음')} · 퇴근{' '}
+                {String(correction.originalRecord.actual_out ?? '기록 없음')}
+              </p>
+              <small>예정 {String(correction.originalRecord.planned_start ?? '—')} → {String(correction.originalRecord.planned_end ?? '—')}</small>
+            </div>
+            <span className="status">원본 불변</span>
+          </article>
+          <article className="list-row">
+            <div>
+              <h4>직원 제안</h4>
+              <p>{Object.entries(correction.proposedChange).map(([key, value]) => `${key}: ${String(value)}`).join(' · ')}</p>
+              <small>사유: {correction.reason}</small>
+            </div>
+            <span className="status">{correction.completionLanguage}</span>
+          </article>
+          {decision ? (
+            <p className="live-state" role="status">
+              {decision.state === 'approved' ? '승인' : '거절'} 결정이 기록됐습니다 · 정정 체인 이벤트 {decision.eventCount}건 · v{decision.version}.
+              급여 반영은 검토용 초안 재생성 절차를 따릅니다.
+            </p>
+          ) : correction.actions.includes('record_a2_decision') ? (
+            <div className="decision-controls">
+              <label className="field" htmlFor="decision-reason">결정 사유 (기록됩니다)
+                <input
+                  id="decision-reason"
+                  value={decisionReason}
+                  onChange={(event) => setDecisionReason(event.target.value)}
+                  placeholder="확인한 사실과 판단 근거"
+                />
+              </label>
+              <div className="decision-actions">
+                <button className="button" disabled={deciding} onClick={() => void decide(correction, 'approve')}>
+                  정정 승인 기록
+                </button>
+                <button className="button secondary" disabled={deciding} onClick={() => void decide(correction, 'reject')}>
+                  정정 거절 기록
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="live-state">이 요청에서 지금 기록할 수 있는 결정이 없습니다.</p>
+          )}
+          <div className="guardrail">
+            직원 과실을 단정하지 않습니다. 급여를 확정하거나 지급하는 화면이 아닙니다.
+          </div>
+        </section>
+      ) : null}
+      {error ? <div className="toast" role="alert">{error}</div> : null}
+    </section>
+  );
+}

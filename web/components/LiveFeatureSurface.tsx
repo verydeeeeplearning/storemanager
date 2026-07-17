@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { LaborCorrectionSection } from '@/components/LaborCorrectionSection';
 import {
   parseDossier,
   parseLiveFeature,
@@ -153,6 +154,9 @@ export function LiveFeatureSurface({ definition, surface }: Props) {
             <div><h3>{card.title}</h3><p>{card.body}</p>{card.meta ? <small>{card.meta}</small> : null}</div>
             <span className="status">{card.status}</span>
           </article>)}
+          {surface === 'labor' && storeId ? (
+            <LaborCorrectionSection storeId={storeId} month={date.slice(0, 7)} />
+          ) : null}
           {surface === 'grants' && dossier ? <section className="dossier-room" aria-label="지원사업 준비실">
             <div className="panel-title-row"><h2 className="panel-title">준비실 {dossier.caseId}</h2><span className="status">{dossier.state} · v{dossier.version}</span></div>
             {dossier.questions.map((question) => <article className="list-row" key={question.field}>
