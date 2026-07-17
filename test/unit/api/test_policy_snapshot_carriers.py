@@ -13,12 +13,6 @@ def test_policy_carriers_require_the_complete_delegation_freeze(decode):
 
     assert decode(frozen) == make_policy_snapshot_ref()
     with pytest.raises(InvalidValue, match="incomplete"):
-        decode(
-            {
-                key: value
-                for key, value in frozen.items()
-                if key != "delegation_policy_ref"
-            }
-        )
+        decode({key: value for key, value in frozen.items() if key != "delegation_policy_ref"})
     with pytest.raises(InvalidValue, match="delegation"):
         decode({**frozen, "compiled_authorization_digest": "legacy-default"})

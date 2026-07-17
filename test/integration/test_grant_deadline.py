@@ -2,6 +2,7 @@
 
 GREEN: 잔여일이 알림 시점(D-7·D-3)인 공고만 알림, 마감 경과는 EXPIRED 전이, 그 외는 무알림.
 """
+
 from datetime import date
 
 import pytest
@@ -21,15 +22,18 @@ def test_deadline_alerts_and_expiry():
     sent: list = []
     notifier = InAppNotifyDriver(deliver=lambda t, m, c: sent.append(m))
     items = [
-        DeadlineItem("d7", "D-7 공고", "20260701"),   # 잔여 7 → 알림
-        DeadlineItem("d3", "D-3 공고", "20260627"),   # 잔여 3 → 알림
-        DeadlineItem("d5", "D-5 공고", "20260629"),   # 잔여 5 → 무알림
+        DeadlineItem("d7", "D-7 공고", "20260701"),  # 잔여 7 → 알림
+        DeadlineItem("d3", "D-3 공고", "20260627"),  # 잔여 3 → 알림
+        DeadlineItem("d5", "D-5 공고", "20260629"),  # 잔여 5 → 무알림
         DeadlineItem("past", "마감 경과", "20260620"),  # 음수 → 만료
-        DeadlineItem("none", "마감 미상", None),        # None → 무시
+        DeadlineItem("none", "마감 미상", None),  # None → 무시
     ]
     sweep = notify_deadlines(
-        items=items, target={"id": "admin"}, notifier=notifier,
-        today=_TODAY, link="https://ml/grants",
+        items=items,
+        target={"id": "admin"},
+        notifier=notifier,
+        today=_TODAY,
+        link="https://ml/grants",
     )
     notified_ids = {m["grant_id"] for m in sent}
     assert notified_ids == {"d7", "d3"}

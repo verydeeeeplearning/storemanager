@@ -34,8 +34,7 @@ def _seed(pg_admin):
         (DB_TENANT_A, DB_TENANT_B),
     )
     pg_admin.execute(
-        "INSERT INTO stores(id,tenant_id,name) VALUES "
-        "(%s,%s,'A store'),(%s,%s,'B store')",
+        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A store'),(%s,%s,'B store')",
         (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
     )
     for tenant_id, actor, store_id, role in (
@@ -164,17 +163,13 @@ def test_pending_approval_is_one_card_and_metrics_are_folded(client_context) -> 
     )
     assert response.status_code == 200
     briefing = response.json()
-    assert [item["id"] for item in briefing["decision_items"]] == [
-        f"approval:{_APPROVAL}"
-    ]
+    assert [item["id"] for item in briefing["decision_items"]] == [f"approval:{_APPROVAL}"]
     assert {item["id"] for item in briefing["in_progress_items"]} == {
         f"run:{_RUN_PROGRESS}",
         f"run:{_RUN_DISPATCHED}",
     }
     dispatched = next(
-        item
-        for item in briefing["in_progress_items"]
-        if item["id"] == f"run:{_RUN_DISPATCHED}"
+        item for item in briefing["in_progress_items"] if item["id"] == f"run:{_RUN_DISPATCHED}"
     )
     assert dispatched["execution_status"] == "dispatched_unconfirmed"
     assert dispatched["last_receipt_at"] is None
@@ -189,10 +184,7 @@ def test_manager_briefing_denies_non_manager_cross_store_and_revoked_membership(
     client_context, pg_admin
 ) -> None:
     assert (
-        client_context.get(
-            "/v1/manager/briefings/today", headers=_auth("staff")
-        ).status_code
-        == 403
+        client_context.get("/v1/manager/briefings/today", headers=_auth("staff")).status_code == 403
     )
     assert (
         client_context.get(
@@ -207,8 +199,5 @@ def test_manager_briefing_denies_non_manager_cross_store_and_revoked_membership(
         (DB_TENANT_A, _OWNER),
     )
     assert (
-        client_context.get(
-            "/v1/manager/briefings/today", headers=_auth("owner")
-        ).status_code
-        == 403
+        client_context.get("/v1/manager/briefings/today", headers=_auth("owner")).status_code == 403
     )

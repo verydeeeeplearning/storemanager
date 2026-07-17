@@ -3,6 +3,7 @@
 PLAN: PLAN_01 Phase 7 · SPEC §6.5 · 진단 B
 GREEN: validate_concept — type 누락만 거부, 그 외는 permissive 소비.
 """
+
 from src.infrastructure.okf.validate import parse_frontmatter, validate_concept
 
 

@@ -19,9 +19,7 @@ class UnverifiedProductIdentity(jwt.InvalidTokenError):
     pass
 
 
-def resolve_product_identity(
-    request: Request, resolver: IdentityResolver
-) -> ProductIdentity:
+def resolve_product_identity(request: Request, resolver: IdentityResolver) -> ProductIdentity:
     authorization = request.headers.get("Authorization", "")
     token = authorization[7:] if authorization.startswith("Bearer ") else ""
     if not token:
@@ -41,6 +39,4 @@ def resolve_http_product_identity(
         raise HTTPException(status_code=401, detail="unauthorized") from exc
     except Exception as exc:
         logger.exception(message)
-        raise HTTPException(
-            status_code=503, detail="identity_verification_unavailable"
-        ) from exc
+        raise HTTPException(status_code=503, detail="identity_verification_unavailable") from exc

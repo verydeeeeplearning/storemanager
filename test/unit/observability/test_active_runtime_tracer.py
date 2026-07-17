@@ -118,19 +118,13 @@ def test_failure_coverage_uses_the_deepest_observed_runtime_stage() -> None:
 
     missing_model_span = trajectory_coverage(
         tuple(
-            event
-            for event in ACTIVE_TRACE_BASELINE["model_failure"]
-            if event != "redaction.apply"
+            event for event in ACTIVE_TRACE_BASELINE["model_failure"] if event != "redaction.apply"
         ),
         ACTIVE_TRACE_BASELINE,
         terminal_status="failed",
     )
     missing_tool_span = trajectory_coverage(
-        tuple(
-            event
-            for event in ACTIVE_TRACE_BASELINE["tool_failure"]
-            if event != "model.turn"
-        ),
+        tuple(event for event in ACTIVE_TRACE_BASELINE["tool_failure"] if event != "model.turn"),
         ACTIVE_TRACE_BASELINE,
         terminal_status="failed",
     )

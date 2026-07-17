@@ -70,9 +70,7 @@ def test_run_metadata_is_exported_through_redaction_gate():
     client = _FakeClient()
     tracer = LangSmithTracer(client=client, enabled=True)
 
-    assert tracer.record_run(
-        _envelope(), {"customer_email": "a@b.com", "note": "hello"}
-    ) is True
+    assert tracer.record_run(_envelope(), {"customer_email": "a@b.com", "note": "hello"}) is True
 
     assert len(client.calls) == 1
     meta = client.calls[0]

@@ -3,6 +3,7 @@
 PLAN: PLAN_01 Phase 5 · SPEC §5.4
 GREEN: `authorize_tool_for_role` 매트릭스가 권한을 코드로 강제한다(프롬프트 아님).
 """
+
 import pytest
 from src.application.rbac import authorize_tool_for_role
 from src.domain.errors import InvalidValue, PermissionDenied

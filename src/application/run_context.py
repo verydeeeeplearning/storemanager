@@ -92,9 +92,7 @@ class RunContextResolver:
         )
 
     @staticmethod
-    def _control_from_policy(
-        policy: PolicySnapshot, capability: str
-    ) -> RuntimeControlKnobs:
+    def _control_from_policy(policy: PolicySnapshot, capability: str) -> RuntimeControlKnobs:
         """policy.budget_caps에서 실 budget(RuntimeControlKnobs)을 fail-closed로 파생한다.
 
         필수 cap이 하나라도 누락되면 .get(key, 0)으로 0(=무제한)을 채우는 대신
@@ -116,9 +114,7 @@ class RunContextResolver:
             ) from exc
         if (
             str(hitl_timeout_ms) != raw_timeout
-            or not MIN_HITL_APPROVAL_TIMEOUT_MS
-            <= hitl_timeout_ms
-            <= MAX_HITL_APPROVAL_TIMEOUT_MS
+            or not MIN_HITL_APPROVAL_TIMEOUT_MS <= hitl_timeout_ms <= MAX_HITL_APPROVAL_TIMEOUT_MS
         ):
             raise InvalidValue(
                 "PolicySnapshot.approval_thresholds.hitl_approval_timeout_ms is out of bounds"
@@ -133,12 +129,8 @@ class RunContextResolver:
             retry_policy=defaults.retry_policy,
             concurrent_input_policy=defaults.concurrent_input_policy,
             hitl_checkpoint=defaults.hitl_checkpoint,
-            max_subagents=policy.autonomy_limits.get(
-                "max_subagents", defaults.max_subagents
-            ),
-            max_tool_calls=policy.autonomy_limits.get(
-                "max_tool_calls", defaults.max_tool_calls
-            ),
+            max_subagents=policy.autonomy_limits.get("max_subagents", defaults.max_subagents),
+            max_tool_calls=policy.autonomy_limits.get("max_tool_calls", defaults.max_tool_calls),
             max_runtime_ms=defaults.max_runtime_ms,
             max_action_risk_tier=definition.max_risk_tier,
             token_budget=TokenBudget(

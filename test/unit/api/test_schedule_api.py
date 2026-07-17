@@ -37,11 +37,9 @@ def test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint(monke
     ] == {"$ref": "#/components/schemas/VacancyEnvelopeDTO"}
     assert "/v1/schedules/cycles/{cycle_id}/availability/me" in paths
     assert "/v1/schedules/drafts/{draft_id}/approval-request" in paths
-    assert paths["/v1/vacancies/{vacancy_id}/me"]["get"]["responses"]["200"][
-        "content"
-    ]["application/json"]["schema"] == {
-        "$ref": "#/components/schemas/VacancySelfEnvelopeDTO"
-    }
+    assert paths["/v1/vacancies/{vacancy_id}/me"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"] == {"$ref": "#/components/schemas/VacancySelfEnvelopeDTO"}
     assert "/v1/vacancies/{vacancy_id}/responses/me" in paths
     assert "/v1/vacancies/{vacancy_id}/withdrawals/me" in paths
     assert "/v1/vacancies/{vacancy_id}/objections/me" in paths

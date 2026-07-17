@@ -232,8 +232,11 @@ def test_feature_writes_project_stable_manager_cases_without_execution_refs() ->
     assert correction_action.approval_contract is ApprovalContract.A2
     assert correction_action.risk_tier.value == "R4"
     assert correction_action.preview_hash == "a" * 64
-    assert _vacancy_case_projection(
-        _identity(),
-        vacancy,
-        transition_ref="vacancy-artifact:1",
-    ).source_watermark != projections[1].source_watermark
+    assert (
+        _vacancy_case_projection(
+            _identity(),
+            vacancy,
+            transition_ref="vacancy-artifact:1",
+        ).source_watermark
+        != projections[1].source_watermark
+    )

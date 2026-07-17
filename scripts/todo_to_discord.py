@@ -11,6 +11,7 @@ Discord 메시지 마크다운은 표(`| … |`)를 렌더링하지 않으므로
 
 로컬 점검: `python scripts/todo_to_discord.py`  (webhook 미설정 → dry-run 출력)
 """
+
 from __future__ import annotations
 
 import json

@@ -118,9 +118,7 @@ def stage_product_action(
     risk = _RISK_BY_SURFACE[action.surface]
     # Product surfaces never execute a tool or side effect. R2+ proposals require a reviewer;
     # low-risk proposals are accepted as non-effectful records and stay out of the Inbox.
-    status: ProductActionStatus = (
-        "proposal_pending" if risk in {"R2", "R3", "R4"} else "accepted"
-    )
+    status: ProductActionStatus = "proposal_pending" if risk in {"R2", "R3", "R4"} else "accepted"
     record = persist(
         {
             "tenant_id": identity.tenant_id,

@@ -359,9 +359,7 @@ def test_agent_run_api_create_get_and_authority_bound_idempotency(agent_run_clie
     assert conflict.status_code == 409
 
 
-def test_idempotency_rejects_any_frozen_authority_change(
-    seed_tenants, pg_admin, app_conn_factory
-):
+def test_idempotency_rejects_any_frozen_authority_change(seed_tenants, pg_admin, app_conn_factory):
     tenant_id = seed_tenants["tenant_a"]
     store_id = seed_tenants["store_a"]
     _seed_runtime(pg_admin, tenant_id=tenant_id, store_id=store_id)

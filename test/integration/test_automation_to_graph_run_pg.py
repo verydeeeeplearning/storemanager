@@ -203,9 +203,7 @@ def test_trusted_event_worker_resolves_durable_principal_and_creates_frozen_run(
         max_event_age=timedelta(minutes=5),
     )
 
-    created = worker.handle(
-        _event(tenant_id, automation_id, event_id="grant:deadline:worker:42")
-    )
+    created = worker.handle(_event(tenant_id, automation_id, event_id="grant:deadline:worker:42"))
 
     identity = pg_admin.execute(
         "SELECT runtime_identity FROM graph_runs WHERE tenant_id=%s AND run_id=%s",
@@ -217,9 +215,7 @@ def test_trusted_event_worker_resolves_durable_principal_and_creates_frozen_run(
     assert identity["authority_context"]["service_credential_version"] == (
         principal.credential_version
     )
-    assert identity["authority_context"]["service_revocation_epoch"] == (
-        principal.revocation_epoch
-    )
+    assert identity["authority_context"]["service_revocation_epoch"] == (principal.revocation_epoch)
 
 
 def test_event_retry_after_credential_rotation_returns_original_frozen_run(
@@ -252,9 +248,7 @@ def test_event_retry_after_credential_rotation_returns_original_frozen_run(
     assert frozen["authority_context"]["service_credential_version"] == (
         principal.credential_version
     )
-    assert frozen["authority_context"]["service_revocation_epoch"] == (
-        principal.revocation_epoch
-    )
+    assert frozen["authority_context"]["service_revocation_epoch"] == (principal.revocation_epoch)
 
 
 def test_automation_event_retry_is_serialized_to_one_run(automation_runtime, pg_admin):

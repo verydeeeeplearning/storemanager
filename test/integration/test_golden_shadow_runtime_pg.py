@@ -48,9 +48,7 @@ _MODEL = "z-ai/glm-5.2"
 _ADMIN_DSN = os.environ.get(
     "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
 )
-_APP_DSN = os.environ.get(
-    "STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos"
-)
+_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos")
 
 
 def _bundle(*, graph: str) -> dict[str, str]:
@@ -147,9 +145,7 @@ def test_golden_worker_executes_zero_traffic_candidate_in_dry_run_outer_graph(
         separators=(",", ":"),
     )
     expected_ref = "sha256:" + hashlib.sha256(provider_output.encode()).hexdigest()
-    runner = PostgresGoldenEvalRunner(
-        app_conn_factory, PostgresTrajectoryStore(app_conn_factory)
-    )
+    runner = PostgresGoldenEvalRunner(app_conn_factory, PostgresTrajectoryStore(app_conn_factory))
     case = runner.register_cases(
         tenant_id=DB_TENANT_A,
         dataset_id=dataset_id,
@@ -240,24 +236,25 @@ def test_golden_worker_executes_zero_traffic_candidate_in_dry_run_outer_graph(
     job_id = job["job_id"]
     case_id = case.case_id
     shadow_key = f"golden-eval:{job_id}:{case_id}"
-    run_id = str(
-        uuid5(NAMESPACE_URL, f"store-os:shadow-run:{DB_TENANT_A}:{shadow_key}")
-    )
+    run_id = str(uuid5(NAMESPACE_URL, f"store-os:shadow-run:{DB_TENANT_A}:{shadow_key}"))
     resolved = PostgresCandidateTrajectoryResolver(app_conn_factory)
     claimed_job = jobs.get(tenant_id=DB_TENANT_A, job_id=job_id)
     assert claimed_job is not None and claimed_job["status"] == "completed"
-    assert resolved(
-        type(
-            "Request",
-            (),
-            {
-                "tenant_id": DB_TENANT_A,
-                "capability": "mon03",
-                "candidate_version": "candidate:v2",
-                "case": case,
-            },
-        )()
-    ) == run_id
+    assert (
+        resolved(
+            type(
+                "Request",
+                (),
+                {
+                    "tenant_id": DB_TENANT_A,
+                    "capability": "mon03",
+                    "candidate_version": "candidate:v2",
+                    "case": case,
+                },
+            )()
+        )
+        == run_id
+    )
 
     run = pg_admin.execute(
         "SELECT r.status,r.execution_mode,r.runtime_identity,r.policy_snapshot,"
@@ -301,12 +298,7 @@ def test_golden_worker_executes_zero_traffic_candidate_in_dry_run_outer_graph(
         run_setup=False,
     )
     try:
-        assert (
-            foreign_saver.get_tuple(
-                {"configurable": {"thread_id": canonical_thread_id}}
-            )
-            is None
-        )
+        assert foreign_saver.get_tuple({"configurable": {"thread_id": canonical_thread_id}}) is None
     finally:
         foreign_saver.conn.close()
     assert (

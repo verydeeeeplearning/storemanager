@@ -240,9 +240,7 @@ class DossierCase:
     def answer_fact(
         self, *, field: str, safe_fact_ref: str, actor_id: str, now: datetime
     ) -> DossierCase:
-        return self.answer_facts(
-            facts=((field, safe_fact_ref),), actor_id=actor_id, now=now
-        )
+        return self.answer_facts(facts=((field, safe_fact_ref),), actor_id=actor_id, now=now)
 
     def answer_facts(
         self,
@@ -276,16 +274,10 @@ class DossierCase:
             questions=questions,
             missing_facts=remaining,
             safe_fact_refs=refs,
-            state=(
-                DossierState.FACTS_NEEDED
-                if remaining
-                else DossierState.MATCHED_CANDIDATE
-            ),
+            state=(DossierState.FACTS_NEEDED if remaining else DossierState.MATCHED_CANDIDATE),
         )
 
-    def select_document(
-        self, *, document_ref: str, actor_id: str, now: datetime
-    ) -> DossierCase:
+    def select_document(self, *, document_ref: str, actor_id: str, now: datetime) -> DossierCase:
         if self.state not in {
             DossierState.FACTS_NEEDED,
             DossierState.MATCHED_CANDIDATE,
@@ -330,9 +322,7 @@ class DossierCase:
             state=DossierState.DRAFT_READY,
         )
 
-    def mark_ready_for_user_submission(
-        self, *, actor_id: str, now: datetime
-    ) -> DossierCase:
+    def mark_ready_for_user_submission(self, *, actor_id: str, now: datetime) -> DossierCase:
         if self.state is not DossierState.DRAFT_READY or not self.artifacts:
             raise IllegalTransition("dossier draft is not ready for review")
         if not actor_id or len(actor_id) > 200:

@@ -77,11 +77,7 @@ class _DeepAgentProvider:
     def __call__(self, payload):
         protocol = payload["messages"][0]["content"]
         context = json.loads(protocol.split("\n", 1)[1])
-        names = {
-            tool["function"]["name"]
-            for tool in context["tools"]
-            if "function" in tool
-        }
+        names = {tool["function"]["name"] for tool in context["tools"] if "function" in tool}
         if "task" in names:
             self.coordinator_calls += 1
             if self.coordinator_calls == 1:
@@ -359,17 +355,22 @@ def test_mon03_deep_agent_async_job_runs_end_to_end(
             (DB_TENANT_A, run_id),
         ).fetchall()
         assert reservations == [(job_id, "settled")] * 4
-        assert conn.execute(
-            "SELECT count(*) FROM deep_agent_results WHERE tenant_id=%s AND job_id=%s",
-            (DB_TENANT_A, job_id),
-        ).fetchone()[0] == 1
-        assert conn.execute(
-            "SELECT count(*) FROM approval_requests WHERE tenant_id=%s AND run_id=%s",
-            (DB_TENANT_A, run_id),
-        ).fetchone()[0] == 0
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM deep_agent_results WHERE tenant_id=%s AND job_id=%s",
+                (DB_TENANT_A, job_id),
+            ).fetchone()[0]
+            == 1
+        )
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM approval_requests WHERE tenant_id=%s AND run_id=%s",
+                (DB_TENANT_A, run_id),
+            ).fetchone()[0]
+            == 0
+        )
         parent = conn.execute(
-            "SELECT status,termination_reason FROM graph_runs "
-            "WHERE tenant_id=%s AND run_id=%s",
+            "SELECT status,termination_reason FROM graph_runs WHERE tenant_id=%s AND run_id=%s",
             (DB_TENANT_A, run_id),
         ).fetchone()
         assert parent == ("completed", "completed")
@@ -382,7 +383,10 @@ def test_mon03_deep_agent_async_job_runs_end_to_end(
             ("deep_agent.pending", f"deep-agent-job:{job_id}"),
             ("deep_agent.completed", f"deep-agent-job:{job_id}"),
         ]
-        assert conn.execute(
-            "SELECT count(*) FROM outbox WHERE tenant_id=%s",
-            (DB_TENANT_A,),
-        ).fetchone()[0] == 0
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM outbox WHERE tenant_id=%s",
+                (DB_TENANT_A,),
+            ).fetchone()[0]
+            == 0
+        )

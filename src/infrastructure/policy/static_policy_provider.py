@@ -102,9 +102,7 @@ class StaticPolicyProvider:
             revocation_epoch=delegation.revocation_epoch,
             allowed_tools={},
             allowed_models=(model,),
-            approval_thresholds={
-                HITL_APPROVAL_TIMEOUT_KEY: str(self._hitl_approval_timeout_ms)
-            },
+            approval_thresholds={HITL_APPROVAL_TIMEOUT_KEY: str(self._hitl_approval_timeout_ms)},
             provider_allowlist=self._provider_allowlist,
             embedding_provider=self._embedding_provider,
             embedding_model=self._embedding_model,

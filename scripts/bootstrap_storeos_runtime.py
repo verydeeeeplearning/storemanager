@@ -239,9 +239,7 @@ def provision_runtime_baselines(
     # as the active capability runtime.  Context sensors are policy-bound tools,
     # not implicit database reads, so omitting them here rejects every valid
     # production policy before the more specific sensor-policy assertion runs.
-    local_tools = sorted(
-        {*LOCAL_SYNC_TOOL_NAMES, *CONTEXT_SENSOR_TOOL_BY_CAPABILITY.values()}
-    )
+    local_tools = sorted({*LOCAL_SYNC_TOOL_NAMES, *CONTEXT_SENSOR_TOOL_BY_CAPABILITY.values()})
     if sandbox_enabled:
         local_tools.append("sandbox_execute")
     registry = StaticToolRegistry().bind_executables(local_tools)
@@ -250,9 +248,7 @@ def provision_runtime_baselines(
         for server in (() if mcp_manifest is None else mcp_manifest.servers)
         for tool in server.tools
     }
-    collisions = sorted(
-        name for name in mcp_tools if registry.resolve(name, "") is not None
-    )
+    collisions = sorted(name for name in mcp_tools if registry.resolve(name, "") is not None)
     if collisions:
         raise RuntimeBaselineBootstrapError(
             "MCP tools collide with local executable tools: " + ",".join(collisions)
@@ -316,16 +312,14 @@ def provision_runtime_baselines(
                 models = _json_array(policy["allowed_models"], "allowed_models")
                 tools = _json_array(policy["allowed_tools"], "allowed_tools")
                 if any(
-                    registry.resolve(tool, "") is None and tool not in mcp_tools
-                    for tool in tools
+                    registry.resolve(tool, "") is None and tool not in mcp_tools for tool in tools
                 ):
                     raise RuntimeBaselineBootstrapError(
                         "tenant policy references a tool absent from the server registry"
                     )
                 missing_context_tools = sorted(
                     {
-                        CONTEXT_SENSOR_TOOL_BY_CAPABILITY[capability]
-                        for capability in required
+                        CONTEXT_SENSOR_TOOL_BY_CAPABILITY[capability] for capability in required
                     }.difference(tools)
                 )
                 if missing_context_tools:
@@ -342,12 +336,12 @@ def provision_runtime_baselines(
                     applicable_mcp = tuple(
                         mcp_tools[tool]
                         for tool in tools
-                        if tool in mcp_tools
-                        and capability in mcp_tools[tool].allowed_capabilities
+                        if tool in mcp_tools and capability in mcp_tools[tool].allowed_capabilities
                     )
-                    if not any(
-                        registry.resolve(tool, capability) is not None for tool in tools
-                    ) and not applicable_mcp:
+                    if (
+                        not any(registry.resolve(tool, capability) is not None for tool in tools)
+                        and not applicable_mcp
+                    ):
                         raise RuntimeBaselineBootstrapError(
                             "tenant policy has no server tool applicable to a required capability"
                         )
@@ -457,9 +451,7 @@ def run_bootstrap(env: Mapping[str, str] = os.environ) -> int:
     try:
         executable_digest = current_executable_digest()
     except ValueError as exc:
-        raise RuntimeBaselineBootstrapError(
-            "runtime executable digest is unavailable"
-        ) from exc
+        raise RuntimeBaselineBootstrapError("runtime executable digest is unavailable") from exc
     try:
         resolver = RuntimeArtifactResolver(
             load_runtime_artifact_manifest(

@@ -237,6 +237,5 @@ def test_unsafe_local_projection_stops_before_a_second_model_call(
 
     assert len(gateway.requests) == 1
     assert all(
-        "record_result" != event["event"] or event["success"] == "False"
-        for event in policy.audit
+        "record_result" != event["event"] or event["success"] == "False" for event in policy.audit
     )

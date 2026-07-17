@@ -143,10 +143,7 @@ def _policy_from_json(value: object) -> PolicySnapshotRef:
         "delegation_policy_hash",
         "compiled_authorization_digest",
     )
-    if any(
-        not isinstance(source.get(field), str) or not source[field]
-        for field in text_fields
-    ):
+    if any(not isinstance(source.get(field), str) or not source[field] for field in text_fields):
         raise InvalidValue("automation policy snapshot is incomplete")
     version = source.get("delegation_policy_version")
     epoch = source.get("revocation_epoch")
@@ -249,9 +246,7 @@ def _frozen_snapshots(
         okf_commit_sha=_REGISTRY_VERSION,
         ruleset_version=_REGISTRY_VERSION,
         auth_type=(
-            "platform_service_account"
-            if trigger_kind is TriggerKind.SCHEDULE
-            else "on_behalf_of"
+            "platform_service_account" if trigger_kind is TriggerKind.SCHEDULE else "on_behalf_of"
         ),
         caller_actor_id=identity.actor_id,
     )
@@ -269,9 +264,7 @@ def _frozen_snapshots(
         trace_policy_ref=f"policy:{_REGISTRY_VERSION}:trace",
         delegation_policy_ref=f"delegation-policy:automation-registry:{automation_id}",
         delegation_policy_version=1,
-        delegation_policy_hash=hashlib.sha256(
-            f"{base}:delegation:v1".encode()
-        ).hexdigest(),
+        delegation_policy_hash=hashlib.sha256(f"{base}:delegation:v1".encode()).hexdigest(),
         compiled_authorization_digest="sha256:"
         + hashlib.sha256(f"{base}:no-action-authority:v1".encode()).hexdigest(),
         revocation_epoch=0,
@@ -297,9 +290,7 @@ class PostgresAutomationService:
         memberships = cur.fetchall()
         if not memberships:
             raise PermissionDenied("active tenant admin membership is required")
-        return frozenset(
-            str(row["store_id"]) for row in memberships if row["store_id"] is not None
-        )
+        return frozenset(str(row["store_id"]) for row in memberships if row["store_id"] is not None)
 
     @staticmethod
     def _require_store_scope(
@@ -553,9 +544,7 @@ class PostgresAutomationService:
                     event_name=automation.trigger.event_name,
                     # A deterministic review key satisfies the pure contract without
                     # enqueuing a LangGraph run or dispatching any side effect.
-                    create_run=lambda _automation, idempotency_key: _review_run_id(
-                        idempotency_key
-                    ),
+                    create_run=lambda _automation, idempotency_key: _review_run_id(idempotency_key),
                 )
 
                 def persist_if_absent(item: AutomationInboxItem) -> bool:
@@ -591,9 +580,7 @@ class AutomationCreateBody(_ApiBody):
     trigger_kind: Literal["schedule", "event"] = Field(alias="triggerKind")
     cron_expr: str | None = Field(default=None, alias="cronExpr", max_length=200)
     event_name: str | None = Field(default=None, alias="eventName", max_length=200)
-    max_action_risk_tier: Literal["R0", "R1", "R2", "R3", "R4"] = Field(
-        alias="maxActionRiskTier"
-    )
+    max_action_risk_tier: Literal["R0", "R1", "R2", "R3", "R4"] = Field(alias="maxActionRiskTier")
     store_id: UUID | None = Field(default=None, alias="storeId")
 
 

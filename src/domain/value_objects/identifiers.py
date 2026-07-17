@@ -1,4 +1,5 @@
 """식별자 VO — UUID 형식 검증 + 불변(frozen). PLAN_01 Phase 1 · SPEC §2.2."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

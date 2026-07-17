@@ -84,9 +84,7 @@ def test_determination_is_frozen_value_without_submit_capability():
         reasons=("weekly_ok",),
         rule_ref="ref",
     )
-    assert not any(
-        "submit" in n.lower() or "commit" in n.lower() for n in dir(det)
-    )
+    assert not any("submit" in n.lower() or "commit" in n.lower() for n in dir(det))
     with pytest.raises(FrozenInstanceError):
         det.annual_leave_eligible = False  # type: ignore[misc]  # frozen
 

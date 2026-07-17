@@ -60,9 +60,7 @@ def _visible(app_conn_factory: Any, tenant_id: str, execution_id: str) -> Any:
         ).fetchone()
 
 
-def _visible_attempts(
-    app_conn_factory: Any, tenant_id: str, execution_id: str
-) -> list[Any]:
+def _visible_attempts(app_conn_factory: Any, tenant_id: str, execution_id: str) -> list[Any]:
     with app_conn_factory() as conn, conn.transaction():
         GucTenantScope(tenant_id).apply(conn)
         return conn.execute(
@@ -103,9 +101,7 @@ def test_sandbox_audit_is_terminal_idempotent_and_tenant_isolated(
     admission = store.admit(request, policy, lease_owner=first_owner, lease_seconds=60)
     execution_id = admission.execution_id
     with app_conn_factory() as conn, conn.transaction():
-        GucTenantScope(
-            tenant_a, first_owner, "platform_service_account"
-        ).apply(conn)
+        GucTenantScope(tenant_a, first_owner, "platform_service_account").apply(conn)
         with pytest.raises(InsufficientPrivilege):
             conn.execute(
                 "UPDATE sandbox_executions SET teardown_attempted=true, "
@@ -113,9 +109,7 @@ def test_sandbox_audit_is_terminal_idempotent_and_tenant_isolated(
                 "WHERE execution_id=%s",
                 (execution_id,),
             )
-    with pytest.raises(
-        SandboxRetryableError, match="sandbox_execution_in_progress"
-    ) as busy:
+    with pytest.raises(SandboxRetryableError, match="sandbox_execution_in_progress") as busy:
         store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     assert busy.value.retry_after is not None
     assert busy.value.consume_attempt is False
@@ -124,9 +118,7 @@ def test_sandbox_audit_is_terminal_idempotent_and_tenant_isolated(
         "WHERE execution_id=%s",
         (execution_id,),
     )
-    admission = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    admission = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     assert admission.recovery_required is True
     result = SandboxResult(
         request_id=request.request_id,
@@ -149,9 +141,7 @@ def test_sandbox_audit_is_terminal_idempotent_and_tenant_isolated(
         remote_teardown_ref="teardown:sandbox:ws-1",
     )
     assert persisted == result
-    replay = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    replay = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     assert replay.replay_result == result
     with pytest.raises(SandboxContractError, match="collided with different authority"):
         store.admit(
@@ -166,9 +156,7 @@ def test_sandbox_audit_is_terminal_idempotent_and_tenant_isolated(
     assert visible[0] == "succeeded" and visible[3] is True
     assert "cred://" not in visible[1]
     assert _visible(app_conn_factory, tenant_b, execution_id) is None
-    assert [row[0] for row in _visible_attempts(app_conn_factory, tenant_a, execution_id)] == [
-        1
-    ]
+    assert [row[0] for row in _visible_attempts(app_conn_factory, tenant_a, execution_id)] == [1]
     assert _visible_attempts(app_conn_factory, tenant_b, execution_id) == []
 
 
@@ -185,9 +173,7 @@ def test_sandbox_pg_admission_race_has_one_remote_effect_owner(
         allowed_tools={"sandbox_execute": "R3"},
     )
     scope = GucTenantScope(tenant_id)
-    PostgresRunStateStore(app_conn_factory).create(
-        identity, policy, scope, capability="mon03"
-    )
+    PostgresRunStateStore(app_conn_factory).create(identity, policy, scope, capability="mon03")
     request = SandboxRequest(
         request_id="sandbox-race-1",
         identity=identity,
@@ -248,9 +234,7 @@ def test_transient_terminal_retry_has_one_generation_owner_and_exact_success_rep
         limits=SandboxLimits(1000, 512, 16, 10_000, 32_768, 1_048_576),
     )
     store = PostgresSandboxAuditStore(app_conn_factory)
-    first = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    first = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     transient = SandboxResult(
         request.request_id,
         False,
@@ -325,9 +309,7 @@ def test_transient_terminal_retry_has_one_generation_owner_and_exact_success_rep
         match="sandbox v1 worker cannot claim retry generation",
     ):
         with app_conn_factory() as conn, conn.transaction():
-            GucTenantScope(
-                tenant_id, old_owner, "platform_service_account"
-            ).apply(conn)
+            GucTenantScope(tenant_id, old_owner, "platform_service_account").apply(conn)
             conn.execute(
                 "SELECT claimed FROM app.admit_sandbox_execution("
                 "%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s::jsonb,"
@@ -351,15 +333,12 @@ def test_transient_terminal_retry_has_one_generation_owner_and_exact_success_rep
                 ),
             ).fetchone()
     fenced = pg_admin.execute(
-        "SELECT attempt_generation,lease_owner::text "
-        "FROM sandbox_executions WHERE execution_id=%s",
+        "SELECT attempt_generation,lease_owner::text FROM sandbox_executions WHERE execution_id=%s",
         (second.execution_id,),
     ).fetchone()
     assert fenced["attempt_generation"] == 2
     assert fenced["lease_owner"] == second.lease_owner
-    second = store.admit(
-        request, policy, lease_owner=second.lease_owner, lease_seconds=60
-    )
+    second = store.admit(request, policy, lease_owner=second.lease_owner, lease_seconds=60)
     success = SandboxResult(
         request.request_id,
         True,
@@ -383,9 +362,7 @@ def test_transient_terminal_retry_has_one_generation_owner_and_exact_success_rep
         )
         == success
     )
-    replay = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    replay = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     assert replay.replay_result == success
     assert replay.attempt_generation == 2
 
@@ -417,9 +394,7 @@ def test_transient_sandbox_retry_is_capped_at_three_durable_attempts(
         limits=SandboxLimits(1000, 512, 16, 10_000, 32_768, 1_048_576),
     )
     store = PostgresSandboxAuditStore(app_conn_factory)
-    admission = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    admission = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     last_result: SandboxResult | None = None
 
     for generation in range(1, 4):
@@ -444,9 +419,7 @@ def test_transient_sandbox_retry_is_capped_at_three_durable_attempts(
             teardown_succeeded=True,
             remote_teardown_ref=f"teardown:sandbox:cap-{generation}",
         )
-        admission = store.admit(
-            request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-        )
+        admission = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
 
     assert last_result is not None
     assert admission.replay_result == last_result
@@ -486,9 +459,7 @@ def test_submitted_execute_unknown_is_exact_permanent_replay(
         limits=SandboxLimits(1000, 512, 16, 10_000, 32_768, 1_048_576),
     )
     store = PostgresSandboxAuditStore(app_conn_factory)
-    admission = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    admission = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     store.mark_execute_submitted(admission, tenant_id=tenant_id)
     unknown = SandboxResult(
         request.request_id,
@@ -511,9 +482,7 @@ def test_submitted_execute_unknown_is_exact_permanent_replay(
         remote_teardown_ref="teardown:sandbox:execute-unknown-1",
     )
 
-    replay = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    replay = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     attempt = pg_admin.execute(
         "SELECT attempt_generation,execute_submitted "
         "FROM sandbox_execution_attempts WHERE execution_id=%s",
@@ -553,9 +522,7 @@ def test_rolling_old_function_terminal_is_audited_and_cannot_enter_v2_retry(
         limits=SandboxLimits(1000, 512, 16, 10_000, 32_768, 1_048_576),
     )
     store = PostgresSandboxAuditStore(app_conn_factory)
-    initial = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    initial = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     authority = pg_admin.execute(
         "SELECT * FROM sandbox_executions WHERE execution_id=%s",
         (initial.execution_id,),
@@ -594,9 +561,7 @@ def test_rolling_old_function_terminal_is_audited_and_cannot_enter_v2_retry(
         sort_keys=True,
     )
     with app_conn_factory() as conn, conn.transaction():
-        GucTenantScope(
-            tenant_id, old_owner, "platform_service_account"
-        ).apply(conn)
+        GucTenantScope(tenant_id, old_owner, "platform_service_account").apply(conn)
         claimed = conn.execute(
             "SELECT claimed FROM app.admit_sandbox_execution("
             "%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s::jsonb,%s,%s,%s,%s)",
@@ -630,8 +595,7 @@ def test_rolling_old_function_terminal_is_audited_and_cannot_enter_v2_retry(
             ),
         ).fetchone()[0]
         finished = conn.execute(
-            "SELECT app.finalize_sandbox_execution("
-            "%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb)::text",
+            "SELECT app.finalize_sandbox_execution(%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb)::text",
             (
                 tenant_id,
                 initial.execution_id,
@@ -646,9 +610,7 @@ def test_rolling_old_function_terminal_is_audited_and_cannot_enter_v2_retry(
         ).fetchone()
         assert finished is not None and finished[0] is not None
 
-    replay = store.admit(
-        request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60
-    )
+    replay = store.admit(request, policy, lease_owner=str(uuid.uuid4()), lease_seconds=60)
     attempt = pg_admin.execute(
         "SELECT attempt_generation,execute_submitted "
         "FROM sandbox_execution_attempts WHERE execution_id=%s",

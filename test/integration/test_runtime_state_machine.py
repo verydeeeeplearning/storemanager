@@ -164,9 +164,12 @@ def test_runtime_identity_and_full_policy_survive_create_load_and_resume(
     assert loaded.identity == identity
     assert loaded.policy == policy
     assert loaded.capability == "mon03"
-    assert pg_admin.execute(
-        "SELECT snapshot_schema_version FROM graph_runs WHERE run_id=%s", (run_id,)
-    ).fetchone()["snapshot_schema_version"] == 3
+    assert (
+        pg_admin.execute(
+            "SELECT snapshot_schema_version FROM graph_runs WHERE run_id=%s", (run_id,)
+        ).fetchone()["snapshot_schema_version"]
+        == 3
+    )
 
 
 def test_create_rejects_snapshot_mismatch_before_insert(seed_tenants, run_store, pg_admin, scope_a):

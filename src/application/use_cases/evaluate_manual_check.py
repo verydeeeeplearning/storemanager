@@ -6,6 +6,7 @@ Vision은 confidence/photo 유효성을 주고, 이행 status는 도메인 `judg
 persist(T12-F5, 사장 후속질문 재조회)하고 VFS workpaper로 audit/OKF proposal 진입점을 남긴다
 (T3-F7). autonomy<L3면 escalated=True로 강등(사람 검토). 포트에만 의존.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
@@ -65,11 +66,17 @@ def evaluate_manual_check(
     )
     rendered_store.put(run_id=identity.run_id, scope=scope, result=result)
     if workpaper_sink is not None:
-        workpaper_sink({
-            "run_id": identity.run_id, "tenant_id": identity.tenant_id,
-            "store_id": identity.store_id, "check_id": check_id,
-            "eval_result": result, "photo_ref": photo_ref, "captured_at": captured_at,
-        })
+        workpaper_sink(
+            {
+                "run_id": identity.run_id,
+                "tenant_id": identity.tenant_id,
+                "store_id": identity.store_id,
+                "check_id": check_id,
+                "eval_result": result,
+                "photo_ref": photo_ref,
+                "captured_at": captured_at,
+            }
+        )
     return result
 
 

@@ -1,8 +1,6 @@
 from pathlib import Path
 
-MIGRATION = Path(
-    "src/infrastructure/persistence/migrations/0062_f02_operation_sessions.sql"
-)
+MIGRATION = Path("src/infrastructure/persistence/migrations/0062_f02_operation_sessions.sql")
 
 
 def test_f02_schema_freezes_versions_refs_and_subject_scopes() -> None:
@@ -22,8 +20,7 @@ def test_f02_schema_freezes_versions_refs_and_subject_scopes() -> None:
     assert "UNIQUE (tenant_id, store_id, operation_kind, business_date, template_version)" in sql
     assert "template_sha256" in sql and "template_snapshot jsonb NOT NULL" in sql
     assert (
-        "FOREIGN KEY (tenant_id, store_id, template_id, template_version, template_sha256)"
-        in sql
+        "FOREIGN KEY (tenant_id, store_id, template_id, template_version, template_sha256)" in sql
     )
     assert "operation_templates_append_only" in sql
     assert "operation_item_evidence_append_only" in sql
@@ -37,9 +34,7 @@ def test_f02_schema_freezes_versions_refs_and_subject_scopes() -> None:
 
 def test_f02_notification_contract_is_preview_only_and_has_no_raw_payload() -> None:
     sql = MIGRATION.read_text(encoding="utf-8")
-    preview = sql.split("CREATE TABLE operation_notification_previews", 1)[1].split(
-        ");", 1
-    )[0]
+    preview = sql.split("CREATE TABLE operation_notification_previews", 1)[1].split(");", 1)[0]
     evidence = sql.split("CREATE TABLE operation_item_evidence", 1)[1].split(");", 1)[0]
 
     assert "risk_tier text NOT NULL DEFAULT 'R3'" in preview

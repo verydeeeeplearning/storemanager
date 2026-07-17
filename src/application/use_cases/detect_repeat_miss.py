@@ -3,6 +3,7 @@
 telemetry(`ManualCheckEvaluatedEvent`)에서 반복 미이행을 감지하면 직접 쓰기 대신 **제안**
 (propose→admin 승인, 진단 §E-6)을 만든다. 자율 개선이 아니라 사람 승인 경로. 포트/도메인 의존.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
@@ -41,10 +42,12 @@ def detect_repeat_miss(
     misses = sum(1 for e in events if e.status in ("FAIL", "INVALID"))
     if misses < threshold:
         return None
-    return propose({
-        "kind": "skill_improvement",
-        "store_id": store_id,
-        "manual_id": manual_id,
-        "suggestion": "마감 30분 전 사전 알림",
-        "evidence_miss_count": misses,
-    })
+    return propose(
+        {
+            "kind": "skill_improvement",
+            "store_id": store_id,
+            "manual_id": manual_id,
+            "suggestion": "마감 30분 전 사전 알림",
+            "evidence_miss_count": misses,
+        }
+    )

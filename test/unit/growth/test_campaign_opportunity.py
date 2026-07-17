@@ -44,15 +44,9 @@ def test_campaign_opportunity_treats_missing_or_stale_sources_as_insufficient():
 
 
 def test_campaign_opportunity_can_succeed_by_recommending_no_campaign():
-    low_margin = compose_campaign_opportunity(
-        _inputs(direct_cost_margin_floor_met=False)
-    )
-    complaints = compose_campaign_opportunity(
-        _inputs(recent_complaint_rate=0.2)
-    )
-    no_consent = compose_campaign_opportunity(
-        _inputs(consented_audience_count=0)
-    )
+    low_margin = compose_campaign_opportunity(_inputs(direct_cost_margin_floor_met=False))
+    complaints = compose_campaign_opportunity(_inputs(recent_complaint_rate=0.2))
+    no_consent = compose_campaign_opportunity(_inputs(consented_audience_count=0))
 
     assert low_margin.outcome == "do_not_campaign"
     assert complaints.outcome == "do_not_campaign"
@@ -60,10 +54,7 @@ def test_campaign_opportunity_can_succeed_by_recommending_no_campaign():
 
 
 def test_campaign_opportunity_observes_when_there_is_no_material_demand_gap():
-    result = compose_campaign_opportunity(
-        _inputs(expected_demand_units=45, capacity_units=50)
-    )
+    result = compose_campaign_opportunity(_inputs(expected_demand_units=45, capacity_units=50))
 
     assert result.outcome == "observe_only"
     assert result.demand_gap_units == 5
-

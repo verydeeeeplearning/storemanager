@@ -31,10 +31,9 @@ def test_api_and_runtime_do_not_import_host_execution_backends() -> None:
 
 
 def test_sandbox_migration_forces_rls_and_has_reference_only_outputs() -> None:
-    sql = (
-        ROOT
-        / "src/infrastructure/persistence/migrations/0034_mcp_sandbox_audit.sql"
-    ).read_text(encoding="utf-8")
+    sql = (ROOT / "src/infrastructure/persistence/migrations/0034_mcp_sandbox_audit.sql").read_text(
+        encoding="utf-8"
+    )
     assert "ALTER TABLE sandbox_executions FORCE ROW LEVEL SECURITY" in sql
     assert "tenant_id = app.current_tenant_id()" in sql
     assert "output_refs jsonb" in sql
@@ -46,8 +45,7 @@ def test_sandbox_migration_forces_rls_and_has_reference_only_outputs() -> None:
 
 def test_sandbox_exactly_once_migration_enforces_lease_and_exact_replay() -> None:
     sql = (
-        ROOT
-        / "src/infrastructure/persistence/migrations/0040_sandbox_exactly_once.sql"
+        ROOT / "src/infrastructure/persistence/migrations/0040_sandbox_exactly_once.sql"
     ).read_text(encoding="utf-8")
     assert "request_digest text" in sql
     assert "lease_owner uuid" in sql
@@ -59,8 +57,7 @@ def test_sandbox_exactly_once_migration_enforces_lease_and_exact_replay() -> Non
 
 def test_sandbox_retry_migration_binds_bounded_attempt_generation() -> None:
     sql = (
-        ROOT
-        / "src/infrastructure/persistence/migrations/0045_sandbox_retry_attempts.sql"
+        ROOT / "src/infrastructure/persistence/migrations/0045_sandbox_retry_attempts.sql"
     ).read_text(encoding="utf-8")
     assert "attempt_generation integer NOT NULL DEFAULT 1" in sql
     assert "max_attempts integer NOT NULL DEFAULT 3" in sql

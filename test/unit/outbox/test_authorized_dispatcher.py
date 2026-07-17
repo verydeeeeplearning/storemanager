@@ -130,9 +130,7 @@ def test_sandbox_dispatch_defers_terminal_result_until_worker_finalizes() -> Non
 
 
 def test_sandbox_failure_defers_terminal_result_until_worker_dead_letters() -> None:
-    context, call, decision, gateway, sandbox, executor = _authorized(
-        sandbox_success=False
-    )
+    context, call, decision, gateway, sandbox, executor = _authorized(sandbox_success=False)
     loaded = AuthorizedSandboxCall(
         call, decision, context, FakeTenantScope(context.identity.tenant_id)
     )
@@ -234,16 +232,15 @@ def test_non_sandbox_outbox_job_uses_existing_http_dispatcher() -> None:
         loader=lambda *_: None,
         sandbox_executor=executor,
         gateway=gateway,
-        fallback=lambda payload, idem, tenant: calls.append((payload, idem, tenant))
-        or "delivery:ok",
+        fallback=lambda payload, idem, tenant: (
+            calls.append((payload, idem, tenant)) or "delivery:ok"
+        ),
     )
 
     assert dispatcher("artifact:notification/1", "notify:1", context.identity.tenant_id) == (
         "delivery:ok"
     )
-    assert calls == [
-        ("artifact:notification/1", "notify:1", context.identity.tenant_id)
-    ]
+    assert calls == [("artifact:notification/1", "notify:1", context.identity.tenant_id)]
     assert sandbox.calls == []
 
 

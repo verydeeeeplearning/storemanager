@@ -3,6 +3,7 @@
 propose는 commit이 아니다 — `PendingWrite`를 staging으로만 올리고 `ApprovalRequest`를 만든다.
 실제 외부효과·commit은 별도 admin 승인(commit.py) 후에만. role은 RBAC 매트릭스로 강제한다.
 """
+
 from __future__ import annotations
 
 from typing import Any

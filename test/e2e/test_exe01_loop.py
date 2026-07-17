@@ -3,6 +3,7 @@
 GREEN: 판정(FAIL) → 미완료 알림 → telemetry → 반복 미이행(3일) → skill 개선 '제안'(propose,
 admin 승인 필요, 직접 쓰기 0). use case들을 조립해 루프가 1개 capability에서 닫힘을 검증.
 """
+
 import json
 
 import pytest
@@ -35,7 +36,8 @@ def _vision() -> VisionDriver:
                 json.dumps({"status": "pass", "confidence": 0.9}),
                 make_model_usage(),
             ),
-            provider_name="anthropic", model_name="claude",
+            provider_name="anthropic",
+            model_name="claude",
         ),
         policy=make_policy(tenant_id="t1"),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
@@ -45,7 +47,10 @@ def _vision() -> VisionDriver:
 
 def test_exe01_full_loop():
     manual = Manual(
-        id="m1", tenant_id="t1", space="주방", slot="마감",
+        id="m1",
+        tenant_id="t1",
+        space="주방",
+        slot="마감",
         items=(ChecklistItem("i1", "가스", True), ChecklistItem("i2", "청소", True)),
     )
     scope = FakeTenantScope("t1")
@@ -64,9 +69,15 @@ def test_exe01_full_loop():
         def _eval(_round, _identity=identity, _day=day):
             # Orient/Decide: 사진 판정. i2 누락 → judge FAIL.
             return evaluate_manual_check(
-                check_id=f"c{_day}", manual=manual, item_results=(ItemResult("i1", True),),
-                photo_ref="good.jpg", identity=_identity, vision=vision,
-                autonomy_level=AutonomyLevel.L3, rendered_store=store, scope=scope,
+                check_id=f"c{_day}",
+                manual=manual,
+                item_results=(ItemResult("i1", True),),
+                photo_ref="good.jpg",
+                identity=_identity,
+                vision=vision,
+                autonomy_level=AutonomyLevel.L3,
+                rendered_store=store,
+                scope=scope,
             )
 
         result = run_grader_loop(evaluate_fn=_eval)  # confidence 0.9 → grader PASS round 1
@@ -74,23 +85,35 @@ def test_exe01_full_loop():
 
         # Act: 미완료 알림(직원+관리자).
         notify_missing(
-            store_id="s1", manual_id="m1", staff_target={"id": "staff"},
-            admin_target={"id": "admin"}, notifier=notifier, link="https://ml/x",
+            store_id="s1",
+            manual_id="m1",
+            staff_target={"id": "staff"},
+            admin_target={"id": "admin"},
+            notifier=notifier,
+            link="https://ml/x",
         )
         notify_count += 1
 
         # Learn: telemetry + 반복 미이행 시 skill 개선 제안.
         ev = ManualCheckEvaluatedEvent(
-            event="manual_check.evaluated", run_id=f"run-{day}", tenant_id="t1",
-            status=result.status, confidence=result.confidence, is_repeat_miss=day >= 2,
+            event="manual_check.evaluated",
+            run_id=f"run-{day}",
+            tenant_id="t1",
+            status=result.status,
+            confidence=result.confidence,
+            is_repeat_miss=day >= 2,
         )
         events.append(ev)
 
         def _on_repeat(_e, _events=events):
-            proposals.append(detect_repeat_miss(
-                events=_events, store_id="s1", manual_id="m1",
-                propose=lambda _pw: "pw-skill-1",  # propose만(직접 쓰기 0)
-            ))
+            proposals.append(
+                detect_repeat_miss(
+                    events=_events,
+                    store_id="s1",
+                    manual_id="m1",
+                    propose=lambda _pw: "pw-skill-1",  # propose만(직접 쓰기 0)
+                )
+            )
 
         emit_manual_check_evaluated(ev, telemetry_sink=telemetry.append, on_repeat_miss=_on_repeat)
 

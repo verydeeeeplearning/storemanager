@@ -1,4 +1,5 @@
 """도메인 Value Objects — PLAN_01 Phase 1 · SPEC §2·§5."""
+
 from __future__ import annotations
 
 from .enums import (

@@ -107,7 +107,8 @@ def _tick(conn_factory, scope, saver, worker, *, prepared_decision_resolver=None
                 ),
                 make_model_usage(),
             ),
-            provider_name="openai", model_name="claude",
+            provider_name="openai",
+            model_name="claude",
         ),
         tool_policy=StaticToolPolicyGateway(),
     )

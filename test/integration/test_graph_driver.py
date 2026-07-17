@@ -171,9 +171,7 @@ def test_paused_old_graph_version_is_rejected_before_new_graph_state_lookup():
     resolver = RunContextResolver(
         run_store=_FrozenStore(),
         artifact_available=lambda capability, identity: (
-            checked.append(
-                (capability, identity.graph_version, identity.executable_digest)
-            )
+            checked.append((capability, identity.graph_version, identity.executable_digest))
             or identity.executable_digest == image_digest
         ),
     )
@@ -196,9 +194,7 @@ def test_paused_old_graph_version_is_rejected_before_new_graph_state_lookup():
             run_version=run_version,
         )
 
-    outcome = GraphRunDriver(
-        _ObservedGraph(), runtime_preflight=preflight
-    ).drive(
+    outcome = GraphRunDriver(_ObservedGraph(), runtime_preflight=preflight).drive(
         "run-old",
         tenant_id="tenant-1",
         lease_owner="worker-1",
@@ -235,8 +231,11 @@ def test_pending_next_without_interrupt_is_not_treated_as_waiting():
                     next=("work",), created_at="ts", values={}, interrupts=(), tasks=()
                 ),
                 SimpleNamespace(
-                    next=(), created_at="ts", values={"termination_reason": "completed"},
-                    interrupts=(), tasks=()
+                    next=(),
+                    created_at="ts",
+                    values={"termination_reason": "completed"},
+                    interrupts=(),
+                    tasks=(),
                 ),
             ]
 
@@ -323,8 +322,7 @@ def test_pending_task_error_trace_uses_only_sanitized_ref():
 
     assert out.payload_ref == "error:graph-task-failed"
     assert any(
-        args[2] == "trace.persist"
-        and kwargs.get("payload_ref") == "error:graph-task-failed"
+        args[2] == "trace.persist" and kwargs.get("payload_ref") == "error:graph-task-failed"
         for args, kwargs in tracer.records
     )
     assert secret not in repr(tracer.records)
@@ -341,9 +339,7 @@ def test_invoke_safe_checkpoint_failure_is_terminal_in_same_tick() -> None:
         def get_state(self, config):
             self.reads += 1
             if self.reads == 1:
-                return SimpleNamespace(
-                    next=(), created_at=None, values={}, interrupts=(), tasks=()
-                )
+                return SimpleNamespace(next=(), created_at=None, values={}, interrupts=(), tasks=())
             return SimpleNamespace(
                 next=("work",),
                 created_at="ts",
@@ -374,9 +370,7 @@ def test_same_tick_safe_failure_completes_claimed_queue_run() -> None:
         def get_state(self, config):
             self.reads += 1
             if self.reads == 1:
-                return SimpleNamespace(
-                    next=(), created_at=None, values={}, interrupts=(), tasks=()
-                )
+                return SimpleNamespace(next=(), created_at=None, values={}, interrupts=(), tasks=())
             return SimpleNamespace(
                 next=("work",),
                 created_at="ts",
@@ -451,14 +445,8 @@ def test_invoke_raw_or_nonpersisted_error_is_repropagated(
         def get_state(self, config):
             self.reads += 1
             if self.reads == 1:
-                return SimpleNamespace(
-                    next=(), created_at=None, values={}, interrupts=(), tasks=()
-                )
-            tasks = (
-                (SimpleNamespace(error=raw, interrupts=()),)
-                if persisted_raw_error
-                else ()
-            )
+                return SimpleNamespace(next=(), created_at=None, values={}, interrupts=(), tasks=())
+            tasks = (SimpleNamespace(error=raw, interrupts=()),) if persisted_raw_error else ()
             return SimpleNamespace(
                 next=("work",), created_at="ts", values={}, interrupts=(), tasks=tasks
             )

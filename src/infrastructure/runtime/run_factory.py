@@ -37,23 +37,17 @@ from src.infrastructure.runtime.canary import (
 )
 from src.infrastructure.runtime.tenant_quota import reserve_run_quota_from_cursor
 
-_SERVICE_SNAPSHOT_FIELDS = frozenset(
-    {"service_credential_version", "service_revocation_epoch"}
-)
+_SERVICE_SNAPSHOT_FIELDS = frozenset({"service_credential_version", "service_revocation_epoch"})
 
 
-def _automation_authority_context_matches(
-    frozen: object, current: Mapping[str, str | int]
-) -> bool:
+def _automation_authority_context_matches(frozen: object, current: Mapping[str, str | int]) -> bool:
     """Keep event identity idempotent while preserving the original credential snapshot."""
 
     if not isinstance(frozen, dict) or not _SERVICE_SNAPSHOT_FIELDS.issubset(frozen):
         return False
     if not _SERVICE_SNAPSHOT_FIELDS.issubset(current):
         return False
-    return {
-        key: value for key, value in frozen.items() if key not in _SERVICE_SNAPSHOT_FIELDS
-    } == {
+    return {key: value for key, value in frozen.items() if key not in _SERVICE_SNAPSHOT_FIELDS} == {
         key: value for key, value in current.items() if key not in _SERVICE_SNAPSHOT_FIELDS
     }
 
@@ -195,9 +189,7 @@ class PostgresAgentRunFactory:
                     cur, event.tenant_id
                 )
                 if current_principal != principal:
-                    raise PermissionDenied(
-                        "platform service identity changed before run creation"
-                    )
+                    raise PermissionDenied("platform service identity changed before run creation")
                 principal = current_principal
                 cur.execute(
                     "SELECT id,store_id,capability,trigger_kind,event_name,"

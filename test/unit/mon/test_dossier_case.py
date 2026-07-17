@@ -80,14 +80,18 @@ def test_dossier_requires_all_facts_then_tracks_bounded_deep_job_and_artifact():
 
 
 def test_dossier_never_treats_draft_or_job_completion_as_submission():
-    case = _case().answer_fact(
-        field="employee_count",
-        safe_fact_ref="safe-fact:employee-count:hash",
-        actor_id="owner",
-        now=_NOW,
-    ).start_research(
-        deep_agent_job_ref="deep-agent-job:81000000-0000-0000-0000-000000000001",
-        now=_NOW,
+    case = (
+        _case()
+        .answer_fact(
+            field="employee_count",
+            safe_fact_ref="safe-fact:employee-count:hash",
+            actor_id="owner",
+            now=_NOW,
+        )
+        .start_research(
+            deep_agent_job_ref="deep-agent-job:81000000-0000-0000-0000-000000000001",
+            now=_NOW,
+        )
     )
     case = case.attach_artifact(
         DossierArtifact(
@@ -106,22 +110,24 @@ def test_dossier_never_treats_draft_or_job_completion_as_submission():
     assert case.submission_attestation is None
     with pytest.raises(IllegalTransition):
         case.record_manual_submission(
-            SubmissionAttestation(
-                "owner", _NOW, "bizinfo", "receipt-1", (), True
-            ),
+            SubmissionAttestation("owner", _NOW, "bizinfo", "receipt-1", (), True),
             now=_NOW,
         )
 
 
 def test_dossier_draft_versions_are_append_only_and_sequential():
-    case = _case().answer_fact(
-        field="employee_count",
-        safe_fact_ref="safe-fact:employee-count:hash",
-        actor_id="owner",
-        now=_NOW,
-    ).start_research(
-        deep_agent_job_ref="deep-agent-job:81000000-0000-0000-0000-000000000001",
-        now=_NOW,
+    case = (
+        _case()
+        .answer_fact(
+            field="employee_count",
+            safe_fact_ref="safe-fact:employee-count:hash",
+            actor_id="owner",
+            now=_NOW,
+        )
+        .start_research(
+            deep_agent_job_ref="deep-agent-job:81000000-0000-0000-0000-000000000001",
+            now=_NOW,
+        )
     )
     first = DossierArtifact(
         1,
@@ -149,14 +155,18 @@ def test_dossier_draft_versions_are_append_only_and_sequential():
 
 
 def test_manual_submission_is_attestation_not_provider_receipt_and_can_reopen():
-    case = _case().answer_fact(
-        field="employee_count",
-        safe_fact_ref="safe-fact:employee-count:hash",
-        actor_id="owner",
-        now=_NOW,
-    ).start_research(
-        deep_agent_job_ref="deep-agent-job:81000000-0000-0000-0000-000000000001",
-        now=_NOW,
+    case = (
+        _case()
+        .answer_fact(
+            field="employee_count",
+            safe_fact_ref="safe-fact:employee-count:hash",
+            actor_id="owner",
+            now=_NOW,
+        )
+        .start_research(
+            deep_agent_job_ref="deep-agent-job:81000000-0000-0000-0000-000000000001",
+            now=_NOW,
+        )
     )
     case = case.attach_artifact(
         DossierArtifact(
@@ -177,9 +187,7 @@ def test_manual_submission_is_attestation_not_provider_receipt_and_can_reopen():
 
     assert case.state is DossierState.SUBMITTED_MANUALLY
     assert case.provider_receipt_confirmed is False
-    case = case.record_supplement_request(
-        request_ref="manual-supplement:1", now=_NOW
-    )
+    case = case.record_supplement_request(request_ref="manual-supplement:1", now=_NOW)
     assert case.state is DossierState.SUPPLEMENT_REQUESTED
 
 
@@ -218,14 +226,18 @@ def test_dossier_accepts_one_ref_only_answer_bundle_as_one_cas_transition():
 
 
 def test_manual_supplement_can_add_ref_only_questions_and_record_result():
-    case = _case().answer_fact(
-        field="employee_count",
-        safe_fact_ref="safe-fact:employee-count:hash",
-        actor_id="owner",
-        now=_NOW,
-    ).start_research(
-        deep_agent_job_ref="deep-agent-job:81000000-0000-0000-0000-000000000001",
-        now=_NOW,
+    case = (
+        _case()
+        .answer_fact(
+            field="employee_count",
+            safe_fact_ref="safe-fact:employee-count:hash",
+            actor_id="owner",
+            now=_NOW,
+        )
+        .start_research(
+            deep_agent_job_ref="deep-agent-job:81000000-0000-0000-0000-000000000001",
+            now=_NOW,
+        )
     )
     case = case.attach_artifact(
         DossierArtifact(
@@ -256,6 +268,7 @@ def test_manual_supplement_can_add_ref_only_questions_and_record_result():
 
     assert case.state is DossierState.SUPPLEMENT_REQUESTED
     assert case.missing_facts == ("annual_revenue_krw",)
-    assert case.record_result(
-        result_ref="grant-result:manual:1", now=_NOW
-    ).state is DossierState.RESULT_RECORDED
+    assert (
+        case.record_result(result_ref="grant-result:manual:1", now=_NOW).state
+        is DossierState.RESULT_RECORDED
+    )

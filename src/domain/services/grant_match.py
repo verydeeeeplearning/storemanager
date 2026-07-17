@@ -52,16 +52,12 @@ class GrantEligibilityAssessment:
     rules: tuple[EligibilityRule, ...]
 
 
-def explain_eligibility(
-    profile: GrantProfileFacts, grant: Grant
-) -> GrantEligibilityAssessment:
+def explain_eligibility(profile: GrantProfileFacts, grant: Grant) -> GrantEligibilityAssessment:
     """Return pass/fail/unknown without treating missing profile facts as failure."""
 
     rules: list[EligibilityRule] = []
 
-    def categorical(
-        field: str, actual: str | None, allowed: tuple[str, ...]
-    ) -> None:
+    def categorical(field: str, actual: str | None, allowed: tuple[str, ...]) -> None:
         if not allowed:
             status: EligibilityRuleStatus = "pass"
         elif not actual:
@@ -78,9 +74,7 @@ def explain_eligibility(
     elif profile.annual_revenue_krw is None:
         revenue_status = "unknown"
     else:
-        revenue_status = (
-            "pass" if profile.annual_revenue_krw <= grant.max_revenue_krw else "fail"
-        )
+        revenue_status = "pass" if profile.annual_revenue_krw <= grant.max_revenue_krw else "fail"
     rules.append(
         EligibilityRule(
             "annual_revenue_krw",
@@ -99,11 +93,9 @@ def explain_eligibility(
     elif profile.employee_count is None:
         employee_status = "unknown"
     elif (
-        grant.min_employee_count is not None
-        and profile.employee_count < grant.min_employee_count
+        grant.min_employee_count is not None and profile.employee_count < grant.min_employee_count
     ) or (
-        grant.max_employee_count is not None
-        and profile.employee_count > grant.max_employee_count
+        grant.max_employee_count is not None and profile.employee_count > grant.max_employee_count
     ):
         employee_status = "fail"
     else:

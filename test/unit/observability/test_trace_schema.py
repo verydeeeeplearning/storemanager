@@ -70,21 +70,25 @@ def test_trace_span_schema_requires_identity_policy_and_redaction_refs():
         "guardrail.block",
         "trace.persist",
     }
-    assert has_model_trace_event_order([
-        "agent.run",
-        "privacy.policy_decision",
-        "redaction.apply",
-        "model.turn",
-        "output.sanitize",
-        "eval.sample_decision",
-        "trace.persist",
-    ])
-    assert not has_model_trace_event_order([
-        "privacy.policy_decision",
-        "model.turn",
-        "redaction.apply",
-        "trace.persist",
-    ])
+    assert has_model_trace_event_order(
+        [
+            "agent.run",
+            "privacy.policy_decision",
+            "redaction.apply",
+            "model.turn",
+            "output.sanitize",
+            "eval.sample_decision",
+            "trace.persist",
+        ]
+    )
+    assert not has_model_trace_event_order(
+        [
+            "privacy.policy_decision",
+            "model.turn",
+            "redaction.apply",
+            "trace.persist",
+        ]
+    )
 
     attrs = to_langsmith_otlp_attributes(_envelope())
     assert attrs["langsmith.trace.session_id"] == "session-1"

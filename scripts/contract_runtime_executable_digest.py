@@ -15,8 +15,7 @@ from scripts.migrate_storeos import apply_migrations  # noqa: E402
 from src.infrastructure.app_env import is_prod  # noqa: E402
 
 CONTRACT_FILE = (
-    ROOT
-    / "src/infrastructure/persistence/contracts/0048_runtime_executable_digest_contract.sql"
+    ROOT / "src/infrastructure/persistence/contracts/0048_runtime_executable_digest_contract.sql"
 )
 
 

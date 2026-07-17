@@ -25,8 +25,7 @@ def test_principal_tables_are_tenant_read_only_for_app_role() -> None:
         "  proactive_service_principal_audit FROM PUBLIC, app, authenticated;"
     ) in SQL
     assert (
-        "GRANT SELECT ON proactive_service_principals,\n"
-        "  proactive_service_principal_audit TO app;"
+        "GRANT SELECT ON proactive_service_principals,\n  proactive_service_principal_audit TO app;"
     ) in SQL
     assert "GRANT INSERT" not in SQL
     assert "GRANT UPDATE" not in SQL
@@ -38,7 +37,4 @@ def test_read_only_app_locks_current_principal_only_through_tenant_checked_funct
     assert "SECURITY DEFINER" in SQL
     assert "current_setting('app.tenant_id', true)" in SQL
     assert "FOR SHARE OF p" in SQL
-    assert (
-        "GRANT EXECUTE ON FUNCTION app.lock_proactive_service_principal(uuid) TO app;"
-        in SQL
-    )
+    assert "GRANT EXECUTE ON FUNCTION app.lock_proactive_service_principal(uuid) TO app;" in SQL

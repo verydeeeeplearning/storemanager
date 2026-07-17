@@ -3,13 +3,17 @@
 PLAN: PLAN_03 Phase 1 · SPEC §12.2
 GREEN: judge()가 결정적으로 PASS/FAIL/INVALID를 산출(필수 항목 기준, photo 무효→INVALID).
 """
+
 from src.domain.entities.manual import ChecklistItem, CheckStatus, Manual
 from src.domain.value_objects.manual_eval import ItemResult, judge
 
 
 def _manual() -> Manual:
     return Manual(
-        id="m1", tenant_id="t1", space="주방", slot="마감",
+        id="m1",
+        tenant_id="t1",
+        space="주방",
+        slot="마감",
         items=(
             ChecklistItem(id="i1", description="가스 잠금", required=True),
             ChecklistItem(id="i2", description="바닥 청소", required=True),

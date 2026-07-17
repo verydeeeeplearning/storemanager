@@ -2,6 +2,7 @@
 
 외부 무의존(Clean Arch). role은 Role enum으로 강제 정규화한다.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

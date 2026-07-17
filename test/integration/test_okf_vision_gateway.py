@@ -85,9 +85,7 @@ def test_egress0_provider_called_once_through_gateway():
         seen.append(payload)
         return "ok", make_model_usage()
 
-    gw = StaticModelGateway(
-        provider=provider, provider_name="anthropic", model_name="claude"
-    )
+    gw = StaticModelGateway(provider=provider, provider_name="anthropic", model_name="claude")
     vf = build_okf_vision_func(
         gw,
         make_policy(),
@@ -111,9 +109,7 @@ def test_confidential_default_redacts_payload_to_provider():
         seen.append(payload)
         return "ok", make_model_usage()
 
-    gw = StaticModelGateway(
-        provider=provider, provider_name="anthropic", model_name="claude"
-    )
+    gw = StaticModelGateway(provider=provider, provider_name="anthropic", model_name="claude")
     vf = build_okf_vision_func(gw, make_policy(), _budget(), identity=make_identity())
     out = asyncio.run(vf("표", image_data="SECRET_B64"))
     assert out == "ok"

@@ -46,9 +46,7 @@ def _preview(row: dict[str, Any]) -> tuple[dict[str, Any], str]:
         "risk_tier": row["risk_tier"],
         "external_effect": False,
     }
-    canonical = json.dumps(
-        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    )
+    canonical = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return value, hashlib.sha256(canonical.encode()).hexdigest()
 
 
@@ -57,9 +55,7 @@ def _parse_item_id(value: str) -> tuple[InboxKind, str]:
         prefix, raw_id = value.split(":", 1)
         parsed = UUID(raw_id)
     except (AttributeError, ValueError) as exc:
-        raise InvalidValue(
-            "approval item id must be proposal:<uuid> or approval:<uuid>"
-        ) from exc
+        raise InvalidValue("approval item id must be proposal:<uuid> or approval:<uuid>") from exc
     if prefix not in {"proposal", "approval"} or str(parsed) != raw_id.lower():
         raise InvalidValue("approval item id must be proposal:<uuid> or approval:<uuid>")
     return ("proposal" if prefix == "proposal" else "run"), str(parsed)
@@ -84,9 +80,7 @@ class PostgresProductApprovalService:
         )
 
     @staticmethod
-    def _active_store_scope(
-        cur: Any, identity: ProductIdentity
-    ) -> tuple[bool, tuple[str, ...]]:
+    def _active_store_scope(cur: Any, identity: ProductIdentity) -> tuple[bool, tuple[str, ...]]:
         cur.execute(
             "SELECT store_id FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
             "AND role=%s AND status='active' FOR SHARE",
@@ -117,9 +111,7 @@ class PostgresProductApprovalService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 tenant_wide, allowed_stores = self._active_store_scope(cur, identity)
-                self._require_store_access(
-                    tenant_wide, allowed_stores, identity.store_id
-                )
+                self._require_store_access(tenant_wide, allowed_stores, identity.store_id)
                 cur.execute(
                     "INSERT INTO pending_writes(id, tenant_id, store_id, kind, target, "
                     "diff, proposer, "
@@ -145,8 +137,7 @@ class PostgresProductApprovalService:
                 pending = cur.fetchone()
                 if pending is None:
                     cur.execute(
-                        "SELECT * FROM pending_writes "
-                        "WHERE tenant_id=%s AND idempotency_key=%s",
+                        "SELECT * FROM pending_writes WHERE tenant_id=%s AND idempotency_key=%s",
                         (identity.tenant_id, row["idempotency_key"]),
                     )
                     pending = cur.fetchone()
@@ -154,11 +145,7 @@ class PostgresProductApprovalService:
                 stored_preview = pending["diff"] if isinstance(pending["diff"], dict) else {}
                 if (
                     pending["kind"] != "product_proposal"
-                    or (
-                        str(pending["store_id"])
-                        if pending["store_id"] is not None
-                        else None
-                    )
+                    or (str(pending["store_id"]) if pending["store_id"] is not None else None)
                     != identity.store_id
                     or pending["target"] != row["surface"]
                     or stored_preview != preview
@@ -261,9 +248,7 @@ class PostgresProductApprovalService:
         expected_preview_hash: str,
     ) -> InboxKind:
         if identity.role not in {"owner", "hq_admin", "store_manager"}:
-            raise PermissionDenied(
-                "approval decision requires owner, hq_admin, or store_manager"
-            )
+            raise PermissionDenied("approval decision requires owner, hq_admin, or store_manager")
         if decision not in {"approve", "reject"}:
             raise InvalidValue("decision must be approve or reject")
         _validate_preview_hash(expected_preview_hash)
@@ -367,9 +352,7 @@ class PostgresProductApprovalService:
                 self._require_store_access(
                     tenant_wide,
                     allowed_stores,
-                    str(proposal["store_id"])
-                    if proposal["store_id"] is not None
-                    else None,
+                    str(proposal["store_id"]) if proposal["store_id"] is not None else None,
                 )
                 if not hmac.compare_digest(proposal["preview_hash"], expected_preview_hash):
                     raise ApprovalStateConflict("proposal preview hash mismatch")

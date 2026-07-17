@@ -33,9 +33,11 @@ def test_smoke_calls_both_pinned_providers(monkeypatch: Any) -> None:
     monkeypatch.setattr(
         smoke,
         "make_openai_embedder",
-        lambda **_: lambda _text: (
-            [0.1, 0.2, 0.3],
-            _usage("text-embedding-3-small", output_tokens=0),
+        lambda **_: (
+            lambda _text: (
+                [0.1, 0.2, 0.3],
+                _usage("text-embedding-3-small", output_tokens=0),
+            )
         ),
     )
 

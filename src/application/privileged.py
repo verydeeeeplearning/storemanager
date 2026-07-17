@@ -3,6 +3,7 @@
 R3/R4(외부 비가역 효과: 정부 제출·카카오 발송 등)는 dry-run·approval·audit·idempotency·
 compensation을 모두 갖추지 않으면 실행 거부한다(fail-closed). R0~R2는 비특권이라 통과.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

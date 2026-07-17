@@ -293,10 +293,7 @@ class InMemoryModelBudgetLedger:
             record = self._records.get(key)
             if record is None:
                 raise ValueError("model budget reservation missing")
-            if (
-                record.identity != request.identity
-                or usage["model_name"] != record.model_name
-            ):
+            if record.identity != request.identity or usage["model_name"] != record.model_name:
                 raise ValueError("model budget identity mismatch")
             if record.usage is None:
                 record.reported_usage = ModelUsage(**usage)

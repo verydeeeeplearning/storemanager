@@ -68,7 +68,9 @@ def make_resilient_provider(
                 last_exc = exc
                 _log.warning(
                     "provider transient 실패 (attempt %d/%d): %s",
-                    attempt + 1, max_retries + 1, exc,
+                    attempt + 1,
+                    max_retries + 1,
+                    exc,
                 )
                 if attempt < max_retries:
                     sleep(delay)

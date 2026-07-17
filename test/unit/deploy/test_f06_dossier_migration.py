@@ -4,9 +4,7 @@ from pathlib import Path
 
 from scripts.migrate_storeos import migration_files
 
-_MIGRATION = Path(
-    "src/infrastructure/persistence/migrations/0060_f06_dossier_cases.sql"
-)
+_MIGRATION = Path("src/infrastructure/persistence/migrations/0060_f06_dossier_cases.sql")
 
 
 def test_f06_dossier_migration_is_discovered_in_ordered_bundle() -> None:

@@ -177,15 +177,11 @@ def test_bootstrap_requires_policy_bound_sensor_tool(pg_admin, seed_tenants) -> 
             required_capabilities=("mon03",),
         )
 
-    assert pg_admin.execute("SELECT count(*) AS count FROM model_versions").fetchone()[
-        "count"
-    ] == 0
+    assert pg_admin.execute("SELECT count(*) AS count FROM model_versions").fetchone()["count"] == 0
 
 
 def test_fresh_database_stops_for_explicit_business_bootstrap(pg_admin) -> None:
-    route = RuntimeBaselineRoute(
-        "11111111-1111-1111-1111-111111111111", "mon03", "mon03-v1"
-    )
+    route = RuntimeBaselineRoute("11111111-1111-1111-1111-111111111111", "mon03", "mon03-v1")
     with pytest.raises(RuntimeBaselineBootstrapError, match="no business tenants"):
         provision_runtime_baselines(
             pg_admin,
@@ -251,9 +247,7 @@ def test_reviewed_mcp_policy_requires_and_accepts_exact_manifest_version(
             required_capabilities=("mon03",),
             mcp_manifest=manifest,
         )
-    assert pg_admin.execute("SELECT count(*) AS count FROM model_versions").fetchone()[
-        "count"
-    ] == 0
+    assert pg_admin.execute("SELECT count(*) AS count FROM model_versions").fetchone()["count"] == 0
 
     assert (
         provision_runtime_baselines(

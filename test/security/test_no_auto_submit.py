@@ -6,6 +6,7 @@
   - 모든 grants_catalog/grant_applications write가 status='draft'|'expired'만 생성.
   - use case 모듈에 submit/confirm 류 callable 부재.
 """
+
 import importlib
 import inspect
 from datetime import date
@@ -35,16 +36,27 @@ def test_drafting_never_produces_submitted_status():
         tenant_id=_TENANT, biz_type="음식점", region="서울", annual_revenue_krw=10_000_000
     )
     candidates = [
-        GrantCandidate(Grant(
-            external_id=f"g{i}", title="지원금", eligible_biz_types=(), eligible_regions=(),
-            max_revenue_krw=None, apply_end="20270101",
-            source_url="https://www.bizinfo.go.kr/x", confidence=0.95,
-        ))
+        GrantCandidate(
+            Grant(
+                external_id=f"g{i}",
+                title="지원금",
+                eligible_biz_types=(),
+                eligible_regions=(),
+                max_revenue_krw=None,
+                apply_end="20270101",
+                source_url="https://www.bizinfo.go.kr/x",
+                confidence=0.95,
+            )
+        )
         for i in range(5)
     ]
     match_and_draft(
-        profile=profile, candidates=candidates, store_id="s1", repo=repo,
-        scope=FakeTenantScope(_TENANT), today=date(2026, 6, 24),
+        profile=profile,
+        candidates=candidates,
+        store_id="s1",
+        repo=repo,
+        scope=FakeTenantScope(_TENANT),
+        today=date(2026, 6, 24),
         render_draft=lambda g, p: {},
     )
     # 적재된 모든 신청서는 draft만 — 자동 제출(submitted) 0건.

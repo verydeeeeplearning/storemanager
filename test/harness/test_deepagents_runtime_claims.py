@@ -37,12 +37,10 @@ def test_deepagents_active_claim_has_runtime_migration_and_e2e_evidence():
     for path in required_paths:
         assert path.is_file(), path
 
-    composition = (_ROOT / "src" / "infrastructure" / "composition.py").read_text(
+    composition = (_ROOT / "src" / "infrastructure" / "composition.py").read_text(encoding="utf-8")
+    graph_driver = (_ROOT / "src" / "infrastructure" / "runtime" / "graph_driver.py").read_text(
         encoding="utf-8"
     )
-    graph_driver = (
-        _ROOT / "src" / "infrastructure" / "runtime" / "graph_driver.py"
-    ).read_text(encoding="utf-8")
     assert "build_mon03_dossier_runtime" in composition
     assert "Mon03DossierDispatcher" in composition
     assert "dossier_dispatcher.enqueue" in graph_driver

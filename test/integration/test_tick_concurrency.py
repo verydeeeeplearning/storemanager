@@ -40,9 +40,7 @@ def test_per_connection_isolated_ticks_are_safe():
         saver = build_graph_checkpointer(_ADMIN_DSN, run_setup=False)
         try:
             barrier.wait()
-            out = GraphRunDriver(build_ooda_graph(checkpointer=saver)).drive(
-                run_id, tenant_id="t"
-            )
+            out = GraphRunDriver(build_ooda_graph(checkpointer=saver)).drive(run_id, tenant_id="t")
             results.append(out.done)
         finally:
             saver.conn.close()

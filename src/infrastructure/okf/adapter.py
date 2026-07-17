@@ -32,9 +32,7 @@ _SOURCE_TYPES = {
     "driver_normalized",
     "agent_proposal",
 }
-_INJECTION_POLICIES: frozenset[str] = frozenset(
-    {"allow", "sanitize", "quarantine", "block"}
-)
+_INJECTION_POLICIES: frozenset[str] = frozenset({"allow", "sanitize", "quarantine", "block"})
 _SnippetLen = 160
 
 

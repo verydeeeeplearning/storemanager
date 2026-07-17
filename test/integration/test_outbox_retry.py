@@ -2,6 +2,7 @@
 
 PLAN: PLAN_01 Phase 6. GREEN: 로컬 Postgres. DB 미가용 시 skip.
 """
+
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -24,8 +25,9 @@ class _EmptyQueue:
 
 def test_retryable_failure_then_success(seed_tenants, outbox_service, pg_admin):
     scope = GucTenantScope(seed_tenants["tenant_a"])
-    oid = outbox_service.enqueue(idempotency_key="r1", job_type="notify",
-                                 payload_ref="p", scope=scope)
+    oid = outbox_service.enqueue(
+        idempotency_key="r1", job_type="notify", payload_ref="p", scope=scope
+    )
     assert oid is not None
 
     def failing(_: str) -> str:
@@ -42,8 +44,8 @@ def test_retryable_failure_then_success(seed_tenants, outbox_service, pg_admin):
     assert outbox_service.dispatch(scope, ok, include_failed=True) == 1
     assert outbox_service.status_of(oid, scope) == "dispatched"
     row = pg_admin.execute(
-        "SELECT raw_response_ref, normalized_ref FROM driver_calls WHERE outbox_id=%s",
-        (oid,)).fetchone()
+        "SELECT raw_response_ref, normalized_ref FROM driver_calls WHERE outbox_id=%s", (oid,)
+    ).fetchone()
     assert row["raw_response_ref"] == "raw:p" and row["normalized_ref"] == "norm:raw:p"
 
 
@@ -81,15 +83,17 @@ def test_reconciliation_wait_does_not_consume_attempt_or_hot_loop(
     assert calls == 1
 
     pg_admin.execute(
-        "UPDATE outbox SET next_attempt_at=statement_timestamp()-interval '1 second' "
-        "WHERE id=%s",
+        "UPDATE outbox SET next_attempt_at=statement_timestamp()-interval '1 second' WHERE id=%s",
         (oid,),
     )
-    assert outbox_service.dispatch(
-        scope,
-        lambda payload_ref: f"raw:{payload_ref}",
-        include_failed=True,
-    ) == 1
+    assert (
+        outbox_service.dispatch(
+            scope,
+            lambda payload_ref: f"raw:{payload_ref}",
+            include_failed=True,
+        )
+        == 1
+    )
     row = pg_admin.execute(
         "SELECT status,attempts,next_attempt_at FROM outbox WHERE id=%s", (oid,)
     ).fetchone()
@@ -100,8 +104,9 @@ def test_reconciliation_wait_does_not_consume_attempt_or_hot_loop(
 
 def test_permanent_failure_goes_dead_letter(seed_tenants, outbox_service):
     scope = GucTenantScope(seed_tenants["tenant_a"])
-    oid = outbox_service.enqueue(idempotency_key="r2", job_type="notify",
-                                 payload_ref="p", scope=scope)
+    oid = outbox_service.enqueue(
+        idempotency_key="r2", job_type="notify", payload_ref="p", scope=scope
+    )
     assert oid is not None
 
     def permanent(_: str) -> str:

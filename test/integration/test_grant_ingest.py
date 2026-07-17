@@ -6,6 +6,7 @@ GREEN:
   - 소스유형→trust/injection_policy 기본값(T5-F4): crawl 저신뢰 → quarantine 강등.
   - (DB) migration 0005 메타 컬럼 존재 + external_id UNIQUE 중복 거부 — Postgres 미가용 시 skip.
 """
+
 import uuid
 
 import pytest
@@ -21,11 +22,18 @@ _EXTRACTED_AT = "2026-06-19T00:00:00Z"
 
 def _catalog(external_id: str, **kw) -> GrantCatalog:
     base = dict(
-        external_id=external_id, title="소상공인 지원", field="음식점",
-        apply_start="20260601", apply_end="20260701",
-        supervising_inst=None, operating_inst=None, receiving_inst=None,
-        registered_at=None, detail_url=None,
-        source_url="https://www.bizinfo.go.kr/x", tenant_id=None,
+        external_id=external_id,
+        title="소상공인 지원",
+        field="음식점",
+        apply_start="20260601",
+        apply_end="20260701",
+        supervising_inst=None,
+        operating_inst=None,
+        receiving_inst=None,
+        registered_at=None,
+        detail_url=None,
+        source_url="https://www.bizinfo.go.kr/x",
+        tenant_id=None,
     )
     base.update(kw)
     return GrantCatalog(**base)  # type: ignore[arg-type]
@@ -41,7 +49,10 @@ def test_ingest_global_with_metadata():
     repo = InMemoryStateRepository()
     report = ingest_grants(
         catalogs=[_catalog("g1"), _catalog("g2")],
-        source="bizinfo", repo=repo, scope=_scope(), extracted_at=_EXTRACTED_AT,
+        source="bizinfo",
+        repo=repo,
+        scope=_scope(),
+        extracted_at=_EXTRACTED_AT,
     )
     assert report.inserted == 2 and report.skipped == 0
     row = report.rows[0]
@@ -59,12 +70,20 @@ def test_ingest_global_with_metadata():
 def test_ingest_is_idempotent_on_external_id():
     repo = InMemoryStateRepository()
     scope = _scope()
-    first = ingest_grants(catalogs=[_catalog("g1"), _catalog("g2")], source="bizinfo",
-                          repo=repo, scope=scope, extracted_at=_EXTRACTED_AT)
+    first = ingest_grants(
+        catalogs=[_catalog("g1"), _catalog("g2")],
+        source="bizinfo",
+        repo=repo,
+        scope=scope,
+        extracted_at=_EXTRACTED_AT,
+    )
     # 재수집(같은 공고 + 신규 1건) → 기존 2건 스킵, 신규 1건만 적재.
     second = ingest_grants(
         catalogs=[_catalog("g1"), _catalog("g2"), _catalog("g3")],
-        source="bizinfo", repo=repo, scope=scope, extracted_at=_EXTRACTED_AT,
+        source="bizinfo",
+        repo=repo,
+        scope=scope,
+        extracted_at=_EXTRACTED_AT,
     )
     assert first.inserted == 2
     assert second.inserted == 1 and second.skipped == 2
@@ -74,8 +93,13 @@ def test_ingest_is_idempotent_on_external_id():
 
 def test_kstartup_secondary_trust_and_confidence():
     repo = InMemoryStateRepository()
-    report = ingest_grants(catalogs=[_catalog("k1")], source="kstartup",
-                           repo=repo, scope=_scope(), extracted_at=_EXTRACTED_AT)
+    report = ingest_grants(
+        catalogs=[_catalog("k1")],
+        source="kstartup",
+        repo=repo,
+        scope=_scope(),
+        extracted_at=_EXTRACTED_AT,
+    )
     row = report.rows[0]
     assert row["source_type"] == "driver_normalized"
     assert row["trust_level"] == "curated"
@@ -84,9 +108,14 @@ def test_kstartup_secondary_trust_and_confidence():
 
 def test_crawl_low_confidence_quarantines():
     repo = InMemoryStateRepository()
-    report = ingest_grants(catalogs=[_catalog("c1")], source="local_crawl",
-                           repo=repo, scope=_scope(), extracted_at=_EXTRACTED_AT,
-                           low_confidence=True)
+    report = ingest_grants(
+        catalogs=[_catalog("c1")],
+        source="local_crawl",
+        repo=repo,
+        scope=_scope(),
+        extracted_at=_EXTRACTED_AT,
+        low_confidence=True,
+    )
     row = report.rows[0]
     # 저신뢰 crawl: sanitize → quarantine 강등 + confidence 강등.
     assert row["injection_policy"] == "quarantine"
@@ -108,7 +137,6 @@ def test_grants_catalog_ddl_and_unique(pg_admin):
     # 같은 external_id 재적재 → UNIQUE 위반(idempotent 보장의 DB 백스톱).
     with pytest.raises(psycopg.errors.UniqueViolation):
         pg_admin.execute(
-            "INSERT INTO grants_catalog(id, tenant_id, external_id) "
-            "VALUES (%s, NULL, 'pblanc-1')",
+            "INSERT INTO grants_catalog(id, tenant_id, external_id) VALUES (%s, NULL, 'pblanc-1')",
             (gid2,),
         )

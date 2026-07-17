@@ -4,6 +4,7 @@ PLAN: PLAN_02 Phase 4
 GREEN: LawRefDriver가 법제처 조문(OC=credential_ref)을 LawText로 정규화해 OKF RuleReference로
 적재한다. 계산/모델 경로 미사용(근거 전용). httpx.MockTransport로 검증.
 """
+
 import httpx
 import pytest
 from src.domain.errors import DriverError
@@ -19,14 +20,17 @@ _POLICY = make_policy(provider_allowlist=("www.law.go.kr",))
 
 
 def _handler(_request: httpx.Request) -> httpx.Response:
-    return httpx.Response(200, json={
-        "법령ID": "011357",
-        "조문번호": "제54조",
-        "조문제목": "휴게시간",
-        "조문내용": "사용자는 근로시간이 4시간인 경우 30분 이상의 휴게시간을 주어야 한다",
-        "공포일자": "20210413",
-        "법령명_한글": "근로기준법",
-    })
+    return httpx.Response(
+        200,
+        json={
+            "법령ID": "011357",
+            "조문번호": "제54조",
+            "조문제목": "휴게시간",
+            "조문내용": "사용자는 근로시간이 4시간인 경우 30분 이상의 휴게시간을 주어야 한다",
+            "공포일자": "20210413",
+            "법령명_한글": "근로기준법",
+        },
+    )
 
 
 def _driver(stored: list) -> LawRefDriver:
@@ -34,7 +38,7 @@ def _driver(stored: list) -> LawRefDriver:
     base = BaseDriver(transport=HttpxTransport(client=client), sleeper=lambda _s: None)
     return LawRefDriver(
         base=base,
-        okf_writer=lambda concept: (stored.append(concept) or f"okf:law:{concept['law_id']}"),
+        okf_writer=lambda concept: stored.append(concept) or f"okf:law:{concept['law_id']}",
     )
 
 

@@ -5,6 +5,7 @@
 동일 콘텐츠 재업로드는 덮어쓰지 않고 idempotent하게 기존 객체를 반환한다. Storage는 포트
 seam(StoragePort) — 실제 Supabase Storage 어댑터는 composition root에서 주입(후속).
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -107,11 +108,20 @@ class UploadDriver:
         return self._stored(key, tenant_id, sha, data, content_type, captured_at)
 
     def _stored(
-        self, key: str, tenant_id: str, sha: str, data: bytes,
-        content_type: str, captured_at: str,
+        self,
+        key: str,
+        tenant_id: str,
+        sha: str,
+        data: bytes,
+        content_type: str,
+        captured_at: str,
     ) -> StoredFile:
         return StoredFile(
-            key=key, tenant_id=tenant_id, sha256=sha, size=len(data),
-            content_type=content_type, captured_at=captured_at,
+            key=key,
+            tenant_id=tenant_id,
+            sha256=sha,
+            size=len(data),
+            content_type=content_type,
+            captured_at=captured_at,
             signed_url=self.storage.signed_url(key),
         )

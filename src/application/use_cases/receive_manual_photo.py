@@ -4,6 +4,7 @@
 prefix)를 가진다. 이 use case는 그것을 manual_checks에 **insert만** 한다(append-only, 진단
 §D-3). RLS는 scope GUC가 강제 — 타 테넌트 tenant_id는 WITH CHECK로 거부된다. 포트에만 의존.
 """
+
 from __future__ import annotations
 
 from uuid import uuid4

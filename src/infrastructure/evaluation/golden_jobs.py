@@ -397,9 +397,7 @@ class PostgresGoldenEvalWorker:
                 deadline = min(deadline, deadline_at)
             if deadline.utcoffset() is None or self._clock().astimezone(UTC) >= deadline:
                 raise TimeoutError("golden eval deadline exceeded")
-            self._jobs.heartbeat(
-                tenant_id=tenant_id, job_id=job_id, worker_id=worker_id
-            )
+            self._jobs.heartbeat(tenant_id=tenant_id, job_id=job_id, worker_id=worker_id)
             return self._execute_case(
                 GoldenCaseExecution(
                     job_id=job_id,
@@ -424,9 +422,7 @@ class PostgresGoldenEvalWorker:
                 execute_case=execute,
                 execution_id=job_id,
             )
-            self._jobs.heartbeat(
-                tenant_id=tenant_id, job_id=job_id, worker_id=worker_id
-            )
+            self._jobs.heartbeat(tenant_id=tenant_id, job_id=job_id, worker_id=worker_id)
             self._jobs.complete(
                 tenant_id=tenant_id,
                 job_id=job_id,

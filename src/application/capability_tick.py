@@ -78,6 +78,7 @@ _DATA_CLASS_RANK = {"public": 0, "internal": 1, "confidential": 2, "restricted":
 # 민감 등급 — provider egress 전 redact/block 대상(gateway._decide). transfer 미허용 기본.
 _SENSITIVE_CLASSES: frozenset[str] = frozenset({"confidential", "restricted"})
 
+
 @dataclass(frozen=True)
 class DecideResult:
     """decide 산출 — 모델 결정 + 게이트 결정 + 종료사유(act 분기 입력)."""
@@ -189,9 +190,7 @@ class CapabilityTickService:
                 termination_reason=TerminationReason.MODEL_BLOCKED,
                 blocked=True,
             )
-        memory_candidates = self._validated_memory_candidates(
-            result, request.context_projection
-        )
+        memory_candidates = self._validated_memory_candidates(result, request.context_projection)
         if memory_candidates is None:
             return DecideResult(
                 model_result=result,
@@ -371,9 +370,7 @@ class CapabilityTickService:
             )
         return ActResult(executed=True, side_effect=side_effect)
 
-    def prepare_model_request(
-        self, ctx: RunContext, observation: Observation
-    ) -> ModelRequest:
+    def prepare_model_request(self, ctx: RunContext, observation: Observation) -> ModelRequest:
         """Build the same admitted request used by decide for an outer-owned async seam."""
 
         return self._model_request(ctx, observation)

@@ -108,9 +108,7 @@ def test_manager_briefing_crosses_real_bff_http_and_pg(
         GucTenantScope(DB_TENANT_A),
         store_id=_STORE,
     )
-    identities = {
-        "bff-owner-token": ProductIdentity(DB_TENANT_A, _OWNER, "owner", _STORE)
-    }
+    identities = {"bff-owner-token": ProductIdentity(DB_TENANT_A, _OWNER, "owner", _STORE)}
     app = create_app(
         readiness_probe=lambda: [],
         tick_runner=lambda: {},

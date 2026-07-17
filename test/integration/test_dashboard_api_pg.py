@@ -300,24 +300,24 @@ def _seed(pg_admin):
             str(uuid4()),
             DB_TENANT_A,
             eval_a,
-                Jsonb(
-                    {
-                        "secret": "candidate",
-                        "executable_digest": _EXECUTABLE_DIGEST,
-                    }
-                ),
-                Jsonb(
-                    {
-                        "secret": "known-good",
-                        "executable_digest": _EXECUTABLE_DIGEST,
-                    }
-                ),
-                Jsonb(
-                    {
-                        "trace_id": "never expose",
-                        "executable_digest": _EXECUTABLE_DIGEST,
-                    }
-                ),
+            Jsonb(
+                {
+                    "secret": "candidate",
+                    "executable_digest": _EXECUTABLE_DIGEST,
+                }
+            ),
+            Jsonb(
+                {
+                    "secret": "known-good",
+                    "executable_digest": _EXECUTABLE_DIGEST,
+                }
+            ),
+            Jsonb(
+                {
+                    "trace_id": "never expose",
+                    "executable_digest": _EXECUTABLE_DIGEST,
+                }
+            ),
             Jsonb({"secret_ref": "cred://never-expose"}),
             evidence_ref,
         ),

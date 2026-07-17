@@ -46,7 +46,5 @@ def test_corpus_ingest_live_core_labor():
     print(f"CORPUS_LIVE_PASS counts={counts}")
     assert all(c > 0 for c in counts.values()), f"적재 0 법령 존재: {counts}"
 
-    hits = adapter.search(
-        "최저임금", None, None, FakeTenantScope(_TENANT), workspace="law_common"
-    )
+    hits = adapter.search("최저임금", None, None, FakeTenantScope(_TENANT), workspace="law_common")
     assert any("최저임금법" in h.title for h in hits), "전역 법령 검색 회수 실패"

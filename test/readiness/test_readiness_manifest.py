@@ -84,8 +84,7 @@ def _module_has_readiness_marker(tree: ast.Module) -> bool:
         if not isinstance(node, ast.Assign):
             continue
         if not any(
-            isinstance(target, ast.Name) and target.id == "pytestmark"
-            for target in node.targets
+            isinstance(target, ast.Name) and target.id == "pytestmark" for target in node.targets
         ):
             continue
         if any(
@@ -155,9 +154,7 @@ def test_collected_readiness_entries_have_real_readiness_tests():
 
 
 def test_readiness_marker_collection_matches_manifest():
-    expected = {
-        entry["test_id"] for entry in _entries() if entry["collected_by_readiness"]
-    }
+    expected = {entry["test_id"] for entry in _entries() if entry["collected_by_readiness"]}
     assert _readiness_node_ids() == expected
 
 

@@ -70,8 +70,7 @@ class PolicyBoundNotifyPort:
         message_type = _message_type(message)
         payload_ref = f"payload:notify:{_stable_hash({'t': target, 'm': message, 'c': channel})}"
         idempotency_key = (
-            f"notify:{self.identity.tenant_id}:{target_id}:{channel}:"
-            f"{_stable_hash(message)}"
+            f"notify:{self.identity.tenant_id}:{target_id}:{channel}:{_stable_hash(message)}"
         )
         requested_tier = self.channel_risk_tiers.get(channel, ActionRiskTier.R3)
         tool_name = (

@@ -9,14 +9,13 @@ from src.infrastructure.api.growth import (
 
 
 def test_f10_router_methods_are_bounded_to_read_preview_and_manual_result() -> None:
-    routes = {route.path: route.methods for route in create_growth_router(
-        identity_resolver=None, service=None
-    ).routes}
+    routes = {
+        route.path: route.methods
+        for route in create_growth_router(identity_resolver=None, service=None).routes
+    }
     assert routes["/v1/growth/campaign-opportunities"] == {"GET"}
     assert routes["/v1/growth/campaign-opportunities/{opportunity_id}/plans"] == {"POST"}
-    assert routes[
-        "/v1/growth/campaigns/{campaign_id}/manual-result-attestations"
-    ] == {"POST"}
+    assert routes["/v1/growth/campaigns/{campaign_id}/manual-result-attestations"] == {"POST"}
     assert routes["/v1/growth/campaigns/{campaign_id}/observations"] == {"GET"}
 
 

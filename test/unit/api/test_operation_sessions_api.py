@@ -15,9 +15,7 @@ def _identity(_token: str) -> ProductIdentity:
 
 def _app() -> FastAPI:
     app = FastAPI()
-    app.include_router(
-        create_operation_session_router(identity_resolver=_identity, service=None)
-    )
+    app.include_router(create_operation_session_router(identity_resolver=_identity, service=None))
     return app
 
 
@@ -35,11 +33,9 @@ def test_operation_session_routes_are_typed_and_fail_closed() -> None:
         "/v1/operations/sessions/{session_id}/notification-previews",
     }
     assert expected <= set(paths)
-    assert paths["/v1/operations/sessions/{session_id}"]["get"]["responses"]["200"][
-        "content"
-    ]["application/json"]["schema"] == {
-        "$ref": "#/components/schemas/OperationSessionFeatureEnvelopeDTO"
-    }
+    assert paths["/v1/operations/sessions/{session_id}"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"] == {"$ref": "#/components/schemas/OperationSessionFeatureEnvelopeDTO"}
 
     client = TestClient(app)
     session_id = "33333333-3333-4333-8333-333333333333"
@@ -64,6 +60,5 @@ def test_operation_session_api_exposes_no_external_execution_route() -> None:
         for word in ("/send", "/dispatch", "/deliver", "/provider", "/outbox")
     )
     assert all(
-        "notification-previews" not in path or "post" in methods
-        for path, methods in paths.items()
+        "notification-previews" not in path or "post" in methods for path, methods in paths.items()
     )

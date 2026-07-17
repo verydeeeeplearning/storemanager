@@ -22,15 +22,17 @@ class _Approvals:
         self.decisions: list[tuple[str, str, str]] = []
 
     def list_pending(self, identity):
-        return [{
-            "id": "proposal:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-            "kind": "proposal",
-            "source": "product_proposal",
-            "target_kind": "schedule",
-            "action_risk_tier": "R2",
-            "action_preview": "다음 주 근무표 확정",
-            "preview_hash": "a" * 64,
-        }]
+        return [
+            {
+                "id": "proposal:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "kind": "proposal",
+                "source": "product_proposal",
+                "target_kind": "schedule",
+                "action_risk_tier": "R2",
+                "action_preview": "다음 주 근무표 확정",
+                "preview_hash": "a" * 64,
+            }
+        ]
 
     def list_stores(self, identity):
         return [
@@ -212,9 +214,7 @@ def test_runtime_approval_decision_is_forwarded_after_service_policy_checks():
         create_app(
             readiness_probe=lambda: [],
             tick_runner=lambda: {},
-            product_identity_resolver=lambda token: ProductIdentity(
-                "tenant", "actor", "owner"
-            ),
+            product_identity_resolver=lambda token: ProductIdentity("tenant", "actor", "owner"),
             product_action_stager=_stager,
             product_approval_service=approvals,
         )

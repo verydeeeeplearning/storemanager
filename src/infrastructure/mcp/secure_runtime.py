@@ -117,8 +117,10 @@ def _transport_error_code(exc: BaseException) -> str | None:
                 return "mcp_timeout"
             response = getattr(current, "response", None)
             status_code = getattr(response, "status_code", None)
-            if name in connection_names or status_code == 429 or (
-                type(status_code) is int and status_code >= 500
+            if (
+                name in connection_names
+                or status_code == 429
+                or (type(status_code) is int and status_code >= 500)
             ):
                 return "mcp_connection_unavailable"
         members = getattr(current, "exceptions", ())
@@ -496,14 +498,14 @@ class SecureMCPRuntime:
         ):
             raise MCPExecutionError("mcp_readiness_contract_invalid")
         server = next((item for item in self.manifest.servers if item.name == server_name), None)
-        pin = next(
-            (
-                item
-                for item in server.tools
-                if item.exposed_name == tool_name
-            ),
-            None,
-        ) if server is not None else None
+        pin = (
+            next(
+                (item for item in server.tools if item.exposed_name == tool_name),
+                None,
+            )
+            if server is not None
+            else None
+        )
         if (
             server is None
             or pin is None
@@ -529,9 +531,7 @@ class SecureMCPRuntime:
                 "X-StoreOS-Tenant-ID": tenant_id,
                 "X-StoreOS-Run-ID": probe_id,
                 "X-StoreOS-Tool-Call-ID": probe_id,
-                "X-StoreOS-Idempotency-Key": (
-                    f"{probe_id}:{server.name}:{pin.exposed_name}"
-                ),
+                "X-StoreOS-Idempotency-Key": (f"{probe_id}:{server.name}:{pin.exposed_name}"),
                 "X-StoreOS-Tool-Registry-Version": self.manifest.version,
             }
         )

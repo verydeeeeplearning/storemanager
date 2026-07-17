@@ -169,9 +169,7 @@ class PostgresGoldenShadowCaseExecutor:
                 decision.model_result.output_ref if decision.model_result is not None else None
             )
             if decision.model_result is not None:
-                cost_ref = self._tracer.model_cost_ref(
-                    ctx, decision.model_result.request_id
-                )
+                cost_ref = self._tracer.model_cost_ref(ctx, decision.model_result.request_id)
                 if cost_ref is None:
                     raise RuntimeError("shadow model call has no durable cost reservation")
                 self._tracer.record(
@@ -282,9 +280,7 @@ class PostgresGoldenShadowCaseExecutor:
         if created.execution_mode != "shadow" or not created.lease_owner:
             raise RuntimeError("golden shadow run was not created with a durable claim")
         config = {
-            "configurable": {
-                "thread_id": f"{request.tenant_id}:{created.run_id}"
-            },
+            "configurable": {"thread_id": f"{request.tenant_id}:{created.run_id}"},
             "recursion_limit": 8,
         }
         context: GoldenShadowClaim = {

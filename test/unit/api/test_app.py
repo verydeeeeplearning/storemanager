@@ -53,10 +53,7 @@ def test_readyz_authenticates_before_running_dependency_probes():
     assert client.get("/readyz").status_code == 401
     assert calls == 0
     assert (
-        client.get(
-            "/readyz", headers={"Authorization": "Bearer ready-secret"}
-        ).status_code
-        == 200
+        client.get("/readyz", headers={"Authorization": "Bearer ready-secret"}).status_code == 200
     )
     assert calls == 1
 
@@ -135,12 +132,8 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
     seen: list[dict[str, object]] = []
     run_service_seen: list[dict[str, object]] = []
     eval_service_seen: list[dict[str, object]] = []
-    monkeypatch.setattr(
-        api_main, "build_secure_mcp_runtime_from_env", lambda: mcp_runtime
-    )
-    monkeypatch.setattr(
-        api_main, "build_remote_sandbox_from_env", lambda: sandbox_runtime
-    )
+    monkeypatch.setattr(api_main, "build_secure_mcp_runtime_from_env", lambda: mcp_runtime)
+    monkeypatch.setattr(api_main, "build_remote_sandbox_from_env", lambda: sandbox_runtime)
     monkeypatch.setattr(
         api_main,
         "build_tick_runtime",
@@ -253,6 +246,7 @@ def test_drain_flushes_and_shuts_down_traces():
 
 def test_drain_is_exception_safe(monkeypatch):
     """trace exporter flush가 실패해도 drain은 종료를 막지 않는다."""
+
     class _BoomExporter:
         def force_flush(self, timeout_millis: int = 5000) -> bool:
             raise RuntimeError("flush down")

@@ -118,8 +118,7 @@ def test_approve_materializes_one_outbox_and_all_steps_atomically(
     assert OutboxService(app_conn_factory).dispatch(scope, lambda _: "forbidden") == 0
     with pytest.raises(CheckViolation, match="step envelope is immutable"):
         pg_admin.execute(
-            "UPDATE approved_action_steps SET payload_ref='tampered' "
-            "WHERE approval_request_id=%s",
+            "UPDATE approved_action_steps SET payload_ref='tampered' WHERE approval_request_id=%s",
             (approval_id,),
         )
     assert run_id
@@ -233,12 +232,8 @@ def test_bound_worker_uses_exact_handlers_and_persists_each_receipt(
         PostgresAggregateSagaService(app_conn_factory),
         AggregateSagaToolRegistry(
             (
-                AggregateSagaToolSpec(
-                    "notify_send", "sha256:notify-v1", "R3", _handler
-                ),
-                AggregateSagaToolSpec(
-                    "schedule_confirm", "sha256:schedule-v1", "R3", _handler
-                ),
+                AggregateSagaToolSpec("notify_send", "sha256:notify-v1", "R3", _handler),
+                AggregateSagaToolSpec("schedule_confirm", "sha256:schedule-v1", "R3", _handler),
             )
         ),
         _AllowCurrentAuthority(),
@@ -265,9 +260,7 @@ def test_bound_worker_uses_exact_handlers_and_persists_each_receipt(
     ]
 
 
-def test_expiry_and_cancel_each_beat_an_unstarted_claim(
-    pg_admin, app_conn_factory, seed_tenants
-):
+def test_expiry_and_cancel_each_beat_an_unstarted_claim(pg_admin, app_conn_factory, seed_tenants):
     deadline = datetime.now(UTC) + timedelta(minutes=5)
     scope, approval_id, run_id = _stage_aggregate(
         pg_admin, app_conn_factory, seed_tenants, deadline=deadline
@@ -286,9 +279,12 @@ def test_expiry_and_cancel_each_beat_an_unstarted_claim(
         authorization_guard=lambda _row: pytest.fail("expired step reached authorization"),
         now=deadline + timedelta(seconds=1),
     )
-    assert pg_admin.execute(
-        "SELECT status FROM outbox WHERE approval_request_id=%s", (approval_id,)
-    ).fetchone()["status"] == "expired_unexecuted"
+    assert (
+        pg_admin.execute(
+            "SELECT status FROM outbox WHERE approval_request_id=%s", (approval_id,)
+        ).fetchone()["status"]
+        == "expired_unexecuted"
+    )
 
     scope, approval_id, run_id = _stage_aggregate(
         pg_admin,
@@ -304,9 +300,7 @@ def test_expiry_and_cancel_each_beat_an_unstarted_claim(
         saga.confirm_dispatch(claim, scope, authorization_guard=lambda _row: None)
 
 
-def test_cross_tenant_cannot_claim_or_cancel_aggregate(
-    pg_admin, app_conn_factory, seed_tenants
-):
+def test_cross_tenant_cannot_claim_or_cancel_aggregate(pg_admin, app_conn_factory, seed_tenants):
     scope, approval_id, run_id = _stage_aggregate(
         pg_admin,
         app_conn_factory,

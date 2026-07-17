@@ -60,11 +60,7 @@ class _ScriptedModelGateway:
         self.request_ids.append(request.request_id)
         protocol = request.raw_payload["messages"][0]["content"]
         tool_context = json.loads(protocol.split("\n", 1)[1])
-        names = {
-            tool["function"]["name"]
-            for tool in tool_context["tools"]
-            if "function" in tool
-        }
+        names = {tool["function"]["name"] for tool in tool_context["tools"] if "function" in tool}
         if "task" in names:
             self.coordinator_calls += 1
             if self.coordinator_calls == 1:
@@ -153,9 +149,9 @@ def _context():
             {
                 "name": "okf_search",
                 "args_schema_ref": "schema:okf_search",
-                "input_schema_hash": StaticToolRegistry().resolve(
-                    "okf_search", "mon03"
-                ).input_schema_hash,
+                "input_schema_hash": StaticToolRegistry()
+                .resolve("okf_search", "mon03")
+                .input_schema_hash,
                 "arguments_schema": {
                     "type": "object",
                     "properties": {"query": {"type": "string"}},
@@ -240,9 +236,7 @@ def test_builder_uses_state_backend_and_no_child_authority(monkeypatch):
         captured.update(kwargs)
         return _Graph()
 
-    monkeypatch.setattr(
-        "src.infrastructure.agents.mon03_deep_agent.create_deep_agent", factory
-    )
+    monkeypatch.setattr("src.infrastructure.agents.mon03_deep_agent.create_deep_agent", factory)
     runtime = build_mon03_deep_agent_runtime(
         job_store=_JobStore(),
         context_resolver=lambda *_: run,
@@ -462,9 +456,7 @@ def test_reclaimed_attempt_uses_fresh_model_reservation_namespace():
         )
         built = runtime.build_agent(
             job_id="11111111-1111-1111-1111-111111111111",
-            execution_id=(
-                f"11111111-1111-1111-1111-111111111111:attempt-{attempt}"
-            ),
+            execution_id=(f"11111111-1111-1111-1111-111111111111:attempt-{attempt}"),
             parent_step_id="step:reclaim",
             run=run,
             request=request,

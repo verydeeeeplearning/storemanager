@@ -157,9 +157,7 @@ def test_product_proposal_replay_is_visible_with_preview_and_creates_no_runtime_
     assert _counts(pg_admin) == {"graph_runs": 0, "approval_requests": 0, "outbox": 0}
 
 
-def test_proposal_decision_is_cas_only_and_never_executes(
-    seed_tenants, app_conn_factory, pg_admin
-):
+def test_proposal_decision_is_cas_only_and_never_executes(seed_tenants, app_conn_factory, pg_admin):
     tenant_id = seed_tenants["tenant_a"]
     service = PostgresProductApprovalService(app_conn_factory)
     staged = _stage(service, tenant_id, "proposal:approve")
@@ -182,14 +180,10 @@ def test_proposal_decision_is_cas_only_and_never_executes(
     assert service.list_pending(_identity(tenant_id, _APPROVER)) == []
     assert _counts(pg_admin) == {"graph_runs": 0, "approval_requests": 0, "outbox": 0}
     with pytest.raises(ApprovalStateConflict):
-        service.decide(
-            _identity(tenant_id, _APPROVER), item["id"], "approve", item["preview_hash"]
-        )
+        service.decide(_identity(tenant_id, _APPROVER), item["id"], "approve", item["preview_hash"])
 
 
-def test_low_risk_product_record_is_accepted_and_not_in_inbox(
-    seed_tenants, app_conn_factory
-):
+def test_low_risk_product_record_is_accepted_and_not_in_inbox(seed_tenants, app_conn_factory):
     tenant_id = seed_tenants["tenant_a"]
     service = PostgresProductApprovalService(app_conn_factory)
     result = service.stage(
@@ -212,9 +206,10 @@ def test_store_manager_can_review_non_effectful_proposal_for_own_store(
     item = service.list_pending(_manager_identity())[0]
     assert item["store_id"] == DB_STORE_A
     assert item["store_name"] == "A1"
-    assert service.decide(
-        _manager_identity(), item["id"], "approve", item["preview_hash"]
-    ) == "proposal"
+    assert (
+        service.decide(_manager_identity(), item["id"], "approve", item["preview_hash"])
+        == "proposal"
+    )
 
 
 def test_multi_store_owner_can_select_active_store_and_preview_freezes_it(
@@ -262,12 +257,11 @@ def test_proposal_rejects_reused_key_and_hash_drift_but_allows_solo_owner_review
             ProductAction("campaigns", "캠페인 승인", "proposal:guard"),
         )
     with pytest.raises(ApprovalStateConflict):
-        service.decide(
-            _identity(tenant_id, _APPROVER), item["id"], "approve", "0" * 64
-        )
-    assert service.decide(
-        _identity(tenant_id, _PROPOSER), item["id"], "reject", item["preview_hash"]
-    ) == "proposal"
+        service.decide(_identity(tenant_id, _APPROVER), item["id"], "approve", "0" * 64)
+    assert (
+        service.decide(_identity(tenant_id, _PROPOSER), item["id"], "reject", item["preview_hash"])
+        == "proposal"
+    )
 
 
 def test_proposal_replay_rejects_physical_store_different_from_frozen_preview(
@@ -280,9 +274,7 @@ def test_proposal_replay_rejects_physical_store_different_from_frozen_preview(
         "risk_tier": "R3",
         "external_effect": False,
     }
-    canonical = json.dumps(
-        preview, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    )
+    canonical = json.dumps(preview, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     pg_admin.execute(
         "INSERT INTO pending_writes(id,tenant_id,store_id,kind,target,diff,proposer,"
         "rationale,status,actor_id,risk_tier,idempotency_key,preview_hash) VALUES "
@@ -315,9 +307,7 @@ def test_proposal_preview_and_terminal_decision_are_database_immutable(
         pg_admin.execute(
             "UPDATE pending_writes SET diff='{}'::jsonb WHERE id=%s", (staged.record["id"],)
         )
-    service.decide(
-        _identity(tenant_id, _APPROVER), item["id"], "reject", item["preview_hash"]
-    )
+    service.decide(_identity(tenant_id, _APPROVER), item["id"], "reject", item["preview_hash"])
     with pytest.raises(IntegrityError):
         pg_admin.execute(
             "UPDATE pending_writes SET decided_by=%s WHERE id=%s",
@@ -350,9 +340,7 @@ def test_proposal_preview_and_terminal_decision_are_database_immutable(
         )
 
 
-def test_proposal_inbox_and_decision_are_cross_tenant_isolated(
-    seed_tenants, app_conn_factory
-):
+def test_proposal_inbox_and_decision_are_cross_tenant_isolated(seed_tenants, app_conn_factory):
     service = PostgresProductApprovalService(app_conn_factory)
     _stage(service, seed_tenants["tenant_a"], "proposal:tenant")
     item = service.list_pending(_identity(seed_tenants["tenant_a"], _APPROVER))[0]
@@ -367,9 +355,7 @@ def test_proposal_inbox_and_decision_are_cross_tenant_isolated(
         )
 
 
-def test_owner_inbox_and_decision_are_cross_store_isolated(
-    seed_tenants, app_conn_factory
-):
+def test_owner_inbox_and_decision_are_cross_store_isolated(seed_tenants, app_conn_factory):
     tenant_id = seed_tenants["tenant_a"]
     service = PostgresProductApprovalService(app_conn_factory)
     _stage(service, tenant_id, "proposal:store-a")
@@ -395,14 +381,10 @@ def test_owner_inbox_and_decision_are_cross_store_isolated(
     "item_id",
     ["", "proposal", "unknown:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "proposal:not-a-uuid"],
 )
-def test_malformed_inbox_namespace_is_rejected(
-    seed_tenants, app_conn_factory, item_id: str
-):
+def test_malformed_inbox_namespace_is_rejected(seed_tenants, app_conn_factory, item_id: str):
     service = PostgresProductApprovalService(app_conn_factory)
     with pytest.raises(InvalidValue):
-        service.decide(
-            _identity(seed_tenants["tenant_a"], _APPROVER), item_id, "approve", "a" * 64
-        )
+        service.decide(_identity(seed_tenants["tenant_a"], _APPROVER), item_id, "approve", "a" * 64)
 
 
 def test_runtime_approval_inbox_resumes_run_with_one_pinned_outbox(
@@ -423,22 +405,29 @@ def test_runtime_approval_inbox_resumes_run_with_one_pinned_outbox(
             ("e" * 64, approval_id),
         )
     with pytest.raises(IntegrityError):
-        pg_admin.execute(
-            "UPDATE graph_runs SET store_id=%s WHERE run_id=%s", (_STORE_A2, run_id)
-        )
+        pg_admin.execute("UPDATE graph_runs SET store_id=%s WHERE run_id=%s", (_STORE_A2, run_id))
 
-    assert service.decide(
-        _identity(DB_TENANT_A, _APPROVER),
-        item["id"],
-        "approve",
-        item["preview_hash"],
-    ) == "run"
-    assert pg_admin.execute(
-        "SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)
-    ).fetchone()["status"] == "resuming"
-    assert pg_admin.execute(
-        "SELECT status FROM approval_requests WHERE id=%s", (approval_id,)
-    ).fetchone()["status"] == "approved"
+    assert (
+        service.decide(
+            _identity(DB_TENANT_A, _APPROVER),
+            item["id"],
+            "approve",
+            item["preview_hash"],
+        )
+        == "run"
+    )
+    assert (
+        pg_admin.execute("SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)).fetchone()[
+            "status"
+        ]
+        == "resuming"
+    )
+    assert (
+        pg_admin.execute(
+            "SELECT status FROM approval_requests WHERE id=%s", (approval_id,)
+        ).fetchone()["status"]
+        == "approved"
+    )
     outbox = pg_admin.execute(
         "SELECT approval_request_id, status, payload_ref FROM outbox WHERE approval_request_id=%s",
         (approval_id,),
@@ -463,12 +452,18 @@ def test_tenant_wide_runtime_approval_is_visible_only_to_tenant_scope_reviewer(
     item = service.list_pending(_hq_identity())[0]
     assert item["id"] == f"approval:{approval_id}"
     assert service.decide(_hq_identity(), item["id"], "reject", item["preview_hash"]) == "run"
-    assert pg_admin.execute(
-        "SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)
-    ).fetchone()["status"] == "approval_rejected"
-    assert pg_admin.execute(
-        "SELECT count(*) FROM outbox WHERE approval_request_id=%s", (approval_id,)
-    ).fetchone()["count"] == 0
+    assert (
+        pg_admin.execute("SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)).fetchone()[
+            "status"
+        ]
+        == "approval_rejected"
+    )
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) FROM outbox WHERE approval_request_id=%s", (approval_id,)
+        ).fetchone()["count"]
+        == 0
+    )
 
 
 def test_store_manager_cannot_elevate_to_tenant_runtime_approver(
@@ -483,15 +478,19 @@ def test_store_manager_cannot_elevate_to_tenant_runtime_approver(
 
     assert service.list_pending(_manager_identity()) == []
     with pytest.raises(PermissionDenied):
-        service.decide(
-            _manager_identity(), f"approval:{approval_id}", "approve", "a" * 64
-        )
-    assert pg_admin.execute(
-        "SELECT status FROM approval_requests WHERE id=%s", (approval_id,)
-    ).fetchone()["status"] == "pending"
-    assert pg_admin.execute(
-        "SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)
-    ).fetchone()["status"] == "waiting_approval"
+        service.decide(_manager_identity(), f"approval:{approval_id}", "approve", "a" * 64)
+    assert (
+        pg_admin.execute(
+            "SELECT status FROM approval_requests WHERE id=%s", (approval_id,)
+        ).fetchone()["status"]
+        == "pending"
+    )
+    assert (
+        pg_admin.execute("SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)).fetchone()[
+            "status"
+        ]
+        == "waiting_approval"
+    )
 
 
 def test_legacy_runtime_approval_without_frozen_envelope_is_hidden_and_unapprovable(

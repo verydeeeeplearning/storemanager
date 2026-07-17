@@ -66,9 +66,7 @@ def _result(request_id: str) -> ModelResult:
         request_id=request_id,
         decision=ModelDecision.EXECUTE,
         output_ref='{"raw":"provider text must not persist"}',
-        structured_output=AgentDecision(
-            "NO_ACTION", None, {}, ("fact:1",), "bounded decision"
-        ),
+        structured_output=AgentDecision("NO_ACTION", None, {}, ("fact:1",), "bounded decision"),
         usage=make_model_usage(model_name="claude"),
     )
 
@@ -96,9 +94,9 @@ def test_pg_result_replays_across_store_instances_without_persisting_bearer_toke
         _result(request.request_id),
     )
 
-    replayed = PostgresInnerModelReplayStore(app_conn_factory).claim(
-        request, policy, _BINDING
-    ).result
+    replayed = (
+        PostgresInnerModelReplayStore(app_conn_factory).claim(request, policy, _BINDING).result
+    )
 
     assert replayed == saved
     with pytest.raises(ModelReplayConflict):
@@ -109,13 +107,11 @@ def test_pg_result_replays_across_store_instances_without_persisting_bearer_toke
         (request.identity.tenant_id, request.identity.run_id, request.request_id),
     ).fetchone()
     assert row is not None
-    assert row["owner_token_digest"] == hashlib.sha256(
-        claim.owner_token.encode("ascii")
-    ).hexdigest()
-    assert claim.owner_token not in json.dumps(dict(row), sort_keys=True)
-    assert "provider text must not persist" not in json.dumps(
-        row["result_payload"], sort_keys=True
+    assert (
+        row["owner_token_digest"] == hashlib.sha256(claim.owner_token.encode("ascii")).hexdigest()
     )
+    assert claim.owner_token not in json.dumps(dict(row), sort_keys=True)
+    assert "provider text must not persist" not in json.dumps(row["result_payload"], sort_keys=True)
     assert len(row["result_digest"]) == 64
 
 
@@ -175,8 +171,7 @@ def test_outer_gateway_replays_completed_result_under_a_new_live_run_claim(
     "statement,params",
     [
         (
-            "SELECT owner_token_digest FROM inner_model_results "
-            "WHERE tenant_id=%s AND run_id=%s",
+            "SELECT owner_token_digest FROM inner_model_results WHERE tenant_id=%s AND run_id=%s",
             lambda request: (request.identity.tenant_id, request.identity.run_id),
         ),
         (
@@ -191,8 +186,7 @@ def test_outer_gateway_replays_completed_result_under_a_new_live_run_claim(
             ),
         ),
         (
-            "UPDATE inner_model_results SET owner_token_digest=%s "
-            "WHERE tenant_id=%s AND run_id=%s",
+            "UPDATE inner_model_results SET owner_token_digest=%s WHERE tenant_id=%s AND run_id=%s",
             lambda request: (
                 "e" * 64,
                 request.identity.tenant_id,
@@ -230,8 +224,7 @@ def test_security_definer_claim_rejects_cross_tenant_worker_scope(
     with app_conn_factory() as conn, pytest.raises(InsufficientPrivilege):
         _worker_scope(DB_TENANT_B).apply(conn)
         conn.execute(
-            "SELECT * FROM app.claim_inner_model_result("
-            "%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            "SELECT * FROM app.claim_inner_model_result(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (
                 request.identity.tenant_id,
                 request.identity.run_id,

@@ -3,6 +3,7 @@
 GREEN: 소스별 trust/injection_policy/confidence/TTL 기본값, 저신뢰 강등(quarantine),
 TTL 초과 stale 판정, degraded-mode draft 차단(SPEC §9.4).
 """
+
 from datetime import date
 
 from src.domain.value_objects.grant_source import (
@@ -17,7 +18,10 @@ from src.domain.value_objects.grant_source import (
 def test_source_registry_defaults():
     biz = GRANT_SOURCES["bizinfo"]
     assert (biz.role, biz.cadence, biz.source_type, biz.trust_level) == (
-        "primary", "daily", "official_api", "official",
+        "primary",
+        "daily",
+        "official_api",
+        "official",
     )
     assert GRANT_SOURCES["local_crawl"].cadence == "monthly"
     assert GRANT_SOURCES["local_crawl"].injection_policy == "sanitize"
@@ -36,7 +40,7 @@ def test_is_stale_ttl():
     today = date(2026, 6, 19)
     assert is_stale(date(2026, 6, 19), today=today, ttl_days=2) is False
     assert is_stale(date(2026, 6, 17), today=today, ttl_days=2) is False  # 정확히 TTL
-    assert is_stale(date(2026, 6, 16), today=today, ttl_days=2) is True   # TTL 초과
+    assert is_stale(date(2026, 6, 16), today=today, ttl_days=2) is True  # TTL 초과
 
 
 def test_can_generate_draft_degraded_mode():

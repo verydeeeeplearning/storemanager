@@ -135,10 +135,9 @@ class Mon03DossierDispatcher:
         ):
             raise InvalidValue("MON-03 dossier enqueue requires the exact live parent claim")
         observed_refs = {fact.fact_ref for fact in observation.facts}
-        if (
-            observation.summary_ref != projection.summary_ref
-            or not set(projection.selected_refs).issubset(observed_refs)
-        ):
+        if observation.summary_ref != projection.summary_ref or not set(
+            projection.selected_refs
+        ).issubset(observed_refs):
             raise InvalidValue("MON-03 dossier projection is not bound to the observation")
         privacy = request.privacy_decision
         if privacy is None:

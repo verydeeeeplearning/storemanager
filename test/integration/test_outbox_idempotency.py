@@ -2,6 +2,7 @@
 
 PLAN: PLAN_01 Phase 6 · 진단 S2. GREEN: 로컬 Postgres. DB 미가용 시 skip.
 """
+
 import pytest
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -75,9 +76,7 @@ def test_outbox_dispatcher_accepts_keyword_only_idempotency_key(seed_tenants, ou
     assert seen == [("p", "provider-keyword")]
 
 
-def test_stale_worker_cannot_finalize_after_lease_reclaimed(
-    seed_tenants, outbox_service, pg_admin
-):
+def test_stale_worker_cannot_finalize_after_lease_reclaimed(seed_tenants, outbox_service, pg_admin):
     scope = GucTenantScope(seed_tenants["tenant_a"])
     oid = outbox_service.enqueue(
         idempotency_key="lease-race", job_type="notify", payload_ref="p", scope=scope

@@ -3,6 +3,7 @@
 감사 domain-4: ValueError만 상속하면 `except DomainError` rollup에서 누락된다.
 이중상속으로 DomainError 진입 + 기존 `except ValueError`/pytest.raises 하위호환 유지.
 """
+
 import pytest
 from src.domain.errors import DomainError
 from src.domain.services.async_handoff import VersionUnavailable, freeze_replay_versions

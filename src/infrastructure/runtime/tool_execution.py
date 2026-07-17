@@ -76,9 +76,7 @@ def _hash(value: Any) -> str:
     return hashlib.sha256(_canonical(value)).hexdigest()
 
 
-def _exact(
-    value: Mapping[str, Any], required: set[str], optional: set[str] | None = None
-) -> None:
+def _exact(value: Mapping[str, Any], required: set[str], optional: set[str] | None = None) -> None:
     keys = set(value)
     allowed = required | (optional or set())
     if not required.issubset(keys) or not keys.issubset(allowed):
@@ -198,9 +196,7 @@ class _QueueNotifyPort:
             else "attendance"
         )
         key = f"{self.call.idempotency_key}:{target_id}:{channel}"
-        existing = self.repo.query(
-            "notification_deliveries", {"idempotency_key": key}, self.scope
-        )
+        existing = self.repo.query("notification_deliveries", {"idempotency_key": key}, self.scope)
         if existing:
             return DeliveryResult(
                 status="queued", channel=channel, target_id=target_id, detail=str(existing[0]["id"])
@@ -217,9 +213,7 @@ class _QueueNotifyPort:
         try:
             stored = self.repo.insert("notification_deliveries", row, self.scope)
         except Exception:
-            raced = self.repo.query(
-                "notification_deliveries", {"idempotency_key": key}, self.scope
-            )
+            raced = self.repo.query("notification_deliveries", {"idempotency_key": key}, self.scope)
             if not raced:
                 raise
             stored = raced[0]
@@ -402,9 +396,7 @@ class ToolExecutionRegistry:
             ),
         )
 
-    def _check_manual_submission(
-        self, call: ToolCallEnvelope, scope: TenantScope
-    ) -> ToolResult:
+    def _check_manual_submission(self, call: ToolCallEnvelope, scope: TenantScope) -> ToolResult:
         _exact(call.arguments, {"check_id"})
         check_id = _text(call.arguments["check_id"], "check_id", limit=200)
         filters: Row = {"id": check_id}
@@ -439,13 +431,9 @@ class ToolExecutionRegistry:
             ),
         )
 
-    def _review_labor_calculation(
-        self, call: ToolCallEnvelope, scope: TenantScope
-    ) -> ToolResult:
+    def _review_labor_calculation(self, call: ToolCallEnvelope, scope: TenantScope) -> ToolResult:
         _exact(call.arguments, {"calculation_id"})
-        calculation_id = _text(
-            call.arguments["calculation_id"], "calculation_id", limit=200
-        )
+        calculation_id = _text(call.arguments["calculation_id"], "calculation_id", limit=200)
         store_id = _text(call.identity.store_id, "identity.store_id", limit=100)
         row = _first(
             self.repo.query(
@@ -492,9 +480,7 @@ class ToolExecutionRegistry:
                 "grant_external_id": grant_id,
             }
         )
-        existing = self.repo.query(
-            "grant_applications", {"idempotency_key": idempotency}, scope
-        )
+        existing = self.repo.query("grant_applications", {"idempotency_key": idempotency}, scope)
         if existing:
             if existing[0].get("status") != "draft":
                 raise InvalidValue("existing grant application is not a reversible draft")
@@ -533,9 +519,7 @@ class ToolExecutionRegistry:
                 "policy_version": call.policy_version,
             }
         )
-        wrapped = _GrantDraftRepository(
-            self.repo, idempotency, call.tool_call_id, input_hash
-        )
+        wrapped = _GrantDraftRepository(self.repo, idempotency, call.tool_call_id, input_hash)
         try:
             outcome = match_and_draft(
                 profile=profile,
@@ -551,9 +535,7 @@ class ToolExecutionRegistry:
                 },
             )
         except Exception:
-            raced = self.repo.query(
-                "grant_applications", {"idempotency_key": idempotency}, scope
-            )
+            raced = self.repo.query("grant_applications", {"idempotency_key": idempotency}, scope)
             if not raced:
                 raise
             return f"state:grant_applications:{raced[0]['id']}"
@@ -577,9 +559,10 @@ class ToolExecutionRegistry:
             call.arguments,
             {"availabilities", "demands", "profiles", "peak_from_pos", "store_rules_loaded"},
         )
-        if type(call.arguments["peak_from_pos"]) is not bool or type(
-            call.arguments["store_rules_loaded"]
-        ) is not bool:
+        if (
+            type(call.arguments["peak_from_pos"]) is not bool
+            or type(call.arguments["store_rules_loaded"]) is not bool
+        ):
             raise InvalidValue("schedule source flags must be booleans")
         profiles: dict[str, StaffProfile] = {}
         for raw in _items(call.arguments["profiles"], "profiles"):
@@ -587,12 +570,8 @@ class ToolExecutionRegistry:
                 raise InvalidValue("profile must be an object")
             _exact(raw, {"staff_id"})
             staff_id = _text(raw["staff_id"], "staff_id", limit=100)
-            staff_row = _first(
-                self.repo.query("staff", {"staff_id": staff_id}, scope), "staff"
-            )
-            profiles[staff_id] = StaffProfile(
-                staff_id, is_minor=bool(staff_row.get("is_minor"))
-            )
+            staff_row = _first(self.repo.query("staff", {"staff_id": staff_id}, scope), "staff")
+            profiles[staff_id] = StaffProfile(staff_id, is_minor=bool(staff_row.get("is_minor")))
         availabilities = tuple(
             self._availability(raw, profiles)
             for raw in _items(call.arguments["availabilities"], "availabilities")

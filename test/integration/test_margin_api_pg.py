@@ -36,8 +36,7 @@ def margin_client(pg_admin, app_conn_factory):
         (DB_TENANT_A, DB_TENANT_B),
     )
     pg_admin.execute(
-        "INSERT INTO stores(id,tenant_id,name) VALUES "
-        "(%s,%s,'A'),(%s,%s,'B')",
+        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A'),(%s,%s,'B')",
         (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
     )
     memberships = (
@@ -104,16 +103,10 @@ def margin_client(pg_admin, app_conn_factory):
         )
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
-        "manager": ProductIdentity(
-            DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A
-        ),
+        "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
-        "tenant-b": ProductIdentity(
-            DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B
-        ),
-        "forged": ProductIdentity(
-            DB_TENANT_A, _MANAGER_B, "store_manager", DB_STORE_A
-        ),
+        "tenant-b": ProductIdentity(DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B),
+        "forged": ProductIdentity(DB_TENANT_A, _MANAGER_B, "store_manager", DB_STORE_A),
     }
     service = PostgresFinanceService(
         app_conn_factory,

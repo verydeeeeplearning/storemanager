@@ -4,6 +4,7 @@ PLAN: PLAN_02 Phase 1
 GREEN: BaseDriver가 timeout/5xx를 DriverError로 격리(graph 비중단)하고, 재시도(백오프) 후
 stale 캐시로 degrade하며, 정상 응답은 캐시 갱신 + 정규화한다.
 """
+
 import pytest
 from src.domain.errors import DriverError
 from src.infrastructure.drivers.base import (
@@ -40,9 +41,7 @@ def test_driver_timeout_or_5xx_returns_driver_error_without_breaking_graph():
     assert driver.observations[-1].backoffs_ms == (50, 100)  # 지수 백오프
 
     # (b) stale 캐시가 있으면 DriverError 대신 degrade 결과 반환(graph 비중단).
-    cached = BaseDriver(
-        transport=boom, max_retries=1, sleeper=_no_sleep, cache={"k": {"old": 1}}
-    )
+    cached = BaseDriver(transport=boom, max_retries=1, sleeper=_no_sleep, cache={"k": {"old": 1}})
     res = cached.call(
         _REQ, cache_key="k", idempotency_key="i", normalizer=lambda b: b["old"], policy=_POLICY
     )

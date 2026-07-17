@@ -95,9 +95,7 @@ class DelegationPolicyVersion:
 
     def active_at(self, now: datetime) -> bool:
         _aware(now, "now")
-        return self.effective_from <= now and (
-            self.expires_at is None or now < self.expires_at
-        )
+        return self.effective_from <= now and (self.expires_at is None or now < self.expires_at)
 
 
 @dataclass(frozen=True)
@@ -243,9 +241,7 @@ def compile_delegation_policy(
                 if retention_days is None
                 else min(retention_days, policy.retention_days)
             )
-        escalation_chain = _stronger_escalation(
-            escalation_chain, policy.escalation_chain
-        )
+        escalation_chain = _stronger_escalation(escalation_chain, policy.escalation_chain)
 
     allowed.difference_update(forbidden)
     compiled_source = {
@@ -318,9 +314,7 @@ def compile_delegation_policy(
     )
 
 
-def _matches(
-    policy: DelegationPolicyVersion, store_id: str | None, feature_id: str
-) -> bool:
+def _matches(policy: DelegationPolicyVersion, store_id: str | None, feature_id: str) -> bool:
     if policy.scope_kind is DelegationScope.TENANT:
         return True
     if policy.scope_kind is DelegationScope.STORE:
@@ -330,9 +324,7 @@ def _matches(
     return policy.store_id == store_id and policy.feature_id == feature_id
 
 
-def _validate_scope(
-    scope: DelegationScope, store_id: str | None, feature_id: str | None
-) -> None:
+def _validate_scope(scope: DelegationScope, store_id: str | None, feature_id: str | None) -> None:
     expected = {
         DelegationScope.TENANT: (False, False),
         DelegationScope.STORE: (True, False),
@@ -380,9 +372,7 @@ def _merge_min(target: dict[str, int], incoming: Mapping[str, int]) -> None:
         target[key] = min(target.get(key, value), value)
 
 
-def _stronger_escalation(
-    current: tuple[str, ...], candidate: tuple[str, ...]
-) -> tuple[str, ...]:
+def _stronger_escalation(current: tuple[str, ...], candidate: tuple[str, ...]) -> tuple[str, ...]:
     if not candidate:
         return current
     if len(candidate) == len(current) and candidate != current:
@@ -420,9 +410,7 @@ def _aware(value: datetime, label: str) -> None:
 
 
 def _canonical(value: Any) -> bytes:
-    return json.dumps(
-        value, ensure_ascii=False, separators=(",", ":"), sort_keys=True
-    ).encode()
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode()
 
 
 __all__ = [

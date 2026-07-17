@@ -2,6 +2,7 @@
 
 raw item을 업종 대/중/소 + 좌표로 정규화한다. 좌표 누락/파싱 실패는 None(graph 비중단).
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping

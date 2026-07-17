@@ -152,8 +152,7 @@ def test_cost_budget_aggregates_small_calls_by_model_before_rounding():
         for i in range(50)
     }
     envelopes_by_run = {
-        run_id: _envelope(run_id, "tenant-1", "manual_check")
-        for run_id in usage_by_run
+        run_id: _envelope(run_id, "tenant-1", "manual_check") for run_id in usage_by_run
     }
 
     evidence = build_cost_budget_evidence(
@@ -166,9 +165,10 @@ def test_cost_budget_aggregates_small_calls_by_model_before_rounding():
     assert evidence["cost_aggregation"] == "tokens_by_model"
     assert evidence["total_cost_krw"] > 0
     assert evidence["within_budget"] is False
-    assert sum(row["total_cost_krw"] for row in evidence["dimension_rows"]) == evidence[
-        "total_cost_krw"
-    ]
+    assert (
+        sum(row["total_cost_krw"] for row in evidence["dimension_rows"])
+        == evidence["total_cost_krw"]
+    )
     assert evidence["by_model"] == (
         {
             "model": "gpt-4o-mini",

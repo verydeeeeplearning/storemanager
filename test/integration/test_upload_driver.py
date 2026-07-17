@@ -4,6 +4,7 @@ PLAN: PLAN_02 Phase 2 · PLAN_03 EXE-01
 GREEN: UploadDriver가 매직링크 토큰의 tenant로만 prefix, sha256 content-address, 서버
 captured_at, append-only(덮어쓰기 없음·idempotent)로 저장한다. 무효 토큰은 거부. fake Storage.
 """
+
 import hashlib
 from dataclasses import dataclass, field
 
@@ -52,8 +53,11 @@ def test_magiclink_upload_stores_tenant_prefixed_append_only_object():
     driver, storage = _driver()
     data = b"\xff\xd8\xff" + b"jpeg-bytes"  # 실 JPEG 매직바이트(3-way sniff 통과)
     sf = driver.upload(
-        token="tok-a", store_id="s1", filename="photo.JPG",
-        data=data, content_type="image/jpeg",
+        token="tok-a",
+        store_id="s1",
+        filename="photo.JPG",
+        data=data,
+        content_type="image/jpeg",
     )
     assert sf.tenant_id == "tenant-a"
     assert sf.key.startswith("tenant-a/s1/")  # tenant prefix
@@ -65,8 +69,11 @@ def test_magiclink_upload_stores_tenant_prefixed_append_only_object():
 
     # append-only/idempotent: 동일 콘텐츠 재업로드 → 덮어쓰지 않음(같은 key, put 1회).
     sf2 = driver.upload(
-        token="tok-a", store_id="s1", filename="photo.JPG",
-        data=data, content_type="image/jpeg",
+        token="tok-a",
+        store_id="s1",
+        filename="photo.JPG",
+        data=data,
+        content_type="image/jpeg",
     )
     assert sf2.key == sf.key
     assert storage.put_count == 1
@@ -76,8 +83,11 @@ def test_upload_rejects_invalid_magiclink_token():
     driver, _ = _driver()
     with pytest.raises(DriverError):
         driver.upload(
-            token="bad-token", store_id="s1", filename="x.jpg",
-            data=b"y", content_type="image/jpeg",
+            token="bad-token",
+            store_id="s1",
+            filename="x.jpg",
+            data=b"y",
+            content_type="image/jpeg",
         )
 
 
@@ -85,9 +95,11 @@ def test_upload_tenant_isolation_by_token():
     # 토큰이 tenant를 결정 — 다른 토큰은 다른 tenant prefix(메시지로 tenant 변경 불가).
     driver, _ = _driver()
     jpg = b"\xff\xd8\xff" + b"img"  # 실 JPEG 매직바이트
-    a = driver.upload(token="tok-a", store_id="s1", filename="p.jpg", data=jpg,
-                      content_type="image/jpeg")
-    b = driver.upload(token="tok-b", store_id="s1", filename="p.jpg", data=jpg,
-                      content_type="image/jpeg")
+    a = driver.upload(
+        token="tok-a", store_id="s1", filename="p.jpg", data=jpg, content_type="image/jpeg"
+    )
+    b = driver.upload(
+        token="tok-b", store_id="s1", filename="p.jpg", data=jpg, content_type="image/jpeg"
+    )
     assert a.key.startswith("tenant-a/")
     assert b.key.startswith("tenant-b/")

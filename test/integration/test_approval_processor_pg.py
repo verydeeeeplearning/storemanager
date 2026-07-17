@@ -96,9 +96,7 @@ def test_decision_guarded_against_non_waiting_run(_seed, pg_admin, app_conn_fact
     pg_admin.execute("UPDATE graph_runs SET status = 'completed' WHERE run_id = %s", (run_id,))
 
     with pytest.raises(RuntimeError, match="waiting_approval"):
-        PostgresApprovalProcessor(app_conn_factory).approve(
-            approval_id, scope_a, approver=_actor()
-        )
+        PostgresApprovalProcessor(app_conn_factory).approve(approval_id, scope_a, approver=_actor())
 
     assert _run(pg_admin, run_id)["status"] == "completed"
     assert _approval(pg_admin, run_id) == "pending"

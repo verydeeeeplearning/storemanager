@@ -99,14 +99,12 @@ def test_dossier_preparation_is_ref_only_cas_and_has_zero_external_effect(
     dossier_client,
 ):
     client, admin, _ = dossier_client
-    opportunity = client.get(
-        f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()
-    ).json()["data"]
+    opportunity = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
+        "data"
+    ]
     payload = _create_payload(opportunity["source_version"])
 
-    created = client.post(
-        f"/v1/grants/{_OPPORTUNITY}/dossiers", headers=_auth(), json=payload
-    )
+    created = client.post(f"/v1/grants/{_OPPORTUNITY}/dossiers", headers=_auth(), json=payload)
     assert created.status_code == 201
     envelope = created.json()
     case_id = envelope["data"]["case_id"]
@@ -127,15 +125,12 @@ def test_dossier_preparation_is_ref_only_cas_and_has_zero_external_effect(
     assert manager_case["outbox_refs"] == []
     assert manager_case["receipt_refs"] == []
 
-    replay = client.post(
-        f"/v1/grants/{_OPPORTUNITY}/dossiers", headers=_auth(), json=payload
-    )
+    replay = client.post(f"/v1/grants/{_OPPORTUNITY}/dossiers", headers=_auth(), json=payload)
     assert replay.status_code == 201
     assert replay.json()["data"]["case_id"] == case_id
 
     selected = client.post(
-        f"/v1/grants/dossiers/{case_id}/documents/"
-        "document:approved:business-registration/select",
+        f"/v1/grants/dossiers/{case_id}/documents/document:approved:business-registration/select",
         headers=_auth(),
         json={"expected_version": 1},
     )
@@ -160,20 +155,21 @@ def test_dossier_preparation_is_ref_only_cas_and_has_zero_external_effect(
     assert answered.json()["data"]["state"] == "matched_candidate"
     assert answered.json()["data"]["questions"][0]["answered"] is True
 
-    assert client.post(
-        f"/v1/grants/dossiers/{case_id}/manual-submission",
-        headers=_auth(),
-        json={
-            "expected_version": 3,
-            "submitted_at": "2026-07-14T12:00:00+00:00",
-            "portal": "bizinfo",
-            "receipt_or_reference": "manual-only",
-        },
-    ).status_code == 409
-
-    admin.execute(
-        "UPDATE grants_catalog SET title='변경된 공고' WHERE id=%s", (_OPPORTUNITY,)
+    assert (
+        client.post(
+            f"/v1/grants/dossiers/{case_id}/manual-submission",
+            headers=_auth(),
+            json={
+                "expected_version": 3,
+                "submitted_at": "2026-07-14T12:00:00+00:00",
+                "portal": "bizinfo",
+                "receipt_or_reference": "manual-only",
+            },
+        ).status_code
+        == 409
     )
+
+    admin.execute("UPDATE grants_catalog SET title='변경된 공고' WHERE id=%s", (_OPPORTUNITY,))
     detail = client.get(f"/v1/grants/dossiers/{case_id}", headers=_auth())
     assert detail.status_code == 200
     assert detail.json()["data"]["source_changed"] is True
@@ -185,28 +181,37 @@ def test_dossier_preparation_is_ref_only_cas_and_has_zero_external_effect(
     )
     assert cancelled.status_code == 200
     assert cancelled.json()["data"]["state"] == "cancelled"
-    assert admin.execute(
-        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
-        (DB_TENANT_A, f"grant-dossier:{case_id}"),
-    ).fetchone()["lifecycle"] == "cancelled"
-    assert admin.execute(
-        "SELECT count(*) FROM grant_dossier_answers WHERE tenant_id=%s AND case_id=%s",
-        (DB_TENANT_A, case_id),
-    ).fetchone()["count"] == 1
+    assert (
+        admin.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+            (DB_TENANT_A, f"grant-dossier:{case_id}"),
+        ).fetchone()["lifecycle"]
+        == "cancelled"
+    )
+    assert (
+        admin.execute(
+            "SELECT count(*) FROM grant_dossier_answers WHERE tenant_id=%s AND case_id=%s",
+            (DB_TENANT_A, case_id),
+        ).fetchone()["count"]
+        == 1
+    )
 
 
 @pytest.mark.security
 def test_dossier_role_and_rls_scope_fail_closed(dossier_client):
     client, _, app_conn_factory = dossier_client
-    source_version = client.get(
-        f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()
-    ).json()["data"]["source_version"]
+    source_version = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
+        "data"
+    ]["source_version"]
 
-    assert client.post(
-        f"/v1/grants/{_OPPORTUNITY}/dossiers",
-        headers=_auth("staff"),
-        json=_create_payload(source_version),
-    ).status_code == 403
+    assert (
+        client.post(
+            f"/v1/grants/{_OPPORTUNITY}/dossiers",
+            headers=_auth("staff"),
+            json=_create_payload(source_version),
+        ).status_code
+        == 403
+    )
 
     with app_conn_factory() as conn, conn.transaction():
         GucTenantScope(DB_TENANT_B, "other", "owner").apply(conn)

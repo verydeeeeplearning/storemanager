@@ -1,2 +1,1 @@
 """Deployment topology contract helpers."""
-

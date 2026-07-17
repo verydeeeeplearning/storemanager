@@ -58,9 +58,7 @@ def test_late_beyond_grace():
 
 def test_early_leave_requires_reason():
     with pytest.raises(InsufficientInputError):
-        classify(
-            _session(planned=_planned(10, 16), actual_in=_dt(10), actual_out=_dt(14))
-        )
+        classify(_session(planned=_planned(10, 16), actual_in=_dt(10), actual_out=_dt(14)))
 
 
 def test_early_leave_with_reason_classified():
@@ -78,9 +76,7 @@ def test_early_leave_with_reason_classified():
 
 def test_early_leave_within_grace_is_on_time():
     # 15:56 퇴근(4분 조기)은 grace 내 → 정시
-    rec = classify(
-        _session(planned=_planned(10, 16), actual_in=_dt(10), actual_out=_dt(15, 56))
-    )
+    rec = classify(_session(planned=_planned(10, 16), actual_in=_dt(10), actual_out=_dt(15, 56)))
     assert rec.status is AttendanceStatus.ON_TIME
 
 
@@ -95,9 +91,7 @@ def test_crosscheck_planned_vs_actual():
 
 def test_build_ledger_aggregates_by_status():
     def rec(status: AttendanceStatus, hours: float) -> AttendanceRecord:
-        return AttendanceRecord(
-            work_date=D, staff_id="staff-1", status=status, worked_hours=hours
-        )
+        return AttendanceRecord(work_date=D, staff_id="staff-1", status=status, worked_hours=hours)
 
     recs = [
         rec(AttendanceStatus.ON_TIME, 8.0),

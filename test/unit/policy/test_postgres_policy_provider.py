@@ -72,12 +72,8 @@ def test_global_tenant_tools_freeze_the_current_capability_intersection() -> Non
     identity = make_identity(model_name="model-a")
     configured = ["grant_api_fetch", "check_manual_submission"]
 
-    mon = _provider().snapshot_from_cursor(
-        _Cursor(configured), identity, capability="mon03"
-    )
-    exe = _provider().snapshot_from_cursor(
-        _Cursor(configured), identity, capability="exe01"
-    )
+    mon = _provider().snapshot_from_cursor(_Cursor(configured), identity, capability="mon03")
+    exe = _provider().snapshot_from_cursor(_Cursor(configured), identity, capability="exe01")
 
     assert mon.allowed_tools == {"grant_api_fetch": "R1"}
     assert exe.allowed_tools == {"check_manual_submission": "R1"}
@@ -135,9 +131,7 @@ def test_snapshot_freezes_persisted_delegation_policy_and_revocation() -> None:
 
 
 def test_postgres_snapshot_hash_and_payload_include_frozen_embedding_route() -> None:
-    registry = StaticToolRegistry(
-        specs={"grant_api_fetch": _spec("grant_api_fetch", "mon03")}
-    )
+    registry = StaticToolRegistry(specs={"grant_api_fetch": _spec("grant_api_fetch", "mon03")})
     provider = PostgresPolicyProvider(
         lambda: None,
         registry=registry,

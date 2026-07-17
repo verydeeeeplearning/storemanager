@@ -4,6 +4,7 @@ PLAN: PLAN_02 Phase 1 · PLAN_31 T6-F5
 정책 레이어에서 코드로 강제(HTTP_PROXY 환경변수 의존 금지). 예: MON-03 allowlist는
 bizinfo.go.kr·k-startup.or.kr만 — 그 외 host는 거부.
 """
+
 import pytest
 from src.domain.errors import DriverError
 from src.domain.services.driver_policy import assert_egress_allowed
@@ -67,9 +68,7 @@ def test_base_driver_call_without_policy_blocks_egress_before_transport():
 
 
 def test_base_driver_call_with_allowlisted_policy_passes():
-    driver = BaseDriver(
-        transport=lambda _r: DriverResponse(200, {"v": 1}), sleeper=lambda _f: None
-    )
+    driver = BaseDriver(transport=lambda _r: DriverResponse(200, {"v": 1}), sleeper=lambda _f: None)
     policy = make_policy(provider_allowlist=("www.law.go.kr",))
     res = driver.call(_REQ, cache_key="k", idempotency_key="i", policy=policy)
     assert res.success is True

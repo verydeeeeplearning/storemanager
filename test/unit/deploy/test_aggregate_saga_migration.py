@@ -1,8 +1,8 @@
 from pathlib import Path
 
-SQL = Path(
-    "src/infrastructure/persistence/migrations/0057_approved_action_saga.sql"
-).read_text(encoding="utf-8")
+SQL = Path("src/infrastructure/persistence/migrations/0057_approved_action_saga.sql").read_text(
+    encoding="utf-8"
+)
 
 
 def test_aggregate_saga_schema_preserves_one_outbox_and_immutable_steps():

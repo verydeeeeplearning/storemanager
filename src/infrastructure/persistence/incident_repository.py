@@ -140,16 +140,33 @@ class PostgresIncidentRepository:
                 "INSERT INTO incident_facts(tenant_id,store_id,incident_id,fact_ref,"
                 "fact_code,value_ref,source_ref,observed_at,status,confidence,verified_by) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                (*prefix, fact.fact_ref, fact.fact_code, fact.value_ref, fact.source_ref,
-                 fact.observed_at, fact.status.value, fact.confidence, fact.verified_by),
+                (
+                    *prefix,
+                    fact.fact_ref,
+                    fact.fact_code,
+                    fact.value_ref,
+                    fact.source_ref,
+                    fact.observed_at,
+                    fact.status.value,
+                    fact.confidence,
+                    fact.verified_by,
+                ),
             )
         for step in steps:
             cur.execute(
                 "INSERT INTO incident_step_attestations(tenant_id,store_id,incident_id,"
                 "execution_ref,incident_version,step_code,actor_ref,occurred_at,evidence_refs,"
                 "manual,external_effect_performed) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,false)",
-                (*prefix, step.execution_ref, incident.version, step.step_code, step.actor_ref,
-                 step.occurred_at, list(step.evidence_refs), step.manual),
+                (
+                    *prefix,
+                    step.execution_ref,
+                    incident.version,
+                    step.step_code,
+                    step.actor_ref,
+                    step.occurred_at,
+                    list(step.evidence_refs),
+                    step.manual,
+                ),
             )
         for closure in closures:
             cur.execute(
@@ -157,18 +174,31 @@ class PostgresIncidentRepository:
                 "attestation_ref,incident_version,resolution_code,actor_ref,occurred_at,"
                 "evidence_refs,residual_risk_ref,external_effect_performed) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,false)",
-                (*prefix, closure.attestation_ref, incident.version,
-                 closure.resolution_code.value, closure.actor_ref, closure.occurred_at,
-                 list(closure.evidence_refs), closure.residual_risk_ref),
+                (
+                    *prefix,
+                    closure.attestation_ref,
+                    incident.version,
+                    closure.resolution_code.value,
+                    closure.actor_ref,
+                    closure.occurred_at,
+                    list(closure.evidence_refs),
+                    closure.residual_risk_ref,
+                ),
             )
         for offset, event in enumerate(events):
             cur.execute(
                 "INSERT INTO incident_events(tenant_id,store_id,incident_id,event_ref,"
                 "incident_version,event_type,actor_ref,occurred_at,evidence_refs,"
                 "external_effect_performed) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,false)",
-                (*prefix, event.event_ref, first_event_version + offset,
-                 event.event_type.value, event.actor_ref, event.occurred_at,
-                 list(event.evidence_refs)),
+                (
+                    *prefix,
+                    event.event_ref,
+                    first_event_version + offset,
+                    event.event_type.value,
+                    event.actor_ref,
+                    event.occurred_at,
+                    list(event.evidence_refs),
+                ),
             )
 
     @staticmethod
@@ -305,14 +335,22 @@ class PostgresIncidentRepository:
                     "FROM incident_runbook_versions WHERE tenant_id=%s AND incident_type=%s "
                     "AND severity_min<=%s AND severity_max>=%s AND effective_from<=%s "
                     "AND expires_at>%s ORDER BY version DESC,runbook_id LIMIT 1",
-                    (scope.tenant_id, incident_type.value, _SEVERITY_RANK[severity],
-                     _SEVERITY_RANK[severity], at, at),
+                    (
+                        scope.tenant_id,
+                        incident_type.value,
+                        _SEVERITY_RANK[severity],
+                        _SEVERITY_RANK[severity],
+                        at,
+                        at,
+                    ),
                 )
                 row = cur.fetchone()
                 if row is None:
                     return None
                 return ReviewedRunbookBinding(
-                    row["runbook_id"], row["version"], row["review_signature_ref"],
+                    row["runbook_id"],
+                    row["version"],
+                    row["review_signature_ref"],
                     tuple(row["step_codes"]),
                 )
 
@@ -337,8 +375,13 @@ class PostgresIncidentRepository:
                     "SELECT incident_id::text FROM incidents WHERE tenant_id=%s AND store_id=%s "
                     "AND (%s::text IS NULL OR state=%s) "
                     "ORDER BY (state='resolved'),severity DESC,next_check_at,incident_id LIMIT %s",
-                    (scope.tenant_id, store_id, state.value if state else None,
-                     state.value if state else None, limit),
+                    (
+                        scope.tenant_id,
+                        store_id,
+                        state.value if state else None,
+                        state.value if state else None,
+                        limit,
+                    ),
                 )
                 ids = [item["incident_id"] for item in cur.fetchall()]
                 return tuple(
@@ -409,9 +452,7 @@ class PostgresIncidentRepository:
                         raise KeyError(desired.incident_id)
                     if row["version"] != expected_version:
                         raise IncidentConflict("incident version/store conflict")
-                    current = self._load_cur(
-                        cur, desired.incident_id, scope.tenant_id, store_id
-                    )
+                    current = self._load_cur(cur, desired.incident_id, scope.tenant_id, store_id)
                     histories = (
                         (current.facts, desired.facts),
                         (current.step_attestations, desired.step_attestations),
@@ -423,12 +464,10 @@ class PostgresIncidentRepository:
                     self._insert_children(
                         cur,
                         desired,
-                        facts=desired.facts[len(current.facts):],
-                        steps=desired.step_attestations[len(current.step_attestations):],
-                        closures=desired.closure_attestations[
-                            len(current.closure_attestations):
-                        ],
-                        events=desired.events[len(current.events):],
+                        facts=desired.facts[len(current.facts) :],
+                        steps=desired.step_attestations[len(current.step_attestations) :],
+                        closures=desired.closure_attestations[len(current.closure_attestations) :],
+                        events=desired.events[len(current.events) :],
                         first_event_version=len(current.events) + 1,
                     )
                     values = _incident_values(desired)

@@ -119,9 +119,7 @@ class GrantMatchDTO(_GrantModel):
 
     @field_validator("observed_at", "stale_after")
     @classmethod
-    def timestamps_are_aware(
-        cls, value: datetime | None, info: Any
-    ) -> datetime | None:
+    def timestamps_are_aware(cls, value: datetime | None, info: Any) -> datetime | None:
         return _aware(value, info.field_name)
 
 
@@ -132,9 +130,9 @@ class GrantMatchReadModelDTO(_GrantModel):
     missing_profile_facts: tuple[str, ...]
     items: tuple[GrantMatchDTO, ...]
     excluded_expired_count: int = Field(ge=0)
-    preparation_boundary: Literal[
+    preparation_boundary: Literal["draft_only_no_external_submission"] = (
         "draft_only_no_external_submission"
-    ] = "draft_only_no_external_submission"
+    )
     forbidden_claims: tuple[str, ...]
     external_effect_count: Literal[0] = 0
 
@@ -168,9 +166,7 @@ class GrantOpportunityDTO(_GrantModel):
 
     @field_validator("observed_at", "stale_after")
     @classmethod
-    def opportunity_timestamps_are_aware(
-        cls, value: datetime | None, info: Any
-    ) -> datetime | None:
+    def opportunity_timestamps_are_aware(cls, value: datetime | None, info: Any) -> datetime | None:
         return _aware(value, info.field_name)
 
 
@@ -178,15 +174,11 @@ class GrantOpportunityFeatureEnvelopeDTO(FeatureEnvelopeDTO):
     data: GrantOpportunityDTO  # type: ignore[assignment]
 
 
-DossierFactField = Literal[
-    "biz_type", "region", "annual_revenue_krw", "employee_count"
-]
+DossierFactField = Literal["biz_type", "region", "annual_revenue_krw", "employee_count"]
 
 
 class ApprovedDocumentCandidateBody(_GrantModel):
-    document_ref: str = Field(
-        pattern=r"^document:approved:[A-Za-z0-9._:/-]+$", max_length=500
-    )
+    document_ref: str = Field(pattern=r"^document:approved:[A-Za-z0-9._:/-]+$", max_length=500)
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
@@ -196,9 +188,7 @@ class GrantDossierCreateBody(_GrantModel):
     goal_ref: str = Field(pattern=r"^goal:[A-Za-z0-9._:/-]+$", max_length=300)
     consent_ref: str = Field(pattern=r"^consent:[0-9a-f-]+$", max_length=300)
     retention_until: datetime
-    missing_fact_fields: tuple[DossierFactField, ...] = Field(
-        default=(), max_length=4
-    )
+    missing_fact_fields: tuple[DossierFactField, ...] = Field(default=(), max_length=4)
     document_candidates: tuple[ApprovedDocumentCandidateBody, ...] = Field(
         default=(), max_length=50
     )
@@ -214,9 +204,7 @@ class GrantDossierCreateBody(_GrantModel):
 
 class SafeFactAnswerBody(_GrantModel):
     field: DossierFactField
-    safe_fact_ref: str = Field(
-        pattern=r"^safe-fact:[A-Za-z0-9._:/-]+$", max_length=500
-    )
+    safe_fact_ref: str = Field(pattern=r"^safe-fact:[A-Za-z0-9._:/-]+$", max_length=500)
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
@@ -230,9 +218,7 @@ class GrantDossierVersionBody(_GrantModel):
 
 
 class GrantDossierReviewBody(GrantDossierVersionBody):
-    review_ref: str = Field(
-        pattern=r"^review:[A-Za-z0-9._:/-]+$", max_length=500
-    )
+    review_ref: str = Field(pattern=r"^review:[A-Za-z0-9._:/-]+$", max_length=500)
     reviewed_at: datetime
 
     @field_validator("reviewed_at")
@@ -260,20 +246,15 @@ class GrantDossierManualSubmissionBody(GrantDossierVersionBody):
     @classmethod
     def attachments_are_approved_refs(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         if len(set(value)) != len(value) or any(
-            not item.startswith("document:approved:") or len(item) > 500
-            for item in value
+            not item.startswith("document:approved:") or len(item) > 500 for item in value
         ):
             raise ValueError("attachment_refs must be unique approved document refs")
         return value
 
 
 class GrantDossierSupplementBody(GrantDossierVersionBody):
-    request_ref: str = Field(
-        pattern=r"^manual-supplement:[A-Za-z0-9._:/-]+$", max_length=500
-    )
-    missing_fact_fields: tuple[DossierFactField, ...] = Field(
-        default=(), max_length=4
-    )
+    request_ref: str = Field(pattern=r"^manual-supplement:[A-Za-z0-9._:/-]+$", max_length=500)
+    missing_fact_fields: tuple[DossierFactField, ...] = Field(default=(), max_length=4)
     recorded_at: datetime
 
     @field_validator("recorded_at")
@@ -304,9 +285,7 @@ class DossierDocumentDTO(_GrantModel):
 
     @field_validator("retention_until", "observed_at", "selected_at")
     @classmethod
-    def document_times_are_aware(
-        cls, value: datetime | None, info: Any
-    ) -> datetime | None:
+    def document_times_are_aware(cls, value: datetime | None, info: Any) -> datetime | None:
         return _aware(value, info.field_name)
 
 
@@ -383,9 +362,7 @@ class GrantDossierDTO(_GrantModel):
     opportunity_id: str
     source_ref: str
     source_version: str = Field(pattern=r"^[0-9a-f]{64}$")
-    current_source_version: str | None = Field(
-        default=None, pattern=r"^[0-9a-f]{64}$"
-    )
+    current_source_version: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     source_changed: bool
     goal_ref: str
     purpose: Literal["grant_application_preparation"]
@@ -409,9 +386,7 @@ class GrantDossierDTO(_GrantModel):
     submission_capability: Literal["USER_MANUAL_ONLY"] = "USER_MANUAL_ONLY"
     external_effect_count: Literal[0] = 0
 
-    @field_validator(
-        "retention_until", "deadline", "created_at", "updated_at"
-    )
+    @field_validator("retention_until", "deadline", "created_at", "updated_at")
     @classmethod
     def dossier_times_are_aware(cls, value: datetime, info: Any) -> datetime:
         checked = _aware(value, info.field_name)
@@ -470,9 +445,7 @@ def _grant_dossier_case_projection(
         ),
         due_at=dossier.deadline,
         next_check_at=dossier.deadline,
-        next_action_kind=(
-            NextActionKind.PROVIDE_FACTS if unanswered else NextActionKind.REVIEW
-        ),
+        next_action_kind=(NextActionKind.PROVIDE_FACTS if unanswered else NextActionKind.REVIEW),
         next_action_label=("필요 사실 제공" if unanswered else "신청 자료 검토"),
     )
 
@@ -554,9 +527,7 @@ def _freshness(
         ttl = None
         missing.append("ttl_days")
     stale_after = (
-        observed + timedelta(days=ttl)
-        if observed is not None and ttl is not None
-        else None
+        observed + timedelta(days=ttl) if observed is not None and ttl is not None else None
     )
     return observed, stale_after, stale_after is None or now > stale_after, tuple(missing)
 
@@ -648,9 +619,12 @@ class PostgresGrantService:
         memberships = [dict(row) for row in cur.fetchall()]
         if not memberships:
             raise PermissionDenied("active tenant membership is required")
-        if store_id is not None and identity.role != "hq_admin" and store_id not in {
-            row["store_id"] for row in memberships if row["store_id"] is not None
-        }:
+        if (
+            store_id is not None
+            and identity.role != "hq_admin"
+            and store_id
+            not in {row["store_id"] for row in memberships if row["store_id"] is not None}
+        ):
             raise PermissionDenied("store is outside the active membership scope")
         return memberships
 
@@ -724,9 +698,7 @@ class PostgresGrantService:
         return [dict(row) for row in cur.fetchall()]
 
     @staticmethod
-    def _catalog_row(
-        cur: Any, tenant_id: str, opportunity_id: str
-    ) -> dict[str, Any] | None:
+    def _catalog_row(cur: Any, tenant_id: str, opportunity_id: str) -> dict[str, Any] | None:
         cur.execute(
             "SELECT id::text, tenant_id::text, external_id, title, source, "
             "source_url, source_type, trust_level, injection_policy, confidence, "
@@ -787,9 +759,7 @@ class PostgresGrantService:
                 field=str(item["field_name"]),
                 reason=str(item["reason_ref"]),
                 expected_schema_ref=str(item["expected_schema_ref"]),
-                answer_ref=(
-                    None if item["safe_fact_ref"] is None else str(item["safe_fact_ref"])
-                ),
+                answer_ref=(None if item["safe_fact_ref"] is None else str(item["safe_fact_ref"])),
             )
             for item in question_rows
         )
@@ -799,9 +769,7 @@ class PostgresGrantService:
             if item["safe_fact_ref"] is not None
         )
         missing = tuple(
-            str(item["field_name"])
-            for item in question_rows
-            if item["safe_fact_ref"] is None
+            str(item["field_name"]) for item in question_rows if item["safe_fact_ref"] is None
         )
         cur.execute(
             "SELECT d.document_ref,d.purpose,d.observed_at,s.selected_at,s.selected_by "
@@ -818,9 +786,7 @@ class PostgresGrantService:
                 purpose=str(item["purpose"]),
                 observed_at=item["observed_at"],
                 selected_at=item["selected_at"],
-                selected_by=(
-                    None if item["selected_by"] is None else str(item["selected_by"])
-                ),
+                selected_by=(None if item["selected_by"] is None else str(item["selected_by"])),
             )
             for item in cur.fetchall()
         )
@@ -861,9 +827,7 @@ class PostgresGrantService:
                 submitted_at=attestation_row["submitted_at"],
                 portal=str(attestation_row["portal"]),
                 receipt_or_reference=str(attestation_row["receipt_or_reference"]),
-                attachment_refs=tuple(
-                    str(value) for value in attestation_row["attachment_refs"]
-                ),
+                attachment_refs=tuple(str(value) for value in attestation_row["attachment_refs"]),
                 manual=True,
             )
         )
@@ -886,9 +850,7 @@ class PostgresGrantService:
             questions=questions,
             document_candidates=documents,
             safe_fact_refs=safe_fact_refs,
-            deep_agent_job_ref=(
-                None if job_id is None else f"deep-agent-job:{job_id}"
-            ),
+            deep_agent_job_ref=(None if job_id is None else f"deep-agent-job:{job_id}"),
             artifacts=artifacts,
             submission_attestation=attestation,
             supplement_refs=supplements,
@@ -1027,12 +989,8 @@ class PostgresGrantService:
                     draft_reasons.append("confidence_below_draft_threshold")
             draft_reasons.extend(f"missing_{field}" for field in freshness_missing)
             by_status: dict[EligibilityRuleStatus, tuple[str, ...]] = {
-                "pass": tuple(
-                    rule.field for rule in assessment.rules if rule.status == "pass"
-                ),
-                "fail": tuple(
-                    rule.field for rule in assessment.rules if rule.status == "fail"
-                ),
+                "pass": tuple(rule.field for rule in assessment.rules if rule.status == "pass"),
+                "fail": tuple(rule.field for rule in assessment.rules if rule.status == "fail"),
                 "unknown": tuple(
                     rule.field for rule in assessment.rules if rule.status == "unknown"
                 ),
@@ -1209,9 +1167,7 @@ class PostgresGrantService:
                 field=cast(DossierFactField, item["field_name"]),
                 reason_ref=str(item["reason_ref"]),
                 expected_schema_ref=str(item["expected_schema_ref"]),
-                answer_ref=(
-                    None if item["safe_fact_ref"] is None else str(item["safe_fact_ref"])
-                ),
+                answer_ref=(None if item["safe_fact_ref"] is None else str(item["safe_fact_ref"])),
                 answered=item["safe_fact_ref"] is not None,
             )
             for item in cur.fetchall()
@@ -1235,9 +1191,7 @@ class PostgresGrantService:
                 retention_until=item["retention_until"],
                 observed_at=item["observed_at"],
                 selected_at=item["selected_at"],
-                selected_by=(
-                    None if item["selected_by"] is None else str(item["selected_by"])
-                ),
+                selected_by=(None if item["selected_by"] is None else str(item["selected_by"])),
             )
             for item in cur.fetchall()
         )
@@ -1254,8 +1208,7 @@ class PostgresGrantService:
                 content_ref=str(item["content_ref"]),
                 schema_version=str(item["schema_version"]),
                 field_evidence_map={
-                    str(key): str(value)
-                    for key, value in dict(item["field_evidence_map"]).items()
+                    str(key): str(value) for key, value in dict(item["field_evidence_map"]).items()
                 },
                 citations=tuple(str(value) for value in item["citations"]),
                 conflict_refs=tuple(str(value) for value in item["conflict_refs"]),
@@ -1329,18 +1282,19 @@ class PostgresGrantService:
             job_status = None if job is None else str(job["status"])
 
         actions: list[str] = []
-        usable = (
-            not source_changed
-            and entity.deadline >= now
-            and row["retention_until"] > now
-        )
+        usable = not source_changed and entity.deadline >= now and row["retention_until"] > now
         if usable and entity.state is DossierState.FACTS_NEEDED:
             actions.append("answer_safe_facts")
-        if usable and entity.state in {
-            DossierState.FACTS_NEEDED,
-            DossierState.MATCHED_CANDIDATE,
-            DossierState.SUPPLEMENT_REQUESTED,
-        } and any(item.selected_at is None for item in entity.document_candidates):
+        if (
+            usable
+            and entity.state
+            in {
+                DossierState.FACTS_NEEDED,
+                DossierState.MATCHED_CANDIDATE,
+                DossierState.SUPPLEMENT_REQUESTED,
+            }
+            and any(item.selected_at is None for item in entity.document_candidates)
+        ):
             actions.append("select_approved_document")
         if usable and entity.state is DossierState.DRAFT_READY:
             actions.append("review_for_manual_submission")
@@ -1388,9 +1342,7 @@ class PostgresGrantService:
             contributing_capability_refs=(),
             delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
             data_source_mode=DataSourceMode.LIVE,
-            source_evidence=(
-                () if source is None else self._source_evidence([source], now=now)
-            ),
+            source_evidence=(() if source is None else self._source_evidence([source], now=now)),
             effect_capability=EffectCapability.PROPOSAL_ONLY,
             available_actions=tuple(actions),
             projection_as_of=now,
@@ -1566,9 +1518,7 @@ class PostgresGrantService:
         )
         return result
 
-    def dossier(
-        self, identity: ProductIdentity, *, case_id: str
-    ) -> GrantDossierFeatureEnvelopeDTO:
+    def dossier(self, identity: ProductIdentity, *, case_id: str) -> GrantDossierFeatureEnvelopeDTO:
         now = self._clock()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
@@ -1794,9 +1744,7 @@ class PostgresGrantService:
                     attachment_refs=body.attachment_refs,
                     manual=True,
                 )
-                case = case_before.record_manual_submission(
-                    attestation, now=body.submitted_at
-                )
+                case = case_before.record_manual_submission(attestation, now=body.submitted_at)
                 cur.execute(
                     "INSERT INTO grant_dossier_manual_attestations("
                     "tenant_id,store_id,case_id,submitted_by,submitted_at,portal,"
@@ -2128,9 +2076,7 @@ def create_grant_router(
         "/v1/grants/dossiers/{case_id}",
         response_model=GrantDossierFeatureEnvelopeDTO,
     )
-    def dossier(
-        request: Request, case_id: UUID
-    ) -> GrantDossierFeatureEnvelopeDTO:
+    def dossier(request: Request, case_id: UUID) -> GrantDossierFeatureEnvelopeDTO:
         try:
             return configured().dossier(identity(request), case_id=str(case_id))
         except Exception as exc:
@@ -2144,9 +2090,7 @@ def create_grant_router(
         request: Request, case_id: UUID, body: GrantDossierAnswersBody
     ) -> GrantDossierFeatureEnvelopeDTO:
         try:
-            return configured().answer_dossier(
-                identity(request), case_id=str(case_id), body=body
-            )
+            return configured().answer_dossier(identity(request), case_id=str(case_id), body=body)
         except Exception as exc:
             translate(exc)
 
@@ -2194,9 +2138,7 @@ def create_grant_router(
         request: Request, case_id: UUID, body: GrantDossierReviewBody
     ) -> GrantDossierFeatureEnvelopeDTO:
         try:
-            return configured().review_dossier(
-                identity(request), case_id=str(case_id), body=body
-            )
+            return configured().review_dossier(identity(request), case_id=str(case_id), body=body)
         except Exception as exc:
             translate(exc)
 

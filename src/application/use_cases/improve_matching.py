@@ -4,6 +4,7 @@
 비율)를 산출한다. 표본이 충분하고 정확도가 임계 미만인 업종은 직접 쓰기 대신 **매칭 규칙 개선을
 제안**한다(propose→admin 승인, 진단 §E-6). 자율 개선이 아니라 사람 승인 경로. 포트/도메인 의존.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
@@ -63,12 +64,16 @@ def improve_matching(
     for biz, acc in sorted(summarize_accuracy(events).items()):
         if acc.matched < min_samples or acc.accuracy >= threshold:
             continue
-        proposals.append(propose({
-            "kind": "matching_rule_improvement",
-            "biz_type": biz,
-            "accuracy": acc.accuracy,
-            "matched": acc.matched,
-            "awarded": acc.awarded,
-            "suggestion": f"{biz} 업종 매칭 조건 정교화(자격요건 필터 강화)",
-        }))
+        proposals.append(
+            propose(
+                {
+                    "kind": "matching_rule_improvement",
+                    "biz_type": biz,
+                    "accuracy": acc.accuracy,
+                    "matched": acc.matched,
+                    "awarded": acc.awarded,
+                    "suggestion": f"{biz} 업종 매칭 조건 정교화(자격요건 필터 강화)",
+                }
+            )
+        )
     return proposals

@@ -1,4 +1,5 @@
 """CapabilityTickService 페이크 계약 (PLAN_38 F-D-1 US-19). DB 불요 단위."""
+
 from src.domain.interfaces import ports
 from src.domain.interfaces.ports import ModelDecision, Observation, PrivacyDecision
 
@@ -8,10 +9,18 @@ from test.fakes import FakeModelGateway, FakeOutbox, FakeSensor
 
 def _privacy() -> PrivacyDecision:
     return PrivacyDecision(
-        decision_id="pd-1", request_id="req-1", purpose="grant_match",
-        data_class="internal", allowed_provider_transfer=True, redaction_profile="default",
-        trace_policy="metrics_only", legal_basis="contract", consent_refs=(), policy_version="pv1",
-        data_classification_row_id="DCM-001", data_classification_policy_ref="dc1",
+        decision_id="pd-1",
+        request_id="req-1",
+        purpose="grant_match",
+        data_class="internal",
+        allowed_provider_transfer=True,
+        redaction_profile="default",
+        trace_policy="metrics_only",
+        legal_basis="contract",
+        consent_refs=(),
+        policy_version="pv1",
+        data_classification_row_id="DCM-001",
+        data_classification_policy_ref="dc1",
     )
 
 

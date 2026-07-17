@@ -4,6 +4,7 @@
 `EvaluationContract`에 대한 코드 불변식으로 강제한다(SPEC §5.1). 게이트 임계값·calibration은
 PLAN_11, 런타임 HITL/risk-tier 강제는 PLAN_27 소유 — 여기는 *배치 형상*만 검증한다.
 """
+
 from __future__ import annotations
 
 from src.domain.errors import InvalidValue
@@ -40,6 +41,4 @@ def validate_gate_placement(contract: EvaluationContract) -> None:
             for lyr in layers
         )
         if not has_code:
-            raise InvalidValue(
-                f"{contract.capability} {level}: 안쪽 루프는 결정론 Code Gate 필수"
-            )
+            raise InvalidValue(f"{contract.capability} {level}: 안쪽 루프는 결정론 Code Gate 필수")

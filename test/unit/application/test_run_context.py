@@ -161,9 +161,7 @@ def test_resolve_rejects_same_version_labels_with_a_different_executable_digest(
 
     resolver = RunContextResolver(
         run_store=_FakeStore(state),
-        artifact_available=lambda _capability, identity: (
-            identity.executable_digest == image_digest
-        ),
+        artifact_available=lambda _capability, identity: identity.executable_digest == image_digest,
     )
 
     with pytest.raises(VersionUnavailable, match="absent from this deployment"):

@@ -7,6 +7,7 @@
 Clean Arch: 드라이버(infra)를 import하지 않는다 — 호출자가 fetch한 `GrantCatalog`를 주입한다.
 StateRepository 포트로만 적재하며, 전역 행 쓰기는 플랫폼 service-role 경로다(composition root).
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -46,9 +47,7 @@ def ingest_grants(
     confidence = resolve_confidence(spec, low_confidence=low_confidence)
     injection_policy = resolve_injection_policy(spec, low_confidence=low_confidence)
 
-    existing = {
-        r.get("external_id") for r in repo.query("grants_catalog", {}, scope)
-    }
+    existing = {r.get("external_id") for r in repo.query("grants_catalog", {}, scope)}
     inserted: list[Row] = []
     skipped = 0
     for cat in catalogs:

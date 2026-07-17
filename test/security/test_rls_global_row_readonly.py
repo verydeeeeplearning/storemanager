@@ -31,18 +31,22 @@ def test_app_reads_global_but_cannot_delete_or_update(seed_tenants, pg_admin, ap
         # set_config local → 같은 트랜잭션 내에서 GUC 유지(트랜잭션을 commit하지 않음).
         GucTenantScope(seed_tenants["tenant_a"]).apply(conn)
         # 읽기는 허용(자기+전역).
-        assert conn.execute(
-            "SELECT count(*) FROM grants_catalog WHERE id = %s", (_GLOBAL_ID,)
-        ).fetchone()[0] == 1
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM grants_catalog WHERE id = %s", (_GLOBAL_ID,)
+            ).fetchone()[0]
+            == 1
+        )
         # DELETE는 차단 — RLS write 정책이 전역 행을 USING에서 제외(rowcount 0).
-        assert conn.execute(
-            "DELETE FROM grants_catalog WHERE id = %s", (_GLOBAL_ID,)
-        ).rowcount == 0
+        assert conn.execute("DELETE FROM grants_catalog WHERE id = %s", (_GLOBAL_ID,)).rowcount == 0
         # UPDATE-탈취도 차단(rowcount 0).
-        assert conn.execute(
-            "UPDATE grants_catalog SET tenant_id = %s WHERE id = %s",
-            (seed_tenants["tenant_a"], _GLOBAL_ID),
-        ).rowcount == 0
+        assert (
+            conn.execute(
+                "UPDATE grants_catalog SET tenant_id = %s WHERE id = %s",
+                (seed_tenants["tenant_a"], _GLOBAL_ID),
+            ).rowcount
+            == 0
+        )
         conn.commit()
     finally:
         conn.close()

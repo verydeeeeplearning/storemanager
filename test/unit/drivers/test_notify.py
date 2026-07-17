@@ -5,6 +5,7 @@ GREEN: InAppNotifyDriver — 정상 전달, 실패 시 failed 반환, opt-out �
 Phase 2 kakao stub은 NotImplementedError로 계약 경계만 유지. POS 매출 수집은 실 driver seam으로
 이관됨(pos_sales.py TossPlaceSalesDriver·CodefCardSalesDriver) — 여기 stub 아님.
 """
+
 import pytest
 from src.infrastructure.drivers.notify import (
     InAppNotifyDriver,

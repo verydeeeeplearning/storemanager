@@ -175,11 +175,14 @@ def test_hook_success_then_mark_crash_replays_deterministic_active_trace_only(
         (outbox_id,),
     )
     recovered = OutboxService(app_conn_factory, trace_hook=tracer.record_outbox)
-    assert recovered.dispatch(
-        scope_a,
-        lambda *_: pytest.fail("terminal provider effect must not be replayed"),
-        worker_id="recovery-worker",
-    ) == 0
+    assert (
+        recovered.dispatch(
+            scope_a,
+            lambda *_: pytest.fail("terminal provider effect must not be replayed"),
+            worker_id="recovery-worker",
+        )
+        == 0
+    )
     row = _row(pg_admin, outbox_id)
     assert row["trace_status"] == "emitted"
     assert row["trace_attempts"] == 2
@@ -224,20 +227,16 @@ def test_active_trace_lease_excludes_concurrent_claim_and_rejects_stale_cas(
         hook_calls += 1
 
     consumer = OutboxService(app_conn_factory, trace_hook=hook)
-    first = consumer._claim_trace_jobs(
-        scope_a, worker_id="trace-a", lease_seconds=300, limit=1
-    )
+    first = consumer._claim_trace_jobs(scope_a, worker_id="trace-a", lease_seconds=300, limit=1)
     assert len(first) == 1
-    assert consumer._claim_trace_jobs(
-        scope_a, worker_id="trace-b", lease_seconds=300, limit=1
-    ) == []
+    assert (
+        consumer._claim_trace_jobs(scope_a, worker_id="trace-b", lease_seconds=300, limit=1) == []
+    )
     pg_admin.execute(
         "UPDATE outbox SET trace_lease_expires_at=now()-interval '1 second' WHERE id=%s",
         (outbox_id,),
     )
-    second = consumer._claim_trace_jobs(
-        scope_a, worker_id="trace-b", lease_seconds=300, limit=1
-    )
+    second = consumer._claim_trace_jobs(scope_a, worker_id="trace-b", lease_seconds=300, limit=1)
     assert len(second) == 1
     assert first[0]["trace_attempts"] == 1
     assert second[0]["trace_attempts"] == 2
@@ -268,9 +267,9 @@ def test_unrelated_no_run_job_is_acknowledged_without_fabricating_trajectory(
     assert outbox_id is not None
     assert service.dispatch(scope_a, lambda _ref: "provider:no-run") == 1
     assert _row(pg_admin, outbox_id)["trace_status"] == "emitted"
-    assert pg_admin.execute("SELECT count(*) AS n FROM agent_trajectory_events").fetchone()[
-        "n"
-    ] == 0
+    assert (
+        pg_admin.execute("SELECT count(*) AS n FROM agent_trajectory_events").fetchone()["n"] == 0
+    )
 
 
 def test_trace_columns_keep_outbox_rls_acl_and_existing_cleanup_contract(
@@ -287,9 +286,10 @@ def test_trace_columns_keep_outbox_rls_acl_and_existing_cleanup_contract(
     scope_b = GucTenantScope(seed_tenants["tenant_b"])
     with app_conn_factory() as conn, conn.transaction():
         scope_b.apply(conn)
-        assert conn.execute(
-            "SELECT trace_status FROM outbox WHERE id=%s", (outbox_id,)
-        ).fetchone() is None
+        assert (
+            conn.execute("SELECT trace_status FROM outbox WHERE id=%s", (outbox_id,)).fetchone()
+            is None
+        )
 
     catalog = pg_admin.execute(
         "SELECT c.relrowsecurity,c.relforcerowsecurity,"

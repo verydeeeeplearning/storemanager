@@ -3,6 +3,7 @@
 photo 무효(흐림/누락)면 INVALID, 필수 항목이 하나라도 미완료면 FAIL, 전부 완료면 PASS.
 결정적 규칙 — Vision confidence와 분리(confidence 게이트는 grader/application 소관).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

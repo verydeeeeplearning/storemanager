@@ -337,8 +337,7 @@ class PostgresRuntimeCanaryMonitor:
                     for row in runs
                 )
                 errors = sum(
-                    not row["trace_complete"] or row["status"] in self._ERROR_STATES
-                    for row in runs
+                    not row["trace_complete"] or row["status"] in self._ERROR_STATES for row in runs
                 )
                 average_cost = (
                     sum(int(row["cost_krw"]) for row in runs) // samples if samples else 0
@@ -398,8 +397,7 @@ class PostgresRuntimeCanaryMonitor:
                     ),
                 )
                 cur.execute(
-                    "SELECT * FROM runtime_canary_evidence "
-                    "WHERE tenant_id=%s AND evidence_ref=%s",
+                    "SELECT * FROM runtime_canary_evidence WHERE tenant_id=%s AND evidence_ref=%s",
                     (tenant_id, evidence_ref),
                 )
                 row = cur.fetchone()

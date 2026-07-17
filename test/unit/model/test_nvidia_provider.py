@@ -165,9 +165,7 @@ def test_partial_missing_usage_cannot_bypass_input_accounting():
 
 
 def test_explicit_zero_input_cannot_underreport_non_empty_request():
-    response = SimpleNamespace(
-        content="", usage_metadata={"input_tokens": 0, "output_tokens": 0}
-    )
+    response = SimpleNamespace(content="", usage_metadata={"input_tokens": 0, "output_tokens": 0})
     payload = {"prompt": "hello"}
     provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
 

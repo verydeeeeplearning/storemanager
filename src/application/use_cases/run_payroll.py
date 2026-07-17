@@ -38,9 +38,7 @@ def _row_to_rate_set(row: Row) -> LaborRateSet:
         daily_regular_hours=float(row["daily_regular_hours"]),
         long_term_care_rate=_opt_float(row.get("long_term_care_rate")),
         minimum_wage_hourly=_opt_int(row.get("minimum_wage_hourly")),
-        annual_leave_min_attendance_rate=_opt_float(
-            row.get("annual_leave_min_attendance_rate")
-        ),
+        annual_leave_min_attendance_rate=_opt_float(row.get("annual_leave_min_attendance_rate")),
         severance_min_service_days=_opt_int(row.get("severance_min_service_days")),
     )
 
@@ -64,8 +62,7 @@ def load_holiday_dates(
     visible = [
         row
         for row in rows
-        if _is_rate_row_visible_to_scope(row, scope)
-        and row.get("review_status") == "approved"
+        if _is_rate_row_visible_to_scope(row, scope) and row.get("review_status") == "approved"
     ]
     if not visible:
         raise InsufficientInputError(
@@ -98,8 +95,7 @@ def load_rate_set(
     eligible_rows = [
         row
         for row in rows
-        if _is_rate_row_visible_to_scope(row, scope)
-        and row.get("review_status") == "approved"
+        if _is_rate_row_visible_to_scope(row, scope) and row.get("review_status") == "approved"
     ]
     if not eligible_rows:
         raise InsufficientInputError(

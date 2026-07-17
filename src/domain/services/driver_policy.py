@@ -4,6 +4,7 @@
 (HTTP_PROXY 환경변수 의존 금지 — 정책 레이어 코드로 강제). credential_ref: 민감 인자에 raw
 secret이 직접 유입되면 거부 — `cred://` 핸들(credential_ref)만 허용(DCM-007).
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -13,12 +14,26 @@ from src.domain.errors import DriverError
 from src.domain.interfaces.ports import PolicySnapshot
 
 # raw secret이 직접 오면 안 되는 민감 인자 키(소문자 비교).
-_SENSITIVE_ARG_KEYS = frozenset({
-    "service_key", "servicekey", "crtfc_key", "crtfckey", "authorization",
-    "api_key", "apikey", "secret", "password", "token", "oc",
-    # POS/카드사 연동(§5.3) — 토스플레이스·CODEF·per-POS 크레덴셜 raw 유입 차단.
-    "client_id", "client_secret", "access_token", "pos_api_key",
-})
+_SENSITIVE_ARG_KEYS = frozenset(
+    {
+        "service_key",
+        "servicekey",
+        "crtfc_key",
+        "crtfckey",
+        "authorization",
+        "api_key",
+        "apikey",
+        "secret",
+        "password",
+        "token",
+        "oc",
+        # POS/카드사 연동(§5.3) — 토스플레이스·CODEF·per-POS 크레덴셜 raw 유입 차단.
+        "client_id",
+        "client_secret",
+        "access_token",
+        "pos_api_key",
+    }
+)
 # credential 핸들 접두사 — 실제 secret이 아니라 resolver가 푸는 참조.
 _CREDENTIAL_REF_PREFIX = "cred://"
 

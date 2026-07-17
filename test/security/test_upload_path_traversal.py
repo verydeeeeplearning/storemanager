@@ -43,8 +43,13 @@ def _driver():
 def test_store_id_path_traversal_rejected():
     driver, storage = _driver()
     with pytest.raises(DriverError):
-        driver.upload(token="tok-a", store_id="../tenant-b/s1", filename="p.jpg",
-                      data=b"x", content_type="image/jpeg")
+        driver.upload(
+            token="tok-a",
+            store_id="../tenant-b/s1",
+            filename="p.jpg",
+            data=b"x",
+            content_type="image/jpeg",
+        )
     assert storage.objects == {}  # 어떤 객체도 기록되지 않음(크로스테넌트 write 차단)
 
 
@@ -52,38 +57,60 @@ def test_filename_extension_injection_rejected():
     driver, _ = _driver()
     # 슬래시·'..'를 확장자로 주입해 sha 뒤 경로를 비트는 공격 — 화이트리스트로 거부.
     with pytest.raises(DriverError):
-        driver.upload(token="tok-a", store_id="s1", filename="x.evil/../../tenant-b/s1/pwn",
-                      data=b"x", content_type="image/jpeg")
+        driver.upload(
+            token="tok-a",
+            store_id="s1",
+            filename="x.evil/../../tenant-b/s1/pwn",
+            data=b"x",
+            content_type="image/jpeg",
+        )
 
 
 def test_svg_html_content_type_rejected():
     driver, _ = _driver()
     for ct in ("image/svg+xml", "text/html", "application/octet-stream"):
         with pytest.raises(DriverError):
-            driver.upload(token="tok-a", store_id="s1", filename="p.jpg",
-                          data=b"x", content_type=ct)
+            driver.upload(
+                token="tok-a", store_id="s1", filename="p.jpg", data=b"x", content_type=ct
+            )
 
 
 def test_markup_payload_disguised_as_image_rejected():
     driver, _ = _driver()
     # content-type을 image/jpeg로 위장해도 마크업 시그니처는 거부(stored XSS 심층방어).
     with pytest.raises(DriverError):
-        driver.upload(token="tok-a", store_id="s1", filename="p.jpg",
-                      data=b"<svg onload=alert(1)>", content_type="image/jpeg")
+        driver.upload(
+            token="tok-a",
+            store_id="s1",
+            filename="p.jpg",
+            data=b"<svg onload=alert(1)>",
+            content_type="image/jpeg",
+        )
 
 
 def test_oversize_upload_rejected(monkeypatch):
     import src.infrastructure.drivers.web_upload as wu
+
     monkeypatch.setattr(wu, "_MAX_UPLOAD_BYTES", 10)
     driver, _ = _driver()
     with pytest.raises(DriverError):
-        driver.upload(token="tok-a", store_id="s1", filename="p.jpg",
-                      data=b"x" * 100, content_type="image/jpeg")
+        driver.upload(
+            token="tok-a",
+            store_id="s1",
+            filename="p.jpg",
+            data=b"x" * 100,
+            content_type="image/jpeg",
+        )
 
 
 def test_legit_upload_still_succeeds():
     driver, storage = _driver()
-    sf = driver.upload(token="tok-a", store_id="s1", filename="photo.JPG",
-                       data=b"\xff\xd8\xff" + b"jpeg-bytes", content_type="image/jpeg")
+    sf = driver.upload(
+        token="tok-a",
+        store_id="s1",
+        filename="photo.JPG",
+        data=b"\xff\xd8\xff" + b"jpeg-bytes",
+        content_type="image/jpeg",
+    )
     assert sf.key.startswith("tenant-a/s1/")
     assert len(storage.objects) == 1

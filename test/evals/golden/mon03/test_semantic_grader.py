@@ -62,9 +62,12 @@ def test_context_relevant_answer_with_faithful_citation_hash_passes() -> None:
     assert grade.passed
 
     missing_context = tuple(event for event in _answer() if event.event_name != "agent.step")
-    assert "context_relevance_failed" in grade_trajectory(
-        _case("missing-context", required), "run-context", missing_context
-    ).failure_codes
+    assert (
+        "context_relevance_failed"
+        in grade_trajectory(
+            _case("missing-context", required), "run-context", missing_context
+        ).failure_codes
+    )
 
 
 def test_citation_hash_mismatch_fails() -> None:

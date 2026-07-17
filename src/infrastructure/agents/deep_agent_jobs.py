@@ -29,9 +29,7 @@ from src.infrastructure.agents.mon03_deep_agent import (
 _REF = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*:[^\s]{1,300}$")
 _WORKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$")
 _ERROR = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,119}$")
-_TERMINAL = frozenset(
-    {"completed", "failed", "cancelled", "timed_out", "budget_exhausted"}
-)
+_TERMINAL = frozenset({"completed", "failed", "cancelled", "timed_out", "budget_exhausted"})
 _FAILURE = frozenset({"failed", "timed_out", "budget_exhausted"})
 _USAGE_KEYS = frozenset(
     {
@@ -140,8 +138,10 @@ class PostgresDeepAgentJobStore:
             raise ValueError("parent_step_id must be bounded")
         _require_ref(task_ref, field="task_ref")
         _require_ref(input_ref, field="input_ref")
-        if not idempotency_key or len(idempotency_key) > 240 or any(
-            ord(char) < 32 for char in idempotency_key
+        if (
+            not idempotency_key
+            or len(idempotency_key) > 240
+            or any(ord(char) < 32 for char in idempotency_key)
         ):
             raise ValueError("idempotency_key must be a bounded printable value")
         if not 30 <= timeout_seconds <= 86_400:
@@ -408,9 +408,7 @@ class PostgresDeepAgentJobStore:
                         and current["deadline_live"]
                         and min_remaining_seconds > 0
                     ):
-                        raise TimeoutError(
-                            "Deep Agent job lacks time for another provider call"
-                        )
+                        raise TimeoutError("Deep Agent job lacks time for another provider call")
                     raise DeepAgentCancelled("Deep Agent job lease is no longer active")
                 self._append_event(
                     cur,
@@ -441,9 +439,7 @@ class PostgresDeepAgentJobStore:
         if not re.fullmatch(r"[0-9a-f]{64}", output_digest):
             raise ValueError("output_digest must be sha256 hex")
         artifacts = tuple(_require_ref(ref, field="artifact_ref") for ref in artifact_refs)
-        provenance = tuple(
-            _require_ref(ref, field="provenance_ref") for ref in provenance_refs
-        )
+        provenance = tuple(_require_ref(ref, field="provenance_ref") for ref in provenance_refs)
         if not provenance:
             raise ValueError("Deep Agent completion requires provenance refs")
         if set(usage) != _USAGE_KEYS or any(

@@ -182,8 +182,7 @@ def test_upsert_is_atomic_across_age_and_pgvector(kp_okf_adapter):
     assert _age_vertex_count("atomic-new") == 0  # MERGE 롤백 — 고아 vertex 없음
     assert kp_okf_adapter.view("atomic-new", scope_a) is None
     assert all(
-        r.concept_id != "atomic-new"
-        for r in kp_okf_adapter.search("원자성", None, None, scope_a)
+        r.concept_id != "atomic-new" for r in kp_okf_adapter.search("원자성", None, None, scope_a)
     )
 
     # (2) 기존 개념 갱신 실패 → 이전 속성 유지(부분 갱신 없음)

@@ -12,8 +12,7 @@ from pathlib import Path
 from src.infrastructure.okf.age_adapter import ALLOWED_CYPHER_INTERP
 
 _AGE_ADAPTER = (
-    Path(__file__).resolve().parents[2]
-    / "src" / "infrastructure" / "okf" / "age_adapter.py"
+    Path(__file__).resolve().parents[2] / "src" / "infrastructure" / "okf" / "age_adapter.py"
 )
 # cypher/cypher-fragment f-string 식별 마커(propose_patch의 ID f-string·DDL은 제외).
 _CYPHER_MARKERS = ("cypher(", "agtype", "n.", "m.")

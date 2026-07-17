@@ -4,6 +4,7 @@ PLAN: PLAN_02 Phase 2 · PLAN_27 ModelGateway
 GREEN: Vision 호출은 ModelGatewayPort를 경유하고(provider 직접 호출 0) 결과에
 model_name·prompt_version·token_cost·trace_id 메타를 남긴다.
 """
+
 import json
 
 import pytest
@@ -66,8 +67,10 @@ class _BlockingGateway:
         self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget
     ) -> ModelResult:
         return ModelResult(
-            request_id=request.request_id, decision=ModelDecision.BLOCK,
-            output_ref=None, reason="privacy blocked",
+            request_id=request.request_id,
+            decision=ModelDecision.BLOCK,
+            output_ref=None,
+            reason="privacy blocked",
         )
 
     def complete(

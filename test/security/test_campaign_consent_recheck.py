@@ -17,4 +17,3 @@ def test_campaign_plan_snapshot_rechecks_current_consent_opt_out_and_frequency()
     assert 'int(row["sends_in_period"]) >= frequency_cap' in snapshot
     assert "eligible_subject_refs" in snapshot
     assert "customer_ref" not in snapshot
-

@@ -100,8 +100,13 @@ def test_peo01_full_loop():
     # 4) 확정(L2, store_mgr+) + 직원 모바일웹 공유.
     notifier = InAppNotifyDriver(deliver=lambda t, m, c: None)
     result = confirm_schedule(
-        actor=mgr, draft=draft, repo=repo, scope=scope, notifier=notifier,
-        link="https://ml/s", store_id="s1",
+        actor=mgr,
+        draft=draft,
+        repo=repo,
+        scope=scope,
+        notifier=notifier,
+        link="https://ml/s",
+        store_id="s1",
     )
     assert len(result.committed_shifts) == 1
     assert result.autonomy_level is AutonomyLevel.L2

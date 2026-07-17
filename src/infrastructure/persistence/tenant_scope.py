@@ -6,6 +6,7 @@ GUC 미설정 시 NULL → 0행(fail-closed). 트랜잭션 로컬이라 커넥�
 
 `service_role`(RLS 우회)은 worker 전용이며 명시 scope 주입 + audit가 필수다(SPEC §7.2·§D-4).
 """
+
 from __future__ import annotations
 
 import json

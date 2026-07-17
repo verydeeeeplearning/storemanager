@@ -4,6 +4,7 @@
 SPEC §6.3·리서치 §10.3). 따라서 LawRefDriver는 ModelGateway/계산에 의존하지 않고, fetch한
 조문을 OKF concept(type=RuleReference)로 writer에 넘긴다. OC는 credential_ref로만 전달.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
@@ -72,7 +73,9 @@ class LawRefDriver:
         if jo is not None:
             params["JO"] = jo
         request = DriverRequest(
-            target_host=_HOST, path=_PATH, params=params,
+            target_host=_HOST,
+            path=_PATH,
+            params=params,
             arguments={"oc": oc_ref},  # OC는 credential_ref만(raw secret 거부)
         )
         result = self.base.call(

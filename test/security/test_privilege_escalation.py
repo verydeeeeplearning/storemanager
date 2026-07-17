@@ -2,6 +2,7 @@
 
 PLAN: PLAN_01 Phase 3 · SPEC §3.1·§5.2. in-memory(DB 불요).
 """
+
 import pytest
 from src.application.context import build_context, ingest_untrusted, spawn_subagent
 from src.domain.entities import Actor

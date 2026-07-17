@@ -3,6 +3,7 @@
 본사(admin)가 커스텀 매뉴얼 새 버전을 대상 매장에 배포한다. 배포는 admin 권한이 필요하며
 (RBAC commit 게이트), 버전을 증가시켜 추적 가능하게 한다. 비-admin은 거부. 포트/도메인 의존.
 """
+
 from __future__ import annotations
 
 from dataclasses import replace

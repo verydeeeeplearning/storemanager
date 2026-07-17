@@ -17,9 +17,7 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _JOB_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _CANCELLABLE = frozenset({"queued", "running"})
-_TERMINAL = frozenset(
-    {"completed", "failed", "cancelled", "timed_out", "budget_exhausted"}
-)
+_TERMINAL = frozenset({"completed", "failed", "cancelled", "timed_out", "budget_exhausted"})
 
 
 class PostgresDeepAgentJobService:

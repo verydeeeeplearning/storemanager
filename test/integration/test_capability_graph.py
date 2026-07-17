@@ -1141,9 +1141,7 @@ def test_policy_drift_between_preview_and_execution_blocks_act():
     # Every safe boundary restores the fenced context. Keep the pinned hash through
     # sense/dossier/decide/stage/gate/re-entered-gate/resume-consume and drift only
     # at the effect boundary.
-    driver, calls = _build_drift(
-        hashes=["H1", "H1", "H1", "H1", "H1", "H1", "H1", "H2"]
-    )
+    driver, calls = _build_drift(hashes=["H1", "H1", "H1", "H1", "H1", "H1", "H1", "H2"])
     driver.drive("run-d", tenant_id="t1")  # park(decide가 H1 pin)
     out = driver.drive("run-d", resume="yes", tenant_id="t1")  # act resolve→H2
     assert out.done is True

@@ -40,25 +40,17 @@ def test_manager_openapi_exposes_briefing_and_bounded_case_controls() -> None:
         "revise-plan",
         "resume-monitoring",
     ):
-        assert set(schema["paths"][f"/v1/manager/cases/{{case_id}}/{command}"]) == {
-            "post"
-        }
+        assert set(schema["paths"][f"/v1/manager/cases/{{case_id}}/{command}"]) == {"post"}
     assert set(schema["paths"]["/v1/manager/cases/{case_id}/stop"]) == {"post"}
     assert set(schema["paths"]["/v1/manager/cases/{case_id}/takeover"]) == {"post"}
     assert set(schema["paths"]["/v1/manager/policies"]) == {"get", "post"}
-    assert set(schema["paths"]["/v1/manager/policies/{feature_id}/versions"]) == {
-        "get"
-    }
-    assert set(schema["paths"]["/v1/manager/policies/{feature_id}/activate"]) == {
-        "post"
-    }
+    assert set(schema["paths"]["/v1/manager/policies/{feature_id}/versions"]) == {"get"}
+    assert set(schema["paths"]["/v1/manager/policies/{feature_id}/activate"]) == {"post"}
     assert set(schema["paths"]["/v1/manager/connections"]) == {"get"}
     assert schema["components"]["schemas"]["ManagerConnectionDTO"]["properties"][
         "credential_configured"
     ]["anyOf"] == [{"type": "boolean"}, {"type": "null"}]
-    assert set(schema["paths"]["/v1/manager/action-receipts/{receipt_id}"]) == {
-        "get"
-    }
+    assert set(schema["paths"]["/v1/manager/action-receipts/{receipt_id}"]) == {"get"}
     assert "/v1/manager/execute" not in schema["paths"]
 
 

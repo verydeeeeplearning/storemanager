@@ -29,15 +29,9 @@ _SECRET_LIKE = re.compile(
     r"(?:api[_ -]?key|password|credential|secret|access[_ -]?token)"
     r"\s*[:=]\s*\S{4,})"
 )
-_SENSITIVE_KEY = re.compile(
-    r"(?i)^(?:api[_ -]?key|password|credential|secret|access[_ -]?token)$"
-)
-_EMAIL_LIKE = re.compile(
-    r"(?<![\w.+-])[\w.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w.-])"
-)
-_PHONE_LIKE = re.compile(
-    r"(?<!\d)(?:(?:\+?82)[-.\s]?)?0?1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)"
-)
+_SENSITIVE_KEY = re.compile(r"(?i)^(?:api[_ -]?key|password|credential|secret|access[_ -]?token)$")
+_EMAIL_LIKE = re.compile(r"(?<![\w.+-])[\w.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w.-])")
+_PHONE_LIKE = re.compile(r"(?<!\d)(?:(?:\+?82)[-.\s]?)?0?1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)")
 _NATIONAL_ID_LIKE = re.compile(r"(?<!\d)\d{6}[-\s]?[1-8]\d{6}(?!\d)")
 _ENGLISH_IDENTITY_LABEL = re.compile(
     r"(?ix)\b(?:"
@@ -154,9 +148,7 @@ def normalize_model_text(value: str) -> str:
     if not isinstance(value, str):
         raise ValueError("model data text must be a string")
     normalized = unicodedata.normalize("NFKC", value)
-    without_controls = "".join(
-        char for char in normalized if unicodedata.category(char) != "Cf"
-    )
+    without_controls = "".join(char for char in normalized if unicodedata.category(char) != "Cf")
     return " ".join(without_controls.split())
 
 
@@ -250,10 +242,7 @@ def _contains_person_name_field(
         seen.add(marker)
         try:
             return any(
-                (
-                    isinstance(key, str)
-                    and _key_alias(key) in _GENERIC_PERSON_NAME_KEYS
-                )
+                (isinstance(key, str) and _key_alias(key) in _GENERIC_PERSON_NAME_KEYS)
                 or _contains_person_name_field(
                     item,
                     max_depth=max_depth,

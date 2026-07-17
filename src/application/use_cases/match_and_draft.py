@@ -7,6 +7,7 @@
 degraded-mode: 적격이나 stale(TTL 초과) 또는 confidence 미달이면 초안을 만들지 않고 '추천만'
 반환한다(`grant_draft is blocked`). Clean Arch: 포트/도메인에만 의존(드라이버 미import).
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence

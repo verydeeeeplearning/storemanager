@@ -376,15 +376,11 @@ class VacancySelfStatusDTO(_ScheduleModel):
     relations: tuple[Literal["affected_staff", "candidate"], ...]
     candidate_eligible: bool | None = None
     candidate_snapshot_ref: str | None = None
-    response_state: Literal[
-        "not_responded", "available", "unavailable", "question", "withdrawn"
-    ]
+    response_state: Literal["not_responded", "available", "unavailable", "question", "withdrawn"]
     latest_response_ref: str | None = None
     objection_state: Literal["none", "pending", "reviewed"] = "none"
     latest_objection_ref: str | None = None
-    available_response_options: tuple[
-        Literal["available", "unavailable", "question"], ...
-    ] = ()
+    available_response_options: tuple[Literal["available", "unavailable", "question"], ...] = ()
     external_effect_count: Literal[0] = 0
 
 
@@ -826,9 +822,7 @@ def _vacancy_case_projection(
         next_check_at=vacancy["shift_start_at"],
         next_action_kind=NextActionKind.REVIEW,
         next_action_label="결원 후보 검토",
-        contributing_capability_refs=(
-            f"peo02:attendance:{vacancy['attendance_record_id']}",
-        ),
+        contributing_capability_refs=(f"peo02:attendance:{vacancy['attendance_record_id']}",),
     )
 
 
@@ -2696,8 +2690,7 @@ class PostgresScheduleService:
                     linked = cur.fetchone()
                     if linked is None or (
                         linked["run_id"] != run_id
-                        or linked["aggregate_payload_hash"]
-                        != preparation.aggregate_payload_hash
+                        or linked["aggregate_payload_hash"] != preparation.aggregate_payload_hash
                     ):
                         raise InvalidValue(
                             "schedule preparation runtime replay changed its binding"
@@ -2709,9 +2702,7 @@ class PostgresScheduleService:
         approval_status = existing.get("approval_status")
         outbox_status = existing.get("outbox_status")
         executable = bool(
-            preparation.usable
-            and run_status == "waiting_approval"
-            and approval_status == "pending"
+            preparation.usable and run_status == "waiting_approval" and approval_status == "pending"
         )
         if not preparation.usable:
             linkage_status = "stale"
@@ -2756,9 +2747,7 @@ class PostgresScheduleService:
                     else None
                 ),
                 "outbox_id": (
-                    str(existing["outbox_id"])
-                    if existing.get("outbox_id") is not None
-                    else None
+                    str(existing["outbox_id"]) if existing.get("outbox_id") is not None else None
                 ),
             }
         )
@@ -2989,9 +2978,7 @@ class PostgresScheduleService:
         objection_state: Literal["none", "pending", "reviewed"] = "none"
         if latest_objection is not None:
             objection_state = (
-                "reviewed"
-                if str(latest_objection["id"]) in reviewed_objections
-                else "pending"
+                "reviewed" if str(latest_objection["id"]) in reviewed_objections else "pending"
             )
         relations: list[Literal["affected_staff", "candidate"]] = []
         if affected:

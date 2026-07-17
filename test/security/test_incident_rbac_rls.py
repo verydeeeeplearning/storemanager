@@ -33,15 +33,11 @@ def _incident(tenant_id: str, store_id: str):
     )
 
 
-def test_incident_rls_fails_closed_and_history_cannot_be_rewritten(
-    seed_tenants, app_conn_factory
-):
+def test_incident_rls_fails_closed_and_history_cannot_be_rewritten(seed_tenants, app_conn_factory):
     tenant_a, store_a = seed_tenants["tenant_a"], seed_tenants["store_a"]
     tenant_b, store_b = seed_tenants["tenant_b"], seed_tenants["store_b"]
     repo = PostgresIncidentRepository(app_conn_factory)
-    stored = repo.create(
-        _incident(tenant_a, store_a), GucTenantScope(tenant_a), store_id=store_a
-    )
+    stored = repo.create(_incident(tenant_a, store_a), GucTenantScope(tenant_a), store_id=store_a)
 
     with pytest.raises(KeyError):
         repo.load(stored.incident_id, GucTenantScope(tenant_b), store_id=store_b)

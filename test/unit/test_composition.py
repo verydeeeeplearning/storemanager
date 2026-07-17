@@ -583,11 +583,7 @@ def test_runtime_tool_registry_combines_reviewed_mcp_and_rejects_name_collisions
     def runtime(exposed_name: str):
         return SimpleNamespace(
             manifest=SimpleNamespace(
-                servers=(
-                    SimpleNamespace(
-                        tools=(SimpleNamespace(exposed_name=exposed_name),)
-                    ),
-                )
+                servers=(SimpleNamespace(tools=(SimpleNamespace(exposed_name=exposed_name),)),)
             ),
             gateway=SimpleNamespace(registry=RemoteRegistry()),
         )
@@ -623,6 +619,7 @@ def test_okf_read_and_ingest_adapters_have_separate_write_authority(
     monkeypatch: pytest.MonkeyPatch,
 ):
     monkeypatch.setenv("APP_ENV", "dev")
+
     def factory():
         return None
 
@@ -673,10 +670,10 @@ def test_okf_default_embedder_uses_exact_run_context_and_state_factory(
         context,
         policy=replace(
             context.policy,
-                allowed_models=("z-ai/glm-5.2",),
-                provider_allowlist=("nvidia", "openai"),
-                embedding_provider="openai",
-                embedding_model=model,
+            allowed_models=("z-ai/glm-5.2",),
+            provider_allowlist=("nvidia", "openai"),
+            embedding_provider="openai",
+            embedding_model=model,
         ),
     )
     seen = []

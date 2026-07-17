@@ -7,6 +7,7 @@ budget.py는 turn/step/token/cost/wall-clock(예산축)만 강제한다. 이 모
 fingerprint는 run state/decision의 해시여야 한다(raw model text 아님). LangSmith 시간여행 replay가
 캐시가 아니라 재실행이라 raw text는 매번 달라질 수 있으므로, state/decision 카테고리로 비교한다.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

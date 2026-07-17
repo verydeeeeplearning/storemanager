@@ -55,8 +55,7 @@ class FakeAudit:
         self.begun.append(request)
         if self.terminal is not None:
             if (
-                self.terminal.error_code
-                == "sandbox_pre_execution_transient"
+                self.terminal.error_code == "sandbox_pre_execution_transient"
                 and self.attempt_generation < 3
             ):
                 self.terminal = None
@@ -88,9 +87,7 @@ class FakeAudit:
             execute_submitted=self.execute_submitted,
         )
 
-    def mark_execute_submitted(
-        self, admission: SandboxAdmission, *, tenant_id: str
-    ) -> None:
+    def mark_execute_submitted(self, admission: SandboxAdmission, *, tenant_id: str) -> None:
         self.execute_submitted = True
 
     def finish(self, admission: SandboxAdmission, **values: Any) -> Any:
@@ -102,9 +99,7 @@ class FakeAudit:
 class FakeResponse:
     def __init__(self, payload: dict[str, Any]) -> None:
         self.payload = payload
-        self.content = json.dumps(
-            payload, separators=(",", ":"), sort_keys=True
-        ).encode("utf-8")
+        self.content = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
         self.headers = {"Content-Length": str(len(self.content))}
 
     def raise_for_status(self) -> None:
@@ -133,15 +128,11 @@ class FakeClient:
     recovery_phase: str = "not_found"
     execution_mutations: int = 0
 
-    def _response_digest(
-        self, payload: dict[str, Any], body: dict[str, Any], phase: str
-    ) -> None:
+    def _response_digest(self, payload: dict[str, Any], body: dict[str, Any], phase: str) -> None:
         if self.omit_digest_phase == phase:
             return
         payload["request_digest"] = (
-            "sha256:" + "f" * 64
-            if self.stale_digest_phase == phase
-            else body["request_digest"]
+            "sha256:" + "f" * 64 if self.stale_digest_phase == phase else body["request_digest"]
         )
 
     def get(self, url: str, **kwargs: Any) -> FakeResponse:
@@ -173,9 +164,7 @@ class FakeClient:
                 exit_code=0,
                 stdout_ref=f"artifact:sandbox:{tenant_id}/agent-runs/{run_id}/stdout",
                 stderr_ref=None,
-                artifact_refs=[
-                    f"artifact:sandbox:{tenant_id}/agent-runs/{run_id}/result"
-                ],
+                artifact_refs=[f"artifact:sandbox:{tenant_id}/agent-runs/{run_id}/result"],
             )
         if self.recovery_phase == "torn_down":
             payload["teardown_ref"] = "teardown:sandbox:ws-1"
@@ -450,9 +439,7 @@ def test_unavailable_recovery_status_is_retryable_before_any_mutation() -> None:
     adapter, audit, _ = _adapter(client)
     policy = make_policy(allowed_tools={"sandbox_execute": "R3"})
 
-    with pytest.raises(
-        SandboxRetryableError, match="sandbox_recovery_status_unavailable"
-    ):
+    with pytest.raises(SandboxRetryableError, match="sandbox_recovery_status_unavailable"):
         adapter.execute(_request(policy), policy, GucTenantScope(policy.tenant_id))
 
     assert client.posts == []
@@ -499,9 +486,7 @@ def test_safe_pre_execution_retry_reuses_one_remote_request_namespace() -> None:
         )
     )
     assert client.posts[-2]["json"]["request_id"] == request.request_id
-    assert {call["json"]["request_id"] for call in client.posts} == {
-        request.request_id
-    }
+    assert {call["json"]["request_id"] for call in client.posts} == {request.request_id}
     successful_counts = (len(client.gets), len(client.posts), len(client.deletes))
 
     replay = adapter.execute(request, policy, GucTenantScope(policy.tenant_id))
@@ -583,9 +568,7 @@ def test_execute_transport_loss_reconciles_same_ledger_with_one_mutation() -> No
     assert result.success is True
     assert client.execution_mutations == 1
     assert len(client.deletes) == 1
-    assert all(
-        call["json"]["request_id"] == request.request_id for call in client.posts
-    )
+    assert all(call["json"]["request_id"] == request.request_id for call in client.posts)
 
 
 @pytest.mark.security

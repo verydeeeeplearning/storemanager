@@ -301,9 +301,7 @@ class RuntimeArtifactResolver:
             tenant_id = _text(row.get("tenant_id"), f"registry[{index}].tenant_id")
             capability = _text(row.get("capability"), f"registry[{index}].capability")
             if capability not in AGENT_RUN_CAPABILITY_IDS:
-                raise RuntimeArtifactManifestError(
-                    f"registry[{index}] capability is not canonical"
-                )
+                raise RuntimeArtifactManifestError(f"registry[{index}] capability is not canonical")
             status = row.get("status")
             traffic = row.get("traffic_percent")
             if (
@@ -479,9 +477,7 @@ def _text(value: object, name: str) -> str:
 
 def _registry_bundle(value: object, index: int) -> VersionBundle:
     if not isinstance(value, Mapping):
-        raise RuntimeArtifactManifestError(
-            f"registry[{index}].version_bundle must be an object"
-        )
+        raise RuntimeArtifactManifestError(f"registry[{index}].version_bundle must be an object")
     _exact_keys(value, _BUNDLE_FIELDS, f"registry[{index}].version_bundle")
     return VersionBundle(
         **{
@@ -497,6 +493,4 @@ def _exact_keys(source: Mapping[str, Any], expected: set[str] | frozenset[str], 
 
 
 def _canonical(value: object) -> bytes:
-    return json.dumps(
-        value, ensure_ascii=False, separators=(",", ":"), sort_keys=True
-    ).encode()
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode()

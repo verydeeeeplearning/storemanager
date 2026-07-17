@@ -6,6 +6,7 @@ PLAN: PLAN_01 Phase 1 · SPEC §2.2
   - User.role ∈ Role enum, Store는 tenant 종속(tenant_id 필수)
   - AutonomyState.level ∈ AutonomyLevel
 """
+
 import dataclasses
 
 import pytest
@@ -40,8 +41,9 @@ def test_tenant_creation():
 
 
 def test_store_belongs_to_tenant():
-    store = Store(id=StoreId(_S), tenant_id=TenantId(_T), name="3호점",
-                  biz_type="cafe", region="서울")
+    store = Store(
+        id=StoreId(_S), tenant_id=TenantId(_T), name="3호점", biz_type="cafe", region="서울"
+    )
     assert store.tenant_id == TenantId(_T)
 
 
@@ -61,15 +63,19 @@ def test_user_role_must_be_in_enum():
 
 
 def test_user_store_scope_optional():
-    u = User(id="u1", tenant_id=TenantId(_T), role=Role.STAFF, store_id=StoreId(_S),
-             channel_ids=("kakao:abc",))
+    u = User(
+        id="u1",
+        tenant_id=TenantId(_T),
+        role=Role.STAFF,
+        store_id=StoreId(_S),
+        channel_ids=("kakao:abc",),
+    )
     assert u.store_id == StoreId(_S)
     assert u.channel_ids == ("kakao:abc",)
 
 
 def test_actor_is_runtime_principal():
-    a = Actor(id="user-agent", role=Role.AGENT, tenant_id=TenantId(_T),
-              store_scope=(StoreId(_S),))
+    a = Actor(id="user-agent", role=Role.AGENT, tenant_id=TenantId(_T), store_scope=(StoreId(_S),))
     assert a.role is Role.AGENT
     assert a.store_scope == (StoreId(_S),)
 
@@ -81,35 +87,46 @@ def test_actor_is_frozen():
 
 
 def test_pending_write_defaults_to_proposed():
-    pw = PendingWrite(id="pw-1", kind="okf_patch", target="c:x", diff={"k": "v"},
-                      proposer="user-agent")
+    pw = PendingWrite(
+        id="pw-1", kind="okf_patch", target="c:x", diff={"k": "v"}, proposer="user-agent"
+    )
     assert pw.status is WriteState.PROPOSED
 
 
 def test_approval_request_carries_risk_and_target():
-    req = ApprovalRequest(id="req-1", pending_write_id="pw-1",
-                          requester_actor_id="user-agent", required_role=Role.TENANT,
-                          action_risk_tier=ActionRiskTier.R4, target_kind="okf",
-                          target_id="c:x")
+    req = ApprovalRequest(
+        id="req-1",
+        pending_write_id="pw-1",
+        requester_actor_id="user-agent",
+        required_role=Role.TENANT,
+        action_risk_tier=ActionRiskTier.R4,
+        target_kind="okf",
+        target_id="c:x",
+    )
     assert req.action_risk_tier is ActionRiskTier.R4
     assert req.status is WriteState.STAGED
 
 
 def test_audit_log_records_actor_action_target():
-    log = AuditLog(id="a-1", actor_id="user-tenant", action="commit",
-                   target="pw-1", ts="2026-06-19T00:00:00Z", diff_ref="diff:1")
+    log = AuditLog(
+        id="a-1",
+        actor_id="user-tenant",
+        action="commit",
+        target="pw-1",
+        ts="2026-06-19T00:00:00Z",
+        diff_ref="diff:1",
+    )
     assert log.action == "commit"
     assert log.actor_id == "user-tenant"
 
 
 def test_autonomy_state_level_is_enum():
-    st = AutonomyState(id="as-1", tenant_id=TenantId(_T), capability="MON-01",
-                       level=AutonomyLevel.L1)
+    st = AutonomyState(
+        id="as-1", tenant_id=TenantId(_T), capability="MON-01", level=AutonomyLevel.L1
+    )
     assert st.level is AutonomyLevel.L1
     # 문자열 정규화
-    st2 = AutonomyState(id="as-2", tenant_id=TenantId(_T), capability="PEO-01",
-                        level="L2")  # type: ignore[arg-type]
+    st2 = AutonomyState(id="as-2", tenant_id=TenantId(_T), capability="PEO-01", level="L2")  # type: ignore[arg-type]
     assert st2.level is AutonomyLevel.L2
     with pytest.raises(InvalidValue):
-        AutonomyState(id="as-3", tenant_id=TenantId(_T), capability="x",
-                      level="L9")  # type: ignore[arg-type]
+        AutonomyState(id="as-3", tenant_id=TenantId(_T), capability="x", level="L9")  # type: ignore[arg-type]

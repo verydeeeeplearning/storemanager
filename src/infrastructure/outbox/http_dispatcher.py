@@ -130,9 +130,7 @@ class HttpOutboxDispatcher:
         ):
             raise PermanentDispatchError("outbox_relay_response_binding_mismatch")
         signature = response.headers.get("X-StoreOS-Signature", "")
-        expected = hmac.new(
-            self.signing_key, _canonical(payload), hashlib.sha256
-        ).hexdigest()
+        expected = hmac.new(self.signing_key, _canonical(payload), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(signature, f"sha256={expected}"):
             raise PermanentDispatchError("outbox_relay_response_signature_invalid")
         result_ref = payload.get("result_ref")

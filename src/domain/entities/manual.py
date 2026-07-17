@@ -3,6 +3,7 @@
 외부 무의존(Clean Arch). 매뉴얼 정의는 테넌트 OKF에서 오지만, 도메인 엔티티는 순수 값이다.
 이행판정 규칙은 결정적(룰)이며 Vision 결과(confidence)와는 분리된다.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

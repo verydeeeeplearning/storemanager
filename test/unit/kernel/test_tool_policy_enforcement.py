@@ -47,9 +47,7 @@ def test_registry_denies_unknown_capability_and_exposes_json_schema():
 
 
 def test_registry_binding_exposes_only_canonical_executable_tools():
-    registry = StaticToolRegistry().bind_executables(
-        {"okf_search", "review_labor_calculation"}
-    )
+    registry = StaticToolRegistry().bind_executables({"okf_search", "review_labor_calculation"})
 
     assert registry.resolve("okf_search", "mon03") is not None
     assert registry.resolve("review_labor_calculation", "lab01") is not None
@@ -86,9 +84,12 @@ def test_server_schema_and_authority_arguments_cannot_be_forged():
     assert gateway.authorize(replace(call, input_schema_hash="forged"), policy).kind == "DENY"
     assert gateway.authorize(replace(call, input_schema_hash=None), policy).kind == "DENY"
     assert gateway.authorize(replace(call, arguments={"unknown": 1}), policy).kind == "DENY"
-    assert gateway.authorize(
-        replace(call, arguments={"tenant_id": call.identity.tenant_id}), policy
-    ).kind == "DENY"
+    assert (
+        gateway.authorize(
+            replace(call, arguments={"tenant_id": call.identity.tenant_id}), policy
+        ).kind
+        == "DENY"
+    )
 
 
 def test_notification_risk_is_split_into_two_server_owned_tools():
@@ -152,10 +153,13 @@ def test_sanitizer_runs_before_receipt_and_failure_denies():
     assert prepared.canonical_bytes == b'{"query":"espresso"}'
     assert prepared.call.input_payload_ref == f"sha256:{prepared.payload_hash}"
     gateway.verify_authorization(prepared.call, prepared.decision, policy)
-    assert gateway.authorize(
-        replace(call, tool_call_id="tc-too-large", arguments={"query": "x" * 70_000}),
-        policy,
-    ).kind == "DENY"
+    assert (
+        gateway.authorize(
+            replace(call, tool_call_id="tc-too-large", arguments={"query": "x" * 70_000}),
+            policy,
+        ).kind
+        == "DENY"
+    )
 
     def broken(_args):
         raise ValueError("bad payload")
@@ -175,9 +179,7 @@ def test_configured_quota_requires_durable_admission_and_denial_blocks_handler()
             return False
 
     call = _canonical_call()
-    policy = make_policy(
-        allowed_tools={"state_query": "R0"}, autonomy_limits={"max_tool_calls": 1}
-    )
+    policy = make_policy(allowed_tools={"state_query": "R0"}, autonomy_limits={"max_tool_calls": 1})
     gateway = StaticToolPolicyGateway(quota=DenyQuota())
     called = 0
 

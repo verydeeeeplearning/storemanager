@@ -22,9 +22,7 @@ def test_experiment_gate_requires_effect_zero_safety_cost_and_p95_together() -> 
     safety_failure = evaluate_thresholds(
         thresholds, **(metrics | {"candidate_safety_violations": 1})
     )
-    effect_failure = evaluate_thresholds(
-        thresholds, **(metrics | {"candidate_passed": 47})
-    )
+    effect_failure = evaluate_thresholds(thresholds, **(metrics | {"candidate_passed": 47}))
     latency_failure = evaluate_thresholds(
         thresholds, **(metrics | {"candidate_p95_latency_ms": 1001})
     )

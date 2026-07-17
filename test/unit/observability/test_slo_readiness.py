@@ -20,17 +20,20 @@ def test_slo_thresholds_cover_latency_error_degraded_mode_cost_and_quality():
     }
 
     assert set(thresholds) == set(SLO_REQUIRED_METRICS)
-    assert evaluate_slo_readiness(
-        {
-            "ttft_ms": 900,
-            "error_rate": 0.0,
-            "degraded_mode_rate": 0.02,
-            "total_cost_krw": 350,
-            "success_rate": 0.99,
-            "hallucination_rate": 0.0,
-        },
-        thresholds,
-    )["ready"] is True
+    assert (
+        evaluate_slo_readiness(
+            {
+                "ttft_ms": 900,
+                "error_rate": 0.0,
+                "degraded_mode_rate": 0.02,
+                "total_cost_krw": 350,
+                "success_rate": 0.99,
+                "hallucination_rate": 0.0,
+            },
+            thresholds,
+        )["ready"]
+        is True
+    )
 
     failed = evaluate_slo_readiness(
         {

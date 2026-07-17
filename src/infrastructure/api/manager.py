@@ -260,12 +260,16 @@ def _case_actions(case: ManagerCase) -> tuple[str, ...]:
         CaseLifecycle.NEEDS_TAKEOVER,
     }:
         actions.append("assign")
-    if case.lifecycle in {
-        CaseLifecycle.DETECTED,
-        CaseLifecycle.ASSESSING,
-        CaseLifecycle.PLANNED,
-        CaseLifecycle.AWAITING_APPROVAL,
-    } and not case.receipt_refs:
+    if (
+        case.lifecycle
+        in {
+            CaseLifecycle.DETECTED,
+            CaseLifecycle.ASSESSING,
+            CaseLifecycle.PLANNED,
+            CaseLifecycle.AWAITING_APPROVAL,
+        }
+        and not case.receipt_refs
+    ):
         actions.append("stop")
     elif case.lifecycle in {
         CaseLifecycle.EXECUTING,
@@ -273,11 +277,13 @@ def _case_actions(case: ManagerCase) -> tuple[str, ...]:
         CaseLifecycle.FAILED,
     }:
         actions.append("takeover")
-    if (
-        case.lifecycle in {CaseLifecycle.PLANNED, CaseLifecycle.EXECUTING}
-        and case.effect_capability
-        in {EffectCapability.PROPOSAL_ONLY, EffectCapability.EXTERNAL_EFFECT}
-    ):
+    if case.lifecycle in {
+        CaseLifecycle.PLANNED,
+        CaseLifecycle.EXECUTING,
+    } and case.effect_capability in {
+        EffectCapability.PROPOSAL_ONLY,
+        EffectCapability.EXTERNAL_EFFECT,
+    }:
         actions.append("manual-result")
     if case.lifecycle in {
         CaseLifecycle.ASSESSING,
@@ -307,9 +313,7 @@ def _attention_candidate(case: ManagerCase, now: datetime) -> AttentionCandidate
         blocked_downstream_count=blocked_downstream_count,
         due_at=case.due_at,
         next_check_at=case.next_check_at,
-        source_stale=(
-            case.freshness.stale_reason is not None or now > case.freshness.stale_after
-        ),
+        source_stale=(case.freshness.stale_reason is not None or now > case.freshness.stale_after),
         root_cause_ref=case.source_ref,
         required_action_ref=(action.kind.value if action is not None else case.lifecycle.value),
         approval_contract=(action.approval_contract if action is not None else None),
@@ -345,9 +349,7 @@ def _case_summary(
         delivery_evidence_level=case.delivery_evidence_level,
         data_source_mode=case.data_source_mode,
         effect_capability=(
-            EffectCapability.BLOCKED
-            if attention.data_refresh_required
-            else case.effect_capability
+            EffectCapability.BLOCKED if attention.data_refresh_required else case.effect_capability
         ),
         execution_status=projection.status,
         status_basis=projection.status_basis,
@@ -432,9 +434,7 @@ def _case_briefing_item(
         delivery_evidence_level=case.delivery_evidence_level,
         data_source_mode=case.data_source_mode,
         effect_capability=(
-            EffectCapability.BLOCKED
-            if attention.data_refresh_required
-            else case.effect_capability
+            EffectCapability.BLOCKED if attention.data_refresh_required else case.effect_capability
         ),
         execution_status=projection.status,
         status_basis=projection.status_basis,
@@ -1223,17 +1223,13 @@ class PostgresManagerService:
         # value.  Preserve their causal/version order in the append-only timeline
         # instead of falling back to unrelated UUID ordering on timestamp ties.
         occurred_at = max(wall_now, case.updated_at + timedelta(microseconds=1))
-        event_id = _case_command_event_id(
-            identity, case_id, command, mutation.idempotency_key
-        )
+        event_id = _case_command_event_id(identity, case_id, command, mutation.idempotency_key)
         request_ref = _mutation_request_ref(command, mutation)
         if case.version != mutation.expected_case_version:
             replay = next(
                 (
                     event
-                    for event in self._cases.list_events(
-                        case_id, scope, store_id=case.store_id
-                    )
+                    for event in self._cases.list_events(case_id, scope, store_id=case.store_id)
                     if event.event_id == event_id
                 ),
                 None,
@@ -1329,9 +1325,7 @@ class PostgresManagerService:
         mutation: CaseReopenMutationDTO,
     ) -> ManagerCaseSummaryDTO:
         contract = CompletionContract(
-            reopen_signals=frozenset(
-                {"new_evidence", "human_dispute", "provider_follow_up"}
-            )
+            reopen_signals=frozenset({"new_evidence", "human_dispute", "provider_follow_up"})
         )
         return self._case_command(
             identity,
@@ -1528,7 +1522,7 @@ class PostgresManagerService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "SELECT call.id::text,COALESCE(approval.store_id," 
+                    "SELECT call.id::text,COALESCE(approval.store_id,"
                     "receipt_case.store_id)::text AS store_id,call.status,"
                     "call.normalized_ref,call.created_at FROM driver_calls call "
                     "LEFT JOIN outbox job ON job.tenant_id=call.tenant_id "
@@ -1565,8 +1559,7 @@ class PostgresManagerService:
                         receipt_kind="driver_call",
                         store_id=(str(row["store_id"]) if row["store_id"] else None),
                         status=str(row["status"] or "unknown"),
-                        normalized_ref="redacted:sha256:"
-                        + sha256(normalized.encode()).hexdigest(),
+                        normalized_ref="redacted:sha256:" + sha256(normalized.encode()).hexdigest(),
                         occurred_at=row["created_at"],
                     )
                 cur.execute(

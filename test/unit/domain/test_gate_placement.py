@@ -2,6 +2,7 @@
 
 안쪽 루프(L0/L1)는 결정론 Code Gate 필수. judge는 go/no_go(bool)이지 rubric 점수 아님.
 """
+
 from dataclasses import fields
 from typing import get_args, get_type_hints
 
@@ -25,8 +26,10 @@ def _layer(level, gate, enf, cats=()):
 
 def _contract(*layers):
     return EvaluationContract(
-        capability="exe01", rubric_registry_ref="reg:exe01",
-        layers=tuple(layers), holdout_dataset_ref="tag:v1",
+        capability="exe01",
+        rubric_registry_ref="reg:exe01",
+        layers=tuple(layers),
+        holdout_dataset_ref="tag:v1",
     )
 
 

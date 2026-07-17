@@ -6,6 +6,7 @@ EXPIRED로 전이한다(만료 처리). 알림 채널/opt-out은 NotifyPort 구�
 T3: 이 use case는 '알림'과 '만료 전이'까지만 — 제출/자격확정 경로는 존재하지 않는다(SPEC §9.4).
 포트/도메인에만 의존.
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence

@@ -4,6 +4,7 @@ Phase 1은 모바일웹/대시보드 인앱 전달(channel=web/app/magiclink). �
 queue로 적재(유실 방지, 추후 재시도), opt-out 사용자에겐 보내지 않는다(존중). 카카오 알림톡·
 POS는 Phase 2 stub(파트너 절차/채널 확정 후) — 포트 계약만 유지한다.
 """
+
 from __future__ import annotations
 
 import re
@@ -57,12 +58,16 @@ class InAppNotifyDriver:
         # 채널 allowlist fail-closed — 외부 채널(kakao/sms) 직접발송 차단(gateway/outbox 경유).
         if channel not in self.allowed_channels:
             return DeliveryResult(
-                status="rejected_channel", channel=channel, target_id=target_id,
+                status="rejected_channel",
+                channel=channel,
+                target_id=target_id,
                 detail=f"인앱 직접발송 불가 채널({channel}) — gateway/outbox 경유 필요",
             )
         if target_id in self.opt_out:
             return DeliveryResult(
-                status="skipped_opt_out", channel=channel, target_id=target_id,
+                status="skipped_opt_out",
+                channel=channel,
+                target_id=target_id,
                 detail="opt-out 사용자",
             )
         try:

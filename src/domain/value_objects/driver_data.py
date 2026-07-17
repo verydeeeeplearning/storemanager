@@ -4,6 +4,7 @@
 호출 결과/관측(`DriverResult`·`DriverObservation`)·알림 전달 결과(`DeliveryResult`)가
 application/infra 경계를 넘는다. 모두 frozen, stdlib만 사용.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

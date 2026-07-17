@@ -2,6 +2,7 @@
 
 tenant별 PolicySnapshot(budget_caps·provider_allowlist 포함)을 정적으로 구성. DB 불요.
 """
+
 from src.domain.interfaces import ports
 from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
 from test.builders import make_identity
@@ -13,9 +14,7 @@ def test_is_policy_provider_port():
 
 def test_snapshot_for_carries_tenant_and_allowlist():
     tenant_id = "22222222-2222-2222-2222-222222222222"
-    snap = StaticPolicyProvider().snapshot_for(
-        make_identity(tenant_id=tenant_id, model_name=None)
-    )
+    snap = StaticPolicyProvider().snapshot_for(make_identity(tenant_id=tenant_id, model_name=None))
     assert snap.tenant_id == tenant_id
     assert snap.provider_allowlist == ("nvidia",)
     assert snap.allowed_models == ("z-ai/glm-5.2",)
@@ -34,9 +33,7 @@ def test_budget_caps_have_token_and_turn_limits():
 def test_hitl_timeout_override_is_frozen_in_snapshot_hash():
     identity = make_identity()
     default = StaticPolicyProvider().snapshot_for(identity)
-    overridden = StaticPolicyProvider(hitl_approval_timeout_ms=86_400_000).snapshot_for(
-        identity
-    )
+    overridden = StaticPolicyProvider(hitl_approval_timeout_ms=86_400_000).snapshot_for(identity)
 
     assert overridden.approval_thresholds["hitl_approval_timeout_ms"] == "86400000"
     assert overridden.snapshot_hash != default.snapshot_hash

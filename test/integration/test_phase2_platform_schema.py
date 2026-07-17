@@ -56,8 +56,7 @@ def _set_authenticated_actor(conn, *, actor_id: str, role: str) -> None:
 
 def test_phase2_tables_exist_with_forced_rls(pg_admin):
     rows = pg_admin.execute(
-        "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class "
-        "WHERE relname = ANY(%s)",
+        "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = ANY(%s)",
         (list(_PHASE2_TABLES),),
     ).fetchall()
     assert {row["relname"] for row in rows} == _PHASE2_TABLES
@@ -93,15 +92,14 @@ def test_malformed_or_missing_jwt_fails_closed(pg_admin, app_conn_factory):
     with app_conn_factory() as conn, conn.transaction():
         conn.execute(
             "SELECT set_config('request.jwt.claims', "
-            "'{\"app_metadata\":{\"tenant_id\":\"bad\"}}', true)"
+            '\'{"app_metadata":{"tenant_id":"bad"}}\', true)'
         )
         assert conn.execute("SELECT count(*) FROM inquiry_threads").fetchone()[0] == 0
 
 
 def test_pos_webhook_schema_keeps_reference_not_raw_secret(pg_admin):
     rows = pg_admin.execute(
-        "SELECT column_name FROM information_schema.columns "
-        "WHERE table_name = 'pos_webhook_events'"
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'pos_webhook_events'"
     ).fetchall()
     columns = {row["column_name"] for row in rows}
     assert "payload_ref" in columns
@@ -140,16 +138,19 @@ def test_store_manager_direct_tasks_are_limited_to_active_member_store(pg_admin)
 
     with pg_admin.transaction():
         _set_authenticated_actor(pg_admin, actor_id="manager-a", role="store_manager")
-        assert {
-            row["title"] for row in pg_admin.execute("SELECT title FROM staff_tasks")
-        } == {"own store"}
+        assert {row["title"] for row in pg_admin.execute("SELECT title FROM staff_tasks")} == {
+            "own store"
+        }
         pg_admin.execute(
             "UPDATE staff_tasks SET title = 'updated' WHERE id = %s",
             (task_a,),
         )
-    assert pg_admin.execute(
-        "SELECT title FROM staff_tasks WHERE id = %s", (task_a,)
-    ).fetchone()["title"] == "updated"
+    assert (
+        pg_admin.execute("SELECT title FROM staff_tasks WHERE id = %s", (task_a,)).fetchone()[
+            "title"
+        ]
+        == "updated"
+    )
 
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         with pg_admin.transaction():
@@ -186,9 +187,9 @@ def test_stale_elevated_jwt_loses_task_access_when_membership_is_revoked(pg_admi
 
     with pg_admin.transaction():
         _set_authenticated_actor(pg_admin, actor_id=actor_id, role=role)
-        assert pg_admin.execute("SELECT count(*) AS count FROM staff_tasks").fetchone()[
-            "count"
-        ] == 1
+        assert (
+            pg_admin.execute("SELECT count(*) AS count FROM staff_tasks").fetchone()["count"] == 1
+        )
 
     pg_admin.execute(
         "UPDATE tenant_memberships SET status = 'inactive' WHERE id = %s",
@@ -196,9 +197,9 @@ def test_stale_elevated_jwt_loses_task_access_when_membership_is_revoked(pg_admi
     )
     with pg_admin.transaction():
         _set_authenticated_actor(pg_admin, actor_id=actor_id, role=role)
-        assert pg_admin.execute("SELECT count(*) AS count FROM staff_tasks").fetchone()[
-            "count"
-        ] == 0
+        assert (
+            pg_admin.execute("SELECT count(*) AS count FROM staff_tasks").fetchone()["count"] == 0
+        )
         assert (
             pg_admin.execute(
                 "UPDATE staff_tasks SET title = 'stale update' WHERE id = %s", (task_id,)
@@ -241,9 +242,10 @@ def test_stale_manager_jwt_loses_elevated_inquiry_access_when_membership_is_revo
 
     with pg_admin.transaction():
         _set_authenticated_actor(pg_admin, actor_id="manager-a", role="store_manager")
-        assert pg_admin.execute("SELECT count(*) AS count FROM inquiry_threads").fetchone()[
-            "count"
-        ] == 1
+        assert (
+            pg_admin.execute("SELECT count(*) AS count FROM inquiry_threads").fetchone()["count"]
+            == 1
+        )
 
     pg_admin.execute(
         "UPDATE tenant_memberships SET status = 'inactive' WHERE id = %s",
@@ -251,9 +253,10 @@ def test_stale_manager_jwt_loses_elevated_inquiry_access_when_membership_is_revo
     )
     with pg_admin.transaction():
         _set_authenticated_actor(pg_admin, actor_id="manager-a", role="store_manager")
-        assert pg_admin.execute("SELECT count(*) AS count FROM inquiry_threads").fetchone()[
-            "count"
-        ] == 0
+        assert (
+            pg_admin.execute("SELECT count(*) AS count FROM inquiry_threads").fetchone()["count"]
+            == 0
+        )
 
 
 @pytest.mark.security
@@ -264,8 +267,7 @@ def test_staff_direct_task_updates_keep_assignment_and_restricted_columns(pg_adm
     task_a = str(uuid4())
     pg_admin.execute("INSERT INTO tenants(id, name) VALUES (%s, 'A')", (DB_TENANT_A,))
     pg_admin.execute(
-        "INSERT INTO stores(id, tenant_id, name) VALUES "
-        "(%s,%s,'A1'), (%s,%s,'A2'), (%s,%s,'A3')",
+        "INSERT INTO stores(id, tenant_id, name) VALUES (%s,%s,'A1'), (%s,%s,'A2'), (%s,%s,'A3')",
         (
             store_a,
             DB_TENANT_A,
@@ -311,12 +313,12 @@ def test_staff_direct_task_updates_keep_assignment_and_restricted_columns(pg_adm
 
     with pg_admin.transaction():
         _set_authenticated_actor(pg_admin, actor_id="staff-a", role="staff")
-        assert {
-            row["title"] for row in pg_admin.execute("SELECT title FROM staff_tasks")
-        } == {"first", "second"}
+        assert {row["title"] for row in pg_admin.execute("SELECT title FROM staff_tasks")} == {
+            "first",
+            "second",
+        }
         pg_admin.execute(
-            "UPDATE staff_tasks SET status = 'done', evidence_ref = 'object://proof' "
-            "WHERE id = %s",
+            "UPDATE staff_tasks SET status = 'done', evidence_ref = 'object://proof' WHERE id = %s",
             (task_a,),
         )
     updated = pg_admin.execute(

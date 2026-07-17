@@ -80,8 +80,8 @@ def test_active_graph_terminal_stores_only_opaque_memory_proposal_ref() -> None:
             "a memory candidate must not enter the generic approval/tool path"
         ),
         nonce_consumer=lambda run_id, approval_request_id, scope: True,
-        executor_factory=lambda run_id, scope, intent: lambda: pytest.fail(
-            "a memory candidate must not execute as a tool"
+        executor_factory=lambda run_id, scope, intent: (
+            lambda: pytest.fail("a memory candidate must not execute as a tool")
         ),
     )
     driver = GraphRunDriver(graph, initial_state={"steps": []}, seed_identity=True)
@@ -93,11 +93,7 @@ def test_active_graph_terminal_stores_only_opaque_memory_proposal_ref() -> None:
     assert outcome.payload_ref == "memory:11111111-1111-1111-1111-111111111111:v1"
     assert len(proposals.calls) == 1
     snapshot = graph.get_state(
-        {
-            "configurable": {
-                "thread_id": "11111111-1111-1111-1111-111111111111:run-memory"
-            }
-        }
+        {"configurable": {"thread_id": "11111111-1111-1111-1111-111111111111:run-memory"}}
     )
     assert snapshot.values["memory_proposal_refs"] == [outcome.payload_ref]
     assert "concise" not in str(snapshot.values)

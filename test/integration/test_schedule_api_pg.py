@@ -241,12 +241,7 @@ def test_employee_availability_invalidates_old_draft_and_prepares_exact_fail_clo
         datetime.fromisoformat(step["execute_before"]).astimezone(UTC) == deadline.astimezone(UTC)
         for step in plan["aggregate_steps"]
     )
-    assert (
-        admin.execute("SELECT count(*) AS count FROM approval_requests").fetchone()[
-            "count"
-        ]
-        == 0
-    )
+    assert admin.execute("SELECT count(*) AS count FROM approval_requests").fetchone()["count"] == 0
     assert admin.execute("SELECT count(*) AS count FROM outbox").fetchone()["count"] == 0
 
     changed = client.put(
@@ -458,9 +453,7 @@ def test_schedule_approval_runs_shared_graph_and_exact_local_saga(
             tool_policy=tool_policy,
             tool_registry=registry,
         ),
-        ctx_resolver=RunContextResolver(
-            run_store=PostgresRunStateStore(app_conn_factory)
-        ),
+        ctx_resolver=RunContextResolver(run_store=PostgresRunStateStore(app_conn_factory)),
         conn_factory=app_conn_factory,
         tool_authorization_store=PostgresToolAuthorizationStore(app_conn_factory),
         prepared_decision_resolver=PostgresSchedulePreparedDecisionResolver(
@@ -529,10 +522,13 @@ def test_schedule_approval_runs_shared_graph_and_exact_local_saga(
     )
     assert second_tick.completed == (prepared["run_id"],)
     assert model.calls == 0
-    assert build_aggregate_saga_worker(app_conn_factory).dispatch(
-        scope,
-        worker_id="f03-aggregate-worker",
-    ) == 2
+    assert (
+        build_aggregate_saga_worker(app_conn_factory).dispatch(
+            scope,
+            worker_id="f03-aggregate-worker",
+        )
+        == 2
+    )
 
     completed_response = runtime_client.post(
         f"/v1/schedules/drafts/{draft['id']}/approval-request",
@@ -555,15 +551,21 @@ def test_schedule_approval_runs_shared_graph_and_exact_local_saga(
         "SELECT status,confirmed_version FROM schedule_cycles WHERE id=%s",
         (cycle_id,),
     ).fetchone() == {"status": "confirmed", "confirmed_version": draft["version"]}
-    assert admin.execute(
-        "SELECT count(*) AS count FROM shifts WHERE tenant_id=%s AND shift_id IS NOT NULL",
-        (DB_TENANT_A,),
-    ).fetchone()["count"] == 1
-    assert admin.execute(
-        "SELECT count(*) AS count FROM notification_deliveries "
-        "WHERE tenant_id=%s AND channel='app' AND status='queued'",
-        (DB_TENANT_A,),
-    ).fetchone()["count"] == 1
+    assert (
+        admin.execute(
+            "SELECT count(*) AS count FROM shifts WHERE tenant_id=%s AND shift_id IS NOT NULL",
+            (DB_TENANT_A,),
+        ).fetchone()["count"]
+        == 1
+    )
+    assert (
+        admin.execute(
+            "SELECT count(*) AS count FROM notification_deliveries "
+            "WHERE tenant_id=%s AND channel='app' AND status='queued'",
+            (DB_TENANT_A,),
+        ).fetchone()["count"]
+        == 1
+    )
 
 
 def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedule_client):
@@ -693,12 +695,8 @@ def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedu
     assert admin.execute("SELECT count(*) AS count FROM outbox").fetchone()["count"] == 0
 
     vacancy_id = data["items"][0]["id"]
-    affected_self = client.get(
-        f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-a")
-    )
-    candidate_self = client.get(
-        f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-b")
-    )
+    affected_self = client.get(f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-a"))
+    candidate_self = client.get(f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-b"))
     assert affected_self.status_code == candidate_self.status_code == 200
     assert "affected_staff" in affected_self.json()["data"]["relations"]
     candidate_data = candidate_self.json()["data"]
@@ -765,10 +763,7 @@ def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedu
         ).status_code
         == 422
     )
-    assert (
-        client.get(f"/v1/vacancies/{vacancy_id}", headers=_auth("staff-b")).status_code
-        == 403
-    )
+    assert client.get(f"/v1/vacancies/{vacancy_id}", headers=_auth("staff-b")).status_code == 403
     manager_case = admin.execute(
         "SELECT feature_id,lifecycle,approval_refs,outbox_refs,receipt_refs "
         "FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
@@ -802,9 +797,7 @@ def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedu
     )
     assert accepted.status_code == 201
     assert accepted.json()["payload"]["constraint_revalidation"]["status"] == "passed"
-    accepted_self = client.get(
-        f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-b")
-    )
+    accepted_self = client.get(f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-b"))
     assert accepted_self.json()["data"]["response_state"] == "available"
     assert "withdraw_response" in accepted_self.json()["available_actions"]
     selected = client.post(
@@ -837,15 +830,16 @@ def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedu
         },
     )
     assert review.status_code == 201
-    completed_self = client.get(
-        f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-b")
-    )
+    completed_self = client.get(f"/v1/vacancies/{vacancy_id}/me", headers=_auth("staff-b"))
     assert completed_self.json()["data"]["response_state"] == "withdrawn"
     assert completed_self.json()["data"]["objection_state"] == "reviewed"
-    assert admin.execute(
-        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
-        (DB_TENANT_A, f"schedule-vacancy:{vacancy_id}"),
-    ).fetchone()["lifecycle"] == "needs_takeover"
+    assert (
+        admin.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+            (DB_TENANT_A, f"schedule-vacancy:{vacancy_id}"),
+        ).fetchone()["lifecycle"]
+        == "needs_takeover"
+    )
     detail = client.get(f"/v1/vacancies/{vacancy_id}", headers=_auth("manager"))
     assert detail.status_code == 200
     assert detail.json()["data"]["coordination_state"] == "reopened"
@@ -854,9 +848,7 @@ def test_vacancy_detection_uses_only_confirmed_absence_and_never_contacts(schedu
         is False
     )
     assert (
-        admin.execute(
-            "SELECT count(*) AS count FROM notification_deliveries"
-        ).fetchone()["count"]
+        admin.execute("SELECT count(*) AS count FROM notification_deliveries").fetchone()["count"]
         == 0
     )
     assert admin.execute("SELECT count(*) AS count FROM outbox").fetchone()["count"] == 0

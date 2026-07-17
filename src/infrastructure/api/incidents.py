@@ -635,8 +635,7 @@ class PostgresIncidentService:
             if current is None or signal.observed_at > current.observed_at:
                 latest_by_source[signal.source_ref] = signal
         contributing = tuple(
-            latest_by_source[source_ref]
-            for source_ref in correlation.contributing_source_refs
+            latest_by_source[source_ref] for source_ref in correlation.contributing_source_refs
         )
         started_at = max(signal.observed_at for signal in contributing)
         major_impact = any(signal.major_operational_impact for signal in contributing)

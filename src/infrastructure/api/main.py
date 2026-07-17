@@ -244,9 +244,7 @@ def create_app(
         sandbox_runtime = build_remote_sandbox_from_env()
     if readiness_probe is None:
         retention_store = build_soft_memory_store()
-        retention_max_age = int(
-            os.environ.get("SOFT_MEMORY_RETENTION_MAX_AGE_SECONDS", "300")
-        )
+        retention_max_age = int(os.environ.get("SOFT_MEMORY_RETENTION_MAX_AGE_SECONDS", "300"))
         live_probes = build_runtime_live_dependency_probes(
             mcp_runtime=mcp_runtime,
             sandbox_runtime=sandbox_runtime,
@@ -256,12 +254,8 @@ def create_app(
             outbox_dispatcher_configured=(
                 None if live_probes is None else live_probes.outbox_ready
             ),
-            mcp_runtime_configured=(
-                None if live_probes is None else live_probes.mcp_ready
-            ),
-            sandbox_runtime_configured=(
-                None if live_probes is None else live_probes.sandbox_ready
-            ),
+            mcp_runtime_configured=(None if live_probes is None else live_probes.mcp_ready),
+            sandbox_runtime_configured=(None if live_probes is None else live_probes.sandbox_ready),
             soft_memory_retention_ready=(
                 None
                 if retention_store is None

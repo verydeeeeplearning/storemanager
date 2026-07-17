@@ -16,10 +16,21 @@ pytestmark = [pytest.mark.security]
 
 def _r(cid: str, policy: str) -> OKFSearchResult:
     return OKFSearchResult(
-        concept_id=cid, tenant_id=None, scope="global", title=cid, snippet="",
-        citation_ref=cid, source_url=None, source_type="law_ref", trust_level="official",
-        review_status="approved", sensitivity="public", injection_policy=policy,  # type: ignore[arg-type]
-        ttl_days=None, stale=False, score=1.0,
+        concept_id=cid,
+        tenant_id=None,
+        scope="global",
+        title=cid,
+        snippet="",
+        citation_ref=cid,
+        source_url=None,
+        source_type="law_ref",
+        trust_level="official",
+        review_status="approved",
+        sensitivity="public",
+        injection_policy=policy,  # type: ignore[arg-type]
+        ttl_days=None,
+        stale=False,
+        score=1.0,
     )
 
 

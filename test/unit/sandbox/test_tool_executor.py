@@ -124,22 +124,23 @@ def test_missing_receipt_or_context_fails_before_remote() -> None:
     gateway = StaticToolPolicyGateway(receipt_key=b"s" * 32)
     registry = ToolExecutionRegistry(
         InMemoryStateRepository(),
-        sandbox_executor=SandboxToolExecutor(
-            sandbox, {"python-readonly": _profile()}, gateway
-        ),
+        sandbox_executor=SandboxToolExecutor(sandbox, {"python-readonly": _profile()}, gateway),
     )
     scope = FakeTenantScope(context.identity.tenant_id)
 
     assert registry.execute(_call(context), scope, context=context).error == (
         "sandbox_approval_receipt_missing"
     )
-    assert registry.execute(
-        _call(context),
-        scope,
-        decision=ToolDecision(
-            "ENQUEUE_OUTBOX_AFTER_APPROVAL", "approved", audit_ref="tool-auth:v1:signed"
-        ),
-    ).error == "sandbox_context_required"
+    assert (
+        registry.execute(
+            _call(context),
+            scope,
+            decision=ToolDecision(
+                "ENQUEUE_OUTBOX_AFTER_APPROVAL", "approved", audit_ref="tool-auth:v1:signed"
+            ),
+        ).error
+        == "sandbox_context_required"
+    )
     assert sandbox.calls == []
 
 
@@ -150,11 +151,13 @@ def test_tampered_receipt_and_wrong_capability_fail_before_remote() -> None:
     executor = SandboxToolExecutor(sandbox, {"python-readonly": _profile()}, gateway)
 
     tampered = replace(decision, audit_ref=f"{decision.audit_ref}0")
-    assert executor.execute(
-        call, tampered, context, FakeTenantScope(context.identity.tenant_id)
-    ).error == "sandbox_authorization_invalid"
+    assert (
+        executor.execute(call, tampered, context, FakeTenantScope(context.identity.tenant_id)).error
+        == "sandbox_authorization_invalid"
+    )
     other = replace(context, capability="exe01")
-    assert executor.execute(
-        call, decision, other, FakeTenantScope(context.identity.tenant_id)
-    ).error == "sandbox_capability_not_allowlisted"
+    assert (
+        executor.execute(call, decision, other, FakeTenantScope(context.identity.tenant_id)).error
+        == "sandbox_capability_not_allowlisted"
+    )
     assert sandbox.calls == []

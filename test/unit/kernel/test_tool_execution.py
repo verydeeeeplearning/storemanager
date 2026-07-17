@@ -149,9 +149,7 @@ def test_okf_read_returns_only_bounded_allowlisted_projection_and_opaque_citatio
         arguments={"query": "grant"},
     )
 
-    result = ToolExecutionRegistry(_grant_repo(), okf=okf).execute(
-        call, FakeTenantScope("t1")
-    )
+    result = ToolExecutionRegistry(_grant_repo(), okf=okf).execute(call, FakeTenantScope("t1"))
 
     assert result.success
     assert result.payload_ref and result.payload_ref.startswith("okf-search:sha256:")

@@ -3,6 +3,7 @@
 GREEN: receive_manual_photo가 업로드 메타(서버 captured_at·sha256)를 manual_checks에 insert.
 app role은 UPDATE/DELETE 권한 없음(append-only, 진단 §D-3). 타 테넌트 tenant_id는 거부. Postgres.
 """
+
 import uuid
 
 import psycopg
@@ -16,8 +17,12 @@ pytestmark = [pytest.mark.integration]
 
 def _stored(tenant: str, store: str) -> StoredFile:
     return StoredFile(
-        key=f"{tenant}/{store}/abc123.jpg", tenant_id=tenant, sha256="a" * 64,
-        size=2048, content_type="image/jpeg", captured_at="2026-06-19T10:00:00Z",
+        key=f"{tenant}/{store}/abc123.jpg",
+        tenant_id=tenant,
+        sha256="a" * 64,
+        size=2048,
+        content_type="image/jpeg",
+        captured_at="2026-06-19T10:00:00Z",
         signed_url="https://signed/x",
     )
 
@@ -29,8 +34,12 @@ def test_manual_capture_integrity(seed_tenants, pg_repo, app_conn_factory):
     submitted_by = str(uuid.uuid4())
 
     row = receive_manual_photo(
-        stored=_stored(tenant, store), store_id=store, manual_id="m-kitchen-close",
-        submitted_by=submitted_by, repo=pg_repo, scope=scope,
+        stored=_stored(tenant, store),
+        store_id=store,
+        manual_id="m-kitchen-close",
+        submitted_by=submitted_by,
+        repo=pg_repo,
+        scope=scope,
     )
     assert row["content_sha256"] == "a" * 64
     assert str(row["tenant_id"]) == tenant
@@ -57,6 +66,10 @@ def test_manual_capture_rejects_cross_tenant_tenant_id(seed_tenants, pg_repo):
     scope = GucTenantScope(tenant_a)
     with pytest.raises(psycopg.Error):
         receive_manual_photo(
-            stored=_stored(tenant_b, store_a), store_id=store_a, manual_id="x",
-            submitted_by=str(uuid.uuid4()), repo=pg_repo, scope=scope,
+            stored=_stored(tenant_b, store_a),
+            store_id=store_a,
+            manual_id="x",
+            submitted_by=str(uuid.uuid4()),
+            repo=pg_repo,
+            scope=scope,
         )

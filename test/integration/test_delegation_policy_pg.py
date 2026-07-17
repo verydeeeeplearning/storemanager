@@ -126,9 +126,7 @@ def test_policy_api_persists_cas_replay_and_compiled_precedence(policy_client, p
         response = client.post("/v1/manager/policies", headers=_auth("owner"), json=body)
         assert response.status_code == 201, response.text
 
-    replay = client.post(
-        "/v1/manager/policies", headers=_auth("owner"), json=requests[-1]
-    )
+    replay = client.post("/v1/manager/policies", headers=_auth("owner"), json=requests[-1])
     stale = client.post(
         "/v1/manager/policies",
         headers=_auth("owner"),
@@ -150,9 +148,9 @@ def test_policy_api_persists_cas_replay_and_compiled_precedence(policy_client, p
     assert effective["compiled_diff"]["allowed_a0_actions"] == ["draft_reply"]
     assert effective["compiled_authorization_digest"].startswith("sha256:")
     assert (
-        pg_admin.execute(
-            "SELECT count(*) AS count FROM delegation_policy_versions"
-        ).fetchone()["count"]
+        pg_admin.execute("SELECT count(*) AS count FROM delegation_policy_versions").fetchone()[
+            "count"
+        ]
         == 4
     )
 
@@ -177,16 +175,15 @@ def test_policy_history_and_explicitly_delegated_hq_activation_are_append_only(
         ),
         "effective_from": "2026-07-15T03:00:00Z",
     }
-    assert client.post(
-        "/v1/manager/policies", headers=_auth("owner"), json=active
-    ).status_code == 201
-    assert client.post(
-        "/v1/manager/policies", headers=_auth("owner"), json=candidate
-    ).status_code == 201
-
-    history = client.get(
-        "/v1/manager/policies/F03/versions", headers=_auth("hq")
+    assert (
+        client.post("/v1/manager/policies", headers=_auth("owner"), json=active).status_code == 201
     )
+    assert (
+        client.post("/v1/manager/policies", headers=_auth("owner"), json=candidate).status_code
+        == 201
+    )
+
+    history = client.get("/v1/manager/policies/F03/versions", headers=_auth("hq"))
     activation = {
         "target_version": 2,
         "expected_version": 2,
@@ -208,9 +205,7 @@ def test_policy_history_and_explicitly_delegated_hq_activation_are_append_only(
     assert activated.status_code == replay.status_code == 200
     assert activated.json()["version"]["version"] == 3
     assert activated.json()["version"]["supersedes_version"] == 2
-    assert activated.json()["version"]["effective_from"] == NOW.isoformat().replace(
-        "+00:00", "Z"
-    )
+    assert activated.json()["version"]["effective_from"] == NOW.isoformat().replace("+00:00", "Z")
     assert activated.json()["effective"][0]["allowed_a0_actions"] == [
         "activate_delegation_policy",
         "draft_schedule_v2",
@@ -223,36 +218,36 @@ def test_policy_history_and_explicitly_delegated_hq_activation_are_append_only(
         idempotency_key="policy-hq-denied-v1",
         allowed=["draft_operation"],
     )
-    assert client.post(
-        "/v1/manager/policies", headers=_auth("owner"), json=denied
-    ).status_code == 201
-    assert client.post(
-        "/v1/manager/policies/F02/activate",
-        headers=_auth("hq"),
-        json={
-            "target_version": 1,
-            "expected_version": 1,
-            "idempotency_key": "policy-hq-denied-activate",
-        },
-    ).status_code == 403
+    assert (
+        client.post("/v1/manager/policies", headers=_auth("owner"), json=denied).status_code == 201
+    )
+    assert (
+        client.post(
+            "/v1/manager/policies/F02/activate",
+            headers=_auth("hq"),
+            json={
+                "target_version": 1,
+                "expected_version": 1,
+                "idempotency_key": "policy-hq-denied-activate",
+            },
+        ).status_code
+        == 403
+    )
 
 
 @pytest.mark.security
-def test_policy_api_and_rls_deny_staff_cross_tenant_and_mutation(
-    policy_client, app_conn_factory
-):
+def test_policy_api_and_rls_deny_staff_cross_tenant_and_mutation(policy_client, app_conn_factory):
     client = policy_client
     body = _body("FEATURE", feature_id="F01", idempotency_key="policy-security-1")
     created = client.post("/v1/manager/policies", headers=_auth("owner"), json=body)
     assert created.status_code == 201
 
     assert client.get("/v1/manager/policies", headers=_auth("staff")).status_code == 403
-    assert client.post(
-        "/v1/manager/policies", headers=_auth("staff"), json=body
-    ).status_code == 403
-    assert client.get(
-        f"/v1/manager/policies?storeId={DB_STORE_A}", headers=_auth("other")
-    ).status_code == 403
+    assert client.post("/v1/manager/policies", headers=_auth("staff"), json=body).status_code == 403
+    assert (
+        client.get(f"/v1/manager/policies?storeId={DB_STORE_A}", headers=_auth("other")).status_code
+        == 403
+    )
 
     with app_conn_factory() as conn, conn.transaction():
         assert conn.execute("SELECT count(*) FROM delegation_policy_versions").fetchone()[0] == 0
@@ -263,9 +258,7 @@ def test_policy_api_and_rls_deny_staff_cross_tenant_and_mutation(
 
 
 @pytest.mark.security
-def test_policy_store_composite_fk_and_revocation_overlay(
-    seed_tenants, app_conn_factory, pg_admin
-):
+def test_policy_store_composite_fk_and_revocation_overlay(seed_tenants, app_conn_factory, pg_admin):
     repo = PostgresDelegationPolicyRepository(app_conn_factory)
     policy_id = str(uuid5(NAMESPACE_URL, f"delegation:{DB_TENANT_A}:bad-store"))
     policy = create_delegation_policy_version(

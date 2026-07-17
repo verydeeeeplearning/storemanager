@@ -80,7 +80,8 @@ def _service(model_counter):
         sensor=FakeSensor(_obs()),
         model_gateway=StaticModelGateway(
             provider=lambda payload: (provider(payload), make_model_usage()),
-            provider_name="openai", model_name="claude",
+            provider_name="openai",
+            model_name="claude",
         ),
         tool_policy=StaticToolPolicyGateway(),
     )

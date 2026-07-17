@@ -116,9 +116,7 @@ class PostgresPolicyProvider:
         hitl_timeout_ms = row["hitl_approval_timeout_ms"]
         if (
             type(hitl_timeout_ms) is not int
-            or not MIN_HITL_APPROVAL_TIMEOUT_MS
-            <= hitl_timeout_ms
-            <= MAX_HITL_APPROVAL_TIMEOUT_MS
+            or not MIN_HITL_APPROVAL_TIMEOUT_MS <= hitl_timeout_ms <= MAX_HITL_APPROVAL_TIMEOUT_MS
         ):
             raise InvalidValue("tenant HITL approval timeout is invalid")
 

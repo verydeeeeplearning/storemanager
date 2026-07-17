@@ -42,4 +42,3 @@ def test_f10_exposes_preview_and_manual_routes_but_no_effect_route() -> None:
         "/v1/growth/campaigns/{campaign_id}/vendor",
     ):
         assert forbidden not in paths
-

@@ -144,9 +144,7 @@ def _draft_values(case: CustomerCase, item: ResponseDraftVersion) -> tuple[Any, 
     )
 
 
-def _attestation_values(
-    case: CustomerCase, item: ManualPublishAttestation
-) -> tuple[Any, ...]:
+def _attestation_values(case: CustomerCase, item: ManualPublishAttestation) -> tuple[Any, ...]:
     return (
         case.tenant_id,
         case.store_id,
@@ -418,9 +416,7 @@ class PostgresCustomerCaseRepository:
             updated_at=row["updated_at"],
         )
 
-    def load(
-        self, case_id: str, scope: Any, *, store_id: str
-    ) -> CustomerCase:
+    def load(self, case_id: str, scope: Any, *, store_id: str) -> CustomerCase:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -450,8 +446,7 @@ class PostgresCustomerCaseRepository:
                 )
                 case_ids = [item["case_id"] for item in cur.fetchall()]
                 return tuple(
-                    self._load_cur(cur, case_id, scope.tenant_id, store_id)
-                    for case_id in case_ids
+                    self._load_cur(cur, case_id, scope.tenant_id, store_id) for case_id in case_ids
                 )
 
     def create(
@@ -542,9 +537,7 @@ class PostgresCustomerCaseRepository:
                         raise KeyError(desired.case_id)
                     if row["version"] != expected_version:
                         raise CustomerCaseConflict("customer case version/store conflict")
-                    current = self._load_cur(
-                        cur, desired.case_id, scope.tenant_id, store_id
-                    )
+                    current = self._load_cur(cur, desired.case_id, scope.tenant_id, store_id)
                     histories = (
                         (current.interactions, desired.interactions),
                         (current.drafts, desired.drafts),
@@ -566,9 +559,7 @@ class PostgresCustomerCaseRepository:
                         attestations=desired.manual_publish_attestations[
                             len(current.manual_publish_attestations) :
                         ],
-                        receipts=desired.provider_receipts[
-                            len(current.provider_receipts) :
-                        ],
+                        receipts=desired.provider_receipts[len(current.provider_receipts) :],
                         resolutions=desired.resolutions[len(current.resolutions) :],
                         raw_quarantine_ref=raw_quarantine_ref,
                     )

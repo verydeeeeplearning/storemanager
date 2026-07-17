@@ -111,9 +111,9 @@ def test_unmapped_capability_and_custom_mapping():
 def test_active_sensor_read_is_authorized_and_records_one_result():
     registry = StaticToolRegistry().bind_executables(CONTEXT_SENSOR_TOOL_NAMES)
     gateway = StaticToolPolicyGateway(registry=registry, receipt_key=b"s" * 32)
-    sensor = CapabilitySensorRegistry(
-        _repo(), tool_policy=gateway, tool_registry=registry
-    ).resolve("mon03")
+    sensor = CapabilitySensorRegistry(_repo(), tool_policy=gateway, tool_registry=registry).resolve(
+        "mon03"
+    )
     ctx = make_run_context(
         capability="mon03",
         allowed_tools={"grant_api_fetch": "R1"},

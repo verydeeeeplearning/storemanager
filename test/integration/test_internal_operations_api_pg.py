@@ -30,8 +30,7 @@ def _seed(pg_admin):
         (DB_TENANT_A, DB_TENANT_B),
     )
     pg_admin.execute(
-        "INSERT INTO stores(id, tenant_id, name) VALUES "
-        "(%s,%s,'A1'), (%s,%s,'A2'), (%s,%s,'B1')",
+        "INSERT INTO stores(id, tenant_id, name) VALUES (%s,%s,'A1'), (%s,%s,'A2'), (%s,%s,'B1')",
         (DB_STORE_A, DB_TENANT_A, _STORE_A2, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
     )
     memberships = (
@@ -55,23 +54,17 @@ def client(_seed, app_conn_factory):
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
         "hq": ProductIdentity(DB_TENANT_A, _HQ, "hq_admin"),
-        "manager": ProductIdentity(
-            DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A
-        ),
+        "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
         "auditor": ProductIdentity(DB_TENANT_A, _AUDITOR, "auditor", DB_STORE_A),
-        "tenant-b": ProductIdentity(
-            DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B
-        ),
+        "tenant-b": ProductIdentity(DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B),
     }
     return TestClient(
         create_app(
             readiness_probe=lambda: [],
             tick_runner=lambda: {},
             product_identity_resolver=lambda token: identities[token],
-            internal_operations_service=PostgresInternalOperationsService(
-                app_conn_factory
-            ),
+            internal_operations_service=PostgresInternalOperationsService(app_conn_factory),
         )
     )
 
@@ -91,9 +84,7 @@ def _metric_payload(store_id: str, *, sales: int, source: str):
     }
 
 
-def test_internal_operations_persist_deterministic_read_models_and_proposals(
-    client, pg_admin
-):
+def test_internal_operations_persist_deterministic_read_models_and_proposals(client, pg_admin):
     metric_a = client.post(
         "/v1/ops/store-metrics",
         headers=_auth("owner"),
@@ -242,9 +233,7 @@ def test_internal_operations_persist_deterministic_read_models_and_proposals(
     )
     assert owner_inquiry.status_code == 201
     assert owner_inquiry.json()["item"]["to_role"] == "hq_admin"
-    hq_inbox = client.get(
-        "/v1/inquiries", headers=_auth("hq"), params={"storeId": DB_STORE_A}
-    )
+    hq_inbox = client.get("/v1/inquiries", headers=_auth("hq"), params={"storeId": DB_STORE_A})
     assert [item["subject"] for item in hq_inbox.json()["items"]] == ["본사 문의"]
     staff_threads = client.get(
         "/v1/inquiries", headers=_auth("staff"), params={"storeId": DB_STORE_A}

@@ -133,8 +133,7 @@ def test_renew_extends_live_lease_without_changing_fencing_generation(
     q = PostgresRunQueue(app_conn_factory, lease_seconds=600)
     [claim] = q.claim_due("tick-a", scope_a)
     pg_admin.execute(
-        "UPDATE graph_runs SET lease_expires_at = now() + interval '1 min' "
-        "WHERE run_id = %s",
+        "UPDATE graph_runs SET lease_expires_at = now() + interval '1 min' WHERE run_id = %s",
         (run_id,),
     )
 
@@ -152,9 +151,7 @@ def test_renew_extends_live_lease_without_changing_fencing_generation(
     assert row == {"run_version": claim.run_version, "extended": True}
 
 
-def test_expired_owner_cannot_renew_or_transition(
-    _seed, pg_admin, app_conn_factory, scope_a
-):
+def test_expired_owner_cannot_renew_or_transition(_seed, pg_admin, app_conn_factory, scope_a):
     run_id = _seed_run(pg_admin, DB_TENANT_A)
     q = PostgresRunQueue(app_conn_factory)
     [claim] = q.claim_due("tick-a", scope_a)
@@ -273,9 +270,7 @@ def test_contract_terminalizes_pre_v3_without_leasing_it(
     _seed, pg_admin, app_conn_factory, scope_a, schema_version
 ):
     run_id = str(uuid.uuid4())
-    identity = asdict(
-        make_identity(tenant_id=DB_TENANT_A, store_id=DB_STORE_A, run_id=run_id)
-    )
+    identity = asdict(make_identity(tenant_id=DB_TENANT_A, store_id=DB_STORE_A, run_id=run_id))
     if schema_version == 1:
         identity.pop("executable_digest", None)
     with pg_admin.transaction():

@@ -4,6 +4,7 @@ proposed ─▶ staged ─▶ ┬ approved ─▶ committed
                       └ rejected
 terminal(committed/rejected)은 immutable. test/fakes.WRITE_PATH_TRANSITIONS와 동치.
 """
+
 from __future__ import annotations
 
 from enum import StrEnum

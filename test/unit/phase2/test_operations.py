@@ -113,9 +113,7 @@ def test_approved_order_requires_exact_a2_before_callback():
         operations.execute_approved_order(
             tenant_id=TENANT,
             recommendation=_recommendation(),
-            policy=OrderExecutionPolicy(
-                tenant_id=TENANT, max_order_krw=10_000, kill_switch=True
-            ),
+            policy=OrderExecutionPolicy(tenant_id=TENANT, max_order_krw=10_000, kill_switch=True),
             approval=_order_approval(),
             executor=lambda rec: calls.append(rec.quantity) or "must-not-run",
         )

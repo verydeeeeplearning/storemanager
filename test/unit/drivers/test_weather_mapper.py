@@ -3,13 +3,20 @@
 PLAN: PLAN_02 Phase 4
 GREEN: 기상청 단기예보 카테고리 item 목록 → WeatherData(기온·강수확률·하늘상태).
 """
+
 from src.infrastructure.drivers.weather import map_weather_items
 
 
 def test_weather_response_maps_to_weather_data():
     items = [
-        {"baseDate": "20260619", "baseTime": "0500", "category": "TMP",
-         "fcstValue": "24", "nx": "60", "ny": "127"},
+        {
+            "baseDate": "20260619",
+            "baseTime": "0500",
+            "category": "TMP",
+            "fcstValue": "24",
+            "nx": "60",
+            "ny": "127",
+        },
         {"category": "POP", "fcstValue": "30"},
         {"category": "SKY", "fcstValue": "3"},
     ]

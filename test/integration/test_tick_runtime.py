@@ -295,9 +295,7 @@ def test_build_tick_runtime_drains_golden_jobs_after_live_with_bounds(
 
     assert runner is not None
     report = runner()
-    assert events.index(f"live:{DB_TENANT_A}") < events.index(
-        f"golden:{DB_TENANT_A}:1"
-    )
+    assert events.index(f"live:{DB_TENANT_A}") < events.index(f"golden:{DB_TENANT_A}:1")
     assert sequence == 2
     assert events.count(f"close:{DB_TENANT_A}") == 2
     assert all(deadline.utcoffset() is not None for deadline in deadlines)
@@ -475,9 +473,7 @@ def test_build_tick_runtime_drains_child_even_when_outer_driver_fails(
     assert runner is not None
     report = runner()
     assert deep_runtime.calls == 1
-    assert report["deep_agent_completed"] == [
-        "00000000-0000-4000-8000-000000000099"
-    ]
+    assert report["deep_agent_completed"] == ["00000000-0000-4000-8000-000000000099"]
     assert report["errors"] == [DB_TENANT_A]
 
 

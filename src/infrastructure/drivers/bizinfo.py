@@ -4,6 +4,7 @@ raw 응답을 정규화한다(raw/normalized 분리, 매퍼 격리로 외부 스
 tenant_id=None. 신청기간(`reqstBeginEndDe`="시작 ~ 종료")은 시작/종료로 분리한다.
 exact facet 키(분야)는 integration(test_bizinfo_fetch, 플래그)에서 라이브 확정한다.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -223,8 +224,12 @@ class BizinfoDataGoKrDriver:
         collected: list[GrantCatalog] = []
         for page in range(1, max_pages + 1):
             items, total = self.fetch_page(
-                credential_ref=credential_ref, page=page, rows=rows,
-                search_lclas_id=search_lclas_id, regist_de=regist_de, policy=policy,
+                credential_ref=credential_ref,
+                page=page,
+                rows=rows,
+                search_lclas_id=search_lclas_id,
+                regist_de=regist_de,
+                policy=policy,
             )
             collected.extend(items)
             if not items or len(collected) >= total:

@@ -4,6 +4,7 @@ agent는 propose까지만(staging). commit/approve는 admin role만. read/contex
 인증된 모든 role. 미지 category는 fail-closed. 권한은 프롬프트가 아니라 이 매트릭스로 강제하며,
 검토 UI를 우회한 직접 commit 호출도 여기서 server-side로 거부된다.
 """
+
 from __future__ import annotations
 
 from src.domain.errors import PermissionDenied

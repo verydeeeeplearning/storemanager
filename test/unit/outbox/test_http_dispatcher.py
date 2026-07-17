@@ -23,9 +23,7 @@ class _Response:
         signing_key: bytes | None = None,
     ) -> None:
         self.status_code = status_code
-        self.content = json.dumps(
-            payload, separators=(",", ":"), sort_keys=True
-        ).encode()
+        self.content = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
         self.headers = {"Content-Length": str(len(self.content))}
         if signing_key is not None:
             signature = hmac.new(signing_key, self.content, hashlib.sha256).hexdigest()
@@ -99,9 +97,7 @@ def test_permanent_rejections_and_untrusted_response_are_fail_closed() -> None:
                 },
                 signing_key=b"s" * 32,
             )
-        )(
-            "artifact:a", "idem", "tenant-a"
-        )
+        )("artifact:a", "idem", "tenant-a")
     with pytest.raises(PermanentDispatchError, match="signature"):
         _dispatcher(
             _Response(
@@ -172,9 +168,7 @@ def test_live_readiness_is_hmac_authenticated_and_requires_exact_evidence() -> N
     body = json.loads(request["content"])
     assert body["probe"] == "health"
     assert len(body["nonce"]) == 32
-    assert request["headers"]["Idempotency-Key"] == (
-        f"storeos-readiness:{body['nonce']}"
-    )
+    assert request["headers"]["Idempotency-Key"] == (f"storeos-readiness:{body['nonce']}")
     assert request["headers"]["X-StoreOS-Signature"].startswith("sha256=")
     assert b"s" * 32 not in request["content"]
 

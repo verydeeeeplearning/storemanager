@@ -157,9 +157,8 @@ def checkpoint_schema_rollback_compatible(
     rollback_target_version: int,
     readable_by_current: Sequence[int],
 ) -> bool:
-    return (
-        rollback_target_version <= current_version
-        and rollback_target_version in set(readable_by_current)
+    return rollback_target_version <= current_version and rollback_target_version in set(
+        readable_by_current
     )
 
 

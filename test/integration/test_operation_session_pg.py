@@ -89,9 +89,7 @@ def f02_stack(pg_admin, app_conn_factory):
         "staff": ProductIdentity(DB_TENANT_A, STAFF, "staff", DB_STORE_A),
         "staff-2": ProductIdentity(DB_TENANT_A, STAFF_2, "staff", DB_STORE_A),
         "auditor": ProductIdentity(DB_TENANT_A, AUDITOR, "auditor", DB_STORE_A),
-        "tenant-b": ProductIdentity(
-            DB_TENANT_B, MANAGER_B, "store_manager", DB_STORE_B
-        ),
+        "tenant-b": ProductIdentity(DB_TENANT_B, MANAGER_B, "store_manager", DB_STORE_B),
     }
     service = PostgresOperationSessionService(app_conn_factory, clock=lambda: NOW)
     app = FastAPI()
@@ -135,9 +133,7 @@ def test_f02_template_evidence_preview_and_normal_close_loop(f02_stack, pg_admin
         assignments=(("fridge-temperature", STAFF),),
     )
     assert replay.data.session_id == session_id
-    opened = service.open_session(
-        identities["owner"], store_id=DB_STORE_A, session_id=session_id
-    )
+    opened = service.open_session(identities["owner"], store_id=DB_STORE_A, session_id=session_id)
     assert opened.data.version == 2
 
     changed = client.post(
@@ -187,9 +183,7 @@ def test_f02_template_evidence_preview_and_normal_close_loop(f02_stack, pg_admin
     assert manager_case["outbox_refs"] == []
     assert manager_case["receipt_refs"] == []
 
-    before_effects = pg_admin.execute("SELECT count(*) AS count FROM outbox").fetchone()[
-        "count"
-    ]
+    before_effects = pg_admin.execute("SELECT count(*) AS count FROM outbox").fetchone()["count"]
     preview = client.post(
         f"/v1/operations/sessions/{session_id}/notification-previews",
         headers=_auth("owner"),
@@ -251,18 +245,19 @@ def test_f02_template_evidence_preview_and_normal_close_loop(f02_stack, pg_admin
     assert completed.json()["data"]["items"][0]["status"] == "done"
     assert completed.json()["data"]["briefingProjection"] == "suppressed_in_progress"
 
-    closed = service.close_session(
-        identities["owner"], store_id=DB_STORE_A, session_id=session_id
-    )
+    closed = service.close_session(identities["owner"], store_id=DB_STORE_A, session_id=session_id)
     assert closed.data.lifecycle == "closed"
     assert closed.data.attention_required is False
     assert closed.data.briefing_projection == "normal_summary"
     assert closed.data.external_effect_count == 0
     assert len(closed.data.items[0].evidence) == 2
-    assert pg_admin.execute(
-        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
-        (DB_TENANT_A, f"operation-session:{session_id}"),
-    ).fetchone()["lifecycle"] == "resolved"
+    assert (
+        pg_admin.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+            (DB_TENANT_A, f"operation-session:{session_id}"),
+        ).fetchone()["lifecycle"]
+        == "resolved"
+    )
     assert (
         client.get(
             f"/v1/operations/sessions/{session_id}",
@@ -347,7 +342,5 @@ def test_f02_reassign_and_waive_are_append_only_and_subject_scoped(f02_stack):
         "manager_reassigned",
         "manager_waived",
     ]
-    closed = service.close_session(
-        identities["owner"], store_id=DB_STORE_A, session_id=session_id
-    )
+    closed = service.close_session(identities["owner"], store_id=DB_STORE_A, session_id=session_id)
     assert closed.data.briefing_projection == "normal_summary"

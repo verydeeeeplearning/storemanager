@@ -3,6 +3,7 @@
 GREEN: ManualCheckEvaluatedEvent 5필드 NOT NULL, status 3종 Literal, event 이름 고정,
 타입 위반 거부. is_repeat_miss=True → detect 훅 호출.
 """
+
 import pytest
 from src.application.use_cases.detect_repeat_miss import emit_manual_check_evaluated
 from src.domain.events.manual_check_evaluated import ManualCheckEvaluatedEvent
@@ -10,8 +11,12 @@ from src.domain.events.manual_check_evaluated import ManualCheckEvaluatedEvent
 
 def _ev(**kw) -> ManualCheckEvaluatedEvent:
     base = dict(
-        event="manual_check.evaluated", run_id="r1", tenant_id="t1",
-        status="FAIL", confidence=0.4, is_repeat_miss=True,
+        event="manual_check.evaluated",
+        run_id="r1",
+        tenant_id="t1",
+        status="FAIL",
+        confidence=0.4,
+        is_repeat_miss=True,
     )
     base.update(kw)
     return ManualCheckEvaluatedEvent(**base)  # type: ignore[arg-type]
@@ -45,12 +50,14 @@ def test_event_schema_fields_and_literals():
 def test_repeat_miss_triggers_detect_hook():
     sink: list = []
     hook: list = []
-    emit_manual_check_evaluated(_ev(is_repeat_miss=True), telemetry_sink=sink.append,
-                                on_repeat_miss=hook.append)
+    emit_manual_check_evaluated(
+        _ev(is_repeat_miss=True), telemetry_sink=sink.append, on_repeat_miss=hook.append
+    )
     assert len(sink) == 1  # telemetry 기록
     assert len(hook) == 1  # is_repeat_miss=True → detect_repeat_miss 호출
 
     hook2: list = []
-    emit_manual_check_evaluated(_ev(is_repeat_miss=False), telemetry_sink=lambda _e: None,
-                                on_repeat_miss=hook2.append)
+    emit_manual_check_evaluated(
+        _ev(is_repeat_miss=False), telemetry_sink=lambda _e: None, on_repeat_miss=hook2.append
+    )
     assert hook2 == []  # is_repeat_miss=False → 호출 안 함

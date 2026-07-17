@@ -4,6 +4,7 @@
 미만이고 재투입 여력이 있으면 RETRY, 한도(GRADER_MAX_ROUNDS) 도달이면 ESCALATE(사람 L3).
 순수 도메인 결정 함수 — 무한루프는 max_rounds로 구조적으로 방어한다.
 """
+
 from __future__ import annotations
 
 from enum import StrEnum

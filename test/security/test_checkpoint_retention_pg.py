@@ -16,9 +16,7 @@ from test.builders import make_identity, make_policy
 
 pytestmark = [pytest.mark.security, pytest.mark.integration]
 
-_APP_DSN = os.environ.get(
-    "STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos"
-)
+_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos")
 
 
 def _running_state(run_store, scope, run_id: str):  # noqa: ANN001, ANN202
@@ -52,9 +50,7 @@ def test_sweeper_deletes_only_expired_terminal_thread(
     waiting = _running_state(run_store, scope_a, run_ids["waiting"])
     run_store.compare_and_set(waiting, RunStatus.WAITING_APPROVAL.value, scope_a)
     resuming = _running_state(run_store, scope_a, run_ids["resuming"])
-    resuming = run_store.compare_and_set(
-        resuming, RunStatus.WAITING_APPROVAL.value, scope_a
-    )
+    resuming = run_store.compare_and_set(resuming, RunStatus.WAITING_APPROVAL.value, scope_a)
     run_store.compare_and_set(resuming, RunStatus.RESUMING.value, scope_a)
 
     admin_saver = build_graph_checkpointer(
@@ -80,8 +76,7 @@ def test_sweeper_deletes_only_expired_terminal_thread(
         saver.conn.close()
 
     pg_admin.execute(
-        "UPDATE graph_runs SET updated_at = now() - interval '31 days' "
-        "WHERE run_id = ANY(%s)",
+        "UPDATE graph_runs SET updated_at = now() - interval '31 days' WHERE run_id = ANY(%s)",
         (list(run_ids.values()),),
     )
 

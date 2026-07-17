@@ -226,8 +226,10 @@ def _validate_delegation_freeze(value: Any) -> None:
         raise ValueError("delegation_policy_ref must be non-empty")
     if type(version) is not int or version < 1:
         raise ValueError("delegation_policy_version must be a positive integer")
-    if not isinstance(policy_hash, str) or len(policy_hash) != 64 or any(
-        char not in "0123456789abcdef" for char in policy_hash
+    if (
+        not isinstance(policy_hash, str)
+        or len(policy_hash) != 64
+        or any(char not in "0123456789abcdef" for char in policy_hash)
     ):
         raise ValueError("delegation_policy_hash must be a lowercase sha256")
     if (

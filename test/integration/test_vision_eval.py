@@ -4,6 +4,7 @@ PLAN: PLAN_02 Phase 2 · PLAN_03 EXE-01
 GREEN: 사진+체크리스트 → status/confidence. 흐림/누락/낮은 confidence는 invalid로 강등.
 ModelGatewayPort 경유(provider 직접 호출 0).
 """
+
 import json
 
 import pytest

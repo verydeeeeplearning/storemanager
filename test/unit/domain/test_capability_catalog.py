@@ -92,8 +92,7 @@ def test_unknown_capability_is_fail_closed():
 
 def test_catalog_max_risk_is_typed_and_bounded():
     assert all(
-        isinstance(item.max_risk_tier, ActionRiskTier)
-        for item in CAPABILITY_CATALOG.values()
+        isinstance(item.max_risk_tier, ActionRiskTier) for item in CAPABILITY_CATALOG.values()
     )
     assert require_capability("mon02").max_risk_tier is ActionRiskTier.R1
 

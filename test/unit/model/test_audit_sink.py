@@ -4,6 +4,7 @@
 재시작/scale-to-zero에 휘발. 도메인 AuditSink 포트 + seam을 두어 후속 DB sink를 무변경 주입.
 실 DB sink는 후속 — 본 카드는 포트/seam만 materialize.
 """
+
 from src.domain.interfaces import ports
 from src.domain.interfaces.ports import ModelDecision, PrivacyDecision, TokenBudget
 from src.infrastructure.model.audit_sink import (
@@ -19,11 +20,18 @@ _BUDGET = TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_kr
 
 def _privacy(**kw: object) -> PrivacyDecision:
     base: dict = dict(
-        decision_id="pd1", request_id="mr-1", purpose="manual_check", data_class="internal",
-        allowed_provider_transfer=True, redaction_profile="default",
-        trace_policy="metrics_only", legal_basis="contract", consent_refs=(),
+        decision_id="pd1",
+        request_id="mr-1",
+        purpose="manual_check",
+        data_class="internal",
+        allowed_provider_transfer=True,
+        redaction_profile="default",
+        trace_policy="metrics_only",
+        legal_basis="contract",
+        consent_refs=(),
         policy_version="pv1",
-        data_classification_row_id="DCM-001", data_classification_policy_ref="dc1",
+        data_classification_row_id="DCM-001",
+        data_classification_policy_ref="dc1",
     )
     base.update(kw)
     return PrivacyDecision(**base)  # type: ignore[arg-type]
@@ -41,7 +49,9 @@ def test_gateway_forwards_each_decision_to_sink():
     sink = InMemoryAuditSink()
     gw = StaticModelGateway(
         provider=lambda _p: ("out:1", make_model_usage()),
-        provider_name="anthropic", model_name="claude", audit_sink=sink,
+        provider_name="anthropic",
+        model_name="claude",
+        audit_sink=sink,
     )
     gw.complete(
         make_model_request(raw_payload={"prompt": "hello"}, privacy_decision=_privacy()),
@@ -57,7 +67,8 @@ def test_gateway_forwards_each_decision_to_sink():
 def test_default_sink_none_keeps_inmemory_list():
     gw = StaticModelGateway(
         provider=lambda _p: ("out:1", make_model_usage()),
-        provider_name="anthropic", model_name="claude",
+        provider_name="anthropic",
+        model_name="claude",
     )
     gw.complete(
         make_model_request(raw_payload={"prompt": "hello"}, privacy_decision=_privacy()),
@@ -74,7 +85,9 @@ def test_sink_failure_is_isolated_and_does_not_break_call():
 
     gw = StaticModelGateway(
         provider=lambda _p: ("out:1", make_model_usage()),
-        provider_name="anthropic", model_name="claude", audit_sink=_BoomSink(),
+        provider_name="anthropic",
+        model_name="claude",
+        audit_sink=_BoomSink(),
     )
     res = gw.complete(
         make_model_request(raw_payload={"prompt": "hello"}, privacy_decision=_privacy()),

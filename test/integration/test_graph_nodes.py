@@ -30,13 +30,21 @@ def test_graph_node_path_and_gate():
         arguments={"query": "weekly sales"},
     )
     out = orch.run(
-        identity=identity, scope=scope, policy=policy, tool_call=read_call,
+        identity=identity,
+        scope=scope,
+        policy=policy,
+        tool_call=read_call,
         executor=lambda: "read:1",
     )
     assert out.status == "completed"
     assert out.side_effects == ("read:1",)
     assert out.checkpoints == (
-        "ingress", "context_loaded", "planned", "agent_loop", "tool_result", "finalize_projection",
+        "ingress",
+        "context_loaded",
+        "planned",
+        "agent_loop",
+        "tool_result",
+        "finalize_projection",
     )
 
     # (b) write tool(propose, R2) → gate 분기 → waiting_approval, side-effect 0(interrupt 전).
@@ -47,8 +55,12 @@ def test_graph_node_path_and_gate():
         "propose_manual", category="propose", tier=ActionRiskTier.R2, identity=identity2
     )
     out2 = orch2.run(
-        identity=identity2, scope=scope, policy=policy2, tool_call=write_call,
-        approval_request_id="appr-1", resume_nonce="n1",
+        identity=identity2,
+        scope=scope,
+        policy=policy2,
+        tool_call=write_call,
+        approval_request_id="appr-1",
+        resume_nonce="n1",
         executor=lambda: "must-not-run",  # interrupt 경로라 호출되면 안 됨
     )
     assert out2.status == "waiting_approval"

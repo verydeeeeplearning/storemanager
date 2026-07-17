@@ -256,29 +256,33 @@ def test_campaign_preview_manual_result_loop_rechecks_consent(client, pg_admin) 
     plan_json = plan.json()
     assert plan_json["audience_snapshot"]["eligible_subject_refs"] == [_PROFILE_1]
     assert (
-        plan_json["audience_snapshot"]["excluded_counts_by_reason"][
-            "consent_missing_or_revoked"
-        ]
+        plan_json["audience_snapshot"]["excluded_counts_by_reason"]["consent_missing_or_revoked"]
         == 1
     )
     assert plan_json["message_body"] == "오늘 10% 혜택을 확인하세요."
     assert plan_json["offer"]["benefit_value"] == 10
     assert plan_json["template_approved"] is True
     assert plan_json["effect_capability"] == "PROPOSAL_ONLY"
-    assert client.post(
-        f"/v1/growth/campaign-opportunities/{opportunity_id}/plans",
-        headers=_auth(),
-        json=plan_body,
-    ).json()["id"] == plan_json["id"]
+    assert (
+        client.post(
+            f"/v1/growth/campaign-opportunities/{opportunity_id}/plans",
+            headers=_auth(),
+            json=plan_body,
+        ).json()["id"]
+        == plan_json["id"]
+    )
     stale_plan = {
         **plan_body,
         "idempotency_key": "f10:plan:campaign:stale",
     }
-    assert client.post(
-        f"/v1/growth/campaign-opportunities/{opportunity_id}/plans",
-        headers=_auth(),
-        json=stale_plan,
-    ).status_code == 409
+    assert (
+        client.post(
+            f"/v1/growth/campaign-opportunities/{opportunity_id}/plans",
+            headers=_auth(),
+            json=stale_plan,
+        ).status_code
+        == 409
+    )
 
     manual_body = {
         "plan_version_id": plan_json["id"],
@@ -304,15 +308,16 @@ def test_campaign_preview_manual_result_loop_rechecks_consent(client, pg_admin) 
     assert manual.json()["provider_receipt"] is False
     assert manual.json()["causal_claim_allowed"] is False
     assert "incremental_sales" not in manual.text
-    assert client.post(
-        f"/v1/growth/campaigns/{_CAMPAIGN}/manual-result-attestations",
-        headers=_auth(),
-        json=manual_body,
-    ).json()["id"] == manual.json()["id"]
-
-    observations = client.get(
-        f"/v1/growth/campaigns/{_CAMPAIGN}/observations", headers=_auth()
+    assert (
+        client.post(
+            f"/v1/growth/campaigns/{_CAMPAIGN}/manual-result-attestations",
+            headers=_auth(),
+            json=manual_body,
+        ).json()["id"]
+        == manual.json()["id"]
     )
+
+    observations = client.get(f"/v1/growth/campaigns/{_CAMPAIGN}/observations", headers=_auth())
     assert observations.status_code == 200
     assert observations.json()["items"][0]["observed_sales_krw"] == 120000
     assert observations.json()["causal_claim_allowed"] is False

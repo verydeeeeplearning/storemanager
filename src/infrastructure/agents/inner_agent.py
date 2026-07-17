@@ -291,9 +291,7 @@ class _GatewayChatModel(BaseChatModel):
             else:
                 if claim.owner_token is None:
                     raise InnerAgentDenied("inner model replay claim has no owner")
-                fresh = self._gateway.complete(
-                    request, self._context_value.run.policy, budget
-                )
+                fresh = self._gateway.complete(request, self._context_value.run.policy, budget)
                 result = self._replay_store.complete(
                     request,
                     self._context_value.run.policy,
@@ -463,9 +461,7 @@ class _ReadToolPolicyMiddleware(AgentMiddleware):
             raise InnerAgentDenied("ToolPolicyGateway denied the bounded read tool")
         if tool_name == SOFT_MEMORY_PROPOSAL_TOOL:
             try:
-                candidate = parse_memory_proposal_candidate(
-                    envelope.arguments, evidence
-                )
+                candidate = parse_memory_proposal_candidate(envelope.arguments, evidence)
             except InvalidValue as exc:
                 self._policy.record_result(
                     envelope,
@@ -585,10 +581,7 @@ class BoundedInnerAgent:
                 spec is None
                 or spec.category not in _READ_CATEGORIES
                 or spec.action_risk_tier not in _READ_TIERS
-                or (
-                    spec.allowed_capabilities
-                    and ctx.capability not in spec.allowed_capabilities
-                )
+                or (spec.allowed_capabilities and ctx.capability not in spec.allowed_capabilities)
             ):
                 return False
         return bool(
@@ -920,9 +913,7 @@ def _model_replay_binding(
     raw_payload = request_payload.pop("raw_payload")
     context_projection = request_payload.pop("context_projection")
     request_payload["raw_payload_digest"] = _canonical_json_digest(raw_payload)
-    request_payload["context_projection_digest"] = _canonical_json_digest(
-        context_projection
-    )
+    request_payload["context_projection_digest"] = _canonical_json_digest(context_projection)
     budget = value.run.control.token_budget
     if budget is None:
         raise InnerAgentDenied("inner model replay requires the frozen token budget")
@@ -983,9 +974,7 @@ def _system_prompt(projection: AgentContextProjection) -> str:
         "selected_refs": list(projection.selected_refs),
         "soft_preferences": {
             "refs": list(projection.soft_memory_refs),
-            "context": sanitize_model_text(
-                projection.soft_memory_context, max_bytes=4_000
-            ),
+            "context": sanitize_model_text(projection.soft_memory_context, max_bytes=4_000),
             "authority": "non_authoritative",
         },
     }

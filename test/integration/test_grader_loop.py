@@ -4,6 +4,7 @@ PLAN: PLAN_03 Phase 4 · PLAN_31 T2-F3
 GREEN: confidence≥임계→PASS, 미만&여력→RETRY, 한도 도달→ESCALATE(escalated=True+notify).
 무한루프는 GRADER_MAX_ROUNDS로 방어(재투입이 N 초과 안 함). 프롬프트 변경 0.
 """
+
 import pytest
 from src.application.use_cases.grade_manual_check import run_grader_loop
 from src.domain.entities.manual_check_eval_result import ManualCheckEvalResult
@@ -15,7 +16,10 @@ pytestmark = [pytest.mark.integration]
 def _result(confidence: float) -> ManualCheckEvalResult:
     status = "PASS" if confidence >= 0.75 else "FAIL"
     return ManualCheckEvalResult(
-        check_id="c1", status=status, confidence=confidence, checklist_results=(),
+        check_id="c1",
+        status=status,
+        confidence=confidence,
+        checklist_results=(),
     )
 
 

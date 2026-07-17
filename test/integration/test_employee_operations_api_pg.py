@@ -791,10 +791,13 @@ def test_f04_correction_dispute_and_payroll_close_remain_review_only(client_and_
     assert approved.status_code == 200
     assert approved.json()["state"] == "approved"
     assert approved.json()["events"][-1]["decision_ref"].startswith("a2:")
-    assert pg_admin.execute(
-        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
-        (DB_TENANT_A, f"attendance-correction:{correction_id}"),
-    ).fetchone()["lifecycle"] == "resolved"
+    assert (
+        pg_admin.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+            (DB_TENANT_A, f"attendance-correction:{correction_id}"),
+        ).fetchone()["lifecycle"]
+        == "resolved"
+    )
 
     disputed = client.post(
         f"/v1/attendance/corrections/{correction_id}/dispute",
@@ -807,10 +810,13 @@ def test_f04_correction_dispute_and_payroll_close_remain_review_only(client_and_
     )
     assert disputed.status_code == 200
     assert disputed.json()["state"] == "disputed"
-    assert pg_admin.execute(
-        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
-        (DB_TENANT_A, f"attendance-correction:{correction_id}"),
-    ).fetchone()["lifecycle"] == "assessing"
+    assert (
+        pg_admin.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+            (DB_TENANT_A, f"attendance-correction:{correction_id}"),
+        ).fetchone()["lifecycle"]
+        == "assessing"
+    )
     assert (
         pg_admin.execute(
             "SELECT status FROM attendance_records WHERE id=%s", (str(record["id"]),)

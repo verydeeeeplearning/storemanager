@@ -3,6 +3,7 @@
 PLAN: PLAN_02 Phase 1 · PLAN_31 T6-F2 (DCM-007 'credential refs, never raw secrets')
 ToolCallEnvelope.arguments / driver 인자에 raw secret이 들어오면 BaseDriver/정책이 거부한다.
 """
+
 import pytest
 from src.domain.errors import DriverError
 from src.domain.services.driver_policy import assert_no_raw_secret

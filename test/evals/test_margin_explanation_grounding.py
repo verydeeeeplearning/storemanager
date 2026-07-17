@@ -65,9 +65,7 @@ def test_numeric_mismatch_or_unbacked_number_abstains_and_drops_draft() -> None:
     )
 
     mismatched = ground_margin_explanation(evidence=(_evidence(),), claims=(mismatch,))
-    unbacked = ground_margin_explanation(
-        evidence=(_evidence(),), claims=(extra_number,)
-    )
+    unbacked = ground_margin_explanation(evidence=(_evidence(),), claims=(extra_number,))
 
     assert mismatched.status == "abstained"
     assert mismatched.reason_codes == ("numeric_mismatch",)

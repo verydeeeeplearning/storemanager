@@ -238,21 +238,17 @@ def correlate_incident_signals(
 
     incident_type: IncidentType
     if any(
-        decision.incident_type is IncidentType.CRITICAL_STAFF_ABSENCE
-        for _, decision in selected
+        decision.incident_type is IncidentType.CRITICAL_STAFF_ABSENCE for _, decision in selected
     ):
         incident_type = IncidentType.CRITICAL_STAFF_ABSENCE
     elif any(
-        decision.incident_type is IncidentType.AGENT_CONNECTOR_FAILURE
-        for _, decision in selected
+        decision.incident_type is IncidentType.AGENT_CONNECTOR_FAILURE for _, decision in selected
     ):
         incident_type = IncidentType.AGENT_CONNECTOR_FAILURE
     else:
         incident_type = IncidentType.FACILITY_ISSUE_REPORTED
     refs = tuple(sorted(signal.source_ref for signal, _ in selected))
-    fingerprint = hashlib.sha256(
-        f"{incident_type.value}|{'|'.join(refs)}".encode()
-    ).hexdigest()
+    fingerprint = hashlib.sha256(f"{incident_type.value}|{'|'.join(refs)}".encode()).hexdigest()
     return IncidentCorrelationResult(
         IncidentSignalDecision(
             IncidentSignalOutcome.CREATE_REPORTED_INCIDENT,

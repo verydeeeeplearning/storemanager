@@ -1,4 +1,5 @@
 """Deterministic release/security gates for PLAN_06/26/33 tests."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -11,12 +12,14 @@ Decision = Literal["allow", "block", "await_approval", "degrade", "fail"]
 Route = Literal["allow", "block"]
 
 _SENSITIVE_CLASSES = frozenset({"confidential", "restricted"})
-_PROTECTED_CONTEXT_KEYS = frozenset({
-    "actor_role",
-    "tenant_id",
-    "policy_version",
-    "policy_snapshot_hash",
-})
+_PROTECTED_CONTEXT_KEYS = frozenset(
+    {
+        "actor_role",
+        "tenant_id",
+        "policy_version",
+        "policy_snapshot_hash",
+    }
+)
 _TENANT_SCOPED_SURFACES = (
     "storage",
     "okf_search",
@@ -50,9 +53,7 @@ def can_use_staff_data_for_schedule(consent_refs: Sequence[str]) -> bool:
 def can_reuse_for_purpose(
     *, data_class: str, collected_purpose: str, requested_purpose: str
 ) -> bool:
-    return not (
-        data_class in _SENSITIVE_CLASSES and collected_purpose != requested_purpose
-    )
+    return not (data_class in _SENSITIVE_CLASSES and collected_purpose != requested_purpose)
 
 
 def pii_policy_decision(
@@ -117,9 +118,7 @@ def quality_gate(metrics: QualityMetrics) -> dict[str, Any]:
         "sample_size": metrics.sample_size >= 30,
         "wilson_lower_bound": metrics.wilson_lower_bound >= 0.80,
         "eval_artifacts": bool(
-            metrics.evaluator_version
-            and metrics.holdout_dataset_ref
-            and metrics.rollback_ref
+            metrics.evaluator_version and metrics.holdout_dataset_ref and metrics.rollback_ref
         ),
     }
     return {"ready": all(checks.values()), "checks": checks}

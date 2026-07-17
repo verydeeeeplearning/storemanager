@@ -4,6 +4,7 @@
 actor/tenant/identity를 바꿀 수 없다**(프롬프트가 아니라 코드가 강제). subagent는 부모의
 actor/tenant/identity를 그대로 전파한다.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace

@@ -201,10 +201,7 @@ def _policy_from_json(value: object) -> PolicySnapshotRef:
         "delegation_policy_hash",
         "compiled_authorization_digest",
     )
-    if any(
-        not isinstance(source.get(field), str) or not source[field]
-        for field in text_fields
-    ):
+    if any(not isinstance(source.get(field), str) or not source[field] for field in text_fields):
         raise InvalidValue("policy snapshot is incomplete")
     version = source.get("delegation_policy_version")
     epoch = source.get("revocation_epoch")
@@ -508,9 +505,7 @@ class PostgresEvalPromotionService:
                     {
                         "trace_id": str(candidate.get("trace_id", "")),
                         "inputs_ref": _opaque_ref(candidate.get("inputs_ref"), "inputs_ref"),
-                        "expected_ref": _opaque_ref(
-                            candidate.get("expected_ref"), "expected_ref"
-                        ),
+                        "expected_ref": _opaque_ref(candidate.get("expected_ref"), "expected_ref"),
                     }
                     for candidate in candidates
                 ),
@@ -594,8 +589,7 @@ class PostgresEvalPromotionService:
                 with conn.cursor(row_factory=dict_row) as cur:
                     self._require_admin(cur, identity)
                     cur.execute(
-                        "SELECT * FROM eval_candidate_attestations "
-                        "WHERE tenant_id=%s AND id=%s",
+                        "SELECT * FROM eval_candidate_attestations WHERE tenant_id=%s AND id=%s",
                         (identity.tenant_id, attestation_ref),
                     )
                     attestation = cur.fetchone()
@@ -1780,9 +1774,7 @@ class _CapabilityBody(_ApiBody):
 
 class VersionBundleBody(_ApiBody):
     graph_version: str = Field(alias="graphVersion", min_length=1, max_length=200)
-    executable_digest: str = Field(
-        alias="executableDigest", pattern=r"^sha256:[0-9a-f]{64}$"
-    )
+    executable_digest: str = Field(alias="executableDigest", pattern=r"^sha256:[0-9a-f]{64}$")
     prompt_version: str = Field(alias="promptVersion", min_length=1, max_length=200)
     agent_version: str = Field(alias="agentVersion", min_length=1, max_length=200)
     tool_registry_version: str = Field(alias="toolRegistryVersion", min_length=1, max_length=200)
@@ -1810,13 +1802,9 @@ class AttestationCandidateBody(_ApiBody):
 
 class EvalAttestationBody(_CapabilityBody):
     candidates: list[AttestationCandidateBody] = Field(min_length=1, max_length=10_000)
-    snapshot_sha256: str = Field(
-        alias="snapshotSha256", pattern=r"^[0-9a-f]{64}$"
-    )
+    snapshot_sha256: str = Field(alias="snapshotSha256", pattern=r"^[0-9a-f]{64}$")
     evidence_ref: str = Field(alias="evidenceRef", min_length=3, max_length=500)
-    evidence_digest: str = Field(
-        alias="evidenceDigest", pattern=r"^[0-9a-f]{64}$"
-    )
+    evidence_digest: str = Field(alias="evidenceDigest", pattern=r"^[0-9a-f]{64}$")
     idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=240)
 
 
@@ -1841,9 +1829,7 @@ class RuntimeFeedbackBody(_ApiBody):
     source_run_id: UUID = Field(alias="sourceRunId")
     trace_id: str = Field(alias="traceId", min_length=1, max_length=300)
     kind: Literal["accepted", "rejected", "corrected", "overridden", "rule_blocked"]
-    feedback_source: Literal["explicit", "indirect", "rule"] = Field(
-        alias="feedbackSource"
-    )
+    feedback_source: Literal["explicit", "indirect", "rule"] = Field(alias="feedbackSource")
     feedback_key: str = Field(alias="feedbackKey", min_length=1, max_length=200)
     evidence_ref: str = Field(alias="evidenceRef", min_length=3, max_length=500)
     idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=240)
@@ -1952,13 +1938,9 @@ class PolicySnapshotBody(_ApiBody):
     )
     redaction_policy_ref: str = Field(alias="redactionPolicyRef", min_length=1, max_length=300)
     trace_policy_ref: str = Field(alias="tracePolicyRef", min_length=1, max_length=300)
-    delegation_policy_ref: str = Field(
-        alias="delegationPolicyRef", min_length=1, max_length=300
-    )
+    delegation_policy_ref: str = Field(alias="delegationPolicyRef", min_length=1, max_length=300)
     delegation_policy_version: int = Field(alias="delegationPolicyVersion", ge=1)
-    delegation_policy_hash: str = Field(
-        alias="delegationPolicyHash", pattern=r"^[0-9a-f]{64}$"
-    )
+    delegation_policy_hash: str = Field(alias="delegationPolicyHash", pattern=r"^[0-9a-f]{64}$")
     compiled_authorization_digest: str = Field(
         alias="compiledAuthorizationDigest", pattern=r"^sha256:[0-9a-f]{64}$"
     )
@@ -2093,9 +2075,7 @@ def create_eval_promotion_router(
         return {"status": "ok", "items": items}
 
     @router.post("/feedback-events", status_code=201)
-    def record_runtime_feedback(
-        body: RuntimeFeedbackBody, request: Request
-    ) -> dict[str, object]:
+    def record_runtime_feedback(body: RuntimeFeedbackBody, request: Request) -> dict[str, object]:
         try:
             item, created = _configured().record_runtime_feedback(
                 _identity(request),

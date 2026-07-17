@@ -148,9 +148,7 @@ def test_f07_inventory_golden_decision_matches_policy_rounding() -> None:
 
 def test_f10_campaign_golden_decision_is_non_causal_and_zero_effect() -> None:
     case = _case("F10")
-    decision = compose_campaign_opportunity(
-        CampaignOpportunityInputs(**case["deterministicInput"])
-    )
+    decision = compose_campaign_opportunity(CampaignOpportunityInputs(**case["deterministicInput"]))
     actual = {
         "outcome": decision.outcome,
         "demandGapUnits": decision.demand_gap_units,

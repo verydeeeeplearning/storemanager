@@ -2,14 +2,14 @@
 
 budget.py 테스트와 동급의 순수 결정 함수. 외부 강제 정지(SPEC §5.1)의 빠진 축.
 """
+
 from src.domain.interfaces.ports import TerminationReason
 from src.domain.services.progress import ProgressSignal, detect_no_progress
 
 
 def _history(*fingerprints: str) -> tuple[ProgressSignal, ...]:
     return tuple(
-        ProgressSignal(state_fingerprint=fp, step_index=i)
-        for i, fp in enumerate(fingerprints)
+        ProgressSignal(state_fingerprint=fp, step_index=i) for i, fp in enumerate(fingerprints)
     )
 
 

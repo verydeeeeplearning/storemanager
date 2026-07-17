@@ -110,9 +110,7 @@ def test_resolver_accepts_only_the_complete_deployed_bundle() -> None:
 def test_manifest_parser_is_native_exact_and_deployment_bound() -> None:
     valid = _source()
     assert (
-        parse_runtime_artifact_manifest(
-            valid, expected_executable_digest=_DIGEST
-        ).deployment_id
+        parse_runtime_artifact_manifest(valid, expected_executable_digest=_DIGEST).deployment_id
         == "sha-123"
     )
 
@@ -164,25 +162,18 @@ def test_manifest_rejects_duplicate_refs_pins_and_json_keys() -> None:
             _source(_artifact(), _artifact(ref="mon03-v3", graph="graph-v2"))
         )
     with pytest.raises(RuntimeArtifactManifestError, match="one image"):
-        parse_runtime_artifact_manifest(
-            _source(_artifact(), _artifact(ref="mon03-v3", graph="g1"))
-        )
+        parse_runtime_artifact_manifest(_source(_artifact(), _artifact(ref="mon03-v3", graph="g1")))
     with pytest.raises(RuntimeArtifactManifestError, match="1..32"):
         parse_runtime_artifact_manifest(
             _source(
-                *(
-                    _artifact(ref=f"mon03-v{index}", graph=f"graph-v{index}")
-                    for index in range(33)
-                )
+                *(_artifact(ref=f"mon03-v{index}", graph=f"graph-v{index}") for index in range(33))
             )
         )
 
 
 def test_readiness_requires_this_revision_and_every_runtime_capability() -> None:
     resolver = _resolver()
-    resolver.validate_readiness(
-        expected_deployment_id="sha-123", required_capabilities=("mon03",)
-    )
+    resolver.validate_readiness(expected_deployment_id="sha-123", required_capabilities=("mon03",))
     with pytest.raises(RuntimeArtifactManifestError, match="revision"):
         resolver.validate_readiness(
             expected_deployment_id="sha-old", required_capabilities=("mon03",)
@@ -205,9 +196,7 @@ def test_readiness_requires_active_registry_routes_to_match_deployed_artifacts()
         "version_bundle": _bundle().__dict__,
     }
 
-    resolver.validate_active_registry_rows(
-        (row,), required_routes=(("tenant-1", "mon03"),)
-    )
+    resolver.validate_active_registry_rows((row,), required_routes=(("tenant-1", "mon03"),))
 
     with pytest.raises(RuntimeArtifactManifestError, match="absent"):
         resolver.validate_active_registry_rows(

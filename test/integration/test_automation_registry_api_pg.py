@@ -36,8 +36,7 @@ def _seed(pg_admin):
         (DB_TENANT_A, DB_TENANT_B),
     )
     pg_admin.execute(
-        "INSERT INTO stores(id, tenant_id, name) VALUES "
-        "(%s,%s,'A1'), (%s,%s,'B1')",
+        "INSERT INTO stores(id, tenant_id, name) VALUES (%s,%s,'A1'), (%s,%s,'B1')",
         (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
     )
     for tenant_id, actor_id, store_id, role, status in (
@@ -60,9 +59,7 @@ def client(_seed, app_conn_factory):
     identities = {
         "owner-a": ProductIdentity(DB_TENANT_A, _OWNER_A, "owner", DB_STORE_A),
         "hq-a": ProductIdentity(DB_TENANT_A, _HQ_A, "hq_admin"),
-        "manager-a": ProductIdentity(
-            DB_TENANT_A, _MANAGER_A, "store_manager", DB_STORE_A
-        ),
+        "manager-a": ProductIdentity(DB_TENANT_A, _MANAGER_A, "store_manager", DB_STORE_A),
         "staff-a": ProductIdentity(DB_TENANT_A, _STAFF_A, "staff", DB_STORE_A),
         "stale-a": ProductIdentity(DB_TENANT_A, _STALE_A, "owner", DB_STORE_A),
         "owner-b": ProductIdentity(DB_TENANT_B, _OWNER_B, "owner", DB_STORE_B),
@@ -147,9 +144,7 @@ def test_event_trigger_queues_a_review_item_idempotently(client, pg_admin):
 
 def test_disabled_event_automation_fails_closed_without_an_inbox_item(client, pg_admin):
     automation_id = _create_event(client)
-    disabled = client.post(
-        f"/v1/automations/{automation_id}/disable", headers=_auth("owner-a")
-    )
+    disabled = client.post(f"/v1/automations/{automation_id}/disable", headers=_auth("owner-a"))
     assert disabled.status_code == 200
     assert disabled.json()["item"]["enabled"] is False
 
@@ -159,16 +154,17 @@ def test_disabled_event_automation_fails_closed_without_an_inbox_item(client, pg
         json={"eventId": "disabled:event", "summaryRef": "payload://disabled/1"},
     )
     assert response.status_code == 403
-    assert pg_admin.execute(
-        "SELECT count(*) AS count FROM automation_inbox WHERE tenant_id=%s",
-        (DB_TENANT_A,),
-    ).fetchone()["count"] == 0
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) AS count FROM automation_inbox WHERE tenant_id=%s",
+            (DB_TENANT_A,),
+        ).fetchone()["count"]
+        == 0
+    )
 
 
 @pytest.mark.security
-def test_automation_registry_enforces_active_role_store_and_tenant_scope(
-    client, app_conn_factory
-):
+def test_automation_registry_enforces_active_role_store_and_tenant_scope(client, app_conn_factory):
     automation_id = _create_event(client, tier="R1")
     low_risk = client.post(
         f"/v1/automations/{automation_id}/events",
@@ -179,30 +175,46 @@ def test_automation_registry_enforces_active_role_store_and_tenant_scope(
     assert low_risk.json()["route"] == "human_review"
     assert low_risk.json()["execution_performed"] is False
 
-    assert client.post(
-        "/v1/automations", headers=_auth("manager-a"), json=_event_payload()
-    ).status_code == 403
-    assert client.post(
-        "/v1/automations", headers=_auth("staff-a"), json=_event_payload()
-    ).status_code == 403
+    assert (
+        client.post(
+            "/v1/automations", headers=_auth("manager-a"), json=_event_payload()
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post("/v1/automations", headers=_auth("staff-a"), json=_event_payload()).status_code
+        == 403
+    )
     assert client.get("/v1/automations", headers=_auth("manager-a")).status_code == 403
     assert client.get("/v1/automations", headers=_auth("stale-a")).status_code == 403
-    assert client.post(
-        "/v1/automations",
-        headers=_auth("owner-a"),
-        json=_event_payload(store_id=DB_STORE_B),
-    ).status_code == 403
-    assert client.post(
-        f"/v1/automations/{automation_id}/events",
-        headers=_auth("owner-b"),
-        json={"eventId": "tenant-b", "summaryRef": "payload://other/1"},
-    ).status_code == 404
-    assert client.post(
-        f"/v1/automations/{automation_id}/disable", headers=_auth("manager-a")
-    ).status_code == 403
-    assert client.post(
-        f"/v1/automations/{automation_id}/disable", headers=_auth("owner-b")
-    ).status_code == 404
+    assert (
+        client.post(
+            "/v1/automations",
+            headers=_auth("owner-a"),
+            json=_event_payload(store_id=DB_STORE_B),
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            f"/v1/automations/{automation_id}/events",
+            headers=_auth("owner-b"),
+            json={"eventId": "tenant-b", "summaryRef": "payload://other/1"},
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            f"/v1/automations/{automation_id}/disable", headers=_auth("manager-a")
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            f"/v1/automations/{automation_id}/disable", headers=_auth("owner-b")
+        ).status_code
+        == 404
+    )
 
     assert client.get("/v1/automations", headers=_auth("owner-b")).json()["items"] == []
     with app_conn_factory() as conn, conn.transaction():
@@ -218,35 +230,51 @@ def test_schedule_registry_can_toggle_but_never_executes_and_goal_is_rejected(cl
         "cronExpr": "0 9 * * *",
         "maxActionRiskTier": "R2",
     }
-    assert client.post(
-        "/v1/automations", headers=_auth("owner-a"), json=owner_tenant_scope
-    ).status_code == 403
-    schedule = client.post(
-        "/v1/automations", headers=_auth("hq-a"), json=owner_tenant_scope
+    assert (
+        client.post(
+            "/v1/automations", headers=_auth("owner-a"), json=owner_tenant_scope
+        ).status_code
+        == 403
     )
+    schedule = client.post("/v1/automations", headers=_auth("hq-a"), json=owner_tenant_scope)
     assert schedule.status_code == 201
     schedule_id = schedule.json()["item"]["id"]
-    assert pg_admin.execute(
-        "SELECT identity_snapshot->>'auth_type' AS auth_type "
-        "FROM automation_registry WHERE id=%s",
-        (schedule_id,),
-    ).fetchone()["auth_type"] == "platform_service_account"
-    assert client.post(
-        f"/v1/automations/{schedule_id}/disable", headers=_auth("hq-a")
-    ).json()["item"]["enabled"] is False
-    assert client.post(
-        f"/v1/automations/{schedule_id}/enable", headers=_auth("hq-a")
-    ).json()["item"]["enabled"] is True
-    assert client.post(
-        f"/v1/automations/{schedule_id}/events",
-        headers=_auth("hq-a"),
-        json={"eventId": "not-a-schedule", "summaryRef": "payload://schedule/never"},
-    ).status_code == 422
-    assert pg_admin.execute("SELECT count(*) AS count FROM automation_inbox").fetchone()[
-        "count"
-    ] == 0
-    assert client.post(
-        "/v1/automations",
-        headers=_auth("hq-a"),
-        json={**_event_payload(), "triggerKind": "goal", "goalRef": "goal:revenue"},
-    ).status_code == 422
+    assert (
+        pg_admin.execute(
+            "SELECT identity_snapshot->>'auth_type' AS auth_type "
+            "FROM automation_registry WHERE id=%s",
+            (schedule_id,),
+        ).fetchone()["auth_type"]
+        == "platform_service_account"
+    )
+    assert (
+        client.post(f"/v1/automations/{schedule_id}/disable", headers=_auth("hq-a")).json()["item"][
+            "enabled"
+        ]
+        is False
+    )
+    assert (
+        client.post(f"/v1/automations/{schedule_id}/enable", headers=_auth("hq-a")).json()["item"][
+            "enabled"
+        ]
+        is True
+    )
+    assert (
+        client.post(
+            f"/v1/automations/{schedule_id}/events",
+            headers=_auth("hq-a"),
+            json={"eventId": "not-a-schedule", "summaryRef": "payload://schedule/never"},
+        ).status_code
+        == 422
+    )
+    assert (
+        pg_admin.execute("SELECT count(*) AS count FROM automation_inbox").fetchone()["count"] == 0
+    )
+    assert (
+        client.post(
+            "/v1/automations",
+            headers=_auth("hq-a"),
+            json={**_event_payload(), "triggerKind": "goal", "goalRef": "goal:revenue"},
+        ).status_code
+        == 422
+    )

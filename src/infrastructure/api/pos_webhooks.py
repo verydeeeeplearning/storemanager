@@ -89,11 +89,7 @@ class PostgresPosWebhookService:
         memberships = cur.fetchall()
         if not memberships:
             raise PermissionDenied("active tenant membership is required")
-        allowed = {
-            str(row["store_id"])
-            for row in memberships
-            if row["store_id"] is not None
-        }
+        allowed = {str(row["store_id"]) for row in memberships if row["store_id"] is not None}
         if identity.role != "hq_admin" and store_id not in allowed:
             raise PermissionDenied("store is outside the active membership scope")
         cur.execute(
@@ -110,9 +106,7 @@ class PostgresPosWebhookService:
             and self._resolve_secret(credential_ref)
         )
 
-    def list_connections(
-        self, identity: ProductIdentity, *, store_id: str
-    ) -> list[dict[str, Any]]:
+    def list_connections(self, identity: ProductIdentity, *, store_id: str) -> list[dict[str, Any]]:
         self._require_status_role(identity)
         scope = GucTenantScope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
@@ -249,9 +243,7 @@ class PostgresPosWebhookService:
                         normalize=_normalize_sales,
                         persist_if_absent=persist,
                         emit_downstream=lambda batch: mark(batch, "ready"),
-                        request_user_input=lambda batch: mark(
-                            batch, "user_input_required"
-                        ),
+                        request_user_input=lambda batch: mark(batch, "user_input_required"),
                         quality_threshold=quality_threshold,
                     )
         except UniqueViolation as exc:
@@ -440,9 +432,7 @@ def create_pos_webhook_router(
         request: Request, store_id: Annotated[UUID, Query(alias="storeId")]
     ) -> dict[str, Any]:
         try:
-            items = configured().list_connections(
-                identity(request), store_id=str(store_id)
-            )
+            items = configured().list_connections(identity(request), store_id=str(store_id))
         except Exception as exc:
             translate(exc)
         return {"status": "ok", "items": items}
@@ -494,9 +484,7 @@ def create_pos_webhook_router(
         if result.status == "duplicate":
             return JSONResponse(status_code=200, content={"status": "duplicate"})
         assert result.batch is not None
-        marker = (
-            "ready" if result.batch.quality.downstream_enabled else "user_input_required"
-        )
+        marker = "ready" if result.batch.quality.downstream_enabled else "user_input_required"
         return JSONResponse(
             status_code=202,
             content={

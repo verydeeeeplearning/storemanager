@@ -212,9 +212,7 @@ def test_quota_denial_does_not_consume_live_driver_budget() -> None:
         run_store=store,
         outbox=outbox,
         quota=Quota(),
-        driver=lambda run, _scope: (
-            calls.append(run.run_id) or DriveOutcome(True, "done")
-        ),
+        driver=lambda run, _scope: calls.append(run.run_id) or DriveOutcome(True, "done"),
         dispatcher=lambda ref: ref,
         scope=object(),
         worker_id="worker",

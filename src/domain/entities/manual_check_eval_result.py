@@ -3,6 +3,7 @@
 subagent → parent 반환은 자유텍스트 금지. 이 frozen dataclass가 유일한 판정 반환 계약이며
 `finalize_projection`이 이것만 소비한다(dict/str 입력 시 TypeError로 거부). 외부 무의존.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

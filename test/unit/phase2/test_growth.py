@@ -234,9 +234,7 @@ def test_kakao_campaign_enforces_template_approval_quiet_hours_frequency_and_opt
                 send=lambda *_: pytest.fail("guard 뒤 callback이 실행됨"),
             )
     with pytest.raises(PermissionDenied):
-        unapproved_template = Campaign(
-            TENANT, "camp-2", "tpl-x", "x", 1, template_approved=False
-        )
+        unapproved_template = Campaign(TENANT, "camp-2", "tpl-x", "x", 1, template_approved=False)
         run_kakao_campaign(
             TENANT,
             unapproved_template,

@@ -4,6 +4,7 @@
 L3 에스컬레이션(escalated=True + on_escalate 알림). 분기는 코드(조건부)로만 — 프롬프트 의존 0.
 무한루프는 grade()의 max_rounds 불변식으로 방어한다. 포트/도메인에만 의존.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -36,9 +37,7 @@ def run_grader_loop(
         decision = grade(result.confidence, rounds, threshold=threshold, max_rounds=max_rounds)
         if decision is GraderDecision.RETRY:
             continue
-        final = replace(
-            result, grader_rounds=rounds, escalated=decision is GraderDecision.ESCALATE
-        )
+        final = replace(result, grader_rounds=rounds, escalated=decision is GraderDecision.ESCALATE)
         if final.escalated and on_escalate is not None:
             on_escalate(final)
         return final

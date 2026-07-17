@@ -3,6 +3,7 @@
 PLAN: PLAN_01 Phase 2 · SPEC §7.2
 GREEN: 로컬 Postgres(Docker) + RLS. DB 미가용 시 conftest pg_migrated가 skip.
 """
+
 import uuid
 
 import pytest

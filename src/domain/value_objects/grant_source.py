@@ -6,6 +6,7 @@
 T5-F4: crawl 비정형 소스는 injection_policy='sanitize' 기본, 신뢰 미달이면 'quarantine'으로
 강등한다('block'은 수집 자체 차단이므로 MON-03 미사용 — draft 차단으로 처리). PLAN_28 §7 어휘 정본.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -38,19 +39,34 @@ class GrantSourceSpec:
 # SPEC §9.4 source registry + PLAN_31 T5-F4 매핑.
 GRANT_SOURCES: dict[str, GrantSourceSpec] = {
     "bizinfo": GrantSourceSpec(
-        source="bizinfo", role="primary", cadence="daily",
-        source_type="official_api", trust_level="official",
-        injection_policy="allow", base_confidence=0.95, ttl_days=2,
+        source="bizinfo",
+        role="primary",
+        cadence="daily",
+        source_type="official_api",
+        trust_level="official",
+        injection_policy="allow",
+        base_confidence=0.95,
+        ttl_days=2,
     ),
     "kstartup": GrantSourceSpec(
-        source="kstartup", role="secondary", cadence="daily",
-        source_type="driver_normalized", trust_level="curated",
-        injection_policy="allow", base_confidence=0.85, ttl_days=2,
+        source="kstartup",
+        role="secondary",
+        cadence="daily",
+        source_type="driver_normalized",
+        trust_level="curated",
+        injection_policy="allow",
+        base_confidence=0.85,
+        ttl_days=2,
     ),
     "local_crawl": GrantSourceSpec(
-        source="local_crawl", role="supplemental", cadence="monthly",
-        source_type="driver_normalized", trust_level="curated",
-        injection_policy="sanitize", base_confidence=0.5, ttl_days=40,
+        source="local_crawl",
+        role="supplemental",
+        cadence="monthly",
+        source_type="driver_normalized",
+        trust_level="curated",
+        injection_policy="sanitize",
+        base_confidence=0.5,
+        ttl_days=40,
     ),
 }
 

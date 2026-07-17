@@ -3,6 +3,7 @@
 페이크(test/fakes.py)와 동일한 의미의 canonical 도메인 예외.
 실제 어댑터/유스케이스가 이 예외 계약에 의존한다.
 """
+
 from __future__ import annotations
 
 

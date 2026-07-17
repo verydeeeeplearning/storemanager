@@ -2,6 +2,7 @@
 
 provider 직접 호출 금지, 민감 데이터 redact. in-memory(DB 불요).
 """
+
 import json
 from dataclasses import replace
 
@@ -25,13 +26,22 @@ def _privacy(
     *, allowed_transfer: bool = True, data_class: str = "internal", row_id: str | None = None
 ) -> PrivacyDecision:
     return PrivacyDecision(
-        decision_id="pd1", request_id="mr-1", purpose="manual_check", data_class=data_class,
-        allowed_provider_transfer=allowed_transfer, redaction_profile="default",
-        trace_policy="metrics_only", legal_basis="contract", consent_refs=(),
+        decision_id="pd1",
+        request_id="mr-1",
+        purpose="manual_check",
+        data_class=data_class,
+        allowed_provider_transfer=allowed_transfer,
+        redaction_profile="default",
+        trace_policy="metrics_only",
+        legal_basis="contract",
+        consent_refs=(),
         policy_version="pv1",
-        data_classification_row_id=row_id or {
-            "public": "DCM-000", "internal": "DCM-001",
-            "confidential": "DCM-002", "restricted": "DCM-003",
+        data_classification_row_id=row_id
+        or {
+            "public": "DCM-000",
+            "internal": "DCM-001",
+            "confidential": "DCM-002",
+            "restricted": "DCM-003",
         }[data_class],
         data_classification_policy_ref="dc1",
     )
@@ -61,7 +71,8 @@ def test_model_call_requires_privacy_policy_decision():
 def test_confidential_raw_payload_cannot_be_sent_to_provider():
     gw, seen = _gateway()
     req = make_model_request(
-        data_class="confidential", raw_payload={"prompt": "SSN 880101-1234567"},
+        data_class="confidential",
+        raw_payload={"prompt": "SSN 880101-1234567"},
         privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
     )
     res = gw.complete(req, make_policy(), _BUDGET)
@@ -72,10 +83,10 @@ def test_confidential_raw_payload_cannot_be_sent_to_provider():
 
 @pytest.mark.parametrize(
     "content",
-        (
-            "직원 이름: 김\u200b민수, 야간 근무",
-            '{"employee name": "John Smith", "shift": "night"}',
-            '{"employee_id": 42, "shift": "night"}',
+    (
+        "직원 이름: 김\u200b민수, 야간 근무",
+        '{"employee name": "John Smith", "shift": "night"}',
+        '{"employee_id": 42, "shift": "night"}',
         [{"type": "text", "text": "staff_id=EMP-0042"}],
         {"note": "직원 번호는 A-104"},
         {"staff_name": "Jane Doe"},
@@ -157,9 +168,7 @@ def test_verified_candidate_tool_does_not_exempt_nested_user_name() -> None:
             "messages": [
                 {
                     "role": "user",
-                    "content": json.dumps(
-                        model_input, ensure_ascii=False, sort_keys=True
-                    ),
+                    "content": json.dumps(model_input, ensure_ascii=False, sort_keys=True),
                 }
             ],
         },
@@ -167,9 +176,7 @@ def test_verified_candidate_tool_does_not_exempt_nested_user_name() -> None:
         privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
     )
 
-    result = gw.complete(
-        req, make_policy(allowed_tools={"okf_search": "R1"}), _BUDGET
-    )
+    result = gw.complete(req, make_policy(allowed_tools={"okf_search": "R1"}), _BUDGET)
 
     assert result.decision is ModelDecision.BLOCK
     assert seen == []
@@ -190,9 +197,7 @@ def test_verified_candidate_tool_is_not_exempt_in_non_mirrored_message() -> None
             "messages": [
                 {
                     "role": "user",
-                    "content": json.dumps(
-                        model_input, ensure_ascii=False, sort_keys=True
-                    ),
+                    "content": json.dumps(model_input, ensure_ascii=False, sort_keys=True),
                 },
                 {
                     "role": "user",
@@ -208,9 +213,7 @@ def test_verified_candidate_tool_is_not_exempt_in_non_mirrored_message() -> None
         privacy_decision=_privacy(allowed_transfer=False, data_class="confidential"),
     )
 
-    result = gw.complete(
-        req, make_policy(allowed_tools={"okf_search": "R1"}), _BUDGET
-    )
+    result = gw.complete(req, make_policy(allowed_tools={"okf_search": "R1"}), _BUDGET)
 
     assert result.decision is ModelDecision.BLOCK
     assert seen == []
@@ -297,7 +300,8 @@ def test_unknown_frozen_classification_policy_is_not_replayed_with_current_rows(
 def test_confidential_caller_cannot_self_authorize_raw_transfer():
     gw, seen = _gateway()
     req = make_model_request(
-        data_class="confidential", raw_payload={"note": "x"},
+        data_class="confidential",
+        raw_payload={"note": "x"},
         privacy_decision=_privacy(allowed_transfer=True, data_class="confidential"),
     )
     assert gw.complete(req, make_policy(), _BUDGET).decision is ModelDecision.BLOCK
@@ -315,7 +319,7 @@ def test_blocks_when_no_allowed_provider():
 def test_blocks_when_selected_provider_is_not_in_frozen_allowlists():
     seen: list[dict] = []
     gw = StaticModelGateway(
-        provider=lambda payload: (seen.append(dict(payload)) or "out"),
+        provider=lambda payload: seen.append(dict(payload)) or "out",
         provider_name="nvidia",
     )
     req = make_model_request(provider_allowlist=("openai",), privacy_decision=_privacy())
@@ -423,9 +427,7 @@ def test_dcm_deny_categories_are_fail_closed(row_id: str, category: str):
         data_class="restricted",
         pii_categories=(category,),
         raw_payload={"secret": "must-not-leave"},
-        privacy_decision=_privacy(
-            allowed_transfer=False, data_class="restricted", row_id=row_id
-        ),
+        privacy_decision=_privacy(allowed_transfer=False, data_class="restricted", row_id=row_id),
     )
 
     result = gw.complete(req, make_policy(), _BUDGET)
@@ -451,7 +453,7 @@ def test_identity_model_outside_policy_blocks_provider():
 def test_selected_model_must_match_frozen_identity_and_policy():
     seen: list[dict] = []
     gw = StaticModelGateway(
-        provider=lambda payload: (seen.append(dict(payload)) or "out"),
+        provider=lambda payload: seen.append(dict(payload)) or "out",
         provider_name="anthropic",
         model_name="other-model",
     )

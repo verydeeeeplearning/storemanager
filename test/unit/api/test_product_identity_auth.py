@@ -37,6 +37,7 @@ def test_resolve_product_identity_keeps_the_bearer_boundary_fail_closed() -> Non
         resolve_product_identity(_request("Bearer wrong-type"), lambda _token: object())
 
     for error in (jwt.InvalidTokenError("invalid"), RuntimeError("unavailable")):
+
         def fail(_token: str, error: Exception = error) -> object:
             raise error
 

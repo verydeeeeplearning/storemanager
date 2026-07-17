@@ -567,9 +567,12 @@ def test_live_readiness_discovers_and_invokes_only_the_pinned_read_only_tool() -
         "data": {"items": ["safe"]},
         "quarantined_fields": [],
     }
-    digest = "sha256:" + hashlib.sha256(
-        json.dumps(projection, separators=(",", ":"), sort_keys=True).encode()
-    ).hexdigest()
+    digest = (
+        "sha256:"
+        + hashlib.sha256(
+            json.dumps(projection, separators=(",", ":"), sort_keys=True).encode()
+        ).hexdigest()
+    )
 
     asyncio.run(
         runtime.readiness_probe(
@@ -584,9 +587,7 @@ def test_live_readiness_discovers_and_invokes_only_the_pinned_read_only_tool() -
 
     assert tool.invocations == 1
     assert connections[0]["ops"]["headers"]["Authorization"] == "resolved-secret"
-    assert connections[0]["ops"]["headers"]["X-StoreOS-Run-ID"].startswith(
-        "readiness-"
-    )
+    assert connections[0]["ops"]["headers"]["X-StoreOS-Run-ID"].startswith("readiness-")
     with pytest.raises(MCPExecutionError, match="projection_mismatch"):
         asyncio.run(
             runtime.readiness_probe(
@@ -610,9 +611,7 @@ def test_live_readiness_rejects_a_side_effecting_tool_before_credentials() -> No
         side_effects="reversible",
         reversal_ref="ref:mcp/reversal/undo-search",
     )
-    runtime.manifest = replace(
-        runtime.manifest, servers=(replace(server, tools=(unsafe,)),)
-    )
+    runtime.manifest = replace(runtime.manifest, servers=(replace(server, tools=(unsafe,)),))
 
     with pytest.raises(MCPExecutionError, match="tool_not_safe"):
         asyncio.run(

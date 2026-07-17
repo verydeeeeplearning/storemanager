@@ -5,6 +5,7 @@ privacy/routing/budget/trace를 단일 통제한다(PLAN_26). 사진+체크리�
 confidence). 흐림/누락/낮은 confidence/BLOCK은 invalid로 강등(사람 검토 L3 유도). 결과에
 model_name·prompt_version·token_cost·trace_id 메타를 남긴다.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -69,19 +70,31 @@ class VisionDriver:
         # 흐림/누락/낮은 confidence → invalid(사람 검토로 강등).
         if raw_status not in ("pass", "fail") or confidence < self.min_confidence:
             return VisionJudgment(
-                status="invalid", confidence=confidence, model_name=model_name,
-                prompt_version=prompt_ref, token_cost_krw=cost, trace_id=identity.trace_id,
+                status="invalid",
+                confidence=confidence,
+                model_name=model_name,
+                prompt_version=prompt_ref,
+                token_cost_krw=cost,
+                trace_id=identity.trace_id,
                 reason=decoded.get("reason") or "low confidence/invalid",
             )
         return VisionJudgment(
-            status=cast(VisionStatus, raw_status), confidence=confidence, model_name=model_name,
-            prompt_version=prompt_ref, token_cost_krw=cost, trace_id=identity.trace_id,
+            status=cast(VisionStatus, raw_status),
+            confidence=confidence,
+            model_name=model_name,
+            prompt_version=prompt_ref,
+            token_cost_krw=cost,
+            trace_id=identity.trace_id,
             reason=decoded.get("reason"),
         )
 
     def _build_request(
-        self, identity: RuntimeIdentity, checklist: list[str], photo_ref: str,
-        prompt_ref: str, data_class: str,
+        self,
+        identity: RuntimeIdentity,
+        checklist: list[str],
+        photo_ref: str,
+        prompt_ref: str,
+        data_class: str,
     ) -> ModelRequest:
         digest = hashlib.sha256(
             json.dumps(
@@ -104,22 +117,31 @@ class VisionDriver:
             "restricted": "DCM-003",
         }[data_class]
         privacy = PrivacyDecision(
-            decision_id=f"pd:{request_id}", request_id=request_id,
-            purpose="manual_check", data_class=cast(Any, data_class),
+            decision_id=f"pd:{request_id}",
+            request_id=request_id,
+            purpose="manual_check",
+            data_class=cast(Any, data_class),
             allowed_provider_transfer=self.allowed_provider_transfer,  # 필드(하드코딩 제거)
-            redaction_profile="vision", trace_policy="redacted_trace",
-            legal_basis="consent", consent_refs=("consent:staff_photo",),
+            redaction_profile="vision",
+            trace_policy="redacted_trace",
+            legal_basis="consent",
+            consent_refs=("consent:staff_photo",),
             policy_version=self.policy.policy_version,
             data_classification_row_id=row_id,
             data_classification_policy_ref=self.policy.data_classification_policy_ref,
         )
         return ModelRequest(
-            request_id=request_id, identity=identity, purpose="manual_check",
+            request_id=request_id,
+            identity=identity,
+            purpose="manual_check",
             data_class=cast(Any, data_class),
             pii_categories=("staff_photo",) if data_class == "restricted" else (),
             consent_refs=privacy.consent_refs,
-            legal_basis="consent", redaction_profile="vision", trace_policy="redacted_trace",
-            eval_sampling_policy="none", retention_class="short",
+            legal_basis="consent",
+            redaction_profile="vision",
+            trace_policy="redacted_trace",
+            eval_sampling_policy="none",
+            retention_class="short",
             provider_allowlist=self.policy.provider_allowlist,
             model_policy_version=self.policy.model_policy_version,
             prompt_ref=prompt_ref,
@@ -135,7 +157,11 @@ class VisionDriver:
         self, identity: RuntimeIdentity, prompt_ref: str, reason: str, *, cost: int
     ) -> VisionJudgment:
         return VisionJudgment(
-            status="invalid", confidence=0.0, model_name=identity.model_name or "",
-            prompt_version=prompt_ref, token_cost_krw=cost, trace_id=identity.trace_id,
+            status="invalid",
+            confidence=0.0,
+            model_name=identity.model_name or "",
+            prompt_version=prompt_ref,
+            token_cost_krw=cost,
+            trace_id=identity.trace_id,
             reason=reason,
         )

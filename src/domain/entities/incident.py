@@ -372,9 +372,7 @@ def open_incident(
         step_attestations=(),
         closure_attestations=(),
         events=(
-            IncidentEvent(
-                reported_event_ref, IncidentEventType.REPORTED, declared_by, started_at
-            ),
+            IncidentEvent(reported_event_ref, IncidentEventType.REPORTED, declared_by, started_at),
         ),
         feature_id="F09",
         capability_id="inc01",

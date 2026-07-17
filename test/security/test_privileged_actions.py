@@ -3,6 +3,7 @@
 PLAN: PLAN_01 P5 · PLAN_26 Tool 레지스트리 보강
 GREEN: `authorize_privileged_action`이 안전장치 결여 시 fail-closed로 거부한다.
 """
+
 from dataclasses import replace
 
 import pytest
@@ -18,8 +19,12 @@ pytestmark = [pytest.mark.security]
 
 def _ok(tier: ActionRiskTier = ActionRiskTier.R3) -> PrivilegedActionRequest:
     return PrivilegedActionRequest(
-        tier=tier, idempotency_key="k", has_dry_run=True,
-        approval_request_id="a", audit_ref="au", compensation_ref="c",
+        tier=tier,
+        idempotency_key="k",
+        has_dry_run=True,
+        approval_request_id="a",
+        audit_ref="au",
+        compensation_ref="c",
     )
 
 
@@ -41,8 +46,12 @@ def test_r3_r4_action_requires_dry_run_approval_audit_and_compensation():
     # R1(비특권)은 안전장치 없이도 통과.
     authorize_privileged_action(
         PrivilegedActionRequest(
-            tier=ActionRiskTier.R1, idempotency_key="", has_dry_run=False,
-            approval_request_id=None, audit_ref=None, compensation_ref=None,
+            tier=ActionRiskTier.R1,
+            idempotency_key="",
+            has_dry_run=False,
+            approval_request_id=None,
+            audit_ref=None,
+            compensation_ref=None,
         )
     )
 

@@ -194,9 +194,7 @@ def ground_margin_explanation(
     """Keep an explanation only when every typed claim is exactly evidenced."""
 
     if not claims:
-        return _result(
-            status="abstained", claims=(), evidence_refs=(), reason_codes=("no_claims",)
-        )
+        return _result(status="abstained", claims=(), evidence_refs=(), reason_codes=("no_claims",))
     by_ref: dict[str, MarginExplanationEvidence] = {}
     for item in evidence:
         if item.evidence_ref in by_ref:
@@ -222,9 +220,7 @@ def ground_margin_explanation(
         expected_kind, expected_value = _canonical(expected)
         if (actual_kind, actual_value) != (expected_kind, expected_value):
             reasons.append(
-                "numeric_mismatch"
-                if "number" in {actual_kind, expected_kind}
-                else "claim_mismatch"
+                "numeric_mismatch" if "number" in {actual_kind, expected_kind} else "claim_mismatch"
             )
             continue
         if claim.text != render_margin_claim_text(claim.claim_key, claim.value):

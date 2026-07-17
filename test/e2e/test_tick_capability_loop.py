@@ -127,7 +127,8 @@ def _driver(conn_factory, saver, model_counter, tool_policy):
         sensor=_FALLBACK,
         model_gateway=StaticModelGateway(
             provider=lambda payload: (provider_fn(payload), make_model_usage()),
-            provider_name="openai", model_name="claude",
+            provider_name="openai",
+            model_name="claude",
         ),
         tool_policy=tool_policy,
     )

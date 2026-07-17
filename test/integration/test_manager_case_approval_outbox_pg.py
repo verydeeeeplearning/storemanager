@@ -191,10 +191,13 @@ def test_linked_stop_propagates_to_approval_run_and_outbox_before_case(
         refs["waiting_run"]: "cancelled",
         refs["completed_run"]: "completed",
     }
-    assert pg_admin.execute(
-        "SELECT stop_requested_at FROM graph_runs WHERE run_id=%s",
-        (refs["completed_run"],),
-    ).fetchone()["stop_requested_at"] is None
+    assert (
+        pg_admin.execute(
+            "SELECT stop_requested_at FROM graph_runs WHERE run_id=%s",
+            (refs["completed_run"],),
+        ).fetchone()["stop_requested_at"]
+        is None
+    )
     assert (
         pg_admin.execute("SELECT status FROM outbox WHERE id=%s", (refs["outbox"],)).fetchone()[
             "status"
@@ -382,9 +385,12 @@ def test_crashed_worker_stop_is_consumed_after_lease_expiry_without_reclaim(
     assert first["stop_reason"] == "manager.take_over"
     assert first["stop_consumed_at"] is not None
     assert queue.claim_due("replacement", scope, limit=1) == ()
-    assert pg_admin.execute(
-        "SELECT run_version FROM graph_runs WHERE run_id=%s", (run_id,)
-    ).fetchone()["run_version"] == first["run_version"]
+    assert (
+        pg_admin.execute(
+            "SELECT run_version FROM graph_runs WHERE run_id=%s", (run_id,)
+        ).fetchone()["run_version"]
+        == first["run_version"]
+    )
 
 
 def test_resume_monitoring_after_authority_first_takeover_creates_no_run_or_outbox(
@@ -445,15 +451,21 @@ def test_resume_monitoring_after_authority_first_takeover_creates_no_run_or_outb
     assert resumed.status_code == replay.status_code == 200
     assert resumed.json()["lifecycle"] == "monitoring"
     assert resumed.json()["version"] == replay.json()["version"] == 3
-    assert pg_admin.execute(
-        "SELECT status,run_version,stop_consumed_at FROM graph_runs WHERE run_id=%s",
-        (run_id,),
-    ).fetchone() == before_run
-    assert pg_admin.execute(
-        "SELECT (SELECT count(*) FROM graph_runs WHERE tenant_id=%s) AS runs,"
-        "(SELECT count(*) FROM outbox WHERE tenant_id=%s) AS outbox",
-        (seed_tenants["tenant_a"], seed_tenants["tenant_a"]),
-    ).fetchone() == before_counts
+    assert (
+        pg_admin.execute(
+            "SELECT status,run_version,stop_consumed_at FROM graph_runs WHERE run_id=%s",
+            (run_id,),
+        ).fetchone()
+        == before_run
+    )
+    assert (
+        pg_admin.execute(
+            "SELECT (SELECT count(*) FROM graph_runs WHERE tenant_id=%s) AS runs,"
+            "(SELECT count(*) FROM outbox WHERE tenant_id=%s) AS outbox",
+            (seed_tenants["tenant_a"], seed_tenants["tenant_a"]),
+        ).fetchone()
+        == before_counts
+    )
     current = PostgresManagerCaseRepository(app_conn_factory).load(
         case.case_id,
         scope,

@@ -3,6 +3,7 @@
 감사 infra-mod-okf-10: 상수 'okf-ingest'면 동시 인입 잡의 trace가 뭉친다.
 호출자 주입(job_id) 기반 — 내부 시각/난수 생성 없이 결정적으로 검증 가능.
 """
+
 from src.infrastructure.composition import _ingest_identity
 
 

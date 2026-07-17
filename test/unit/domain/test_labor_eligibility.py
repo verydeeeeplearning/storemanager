@@ -92,9 +92,7 @@ def test_attendance_boundary_80pct_annual_leave():
 
 
 def test_under_one_year_accrues_one_day_per_perfect_attendance_month():
-    det = determine_eligibility(
-        _tenure(service_days=300, attendance=0.70, perfect_months=9), RATES
-    )
+    det = determine_eligibility(_tenure(service_days=300, attendance=0.70, perfect_months=9), RATES)
     assert det.annual_leave_eligible is True
     assert det.annual_leave_days == 9
 

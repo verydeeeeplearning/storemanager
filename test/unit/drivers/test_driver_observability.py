@@ -5,6 +5,7 @@ GREEN: BaseDriver가 per_tool_timeout·attempts/retry·degraded-mode·raw/normal
 trace_id/span_id를 DriverObservation으로 기록한다. HttpxTransport는 실제 httpx 경로를
 httpx.MockTransport로 검증한다(네트워크 없음).
 """
+
 import httpx
 import pytest
 from src.domain.errors import DriverError
@@ -31,8 +32,14 @@ def test_driver_records_timeout_retry_raw_normalized_refs_and_trace_ids():
     # 성공: trace/span/raw/normalized/per_tool_timeout 기록.
     ok = BaseDriver(transport=lambda _r: DriverResponse(200, {"a": 1}), sleeper=_no_sleep)
     res = ok.call(
-        _REQ, cache_key="k", idempotency_key="i", normalizer=lambda b: b,
-        trace_id="tr1", span_id="sp1", per_tool_timeout_ms=3000, policy=_POLICY,
+        _REQ,
+        cache_key="k",
+        idempotency_key="i",
+        normalizer=lambda b: b,
+        trace_id="tr1",
+        span_id="sp1",
+        per_tool_timeout_ms=3000,
+        policy=_POLICY,
     )
     obs = res.observation
     assert (obs.trace_id, obs.span_id) == ("tr1", "sp1")
@@ -65,7 +72,9 @@ def test_httpx_transport_maps_response_and_5xx_via_mock_transport():
     driver = BaseDriver(transport=HttpxTransport(client=client), sleeper=_no_sleep)
     r = driver.call(
         DriverRequest(target_host="api.odcloud.kr", path="/x"),
-        cache_key="k3", idempotency_key="i3", policy=_POLICY,
+        cache_key="k3",
+        idempotency_key="i3",
+        policy=_POLICY,
     )
     assert r.success is True
     assert r.normalized == {"ok": 1}
@@ -76,5 +85,7 @@ def test_httpx_transport_maps_response_and_5xx_via_mock_transport():
     with pytest.raises(DriverError):
         d5.call(
             DriverRequest(target_host="api.odcloud.kr"),
-            cache_key="k5", idempotency_key="i5", policy=_POLICY,
+            cache_key="k5",
+            idempotency_key="i5",
+            policy=_POLICY,
         )

@@ -18,9 +18,7 @@ pytestmark = pytest.mark.integration
 )
 def test_bizinfo_live_fetch_page():
     driver = build_bizinfo_driver()
-    items, total = driver.fetch_page(
-        credential_ref="cred://bizinfo/crtfcKey", page=1, rows=3
-    )
+    items, total = driver.fetch_page(credential_ref="cred://bizinfo/crtfcKey", page=1, rows=3)
 
     assert total > 0  # totCnt
     assert len(items) >= 1

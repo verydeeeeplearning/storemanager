@@ -216,11 +216,7 @@ def memory_value_quarantine_reasons(value: str) -> tuple[str, ...]:
         )
         if pattern.search(value)
     ]
-    if (
-        contains_sensitive_identity_data(value)
-        and "pii" not in reasons
-        and "secret" not in reasons
-    ):
+    if contains_sensitive_identity_data(value) and "pii" not in reasons and "secret" not in reasons:
         reasons.append("pii")
     return tuple(reasons)
 

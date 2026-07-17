@@ -280,15 +280,13 @@ def test_trusted_connector_worker_creates_one_reported_incident_and_manager_case
     assert opened.deduplicated == 0
 
     incident = pg_admin.execute(
-        "SELECT incident_id::text,incident_type FROM incidents WHERE tenant_id=%s "
-        "AND store_id=%s",
+        "SELECT incident_id::text,incident_type FROM incidents WHERE tenant_id=%s AND store_id=%s",
         (DB_TENANT_A, DB_STORE_A),
     ).fetchone()
     assert incident["incident_type"] == "agent_connector_failure"
     incident_id = incident["incident_id"]
     fact = pg_admin.execute(
-        "SELECT status,source_ref FROM incident_facts WHERE tenant_id=%s "
-        "AND incident_id=%s",
+        "SELECT status,source_ref FROM incident_facts WHERE tenant_id=%s AND incident_id=%s",
         (DB_TENANT_A, incident_id),
     ).fetchone()
     assert fact == {"status": "reported", "source_ref": f"outbox:{outbox_id}"}

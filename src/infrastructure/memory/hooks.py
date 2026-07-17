@@ -212,8 +212,7 @@ class RunSoftMemoryProposalHook:
             args_schema_ref=spec.args_schema_ref,
             arguments=arguments,
             idempotency_key=(
-                f"idem:{ctx.identity.run_id}:{SOFT_MEMORY_PROPOSAL_TOOL}:"
-                f"{arguments_hash[:16]}"
+                f"idem:{ctx.identity.run_id}:{SOFT_MEMORY_PROPOSAL_TOOL}:{arguments_hash[:16]}"
             ),
             policy_version=ctx.policy.policy_version,
             input_schema_hash=spec.input_schema_hash,

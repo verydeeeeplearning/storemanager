@@ -28,9 +28,7 @@ def _shift(day: int, sh: int, eh: int, *, break_min: int = 0) -> Shift:
         shift_id=f"sh-{day}-{sh}",
         staff_id="staff-1",
         start_at=datetime(2026, 6, day, sh, 0),
-        end_at=datetime(2026, 6, day, eh, 0)
-        if eh > sh
-        else datetime(2026, 6, day + 1, eh, 0),
+        end_at=datetime(2026, 6, day, eh, 0) if eh > sh else datetime(2026, 6, day + 1, eh, 0),
         break_minutes=break_min,
     )
 

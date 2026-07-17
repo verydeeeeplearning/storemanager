@@ -78,14 +78,17 @@ def test_runtime_hook_is_fail_safe_and_never_promotes(monkeypatch) -> None:
         lambda identity: "consent:22222222-2222-2222-2222-222222222222",
     )
 
-    assert hook.propose(
-        make_run_context(
-            actor_role="owner",
-            actor_id="user-1",
-            allowed_tools={"propose_soft_memory": "R1"},
-        ),
-        (_candidate("person@example.com"),),
-    ) == ()
+    assert (
+        hook.propose(
+            make_run_context(
+                actor_role="owner",
+                actor_id="user-1",
+                allowed_tools={"propose_soft_memory": "R1"},
+            ),
+            (_candidate("person@example.com"),),
+        )
+        == ()
+    )
     assert len(service.calls) == 1
 
 

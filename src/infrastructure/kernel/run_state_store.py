@@ -186,17 +186,12 @@ def _validate_snapshot_bundle(
         raise ValueError("policy HITL approval timeout is missing or out of bounds")
     for name in ("autonomy_limits", "budget_caps"):
         _validate_nonnegative_int_mapping(name, getattr(policy, name))
-    if (
-        type(policy.delegation_policy_version) is not int
-        or policy.delegation_policy_version < 1
-    ):
+    if type(policy.delegation_policy_version) is not int or policy.delegation_policy_version < 1:
         raise ValueError("policy.delegation_policy_version must be a positive integer")
     if not _SHA256.fullmatch(policy.delegation_policy_hash):
         raise ValueError("policy.delegation_policy_hash must be a lowercase sha256")
     if not _SHA256_REF.fullmatch(policy.compiled_authorization_digest):
-        raise ValueError(
-            "policy.compiled_authorization_digest must be a prefixed lowercase sha256"
-        )
+        raise ValueError("policy.compiled_authorization_digest must be a prefixed lowercase sha256")
     if type(policy.revocation_epoch) is not int or policy.revocation_epoch < 0:
         raise ValueError("policy.revocation_epoch must be a non-negative integer")
 

@@ -129,9 +129,7 @@ def test_provider_forwards_sampling_options():
 def test_missing_usage_with_empty_response_keeps_estimated_provenance():
     payload = {"prompt": "hello"}
 
-    usage = _usage_from_resp(
-        SimpleNamespace(), "gpt-4o-mini", 1, payload=payload, text=""
-    )
+    usage = _usage_from_resp(SimpleNamespace(), "gpt-4o-mini", 1, payload=payload, text="")
 
     assert usage["input_tokens"] == estimate_input_tokens(payload)[1]
     assert usage["output_tokens"] == 0
@@ -143,13 +141,9 @@ def test_missing_usage_with_empty_response_keeps_estimated_provenance():
 
 
 def test_explicit_zero_usage_is_not_confused_with_missing_usage():
-    response = SimpleNamespace(
-        usage=SimpleNamespace(prompt_tokens=5, completion_tokens=0)
-    )
+    response = SimpleNamespace(usage=SimpleNamespace(prompt_tokens=5, completion_tokens=0))
 
-    usage = _usage_from_resp(
-        response, "gpt-4o-mini", 1, payload={"prompt": "hello"}, text=""
-    )
+    usage = _usage_from_resp(response, "gpt-4o-mini", 1, payload={"prompt": "hello"}, text="")
 
     assert usage["input_tokens"] == 5
     assert usage["output_tokens"] == 0
@@ -160,13 +154,9 @@ def test_explicit_zero_usage_is_not_confused_with_missing_usage():
 
 def test_explicit_zero_input_cannot_underreport_non_empty_request():
     payload = {"prompt": "hello"}
-    response = SimpleNamespace(
-        usage=SimpleNamespace(prompt_tokens=0, completion_tokens=0)
-    )
+    response = SimpleNamespace(usage=SimpleNamespace(prompt_tokens=0, completion_tokens=0))
 
-    usage = _usage_from_resp(
-        response, "gpt-4o-mini", 1, payload=payload, text=""
-    )
+    usage = _usage_from_resp(response, "gpt-4o-mini", 1, payload=payload, text="")
 
     assert usage["input_tokens"] == estimate_input_tokens(payload)[1]
     assert usage["output_tokens"] == 0

@@ -90,9 +90,7 @@ def _park_legacy(app_conn_factory, pg_admin, scope, *, tenant_id: str) -> tuple[
 def test_expired_pending_approval_and_waiting_run_terminalize_atomically(
     seed_tenants, app_conn_factory, pg_admin, scope_a
 ):
-    run_id, approval_id = _park(
-        app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000
-    )
+    run_id, approval_id = _park(app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000)
     report = PostgresApprovalExpirySweeper(app_conn_factory).sweep(
         DB_TENANT_A, now=_after_deadline()
     )
@@ -124,15 +122,9 @@ def test_expiry_is_tenant_rls_scoped_and_batch_bounded(
     seed_tenants, app_conn_factory, pg_admin, scope_a
 ):
     scope_b = GucTenantScope(DB_TENANT_B)
-    first, _ = _park(
-        app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000
-    )
-    second, _ = _park(
-        app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000
-    )
-    other, _ = _park(
-        app_conn_factory, scope_b, tenant_id=DB_TENANT_B, timeout_ms=60_000
-    )
+    first, _ = _park(app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000)
+    second, _ = _park(app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000)
+    other, _ = _park(app_conn_factory, scope_b, tenant_id=DB_TENANT_B, timeout_ms=60_000)
     report = PostgresApprovalExpirySweeper(app_conn_factory, batch_size=1).sweep(
         DB_TENANT_A, now=_after_deadline()
     )
@@ -153,9 +145,7 @@ def test_expiry_is_tenant_rls_scoped_and_batch_bounded(
 def test_legacy_waiting_approval_without_frozen_timeout_fails_closed(
     seed_tenants, app_conn_factory, pg_admin, scope_a
 ):
-    run_id, approval_id = _park_legacy(
-        app_conn_factory, pg_admin, scope_a, tenant_id=DB_TENANT_A
-    )
+    run_id, approval_id = _park_legacy(app_conn_factory, pg_admin, scope_a, tenant_id=DB_TENANT_A)
 
     report = PostgresApprovalExpirySweeper(app_conn_factory).sweep(DB_TENANT_A)
 
@@ -175,17 +165,13 @@ def test_legacy_waiting_approval_without_frozen_timeout_fails_closed(
         "failed",
         "version_unavailable",
     )
-    assert events == [
-        {"event_name": "approval.version_unavailable", "payload_ref": None}
-    ]
+    assert events == [{"event_name": "approval.version_unavailable", "payload_ref": None}]
 
 
 def test_approval_decision_and_expiry_race_has_one_atomic_winner(
     seed_tenants, app_conn_factory, pg_admin, scope_a
 ):
-    run_id, approval_id = _park(
-        app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000
-    )
+    run_id, approval_id = _park(app_conn_factory, scope_a, tenant_id=DB_TENANT_A, timeout_ms=60_000)
     expiry_now = _after_deadline()
     # Establish both sessions before the lock-order timer. The migration-heavy
     # suite can delay a new TCP/DB handshake during a PostgreSQL checkpoint; that
@@ -237,9 +223,9 @@ def test_approval_decision_and_expiry_race_has_one_atomic_winner(
     approval = pg_admin.execute(
         "SELECT status FROM approval_requests WHERE id=%s", (approval_id,)
     ).fetchone()["status"]
-    run = pg_admin.execute(
-        "SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)
-    ).fetchone()["status"]
+    run = pg_admin.execute("SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)).fetchone()[
+        "status"
+    ]
     outbox_count = pg_admin.execute(
         "SELECT count(*) AS n FROM outbox WHERE approval_request_id=%s", (approval_id,)
     ).fetchone()["n"]

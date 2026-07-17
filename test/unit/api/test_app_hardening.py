@@ -1,4 +1,5 @@
 """api 인입 하드닝 — 안전한 500 + 접근로그(시크릿 미노출) + prod 테스트표면 가드 (PLAN_38 R7)."""
+
 import logging
 
 from fastapi.testclient import TestClient
@@ -48,9 +49,5 @@ def test_no_debug_or_test_routes_mounted():
     # (APP_ENV 분기 마운트가 도입되면 prod 분기를 직접 토글하는 테스트로 강화한다.)
     app = create_app(readiness_probe=lambda: [])
     forbidden = ("/api/test", "/system", "/debug", "/internal/test")
-    leaked = [
-        path
-        for r in app.routes
-        if (path := getattr(r, "path", "")).startswith(forbidden)
-    ]
+    leaked = [path for r in app.routes if (path := getattr(r, "path", "")).startswith(forbidden)]
     assert leaked == [], f"디버그/테스트 라우트가 표면에 노출됨: {leaked}"

@@ -343,14 +343,12 @@ def test_manager_case_commands_are_cas_idempotent_and_manual_result_is_not_a_rec
     assert replay.status_code == 200 and replay.json()["version"] == 4
     assert rebound.status_code == 409
 
-    detail = client.get(
-        f"/v1/manager/cases/{case.case_id}", headers=_auth("owner")
-    ).json()
+    detail = client.get(f"/v1/manager/cases/{case.case_id}", headers=_auth("owner")).json()
     assert detail["execution_receipts"] == []
     assert detail["completion_status"] == "not_satisfied"
-    events = client.get(
-        f"/v1/manager/cases/{case.case_id}/events", headers=_auth("owner")
-    ).json()["items"]
+    events = client.get(f"/v1/manager/cases/{case.case_id}/events", headers=_auth("owner")).json()[
+        "items"
+    ]
     assert [item["event_type"] for item in events][-3:] == [
         "case.acknowledged",
         "case.assigned",
@@ -463,9 +461,10 @@ def test_manager_connections_and_receipts_are_scoped_and_redacted(
     client_and_case, app_conn_factory
 ):
     client, _ = client_and_case
-    assert client.get(
-        f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("owner")
-    ).status_code == 404
+    assert (
+        client.get(f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("owner")).status_code
+        == 404
+    )
     receipt_opened = make_case_change(
         DB_TENANT_A,
         DB_STORE_A,
@@ -485,9 +484,7 @@ def test_manager_connections_and_receipts_are_scoped_and_redacted(
         store_id=DB_STORE_A,
     )
     connections = client.get("/v1/manager/connections", headers=_auth("owner"))
-    receipt = client.get(
-        f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("owner")
-    )
+    receipt = client.get(f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("owner"))
 
     assert connections.status_code == 200
     assert connections.json()["items"] == [
@@ -510,12 +507,13 @@ def test_manager_connections_and_receipts_are_scoped_and_redacted(
     assert receipt.json()["normalized_ref"].startswith("redacted:sha256:")
     assert receipt.json()["raw_response_included"] is False
     assert "raw://" not in receipt.text and "provider/secret-id" not in receipt.text
-    assert client.get(
-        "/v1/manager/action-receipts/missing", headers=_auth("owner")
-    ).status_code == 404
-    assert client.get(
-        f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("other")
-    ).status_code == 404
+    assert (
+        client.get("/v1/manager/action-receipts/missing", headers=_auth("owner")).status_code == 404
+    )
+    assert (
+        client.get(f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("other")).status_code
+        == 404
+    )
 
 
 @pytest.mark.security

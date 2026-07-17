@@ -34,9 +34,7 @@ _log = logging.getLogger(__name__)
 
 
 def _require_durable_default() -> bool:
-    return (
-        os.environ.get("STOREOS_REQUIRE_DURABLE", "").lower() in {"1", "true", "on"} or is_prod()
-    )
+    return os.environ.get("STOREOS_REQUIRE_DURABLE", "").lower() in {"1", "true", "on"} or is_prod()
 
 
 def _run_setup_default() -> bool:

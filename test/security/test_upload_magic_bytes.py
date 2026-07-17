@@ -59,8 +59,9 @@ def test_disguised_binary_rejected(data):
     # ELF/ZIP/PDF를 image/jpeg+.jpg로 위장해도 매직바이트 미인식 → 거부.
     driver, storage = _driver()
     with pytest.raises(DriverError):
-        driver.upload(token="t", store_id="s1", filename="p.jpg",
-                      data=data, content_type="image/jpeg")
+        driver.upload(
+            token="t", store_id="s1", filename="p.jpg", data=data, content_type="image/jpeg"
+        )
     assert storage.objects == {}
 
 
@@ -68,16 +69,18 @@ def test_magic_ext_mismatch_rejected():
     # 실제 PNG 바이트인데 .jpg/image/jpeg로 선언 → 3-way 불일치 거부.
     driver, _ = _driver()
     with pytest.raises(DriverError):
-        driver.upload(token="t", store_id="s1", filename="p.jpg",
-                      data=_PNG, content_type="image/jpeg")
+        driver.upload(
+            token="t", store_id="s1", filename="p.jpg", data=_PNG, content_type="image/jpeg"
+        )
 
 
 def test_content_type_magic_mismatch_rejected():
     # 실제 PNG 바이트·.png인데 content-type만 image/jpeg → 3-way 불일치 거부.
     driver, _ = _driver()
     with pytest.raises(DriverError):
-        driver.upload(token="t", store_id="s1", filename="p.png",
-                      data=_PNG, content_type="image/jpeg")
+        driver.upload(
+            token="t", store_id="s1", filename="p.png", data=_PNG, content_type="image/jpeg"
+        )
 
 
 @pytest.mark.parametrize(

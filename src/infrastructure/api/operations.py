@@ -338,9 +338,7 @@ def _attendance_correction_case_projection(
             latest.created_at + _CORRECTION_FRESHNESS,
             correction.requested_at + _CORRECTION_FRESHNESS,
         ),
-        contributing_capability_refs=(
-            f"lab01:payroll-impact:{correction.id}",
-        ),
+        contributing_capability_refs=(f"lab01:payroll-impact:{correction.id}",),
     )
 
 

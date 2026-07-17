@@ -166,9 +166,7 @@ def test_estimated_mixed_overage_is_repriced_from_charged_token_components() -> 
 
     assert charged["input_tokens"] == 1_000_000
     assert charged["output_tokens"] == 1_000_000
-    assert charged["estimated_cost_krw"] == estimate_cost_krw(
-        "claude", 1_000_000, 1_000_000
-    )
+    assert charged["estimated_cost_krw"] == estimate_cost_krw("claude", 1_000_000, 1_000_000)
     assert charged["estimated_cost_krw"] > usage["estimated_cost_krw"]
 
 

@@ -50,6 +50,4 @@ def test_catalog_projectors_and_readiness_are_closed_for_runnable_capabilities()
         definition = CAPABILITY_CATALOG[capability_id]
         assert definition.projector_key == definition.sensor_key
         assert sensors.resolve(definition.projector_key) is not None
-        assert {"runtime_artifact", "active_sensor"} <= set(
-            definition.readiness_requirements
-        )
+        assert {"runtime_artifact", "active_sensor"} <= set(definition.readiness_requirements)

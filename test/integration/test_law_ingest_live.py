@@ -38,9 +38,7 @@ def test_law_ingest_live_geunrobeop():
     assert count > 0, "조문 적재 0 — 라이브 fetch/map 경로 실패"
 
     # 테넌트가 전역 법령을 검색·회수.
-    hits = adapter.search(
-        "근로시간", None, None, FakeTenantScope(_TENANT), workspace="law_common"
-    )
+    hits = adapter.search("근로시간", None, None, FakeTenantScope(_TENANT), workspace="law_common")
     assert any("근로기준법" in h.title for h in hits), "전역 법령 검색 회수 실패"
     law = next(h for h in hits if "근로기준법" in h.title)
     assert law.source_type == "law_ref" and law.scope == "global"

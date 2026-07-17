@@ -90,9 +90,7 @@ def test_gateway_forwards_sampling_envelope_to_openai_provider():
 
     result = gateway.complete(
         request,
-        make_policy(
-            provider_allowlist=("openai",), allowed_models=("gpt-4o-mini",)
-        ),
+        make_policy(provider_allowlist=("openai",), allowed_models=("gpt-4o-mini",)),
         TokenBudget(max_input_tokens=10000, max_output_tokens=1000, max_cost_krw=1000),
     )
 
@@ -174,9 +172,7 @@ def test_raw_payload_cannot_inject_reserved_sampling_keys():
 
     result = gateway.complete(
         request,
-        make_policy(
-            provider_allowlist=("openai",), allowed_models=("gpt-4o-mini",)
-        ),
+        make_policy(provider_allowlist=("openai",), allowed_models=("gpt-4o-mini",)),
         TokenBudget(max_input_tokens=10000, max_output_tokens=1000, max_cost_krw=1000),
     )
 

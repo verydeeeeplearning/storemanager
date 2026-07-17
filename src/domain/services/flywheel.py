@@ -5,6 +5,7 @@ assertion_eval_passed 3단계를 모두 통과해야만 golden dataset으로 승
 승급 *임계·시점*(candidate→promoted 결정)은 PLAN_11(golden flywheel) 소유 —
 여기는 *구조적 불변식*만 강제한다.
 """
+
 from __future__ import annotations
 
 from src.domain.errors import InvalidValue

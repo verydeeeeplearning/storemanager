@@ -80,9 +80,7 @@ def test_deep_agent_job_router_preserves_boundary_error_details():
     path = f"/v1/deep-agent-jobs/{_JOB_ID}"
     unconfigured = FastAPI()
     unconfigured.include_router(
-        create_deep_agent_job_router(
-            identity_resolver=lambda _token: object(), service=None
-        )
+        create_deep_agent_job_router(identity_resolver=lambda _token: object(), service=None)
     )
     response = TestClient(unconfigured).get(path)
     assert response.status_code == 503
@@ -91,7 +89,8 @@ def test_deep_agent_job_router_preserves_boundary_error_details():
     app = FastAPI()
     app.include_router(
         create_deep_agent_job_router(
-            identity_resolver=lambda _token: object(), service=_Service()  # type: ignore[arg-type]
+            identity_resolver=lambda _token: object(),
+            service=_Service(),  # type: ignore[arg-type]
         )
     )
     client = TestClient(app)

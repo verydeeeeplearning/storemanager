@@ -143,13 +143,9 @@ class PostgresGoldenCaseCurator:
                 membership_store = membership["store_id"]
                 if membership_store is not None:
                     if actor_store_id != membership_store:
-                        raise PermissionDenied(
-                            "authenticated store scope differs from membership"
-                        )
+                        raise PermissionDenied("authenticated store scope differs from membership")
                     if membership_store != store_id:
-                        raise PermissionDenied(
-                            "golden case store is outside the admin store scope"
-                        )
+                        raise PermissionDenied("golden case store is outside the admin store scope")
                 cur.execute(
                     "SELECT capability FROM eval_datasets WHERE tenant_id=%s AND id=%s "
                     "AND redacted=true AND tombstoned_at IS NULL FOR SHARE",

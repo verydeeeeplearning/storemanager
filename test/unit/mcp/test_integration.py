@@ -160,9 +160,7 @@ def test_mcp_executor_is_safe_when_called_inside_an_active_event_loop() -> None:
         ("mcp_execution_failed", False),
     ],
 )
-def test_mcp_executor_retries_only_reviewed_transport_failures(
-    error: str, expected: bool
-) -> None:
+def test_mcp_executor_retries_only_reviewed_transport_failures(error: str, expected: bool) -> None:
     runtime, _, _, _ = _runtime(FakeTool())
     executor = MCPToolExecutor(runtime)
 

@@ -327,9 +327,7 @@ _BY_ID = MappingProxyType({item.capability_id: item for item in _DEFINITIONS})
 _RISK_ORDER = {tier: index for index, tier in enumerate(ActionRiskTier)}
 if len(_BY_ID) != len(_DEFINITIONS):
     raise RuntimeError("duplicate capability_id in canonical catalog")
-if any(
-    item.async_job_kind is not None and item.capability_id != "mon03" for item in _DEFINITIONS
-):
+if any(item.async_job_kind is not None and item.capability_id != "mon03" for item in _DEFINITIONS):
     raise RuntimeError("MON-03 is the only admitted async Deep Agent capability")
 
 CAPABILITY_CATALOG: Mapping[str, CapabilityDefinition] = _BY_ID

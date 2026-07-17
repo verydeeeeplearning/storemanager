@@ -14,9 +14,9 @@ def test_utf8_json_estimator_is_versioned_and_conservative():
     version, estimated = estimate_input_tokens(payload)
 
     expected = len(
-        json.dumps(
-            payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-        ).encode("utf-8")
+        json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+            "utf-8"
+        )
     )
     assert version == INPUT_TOKEN_ESTIMATOR_VERSION == "utf8-json-bytes-v1"
     assert estimated == expected

@@ -138,9 +138,7 @@ def _checkpoint_fact(fact: Any) -> dict[str, Any]:
         raise ValueError("checkpoint fact contains_pii must be boolean")
     contains_sensitive_text = fact.contains_pii or contains_sensitive_identity_data(fact.text)
     content_ref = (
-        None
-        if contains_sensitive_text
-        else f"sha256:{hashlib.sha256(encoded).hexdigest()}"
+        None if contains_sensitive_text else f"sha256:{hashlib.sha256(encoded).hexdigest()}"
     )
     return {
         "fact_ref": _checkpoint_ref(fact.fact_ref, "fact_ref"),
@@ -299,9 +297,7 @@ def build_capability_graph(
     tool_execution_registry: Any | None = None,
     runtime_tracer: Any | None = None,
     dossier_dispatcher: DossierDispatcherPort | None = None,
-    prepared_decision_resolver: Callable[
-        [Any, Any], tuple[Any, dict[str, Any]] | None
-    ]
+    prepared_decision_resolver: Callable[[Any, Any], tuple[Any, dict[str, Any]] | None]
     | None = None,
 ) -> Any:
     """capability HITL 그래프: sense→decide→gate(interrupt)→[consume_resume→]act.
@@ -885,10 +881,7 @@ class GraphRunDriver:
         seed_identity: bool = False,
         runtime_tracer: Any | None = None,
         async_job_resolver: Callable[[str, str], DossierJobStatus] | None = None,
-        runtime_preflight: Callable[
-            [str, str | None, str | None, int | None], Any
-        ]
-        | None = None,
+        runtime_preflight: Callable[[str, str | None, str | None, int | None], Any] | None = None,
     ) -> None:
         self._graph = graph
         self._initial = initial_state or {"steps": [], "approved": False}
@@ -1182,9 +1175,7 @@ def build_capability_driver(
     tool_execution_registry: Any | None = None,
     runtime_tracer: Any | None = None,
     dossier_dispatcher: DossierDispatcherPort | None = None,
-    prepared_decision_resolver: Callable[
-        [Any, Any], tuple[Any, dict[str, Any]] | None
-    ]
+    prepared_decision_resolver: Callable[[Any, Any], tuple[Any, dict[str, Any]] | None]
     | None = None,
 ) -> GraphRunDriver:
     """capability HITL 그래프 + PG durable 어댑터를 /tick driver로 조립 (F-D-3 6.4 · F-D-4).

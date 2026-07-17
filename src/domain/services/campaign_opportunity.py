@@ -146,4 +146,3 @@ def compose_campaign_opportunity(
         gap,
         inputs.forecast_quality,
     )
-

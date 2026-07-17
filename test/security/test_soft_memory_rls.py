@@ -67,22 +67,28 @@ def test_soft_memory_is_tenant_and_user_scoped_by_rls(
     with app_conn_factory() as conn, conn.transaction():  # type: ignore[operator]
         GucTenantScope(seed_tenants["tenant_a"], user_a, "owner").apply(conn)
         missing_approval = str(uuid4())
-        assert conn.execute(
-            "SELECT id FROM app.activate_soft_memory(%s,%s,%s,%s,%s,now(),%s,%s,%s)",
-            (
-                seed_tenants["tenant_a"],
-                user_a,
-                "store-assistant",
-                proposed.memory_id,
-                proposed.version,
-                missing_approval,
-                f"approval:{missing_approval}",
-                str(uuid4()),
-            ),
-        ).fetchall() == []
-        assert conn.execute(
-            "SELECT status FROM agent_soft_memories WHERE id=%s", (proposed.memory_id,)
-        ).fetchone()[0] == "proposed"
+        assert (
+            conn.execute(
+                "SELECT id FROM app.activate_soft_memory(%s,%s,%s,%s,%s,now(),%s,%s,%s)",
+                (
+                    seed_tenants["tenant_a"],
+                    user_a,
+                    "store-assistant",
+                    proposed.memory_id,
+                    proposed.version,
+                    missing_approval,
+                    f"approval:{missing_approval}",
+                    str(uuid4()),
+                ),
+            ).fetchall()
+            == []
+        )
+        assert (
+            conn.execute(
+                "SELECT status FROM agent_soft_memories WHERE id=%s", (proposed.memory_id,)
+            ).fetchone()[0]
+            == "proposed"
+        )
 
     approval_id, run_id = str(uuid4()), str(uuid4())
     value_digest = pg_admin.execute(  # type: ignore[attr-defined]

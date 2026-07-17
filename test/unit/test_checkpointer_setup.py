@@ -4,6 +4,7 @@
 공식 권고(langgraph-persistence)는 배포 1회. STOREOS_RUN_CHECKPOINTER_SETUP=1(또는 명시 인자)
 일 때만 setup()을 돌리고, 평시 build는 skip한다. psycopg/PostgresSaver를 fake로 패치해 PG 불요.
 """
+
 from dataclasses import dataclass
 from typing import Any, ClassVar
 

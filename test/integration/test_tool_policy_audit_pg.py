@@ -28,8 +28,7 @@ pytestmark = pytest.mark.integration
 
 def test_tool_quota_audit_indexes_are_installed(pg_admin):
     rows = pg_admin.execute(
-        "SELECT indexname FROM pg_indexes WHERE schemaname='public' "
-        "AND tablename='audit_log'"
+        "SELECT indexname FROM pg_indexes WHERE schemaname='public' AND tablename='audit_log'"
     ).fetchall()
     names = {row["indexname"] for row in rows}
     assert {
@@ -202,9 +201,7 @@ def test_sanitized_call_is_the_exact_persisted_and_executed_authority(
     gateway = StaticToolPolicyGateway(receipt_key=b"c" * 32)
     prepared = gateway.prepare(raw_call, policy)
     authorization_store = PostgresToolAuthorizationStore(app_conn_factory)
-    authorization_ref = authorization_store.put(
-        prepared.call, prepared.decision, context, scope_a
-    )
+    authorization_ref = authorization_store.put(prepared.call, prepared.decision, context, scope_a)
     loaded = authorization_store.load(authorization_ref, context, scope_a)
 
     assert raw_call.arguments == {"session_id": "  ws1  "}

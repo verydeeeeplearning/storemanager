@@ -229,8 +229,7 @@ def test_registry_and_proposal_legacy_metadata_updates_do_not_replace_json(
         )
 
     pg_admin.execute(
-        "UPDATE model_versions SET traffic_percent=1 "
-        "WHERE tenant_id=%s AND id=%s",
+        "UPDATE model_versions SET traffic_percent=1 WHERE tenant_id=%s AND id=%s",
         (DB_TENANT_A, candidate_id),
     )
     pg_admin.execute(
@@ -249,8 +248,7 @@ def test_registry_and_proposal_legacy_metadata_updates_do_not_replace_json(
 
     with pytest.raises(CheckViolation, match="version_bundle"):
         pg_admin.execute(
-            "UPDATE model_versions SET version_bundle=%s "
-            "WHERE tenant_id=%s AND id=%s",
+            "UPDATE model_versions SET version_bundle=%s WHERE tenant_id=%s AND id=%s",
             (Jsonb({"graph_version": "replacement"}), DB_TENANT_A, candidate_id),
         )
     with pytest.raises(CheckViolation, match="model_versions"):
@@ -331,8 +329,7 @@ def test_automation_and_canary_guards_cover_legacy_update_and_new_insert(
 
     with pytest.raises(CheckViolation, match="identity_snapshot"):
         pg_admin.execute(
-            "UPDATE automation_registry SET identity_snapshot=%s "
-            "WHERE tenant_id=%s AND id=%s",
+            "UPDATE automation_registry SET identity_snapshot=%s WHERE tenant_id=%s AND id=%s",
             (Jsonb({"legacy": "replacement"}), DB_TENANT_A, automation_id),
         )
     with pytest.raises(CheckViolation, match="automation_registry"):
@@ -352,8 +349,7 @@ def test_automation_and_canary_guards_cover_legacy_update_and_new_insert(
 
     run_id = str(uuid4())
     pg_admin.execute(
-        "INSERT INTO graph_runs(run_id,tenant_id,run_version,status) "
-        "VALUES (%s,%s,0,'created')",
+        "INSERT INTO graph_runs(run_id,tenant_id,run_version,status) VALUES (%s,%s,0,'created')",
         (run_id, DB_TENANT_A),
     )
     with pytest.raises(CheckViolation, match="baseline_variant"):

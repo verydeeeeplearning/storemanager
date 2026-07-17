@@ -19,19 +19,12 @@ pytestmark = [pytest.mark.security]
 
 _ROOT = Path(__file__).resolve().parents[2]
 _MIGRATION = (
-    _ROOT
-    / "src"
-    / "infrastructure"
-    / "persistence"
-    / "migrations"
-    / "0028_checkpoint_rls.sql"
+    _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0028_checkpoint_rls.sql"
 )
 _ADMIN_DSN = os.environ.get(
     "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
 )
-_APP_DSN = os.environ.get(
-    "STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos"
-)
+_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos")
 _TENANT_A = "11111111-1111-1111-1111-111111111111"
 _TENANT_B = "22222222-2222-2222-2222-222222222222"
 
@@ -95,9 +88,7 @@ def test_post_setup_installer_is_idempotent_and_forces_rls(pg_admin) -> None:
         """,
         (["checkpoints", "checkpoint_writes", "checkpoint_blobs"],),
     ).fetchall()
-    actual = [
-        (row["relname"], row["relrowsecurity"], row["relforcerowsecurity"]) for row in rows
-    ]
+    actual = [(row["relname"], row["relrowsecurity"], row["relforcerowsecurity"]) for row in rows]
     assert actual == [
         ("checkpoint_blobs", True, True),
         ("checkpoint_writes", True, True),
@@ -155,9 +146,12 @@ def test_checkpoint_thread_parser_accepts_only_canonical_pair(pg_admin) -> None:
         "",
     )
     for thread_id in malformed:
-        assert pg_admin.execute(
-            "SELECT storeos_checkpoint_thread_tenant(%s) IS NULL AS denied", (thread_id,)
-        ).fetchone()["denied"] is True
+        assert (
+            pg_admin.execute(
+                "SELECT storeos_checkpoint_thread_tenant(%s) IS NULL AS denied", (thread_id,)
+            ).fetchone()["denied"]
+            is True
+        )
 
 
 def test_app_checkpoint_connection_is_tenant_bound(pg_admin) -> None:

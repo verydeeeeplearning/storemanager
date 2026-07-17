@@ -158,16 +158,12 @@ _SCHEDULE_CONFIRM_SCHEMA = _schema(
     }
 )
 _ATTENDANCE_NOTIFY_SCHEMA = _schema({"session_id": "string"}, required=("session_id",))
-_LABOR_REVIEW_SCHEMA = _schema(
-    {"calculation_id": "string"}, required=("calculation_id",)
-)
+_LABOR_REVIEW_SCHEMA = _schema({"calculation_id": "string"}, required=("calculation_id",))
 _SANDBOX_EXECUTE_SCHEMA = _schema(
     {"profile": "string", "argv": "array", "input_refs": "array"},
     required=("profile", "argv", "input_refs"),
 )
-_MCP_SEARCH_CATALOG_SCHEMA = _schema(
-    {"query": "string"}, required=("query",)
-)
+_MCP_SEARCH_CATALOG_SCHEMA = _schema({"query": "string"}, required=("query",))
 _MCP_NOTIFY_CATALOG_SCHEMA = _schema(
     {"recipient_ref": "string", "message_ref": "string"},
     required=("recipient_ref", "message_ref"),
@@ -284,9 +280,7 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
                 "notify_send_staff", "notify", ActionRiskTier.R3, sanitizer="sanitize:notify"
             ),
             _tool_spec("sandbox_execute", "commit", ActionRiskTier.R3),
-            _tool_spec(
-                "mcp_search", "context", ActionRiskTier.R1, capabilities=("mon03",)
-            ),
+            _tool_spec("mcp_search", "context", ActionRiskTier.R1, capabilities=("mon03",)),
             _tool_spec(
                 "mcp_notify",
                 "notify",
@@ -333,8 +327,7 @@ class StaticToolRegistry:
         unknown = sorted(names.difference(self.specs))
         if unknown:
             raise ValueError(
-                "executable tools are absent from the canonical registry: "
-                + ",".join(unknown)
+                "executable tools are absent from the canonical registry: " + ",".join(unknown)
             )
         return StaticToolRegistry(
             MappingProxyType({name: self.specs[name] for name in sorted(names)})

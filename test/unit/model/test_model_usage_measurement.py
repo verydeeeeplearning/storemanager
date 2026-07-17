@@ -66,41 +66,82 @@ class _Client:
 
 def _identity() -> RuntimeIdentity:
     return RuntimeIdentity(
-        tenant_id="t1", store_id=None, actor_id="a", actor_role="owner",
-        session_id="s", thread_id="th", run_id="r", trace_id="tr", event_id="e",
-        idempotency_key="ik", graph_version="g1",
+        tenant_id="t1",
+        store_id=None,
+        actor_id="a",
+        actor_role="owner",
+        session_id="s",
+        thread_id="th",
+        run_id="r",
+        trace_id="tr",
+        event_id="e",
+        idempotency_key="ik",
+        graph_version="g1",
         executable_digest="sha256:" + ("1" * 64),
-        prompt_version="p1", agent_version="a1",
-        model_name="gpt-4o-mini", tool_registry_version="tr1", model_policy_version="mp1",
-        policy_version="pv1", okf_commit_sha="", ruleset_version="r1",
+        prompt_version="p1",
+        agent_version="a1",
+        model_name="gpt-4o-mini",
+        tool_registry_version="tr1",
+        model_policy_version="mp1",
+        policy_version="pv1",
+        okf_commit_sha="",
+        ruleset_version="r1",
     )
 
 
 def _request() -> ModelRequest:
     return ModelRequest(
-        request_id="req1", identity=_identity(), purpose="manual_check",
-        data_class="public", pii_categories=(), consent_refs=(), legal_basis="contract",
-        redaction_profile="none", trace_policy="metrics_only", eval_sampling_policy="none",
-        retention_class="short", provider_allowlist=("openai",), model_policy_version="mp1",
-        prompt_ref="pr1", raw_payload={"prompt": "안녕"},
+        request_id="req1",
+        identity=_identity(),
+        purpose="manual_check",
+        data_class="public",
+        pii_categories=(),
+        consent_refs=(),
+        legal_basis="contract",
+        redaction_profile="none",
+        trace_policy="metrics_only",
+        eval_sampling_policy="none",
+        retention_class="short",
+        provider_allowlist=("openai",),
+        model_policy_version="mp1",
+        prompt_ref="pr1",
+        raw_payload={"prompt": "안녕"},
         privacy_decision=PrivacyDecision(
-            decision_id="pd1", request_id="req1", purpose="manual_check", data_class="public",
-            allowed_provider_transfer=True, redaction_profile="none", trace_policy="metrics_only",
-            legal_basis="contract", consent_refs=(), policy_version="pv1",
-            data_classification_row_id="DCM-000", data_classification_policy_ref="dc1",
+            decision_id="pd1",
+            request_id="req1",
+            purpose="manual_check",
+            data_class="public",
+            allowed_provider_transfer=True,
+            redaction_profile="none",
+            trace_policy="metrics_only",
+            legal_basis="contract",
+            consent_refs=(),
+            policy_version="pv1",
+            data_classification_row_id="DCM-000",
+            data_classification_policy_ref="dc1",
         ),
     )
 
 
 def _policy() -> PolicySnapshot:
     return PolicySnapshot(
-        tenant_id="t1", snapshot_hash="h", policy_version="pv1", tool_registry_version="tr1",
-        model_policy_version="mp1", tool_policy_version="tp1", budget_policy_version="bp1",
-        approval_policy_version="ap1", data_classification_policy_ref="dc1",
-        redaction_policy_ref="rd1", trace_policy_ref="trp1", provider_allowlist=("openai",),
-        delegation_policy_ref="delegation-policy:test-default", delegation_policy_version=1,
+        tenant_id="t1",
+        snapshot_hash="h",
+        policy_version="pv1",
+        tool_registry_version="tr1",
+        model_policy_version="mp1",
+        tool_policy_version="tp1",
+        budget_policy_version="bp1",
+        approval_policy_version="ap1",
+        data_classification_policy_ref="dc1",
+        redaction_policy_ref="rd1",
+        trace_policy_ref="trp1",
+        provider_allowlist=("openai",),
+        delegation_policy_ref="delegation-policy:test-default",
+        delegation_policy_version=1,
         delegation_policy_hash="d" * 64,
-        compiled_authorization_digest="sha256:" + ("e" * 64), revocation_epoch=0,
+        compiled_authorization_digest="sha256:" + ("e" * 64),
+        revocation_epoch=0,
         allowed_models=("gpt-4o-mini",),
     )
 
@@ -138,9 +179,7 @@ def test_openai_provider_returns_text_and_usage():
 def test_gateway_propagates_real_usage():
     client = _Client(_Usage(prompt_tokens=200_000, completion_tokens=80_000))
     provider = make_openai_provider(api_key="sk-test", model="gpt-4o-mini", client=client)
-    gw = StaticModelGateway(
-        provider=provider, provider_name="openai", model_name="gpt-4o-mini"
-    )
+    gw = StaticModelGateway(provider=provider, provider_name="openai", model_name="gpt-4o-mini")
     budget = TokenBudget(max_input_tokens=1_000_000, max_output_tokens=200_000, max_cost_krw=100000)
     result = gw.complete(_request(), _policy(), budget)
     assert result.output_ref == "hi"
@@ -310,9 +349,7 @@ def test_gateway_rejects_zero_input_and_nonempty_measured_zero_output() -> None:
     ).complete(_request(), _policy(), budget)
 
     assert zero_input.reason == "provider usage input tokens missing"
-    assert zero_output.reason == (
-        "provider measured zero output tokens for a nonempty completion"
-    )
+    assert zero_output.reason == ("provider measured zero output tokens for a nonempty completion")
 
 
 def test_gateway_rejects_provider_cost_that_does_not_match_frozen_pricing() -> None:

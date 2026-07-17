@@ -3,6 +3,7 @@
 PLAN: PLAN_01 Phase 2 잔여 정합 · SPEC §7.1 "동일 패턴"
 GREEN: 로컬 Postgres(Docker). DB 미가용 시 conftest pg_migrated가 skip.
 """
+
 import uuid
 
 import pytest
@@ -29,8 +30,14 @@ def test_capability_table_rls_isolates(table, seed_tenants, pg_admin, pg_repo):
     # A·B 각각 1행 시딩(superuser, RLS 우회)
     pg_admin.execute(
         f"INSERT INTO {table}(id, tenant_id, store_id) VALUES (%s,%s,%s),(%s,%s,%s)",
-        (str(uuid.uuid4()), seed_tenants["tenant_a"], seed_tenants["store_a"],
-         str(uuid.uuid4()), seed_tenants["tenant_b"], seed_tenants["store_b"]),
+        (
+            str(uuid.uuid4()),
+            seed_tenants["tenant_a"],
+            seed_tenants["store_a"],
+            str(uuid.uuid4()),
+            seed_tenants["tenant_b"],
+            seed_tenants["store_b"],
+        ),
     )
     rows = pg_repo.query(table, {}, GucTenantScope(seed_tenants["tenant_a"]))
     assert len(rows) == 1

@@ -77,10 +77,9 @@ def test_staff_cannot_open_owner_exception_or_payroll_close_views() -> None:
 
 
 def test_existing_correction_status_read_is_staff_subject_scoped() -> None:
-    api = (
-        Path(__file__).resolve().parents[2]
-        / "src/infrastructure/api/operations.py"
-    ).read_text(encoding="utf-8")
+    api = (Path(__file__).resolve().parents[2] / "src/infrastructure/api/operations.py").read_text(
+        encoding="utf-8"
+    )
     read_path = api.split("def get_attendance_correction(", 1)[1].split(
         "def decide_attendance_correction(", 1
     )[0]

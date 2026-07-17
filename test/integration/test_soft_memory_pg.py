@@ -261,8 +261,7 @@ def test_retention_health_is_durable_tenant_scoped_and_sla_bound(
         with app_conn_factory() as conn, conn.transaction():  # type: ignore[operator]
             GucTenantScope(tenant_a).apply(conn)
             conn.execute(
-                "UPDATE soft_memory_retention_health SET failure_code='forged' "
-                "WHERE tenant_id=%s",
+                "UPDATE soft_memory_retention_health SET failure_code='forged' WHERE tenant_id=%s",
                 (tenant_a,),
             )
 

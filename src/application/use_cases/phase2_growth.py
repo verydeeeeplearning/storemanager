@@ -167,9 +167,7 @@ def build_customer_segment(
     return consented_segment(tenant_id, items, min_visits=min_visits, frequency_cap=frequency_cap)
 
 
-def campaign_approval_payload_hash(
-    campaign: Campaign, segment: CustomerSegment
-) -> str:
+def campaign_approval_payload_hash(campaign: Campaign, segment: CustomerSegment) -> str:
     """Canonical immutable audience+message bundle approved for one campaign."""
 
     return canonical_payload_hash(

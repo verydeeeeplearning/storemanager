@@ -156,9 +156,7 @@ _LEADING_KINDS = frozenset(
     kind for item in FEATURE_SLI_CATALOG.values() for kind in item.leading_kinds
 )
 _COMMON_KINDS = frozenset(BusinessSliKind).difference(_LEADING_KINDS)
-_DURATION_KINDS = frozenset(
-    {BusinessSliKind.OUTCOME_DURATION, BusinessSliKind.PROJECTION_LAG}
-)
+_DURATION_KINDS = frozenset({BusinessSliKind.OUTCOME_DURATION, BusinessSliKind.PROJECTION_LAG})
 _VIOLATION_KINDS = frozenset(
     {
         BusinessSliKind.FALSE_POSITIVE,

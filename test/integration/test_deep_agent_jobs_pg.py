@@ -202,8 +202,7 @@ def test_deep_agent_job_lifecycle_is_idempotent_tenant_scoped_and_ref_only(
     )
     with pytest.raises(InsufficientPrivilege, match="immutable authority"):
         pg_admin.execute(
-            "UPDATE deep_agent_jobs SET executable_digest=%s "
-            "WHERE tenant_id=%s AND job_id=%s",
+            "UPDATE deep_agent_jobs SET executable_digest=%s WHERE tenant_id=%s AND job_id=%s",
             ("sha256:" + "3" * 64, DB_TENANT_A, job_id),
         )
     with pytest.raises(CheckViolation, match="frozen parent authority"):
@@ -563,10 +562,13 @@ def test_deep_agent_cancel_revokes_live_worker_lease(
     assert winner in {"completed", "cancelled"}
     with app_conn_factory() as conn, conn.transaction():
         scope_a.apply(conn)
-        assert conn.execute(
-            "SELECT status FROM deep_agent_jobs WHERE tenant_id=%s AND job_id=%s",
-            (DB_TENANT_A, race_job_id),
-        ).fetchone()[0] == winner
+        assert (
+            conn.execute(
+                "SELECT status FROM deep_agent_jobs WHERE tenant_id=%s AND job_id=%s",
+                (DB_TENANT_A, race_job_id),
+            ).fetchone()[0]
+            == winner
+        )
         terminal_events = conn.execute(
             "SELECT count(*) FROM deep_agent_job_events WHERE tenant_id=%s AND job_id=%s "
             "AND event_name IN ('completed','cancelled')",
@@ -655,8 +657,7 @@ def test_database_rejects_job_with_drifted_parent_version(
     with pg_admin.transaction():
         pg_admin.execute("SET LOCAL session_replication_role = replica")
         pg_admin.execute(
-            "UPDATE deep_agent_jobs SET executable_digest=NULL "
-            "WHERE tenant_id=%s AND job_id=%s",
+            "UPDATE deep_agent_jobs SET executable_digest=NULL WHERE tenant_id=%s AND job_id=%s",
             (DB_TENANT_A, legacy_job_id),
         )
     assert store.claim_next(worker_id="legacy-worker", scope=scope_a) is None

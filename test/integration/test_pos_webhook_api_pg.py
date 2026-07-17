@@ -65,14 +65,10 @@ def _seed(pg_admin):
 def client_context(_seed, app_conn_factory):
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
-        "manager": ProductIdentity(
-            DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A
-        ),
+        "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
         "auditor": ProductIdentity(DB_TENANT_A, _AUDITOR, "auditor", DB_STORE_A),
-        "tenant-b": ProductIdentity(
-            DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B
-        ),
+        "tenant-b": ProductIdentity(DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B),
     }
     secrets = {_ACCESS_REF: _ACCESS_SECRET, _WEBHOOK_REF: _WEBHOOK_SECRET}
 
@@ -156,9 +152,7 @@ def test_signed_webhook_is_normalized_idempotent_and_marks_local_downstream(
     assert changed_replay.status_code == 409
 
     low_raw = b'{"items":[{"saleId":"row-2"}]}'
-    low = client.post(
-        _webhook_url(), content=low_raw, headers=_headers("event-2", low_raw)
-    )
+    low = client.post(_webhook_url(), content=low_raw, headers=_headers("event-2", low_raw))
     assert low.status_code == 202
     assert low.json()["quality_score"] < 0.8
     assert low.json()["downstream_status"] == "user_input_required"
@@ -202,10 +196,7 @@ def test_webhook_and_connection_status_fail_closed(client_context, pg_admin):
     bad_signature_headers = _headers("bad-signature", body)
     bad_signature_headers["X-POS-Signature"] = "sha256=" + "0" * 64
     assert (
-        client.post(
-            _webhook_url(), content=body, headers=bad_signature_headers
-        ).status_code
-        == 403
+        client.post(_webhook_url(), content=body, headers=bad_signature_headers).status_code == 403
     )
 
     stale = client.post(
@@ -241,9 +232,7 @@ def test_webhook_and_connection_status_fail_closed(client_context, pg_admin):
         ).status_code
         == 503
     )
-    missing_merchant = make_client(
-        lambda ref: _WEBHOOK_SECRET if ref == _WEBHOOK_REF else None
-    )
+    missing_merchant = make_client(lambda ref: _WEBHOOK_SECRET if ref == _WEBHOOK_REF else None)
     assert (
         missing_merchant.post(
             _webhook_url(), content=body, headers=_headers("no-merchant", body)
@@ -268,12 +257,8 @@ def test_webhook_and_connection_status_fail_closed(client_context, pg_admin):
         == 403
     )
 
-    pg_admin.execute(
-        "UPDATE pos_connections SET status='inactive' WHERE id=%s", (_CONNECTION_ID,)
-    )
-    inactive = client.post(
-        _webhook_url(), content=body, headers=_headers("inactive", body)
-    )
+    pg_admin.execute("UPDATE pos_connections SET status='inactive' WHERE id=%s", (_CONNECTION_ID,))
+    inactive = client.post(_webhook_url(), content=body, headers=_headers("inactive", body))
     assert inactive.status_code == 403
     assert pg_admin.execute("SELECT count(*) FROM pos_webhook_events").fetchone()["count"] == 0
     assert pg_admin.execute("SELECT count(*) FROM sales").fetchone()["count"] == 0

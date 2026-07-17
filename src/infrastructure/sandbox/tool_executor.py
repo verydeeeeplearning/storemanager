@@ -137,9 +137,12 @@ class SandboxToolExecutor:
             return ToolResult(call.tool_call_id, False, error="sandbox_profile_not_allowlisted")
         if context.capability not in profile.allowed_capabilities:
             return ToolResult(call.tool_call_id, False, error="sandbox_capability_not_allowlisted")
-        request_id = "sandbox-" + hashlib.sha256(
-            f"{call.identity.tenant_id}:{call.identity.run_id}:{call.tool_call_id}".encode()
-        ).hexdigest()[:32]
+        request_id = (
+            "sandbox-"
+            + hashlib.sha256(
+                f"{call.identity.tenant_id}:{call.identity.run_id}:{call.tool_call_id}".encode()
+            ).hexdigest()[:32]
+        )
         request = SandboxRequest(
             request_id=request_id,
             identity=call.identity,

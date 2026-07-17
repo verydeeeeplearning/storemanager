@@ -73,9 +73,7 @@ def _usage_from_response(
         output_estimator, output_tokens = estimate_output_tokens(text)
         estimator_versions.append(f"output:{output_estimator}")
     assert input_tokens is not None and output_tokens is not None
-    provenance: Literal["measured", "estimated"] = (
-        "estimated" if estimator_versions else "measured"
-    )
+    provenance: Literal["measured", "estimated"] = "estimated" if estimator_versions else "measured"
     return ModelUsage(
         input_tokens=input_tokens,
         output_tokens=output_tokens,

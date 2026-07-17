@@ -3,6 +3,7 @@
 실 durable DB sink(Postgres audit 테이블)는 후속이다. 본 모듈은 포트 seam을 materialize해
 gateway/composition이 지금 배선할 수 있게 한다(InMemory=관측/테스트, Null=비활성).
 """
+
 from __future__ import annotations
 
 import json

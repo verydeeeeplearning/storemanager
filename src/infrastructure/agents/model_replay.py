@@ -212,8 +212,7 @@ class PostgresInnerModelReplayStore:
                 ).apply(conn)
                 with conn.cursor(row_factory=dict_row) as cur:
                     cur.execute(
-                        "SELECT * FROM app.claim_inner_model_result("
-                        "%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        "SELECT * FROM app.claim_inner_model_result(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                         (
                             identity.tenant_id,
                             identity.run_id,
@@ -449,8 +448,7 @@ def _result_from_payload(payload: Mapping[str, Any]) -> ModelResult:
         raise ModelReplayConflict("inner model replay payload shape mismatch")
     output_ref = payload["output_ref"]
     if output_ref is not None and (
-        not isinstance(output_ref, str)
-        or not re.fullmatch(r"sha256:[0-9a-f]{64}", output_ref)
+        not isinstance(output_ref, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", output_ref)
     ):
         raise ModelReplayConflict("inner model replay output reference is invalid")
     # A validated content digest is opaque entropy. Scanning it as prose can

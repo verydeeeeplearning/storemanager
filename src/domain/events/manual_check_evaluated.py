@@ -4,6 +4,7 @@
 검증으로 거부(ValueError/TypeError) — dataclass만으로는 Literal을 강제하지 못하므로 __post_init__.
 `evaluate_manual_check` 완료 시 emit하고 ObservabilityEnvelope와 같은 run_id에 결박한다.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

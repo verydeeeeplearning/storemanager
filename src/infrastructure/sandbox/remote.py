@@ -172,9 +172,7 @@ class PostgresSandboxAuditStore:
             evidence_ref,
             request_digest,
         )
-        scope = GucTenantScope(
-            identity.tenant_id, lease_owner, "platform_service_account"
-        )
+        scope = GucTenantScope(identity.tenant_id, lease_owner, "platform_service_account")
         with self.connect() as conn, conn.transaction():
             scope.apply(conn)
             try:
@@ -219,9 +217,7 @@ class PostgresSandboxAuditStore:
             if row[12] != "running":
                 if row[13] is None:
                     raise SandboxContractError("sandbox_terminal_result_unavailable")
-                result = _sandbox_result_from_json(
-                    str(row[13]), request.request_id, evidence_ref
-                )
+                result = _sandbox_result_from_json(str(row[13]), request.request_id, evidence_ref)
                 return SandboxAdmission(
                     execution_id=execution_id,
                     evidence_ref=evidence_ref,
@@ -257,9 +253,7 @@ class PostgresSandboxAuditStore:
     ) -> None:
         if admission.lease_owner is None:
             raise SandboxContractError("sandbox_execute_owner_invalid")
-        scope = GucTenantScope(
-            tenant_id, admission.lease_owner, "platform_service_account"
-        )
+        scope = GucTenantScope(tenant_id, admission.lease_owner, "platform_service_account")
         with self.connect() as conn, conn.transaction():
             scope.apply(conn)
             row = conn.execute(
@@ -310,11 +304,7 @@ class PostgresSandboxAuditStore:
         )
         if status != expected_status or result.success is not expected_success:
             raise SandboxContractError("sandbox_terminal_result_inconsistent")
-        if (
-            not teardown_attempted
-            or not teardown_succeeded
-            or remote_teardown_ref is None
-        ):
+        if not teardown_attempted or not teardown_succeeded or remote_teardown_ref is None:
             raise SandboxContractError("sandbox_teardown_evidence_inconsistent")
         if any(
             not isinstance(item, str) or not item.startswith("artifact:") or len(item) > 2048
@@ -331,9 +321,7 @@ class PostgresSandboxAuditStore:
             raise SandboxContractError("sandbox audit teardown ref is invalid")
         refs_json = _canonical_json(list(result.artifact_refs)).decode("utf-8")
         result_json = _sandbox_result_json(result)
-        scope = GucTenantScope(
-            tenant_id, admission.lease_owner, "platform_service_account"
-        )
+        scope = GucTenantScope(tenant_id, admission.lease_owner, "platform_service_account")
         with self.connect() as conn, conn.transaction():
             scope.apply(conn)
             teardown = conn.execute(
@@ -390,9 +378,7 @@ class PostgresSandboxAuditStore:
                     _normalize_json_text(result_json),
                 )
                 if existing is None:
-                    raise SandboxContractError(
-                        "sandbox terminal audit is missing or conflicting"
-                    )
+                    raise SandboxContractError("sandbox terminal audit is missing or conflicting")
                 actual = (
                     existing[0],
                     existing[1],
@@ -557,14 +543,13 @@ class RemoteSandboxAdapter:
     ) -> SandboxResult:
         self._validate_request(request, policy, scope)
         lease_owner = str(uuid.uuid4())
-        lease_seconds = math.ceil(
-            (
-                min(request.limits.timeout_ms, 30_000)
-                + request.limits.timeout_ms
-                + 10_000
+        lease_seconds = (
+            math.ceil(
+                (min(request.limits.timeout_ms, 30_000) + request.limits.timeout_ms + 10_000)
+                / 1_000
             )
-            / 1_000
-        ) + 30
+            + 30
+        )
         admission = self.audit_store.admit(
             request,
             policy,
@@ -714,9 +699,7 @@ class RemoteSandboxAdapter:
                             stdout_ref = recovery.stdout_ref
                             stderr_ref = recovery.stderr_ref
                             output_refs = recovery.artifact_refs
-                            error_code = (
-                                None if exit_code == 0 else "sandbox_process_failed"
-                            )
+                            error_code = None if exit_code == 0 else "sandbox_process_failed"
                             if recovery.phase == "torn_down":
                                 remote_teardown_ref = recovery.teardown_ref
                                 teardown_attempted = True
@@ -783,9 +766,7 @@ class RemoteSandboxAdapter:
                             stdout_ref = reconciled.stdout_ref
                             stderr_ref = reconciled.stderr_ref
                             output_refs = reconciled.artifact_refs
-                            error_code = (
-                                None if exit_code == 0 else "sandbox_process_failed"
-                            )
+                            error_code = None if exit_code == 0 else "sandbox_process_failed"
                             if reconciled.phase == "torn_down":
                                 remote_teardown_ref = reconciled.teardown_ref
                                 teardown_attempted = True
@@ -832,9 +813,7 @@ class RemoteSandboxAdapter:
                         },
                         timeout_seconds=10,
                     )
-                    remote_teardown_ref = self._teardown(
-                        teardown_payload, request, workspace_id
-                    )
+                    remote_teardown_ref = self._teardown(teardown_payload, request, workspace_id)
                     teardown_succeeded = True
                 except Exception as exc:
                     teardown_failure = exc
@@ -980,9 +959,7 @@ class RemoteSandboxAdapter:
             "X-StoreOS-Sandbox-Version": self.api_version,
         }
 
-    def _create_payload(
-        self, request: SandboxRequest, policy: PolicySnapshot
-    ) -> dict[str, Any]:
+    def _create_payload(self, request: SandboxRequest, policy: PolicySnapshot) -> dict[str, Any]:
         identity = request.identity
         return {
             "api_version": self.api_version,
@@ -1008,9 +985,7 @@ class RemoteSandboxAdapter:
             "limits": asdict(request.limits),
         }
 
-    def _recover(
-        self, request: SandboxRequest, headers: Mapping[str, str]
-    ) -> _RemoteRecovery:
+    def _recover(self, request: SandboxRequest, headers: Mapping[str, str]) -> _RemoteRecovery:
         """Read the remote durable request ledger before replaying any effect."""
 
         request_digest = _request_digest(request)
@@ -1054,9 +1029,7 @@ class RemoteSandboxAdapter:
             payload, request, workspace_id
         )
         teardown_ref = (
-            self._teardown(payload, request, workspace_id)
-            if phase == "torn_down"
-            else None
+            self._teardown(payload, request, workspace_id) if phase == "torn_down" else None
         )
         return _RemoteRecovery(
             phase,
@@ -1206,9 +1179,7 @@ class RemoteSandboxAdapter:
             raise SandboxContractError("sandbox_artifact_ref_duplicate")
         return exit_code, stdout_ref, stderr_ref, refs
 
-    def _teardown(
-        self, payload: Any, request: SandboxRequest, workspace_id: str | None
-    ) -> str:
+    def _teardown(self, payload: Any, request: SandboxRequest, workspace_id: str | None) -> str:
         if not isinstance(payload, Mapping) or payload.get("api_version") != self.api_version:
             raise SandboxContractError("sandbox_teardown_evidence_invalid")
         if payload.get("tenant_id") != request.identity.tenant_id:
@@ -1370,9 +1341,7 @@ def _request_digest(request: SandboxRequest) -> str:
 def _absence_teardown_ref(request: SandboxRequest, reason: str) -> str:
     """Reference a verified no-workspace/no-remote-effect cleanup condition."""
 
-    digest = hashlib.sha256(
-        f"{_request_digest(request)}:{reason}".encode()
-    ).hexdigest()[:48]
+    digest = hashlib.sha256(f"{_request_digest(request)}:{reason}".encode()).hexdigest()[:48]
     return f"teardown:sandbox:absence-{digest}"
 
 
@@ -1380,9 +1349,7 @@ def _sandbox_result_json(result: SandboxResult) -> str:
     return _canonical_json(asdict(result)).decode("utf-8")
 
 
-def _sandbox_result_from_json(
-    value: str, request_id: str, evidence_ref: str
-) -> SandboxResult:
+def _sandbox_result_from_json(value: str, request_id: str, evidence_ref: str) -> SandboxResult:
     try:
         payload = json.loads(value)
     except (TypeError, json.JSONDecodeError) as exc:
@@ -1412,14 +1379,10 @@ def _sandbox_result_from_json(
         or not isinstance(refs, list)
         or any(not isinstance(item, str) or not item.startswith("artifact:") for item in refs)
         or any(
-            item is not None
-            and (not isinstance(item, str) or not item.startswith("artifact:"))
+            item is not None and (not isinstance(item, str) or not item.startswith("artifact:"))
             for item in streams
         )
-        or (
-            payload["error_code"] is not None
-            and not isinstance(payload["error_code"], str)
-        )
+        or (payload["error_code"] is not None and not isinstance(payload["error_code"], str))
     ):
         raise SandboxContractError("sandbox_terminal_result_invalid")
     return SandboxResult(

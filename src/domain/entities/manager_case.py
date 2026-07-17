@@ -795,9 +795,7 @@ def record_manual_case_result(
     if result not in {"performed", "not_performed", "unknown"}:
         raise InvalidValue("manual result uses an unknown result code")
     _required(human_attestation_ref, "human_attestation_ref")
-    linked_evidence = tuple(
-        dict.fromkeys((*evidence_refs, human_attestation_ref))
-    )
+    linked_evidence = tuple(dict.fromkeys((*evidence_refs, human_attestation_ref)))
     base = transition_manager_case(
         case=case,
         expected_tenant_id=expected_tenant_id,
@@ -872,8 +870,7 @@ def revise_manager_case_plan(
         dict.fromkeys((*case.evidence_refs, *evidence_refs, superseded_plan_ref))
     )
     linked_canonical = tuple(
-        replacement_plan_ref if ref == superseded_plan_ref else ref
-        for ref in case.canonical_refs
+        replacement_plan_ref if ref == superseded_plan_ref else ref for ref in case.canonical_refs
     )
     updated = replace(
         case,
@@ -938,9 +935,7 @@ def resume_manager_case_monitoring(
         raise InvalidValue("monitoring next check must be in the future")
     _required(monitoring_ref, "monitoring_ref")
     _refs(evidence_refs, "evidence_refs")
-    linked_evidence = tuple(
-        dict.fromkeys((*case.evidence_refs, *evidence_refs, monitoring_ref))
-    )
+    linked_evidence = tuple(dict.fromkeys((*case.evidence_refs, *evidence_refs, monitoring_ref)))
     updated = replace(
         case,
         lifecycle=CaseLifecycle.MONITORING,

@@ -3,6 +3,7 @@
 IAM(Cloud Run OIDC)이 edge 1차 방어선이지만, 앱-레벨 시크릿으로 defense-in-depth.
 dev(secret 미설정=None)는 open(하위호환). 인증은 drain/config보다 先(익명 내부상태 누설 금지).
 """
+
 import pytest
 from fastapi.testclient import TestClient
 from src.infrastructure.api.main import create_app

@@ -4,9 +4,7 @@ from pathlib import Path
 
 from scripts.migrate_storeos import migration_files
 
-MIGRATION = Path(
-    "src/infrastructure/persistence/migrations/0068_f03_runtime_aggregate_binding.sql"
-)
+MIGRATION = Path("src/infrastructure/persistence/migrations/0068_f03_runtime_aggregate_binding.sql")
 
 
 def test_f03_runtime_binding_migration_is_discovered() -> None:

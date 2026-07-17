@@ -95,8 +95,7 @@ _ROW_SENSITIVE_FIELDS = {
         "staff_id",
         "staff_name",
     },
-    "DCM-004": _CONTACT_FIELDS
-    | {"customer_id", "customer_name", "message_text", "review_author"},
+    "DCM-004": _CONTACT_FIELDS | {"customer_id", "customer_name", "message_text", "review_author"},
     "DCM-005": {
         "account_number",
         "bom",
@@ -130,9 +129,7 @@ _VALUE_REDACTIONS = (
         "[REDACTED:secret]",
     ),
 )
-_REDACTION_MARKER = re.compile(
-    r"\[REDACTED(?::(?:email|phone|national_id|secret))?\]"
-)
+_REDACTION_MARKER = re.compile(r"\[REDACTED(?::(?:email|phone|national_id|secret))?\]")
 _PERSON_IDENTITY_LABEL = re.compile(
     r"(?ix)(?:\b(?:staff|employee|worker|personal|person|customer|client|owner|user)"
     r"[\s_-]+(?:full[\s_-]+)?(?:name|id|identifier|number)\b\s*(?::|=|\#|\bis\b)"
@@ -195,23 +192,15 @@ def _has_unstructured_message_pii(
             return True
         content = message["content"]
         mirrored_input: Mapping[str, Any] | None = None
-        if (
-            message.get("role") == "user"
-            and isinstance(content, str)
-            and model_input is not None
-        ):
+        if message.get("role") == "user" and isinstance(content, str) and model_input is not None:
             try:
-                expected = json.dumps(
-                    model_input, ensure_ascii=False, sort_keys=True
-                )
+                expected = json.dumps(model_input, ensure_ascii=False, sort_keys=True)
             except (TypeError, ValueError, RecursionError):
                 expected = None
             if content == expected:
                 mirrored_input = model_input
         if mirrored_input is not None:
-            if _model_input_has_unstructured_pii(
-                mirrored_input, trusted_candidate_tools
-            ):
+            if _model_input_has_unstructured_pii(mirrored_input, trusted_candidate_tools):
                 return True
             continue
         if _contains_unstructured_pii(content):
@@ -337,10 +326,7 @@ def _residual_scan_projection(
             raise ValueError("redacted payload contains a cycle")
         active.add(marker)
         try:
-            return [
-                _residual_scan_projection(item, depth=depth + 1, seen=active)
-                for item in value
-            ]
+            return [_residual_scan_projection(item, depth=depth + 1, seen=active) for item in value]
         finally:
             active.remove(marker)
     return value
@@ -384,9 +370,8 @@ def _contains_unredactable_person_identity(
         active.add(marker)
         try:
             for key, item in value.items():
-                if (
-                    key == "candidate_tools"
-                    and _matches_trusted_candidate_tools(item, trusted_candidate_tools)
+                if key == "candidate_tools" and _matches_trusted_candidate_tools(
+                    item, trusted_candidate_tools
                 ):
                     continue
                 alias = (
@@ -537,9 +522,7 @@ class StaticModelGateway:
             )
         if self.embedding_provider is None:
             reason = "embedding provider missing"
-            self._record_event(
-                "embed.block", request, decision=ModelDecision.BLOCK, reason=reason
-            )
+            self._record_event("embed.block", request, decision=ModelDecision.BLOCK, reason=reason)
             return EmbeddingResult(
                 request_id=request.request_id,
                 decision=ModelDecision.BLOCK,
@@ -872,9 +855,7 @@ class StaticModelGateway:
                     usage=usage,
                     reason=schema_reason,
                 )
-            durable_output_ref = "sha256:" + hashlib.sha256(
-                output_ref.encode("utf-8")
-            ).hexdigest()
+            durable_output_ref = "sha256:" + hashlib.sha256(output_ref.encode("utf-8")).hexdigest()
         self._check_soft_cap(usage, budget, request)
         self._record_event(
             decision.value,
@@ -940,9 +921,7 @@ class StaticModelGateway:
                     "model_name": usage["model_name"],
                     "latency_ms": str(usage["latency_ms"]),
                     "estimated_cost_krw": str(usage["estimated_cost_krw"]),
-                    "input_estimation_error": str(
-                        usage["input_tokens"] - reserved_input_tokens
-                    ),
+                    "input_estimation_error": str(usage["input_tokens"] - reserved_input_tokens),
                     "usage_provenance": usage_provenance,
                     "usage_estimator_version": usage["usage_estimator_version"],
                 }
@@ -982,9 +961,7 @@ class StaticModelGateway:
         return vector, usage
 
     @staticmethod
-    def _check_soft_cap(
-        usage: ModelUsage, budget: TokenBudget, request: ModelRequest
-    ) -> None:
+    def _check_soft_cap(usage: ModelUsage, budget: TokenBudget, request: ModelRequest) -> None:
         pct = budget.warning_threshold_pct
         if pct is None or budget.max_cost_krw <= 0:
             return
@@ -1017,9 +994,7 @@ class StaticModelGateway:
             == policy.model_policy_version
         ):
             return ModelDecision.BLOCK, "model policy version mismatch"
-        if not (
-            request.identity.policy_version == policy.policy_version == pd.policy_version
-        ):
+        if not (request.identity.policy_version == policy.policy_version == pd.policy_version):
             return ModelDecision.BLOCK, "policy version mismatch"
         if request.data_class not in _DATA_CLASSES:
             return ModelDecision.BLOCK, "unknown data class"
@@ -1244,12 +1219,15 @@ class StaticModelGateway:
         messages = payload.get("messages")
         if isinstance(messages, list) and bool(messages):
             return True
-        return any(payload.get(key) not in (None, "", [], {}) for key in (
-            "prompt",
-            "text",
-            "input",
-            "image_data",
-        ))
+        return any(
+            payload.get(key) not in (None, "", [], {})
+            for key in (
+                "prompt",
+                "text",
+                "input",
+                "image_data",
+            )
+        )
 
     @classmethod
     def _redact(cls, raw: Mapping[str, Any], request: ModelRequest) -> dict[str, Any]:
@@ -1278,17 +1256,11 @@ class StaticModelGateway:
             raw_mirror: str | None
             redacted_mirror: str | None
             try:
-                raw_mirror = json.dumps(
-                    raw_input, ensure_ascii=False, sort_keys=True
-                )
-                redacted_mirror = json.dumps(
-                    redacted_input, ensure_ascii=False, sort_keys=True
-                )
+                raw_mirror = json.dumps(raw_input, ensure_ascii=False, sort_keys=True)
+                redacted_mirror = json.dumps(redacted_input, ensure_ascii=False, sort_keys=True)
             except (TypeError, ValueError, RecursionError):
                 raw_mirror = redacted_mirror = None
-            for raw_message, redacted_message in zip(
-                raw_messages, redacted_messages, strict=False
-            ):
+            for raw_message, redacted_message in zip(raw_messages, redacted_messages, strict=False):
                 if (
                     raw_mirror is not None
                     and isinstance(raw_message, Mapping)
@@ -1300,9 +1272,7 @@ class StaticModelGateway:
         return redacted
 
     @classmethod
-    def _redact_value(
-        cls, value: Any, field_name: str, sensitive_fields: set[str]
-    ) -> Any:
+    def _redact_value(cls, value: Any, field_name: str, sensitive_fields: set[str]) -> Any:
         normalized = re.sub(r"[^a-z0-9]+", "_", field_name.lower()).strip("_")
         segments = set(normalized.split("_"))
         if normalized in sensitive_fields or any(
@@ -1329,11 +1299,7 @@ class StaticModelGateway:
     def _with_sampling_envelope(
         payload: Mapping[str, Any], request: ModelRequest, budget: TokenBudget
     ) -> dict[str, Any]:
-        out = {
-            key: value
-            for key, value in payload.items()
-            if not str(key).startswith("_model_")
-        }
+        out = {key: value for key, value in payload.items() if not str(key).startswith("_model_")}
         if request.temperature is not None:
             out["_model_temperature"] = request.temperature
         if request.top_p is not None:

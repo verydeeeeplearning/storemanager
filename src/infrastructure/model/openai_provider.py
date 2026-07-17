@@ -63,9 +63,7 @@ def _usage_from_resp(
         estimator, out_tok = estimate_output_tokens(text)
         estimator_versions.append(f"output:{estimator}")
     assert in_tok is not None and out_tok is not None
-    provenance: Literal["measured", "estimated"] = (
-        "estimated" if estimator_versions else "measured"
-    )
+    provenance: Literal["measured", "estimated"] = "estimated" if estimator_versions else "measured"
     return ModelUsage(
         input_tokens=in_tok,
         output_tokens=out_tok,
@@ -149,9 +147,7 @@ def _sanitize_vision_messages(payload: Mapping[str, Any], msgs: list[Any]) -> li
     return out
 
 
-def make_openai_provider(
-    *, api_key: str, model: str = DEFAULT_MODEL, client: Any = None
-):
+def make_openai_provider(*, api_key: str, model: str = DEFAULT_MODEL, client: Any = None):
     """ModelGateway provider 콜백(Callable[[Mapping], tuple[str, ModelUsage]])을 만든다.
 
     client 미주입 시 첫 호출에서 openai.OpenAI를 lazy 생성한다(api_key는 env 출처, timeout 명시).
@@ -171,9 +167,7 @@ def make_openai_provider(
         )
         latency_ms = int((time.monotonic() - started) * 1000)
         text = resp.choices[0].message.content or ""
-        return text, _usage_from_resp(
-            resp, model, latency_ms, payload=payload, text=text
-        )
+        return text, _usage_from_resp(resp, model, latency_ms, payload=payload, text=text)
 
     return provider
 
@@ -221,8 +215,6 @@ def make_openai_vision_provider(*, api_key: str, model: str = "gpt-4o", client: 
         )
         latency_ms = int((time.monotonic() - started) * 1000)
         text = resp.choices[0].message.content or ""
-        return text, _usage_from_resp(
-            resp, model, latency_ms, payload=payload, text=text
-        )
+        return text, _usage_from_resp(resp, model, latency_ms, payload=payload, text=text)
 
     return provider

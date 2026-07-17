@@ -874,9 +874,7 @@ def test_inner_agent_rollout_requires_frozen_same_holdout_experiment_evidence(
 
 
 @pytest.mark.security
-def test_app_cannot_mutate_or_delete_pending_promotion_envelope(
-    client, pg_admin, app_conn_factory
-):
+def test_app_cannot_mutate_or_delete_pending_promotion_envelope(client, pg_admin, app_conn_factory):
     proposal_id, _ = _create_eligible_proposal(client, pg_admin)
     mutations = (
         "candidate_bundle = candidate_bundle || '{\"tampered\":true}'::jsonb",
@@ -893,8 +891,7 @@ def test_app_cannot_mutate_or_delete_pending_promotion_envelope(
                     actor_role="owner",
                 ).apply(conn)
                 conn.execute(
-                    f"UPDATE promotion_proposals SET {assignment} "
-                    "WHERE tenant_id=%s AND id=%s",
+                    f"UPDATE promotion_proposals SET {assignment} WHERE tenant_id=%s AND id=%s",
                     (DB_TENANT_A, proposal_id),
                 )
 
@@ -985,9 +982,7 @@ def test_experiment_cannot_evaluate_before_frozen_observation_window_closes(clie
     )
 
 
-def test_model_version_registration_rejects_artifact_not_in_current_deployment(
-    client, pg_admin
-):
+def test_model_version_registration_rejects_artifact_not_in_current_deployment(client, pg_admin):
     response = client.post(
         "/v1/evals/model-versions",
         headers=_auth("owner-a"),
@@ -1096,8 +1091,7 @@ def test_golden_eval_request_is_server_owned_idempotent_and_tenant_scoped(
     assert denied.status_code == 403
     assert foreign.status_code == 404
     row = pg_admin.execute(
-        "SELECT status,evaluator_version,request_digest FROM golden_eval_jobs "
-        "WHERE tenant_id=%s",
+        "SELECT status,evaluator_version,request_digest FROM golden_eval_jobs WHERE tenant_id=%s",
         (DB_TENANT_A,),
     ).fetchone()
     assert row["status"] == "queued" and row["evaluator_version"] == "trajectory-grader:v1"
@@ -1160,9 +1154,7 @@ def test_golden_eval_request_is_server_owned_idempotent_and_tenant_scoped(
 
 
 @pytest.mark.security
-def test_golden_curation_supports_live_canary_and_global_admin_store_scope(
-    client, pg_admin
-):
+def test_golden_curation_supports_live_canary_and_global_admin_store_scope(client, pg_admin):
     for version, status, prefix in (
         ("known-good-v1", "known_good", "known"),
         ("candidate-v1", "candidate", "candidate"),
@@ -1671,9 +1663,7 @@ def test_eval_attestation_is_authenticated_append_only_and_idempotent(
 
     with app_conn_factory() as conn, conn.transaction():
         GucTenantScope(DB_TENANT_B).apply(conn)
-        rows = conn.execute(
-            "SELECT id::text FROM eval_candidate_attestations"
-        ).fetchall()
+        rows = conn.execute("SELECT id::text FROM eval_candidate_attestations").fetchall()
         assert rows == [(tenant_b.json()["item"]["id"],)]
     with pytest.raises(InsufficientPrivilege, match="append-only"):
         pg_admin.execute(
@@ -1698,9 +1688,7 @@ def test_runtime_feedback_is_store_bound_append_only_and_idempotent(
         "evidenceRef": "feedback:correction-1",
         "idempotencyKey": "feedback:correction-1",
     }
-    created = client.post(
-        "/v1/evals/feedback-events", headers=_auth("owner-a"), json=payload
-    )
+    created = client.post("/v1/evals/feedback-events", headers=_auth("owner-a"), json=payload)
     assert created.status_code == 201
     item = created.json()["item"]
     assert created.json()["status"] == "created"
@@ -1709,9 +1697,7 @@ def test_runtime_feedback_is_store_bound_append_only_and_idempotent(
     assert item["source_run_id"] == identity.run_id
     assert item["candidate_version"] is None
 
-    replay = client.post(
-        "/v1/evals/feedback-events", headers=_auth("owner-a"), json=payload
-    )
+    replay = client.post("/v1/evals/feedback-events", headers=_auth("owner-a"), json=payload)
     assert replay.status_code == 201
     assert replay.json()["status"] == "replayed"
     assert replay.json()["item"]["id"] == item["id"]
@@ -1820,9 +1806,7 @@ def test_eval_dataset_gate_lifecycle_and_tenant_rls(client, app_conn_factory, pg
         )
     with app_conn_factory() as conn:
         with pytest.raises(CheckViolation, match="attestation is required"), conn.transaction():
-            GucTenantScope(
-                DB_TENANT_A, actor_id=_OWNER_A, actor_role="owner"
-            ).apply(conn)
+            GucTenantScope(DB_TENANT_A, actor_id=_OWNER_A, actor_role="owner").apply(conn)
             conn.execute(
                 "INSERT INTO eval_datasets("
                 "id,tenant_id,capability,version,sha256,as_of,redacted) "
@@ -1934,9 +1918,7 @@ def test_approval_fails_closed_when_pinned_candidate_is_unavailable(client, pg_a
     )
 
 
-def test_database_status_cannot_promote_bundle_absent_from_deployment_manifest(
-    client, pg_admin
-):
+def test_database_status_cannot_promote_bundle_absent_from_deployment_manifest(client, pg_admin):
     proposal_id, _ = _create_eligible_proposal(client, pg_admin)
     pg_admin.execute(
         "UPDATE model_versions SET version_bundle="

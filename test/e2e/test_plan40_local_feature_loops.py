@@ -485,9 +485,7 @@ def test_f06_dossier_answers_safe_facts_and_stops_at_manual_submission_boundary(
             version=1,
             content_ref="artifact:dossier:sha256-v1",
             schema_version="mon03-dossier.v1",
-            field_evidence_map=(
-                ("employee_count", "safe-fact:employee-count:sha256"),
-            ),
+            field_evidence_map=(("employee_count", "safe-fact:employee-count:sha256"),),
             citations=("https://official.example.invalid/grants/2026-1",),
             unresolved_conflicts=(),
             policy_snapshot_ref="policy-snapshot:mon03:v1",

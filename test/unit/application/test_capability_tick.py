@@ -129,9 +129,7 @@ def test_explicit_model_memory_command_becomes_pending_candidate_not_tool_author
     assert result.blocked is False
     assert result.tool_call is None and result.tool_decision is None
     assert result.memory_candidates[0].key == "response_length"
-    assert service.propose_memory(ctx, result) == (
-        "memory:proposal-1:v1",
-    )
+    assert service.propose_memory(ctx, result) == ("memory:proposal-1:v1",)
     assert proposals.candidates == result.memory_candidates
     assert any(
         candidate["name"] == "propose_soft_memory"
@@ -356,9 +354,7 @@ def test_b_deny_short_circuits_executor():
             reason="request a non-admitted tool",
         )
     )
-    svc = _service(
-        sensor=FakeSensor(_obs(data_class="internal")), gateway=gateway
-    )
+    svc = _service(sensor=FakeSensor(_obs(data_class="internal")), gateway=gateway)
     decide = svc.decide(ctx, svc.sense(ctx, object()))
     assert decide.termination_reason == TerminationReason.POLICY_DENIED
     assert decide.tool_decision.kind == "DENY"
@@ -884,9 +880,7 @@ def test_approved_soft_memory_is_separate_non_authoritative_context() -> None:
     service.decide(make_run_context(allowed_tools={}), observation)
 
     projection = gateway.last_request.context_projection
-    assert projection.soft_memory_refs == (
-        "memory:11111111-1111-1111-1111-111111111111:v1",
-    )
+    assert projection.soft_memory_refs == ("memory:11111111-1111-1111-1111-111111111111:v1",)
     assert projection.selected_refs == ("fact:grant",)
     assert gateway.last_request.raw_payload["input"]["soft_preferences"]["authority"] == (
         "non_authoritative"

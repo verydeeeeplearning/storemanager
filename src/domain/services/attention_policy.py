@@ -96,15 +96,11 @@ def evaluate_attention(candidate: AttentionCandidate, *, now: datetime) -> Atten
         ApprovalContract.A1,
         ApprovalContract.A2,
     }
-    action_expired = (
-        candidate.action_expires_at is not None and candidate.action_expires_at <= now
-    )
+    action_expired = candidate.action_expires_at is not None and candidate.action_expires_at <= now
     refresh_required = protected_action and (candidate.source_stale or action_expired)
     protected_attention = (
         candidate.severity in {CaseSeverity.URGENT, CaseSeverity.CRITICAL}
-        or bool(
-            {ImpactScope.SAFETY, ImpactScope.PRIVACY}.intersection(candidate.impact_scopes)
-        )
+        or bool({ImpactScope.SAFETY, ImpactScope.PRIVACY}.intersection(candidate.impact_scopes))
         or candidate.action_risk_tier is ActionRiskTier.R4
     )
     effective_attention = candidate.user_attention

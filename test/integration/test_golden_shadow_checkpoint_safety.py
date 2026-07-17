@@ -311,14 +311,8 @@ def test_shadow_raw_or_nonpersisted_error_is_repropagated(
         def get_state(self, config: Any) -> Any:
             self.reads += 1
             if self.reads == 1:
-                return SimpleNamespace(
-                    next=(), created_at=None, values={}, interrupts=(), tasks=()
-                )
-            tasks = (
-                (SimpleNamespace(error=raw, interrupts=()),)
-                if persisted_raw_error
-                else ()
-            )
+                return SimpleNamespace(next=(), created_at=None, values={}, interrupts=(), tasks=())
+            tasks = (SimpleNamespace(error=raw, interrupts=()),) if persisted_raw_error else ()
             return SimpleNamespace(
                 next=("work",), created_at="ts", values={}, interrupts=(), tasks=tasks
             )

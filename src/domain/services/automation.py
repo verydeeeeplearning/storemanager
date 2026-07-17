@@ -4,6 +4,7 @@
 결정한다. 자동 제출 금지(T3)를 라우팅 단계로 전진 배치한다. 스케줄러 cron 실행·이벤트 버스·
 `AutomationInbox` 영속은 infrastructure/PLAN_07 소유 — 여기는 *정합·라우팅 규칙*만 강제한다.
 """
+
 from __future__ import annotations
 
 from typing import Literal

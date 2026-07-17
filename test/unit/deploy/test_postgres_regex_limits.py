@@ -15,11 +15,8 @@ def test_sql_regex_repetition_bounds_fit_postgres_engine_limit():
         ):
             for match in _BOUNDED_REPETITION.finditer(line):
                 if int(match.group(1)) > 255:
-                    violations.append(
-                        f"{migration.as_posix()}:{line_number}:{match.group(0)}"
-                    )
+                    violations.append(f"{migration.as_posix()}:{line_number}:{match.group(0)}")
     assert violations == [], (
         "use char_length()/octet_length() for large bounds and keep the SQL regex "
         f"as a character allowlist: {violations}"
     )
-

@@ -2,6 +2,7 @@
 
 PLAN: PLAN_27 Task 2 · SPEC §5. in-memory(DB 불요).
 """
+
 import pytest
 from src.domain.interfaces.ports import ActionRiskTier, ToolDecision, ToolResult
 from src.infrastructure.kernel.policy_hook import (
@@ -61,8 +62,9 @@ def test_bypass_unregistered_tool_is_denied(tool_name):
 def test_missing_schema_is_denied():
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={"state_query": "R0"})
-    call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0,
-                          args_schema_ref="")
+    call = make_tool_call(
+        "state_query", category="read", tier=ActionRiskTier.R0, args_schema_ref=""
+    )
     assert gw.authorize(call, policy).kind == "DENY"
 
 
@@ -122,27 +124,21 @@ def test_gateway_records_result_for_read_tool():
     policy = make_policy(allowed_tools={"state_query": "R0"})
     call = make_tool_call("state_query", category="read", tier=ActionRiskTier.R0)
     decision = gw.authorize(call, policy)
-    gw.record_result(
-        call, decision, ToolResult(tool_call_id=call.tool_call_id, success=True)
-    )
+    gw.record_result(call, decision, ToolResult(tool_call_id=call.tool_call_id, success=True))
     assert any(a["event"] == "record_result" for a in gw.audit)
 
 
 def test_registry_tier_mismatch_is_denied():
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={"propose_manual": "R2"})
-    downgraded = make_tool_call(
-        "propose_manual", category="propose", tier=ActionRiskTier.R1
-    )
+    downgraded = make_tool_call("propose_manual", category="propose", tier=ActionRiskTier.R1)
     assert gw.authorize(downgraded, policy).kind == "DENY"
 
 
 def test_high_risk_tool_cannot_self_downgrade_to_read():
     gw = StaticToolPolicyGateway()
     policy = make_policy(allowed_tools={"propose_manual": "R2"})
-    downgraded = make_tool_call(
-        "propose_manual", category="read", tier=ActionRiskTier.R2
-    )
+    downgraded = make_tool_call("propose_manual", category="read", tier=ActionRiskTier.R2)
     decision = gw.authorize(downgraded, policy)
     assert decision.kind == "DENY"
     assert "category mismatch" in decision.reason

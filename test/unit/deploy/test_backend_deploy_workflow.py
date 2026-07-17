@@ -54,14 +54,8 @@ def test_backend_tests_enforces_non_mock_bff_fastapi_pg_gate() -> None:
     source = Path(".github/workflows/backend-tests.yml").read_text(encoding="utf-8")
 
     assert 'STOREOS_REQUIRE_BFF_PG: "1"' in source
-    assert (
-        "pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320"
-        in source
-    )
-    assert (
-        "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020"
-        in source
-    )
+    assert "pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320" in source
+    assert "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020" in source
     assert "pnpm install --frozen-lockfile" in source
 
 
@@ -146,19 +140,19 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     assert "scripts/smoke_model_providers.py" in provider_smoke
     assert "NVIDIA_API_KEY=${NVIDIA_API_KEY_SECRET_REF}" in provider_smoke
     assert "OPENAI_API_KEY=${OPENAI_API_KEY_SECRET_REF}" in provider_smoke
-    assert 'trap cleanup EXIT' in provider_smoke
+    assert "trap cleanup EXIT" in provider_smoke
     assert 'gcloud run jobs delete "$smoke_job"' in provider_smoke
 
 
 def test_deploy_artifact_input_cannot_override_the_image_digest() -> None:
     source = _source()
-    artifact_validation = source.split(
-        'if [[ "$RUNTIME_ARTIFACTS_JSON"', 1
-    )[1].split('runtime_artifacts="', 1)[0]
+    artifact_validation = source.split('if [[ "$RUNTIME_ARTIFACTS_JSON"', 1)[1].split(
+        'runtime_artifacts="', 1
+    )[0]
 
     assert '"executable_digest"' not in artifact_validation
     assert '--arg executable_digest "$executable_digest"' in source
-    assert "test(\"^sha256:[0-9a-f]{64}$\")" in source
+    assert 'test("^sha256:[0-9a-f]{64}$")' in source
 
     env_example = Path(".env.example").read_text(encoding="utf-8")
     assert "schema v2" in env_example
@@ -265,7 +259,7 @@ def test_digest_contract_runs_only_after_cutover_smoke_and_legacy_revision_drain
 
     assert expand < candidate < promote < drain < contract
     assert "--clear-tags" in source[promote:drain]
-    assert 'and $active[0].percent == 100' in source[drain:contract]
+    assert "and $active[0].percent == 100" in source[drain:contract]
     assert "RUNTIME_ARTIFACT_MANIFEST_JSON" in source[drain:contract]
     assert "schema_version != 2" in source[drain:contract]
     assert "gcloud run revisions delete" in source[drain:contract]

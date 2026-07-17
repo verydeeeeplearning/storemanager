@@ -22,12 +22,9 @@ def test_concurrent_tick_no_double_claim(monkeypatch):
     ):
         monkeypatch.delenv(name, raising=False)
     timing = _outer_run_timing_from_env()
-    assert timing.lease_seconds >= (
-        timing.run_window_seconds + timing.safety_margin_seconds
-    )
+    assert timing.lease_seconds >= (timing.run_window_seconds + timing.safety_margin_seconds)
     assert timing.tick_timeout_seconds >= (
-        timing.run_window_seconds * timing.live_runs_per_request
-        + timing.safety_margin_seconds
+        timing.run_window_seconds * timing.live_runs_per_request + timing.safety_margin_seconds
     )
 
     queue = InMemoryRunQueue(

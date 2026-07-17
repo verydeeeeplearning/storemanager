@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-SQL = Path(
-    "src/infrastructure/persistence/migrations/0067_run_stop_requests.sql"
-).read_text(encoding="utf-8")
+SQL = Path("src/infrastructure/persistence/migrations/0067_run_stop_requests.sql").read_text(
+    encoding="utf-8"
+)
 
 
 def test_run_stop_request_is_durable_fenced_and_rls_inherited() -> None:

@@ -2,6 +2,7 @@
 
 자동 제출 금지(T3)를 라우팅 단계로 전진 배치. R3/R4 비가역은 fail-closed.
 """
+
 import pytest
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import ActionRiskTier, TriggerKind

@@ -78,9 +78,7 @@ class RuntimeLiveDependencyProbes:
             "sandbox readiness probe",
         )
         sandbox["health_path"] = _path(sandbox["health_path"], "sandbox health path")
-        sandbox["execution_path"] = _path(
-            sandbox["execution_path"], "sandbox execution path"
-        )
+        sandbox["execution_path"] = _path(sandbox["execution_path"], "sandbox execution path")
         if sandbox["health_path"] == sandbox["execution_path"]:
             raise ValueError("sandbox health and execution probe paths must differ")
         sandbox["profile"] = _name(sandbox["profile"], "sandbox readiness profile")
@@ -99,9 +97,7 @@ class RuntimeLiveDependencyProbes:
         outbox = _object(source["outbox"], "outbox readiness probe")
         _exact_keys(outbox, {"path", "evidence_ref"}, "outbox readiness probe")
         outbox["path"] = _path(outbox["path"], "outbox readiness path")
-        outbox["evidence_ref"] = _evidence(
-            outbox["evidence_ref"], "outbox readiness evidence"
-        )
+        outbox["evidence_ref"] = _evidence(outbox["evidence_ref"], "outbox readiness evidence")
         if mcp_runtime is None or sandbox_runtime is None or outbox_dispatcher is None:
             raise ValueError("production live dependency runtimes must all be configured")
         return cls(
@@ -216,9 +212,7 @@ def _validate_sandbox_profile(raw: str, name: str, *, timeout_ms: int) -> None:
         or profile.get("network_allowlist") != []
         or profile.get("credential_refs") != []
     ):
-        raise ValueError(
-            "sandbox readiness profile must be isolated and readiness-only"
-        )
+        raise ValueError("sandbox readiness profile must be isolated and readiness-only")
     limits = _object(profile.get("limits"), "sandbox readiness profile limits")
     profile_timeout = limits.get("timeout_ms")
     if type(profile_timeout) is not int or profile_timeout > timeout_ms:

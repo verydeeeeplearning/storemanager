@@ -111,9 +111,7 @@ class EmploymentTenure:
         if self.perfect_attendance_months is not None and not (
             0 <= self.perfect_attendance_months <= 12
         ):
-            raise InvalidValue(
-                f"개근월 수는 0~12: {self.perfect_attendance_months}"
-            )
+            raise InvalidValue(f"개근월 수는 0~12: {self.perfect_attendance_months}")
 
     @property
     def service_days(self) -> int:

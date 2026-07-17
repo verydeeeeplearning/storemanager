@@ -3,6 +3,7 @@
 GREEN: GrantOutcomeEvent 스키마 검증, 업종별 정확도 집계, 저정확도 업종 → 개선 propose
 (min_samples 미만/고정확도는 제안 안 함). 직접 쓰기 없이 propose만.
 """
+
 import pytest
 from src.application.use_cases.improve_matching import improve_matching, summarize_accuracy
 from src.domain.events.grant_outcome import GrantOutcomeEvent
@@ -10,8 +11,12 @@ from src.domain.events.grant_outcome import GrantOutcomeEvent
 
 def _ev(biz_type="음식점", matched=True, awarded=False, **kw) -> GrantOutcomeEvent:
     base = dict(
-        event="grant.outcome", tenant_id="t1", biz_type=biz_type,
-        grant_id="g1", matched=matched, awarded=awarded,
+        event="grant.outcome",
+        tenant_id="t1",
+        biz_type=biz_type,
+        grant_id="g1",
+        matched=matched,
+        awarded=awarded,
     )
     base.update(kw)
     return GrantOutcomeEvent(**base)  # type: ignore[arg-type]
@@ -32,8 +37,12 @@ def test_event_schema_validation():
 
 def test_summarize_accuracy():
     events = [
-        _ev(awarded=True), _ev(awarded=False), _ev(awarded=False), _ev(awarded=False),
-        _ev(biz_type="카페", awarded=True), _ev(biz_type="카페", awarded=True),
+        _ev(awarded=True),
+        _ev(awarded=False),
+        _ev(awarded=False),
+        _ev(awarded=False),
+        _ev(biz_type="카페", awarded=True),
+        _ev(biz_type="카페", awarded=True),
         _ev(biz_type="제조업", matched=False, awarded=False),  # 미매칭 → 집계 제외
     ]
     summary = summarize_accuracy(events)
@@ -47,8 +56,12 @@ def test_improve_matching_proposes_for_low_accuracy_only():
     proposed: list[dict] = []
     events = [
         # 음식점 정확도 0.25 (4건 중 1건 수령).
-        _ev(awarded=False), _ev(awarded=False), _ev(awarded=False), _ev(awarded=True),
-        _ev(biz_type="카페", awarded=True), _ev(biz_type="카페", awarded=True),
+        _ev(awarded=False),
+        _ev(awarded=False),
+        _ev(awarded=False),
+        _ev(awarded=True),
+        _ev(biz_type="카페", awarded=True),
+        _ev(biz_type="카페", awarded=True),
         _ev(biz_type="카페", awarded=True),  # 카페 1.0 (제안 안 함)
         _ev(biz_type="편의점", awarded=False),  # 표본 1 < min → 제안 안 함
     ]

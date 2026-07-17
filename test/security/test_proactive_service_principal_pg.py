@@ -36,14 +36,16 @@ def test_principal_is_read_only_tenant_scoped_and_rotation_audited(
         assert conn.execute(
             "SELECT principal_id::text FROM proactive_service_principals"
         ).fetchall() == [(principal_a,)]
-        assert conn.execute(
-            "SELECT principal_id FROM app.lock_proactive_service_principal(%s::uuid)",
-            (tenant_b,),
-        ).fetchall() == []
+        assert (
+            conn.execute(
+                "SELECT principal_id FROM app.lock_proactive_service_principal(%s::uuid)",
+                (tenant_b,),
+            ).fetchall()
+            == []
+        )
         with pytest.raises(InsufficientPrivilege):
             conn.execute(
-                "UPDATE proactive_service_principals SET active=false "
-                "WHERE tenant_id=%s",
+                "UPDATE proactive_service_principals SET active=false WHERE tenant_id=%s",
                 (tenant_a,),
             )
 

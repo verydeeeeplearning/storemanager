@@ -4,6 +4,7 @@ PLAN: PLAN_03 Phase 3 · PLAN_31 T3-F5
 GREEN: frozen dataclass 필드 + status Literal, finalize_projection은 이 타입만 소비
 (dict/자유텍스트 입력 시 TypeError).
 """
+
 import pytest
 from src.application.use_cases.evaluate_manual_check import finalize_projection
 from src.domain.entities.manual_check_eval_result import ManualCheckEvalResult
@@ -12,8 +13,12 @@ from src.domain.value_objects.manual_eval import ItemResult
 
 def _result() -> ManualCheckEvalResult:
     return ManualCheckEvalResult(
-        check_id="c1", status="PASS", confidence=0.9,
-        checklist_results=(ItemResult("i1", True),), grader_rounds=1, escalated=False,
+        check_id="c1",
+        status="PASS",
+        confidence=0.9,
+        checklist_results=(ItemResult("i1", True),),
+        grader_rounds=1,
+        escalated=False,
     )
 
 

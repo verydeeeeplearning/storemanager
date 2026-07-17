@@ -3,6 +3,7 @@
 PLAN: PLAN_01 Phase 7 · SPEC §6 · PLAN_31 T10-F9
 GREEN: FsOKFAdapter가 scope 테넌트 dir + global만 스캔(타 테넌트 0건), propose는 staging만.
 """
+
 from pathlib import Path
 
 import pytest
@@ -24,10 +25,18 @@ def _write(path: Path, *, ctype: str, title: str, body: str = "", **fm: str) -> 
 
 def test_okf_adapter_scoped_and_staging_only(tmp_path):
     root = tmp_path / "okf"
-    _write(root / "tenants" / _A / "manual_a.md", ctype="manual", title="환불 규정",
-           body="A 매장 환불 규정 [[law_x]]")
-    _write(root / "tenants" / _B / "manual_b.md", ctype="manual", title="환불 규정",
-           body="B 매장 환불 규정")
+    _write(
+        root / "tenants" / _A / "manual_a.md",
+        ctype="manual",
+        title="환불 규정",
+        body="A 매장 환불 규정 [[law_x]]",
+    )
+    _write(
+        root / "tenants" / _B / "manual_b.md",
+        ctype="manual",
+        title="환불 규정",
+        body="B 매장 환불 규정",
+    )
     _write(root / "global" / "law_x.md", ctype="law_ref", title="식품위생법", body="식품 위생")
     adapter = FsOKFAdapter(root)
     scope_a = FakeTenantScope(_A)

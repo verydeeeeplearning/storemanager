@@ -65,9 +65,7 @@ def build_online_eval_run_rule(
     tenant_id = automation.identity.tenant_id
     capability = automation.trigger.capability
     return RunRulePolicy(
-        display_name=(
-            f"{tenant_id}:{capability}:{automation.trigger.kind.value}:online-eval"
-        ),
+        display_name=(f"{tenant_id}:{capability}:{automation.trigger.kind.value}:online-eval"),
         sampling_rate=sampling_rate,
         filter=(
             f"eq(metadata.tenant_id,{tenant_id})",

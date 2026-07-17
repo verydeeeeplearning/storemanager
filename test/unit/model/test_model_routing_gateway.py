@@ -33,9 +33,7 @@ def test_routes_each_frozen_model_to_one_cached_gateway() -> None:
         return _Gateway(model)
 
     embedding = _Gateway("embedding")
-    router = FrozenModelGatewayRouter(
-        frozenset({"model-a", "model-b"}), factory, embedding
-    )
+    router = FrozenModelGatewayRouter(frozenset({"model-a", "model-b"}), factory, embedding)
     policy = make_policy(allowed_models=("model-b",))
     request = make_model_request(identity=make_identity(model_name="model-b"))
     budget = _budget()
@@ -72,9 +70,7 @@ def test_embedding_uses_separate_gateway() -> None:
     router = FrozenModelGatewayRouter(
         frozenset(), lambda model: _Gateway(model), _Embedding("embedding")
     )
-    request = make_model_request(
-        identity=make_identity(model_name="text-embedding-3-small")
-    )
+    request = make_model_request(identity=make_identity(model_name="text-embedding-3-small"))
 
     assert router.embed(request, make_policy(), _budget()) == "embedded"
     assert calls == [request.request_id]

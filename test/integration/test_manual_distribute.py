@@ -3,6 +3,7 @@
 PLAN: PLAN_03 Phase 4
 GREEN: distribute_manual이 admin 권한으로 버전을 올려 대상 매장에 배포. 비-admin은 거부.
 """
+
 import pytest
 from src.application.use_cases.distribute_manual import distribute_manual
 from src.domain.entities.manual import ChecklistItem, Manual
@@ -13,8 +14,12 @@ pytestmark = [pytest.mark.integration]
 
 def _manual() -> Manual:
     return Manual(
-        id="m1", tenant_id="t1", space="홀", slot="오픈",
-        items=(ChecklistItem("i1", "점등", required=True),), version=2,
+        id="m1",
+        tenant_id="t1",
+        space="홀",
+        slot="오픈",
+        items=(ChecklistItem("i1", "점등", required=True),),
+        version=2,
     )
 
 

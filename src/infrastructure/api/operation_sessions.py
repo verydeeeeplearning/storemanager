@@ -86,9 +86,7 @@ class EvidenceRuleBody(_Model):
         alias="allowedKinds", min_length=1, max_length=4
     )
     minimum_count: int = Field(alias="minimumCount", ge=0, le=20)
-    acknowledgment_required: bool = Field(
-        default=False, alias="acknowledgmentRequired"
-    )
+    acknowledgment_required: bool = Field(default=False, alias="acknowledgmentRequired")
 
 
 class TemplateItemBody(_Model):
@@ -96,9 +94,7 @@ class TemplateItemBody(_Model):
     label: str = Field(min_length=1, max_length=300)
     required_role: str = Field(alias="requiredRole", min_length=1, max_length=100)
     due_offset_minutes: int = Field(alias="dueOffsetMinutes", ge=-1440, le=1440)
-    severity_on_miss: Literal["info", "warning", "critical"] = Field(
-        alias="severityOnMiss"
-    )
+    severity_on_miss: Literal["info", "warning", "critical"] = Field(alias="severityOnMiss")
     evidence_rule: EvidenceRuleBody = Field(alias="evidenceRule")
     privacy_class: Literal["public", "internal", "personal", "restricted"] = Field(
         alias="privacyClass"
@@ -127,9 +123,7 @@ class EvidenceSubmitBody(_Model):
     kind: EvidenceKind
     observed_at: datetime = Field(alias="observedAt")
     content_sha256: str = Field(alias="contentSha256", pattern=r"^[0-9a-f]{64}$")
-    target_status: Literal["done", "missing", "uncertain", "rejected"] = Field(
-        alias="targetStatus"
-    )
+    target_status: Literal["done", "missing", "uncertain", "rejected"] = Field(alias="targetStatus")
     deterministic_check_refs: tuple[str, ...] = Field(
         default=(), alias="deterministicCheckRefs", max_length=50
     )
@@ -140,9 +134,7 @@ class EvidenceSubmitBody(_Model):
         max_length=500,
         pattern=_OPAQUE_REF,
     )
-    vision_confidence: float | None = Field(
-        default=None, alias="visionConfidence", ge=0, le=1
-    )
+    vision_confidence: float | None = Field(default=None, alias="visionConfidence", ge=0, le=1)
     purpose: Literal["operation_evidence"] = "operation_evidence"
     consent_ref: str | None = Field(
         default=None,
@@ -161,18 +153,14 @@ class EvidenceSubmitBody(_Model):
 
 class WaiveBody(_Model):
     expected_version: int = Field(alias="expectedVersion", ge=1)
-    reason_ref: str = Field(
-        alias="reasonRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
-    )
+    reason_ref: str = Field(alias="reasonRef", min_length=3, max_length=500, pattern=_OPAQUE_REF)
 
 
 class ReassignBody(_Model):
     expected_version: int = Field(alias="expectedVersion", ge=1)
     item_id: str = Field(alias="itemId", min_length=1, max_length=100)
     assignee_id: str = Field(alias="assigneeId", min_length=1, max_length=200)
-    reason_ref: str = Field(
-        alias="reasonRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
-    )
+    reason_ref: str = Field(alias="reasonRef", min_length=3, max_length=500, pattern=_OPAQUE_REF)
 
 
 class NotificationPreviewBody(_Model):
@@ -181,9 +169,7 @@ class NotificationPreviewBody(_Model):
     internal_task_id: UUID = Field(alias="internalTaskId")
     recipient_ref: str = Field(alias="recipientRef", min_length=1, max_length=200)
     channel: Literal["push", "kakao", "sms", "email"]
-    message_ref: str = Field(
-        alias="messageRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
-    )
+    message_ref: str = Field(alias="messageRef", min_length=3, max_length=500, pattern=_OPAQUE_REF)
     deadline: datetime
     idempotency_key: str = Field(alias="idempotencyKey", min_length=8, max_length=200)
 
@@ -309,13 +295,11 @@ class OperationSessionDTO(_Model):
     closed_at: datetime | None = Field(alias="closedAt")
     items: tuple[OperationItemDTO, ...]
     audit_timeline: tuple[OperationAuditDTO, ...] = Field(alias="auditTimeline")
-    notification_previews: tuple[NotificationPreviewDTO, ...] = Field(
-        alias="notificationPreviews"
-    )
+    notification_previews: tuple[NotificationPreviewDTO, ...] = Field(alias="notificationPreviews")
     attention_required: bool = Field(alias="attentionRequired")
-    briefing_projection: Literal[
-        "exception", "normal_summary", "suppressed_in_progress"
-    ] = Field(alias="briefingProjection")
+    briefing_projection: Literal["exception", "normal_summary", "suppressed_in_progress"] = Field(
+        alias="briefingProjection"
+    )
     version: int
     created_at: datetime = Field(alias="createdAt")
     updated_at: datetime = Field(alias="updatedAt")
@@ -386,9 +370,7 @@ def _operation_session_case_projection(session: OperationSession) -> FeatureCase
     definitions = {item.item_id: item for item in session.template_items}
     exception_ids = set(session.exception_item_ids)
     exception_severities = {
-        definitions[item_id].severity_on_miss
-        for item_id in exception_ids
-        if item_id in definitions
+        definitions[item_id].severity_on_miss for item_id in exception_ids if item_id in definitions
     }
     severity = (
         CaseSeverity.CRITICAL
@@ -579,9 +561,7 @@ class PostgresOperationSessionService:
                 "required_role": item.required_role,
                 "due_offset_minutes": item.due_offset_minutes,
                 "severity_on_miss": item.severity_on_miss,
-                "allowed_evidence_kinds": [
-                    kind.value for kind in item.evidence_rule.allowed_kinds
-                ],
+                "allowed_evidence_kinds": [kind.value for kind in item.evidence_rule.allowed_kinds],
                 "minimum_evidence_count": item.evidence_rule.minimum_count,
                 "acknowledgment_required": item.evidence_rule.acknowledgment_required,
                 "privacy_class": item.privacy_class,
@@ -590,9 +570,7 @@ class PostgresOperationSessionService:
         ]
 
     @staticmethod
-    def _template_dto(
-        template: OperationTemplate, *, created_at: datetime
-    ) -> OperationTemplateDTO:
+    def _template_dto(template: OperationTemplate, *, created_at: datetime) -> OperationTemplateDTO:
         return OperationTemplateDTO(
             templateId=template.template_id,
             storeId=template.store_id,
@@ -752,9 +730,7 @@ class PostgresOperationSessionService:
                         ),
                     )
                     template = self._template_from_rows(parent, cur.fetchall())
-                    versions.append(
-                        self._template_dto(template, created_at=parent["created_at"])
-                    )
+                    versions.append(self._template_dto(template, created_at=parent["created_at"]))
         data = TemplateVersionsDTO(
             storeId=store_id,
             operationKind=operation_kind.value,
@@ -818,9 +794,7 @@ class PostgresOperationSessionService:
         evidence_rows = cur.fetchall()
         evidence_by_item: dict[tuple[str, int], list[OperationEvidence]] = {}
         for row in evidence_rows:
-            evidence_by_item.setdefault(
-                (row["item_id"], row["assignment_generation"]), []
-            ).append(
+            evidence_by_item.setdefault((row["item_id"], row["assignment_generation"]), []).append(
                 OperationEvidence(
                     evidence_ref=row["evidence_ref"],
                     kind=EvidenceKind(row["kind"]),
@@ -837,9 +811,7 @@ class PostgresOperationSessionService:
                 assignee_id=item["assignee_id"],
                 status=OperationItemStatus(item["status"]),
                 evidence=tuple(
-                    evidence_by_item.get(
-                        (item["item_id"], item["assignment_generation"]), []
-                    )
+                    evidence_by_item.get((item["item_id"], item["assignment_generation"]), [])
                 ),
                 deterministic_check_refs=tuple(item["deterministic_check_refs"]),
                 vision_judgment_ref=item["vision_judgment_ref"],
@@ -961,9 +933,7 @@ class PostgresOperationSessionService:
                     retentionUntil=row["retention_until"],
                     privacyClass=row["privacy_class"],
                     assignmentGeneration=row["assignment_generation"],
-                    activeAssignment=(
-                        row["assignment_generation"] == generations[row["item_id"]]
-                    ),
+                    activeAssignment=(row["assignment_generation"] == generations[row["item_id"]]),
                 )
             )
         definitions = {item.item_id: item for item in entity.template_items}
@@ -1138,9 +1108,7 @@ class PostgresOperationSessionService:
                         (item.item_id, item.assignee_id) for item in entity.item_results
                     ) != tuple(sorted(assignments)):
                         raise OperationSessionConflict("session dedupe key changed its binding")
-                    return self._session_envelope(
-                        cur, entity, item_rows, evidence_rows, now=now
-                    )
+                    return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
                 entity = OperationSession.schedule(
                     session_id=str(uuid4()),
                     template=template,
@@ -1226,9 +1194,7 @@ class PostgresOperationSessionService:
                 )
                 desired = entity.open(now=now)
                 self._update_session(cur, desired, entity.version)
-                return self._session_envelope(
-                    cur, desired, item_rows, evidence_rows, now=now
-                )
+                return self._session_envelope(cur, desired, item_rows, evidence_rows, now=now)
 
     def close_session(
         self, identity: ProductIdentity, *, store_id: str, session_id: str
@@ -1515,9 +1481,7 @@ class PostgresOperationSessionService:
                 )
                 self._update_item(
                     cur,
-                    desired=next(
-                        item for item in desired.item_results if item.item_id == item_id
-                    ),
+                    desired=next(item for item in desired.item_results if item.item_id == item_id),
                     current_row=row,
                     assignment_generation=row["assignment_generation"],
                 )

@@ -84,13 +84,8 @@ def test_tick_route_uses_oidc_verifier_and_fails_closed() -> None:
     client = TestClient(app)
 
     assert client.post("/tick").status_code == 401
-    assert (
-        client.post("/tick", headers={"Authorization": "Bearer wrong"}).status_code
-        == 401
-    )
-    response = client.post(
-        "/tick", headers={"Authorization": "Bearer scheduler-token"}
-    )
+    assert client.post("/tick", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    response = client.post("/tick", headers={"Authorization": "Bearer scheduler-token"})
 
     assert response.status_code == 200
     assert response.json()["status"] == "ok"

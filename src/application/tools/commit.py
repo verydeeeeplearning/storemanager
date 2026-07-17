@@ -3,6 +3,7 @@
 agent는 절대 commit할 수 없다(RBAC + ApprovalGate role 재검증, 이중 방어). 검토 UI를 우회한
 직접 호출도 actor.role을 server-side로 재검증하므로 거부된다.
 """
+
 from __future__ import annotations
 
 from typing import Any

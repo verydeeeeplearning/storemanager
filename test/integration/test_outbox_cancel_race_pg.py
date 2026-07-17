@@ -91,19 +91,25 @@ def test_cancel_between_claim_and_provider_boundary_keeps_effect_at_zero(
 
     assert service.request_cancel(outbox_id, scope) is CancelOutcome.CONFIRMED
     effects: list[str] = []
-    assert service._dispatch_claimed(
-        jobs[0],
-        lambda payload: effects.append(payload) or "provider:unexpected",
-        scope,
-    ) == 0
+    assert (
+        service._dispatch_claimed(
+            jobs[0],
+            lambda payload: effects.append(payload) or "provider:unexpected",
+            scope,
+        )
+        == 0
+    )
 
     assert effects == []
     assert pg_admin.execute(
         "SELECT status,dispatch_started_at FROM outbox WHERE id=%s", (outbox_id,)
     ).fetchone() == {"status": "cancelled", "dispatch_started_at": None}
-    assert pg_admin.execute(
-        "SELECT status FROM driver_calls WHERE outbox_id=%s", (outbox_id,)
-    ).fetchone()["status"] == "cancelled_before_dispatch"
+    assert (
+        pg_admin.execute(
+            "SELECT status FROM driver_calls WHERE outbox_id=%s", (outbox_id,)
+        ).fetchone()["status"]
+        == "cancelled_before_dispatch"
+    )
 
 
 def test_cancel_requested_failed_row_is_never_reclaimed(app_conn_factory, seed_tenants, pg_admin):
@@ -135,8 +141,7 @@ def test_run_bound_outbox_waits_for_a_clean_terminal_completion(
     scope = GucTenantScope(tenant_id)
     run_id = str(uuid4())
     pg_admin.execute(
-        "INSERT INTO graph_runs(run_id,tenant_id,run_version,status) "
-        "VALUES (%s,%s,0,'running')",
+        "INSERT INTO graph_runs(run_id,tenant_id,run_version,status) VALUES (%s,%s,0,'running')",
         (run_id, tenant_id),
     )
     service = OutboxService(app_conn_factory)

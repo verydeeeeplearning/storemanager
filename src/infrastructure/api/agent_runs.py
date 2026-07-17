@@ -18,6 +18,8 @@ from src.infrastructure.api import auth
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _RUN_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
+
+
 class AgentRunBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 

@@ -45,9 +45,7 @@ def test_online_business_eval_is_ref_only_and_tenant_scoped() -> None:
     assert result.violation_codes == ("observed:sensitive_output_report",)
 
     with pytest.raises(CrossTenantAccess):
-        evaluate_business_sli(
-            tenant_id="tenant-b", facts=(fact,)
-        )
+        evaluate_business_sli(tenant_id="tenant-b", facts=(fact,))
     with pytest.raises(InvalidValue, match="opaque reference"):
         _fact(evidence_ref="raw customer phone 010-1234-5678")
 

@@ -2,6 +2,7 @@
 
 PLAN: PLAN_01 Phase 3 · 진단 S1. in-memory(DB 불요).
 """
+
 from src.application.context import build_context, spawn_subagent
 from src.domain.entities import Actor
 from src.domain.value_objects import Role, TenantId
@@ -21,8 +22,17 @@ def test_runtime_identity_has_required_fields():
     state = _state()
     idn = state.identity
     # actor/session/run/trace/version 식별자가 모두 채워져 전파 가능해야 함
-    for fieldname in ("actor_id", "session_id", "run_id", "trace_id", "event_id",
-                      "graph_version", "prompt_version", "agent_version", "policy_version"):
+    for fieldname in (
+        "actor_id",
+        "session_id",
+        "run_id",
+        "trace_id",
+        "event_id",
+        "graph_version",
+        "prompt_version",
+        "agent_version",
+        "policy_version",
+    ):
         assert getattr(idn, fieldname)
 
 

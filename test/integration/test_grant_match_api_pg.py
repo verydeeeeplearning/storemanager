@@ -34,7 +34,7 @@ def grant_client(pg_admin, app_conn_factory):
         (DB_TENANT_A, DB_TENANT_B),
     )
     pg_admin.execute(
-        "INSERT INTO stores(id,tenant_id,name,biz_type,region,annual_revenue_krw," 
+        "INSERT INTO stores(id,tenant_id,name,biz_type,region,annual_revenue_krw,"
         "employee_count) VALUES (%s,%s,'A','음식점','서울',50000000,4),"
         "(%s,%s,'B','제조업','부산',1000000,1)",
         (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
@@ -80,9 +80,7 @@ def grant_client(pg_admin, app_conn_factory):
         )
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
-        "manager": ProductIdentity(
-            DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A
-        ),
+        "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
         "forged": ProductIdentity(DB_TENANT_A, _FORGED, "store_manager", DB_STORE_A),
     }
@@ -127,9 +125,7 @@ def test_grant_matches_distinguish_pass_fail_and_block_unsafe_drafts(grant_clien
     assert items["wrong-region"]["eligibility_status"] == "fail"
     assert items["wrong-region"]["draft_allowed"] is False
     assert "source_stale_or_unversioned" in items["stale-pass"]["draft_block_reasons"]
-    assert "confidence_below_draft_threshold" in items["low-confidence"][
-        "draft_block_reasons"
-    ]
+    assert "confidence_below_draft_threshold" in items["low-confidence"]["draft_block_reasons"]
     assert envelope["data"]["excluded_expired_count"] == 1
     assert envelope["data"]["external_effect_count"] == 0
 
@@ -180,4 +176,3 @@ def test_grant_matches_enforce_role_membership_and_store_scope(grant_client):
         params={"store_id": DB_STORE_B},
     )
     assert other_store.status_code == 403
-

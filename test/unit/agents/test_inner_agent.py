@@ -369,9 +369,7 @@ def test_inner_agent_captures_memory_candidate_without_executing_a_write_tool() 
 
 
 def test_inner_agent_replays_settled_model_turns_without_recalling_provider() -> None:
-    gateway = _Gateway(
-        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done")
-    )
+    gateway = _Gateway(AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done"))
     replay = InMemoryInnerModelReplayStore()
     agent = build_bounded_inner_agent(
         model_gateway=gateway,
@@ -404,9 +402,7 @@ def test_inner_agent_replays_settled_model_turns_without_recalling_provider() ->
 def test_inner_agent_replay_binding_covers_every_model_request_field(
     request_change,
 ) -> None:
-    gateway = _Gateway(
-        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done")
-    )
+    gateway = _Gateway(AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done"))
     replay = InMemoryInnerModelReplayStore()
     agent = build_bounded_inner_agent(
         model_gateway=gateway,
@@ -429,9 +425,7 @@ def test_inner_agent_replay_binding_covers_every_model_request_field(
 
 
 def test_inner_agent_replay_binding_covers_exact_token_budget() -> None:
-    gateway = _Gateway(
-        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done")
-    )
+    gateway = _Gateway(AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "done"))
     replay = InMemoryInnerModelReplayStore()
     agent = build_bounded_inner_agent(
         model_gateway=gateway,
@@ -518,9 +512,7 @@ def test_inner_agent_rejects_non_read_or_r2_tool_before_handler() -> None:
 
 
 def test_inner_agent_does_not_select_r2_candidate_for_bounded_loop() -> None:
-    gateway = _Gateway(
-        AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "must not run")
-    )
+    gateway = _Gateway(AgentDecision("NO_ACTION", None, {}, ("fact:grant-1",), "must not run"))
     agent = build_bounded_inner_agent(
         model_gateway=gateway,
         tool_registry=_Registry(ActionRiskTier.R2),

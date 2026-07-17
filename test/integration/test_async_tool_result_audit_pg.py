@@ -312,9 +312,7 @@ def test_reclaimed_lease_rejects_stale_worker_result_generation(
     assert first_claim[0]["attempts"] == 1
     assert second_claim[0]["attempts"] == 2
 
-    dispatcher.record_final_result(
-        first_claim[0], "dispatched", "provider:stale-result", None
-    )
+    dispatcher.record_final_result(first_claim[0], "dispatched", "provider:stale-result", None)
     assert _result_rows(pg_admin, tenant_id, call.tool_call_id) == []
 
     assert service._dispatch_claimed(second_claim[0], dispatcher, scope_a) == 1
@@ -352,8 +350,7 @@ def test_loaded_authority_cannot_finalize_when_result_snapshot_reload_fails(
         OutboxService(app_conn_factory).dispatch(scope_a, dispatcher)
 
     row = pg_admin.execute(
-        "SELECT status,attempts,lease_owner FROM outbox "
-        "WHERE tenant_id=%s AND idempotency_key=%s",
+        "SELECT status,attempts,lease_owner FROM outbox WHERE tenant_id=%s AND idempotency_key=%s",
         (tenant_id, f"act:{call.identity.run_id}"),
     ).fetchone()
     assert row["status"] == "leased"
@@ -363,9 +360,7 @@ def test_loaded_authority_cannot_finalize_when_result_snapshot_reload_fails(
     assert _result_rows(pg_admin, tenant_id, call.tool_call_id) == []
 
 
-@pytest.mark.parametrize(
-    "failure", ["permanent", "retry_exhausted", "mcp_retry_exhausted"]
-)
+@pytest.mark.parametrize("failure", ["permanent", "retry_exhausted", "mcp_retry_exhausted"])
 def test_async_tool_records_one_final_failure_not_transient_attempts(
     failure, seed_tenants, app_conn_factory, pg_admin, scope_a
 ):
@@ -410,9 +405,7 @@ def test_async_tool_records_one_final_failure_not_transient_attempts(
         )
         service = OutboxService(app_conn_factory)
         for attempt in range(3):
-            assert service.dispatch(
-                scope_a, dispatcher, include_failed=attempt > 0
-            ) == 0
+            assert service.dispatch(scope_a, dispatcher, include_failed=attempt > 0) == 0
             if attempt < 2:
                 assert _result_rows(pg_admin, tenant_id, call.tool_call_id) == []
         assert mcp.calls == 3

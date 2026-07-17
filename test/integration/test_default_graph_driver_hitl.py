@@ -85,7 +85,8 @@ def _driver(signals, conn_factory, *, runtime_tracer=None):
         ),
         model_gateway=StaticModelGateway(
             provider=lambda payload: (_model_output(payload), make_model_usage()),
-            provider_name="openai", model_name="claude",
+            provider_name="openai",
+            model_name="claude",
         ),
         tool_policy=StaticToolPolicyGateway(),
     )
@@ -215,8 +216,7 @@ def test_default_write_interrupt_persists_approval_trajectory(seed_tenants, app_
     outcome = driver(ClaimedRun(run_id=run_id, run_version=0, status="created"), scope)
     trajectory = PostgresTrajectoryStore(app_conn_factory)
     names = tuple(
-        event.event_name
-        for event in trajectory.list_run(tenant_id=scope.tenant_id, run_id=run_id)
+        event.event_name for event in trajectory.list_run(tenant_id=scope.tenant_id, run_id=run_id)
     )
 
     assert not outcome.done and outcome.termination_reason == "waiting_approval"
@@ -251,8 +251,7 @@ def test_outbox_dispatch_is_appended_to_owning_run_trajectory(seed_tenants, app_
     assert outbox.dispatch(scope, lambda _ref: "provider:ok") == 1
     trajectory = PostgresTrajectoryStore(app_conn_factory)
     names = tuple(
-        event.event_name
-        for event in trajectory.list_run(tenant_id=scope.tenant_id, run_id=run_id)
+        event.event_name for event in trajectory.list_run(tenant_id=scope.tenant_id, run_id=run_id)
     )
     assert names == ("agent.run", "outbox.dispatch", "trace.persist")
     assert trajectory.coverage_for_run(

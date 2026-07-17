@@ -3,6 +3,7 @@
 마감 cron이 미수신 manual check를 발견하면 관리자 대시보드(app)와 직원 모바일웹(magiclink)에
 알린다. opt-out은 NotifyPort 구현이 존중한다(여기선 send만 호출). 포트에만 의존.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -21,8 +22,10 @@ def notify_missing(
 ) -> list[DeliveryResult]:
     """직원(모바일웹 링크) + 관리자(대시보드)에게 미완료 알림. 결과 목록 반환."""
     staff_msg = {
-        "type": "manual_missing_staff", "store_id": store_id,
-        "manual_id": manual_id, "link": link,
+        "type": "manual_missing_staff",
+        "store_id": store_id,
+        "manual_id": manual_id,
+        "link": link,
     }
     admin_msg = {"type": "manual_missing_admin", "store_id": store_id, "manual_id": manual_id}
     return [

@@ -4,6 +4,7 @@ PLAN: PLAN_01 Phase 4 · PLAN_27 Task 7 · PLAN_31 T0-4
 GREEN: 도메인 순수 함수(`src/domain/services/subagent.py`)가 SubagentRuntimeManifest/
 BudgetLedger 불변식을 강제한다(프롬프트가 아니라 코드).
 """
+
 from datetime import datetime
 
 import pytest
@@ -50,7 +51,10 @@ def test_leaf_subagent_cannot_receive_write_tools():
     # 부모가 명시 승인하면 허용(cap도 R2로 상향된 manifest).
     m2 = _manifest(allowed_tools=["propose_manual"], max_tier="R2")
     authorize_subagent_tool(
-        m2, tool_name="propose_manual", tool_category="propose", tool_tier="R2",
+        m2,
+        tool_name="propose_manual",
+        tool_category="propose",
+        tool_tier="R2",
         parent_approved=True,
     )
 
@@ -63,8 +67,12 @@ def test_leaf_subagent_cannot_receive_write_tools():
 
 def test_subagent_budget_debits_parent_ledger():
     ledger = BudgetLedger(
-        run_id="run-1", max_turns=5, step_budget=10, token_budget=1000,
-        wall_clock_deadline=datetime(2026, 1, 1), per_tool_timeout_ms=3000,
+        run_id="run-1",
+        max_turns=5,
+        step_budget=10,
+        token_budget=1000,
+        wall_clock_deadline=datetime(2026, 1, 1),
+        per_tool_timeout_ms=3000,
     )
     # 원자 API(PLAN_38 domain-3): 새 ledger 반환, 원본 불변(in-place 아님).
     l2 = debit_parent_ledger(

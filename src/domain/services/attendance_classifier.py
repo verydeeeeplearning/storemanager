@@ -37,9 +37,7 @@ def classify(
     planned = session.planned
     planned_hours = _planned_hours(planned)
 
-    def _record(
-        status: AttendanceStatus, *, late: int = 0, early: int = 0
-    ) -> AttendanceRecord:
+    def _record(status: AttendanceStatus, *, late: int = 0, early: int = 0) -> AttendanceRecord:
         return AttendanceRecord(
             work_date=session.work_date,
             staff_id=session.staff_id,
@@ -67,9 +65,7 @@ def classify(
     # 4) 조기퇴근 — 사유 필수(추정 금지)
     if session.actual_out is not None and session.actual_out < planned.end_at - grace:
         if not (session.early_leave_reason or "").strip():
-            raise InsufficientInputError(
-                f"조기퇴근 사유 누락: {session.session_id}"
-            )
+            raise InsufficientInputError(f"조기퇴근 사유 누락: {session.session_id}")
         early_min = int((planned.end_at - session.actual_out).total_seconds() // 60)
         return _record(AttendanceStatus.EARLY_LEAVE, early=early_min)
 
@@ -93,9 +89,7 @@ def crosscheck(shift: Shift, session: WorkSession) -> dict[str, float]:
     }
 
 
-def build_ledger(
-    records: Sequence[AttendanceRecord], month: str
-) -> AttendanceLedger:
+def build_ledger(records: Sequence[AttendanceRecord], month: str) -> AttendanceLedger:
     """월 출퇴근 기록부 집계(노무사 친화). records는 동일 staff·동일 month 가정."""
     if not records:
         raise InsufficientInputError("기록부 집계에 최소 1건 필요")

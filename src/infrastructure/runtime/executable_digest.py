@@ -29,9 +29,7 @@ EXECUTABLE_BUNDLE_FILES: tuple[str, ...] = (
     "scripts/smoke_model_providers.py",
     "docs/release/lab01/2026-review-package.json",
 )
-EXECUTABLE_BUNDLE_OPTIONAL_FILES: tuple[str, ...] = (
-    "docs/release/lab01/2026-approval.json",
-)
+EXECUTABLE_BUNDLE_OPTIONAL_FILES: tuple[str, ...] = ("docs/release/lab01/2026-approval.json",)
 _EXCLUDED_DIRECTORY_NAMES = frozenset({"__pycache__"})
 _EXCLUDED_FILE_SUFFIXES = frozenset({".pyc", ".pyo"})
 _DOMAIN_SEPARATOR = b"store-os-executable-bundle-v1\0"
@@ -70,7 +68,14 @@ def executable_bundle_files(
         raise ExecutableDigestError("executable bundle root must be a directory")
 
     declared = _canonical_declarations((*trees, *files, *optional_files))
-    required = set(_canonical_declarations((*trees, *files,)))
+    required = set(
+        _canonical_declarations(
+            (
+                *trees,
+                *files,
+            )
+        )
+    )
     optional = set(_canonical_declarations(optional_files))
     tree_names = set(_canonical_declarations(trees))
     found: dict[str, Path] = {}
@@ -96,9 +101,7 @@ def executable_bundle_files(
 
     missing = sorted(required - tree_names - set(found))
     if missing:
-        raise ExecutableDigestError(
-            "required executable files are missing: " + ", ".join(missing)
-        )
+        raise ExecutableDigestError("required executable files are missing: " + ", ".join(missing))
     if not found or len(found) > _MAX_FILES:
         raise ExecutableDigestError("executable bundle file count is outside the safe bound")
     return tuple(sorted(found.items()))
@@ -215,9 +218,7 @@ def _walk_regular_files(tree: Path) -> Iterable[Path]:
             yield path
 
 
-def _admit_file(
-    found: dict[str, Path], found_folded: set[str], relative: str, path: Path
-) -> None:
+def _admit_file(found: dict[str, Path], found_folded: set[str], relative: str, path: Path) -> None:
     folded = relative.casefold()
     if relative in found or folded in found_folded:
         raise ExecutableDigestError("executable allowlist resolves duplicate normalized paths")

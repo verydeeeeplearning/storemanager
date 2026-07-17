@@ -38,9 +38,13 @@ def _budget():
 
 def _vf(gateway, sanitizer):
     return build_okf_vision_func(
-        gateway, make_policy(provider_allowlist=("openai",)), _budget(),
-        identity=make_identity(), allowed_provider_transfer=True,
-        provider_allowlist=("openai",), image_sanitizer=sanitizer,
+        gateway,
+        make_policy(provider_allowlist=("openai",)),
+        _budget(),
+        identity=make_identity(),
+        allowed_provider_transfer=True,
+        provider_allowlist=("openai",),
+        image_sanitizer=sanitizer,
     )
 
 
@@ -115,8 +119,12 @@ def test_composition_wires_sanitizer_by_default():
 
     gw = _SpyGateway()
     vf = build_okf_ingest_vision(
-        gateway=gw, policy=make_policy(provider_allowlist=("openai",)), budget=_budget(),
-        identity=make_identity(), data_class="public", allowed_provider_transfer=True,
+        gateway=gw,
+        policy=make_policy(provider_allowlist=("openai",)),
+        budget=_budget(),
+        identity=make_identity(),
+        data_class="public",
+        allowed_provider_transfer=True,
     )
     asyncio.run(vf("caption", image_data=_exif_jpeg_b64()))
     sent = base64.b64decode(gw.last_payload["image_data"])

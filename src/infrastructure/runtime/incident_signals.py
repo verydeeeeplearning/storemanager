@@ -99,17 +99,13 @@ class PostgresIncidentSignalWorker:
         for row in rows:
             kind = IncidentSignalKind(row["kind"])
             source_prefix = (
-                "attendance-correction"
-                if kind is IncidentSignalKind.ATTENDANCE
-                else "outbox"
+                "attendance-correction" if kind is IncidentSignalKind.ATTENDANCE else "outbox"
             )
             signal = IncidentSignal(
                 kind=kind,
                 source_ref=f"{source_prefix}:{row['source_id']}",
                 state_code=(
-                    "confirmed_absence"
-                    if kind is IncidentSignalKind.ATTENDANCE
-                    else "failed"
+                    "confirmed_absence" if kind is IncidentSignalKind.ATTENDANCE else "failed"
                 ),
                 observed_at=row["observed_at"],
                 stale_after=row["observed_at"] + self._freshness,

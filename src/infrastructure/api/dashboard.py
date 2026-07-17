@@ -52,13 +52,7 @@ class PostgresDashboardService:
             raise PermissionDenied("active tenant membership is required")
         tenant_wide = identity.role == "hq_admin"
         member_store_ids = tuple(
-            sorted(
-                {
-                    str(row["store_id"])
-                    for row in memberships
-                    if row["store_id"] is not None
-                }
-            )
+            sorted({str(row["store_id"]) for row in memberships if row["store_id"] is not None})
         )
         if not tenant_wide and not member_store_ids:
             raise PermissionDenied("active store membership is required")
@@ -207,8 +201,7 @@ class PostgresDashboardService:
                     (identity.tenant_id, stores, include_tenant),
                 )
                 automation_by_store = {
-                    (row["store_id"] or "tenant_wide"): row["count"]
-                    for row in cur.fetchall()
+                    (row["store_id"] or "tenant_wide"): row["count"] for row in cur.fetchall()
                 }
 
         combined_risk = dict(runtime_by_risk)
@@ -297,9 +290,7 @@ class PostgresDashboardService:
             "model_budget_usage_krw": None,
             "max_runs_per_day": max_runs,
             "runs_today": runs_today,
-            "remaining_runs_today": (
-                None if max_runs == 0 else max(max_runs - runs_today, 0)
-            ),
+            "remaining_runs_today": (None if max_runs == 0 else max(max_runs - runs_today, 0)),
             "allowed_model_count": int(row["allowed_model_count"]),
             "allowed_tool_count": int(row["allowed_tool_count"]),
             "updated_at": row["updated_at"],

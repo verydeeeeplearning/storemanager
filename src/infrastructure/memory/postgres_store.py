@@ -183,9 +183,7 @@ class PostgresSoftMemoryStore:
             proposal_id,
             inserted["status"],
             inserted["version"],
-            str(inserted["conflicts_with"])
-            if inserted["conflicts_with"] is not None
-            else None,
+            str(inserted["conflicts_with"]) if inserted["conflicts_with"] is not None else None,
         )
 
     def approve(
@@ -384,8 +382,7 @@ class PostgresSoftMemoryStore:
             GucTenantScope(namespace.tenant_id, namespace.user_id, actor_role).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "SELECT id,version FROM app.withdraw_soft_memory_consent("
-                    "%s,%s,%s,%s,%s)",
+                    "SELECT id,version FROM app.withdraw_soft_memory_consent(%s,%s,%s,%s,%s)",
                     (
                         namespace.tenant_id,
                         namespace.user_id,
@@ -424,8 +421,7 @@ class PostgresSoftMemoryStore:
             ).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "SELECT id,user_id,agent_name,version "
-                    "FROM app.expire_soft_memories(%s,%s)",
+                    "SELECT id,user_id,agent_name,version FROM app.expire_soft_memories(%s,%s)",
                     (tenant_id, timestamp),
                 )
                 rows = cur.fetchall()

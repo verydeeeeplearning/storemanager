@@ -3,6 +3,7 @@
 getVilageFcst 응답의 카테고리 item 목록(TMP/POP/SKY …)을 단일 WeatherData로 정규화한다.
 한 fcstTime 기준 카테고리별 첫 값을 취한다. 누락/파싱 실패는 None(graph 비중단).
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

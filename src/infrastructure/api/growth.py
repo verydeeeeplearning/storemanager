@@ -282,12 +282,8 @@ class CampaignPlanBody(BaseModel):
         token = re.escape(self.offer.message_fact_token)
         if re.search(rf"(?<!\d){token}(?!\d)", self.message_body) is None:
             raise ValueError("message_body must contain the exact frozen offer fact")
-        percent_claims = set(
-            re.findall(r"(?<!\d)\d{1,3}%(?!\d)", self.message_body)
-        )
-        amount_claims = set(
-            re.findall(r"(?<!\d)\d[\d,]*원(?!\d)", self.message_body)
-        )
+        percent_claims = set(re.findall(r"(?<!\d)\d{1,3}%(?!\d)", self.message_body))
+        amount_claims = set(re.findall(r"(?<!\d)\d[\d,]*원(?!\d)", self.message_body))
         exact = (
             percent_claims == {self.offer.message_fact_token} and not amount_claims
             if self.offer.benefit_type == "percent_discount"
@@ -347,9 +343,9 @@ class ManualCampaignResultBody(BaseModel):
     complaints: int = Field(ge=0)
     redemptions: int | None = Field(default=None, ge=0)
     observed_sales_krw: int = Field(ge=0)
-    measurement_design: Literal[
-        "manual_observation", "comparable_baseline", "holdout"
-    ] = "manual_observation"
+    measurement_design: Literal["manual_observation", "comparable_baseline", "holdout"] = (
+        "manual_observation"
+    )
     evidence_refs: tuple[str, ...] = Field(min_length=1, max_length=100)
     limitations: tuple[str, ...] = Field(min_length=1, max_length=50)
     idempotency_key: str = Field(min_length=8, max_length=200)
@@ -376,8 +372,7 @@ class ManualCampaignResultBody(BaseModel):
         ):
             raise ValueError("evidence_refs must contain bounded opaque refs")
         if any(
-            len(value) > 500
-            or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", value)
+            len(value) > 500 or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", value)
             for value in self.limitations
         ):
             raise ValueError("limitations contain invalid control text")
@@ -399,9 +394,7 @@ class ManualCampaignResultDTO(BaseModel):
     complaints: int
     redemptions: int | None
     observed_sales_krw: int
-    measurement_design: Literal[
-        "manual_observation", "comparable_baseline", "holdout"
-    ]
+    measurement_design: Literal["manual_observation", "comparable_baseline", "holdout"]
     evidence_refs: tuple[str, ...]
     limitations: tuple[str, ...]
     source_mode: Literal["MANUAL_ATTESTATION"] = "MANUAL_ATTESTATION"
@@ -428,9 +421,7 @@ class CampaignObservationDTO(BaseModel):
     complaints: int
     redemptions: int | None
     observed_sales_krw: int
-    measurement_design: Literal[
-        "manual_observation", "comparable_baseline", "holdout"
-    ]
+    measurement_design: Literal["manual_observation", "comparable_baseline", "holdout"]
     evidence_refs: tuple[str, ...]
     limitations: tuple[str, ...]
     source_mode: Literal["MANUAL_ATTESTATION"] = "MANUAL_ATTESTATION"
@@ -1215,16 +1206,10 @@ class PostgresGrowthService:
 
         evidence: list[SourceEvidenceDTO] = list(finance.source_evidence)
         forecast = forecasts[0] if forecasts else None
-        forecast_payload = (
-            dict(forecast.get("payload") or {}) if forecast is not None else {}
-        )
+        forecast_payload = dict(forecast.get("payload") or {}) if forecast is not None else {}
         forecast_active = bool(forecast_payload.get("active")) if forecast else False
         forecast_quality = None
-        if (
-            forecast is not None
-            and forecast_active
-            and forecast.get("quality_score") is not None
-        ):
+        if forecast is not None and forecast_active and forecast.get("quality_score") is not None:
             forecast_quality = float(forecast["quality_score"])
         expected_demand_units = (
             int(forecast_payload["expected_units"])
@@ -1327,9 +1312,7 @@ class PostgresGrowthService:
             6,
         )
         complaint_count = int(complaint_row.get("case_count") or 0)
-        recent_complaint_rate = round(
-            min(complaint_count / max(total_profiles, 1), 1.0), 6
-        )
+        recent_complaint_rate = round(min(complaint_count / max(total_profiles, 1), 1.0), 6)
 
         if customer_rows:
             customer_watermark = "customer-audience:" + canonical_payload_hash(
@@ -1387,9 +1370,7 @@ class PostgresGrowthService:
             )
         )
         source_watermarks = {
-            item.source_ref: item.watermark
-            for item in evidence
-            if item.watermark is not None
+            item.source_ref: item.watermark for item in evidence if item.watermark is not None
         }
         source_watermarks["campaign_policy"] = _F10_POLICY_VERSION
         source_freshness = {
@@ -1518,9 +1499,7 @@ class PostgresGrowthService:
                     contributing_capability_refs=(
                         f"int01:projection:{projection_hash}",
                         "int02:"
-                        + source_watermarks.get(
-                            f"demand_forecast:{store_id}", "forecast-missing"
-                        ),
+                        + source_watermarks.get(f"demand_forecast:{store_id}", "forecast-missing"),
                         f"mon02:margin:{business_date.isoformat()}:{finance.data.calculation_status}",
                         "exe02:"
                         + source_watermarks.get(
@@ -1561,9 +1540,7 @@ class PostgresGrowthService:
             data_source_mode=_f10_combined_mode(tuple(evidence)),
             source_evidence=tuple(evidence),
             effect_capability=EffectCapability.PROPOSAL_ONLY,
-            available_actions=("create_plan",)
-            if decision.outcome == "recommend_campaign"
-            else (),
+            available_actions=("create_plan",) if decision.outcome == "recommend_campaign" else (),
             projection_as_of=now,
         )
 
@@ -1580,8 +1557,7 @@ class PostgresGrowthService:
         if segment_id is None:
             raise InvalidValue("campaign has no customer segment")
         cur.execute(
-            "SELECT * FROM customer_segments WHERE tenant_id=%s AND id=%s "
-            "AND store_id=%s",
+            "SELECT * FROM customer_segments WHERE tenant_id=%s AND id=%s AND store_id=%s",
             (identity.tenant_id, segment_id, campaign["store_id"]),
         )
         segment_row = cur.fetchone()
@@ -1728,14 +1704,11 @@ class PostgresGrowthService:
                         row = dict(existing)
                         self._store_access(cur, identity, str(row["store_id"]))
                         if row["request_hash"] != request_hash:
-                            raise GrowthConflict(
-                                "campaign plan idempotency key payload mismatch"
-                            )
+                            raise GrowthConflict("campaign plan idempotency key payload mismatch")
                         return _campaign_plan_item(row)
 
                     cur.execute(
-                        "SELECT * FROM campaign_opportunities WHERE tenant_id=%s "
-                        "AND id=%s",
+                        "SELECT * FROM campaign_opportunities WHERE tenant_id=%s AND id=%s",
                         (identity.tenant_id, opportunity_id),
                     )
                     opportunity_row = cur.fetchone()
@@ -1781,14 +1754,10 @@ class PostgresGrowthService:
                     ):
                         raise InvalidValue("offer violates the frozen direct-cost margin floor")
                     inventory_total = facts.get("inventory_total_units")
-                    if inventory_total is None or body.offer.inventory_cap > int(
-                        inventory_total
-                    ):
+                    if inventory_total is None or body.offer.inventory_cap > int(inventory_total):
                         raise InvalidValue("offer inventory cap exceeds fresh inventory facts")
 
-                    audience = self._campaign_audience_snapshot(
-                        cur, identity, campaign, now=now
-                    )
+                    audience = self._campaign_audience_snapshot(cur, identity, campaign, now=now)
                     preview_payload = {
                         "opportunity_id": opportunity_id,
                         "campaign_id": str(body.campaign_id),
@@ -1879,9 +1848,7 @@ class PostgresGrowthService:
                         row = dict(existing)
                         self._store_access(cur, identity, str(row["store_id"]))
                         if row["result_hash"] != result_hash:
-                            raise GrowthConflict(
-                                "manual result idempotency key payload mismatch"
-                            )
+                            raise GrowthConflict("manual result idempotency key payload mismatch")
                         return _manual_campaign_result_item(row)
 
                     cur.execute(
@@ -1908,9 +1875,7 @@ class PostgresGrowthService:
                     if plan_row is None:
                         raise GrowthNotFound("campaign plan version does not exist")
                     if body.performed_at < plan_row["scheduled_at"]:
-                        raise InvalidValue(
-                            "manual campaign result cannot precede the planned time"
-                        )
+                        raise InvalidValue("manual campaign result cannot precede the planned time")
 
                     attestation_id = str(uuid4())
                     cur.execute(
@@ -1998,9 +1963,7 @@ class PostgresGrowthService:
                     "AND campaign_id=%s ORDER BY observation_end,created_at,id",
                     (identity.tenant_id, campaign_id),
                 )
-                items = tuple(
-                    _campaign_observation_item(dict(row)) for row in cur.fetchall()
-                )
+                items = tuple(_campaign_observation_item(dict(row)) for row in cur.fetchall())
         return CampaignObservationListDTO(campaign_id=campaign_id, items=items)
 
     def create_location_brief(
@@ -2580,9 +2543,7 @@ def create_growth_router(
         "/campaigns/{campaign_id}/observations",
         response_model=CampaignObservationListDTO,
     )
-    def campaign_observations(
-        campaign_id: UUID, request: Request
-    ) -> CampaignObservationListDTO:
+    def campaign_observations(campaign_id: UUID, request: Request) -> CampaignObservationListDTO:
         try:
             return _configured().campaign_observations(
                 _identity(request), campaign_id=str(campaign_id)

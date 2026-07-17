@@ -3,6 +3,7 @@
 PLAN_01 Phase 1 · SPEC §2.2·§5.5. write-path 상태머신을 도메인에서 강제한다.
 승인/거부는 admin role만(SPEC §5.4), 제안자≠승인자(SPEC §5.5.1).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, replace

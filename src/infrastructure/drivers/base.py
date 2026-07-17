@@ -6,6 +6,7 @@ egress allowlist + credential_ref 불변식(domain/services/driver_policy)을 �
 `DriverObservation`(attempts·degraded·raw/normalized ref·trace/span)을 기록한다.
 transport만 httpx에 의존(HttpxTransport) — 나머지는 프레임워크 독립.
 """
+
 from __future__ import annotations
 
 import time
@@ -103,26 +104,55 @@ class BaseDriver:
                 continue
             if resp.status_code < 200 or resp.status_code >= 300:
                 obs = self._observe(
-                    "error", attempts, False, False, None, None, tuple(backoffs),
-                    trace_id, span_id, per_tool_timeout_ms,
+                    "error",
+                    attempts,
+                    False,
+                    False,
+                    None,
+                    None,
+                    tuple(backoffs),
+                    trace_id,
+                    span_id,
+                    per_tool_timeout_ms,
                 )
                 raise DriverError(
                     f"{request.target_host} HTTP {resp.status_code} 결정적 실패 [{obs.span_id}]"
                 )
             return self._success(
-                resp, cache_key, idempotency_key, normalizer, attempts,
-                tuple(backoffs), trace_id, span_id, per_tool_timeout_ms, no_cache,
+                resp,
+                cache_key,
+                idempotency_key,
+                normalizer,
+                attempts,
+                tuple(backoffs),
+                trace_id,
+                span_id,
+                per_tool_timeout_ms,
+                no_cache,
             )
 
         # 재시도 소진 → stale 캐시로 degrade(graph 비중단), 없으면 DriverError.
         if cache_key in self.cache:
             return self._stale(
-                cache_key, normalizer, attempts, tuple(backoffs),
-                trace_id, span_id, per_tool_timeout_ms,
+                cache_key,
+                normalizer,
+                attempts,
+                tuple(backoffs),
+                trace_id,
+                span_id,
+                per_tool_timeout_ms,
             )
         obs = self._observe(
-            "error", attempts, False, False, None, None, tuple(backoffs),
-            trace_id, span_id, per_tool_timeout_ms,
+            "error",
+            attempts,
+            False,
+            False,
+            None,
+            None,
+            tuple(backoffs),
+            trace_id,
+            span_id,
+            per_tool_timeout_ms,
         )
         raise DriverError(
             f"{request.target_host} {attempts}회 시도 실패 (캐시 없음) [{obs.span_id}]"
@@ -136,46 +166,101 @@ class BaseDriver:
             self.sleeper(delay / 1000)
 
     def _success(
-        self, resp: DriverResponse, cache_key: str, idempotency_key: str,
-        normalizer: Normalizer | None, attempts: int, backoffs: tuple[int, ...],
-        trace_id: str, span_id: str, per_tool_timeout_ms: int, no_cache: bool = False,
+        self,
+        resp: DriverResponse,
+        cache_key: str,
+        idempotency_key: str,
+        normalizer: Normalizer | None,
+        attempts: int,
+        backoffs: tuple[int, ...],
+        trace_id: str,
+        span_id: str,
+        per_tool_timeout_ms: int,
+        no_cache: bool = False,
     ) -> DriverResult:
         if not no_cache:  # PII 응답(국세청 진위 등)은 캐시에 남기지 않는다.
             self.cache[cache_key] = resp.body
         raw_ref = f"raw:{cache_key}:{idempotency_key}"
         normalized = normalizer(resp.body) if normalizer else resp.body
         obs = self._observe(
-            "ok", attempts, False, False, raw_ref, f"norm:{cache_key}", backoffs,
-            trace_id, span_id, per_tool_timeout_ms,
+            "ok",
+            attempts,
+            False,
+            False,
+            raw_ref,
+            f"norm:{cache_key}",
+            backoffs,
+            trace_id,
+            span_id,
+            per_tool_timeout_ms,
         )
         return DriverResult(
-            success=True, normalized=normalized, raw_ref=raw_ref,
-            from_cache=False, degraded=False, attempts=attempts, observation=obs,
+            success=True,
+            normalized=normalized,
+            raw_ref=raw_ref,
+            from_cache=False,
+            degraded=False,
+            attempts=attempts,
+            observation=obs,
         )
 
     def _stale(
-        self, cache_key: str, normalizer: Normalizer | None, attempts: int,
-        backoffs: tuple[int, ...], trace_id: str, span_id: str, per_tool_timeout_ms: int,
+        self,
+        cache_key: str,
+        normalizer: Normalizer | None,
+        attempts: int,
+        backoffs: tuple[int, ...],
+        trace_id: str,
+        span_id: str,
+        per_tool_timeout_ms: int,
     ) -> DriverResult:
         normalized = normalizer(self.cache[cache_key]) if normalizer else self.cache[cache_key]
         obs = self._observe(
-            "degraded", attempts, True, True, None, f"norm:{cache_key}", backoffs,
-            trace_id, span_id, per_tool_timeout_ms,
+            "degraded",
+            attempts,
+            True,
+            True,
+            None,
+            f"norm:{cache_key}",
+            backoffs,
+            trace_id,
+            span_id,
+            per_tool_timeout_ms,
         )
         return DriverResult(
-            success=False, normalized=normalized, raw_ref=None,
-            from_cache=True, degraded=True, attempts=attempts, observation=obs,
+            success=False,
+            normalized=normalized,
+            raw_ref=None,
+            from_cache=True,
+            degraded=True,
+            attempts=attempts,
+            observation=obs,
         )
 
     def _observe(
-        self, status: Any, attempts: int, from_cache: bool, degraded: bool,
-        raw_ref: str | None, normalized_ref: str | None, backoffs: tuple[int, ...],
-        trace_id: str, span_id: str, per_tool_timeout_ms: int,
+        self,
+        status: Any,
+        attempts: int,
+        from_cache: bool,
+        degraded: bool,
+        raw_ref: str | None,
+        normalized_ref: str | None,
+        backoffs: tuple[int, ...],
+        trace_id: str,
+        span_id: str,
+        per_tool_timeout_ms: int,
     ) -> DriverObservation:
         obs = DriverObservation(
-            status=status, attempts=attempts, from_cache=from_cache, degraded=degraded,
-            raw_ref=raw_ref, normalized_ref=normalized_ref, latency_ms=0,
-            per_tool_timeout_ms=per_tool_timeout_ms, trace_id=trace_id, span_id=span_id,
+            status=status,
+            attempts=attempts,
+            from_cache=from_cache,
+            degraded=degraded,
+            raw_ref=raw_ref,
+            normalized_ref=normalized_ref,
+            latency_ms=0,
+            per_tool_timeout_ms=per_tool_timeout_ms,
+            trace_id=trace_id,
+            span_id=span_id,
             backoffs_ms=backoffs,
         )
         self.observations.append(obs)

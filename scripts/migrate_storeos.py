@@ -180,9 +180,7 @@ def run_migrations(env: Mapping[str, str] = os.environ) -> tuple[list[str], list
     if production:
         provision_reviewed_lab01_rules(
             dsn,
-            load_reviewed_lab01_bundle(
-                trusted_reviewer_keys=lab01_trusted_reviewer_keys(env)
-            ),
+            load_reviewed_lab01_bundle(trusted_reviewer_keys=lab01_trusted_reviewer_keys(env)),
         )
     return result
 

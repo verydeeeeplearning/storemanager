@@ -5,6 +5,7 @@ leaf subagent는 기본 max R1을 넘을 수 없고(명시 parent 승인 시에�
 BudgetLedger를 debit하며 부모 한도를 넘을 수 없다. VFS scratch는 직접 쓰되, OKF/State 영속은
 propose→approval로만(또는 memory_write_policy='never'면 거부). 모두 프롬프트가 아니라 코드 강제.
 """
+
 from __future__ import annotations
 
 from dataclasses import replace
@@ -50,9 +51,7 @@ def authorize_subagent_tool(
         raise SubagentPolicyError(f"tool {tool_name!r}는 subagent allowlist 밖 (우회 차단)")
     cap = manifest.max_action_risk_tier
     if _rank(cap) > _rank(_LEAF_MAX_TIER) and not parent_approved:
-        raise SubagentPolicyError(
-            f"leaf subagent cap {cap}는 R1 초과 — 명시 parent 승인 필요"
-        )
+        raise SubagentPolicyError(f"leaf subagent cap {cap}는 R1 초과 — 명시 parent 승인 필요")
     if _rank(tool_tier) > _rank(cap):
         raise SubagentPolicyError(f"tool tier {tool_tier} > subagent cap {cap}")
     if tool_category in _WRITE_CATEGORIES and not parent_approved:
@@ -77,9 +76,7 @@ def debit_parent_ledger(ledger: BudgetLedger, usage: BudgetUsage) -> BudgetLedge
             f"child 사용량이 부모 잔여 budget 초과 (turns={new_turns}, "
             f"steps={new_steps}, tokens={new_tokens})"
         )
-    return replace(
-        ledger, max_turns=new_turns, step_budget=new_steps, token_budget=new_tokens
-    )
+    return replace(ledger, max_turns=new_turns, step_budget=new_steps, token_budget=new_tokens)
 
 
 def plan_memory_egress(

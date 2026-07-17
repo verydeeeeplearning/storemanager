@@ -133,9 +133,10 @@ def test_active_append_assigns_sequence_and_deduplicates_logical_span(
     assert stored.event_seq == replayed.event_seq == 1
     assert stored.started_at == replayed.started_at
     assert second_event.event_seq == 2
-    assert trajectory.baseline_ref_for_run(
-        tenant_id=DB_TENANT_A, run_id=run_id
-    ) == "trace-baseline:active-test"
+    assert (
+        trajectory.baseline_ref_for_run(tenant_id=DB_TENANT_A, run_id=run_id)
+        == "trace-baseline:active-test"
+    )
 
 
 @pytest.mark.integration
@@ -237,9 +238,7 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
             "sync_failure": ("agent.run", "guardrail.block", "trace.persist"),
         },
     )
-    for seq, event_name in enumerate(
-        ("guardrail.block", "agent.run", "trace.persist"), 1
-    ):
+    for seq, event_name in enumerate(("guardrail.block", "agent.run", "trace.persist"), 1):
         trajectory.append(
             _envelope(reversed_identity, policy, seq, event_name),
             reversed_identity,
@@ -299,16 +298,12 @@ def test_runtime_trajectory_canary_and_server_eval_are_durable_and_tenant_scoped
         ),
     )
     pg_admin.execute(
-        "UPDATE graph_runs SET status='completed' WHERE tenant_id=%s "
-        "AND run_id = ANY(%s)",
+        "UPDATE graph_runs SET status='completed' WHERE tenant_id=%s AND run_id = ANY(%s)",
         (DB_TENANT_A, [run_id, reversed_run_id]),
     )
-    approval_id = make_approval(
-        DB_TENANT_A, idem=f"eval-approval:{run_id}", run_id=run_id
-    )
+    approval_id = make_approval(DB_TENANT_A, idem=f"eval-approval:{run_id}", run_id=run_id)
     pg_admin.execute(
-        "UPDATE approval_requests SET status='approved',decided_at=now(),decided_by=%s "
-        "WHERE id=%s",
+        "UPDATE approval_requests SET status='approved',decided_at=now(),decided_by=%s WHERE id=%s",
         (str(uuid4()), approval_id),
     )
     pg_admin.execute(

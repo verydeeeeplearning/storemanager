@@ -4,6 +4,7 @@ GREEN: 매칭 규칙은 결정적(룰) — 업종·지역·매출 적격을 코�
 마감임박도(D-n)는 today 기준 결정적 계산(도메인 순수, now() 주입 없음 → today를 인자로).
 T3: 매칭은 '추천 후보'까지만 — 도메인 어디에도 '자격 확정/제출' 개념이 없다.
 """
+
 from datetime import date
 
 from src.domain.entities.grant import Grant, TenantProfile
@@ -18,10 +19,14 @@ from src.domain.services.grant_match import (
 
 def _grant(**kw) -> Grant:
     base = dict(
-        external_id="g1", title="소상공인 지원금",
-        eligible_biz_types=("음식점",), eligible_regions=("서울",),
-        max_revenue_krw=100_000_000, apply_end="20260701",
-        source_url="https://www.bizinfo.go.kr/x", confidence=0.9,
+        external_id="g1",
+        title="소상공인 지원금",
+        eligible_biz_types=("음식점",),
+        eligible_regions=("서울",),
+        max_revenue_krw=100_000_000,
+        apply_end="20260701",
+        source_url="https://www.bizinfo.go.kr/x",
+        confidence=0.9,
     )
     base.update(kw)
     return Grant(**base)  # type: ignore[arg-type]
@@ -29,7 +34,10 @@ def _grant(**kw) -> Grant:
 
 def _profile(**kw) -> TenantProfile:
     base = dict(
-        tenant_id="t1", biz_type="음식점", region="서울", annual_revenue_krw=50_000_000,
+        tenant_id="t1",
+        biz_type="음식점",
+        region="서울",
+        annual_revenue_krw=50_000_000,
     )
     base.update(kw)
     return TenantProfile(**base)  # type: ignore[arg-type]
@@ -55,8 +63,10 @@ def test_ineligible_over_revenue():
 def test_empty_eligibility_means_open():
     # 빈 업종/지역 = 전업종·전국, max_revenue None = 매출 무관 → 누구나 적격.
     g = _grant(eligible_biz_types=(), eligible_regions=(), max_revenue_krw=None)
-    assert is_eligible(_profile(biz_type="제조업", region="부산",
-                                annual_revenue_krw=9_999_999_999), g) is True
+    assert (
+        is_eligible(_profile(biz_type="제조업", region="부산", annual_revenue_krw=9_999_999_999), g)
+        is True
+    )
 
 
 def test_days_to_deadline():
@@ -71,10 +81,10 @@ def test_days_to_deadline():
 def test_match_grants_filters_ineligible_and_labels_urgency():
     profile = _profile()
     grants = (
-        _grant(external_id="ok-urgent", apply_end="20260627"),       # D-3 적격·임박
-        _grant(external_id="ok-far", apply_end="20261201"),          # 적격·여유
+        _grant(external_id="ok-urgent", apply_end="20260627"),  # D-3 적격·임박
+        _grant(external_id="ok-far", apply_end="20261201"),  # 적격·여유
         _grant(external_id="no-biz", eligible_biz_types=("제조업",)),  # 비적격(업종)
-        _grant(external_id="expired", apply_end="20260101"),          # 마감 경과 → 제외
+        _grant(external_id="expired", apply_end="20260101"),  # 마감 경과 → 제외
     )
     matches = match_grants(profile, grants, today=date(2026, 6, 24))
     ids = [m.grant.external_id for m in matches]

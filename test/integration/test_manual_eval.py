@@ -4,6 +4,7 @@ GREEN: evaluate_manual_check가 Vision(confidence/photo유효) + 도메인 judge
 ManualCheckEvalResult를 만든다. 흐림→INVALID, 필수 미완료→FAIL. autonomy<L3→escalated.
 rendered_result/workpaper persist. Vision은 StaticModelGateway(fake provider)로 검증.
 """
+
 import json
 
 import pytest
@@ -43,7 +44,10 @@ def _vision() -> VisionDriver:
 
 def _manual() -> Manual:
     return Manual(
-        id="m1", tenant_id="t1", space="주방", slot="마감",
+        id="m1",
+        tenant_id="t1",
+        space="주방",
+        slot="마감",
         items=(
             ChecklistItem("i1", "가스 잠금", required=True),
             ChecklistItem("i2", "바닥 청소", required=True),
@@ -54,13 +58,26 @@ def _manual() -> Manual:
 _DONE = (ItemResult("i1", True), ItemResult("i2", True))
 
 
-def _eval(*, item_results, photo_ref, autonomy=AutonomyLevel.L3, run_id="r-eval",
-          store=None, workpaper_sink=None):
+def _eval(
+    *,
+    item_results,
+    photo_ref,
+    autonomy=AutonomyLevel.L3,
+    run_id="r-eval",
+    store=None,
+    workpaper_sink=None,
+):
     store = store or InMemoryRenderedResultStore()
     return evaluate_manual_check(
-        check_id="c1", manual=_manual(), item_results=item_results, photo_ref=photo_ref,
-        identity=make_identity(tenant_id="t1", run_id=run_id), vision=_vision(),
-        autonomy_level=autonomy, rendered_store=store, scope=FakeTenantScope("t1"),
+        check_id="c1",
+        manual=_manual(),
+        item_results=item_results,
+        photo_ref=photo_ref,
+        identity=make_identity(tenant_id="t1", run_id=run_id),
+        vision=_vision(),
+        autonomy_level=autonomy,
+        rendered_store=store,
+        scope=FakeTenantScope("t1"),
         workpaper_sink=workpaper_sink,
     ), store
 

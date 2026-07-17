@@ -86,9 +86,7 @@ def make_openai_embedder(
                 max_retries=int(os.environ.get("OPENAI_MAX_RETRIES", "2")),
             )
         response = _client.embeddings.create(model=model, input=text)
-        return list(response.data[0].embedding), _embedding_usage(
-            response, model, text=text
-        )
+        return list(response.data[0].embedding), _embedding_usage(response, model, text=text)
 
     return embed
 

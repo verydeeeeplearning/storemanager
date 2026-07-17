@@ -69,9 +69,7 @@ class SupabaseJWTVerifier:
             raise jwt.InvalidTokenError("missing or oversized access token")
         algorithm = str(jwt.get_unverified_header(token).get("alg", ""))
         claims = (
-            self._validate_legacy(token)
-            if algorithm == "HS256"
-            else self._decode_asymmetric(token)
+            self._validate_legacy(token) if algorithm == "HS256" else self._decode_asymmetric(token)
         )
         app_metadata = claims.get("app_metadata")
         if not isinstance(app_metadata, Mapping):

@@ -507,13 +507,9 @@ def test_terminal_or_takeover_transition_clears_stale_next_action():
         expires_at=None,
         inaction_behavior="case remains open",
     )
-    assessing = _transition(
-        _open(next_user_action=action).case, CaseLifecycle.ASSESSING
-    ).case
+    assessing = _transition(_open(next_user_action=action).case, CaseLifecycle.ASSESSING).case
 
-    takeover = _transition(
-        assessing, CaseLifecycle.NEEDS_TAKEOVER, minute=2
-    ).case
+    takeover = _transition(assessing, CaseLifecycle.NEEDS_TAKEOVER, minute=2).case
 
     assert takeover.next_user_action is None
 

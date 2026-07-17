@@ -5,6 +5,7 @@ agent loop의 종료는 프롬프트가 아니라 이 규칙으로 강제한다(
 turn/step/token/cost 소진은 BUDGET_EXHAUSTED로 구분한다. per-tool timeout은 degradable이면
 DEGRADE(루프 지속), 아니면 fail-closed(TIMED_OUT)로 분류한다(부분/미상 결과로 진행 금지).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -4,6 +4,7 @@ PLAN: PLAN_02 Phase 3 · PLAN_04 MON-03
 GREEN: BizinfoDriver가 BaseDriver+HttpxTransport로 crtfcKey(credential_ref) 호출·JSON·
 페이지네이션·일 한도를 처리한다. httpx.MockTransport로 네트워크/라이브 키 없이 검증.
 """
+
 import httpx
 import pytest
 from src.domain.errors import DriverError
@@ -20,8 +21,11 @@ _POLICY = make_policy(provider_allowlist=("www.bizinfo.go.kr",))
 
 def _item(pid: str, name: str) -> dict:
     return {
-        "pblancId": pid, "pblancNm": name, "polyBizSecd": "금융",
-        "jrsdInsttNm": "중기부", "reqstBeginEndDe": "20260101 ~ 20260131",
+        "pblancId": pid,
+        "pblancNm": name,
+        "polyBizSecd": "금융",
+        "jrsdInsttNm": "중기부",
+        "reqstBeginEndDe": "20260101 ~ 20260131",
         "pblancUrl": f"/detail/{pid}",
     }
 

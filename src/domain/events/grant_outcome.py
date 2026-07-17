@@ -4,6 +4,7 @@
 (matched 중 awarded 비율) 산출의 입력이다. Literal/타입 위반은 런타임 검증으로 거부한다
 (dataclass만으로 Literal 강제 불가 → __post_init__).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

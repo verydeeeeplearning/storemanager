@@ -16,9 +16,7 @@ def test_tick_reports_trusted_incident_signal_projection_and_failure(
     import src.infrastructure.runtime.tick as tick_module
 
     monkeypatch.setenv("APP_ENV", "dev")
-    monkeypatch.setattr(
-        composition, "_list_tenant_ids", lambda _factory: [TENANT_A, TENANT_B]
-    )
+    monkeypatch.setattr(composition, "_list_tenant_ids", lambda _factory: [TENANT_A, TENANT_B])
     monkeypatch.setattr(
         tick_module,
         "run_tick",

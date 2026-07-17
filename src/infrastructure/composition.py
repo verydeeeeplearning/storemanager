@@ -197,22 +197,17 @@ def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryP
     from src.infrastructure.mcp import CompositeToolRegistry
 
     remote_names = {
-        tool.exposed_name
-        for server in mcp_runtime.manifest.servers
-        for tool in server.tools
+        tool.exposed_name for server in mcp_runtime.manifest.servers for tool in server.tools
     }
     collisions = sorted(
         name for name in remote_names if local_registry.resolve(name, "") is not None
     )
     if collisions:
         raise RuntimeError(
-            "MCP exposed tool names collide with the local registry: "
-            + ",".join(collisions)
+            "MCP exposed tool names collide with the local registry: " + ",".join(collisions)
         )
 
-    return CompositeToolRegistry(
-        (local_registry, cast(Any, mcp_runtime.gateway.registry))
-    )
+    return CompositeToolRegistry((local_registry, cast(Any, mcp_runtime.gateway.registry)))
 
 
 def _build_agent_run_components(
@@ -240,9 +235,7 @@ def _build_agent_run_components(
         raise RuntimeError("production agent run service requires the composed MCP runtime")
     registry = build_runtime_tool_registry(mcp_runtime)
     embedding_route = _embedding_route(required=_is_prod())
-    providers = ("nvidia",) + (
-        (embedding_route[0],) if embedding_route is not None else ()
-    )
+    providers = ("nvidia",) + ((embedding_route[0],) if embedding_route is not None else ())
     policy_provider = PostgresPolicyProvider(
         factory,
         registry=registry,
@@ -305,9 +298,7 @@ def build_automation_event_worker(
                 "PROACTIVE_EVENT_MAX_AGE_SECONDS", 300, minimum=1, maximum=86_400
             )
         ),
-        allow_tenant_wide=os.environ.get(
-            "PROACTIVE_ALLOW_TENANT_WIDE", "false"
-        ).lower()
+        allow_tenant_wide=os.environ.get("PROACTIVE_ALLOW_TENANT_WIDE", "false").lower()
         in {"1", "true", "on"},
     )
 
@@ -381,9 +372,7 @@ def build_eval_promotion_service(
 
     factory = _conn_factory(dsn)
     artifacts = artifact_resolver or build_runtime_artifact_resolver()
-    golden_max_cases = _bounded_int_env(
-        "GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100
-    )
+    golden_max_cases = _bounded_int_env("GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100)
     curator = None
     if artifacts is not None:
         trajectory = PostgresTrajectoryStore(factory)
@@ -396,9 +385,7 @@ def build_eval_promotion_service(
             receipt_key=_tool_receipt_key(),
         )
         embedding_route = _embedding_route(required=_is_prod())
-        providers = ("nvidia",) + (
-            (embedding_route[0],) if embedding_route is not None else ()
-        )
+        providers = ("nvidia",) + ((embedding_route[0],) if embedding_route is not None else ())
         policy_provider = PostgresPolicyProvider(
             factory,
             registry=registry,
@@ -554,9 +541,7 @@ def build_incident_service() -> PostgresIncidentService | None:
     return PostgresIncidentService(lambda: psycopg.connect(dsn))
 
 
-def build_schedule_service(
-    *, runtime_gateway: Any | None = None
-) -> PostgresScheduleService | None:
+def build_schedule_service(*, runtime_gateway: Any | None = None) -> PostgresScheduleService | None:
     """PLAN_40 F03 product surface plus server-only shared-runtime linkage."""
     dsn = state_db_dsn()
     if not dsn:
@@ -1009,36 +994,21 @@ class _OuterRunTiming:
 def _outer_run_timing_from_env() -> _OuterRunTiming:
     """Validate one consistent provider → inner loop → lease → request window."""
 
-    nvidia_timeout = _bounded_int_env(
-        "NVIDIA_TIMEOUT_S", 60, minimum=10, maximum=300
-    )
-    nvidia_retries = _bounded_int_env(
-        "NVIDIA_MAX_RETRIES", 1, minimum=0, maximum=3
-    )
-    inner_turns = _bounded_int_env(
-        "INNER_AGENT_MAX_TURNS", 4, minimum=1, maximum=10
-    )
-    lease_seconds = _bounded_int_env(
-        "OUTER_RUN_LEASE_SECONDS", 600, minimum=30, maximum=3600
-    )
+    nvidia_timeout = _bounded_int_env("NVIDIA_TIMEOUT_S", 60, minimum=10, maximum=300)
+    nvidia_retries = _bounded_int_env("NVIDIA_MAX_RETRIES", 1, minimum=0, maximum=3)
+    inner_turns = _bounded_int_env("INNER_AGENT_MAX_TURNS", 4, minimum=1, maximum=10)
+    lease_seconds = _bounded_int_env("OUTER_RUN_LEASE_SECONDS", 600, minimum=30, maximum=3600)
     heartbeat_seconds = _bounded_int_env(
         "OUTER_RUN_LEASE_HEARTBEAT_SECONDS", 60, minimum=5, maximum=600
     )
-    tick_timeout = _bounded_int_env(
-        "TICK_REQUEST_TIMEOUT_SECONDS", 900, minimum=120, maximum=3600
-    )
-    live_limit = _bounded_int_env(
-        "TICK_LIVE_RUNS_PER_REQUEST", 1, minimum=1, maximum=10
-    )
-    provider_window = float(nvidia_timeout * (nvidia_retries + 1)) + 0.2 * (
-        (2**nvidia_retries) - 1
-    )
+    tick_timeout = _bounded_int_env("TICK_REQUEST_TIMEOUT_SECONDS", 900, minimum=120, maximum=3600)
+    live_limit = _bounded_int_env("TICK_LIVE_RUNS_PER_REQUEST", 1, minimum=1, maximum=10)
+    provider_window = float(nvidia_timeout * (nvidia_retries + 1)) + 0.2 * ((2**nvidia_retries) - 1)
     run_window = provider_window * inner_turns
     safety_margin = 30
     if heartbeat_seconds * 2 > lease_seconds:
         raise RuntimeError(
-            "OUTER_RUN_LEASE_HEARTBEAT_SECONDS must be at most half "
-            "OUTER_RUN_LEASE_SECONDS"
+            "OUTER_RUN_LEASE_HEARTBEAT_SECONDS must be at most half OUTER_RUN_LEASE_SECONDS"
         )
     if lease_seconds < run_window + safety_margin:
         raise RuntimeError(
@@ -1047,8 +1017,7 @@ def _outer_run_timing_from_env() -> _OuterRunTiming:
         )
     if tick_timeout < run_window * live_limit + safety_margin:
         raise RuntimeError(
-            "TICK_REQUEST_TIMEOUT_SECONDS must cover all live run windows plus "
-            "safety margin"
+            "TICK_REQUEST_TIMEOUT_SECONDS must cover all live run windows plus safety margin"
         )
     return _OuterRunTiming(
         nvidia_timeout_seconds=nvidia_timeout,
@@ -1063,9 +1032,7 @@ def _outer_run_timing_from_env() -> _OuterRunTiming:
     )
 
 
-def _bounded_float_env(
-    name: str, default: float, *, minimum: float, maximum: float
-) -> float:
+def _bounded_float_env(name: str, default: float, *, minimum: float, maximum: float) -> float:
     raw = os.environ.get(name, str(default))
     try:
         value = float(raw)
@@ -1151,22 +1118,11 @@ def build_mon03_dossier_runtime(
         storage=cast(Any, artifact_storage),
         tools=(),
         specialists=default_mon03_specialists(),
-        max_model_calls=_bounded_int_env(
-            "DEEP_AGENT_MAX_MODEL_CALLS", 12, minimum=1, maximum=64
-        ),
-        max_tool_calls=_bounded_int_env(
-            "DEEP_AGENT_MAX_TOOL_CALLS", 24, minimum=1, maximum=128
-        ),
+        max_model_calls=_bounded_int_env("DEEP_AGENT_MAX_MODEL_CALLS", 12, minimum=1, maximum=64),
+        max_tool_calls=_bounded_int_env("DEEP_AGENT_MAX_TOOL_CALLS", 24, minimum=1, maximum=128),
         model_call_window_seconds=(
-            _bounded_int_env(
-                "DEEP_AGENT_MODEL_TIMEOUT_SECONDS", 60, minimum=10, maximum=120
-            )
-            * (
-                _bounded_int_env(
-                    "DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1
-                )
-                + 1
-            )
+            _bounded_int_env("DEEP_AGENT_MODEL_TIMEOUT_SECONDS", 60, minimum=10, maximum=120)
+            * (_bounded_int_env("DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1) + 1)
             + 2
         ),
     )
@@ -1260,9 +1216,7 @@ def build_remote_sandbox_from_env() -> object | None:
         max_processes=int(os.environ.get("SANDBOX_MAX_PROCESSES", "32")),
         timeout_ms=int(os.environ.get("SANDBOX_MAX_TIMEOUT_MS", "120000")),
         max_output_bytes=int(os.environ.get("SANDBOX_MAX_OUTPUT_BYTES", "1048576")),
-        max_artifact_bytes=int(
-            os.environ.get("SANDBOX_MAX_ARTIFACT_BYTES", "8388608")
-        ),
+        max_artifact_bytes=int(os.environ.get("SANDBOX_MAX_ARTIFACT_BYTES", "8388608")),
     )
     return build_remote_sandbox_adapter(
         endpoint=endpoint,
@@ -1708,9 +1662,7 @@ def _build_default_graph_runtime(
             {name: mcp_runtime.gateway for name in mcp_executor.tool_names},
         )
     embedding_route = _embedding_route(required=_is_prod())
-    providers = ("nvidia",) + (
-        (embedding_route[0],) if embedding_route is not None else ()
-    )
+    providers = ("nvidia",) + ((embedding_route[0],) if embedding_route is not None else ())
     policy_provider = PostgresPolicyProvider(
         conn_factory,
         registry=registry,
@@ -1819,9 +1771,7 @@ def _build_default_graph_runtime(
     ctx_resolver = RunContextResolver(
         run_store=run_store,
         artifact_available=(
-            artifact_resolver.identity_available
-            if artifact_resolver is not None
-            else None
+            artifact_resolver.identity_available if artifact_resolver is not None else None
         ),
     )
     runtime_tracer = runtime_tracer or build_active_runtime_tracer(
@@ -1858,9 +1808,7 @@ def _build_default_graph_runtime(
                 timeout_seconds=_bounded_int_env(
                     "DEEP_AGENT_JOB_TIMEOUT_SECONDS", 240, minimum=30, maximum=240
                 ),
-                max_attempts=_bounded_int_env(
-                    "DEEP_AGENT_MAX_ATTEMPTS", 3, minimum=1, maximum=10
-                ),
+                max_attempts=_bounded_int_env("DEEP_AGENT_MAX_ATTEMPTS", 3, minimum=1, maximum=10),
             )
             if deep_agent_runtime is not None
             else None
@@ -1990,9 +1938,7 @@ def _runtime_registry_ready(
         artifacts.validate_active_registry_rows(
             rows,
             required_routes=tuple(
-                (tenant_id, capability)
-                for tenant_id in tenants
-                for capability in capabilities
+                (tenant_id, capability) for tenant_id in tenants for capability in capabilities
             ),
         )
         return True
@@ -2084,11 +2030,11 @@ def _sandbox_runtime_configured() -> bool:
             or not isinstance(profile, dict)
             or set(profile)
             != {
-            "image_ref",
-            "allowed_capabilities",
-            "network_allowlist",
-            "credential_refs",
-            "limits",
+                "image_ref",
+                "allowed_capabilities",
+                "network_allowlist",
+                "credential_refs",
+                "limits",
             }
         ):
             return False
@@ -2108,7 +2054,8 @@ def _sandbox_runtime_configured() -> bool:
             or any(not isinstance(value, str) for value in profile_secrets)
             or not set(profile_secrets).issubset(secret_allowlist)
             or not isinstance(limits, dict)
-            or set(limits) != {
+            or set(limits)
+            != {
                 "cpu_millis",
                 "memory_mb",
                 "max_processes",
@@ -2177,9 +2124,7 @@ def build_runtime_canary_reconciler(
     from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
     from src.infrastructure.runtime.canary import PostgresRuntimeCanaryReconciler
 
-    initial_percent = _bounded_int_env(
-        "RUNTIME_CANARY_INITIAL_PERCENT", 5, minimum=1, maximum=50
-    )
+    initial_percent = _bounded_int_env("RUNTIME_CANARY_INITIAL_PERCENT", 5, minimum=1, maximum=50)
     service = PostgresEvalPromotionService(
         conn_factory,
         initial_canary_percent=initial_percent,
@@ -2247,8 +2192,7 @@ def build_tick_token_verifier() -> Callable[[str], bool] | None:
     service_account = os.environ.get("TICK_OIDC_SERVICE_ACCOUNT", "").strip()
     if not audience or not service_account:
         raise RuntimeError(
-            "google_oidc tick auth requires TICK_OIDC_AUDIENCE and "
-            "TICK_OIDC_SERVICE_ACCOUNT"
+            "google_oidc tick auth requires TICK_OIDC_AUDIENCE and TICK_OIDC_SERVICE_ACCOUNT"
         )
     from src.infrastructure.security.google_oidc import GoogleOIDCTokenVerifier
 
@@ -2435,9 +2379,7 @@ def build_tick_runtime(
     if prod and drive is None and deep_runtime is None:
         raise RuntimeError("APP_ENV=prod requires the MON-03 Deep Agent runtime")
     if golden_eval_limit is None:
-        golden_limit = _bounded_int_env(
-            "GOLDEN_EVAL_JOBS_PER_TENANT", 1, minimum=1, maximum=10
-        )
+        golden_limit = _bounded_int_env("GOLDEN_EVAL_JOBS_PER_TENANT", 1, minimum=1, maximum=10)
     elif type(golden_eval_limit) is not int or not 1 <= golden_eval_limit <= 10:
         raise ValueError("golden_eval_limit must be an integer between one and ten")
     else:
@@ -2446,29 +2388,19 @@ def build_tick_runtime(
         golden_global_limit = _bounded_int_env(
             "GOLDEN_EVAL_JOBS_PER_TICK", 1, minimum=1, maximum=50
         )
-    elif (
-        type(golden_eval_global_limit) is not int
-        or not 1 <= golden_eval_global_limit <= 50
-    ):
-        raise ValueError(
-            "golden_eval_global_limit must be an integer between one and fifty"
-        )
+    elif type(golden_eval_global_limit) is not int or not 1 <= golden_eval_global_limit <= 50:
+        raise ValueError("golden_eval_global_limit must be an integer between one and fifty")
     else:
         golden_global_limit = golden_eval_global_limit
     if golden_eval_drain_seconds is None:
         golden_drain_seconds = _bounded_int_env(
             "GOLDEN_EVAL_DRAIN_BUDGET_SECONDS", 300, minimum=30, maximum=1800
         )
-    elif (
-        type(golden_eval_drain_seconds) is not int
-        or not 30 <= golden_eval_drain_seconds <= 1800
-    ):
+    elif type(golden_eval_drain_seconds) is not int or not 30 <= golden_eval_drain_seconds <= 1800:
         raise ValueError("golden_eval_drain_seconds must be between 30 and 1800")
     else:
         golden_drain_seconds = golden_eval_drain_seconds
-    golden_max_cases = _bounded_int_env(
-        "GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100
-    )
+    golden_max_cases = _bounded_int_env("GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100)
     golden_evaluator_version = os.environ.get(
         "GOLDEN_EVAL_EVALUATOR_VERSION", "trajectory-grader:v1"
     )
@@ -2478,21 +2410,14 @@ def build_tick_runtime(
     if prod and drive is None and not golden_configured:
         raise RuntimeError("production /tick requires the golden evaluation runtime")
     if deep_agent_limit is None:
-        deep_limit = _bounded_int_env(
-            "DEEP_AGENT_JOBS_PER_TENANT", 1, minimum=1, maximum=10
-        )
+        deep_limit = _bounded_int_env("DEEP_AGENT_JOBS_PER_TENANT", 1, minimum=1, maximum=10)
     elif type(deep_agent_limit) is not int or not 1 <= deep_agent_limit <= 10:
         raise ValueError("deep_agent_limit must be an integer between one and ten")
     else:
         deep_limit = deep_agent_limit
     if deep_agent_global_limit is None:
-        deep_global_limit = _bounded_int_env(
-            "DEEP_AGENT_JOBS_PER_TICK", 1, minimum=1, maximum=50
-        )
-    elif (
-        type(deep_agent_global_limit) is not int
-        or not 1 <= deep_agent_global_limit <= 50
-    ):
+        deep_global_limit = _bounded_int_env("DEEP_AGENT_JOBS_PER_TICK", 1, minimum=1, maximum=50)
+    elif type(deep_agent_global_limit) is not int or not 1 <= deep_agent_global_limit <= 50:
         raise ValueError("deep_agent_global_limit must be an integer between one and fifty")
     else:
         deep_global_limit = deep_agent_global_limit
@@ -2500,10 +2425,7 @@ def build_tick_runtime(
         deep_drain_seconds = _bounded_int_env(
             "DEEP_AGENT_DRAIN_BUDGET_SECONDS", 300, minimum=30, maximum=3600
         )
-    elif (
-        type(deep_agent_drain_seconds) is not int
-        or not 30 <= deep_agent_drain_seconds <= 3600
-    ):
+    elif type(deep_agent_drain_seconds) is not int or not 30 <= deep_agent_drain_seconds <= 3600:
         raise ValueError("deep_agent_drain_seconds must be between 30 and 3600")
     else:
         deep_drain_seconds = deep_agent_drain_seconds
@@ -2513,19 +2435,14 @@ def build_tick_runtime(
     deep_model_timeout = _bounded_int_env(
         "DEEP_AGENT_MODEL_TIMEOUT_SECONDS", 60, minimum=10, maximum=120
     )
-    deep_model_retries = _bounded_int_env(
-        "DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1
-    )
-    deep_lease_seconds = _bounded_int_env(
-        "DEEP_AGENT_LEASE_SECONDS", 120, minimum=30, maximum=240
-    )
+    deep_model_retries = _bounded_int_env("DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1)
+    deep_lease_seconds = _bounded_int_env("DEEP_AGENT_LEASE_SECONDS", 120, minimum=30, maximum=240)
     tick_request_timeout = outer_timing.tick_timeout_seconds
     provider_window = deep_model_timeout * (deep_model_retries + 1) + 2
     safety_margin = outer_timing.safety_margin_seconds
     if (
         golden_configured
-        and golden_drain_seconds + provider_window + safety_margin
-        > tick_request_timeout
+        and golden_drain_seconds + provider_window + safety_margin > tick_request_timeout
     ):
         raise RuntimeError("golden eval drain/provider windows exceed /tick request timeout")
     if deep_runtime is not None:
@@ -2621,9 +2538,7 @@ def build_tick_runtime(
                 try:
                     expiry_report = hitl_expiry.sweep(tid)
                     hitl_approvals_timed_out += int(expiry_report.timed_out_runs)
-                    hitl_expiry_invalid_policy_runs += int(
-                        expiry_report.invalid_policy_runs
-                    )
+                    hitl_expiry_invalid_policy_runs += int(expiry_report.invalid_policy_runs)
                     if expiry_report.backlog_may_remain:
                         hitl_expiry_backlog_tenants.append(tid)
                 except Exception as exc:
@@ -2634,9 +2549,7 @@ def build_tick_runtime(
             if checkpoint_retention is not None:
                 try:
                     checkpoint_report = checkpoint_retention.sweep(tid)
-                    checkpoint_threads_pruned += int(
-                        checkpoint_report.deleted_threads
-                    )
+                    checkpoint_threads_pruned += int(checkpoint_report.deleted_threads)
                     if checkpoint_report.backlog_may_remain:
                         checkpoint_retention_backlog_tenants.append(tid)
                 except Exception as exc:
@@ -2660,9 +2573,7 @@ def build_tick_runtime(
                     )
                     soft_memory_errors.append(tid)
                     errors.append(f"soft-memory-retention:{tid}")
-                    record_failure = getattr(
-                        retention_sweeper, "record_retention_failure", None
-                    )
+                    record_failure = getattr(retention_sweeper, "record_retention_failure", None)
                     if callable(record_failure):
                         try:
                             record_failure(tid, code)
@@ -2720,9 +2631,7 @@ def build_tick_runtime(
                 outer_claimed.extend(report.claimed)
                 outer_driven.extend(report.driven)
                 outer_lease_lost.extend(report.lease_lost)
-                outer_deadline_exhausted = (
-                    outer_deadline_exhausted or report.deadline_exhausted
-                )
+                outer_deadline_exhausted = outer_deadline_exhausted or report.deadline_exhausted
             if report is not None and signal_runtime is not None:
                 try:
                     signal_report = signal_runtime.ingest_tenant(tid)
@@ -2795,9 +2704,7 @@ def build_tick_runtime(
                         if len(child_worker) > 120:
                             import hashlib
 
-                            digest = hashlib.sha256(
-                                child_worker.encode("utf-8")
-                            ).hexdigest()[:16]
+                            digest = hashlib.sha256(child_worker.encode("utf-8")).hexdigest()[:16]
                             child_worker = f"{worker_id[:95]}:golden:{digest}"
                         from datetime import UTC, datetime, timedelta
 
@@ -2849,10 +2756,7 @@ def build_tick_runtime(
                     if time.monotonic() >= deep_agent_drain_deadline:
                         break
                     if (
-                        time.monotonic()
-                        + deep_job_timeout
-                        + provider_window
-                        + safety_margin
+                        time.monotonic() + deep_job_timeout + provider_window + safety_margin
                         > tick_hard_deadline
                     ):
                         break
@@ -2926,9 +2830,7 @@ def build_tick_runtime(
             "checkpoint_retention_configured": checkpoint_retention is not None,
             "checkpoint_threads_pruned": checkpoint_threads_pruned,
             "checkpoint_retention_errors": checkpoint_retention_errors,
-            "checkpoint_retention_backlog_tenants": (
-                checkpoint_retention_backlog_tenants
-            ),
+            "checkpoint_retention_backlog_tenants": (checkpoint_retention_backlog_tenants),
             "hitl_expiry_configured": hitl_expiry is not None,
             "hitl_approvals_timed_out": hitl_approvals_timed_out,
             "hitl_expiry_invalid_policy_runs": hitl_expiry_invalid_policy_runs,
@@ -3018,9 +2920,7 @@ def build_model_gateway(
         from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
 
         gateway_kwargs["budget_ledger"] = PostgresModelBudgetLedger(conn_factory)
-        gateway_kwargs["audit_sink"] = RepositoryAuditSink(
-            PostgresStateRepository(conn_factory)
-        )
+        gateway_kwargs["audit_sink"] = RepositoryAuditSink(PostgresStateRepository(conn_factory))
         gateway_kwargs["audit_required"] = _is_prod()
     return StaticModelGateway(
         provider=provider,
@@ -3253,13 +3153,9 @@ def build_active_runtime_tracer(
     trajectory = PostgresTrajectoryStore(conn_factory)
     publisher = RuntimeTracePublisher(
         trajectory_store=trajectory,
-        otel_exporter=(
-            trace_exporter if trace_exporter is not None else build_trace_exporter()
-        ),
+        otel_exporter=(trace_exporter if trace_exporter is not None else build_trace_exporter()),
         langsmith_tracer=(
-            langsmith_tracer
-            if langsmith_tracer is not None
-            else build_langsmith_tracer()
+            langsmith_tracer if langsmith_tracer is not None else build_langsmith_tracer()
         ),
         # The durable store is mandatory. External exporters are telemetry and may
         # never abort a model/tool/outbox transaction.
@@ -3435,9 +3331,7 @@ def build_readiness_probe(
                     "soft_memory_retention",
                     False
                     if soft_memory_retention_ready is None
-                    else _readiness_check(
-                        "soft_memory_retention", soft_memory_retention_ready
-                    ),
+                    else _readiness_check("soft_memory_retention", soft_memory_retention_ready),
                 )
             )
         return deps

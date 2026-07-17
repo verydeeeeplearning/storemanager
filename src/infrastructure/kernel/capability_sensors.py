@@ -55,9 +55,7 @@ def _trust(
 
 
 def _sorted(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return sorted(rows, key=lambda row: str(row.get("id") or row.get("external_id") or ""))[
-        :_LIMIT
-    ]
+    return sorted(rows, key=lambda row: str(row.get("id") or row.get("external_id") or ""))[:_LIMIT]
 
 
 def _grant_facts(rows: list[dict[str, Any]]) -> tuple[ContextFact, ...]:
@@ -170,10 +168,7 @@ if set(CONTEXT_SENSOR_TOOL_BY_CAPABILITY) != AGENT_RUN_CAPABILITY_IDS:
     raise RuntimeError("capability sensor registry drifted from the canonical catalog")
 for _capability_id in AGENT_RUN_CAPABILITY_IDS:
     _definition = require_agent_run_capability(_capability_id)
-    if (
-        _definition.sensor_key != _capability_id
-        or _definition.projector_key not in _SPECS
-    ):
+    if _definition.sensor_key != _capability_id or _definition.projector_key not in _SPECS:
         raise RuntimeError("catalog sensor_key has no matching sensor adapter")
 
 
@@ -199,9 +194,7 @@ class _RepositorySensor:
         if self._tool_policy is not None:
             if self._policy_provider is None:
                 raise RuntimeError("policy-bound sensor requires the frozen RunContext")
-            policy = self._policy_provider.snapshot_for(
-                identity, capability=self._capability
-            )
+            policy = self._policy_provider.snapshot_for(identity, capability=self._capability)
             return self._observe_authorized(identity, policy, scope)
         return self._read(identity, scope)
 

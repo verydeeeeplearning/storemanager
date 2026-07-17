@@ -4,6 +4,7 @@ The real LangSmith/OTel exporter belongs in infrastructure. This module keeps th
 domain contract testable: span vocabulary, model-path event order, OTLP attribute
 projection, and pre-export payload redaction.
 """
+
 from __future__ import annotations
 
 import re
@@ -173,9 +174,7 @@ def build_cost_budget_evidence(
     cost_estimator: Callable[[str, int, int], int] = estimate_cost_krw,
 ) -> dict[str, Any]:
     """Aggregate parent/child model usage into cost-readiness evidence."""
-    missing_envelopes = tuple(
-        run_id for run_id in usage_by_run if run_id not in envelopes_by_run
-    )
+    missing_envelopes = tuple(run_id for run_id in usage_by_run if run_id not in envelopes_by_run)
     if missing_envelopes:
         raise ValueError("missing observability envelope for cost run")
 
@@ -188,17 +187,13 @@ def build_cost_budget_evidence(
     model_token_totals: dict[str, dict[str, int]] = {}
     for run_id, usage in usage_by_run.items():
         model = model_by_run[run_id]
-        bucket = model_token_totals.setdefault(
-            model, {"input_tokens": 0, "output_tokens": 0}
-        )
+        bucket = model_token_totals.setdefault(model, {"input_tokens": 0, "output_tokens": 0})
         bucket["input_tokens"] += int(usage["input_tokens"])
         bucket["output_tokens"] += int(usage["output_tokens"])
     by_model_rows: list[dict[str, int | str]] = []
     total_cost = 0
     for model, totals in sorted(model_token_totals.items()):
-        model_cost = (
-            cost_estimator(model, totals["input_tokens"], totals["output_tokens"])
-        )
+        model_cost = cost_estimator(model, totals["input_tokens"], totals["output_tokens"])
         total_cost += model_cost
         by_model_rows.append(
             {
@@ -210,8 +205,7 @@ def build_cost_budget_evidence(
         )
     by_model = tuple(by_model_rows)
     cost_by_run = {
-        run_id: int(usage["estimated_cost_krw"])
-        for run_id, usage in usage_by_run.items()
+        run_id: int(usage["estimated_cost_krw"]) for run_id, usage in usage_by_run.items()
     }
     cost_by_run = {run_id: 0 for run_id in usage_by_run}
     for model_row in by_model:
@@ -229,8 +223,7 @@ def build_cost_budget_evidence(
                 cost_by_run[run_id] += 1
             continue
         allocated = {
-            run_id: model_cost * weight // total_weight
-            for run_id, weight in run_weights.items()
+            run_id: model_cost * weight // total_weight for run_id, weight in run_weights.items()
         }
         remainder = model_cost - sum(allocated.values())
         for run_id in run_ids[:remainder]:
@@ -249,9 +242,7 @@ def build_cost_budget_evidence(
         }
         for run_id, usage in usage_by_run.items()
     )
-    session_ids = sorted(
-        {envelopes_by_run[run_id].session_id for run_id in usage_by_run}
-    )
+    session_ids = sorted({envelopes_by_run[run_id].session_id for run_id in usage_by_run})
     alert_session_id = session_ids[0] if len(session_ids) == 1 else "{session_id}"
     alerts = []
     if total_cost > budget.max_cost_krw:
@@ -306,11 +297,9 @@ def evaluate_slo_readiness(
     )
     checks = {
         metric: (
-            observed.get(metric, float("-inf"))
-            >= thresholds.get(metric, float("inf"))
+            observed.get(metric, float("-inf")) >= thresholds.get(metric, float("inf"))
             if metric in SLO_MINIMUM_METRICS
-            else observed.get(metric, float("inf"))
-            <= thresholds.get(metric, float("-inf"))
+            else observed.get(metric, float("inf")) <= thresholds.get(metric, float("-inf"))
         )
         for metric in SLO_REQUIRED_METRICS
     }

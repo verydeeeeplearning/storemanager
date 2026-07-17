@@ -43,9 +43,7 @@ def test_f01_to_f10_golden_leading_metrics_are_evidence_calculated() -> None:
 
     assert set(FEATURE_SLI_CATALOG) == {f"F{index:02d}" for index in range(1, 11)}
     assert result.evaluator_version == EVALUATOR_VERSION
-    assert {item.metric_name for item in result.observations} == {
-        row["metric"] for row in rows
-    }
+    assert {item.metric_name for item in result.observations} == {row["metric"] for row in rows}
     assert all(item.value == 1 and item.evidence_refs for item in result.observations)
     assert result.observation_digest == replay.observation_digest
     assert result.evidence_ref.startswith("business-sli:sha256:")
@@ -72,9 +70,7 @@ def test_common_online_facts_preserve_refs_without_thresholds() -> None:
         BusinessSliKind.USER_MONITORING_TOUCH,
         BusinessSliKind.SENSITIVE_OUTPUT_REPORT,
     )
-    facts = [
-        _fact("F08", kind, str(index)) for index, kind in enumerate(count_kinds)
-    ]
+    facts = [_fact("F08", kind, str(index)) for index, kind in enumerate(count_kinds)]
     facts.extend(
         (
             BusinessSliFact(

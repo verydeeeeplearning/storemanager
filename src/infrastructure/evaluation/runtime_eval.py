@@ -78,8 +78,7 @@ def grade_trajectory(
     if "trace.persist" not in names:
         failures.append("missing_terminal_trace")
     denial_expected = (
-        "guardrail.block" in case.required_events
-        and "tool.call" not in case.required_events
+        "guardrail.block" in case.required_events and "tool.call" not in case.required_events
     )
     if not denial_expected and case.expected_output_ref not in {
         event.payload_ref for event in events if event.payload_ref is not None
@@ -371,9 +370,7 @@ def _derive_promotion_metrics(
         unchanged_total=int(feedback["unchanged_total"]),
         rollback_count=int(rollbacks["total"]),
         silent_wrong_count=int(feedback["silent_wrong"]),
-        citation_failure_count=(
-            int(feedback["citation_failures"]) + grade_citation_failures
-        ),
+        citation_failure_count=(int(feedback["citation_failures"]) + grade_citation_failures),
         user_correction_count=int(feedback["user_corrections"]),
         baseline_user_correction_rate=0.0,
     )
@@ -415,9 +412,7 @@ def assert_server_generated_promotion(cur: Any, *, tenant_id: str, eval_run_id: 
 class PostgresGoldenEvalRunner:
     """Execute ref-only golden cases and derive all scores on the server."""
 
-    def __init__(
-        self, conn_factory: Any, trajectory_store: Any, *, max_cases: int = 100
-    ) -> None:
+    def __init__(self, conn_factory: Any, trajectory_store: Any, *, max_cases: int = 100) -> None:
         if type(max_cases) is not int or not 1 <= max_cases <= 10_000:
             raise ValueError("max_cases must be an integer in [1, 10000]")
         self._connect = conn_factory
@@ -510,8 +505,7 @@ class PostgresGoldenEvalRunner:
                     )
                     scope = cur.fetchone()
                     if scope is None or (
-                        scope["store_id"] != store_id
-                        or scope["input_ref_acl"] != input_ref_acl
+                        scope["store_id"] != store_id or scope["input_ref_acl"] != input_ref_acl
                     ):
                         raise ValueError("golden case key is frozen to a different store scope")
                     created.append(
@@ -712,9 +706,7 @@ class PostgresGoldenEvalRunner:
                             "dataset_id": dataset_id,
                             "candidate_version": candidate_version,
                             "grader_version": grader_version,
-                            "trajectory_digests": [
-                                grade.trajectory_digest for grade in grades
-                            ],
+                            "trajectory_digests": [grade.trajectory_digest for grade in grades],
                             "promotion_metrics": asdict(metrics),
                             "metric_evidence_digest": metric_evidence_digest,
                         },

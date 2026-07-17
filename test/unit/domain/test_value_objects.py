@@ -6,6 +6,7 @@ PLAN: PLAN_01 Phase 1 · SPEC §2.2
   - Role/MutabilityTier/AutonomyLevel 열거 멤버십
   - VO는 frozen(불변) + 값 동등성
 """
+
 import dataclasses
 
 import pytest
@@ -26,7 +27,7 @@ _VALID_UUID_2 = "22222222-2222-2222-2222-222222222222"
 def test_tenant_id_valid_uuid_and_value_equality():
     a = TenantId(_VALID_UUID)
     b = TenantId(_VALID_UUID)
-    assert a == b                       # 값 동등성
+    assert a == b  # 값 동등성
     assert a.value == _VALID_UUID
     assert TenantId(_VALID_UUID) != TenantId(_VALID_UUID_2)
 
@@ -53,7 +54,7 @@ def test_identifiers_are_frozen():
 def test_role_enum_members():
     assert {r.value for r in Role} == {"platform", "tenant", "store_mgr", "staff", "agent"}
     assert Role("staff") is Role.STAFF
-    assert Role.PLATFORM == "platform"   # StrEnum 동치
+    assert Role.PLATFORM == "platform"  # StrEnum 동치
 
 
 def test_unknown_role_value_raises():
