@@ -140,6 +140,24 @@ _IDENTITY_ATTRIBUTES = frozenset(
     }
 )
 _GENERIC_PERSON_NAME_KEYS = frozenset({"name", "full_name", "이름", "성명"})
+# 서버 hex 참조(canonical UUID·32+자리 digest). uuid4 숫자열이 전화 휴리스틱에 걸리는
+# 확률적 오탐(~0.3%/uuid — 2026-07-18 test_b 플레이크 근본원인)을 막기 위해, [a-f]를 포함한
+# hex 토큰만 숫자 패턴(전화·주민번호) 스캔 전에 중립화한다. 숫자-전용 토큰은 그대로 스캔해
+# 전화번호를 uuid 모양으로 위장하는 우회를 막고, 시크릿/이메일/라벨 패턴은 원문을 스캔한다.
+_SERVER_HEX_REF = re.compile(
+    r"(?<![0-9A-Za-z])"
+    r"(?:[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"
+    r"|[0-9A-Fa-f]{32,})"
+    r"(?![0-9A-Za-z])"
+)
+_HEX_LETTER = re.compile(r"[A-Fa-f]")
+
+
+def _mask_server_hex_refs(value: str) -> str:
+    return _SERVER_HEX_REF.sub(
+        lambda match: "hexref" if _HEX_LETTER.search(match.group(0)) else match.group(0),
+        value,
+    )
 
 
 def normalize_model_text(value: str) -> str:
@@ -363,17 +381,20 @@ def _contains_sensitive_identity(
 
 
 def _text_contains_sensitive_identity(value: str) -> bool:
-    return any(
+    if any(
         pattern.search(value)
         for pattern in (
             _EMAIL_LIKE,
-            _PHONE_LIKE,
-            _NATIONAL_ID_LIKE,
             _SECRET_LIKE,
             _ENGLISH_IDENTITY_LABEL,
             _KOREAN_IDENTITY_LABEL,
         )
-    )
+    ):
+        return True
+    # 숫자 패턴만 hex-중립화 뷰로 스캔 — 원문 스캔을 유지하는 시크릿(`sk-<hex>` 등) 탐지를
+    # 약화시키지 않으면서 uuid/digest 숫자열 오탐을 제거한다.
+    digits_view = _mask_server_hex_refs(value)
+    return any(pattern.search(digits_view) for pattern in (_PHONE_LIKE, _NATIONAL_ID_LIKE))
 
 
 def _key_alias(value: str) -> str:

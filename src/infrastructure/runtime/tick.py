@@ -184,8 +184,10 @@ def run_tick(
                     driven_ids.append(run.run_id)
                     try:
                         outcome = driver(run, scope)
-                    except VersionUnavailable:
+                    except VersionUnavailable as exc:
                         # Missing version bundles are deterministic, not retryable.
+                        # 무음 terminal 전이 금지 — 진단 가능하도록 사유를 남긴다.
+                        _log.warning("tick driver version unavailable run=%s: %s", run.run_id, exc)
                         outcome = DriveOutcome(
                             done=True,
                             event_name="runtime.version_unavailable",

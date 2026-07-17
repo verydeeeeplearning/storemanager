@@ -1071,6 +1071,10 @@ class GraphRunDriver:
             error = getattr(task, "error", None)
             if error is not None:
                 reason = checkpoint_failure_reason(error)
+                if reason is not None:
+                    # 종료 전 반드시 표면화 — sanitized 메시지(노드명 포함)만 담겨 PII 무해.
+                    # 이 로그가 없으면 일시 인프라 오류가 무음으로 terminal 전이돼 진단 불가.
+                    _log.warning("graph task failure terminalizes run as %s: %s", reason, error)
                 if reason == "version_unavailable":
                     return DriveOutcome(
                         done=True,

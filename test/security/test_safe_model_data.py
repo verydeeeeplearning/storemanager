@@ -59,6 +59,35 @@ def test_sensitive_identity_detector_avoids_primitive_and_organization_false_pos
     assert not contains_sensitive_identity_data(value)
 
 
+@pytest.mark.parametrize(
+    "value",
+    (
+        # 2026-07-18 플레이크 근본원인 회귀 — 실제 CI/로컬 실패 run_id. uuid4 숫자열이
+        # 전화 휴리스틱에 걸려 sense 노드가 확률적으로 죽었다(오탐율 ~0.3%/uuid).
+        "sensor:mon03:997de104-dc28-45b6-bde4-d101432876f2",
+        "sensor:mon03:65a11873-2553-447e-a0e1-f14e3bd939d4",
+        # 장해시 digest ref — [a-f] 포함 hex 토큰은 숫자 패턴 스캔에서 중립화된다.
+        "sha256:" + "01012345678" + "a" * 53,
+    ),
+)
+def test_server_hex_refs_do_not_trip_digit_pattern_heuristics(value: str) -> None:
+    assert not contains_sensitive_identity_data(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    (
+        # 위장 차단 — 숫자-전용 uuid 모양 토큰은 중립화하지 않는다(전화 위장 방지).
+        "26040675-8935-1201-4044-821114052968",
+        # 마스킹은 hex 토큰 한정 — 일반 텍스트의 실전화·주민번호 탐지는 그대로다.
+        "문의는 010-1234-5678 로",
+        "sk-0101234567890123456789abcdef",  # hex꼬리를 가진 시크릿은 원문 스캔으로 계속 탐지
+    ),
+)
+def test_hex_masking_does_not_hide_real_identifiers_or_secrets(value: str) -> None:
+    assert contains_sensitive_identity_data(value)
+
+
 def test_sensitive_identity_detector_fails_closed_on_unbounded_json() -> None:
     value = '{"district":"' + ("x" * 128) + '"}'
 

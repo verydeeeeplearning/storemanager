@@ -14,10 +14,15 @@ from test.fakes import FakeActor, InMemoryApprovalGate, InMemoryStateRepository
 
 # ───────────────────────── Phase 2 State Plane (Postgres/RLS) DB fixtures ─────────────────────────
 # 로컬 Postgres(Docker) 대상. 미가용 시 graceful skip — DB 없는 CI/머신에서도 나머지 suite는 green.
+# ⚠️ 호스트는 반드시 127.0.0.1 — 'localhost'는 [::1] 우선 해석되어 Windows에서 wslrelay.exe가
+# 점유한 [::1]:5433/5432 릴레이 홉을 경유한다(주소 폴백 비결정 + 과거 DSN hang 의심 경로).
+# docker 직결(127.0.0.1)로 고정해 경로를 결정론화한다(2026-07-18 플레이크 조사). 또한 이 DB는
+# 체크아웃 간 공유라 두 pytest 세션을 동시에 돌리면 truncate/pg_migrated가 서로를 파괴한다 —
+# 동시 실행 금지. 모든 테스트 DSN 기본값이 이 규칙을 따른다.
 _ADMIN_DSN = os.environ.get(
-    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
+    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/storeos"
 )
-_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos")
+_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@127.0.0.1:5433/storeos")
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
@@ -262,7 +267,7 @@ def scope_a() -> Any:
 
 
 # ───── Knowledge Plane (kp-db: PG16+AGE+pgvector) fixtures ─────
-_KP_DSN = os.environ.get("KP_DATABASE_URL", "postgresql://kp:kp@localhost:5432/kp")
+_KP_DSN = os.environ.get("KP_DATABASE_URL", "postgresql://kp:kp@127.0.0.1:5432/kp")
 
 
 def _kp_available() -> bool:
@@ -317,7 +322,7 @@ def kp_okf_adapter() -> Any:
 
 
 # kp_app(NOBYPASSRLS) reader role — 9B sec-okf-rls. service-role(superuser kp)는 RLS 우회.
-_KP_APP_DSN = os.environ.get("KP_APP_DATABASE_URL", "postgresql://kp_app:kp_app@localhost:5432/kp")
+_KP_APP_DSN = os.environ.get("KP_APP_DATABASE_URL", "postgresql://kp_app:kp_app@127.0.0.1:5432/kp")
 
 
 def _apply_kp_migrations() -> None:

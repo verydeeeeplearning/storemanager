@@ -23,7 +23,7 @@ from test.conftest import DB_TENANT_A
 pytestmark = pytest.mark.integration
 
 _ADMIN_DSN = os.environ.get(
-    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
+    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/storeos"
 )
 
 

@@ -39,7 +39,7 @@ from test.fakes import FakeSensor
 pytestmark = [pytest.mark.e2e_loop]
 
 _ADMIN_DSN = os.environ.get(
-    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
+    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/storeos"
 )
 _BUDGET = {
     "max_turns": 8,
@@ -155,16 +155,17 @@ def _tick(driver, conn_factory, scope, worker):
     )
 
 
-def _status(pg_admin, run_id) -> str:
-    return pg_admin.execute(
-        "SELECT status FROM graph_runs WHERE run_id = %s", (run_id,)
-    ).fetchone()["status"]
+def _status(pg_admin, run_id) -> str | None:
+    # 행 부재 시 None — TypeError 대신 읽을 수 있는 assert diff를 남긴다(플레이크 포렌식).
+    row = pg_admin.execute("SELECT status FROM graph_runs WHERE run_id = %s", (run_id,)).fetchone()
+    return row["status"] if row else None
 
 
 def _termination(pg_admin, run_id) -> str | None:
-    return pg_admin.execute(
+    row = pg_admin.execute(
         "SELECT termination_reason FROM graph_runs WHERE run_id = %s", (run_id,)
-    ).fetchone()["termination_reason"]
+    ).fetchone()
+    return row["termination_reason"] if row else None
 
 
 def _outbox_count(pg_admin, run_id) -> int:
@@ -217,7 +218,11 @@ def test_b_write_tick_parks_then_resume_acts_once(_seed, pg_admin, app_conn_fact
         r1 = _tick(_driver(app_conn_factory, saver1, counter, tp), app_conn_factory, scope_a, "w1")
     finally:
         saver1.conn.close()
-    assert r1.completed == ()  # 미완료(gate)
+    # 미완료(gate). 실패 시 terminal 사유까지 남긴다 — completed 튜플만으론 진단 불가.
+    assert r1.completed == (), (
+        f"tick1은 park여야 하는데 terminal 전이됨: report={r1} "
+        f"status={_status(pg_admin, run_id)} termination={_termination(pg_admin, run_id)}"
+    )
     assert _status(pg_admin, run_id) == "waiting_approval"
     assert _outbox_count(pg_admin, run_id) == 0  # 승인 전 side-effect 0
 

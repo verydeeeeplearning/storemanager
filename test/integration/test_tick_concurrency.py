@@ -16,7 +16,7 @@ from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_ooda_g
 pytestmark = pytest.mark.integration
 
 _ADMIN_DSN = os.environ.get(
-    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
+    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/storeos"
 )
 
 

@@ -46,9 +46,9 @@ pytestmark = [pytest.mark.integration, pytest.mark.security]
 
 _MODEL = "z-ai/glm-5.2"
 _ADMIN_DSN = os.environ.get(
-    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@localhost:5433/storeos"
+    "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/storeos"
 )
-_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos")
+_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@127.0.0.1:5433/storeos")
 
 
 def _bundle(*, graph: str) -> dict[str, str]:

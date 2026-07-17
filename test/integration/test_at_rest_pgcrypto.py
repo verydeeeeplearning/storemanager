@@ -14,7 +14,7 @@ from src.infrastructure.okf.at_rest import (
 
 pytestmark = pytest.mark.integration
 
-_KP_DSN = os.environ.get("KP_DATABASE_URL", "postgresql://kp:kp@localhost:5432/kp")
+_KP_DSN = os.environ.get("KP_DATABASE_URL", "postgresql://kp:kp@127.0.0.1:5432/kp")
 
 
 def _kp_conn():

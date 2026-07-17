@@ -16,7 +16,7 @@ from test.builders import make_identity, make_policy
 
 pytestmark = [pytest.mark.security, pytest.mark.integration]
 
-_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@localhost:5433/storeos")
+_APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@127.0.0.1:5433/storeos")
 
 
 def _running_state(run_store, scope, run_id: str):  # noqa: ANN001, ANN202
@@ -56,7 +56,7 @@ def test_sweeper_deletes_only_expired_terminal_thread(
     admin_saver = build_graph_checkpointer(
         os.environ.get(
             "STOREOS_TEST_ADMIN_DSN",
-            "postgresql://postgres:postgres@localhost:5433/storeos",
+            "postgresql://postgres:postgres@127.0.0.1:5433/storeos",
         ),
         require_durable=True,
         run_setup=True,
