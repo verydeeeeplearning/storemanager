@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -19,9 +21,13 @@ _MANAGER_A = "f07-manager-a"
 _STAFF_A = "f07-staff-a"
 _OWNER_B = "f07-owner-b"
 
+# Future-relative so it can never expire, and far enough from wall clock (2h ≫ test
+# runtime) that an exact-equality assertion discriminates injected clock from wall clock.
+_FROZEN_CLOCK = (datetime.now(UTC) + timedelta(hours=2)).replace(microsecond=0)
+
 
 @pytest.fixture
-def client(pg_admin, app_conn_factory):
+def _seed(pg_admin):
     pg_admin.execute(
         "INSERT INTO tenants(id,name) VALUES (%s,'A'),(%s,'B')",
         (DB_TENANT_A, DB_TENANT_B),
@@ -41,6 +47,9 @@ def client(pg_admin, app_conn_factory):
             "VALUES (%s,%s,%s,%s,%s,'active')",
             (str(uuid4()), tenant_id, actor_id, store_id, role),
         )
+
+
+def _make_client(app_conn_factory, *, clock: Callable[[], datetime] | None = None) -> TestClient:
     identities = {
         "owner-a": ProductIdentity(DB_TENANT_A, _OWNER_A, "owner", DB_STORE_A),
         "manager-a": ProductIdentity(DB_TENANT_A, _MANAGER_A, "store_manager", DB_STORE_A),
@@ -52,18 +61,28 @@ def client(pg_admin, app_conn_factory):
             readiness_probe=lambda: [],
             tick_runner=lambda: {},
             product_identity_resolver=lambda token: identities[token],
-            internal_operations_service=PostgresInternalOperationsService(app_conn_factory),
+            internal_operations_service=PostgresInternalOperationsService(
+                app_conn_factory, clock=clock
+            ),
         )
     )
+
+
+@pytest.fixture
+def client(_seed, app_conn_factory):
+    return _make_client(app_conn_factory)
+
+
+@pytest.fixture
+def frozen_clock_client(_seed, app_conn_factory):
+    return _make_client(app_conn_factory, clock=lambda: _FROZEN_CLOCK)
 
 
 def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_inventory_to_manual_arrival_loop_never_claims_supplier_execution(
-    client, pg_admin
-) -> None:
+def test_inventory_to_manual_arrival_loop_never_claims_supplier_execution(client, pg_admin) -> None:
     policy = client.put(
         "/v1/inventory/policies/beans",
         headers=_auth("owner-a"),
@@ -209,10 +228,13 @@ def test_inventory_to_manual_arrival_loop_never_claims_supplier_execution(
     )
     assert arrival.status_code == 201
     assert arrival.json()["item"]["provider_receipt"] is False
-    assert pg_admin.execute(
-        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
-        (DB_TENANT_A, f"order-proposal:{proposal_id}"),
-    ).fetchone()["lifecycle"] == "needs_takeover"
+    assert (
+        pg_admin.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+            (DB_TENANT_A, f"order-proposal:{proposal_id}"),
+        ).fetchone()["lifecycle"]
+        == "needs_takeover"
+    )
 
     completed_arrival = client.post(
         f"/v1/order-proposals/{proposal_id}/arrival-events",
@@ -227,10 +249,13 @@ def test_inventory_to_manual_arrival_loop_never_claims_supplier_execution(
         },
     )
     assert completed_arrival.status_code == 201
-    assert pg_admin.execute(
-        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
-        (DB_TENANT_A, f"order-proposal:{proposal_id}"),
-    ).fetchone()["lifecycle"] == "resolved"
+    assert (
+        pg_admin.execute(
+            "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+            (DB_TENANT_A, f"order-proposal:{proposal_id}"),
+        ).fetchone()["lifecycle"]
+        == "resolved"
+    )
 
     detail = client.get(f"/v1/order-proposals/{proposal_id}", headers=_auth("owner-a"))
     assert detail.status_code == 200
@@ -242,6 +267,92 @@ def test_inventory_to_manual_arrival_loop_never_claims_supplier_execution(
     assert body["effect_capability"] == "PROPOSAL_ONLY"
     assert body["execution_status"] == "manual_tracking"
     assert body["status_basis"] == "manual_attestation"
+
+
+def test_case_projection_timestamps_use_injected_clock(frozen_clock_client, pg_admin) -> None:
+    """Every case-projection timestamp must flow from the service's injected clock.
+
+    Guards against wall-clock leaks (datetime.now) inside the clock-injected
+    PostgresInternalOperationsService: with the clock frozen 2h in the future,
+    exact equality is only possible when the injected clock is used.
+    """
+    client = frozen_clock_client
+    policy = client.put(
+        "/v1/inventory/policies/beans",
+        headers=_auth("owner-a"),
+        json={
+            "storeId": DB_STORE_A,
+            "expectedVersion": 0,
+            "unit": "kg",
+            "targetCoverDays": 3,
+            "safetyStockUnits": 1,
+            "leadTimeDays": 2,
+            "packSize": 4,
+            "minOrderQty": 6,
+            "supplierId": "supplier-a",
+            "idempotencyKey": "f07:clock:policy",
+        },
+    )
+    assert policy.status_code == 200
+    created = client.post(
+        "/v1/ops/order-recommendations",
+        headers=_auth("manager-a"),
+        json={
+            "storeId": DB_STORE_A,
+            "sku": "beans",
+            "name": "원두",
+            "onHandUnits": 4,
+            "dailyUsageUnits": 2,
+            "unitCostKrw": 1000,
+            "leadTimeDays": 2,
+            "targetCoverDays": 3,
+            "asOf": "2026-07-14",
+            "idempotencyKey": "f07:clock:proposal",
+        },
+    )
+    assert created.status_code == 201
+    proposal_id = created.json()["item"]["proposal_id"]
+
+    case = pg_admin.execute(
+        "SELECT case_id,next_check_at FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+        (DB_TENANT_A, f"order-proposal:{proposal_id}"),
+    ).fetchone()
+    assert case is not None
+    assert case["next_check_at"] == _FROZEN_CLOCK + timedelta(days=1)
+
+    version = client.post(
+        f"/v1/order-proposals/{proposal_id}/versions",
+        headers=_auth("owner-a"),
+        json={
+            "expectedVersion": 1,
+            "idempotencyKey": "f07:clock:proposal:v2",
+            "itemLines": [{"sku": "beans", "unit": "kg", "quantity": 12, "unitCostKrw": 1000}],
+        },
+    )
+    assert version.status_code == 201
+    export = client.post(
+        f"/v1/order-proposals/{proposal_id}/export",
+        headers=_auth("owner-a"),
+        json={
+            "proposalVersion": 2,
+            "format": "csv",
+            "idempotencyKey": "f07:clock:proposal:export",
+        },
+    )
+    assert export.status_code == 201
+
+    events = pg_admin.execute(
+        "SELECT event_type,occurred_at FROM manager_case_events "
+        "WHERE tenant_id=%s AND case_id=%s ORDER BY occurred_at,event_id",
+        (DB_TENANT_A, case["case_id"]),
+    ).fetchall()
+    assert {row["event_type"] for row in events} >= {"case.opened"}
+    off_clock = [
+        (row["event_type"], row["occurred_at"])
+        for row in events
+        if row["occurred_at"] != _FROZEN_CLOCK
+    ]
+    assert off_clock == []
 
 
 def test_f07_write_routes_enforce_role_and_store_scope(client) -> None:

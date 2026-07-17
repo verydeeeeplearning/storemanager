@@ -315,9 +315,7 @@ def _order_proposal_case_projection(
         goal_ref="goal:prepare-inventory-order",
         title="재고 발주안 검토",
         kind=ManagerCaseKind.TASK,
-        severity=(
-            CaseSeverity.ATTENTION if version.get("warnings") else CaseSeverity.INFO
-        ),
+        severity=(CaseSeverity.ATTENTION if version.get("warnings") else CaseSeverity.INFO),
         user_attention=UserAttention.DECISION,
         owner_kind=owner_kind,
         owner_ref=identity.actor_id,
@@ -342,9 +340,7 @@ def _order_proposal_case_projection(
         next_check_at=observed_at + timedelta(days=1),
         next_action_kind=NextActionKind.REVIEW,
         next_action_label="발주안 검토",
-        contributing_capability_refs=(
-            f"int02:demand:{version['demand_watermark']}",
-        ),
+        contributing_capability_refs=(f"int02:demand:{version['demand_watermark']}",),
     )
 
 
@@ -1015,7 +1011,7 @@ class PostgresInternalOperationsService:
                 store_id=store_id,
                 proposal_id=proposal_id,
                 version=result[2],
-                observed_at=datetime.now(UTC),
+                observed_at=self._now(),
             ),
             scope,
             actor_type="product_user",
@@ -1183,7 +1179,7 @@ class PostgresInternalOperationsService:
                     }
         except UniqueViolation as exc:
             raise InternalOperationsConflict("order proposal version already exists") from exc
-        occurred_at = datetime.now(UTC)
+        occurred_at = self._now()
         self._case_projector.transition(
             _order_proposal_case_projection(
                 identity,
@@ -1255,7 +1251,7 @@ class PostgresInternalOperationsService:
         except UniqueViolation as exc:
             raise InternalOperationsConflict("order proposal export already exists") from exc
         export_ref = f"state:order_proposal_exports:{result['export_id']}"
-        occurred_at = datetime.now(UTC)
+        occurred_at = self._now()
         self._case_projector.transition(
             _order_proposal_case_projection(
                 identity,
@@ -1337,9 +1333,7 @@ class PostgresInternalOperationsService:
                     }
         except UniqueViolation as exc:
             raise InternalOperationsConflict("manual order attestation already exists") from exc
-        attestation_ref = (
-            f"state:manual_order_attestations:{result['attestation_id']}"
-        )
+        attestation_ref = f"state:manual_order_attestations:{result['attestation_id']}"
         self._case_projector.transition(
             _order_proposal_case_projection(
                 identity,
