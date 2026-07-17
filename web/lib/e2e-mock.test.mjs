@@ -18,7 +18,11 @@ test('mock consumers use the production-safe gate', () => {
 
 test('web action payload matches the strict backend contract', () => {
   const source = readFileSync(new URL('../app/api/actions/route.ts', import.meta.url), 'utf8');
-  assert.match(source, /body: JSON\.stringify\(body\)/);
+  // 진단 #14: 클라이언트 body 전체 passthrough 금지 — 허용 필드만 재구성해 전달한다.
+  // (백엔드 strict 계약이 보는 payload에 임의 필드·tenantId가 섞이지 않음을 고정)
+  assert.match(source, /const forwarded = \{ surface: body\.surface, action: body\.action, idempotencyKey: body\.idempotencyKey, storeId: body\.storeId \}/);
+  assert.match(source, /body: JSON\.stringify\(forwarded\)/);
+  assert.doesNotMatch(source, /body: JSON\.stringify\(body\)/);
   assert.doesNotMatch(source, /tenantId/);
 });
 
