@@ -9,6 +9,9 @@
 |---|---|---|
 | `operations.py::_payroll_close_envelope` 게이팅 | `domain/services/payroll_close_gate.py` 추출 + 17테스트 | `7eee0d2` |
 | `operations.py::_correction_envelope` 액션 매트릭스 | 도메인 술어로 통합, **affordance↔강제 발산 3건 수정** + 24테스트 | `c0cc95a` |
+| #18·#20·#25 `incidents/customer_cases/operation_sessions` 케이스 투영 | `incident_case_projection.py`·`operation_session_case_projection.py` | `e662f33` |
+| #6·#22 `manager.py::_case_execution`/`_case_actions` | `manager_case_decisions.py` + 19테스트. 발산 없음(8액션 모두 라우트 존재) | `f5da615` |
+| #15·#35 `manager.py::_approval_expiry`/`_next_approval_action` | `approval_action_policy.py` + 56테스트. **timeout 판독 4중 구현 통일**, SQL 패리티 센서 신설 | `0b412b8` |
 
 ## 추출하지 말 것 (검증에서 반증됨)
 - `_payroll_close_envelope`의 blockers/state/completion_language/available_actions 4분기:
@@ -69,6 +72,22 @@
 | 37 | medium | medium | `grants.py` | `_freshness (모듈 최상위, L518)` | 16 | TTL 기반 신선도 판정 + 결측 필드 식별 규칙. extracted_at의 tz-aware 여부·ttl_days의 정수/음수 검증을 통과하지 못하면 각각 missing으로 분류하고, stale_after 계산 불가 시 is_stale을 True로 fail-closed 처리한다(`stale_after is None or  | 신규 파일 `src/domain/services/freshness_policy.py`를 만든다(기존 grant_source.py는 "지원금 소스 레지스트리" 전용이고, _freshness 규칙은 grants뿐 아니라 operations.py L2584·manager.py L189·finance.py L307·operation_sessions.py L364에서도 같은 모양으로 반복되므로 capability 중립 서비스가 맞다). dict를 도메인에 넘기지 않기 위 |
 | 38 | medium | medium | `manager.py` | `_cap_nonurgent` | 15 | 브리핑 인지부하 정책이다 — urgent/critical은 무제한 통과, 그 외는 최대 3건까지만 노출하고 나머지는 suppressed로 집계한다. 'limit=3'은 제품이 하루에 점주에게 보여줄 비긴급 결정 수의 상한이라는 사업 결정이다. 바로 위 _briefing_order(457행)의 attention/severi | 기존 파일 재사용: src/domain/services/attention_policy.py (신규 파일 불필요 — 이미 "attention ranking and reminder suppression"이 모듈 docstring이고, 비긴급 캡은 같은 억제 도메인의 두 번째 규칙이다. 신규 briefing_load_policy.py를 만들면 severity 어휘가 또 갈라진다).  시그니처(DTO 비의존, 도메인 타입 + 제네릭): ```python _T = Typ |
 | 39 | medium | low | `internal_operations.py` | `_inquiry_target` | 11 | 문의 에스컬레이션 계층을 정의한다: staff→store_manager, store_manager→hq_admin, owner→hq_admin, hq_admin→platform. 매핑에 없는 역할은 문의 생성 자체를 거부한다. '누가 누구에게 문의를 올릴 수 있는가'는 순수 조직 규칙이며, list_inquiries(L1 | 신규 파일 `src/domain/services/inquiry_routing.py`를 만든다(기존 delegation_policy.py는 승인 위임정책 전용이므로 재사용하지 않는다 — 개념 오염 방지).  공개 표면 2개: - `INQUIRY_ESCALATION: Mapping[str, str] = MappingProxyType({"staff": "store_manager", "store_manager": "hq_admin", "owner": "hq_admin" |
+
+## 지금까지의 학습 (착수 전 읽을 것)
+3개 배치를 돌려보니 **추출 자체보다 추출 과정에서 드러나는 발산이 본체**였다. 실적:
+- `c0cc95a`: 정정 액션 affordance↔강제 발산 **3건**(UI가 서버가 거부할 버튼을 노출)
+- `f5da615`: 발산 **0건** — 대조 결과 정합. "없음"도 확인해야 할 결과다
+- `0b412b8`: timeout 판독이 **4중 구현**이고 노출 측만 느슨 → 청소기가 만료 종결하는
+  승인에 버튼이 뜨는 방향의 발산
+
+따라서 각 후보에서 판정을 옮기기 **전에** 다음을 먼저 한다:
+1. **같은 규칙의 다른 구현을 전수 검색**한다(`grep`로 상수·키 이름). 리터럴이 중복돼
+   있으면 거의 항상 엄격도도 갈라져 있다. SQL/TS 구현도 센다.
+2. 액션 문자열을 내보내는 판정이면 **서버 라우트·전이표와 대조**한다. 소비처 검색은
+   `src/`·`test/`만 보지 말고 **`web/`까지** 본다(과거 이 누락으로 오판이 있었다).
+3. 발산을 찾으면 **강제 측(엄격한 쪽)으로 통일**한다. 노출이 강제보다 느슨해선 안 된다.
+4. 코드 공유가 불가능한 구현(SQL 등)이 남으면 **패리티 센서**를 남긴다. 센서는 일부러
+   되돌려 실패하는지 확인한다 — 실패할 수 없는 센서는 무의미하다.
 
 ## 진행 방식 권장
 1. 한 번에 1~2건씩, 각각 **도메인 테스트 신설 → api 위임 전환** 순으로.
