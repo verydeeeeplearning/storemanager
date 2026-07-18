@@ -45,6 +45,10 @@ from src.domain.services.attendance_correction import (
     available_correction_actions,
     transition_attendance_correction,
 )
+from src.domain.services.attendance_exception import (
+    attendance_exception_affects_payroll,
+    is_attendance_exception,
+)
 from src.domain.services.labor_headcount import determine_regular_headcount
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.payroll_close_gate import (
@@ -56,6 +60,7 @@ from src.domain.services.payroll_close_gate import (
     unresolved_corrections,
 )
 from src.domain.value_objects.approval import ApprovalContract, canonical_payload_hash
+from src.domain.value_objects.attendance import AttendanceStatus
 from src.domain.value_objects.manager import (
     CaseLifecycle,
     CaseOwnerKind,
@@ -1978,6 +1983,18 @@ _ATTENDANCE_EXCEPTION_TYPE = {
     "unscheduled": "unmatched",
 }
 
+#: 일일 운영 요약의 예외 kind 어휘. 도메인 `EXCEPTION_STATUSES` 전체를 덮어야 한다 —
+#: 과거 4개만 있어 sick_leave·unscheduled가 예외에서도 정상요약에서도 빠졌다(진단 #21).
+#: 커버리지는 test/unit/api/test_daily_exception_kind_coverage.py가 강제한다.
+_DAILY_ATTENDANCE_EXCEPTION_KIND = {
+    AttendanceStatus.RECORD_MISSING: "attendance_record_missing",
+    AttendanceStatus.CONFIRMED_ABSENCE: "attendance_confirmed_absence",
+    AttendanceStatus.LATE: "attendance_late",
+    AttendanceStatus.EARLY_LEAVE: "attendance_early_leave",
+    AttendanceStatus.SICK_LEAVE: "attendance_sick_leave",
+    AttendanceStatus.UNSCHEDULED: "attendance_unscheduled",
+}
+
 
 def _aggregate_source_mode(evidence: list[SourceEvidenceDTO]) -> DataSourceMode:
     modes = {item.source_mode for item in evidence}
@@ -2015,7 +2032,12 @@ def _attendance_exception_envelope(
                     "planned_hours": float(row.get("planned_hours") or 0),
                     "worked_hours": float(row.get("worked_hours") or 0),
                 },
-                "payroll_impact": row["status"] != "unscheduled",
+                # 급여 검토 요구 여부는 도메인 정본이 소유한다(진단 #21 발산 조사).
+                # 과거 여기서 unscheduled를 "급여 영향 없음"으로 표시했으나, 급여 엔진은
+                # planned 유무를 보지 않고 실근무를 전액 지급한다 — 사실과 반대였다.
+                "payroll_impact": attendance_exception_affects_payroll(
+                    AttendanceStatus(str(row["status"]))
+                ),
                 "employee_fault_confirmed": False,
                 "correction": (
                     None
@@ -2464,20 +2486,14 @@ def _daily_operation_envelope(
         and isinstance(row.get("due_at"), datetime)
         and row["due_at"] <= as_of
     )
-    attendance_exception_kinds = {
-        "record_missing": "attendance_record_missing",
-        "confirmed_absence": "attendance_confirmed_absence",
-        "late": "attendance_late",
-        "early_leave": "attendance_early_leave",
-    }
     exceptions.extend(
         {
-            "kind": attendance_exception_kinds[str(row["status"])],
+            "kind": _DAILY_ATTENDANCE_EXCEPTION_KIND[AttendanceStatus(str(row["status"]))],
             "source_ref": f"state:attendance_records:{row['id']}",
             "status": row["status"],
         }
         for row in attendance
-        if str(row["status"]) in attendance_exception_kinds
+        if is_attendance_exception(AttendanceStatus(str(row["status"])))
     )
     exceptions.extend(
         {
