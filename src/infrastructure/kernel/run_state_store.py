@@ -18,13 +18,12 @@ from psycopg.types.json import Jsonb
 
 from src.domain.interfaces.ports import (
     HITL_APPROVAL_TIMEOUT_KEY,
-    MAX_HITL_APPROVAL_TIMEOUT_MS,
-    MIN_HITL_APPROVAL_TIMEOUT_MS,
     PolicySnapshot,
     RuntimeControlKnobs,
     RuntimeIdentity,
     RuntimeState,
 )
+from src.domain.services.approval_action_policy import parse_frozen_timeout_ms
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus, run_transition
 
@@ -174,15 +173,9 @@ def _validate_snapshot_bundle(
         raise ValueError("policy embedding route is not in the provider allowlist")
     for name in ("allowed_tools", "approval_thresholds", "trace_retention_policy"):
         _validate_string_mapping(name, getattr(policy, name))
-    raw_timeout = policy.approval_thresholds.get(HITL_APPROVAL_TIMEOUT_KEY)
-    try:
-        timeout_ms = int(raw_timeout or "")
-    except ValueError as exc:
-        raise ValueError("policy HITL approval timeout must be an integer") from exc
-    if (
-        str(timeout_ms) != raw_timeout
-        or not MIN_HITL_APPROVAL_TIMEOUT_MS <= timeout_ms <= MAX_HITL_APPROVAL_TIMEOUT_MS
-    ):
+    # 판독 규칙 정본은 도메인이다(진단 #21) — 쓰기 게이트가 통과시킨 값만 저장되므로
+    # 이 엄격도가 다른 세 지점(런타임 knob·만료 청소기·버튼 노출)의 전제가 된다.
+    if parse_frozen_timeout_ms(policy.approval_thresholds.get(HITL_APPROVAL_TIMEOUT_KEY)) is None:
         raise ValueError("policy HITL approval timeout is missing or out of bounds")
     for name in ("autonomy_limits", "budget_caps"):
         _validate_nonnegative_int_mapping(name, getattr(policy, name))

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
@@ -27,6 +26,11 @@ from src.domain.entities.manager_case import (
     transition_manager_case,
 )
 from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
+from src.domain.interfaces.ports.runtime_control import HITL_APPROVAL_TIMEOUT_KEY
+from src.domain.services.approval_action_policy import (
+    approval_expires_at,
+    mint_approval_action,
+)
 from src.domain.services.attention_policy import (
     AttentionCandidate,
     AttentionDecision,
@@ -53,7 +57,6 @@ from src.domain.services.manager_case_decisions import (
     available_case_actions,
     project_case_execution,
 )
-from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.manager import (
     CaseLifecycle,
     CaseOwnerKind,
@@ -110,7 +113,6 @@ _log = logging.getLogger("storeos.api.manager")
 ConnFactory = Callable[[], Connection]
 FeatureId = Literal["F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F09", "F10"]
 SourceFreshness = Literal["fresh", "stale", "updating", "unavailable"]
-_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _MANAGER_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _POLICY_ROLES = frozenset({"owner", "hq_admin"})
 _FEATURE_IDS: tuple[FeatureId, ...] = (
@@ -503,44 +505,44 @@ def _store(row: dict[str, Any]) -> StoreRefDTO | None:
     return StoreRefDTO(id=str(row["store_id"]), name=str(row.get("store_name") or "매장"))
 
 
-def _approval_expiry(row: dict[str, Any]) -> datetime | None:
-    # Only active schema v3 carries a frozen delegation reference.  Legacy
-    # v1/v2 snapshots remain readable for conservative terminalization, but
-    # must never mint a fresh approval action.
-    if row.get("snapshot_schema_version") != 3:
-        return None
+def _frozen_timeout_raw(row: dict[str, Any]) -> object:
+    """행에서 frozen timeout 문자열만 꺼낸다(판독·검증은 도메인이 한다)."""
     policy = row.get("policy_snapshot")
     thresholds = policy.get("approval_thresholds") if isinstance(policy, dict) else None
-    raw = thresholds.get("hitl_approval_timeout_ms") if isinstance(thresholds, dict) else None
-    if not isinstance(raw, str) or not raw.isdecimal():
-        return None
-    timeout_ms = int(raw)
-    if not 60_000 <= timeout_ms <= 31_536_000_000:
-        return None
-    return row["approval_created_at"] + timedelta(milliseconds=timeout_ms)
+    return thresholds.get(HITL_APPROVAL_TIMEOUT_KEY) if isinstance(thresholds, dict) else None
+
+
+def _approval_expiry(row: dict[str, Any]) -> datetime | None:
+    # 만료 판정은 도메인 정본이 소유한다(진단 #21) — 강제 측(쓰기 게이트·런타임 knob·
+    # 만료 청소기)과 같은 엄격도를 써야 노출과 강제가 갈라지지 않는다.
+    return approval_expires_at(
+        snapshot_schema_version=row.get("snapshot_schema_version"),
+        timeout_raw=_frozen_timeout_raw(row),
+        approval_created_at=row["approval_created_at"],
+    )
 
 
 def _next_approval_action(
     row: dict[str, Any], *, now: datetime | None = None
 ) -> NextUserActionDTO | None:
-    preview_hash = row.get("preview_hash")
-    expires_at = _approval_expiry(row)
-    if (
-        not isinstance(preview_hash, str)
-        or not _SHA256.fullmatch(preview_hash)
-        or not expires_at
-        or (now is not None and expires_at <= now)
-    ):
+    mint = mint_approval_action(
+        snapshot_schema_version=row.get("snapshot_schema_version"),
+        timeout_raw=_frozen_timeout_raw(row),
+        approval_created_at=row["approval_created_at"],
+        preview_hash=row.get("preview_hash"),
+        feature_id=row.get("feature_id"),
+        now=now,
+    )
+    if mint is None:
         return None
-    contract = ApprovalContract.A2 if row["feature_id"] == "F07" else ApprovalContract.A1
     return NextUserActionDTO(
         kind=NextActionKind.APPROVE,
         label="승인 요청 검토",
         required_role=str(row["required_role"]),
         risk_tier=row["risk_tier"],
-        approval_contract=contract,
-        preview_hash=preview_hash,
-        expires_at=expires_at,
+        approval_contract=mint.contract,
+        preview_hash=mint.preview_hash,
+        expires_at=mint.expires_at,
         inaction_behavior="만료되면 실행하지 않습니다.",
     )
 

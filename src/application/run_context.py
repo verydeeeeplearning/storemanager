@@ -12,8 +12,6 @@ from collections.abc import Callable
 from src.domain.errors import InvalidValue, RunStopRequested
 from src.domain.interfaces.ports import (
     HITL_APPROVAL_TIMEOUT_KEY,
-    MAX_HITL_APPROVAL_TIMEOUT_MS,
-    MIN_HITL_APPROVAL_TIMEOUT_MS,
     PolicySnapshot,
     RunContext,
     RunStateStore,
@@ -23,6 +21,7 @@ from src.domain.interfaces.ports import (
     TimeoutPolicy,
     TokenBudget,
 )
+from src.domain.services.approval_action_policy import parse_frozen_timeout_ms
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.capability_catalog import require_agent_run_capability
 
@@ -105,19 +104,15 @@ class RunContextResolver:
                 f"PolicySnapshot.budget_caps에 필수 cap 누락: {missing} "
                 "— 예산 게이트가 조용히 비활성화됨(fail-closed)"
             )
-        raw_timeout = policy.approval_thresholds.get(HITL_APPROVAL_TIMEOUT_KEY)
-        try:
-            hitl_timeout_ms = int(raw_timeout or "")
-        except (TypeError, ValueError) as exc:
+        # 판독 규칙 정본은 도메인이다(진단 #21) — 승인 버튼 노출·만료 청소기와 같은
+        # 엄격도를 써야 강제와 노출이 갈라지지 않는다. 실패 정책만 이 계층이 정한다.
+        hitl_timeout_ms = parse_frozen_timeout_ms(
+            policy.approval_thresholds.get(HITL_APPROVAL_TIMEOUT_KEY)
+        )
+        if hitl_timeout_ms is None:
             raise InvalidValue(
-                "PolicySnapshot.approval_thresholds.hitl_approval_timeout_ms must be an integer"
-            ) from exc
-        if (
-            str(hitl_timeout_ms) != raw_timeout
-            or not MIN_HITL_APPROVAL_TIMEOUT_MS <= hitl_timeout_ms <= MAX_HITL_APPROVAL_TIMEOUT_MS
-        ):
-            raise InvalidValue(
-                "PolicySnapshot.approval_thresholds.hitl_approval_timeout_ms is out of bounds"
+                "PolicySnapshot.approval_thresholds.hitl_approval_timeout_ms is missing, "
+                "not a canonical integer string, or out of bounds"
             )
         definition = require_agent_run_capability(capability)
         defaults = definition.default_runtime_controls
