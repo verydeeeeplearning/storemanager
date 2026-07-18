@@ -1,0 +1,7 @@
+# LAB-01 독립 검수 사인오프(PLAN_36)는 LAB01_REVIEW_PATHS 파일들의 raw bytes를 연결 sha256으로
+# 서명한다(lab01_rules.review_target_sha256). Windows autocrlf가 CRLF로 체크아웃하면 digest가
+# 전부 어긋나므로, byte-digest 대상 클래스(py·sql·docs/release)를 LF로 고정해 체크아웃 불변으로
+# 만든다. 센서: test/unit/lab01/test_review_package.py::test_review_artifacts_are_checkout_invariant_lf_bytes
+*.py text eol=lf
+*.sql text eol=lf
+docs/release/** text eol=lf

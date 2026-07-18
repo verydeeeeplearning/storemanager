@@ -47,6 +47,14 @@ def test_seed_drafts_are_bound_to_review_package_digest():
         assert digest in (ROOT / relative).read_text(encoding="utf-8")
 
 
+def test_review_artifacts_are_checkout_invariant_lf_bytes():
+    # byte-digest(Ed25519 사인오프) 대상은 체크아웃 불변이어야 한다 — Windows autocrlf가
+    # CRLF로 체크아웃하면 review_target_sha256·seed 고정 digest가 전부 어긋난다.
+    # .gitattributes의 eol=lf 고정이 이 불변식을 보장한다(2026-07-18).
+    for relative in (*LAB01_REVIEW_PATHS, "docs/release/lab01/2026-approval.json.example"):
+        assert b"\r\n" not in (ROOT / relative).read_bytes(), relative
+
+
 def _reviewed_root(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     paths = []
     for relative in LAB01_REVIEW_PATHS:
