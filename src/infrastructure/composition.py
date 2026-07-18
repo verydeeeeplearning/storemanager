@@ -23,6 +23,10 @@ from src.domain.services.capability_catalog import (
 from src.infrastructure.app_env import app_env as canonical_app_env
 from src.infrastructure.app_env import is_prod as canonical_is_prod
 from src.infrastructure.deploy.contracts import DependencyStatus
+from src.infrastructure.runtime.tick_maintenance import (
+    MaintenanceSweepTotals,
+    run_maintenance_sweeps,
+)
 from src.infrastructure.runtime.tick_policy import (
     golden_budget_exhausted,
     golden_child_worker_id,
@@ -2475,15 +2479,7 @@ def build_tick_runtime(
         golden_eval_outcomes: list[dict[str, object]] = []
         golden_eval_errors: list[str] = []
         golden_eval_attempts = 0
-        soft_memory_expired = 0
-        soft_memory_errors: list[str] = []
-        checkpoint_threads_pruned = 0
-        checkpoint_retention_errors: list[str] = []
-        checkpoint_retention_backlog_tenants: list[str] = []
-        hitl_approvals_timed_out = 0
-        hitl_expiry_invalid_policy_runs = 0
-        hitl_expiry_errors: list[str] = []
-        hitl_expiry_backlog_tenants: list[str] = []
+        sweeps = MaintenanceSweepTotals()
         incident_signals_scanned = 0
         incidents_created = 0
         incident_signals_deduplicated = 0
@@ -2496,60 +2492,18 @@ def build_tick_runtime(
 
         def _run_one(tid: str) -> Any:
             nonlocal golden_eval_attempts, golden_eval_drain_deadline
-            nonlocal outer_deadline_exhausted, soft_memory_expired
-            nonlocal checkpoint_threads_pruned
-            nonlocal hitl_approvals_timed_out, hitl_expiry_invalid_policy_runs
+            nonlocal outer_deadline_exhausted
             nonlocal incident_signals_scanned, incidents_created
             nonlocal incident_signals_deduplicated, incident_signal_observations
-            if hitl_expiry is not None:
-                try:
-                    expiry_report = hitl_expiry.sweep(tid)
-                    hitl_approvals_timed_out += int(expiry_report.timed_out_runs)
-                    hitl_expiry_invalid_policy_runs += int(expiry_report.invalid_policy_runs)
-                    if expiry_report.backlog_may_remain:
-                        hitl_expiry_backlog_tenants.append(tid)
-                except Exception as exc:
-                    code = type(exc).__name__
-                    _log.warning("HITL approval expiry failed %s: %s", tid, code)
-                    hitl_expiry_errors.append(tid)
-                    errors.append(f"hitl-expiry:{tid}")
-            if checkpoint_retention is not None:
-                try:
-                    checkpoint_report = checkpoint_retention.sweep(tid)
-                    checkpoint_threads_pruned += int(checkpoint_report.deleted_threads)
-                    if checkpoint_report.backlog_may_remain:
-                        checkpoint_retention_backlog_tenants.append(tid)
-                except Exception as exc:
-                    code = type(exc).__name__
-                    _log.warning(
-                        "checkpoint retention sweep failed %s: %s",
-                        tid,
-                        code,
-                    )
-                    checkpoint_retention_errors.append(tid)
-                    errors.append(f"checkpoint-retention:{tid}")
-            if retention_sweeper is not None:
-                try:
-                    soft_memory_expired += int(retention_sweeper.sweep_expired(tid))
-                except Exception as exc:  # cleanup is observable but never run authority
-                    code = type(exc).__name__
-                    _log.warning(
-                        "soft-memory retention sweep failed %s: %s",
-                        tid,
-                        code,
-                    )
-                    soft_memory_errors.append(tid)
-                    errors.append(f"soft-memory-retention:{tid}")
-                    record_failure = getattr(retention_sweeper, "record_retention_failure", None)
-                    if callable(record_failure):
-                        try:
-                            record_failure(tid, code)
-                        except Exception as record_exc:  # DB outage may block evidence too.
-                            _log.warning(
-                                "soft-memory retention failure evidence unavailable %s: %s",
-                                tid,
-                                type(record_exc).__name__,
-                            )
+            # 유지보수 스윕 3종의 조율은 tick_maintenance가 소유한다(진단 #22).
+            run_maintenance_sweeps(
+                tid,
+                hitl_expiry=hitl_expiry,
+                checkpoint_retention=checkpoint_retention,
+                retention_sweeper=retention_sweeper,
+                totals=sweeps,
+                error_sink=errors,
+            )
             tenant_runtime = None
             if drive is None:
                 tenant_runtime = _build_default_graph_runtime(
@@ -2792,17 +2746,17 @@ def build_tick_runtime(
             "golden_eval_drain_seconds": golden_drain_seconds,
             "golden_eval_max_cases": golden_max_cases,
             "soft_memory_retention_configured": retention_sweeper is not None,
-            "soft_memory_expired": soft_memory_expired,
-            "soft_memory_errors": soft_memory_errors,
+            "soft_memory_expired": sweeps.soft_memory_expired,
+            "soft_memory_errors": sweeps.soft_memory_errors,
             "checkpoint_retention_configured": checkpoint_retention is not None,
-            "checkpoint_threads_pruned": checkpoint_threads_pruned,
-            "checkpoint_retention_errors": checkpoint_retention_errors,
-            "checkpoint_retention_backlog_tenants": (checkpoint_retention_backlog_tenants),
+            "checkpoint_threads_pruned": sweeps.checkpoint_threads_pruned,
+            "checkpoint_retention_errors": sweeps.checkpoint_retention_errors,
+            "checkpoint_retention_backlog_tenants": sweeps.checkpoint_retention_backlog_tenants,
             "hitl_expiry_configured": hitl_expiry is not None,
-            "hitl_approvals_timed_out": hitl_approvals_timed_out,
-            "hitl_expiry_invalid_policy_runs": hitl_expiry_invalid_policy_runs,
-            "hitl_expiry_errors": hitl_expiry_errors,
-            "hitl_expiry_backlog_tenants": hitl_expiry_backlog_tenants,
+            "hitl_approvals_timed_out": sweeps.hitl_approvals_timed_out,
+            "hitl_expiry_invalid_policy_runs": sweeps.hitl_expiry_invalid_policy_runs,
+            "hitl_expiry_errors": sweeps.hitl_expiry_errors,
+            "hitl_expiry_backlog_tenants": sweeps.hitl_expiry_backlog_tenants,
             "incident_signal_worker_configured": signal_runtime is not None,
             "incident_signals_scanned": incident_signals_scanned,
             "incidents_created": incidents_created,
