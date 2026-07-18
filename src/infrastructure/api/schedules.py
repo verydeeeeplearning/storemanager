@@ -20,6 +20,7 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.entities.shift import Shift, StaffProfile
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.labor_constraints import check_labor_constraints, detect_conflicts
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.vacancy_candidates import (
@@ -35,7 +36,6 @@ from src.domain.value_objects.approval_saga import (
 )
 from src.domain.value_objects.manager import (
     CaseLifecycle,
-    CaseOwnerKind,
     CaseSeverity,
     DataSourceMode,
     DeliveryEvidenceLevel,
@@ -779,16 +779,7 @@ def _vacancy_case_projection(
     shift_end_at = vacancy["shift_end_at"]
     assert isinstance(observed_at, datetime)
     assert isinstance(shift_end_at, datetime)
-    owner_kind = {
-        "owner": CaseOwnerKind.OWNER,
-        "hq_admin": CaseOwnerKind.HQ_ADMIN,
-        "store_manager": CaseOwnerKind.STORE_MANAGER,
-    }.get(identity.role, CaseOwnerKind.STORE_MANAGER)
-    owner_ref = (
-        identity.actor_id
-        if identity.role in {"owner", "hq_admin", "store_manager"}
-        else "role:store_manager"
-    )
+    ownership = resolve_case_ownership(identity.role, actor_id=identity.actor_id)
     return FeatureCaseProjection(
         tenant_id=identity.tenant_id,
         store_id=str(vacancy["store_id"]),
@@ -801,8 +792,8 @@ def _vacancy_case_projection(
         kind=ManagerCaseKind.EXCEPTION,
         severity=CaseSeverity.URGENT,
         user_attention=UserAttention.DECISION,
-        owner_kind=owner_kind,
-        owner_ref=owner_ref,
+        owner_kind=ownership.kind,
+        owner_ref=ownership.ref,
         observed_at=observed_at,
         stale_after=max(shift_end_at + timedelta(days=1), observed_at + timedelta(days=1)),
         source_watermark=(

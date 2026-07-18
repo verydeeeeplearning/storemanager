@@ -47,11 +47,11 @@ from src.domain.errors import (
     InvalidValue,
     PermissionDenied,
 )
+from src.domain.services.case_ownership import CaseOwnership, resolve_case_ownership
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
     CaseLifecycle,
-    CaseOwnerKind,
     CaseSeverity,
     DataSourceMode,
     EffectCapability,
@@ -70,11 +70,13 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 _log = logging.getLogger("storeos.api.customer_cases")
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _FACT_RESPONSE_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff"})
-_OWNER_KIND = {
-    "owner": CaseOwnerKind.OWNER,
-    "hq_admin": CaseOwnerKind.HQ_ADMIN,
-    "store_manager": CaseOwnerKind.STORE_MANAGER,
-}
+
+
+def _ownership(identity: ProductIdentity) -> CaseOwnership:
+    """행위자 역할에서 케이스 소유(종류+참조)를 도메인 정본으로 정한다(진단 #21)."""
+    return resolve_case_ownership(identity.role, actor_id=identity.actor_id)
+
+
 _RESPONSE_CODES = frozenset(
     {
         CustomerResolutionCode.ANSWERED,
@@ -597,8 +599,8 @@ class PostgresCustomerCaseService:
             redacted_body_ref=body.redacted_body_ref,
             occurred_at=body.occurred_at,
             sla_due_at=body.sla_due_at,
-            owner_kind=_OWNER_KIND[identity.role],
-            owner_ref=identity.actor_id,
+            owner_kind=_ownership(identity).kind,
+            owner_ref=_ownership(identity).ref,
             severity=body.severity,
             sensitivity=body.sensitivity,
             customer_subject_ref=body.customer_subject_ref,

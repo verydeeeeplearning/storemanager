@@ -46,11 +46,11 @@ from src.domain.entities.phase2_operations import (
     RoadmapStage,
 )
 from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
+from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
     CaseLifecycle,
-    CaseOwnerKind,
     CaseSeverity,
     DataSourceMode,
     EffectCapability,
@@ -301,11 +301,7 @@ def _order_proposal_case_projection(
     observed_at: datetime,
     transition_ref: str | None = None,
 ) -> FeatureCaseProjection:
-    owner_kind = {
-        "owner": CaseOwnerKind.OWNER,
-        "hq_admin": CaseOwnerKind.HQ_ADMIN,
-        "store_manager": CaseOwnerKind.STORE_MANAGER,
-    }.get(identity.role, CaseOwnerKind.STORE_MANAGER)
+    ownership = resolve_case_ownership(identity.role, actor_id=identity.actor_id)
     return FeatureCaseProjection(
         tenant_id=identity.tenant_id,
         store_id=store_id,
@@ -318,8 +314,8 @@ def _order_proposal_case_projection(
         kind=ManagerCaseKind.TASK,
         severity=(CaseSeverity.ATTENTION if version.get("warnings") else CaseSeverity.INFO),
         user_attention=UserAttention.DECISION,
-        owner_kind=owner_kind,
-        owner_ref=identity.actor_id,
+        owner_kind=ownership.kind,
+        owner_ref=ownership.ref,
         observed_at=observed_at,
         stale_after=observed_at + timedelta(days=7),
         source_watermark=(

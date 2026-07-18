@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any, Literal, NoReturn
@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.case_ownership import CaseOwnership, resolve_case_ownership
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.margin_calc import (
     compute_margin_report,
@@ -31,7 +32,6 @@ from src.domain.services.margin_observation import (
 )
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
-    CaseOwnerKind,
     CaseSeverity,
     DataSourceMode,
     DeliveryEvidenceLevel,
@@ -52,6 +52,17 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 _log = logging.getLogger("storeos.api.finance")
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
+
+
+def _snapshot_ownership(snapshot: Mapping[str, Any]) -> CaseOwnership:
+    """저장된 생성자 역할에서 케이스 소유를 정한다(진단 #21).
+
+    여기 역할은 **과거에 기록된 값**이라 오늘의 역할 가드가 지켜주지 않는다 —
+    역할 어휘가 바뀌거나 옛 행이 남아 있어도 조회가 500으로 죽어선 안 된다.
+    """
+    return resolve_case_ownership(snapshot["created_role"], actor_id=snapshot["created_by"])
+
+
 _EXCLUDED_COSTS = (
     "labor",
     "rent",
@@ -215,13 +226,6 @@ def _case_title(exception_type: str) -> str:
         "sales_anomaly": "마진 계산용 판매 입력 확인 필요",
         "stale_input": "오래된 마진 입력 갱신 필요",
     }.get(exception_type, "마진 예외 확인 필요")
-
-
-_OWNER_KINDS = {
-    "owner": CaseOwnerKind.OWNER,
-    "hq_admin": CaseOwnerKind.HQ_ADMIN,
-    "store_manager": CaseOwnerKind.STORE_MANAGER,
-}
 
 
 class PostgresFinanceService:
@@ -763,8 +767,8 @@ class PostgresFinanceService:
                         if exception["type"] == "negative_margin"
                         else UserAttention.DECISION
                     ),
-                    owner_kind=_OWNER_KINDS[snapshot["created_role"]],
-                    owner_ref=snapshot["created_by"],
+                    owner_kind=_snapshot_ownership(snapshot).kind,
+                    owner_ref=_snapshot_ownership(snapshot).ref,
                     observed_at=snapshot["observed_at"],
                     stale_after=snapshot["observed_at"] + self._stale_after,
                     source_watermark=exception["exception_fingerprint"],

@@ -48,10 +48,10 @@ from src.domain.services.campaign_opportunity import (
     CampaignOpportunityInputs,
     compose_campaign_opportunity,
 )
+from src.domain.services.case_ownership import CaseOwnership, resolve_case_ownership
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
-    CaseOwnerKind,
     CaseSeverity,
     DataSourceMode,
     DeliveryEvidenceLevel,
@@ -83,12 +83,14 @@ _STORE_TIMEZONE = ZoneInfo("Asia/Seoul")
 _F10_POLICY_VERSION = "f10.mvp.preview-policy.v1"
 _F10_MARGIN_FLOOR = 0.2
 _F10_FREQUENCY_CAP = 1
+
+
+def _ownership(identity: ProductIdentity) -> CaseOwnership:
+    """행위자 역할에서 케이스 소유(종류+참조)를 도메인 정본으로 정한다(진단 #21)."""
+    return resolve_case_ownership(identity.role, actor_id=identity.actor_id)
+
+
 _F10_OPAQUE_REF = re.compile(r"^[A-Za-z][A-Za-z0-9._-]*:[A-Za-z0-9._:/-]+$")
-_MANAGER_OWNER_KIND = {
-    "owner": CaseOwnerKind.OWNER,
-    "hq_admin": CaseOwnerKind.HQ_ADMIN,
-    "store_manager": CaseOwnerKind.STORE_MANAGER,
-}
 
 
 class GrowthConflict(Exception):
@@ -1499,8 +1501,8 @@ class PostgresGrowthService:
                     kind=ManagerCaseKind.DECISION,
                     severity=CaseSeverity.ATTENTION,
                     user_attention=UserAttention.DECISION,
-                    owner_kind=_MANAGER_OWNER_KIND[identity.role],
-                    owner_ref=identity.actor_id,
+                    owner_kind=_ownership(identity).kind,
+                    owner_ref=_ownership(identity).ref,
                     observed_at=now,
                     stale_after=now + self._stale_after,
                     source_watermark=projection_hash,

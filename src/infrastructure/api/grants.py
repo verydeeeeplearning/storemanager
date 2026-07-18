@@ -29,6 +29,7 @@ from src.domain.entities.grant_dossier import (
 )
 from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
+from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.grant_match import (
     EligibilityRuleStatus,
     GrantProfileFacts,
@@ -39,7 +40,6 @@ from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.grant_source import can_generate_draft
 from src.domain.value_objects.manager import (
     CaseLifecycle,
-    CaseOwnerKind,
     CaseSeverity,
     DataSourceMode,
     DeliveryEvidenceLevel,
@@ -403,11 +403,7 @@ def _grant_dossier_case_projection(
     identity: ProductIdentity,
     dossier: GrantDossierDTO,
 ) -> FeatureCaseProjection:
-    owner_kind = {
-        "owner": CaseOwnerKind.OWNER,
-        "hq_admin": CaseOwnerKind.HQ_ADMIN,
-        "store_manager": CaseOwnerKind.STORE_MANAGER,
-    }.get(identity.role, CaseOwnerKind.STORE_MANAGER)
+    ownership = resolve_case_ownership(identity.role, actor_id=identity.actor_id)
     unanswered = any(not question.answered for question in dossier.questions)
     return FeatureCaseProjection(
         tenant_id=identity.tenant_id,
@@ -421,8 +417,8 @@ def _grant_dossier_case_projection(
         kind=ManagerCaseKind.TASK,
         severity=CaseSeverity.ATTENTION,
         user_attention=UserAttention.DECISION,
-        owner_kind=owner_kind,
-        owner_ref=identity.actor_id,
+        owner_kind=ownership.kind,
+        owner_ref=ownership.ref,
         observed_at=dossier.created_at,
         stale_after=max(dossier.deadline, dossier.created_at + timedelta(hours=1)),
         source_watermark=f"grant-dossier-v{dossier.version}:{dossier.source_version}",
