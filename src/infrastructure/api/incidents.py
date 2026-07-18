@@ -24,7 +24,6 @@ from src.domain.entities.incident import (
     IncidentFact,
     IncidentFactStatus,
     IncidentResolutionCode,
-    IncidentSeverity,
     IncidentState,
     IncidentType,
     RunbookStepAttestation,
@@ -35,12 +34,15 @@ from src.domain.entities.incident import (
     reopen_incident,
     take_over_incident,
 )
-from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.errors import (
     CrossTenantAccess,
     IllegalTransition,
     InvalidValue,
     PermissionDenied,
+)
+from src.domain.services.incident_case_projection import (
+    incident_human_first_cta,
+    project_incident_case,
 )
 from src.domain.services.incident_contact import (
     IncidentContactChannel,
@@ -56,12 +58,6 @@ from src.domain.services.incident_signal import (
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.manager import (
     CaseLifecycle,
-    CaseOwnerKind,
-    CaseSeverity,
-    DataSourceMode,
-    EffectCapability,
-    NextActionKind,
-    UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import require_store_in_scope
@@ -338,13 +334,8 @@ class ReviewedRunbookDTO(_Model):
 
 
 def _human_cta(incident: Incident) -> str | None:
-    if incident.incident_type is IncidentType.SAFETY_OR_MEDICAL:
-        return "call_112_or_119_directly"
-    if incident.incident_type is IncidentType.PRIVACY_OR_SECURITY:
-        return "contact_scoped_security_or_privacy_owner_now"
-    if incident.severity is IncidentSeverity.S3:
-        return "contact_responsible_human_now"
-    return None
+    # 안전 안내·심각도 번역은 도메인 정본이 소유한다(진단 #21).
+    return incident_human_first_cta(incident)
 
 
 def _summary(incident: Incident) -> IncidentSummaryDTO:
@@ -432,51 +423,8 @@ def _detail(incident: Incident) -> IncidentDTO:
 
 
 def _incident_case_projection(incident: Incident) -> FeatureCaseProjection:
-    case_severity = {
-        IncidentSeverity.S0: CaseSeverity.INFO,
-        IncidentSeverity.S1: CaseSeverity.ATTENTION,
-        IncidentSeverity.S2: CaseSeverity.URGENT,
-        IncidentSeverity.S3: CaseSeverity.CRITICAL,
-    }[incident.severity]
-    user_attention = (
-        UserAttention.IMMEDIATE
-        if incident.severity in {IncidentSeverity.S2, IncidentSeverity.S3}
-        else UserAttention.DECISION
-        if incident.severity is IncidentSeverity.S1
-        else UserAttention.DIGEST
-    )
-    return FeatureCaseProjection(
-        tenant_id=incident.tenant_id,
-        store_id=incident.store_id,
-        feature_id="F09",
-        primary_capability_id="inc01",
-        source_type="incident",
-        source_ref=f"incident:{incident.incident_id}",
-        goal_ref="goal:incident-human-control",
-        title="매장 운영 사건 확인 필요",
-        kind=ManagerCaseKind.EXCEPTION,
-        severity=case_severity,
-        user_attention=user_attention,
-        owner_kind=CaseOwnerKind.STORE_MANAGER,
-        owner_ref="role:store-manager",
-        observed_at=incident.started_at,
-        stale_after=max(
-            incident.next_check_at,
-            incident.started_at + timedelta(minutes=1),
-        ),
-        source_watermark=f"incident-v{incident.version}",
-        confidence=incident.confidence,
-        confidence_basis="reported_not_verified",
-        data_source_mode=DataSourceMode.USER_INPUT,
-        effect_capability=EffectCapability.INTERNAL_WRITE,
-        canonical_refs=(f"incident:{incident.incident_id}",),
-        evidence_refs=tuple(
-            dict.fromkeys((incident.source_ref, *(fact.source_ref for fact in incident.facts)))
-        ),
-        next_check_at=incident.next_check_at,
-        next_action_kind=NextActionKind.REVIEW,
-        next_action_label="사건 확인 및 담당 지정",
-    )
+    # 사건→케이스 투영 판정은 도메인 정본이 소유한다(진단 #21).
+    return project_incident_case(incident)
 
 
 class PostgresIncidentService:
