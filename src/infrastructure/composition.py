@@ -23,6 +23,12 @@ from src.domain.services.capability_catalog import (
 from src.infrastructure.app_env import app_env as canonical_app_env
 from src.infrastructure.app_env import is_prod as canonical_is_prod
 from src.infrastructure.deploy.contracts import DependencyStatus
+from src.infrastructure.runtime.tick_policy import (
+    golden_budget_exhausted,
+    golden_child_worker_id,
+    golden_drain_deadline,
+    rotate_tenants_for_fairness,
+)
 
 if TYPE_CHECKING:
     from src.application.automations.create_automation_run import AutomationEventWorker
@@ -2446,12 +2452,10 @@ def build_tick_runtime(
             aggregate_worker=aggregate_runtime,
         )
         quota = PostgresTenantRunQuota(app_factory)
-        tenant_ids = _list_tenant_ids(admin_factory)
-        if tenant_ids:
-            # Global child cap must not permanently privilege the first tenant.  Rotate the
-            # deterministic admin list once per minute; PG leases still arbitrate overlap.
-            offset = int(time.time() // 60) % len(tenant_ids)
-            tenant_ids = [*tenant_ids[offset:], *tenant_ids[:offset]]
+        # 공정성 회전 정책은 tick_policy가 소유한다(진단 #22) — PG lease가 겹침을 중재한다.
+        tenant_ids = rotate_tenants_for_fairness(
+            _list_tenant_ids(admin_factory), now_epoch_seconds=time.time()
+        )
         errors: list[str] = []
         if not tenant_ids:
             _log.warning(
@@ -2610,14 +2614,20 @@ def build_tick_runtime(
             if report is not None and golden_configured:
                 remaining = golden_global_limit - golden_eval_attempts
                 if remaining > 0 and golden_eval_drain_deadline is None:
-                    golden_eval_drain_deadline = min(
-                        time.monotonic() + golden_drain_seconds,
-                        tick_hard_deadline - safety_margin,
+                    golden_eval_drain_deadline = golden_drain_deadline(
+                        now_monotonic=time.monotonic(),
+                        drain_seconds=golden_drain_seconds,
+                        hard_deadline_monotonic=tick_hard_deadline,
+                        safety_margin_seconds=safety_margin,
                     )
                 for index in range(min(golden_limit, max(0, remaining))):
                     assert golden_eval_drain_deadline is not None
-                    now = time.monotonic()
-                    if now + provider_window + safety_margin > golden_eval_drain_deadline:
+                    if golden_budget_exhausted(
+                        now_monotonic=time.monotonic(),
+                        provider_window_seconds=provider_window,
+                        safety_margin_seconds=safety_margin,
+                        drain_deadline_monotonic=golden_eval_drain_deadline,
+                    ):
                         break
                     golden_runtime = None
                     shadow_checkpointer = None
@@ -2662,13 +2672,7 @@ def build_tick_runtime(
                                 evaluator_version=golden_evaluator_version,
                                 max_cases=golden_max_cases,
                             )
-                        suffix = f":golden:{index + 1}"
-                        child_worker = f"{worker_id}{suffix}"
-                        if len(child_worker) > 120:
-                            import hashlib
-
-                            digest = hashlib.sha256(child_worker.encode("utf-8")).hexdigest()[:16]
-                            child_worker = f"{worker_id[:95]}:golden:{digest}"
+                        child_worker = golden_child_worker_id(worker_id, attempt=index + 1)
                         from datetime import UTC, datetime, timedelta
 
                         deadline_at = datetime.now(UTC) + timedelta(
