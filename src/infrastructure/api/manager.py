@@ -49,18 +49,18 @@ from src.domain.services.execution_projection import (
     ProviderReceiptState,
     project_execution,
 )
+from src.domain.services.manager_case_decisions import (
+    available_case_actions,
+    project_case_execution,
+)
 from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.manager import (
-    CancelOutcome,
     CaseLifecycle,
     CaseOwnerKind,
     DataSourceMode,
     DeliveryEvidenceLevel,
     EffectCapability,
-    ExecutionStatus,
     NextActionKind,
-    RetryState,
-    StatusBasis,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import active_membership_store_ids, require_store_exists
@@ -210,93 +210,13 @@ def _case_freshness(case: ManagerCase, now: datetime) -> FreshnessDTO:
 
 
 def _case_execution(case: ManagerCase) -> ExecutionProjection:
-    """Project only durable case/link evidence; never infer delivery."""
-
-    if case.lifecycle is CaseLifecycle.RESOLVED:
-        return ExecutionProjection(
-            ExecutionStatus.BUSINESS_COMPLETED,
-            StatusBasis.COMPLETION_PREDICATE,
-        )
-    if case.lifecycle is CaseLifecycle.CANCELLED:
-        return ExecutionProjection(
-            ExecutionStatus.CANCEL_CONFIRMED,
-            StatusBasis.INTERNAL_STATE,
-            cancel_outcome=CancelOutcome.CONFIRMED,
-        )
-    if case.lifecycle in {CaseLifecycle.FAILED, CaseLifecycle.NEEDS_TAKEOVER}:
-        return ExecutionProjection(
-            ExecutionStatus.FAILED_TAKEOVER,
-            StatusBasis.INTERNAL_STATE,
-            retry_state=RetryState.MANUAL_REQUIRED,
-        )
-    if case.receipt_refs:
-        return ExecutionProjection(
-            ExecutionStatus.PROVIDER_ACCEPTED,
-            StatusBasis.PROVIDER_RECEIPT,
-        )
-    if any(ref.startswith("attestation:") for ref in case.evidence_refs):
-        return ExecutionProjection(
-            ExecutionStatus.MANUAL_ATTESTED,
-            StatusBasis.MANUAL_ATTESTATION,
-        )
-    if case.outbox_refs:
-        return ExecutionProjection(
-            ExecutionStatus.DISPATCHED_UNCONFIRMED,
-            StatusBasis.OUTBOX,
-        )
-    if case.lifecycle is CaseLifecycle.AWAITING_APPROVAL:
-        return project_execution(
-            ExecutionEvidence(approval_state=ApprovalProjectionState.AWAITING_APPROVAL)
-        )
-    return ExecutionProjection(ExecutionStatus.NOT_EXECUTED, StatusBasis.INTERNAL_STATE)
+    # 증거 위계 판정은 도메인 정본이 소유한다(진단 #21).
+    return project_case_execution(case)
 
 
 def _case_actions(case: ManagerCase) -> tuple[str, ...]:
-    actions: list[str] = []
-    if case.lifecycle is CaseLifecycle.DETECTED:
-        actions.append("acknowledge")
-    if case.lifecycle in {
-        CaseLifecycle.DETECTED,
-        CaseLifecycle.ASSESSING,
-        CaseLifecycle.NEEDS_TAKEOVER,
-    }:
-        actions.append("assign")
-    if (
-        case.lifecycle
-        in {
-            CaseLifecycle.DETECTED,
-            CaseLifecycle.ASSESSING,
-            CaseLifecycle.PLANNED,
-            CaseLifecycle.AWAITING_APPROVAL,
-        }
-        and not case.receipt_refs
-    ):
-        actions.append("stop")
-    elif case.lifecycle in {
-        CaseLifecycle.EXECUTING,
-        CaseLifecycle.MONITORING,
-        CaseLifecycle.FAILED,
-    }:
-        actions.append("takeover")
-    if case.lifecycle in {
-        CaseLifecycle.PLANNED,
-        CaseLifecycle.EXECUTING,
-    } and case.effect_capability in {
-        EffectCapability.PROPOSAL_ONLY,
-        EffectCapability.EXTERNAL_EFFECT,
-    }:
-        actions.append("manual-result")
-    if case.lifecycle in {
-        CaseLifecycle.ASSESSING,
-        CaseLifecycle.PLANNED,
-        CaseLifecycle.NEEDS_TAKEOVER,
-    }:
-        actions.append("revise-plan")
-    if case.lifecycle is CaseLifecycle.NEEDS_TAKEOVER:
-        actions.append("resume-monitoring")
-    if case.lifecycle is CaseLifecycle.RESOLVED:
-        actions.append("reopen")
-    return tuple(actions)
+    # 제시 액션 판정은 상태머신 옆(도메인)이 소유한다(진단 #21).
+    return available_case_actions(case)
 
 
 def _attention_candidate(case: ManagerCase, now: datetime) -> AttentionCandidate:
