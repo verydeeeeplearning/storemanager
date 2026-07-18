@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 from src.domain.entities.manager_case import ManagerCase
+from src.domain.errors import InvalidValue
 from src.domain.services.execution_projection import (
     ApprovalProjectionState,
     ExecutionEvidence,
@@ -57,7 +58,31 @@ _REVISABLE = frozenset(
     {CaseLifecycle.ASSESSING, CaseLifecycle.PLANNED, CaseLifecycle.NEEDS_TAKEOVER}
 )
 
-_ATTESTATION_PREFIX = "attestation:"
+ATTESTATION_REF_PREFIX = "attestation:"
+
+
+def manual_attestation_ref(state_ref: str) -> str:
+    """수기 이행확인서 증거 ref를 만든다 — 생성과 인식이 같은 정본을 쓴다.
+
+    `ManagerCase`에는 수기확인서 전용 필드가 없고 `evidence_refs` 문자열뿐이라
+    (`CompletionEvidence.human_attestation_ref`는 RESOLVED 전이 게이트 전용이다),
+    도메인이 읽을 수 있는 유일한 자리가 ref 문자열이다. 그래서 **의미**(수기확인서)를
+    접두로 싣고 뒤에 **출처**(`state:<table>:<id>`)를 그대로 보존한다.
+
+    이 함수가 있는 이유: 과거 생산자는 출처만 싣고(`state:manual_order_attestations:…`)
+    도메인은 의미를 찾아(`attestation:`) 서로 만나지 못했다. 점주가 전화로 발주를 마치고
+    확인서를 등록해도 매니저 케이스가 "실행 안 됨"으로 표시됐다(진단 #21 발산 조사).
+    """
+    if not state_ref.strip():
+        raise InvalidValue("attestation ref는 원 행 포인터를 보존해야 함")
+    if is_manual_attestation_ref(state_ref):
+        return state_ref
+    return f"{ATTESTATION_REF_PREFIX}{state_ref}"
+
+
+def is_manual_attestation_ref(ref: str) -> bool:
+    """이 증거 ref가 사람이 남긴 수기 이행확인서인가."""
+    return ref.startswith(ATTESTATION_REF_PREFIX)
 
 
 def project_case_execution(case: ManagerCase) -> ExecutionProjection:
@@ -84,7 +109,7 @@ def project_case_execution(case: ManagerCase) -> ExecutionProjection:
             ExecutionStatus.PROVIDER_ACCEPTED,
             StatusBasis.PROVIDER_RECEIPT,
         )
-    if any(ref.startswith(_ATTESTATION_PREFIX) for ref in case.evidence_refs):
+    if any(is_manual_attestation_ref(ref) for ref in case.evidence_refs):
         return ExecutionProjection(
             ExecutionStatus.MANUAL_ATTESTED,
             StatusBasis.MANUAL_ATTESTATION,

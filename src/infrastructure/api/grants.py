@@ -36,6 +36,7 @@ from src.domain.services.grant_match import (
     days_to_deadline,
     explain_eligibility,
 )
+from src.domain.services.manager_case_decisions import manual_attestation_ref
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.grant_source import can_generate_draft
 from src.domain.value_objects.manager import (
@@ -1752,7 +1753,9 @@ class PostgresGrantService:
                 )
                 self._save_case(cur, row, case, expected_version=body.expected_version)
                 result = self._dossier_envelope(cur, identity, case_id, now=now)
-        attestation_ref = f"state:grant_dossier_manual_attestations:{case_id}"
+        attestation_ref = manual_attestation_ref(
+            f"state:grant_dossier_manual_attestations:{case_id}"
+        )
         self._case_projector.transition(
             _grant_dossier_case_projection(identity, result.data),
             scope,

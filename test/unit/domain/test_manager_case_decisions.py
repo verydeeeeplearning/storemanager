@@ -19,6 +19,7 @@ from src.domain.entities.manager_case import (
     ManagerCaseKind,
     open_manager_case,
 )
+from src.domain.errors import InvalidValue
 from src.domain.services.manager_case_decisions import (
     ACTION_ACKNOWLEDGE,
     ACTION_ASSIGN,
@@ -30,6 +31,8 @@ from src.domain.services.manager_case_decisions import (
     ACTION_TAKEOVER,
     STOPPABLE_LIFECYCLES,
     available_case_actions,
+    is_manual_attestation_ref,
+    manual_attestation_ref,
     project_case_execution,
 )
 from src.domain.value_objects.manager import (
@@ -170,6 +173,40 @@ class TestExecutionEvidenceHierarchy:
             _at(CaseLifecycle.RESOLVED, receipt_refs=("receipt:provider-1",))
         )
         assert projection.status is ExecutionStatus.BUSINESS_COMPLETED
+
+
+class TestManualAttestationRef:
+    """생성과 인식이 같은 정본을 쓰는지 — 갈라졌던 지점이다."""
+
+    def test_a_built_ref_is_recognized(self) -> None:
+        ref = manual_attestation_ref("state:manual_order_attestations:abc")
+        assert is_manual_attestation_ref(ref)
+
+    def test_the_row_pointer_survives_inside_the_ref(self) -> None:
+        """의미를 실으면서 출처를 버리지 않는다 — 어느 행인지 추적 가능해야 한다."""
+        assert manual_attestation_ref("state:t:1").endswith("state:t:1")
+
+    def test_a_bare_state_ref_is_not_an_attestation(self) -> None:
+        """회귀 고정: 생산자가 출처만 싣던 시절 케이스가 '실행 안 됨'으로 표시됐다."""
+        assert not is_manual_attestation_ref("state:manual_order_attestations:abc")
+
+    def test_building_twice_does_not_stack_prefixes(self) -> None:
+        once = manual_attestation_ref("state:t:1")
+        assert manual_attestation_ref(once) == once
+
+    def test_an_empty_pointer_is_rejected(self) -> None:
+        with pytest.raises(InvalidValue):
+            manual_attestation_ref("   ")
+
+    def test_a_built_ref_drives_the_execution_projection(self) -> None:
+        """계약의 끝단 확인 — 이 ref가 실제로 MANUAL_ATTESTED를 켜는가."""
+        case = _at(
+            CaseLifecycle.EXECUTING,
+            evidence_refs=(manual_attestation_ref("state:manual_order_attestations:abc"),),
+        )
+        projection = project_case_execution(case)
+        assert projection.status is ExecutionStatus.MANUAL_ATTESTED
+        assert projection.status_basis is StatusBasis.MANUAL_ATTESTATION
 
 
 class TestAvailableActions:

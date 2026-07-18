@@ -47,6 +47,7 @@ from src.domain.entities.phase2_operations import (
 )
 from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
 from src.domain.services.case_ownership import resolve_case_ownership
+from src.domain.services.manager_case_decisions import manual_attestation_ref
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
@@ -1315,7 +1316,7 @@ class PostgresInternalOperationsService:
                     }
         except UniqueViolation as exc:
             raise InternalOperationsConflict("manual order attestation already exists") from exc
-        attestation_ref = f"state:manual_order_attestations:{result['attestation_id']}"
+        attestation_state_ref = f"state:manual_order_attestations:{result['attestation_id']}"
         self._case_projector.transition(
             _order_proposal_case_projection(
                 identity,
@@ -1323,14 +1324,16 @@ class PostgresInternalOperationsService:
                 proposal_id=proposal_id,
                 version=version,
                 observed_at=version["created_at"],
-                transition_ref=attestation_ref,
+                transition_ref=attestation_state_ref,
             ),
             scope,
             target=CaseLifecycle.EXECUTING,
             actor_type="product_user",
             actor_ref=identity.actor_id,
             occurred_at=ordered_at,
-            evidence_refs=(attestation_ref,),
+            # 증거 ref에는 의미(수기확인서)를 실어야 도메인이 MANUAL_ATTESTED로 읽는다 —
+            # 출처만 실으면 케이스가 "실행 안 됨"으로 표시된다(진단 #21).
+            evidence_refs=(manual_attestation_ref(attestation_state_ref),),
         )
         return result
 
