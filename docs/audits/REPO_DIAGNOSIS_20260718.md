@@ -1,11 +1,22 @@
 # 전체 리포지토리 진단 보고서 — 개선점
 
-> **해결 현황(2026-07-18)**: P0 #1~8 + P1 #9~19 + P2 #23·#24·#25 **전부 해결·main 병합·CI green**.
-> #22는 **부분 완료** — 인라인 @tool 추출(36b1d66)은 완료, runner/plane 분할 잔여는
-> 플레이크 수정 세션(test_tick_capability_loop.py 겹침) 종료 후로 보류.
-> 커밋: c20817a·0112dab·28556de·cd4fd7f·ff04f08·3dea0e2·b6bf1b9·480e5f2·3ce2db9·f2e4c2a·36b1d66.
-> 잔여 = P2 #20(히스토리 재작성 — 팀 합의 필요)·#21(api 비즈니스 로직 추출 — 대규모 PR 시리즈)·
-> #22 잔여(runner/plane 분할)·#17 잔여(translate 점진 제거).
+> **해결 현황(2026-07-18)**: P0 #1~8 + P1 #9~19 + P2 #22·#23·#24·#25 **해결·main 병합·CI green**.
+> #21은 **착수** — 대표 2건 완료, 잔여 39후보는 `docs/plans/WORKLIST_api_domain_extraction.md`.
+>
+> - **#22**(composition 분할): @tool 추출(`36b1d66`) → 스케줄링 정책 4종 `tick_policy.py`
+>   추출(`0a4618f`) → 유지보수 스윕을 명시적 누산기로 `tick_maintenance.py` 추출(`6b0686a`).
+>   nonlocal 11→7, `build_tick_runtime` 614→562줄, 신규 단위 테스트 31케이스.
+>   plane별 패키지 분할은 **하지 않음** — 91함수·152간선으로 얽혀 있어 교차 import만
+>   늘고 실익이 적다고 판단(ports.py는 선언 전용이라 분할이 통했던 것과 대조).
+> - **#21**(api→domain): 급여 마감 게이팅 추출(`7eee0d2`), 정정 액션 affordance↔강제
+>   발산 3건 수정(`c0cc95a` — 조사 중 발견한 사용자 가시 결함).
+>
+> 커밋: c20817a·0112dab·28556de·cd4fd7f·ff04f08·3dea0e2·b6bf1b9·480e5f2·3ce2db9·f2e4c2a·
+> 36b1d66·7eee0d2·c0cc95a·22e1e81·0a4618f·6b0686a.
+>
+> **잔여**: #20(히스토리 재작성 — **force-push라 팀 합의 필요**)·#21 후보 37건·
+> #22 잔여(`_run_one`의 golden 드레인·incident 집계 — I/O 배선이 섞여 별도 설계 필요)·
+> #17 잔여(translate 점진 제거 — 앱 수준 핸들러가 이미 커버).
 
 **작성일**: 2026-07-18
 **대상**: `내 가게 매니저` (Store OS) 전체 리포지토리 — 백엔드 커널(`src/`, 284 py) · 테스트(`test/`, 2,311건 수집) · 웹(`web/`) · E2E(`e2e/`) · CI/CD(`.github/workflows/`) · 문서(`docs/`)
