@@ -42,6 +42,7 @@ from src.domain.services.attendance_classifier import classify
 from src.domain.services.attendance_correction import (
     AttendanceCorrectionEvent,
     AttendanceCorrectionState,
+    available_correction_actions,
     transition_attendance_correction,
 )
 from src.domain.services.labor_headcount import determine_regular_headcount
@@ -1928,23 +1929,15 @@ def _correction_envelope(
         as_of=as_of,
         missing_fields=(() if isinstance(original_observed, datetime) else ("source_observed_at",)),
     )
-    actions: tuple[str, ...] = ()
-    if identity.role == "staff":
-        if correction.state in {
-            AttendanceCorrectionState.APPROVED,
-            AttendanceCorrectionState.REJECTED,
-        }:
-            actions = ("dispute",)
-        elif (
-            correction.state is AttendanceCorrectionState.PENDING
-            and correction.requested_by == identity.actor_id
-        ):
-            actions = ("withdraw",)
-    elif correction.state in {
-        AttendanceCorrectionState.PENDING,
-        AttendanceCorrectionState.DISPUTED,
-    }:
-        actions = ("record_a2_decision",)
+    # 제시 액션은 서버 강제와 같은 도메인 술어로 산출한다(진단 #21) — 자체 매트릭스를 두면
+    # 강제와 어긋나 "눌러도 403인 버튼"·"권한이 있는데 없는 버튼"이 생긴다.
+    actions = available_correction_actions(
+        actor_role=identity.role,
+        actor_id=identity.actor_id,
+        subject_staff_id=correction.staff_id,
+        requested_by=correction.requested_by,
+        state=correction.state,
+    )
     return FeatureEnvelopeDTO(
         data={
             "correction": correction.model_dump(mode="json"),
