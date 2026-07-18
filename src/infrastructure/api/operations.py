@@ -46,6 +46,14 @@ from src.domain.services.attendance_correction import (
 )
 from src.domain.services.labor_headcount import determine_regular_headcount
 from src.domain.services.manager_case_projection import FeatureCaseProjection
+from src.domain.services.payroll_close_gate import (
+    approved_corrections as approved_correction_rows,
+)
+from src.domain.services.payroll_close_gate import (
+    evaluate_payroll_close_gate,
+    payslip_warning_codes,
+    unresolved_corrections,
+)
 from src.domain.value_objects.approval import ApprovalContract, canonical_payload_hash
 from src.domain.value_objects.manager import (
     CaseLifecycle,
@@ -2132,39 +2140,29 @@ def _payroll_close_envelope(
     signed_reviewer_key_id: str | None = None,
     signed_reviewed_by: str | None = None,
 ) -> FeatureEnvelopeDTO:
-    requirement_status = {
-        requirement: signed_requirements.get(requirement) is True
-        for requirement in sorted(LAB01_REQUIREMENTS)
-    }
+    # 노출 경계 판정은 도메인이 소유한다(진단 #21) — 여기는 결과를 DTO로 조립만 한다.
+    gate = evaluate_payroll_close_gate(
+        required_requirements=LAB01_REQUIREMENTS,
+        signed_requirements=signed_requirements,
+        rate_row=rate_row,
+        holiday_rows=holiday_rows,
+        corrections=corrections,
+        has_payslips=bool(payslips),
+        signed_review_target_sha256=signed_review_target_sha256,
+        signed_approval_file_sha256=signed_approval_file_sha256,
+        signed_reviewer_key_id=signed_reviewer_key_id,
+        signed_reviewed_by=signed_reviewed_by,
+    )
+    requirement_status = gate.requirement_status
+    persisted_rules_ready = gate.persisted_rules_ready
+    expert_ready = gate.expert_ready
+    approved_corrections_unproven = gate.approved_corrections_unproven
+    amounts_exposable = gate.amounts_exposable
+    unresolved = unresolved_corrections(corrections)
+    approved_corrections = approved_correction_rows(corrections)
+    # evidence watermark 조립용 파생값(판정 아님 — 아래 _rule_source_evidence가 소비).
     rate_target = str(rate_row.get("review_target_sha256") or "") if rate_row else ""
     rate_approval = str(rate_row.get("approval_file_sha256") or "") if rate_row else ""
-    holiday_targets = {str(row.get("review_target_sha256") or "") for row in holiday_rows}
-    holiday_approvals = {str(row.get("approval_file_sha256") or "") for row in holiday_rows}
-    holiday_reviewer_keys = {str(row.get("reviewer_key_id") or "") for row in holiday_rows}
-    holiday_reviewers = {str(row.get("reviewed_by") or "") for row in holiday_rows}
-    persisted_rules_ready = bool(
-        rate_row
-        and signed_review_target_sha256
-        and signed_approval_file_sha256
-        and signed_reviewer_key_id
-        and signed_reviewed_by
-        and rate_target == signed_review_target_sha256
-        and rate_approval == signed_approval_file_sha256
-        and str(rate_row.get("reviewer_key_id") or "") == signed_reviewer_key_id
-        and str(rate_row.get("reviewed_by") or "") == signed_reviewed_by
-        and holiday_rows
-        and holiday_targets == {signed_review_target_sha256}
-        and holiday_approvals == {signed_approval_file_sha256}
-        and holiday_reviewer_keys == {signed_reviewer_key_id}
-        and holiday_reviewers == {signed_reviewed_by}
-    )
-    expert_ready = all(requirement_status.values()) and persisted_rules_ready
-    unresolved = [row for row in corrections if row["correction_state"] in {"pending", "disputed"}]
-    approved_corrections = [row for row in corrections if row["correction_state"] == "approved"]
-    # ponytail: legacy payslips do not persist correction refs. Keep their amounts
-    # hidden after any approved correction until versioned provenance is added.
-    approved_corrections_unproven = bool(approved_corrections and payslips)
-    amounts_exposable = expert_ready and not approved_corrections_unproven
     attendance_status_counts = dict(Counter(str(row["status"]) for row in attendance))
     attendance_watermark = canonical_payload_hash(
         {
@@ -2212,15 +2210,6 @@ def _payroll_close_envelope(
     safe_drafts: list[Row] = []
     for row in _decode_payslip_rows(payslips):
         staff_id = str(row["staff_id"])
-        review_status = (
-            "blocked_correction_recalculation_required"
-            if approved_corrections_unproven
-            else (
-                "independent_review_verified"
-                if expert_ready
-                else "blocked_pending_independent_review"
-            )
-        )
         common: Row = {
             "id": str(row["id"]),
             "staff_id": staff_id,
@@ -2228,23 +2217,12 @@ def _payroll_close_envelope(
             "draft": True,
             "external_effect": False,
             "rate_set_version": rate_version,
-            "review_status": review_status,
+            "review_status": gate.review_status,
             "calculation_scope": "deterministic_payroll_review_draft",
             "source_record_refs": tuple(attendance_refs_by_staff.get(staff_id, ())),
             "correction_refs": tuple(correction_refs_by_staff.get(staff_id, ())),
-            "warnings": tuple(
-                warning
-                for condition, warning in (
-                    (
-                        any(str(item["staff_id"]) == staff_id for item in unresolved),
-                        "attendance_correction_unresolved",
-                    ),
-                    (
-                        any(str(item["staff_id"]) == staff_id for item in approved_corrections),
-                        "approved_correction_not_bound_to_this_draft",
-                    ),
-                )
-                if condition
+            "warnings": payslip_warning_codes(
+                staff_id, unresolved=unresolved, approved=approved_corrections
             ),
         }
         if amounts_exposable:
