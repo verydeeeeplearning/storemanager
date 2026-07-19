@@ -421,6 +421,22 @@ def _seed_passing_experiment_evidence(
 
 
 def _create_eligible_proposal(client: TestClient, pg_admin) -> tuple[str, str]:
+    eval_run_id, candidate_bundle, dataset_id = _seed_eligible_run(client, pg_admin)
+    proposal = client.post(
+        "/v1/evals/promotions",
+        headers=_auth("owner-a"),
+        json={"evalRunId": eval_run_id, **_promotion_context(candidate_bundle)},
+    )
+    assert proposal.status_code == 201
+    assert proposal.json()["status"] == "pending"
+    return proposal.json()["item"]["id"], dataset_id
+
+
+def _seed_eligible_run(client: TestClient, pg_admin) -> tuple[str, dict[str, str], str]:
+    """승격 제안이 통과할 수 있는 상태까지만 적재한다(제안 POST는 하지 않는다).
+
+    결속 게이트의 네거티브 테스트가 같은 전제 위에서 body만 바꿔 쏘기 위해 분리했다.
+    """
     assert (
         client.post(
             "/v1/evals/model-versions",
@@ -483,14 +499,7 @@ def _create_eligible_proposal(client: TestClient, pg_admin) -> tuple[str, str]:
         dataset_id=dataset.json()["item"]["id"],
         candidate_eval_run_id=eval_run_id,
     )
-    proposal = client.post(
-        "/v1/evals/promotions",
-        headers=_auth("owner-a"),
-        json={"evalRunId": eval_run_id, **_promotion_context(candidate_bundle)},
-    )
-    assert proposal.status_code == 201
-    assert proposal.json()["status"] == "pending"
-    return proposal.json()["item"]["id"], dataset.json()["item"]["id"]
+    return eval_run_id, candidate_bundle, dataset.json()["item"]["id"]
 
 
 def _seed_experiment_cases(pg_admin, *, dataset_id: str) -> tuple[str, ...]:
@@ -1953,6 +1962,106 @@ def test_database_status_cannot_promote_bundle_absent_from_deployment_manifest(c
     assert (
         pg_admin.execute(
             "SELECT count(*) AS count FROM promotion_decisions WHERE tenant_id=%s",
+            (DB_TENANT_A,),
+        ).fetchone()["count"]
+        == 0
+    )
+
+
+# --- frozen-artifact 결속 게이트 (진단 #21 위생 항목) ---------------------------------
+# `propose`는 runtime_identity·policy_snapshot이 **실제로 평가된 candidate 번들**과
+# 일치하는지 세 갈래로 검사한다. 이 값들은 전부 클라이언트가 body로 보낸다. 그런데 세
+# 분기 모두 네거티브 테스트가 없어, 결속 블록을 통째로 지우거나 _BUNDLE_FIELDS에서 필드
+# 하나를 떨어뜨려도 스위트가 green이었다 — 평가되지 않은 아티팩트로의 승격이 조용히 열린다.
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "graphVersion",
+        "executableDigest",
+        "promptVersion",
+        "agentVersion",
+        "toolRegistryVersion",
+        "modelPolicyVersion",
+        "policyVersion",
+        "okfCommitSha",
+        "rulesetVersion",
+    ],
+)
+def test_promotion_rejects_a_runtime_bundle_that_diverges_from_the_evaluated_candidate(
+    client, pg_admin, field
+):
+    """번들 필드가 하나라도 어긋나면 거부한다 — 평가된 것과 다른 것을 승격할 수 없다."""
+    eval_run_id, candidate_bundle, _ = _seed_eligible_run(client, pg_admin)
+    context = _promotion_context(candidate_bundle)
+    runtime = dict(context["runtime"])  # type: ignore[arg-type]
+    runtime[field] = runtime[field] + ":tampered"
+    context["runtime"] = runtime
+
+    response = client.post(
+        "/v1/evals/promotions",
+        headers=_auth("owner-a"),
+        json={"evalRunId": eval_run_id, **context},
+    )
+
+    assert response.status_code == 422, f"{field} 불일치가 통과했다"
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) AS count FROM promotion_proposals WHERE tenant_id=%s",
+            (DB_TENANT_A,),
+        ).fetchone()["count"]
+        == 0
+    )
+
+
+def test_promotion_rejects_a_runtime_model_that_diverges_from_the_evaluated_candidate(
+    client, pg_admin
+):
+    """번들이 같아도 모델 경로가 다르면 거부한다 — 평가 결과가 그 모델의 것이 아니다."""
+    eval_run_id, candidate_bundle, _ = _seed_eligible_run(client, pg_admin)
+    context = _promotion_context(candidate_bundle)
+    runtime = dict(context["runtime"])  # type: ignore[arg-type]
+    runtime["modelName"] = "model:something-else"
+    context["runtime"] = runtime
+
+    response = client.post(
+        "/v1/evals/promotions",
+        headers=_auth("owner-a"),
+        json={"evalRunId": eval_run_id, **context},
+    )
+
+    assert response.status_code == 422
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) AS count FROM promotion_proposals WHERE tenant_id=%s",
+            (DB_TENANT_A,),
+        ).fetchone()["count"]
+        == 0
+    )
+
+
+@pytest.mark.parametrize("field", ["policyVersion", "toolRegistryVersion", "modelPolicyVersion"])
+def test_promotion_rejects_a_policy_snapshot_that_diverges_from_the_evaluated_candidate(
+    client, pg_admin, field
+):
+    """정책 스냅샷이 평가 시점과 다르면 거부한다 — 다른 정책 아래의 평가 결과다."""
+    eval_run_id, candidate_bundle, _ = _seed_eligible_run(client, pg_admin)
+    context = _promotion_context(candidate_bundle)
+    snapshot = dict(context["policySnapshot"])  # type: ignore[arg-type]
+    snapshot[field] = str(snapshot[field]) + ":tampered"
+    context["policySnapshot"] = snapshot
+
+    response = client.post(
+        "/v1/evals/promotions",
+        headers=_auth("owner-a"),
+        json={"evalRunId": eval_run_id, **context},
+    )
+
+    assert response.status_code == 422, f"policySnapshot.{field} 불일치가 통과했다"
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) AS count FROM promotion_proposals WHERE tenant_id=%s",
             (DB_TENANT_A,),
         ).fetchone()["count"]
         == 0

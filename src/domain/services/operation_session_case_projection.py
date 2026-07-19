@@ -13,6 +13,7 @@ from datetime import timedelta
 
 from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.entities.operation_session import OperationSession
+from src.domain.services.case_ownership import UNASSIGNED_STORE_MANAGER_REF
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.manager import (
     CaseOwnerKind,
@@ -76,7 +77,7 @@ def project_operation_session_case(session: OperationSession) -> FeatureCaseProj
         severity=severity,
         user_attention=(UserAttention.DECISION if exception_ids else UserAttention.NONE),
         owner_kind=CaseOwnerKind.STORE_MANAGER,
-        owner_ref="role:store_manager",
+        owner_ref=UNASSIGNED_STORE_MANAGER_REF,
         observed_at=session.created_at,
         stale_after=max(session.due_at + _STALE_AFTER, session.updated_at + _STALE_AFTER),
         source_watermark=f"operation-session-v{session.version}:{session.lifecycle.value}",

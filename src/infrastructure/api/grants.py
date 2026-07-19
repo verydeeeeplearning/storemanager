@@ -38,7 +38,7 @@ from src.domain.services.grant_match import (
 )
 from src.domain.services.manager_case_decisions import manual_attestation_ref
 from src.domain.services.manager_case_projection import FeatureCaseProjection
-from src.domain.value_objects.grant_source import can_generate_draft
+from src.domain.value_objects.grant_source import DRAFT_CONFIDENCE_THRESHOLD
 from src.domain.value_objects.manager import (
     CaseLifecycle,
     CaseSeverity,
@@ -974,9 +974,11 @@ class PostgresGrantService:
                 draft_reasons.append("deadline_missing_or_invalid")
             if stale:
                 draft_reasons.append("source_stale_or_unversioned")
-            if not can_generate_draft(confidence=grant.confidence, stale=stale):
-                if grant.confidence < 0.6:
-                    draft_reasons.append("confidence_below_draft_threshold")
+            # stale은 바로 위에서 이미 사유로 잡았으므로 여기서는 confidence만 본다.
+            # (과거 `can_generate_draft(...)` 바깥 가드가 있었으나 반환값을 판정에 쓰지
+            #  않아 이 한 줄과 완전히 동치였다 — 진단 #21)
+            if grant.confidence < DRAFT_CONFIDENCE_THRESHOLD:
+                draft_reasons.append("confidence_below_draft_threshold")
             draft_reasons.extend(f"missing_{field}" for field in freshness_missing)
             by_status: dict[EligibilityRuleStatus, tuple[str, ...]] = {
                 "pass": tuple(rule.field for rule in assessment.rules if rule.status == "pass"),
@@ -1090,7 +1092,7 @@ class PostgresGrantService:
             reasons.append("deadline_missing_or_invalid")
         if stale:
             reasons.append("source_stale_or_unversioned")
-        if grant.confidence < 0.6:
+        if grant.confidence < DRAFT_CONFIDENCE_THRESHOLD:
             reasons.append("confidence_below_draft_threshold")
         if expired:
             reasons.append("deadline_passed")
@@ -1388,7 +1390,7 @@ class PostgresGrantService:
                     or stale
                     or observed is None
                     or stale_after is None
-                    or grant.confidence < 0.6
+                    or grant.confidence < DRAFT_CONFIDENCE_THRESHOLD
                     or deadline_date is None
                     or deadline_date < now.date()
                 ):

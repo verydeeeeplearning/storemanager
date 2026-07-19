@@ -49,6 +49,7 @@ from src.domain.services.attendance_exception import (
     attendance_exception_affects_payroll,
     is_attendance_exception,
 )
+from src.domain.services.case_ownership import UNASSIGNED_STORE_MANAGER_REF
 from src.domain.services.labor_headcount import determine_regular_headcount
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.payroll_close_gate import (
@@ -326,7 +327,7 @@ def _attendance_correction_case_projection(
         severity=CaseSeverity.URGENT,
         user_attention=UserAttention.DECISION,
         owner_kind=CaseOwnerKind.STORE_MANAGER,
-        owner_ref="role:store_manager",
+        owner_ref=UNASSIGNED_STORE_MANAGER_REF,
         observed_at=correction.requested_at,
         stale_after=max(
             latest.created_at + _CORRECTION_FRESHNESS,

@@ -14,6 +14,7 @@ from datetime import timedelta
 
 from src.domain.entities.incident import Incident, IncidentSeverity, IncidentType
 from src.domain.entities.manager_case import ManagerCaseKind
+from src.domain.services.case_ownership import UNASSIGNED_STORE_MANAGER_REF
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.manager import (
     CaseOwnerKind,
@@ -77,7 +78,7 @@ def project_incident_case(incident: Incident) -> FeatureCaseProjection:
         severity=_CASE_SEVERITY_BY_INCIDENT_SEVERITY[incident.severity],
         user_attention=incident_user_attention(incident.severity),
         owner_kind=CaseOwnerKind.STORE_MANAGER,
-        owner_ref="role:store-manager",
+        owner_ref=UNASSIGNED_STORE_MANAGER_REF,
         observed_at=incident.started_at,
         stale_after=max(
             incident.next_check_at,
