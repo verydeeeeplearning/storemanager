@@ -322,3 +322,171 @@ def test_campaign_preview_manual_result_loop_rechecks_consent(client, pg_admin) 
     assert observations.json()["items"][0]["observed_sales_krw"] == 120000
     assert observations.json()["causal_claim_allowed"] is False
     assert "incremental_sales" not in observations.text
+
+
+def _plan_body(idempotency_key: str) -> dict[str, object]:
+    return {
+        "campaign_id": _CAMPAIGN,
+        "expected_version": 0,
+        "template_version": "kakao-template-v1",
+        "message_body": "오늘 10% 혜택을 확인하세요.",
+        "offer": {
+            "benefit_type": "percent_discount",
+            "benefit_value": 10,
+            "message_fact_token": "10%",
+            "menu_scope": ["menu:coffee"],
+            "inventory_cap": 20,
+            "valid_from": "2026-07-14T08:00:00+09:00",
+            "valid_until": "2026-07-15T08:00:00+09:00",
+            "budget_cap_krw": 50000,
+            "margin_floor_rate": 0.2,
+        },
+        "scheduled_at": "2026-07-14T14:00:00+09:00",
+        "expected_cost_krw": 10000,
+        "status": "preview",
+        "idempotency_key": idempotency_key,
+    }
+
+
+def _audience_snapshot(client, pg_admin, *, idempotency_key: str) -> dict[str, object]:
+    """기회 → 계획 경로를 태우고 audience_snapshot을 돌려준다."""
+    opportunity = client.get(
+        "/v1/growth/campaign-opportunities",
+        headers=_auth(),
+        params={"store_id": DB_STORE_A, "date": _DAY.isoformat()},
+    )
+    assert opportunity.status_code == 200, opportunity.text
+    opportunity_id = opportunity.json()["data"]["id"]
+    plan = client.post(
+        f"/v1/growth/campaign-opportunities/{opportunity_id}/plans",
+        headers=_auth(),
+        json=_plan_body(idempotency_key),
+    )
+    assert plan.status_code == 201, plan.text
+    return plan.json()["audience_snapshot"]
+
+
+# --- 수신동의 배제 taxonomy 행동 검증 (진단 #21 위생 항목) -----------------------------
+# 이 규칙(개인정보·수신동의)은 test/security/test_campaign_consent_recheck.py가 지킨다고
+# 되어 있었으나 그것은 `inspect.getsource` + substring assert라 **동작을 전혀 검증하지
+# 않는다**. 게다가 4개 사유 중 consent_missing_or_revoked만 행동 커버리지가 있었다.
+# 아래는 나머지 셋과 우선순위 배타성을 실제 응답으로 고정한다.
+
+
+def _seed_eligible_crowd(pg_admin, count: int) -> None:
+    """배제 규칙을 임계 아래에서 검증하기 위한 적격 고객 다수.
+
+    F10은 `maximum_opt_out_rate=0.05`로 이탈률이 높으면 캠페인 자체를 차단한다
+    (`opt_out_rate_too_high`). 기본 픽스처는 2명이라 1명만 opt-out시켜도 50%가 되어
+    **배제 분류에 닿기 전에** 기회가 차단된다. 개별 배제 사유를 보려면 모수가 필요하다.
+    """
+    for index in range(count):
+        consent_id = str(uuid4())
+        subject = f"customer:crowd-{index}"
+        pg_admin.execute(
+            "INSERT INTO consent_records("
+            "id,tenant_id,subject_id,purpose,channel,status,version,recorded_at) "
+            "VALUES (%s,%s,%s,'marketing','kakao_friendtalk','granted','v1',%s)",
+            (consent_id, DB_TENANT_A, subject, _NOW - timedelta(hours=1)),
+        )
+        pg_admin.execute(
+            "INSERT INTO customer_profiles("
+            "id,tenant_id,store_id,customer_ref,visits,consent_record_id,"
+            "opted_out,sends_in_period,created_at,updated_at) "
+            "VALUES (%s,%s,%s,%s,5,%s,false,0,%s,%s)",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                DB_STORE_A,
+                subject,
+                consent_id,
+                _NOW - timedelta(hours=1),
+                _NOW - timedelta(hours=1),
+            ),
+        )
+
+
+def test_a_high_opt_out_rate_blocks_the_campaign_before_exclusions_matter(client, pg_admin) -> None:
+    """이탈률 상한이 배제 분류보다 앞선다 — 모수가 작으면 한 명의 opt-out이 전체를 막는다.
+
+    개별 배제(계획 시점)와 캠페인 가부(기회 시점)는 서로 다른 관문이며, 뒤 관문에
+    닿기 전에 앞 관문이 먼저 닫힐 수 있다. 발송 비용과 평판이 걸린 방향이라 이것이 옳다.
+    """
+    pg_admin.execute(
+        "UPDATE customer_profiles SET opted_out=true WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, _PROFILE_2),
+    )
+    opportunity = client.get(
+        "/v1/growth/campaign-opportunities",
+        headers=_auth(),
+        params={"store_id": DB_STORE_A, "date": _DAY.isoformat()},
+    )
+    assert opportunity.status_code == 200, opportunity.text
+    data = opportunity.json()["data"]
+    assert data["outcome"] == "do_not_campaign"
+    assert "opt_out_rate_too_high" in data["reasons"]
+
+
+def test_opted_out_subject_is_excluded_when_the_rate_stays_under_the_cap(client, pg_admin) -> None:
+    """이탈률이 상한 아래일 때, opt-out 개인은 대상에서 빠진다."""
+    _seed_eligible_crowd(pg_admin, 40)
+    pg_admin.execute(
+        "UPDATE customer_profiles SET opted_out=true WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, _PROFILE_2),
+    )
+    snapshot = _audience_snapshot(client, pg_admin, idempotency_key="f10:plan:opted-out")
+    assert snapshot["excluded_counts_by_reason"]["opted_out"] == 1
+    assert _PROFILE_2 not in snapshot["eligible_subject_refs"]
+    assert _PROFILE_1 in snapshot["eligible_subject_refs"]
+
+
+def test_exclusion_reasons_are_exclusive_and_consent_outranks_the_rest(client, pg_admin) -> None:
+    """한 사람이 여러 사유에 걸려도 **가장 앞선 사유 하나로만** 집계된다.
+
+    규제 보고에서 같은 사람이 두 번 세어지면 배제 근거가 부풀려진다. 동의 철회가
+    가장 앞서야 하는 이유는, 동의가 없으면 나머지를 따질 자격 자체가 없기 때문이다.
+    """
+    _seed_eligible_crowd(pg_admin, 40)
+    pg_admin.execute(
+        "UPDATE consent_records SET status='revoked' WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, _CONSENT_2),
+    )
+    pg_admin.execute(
+        "UPDATE customer_profiles SET opted_out=true, visits=0, sends_in_period=9 "
+        "WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, _PROFILE_2),
+    )
+    counts = _audience_snapshot(client, pg_admin, idempotency_key="f10:plan:exclusive")[
+        "excluded_counts_by_reason"
+    ]
+
+    assert counts["consent_missing_or_revoked"] == 1
+    assert counts["opted_out"] == 0
+    assert counts["minimum_visits_not_met"] == 0
+    assert counts["frequency_cap_reached"] == 0
+    assert sum(int(value) for value in counts.values()) == 1
+
+
+def test_subject_below_minimum_visits_is_excluded(client, pg_admin) -> None:
+    """세그먼트 규칙의 최소 방문 미달은 계획 시점에서 걸러진다.
+
+    (기회 시점 사본에는 이 사유가 아예 없다 — 두 관문의 사유 집합이 다르다.)
+    """
+    pg_admin.execute(
+        "UPDATE customer_profiles SET visits=0 WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, _PROFILE_2),
+    )
+    snapshot = _audience_snapshot(client, pg_admin, idempotency_key="f10:plan:min-visits")
+    assert snapshot["excluded_counts_by_reason"]["minimum_visits_not_met"] == 1
+    assert snapshot["eligible_subject_refs"] == [_PROFILE_1]
+
+
+def test_subject_at_the_frequency_cap_is_excluded(client, pg_admin) -> None:
+    """빈도 상한은 '도달하면' 배제다(>= cap) — 상한 직전까지만 보낼 수 있다."""
+    pg_admin.execute(
+        "UPDATE customer_profiles SET sends_in_period=1 WHERE tenant_id=%s AND id=%s",
+        (DB_TENANT_A, _PROFILE_2),
+    )
+    snapshot = _audience_snapshot(client, pg_admin, idempotency_key="f10:plan:freq-cap")
+    assert snapshot["excluded_counts_by_reason"]["frequency_cap_reached"] == 1
+    assert snapshot["eligible_subject_refs"] == [_PROFILE_1]
