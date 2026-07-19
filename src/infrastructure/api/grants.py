@@ -956,7 +956,10 @@ class PostgresGrantService:
         expired = 0
         today = now.date()
         for row in rows:
-            source_mode = _source_mode(row)
+            # 반환값은 항상 LIVE라 쓰지 않는다 — 이 호출의 의미는 fixture/mock/sample
+            # 소스를 거부하는 가드다(진단 #21: 뒤따르던 LIVE 재검사 분기는 도달 불가라
+            # 삭제했으나, 가드인 이 호출은 남긴다). 다른 호출부 627·1083과 같은 형태다.
+            _source_mode(row)
             grant = _grant(row)
             deadline = _deadline(grant.apply_end)
             remaining = days_to_deadline(grant.apply_end, today=today) if deadline else None
@@ -1026,8 +1029,6 @@ class PostgresGrantService:
                     source_refs=(grant.source_url,),
                 )
             )
-            if source_mode is not DataSourceMode.LIVE:
-                raise InvalidValue("unexpected grant source mode")
         items.sort(
             key=lambda item: (
                 item.days_to_deadline is None,

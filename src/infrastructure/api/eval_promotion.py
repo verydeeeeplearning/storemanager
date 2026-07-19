@@ -469,7 +469,11 @@ class PostgresEvalPromotionService:
             }:
                 raise InvalidValue("attestation candidate manifest is invalid")
             trace_id = str(raw["trace_id"])
-            if not trace_id.strip() or trace_id in trace_ids:
+            # 두 규칙을 분리한다 — 합쳐 두면 공백 traceId가 '중복'으로 오진되고,
+            # 첫 후보에서 발생하면 중복일 수 없으므로 진단이 명백히 틀린다(진단 #21).
+            if not trace_id.strip():
+                raise InvalidValue("attestation candidate trace id must not be blank")
+            if trace_id in trace_ids:
                 raise InvalidValue("attestation candidate trace ids must be unique")
             trace_ids.add(trace_id)
             candidates.append(
