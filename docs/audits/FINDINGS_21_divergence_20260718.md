@@ -46,6 +46,27 @@ evidence_refs = ['input:f07:proposal:beans', 'user:…', 'state:order_proposal_e
 **교훈**: 에이전트 조사는 코드를 읽어 정확한 것을 말했지만 **실행하지 않았다**.
 남은 A등급 항목도 착수 시 반드시 테스트로 재현부터 할 것.
 
+### 재고 정책 부재 3갈래 — **발산은 실재하나 조사가 피해를 과장했다**
+조사는 "조용한 오분류"라 했으나 **경고는 소비처가 있다**. `internal_operations.py:316`이
+`severity=(ATTENTION if version.get("warnings") else INFO)`로 케이스 심각도를 올리므로
+점주는 "주의" 신호를 받는다. 다만 **왜** 주의인지(단위 미상)는 표시되지 않는다 —
+`policy_missing`·`unit_conversion_unavailable` 문자열 자체는 `web/`·`test/` 어디에서도
+읽지 않는다.
+
+발산 자체는 확인했다. 같은 SKU에 대해 읽기는 `blocked`, 생성은 201+영속화,
+개정은 422다. 생성 경로만 `unit = "ea"`를 지어낸다(`InventoryPosition`에 `unit` 필드가
+없어 실제 단위를 버리는 게 아니라 **없는 것을 만든다**).
+
+**착수하지 않은 이유**: 세 경로 중 무엇이 옳은지가 제품 결정이다.
+- 2:1로 "못 한다"가 우세하나, 생성 허용은 **온보딩 경로**일 수 있다(단위 정책을 아직
+  설정하지 않은 신규 매장도 추천을 받게 하려는 의도). `legacy_unpacked_recommendation`
+  이라는 이름과 경고 부착이 의도적 degraded 경로임을 시사한다.
+- 지어낸 단위를 없애려면 "단위 미상"을 표현해야 하는데 스키마가 막는다 —
+  `0056_f07_inventory_proposals.sql:14` `unit text NOT NULL CHECK (btrim(unit) <> '')`.
+  즉 **마이그레이션 없이는 정직한 표현이 불가능**하다.
+- 어느 쪽이든 `legacy_unpacked_recommendation` 경로를 고정한 테스트가 **0개**라
+  현재 동작이 의도인지 미완성인지 코드만으로는 판정할 수 없다.
+
 ## ⚠️ 사람 판단이 필요한 항목 (에이전트가 임의로 결정하지 않음)
 1. **급여 영향 라벨** — `unscheduled` 근태에 "급여 영향 없음"을 표시하는데 `run_payroll`은 그 시간을
    실제로 지급한다. 라벨을 사실에 맞추는 것은 버그 수정이지만, **LAB-01 노무사 독립 검수 대상 표면**이다
