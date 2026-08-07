@@ -7635,7 +7635,7 @@ PLAN_39 M0.1~M6 production code path와 local technical gate가 완료됐다는 
 
 **제품 기능·표면·센서**
 
-- `docs/내가게매니저_전체기능_Agent_메커니즘_IO.md`
+- `docs/specs/내가게매니저_제품기획서_v1.0.md` · `docs/specs/내가게매니저_제품SPEC_v1.0.md` (기능 전반 — 파생 설명서 `전체기능_Agent_메커니즘_IO.md`는 2026-08-07 정리에서 삭제, git 히스토리 복구 가능)
 - `web/lib/surfaces.ts`
 - `src/application/use_cases/product_actions.py`
 - `test/integration/test_growth_api_pg.py`
