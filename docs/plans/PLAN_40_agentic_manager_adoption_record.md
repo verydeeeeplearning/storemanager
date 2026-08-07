@@ -4,7 +4,7 @@
 |---|---|
 | `doc_status` | Applied |
 | `adoption_date` | 2026-07-14 |
-| 결정 근거 | 사용자 구현 지시 + `drafts/plan_40_agentic_handoff/PLAN_40*` 7문서 |
+| 결정 근거 | 사용자 구현 지시 + `drafts/plan_40_agentic_handoff/PLAN_40*` 7문서 (해당 draft는 owning PLAN에 흡수 완료 후 2026-08-07 레포 정리에서 삭제. 원문은 git 히스토리 `d1fbef4` 이전 커밋에서 복구 가능하며, 채택된 결정 자체는 본 문서 §1 이하가 정본이다) |
 | 실행 소유권 | 기존 owning PLAN + PLAN_41~43; 이 문서는 결정 이력만 소유 |
 | 첫 구현 RED | `test/unit/domain/test_capability_catalog.py` |
 

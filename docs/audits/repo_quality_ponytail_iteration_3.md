@@ -107,8 +107,8 @@ Do not cut yet:
 ## Verification
 
 Created report files:
-- `docs/audits/repo_quality_ponytail_iteration_1.md`
-- `docs/audits/repo_quality_ponytail_iteration_2.md`
+- `docs/audits/repo_quality_ponytail_iteration_1.md` — 삭제됨(2026-08-07 레포 정리, 본 문서에 통합). git 히스토리에서 복구 가능.
+- `docs/audits/repo_quality_ponytail_iteration_2.md` — 삭제됨(2026-08-07 레포 정리, 본 문서에 통합). git 히스토리에서 복구 가능.
 - `docs/audits/repo_quality_ponytail_iteration_3.md`
 
 Created Ralph context snapshot:

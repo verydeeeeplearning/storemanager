@@ -93,6 +93,22 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 - `implementation_status`: Not Started / Awaiting Impl / In Progress / Green / Blocked.
 - `gate_status`: Open / Blocking / Passed / Waived / Superseded.
 
+### 1.1.2 Removed Documents (2026-08-07 레포 정리)
+
+아래 문서는 **역할이 끝났거나 다른 문서에 완전히 흡수**되어 삭제됐다. 전부 git 히스토리(`d1fbef4` 이전)에서 복구 가능하며, 삭제로 잃은 활성 계약은 없다. 이 표는 "그 문서가 어디 갔는가"에 답하기 위한 것이다.
+
+| 삭제된 문서 | 사유 | 현재 정본 |
+|---|---|---|
+| `PLAN_32_handbook_learning_site.md` | ✅ Complete(2026-06-19). **PLAN_32 번호를 OKF와 중복 점유**하던 별건 문서 | 산출물=MkDocs 사이트(`mkdocs.yml`). PLAN_32 번호 정본=`PLAN_32_okf_knowledge_plane_raganything.md` |
+| `PLAN_30_langchain_agent_handbook.md` | ✅ 109/109 챕터 완료된 reference-authoring plan. §1.1에 자체 행 없음 | 산출물=`reference/Langchain/playbook/handbook/`. 분석=`PLAN_31` |
+| `PLAN_21_cap_PEO-02.md` | Superseded 배너 보유. §1.1 "PLAN_21→35/36 superseded" | `PLAN_35`(출퇴근·근태) + `PLAN_36`(LAB-01 노무) |
+| `M1_port_contract_freeze_readiness_20260619.md` | M1 포트 동결 2026-06-25 완료된 사인오프 증거 패키지 | `PLAN_25` §M1 · `src/domain/interfaces/ports/` |
+| `drafts/plan_40_agentic_handoff/` 7문서 | Draft family decisions **absorbed into owning plans** | `PLAN_40_agentic_manager_adoption_record.md` + `PLAN_41~43` |
+| `audits/llm_agent_readonly_20260627/` 7파트 | 레인별 원시 산출물. CONSOLIDATED가 흡수 | 같은 디렉터리 `CONSOLIDATED.md` |
+| `audits/repo_quality_ponytail_iteration_1·2.md` | 중간 반복본. iteration_3이 최종 통합 | `repo_quality_ponytail_iteration_3.md` + `..._implementation_20260628.md` |
+
+> **유지 결정**: `PLAN_24_meeting_20260617.md`는 삭제 후보였으나 **활성 계획 7건이 결정 근거로 인용**하고 §1.1에 라이브 행을 보유해 존치한다.
+
 ### 1.2 Document Authority & Conflict Resolution
 
 | 문서 | 권한 범위 | 충돌 시 우선순위 |
