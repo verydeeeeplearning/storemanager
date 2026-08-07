@@ -163,6 +163,52 @@ def test_projected_case_can_complete_after_human_takeover() -> None:
     assert resolved.lifecycle is CaseLifecycle.RESOLVED
 
 
+def test_projected_transition_to_current_state_attaches_late_evidence() -> None:
+    projector = object.__new__(PostgresFeatureCaseProjector)
+    repository = _Repository()
+    projector._repository = repository
+    scope = GucTenantScope(TENANT)
+
+    projector.transition(
+        _projection(2),
+        scope,
+        target=CaseLifecycle.EXECUTING,
+        actor_type="product_user",
+        actor_ref="owner:1",
+        occurred_at=NOW + timedelta(minutes=10),
+        evidence_refs=("state:export:1",),
+    )
+    attached = projector.transition(
+        _projection(3),
+        scope,
+        target=CaseLifecycle.EXECUTING,
+        actor_type="product_user",
+        actor_ref="owner:1",
+        occurred_at=NOW + timedelta(minutes=20),
+        evidence_refs=("attestation:manual:1",),
+    )
+    # Re-applying the same evidence at the same state is an idempotent no-op.
+    replayed = projector.transition(
+        _projection(3),
+        scope,
+        target=CaseLifecycle.EXECUTING,
+        actor_type="product_user",
+        actor_ref="owner:1",
+        occurred_at=NOW + timedelta(minutes=30),
+        evidence_refs=("attestation:manual:1",),
+    )
+
+    assert repository.states == [
+        CaseLifecycle.ASSESSING,
+        CaseLifecycle.PLANNED,
+        CaseLifecycle.EXECUTING,
+        CaseLifecycle.EXECUTING,
+    ]
+    assert attached.lifecycle is CaseLifecycle.EXECUTING
+    assert "attestation:manual:1" in attached.evidence_refs
+    assert replayed.version == attached.version
+
+
 def test_resolved_projected_case_can_reopen_into_human_takeover() -> None:
     projector = object.__new__(PostgresFeatureCaseProjector)
     repository = _Repository()

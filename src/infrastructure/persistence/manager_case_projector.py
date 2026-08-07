@@ -12,6 +12,7 @@ from src.domain.entities.manager_case import (
     CompletionContract,
     CompletionEvidence,
     ManagerCase,
+    attach_case_evidence,
     transition_manager_case,
 )
 from src.domain.services.manager_case_projection import (
@@ -67,7 +68,22 @@ class PostgresFeatureCaseProjector:
             actor_type=actor_type,
             actor_ref=actor_ref,
         )
-        for step in _transition_path(case.lifecycle, target):
+        path = _transition_path(case.lifecycle, target)
+        if not path:
+            # Already at the requested state: the lifecycle walk is a no-op, but the
+            # caller may still be attaching late evidence (진단 #21: F07 수기확인서는
+            # export가 케이스를 EXECUTING으로 올려둔 뒤 도착한다). Record it append-only
+            # at the current state instead of silently dropping it.
+            return self._attach_evidence(
+                case,
+                projection,
+                scope,
+                actor_type=actor_type,
+                actor_ref=actor_ref,
+                occurred_at=occurred_at,
+                evidence_refs=evidence_refs,
+            )
+        for step in path:
             completion_contract = None
             completion_evidence = None
             step_reopen_signal = None
@@ -112,6 +128,51 @@ class PostgresFeatureCaseProjector:
                 store_id=projection.store_id,
             )
         return case
+
+    def _attach_evidence(
+        self,
+        case: ManagerCase,
+        projection: FeatureCaseProjection,
+        scope: GucTenantScope,
+        *,
+        actor_type: str,
+        actor_ref: str,
+        occurred_at: datetime,
+        evidence_refs: tuple[str, ...],
+    ) -> ManagerCase:
+        """Append late evidence to a case already at the requested state.
+
+        Re-applying refs the case already carries is a no-op, so idempotent producer
+        replays (same source watermark) leave the case and its version untouched.
+        """
+
+        new_refs = tuple(ref for ref in evidence_refs if ref not in case.evidence_refs)
+        if not new_refs:
+            return case
+        event_id = str(
+            uuid5(
+                NAMESPACE_URL,
+                f"store-os:manager-case-evidence:{case.case_id}:{case.lifecycle.value}:"
+                f"{projection.source_watermark}",
+            )
+        )
+        change = attach_case_evidence(
+            case=case,
+            expected_tenant_id=projection.tenant_id,
+            expected_store_id=projection.store_id,
+            evidence_refs=new_refs,
+            event_id=event_id,
+            idempotency_key=f"manager-case-evidence:{event_id}",
+            actor_type=actor_type,
+            actor_ref=actor_ref,
+            occurred_at=max(occurred_at, case.updated_at),
+        )
+        return self._repository.compare_and_set(
+            change,
+            case.version,
+            scope,
+            store_id=projection.store_id,
+        )
 
 
 def _transition_path(

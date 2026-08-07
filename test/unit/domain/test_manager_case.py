@@ -12,6 +12,7 @@ from src.domain.entities.manager_case import (
     NextUserAction,
     acknowledge_manager_case,
     assign_manager_case,
+    attach_case_evidence,
     open_manager_case,
     record_manual_case_result,
     resume_manager_case_monitoring,
@@ -435,6 +436,71 @@ def test_monitoring_resume_requires_takeover_and_preserves_all_authority_refs():
         "evidence:takeover:confirmed",
         "monitoring:case:follow-up",
     )
+
+
+def test_attach_case_evidence_appends_without_moving_lifecycle():
+    executing = replace(
+        _open(effect_capability=EffectCapability.PROPOSAL_ONLY).case,
+        lifecycle=CaseLifecycle.EXECUTING,
+        evidence_refs=("state:order_proposal_exports:1",),
+    )
+
+    attached = attach_case_evidence(
+        case=executing,
+        expected_tenant_id=TENANT_ID,
+        expected_store_id=STORE_ID,
+        evidence_refs=("attestation:state:manual_order_attestations:1",),
+        event_id="88888888-8888-4888-8888-888888888890",
+        idempotency_key="manager-evidence-1",
+        actor_type="product_user",
+        actor_ref="manager-1",
+        occurred_at=executing.updated_at + timedelta(minutes=1),
+    )
+
+    assert attached.case.lifecycle is CaseLifecycle.EXECUTING
+    assert attached.case.version == executing.version + 1
+    assert attached.case.evidence_refs == (
+        "state:order_proposal_exports:1",
+        "attestation:state:manual_order_attestations:1",
+    )
+    assert attached.event.event_type == "case.evidence_attached"
+    assert attached.event.evidence_refs == ("attestation:state:manual_order_attestations:1",)
+
+
+def test_attach_case_evidence_rejects_scope_backwards_duplicate_and_terminal():
+    executing = replace(
+        _open(effect_capability=EffectCapability.PROPOSAL_ONLY).case,
+        lifecycle=CaseLifecycle.EXECUTING,
+        evidence_refs=("evidence:existing:1",),
+    )
+
+    def _attach(**overrides):
+        values = {
+            "case": executing,
+            "expected_tenant_id": TENANT_ID,
+            "expected_store_id": STORE_ID,
+            "evidence_refs": ("evidence:new:1",),
+            "event_id": "88888888-8888-4888-8888-888888888891",
+            "idempotency_key": "manager-evidence-2",
+            "actor_type": "product_user",
+            "actor_ref": "manager-1",
+            "occurred_at": executing.updated_at + timedelta(minutes=1),
+        }
+        values.update(overrides)
+        return attach_case_evidence(**values)
+
+    with pytest.raises(CrossTenantAccess):
+        _attach(expected_tenant_id=OTHER_TENANT_ID)
+    with pytest.raises(IllegalTransition, match="backwards"):
+        _attach(occurred_at=executing.updated_at - timedelta(minutes=1))
+    with pytest.raises(InvalidValue, match="at least one new ref"):
+        _attach(evidence_refs=("evidence:existing:1",))
+    with pytest.raises(InvalidValue, match="at least one ref"):
+        _attach(evidence_refs=())
+
+    cancelled = replace(executing, lifecycle=CaseLifecycle.CANCELLED)
+    with pytest.raises(IllegalTransition, match="terminal"):
+        _attach(case=cancelled)
 
 
 @pytest.mark.parametrize("feature_id", ["F00", "F11", "f01", ""])

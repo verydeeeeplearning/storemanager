@@ -9,6 +9,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.services.manager_case_decisions import is_manual_attestation_ref
 from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
 from src.infrastructure.api.main import create_app
 
@@ -213,6 +214,20 @@ def test_inventory_to_manual_arrival_loop_never_claims_supplier_execution(client
     assert attestation.status_code == 201
     assert attestation.json()["item"]["status_basis"] == "manual_attestation"
     assert attestation.json()["item"]["provider_receipt"] is False
+
+    # 진단 #21 A등급: 수기 이행확인서 ref가 매니저 케이스에 실제로 도달해야 한다. export가
+    # 케이스를 이미 EXECUTING으로 올려둔 뒤 attest가 다시 EXECUTING을 목표로 하면
+    # _transition_path가 ()를 반환해 증거 병합 루프가 돌지 않고 확인서 ref가 조용히 버려진다.
+    # 그 결과 project_case_execution이 NOT_EXECUTED를 반환해 매니저 표면이 "실행 안 됨"으로 뜬다.
+    case_after_attest = pg_admin.execute(
+        "SELECT evidence_refs FROM manager_cases WHERE tenant_id=%s AND source_ref=%s",
+        (DB_TENANT_A, f"order-proposal:{proposal_id}"),
+    ).fetchone()
+    assert case_after_attest is not None
+    assert any(is_manual_attestation_ref(ref) for ref in case_after_attest["evidence_refs"]), (
+        "수기확인서 evidence ref가 케이스에 도달하지 않았다 — 매니저 표면이 '실행 안 됨'으로 뜬다: "
+        f"{case_after_attest['evidence_refs']}"
+    )
 
     arrival = client.post(
         f"/v1/order-proposals/{proposal_id}/arrival-events",

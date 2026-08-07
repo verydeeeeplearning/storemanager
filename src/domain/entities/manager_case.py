@@ -831,6 +831,69 @@ def record_manual_case_result(
     )
 
 
+def attach_case_evidence(
+    *,
+    case: ManagerCase,
+    expected_tenant_id: str,
+    expected_store_id: str | None,
+    evidence_refs: tuple[str, ...],
+    event_id: str,
+    idempotency_key: str,
+    actor_type: str,
+    actor_ref: str,
+    occurred_at: datetime,
+) -> CaseChange:
+    """Append durable evidence to a case at its current state — no lifecycle move.
+
+    A producer sometimes learns of evidence *after* the case already reached the
+    state that evidence belongs to (진단 #21: F07의 수기 이행확인서는 CSV export가
+    케이스를 이미 EXECUTING으로 올려둔 뒤 등록된다). The lifecycle-walking projector
+    returns an empty path for target==current and would silently drop that evidence;
+    this records it append-only instead. Identity, source and every authority link
+    stay put — only ``evidence_refs`` grows and the version advances by one.
+    """
+
+    if case.tenant_id != expected_tenant_id or case.store_id != expected_store_id:
+        raise CrossTenantAccess("manager case tenant/store scope mismatch")
+    _aware(occurred_at, "occurred_at")
+    if occurred_at < case.updated_at:
+        raise IllegalTransition("case events cannot move the audit clock backwards")
+    if case.lifecycle is CaseLifecycle.CANCELLED:
+        raise IllegalTransition("cancelled cases are terminal and take no further evidence")
+    _refs(evidence_refs, "evidence_refs")
+    if not evidence_refs:
+        raise InvalidValue("evidence attach requires at least one ref")
+    linked_evidence = tuple(dict.fromkeys((*case.evidence_refs, *evidence_refs)))
+    if linked_evidence == case.evidence_refs:
+        raise InvalidValue("evidence attach must add at least one new ref")
+    updated = replace(
+        case,
+        evidence_refs=linked_evidence,
+        version=case.version + 1,
+        updated_at=occurred_at,
+    )
+    return CaseChange(
+        case=updated,
+        event=_event(
+            updated,
+            event_id=event_id,
+            event_type="case.evidence_attached",
+            idempotency_key=idempotency_key,
+            actor_type=actor_type,
+            actor_ref=actor_ref,
+            occurred_at=occurred_at,
+            payload={
+                "attached_evidence_refs": evidence_refs,
+                "lifecycle": case.lifecycle.value,
+                "version": updated.version,
+            },
+            evidence_refs=evidence_refs,
+            source_type="manager_case_command",
+            source_ref=actor_ref,
+        ),
+    )
+
+
 def revise_manager_case_plan(
     *,
     case: ManagerCase,
@@ -982,6 +1045,7 @@ __all__ = [
     "NextUserAction",
     "acknowledge_manager_case",
     "assign_manager_case",
+    "attach_case_evidence",
     "open_manager_case",
     "record_manual_case_result",
     "resume_manager_case_monitoring",
