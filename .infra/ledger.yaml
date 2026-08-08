@@ -1,0 +1,122 @@
+# .infra/ledger.yaml — 비용·쿼터 원장 (기계용)
+# spec.md §8의 수치를 build·verify가 읽는 형태로 중복 보관한다.
+# 사람이 읽는 정본은 spec.md §8.
+
+spec_version: 2
+spec_status: draft   # 인계 검토 후 담당자와 함께 사인오프
+
+cost:
+  currency: USD
+  period: month
+  budget_cap: 50
+  scope_note: "기존 Cloud Run(api)·Supabase 운영 비용과 별도. 이 파이프라인의 증분만."
+  tiers:
+    T1:
+      total_low: 3
+      total_high: 8
+      items:
+        logs_ingest: { low: 0, high: 0, note: "무료 티어 50GiB/월 내. LOG_LEVEL=INFO 고정 전제" }
+        error_grouping: { low: 0, high: 0, note: "무료" }
+        metrics_and_alerts: { low: 0, high: 1, note: "사용자 정의 지표 5종·업타임 체크 무료 한도 내" }
+        event_bus: { low: 0, high: 0, note: "무료 티어 10GiB/월 내" }
+        ops_relay_service: { low: 0, high: 1, note: "min=0, 월 수백 요청" }
+        web_service: { low: 2, high: 5, note: "min=0, 파일럿 트래픽" }
+        artifact_registry_delta: { low: 0, high: 1, note: "이미지 2종 추가(web, ops-relay)" }
+        ci_minutes: { low: 0, high: 0, note: "이벤트 기반. [OPEN-02] 저장소 공개여부에 따라 재산정" }
+    T2:
+      delta_low: 8
+      delta_high: 20
+      items:
+        remediation_llm_tokens: { low: 8, high: 20, note: "이슈당 $0.3~1 × 월 20건 가정" }
+    T3:
+      delta_low: 25
+      delta_high: 60
+      items:
+        trace_sink: { low: 10, high: 30 }
+        slo_alerting: { low: 5, high: 10 }
+        auto_rollback_and_recovery: { low: 10, high: 20 }
+
+quota:
+  target: managed
+  provider: gcp
+  region: asia-northeast3
+  committed:
+    - { component: cloud_run_service, before: 1, after: 3, added: [web, ops-relay], fixed: false }
+    - { component: cloud_run_job, before: 4, after: 4, fixed: false }
+    - { component: cloud_scheduler_job, before: 1, after: 1, fixed: false }
+    - { component: service_account, before: 4, after: 5, added: [ops-relay-runtime], fixed: false,
+        reason: "D-003 최소권한 — 제품 SA에 이슈 트래커 권한 금지" }
+    - { component: secret_manager_entry, before: 13, after: 14, added: [issue-tracker-credential], fixed: false,
+        constraint: "RUNTIME_SECRET_MAP 13개 정확일치 목록(backend-deploy.yml:247-262)은 불변. 신규 시크릿은 ops-relay 전용 SA에만 바인딩" }
+    - { component: pubsub_topic, before: 0, after: 1, fixed: false }
+    - { component: pubsub_subscription, before: 0, after: 1, fixed: false, delivery: at-least-once }
+    - { component: alert_policy, before: 0, after: 5, fixed: false,
+        policies: [new_error_group, error_rate_burst, tick_stalled, dlq_accumulating, endpoint_unreachable] }
+    - { component: log_based_metric, before: 0, after: 5, fixed: false }
+    - { component: uptime_check, before: 0, after: 1, fixed: false, target: "/healthz (인증 불필요)" }
+    - { component: enabled_api, before: 10, after: 13, fixed: true,
+        added: [monitoring.googleapis.com, clouderrorreporting.googleapis.com, pubsub.googleapis.com],
+        reason: "D-02 해소 — 부트스트랩이 켜지 않아 알림 정책 자체를 만들 수 없었다" }
+
+retention:
+  logs: 30d
+  metrics: 30d
+  traces: { tier: T3, sampling: 0.1 }
+  rollback_artifacts: 7d   # 기존 backend-deploy.yml:527
+
+slo_targets:
+  detect_to_report_p95: 15m
+  dedupe: "동일 (service, error_group) → 이슈 1개. 재발은 재오픈"
+  remediation_retry_cap: 2   # 이슈당
+
+tier_transition_triggers:
+  T1_to_T2:
+    - { metric: uptime_days, op: ">=", value: 14 }
+    - { metric: new_issues_per_week, op: "<=", value: 10 }
+    - { metric: false_positive_label_ratio, op: "<", value: 0.20 }
+  T2_to_T3:
+    - { metric: manual_diagnosis_over_30min_per_month, op: ">=", value: 3, unlocks: [trace_sink] }
+    - { metric: repeated_manual_remediation_per_month, op: ">=", value: 5, unlocks: [safe_auto_recovery] }
+    - { metric: managed_resource_count, op: ">", value: 40, unlocks: [terraform_migration] }
+    - { metric: environment_count, op: ">=", value: 2, unlocks: [terraform_migration] }
+    - { event: paid_sla_contract, unlocks: [slo_alerting] }
+    - { event: zero_downtime_becomes_business_requirement, unlocks: [traffic_auto_rollback] }
+
+open_questions:
+  - { id: OPEN-01, blocks: [W7], severity: high, note: "web 현재 배포 위치 미확인 — W7 범위가 신규구축인지 로그경로 변경인지 갈림" }
+  - { id: OPEN-02, blocks: [cost_finalization, W9], severity: medium }
+  - { id: OPEN-03, blocks: [W6], severity: low }
+  - { id: OPEN-04, blocks: [W5], severity: high, note: "PIPA 국외 이전. redacted_only로 fail-closed 설계했으나 법적 판단 미확인" }
+  - { id: OPEN-05, blocks: [W9], severity: medium, tier: T2 }
+  - { id: OPEN-06, blocks: [T1_to_T2_trigger_measurement], severity: medium }
+  - { id: OPEN-07, blocks: [W3], severity: medium, note: "outbox worker의 DLQ 적재 시 구조화 로그 방출 여부 미확인 — P4 정책의 전제" }
+  - { id: OPEN-08, blocks: [], severity: low, note: "오류그룹화 서비스의 Pub/Sub 채널 직결 가능여부. 로그기반 지표 1차 경로로 설계해 비차단" }
+
+# 작업 카드 — spec.md §11 정본. 공수는 이 레포에 익숙한 1인 기준 추정치(개발일)
+work_items:
+  T1:
+    - { id: W0, name: "관측 API 활성화",            effort_h: 0.5, depends_on: [],           reversal: green }
+    - { id: W1, name: "구조화 로깅 (api)",           effort_h: 5,   depends_on: [],           reversal: green }
+    - { id: W2, name: "tick·DLQ 실패신호 방출",      effort_h: 4,   depends_on: [W1],         reversal: green }
+    - { id: W3, name: "지표5·알림정책5 (선언형 JSON)", effort_h: 10,  depends_on: [W0, W2, W4], reversal: yellow }
+    - { id: W4, name: "이벤트 버스 + 알림 채널",      effort_h: 4,   depends_on: [W0],         reversal: green }
+    - { id: W5, name: "ops-relay + 이슈 리포터",     effort_h: 20,  depends_on: [W3, W4],     reversal: yellow, critical: true }
+    - { id: W6, name: "Discord 미러",               effort_h: 3,   depends_on: [W5],         reversal: green }
+    - { id: W7, name: "web 컨테이너화 + 배포",       effort_h: 10,  depends_on: [],           reversal: yellow, blocked_by: [OPEN-01] }
+    - { id: W8, name: "drift 센서 + CI 게이트",      effort_h: 8,   depends_on: [W3],         reversal: green }
+  T2:
+    - { id: W9,  name: "remediation.agent",         effort_h: 24,  depends_on: [T1_complete], reversal: green, blocked_by: [OPEN-05, OPEN-02] }
+    - { id: W10, name: "조건부 자동배포 판정기",      effort_h: 8,   depends_on: [T1_complete], reversal: yellow }
+
+effort_totals:
+  T1_dev_days: { low: 7, high: 9 }
+  T2_dev_days: { low: 3, high: 5 }
+
+alert_policies:
+  - { id: P1, name: new_error_group,      metric: error_count,  condition: "5m window > 0 per timeseries", severity: high }
+  - { id: P2, name: error_rate_burst,     metric: error_count,  condition: "5m window sum > 10 (초기값, 관측 후 조정)", severity: critical }
+  - { id: P3, name: tick_stalled,         metric: tick_success, condition: "absence 10m", severity: critical,
+      note: "★ 가장 중요. '아무 일도 안 일어남'을 잡는 유일한 정책. 성공 로그(tick_completed) 선행 필수" }
+  - { id: P4, name: dlq_accumulating,     metric: dlq_enqueued, condition: "15m window sum > 0", severity: high }
+  - { id: P5, name: endpoint_unreachable, metric: uptime_check, condition: "2회 연속 실패", severity: critical,
+      note: "healthz는 의존성 미검사(F-17) — 초록이어도 정상 아님. P1·P3 병행 필수" }
