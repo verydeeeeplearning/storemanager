@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="긴급">
+  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2.75v2.5M5.6 5.6l1.8 1.8M18.4 5.6l-1.8 1.8"/>
+    <path d="M6.25 16.5a5.75 5.75 0 0 1 11.5 0z"/>
+    <path d="M4 16.5h16"/>
+    <path d="M6.5 16.5v4.25h11V16.5"/>
+  </g>
+</svg>

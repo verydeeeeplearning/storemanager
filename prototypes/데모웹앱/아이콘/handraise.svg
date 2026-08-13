@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="공석 지원">
+  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9.5" cy="6.25" r="2.75"/>
+    <path d="M9.5 9.5v6.25"/>
+    <path d="M9.5 15.75L7 20.75M9.5 15.75l2.5 5"/>
+    <path d="M9.5 11.75l5-4.75"/>
+  </g>
+</svg>

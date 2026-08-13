@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="촬영">
+  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.25" y="7.25" width="17.5" height="12.5" rx="2.5"/>
+    <path d="M9 7.25l1.4-2.5h3.2L15 7.25"/>
+    <circle cx="12" cy="13.5" r="3.25"/>
+  </g>
+</svg>

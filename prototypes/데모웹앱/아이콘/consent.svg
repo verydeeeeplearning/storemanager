@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="동의 · 권한">
+  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.25 2.75h7.25l5 5v13.5H6.25z"/>
+    <path d="M13.5 2.75v5h5"/>
+    <path d="M9 14.6l2.3 2.3 4.4-4.9"/>
+  </g>
+</svg>

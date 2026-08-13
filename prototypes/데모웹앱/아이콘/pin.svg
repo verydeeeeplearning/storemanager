@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="위치">
+  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 21.25c0 0 6.75-6.4 6.75-10.75a6.75 6.75 0 1 0-13.5 0C5.25 14.85 12 21.25 12 21.25z"/>
+    <circle cx="12" cy="10.25" r="2.75"/>
+  </g>
+</svg>

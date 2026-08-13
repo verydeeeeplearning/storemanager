@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="구성원">
+  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9.25" cy="8.75" r="3.5"/>
+    <path d="M3 20.25c0-3.2 2.8-5.5 6.25-5.5s6.25 2.3 6.25 5.5"/>
+    <path d="M16.25 5.9a3.5 3.5 0 0 1 0 5.7"/>
+    <path d="M17.75 15.25c1.9.8 3.25 2.6 3.25 5"/>
+  </g>
+</svg>
