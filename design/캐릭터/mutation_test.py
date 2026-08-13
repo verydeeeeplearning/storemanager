@@ -7,7 +7,6 @@
 사용:  python mutation_test.py
        NODE_PATH=<resvg 설치경로>/node_modules python mutation_test.py
 """
-import io
 import os
 import shutil
 import subprocess
@@ -17,13 +16,13 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 MUTANT = os.path.join(ROOT, "svg", "A-piehorn", "_MUTANT.svg")
 ICO_DIR = os.path.join(ROOT, "ico")
 
-MINIMAL = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="t">'
-           '<circle cx="60" cy="60" r="30" fill="#D97757"/></svg>')
+MINIMAL = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img"'
+           ' aria-label="t"><circle cx="60" cy="60" r="30" fill="#D97757"/></svg>')
 
 
 def real_a1():
     """실제 A1 시안을 읽어 온다 — 규격 이탈 검사는 '한 군데만 어긋난' 파일로 증명해야 한다."""
-    with io.open(os.path.join(ROOT, "svg", "A-piehorn", "A1-face.svg"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "svg", "A-piehorn", "A1-face.svg"), encoding="utf-8") as f:
         return f.read()
 
 
@@ -56,7 +55,8 @@ SVG_CASES = [
 
     # color 속성은 부모의 상속값을 이긴다. 이게 붙으면 아이콘 세트 안에서 테마를 못 따라간다.
     ("currentColor + 루트 color 속성 (상속 차단)",
-     lambda: MINIMAL.replace('<svg ', '<svg color="#3D2B24" ').replace('fill="#D97757"', 'fill="currentColor"'),
+     lambda: MINIMAL.replace('<svg ', '<svg color="#3D2B24" ')
+                    .replace('fill="#D97757"', 'fill="currentColor"'),
      "CSS 상속을 이긴다"),
 
     # 실제 시안에서 뿔 좌표 한 점만 1단위 틀어 놓는다. 나머지는 전부 규격과 일치하므로
@@ -90,7 +90,7 @@ def main():
     # ── SVG 검사 ──
     try:
         for name, make, expect in SVG_CASES:
-            with io.open(MUTANT, "w", encoding="utf-8") as f:
+            with open(MUTANT, "w", encoding="utf-8") as f:
                 f.write(make())
             code, out = run(["--check"])
             if code == 0:
