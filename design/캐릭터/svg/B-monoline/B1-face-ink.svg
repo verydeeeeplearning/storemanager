@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 모노라인 (잉크 단색)">
+  <!-- 선으로만 그릴 때 귀는 닫힌 타원이 되어 '고리'로 읽힌다. B 계열은 귀를 버리고
+       뿔·얼굴·주둥이 3요소로만 소를 성립시킨다 — 라인 아이콘에서 더 정직한 단순화다 -->
+  <g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 47 C27 42 22 35 21 26"/>
+    <path d="M85 47 C93 42 98 35 99 26"/>
+    <!-- 얼굴 — 좌상단 90°를 비운 열린 호. 단색에서 굵기만 바꾸면 혹처럼 보여서 아예 끊었다 -->
+    <path d="M55.7 37.3 A31 31 0 1 1 29.3 72.3"/>
+    <ellipse cx="60" cy="82" rx="13" ry="8.5"/>
+  </g>
+  <!-- 떼어낸 파이 조각 — 비운 구간을 바깥으로 밀어 따로 놓는다.
+       내부에 획을 더하지 않으면서 '원에서 한 조각이 분리됐다'가 그대로 보인다 -->
+  <path d="M26.9 70.5 A31 31 0 0 1 53.3 35.5" fill="none" stroke="currentColor"
+        stroke-width="6" stroke-linecap="round"/>
+  <circle cx="49.5" cy="62" r="3.8" fill="currentColor"/>
+  <circle cx="70.5" cy="62" r="3.8" fill="currentColor"/>
+  <circle cx="55.5" cy="82" r="1.8" fill="currentColor"/>
+  <circle cx="64.5" cy="82" r="1.8" fill="currentColor"/>
+</svg>

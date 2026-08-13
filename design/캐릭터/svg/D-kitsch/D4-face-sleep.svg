@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 키치 수면 · 안경 (빈 상태·데이터 없음)">
+  <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#F1E3D3" stroke="#3D2B24" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#F1E3D3" stroke="#3D2B24" stroke-width="3.5" stroke-linejoin="round"/>
+  <ellipse cx="24" cy="70" rx="12" ry="7" transform="rotate(10 24 70)" fill="#D97757" stroke="#3D2B24" stroke-width="3.5"/>
+  <ellipse cx="96" cy="70" rx="12" ry="7" transform="rotate(-10 96 70)" fill="#D97757" stroke="#3D2B24" stroke-width="3.5"/>
+  <circle cx="60" cy="68" r="32" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3.5"/>
+  <path d="M72 40 Q88 42 86 56 Q77 62 69 54 Q66 44 72 40 Z" fill="#D97757"/>
+  <circle cx="36" cy="75" r="5" fill="#F6AE8E"/>
+  <circle cx="84" cy="75" r="5" fill="#F6AE8E"/>
+  <ellipse cx="60" cy="84" rx="17" ry="11.5" fill="#F3BFA6" stroke="#3D2B24" stroke-width="3"/>
+  <ellipse cx="54" cy="84" rx="2.3" ry="3.3" fill="#3D2B24"/>
+  <ellipse cx="66" cy="84" rx="2.3" ry="3.3" fill="#3D2B24"/>
+  <!-- 감은 눈 — 기쁨과 반대 방향으로 휜다.
+       D2 와 같은 규칙: 눈 기호는 **렌즈 중심(x47·x73)에 맞춘다.** 안경 이전 자리(49·71)에
+       그대로 두면 안쪽 끝이 림 안쪽 선을 0.65단위 파고들어 눈과 테가 한 획으로 붙는다. -->
+  <g fill="none" stroke="#3D2B24" stroke-width="3.6" stroke-linecap="round">
+    <path d="M42.5 62 Q47 67.6 51.5 62"/>
+    <path d="M68.5 62 Q73 67.6 77.5 62"/>
+  </g>
+  <!-- 라운드 판토 안경 — 감은 눈은 아래로 휘어 호의 배(y64.8)가 낮으므로 림 중심을 y63 으로
+       올려 눈 전체를 렌즈 안에 담고 주둥이 상단(y72.5)과 떨어뜨린다 -->
+  <g fill="none" stroke="#3D2B24" stroke-width="3.4" stroke-linecap="round">
+    <path d="M37.55 58 L23.5 63.5"/>
+    <path d="M82.45 58 L96.5 63.5"/>
+    <path d="M56.45 58 Q60 55 63.55 58"/>
+  </g>
+  <ellipse class="glasses-rim" cx="47" cy="63" rx="10.8" ry="10.3" fill="none" stroke="#3D2B24" stroke-width="3.4"/>
+  <ellipse class="glasses-rim" cx="73" cy="63" rx="10.8" ry="10.3" fill="none" stroke="#3D2B24" stroke-width="3.4"/>
+  <!-- 숨소리 — 뿔에 겹치지 않도록 뿔 바깥(x 97 이상)으로 밀어 크기 순으로 올린다 -->
+  <circle cx="97" cy="56" r="2" fill="#D97757"/>
+  <circle cx="103" cy="48" r="3" fill="none" stroke="#D97757" stroke-width="2.4"/>
+  <circle cx="106" cy="38" r="4.2" fill="none" stroke="#D97757" stroke-width="2.4"/>
+</svg>

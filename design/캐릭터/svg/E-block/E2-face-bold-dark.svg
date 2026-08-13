@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 108 108" role="img" aria-label="파이소 — 볼드 블록 다크 서피스용 (크림 윤곽)">
+  <!-- 어두운 표면에서는 잉크 윤곽이 배경에 먹힌다. 윤곽을 크림으로 뒤집어 같은 형태를 유지한다 -->
+  <g stroke="#FFF8F0" stroke-width="6" stroke-linejoin="round">
+    <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#C15F3C"/>
+    <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#C15F3C"/>
+    <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="#C15F3C"/>
+    <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="#C15F3C"/>
+    <circle cx="60" cy="68" r="32" fill="#D97757"/>
+  </g>
+  <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="#FBEFE9"/>
+  <ellipse cx="60" cy="83" rx="15" ry="10" fill="#FBEFE9" stroke="#FFF8F0" stroke-width="5"/>
+  <ellipse cx="54.8" cy="83" rx="2.2" ry="3" fill="#3D2B24"/>
+  <ellipse cx="65.2" cy="83" rx="2.2" ry="3" fill="#3D2B24"/>
+  <circle cx="49" cy="64" r="4.6" fill="#3D2B24"/>
+  <circle cx="71" cy="64" r="4.6" fill="#3D2B24"/>
+</svg>

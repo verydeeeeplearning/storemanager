@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 모노라인 듀오톤 (골격 잉크 · 강조 주황)">
+  <g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="60" cy="68" r="31"/>
+    <ellipse cx="60" cy="82" rx="13" ry="8.5"/>
+  </g>
+  <!-- 뿔과 파이 세그먼트만 브랜드색 — 시선이 '성장(뿔)'과 '몫(파이)'에 먼저 닿는다 -->
+  <g fill="none" stroke="#D97757" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 47 C27 42 22 35 21 26"/>
+    <path d="M85 47 C93 42 98 35 99 26"/>
+  </g>
+  <!-- 얼굴 윤곽선의 한 구간을 브랜드색으로 덮어쓴다 — 내부에 획을 더하지 않는다 -->
+  <path d="M29.3 72.3 A31 31 0 0 1 55.7 37.3" fill="none" stroke="#D97757"
+        stroke-width="7.5" stroke-linecap="round"/>
+  <circle cx="49.5" cy="62" r="3.8" fill="currentColor"/>
+  <circle cx="70.5" cy="62" r="3.8" fill="currentColor"/>
+  <circle cx="55.5" cy="82" r="1.8" fill="currentColor"/>
+  <circle cx="64.5" cy="82" r="1.8" fill="currentColor"/>
+</svg>

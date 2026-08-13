@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 키치 걱정 · 안경 (대기·보류 상태 안내)">
+  <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#F1E3D3" stroke="#3D2B24" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#F1E3D3" stroke="#3D2B24" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- 걱정에서는 귀를 아래로 처지게 회전시킨다 — 표정보다 귀 각도가 먼저 읽힌다 -->
+  <ellipse cx="24" cy="71" rx="12" ry="7" transform="rotate(16 24 71)" fill="#D97757" stroke="#3D2B24" stroke-width="3.5"/>
+  <ellipse cx="96" cy="71" rx="12" ry="7" transform="rotate(-16 96 71)" fill="#D97757" stroke="#3D2B24" stroke-width="3.5"/>
+  <circle cx="60" cy="68" r="32" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3.5"/>
+  <path d="M72 40 Q88 42 86 56 Q77 62 69 54 Q66 44 72 40 Z" fill="#D97757"/>
+  <ellipse cx="60" cy="86" rx="17" ry="10" fill="#F3BFA6" stroke="#3D2B24" stroke-width="3"/>
+  <ellipse cx="54" cy="86" rx="2.3" ry="3" fill="#3D2B24"/>
+  <ellipse cx="66" cy="86" rx="2.3" ry="3" fill="#3D2B24"/>
+  <!-- D2·D4 와 같은 규칙: 눈 기호는 **렌즈 중심(x47·x73)에 맞춘다** -->
+  <circle cx="47" cy="65" r="3.8" fill="#3D2B24"/>
+  <circle cx="73" cy="65" r="3.8" fill="#3D2B24"/>
+  <!-- 라운드 판토 안경 — 눈 다음, 눈썹보다 앞에 넣는다. 걱정은 팔자 눈썹이 먼저 읽히는
+       표정이라 눈썹이 림 위로 올라와야 한다. 눈썹 아랫변(y59)과 눈 원 윗변(y61.2) 사이가
+       좁아 D2·D4보다 림을 4단위 내리고(cy67.2) 납작하게(ry9.5) 눌러 그 띠를 비껴간다 -->
+  <g fill="none" stroke="#3D2B24" stroke-width="3.4" stroke-linecap="round">
+    <path d="M37.8 62.2 L23.5 66"/>
+    <path d="M82.2 62.2 L96.5 66"/>
+    <path d="M56.2 62.2 Q60 59.2 63.8 62.2"/>
+  </g>
+  <ellipse class="glasses-rim" cx="47" cy="67.2" rx="10.8" ry="9.5" fill="none" stroke="#3D2B24" stroke-width="3.4"/>
+  <ellipse class="glasses-rim" cx="73" cy="67.2" rx="10.8" ry="9.5" fill="none" stroke="#3D2B24" stroke-width="3.4"/>
+  <!-- 팔자 눈썹 — 안쪽 끝이 위로 올라가야 걱정이 된다. 반대로 그리면 화난 얼굴이 된다 -->
+  <g fill="none" stroke="#3D2B24" stroke-width="3.4" stroke-linecap="round">
+    <path d="M43 58 L54 55"/>
+    <path d="M77 58 L66 55"/>
+  </g>
+  <!-- 땀방울 — 반짝이 자리를 대체한다. 기쁨과 걱정이 같은 자리의 다른 기호로 갈린다.
+       뿔(x 90~107 · y 16~50)과 귀(y 60~74)를 피해 그 사이에 놓았다 -->
+  <path d="M103 44 C108 52 107 59 103 59 C99 59 98 52 103 44 Z" fill="#F6AE8E" stroke="#3D2B24" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 데이터 노드 (어두운 표면)">
+  <!-- A의 골격 위에 '읽어낸 흔적'을 얹는 레이어. 노드는 해부학적 키포인트에만 놓아 장식이 되지 않게 했다.
+       간선은 실루엣을 벗어나지 않도록 뿔끝→뿔밑동처럼 덩어리 안을 따라가게 잡았다 —
+       바깥을 가로지르면 배경색에 먹혀 메시가 끊겨 보인다 -->
+  <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#3D2B24"/>
+  <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#3D2B24"/>
+  <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="#3D2B24"/>
+  <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="#3D2B24"/>
+  <circle cx="60" cy="68" r="32" fill="#3D2B24"/>
+  <!-- 파이 세그먼트는 유지한다 — '몫'이 곧 분석 결과라는 연결을 끊지 않기 위함 -->
+  <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="#D97757"/>
+  <g stroke="#FFF8F0" stroke-width="1.4" stroke-linecap="round" fill="none">
+    <path d="M16 22 L32 47 M104 22 L88 47
+             M32 47 L60 40 M88 47 L60 40
+             M32 47 L49 64 M88 47 L71 64
+             M60 40 L49 64 M60 40 L71 64
+             M49 64 L71 64
+             M49 64 L60 83 M71 64 L60 83
+             M22 67 L49 64 M98 67 L71 64
+             M60 83 L60 96"/>
+  </g>
+  <!-- 인사이트 간선 — 파이 세그먼트 중심을 향한다 -->
+  <g stroke="#D97757" stroke-width="1.8" stroke-linecap="round" fill="none">
+    <path d="M60 40 L41 52 M41 52 L49 64 M41 52 L32 47"/>
+  </g>
+  <ellipse cx="60" cy="83" rx="15" ry="10" fill="#FBEFE9"/>
+  <ellipse cx="54.8" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <ellipse cx="65.2" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <!-- 눈이 곧 노드다 — 별도 노드를 겹쳐 놓지 않는다 -->
+  <circle cx="49" cy="64" r="4.2" fill="#FFF8F0"/>
+  <circle cx="71" cy="64" r="4.2" fill="#FFF8F0"/>
+  <g fill="#FFF8F0">
+    <circle cx="16" cy="22" r="2.6"/>
+    <circle cx="104" cy="22" r="2.6"/>
+    <circle cx="32" cy="47" r="2.6"/>
+    <circle cx="88" cy="47" r="2.6"/>
+    <circle cx="60" cy="40" r="2.6"/>
+    <circle cx="22" cy="67" r="2.6"/>
+    <circle cx="98" cy="67" r="2.6"/>
+    <circle cx="60" cy="96" r="2.6"/>
+  </g>
+  <circle cx="41" cy="52" r="3.8" fill="#D97757"/>
+</svg>

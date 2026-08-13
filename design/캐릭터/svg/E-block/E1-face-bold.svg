@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 108 108" role="img" aria-label="파이소 — 볼드 블록 (굵은 윤곽)">
+  <!-- 굵은 윤곽 + 3색. 푸시 알림 아이콘·굿즈처럼 작고 거친 재현 환경에서 형태가 뭉개지지 않는다 -->
+  <g stroke="#3D2B24" stroke-width="6" stroke-linejoin="round">
+    <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#D97757"/>
+    <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#D97757"/>
+    <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="#D97757"/>
+    <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="#D97757"/>
+    <circle cx="60" cy="68" r="32" fill="#FFF8F0"/>
+  </g>
+  <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="#D97757"/>
+  <ellipse cx="60" cy="83" rx="15" ry="10" fill="#FBEFE9" stroke="#3D2B24" stroke-width="5"/>
+  <ellipse cx="54.8" cy="83" rx="2.2" ry="3" fill="#3D2B24"/>
+  <ellipse cx="65.2" cy="83" rx="2.2" ry="3" fill="#3D2B24"/>
+  <circle cx="49" cy="64" r="4.6" fill="#3D2B24"/>
+  <circle cx="71" cy="64" r="4.6" fill="#3D2B24"/>
+</svg>

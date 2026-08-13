@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MyPieSo support service icon">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#FBEFE9"/>
+  <!-- 뒤쪽 말풍선 — 구 시안의 큰 청취 장비를 걷어낸 자리를 메워 '한 건의 메시지'를 '대화'로 읽히게 한다.
+       면만 깔면(획 없이) 배경 틴트와 명도 차가 38뿐이라 32px 에서 얼룩으로 보인다.
+       앞 말풍선과 같은 계열 획을 주되 한 단계 얇게 해 앞뒤 관계를 만든다. -->
+  <path d="M22 8 H45 A5 5 0 0 1 50 13 V19 A5 5 0 0 1 45 24 H22 A5 5 0 0 1 17 19 V13 A5 5 0 0 1 22 8 Z" fill="#F3BFA6" stroke="#D97757" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M18 19 H38 A5 5 0 0 1 43 24 V34 A5 5 0 0 1 38 39 H29 L23 44 V39 H18 A5 5 0 0 1 13 34 V24 A5 5 0 0 1 18 19 Z" fill="#FFF8F0" stroke="#D97757" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M20 27 H36 M20 33 H31" stroke="#C15F3C" stroke-width="3" stroke-linecap="round"/>
+  <g>
+    <circle cx="50" cy="49" r="12.5" fill="#FFF8F0" stroke="#D97757" stroke-width="1.5"/>
+    <path d="M45 42 C42 40 41 37 42 35 C43 38 45 39 47 40 Z M55 42 C58 40 59 37 58 35 C57 38 55 39 53 40 Z" fill="#C15F3C"/>
+    <ellipse cx="42.5" cy="48" rx="3" ry="2" fill="#D97757"/><ellipse cx="57.5" cy="48" rx="3" ry="2" fill="#D97757"/><ellipse cx="50" cy="49.5" rx="8.5" ry="9.5" fill="#D97757"/>
+    <path d="M43 50 A8 8 0 0 1 49 40 L49 45 A4 4 0 0 0 46 49 Z" fill="#FFF8F0"/><!-- 렌즈 면 — 24px 에서 안경이 얼굴을 가로지르는 검은 띠로 뭉치지 않게, 눈 흰자를 렌즈 크기까지 키워 크림 원반으로 쓴다. 림(아래)이 이 원반의 테두리가 된다 --><ellipse cx="47" cy="48" rx="3.1" ry="2.7" fill="#FFF8F0"/><ellipse cx="53.2" cy="47.7" rx="3.1" ry="2.7" fill="#FFF8F0"/><path d="M45.2 47.6 H48.8 M51.5 47.3 H54.9" stroke="#C15F3C" stroke-width="1.2" stroke-linecap="round"/>
+    <ellipse cx="50" cy="54" rx="5.8" ry="4.3" fill="#F3BFA6" stroke="#F1E3D3" stroke-width="1"/><circle cx="48" cy="53.5" r=".8" fill="#3D2B24"/><circle cx="52" cy="53.5" r=".8" fill="#3D2B24"/>
+    <g fill="none" stroke="#3D2B24" stroke-width="1.5" stroke-linecap="round"><path d="M44.1 47.6 L41.6 46.6"/><path d="M56.1 47.3 L58.6 46.3"/></g>
+    <ellipse class="glasses-rim" cx="47" cy="48" rx="3.1" ry="2.7" fill="none" stroke="#3D2B24" stroke-width="1.1"/><ellipse class="glasses-rim" cx="53.2" cy="47.7" rx="3.1" ry="2.7" fill="none" stroke="#3D2B24" stroke-width="1.1"/>
+  </g>
+</svg>

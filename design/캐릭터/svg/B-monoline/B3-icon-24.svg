@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="파이소 — 24px UI 아이콘 그리드 전용">
+  <!-- 24 그리드에 직접 제도했다. A/B를 축소한 것이 아니다 — 축소하면 뿔이 안테나로 읽힌다.
+       24px에서는 파이 세그먼트를 버린다: 1.7px 획 위의 굵기 변화는 렌더러 반올림에 먹혀
+       표식이 아니라 얼룩으로 보인다. 개념 표현보다 판독성이 우선인 크기다.
+       currentColor를 쓰므로 아이콘 세트의 색 상태(기본/활성/비활성)를 그대로 상속한다 -->
+  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7.7 10.2 C6.5 9.1 5.8 7.6 5.7 6"/>
+    <path d="M16.3 10.2 C17.5 9.1 18.2 7.6 18.3 6"/>
+    <circle cx="12" cy="14" r="6"/>
+    <ellipse cx="12" cy="16.7" rx="2.7" ry="1.8"/>
+  </g>
+  <circle cx="10" cy="13.2" r="0.85" fill="currentColor"/>
+  <circle cx="14" cy="13.2" r="0.85" fill="currentColor"/>
+</svg>

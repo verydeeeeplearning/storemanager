@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 온듀티 반전 (어두운 표면 전용)">
+  <!-- 어두운 표면 전용. A2와 같은 이유로 밝은 배경에 쓰지 않는다 — 크림 얼굴이 사라진다.
+       밴드와 컵의 색이 갈리는 이유: 밴드는 얼굴 밖(어두운 배경) 위를 지나므로 밝아야 하고,
+       컵은 크림 얼굴 위에 앉으므로 어두워야 한다. 제약이 서로 반대라 한 색으로는 둘 다 살릴 수 없다.
+       입체 톤도 반전한다 — 크림 면의 명암 램프는 cream #FFF8F0 → bone #F1E3D3 → muzzle #F3BFA6 를 쓴다. -->
+  <defs>
+    <clipPath id="cf"><circle cx="60" cy="68" r="32"/></clipPath>
+    <radialGradient id="gf" gradientUnits="userSpaceOnUse" cx="60" cy="47" r="54">
+      <stop offset="0" stop-color="#FFF8F0"/><stop offset="0.5" stop-color="#FFF8F0"/><stop offset="1" stop-color="#F1E3D3"/>
+    </radialGradient>
+    <!-- 크림 얼굴 위의 접촉 그림자는 bone까지만 내린다. muzzle(#F3BFA6)까지 쓰면 분홍 얼룩으로 뭉친다(실측 확인) -->
+    <radialGradient id="occ">
+      <stop offset="0" stop-color="#F1E3D3"/><stop offset="0.5" stop-color="#F1E3D3"/><stop offset="1" stop-color="#F1E3D3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gm" gradientUnits="userSpaceOnUse" x1="0" y1="71" x2="0" y2="96">
+      <stop offset="0" stop-color="#FBEFE9"/><stop offset="0.62" stop-color="#FBEFE9"/><stop offset="1" stop-color="#F3BFA6"/>
+    </linearGradient>
+    <linearGradient id="gp" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="76">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <linearGradient id="gh" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="52">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <linearGradient id="ge" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="76">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="42">
+      <stop offset="0" stop-color="#FFF8F0"/><stop offset="1" stop-color="#F1E3D3"/>
+    </linearGradient>
+    <linearGradient id="gc" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="81">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="0.42" stop-color="#3D2B24"/><stop offset="1" stop-color="#3D2B24"/>
+    </linearGradient>
+  </defs>
+  <path d="M28 68 C25 22, 95 22, 92 68" fill="none" stroke="url(#gb)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="url(#gh)"/>
+  <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="url(#gh)"/>
+  <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="url(#ge)"/>
+  <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="url(#ge)"/>
+  <circle cx="60" cy="68" r="32" fill="url(#gf)"/>
+  <g clip-path="url(#cf)">
+    <ellipse cx="60" cy="39" rx="34" ry="11" fill="url(#occ)"/>
+    <ellipse cx="60" cy="88" rx="18" ry="13" fill="url(#occ)"/>
+    <ellipse cx="32" cy="72" rx="8" ry="13" fill="url(#occ)"/>
+    <ellipse cx="88" cy="72" rx="8" ry="13" fill="url(#occ)"/>
+  </g>
+  <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="url(#gp)"/>
+  <ellipse cx="60" cy="83" rx="15" ry="10" fill="url(#gm)"/>
+  <ellipse cx="54.8" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <ellipse cx="65.2" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <path d="M53.8 87.6 Q60 92 66.6 86.2" fill="none" stroke="#3D2B24" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="49" cy="64" r="4.2" fill="#3D2B24"/>
+  <circle cx="71" cy="64" r="4.2" fill="#3D2B24"/>
+  <!-- 눈꺼풀은 눈 뒤의 면색을 따라간다 — 반전판에서는 크림 그라데이션이다 -->
+  <path d="M44.921 63 A4.2 4.2 0 0 1 53.079 63 Z" fill="url(#gf)"/>
+  <path d="M66.921 63 A4.2 4.2 0 0 1 75.079 63 Z" fill="url(#gf)"/>
+  <rect x="25.2" y="62" width="11" height="19" rx="5.5" fill="url(#gc)"/>
+  <rect x="83.8" y="62" width="11" height="19" rx="5.5" fill="url(#gc)"/>
+  <rect x="27.5" y="66" width="6" height="11" rx="3" fill="#F1E3D3"/>
+  <rect x="86.5" y="66" width="6" height="11" rx="3" fill="#F1E3D3"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="파이소 시그넷 — 솔리드 원반 네거티브 (1색)">
+  <!-- 원반을 소가 뚫고 나온 네거티브. 링 없이 덩어리로만 성립해 아주 작은 크기에서 가장 강하다 -->
+  <defs>
+    <mask id="c2-cut">
+      <rect x="0" y="0" width="120" height="120" fill="#FFFFFF"/>
+      <g transform="translate(60 60) scale(0.68) translate(-60 -58)">
+        <g fill="#000000">
+          <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z"/>
+          <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z"/>
+          <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)"/>
+          <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)"/>
+          <circle cx="60" cy="68" r="32"/>
+        </g>
+        <g fill="#FFFFFF">
+          <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z"/>
+          <ellipse cx="60" cy="83" rx="15" ry="10"/>
+          <circle cx="49" cy="64" r="4.6"/>
+          <circle cx="71" cy="64" r="4.6"/>
+        </g>
+        <g fill="#000000">
+          <ellipse cx="54" cy="83" rx="2.6" ry="3.6"/>
+          <ellipse cx="66" cy="83" rx="2.6" ry="3.6"/>
+        </g>
+      </g>
+    </mask>
+  </defs>
+  <circle cx="60" cy="60" r="58" fill="#D97757" mask="url(#c2-cut)"/>
+</svg>

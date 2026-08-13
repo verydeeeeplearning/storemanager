@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="주의">
+  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4.25l8.75 15.25H3.25z"/>
+    <path d="M12 10v4"/>
+    <path d="M12 16.75h.01"/>
+  </g>
+</svg>
