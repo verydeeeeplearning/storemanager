@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="파이소 시그넷 — 링 인장 (1색)">
+  <!-- 승인·권원의 표식. 한국 소상공인의 인감 문화와 서비스의 '승인 경계' 개념을 겹쳐 읽는다.
+       단일 색 + 투명 녹아웃이라 도장·각인·워터마크 어디에도 그대로 얹힌다 -->
+  <defs>
+    <mask id="c1-cow">
+      <!-- 흰색 = 남는 면 · 검정 = 뚫리는 면 -->
+      <g transform="translate(60 61) scale(0.78) translate(-60 -58)">
+        <g fill="#FFFFFF">
+          <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z"/>
+          <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z"/>
+          <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)"/>
+          <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)"/>
+          <circle cx="60" cy="68" r="32"/>
+        </g>
+        <g fill="#000000">
+          <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z"/>
+          <ellipse cx="60" cy="83" rx="15" ry="10"/>
+          <circle cx="49" cy="64" r="4.6"/>
+          <circle cx="71" cy="64" r="4.6"/>
+        </g>
+        <g fill="#FFFFFF">
+          <ellipse cx="54" cy="83" rx="2.6" ry="3.6"/>
+          <ellipse cx="66" cy="83" rx="2.6" ry="3.6"/>
+        </g>
+      </g>
+    </mask>
+  </defs>
+  <circle cx="60" cy="60" r="55" fill="none" stroke="#C15F3C" stroke-width="5"/>
+  <rect x="0" y="0" width="120" height="120" fill="#C15F3C" mask="url(#c1-cow)"/>
+</svg>

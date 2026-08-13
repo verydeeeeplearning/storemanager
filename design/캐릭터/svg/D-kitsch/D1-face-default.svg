@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 키치 기본 표정">
+  <!-- 스토리보드 v1.1 cowSVG의 식별 요소(본색 뿔·주황 귀·얼룩·홍조·반짝이·잉크 윤곽)를 계승하되
+       뿔 곡률과 얼굴 비례는 A 계열 그리드에 맞춰 다시 잡았다 -->
+  <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#F1E3D3" stroke="#3D2B24" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#F1E3D3" stroke="#3D2B24" stroke-width="3.5" stroke-linejoin="round"/>
+  <ellipse cx="25" cy="67" rx="12" ry="7" transform="rotate(-18 25 67)" fill="#D97757" stroke="#3D2B24" stroke-width="3.5"/>
+  <ellipse cx="95" cy="67" rx="12" ry="7" transform="rotate(18 95 67)" fill="#D97757" stroke="#3D2B24" stroke-width="3.5"/>
+  <circle cx="60" cy="68" r="32" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3.5"/>
+  <!-- 얼룩 — v1.1과 같은 우상단 배치 -->
+  <path d="M72 40 Q88 42 86 56 Q77 62 69 54 Q66 44 72 40 Z" fill="#D97757"/>
+  <circle cx="36" cy="75" r="5" fill="#F6AE8E"/>
+  <circle cx="84" cy="75" r="5" fill="#F6AE8E"/>
+  <ellipse cx="60" cy="84" rx="17" ry="11.5" fill="#F3BFA6" stroke="#3D2B24" stroke-width="3"/>
+  <ellipse cx="54" cy="84" rx="2.3" ry="3.3" fill="#3D2B24"/>
+  <ellipse cx="66" cy="84" rx="2.3" ry="3.3" fill="#3D2B24"/>
+  <circle cx="49" cy="63" r="4" fill="#3D2B24"/>
+  <circle cx="71" cy="63" r="4" fill="#3D2B24"/>
+  <path d="M99 37 L100.96 41.04 L106 44 L100.96 46.96 L99 51 L97.04 46.96 L92 44 L97.04 41.04 Z" fill="#D97757"/>
+</svg>

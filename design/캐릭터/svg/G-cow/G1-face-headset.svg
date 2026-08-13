@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 온듀티 (헤드셋 기본)">
+  <!-- 입체 톤: 상단광(top light). 방향광(좌상단)을 쓰면 §2의 '좌우 대칭 정면' 규격이 깨지므로
+       광원을 위에 두어 대칭을 유지한 채 명암만 얻는다. 명암은 전부 승인 팔레트의 같은 계열 토큰으로만 만든다:
+       주황 면 = brand #D97757 → brand-dark #C15F3C · 크림 면 = cream #FFF8F0 → bone #F1E3D3 / muzzle #F3BFA6 -->
+  <defs>
+    <clipPath id="cf"><circle cx="60" cy="68" r="32"/></clipPath>
+    <!-- 얼굴 구체감. 중심 0.5까지는 순수 brand로 두어 브랜드 색이 지배색으로 남게 한다 -->
+    <radialGradient id="gf" gradientUnits="userSpaceOnUse" cx="60" cy="47" r="54">
+      <stop offset="0" stop-color="#D97757"/><stop offset="0.5" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </radialGradient>
+    <!-- 접촉 그림자(occlusion). 경계가 보이면 얼룩으로 읽히므로 가장자리를 투명으로 뺀다.
+         stop-opacity는 색 리터럴이 아니라 팔레트 검사와 무관하다 -->
+    <radialGradient id="occ">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="0.55" stop-color="#C15F3C"/><stop offset="1" stop-color="#C15F3C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gm" gradientUnits="userSpaceOnUse" x1="0" y1="71" x2="0" y2="94">
+      <stop offset="0" stop-color="#FFF8F0"/><stop offset="1" stop-color="#F3BFA6"/>
+    </linearGradient>
+    <linearGradient id="gp" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="76">
+      <stop offset="0" stop-color="#FFF8F0"/><stop offset="1" stop-color="#F1E3D3"/>
+    </linearGradient>
+    <linearGradient id="gh" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="52">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <linearGradient id="ge" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="76">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="42">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="1" stop-color="#3D2B24"/>
+    </linearGradient>
+    <linearGradient id="gc" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="81">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="0.42" stop-color="#3D2B24"/><stop offset="1" stop-color="#3D2B24"/>
+    </linearGradient>
+  </defs>
+  <!-- 헤드밴드 — 뿔보다 먼저 그려 뒤로 보낸다. 뿔이 밴드를 덮어야 상단 실루엣의 주인이 뿔로 유지된다.
+       밴드를 뿔 위에 올리면 뿔이 잘려 소가 다른 동물로 읽힌다(초안에서 실제로 발생) -->
+  <path d="M28 68 C25 22, 95 22, 92 68" fill="none" stroke="url(#gb)" stroke-width="5" stroke-linecap="round"/>
+  <!-- 이하 뿔·귀·얼굴·파이·주둥이·눈은 A 규격 리터럴 그대로. G는 골격을 바꾸지 않고 레이어만 얹는다 -->
+  <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="url(#gh)"/>
+  <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="url(#gh)"/>
+  <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="url(#ge)"/>
+  <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="url(#ge)"/>
+  <circle cx="60" cy="68" r="32" fill="url(#gf)"/>
+  <!-- 접촉 그림자 — 밴드가 정수리를 누르는 자리, 주둥이가 앉은 자리, 이어컵이 닿는 자리 -->
+  <g clip-path="url(#cf)">
+    <ellipse cx="60" cy="38" rx="36" ry="13" fill="url(#occ)"/>
+    <ellipse cx="60" cy="87" rx="20" ry="15" fill="url(#occ)"/>
+    <ellipse cx="33" cy="72" rx="10" ry="15" fill="url(#occ)"/>
+    <ellipse cx="87" cy="72" rx="10" ry="15" fill="url(#occ)"/>
+  </g>
+  <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="url(#gp)"/>
+  <ellipse cx="60" cy="83" rx="15" ry="10" fill="url(#gm)"/>
+  <ellipse cx="54.8" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <ellipse cx="65.2" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <!-- 비대칭 입꼬리 — 크림 주둥이 안쪽에 둔다. 주둥이 밖(얼굴 주황)에 두면 대비가 부족해 사라진다 -->
+  <path d="M53.8 87.6 Q60 92 66.6 86.2" fill="none" stroke="#3D2B24" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="49" cy="64" r="4.2" fill="#3D2B24"/>
+  <circle cx="71" cy="64" r="4.2" fill="#3D2B24"/>
+  <!-- 반개한 눈꺼풀 — 눈 원을 건드리지 않고 상단을 얼굴색으로 덮는다.
+       얼굴이 그라데이션이므로 눈꺼풀도 **같은 그라데이션**으로 채운다. userSpaceOnUse라 좌표가 같아 정확히 이어진다.
+       단색으로 채우면 그라데이션 얼굴과 어긋나 눈 위에 얼룩이 생긴다.
+       세그먼트를 쓰는 이유: 사각형으로 덮으면 모서리가 파이 세그먼트(크림)를 침범해 흠집이 생긴다 -->
+  <path d="M44.921 63 A4.2 4.2 0 0 1 53.079 63 Z" fill="url(#gf)"/>
+  <path d="M66.921 63 A4.2 4.2 0 0 1 75.079 63 Z" fill="url(#gf)"/>
+  <!-- 이어컵 — 귀보다 안쪽에 둔다. 귀를 완전히 덮으면 실루엣에서 소가 약해진다(초안에서 확인) -->
+  <rect x="25.2" y="62" width="11" height="19" rx="5.5" fill="url(#gc)"/>
+  <rect x="83.8" y="62" width="11" height="19" rx="5.5" fill="url(#gc)"/>
+  <rect x="27.5" y="66" width="6" height="11" rx="3" fill="#FBEFE9"/>
+  <rect x="86.5" y="66" width="6" height="11" rx="3" fill="#FBEFE9"/>
+</svg>

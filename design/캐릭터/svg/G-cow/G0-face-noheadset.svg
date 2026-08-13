@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 여유 (헤드셋 없는 표정판)">
+  <!-- 헤드셋을 뺀 표정 전용판. G1의 대조군으로 만들어졌고 그 자체로 자산이다.
+       근거: 태도(비긴장·여유)는 눈꺼풀 2 + 입 1, 단 3도형으로 성립한다.
+       실측 — 도형 14개 · 잉크 3.62%(A1은 3.43%) · 16px 판독 유지.
+       같은 조건에서 G1은 도형 19개 · 잉크 15.83% · 24px 붕괴다.
+       즉 헤드셋 5도형이 잉크 12%p와 축소 판독 한 등급을 혼자 쓴다.
+       그 대가로 얻는 것은 '태도'가 아니라 '직무'다 — 이 판은 느긋한 소로, G1은 근무 중인 담당자로 읽힌다.
+       어느 쪽이 필요한지는 B10이 결정한다 (svg/G-cow/_패널.md 충돌 ⑥).
+       입체 톤은 G1과 동일한 상단광 규칙을 쓰되 헤드셋 관련 접촉 그림자만 뺀다. -->
+  <defs>
+    <clipPath id="cf"><circle cx="60" cy="68" r="32"/></clipPath>
+    <radialGradient id="gf" gradientUnits="userSpaceOnUse" cx="60" cy="47" r="54">
+      <stop offset="0" stop-color="#D97757"/><stop offset="0.5" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </radialGradient>
+    <radialGradient id="occ">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="0.55" stop-color="#C15F3C"/><stop offset="1" stop-color="#C15F3C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gm" gradientUnits="userSpaceOnUse" x1="0" y1="71" x2="0" y2="94">
+      <stop offset="0" stop-color="#FFF8F0"/><stop offset="1" stop-color="#F3BFA6"/>
+    </linearGradient>
+    <linearGradient id="gp" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="76">
+      <stop offset="0" stop-color="#FFF8F0"/><stop offset="1" stop-color="#F1E3D3"/>
+    </linearGradient>
+    <linearGradient id="gh" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="52">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <linearGradient id="ge" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="76">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+  </defs>
+  <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="url(#gh)"/>
+  <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="url(#gh)"/>
+  <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="url(#ge)"/>
+  <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="url(#ge)"/>
+  <circle cx="60" cy="68" r="32" fill="url(#gf)"/>
+  <g clip-path="url(#cf)">
+    <ellipse cx="60" cy="87" rx="20" ry="15" fill="url(#occ)"/>
+  </g>
+  <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="url(#gp)"/>
+  <ellipse cx="60" cy="83" rx="15" ry="10" fill="url(#gm)"/>
+  <ellipse cx="54.8" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <ellipse cx="65.2" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <path d="M53.8 87.6 Q60 92 66.6 86.2" fill="none" stroke="#3D2B24" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="49" cy="64" r="4.2" fill="#3D2B24"/>
+  <circle cx="71" cy="64" r="4.2" fill="#3D2B24"/>
+  <path d="M44.921 63 A4.2 4.2 0 0 1 53.079 63 Z" fill="url(#gf)"/>
+  <path d="M66.921 63 A4.2 4.2 0 0 1 75.079 63 Z" fill="url(#gf)"/>
+</svg>

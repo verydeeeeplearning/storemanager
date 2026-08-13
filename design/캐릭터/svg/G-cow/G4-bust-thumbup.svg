@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 4 108 118" role="img" aria-label="파이소 — 온듀티 엄지 척 (상반신)">
+  <!-- 전신이 아니라 상반신이다. 레퍼런스가 책상 앞에 앉은 상반신이고, A4 전신에 팔을 더하면
+       다리 4개와 팔이 한 덩어리로 뭉친다(A4가 이미 '젖통으로 읽히는' 문제를 겪은 영역).
+       입체 톤은 상단광. 몸통·팔 그라데이션은 바깥 좌표계, 머리 그라데이션은 머리 그룹의 로컬 좌표계에서 각각 정의한다 -->
+  <defs>
+    <clipPath id="cb"><path d="M36 120 C36 86 42 63 60 63 C78 63 84 86 84 120 Z"/></clipPath>
+    <linearGradient id="gbody" gradientUnits="userSpaceOnUse" x1="0" y1="63" x2="0" y2="128">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <!-- 어깨 얼룩은 얼굴의 파이 세그먼트보다 밝으면 안 된다 — 서명이 몸통으로 옮겨간다. cream을 쓰지 않는 이유 -->
+    <linearGradient id="gsp" gradientUnits="userSpaceOnUse" x1="0" y1="82" x2="0" y2="108">
+      <stop offset="0" stop-color="#FBEFE9"/><stop offset="1" stop-color="#F1E3D3"/>
+    </linearGradient>
+    <linearGradient id="garm" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="108">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <radialGradient id="occb">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="0.55" stop-color="#C15F3C"/><stop offset="1" stop-color="#C15F3C" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="cf"><circle cx="60" cy="68" r="32"/></clipPath>
+    <radialGradient id="gf" gradientUnits="userSpaceOnUse" cx="60" cy="47" r="54">
+      <stop offset="0" stop-color="#D97757"/><stop offset="0.5" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </radialGradient>
+    <radialGradient id="occ">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="0.55" stop-color="#C15F3C"/><stop offset="1" stop-color="#C15F3C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gm" gradientUnits="userSpaceOnUse" x1="0" y1="71" x2="0" y2="94">
+      <stop offset="0" stop-color="#FFF8F0"/><stop offset="1" stop-color="#F3BFA6"/>
+    </linearGradient>
+    <linearGradient id="gp" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="76">
+      <stop offset="0" stop-color="#FFF8F0"/><stop offset="1" stop-color="#F1E3D3"/>
+    </linearGradient>
+    <linearGradient id="gh" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="52">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <linearGradient id="ge" gradientUnits="userSpaceOnUse" x1="0" y1="58" x2="0" y2="76">
+      <stop offset="0" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/>
+    </linearGradient>
+    <linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="42">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="1" stop-color="#3D2B24"/>
+    </linearGradient>
+    <linearGradient id="gc" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="81">
+      <stop offset="0" stop-color="#C15F3C"/><stop offset="0.42" stop-color="#3D2B24"/><stop offset="1" stop-color="#3D2B24"/>
+    </linearGradient>
+  </defs>
+  <path d="M36 120 C36 86 42 63 60 63 C78 63 84 86 84 120 Z" fill="url(#gbody)"/>
+  <!-- 어깨 얼룩 — A4와 같이 파이 세그먼트를 축소 반복한다. 팔 반대쪽 어깨에 둬 팔과 겹치지 않게 했다 -->
+  <g transform="translate(67 96) scale(0.44) translate(-60 -68)">
+    <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="url(#gsp)"/>
+  </g>
+  <!-- 머리가 가슴에 드리우는 접촉 그림자. 상반신에서 목선을 만드는 가장 강한 깊이 단서다 -->
+  <g clip-path="url(#cb)"><ellipse cx="60" cy="68" rx="26" ry="12" fill="url(#occb)"/></g>
+  <!-- 팔·주먹·엄지 — 몸통 실루엣 **밖으로** 나가게 배치한다.
+       몸 앞에 겹쳐 두면 C15F3C와 D97757의 명도 차가 작아 덩어리로 뭉쳐 제스처가 사라진다(초안에서 확인) -->
+  <path d="M50 108 C40 106, 31 100, 31 92" fill="none" stroke="url(#garm)" stroke-width="9.5" stroke-linecap="round"/>
+  <rect x="20" y="79" width="21" height="18" rx="8.5" fill="url(#garm)"/>
+  <rect x="28.5" y="64" width="9.5" height="17" rx="4.75" fill="url(#garm)" transform="rotate(-8 33.25 72.5)"/>
+  <!-- 머리 — G1과 동일 지오메트리를 축소 배치 (형태 일관성 보장) -->
+  <g transform="translate(60 44) scale(0.72) translate(-60 -68)">
+    <path d="M28 68 C25 22, 95 22, 92 68" fill="none" stroke="url(#gb)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="url(#gh)"/>
+    <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="url(#gh)"/>
+    <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="url(#ge)"/>
+    <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="url(#ge)"/>
+    <circle cx="60" cy="68" r="32" fill="url(#gf)"/>
+    <g clip-path="url(#cf)">
+      <ellipse cx="60" cy="38" rx="36" ry="13" fill="url(#occ)"/>
+      <ellipse cx="60" cy="87" rx="20" ry="15" fill="url(#occ)"/>
+      <ellipse cx="33" cy="72" rx="10" ry="15" fill="url(#occ)"/>
+      <ellipse cx="87" cy="72" rx="10" ry="15" fill="url(#occ)"/>
+    </g>
+    <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="url(#gp)"/>
+    <ellipse cx="60" cy="83" rx="15" ry="10" fill="url(#gm)"/>
+    <ellipse cx="54.8" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+    <ellipse cx="65.2" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+    <path d="M53.8 87.6 Q60 92 66.6 86.2" fill="none" stroke="#3D2B24" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="49" cy="64" r="4.2" fill="#3D2B24"/>
+    <circle cx="71" cy="64" r="4.2" fill="#3D2B24"/>
+    <path d="M44.921 63 A4.2 4.2 0 0 1 53.079 63 Z" fill="url(#gf)"/>
+    <path d="M66.921 63 A4.2 4.2 0 0 1 75.079 63 Z" fill="url(#gf)"/>
+    <rect x="25.2" y="62" width="11" height="19" rx="5.5" fill="url(#gc)"/>
+    <rect x="83.8" y="62" width="11" height="19" rx="5.5" fill="url(#gc)"/>
+    <rect x="27.5" y="66" width="6" height="11" rx="3" fill="#FBEFE9"/>
+    <rect x="86.5" y="66" width="6" height="11" rx="3" fill="#FBEFE9"/>
+  </g>
+</svg>

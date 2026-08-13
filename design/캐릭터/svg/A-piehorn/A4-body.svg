@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 2 104 116" role="img" aria-label="파이소 — 전신 (정면 서기)">
+  <!-- 뒷다리 — 몸통보다 먼저 그려 뒤로 보낸다. 앞다리보다 바깥·위에 두어 네 다리가 한 덩어리로 뭉치지 않게 한다 -->
+  <rect x="39" y="74" width="7" height="30" rx="3.5" fill="#C15F3C"/>
+  <rect x="74" y="74" width="7" height="30" rx="3.5" fill="#C15F3C"/>
+  <!-- 꼬리 -->
+  <path d="M81 62 C90 66 91 76 88 84" fill="none" stroke="#C15F3C" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="88" cy="86" rx="3" ry="4.2" fill="#C15F3C"/>
+  <!-- 몸통 -->
+  <ellipse cx="60" cy="70" rx="23" ry="17" fill="#D97757"/>
+  <!-- 어깨 얼룩 — 머리의 파이 세그먼트를 축소 반복. 배 한가운데를 비워 젖통으로 읽히지 않게 한다 -->
+  <g transform="translate(49 66) scale(0.4) translate(-60 -68)">
+    <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="#FBEFE9"/>
+  </g>
+  <!-- 앞다리 -->
+  <rect x="48" y="80" width="8" height="30" rx="4" fill="#C15F3C"/>
+  <rect x="64" y="80" width="8" height="30" rx="4" fill="#C15F3C"/>
+  <!-- 머리 — A1과 동일 지오메트리를 축소 배치 (형태 일관성 보장) -->
+  <g transform="translate(60 36) scale(0.6) translate(-60 -68)">
+    <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#C15F3C"/>
+    <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#C15F3C"/>
+    <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="#C15F3C"/>
+    <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="#C15F3C"/>
+    <circle cx="60" cy="68" r="32" fill="#D97757"/>
+    <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="#FBEFE9"/>
+    <ellipse cx="60" cy="83" rx="15" ry="10" fill="#FBEFE9"/>
+    <ellipse cx="54.8" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+    <ellipse cx="65.2" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+    <circle cx="49" cy="64" r="4.2" fill="#3D2B24"/>
+    <circle cx="71" cy="64" r="4.2" fill="#3D2B24"/>
+  </g>
+</svg>

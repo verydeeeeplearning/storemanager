@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 데이터 노드 와이어프레임 (면 없음)">
+  <!-- 면을 전부 걷어낸 순수 와이어프레임. 골격선이 currentColor라 배경 위에서 색을 상속한다 —
+       어두운 표면에서 참고 이미지에 가장 가깝고, 밝은 표면에서도 그대로 성립한다.
+       귀만 면으로 남긴다: 선으로 닫힌 타원을 그리면 귀가 아니라 '고리'로 읽힌다(B 계열에서 확인) -->
+  <g stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round">
+    <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z"/>
+    <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z"/>
+    <circle cx="60" cy="68" r="32"/>
+    <ellipse cx="60" cy="83" rx="15" ry="10"/>
+  </g>
+  <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="currentColor"/>
+  <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="currentColor"/>
+  <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z"
+        fill="none" stroke="#D97757" stroke-width="2" stroke-linejoin="round"/>
+  <g stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.65">
+    <path d="M16 22 L32 47 M104 22 L88 47
+             M32 47 L60 40 M88 47 L60 40
+             M32 47 L49 64 M88 47 L71 64
+             M60 40 L49 64 M60 40 L71 64
+             M49 64 L71 64
+             M49 64 L60 83 M71 64 L60 83
+             M22 67 L49 64 M98 67 L71 64
+             M60 83 L60 96"/>
+  </g>
+  <g stroke="#D97757" stroke-width="1.8" stroke-linecap="round" fill="none">
+    <path d="M60 40 L41 52 M41 52 L49 64 M41 52 L32 47"/>
+  </g>
+  <circle cx="49" cy="64" r="4.2" fill="currentColor"/>
+  <circle cx="71" cy="64" r="4.2" fill="currentColor"/>
+  <g fill="currentColor">
+    <circle cx="16" cy="22" r="2.6"/>
+    <circle cx="104" cy="22" r="2.6"/>
+    <circle cx="32" cy="47" r="2.6"/>
+    <circle cx="88" cy="47" r="2.6"/>
+    <circle cx="60" cy="40" r="2.6"/>
+    <circle cx="60" cy="96" r="2.6"/>
+  </g>
+  <circle cx="41" cy="52" r="3.8" fill="#D97757"/>
+</svg>

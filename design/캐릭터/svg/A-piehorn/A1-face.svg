@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 104 104" role="img" aria-label="파이소 — 마이파이소 마스코트 (파이혼 기본)">
+  <!-- 뿔 — 안쪽이 오목한 초승달 형. 귀와 형태 대비를 만들어 실루엣만으로 '소'를 확정한다 -->
+  <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#C15F3C"/>
+  <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#C15F3C"/>
+  <!-- 귀 — 뿔보다 작고 낮게. 위계를 눌러 뿔이 상단을 지배하게 한다 -->
+  <ellipse cx="25" cy="67" rx="11.5" ry="6.5" transform="rotate(-14 25 67)" fill="#C15F3C"/>
+  <ellipse cx="95" cy="67" rx="11.5" ry="6.5" transform="rotate(14 95 67)" fill="#C15F3C"/>
+  <!-- 얼굴 — 브랜드 주황 솔리드. 16px에서도 덩어리가 살아남는 유일한 구성 -->
+  <circle cx="60" cy="68" r="32" fill="#D97757"/>
+  <!-- 파이 세그먼트 얼룩 — 도넛 차트 조각이자 소 얼룩. 안쪽 반지름이 눈을 비켜 간다 -->
+  <path d="M28.5 73.6 A32 32 0 0 1 58.9 36 L59.4 51 A17 17 0 0 0 43.3 71 Z" fill="#FBEFE9"/>
+  <!-- 주둥이 -->
+  <ellipse cx="60" cy="83" rx="15" ry="10" fill="#FBEFE9"/>
+  <ellipse cx="54.8" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <ellipse cx="65.2" cy="83" rx="2.1" ry="2.9" fill="#3D2B24"/>
+  <!-- 눈 -->
+  <circle cx="49" cy="64" r="4.2" fill="#3D2B24"/>
+  <circle cx="71" cy="64" r="4.2" fill="#3D2B24"/>
+</svg>

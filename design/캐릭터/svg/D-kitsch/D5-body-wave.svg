@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 2 108 116" role="img" aria-label="파이소 — 키치 전신 인사 · 안경 (온보딩 첫 화면)">
+  <!-- 뒷다리 -->
+  <rect x="40" y="78" width="8" height="26" rx="4" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3"/>
+  <rect x="72" y="78" width="8" height="26" rx="4" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3"/>
+  <path d="M82 66 C90 70 91 79 88 86" fill="none" stroke="#3D2B24" stroke-width="3.4" stroke-linecap="round"/>
+  <ellipse cx="88" cy="88" rx="3.4" ry="4.6" fill="#D97757" stroke="#3D2B24" stroke-width="2.6"/>
+  <!-- 몸통 -->
+  <ellipse cx="58" cy="74" rx="24" ry="18" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3.5"/>
+  <path d="M44 62 Q56 60 58 70 Q52 80 43 76 Q39 68 44 62 Z" fill="#D97757"/>
+  <!-- 앞다리 — 왼쪽은 인사하는 손 -->
+  <rect x="62" y="82" width="8.5" height="26" rx="4.2" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3"/>
+  <path d="M38 70 C28 64 24 54 26 46" fill="none" stroke="#3D2B24" stroke-width="8.5" stroke-linecap="round"/>
+  <path d="M38 70 C28 64 24 54 26 46" fill="none" stroke="#FFF8F0" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="26" cy="44" r="6" fill="#D97757" stroke="#3D2B24" stroke-width="3"/>
+  <!-- 머리 -->
+  <g transform="translate(60 36) scale(0.58) translate(-60 -68)">
+    <path d="M30 50 C20 44 14 32 13 16 C22 30 30 38 41 42 Z" fill="#F1E3D3" stroke="#3D2B24" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M90 50 C100 44 106 32 107 16 C98 30 90 38 79 42 Z" fill="#F1E3D3" stroke="#3D2B24" stroke-width="6" stroke-linejoin="round"/>
+    <ellipse cx="25" cy="67" rx="12" ry="7" transform="rotate(-18 25 67)" fill="#D97757" stroke="#3D2B24" stroke-width="6"/>
+    <ellipse cx="95" cy="67" rx="12" ry="7" transform="rotate(18 95 67)" fill="#D97757" stroke="#3D2B24" stroke-width="6"/>
+    <circle cx="60" cy="68" r="32" fill="#FFF8F0" stroke="#3D2B24" stroke-width="6"/>
+    <path d="M72 40 Q88 42 86 56 Q77 62 69 54 Q66 44 72 40 Z" fill="#D97757"/>
+    <circle cx="36" cy="75" r="5" fill="#F6AE8E"/>
+    <circle cx="84" cy="75" r="5" fill="#F6AE8E"/>
+    <ellipse cx="60" cy="84" rx="17" ry="11.5" fill="#F3BFA6" stroke="#3D2B24" stroke-width="5"/>
+    <ellipse cx="54" cy="84" rx="2.3" ry="3.3" fill="#3D2B24"/>
+    <ellipse cx="66" cy="84" rx="2.3" ry="3.3" fill="#3D2B24"/>
+    <!-- 웃는 눈 — 안경을 얹으면서 호를 렌즈 중심(x47·x73)으로 옮기고 획을 6.5→5 로 낮췄다.
+         이 머리는 scale(0.58) 안에 있어 표시 크기 73px 에서 머리 1단위 = 0.39px 다.
+         원래 치수(획 6.5 · 폭 10)로는 호 획이 렌즈 구멍보다 두꺼워 림과 붙어 소용돌이가 된다. -->
+    <g fill="none" stroke="#3D2B24" stroke-width="5" stroke-linecap="round">
+      <path d="M43.2 64.6 Q47 59 50.8 64.6"/>
+      <path d="M69.2 64.6 Q73 59 76.8 64.6"/>
+    </g>
+    <!-- 라운드 판토 안경 — 머리 그룹 안에 넣어 translate/scale(0.58) 을 그대로 상속시킨다 -->
+    <g fill="none" stroke="#3D2B24" stroke-width="4" stroke-linecap="round">
+      <path d="M38.1 59 L25.5 61.5"/>
+      <path d="M81.9 59 L94.5 61.5"/>
+      <path d="M55.9 59 Q60 56.2 64.1 59"/>
+    </g>
+    <ellipse class="glasses-rim" cx="47" cy="64" rx="10.5" ry="9.5" fill="none" stroke="#3D2B24" stroke-width="4"/>
+    <ellipse class="glasses-rim" cx="73" cy="64" rx="10.5" ry="9.5" fill="none" stroke="#3D2B24" stroke-width="4"/>
+  </g>
+</svg>
