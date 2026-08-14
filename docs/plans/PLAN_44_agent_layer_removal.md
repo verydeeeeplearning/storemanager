@@ -1,6 +1,6 @@
 # Implementation Plan: 기존 Agent 층 제거 (Agent Layer Removal)
 
-**Status**: Proposed
+**Status**: ✅ **Complete — Phase 0~5 전량 (2026-08-14)**
 **Started**: 2026-08-14
 **Last Updated**: 2026-08-14
 **Owner plan**: 본 문서 (PLAN_44). 후속 이식은 [`PLAN_45_donor_transplant.md`](PLAN_45_donor_transplant.md)가 소유한다.
@@ -39,16 +39,36 @@
 | 모델 provider | **NVIDIA GLM → DeepSeek** | 도너가 `langchain-deepseek` 사용 |
 | OpenAI provider | **존치** | OKF 임베딩·비전 전용 (AGENTS.md) |
 
-### Success Criteria
+### Success Criteria — ✅ 전부 충족 (2026-08-14)
 
-- [ ] 에이전트 구현 8,555 LOC가 `src/`에서 제거됐다
-- [ ] 골격(kernel 2,766 · model 2,565 · runtime 나머지 5,490)은 **무손상**이다
-- [ ] `pytest -m security` **356 passed** 유지 — 제거로 인해 보안 불변식이 **하나도** 약해지지 않았다
-- [ ] `pytest -m readiness` **37 passed** · `pytest -m e2e_loop` **23 passed** 유지
-- [ ] OpenAPI 166 → 153, `generated.ts` 재생성, 웹 타입체크·테스트 통과
-- [ ] `ruff check src test` · `mypy src` 통과
-- [ ] 클린아키텍처 AST 가드 통과
-- [ ] 스키마 처분 방침이 문서로 확정됐다 (실행은 사람 승인 후)
+- [x] 에이전트 구현이 `src/`에서 제거됐다 — **19파일 / 8,101 LOC** (전체 diff **-18,090줄**)
+- [x] 골격은 **무손상**이다 — `kernel/`·`model/`·`runtime/` 수정은 의도된 **4파일 34줄**뿐
+- [x] 보안 불변식이 약해지지 않았다 — 감소분이 **제거된 기능 소유분과 정확히 일치**함을 확인
+      (security 356→347: 그래프 자동제출 3·soft memory 3·delegation 1·safe_model_data 1·automation 1)
+      게다가 **신규 인가 센서 11건**과 **경계 재작성 46건**이 더해졌다
+- [x] `readiness` 36 · `e2e_loop` 19 — 감소분 귀속 확인 (soft memory retention 1 · tick loop 4)
+- [x] OpenAPI **166 → 157**(9개 제거, 계획의 13개는 오류였다), `generated.ts` 재생성,
+      웹 tsc + vitest 42 GREEN
+- [x] `ruff check` · `ruff format --check` · `mypy src` 통과
+- [x] 클린아키텍처 AST 가드 통과 (`test/harness/` 25건)
+- [x] 스키마 처분 방침 확정 — **(a) 보존**, 파괴적 작업 0, `HUMAN_ACTIONS.md` §11
+
+### 이 계획이 잡아낸 것 — 실측이 계획을 5번 뒤집었다
+
+| # | 초판 계획 | 실측 결과 |
+|---|---|---|
+| 1 | `kernel.py` 350 LOC 전량 고아 | 절반만 고아 — **심볼 단위**로 잘라야 했다 (Phase 0) |
+| 2 | 엔드포인트 **13개** 제거 | **9개** — `/tick`·manager case 3종은 에이전트 의존 0 (Phase 2) |
+| 3 | `agent_decision.py` 삭제 | **존치** — 존치 ModelGateway가 쓴다 (Phase 3 선결) |
+| 4 | `subagent.py` 삭제 | **분할** — `debit_parent_ledger`는 예산 원장 규칙 (Phase 3 선결) |
+| 5 | `ports/inner_agent.py` 삭제 | **분할** — 공유 타입 3종을 존치 파일 13개가 쓴다 (Phase 1 A2) |
+
+그리고 Phase 1이 **삭제 전에** 찾아낸 두 개의 구멍:
+
+- **A4** — "outbox 범주는 직접 실행 안 됨"의 가드와 **유일한 센서가 둘 다 삭제 대상 안에** 있었다.
+  → Task 3.2a로 인가 결속 가드를 골격에 신설
+- **A6** — 체크포인트 살균(전화번호·API 키 차단)이 통째로 삭제 대상 안에 있었다.
+  → `domain/services/checkpoint_safety.py`로 이전 + 센서 31건
 
 ---
 
