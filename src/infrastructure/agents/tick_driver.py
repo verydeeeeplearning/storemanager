@@ -84,8 +84,8 @@ class AgentGraphDriver:
                 return DriveOutcome(
                     done=False, event_name="agent.pending", termination_reason="running"
                 )
-            resume = self.resume_for(claimed, scope)
-            if resume is None:
+            decisions = hitl_decisions(self.resume_for(claimed, scope), _interrupt_count(snapshot))
+            if decisions is None:
                 # 🔒 결정이 없으면 **재invoke하지 않는다**. durable interrupt를 그대로 보존한다 —
                 # 여기서 다시 부르면 승인 없이 루프가 한 발 더 나간다.
                 return DriveOutcome(
@@ -93,7 +93,7 @@ class AgentGraphDriver:
                     event_name="agent.waiting",
                     termination_reason="waiting_approval",
                 )
-            payload: Any = Command(resume=resume)
+            payload: Any = Command(resume=decisions)
         elif snapshot.created_at is not None:
             # INV-1: history는 있는데 next==() → 이미 완료. 재invoke 없이 멱등 종료.
             return _terminal(snapshot)
@@ -117,6 +117,43 @@ class AgentGraphDriver:
                 done=False, event_name="agent.pending", termination_reason="running"
             )
         return _terminal(final)
+
+
+_RESUME_TO_DECISION = {"yes": "approve", "no": "reject"}
+
+
+def hitl_decisions(resume: str | None, hanging_calls: int) -> dict[str, Any] | None:
+    """INV-3 tri-state를 도너 HITL이 이해하는 형태로 옮긴다 (PLAN_45 Phase 3.4 C1).
+
+    실측(2026-08-14): `HumanInTheLoopMiddleware`는 resume 값을
+    `{"decisions": [{"type": "approve"|"reject"}, …]}`로 읽는다. `approval_reader`가 내는
+    `"yes"`/`"no"`를 그대로 넘기면 `TypeError: string indices must be integers`로 깨진다 —
+    Phase 3.2/3.3이 실제로 이 상태였다. bare `interrupt()` 그래프로만 테스트해서 못 잡았다.
+
+    결정 수는 **중단된 tool call 수와 같아야** 한다(다르면 미들웨어가 ValueError).
+
+    🔒 미결(`None`)은 미결로 남긴다. 모르는 신호는 승인으로 해석하지 않고 거부한다 —
+    "모르겠으면 통과"는 승인 게이트를 없애는 것과 같다.
+    """
+    if resume is None:
+        return None
+    decision = _RESUME_TO_DECISION.get(str(resume))
+    if decision is None:
+        raise InvalidValue(f"unknown resume signal {resume!r} — 승인 신호는 yes/no뿐이다(INV-3)")
+    return {"decisions": [{"type": decision} for _ in range(max(1, hanging_calls))]}
+
+
+def _interrupt_count(snapshot: Any) -> int:
+    """중단된 tool call 수. 미들웨어가 결정 수와 대조하므로 틀리면 ValueError로 드러난다.
+
+    ⚠️ `snapshot.interrupts`와 `task.interrupts`는 **같은 인터럽트를 두 곳에서** 보여준다
+    (실측: 각각 1, 합치면 2, 실제 필요 수는 1). 더하면 결정을 두 배로 만들어 재개가
+    깨진다 — 처음에 그렇게 짰다가 미들웨어가 잡았다.
+    """
+    per_task = sum(
+        len(getattr(task, "interrupts", ()) or ()) for task in getattr(snapshot, "tasks", ())
+    )
+    return per_task or len(getattr(snapshot, "interrupts", ()) or ())
 
 
 class AgentNodeFailure(DomainError):

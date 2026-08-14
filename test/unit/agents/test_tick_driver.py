@@ -305,3 +305,101 @@ def test_our_own_domain_errors_keep_their_authored_message() -> None:
 
     with pytest.raises(ModelCallBlocked, match="not allowed"):
         _driver(_exploding_graph(blocked))(_claimed(), _Scope())
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# C1 — INV-3 tri-state를 도너 HITL이 이해하는 형태로 옮긴다 (PLAN_45 Phase 3.4)
+#
+# 실측(2026-08-14): 도너 `HumanInTheLoopMiddleware`는 resume 값을
+#   {"decisions": [{"type": "approve"|"reject"}, ...]}
+# 로 읽는다(`interrupt_result["decisions"]`). INV-3가 내는 "yes"/"no"를 그대로 넘기면
+#   TypeError: string indices must be integers
+# 로 깨진다. 3.2/3.3에서 tri-state를 **그대로** 전달했으므로 이 경로는 실제로 부러져 있었다.
+# 내 인터럽트 테스트가 bare `interrupt()`(아무 값이나 받는다)를 썼기 때문에 못 잡았다.
+#
+# 결정 수는 중단된 tool call 수와 **같아야** 한다(다르면 미들웨어가 ValueError).
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("tri_state", "expected"),
+    [("yes", "approve"), ("no", "reject")],
+    ids=["approved", "rejected"],
+)
+def test_tri_state_becomes_a_decision_the_donor_hitl_understands(
+    tri_state: str, expected: str
+) -> None:
+    from src.infrastructure.agents.tick_driver import hitl_decisions
+
+    assert hitl_decisions(tri_state, 1) == {"decisions": [{"type": expected}]}
+
+
+@pytest.mark.security
+def test_no_decision_stays_none_so_the_interrupt_is_preserved() -> None:
+    """🔒 미결은 미결이다 — 임의 결정으로 바꾸면 승인 없이 집행된다."""
+    from src.infrastructure.agents.tick_driver import hitl_decisions
+
+    assert hitl_decisions(None, 1) is None
+
+
+def test_one_decision_per_hanging_tool_call() -> None:
+    """중단된 호출이 여러 개면 결정도 그 수만큼 — 다르면 미들웨어가 거부한다."""
+    from src.infrastructure.agents.tick_driver import hitl_decisions
+
+    assert hitl_decisions("yes", 3) == {"decisions": [{"type": "approve"}] * 3}
+
+
+@pytest.mark.security
+def test_an_unknown_resume_signal_is_refused() -> None:
+    """🔒 모르는 신호를 승인으로 해석하지 않는다."""
+    from src.domain.errors import InvalidValue
+    from src.infrastructure.agents.tick_driver import hitl_decisions
+
+    with pytest.raises(InvalidValue, match="resume"):
+        hitl_decisions("maybe", 1)
+
+
+@pytest.mark.security
+def test_the_donor_hitl_graph_actually_resumes_and_rejects() -> None:
+    """🔍 실 도너 HITL 그래프로 확인 — 거부하면 executor가 **불리지 않는다**."""
+    from src.domain.agents.value_objects.ids import StoreId
+    from src.infrastructure.agents.apps import build_concierge_agent
+    from src.infrastructure.agents.config.container import build_container
+    from src.infrastructure.agents.context import StoreOsContext
+
+    from test.support.models import ScriptedChatModel, final_message, tool_call_message
+
+    class _Exec:
+        def __init__(self) -> None:
+            self.calls: list = []
+
+        def execute(self, store_id: Any, action: str, detail: str) -> str:
+            self.calls.append((action, detail))
+            return "receipt"
+
+    def drive(tri_state: str) -> _Exec:
+        executor = _Exec()
+        graph = build_concierge_agent(
+            build_container(),
+            model=ScriptedChatModel(
+                responses=[
+                    tool_call_message("execute", {"store_id": "s", "action": "a", "detail": "d"}),
+                    final_message("done"),
+                ]
+            ),
+            executor=executor,
+            checkpointer=InMemorySaver(),
+        )
+        driver = AgentGraphDriver(
+            graph=graph,
+            context_for=lambda _c, _s: StoreOsContext(store_id=StoreId("store-1")),
+            initial_input=lambda _c, _s: {"messages": [{"role": "user", "content": "집행해줘"}]},
+            resume_for=lambda _c, _s: tri_state,
+        )
+        driver(_claimed(), _Scope())  # 최초 — 인터럽트에서 멈춘다
+        driver(_claimed(), _Scope())  # 결정을 들고 재개
+        return executor
+
+    assert len(drive("yes").calls) == 1  # 승인 → 집행 1회
+    assert drive("no").calls == []  # 🔒 거부 → 집행 0회
