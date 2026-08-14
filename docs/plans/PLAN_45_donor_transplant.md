@@ -135,9 +135,19 @@ PLAN_44가 비운 자리(8,555 LOC)에 도너 엔진을 넣되, **골격 10,821 
 
 > 도너의 `TenantScopeMiddleware`·`ReviewGate`가 이 역할을 하는지 **Phase 1에서 코드로 판정**한다.
 
-### A3~A10 — Phase 1 진행 중
+### A3~A10 — PLAN_44 Phase 1 완료로 확정 (2026-08-14)
 
-승인·HITL / 도구 정책 / 예산 / PII·살균 / 메모리 propose-only / 멱등 / fail-closed / 관측성.
+| 군 | 도너 요구 | 성격 |
+|---|---|---|
+| A3 승인·HITL | 8 | 그래프 레벨 2차 방어층 (골격 DB 트랜잭션이 1차) |
+| A4 도구 정책 | 8 | inner agent 도구 결속·policy drift |
+| A5 예산 | 10 | 🚨 **`token_budget` 미바인딩 fail-closed 포함** — 빠뜨리면 무제한 지출 |
+| A6 PII·살균 | 13 | 예외·에러 경로 살균 (값 살균은 골격으로 이전 완료) |
+| A7 메모리 | 13 | 전량 제품 결정 종속 |
+| A8 멱등 | 12 | 그래프 재시도 의미론 |
+| A9 Fail-closed | 14 | `capability_tick`·`graph_driver` 소재 |
+| A10 관측성·전체 루프 | 26 | **PLAN_45 마지막 게이트** — 다 배선한 뒤에만 통과 가능 |
+| **합계** | **104** (+A1 15 · A2 6 = **125**) | |
 
 ---
 
@@ -145,11 +155,54 @@ PLAN_44가 비운 자리(8,555 LOC)에 도너 엔진을 넣되, **골격 10,821 
 
 ### Phase 1: 접합 판정 (코드 미변경)
 **Goal**: 도너의 어느 코드가 어느 인수 요구사항을 만족하는지 실측 판정
-**Status**: Pending
+**Status**: 🔄 In Progress — 1.1 완료 (2026-08-14)
 
-- [ ] 1.1: 도너 `middleware/` 6종(`tenant_scope`·`review_gate`·`guardrails`·`query_masking`·`search_budget`·`source_tier`)을 §3 요구사항에 대조
-- [ ] 1.2: 각 요구사항을 **(a) 도너가 보장 (b) 골격이 보장 (c) 신규 구현 필요**로 판정
-- [ ] 1.3: (c) 목록이 이식 실작업량이다 → Phase 3 태스크로 전개
+#### 🚨 최우선 충돌 — `thread_id` 형식이 정면 충돌한다
+
+| | |
+|---|---|
+| 도너 | **`thread_id = case_id`** (`ids.py:3`·`case_ids.py:3`·`postgres.py:40`·`ledger.py:35`·`notifier.py:3`·`dispose_judgment.py:38`) |
+| 골격 | **`thread_id = {tenant_id}:{run_id}`** — `storeos_checkpoint_thread_tenant()`가 파싱 |
+| 결과 | **도너를 그대로 배선하면 모든 checkpoint write가 `InsufficientPrivilege`로 fail-closed** |
+
+PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 write가 거부된다
+(`test_missing_or_malformed_thread_fails_closed_for_app_role`). **Phase 2 최우선 태스크**다.
+`case_id`는 도너 도메인의 1급 개념이라 단순 치환이 아니라 **매핑 규약**이 필요하다.
+
+#### 1.1 도너 middleware 6종 판정 — 483 LOC ✅
+
+| 도너 미들웨어 | LOC | 판정 | 근거 |
+|---|---|---|---|
+| `TenantScopeMiddleware` | 63 | **(b) + 중첩 유지** | 앱 레벨 `store_id` 주입(모델 우회 불가). 최종 방어선은 RLS+`GucTenantScope` — 대체가 아니라 방어심도 |
+| **`ReviewGate`** | 101 | **🔴 (c) 신규** | `wrap_tool_call`로 `emit_signal`을 가로채 **in-process 처분**한다. durable interrupt·단회 nonce·approval-linked outbox가 **없다**(도너 grep: outbox 0·approval 0·멱등 0) |
+| `IdentityOutputGuard` | 63 | **(b)** | `after_model` 사업자번호 마스킹. 골격 `ModelGateway` privacy/redaction **25건**이 더 넓다 |
+| `ModelCallBudget` | (동일) | **(b)** | in-process 호출 카운터. 골격은 **durable `budget_ledger`**(reservation 직렬화·정산 멱등·app 롤 rewrite 불가) |
+| `QueryMaskingMiddleware` | 83 | **(b) + 배선** | 규칙은 골격 `safe_model_data`가 더 강하다. **다만 Tavily 쿼리 인자 경계에 적용하는 배선은 신규** |
+| `SearchBudgetMiddleware` | 92 | **(b)** | 상태에서 호출수를 세는 안전상한. 골격 `PostgresToolQuotaEnforcer`는 durable·동시 admission 직렬화 |
+| **`SourceTierMiddleware`** | 81 | **🟡 (c) 부분** | 1·2차 출처 없으면 미확인 치환. 골격엔 `ContextFact.trust_level`은 있으나 **URL 기반 등급 분류기가 없다** |
+
+> §8 정책("6종 → 3종, 골격이 못 보는 것만")이 실측으로 확인됐다.
+> **존치 3종** = `TenantScope`(중첩) · `ReviewGate`(재구현) · `SourceTier`(신규 로직).
+> **제거 3종** = `Guardrails` · `QueryMasking`(배선만) · `SearchBudget` — 골격이 durable하게 더 강하다.
+
+#### 도너 실측 — 골격 개념 부재 확인 (grep)
+
+| 개념 | 도너 파일 수 |
+|---|---|
+| RLS | **0** |
+| outbox | **0** |
+| idempotency/멱등 | **0** |
+| approval/승인 | **0** |
+| checkpointer | **0** (langgraph postgres 직접 사용) |
+| interrupt | **1** — `HumanInTheLoopMiddleware(interrupt_on=EXECUTE_INTERRUPT_CONFIG)` (`apps.py:97`) |
+
+> 🟢 **예상보다 나은 지점**: 도너에 HITL interrupt가 **실재**한다(`execute` 도구에 한정).
+> 이중 게이트를 피하려 의도적으로 `execute`만 걸어둔 설계 주석도 있다(`apps.py:89`).
+> 골격 접합 시 이 interrupt를 **approval-linked outbox + 단회 nonce**로 승격시키면 된다 —
+> 처음부터 만드는 것보다 훨씬 낫다.
+
+- [ ] 1.2: 요구사항 **125건** 전건을 (a)/(b)/(c)로 판정
+- [ ] 1.3: (c) 목록 → Phase 3 태스크 전개
 
 **게이트**: 요구사항 전건에 판정 근거(파일:라인) 존재. 미판정 0건.
 
