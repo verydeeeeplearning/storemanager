@@ -4,6 +4,7 @@
 완료/부분진행 재개·outbox 멱등 1패스. DB 미가용 시 graceful skip.
 """
 
+import logging
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -484,3 +485,74 @@ def test_build_tick_runtime_none_without_db(monkeypatch):
 
     monkeypatch.setattr(comp, "state_db_dsn", lambda: None)
     assert comp.build_tick_runtime() is None
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PLAN_45 Phase 3 — 에이전트 런타임 미배선 상태가 **정직해야** 한다.
+#
+# PLAN_44가 capability driver를 제거하면서 `drive is None`의 의미가 바뀌었다:
+# 전에는 "여기서 실 capability driver를 만든다", 지금은 "driver가 없다".
+# 라벨은 따라오지 않았다 — 실측(2026-08-14) 결과 `/tick`은 driver가 **하나도 없는데도**
+# `driver_kind: "capability"`를 보고했다. 운영자에게 없는 것을 있다고 말하는 신호다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def test_tick_report_does_not_claim_a_capability_driver_that_does_not_exist(
+    _seed, app_conn_factory, admin_conn_factory
+):
+    """🔍 driver 미주입이면 보고도 미배선이라고 말해야 한다."""
+    from src.infrastructure.composition import build_tick_runtime
+
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        dispatcher=lambda ref: ref,
+        worker_id="tick-unconfigured",
+    )
+    assert runner is not None
+
+    assert runner()["driver_kind"] == "unconfigured"
+
+
+def test_injected_driver_is_still_reported_as_injected(_seed, app_conn_factory, admin_conn_factory):
+    """대조군 — 라벨이 무조건 unconfigured로 굳지 않았다."""
+    from src.infrastructure.composition import build_tick_runtime
+
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=lambda _claimed, _scope: DriveOutcome(True, "done"),
+        dispatcher=lambda ref: ref,
+        worker_id="tick-injected",
+    )
+    assert runner is not None
+
+    assert runner()["driver_kind"] == "injected"
+
+
+def test_driving_a_run_without_an_agent_runtime_names_what_is_missing(
+    _seed, pg_admin, app_conn_factory, admin_conn_factory, caplog
+):
+    """🚨 미배선 상태로 run이 claim되면 **무엇이 없는지** 말해야 한다.
+
+    실측 전 동작: `driver(run, scope)`에서 `TypeError: 'NoneType' object is not callable`.
+    run은 재시도로 돌아오지만 로그만 보고는 "에이전트 런타임이 없다"를 알 수 없다.
+    """
+    from src.domain.errors import AgentRuntimeUnavailable
+    from src.infrastructure.composition import build_tick_runtime
+
+    _seed_run(pg_admin)
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        dispatcher=lambda ref: ref,
+        worker_id="tick-no-driver",
+    )
+    assert runner is not None
+
+    with caplog.at_level(logging.WARNING):
+        report = runner()
+
+    assert report["errors"] == [DB_TENANT_A]  # 테넌트 격리는 그대로
+    assert AgentRuntimeUnavailable.__name__ in caplog.text
+    assert "PLAN_45" in caplog.text  # 다음 행동을 가리킨다

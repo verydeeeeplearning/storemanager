@@ -22,12 +22,26 @@ fake gateway만 통과하는 접합은 접합이 아니다 — 실 게이트웨�
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from src.domain.errors import InvalidValue
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic import ConfigDict
+
+from src.domain.errors import DomainError, InvalidValue
 from src.domain.interfaces.ports import ModelRequest, PrivacyDecision, RunContext
 from src.domain.value_objects.model import ModelPurpose
+
+
+class ModelCallBlocked(DomainError):
+    """게이트웨이가 모델 호출을 차단했다 — 빈 응답으로 위장하지 않는다.
+
+    `BaseChatModel` 계약에는 '차단' 반환값이 없다. 빈 메시지를 돌려주면 ReAct 루프가
+    "모델이 할 말이 없다"로 읽고 조용히 종료한다 — 차단이 성공처럼 보인다.
+    """
 
 
 @dataclass(frozen=True)
@@ -59,19 +73,72 @@ class GatewayBoundModelFactory:
         return GatewayBoundModel(factory=self, model_string=model_string)
 
 
-@dataclass(frozen=True)
-class GatewayBoundModel:
-    """한 모델 슬롯 — 호출은 전부 `ModelGatewayPort.complete`로 간다."""
+class GatewayBoundModel(BaseChatModel):
+    """한 모델 슬롯 — 호출은 전부 `ModelGatewayPort.complete`로 간다.
+
+    **왜 진짜 `BaseChatModel`인가.** 처음엔 "최소 호출 표면"(`invoke(prompt)`)만 뒀다.
+    unit 13건과 실 `StaticModelGateway`를 모두 통과했지만, 실제 소비자에게 넘기는 순간
+    깨졌다(실측 2026-08-14):
+
+        build_patrol_agent(container, model=<GatewayBoundModel>)
+          -> AttributeError: 'GatewayBoundModel' object has no attribute 'count'
+
+    `create_deep_agent`는 `str`이거나 진짜 `BaseChatModel`을 요구한다. "도너가 쓰는 건
+    결국 프롬프트→텍스트"라는 추론이 틀렸다 — ReAct 루프는 도구 바인딩과 도구 호출을
+    쓴다. 계약의 반대쪽을 확인하지 않고 최소 표면을 고른 것이 원인이었다.
+
+    🔒 **`bind_tools` 이후에도 모든 호출이 게이트웨이를 지난다.** 바인딩은 payload에
+    도구 스키마를 싣기만 하고, 호출 경로를 바꾸지 않는다.
+    """
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, protected_namespaces=())
 
     factory: GatewayBoundModelFactory
     model_string: str
+    bound_tools: tuple[Any, ...] = ()
 
-    def invoke(self, prompt: Any) -> Any:
-        """도너 호출 표면. 게이트웨이 `ModelResult`를 그대로 돌려준다.
+    @property
+    def _llm_type(self) -> str:
+        return "storeos-gateway"
 
-        텍스트만 꺼내 반환하지 않는다 — `decision`(BLOCK/REDACT 등)과 usage를 버리면
-        호출자가 차단을 성공으로 오해한다.
-        """
+    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> GatewayBoundModel:
+        """도구 스키마를 payload에 싣는다 — 호출 경로는 그대로 게이트웨이다."""
+        del kwargs
+        return GatewayBoundModel(
+            factory=self.factory, model_string=self.model_string, bound_tools=tuple(tools)
+        )
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        del stop, run_manager, kwargs
+        result = self._complete(_messages_payload(messages, self.bound_tools))
+        decision = getattr(result, "decision", None)
+        if str(decision) in {"ModelDecision.BLOCK", "BLOCK"}:
+            # 🚨 차단을 빈 메시지로 돌려주면 ReAct 루프가 "모델이 아무 말도 안 했다"로 읽고
+            # 조용히 끝낸다. `BaseChatModel` 계약에는 '차단' 반환값이 없으므로 raise가
+            # 유일한 fail-closed 표현이다.
+            why = getattr(result, "reason", "") or decision
+            raise ModelCallBlocked(f"모델 호출이 게이트웨이에서 차단됐습니다: {why}")
+        message = AIMessage(
+            content=getattr(result, "output_ref", None) or "",
+            tool_calls=[
+                {
+                    "name": call.name,
+                    "args": dict(call.arguments),
+                    "id": call.call_id,
+                    "type": "tool_call",
+                }
+                for call in getattr(result, "tool_calls", ())
+            ],
+        )
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+    def _complete(self, payload: dict[str, Any]) -> Any:
         ctx = self.factory.ctx
         budget = ctx.control.token_budget
         assert budget is not None  # __post_init__이 보장
@@ -106,7 +173,7 @@ class GatewayBoundModel:
             model_policy_version=ctx.identity.model_policy_version,
             prompt_ref=f"agent-prompt:{self.model_string}",
             privacy_decision=privacy,
-            raw_payload=_payload(prompt),
+            raw_payload=payload,
         )
         return self.factory.gateway.complete(request, ctx.policy, budget)
 
@@ -122,9 +189,26 @@ _DATA_CLASS_ROW = {
 }
 
 
-def _payload(prompt: Any) -> dict[str, Any]:
-    if isinstance(prompt, str):
-        return {"prompt": prompt}
-    if isinstance(prompt, dict):
-        return dict(prompt)
-    return {"prompt": str(prompt)}
+_ROLES = {"human": "user", "ai": "assistant", "system": "system", "tool": "tool"}
+
+
+def _messages_payload(messages: Sequence[BaseMessage], tools: Sequence[Any]) -> dict[str, Any]:
+    """LangChain 메시지를 게이트웨이가 검사할 수 있는 형상으로 옮긴다.
+
+    게이트웨이의 PII 스캐너는 `messages`를 `{"role","content"}` 매핑 리스트로 읽는다.
+    이 형상을 벗어나면 스캐너가 내용을 **검사 불가**로 보고 차단한다 — 그래서 형상을
+    맞추는 것이 곧 검사 가능성이다.
+    """
+    payload: dict[str, Any] = {
+        "messages": [
+            {
+                "role": _ROLES.get(getattr(m, "type", ""), getattr(m, "type", "user")),
+                "content": m.content,
+            }
+            for m in messages
+        ]
+    }
+    if tools:
+        # 도구 스키마는 모델에게 보내는 입력이므로 payload에 남긴다(감사·재현).
+        payload["tools"] = [getattr(t, "name", str(t)) for t in tools]
+    return payload

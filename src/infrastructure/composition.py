@@ -15,7 +15,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
-from src.domain.errors import InvalidValue
+from src.domain.errors import AgentRuntimeUnavailable, InvalidValue
 from src.domain.services.capability_catalog import (
     DEFAULT_REQUIRED_CAPABILITIES,
     require_agent_run_capability,
@@ -1618,7 +1618,8 @@ def _run_tenants(
         try:
             report = run_one(tid)
         except Exception as exc:  # noqa: BLE001 — 테넌트 격리(부분 실패가 전체 tick을 막지 않게)
-            _log.warning("tick 테넌트 격리 실패(건너뜀) %s — %s", tid, exc)
+            # 예외 종류를 함께 남긴다 — 메시지만으로는 무엇이 실패했는지 분류할 수 없다.
+            _log.warning("tick 테넌트 격리 실패(건너뜀) %s — %s: %s", tid, type(exc).__name__, exc)
             errors.append(tid)
             continue
         advanced.extend(report.advanced)
@@ -1766,6 +1767,25 @@ def build_aggregate_saga_worker(
         PostgresAggregateSagaService(conn_factory),
         owned_registry,
         PostgresAggregateDispatchAuthorizer(conn_factory),
+    )
+
+
+def _unconfigured_agent_driver(claimed: Any, _scope: Any) -> Any:
+    """driver 자리가 비었을 때 쓰는 fail-closed 스텁.
+
+    PLAN_44가 실행 층을 제거해 `/tick`의 driver 자리가 비었다(PLAN_45 Phase 3가 채운다).
+    그 자리를 `None`으로 두면 claim된 run이 `TypeError: 'NoneType' object is not callable`로
+    넘어져 **원인이 로그에서 사라진다**. 미배선은 상태이므로 상태를 이름으로 말한다.
+
+    재시도 가능한 예외다 — run을 terminal로 보내지 않는다. `run_tick`이 lease를 반납하고
+    다음 tick이 같은 run을 다시 claim하므로, 배선이 끝나면 그 run이 그대로 구동된다.
+    미배선을 이유로 사용자의 run을 죽이지 않는다.
+    """
+    raise AgentRuntimeUnavailable(
+        f"에이전트 런타임이 배선되지 않아 run을 구동할 수 없습니다"
+        f"(run_id={getattr(claimed, 'run_id', '?')}). "
+        f"PLAN_45 Phase 3에서 도너 루프를 GraphDriver로 배선한다 — "
+        f"그전까지 이 run은 terminal이 아니라 재시도 대기 상태다."
     )
 
 
@@ -1982,7 +2002,11 @@ def build_tick_runtime(
             )
     # 관측(F-D-4): /tick 응답에 driver 종류·모델 구성 여부 노출(거짓 GREEN 진단·운영 가시성).
     # driver 주입=injected, 미주입=실 capability 그래프. model_configured=실 provider 키 유무.
-    driver_kind = "injected" if driver is not None else "capability"
+    # PLAN_44가 capability driver를 제거하면서 `driver is None`의 의미가 뒤집혔다 —
+    # "여기서 실 driver를 만든다"에서 "driver가 없다"로. 라벨이 따라오지 않아 `/tick`이
+    # driver 하나 없이 `capability`를 보고하고 있었다(실측 2026-08-14). 없는 것을 있다고
+    # 말하는 신호는 관측이 아니라 오정보다.
+    driver_kind = "injected" if driver is not None else "unconfigured"
     model_configured = deepseek_api_key() is not None
 
     def runner() -> dict[str, object]:
@@ -2054,7 +2078,9 @@ def build_tick_runtime(
                 totals=sweeps,
                 error_sink=errors,
             )
-            tenant_driver = drive
+            # 미배선은 버그가 아니라 상태다 — `None`을 그대로 넘기면 claim된 run이
+            # `TypeError: 'NoneType' object is not callable`로 넘어져 원인을 감춘다.
+            tenant_driver = drive if drive is not None else _unconfigured_agent_driver
             report = None
             outer_error: Exception | None = None
             try:

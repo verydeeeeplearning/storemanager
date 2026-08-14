@@ -1114,3 +1114,22 @@ def test_edd_loop_synthesis_contracts_match_plan_33():
     assert hasattr(ports, "AutomationInbox")
     assert hasattr(ports.AutomationInbox, "enqueue")
     assert hasattr(ports.AutomationInbox, "list_pending")
+
+
+def test_model_result_carries_a_tool_call_channel():
+    """PLAN_45 Phase 3.1: ReAct 도구 호출이 게이트웨이 경계를 지날 자리.
+
+    도너 deepagents는 ReAct 루프다. 모델이 도구 호출을 돌려주지 못하면 툴이 한 번도
+    발화하지 않는다. 우회(provider 직접 호출)는 privacy·예산·감사를 건너뛰므로,
+    도구 호출도 `ModelGatewayPort` **하나**를 지나게 계약을 넓혔다.
+
+    기본값이 `()`라는 점이 계약의 절반이다 — BLOCK 경로들이 이 기본값을 그대로 두므로
+    차단된 호출은 도구 호출을 실을 수 없다(fail-closed).
+    """
+    assert hasattr(ports, "ModelToolCall"), "ModelToolCall missing"
+    assert is_dataclass(ports.ModelToolCall)
+    _assert_exact_fields(ports.ModelToolCall, {"name", "arguments", "call_id"})
+
+    assert "tool_calls" in _field_names(ports.ModelResult)
+    tool_calls = next(f for f in fields(ports.ModelResult) if f.name == "tool_calls")
+    assert tool_calls.default == (), "차단 경로가 기본값으로 fail-closed 해야 한다"

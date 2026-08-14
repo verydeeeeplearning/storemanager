@@ -73,6 +73,19 @@ class ExecutorRequired(DomainError):
     """
 
 
+class AgentRuntimeUnavailable(DomainError):
+    """run을 구동할 에이전트 런타임이 배선되지 않았다 — fail-closed (PLAN_45 Phase 3).
+
+    PLAN_44가 실행 층을 제거하면서 `/tick`의 driver 자리가 비었다. 그 자리를 `None`으로
+    두면 claim된 run이 `TypeError: 'NoneType' object is not callable`로 넘어져, 로그만
+    보고는 "에이전트 런타임이 없다"를 알 수 없다. 미배선은 **버그가 아니라 상태**이므로
+    상태를 이름으로 말한다.
+
+    재시도 가능한 실패다 — run을 terminal로 보내지 않는다. 배선이 끝나면 같은 run이
+    그대로 구동돼야 한다(미배선을 이유로 사용자의 run을 죽이지 않는다).
+    """
+
+
 class RunStopRequested(DomainError):
     """The durable runtime authority forbids starting another graph step."""
 
@@ -90,5 +103,6 @@ __all__ = [
     "ConsentRequired",
     "ThirdPartyDataRejected",
     "ExecutorRequired",
+    "AgentRuntimeUnavailable",
     "RunStopRequested",
 ]

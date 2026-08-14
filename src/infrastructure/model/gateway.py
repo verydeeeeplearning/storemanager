@@ -8,7 +8,7 @@ import logging
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
@@ -18,6 +18,7 @@ from src.domain.interfaces.ports import (
     ModelDecision,
     ModelRequest,
     ModelResult,
+    ModelToolCall,
     ModelUsage,
     PolicySnapshot,
     TokenBudget,
@@ -33,7 +34,41 @@ from src.infrastructure.model.budget_ledger import InMemoryModelBudgetLedger
 
 _log = logging.getLogger(__name__)
 
-Provider = Callable[[Mapping[str, Any]], "str | tuple[str, ModelUsage]"]
+Provider = Callable[
+    [Mapping[str, Any]],
+    "str | tuple[str, ModelUsage] | tuple[str, ModelUsage, tuple[ModelToolCall, ...]]",
+]
+"""provider 응답.
+
+- `(text, usage)` — 계측된 단발 응답(기존)
+- `(text, usage, tool_calls)` — ReAct 도구 호출을 함께 싣는다(PLAN_45 Phase 3.1, **선택**)
+- bare `str` — 계측 없음. `_normalize`가 거부해 BLOCK으로 떨어진다(키 미설정 degrade 경로)
+"""
+
+
+class InvalidProviderToolCalls(ValueError):
+    """provider가 도구 호출을 계약 밖 형태로 돌려줬다 — 조용히 버리지 않고 차단한다.
+
+    도구 호출을 흘려버리면 에이전트가 "모델이 아무것도 안 했다"로 오해하고 루프를
+    끝내버린다. 계약 위반은 무음 손실이 아니라 차단이어야 한다.
+    """
+
+
+def _validated_tool_calls(raw: Any) -> tuple[ModelToolCall, ...]:
+    if not isinstance(raw, tuple):
+        raise InvalidProviderToolCalls("provider tool calls must be a tuple")
+    for call in raw:
+        if not isinstance(call, ModelToolCall):
+            raise InvalidProviderToolCalls("provider tool calls must be ModelToolCall")
+        if not isinstance(call.name, str) or not call.name.strip():
+            raise InvalidProviderToolCalls("provider tool call requires a tool name")
+        if not isinstance(call.arguments, Mapping):
+            raise InvalidProviderToolCalls("provider tool call arguments must be a mapping")
+        if not isinstance(call.call_id, str) or not call.call_id.strip():
+            raise InvalidProviderToolCalls("provider tool call requires a call id")
+    return raw
+
+
 EmbeddingProvider = Callable[
     [Mapping[str, Any]],
     "list[float] | tuple[list[float], ModelUsage]",
@@ -743,9 +778,13 @@ class StaticModelGateway:
             )
         payload = self._with_sampling_envelope(raw_payload, request, budget)
         try:
-            output_ref, usage = self._normalize(self.provider(payload))
-        except (TypeError, ValueError):
-            reason = "provider did not return measured usage"
+            output_ref, usage, tool_calls = self._normalize(self.provider(payload))
+        except (TypeError, ValueError) as exc:
+            reason = (
+                str(exc)
+                if isinstance(exc, InvalidProviderToolCalls)
+                else "provider did not return measured usage"
+            )
             self._record_event(
                 "block",
                 request,
@@ -874,6 +913,9 @@ class StaticModelGateway:
             structured_output=structured_output,
             usage=usage,
             reason=reason,
+            # 도구 호출은 **통과한 호출에만** 실린다. 위 BLOCK 경로들은 전부
+            # 기본값 ()을 유지하므로 차단된 호출이 도구 호출을 흘리지 않는다.
+            tool_calls=tool_calls,
         )
 
     def _record_event(
@@ -941,13 +983,23 @@ class StaticModelGateway:
                 raise RuntimeError("required model audit persistence failed") from exc
             _log.warning("audit sink record failed and was isolated: %s", exc)
 
-    def _normalize(self, raw: str | tuple[str, ModelUsage]) -> tuple[str, ModelUsage]:
-        if not isinstance(raw, tuple) or len(raw) != 2:
+    def _normalize(self, raw: Any) -> tuple[str, ModelUsage, tuple[ModelToolCall, ...]]:
+        """provider 응답을 (텍스트, usage, 도구호출)로 정규화한다.
+
+        도구 호출이 없는 provider는 기존대로 2-튜플을 돌려준다 — ReAct가 아닌 경로
+        (임베딩 요약·단발 판정)를 3-튜플로 강제할 이유가 없다. 도구 호출을 내는
+        provider만 3번째 원소를 싣는다(PLAN_45 Phase 3.1).
+        """
+        if not isinstance(raw, tuple) or len(raw) not in (2, 3):
             raise ValueError("measured provider result required")
-        output_ref, usage = raw
+        output_ref, usage = raw[0], raw[1]
         if not isinstance(output_ref, str) or not isinstance(usage, dict):
             raise TypeError("invalid measured provider result")
-        return output_ref, usage
+        return (
+            output_ref,
+            cast(ModelUsage, usage),
+            _validated_tool_calls(raw[2] if len(raw) == 3 else ()),
+        )
 
     def _normalize_embedding(
         self,

@@ -80,6 +80,7 @@ from src.domain.interfaces.ports.model_gateway import (
     ModelGatewayPort,
     ModelRequest,
     ModelResult,
+    ModelToolCall,
     ModelUsage,
 )
 from src.domain.interfaces.ports.policy import (
@@ -206,6 +207,7 @@ __all__ = [
     "ModelPurpose",
     "ModelRequest",
     "ModelResult",
+    "ModelToolCall",
     "ModelUsage",
     "NotifyPort",
     "OKFConcept",

@@ -206,6 +206,21 @@ STORE_OS_LIVE_TESTS=1 pytest -m live   # 크레덴셜 있을 때만
 모델·검색을 각각 승인·outbox·ModelGateway·ToolPolicyGateway 뒤로 돌린다. 도너 코드는
 그대로 두고 **권위만 골격이 갖는다**.
 
+**계약 확장 — `ModelResult.tool_calls` (PLAN_45 Phase 3.1)**
+
+도너 ReAct 루프는 모델이 도구 호출을 돌려줘야 성립하는데 게이트웨이 경로에 그 자리가
+없었다. 우회는 privacy·예산·감사를 통째로 건너뛰므로 **포트를 넓혔다**:
+
+| 계약 | 변화 |
+|---|---|
+| `ModelToolCall` | 신설 — `name`·`arguments`·`call_id`. **요청이지 허가가 아니다** |
+| `ModelResult.tool_calls` | 신설, 기본 `()` — BLOCK 경로가 기본값을 유지해 fail-closed |
+| `Provider` | 3-튜플 `(text, usage, tool_calls)` **선택** 허용. 기존 2-튜플 무변경 |
+
+센서: [`test/unit/model/test_model_tool_calls.py`](test/unit/model/test_model_tool_calls.py)
+(9건 — 전달·하위호환·BLOCK 무유출·계약위반 차단 5종·인가 분리) ·
+계약 sentinel `test_model_result_carries_a_tool_call_channel`.
+
 ### 2.1 RED Stub Inventory 운영 규칙
 
 | 필드 | 의미 |

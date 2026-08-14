@@ -503,11 +503,106 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
 
 ### Phase 3: 에이전트 루프 이식
 **Goal**: Concierge/Analyst/Searcher/Reviewer/Operator를 `/tick` 대체 경로에 배선
-**Status**: Pending
+**Status**: In Progress (2026-08-14)
 
-- [ ] 3.1: Phase 1의 (c) 신규 구현 목록 소화
-- [ ] 3.2: composition root 배선 (도너 진입점이 없으므로 **신규 작성** — 도너 P0 잔여)
-- [ ] 3.3: capability 단위 컷오버 (MON-03 → EXE-01 → …). 각 컷오버마다 게이트 전량
+#### 3.0 배선 지점 실측 — `/tick`의 driver 자리 ✅
+
+`/tick`이 요구하는 계약은 하나다:
+
+```
+GraphDriver = Callable[[ClaimedRun, TenantScope], DriveOutcome]   # runtime/tick.py
+```
+
+`ClaimedRun`은 `run_id`·`run_version`·`status`·`lease_owner`뿐이다 — 나머지(identity·policy·
+capability·체크포인트)는 driver가 run store에서 읽는다.
+
+**PLAN_44가 지운 `runtime/graph_driver.py`(1,222 LOC)는 git에서 복구 가능하고, 그 핵심인
+INV-1 3분기는 그래프에 의존하지 않는다**:
+
+| snapshot | 의미 | 처리 |
+|---|---|---|
+| `next != ()` + interrupt | 승인 대기 | 결정 없으면 **재invoke 0**(durable interrupt 보존), 있으면 `Command(resume=…)` |
+| `next == ()` ∧ `created_at` 있음 | 이미 완료 | 크래시창 재claim이라도 **재invoke 금지** — 멱등 done(중복 모델콜·effect 0) |
+| `next == ()` ∧ `created_at` 없음 | 최초 | fresh 초기 입력 invoke |
+
+`next`만으론 never-run과 completed가 둘 다 `()`라 구별할 수 없어 `created_at`으로 나눈다.
+이 로직은 어떤 LangGraph 그래프에도 적용되므로 **도너 `create_deep_agent` 산출 그래프에
+그대로 재사용한다** — 크래시창 멱등을 다시 발명하지 않는다.
+
+#### 3.0a 미배선 상태의 정직성 ✅ (2026-08-14)
+
+배선 지점을 추적하다 발견: `/tick`이 driver가 **하나도 없는데** `driver_kind: "capability"`를
+보고하고 있었다. PLAN_44가 capability driver를 지우면서 `drive is None`의 의미가
+"여기서 실 driver를 만든다"→"driver가 없다"로 뒤집혔는데 라벨이 따라오지 않았다.
+운영자에게 없는 것을 있다고 말하는 신호다.
+
+또한 `driver=None`이 그대로 `run_tick`에 들어가 claim된 run이
+`TypeError: 'NoneType' object is not callable`로 넘어졌다 — 로그만 보고는 원인을 알 수 없다.
+
+- `driver_kind` → `injected` | `unconfigured` (2상태. capability driver는 존재하지 않는다)
+- `_unconfigured_agent_driver` — 신설 `AgentRuntimeUnavailable`을 raise. **재시도 가능**이며
+  run을 terminal로 보내지 않는다(미배선을 이유로 사용자의 run을 죽이지 않는다)
+- 테넌트 격리 로그가 예외 **종류**를 함께 남긴다
+
+센서 3건 · 뮤테이션 3종 전부 감지.
+
+#### 🚨 3.1 차단 발견 — 게이트웨이에 **도구 호출 채널이 없다** (2026-08-14)
+
+도너 에이전트를 조립해보고 알았다. 실측:
+
+```
+build_patrol_agent(container, model=<GatewayBoundModel>)
+  -> AttributeError: 'GatewayBoundModel' object has no attribute 'count'
+```
+
+Phase 2.2의 model seam은 **최소 호출 표면**(`invoke(prompt)`)만 제공한다. unit 13건과
+실 `StaticModelGateway`를 모두 통과했지만 **실제 소비자인 `create_deep_agent`에 넘길 수 없다**.
+Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 한 층 위에서 반복됐다 —
+이번엔 게이트웨이가 아니라 *에이전트 프레임워크*가 계약의 다른 쪽이었다.
+
+그런데 `BaseChatModel` 상속만으로는 부족하다. 더 깊은 갭이 있다:
+
+| 계약 | 현재 | ReAct가 요구하는 것 |
+|---|---|---|
+| `Provider` | `Callable[[Mapping], str \| tuple[str, ModelUsage]]` | 도구 호출 |
+| `ModelResult` | `output_ref: str \| None` · `structured_output: AgentDecision \| None` | 도구 호출 |
+
+즉 **골격 ModelGateway 경로 어디에도 tool call이 흐를 자리가 없다.** deepagents는 ReAct
+루프이므로 모델이 도구 호출을 돌려주지 못하면 retrieval·signal·execute 툴이 **한 번도
+발화하지 않는다** — 엔진이 통째로 무력하다.
+
+우회(도너가 provider를 직접 호출)는 게이트웨이의 존재 이유를 부정하므로 배제한다.
+따라서 **포트 확장**이 정답이며, `HARNESS_PROTOCOL §5`에 따라 단일 PR로 동기화한다:
+`ports/model_gateway.py` + `test_runtime_contracts.py` sentinel + `TESTING.md`.
+
+- [x] 3.1: 게이트웨이 도구 호출 채널 (포트 확장) → seam을 실 `BaseChatModel`로 ✅
+
+  **포트 확장** — `HARNESS_PROTOCOL §5` 단일 PR 동기화(ports + sentinel + TESTING.md):
+
+  | 계약 | 변화 |
+  |---|---|
+  | `ModelToolCall` | 신설 — `name`·`arguments`·`call_id` |
+  | `ModelResult.tool_calls` | 신설, **기본 `()`** |
+  | `Provider` | 3-튜플 `(text, usage, tool_calls)` **선택**. 기존 2-튜플 무변경 |
+
+  기본값 `()`가 계약의 절반이다 — BLOCK 경로들이 기본값을 그대로 두므로 **차단된 호출은
+  도구 호출을 실을 수 없다**. 계약 밖 형태는 조용히 버리지 않고 차단한다:
+  무음 손실은 에이전트가 "모델이 아무것도 안 했다"로 읽고 루프를 끝내게 만든다.
+
+  🔒 도구 호출은 **요청이지 허가가 아니다.** 게이트웨이는 모델이 지어낸 이름도 그대로
+  전달한다 — 막는 것은 `ToolPolicyGateway`다. 여기서 걸러버리면 인가 지점이 둘로 갈라진다.
+
+  **seam → 실 `BaseChatModel`.** `bind_tools` 이후에도 호출 경로는 게이트웨이 하나다.
+  게이트웨이 차단은 **raise**한다 — `BaseChatModel` 계약에 '차단' 반환값이 없어서,
+  빈 메시지를 돌려주면 ReAct가 "할 말이 없다"로 읽고 조용히 종료한다.
+
+  센서 9 + 8(seam 13→17) · 뮤테이션 2종(전달 제거·검증 우회 — 후자는 5 케이스 전건 감지) ·
+  `test_donor_agent_builder_accepts_the_seam`이 **실제 소비자**로 회귀를 막는다.
+- [ ] 3.2: `AgentGraphDriver` — 복구한 INV-1 3분기 위에 도너 그래프를 얹는다
+- [ ] 3.3: composition root 배선 (도너 진입점이 없으므로 **신규 작성** — 도너 P0 잔여)
+- [ ] 3.4: (c) 나머지 — C1 승인-outbox 7 · C3 fail-closed 잔여 · C4 subagent 4 · C6 살균 4 · C7 job 테넌시 2
+- [ ] 3.5: capability 단위 컷오버 (MON-03 → EXE-01 → …). 각 컷오버마다 게이트 전량
+- [ ] 3.6: C2 전체 루프 관측·증거 18 — **PLAN_45 최종 게이트**
 
 **게이트**: capability별 e2e_loop GREEN · security/readiness 무감소
 

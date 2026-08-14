@@ -129,6 +129,23 @@ def _empty_model_usage() -> ModelUsage:
 
 
 @dataclass(frozen=True)
+class ModelToolCall:
+    """모델이 **요청한** 도구 호출 — 아직 인가되지 않은 모델 산출물이다 (PLAN_45 Phase 3.1).
+
+    ReAct 루프(도너 deepagents)는 모델이 도구 호출을 돌려줘야 성립한다. 그 경로가
+    게이트웨이를 우회하면 privacy·예산·감사가 전부 빠지므로, 도구 호출도 텍스트와
+    **같은 경계**를 지나 여기로 나온다.
+
+    🔒 이것은 요청이지 허가가 아니다. 실행 전 `ToolPolicyGateway.authorize`를 반드시
+    지나야 한다 — 모델이 이름을 지어냈든 프롬프트 주입으로 유도됐든, 인가는 코드가 한다.
+    """
+
+    name: str
+    arguments: Mapping[str, Any]
+    call_id: str
+
+
+@dataclass(frozen=True)
 class ModelResult:
     request_id: str
     decision: ModelDecision
@@ -137,6 +154,9 @@ class ModelResult:
     model_request_ids: tuple[str, ...] = ()
     usage: ModelUsage = field(default_factory=_empty_model_usage)
     reason: str | None = None
+    tool_calls: tuple[ModelToolCall, ...] = ()
+    """모델이 요청한 도구 호출. **BLOCK이면 언제나 비어 있다** — 차단된 호출이
+    도구 호출을 흘리면 차단이 무의미해진다(fail-closed)."""
 
 
 @dataclass(frozen=True)
