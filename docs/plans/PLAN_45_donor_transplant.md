@@ -160,7 +160,7 @@ PLAN_44가 비운 자리(8,555 LOC)에 도너 엔진을 넣되, **골격 10,821 
 |---|---|---|---|
 | C1 | **approval-linked outbox 결속** | 12 → **7** | 도너 HITL은 **in-process resume**이다. 승인↔outbox 원자성·단회 nonce·frozen payload 결속·크로스 인스턴스 resume이 없다(grep: outbox 0·approval 0·멱등 0) |
 | C2 | **전체 루프 관측·증거** | 18 | A10. 배선을 다 마친 뒤에만 통과 가능 — **PLAN_45 최종 게이트** |
-| C3 | **fail-closed 전제** | 8 | 🚨 `token_budget` 미바인딩 거부·unmapped capability·typed decision 누락·EXECUTE_SYNC executor 필수 |
+| C3 | **fail-closed 전제** | 8 → **7** | 🚨 `token_budget` 미바인딩 거부·unmapped capability·typed decision 누락·EXECUTE_SYNC executor 필수 |
 | C4 | **subagent 권위 봉인** | 4 | 도너 `SubAgent`(analyst·searcher)에 depth≤3·R0/R1 한정·checkpointer/store `None`·부모 부재 시 중단 강제 |
 | C5 | **Tavily 도구 게이트 등록** | 4 | 신규 외부 도구 — R-tier·quota·audit sink·`decision.kind` 결속 |
 | C6 | **예외·에러 경로 살균** | 4 | node 예외·version unavailable·pending error trace |
@@ -331,7 +331,25 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
   - 센서 [`test_checkpoint_thread_id.py`](../../test/unit/domain/test_checkpoint_thread_id.py) **18건**
   - 🔬 **실 DB 교차검증 11/11 일치** — 파이썬 판정이 `storeos_checkpoint_thread_tenant()`보다
     관대하지 않음을 실증(단일값·3부분·대문자·공백·빈 파트 전부 동일 거부)
-- [ ] 2.2: `resolve_chat_model` → `ModelGatewayPort` 경유로 교체 (단일 지점)
+- [x] **2.2: `resolve_chat_model` → `ModelGatewayPort` 경유 완료** ✅ 2026-08-14
+  - 신설 [`infrastructure/agents/model_seam.py`](../../src/infrastructure/agents/model_seam.py)
+    `GatewayBoundModelFactory` — 도너 `ModelFactory` 자리에 그대로 꽂힌다
+  - 🚨 **`token_budget` 미바인딩이면 팩토리 생성 자체가 실패** — A5가 찾은 최대 위험
+    (도메인 `evaluate_budget`은 미설정을 "무제한"으로 읽는다)
+  - 게이트웨이 판정(`BLOCK` 등)을 **삼키지 않고** 그대로 돌려준다
+  - `LangChain BaseChatModel`을 **상속하지 않는다** — 상속하면 게이트웨이가 보장할 것이
+    프레임워크 훅으로 샐 수 있다. 최소 호출 표면만 노출
+  - 센서 [13건](../../test/unit/agents/test_model_seam.py) · 🔬 뮤테이션 3종 실증
+    (예산 가드 제거 1 · privacy 미전달 2 · allowlist 빈 값 3)
+
+  > 🔍 **fake만 통과하는 접합은 접합이 아니었다.** unit 테스트를 전부 통과한 초안이
+  > 실 `StaticModelGateway`에서 **전 호출 BLOCK**이었다. 세 번 막혔고 셋 다 계약을 몰라서였다:
+  > ① `PrivacyDecision missing` — 판정을 아예 안 실었다
+  > ② `PrivacyDecision does not bind` — pd와 request의 `redaction_profile`이 어긋났다(전 필드 대조)
+  > ③ `provider did not return measured usage` — **게이트웨이는 미계측 호출을 fail-close 한다**
+  >
+  > 실 게이트웨이 접합을 테스트로 고정했다 — 정상 경로(usage 계측·비용 산정·감사 1건)와
+  > allowlist 밖 provider가 **호출조차 되지 않음**을 함께 검증한다.
 - [x] **2.3a: `ExecutorPort` → 승인 경계 결속 완료** ✅ 2026-08-14 (C1 착수분)
   - 신설 [`infrastructure/agents/executor_seam.py`](../../src/infrastructure/agents/executor_seam.py)
     `ApprovalBoundExecutor` — 도너 시그니처 호환, **효과 0**
@@ -548,15 +566,15 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 
 - Phase 1 (접합 판정): **100%** ✅ 2026-08-14 — middleware 6종 실측(존치 3/제거 3),
   요구사항 **125건 전건 판정**(도너 11·골격 31·**신규 51**·소멸 32), 미판정 0
-- Phase 2 (골격 접합 — 권위 경계): **~45%** — 2.0 `thread_id` 규약 · **2.3a ExecutorPort** ·
-  **2.3b NotifierPort** 완료(신설 센서 34건, 실 PG 3건, 뮤테이션 5종 실증). 잔여 2.2·2.4·2.5·2.6
+- Phase 2 (골격 접합 — 권위 경계): **~70%** — 2.0 `thread_id` · **2.2 ModelGateway** ·
+  2.3a Executor · 2.3b Notifier 완료(신설 센서 47건, 실 PG 3건, 뮤테이션 8종). 잔여 2.4·2.5·2.6
 - Phase 3 (에이전트 루프 이식): 0% — (c) 51건 = C1 approval-outbox 12 · C2 관측 18 ·
   C3 fail-closed 8 · C4 subagent 권위 4 · C5 Tavily 게이트 4 · C6 살균 4 · C7 job 테넌시 2
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 35%
+**전체**: 약 45%
 
 ## Notes & Learnings
 

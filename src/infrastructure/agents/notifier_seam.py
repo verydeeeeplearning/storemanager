@@ -7,8 +7,8 @@ Store OS는 발신을 채널로 갈라 다르게 취급한다:
 
 | 채널 | 처분 | 근거 |
 |---|---|---|
-| `web`·`app`·`magiclink` | **직접 전달** — 서버소유 인앱 알림(R2 sync) | 점주에게 *알리는* 것이지 대신 *행동*하는 게 아니다 |
-| `kakao`·`sms`·`email`·그 외 | **outbox 경유** — 승인·감사·재시도 경계 | 외부 발신은 되돌릴 수 없다 |
+| `web`·`app`·`magiclink` | **직접 전달** — 서버소유 인앱(R2 sync) | 점주에게 *알리는* 것이다 |
+| 그 외(`kakao`·`sms`·…) | **outbox 경유** — 승인·감사·재시도 경계 | 외부 발신은 되돌릴 수 없다 |
 
 `InAppNotifyDriver`가 이미 allowlist로 fail-closed 한다(`rejected_channel`, deliver 미호출).
 이 접합부는 그 판정을 **존중하되**, 거부된 채널을 조용히 버리지 않고 **outbox로 흘린다** —
