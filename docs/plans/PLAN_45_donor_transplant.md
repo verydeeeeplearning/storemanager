@@ -598,7 +598,41 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
 
   센서 9 + 8(seam 13→17) · 뮤테이션 2종(전달 제거·검증 우회 — 후자는 5 케이스 전건 감지) ·
   `test_donor_agent_builder_accepts_the_seam`이 **실제 소비자**로 회귀를 막는다.
-- [ ] 3.2: `AgentGraphDriver` — 복구한 INV-1 3분기 위에 도너 그래프를 얹는다
+- [x] 3.2: `AgentGraphDriver` — 복구한 INV-1 3분기 위에 도너 그래프를 얹는다 ✅
+
+  [`src/infrastructure/agents/tick_driver.py`](../../src/infrastructure/agents/tick_driver.py).
+  옛 driver의 `_terminal_outcome`은 **가져오지 않았다** — 그쪽은 삭제된 capability 그래프의
+  상태 필드(`needs_approval`·`async_job_ref`·`side_effect_ref`)를 읽는다. 도너 상태는 형상이
+  달라서 그대로 옮기면 **없는 필드를 읽고 조용히 completed**가 된다. 복구한 것은 그래프에
+  의존하지 않는 3분기뿐이다.
+
+  #### 🔴 발견 — patrol 그래프는 `/tick`으로 구동 자체가 불가능했다
+
+  실측: `build_patrol_agent(...).get_state(...)` → `ValueError: No checkpointer set`.
+
+  도너는 patrol을 **단발 배치**로 설계했다(HITL 없음 → 인터럽트 없음 → 상태 보존 불필요).
+  Store OS `/tick`은 lease 기반 크로스-tick 런타임이라 전제가 어긋난다:
+
+  - checkpointer가 없으면 `get_state`가 깨져 **아예 구동되지 않는다**
+  - 우회해도 재claim된 run이 처음부터 다시 돌며 모델콜·외부효과를 중복한다(INV-1 붕괴)
+  - 한 tick 데드라인 안에 끝나야 한다 — lease/drain 설계와 충돌
+
+  `build_patrol_agent`에 `checkpointer`를 추가했다(concierge와 같은 자리, 기본 `None`이라
+  직접 호출·테스트는 무영향). **도너 코드 수정 1건** — 지금까지 중 처음이다.
+
+  센서 11건(실 LangGraph 그래프로 검증 — snapshot을 흉내내면 계약이 아니라 상상을 테스트한다) ·
+  뮤테이션 4종(created_at 분기·미승인 전진·테넌트 가드·실패 은폐) 전건 감지 ·
+  실 도너 그래프 구동 2건.
+
+  #### 곁가지로 잡은 것 2건
+
+  - **하네스 센서가 내 누락을 잡았다** — 신설 `AGENT_RECURSION_LIMIT`이 `.env.example`에
+    없어 `test_env_key_parity`가 실패했다. 코드↔문서 drift 방지 센서가 설계대로 동작했다.
+  - **만료된 테스트 1건** — `test_dossier_case_pg`가 `retention_until`에 고정 시각
+    `2026-08-14T12:00:00Z`를 썼다. DB 보존 게이트는 `retention_until <= now()`를 실시간
+    판정하므로, **이 세션 중 그 시각을 지나며**(Phase 3.1 게이트 통과 → 8분 뒤 3.2 게이트
+    실패) 깨졌다. 내 변경과 무관한 시한폭탄이다. 형제 테스트들이 이미 쓰던 대로 now 기준
+    상대값으로 고쳤다 — 게이트를 느슨하게 만들지 않았다.
 - [ ] 3.3: composition root 배선 (도너 진입점이 없으므로 **신규 작성** — 도너 P0 잔여)
 - [ ] 3.4: (c) 나머지 — C1 승인-outbox 7 · C3 fail-closed 잔여 · C4 subagent 4 · C6 살균 4 · C7 job 테넌시 2
 - [ ] 3.5: capability 단위 컷오버 (MON-03 → EXE-01 → …). 각 컷오버마다 게이트 전량

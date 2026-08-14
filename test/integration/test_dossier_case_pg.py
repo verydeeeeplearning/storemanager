@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -77,13 +77,21 @@ def _auth(token: str = "owner") -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+def _retention_until() -> str:
+    """지금으로부터 30일 뒤 — 벽시계가 지나도 만료되지 않는다."""
+    return (datetime.now(UTC) + timedelta(days=30)).isoformat()
+
+
 def _create_payload(source_version: str) -> dict[str, object]:
     return {
         "store_id": DB_STORE_A,
         "expected_source_version": source_version,
         "goal_ref": "goal:grant-preparation:dossier-fresh",
         "consent_ref": f"consent:{_CONSENT}",
-        "retention_until": "2026-08-14T12:00:00+00:00",
+        # DB의 보존 게이트는 `retention_until <= now()`를 실시간으로 판정한다. 고정 시각을
+        # 쓰면 그 시각이 지나는 순간 테스트가 만료된다 — 실제로 2026-08-14T12:00Z를 넘기며
+        # 깨졌다. 형제 테스트들처럼 now 기준 상대값을 쓴다.
+        "retention_until": _retention_until(),
         "missing_fact_fields": ["employee_count"],
         "document_candidates": [
             {

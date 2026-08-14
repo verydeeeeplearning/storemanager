@@ -113,12 +113,19 @@ def build_patrol_agent(
     model: str | BaseChatModel,
     subagents: Sequence[SubAgent] | None = None,
     max_model_calls: int = DEFAULT_MAX_MODEL_CALLS,
+    checkpointer: BaseCheckpointSaver[Any] | None = None,
 ) -> CompiledStateGraph[Any, Any, Any]:
     """무인 배치 에이전트(patrol). **집행 툴이 없고 HITL도 없다.**
 
     사람이 없는 배치에서 인터럽트는 승인이 아니라 정지일 뿐이다(설계서 7B). 그래서
     patrol은 관측→판정→알림(ReviewGate 게이트)까지만 하고, 바깥으로 나가는 execute는
     아예 갖지 않는다. 초안(draft)은 저위험이라 허용한다.
+
+    **checkpointer는 HITL 때문이 아니라 크로스-tick 내구성 때문에 받는다**(PLAN_45 Phase 3.2).
+    도너는 patrol을 단발 배치로 설계해 상태 보존이 필요 없었지만, Store OS `/tick`은 lease
+    기반 크로스-tick 런타임이다. 없으면 `get_state`가 `No checkpointer set`으로 깨져
+    **아예 구동되지 않고**, 설령 우회해도 재claim된 run이 처음부터 다시 돌며 모델콜과
+    외부효과를 중복한다(INV-1 붕괴). 직접 호출·테스트는 여전히 생략할 수 있다.
     """
     return create_deep_agent(
         model=model,
@@ -129,6 +136,7 @@ def build_patrol_agent(
         permissions=container.permissions,
         context_schema=StoreOsContext,
         store=container.store,
+        checkpointer=checkpointer,
     )
 
 
