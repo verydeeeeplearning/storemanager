@@ -573,7 +573,7 @@ Dockerfile, 테스트 **27파일**을 함께 전환했다.
 
 ### Phase 5: 스키마 처분 (사람 결정 필요)
 **Goal**: 사용하지 않게 된 테이블의 처분 방침을 확정한다
-**Status**: Pending — **착수 전 사람 승인 필수**
+**Status**: ✅ Complete (2026-08-14) — **(a) 보존 확정, 파괴적 작업 0**
 
 에이전트 계열 마이그레이션 **7개가 이미 적용돼 있다** (2026-08-14 `0047` 추가 발견):
 
@@ -608,17 +608,28 @@ Dockerfile, 테스트 **27파일**을 함께 전환했다.
 >
 > `deep_agent_jobs`(`0033`)는 **F06 하드 FK 때문에 애초에 drop 불가**다(위 경고 참조).
 
-- [ ] 5.1: 실 DB에 각 테이블의 **행 수** 확인 (보존 결정이라도 현황은 파악)
-- [ ] 5.2: 보류 항목 재개 시 세 방침 중 택일
-  - (a) **보존** — 테이블 남김 (**현재 기본값**, 비파괴)
-  - (b) 아카이브 후 drop — 덤프 보관 + `0072_drop_agent_legacy.sql`
-  - (c) 즉시 drop — 데이터 0건 확인 시에만
-- [ ] 5.3: 방침을 `docs/HUMAN_ACTIONS.md`에 기록
+- [x] **5.1: 행 수 실측 완료** (2026-08-14, 로컬 개발 DB)
+
+| 테이블 | 행 수 |
+|---|---|
+| `agent_soft_memories` · `agent_soft_memory_events` · `agent_tool_authorizations` | 0 |
+| `agent_trace_baselines` · `agent_trajectory_events` | 0 |
+| `deep_agent_jobs` · `deep_agent_job_events` · `deep_agent_results` | 0 |
+| `inner_model_results` | 0 |
+| `soft_memory_retention_health` | **2** (테스트 잔여) |
+
+> ⚠️ **production 행 수는 미확인이다.** 로컬이 0행이라는 사실이 prod 안전을 뜻하지 않는다.
+> drop 판단 전 반드시 prod를 확인해야 한다.
+
+- [x] **5.2: (a) 보존 확정** — 비파괴. 마이그레이션 파일도 코드도 테이블도 지우지 않았다.
+      보류 항목(soft memory·model replay) 재개 시에만 (b)(c)를 재검토한다
+- [x] **5.3: `docs/HUMAN_ACTIONS.md` §11에 기록** — 제품 결정 2건(11.1·11.2),
+      실행 승인 1건(11.3), 실키 스모크(11.4), 기능 중단 고지(11.5)
 
 #### 품질 게이트
-- [ ] 사람 승인 기록 존재
-- [ ] (b)(c) 선택 시 롤백 SQL 동반
-- [ ] `pytest -m readiness` — readiness manifest 영향 없음 확인
+- [x] 사람 승인 기록 존재 — `docs/HUMAN_ACTIONS.md` §11
+- [x] (b)(c) 미선택 → 롤백 SQL 불요 (무변경)
+- [x] `pytest -m readiness` — **36 GREEN**, manifest 영향 없음
 
 **롤백**: (a)는 무변경. (b)(c)는 덤프 복원.
 
@@ -672,7 +683,8 @@ Phase마다 **단일 커밋**으로 묶어 독립 revert가 가능하게 한다.
   존치 골격 수정 4파일 34줄뿐. 전체 스위트 exit 0(2,419건 수집), 2차 파급 9건 전부 해소
 - Phase 4 (포트 + provider): **100%** ✅ 2026-08-14 — DeepSeek 7지점 전환, `deepagents==0.7.5` 고정,
   `langchain-deepseek` 도입. uv 환경에서 전량 GREEN. 잔여=실키 스모크(사람)
-- Phase 5 (스키마 처분): 0%
+- Phase 5 (스키마 처분): **100%** ✅ 2026-08-14 — 행 수 실측(로컬 전부 0, prod 미확인) 후
+  **(a) 보존 확정**. 테이블·마이그레이션 무변경. 결정·승인 항목은 `HUMAN_ACTIONS.md` §11
 
 **Overall: 약 4%** (제거 진척 339 / 8,555 LOC)
 

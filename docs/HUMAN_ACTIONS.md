@@ -99,3 +99,43 @@ GCP 배포는 Phase 1의 **배포 마일스톤(M5 출시게이트/M6 파일럿)*
 
 ## 10. UI/UX 피드백 — 전달 대기
 - [ ] 받으신 UI/UX 의견 전달 → web 표면 설계 반영
+
+## 11. 에이전트 층 migration (PLAN_44/45) — 결정·승인 대기
+
+**배경**: 2026-08-14 PLAN_44로 기존 에이전트 실행 층을 제거했다(src 19파일 8,101 LOC, 총 -18,090줄).
+존치 골격(ToolPolicyGateway·approval/outbox 원자성·RLS·checkpointer·durable budget)은 무손상이다.
+도너 이식은 PLAN_45가 소유한다.
+
+### 11.1 제품 결정 — 소프트메모리 3갈래 (PLAN_45 입력)
+"에이전트가 점주의 말투·형식 취향을 학습해 다음 대화에 반영한다"는 기능의 존폐다.
+생성 경로가 `propose → approve` 하나뿐이라 **쓰기를 빼면 읽을 데이터가 영원히 0건**이다.
+
+- [ ] (a) **전량 이식** — 도너가 인수 시험 **29건**을 통과해야 한다(propose-only fail-safe·동의근거·
+      tenant+user RLS·tombstone·crash window 재생·비권위 분리 4중 강제)
+- [ ] (b) **폐기** — 엔드포인트 5개 + 1,809 LOC가 사라진다. 코드는 이미 제거됨(재구현 안 함)
+- [ ] (c) **생성경로 단순화** — 사용자 직접 설정으로 바꾸면 ~11건만 남는다.
+      대신 "알아서 학습한다"는 제품 가치는 사라지고 설정 화면이 된다
+
+### 11.2 제품 결정 — model replay 존폐 (PLAN_45 입력)
+- [ ] 유지 / 폐기 — 판단 재료는 `PLAN_45 §7`
+
+### 11.3 실행 승인 — DB 스키마 처분 (파괴적)
+**현재 방침 = (a) 보존.** 아무것도 지우지 않았다. 아래는 재개 시에만 필요하다.
+
+로컬 개발 DB 실측(2026-08-14): 에이전트 계열 테이블 **전부 0행**
+(`agent_soft_memories`·`agent_soft_memory_events`·`agent_tool_authorizations`·`agent_trace_baselines`·
+`agent_trajectory_events`·`deep_agent_job_events`·`deep_agent_jobs`·`deep_agent_results`·
+`inner_model_results`). 예외: `soft_memory_retention_health` 2행(테스트 잔여).
+⚠️ **production 행 수는 미확인** — drop 판단 전 반드시 확인해야 한다.
+
+- [ ] production 행 수 확인 후 drop 여부 결정 (기본값 보존 유지 시 불필요)
+- 🚫 **`deep_agent_jobs`는 drop 불가** — `0060_f06_dossier_cases.sql`의 하드 FK와 상태 제약이 막는다.
+      F06 dossier 기능이 이 테이블 행의 존재를 전제한다
+
+### 11.4 실키 스모크 — DeepSeek
+provider를 NVIDIA에서 DeepSeek로 전환했다(`deepseek-chat`). 코딩 에이전트가 대신할 수 없다.
+- [ ] `DEEPSEEK_API_KEY` 발급 → env 설정 → `python scripts/smoke_model_providers.py` 1회 실행
+
+### 11.5 기능 일시 중단 고지
+- **F06 dossier(MON-03 케이스)** — `deep_agent_jobs` 행 생성 코드가 제거돼 PLAN_45 배선까지 멈춘다
+- **`/tick`** — 엔드포인트와 인증·drain 가드는 존치하나 `tick_runner` 미구성이라 **503 fail-close**
