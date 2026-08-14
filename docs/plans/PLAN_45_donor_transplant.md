@@ -174,6 +174,56 @@ A7 전량 13 + soft memory 관련(A1 3·A6 3) + model replay 관련(A1 2·A5 2·
 
 ---
 
+## 3.1 🔴 C1 설계 분기 — **승인이 어디서 일어나는가** (2026-08-14 발견)
+
+C1(approval-linked outbox 결속, 12건)을 착수하려다 **제품 표면을 바꾸는 분기**를 만났다.
+코드 문제가 아니라 "점주가 어디서 승인 버튼을 누르는가"의 문제다.
+
+### 임피던스 불일치
+
+| | 도너 | Store OS |
+|---|---|---|
+| 시그니처 | `execute(store_id, action, detail) -> 영수증` — **동기·직접 집행** |
+| 승인 위치 | LangGraph `HumanInTheLoopMiddleware` **인터럽트**(대화 안에서) | `approval_requests` 행 + `/v1/approvals` **검토함** |
+| 효과 시점 | 승인 직후 in-process | 승인 후 **outbox 워커**가 durable·멱등 dispatch |
+
+**`execute()`는 영수증을 동기로 돌려줄 수 없다** — 효과가 아직 안 일어났기 때문이다.
+어떻게 맞추든 도너 시그니처의 의미가 바뀐다.
+
+### 착지 지점은 이미 있다
+
+존치 `kernel/approval_reader.py:213`이 `approval_requests` 행을 만든다. 요구 입력:
+`run_id`(graph_runs에 존재해야 함) · `store_id`(graph_run과 일치해야 함) · `tool_call_id` ·
+`requester_actor_id` · `required_role` · `action_risk_tier` · `action_hash`/`preview_hash` ·
+`payload_ref`/`payload_hash` · `outbox_job_type`/`outbox_idempotency_key`.
+그리고 `outbox/worker.py:110` `approve_and_enqueue()`가 **승인 CAS + outbox insert를 단일 트랜잭션**으로 한다.
+
+→ **골격은 준비돼 있다.** 도너 `execute`에 run 컨텍스트(`RunContext`)를 붙이면 배선된다.
+
+### 분기 — 둘 중 하나를 골라야 한다
+
+| | **(A) 대화 내 승인** | **(B) 검토함 승인** |
+|---|---|---|
+| 점주 경험 | 에이전트 대화에서 바로 승인/편집/거부 | 알림 받고 **검토함**에서 승인 |
+| 도너 HITL | **그대로 활용** (`interrupt_on={execute}`) | 인터럽트를 park 신호로만 사용 |
+| 어댑터 동작 | 승인 기록 생성 + `approve_and_enqueue`를 **한 트랜잭션**으로. 영수증 = `outbox:{id}` | `stage`만 하고 **`ApprovalRequired` raise** — 실행은 다음 tick |
+| 구현량 | 작다 — 도너 흐름 유지 | 크다 — 도너 tool 흐름 재작성 |
+| Store OS 계약 | ✅ 승인↔outbox 원자성·멱등 유지 | ✅ 동일 + **크로스 tick durable resume**까지 |
+| 위험 | 승인 UI가 **대화에만** 존재 → 기존 `/v1/approvals` 검토함과 **이원화** | 도너의 "승인하면 바로 실행" UX 상실 |
+| PLAN_23 대시보드 | 승인 목록에 안 뜰 수 있음 (기록은 남음) | 기존 표면 그대로 |
+
+> **제가 임의로 고르지 않겠습니다.** (A)는 도너 UX를 살리지만 승인 표면이 둘로 갈리고,
+> (B)는 기존 제품 표면을 지키지만 도너 대화 흐름을 다시 씁니다.
+> **이미 만든 `/v1/approvals` 검토함과 PLAN_23 대시보드가 어느 쪽을 전제하는지**가 판단 근거입니다.
+
+**공통 불변식** (어느 쪽이든 지킨다):
+- 도너가 준 `store_id`는 **무시**하고 frozen `RunContext.identity`를 쓴다 (권위는 모델·툴 인자가 아니다)
+- `action`/`detail`은 **frozen payload**로 해시 고정 후 승인에 결속
+- 단회 nonce — 중복 resume이 두 번째 outbox job을 만들지 못한다
+- 직접 외부 발신 **0** — 효과는 항상 outbox 워커에서
+
+---
+
 ## 4. Implementation Phases
 
 ### Phase 1: 접합 판정 (코드 미변경)
