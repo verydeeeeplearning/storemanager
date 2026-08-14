@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import uuid
 from typing import Any
 
 from src.domain.services.capability_catalog import AGENT_RUN_CAPABILITY_IDS
@@ -33,6 +34,52 @@ CHECKPOINT_DATA_CLASSES = frozenset({"public", "internal", "confidential", "rest
 CHECKPOINT_TRUST_LEVELS = frozenset({"trusted", "reviewed", "untrusted", "blocked"})
 
 _ADMITTED_SIGNAL_KEYS = ("source", "row_count", "data_class")
+
+
+def checkpoint_thread_id(tenant_id: str, run_id: str) -> str:
+    """체크포인트 thread_id의 **유일한 정본 생산자**.
+
+    PLAN_45 Phase 2. DB의 `storeos_checkpoint_thread_tenant(text)`가 이 형식만 파싱하고,
+    파싱에 실패하면 RLS가 write를 거부한다(`InsufficientPrivilege`). 즉 이 함수를 거치지
+    않고 만든 thread_id는 **런타임에서 조용히가 아니라 요란하게 실패**한다.
+
+    종전 생산자는 `graph_driver.py`의 private `_thread_id`였고 에이전트 층과 함께 사라졌다.
+    도너는 `thread_id = case_id`를 쓰므로(단일 값), 접합 시 반드시 이 규약으로 변환해야 한다 —
+    `case_id`는 도너 도메인 식별자로 남기고, checkpoint thread는 `(tenant, run)` 쌍이다.
+
+    DB 파서와 동일하게 **canonical UUID 문자열 2개를 `:`로 이은 형태**만 만든다.
+    대문자·중괄호·URN 표기는 `uuid.UUID`로 정규화되며, 정규화 결과가 입력과 달라도 무방하다
+    (DB는 최종 문자열만 본다).
+    """
+    return f"{_canonical_uuid(tenant_id, 'tenant_id')}:{_canonical_uuid(run_id, 'run_id')}"
+
+
+def parse_checkpoint_thread_id(thread_id: Any) -> tuple[str, str] | None:
+    """`checkpoint_thread_id`의 역함수 — 형식이 아니면 `None`.
+
+    DB 파서와 **같은 판정**을 파이썬 쪽에서도 쓸 수 있게 한다. 런타임이 DB에 도달하기 전에
+    형식을 검사하면, RLS 거부를 예외가 아니라 예측 가능한 분기로 다룰 수 있다.
+    """
+    if not isinstance(thread_id, str):
+        return None
+    parts = thread_id.split(":")
+    if len(parts) != 2:
+        return None
+    try:
+        tenant, run = (str(uuid.UUID(part)) for part in parts)
+    except (ValueError, AttributeError, TypeError):
+        return None
+    # DB 파서는 원문과 canonical 표기가 **다르면 거부**한다(대문자·중괄호 등).
+    if [tenant, run] != parts:
+        return None
+    return tenant, run
+
+
+def _canonical_uuid(value: Any, field: str) -> str:
+    try:
+        return str(uuid.UUID(str(value)))
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise ValueError(f"checkpoint {field} must be a UUID") from exc
 
 
 def checkpoint_ref(value: Any, field: str) -> str:

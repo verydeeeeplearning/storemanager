@@ -216,6 +216,14 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
 - [ ] 2.1: §3 인수 요구사항을 **도너 대상 RED 테스트**로 활성화
 
 #### GREEN
+- [x] **2.0: `thread_id` 규약 확립** ✅ 2026-08-14 — **접합의 선결 조건**
+  - 종전 생산자 `graph_driver._thread_id`가 PLAN_44 Phase 3과 함께 사라져 **골격에 생산자가 0**이었다
+  - 신설: `domain/services/checkpoint_safety.py`의 `checkpoint_thread_id()` / `parse_checkpoint_thread_id()`
+  - 형식 위반은 **생산 시점에 `ValueError`** — DB에서 RLS 거부로 발견되면 늦다
+  - 도너 `case_id`(단일 값)는 그대로 거부된다. 규약 = `checkpoint_thread_id(tenant_id, case_id)`
+  - 센서 [`test_checkpoint_thread_id.py`](../../test/unit/domain/test_checkpoint_thread_id.py) **18건**
+  - 🔬 **실 DB 교차검증 11/11 일치** — 파이썬 판정이 `storeos_checkpoint_thread_tenant()`보다
+    관대하지 않음을 실증(단일값·3부분·대문자·공백·빈 파트 전부 동일 거부)
 - [ ] 2.2: `resolve_chat_model` → `ModelGatewayPort` 경유로 교체 (단일 지점)
 - [ ] 2.3: `ExecutorPort`·`NotifierPort` → approval + OutboxService 경유
 - [ ] 2.4: Tavily `SearchPort` → `ToolPolicyGateway` R-tier 등록 + quota + audit
@@ -240,7 +248,11 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
 
 ### Phase 4: 의존성·provider 전환
 **Goal**: `deepagents==0.7.5` · **DeepSeek 전환 (확정 — 누락 금지)**
-**Status**: Pending
+**Status**: ✅ **Complete — PLAN_44 Phase 4에서 선행 완료 (2026-08-14)**
+
+> 7지점 전부 반영, `deepagents==0.7.5`·`langchain-deepseek 1.1.0` 설치 확인, uv 전량 GREEN.
+> 잔여는 `langchain-tavily` 추가(4.3 — §2.1 R-tier 등록과 동시)와 실키 스모크(사람)뿐이다.
+> 상세는 `PLAN_44_agent_layer_removal.md` Phase 4.
 
 > 🔑 **DeepSeek 전환은 provider 파일 교체가 아니다 — 7개 지점이다** (2026-08-14 실측).
 > 특히 **`provider_allowlist`를 빠뜨리면 ModelGateway가 전 모델콜을 fail-closed로 막는다.**
