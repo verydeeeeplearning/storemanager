@@ -88,10 +88,9 @@
 
 > **불변식**: 존치 대상 파일이 이 계획에서 삭제되면 게이트 실패로 간주한다.
 
-### 사라지는 엔드포인트 — 13개 (166 → 153)
+### 사라지는 엔드포인트 — **9개 (166 → 157)** ⚠️ 2026-08-14 정정
 
 ```
-/tick                                          [post]
 /v1/agent-memory/consent/withdraw              [post]
 /v1/agent-memory/export                        [get]
 /v1/agent-memory/proposals                     [post]
@@ -101,16 +100,30 @@
 /v1/agent-runs/{run_id}                        [get]
 /v1/deep-agent-jobs/{job_id}                   [get]
 /v1/deep-agent-jobs/{job_id}/cancel            [post]
-/v1/manager/cases/{case_id}/resume-monitoring  [post]
-/v1/manager/cases/{case_id}/stop               [post]
-/v1/manager/cases/{case_id}/takeover           [post]
 ```
+
+#### ⚠️ 초판 13개는 오류였다 — 4개를 되살린다
+
+Phase 2 착수 시 실측으로 잡았다. 초판은 "에이전트를 언급하는 엔드포인트"를 지운다고 봤으나,
+**언급이 아니라 의존을 봐야 한다.**
+
+| 되살린 경로 | 실측 근거 |
+|---|---|
+| `POST /tick` | 엔드포인트 본체는 인증·drain 가드뿐이고 `tick_runner is None`이면 **이미 503 `tick_not_configured`로 fail-close**한다(`main.py:447`). 지우면 PLAN_45가 인증·drain 하드닝(PLAN_38 Phase 8)을 재작성해야 하고, **배포된 Cloud Scheduler 계약**(PLAN_34 §3.2)이 깨진다. 존치하고 Phase 3.9에서 `tick_runner`만 끊는다 |
+| `POST /v1/manager/cases/{id}/stop` | `graph_runs.stop_requested_at` 소비자가 **전부 존치**다 — `kernel/run_queue.py`·`run_state_store.py`·`outbox/{worker,aggregate_dispatch,aggregate_saga}.py`·`runtime/manager_case_control.py` |
+| `POST /v1/manager/cases/{id}/takeover` | `api/manager.py`의 **에이전트 모듈 import 0건**. case 상태기계(존치 도메인) 위에 구현 |
+| `POST /v1/manager/cases/{id}/resume-monitoring` | `resume_manager_case_monitoring`은 `domain/entities/manager_case.py:911` — **존치 도메인** |
+
+> **왜 중요한가**: 이 3개는 *에이전트 배관*이 아니라 **점주가 에이전트를 멈추고 통제권을 가져오는
+> 제품 기능**이다. `security/test_manager_case_control_authority.py`가 지키는 보안 표면이기도 하다.
+> 지웠다면 인간 통제 어포던스를 이유 없이 제거하는 셈이었다.
 
 동반 수정이 필요한 프론트 자산:
 
-- `web/lib/api/generated.ts` — `OPENAPI_SHA256`·`PATH_COUNT` 재생성
-- `web/lib/api/contracts.test.ts:16,25` — `takeover`·`execute` 단언 제거
-- `web/app/api/manager/cases/[caseId]/[command]/route.ts:18` — 명령 목록에서 `stop`·`takeover`·`resume-monitoring` 제거
+- `web/lib/api/generated.ts` — `OPENAPI_SHA256`·`PATH_COUNT` 재생성 (166 → 157)
+- ~~`contracts.test.ts:16` takeover 단언 제거~~ → **불필요**(takeover 존치)
+- ~~`route.ts:18` 명령 목록 정리~~ → **불필요**(stop·takeover·resume-monitoring 존치)
+- `/v1/agent-memory`·`/v1/agent-runs`·`/v1/deep-agent-jobs`를 호출하는 BFF/surface 정리
 
 ---
 
@@ -351,31 +364,32 @@
 ---
 
 ### Phase 2: 계약 축소 (API + OpenAPI + 프론트)
-**Goal**: 13개 엔드포인트를 제거하고 프론트 계약을 정합시킨다
-**Status**: Pending
+**Goal**: **9개** 엔드포인트를 제거하고 프론트 계약을 정합시킨다
+**Status**: In Progress
 
 구현보다 **계약을 먼저** 줄인다. 그래야 Phase 3에서 구현을 지울 때 표면이 이미 정리돼 있다.
 
-#### RED
-- [ ] 2.1: `contracts.test.ts` 수정 — 사라질 경로 단언 제거 (일시 실패 상태 확인)
+> ⚠️ 2026-08-14 정정: 13개 → **9개**. `/tick`과 manager case 3종은 에이전트 의존이 없어 존치한다
+> (근거는 위 "사라지는 엔드포인트" 절). 이에 따라 2.2·2.4·2.6은 **불필요**로 취소한다.
 
 #### GREEN
-- [ ] 2.2: `main.py:436` `/tick` 엔드포인트 제거
-- [ ] 2.3: `api/agent_runs.py` · `api/deep_agent_jobs.py` · `api/soft_memory.py` 라우터 등록 해제
-- [ ] 2.4: `api/manager.py:1989,1998` `stop`·`takeover`·`resume-monitoring` 제거
-- [ ] 2.5: `pnpm api:generate` → `generated.ts` 재생성 (166→153, SHA256 갱신)
-- [ ] 2.6: `web/app/api/manager/cases/[caseId]/[command]/route.ts:18` 명령 목록 정리
-- [ ] 2.7: BFF·surface에서 죽은 호출처 제거
+- [ ] 2.3: `api/agent_runs.py` · `api/deep_agent_jobs.py` · `api/soft_memory.py` **라우터 등록 해제**
+      (파일 삭제는 Phase 3.6)
+- [ ] 2.5: `pnpm api:generate` → `generated.ts` 재생성 (166 → **157**, SHA256 갱신)
+- [ ] 2.7: BFF·surface에서 `/v1/agent-memory`·`/v1/agent-runs`·`/v1/deep-agent-jobs` 죽은 호출처 제거
+- [x] ~~2.2 `/tick` 제거~~ — **취소**(존치: 인증·drain 가드 + 503 fail-close, Scheduler 계약)
+- [x] ~~2.4 manager case 3종 제거~~ — **취소**(존치: 에이전트 의존 0, 보안 표면)
+- [x] ~~2.6 web route.ts 명령 목록~~ — **취소**(3종 존치로 변경 불요)
+- [x] ~~2.1 contracts.test.ts takeover 단언 제거~~ — **취소**(동상)
 
 #### REFACTOR
-- [ ] 2.8: 사라진 경로를 참조하는 문서 갱신 (`TECH_SPEC.md` 등)
+- [ ] 2.8: 사라진 경로를 참조하는 문서 갱신
 
 #### 품질 게이트
 - [ ] `pnpm api:generate` — drift 0
 - [ ] web 타입체크(tsc) 통과
 - [ ] web vitest 통과 (`contract-parity.test.ts` 포함)
-- [ ] `pnpm run e2e:test` — 웹 critical flow GREEN
-- [ ] `pytest -m security` · `-m readiness` 유지
+- [ ] `pytest -m security` · `-m readiness` — 감소분이 **제거된 기능 소유분과 정확히 일치**함을 확인
 
 **롤백**: API 라우터 등록 복원 + `pnpm api:generate` 재실행.
 
