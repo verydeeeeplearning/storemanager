@@ -70,6 +70,55 @@ class PostgresApprovalDecisionReader:
         return _status_to_resume(row["status"] if row else None)
 
 
+class PostgresApprovalStatusReader:
+    """승인 **한 건**의 status를 읽는다 (PLAN_45 Phase 3.4 C1).
+
+    `PostgresApprovalDecisionReader`는 run의 *최신* 승인을 tri-state로 환원한다 — 재개
+    신호용이다. 도너 집행 접합부는 자기가 stage한 **그 승인 행**의 상태를 알아야 하므로
+    (run에 승인이 여럿이면 최신행이 내 것이 아닐 수 있다) 별도로 둔다.
+    """
+
+    def __init__(self, conn_factory: ConnFactory) -> None:
+        self._connect = conn_factory
+
+    def __call__(self, approval_request_id: str, scope: Any) -> str | None:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT status FROM approval_requests WHERE id = %s",
+                    (approval_request_id,),
+                )
+                row = cur.fetchone()
+        return str(row["status"]) if row else None
+
+
+class PostgresApprovalOutboxRef:
+    """승인에 결속된 outbox job id를 **읽는다**. 쓰기 0 (PLAN_45 Phase 3.4 C1).
+
+    `/v1/approvals` 승인은 `PostgresApprovalProcessor._decide`가 승인 CAS · outbox insert ·
+    `graph_runs` 전이를 **한 트랜잭션**에서 끝낸다. 그래서 승인 후 재개된 에이전트 tool이
+    할 일은 enqueue가 **아니라** 이미 생긴 job을 가리키는 것뿐이다.
+
+    🔒 읽기 전용인 것이 이 클래스의 요점이다. 에이전트 경로에 enqueue 권한을 주려면 승인자
+    `Actor`를 들려줘야 하는데, 그건 "에이전트가 자기 행동을 승인"하는 구멍을 여는 것과 같다.
+    """
+
+    def __init__(self, conn_factory: ConnFactory) -> None:
+        self._connect = conn_factory
+
+    def __call__(self, approval_request_id: str, scope: Any) -> str | None:
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT id FROM outbox WHERE approval_request_id = %s",
+                    (approval_request_id,),
+                )
+                row = cur.fetchone()
+        return str(row["id"]) if row else None
+
+
 # action_risk_tier CHECK는 R2~R4만 허용 — 승인이 필요한 write는 R2 이상. 미달은 R2로 클램프.
 _APPROVAL_TIERS = {"R2", "R3", "R4"}
 _APPROVER_ROLES = {Role.PLATFORM.value, Role.TENANT.value, Role.STORE_MGR.value}

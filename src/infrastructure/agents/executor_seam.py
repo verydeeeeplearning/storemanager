@@ -11,6 +11,9 @@ PLAN: PLAN_45 Phase 2 / C1 · PLAN_27 Approval·Outbox Atomicity
 영수증 자리에 "집행됐다"는 뜻의 값을 넣으면 **모델에게 거짓을 말하는 것**이라,
 `approval:{id}` 형태로 *무엇을 기다리는지*를 그대로 돌려준다.
 
+승인이 난 뒤 재개돼 다시 호출되면 outbox job **참조만 조회**한다. enqueue는 하지 않는다 —
+점주가 승인한 그 트랜잭션에서 이미 끝났다(`PostgresApprovalProcessor._decide`).
+
 **권위 불변식**: 도너가 넘긴 `store_id`는 **버린다**. 권위는 모델·툴 인자가 아니라 frozen
 `RunContext.identity`에서 온다. 도너 `TenantScopeMiddleware`가 이미 컨텍스트로 덮어쓰지만,
 여기서 한 번 더 잘라 **중첩 방어**를 만든다(도너 미들웨어가 빠져도 권위는 안 샌다).
@@ -24,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.errors import DomainError, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import RunContext
 
 StageApproval = Callable[[str, Any, dict[str, Any]], str]
@@ -33,12 +36,22 @@ StageApproval = Callable[[str, Any, dict[str, Any]], str]
 ApprovalStatusReader = Callable[[str, Any], str | None]
 """(approval_request_id, scope) -> approval_requests.status."""
 
-SettleApproved = Callable[[str, Any], str]
-"""`OutboxService.approve_and_enqueue_stored` 자리 — payload는 **승인 행에서만** 온다."""
+OutboxRefReader = Callable[[str, Any], str | None]
+"""`PostgresApprovalOutboxRef` 자리 — 승인에 결속된 outbox job id. **읽기 전용**."""
 
 APPROVAL_RECEIPT_PREFIX = "approval:"
 OUTBOX_RECEIPT_PREFIX = "outbox:"
 """승인 후 영수증. "집행됐다"가 아니라 **큐에 올랐다**를 뜻한다 — 실제 발송은 워커가 한다."""
+
+
+class ApprovalSettlementBroken(DomainError):
+    """승인은 났는데 결속된 outbox job이 없다 — 있을 수 없는 상태 (PLAN_45 Phase 3.4 C1).
+
+    `_decide`가 승인 CAS와 outbox insert를 한 트랜잭션에서 하므로 approved면 job이 반드시
+    있다. 없다면 그 불변식이 깨진 것이므로 **성공 영수증을 지어내지 않고** 실패시킨다 —
+    여기서 대충 넘어가면 모델은 나가지 않은 행동을 나갔다고 믿는다.
+    """
+
 
 _MAX_ACTION_LEN = 200
 _MAX_DETAIL_LEN = 4_000
@@ -63,7 +76,7 @@ class ApprovalBoundExecutor:
     scope: Any
     stage_approval: StageApproval
     approval_status: ApprovalStatusReader | None = None
-    settle_approved: SettleApproved | None = None
+    outbox_ref: OutboxRefReader | None = None
     required_approval_role: str = "store_mgr"
     tier: str = "R3"
 
@@ -71,30 +84,42 @@ class ApprovalBoundExecutor:
         """도너 `ExecutorPort.execute` 시그니처. **직접 효과 0**.
 
         도너 HITL은 승인되면 이 tool을 **실제로 호출한다**(실측: executor 1회). 그때도
-        stage만 하면 승인은 됐는데 **효과가 outbox로 나가지 않는다** — 승인된 행동이
-        영원히 실행되지 않는 조용한 실패다. 그래서 승인 상태를 보고 갈라진다:
+        `approval:{id}`만 돌려주면 모델은 아직 대기 중이라고 믿는다 — 실제로는 이미 나갔는데.
+
+        ⚠️ 여기서 enqueue하지 **않는다**(2026-08-14 정정). enqueue는 점주가 `/v1/approvals`를
+        누른 그 순간 `PostgresApprovalProcessor._decide`가 승인 CAS·outbox insert·`graph_runs`
+        전이와 **같은 트랜잭션**에서 이미 끝냈다. 이 tool이 다시 enqueue하려 들면 승인자
+        `Actor`를 들고 있어야 하고, 그게 곧 에이전트가 자기 행동을 승인하는 경로가 된다.
 
         - 미결 → stage (대기 영수증)
-        - 승인 → **enqueue** (outbox 영수증). `approve_and_enqueue_stored`가 승인 행에서만
-          payload를 읽으므로 여기서 내용을 다시 조립하지 않는다
-        - 거부 → 거부. enqueue하지 않는다
+        - 승인 → 이미 결속된 outbox job을 **조회**해 그 참조를 돌려준다
+        - 거부 → 거부
+
+        stage는 멱등이다(`idempotency_key = approve:{run_id}`) — 재개 시 같은 action·detail로
+        다시 부르면 같은 승인 행이 나온다. 내용이 달라지면 봉투 drift로 거부되므로 승인 후
+        payload 바꿔치기는 여기서도 막힌다.
 
         `store_id` 인자는 시그니처 호환을 위해 받되 **사용하지 않는다**.
         """
         del store_id  # 권위는 frozen identity에서만 온다.
         receipt = self.stage(action=action, detail=detail)
-        if self.approval_status is None or self.settle_approved is None:
+        if self.approval_status is None or self.outbox_ref is None:
             # 정산 경로 미주입 — stage-only(승인 대기)로 남는다. 조립 배선이 갖춰야 한다.
             return receipt
         approval_id = receipt.removeprefix(APPROVAL_RECEIPT_PREFIX)
         status = self.approval_status(approval_id, self.scope)
-        if status == "approved":
-            return f"{OUTBOX_RECEIPT_PREFIX}{self.settle_approved(approval_id, self.scope)}"
         if status == "rejected":
             raise PermissionDenied(
                 f"approval {approval_id} was rejected — 거부된 행동은 실행하지 않는다"
             )
-        return receipt
+        if status != "approved":
+            return receipt
+        outbox_id = self.outbox_ref(approval_id, self.scope)
+        if outbox_id is None:
+            raise ApprovalSettlementBroken(
+                f"approval {approval_id} is approved but has no linked outbox job"
+            )
+        return f"{OUTBOX_RECEIPT_PREFIX}{outbox_id}"
 
     def stage(self, *, action: str, detail: str) -> str:
         """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""

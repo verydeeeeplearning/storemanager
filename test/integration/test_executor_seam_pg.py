@@ -22,6 +22,7 @@ from src.infrastructure.kernel.approval_reader import (
     ApprovalStateConflict,
     PostgresApprovalDecisionReader,
     PostgresApprovalStager,
+    PostgresApprovalStatusReader,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -145,3 +146,138 @@ def test_changing_the_payload_after_staging_is_rejected(seed_tenants, app_conn_f
             "SELECT payload_ref FROM approval_requests WHERE run_id=%s", (run_id,)
         ).fetchall()
     assert len(rows) == 1  # 두 번째 시도가 행을 만들지 못했다
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 승인 왕복 — seam이 만든 봉투가 **점주가 실제로 누르는 경로**로 승인되는가
+#
+# 이 테스트가 없었다면 못 봤을 것: seam의 정산 분기를 "승인되면 enqueue한다"로 짰는데,
+# 실제로는 `/v1/approvals`가 승인하는 그 트랜잭션에서 이미 enqueue가 끝나 있었다.
+# 접합부는 **양쪽에 다 꽂아봐야** 검증된다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _park_waiting(conn_factory, scope, run_id: str) -> None:
+    """`_decide`는 waiting_approval run만 결정할 수 있다 — 승인 전 상태로 옮긴다."""
+    with conn_factory() as conn, conn.transaction():
+        scope.apply(conn)
+        conn.execute("UPDATE graph_runs SET status='waiting_approval' WHERE run_id=%s", (run_id,))
+
+
+@pytest.mark.security
+def test_an_approved_execute_reports_the_outbox_job_the_owner_approved(
+    seed_tenants, app_conn_factory
+):
+    """🚨 점주 승인 → 재개된 tool이 **이미 나간** job을 가리킨다 (enqueue를 또 하지 않는다).
+
+    승인 시점에 `PostgresApprovalProcessor._decide`가 승인 CAS·outbox insert·graph_runs
+    전이를 한 트랜잭션에서 끝낸다. 재개된 seam은 그 job을 조회할 뿐이다 — outbox 행은
+    **정확히 1개**여야 한다.
+    """
+    from src.domain.entities.core import Actor
+    from src.infrastructure.agents.executor_seam import OUTBOX_RECEIPT_PREFIX
+    from src.infrastructure.kernel.approval_reader import (
+        PostgresApprovalOutboxRef,
+        PostgresApprovalProcessor,
+    )
+
+    tenant_id = seed_tenants["tenant_a"]
+    store_id = seed_tenants["store_a"]
+    scope = GucTenantScope(tenant_id)
+    run_id = str(uuid.uuid4())
+    _seed_run(app_conn_factory, scope, run_id, store_id)
+
+    ctx = make_run_context(
+        tenant_id=tenant_id,
+        run_id=run_id,
+        store_id=store_id,
+        actor_id=str(uuid.uuid4()),
+        actor_role="owner",
+    )
+    executor = ApprovalBoundExecutor(
+        ctx=ctx,
+        scope=scope,
+        stage_approval=PostgresApprovalStager(app_conn_factory),
+        approval_status=PostgresApprovalStatusReader(app_conn_factory),
+        outbox_ref=PostgresApprovalOutboxRef(app_conn_factory),
+    )
+
+    pending = executor.execute(None, "공고 게시", "지원금 공고를 올린다")
+    approval_id = pending.removeprefix(APPROVAL_RECEIPT_PREFIX)
+    assert pending.startswith(APPROVAL_RECEIPT_PREFIX)
+
+    # 점주가 검토함에서 승인한다 — 이 트랜잭션이 outbox job을 만든다.
+    _park_waiting(app_conn_factory, scope, run_id)
+    PostgresApprovalProcessor(app_conn_factory).approve(
+        approval_id,
+        scope,
+        approver=Actor(id=str(uuid.uuid4()), role="tenant", tenant_id=tenant_id),
+    )
+
+    # 도너 HITL이 재개하며 tool을 다시 부른다 (실측: executor 1회).
+    settled = executor.execute(None, "공고 게시", "지원금 공고를 올린다")
+
+    with app_conn_factory() as conn, conn.transaction():
+        scope.apply(conn)
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT id, payload_ref FROM outbox WHERE approval_request_id=%s", (approval_id,)
+            )
+            jobs = cur.fetchall()
+
+    assert len(jobs) == 1  # 재호출이 두 번째 job을 만들지 않았다
+    assert settled == f"{OUTBOX_RECEIPT_PREFIX}{jobs[0]['id']}"
+    assert jobs[0]["payload_ref"].startswith("agent-execute:sha256:")
+
+
+@pytest.mark.security
+def test_a_rejected_execute_is_refused_on_resume(seed_tenants, app_conn_factory):
+    """🔒 점주가 거부하면 재개된 tool은 거부당한다 — 나가는 것이 없다."""
+    from src.domain.entities.core import Actor
+    from src.domain.errors import PermissionDenied
+    from src.infrastructure.kernel.approval_reader import (
+        PostgresApprovalOutboxRef,
+        PostgresApprovalProcessor,
+    )
+
+    tenant_id = seed_tenants["tenant_a"]
+    store_id = seed_tenants["store_a"]
+    scope = GucTenantScope(tenant_id)
+    run_id = str(uuid.uuid4())
+    _seed_run(app_conn_factory, scope, run_id, store_id)
+
+    ctx = make_run_context(
+        tenant_id=tenant_id,
+        run_id=run_id,
+        store_id=store_id,
+        actor_id=str(uuid.uuid4()),
+        actor_role="owner",
+    )
+    executor = ApprovalBoundExecutor(
+        ctx=ctx,
+        scope=scope,
+        stage_approval=PostgresApprovalStager(app_conn_factory),
+        approval_status=PostgresApprovalStatusReader(app_conn_factory),
+        outbox_ref=PostgresApprovalOutboxRef(app_conn_factory),
+    )
+
+    pending = executor.execute(None, "공고 게시", "내용")
+    approval_id = pending.removeprefix(APPROVAL_RECEIPT_PREFIX)
+    _park_waiting(app_conn_factory, scope, run_id)
+    PostgresApprovalProcessor(app_conn_factory).reject(
+        approval_id,
+        scope,
+        approver=Actor(id=str(uuid.uuid4()), role="tenant", tenant_id=tenant_id),
+    )
+
+    with pytest.raises(PermissionDenied, match="rejected"):
+        executor.execute(None, "공고 게시", "내용")
+
+    with app_conn_factory() as conn, conn.transaction():
+        scope.apply(conn)
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT count(*) AS n FROM outbox WHERE approval_request_id=%s", (approval_id,)
+            )
+            count = cur.fetchone()["n"]
+    assert count == 0

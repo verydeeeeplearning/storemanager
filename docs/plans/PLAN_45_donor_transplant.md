@@ -158,7 +158,7 @@ PLAN_44가 비운 자리(8,555 LOC)에 도너 엔진을 넣되, **골격 10,821 
 
 | # | 묶음 | 건수 | 핵심 |
 |---|---|---|---|
-| C1 | **approval-linked outbox 결속** | 12 → **7** | 도너 HITL은 **in-process resume**이다. 승인↔outbox 원자성·단회 nonce·frozen payload 결속·크로스 인스턴스 resume이 없다(grep: outbox 0·approval 0·멱등 0) |
+| C1 | ~~**approval-linked outbox 결속**~~ | ✅ **완료** | 도너 HITL은 **in-process resume**이다. 승인↔outbox 원자성·단회 nonce·frozen payload 결속·크로스 인스턴스 resume이 없다(grep: outbox 0·approval 0·멱등 0) |
 | C2 | **전체 루프 관측·증거** | 18 | A10. 배선을 다 마친 뒤에만 통과 가능 — **PLAN_45 최종 게이트** |
 | C3 | **fail-closed 전제** | 8 → **7** | 🚨 `token_budget` 미바인딩 거부·unmapped capability·typed decision 누락·EXECUTE_SYNC executor 필수 |
 | C4 | **subagent 권위 봉인** | 4 | 도너 `SubAgent`(analyst·searcher)에 depth≤3·R0/R1 한정·checkpointer/store `None`·부모 부재 시 중단 강제 |
@@ -726,14 +726,39 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
   통과(차단 사유를 잃지 않는다), 그 밖은 **종류만** 남긴다. `raise … from None`으로
   원본이 traceback에 다시 나타나지도 않게 했다.
 
-  #### ✅ C1 (부분) — 승인 payload 결속 + resume 실동작
+  #### ✅ C1 완료 — 승인 왕복이 실제로 닫혔다
 
-  **1) enqueue를 승인 행 자신의 payload에 결속.** `approve_and_enqueue`는 job_type·
-  payload_ref·idempotency_key를 **호출자에게서** 받는다 — 승인 요청 X를 승인하며 payload Y를
-  enqueue할 수 있었다. `approve_and_enqueue_stored`는 승인 행에서만 읽는다(스키마가 이미
-  그 값들을 저장한다). 조립할 자리가 없으면 바꿔치기할 자리도 없다.
+  **1) 🔴 내가 "잔여"라고 적은 것이 애초에 없는 잔여였다 (2026-08-14 정정).**
+  `/v1/approvals` → outbox 연결은 **이미 존재했고 이미 원자적이었다.**
+  `PostgresApprovalProcessor._decide`가 한 트랜잭션에서 ① 승인 행에서만 payload를 읽고
+  (`approval_reader.py:387-390`) ② `payload_hash == sha256(payload_ref)` 검증
+  (`:406-409`) ③ 승인 CAS(`:477-483`) ④ outbox insert + 기존 행 binding 재검증
+  (`:486-525`) ⑤ `graph_runs` 전이(`:557+`)를 한다. "승인 시점 vs resume 시점 원자성
+  트레이드오프"라고 적었던 것도 **존재하지 않는 선택지**였다 — 이미 승인 시점 단일
+  트랜잭션이다.
 
-  **2) 🔴 승인 재개가 실제로는 부러져 있었다.** Phase 3.2/3.3에서 "INV-3 tri-state 그대로
+  결과적으로 내가 만든 `approve_and_enqueue_stored`는 그 경로를 우회하는 **더 약한
+  복제**였다(payload_hash 검증·execute_before 만료·매장 일치·자기승인 금지·graph_runs 전이
+  없음). 소비자도 없었다. **삭제했다.** 그것이 검증하던 3가지 성질은 삭제하지 않고
+  **production 경로(`PostgresApprovalProcessor`)에 재조준**했다 —
+  `test_approval_outbox_atomicity.py`.
+
+  **2) 그래서 seam의 정산 분기는 enqueue가 아니라 조회다.** 승인 후 도너 HITL이 tool을
+  재호출하면 이미 결속된 outbox job을 `PostgresApprovalOutboxRef`로 **읽어** 그 참조를
+  돌려준다. 🔒 읽기 전용인 것이 핵심이다 — 이 경로에 enqueue 권한을 주려면 승인자 `Actor`를
+  들려줘야 하고, 그 순간 "에이전트가 자기 행동을 승인"하는 구멍이 열린다.
+  승인인데 job이 없으면 `ApprovalSettlementBroken`으로 실패한다(성공 영수증을 지어내지 않는다).
+
+  seam이 선언만 하고 production 구현이 없던 `approval_status` 의존도 함께 메웠다
+  (`PostgresApprovalStatusReader` — run 최신행 tri-state와 달리 **그 승인 행**을 읽는다).
+
+  **3) 이 정정을 잡은 것은 새로 쓴 왕복 테스트다.** `test_executor_seam_pg.py`가
+  stage → 점주가 실 `PostgresApprovalProcessor`로 승인 → 재개 호출 → outbox 영수증까지
+  한 줄로 통과시킨다. outbox 행이 **정확히 1개**임을 확인하므로 "재호출이 두 번째 job을
+  만들지 않는다"도 같이 고정된다. 뮤테이션 4종 전부 검출(가드 제거·잘못된 id 반환·
+  status 고정·`_decide` insert 생략).
+
+  **4) 🔴 승인 재개가 실제로는 부러져 있었다.** Phase 3.2/3.3에서 "INV-3 tri-state 그대로
   전달"이라고 쓰고 커밋했는데, 도너 `HumanInTheLoopMiddleware`는
   `{"decisions":[{"type":"approve"|"reject"}]}`를 요구한다. `"yes"`를 넘기면
   `TypeError: string indices must be integers`. 내 인터럽트 테스트가 bare `interrupt()`를
@@ -746,10 +771,11 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
   지금은 실 도너 그래프로 확인된다 — **승인 → executor 1회, 거부 → 0회.** 모르는 resume
   신호는 승인으로 해석하지 않고 거부한다.
 
-  **C1 잔여**: `/v1/approvals` 승인 → `approve_and_enqueue_stored` 연결. 현재
-  `PostgresApprovalProcessor.approve`는 status만 바꾸고 run을 RESUMING으로 보낸다 —
-  승인된 행동이 outbox로 나가지 않는다. 연결 지점(승인 시점 vs resume 시점)은 원자성
-  트레이드오프가 있다.
+  **C1 잔여 = 0(코드).** ⚠️ 단, `ApprovalBoundExecutor`는 여전히 `src/` 어디에서도
+  **조립되지 않는다** — 현재 배선된 patrol 그래프의 도구는 `draft`·`emit_signal`·
+  `retrieve_*` 7종이고 `execute`가 없다(도너 의도: "사람 없는 배치에서 인터럽트는 승인이
+  아니라 정지"). 따라서 이 왕복은 **테스트로 실증됐지만 production 경로에는 아직 없다.**
+  3.5 concierge 컷오버에서 살아난다. 그전까지 "승인 흐름이 동작한다"고 읽으면 안 된다.
 
   #### ⏭ C7 deep agent job 테넌시 → 3.5로 이관
 
@@ -956,19 +982,20 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 - Phase 2 (골격 접합 — 권위 경계): **100%** ✅ 2026-08-14 — 2.0·2.2·2.3a·2.3b·2.4·2.5·
   **2.6 도너 착지(94파일)**·**2.7 도너 스위트 착지(614 passed)** 완료.
   신설 센서 67건, 실 PG 6건, 뮤테이션 10종, 골격 결함 2건 시정(사업자번호 탐지·`SecretStr`)
-- Phase 3 (에이전트 루프 이식): **~60%** — 3.0 배선지점·3.0a 미배선 정직성·3.1 도구호출
-  채널(포트 확장)·3.2 `AgentGraphDriver`(INV-1 복구)·3.3 mon03 연결·**3.4 C4 subagent 봉인 +
-  C6 예외 살균** 완료. `/tick`이 `driver_kind: "agent"`를 보고하고 mon03 run이 모델 경계까지
-  간다(실증: `ModelCallBlocked: selected provider missing`).
-  **3.4**: C4 subagent 봉인 · C6 예외 살균 · C1 부분(승인 payload 결속 + **승인 재개 실동작
-  수정** — 3.2/3.3이 넘기던 tri-state가 도너 HITL에서 TypeError로 깨지고 있었다).
-  잔여 = C1 연결(`/v1/approvals`→enqueue) · **C2 관측 18**(최종 게이트) ·
-  3.5 capability 컷오버(**C7 job 테넌시 포함** — producer가 없어 이관)
+- Phase 3 (에이전트 루프 이식): **~70%** — 3.0 배선지점·3.0a 미배선 정직성·3.1 도구호출
+  채널(포트 확장)·3.2 `AgentGraphDriver`(INV-1 복구)·3.3 mon03 연결·**3.4 완료** .
+  `/tick`이 `driver_kind: "agent"`를 보고하고 mon03 run이 모델 경계까지 간다
+  (실증: `ModelCallBlocked: selected provider missing`).
+  **3.4**: C4 subagent 봉인 · C6 예외 살균 · **C1 완료**(승인 재개 실동작 수정 +
+  정산=조회 정정 + 왕복 실증). ⚠️ C1의 왕복은 테스트로만 도달한다 —
+  `ApprovalBoundExecutor`가 `src/`에서 조립되지 않고 patrol에 `execute` 도구가 없다.
+  잔여 = **C2 관측 18**(최종 게이트) · 3.5 capability 컷오버(**C7 job 테넌시 포함** —
+  producer가 없어 이관)
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 86%
+**전체**: 약 88%
 
 ## Notes & Learnings
 

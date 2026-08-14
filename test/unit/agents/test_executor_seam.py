@@ -131,29 +131,31 @@ def test_malformed_intent_fails_closed_before_staging(action: object, detail: ob
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# C1 — 승인 이후: stage가 아니라 **enqueue** (PLAN_45 Phase 3.4)
+# C1 — 승인 이후: 이미 나간 job을 **가리킨다** (PLAN_45 Phase 3.4)
 #
 # 도너 HITL은 승인되면 tool을 **실제로 호출한다**(실측: executor 1회). 그때 seam이 또
-# stage하면 승인만 되고 **효과가 outbox로 나가지 않는다** — 승인된 행동이 영원히 실행되지
-# 않는 조용한 실패다.
+# `approval:{id}`만 돌려주면 모델은 아직 대기 중이라고 믿는다 — 실제로는 이미 나갔는데.
 #
-# 그래서 seam은 승인 상태를 보고 갈라진다: 미결이면 stage(대기), 승인이면 enqueue.
+# ⚠️ 그렇다고 여기서 enqueue하면 안 된다. 점주가 `/v1/approvals`를 누른 그 트랜잭션에서
+# `PostgresApprovalProcessor._decide`가 승인 CAS·outbox insert·graph_runs 전이를 이미
+# 원자적으로 끝냈다. 이 경로에 enqueue 권한을 주려면 승인자 Actor를 들려줘야 하고, 그게
+# 곧 에이전트가 자기 행동을 승인하는 구멍이다. 그래서 **조회만** 한다.
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-class _Settlement:
-    """`approve_and_enqueue_stored` 자리 — 승인 행에서만 payload를 읽는 그 함수."""
+class _OutboxRef:
+    """`PostgresApprovalOutboxRef` 자리 — 승인에 결속된 job id를 읽기만 한다."""
 
-    def __init__(self, outbox_id: str = "outbox-1") -> None:
+    def __init__(self, outbox_id: str | None = "outbox-1") -> None:
         self.calls: list[str] = []
         self._outbox_id = outbox_id
 
-    def __call__(self, approval_request_id: str, scope: Any) -> str:
+    def __call__(self, approval_request_id: str, scope: Any) -> str | None:
         self.calls.append(approval_request_id)
         return self._outbox_id
 
 
-def _seam_with_settlement(status: str | None, settlement: _Settlement) -> Any:
+def _seam_with_settlement(status: str | None, outbox_ref: _OutboxRef) -> Any:
     from src.infrastructure.agents.executor_seam import ApprovalBoundExecutor
 
     return ApprovalBoundExecutor(
@@ -161,7 +163,7 @@ def _seam_with_settlement(status: str | None, settlement: _Settlement) -> Any:
         scope=object(),
         stage_approval=lambda _r, _s, _i: "appr-1",
         approval_status=lambda _a, _s: status,
-        settle_approved=settlement,
+        outbox_ref=outbox_ref,
     )
 
 
@@ -169,35 +171,68 @@ def test_a_pending_approval_still_returns_a_waiting_receipt() -> None:
     """미결이면 예전 그대로 — 대기 중임을 그대로 말한다."""
     from src.infrastructure.agents.executor_seam import APPROVAL_RECEIPT_PREFIX
 
-    settlement = _Settlement()
+    ref = _OutboxRef()
 
-    receipt = _seam_with_settlement("pending", settlement).execute(None, "공고 게시", "내용")
+    receipt = _seam_with_settlement("pending", ref).execute(None, "공고 게시", "내용")
 
     assert receipt == f"{APPROVAL_RECEIPT_PREFIX}appr-1"
-    assert settlement.calls == []  # 미결은 enqueue하지 않는다
+    assert ref.calls == []  # 미결이면 나간 job이 없다 — 찾지도 않는다
 
 
-@pytest.mark.security
-def test_an_approved_action_is_enqueued_not_staged_again() -> None:
-    """🚨 승인된 행동은 outbox로 나간다 — 다시 stage하면 영원히 실행되지 않는다."""
+def test_an_approved_action_reports_the_outbox_job_it_became() -> None:
+    """승인 뒤 재호출은 이미 결속된 outbox job을 가리킨다 — 여전히 대기 중이라 말하지 않는다."""
     from src.infrastructure.agents.executor_seam import OUTBOX_RECEIPT_PREFIX
 
-    settlement = _Settlement()
+    ref = _OutboxRef()
 
-    receipt = _seam_with_settlement("approved", settlement).execute(None, "공고 게시", "내용")
+    receipt = _seam_with_settlement("approved", ref).execute(None, "공고 게시", "내용")
 
-    assert settlement.calls == ["appr-1"]
+    assert ref.calls == ["appr-1"]
     assert receipt == f"{OUTBOX_RECEIPT_PREFIX}outbox-1"
 
 
 @pytest.mark.security
-def test_a_rejected_action_is_never_enqueued() -> None:
-    """🔒 거부된 행동은 enqueue되지 않는다."""
+def test_the_seam_never_enqueues_it_only_reads() -> None:
+    """🔒 정산 의존은 **읽기 전용 조회 1개**뿐이다 — 승인·enqueue 능력을 들고 있지 않다.
+
+    이 seam이 enqueue하려면 승인자 `Actor`가 필요하고, 에이전트 경로가 승인자를 들고 있는
+    순간 "자기 행동을 자기가 승인"하는 경로가 열린다. 그래서 필드 자체를 감시한다 —
+    나중에 누가 `settle_approved`류를 다시 넣으면 여기서 걸린다.
+    """
+    import dataclasses
+
+    from src.infrastructure.agents.executor_seam import ApprovalBoundExecutor
+
+    fields = {f.name for f in dataclasses.fields(ApprovalBoundExecutor)}
+
+    assert "outbox_ref" in fields
+    assert not fields & {"settle_approved", "approve_and_enqueue", "approver", "outbox_service"}
+
+
+@pytest.mark.security
+def test_a_rejected_action_is_never_settled() -> None:
+    """🔒 거부된 행동은 outbox 참조를 얻지 못한다."""
     from src.domain.errors import PermissionDenied
 
-    settlement = _Settlement()
+    ref = _OutboxRef()
 
     with pytest.raises(PermissionDenied, match="rejected"):
-        _seam_with_settlement("rejected", settlement).execute(None, "공고 게시", "내용")
+        _seam_with_settlement("rejected", ref).execute(None, "공고 게시", "내용")
 
-    assert settlement.calls == []
+    assert ref.calls == []
+
+
+@pytest.mark.security
+def test_approved_without_a_linked_job_fails_instead_of_inventing_a_receipt() -> None:
+    """🚨 승인인데 job이 없으면 불변식이 깨진 것 — 성공 영수증을 지어내지 않는다.
+
+    `_decide`가 승인과 enqueue를 한 트랜잭션에서 하므로 이 상태는 있을 수 없다. 그래도
+    조용히 `approval:{id}`로 되돌아가면 모델은 "아직 대기 중"이라 믿고 다음 tick에 또
+    시도한다 — 진짜 깨진 상태가 무한 재시도로 위장된다.
+    """
+    from src.infrastructure.agents.executor_seam import ApprovalSettlementBroken
+
+    ref = _OutboxRef(outbox_id=None)
+
+    with pytest.raises(ApprovalSettlementBroken, match="no linked outbox job"):
+        _seam_with_settlement("approved", ref).execute(None, "공고 게시", "내용")
