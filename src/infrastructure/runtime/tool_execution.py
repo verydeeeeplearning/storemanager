@@ -222,6 +222,34 @@ class _QueueNotifyPort:
         )
 
 
+def _execution_authorized(call: ToolCallEnvelope, decision: ToolDecision | None) -> bool:
+    """in-process 어댑터에 닿아도 되는 호출인가 — 인가에 결속한 판정.
+
+    PLAN_44 Phase 3.2a. 종전에 "outbox 범주(notify·commit·propose)는 직접 실행되지 않는다"는
+    방어는 `graph_driver._supports_direct_execution`의 **범주 휴리스틱**에만 있었고, 그 파일은
+    에이전트 층과 함께 제거된다. 범주가 아니라 게이트웨이 **결정**에 결속해 여기로 옮긴다.
+
+    두 갈래만 통과한다:
+
+    1. `EXECUTE_SYNC` — 게이트웨이가 동기 실행을 인가했다.
+    2. `sandbox_execute` + `ENQUEUE_OUTBOX_AFTER_APPROVAL` + **서명된 receipt**
+       — 승인 후 집행. `SandboxToolExecutor`가 HMAC로 receipt를 검증하므로 위조 불가다.
+       receipt를 검증하는 executor가 있는 유일한 도구라 이 갈래는 sandbox로 한정한다.
+
+    나머지(결정 없음·`DENY`·`STAGE_AND_INTERRUPT`·`DEGRADE`·receipt 없는 `ENQUEUE_OUTBOX`)는
+    전부 거부한다. 특히 마지막 경우가 **"enqueue를 실행으로 착각하는" 구멍**을 막는다.
+    """
+    if decision is None:
+        return False
+    if decision.kind == "EXECUTE_SYNC":
+        return True
+    return (
+        call.tool_name == "sandbox_execute"
+        and decision.kind == "ENQUEUE_OUTBOX_AFTER_APPROVAL"
+        and bool(decision.audit_ref)
+    )
+
+
 @dataclass
 class ToolExecutionRegistry:
     """Execute model-selected calls only after ToolPolicyGateway authorization.
@@ -256,6 +284,8 @@ class ToolExecutionRegistry:
     ) -> ToolResult:
         if call.identity.tenant_id != getattr(scope, "tenant_id", None):
             return ToolResult(call.tool_call_id, False, error="tenant_scope_mismatch")
+        if not _execution_authorized(call, decision):
+            return ToolResult(call.tool_call_id, False, error="execution_not_authorized")
         if call.tool_name == "sandbox_execute":
             if self.sandbox_executor is None:
                 return ToolResult(call.tool_call_id, False, error="sandbox_adapter_unavailable")

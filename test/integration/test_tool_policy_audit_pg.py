@@ -20,7 +20,13 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.tool_call_store import PostgresToolAuthorizationStore
 from src.infrastructure.runtime.tool_execution import ToolExecutionRegistry
 
-from test.builders import make_identity, make_policy, make_run_context, make_tool_call
+from test.builders import (
+    make_identity,
+    make_policy,
+    make_run_context,
+    make_sync_decision,
+    make_tool_call,
+)
 from test.fakes import InMemoryStateRepository
 
 pytestmark = pytest.mark.integration
@@ -246,7 +252,9 @@ def test_sanitized_call_is_the_exact_persisted_and_executed_authority(
             },
         ]
     )
-    result = ToolExecutionRegistry(repo).execute(loaded.call, scope_a)
+    result = ToolExecutionRegistry(repo).execute(
+        loaded.call, scope_a, decision=make_sync_decision()
+    )
 
     assert result.success
     assert len(repo.query("notification_deliveries", {}, scope_a)) == 1

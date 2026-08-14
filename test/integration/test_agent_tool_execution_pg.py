@@ -9,7 +9,7 @@ from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.value_objects.driver_data import GrantCatalog
 from src.infrastructure.runtime.tool_execution import ToolExecutionRegistry
 
-from test.builders import make_identity, make_tool_call
+from test.builders import make_identity, make_sync_decision, make_tool_call
 from test.conftest import DB_STORE_A, DB_TENANT_A
 
 pytestmark = pytest.mark.integration
@@ -72,10 +72,10 @@ def test_retry_across_executor_instances_persists_one_immutable_draft(
     _seed, pg_repo, scope_a, pg_admin
 ):
     first = ToolExecutionRegistry(pg_repo, today=lambda: date(2026, 7, 13)).execute(
-        _call(), scope_a
+        _call(), scope_a, decision=make_sync_decision()
     )
     second = ToolExecutionRegistry(pg_repo, today=lambda: date(2026, 7, 13)).execute(
-        _call(), scope_a
+        _call(), scope_a, decision=make_sync_decision()
     )
     assert first.success and first.payload_ref == second.payload_ref
     rows = pg_repo.query("grant_applications", {}, scope_a)

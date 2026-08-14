@@ -5,7 +5,7 @@ from datetime import date, datetime
 from src.application.use_cases.okf_retrieval import RetrieveKnowledgeUseCase
 from src.domain.interfaces.ports import ActionRiskTier, OKFSearchResult
 from src.infrastructure.runtime.tool_execution import ToolExecutionRegistry
-from test.builders import make_identity, make_tool_call
+from test.builders import make_identity, make_sync_decision, make_tool_call
 from test.fakes import FakeTenantScope, InMemoryStateRepository
 
 
@@ -100,8 +100,8 @@ def test_mon03_retry_is_one_reversible_draft_with_immutable_hashes():
     registry = ToolExecutionRegistry(repo, today=lambda: date(2026, 7, 13))
     scope = FakeTenantScope("t1")
 
-    first = registry.execute(_grant_call(), scope)
-    second = registry.execute(_grant_call(), scope)
+    first = registry.execute(_grant_call(), scope, decision=make_sync_decision())
+    second = registry.execute(_grant_call(), scope, decision=make_sync_decision())
 
     assert first.success and second.success
     assert first.payload_ref == second.payload_ref
@@ -131,8 +131,8 @@ def test_unknown_and_invalid_tool_calls_fail_closed_without_write():
         arguments={"grant_external_id": "g1", "draft_fields": {"summary": "missing"}},
     )
 
-    assert registry.execute(unknown, scope).error == "unknown_tool"
-    assert not registry.execute(bad, scope).success
+    assert registry.execute(unknown, scope, decision=make_sync_decision()).error == "unknown_tool"
+    assert not registry.execute(bad, scope, decision=make_sync_decision()).success
     assert repo.query("grant_applications", {}, scope) == []
 
 
@@ -149,7 +149,9 @@ def test_okf_read_returns_only_bounded_allowlisted_projection_and_opaque_citatio
         arguments={"query": "grant"},
     )
 
-    result = ToolExecutionRegistry(_grant_repo(), okf=okf).execute(call, FakeTenantScope("t1"))
+    result = ToolExecutionRegistry(_grant_repo(), okf=okf).execute(
+        call, FakeTenantScope("t1"), decision=make_sync_decision()
+    )
 
     assert result.success
     assert result.payload_ref and result.payload_ref.startswith("okf-search:sha256:")
@@ -191,7 +193,9 @@ def test_manual_read_returns_real_scoped_state_ref():
         identity=make_identity(tenant_id="t1", store_id="s1"),
         arguments={"check_id": "m1"},
     )
-    result = ToolExecutionRegistry(repo).execute(call, FakeTenantScope("t1"))
+    result = ToolExecutionRegistry(repo).execute(
+        call, FakeTenantScope("t1"), decision=make_sync_decision()
+    )
     assert result.success
     assert result.payload_ref == "state:manual_checks:m1"
     assert result.trusted_projection == {
@@ -244,8 +248,8 @@ def test_labor_review_reads_only_the_identity_store_and_returns_opaque_ref():
         arguments={"calculation_id": "lc-s2"},
     )
 
-    result = registry.execute(allowed, FakeTenantScope("t1"))
-    denied = registry.execute(other_store, FakeTenantScope("t1"))
+    result = registry.execute(allowed, FakeTenantScope("t1"), decision=make_sync_decision())
+    denied = registry.execute(other_store, FakeTenantScope("t1"), decision=make_sync_decision())
 
     assert result.success and result.payload_ref == "state:labor_calcs:lc-s1"
     assert result.trusted_projection == {
@@ -301,8 +305,8 @@ def test_schedule_generation_is_real_and_retry_safe():
         arguments=arguments,
     )
     registry = ToolExecutionRegistry(repo)
-    first = registry.execute(call, FakeTenantScope("t1"))
-    second = registry.execute(call, FakeTenantScope("t1"))
+    first = registry.execute(call, FakeTenantScope("t1"), decision=make_sync_decision())
+    second = registry.execute(call, FakeTenantScope("t1"), decision=make_sync_decision())
     assert first.success and first.payload_ref == second.payload_ref
     assert len(repo.query("pending_writes", {}, FakeTenantScope("t1"))) == 1
     assert not first.payload_ref.startswith("sync:")
@@ -354,8 +358,8 @@ def test_attendance_notification_queues_once_for_authorized_store_target():
         arguments={"session_id": "ws1"},
     )
     registry = ToolExecutionRegistry(repo)
-    assert registry.execute(call, FakeTenantScope("t1")).success
-    assert registry.execute(call, FakeTenantScope("t1")).success
+    assert registry.execute(call, FakeTenantScope("t1"), decision=make_sync_decision()).success
+    assert registry.execute(call, FakeTenantScope("t1"), decision=make_sync_decision()).success
     assert len(repo.query("notification_deliveries", {}, FakeTenantScope("t1"))) == 1
 
 

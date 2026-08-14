@@ -16,6 +16,7 @@ from src.domain.interfaces.ports import (
     RuntimeIdentity,
     TokenBudget,
     ToolCallEnvelope,
+    ToolDecision,
     TriggerKind,
     TriggerSpec,
 )
@@ -136,6 +137,17 @@ def make_tool_call(
     )
     base.update(kw)
     return ToolCallEnvelope(**base)  # type: ignore[arg-type]
+
+
+def make_sync_decision(**kw: Any) -> ToolDecision:
+    """게이트웨이가 in-process 실행을 인가한 결정.
+
+    PLAN_44 Phase 3.2a: `ToolExecutionRegistry.execute`는 `EXECUTE_SYNC` 인가 없이는
+    실행하지 않는다. 테스트가 실행 경로를 태우려면 이 인가를 명시해야 한다.
+    """
+    base = dict(kind="EXECUTE_SYNC", reason="test/read authorized")
+    base.update(kw)
+    return ToolDecision(**base)  # type: ignore[arg-type]
 
 
 def make_policy_snapshot_ref(*, tenant_id: str = _TENANT, **kw: Any) -> PolicySnapshotRef:

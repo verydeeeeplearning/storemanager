@@ -119,6 +119,13 @@ def test_model_cannot_override_image_network_credentials_or_limits() -> None:
 
 
 def test_missing_receipt_or_context_fails_before_remote() -> None:
+    """결정 부재는 executor 이전에, receipt를 든 결정은 executor가 잡는다.
+
+    PLAN_44 Phase 3.2a로 `ToolExecutionRegistry`에 인가 게이트가 생겼다. sandbox는
+    **승인 후 집행**이라 `ENQUEUE_OUTBOX_AFTER_APPROVAL` + 서명 receipt로 게이트를
+    통과하며(위조는 HMAC 검증이 막는다), 그 뒤 executor가 context·receipt를 검증한다.
+    결정 자체가 없는 호출은 게이트에서 끝난다.
+    """
     context = make_run_context(allowed_tools={"sandbox_execute": "R3"})
     sandbox = _Sandbox()
     gateway = StaticToolPolicyGateway(receipt_key=b"s" * 32)
@@ -128,9 +135,11 @@ def test_missing_receipt_or_context_fails_before_remote() -> None:
     )
     scope = FakeTenantScope(context.identity.tenant_id)
 
+    # 결정 자체가 없으면 executor에 닿기 전에 막힌다.
     assert registry.execute(_call(context), scope, context=context).error == (
-        "sandbox_approval_receipt_missing"
+        "execution_not_authorized"
     )
+    # receipt를 든 승인 후 결정은 게이트를 통과하고, executor가 context 부재를 잡는다.
     assert (
         registry.execute(
             _call(context),

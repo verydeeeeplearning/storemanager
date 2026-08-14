@@ -460,14 +460,22 @@ Phase 2 완료 후 **삭제 모듈을 import 하는 존치 파일**을 기계적
 
 #### GREEN
 - [ ] 3.2: `src/infrastructure/agents/` 전체 삭제 (3,509)
-- [ ] **3.2a: 🚨 골격 하드닝 — `ToolExecutionRegistry.execute()`가 `decision.kind == "EXECUTE_SYNC"`를 강제**
-  (**3.3보다 먼저**). Phase 1 A4가 실증: outbox 범주 직접실행 금지의 **가드와 유일한 센서가 둘 다
-  `graph_driver.py`에만** 있다(`_OUTBOX_DISPATCH_CATEGORIES`·`_supports_direct_execution`).
-  존치 `tool_execution.py`는 `category`도 `decision`도 읽지 않는다.
-  범주 휴리스틱이 아니라 **게이트웨이 인가에 결속**해 재구현한다.
-  폭발반경: `execute()` 호출 20곳이 `decision` 미전달(`test_tool_execution.py` 12 ·
-  `test_agent_tool_execution_pg.py` 5 · `test_tool_policy_audit_pg.py` 3) → 함께 갱신.
-  새 센서는 `graph_driver` 삭제 후에도 살아남는 경계에 둔다.
+- [x] **3.2a: 골격 하드닝 완료** ✅ 2026-08-14 — `ToolExecutionRegistry`가 인가에 결속한다
+  - 신설 `_execution_authorized(call, decision)` — **범주가 아니라 게이트웨이 결정**으로 판정
+  - 통과 갈래 **2개뿐**: ① `EXECUTE_SYNC` ② `sandbox_execute` + `ENQUEUE_OUTBOX_AFTER_APPROVAL`
+    + **서명 receipt**(HMAC 검증 executor가 있는 유일한 도구라 여기로 한정)
+  - 차단: 결정 없음 · `DENY` · `STAGE_AND_INTERRUPT` · `DEGRADE` ·
+    **receipt 없는 `ENQUEUE_OUTBOX`** ← A9의 "enqueue를 실행 성공으로 기록" 구멍
+  - 신설 센서 [`test/unit/runtime/test_tool_execution_authorization.py`](../../test/unit/runtime/test_tool_execution_authorization.py) **11건**
+  - 호출처 갱신: `test_tool_execution.py` 10 · `test_tool_policy_audit_pg.py` 1 ·
+    `test_agent_tool_execution_pg.py` 2 · `test_tool_executor.py` 단언 정정
+  - 🔬 뮤테이션 2종 실증: 가드 무력화 → 1건 실패 · sandbox/receipt 조건 삭제 → 3건 실패
+
+  > ⚠️ **초안 가드가 반증됐다.** 처음에는 `EXECUTE_SYNC`만 허용하려 했으나
+  > `test_registry_executes_sandbox_only_with_outer_approval_receipt`가 실패했다.
+  > 승인 후 sandbox 집행은 **설계상** receipt를 든 `ENQUEUE_OUTBOX` 결정으로 들어온다.
+  > 가드를 가정이 아니라 **증거에 맞춰 좁혔다** — receipt 검증자가 있는 도구로만 한정.
+
 - [ ] 3.3: `runtime/graph_driver.py` 삭제 (**1,230** — A6에서 살균 79 LOC 도메인 이전) — **3.2a 완료 후에만**
 - [ ] 3.4: `application/capability_tick.py` · `agent_context.py` 삭제 (791)
 - [ ] 3.5: `infrastructure/memory/` 삭제 (819)
