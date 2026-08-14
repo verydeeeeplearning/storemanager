@@ -24,13 +24,21 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from src.domain.errors import InvalidValue
+from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import RunContext
 
 StageApproval = Callable[[str, Any, dict[str, Any]], str]
 """`PostgresApprovalIntentStager.__call__` — (run_id, scope, tool_intent) -> approval_request_id."""
 
+ApprovalStatusReader = Callable[[str, Any], str | None]
+"""(approval_request_id, scope) -> approval_requests.status."""
+
+SettleApproved = Callable[[str, Any], str]
+"""`OutboxService.approve_and_enqueue_stored` 자리 — payload는 **승인 행에서만** 온다."""
+
 APPROVAL_RECEIPT_PREFIX = "approval:"
+OUTBOX_RECEIPT_PREFIX = "outbox:"
+"""승인 후 영수증. "집행됐다"가 아니라 **큐에 올랐다**를 뜻한다 — 실제 발송은 워커가 한다."""
 
 _MAX_ACTION_LEN = 200
 _MAX_DETAIL_LEN = 4_000
@@ -54,16 +62,39 @@ class ApprovalBoundExecutor:
     ctx: RunContext
     scope: Any
     stage_approval: StageApproval
+    approval_status: ApprovalStatusReader | None = None
+    settle_approved: SettleApproved | None = None
     required_approval_role: str = "store_mgr"
     tier: str = "R3"
 
     def execute(self, store_id: object, action: str, detail: str) -> str:
-        """도너 `ExecutorPort.execute` 시그니처. **효과 0** — 승인 요청만 남긴다.
+        """도너 `ExecutorPort.execute` 시그니처. **직접 효과 0**.
+
+        도너 HITL은 승인되면 이 tool을 **실제로 호출한다**(실측: executor 1회). 그때도
+        stage만 하면 승인은 됐는데 **효과가 outbox로 나가지 않는다** — 승인된 행동이
+        영원히 실행되지 않는 조용한 실패다. 그래서 승인 상태를 보고 갈라진다:
+
+        - 미결 → stage (대기 영수증)
+        - 승인 → **enqueue** (outbox 영수증). `approve_and_enqueue_stored`가 승인 행에서만
+          payload를 읽으므로 여기서 내용을 다시 조립하지 않는다
+        - 거부 → 거부. enqueue하지 않는다
 
         `store_id` 인자는 시그니처 호환을 위해 받되 **사용하지 않는다**.
         """
         del store_id  # 권위는 frozen identity에서만 온다.
-        return self.stage(action=action, detail=detail)
+        receipt = self.stage(action=action, detail=detail)
+        if self.approval_status is None or self.settle_approved is None:
+            # 정산 경로 미주입 — stage-only(승인 대기)로 남는다. 조립 배선이 갖춰야 한다.
+            return receipt
+        approval_id = receipt.removeprefix(APPROVAL_RECEIPT_PREFIX)
+        status = self.approval_status(approval_id, self.scope)
+        if status == "approved":
+            return f"{OUTBOX_RECEIPT_PREFIX}{self.settle_approved(approval_id, self.scope)}"
+        if status == "rejected":
+            raise PermissionDenied(
+                f"approval {approval_id} was rejected — 거부된 행동은 실행하지 않는다"
+            )
+        return receipt
 
     def stage(self, *, action: str, detail: str) -> str:
         """집행 의도를 frozen payload로 고정해 승인 요청을 만든다."""

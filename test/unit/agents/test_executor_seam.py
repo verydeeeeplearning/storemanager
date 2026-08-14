@@ -128,3 +128,76 @@ def test_malformed_intent_fails_closed_before_staging(action: object, detail: ob
         _executor(stager).execute(None, action, detail)  # type: ignore[arg-type]
 
     assert stager.calls == []
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# C1 — 승인 이후: stage가 아니라 **enqueue** (PLAN_45 Phase 3.4)
+#
+# 도너 HITL은 승인되면 tool을 **실제로 호출한다**(실측: executor 1회). 그때 seam이 또
+# stage하면 승인만 되고 **효과가 outbox로 나가지 않는다** — 승인된 행동이 영원히 실행되지
+# 않는 조용한 실패다.
+#
+# 그래서 seam은 승인 상태를 보고 갈라진다: 미결이면 stage(대기), 승인이면 enqueue.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class _Settlement:
+    """`approve_and_enqueue_stored` 자리 — 승인 행에서만 payload를 읽는 그 함수."""
+
+    def __init__(self, outbox_id: str = "outbox-1") -> None:
+        self.calls: list[str] = []
+        self._outbox_id = outbox_id
+
+    def __call__(self, approval_request_id: str, scope: Any) -> str:
+        self.calls.append(approval_request_id)
+        return self._outbox_id
+
+
+def _seam_with_settlement(status: str | None, settlement: _Settlement) -> Any:
+    from src.infrastructure.agents.executor_seam import ApprovalBoundExecutor
+
+    return ApprovalBoundExecutor(
+        ctx=make_run_context(),
+        scope=object(),
+        stage_approval=lambda _r, _s, _i: "appr-1",
+        approval_status=lambda _a, _s: status,
+        settle_approved=settlement,
+    )
+
+
+def test_a_pending_approval_still_returns_a_waiting_receipt() -> None:
+    """미결이면 예전 그대로 — 대기 중임을 그대로 말한다."""
+    from src.infrastructure.agents.executor_seam import APPROVAL_RECEIPT_PREFIX
+
+    settlement = _Settlement()
+
+    receipt = _seam_with_settlement("pending", settlement).execute(None, "공고 게시", "내용")
+
+    assert receipt == f"{APPROVAL_RECEIPT_PREFIX}appr-1"
+    assert settlement.calls == []  # 미결은 enqueue하지 않는다
+
+
+@pytest.mark.security
+def test_an_approved_action_is_enqueued_not_staged_again() -> None:
+    """🚨 승인된 행동은 outbox로 나간다 — 다시 stage하면 영원히 실행되지 않는다."""
+    from src.infrastructure.agents.executor_seam import OUTBOX_RECEIPT_PREFIX
+
+    settlement = _Settlement()
+
+    receipt = _seam_with_settlement("approved", settlement).execute(None, "공고 게시", "내용")
+
+    assert settlement.calls == ["appr-1"]
+    assert receipt == f"{OUTBOX_RECEIPT_PREFIX}outbox-1"
+
+
+@pytest.mark.security
+def test_a_rejected_action_is_never_enqueued() -> None:
+    """🔒 거부된 행동은 enqueue되지 않는다."""
+    from src.domain.errors import PermissionDenied
+
+    settlement = _Settlement()
+
+    with pytest.raises(PermissionDenied, match="rejected"):
+        _seam_with_settlement("rejected", settlement).execute(None, "공고 게시", "내용")
+
+    assert settlement.calls == []
