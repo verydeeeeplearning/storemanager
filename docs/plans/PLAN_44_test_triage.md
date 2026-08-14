@@ -1,0 +1,386 @@
+# PLAN_44 Phase 1 — 테스트 3분류표 (인수 시험 동결)
+
+**Status**: 분류 완료 (1.1 · rev2) · 재작성 대기 (1.2)
+**Created**: 2026-08-14 · **Revised**: 2026-08-14 (rev2 — 전면 재분류)
+**Owner**: `PLAN_44_agent_layer_removal.md` Phase 1
+
+> **목적**: 에이전트 층 삭제 후에도 살아남아야 할 **불변식 센서**를 삭제 전에 식별하고,
+> 구체 어댑터가 아니라 **포트/HTTP 경계** 기준으로 재작성한다.
+
+---
+
+## ⚠️ rev2 정정 — 초판 분류가 틀렸다
+
+| | 초판 (파일명·마커 기준) | **rev2 (테스트명·단언 실측)** |
+|---|---|---|
+| A. 불변식 센서 | 62 | **~210** |
+| B. 구현 테스트 | 63 | **~9** |
+| C. 보류 | 94 | 0 |
+
+**왜 틀렸나**: 초판은 파일 경로와 pytest 마커로 1차 분류했다. 실제 테스트 함수명과 단언을 열어보니
+거의 전부가 *구현 동작*이 아니라 **계약 단언**이었다.
+
+**근본 이유**: 이 레포는 SPEC §5.1이 *"권한 강제·격리·자율성 게이트는 프롬프트가 아니라 `test/`가
+강제한다"*고 설계했다. 따라서 `test/unit/agents/`·`test/unit/memory/`에 있는 것조차
+"inner agent가 어떻게 도나"가 아니라 **"inner agent가 무엇을 못 하나"**를 검증한다.
+`unit/`에 있다고 구현 테스트가 아니다.
+
+**전략적 함의**: 도너가 통과해야 할 인수 시험이 **도너 자체 스위트(61파일/6,778 LOC)보다 크다.**
+그리고 도너에는 RLS·outbox·approval-linked 멱등이 아예 없다(grep 0건).
+
+---
+
+## 판정 규칙
+
+| 분류 | 정의 |
+|---|---|
+| **A. 불변식 센서** | 제품 안전 계약을 검증. 삭제될 컴포넌트를 *통해* 존치될 컴포넌트를 검증하는 것 포함 |
+| **B. 구현 테스트** | 계약이 아니라 메커니즘·구조. 구현과 함께 삭제 |
+
+---
+
+## A. 불변식군별 정리 (재작성 단위)
+
+> Phase 1.2는 **파일 단위가 아니라 불변식군 단위**로 재작성한다. 그래야 도너 대조가 가능하다.
+
+### A1. 테넌시·격리
+
+| 단언 | 위치 | 도너 대응 |
+|---|---|---|
+| checkpoint가 테넌트를 넘지 않음 (9건) | `security/test_checkpoint_tenant_isolation.py` | ❌ 없음 |
+| `thread_id` 테넌트 prefix가 동일 run_id를 격리 | `integration/test_graph_driver.py` | ❌ |
+| soft memory RLS | `security/test_soft_memory_rls.py` | ❌ (네임스페이스 격리로 대체?) |
+| **app_role의 replay 테이블 직접 권한 0** · owner digest 미열람 | `integration/test_inner_model_replay_pg.py` (2) | ❌ |
+| security-definer claim이 cross-tenant worker scope 거부 | `integration/test_inner_model_replay_pg.py` | ❌ |
+| deep agent job의 테넌트 격리 | `integration/test_deep_agent_jobs_pg.py` (3) | ❌ |
+| `call_uses_scope_tenant_id` · checkpoint run_id 격리 | `integration/test_graph_driver.py` (2) | ❌ |
+
+### A2. 신원·권위 (authority)
+
+| 단언 | 위치 |
+|---|---|
+| sensor capability가 frozen runtime과 일치해야 함 | `test_capability_graph.py` |
+| requester/tool id가 승인 단계까지 안정적으로 전달 | `test_capability_graph.py` |
+| claim(lease_owner·run_version)이 resolver까지 도달 + call_id 유일 | `test_capability_graph.py` |
+| **자식 subagent에 권한 없음** · depth/authority 확장 거부 | `unit/agents/test_mon03_deep_agent.py` (2) |
+| unfrozen/unsafe context 거부 | `unit/agents/test_mon03_deep_agent.py` |
+| 부모 부재 시 자식 model/tool 이전에 중단 | `unit/agents/test_mon03_deep_agent.py` |
+| model egress 전 identity mismatch 거부 | `unit/agents/test_inner_agent.py` |
+
+### A3. 승인·HITL
+
+| 단언 | 위치 |
+|---|---|
+| **승인 전 자동제출 없음** · reject 시 부작용 0 (3건) | `security/test_capability_graph_no_auto_submit.py` |
+| interrupt 계열은 승인 필요, 부작용 0 | `unit/application/test_capability_tick.py` |
+| write park → resume yes → **정확히 1회** act | `test_capability_graph.py` |
+| resume no → act 없이 rejected 종료 | `test_capability_graph.py` |
+| resume nonce exactly-once (4건) | `test_capability_graph.py` |
+| 승인 없이 재호출 안 함 · resume decision 해석 | `integration/test_graph_driver.py` (2) |
+| 승인 후 commit enqueue가 승인을 요구 | `unit/application/test_capability_tick.py` |
+| durable HITL 크로스-인스턴스/크로스-tick resume | `test_default_graph_driver_hitl.py`·`test_tick_durable_hitl.py` |
+
+### A4. 도구 정책 (ToolPolicyGateway 경계)
+
+| 단언 | 위치 |
+|---|---|
+| **그래프가 outbox 범주를 직접 실행하지 않음** ⭐ | `unit/runtime/test_graph_tool_execution_boundary.py` |
+| sensor가 tool category를 server binding에 밀반입 못 함 | `unit/application/test_capability_tick.py` |
+| **model이 typed decision으로 미지 도구 밀반입 못 함** | `unit/application/test_capability_tick.py` |
+| tool tier는 sensor signal이 아니라 policy에서 나옴 | `unit/application/test_capability_tick.py` |
+| data class hint가 capability 기본값을 낮추지 못함 | `unit/application/test_capability_tick.py` |
+| non-read/R2 도구를 handler 이전에 거부 | `unit/agents/test_inner_agent.py` |
+| bounded loop이 R2 후보를 선택하지 않음 | `unit/agents/test_inner_agent.py` |
+| 도구명·주입순서 frozen · 직접호출 fail-closed | `unit/agents/test_inner_agent_tools.py` (2) |
+| **preview↔execution 사이 policy drift가 act를 차단** | `test_capability_graph.py` (2) |
+| 모델/read 도구가 Store OS 게이트웨이를 경유 | `unit/agents/test_inner_agent.py` |
+
+### A5. 예산 (budget)
+
+| 단언 | 위치 |
+|---|---|
+| budget 소진 시 authorize 차단 (2건) | `unit/application/test_capability_tick.py` |
+| token budget None → fail-closed | `unit/application/test_capability_tick.py` |
+| durable cost evidence 없는 model turn은 fail-closed | `test_capability_graph.py` |
+| cost evidence 위조 없이 완료 | `test_capability_graph.py` |
+| budget 소진 시 act 도달 안 함 | `test_capability_graph.py` |
+| max_turns/step/token/wall-clock 종료사유 기록 (7건) | `unit/kernel/test_run_budgets.py` |
+| replay binding이 정확한 token budget을 덮음 | `unit/agents/test_inner_agent.py` |
+| **policy·budget drift 시 replay 거부** | `unit/model/test_replay_gateway.py` |
+| 자식 재점유 시 fresh reservation namespace | `unit/agents/test_mon03_deep_agent.py` |
+
+### A6. PII·살균 (privacy)
+
+| 단언 | 위치 |
+|---|---|
+| **PII 결과는 replay 저장소에 절대 저장 안 됨** | `unit/agents/test_inner_model_replay.py` |
+| 일반 인명 필드도 저장 안 됨 | `unit/agents/test_inner_model_replay.py` |
+| bearer token 미영속 | `integration/test_inner_model_replay_pg.py` |
+| 민감 fact를 digest에서 재수화하지 않음 | `test_capability_graph.py` |
+| node 예외가 checkpoint write 전 살균 | `test_capability_graph.py` |
+| version unavailable 살균 + terminal 분류 유지 | `test_capability_graph.py` |
+| pending task error trace가 살균된 ref만 사용 | `integration/test_graph_driver.py` |
+| identity label은 PII로 격리 · 조직명은 격리 안 함 | `unit/memory/test_soft_memory.py` (2) |
+| 원문 미보관 격리 | `unit/memory/test_soft_memory.py` |
+| confidential capability = non-transferable + 실 gateway redaction | `unit/application/test_capability_tick.py` (2) |
+| sanitized projection만 소비 (provenance 포함) | `unit/agents/test_inner_agent.py` |
+| model request는 안전·결정론 projection만 포함 | `unit/application/test_capability_tick.py` |
+
+### A7. 메모리 propose-only
+
+| 단언 | 위치 |
+|---|---|
+| **훅이 절대 승격하지 않음 (fail-safe)** | `unit/memory/test_soft_memory_proposal_hook.py` |
+| allowlist/quota/audit 실패 시 후보 0건 영속 (3건) | `unit/memory/test_soft_memory_proposal_hook.py` |
+| 동일 3종을 tick 경로에서도 강제 (3건) | `unit/application/test_capability_tick.py` |
+| 모델 메모리 명령이 도구 권한이 되지 않음 | `unit/application/test_capability_tick.py` |
+| 메모리는 비권위 컨텍스트로 분리 | `unit/application/test_capability_tick.py`·`unit/memory/test_soft_memory_hook.py` |
+| 동의된 좁은 선호만 수용 · 바운드 형태 | `unit/memory/test_soft_memory.py` (3) |
+| write 도구 실행 없이 후보만 포착 | `unit/agents/test_inner_agent.py` |
+
+### A8. 멱등·exactly-once
+
+| 단언 | 위치 |
+|---|---|
+| transient retry가 terminal result 1건만 기록 | `test_capability_graph.py` |
+| retry 소진이 non-retryable 실패 감사 1건 | `test_capability_graph.py` |
+| stage retry가 durable approval 1건만 | `test_capability_graph.py` |
+| 결정적 실패는 재시도 안 함 | `test_capability_graph.py` |
+| transport 실패 후 논리 모델콜 재진입 안 함 | `test_capability_graph.py` |
+| dossier enqueue retry가 논리 child job 1개 재사용 | `test_capability_graph.py` |
+| child 실패가 정확히 1회 rollup | `test_capability_graph.py` |
+| enqueue 시 executor 미호출 + dispatch 정확히 1회 | `test_capability_graph.py` |
+| 동시 claim에서 provider owner 정확히 1명 (2건) | `test_inner_model_replay*.py` |
+| stale worker가 claim 변경 후 완료 못 함 | `integration/test_inner_model_replay_pg.py` |
+| outer checkpoint retry가 gateway 재진입 없이 정확 재생 | `unit/model/test_replay_gateway.py` |
+| 후보 중복 제거 | `unit/memory/test_soft_memory_proposal_hook.py` |
+
+### A9. Fail-closed
+
+| 단언 | 위치 |
+|---|---|
+| **EXECUTE_SYNC은 executor 필수** (app-3) | `unit/application/test_capability_tick.py` |
+| unmapped capability는 model call 이전에 fail-closed | `unit/application/test_capability_tick.py` |
+| typed decision 누락 시 tool policy 이전에 fail-closed | `unit/application/test_capability_tick.py` |
+| status resolver 없는 async job ref는 fail-closed | `test_capability_graph.py` |
+| 재수화된 fact 내용 drift 시 fail-closed | `test_capability_graph.py` |
+| checkpoint 실패는 같은 tick 내 terminal | `integration/test_graph_driver.py` (2) |
+| 구 graph version paused 상태 거부 | `integration/test_graph_driver.py` |
+| pending error를 waiting으로 오분류하지 않음 (2건) | `integration/test_graph_driver.py` |
+| 비용증거 불일치는 완료 처리 안 함 | `unit/agents/test_inner_model_replay.py` |
+| pending outer claim은 provider/budget 호출 없이 fail-closed | `unit/model/test_replay_gateway.py` |
+| deny가 executor를 단락 | `unit/application/test_capability_tick.py` |
+| outbox enqueue를 실행 성공으로 기록하지 않음 (2건) | `unit/application/test_capability_tick.py` |
+
+### A10. 관측성·전체 루프
+
+| 단언 | 위치 |
+|---|---|
+| read 경로가 순서 있는 runtime trace 방출 | `test_capability_graph.py` |
+| 모든 실제 model request가 identity로 해소 | `test_capability_graph.py` |
+| `e2e_loop` 전체 루프 계약 (4건) | `e2e/test_tick_capability_loop.py` |
+| `RunContext`/`PolicySnapshot`이 checkpoint payload에 없음 (6건) | `integration/test_checkpoint_state_json_safe.py` |
+| tick→승인→outbox 실경로 (3건) | `integration/test_tick_capability_pg.py` |
+| 동시성 안전·커넥션 격리 (2건) | `integration/test_tick_concurrency.py` |
+| 크래시 창 복구 | `integration/test_tick_crash_window.py` |
+| golden/shadow 격리 (2건) | `integration/test_golden_shadow_runtime_pg.py` |
+| 스케줄 승인 경계 (6건) | `integration/test_schedule_api_pg.py` |
+| readiness 마커 메모리 계약 (4건) | `integration/test_soft_memory_pg.py` |
+
+---
+
+## B. 구현 테스트 — 함께 삭제 (~9)
+
+| 단언 | 위치 | 사유 |
+|---|---|---|
+| OODA 완주 · tick 콜러블 시그니처 | `integration/test_graph_driver.py` (2) | 그래프 조립 |
+| 포트가 집계 typed result 반환 | `unit/agents/test_inner_agent.py` | 포트 형태 |
+| replay가 provider 재호출 없이 재생 · binding 필드 커버 | `unit/agents/test_inner_agent.py` (2) | replay 메커니즘 |
+| soft memory 패키지 import 순환 없음 | `unit/memory/test_soft_memory_imports.py` | 구조 |
+| read capability가 interrupt 없이 완료 | `test_capability_graph.py` | 게이트 정확도(A 경계) |
+| thread_id 파생 | `integration/test_graph_driver.py` | 격리 기초(A 경계) |
+| 주입 sensor가 기본값 override | `unit/application/test_capability_tick.py` | 배선 |
+
+---
+
+## 특수: 소스텍스트 센서 3종
+
+파일 내용을 문자열로 읽어 단언하므로 **대상 파일 삭제 시 반드시 깨진다.** 재작성 대상.
+
+| 센서 | 읽는 대상 |
+|---|---|
+| `test/harness/test_deepagents_runtime_claims.py` | `graph_driver.py` (`"dossier_dispatcher.enqueue"`·`"async_job_resolver"`) |
+| `test/harness/test_interrupt_node_no_sideeffect.py` | `graph_driver.py` |
+| `security/test_delegation_policy_soft_memory_boundary.py` | 소스 스캔 (`pathlib`만 import) |
+
+---
+
+## 로컬 DB 기동 (2026-08-14 확보)
+
+> **정정**: 초판의 "레포에 `docker-compose.yml` 없음"은 **틀렸다**. `deploy/local/compose.yaml`에 있다.
+
+```bash
+docker compose -f deploy/local/compose.yaml up -d storeos-db kp-db
+```
+
+| 서비스 | 이미지 | 호스트 포트 | DSN |
+|---|---|---|---|
+| `storeos-db` | postgres:16 | **5433** | `postgresql://postgres:postgres@127.0.0.1:5433/storeos` |
+| `storeos-kp-db` | `storeos/kp-db:pg16-age-pgvector` | 5432 | `postgresql://kp:kp@127.0.0.1:5432/kp` |
+
+`api`·`storeos-migrate`는 이미지 빌드가 필요하므로 테스트 목적에는 띄우지 않는다
+(conftest가 마이그레이션을 직접 적용 — compose 주석 L52). 기존 볼륨에 151개 테이블 존재 확인.
+
+> ⚠️ **포트 충돌**: 도너 레포(`Desktop\내가게 매니저\docker-compose.yml`, project `store-os`)의
+> `store-os-postgres-1`(postgres:17)도 **호스트 5433**을 쓴다. 동시에 띄우면 이 레포 테스트가
+> 도너 스키마에 붙는다. 이식 작업 중 특히 위험.
+
+---
+
+## 1.2 진행 — 경계 재작성
+
+### ✅ A1-1 `security/test_checkpoint_tenant_isolation.py` (2026-08-14)
+
+**실측 결과 9건 중 7건은 이미 경계 기반이었다** — `checkpointer`(존치)와 `pg_admin`만 쓰고
+`graph_driver`를 참조하지 않는다. 재작성 대상은 **2건**뿐이었다.
+
+| 테스트 | 종전 | 재작성 |
+|---|---|---|
+| `test_app_checkpoint_connection_is_tenant_bound` | `build_ooda_graph` + `GraphRunDriver.drive()` | `saver.put()` / `saver.get_tuple()` |
+| `test_missing_or_malformed_thread_fails_closed_for_app_role` | 동일 | 동일 |
+
+그래프는 **checkpoint write를 유발하는 수단**일 뿐이고, 지키는 불변식은 *tenant-bound 커넥션의
+RLS 격리*다. 존치 컴포넌트의 공개 API(`PostgresSaver.put`/`get_tuple`)로 바꾸니 단언이 그대로 살았다.
+
+- 결과: 9/9 GREEN · `-m security` **356 passed 유지**(기준선 불변)
+- `graph_driver` import 제거 → 이 파일은 Phase 3 삭제와 무관해졌다
+
+### 🔬 뮤테이션 검증 — 센서가 실제로 감지하는가
+
+재작성한 센서가 **통과하지만 감지 못 하는 무효 센서**가 아님을 실증했다.
+
+> **함정**: 단순히 `ALTER TABLE checkpoints DISABLE ROW LEVEL SECURITY` 후 파일을 돌리면
+> **여전히 통과한다.** 이유가 둘이다 —
+> ① 파일 앞쪽 `test_post_setup_installer_is_idempotent_and_forces_rls`가 `install_checkpoint_rls`를 호출해 복구한다.
+> ② 각 테스트의 `_setup_checkpoint_schema()`가 `build_graph_checkpointer(run_setup=True)`를 부르는데,
+> [`checkpointer.py:203-204`](../../src/infrastructure/runtime/checkpointer.py)가 `saver.setup()` 직후
+> **`install_checkpoint_rls(conn)`을 실행**한다(자가치유).
+>
+> **올바른 뮤테이션은 setup *이후*에 주입해야 한다.**
+
+주입 후 결과: `saver_a.get_tuple(thread_b)`가 **non-None** 반환 → 테넌트 A가 B의 checkpoint를 읽음.
+테스트는 `is None`을 단언하므로 **실패한다**. 센서 유효 확인. 검증 후 `install_checkpoint_rls`로 복구.
+
+> **이후 모든 A군 재작성에 이 절차를 적용한다**: 재작성 → GREEN → **뮤테이션으로 감지 실증** → 확정.
+> 이 단계를 빼면 "센서를 옮겼다"가 아니라 "센서를 죽였다"가 될 수 있다.
+
+### ✅ A1 잔여 판정 완료 (2026-08-14) — 성격이 셋으로 갈린다
+
+A1 잔여를 본문 기준으로 훑은 결과, **"재작성"은 소수고 대부분이 "기능 존폐 판정"**이었다.
+
+#### (i) 경계 재작성 — 불변식이 존치 컴포넌트에 있고 삭제분은 수단일 뿐
+
+| 대상 | 상태 |
+|---|---|
+| `test_checkpoint_tenant_isolation.py` 2건 | ✅ 완료 |
+
+#### (ii) 이미 경계 기반 — 무작업
+
+| 대상 | 비고 |
+|---|---|
+| `test_checkpoint_tenant_isolation.py` 7건 | ✅ 확인 완료 — `checkpointer`(존치)와 `pg_admin`만 사용 |
+
+> **교훈 1**: 본문이 깨끗해도 **모듈 레벨 import가 삭제되면 파일 전체가 수집 실패**한다.
+> "무작업"으로 분류하려면 본문과 import를 **둘 다** 봐야 한다.
+>
+> **교훈 2**: 본문 무결합이라도 **검증 대상 테이블이 삭제 기능 소유면 (ii)가 아니라 (iii)**다.
+> `test_inner_model_replay_pg.py`의 2건은 본문이 깨끗하지만 `inner_model_results`(`0047`)를
+> 검증하므로 기능과 함께 죽는다 — 아래 (iii)로 분류한다.
+
+#### (iii) 기능 존폐 판정 필요 — 검증 대상 기능 자체가 사라짐
+
+재작성할 곳이 없다. 도너에 대응물이 있으면 **도너 인수 요구사항**으로 전환하고, 없으면 테스트도 함께 삭제한다.
+
+| 대상 | 검증 기능 | 테이블 | 도너 대응 |
+|---|---|---|---|
+| `test_soft_memory_rls.py` (1) | soft memory RLS | `0031`·`0041`·`0046` | ❌ 도너는 Store 네임스페이스 격리(RLS 아님) |
+| `test_inner_model_replay_pg.py` (**7 전체**) | model replay 소유권·동시성 + `inner_model_results` RLS·권한 | **`0047`** | ❌ 도너에 replay 개념 없음 |
+| `test_deep_agent_jobs_pg.py` (3) | async job 테넌트·lease·멱등 | `0033`·`0048`·**`0060`** | ❌ 도너는 MCP+subagent (async job store 없음) |
+| `test_graph_driver.py` 테넌시 4건 | `thread_id={tenant}:{run}` 파생 | — | ⚠️ **도너가 이 형식을 생산해야 함** |
+
+> **`test_graph_driver.py` 테넌시 4건의 절반은 이미 커버된다.** RLS *강제* 측면(malformed thread →
+> `InsufficientPrivilege`)은 재작성한 `test_checkpoint_tenant_isolation.py`가 검증한다.
+> 남는 것은 *생산* 측면 — "드라이버가 canonical `{tenant}:{run}`을 만든다"이며, 이건 이전 대상이
+> 아니라 **도너 인수 요구사항**이다(도너가 이 형식을 안 만들면 checkpoint RLS가 fail-closed로 전부 막힌다).
+
+#### ⚠️ 신규 발견 — `deep_agent_jobs`가 제품 기능과 얽혀 있다
+
+`deep_agent_jobs`는 `0033`·`0048`뿐 아니라 **`0060_f06_dossier_cases.sql`**(PLAN_40 F06 dossier 기능)에도
+등장한다. 즉 에이전트 인프라가 아니라 **제품 기능의 저장소**를 겸한다. Phase 3에서 단순 삭제하면
+F06이 깨질 수 있다 — Phase 3 착수 전 F06 의존도를 별도 확인해야 한다.
+
+또한 Phase 5 마이그레이션 목록에 **`0047_inner_model_result_replay.sql`이 누락**돼 있었다(6→7건).
+
+### A1 결산
+
+| 성격 | 테스트 수 | 상태 |
+|---|---|---|
+| (i) 경계 재작성 | 2 | ✅ 완료 (뮤테이션 실증) |
+| (ii) 이미 경계 기반 | 7 | ✅ 무작업 확인 |
+| (iii) 기능 존폐 판정 | 15 (soft memory 1 · replay 7 · deep agent job 3 · graph_driver 테넌시 4) | ⏸ PLAN_45 도너 대조로 이관 |
+
+**A1에서 실제 재작업은 2건이었다.** 나머지는 이미 안전하거나(7), 재작성할 곳이 없다(15).
+이 비율이 A2~A10에도 비슷하게 나타난다면 Phase 1의 실작업량은 초기 추정보다 훨씬 작다.
+
+---
+
+## ✅ A2 신원·권위 판정 (2026-08-14)
+
+**A1과 성격이 반대다.** A1은 강제가 DB(존치)에 있어 이전이 가능했지만, **A2는 강제가 에이전트 안에
+있어 대부분 이전 불가**다 — 대신 도너가 반드시 만족해야 할 요구사항이 된다.
+
+### (i) 경계 재작성 — 2건
+
+| 테스트 | 존치 근거 |
+|---|---|
+| `test_system_run_carries_stable_requester_and_tool_ids_to_approval_stage` | 승인 intent(`requester_actor_id`·`tool_call_id`·`auth_type`·`required_approval_role`)는 `domain/entities/write.py`·`api/product_approvals.py`·`api/manager.py`(전부 존치)가 소유 → **승인 API 경계**에서 단언 가능 |
+| `test_active_claim_and_graph_step_reach_context_resolver` 중 **claim 전파 부분** | `RunContextResolver`(`application/run_context.py`, 137 LOC, 존치)를 직접 호출해 `lease_owner`·`run_version` 전파를 단언 가능 |
+
+> 같은 테스트의 **`call_id` 유일성** 단언은 그래프 노드가 논리 모델콜을 어떻게 발급하는지에 대한
+> 것이라 (iii)로 분리한다.
+
+### (iii) 도너 인수 요구사항 — 6건
+
+| 불변식 | 종전 위치 | 도너 적용성 |
+|---|---|---|
+| sensor capability ≠ frozen runtime → **모델콜 0회로 실패** | `test_capability_graph.py` | ✅ 도너도 frozen identity 필요 |
+| 자식 subagent에 **권한 없음** (StateBackend, checkpointer/store/interrupt_on 모두 `None`) | `test_mon03_deep_agent.py` | ✅ **도너에 subagent 있음**(analyst·searcher) — 직접 적용 |
+| depth ≤ 3 · general-purpose 금지 · **R0/R1만** | `test_mon03_deep_agent.py` | ✅ 동일 |
+| unfrozen/unsafe context 거부 | `test_mon03_deep_agent.py` | ✅ 동일 |
+| 부모 부재 시 **자식 model/tool 이전에** 중단 | `test_mon03_deep_agent.py` | ✅ 동일 |
+| model egress **이전에** identity mismatch 거부 (`gateway.requests == []`) | `test_inner_agent.py` | ✅ 도너 에이전트도 모델 호출 |
+
+> 이 6건은 SKILL.md "Preserve Store OS enforcement seams"의
+> *"Keep leaf subagents at R1 by default"*·*"Create identity only from authenticated runtime context"*와
+> 1:1 대응한다. **도너의 `TenantScopeMiddleware`·`ReviewGate`가 이 역할을 하는지가 PLAN_45의 핵심 판정**이다.
+
+### 🚨 A2 조사 중 발견 — Phase 4 계획 오류
+
+`ports/inner_agent.py`(93 LOC)를 통째로 삭제하도록 계획했으나, **공유 런타임 타입이 섞여 있다.**
+
+| 심볼 | 소비처 |
+|---|---|
+| `InnerAgentPort` · `SoftMemoryContextPort` · `SoftMemoryProposalPort` | `capability_tick.py`(Phase 3 삭제) + `ports/__init__.py`뿐 → 삭제 안전 |
+| **`RunContext` · `Observation` · `SensorPort`** | **존치 파일 13개** (`drivers/base.py`·`kernel/capability_sensors.py`·`outbox/authorized_dispatcher.py`·`runtime/tool_execution.py` 등) |
+
+→ Phase 4를 **4.2a(공유 타입 이동) + 4.2b(에이전트 전용만 삭제)**로 분할했다. 파일째 지웠으면 골격이 무너진다.
+
+**이것으로 "파일이 아니라 심볼 단위로 봐야 한다"는 Phase 0의 교훈이 두 번째로 재현됐다.**
+
+---
+
+## 남은 단계
+
+1. **A3~A10** — 각 군마다 본문+import 기준 3분류 → (i)만 재작성 → GREEN → 뮤테이션 실증
+2. **(iii) 도너 대조표** — 현재 21건(A1 15 + A2 6). 후속 군의 (iii)를 모아 PLAN_45 인수 요구사항으로 전환
+3. **Phase 3 선결 조사** — `deep_agent_jobs`의 F06 dossier FK (하드 결합 확인됨)
