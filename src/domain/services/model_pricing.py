@@ -8,6 +8,10 @@ _USD_PER_1M: dict[str, tuple[float, float]] = {
     # Operational resource-budget equivalent, not the hosted endpoint invoice price.
     # A free provider must not disable the production cost circuit breaker.
     "z-ai/glm-5.2": (2.50, 10.00),
+    # DeepSeek — PLAN_44 Phase 4. 저가 provider라도 운영 예산 회로차단기를 무력화하지
+    # 않도록 실 인보이스가 아닌 **운영 자원예산 등가**로 잡는다(위 주석과 동일 원칙).
+    "deepseek-chat": (0.28, 1.10),
+    "deepseek-reasoner": (0.56, 2.20),
     "gpt-4o-mini": (0.15, 0.60),
     "gpt-4o": (2.50, 10.00),
     "gpt-4.1-mini": (0.40, 1.60),

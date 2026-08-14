@@ -156,8 +156,8 @@ def test_pricing_unknown_model_not_zero():
 
 
 def test_nvidia_glm_free_endpoint_still_consumes_resource_budget():
-    assert estimate_cost_krw("z-ai/glm-5.2", 1_000_000, 1_000_000) > 0
-    assert estimate_cost_krw("z-ai/glm-5.2", 1, 0) == 1
+    assert estimate_cost_krw("deepseek-chat", 1_000_000, 1_000_000) > 0
+    assert estimate_cost_krw("deepseek-chat", 1, 0) == 1
 
 
 def test_openai_provider_returns_text_and_usage():

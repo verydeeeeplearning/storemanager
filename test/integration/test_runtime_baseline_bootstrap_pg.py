@@ -36,7 +36,7 @@ def _resolver(*, tool_registry_version: str = "tools-v1") -> RuntimeArtifactReso
                         "executable_digest": "sha256:" + ("1" * 64),
                         "prompt_version": "prompt-v1",
                         "agent_version": "agent-v1",
-                        "model_name": "z-ai/glm-5.2",
+                        "model_name": "deepseek-chat",
                         "tool_registry_version": tool_registry_version,
                         "model_policy_version": "model-policy-v1",
                         "policy_version": "policy-v1",
@@ -68,7 +68,7 @@ def _policies(
             "max_runs_per_day,allowed_models,allowed_tools) VALUES (%s,100000,100,%s,%s)",
             (
                 tenant_id,
-                Jsonb(["z-ai/glm-5.2"]),
+                Jsonb(["deepseek-chat"]),
                 Jsonb(allowed_tools or ["draft_grant_match", "grant_api_fetch"]),
             ),
         )
@@ -209,7 +209,7 @@ def test_bootstrap_refuses_to_promote_an_existing_zero_traffic_candidate(
     }
     pg_admin.execute(
         "INSERT INTO model_versions(id,tenant_id,capability,version,model_name,status,"
-        "traffic_percent,version_bundle) VALUES (%s,%s,'mon03','mon03-v1','z-ai/glm-5.2',"
+        "traffic_percent,version_bundle) VALUES (%s,%s,'mon03','mon03-v1','deepseek-chat',"
         "'candidate',0,%s)",
         (str(uuid4()), seed_tenants["tenant_a"], Jsonb(bundle)),
     )

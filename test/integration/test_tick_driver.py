@@ -12,8 +12,8 @@ def test_concurrent_tick_no_double_claim(monkeypatch):
     from src.infrastructure.composition import _outer_run_timing_from_env
 
     for name in (
-        "NVIDIA_TIMEOUT_S",
-        "NVIDIA_MAX_RETRIES",
+        "DEEPSEEK_TIMEOUT_S",
+        "DEEPSEEK_MAX_RETRIES",
         "INNER_AGENT_MAX_TURNS",
         "OUTER_RUN_LEASE_SECONDS",
         "OUTER_RUN_LEASE_HEARTBEAT_SECONDS",

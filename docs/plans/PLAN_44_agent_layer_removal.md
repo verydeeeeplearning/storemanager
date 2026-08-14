@@ -521,57 +521,51 @@ Phase 2 완료 후 **삭제 모듈을 import 하는 존치 파일**을 기계적
 
 ### Phase 4: 포트 계약 삭제 + provider 교체
 **Goal**: 계약 표면을 정리하고 DeepSeek로 전환한다
-**Status**: Pending
+**Status**: ✅ Complete (2026-08-14) — 실키 스모크만 사람 대기
 
-#### RED
-- [ ] 4.1: `test/unit/domain/test_runtime_contracts.py`에서 `InnerAgentPort`·`SensorPort`·
-      `RunContext`·`SoftMemory*Port` 단언 제거 (**포트 삭제와 같은 PR** — HARNESS_PROTOCOL §5)
+#### 실행 결과 — 2026-08-14 완료
 
-#### GREEN
+- [x] 4.1 계약 sentinel 정리 — 포트 삭제와 **같은 커밋**(Phase 3)에서 처리 (HARNESS_PROTOCOL §5)
+- [x] 4.2a/4.2b **Phase 3에서 선행 처리** — `ports/sense.py` 신설 + `ports/inner_agent.py` 삭제
+- [x] 4.3 `ports/model_gateway.py` soft memory 참조 정리 (Phase 3)
+- [x] 4.4 `pyproject.toml` — `deepagents` **`==0.7.5`** 고정. **미사용 상태에서 올려 충돌을 무위험 해소**
+      (`langchain-nvidia-ai-endpoints` 제거 → `langchain-deepseek>=1,<2` 추가)
+- [x] **4.5 DeepSeek 전환 — 7지점 전부**
 
-> 🚨 **계획 정정 (2026-08-14, Phase 1.2 조사 중 발견)**: "`ports/inner_agent.py` 삭제(93 LOC)"는
-> **그대로 실행하면 골격이 무너진다.** 이 파일에 성격이 다른 두 종류가 섞여 있다.
->
-> | 심볼 | 성격 | 소비처 |
-> |---|---|---|
-> | `InnerAgentPort` · `SoftMemoryContextPort` · `SoftMemoryProposalPort` | 에이전트 전용 | `capability_tick.py`(Phase 3 삭제) + `ports/__init__.py`뿐 → **삭제 안전** |
-> | **`RunContext`(L42) · `Observation`(L25) · `SensorPort`(L35)** | **공유 런타임 타입** | **존치 파일 13개** |
->
-> `RunContext`/`Observation`/`SensorPort`를 쓰는 존치 파일:
-> `application/run_context.py` · `application/mon03_dossier.py` · `domain/services/business_sli.py` ·
-> `domain/value_objects/driver_data.py` · **`infrastructure/drivers/base.py`(드라이버 13종 기반)** ·
-> `infrastructure/evaluation/{curation,shadow_runtime}.py` · **`infrastructure/kernel/capability_sensors.py`** ·
-> `infrastructure/mcp/integration.py` · **`infrastructure/outbox/authorized_dispatcher.py`** ·
-> **`infrastructure/runtime/{tool_call_store,tool_execution}.py`** · `infrastructure/sandbox/tool_executor.py` ·
-> `infrastructure/composition.py`
+| # | 지점 | 실행 |
+|---|---|---|
+| ① | `pyproject.toml` | `langchain-deepseek` 추가·NVIDIA 제거 |
+| ② | `model/nvidia_provider.py` | → **`deepseek_provider.py`** (`ChatDeepSeek`, `make_deepseek_provider`, `DeepSeekTransientError`) |
+| ③ | **`provider_allowlist`** | static·postgres 둘 다 `("nvidia",)` → `("deepseek",)` — **빠뜨렸으면 전 모델콜 fail-closed** |
+| ④ | `postgres_policy_provider.py` | 동상 + `_DEFAULT_MODEL` → `deepseek-chat` |
+| ⑤ | `routing_gateway.py` | `NVIDIA_ALLOWED_MODELS` → `DEEPSEEK_ALLOWED_MODELS` |
+| ⑥ | `ports/policy.py` 주석 | 갱신 |
+| ⑦ | `.env.example` | `DEEPSEEK_*` 5개 키로 교체 |
 
-- [ ] 4.2a: **`RunContext`·`Observation`·`SensorPort`를 존치 포트 모듈로 이동** (신규 `ports/run_context.py`
-      또는 `ports/runtime_control.py` 편입). `ports/__init__.py` 재수출 경로 유지 → 13개 소비처 무변경
-- [ ] 4.2b: `ports/inner_agent.py`에서 **에이전트 전용 3종만** 삭제 후 파일 제거
-- [ ] 4.3: `ports/model_gateway.py`의 soft_memory 참조 정리
-- [ ] 4.4: `pyproject.toml` — `deepagents` `>=0.6.11,<0.7` → `==0.7.5`
-- [ ] 4.5: **DeepSeek 전환 — 7개 지점 (확정 결정, 누락 금지)**
+추가로 `composition.py`(키·타임아웃·재시도·모델·allowlist), `model_pricing.py`(DeepSeek 요율 2종),
+`scripts/smoke_model_providers.py`, GitHub Actions 2종, `deploy/gcp/bootstrap-production.sh`,
+Dockerfile, 테스트 **27파일**을 함께 전환했다.
 
-> 🔑 provider 파일 교체만으로 끝나지 않는다. 특히 **③을 빠뜨리면 ModelGateway가 전 모델콜을
-> fail-closed로 막는다** (2026-08-14 실측). 상세는 `PLAN_45` Phase 4.
->
-> ① `pyproject.toml` · ② `model/nvidia_provider.py`(169) → DeepSeek ·
-> ③ **`policy/static_policy_provider.py:45` `provider_allowlist=("nvidia",)`** — `PolicySnapshot` frozen 보안 게이트 ·
-> ④ `policy/postgres_policy_provider.py` · ⑤ `model/routing_gateway.py` ·
-> ⑥ `ports/policy.py:65` 주석 · ⑦ `.env.example`
+> 🔍 **`seed`는 넘기지 않는다** — context7로 `ChatDeepSeek` 생성자를 확인한 결과 `seed` 파라미터가
+> 없고, DeepSeek는 temperature=0에서도 재현을 보장하지 않는다고 명시한다. 없는 결정성을
+> 시그니처로 약속하지 않는다. **호출별** `_model_seed`는 OpenAI 호환 요청 필드라 그대로 유지된다.
 
-- [ ] 4.6: `langchain-nvidia-ai-endpoints` 제거 여부 판정 (다른 소비처 확인 후)
-- [ ] 4.7: **OpenAI 존치 확인** — OKF 임베딩·비전 전용. `embedding_provider`는 텍스트 생성과 별도
-      frozen route라 함께 바꾸지 않는다
-- [ ] 4.7: `uv sync` → `uv.lock` 갱신
+- [x] 4.6 `langchain-nvidia-ai-endpoints` **제거 확정** (다른 소비처 0)
+- [x] 4.7 **OpenAI 존치 확인** — OKF 임베딩·비전 전용, `embedding_provider`는 별도 frozen route
+- [x] 4.8 `uv lock` 재해결 → `uv sync` — `deepagents 0.7.5`·`langchain-deepseek 1.1.0` 설치 확인
 
-#### 품질 게이트
-- [ ] `pytest` 전체 GREEN
-- [ ] `pytest -m security` · `-m readiness`
-- [ ] `ruff check src test` · `ruff format --check src test scripts` · `mypy src`
-- [ ] `TESTING.md` RED 인벤토리 갱신
-- [ ] DeepSeek 실키 스모크 1회 (`-m live` 또는 수동)
-- [ ] `.env.example` 갱신 (DeepSeek 키 항목 추가, NVIDIA 제거)
+#### 품질 게이트 — 전부 통과 ✅
+- [x] `uv run pytest -m "not awaiting_impl"` — **exit 0** (실패 1건은 allowlist 단언 문자열, 즉시 수정)
+- [x] `uv run pytest -m "security or readiness or e2e_loop"` — exit 0
+- [x] `ruff check` · `ruff format --check` · `mypy src`
+- [x] `test/harness/` 25건 GREEN (미러·clean-arch·self-check)
+- [x] `TESTING.md` 죽은 참조 **26건** 주석 처리(PLAN_45 인수 표기) · `AGENTS.md` 상태 갱신
+- [ ] **DeepSeek 실키 스모크 1회** — ⚠️ **사람 필요**: `DEEPSEEK_API_KEY` 발급 후
+      `scripts/smoke_model_providers.py` 실행. 코딩 에이전트가 대신할 수 없다
+
+> ⚠️ **환경 정정**: 이 세션의 초기 게이트는 시스템 python으로 돌았다. 정본은 **uv venv**이며
+> (`AGENTS.md`: `uv sync --frozen --group dev`), Phase 4부터 `uv run`으로 검증한다.
+> `uv lock` 재해결이 langchain-core·langgraph·openai 등도 올렸으나 전량 GREEN이다.
 
 **롤백**: `pyproject.toml`·`uv.lock` 복원 + `uv sync`.
 
@@ -676,7 +670,8 @@ Phase마다 **단일 커밋**으로 묶어 독립 revert가 가능하게 한다.
   프론트 죽은 호출처 0, 마커 무손상(356/37/23). **절단선 정정**: 13개→9개(`/tick`·manager case 3종 존치)
 - Phase 3 (구현 삭제): **100%** ✅ 2026-08-14 — src 19파일 8,101 LOC · test 39파일 · 총 -18,090줄.
   존치 골격 수정 4파일 34줄뿐. 전체 스위트 exit 0(2,419건 수집), 2차 파급 9건 전부 해소
-- Phase 4 (포트 + provider): 0%
+- Phase 4 (포트 + provider): **100%** ✅ 2026-08-14 — DeepSeek 7지점 전환, `deepagents==0.7.5` 고정,
+  `langchain-deepseek` 도입. uv 환경에서 전량 GREEN. 잔여=실키 스모크(사람)
 - Phase 5 (스키마 처분): 0%
 
 **Overall: 약 4%** (제거 진척 339 / 8,555 LOC)

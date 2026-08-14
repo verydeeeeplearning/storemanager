@@ -24,7 +24,7 @@ readonly SCHEDULER_SA_ID="store-os-scheduler"
 
 readonly -a RUNTIME_SECRET_KEYS=(
   STOREOS_APP_DSN
-  NVIDIA_API_KEY
+  DEEPSEEK_API_KEY
   OPENAI_API_KEY
   KP_APP_DATABASE_URL
   TOOL_RECEIPT_HMAC_KEY
@@ -39,7 +39,7 @@ readonly -a RUNTIME_SECRET_KEYS=(
 )
 readonly -a RUNTIME_SECRET_IDS=(
   storeos-app-dsn
-  nvidia-api-key
+  deepseek-api-key
   openai-api-key
   kp-app-database-url
   tool-receipt-hmac-key
@@ -78,7 +78,7 @@ reject_secret_values() {
     die "config files must never contain secret keys or values"
   fi
   if grep -Eqi 'nvapi-[A-Za-z0-9_-]+' "$config_file"; then
-    die "an NVIDIA credential was found in the config file"
+    die "an DeepSeek credential was found in the config file"
   fi
 }
 

@@ -56,7 +56,7 @@ def test_blocks_model_not_preloaded_by_deployment() -> None:
     )
 
     assert result.decision is ModelDecision.BLOCK
-    assert "NVIDIA_ALLOWED_MODELS" in (result.reason or "")
+    assert "DEEPSEEK_ALLOWED_MODELS" in (result.reason or "")
 
 
 def test_embedding_uses_separate_gateway() -> None:

@@ -1,4 +1,4 @@
-"""NVIDIA ChatNVIDIA provider adapter contract (no network)."""
+"""NVIDIA ChatDeepSeek provider adapter contract (no network)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from src.domain.services.model_token_estimator import (
     estimate_input_tokens,
     estimate_output_tokens,
 )
-from src.infrastructure.model.nvidia_provider import _counter, make_nvidia_provider
+from src.infrastructure.model.deepseek_provider import _counter, make_deepseek_provider
 
 
 class _Client:
@@ -55,29 +55,30 @@ def test_counter_preserves_integral_provider_values(value: object, expected: int
     assert _counter({"input_tokens": value}, "input_tokens") == expected
 
 
-def test_constructs_chatnvidia_with_glm_defaults(monkeypatch: pytest.MonkeyPatch):
+def test_constructs_chatdeepseek_with_defaults(monkeypatch: pytest.MonkeyPatch):
     created: list[dict[str, Any]] = []
     client = _Client()
-    module = ModuleType("langchain_nvidia_ai_endpoints")
+    module = ModuleType("langchain_deepseek")
 
-    def chat_nvidia(**kwargs: Any) -> _Client:
+    def chat_deepseek(**kwargs: Any) -> _Client:
         created.append(kwargs)
         return client
 
-    module.ChatNVIDIA = chat_nvidia  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "langchain_nvidia_ai_endpoints", module)
+    module.ChatDeepSeek = chat_deepseek  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "langchain_deepseek", module)
 
-    provider = make_nvidia_provider(api_key="test-key")
+    provider = make_deepseek_provider(api_key="test-key")
     provider({"prompt": "hello"})
 
     assert created == [
         {
-            "model": "z-ai/glm-5.2",
+            "model": "deepseek-chat",
             "api_key": "test-key",
             "temperature": 1.0,
             "top_p": 1.0,
-            "max_completion_tokens": 16384,
-            "seed": 42,
+            # ChatDeepSeek 생성자는 OpenAI 호환 ``max_tokens``를 받는다.
+            # ``seed``는 생성자 파라미터가 아니므로 넘기지 않는다(호출별 옵션으로만 전달).
+            "max_tokens": 16384,
             "timeout": 120.0,
         }
     ]
@@ -85,7 +86,7 @@ def test_constructs_chatnvidia_with_glm_defaults(monkeypatch: pytest.MonkeyPatch
 
 def test_forwards_messages_sampling_and_budget_cap():
     client = _Client()
-    provider = make_nvidia_provider(api_key="test-key", client=client)
+    provider = make_deepseek_provider(api_key="test-key", client=client)
 
     text, usage = provider(
         {
@@ -108,7 +109,7 @@ def test_forwards_messages_sampling_and_budget_cap():
     assert text == "ok-response"
     assert usage["input_tokens"] == 11
     assert usage["output_tokens"] == 7
-    assert usage["model_name"] == "z-ai/glm-5.2"
+    assert usage["model_name"] == "deepseek-chat"
     assert usage["estimated_cost_krw"] > 0
     assert usage["usage_provenance"] == "measured"
     assert usage["usage_estimator_version"] == "provider-reported"
@@ -116,7 +117,7 @@ def test_forwards_messages_sampling_and_budget_cap():
 
 def test_missing_usage_falls_back_to_versioned_conservative_estimate():
     payload = {"prompt": "hello"}
-    provider = make_nvidia_provider(
+    provider = make_deepseek_provider(
         api_key="test-key", client=_Client(SimpleNamespace(content="fallback-response"))
     )
 
@@ -137,7 +138,7 @@ def test_explicit_zero_usage_is_not_confused_with_missing_usage():
         content="",
         usage_metadata={"input_tokens": 5, "output_tokens": 0},
     )
-    provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
+    provider = make_deepseek_provider(api_key="test-key", client=_Client(response))
 
     _, usage = provider({"prompt": "hello"})
 
@@ -154,7 +155,7 @@ def test_partial_missing_usage_cannot_bypass_input_accounting():
         usage_metadata={"output_tokens": 7},
     )
     payload = {"prompt": "hello"}
-    provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
+    provider = make_deepseek_provider(api_key="test-key", client=_Client(response))
 
     _, usage = provider(payload)
 
@@ -167,7 +168,7 @@ def test_partial_missing_usage_cannot_bypass_input_accounting():
 def test_explicit_zero_input_cannot_underreport_non_empty_request():
     response = SimpleNamespace(content="", usage_metadata={"input_tokens": 0, "output_tokens": 0})
     payload = {"prompt": "hello"}
-    provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
+    provider = make_deepseek_provider(api_key="test-key", client=_Client(response))
 
     _, usage = provider(payload)
 
@@ -179,7 +180,7 @@ def test_explicit_zero_input_cannot_underreport_non_empty_request():
 
 def test_missing_output_counter_with_empty_response_remains_estimated():
     response = SimpleNamespace(content="", usage_metadata={"input_tokens": 5})
-    provider = make_nvidia_provider(api_key="test-key", client=_Client(response))
+    provider = make_deepseek_provider(api_key="test-key", client=_Client(response))
 
     _, usage = provider({"prompt": "hello"})
 
@@ -197,7 +198,7 @@ def test_provider_exception_does_not_expose_api_key(caplog: pytest.LogCaptureFix
         def invoke(self, _messages: object, **_kwargs: object) -> object:
             raise RuntimeError("provider down")
 
-    provider = make_nvidia_provider(api_key=secret, client=_FailingClient())
+    provider = make_deepseek_provider(api_key=secret, client=_FailingClient())
 
     with pytest.raises(RuntimeError, match="provider down") as exc_info:
         provider({"prompt": "hello"})
@@ -212,7 +213,7 @@ def test_http_429_is_translated_to_retryable_error():
         def invoke(self, _messages: object, **_kwargs: object) -> object:
             raise Exception("[429] Too Many Requests")
 
-    provider = make_nvidia_provider(api_key="test-key", client=_RateLimitedClient())
+    provider = make_deepseek_provider(api_key="test-key", client=_RateLimitedClient())
 
     with pytest.raises(ConnectionError, match="429"):
         provider({"prompt": "hello"})

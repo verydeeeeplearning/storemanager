@@ -25,7 +25,7 @@ def _event(seq: int, name: str, payload_ref: str | None = None) -> TrajectoryEve
         "g1",
         "p1",
         "a1",
-        "z-ai/glm-5.2",
+        "deepseek-chat",
         "tr1",
         "mp1",
         "pv1",

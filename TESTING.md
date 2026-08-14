@@ -105,13 +105,13 @@ frozen identity/policy를 UPDATE하거나 graph run을 DELETE할 수 없다. pro
 | tenant/version/privacy/DCM/provider/model binding + provider 0 | `test/security/test_model_gateway_privacy.py` |
 | input/output/cost admission, measured·음수 usage, soft-cap warning | `test/unit/model/test_model_usage_measurement.py` |
 | durable remaining-budget 예약/정산, duplicate/crash hold, overage·동시성·RLS·불변 settlement | `test/unit/model/test_model_budget_ledger.py`·`test/integration/test_model_budget_ledger.py` |
-| stale-worker 차단: exact claim + graph logical-call replay/다음 호출 분리 | `test/integration/test_run_queue_pg.py`·`test/integration/test_run_context_resolver.py`·`test/integration/test_capability_graph.py::test_active_claim_and_graph_step_reach_context_resolver`·`test/unit/okf/test_embedding_usage.py::test_gateway_embedder_binds_replay_and_distinct_logical_calls`·`test/integration/test_model_budget_ledger.py::test_run_claim_mismatch_blocks_embedding_before_provider` |
+| stale-worker 차단: exact claim + graph logical-call replay/다음 호출 분리 | `test/integration/test_run_queue_pg.py`·`test/integration/test_run_context_resolver.py`·`test/integration/test_capability_graph.py::test_active_claim_and_graph_step_reach_context_resolver [PLAN_45 인수]`·`test/unit/okf/test_embedding_usage.py::test_gateway_embedder_binds_replay_and_distinct_logical_calls`·`test/integration/test_model_budget_ledger.py::test_run_claim_mismatch_blocks_embedding_before_provider` |
 | claim checkpoint metadata 비유출 + lease 만료 뒤 실제 usage 정산 | `test/integration/test_checkpoint_state_json_safe.py::test_parked_state_is_json_serializable`·`test/integration/test_model_budget_ledger.py::test_postgres_settlement_records_provider_cost_after_claim_expires` |
 | versioned estimator 결정성·누락 차단·reservation↔actual 오차 재현 | `test/unit/model/test_token_estimator.py`·`test/unit/model/test_model_usage_measurement.py`·`test/integration/test_model_budget_ledger.py::test_postgres_ledger_settles_actual_usage_and_enforces_remaining` |
 | run-backed OKF builder, stored bundle/active lease/tenant exact binding, repeated calls, measured usage | `test/unit/test_composition.py`·`test/unit/okf/test_embedding_usage.py`·`test/unit/okf/test_age_adapter_embed_usage.py`·`test/integration/test_model_budget_ledger.py` |
 | frozen run authority DB immutability | `test/integration/test_runtime_state_machine.py::test_app_role_cannot_mutate_or_delete_frozen_run_snapshot` |
 | provider-native output cap·빈 payload fail-closed | `test/unit/model/test_openai_provider.py`·`test/unit/model/test_nvidia_provider.py` |
-| capability/vision/OKF gateway 회귀 | `test/unit/application/test_capability_tick.py`·`test/integration/test_vision_gateway.py`·`test/unit/okf/test_embedding_usage.py` |
+| capability/vision/OKF gateway 회귀 | ~~`test/unit/application/test_capability_tick.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/integration/test_vision_gateway.py`·`test/unit/okf/test_embedding_usage.py` |
 
 active path는 profile-aware selective redactor, factual/context projection, typed `AgentDecision`, real
 tool executor, active `cost_ref`/trajectory emission까지 연결한다. `create_agent` inner loop는 같은
@@ -123,14 +123,14 @@ consent·purpose·TTL·provenance, propose-only/quarantine/delete/export를 강�
 
 | 추가 검증 대상 | 센서 |
 |---|---|
-| factual sensor·deterministic context trim·typed opposite decision | `test/unit/application/test_capability_tick.py`·`test/integration/test_capability_graph.py` |
-| real use-case executor·immutable proposal·durable audit | `test/integration/test_agent_tool_execution_pg.py`·`test/e2e/test_tick_capability_loop.py` |
+| factual sensor·deterministic context trim·typed opposite decision | ~~`test/unit/application/test_capability_tick.py`~~ (PLAN_44 제거 → PLAN_45 인수)·~~`test/integration/test_capability_graph.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| real use-case executor·immutable proposal·durable audit | `test/integration/test_agent_tool_execution_pg.py`·~~`test/e2e/test_tick_capability_loop.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
 | active terminal trajectory·cost/eval refs | `test/integration/test_agent_trace_spans.py`·`test/integration/test_runtime_trajectory_eval_canary_pg.py` |
 | frozen observation window/cohort digest, authenticated independent review, DB-recomputed same-holdout primary·safety·cost·p95 evidence, promotion maker/checker | `test/unit/evaluation/test_experiment_gate.py`·`test/integration/test_eval_promotion_api_pg.py` |
-| bounded LangChain middleware inner loop | `test/unit/agents/test_inner_agent.py` |
-| inner model settled-result exact replay, collision/pending fail-closed, PII-free RLS ledger | `test/unit/agents/test_inner_model_replay.py`·`test/integration/test_inner_model_replay_pg.py` |
-| soft-memory RLS/consent/TTL/quarantine/delete/export | `test/security/test_soft_memory_rls.py`·`test/security/test_soft_memory_api_security.py`·`test/integration/test_soft_memory_pg.py` |
-| active soft-memory candidate ToolPolicyGateway/quota/audit admission·frozen deny persistence 0·propose-only persistence·replay idempotency·opaque checkpoint refs | `test/unit/memory/test_soft_memory_proposal_hook.py`·`test/unit/application/test_capability_tick.py`·`test/unit/agents/test_inner_agent.py`·`test/integration/test_soft_memory_runtime_proposal.py`·`test/integration/test_soft_memory_api_pg.py::test_runtime_candidate_creates_one_audited_pending_proposal_on_replay` |
+| bounded LangChain middleware inner loop | ~~`test/unit/agents/test_inner_agent.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| inner model settled-result exact replay, collision/pending fail-closed, PII-free RLS ledger | ~~`test/unit/agents/test_inner_model_replay.py`~~ (PLAN_44 제거 → PLAN_45 인수)·~~`test/integration/test_inner_model_replay_pg.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| soft-memory RLS/consent/TTL/quarantine/delete/export | ~~`test/security/test_soft_memory_rls.py`~~ (PLAN_44 제거 → PLAN_45 인수)·~~`test/security/test_soft_memory_api_security.py`~~ (PLAN_44 제거 → PLAN_45 인수)·~~`test/integration/test_soft_memory_pg.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| active soft-memory candidate ToolPolicyGateway/quota/audit admission·frozen deny persistence 0·propose-only persistence·replay idempotency·opaque checkpoint refs | ~~`test/unit/memory/test_soft_memory_proposal_hook.py`~~ (PLAN_44 제거 → PLAN_45 인수)·~~`test/unit/application/test_capability_tick.py`~~ (PLAN_44 제거 → PLAN_45 인수)·~~`test/unit/agents/test_inner_agent.py`~~ (PLAN_44 제거 → PLAN_45 인수)·~~`test/integration/test_soft_memory_runtime_proposal.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/integration/test_soft_memory_api_pg.py::test_runtime_candidate_creates_one_audited_pending_proposal_on_replay [PLAN_45 인수]` |
 
 ### 0.6 PLAN_39 M5 MON-03 Deep Agents production pilot (2026-07-13, GREEN)
 
@@ -145,11 +145,11 @@ worker는 tenant별·전체 claim 수와 wall-clock을 제한하고, model/tool 
 | 검증 대상 | 센서 |
 |---|---|
 | selective enqueue, frozen projection, deterministic idempotency | `test/unit/application/test_mon03_dossier.py` |
-| bounded specialist graph, attempt-scoped replay, timeout/heartbeat | `test/unit/agents/test_mon03_deep_agent.py` |
-| parent pending→terminal exact rollup과 missing resolver fail-closed | `test/integration/test_capability_graph.py` |
-| PostgreSQL RLS, heartbeat/reclaim, cancel-vs-complete 단일 winner | `test/integration/test_deep_agent_jobs_pg.py` |
-| authenticated safe GET/cancel API | `test/unit/api/test_deep_agent_jobs_api.py` |
-| outer enqueue→child graph/model/tool→parent complete 전체 경로 | `test/e2e/test_mon03_deep_agent_job.py` |
+| bounded specialist graph, attempt-scoped replay, timeout/heartbeat | ~~`test/unit/agents/test_mon03_deep_agent.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| parent pending→terminal exact rollup과 missing resolver fail-closed | ~~`test/integration/test_capability_graph.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| PostgreSQL RLS, heartbeat/reclaim, cancel-vs-complete 단일 winner | ~~`test/integration/test_deep_agent_jobs_pg.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| authenticated safe GET/cancel API | ~~`test/unit/api/test_deep_agent_jobs_api.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| outer enqueue→child graph/model/tool→parent complete 전체 경로 | ~~`test/e2e/test_mon03_deep_agent_job.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
 | per-tenant/global bounded drain과 outer failure 독립 drain | `test/integration/test_tick_runtime.py` |
 | provider/lease/job/tick timeout window 조립 검증 | `test/unit/test_composition.py` |
 
@@ -284,8 +284,8 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 |---|---|---|
 | P1 도메인·포트 | `test/unit/domain/test_entities.py`·`test_value_objects.py`·`test_write_path.py`·`test_runtime_contracts.py` | — |
 | P2 State/RLS | `test/integration/test_rls_isolation.py`·`test_composite_fk.py` · `test/security/test_cross_tenant.py`·`test_jwt_rls.py` | integration/security |
-| P3 Identity | `test/unit/application/test_identity.py` · `test/security/test_privilege_escalation.py` · `test/unit/kernel/test_run_budgets.py` | security |
-| P4 Kernel/HITL | `test/integration/test_capability_graph.py`·`test_resume_exactly_once.py`·`test_runtime_state_machine.py`·`test/unit/kernel/test_run_budgets.py`·`test/unit/kernel/test_subagent_runtime_manifest.py` | integration |
+| P3 Identity | `test/unit/application/test_identity.py` · `test/security/test_privilege_escalation.py` · ~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수) | security |
+| P4 Kernel/HITL | ~~`test/integration/test_capability_graph.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test_resume_exactly_once.py`·`test_runtime_state_machine.py`·~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/unit/kernel/test_subagent_runtime_manifest.py` | integration |
 | P5 Write-path/RBAC | `test/security/test_rbac_matrix.py`·`test_tool_gateway_policy.py`·`test_model_gateway_privacy.py`·`test_privileged_actions.py` · `test/unit/application/test_approval_model.py` | security |
 | P6 Outbox | `test/integration/test_outbox_idempotency.py`·`test_outbox_retry.py`·`test_approval_outbox_atomicity.py`·`test_async_identity_handoff.py` | integration |
 | P7 OKF | `test/integration/test_okf_adapter.py` · `test/unit/test_okf_validate.py`·`test_okf_backlinks.py` | integration |
@@ -349,7 +349,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 ### PLAN_26 AgentOps Cloud-native Overlay
 | Area | 테스트 |
 |---|---|
-| runtime budgets/cost | `test/unit/kernel/test_run_budgets.py`·`test/unit/observability/test_cost_budget.py` |
+| runtime budgets/cost | ~~`test/unit/kernel/test_run_budgets.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/unit/observability/test_cost_budget.py` |
 | trust boundary/privileged actions | `test/security/test_trust_boundary.py`·`test/security/test_privileged_actions.py` |
 | isolation/credentials | `test/security/test_isolation_surfaces.py`·`test/security/test_connector_credentials.py` |
 | trace/metrics/SLO | `test/unit/observability/test_trace_schema.py`·`test_metric_dimensions.py`·`test_slo_readiness.py`·`test/integration/test_agent_trace_spans.py` |
@@ -362,7 +362,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 |---|---|
 | `/tick` DB-as-queue (PLAN_34 §3.3) | `test/integration/test_run_queue_pg.py`(lease claim·visibility·격리) |
 | `/tick` 런타임 패스 (PLAN_34 §3.2) | `test/integration/test_tick_runtime.py` · api `test/unit/api/test_app.py`(/tick·drain) |
-| 실 LangGraph GraphDriver (PLAN_27 T6) | `test/integration/test_graph_driver.py`(interrupt/resume) · `test_tick_langgraph_e2e.py` |
+| 실 LangGraph GraphDriver (PLAN_27 T6) | ~~`test/integration/test_graph_driver.py`~~ (PLAN_44 제거 → PLAN_45 인수)(interrupt/resume) · `test_tick_langgraph_e2e.py` |
 | OKF AGE+pgvector 실어댑터 (PLAN_32) | `test/integration/test_okf_age_adapter.py`(hybrid·격리·staging) |
 | 관측성 exporter (PLAN_29) | `test/integration/test_otel_exporter.py` · `test_langsmith_tracer.py`(env-gated·redaction) |
 

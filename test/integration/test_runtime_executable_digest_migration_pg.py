@@ -183,8 +183,8 @@ def test_registry_and_proposal_legacy_metadata_updates_do_not_replace_json(
             "INSERT INTO model_versions("
             "id,tenant_id,capability,version,model_name,status,traffic_percent,"
             "version_bundle) VALUES "
-            "(%s,%s,'mon03',%s,'z-ai/glm-5.2','candidate',0,%s),"
-            "(%s,%s,'mon03',%s,'z-ai/glm-5.2','known_good',0,%s)",
+            "(%s,%s,'mon03',%s,'deepseek-chat','candidate',0,%s),"
+            "(%s,%s,'mon03',%s,'deepseek-chat','known_good',0,%s)",
             (
                 candidate_id,
                 DB_TENANT_A,
@@ -255,7 +255,7 @@ def test_registry_and_proposal_legacy_metadata_updates_do_not_replace_json(
         pg_admin.execute(
             "INSERT INTO model_versions("
             "id,tenant_id,capability,version,model_name,status,traffic_percent,"
-            "version_bundle) VALUES (%s,%s,'mon03',%s,'z-ai/glm-5.2','candidate',0,%s)",
+            "version_bundle) VALUES (%s,%s,'mon03',%s,'deepseek-chat','candidate',0,%s)",
             (
                 str(uuid4()),
                 DB_TENANT_A,
@@ -287,7 +287,7 @@ def test_registry_and_proposal_legacy_metadata_updates_do_not_replace_json(
     pg_admin.execute(
         "INSERT INTO model_versions("
         "id,tenant_id,capability,version,model_name,status,traffic_percent,version_bundle) "
-        "VALUES (%s,%s,'mon03',%s,'z-ai/glm-5.2','candidate',0,%s)",
+        "VALUES (%s,%s,'mon03',%s,'deepseek-chat','candidate',0,%s)",
         (
             str(uuid4()),
             DB_TENANT_A,

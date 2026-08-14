@@ -106,11 +106,11 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     assert "scripts/bootstrap_storeos_runtime.py" in source
     assert 'gcloud run jobs execute "$RUNTIME_BOOTSTRAP_JOB"' in source
     assert "MCP_MANIFEST_SECRET_REF=${secret_refs[MCP_MANIFEST_JSON]}" in source
-    assert "NVIDIA_API_KEY_SECRET_REF=${secret_refs[NVIDIA_API_KEY]}" in source
+    assert "DEEPSEEK_API_KEY_SECRET_REF=${secret_refs[DEEPSEEK_API_KEY]}" in source
     assert "OPENAI_API_KEY_SECRET_REF=${secret_refs[OPENAI_API_KEY]}" in source
     assert "SOFT_MEMORY_RETENTION_MAX_AGE_SECONDS=300" in source
     assert "HITL_APPROVAL_SWEEP_BATCH_SIZE=100" in source
-    assert "NVIDIA_TIMEOUT_S=60|NVIDIA_MAX_RETRIES=1" in source
+    assert "DEEPSEEK_TIMEOUT_S=60|DEEPSEEK_MAX_RETRIES=1" in source
     assert "OUTER_RUN_LEASE_SECONDS=600" in source
     assert "OUTER_RUN_LEASE_HEARTBEAT_SECONDS=60" in source
     assert "TICK_LIVE_RUNS_PER_REQUEST=1" in source
@@ -138,7 +138,7 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
         "- name: Verify live model providers with the candidate image", 1
     )[1].split("- name: Apply expand migrations", 1)[0]
     assert "scripts/smoke_model_providers.py" in provider_smoke
-    assert "NVIDIA_API_KEY=${NVIDIA_API_KEY_SECRET_REF}" in provider_smoke
+    assert "DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY_SECRET_REF}" in provider_smoke
     assert "OPENAI_API_KEY=${OPENAI_API_KEY_SECRET_REF}" in provider_smoke
     assert "trap cleanup EXIT" in provider_smoke
     assert 'gcloud run jobs delete "$smoke_job"' in provider_smoke

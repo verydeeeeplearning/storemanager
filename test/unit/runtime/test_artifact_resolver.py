@@ -30,7 +30,7 @@ def _artifact(
         "executable_digest": _DIGEST,
         "prompt_version": "prompt-v1",
         "agent_version": "agent-v1",
-        "model_name": "z-ai/glm-5.2",
+        "model_name": "deepseek-chat",
         "tool_registry_version": "tools-v1",
         "model_policy_version": "model-policy-v1",
         "policy_version": "policy-v1",
@@ -73,7 +73,7 @@ def test_resolver_accepts_only_the_complete_deployed_bundle() -> None:
     resolved = resolver.require_bundle(
         "mon03",
         _bundle(),
-        model_name="z-ai/glm-5.2",
+        model_name="deepseek-chat",
         artifact_ref="mon03-v1",
     )
 
@@ -87,7 +87,7 @@ def test_resolver_accepts_only_the_complete_deployed_bundle() -> None:
         call = {
             "capability": "mon03",
             "bundle": _bundle(),
-            "model_name": "z-ai/glm-5.2",
+            "model_name": "deepseek-chat",
             "artifact_ref": "mon03-v1",
             **kwargs,
         }
@@ -97,13 +97,13 @@ def test_resolver_accepts_only_the_complete_deployed_bundle() -> None:
         resolver.require_bundle(
             "mon03",
             replace(_bundle(), graph_version="stale-graph"),
-            model_name="z-ai/glm-5.2",
+            model_name="deepseek-chat",
         )
     with pytest.raises(VersionUnavailable):
         resolver.require_bundle(
             "mon03",
             replace(_bundle(), executable_digest=_OTHER_DIGEST),
-            model_name="z-ai/glm-5.2",
+            model_name="deepseek-chat",
         )
 
 
@@ -190,7 +190,7 @@ def test_readiness_requires_active_registry_routes_to_match_deployed_artifacts()
         "tenant_id": "tenant-1",
         "capability": "mon03",
         "version": "mon03-v1",
-        "model_name": "z-ai/glm-5.2",
+        "model_name": "deepseek-chat",
         "status": "known_good",
         "traffic_percent": 100,
         "version_bundle": _bundle().__dict__,

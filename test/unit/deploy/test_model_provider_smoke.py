@@ -19,16 +19,16 @@ def _usage(model: str, *, output_tokens: int) -> ModelUsage:
 
 
 def test_smoke_calls_both_pinned_providers(monkeypatch: Any) -> None:
-    monkeypatch.setenv("NVIDIA_API_KEY", "nvidia-test")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "nvidia-test")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test")
-    monkeypatch.setenv("NVIDIA_MODEL", "z-ai/glm-5.2")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-chat")
     monkeypatch.setenv("KP_EMBEDDING_MODEL", "text-embedding-3-small")
     monkeypatch.setenv("KP_EMBEDDING_DIM", "3")
 
     monkeypatch.setattr(
         smoke,
-        "make_nvidia_provider",
-        lambda **_: lambda _payload: ("OK", _usage("z-ai/glm-5.2", output_tokens=1)),
+        "make_deepseek_provider",
+        lambda **_: lambda _payload: ("OK", _usage("deepseek-chat", output_tokens=1)),
     )
     monkeypatch.setattr(
         smoke,
@@ -41,4 +41,4 @@ def test_smoke_calls_both_pinned_providers(monkeypatch: Any) -> None:
         ),
     )
 
-    assert smoke.smoke_model_providers() == ("z-ai/glm-5.2", 4, 3)
+    assert smoke.smoke_model_providers() == ("deepseek-chat", 4, 3)

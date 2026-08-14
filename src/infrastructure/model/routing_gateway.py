@@ -70,7 +70,7 @@ class FrozenModelGatewayRouter:
             return gateway
 
     def _blocked(self, request: ModelRequest) -> ModelResult:
-        reason = "frozen model is not deployed in NVIDIA_ALLOWED_MODELS"
+        reason = "frozen model is not deployed in DEEPSEEK_ALLOWED_MODELS"
         if self.audit_sink is not None:
             try:
                 self.audit_sink.record(

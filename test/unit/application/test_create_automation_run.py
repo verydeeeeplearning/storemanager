@@ -57,7 +57,7 @@ class _Gateway:
             status="created",
             assignment="baseline",
             variant_ref="known-v1",
-            model_name="z-ai/glm-5.2",
+            model_name="deepseek-chat",
             created=True,
         )
 

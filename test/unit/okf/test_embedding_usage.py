@@ -81,21 +81,21 @@ def test_gateway_embedder_routes_through_model_gateway():
     gateway = StaticModelGateway(
         provider=lambda _p: "unused",
         embedding_provider=lambda payload: (calls.append(dict(payload)) or [0.2, 0.4], usage),
-        provider_name="nvidia",
-        model_name="z-ai/glm-5.2",
+        provider_name="deepseek",
+        model_name="deepseek-chat",
         embedding_provider_name="openai",
         embedding_model_name="text-embedding-3-small",
     )
     embedder = make_gateway_embedder(
         gateway=gateway,
         policy=make_policy(
-            provider_allowlist=("nvidia", "openai"),
-            allowed_models=("z-ai/glm-5.2",),
+            provider_allowlist=("deepseek", "openai"),
+            allowed_models=("deepseek-chat",),
             embedding_provider="openai",
             embedding_model="text-embedding-3-small",
         ),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=0, max_cost_krw=1000),
-        identity=make_identity(model_name="z-ai/glm-5.2"),
+        identity=make_identity(model_name="deepseek-chat"),
         logical_call_id="test:embed:1",
     )
 
@@ -119,13 +119,13 @@ def test_gateway_embedder_fails_when_gateway_blocks():
     embedder = make_gateway_embedder(
         gateway=gateway,
         policy=make_policy(
-            provider_allowlist=("nvidia",),
-            allowed_models=("z-ai/glm-5.2",),
+            provider_allowlist=("deepseek",),
+            allowed_models=("deepseek-chat",),
             embedding_provider="openai",
             embedding_model="text-embedding-3-small",
         ),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=0, max_cost_krw=1000),
-        identity=make_identity(model_name="z-ai/glm-5.2"),
+        identity=make_identity(model_name="deepseek-chat"),
         logical_call_id="test:embed:blocked",
     )
 
@@ -152,13 +152,13 @@ def test_gateway_embedder_binds_replay_and_distinct_logical_calls():
         embedding_model_name="text-embedding-3-small",
     )
     policy = make_policy(
-        provider_allowlist=("nvidia", "openai"),
-        allowed_models=("z-ai/glm-5.2",),
+        provider_allowlist=("deepseek", "openai"),
+        allowed_models=("deepseek-chat",),
         embedding_provider="openai",
         embedding_model="text-embedding-3-small",
     )
     budget = TokenBudget(max_input_tokens=1000, max_output_tokens=0, max_cost_krw=1000)
-    identity = make_identity(model_name="z-ai/glm-5.2")
+    identity = make_identity(model_name="deepseek-chat")
 
     first = make_gateway_embedder(
         gateway=gateway,

@@ -278,7 +278,7 @@ def build_eval_promotion_service(
             receipt_key=_tool_receipt_key(),
         )
         embedding_route = _embedding_route(required=_is_prod())
-        providers = ("nvidia",) + ((embedding_route[0],) if embedding_route is not None else ())
+        providers = ("deepseek",) + ((embedding_route[0],) if embedding_route is not None else ())
         policy_provider = PostgresPolicyProvider(
             factory,
             registry=registry,
@@ -466,9 +466,9 @@ def openai_api_key() -> str | None:
     return os.environ.get("OPENAI_API_KEY")
 
 
-def nvidia_api_key() -> str | None:
-    """NVIDIA hosted inference key (env only)."""
-    return os.environ.get("NVIDIA_API_KEY")
+def deepseek_api_key() -> str | None:
+    """DeepSeek hosted inference key (env only)."""
+    return os.environ.get("DEEPSEEK_API_KEY")
 
 
 def _embedding_route(*, required: bool = False) -> tuple[str, str] | None:
@@ -873,8 +873,8 @@ def _bounded_int_env(name: str, default: int, *, minimum: int, maximum: int) -> 
 
 @dataclass(frozen=True)
 class _OuterRunTiming:
-    nvidia_timeout_seconds: int
-    nvidia_max_retries: int
+    deepseek_timeout_seconds: int
+    deepseek_max_retries: int
     inner_max_turns: int
     run_window_seconds: float
     lease_seconds: int
@@ -887,8 +887,8 @@ class _OuterRunTiming:
 def _outer_run_timing_from_env() -> _OuterRunTiming:
     """Validate one consistent provider → inner loop → lease → request window."""
 
-    nvidia_timeout = _bounded_int_env("NVIDIA_TIMEOUT_S", 60, minimum=10, maximum=300)
-    nvidia_retries = _bounded_int_env("NVIDIA_MAX_RETRIES", 1, minimum=0, maximum=3)
+    deepseek_timeout = _bounded_int_env("DEEPSEEK_TIMEOUT_S", 60, minimum=10, maximum=300)
+    deepseek_retries = _bounded_int_env("DEEPSEEK_MAX_RETRIES", 1, minimum=0, maximum=3)
     inner_turns = _bounded_int_env("INNER_AGENT_MAX_TURNS", 4, minimum=1, maximum=10)
     lease_seconds = _bounded_int_env("OUTER_RUN_LEASE_SECONDS", 600, minimum=30, maximum=3600)
     heartbeat_seconds = _bounded_int_env(
@@ -896,7 +896,9 @@ def _outer_run_timing_from_env() -> _OuterRunTiming:
     )
     tick_timeout = _bounded_int_env("TICK_REQUEST_TIMEOUT_SECONDS", 900, minimum=120, maximum=3600)
     live_limit = _bounded_int_env("TICK_LIVE_RUNS_PER_REQUEST", 1, minimum=1, maximum=10)
-    provider_window = float(nvidia_timeout * (nvidia_retries + 1)) + 0.2 * ((2**nvidia_retries) - 1)
+    provider_window = float(deepseek_timeout * (deepseek_retries + 1)) + 0.2 * (
+        (2**deepseek_retries) - 1
+    )
     run_window = provider_window * inner_turns
     safety_margin = 30
     if heartbeat_seconds * 2 > lease_seconds:
@@ -906,15 +908,15 @@ def _outer_run_timing_from_env() -> _OuterRunTiming:
     if lease_seconds < run_window + safety_margin:
         raise RuntimeError(
             "OUTER_RUN_LEASE_SECONDS must cover INNER_AGENT_MAX_TURNS times "
-            "the NVIDIA retry window plus safety margin"
+            "the DeepSeek retry window plus safety margin"
         )
     if tick_timeout < run_window * live_limit + safety_margin:
         raise RuntimeError(
             "TICK_REQUEST_TIMEOUT_SECONDS must cover all live run windows plus safety margin"
         )
     return _OuterRunTiming(
-        nvidia_timeout_seconds=nvidia_timeout,
-        nvidia_max_retries=nvidia_retries,
+        deepseek_timeout_seconds=deepseek_timeout,
+        deepseek_max_retries=deepseek_retries,
         inner_max_turns=inner_turns,
         run_window_seconds=run_window,
         lease_seconds=lease_seconds,
@@ -1434,7 +1436,7 @@ def _runtime_registry_ready(
     capabilities = _runtime_required_capabilities()
     allowed_models = {
         value.strip()
-        for value in os.environ.get("NVIDIA_ALLOWED_MODELS", "").split(",")
+        for value in os.environ.get("DEEPSEEK_ALLOWED_MODELS", "").split(",")
         if value.strip()
     }
     if not allowed_models:
@@ -1981,7 +1983,7 @@ def build_tick_runtime(
     # 관측(F-D-4): /tick 응답에 driver 종류·모델 구성 여부 노출(거짓 GREEN 진단·운영 가시성).
     # driver 주입=injected, 미주입=실 capability 그래프. model_configured=실 provider 키 유무.
     driver_kind = "injected" if driver is not None else "capability"
-    model_configured = nvidia_api_key() is not None
+    model_configured = deepseek_api_key() is not None
 
     def runner() -> dict[str, object]:
         import time
@@ -2285,37 +2287,37 @@ def build_model_gateway(
     conn_factory: Callable[[], Any] | None = None,
     *,
     text_model: str | None = None,
-    nvidia_timeout_s: int | None = None,
-    nvidia_max_retries: int | None = None,
+    deepseek_timeout_s: int | None = None,
+    deepseek_max_retries: int | None = None,
 ) -> object:
-    """ModelGateway 조립. NVIDIA text provider와 선택적 OpenAI embedding을 배선한다.
+    """ModelGateway 조립. DeepSeek text provider와 선택적 OpenAI embedding을 배선한다.
 
     privacy/redaction/allowlist 강제는 StaticModelGateway가 담당하고, provider는 전송만 한다
     (Clean Arch: DI는 여기 composition root에서만). 실 provider는 make_resilient_provider로 감싸
     transient(429/5xx/timeout) 재시도를 적용한다(감사 R1·F-F).
     """
+    from src.infrastructure.model.deepseek_provider import DEFAULT_MODEL
     from src.infrastructure.model.gateway import StaticModelGateway
-    from src.infrastructure.model.nvidia_provider import DEFAULT_MODEL
 
-    model = text_model or os.environ.get("NVIDIA_MODEL", DEFAULT_MODEL)
-    nvidia_key = nvidia_api_key()
-    if not nvidia_key and _is_prod():
-        raise RuntimeError("APP_ENV=prod requires NVIDIA_API_KEY for ModelGateway")
-    if nvidia_key:
-        from src.infrastructure.model.nvidia_provider import make_nvidia_provider
+    model = text_model or os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL)
+    deepseek_key = deepseek_api_key()
+    if not deepseek_key and _is_prod():
+        raise RuntimeError("APP_ENV=prod requires DEEPSEEK_API_KEY for ModelGateway")
+    if deepseek_key:
+        from src.infrastructure.model.deepseek_provider import make_deepseek_provider
         from src.infrastructure.model.resilient_provider import make_resilient_provider
 
-        primary = make_nvidia_provider(
-            api_key=nvidia_key,
+        primary = make_deepseek_provider(
+            api_key=deepseek_key,
             model=model,
-            timeout_s=nvidia_timeout_s,
+            timeout_s=deepseek_timeout_s,
         )
         provider = make_resilient_provider(
             primary,
             max_retries=(
-                nvidia_max_retries
-                if nvidia_max_retries is not None
-                else int(os.environ.get("NVIDIA_MAX_RETRIES", "2"))
+                deepseek_max_retries
+                if deepseek_max_retries is not None
+                else int(os.environ.get("DEEPSEEK_MAX_RETRIES", "2"))
             ),
         )
     else:
@@ -2348,9 +2350,9 @@ def build_model_gateway(
     return StaticModelGateway(
         provider=provider,
         embedding_provider=embedding_provider,
-        provider_name="nvidia" if nvidia_key else None,
+        provider_name="deepseek" if deepseek_key else None,
         embedding_provider_name=embedding_provider_name,
-        model_name=model if nvidia_key else None,
+        model_name=model if deepseek_key else None,
         embedding_model_name=embedding_model,
         **gateway_kwargs,
     )
@@ -2359,27 +2361,27 @@ def build_model_gateway(
 def build_runtime_model_gateway(
     conn_factory: Callable[[], Any],
     *,
-    nvidia_timeout_s: int | None = None,
-    nvidia_max_retries: int | None = None,
+    deepseek_timeout_s: int | None = None,
+    deepseek_max_retries: int | None = None,
 ) -> object:
     """Build the active text gateway router for frozen baseline/canary identities."""
-    from src.infrastructure.model.nvidia_provider import DEFAULT_MODEL
+    from src.infrastructure.model.deepseek_provider import DEFAULT_MODEL
     from src.infrastructure.model.routing_gateway import FrozenModelGatewayRouter
 
-    configured_model = os.environ.get("NVIDIA_MODEL", DEFAULT_MODEL).strip()
+    configured_model = os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL).strip()
     allowed_models = frozenset(
         value.strip()
-        for value in os.environ.get("NVIDIA_ALLOWED_MODELS", configured_model).split(",")
+        for value in os.environ.get("DEEPSEEK_ALLOWED_MODELS", configured_model).split(",")
         if value.strip()
     )
     if not allowed_models or configured_model not in allowed_models:
-        raise RuntimeError("NVIDIA_MODEL must be present in NVIDIA_ALLOWED_MODELS")
+        raise RuntimeError("DEEPSEEK_MODEL must be present in DEEPSEEK_ALLOWED_MODELS")
     embedding_gateway = cast(
         Any,
         build_model_gateway(
             conn_factory,
-            nvidia_timeout_s=nvidia_timeout_s,
-            nvidia_max_retries=nvidia_max_retries,
+            deepseek_timeout_s=deepseek_timeout_s,
+            deepseek_max_retries=deepseek_max_retries,
         ),
     )
 
@@ -2387,8 +2389,8 @@ def build_runtime_model_gateway(
         return build_model_gateway(
             conn_factory,
             text_model=model,
-            nvidia_timeout_s=nvidia_timeout_s,
-            nvidia_max_retries=nvidia_max_retries,
+            deepseek_timeout_s=deepseek_timeout_s,
+            deepseek_max_retries=deepseek_max_retries,
         )
 
     return FrozenModelGatewayRouter(
@@ -2700,7 +2702,7 @@ def build_readiness_probe(
             )
             deps.append(DependencyStatus("outbox_dispatcher", dispatcher_ready))
             model_ready = (
-                nvidia_api_key() is not None
+                deepseek_api_key() is not None
                 if model_gateway_configured is None
                 else model_gateway_configured()
             )

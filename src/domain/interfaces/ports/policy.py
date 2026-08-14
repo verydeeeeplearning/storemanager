@@ -62,7 +62,7 @@ class PolicySnapshot:
     trace_retention_policy: Mapping[str, str] = field(default_factory=dict)
     provider_allowlist: tuple[str, ...] = ()
     # Text generation remains pinned by RuntimeIdentity.model_name. Retrieval
-    # embeddings use this separately frozen route so one run can use NVIDIA text
+    # embeddings use this separately frozen route so one run can use DeepSeek text
     # generation and a policy-approved embedding provider without changing identity.
     embedding_provider: str | None = None
     embedding_model: str | None = None

@@ -135,7 +135,7 @@ def test_postgres_snapshot_hash_and_payload_include_frozen_embedding_route() -> 
     provider = PostgresPolicyProvider(
         lambda: None,
         registry=registry,
-        provider_allowlist=("nvidia", "openai"),
+        provider_allowlist=("deepseek", "openai"),
         embedding_provider="openai",
         embedding_model="text-embedding-3-small",
     )
@@ -148,11 +148,11 @@ def test_postgres_snapshot_hash_and_payload_include_frozen_embedding_route() -> 
 
     assert snapshot.embedding_provider == "openai"
     assert snapshot.embedding_model == "text-embedding-3-small"
-    assert snapshot.provider_allowlist == ("nvidia", "openai")
+    assert snapshot.provider_allowlist == ("deepseek", "openai")
     without_route = PostgresPolicyProvider(
         lambda: None,
         registry=registry,
-        provider_allowlist=("nvidia", "openai"),
+        provider_allowlist=("deepseek", "openai"),
     ).snapshot_from_cursor(
         _Cursor(["grant_api_fetch"]),
         make_identity(model_name="model-a"),

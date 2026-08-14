@@ -42,7 +42,7 @@ def _set_runtime_artifact_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
                 "executable_digest": executable_digest,
                 "prompt_version": "prompt-v1",
                 "agent_version": "agent-v1",
-                "model_name": "z-ai/glm-5.2",
+                "model_name": "deepseek-chat",
                 "tool_registry_version": "tools-v1",
                 "model_policy_version": "model-policy-v1",
                 "policy_version": "policy-v1",
@@ -154,7 +154,7 @@ def test_prod_probe_reports_all_runtime_dependencies(
 ):
     monkeypatch.setenv("APP_ENV", "prod")
     monkeypatch.setenv("DATABASE_URL", "postgresql://app/db")
-    monkeypatch.setenv("NVIDIA_API_KEY", "test-key")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
     monkeypatch.setenv("KP_APP_DATABASE_URL", "postgresql://reader/kp")
     monkeypatch.setenv("TICK_OUTBOX_DISPATCHER", "http")
@@ -329,8 +329,8 @@ def test_outer_run_timing_defaults_fit_lease_and_cloud_run_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ):
     for name in (
-        "NVIDIA_TIMEOUT_S",
-        "NVIDIA_MAX_RETRIES",
+        "DEEPSEEK_TIMEOUT_S",
+        "DEEPSEEK_MAX_RETRIES",
         "INNER_AGENT_MAX_TURNS",
         "OUTER_RUN_LEASE_SECONDS",
         "OUTER_RUN_LEASE_HEARTBEAT_SECONDS",
@@ -341,8 +341,8 @@ def test_outer_run_timing_defaults_fit_lease_and_cloud_run_timeout(
 
     timing = _outer_run_timing_from_env()
 
-    assert timing.nvidia_timeout_seconds == 60
-    assert timing.nvidia_max_retries == 1
+    assert timing.deepseek_timeout_seconds == 60
+    assert timing.deepseek_max_retries == 1
     assert timing.run_window_seconds == pytest.approx(480.8)
     assert timing.lease_seconds == 600
     assert timing.heartbeat_seconds == 60
@@ -353,8 +353,8 @@ def test_outer_run_timing_defaults_fit_lease_and_cloud_run_timeout(
 def test_outer_run_lease_must_cover_all_inner_provider_attempts(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setenv("NVIDIA_TIMEOUT_S", "120")
-    monkeypatch.setenv("NVIDIA_MAX_RETRIES", "2")
+    monkeypatch.setenv("DEEPSEEK_TIMEOUT_S", "120")
+    monkeypatch.setenv("DEEPSEEK_MAX_RETRIES", "2")
     monkeypatch.setenv("INNER_AGENT_MAX_TURNS", "4")
     monkeypatch.setenv("OUTER_RUN_LEASE_SECONDS", "600")
 
@@ -383,9 +383,9 @@ def test_tick_timeout_must_cover_configured_live_run_windows(
 
 def test_prod_model_gateway_requires_nvidia_key(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("APP_ENV", "prod")
-    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
 
-    with pytest.raises(RuntimeError, match="NVIDIA_API_KEY"):
+    with pytest.raises(RuntimeError, match="DEEPSEEK_API_KEY"):
         build_model_gateway()
 
 
@@ -537,8 +537,8 @@ def test_runtime_model_gateway_uses_deployment_model_allowlist(
     from src.infrastructure.model.routing_gateway import FrozenModelGatewayRouter
 
     monkeypatch.setenv("APP_ENV", "dev")
-    monkeypatch.setenv("NVIDIA_MODEL", "model-a")
-    monkeypatch.setenv("NVIDIA_ALLOWED_MODELS", "model-a,model-b")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "model-a")
+    monkeypatch.setenv("DEEPSEEK_ALLOWED_MODELS", "model-a,model-b")
 
     gateway = build_runtime_model_gateway(lambda: None)
 
@@ -550,10 +550,10 @@ def test_runtime_model_gateway_rejects_missing_default_model(
     monkeypatch: pytest.MonkeyPatch,
 ):
     monkeypatch.setenv("APP_ENV", "dev")
-    monkeypatch.setenv("NVIDIA_MODEL", "model-a")
-    monkeypatch.setenv("NVIDIA_ALLOWED_MODELS", "model-b")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "model-a")
+    monkeypatch.setenv("DEEPSEEK_ALLOWED_MODELS", "model-b")
 
-    with pytest.raises(RuntimeError, match="NVIDIA_MODEL"):
+    with pytest.raises(RuntimeError, match="DEEPSEEK_MODEL"):
         build_runtime_model_gateway(lambda: None)
 
 
@@ -661,7 +661,7 @@ def test_okf_default_embedder_uses_exact_run_context_and_state_factory(
 
     model = "text-embedding-3-small"
     context = make_run_context(
-        model_name="z-ai/glm-5.2",
+        model_name="deepseek-chat",
         lease_owner="worker-1",
         run_version=0,
         model_call_id="graph:decide:1",
@@ -670,8 +670,8 @@ def test_okf_default_embedder_uses_exact_run_context_and_state_factory(
         context,
         policy=replace(
             context.policy,
-            allowed_models=("z-ai/glm-5.2",),
-            provider_allowlist=("nvidia", "openai"),
+            allowed_models=("deepseek-chat",),
+            provider_allowlist=("deepseek", "openai"),
             embedding_provider="openai",
             embedding_model=model,
         ),

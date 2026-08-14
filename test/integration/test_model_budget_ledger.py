@@ -335,13 +335,13 @@ def test_okf_embedding_settles_against_its_persisted_run(_seed, app_conn_factory
     identity = make_identity(
         tenant_id=DB_TENANT_A,
         run_id=str(uuid.uuid4()),
-        model_name="z-ai/glm-5.2",
+        model_name="deepseek-chat",
     )
     policy = make_policy(
         tenant_id=DB_TENANT_A,
         budget_caps=_CAPS,
-        allowed_models=("z-ai/glm-5.2",),
-        provider_allowlist=("nvidia", "openai"),
+        allowed_models=("deepseek-chat",),
+        provider_allowlist=("deepseek", "openai"),
         embedding_provider="openai",
         embedding_model=_EMBEDDING_MODEL,
     )
@@ -398,13 +398,13 @@ def test_okf_embedding_without_persisted_run_calls_provider_zero_times(_seed, ap
     identity = make_identity(
         tenant_id=DB_TENANT_A,
         run_id=str(uuid.uuid4()),
-        model_name="z-ai/glm-5.2",
+        model_name="deepseek-chat",
     )
     policy = make_policy(
         tenant_id=DB_TENANT_A,
         budget_caps=_CAPS,
-        allowed_models=("z-ai/glm-5.2",),
-        provider_allowlist=("nvidia", "openai"),
+        allowed_models=("deepseek-chat",),
+        provider_allowlist=("deepseek", "openai"),
         embedding_provider="openai",
         embedding_model=_EMBEDDING_MODEL,
     )
@@ -437,13 +437,13 @@ def test_okf_embedding_rejects_forged_stored_identity_or_policy_before_provider(
     identity = make_identity(
         tenant_id=DB_TENANT_A,
         run_id=str(uuid.uuid4()),
-        model_name="z-ai/glm-5.2",
+        model_name="deepseek-chat",
     )
     policy = make_policy(
         tenant_id=DB_TENANT_A,
         budget_caps=_CAPS,
-        allowed_models=("z-ai/glm-5.2",),
-        provider_allowlist=("nvidia", "openai"),
+        allowed_models=("deepseek-chat",),
+        provider_allowlist=("deepseek", "openai"),
         embedding_provider="openai",
         embedding_model=_EMBEDDING_MODEL,
     )

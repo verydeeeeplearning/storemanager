@@ -40,12 +40,12 @@ def _seed_runtime(pg_admin, *, tenant_id: str, store_id: str) -> None:
     pg_admin.execute(
         "INSERT INTO tenant_policies(tenant_id,monthly_model_budget_krw,max_runs_per_day,"
         "allowed_models,allowed_tools) VALUES (%s,100000,100,%s,%s)",
-        (tenant_id, '["z-ai/glm-5.2"]', '["draft_grant_match"]'),
+        (tenant_id, '["deepseek-chat"]', '["draft_grant_match"]'),
     )
     pg_admin.execute(
         "INSERT INTO model_versions(id,tenant_id,capability,version,status,traffic_percent,"
         "version_bundle,model_name) VALUES (gen_random_uuid(),%s,'mon03','known-v1',"
-        "'known_good',100,%s,'z-ai/glm-5.2')",
+        "'known_good',100,%s,'deepseek-chat')",
         (tenant_id, Jsonb(_bundle())),
     )
     pg_admin.execute(
@@ -55,7 +55,7 @@ def _seed_runtime(pg_admin, *, tenant_id: str, store_id: str) -> None:
     )
 
 
-def _artifact_resolver(*, model_name: str = "z-ai/glm-5.2") -> RuntimeArtifactResolver:
+def _artifact_resolver(*, model_name: str = "deepseek-chat") -> RuntimeArtifactResolver:
     bundle = _bundle()
     return RuntimeArtifactResolver(
         parse_runtime_artifact_manifest(
@@ -120,7 +120,7 @@ def test_new_agent_run_atomically_freezes_tenant_policy_and_runtime_variant(
     assert (first.assignment, first.variant_ref, first.model_name) == (
         "baseline",
         "known-v1",
-        "z-ai/glm-5.2",
+        "deepseek-chat",
     )
     row = pg_admin.execute(
         "SELECT r.runtime_identity,r.policy_snapshot,a.selected_variant "
@@ -128,7 +128,7 @@ def test_new_agent_run_atomically_freezes_tenant_policy_and_runtime_variant(
         "WHERE r.run_id=%s",
         (first.run_id,),
     ).fetchone()
-    assert row["runtime_identity"]["model_name"] == "z-ai/glm-5.2"
+    assert row["runtime_identity"]["model_name"] == "deepseek-chat"
     assert row["policy_snapshot"]["allowed_tools"] == {"draft_grant_match": "R2"}
     assert row["selected_variant"]["variant_ref"] == "known-v1"
 

@@ -63,7 +63,7 @@ class PostgresPolicyProvider:
         conn_factory: ConnFactory,
         *,
         registry: ToolRegistryPort | None = None,
-        provider_allowlist: tuple[str, ...] = ("nvidia",),
+        provider_allowlist: tuple[str, ...] = ("deepseek",),
         budget_caps: Mapping[str, int] | None = None,
         embedding_provider: str | None = None,
         embedding_model: str | None = None,

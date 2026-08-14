@@ -1,4 +1,8 @@
-"""NVIDIA ChatNVIDIA transport behind the Store OS ModelGateway."""
+"""DeepSeek ChatDeepSeek transport behind the Store OS ModelGateway.
+
+PLAN_44 Phase 4: NVIDIA ChatNVIDIA에서 전환. 계측·추정·transient 분류 계약은 그대로다
+(usage 누락과 provider 보고 0을 구분하고, 누락분만 추정으로 메운다).
+"""
 
 from __future__ import annotations
 
@@ -20,13 +24,13 @@ from src.infrastructure.model.openai_provider import (
     _to_messages,
 )
 
-DEFAULT_MODEL = "z-ai/glm-5.2"
+DEFAULT_MODEL = "deepseek-chat"
 DEFAULT_MAX_COMPLETION_TOKENS = 16_384
 _TRANSIENT_STATUS = re.compile(r"^\[(?:429|5\d\d)\]")
 
 
-class NvidiaTransientError(ConnectionError):
-    """Retryable NVIDIA transport or HTTP failure."""
+class DeepSeekTransientError(ConnectionError):
+    """Retryable DeepSeek transport or HTTP failure."""
 
 
 def _counter(values: Mapping[str, Any], *names: str) -> int | None:
@@ -92,11 +96,8 @@ def _invoke_options(payload: Mapping[str, Any], max_completion_tokens: int) -> d
     requested_cap = payload.get("_model_max_tokens")
     options.pop("max_completion_tokens", None)
     if isinstance(requested_cap, int) and requested_cap > 0:
-        # ``max_completion_tokens`` is the constructor alias in
-        # langchain-nvidia-ai-endpoints 1.4.x.  The invocation payload emitted by
-        # ChatNVIDIA is still the OpenAI-compatible ``max_tokens`` field.  Passing
-        # the alias to ``invoke`` would otherwise send both keys to NIM and can be
-        # rejected by strict hosted endpoints.
+        # DeepSeek는 OpenAI 호환 API라 호출 페이로드가 ``max_tokens``다. 생성자 alias와
+        # 호출 인자를 동시에 보내면 엄격한 엔드포인트가 거부할 수 있어 하나만 남긴다.
         options["max_tokens"] = min(requested_cap, max_completion_tokens)
     return options
 
@@ -121,36 +122,40 @@ def _is_transient(exc: Exception) -> bool:
     return _TRANSIENT_STATUS.match(str(exc)) is not None
 
 
-def make_nvidia_provider(
+def make_deepseek_provider(
     *,
     api_key: str,
     model: str = DEFAULT_MODEL,
     temperature: float = 1.0,
     top_p: float = 1.0,
     max_completion_tokens: int = DEFAULT_MAX_COMPLETION_TOKENS,
-    seed: int = 42,
     timeout_s: float | None = None,
     client: Any = None,
 ):
-    """Build a lazy, synchronous ModelGateway provider using ChatNVIDIA."""
+    """Build a lazy, synchronous ModelGateway provider using ChatDeepSeek.
+
+    NVIDIA 경로에 있던 ``seed`` 인자는 넘기지 않는다. ``ChatDeepSeek`` 생성자에 그런 파라미터가
+    없고, DeepSeek는 temperature=0에서도 재현을 보장하지 않는다고 명시한다. 없는 결정성을
+    시그니처로 약속하지 않는다 — 재현이 필요한 경로(golden eval·replay)는 provider가 아니라
+    저장된 결과에 결속해야 한다.
+    """
 
     state: dict[str, Any] = {"client": client}
 
     def provider(payload: Mapping[str, Any]) -> tuple[str, ModelUsage]:
         if state["client"] is None:
-            from langchain_nvidia_ai_endpoints import ChatNVIDIA
+            from langchain_deepseek import ChatDeepSeek
 
-            state["client"] = ChatNVIDIA(
+            state["client"] = ChatDeepSeek(
                 model=model,
                 api_key=api_key,
                 temperature=temperature,
                 top_p=top_p,
-                max_completion_tokens=max_completion_tokens,
-                seed=seed,
+                max_tokens=max_completion_tokens,
                 timeout=(
                     float(timeout_s)
                     if timeout_s is not None
-                    else float(os.environ.get("NVIDIA_TIMEOUT_S", "120"))
+                    else float(os.environ.get("DEEPSEEK_TIMEOUT_S", "120"))
                 ),
             )
         started = time.monotonic()
@@ -160,7 +165,7 @@ def make_nvidia_provider(
             )
         except Exception as exc:
             if _is_transient(exc):
-                raise NvidiaTransientError(str(exc)) from exc
+                raise DeepSeekTransientError(str(exc)) from exc
             raise
         latency_ms = int((time.monotonic() - started) * 1000)
         text = _text(response)

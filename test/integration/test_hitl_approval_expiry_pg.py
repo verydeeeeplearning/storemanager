@@ -29,7 +29,7 @@ def _park(app_conn_factory, scope, *, tenant_id: str, timeout_ms: int) -> tuple[
         tenant_id=tenant_id,
         run_id=run_id,
         actor_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-        model_name="z-ai/glm-5.2",
+        model_name="deepseek-chat",
         policy_version="static-v1",
         tool_registry_version="static-v1",
         model_policy_version="static-v1",

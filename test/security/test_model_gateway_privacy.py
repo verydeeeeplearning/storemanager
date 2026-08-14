@@ -320,14 +320,14 @@ def test_blocks_when_selected_provider_is_not_in_frozen_allowlists():
     seen: list[dict] = []
     gw = StaticModelGateway(
         provider=lambda payload: seen.append(dict(payload)) or "out",
-        provider_name="nvidia",
+        provider_name="deepseek",
     )
     req = make_model_request(provider_allowlist=("openai",), privacy_decision=_privacy())
 
     res = gw.complete(req, make_policy(provider_allowlist=("openai",)), _BUDGET)
 
     assert res.decision is ModelDecision.BLOCK
-    assert res.reason == "provider nvidia not allowed"
+    assert res.reason == "provider deepseek not allowed"
     assert seen == []
 
 
@@ -510,15 +510,15 @@ def test_embedding_route_is_separately_frozen_from_nvidia_text_identity():
         embedding_model_name="text-embedding-3-small",
     )
     request = make_model_request(
-        identity=make_identity(model_name="z-ai/glm-5.2"),
+        identity=make_identity(model_name="deepseek-chat"),
         provider_allowlist=("openai",),
         model_route="embedding",
         raw_payload={"text": "tenant query"},
         privacy_decision=_privacy(),
     )
     policy = make_policy(
-        allowed_models=("z-ai/glm-5.2",),
-        provider_allowlist=("nvidia", "openai"),
+        allowed_models=("deepseek-chat",),
+        provider_allowlist=("deepseek", "openai"),
         embedding_provider="openai",
         embedding_model="text-embedding-3-small",
     )
@@ -550,15 +550,15 @@ def test_embedding_route_mismatch_blocks_before_provider(
         embedding_model_name=selected_model,
     )
     request = make_model_request(
-        identity=make_identity(model_name="z-ai/glm-5.2"),
+        identity=make_identity(model_name="deepseek-chat"),
         provider_allowlist=("openai", "other"),
         model_route=request_route,
         raw_payload={"text": "must not leave"},
         privacy_decision=_privacy(),
     )
     policy = make_policy(
-        allowed_models=("z-ai/glm-5.2",),
-        provider_allowlist=("nvidia", "openai", "other"),
+        allowed_models=("deepseek-chat",),
+        provider_allowlist=("deepseek", "openai", "other"),
         embedding_provider=policy_route[0],
         embedding_model=policy_route[1],
     )

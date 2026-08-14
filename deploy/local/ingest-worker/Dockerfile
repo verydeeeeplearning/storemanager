@@ -3,7 +3,7 @@
 # 어떤 형식(PDF·이미지·표·수식)이든 MinerU `backend=pipeline`(완전 로컬·egress 0)로 파싱→LightRAG 4스토어
 # 인입. 운영은 Cloud Run Job(별도 컴퓨트), 이 이미지는 로컬 개발 전용.
 #
-# ⚠ 핵심: CPU-only torch를 먼저 고정해 raganything가 nvidia-cuda-* 스택(멀티-GB)을 끌어오지 않게 한다
+# ⚠ 핵심: CPU-only torch를 먼저 고정해 raganything가 deepseek-cuda-* 스택(멀티-GB)을 끌어오지 않게 한다
 # (이미지 ~6-10GB → ~2-3GB). device="cpu"·backend="pipeline"과 정합(PLAN_32 D7).
 FROM python:3.12-slim
 

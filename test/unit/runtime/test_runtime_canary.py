@@ -12,7 +12,7 @@ def _variant(ref: str) -> RuntimeVariant:
         "sha256:" + ("1" * 64),
         "p1",
         "a1",
-        "z-ai/glm-5.2",
+        "deepseek-chat",
         "tr1",
         "mp1",
         "pv1",
@@ -35,7 +35,7 @@ def test_runtime_canary_bucket_is_stable_and_freezes_complete_variant() -> None:
     assert first == choose_runtime_variant(**kwargs)
     assert 0 <= first.bucket <= 9999
     assert first.selected in (first.baseline, first.candidate)
-    assert first.selected.model_name == "z-ai/glm-5.2"
+    assert first.selected.model_name == "deepseek-chat"
     assert first.selected.digest == first.selected.digest
 
 

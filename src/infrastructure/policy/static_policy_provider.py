@@ -33,7 +33,7 @@ _DEFAULT_BUDGET_CAPS: Mapping[str, int] = {
     "max_no_progress_turns": 3,
     "max_repeated_tool_calls": 4,
 }
-_DEFAULT_MODEL = "z-ai/glm-5.2"
+_DEFAULT_MODEL = "deepseek-chat"
 
 
 class StaticPolicyProvider:
@@ -42,7 +42,7 @@ class StaticPolicyProvider:
     def __init__(
         self,
         *,
-        provider_allowlist: tuple[str, ...] = ("nvidia",),
+        provider_allowlist: tuple[str, ...] = ("deepseek",),
         budget_caps: Mapping[str, int] | None = None,
         embedding_provider: str | None = None,
         embedding_model: str | None = None,

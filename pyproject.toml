@@ -12,10 +12,10 @@ dependencies = [
     "uvicorn[standard]>=0.34",
     "psycopg[binary]>=3.2",   # State Plane(Postgres RLS) 어댑터·readiness probe
     "openai>=2,<3",           # OKF embedding + vision provider. lazy import, 시크릿 env 전용
-    "langchain-nvidia-ai-endpoints>=1.4.3,<2",  # ModelGateway text provider (ChatNVIDIA)
+    "langchain-deepseek>=1,<2",  # ModelGateway text provider (ChatDeepSeek) - PLAN_44 Phase 4
     "langchain>=1.3,<2",       # bounded create_agent inner loop + middleware (PLAN_39 M3)
     "langchain-core>=1.4,<2",  # direct messages/tools contracts used by inner-agent + MCP
-    "deepagents>=0.6.11,<0.7", # production MON-03 dossier subagent runtime (PLAN_39 M5)
+    "deepagents==0.7.5",      # donor agent engine pin (PLAN_44 Phase 4 / PLAN_45)
     "langchain-mcp-adapters>=0.3,<0.4",  # pinned MCP adapters (PLAN_39 M6)
     "jsonschema>=4.26,<5",      # MCP input/output schema validation (direct import)
     "langgraph>=1.2,<2",      # Agent Kernel 그래프 런타임(checkpointer·interrupt) — PLAN_27 T6

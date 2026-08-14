@@ -55,12 +55,12 @@ def automation_runtime(seed_tenants, pg_admin, app_conn_factory):
     pg_admin.execute(
         "INSERT INTO tenant_policies(tenant_id,monthly_model_budget_krw,max_runs_per_day,"
         "allowed_models,allowed_tools) VALUES (%s,100000,100,%s,%s)",
-        (tenant_id, '["z-ai/glm-5.2"]', '["draft_grant_match"]'),
+        (tenant_id, '["deepseek-chat"]', '["draft_grant_match"]'),
     )
     pg_admin.execute(
         "INSERT INTO model_versions(id,tenant_id,capability,version,status,traffic_percent,"
         "version_bundle,model_name) VALUES (gen_random_uuid(),%s,'mon03','known-v1',"
-        "'known_good',100,%s,'z-ai/glm-5.2')",
+        "'known_good',100,%s,'deepseek-chat')",
         (tenant_id, Jsonb(_bundle())),
     )
     service = PostgresAutomationService(app_conn_factory)

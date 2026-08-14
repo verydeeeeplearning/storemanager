@@ -16,8 +16,8 @@ def test_snapshot_for_carries_tenant_and_allowlist():
     tenant_id = "22222222-2222-2222-2222-222222222222"
     snap = StaticPolicyProvider().snapshot_for(make_identity(tenant_id=tenant_id, model_name=None))
     assert snap.tenant_id == tenant_id
-    assert snap.provider_allowlist == ("nvidia",)
-    assert snap.allowed_models == ("z-ai/glm-5.2",)
+    assert snap.provider_allowlist == ("deepseek",)
+    assert snap.allowed_models == ("deepseek-chat",)
 
 
 def test_budget_caps_have_token_and_turn_limits():
@@ -41,12 +41,12 @@ def test_hitl_timeout_override_is_frozen_in_snapshot_hash():
 
 def test_embedding_route_is_frozen_separately_from_text_model():
     snap = StaticPolicyProvider(
-        provider_allowlist=("nvidia", "openai"),
+        provider_allowlist=("deepseek", "openai"),
         embedding_provider="openai",
         embedding_model="text-embedding-3-small",
-    ).snapshot_for(make_identity(model_name="z-ai/glm-5.2"))
+    ).snapshot_for(make_identity(model_name="deepseek-chat"))
 
-    assert snap.allowed_models == ("z-ai/glm-5.2",)
+    assert snap.allowed_models == ("deepseek-chat",)
     assert snap.embedding_provider == "openai"
     assert snap.embedding_model == "text-embedding-3-small"
 

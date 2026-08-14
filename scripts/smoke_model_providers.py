@@ -4,23 +4,23 @@ from __future__ import annotations
 
 import os
 
-from src.infrastructure.model.nvidia_provider import make_nvidia_provider
+from src.infrastructure.model.deepseek_provider import make_deepseek_provider
 from src.infrastructure.okf.embedding import make_openai_embedder
 
 
 def smoke_model_providers() -> tuple[str, int, int]:
-    nvidia_key = os.environ.get("NVIDIA_API_KEY", "")
+    deepseek_key = os.environ.get("DEEPSEEK_API_KEY", "")
     openai_key = os.environ.get("OPENAI_API_KEY", "")
-    model = os.environ.get("NVIDIA_MODEL", "z-ai/glm-5.2").strip()
+    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat").strip()
     embedding_model = os.environ.get("KP_EMBEDDING_MODEL", "text-embedding-3-small").strip()
     expected_dimension = int(os.environ.get("KP_EMBEDDING_DIM", "1536"))
-    if not nvidia_key or not openai_key or not model or not embedding_model:
+    if not deepseek_key or not openai_key or not model or not embedding_model:
         raise RuntimeError("production model provider credentials and models are required")
 
-    text, text_usage = make_nvidia_provider(
-        api_key=nvidia_key,
+    text, text_usage = make_deepseek_provider(
+        api_key=deepseek_key,
         model=model,
-        timeout_s=float(os.environ.get("NVIDIA_TIMEOUT_S", "30")),
+        timeout_s=float(os.environ.get("DEEPSEEK_TIMEOUT_S", "30")),
     )(
         {
             "messages": [{"role": "user", "content": "Reply with OK only."}],
@@ -35,7 +35,7 @@ def smoke_model_providers() -> tuple[str, int, int]:
         model=embedding_model,
     )("store-os production provider readiness")
     if not text.strip() or text_usage["model_name"] != model:
-        raise RuntimeError("NVIDIA provider returned an invalid response")
+        raise RuntimeError("DeepSeek provider returned an invalid response")
     if len(vector) != expected_dimension or embedding_usage["model_name"] != embedding_model:
         raise RuntimeError("embedding provider returned an invalid response")
     return model, text_usage["input_tokens"] + text_usage["output_tokens"], len(vector)

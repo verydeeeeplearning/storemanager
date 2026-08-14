@@ -40,7 +40,7 @@ def _manifest(*, digest: str = _DIGEST) -> str:
                     "executable_digest": digest,
                     "prompt_version": "prompt-v1",
                     "agent_version": "agent-v1",
-                    "model_name": "z-ai/glm-5.2",
+                    "model_name": "deepseek-chat",
                     "tool_registry_version": "tools-v1",
                     "model_policy_version": "model-policy-v1",
                     "policy_version": "policy-v1",

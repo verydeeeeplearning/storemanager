@@ -31,7 +31,7 @@ def _resolver() -> RuntimeArtifactResolver:
                         "executable_digest": "sha256:" + ("1" * 64),
                         "prompt_version": "prompt-v1",
                         "agent_version": "agent-v1",
-                        "model_name": "z-ai/glm-5.2",
+                        "model_name": "deepseek-chat",
                         "tool_registry_version": "tools-v1",
                         "model_policy_version": "model-policy-v1",
                         "policy_version": "policy-v1",
@@ -62,13 +62,13 @@ def test_readiness_rejects_a_db_route_absent_from_the_deployment(
         pg_admin.execute(
             "INSERT INTO model_versions("
             "id,tenant_id,capability,version,model_name,status,traffic_percent,"
-            "version_bundle) VALUES (%s,%s,'mon03','mon03-v1','z-ai/glm-5.2',"
+            "version_bundle) VALUES (%s,%s,'mon03','mon03-v1','deepseek-chat',"
             "'known_good',100,%s)",
             (str(uuid4()), tenant_id, Jsonb(bundle)),
         )
     monkeypatch.setenv("STOREOS_APP_DSN", _APP_DSN)
     monkeypatch.setenv("RUNTIME_REQUIRED_CAPABILITIES", "mon03")
-    monkeypatch.setenv("NVIDIA_ALLOWED_MODELS", "z-ai/glm-5.2")
+    monkeypatch.setenv("DEEPSEEK_ALLOWED_MODELS", "deepseek-chat")
     resolver = _resolver()
 
     assert _runtime_registry_ready(resolver) is True

@@ -172,7 +172,7 @@ def test_to_messages_rejects_empty_payload():
 def test_build_model_gateway_degrades_chat_without_nvidia_key(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-embedding-test")
     gw = build_model_gateway()
     assert isinstance(gw, StaticModelGateway)
@@ -186,12 +186,12 @@ def test_build_model_gateway_degrades_chat_without_nvidia_key(
 def test_build_model_gateway_uses_nvidia_without_openai_embedding(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setenv("NVIDIA_API_KEY", "test-key")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     gw = build_model_gateway()
     assert isinstance(gw, StaticModelGateway)
-    assert gw.provider_name == "nvidia"
+    assert gw.provider_name == "deepseek"
     assert gw.embedding_provider is None
     assert gw.embedding_provider_name is None
-    # provider는 ChatNVIDIA 콜러블 — 네트워크는 실제 호출 시에만(여기선 미호출)
+    # provider는 ChatDeepSeek 콜러블 — 네트워크는 실제 호출 시에만(여기선 미호출)
     assert callable(gw.provider)
