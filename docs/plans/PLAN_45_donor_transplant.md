@@ -633,7 +633,31 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
     판정하므로, **이 세션 중 그 시각을 지나며**(Phase 3.1 게이트 통과 → 8분 뒤 3.2 게이트
     실패) 깨졌다. 내 변경과 무관한 시한폭탄이다. 형제 테스트들이 이미 쓰던 대로 now 기준
     상대값으로 고쳤다 — 게이트를 느슨하게 만들지 않았다.
-- [ ] 3.3: composition root 배선 (도너 진입점이 없으므로 **신규 작성** — 도너 P0 잔여)
+- [~] 3.3: composition root 배선 — **메커니즘 완료, 연결은 제품 결정 대기**
+
+  `build_agent_tick_driver`(composition root). driver는 `ClaimedRun`만 받으므로 나머지는
+  **저장소에서 읽는다** — 이 run의 identity·policy·control·capability. 모델이 주거나
+  프로세스 전역에서 오면 그것이 곧 권한 상승이다(F-D-2).
+
+  | 조각 | 출처 |
+  |---|---|
+  | identity·policy·control·capability | `RunStateStore.load(run_id, scope)` |
+  | 매장 스코프 | **저장된 identity**(도너 컨텍스트가 아니라) |
+  | 모델 | `GatewayBoundModelFactory(ctx, gateway)` — 예산 미바인딩이면 생성 실패 |
+  | resume | `ApprovalDecisionReader.decision_for_run` — INV-3 tri-state 그대로 |
+  | checkpointer | 테넌트 바인딩 주입 |
+
+  센서 6건 · 뮤테이션 3종(지시 가드·조립 가드·매장 스코프 고정) 전건 감지.
+
+  #### ⏸ 연결 대기 — capability가 **무엇을 하라고 지시받는가**
+
+  `instruction_for`에 **기본값을 두지 않았다.** 기본 프롬프트를 두면 "무엇을 하라고 했는지
+  아무도 모르는" 실행이 실제로 나간다. 매핑 없는 capability는 fail-closed 한다.
+
+  이건 코드가 정할 값이 아니다. 더 근본적으로, 삭제된 capability 그래프는 **센서가 준
+  구조화된 관측**으로 결정했고 도너는 **자유 텍스트 ReAct**다. capability별로 어느 쪽인지가
+  제품 결정이며, `PLAN_45 §7`·`HUMAN_ACTIONS.md`로 올린다. 결정 전까지 `build_tick_runtime`에
+  연결하지 않는다 — 연결하면 지어낸 프롬프트가 실 tenant run에 나간다.
 - [ ] 3.4: (c) 나머지 — C1 승인-outbox 7 · C3 fail-closed 잔여 · C4 subagent 4 · C6 살균 4 · C7 job 테넌시 2
 - [ ] 3.5: capability 단위 컷오버 (MON-03 → EXE-01 → …). 각 컷오버마다 게이트 전량
 - [ ] 3.6: C2 전체 루프 관측·증거 18 — **PLAN_45 최종 게이트**
@@ -769,6 +793,20 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 </details>
 
 ### ⏳ 미결
+
+- [ ] 🔴 **capability별 에이전트 지시 — Phase 3.3 연결 게이트 (2026-08-14 신규)**
+
+  삭제된 capability 그래프와 도너 엔진은 **결정 방식이 다르다**:
+
+  | | 결정 근거 | 성격 |
+  |---|---|---|
+  | 삭제된 capability 그래프 | 센서가 준 **구조화된 관측** | 결정론 룰엔진 |
+  | 도너 deep agent | **자유 텍스트 지시** + ReAct | 모델 주도 |
+
+  MON-03·EXE-01·PEO-01·PEO-02·MON-02 각각이 어느 쪽인지, 도너 쪽이면 무엇을 지시받는지가
+  필요하다. 코드는 `instruction_for`를 **주입 필수**로 두고 매핑 없는 capability를
+  fail-closed 한다 — 기본 프롬프트를 두면 "무엇을 하라고 했는지 아무도 모르는" 실행이
+  실 tenant run으로 나간다. 결정 전까지 `build_tick_runtime`에 연결하지 않는다.
 
 - [ ] **F06 처분** — 도너가 `deep_agent_jobs` 동형 행 생산 vs F06 스키마 개정 (§5 하드 FK)
 - [ ] 도너 라이선스·출처 확인

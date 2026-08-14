@@ -1770,6 +1770,92 @@ def build_aggregate_saga_worker(
     )
 
 
+def build_agent_tick_driver(
+    *,
+    run_store: Any,
+    approvals: Any,
+    gateway: Any,
+    instruction_for: Callable[[str], str | None],
+    checkpointer_for: Callable[[str], Any],
+    graph_factory: Callable[..., Any] | None = None,
+    container_factory: Callable[[], Any] | None = None,
+) -> Callable[[Any, Any], Any]:
+    """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
+
+    driver는 `ClaimedRun`(run_id·version·status)만 받는다. **이 run이 어느 매장·어느 정책·
+    어떤 예산으로 도는지는 저장소에서 읽는다** — 모델이 주거나 프로세스 전역에서 오면
+    그것이 곧 권한 상승이다(F-D-2).
+
+    🚨 **`instruction_for`에 기본값을 두지 않는다.** capability가 무엇을 하라고 지시받는지는
+    제품 결정이지 코드가 지어낼 값이 아니다. 기본 프롬프트를 두면 "무엇을 하라고 했는지
+    아무도 모르는" 실행이 실제로 나간다. 매핑이 없는 capability는 구동하지 않는다.
+    """
+    if not callable(instruction_for):
+        raise InvalidValue(
+            "agent tick driver requires an instruction source — "
+            "capability별 지시는 제품 결정이라 기본값을 두지 않는다(PLAN_45 Phase 3.3)"
+        )
+    build_graph = graph_factory or _default_agent_graph
+    build_deps = container_factory or _default_agent_container
+
+    def driver(claimed: Any, scope: Any) -> Any:
+        from src.domain.interfaces.ports import RunContext
+        from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
+        from src.infrastructure.agents.tick_driver import AgentGraphDriver
+
+        state = run_store.load(claimed.run_id, scope)
+        instruction = instruction_for(state.capability)
+        if not isinstance(instruction, str) or not instruction.strip():
+            raise InvalidValue(
+                f"no agent instruction mapped for capability {state.capability!r} — "
+                "빈 프롬프트로 구동하지 않는다"
+            )
+        ctx = RunContext(
+            identity=state.identity,
+            policy=state.policy,
+            control=state.control,
+            capability=state.capability,
+            lease_owner=claimed.lease_owner or None,
+            run_version=claimed.run_version,
+        )
+        model = GatewayBoundModelFactory(ctx=ctx, gateway=gateway)(
+            state.identity.model_name or "deepseek:deepseek-chat"
+        )
+        graph = build_graph(
+            container=build_deps(),
+            model=model,
+            checkpointer=checkpointer_for(scope.tenant_id),
+        )
+        return AgentGraphDriver(
+            graph=graph,
+            context_for=lambda _c, _s: _agent_context(state),
+            initial_input=lambda _c, _s: {"messages": [{"role": "user", "content": instruction}]},
+            resume_for=lambda c, s: approvals.decision_for_run(c.run_id, s),
+        )(claimed, scope)
+
+    return driver
+
+
+def _agent_context(state: Any) -> Any:
+    """도너 `StoreOsContext` — 매장 스코프는 **저장된 identity**에서만 온다."""
+    from src.domain.agents.value_objects.ids import StoreId
+    from src.infrastructure.agents.context import StoreOsContext
+
+    return StoreOsContext(store_id=StoreId(str(state.identity.store_id)))
+
+
+def _default_agent_container() -> Any:
+    from src.infrastructure.agents.config.container import build_container
+
+    return build_container()
+
+
+def _default_agent_graph(*, container: Any, model: Any, checkpointer: Any) -> Any:
+    from src.infrastructure.agents.apps import build_patrol_agent
+
+    return build_patrol_agent(container, model=model, checkpointer=checkpointer)
+
+
 def _unconfigured_agent_driver(claimed: Any, _scope: Any) -> Any:
     """driver 자리가 비었을 때 쓰는 fail-closed 스텁.
 
