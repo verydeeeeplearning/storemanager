@@ -386,7 +386,19 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
   > 도너 미들웨어가 빠져도 외부 질의로 새면 안 되므로 **골격 도메인에 패턴을 추가**했다.
   > 하이픈 없는 10자리는 주문번호·수량과 구분되지 않아 잡지 않는다(오탐이 더 비싸다).
   > 갭과 오탐 경계를 [`test_safe_model_data.py`](../../test/security/test_safe_model_data.py)에 고정.
-- [ ] 2.5: 도너 `TenantScopeMiddleware`를 RLS **위에** 중첩 (대체 금지)
+- [x] **2.5: 도너 `TenantScopeMiddleware` 중첩 실증 완료** ✅ 2026-08-14
+  - Phase 1 판정("대체가 아니라 중첩")을 **실 PG로 검증**했다 —
+    도너 미들웨어가 **아예 없어도** 접합부가 테넌트를 넘지 못한다
+  - 센서 [3건](../../test/security/test_agent_seam_tenant_isolation_pg.py)
+
+  | 검증 | 결과 |
+  |---|---|
+  | A run을 B 스코프로 승인 stage | `ApprovalNotFound` — **RLS 때문에 run 자체가 안 보인다** |
+  | A에서 만든 승인이 B에 보이나 | 안 보인다(읽기 격리) |
+  | 도너가 **다른 테넌트 store_id**를 밀어넣으면 | 무시하고 자기 store에 결속 |
+
+  > 처음엔 `pytest.raises(Exception)`으로 넓게 잡았다. 실제로 무엇이 막는지 확인해
+  > `ApprovalNotFound`로 좁혔다 — **왜 막히는지 모르는 통과는 증거가 아니다**.
 - [ ] 2.6: 도너 코드 착지 위치 — **`src/infrastructure/` 아래**(AST 가드: LangChain import는 domain/application 금지)
 
 **게이트**: security 356 · readiness 37 유지 · AST 가드 통과 · `mypy src`
@@ -580,16 +592,15 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 
 - Phase 1 (접합 판정): **100%** ✅ 2026-08-14 — middleware 6종 실측(존치 3/제거 3),
   요구사항 **125건 전건 판정**(도너 11·골격 31·**신규 51**·소멸 32), 미판정 0
-- Phase 2 (골격 접합 — 권위 경계): **~85%** — 2.0 `thread_id` · 2.2 ModelGateway ·
-  2.3a Executor · 2.3b Notifier · **2.4 Tavily 게이트** 완료(신설 센서 64건, 실 PG 3건,
-  뮤테이션 8종, 골격 탐지기 갭 1건 시정). 잔여 2.5·2.6
+- Phase 2 (골격 접합 — 권위 경계): **~90%** — 2.0·2.2·2.3a·2.3b·2.4·**2.5** 완료
+  (신설 센서 67건, 실 PG 6건, 뮤테이션 8종, 골격 탐지기 갭 1건 시정). 잔여 **2.6 도너 착지**
 - Phase 3 (에이전트 루프 이식): 0% — (c) 51건 = C1 approval-outbox 12 · C2 관측 18 ·
   C3 fail-closed 8 · C4 subagent 권위 4 · C5 Tavily 게이트 4 · C6 살균 4 · C7 job 테넌시 2
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 50%
+**전체**: 약 55%
 
 ## Notes & Learnings
 
