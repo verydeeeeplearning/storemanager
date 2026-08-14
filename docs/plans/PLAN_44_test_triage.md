@@ -654,7 +654,75 @@ A4와 달리 여기서는 **지금 옮기는 것이 옳다**. 규칙이 값에 �
 
 ---
 
-## 군별 누적 (A1~A6)
+## ✅ A7 메모리 propose-only 판정 (2026-08-14) — **유일하게 골격 잔여가 0인 군**
+
+A5·A6는 "규칙은 도메인에 살아남고 호출 전제만 죽는" 모양이었다. A7은 다르다 —
+**`domain/services/soft_memory.py`(269 LOC)까지 삭제 대상**이라 남는 강제 지점이 없다.
+따라서 A7은 분류가 아니라 **제품 결정에 종속**된다.
+
+### 소프트 메모리 전체 인수 부담 — 실측 29건
+
+| 파일 | 건수 | 지키는 것 |
+|---|---|---|
+| `unit/memory/test_soft_memory.py` | 6 | allowlist 3종·PII 격리·원문 미보관·바운드 형태 |
+| `unit/memory/test_soft_memory_proposal_hook.py` | 5 | **fail-safe 미승격** · allowlist/quota/audit 실패 시 0건 영속 |
+| `unit/application/test_capability_tick.py` | 5 | tick 경로에서 동일 3종 + 도구권한 차단 + 비권위 분리 |
+| `integration/test_soft_memory_api_pg.py` | 6 | 동의 최신상태·승인·활성화·export·삭제·tombstone·**crash window 재생** |
+| `security/test_soft_memory_api_security.py` | 2 | namespace 서버소유 · 정본 필드 위조 차단 |
+| `security/test_soft_memory_rls.py` | 1 | **tenant + user** 이중 스코프 RLS |
+| `security/test_delegation_policy_soft_memory_boundary.py` | 1 | 메모리가 위임정책을 못 씀 (소스텍스트 센서) |
+| `unit/memory/test_soft_memory_hook.py` | 1 | 비권위 주입 |
+| `integration/test_soft_memory_runtime_proposal.py` | 1 | 그래프 terminal이 **opaque ref만** 저장 |
+| `unit/agents/test_inner_agent.py` | 1 | write 도구 실행 없이 후보만 포착 |
+| **합계** | **29** | |
+
+프로덕션 LOC: `memory/` 819 + `api/soft_memory.py` 721 + `domain/services/soft_memory.py` 269 = **1,809**
+(+ `capability_tick`·`agent_context`·`inner_agent`의 메모리 분기).
+
+### 🔍 비권위 분리의 실제 메커니즘 — 가장 예리한 계약이 삭제분에 있다
+
+`inner_agent.py:159-165`가 4중으로 강제한다:
+
+```
+sanitize_model_text(soft_memory_context, max_bytes=4_000)   # 4KB 상한 + 살균
+len(soft_memory_refs) > 20                                   # ref 개수 상한
+not ref.startswith("memory:")                                # 네임스페이스 prefix 강제
+set(soft_memory_refs) & set(selected_refs)                   # ★ 권위 fact ref와 교집합 금지
+```
+
+> ★ 마지막 줄이 핵심이다 — **메모리 ref가 인용된 권위 있는 fact로 위장할 수 없다.**
+> 사용자가 쓴 값이 근거 있는 사실처럼 보이는 순간 인젝션 통로가 된다.
+> LangGraph middleware로 옮길 때 이 네 줄을 빠뜨리면 계약이 조용히 깨진다.
+
+### ⚠️ 존치 포트에 고아 필드가 남는다
+
+`soft_memory_refs`·`soft_memory_context`는 **존치** `ports/model_gateway.py:60-61`에 선언돼 있으나
+소비자가 전부 삭제 대상(`agent_context`·`inner_agent`·`mon03_deep_agent`)이다.
+존치 `infrastructure/model/gateway.py`는 이 필드를 **읽지 않는다**(grep 0).
+→ Phase 3 후 **선언만 남고 채우는 곳도 읽는 곳도 없는 필드**가 된다(A5 `evaluate_budget`과 동형).
+기능을 접으면 Phase 4에서 이 두 필드도 함께 제거해야 한다.
+
+### 🔧 소스텍스트 센서 주의
+
+`test_delegation_policy_soft_memory_boundary.py`는 결합 grep **0**이지만
+`src/domain/services/soft_memory.py`와 `src/infrastructure/memory/*.py`를 **파일로 읽는다**.
+삭제하면 `FileNotFoundError`로 깨진다. grep 기반 결합 판정의 마지막 사각지대다.
+
+### 판정 — 3갈래 모두 A7 전량에 걸린다
+
+| 갈래 | A7 처분 | 부담 |
+|---|---|---|
+| **전량 이식** | 29건 전부 (iii) 도너 요구 | 도너가 propose-only·동의·RLS·tombstone·crash window까지 재구현 |
+| **기능 폐기** | 29건 전부 삭제 | 엔드포인트 5 + 1,809 LOC + 존치 포트 고아 필드 2 정리 |
+| **생성경로 단순화**(사용자 직접설정) | ~11건 존치, ~18건 소멸 | 제안 훅·quota·allowlist 검증·승인 큐 불필요. 남는 건 설정 CRUD + RLS + 비권위 조립 4중 강제 |
+
+> **결정 전제**: 생성 경로가 `propose → approve` 하나뿐이라(`MemoryProposalBody`가
+> `provenance_ref`·`source_digest`·`confidence`를 요구) **쓰기를 빼면 읽을 데이터가 영원히 0건**이다.
+> "읽기만 이식"은 성립하지 않는다.
+
+---
+
+## 군별 누적 (A1~A7)
 
 | 군 | (i) 재작성 | (ii) 무작업 | (iii) 도너 요구 | 강제 위치 |
 |---|---|---|---|---|
@@ -664,7 +732,8 @@ A4와 달리 여기서는 **지금 옮기는 것이 옳다**. 규칙이 값에 �
 | A4 도구 정책 | 1 ⚠️ | 3 | 8 | 결정=**골격** / 실행=**삭제분** |
 | A5 예산 | 4 ✅ | 2 | 10 | 판정=**도메인** / 전제=**삭제분** |
 | A6 PII·살균 | 1 ✅ | **44** | 13 | 정규화=**도메인** / 체크포인트=**이전 완료** |
-| **누계** | **10** (7 ✅) | **65** | **60** | |
+| A7 메모리 propose-only | 0 | 0 | **13** (전량 29건) | **곰격 잔여 0** — 제품 결정 종속 |
+| **누계** | **10** (7 ✅) | **65** | **73** | |
 
 *(단위 주의: (ii)는 "에이전트 무결합으로 이미 경계에 있는 **센서 건수**", (i)·(iii)은 "불변식군 표의 **단언 항목 수**"다.)*
 
@@ -678,8 +747,8 @@ A4·A5가 공통으로 보여준 것: **한 군 안에서 "판정 규칙"과 "�
 
 ## 남은 단계
 
-1. **A7~A10** — 보정된 4중 기준(본문·import·헬퍼·**삭제 모듈 전량 유도 패턴**)으로 분류
+1. **A8~A10** — 보정된 4중 기준(본문·import·헬퍼·**삭제 모듈 전량 유도 패턴**)으로 분류
    → (i)만 재작성 → GREEN → 뮤테이션 실증
-2. **(iii) 도너 대조표** — 현재 **60건**. PLAN_45 §3으로 이관
+2. **(iii) 도너 대조표** — 현재 **73건**. PLAN_45 §3으로 이관
 3. **Phase 3 선결 조사** — `deep_agent_jobs`의 F06 dossier FK (하드 결합 확인됨)
 4. **Phase 3 골격 하드닝** — `ToolExecutionRegistry`가 `decision.kind`를 강제 (A4 ⭐, 폭발반경 20)
