@@ -8,12 +8,12 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from langgraph.checkpoint.base import empty_checkpoint
 from src.infrastructure.runtime.checkpointer import (
     build_graph_checkpointer,
     checkpoint_schema_ready,
     install_checkpoint_rls,
 )
-from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_ooda_graph
 
 pytestmark = [pytest.mark.security]
 
@@ -32,6 +32,22 @@ _TENANT_B = "22222222-2222-2222-2222-222222222222"
 def _setup_checkpoint_schema() -> None:
     saver = build_graph_checkpointer(_ADMIN_DSN, require_durable=True, run_setup=True)
     saver.conn.close()
+
+
+def _put_checkpoint(saver: object, thread_id: str) -> None:
+    """checkpointer 자체 API로 체크포인트 1건을 쓴다.
+
+    PLAN_44 Phase 1.2: 종전에는 `build_ooda_graph`+`GraphRunDriver`로 write를 만들었으나,
+    그래프는 **write를 유발하는 수단**일 뿐이고 여기서 지키는 불변식은 *tenant-bound 커넥션의
+    RLS 격리*다. 에이전트 층 교체와 무관하게 살아남도록 존치 컴포넌트(checkpointer)의
+    공개 API에만 의존한다.
+    """
+    saver.put(  # type: ignore[attr-defined]
+        {"configurable": {"thread_id": thread_id, "checkpoint_ns": ""}},
+        empty_checkpoint(),
+        {"source": "update", "step": 0, "parents": {}},
+        {},
+    )
 
 
 def test_checkpoint_rls_migration_is_post_setup_and_fail_closed() -> None:
@@ -167,18 +183,18 @@ def test_app_checkpoint_connection_is_tenant_bound(pg_admin) -> None:
         _APP_DSN, tenant_id=_TENANT_B, require_durable=True, run_setup=False
     )
     try:
-        graph_a = build_ooda_graph(checkpointer=saver_a)
-        graph_b = build_ooda_graph(checkpointer=saver_b)
-        assert GraphRunDriver(graph_a).drive(run_id, tenant_id=_TENANT_A).done is True
-        assert GraphRunDriver(graph_b).drive(run_id, tenant_id=_TENANT_B).done is True
+        _put_checkpoint(saver_a, thread_a)
+        _put_checkpoint(saver_b, thread_b)
 
-        assert graph_a.get_state({"configurable": {"thread_id": thread_a}}).created_at is not None
-        assert graph_b.get_state({"configurable": {"thread_id": thread_b}}).created_at is not None
-        assert graph_a.get_state({"configurable": {"thread_id": thread_b}}).created_at is None
-        assert graph_b.get_state({"configurable": {"thread_id": thread_a}}).created_at is None
+        # 읽기 격리 — 자기 테넌트 thread만 보인다.
+        assert saver_a.get_tuple({"configurable": {"thread_id": thread_a}}) is not None
+        assert saver_b.get_tuple({"configurable": {"thread_id": thread_b}}) is not None
+        assert saver_a.get_tuple({"configurable": {"thread_id": thread_b}}) is None
+        assert saver_b.get_tuple({"configurable": {"thread_id": thread_a}}) is None
 
+        # 쓰기 격리 — 상대 테넌트 thread로의 write는 WITH CHECK에 막힌다.
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            GraphRunDriver(graph_a).drive(str(uuid.uuid4()), tenant_id=_TENANT_B)
+            _put_checkpoint(saver_a, f"{_TENANT_B}:{uuid.uuid4()}")
     finally:
         saver_a.conn.close()
         saver_b.conn.close()
@@ -196,10 +212,11 @@ def test_missing_or_malformed_thread_fails_closed_for_app_role(pg_admin) -> None
         _APP_DSN, tenant_id=_TENANT_A, require_durable=True, run_setup=False
     )
     try:
-        graph = build_ooda_graph(checkpointer=saver)
+        # tenant prefix가 아예 없는 thread_id.
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            GraphRunDriver(graph).drive(str(uuid.uuid4()))
+            _put_checkpoint(saver, str(uuid.uuid4()))
+        # prefix가 canonical UUID가 아닌 thread_id.
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            GraphRunDriver(graph).drive(str(uuid.uuid4()), tenant_id="malformed")
+            _put_checkpoint(saver, f"malformed:{uuid.uuid4()}")
     finally:
         saver.conn.close()
