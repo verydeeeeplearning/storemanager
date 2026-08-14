@@ -141,7 +141,7 @@ CARDS = [
         "implementation_contract": "RunStateStore transitions must be CAS based. Checkpointer records model/tool/policy/interrupt/resume/outbox boundaries. Approval resume must not mutate terminal parent runs or create a second side effect.",
         "tests_to_add_or_run": [
             "pytest test/integration/test_runtime_state_machine.py",
-            "pytest test/integration/test_hitl_resume.py",
+            "pytest test/integration/test_resume_exactly_once.py",
             "pytest test/integration/test_approval_outbox_atomicity.py",
         ],
         "failure_modes": [
@@ -726,7 +726,7 @@ LOOKUP_ROUTES_BLOCK = """routes:
     tests: [pytest test/security/test_tool_gateway_policy.py, pytest test/integration/test_approval_outbox_atomicity.py]
   hitl_resume:
     read: [cards/LC-HITL-001.md, playbooks/03-hitl-interrupt-resume-and-time-travel.md, checklists/hitl-resume-gate.md]
-    tests: [pytest test/integration/test_runtime_state_machine.py, pytest test/integration/test_hitl_resume.py]
+    tests: [pytest test/integration/test_runtime_state_machine.py, pytest test/integration/test_resume_exactly_once.py]
   eval_promotion:
     read: [cards/LC-EVAL-001.md, playbooks/08-evals-rubrics-judges-backtests-promotion.md, checklists/eval-promotion-gate.md]
     tests: [pytest test/integration/test_promotion.py, pytest test/integration/test_quality_readiness.py]
@@ -901,7 +901,7 @@ def card_markdown(card: dict) -> str:
 def chapter_markdown(chapter_id: str, title: str, tags: list[str]) -> str:
     related_cards = [card["id"] for card in CARDS if any(tag in card["topic_tags"] for tag in tags)]
     test_map = {
-        "hitl_resume": ["pytest test/integration/test_runtime_state_machine.py", "pytest test/integration/test_hitl_resume.py"],
+        "hitl_resume": ["pytest test/integration/test_runtime_state_machine.py", "pytest test/integration/test_resume_exactly_once.py"],
         "approval_outbox": ["pytest test/security/test_tool_gateway_policy.py", "pytest test/integration/test_approval_outbox_atomicity.py"],
         "model_gateway": ["pytest test/security/test_model_gateway_privacy.py", "pytest test/security/test_trace_redaction.py"],
         "eval_promotion": ["pytest test/integration/test_promotion.py", "pytest test/integration/test_quality_readiness.py"],
@@ -1167,7 +1167,7 @@ def main() -> int:
     checklist_docs = {
         "kernel-readiness.md": ["pytest -m \"not awaiting_impl\"", "pytest test/unit/domain/test_runtime_contracts.py"],
         "approval-outbox-gate.md": ["pytest test/security/test_tool_gateway_policy.py", "pytest test/integration/test_approval_outbox_atomicity.py"],
-        "hitl-resume-gate.md": ["pytest test/integration/test_runtime_state_machine.py", "pytest test/integration/test_hitl_resume.py"],
+        "hitl-resume-gate.md": ["pytest test/integration/test_runtime_state_machine.py", "pytest test/integration/test_resume_exactly_once.py"],
         "trace-privacy-gate.md": ["pytest test/security/test_trace_redaction.py", "pytest test/security/test_model_gateway_privacy.py"],
         "eval-promotion-gate.md": ["pytest test/integration/test_promotion.py", "pytest test/integration/test_quality_readiness.py"],
         "capability-harness-template.md": ["pytest -m e2e_loop", "pytest test/unit/domain/test_runtime_contracts.py"],

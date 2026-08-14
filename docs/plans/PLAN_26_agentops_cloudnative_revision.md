@@ -94,7 +94,7 @@
 | `max_turns` | 무한 LLM loop 차단 | `test/unit/kernel/test_run_budgets.py` |
 | `step_budget` | fan-out 폭주 차단 | 동일 |
 | `token_budget` | 비용 폭주 차단 | `test/unit/observability/test_cost_budget.py` |
-| `wall_clock_timeout` | 장기 점유 차단 | `test/integration/test_hitl_resume.py` 확장 |
+| `wall_clock_timeout` | 장기 점유 차단 | `test/integration/test_resume_exactly_once.py` 확장 |
 | `per_tool_timeout` | 외부 API hang 차단 | `test/unit/drivers/test_base_resilience.py` 확장 |
 | `retry_policy` | 일시 장애 복구 | `test/integration/test_outbox_retry.py` |
 | `hitl_checkpoint` | 위험 action 승인 | `test/unit/application/test_approval_model.py` |

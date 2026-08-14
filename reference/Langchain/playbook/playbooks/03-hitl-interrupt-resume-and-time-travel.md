@@ -48,7 +48,7 @@ A harness is not just a graph. A harness is the contract around the graph: what 
 - LC-HITL-001
 
 ## Tests
-- `pytest test/integration/test_hitl_resume.py`
+- `pytest test/integration/test_resume_exactly_once.py`
 - `pytest test/integration/test_runtime_state_machine.py`
 
 ## Failure Modes

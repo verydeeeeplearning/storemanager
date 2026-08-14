@@ -11,7 +11,7 @@ This checklist turns the Playbook pattern into a concrete Store OS verification 
 
 ## Commands
 - [ ] `pytest test/integration/test_runtime_state_machine.py`
-- [ ] `pytest test/integration/test_hitl_resume.py`
+- [ ] `pytest test/integration/test_resume_exactly_once.py`
 
 ## Pass Criteria
 Every relevant command is green or explicitly marked as a current RED/awaiting_impl stub with a linked implementation task. No agent may hide an app bug by weakening a test.

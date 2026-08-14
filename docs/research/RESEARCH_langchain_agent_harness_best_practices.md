@@ -296,7 +296,7 @@ MCP는 신뢰 경계를 없애지 않는다. 외부 MCP tool을 다음과 같이
 | 변경 | 필수 센서 |
 |---|---|
 | graph/state/context | `pytest test/unit/domain/test_runtime_contracts.py test/integration/test_checkpoint_state_json_safe.py` |
-| HITL/resume | `pytest test/integration/test_runtime_state_machine.py test/integration/test_hitl_resume.py test/integration/test_approval_outbox_atomicity.py` |
+| HITL/resume | `pytest test/integration/test_runtime_state_machine.py test/integration/test_resume_exactly_once.py test/integration/test_approval_outbox_atomicity.py` |
 | tool/guardrail | `pytest test/security/test_tool_gateway_policy.py test/security/test_trust_boundary.py test/security/test_gate_placement_runtime.py` |
 | model/privacy | `pytest test/security/test_model_gateway_privacy.py test/security/test_trace_redaction.py` |
 | subagent/memory | `pytest test/unit/kernel/test_subagent_runtime_manifest.py test/unit/domain/test_budget_ledger_atomic.py` |

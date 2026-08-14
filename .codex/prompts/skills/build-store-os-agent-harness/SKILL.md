@@ -91,7 +91,7 @@ Run the smallest relevant set, then broaden:
 pytest test/unit/domain/test_runtime_contracts.py
 pytest test/security/test_tool_gateway_policy.py
 pytest test/security/test_model_gateway_privacy.py
-pytest test/integration/test_runtime_state_machine.py test/integration/test_hitl_resume.py
+pytest test/integration/test_runtime_state_machine.py test/integration/test_resume_exactly_once.py
 pytest test/integration/test_approval_outbox_atomicity.py
 pytest test/unit/kernel/test_subagent_runtime_manifest.py
 pytest test/harness/test_harness_selfcheck.py

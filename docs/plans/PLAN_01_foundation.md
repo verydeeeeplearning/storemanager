@@ -96,7 +96,7 @@
 | Integration (infra) | 핵심 경로 | RLS 격리, checkpointer resume, outbox, OKF adapter |
 | Security/침투 | 필수 | cross-tenant, 권한상승, RBAC 매트릭스, idempotency |
 
-핵심 테스트 자산: `test/security/test_cross_tenant.py`, `test/security/test_privilege_escalation.py`, `test/integration/test_rls_isolation.py`, `test/integration/test_hitl_resume.py`, `test/integration/test_outbox_idempotency.py`.
+핵심 테스트 자산: `test/security/test_cross_tenant.py`, `test/security/test_privilege_escalation.py`, `test/integration/test_rls_isolation.py`, `test/integration/test_resume_exactly_once.py`, `test/integration/test_outbox_idempotency.py`.
 
 ---
 
@@ -418,14 +418,16 @@ Canonical contract fields는 SPEC §3/§4와 PLAN_27 Task 0을 따른다. `Runti
 
 - **L0 순수성(plan/verify 노드)**: `ingress→context_load→plan→agent_loop→gate` 경로의 plan·verify 단계는 외부 side-effect 0이며, 동일 입력·동일 pinned `PolicySnapshot.snapshot_hash`에서 결정론적 gate decision(`ToolDecision`)을 산출한다. side-effect는 `act` 노드(승인 후)에서만 발생한다. 이미 `KernelOrchestrator`가 `_INTERRUPT_KINDS={STAGE_AND_INTERRUPT, ENQUEUE_OUTBOX_AFTER_APPROVAL}` 판정 시 side-effect **전에** `WAITING_APPROVAL`로 중단(`side_effects=()`)하므로, 이 동작이 곧 **L0 순수성 계약**이다.
 - **interrupt-after-side-effect 규칙**: LangGraph `interrupt()` 노드는 `Command(resume=...)`로 재개될 때 interrupt 지점부터 노드를 **재실행**한다. 따라서 외부 side-effect는 반드시 (a) interrupt **뒤** + (b) outbox idempotency-guard로 보호되어야 한다. 현 `KernelOrchestrator.resume()`이 `consume_resume_nonce()`로 nonce를 정확히 1회만 소비한 뒤 `executor()`를 호출하는 동작이 이 규칙의 application 레이어 구현이다. infra 바인딩(`hitl.py`) 시 `interrupt()`/`Command(resume=)` 매핑은 이 계약을 wrap하며 재실행 안전성을 깨지 않는다.
-- **계약 sentinel(=L0 Code Gate)**: `test/integration/test_hitl_resume.py`(중단 시 side-effect 0 + resume nonce 1회 소비)·`test/integration/test_graph_nodes.py`(gate 분기 결정론)가 상시 강제한다. EDD 관점에서 이 두 테스트가 곧 L0 Code Gate다.
+- **계약 sentinel(=L0 Code Gate)**: `test/security/test_capability_graph_no_auto_submit.py`(중단 시 side-effect 0)·`test/integration/test_resume_exactly_once.py`(resume nonce 1회 소비)·`test/integration/test_capability_graph.py`(gate 분기 결정론)가 상시 강제한다. EDD 관점에서 이 테스트들이 곧 L0 Code Gate다. *(2026-08-14 PLAN_44 Phase 0: 종전 sentinel이던 `test_hitl_resume.py`·`test_graph_nodes.py`는 미배선 `KernelOrchestrator`를 대상으로 해 제거됐고, 동일 불변식은 위 살아있는 경로가 강제한다.)*
 
 #### Phase 4 추가 RED 센서 (PLAN_01 소유 — PLAN_33이 위임한 RED 스텁)
 
 PLAN_33 §4.7 P01-EDD-2가 PLAN_01 Phase 4 Quality Gate로 위임한 RED 센서. 테스트 경로·마커 정본은 TESTING.md지만, Phase별 Quality Gate 체크리스트는 PLAN_01이 소유하므로 본 문서의 의무로 기록한다(GREEN 전환은 PLAN_01의 책임).
 
-- [ ] **[PLAN_33 EDD L0] L0 순수성 회귀 센서** — `test/integration/test_graph_nodes.py`에 결정론 케이스: 동일 입력+동일 `snapshot_hash`로 2회 실행 시 gate decision(`ToolDecision.kind`) 동일 + plan/verify 노드 side-effect 0. 마커 `@pytest.mark.awaiting_impl("PLAN_33 EDD L0 결정론 게이트")`.
-- [ ] **[PLAN_33 EDD L0] interrupt-after-side-effect 재실행 안전성 센서** — `test/integration/test_hitl_resume.py`에 케이스: `resume()`를 동일 `resume_nonce`로 2회 호출 시 두 번째는 거부(`ResumeAlreadyConsumed`)되고 `executor()`는 정확히 1회만 호출(외부 side-effect 중복 0). 마커 `@pytest.mark.awaiting_impl("PLAN_33 EDD L0 재실행 안전성")`.
+- [ ] **[PLAN_33 EDD L0] L0 순수성 회귀 센서** — `test/integration/test_capability_graph.py`에 결정론 케이스: 동일 입력+동일 `snapshot_hash`로 2회 실행 시 gate decision(`ToolDecision.kind`) 동일 + plan/verify 노드 side-effect 0. 마커 `@pytest.mark.awaiting_impl("PLAN_33 EDD L0 결정론 게이트")`.
+- [ ] **[PLAN_33 EDD L0] interrupt-after-side-effect 재실행 안전성 센서** — `test/integration/test_resume_exactly_once.py`에 케이스: 동일 `resume_nonce`로 2회 재개 시 두 번째는 거부(`ResumeAlreadyConsumed`)되고 executor는 정확히 1회만 호출(외부 side-effect 중복 0). 마커 `@pytest.mark.awaiting_impl("PLAN_33 EDD L0 재실행 안전성")`.
+
+> *(2026-08-14 PLAN_44 Phase 0: 위 두 센서의 종전 대상 파일 `test_graph_nodes.py`·`test_hitl_resume.py`는 미배선 `KernelOrchestrator` 전용이라 제거됐다. 살아있는 경로의 동등 파일로 재지정했다.)*
 
 ### 33.3 Phase 3(Runtime Identity) — Automation 트리거 진입 seam
 

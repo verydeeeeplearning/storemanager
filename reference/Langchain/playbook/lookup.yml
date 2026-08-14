@@ -6,7 +6,7 @@ routes:
     tests: [pytest test/security/test_tool_gateway_policy.py, pytest test/integration/test_approval_outbox_atomicity.py]
   hitl_resume:
     read: [cards/LC-HITL-001.md, playbooks/03-hitl-interrupt-resume-and-time-travel.md, checklists/hitl-resume-gate.md]
-    tests: [pytest test/integration/test_runtime_state_machine.py, pytest test/integration/test_hitl_resume.py]
+    tests: [pytest test/integration/test_runtime_state_machine.py, pytest test/integration/test_resume_exactly_once.py]
   eval_promotion:
     read: [cards/LC-EVAL-001.md, playbooks/08-evals-rubrics-judges-backtests-promotion.md, checklists/eval-promotion-gate.md]
     tests: [pytest test/integration/test_promotion.py, pytest test/integration/test_quality_readiness.py]

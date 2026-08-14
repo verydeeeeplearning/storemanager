@@ -19,8 +19,6 @@ from src.domain.errors import (  # 페이크도 canonical 도메인 예외를 ra
     IllegalTransition,
     PermissionDenied,
 )
-from src.domain.interfaces.ports import PolicySnapshot, RuntimeIdentity
-from src.domain.value_objects.run_state import RunStatus, run_transition
 
 _AUTO_STRUCTURED_OUTPUT = object()
 
@@ -122,119 +120,6 @@ class InMemoryApprovalGate:
         if to not in WRITE_PATH_TRANSITIONS[req.state]:
             raise IllegalTransition(f"{req.state} -> {to}")
         req.state = to
-
-
-class RunCASConflict(Exception):
-    """compare-and-set 실패(동시성) — 페이크."""
-
-
-class ResumeAlreadyConsumed(Exception):
-    """동일 resume nonce 재소비(멱등 위반) — 페이크."""
-
-
-@dataclass
-class _RunRow:
-    version: int
-    status: str
-    tenant_id: str
-    identity: RuntimeIdentity
-    policy: PolicySnapshot
-    capability: str | None
-
-
-@dataclass
-class InMemoryRunStore:
-    """durable run-state의 메모리 페이크 — KernelOrchestrator 노드 경로 검증용.
-
-    전이 규칙·terminal immutability는 실제 도메인 `run_transition`을 재사용(parity 보장).
-    Postgres 어댑터(PostgresRunStateStore)와 동일한 표면을 구현한다(checkpoint/nonce 포함).
-    """
-
-    _runs: dict[str, _RunRow] = field(default_factory=dict)
-    _checkpoints: dict[str, list[str]] = field(default_factory=dict)
-    _nonces: set[tuple[str, str]] = field(default_factory=set)
-
-    def create(
-        self,
-        identity: RuntimeIdentity,
-        policy: PolicySnapshot,
-        scope: object,
-        status: RunStatus = RunStatus.CREATED,
-        *,
-        capability: str | None = None,
-    ) -> object:
-        tenant = getattr(scope, "tenant_id", "")
-        if (
-            getattr(identity, "tenant_id", None) != tenant
-            or getattr(policy, "tenant_id", None) != tenant
-        ):
-            raise ValueError("identity/policy tenant must match scope")
-        run_id = identity.run_id
-        existing = self._runs.get(run_id)
-        if existing is not None:
-            if (
-                existing.identity == identity
-                and existing.policy == policy
-                and existing.capability == capability
-            ):
-                return self._state(run_id)
-            raise ValueError(f"run {run_id} already exists with a different snapshot")
-        self._runs[run_id] = _RunRow(
-            version=0,
-            status=status.value,
-            tenant_id=tenant,
-            identity=identity,
-            policy=policy,
-            capability=capability,
-        )
-        self._checkpoints[run_id] = []
-        return self._state(run_id)
-
-    def load(self, run_id: str, scope: object) -> object:
-        if run_id not in self._runs:
-            raise KeyError(run_id)
-        return self._state(run_id)
-
-    def compare_and_set(self, current: object, next_status: str, scope: object) -> object:
-        run_id = current.run_id  # type: ignore[attr-defined]
-        row = self._runs[run_id]
-        if row.version != current.run_version or row.status != current.status:  # type: ignore[attr-defined]
-            raise RunCASConflict(f"CAS 실패: run={run_id}")
-        target = run_transition(RunStatus(current.status), RunStatus(next_status))  # type: ignore[attr-defined]
-        row.version += 1
-        row.status = target.value
-        return self._state(run_id)
-
-    def checkpoint(
-        self, run_id: str, event_name: str, payload_ref: str | None, scope: object
-    ) -> None:
-        self._checkpoints[run_id].append(event_name)
-
-    def checkpoints(self, run_id: str, scope: object) -> list[str]:
-        return list(self._checkpoints[run_id])
-
-    def consume_resume_nonce(
-        self, run_id: str, approval_request_id: str, resume_nonce: str, scope: object
-    ) -> None:
-        key = (getattr(scope, "tenant_id", ""), resume_nonce)
-        if key in self._nonces:
-            raise ResumeAlreadyConsumed(f"resume 재소비 거부: {resume_nonce}")
-        self._nonces.add(key)
-
-    def _state(self, run_id: str) -> object:
-        from src.domain.interfaces.ports import RuntimeControlKnobs, RuntimeState
-
-        row = self._runs[run_id]
-        return RuntimeState(
-            run_id=run_id,
-            run_version=row.version,
-            status=row.status,
-            identity=row.identity,
-            control=RuntimeControlKnobs(),
-            policy=row.policy,
-            termination_reason=None,
-            capability=row.capability or "",
-        )
 
 
 # ── F-D-1 CapabilityTickService 페이크 (PLAN_38 Phase 5) ──

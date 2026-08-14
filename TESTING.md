@@ -285,7 +285,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | P1 도메인·포트 | `test/unit/domain/test_entities.py`·`test_value_objects.py`·`test_write_path.py`·`test_runtime_contracts.py` | — |
 | P2 State/RLS | `test/integration/test_rls_isolation.py`·`test_composite_fk.py` · `test/security/test_cross_tenant.py`·`test_jwt_rls.py` | integration/security |
 | P3 Identity | `test/unit/application/test_identity.py` · `test/security/test_privilege_escalation.py` · `test/unit/kernel/test_run_budgets.py` | security |
-| P4 Kernel/HITL | `test/integration/test_graph_nodes.py`·`test_hitl_resume.py`·`test_runtime_state_machine.py`·`test/unit/kernel/test_run_budgets.py`·`test/unit/kernel/test_subagent_runtime_manifest.py` | integration |
+| P4 Kernel/HITL | `test/integration/test_capability_graph.py`·`test_resume_exactly_once.py`·`test_runtime_state_machine.py`·`test/unit/kernel/test_run_budgets.py`·`test/unit/kernel/test_subagent_runtime_manifest.py` | integration |
 | P5 Write-path/RBAC | `test/security/test_rbac_matrix.py`·`test_tool_gateway_policy.py`·`test_model_gateway_privacy.py`·`test_privileged_actions.py` · `test/unit/application/test_approval_model.py` | security |
 | P6 Outbox | `test/integration/test_outbox_idempotency.py`·`test_outbox_retry.py`·`test_approval_outbox_atomicity.py`·`test_async_identity_handoff.py` | integration |
 | P7 OKF | `test/integration/test_okf_adapter.py` · `test/unit/test_okf_validate.py`·`test_okf_backlinks.py` | integration |

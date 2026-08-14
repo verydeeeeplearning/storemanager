@@ -161,6 +161,8 @@
 
 **Quality Gate**: 기존 `test_graph_nodes.py`/`test_hitl_resume.py`(executor 전달) GREEN 유지.
 
+> *(2026-08-14 PLAN_44 Phase 0)* 위 세 테스트 자산(`test_kernel_fail_closed_executor.py`·`test_graph_nodes.py`·`test_hitl_resume.py`)은 미배선 `KernelOrchestrator` 전용이라 제거됐다. **app-3 fail-closed 불변식 자체는 존치** — `src/`의 7개 지점이 `ExecutorRequired`를 raise하고(`capability_tick.py:338` 외 phase2 use case 6곳), `test/unit/application/test_capability_tick.py:407`이 검증한다. 본 절은 당시 이행 기록으로 남긴다.
+
 ---
 
 ### Phase 4 — /tick 실배선 ① 컨텍스트 기질 (F-D-2)

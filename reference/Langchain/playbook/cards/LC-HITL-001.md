@@ -95,7 +95,7 @@ RunStateStore transitions must be CAS based. Checkpointer records model/tool/pol
 
 ## Tests To Add Or Run
 - pytest test/integration/test_runtime_state_machine.py
-- pytest test/integration/test_hitl_resume.py
+- pytest test/integration/test_resume_exactly_once.py
 - pytest test/integration/test_approval_outbox_atomicity.py
 
 ## Failure Modes
