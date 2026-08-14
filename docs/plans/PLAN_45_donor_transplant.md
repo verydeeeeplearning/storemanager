@@ -174,7 +174,7 @@ A7 전량 13 + soft memory 관련(A1 3·A6 3) + model replay 관련(A1 2·A5 2·
 
 ---
 
-## 3.1 🔴 C1 설계 분기 — **승인이 어디서 일어나는가** (2026-08-14 발견)
+## 3.1 C1 승인 경계 — **(B) 검토함 승인 확정** (2026-08-14)
 
 C1(approval-linked outbox 결속, 12건)을 착수하려다 **제품 표면을 바꾸는 분기**를 만났다.
 코드 문제가 아니라 "점주가 어디서 승인 버튼을 누르는가"의 문제다.
@@ -200,21 +200,45 @@ C1(approval-linked outbox 결속, 12건)을 착수하려다 **제품 표면을 �
 
 → **골격은 준비돼 있다.** 도너 `execute`에 run 컨텍스트(`RunContext`)를 붙이면 배선된다.
 
-### 분기 — 둘 중 하나를 골라야 한다
+### ✅ 분기가 아니었다 — 코드가 이미 정한다 (2026-08-14 정정)
 
-| | **(A) 대화 내 승인** | **(B) 검토함 승인** |
-|---|---|---|
-| 점주 경험 | 에이전트 대화에서 바로 승인/편집/거부 | 알림 받고 **검토함**에서 승인 |
-| 도너 HITL | **그대로 활용** (`interrupt_on={execute}`) | 인터럽트를 park 신호로만 사용 |
-| 어댑터 동작 | 승인 기록 생성 + `approve_and_enqueue`를 **한 트랜잭션**으로. 영수증 = `outbox:{id}` | `stage`만 하고 **`ApprovalRequired` raise** — 실행은 다음 tick |
-| 구현량 | 작다 — 도너 흐름 유지 | 크다 — 도너 tool 흐름 재작성 |
-| Store OS 계약 | ✅ 승인↔outbox 원자성·멱등 유지 | ✅ 동일 + **크로스 tick durable resume**까지 |
-| 위험 | 승인 UI가 **대화에만** 존재 → 기존 `/v1/approvals` 검토함과 **이원화** | 도너의 "승인하면 바로 실행" UX 상실 |
-| PLAN_23 대시보드 | 승인 목록에 안 뜰 수 있음 (기록은 남음) | 기존 표면 그대로 |
+분기로 올렸다가 **골격을 다시 읽고 철회한다.** `approval_reader.py:1-4`가 이미 답을 갖고 있다:
 
-> **제가 임의로 고르지 않겠습니다.** (A)는 도너 UX를 살리지만 승인 표면이 둘로 갈리고,
-> (B)는 기존 제품 표면을 지키지만 도너 대화 흐름을 다시 씁니다.
-> **이미 만든 `/v1/approvals` 검토함과 PLAN_23 대시보드가 어느 쪽을 전제하는지**가 판단 근거입니다.
+> `approval_requests` 최신행의 status를 `'yes'/'no'/None`으로 매핑해
+> **`resume_resolver`에 공급한다(INV-3)**
+
+```
+approved  -> "yes"   run 재개 후 act
+rejected  -> "no"    act 없이 terminal
+그 외      -> None    interrupt 보존 (parked 유지)
+```
+
+즉 **승인 결정 표면은 `/v1/approvals`이고, 런타임 재개는 그 결정을 읽어서** 일어난다.
+이건 선호가 아니라 **이미 구축·검증된 권위 모델**이다:
+
+| 이미 있는 것 | 근거 |
+|---|---|
+| tri-state resume 매핑 | `approval_reader.py:45` `_status_to_resume` · **INV-3** |
+| 승인↔outbox 원자성 | `test_approval_outbox_atomicity.py` **9/9** (에이전트 결합 0) |
+| RESUMING↔WAITING 바운스 차단 | `approval_reader.py:295` |
+| `graph_resumes` FK | `approval_reader.py:103` |
+
+"대화 내 승인"을 택하면 이것들을 **전부 버려야 한다.** 선택지가 아니라 **회귀**다.
+
+### 확정 — (B) 검토함 승인, 도너 인터럽트는 **park 신호**
+
+| 단계 | 담당 |
+|---|---|
+| 1. 도너 tool이 집행 의도 생성 | 도너 |
+| 2. LangGraph `HumanInTheLoopMiddleware` 인터럽트 → **park** | 도너 (그대로 활용) |
+| 3. `approval_requests` 행 생성 (frozen payload + 해시) | **어댑터** ← C1 |
+| 4. 점주가 `/v1/approvals`에서 결정 | 기존 표면 |
+| 5. `_status_to_resume` → run 재개 | 기존 골격 (INV-3) |
+| 6. `approve_and_enqueue` 단일 트랜잭션 → outbox | 기존 골격 |
+| 7. outbox 워커가 durable·멱등 dispatch | 기존 골격 |
+
+> 도너 인터럽트를 **버리지 않는다** — 3단계 이전에 멈추는 park 신호로 쓴다.
+> 도너의 "승인 없이는 execute 안 됨"과 골격의 "승인 기록 없이는 outbox 없음"이 **겹으로** 선다.
 
 **공통 불변식** (어느 쪽이든 지킨다):
 - 도너가 준 `store_id`는 **무시**하고 frozen `RunContext.identity`를 쓴다 (권위는 모델·툴 인자가 아니다)

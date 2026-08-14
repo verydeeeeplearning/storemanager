@@ -140,17 +140,16 @@ provider를 NVIDIA에서 DeepSeek로 전환했다(`deepseek-chat`). 코딩 에�
 - **F06 dossier(MON-03 케이스)** — `deep_agent_jobs` 행 생성 코드가 제거돼 PLAN_45 배선까지 멈춘다
 - **`/tick`** — 엔드포인트와 인증·drain 가드는 존치하나 `tick_runner` 미구성이라 **503 fail-close**
 
-### 11.6 🔴 C1 설계 분기 — 승인이 어디서 일어나는가 (PLAN_45 Phase 3 착수 조건)
+### 11.6 ~~C1 설계 분기~~ — ✅ **결정 불요** (2026-08-14 철회)
 
-도너의 집행 승인은 **에이전트 대화 안의 LangGraph 인터럽트**이고, Store OS의 승인은
-**`/v1/approvals` 검토함 + `approval_requests` 행**이다. 둘 다 유효하지만 **점주가 승인
-버튼을 누르는 위치가 다르다.** 코드가 아니라 제품 표면 결정이라 개발이 임의로 못 고른다.
+승인 위치를 사람 결정으로 올렸다가 **골격을 다시 읽고 철회한다.** 코드가 이미 정하고 있었다.
 
-- [ ] **(A) 대화 내 승인** — 도너 UX 유지. 구현량 작음. 단 승인 표면이 대화와 검토함으로 **이원화**
-- [ ] **(B) 검토함 승인** — 기존 제품 표면 유지. 크로스 tick durable resume까지 얻음. 도너 tool 흐름 재작성 필요
+`approval_reader.py`의 **INV-3**: `approval_requests.status`를 tri-state resume 신호로 매핑해
+런타임을 재개한다(approved→yes, rejected→no, 그 외→interrupt 보존). 즉 **승인 표면은
+`/v1/approvals`이고 재개는 그 결정을 읽는다** — 이미 구축·검증된 권위 모델이다.
 
-판단 근거: 이미 만든 `/v1/approvals` 검토함과 PLAN_23 대시보드 승인 목록이 어느 쪽을 전제하는가.
-상세 비교표는 `docs/plans/PLAN_45_donor_transplant.md` §3.1.
+"대화 내 승인"을 택하면 INV-3·`graph_resumes` FK·RESUMING↔WAITING 바운스 차단·
+승인↔outbox 원자성 9건을 전부 버려야 한다. 선택지가 아니라 회귀다.
 
-> 어느 쪽을 고르든 공통 불변식은 지킨다 — 도너가 준 `store_id` 무시(권위는 frozen identity),
-> action/detail을 frozen payload로 해시 고정, 단회 nonce, 직접 외부 발신 0.
+→ **사람 결정 불요.** 도너 LangGraph 인터럽트는 버리지 않고 **park 신호**로 쓴다.
+상세는 `PLAN_45 §3.1`.
