@@ -18,10 +18,10 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from psycopg.rows import dict_row
 
-from src.application.capability_tick import DecideResult
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
     ActionRiskTier,
+    DecideResult,
     TerminationReason,
     ToolCallEnvelope,
 )

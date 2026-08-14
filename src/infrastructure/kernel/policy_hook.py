@@ -26,7 +26,6 @@ from src.domain.interfaces.ports import (
     ToolSpec,
 )
 from src.domain.services.capability_catalog import require_capability, risk_tier_exceeds
-from src.domain.services.soft_memory import SOFT_MEMORY_PROPOSAL_TOOL
 
 DecisionKind = Literal[
     "DENY", "EXECUTE_SYNC", "STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL", "DEGRADE"
@@ -168,16 +167,6 @@ _MCP_NOTIFY_CATALOG_SCHEMA = _schema(
     {"recipient_ref": "string", "message_ref": "string"},
     required=("recipient_ref", "message_ref"),
 )
-_SOFT_MEMORY_PROPOSAL_SCHEMA = _schema(
-    {
-        "kind": "string",
-        "key": "string",
-        "value": "string",
-        "confidence": "number",
-        "ttl_days": "integer",
-    },
-    required=("kind", "key", "value", "confidence", "ttl_days"),
-)
 
 TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
     {
@@ -206,7 +195,6 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         # executable registry assembled by the composition root.
         "schema:mcp_search": _MCP_SEARCH_CATALOG_SCHEMA,
         "schema:mcp_notify": _MCP_NOTIFY_CATALOG_SCHEMA,
-        f"schema:{SOFT_MEMORY_PROPOSAL_TOOL}": _SOFT_MEMORY_PROPOSAL_SCHEMA,
     }
 )
 
@@ -288,10 +276,6 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
                 sanitizer="sanitize:notify",
                 capabilities=("mon03",),
             ),
-            # This command emits a typed candidate only.  The outer runtime owns
-            # consent validation and review-staged persistence, so the command
-            # itself remains a bounded context/R1 operation.
-            _tool_spec(SOFT_MEMORY_PROPOSAL_TOOL, "context", ActionRiskTier.R1),
         )
     }
 )

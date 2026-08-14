@@ -10,7 +10,6 @@ from typing import Any, Literal, Protocol, TypedDict, runtime_checkable
 
 from src.domain.interfaces.ports.policy import PolicySnapshot, PrivacyDecision
 from src.domain.interfaces.ports.runtime_control import RuntimeIdentity, TokenBudget
-from src.domain.services.soft_memory import MemoryProposalCandidate
 from src.domain.value_objects.model import ModelPurpose
 
 
@@ -57,8 +56,6 @@ class AgentContextProjection:
     blocked_count: int
     estimated_input_tokens: int
     estimator_version: str
-    soft_memory_refs: tuple[str, ...] = ()
-    soft_memory_context: str = ""
 
 
 @dataclass(frozen=True)
@@ -137,7 +134,6 @@ class ModelResult:
     decision: ModelDecision
     output_ref: str | None
     structured_output: AgentDecision | None = None
-    memory_candidates: tuple[MemoryProposalCandidate, ...] = ()
     model_request_ids: tuple[str, ...] = ()
     usage: ModelUsage = field(default_factory=_empty_model_usage)
     reason: str | None = None

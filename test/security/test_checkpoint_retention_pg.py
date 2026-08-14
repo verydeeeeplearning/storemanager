@@ -1,4 +1,10 @@
-"""Terminal-only LangGraph checkpoint retention under real PostgreSQL RLS."""
+"""Terminal-only LangGraph checkpoint retention under real PostgreSQL RLS.
+
+PLAN_44 Phase 3: 종전에는 `build_ooda_graph`+`GraphRunDriver`로 체크포인트를 만들었으나,
+그래프는 **write를 유발하는 수단**일 뿐이고 여기서 지키는 불변식은 *terminal run의 만료
+체크포인트만 삭제된다*는 것이다. 존치 컴포넌트(checkpointer·sweeper)의 공개 API에만 의존하도록
+재작성한다.
+"""
 
 from __future__ import annotations
 
@@ -7,10 +13,10 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
+from langgraph.checkpoint.base import empty_checkpoint
 from src.domain.value_objects.run_state import RunStatus
 from src.infrastructure.runtime.checkpoint_retention import PostgresCheckpointSweeper
 from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
-from src.infrastructure.runtime.graph_driver import GraphRunDriver, build_ooda_graph
 
 from test.builders import make_identity, make_policy
 
@@ -69,9 +75,18 @@ def test_sweeper_deletes_only_expired_terminal_thread(
         require_durable=True,
     )
     try:
-        driver = GraphRunDriver(build_ooda_graph(checkpointer=saver))
         for run_id in run_ids.values():
-            assert driver.drive(run_id, tenant_id=scope_a.tenant_id).done is True
+            saver.put(
+                {
+                    "configurable": {
+                        "thread_id": f"{scope_a.tenant_id}:{run_id}",
+                        "checkpoint_ns": "",
+                    }
+                },
+                empty_checkpoint(),
+                {"source": "update", "step": 0, "parents": {}},
+                {},
+            )
     finally:
         saver.conn.close()
 

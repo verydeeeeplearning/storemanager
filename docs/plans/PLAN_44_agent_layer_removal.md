@@ -453,50 +453,67 @@ Phase 2 완료 후 **삭제 모듈을 import 하는 존치 파일**을 기계적
 
 ### Phase 3: 에이전트 구현 삭제
 **Goal**: 8,555 LOC 중 구현부를 제거한다
-**Status**: Pending
+**Status**: ✅ Complete (2026-08-14) — 실측 **18,090줄** 제거
 
-#### RED
-- [ ] 3.1: Phase 1 (B) 분류 테스트 삭제 → 나머지 스위트가 여전히 GREEN인지 확인
+#### 실행 결과 — ✅ 2026-08-14 완료
+
+| 항목 | 실측 |
+|---|---|
+| **src 삭제** | **19파일 / 8,101 LOC** |
+| **test 삭제** | **39파일 / 9,407+ LOC** |
+| 전체 diff | 65+ files, **-18,090 lines** |
+| **존치 골격 수정** | **4파일 / 34줄 삭제뿐** (soft memory 참조 + `DecideResult` 재지정) |
+
+#### 선행 이동 (삭제 전 필수였다)
+- [x] `DecideResult` → **`ports/capability_runtime.py`** 신설 (존치 `schedule_approval.py`가 소비)
+- [x] `ports/inner_agent.py` **분할** → `ports/sense.py` 신설(`RunContext`·`Observation`·`SensorPort` 존치)
+      + 에이전트 전용 3종(`InnerAgentPort`·`SoftMemory*Port`) 삭제 — **Phase 4.2a를 여기서 처리**
 
 #### GREEN
-- [ ] 3.2: `src/infrastructure/agents/` 전체 삭제 (3,509)
-- [x] **3.2a: 골격 하드닝 완료** ✅ 2026-08-14 — `ToolExecutionRegistry`가 인가에 결속한다
-  - 신설 `_execution_authorized(call, decision)` — **범주가 아니라 게이트웨이 결정**으로 판정
-  - 통과 갈래 **2개뿐**: ① `EXECUTE_SYNC` ② `sandbox_execute` + `ENQUEUE_OUTBOX_AFTER_APPROVAL`
-    + **서명 receipt**(HMAC 검증 executor가 있는 유일한 도구라 여기로 한정)
-  - 차단: 결정 없음 · `DENY` · `STAGE_AND_INTERRUPT` · `DEGRADE` ·
-    **receipt 없는 `ENQUEUE_OUTBOX`** ← A9의 "enqueue를 실행 성공으로 기록" 구멍
-  - 신설 센서 [`test/unit/runtime/test_tool_execution_authorization.py`](../../test/unit/runtime/test_tool_execution_authorization.py) **11건**
-  - 호출처 갱신: `test_tool_execution.py` 10 · `test_tool_policy_audit_pg.py` 1 ·
-    `test_agent_tool_execution_pg.py` 2 · `test_tool_executor.py` 단언 정정
-  - 🔬 뮤테이션 2종 실증: 가드 무력화 → 1건 실패 · sandbox/receipt 조건 삭제 → 3건 실패
+- [x] 3.2: `src/infrastructure/agents/` 삭제 (5파일)
+- [x] 3.3: `runtime/graph_driver.py` 삭제 (1,222)
+- [x] 3.4: `application/{capability_tick,agent_context,kernel}.py` 삭제
+- [x] 3.5: `infrastructure/memory/` 삭제 (3파일)
+- [x] 3.6: `api/{soft_memory,agent_runs,deep_agent_jobs}.py` 삭제
+- [x] 3.7: `domain/services/soft_memory.py` 삭제 — **`agent_decision.py`·`subagent.py`는 존치**(선결 조사)
+- [x] 3.8: `model/replay_gateway.py` 삭제 (109)
+- [x] 3.9: composition root 배선 제거 — 함수 **8개 / 401줄**
+      (`_build_default_graph_runtime` 214 · `build_mon03_dossier_runtime` 83 · `_build_agent_run_components` 39 ·
+      `_default_graph_driver` 23 · 서비스 빌더 4종). `main.py` 서비스 배선·파라미터·readiness 항목 제거
 
-  > ⚠️ **초안 가드가 반증됐다.** 처음에는 `EXECUTE_SYNC`만 허용하려 했으나
-  > `test_registry_executes_sandbox_only_with_outer_approval_receipt`가 실패했다.
-  > 승인 후 sandbox 집행은 **설계상** receipt를 든 `ENQUEUE_OUTBOX` 결정으로 들어온다.
-  > 가드를 가정이 아니라 **증거에 맞춰 좁혔다** — receipt 검증자가 있는 도구로만 한정.
+#### REFACTOR — 2차 파급 9건 (전부 해소)
+- [x] `test_runtime_contracts.py` 계약 sentinel — `soft_memory_refs`·`soft_memory_context`·`memory_candidates` 제거
+- [x] `capability_catalog.py` — `propose_soft_memory` 5건 제거
+- [x] `readiness_manifest.json` — soft memory retention 엔트리 1건 제거 (33 → 32)
+- [x] `test_app.py` — agent run service 배선 단언 제거
+- [x] `test_automation_service_identity.py` — **소스텍스트 단언을 존치 계약 단언으로 축소**
+      (resolver 시그니처에 caller 권위 인자 불가 = 실제 불변식)
+- [x] `test_tick_runtime.py` — seam driver 주입 (테넌트 순회·스위퍼 오류 격리 불변식 보존)
+- [x] `test_schedule_api_pg.py` — 그래프 전체 루프 1건 제거 → A10 도너 요구
 
-- [ ] 3.3: `runtime/graph_driver.py` 삭제 (**1,230** — A6에서 살균 79 LOC 도메인 이전) — **3.2a 완료 후에만**
-- [ ] 3.4: `application/capability_tick.py` · `agent_context.py` 삭제 (791)
-- [ ] 3.5: `infrastructure/memory/` 삭제 (819)
-- [ ] 3.6: `api/soft_memory.py` · `agent_runs.py` · `deep_agent_jobs.py` 삭제 (1,134)
-- [ ] 3.7: `domain/services/{soft_memory,agent_decision,subagent}.py` 삭제 (441)
-- [ ] 3.8: `model/replay_gateway.py` 삭제 (109)
-- [ ] 3.9: **composition root 배선 제거** — `composition.py` 의 에이전트 블록
-  (L45, L264, L316-322, L1078-1106, L1588-1593, L1630, L1692-1694, L1715-1739, L1780-1786, L1799-1804)
+#### 경계 재작성 — 삭제분을 *통해* 검증하던 존치 불변식 3건 보존
+- [x] `test_safe_model_data.py` — 8건 중 **7건 존치**(순수 도메인), `agent_context` 경유 1건만 제거
+- [x] `test_checkpoint_retention_pg.py` — 그래프 대신 **checkpointer `put()` API**로 재작성
+- [x] `test_graph_checkpointer_durable.py` — **최소 로컬 게이트 그래프**로 재작성
+      (durable HITL resume은 checkpointer 속성이지 에이전트 속성이 아니다)
 
-#### REFACTOR
-- [ ] 3.10: `kernel/policy_hook.py`·`approval_expiry.py`·`runtime/tick_maintenance.py`의
-      soft_memory 참조 정리 (**파일은 존치**, 참조만 제거)
+#### 소스텍스트 센서 3종 — 예측대로 전부 깨짐 → 삭제·이관
+`test_delegation_policy_soft_memory_boundary.py` · `test_deepagents_runtime_claims.py` ·
+`test_interrupt_node_no_sideeffect.py`. **grep 결합 0이지만 삭제 대상을 경로로 읽는다**(Phase 1 교훈).
+그중 **"승인 게이트 노드는 부작용이 없다"**(2건)는 도너 인수 요구로 이관한다.
 
-#### 품질 게이트
-- [ ] `pytest -m "not awaiting_impl"` GREEN — **기준선 2,582 passed / 9 skipped / 0 failed**
-- [ ] `pytest -m security` — **356 passed 유지** (감소 시 실패로 간주)
-- [ ] `pytest -m readiness` — **37 passed 유지**
-- [ ] `pytest -m e2e_loop` — **23 passed 유지**
-- [ ] `ruff check src test` · `mypy src`
-- [ ] `pytest test/harness/test_clean_arch_boundaries.py`
-- [ ] **존치 대상 10,821 LOC 무손상** 확인 (`git diff --stat`으로 kernel/·model/·runtime/ 검증)
+#### 품질 게이트 — 전부 통과 ✅
+- [x] `pytest -m "not awaiting_impl"` — **exit 0 · 실패 0 · 수집 2,419건**
+- [x] `ruff check src test` · `ruff format --check` · `mypy src` (290 files)
+- [x] `pytest test/harness/test_clean_arch_boundaries.py` GREEN
+- [x] **존치 10,821 LOC 무손상** — `kernel/`·`model/`·`runtime/` 수정은 의도된 4파일 34줄뿐
+
+#### 마커 감소분 — 제거된 기능 소유분과 일치
+| 마커 | 전 | 후 | 차 | 귀속 |
+|---|---|---|---|---|
+| security | 356 | **347** | -9 | 그래프 자동제출 3 · soft memory API/RLS 3 · delegation 1 · safe_model_data 1 · automation 소스단언 1 (+ **신규 인가 센서 4** 상쇄 전 -13) |
+| readiness | 37 | **36** | -1 | soft memory retention health |
+| e2e_loop | 23 | **19** | -4 | `test_tick_capability_loop.py` 전량 |
 
 **롤백**: Phase 단위 단일 커밋 revert. Phase 2가 선행돼 있어 API 표면은 이미 정합.
 
@@ -657,7 +674,8 @@ Phase마다 **단일 커밋**으로 묶어 독립 revert가 가능하게 한다.
   - 상세: [`PLAN_44_test_triage.md`](PLAN_44_test_triage.md)
 - Phase 2 (계약 축소): **100%** ✅ 2026-08-14 — 9개 엔드포인트 해제(166→157 paths, 263→258 schemas),
   프론트 죽은 호출처 0, 마커 무손상(356/37/23). **절단선 정정**: 13개→9개(`/tick`·manager case 3종 존치)
-- Phase 3 (구현 삭제): 0%
+- Phase 3 (구현 삭제): **100%** ✅ 2026-08-14 — src 19파일 8,101 LOC · test 39파일 · 총 -18,090줄.
+  존치 골격 수정 4파일 34줄뿐. 전체 스위트 exit 0(2,419건 수집), 2차 파급 9건 전부 해소
 - Phase 4 (포트 + provider): 0%
 - Phase 5 (스키마 처분): 0%
 

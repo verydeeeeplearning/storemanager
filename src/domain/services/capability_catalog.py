@@ -160,7 +160,6 @@ _DEFINITIONS = (
             # Compatibility seam for the isolated graph harness. Production's
             # executable registry deliberately does not bind this generic tool.
             "propose_x",
-            "propose_soft_memory",
         ),
         max_risk_tier=ActionRiskTier.R3,
         async_job_kind="mon03_dossier",
@@ -188,7 +187,6 @@ _DEFINITIONS = (
             "check_manual_submission",
             "propose_manual",
             "notify_in_app",
-            "propose_soft_memory",
         ),
         max_risk_tier=ActionRiskTier.R2,
     ),
@@ -205,7 +203,6 @@ _DEFINITIONS = (
             "schedule_validate",
             "propose_schedule",
             "schedule_confirm",
-            "propose_soft_memory",
         ),
         max_risk_tier=ActionRiskTier.R3,
     ),
@@ -220,7 +217,6 @@ _DEFINITIONS = (
             "notify_attendance",
             "notify_in_app",
             "notify_send_staff",
-            "propose_soft_memory",
         ),
         max_risk_tier=ActionRiskTier.R3,
     ),
@@ -234,7 +230,6 @@ _DEFINITIONS = (
             "state_query",
             "review_labor_calculation",
             "notify_in_app",
-            "propose_soft_memory",
         ),
         max_risk_tier=ActionRiskTier.R2,
         readiness_requirements=(

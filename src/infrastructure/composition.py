@@ -37,12 +37,10 @@ from src.infrastructure.runtime.tick_policy import (
 if TYPE_CHECKING:
     from src.application.automations.create_automation_run import AutomationEventWorker
     from src.domain.interfaces.ports import RunContext, ToolRegistryPort
-    from src.infrastructure.api.agent_runs import PostgresAgentRunService
     from src.infrastructure.api.automation import PostgresAutomationService
     from src.infrastructure.api.control_plane import PostgresControlPlaneService
     from src.infrastructure.api.customer_cases import PostgresCustomerCaseService
     from src.infrastructure.api.dashboard import PostgresDashboardService
-    from src.infrastructure.api.deep_agent_jobs import PostgresDeepAgentJobService
     from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
     from src.infrastructure.api.finance import PostgresFinanceService
     from src.infrastructure.api.grants import PostgresGrantService
@@ -54,7 +52,6 @@ if TYPE_CHECKING:
     from src.infrastructure.api.operations import PostgresOperationsService
     from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
     from src.infrastructure.api.schedules import PostgresScheduleService
-    from src.infrastructure.api.soft_memory import PostgresSoftMemoryService
     from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger(__name__)
@@ -164,31 +161,9 @@ def build_product_approval_service() -> object | None:
     return PostgresProductApprovalService(lambda: psycopg.connect(dsn))
 
 
-def build_soft_memory_store() -> object | None:
-    """Governed soft-preference store; DB 미설정 시 API/runtime이 fail-closed한다."""
-    dsn = state_db_dsn()
-    if not dsn:
-        return None
-    from src.infrastructure.memory import PostgresSoftMemoryStore
-
-    return PostgresSoftMemoryStore(_conn_factory(dsn))
-
-
-def build_soft_memory_service() -> PostgresSoftMemoryService | None:
-    """Authenticated proposal/approval/export/delete surface for governed memory."""
-
-    dsn = state_db_dsn()
-    if not dsn:
-        return None
-    from src.infrastructure.api.soft_memory import PostgresSoftMemoryService
-
-    return PostgresSoftMemoryService(_conn_factory(dsn))
-
-
 def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryPort:
     """Build the canonical registry used by both run freeze and active execution."""
 
-    from src.domain.services.soft_memory import SOFT_MEMORY_PROPOSAL_TOOL
     from src.infrastructure.kernel.capability_sensors import CONTEXT_SENSOR_TOOL_NAMES
     from src.infrastructure.kernel.policy_hook import StaticToolRegistry
     from src.infrastructure.runtime.tool_execution import LOCAL_SYNC_TOOL_NAMES
@@ -197,7 +172,6 @@ def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryP
         *LOCAL_SYNC_TOOL_NAMES,
         *CONTEXT_SENSOR_TOOL_NAMES,
         "schedule_confirm",
-        SOFT_MEMORY_PROPOSAL_TOOL,
     ]
     if os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}:
         local_names.append("sandbox_execute")
@@ -220,65 +194,6 @@ def build_runtime_tool_registry(mcp_runtime: Any | None = None) -> ToolRegistryP
     return CompositeToolRegistry((local_registry, cast(Any, mcp_runtime.gateway.registry)))
 
 
-def _build_agent_run_components(
-    *,
-    mcp_runtime: Any | None = None,
-    artifact_resolver: RuntimeArtifactResolver | None = None,
-) -> tuple[Any, Any, str] | None:
-    dsn = state_db_dsn()
-    if not dsn:
-        return None
-    salt = os.environ.get("RUNTIME_CANARY_SALT_VERSION")
-    if not salt:
-        if _is_prod():
-            raise RuntimeError("APP_ENV=prod requires RUNTIME_CANARY_SALT_VERSION")
-        salt = "local-v1"
-    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
-    from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
-
-    factory = _conn_factory(dsn)
-    if (
-        _is_prod()
-        and os.environ.get("MCP_ENABLED", "").lower() in {"1", "true", "on"}
-        and mcp_runtime is None
-    ):
-        raise RuntimeError("production agent run service requires the composed MCP runtime")
-    registry = build_runtime_tool_registry(mcp_runtime)
-    embedding_route = _embedding_route(required=_is_prod())
-    providers = ("nvidia",) + ((embedding_route[0],) if embedding_route is not None else ())
-    policy_provider = PostgresPolicyProvider(
-        factory,
-        registry=registry,
-        provider_allowlist=providers,
-        embedding_provider=(embedding_route[0] if embedding_route else None),
-        embedding_model=(embedding_route[1] if embedding_route else None),
-    )
-    run_factory = PostgresAgentRunFactory(
-        factory,
-        policy_provider=policy_provider,
-        artifact_resolver=(artifact_resolver or build_runtime_artifact_resolver()),
-    )
-    return factory, run_factory, salt
-
-
-def build_agent_run_service(
-    *,
-    mcp_runtime: Any | None = None,
-    artifact_resolver: RuntimeArtifactResolver | None = None,
-) -> PostgresAgentRunService | None:
-    """Authenticated run creation with tenant policy + atomic runtime canary freeze."""
-
-    components = _build_agent_run_components(
-        mcp_runtime=mcp_runtime, artifact_resolver=artifact_resolver
-    )
-    if components is None:
-        return None
-    from src.infrastructure.api.agent_runs import PostgresAgentRunService
-
-    factory, run_factory, salt = components
-    return PostgresAgentRunService(factory, run_factory=run_factory, salt_version=salt)
-
-
 def build_automation_event_worker(
     *,
     mcp_runtime: Any | None = None,
@@ -286,42 +201,10 @@ def build_automation_event_worker(
 ) -> AutomationEventWorker | None:
     """Private trusted-event entrypoint; intentionally absent from FastAPI routers."""
 
-    components = _build_agent_run_components(
-        mcp_runtime=mcp_runtime, artifact_resolver=artifact_resolver
-    )
-    if components is None:
-        return None
-    from datetime import timedelta
-
-    from src.application.automations.create_automation_run import AutomationEventWorker
-    from src.infrastructure.runtime.automation_worker import (
-        PostgresPlatformServicePrincipalResolver,
-    )
-
-    factory, run_factory, salt = components
-    return AutomationEventWorker(
-        resolve_principal=PostgresPlatformServicePrincipalResolver(factory),
-        gateway=run_factory,
-        salt_version=salt,
-        max_event_age=timedelta(
-            seconds=_bounded_int_env(
-                "PROACTIVE_EVENT_MAX_AGE_SECONDS", 300, minimum=1, maximum=86_400
-            )
-        ),
-        allow_tenant_wide=os.environ.get("PROACTIVE_ALLOW_TENANT_WIDE", "false").lower()
-        in {"1", "true", "on"},
-    )
-
-
-def build_deep_agent_job_service() -> PostgresDeepAgentJobService | None:
-    """Authenticated tenant/store-scoped read and cancellation surface for M5 jobs."""
-
-    dsn = state_db_dsn()
-    if not dsn:
-        return None
-    from src.infrastructure.api.deep_agent_jobs import PostgresDeepAgentJobService
-
-    return PostgresDeepAgentJobService(_conn_factory(dsn))
+    # PLAN_44 Phase 3: agent run 컴포넌트가 제거돼 이 워커는 조립할 수 없다.
+    # PLAN_45가 새 에이전트를 배선하면 여기서 다시 조립한다.
+    del mcp_runtime, artifact_resolver
+    return None
 
 
 def build_operations_service() -> PostgresOperationsService | None:
@@ -1053,91 +936,6 @@ def _bounded_float_env(name: str, default: float, *, minimum: float, maximum: fl
     return value
 
 
-def build_mon03_dossier_runtime(
-    *,
-    conn_factory: Callable[[], Any] | None = None,
-    storage: Any | None = None,
-    artifact_resolver: RuntimeArtifactResolver | None = None,
-) -> object | None:
-    """Compose the production DB-queued, stateless MON-03 Deep Agent worker."""
-
-    if conn_factory is None:
-        dsn = state_db_dsn()
-        if not dsn:
-            return None
-        conn_factory = _conn_factory(dsn)
-    artifact_storage = storage if storage is not None else build_storage_adapter()
-    if artifact_storage is None:
-        if _is_prod():
-            raise RuntimeError(
-                "APP_ENV=prod requires Supabase Storage for MON-03 Deep Agent results"
-            )
-        return None
-
-    from src.application.run_context import RunContextResolver
-    from src.infrastructure.agents import (
-        PostgresDeepAgentJobStore,
-        build_mon03_deep_agent_runtime,
-        default_mon03_specialists,
-    )
-    from src.infrastructure.kernel.policy_hook import (
-        StaticToolPolicyGateway,
-        StaticToolRegistry,
-    )
-    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
-    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
-    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
-    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
-
-    registry = StaticToolRegistry()
-    repo = PostgresStateRepository(conn_factory)
-    tool_policy = StaticToolPolicyGateway(
-        registry=registry,
-        quota=PostgresToolQuotaEnforcer(conn_factory),
-        audit_sink=RepositoryToolAuditSink(repo),
-        receipt_key=_tool_receipt_key(),
-    )
-    artifacts = artifact_resolver or build_runtime_artifact_resolver()
-    run_store = PostgresRunStateStore(conn_factory)
-    resolver = RunContextResolver(
-        run_store=run_store,
-        artifact_available=(artifacts.identity_available if artifacts is not None else None),
-    )
-    return build_mon03_deep_agent_runtime(
-        job_store=PostgresDeepAgentJobStore(
-            conn_factory,
-            lease_seconds=_bounded_int_env(
-                "DEEP_AGENT_LEASE_SECONDS", 120, minimum=30, maximum=240
-            ),
-        ),
-        context_resolver=lambda run_id, scope: resolver.resolve(run_id, scope),
-        model_gateway=cast(
-            Any,
-            build_runtime_model_gateway(
-                conn_factory,
-                nvidia_timeout_s=_bounded_int_env(
-                    "DEEP_AGENT_MODEL_TIMEOUT_SECONDS", 60, minimum=10, maximum=120
-                ),
-                nvidia_max_retries=_bounded_int_env(
-                    "DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1
-                ),
-            ),
-        ),
-        tool_registry=registry,
-        tool_policy=tool_policy,
-        storage=cast(Any, artifact_storage),
-        tools=(),
-        specialists=default_mon03_specialists(),
-        max_model_calls=_bounded_int_env("DEEP_AGENT_MAX_MODEL_CALLS", 12, minimum=1, maximum=64),
-        max_tool_calls=_bounded_int_env("DEEP_AGENT_MAX_TOOL_CALLS", 24, minimum=1, maximum=128),
-        model_call_window_seconds=(
-            _bounded_int_env("DEEP_AGENT_MODEL_TIMEOUT_SECONDS", 60, minimum=10, maximum=120)
-            * (_bounded_int_env("DEEP_AGENT_MODEL_MAX_RETRIES", 0, minimum=0, maximum=1) + 1)
-            + 2
-        ),
-    )
-
-
 def _scoped_credential_resolver() -> object | None:
     raw = os.environ.get("STOREOS_SCOPED_CREDENTIALS_JSON")
     if not raw:
@@ -1578,247 +1376,6 @@ class _TenantCapabilityRuntime:
     sensor_resolver: Any
     run_store: Any
     policy_provider: Any
-
-
-def _build_default_graph_runtime(
-    conn_factory: Callable[[], Any],
-    tenant_id: str,
-    *,
-    runtime_tracer: Any | None = None,
-    deep_agent_runtime: Any | None = None,
-    mcp_runtime: Any | None = None,
-    artifact_resolver: RuntimeArtifactResolver | None = None,
-    nvidia_timeout_s: int = 60,
-    nvidia_max_retries: int = 1,
-    inner_agent_max_turns: int = 4,
-) -> _TenantCapabilityRuntime:
-    """`/tick` 기본 driver — capability HITL 그래프(sense→decide→stage→gate→consume_resume→act).
-
-    F-D-4: 실 driver 조립 — NVIDIA ModelGateway(privacy/budget/trace 포함) + capability sensor
-    레지스트리(mon03/exe01/peo01/peo02/lab01, 미매핑 fail-closed) + ToolPolicyGateway.
-    policy는 run 생성 시 저장한 full snapshot만 복원한다. read는 즉시 done,
-    write(propose)는 park(durable HITL).
-    PG 어댑터(approval stage·nonce 단일소비·outbox·tri-state resume_resolver)는
-    `build_capability_driver`가 조립.
-    """
-    from src.application.capability_tick import CapabilityTickService
-    from src.application.mon03_dossier import Mon03DossierDispatcher
-    from src.application.run_context import RunContextResolver
-    from src.domain.services.soft_memory import (
-        SOFT_MEMORY_AGENT_NAME,
-        SOFT_MEMORY_PROPOSAL_TOOL,
-    )
-    from src.infrastructure.api.soft_memory import PostgresSoftMemoryService
-    from src.infrastructure.kernel.capability_sensors import (
-        CONTEXT_SENSOR_TOOL_NAMES,
-        CapabilitySensorRegistry,
-    )
-    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
-    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
-    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
-    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
-    from src.infrastructure.memory import (
-        PostgresSoftMemoryStore,
-        RunSoftMemoryContextProvider,
-        RunSoftMemoryProposalHook,
-        SoftMemoryContextHook,
-    )
-    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
-    from src.infrastructure.persistence.tenant_scope import GucTenantScope
-    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
-    from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
-    from src.infrastructure.runtime.graph_driver import build_capability_driver
-    from src.infrastructure.runtime.schedule_approval import (
-        PostgresSchedulePreparedDecisionResolver,
-    )
-    from src.infrastructure.runtime.tool_call_store import PostgresToolAuthorizationStore
-    from src.infrastructure.runtime.tool_execution import (
-        LOCAL_SYNC_TOOL_NAMES,
-        ToolExecutionRegistry,
-    )
-
-    repo = PostgresStateRepository(conn_factory)
-    local_names = [
-        *LOCAL_SYNC_TOOL_NAMES,
-        *CONTEXT_SENSOR_TOOL_NAMES,
-        "schedule_confirm",
-        SOFT_MEMORY_PROPOSAL_TOOL,
-    ]
-    if os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}:
-        local_names.append("sandbox_execute")
-    local_registry = StaticToolRegistry().bind_executables(local_names)
-    local_tool_policy = StaticToolPolicyGateway(
-        registry=local_registry,
-        quota=PostgresToolQuotaEnforcer(conn_factory),
-        audit_sink=RepositoryToolAuditSink(repo),
-        receipt_key=_tool_receipt_key(),
-    )
-    mcp_executor = None
-    mcp_tools: tuple[Any, ...] = ()
-    registry: Any = local_registry
-    tool_policy: Any = local_tool_policy
-    if mcp_runtime is not None:
-        from src.infrastructure.mcp import (
-            MCPToolExecutor,
-            RoutingToolPolicyGateway,
-            langchain_tools_from_mcp_manifest,
-        )
-
-        mcp_executor = MCPToolExecutor(cast(Any, mcp_runtime))
-        mcp_tools = langchain_tools_from_mcp_manifest(mcp_runtime.manifest)
-        registry = build_runtime_tool_registry(mcp_runtime)
-        tool_policy = RoutingToolPolicyGateway(
-            local_tool_policy,
-            {name: mcp_runtime.gateway for name in mcp_executor.tool_names},
-        )
-    embedding_route = _embedding_route(required=_is_prod())
-    providers = ("nvidia",) + ((embedding_route[0],) if embedding_route is not None else ())
-    policy_provider = PostgresPolicyProvider(
-        conn_factory,
-        registry=registry,
-        provider_allowlist=providers,
-        embedding_provider=(embedding_route[0] if embedding_route else None),
-        embedding_model=(embedding_route[1] if embedding_route else None),
-    )
-    tool_execution = ToolExecutionRegistry(
-        repo=repo,
-        okf_factory=lambda ctx: cast(
-            Any,
-            build_knowledge_retrieval(run_context=ctx, state_conn_factory=conn_factory),
-        ),
-        mcp_executor=mcp_executor,
-    )
-
-    from src.infrastructure.agents.inner_agent import build_bounded_inner_agent
-    from src.infrastructure.agents.inner_agent_tools import INNER_AGENT_SCHEMA_TOOLS
-    from src.infrastructure.agents.model_replay import PostgresInnerModelReplayStore
-    from src.infrastructure.model.replay_gateway import ReplayModelGateway
-
-    model_gateway = cast(
-        Any,
-        build_runtime_model_gateway(
-            conn_factory,
-            nvidia_timeout_s=nvidia_timeout_s,
-            nvidia_max_retries=nvidia_max_retries,
-        ),
-    )
-    model_replay_store = PostgresInnerModelReplayStore(conn_factory)
-    memory_context = RunSoftMemoryContextProvider(
-        SoftMemoryContextHook(PostgresSoftMemoryStore(conn_factory)),
-        agent_name=SOFT_MEMORY_AGENT_NAME,
-    )
-    memory_proposals = RunSoftMemoryProposalHook(
-        PostgresSoftMemoryService(conn_factory),
-        conn_factory,
-        tool_policy,
-    )
-    inner_agent = build_bounded_inner_agent(
-        model_gateway=model_gateway,
-        tool_registry=registry,
-        tool_policy=tool_policy,
-        tools=[*INNER_AGENT_SCHEMA_TOOLS, *mcp_tools],
-        tool_executor=lambda call, decision, ctx: tool_execution.execute(
-            call,
-            cast(Any, GucTenantScope(ctx.identity.tenant_id)),
-            context=ctx,
-            decision=decision,
-        ),
-        model_replay_store=model_replay_store,
-        hard_max_turns=inner_agent_max_turns,
-        hard_max_tool_calls=int(os.environ.get("INNER_AGENT_MAX_TOOL_CALLS", "3")),
-    )
-    outer_model_gateway = ReplayModelGateway(
-        gateway=model_gateway,
-        replay_store=model_replay_store,
-    )
-    service = CapabilityTickService(
-        sensor=_MissingSensor(),
-        model_gateway=outer_model_gateway,
-        tool_policy=tool_policy,
-        tool_registry=registry,
-        inner_agent=inner_agent,
-        memory_context=memory_context,
-        memory_proposals=memory_proposals,
-    )
-    run_store = PostgresRunStateStore(conn_factory)
-    ctx_resolver = RunContextResolver(
-        run_store=run_store,
-        artifact_available=(
-            artifact_resolver.identity_available if artifact_resolver is not None else None
-        ),
-    )
-    runtime_tracer = runtime_tracer or build_active_runtime_tracer(
-        conn_factory, run_store=run_store
-    )
-    sensors = CapabilitySensorRegistry(
-        repo,
-        tool_policy=local_tool_policy,
-        tool_registry=local_registry,
-    )
-    checkpoint_dsn = state_db_dsn()
-    checkpointer = build_graph_checkpointer(
-        checkpoint_dsn,
-        tenant_id=tenant_id if checkpoint_dsn else None,
-        require_durable=_is_prod(),
-    )
-    driver = build_capability_driver(
-        service=service,
-        ctx_resolver=ctx_resolver,
-        conn_factory=conn_factory,
-        checkpointer=checkpointer,
-        sensor_resolver=sensors.resolve,
-        tool_authorization_store=PostgresToolAuthorizationStore(conn_factory),
-        tool_execution_registry=tool_execution,
-        runtime_tracer=runtime_tracer,
-        prepared_decision_resolver=PostgresSchedulePreparedDecisionResolver(
-            conn_factory,
-            tool_policy=tool_policy,
-            registry=registry,
-        ),
-        dossier_dispatcher=(
-            Mon03DossierDispatcher(
-                cast(Any, deep_agent_runtime),
-                timeout_seconds=_bounded_int_env(
-                    "DEEP_AGENT_JOB_TIMEOUT_SECONDS", 240, minimum=30, maximum=240
-                ),
-                max_attempts=_bounded_int_env("DEEP_AGENT_MAX_ATTEMPTS", 3, minimum=1, maximum=10),
-            )
-            if deep_agent_runtime is not None
-            else None
-        ),
-    )
-    return _TenantCapabilityRuntime(
-        driver=driver,
-        service=service,
-        sensor_resolver=sensors.resolve,
-        run_store=run_store,
-        policy_provider=policy_provider,
-    )
-
-
-def _default_graph_driver(
-    conn_factory: Callable[[], Any],
-    tenant_id: str,
-    *,
-    runtime_tracer: Any | None = None,
-    deep_agent_runtime: Any | None = None,
-    mcp_runtime: Any | None = None,
-    artifact_resolver: RuntimeArtifactResolver | None = None,
-) -> Any:
-    """Backward-compatible driver facade over the shared tenant runtime bundle."""
-
-    timing = _outer_run_timing_from_env()
-    return _build_default_graph_runtime(
-        conn_factory,
-        tenant_id,
-        runtime_tracer=runtime_tracer,
-        deep_agent_runtime=deep_agent_runtime,
-        mcp_runtime=mcp_runtime,
-        artifact_resolver=artifact_resolver,
-        nvidia_timeout_s=timing.nvidia_timeout_seconds,
-        nvidia_max_retries=timing.nvidia_max_retries,
-        inner_agent_max_turns=timing.inner_max_turns,
-    ).driver
 
 
 def _list_tenant_ids(conn_factory: Callable[[], Any]) -> list[str]:
@@ -2263,11 +1820,8 @@ def build_tick_runtime(
     artifacts = artifact_resolver or build_runtime_artifact_resolver(required=prod)
 
     drive: Any = driver
+    # PLAN_44 Phase 3: soft memory 보존 스위퍼는 에이전트 층과 함께 제거됐다.
     retention_sweeper = memory_sweeper
-    if retention_sweeper is None and drive is None:
-        from src.infrastructure.memory import PostgresSoftMemoryStore
-
-        retention_sweeper = PostgresSoftMemoryStore(app_factory)
     checkpoint_retention = checkpoint_sweeper
     if checkpoint_retention is None and drive is None:
         checkpoint_dsn = state_db_dsn()
@@ -2343,12 +1897,9 @@ def build_tick_runtime(
         canary_reconciler = build_runtime_canary_reconciler(
             app_factory, artifact_resolver=artifacts
         )
+    # PLAN_44 Phase 3: MON-03 Deep Agent 런타임은 에이전트 층과 함께 제거됐다.
+    # 주입된 것만 사용한다(PLAN_45 배선 전까지 prod는 아래에서 fail-closed).
     deep_runtime = deep_agent_runtime
-    if deep_runtime is None and drive is None:
-        deep_runtime = build_mon03_dossier_runtime(
-            conn_factory=app_factory,
-            artifact_resolver=artifacts,
-        )
     if prod and drive is None and deep_runtime is None:
         raise RuntimeError("APP_ENV=prod requires the MON-03 Deep Agent runtime")
     if golden_eval_limit is None:
@@ -2374,9 +1925,6 @@ def build_tick_runtime(
     else:
         golden_drain_seconds = golden_eval_drain_seconds
     golden_max_cases = _bounded_int_env("GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100)
-    golden_evaluator_version = os.environ.get(
-        "GOLDEN_EVAL_EVALUATOR_VERSION", "trajectory-grader:v1"
-    )
     golden_configured = artifacts is not None and (
         drive is None or golden_eval_runtime_factory is not None
     )
@@ -2504,22 +2052,7 @@ def build_tick_runtime(
                 totals=sweeps,
                 error_sink=errors,
             )
-            tenant_runtime = None
-            if drive is None:
-                tenant_runtime = _build_default_graph_runtime(
-                    app_factory,
-                    tid,
-                    runtime_tracer=runtime_tracer,
-                    deep_agent_runtime=deep_runtime,
-                    mcp_runtime=mcp_runtime,
-                    artifact_resolver=artifacts,
-                    nvidia_timeout_s=outer_timing.nvidia_timeout_seconds,
-                    nvidia_max_retries=outer_timing.nvidia_max_retries,
-                    inner_agent_max_turns=outer_timing.inner_max_turns,
-                )
-                tenant_driver = tenant_runtime.driver
-            else:
-                tenant_driver = drive
+            tenant_driver = drive
             report = None
             outer_error: Exception | None = None
             try:
@@ -2590,41 +2123,10 @@ def build_tick_runtime(
                         if golden_eval_runtime_factory is not None:
                             golden_runtime = golden_eval_runtime_factory(tid)
                         else:
-                            if tenant_runtime is None or artifacts is None:
-                                raise RuntimeError(
-                                    "golden runtime requires active tenant components"
-                                )
-                            from datetime import UTC, datetime, timedelta
-
-                            from src.infrastructure.evaluation.tenant_runtime import (
-                                build_tenant_golden_eval_runtime,
-                            )
-                            from src.infrastructure.observability.runtime_trace import (
-                                PostgresTrajectoryStore,
-                            )
-                            from src.infrastructure.runtime.checkpointer import (
-                                build_graph_checkpointer,
-                            )
-
-                            checkpoint_dsn = state_db_dsn()
-                            shadow_checkpointer = build_graph_checkpointer(
-                                checkpoint_dsn,
-                                tenant_id=tid if checkpoint_dsn else None,
-                                require_durable=prod,
-                            )
-                            golden_runtime = build_tenant_golden_eval_runtime(
-                                tenant_id=tid,
-                                conn_factory=app_factory,
-                                policy_provider=tenant_runtime.policy_provider,
-                                artifact_resolver=artifacts,
-                                run_store=tenant_runtime.run_store,
-                                capability_service=tenant_runtime.service,
-                                sensor_resolver=tenant_runtime.sensor_resolver,
-                                runtime_tracer=runtime_tracer,
-                                checkpointer=shadow_checkpointer,
-                                trajectory_store=PostgresTrajectoryStore(app_factory),
-                                evaluator_version=golden_evaluator_version,
-                                max_cases=golden_max_cases,
+                            # PLAN_44 Phase 3: 테넌트 그래프 런타임이 제거돼 자체 조립이
+                            # 불가하다. PLAN_45 배선 전까지 주입된 factory만 지원한다.
+                            raise RuntimeError(
+                                "golden runtime requires an injected runtime factory"
                             )
                         child_worker = golden_child_worker_id(worker_id, attempt=index + 1)
                         from datetime import UTC, datetime, timedelta

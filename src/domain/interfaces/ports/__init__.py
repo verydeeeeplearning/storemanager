@@ -29,6 +29,7 @@ from src.domain.interfaces.ports.adapters import (
     SalesSourcePort,
     StoragePort,
 )
+from src.domain.interfaces.ports.capability_runtime import DecideResult
 from src.domain.interfaces.ports.common import (
     ApprovalRequestId,
     CommitResult,
@@ -60,14 +61,6 @@ from src.domain.interfaces.ports.eval_automation import (
     ReviewJob,
     TriggerKind,
     TriggerSpec,
-)
-from src.domain.interfaces.ports.inner_agent import (
-    InnerAgentPort,
-    Observation,
-    RunContext,
-    SensorPort,
-    SoftMemoryContextPort,
-    SoftMemoryProposalPort,
 )
 from src.domain.interfaces.ports.knowledge import (
     KnowledgeContext,
@@ -107,6 +100,7 @@ from src.domain.interfaces.ports.runtime_control import (
     TimeoutPolicy,
     TokenBudget,
 )
+from src.domain.interfaces.ports.sense import Observation, RunContext, SensorPort
 from src.domain.interfaces.ports.state_runtime import (
     ApprovalDecisionReader,
     ApprovalGate,
@@ -144,7 +138,6 @@ from src.domain.interfaces.ports.tool_execution import (
     ToolSpec,
     VisionEvaluator,
 )
-from src.domain.services.soft_memory import MemoryProposalCandidate
 from src.domain.value_objects.driver_data import (
     DeliveryResult,
     SalesSnapshot,
@@ -158,6 +151,7 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "DecideResult",
     "ActionRiskTier",
     "AgentContextProjection",
     "AgentDecision",
@@ -194,7 +188,6 @@ __all__ = [
     "ImageSanitizerPort",
     "IngestStatus",
     "InjectionPolicy",
-    "InnerAgentPort",
     "InquiryPort",
     "InquiryResult",
     "InquiryThread",
@@ -206,7 +199,6 @@ __all__ = [
     "LaborerOutsourcingPort",
     "MAX_HITL_APPROVAL_TIMEOUT_MS",
     "MIN_HITL_APPROVAL_TIMEOUT_MS",
-    "MemoryProposalCandidate",
     "ModelBudgetLedger",
     "ModelBudgetReservation",
     "ModelDecision",
@@ -250,8 +242,6 @@ __all__ = [
     "SanitizedImage",
     "SensorPort",
     "SideEffectJob",
-    "SoftMemoryContextPort",
-    "SoftMemoryProposalPort",
     "StateRepository",
     "StoragePort",
     "SubagentRuntimeManifest",

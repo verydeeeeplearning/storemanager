@@ -36,9 +36,6 @@ from src.domain.errors import (
     PermissionDenied,
     ThirdPartyDataRejected,
 )
-from src.infrastructure.api.agent_runs import (
-    PostgresAgentRunService,
-)
 from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
 from src.infrastructure.api.automation import (
     PostgresAutomationService,
@@ -55,9 +52,6 @@ from src.infrastructure.api.customer_cases import (
 from src.infrastructure.api.dashboard import (
     PostgresDashboardService,
     create_dashboard_router,
-)
-from src.infrastructure.api.deep_agent_jobs import (
-    PostgresDeepAgentJobService,
 )
 from src.infrastructure.api.eval_promotion import (
     PostgresEvalPromotionService,
@@ -95,17 +89,12 @@ from src.infrastructure.api.schedules import (
     PostgresScheduleService,
     create_schedule_router,
 )
-from src.infrastructure.api.soft_memory import (
-    PostgresSoftMemoryService,
-)
 from src.infrastructure.app_env import is_prod
 from src.infrastructure.composition import (
-    build_agent_run_service,
     build_automation_service,
     build_control_plane_service,
     build_customer_case_service,
     build_dashboard_service,
-    build_deep_agent_job_service,
     build_eval_promotion_service,
     build_finance_service,
     build_grant_service,
@@ -125,8 +114,6 @@ from src.infrastructure.composition import (
     build_runtime_live_dependency_probes,
     build_schedule_service,
     build_secure_mcp_runtime_from_env,
-    build_soft_memory_service,
-    build_soft_memory_store,
     build_tick_auth_secret,
     build_tick_runtime,
     build_tick_token_verifier,
@@ -221,9 +208,6 @@ def create_app(
     manager_service: PostgresManagerService | None = None,
     customer_case_service: PostgresCustomerCaseService | None = None,
     growth_service: PostgresGrowthService | None = None,
-    agent_run_service: PostgresAgentRunService | None = None,
-    deep_agent_job_service: PostgresDeepAgentJobService | None = None,
-    soft_memory_service: PostgresSoftMemoryService | None = None,
     mcp_runtime: Any | None = None,
     sandbox_runtime: Any | None = None,
     runtime_artifact_resolver: RuntimeArtifactResolver | None = None,
@@ -240,8 +224,6 @@ def create_app(
     if sandbox_runtime is None:
         sandbox_runtime = build_remote_sandbox_from_env()
     if readiness_probe is None:
-        retention_store = build_soft_memory_store()
-        retention_max_age = int(os.environ.get("SOFT_MEMORY_RETENTION_MAX_AGE_SECONDS", "300"))
         live_probes = build_runtime_live_dependency_probes(
             mcp_runtime=mcp_runtime,
             sandbox_runtime=sandbox_runtime,
@@ -253,13 +235,6 @@ def create_app(
             ),
             mcp_runtime_configured=(None if live_probes is None else live_probes.mcp_ready),
             sandbox_runtime_configured=(None if live_probes is None else live_probes.sandbox_ready),
-            soft_memory_retention_ready=(
-                None
-                if retention_store is None
-                else lambda: retention_store.retention_ready(  # type: ignore[attr-defined]
-                    max_age_seconds=retention_max_age
-                )
-            ),
         )
     if product_identity_resolver is None:
         product_identity_resolver = build_product_identity_resolver()
@@ -286,17 +261,10 @@ def create_app(
         internal_operations_service = build_internal_operations_service()
     if incident_service is None:
         incident_service = build_incident_service()
-    if agent_run_service is None:
-        agent_run_service = build_agent_run_service(
-            mcp_runtime=mcp_runtime,
-            artifact_resolver=runtime_artifact_resolver,
-        )
     if schedule_service is None:
-        schedule_service = (
-            build_schedule_service()
-            if agent_run_service is None
-            else build_schedule_service(runtime_gateway=agent_run_service)
-        )
+        # PLAN_44 Phase 3: runtime_gateway(agent run 서비스)가 제거됐다.
+        # PLAN_45가 새 에이전트를 배선하면 다시 주입한다.
+        schedule_service = build_schedule_service()
     if operation_session_service is None:
         operation_session_service = build_operation_session_service()
     if pos_webhook_service is None:
@@ -309,10 +277,6 @@ def create_app(
         customer_case_service = build_customer_case_service()
     if growth_service is None:
         growth_service = build_growth_service()
-    if deep_agent_job_service is None:
-        deep_agent_job_service = build_deep_agent_job_service()
-    if soft_memory_service is None:
-        soft_memory_service = build_soft_memory_service()
     if tick_runner is None:
         tick_runner = build_tick_runtime(
             mcp_runtime=mcp_runtime,

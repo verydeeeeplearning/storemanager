@@ -1,6 +1,11 @@
-"""Inner agent·soft memory·sense 계약.
+"""sense·실행 컨텍스트 계약 — 에이전트 구현과 무관한 공유 DTO.
 
-Observation/RunContext·bounded inner loop·propose-only 메모리 (F-D-2 · PLAN_31 T12-F5).
+PLAN: F-D-2 · PLAN_31 T12-F5 · PLAN_44 Phase 4.2a
+
+종전에는 `ports/inner_agent.py`가 **에이전트 전용 포트**(`InnerAgentPort`·`SoftMemory*Port`)와
+**존치 공유 타입**(`RunContext`·`Observation`·`SensorPort`)을 함께 담고 있었다. 전자는 에이전트
+층과 함께 사라지지만 후자는 존치 파일 13개가 쓴다. 모듈을 분리해 삭제가 공유 타입을 끌고
+가지 않게 한다.
 """
 
 from __future__ import annotations
@@ -9,16 +14,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
-from src.domain.interfaces.ports.model_gateway import (
-    AgentContextProjection,
-    ContextFact,
-    ModelRequest,
-    ModelResult,
-)
+from src.domain.interfaces.ports.model_gateway import ContextFact
 from src.domain.interfaces.ports.policy import PolicySnapshot
 from src.domain.interfaces.ports.runtime_control import RuntimeControlKnobs, RuntimeIdentity
 from src.domain.interfaces.ports.state_runtime import TenantScope
-from src.domain.services.soft_memory import MemoryProposalCandidate
 
 
 @dataclass(frozen=True)
@@ -56,38 +55,3 @@ class RunContext:
     lease_owner: str | None = None
     run_version: int | None = None
     model_call_id: str | None = None
-
-
-@runtime_checkable
-class InnerAgentPort(Protocol):
-    """Bounded, read-only LangChain loop nested inside the outer LangGraph runtime."""
-
-    def supports(self, ctx: RunContext, projection: AgentContextProjection) -> bool: ...
-
-    def complete(
-        self,
-        ctx: RunContext,
-        request: ModelRequest,
-        *,
-        task_ref: str,
-    ) -> ModelResult: ...
-
-
-@runtime_checkable
-class SoftMemoryContextPort(Protocol):
-    """Read-only projection of approved preferences for one frozen run identity."""
-
-    def project(self, ctx: RunContext) -> tuple[tuple[str, ...], str]: ...
-
-
-@runtime_checkable
-class SoftMemoryProposalPort(Protocol):
-    """Proposal-only memory hook bound to the frozen authenticated human run."""
-
-    def eligible(self, ctx: RunContext) -> bool: ...
-
-    def propose(
-        self,
-        ctx: RunContext,
-        candidates: tuple[MemoryProposalCandidate, ...],
-    ) -> tuple[str, ...]: ...

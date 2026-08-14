@@ -130,7 +130,6 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
     sandbox_runtime = object()
     artifact_resolver = object()
     seen: list[dict[str, object]] = []
-    run_service_seen: list[dict[str, object]] = []
     eval_service_seen: list[dict[str, object]] = []
     monkeypatch.setattr(api_main, "build_secure_mcp_runtime_from_env", lambda: mcp_runtime)
     monkeypatch.setattr(api_main, "build_remote_sandbox_from_env", lambda: sandbox_runtime)
@@ -138,11 +137,6 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
         api_main,
         "build_tick_runtime",
         lambda **kwargs: seen.append(kwargs) or (lambda: {"errors": []}),
-    )
-    monkeypatch.setattr(
-        api_main,
-        "build_agent_run_service",
-        lambda **kwargs: run_service_seen.append(kwargs) or None,
     )
     monkeypatch.setattr(
         api_main,
@@ -165,9 +159,6 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
             "trace_exporter": app.state.trace_exporter,
             "artifact_resolver": artifact_resolver,
         }
-    ]
-    assert run_service_seen == [
-        {"mcp_runtime": mcp_runtime, "artifact_resolver": artifact_resolver}
     ]
     assert eval_service_seen == [
         {"artifact_resolver": artifact_resolver, "mcp_runtime": mcp_runtime}

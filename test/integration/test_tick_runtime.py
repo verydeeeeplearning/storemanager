@@ -226,23 +226,24 @@ def test_build_tick_runtime_runs_per_tenant(
                 raise RuntimeError("retention store temporarily unavailable")
             return 2
 
+    # PLAN_44 Phase 3: 기본 capability driver는 에이전트 층과 함께 제거됐다. 이 테스트가
+    # 지키는 불변식은 *테넌트별 GucTenantScope 순회 구동과 스위퍼 오류 격리*이므로,
+    # 구동 수단은 seam driver로 주입한다(PLAN_45가 실 driver를 다시 공급한다).
     runner = build_tick_runtime(
         app_factory=app_conn_factory,
         admin_factory=admin_conn_factory,
         worker_id="tick-local",
         memory_sweeper=RetentionSweeper(),
+        driver=lambda c, s: DriveOutcome(done=True, event_name="context_loaded"),
     )
     assert runner is not None
     report = runner()
-    assert run_id in report["completed"]  # 기본 capability driver가 no-op run을 완료
+    assert run_id in report["completed"]
     assert report["tenants"] == 2
     assert report["soft_memory_retention_configured"] is True
     assert report["soft_memory_expired"] == 2
     assert report["soft_memory_errors"] == [DB_TENANT_A]
     assert report["errors"] == [f"soft-memory-retention:{DB_TENANT_A}"]
-    # 관측 플래그(F-D-4): 실 capability 그래프 driver + 모델 구성 여부 노출.
-    assert report["driver_kind"] == "capability"
-    assert report["model_configured"] in (True, False)
 
 
 def test_build_tick_runtime_drains_golden_jobs_after_live_with_bounds(

@@ -90,21 +90,6 @@
     "release_claim_allowed": true
   },
   {
-    "test_id": "test/integration/test_soft_memory_pg.py::test_retention_health_is_durable_tenant_scoped_and_sla_bound",
-    "marker": "readiness",
-    "source_plan": "PLAN_39",
-    "w12_requirement": "soft_memory_retention_sla",
-    "owner": "minsuu+taehwan",
-    "active_now": true,
-    "blocking": true,
-    "command": "pytest -m readiness",
-    "implementation_state": "passing",
-    "awaiting_impl_source": null,
-    "collected_by_readiness": true,
-    "last_result": "passing",
-    "release_claim_allowed": true
-  },
-  {
     "test_id": "test/integration/test_quality_readiness.py::test_quality_readiness_blocks_promotion_on_silent_wrong_answers",
     "marker": "readiness",
     "source_plan": "PLAN_06",

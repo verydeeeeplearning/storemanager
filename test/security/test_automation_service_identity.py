@@ -8,7 +8,6 @@ from src.application.automations.create_automation_run import (
 )
 from src.domain.services.capability_catalog import AGENT_RUN_CAPABILITY_IDS
 from src.infrastructure.api.automation import create_automation_router
-from src.infrastructure.composition import build_automation_event_worker
 from src.infrastructure.runtime.automation_worker import (
     PostgresPlatformServicePrincipalResolver,
 )
@@ -35,15 +34,19 @@ def test_trusted_automation_run_creation_is_not_an_http_route() -> None:
 
 
 def test_private_worker_resolves_only_tenant_keyed_server_authority() -> None:
+    """서버 권위는 tenant_id로만 해소된다 — 호출자가 actor를 고를 수 없다.
+
+    PLAN_44 Phase 3: 종전에는 `build_automation_event_worker`의 **소스 텍스트**로
+    "이 resolver를 쓰고 APIRouter가 아니다"까지 단언했다. 그 조립부는 agent run 컴포넌트가
+    제거돼 스텁이 됐으므로, 소스 텍스트 단언은 PLAN_45 도너 인수 요구로 이관한다.
+    여기서는 **존치 컴포넌트의 계약**만 지킨다 — resolver 시그니처에 caller-supplied
+    권위 인자가 끼어들 수 없다는 것.
+    """
     resolver_parameters = set(
         inspect.signature(PostgresPlatformServicePrincipalResolver.__call__).parameters
     )
-    builder_source = inspect.getsource(build_automation_event_worker)
 
     assert resolver_parameters == {"self", "tenant_id"}
-    assert "PostgresPlatformServicePrincipalResolver" in builder_source
-    assert "AutomationEventWorker" in builder_source
-    assert "APIRouter" not in builder_source
 
 
 def test_proactive_worker_does_not_activate_pending_sensor_capabilities() -> None:
