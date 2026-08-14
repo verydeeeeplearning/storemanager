@@ -379,8 +379,143 @@ F06이 깨질 수 있다 — Phase 3 착수 전 F06 의존도를 별도 확인�
 
 ---
 
+## ✅ A3 승인·HITL 판정 (2026-08-14) — 가장 안전한 군
+
+**A3의 핵심 불변식은 이미 골격 레벨에서 에이전트와 무관하게 강제되고 있다.**
+
+### (ii) 무작업 — 골격 센서가 이미 존재 · 9건
+
+[`test/integration/test_approval_outbox_atomicity.py`](../../test/integration/test_approval_outbox_atomicity.py)는
+**에이전트 층 결합이 0**이다(`approval_reader`·`outbox/worker`·`tenant_scope`·`domain/entities/core`만 import).
+실측: 결합 grep **0건** · **9/9 GREEN**.
+
+| 단언 | 덮는 A3 불변식 |
+|---|---|
+| `test_rejected_approval_cannot_enqueue` | reject → 부작용 0 |
+| `test_duplicate_resume_cannot_enqueue_second_job` | **resume nonce exactly-once** |
+| `test_approve_and_outbox_enqueue_are_one_transaction` | 승인↔outbox 원자성 |
+| `test_wrong_role_cannot_approve_and_enqueue` | RBAC |
+| `test_wrong_tenant_cannot_approve_and_enqueue` | cross-tenant |
+| `test_idempotency_key_unique_per_tenant` | 멱등키 |
+| `test_runtime_approval_atomically_binds_outbox_to_frozen_payload` | frozen payload 결속 |
+| `test_runtime_approval_rolls_back_when_bound_outbox_cannot_enqueue` | 롤백 |
+| `test_runtime_reject_is_atomic_and_never_enqueues_bound_outbox` | 거부 원자성 |
+
+> **이것이 migration에서 가장 안심되는 지점이다.** "승인 없이는 외부 부작용이 나갈 수 없다"는
+> 최심층 불변식이 **DB 트랜잭션 층**에 있고, 에이전트를 통째로 갈아도 무손상이다.
+
+### (iii) 도너 인수 요구사항 — 8건
+
+graph 레벨 8건(`test_capability_graph_no_auto_submit.py` 3 · `test_default_graph_driver_hitl.py` 5 ·
+`test_tick_durable_hitl.py` 2)은 **2차 방어층**이다 — "그래프도 승인 전에 멈추는가".
+골격이 최종 방어선이므로 이전 대상이 아니라 도너 요구사항으로 전환한다.
+
+- [ ] 새 에이전트도 write를 **gate에서 정지**(executor 호출 0)해야 한다
+- [ ] 거부는 **act 0으로** terminal화해야 한다
+- [ ] 결정 없는 redrive는 **parked 유지**(재제출 금지)
+- [ ] 크로스-인스턴스·크로스-tick **durable resume**
+- [ ] 승인 궤적이 owning run trajectory에 기록
+
+### 🔧 방법론 결함 발견 — 스캔 기준 3차 보정
+
+A3 스캔에서 `test_capability_graph_no_auto_submit.py` 3건이 "본문 무결합"으로 나왔으나 **오판**이었다.
+본문에는 드라이버가 없지만 **모듈 레벨 헬퍼 `_build()`가 `CapabilityTickService`+`build_capability_graph`+
+`GraphRunDriver`를 조립**한다.
+
+> **교훈 3**: 결합 판정은 ① 테스트 본문 ② 모듈 import ③ **모듈 레벨 헬퍼/픽스처** 를 모두 봐야 한다.
+> 본문만 AST로 훑는 스캔은 공유 헬퍼의 결합을 구조적으로 놓친다.
+
+*(A1·A2 결론 재검증: A1의 `_setup_checkpoint_schema()`는 존치 컴포넌트만 쓰고, 나머지는 (iii) 판정이라
+헬퍼 결합이 결과를 바꾸지 않는다. 두 군의 결론은 유효하다.)*
+
+---
+
+## ✅ A4 도구 정책 판정 (2026-08-14) — 결정은 안전, **실행은 구멍**
+
+A4는 두 측면으로 갈린다. **결정(authorize)** 측면은 골격이 완전히 강제하고,
+**실행(execute)** 측면은 삭제될 파일에만 있다.
+
+### (ii) 무작업 — 골격 게이트웨이가 이미 강제 · 3건
+
+에이전트 결합 **0**인 골격 스위트 4파일이 상시 센서다. 실측 **56/56 GREEN**:
+
+| 파일 | 테스트 | 결합 |
+|---|---|---|
+| [`security/test_tool_gateway_policy.py`](../../test/security/test_tool_gateway_policy.py) | 13 | 0 |
+| [`unit/kernel/test_tool_policy_enforcement.py`](../../test/unit/kernel/test_tool_policy_enforcement.py) | 12 | 0 |
+| [`unit/kernel/test_tool_audit_sink.py`](../../test/unit/kernel/test_tool_audit_sink.py) | 2 | 0 |
+| [`integration/test_tool_policy_audit_pg.py`](../../test/integration/test_tool_policy_audit_pg.py) | 6 | 0 |
+
+| A4 단언 (capability_tick 소재) | 골격 대응 센서 |
+|---|---|
+| sensor가 tool category를 server binding에 밀반입 못 함 | `test_high_risk_tool_cannot_self_downgrade_to_read` |
+| model이 typed decision으로 미지 도구 밀반입 못 함 | `test_bypass_unregistered_tool_is_denied` · `test_registry_denies_unknown_capability…` |
+| tool tier는 sensor signal이 아니라 policy에서 나옴 | `test_registry_tier_mismatch_is_denied` |
+
+**🔬 뮤테이션 실증** — `policy_hook.py:536`의 `call.category != spec.category` 검사를 제거하니
+`test_high_risk_tool_cannot_self_downgrade_to_read`가 `STAGE_AND_INTERRUPT != DENY`로 **실패**했다.
+category 밀반입 방어는 골격 센서가 실제로 감지한다. (복원 확인 완료)
+
+### 🚨 (i) 재작성 — ⭐ **실행측 가드가 골격에 아예 없다** · 1건
+
+| 항목 | 실측 |
+|---|---|
+| 불변식 | outbox 범주(`notify`·`commit`·`propose`)는 in-process로 직접 실행되지 않는다 |
+| 현재 강제 위치 | `graph_driver.py:68` `_OUTBOX_DISPATCH_CATEGORIES` + `:83` `_supports_direct_execution` — **삭제 대상 파일에만 존재** |
+| 현재 센서 | `unit/runtime/test_graph_tool_execution_boundary.py` **1개뿐** (삭제 파일의 *private* 함수를 import) |
+| 존치 컴포넌트 상태 | `ToolExecutionRegistry.execute()`는 `call.category`도 `decision.kind`도 **읽지 않는다** (tenant scope만 검사) |
+
+**🔬 뮤테이션 실증** — `_supports_direct_execution`에서 범주 거부를 제거하고
+`test/unit` + `test/security` + `test/integration` **전체**를 돌린 결과
+**실패 1건 = 경계 테스트 그 자신뿐**. 게이트웨이·outbox 원자성·capability_graph 어느 것도 잡지 못한다.
+
+> **결론**: `graph_driver.py`를 지우면 이 불변식의 **가드와 유일한 센서가 동시에 사라진다.**
+> 도너가 같은 범주 검사를 재구현하지 않으면 조용히 무방비가 된다.
+
+**시정 방향 — 범주가 아니라 `decision`에 결속한다**:
+
+```
+ToolExecutionRegistry.execute()는 decision.kind == "EXECUTE_SYNC" 가 아니면 거부한다.
+```
+
+게이트웨이 `_decide_kind`가 이미 `propose→STAGE_AND_INTERRUPT`, `commit→ENQUEUE_OUTBOX_AFTER_APPROVAL`,
+`notify+고위험→ENQUEUE_OUTBOX_AFTER_APPROVAL`로 매핑하므로, 이 가드는 삭제되는 범주 휴리스틱보다
+**엄격하면서도** 서버소유 `notify_attendance`(R2 sync)를 정상 통과시킨다. 강제가 **인가에 결속**되어
+에이전트 교체와 무관해진다.
+
+**⚠️ 즉시 적용하지 않는 이유 — 폭발반경 20**: `execute()` 호출 20곳이 `decision`을 전달하지 않는다
+(`test_tool_execution.py` 12 · `test_agent_tool_execution_pg.py` 5 · `test_tool_policy_audit_pg.py` 3).
+fail-closed 가드는 이들을 모두 고쳐야 하므로 **Phase 1(인수 시험 동결) 범위를 넘는다.**
+→ **PLAN_44 Phase 3**(삭제와 동일 Phase — 공백 구간을 만들지 않는다) + **PLAN_45 §3 하드 요구사항**으로 이관.
+
+### (iii) 도너 인수 요구사항 — 8건
+
+- [ ] non-read/R2 도구를 handler 도달 **이전에** 거부 (`test_inner_agent.py`)
+- [ ] bounded loop이 R2 후보를 **선택하지 않음** (`test_inner_agent.py`)
+- [ ] 모델·read 도구가 **Store OS 게이트웨이를 경유** (`test_inner_agent.py`)
+- [ ] 도구명·주입 순서 **frozen** (`test_inner_agent_tools.py`)
+- [ ] 도구 **직접 호출 fail-closed** (`test_inner_agent_tools.py`)
+- [ ] preview↔execution **policy drift가 act를 차단** (`test_capability_graph.py` 2)
+- [ ] sensor의 data class hint가 capability 기본값을 **낮추지 못함** (`test_capability_tick.py`)
+
+---
+
+## 군별 누적 (A1~A4)
+
+| 군 | (i) 재작성 | (ii) 무작업 | (iii) 도너 요구 | 강제 위치 |
+|---|---|---|---|---|
+| A1 테넌시·격리 | 2 ✅ | 7 | 15 | **DB/골격** |
+| A2 신원·권위 | 2 | 0 | 6 | **에이전트** |
+| A3 승인·HITL | 0 | **9** | 8 | **DB 트랜잭션** |
+| A4 도구 정책 | 1 ⚠️ | 3 | 8 | 결정=**골격** / 실행=**삭제분** |
+| **누계** | **5** | **19** | **37** | |
+
+**패턴** — 강제가 골격에 있는 군(A1·A3, A4 결정측)은 안전하고, 에이전트에 있는 군(A2, A4 실행측)만 넘어간다.
+A4는 **한 불변식군이 두 측면으로 갈라질 수 있음**을 보여줬다. 군 단위가 아니라 **강제 지점 단위**로 봐야 한다.
+
 ## 남은 단계
 
-1. **A3~A10** — 각 군마다 본문+import 기준 3분류 → (i)만 재작성 → GREEN → 뮤테이션 실증
-2. **(iii) 도너 대조표** — 현재 21건(A1 15 + A2 6). 후속 군의 (iii)를 모아 PLAN_45 인수 요구사항으로 전환
+1. **A5~A10** — 3중 기준(본문·import·헬퍼)으로 분류 → (i)만 재작성 → GREEN → 뮤테이션 실증
+2. **(iii) 도너 대조표** — 현재 **37건**. PLAN_45 §3으로 이관
 3. **Phase 3 선결 조사** — `deep_agent_jobs`의 F06 dossier FK (하드 결합 확인됨)
+4. **Phase 3 골격 하드닝** — `ToolExecutionRegistry`가 `decision.kind`를 강제 (A4 ⭐, 폭발반경 20)

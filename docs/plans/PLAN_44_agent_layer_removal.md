@@ -390,7 +390,15 @@
 
 #### GREEN
 - [ ] 3.2: `src/infrastructure/agents/` 전체 삭제 (3,509)
-- [ ] 3.3: `runtime/graph_driver.py` 삭제 (1,309)
+- [ ] **3.2a: 🚨 골격 하드닝 — `ToolExecutionRegistry.execute()`가 `decision.kind == "EXECUTE_SYNC"`를 강제**
+  (**3.3보다 먼저**). Phase 1 A4가 실증: outbox 범주 직접실행 금지의 **가드와 유일한 센서가 둘 다
+  `graph_driver.py`에만** 있다(`_OUTBOX_DISPATCH_CATEGORIES`·`_supports_direct_execution`).
+  존치 `tool_execution.py`는 `category`도 `decision`도 읽지 않는다.
+  범주 휴리스틱이 아니라 **게이트웨이 인가에 결속**해 재구현한다.
+  폭발반경: `execute()` 호출 20곳이 `decision` 미전달(`test_tool_execution.py` 12 ·
+  `test_agent_tool_execution_pg.py` 5 · `test_tool_policy_audit_pg.py` 3) → 함께 갱신.
+  새 센서는 `graph_driver` 삭제 후에도 살아남는 경계에 둔다.
+- [ ] 3.3: `runtime/graph_driver.py` 삭제 (1,309) — **3.2a 완료 후에만**
 - [ ] 3.4: `application/capability_tick.py` · `agent_context.py` 삭제 (791)
 - [ ] 3.5: `infrastructure/memory/` 삭제 (819)
 - [ ] 3.6: `api/soft_memory.py` · `agent_runs.py` · `deep_agent_jobs.py` 삭제 (1,134)
@@ -561,9 +569,13 @@ Phase마다 **단일 커밋**으로 묶어 독립 revert가 가능하게 한다.
 ## Progress Tracking
 
 - Phase 0 (고아 정리): **100%** ✅ 2026-08-14 — 339 LOC 제거(src 226 + fakes 113), 테스트 3종 삭제
-- Phase 1 (인수 시험 동결): **60%** — 1.1 분류(rev2: A ~210 · B ~9) · 불변식 10군 재구성 ·
-  로컬 DB·확정 기준선 확보 · **A1 완결**(재작성 2✅ + 무작업 7 + 기능존폐 15, 뮤테이션 실증) ·
-  **A2 판정 완료**(재작성 2 대기 + 도너요구 6, **Phase 4 계획 오류 발견·수정**). A3~A10 대기
+- Phase 1 (인수 시험 동결): **78%** — 1.1 분류(rev2: A ~210 · B ~9) · 불변식 10군 재구성 ·
+  로컬 DB·확정 기준선 확보 · **A1 완결**(재작성 2✅ + 무작업 7 + 도너요구 15, 뮤테이션 실증) ·
+  **A2 판정**(재작성 2 대기 + 도너요구 6, **Phase 4 계획 오류 발견·수정**) ·
+  **A3 판정**(무작업 9 + 도너요구 8 — 승인·outbox 원자성이 이미 골격 레벨에 있음) ·
+  **A4 판정**(재작성 1 + 무작업 3 + 도너요구 8 — 결정측은 골격 56 GREEN이 강제하나
+  **실행측 가드가 골격에 부재**, 뮤테이션으로 실증 → Task 3.2a 신설). A5~A10 대기
+  - 누계: (i) 재작성 5 · (ii) 무작업 19 · (iii) 도너 요구 **37**
 - Phase 2 (계약 축소): 0%
 - Phase 3 (구현 삭제): 0%
 - Phase 4 (포트 + provider): 0%
