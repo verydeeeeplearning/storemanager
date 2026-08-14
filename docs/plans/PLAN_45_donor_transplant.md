@@ -158,7 +158,7 @@ PLAN_44가 비운 자리(8,555 LOC)에 도너 엔진을 넣되, **골격 10,821 
 
 | # | 묶음 | 건수 | 핵심 |
 |---|---|---|---|
-| C1 | **approval-linked outbox 결속** | 12 → **9** | 도너 HITL은 **in-process resume**이다. 승인↔outbox 원자성·단회 nonce·frozen payload 결속·크로스 인스턴스 resume이 없다(grep: outbox 0·approval 0·멱등 0) |
+| C1 | **approval-linked outbox 결속** | 12 → **7** | 도너 HITL은 **in-process resume**이다. 승인↔outbox 원자성·단회 nonce·frozen payload 결속·크로스 인스턴스 resume이 없다(grep: outbox 0·approval 0·멱등 0) |
 | C2 | **전체 루프 관측·증거** | 18 | A10. 배선을 다 마친 뒤에만 통과 가능 — **PLAN_45 최종 게이트** |
 | C3 | **fail-closed 전제** | 8 | 🚨 `token_budget` 미바인딩 거부·unmapped capability·typed decision 누락·EXECUTE_SYNC executor 필수 |
 | C4 | **subagent 권위 봉인** | 4 | 도너 `SubAgent`(analyst·searcher)에 depth≤3·R0/R1 한정·checkpointer/store `None`·부모 부재 시 중단 강제 |
@@ -343,7 +343,16 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
     **실 PG [3건](../../test/integration/test_executor_seam_pg.py)**
   - 🔒 **실 PG로 실증**: 승인 대기 중 payload 바꿔치기 → `ApprovalStateConflict`.
     점주가 본 미리보기와 다른 것이 승인될 수 없다(골격이 불변 봉투를 전 필드 비교)
-- [ ] 2.3b: `NotifierPort` → outbox + notify 채널 allowlist
+- [x] **2.3b: `NotifierPort` → 채널 경계 결속 완료** ✅ 2026-08-14
+  - 신설 [`infrastructure/agents/notifier_seam.py`](../../src/infrastructure/agents/notifier_seam.py) `ChannelBoundNotifier`
+  - 인앱(`web`·`app`·`magiclink`)은 **직접 전달**(서버소유 R2), 그 외는 **항상 outbox**
+  - 🔒 외부 채널은 **인앱 드라이버에 닿지도 않는다** — 직접 발신 경로 자체가 없다
+  - 거부·실패한 인앱 알림을 **버리지 않고 outbox로 흘린다** — 유실은 실패다
+  - 도너 `store_id` 버림 · payload 내용 해시 결속 · 중복 enqueue는 정상 경로
+  - 센서 [19건](../../test/unit/agents/test_notifier_seam.py) (security 6건 포함)
+  - 🔬 뮤테이션: 외부 채널 직접발신 허용 → **6건 감지** · 권위 결속 제거 → **3건 감지** ·
+    payload 해시에서 detail 제외 → **1건 감지**
+    *(첫 시도한 store_id 뮤테이션은 값을 저장만 하고 쓰지 않아 무효였다 — 실질 약화로 다시 검증)*
 - [ ] 2.4: Tavily `SearchPort` → `ToolPolicyGateway` R-tier 등록 + quota + audit
 - [ ] 2.5: 도너 `TenantScopeMiddleware`를 RLS **위에** 중첩 (대체 금지)
 - [ ] 2.6: 도너 코드 착지 위치 — **`src/infrastructure/` 아래**(AST 가드: LangChain import는 domain/application 금지)
@@ -539,15 +548,15 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 
 - Phase 1 (접합 판정): **100%** ✅ 2026-08-14 — middleware 6종 실측(존치 3/제거 3),
   요구사항 **125건 전건 판정**(도너 11·골격 31·**신규 51**·소멸 32), 미판정 0
-- Phase 2 (골격 접합 — 권위 경계): **~15%** — **2.0 `thread_id` 규약 완료**(센서 18건,
-  실 DB 교차검증 11/11). 잔여 2.2~2.6
+- Phase 2 (골격 접합 — 권위 경계): **~45%** — 2.0 `thread_id` 규약 · **2.3a ExecutorPort** ·
+  **2.3b NotifierPort** 완료(신설 센서 34건, 실 PG 3건, 뮤테이션 5종 실증). 잔여 2.2·2.4·2.5·2.6
 - Phase 3 (에이전트 루프 이식): 0% — (c) 51건 = C1 approval-outbox 12 · C2 관측 18 ·
   C3 fail-closed 8 · C4 subagent 권위 4 · C5 Tavily 게이트 4 · C6 살균 4 · C7 job 테넌시 2
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 25%
+**전체**: 약 35%
 
 ## Notes & Learnings
 
