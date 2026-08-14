@@ -11,12 +11,12 @@ import typing
 import pytest
 from src.application.capability_tick import CapabilityTickService
 from src.domain.interfaces.ports import ContextFact, Observation
+from src.domain.services.checkpoint_safety import checkpoint_observation
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.graph_driver import (
     CapabilityState,
     GraphRunDriver,
-    _checkpoint_observation,
     build_capability_graph,
 )
 
@@ -168,7 +168,7 @@ def test_checkpoint_rejects_non_opaque_or_sensitive_refs(
     )
 
     with pytest.raises(ValueError, match="bounded opaque reference"):
-        _checkpoint_observation(observation)
+        checkpoint_observation(observation)
 
 
 @pytest.mark.parametrize(
@@ -181,7 +181,7 @@ def test_checkpoint_rejects_non_opaque_or_sensitive_refs(
 )
 def test_checkpoint_rejects_sensitive_or_noncanonical_signals(signals: dict[str, str]) -> None:
     with pytest.raises(ValueError, match="checkpoint (?:signal|signal source)"):
-        _checkpoint_observation(
+        checkpoint_observation(
             Observation(
                 capability="mon03",
                 summary_ref="summary:safe",
@@ -201,7 +201,7 @@ def test_checkpoint_fact_count_and_text_are_bounded() -> None:
         )
 
     with pytest.raises(ValueError, match="facts exceed the bounded input limit"):
-        _checkpoint_observation(
+        checkpoint_observation(
             Observation(
                 capability="mon03",
                 summary_ref="summary:too-many",
@@ -209,7 +209,7 @@ def test_checkpoint_fact_count_and_text_are_bounded() -> None:
             )
         )
     with pytest.raises(ValueError, match="fact text exceeds the bounded input limit"):
-        _checkpoint_observation(
+        checkpoint_observation(
             Observation(
                 capability="mon03",
                 summary_ref="summary:too-large",
@@ -220,7 +220,7 @@ def test_checkpoint_fact_count_and_text_are_bounded() -> None:
 
 def test_checkpoint_detector_omits_unflagged_sensitive_fact_digest() -> None:
     text = "owner phone 010-9876-5432"
-    checkpoint = _checkpoint_observation(
+    checkpoint = checkpoint_observation(
         Observation(
             capability="mon03",
             summary_ref="summary:detected-pii",

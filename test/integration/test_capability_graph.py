@@ -20,11 +20,11 @@ from src.domain.interfaces.ports import (
     Observation,
 )
 from src.domain.services.async_handoff import VersionUnavailable
+from src.domain.services.checkpoint_safety import checkpoint_observation
 from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.graph_driver import (
     GraphRunDriver,
-    _checkpoint_observation,
     build_capability_graph,
 )
 
@@ -425,7 +425,7 @@ def test_pending_step_rehydrates_fact_text_outside_checkpoint_state():
             "run_id": "run-rehydrate",
             "tenant_id": "t1",
             "steps": ["sense"],
-            "observation": _checkpoint_observation(observation),
+            "observation": checkpoint_observation(observation),
         },
         as_node="sense",
     )
@@ -481,7 +481,7 @@ def test_pending_step_fails_closed_when_rehydrated_fact_content_drifted():
             "run_id": "run-drifted-observation",
             "tenant_id": "t1",
             "steps": ["sense"],
-            "observation": _checkpoint_observation(frozen),
+            "observation": checkpoint_observation(frozen),
         },
         as_node="sense",
     )
@@ -534,7 +534,7 @@ def test_pending_step_does_not_rehydrate_sensitive_fact_from_digest():
             "run_id": "run-sensitive-rehydrate",
             "tenant_id": "t1",
             "steps": ["sense"],
-            "observation": _checkpoint_observation(sensitive),
+            "observation": checkpoint_observation(sensitive),
         },
         as_node="sense",
     )

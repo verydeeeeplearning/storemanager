@@ -569,7 +569,92 @@ frozen policy 초과 예산 거부 · 미정산/초과분도 과금 유지를 �
 
 ---
 
-## 군별 누적 (A1~A5)
+## ✅ A6 PII·살균 판정 (2026-08-14) — **살균 가드를 도메인으로 이전했다**
+
+### 🚨 발견 — 체크포인트 살균이 통째로 삭제 대상 안에 있었다
+
+| 항목 | 실측 |
+|---|---|
+| 불변식 | 전화번호·API 키가 **durable 체크포인트 행**에 영속되지 않는다 |
+| 가드 위치 | `graph_driver.py`의 private 함수 4개(`_checkpoint_ref`·`_checkpoint_safe_signals`·`_checkpoint_fact`·`_checkpoint_observation`) + 상수 8개 |
+| 존치 `checkpointer.py`의 살균 | **0** (`sanitiz|contains_sensitive|redact` grep 0건) |
+| 센서 | `integration/test_checkpoint_state_json_safe.py` 6건 — **전량이 `build_capability_graph`+`GraphRunDriver`+`CapabilityTickService`에 결합** |
+
+**🔬 뮤테이션 실증** — `_checkpoint_ref`에서 `contains_sensitive_identity_data` 검사를 제거하고
+`unit`+`security`+`integration` 전체 실행 → **실패 3건, 전부 `test_checkpoint_state_json_safe.py`**.
+다른 어떤 테스트도 잡지 못한다. 실패 payload가 `010-1234-5678`(전화)과 `nvapi-…`(NVIDIA 키)라는
+점이 이 가드가 막고 있던 것을 그대로 보여준다.
+
+### ✅ (i) 재작성 — 규칙을 도메인으로 이전 + 신규 센서 31건
+
+A4와 달리 여기서는 **지금 옮기는 것이 옳다**. 규칙이 값에 대한 순수 검증이라
+동작 변경 없이 이동 가능하고(폭발반경 1파일), 미루면 가드도 센서도 없는 구간이 생긴다.
+
+- 신설: [`src/domain/services/checkpoint_safety.py`](../../src/domain/services/checkpoint_safety.py)
+  — `checkpoint_ref` · `checkpoint_safe_signals` · `checkpoint_fact` · `checkpoint_observation`
+- `graph_driver.py` **1,309 → 1,230 LOC** (79 LOC 도메인 이전, 호출부는 도메인 함수 사용)
+- 신설 센서: [`test/unit/domain/test_checkpoint_safety.py`](../../test/unit/domain/test_checkpoint_safety.py) **31건**
+- 기존 2개 테스트 파일의 import를 도메인 경로로 재지정
+
+고정한 계약:
+
+| 계약 | 왜 중요한가 |
+|---|---|
+| ref는 **불투명 참조만** — 패턴을 통과해도 민감정보면 거부 | 전화·API키·이름·이메일이 ref로 위장해 들어오는 경로 차단 |
+| signals는 **allowlist 3키**, 미지 키는 버림 | sensor가 임의 키로 체크포인트를 오염시킬 수 없다 |
+| `contains_pii=False`라 **주장해도** 텍스트가 민감하면 digest 생략 | sensor 자기신고를 신뢰하지 않는다 |
+| 민감 fact는 **해시조차 남기지 않음** | 짧은 평문 digest는 사전공격에 취약 |
+| capability allowlist · fact 20개 상한 · fact_ref 유일성 | 무한 팽창·중복 주입 차단 |
+
+**🔬 뮤테이션 4종** (신규 도메인 테스트 **단독**으로 검증):
+
+| 뮤테이션 | 결과 |
+|---|---|
+| `checkpoint_ref` 민감정보 검사 제거 | 5건 실패 ✅ |
+| 민감 fact에도 digest 부여 | 2건 실패 ✅ |
+| ~~signals 루프를 전체 키로 변경~~ | 0건 — **무효 뮤테이션**(if/elif 체인이 여전히 차단해 동작 동일) |
+| 미지 키를 allowlist 없이 통과(`else: admitted[key]=value`) | 1건 실패 ✅ |
+
+> **교훈 5**: 동작을 바꾸지 않는 뮤테이션은 센서가 약하다는 증거가 아니다.
+> "0건 실패"를 보면 먼저 **뮤테이션이 실제로 약화인지**부터 확인해야 한다.
+
+검증: `ruff check src test` · `ruff format --check` · `mypy src`(307파일) 통과 ·
+`unit`+`security`+`integration` **전량 GREEN, FAILED 0**.
+
+### (ii) 무작업 — 살균 골격이 이미 두껍다 · 44건
+
+| 파일 | 건수 | 결합 |
+|---|---|---|
+| `security/test_model_gateway_privacy.py` | 25 | 0 |
+| `security/test_safe_model_data.py` (8건 중 7건 순수 도메인) | 7 | 0 |
+| `security/test_vision_image_sanitization.py` | 7 | 0 |
+| `security/test_notify_secret_redaction.py` | 3 | 0 |
+| `security/test_pii_policy.py` · `test_prompt_injection.py` | 2 | 0 |
+
+정규화·PII 탐지·프롬프트 인젝션 차단은 `domain/services/safe_model_data.py`(외부 의존 0)에 있고
+이미 경계에서 검증된다.
+
+### (iii) 도너 인수 요구사항 · 13 단언
+
+체크포인트 **값** 살균은 이전했지만, **예외·에러 경로**와 메모리·projection 살균은 남는다.
+
+- [ ] **node 예외가 checkpoint write 전에 살균**된다 (스택/인자 누출 금지)
+- [ ] **version unavailable 살균** + terminal 분류 유지
+- [ ] pending task **error trace가 살균된 ref만** 사용
+- [ ] confidential capability = **non-transferable** (게이트웨이 redaction 자체는 (ii))
+- [ ] **sanitized projection만 소비** (provenance 포함)
+- [ ] model request는 **안전·결정론 projection만** 포함
+- [ ] PII·인명 필드가 **replay 저장소에 영속되지 않음** (2) *(보류 — replay 존폐 미정)*
+- [ ] **bearer token 미영속** *(보류 — 동상)*
+- [ ] soft memory: identity label은 PII 격리 / 조직명은 격리 안 함 (2) *(보류 — soft memory 존폐 미정)*
+- [ ] soft memory: **원문 미보관** 격리 *(보류 — 동상)*
+
+> ⚠️ **정정**: 최초 집계에서 A6를 4건으로 적었으나 표 후반 7행을 놓친 오류였다(실제 12행/15단언).
+> 절 전체를 다시 읽고 재집계했다.
+
+---
+
+## 군별 누적 (A1~A6)
 
 | 군 | (i) 재작성 | (ii) 무작업 | (iii) 도너 요구 | 강제 위치 |
 |---|---|---|---|---|
@@ -578,7 +663,13 @@ frozen policy 초과 예산 거부 · 미정산/초과분도 과금 유지를 �
 | A3 승인·HITL | 0 | **9** | 8 | **DB 트랜잭션** |
 | A4 도구 정책 | 1 ⚠️ | 3 | 8 | 결정=**골격** / 실행=**삭제분** |
 | A5 예산 | 4 ✅ | 2 | 10 | 판정=**도메인** / 전제=**삭제분** |
-| **누계** | **9** (6 ✅) | **21** | **47** | |
+| A6 PII·살균 | 1 ✅ | **44** | 13 | 정규화=**도메인** / 체크포인트=**이전 완료** |
+| **누계** | **10** (7 ✅) | **65** | **60** | |
+
+*(단위 주의: (ii)는 "에이전트 무결합으로 이미 경계에 있는 **센서 건수**", (i)·(iii)은 "불변식군 표의 **단언 항목 수**"다.)*
+
+**신설 센서 누계**: `test_budget_evaluation.py` 13 + `test_checkpoint_safety.py` 31 = **44건**
+(+ `test_checkpoint_tenant_isolation.py` 재작성 2). 전부 뮤테이션으로 감지 실증.
 
 **패턴** — 강제가 골격·도메인·DB에 있는 군은 안전하고, 에이전트에 있는 군만 도너로 넘어간다.
 A4·A5가 공통으로 보여준 것: **한 군 안에서 "판정 규칙"과 "강제 지점"이 서로 다른 층에 산다.**
@@ -587,8 +678,8 @@ A4·A5가 공통으로 보여준 것: **한 군 안에서 "판정 규칙"과 "�
 
 ## 남은 단계
 
-1. **A6~A10** — 보정된 4중 기준(본문·import·헬퍼·**삭제 모듈 전량 유도 패턴**)으로 분류
+1. **A7~A10** — 보정된 4중 기준(본문·import·헬퍼·**삭제 모듈 전량 유도 패턴**)으로 분류
    → (i)만 재작성 → GREEN → 뮤테이션 실증
-2. **(iii) 도너 대조표** — 현재 **47건**. PLAN_45 §3으로 이관
+2. **(iii) 도너 대조표** — 현재 **60건**. PLAN_45 §3으로 이관
 3. **Phase 3 선결 조사** — `deep_agent_jobs`의 F06 dossier FK (하드 결합 확인됨)
 4. **Phase 3 골격 하드닝** — `ToolExecutionRegistry`가 `decision.kind`를 강제 (A4 ⭐, 폭발반경 20)

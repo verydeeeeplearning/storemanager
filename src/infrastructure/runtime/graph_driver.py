@@ -18,10 +18,8 @@ real executor 또는 durable HITL/outbox의 active capability graph를 이 drive
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
-import re
 from collections.abc import Callable
 from typing import Any, TypedDict, cast
 
@@ -35,7 +33,10 @@ from src.domain.errors import InvalidValue, RunStopRequested
 from src.domain.interfaces.ports import ModelDecision, TenantScope
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.capability_catalog import AGENT_RUN_CAPABILITY_IDS
-from src.domain.services.safe_model_data import contains_sensitive_identity_data
+from src.domain.services.checkpoint_safety import (
+    checkpoint_observation,
+    checkpoint_safe_signals,
+)
 from src.infrastructure.app_env import is_prod
 from src.infrastructure.runtime.node_safety import (
     GRAPH_TASK_FAILURE_REF,
@@ -66,15 +67,6 @@ _RECURSION_LIMIT = int(os.environ.get("GRAPH_RECURSION_LIMIT", "50"))
 # EXECUTE_SYNC라도 즉시 sync 실행(외부 발신 없음)이라 outbox에 적재하지 않는다 — 불필요한 dispatch
 # 행을 만들지 않는다. notify(발신)·commit(집행)·propose(승인 후 집행)만 outbox로 비동기 dispatch.
 _OUTBOX_DISPATCH_CATEGORIES: frozenset[str] = frozenset({"notify", "commit", "propose"})
-_MAX_CHECKPOINT_SIGNAL_VALUE_LEN = 128
-_CHECKPOINT_REF = re.compile(
-    r"^[A-Za-z][A-Za-z0-9_.-]{0,63}:[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]{1,480}$"
-)
-_CHECKPOINT_DATA_CLASSES = frozenset({"public", "internal", "confidential", "restricted"})
-_CHECKPOINT_TRUST_LEVELS = frozenset({"trusted", "reviewed", "untrusted", "blocked"})
-_CHECKPOINT_ROW_COUNT = re.compile(r"^(?:0|[1-9][0-9]{0,8})$")
-_MAX_CHECKPOINT_FACTS = 20
-_MAX_CHECKPOINT_FACT_TEXT_BYTES = 4_000
 _TRACE_FAILURE_REASONS = frozenset(
     {"failed", "timed_out", "cancelled", "version_unavailable", "no_progress", "stalled"}
 )
@@ -86,85 +78,6 @@ def _supports_direct_execution(call: Any, registry: Any) -> bool:
     return call.category not in _OUTBOX_DISPATCH_CATEGORIES and call.tool_name in tuple(
         registry.supported_tools
     )
-
-
-def _checkpoint_ref(value: Any, field: str) -> str:
-    if (
-        not isinstance(value, str)
-        or len(value) > 544
-        or not _CHECKPOINT_REF.fullmatch(value)
-        or contains_sensitive_identity_data(value)
-    ):
-        raise ValueError(f"checkpoint {field} must be a bounded opaque reference")
-    return value
-
-
-def _checkpoint_safe_signals(signals: dict[str, Any]) -> dict[str, str]:
-    if len(signals) > 16:
-        raise ValueError("checkpoint signals exceed the bounded input limit")
-    admitted: dict[str, str] = {}
-    for key in ("source", "row_count", "data_class"):
-        if key not in signals:
-            continue
-        value = signals[key]
-        if not isinstance(value, str) or len(value) > _MAX_CHECKPOINT_SIGNAL_VALUE_LEN:
-            raise ValueError(f"checkpoint signal {key} is invalid")
-        if key == "source":
-            admitted[key] = _checkpoint_ref(value, "signal source")
-        elif key == "row_count":
-            if not _CHECKPOINT_ROW_COUNT.fullmatch(value):
-                raise ValueError("checkpoint signal row_count is invalid")
-            admitted[key] = value
-        elif key == "data_class":
-            if value not in _CHECKPOINT_DATA_CLASSES:
-                raise ValueError("checkpoint signal data_class is invalid")
-            admitted[key] = value
-    return admitted
-
-
-def _checkpoint_fact(fact: Any) -> dict[str, Any]:
-    """Persist authority metadata; omit text-derived digests for sensitive facts."""
-
-    if not isinstance(fact.text, str):
-        raise ValueError("checkpoint fact text must be a bounded string")
-    encoded = fact.text.encode("utf-8")
-    if len(encoded) > _MAX_CHECKPOINT_FACT_TEXT_BYTES:
-        raise ValueError("checkpoint fact text exceeds the bounded input limit")
-    if fact.data_class not in _CHECKPOINT_DATA_CLASSES:
-        raise ValueError("checkpoint fact data_class is invalid")
-    if fact.trust_level not in _CHECKPOINT_TRUST_LEVELS:
-        raise ValueError("checkpoint fact trust_level is invalid")
-    if type(fact.contains_pii) is not bool:
-        raise ValueError("checkpoint fact contains_pii must be boolean")
-    contains_sensitive_text = fact.contains_pii or contains_sensitive_identity_data(fact.text)
-    content_ref = (
-        None if contains_sensitive_text else f"sha256:{hashlib.sha256(encoded).hexdigest()}"
-    )
-    return {
-        "fact_ref": _checkpoint_ref(fact.fact_ref, "fact_ref"),
-        "content_ref": content_ref,
-        "citation_ref": _checkpoint_ref(fact.citation_ref, "citation_ref"),
-        "data_class": fact.data_class,
-        "trust_level": fact.trust_level,
-        "contains_pii": contains_sensitive_text,
-    }
-
-
-def _checkpoint_observation(observation: Any) -> dict[str, Any]:
-    if observation.capability not in AGENT_RUN_CAPABILITY_IDS:
-        raise ValueError("checkpoint observation capability is invalid")
-    if len(observation.facts) > _MAX_CHECKPOINT_FACTS:
-        raise ValueError("checkpoint observation facts exceed the bounded input limit")
-    facts = [_checkpoint_fact(fact) for fact in observation.facts]
-    fact_refs = [fact["fact_ref"] for fact in facts]
-    if len(fact_refs) != len(set(fact_refs)):
-        raise ValueError("checkpoint observation fact refs must be unique")
-    return {
-        "capability": observation.capability,
-        "summary_ref": _checkpoint_ref(observation.summary_ref, "summary_ref"),
-        "signals": _checkpoint_safe_signals(dict(observation.signals)),
-        "facts": facts,
-    }
 
 
 def _execute_sync_with_transient_retry(effect: Callable[[], str]) -> str:
@@ -351,11 +264,11 @@ def build_capability_graph(
             or observation.capability != expected_capability
         ):
             raise ValueError("sensor observation capability does not match frozen runtime")
-        _checkpoint_observation(observation)
+        checkpoint_observation(observation)
         return Observation(
             capability=observation.capability,
             summary_ref=observation.summary_ref,
-            signals=_checkpoint_safe_signals(dict(observation.signals)),
+            signals=checkpoint_safe_signals(dict(observation.signals)),
             facts=tuple(observation.facts),
         )
 
@@ -386,7 +299,7 @@ def build_capability_graph(
                 ctx.capability,
             )
             observation_cache[key] = observation
-        if _checkpoint_observation(observation) != state["observation"]:
+        if checkpoint_observation(observation) != state["observation"]:
             observation_cache.pop(key, None)
             raise RuntimeError("checkpoint observation content is no longer available")
         return observation
@@ -412,7 +325,7 @@ def build_capability_graph(
             )
         observation_cache[(state["tenant_id"], state["run_id"])] = obs
         return {
-            "observation": _checkpoint_observation(obs),
+            "observation": checkpoint_observation(obs),
             "steps": [*state.get("steps", []), "sense"],
         }
 
