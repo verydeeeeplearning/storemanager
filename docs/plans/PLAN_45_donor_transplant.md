@@ -861,8 +861,38 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
 PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 않는다**.
 
 - [x] 5.1: 통합 vs 분리 → **통합 확정**
-- [ ] 5.2: 도너 `infrastructure/mcp/server.py`를 api 프로세스 내 배선 (별도 Cloud Run 생성 안 함)
+- [x] **5.2a: 테넌시 인지 store 확보** ✅ 2026-08-15 — 5.2의 선결 조건
+
+  `create_server(store=…)`는 저장소를 주입받는 구조라 조립 표면은 무손상이었지만,
+  **주입할 store가 골격에 없었다**(실측: `grep BaseStore` 결과가 도너 코드 밖에서 0).
+  §2.6에서 "골격이 이미 Store·checkpointer를 소유한다"고 적은 것은 checkpointer만 맞았다.
+
+  🔴 그리고 그 부재가 **이미 production에 새고 있었다**: `composition.py`가
+  `build_container()`를 인자 없이 불러 도너 컨테이너가 `InMemoryStore()`로 떨어져 있었다.
+  관측·원장이 tick마다 증발해 MON-03 중복알림 방지가 성립할 수 없었다.
+  → `0072_agent_store.sql` + [`store_seam.py`](../../src/infrastructure/agents/store_seam.py),
+  `store_for` 미주입 시 구동 거부. 센서 11건 · 뮤테이션 5/6 검출.
+
+- [ ] **5.2b: MCP 서버를 api 프로세스에 mount** — ⚠️ **미해결 설계 지점**
+
+  `app.mount("/mcp", mcp.streamable_http_app())` 자체는 간단하다. 어려운 것은
+  **요청별 테넌트 해석**이다. FastMCP 툴은 평범한 함수라 HTTP 요청을 받지 않는데,
+  Store OS에서 테넌트는 **인증된 요청**에서만 와야 한다 — 툴 인자에서 오면 그것이 곧
+  크로스테넌트 통로다(도너 툴은 `store_id`를 인자로 받는다).
+
+  즉 `register_tools(mcp, store, …)`처럼 **store를 서버 조립 시점에 한 번 고정**하는
+  현재 시그니처로는 멀티테넌트를 담을 수 없다. 요청 스코프에서 store를 만드는 경로
+  (ASGI 미들웨어가 인증 → ContextVar, 또는 FastMCP `Context` 주입)가 필요하고,
+  그 선택이 곧 격리 경계라 **테스트를 먼저 세우고 정해야 한다**.
+
+  선결로 복원할 것: `test_mcp_tools` 3건(§2.7 Phase 5 부채) — 테넌시를 아는 store 위에서
+  **실 HTTP를 넘어** 동등 커버리지. 여기에 크로스테넌트 시도를 추가한다.
+
 - [ ] 5.3: **MCP 도구도 `ToolPolicyGateway` 경유** — reviewed MCP 정책. MCP 뒤에 있다고 게이트를 우회하지 않는다
+
+  ⚠️ 실측: 현재 게이트를 지나는 도너 도구는 `search_seam.PolicyBoundSearch` **하나뿐**이다.
+  retrieval 5종과 `emit_signal`은 도너 `ReviewGate`와 `notifier_seam`이 각각 맡고 있고
+  정규 도구 레지스트리 밖에 있다. MCP가 같은 사양을 노출하므로 5.3은 이 갭을 같이 닫는다.
 - [ ] 5.4: `PLAN_34` 개정 **불필요** 확인 (토폴로지 무변경) — 확인만 하고 문서는 손대지 않는다
 - [ ] 5.5: 분리 재검토 트리거 3종(§7)을 운영 문서에 기록
 
@@ -1021,10 +1051,12 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   잔여 = **C2 관측 18**(최종 게이트) · 3.5 capability 컷오버(**C7 job 테넌시 포함** —
   producer가 없어 이관)
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
-- Phase 5 (MCP 배선): 0%
+- Phase 5 (MCP 배선): **~25%** — 5.1 통합 확정 · **5.2a 테넌시 인지 store 확보**(0072 +
+  `store_seam.py`). 그 과정에서 production이 `InMemoryStore`로 떨어져 있던 결함을 시정.
+  잔여 = 5.2b mount 시 **요청별 테넌트 해석**(미해결 설계 지점) · 5.3 MCP 도구 게이트 경유
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 88%
+**전체**: 약 90%
 
 ## Notes & Learnings
 
