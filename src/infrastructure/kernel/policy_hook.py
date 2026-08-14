@@ -129,6 +129,10 @@ _NOTIFY_SCHEMA = _schema(
 _OKF_SEARCH_SCHEMA = _schema(
     {"query": "string", "type": "string", "tags": "array"}, required=("query",)
 )
+# PLAN_45 Phase 2.4 — 도너 `SearchPort`(Tavily) 접합. 외부로 **질의가 나가는** 도구라
+# 서버가 스키마를 소유한다. 모델은 query·max_results만 채우고, 목적지·키·마스킹은
+# 전부 서버 소유다(egress는 policy.provider_allowlist가 별도로 강제).
+_WEB_SEARCH_SCHEMA = _schema({"query": "string", "max_results": "integer"}, required=("query",))
 _MANUAL_CHECK_SCHEMA = _schema({"check_id": "string"}, required=("check_id",))
 _GRANT_DRAFT_SCHEMA = _schema(
     {"grant_external_id": "string", "draft_fields": "object"},
@@ -175,6 +179,7 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:state_query": _EMPTY_SCHEMA,
         "schema:session_search": _EMPTY_SCHEMA,
         "schema:grant_api_fetch": _EMPTY_SCHEMA,
+        "schema:web_search": _WEB_SEARCH_SCHEMA,
         "schema:check_manual_submission": _MANUAL_CHECK_SCHEMA,
         "schema:schedule_validate": _EMPTY_SCHEMA,
         "schema:draft_grant_match": _GRANT_DRAFT_SCHEMA,
@@ -238,6 +243,7 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
             _tool_spec("state_query", "read", ActionRiskTier.R0),
             _tool_spec("session_search", "read", ActionRiskTier.R1),
             _tool_spec("grant_api_fetch", "driver", ActionRiskTier.R1),
+            _tool_spec("web_search", "driver", ActionRiskTier.R1),
             _tool_spec(
                 "check_manual_submission", "read", ActionRiskTier.R1, capabilities=("exe01",)
             ),

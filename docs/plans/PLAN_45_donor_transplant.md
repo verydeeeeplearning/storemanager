@@ -162,7 +162,7 @@ PLAN_44가 비운 자리(8,555 LOC)에 도너 엔진을 넣되, **골격 10,821 
 | C2 | **전체 루프 관측·증거** | 18 | A10. 배선을 다 마친 뒤에만 통과 가능 — **PLAN_45 최종 게이트** |
 | C3 | **fail-closed 전제** | 8 → **7** | 🚨 `token_budget` 미바인딩 거부·unmapped capability·typed decision 누락·EXECUTE_SYNC executor 필수 |
 | C4 | **subagent 권위 봉인** | 4 | 도너 `SubAgent`(analyst·searcher)에 depth≤3·R0/R1 한정·checkpointer/store `None`·부모 부재 시 중단 강제 |
-| C5 | **Tavily 도구 게이트 등록** | 4 | 신규 외부 도구 — R-tier·quota·audit sink·`decision.kind` 결속 |
+| C5 | ~~Tavily 도구 게이트 등록~~ | ✅ **완료** | 신규 외부 도구 — R-tier·quota·audit sink·`decision.kind` 결속 |
 | C6 | **예외·에러 경로 살균** | 4 | node 예외·version unavailable·pending error trace |
 | C7 | **deep agent job 테넌시** | 2 | F06 FK 때문에 제거 불가 — 같은 형태의 행을 생산해야 한다 |
 | C8 | ~~thread_id canonical~~ | ~~1~~ | ✅ **Phase 2.0 완료** |
@@ -371,7 +371,21 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
   - 🔬 뮤테이션: 외부 채널 직접발신 허용 → **6건 감지** · 권위 결속 제거 → **3건 감지** ·
     payload 해시에서 detail 제외 → **1건 감지**
     *(첫 시도한 store_id 뮤테이션은 값을 저장만 하고 쓰지 않아 무효였다 — 실질 약화로 다시 검증)*
-- [ ] 2.4: Tavily `SearchPort` → `ToolPolicyGateway` R-tier 등록 + quota + audit
+- [x] **2.4: Tavily `SearchPort` → `ToolPolicyGateway` 등록 완료** ✅ 2026-08-14
+  - `web_search`를 canonical 레지스트리에 **`driver`/R1**로 등록(`policy_hook`) —
+    `grant_api_fetch`와 같은 등급(외부 조회, 되돌릴 수 없는 부작용 없음).
+    서버소유 스키마(`query`·`max_results`)라 모델이 목적지·키를 못 정한다
+  - 신설 [`infrastructure/agents/search_seam.py`](../../src/infrastructure/agents/search_seam.py)
+    `PolicyBoundSearch` — **인가가 `EXECUTE_SYNC`이 아니면 실행에 도달하지 않는다**
+  - `max_results` **서버 상한 10** — 모델이 큰 수를 넣어도 못 넘는다
+  - 센서 [17건](../../test/unit/agents/test_search_seam.py) (security 8건)
+
+  > 🔍 **골격 탐지기의 실제 갭을 찾았다.** 질의 살균을 테스트하다 발견 —
+  > 골격 `contains_sensitive_identity_data`는 전화·이메일·주민번호는 잡으면서
+  > **사업자등록번호(3-2-5)는 통과**시켰다. 도너 `redact_identity`가 그걸 잡고 있었다.
+  > 도너 미들웨어가 빠져도 외부 질의로 새면 안 되므로 **골격 도메인에 패턴을 추가**했다.
+  > 하이픈 없는 10자리는 주문번호·수량과 구분되지 않아 잡지 않는다(오탐이 더 비싸다).
+  > 갭과 오탐 경계를 [`test_safe_model_data.py`](../../test/security/test_safe_model_data.py)에 고정.
 - [ ] 2.5: 도너 `TenantScopeMiddleware`를 RLS **위에** 중첩 (대체 금지)
 - [ ] 2.6: 도너 코드 착지 위치 — **`src/infrastructure/` 아래**(AST 가드: LangChain import는 domain/application 금지)
 
@@ -566,15 +580,16 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 
 - Phase 1 (접합 판정): **100%** ✅ 2026-08-14 — middleware 6종 실측(존치 3/제거 3),
   요구사항 **125건 전건 판정**(도너 11·골격 31·**신규 51**·소멸 32), 미판정 0
-- Phase 2 (골격 접합 — 권위 경계): **~70%** — 2.0 `thread_id` · **2.2 ModelGateway** ·
-  2.3a Executor · 2.3b Notifier 완료(신설 센서 47건, 실 PG 3건, 뮤테이션 8종). 잔여 2.4·2.5·2.6
+- Phase 2 (골격 접합 — 권위 경계): **~85%** — 2.0 `thread_id` · 2.2 ModelGateway ·
+  2.3a Executor · 2.3b Notifier · **2.4 Tavily 게이트** 완료(신설 센서 64건, 실 PG 3건,
+  뮤테이션 8종, 골격 탐지기 갭 1건 시정). 잔여 2.5·2.6
 - Phase 3 (에이전트 루프 이식): 0% — (c) 51건 = C1 approval-outbox 12 · C2 관측 18 ·
   C3 fail-closed 8 · C4 subagent 권위 4 · C5 Tavily 게이트 4 · C6 살균 4 · C7 job 테넌시 2
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 45%
+**전체**: 약 50%
 
 ## Notes & Learnings
 

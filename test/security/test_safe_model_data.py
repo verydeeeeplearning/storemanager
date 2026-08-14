@@ -117,3 +117,28 @@ def test_nested_model_data_is_normalized_before_model_egress() -> None:
 
     with pytest.raises(ValueError, match="keys"):
         sanitize_model_data({"ａｐｉ＿ｋｅｙ": "opaque-value"})
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["사업자번호 123-45-67890", "123-45-67890", '{"biz": "123-45-67890"}'],
+    ids=["labelled", "bare", "json"],
+)
+def test_business_registration_number_is_identity_data(value: str) -> None:
+    """사업자등록번호(3-2-5)는 매장 식별정보다.
+
+    PLAN_45 Phase 2.4에서 발견한 갭 — 전화·이메일·주민번호는 잡으면서 사업자번호는
+    통과했다. 도너 `redact_identity`가 이걸 잡고 있었는데, 도너 미들웨어가 빠져도
+    외부 질의로 새면 안 되므로 골격에도 둔다(중첩 방어).
+    """
+    assert contains_sensitive_identity_data(value) is True
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["1234567890", "수량 12-34-56789", "버전 1-2-3", "2026-08-14"],
+    ids=["no_hyphen", "wrong_shape", "version", "date"],
+)
+def test_business_number_pattern_does_not_over_match(value: str) -> None:
+    """하이픈 없는 10자리는 주문번호·수량과 구분되지 않아 잡지 않는다 — 오탐이 더 비싸다."""
+    assert contains_sensitive_identity_data(value) is False

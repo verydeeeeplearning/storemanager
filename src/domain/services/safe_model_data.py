@@ -33,6 +33,10 @@ _SENSITIVE_KEY = re.compile(r"(?i)^(?:api[_ -]?key|password|credential|secret|ac
 _EMAIL_LIKE = re.compile(r"(?<![\w.+-])[\w.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w.-])")
 _PHONE_LIKE = re.compile(r"(?<!\d)(?:(?:\+?82)[-.\s]?)?0?1[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)")
 _NATIONAL_ID_LIKE = re.compile(r"(?<!\d)\d{6}[-\s]?[1-8]\d{6}(?!\d)")
+# 사업자등록번호 3-2-5 (PLAN_45 Phase 2.4). 도너 `redact_identity`가 잡던 것을 골격에도
+# 둔다 — 도너 미들웨어가 빠져도 외부 질의로 새지 않아야 한다(중첩 방어).
+# 하이픈 없는 10자리는 주문번호·수량 등과 구분되지 않아 **하이픈 표기만** 잡는다.
+_BUSINESS_NUMBER_LIKE = re.compile(r"(?<!\d)\d{3}-\d{2}-\d{5}(?!\d)")
 _ENGLISH_IDENTITY_LABEL = re.compile(
     r"(?ix)\b(?:"
     r"(?:staff|employee|worker|personal|person|customer|client|owner|user)"
@@ -394,7 +398,10 @@ def _text_contains_sensitive_identity(value: str) -> bool:
     # 숫자 패턴만 hex-중립화 뷰로 스캔 — 원문 스캔을 유지하는 시크릿(`sk-<hex>` 등) 탐지를
     # 약화시키지 않으면서 uuid/digest 숫자열 오탐을 제거한다.
     digits_view = _mask_server_hex_refs(value)
-    return any(pattern.search(digits_view) for pattern in (_PHONE_LIKE, _NATIONAL_ID_LIKE))
+    return any(
+        pattern.search(digits_view)
+        for pattern in (_PHONE_LIKE, _NATIONAL_ID_LIKE, _BUSINESS_NUMBER_LIKE)
+    )
 
 
 def _key_alias(value: str) -> str:
