@@ -1,6 +1,6 @@
 # PLAN_44 Phase 1 — 테스트 3분류표 (인수 시험 동결)
 
-**Status**: 분류 완료 (1.1 · rev2) · 재작성 대기 (1.2)
+**Status**: ✅ Phase 1 완결 — 분류(1.1 rev2) · 경계 재작성(1.2) 완료
 **Created**: 2026-08-14 · **Revised**: 2026-08-14 (rev2 — 전면 재분류)
 **Owner**: `PLAN_44_agent_layer_removal.md` Phase 1
 
@@ -722,7 +722,73 @@ set(soft_memory_refs) & set(selected_refs)                   # ★ 권위 fact r
 
 ---
 
-## 군별 누적 (A1~A7)
+## ✅ A8·A9·A10 판정 (2026-08-14) — Phase 1 완결
+
+### A8 멱등·exactly-once — **A3와 같은 패턴. DB가 지킨다**
+
+전용 outbox·dispatch·saga 스위트가 **에이전트 결합 0**이고 실측 **60/60 GREEN**:
+
+| 파일 | 건수 | 지키는 것 |
+|---|---|---|
+| `unit/outbox/test_aggregate_dispatch.py` | 11 | 집계 dispatch 멱등 |
+| `unit/outbox/test_http_dispatcher.py` | 6 | 전송 계층 재시도 |
+| `integration/test_outbox_retry.py` | 5 | 재시도 정책 |
+| `integration/test_outbox_cancel_race_pg.py` | 5 | **취소↔dispatch 경쟁** |
+| `integration/test_outbox_trace_reconciliation_pg.py` | 5 | trace 대사 |
+| `integration/test_aggregate_approval_saga_pg.py` | 6 | saga 원자성 |
+| `integration/test_outbox_idempotency.py` | 4 | **중복 dispatch 금지** |
+| `integration/test_hitl_approval_expiry_pg.py` | 4 | 승인 만료 |
+| `integration/test_outbox_concurrency.py` | 2 | 동시 워커 |
+
+(A3의 `test_approval_outbox_atomicity.py` 9건은 이미 별도 계상.
+추가로 `test_model_budget_ledger.py` 17 · `test_run_queue_pg.py` 14 ·
+`test_runtime_state_machine.py` 11도 전부 결합 0이다.)
+
+> **"외부 부작용은 정확히 한 번"이라는 최심층 계약이 DB 제약·트랜잭션에 있다.**
+> A3와 동일하게 에이전트 교체와 무관하다.
+
+**(iii) 12** — 그래프 레벨 재시도 의미론 8(transient/non-retryable/stage/결정적실패/
+transport 재진입/dossier enqueue/child rollup/enqueue-no-executor) ·
+replay 3 *(보류)* · soft memory 후보중복 1 *(제품결정)*.
+
+### A9 Fail-closed — **A2와 같은 패턴. 대부분 에이전트에 있다**
+
+**(ii) 17** — `integration/test_tick_runtime.py` 12 · `test_tick_driver.py` 5 (둘 다 결합 0).
+tick 층의 fail-closed는 이미 경계에 있다:
+
+- `test_tick_marks_version_unavailable_as_failed` — 버전 불가 → 실패 처리
+- `test_tick_skips_checkpoint_and_report_when_lease_reclaimed_during_driver` — **리스 회수 시 체크포인트 생략**
+- `test_concurrent_tick_no_double_claim` · `test_visibility_timeout_reclaims`
+- `test_outbox_no_duplicate_dispatch_on_reclaim`
+
+**(iii) 14** — `capability_tick`·`graph_driver` 소재가 전부다:
+app-3 EXECUTE_SYNC executor 필수 · unmapped capability · typed decision 누락 ·
+async job status resolver · 재수화 fact drift · checkpoint 실패 terminal(2) ·
+구 graph version paused 거부 · pending error 오분류(2) · deny 단락 ·
+**outbox enqueue를 실행 성공으로 기록하지 않음(2)** · replay 2 *(보류)*.
+
+> ⚠️ 마지막 항목이 A4 ⭐와 짝을 이룬다 — "enqueue는 실행이 아니다"라는 구분이
+> 삭제분에만 있다. Task 3.2a의 `decision.kind` 결속이 이 구분도 함께 복원한다.
+
+### A10 관측성·전체 루프 — **가장 많이 넘어간다**
+
+**(ii) 4** — `unit/observability/` (결합 0):
+`test_active_runtime_tracer_is_deterministic_and_ref_only` ·
+`test_terminal_coverage_requires_ordered_path_not_trace_persist_only` ·
+`test_failure_coverage_uses_the_deepest_observed_runtime_stage` ·
+`test_trace_span_schema_requires_identity_policy_and_redaction_refs`
+
+**(iii) 26** — 전체 루프 검증은 본질적으로 런타임 결합이다:
+e2e_loop 4 · checkpoint payload에 `RunContext`/`PolicySnapshot` 부재 6 ·
+tick→승인→outbox 실경로 3 · 스케줄 승인 경계 6 · golden/shadow 격리 2 ·
+동시성 2 · 크래시 창 1 · readiness 메모리 계약 4 *(제품결정)* ·
+model request identity 해소 1 · 순서 있는 trace 1.
+
+> **이 군은 "도너를 다 배선한 뒤"에만 통과시킬 수 있다.** PLAN_45의 **마지막 게이트**다.
+
+---
+
+## 군별 누적 (A1~A10) — Phase 1 완결
 
 | 군 | (i) 재작성 | (ii) 무작업 | (iii) 도너 요구 | 강제 위치 |
 |---|---|---|---|---|
@@ -732,8 +798,11 @@ set(soft_memory_refs) & set(selected_refs)                   # ★ 권위 fact r
 | A4 도구 정책 | 1 ⚠️ | 3 | 8 | 결정=**골격** / 실행=**삭제분** |
 | A5 예산 | 4 ✅ | 2 | 10 | 판정=**도메인** / 전제=**삭제분** |
 | A6 PII·살균 | 1 ✅ | **44** | 13 | 정규화=**도메인** / 체크포인트=**이전 완료** |
-| A7 메모리 propose-only | 0 | 0 | **13** (전량 29건) | **곰격 잔여 0** — 제품 결정 종속 |
-| **누계** | **10** (7 ✅) | **65** | **73** | |
+| A7 메모리 propose-only | 0 | 0 | **13** (전량 29건) | **골격 잔여 0** — 제품 결정 종속 |
+| A8 멱등·exactly-once | 0 | **60** | 12 | **DB 제약·트랜잭션** |
+| A9 Fail-closed | 0 | 17 | 14 | tick=**골격** / 나머지=**에이전트** |
+| A10 관측성·전체 루프 | 0 | 4 | **26** | **런타임 결합 본질** |
+| **누계** | **10** (7 ✅) | **146** | **125** | |
 
 *(단위 주의: (ii)는 "에이전트 무결합으로 이미 경계에 있는 **센서 건수**", (i)·(iii)은 "불변식군 표의 **단언 항목 수**"다.)*
 
@@ -747,8 +816,7 @@ A4·A5가 공통으로 보여준 것: **한 군 안에서 "판정 규칙"과 "�
 
 ## 남은 단계
 
-1. **A8~A10** — 보정된 4중 기준(본문·import·헬퍼·**삭제 모듈 전량 유도 패턴**)으로 분류
-   → (i)만 재작성 → GREEN → 뮤테이션 실증
-2. **(iii) 도너 대조표** — 현재 **73건**. PLAN_45 §3으로 이관
+1. ~~A1~A10 분류~~ ✅ **완료 (2026-08-14)**
+2. **(iii) 도너 대조표** — 최종 **125건**. PLAN_45 §3으로 이관
 3. **Phase 3 선결 조사** — `deep_agent_jobs`의 F06 dossier FK (하드 결합 확인됨)
 4. **Phase 3 골격 하드닝** — `ToolExecutionRegistry`가 `decision.kind`를 강제 (A4 ⭐, 폭발반경 20)

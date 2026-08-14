@@ -569,20 +569,14 @@ Phase마다 **단일 커밋**으로 묶어 독립 revert가 가능하게 한다.
 ## Progress Tracking
 
 - Phase 0 (고아 정리): **100%** ✅ 2026-08-14 — 339 LOC 제거(src 226 + fakes 113), 테스트 3종 삭제
-- Phase 1 (인수 시험 동결): **93%** — 1.1 분류(rev2: A ~210 · B ~9) · 불변식 10군 재구성 ·
-  로컬 DB·확정 기준선 확보 · **A1 완결**(재작성 2✅ + 무작업 7 + 도너요구 15, 뮤테이션 실증) ·
-  **A2 판정**(재작성 2 대기 + 도너요구 6, **Phase 4 계획 오류 발견·수정**) ·
-  **A3 판정**(무작업 9 + 도너요구 8 — 승인·outbox 원자성이 이미 골격 레벨에 있음) ·
-  **A4 판정**(재작성 1 + 무작업 3 + 도너요구 8 — 결정측은 골격 56 GREEN이 강제하나
-  **실행측 가드가 골격에 부재**, 뮤테이션으로 실증 → Task 3.2a 신설) ·
-  **A5 완결**(재작성 4✅ `test_budget_evaluation.py` 13건 신설 + 무작업 2 + 도너요구 10,
-  뮤테이션 3종 실증 · **결합 grep 패턴 보정 후 A1·A3·A4 재검증 통과**) ·
-  **A6 완결**(체크포인트 살균 79 LOC를 `domain/services/checkpoint_safety.py`로 **이전** +
-  `test_checkpoint_safety.py` 31건 신설 + 무작업 44 + 도너요구 13, 뮤테이션 실증) ·
-  **A7 완결**(곰격 잔여 **0** — domain service까지 삭제 대상. 소프트메모리 전량 **29건**이
-  제품 결정(전량이식/폐기/생성경로 단순화)에 종속). A8~A10 대기
-  - 누계: (i) 재작성 10(7 완료) · (ii) 무작업 65 · (iii) 도너 요구 **73**
-  - 신설 센서 44건 · `graph_driver.py` 1,309 → 1,230 LOC
+- Phase 1 (인수 시험 동결): **100%** ✅ 2026-08-14 — A1~A10 전량 분류·재작성 완료
+  - **신설 센서 46건**: `test_budget_evaluation.py` 13 · `test_checkpoint_safety.py` 31 ·
+    `test_checkpoint_tenant_isolation.py` 재작성 2. 전부 뮤테이션으로 감지 실증
+  - **골격 이전**: 체크포인트 살균 79 LOC → `domain/services/checkpoint_safety.py`
+    (`graph_driver.py` 1,309 → 1,230)
+  - **공백 발견 → Task 3.2a 신설**: outbox 범주 직접실행 금지의 가드·센서가 둘 다 삭제분에만 존재
+  - 최종 누계: (i) 재작성 10(7 완료·3은 도너 대조로 전환) · (ii) 무작업 **146** · (iii) 도너 요구 **125**
+  - 상세: [`PLAN_44_test_triage.md`](PLAN_44_test_triage.md)
 - Phase 2 (계약 축소): 0%
 - Phase 3 (구현 삭제): 0%
 - Phase 4 (포트 + provider): 0%
