@@ -109,45 +109,68 @@ PLAN_44가 비운 자리(8,555 LOC)에 도너 엔진을 넣되, **골격 10,821 
 
 ---
 
-## 3. 인수 요구사항 (도너가 만족해야 하는 것)
+## 3. 인수 요구사항 — **125건 판정 완료** (Phase 1.2, 2026-08-14)
 
-`PLAN_44_test_triage.md`의 (iii) 판정분. **Phase 1 완료 시 A3~A10분이 추가된다.**
+출처: `PLAN_44_test_triage.md`의 (iii) 판정분. 판정 기준은
+**(a) 도너가 보장 · (b) 골격이 보장 · (c) 신규 구현 필요 · (x) 제품 결정으로 소멸**.
 
-### A1 테넌시·격리 — 15건
+> **적용한 가정 (2026-08-14)**: soft memory·model replay는 **재구현하지 않는다**.
+> 둘 다 PLAN_44에서 삭제됐고 기본 처분이 보존(=재구현 안 함)이다. 나중에 원하면
+> **가산적으로** 추가할 수 있어 되돌릴 수 있는 방향이다. 결정이 뒤집히면 (x)가 (c)로 돌아온다.
 
-도너에 **RLS 없음**(grep 0건). 격리가 LangGraph Store 네임스페이스 수준이다.
+### 판정 요약
 
-- [ ] soft memory RLS 동등 보장 (또는 기능 제거 판정)
-- [ ] `inner_model_results` replay 소유권·동시성 (또는 기능 제거 판정)
-- [ ] async job 테넌트·lease·멱등 (**F06 FK 때문에 제거 불가** — §5)
-- [ ] **`thread_id = {tenant}:{run}` canonical 형식 생산** — 안 지키면 checkpoint RLS가 전부 fail-closed
+| 군 | 총 | (a) 도너 | (b) 골격 | **(c) 신규** | (x) 소멸 |
+|---|---|---|---|---|---|
+| A1 테넌시·격리 | 15 | 1 | 7 | **2** | 5 |
+| A2 신원·권위 | 6 | 2 | 0 | **4** | 0 |
+| A3 승인·HITL | 8 | 2 | 3 | **3** | 0 |
+| A4 도구 정책 | 8 | 1 | 3 | **4** | 0 |
+| A5 예산 | 10 | 2 | 3 | **3** | 2 |
+| A6 PII·살균 | 13 | 2 | 4 | **4** | 3 |
+| A7 메모리 | 13 | 0 | 0 | 0 | **13** |
+| A8 멱등 | 12 | 0 | 4 | **5** | 3 |
+| A9 Fail-closed | 14 | 1 | 3 | **8** | 2 |
+| A10 관측성·전체 루프 | 26 | 0 | 4 | **18** | 4 |
+| **합계** | **125** | **11** | **31** | **51** | **32** |
 
-### A2 신원·권위 — 6건
+> **(c) 51건이 Phase 3의 실작업량이다.** (x) 32건은 제품 결정이 뒤집히면 되살아난다.
 
-도너에 **subagent가 실재**(analyst·searcher)하므로 직접 적용된다.
+### (a) 도너가 이미 보장 — 11건 (근거)
 
-- [ ] 자식 subagent **권한 없음** (backend만, checkpointer/store/interrupt_on `None`)
-- [ ] depth ≤ 3 · general-purpose 금지 · **R0/R1만**
-- [ ] unfrozen/unsafe context 거부
-- [ ] 부모 부재 시 **자식 model/tool 이전에** 중단
-- [ ] model egress **이전에** identity mismatch 거부
-- [ ] sensor capability ≠ frozen runtime → **모델콜 0회로** 실패
+| 요구 | 도너 근거 |
+|---|---|
+| write 도구는 **HITL 인터럽트 뒤** | `apps.py:97` `HumanInTheLoopMiddleware(interrupt_on=EXECUTE_INTERRUPT_CONFIG)` |
+| 무인 배치에 집행 권한 **없음** | `tools/execute.py:4` — patrol에는 `execute` 툴을 아예 주지 않는다 |
+| 매장 스코프는 **코드로** 주입(모델 우회 불가) | `middleware/tenant_scope.py` — 조회 툴 인자를 컨텍스트로 덮어쓴다 |
+| 게이트가 **subagent가 아니라 `wrap_tool_call`** | `middleware/review_gate.py:4` — 모델이 부를지 정하지 못한다 |
+| 모델 호출 **하드 상한** + recursion 이중 방어 | `apps.py:41,45` `ModelCallBudget(24)` · `recursion_limit(60)` |
+| 산출물 사업자번호 마스킹 | `middleware/guardrails.py` `IdentityOutputGuard.after_model` |
+| 검색어 식별정보 마스킹 | `middleware/query_masking.py` |
+| 미들웨어 **순서 고정**(스코프→게이트→예산→마스킹) | `apps.py:5-13` 설계 주석 + 조립 순서 |
+| 약한 출처만이면 **미확인 치환** | `middleware/source_tier.py` |
+| 검색 예산 소진 시 **억지 답 금지** | `middleware/search_budget.py:1` |
+| 규칙은 순수 코어, 미들웨어는 **얇게** | 각 미들웨어 docstring 일관 |
 
-> 도너의 `TenantScopeMiddleware`·`ReviewGate`가 이 역할을 하는지 **Phase 1에서 코드로 판정**한다.
+### 🔴 (c) 신규 구현 — 51건, Phase 3 실작업
 
-### A3~A10 — PLAN_44 Phase 1 완료로 확정 (2026-08-14)
+난이도·선행 순으로 묶었다.
 
-| 군 | 도너 요구 | 성격 |
-|---|---|---|
-| A3 승인·HITL | 8 | 그래프 레벨 2차 방어층 (골격 DB 트랜잭션이 1차) |
-| A4 도구 정책 | 8 | inner agent 도구 결속·policy drift |
-| A5 예산 | 10 | 🚨 **`token_budget` 미바인딩 fail-closed 포함** — 빠뜨리면 무제한 지출 |
-| A6 PII·살균 | 13 | 예외·에러 경로 살균 (값 살균은 골격으로 이전 완료) |
-| A7 메모리 | 13 | 전량 제품 결정 종속 |
-| A8 멱등 | 12 | 그래프 재시도 의미론 |
-| A9 Fail-closed | 14 | `capability_tick`·`graph_driver` 소재 |
-| A10 관측성·전체 루프 | 26 | **PLAN_45 마지막 게이트** — 다 배선한 뒤에만 통과 가능 |
-| **합계** | **104** (+A1 15 · A2 6 = **125**) | |
+| # | 묶음 | 건수 | 핵심 |
+|---|---|---|---|
+| C1 | **approval-linked outbox 결속** | 12 | 도너 HITL은 **in-process resume**이다. 승인↔outbox 원자성·단회 nonce·frozen payload 결속·크로스 인스턴스 resume이 없다(grep: outbox 0·approval 0·멱등 0) |
+| C2 | **전체 루프 관측·증거** | 18 | A10. 배선을 다 마친 뒤에만 통과 가능 — **PLAN_45 최종 게이트** |
+| C3 | **fail-closed 전제** | 8 | 🚨 `token_budget` 미바인딩 거부·unmapped capability·typed decision 누락·EXECUTE_SYNC executor 필수 |
+| C4 | **subagent 권위 봉인** | 4 | 도너 `SubAgent`(analyst·searcher)에 depth≤3·R0/R1 한정·checkpointer/store `None`·부모 부재 시 중단 강제 |
+| C5 | **Tavily 도구 게이트 등록** | 4 | 신규 외부 도구 — R-tier·quota·audit sink·`decision.kind` 결속 |
+| C6 | **예외·에러 경로 살균** | 4 | node 예외·version unavailable·pending error trace |
+| C7 | **deep agent job 테넌시** | 2 | F06 FK 때문에 제거 불가 — 같은 형태의 행을 생산해야 한다 |
+| C8 | ~~thread_id canonical~~ | ~~1~~ | ✅ **Phase 2.0 완료** |
+
+### (x) 제품 결정으로 소멸 — 32건
+
+A7 전량 13 + soft memory 관련(A1 3·A6 3) + model replay 관련(A1 2·A5 2·A6 0·A8 3·A9 2·A10 4).
+**결정이 뒤집히면 (c)로 복귀**한다 — `HUMAN_ACTIONS.md` §11.1·11.2.
 
 ---
 
