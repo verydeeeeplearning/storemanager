@@ -500,7 +500,76 @@ fail-closed 가드는 이들을 모두 고쳐야 하므로 **Phase 1(인수 시�
 
 ---
 
-## 군별 누적 (A1~A4)
+## ✅ A5 예산 판정 (2026-08-14) — 판정 규칙은 도메인, 강제 전제는 삭제분
+
+### 🔧 방법론 결함 4차 — 결합 grep 패턴이 불완전했다
+
+`test/unit/kernel/test_run_budgets.py`가 종전 패턴에서 **결합 0**으로 나왔으나,
+실제로는 `from src.application.kernel import PlannedStep, run_agent_loop` — Phase 3 삭제 대상이다.
+패턴에 `application.kernel|run_agent_loop|agent_context|replay_gateway|model_replay|soft_memory`를
+추가하니 **결합 10**으로 바뀐다.
+
+> **교훈 4**: 결합 패턴은 "삭제 대상 *모듈 전체*"에서 기계적으로 유도해야 한다.
+> 눈에 띄는 이름(`graph_driver`·`agents`)만 넣으면 `kernel.py`처럼 **분할 삭제되는 파일**을 놓친다.
+
+**보정 패턴으로 A1·A3·A4 결론 재검증 완료** — 전부 유효하다
+(`test_approval_outbox_atomicity` 0 · 도구정책 4파일 0 · `test_checkpoint_tenant_isolation` 1은
+Phase 1.2 재작성 시 남긴 **docstring 산문**이지 import가 아님).
+
+### ✅ (i) 재작성 완료 · 4 단언 → [`unit/domain/test_budget_evaluation.py`](../../test/unit/domain/test_budget_evaluation.py) 13건
+
+판정 로직은 `src/domain/services/budget.py`의 `evaluate_budget`(외부 의존 0)에 있고
+`run_agent_loop`는 **호출자일 뿐**이다. 그런데 `evaluate_budget`을 직접 검증하는 테스트는
+**하나도 없었다** — 유일한 커버리지가 삭제될 루프를 경유했고, 호출자 2곳
+(`capability_tick.py:178`·`kernel.py:72`) 모두 Phase 3 삭제 대상이다.
+→ Phase 3 후 이 도메인 규칙은 **호출자 0 · 테스트 0**이 된다.
+
+새 센서가 고정하는 계약:
+
+| 계약 | 왜 중요한가 |
+|---|---|
+| 5축(turn·step·input·output·cost) 각각 독립 종료, 경계는 `>=`(도달) | 축 하나가 죽어도 나머지가 가리지 못한다 |
+| `TIMED_OUT`(벽시계) ≠ `BUDGET_EXHAUSTED`(예산), **동시 초과 시 벽시계 우선** | 운영 대응이 다르다(hang 조사 vs 한도 재조정) |
+| 한도 0/None = **미설정(무제한)**, 즉시 종료 아님 | 반대로 굳으면 루프가 아예 못 돈다 |
+| `estimated_cost_krw→cost_krw`·`latency_ms→elapsed_ms` 매핑 | 어긋나면 비용·지연 예산이 **조용히** 무력화 |
+| per-tool timeout: degradable=계속 / 아니면 fail-closed | 부분·미상 결과로 진행 금지 |
+
+**🔬 뮤테이션 3종 실증** (전부 감지 후 복원):
+
+| 뮤테이션 | 감지한 테스트 |
+|---|---|
+| turns 경계 `>=` → `>` (off-by-one) | `…terminates_independently_at_the_limit[turns]` |
+| wall-clock 검사를 예산 뒤로 이동 (우선순위 역전) | `…wall_clock_is_timed_out_and_outranks_budget_exhaustion` |
+| `estimated_cost_krw` 매핑 소실 | `…model_usage_maps_onto_the_cost_and_clock_axes` |
+
+실측: 신규 13 + 기존 7 = **20 GREEN** · ruff clean.
+
+### (ii) 무작업 — durable 원장이 이미 경계에 있음 · 2 단언
+
+`test_budget_ledger_atomic.py` 4 · `unit/model/test_model_budget_ledger.py` 10 ·
+`integration/test_model_budget_ledger.py` 17 · `test_cost_budget.py` 2 = **34건 GREEN, 결합 0**.
+reservation 직렬화 · 정산 멱등 · tenant scope · **app 롤이 원장을 지우거나 고쳐쓸 수 없음** ·
+frozen policy 초과 예산 거부 · 미정산/초과분도 과금 유지를 덮는다.
+
+### 🚨 (iii) 도너 인수 요구사항 · 10 단언 — **가장 위험한 항목이 여기 있다**
+
+> **`token_budget`이 None이면 도메인 평가자는 "무제한"으로 읽는다.**
+> 실제 방어선은 orchestrator의 전제조건이다 — `capability_tick.py:137`·`:412`가
+> `InvalidValue("token_budget 미설정 — 예산 게이트 불가")`로 **fail-closed** 한다.
+> 이 전제가 삭제분에 있으므로, **도너가 이를 재구현하지 않으면 예산 미설정 run이
+> 무제한 지출로 조용히 통과한다.** 두 층의 기본값이 의도적으로 반대라는 점이 함정이다.
+
+- [ ] 🚨 **`token_budget` 미바인딩 run은 모델 호출 전에 fail-closed** (`test_token_budget_none_fails_closed`)
+- [ ] budget 소진 시 **authorize 자체를 차단** (2 — `test_e_budget_exhausted_blocks_authorize` 외)
+- [ ] budget 소진 시 **act에 도달하지 않음**
+- [ ] no-progress·stall·정상완료 **종료사유 구분** (3 — `_detect_progress_stop`, `kernel.py` 소재)
+- [ ] replay binding이 **정확한 token budget을 덮음** *(보류 — replay 존폐 미정)*
+- [ ] policy·budget **drift 시 replay 거부** *(보류 — 동상)*
+- [ ] 자식 재점유 시 **fresh reservation namespace** (MON-03)
+
+---
+
+## 군별 누적 (A1~A5)
 
 | 군 | (i) 재작성 | (ii) 무작업 | (iii) 도너 요구 | 강제 위치 |
 |---|---|---|---|---|
@@ -508,14 +577,18 @@ fail-closed 가드는 이들을 모두 고쳐야 하므로 **Phase 1(인수 시�
 | A2 신원·권위 | 2 | 0 | 6 | **에이전트** |
 | A3 승인·HITL | 0 | **9** | 8 | **DB 트랜잭션** |
 | A4 도구 정책 | 1 ⚠️ | 3 | 8 | 결정=**골격** / 실행=**삭제분** |
-| **누계** | **5** | **19** | **37** | |
+| A5 예산 | 4 ✅ | 2 | 10 | 판정=**도메인** / 전제=**삭제분** |
+| **누계** | **9** (6 ✅) | **21** | **47** | |
 
-**패턴** — 강제가 골격에 있는 군(A1·A3, A4 결정측)은 안전하고, 에이전트에 있는 군(A2, A4 실행측)만 넘어간다.
-A4는 **한 불변식군이 두 측면으로 갈라질 수 있음**을 보여줬다. 군 단위가 아니라 **강제 지점 단위**로 봐야 한다.
+**패턴** — 강제가 골격·도메인·DB에 있는 군은 안전하고, 에이전트에 있는 군만 도너로 넘어간다.
+A4·A5가 공통으로 보여준 것: **한 군 안에서 "판정 규칙"과 "강제 지점"이 서로 다른 층에 산다.**
+규칙은 살아남는데 그 규칙을 *부르는 전제*가 삭제분에 있으면, 규칙은 조용히 무력화된다
+(A4 실행측 가드 · A5 `token_budget` None fail-closed). 군 단위가 아니라 **강제 지점 단위**로 봐야 한다.
 
 ## 남은 단계
 
-1. **A5~A10** — 3중 기준(본문·import·헬퍼)으로 분류 → (i)만 재작성 → GREEN → 뮤테이션 실증
-2. **(iii) 도너 대조표** — 현재 **37건**. PLAN_45 §3으로 이관
+1. **A6~A10** — 보정된 4중 기준(본문·import·헬퍼·**삭제 모듈 전량 유도 패턴**)으로 분류
+   → (i)만 재작성 → GREEN → 뮤테이션 실증
+2. **(iii) 도너 대조표** — 현재 **47건**. PLAN_45 §3으로 이관
 3. **Phase 3 선결 조사** — `deep_agent_jobs`의 F06 dossier FK (하드 결합 확인됨)
 4. **Phase 3 골격 하드닝** — `ToolExecutionRegistry`가 `decision.kind`를 강제 (A4 ⭐, 폭발반경 20)
