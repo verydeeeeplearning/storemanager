@@ -178,7 +178,7 @@ A7 전량 13 + soft memory 관련(A1 3·A6 3) + model replay 관련(A1 2·A5 2·
 
 ### Phase 1: 접합 판정 (코드 미변경)
 **Goal**: 도너의 어느 코드가 어느 인수 요구사항을 만족하는지 실측 판정
-**Status**: 🔄 In Progress — 1.1 완료 (2026-08-14)
+**Status**: ✅ **Complete (2026-08-14)**
 
 #### 🚨 최우선 충돌 — `thread_id` 형식이 정면 충돌한다
 
@@ -224,10 +224,20 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
 > 골격 접합 시 이 interrupt를 **approval-linked outbox + 단회 nonce**로 승격시키면 된다 —
 > 처음부터 만드는 것보다 훨씬 낫다.
 
-- [ ] 1.2: 요구사항 **125건** 전건을 (a)/(b)/(c)로 판정
-- [ ] 1.3: (c) 목록 → Phase 3 태스크 전개
+- [x] **1.2: 요구사항 125건 전건 판정 완료** ✅ — 도너 11 · 골격 31 · **신규 51** · 소멸 32 (§3)
+- [x] **1.3: (c) 51건을 8묶음(C1~C8)으로 전개** ✅ — C8은 Phase 2.0에서 이미 해소
 
-**게이트**: 요구사항 전건에 판정 근거(파일:라인) 존재. 미판정 0건.
+**게이트**: ✅ 미판정 0건. (a) 11건 전부 파일:라인 근거 기재.
+
+#### Phase 1 결산
+
+| 산출 | 값 |
+|---|---|
+| middleware 판정 | 6종 483 LOC → **존치 3 / 제거 3** |
+| 요구사항 판정 | **125건 / 미판정 0** |
+| Phase 3 실작업량 | **(c) 51건** |
+| 최우선 충돌 발견 | `thread_id` 형식 → **Phase 2.0에서 해소** |
+| 예상 밖 이득 | 도너에 HITL interrupt **실재** — 처음부터 만들지 않아도 된다 |
 
 ---
 
@@ -442,16 +452,17 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 
 ## Progress Tracking
 
-- Phase 1 (접합 판정): 0%
-- Phase 2 (골격 접합): 0%
-- Phase 3 (루프 이식): 0%
-- Phase 4 (의존성·provider): 0%
-- Phase 5 (MCP 배포): 0%
-- Phase 6 (계약 회복): 0%
+- Phase 1 (접합 판정): **100%** ✅ 2026-08-14 — middleware 6종 실측(존치 3/제거 3),
+  요구사항 **125건 전건 판정**(도너 11·골격 31·**신규 51**·소멸 32), 미판정 0
+- Phase 2 (골격 접합 — 권위 경계): **~15%** — **2.0 `thread_id` 규약 완료**(센서 18건,
+  실 DB 교차검증 11/11). 잔여 2.2~2.6
+- Phase 3 (에이전트 루프 이식): 0% — (c) 51건 = C1 approval-outbox 12 · C2 관측 18 ·
+  C3 fail-closed 8 · C4 subagent 권위 4 · C5 Tavily 게이트 4 · C6 살균 4 · C7 job 테넌시 2
+- Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
+- Phase 5 (MCP 배선): 0%
+- Phase 6 (계약 회복 검증): 0%
 
-**Overall: 0%** — PLAN_44 Phase 3 완료가 Phase 2 착수 조건
-
----
+**전체**: 약 25%
 
 ## Notes & Learnings
 
