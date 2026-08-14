@@ -365,7 +365,7 @@ Phase 2 착수 시 실측으로 잡았다. 초판은 "에이전트를 언급하�
 
 ### Phase 2: 계약 축소 (API + OpenAPI + 프론트)
 **Goal**: **9개** 엔드포인트를 제거하고 프론트 계약을 정합시킨다
-**Status**: In Progress
+**Status**: ✅ Complete (2026-08-14)
 
 구현보다 **계약을 먼저** 줄인다. 그래야 Phase 3에서 구현을 지울 때 표면이 이미 정리돼 있다.
 
@@ -373,25 +373,81 @@ Phase 2 착수 시 실측으로 잡았다. 초판은 "에이전트를 언급하�
 > (근거는 위 "사라지는 엔드포인트" 절). 이에 따라 2.2·2.4·2.6은 **불필요**로 취소한다.
 
 #### GREEN
-- [ ] 2.3: `api/agent_runs.py` · `api/deep_agent_jobs.py` · `api/soft_memory.py` **라우터 등록 해제**
-      (파일 삭제는 Phase 3.6)
-- [ ] 2.5: `pnpm api:generate` → `generated.ts` 재생성 (166 → **157**, SHA256 갱신)
-- [ ] 2.7: BFF·surface에서 `/v1/agent-memory`·`/v1/agent-runs`·`/v1/deep-agent-jobs` 죽은 호출처 제거
+- [x] 2.3: `agent_runs`·`deep_agent_jobs`·`soft_memory` **라우터 등록 해제** ✅ (파일 삭제는 Phase 3.6)
+- [x] 2.5: `generated.ts` 재생성 ✅ **166 → 157 paths · 263 → 258 schemas** · SHA256 갱신
+- [x] 2.7: BFF·surface 죽은 호출처 — **실측 0건** (제거 표면은 백엔드 전용이었다)
 - [x] ~~2.2 `/tick` 제거~~ — **취소**(존치: 인증·drain 가드 + 503 fail-close, Scheduler 계약)
 - [x] ~~2.4 manager case 3종 제거~~ — **취소**(존치: 에이전트 의존 0, 보안 표면)
 - [x] ~~2.6 web route.ts 명령 목록~~ — **취소**(3종 존치로 변경 불요)
 - [x] ~~2.1 contracts.test.ts takeover 단언 제거~~ — **취소**(동상)
 
 #### REFACTOR
-- [ ] 2.8: 사라진 경로를 참조하는 문서 갱신
+- [x] 2.9: `test_agent_run_factory_pg.py` **심볼 단위** 정리 — API 테스트 2건 + 픽스처/헬퍼
+      124줄 제거, **존치 `PostgresAgentRunFactory` 테스트 3건은 유지**
+      (frozen policy 원자성 · deployment bundle 거부 · idempotency 직렬화 = A2·A8 불변식)
 
-#### 품질 게이트
-- [ ] `pnpm api:generate` — drift 0
-- [ ] web 타입체크(tsc) 통과
-- [ ] web vitest 통과 (`contract-parity.test.ts` 포함)
-- [ ] `pytest -m security` · `-m readiness` — 감소분이 **제거된 기능 소유분과 정확히 일치**함을 확인
+#### 품질 게이트 — 전부 통과 ✅ 2026-08-14
+- [x] `python scripts/generate_openapi_types.py` — drift 0, byte-current 테스트 GREEN
+- [x] web 타입체크(web + mobile `tsc --noEmit`) 통과
+- [x] web vitest **42 passed / 1 skipped** (`contract-parity.test.ts` 포함)
+- [x] `ruff check src test` · `mypy src` (307 files) 통과
+- [x] **마커 무손상**: security **356** · readiness **37** · e2e_loop **23** — 기준선 그대로
+      (제거된 2건은 마커 없는 API 테스트였다)
 
 **롤백**: API 라우터 등록 복원 + `pnpm api:generate` 재실행.
+
+---
+
+### ⚠️ Phase 3 선결 조사 결과 (2026-08-14) — 절단선 재정정
+
+Phase 2 완료 후 **삭제 모듈을 import 하는 존치 파일**을 기계적으로 전수 조사했다
+(`test` 40파일/217건 · `src` 8파일). 초판 절단선의 오류 2건과 이동 대상 1건이 드러났다.
+
+#### 🚫 삭제 취소 — `domain/services/agent_decision.py` (79 LOC)
+
+| | |
+|---|---|
+| 무엇 | model이 낸 typed decision JSON의 **엄격 파서**(미지 필드 거부·reason 2,000자·evidence 64개 상한·uncertainty enum) |
+| 순수성 | stdlib + `src.domain`만 — **도메인 순수** |
+| 존치 소비자 | **`infrastructure/model/gateway.py:837`** `structured_output = parse_agent_decision(output_ref)` |
+| 센서 | `test/unit/api/test_agent_decision_v2_contract.py` 2건 |
+
+> 지웠다면 **존치 ModelGateway가 import 에러로 죽는다.** 게다가 이 파서는 도너가 낼 결정을
+> 검증할 바로 그 계약이다 — 삭제가 아니라 **인수 기준**으로 써야 한다.
+
+#### ✂️ 분할 필요 — `domain/services/subagent.py` (93 LOC)
+
+| 심볼 | 소비자 | 처분 |
+|---|---|---|
+| `authorize_subagent_tool` | `agents/mon03_deep_agent.py`(삭제) | 삭제 |
+| `plan_memory_egress` | 소프트메모리 경로 | 제품 결정 종속 |
+| **`debit_parent_ledger`** | `test/unit/domain/test_budget_ledger_atomic.py` **4건** | **존치** — 부모-자식 예산 차감 규칙 |
+| 런타임 매니페스트 상수 | `test/unit/kernel/test_subagent_runtime_manifest.py` 3건 | 판정 필요 |
+
+> ⚠️ **A5 (ii) 집계 보정**: `test_budget_ledger_atomic.py` 4건을 "결합 0"으로 셌으나,
+> A5 재검사에 쓴 인라인 패턴에 `services.subagent`가 빠져 있었다. `/tmp/coupling.sh`의
+> 정본 패턴에는 있다. 결론(예산 규칙은 도메인에 존치)은 유효하나 **경로가 하나 더 있다.**
+
+#### 📦 이동 필요 — `DecideResult`
+
+`application/capability_tick.py:83`에 정의돼 있는데 **존치** `runtime/schedule_approval.py:21,191,255`가
+쓴다. 경계 DTO이므로 `ports`로 옮긴다. 단 필드에 `MemoryProposalCandidate`가 있어
+**소프트메모리 결정에 종속**된다(존치 시 그대로, 폐기 시 필드 제거).
+
+#### 존치 파일의 삭제 모듈 import — 전수 (Phase 3.10 정본)
+
+| 존치 파일 | import 대상 | 처리 |
+|---|---|---|
+| `ports/model_gateway.py:13` | `services.soft_memory.MemoryProposalCandidate` | 소프트메모리 결정 종속 |
+| `ports/__init__.py:147` | 동상 (재수출) | 동상 |
+| `kernel/policy_hook.py:29` | `services.soft_memory.SOFT_MEMORY_PROPOSAL_TOOL` | 동상 |
+| `model/gateway.py:25` | `services.agent_decision.parse_agent_decision` | **삭제 취소로 해소** |
+| `runtime/schedule_approval.py:21` | `capability_tick.DecideResult` | **ports로 이동** |
+| `api/main.py` | 서비스 클래스 3종 | Phase 3.6에서 함께 |
+| `composition.py` | 9종 | Phase 3.9 |
+
+> **초판 3.10**은 `policy_hook`·`approval_expiry`·`tick_maintenance`를 지목했으나
+> 실측 목록과 다르다. 위 표가 정본이다.
 
 ---
 
@@ -591,7 +647,8 @@ Phase마다 **단일 커밋**으로 묶어 독립 revert가 가능하게 한다.
   - **공백 발견 → Task 3.2a 신설**: outbox 범주 직접실행 금지의 가드·센서가 둘 다 삭제분에만 존재
   - 최종 누계: (i) 재작성 10(7 완료·3은 도너 대조로 전환) · (ii) 무작업 **146** · (iii) 도너 요구 **125**
   - 상세: [`PLAN_44_test_triage.md`](PLAN_44_test_triage.md)
-- Phase 2 (계약 축소): 0%
+- Phase 2 (계약 축소): **100%** ✅ 2026-08-14 — 9개 엔드포인트 해제(166→157 paths, 263→258 schemas),
+  프론트 죽은 호출처 0, 마커 무손상(356/37/23). **절단선 정정**: 13개→9개(`/tick`·manager case 3종 존치)
 - Phase 3 (구현 삭제): 0%
 - Phase 4 (포트 + provider): 0%
 - Phase 5 (스키마 처분): 0%

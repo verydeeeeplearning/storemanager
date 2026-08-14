@@ -3,15 +3,10 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
-import jwt
 import pytest
-from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
-from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import InvalidValue
 from src.domain.services.async_handoff import VersionUnavailable
-from src.infrastructure.api.agent_runs import PostgresAgentRunService
-from src.infrastructure.api.main import create_app
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
 from src.infrastructure.runtime.artifacts import (
@@ -20,16 +15,11 @@ from src.infrastructure.runtime.artifacts import (
 )
 from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
 
-from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
+from test.conftest import DB_STORE_B
 
 pytestmark = [pytest.mark.integration]
 
 _OWNER_A = "owner-a"
-_MANAGER_A = "manager-a"
-_HQ_A = "hq-a"
-_STAFF_A = "staff-a"
-_STALE_A = "stale-a"
-_OWNER_B = "owner-b"
 
 
 def _bundle() -> dict[str, str]:
@@ -233,130 +223,6 @@ def test_same_idempotency_key_is_serialized_to_one_frozen_run(
         ).fetchone()["n"]
         == 1
     )
-
-
-@pytest.fixture
-def agent_run_client(seed_tenants, pg_admin, app_conn_factory):
-    _seed_runtime(pg_admin, tenant_id=DB_TENANT_A, store_id=DB_STORE_A)
-    for user_id, store_id, role, status in (
-        (_MANAGER_A, DB_STORE_A, "store_manager", "active"),
-        (_HQ_A, None, "hq_admin", "active"),
-        (_STAFF_A, DB_STORE_A, "staff", "active"),
-        (_STALE_A, DB_STORE_A, "owner", "inactive"),
-        (_OWNER_B, DB_STORE_B, "owner", "active"),
-    ):
-        pg_admin.execute(
-            "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
-            "VALUES (gen_random_uuid(),%s,%s,%s,%s,%s)",
-            (
-                DB_TENANT_B if user_id == _OWNER_B else DB_TENANT_A,
-                user_id,
-                store_id,
-                role,
-                status,
-            ),
-        )
-    identities = {
-        "owner-a": ProductIdentity(DB_TENANT_A, _OWNER_A, "owner", DB_STORE_A),
-        "manager-a": ProductIdentity(DB_TENANT_A, _MANAGER_A, "store_manager", DB_STORE_A),
-        "hq-a": ProductIdentity(DB_TENANT_A, _HQ_A, "hq_admin"),
-        "staff-a": ProductIdentity(DB_TENANT_A, _STAFF_A, "staff", DB_STORE_A),
-        "stale-a": ProductIdentity(DB_TENANT_A, _STALE_A, "owner", DB_STORE_A),
-        "owner-b": ProductIdentity(DB_TENANT_B, _OWNER_B, "owner", DB_STORE_B),
-    }
-
-    def resolve(token: str) -> ProductIdentity:
-        try:
-            return identities[token]
-        except KeyError as exc:
-            raise jwt.InvalidTokenError("unknown test token") from exc
-
-    service = PostgresAgentRunService(
-        app_conn_factory,
-        run_factory=_factory(app_conn_factory),
-        salt_version="routing-v1",
-    )
-    return TestClient(
-        create_app(
-            readiness_probe=lambda: [],
-            tick_runner=lambda: {},
-            product_identity_resolver=resolve,
-            agent_run_service=service,
-        )
-    )
-
-
-def _auth(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _run_body(*, idempotency_key: str = "api-run-1") -> dict[str, str]:
-    return {
-        "capability": "mon03",
-        "storeId": DB_STORE_A,
-        "sessionId": "session-api",
-        "idempotencyKey": idempotency_key,
-    }
-
-
-def test_agent_run_api_auth_rbac_and_cross_tenant_isolation(agent_run_client):
-    client = agent_run_client
-    assert client.post("/v1/agent-runs", json=_run_body()).status_code == 401
-    assert (
-        client.post("/v1/agent-runs", headers=_auth("unknown"), json=_run_body()).status_code == 401
-    )
-    assert (
-        client.post("/v1/agent-runs", headers=_auth("staff-a"), json=_run_body()).status_code == 403
-    )
-    assert (
-        client.post("/v1/agent-runs", headers=_auth("stale-a"), json=_run_body()).status_code == 403
-    )
-    assert (
-        client.post("/v1/agent-runs", headers=_auth("owner-b"), json=_run_body()).status_code == 403
-    )
-
-    created = client.post("/v1/agent-runs", headers=_auth("manager-a"), json=_run_body())
-    assert created.status_code == 200
-    run_id = created.json()["run_id"]
-    assert client.get(f"/v1/agent-runs/{run_id}", headers=_auth("manager-a")).status_code == 200
-    assert client.get(f"/v1/agent-runs/{run_id}", headers=_auth("owner-b")).status_code == 404
-
-    hq_created = client.post(
-        "/v1/agent-runs",
-        headers=_auth("hq-a"),
-        json=_run_body(idempotency_key="api-run-hq"),
-    )
-    assert hq_created.status_code == 200
-
-
-def test_agent_run_api_create_get_and_authority_bound_idempotency(agent_run_client):
-    client = agent_run_client
-    first = client.post("/v1/agent-runs", headers=_auth("owner-a"), json=_run_body())
-    replay = client.post("/v1/agent-runs", headers=_auth("owner-a"), json=_run_body())
-    assert first.status_code == replay.status_code == 200
-    assert first.json()["created"] is True
-    assert replay.json()["created"] is False
-    assert first.json()["run_id"] == replay.json()["run_id"]
-    assert first.json()["model_name"] == "z-ai/glm-5.2"
-
-    read = client.get(f"/v1/agent-runs/{first.json()['run_id']}", headers=_auth("owner-a"))
-    assert read.status_code == 200
-    expected = {
-        "run_id": first.json()["run_id"],
-        "store_id": DB_STORE_A,
-        "capability": "mon03",
-        "status": "created",
-        "assignment": "baseline",
-        "variant_ref": "known-v1",
-        "model_name": "z-ai/glm-5.2",
-    }
-    assert {key: read.json()[key] for key in expected} == expected
-    conflict = client.post(
-        "/v1/agent-runs",
-        headers=_auth("owner-a"),
-        json=_run_body() | {"capability": "exe01"},
-    )
-    assert conflict.status_code == 409
 
 
 def test_idempotency_rejects_any_frozen_authority_change(seed_tenants, pg_admin, app_conn_factory):

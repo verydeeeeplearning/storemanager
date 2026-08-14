@@ -38,7 +38,6 @@ from src.domain.errors import (
 )
 from src.infrastructure.api.agent_runs import (
     PostgresAgentRunService,
-    create_agent_run_router,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
 from src.infrastructure.api.automation import (
@@ -59,7 +58,6 @@ from src.infrastructure.api.dashboard import (
 )
 from src.infrastructure.api.deep_agent_jobs import (
     PostgresDeepAgentJobService,
-    create_deep_agent_job_router,
 )
 from src.infrastructure.api.eval_promotion import (
     PostgresEvalPromotionService,
@@ -99,7 +97,6 @@ from src.infrastructure.api.schedules import (
 )
 from src.infrastructure.api.soft_memory import (
     PostgresSoftMemoryService,
-    create_soft_memory_router,
 )
 from src.infrastructure.app_env import is_prod
 from src.infrastructure.composition import (
@@ -709,24 +706,8 @@ def create_app(
             service=operation_session_service,
         )
     )
-    app.include_router(
-        create_agent_run_router(
-            identity_resolver=product_identity_resolver,
-            service=agent_run_service,
-        )
-    )
-    app.include_router(
-        create_deep_agent_job_router(
-            identity_resolver=product_identity_resolver,
-            service=deep_agent_job_service,
-        )
-    )
-    app.include_router(
-        create_soft_memory_router(
-            identity_resolver=product_identity_resolver,
-            service=soft_memory_service,
-        )
-    )
+    # PLAN_44 Phase 2: 에이전트 층 표면(`/v1/agent-runs`·`/v1/deep-agent-jobs`·
+    # `/v1/agent-memory`) 라우터 등록 해제. 구현 파일 삭제는 Phase 3.6.
     return app
 
 
