@@ -783,7 +783,36 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
   0행). 테넌시를 부여할 대상이 없으므로 지금 구현할 수 없다. MON-03 async dossier
   producer를 다시 세우는 **3.5 컷오버와 같은 작업**이라 그쪽으로 옮긴다. (F06 하드 FK
   때문에 테이블 자체는 drop 불가 — `HUMAN_ACTIONS §11.3`.)
-- [ ] 3.5: capability 단위 컷오버 (MON-03 → EXE-01 → …). 각 컷오버마다 게이트 전량
+- [x] **3.5a: MON-03 job store 복구 완료** ✅ 2026-08-15 — C7의 절반
+
+  `deep_agent_jobs` 생산자가 없어 **F06 dossier 조사가 죽어 있었다**(테이블은 F06 하드 FK
+  때문에 살아 있고 `grants.py`가 계속 소비 중). store(638 LOC)와 계약 스위트 3건을 복구했다.
+
+  **동기 실행 대체가 불가능한 이유는 스키마다**: `timeout_seconds` 최대 86400초(24h) vs
+  run lease 최대 3600초, 그리고 `deep_agent_job_events`에 `claimed`·`reclaimed`·`heartbeat`.
+  0033은 처음부터 async 큐이고 F06 FK 때문에 스키마를 바꿀 수도 없다.
+
+- [ ] **3.5b: dossier 조사 앱 저작 — Phase 5·6 이후로 순서 조정** (2026-08-15 결정)
+
+  🔴 **도너에는 조사자가 없다**(실측: `patrol`·`concierge` 두 앱뿐, `batch/` 비어 있음,
+  "research" 언급 0). 옛 조사자 `mon03_deep_agent.py`(1,268 LOC)를 PLAN_44가 지웠으므로
+  이건 *배선*이 아니라 **신규 저작**이다. 처음에 "생산자 재건"이라 적은 것은 과소평가였다.
+
+  실제 신규 규모는 재측정 결과 **~500–700 LOC**다 — 옛 1,268 중 `_GatewayDeepAgentModel`
+  121은 Phase 2.2 `model_seam`이, `_ToolBoundaryMiddleware` 96은 2.4/3.4 게이트가,
+  `_ExecutionMeter` 76은 도너 `ModelCallBudget`이, claim/complete는 3.5a store가 이미 소유한다.
+  남는 것 = 러너 · projection/request encode-decode glue · specialist 1개 · patrol에 붙일
+  `request_dossier_research` 도구.
+
+  **무엇을 조사하나(오해 방지)**: 웹 검색이 아니다. 옛 specialist는 `tool_names=()`였다.
+  점주가 답한 `safe-fact:`와 `document:approved:`를 공고 요건 **항목마다 근거와 함께 매핑**하고
+  공식 HTTP(S) URL을 인용으로 달고 미해소 충돌을 표시하는 일이다 — `DossierArtifact`가
+  이 전부를 코드로 강제한다(근거 없는 항목·비공식 인용·임의 ref 접두사는 `InvalidValue`).
+  `external_effect_count() -> 0` — 시스템은 신청을 **대신 하지 않는다**.
+
+  **순서 결정(2026-08-15)**: Phase 5(MCP)·6(계약 회복 검증)을 먼저 닫고 그 다음에 저작한다.
+  관측 하네스가 먼저 생겨야 새 앱을 검증할 수단이 생긴다.
+
 - [ ] 3.6: C2 전체 루프 관측·증거 18 — **PLAN_45 최종 게이트**
 
 **게이트**: capability별 e2e_loop GREEN · security/readiness 무감소

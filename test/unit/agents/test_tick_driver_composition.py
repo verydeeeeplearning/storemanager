@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from langgraph.store.memory import InMemoryStore
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import RunContext
 from src.infrastructure.composition import build_agent_tick_driver
@@ -104,6 +105,7 @@ def _build(
         checkpointer_for=lambda _tenant: __import__(
             "langgraph.checkpoint.memory", fromlist=["InMemorySaver"]
         ).InMemorySaver(),
+        store_for=lambda _scope: InMemoryStore(),
     )
 
 
@@ -193,6 +195,7 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         instruction_for=lambda _c: "오늘 확인할 것",
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
+        store_for=lambda _scope: InMemoryStore(),
     )(_claimed(), _Scope())
 
     payload, context = graph.invocations[0]
@@ -216,7 +219,58 @@ def test_the_instruction_is_capability_scoped() -> None:
         instruction_for=instruction,
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
+        store_for=lambda _scope: InMemoryStore(),
     )(_claimed(), _Scope())
 
     assert asked == ["exe01"]
     assert graph.invocations[0][0]["messages"][0]["content"] == "exe01 점검"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 5 — production 경로가 **durable** store를 꽂는가
+#
+# 위 테스트들은 전부 `store_for`를 주입해서 돈다. 그러면 production이 인메모리로
+# 떨어져 있어도 통과한다 — 실제로 그 상태였다(`composition.py:1897`이
+# `build_container()`를 인자 없이 불러 `InMemoryStore()`로 떨어졌다, 실측 2026-08-15).
+# 그래서 조립 자체를 본다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.security
+def test_the_agent_container_refuses_an_injected_none_store() -> None:
+    """🔒 store 없이 컨테이너를 만들 수 없다 — 인메모리 폴백 경로를 막는다."""
+    from src.infrastructure.agents.config.container import build_container
+    from src.infrastructure.composition import _default_agent_container
+
+    # 도너 기본 동작(인메모리 폴백)이 여전히 존재함을 확인 — 그래서 막아야 한다.
+    assert type(build_container().store).__name__ == "InMemoryStore"
+
+    # 골격 팩토리는 store를 **필수 키워드**로 받는다.
+    with pytest.raises(TypeError):
+        _default_agent_container()  # type: ignore[call-arg]
+
+
+@pytest.mark.security
+def test_production_driver_wires_a_tenant_scoped_postgres_store(monkeypatch) -> None:
+    """🚨 production 조립이 `PostgresTenantStore`를 꽂는지 본다.
+
+    이 센서가 없으면 "테스트는 다 GREEN인데 실제로는 인메모리"가 그대로 재발한다.
+    """
+    import src.infrastructure.composition as comp
+    from src.infrastructure.agents.store_seam import PostgresTenantStore
+
+    captured: dict[str, object] = {}
+
+    def _capture(**kw: object) -> object:
+        captured.update(kw)
+        return lambda _c, _s: None
+
+    monkeypatch.setattr(comp, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
+
+    comp._build_default_agent_driver(lambda: None)
+
+    store_for = captured["store_for"]
+    assert callable(store_for)
+    assert isinstance(store_for(_Scope()), PostgresTenantStore)

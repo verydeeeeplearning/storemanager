@@ -1778,7 +1778,8 @@ def build_agent_tick_driver(
     instruction_for: Callable[[str], str | None],
     checkpointer_for: Callable[[str], Any],
     graph_factory: Callable[..., Any] | None = None,
-    container_factory: Callable[[], Any] | None = None,
+    container_factory: Callable[..., Any] | None = None,
+    store_for: Callable[[Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1789,6 +1790,11 @@ def build_agent_tick_driver(
     🚨 **`instruction_for`에 기본값을 두지 않는다.** capability가 무엇을 하라고 지시받는지는
     제품 결정이지 코드가 지어낼 값이 아니다. 기본 프롬프트를 두면 "무엇을 하라고 했는지
     아무도 모르는" 실행이 실제로 나간다. 매핑이 없는 capability는 구동하지 않는다.
+
+    🚨 **`store_for`에도 기본값을 두지 않는다** (PLAN_45 Phase 5). 도너 컨테이너는 store를
+    안 주면 `InMemoryStore()`로 떨어지는데, 그러면 관측·원장이 매 tick 증발한다 — MON-03
+    지시의 "이미 처분한 건인지 확인해 중복 알림을 내지 마십시오"가 성립할 수 없다.
+    조용히 인메모리로 도는 것보다 구동을 거부하는 편이 낫다.
     """
     if not callable(instruction_for):
         raise InvalidValue(
@@ -1821,9 +1827,19 @@ def build_agent_tick_driver(
         model = GatewayBoundModelFactory(ctx=ctx, gateway=gateway)(
             ctx.identity.model_name or "deepseek:deepseek-chat"
         )
+        if store_for is None:
+            raise InvalidValue(
+                "agent tick driver requires a durable tenant store — "
+                "없으면 도너 컨테이너가 InMemoryStore로 떨어져 원장이 tick마다 증발한다"
+                "(PLAN_45 Phase 5)"
+            )
         checkpointer = checkpointer_for(scope.tenant_id)
         try:
-            graph = build_graph(container=build_deps(), model=model, checkpointer=checkpointer)
+            graph = build_graph(
+                container=build_deps(store=store_for(scope)),
+                model=model,
+                checkpointer=checkpointer,
+            )
             return AgentGraphDriver(
                 graph=graph,
                 context_for=lambda _c, _s: _agent_context(ctx),
@@ -1849,6 +1865,7 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
     """
     from src.application.run_context import RunContextResolver
     from src.infrastructure.agents.instructions import instruction_for
+    from src.infrastructure.agents.store_seam import PostgresTenantStore
     from src.infrastructure.kernel.approval_reader import PostgresApprovalDecisionReader
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
     from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
@@ -1870,6 +1887,8 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         checkpointer_for=lambda tenant_id: build_graph_checkpointer(
             checkpoint_dsn, tenant_id=tenant_id
         ),
+        # 관측·원장·프로필·감사·검색캐시가 여기 담긴다. 격리는 RLS가 한다(0072).
+        store_for=lambda scope: PostgresTenantStore(app_factory, scope=scope),
     )
 
 
@@ -1891,10 +1910,15 @@ def _agent_context(ctx: Any) -> Any:
     return StoreOsContext(store_id=StoreId(str(ctx.identity.store_id)))
 
 
-def _default_agent_container() -> Any:
+def _default_agent_container(*, store: Any) -> Any:
+    """도너 컨테이너 — store는 **반드시** 주입한다.
+
+    `build_container()`를 인자 없이 부르면 `InMemoryStore()`로 떨어진다(container.py).
+    그 상태로 production에 배선돼 있었다(실측 2026-08-15, PLAN_45 Phase 5).
+    """
     from src.infrastructure.agents.config.container import build_container
 
-    return build_container()
+    return build_container(store=store)
 
 
 def _default_agent_graph(*, container: Any, model: Any, checkpointer: Any) -> Any:
