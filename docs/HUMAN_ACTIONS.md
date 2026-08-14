@@ -119,11 +119,13 @@ GCP 배포는 Phase 1의 **배포 마일스톤(M5 출시게이트/M6 파일럿)*
 ### 11.2 제품 결정 — model replay 존폐 (PLAN_45 입력)
 - [ ] 유지 / 폐기 — 판단 재료는 `PLAN_45 §7`
 
-### 11.2a 🔴 제품 결정 — capability가 무엇을 하라고 지시받는가 (Phase 3.3 연결 게이트)
+### 11.2a 제품 결정 — capability가 무엇을 하라고 지시받는가 (mon03 결정됨 2026-08-14)
 
-**지금 막혀 있는 것**: 도너 에이전트를 `/tick`에 연결하는 마지막 한 줄. 메커니즘은 완성됐고
-(run별 identity·정책·예산 적재, 승인 resume, 테넌트 바인딩 체크포인트) 게이트도 전부 GREEN이다.
-연결하지 않은 이유는 **무엇을 지시할지 코드가 지어낼 수 없어서**다.
+**✅ mon03 착수 결정(2026-08-14)** — `/tick`에 연결됐고 `driver_kind: "agent"`를 보고한다.
+지시문은 `src/infrastructure/agents/instructions.py` 한 곳에 있다(문구 수정은 여기만).
+
+⚠️ **문구를 바꾸면 prompt 아티팩트 버전을 올려야 한다** — `RuntimeIdentity.prompt_version`이
+run에 고정되므로, 같은 버전으로 다른 지시를 보내면 eval·replay가 두 run을 구별하지 못한다.
 
 삭제된 capability 그래프와 도너 엔진은 결정 방식이 다르다:
 
@@ -132,8 +134,13 @@ GCP 배포는 Phase 1의 **배포 마일스톤(M5 출시게이트/M6 파일럿)*
 | 삭제된 capability 그래프 | 센서가 준 **구조화된 관측** | 결정론 룰엔진 |
 | 도너 deep agent | **자유 텍스트 지시** + ReAct | 모델 주도 |
 
-- [ ] MON-03(지원금 모니터링) — 도너 방식? 그렇다면 매 tick 무엇을 지시하나
-- [ ] EXE-01 · PEO-01 · PEO-02 · MON-02 — 각각 동일 판단
+- [x] **MON-03**(지원금 모니터링) — 자유 텍스트 ReAct. 카탈로그가 이미 deep agent 계약
+      (`bounded_inner_agent`·`async_deep_agent`)을 선언한 유일한 capability라 계약 변경 없이 연결
+- [ ] **EXE-01 · PEO-01 · PEO-02** — 현재 `outer_graph`·`typed_model`만 선언. 전환하려면
+      capability 계약을 먼저 바꿔야 한다(포트 변경 = 단일 PR 동기화)
+- [ ] 🔴 **LAB-01** — 위와 같고, 추가로 **노무사 Ed25519 검수 대상이 결정론 룰에서 모델
+      출력으로 바뀐다**. 기존 서명이 덮지 않으므로 재검수 없이 전환 금지
+- ~~MON-02~~ — agent-run 대상이 아니다(`decision_modes=("deterministic",)`, 테스트가 고정)
 
 코드는 `instruction_for`를 **주입 필수**로 두고 매핑 없는 capability를 fail-closed 한다.
 기본 프롬프트를 두면 "무엇을 하라고 했는지 아무도 모르는" 실행이 실 tenant run으로 나간다.
@@ -158,7 +165,9 @@ provider를 NVIDIA에서 DeepSeek로 전환했다(`deepseek-chat`). 코딩 에�
 
 ### 11.5 기능 일시 중단 고지
 - **F06 dossier(MON-03 케이스)** — `deep_agent_jobs` 행 생성 코드가 제거돼 PLAN_45 배선까지 멈춘다
-- **`/tick`** — 엔드포인트와 인증·drain 가드는 존치하나 `tick_runner` 미구성이라 **503 fail-close**
+- ~~**`/tick` 503**~~ — ✅ 해소(2026-08-14, PLAN_45 Phase 3.3). state DSN이 있으면 도너 에이전트
+  driver가 조립돼 `driver_kind: "agent"`를 보고한다. 단 **지시 매핑은 mon03뿐**이며
+  나머지 capability는 모델에 닿기 전에 fail-closed 한다(§11.2a)
 
 ### 11.6 ~~C1 설계 분기~~ — ✅ **결정 불요** (2026-08-14 철회)
 

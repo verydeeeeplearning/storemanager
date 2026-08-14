@@ -633,7 +633,7 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
     판정하므로, **이 세션 중 그 시각을 지나며**(Phase 3.1 게이트 통과 → 8분 뒤 3.2 게이트
     실패) 깨졌다. 내 변경과 무관한 시한폭탄이다. 형제 테스트들이 이미 쓰던 대로 now 기준
     상대값으로 고쳤다 — 게이트를 느슨하게 만들지 않았다.
-- [~] 3.3: composition root 배선 — **메커니즘 완료, 연결은 제품 결정 대기**
+- [x] 3.3: composition root 배선 — **mon03 연결 완료** ✅
 
   `build_agent_tick_driver`(composition root). driver는 `ClaimedRun`만 받으므로 나머지는
   **저장소에서 읽는다** — 이 run의 identity·policy·control·capability. 모델이 주거나
@@ -649,15 +649,50 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
 
   센서 6건 · 뮤테이션 3종(지시 가드·조립 가드·매장 스코프 고정) 전건 감지.
 
-  #### ⏸ 연결 대기 — capability가 **무엇을 하라고 지시받는가**
+  #### ✅ 연결 완료 — mon03만 (2026-08-14 결정)
 
-  `instruction_for`에 **기본값을 두지 않았다.** 기본 프롬프트를 두면 "무엇을 하라고 했는지
-  아무도 모르는" 실행이 실제로 나간다. 매핑 없는 capability는 fail-closed 한다.
+  `instruction_for`에 **기본값을 두지 않았다.** 매핑 없는 capability는 fail-closed 한다.
+  [`agents/instructions.py`](../../src/infrastructure/agents/instructions.py)가 그 매핑이다.
 
-  이건 코드가 정할 값이 아니다. 더 근본적으로, 삭제된 capability 그래프는 **센서가 준
-  구조화된 관측**으로 결정했고 도너는 **자유 텍스트 ReAct**다. capability별로 어느 쪽인지가
-  제품 결정이며, `PLAN_45 §7`·`HUMAN_ACTIONS.md`로 올린다. 결정 전까지 `build_tick_runtime`에
-  연결하지 않는다 — 연결하면 지어낸 프롬프트가 실 tenant run에 나간다.
+  **mon03만 매핑했다.** capability 카탈로그에서 deep agent 계약을 선언한 것이 mon03뿐이다:
+
+  | capability | decision_modes |
+  |---|---|
+  | mon03 | outer_graph · typed_model · **bounded_inner_agent · async_deep_agent** |
+  | exe01 · lab01 · peo01 · peo02 | outer_graph · typed_model **만** |
+
+  나머지를 자유 텍스트로 옮기려면 capability 계약을 먼저 바꿔야 하고, `lab01`은 노무사
+  Ed25519 검수 게이트를 건드린다(검수 대상이 결정론 룰에서 모델 출력으로 바뀐다).
+  ⚠️ 조사 중 `MON-02`는 agent-run 대상이 **아님**을 확인했다(`decision_modes=("deterministic",)`).
+
+  `/tick`은 이제 `driver_kind: "agent"`를 보고한다. `drive is None`은 여전히 "주입된 driver가
+  없다 = 실 production 배선을 만든다"는 플래그이므로, 에이전트 driver는 **별도 변수**에 담고
+  호출 지점에서만 고른다 — `drive`에 바로 넣으면 dispatcher·스위퍼·prod 게이트가 통째로
+  건너뛰어진다.
+
+  #### 🔴 뮤테이션이 잡아낸 것 — 내 테스트 2건이 엉뚱한 이유로 통과했다
+
+  `agent_driver`를 호출 지점에서 빼는 변이가 **통과**했다. 원인: `_seed_run`이 스냅샷 없는
+  bare row를 넣어 run이 `VersionUnavailable`로 끝났고 가드에 닿지도 않았다. caplog 문자열은
+  배치 실행 순서 때문에 우연히 있었고, 단독 실행하면 바로 실패했다. 제대로 생성된 run으로
+  다시 썼다 — **왜 통과하는지 모르는 통과는 증거가 아니다.**
+
+  #### 🔴 그 과정에서 찾은 실제 결함 — `RunContextResolver` 우회
+
+  `RunContext`를 손으로 조립하면서 resolver를 건너뛰었다. 빠진 것: durable stop 확인,
+  stale claim(run_version) 확인, 아티팩트 가용성, 그리고 **정책 `autonomy_limits`에서 오는
+  `token_budget`**. 결과적으로 `token_budget=None`이 되어 Phase 2.2 fail-closed 가드가
+  모든 모델 호출을 막았다. resolver를 쓰도록 고쳤다.
+
+  #### 골격 방어 2겹 (테스트 환경에서 확인)
+
+  체크포인트 테이블 생성이 두 번 막혔고 **둘 다 의도된 설계라 우회하지 않았다**:
+  ① "checkpointer setup and tenant-bound runtime connections must be separate"
+  ② 최소권한 `app` 롤은 스키마 DDL 권한 없음. 운영 배포 step과 같은 자리(admin 연결·스코프
+  없음)에서 만들도록 했다.
+
+  또한 run마다 새로 여는 checkpointer 커넥션을 `finally`에서 반납한다 — 지운 옛 driver도
+  같은 이유로 `close()`를 갖고 있었다.
 - [ ] 3.4: (c) 나머지 — C1 승인-outbox 7 · C3 fail-closed 잔여 · C4 subagent 4 · C6 살균 4 · C7 job 테넌시 2
 - [ ] 3.5: capability 단위 컷오버 (MON-03 → EXE-01 → …). 각 컷오버마다 게이트 전량
 - [ ] 3.6: C2 전체 루프 관측·증거 18 — **PLAN_45 최종 게이트**
@@ -858,13 +893,16 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 - Phase 2 (골격 접합 — 권위 경계): **100%** ✅ 2026-08-14 — 2.0·2.2·2.3a·2.3b·2.4·2.5·
   **2.6 도너 착지(94파일)**·**2.7 도너 스위트 착지(614 passed)** 완료.
   신설 센서 67건, 실 PG 6건, 뮤테이션 10종, 골격 결함 2건 시정(사업자번호 탐지·`SecretStr`)
-- Phase 3 (에이전트 루프 이식): 0% — (c) 51건 = C1 approval-outbox 12 · C2 관측 18 ·
-  C3 fail-closed 8 · C4 subagent 권위 4 · C5 Tavily 게이트 4 · C6 살균 4 · C7 job 테넌시 2
+- Phase 3 (에이전트 루프 이식): **~45%** — 3.0 배선지점·3.0a 미배선 정직성·3.1 도구호출
+  채널(포트 확장)·3.2 `AgentGraphDriver`(INV-1 복구)·**3.3 mon03 연결** 완료.
+  `/tick`이 `driver_kind: "agent"`를 보고하고 mon03 run이 모델 경계까지 간다.
+  잔여 (c) = C1 approval-outbox 7 · C2 관측 18 · C3 fail-closed 잔여 ·
+  C4 subagent 권위 4 · C6 살균 4 · C7 job 테넌시 2, 그리고 3.5 capability 컷오버
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 68%
+**전체**: 약 78%
 
 ## Notes & Learnings
 

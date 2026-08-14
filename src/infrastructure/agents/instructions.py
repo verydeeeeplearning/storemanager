@@ -1,0 +1,58 @@
+"""capability별 에이전트 지시 — 무엇을 하라고 말하는가.
+
+PLAN: PLAN_45 Phase 3.3 · HUMAN_ACTIONS §11.2a
+
+**여기가 제품 표면이다.** 이 문자열이 매 tick 에이전트에게 실제로 전달되는 지시다.
+코드 로직이 아니라 제품 결정이므로 한곳에 모아두고, 바꿀 때 무엇이 바뀌는지 보이게 한다.
+
+**매핑 없는 capability는 `None`을 돌려준다** → driver가 fail-closed 한다. 기본 프롬프트를
+두지 않는 이유: 두면 "무엇을 하라고 했는지 아무도 모르는" 실행이 실 tenant run으로 나간다.
+
+**현재 mon03만 매핑돼 있다**(2026-08-14 결정). capability 카탈로그에서 deep agent 계약
+(`bounded_inner_agent`·`async_deep_agent`)을 선언한 것이 mon03뿐이기 때문이다. 나머지
+`exe01`·`lab01`·`peo01`·`peo02`는 `outer_graph`·`typed_model`만 선언하므로, 자유 텍스트
+ReAct로 옮기려면 capability 계약을 먼저 바꿔야 한다. 특히 `lab01`은 노무사 Ed25519
+독립 검수 게이트가 걸려 있어 검수 대상 자체가 바뀐다.
+
+⚠️ **문구를 바꾸면 prompt 아티팩트 버전을 올려야 한다.** `RuntimeIdentity.prompt_version`이
+run에 고정되므로, 같은 버전으로 다른 지시를 보내면 eval·replay가 두 run을 구별하지 못한다.
+"""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+
+MON03_INSTRUCTION = """오늘 이 매장에 해당하는 지원금·정책 공고가 있는지 확인하십시오.
+
+1. retrieve_store_profile 로 매장 정합정보를, retrieve_criteria 로 적용 기준을 확인합니다.
+2. retrieve_external_notice 로 수집된 공고를 검색합니다. 결과가 비어도 "없다"고 단정하지
+   마십시오 — best_effort 검색이라 없음을 증명하지 못합니다.
+3. retrieve_case_history 로 이미 처분한 건인지 확인합니다. 중복 알림을 내지 마십시오.
+4. 매장이 실제로 해당하고 아직 알리지 않은 건에만 emit_signal 을 호출합니다.
+   해당 여부가 불확실하면 알리지 않습니다 — 오적격 알림은 무시로 끝나지 않고 신뢰를 깎습니다.
+   근거는 조회한 공고에서 인용하고, 지어내지 마십시오."""
+"""MON-03 지원금 모니터링(F06, grant_match).
+
+문구 3곳은 창작이 아니라 코드에서 왔다:
+- "비어도 없다고 단정하지 마십시오" — `external_notice`만 `QueryMode.BEST_EFFORT`이고
+  카탈로그가 "비어도 없다고 단정하지 않는다"고 명시한다
+- "불확실하면 알리지 않는다" — 도너 `eligibility.py`가 오적격률을 가장 치명적인 지표로
+  두고 약한 기준만으로 적격 단정을 막는다
+- 툴 이름 5종 — 실제 등록된 이름 그대로
+
+`emit_signal`은 도너 `ReviewGate`가 게이트하고 골격 `notifier_seam`이 인앱 외 채널을
+outbox로 돌린다. 즉 이 지시로 에이전트가 알림을 "낸다"고 해도 바로 발송되지 않고
+검토함에 쌓인다 — 제품 표면의 실행승인 fail-closed 방침 그대로다.
+"""
+
+_INSTRUCTIONS = MappingProxyType({"mon03": MON03_INSTRUCTION})
+
+
+def instruction_for(capability_id: str) -> str | None:
+    """capability의 최초 지시. 매핑이 없으면 `None` — driver가 구동을 거부한다."""
+    return _INSTRUCTIONS.get(capability_id)
+
+
+def mapped_capabilities() -> frozenset[str]:
+    """지시가 매핑된 capability 집합. 관측·readiness가 무엇이 살아있는지 읽는 표면."""
+    return frozenset(_INSTRUCTIONS)

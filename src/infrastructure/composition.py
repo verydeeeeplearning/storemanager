@@ -1772,7 +1772,7 @@ def build_aggregate_saga_worker(
 
 def build_agent_tick_driver(
     *,
-    run_store: Any,
+    resolve_context: Any,
     approvals: Any,
     gateway: Any,
     instruction_for: Callable[[str], str | None],
@@ -1799,49 +1799,96 @@ def build_agent_tick_driver(
     build_deps = container_factory or _default_agent_container
 
     def driver(claimed: Any, scope: Any) -> Any:
-        from src.domain.interfaces.ports import RunContext
         from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
         from src.infrastructure.agents.tick_driver import AgentGraphDriver
 
-        state = run_store.load(claimed.run_id, scope)
-        instruction = instruction_for(state.capability)
-        if not isinstance(instruction, str) or not instruction.strip():
-            raise InvalidValue(
-                f"no agent instruction mapped for capability {state.capability!r} — "
-                "빈 프롬프트로 구동하지 않는다"
-            )
-        ctx = RunContext(
-            identity=state.identity,
-            policy=state.policy,
-            control=state.control,
-            capability=state.capability,
+        # `RunContextResolver`를 쓴다 — 손으로 RunContext를 만들면 이것들이 전부 빠진다:
+        # durable stop 요청 확인, stale claim(run_version) 확인, 아티팩트 가용성, 그리고
+        # **정책 autonomy_limits에서 오는 token_budget**. 실제로 손으로 만들었다가
+        # token_budget이 None이 돼 모델 팩토리가 fail-closed 했다(실측 2026-08-14).
+        ctx = resolve_context(
+            claimed.run_id,
+            scope,
             lease_owner=claimed.lease_owner or None,
             run_version=claimed.run_version,
         )
+        instruction = instruction_for(ctx.capability)
+        if not isinstance(instruction, str) or not instruction.strip():
+            raise InvalidValue(
+                f"no agent instruction mapped for capability {ctx.capability!r} — "
+                "빈 프롬프트로 구동하지 않는다"
+            )
         model = GatewayBoundModelFactory(ctx=ctx, gateway=gateway)(
-            state.identity.model_name or "deepseek:deepseek-chat"
+            ctx.identity.model_name or "deepseek:deepseek-chat"
         )
-        graph = build_graph(
-            container=build_deps(),
-            model=model,
-            checkpointer=checkpointer_for(scope.tenant_id),
-        )
-        return AgentGraphDriver(
-            graph=graph,
-            context_for=lambda _c, _s: _agent_context(state),
-            initial_input=lambda _c, _s: {"messages": [{"role": "user", "content": instruction}]},
-            resume_for=lambda c, s: approvals.decision_for_run(c.run_id, s),
-        )(claimed, scope)
+        checkpointer = checkpointer_for(scope.tenant_id)
+        try:
+            graph = build_graph(container=build_deps(), model=model, checkpointer=checkpointer)
+            return AgentGraphDriver(
+                graph=graph,
+                context_for=lambda _c, _s: _agent_context(ctx),
+                initial_input=lambda _c, _s: {
+                    "messages": [{"role": "user", "content": instruction}]
+                },
+                resume_for=lambda c, s: approvals.decision_for_run(c.run_id, s),
+            )(claimed, scope)
+        finally:
+            # PostgresSaver는 전용 커넥션을 수명 동안 소유한다. run마다 새로 열면서 닫지
+            # 않으면 tick이 돌수록 커넥션이 샌다 — 지운 driver도 close()를 갖고 있었다.
+            _close_checkpointer(checkpointer)
 
     return driver
 
 
-def _agent_context(state: Any) -> Any:
-    """도너 `StoreOsContext` — 매장 스코프는 **저장된 identity**에서만 온다."""
+def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
+    """도너 에이전트를 `/tick` 기본 driver로 조립한다 (PLAN_45 Phase 3.3).
+
+    조립 실패는 삼키지 않고 `None`으로 떨어뜨린다 — 그러면 호출 지점이
+    `_unconfigured_agent_driver`로 fail-closed 하며 이유를 로그에 남긴다. 여기서 예외를
+    올리면 에이전트와 무관한 `/tick` 책무(스위퍼·outbox·canary)까지 함께 죽는다.
+    """
+    from src.application.run_context import RunContextResolver
+    from src.infrastructure.agents.instructions import instruction_for
+    from src.infrastructure.kernel.approval_reader import PostgresApprovalDecisionReader
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
+
+    checkpoint_dsn = state_db_dsn()
+    if not checkpoint_dsn:
+        _log.warning("agent driver unavailable: no state DSN for a durable checkpointer")
+        return None
+    try:
+        gateway = build_model_gateway()
+    except Exception as exc:  # noqa: BLE001 — 게이트웨이 부재가 tick 전체를 죽이지 않는다
+        _log.warning("agent driver unavailable: model gateway (%s)", type(exc).__name__)
+        return None
+    return build_agent_tick_driver(
+        resolve_context=RunContextResolver(run_store=PostgresRunStateStore(app_factory)).resolve,
+        approvals=PostgresApprovalDecisionReader(app_factory),
+        gateway=gateway,
+        instruction_for=instruction_for,
+        checkpointer_for=lambda tenant_id: build_graph_checkpointer(
+            checkpoint_dsn, tenant_id=tenant_id
+        ),
+    )
+
+
+def _close_checkpointer(checkpointer: Any) -> None:
+    """체크포인터가 소유한 커넥션을 반납한다(InMemorySaver 등은 무시)."""
+    conn = getattr(checkpointer, "conn", None)
+    if conn is not None and not getattr(conn, "closed", False):
+        try:
+            conn.close()
+        except Exception as exc:  # noqa: BLE001 — 반납 실패가 tick을 죽이지 않는다
+            _log.warning("checkpointer connection close failed: %s", type(exc).__name__)
+
+
+def _agent_context(ctx: Any) -> Any:
+    """도너 `StoreOsContext` — 매장 스코프는 **frozen identity**에서만 온다."""
     from src.domain.agents.value_objects.ids import StoreId
     from src.infrastructure.agents.context import StoreOsContext
 
-    return StoreOsContext(store_id=StoreId(str(state.identity.store_id)))
+    return StoreOsContext(store_id=StoreId(str(ctx.identity.store_id)))
 
 
 def _default_agent_container() -> Any:
@@ -1988,6 +2035,10 @@ def build_tick_runtime(
             )
 
             signal_runtime = PostgresIncidentSignalWorker(app_factory)
+    # `drive is None`은 "주입된 driver가 없다" = **실 production 배선을 여기서 만든다**는
+    # 플래그다. 에이전트 driver를 `drive`에 바로 넣으면 아래 배선(dispatcher·스위퍼·prod
+    # 게이트)이 통째로 건너뛰어진다 — 그래서 별도 변수에 담고 호출 지점에서만 고른다.
+    agent_driver: Any = None
     if drive is None:
         if mcp_runtime is None:
             mcp_runtime = build_secure_mcp_runtime_from_env()
@@ -2000,6 +2051,7 @@ def build_tick_runtime(
             mcp_runtime=mcp_runtime,
             artifact_resolver=artifacts,
         )
+        agent_driver = _build_default_agent_driver(app_factory)
     relay: Any = dispatcher or (lambda ref: "ok")
     if canary_reconciler is None:
         canary_reconciler = build_runtime_canary_reconciler(
@@ -2092,7 +2144,12 @@ def build_tick_runtime(
     # "여기서 실 driver를 만든다"에서 "driver가 없다"로. 라벨이 따라오지 않아 `/tick`이
     # driver 하나 없이 `capability`를 보고하고 있었다(실측 2026-08-14). 없는 것을 있다고
     # 말하는 신호는 관측이 아니라 오정보다.
-    driver_kind = "injected" if driver is not None else "unconfigured"
+    if driver is not None:
+        driver_kind = "injected"
+    elif agent_driver is not None:
+        driver_kind = "agent"
+    else:
+        driver_kind = "unconfigured"
     model_configured = deepseek_api_key() is not None
 
     def runner() -> dict[str, object]:
@@ -2166,7 +2223,7 @@ def build_tick_runtime(
             )
             # 미배선은 버그가 아니라 상태다 — `None`을 그대로 넘기면 claim된 run이
             # `TypeError: 'NoneType' object is not callable`로 넘어져 원인을 감춘다.
-            tenant_driver = drive if drive is not None else _unconfigured_agent_driver
+            tenant_driver = drive or agent_driver or _unconfigured_agent_driver
             report = None
             outer_error: Exception | None = None
             try:

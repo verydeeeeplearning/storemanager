@@ -556,3 +556,139 @@ def test_driving_a_run_without_an_agent_runtime_names_what_is_missing(
     assert report["errors"] == [DB_TENANT_A]  # 테넌트 격리는 그대로
     assert AgentRuntimeUnavailable.__name__ in caplog.text
     assert "PLAN_45" in caplog.text  # 다음 행동을 가리킨다
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 에이전트 driver 실배선 — PLAN_45 Phase 3.3
+#
+# 배선해놓고 테스트가 안 닿으면 배선한 줄 알 뿐이다. 위 `unconfigured` 테스트들은
+# state DSN이 없어 에이전트 driver가 **아예 조립되지 않는** 환경을 본다. 여기서는
+# DSN을 주어 실제로 조립되는 경로를 지난다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _with_state_dsn(monkeypatch) -> None:
+    """에이전트 driver가 조립되는 환경 — state DSN + 체크포인트 테이블.
+
+    `build_graph_checkpointer`는 평시 콜드스타트에서 DDL을 돌리지 않는다(운영은 배포
+    step에서 한 번 돌린다). 테스트 DB에는 그 step이 없어 `checkpoints` 테이블이 없고,
+    그대로 두면 run이 모델 근처도 못 가고 `UndefinedTable`로 끝난다 — 배선을 검증하는
+    테스트가 배선 이전에서 멈춘다. 그래서 여기서 배포 step을 흉내낸다.
+    """
+    from test.conftest import _ADMIN_DSN, _APP_DSN
+
+    monkeypatch.setenv("STOREOS_APP_DSN", _APP_DSN)
+    _ensure_checkpoint_tables(_ADMIN_DSN)
+
+
+def _ensure_checkpoint_tables(admin_dsn: str) -> None:
+    """배포 step을 흉내낸다 — **admin** 연결로, **테넌트 바인딩 없이** DDL을 돌린다.
+
+    두 겹의 골격 방어를 지나야 한다:
+      · "checkpointer setup and tenant-bound runtime connections must be separate"
+        — 테넌트 GUC가 걸린 세션에서 DDL 금지
+      · 최소권한 `app` 롤은 스키마 DDL 권한이 없다(`permission denied for schema app`)
+    둘 다 의도된 설계라 우회하지 않고, 운영 배포 step과 같은 자리에서 만든다.
+    """
+    from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
+
+    saver = build_graph_checkpointer(admin_dsn, run_setup=True, require_durable=True)
+    conn = getattr(saver, "conn", None)
+    if conn is not None and not getattr(conn, "closed", False):
+        conn.close()
+
+
+def test_agent_driver_is_wired_when_a_state_dsn_exists(
+    _seed, app_conn_factory, admin_conn_factory, monkeypatch
+):
+    """🔍 DSN이 있으면 `/tick`이 실제로 에이전트 driver를 든다."""
+    from src.infrastructure.composition import build_tick_runtime
+
+    _with_state_dsn(monkeypatch)
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        dispatcher=lambda ref: ref,
+        worker_id="tick-agent",
+    )
+    assert runner is not None
+
+    assert runner()["driver_kind"] == "agent"
+
+
+def _create_agent_run(app_conn_factory, scope, *, capability: str) -> str:
+    """제대로 된 run을 만든다 — 스냅샷 없는 bare INSERT는 `VersionUnavailable`로 끝난다."""
+    from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
+
+    from test.builders import make_identity
+
+    run_id = str(uuid.uuid4())
+    identity = make_identity(
+        tenant_id=DB_TENANT_A,
+        run_id=run_id,
+        actor_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        model_name="deepseek-chat",
+        policy_version="static-v1",
+        tool_registry_version="static-v1",
+        model_policy_version="static-v1",
+    )
+    policy = StaticPolicyProvider().snapshot_for(identity)
+    PostgresRunStateStore(app_conn_factory).create(identity, policy, scope, capability=capability)
+    return run_id
+
+
+@pytest.mark.security
+def test_a_run_without_a_mapped_instruction_never_reaches_the_model(
+    _seed, app_conn_factory, admin_conn_factory, scope_a, monkeypatch, caplog
+):
+    """🚨 지시가 매핑되지 않은 capability는 모델에 닿기 전에 멈춘다.
+
+    `peo01`은 `outer_graph`·`typed_model`만 선언하므로 지시 매핑이 없다. 여기서 통과하면
+    "무엇을 하라고 했는지 아무도 모르는" 실행이 실제로 나간다.
+    """
+    from src.infrastructure.composition import build_tick_runtime
+
+    _with_state_dsn(monkeypatch)
+    _create_agent_run(app_conn_factory, scope_a, capability="peo01")
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        dispatcher=lambda ref: ref,
+        worker_id="tick-agent-unmapped",
+    )
+    assert runner is not None
+
+    with caplog.at_level(logging.WARNING):
+        runner()
+
+    assert "no agent instruction mapped" in caplog.text
+    assert "peo01" in caplog.text
+
+
+def test_a_mapped_run_reaches_the_model_boundary(
+    _seed, app_conn_factory, admin_conn_factory, scope_a, monkeypatch, caplog
+):
+    """🔍 배선이 살아 있다 — mon03 run이 실제로 모델 경계까지 간다.
+
+    키가 없는 개발 환경이라 게이트웨이가 차단한다. **그 차단에 닿는 것 자체가** 배선이
+    조립부터 모델까지 이어져 있다는 증거다(조립만 되고 안 불리는 상태와 구별된다).
+    """
+    from src.infrastructure.composition import build_tick_runtime
+
+    _with_state_dsn(monkeypatch)
+    _create_agent_run(app_conn_factory, scope_a, capability="mon03")
+    runner = build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        dispatcher=lambda ref: ref,
+        worker_id="tick-agent-mapped",
+    )
+    assert runner is not None
+
+    with caplog.at_level(logging.WARNING):
+        runner()
+
+    # 지시는 매핑돼 있으므로 instruction 가드에 걸리지 않는다.
+    assert "no agent instruction mapped" not in caplog.text
+    # 모델 경계까지 갔다는 흔적(차단 사유 또는 게이트웨이 관련 오류).
+    assert "ModelCallBlocked" in caplog.text or "차단" in caplog.text

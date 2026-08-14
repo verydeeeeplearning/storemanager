@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 from src.domain.errors import InvalidValue
-from src.domain.interfaces.ports import RuntimeState
+from src.domain.interfaces.ports import RunContext
 from src.infrastructure.composition import build_agent_tick_driver
 from src.infrastructure.kernel.run_queue import ClaimedRun
 
@@ -35,14 +35,20 @@ class _Scope:
     tenant_id = _TENANT
 
 
-class _RunStore:
-    def __init__(self, state: RuntimeState) -> None:
-        self.state = state
+class _Resolver:
+    """`RunContextResolver.resolve` 자리 — 손으로 RunContext를 만들지 않는다.
+
+    직접 만들면 durable stop 확인·stale claim 확인·아티팩트 가용성, 그리고 정책
+    autonomy_limits에서 오는 **token_budget**이 전부 빠진다(실측 2026-08-14).
+    """
+
+    def __init__(self, ctx: Any) -> None:
+        self.ctx = ctx
         self.loads: list[tuple[str, Any]] = []
 
-    def load(self, run_id: str, scope: Any) -> RuntimeState:
+    def __call__(self, run_id: str, scope: Any, **kw: Any) -> Any:
         self.loads.append((run_id, scope))
-        return self.state
+        return self.ctx
 
 
 class _Approvals:
@@ -65,37 +71,33 @@ class _Gateway:
         return type("R", (), fields)()
 
 
-def _state(**kw: Any) -> RuntimeState:
+def _ctx(**kw: Any) -> RunContext:
     from src.domain.interfaces.ports import RuntimeControlKnobs, TokenBudget
 
-    identity = make_identity(tenant_id=_TENANT, run_id=_RUN, store_id=_STORE)
     base: dict[str, Any] = dict(
-        run_id=_RUN,
-        run_version=0,
-        status="created",
-        identity=identity,
+        identity=make_identity(tenant_id=_TENANT, run_id=_RUN, store_id=_STORE),
+        policy=make_policy(provider_allowlist=("deepseek",)),
         control=RuntimeControlKnobs(
             max_turns=4,
             token_budget=TokenBudget(
                 max_input_tokens=100_000, max_output_tokens=10_000, max_cost_krw=1_000
             ),
         ),
-        policy=make_policy(provider_allowlist=("deepseek",)),
         capability="mon03",
     )
     base.update(kw)
-    return RuntimeState(**base)
+    return RunContext(**base)
 
 
 def _build(
     *,
-    run_store: Any,
+    resolve_context: Any,
     approvals: Any,
     gateway: Any,
     instruction_for: Any = lambda _c: "오늘 확인할 것",
 ) -> Any:
     return build_agent_tick_driver(
-        run_store=run_store,
+        resolve_context=resolve_context,
         approvals=approvals,
         gateway=gateway,
         instruction_for=instruction_for,
@@ -111,15 +113,15 @@ def _claimed() -> ClaimedRun:
 
 def test_driver_loads_this_runs_own_identity_and_policy() -> None:
     """run별 권위는 저장소에서 온다 — 전역·캐시가 아니라."""
-    store = _RunStore(_state())
+    store = _Resolver(_ctx())
     gateway = _Gateway()
 
-    _build(run_store=store, approvals=_Approvals(), gateway=gateway)(_claimed(), _Scope())
+    _build(resolve_context=store, approvals=_Approvals(), gateway=gateway)(_claimed(), _Scope())
 
     assert [run_id for run_id, _ in store.loads] == [_RUN]  # 이 run을 읽었다
     request = gateway.calls[0]
-    assert request.identity is store.state.identity  # frozen identity 그대로
-    assert request.provider_allowlist == store.state.policy.provider_allowlist
+    assert request.identity is store.ctx.identity  # frozen identity 그대로
+    assert request.provider_allowlist == store.ctx.policy.provider_allowlist
 
 
 @pytest.mark.security
@@ -131,7 +133,7 @@ def test_missing_instruction_source_fails_closed() -> None:
     """
     with pytest.raises(InvalidValue, match="instruction"):
         build_agent_tick_driver(
-            run_store=_RunStore(_state()),
+            resolve_context=_Resolver(_ctx()),
             approvals=_Approvals(),
             gateway=_Gateway(),
             instruction_for=None,  # type: ignore[arg-type]
@@ -143,7 +145,7 @@ def test_missing_instruction_source_fails_closed() -> None:
 def test_unmapped_capability_fails_closed_instead_of_running_blind() -> None:
     """🚨 지시가 없는 capability는 **구동하지 않는다** — 빈 프롬프트로 돌리지 않는다."""
     driver = _build(
-        run_store=_RunStore(_state(capability="unmapped")),
+        resolve_context=_Resolver(_ctx(capability="unmapped")),
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=lambda _c: None,
@@ -156,9 +158,9 @@ def test_unmapped_capability_fails_closed_instead_of_running_blind() -> None:
 def test_approval_decision_reaches_the_driver_as_resume() -> None:
     """INV-3 tri-state가 그대로 resume 신호가 된다."""
     approvals = _Approvals(decision="yes")
-    store = _RunStore(_state())
+    store = _Resolver(_ctx())
 
-    _build(run_store=store, approvals=approvals, gateway=_Gateway())(_claimed(), _Scope())
+    _build(resolve_context=store, approvals=approvals, gateway=_Gateway())(_claimed(), _Scope())
 
     # 최초 실행이라 인터럽트가 없다 → 승인을 묻지 않는다(불필요한 조회 0).
     assert approvals.asked == []
@@ -185,7 +187,7 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
     graph = _RecordingGraph()
 
     build_agent_tick_driver(
-        run_store=_RunStore(_state()),
+        resolve_context=_Resolver(_ctx()),
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=lambda _c: "오늘 확인할 것",
@@ -208,7 +210,7 @@ def test_the_instruction_is_capability_scoped() -> None:
         return f"{capability} 점검"
 
     build_agent_tick_driver(
-        run_store=_RunStore(_state(capability="exe01")),
+        resolve_context=_Resolver(_ctx(capability="exe01")),
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=instruction,
