@@ -170,6 +170,59 @@ class OutboxService:
                 assert existing is not None
                 return str(existing["id"])
 
+    def approve_and_enqueue_stored(
+        self,
+        *,
+        approval_request_id: str,
+        approver: Actor,
+        scope: Any,
+    ) -> str:
+        """`approve_and_enqueue`와 같되, enqueue payload를 **승인 행에서 읽는다**.
+
+        (PLAN_45 Phase 3.4 C1) `approve_and_enqueue`는 job_type·payload_ref·
+        idempotency_key를 **호출자에게서** 받는다. 그러면 승인 요청 X를 승인하면서 payload
+        Y를 enqueue할 수 있다 — frozen payload 해시는 승인 *요청*을 고정할 뿐 그 사이를
+        묶지 못한다.
+
+        `approval_requests`는 stage 시점에 `payload_ref`·`outbox_job_type`·
+        `outbox_idempotency_key`를 이미 저장한다(스키마가 그러라고 만들어졌다). 그 값으로만
+        enqueue하면 **승인된 것과 실행되는 것이 같음**이 구조적으로 보장된다.
+
+        도너 경로는 이 변형을 쓴다 — 승인 payload를 조립하는 코드가 하나도 없어야
+        바꿔치기할 자리가 없다.
+        """
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT payload_ref, outbox_job_type, outbox_idempotency_key "
+                    "FROM approval_requests WHERE id=%s FOR UPDATE",
+                    (approval_request_id,),
+                )
+                stored = cur.fetchone()
+        if stored is None:
+            raise ApprovalNotApproved(
+                f"approval {approval_request_id} enqueue 불가 (status=missing)"
+            )
+        missing = [
+            key
+            for key in ("payload_ref", "outbox_job_type", "outbox_idempotency_key")
+            if not stored[key]
+        ]
+        if missing:
+            # 승인 행이 실행 봉투를 갖고 있지 않다 — 무엇을 실행할지 모른 채 enqueue하지 않는다.
+            raise ApprovalNotApproved(
+                f"approval {approval_request_id} has no execution envelope ({missing})"
+            )
+        return self.approve_and_enqueue(
+            approval_request_id=approval_request_id,
+            approver=approver,
+            job_type=str(stored["outbox_job_type"]),
+            payload_ref=str(stored["payload_ref"]),
+            idempotency_key=str(stored["outbox_idempotency_key"]),
+            scope=scope,
+        )
+
     def enqueue(
         self,
         *,
