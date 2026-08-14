@@ -1,0 +1,185 @@
+"""Composition root.
+
+구현체를 인터페이스에 배선하는 **유일한** 장소.
+다른 모듈은 포트만 받고, 무엇이 꽂혔는지 모른다.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any
+
+from deepagents.backends import CompositeBackend
+from deepagents.middleware.filesystem import FilesystemPermission
+from langchain.agents.middleware import AgentMiddleware
+from langchain_core.tools import BaseTool
+from langgraph.store.base import BaseStore
+from langgraph.store.memory import InMemoryStore
+
+from src.application.agents.use_cases.dispose_judgment import DisposeJudgmentUseCase
+from src.application.agents.use_cases.emit_signal import EmitSignalUseCase
+from src.application.agents.use_cases.retrieve_observation import RetrieveObservationUseCase
+from src.domain.agents.interfaces.clock import ClockPort
+from src.domain.agents.interfaces.grounding import GroundingPort
+from src.domain.agents.interfaces.ledger import CaseIdFactory, LedgerPort
+from src.domain.agents.interfaces.notifier import NotifierPort
+from src.domain.agents.interfaces.review import (
+    CaseSimilarityPort,
+    SignalBudgetPort,
+    StoreProfilePort,
+)
+from src.domain.agents.value_objects.ids import StoreId
+from src.infrastructure.agents.config.settings import Settings
+from src.infrastructure.agents.external.case_ids import UuidCaseIdFactory
+from src.infrastructure.agents.external.clock import SystemClock
+from src.infrastructure.agents.external.grounding import AlwaysGrounded
+from src.infrastructure.agents.external.notifier import ConsoleNotifier
+from src.infrastructure.agents.middleware.review_gate import ReviewGate
+from src.infrastructure.agents.middleware.tenant_scope import TenantScopeMiddleware
+from src.infrastructure.agents.persistence.backend import agent_permissions, build_backend
+from src.infrastructure.agents.persistence.ledger_repo import (
+    StoreCaseSimilarity,
+    StoreLedger,
+    StoreSignalBudget,
+)
+from src.infrastructure.agents.persistence.observation_repo import (
+    StoreObservations,
+    catalog_keys_without_paths,
+)
+from src.infrastructure.agents.persistence.profile_repo import StoreProfiles
+from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
+from src.infrastructure.agents.tools.retrieval import (
+    build_retrieval_tools,
+    retrieval_tool_names,
+)
+from src.infrastructure.agents.tools.signal import EMIT_SIGNAL_TOOL, build_emit_signal_tool
+
+ReviewUseCaseFactory = Callable[[StoreId], DisposeJudgmentUseCase]
+
+
+@dataclass(frozen=True, slots=True)
+class Container:
+    """조립된 의존성 묶음."""
+
+    settings: Settings
+    store: BaseStore
+    clock: ClockPort
+    backend: CompositeBackend
+    permissions: list[FilesystemPermission]
+    retrieval_tools: list[BaseTool]
+    signal_tool: BaseTool
+    tenant_scope: TenantScopeMiddleware
+    review_gate: ReviewGate
+    review_use_cases: ReviewUseCaseFactory
+    store_scoped_tool_names: frozenset[str]
+
+    @property
+    def online_middleware(self) -> Sequence[AgentMiddleware[Any, Any]]:
+        """온라인 에이전트의 미들웨어. **순서가 의미를 가진다.**
+
+        먼저 정의된 것이 바깥이다(deepagents). `TenantScopeMiddleware`가 바깥에
+        있어야 `ReviewGate`가 컨텍스트의 매장으로 판정한다. 뒤집히면 모델이 준
+        매장으로 판정하게 되고, 그것은 조용한 오적격이다.
+        """
+        return (self.tenant_scope, self.review_gate)
+
+    @property
+    def online_tools(self) -> list[BaseTool]:
+        return [*self.retrieval_tools, self.signal_tool]
+
+
+def build_container(  # noqa: PLR0913
+    *,
+    settings: Settings | None = None,
+    store: BaseStore | None = None,
+    clock: ClockPort | None = None,
+    ledger: LedgerPort | None = None,
+    profiles: StoreProfilePort | None = None,
+    similarity: CaseSimilarityPort | None = None,
+    budget: SignalBudgetPort | None = None,
+    grounding: GroundingPort | None = None,
+    case_ids: CaseIdFactory | None = None,
+    notifier: NotifierPort | None = None,
+) -> Container:
+    """설정을 읽고 저장소·조회·검토 계층을 조립한다.
+
+    포트 인자는 전부 선택이다. 넘기지 않으면 저장소 기반 구현체가 꽂힌다 —
+    테스트는 필요한 포트만 대역으로 바꾼다.
+
+    Raises:
+        pydantic.ValidationError: `review_model`이 `analyst_model`과 같을 때(설계서 7.1).
+        RuntimeError: 카탈로그 항목에 저장소 경로가 선언되지 않았을 때.
+    """
+    _assert_catalog_is_fully_mapped()
+
+    resolved_settings = settings or Settings()
+    resolved_store = store if store is not None else InMemoryStore()
+    resolved_clock = clock if clock is not None else SystemClock()
+
+    resolved_ledger = ledger if ledger is not None else StoreLedger(resolved_store)
+    resolved_profiles = profiles if profiles is not None else StoreProfiles(resolved_store)
+    resolved_similarity = (
+        similarity if similarity is not None else StoreCaseSimilarity(resolved_store)
+    )
+    resolved_budget = budget if budget is not None else StoreSignalBudget(resolved_store)
+    resolved_grounding = grounding if grounding is not None else AlwaysGrounded()
+    resolved_case_ids = case_ids if case_ids is not None else UuidCaseIdFactory()
+    resolved_notifier = notifier if notifier is not None else ConsoleNotifier()
+
+    emit_signal = EmitSignalUseCase(
+        notifier=resolved_notifier,
+        ledger=resolved_ledger,
+        clock=resolved_clock,
+    )
+
+    freshness = timedelta(hours=resolved_settings.freshness_hours)
+
+    def make_retrieval(store_id: StoreId) -> RetrieveObservationUseCase:
+        return RetrieveObservationUseCase(
+            observations=StoreObservations(store=resolved_store, store_id=store_id),
+            clock=resolved_clock,
+            freshness=freshness,
+        )
+
+    def make_review(_store_id: StoreId) -> DisposeJudgmentUseCase:
+        return DisposeJudgmentUseCase(
+            ledger=resolved_ledger,
+            profiles=resolved_profiles,
+            similarity=resolved_similarity,
+            budget=resolved_budget,
+            grounding=resolved_grounding,
+            case_ids=resolved_case_ids,
+            clock=resolved_clock,
+            daily_budget=resolved_settings.daily_signal_budget,
+        )
+
+    # execute는 concierge에만 있지만, 스코프 대상에 미리 넣어도 무해하다 —
+    # TenantScope는 실제 호출된 툴에만 store_id를 주입한다.
+    scoped_names = retrieval_tool_names() | {EMIT_SIGNAL_TOOL, EXECUTE_TOOL}
+
+    return Container(
+        settings=resolved_settings,
+        store=resolved_store,
+        clock=resolved_clock,
+        backend=build_backend(),
+        permissions=agent_permissions(),
+        retrieval_tools=build_retrieval_tools(make_retrieval),
+        signal_tool=build_emit_signal_tool(emit_signal),
+        tenant_scope=TenantScopeMiddleware(tool_names=scoped_names),
+        review_gate=ReviewGate(use_cases=make_review),
+        review_use_cases=make_review,
+        store_scoped_tool_names=scoped_names,
+    )
+
+
+def _assert_catalog_is_fully_mapped() -> None:
+    """경로가 없는 카탈로그 항목은 조용히 빈 결과를 내므로 조립 시점에 막는다."""
+    missing = catalog_keys_without_paths()
+    if missing:
+        msg = (
+            f"카탈로그 항목에 저장소 경로가 없습니다: {sorted(missing)}. "
+            "observation_repo.CATALOG_PATHS에 추가하세요."
+        )
+        raise RuntimeError(msg)

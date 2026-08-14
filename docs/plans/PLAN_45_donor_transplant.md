@@ -399,9 +399,105 @@ PLAN_44 Phase 1 A1에서 실증했다 — malformed thread_id는 app 롤에서 w
 
   > 처음엔 `pytest.raises(Exception)`으로 넓게 잡았다. 실제로 무엇이 막는지 확인해
   > `ApprovalNotFound`로 좁혔다 — **왜 막히는지 모르는 통과는 증거가 아니다**.
-- [ ] 2.6: 도너 코드 착지 위치 — **`src/infrastructure/` 아래**(AST 가드: LangChain import는 domain/application 금지)
+- [x] 2.6: 도너 코드 착지 — **94 파일**, `store_os.*` 잔여 참조 0
 
-**게이트**: security 356 · readiness 37 유지 · AST 가드 통과 · `mypy src`
+  #### 계획 정정 — 전량 `infrastructure/`가 아니었다
+
+  계획은 "착지 위치 = `src/infrastructure/` 아래(AST 가드가 domain/application의 LangChain
+  import를 막으므로)"였다. **측정이 이를 뒤집었다** — 도너 domain·application은 실제로
+  프레임워크에 닿지 않는다:
+
+  | 층 | 도너 실측 import | 판정 |
+  |---|---|---|
+  | `domain/` | `__future__ collections dataclasses datetime enum re store_os types typing urllib` | stdlib뿐 — 그대로 domain 착지 가능 |
+  | `application/` | `__future__ collections dataclasses datetime enum store_os` | infrastructure 참조 **0** |
+
+  층을 뭉개는 편이 안전해 보였지만, 뭉개면 도너가 이미 지키던 종속규칙을 우리가 깨는 것이
+  된다. 층을 보존해 착지했고 **AST 가드가 통과**한다.
+
+  | 도너 | 착지 | 파일 |
+  |---|---|---|
+  | `domain/` | `src/domain/agents/` | 32 |
+  | `application/` | `src/application/agents/` | 15 |
+  | `infrastructure/agents/` | `src/infrastructure/agents/` | 21 |
+  | `infrastructure/{persistence,external,config,mcp,batch}/` | `src/infrastructure/agents/{…}/` | 26 |
+
+  #### 🔴 제외 6건 — 근거는 참조 실측
+
+  | 제외 | 이유 | 인바운드 참조 |
+  |---|---|---|
+  | `services/labor_rules.py` | Store OS가 PLAN_36으로 소유(노무사 Ed25519 게이트) | `prepare_payroll` 1건뿐 |
+  | `use_cases/prepare_payroll.py` | 〃 | **0** |
+  | `use_cases/classify_attendance.py` | Store OS가 PLAN_35(PEO-02)로 소유 | **0** |
+  | `value_objects/attendance.py` | 위 둘만 쓰던 고아 | 제외 후 0 |
+  | `value_objects/payroll.py` | 〃 | 제외 후 0 |
+  | `persistence/postgres.py` | 🚨 아래 | `mcp/server.py` 1건 |
+
+  > **`eligibility.py`는 제외하지 않았다.** 이름이 겹쳐 LAB-01 자격(연차·퇴직금)인 줄 알았으나
+  > 열어보니 **판정 적격**이다 — "이 판정이 이 매장에 해당하나"(폐업 여부·기준 강도·마감 경과).
+  > 노무 자격과 무관한 도너 고유 개념이라 착지시켰다. `timeliness`·`budget`도 알림 축이라 착지.
+
+  #### 🚨 `persistence/postgres.py`를 착지시키지 않은 이유
+
+  도너 전 트리에 **`tenant_id`가 존재하지 않는다**(grep 참조 0). 격리는 `store_id` 앱 레벨
+  namespace뿐이고, `PostgresStore`가 쓰는 LangGraph store 테이블에는 Store OS RLS 정책이
+  없다. 게다가 같은 파일의 `postgres_checkpointer`는 **`thread_id=case_id`** 를 쓴다 —
+  Store OS 규약 `{tenant_id}:{run_id}`([Phase 2.0](../../src/domain/services/checkpoint_safety.py))와
+  정면 충돌하고 `storeos_checkpoint_thread_tenant()`가 SQL에서 강제하는 형식이다.
+
+  즉 이 한 파일이 **테넌시 계약 밖에서 DB를 여는 유일한 경로**다. 골격이 이미 두 역할
+  (Store·checkpointer)을 소유하므로 착지시키지 않았다.
+
+  유일한 소비자였던 `mcp/server.py`는 `create_server(store=…)`로 **저장소를 주입받는**
+  구조라 조립 표면은 무손상이다. `main()`만 Phase 5를 가리키며 fail-closed 한다 —
+  배선 안 된 진입점이 조용히 RLS 없는 연결을 여는 것보다 낫다.
+
+  #### 의존성 추가
+
+  - `mcp>=1.29,<2` — 1.28.1이 **전이로만** 깔려 있었다. `src/`가 `mcp.server.fastmcp`를 직접
+    import하므로 명시 선언한다(전이 의존은 상류가 바꾸면 조용히 깨진다).
+  - `langchain-tavily>=0.2.18,<0.3` — 도너 외부 검색. [PolicyBoundSearch](../../src/infrastructure/agents/search_seam.py) 뒤에서만 호출된다.
+
+- [x] 2.7: 도너 **테스트 스위트** 착지 — **614 passed · 5 skipped**(live)
+
+  2.6은 프로덕션 94파일을 옮겼지만 그 자체로는 **커버리지 0**이다. 도너는 61파일 6,778 LOC의
+  자체 스위트를 갖고 있었고, 이것이 착지 코드의 유일한 행동 증거다. 옮기지 않으면
+  "돌아가는지 모르는 94파일"이 `main`에 남는다.
+
+  | 도너 | 착지 |
+  |---|---|
+  | `tests/unit/{domain,application,infrastructure}` | `test/unit/agents/{…}` |
+  | `tests/integration/infrastructure` | `test/integration/agents` |
+  | `tests/e2e` | `test/e2e/agents` |
+  | `tests/support` | `test/support` (결정론 `ScriptedChatModel`) |
+
+  **제외 6건** — 2.6 제외와 짝을 이룬다:
+  `test_classify_attendance` · `test_labor_rules` · `test_prepare_payroll`(PLAN_35/36 소유) ·
+  `test_settings_postgres`(DSN 설정 제거) · `test_postgres_memory` ·
+  `test_mcp_tools`(전 모듈 live + 제외된 `postgres_store` 의존) ·
+  `test_architecture`(골격 AST 가드가 정본).
+
+  > ⚠️ **Phase 5 부채**: `test_mcp_tools`는 MCP 툴이 HTTP 너머 공유 Postgres로 동작함을
+  > 실증하던 3건이다. 테넌시를 아는 store 위에서 **동등한 커버리지를 다시 세워야** 한다.
+
+  #### 하네스 조정 2건
+
+  - `pytest-asyncio` + `asyncio_mode = "auto"` — 도너 미들웨어 6파일이 async다.
+    착지 전 이 repo의 async 테스트는 **0건**이라 기존 동작을 바꾸지 않는다(측정 후 적용).
+  - `live` 마커 등록 + **기본 skip**. 도너는 `addopts = "-m 'not live'"`로 껐지만,
+    그 방식은 `pytest -m security` 같은 선택 실행이 `-m`을 덮어써 **실 API를 때린다**.
+    대신 conftest에서 `STORE_OS_LIVE_TESTS=1` opt-in이 없으면 skip한다 — 선택 실행과
+    무관하게 닫힌다.
+
+  #### `SecretStr` — 착지가 드러낸 골격 결함
+
+  `mypy`가 `ChatDeepSeek(api_key=str)`을 잡았다. 키를 `SecretStr`로 감싸 고쳤고,
+  테스트를 **더 강한 성질**로 바꿨다 — 값 보존 + `repr`에 평문 없음 + 빈 키는
+  `SecretStr("")`이 아니라 `None`(빈 secret은 클라이언트가 "키 있음"으로 오인해 env
+  fallback을 건너뛴다). 뮤테이션 2종(감싸기 제거·항상 감싸기) 모두 감지.
+
+**게이트**: security 356 · readiness 37 유지 · AST 가드 통과 · `mypy src` 389파일 ·
+착지 99 모듈 import 성공 · 도너 스위트 614 passed · 시크릿 하드코딩 0(스캔)
 
 ---
 
@@ -592,15 +688,16 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 
 - Phase 1 (접합 판정): **100%** ✅ 2026-08-14 — middleware 6종 실측(존치 3/제거 3),
   요구사항 **125건 전건 판정**(도너 11·골격 31·**신규 51**·소멸 32), 미판정 0
-- Phase 2 (골격 접합 — 권위 경계): **~90%** — 2.0·2.2·2.3a·2.3b·2.4·**2.5** 완료
-  (신설 센서 67건, 실 PG 6건, 뮤테이션 8종, 골격 탐지기 갭 1건 시정). 잔여 **2.6 도너 착지**
+- Phase 2 (골격 접합 — 권위 경계): **100%** ✅ 2026-08-14 — 2.0·2.2·2.3a·2.3b·2.4·2.5·
+  **2.6 도너 착지(94파일)**·**2.7 도너 스위트 착지(614 passed)** 완료.
+  신설 센서 67건, 실 PG 6건, 뮤테이션 10종, 골격 결함 2건 시정(사업자번호 탐지·`SecretStr`)
 - Phase 3 (에이전트 루프 이식): 0% — (c) 51건 = C1 approval-outbox 12 · C2 관측 18 ·
   C3 fail-closed 8 · C4 subagent 권위 4 · C5 Tavily 게이트 4 · C6 살균 4 · C7 job 테넌시 2
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 55%
+**전체**: 약 68%
 
 ## Notes & Learnings
 

@@ -179,11 +179,32 @@ pytest -m readiness         # 출시 게이트 (SPEC §18)
 pytest -m e2e_loop          # capability 전체 운영 루프
 ```
 
+**`live` 마커 (PLAN_45 Phase 2.7)** — 실 LLM/외부 API 크레덴셜로 **밖으로 나가는** 테스트.
+`test/conftest.py`가 기본 skip하며 `STORE_OS_LIVE_TESTS=1`일 때만 실행된다.
+도너처럼 `addopts`에 `-m "not live"`를 넣지 않는다 — 그러면 `pytest -m security` 같은
+선택 실행이 `-m`을 덮어써 실 API를 때린다. opt-in 방식은 선택 실행과 무관하게 닫힌다.
+```
+STORE_OS_LIVE_TESTS=1 pytest -m live   # 크레덴셜 있을 때만
+```
+
 ## 2. 계층 구조 (Clean Architecture)
 - `src/domain/interfaces/ports/` — **contract-first** 포트(계약) 패키지. import 표면은 `src.domain.interfaces.ports`(모든 public 이름을 `__init__.py`가 명시 재수출), 물리 파일은 주제별 분할. capability·infra가 의존할 단일 표면.
 - `test/conftest.py` — `awaiting_impl` 자동 skip 훅 + 공통 픽스처(actor/tenant/페이크).
 - `test/fakes.py` — in-memory 테스트 더블(포트 구현). 실제 어댑터가 생기면 픽스처만 교체.
 - 테스트는 포트에 대해 작성, 지금은 페이크로 검증 → 실제 구현으로 무중단 전환.
+
+**도너 에이전트 트리 (PLAN_45 Phase 2.6/2.7)** — 이식된 에이전트 엔진과 그 자체 스위트:
+
+| 경로 | 내용 |
+|---|---|
+| `src/{domain,application}/agents/` | 도너 도메인·유스케이스. **stdlib만** 씀(AST 가드가 강제) |
+| `src/infrastructure/agents/` | 도너 어댑터 + **골격 접합부 4종**(`*_seam.py`) |
+| `test/unit/agents/` · `test/integration/agents/` · `test/e2e/agents/` | 도너 스위트 |
+| `test/support/models.py` | `ScriptedChatModel` — 실호출 없이 에이전트 배선을 검증하는 결정론 모델 |
+
+접합부(`executor_seam`·`notifier_seam`·`model_seam`·`search_seam`)가 도너의 집행·알림·
+모델·검색을 각각 승인·outbox·ModelGateway·ToolPolicyGateway 뒤로 돌린다. 도너 코드는
+그대로 두고 **권위만 골격이 갖는다**.
 
 ### 2.1 RED Stub Inventory 운영 규칙
 

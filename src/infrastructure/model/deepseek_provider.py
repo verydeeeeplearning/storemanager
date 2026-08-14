@@ -145,10 +145,12 @@ def make_deepseek_provider(
     def provider(payload: Mapping[str, Any]) -> tuple[str, ModelUsage]:
         if state["client"] is None:
             from langchain_deepseek import ChatDeepSeek
+            from pydantic import SecretStr
 
             state["client"] = ChatDeepSeek(
                 model=model,
-                api_key=api_key,
+                # 키는 SecretStr로만 넘긴다 — repr·로그·trace에 평문이 새지 않는다.
+                api_key=SecretStr(api_key) if api_key else None,
                 temperature=temperature,
                 top_p=top_p,
                 max_tokens=max_completion_tokens,

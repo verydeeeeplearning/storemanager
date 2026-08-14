@@ -70,18 +70,34 @@ def test_constructs_chatdeepseek_with_defaults(monkeypatch: pytest.MonkeyPatch):
     provider = make_deepseek_provider(api_key="test-key")
     provider({"prompt": "hello"})
 
-    assert created == [
-        {
-            "model": "deepseek-chat",
-            "api_key": "test-key",
-            "temperature": 1.0,
-            "top_p": 1.0,
-            # ChatDeepSeek 생성자는 OpenAI 호환 ``max_tokens``를 받는다.
-            # ``seed``는 생성자 파라미터가 아니므로 넘기지 않는다(호출별 옵션으로만 전달).
-            "max_tokens": 16384,
-            "timeout": 120.0,
-        }
-    ]
+    (kwargs,) = created
+    assert {k: v for k, v in kwargs.items() if k != "api_key"} == {
+        "model": "deepseek-chat",
+        "temperature": 1.0,
+        "top_p": 1.0,
+        # ChatDeepSeek 생성자는 OpenAI 호환 ``max_tokens``를 받는다.
+        # ``seed``는 생성자 파라미터가 아니므로 넘기지 않는다(호출별 옵션으로만 전달).
+        "max_tokens": 16384,
+        "timeout": 120.0,
+    }
+    # 🔒 키는 SecretStr로만 넘어간다 — 값은 살아있되 repr·로그·trace에는 평문이 없다.
+    assert kwargs["api_key"].get_secret_value() == "test-key"
+    assert "test-key" not in repr(kwargs["api_key"])
+
+
+def test_absent_api_key_is_not_wrapped_into_a_bogus_secret(monkeypatch: pytest.MonkeyPatch):
+    """키가 없으면 ``SecretStr('')``이 아니라 ``None``이어야 한다.
+
+    빈 SecretStr을 넘기면 클라이언트가 "키가 있다"고 오인해 env fallback을 건너뛴다.
+    """
+    created: list[dict[str, Any]] = []
+    module = ModuleType("langchain_deepseek")
+    module.ChatDeepSeek = lambda **kw: created.append(kw) or _Client()  # type: ignore[attr-defined,func-returns-value]
+    monkeypatch.setitem(sys.modules, "langchain_deepseek", module)
+
+    make_deepseek_provider(api_key="")({"prompt": "hello"})
+
+    assert created[0]["api_key"] is None
 
 
 def test_forwards_messages_sampling_and_budget_cap():

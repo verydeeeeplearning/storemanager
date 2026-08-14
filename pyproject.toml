@@ -17,6 +17,8 @@ dependencies = [
     "langchain-core>=1.4,<2",  # direct messages/tools contracts used by inner-agent + MCP
     "deepagents==0.7.5",      # donor agent engine pin (PLAN_44 Phase 4 / PLAN_45)
     "langchain-mcp-adapters>=0.3,<0.4",  # pinned MCP adapters (PLAN_39 M6)
+    "mcp>=1.29,<2",           # FastMCP 서버 표면을 src/에서 직접 import (PLAN_45 Phase 2.6)
+    "langchain-tavily>=0.2.18,<0.3",  # 도너 외부 검색 — PolicyBoundSearch 뒤에서만 호출된다 (PLAN_45 Phase 2.4)
     "jsonschema>=4.26,<5",      # MCP input/output schema validation (direct import)
     "langgraph>=1.2,<2",      # Agent Kernel 그래프 런타임(checkpointer·interrupt) — PLAN_27 T6
     "langgraph-checkpoint-postgres>=3.1,<4",  # 크로스-tick durable HITL용 PostgresSaver — PLAN_27 A.11·PLAN_34 §3.6
@@ -33,6 +35,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.0",
+    "pytest-asyncio>=1.0",  # 도너 미들웨어 테스트 6종이 async — PLAN_45 Phase 2.7
     "pytest-cov>=6.0",  # 라인 커버리지 계측(진단 #25) — CI 정보성 리포트, 기준선 확인 후 ratchet 게이트 예정
     "ruff>=0.6",
     "mypy>=1.11",
@@ -50,8 +53,12 @@ python_functions = ["test_*"]
 # (norecursedirs는 basename 매칭이라 "e2e"를 넣으면 test/e2e/까지 제외되는 함정 → 넣지 않는다.)
 norecursedirs = ["node_modules", ".git"]
 addopts = "-q --strict-markers"
+# 도너 미들웨어·MCP 테스트가 async다. 착지 전 이 repo의 async 테스트는 0건이었으므로
+# auto 모드가 기존 테스트의 동작을 바꾸지 않는다(PLAN_45 Phase 2.7).
+asyncio_mode = "auto"
 markers = [
     "awaiting_impl(plan): RED 스텁 — 해당 PLAN phase의 src/ 구현(GREEN) 전까지 자동 skip",
+    "live: 실 LLM/외부 API 크레덴셜이 필요 — STORE_OS_LIVE_TESTS=1 없으면 자동 skip",
     "security: 침투/회귀 보안 테스트 (cross-tenant·권한상승·injection·자동제출금지)",
     "integration: 인프라 통합 (RLS·checkpointer·outbox·OKF)",
     "e2e_loop: capability 전체 운영 루프 (Sense→Orient→Decide→Act→Learn)",

@@ -441,9 +441,15 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     skip_red = pytest.mark.skip(
         reason="awaiting_impl RED stub; activate when src implementation starts"
     )
+    # `live`는 실 크레덴셜로 외부에 나가는 테스트다. 기본은 skip — opt-in이 아니면
+    # CI가 조용히 실 API를 때리고 비용·rate limit·데이터 유출이 발생한다(PLAN_45 Phase 2.7).
+    live_opt_in = os.environ.get("STORE_OS_LIVE_TESTS") == "1"
+    skip_live = pytest.mark.skip(reason="live test; set STORE_OS_LIVE_TESTS=1 to opt in")
     for item in items:
         if item.get_closest_marker("awaiting_impl"):
             item.add_marker(skip_red)
+        if not live_opt_in and item.get_closest_marker("live"):
+            item.add_marker(skip_live)
 
 
 @pytest.fixture
