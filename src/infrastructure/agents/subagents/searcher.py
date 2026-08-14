@@ -23,6 +23,7 @@ from langchain_core.tools import BaseTool
 
 from src.infrastructure.agents.persistence.backend import searcher_permissions
 from src.infrastructure.agents.schemas import SEARCH_RESULT_SCHEMA
+from src.infrastructure.agents.subagent_authority import seal_subagent
 
 SEARCHER_NAME: Final = "searcher"
 
@@ -63,13 +64,16 @@ def build_searcher(
         tools: 노출할 툴(검색·캐시). 여기 넣은 것이 Searcher가 할 수 있는 전부다.
         middleware: 마스킹·예산·출처등급·요약. 값(민감 용어·상한)은 composition root가 정한다.
     """
-    return {
-        "name": SEARCHER_NAME,
-        "description": SEARCHER_DESCRIPTION,
-        "system_prompt": SEARCHER_PROMPT,
-        "tools": list(tools),
-        "middleware": list(middleware),
-        "permissions": searcher_permissions(),
-        "response_format": SEARCH_RESULT_SCHEMA,
-        "model": model,
-    }
+    # 봉인은 조립 지점에서 한다 — 호출자가 기억해야 하는 규칙은 언젠가 잊힌다.
+    return seal_subagent(
+        {
+            "name": SEARCHER_NAME,
+            "description": SEARCHER_DESCRIPTION,
+            "system_prompt": SEARCHER_PROMPT,
+            "tools": list(tools),
+            "middleware": list(middleware),
+            "permissions": searcher_permissions(),
+            "response_format": SEARCH_RESULT_SCHEMA,
+            "model": model,
+        }
+    )  # type: ignore[return-value]

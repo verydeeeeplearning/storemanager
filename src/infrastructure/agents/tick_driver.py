@@ -37,7 +37,7 @@ from typing import Any
 
 from langgraph.types import Command
 
-from src.domain.errors import InvalidValue
+from src.domain.errors import DomainError, InvalidValue
 from src.domain.services.checkpoint_safety import checkpoint_thread_id
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.tick import DriveOutcome
@@ -100,7 +100,10 @@ class AgentGraphDriver:
         else:
             payload = self.initial_input(claimed, scope)
 
-        self.graph.invoke(payload, config, context=context)
+        try:
+            self.graph.invoke(payload, config, context=context)
+        except Exception as exc:
+            raise _sanitized(exc) from None
 
         final = self.graph.get_state(config)
         if final.next:
@@ -114,6 +117,27 @@ class AgentGraphDriver:
                 done=False, event_name="agent.pending", termination_reason="running"
             )
         return _terminal(final)
+
+
+class AgentNodeFailure(DomainError):
+    """도너 그래프 내부 실패 — **원본 메시지를 싣지 않는다** (PLAN_45 Phase 3.4 C6).
+
+    도너 노드·툴·서드파티 예외의 메시지에는 매장 데이터가 섞일 수 있다. tick의 테넌트
+    격리 로거는 `str(exc)`를 남기므로, 그대로 올려보내면 로그가 유출 경로가 된다.
+    골격 `safe_graph_node`가 같은 이유로 노드 이름만 남기는 것과 같은 규칙이다.
+    """
+
+
+def _sanitized(exc: Exception) -> Exception:
+    """그래프 밖으로 나가는 예외를 살균한다.
+
+    우리가 작성한 `DomainError`는 메시지를 **우리가 지었으므로** 그대로 통과시킨다
+    (`ModelCallBlocked`의 차단 사유처럼 진단에 필요한 정보를 잃지 않는다). 그 밖의
+    예외는 **종류만** 남긴다 — 분류는 가능하되 내용은 새지 않는다.
+    """
+    if isinstance(exc, DomainError):
+        return exc
+    return AgentNodeFailure(f"agent graph failed inside a node ({type(exc).__name__})")
 
 
 def _has_interrupt(snapshot: Any) -> bool:

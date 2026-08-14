@@ -221,6 +221,20 @@ STORE_OS_LIVE_TESTS=1 pytest -m live   # 크레덴셜 있을 때만
 (9건 — 전달·하위호환·BLOCK 무유출·계약위반 차단 5종·인가 분리) ·
 계약 sentinel `test_model_result_carries_a_tool_call_channel`.
 
+**`/tick` 배선 (PLAN_45 Phase 3)**
+
+| 센서 | 지키는 것 |
+|---|---|
+| `test/unit/agents/test_tick_driver.py` | INV-1 3분기(크래시창 멱등)·미승인 무전진·테넌트 바인딩 thread_id·**예외 살균**(C6) |
+| `test/unit/agents/test_tick_driver_composition.py` | run별 권위를 `RunContextResolver`로 적재·지시 fail-closed |
+| `test/unit/agents/test_subagent_authority.py` | **subagent 권위 봉인**(C4) — 외부효과 도구 위임 금지·R0/R1 상한·구조적 격리 회귀 |
+| `test/unit/agents/test_instructions.py` | 매핑 없는 capability는 구동 불가 · 매핑된 것은 deep agent 계약 보유 |
+| `test/integration/test_tick_runtime.py` (agent 절) | `driver_kind` 정직성 · 실 배선으로 모델 경계 도달 |
+
+⚠️ 도너 도구 8종은 canonical 도구 레지스트리 밖이라 `ToolPolicyGateway` R-tier·quota·감사가
+붙지 않는다(등록된 것은 `web_search`뿐). 권위는 접합부와 도너 ReviewGate가 잡는다 —
+레지스트리 편입은 별도 결정(`PLAN_45 §7`).
+
 ### 2.1 RED Stub Inventory 운영 규칙
 
 | 필드 | 의미 |

@@ -690,5 +690,8 @@ def test_a_mapped_run_reaches_the_model_boundary(
 
     # 지시는 매핑돼 있으므로 instruction 가드에 걸리지 않는다.
     assert "no agent instruction mapped" not in caplog.text
-    # 모델 경계까지 갔다는 흔적(차단 사유 또는 게이트웨이 관련 오류).
-    assert "ModelCallBlocked" in caplog.text or "차단" in caplog.text
+    # 🔍 정확히 **게이트웨이 차단**에 닿아야 한다. 처음엔 `or "차단" in text`로 넓게 잡았는데,
+    # 그 문자열은 예산 가드 메시지("무제한 지출 차단")에도 있어 **모델에 닿지 못한 경우까지
+    # 통과**시켰다. 무엇이 막았는지 모르는 통과는 증거가 아니다.
+    assert "ModelCallBlocked" in caplog.text
+    assert "token_budget" not in caplog.text  # 예산 가드에서 멈춘 게 아니다

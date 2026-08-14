@@ -246,3 +246,62 @@ def test_donor_patrol_run_is_idempotent_across_ticks() -> None:
 
     assert seeds == ["seed"]  # 재시드 0
     assert before == after  # 메시지가 늘지 않았다 = 재invoke 0
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# C6 — 그래프 밖으로 나가는 예외 살균 (PLAN_45 Phase 3.4)
+#
+# tick의 테넌트 격리 로거는 `str(exc)`를 남긴다. 도너 노드·툴·서드파티 예외 메시지에
+# 매장 데이터가 섞이면 로그가 유출 경로가 된다. 골격 `safe_graph_node`가 노드 이름만
+# 남기는 것과 같은 규칙을 도너 그래프 경계에도 적용한다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _exploding_graph(exc: Exception) -> Any:
+    class _Graph:
+        def get_state(self, _config: dict) -> Any:
+            return type("S", (), {"next": (), "created_at": None, "tasks": ()})()
+
+        def invoke(self, _payload: Any, _config: dict, context: Any = None) -> None:
+            raise exc
+
+    return _Graph()
+
+
+@pytest.mark.security
+def test_a_third_party_exception_message_never_escapes_the_graph() -> None:
+    """🔒 매장 데이터가 섞인 예외 메시지가 로그로 나가지 않는다."""
+    from src.infrastructure.agents.tick_driver import AgentNodeFailure
+
+    leaky = RuntimeError("row 42: 사장님 010-1234-5678 / 사업자 123-45-67890")
+
+    with pytest.raises(AgentNodeFailure) as caught:
+        _driver(_exploding_graph(leaky))(_claimed(), _Scope())
+
+    message = str(caught.value)
+    assert "010-1234-5678" not in message
+    assert "123-45-67890" not in message
+    assert "RuntimeError" in message  # 분류는 가능해야 한다
+
+
+@pytest.mark.security
+def test_the_original_exception_is_not_chained_into_the_traceback() -> None:
+    """🔒 `__cause__`로 원본을 달면 traceback에 그대로 다시 나타난다."""
+    from src.infrastructure.agents.tick_driver import AgentNodeFailure
+
+    leaky = RuntimeError("사장님 010-1234-5678")
+
+    with pytest.raises(AgentNodeFailure) as caught:
+        _driver(_exploding_graph(leaky))(_claimed(), _Scope())
+
+    assert caught.value.__cause__ is None
+
+
+def test_our_own_domain_errors_keep_their_authored_message() -> None:
+    """우리가 지은 메시지는 통과한다 — 차단 사유를 잃으면 진단이 불가능해진다."""
+    from src.infrastructure.agents.model_seam import ModelCallBlocked
+
+    blocked = ModelCallBlocked("provider deepseek not allowed")
+
+    with pytest.raises(ModelCallBlocked, match="not allowed"):
+        _driver(_exploding_graph(blocked))(_claimed(), _Scope())

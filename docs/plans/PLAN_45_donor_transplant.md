@@ -693,7 +693,45 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
 
   또한 run마다 새로 여는 checkpointer 커넥션을 `finally`에서 반납한다 — 지운 옛 driver도
   같은 이유로 `close()`를 갖고 있었다.
-- [ ] 3.4: (c) 나머지 — C1 승인-outbox 7 · C3 fail-closed 잔여 · C4 subagent 4 · C6 살균 4 · C7 job 테넌시 2
+- [~] 3.4: (c) 나머지 — **C4·C6 완료**, C1 7 잔여, **C7은 3.5로 이관**
+
+  #### ✅ C4 subagent 권위 봉인
+
+  도너 문서가 직접 말한다: "여기 넣은 것이 Analyst가 할 수 있는 전부다" — **도구 목록이
+  곧 권위 경계**인데 검사하는 코드가 없었다. `build_analyst`/`build_searcher`가 아직
+  production에 배선되지 않은 지금이 봉인할 때다.
+
+  `seal_subagent`가 **조립 지점**(두 builder 안)에서 막는다 — 호출자가 기억해야 하는
+  규칙은 언젠가 잊힌다:
+  - 외부효과 도구(`execute`·`emit_signal`·`notify_send`·`commit_grant`) 위임 금지.
+    부모는 승인 stager·outbox 경계를 지지만 자식은 그 둘을 모른다 — 물려주면 경계가
+    복제되는 게 아니라 **사라진다**
+  - canonical 레지스트리 등록 도구는 **R0/R1까지만**
+  - `checkpointer`·`store`·`subagents` 키 거부
+
+  **구조는 이미 막고 있었다**(실측 `deepagents==0.7.5`): subagent `create_agent_kwargs`에
+  checkpointer·store가 **없고**, `SubAgent` TypedDict에 `subagents`가 **없다**(깊이 ≤ 2,
+  요구 ≤3 충족). 핀 고정 의존성이 주는 보장이라 업그레이드가 조용히 깰 수 있어 회귀
+  센서로 붙잡았다. 센서 17건 · 뮤테이션 3종 감지.
+
+  > ⚠️ **알려진 갭**: 도너 도구 8종(`retrieve_*`·`emit_signal`·`execute`·`draft`)은
+  > canonical 도구 레지스트리 **밖**이다(실측: `web_search`만 등록). R-tier·quota·감사가
+  > 붙지 않는다. 권위는 접합부와 도너 ReviewGate가 잡지만 레지스트리 편입은 별도 결정이다.
+
+  #### ✅ C6 예외 경로 살균
+
+  tick의 테넌트 격리 로거는 `str(exc)`를 남긴다. 도너 노드·툴·서드파티 예외 메시지에
+  매장 데이터가 섞이면 **로그가 유출 경로**가 된다. 골격 `safe_graph_node`가 노드 이름만
+  남기는 것과 같은 규칙을 도너 그래프 경계에 적용했다 — 우리가 지은 `DomainError`는
+  통과(차단 사유를 잃지 않는다), 그 밖은 **종류만** 남긴다. `raise … from None`으로
+  원본이 traceback에 다시 나타나지도 않게 했다.
+
+  #### ⏭ C7 deep agent job 테넌시 → 3.5로 이관
+
+  실측: **`deep_agent_jobs` 행을 만드는 코드가 없다**(PLAN_44가 producer를 제거, 테이블
+  0행). 테넌시를 부여할 대상이 없으므로 지금 구현할 수 없다. MON-03 async dossier
+  producer를 다시 세우는 **3.5 컷오버와 같은 작업**이라 그쪽으로 옮긴다. (F06 하드 FK
+  때문에 테이블 자체는 drop 불가 — `HUMAN_ACTIONS §11.3`.)
 - [ ] 3.5: capability 단위 컷오버 (MON-03 → EXE-01 → …). 각 컷오버마다 게이트 전량
 - [ ] 3.6: C2 전체 루프 관측·증거 18 — **PLAN_45 최종 게이트**
 
@@ -893,16 +931,17 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 - Phase 2 (골격 접합 — 권위 경계): **100%** ✅ 2026-08-14 — 2.0·2.2·2.3a·2.3b·2.4·2.5·
   **2.6 도너 착지(94파일)**·**2.7 도너 스위트 착지(614 passed)** 완료.
   신설 센서 67건, 실 PG 6건, 뮤테이션 10종, 골격 결함 2건 시정(사업자번호 탐지·`SecretStr`)
-- Phase 3 (에이전트 루프 이식): **~45%** — 3.0 배선지점·3.0a 미배선 정직성·3.1 도구호출
-  채널(포트 확장)·3.2 `AgentGraphDriver`(INV-1 복구)·**3.3 mon03 연결** 완료.
-  `/tick`이 `driver_kind: "agent"`를 보고하고 mon03 run이 모델 경계까지 간다.
-  잔여 (c) = C1 approval-outbox 7 · C2 관측 18 · C3 fail-closed 잔여 ·
-  C4 subagent 권위 4 · C6 살균 4 · C7 job 테넌시 2, 그리고 3.5 capability 컷오버
+- Phase 3 (에이전트 루프 이식): **~60%** — 3.0 배선지점·3.0a 미배선 정직성·3.1 도구호출
+  채널(포트 확장)·3.2 `AgentGraphDriver`(INV-1 복구)·3.3 mon03 연결·**3.4 C4 subagent 봉인 +
+  C6 예외 살균** 완료. `/tick`이 `driver_kind: "agent"`를 보고하고 mon03 run이 모델 경계까지
+  간다(실증: `ModelCallBlocked: selected provider missing`).
+  잔여 = **C1 approval-outbox 7** · **C2 관측 18**(최종 게이트) · 3.5 capability 컷오버
+  (**C7 job 테넌시 포함** — producer가 없어 이관)
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 78%
+**전체**: 약 83%
 
 ## Notes & Learnings
 
