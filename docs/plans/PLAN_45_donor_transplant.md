@@ -693,7 +693,7 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
 
   또한 run마다 새로 여는 checkpointer 커넥션을 `finally`에서 반납한다 — 지운 옛 driver도
   같은 이유로 `close()`를 갖고 있었다.
-- [~] 3.4: (c) 나머지 — **C4·C6 완료**, C1 7 잔여, **C7은 3.5로 이관**
+- [~] 3.4: (c) 나머지 — **C4·C6 완료 · C1 부분 완료**, **C7은 3.5로 이관**
 
   #### ✅ C4 subagent 권위 봉인
 
@@ -725,6 +725,31 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
   남기는 것과 같은 규칙을 도너 그래프 경계에 적용했다 — 우리가 지은 `DomainError`는
   통과(차단 사유를 잃지 않는다), 그 밖은 **종류만** 남긴다. `raise … from None`으로
   원본이 traceback에 다시 나타나지도 않게 했다.
+
+  #### ✅ C1 (부분) — 승인 payload 결속 + resume 실동작
+
+  **1) enqueue를 승인 행 자신의 payload에 결속.** `approve_and_enqueue`는 job_type·
+  payload_ref·idempotency_key를 **호출자에게서** 받는다 — 승인 요청 X를 승인하며 payload Y를
+  enqueue할 수 있었다. `approve_and_enqueue_stored`는 승인 행에서만 읽는다(스키마가 이미
+  그 값들을 저장한다). 조립할 자리가 없으면 바꿔치기할 자리도 없다.
+
+  **2) 🔴 승인 재개가 실제로는 부러져 있었다.** Phase 3.2/3.3에서 "INV-3 tri-state 그대로
+  전달"이라고 쓰고 커밋했는데, 도너 `HumanInTheLoopMiddleware`는
+  `{"decisions":[{"type":"approve"|"reject"}]}`를 요구한다. `"yes"`를 넘기면
+  `TypeError: string indices must be integers`. 내 인터럽트 테스트가 bare `interrupt()`를
+  써서 못 잡았다 — **또 fake를 테스트한 것**이다.
+
+  고치는 과정에서도 두 번 틀렸다: (a) 오염된 그래프 재사용으로 맞는 형태를 틀렸다고 결론낼
+  뻔했고 (b) `snapshot.interrupts`와 `task.interrupts`를 더해 결정을 2배로 만들었다(같은
+  인터럽트를 두 곳에서 보여준다).
+
+  지금은 실 도너 그래프로 확인된다 — **승인 → executor 1회, 거부 → 0회.** 모르는 resume
+  신호는 승인으로 해석하지 않고 거부한다.
+
+  **C1 잔여**: `/v1/approvals` 승인 → `approve_and_enqueue_stored` 연결. 현재
+  `PostgresApprovalProcessor.approve`는 status만 바꾸고 run을 RESUMING으로 보낸다 —
+  승인된 행동이 outbox로 나가지 않는다. 연결 지점(승인 시점 vs resume 시점)은 원자성
+  트레이드오프가 있다.
 
   #### ⏭ C7 deep agent job 테넌시 → 3.5로 이관
 
@@ -935,13 +960,15 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   채널(포트 확장)·3.2 `AgentGraphDriver`(INV-1 복구)·3.3 mon03 연결·**3.4 C4 subagent 봉인 +
   C6 예외 살균** 완료. `/tick`이 `driver_kind: "agent"`를 보고하고 mon03 run이 모델 경계까지
   간다(실증: `ModelCallBlocked: selected provider missing`).
-  잔여 = **C1 approval-outbox 7** · **C2 관측 18**(최종 게이트) · 3.5 capability 컷오버
-  (**C7 job 테넌시 포함** — producer가 없어 이관)
+  **3.4**: C4 subagent 봉인 · C6 예외 살균 · C1 부분(승인 payload 결속 + **승인 재개 실동작
+  수정** — 3.2/3.3이 넘기던 tri-state가 도너 HITL에서 TypeError로 깨지고 있었다).
+  잔여 = C1 연결(`/v1/approvals`→enqueue) · **C2 관측 18**(최종 게이트) ·
+  3.5 capability 컷오버(**C7 job 테넌시 포함** — producer가 없어 이관)
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): 0%
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 83%
+**전체**: 약 86%
 
 ## Notes & Learnings
 
