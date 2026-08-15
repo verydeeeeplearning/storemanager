@@ -778,7 +778,13 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
       트레이스 정본은 PLAN_29(LangSmith) 유지, 필요 시 8.2에서 단일화 재검토
   - ⚠️ **Langfuse Cloud를 쓰게 되면** 그때는 국외이전 검토가 필요하다(동의서·DPA).
     self-host인 한 이 항목은 닫혀 있다
-- [ ] 8.0a ⚠️ **EE 경계 확인**: **retention 정책이 EE**다. 우리 계약에는 이미
+- [x] 8.0a ✅ **판정(2026-08-15): 보존을 우리 쪽에서 통제한다 — EE 안 쓴다.**
+      어댑터가 내보내는 payload는 키가 **고정**돼 있고 자유 텍스트 자리가 없다
+      (`dataset_ref`·`baseline_window`·`run_id` 셋뿐). 참조와 창만 나가므로 Langfuse
+      안에 보존정책을 강제할 이유가 없어진다. 자유 텍스트 필드를 하나라도 열어두면
+      언젠가 원문이 실리므로 **열지 않는 것**이 강제 수단이다(M38이 이를 검출).
+      → `LANGFUSE_EE_LICENSE_KEY` 불필요, MIT 코어만 쓴다.
+- [ ] ~~8.0a 원문~~ ⚠️ **EE 경계 확인**: **retention 정책이 EE**다. 우리 계약에는 이미
       `retention_class`가 있고 PLAN_06이 보존 요건을 갖는다 — Langfuse **안**의 데이터에
       보존정책을 강제해야 한다면 EE가 필요하다. 대안: 보존을 **우리 쪽에서** 통제하고
       (샘플링·기간 제한 적재) Langfuse는 짧은 창만 보게 한다. **이 선택을 먼저 한다**
@@ -787,7 +793,10 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 
 #### 착수 (H-9 이후)
 
-- [ ] 8.1 `LangfuseEvalRunner` — `eval_automation` 포트 뒤 어댑터
+- [x] 8.1 ✅ `LangfuseEvalRunner` — `eval_automation` 포트 뒤 어댑터 (2026-08-15).
+      `EvalBacktestRun`·`JudgeVerdict`로만 옮긴다 — 새 평가 개념 0건. 클라이언트 미주입·
+      빈 evaluator_version·미지 verdict는 fail-closed. 10 tests GREEN, M38 DETECTED.
+      잔여: `langfuse` 의존 추가 + 로컬 docker compose 기동 + 실 클라이언트 결선
       (`src/infrastructure/evaluation/`, 기존 `shadow_runtime.py` 옆)
 - [ ] 8.2 트레이스는 **ModelGateway 경계에서** 발행 — 도너 그래프에 콜백을 직접 달지 않는다
   - 🔒 콜백을 그래프에 달면 redaction 이전 원문이 나간다. `trace_policy`
