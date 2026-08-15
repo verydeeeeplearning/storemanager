@@ -5,13 +5,19 @@
 #    확인한 것:
 #    - `docker compose config` → 통과(문법·참조 유효)
 #    - 이미지 6종 전부 로컬에 pull 완료
-#    - `docker network create` 자체가 **끝나지 않는다**(90s 타임아웃, 네트워크 미생성).
-#      `docker network ls`는 즉시 응답하므로 데몬은 살아 있다 — 생성 경로만 멈춘다.
-#      그래서 `up`이 "Network storeos-langfuse_default Creating"에서 정지한다.
+#    - `docker network create` 가 **끝나지 않는다**(150s 타임아웃 ×2, 네트워크 미생성)
+#    - 네트워크를 피해 기존 네트워크에 붙여도 마찬가지다: `docker run -d`는 컨테이너 ID를
+#      돌려주지만 상태가 `Created`에 머물고 **`Up`으로 가지 않는다**
+#    - `docker ps`·`network ls`·`inspect`는 즉시 응답한다 → 데몬은 살아 있고
+#      **생성/기동 경로만** 멈춰 있다
 #
-#    즉 **compose 파일의 정합성은 아직 증명되지도 반증되지도 않았다.** Docker Desktop
-#    재시작으로 풀리는 증상이지만, 그러면 개발용 `storeos-db`(5433)·`storeos-kp-db`가
-#    함께 내려가므로 테스트 스위트를 쓰지 않는 시점에 사람이 판단해서 한다.
+#    즉 **compose 파일의 정합성은 아직 증명되지도 반증되지도 않았다.**
+#
+#    ⚠️ 복구는 Docker Desktop 재시작인데, 지금 떠 있는 `storeos-db`(5433)·
+#    `storeos-kp-db`는 `restart=no`다. 재시작하면 내려간 채로 남고, 하필 기동 경로가
+#    고장 나 있어 되살리기가 보장되지 않는다. 전체 pytest가 5433에 의존하므로
+#    **작업 중에 임의로 하지 않는다** — 사람이 시점을 정한다.
+#    되살리기: `docker compose -f deploy/local/compose.yaml up -d`
 #
 #    처음 띄우는 사람은 공식 compose와 대조하고, 어긋나면 **공식이 정본**이다
 #    (https://langfuse.com/self-hosting/docker-compose).

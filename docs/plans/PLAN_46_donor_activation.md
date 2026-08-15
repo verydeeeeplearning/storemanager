@@ -888,10 +888,13 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 - [~] 8.0b self-host 토폴로지를 PLAN_34에 얹는다(Postgres + ClickHouse 필요 — 인프라 비용 발생)
   - [x] `deploy/local/langfuse/compose.yaml` 작성(web·worker·pg·clickhouse·redis·minio, 포트 3001)
   - [x] `docker compose config` 통과 · 이미지 6종 pull 완료
-  - [ ] ⚠️ **기동 실패 — 파일이 아니라 로컬 Docker가 막는다.** `docker network create`
-        자체가 끝나지 않는다(90s 타임아웃, 네트워크 미생성). `docker network ls`는 즉시
-        응답하므로 데몬은 살아 있고 생성 경로만 멈춘다. Docker Desktop 재시작으로 풀리는
-        증상이나 개발용 `storeos-db`(5433)가 함께 내려가므로 **사람이 시점을 정한다**
+  - [ ] ⚠️ **기동 실패 — 파일이 아니라 로컬 Docker가 막는다.** `docker network create`가
+        끝나지 않고(150s ×2), 네트워크를 피해 기존 네트워크에 붙여도 `docker run -d`가
+        `Created`에 머물고 `Up`으로 가지 않는다. `ps`·`inspect`는 즉시 응답하니
+        데몬은 살아 있고 **생성/기동 경로만** 고장이다.
+        복구는 Docker Desktop 재시작인데 `storeos-db`(5433)·`storeos-kp-db`가
+        `restart=no`라 내려간 채 남고, 하필 기동 경로가 고장 나 되살리기가 보장되지 않는다.
+        전체 pytest가 5433에 의존하므로 **작업 중 임의로 하지 않는다** — 사람이 시점을 정한다
 
 #### 착수 (H-9 이후)
 
