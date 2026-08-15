@@ -162,3 +162,87 @@ class DossierResearchProducer:
         # dossier_researching으로 넘어가지 못한다 — 점주 화면에서 조사가 시작되지 않는다.
         self.link_job(case_id, job_id)
         return f"deep-agent-job:{job_id}"
+
+
+@dataclass(frozen=True)
+class ResearchReadyCase:
+    """조사 착수 조건을 만족한 케이스 하나."""
+
+    case_id: str
+    store_id: str
+    facts: tuple[ContextFact, ...]
+    citation_refs: tuple[str, ...]
+
+
+class PostgresResearchReadyCases:
+    """조사 착수 대상을 **결정론적으로** 고른다 (PLAN_45 Phase 3.5b).
+
+    🔍 착수 계기는 판단이 아니라 상태기계가 이미 정해뒀다(2026-08-15 실측).
+    `DossierCase.start_research`의 전제는 정확히 두 가지다:
+
+        state == MATCHED_CANDIDATE  AND  missing_facts == ()
+
+    즉 "점주가 필요한 사실을 다 답한 matched 케이스"가 곧 조사 대상이다. 그래서 모델에게
+    "지금 조사할까"를 묻는 툴을 붙이지 않는다 — 물으면 결정론적 조건을 확률적 판단으로
+    바꾸는 것이고, 지시문 변경 때문에 아티팩트 승격 경로까지 열린다.
+
+    `missing_facts`는 컬럼이 아니라 **미답변 질문**이다(`grant_dossier_questions`에 있고
+    `grant_dossier_answers`에 없는 field). 그래서 NOT EXISTS로 판정한다.
+    """
+
+    def __init__(self, conn_factory: Callable[[], Any]) -> None:
+        self._connect = conn_factory
+
+    def __call__(
+        self, store_id: str, scope: Any, *, limit: int = 20
+    ) -> tuple[ResearchReadyCase, ...]:
+        from psycopg.rows import dict_row
+
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT c.case_id, c.store_id::text AS store_id, c.source_ref "
+                    "FROM grant_dossier_cases c "
+                    "WHERE c.tenant_id=%s AND c.store_id=%s AND c.state='matched_candidate' "
+                    "  AND c.deep_agent_job_id IS NULL "
+                    # 미답변 질문이 하나라도 있으면 아직 아니다.
+                    "  AND NOT EXISTS ("
+                    "    SELECT 1 FROM grant_dossier_questions q "
+                    "    LEFT JOIN grant_dossier_answers a ON a.tenant_id=q.tenant_id "
+                    "      AND a.case_id=q.case_id AND a.field_name=q.field_name "
+                    "    WHERE q.tenant_id=c.tenant_id AND q.case_id=c.case_id "
+                    "      AND a.safe_fact_ref IS NULL) "
+                    "ORDER BY c.deadline, c.case_id LIMIT %s",
+                    (scope.tenant_id, store_id, limit),
+                )
+                cases = [dict(row) for row in cur.fetchall()]
+                ready: list[ResearchReadyCase] = []
+                for case in cases:
+                    cur.execute(
+                        "SELECT q.field_name, a.safe_fact_ref "
+                        "FROM grant_dossier_questions q JOIN grant_dossier_answers a "
+                        "ON a.tenant_id=q.tenant_id AND a.case_id=q.case_id "
+                        "AND a.field_name=q.field_name "
+                        "WHERE q.tenant_id=%s AND q.case_id=%s ORDER BY q.field_name",
+                        (scope.tenant_id, case["case_id"]),
+                    )
+                    facts = tuple(
+                        ContextFact(
+                            fact_ref=str(row["safe_fact_ref"]),
+                            text=str(row["field_name"]),
+                            citation_ref=str(case["source_ref"]),
+                            data_class="internal",
+                            trust_level="trusted",
+                        )
+                        for row in cur.fetchall()
+                    )
+                    ready.append(
+                        ResearchReadyCase(
+                            case_id=str(case["case_id"]),
+                            store_id=str(case["store_id"]),
+                            facts=facts,
+                            citation_refs=(str(case["source_ref"]),),
+                        )
+                    )
+        return tuple(ready)

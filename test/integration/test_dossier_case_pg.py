@@ -224,3 +224,134 @@ def test_dossier_role_and_rls_scope_fail_closed(dossier_client):
     with app_conn_factory() as conn, conn.transaction():
         GucTenantScope(DB_TENANT_B, "other", "owner").apply(conn)
         assert conn.execute("SELECT count(*) FROM grant_dossier_cases").fetchone()[0] == 0
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 조사 착수 대상 선별 (PLAN_45 Phase 3.5b)
+#
+# 🔍 착수 계기는 판단이 아니라 상태기계가 이미 정해뒀다. `start_research`의 전제는
+# 정확히 `state == MATCHED_CANDIDATE AND missing_facts == ()`다. 그래서 모델에게
+# "지금 조사할까"를 묻는 툴을 붙이지 않고 이 조건을 질의한다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _open_case(client, opportunity_version: str, *, idem: str, fields: list[str]) -> str:
+    payload = _create_payload(opportunity_version)
+    payload["idempotency_key"] = idem
+    payload["missing_fact_fields"] = fields
+    payload["goal_ref"] = f"goal:grant-preparation:{idem}"
+    created = client.post(f"/v1/grants/{_OPPORTUNITY}/dossiers", headers=_auth(), json=payload)
+    assert created.status_code == 201, created.text
+    return created.json()["data"]["case_id"]
+
+
+def test_only_cases_with_every_fact_answered_are_research_ready(dossier_client):
+    """🚨 조사 대상은 '점주가 다 답한 matched 케이스'뿐 — 결정론적이다."""
+    from src.infrastructure.agents.dossier_producer import PostgresResearchReadyCases
+
+    client, _admin, conn_factory = dossier_client
+    version = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
+        "data"
+    ]["source_version"]
+
+    answered_case = _open_case(client, version, idem="ready:v1", fields=["employee_count"])
+    pending_case = _open_case(client, version, idem="pending:v1", fields=["employee_count"])
+
+    # 한쪽만 사실을 답한다.
+    resp = client.post(
+        f"/v1/grants/dossiers/{answered_case}/answers",
+        headers=_auth(),
+        json={
+            "expected_version": 1,
+            "answers": [
+                {
+                    "field": "employee_count",
+                    "safe_fact_ref": "safe-fact:employee-count:sha256",
+                    "source_sha256": "c" * 64,
+                }
+            ],
+        },
+    )
+    assert resp.status_code == 200 and resp.json()["data"]["state"] == "matched_candidate"
+
+    ready = PostgresResearchReadyCases(conn_factory)(DB_STORE_A, GucTenantScope(DB_TENANT_A))
+
+    ids = [case.case_id for case in ready]
+    assert answered_case in ids
+    assert pending_case not in ids  # 아직 답을 기다리는 케이스는 대상이 아니다
+
+    picked = next(case for case in ready if case.case_id == answered_case)
+    assert [fact.fact_ref for fact in picked.facts] == ["safe-fact:employee-count:sha256"]
+    assert picked.store_id == DB_STORE_A
+
+
+@pytest.mark.security
+def test_research_ready_selection_stays_within_the_tenant(dossier_client):
+    """🔒 선별도 테넌트를 넘지 않는다."""
+    from src.infrastructure.agents.dossier_producer import PostgresResearchReadyCases
+
+    client, _admin, conn_factory = dossier_client
+    version = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
+        "data"
+    ]["source_version"]
+    case_id = _open_case(client, version, idem="tenant:v1", fields=["employee_count"])
+    client.post(
+        f"/v1/grants/dossiers/{case_id}/answers",
+        headers=_auth(),
+        json={
+            "expected_version": 1,
+            "answers": [
+                {
+                    "field": "employee_count",
+                    "safe_fact_ref": "safe-fact:employee-count:sha256",
+                    "source_sha256": "c" * 64,
+                }
+            ],
+        },
+    )
+
+    other = PostgresResearchReadyCases(conn_factory)(DB_STORE_A, GucTenantScope(DB_TENANT_B))
+
+    assert other == ()
+
+
+@pytest.mark.security
+def test_a_cancelled_case_is_never_research_ready(dossier_client):
+    """🔒 사실을 다 답했어도 **취소된** 케이스는 조사하지 않는다.
+
+    앞 테스트는 미답변 질문으로만 걸러진 케이스를 본다 — state 조건이 독립적으로
+    검증되지 않았다(뮤테이션 실측: `state='matched_candidate'`를 `state IS NOT NULL`로
+    바꿔도 통과했다). 취소는 사실이 다 채워진 채로 대상에서 빠져야 하는 상태다.
+    """
+    from src.infrastructure.agents.dossier_producer import PostgresResearchReadyCases
+
+    client, _admin, conn_factory = dossier_client
+    version = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
+        "data"
+    ]["source_version"]
+    case_id = _open_case(client, version, idem="cancel:v1", fields=["employee_count"])
+    client.post(
+        f"/v1/grants/dossiers/{case_id}/answers",
+        headers=_auth(),
+        json={
+            "expected_version": 1,
+            "answers": [
+                {
+                    "field": "employee_count",
+                    "safe_fact_ref": "safe-fact:employee-count:sha256",
+                    "source_sha256": "c" * 64,
+                }
+            ],
+        },
+    )
+    select = PostgresResearchReadyCases(conn_factory)
+    assert case_id in [c.case_id for c in select(DB_STORE_A, GucTenantScope(DB_TENANT_A))]
+
+    cancelled = client.post(
+        f"/v1/grants/dossiers/{case_id}/cancel",
+        headers=_auth(),
+        json={"expected_version": 2},
+    )
+    assert cancelled.status_code == 200, cancelled.text
+
+    assert case_id not in [c.case_id for c in select(DB_STORE_A, GucTenantScope(DB_TENANT_A))]
