@@ -66,6 +66,12 @@ class PolicySnapshot:
     # generation and a policy-approved embedding provider without changing identity.
     embedding_provider: str | None = None
     embedding_model: str | None = None
+    # Grounding (claim-vs-quote) runs on its own frozen slot and MUST differ from the
+    # identity model — a judgment reviewed by its own author only raises the pass rate
+    # (PLAN_46 Phase 3; donor design §7.1). Unset means grounding is unavailable, and
+    # the gateway blocks review-route calls rather than falling back to identity.
+    review_provider: str | None = None
+    review_model: str | None = None
 
     def __post_init__(self) -> None:
         _validate_delegation_freeze(self)

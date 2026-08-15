@@ -1781,6 +1781,7 @@ def build_agent_tick_driver(
     container_factory: Callable[..., Any] | None = None,
     store_for: Callable[[Any], Any] | None = None,
     notifier_for: Callable[[Any, Any], Any] | None = None,
+    grounding_for: Callable[[Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1844,10 +1845,20 @@ def build_agent_tick_driver(
                 "없으면 도너 컨테이너가 ConsoleNotifier로 떨어져 알림이 stdout으로 사라진다"
                 "(PLAN_46 Phase 2)"
             )
+        if grounding_for is None:
+            raise InvalidValue(
+                "agent tick driver requires a bound grounding axis — "
+                "없으면 도너 컨테이너가 AlwaysGrounded로 떨어져 근거 대조가 무조건 통과한다"
+                "(PLAN_46 Phase 3)"
+            )
         checkpointer = checkpointer_for(scope.tenant_id)
         try:
             graph = build_graph(
-                container=build_deps(store=store_for(scope), notifier=notifier_for(ctx, scope)),
+                container=build_deps(
+                    store=store_for(scope),
+                    notifier=notifier_for(ctx, scope),
+                    grounding=grounding_for(ctx),
+                ),
                 model=model,
                 checkpointer=checkpointer,
             )
@@ -1904,6 +1915,8 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         notifier_for=lambda ctx, scope: build_agent_notifier(
             ctx=ctx, scope=scope, app_factory=app_factory
         ),
+        # 근거 대조는 review 슬롯으로 간다 — 판정 모델이 자기 판정을 검토하지 않는다.
+        grounding_for=lambda ctx: build_agent_grounding(ctx=ctx, gateway=gateway),
     )
 
 
@@ -1963,7 +1976,38 @@ def build_agent_notifier(
     )
 
 
-def _default_agent_container(*, store: Any, notifier: Any) -> Any:
+def build_agent_grounding(*, ctx: Any, gateway: Any) -> Any:
+    """근거 대조(환각 게이트)를 게이트웨이 경유로 조립한다 (PLAN_46 Phase 3).
+
+    🔴 **이전에는 이 조립이 없었다.** `build_container`가 `grounding=` 없이 불려
+    `AlwaysGrounded()`로 떨어졌고, `is_grounded()`가 **무조건 `True`** 를 돌려줬다
+    (실측 2026-08-15). MON-03 지시문은 "지어내지 마십시오"라고 말하지만 지어냈는지
+    검사하는 축이 production에 없었다.
+
+    🔒 **도너 빌더를 그대로 쓰지 않는다.** `build_model_grounding`은 도너
+    `resolve_chat_model`(= `init_chat_model` 직행)을 쓰는데, 그 경로에는 privacy 판정도
+    예산도 감사도 없다. `GatewayBoundModelFactory`로 꽂아 모든 대조 호출이 게이트웨이를
+    지나게 한다.
+
+    🔒 **review 슬롯이 없으면 게이트웨이가 차단한다.** 그러면 `is_grounded`가 예외로
+    끊기고 판정이 알림이 되지 못한다 — 근거를 대조하지 못한 채 통과시키느니 멈춘다.
+    """
+    from src.infrastructure.agents.external.grounding import ModelGrounding
+    from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
+
+    factory = GatewayBoundModelFactory(
+        ctx=ctx,
+        gateway=gateway,
+        purpose="store_monitor",
+        data_class="internal",
+        model_route="review",
+    )
+    # 모델 문자열은 프롬프트 참조용이다 — 실제 슬롯은 frozen 정책의 review_model이고
+    # 게이트웨이가 그것과 대조한다.
+    return ModelGrounding(factory(str(getattr(ctx.policy, "review_model", "") or "review")))
+
+
+def _default_agent_container(*, store: Any, notifier: Any, grounding: Any) -> Any:
     """도너 컨테이너 — 포트를 **명시 주입**한다 (PLAN_46 Phase 1 센서가 강제).
 
     `build_container`는 포트 10개가 전부 optional이고 기본값이 도너 dev 구현이다.
@@ -1974,6 +2018,14 @@ def _default_agent_container(*, store: Any, notifier: Any) -> Any:
     `ledger`·`profiles`·`similarity`·`budget`는 주입한 store 위에 세운다 — 도너 기본값과
     같은 구현이지만, **어떤 store 위에 서는지를 composition root가 말하게** 한다.
     """
+    # 🔒 `None`을 명시로 넘겨도 무력화되지 않는다. 배선 센서(AST)는 **키워드가 있는지**만
+    # 보므로 `grounding=None`은 센서를 통과하고 도너 스텁으로 떨어진다 — 값 자체를 막는다.
+    for name, value in (("store", store), ("notifier", notifier), ("grounding", grounding)):
+        if value is None:
+            raise InvalidValue(
+                f"agent container requires a real {name} — "
+                f"None을 넘기면 도너 dev 스텁으로 떨어진다(PLAN_46 Phase 1~3)"
+            )
     from src.infrastructure.agents.config.container import build_container
     from src.infrastructure.agents.external.case_ids import UuidCaseIdFactory
     from src.infrastructure.agents.external.clock import SystemClock
@@ -1993,8 +2045,7 @@ def _default_agent_container(*, store: Any, notifier: Any) -> Any:
         budget=StoreSignalBudget(store),
         case_ids=UuidCaseIdFactory(),
         notifier=notifier,
-        # 🔴 `grounding`은 PLAN_46 Phase 3이 채운다 — review 모델 슬롯(`model_route`)
-        # 계약 확장이 선행돼야 게이트웨이를 우회하지 않고 꽂을 수 있다.
+        grounding=grounding,
     )
 
 
@@ -2593,6 +2644,26 @@ def build_model_gateway(
     else:
         provider = _degraded_provider
 
+    review_model = os.environ.get("DEEPSEEK_REVIEW_MODEL", "deepseek-reasoner").strip()
+    review_provider: Any = None
+    if deepseek_key and review_model and review_model != model:
+        # 🔒 근거 대조는 **판정과 다른 모델**이어야 한다(도너 설계서 7.1). 같으면 슬롯을
+        # 비워 두고, 게이트웨이가 review 호출을 차단하게 한다 — 자기검토로 조용히
+        # 되돌아가는 것보다 근거 대조 불가를 드러내는 편이 낫다.
+        from src.infrastructure.model.deepseek_provider import make_deepseek_provider
+        from src.infrastructure.model.resilient_provider import make_resilient_provider
+
+        review_provider = make_resilient_provider(
+            make_deepseek_provider(
+                api_key=deepseek_key, model=review_model, timeout_s=deepseek_timeout_s
+            ),
+            max_retries=(
+                deepseek_max_retries
+                if deepseek_max_retries is not None
+                else int(os.environ.get("DEEPSEEK_MAX_RETRIES", "2"))
+            ),
+        )
+
     embedding_provider: Any = None
     embedding_provider_name = None
     embedding_model = None
@@ -2620,6 +2691,9 @@ def build_model_gateway(
     return StaticModelGateway(
         provider=provider,
         embedding_provider=embedding_provider,
+        review_provider=review_provider,
+        review_provider_name="deepseek" if review_provider is not None else None,
+        review_model_name=review_model if review_provider is not None else None,
         provider_name="deepseek" if deepseek_key else None,
         embedding_provider_name=embedding_provider_name,
         model_name=model if deepseek_key else None,

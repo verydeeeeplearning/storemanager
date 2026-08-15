@@ -34,6 +34,9 @@ _DEFAULT_BUDGET_CAPS: Mapping[str, int] = {
     "max_repeated_tool_calls": 4,
 }
 _DEFAULT_MODEL = "deepseek-chat"
+_DEFAULT_REVIEW_MODEL = "deepseek-reasoner"
+"""근거 대조 슬롯. **판정 모델과 달라야 한다** — 같은 모델이 자기 판정을 검토하면
+통과율만 오른다(도너 설계서 7.1). 게이트웨이가 런타임에 동일성을 거부한다."""
 
 
 class StaticPolicyProvider:
@@ -46,6 +49,7 @@ class StaticPolicyProvider:
         budget_caps: Mapping[str, int] | None = None,
         embedding_provider: str | None = None,
         embedding_model: str | None = None,
+        review_model: str | None = _DEFAULT_REVIEW_MODEL,
         hitl_approval_timeout_ms: int = DEFAULT_HITL_APPROVAL_TIMEOUT_MS,
         delegation_feature_id: str = "F06",
         revocation_epoch: int = 0,
@@ -54,6 +58,8 @@ class StaticPolicyProvider:
             raise ValueError("embedding provider and model must be configured together")
         if embedding_provider is not None and embedding_provider not in provider_allowlist:
             raise ValueError("embedding provider must be in provider_allowlist")
+        if review_model is not None and review_model == _DEFAULT_MODEL:
+            raise ValueError("review model must differ from the identity model")
         if (
             type(hitl_approval_timeout_ms) is not int
             or not MIN_HITL_APPROVAL_TIMEOUT_MS
@@ -65,6 +71,9 @@ class StaticPolicyProvider:
         self._budget_caps: dict[str, int] = dict(budget_caps or _DEFAULT_BUDGET_CAPS)
         self._embedding_provider = embedding_provider
         self._embedding_model = embedding_model
+        self._review_model = review_model
+        # 텍스트 생성과 같은 provider를 쓴다 — 다른 provider가 필요해지면 인자로 연다.
+        self._review_provider = provider_allowlist[0] if review_model else None
         self._hitl_approval_timeout_ms = hitl_approval_timeout_ms
         self._delegation_feature_id = delegation_feature_id
         self._revocation_epoch = revocation_epoch
@@ -101,11 +110,13 @@ class StaticPolicyProvider:
             compiled_authorization_digest=delegation.compiled_authorization_digest,
             revocation_epoch=delegation.revocation_epoch,
             allowed_tools={},
-            allowed_models=(model,),
+            allowed_models=(model, self._review_model) if self._review_model else (model,),
             approval_thresholds={HITL_APPROVAL_TIMEOUT_KEY: str(self._hitl_approval_timeout_ms)},
             provider_allowlist=self._provider_allowlist,
             embedding_provider=self._embedding_provider,
             embedding_model=self._embedding_model,
+            review_provider=self._review_provider,
+            review_model=self._review_model,
             budget_caps=dict(self._budget_caps),
             autonomy_limits={
                 "max_tool_calls": 8,

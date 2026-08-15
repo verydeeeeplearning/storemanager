@@ -522,6 +522,10 @@ class StaticModelGateway:
     embedding_provider_name: str | None = None
     model_name: str | None = None
     embedding_model_name: str | None = None
+    # 근거 대조(grounding) 전용 슬롯 — identity 모델과 **달라야 한다**(PLAN_46 Phase 3).
+    review_provider: Provider | None = None
+    review_provider_name: str | None = None
+    review_model_name: str | None = None
     audit: list[dict[str, str]] = field(default_factory=list)
     audit_sink: AuditSink | None = None
     audit_required: bool = False
@@ -708,12 +712,27 @@ class StaticModelGateway:
     def _run(
         self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget
     ) -> ModelResult:
+        # 어느 슬롯이 이 호출을 소유하는가. 라우트별로 provider·모델명이 갈리고,
+        # 예산 산정(`_admission`)과 실제 호출도 그 슬롯을 따라간다.
+        route = "review" if request.model_route == "review" else "identity"
+        if route == "review":
+            provider, provider_name, model_name = (
+                self.review_provider,
+                self.review_provider_name,
+                self.review_model_name,
+            )
+        else:
+            provider, provider_name, model_name = (
+                self.provider,
+                self.provider_name,
+                self.model_name,
+            )
         decision, reason = self._decide(
             request,
             policy,
-            self.provider_name,
-            self.model_name,
-            model_route="identity",
+            provider_name,
+            model_name,
+            model_route=route,
         )
         if decision is ModelDecision.BLOCK:
             self._record_event("block", request, decision=decision, reason=reason)
@@ -730,7 +749,7 @@ class StaticModelGateway:
             else dict(request.raw_payload)
         )
         admission_reason, estimator_version, estimated_input, reserved_output, reserved_cost = (
-            self._admission(raw_payload, request, budget, self.model_name, embedding=False)
+            self._admission(raw_payload, request, budget, model_name, embedding=False)
         )
         if admission_reason is not None:
             self._record_event(
@@ -778,7 +797,9 @@ class StaticModelGateway:
             )
         payload = self._with_sampling_envelope(raw_payload, request, budget)
         try:
-            output_ref, usage, tool_calls = self._normalize(self.provider(payload))
+            if provider is None:
+                raise ValueError("selected model provider is not configured")
+            output_ref, usage, tool_calls = self._normalize(provider(payload))
         except (TypeError, ValueError) as exc:
             reason = (
                 str(exc)
@@ -805,7 +826,7 @@ class StaticModelGateway:
         usage_reason = self._usage_validation_reason(
             usage,
             request,
-            self.model_name,
+            model_name,
             embedding=False,
             completion=output_ref,
         )
@@ -1123,6 +1144,21 @@ class StaticModelGateway:
                 return ModelDecision.BLOCK, "embedding provider differs from frozen policy"
             if selected_model != policy.embedding_model:
                 return ModelDecision.BLOCK, "embedding model differs from frozen policy"
+        elif model_route == "review":
+            # 🔒 슬롯이 없으면 **차단**한다 — identity로 되돌아가면 판정자가 자기 판정을
+            # 검토하게 되고, 그것이 정확히 막으려던 상태다(도너 설계서 7.1).
+            if not policy.review_provider or not policy.review_model:
+                return ModelDecision.BLOCK, "review route missing from frozen policy"
+            if selected_provider != policy.review_provider:
+                return ModelDecision.BLOCK, "review provider differs from frozen policy"
+            if selected_model != policy.review_model:
+                return ModelDecision.BLOCK, "review model differs from frozen policy"
+            # 🔒 검토자 독립성은 런타임 경계에서 강제한다. 도너는 `Settings` validator로
+            # config 시점에만 막았는데, 설정 출처가 둘이면 그 검증을 우회할 수 있다.
+            if policy.review_model == identity_model:
+                return ModelDecision.BLOCK, "review model must differ from the identity model"
+            if policy.review_model not in policy.allowed_models:
+                return ModelDecision.BLOCK, "review model not allowed"
         else:
             return ModelDecision.BLOCK, "unsupported model route"
         row_category = row[2]

@@ -17,7 +17,9 @@ def test_snapshot_for_carries_tenant_and_allowlist():
     snap = StaticPolicyProvider().snapshot_for(make_identity(tenant_id=tenant_id, model_name=None))
     assert snap.tenant_id == tenant_id
     assert snap.provider_allowlist == ("deepseek",)
-    assert snap.allowed_models == ("deepseek-chat",)
+    # 판정 모델 + 근거 대조 모델. review 슬롯이 `allowed_models`에 없으면 게이트웨이가
+    # review 호출을 차단한다 — 정책이 허용한 모델만 돈다는 규칙은 라우트와 무관하다.
+    assert snap.allowed_models == ("deepseek-chat", "deepseek-reasoner")
 
 
 def test_budget_caps_have_token_and_turn_limits():
@@ -46,7 +48,7 @@ def test_embedding_route_is_frozen_separately_from_text_model():
         embedding_model="text-embedding-3-small",
     ).snapshot_for(make_identity(model_name="deepseek-chat"))
 
-    assert snap.allowed_models == ("deepseek-chat",)
+    assert snap.allowed_models == ("deepseek-chat", "deepseek-reasoner")
     assert snap.embedding_provider == "openai"
     assert snap.embedding_model == "text-embedding-3-small"
 
@@ -62,3 +64,35 @@ def test_conservative_delegation_authority_is_frozen_and_epoch_changes_hash():
     assert initial.compiled_authorization_digest.startswith("sha256:")
     assert initial.revocation_epoch == 4
     assert revoked.snapshot_hash != initial.snapshot_hash
+
+
+def test_the_review_slot_is_frozen_separately_and_differs_from_the_analyst():
+    """근거 대조 슬롯 — 판정 모델과 **다른 모델**로 고정된다 (PLAN_46 Phase 3).
+
+    같은 모델이 자기 판정을 검토하면 통과율만 오른다(도너 설계서 7.1).
+    """
+    snap = StaticPolicyProvider().snapshot_for(make_identity(model_name="deepseek-chat"))
+
+    assert snap.review_provider == "deepseek"
+    assert snap.review_model == "deepseek-reasoner"
+    assert snap.review_model != "deepseek-chat"
+    assert snap.review_model in snap.allowed_models
+
+
+def test_configuring_the_reviewer_as_the_analyst_is_refused():
+    """🔒 조립 시점에 거부한다 — 런타임 게이트웨이 차단보다 앞선 방어선."""
+    import pytest
+
+    with pytest.raises(ValueError, match="review model"):
+        StaticPolicyProvider(review_model="deepseek-chat")
+
+
+def test_grounding_can_be_disabled_explicitly_and_then_the_slot_is_empty():
+    """review 슬롯을 비우면 정책이 그 사실을 말한다 — 게이트웨이가 review 호출을 막는다."""
+    snap = StaticPolicyProvider(review_model=None).snapshot_for(
+        make_identity(model_name="deepseek-chat")
+    )
+
+    assert snap.review_model is None
+    assert snap.review_provider is None
+    assert snap.allowed_models == ("deepseek-chat",)

@@ -72,6 +72,17 @@ class _StubNotifier:
         return None
 
 
+class _StubGrounding:
+    """근거 대조 대역 — 이 파일은 조립을 보지, 대조 동작을 보지 않는다.
+
+    대조가 게이트웨이를 지나는지는 `test/unit/model/test_model_review_route.py`가 본다.
+    """
+
+    def is_grounded(self, claim: str, quotes: tuple[str, ...]) -> bool:
+        del claim, quotes
+        return True
+
+
 class _Gateway:
     def __init__(self) -> None:
         self.calls: list[Any] = []
@@ -117,6 +128,7 @@ def _build(
         ).InMemorySaver(),
         store_for=lambda _scope: InMemoryStore(),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
+        grounding_for=lambda _ctx: _StubGrounding(),
     )
 
 
@@ -208,6 +220,7 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: InMemoryStore(),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
+        grounding_for=lambda _ctx: _StubGrounding(),
     )(_claimed(), _Scope())
 
     payload, context = graph.invocations[0]
@@ -233,6 +246,7 @@ def test_the_instruction_is_capability_scoped() -> None:
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: InMemoryStore(),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
+        grounding_for=lambda _ctx: _StubGrounding(),
     )(_claimed(), _Scope())
 
     assert asked == ["exe01"]
@@ -334,3 +348,86 @@ def test_the_driver_refuses_to_run_without_a_bound_notifier() -> None:
     )
     with pytest.raises(InvalidValue, match="notifier"):
         driver(_claimed(), _Scope())
+
+
+@pytest.mark.security
+def test_production_driver_wires_a_gateway_bound_grounding_axis(monkeypatch) -> None:
+    """🚨 production 조립이 근거 대조를 **게이트웨이 경유로** 꽂는지 본다 (PLAN_46 Phase 3).
+
+    두 가지를 한 번에 지킨다:
+    1. `AlwaysGrounded`(무조건 True)가 아니다 — 환각 게이트가 켜져 있다
+    2. 도너 `build_model_grounding`이 아니다 — 그 빌더는 `init_chat_model`을 직접 불러
+       privacy·예산·감사를 통째로 건너뛴다
+    """
+    import src.infrastructure.composition as comp
+    from src.infrastructure.agents.external.grounding import AlwaysGrounded, ModelGrounding
+    from src.infrastructure.agents.model_seam import GatewayBoundModel
+
+    captured: dict[str, object] = {}
+
+    def _capture(**kw: object) -> object:
+        captured.update(kw)
+        return lambda _c, _s: None
+
+    monkeypatch.setattr(comp, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
+
+    comp._build_default_agent_driver(lambda: None)
+
+    grounding = captured["grounding_for"](_ctx())  # type: ignore[operator]
+    assert isinstance(grounding, ModelGrounding)
+    assert not isinstance(grounding, AlwaysGrounded)
+    # 모든 대조 호출이 게이트웨이를 지난다.
+    assert isinstance(grounding._model, GatewayBoundModel)
+    assert grounding._model.factory.model_route == "review"
+
+
+@pytest.mark.security
+def test_the_driver_refuses_to_run_without_a_grounding_axis() -> None:
+    """🔒 근거 대조 없이 구동하지 않는다 — 무조건 통과로 조용히 떨어지느니 거부한다."""
+    driver = build_agent_tick_driver(
+        resolve_context=_Resolver(_ctx()),
+        approvals=_Approvals(),
+        gateway=_Gateway(),
+        instruction_for=lambda _c: "지시",
+        checkpointer_for=lambda _t: None,
+        store_for=lambda _scope: InMemoryStore(),
+        notifier_for=lambda _ctx, _scope: _StubNotifier(),
+        # grounding_for 없음
+    )
+    with pytest.raises(InvalidValue, match="grounding"):
+        driver(_claimed(), _Scope())
+
+
+@pytest.mark.security
+def test_the_container_refuses_a_none_grounding_axis() -> None:
+    """🔒 `grounding=None`을 명시로 넘겨도 무력화되지 않는다.
+
+    AST 배선 센서(`test_agent_container_wiring.py`)는 **키워드가 있는지**만 본다 —
+    `grounding=None`을 넘기면 센서는 통과하고 도너는 `AlwaysGrounded()`로 떨어진다.
+    명시 주입 규칙의 사각이라 값 자체를 여기서 막는다.
+    """
+    from src.infrastructure.composition import _default_agent_container
+
+    with pytest.raises(InvalidValue, match="grounding"):
+        _default_agent_container(store=InMemoryStore(), notifier=_StubNotifier(), grounding=None)
+
+
+@pytest.mark.security
+def test_the_assembled_container_never_holds_the_always_grounded_stub() -> None:
+    """🔒 조립된 컨테이너의 근거 축이 도너 스텁이 아니다.
+
+    `Container`는 grounding을 필드로 노출하지 않고 `review_use_cases` 클로저에 담는다.
+    그래서 그 유스케이스를 통해 확인한다 — 조립 결과를 보는 것이 요점이다.
+    """
+    from src.domain.agents.value_objects.ids import StoreId
+    from src.infrastructure.agents.external.grounding import AlwaysGrounded
+    from src.infrastructure.composition import _default_agent_container
+
+    container = _default_agent_container(
+        store=InMemoryStore(), notifier=_StubNotifier(), grounding=_StubGrounding()
+    )
+    use_case = container.review_use_cases(StoreId(_STORE))
+
+    assert not isinstance(use_case._grounding, AlwaysGrounded)

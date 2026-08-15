@@ -58,6 +58,9 @@ class GatewayBoundModelFactory:
     gateway: Any
     purpose: ModelPurpose = "store_monitor"
     data_class: str = "internal"
+    model_route: str = "identity"
+    """어느 frozen 슬롯이 이 호출을 소유하는가. 근거 대조는 `"review"` — 판정 모델과
+    다른 모델이어야 하고, 그 동일성 거부는 게이트웨이가 한다(PLAN_46 Phase 3)."""
 
     def __post_init__(self) -> None:
         # 🚨 예산이 없으면 만들지 않는다 — 생성 시점에 막아야 호출 시점에 새지 않는다.
@@ -148,6 +151,7 @@ class GatewayBoundModel(BaseChatModel):
             data_class=self.factory.data_class,
             prompt_ref=f"agent-prompt:{self.model_string}",
             raw_payload=payload,
+            model_route=self.factory.model_route,
         )
         return self.factory.gateway.complete(request, ctx.policy, budget)
 
@@ -162,6 +166,7 @@ def build_agent_model_request(
     context_projection: Any | None = None,
     output_schema_ref: str | None = None,
     request_id: str | None = None,
+    model_route: str = "identity",
 ) -> ModelRequest:
     """도너 경로의 `ModelRequest`를 **한 곳에서** 만든다 (PLAN_45 Phase 3.5b에서 추출).
 
@@ -212,6 +217,7 @@ def build_agent_model_request(
         raw_payload=raw_payload or {},
         context_projection=context_projection,
         output_schema_ref=output_schema_ref,
+        model_route=model_route,  # type: ignore[arg-type]
     )
 
 

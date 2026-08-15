@@ -178,6 +178,20 @@ def _request_model(request: ModelRequest, policy: PolicySnapshot) -> str | None:
             and provider in policy.provider_allowlist
         ):
             return model
+    if request.model_route == "review":
+        # 근거 대조 비용은 **review 모델에 귀속**한다 (PLAN_46 Phase 3). identity로 달면
+        # 후보마다 도는 reasoner 지출이 판정 모델 비용에 섞여 어느 쪽이 비싼지 못 본다.
+        provider = policy.review_provider
+        model = policy.review_model
+        if (
+            provider
+            and model
+            and model in policy.allowed_models
+            and model != identity.model_name
+            and provider in request.provider_allowlist
+            and provider in policy.provider_allowlist
+        ):
+            return model
     return None
 
 

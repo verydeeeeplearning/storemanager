@@ -267,31 +267,41 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 
 ### Phase 2: 알림 접합부 실배선 (GREEN 일부)
 **Goal**: 알림이 stdout이 아니라 인앱/outbox로 간다
-**Status**: Pending
+**Status**: ✅ **Complete (2026-08-15)** — `eb76016`
+
+> **실측으로 드러난 추가 사실**: 골격 `InAppNotifyDriver`도 `src/` 생성 지점이 0이었다.
+> 도너 접합부를 연결하는 문제가 아니라 **발신 경로 자체가 production에 없었다.**
+>
+> **뮤테이션 6종**: delivered 판정 완화·store_id 권위 사용·모델이 제목 작성 = 검출.
+> 접합부 채널 분기 제거 = 빠져나감(**방어심도** — 드라이버 allowlist가 막는다).
+> 드라이버 allowlist 제거 = 처음 빠져나갔으나 **뮤테이션 범위가 좁았던 것**이었다 —
+> 불변식 소유자(`test_manual_notify`·`test/security`)까지 넓히니 검출.
+> 📌 **자기 파일만 돌리면 "다른 곳이 덮고 있음"을 공백으로 오독한다.**
+> `ref` 값 변경 = 두 호출이 같은 키를 받으므로 행동보존(공백 아님).
 
 #### RED
-- [ ] 2.1 `test/integration/test_agent_notify_wiring_pg.py`
+- [x] 2.1 `test/integration/test_agent_notify_wiring_pg.py` (6건)
   - 인앱 채널 → 직접 전달, 그 외 → **실 outbox 행** 적재
   - tenant를 넘지 않음(`@pytest.mark.security`)
   - 도너가 넘긴 `store_id`가 **무시되고** frozen identity가 쓰임
 
 #### GREEN
-- [ ] 2.2 `render: RenderCandidate` 구현 — 도너 `JudgmentCandidate` → (title, body)
-- [ ] 2.2b ⚠️ **`InAppNotifyDriver`를 조립한다** — `drivers/notify.py:49`에 있으나 `src/`
+- [x] 2.2 `render_judgment_candidate` 구현 — **제목은 서버 소유**(고정 문구), 모델 문장은 본문만 — 도너 `JudgmentCandidate` → (title, body)
+- [x] 2.2b ⚠️ **`InAppNotifyDriver`를 조립한다** — `drivers/notify.py:49`에 있으나 `src/`
       생성 지점이 **0**이다(실측). 도너 배선 이전에 **골격 인앱 채널을 처음 꽂는 일**이다
-- [ ] 2.2c `OutboxService` 인스턴스 확보 — 현재 `build_tick_runtime`의 `runner()` 안에서만
+- [x] 2.2c `OutboxService` 인스턴스 확보 — 현재 `build_tick_runtime`의 `runner()` 안에서만
       만들어지고 `_build_default_agent_driver` 시점엔 없다(실측). 별도 인스턴스 생성 vs
       조립 순서 변경 중 택일 (`trace_hook`·`aggregate_worker` 필요 여부 판정 포함)
-- [ ] 2.3 `_default_agent_container`에 `notifier=ChannelBoundNotifier(...)` 주입
+- [x] 2.3 `_default_agent_container`에 `notifier=ChannelBoundNotifier(...)` 주입
   - `ctx`·`scope`·`outbox`·`inapp`이 필요 → 컨테이너 팩토리 시그니처 확장
-- [ ] 2.4 `instructions.py:43` 주석을 **사실에 맞춘다**(배선 후에는 참이 된다)
+- [x] 2.4 `instructions.py:43` 주석을 **사실에 맞춘다**(배선 후에는 참이 된다)
 
 #### REFACTOR
-- [ ] 2.5 뮤테이션 검증 — 채널 분기·store_id 무시·경계값
+- [x] 2.5 뮤테이션 검증 6종 — 채널 분기·store_id 무시·경계값
 
 #### Quality Gate
-- [ ] 1.2 센서의 notifier 항목이 GREEN으로 전환
-- [ ] `pytest -m security` 무감소 · `mypy src` 통과
+- [x] 1.2 센서의 notifier 항목 GREEN 전환(RED는 grounding만 남음)
+- [x] security·e2e·unit/agents·harness 전량 GREEN · ruff/mypy clean
 
 ---
 
@@ -442,15 +452,15 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 
 ## Progress Tracking
 
-- Phase 1 (결함 센서): 0%
-- Phase 2 (알림 배선): 0%
+- Phase 1 (결함 센서): ✅ 100%
+- Phase 2 (알림 배선): ✅ 100%
 - Phase 3 (근거 대조): 0%
 - Phase 4 (계약 고정): 0%
 - Phase 5 (3.5b·C2): 0%
 - Phase 6 (자산 처분): 0%
 - Phase 7 (신원 분할): 0%
 
-**Overall**: 0%
+**Overall**: 약 30% (Phase 1·2 완료)
 
 **기준선(2026-08-15)**: `pytest --collect-only` = **3188 tests**
 

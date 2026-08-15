@@ -24,6 +24,8 @@ import ast
 from collections import defaultdict
 from pathlib import Path
 
+import pytest
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _COMPOSITION = _REPO_ROOT / "src" / "infrastructure" / "composition.py"
 _DONOR_TREES = (
@@ -111,13 +113,23 @@ _PACKAGE_MARKERS = {
     "src.infrastructure.agents.middleware.__init__": "패키지 표식",
 }
 
-_PENDING_P0 = {
-    # 🔴 "의도된 미도달"이 아니라 **결함**이다. production이 도너 dev 스텁으로 떨어지는
-    # 것을 가리고 있었다. 배선하면 도달 가능해지고, 그때 여기서 삭제한다.
+_PENDING_P0: dict[str, str] = {
+    # 🔴 "의도된 미도달"이 아니라 **결함**인 항목이 여기 온다. 배선하면 도달 가능해지고,
+    # 그때 여기서 삭제한다. **현재 비어 있다** — P0 두 건 모두 닫혔다(2026-08-15).
     #
-    # ✅ `notifier_seam` — 2026-08-15 Phase 2에서 배선 완료 후 삭제됨.
-    #    `build_agent_notifier`가 인앱(`notification_deliveries`)·outbox로 가른다.
-    "src.infrastructure.agents.external.models": "🔴 PLAN_46 Phase 3 — F-1 근거 대조 무력화",
+    # ✅ `notifier_seam` — Phase 2에서 배선. `build_agent_notifier`가 인앱·outbox로 가른다.
+    # ✅ F-1(근거 대조) — Phase 3에서 배선. 다만 도너 `external/models`를 쓰지 **않았다**
+    #    (아래 `_DELIBERATELY_UNUSED` 참조) — 그 빌더가 게이트웨이를 우회하기 때문이다.
+}
+
+_DELIBERATELY_UNUSED = {
+    # 🔒 **의도적으로 쓰지 않는다.** 도너 `build_model_grounding`/`resolve_chat_model`은
+    # `init_chat_model`을 직접 호출한다 — privacy 판정도, 예산도, 감사도 없는 경로다.
+    # Phase 3은 같은 `ModelGrounding`을 쓰되 모델만 `GatewayBoundModelFactory`로 꽂았다.
+    # 이 모듈이 다시 도달 가능해지면 그것은 **게이트웨이 우회가 생겼다는 신호**다.
+    "src.infrastructure.agents.external.models": (
+        "🔒 PLAN_46 Phase 3 — ModelGateway 우회 경로라 의도적 미사용. 도달하면 우회 발생 신호"
+    ),
 }
 
 _MISC = {
@@ -131,6 +143,7 @@ INTENDED_UNREACHABLE: dict[str, str] = {
     **_SOURCE_HEALTH_AXIS,
     **_PACKAGE_MARKERS,
     **_PENDING_P0,
+    **_DELIBERATELY_UNUSED,
     **_MISC,
 }
 
@@ -263,18 +276,32 @@ def test_no_donor_module_is_unreachable_without_a_recorded_owner() -> None:
     assert ownerless == [], f"사유·소유 PLAN이 비어 있는 항목: {ownerless}"
 
 
-def test_the_p0_wiring_defects_are_still_recorded_as_defects() -> None:
-    """🚨 F-1·F-2는 "의도된 미도달"이 아니라 **결함**이다.
+def test_open_p0_defects_stay_marked_as_defects() -> None:
+    """🚨 미해결 P0는 "의도된 미도달"로 재분류될 수 없다.
 
-    Phase 2·3이 배선하면 이 둘은 도달 가능해지고
-    `test_unreachable_donor_modules_match_the_intended_list`가
-    "목록에서 내려라"로 실패한다 — 그때가 GREEN 전환 시점이다.
-
-    이 테스트는 그전까지 결함이 결함으로 **표시돼 있는지**만 지킨다. 누군가
-    사유를 지우고 조용히 "의도됨"으로 바꾸는 것을 막는다.
+    배선이 답이지 재분류가 답이 아니다. 누군가 사유에서 🔴를 지우고 조용히 "의도됨"으로
+    바꾸는 것을 막는다. (2026-08-15 현재 `_PENDING_P0`는 비어 있다 — 둘 다 닫혔다.)
     """
-    for module in _PENDING_P0:
-        assert INTENDED_UNREACHABLE[module].startswith("🔴"), (
+    for module, why in _PENDING_P0.items():
+        assert why.startswith("🔴"), (
             f"{module}은 의도된 미도달이 아니라 P0 결함입니다. "
             "사유에서 🔴 표시를 지우지 마십시오 — 배선이 답이지 재분류가 답이 아닙니다."
         )
+
+
+@pytest.mark.security
+def test_the_gateway_bypassing_donor_model_builder_stays_unreachable() -> None:
+    """🔒 도너 `external/models`가 다시 도달 가능해지면 **게이트웨이 우회**가 생긴 것이다.
+
+    그 모듈의 `resolve_chat_model`/`build_model_grounding`은 `init_chat_model`을 직접
+    부른다 — privacy 판정도 예산도 감사도 없는 경로다. Phase 3은 같은 `ModelGrounding`을
+    쓰되 모델만 `GatewayBoundModelFactory`로 꽂았다. 이 센서는 그 선택이 조용히 뒤집히는
+    것을 막는다.
+    """
+    known = _donor_modules()
+    reachable = _reachable(known)
+    bypass = sorted(m for m in _DELIBERATELY_UNUSED if m in reachable)
+    assert bypass == [], (
+        f"ModelGateway를 우회하는 도너 모듈이 production에서 도달 가능해졌습니다: {bypass}. "
+        "모든 모델 호출은 게이트웨이를 지나야 합니다."
+    )

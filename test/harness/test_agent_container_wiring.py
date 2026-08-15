@@ -1,13 +1,9 @@
 """도너 컨테이너 배선 센서 — production이 dev 스텁으로 떨어지지 않는가 (PLAN_46 Phase 1).
 
-**🚨 이 센서는 착수 시점에 RED다. 그것이 명세다.**
-
-두 건에 `awaiting_impl` 마커를 달아 자동 skip 시킨다(HARNESS_PROTOCOL §2 —
-`test/harness/` 센서는 상시 GREEN이 관례라 CI를 빨갛게 두지 않는다).
-**결함이 숨는 것은 아니다**: `test_donor_reachability.py`가 두 결함을 🔴로 등록하고,
-`test_the_p0_wiring_defects_are_still_recorded_as_defects`가 그 표시를 상시 GREEN으로
-지킨다 — 배선 대신 재분류로 넘어가는 길을 막는다.
-Phase 2·3이 배선하면 **마커를 제거**하며 GREEN으로 전환한다.
+**이 센서는 착수 시점에 RED였다** (2026-08-15). `grounding`·`notifier`가 도너 dev
+스텁으로 떨어지고 있었고, Phase 2·3이 배선하며 GREEN으로 전환했다 —
+`awaiting_impl` 마커는 그 시점에 제거했다(HARNESS_PROTOCOL §2 lifecycle).
+지금부터 이 센서는 **회귀가드**다: 배선을 되돌리거나 도너가 새 포트를 추가하면 빨개진다.
 
 `build_container`는 포트 **10개가 전부 optional**이고 기본값이 도너 dev 구현이다.
 테스트 편의로는 옳지만, production 조립이 그 기본값을 **조용히** 채택한다.
@@ -35,7 +31,6 @@ import ast
 import inspect
 from pathlib import Path
 
-import pytest
 from src.infrastructure.agents.config.container import build_container
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -96,7 +91,6 @@ def _production_injected_keywords() -> set[str]:
     return injected
 
 
-@pytest.mark.awaiting_impl("PLAN_46 Phase 2·3 — grounding·notifier 실배선 시 마커 제거")
 def test_production_injects_every_container_port() -> None:
     """🚨 production 조립은 모든 포트를 **명시 주입**한다.
 
@@ -116,7 +110,6 @@ def test_production_injects_every_container_port() -> None:
     )
 
 
-@pytest.mark.awaiting_impl("PLAN_46 Phase 2·3 — grounding·notifier 실배선 시 마커 제거")
 def test_known_dev_stubs_are_never_the_production_default() -> None:
     """🚨 알려진 dev 스텁 세 종은 절대 production 기본값이 되지 않는다.
 

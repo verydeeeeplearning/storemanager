@@ -298,9 +298,12 @@ def test_runtime_value_objects_are_real_types():
         "semantic",
         "byte_deterministic",
     }
+    # PLAN_46 Phase 3: "review" = 근거 대조 전용 frozen 슬롯. identity 모델과 달라야 한다
+    # (같은 모델이 자기 판정을 검토하면 통과율만 오른다 — 도너 설계서 7.1).
     assert set(get_args(get_type_hints(ports.ModelRequest)["model_route"])) == {
         "identity",
         "embedding",
+        "review",
     }
     # purpose Literal — PLAN_32A P2로 okf_ingest 추가(vision/캡션도 gateway 경계 경유). 계약 고정.
     assert set(get_args(get_type_hints(ports.ModelRequest)["purpose"])) == {
@@ -550,6 +553,10 @@ def test_policy_snapshot_matches_phase_1_static_registry_contract():
             "provider_allowlist",
             "embedding_provider",
             "embedding_model",
+            # PLAN_46 Phase 3 — 근거 대조 슬롯. 미설정이면 게이트웨이가 review 호출을
+            # 차단한다(identity로 조용히 되돌아가지 않는다).
+            "review_provider",
+            "review_model",
         },
     )
 

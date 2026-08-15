@@ -67,6 +67,7 @@ class PostgresPolicyProvider:
         budget_caps: Mapping[str, int] | None = None,
         embedding_provider: str | None = None,
         embedding_model: str | None = None,
+        review_model: str | None = None,
     ) -> None:
         if (embedding_provider is None) != (embedding_model is None):
             raise ValueError("embedding provider and model must be configured together")
@@ -78,6 +79,7 @@ class PostgresPolicyProvider:
         self._budget_caps = dict(budget_caps or _DEFAULT_BUDGET_CAPS)
         self._embedding_provider = embedding_provider
         self._embedding_model = embedding_model
+        self._review_model = review_model
 
     def snapshot_for(self, identity: RuntimeIdentity, *, capability: str) -> PolicySnapshot:
         if not identity.model_name:
@@ -141,6 +143,16 @@ class PostgresPolicyProvider:
         if any(type(value) is not int or value <= 0 for value in budget_caps.values()):
             raise InvalidValue("tenant runtime budget caps must be positive integers")
 
+        # 근거 대조 슬롯 (PLAN_46 Phase 3). 테넌트 정책이 허용하지 않거나 판정 모델과
+        # 같으면 **비운다** — 그러면 게이트웨이가 review 호출을 차단하고, 근거를 대조하지
+        # 못한 판정은 알림이 되지 않는다. 조용히 identity로 되돌아가지 않는 것이 요점이다.
+        review_model = self._review_model
+        if review_model is not None and (
+            review_model not in allowed_models or review_model == identity.model_name
+        ):
+            review_model = None
+        review_provider = self._providers[0] if review_model else None
+
         definition = require_capability(capability)
         delegation = PostgresDelegationPolicyRepository.compile_from_cursor(
             cur,
@@ -159,6 +171,8 @@ class PostgresPolicyProvider:
             "providers": self._providers,
             "embedding_provider": self._embedding_provider,
             "embedding_model": self._embedding_model,
+            "review_provider": review_provider,
+            "review_model": review_model,
             "versions": {
                 "policy": identity.policy_version,
                 "model_policy": identity.model_policy_version,
@@ -215,4 +229,6 @@ class PostgresPolicyProvider:
             provider_allowlist=self._providers,
             embedding_provider=self._embedding_provider,
             embedding_model=self._embedding_model,
+            review_provider=review_provider,
+            review_model=review_model,
         )

@@ -87,8 +87,11 @@ class ModelRequest:
     seed: int | None = None
     replay_semantics: Literal["semantic", "byte_deterministic"] = "semantic"
     # Selects which model pin owns this request. "identity" is the frozen text
-    # model; "embedding" is PolicySnapshot.embedding_{provider,model}.
-    model_route: Literal["identity", "embedding"] = "identity"
+    # model; "embedding" is PolicySnapshot.embedding_{provider,model}; "review" is
+    # PolicySnapshot.review_{provider,model} — the grounding slot that must differ
+    # from the identity model so a judgment is never reviewed by its own author
+    # (PLAN_46 Phase 3; donor design §7.1).
+    model_route: Literal["identity", "embedding", "review"] = "identity"
     # Ephemeral execution claim. These fields authorize this one model call;
     # they are not part of the frozen login-derived RuntimeIdentity snapshot.
     lease_owner: str | None = None
