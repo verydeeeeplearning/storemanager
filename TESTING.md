@@ -11,6 +11,14 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 ## 0. 현재 상태
 - Phase 2에는 로컬 Postgres migration(0014~0024), FastAPI router/composition, store/tenant RBAC, runtime approval의 immutable envelope·CAS·단일 linked outbox·durable resume 경계가 있다. 승인 API는 효과를 직접 실행하지 않고 재개만 인가한다. control-plane 정책/동의/일일 quota ledger, POS HMAC webhook, eval dataset·promotion·canary, 성장 초안/캠페인 preview, 내부 운영 read model/추천, dashboard inspector, 직원앱 출퇴근·업무완료·동의, automation registry의 event→review inbox가 모두 로컬 API로 검증된다.
 - 로컬 bootstrap도 migration runner·Compose one-shot migration service·E2E CI mock-production guard까지 배선됐다. 다만 웹 E2E의 mock은 실제 Supabase/공급자 계정을 대체하지 않는다.
+> 🚨 **`uv run --env-file .env pytest`로 전체 스위트를 돌리지 마세요** (실측 2026-08-16).
+> `.env`의 `DATABASE_URL`·`STOREOS_APP_DSN`은 **hosted Supabase**를 가리키므로 테스트가
+> 로컬 테스트 DB가 아니라 운영 DB로 붙습니다. 정상 게이트는 그냥 `uv run pytest`이고,
+> `conftest.pytest_configure`의 `load_local_env`가 **provider 크레덴셜만** 올립니다
+> (`PROVIDER_CREDENTIAL_ENV` allowlist — `.env`는 설정 파일이 아니라 "기입 양식"입니다).
+> `--env-file`은 **개별 라이브 테스트를 지목해서** 돌릴 때만 씁니다:
+> `uv run --env-file .env pytest test/integration/test_bizinfo_live.py`.
+
 - 아직 사람/외부 게이트인 것은 vendor OAuth 및 실제 publish/send, 카카오 채널·템플릿 심사와 credential, POS 파트너/가맹점 live credential, 세무·법률 sign-off, hosted/native/cloud rollout, 실제 platform identity·tenant 설정이다. 이 항목은 로컬 API가 존재해도 자동으로 열린 것으로 취급하지 않는다.
 - 지금 green인 것: harness self-check, domain/runtime contracts, PLAN_01·02 기반 seam, MVP capability seam, PLAN_06/27/28/29 security/readiness/observability 대표 센서.
 - Local production preflight evidence(2026-07-13): `1,594 collected / 1,586 passed / 8 external-live skipped`, `security 255 passed`, `readiness 34 passed`, Playwright `12 passed`, digest-pinned Wolfi runtime image의 Trivy HIGH/CRITICAL `0`.
