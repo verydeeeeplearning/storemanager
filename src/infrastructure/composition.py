@@ -1908,32 +1908,41 @@ def build_agent_tick_driver(
     return driver
 
 
-def dossier_research_pending_authority(_ctx: Any, _scope: Any) -> tuple[str, ...]:
-    """조사 착수 **미배선** — 링크 권한 판정 대기 (PLAN_46 Phase 5.2).
+def build_dossier_research(app_factory: Callable[[], Any]) -> Callable[[Any, Any], tuple[str, ...]]:
+    """tick 안의 조사 착수 스텝을 조립한다 (PLAN_46 Phase 5.2).
 
-    🚧 이것은 기본값이 아니라 **명시적 선언**이다. `build_agent_tick_driver`가
-    `research_for`를 필수로 요구하므로, 조사를 끄려면 이렇게 이름을 붙여 말해야 한다 —
-    침묵으로 꺼지지 않는다.
+    선택자·생산자·링크를 한자리에서 묶는다. 세 조각 모두 **tick 스코프**를 받아야 하므로
+    run마다 새로 세운다 — 프로세스 전역에 두면 어느 테넌트의 스코프인지 알 수 없다.
 
-    **왜 아직 못 켜는가.** `DossierResearchProducer.request`는 마지막에
-    `link_job(case_id, job_id)`으로 F06 케이스를 job에 결속한다. 그 자리의 구현
-    (`GrantDossierService.link_dossier_job`)은 `_require_write`로 **제품 쓰기 역할**
-    (`owner`/`hq_admin`/`store_manager`)을 요구하는데, tick은 플랫폼 서비스 계정이고
-    `ProductRole`에는 그런 값이 없다(실측 2026-08-15).
-
-    남은 선택지는 둘 다 권한 모델을 건드린다:
-
-    1. tick이 제품 역할을 **빌린다** → Phase 7이 방금 걷어낸 거짓 권위 그대로다
-    2. 아웃터 런타임 전용 문을 낸다 → `GucTenantScope`에 실리는 role이 RLS·감사에
-       쓰이므로 역할 값 추가는 정책 표면 변경이다
-
-    둘 중 무엇인지는 **사람 판정**이다(H-13 티어 배정표와 같은 부류). 그때까지 조사는
-    켜지 않는다 — 켜려고 역할을 빌리는 것이 가장 나쁜 선택이다.
-
-    참고: `link_dossier_job`은 현재 `src`·`test` 전체에서 **호출자도 테스트도 0건**이다.
-    F06 링크 경로는 한 번도 실행된 적이 없다.
+    🔒 **링크는 아웃터 런타임 전용 어댑터**를 쓴다(`PostgresDossierJobLink`). 제품 서비스의
+    `link_dossier_job`은 이름과 달리 제품 사용자를 전제한다 — `_require_write`와
+    `_require_membership`이 tick의 `platform_service_account`를 막는다(실측). 통과시키려면
+    역할을 빌려야 하는데, 그것이 Phase 7이 걷어낸 거짓 권위다(사람 판정 2026-08-15).
     """
-    return ()
+    from datetime import UTC, datetime
+
+    from src.infrastructure.agents.deep_agent_jobs import PostgresDeepAgentJobStore
+    from src.infrastructure.agents.dossier_link_seam import PostgresDossierJobLink
+    from src.infrastructure.agents.dossier_producer import (
+        DossierResearchProducer,
+        PostgresResearchReadyCases,
+        request_ready_research,
+    )
+
+    select = PostgresResearchReadyCases(app_factory)
+
+    def research(ctx: Any, scope: Any) -> tuple[str, ...]:
+        producer = DossierResearchProducer(
+            ctx=ctx,
+            scope=scope,
+            store=PostgresDeepAgentJobStore(app_factory),
+            link_job=PostgresDossierJobLink(
+                conn_factory=app_factory, scope=scope, clock=lambda: datetime.now(UTC)
+            ),
+        )
+        return request_ready_research(ctx=ctx, scope=scope, select=select, producer=producer)
+
+    return research
 
 
 def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
@@ -1975,8 +1984,8 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         ),
         # 근거 대조는 review 슬롯으로 간다 — 판정 모델이 자기 판정을 검토하지 않는다.
         grounding_for=lambda ctx: build_agent_grounding(ctx=ctx, gateway=gateway),
-        # 🚧 조사 착수는 링크 권한 판정 대기 — 함수 이름이 그 사실을 말한다(PLAN_46 5.2).
-        research_for=dossier_research_pending_authority,
+        # 조사 착수는 tick 안의 결정론 코드 경로다 — 모델에게 "지금 조사할까"를 묻지 않는다.
+        research_for=build_dossier_research(app_factory),
     )
 
 

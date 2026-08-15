@@ -603,11 +603,36 @@ provider(payload)       ← 3-튜플 반환
 
 ### Phase 5: 3.5b 배선 완결 + C2 (PLAN_45 잔여)
 **Goal**: MON-03 dossier 루프가 끝까지 돈다
-**Status**: Pending
+**Status**: In Progress — 5.1·5.2 완료, 5.3 seam 완료(진입점은 PLAN_34), 5.4 잔여
 
-- [ ] 5.1 `PostgresResearchReadyCases` 커밋 (뮤테이션 M1′ 재확인 후)
-- [ ] 5.2 tick에서 선택자 → `DossierResearchProducer` 호출 (결정론 코드 경로, **patrol 툴 아님**)
-- [ ] 5.3 `run_draft` → 도너 그래프 연결
+- [x] 5.1 `PostgresResearchReadyCases` 커밋 (`8346528`)
+- [x] 5.2 tick에서 선택자 → `DossierResearchProducer` 호출 (결정론 코드 경로, **patrol 툴 아님**)
+  - `research_for`를 `build_agent_tick_driver`의 **필수 주입**으로 뒀다. 기본값을
+    "조사 안 함"으로 두면 조사가 조용히 멈춘 채 tick은 정상으로 보이고, 점주 화면의
+    케이스는 영원히 `matched_candidate`에 머문다
+  - 🚨 **링크 권한 불일치를 찾았다**: `GrantDossierService.link_dossier_job`은
+    "Outer-runtime hook; never exposed as a product route"라고 적혀 있지만 실제 가드는
+    제품 사용자를 전제한다 — `_require_write`가 `owner`/`hq_admin`/`store_manager`를
+    요구하고 `_case_row`가 `_require_membership`으로 `tenant_memberships` 행을 본다.
+    tick은 `actor_role="platform_service_account"`라 **둘 다 통과 못 한다**
+    (`run_factory.py:228` 실측). 호출자·테스트는 전 트리에서 **0건**이었다
+  - ✅ **판정(사람, 2026-08-15): 아웃터 런타임 전용 어댑터** — `PostgresDossierJobLink`.
+    근거: 0060의 **UPDATE 트리거에는 제품 역할 게이트가 없다**. 버전 CAS·전이 합법성·
+    연결된 MON-03 job만 요구하고, 그 job은 tick만 만들 수 있다. 즉 스키마는 애초에
+    아웃터 런타임이 이 전이를 하도록 설계돼 있었고, 막던 것은 응용 계층뿐이었다.
+    불변식을 응용 계층에 한 벌 더 쓰지 않는다 — 두 벌이 어긋나면 어느 쪽이 진짜인지
+    알 수 없다
+  - 🔑 **도달성 센서가 제 역할을 했다**: 배선 직후 `deep_agent_jobs`·`dossier_producer`가
+    도달 가능해지며 센서가 빨개져 목록 삭제를 강제했다 — 목록에서 내려가는 것이 곧 진척
+- [x] 5.3 `run_draft` → 도너 그래프 연결 (`GraphDossierDraft`)
+  - 🔒 본문은 `StoragePort`로 나가고 `storage:` 참조·digest만 돌아온다(0033 계약)
+  - 🔒 **얼어붙은 projection이 정본**이다 — 실행 시점에 사실을 다시 읽지 않는다.
+    다시 읽으면 "무엇을 보고 이렇게 썼나"의 재구성이 깨진다
+  - 🔒 산출이 없으면 **실패**다 — 빈 초안을 completed로 위장하지 않는다
+  - 구조화 출력이 정본(`ToolStrategy` 경로 — 생태계 규약 1). 메시지를 손으로 긁지 않는다
+  - ⚠️ **그래프 조립은 주입받는다.** 러너는 tick **밖**에서 돈다(timeout 최대 24h >
+    run lease 최대 1h). job row의 얼어붙은 핀으로 다시 세워야 하고, 그 진입점은
+    PLAN_34 Cloud Run Job의 몫이다 — 여기서는 계약만 고정했다
 - [ ] 5.4 **C2 관측 18** — PLAN_45 최종 게이트
 
 #### Quality Gate
@@ -836,7 +861,7 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 - Phase 3 (근거 대조): ✅ 100%
 - **Phase 3B (모델 경계 복구)**: ✅ 100% — 뮤테이션 6/6 DETECTED. Phase 4·5·6.1 잠금 해제
 - **Phase 4 (계약 고정)**: ✅ 100% — 뮤테이션 M20 DETECTED. PLAN_45 §7 미결 3건 종료
-- Phase 5 (3.5b·C2): 0%
+- **Phase 5 (3.5b·C2)**: 75% — 5.1·5.2·5.3 완료(M28). 잔여 = 5.4 C2 관측 18
 - Phase 6 (자산 처분): 0%
 - **Phase 7 (신원 분할)**: ✅ 100% — 뮤테이션 M20~M27. 거짓 권위 **3건 실물 적발**
 - Phase 8 (Langfuse eval): 0% — H-9 **판정 완료**(self-host). 잔여 = 8.0a EE retention 경계

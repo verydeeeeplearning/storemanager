@@ -60,10 +60,14 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     "src.infrastructure.agents.mcp.__init__": "PLAN_45 Phase 5",
     "src.infrastructure.agents.mcp.server": "PLAN_45 Phase 5",
     "src.infrastructure.agents.mcp.handlers": "PLAN_45 Phase 5",
-    # dossier 조사 경로는 PLAN_46 Phase 5에서 tick에 물린다.
-    "src.infrastructure.agents.deep_agent_jobs": "PLAN_46 Phase 5 (3.5b 배선)",
-    "src.infrastructure.agents.dossier_producer": "PLAN_46 Phase 5 (3.5b 배선)",
-    "src.infrastructure.agents.dossier_runner": "PLAN_46 Phase 5 (3.5b 배선)",
+    # ✅ `deep_agent_jobs`·`dossier_producer`는 Phase 5.2에서 도달했다 — tick이 선택자와
+    #    생산자를 부른다(`build_dossier_research`). 이 센서가 그 순간 빨개져 삭제를
+    #    강제했다: 목록에서 내려가는 것이 곧 진척의 기록이다.
+    #
+    # 러너는 **tick 밖**에서 돈다(`timeout_seconds` 최대 24시간 > run lease 최대 1시간).
+    # 진입점은 PLAN_34 Cloud Run Job이라 composition의 tick 경로에서는 여전히 미도달이다.
+    "src.infrastructure.agents.dossier_runner": "PLAN_46 Phase 5.3 (배치 러너 진입점)",
+    "src.infrastructure.agents.dossier_draft_seam": "PLAN_46 Phase 5.3 (배치 러너 진입점)",
 }
 
 _SEARCH_AXIS = {  # (b) 검색축
