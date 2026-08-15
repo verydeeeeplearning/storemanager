@@ -53,7 +53,8 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     # patrol에 execute 툴이 **없다**(apps.py — 무인 배치에서 인터럽트는 승인이 아니라
     # 정지일 뿐이다). concierge 컷오버 전까지 도달하지 않는 것이 설계다.
     "src.infrastructure.agents.executor_seam": "PLAN_45 3.5 concierge 컷오버",
-    "src.infrastructure.agents.subagent_authority": "PLAN_45 3.5 concierge 컷오버",
+    # ✅ `subagent_authority`는 Phase 6.1에서 도달했다 — analyst/searcher를 만들 때
+    #    `seal_subagent`가 위임 권한 상한(R1)을 봉인한다. 컷오버를 기다릴 일이 아니었다.
     # MCP는 PLAN_45 Phase 5 소유. 5.3 인가 모델 판정 대기.
     "src.infrastructure.agents.mcp_seam": "PLAN_45 Phase 5 (5.3 인가 판정 대기)",
     "src.infrastructure.agents.mcp_client": "PLAN_45 Phase 5",
@@ -80,12 +81,7 @@ _SEARCH_AXIS = {  # (b) 검색축 — 툴·미들웨어·경계는 배선 완료
     # 🔵 남은 것은 **subagent 결선**이다. `build_search_axis`가 (툴, 미들웨어)를 만들지만
     # `_default_agent_graph`가 아직 `subagents=`를 넘기지 않는다 — analyst/searcher가
     # patrol에 붙는 순간 아래 넷이 함께 내려간다.
-    "src.infrastructure.agents.external.tavily_searcher": "PLAN_46 Phase 6.1 (5.3 종속)",
     "src.infrastructure.agents.external.search_cache": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.infrastructure.agents.tools.__init__": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.infrastructure.agents.subagents.__init__": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.infrastructure.agents.subagents.analyst": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.infrastructure.agents.subagents.searcher": "PLAN_46 Phase 6.1 (5.3 종속)",
 }
 
 _SOURCE_HEALTH_AXIS = {  # (c) 소스헬스축 — 감시 절반은 배선 완료, 학습 절반은 Phase 8
@@ -116,6 +112,9 @@ _PACKAGE_MARKERS = {
     # `batch.__init__`는 Phase 6.2 전까지 "러너 미작성"의 표시였다. 러너가 생긴 지금은
     # 성격이 바뀌었다 — 빈 표식일 뿐이다(러너는 형제 모듈로 도달한다).
     "src.infrastructure.agents.batch.__init__": "패키지 표식",
+    # Phase 6.1 전까지 "검색축 미배선"의 표시였다. 이제 형제 모듈이 도달하므로 빈 표식일 뿐이다.
+    "src.infrastructure.agents.tools.__init__": "패키지 표식",
+    "src.infrastructure.agents.subagents.__init__": "패키지 표식",
     "src.domain.agents.__init__": "패키지 표식",
     "src.domain.agents.entities.__init__": "패키지 표식",
     "src.domain.agents.interfaces.__init__": "패키지 표식",
@@ -149,9 +148,10 @@ _DELIBERATELY_UNUSED = {
     ),
 }
 
-_MISC = {
-    # 도너 MCP 서버가 쓰는 스키마. 서버가 미도달이라 함께 미도달.
-    "src.infrastructure.agents.schemas": "PLAN_45 Phase 5 (MCP 서버 종속)",
+_MISC: dict[str, str] = {
+    # ✅ `schemas`는 Phase 6.1에서 도달했다 — MCP가 아니라 subagent의 `response_format`
+    #    (`JUDGMENT_SCHEMA`·`SEARCH_RESULT_SCHEMA`)이 먼저 끌어왔다. "MCP 종속"이라는
+    #    당초 분류가 틀렸던 것이다.
 }
 
 INTENDED_UNREACHABLE: dict[str, str] = {

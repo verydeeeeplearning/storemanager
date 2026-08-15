@@ -1881,6 +1881,7 @@ def build_agent_tick_driver(
     research_for: Callable[[Any, Any], tuple[str, ...]] | None = None,
     tracer: Any = None,
     stale_sources_for: Callable[[], tuple[str, ...]] | None = None,
+    subagents_for: Callable[..., list[Any]] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1982,12 +1983,18 @@ def build_agent_tick_driver(
         tracer.record(ctx, "agent.run", f"agent:run:{claimed.run_id}:start")
         checkpointer = checkpointer_for(scope.tenant_id)
         try:
+            agent_container = build_deps(
+                store=store_for(scope),
+                notifier=notifier_for(ctx, scope),
+                grounding=grounding_for(ctx),
+                stale_sources=stale_sources_for,
+            )
             graph = build_graph(
-                container=build_deps(
-                    store=store_for(scope),
-                    notifier=notifier_for(ctx, scope),
-                    grounding=grounding_for(ctx),
-                    stale_sources=stale_sources_for,
+                container=agent_container,
+                subagents=(
+                    None
+                    if subagents_for is None
+                    else subagents_for(ctx=ctx, scope=scope, container=agent_container, model=model)
                 ),
                 model=model,
                 checkpointer=checkpointer,
@@ -2100,6 +2107,8 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         # 중 무엇인지 에이전트가 알 수 있어야 한다 (PLAN_46 Phase 6.2c).
         # app role 팩토리로 충분하다: 헬스는 읽기만 한다(쓰기는 service-role 전용, 0073).
         stale_sources_for=lambda: run_source_health_check(conn_factory=app_factory),
+        # analyst(판정)·searcher(외부 탐색). searcher는 Tavily 키가 있을 때만 붙는다.
+        subagents_for=build_agent_subagents,
     )
 
 
@@ -2313,10 +2322,46 @@ def build_search_axis(*, ctx: Any, scope: Any, container: Any, searcher: Any) ->
     ]
 
 
-def _default_agent_graph(*, container: Any, model: Any, checkpointer: Any) -> Any:
+def build_agent_subagents(*, ctx: Any, scope: Any, container: Any, model: Any) -> list[Any]:
+    """patrol에 붙일 subagent 목록 (PLAN_46 Phase 6.1).
+
+    - `analyst`: 판정 후보 생성. 조회 툴만 준다 — 명시하지 않으면 상속 툴이 전부 딸려가
+      판정하다가 집행하는 일이 생긴다.
+    - `searcher`: 외부 탐색. **Tavily 키가 있을 때만** 만든다.
+
+    키가 없으면 searcher를 만들지 않는다. 이것은 조용한 낙하가 아니라 **설정된 상태**다 —
+    `Settings.use_tavily`가 키 유무로 결정하고, 키 없이 searcher를 만들면 검색 툴이
+    "있는데 항상 실패하는" 상태가 되어 모델이 재시도로 예산을 태운다.
+    ⚠️ 다만 검색이 꺼진 채로도 판정은 돌아간다 — `external_notice`가 BEST_EFFORT이고
+    수집 멈춤 표시(6.2c)가 빈 결과의 의미를 말해주므로, 없음을 단정하지는 않는다.
+    """
+    from src.infrastructure.agents.config.settings import Settings
+    from src.infrastructure.agents.external.tavily_searcher import TavilySearcher
+    from src.infrastructure.agents.subagents.analyst import build_analyst
+    from src.infrastructure.agents.subagents.searcher import build_searcher
+
+    settings = Settings()
+    subagents: list[Any] = [build_analyst(model=model, tools=list(container.retrieval_tools))]
+    if settings.use_tavily:
+        assert settings.tavily_api_key is not None  # use_tavily가 키 유무로 결정한다
+        tool, middleware = build_search_axis(
+            ctx=ctx,
+            scope=scope,
+            container=container,
+            searcher=TavilySearcher(settings.tavily_api_key),
+        )
+        subagents.append(build_searcher(model=model, tools=[tool], middleware=middleware))
+    return subagents
+
+
+def _default_agent_graph(
+    *, container: Any, model: Any, checkpointer: Any, subagents: Any = None
+) -> Any:
     from src.infrastructure.agents.apps import build_patrol_agent
 
-    return build_patrol_agent(container, model=model, checkpointer=checkpointer)
+    return build_patrol_agent(
+        container, model=model, checkpointer=checkpointer, subagents=subagents
+    )
 
 
 def _unconfigured_agent_driver(claimed: Any, _scope: Any) -> Any:
