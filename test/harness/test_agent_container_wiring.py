@@ -1,0 +1,147 @@
+"""도너 컨테이너 배선 센서 — production이 dev 스텁으로 떨어지지 않는가 (PLAN_46 Phase 1).
+
+**🚨 이 센서는 착수 시점에 RED다. 그것이 명세다.**
+
+두 건에 `awaiting_impl` 마커를 달아 자동 skip 시킨다(HARNESS_PROTOCOL §2 —
+`test/harness/` 센서는 상시 GREEN이 관례라 CI를 빨갛게 두지 않는다).
+**결함이 숨는 것은 아니다**: `test_donor_reachability.py`가 두 결함을 🔴로 등록하고,
+`test_the_p0_wiring_defects_are_still_recorded_as_defects`가 그 표시를 상시 GREEN으로
+지킨다 — 배선 대신 재분류로 넘어가는 길을 막는다.
+Phase 2·3이 배선하면 **마커를 제거**하며 GREEN으로 전환한다.
+
+`build_container`는 포트 **10개가 전부 optional**이고 기본값이 도너 dev 구현이다.
+테스트 편의로는 옳지만, production 조립이 그 기본값을 **조용히** 채택한다.
+2026-08-15 실측으로 세 사례가 나왔다:
+
+| 포트 | 미주입 시 낙하 | 결과 |
+|---|---|---|
+| `store` | `InMemoryStore()` | 관측·원장이 tick마다 증발 (PLAN_45 Phase 5에서 시정) |
+| `grounding` | `AlwaysGrounded()` | 🔴 근거 대조가 무조건 통과 — 환각 게이트 무력화 |
+| `notifier` | `ConsoleNotifier()` | 🔴 알림이 stdout으로 나가고 사라짐 |
+
+셋 다 **같은 부류**다. 개별 시정으로는 네 번째가 온다. 그래서 부류를 막는다:
+**production 조립은 모든 포트를 명시 주입해야 한다.**
+
+명시 주입을 강제하면 도너가 포트를 새로 추가할 때 이 센서가 즉시 빨개진다 —
+"새 포트가 생겼는데 production은 무엇을 꽂을 것인가"를 **묻게 만드는 것**이 목적이다.
+알려진 스텁 이름 목록으로는 새 스텁을 못 잡지만, 파라미터 집합 대조는 잡는다.
+
+실행: pytest test/harness/test_agent_container_wiring.py
+"""
+
+from __future__ import annotations
+
+import ast
+import inspect
+from pathlib import Path
+
+import pytest
+from src.infrastructure.agents.config.container import build_container
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_COMPOSITION = _REPO_ROOT / "src" / "infrastructure" / "composition.py"
+
+_EXEMPT: dict[str, str] = {
+    # `Settings`는 포트가 아니라 설정 묶음이고, 지금은 `STORE_OS_*` env에서 스스로 읽는다.
+    # ⚠️ 그것 자체가 F-9(두 번째 설정 출처)다 — 모델 문자열이 여기서 오는데 골격은
+    # `PolicySnapshot.allowed_models`로 모델을 통제한다. 두 출처가 어긋날 수 있다.
+    # PLAN_46 Phase 6.5가 이 면제를 없앤다.
+    "settings": "PLAN_46 Phase 6.5 — 모델 문자열 이중 출처 해소 시 면제 삭제",
+}
+
+_KNOWN_DEV_STUBS: dict[str, str] = {
+    "grounding": "AlwaysGrounded — 근거 대조를 하지 않는다(무조건 True)",
+    "notifier": "ConsoleNotifier — 표준출력으로 print한다",
+    "store": "InMemoryStore — 프로세스와 함께 증발한다",
+}
+
+
+def _container_port_parameters() -> set[str]:
+    """`build_container`의 optional 파라미터(= 미주입 시 기본값으로 떨어지는 자리)."""
+    return {
+        name
+        for name, param in inspect.signature(build_container).parameters.items()
+        if param.default is not inspect.Parameter.empty
+    }
+
+
+def _production_injected_keywords() -> set[str]:
+    """production 조립(`composition.py`)이 `build_container(...)`에 명시로 넘기는 키.
+
+    실제 호출을 하지 않고 AST로 읽는다 — 조립에는 실 DB·게이트웨이가 필요한데,
+    이 센서가 묻는 것은 "무엇을 넘기는가"이지 "조립이 되는가"가 아니다.
+    """
+    tree = ast.parse(_COMPOSITION.read_text(encoding="utf-8"), filename=str(_COMPOSITION))
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "build_container"
+    ]
+    assert calls, (
+        "composition.py에서 build_container(...) 호출을 찾지 못했습니다. "
+        "조립 지점이 옮겨갔다면 이 센서의 탐색 방식을 함께 고치십시오."
+    )
+    injected: set[str] = set()
+    for call in calls:
+        for keyword in call.keywords:
+            if keyword.arg is None:
+                # `**kwargs` 전개는 정적으로 무엇이 들어가는지 알 수 없다. 명시를 요구한다.
+                raise AssertionError(
+                    "build_container에 **kwargs 전개를 쓰고 있습니다. "
+                    "무엇이 주입되는지 정적으로 확인할 수 없으므로 명시 키워드를 쓰십시오."
+                )
+            injected.add(keyword.arg)
+    return injected
+
+
+@pytest.mark.awaiting_impl("PLAN_46 Phase 2·3 — grounding·notifier 실배선 시 마커 제거")
+def test_production_injects_every_container_port() -> None:
+    """🚨 production 조립은 모든 포트를 **명시 주입**한다.
+
+    미주입 포트는 도너 dev 기본값으로 조용히 떨어진다. 조용한 것이 문제다 —
+    `print()`도 `return True`도 예외를 내지 않으므로 아무도 모른다.
+    """
+    missing = sorted(_container_port_parameters() - _production_injected_keywords() - set(_EXEMPT))
+    detail = "\n  ".join(
+        f"{name}: {_KNOWN_DEV_STUBS.get(name, '기본값으로 낙하')}" for name in missing
+    )
+    assert not missing, (
+        "production이 명시 주입하지 않는 컨테이너 포트가 있습니다 "
+        f"({len(missing)}개) — 도너 dev 스텁으로 조용히 떨어집니다:\n  "
+        + detail
+        + "\n\n_default_agent_container에서 실 구현을 주입하십시오. "
+        "포트가 production에 맞지 않으면 그 사실을 _EXEMPT에 사유·소유 PLAN과 함께 적으십시오."
+    )
+
+
+@pytest.mark.awaiting_impl("PLAN_46 Phase 2·3 — grounding·notifier 실배선 시 마커 제거")
+def test_known_dev_stubs_are_never_the_production_default() -> None:
+    """🚨 알려진 dev 스텁 세 종은 절대 production 기본값이 되지 않는다.
+
+    위 테스트의 부분집합이지만 **실패 메시지가 다르다** — 무엇이 어떻게 위험한지
+    이름으로 말한다. 배선을 되돌리는 변경이 들어올 때 이 메시지가 이유를 남긴다.
+    """
+    injected = _production_injected_keywords()
+    unwired = {name: why for name, why in _KNOWN_DEV_STUBS.items() if name not in injected}
+    assert not unwired, "production이 도너 dev 스텁으로 떨어지는 포트:\n  " + "\n  ".join(
+        f"{name} → {why}" for name, why in sorted(unwired.items())
+    )
+
+
+def test_every_exemption_records_who_removes_it() -> None:
+    """🔒 면제는 사유와 **없앨 주체**를 갖는다. 영구 면제는 면제가 아니라 포기다."""
+    ownerless = sorted(name for name, why in _EXEMPT.items() if not why.strip())
+    assert ownerless == [], f"사유·소유 PLAN이 비어 있는 면제: {ownerless}"
+
+
+def test_exemptions_are_real_container_parameters() -> None:
+    """🔒 면제 목록이 낡지 않게 한다.
+
+    포트가 사라졌는데 면제만 남으면, 다음 사람은 그 면제가 무엇을 덮고 있는지 모른다.
+    """
+    stale = sorted(set(_EXEMPT) - _container_port_parameters())
+    assert stale == [], (
+        f"build_container에 더 이상 없는 파라미터가 면제 목록에 남아 있습니다: {stale}"
+    )

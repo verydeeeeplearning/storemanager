@@ -1,0 +1,279 @@
+"""도너 트리 도달성 센서 — 착지한 것이 실제로 배선됐는가 (PLAN_46 Phase 1).
+
+**왜 필요한가.** PLAN_45가 도너 94파일을 착지시키고 614 tests를 GREEN으로 만들었다.
+그런데 2026-08-15 전수 조사에서 **107개 중 53개가 production에서 도달 불가**였고,
+그중 둘은 안전 속성이 꺼진 채로 도달 가능했다(`AlwaysGrounded`·`ConsoleNotifier`).
+테스트 GREEN은 배선을 증명하지 않는다.
+
+**무엇을 강제하는가.** `composition.py`가 도너 트리로 들어가는 **유일한 문**이다.
+그 문에서 AST 전이 폐포를 계산해 미도달 집합을 구하고, **의도된 목록과 정확히 같은지**
+본다. 두 방향 모두 실패시킨다:
+
+- 목록에 없는 새 미도달 → 우발적 dead code. 배선을 잊었거나 필요 없는 것을 들여왔다.
+- 목록에 있는데 도달 가능 → 배선이 끝났다. 목록에서 내려야 한다(그 자체가 진척의 기록).
+
+**이 목록이 곧 처분 대장이다.** 각 항목에 소유 PLAN을 적는다 — "왜 안 쓰이는가"에
+답이 없는 항목이 남아 있으면 그것이 다음 결정거리다.
+
+실행: pytest test/harness/test_donor_reachability.py
+"""
+
+from __future__ import annotations
+
+import ast
+from collections import defaultdict
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_COMPOSITION = _REPO_ROOT / "src" / "infrastructure" / "composition.py"
+_DONOR_TREES = (
+    "src/domain/agents",
+    "src/application/agents",
+    "src/infrastructure/agents",
+)
+
+# ---------------------------------------------------------------------------
+# 의도된 미도달 — 각 항목은 **왜 안 쓰이는지**와 **누가 소유하는지**를 갖는다.
+# 답이 없는 항목을 여기 넣지 않는다. 넣는 순간 그 항목은 검토를 벗어난다.
+# ---------------------------------------------------------------------------
+
+_AWAITING_CUTOVER = {
+    # patrol에 execute 툴이 **없다**(apps.py — 무인 배치에서 인터럽트는 승인이 아니라
+    # 정지일 뿐이다). concierge 컷오버 전까지 도달하지 않는 것이 설계다.
+    "src.infrastructure.agents.executor_seam": "PLAN_45 3.5 concierge 컷오버",
+    "src.infrastructure.agents.subagent_authority": "PLAN_45 3.5 concierge 컷오버",
+    # MCP는 PLAN_45 Phase 5 소유. 5.3 인가 모델 판정 대기.
+    "src.infrastructure.agents.mcp_seam": "PLAN_45 Phase 5 (5.3 인가 판정 대기)",
+    "src.infrastructure.agents.mcp_client": "PLAN_45 Phase 5",
+    "src.infrastructure.agents.mcp.__init__": "PLAN_45 Phase 5",
+    "src.infrastructure.agents.mcp.server": "PLAN_45 Phase 5",
+    "src.infrastructure.agents.mcp.handlers": "PLAN_45 Phase 5",
+    # dossier 조사 경로는 PLAN_46 Phase 5에서 tick에 물린다.
+    "src.infrastructure.agents.deep_agent_jobs": "PLAN_46 Phase 5 (3.5b 배선)",
+    "src.infrastructure.agents.dossier_producer": "PLAN_46 Phase 5 (3.5b 배선)",
+    "src.infrastructure.agents.dossier_runner": "PLAN_46 Phase 5 (3.5b 배선)",
+}
+
+_SEARCH_AXIS = {
+    # patrol에 검색 툴이 없고 subagent도 넘기지 않는다. 전부 dead.
+    # ✅ 좋은 소식: 게이트 밖 외부 검색이 production에 **없다**(Tavily 미도달).
+    # ⚠️ 켜는 것은 PLAN_45 5.3 인가 모델 판정에 종속된다.
+    "src.infrastructure.agents.search_seam": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.external.tavily_searcher": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.external.search_cache": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.tools.search": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.tools.__init__": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.middleware.query_masking": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.middleware.search_budget": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.middleware.source_tier": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.subagents.__init__": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.subagents.analyst": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.infrastructure.agents.subagents.searcher": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.domain.agents.interfaces.search": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.domain.agents.value_objects.search_budget": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.domain.agents.value_objects.search_result": "PLAN_46 Phase 6.1 (5.3 종속)",
+    "src.domain.agents.value_objects.source_tier": "PLAN_46 Phase 6.1 (5.3 종속)",
+}
+
+_SOURCE_HEALTH_AXIS = {
+    # ✅ 2026-08-15 결정: **살린다**. MON-03 지시문의 "결과가 비어도 '없다'고 단정하지
+    # 마십시오"를 코드로 뒷받침하는 유일한 축이다. 지금은 프롬프트에만 있다 —
+    # AGENTS.md의 "프롬프트가 아니라 코드/테스트로 강제" 원칙에 어긋난다.
+    # ⚠️ `batch/`가 비어 있어(`__init__.py`만) 러너를 신규 작성해야 한다.
+    "src.infrastructure.agents.batch.__init__": "PLAN_46 Phase 6.2 (러너 신규 작성)",
+    "src.application.agents.use_cases.detect_changes": "PLAN_46 Phase 6.2a",
+    "src.application.agents.use_cases.check_source_health": "PLAN_46 Phase 6.2b",
+    "src.application.agents.use_cases.refresh_criteria": "PLAN_46 Phase 6.2d",
+    "src.application.agents.use_cases.review_metrics": "PLAN_46 Phase 6.2d",
+    "src.domain.agents.interfaces.watcher": "PLAN_46 Phase 6.2",
+    "src.domain.agents.interfaces.criteria": "PLAN_46 Phase 6.2",
+    "src.domain.agents.interfaces.audit": "PLAN_46 Phase 6.2",
+    "src.domain.agents.value_objects.detection": "PLAN_46 Phase 6.2",
+    "src.domain.agents.value_objects.source_health": "PLAN_46 Phase 6.2",
+    "src.domain.agents.value_objects.criteria_feedback": "PLAN_46 Phase 6.2",
+    "src.domain.agents.value_objects.metrics": "PLAN_46 Phase 6.2",
+    "src.infrastructure.agents.persistence.audit_repo": "PLAN_46 Phase 6.2",
+}
+
+_PACKAGE_MARKERS = {
+    # 재수출 없는 빈 `__init__.py`. import 대상이 아니라 패키지 표식이다.
+    "src.domain.agents.__init__": "패키지 표식",
+    "src.domain.agents.entities.__init__": "패키지 표식",
+    "src.domain.agents.interfaces.__init__": "패키지 표식",
+    "src.domain.agents.value_objects.__init__": "패키지 표식",
+    "src.application.agents.__init__": "패키지 표식",
+    "src.application.agents.dtos.__init__": "패키지 표식",
+    "src.application.agents.services.__init__": "패키지 표식",
+    "src.application.agents.use_cases.__init__": "패키지 표식",
+    "src.infrastructure.agents.__init__": "패키지 표식",
+    "src.infrastructure.agents.config.__init__": "패키지 표식",
+    "src.infrastructure.agents.external.__init__": "패키지 표식",
+    "src.infrastructure.agents.middleware.__init__": "패키지 표식",
+}
+
+_PENDING_P0 = {
+    # 🔴 **여기가 Phase 1이 RED인 이유다.** 이 둘은 "의도된 미도달"이 아니라
+    # **결함**이다. production이 도너 dev 스텁으로 떨어지는 것을 가리고 있었다.
+    # Phase 2·3이 배선하면 이 항목들이 도달 가능해지고, 그때 여기서 삭제한다.
+    "src.infrastructure.agents.notifier_seam": "🔴 PLAN_46 Phase 2 — F-2 알림 경로 부재",
+    "src.infrastructure.agents.external.models": "🔴 PLAN_46 Phase 3 — F-1 근거 대조 무력화",
+}
+
+_MISC = {
+    # 도너 MCP 서버가 쓰는 스키마. 서버가 미도달이라 함께 미도달.
+    "src.infrastructure.agents.schemas": "PLAN_45 Phase 5 (MCP 서버 종속)",
+}
+
+INTENDED_UNREACHABLE: dict[str, str] = {
+    **_AWAITING_CUTOVER,
+    **_SEARCH_AXIS,
+    **_SOURCE_HEALTH_AXIS,
+    **_PACKAGE_MARKERS,
+    **_PENDING_P0,
+    **_MISC,
+}
+
+
+# ---------------------------------------------------------------------------
+# 도달성 계산
+# ---------------------------------------------------------------------------
+
+
+def _module_name(path: Path) -> str:
+    return ".".join(path.relative_to(_REPO_ROOT).with_suffix("").parts)
+
+
+def _donor_modules() -> dict[str, Path]:
+    out: dict[str, Path] = {}
+    for tree in _DONOR_TREES:
+        for path in sorted((_REPO_ROOT / tree).rglob("*.py")):
+            if "__pycache__" in path.parts:
+                continue
+            out[_module_name(path)] = path
+    return out
+
+
+def _donor_imports(path: Path, known: set[str]) -> set[str]:
+    """파일이 import하는 **도너 내부** 모듈들. 함수 내부 import도 잡는다.
+
+    `from pkg import name`은 `pkg.name`이 모듈일 수도, 패키지 안의 심볼일 수도 있다.
+    둘 다 후보로 넣고 실재하는 것만 남긴다.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module and ".agents" in node.module:
+            for candidate in (node.module, f"{node.module}.__init__"):
+                if candidate in known:
+                    found.add(candidate)
+            for alias in node.names:
+                candidate = f"{node.module}.{alias.name}"
+                if candidate in known:
+                    found.add(candidate)
+        elif isinstance(node, ast.Import):
+            found.update(a.name for a in node.names if a.name in known)
+    return found
+
+
+def _entry_points(known: set[str]) -> set[str]:
+    """`composition.py`가 도너 트리로 들어가는 문. **여기가 유일한 진입점이다.**
+
+    하드코딩하지 않는다 — 새 문이 생기면 자동으로 진입점에 포함돼야 한다.
+    """
+    return _donor_imports(_COMPOSITION, known)
+
+
+def _reachable(known: dict[str, Path]) -> set[str]:
+    edges: dict[str, set[str]] = defaultdict(set)
+    for module, path in known.items():
+        edges[module] = _donor_imports(path, set(known))
+
+    seen: set[str] = set()
+    stack = list(_entry_points(set(known)))
+    while stack:
+        module = stack.pop()
+        if module in seen:
+            continue
+        seen.add(module)
+        stack.extend(edges[module] - seen)
+    return seen
+
+
+# ---------------------------------------------------------------------------
+# 센서
+# ---------------------------------------------------------------------------
+
+
+def test_composition_is_the_only_door_into_the_donor_tree() -> None:
+    """🔒 도너 트리로 들어가는 문은 `composition.py` 하나다.
+
+    문이 늘면 도달성 계산의 진입점이 늘고, 이 센서가 보는 그림이 실제와 어긋난다.
+    도너를 다른 곳에서 직접 import하기 시작했다면 그 자체가 검토 대상이다 —
+    조립은 composition root의 몫이다(Clean Architecture).
+    """
+    known = set(_donor_modules())
+    doors: list[str] = []
+    for path in sorted((_REPO_ROOT / "src").rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        rel = path.relative_to(_REPO_ROOT).as_posix()
+        if any(rel.startswith(tree) for tree in _DONOR_TREES):
+            continue  # 도너 내부끼리는 자유
+        if path != _COMPOSITION and _donor_imports(path, known):
+            doors.append(rel)
+
+    assert doors == [], (
+        "도너 트리로 들어가는 문이 composition.py 외에 생겼습니다: "
+        f"{doors}. 조립은 composition root에서만 합니다."
+    )
+
+
+def test_unreachable_donor_modules_match_the_intended_list() -> None:
+    """🔒 미도달 집합 == 의도된 목록. 양방향으로 실패시킨다.
+
+    - 목록에 없는 새 미도달 → 우발적 dead code
+    - 목록에 있는데 도달 가능 → 배선 완료. 목록에서 내려야 한다
+    """
+    known = _donor_modules()
+    unreachable = set(known) - _reachable(known)
+    intended = set(INTENDED_UNREACHABLE)
+
+    unexpected = sorted(unreachable - intended)
+    now_reachable = sorted(intended - unreachable)
+
+    assert not unexpected, (
+        "의도 목록에 없는 미도달 모듈이 있습니다(우발적 dead code):\n  "
+        + "\n  ".join(unexpected)
+        + "\n배선하거나, 사유·소유 PLAN과 함께 INTENDED_UNREACHABLE에 등록하십시오."
+    )
+    assert not now_reachable, (
+        "의도 목록에 있으나 이제 도달 가능합니다(배선이 끝났습니다):\n  "
+        + "\n  ".join(now_reachable)
+        + "\nINTENDED_UNREACHABLE에서 삭제하십시오 — 그것이 진척의 기록입니다."
+    )
+
+
+def test_no_donor_module_is_unreachable_without_a_recorded_owner() -> None:
+    """🔒 "왜 안 쓰이는가"에 답이 없는 항목을 목록에 넣지 않는다.
+
+    사유가 빈 문자열이면 그것은 등록이 아니라 은폐다.
+    """
+    ownerless = sorted(name for name, why in INTENDED_UNREACHABLE.items() if not why.strip())
+    assert ownerless == [], f"사유·소유 PLAN이 비어 있는 항목: {ownerless}"
+
+
+def test_the_p0_wiring_defects_are_still_recorded_as_defects() -> None:
+    """🚨 F-1·F-2는 "의도된 미도달"이 아니라 **결함**이다.
+
+    Phase 2·3이 배선하면 이 둘은 도달 가능해지고
+    `test_unreachable_donor_modules_match_the_intended_list`가
+    "목록에서 내려라"로 실패한다 — 그때가 GREEN 전환 시점이다.
+
+    이 테스트는 그전까지 결함이 결함으로 **표시돼 있는지**만 지킨다. 누군가
+    사유를 지우고 조용히 "의도됨"으로 바꾸는 것을 막는다.
+    """
+    for module in _PENDING_P0:
+        assert INTENDED_UNREACHABLE[module].startswith("🔴"), (
+            f"{module}은 의도된 미도달이 아니라 P0 결함입니다. "
+            "사유에서 🔴 표시를 지우지 마십시오 — 배선이 답이지 재분류가 답이 아닙니다."
+        )
