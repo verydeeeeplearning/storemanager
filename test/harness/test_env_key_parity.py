@@ -10,6 +10,7 @@ always-green 하네스 센서(마커 없이 상시 실행). AST로 `os.getenv`·
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -211,3 +212,47 @@ def test_documented_keys_accepts_export_prefix(tmp_path):
     fake = tmp_path / ".env.example"
     fake.write_text("export FOO_BAR=1\nBAZ=2\n# comment\n", encoding="utf-8")
     assert _documented_keys(fake) == {"FOO_BAR", "BAZ"}
+
+
+# ---------------------------------------------------------------------------
+# 빈 값 + 꼬리주석 = 파서가 갈리는 유일한 형태 (2026-08-15 실측)
+# ---------------------------------------------------------------------------
+
+_EMPTY_WITH_TRAILING_COMMENT = re.compile(r"^(?:export[ \t]+)?([A-Z0-9_]+)=[ \t]*#")
+"""`KEY=  # 설명` — 사람에겐 '미기입'이지만 파서 절반은 주석을 **값으로** 읽는다."""
+
+
+def test_no_key_is_documented_as_an_empty_value_with_a_trailing_comment():
+    """🔒 이 형태를 템플릿에 두지 않는다 — 파서마다 다르게 읽힌다.
+
+    실측(2026-08-15)으로 확인한 분기:
+
+    | `.env` 줄 | `python-dotenv` / `pydantic-settings` | `uv run --env-file` |
+    |---|---|---|
+    | `KEY=  # 설명` | **`'# 설명'`** (truthy!) | `''` |
+    | `KEY=` | `''` | `''` |
+    | `KEY=real # 설명` | `'real'` | `'real'` |
+
+    값이 있을 때만 꼬리주석이 떨어진다. 비어 있으면 주석이 통째로 값이 된다.
+
+    이 템플릿은 **개발자가 그대로 복사하는 파일**이라 파급이 크다. 예전엔 47줄이
+    이 형태였고 거기에 `DEEPSEEK_API_KEY`·`TAVILY_API_KEY`를 비롯한 크레덴셜 5개가
+    있었다 — `cp .env.example .env`만으로 `Settings.use_tavily`가 `True`가 되고
+    `os.environ["DEEPSEEK_API_KEY"]`가 설명 문구가 됐다. 크레덴셜 부재가
+    fail-closed가 아니라 **먼 곳의 인증 실패**로 늦게 드러나는 형태다.
+
+    소비자마다 방어하는 대신 **표기를 한 가지로 통일**한다 — 주석은 키 윗줄에 둔다.
+    """
+    offenders = [
+        f"{lineno}: {match.group(1)}"
+        for lineno, raw in enumerate(_ENV_EXAMPLE.read_text(encoding="utf-8").splitlines(), 1)
+        if (match := _EMPTY_WITH_TRAILING_COMMENT.match(raw.strip()))
+    ]
+    assert offenders == [], (
+        "`.env.example`에 빈 값 + 꼬리주석 형태가 있습니다 — 파서마다 다르게 읽힙니다:\n"
+        + "\n".join(f"  {item}" for item in offenders)
+        + "\n\n주석을 키 **윗줄**로 옮기세요:\n"
+        "    # 설명\n"
+        "    KEY=\n"
+        "값이 실제로 있는 줄(`KEY=value  # 설명`)은 이 규칙과 무관합니다."
+    )

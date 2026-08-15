@@ -128,10 +128,15 @@ class StoreObservations:
 
     @staticmethod
     def _stall_evidence(source_id: str, *, unknown: bool = False) -> Evidence:
+        # ⚠️ "마지막 성공 수집이 SLO를 넘겼습니다"라고 쓰지 않는다. `slo_violated`는
+        # **한 번도 성공한 적이 없을 때도** True다(`last_success is None` → True). 그 경우
+        # 존재하지도 않는 "마지막 성공"을 암시하게 되고, 읽는 사람은 "망가진 피드"를
+        # 찾으러 간다 — 실제 원인은 "수집기가 아직 배포되지 않았다"인데도.
+        # 두 경우 모두에서 참인 문장을 쓴다: 신선한 결과가 **없다**.
         reason = (
             "소스 신선도를 조회하지 못했습니다"
             if unknown
-            else "마지막 성공 수집이 신선도 SLO를 넘겼습니다"
+            else "신선한 수집 결과가 없습니다(미수집이거나 SLO 경과)"
         )
         return Evidence(
             source_uri=COLLECTION_STALL_URI,

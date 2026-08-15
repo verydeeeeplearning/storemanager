@@ -523,11 +523,38 @@ def load_local_env(
     loaded: list[str] = []
     for name in names:
         value = parsed.get(name)
-        if not value or name in target:
+        if not _is_filled(value) or name in target:
             continue
-        target[name] = value
+        target[name] = cast(str, value)
         loaded.append(name)
     return tuple(loaded)
+
+
+def _is_filled(value: str | None) -> bool:
+    """`.env`의 그 자리에 **실제 값이 적혔는가**.
+
+    ⚠️ `not value`만으로는 부족하다. `dotenv_values`는 **값이 있을 때만** 꼬리주석을
+    떼고, 값이 비면 주석 전체를 값으로 돌려준다(실측 2026-08-15):
+
+        KEY=  # 설명     → `'# 설명'`   ← 비었는데 truthy
+        KEY=real # 설명  → `'real'`
+        KEY=             → `''`
+
+    `uv run --env-file`은 셋 다 올바로 읽는다 — 두 파서가 갈리는 유일한 지점이다.
+    그리고 커밋된 `.env.example`의 148개 중 47개가 앞의 형태이며, 거기에 이 함수가
+    올리는 키가 **5개** 들어 있다. 즉 `cp .env.example .env`만으로 크레덴셜 자리에
+    설명 문구가 앉는다.
+
+    그러면 위 docstring이 약속한 "빈 값은 올리지 않는다"가 깨진다 — `"KEY" in environ`이
+    참이 되어 모든 가드가 '설정됨'으로 읽고, 크레덴셜 부재가 fail-closed가 아니라
+    **먼 곳의 인증 실패**로 늦게 드러난다.
+
+    `#`로 시작하는 값을 미기입으로 보는 것은 안전한 방향이기도 하다 — 실제 크레덴셜은
+    `#`로 시작하지 않고, 설령 그런 값이 있어도 판정은 fail-closed로 떨어진다.
+    """
+    if not value:
+        return False
+    return not value.lstrip().startswith("#")
 
 
 def openai_api_key() -> str | None:

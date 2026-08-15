@@ -129,6 +129,63 @@ class TestOnlyCredentialsCross:
         }, "allowlist를 넓힐 때는 그 이름이 런타임 파서로 들어가는지 먼저 확인하세요."
 
 
+class TestACommentIsNotACredential:
+    """🔒 `KEY=  # 설명`은 **비어 있다**. 파서가 그렇게 안 읽을 뿐이다 (실측 2026-08-15).
+
+    `dotenv_values`는 **값이 있을 때만** 꼬리주석을 뗀다:
+
+        KEY=  # 설명     → `'# 설명'`   ← 비었는데 truthy
+        KEY=real # 설명  → `'real'`
+        KEY=             → `''`
+
+    `uv run --env-file`은 셋 다 올바로 읽는다. 두 파서가 갈리는 유일한 지점이다.
+
+    ## 왜 이게 중대한가
+
+    커밋된 템플릿 `.env.example`의 148개 중 **47개가 이 형태**이고, 거기에
+    `load_local_env`가 올리는 키가 **5개**(`DEEPSEEK_API_KEY`·`OPENAI_API_KEY`·
+    `TAVILY_API_KEY`·`LANGFUSE_PUBLIC_KEY`·`LANGFUSE_SECRET_KEY`) 들어 있다.
+    거르지 않으면 `cp .env.example .env`만으로 `os.environ["DEEPSEEK_API_KEY"]`가
+    주석 문자열이 되고, 그때부터 모든 `if os.environ.get(...)` 가드가 **'설정됨'**으로
+    읽는다. 크레덴셜 부재가 fail-closed가 아니라 **먼 곳의 인증 실패**로 늦게 드러난다.
+
+    ## 왜 위의 `TestOnlyCredentialsCross`가 이걸 못 잡았나
+
+    거기서도 주석 형태를 쓰지만 대상이 `RUNTIME_ARTIFACT_MANIFEST_JSON` —
+    **allowlist 밖** 키다. 그래서 allowlist 필터에 걸려 초록이었다. 주석 필터는
+    한 번도 검증된 적이 없다. *통과의 이유를 확인하지 않으면 통과는 증거가 아니다.*
+    """
+
+    def test_an_empty_value_with_a_trailing_comment_is_not_loaded(self, env_file) -> None:
+        environ: dict[str, str] = {}
+        loaded = load_local_env(
+            path=env_file("DEEPSEEK_API_KEY=  # DeepSeek 콘솔에서 발급"), environ=environ
+        )
+        assert "DEEPSEEK_API_KEY" not in environ, (
+            "주석이 크레덴셜로 올라갔습니다 — 이제 모든 가드가 '설정됨'으로 읽습니다."
+        )
+        assert loaded == ()
+
+    def test_a_real_value_with_a_trailing_comment_still_loads(self, env_file) -> None:
+        """값이 있으면 파서가 주석을 떼고 준다 — 그건 막지 않는다(과차단 금지)."""
+        environ: dict[str, str] = {}
+        load_local_env(path=env_file("TAVILY_API_KEY=tvly-real # 발급분"), environ=environ)
+        assert environ["TAVILY_API_KEY"] == "tvly-real"
+
+    def test_the_committed_template_yields_no_comment_credentials(self) -> None:
+        """🔒 실제 템플릿으로 관통한다 — 합성 입력만으로는 이 결함을 못 봤다."""
+        from pathlib import Path
+
+        template = Path(__file__).resolve().parents[3] / ".env.example"
+        environ: dict[str, str] = {}
+        load_local_env(path=str(template), environ=environ)
+        # 값을 출력하지 않는다. 주석으로 시작하는지만 본다.
+        contaminated = sorted(n for n, v in environ.items() if v.lstrip().startswith("#"))
+        assert contaminated == [], (
+            f"`.env.example`의 설명 문구가 크레덴셜로 올라갔습니다: {contaminated}"
+        )
+
+
 class TestTheRealDotenvIsReachable:
     """이 레포의 실제 `.env`가 파서를 통과하는지 — 형식 오류를 조용히 넘기지 않는다."""
 
