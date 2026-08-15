@@ -221,14 +221,13 @@ def test_structured_output_resolves_to_the_langchain_side_parser() -> None:
 # 3. 아직 만족시키지 못한 계약 — 대장
 # ---------------------------------------------------------------------------
 
-_KNOWN_GAPS = {
-    "tool_schemas_dropped_at_model_boundary": (
-        "PLAN_46 Phase 3B / F-11 — `_messages_payload`가 도구를 **이름만** 싣는다. "
-        "provider가 `bind_tools`를 못 해서 실 경로에서 `tool_calls`가 항상 비어 있고, "
-        "그래서 `ToolStrategy` 구조화 출력이 수렴하지 않는다(F-12 재현)."
-    ),
+_KNOWN_GAPS: dict[str, str] = {
+    # 비어 있음 = 알려진 계약 공백 0.
+    # (닫힌 항목) tool_schemas_dropped_at_model_boundary — PLAN_46 Phase 3B에서 해소.
+    #   이 센서가 설계대로 빨개져 삭제를 강제했다(2026-08-15). 아래 테스트가 그 자리에
+    #   **반대 방향 단언**으로 남아 회귀를 지킨다.
 }
-"""**공백을 숨기지 않는다.** 메워지면 아래 테스트가 빨개져 항목 삭제를 강제한다."""
+"""**공백을 숨기지 않는다.** 메워지면 관련 테스트가 빨개져 항목 삭제를 강제한다."""
 
 
 def test_known_gaps_carry_an_owner() -> None:
@@ -237,17 +236,19 @@ def test_known_gaps_carry_an_owner() -> None:
         assert "PLAN_" in reason, f"{key}: 소유 PLAN이 없다"
 
 
-def test_the_model_boundary_still_drops_tool_schemas() -> None:
-    """🔴 F-11이 **아직 살아 있다**는 사실을 고정한다.
+def test_the_model_boundary_carries_tool_schemas_whole() -> None:
+    """✅ F-11 해소 회귀가드 (PLAN_46 Phase 3B, 2026-08-15).
 
-    Phase 3B가 이것을 고치면 이 테스트가 실패한다. 그때 `_KNOWN_GAPS`에서 항목을 빼고
-    이 테스트를 **반대 방향 단언**(스키마가 실린다)으로 바꾼다 — 그것이 진척의 기록이다.
+    **이 테스트는 원래 반대 방향이었다.** "경계가 아직 도구를 이름만 싣는다"를 고정해
+    결함을 대장에 올려두는 역할이었고, Phase 3B가 고치는 순간 빨개져 갱신을 강제했다.
+    지금은 같은 자리에서 회귀를 지킨다.
 
-    ⚠️ 이 센서는 결함을 정당화하지 않는다. 결함이 **보이게** 유지할 뿐이다.
+    도구 스키마는 `messages`가 아니라 `ModelRequest.tool_schemas`로 흐른다 —
+    메시지가 아니라 **호출의 권위 축**이기 때문이다.
     """
     from langchain_core.messages import HumanMessage
     from langchain_core.tools import tool
-    from src.infrastructure.agents.model_seam import _messages_payload
+    from src.infrastructure.agents.model_seam import _messages_payload, _tool_schemas
 
     @tool
     def lookup_store(store_id: str, since: str) -> str:
@@ -255,11 +256,12 @@ def test_the_model_boundary_still_drops_tool_schemas() -> None:
         return ""
 
     payload = _messages_payload([HumanMessage("무엇을 해야 하나")], [lookup_store])
-    carried = payload["tools"]
-
-    assert carried == ["lookup_store"], (
-        "도구 payload 형상이 바뀌었다. 스키마가 실리기 시작했다면 F-11이 해결된 것이다 — "
-        "`_KNOWN_GAPS`에서 tool_schemas_dropped_at_model_boundary를 삭제하고 "
-        "이 테스트를 '스키마가 실린다'로 뒤집어라(PLAN_46 Phase 3B)"
+    assert "tools" not in payload, (
+        "도구가 다시 messages payload로 샜다 — PII 스캐너 형상 계약이 흔들린다"
     )
-    assert "tool_schemas_dropped_at_model_boundary" in _KNOWN_GAPS
+
+    schemas = _tool_schemas([lookup_store])
+    params = schemas[0]["function"]["parameters"]
+    assert set(params["properties"]) == {"store_id", "since"}, (
+        f"도구 스키마가 다시 이름만 남았다 — 모델이 도구 호출을 만들 수 없다(F-11 회귀): {params}"
+    )

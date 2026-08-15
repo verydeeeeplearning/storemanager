@@ -284,6 +284,9 @@ def test_runtime_value_objects_are_real_types():
             "seed",
             "replay_semantics",
             "model_route",
+            # PLAN_46 Phase 3B [F-11]: 도구 스키마는 "메시지"가 아니라 호출의 권위 축이다.
+            # 이름만 실어 보내면 ReAct 루프가 도구 호출을 영원히 기다린다(실측).
+            "tool_schemas",
             "lease_owner",
             "run_version",
         },

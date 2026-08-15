@@ -162,16 +162,34 @@ def test_donor_agent_builder_accepts_the_seam() -> None:
 
 @pytest.mark.security
 def test_tool_binding_does_not_create_a_bypass() -> None:
-    """🔒 `bind_tools` 이후에도 호출은 게이트웨이로 간다 — 바인딩은 경로를 바꾸지 않는다."""
+    """🔒 `bind_tools` 이후에도 호출은 게이트웨이로 간다 — 바인딩은 경로를 바꾸지 않는다.
+
+    ⚠️ **이 테스트의 fake가 F-11을 가리고 있었다** (2026-08-15 정정). 예전에는
+    `type("T", (), {"name": ...})()` 같은 맨 객체를 도구로 넘기고 payload에 이름이
+    실렸는지만 봤다. production은 `create_agent`에서 **진짜 `BaseTool`** 이 오는데,
+    이름만 검사하는 fake는 "스키마가 사라진다"는 사실을 통과시켰다.
+
+    이제 진짜 도구를 넘기고, 스키마가 `tool_schemas`로 **온전히** 흐르는지 본다.
+    """
+    from langchain_core.tools import tool
+
+    @tool
+    def grant_api_fetch(region: str) -> str:
+        """지원사업 공고를 조회한다."""
+        return ""
+
     gateway = _Gateway()
-    bound = _factory(gateway)("deepseek:deepseek-chat").bind_tools(
-        [type("T", (), {"name": "grant_api_fetch"})()]
-    )
+    bound = _factory(gateway)("deepseek:deepseek-chat").bind_tools([grant_api_fetch])
 
     bound.invoke("공고 조회")
 
     assert len(gateway.calls) == 1
-    assert gateway.calls[0][0].raw_payload["tools"] == ["grant_api_fetch"]
+    request = gateway.calls[0][0]
+    # 도구는 메시지가 아니다 — payload에 새면 PII 스캐너 형상 계약이 흔들린다.
+    assert "tools" not in request.raw_payload
+    fn = request.tool_schemas[0]["function"]
+    assert fn["name"] == "grant_api_fetch"
+    assert set(fn["parameters"]["properties"]) == {"region"}
 
 
 def test_gateway_tool_calls_surface_as_langchain_tool_calls() -> None:

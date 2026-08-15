@@ -12,7 +12,7 @@ import time
 from collections.abc import Mapping
 from typing import Any, Literal
 
-from src.domain.interfaces.ports import ModelUsage
+from src.domain.interfaces.ports import ModelToolCall, ModelUsage
 from src.domain.services.model_pricing import estimate_cost_krw
 from src.domain.services.model_token_estimator import (
     estimate_input_tokens,
@@ -109,6 +109,49 @@ def _text(response: Any) -> str:
     return str(getattr(response, "text", ""))
 
 
+def _tool_schemas(payload: Mapping[str, Any]) -> list[Any]:
+    """payload에 실린 도구 스키마. 게이트웨이가 redaction 뒤·admission 앞에 넣는다.
+
+    ⚠️ 여기 오는 것은 **이름이 아니라 스키마**여야 한다. 이름만 오면 모델이 도구 호출을
+    만들 근거가 없고, ReAct 루프는 "도구를 안 부르겠다"로 읽고 수렴하지 못한다
+    (PLAN_46 F-11 — 실제로 그 상태였다).
+    """
+    tools = payload.get("tools")
+    if not isinstance(tools, (list, tuple)) or not tools:
+        return []
+    return list(tools)
+
+
+def _tool_calls(response: Any) -> tuple[ModelToolCall, ...]:
+    """모델이 요청한 도구 호출을 게이트웨이 채널 형태로 옮긴다.
+
+    🔒 **여기서 검증하거나 걸러내지 않는다.** 계약 위반은 게이트웨이
+    `_validated_tool_calls`가 **차단**해야 하고, provider가 조용히 버리면 차단이 아니라
+    무음 손실이 된다 — 에이전트는 "모델이 아무 말도 안 했다"로 오해한다.
+    """
+    raw = getattr(response, "tool_calls", None)
+    if not isinstance(raw, (list, tuple)):
+        return ()
+    calls: list[ModelToolCall] = []
+    for call in raw:
+        if isinstance(call, Mapping):
+            name, args, call_id = call.get("name"), call.get("args"), call.get("id")
+        else:
+            name, args, call_id = (
+                getattr(call, "name", None),
+                getattr(call, "args", None),
+                getattr(call, "id", None),
+            )
+        calls.append(
+            ModelToolCall(
+                name=name if isinstance(name, str) else "",
+                arguments=args if isinstance(args, Mapping) else {},
+                call_id=call_id if isinstance(call_id, str) else "",
+            )
+        )
+    return tuple(calls)
+
+
 def _is_transient(exc: Exception) -> bool:
     if isinstance(exc, (TimeoutError, ConnectionError)):
         return True
@@ -142,7 +185,9 @@ def make_deepseek_provider(
 
     state: dict[str, Any] = {"client": client}
 
-    def provider(payload: Mapping[str, Any]) -> tuple[str, ModelUsage]:
+    def provider(
+        payload: Mapping[str, Any],
+    ) -> tuple[str, ModelUsage] | tuple[str, ModelUsage, tuple[ModelToolCall, ...]]:
         if state["client"] is None:
             from langchain_deepseek import ChatDeepSeek
             from pydantic import SecretStr
@@ -160,9 +205,14 @@ def make_deepseek_provider(
                     else float(os.environ.get("DEEPSEEK_TIMEOUT_S", "120"))
                 ),
             )
+        # 🚨 도구가 있으면 **바인딩된 client**로 호출한다. 바인딩 없이 부르면 모델은
+        # 도구의 존재를 모르고, ReAct 루프는 영원히 도구 호출을 기다린다(F-11).
+        schemas = _tool_schemas(payload)
+        client = state["client"].bind_tools(schemas) if schemas else state["client"]
+
         started = time.monotonic()
         try:
-            response = state["client"].invoke(
+            response = client.invoke(
                 _to_messages(payload), **_invoke_options(payload, max_completion_tokens)
             )
         except Exception as exc:
@@ -171,6 +221,11 @@ def make_deepseek_provider(
             raise
         latency_ms = int((time.monotonic() - started) * 1000)
         text = _text(response)
-        return text, _usage_from_response(response, model, latency_ms, payload, text)
+        usage = _usage_from_response(response, model, latency_ms, payload, text)
+        if not schemas:
+            # 도구를 걸지 않은 호출은 기존 2-튜플 그대로. ReAct가 아닌 경로(단발 판정·
+            # 근거 대조)를 3-튜플로 강제할 이유가 없다.
+            return text, usage
+        return text, usage, _tool_calls(response)
 
     return provider

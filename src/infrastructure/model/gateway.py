@@ -748,6 +748,17 @@ class StaticModelGateway:
             if decision is ModelDecision.REDACT_AND_EXECUTE
             else dict(request.raw_payload)
         )
+        # 🔑 도구 스키마 합류 지점 — **redaction 뒤, admission 앞**. 순서가 곧 설계다:
+        #
+        #   redaction 뒤: 스키마는 코드 산출물이라 마스킹 대상이 아니다. 앞에 두면
+        #     redactor가 스키마를 망가뜨려 모델이 도구를 못 읽는다.
+        #   admission 앞: `estimate_input_tokens`는 payload **전체**를 직렬화해 센다.
+        #     뒤에 두면 스키마 크기만큼 예산이 **체계적으로 과소 계상**된다
+        #     (JUDGMENT_SCHEMA만 ~2KB이고 ReAct는 매 턴 도구를 재바인딩한다).
+        #
+        # BLOCK은 이 지점 위에서 이미 반환됐으므로 차단된 호출에 스키마가 실릴 길이 없다.
+        if request.tool_schemas:
+            raw_payload["tools"] = [dict(schema) for schema in request.tool_schemas]
         admission_reason, estimator_version, estimated_input, reserved_output, reserved_cost = (
             self._admission(raw_payload, request, budget, model_name, embedding=False)
         )

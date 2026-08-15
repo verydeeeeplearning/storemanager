@@ -22,7 +22,7 @@ fake gateway만 통과하는 접합은 접합이 아니다 — 실 게이트웨�
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -152,6 +152,7 @@ class GatewayBoundModel(BaseChatModel):
             prompt_ref=f"agent-prompt:{self.model_string}",
             raw_payload=payload,
             model_route=self.factory.model_route,
+            tool_schemas=_tool_schemas(self.bound_tools),
         )
         return self.factory.gateway.complete(request, ctx.policy, budget)
 
@@ -167,6 +168,7 @@ def build_agent_model_request(
     output_schema_ref: str | None = None,
     request_id: str | None = None,
     model_route: str = "identity",
+    tool_schemas: tuple[Mapping[str, Any], ...] = (),
 ) -> ModelRequest:
     """도너 경로의 `ModelRequest`를 **한 곳에서** 만든다 (PLAN_45 Phase 3.5b에서 추출).
 
@@ -218,6 +220,7 @@ def build_agent_model_request(
         context_projection=context_projection,
         output_schema_ref=output_schema_ref,
         model_route=model_route,  # type: ignore[arg-type]
+        tool_schemas=tool_schemas,
     )
 
 
@@ -241,8 +244,13 @@ def _messages_payload(messages: Sequence[BaseMessage], tools: Sequence[Any]) -> 
     게이트웨이의 PII 스캐너는 `messages`를 `{"role","content"}` 매핑 리스트로 읽는다.
     이 형상을 벗어나면 스캐너가 내용을 **검사 불가**로 보고 차단한다 — 그래서 형상을
     맞추는 것이 곧 검사 가능성이다.
+
+    ⚠️ **도구는 여기 싣지 않는다.** 이전에는 `[t.name for t in tools]`로 이름만 실었는데,
+    그건 모델이 도구 호출을 만들 근거가 못 됐다(PLAN_46 F-11). 도구 스키마는 메시지가
+    아니라 호출의 권위 축이므로 `ModelRequest.tool_schemas`로 간다(`_tool_schemas`).
     """
-    payload: dict[str, Any] = {
+    del tools
+    return {
         "messages": [
             {
                 "role": _ROLES.get(getattr(m, "type", ""), getattr(m, "type", "user")),
@@ -251,7 +259,20 @@ def _messages_payload(messages: Sequence[BaseMessage], tools: Sequence[Any]) -> 
             for m in messages
         ]
     }
-    if tools:
-        # 도구 스키마는 모델에게 보내는 입력이므로 payload에 남긴다(감사·재현).
-        payload["tools"] = [getattr(t, "name", str(t)) for t in tools]
-    return payload
+
+
+def _tool_schemas(tools: Sequence[Any]) -> tuple[dict[str, Any], ...]:
+    """바인딩된 도구를 provider-중립 스키마로 옮긴다.
+
+    📌 변환은 **생태계 것**을 쓴다(`convert_to_openai_tool`) — AGENTS.md
+    §LangChain Ecosystem 우선. 손으로 짜면 LangChain이 도구 스키마 규약을 바꿀 때
+    조용히 어긋나고, 그 증상은 "모델이 도구를 안 부른다"라는 진단하기 어려운 형태로 온다.
+
+    🔒 여기 실리는 값은 **코드에서 파생된 것뿐**이다(도구 정의·도메인 스키마).
+    런타임 데이터가 들어오면 PII 스캐너(= `messages`만 본다)를 우회하는 구멍이 된다.
+    """
+    if not tools:
+        return ()
+    from langchain_core.utils.function_calling import convert_to_openai_tool
+
+    return tuple(convert_to_openai_tool(tool) for tool in tools)

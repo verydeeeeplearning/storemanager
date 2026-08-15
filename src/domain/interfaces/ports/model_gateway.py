@@ -92,6 +92,15 @@ class ModelRequest:
     # from the identity model so a judgment is never reviewed by its own author
     # (PLAN_46 Phase 3; donor design §7.1).
     model_route: Literal["identity", "embedding", "review"] = "identity"
+    # Tool schemas this call may invoke, in provider-neutral OpenAI tool form.
+    # These are NOT messages: they are the authority axis of the call, and the
+    # gateway merges them into the provider payload after redaction (so they are
+    # never mangled) and before admission (so the budget counts them).
+    # Passing tool *names* instead of schemas leaves the model unable to emit a
+    # tool call at all, which stalls the ReAct loop (PLAN_46 F-11, measured).
+    # 🔒 Invariant: these carry code-derived values only. Runtime data placed here
+    # would bypass the PII scanner, which only inspects `raw_payload["messages"]`.
+    tool_schemas: tuple[Mapping[str, Any], ...] = ()
     # Ephemeral execution claim. These fields authorize this one model call;
     # they are not part of the frozen login-derived RuntimeIdentity snapshot.
     lease_owner: str | None = None
