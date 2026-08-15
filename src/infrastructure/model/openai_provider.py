@@ -103,14 +103,40 @@ def _coerce_usage_counter(value: Any) -> int | None:
     return None
 
 
-def _to_messages(payload: Mapping[str, Any]) -> list[dict[str, str]]:
+def _openai_tool_call(call: Mapping[str, Any]) -> dict[str, Any]:
+    """우리 payload 형상 → OpenAI wire 형상 (PLAN_46 F-13).
+
+    게이트웨이가 검사하는 payload는 `{"id","tool","arguments"}`다. OpenAI가 요구하는
+    `{"function": {"name": ...}}`를 그쪽에 쓰지 않는 이유는 **키 이름 충돌**이다 —
+    `name` 키가 게이트웨이의 person-identity 가드에 걸려 정상 도구 호출이 전부
+    차단됐다(실측). 변환은 wire format의 관심사이므로 전송 경계인 여기서 한다.
+    """
+    return {
+        "id": call.get("id") or "",
+        "type": "function",
+        "function": {
+            "name": call.get("tool") or "",
+            "arguments": call.get("arguments") or "{}",
+        },
+    }
+
+
+def _to_messages(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     """gateway가 넘긴 (redact 가능) payload를 chat messages로 변환."""
     messages = payload.get("messages")
     if isinstance(messages, list) and messages:
-        return [
-            {"role": str(m.get("role", "user")), "content": str(m.get("content", ""))}
-            for m in messages
-        ]
+        converted: list[dict[str, Any]] = []
+        for m in messages:
+            item: dict[str, Any] = {
+                "role": str(m.get("role", "user")),
+                "content": str(m.get("content", "")),
+            }
+            if m.get("tool_call_id"):
+                item["tool_call_id"] = m["tool_call_id"]
+            if m.get("tool_calls"):
+                item["tool_calls"] = [_openai_tool_call(call) for call in m["tool_calls"]]
+            converted.append(item)
+        return converted
     for key in ("prompt", "text", "input"):
         if payload.get(key) not in (None, ""):
             return [{"role": "user", "content": str(payload[key])}]

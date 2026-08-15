@@ -240,7 +240,41 @@ def _has_unstructured_message_pii(
             continue
         if _contains_unstructured_pii(content):
             return True
+        # 🔒 도구 호출의 **인자**도 검사한다 (PLAN_46 F-13).
+        # payload 레벨 잔여 스캔은 `messages`를 통째로 건너뛰고, 이 루프는 원래
+        # `content`만 봤다 — 그 사이가 사각지대였다. 도구 대화를 실으면서
+        # `tool_calls[].function.arguments`(런타임 데이터)가 그 틈으로 들어온다.
+        #
+        # ⚠️ **인자만** 본다. 처음엔 content 밖 필드를 통째로 재귀 검사했는데
+        # OpenAI 형상의 `function.name` 키가 person-name 탐지기를 때려 **정상 도구 호출이
+        # 전부 차단**됐다(실측). 나머지 필드(`id`·`type`·`function.name`)는 코드에서
+        # 파생된 값이라 스캔 대상이 아니다 — 런타임 데이터는 인자뿐이다.
+        if any(_contains_unstructured_pii(arguments) for arguments in _tool_arguments(message)):
+            return True
     return False
+
+
+def _tool_arguments(message: Mapping[str, Any]) -> tuple[Any, ...]:
+    """메시지에 실린 도구 호출 인자들. 형태가 어긋나면 **빈 튜플이 아니라 원본**을 돌려준다.
+
+    🔒 모양이 예상과 다르면 검사를 건너뛰는 대신 그 값을 그대로 스캔 대상에 넣는다 —
+    "해석 못 하니 통과"는 우회로가 된다.
+    """
+    calls = message.get("tool_calls")
+    if not isinstance(calls, (list, tuple)):
+        return ()
+    found: list[Any] = []
+    for call in calls:
+        if not isinstance(call, Mapping):
+            found.append(call)
+            continue
+        # 우리 payload 형상: {"id","tool","arguments"}. `arguments`만 런타임 데이터다.
+        if "arguments" in call:
+            found.append(call["arguments"])
+        else:
+            # 모르는 형상이면 통째로 넣는다 — "해석 못 하니 통과"는 우회로가 된다.
+            found.append(call)
+    return tuple(item for item in found if item is not None)
 
 
 def _has_unstructured_payload_pii(

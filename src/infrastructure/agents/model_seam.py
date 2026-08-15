@@ -21,6 +21,7 @@ fake gateway만 통과하는 접합은 접합이 아니다 — 실 게이트웨�
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -250,15 +251,48 @@ def _messages_payload(messages: Sequence[BaseMessage], tools: Sequence[Any]) -> 
     아니라 호출의 권위 축이므로 `ModelRequest.tool_schemas`로 간다(`_tool_schemas`).
     """
     del tools
-    return {
-        "messages": [
+    return {"messages": [_message_dict(m) for m in messages]}
+
+
+def _message_dict(message: BaseMessage) -> dict[str, Any]:
+    """한 메시지를 payload 형상으로. **도구 대화 필드를 잃지 않는다** (PLAN_46 F-13).
+
+    이전에는 `{"role","content"}`만 실었다. 그래서 툴을 부른 뒤 두 번째 모델 호출에서
+    `ChatDeepSeek`이 dict를 ToolMessage로 되돌리지 못하고 죽었다:
+
+        KeyError: 'tool_call_id'   ← 어떤 호출에 대한 답인지 잃었다
+
+    그리고 assistant의 `tool_calls`도 사라져 **결과만 있고 요청이 없는** 대화가 됐다.
+
+    🔒 인자(`arguments`)는 런타임 데이터다. 두 방어가 함께 성립해야 실을 수 있다:
+    - redaction: `_redact_value`가 **재귀적**이라 중첩 dict/list까지 내려간다
+    - 스캔: `_has_unstructured_message_pii`가 content 밖 필드도 보도록 넓혔다
+    둘 중 하나라도 없으면 이 필드는 PII 우회로가 된다.
+    """
+    role = _ROLES.get(getattr(message, "type", ""), getattr(message, "type", "user"))
+    payload: dict[str, Any] = {"role": role, "content": message.content}
+    tool_call_id = getattr(message, "tool_call_id", None)
+    if role == "tool" and tool_call_id:
+        payload["tool_call_id"] = tool_call_id
+    calls = getattr(message, "tool_calls", None) or ()
+    if role == "assistant" and calls:
+        # 🚨 **OpenAI 형상을 여기 쓰지 않는다.** `{"function": {"name": ...}}`의 `name` 키가
+        # 게이트웨이의 person-identity 가드(`alias in {"name","full_name","이름","성명"}`)에
+        # 그대로 걸려 **정상 도구 호출이 전부 차단**된다(실측 2026-08-15).
+        # 값이 아니라 **키 이름** 충돌이다.
+        #
+        # 그래서 payload는 우리 형상으로 두고, OpenAI 변환은 **전송 경계**
+        # (`openai_provider._to_messages`)에서 한다. 계층도 그쪽이 맞다 —
+        # 게이트웨이가 검사하는 것은 우리 형상이고, wire format은 provider의 관심사다.
+        payload["tool_calls"] = [
             {
-                "role": _ROLES.get(getattr(m, "type", ""), getattr(m, "type", "user")),
-                "content": m.content,
+                "id": call.get("id") or "",
+                "tool": call.get("name") or "",
+                "arguments": json.dumps(call.get("args") or {}, ensure_ascii=False),
             }
-            for m in messages
+            for call in calls
         ]
-    }
+    return payload
 
 
 def _tool_schemas(tools: Sequence[Any]) -> tuple[dict[str, Any], ...]:

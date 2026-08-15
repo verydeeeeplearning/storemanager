@@ -970,6 +970,85 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 
 ---
 
+### Phase 9: 도구 대화 왕복 (F-13, 신규 — 2026-08-15 실측)
+**Goal**: 툴을 부른 뒤 **두 번째 모델 호출**이 살아남는다
+**Status**: ✅ **완료 (2026-08-15)** — 왕복 복구 + 스캐너 확장. RED 2건 해소
+
+#### 무엇이 깨져 있나
+
+프로덕션 조립으로 analyst live 테스트를 다시 쓰다가 실 DeepSeek 호출에서 터졌다:
+
+```
+KeyError: 'tool_call_id'
+langchain_core/messages/tool.py:130 → tool_call_id = values["tool_call_id"]
+```
+
+체인:
+
+1. 에이전트가 툴을 부르고 히스토리에 `ToolMessage(tool_call_id="call_00_…")`가 쌓인다
+2. `_messages_payload`가 **모든** 메시지를 `{"role","content"}`로 납작하게 만든다
+   → `tool_call_id`도, AIMessage의 `tool_calls`도 **사라진다**
+3. `deepseek_provider._to_messages`가 그 dict를 `ChatDeepSeek.invoke()`에 넘긴다
+4. LangChain이 `role="tool"` dict를 ToolMessage로 되돌리려는데 id가 없다 → KeyError
+
+**API 없이 재현된다**(`test/unit/agents/test_message_roundtrip.py`):
+`tool_call_id 보존: False` · `tool_calls 보존: False` · `round-trip: KeyError`
+
+#### 왜 지금까지 안 잡혔나
+
+**C2는 한 턴만 잰다.** 사용자 메시지를 보내고 `tool_calls`가 돌아오는 것까지다 —
+ToolMessage를 **되돌려 보내는** 두 번째 턴이 없다. 그래서 "툴이 발화한다"가 참인 채로
+"루프가 돈다"가 거짓일 수 있었다. F-11을 고쳤더니 그 **다음 칸**이 비어 있었다.
+
+📌 이것이 F-12의 진짜 정체일 가능성이 높다. 이전 analyst 테스트가 300초를 넘긴 것은
+구조화 출력 미지원이 아니라 **루프가 두 번째 턴에서 계속 깨졌기** 때문일 수 있다.
+
+#### 왜 급히 때우지 않나 — 보안 경계 변경이다
+
+- `tool_call_id`는 provider가 만든 **불투명 id**라 PII가 없다. 그냥 실으면 된다
+- 그러나 AIMessage의 `tool_calls`는 **인자(args)** 를 싣고, 인자는 **런타임 데이터**다.
+  Phase 3B가 `tool_schemas`를 별도 필드로 뺄 때 명시한 규칙이 걸린다:
+  *"여기 실리는 값은 코드에서 파생된 것뿐이다. 런타임 데이터가 들어오면
+  PII 스캐너(= `messages`만 본다)를 우회하는 구멍이 된다."*
+
+즉 `tool_calls`를 그냥 실으면 **인자가 스캔을 우회한다.** 스캐너·redaction이 인자까지
+보도록 넓히는 것이 함께 가야 한다. 잘못 때우면 크래시가 **조용한 유출**로 바뀐다 —
+지금은 fail-closed(크래시)라 그쪽이 낫다.
+
+- [x] 9.1 ✅ `tool_call_id` 왕복 — 손실 지점이 **둘**이었다(`_messages_payload`·`_to_messages`)
+- [x] 9.2 ✅ `tool_calls` 왕복 + 스캐너가 도구 인자를 보도록 확장
+  - 🚨 **첫 시도가 정상 호출을 전부 차단했다.** content 밖 필드를 통째로 재귀 검사했더니
+    OpenAI 형상의 `function.name` 키가 person-name 탐지기를 때렸다 — 값이 아니라
+    **키 이름 충돌**이다. 인자만 겨냥하도록 좁혔다
+  - 🚨 **두 번째로 기존 가드에 걸렸다.** `_contains_unredactable_person_identity`가
+    `alias in {"name","full_name","이름","성명"}`으로 키를 본다. OpenAI의 `function.name`이
+    그대로 걸린다 → **payload는 우리 형상**(`{"id","tool","arguments"}`)으로 두고
+    OpenAI 변환은 **전송 경계**(`openai_provider._to_messages`)에서 한다.
+    계층도 그쪽이 맞다 — 게이트웨이가 검사하는 것은 우리 형상이고 wire format은 provider의 일이다
+- [x] 9.3 ✅ 프로덕션 조립 live 루프 — `test_analyst_structured_output_live.py` 재작성
+
+#### F-12 실측 — "풀렸다"가 아니라 "대체로 된다"
+
+F-13을 고치자 analyst가 실제로 구조화 출력을 냈다. 이전 판의 300초 초과는 F-13이었다.
+다만 **완전히 사라지지는 않았다**:
+
+| recursion_limit | 결과 |
+|---|---|
+| 12 | 상한 초과 — 조회 툴 5개를 한 턴에 부르니 빠듯했다(결함 신호 아님) |
+| 30 | **5 pass / 1 fail** — 나오지만 **항상은 아니다** |
+
+`ToolStrategy` + DeepSeek이 간헐적으로 구조화 출력에 도달하지 못한다. 그래서 그 테스트는
+차단 게이트가 아니라 **`capability`(능력 측정, 비차단)** 로 둔다 — 한 번 실패가 아니라
+**비율 하락**이 신호다. 차단 게이트로 쓰면 CI가 무작위로 빨개진다.
+
+#### 왜 C2가 이것을 못 봤나 — 되짚어 기록한다
+
+C2는 **한 턴**만 잰다. "툴이 발화한다"가 참인 채로 "루프가 돈다"가 거짓일 수 있었다.
+F-11을 닫고 나서야 그 다음 칸이 비어 있다는 것이 보였다. 게이트를 세울 때
+**그 게이트가 덮는 칸의 경계**를 함께 적어야 한다는 교훈.
+
+---
+
 ## Risk Assessment
 
 | 리스크 | 확률 | 영향 | 완화 |
