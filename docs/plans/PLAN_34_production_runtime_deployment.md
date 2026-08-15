@@ -29,6 +29,7 @@
 | 배포 대상 | Cloud Run(`web`·`api`) + Cloud Scheduler + Supabase(managed Postgres) **+ 지식 플레인 DB(self-host PG16+AGE+pgvector) + Ingest Job(Cloud Run Job)** |
 | 시크릿 | 런타임 주입(이미지 비-bake), `service_role` 배포 레벨 격리 |
 | 지식 플레인 배포 | OKF/RAG-Anything **물리 배선**: self-host PG+AGE+pgvector(운영 DB와 분리)·인입 worker compute·egress-0 VPC·모델 호스팅 배치. *어댑터/검색/격리 메커니즘은 PLAN_32 소유* (§2.6·A.12) |
+| **관측 싱크 배포** | **self-host Langfuse 물리 배선**(D34-11): web/worker + PG·ClickHouse·Redis·S3호환 스토리지, in-region, api에서 도달 가능한 주소. *envelope·redaction·retention 메커니즘은 PLAN_29 소유* (A.13) |
 | CI/CD | uv 빌드·테스트 게이트 파이프라인 + Discord 알림(webhook) + 배포 게이트 |
 
 ### 0.2 PLAN_34가 위임하는 것 (mechanism 미소유)
@@ -37,7 +38,7 @@
 |---|---|
 | PLAN_27 | durable run state machine, `ToolPolicyGateway`, approval/outbox **atomicity 계약**, `ModelGatewayPort`, C5 GUC/JWT RLS 정책, subagent lifecycle, interrupt resume 재실행 안전성(CS-2) |
 | PLAN_28 | static registry vocab, `PolicySnapshotRef`, readiness manifest schema |
-| PLAN_29 | LangSmith/OTel sink 토폴로지, `ObservabilityEnvelope`, retention/redaction 운영 |
+| PLAN_29 | Langfuse/OTel sink **계약**, `ObservabilityEnvelope`, retention/redaction 운영. ⚠️ *싱크가 self-host로 바뀌면서 **물리 배포**는 PLAN_34로 넘어왔다* — D34-11·A.13 |
 | PLAN_06 | PII data classification, trace redaction substance, cost model, autonomy guardrails, readiness threshold |
 | PLAN_08 | Phase 2 tenant quota, full control plane, KEDA/canary 자동화 |
 | PLAN_32 | OKF/RAG-Anything **어댑터·검색·인입·테넌트격리 메커니즘**(OKFPort, LightRAG 배선, 4스토어 lifecycle, egress-0 모델 콜백, citation). PLAN_34는 그 *물리 배포 토폴로지*만(A.12) |
@@ -58,6 +59,7 @@
 | D34-7 | **prod 배포 = 자동(gate 통과 시 main→prod)** — 창업자 선택. 게이트 + `/readyz` smoke + graceful drain이 리스크 완충 | Phase 5·A.9 |
 | D34-8 | **checkpoint 테넌트 격리 = tenant-prefixed thread_id**(`{tenant}:{run_id}`, app-enforced fail-closed, 구현 `graph_driver.py:_thread_id`·`d7f6297`). checkpoint 테이블은 라이브러리 관리(tenant_id 컬럼 없음)라 DB-RLS는 **`thread_id LIKE '{tenant}:%'` prefix 술어 정책으로 실매장 PII 전 추가**(방어심도 follow-up, A.11 검증) | §3.6·PLAN_27 T5·A.11 |
 | D34-9 | **지식 플레인 graph store = self-host PG16 + Apache AGE + pgvector (AGE GO)** — 운영 Supabase DB와 **분리된 전용 DB**. Cloud SQL은 AGE 미지원 → GCE VM/컨테이너 self-host, 직접연결(5432, session mode). LightRAG 4스토어(KV·Vector·Graph·DocStatus) 단일 PG 공존. workspace 앱레벨 격리(fail-closed, PLAN_32 D3). ⚠ AGE 실설치 검증은 P0 confirmation gate로 잔존(설계는 GO 고정) | A.12·PLAN_32 §1.3·§1.4 |
+| D34-11 | **트레이스 싱크 = self-host Langfuse (2026-08-15 개정)** — 평가·관측 단일 싱크. hosted LangSmith 목적지를 접었다(*싱크가 둘이면 국외이전 표면이 두 배*, AGENTS.md §5). ⚠️ **이 결정이 PLAN_34의 footprint를 바꿨다**: 예전 싱크는 시크릿 한 줄(`LANGSMITH_API_KEY`)이면 끝이었으나, self-host는 **배포해야 하는 서비스**다(web·worker + PG·ClickHouse·Redis·S3호환). 이 행이 없던 동안 PLAN_34에는 Langfuse 언급이 0건이었다 — 결정은 AGENTS.md에 착지했는데 그 결과를 떠안는 계획서가 몰랐다 | A.13·§2·§5 |
 | D34-10 | **지식 플레인 인입 = Cloud Run Job(비동기, outbox 트리거)** — MinerU `backend=pipeline`(CPU 시작·GPU 옵션, 완전 로컬). **임베딩·rerank = 서울 in-VPC 관리형 엔드포인트**(self-host HTTP 또는 Vertex AI asia-northeast3, ModelGateway 경유, 2026-06-25), VLM=ModelGateway. scale-to-zero api와 분리, **통제 밖 egress 0(in-region·DPA·VPC connector)**. 읽기/검색은 api in-process OKFPort | A.12·PLAN_32 §1.2·§1.5·PLAN_27 T6 |
 
 ---
@@ -104,9 +106,13 @@
   Cloud Scheduler ──(OIDC 인증)──▶ POST /tick   (예: 1분 주기)  ※ 자율 루프 구동원
   Discord  ◀── webhook : 빌드/배포/장애 알림 + HITL 딥링크 ONLY (승인 표면 아님)
   Secrets : Cloud Run secret 참조(런타임 주입) · service_role 별도 격리 서비스계정
+
+  api ──OTLP/HTTP(redacted span)──▶ Langfuse (self-host, in-region)   ※ D34-11 · A.13
+        · 목적지 = OTEL_EXPORTER_OTLP_ENDPOINT (인증은 LANGFUSE_* 에서 파생)
+        · ⚠️ localhost 불가 — Cloud Run에서 localhost는 그 컨테이너 자신이다
 ```
 
-**움직이는 부품: 컨테이너 2종 + Supabase + Scheduler + Discord webhook.** 브로커·worker fleet·k8s 없음. PLAN_26 §0.2(HPA/KEDA·canary는 Phase 2)와 정합.
+**움직이는 부품: 컨테이너 2종 + Supabase + Scheduler + Discord webhook + 관측 싱크(self-host Langfuse).** 브로커·worker fleet·k8s 없음. PLAN_26 §0.2(HPA/KEDA·canary는 Phase 2)와 정합.
 
 ---
 
@@ -166,6 +172,7 @@
 
 ### 외부 의존
 - uv (의존성·lockfile), Docker, Cloud Run, Cloud Scheduler, Supabase(Postgres + `langgraph-checkpoint-postgres` 또는 동등), Discord webhook
+- **self-host Langfuse 스택**(D34-11·A.13): `langfuse/langfuse:3` + `langfuse-worker:3` + PG·ClickHouse·Redis·S3호환 스토리지. **로컬은 `deploy/local/langfuse/compose.yaml`로 기동 검증 완료**(2026-08-16) — 잔여는 in-region 호스팅뿐
 
 ---
 
@@ -208,12 +215,12 @@
 - REFACTOR: claim 배치 크기·wall-clock 상한 튜닝, relay 백오프.
 - **QG**: claim race 테스트 green, at-least-once+멱등 검증, outbox atomicity는 PLAN_27 T3 계약 준수(재정의 금지).
 
-### Phase 4: Cloud Run + Scheduler + Supabase 배포 + secrets injection
+### Phase 4: Cloud Run + Scheduler + Supabase + 관측 싱크 배포 + secrets injection
 **Goal**: 운영 환경 1개. **Status**: Local security contract GREEN / real Cloud Run rollout pending
-- RED: 배포 후 smoke — `/readyz` 200, Scheduler `/tick` 호출이 due run을 구동, 시크릿이 런타임 주입(이미지 grep 0), service_role 경로 분리 검증.
-- GREEN: Cloud Run 서비스 2종(`web`·`api`, min-instances=0), Cloud Scheduler 잡(OIDC → `/tick`, 주기), Supabase 연결(풀러 transaction mode + `set_config` LOCAL), Cloud Run secret 참조 배선, service_role 전용 서비스계정.
+- RED: 배포 후 smoke — `/readyz` 200, Scheduler `/tick` 호출이 due run을 구동, 시크릿이 런타임 주입(이미지 grep 0), service_role 경로 분리 검증. **+ 트레이스 싱크 도달성 smoke**: span 1건 push → Langfuse에서 조회 성공(§A.13 — readiness는 주소 *존재*만 보므로 도달성은 여기서만 잡힌다).
+- GREEN: Cloud Run 서비스 2종(`web`·`api`, min-instances=0), Cloud Scheduler 잡(OIDC → `/tick`, 주기), Supabase 연결(풀러 transaction mode + `set_config` LOCAL), Cloud Run secret 참조 배선, service_role 전용 서비스계정, **self-host Langfuse 스택(A.13) + `OTEL_EXPORTER_OTLP_ENDPOINT`/`LANGFUSE_*` 주입**.
 - REFACTOR: tick 주기·동시성 상한·풀 크기 상한 튜닝.
-- **QG**: 자율 루프가 scale-to-zero에서도 구동, cross-tenant 0(`pytest -m security`), 시크릿 비-노출, rollback 경로(직전 리비전) 존재.
+- **QG**: 자율 루프가 scale-to-zero에서도 구동, cross-tenant 0(`pytest -m security`), 시크릿 비-노출, rollback 경로(직전 리비전) 존재, **싱크 smoke 통과**(미통과 시 trace readiness는 fail-closed 유지).
 
 ### Phase 5: CI/CD 파이프라인 + Discord 알림 + 배포 게이트
 **Goal**: 머지→배포 자동화 + 가시성. **Status**: Local contract GREEN / real workflow pending
@@ -264,7 +271,7 @@
 - Phase 1 (Docker/compose): local contract GREEN; real Docker/compose artifact pending
 - Phase 2 (health/drain): local contract GREEN; real handler wiring pending
 - Phase 3 (/tick·DB-queue): local contract GREEN; real DB adapter/Scheduler pending
-- Phase 4 (Cloud Run/Scheduler 배포): local security contract GREEN; real rollout pending
+- Phase 4 (Cloud Run/Scheduler/싱크 배포): local security contract GREEN; **관측 싱크는 로컬 스택 기동·실 span 관통까지 실측 GREEN**(2026-08-16, A.13); real rollout pending
 - Phase 5 (CI/CD·Discord): local CI contract GREEN; real workflow pending
 - Overall: local deployment-readiness contract GREEN; production rollout pending sign-off
 
@@ -292,6 +299,7 @@ PLAN_34는 하류 문서이므로 배포 기질이 드러내는 계약 제약을
 - 비용: 인프라 비용 < LLM 토큰 비용. per-tenant 토큰 캡·prompt caching·모델 티어링이 인프라 정교화보다 우선(PLAN_06 cost·ModelGateway가 자리).
 - Discord 역할 확정 필요시: **알림 only**로 시작. HITL 승인은 매직링크 세션에서만(행위자 인증 바인딩). 승인을 Discord로 옮기려면 별도 보안 재설계.
 - PLAN_34는 PLAN_27의 *운영적 실현*이지 divergence가 아니다 — 모든 P0 Task가 이 토폴로지에 1:1 매핑(§0.2 위임표).
+- **결정이 footprint를 바꾸면 배포 계획서가 그것을 알아야 한다**(2026-08-16). 2026-08-15 싱크 개정(hosted LangSmith → self-host Langfuse)은 AGENTS.md·PLAN_29·코드에는 전부 반영됐는데 **PLAN_34에는 언급 0건**이었다. 시크릿 한 줄이던 것이 6컨테이너 서비스가 됐는데도 배포 인벤토리는 그대로였다. 위임(§0.2)은 *메커니즘*을 넘기는 것이지 *물리 배선*까지 넘기는 게 아니다 — 싱크가 self-host가 되는 순간 배선은 이쪽으로 돌아온다. 앞으로 "hosted → self-host" 전환이 생기면 **§0.1 배포 대상 행을 먼저 고친다**.
 
 ---
 
@@ -532,4 +540,45 @@ secrets      : KP_DATABASE_URL·임베딩/parser 설정 = 런타임 주입(이�
 
 ---
 
-*PLAN_34 Production Runtime Deployment Topology · 2026-06-24(구체화 2026-06-25) · 팀 내부 전용*
+### A.13 관측 싱크(self-host Langfuse) 배포 토폴로지 (D34-11 — 2026-08-16 신설)
+
+> PLAN_34는 *물리 배선*만 소유. envelope·redaction·retention *메커니즘*은 **PLAN_29**(§0.2 위임).
+> 이 절은 **2026-08-15 싱크 개정이 만든 배포 의무를 흡수한다** — 그전까지 PLAN_34에는 Langfuse 언급이 0건이었다.
+
+**왜 이 절이 뒤늦게 생겼나.** 싱크가 hosted LangSmith였을 때 PLAN_34가 할 일은 시크릿 한 줄이었다. self-host로 바꾼 결정은 AGENTS.md §5에 착지했지만, 그 결정이 *배포해야 할 서비스를 하나 늘렸다*는 사실은 어디에도 적히지 않았다. **착지 ≠ 활성화**가 계획서 층에서 재현된 사례다.
+
+**로컬은 이미 GREEN이다**(실측 2026-08-16): `deploy/local/langfuse/compose.yaml`로 6컨테이너 기동, `/api/public/health` 200, 프로덕션 조립 `build_trace_exporter()`가 실 span 관통, `sessionId` 채워짐·`userId` None 확인. 아래는 **그 스택을 prod로 옮기는 footprint**다.
+
+```text
+  api (Cloud Run, asia-northeast3) ──OTLP/HTTP──▶ langfuse-web ──▶ ClickHouse (span 본체)
+        · OTEL_EXPORTER_OTLP_ENDPOINT = https://<in-region 주소>/api/public/otel/v1/traces
+        · 인증 = LANGFUSE_PUBLIC_KEY/SECRET_KEY에서 파생(Basic). 헤더 env 손입력 금지
+        · 🚨 localhost 불가 — Cloud Run에서 localhost는 그 컨테이너 자신이다
+
+  langfuse-web / langfuse-worker   : 컨테이너 2종 (langfuse/langfuse:3 · langfuse-worker:3)
+  ├─ postgres    : Cloud SQL PG (asia-northeast3) — ⚠️ Store OS 상태평면과 **다른 인스턴스**
+  ├─ clickhouse  : self-host(GCE) — GCP 관리형 없음. ClickHouse Cloud는 국외이전이라 배제
+  ├─ redis       : Memorystore (또는 동거 컨테이너)
+  └─ object store: GCS(S3 호환 interop) 또는 self-host MinIO — 버킷 **사전 생성 필수**
+```
+
+**최소 형태(파일럿 2매장 권장)**: 컴포넌트를 빼는 선택지는 없다 — 전부 Langfuse 요구사항이다. 대신 **GCE VM 1대에 위 compose를 그대로** 올리는 것이 최소 배포다(kp-db와 같은 결). 트래픽이 늘면 web/worker만 Cloud Run으로 분리한다.
+
+**비양보 항목**:
+- **in-region(서울)** — D34-5와 동일 근거. 싱크를 국외에 두면 self-host를 고른 이유가 사라진다.
+- **운영 DB와 분리** — Langfuse에는 `tenant_id`·RLS 개념이 없다. 같은 인스턴스에 얹으면 평가 데이터가 테넌트 RLS 경계를 공유하는 척만 하게 된다.
+- **시크릿 런타임 주입** — `NEXTAUTH_SECRET`·`SALT`·`ENCRYPTION_KEY`·`LANGFUSE_*` 전부 Secret Manager. 로컬 compose의 값은 **전부 `local-dev-only`**이며 그대로 승격 금지.
+- **`TELEMETRY_ENABLED=false`** 유지.
+- **EE 라이선스 미설정** — 보존 통제 지점은 데이터셋 입구 redaction(`FeedbackFlywheelEntry`)이지 Langfuse retention이 아니다(8.0a).
+- **`langfuse.user.id`를 주지 않는다** — `actor_id`는 예전에도 지금도 나가지 않는다(`test_trace_schema.py`가 고정).
+
+**기동 시 밟게 될 함정 3종**(로컬에서 이미 밟았다 — compose 주석이 정본): ① 단일 노드는 `CLICKHOUSE_CLUSTER_ENABLED=false` 필수(없으면 PG 마이그레이션 통과 *후* code 139) ② `ENCRYPTION_KEY`는 따옴표 필수(전부 숫자면 YAML이 정수로 파싱) ③ 객체 스토리지 버킷 사전 생성(없으면 기동은 되고 업로드에서 조용히 실패).
+
+> ⚠️ **알려진 한계 — "설정됨"은 "도달 가능"이 아니다.** readiness의 `trace_sink` 항목은
+> `_trace_sink_configured()` = `bool(OTEL_EXPORTER_OTLP_ENDPOINT)`이다. 즉 **주소가 틀려도 ready**로 읽힌다.
+> OTLP는 배치 전송이라 실패해도 예외가 나지 않으므로 조용히 죽는다. rollout 시 도달성 확인은
+> readiness가 아니라 **배포 후 smoke**(span 1건 push → Langfuse 조회)로 잡는다. Phase 4 QG에 포함.
+
+---
+
+*PLAN_34 Production Runtime Deployment Topology · 2026-06-24(구체화 2026-06-25 · 관측 싱크 A.13 추가 2026-08-16) · 팀 내부 전용*
