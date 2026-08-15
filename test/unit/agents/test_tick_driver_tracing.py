@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 from src.domain.errors import InvalidValue
+from src.infrastructure.agents.tick_driver import AgentNodeFailure
 from src.infrastructure.composition import build_agent_tick_driver
 
 from test.unit.agents.test_tick_driver_composition import (  # noqa: PLC2701
@@ -85,7 +86,9 @@ def test_the_run_event_comes_before_the_graph_moves() -> None:
         def invoke(self, *_a: Any, **_kw: Any) -> Any:
             raise RuntimeError("노드 폭발")
 
-    with pytest.raises(Exception):
+    # 드라이버가 노드 예외를 `AgentNodeFailure`로 감싼다 — 그 감싸기까지 함께 고정한다.
+    # (`Exception`으로 두면 감싸기가 사라져도, 엉뚱한 예외가 나도 통과한다.)
+    with pytest.raises(AgentNodeFailure):
         _driver(tracer, _Exploding())(_claimed(), _Scope())
 
     assert [n for n, _ in tracer.events][:1] == ["agent.run"], (

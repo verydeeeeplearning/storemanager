@@ -26,6 +26,8 @@ _APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@127.0.0.
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    "watch_detection_queue",
+    "watch_source_health",
     "grant_dossier_results",
     "grant_dossier_supplements",
     "grant_dossier_manual_attestations",

@@ -91,28 +91,34 @@ _SEARCH_AXIS = {  # (b) 검색축
     "src.domain.agents.value_objects.source_tier": "PLAN_46 Phase 6.1 (5.3 종속)",
 }
 
-_SOURCE_HEALTH_AXIS = {  # (c) 소스헬스축
-    # ✅ 2026-08-15 결정: **살린다**. MON-03 지시문의 "결과가 비어도 '없다'고 단정하지
-    # 마십시오"를 코드로 뒷받침하는 유일한 축이다. 지금은 프롬프트에만 있다 —
-    # AGENTS.md의 "프롬프트가 아니라 코드/테스트로 강제" 원칙에 어긋난다.
-    # ⚠️ `batch/`가 비어 있어(`__init__.py`만) 러너를 신규 작성해야 한다.
-    "src.infrastructure.agents.batch.__init__": "PLAN_46 Phase 6.2 (러너 신규 작성)",
-    "src.application.agents.use_cases.detect_changes": "PLAN_46 Phase 6.2a",
-    "src.application.agents.use_cases.check_source_health": "PLAN_46 Phase 6.2b",
-    "src.application.agents.use_cases.refresh_criteria": "PLAN_46 Phase 6.2d",
-    "src.application.agents.use_cases.review_metrics": "PLAN_46 Phase 6.2d",
-    "src.domain.agents.interfaces.watcher": "PLAN_46 Phase 6.2",
-    "src.domain.agents.interfaces.criteria": "PLAN_46 Phase 6.2",
-    "src.domain.agents.interfaces.audit": "PLAN_46 Phase 6.2",
-    "src.domain.agents.value_objects.detection": "PLAN_46 Phase 6.2",
-    "src.domain.agents.value_objects.source_health": "PLAN_46 Phase 6.2",
-    "src.domain.agents.value_objects.criteria_feedback": "PLAN_46 Phase 6.2",
-    "src.domain.agents.value_objects.metrics": "PLAN_46 Phase 6.2",
-    "src.infrastructure.agents.persistence.audit_repo": "PLAN_46 Phase 6.2",
+_SOURCE_HEALTH_AXIS = {  # (c) 소스헬스축 — 감시 절반은 배선 완료, 학습 절반은 Phase 8
+    # ✅ 2026-08-15 **Phase 6.2a·6.2b 배선 완료**. `detect_changes`·`check_source_health`·
+    # `watcher`·`detection`·`source_health`는 도달 가능해져 이 목록에서 내려갔다
+    # (`composition.run_source_watch`·`run_source_health_check`). MON-03 지시문의
+    # "결과가 비어도 '없다'고 단정하지 마십시오"가 이제 프롬프트가 아니라 코드에 있다.
+    #
+    # 🔵 남은 넷은 **학습/복기 절반**이다(6.2d 처분). 이것은 dead code가 아니라
+    # **Store OS가 이미 다른 곳에 배정한 개념의 두 번째 구현**이다:
+    #   - `review_metrics` = 처분 분포·오적격률·사후 후회 → 평가 지표
+    #   - `refresh_criteria` = 기각/강등 패턴 → 기준 갱신 제안 → 승격 후보
+    # AGENTS.md는 "평가 = Langfuse, 단 `eval_automation` 포트 **뒤의 어댑터**로 들어간다 —
+    # 평가·승격 개념을 복제하지 않는다(승격 게이트 소유자는 PLAN_11)"고 못박는다.
+    # 그래서 지금 배선하면 평가 경로가 둘이 된다. Phase 8이 Langfuse를 그 포트 뒤에
+    # 넣을 때, 이 넷이 그 어댑터에 흡수되는지 남는지가 함께 결정된다.
+    "src.application.agents.use_cases.refresh_criteria": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
+    "src.application.agents.use_cases.review_metrics": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
+    "src.domain.agents.interfaces.criteria": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
+    "src.domain.agents.interfaces.audit": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
+    "src.domain.agents.value_objects.criteria_feedback": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
+    "src.domain.agents.value_objects.metrics": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
+    "src.infrastructure.agents.persistence.audit_repo": "PLAN_46 Phase 8 (eval 포트 통합 판정)",
 }
 
 _PACKAGE_MARKERS = {
     # 재수출 없는 빈 `__init__.py`. import 대상이 아니라 패키지 표식이다.
+    # `batch.__init__`는 Phase 6.2 전까지 "러너 미작성"의 표시였다. 러너가 생긴 지금은
+    # 성격이 바뀌었다 — 빈 표식일 뿐이다(러너는 형제 모듈로 도달한다).
+    "src.infrastructure.agents.batch.__init__": "패키지 표식",
     "src.domain.agents.__init__": "패키지 표식",
     "src.domain.agents.entities.__init__": "패키지 표식",
     "src.domain.agents.interfaces.__init__": "패키지 표식",

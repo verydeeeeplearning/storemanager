@@ -13,6 +13,7 @@ import logging
 import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from src.domain.errors import AgentRuntimeUnavailable, InvalidValue
@@ -661,6 +662,87 @@ def ingest_bizinfo_grants(
         scope=cast(TenantScope, scope),
         extracted_at=extracted_at,
     )
+
+
+_WATCHED_SOURCE_IDS = ("bizinfo",)
+"""감시 대상 소스 레지스트리 — 헬스 점검이 도는 대상.
+
+여기가 비면 `check_source_health`가 거절한다. 빈 목록이 "위반 없음"으로 읽히면
+감시 공백이 매일 GREEN으로 보고되기 때문이다(`source_health_runner` 참조).
+"""
+
+_SOURCE_STALE_AFTER = timedelta(hours=48)
+"""소스 신선도 SLO. 일 1회 배치 기준 **연속 2회 실패**부터 위반으로 본다.
+
+24시간으로 잡으면 배치가 한 번 밀리기만 해도 경보가 난다(플래핑). 48시간이면
+"한 번은 놓칠 수 있다, 두 번은 아니다"가 된다. `detect_changes`가 성공할 때마다
+시각을 갱신하므로, 소스가 실제로 멈춘 경우에만 이 창을 넘긴다.
+"""
+
+
+def run_source_watch(
+    *,
+    service_conn_factory: Callable[[], Any],
+    rows: int = 100,
+    max_pages: int = 1,
+    clock: Any = None,
+) -> tuple[Any, ...]:
+    """전역 소스 감시 배치 (PLAN_46 Phase 6.2a) — 기업마당 목록 감지 + 성공 시각 기록.
+
+    전역 행(tenant_id 없음) 쓰기라 `service_conn_factory`는 **플랫폼 service-role**
+    경로여야 한다. app role 팩토리를 주면 DB가 거절한다(0073 GRANT) — 그게 설계다:
+    에이전트 경로가 헬스를 쓸 수 있으면 낡은 소스를 신선하다고 기록한 뒤
+    "공고 없음"을 단정할 수 있다.
+
+    반환은 소스별 `SourceOutcome`이다. 실패한 소스는 `error`를 싣고 성공 시각을
+    남기지 않는다 — 그래서 stale이 되고 헬스 점검이 집어낸다.
+    """
+    from src.application.agents.use_cases.detect_changes import DetectChangesUseCase
+    from src.infrastructure.agents.batch.bizinfo_source import BizinfoWatchSource
+    from src.infrastructure.agents.batch.watch_runner import detect_all
+    from src.infrastructure.agents.external.clock import SystemClock
+    from src.infrastructure.agents.persistence.watch_repo import (
+        PostgresDetectionQueue,
+        PostgresSourceHealth,
+    )
+
+    driver = build_bizinfo_driver()
+
+    def fetch() -> Any:
+        return driver.fetch_all(  # type: ignore[attr-defined]
+            credential_ref=_BIZINFO_CRED_REF, rows=rows, max_pages=max_pages
+        )
+
+    use_case = DetectChangesUseCase(
+        queue=PostgresDetectionQueue(service_conn_factory),
+        health=PostgresSourceHealth(service_conn_factory),
+        clock=clock if clock is not None else SystemClock(),
+    )
+    return detect_all(use_case, [BizinfoWatchSource(source_id="bizinfo", fetch=fetch)])
+
+
+def run_source_health_check(
+    *,
+    conn_factory: Callable[[], Any],
+    slo: timedelta | None = None,
+    clock: Any = None,
+) -> tuple[str, ...]:
+    """소스 헬스 점검 배치 (PLAN_46 Phase 6.2b) — SLO를 위반한 소스 id.
+
+    읽기만 하므로 app role 팩토리로도 충분하다. 알림 발화는 호출자의 몫이다
+    (유스케이스는 "무엇이 멈췄나"만 결정론으로 판정한다).
+    """
+    from src.application.agents.use_cases.check_source_health import CheckSourceHealthUseCase
+    from src.infrastructure.agents.batch.source_health_runner import check_source_health
+    from src.infrastructure.agents.external.clock import SystemClock
+    from src.infrastructure.agents.persistence.watch_repo import PostgresSourceHealth
+
+    use_case = CheckSourceHealthUseCase(
+        health=PostgresSourceHealth(conn_factory),
+        clock=clock if clock is not None else SystemClock(),
+        slo=slo if slo is not None else _SOURCE_STALE_AFTER,
+    )
+    return check_source_health(use_case, list(_WATCHED_SOURCE_IDS))
 
 
 def ingest_law(
