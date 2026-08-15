@@ -893,7 +893,35 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 - [ ] **5.2c: api 프로세스 mount + 실 인증 결속** — `app.mount("/mcp", …)`와
   `resolve`를 골격 `api.auth`에 연결. 테넌트 해석 메커니즘은 5.2b가 이미 증명했다.
 
-- [ ] 5.3: **MCP 도구도 `ToolPolicyGateway` 경유** — reviewed MCP 정책. MCP 뒤에 있다고 게이트를 우회하지 않는다
+- [ ] 5.3: **MCP 도구도 `ToolPolicyGateway` 경유** — ⚠️ **구조적 장애물 (2026-08-15 실측)**
+
+  #### 🔴 단순 wrap으로 풀리지 않는다
+
+  `ToolPolicyGateway.authorize(call: ToolCallEnvelope, policy: PolicySnapshot)`이고
+  `ToolCallEnvelope.identity`는 **`RuntimeIdentity`** 다. 그 21개 필드가 전부 *run* 개념이다:
+  `run_id` · `thread_id` · `session_id` · `graph_version` · `executable_digest` ·
+  `prompt_version` · `agent_version` · `tool_registry_version` · `okf_commit_sha` ·
+  `ruleset_version` · `event_id` · `trace_id` …
+
+  **MCP 요청에는 run이 없다.** 있는 것은 `ProductIdentity`(tenant·actor·role)뿐이다.
+  그대로 밀어넣으려면 15개 넘는 권위 필드를 지어내야 하는데, 그러면 `tool_audit_sink`에
+  **거짓 권위가 기록된다** — 게이트를 통과시키려고 감사 추적을 오염시키는 셈이라
+  게이트를 안 거는 것보다 나쁘다. (이 세션에서 손조립 authority로 두 번 데었다.)
+
+  #### 선택지 — 사람 판정 필요
+
+  | | 접근 | 대가 |
+  |---|---|---|
+  | A | **MCP를 run 안에서만 호출 가능하게** 한다(호출자가 자기 run identity를 실어 옴) | 외부 MCP 클라이언트(Claude Desktop 등)를 포기. 통합 배포에서 in-process 에이전트는 애초에 MCP가 필요 없으므로 MCP의 존재 이유가 줄어든다 |
+  | B | **MCP 전용 인가 표면**을 둔다 — run 게이트가 아니라 제품 라우터처럼 role 기반 + 별도 audit | `ToolPolicyGateway` 단일 게이트 원칙이 갈라진다. 두 게이트를 동기화해야 한다 |
+  | C | **MCP 세션 = run**. 요청마다 진짜 run을 만들어 실 `RuntimeIdentity`를 얻는다 | 정직하고 게이트·감사가 그대로 성립. 대신 무겁고 run 수명주기/비용이 붙는다 |
+
+  현 상태는 **차단이 아니다** — 5.2b/5.2c가 테넌트 격리를 이미 강제하므로 MCP가 무방비인
+  것은 아니다. 빠진 것은 R-tier·quota·`tool_audit_sink`다.
+  ⚠️ 그리고 이 갭은 **MCP만의 문제가 아니다**: in-process patrol의 도달 가능한 7종
+  (retrieval 5 · `emit_signal` · `draft`)도 같은 이유로 게이트 밖이다(도너 `ReviewGate` +
+  `notifier_seam`이 대신 맡는다). 즉 A/B/C 판정은 MCP 배선이 아니라 **도너 도구 전체의
+  인가 모델**에 대한 결정이다.
 
   #### 🔍 배선 실측 지도 (2026-08-15) — 무엇이 실제로 도달 가능한가
 
@@ -1074,8 +1102,10 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): **~55%** — 5.1 통합 확정 · **5.2a 테넌시 인지 store**(0072 +
   `store_seam.py`, production이 `InMemoryStore`로 떨어져 있던 결함 시정) ·
-  **5.2b 요청별 테넌트 결속**(`mcp_seam.py`, 센서 7 · 뮤테이션 4/4, FastMCP가 동기 툴로
-  루프를 막는 문제까지 시정). 잔여 = 5.2c api mount + 실 인증 · 5.3 게이트 경유 판정
+  **5.2b 요청별 테넌트 결속**(`mcp_seam.py`, FastMCP가 동기 툴로 루프를 막는 문제까지 시정) ·
+  **5.2c 조립+골격 인증 결속**(`register_tools` wrap 훅 — 도너가 툴을 늘려도 자동 포함).
+  센서 10 · 뮤테이션 8종 중 6 즉시 검출, 1은 행동보존, 1은 진짜 공백이라 테스트 추가 후 검출.
+  잔여 = **5.3 인가 모델 판정**(A/B/C — 사람) · 5.4/5.5 문서
 - Phase 6 (계약 회복 검증): 0%
 
 **전체**: 약 92%
