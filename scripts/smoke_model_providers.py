@@ -1,11 +1,31 @@
-"""Fail a production rollout unless the pinned text and embedding providers answer."""
+"""Fail a production rollout unless the pinned text and embedding providers answer.
+
+🚨 **이 스크립트는 2026-08-16까지 실행 자체가 불가능했다.** `python scripts/foo.py`로 부르면
+`sys.path[0]`은 repo 루트가 아니라 `scripts/`다 — `import src`가 `ModuleNotFoundError`로 죽는다.
+`src`를 import하는 형제 스크립트 6개는 전부 아래 3줄을 갖고 있었고, **이 파일만 없었다**.
+
+들키지 않은 이유가 더 중요하다. 이 스크립트를 부르는 곳은 둘인데 둘 다 여기 도달하지 못했다:
+- `live-adapter-checks.yml`: 앞선 "Require live adapter secrets" 단계가 먼저 실패한다
+- `backend-deploy.yml`: 배포 사인오프 전이라 아직 돈 적이 없다
+- `HUMAN_ACTIONS.md §11.4`: 사람에게 `python scripts/smoke_model_providers.py`를 안내했는데
+  **그 명령이 작동하지 않았다**
+
+즉 빨간 게이트가 두 번째 결함을 가리고 있었다. 회귀 방지는
+`test/harness/test_scripts_are_runnable.py`가 코드로 막는다 — 문서가 아니라 센서다.
+"""
 
 from __future__ import annotations
 
 import os
+import sys
+from pathlib import Path
 
-from src.infrastructure.model.deepseek_provider import make_deepseek_provider
-from src.infrastructure.okf.embedding import make_openai_embedder
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.infrastructure.model.deepseek_provider import make_deepseek_provider  # noqa: E402
+from src.infrastructure.okf.embedding import make_openai_embedder  # noqa: E402
 
 
 def smoke_model_providers() -> tuple[str, int, int]:

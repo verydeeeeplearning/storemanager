@@ -96,6 +96,11 @@
 ## 6. GCP 프로젝트 ID — 배포 단계(M5/M6)
 GCP 배포는 Phase 1의 **배포 마일스톤(M5 출시게이트/M6 파일럿)** 범위 — *지금 개발 단계엔 불필요*. 실 배포 착수 시 프로젝트 ID 필요.
 - [ ] (배포 시점) GCP 프로젝트 생성 + 프로젝트 ID
+- [ ] (배포 시점) **관측 싱크 호스팅** — self-host Langfuse를 서울 리전에 올린다(PLAN_34 A.13).
+      ⚠️ **로컬은 이미 끝났다** — `deploy/local/langfuse/compose.yaml`로 기동·실 span 관통 검증 완료(2026-08-16).
+      사람이 필요한 것은 *Langfuse 자체*가 아니라 **Cloud Run이 닿을 수 있는 주소**다
+      (Cloud Run에서 `localhost:3001`은 그 컨테이너 자신이다). 최소 형태 = GCE VM 1대에 같은 compose.
+      → 주소가 생기면 `OTEL_EXPORTER_OTLP_ENDPOINT` + `LANGFUSE_PUBLIC_KEY`/`SECRET_KEY`만 주입하면 된다(코드 변경 0).
 
 ## 10. UI/UX 피드백 — 전달 대기
 - [ ] 받으신 UI/UX 의견 전달 → web 표면 설계 반영
@@ -159,9 +164,19 @@ run에 고정되므로, 같은 버전으로 다른 지시를 보내면 eval·rep
 - 🚫 **`deep_agent_jobs`는 drop 불가** — `0060_f06_dossier_cases.sql`의 하드 FK와 상태 제약이 막는다.
       F06 dossier 기능이 이 테이블 행의 존재를 전제한다
 
-### 11.4 실키 스모크 — DeepSeek
-provider를 NVIDIA에서 DeepSeek로 전환했다(`deepseek-chat`). 코딩 에이전트가 대신할 수 없다.
-- [ ] `DEEPSEEK_API_KEY` 발급 → env 설정 → `python scripts/smoke_model_providers.py` 1회 실행
+### 11.4 ✅ 실키 스모크 — DeepSeek (해소 2026-08-16)
+provider를 NVIDIA에서 DeepSeek로 전환했다(`deepseek-chat`).
+- [x] `DEEPSEEK_API_KEY` 발급 → env 설정 (사람, 완료)
+- [x] 스모크 1회 실행 — **PASS**: `MODEL_PROVIDER_SMOKE_PASS model=deepseek-chat tokens=10 dimension=1536`
+
+> 🚨 **여기 적혀 있던 명령이 작동하지 않았다**(2026-08-16 발견). `python scripts/smoke_model_providers.py`는
+> `ModuleNotFoundError: No module named 'src'`로 죽었다 — `python scripts/foo.py`는 `sys.path[0]`을
+> repo 루트가 아니라 `scripts/`로 잡는데, `src`를 import하는 형제 스크립트 6개 중 **이 파일만**
+> ROOT 삽입이 빠져 있었다. 배포 롤아웃 게이트가 실행 불가 상태였다는 뜻이다.
+> 아무도 못 본 이유: 호출처 3곳이 전부 여기 도달하기 전에 멈춰 있었다(CI는 secrets 단계에서 먼저 실패,
+> 배포는 사인오프 전, 사람은 이 문서의 깨진 명령을 받았다). 회귀는
+> `test/harness/test_scripts_are_runnable.py`가 막는다.
+> 실행은 `uv run --env-file .env python scripts/smoke_model_providers.py`.
 
 ### 11.5 기능 일시 중단 고지
 - **F06 dossier(MON-03 케이스)** — `deep_agent_jobs` 행 생성 코드가 제거돼 PLAN_45 배선까지 멈춘다
