@@ -307,30 +307,49 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 
 ### Phase 3: review 라우트 + 근거 대조 실배선 (GREEN 완성)
 **Goal**: 환각 게이트가 실제로 작동한다
-**Status**: Pending
+**Status**: ✅ **Complete (2026-08-15)** — `936fb79`
+
+> **강제 위치를 옮겼다**: 도너는 `Settings` validator로 config 시점에만 검토자 독립성을
+> 막았다. 설정 출처가 둘이면(F-9) 우회 가능하므로 **런타임 게이트웨이**로 올렸다.
+>
+> **도너 빌더는 쓰지 않았다**: `build_model_grounding`이 `init_chat_model`을 직접 부른다.
+> 같은 `ModelGrounding`을 쓰되 모델만 `GatewayBoundModelFactory(model_route="review")`로
+> 꽂았고, `external/models`를 도달성 센서의 `_DELIBERATELY_UNUSED`로 등록해 다시 도달
+> 가능해지면 "게이트웨이 우회 발생"으로 실패한다.
+>
+> **사각 하나를 추가로 막았다**: AST 배선 센서는 *키워드가 있는지*만 본다 —
+> `grounding=None`은 센서를 통과하고 스텁으로 떨어진다. 값 자체를 컨테이너에서 막았다.
+>
+> **뮤테이션 4종 전부 검출.** 단, review 슬롯 부재 차단 제거는 처음 빠져나갔다 —
+> 하류 provider 비교가 대신 막아 BLOCK이 유지됐고 테스트가 사유를 느슨하게 봤다.
+> 📌 **"BLOCK이면 통과"는 의도한 실패 모드와 우연한 차단을 구분하지 못한다.**
+> 사유를 정확히 고정하니 검출됐다.
 
 #### RED
-- [ ] 3.1 `test/unit/domain/test_runtime_contracts.py`에 `model_route="review"` 계약 추가
-- [ ] 3.2 `test/integration/test_grounding_gate_pg.py`
+- [x] 3.1 계약 sentinel 동기화 — `model_route` 리터럴 + `PolicySnapshot` 필드 2종
+- [x] 3.2 `test/unit/model/test_model_review_route.py`(6건) + 조립 센서 4건
   - 근거 미달 claim이 **알림이 되지 않는다**(`@pytest.mark.security`)
   - review 모델 호출이 **ModelGateway를 지난다**(우회 0)
   - review 슬롯 ≠ analyst 슬롯 (같으면 조립 거부)
 
 #### GREEN
-- [ ] 3.3 계약 — **§5 단일 PR 동기화**
+- [x] 3.3 계약 — **§5 단일 PR 동기화**
   - `model_gateway.py:91` `Literal["identity","embedding","review"]`
   - `PolicySnapshot`에 `review_model`·`review_provider`
   - `gateway.py:1117` 분기에 `review` 추가(`embedding`과 같은 모양)
   - 정책 provider 2종(static·postgres) · `test_runtime_contracts.py` · `TESTING.md`
-- [ ] 3.4 `ModelGrounding`을 `GatewayBoundModelFactory`(purpose=review)로 조립해 주입
-- [ ] 3.5 뮤테이션 검증 — 라우트 분기·모델 동일성 거부
+- [x] 3.4 `ModelGrounding`을 `GatewayBoundModelFactory`(purpose=review)로 조립해 주입
+- [x] 3.5 뮤테이션 검증 4종 — 라우트 분기·모델 동일성 거부
 
 #### Quality Gate
-- [ ] 1.2 센서 **완전 GREEN**
-- [ ] ⚠️ **행동 변화 측정**: grounding ON으로 MON-03 알림 발생률이 떨어진다.
-      떨어지는 것이 정상이나 **얼마나** 떨어지는지 기록한다(과차단이면 프롬프트가 아니라
-      게이트 임계를 본다)
-- [ ] ⚠️ **비용 측정**: reasoner 슬롯이 후보마다 호출된다. 일 예산 대비 실측 기록
+- [x] 1.2 센서 **완전 GREEN** — `awaiting_impl` 마커 제거, RED 인벤토리 0 복귀
+- [x] 전체 스위트 **3221 collected 전량 GREEN**(기준선 3188 대비 +33) · security 437→**459** ·
+      readiness 36 · e2e_loop 19 무감소 · ruff/mypy clean
+- [ ] ⚠️ **행동 변화 측정 (미완 — 실 키 필요)**: grounding ON으로 MON-03 알림 발생률이
+      떨어진다. 떨어지는 것이 정상이나 **얼마나** 떨어지는지 기록한다(과차단이면
+      프롬프트가 아니라 게이트 임계를 본다)
+- [ ] ⚠️ **비용 측정 (미완 — 실 키 필요)**: reasoner 슬롯이 후보마다 호출된다.
+      일 예산 대비 실측 기록. `DEEPSEEK_REVIEW_MODEL`로 슬롯 교체 가능
 
 ---
 
@@ -454,13 +473,13 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 
 - Phase 1 (결함 센서): ✅ 100%
 - Phase 2 (알림 배선): ✅ 100%
-- Phase 3 (근거 대조): 0%
+- Phase 3 (근거 대조): ✅ 100%
 - Phase 4 (계약 고정): 0%
 - Phase 5 (3.5b·C2): 0%
 - Phase 6 (자산 처분): 0%
 - Phase 7 (신원 분할): 0%
 
-**Overall**: 약 30% (Phase 1·2 완료)
+**Overall**: 약 45% — **P0 전량 종료**(Phase 1·2·3). 잔여 = Phase 4~7
 
 **기준선(2026-08-15)**: `pytest --collect-only` = **3188 tests**
 
