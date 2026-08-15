@@ -143,6 +143,7 @@ def _build(
         research_for=lambda _ctx, _scope: (),
         # PLAN_46 Phase 5.4: 관측도 마찬가지 — 기록을 버리겠다고 **말한다**.
         tracer=_NullTracer(),
+        stale_sources_for=lambda: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )
@@ -239,6 +240,7 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         research_for=lambda _ctx, _scope: (),
         # PLAN_46 Phase 5.4: 관측도 마찬가지 — 기록을 버리겠다고 **말한다**.
         tracer=_NullTracer(),
+        stale_sources_for=lambda: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )(_claimed(), _Scope())
@@ -269,6 +271,7 @@ def test_the_instruction_is_capability_scoped() -> None:
         research_for=lambda _ctx, _scope: (),
         # PLAN_46 Phase 5.4: 관측도 마찬가지 — 기록을 버리겠다고 **말한다**.
         tracer=_NullTracer(),
+        stale_sources_for=lambda: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )(_claimed(), _Scope())
@@ -421,6 +424,7 @@ def test_the_driver_refuses_to_run_without_a_grounding_axis() -> None:
         research_for=lambda _ctx, _scope: (),
         # PLAN_46 Phase 5.4: 관측도 마찬가지 — 기록을 버리겠다고 **말한다**.
         tracer=_NullTracer(),
+        stale_sources_for=lambda: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         # grounding_for 없음
     )
@@ -439,7 +443,12 @@ def test_the_container_refuses_a_none_grounding_axis() -> None:
     from src.infrastructure.composition import _default_agent_container
 
     with pytest.raises(InvalidValue, match="grounding"):
-        _default_agent_container(store=InMemoryStore(), notifier=_StubNotifier(), grounding=None)
+        _default_agent_container(
+            store=InMemoryStore(),
+            notifier=_StubNotifier(),
+            grounding=None,
+            stale_sources=lambda: (),
+        )
 
 
 @pytest.mark.security
@@ -454,7 +463,10 @@ def test_the_assembled_container_never_holds_the_always_grounded_stub() -> None:
     from src.infrastructure.composition import _default_agent_container
 
     container = _default_agent_container(
-        store=InMemoryStore(), notifier=_StubNotifier(), grounding=_StubGrounding()
+        store=InMemoryStore(),
+        notifier=_StubNotifier(),
+        grounding=_StubGrounding(),
+        stale_sources=lambda: (),
     )
     use_case = container.review_use_cases(StoreId(_STORE))
 

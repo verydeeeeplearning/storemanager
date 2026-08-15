@@ -56,6 +56,7 @@ def _driver(tracer: Any, graph: Any) -> Any:
         notifier_for=lambda _c, _s: _StubNotifier(),
         grounding_for=lambda _c: object(),
         tracer=tracer,
+        stale_sources_for=lambda: (),
     )
 
 

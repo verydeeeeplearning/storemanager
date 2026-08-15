@@ -1880,6 +1880,7 @@ def build_agent_tick_driver(
     grounding_for: Callable[[Any], Any] | None = None,
     research_for: Callable[[Any, Any], tuple[str, ...]] | None = None,
     tracer: Any = None,
+    stale_sources_for: Callable[[], tuple[str, ...]] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1967,6 +1968,12 @@ def build_agent_tick_driver(
                 "없으면 실 tenant run이 조용히 관측 밖으로 나간다"
                 "(PLAN_46 Phase 5.4 · PLAN_45 C2)"
             )
+        if stale_sources_for is None:
+            raise InvalidValue(
+                "agent tick driver requires a source freshness probe — "
+                "없으면 수집이 3주 멈춰도 관측 결과가 '공고 없음'과 똑같아 보인다"
+                "(PLAN_46 Phase 6.2c)"
+            )
         # 🔑 그래프 **앞**이다. 조사 착수는 이번 tick의 모델 판정과 독립이어야 한다 —
         #    뒤에 두면 모델이 실패한 tick에서 조사까지 함께 밀린다.
         research_for(ctx, scope)
@@ -1980,6 +1987,7 @@ def build_agent_tick_driver(
                     store=store_for(scope),
                     notifier=notifier_for(ctx, scope),
                     grounding=grounding_for(ctx),
+                    stale_sources=stale_sources_for,
                 ),
                 model=model,
                 checkpointer=checkpointer,
@@ -2088,6 +2096,10 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         # 관측: 에이전트 run이 trajectory에 남아야 OTel·LangSmith에서 보이고
         # `validate_terminal` 커버리지가 성립한다 (PLAN_45 C2).
         tracer=build_active_runtime_tracer(app_factory),
+        # 수집 멈춤을 관측 결과에 실어 보낸다 — 빈 공고 목록이 "없다"와 "못 봤다"
+        # 중 무엇인지 에이전트가 알 수 있어야 한다 (PLAN_46 Phase 6.2c).
+        # app role 팩토리로 충분하다: 헬스는 읽기만 한다(쓰기는 service-role 전용, 0073).
+        stale_sources_for=lambda: run_source_health_check(conn_factory=app_factory),
     )
 
 
@@ -2178,7 +2190,9 @@ def build_agent_grounding(*, ctx: Any, gateway: Any) -> Any:
     return ModelGrounding(factory(str(getattr(ctx.policy, "review_model", "") or "review")))
 
 
-def _default_agent_container(*, store: Any, notifier: Any, grounding: Any) -> Any:
+def _default_agent_container(
+    *, store: Any, notifier: Any, grounding: Any, stale_sources: Any
+) -> Any:
     """도너 컨테이너 — 포트를 **명시 주입**한다 (PLAN_46 Phase 1 센서가 강제).
 
     `build_container`는 포트 10개가 전부 optional이고 기본값이 도너 dev 구현이다.
@@ -2191,7 +2205,12 @@ def _default_agent_container(*, store: Any, notifier: Any, grounding: Any) -> An
     """
     # 🔒 `None`을 명시로 넘겨도 무력화되지 않는다. 배선 센서(AST)는 **키워드가 있는지**만
     # 보므로 `grounding=None`은 센서를 통과하고 도너 스텁으로 떨어진다 — 값 자체를 막는다.
-    for name, value in (("store", store), ("notifier", notifier), ("grounding", grounding)):
+    for name, value in (
+        ("store", store),
+        ("notifier", notifier),
+        ("grounding", grounding),
+        ("stale_sources", stale_sources),
+    ):
         if value is None:
             raise InvalidValue(
                 f"agent container requires a real {name} — "
@@ -2217,6 +2236,7 @@ def _default_agent_container(*, store: Any, notifier: Any, grounding: Any) -> An
         case_ids=UuidCaseIdFactory(),
         notifier=notifier,
         grounding=grounding,
+        stale_sources=stale_sources,
     )
 
 

@@ -120,7 +120,13 @@ def test_the_registration_path_actually_applies_the_gate() -> None:
     from src.infrastructure.agents.mcp.server import register_tools
 
     mcp = FastMCP("storeos-tier-gate-test", stateless_http=True)
-    register_tools(mcp, object(), freshness=timedelta(days=1), wrap=lambda run: run)
+    register_tools(
+        mcp,
+        object(),
+        freshness=timedelta(days=1),
+        stale_sources=lambda: (),
+        wrap=lambda run: run,
+    )
 
     registered = mcp._tool_manager._tools
     assert "emit_signal" in registered, (

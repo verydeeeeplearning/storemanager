@@ -49,7 +49,7 @@
 | 노무/세무 검토 | W0.5, Phase 2 MON-01 | ✅ 노무사법 검토 완료(2026-06-25) — LAB-01(PLAN_36) 게이트 해제. 세무(MON-01)는 Phase 2 착수 전 법무 확인(비차단) | 노무 파일럿 노출 가능, 세무는 Phase 2 gate 유지 |
 | 인프라/시크릿 결정 | W0.6, W7.2, W12, PLAN_34 | Supabase region, LangSmith hosted/self-host/off, API key/RBAC/project naming, trace-off config | env/adapter seam까지만 구현, 실 credential은 문서에 하드코딩 금지 |
 | OKF Knowledge Plane 결정 | PLAN_32 P0 | ✅ AGE GO·OpenAI 임베딩 1차·D3/D12 결정 완료. 잔여=A7 임베딩 dim A/B 동결·A10 인입측 자동승급 e2e·전14법령 대량적재·운영 GCE 배포 | AGE adapter + ingest core는 GREEN. 잔여 품질/운영 tail만 별도 진행 |
-| 배포 사인오프 | PLAN_34, W7.6, W12 | Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 | 로컬 계약은 GREEN, 실제 rollout은 사인오프 후 진행 |
+| 배포 사인오프 | PLAN_34, W7.6, W12 | Cloud Run/Scheduler/Supabase **Tokyo(W0.6-a 국외이전 결정)**/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 | 로컬 계약은 GREEN, 실제 rollout은 사인오프 후 진행 |
 | 파일럿 현장 확인 | W8, W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 | 배포/피드백 루프는 운영자 확인 후 진행 |
 
 ## P0 실행 게이트 — PLAN_27/28/29 선행 보정
@@ -128,9 +128,34 @@ Gate split:
 | W0.3 | 마케팅 기능 재정의 | 동건 | 익일 | PLAN_07 §8 / PLAN_24 갱신 |
 | W0.4 | 개인정보보호법 컨설팅(직원 동의·목적제한) | 동건(법무 소통) | 2주 | PLAN_06 PII 정책 입력 |
 | W0.5 | 세무사법 검토 + 세무 인력 섭외 | 동건(섭외/소통)+태환(AI 보조경계) | 2-3주 | **Phase 2(MON-01) 착수 게이트** |
-| W0.6 | ✅ 결정(2026-06-25): Supabase region=**Seoul(ap-northeast-2)**, LangSmith=**hosted**, project naming=`store-os-prod`/`store-os-dev`, RBAC=팀 3인(태환·민수·동건) **전원 Admin**, trace-off=`LANGSMITH_TRACING` 토글. env 변수는 `.env.example` 참조. API 키 값은 env 전용(문서·커밋 금지). 잔여=콘솔 실제 셋업 + service key 발급 | 민수 | 1주 | 개발 환경 |
+| W0.6 | ✅ 결정(2026-06-25): Supabase region=Seoul(ap-northeast-2) → **⚠️ 2026-08-15 변경: 실제 프로젝트는 Tokyo(ap-northeast-1)** (아래 W0.6-a), LangSmith=**hosted**, project naming=`store-os-prod`/`store-os-dev`, RBAC=팀 3인(태환·민수·동건) **전원 Admin**, trace-off=`LANGSMITH_TRACING` 토글. env 변수는 `.env.example` 참조. API 키 값은 env 전용(문서·커밋 금지). 잔여=콘솔 실제 셋업 + service key 발급 | 민수 | 1주 | 개발 환경 |
+| W0.6-a | 🔴 **국외이전 결정(2026-08-15, 태환)**: Supabase 프로젝트를 **Tokyo(ap-northeast-1)** 로 진행. 서울 재생성 권고를 듣고 내린 명시적 판단이다 | 태환(결정)·동건(법무) | — | **W0.4 입력 · PLAN_34 배포 사인오프 입력** |
 
 > W0.4는 **W7(PII 매트릭스) 입력**, W0.5는 Phase 2 전제(이번 Phase 비차단), W0.2는 **W4(MON-03 기업마당 API/보조 크롤링) 입력**.
+
+### W0.6-a — 상태 평면 국외이전 (2026-08-15)
+
+**사실**: 실제 Supabase 프로젝트 pooler 호스트가 `aws-0-ap-northeast-1.pooler.supabase.com`
+(도쿄)이다. W0.6의 Seoul 결정과 다르다. 빈 프로젝트 상태에서 서울 재생성을 권고했고,
+사용자가 **도쿄로 진행**을 선택했다.
+
+**무엇이 달라지나.** 이 레포는 국외이전을 개별 경로마다 게이트해 왔다 —
+OKF 임베딩(OpenAI)은 "실 PII 인입 전 invpc 전환 또는 W0.4 동의", Langfuse는
+"싱크가 둘이 되면 국외이전 표면이 두 배"라 Phase 8.0 판정 전 차단. 그 게이트들은
+**상태 평면이 국내에 있다**는 전제 위에 서 있었다. 이제 그 전제가 깨졌다:
+매장 정합정보·직원 개인정보·출퇴근 기록·급여 계산이 전부 도쿄에 상주한다.
+
+**그래서 열리는 후속 작업** (개발이 임의로 닫을 수 없다):
+
+| # | 항목 | 소유 |
+|---|---|---|
+| a-1 | 개인정보 **국외이전 동의** 문구·고지 항목(이전국·수탁자·항목·보유기간)을 동의서에 반영 | 동건(W0.4) |
+| a-2 | 개인정보처리방침에 국외이전 사실 기재 | 동건 |
+| a-3 | PLAN_34 배포 사인오프에 이 결정을 명시 기록 | 민수 |
+| a-4 | prod를 서울로 분리할지 재검토(파일럿 전) | 태환 |
+
+⚠️ **이 항목이 닫히기 전에는 실 매장·실 직원 데이터를 넣지 않는다.** dev 실험 데이터는
+무관하다. 이 구분이 무너지면 a-1이 소급 동의가 되어 되돌릴 수 없다.
 
 ### W1. 기반 Foundation (PLAN_01) — critical path, 선행 단독 · 👤 주로 민수(P), 태환(A): W1.4·W1.7
 | ID | 작업(Phase) | 담당 | E |
@@ -337,7 +362,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 - [x] [민수+태환] W7.6 Kernel Readiness 통합 테스트 — cross-tenant 0·자동제출 0·권한상승 0·idempotency·PII 미유출·HITL resume·ModelGateway·ToolPolicyGateway·ActionRiskTier·필수 span·quality readiness·SLO readiness·cost evidence·PLAN_29 observability entries·minimal runbook **전부 그린**(2026-06-25 active set)
 - [x] 보안 회귀(injection)·`pytest -m security` 그린. Readiness는 `pytest -m readiness` exit 0만으로 통과하지 않는다. PLAN_28 manifest self-check와 `pytest -m "readiness and not awaiting_impl"`가 active W12 blocking evidence set을 수집하고 zero active skip/pass해야 한다.
 - [x] PLAN_34 local deployment readiness — `/healthz`·`/readyz`·graceful drain·`/tick` 멱등·checkpoint 롤백 호환·시크릿 이미지 비-bake·service_role 경로 분리 active tests GREEN.
-- [ ] Production rollout — Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책은 사람 사인오프 후 실제 배선한다.
+- [ ] Production rollout — Cloud Run/Scheduler/Supabase **Tokyo(W0.6-a)**/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책은 사람 사인오프 후 실제 배선한다.
 - [ ] **[PLAN_31 T11-F6] Agent Kernel 배포 파이프라인** — `backend-tests.yml` CI의 마지막 step으로 `langgraph deploy` 실행을 추가한다. 배포 트리거 조건: `pytest -m "readiness and not awaiting_impl"` zero-skip 통과 + PLAN_28 readiness manifest self-check green(blocking entries 전부 collected·non-`awaiting_impl`·non-skipped·passing·`release_claim_allowed=true`). 배포 후 헬스체크(kernel liveness endpoint 200 확인) 필수. ⚠️ `langgraph deploy`의 실제 명령 인자·secret 키 이름은 공식 LangSmith/LangGraph Cloud docs 캐싱(discovery-only)이 필요하다 — 이 문서에 하드코딩하지 않는다.
 - 게이트: **출시 게이트 통과 = 머지 허용**
 

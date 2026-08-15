@@ -45,6 +45,7 @@ from src.infrastructure.agents.persistence.ledger_repo import (
     StoreSignalBudget,
 )
 from src.infrastructure.agents.persistence.observation_repo import (
+    FreshnessProbe,
     StoreObservations,
     catalog_keys_without_paths,
 )
@@ -102,6 +103,7 @@ def build_container(  # noqa: PLR0913
     grounding: GroundingPort | None = None,
     case_ids: CaseIdFactory | None = None,
     notifier: NotifierPort | None = None,
+    stale_sources: FreshnessProbe | None = None,
 ) -> Container:
     """설정을 읽고 저장소·조회·검토 계층을 조립한다.
 
@@ -116,9 +118,11 @@ def build_container(  # noqa: PLR0913
     | `grounding` | `AlwaysGrounded` | 근거 대조가 무조건 통과 — 환각 게이트 무력화 |
     | `notifier` | `ConsoleNotifier` | 알림이 stdout으로 나가고 사라진다 |
     | `store` | `InMemoryStore` | 관측·원장이 tick마다 증발한다 |
+    | `stale_sources` | 위반 없음 | 수집이 3주 멈춰도 "공고 없음"과 똑같아 보인다 |
 
-    셋 다 **예외를 내지 않는다**. `print()`도 `return True`도 조용하다 — 그래서
-    아무도 몰랐다. 개별 시정으로는 네 번째가 오므로 부류를 막는다.
+    전부 **예외를 내지 않는다**. `print()`도 `return True`도 빈 튜플도 조용하다 — 그래서
+    아무도 몰랐다. 개별 시정으로는 다음 것이 또 오므로 부류를 막는다.
+    (`stale_sources`는 2026-08-15 Phase 6.2c에서 이 표에 합류했다 — 예측이 맞았다.)
 
     **강제 지점**: `test/harness/test_agent_container_wiring.py`가 `composition.py`의
     호출 키워드와 이 시그니처를 대조한다. 여기 포트를 새로 추가하면 그 센서가 즉시
@@ -145,6 +149,11 @@ def build_container(  # noqa: PLR0913
     resolved_grounding = grounding if grounding is not None else AlwaysGrounded()
     resolved_case_ids = case_ids if case_ids is not None else UuidCaseIdFactory()
     resolved_notifier = notifier if notifier is not None else ConsoleNotifier()
+    # 기본값 "위반 없음"은 **테스트 전용**이다. production은 위 표대로 명시 주입한다
+    # (`test_agent_container_wiring.py`가 composition의 키워드를 대조해 강제한다).
+    resolved_stale_sources: FreshnessProbe = (
+        stale_sources if stale_sources is not None else (lambda: ())
+    )
 
     emit_signal = EmitSignalUseCase(
         notifier=resolved_notifier,
@@ -156,7 +165,11 @@ def build_container(  # noqa: PLR0913
 
     def make_retrieval(store_id: StoreId) -> RetrieveObservationUseCase:
         return RetrieveObservationUseCase(
-            observations=StoreObservations(store=resolved_store, store_id=store_id),
+            observations=StoreObservations(
+                store=resolved_store,
+                store_id=store_id,
+                stale_sources=resolved_stale_sources,
+            ),
             clock=resolved_clock,
             freshness=freshness,
         )

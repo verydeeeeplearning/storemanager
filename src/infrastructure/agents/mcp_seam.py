@@ -224,6 +224,7 @@ def build_tenant_scoped_mcp(
     conn_factory: Callable[[], Any],
     resolve_scope: ScopeResolver,
     freshness: Any,
+    stale_sources: Callable[[], tuple[str, ...]],
     server_name: str = "store-os",
     issue_job: JobIssuer | None = None,
 ) -> Any:
@@ -249,6 +250,7 @@ def build_tenant_scoped_mcp(
         mcp,
         RequestScopedTenantStore(conn_factory),
         freshness=freshness,
+        stale_sources=stale_sources,
         wrap=lambda run: tenant_scoped(run, resolve_scope),
         issue_job=issue_job,
     )

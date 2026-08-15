@@ -35,7 +35,7 @@ RECORD = {
 
 
 def repo_for(store: InMemoryStore, store_id: StoreId) -> StoreObservations:
-    return StoreObservations(store=store, store_id=store_id)
+    return StoreObservations(store=store, store_id=store_id, stale_sources=lambda: ())
 
 
 def seed(store: InMemoryStore, namespace: tuple[str, ...], key: str, payload: Any) -> None:

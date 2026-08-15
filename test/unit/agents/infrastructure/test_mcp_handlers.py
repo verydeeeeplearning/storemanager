@@ -25,7 +25,9 @@ from src.infrastructure.agents.tools.signal import EMIT_SIGNAL_TOOL
 def make_factory(store: InMemoryStore):  # type: ignore[no-untyped-def]
     def make(store_id):  # type: ignore[no-untyped-def]
         return RetrieveObservationUseCase(
-            observations=StoreObservations(store=store, store_id=store_id),
+            observations=StoreObservations(
+                store=store, store_id=store_id, stale_sources=lambda: ()
+            ),
             clock=SystemClock(),
             freshness=timedelta(hours=24),
         )

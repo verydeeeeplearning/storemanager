@@ -38,7 +38,9 @@ def make_use_case_factory(
 ) -> Callable[[StoreId], RetrieveObservationUseCase]:
     def factory(store_id: StoreId) -> RetrieveObservationUseCase:
         return RetrieveObservationUseCase(
-            observations=StoreObservations(store=store, store_id=store_id),
+            observations=StoreObservations(
+                store=store, store_id=store_id, stale_sources=lambda: ()
+            ),
             clock=SystemClock(),
             freshness=timedelta(hours=freshness_hours),
         )

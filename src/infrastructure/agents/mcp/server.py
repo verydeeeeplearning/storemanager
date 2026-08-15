@@ -38,6 +38,7 @@ def register_tools(
     store: Any,
     *,
     freshness: timedelta,
+    stale_sources: Callable[[], tuple[str, ...]],
     wrap: Callable[[Callable[..., Any]], Callable[..., Any]] = lambda run: run,
     issue_job: Any = None,
 ) -> None:
@@ -65,7 +66,9 @@ def register_tools(
 
     def make_use_case(store_id: StoreId) -> RetrieveObservationUseCase:
         return RetrieveObservationUseCase(
-            observations=StoreObservations(store=store, store_id=store_id),
+            observations=StoreObservations(
+                store=store, store_id=store_id, stale_sources=stale_sources
+            ),
             clock=clock,
             freshness=freshness,
         )
@@ -89,15 +92,20 @@ def create_server(
     store: Any,
     *,
     freshness: timedelta,
+    stale_sources: Callable[[], tuple[str, ...]],
     host: str = "127.0.0.1",
     port: int = 8000,
 ) -> FastMCP:
     """stateless streamable-HTTP MCP 서버를 조립한다(실행은 별도).
 
     `store`를 주입받으므로 테스트는 임의 store로 서버를 세워 HTTP로 검증할 수 있다.
+
+    `stale_sources`도 필수다 — MCP 경로로 `retrieve_external_notice`가 열리는 이상,
+    여기서 빠뜨리면 MCP를 통한 조회만 수집 멈춤을 못 보게 된다. 같은 질문에 경로마다
+    다른 답이 나오는 것이 더 나쁘다 (PLAN_46 Phase 6.2c).
     """
     mcp = FastMCP(SERVER_NAME, stateless_http=True, host=host, port=port)
-    register_tools(mcp, store, freshness=freshness)
+    register_tools(mcp, store, freshness=freshness, stale_sources=stale_sources)
     return mcp
 
 

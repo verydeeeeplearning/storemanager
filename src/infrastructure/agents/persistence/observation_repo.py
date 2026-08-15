@@ -12,7 +12,7 @@ CompositeBackend가 아니라 스토어를 직접 쓴다. CompositeBackend는 na
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from typing import Any, Final
 
@@ -61,12 +61,37 @@ def _namespace_for(route_prefix: str, store_id: StoreId) -> tuple[str, ...]:
     return (route_prefix.strip("/"), store_id.value)
 
 
+COLLECTION_STALL_URI: Final = "storeos://watch/collection-stall"
+"""수집 멈춤 표시의 출처 URI. **외부 URL처럼 보이면 안 된다** — 에이전트가 공고로
+인용할 수 있기 때문이다. `storeos://`는 이것이 내부 관측 사실임을 이름으로 말한다."""
+
+_ANNOTATED_CATALOG_KEY: Final = "external_notice"
+"""신선도 표시가 붙는 유일한 카탈로그 키.
+
+나머지는 `QueryMode.EXHAUSTIVE`라 비면 **진짜로 없는** 것이다(DB 전수 조회). 거기에
+"확인 불가"를 얹으면 확실한 답을 불확실하게 만든다. `external_notice`만 BEST_EFFORT라
+빈 결과가 두 가지 의미를 갖는다 — 그 애매함이 있는 곳에만 이유를 놓는다.
+"""
+
+FreshnessProbe = Callable[[], tuple[str, ...]]
+"""SLO를 위반한(=수집이 멈춘) 소스 id들. `run_source_health_check`의 좁은 시그니처."""
+
+
 class StoreObservations:
     """한 매장 스코프에 고정된 관측 조회기."""
 
-    def __init__(self, *, store: BaseStore, store_id: StoreId) -> None:
+    def __init__(
+        self, *, store: BaseStore, store_id: StoreId, stale_sources: FreshnessProbe
+    ) -> None:
+        """`stale_sources`에 기본값을 두지 않는다.
+
+        기본값을 주면 아무도 꽂지 않고, 수집이 멈춰도 경고가 영원히 뜨지 않는다 —
+        `AlwaysGrounded`·`ConsoleNotifier`와 같은 부류의 조용한 낙하다(PLAN_46 Phase 1).
+        필수로 두면 새 조립 지점이 생길 때마다 "여기 신선도는 누가 보나"를 묻게 된다.
+        """
         self._store = store
         self._store_id = store_id
+        self._stale_sources = stale_sources
 
     def fetch(self, query: ObservationQuery) -> Sequence[Evidence]:
         if query.store_id != self._store_id:
@@ -81,11 +106,44 @@ class StoreObservations:
         namespace = _namespace_for(route_prefix, self._store_id)
 
         evidence: list[Evidence] = []
+        if query.catalog_key == _ANNOTATED_CATALOG_KEY:
+            evidence.extend(self._collection_stalls())
         for item in self._store.search(namespace):
             if not item.key.startswith(key_prefix):
                 continue
             evidence.extend(self._to_evidence(item.key, item.value))
         return evidence
+
+    def _collection_stalls(self) -> list[Evidence]:
+        """수집이 멈춘 소스마다 근거 한 조각. 위반이 없으면 빈 목록(조용하다).
+
+        조회 자체가 실패하면 **멈춘 것으로 취급한다**. 여기서 조용히 넘어가면 헬스 DB가
+        죽은 날 에이전트가 가장 자신 있게 "없음"을 단정한다 — 정확히 반대로 움직여야 한다.
+        """
+        try:
+            stalled: tuple[str, ...] = tuple(self._stale_sources())
+        except Exception:  # 판정을 죽이지는 않는다 — 불확실성만 얹는다
+            return [self._stall_evidence("<확인 불가>", unknown=True)]
+        return [self._stall_evidence(source_id) for source_id in stalled]
+
+    @staticmethod
+    def _stall_evidence(source_id: str, *, unknown: bool = False) -> Evidence:
+        reason = (
+            "소스 신선도를 조회하지 못했습니다"
+            if unknown
+            else "마지막 성공 수집이 신선도 SLO를 넘겼습니다"
+        )
+        return Evidence(
+            source_uri=COLLECTION_STALL_URI,
+            anchor=source_id,
+            quote=(
+                f"[수집 상태] {source_id}: {reason}. "
+                "이 목록이 비어 있어도 '해당 공고 없음'을 뜻하지 않습니다 — "
+                "수집이 멈춘 동안의 공고는 애초에 들어오지 않았습니다."
+            ),
+            # `observed_at=None` = "신선도를 확인할 수 없다"(Evidence 계약). 의도적이다.
+            observed_at=None,
+        )
 
     def _to_evidence(self, key: str, file_data: Mapping[str, Any]) -> list[Evidence]:
         content = file_data.get("content", "")
