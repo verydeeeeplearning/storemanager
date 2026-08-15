@@ -83,6 +83,18 @@ class _StubGrounding:
         return True
 
 
+class _NullTracer:
+    """관측 대역 — 이 파일은 driver 조립을 보지, 관측 내용을 보지 않는다.
+
+    무엇이 기록되는지는 `test_tick_driver_tracing.py`가 본다. 여기서 대역을 **명시**하는
+    이유는 driver가 tracer를 필수로 요구하기 때문이다 — 조용한 no-op 기본값을 두면
+    실 tenant run이 관측 밖으로 나가는 것을 아무도 모른다(PLAN_46 Phase 5.4).
+    """
+
+    def record(self, *_a: Any, **_kw: Any) -> None:
+        return None
+
+
 class _Gateway:
     def __init__(self) -> None:
         self.calls: list[Any] = []
@@ -129,6 +141,8 @@ def _build(
         store_for=lambda _scope: InMemoryStore(),
         # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
         research_for=lambda _ctx, _scope: (),
+        # PLAN_46 Phase 5.4: 관측도 마찬가지 — 기록을 버리겠다고 **말한다**.
+        tracer=_NullTracer(),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )
@@ -223,6 +237,8 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         store_for=lambda _scope: InMemoryStore(),
         # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
         research_for=lambda _ctx, _scope: (),
+        # PLAN_46 Phase 5.4: 관측도 마찬가지 — 기록을 버리겠다고 **말한다**.
+        tracer=_NullTracer(),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )(_claimed(), _Scope())
@@ -251,6 +267,8 @@ def test_the_instruction_is_capability_scoped() -> None:
         store_for=lambda _scope: InMemoryStore(),
         # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
         research_for=lambda _ctx, _scope: (),
+        # PLAN_46 Phase 5.4: 관측도 마찬가지 — 기록을 버리겠다고 **말한다**.
+        tracer=_NullTracer(),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )(_claimed(), _Scope())
@@ -401,6 +419,8 @@ def test_the_driver_refuses_to_run_without_a_grounding_axis() -> None:
         store_for=lambda _scope: InMemoryStore(),
         # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
         research_for=lambda _ctx, _scope: (),
+        # PLAN_46 Phase 5.4: 관측도 마찬가지 — 기록을 버리겠다고 **말한다**.
+        tracer=_NullTracer(),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         # grounding_for 없음
     )

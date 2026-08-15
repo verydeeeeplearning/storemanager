@@ -37,12 +37,16 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 _COMPOSITION = _REPO_ROOT / "src" / "infrastructure" / "composition.py"
 
 _EXEMPT: dict[str, str] = {
-    # `Settings`는 포트가 아니라 설정 묶음이고, 지금은 `STORE_OS_*` env에서 스스로 읽는다.
-    # ⚠️ 그것 자체가 F-9(두 번째 설정 출처)다 — 모델 문자열이 여기서 오는데 골격은
-    # `PolicySnapshot.allowed_models`로 모델을 통제한다. 두 출처가 어긋날 수 있다.
-    # PLAN_46 Phase 6.5가 이 면제를 없앤다.
-    "settings": "PLAN_46 Phase 6.5 — 모델 문자열 이중 출처 해소 시 면제 삭제",
+    # `Settings`는 포트가 아니라 설정 묶음이다(알림 예산·freshness 등). production 조립이
+    # 주입할 "구현체"가 아니라서 면제한다 — 이 면제는 없애는 것이 목적이 아니다.
+    #
+    # ✅ F-9(모델 문자열 이중 출처)는 PLAN_46 Phase 6.5에서 해소됐다. 아래
+    # `test_production_model_strings_come_only_from_the_frozen_policy`가 강제한다.
+    "settings": "PLAN_46 Phase 6.5 — 설정 묶음이라 영구 면제(F-9는 아래 센서가 대체)",
 }
+
+_MODEL_SLOT_FIELDS = ("analyst_model", "review_model", "concierge_model", "searcher_model")
+"""`Settings`가 들고 있는 모델 슬롯 문자열 — production 모델 선택의 출처가 **아니다**."""
 
 _KNOWN_DEV_STUBS: dict[str, str] = {
     "grounding": "AlwaysGrounded — 근거 대조를 하지 않는다(무조건 True)",
@@ -120,6 +124,36 @@ def test_known_dev_stubs_are_never_the_production_default() -> None:
     unwired = {name: why for name, why in _KNOWN_DEV_STUBS.items() if name not in injected}
     assert not unwired, "production이 도너 dev 스텁으로 떨어지는 포트:\n  " + "\n  ".join(
         f"{name} → {why}" for name, why in sorted(unwired.items())
+    )
+
+
+def test_production_model_strings_come_only_from_the_frozen_policy() -> None:
+    """🔒 모델 선택의 출처는 **하나**다 — frozen 정책 (PLAN_46 Phase 6.5, F-9).
+
+    `Settings`에도 모델 슬롯 문자열이 있다(`STORE_OS_*` env). 골격은 같은 것을
+    `PolicySnapshot`(`allowed_models`·`review_model`)으로 통제한다. 둘이 어긋나면
+    "설정에는 A라고 적혀 있는데 실제로는 B가 돈다"가 되고, 게이트웨이가 fail-closed로
+    막을 때 아무도 이유를 모른다.
+
+    production 코드가 `settings.<모델슬롯>`을 읽지 않는 한 출처는 하나로 유지된다.
+    유일한 예외는 `external/models.py`인데, 그 모듈은 **의도적으로 미도달**이다
+    (게이트웨이 우회 경로 — `test_donor_reachability.py`가 도달 불가를 강제한다).
+    """
+    offenders: list[str] = []
+    for path in sorted((_REPO_ROOT / "src").rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        rel = path.relative_to(_REPO_ROOT).as_posix()
+        if rel.endswith("agents/config/settings.py") or rel.endswith("agents/external/models.py"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if any(f"settings.{field}" in text for field in _MODEL_SLOT_FIELDS):
+            offenders.append(rel)
+
+    assert offenders == [], (
+        "production 코드가 `Settings`에서 모델 슬롯을 읽습니다 — 출처가 둘이 됩니다:\n  "
+        + "\n  ".join(offenders)
+        + "\n모델은 frozen 정책(`ctx.policy`)에서만 옵니다."
     )
 
 

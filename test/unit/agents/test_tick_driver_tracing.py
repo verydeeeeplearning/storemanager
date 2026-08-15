@@ -1,0 +1,115 @@
+"""에이전트 run이 관측에 남는가 (PLAN_46 Phase 5.4 · PLAN_45 C2).
+
+**갭.** 에이전트 경로는 `graph_checkpoints`는 쓰지만 **trajectory 봉투를 내지 않았다**
+(2026-08-15 실측). `ActiveRuntimeTracer.record()`가 있는데 `build_agent_tick_driver`가
+부르지 않았고, `agent.run`/`agent.step`/`trace.persist`를 내는 곳은 평가 **그림자**
+경로(`shadow_runtime.py`)뿐이었다.
+
+결과가 무엇이었나: 실 tenant에서 도는 에이전트 run이 OTel·LangSmith에 **보이지 않고**,
+`validate_terminal`의 커버리지 판정이 성립할 수 없다. 베이스라인
+(`ACTIVE_TRACE_BASELINE`)은 이미 `no_action` 경로에 세 이벤트를 요구하고 있었다 —
+요구는 있는데 내는 쪽이 없었다.
+
+🔒 **checkpoint는 trace가 아니다.** `graph_checkpoints`는 재개(resume)를 위한 것이고
+같은 테이블·같은 소비자가 아니다. 하나가 있다고 다른 하나가 있는 것이 아니다.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from src.domain.errors import InvalidValue
+from src.infrastructure.composition import build_agent_tick_driver
+
+from test.unit.agents.test_tick_driver_composition import (  # noqa: PLC2701
+    _Approvals,
+    _claimed,
+    _ctx,
+    _Gateway,
+    _RecordingGraph,
+    _Resolver,
+    _Scope,
+    _StubNotifier,
+)
+
+
+class _Tracer:
+    def __init__(self) -> None:
+        self.events: list[tuple[str, str]] = []
+
+    def record(self, _ctx: Any, event_name: str, logical_key: str, **_kw: Any) -> None:
+        self.events.append((event_name, logical_key))
+
+
+def _driver(tracer: Any, graph: Any) -> Any:
+    return build_agent_tick_driver(
+        resolve_context=_Resolver(_ctx()),
+        approvals=_Approvals(),
+        gateway=_Gateway(),
+        instruction_for=lambda _c: "오늘 확인할 것",
+        checkpointer_for=lambda _t: None,
+        graph_factory=lambda **_kw: graph,
+        store_for=lambda _scope: object(),
+        research_for=lambda _c, _s: (),
+        notifier_for=lambda _c, _s: _StubNotifier(),
+        grounding_for=lambda _c: object(),
+        tracer=tracer,
+    )
+
+
+def test_an_agent_run_emits_the_baseline_events() -> None:
+    """🔑 `agent.run` → `agent.step` → `trace.persist`.
+
+    `ACTIVE_TRACE_BASELINE["no_action"]`이 요구하는 셋이다. 하나라도 빠지면
+    `validate_terminal`이 커버리지 미달로 막는다.
+    """
+    tracer = _Tracer()
+    _driver(tracer, _RecordingGraph())(_claimed(), _Scope())
+
+    names = [name for name, _ in tracer.events]
+    assert names[0] == "agent.run", f"첫 이벤트가 agent.run이 아닙니다: {names}"
+    assert "agent.step" in names
+    assert names[-1] == "trace.persist", f"마지막이 trace.persist가 아닙니다: {names}"
+
+
+def test_the_run_event_comes_before_the_graph_moves() -> None:
+    """🔒 `agent.run`은 그래프가 움직이기 **전에** 남는다.
+
+    구동 중 죽으면 아무 흔적도 없이 사라진다 — "돌긴 돌았나"에 답할 수 없다.
+    """
+    tracer = _Tracer()
+    graph = _RecordingGraph()
+
+    class _Exploding(type(graph)):  # type: ignore[misc]
+        def invoke(self, *_a: Any, **_kw: Any) -> Any:
+            raise RuntimeError("노드 폭발")
+
+    with pytest.raises(Exception):
+        _driver(tracer, _Exploding())(_claimed(), _Scope())
+
+    assert [n for n, _ in tracer.events][:1] == ["agent.run"], (
+        "그래프가 죽었는데 착수 흔적이 없습니다"
+    )
+
+
+@pytest.mark.security
+def test_the_driver_refuses_to_run_without_a_tracer() -> None:
+    """🚨 관측 없이 구동하지 않는다.
+
+    기본값을 no-op으로 두면 실 tenant run이 **조용히** 관측 밖으로 나간다 —
+    store·notifier·grounding과 같은 부류의 다섯 번째 사례가 된다.
+    """
+    driver = build_agent_tick_driver(
+        resolve_context=_Resolver(_ctx()),
+        approvals=_Approvals(),
+        gateway=_Gateway(),
+        instruction_for=lambda _c: "지시",
+        checkpointer_for=lambda _t: None,
+        store_for=lambda _scope: object(),
+        research_for=lambda _c, _s: (),
+        notifier_for=lambda _c, _s: _StubNotifier(),
+        grounding_for=lambda _c: object(),
+    )
+    with pytest.raises(InvalidValue, match="trace"):
+        driver(_claimed(), _Scope())

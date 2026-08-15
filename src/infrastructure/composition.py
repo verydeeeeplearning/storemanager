@@ -1797,6 +1797,7 @@ def build_agent_tick_driver(
     notifier_for: Callable[[Any, Any], Any] | None = None,
     grounding_for: Callable[[Any], Any] | None = None,
     research_for: Callable[[Any, Any], tuple[str, ...]] | None = None,
+    tracer: Any = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1878,9 +1879,18 @@ def build_agent_tick_driver(
                 "F06 조사는 tick 안에서만 큐에 오를 수 있고, 없으면 조용히 멈춘다"
                 "(PLAN_46 Phase 5.2)"
             )
+        if tracer is None:
+            raise InvalidValue(
+                "agent tick driver requires a runtime tracer — "
+                "없으면 실 tenant run이 조용히 관측 밖으로 나간다"
+                "(PLAN_46 Phase 5.4 · PLAN_45 C2)"
+            )
         # 🔑 그래프 **앞**이다. 조사 착수는 이번 tick의 모델 판정과 독립이어야 한다 —
         #    뒤에 두면 모델이 실패한 tick에서 조사까지 함께 밀린다.
         research_for(ctx, scope)
+        # 🔒 착수 흔적은 그래프가 움직이기 **전에** 남긴다. 구동 중 죽으면 아무 흔적도
+        #    없이 사라져 "돌긴 돌았나"에 답할 수 없다.
+        tracer.record(ctx, "agent.run", f"agent:run:{claimed.run_id}:start")
         checkpointer = checkpointer_for(scope.tenant_id)
         try:
             graph = build_graph(
@@ -1892,7 +1902,8 @@ def build_agent_tick_driver(
                 model=model,
                 checkpointer=checkpointer,
             )
-            return AgentGraphDriver(
+            tracer.record(ctx, "agent.step", f"agent:run:{claimed.run_id}:drive")
+            outcome = AgentGraphDriver(
                 graph=graph,
                 context_for=lambda _c, _s: _agent_context(ctx),
                 initial_input=lambda _c, _s: {
@@ -1900,6 +1911,12 @@ def build_agent_tick_driver(
                 },
                 resume_for=lambda c, s: approvals.decision_for_run(c.run_id, s),
             )(claimed, scope)
+            # 🔒 `trace.persist`는 **끝났을 때만** 남긴다. 아직 도는 run(pending·waiting)에
+            #    종결 이벤트를 찍으면 커버리지가 채워져, 정작 끝나지 않은 run이 완결로
+            #    보인다(`ACTIVE_TRACE_BASELINE`의 종결 이벤트다).
+            if outcome.done:
+                tracer.record(ctx, "trace.persist", f"agent:run:{claimed.run_id}:persist")
+            return outcome
         finally:
             # PostgresSaver는 전용 커넥션을 수명 동안 소유한다. run마다 새로 열면서 닫지
             # 않으면 tick이 돌수록 커넥션이 샌다 — 지운 driver도 close()를 갖고 있었다.
@@ -1986,6 +2003,9 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         grounding_for=lambda ctx: build_agent_grounding(ctx=ctx, gateway=gateway),
         # 조사 착수는 tick 안의 결정론 코드 경로다 — 모델에게 "지금 조사할까"를 묻지 않는다.
         research_for=build_dossier_research(app_factory),
+        # 관측: 에이전트 run이 trajectory에 남아야 OTel·LangSmith에서 보이고
+        # `validate_terminal` 커버리지가 성립한다 (PLAN_45 C2).
+        tracer=build_active_runtime_tracer(app_factory),
     )
 
 
