@@ -38,11 +38,12 @@
    - ✅ ① *(해소)* 주입 clock 혼용 — `internal_operations.py`에 남은 `datetime.now(UTC)`는 **한 곳**이고 그것은 주입 clock의 **기본값**(`clock or (lambda: datetime.now(UTC))`)이다. 보고된 1009·1177·1249는 현재 코드에 없다.
    - ✅ ② *(무효)* `prepared_decision_resolver` fail-open — 해당 심볼이 `src/` 전체에 **0건**이다. PLAN_44의 에이전트 층 제거와 함께 사라졌다.
    - ✅ ③ *(해소)* env-parity 센서 사각지대 — `test/harness/test_env_key_parity.py`가 env를 읽는 **래퍼 함수를 인식**해 호출부의 키를 해석한다(파일 docstring에 `_bounded_int_env` 예시가 명시). `DEEPSEEK_TIMEOUT_S`·`GOLDEN_EVAL_MAX_CASES` 모두 `.env.example`에 등재돼 있고 센서 GREEN.
-   - [ ] ④ **유효 — outbox `outcome_unknown`이 두 상태를 뭉갠다** (`outbox/aggregate_dispatch.py:465·473`). 라벨은 하나인데 의미가 다르다:
-     - `except Exception` → 호출이 **일어났는지 자체가 불명**이다. 재시도 판단이 열려 있다.
-     - `receipt_ref`가 빈 값 → 호출은 **성공 반환**했고 효과는 발생했다. 다만 **영수증이 없어 감사 불가**다. 여기서 재시도하면 **중복 발송**이 된다.
+   - ✅ ④ *(무효 — 2026-08-15 정정)* outbox `outcome_unknown` 라벨. 처음엔 "두 상태를 뭉개고 재시도하면 중복 발송"이라고 적었으나 **코드와 계약을 확인하니 틀렸다**. 정정 근거 셋:
+     - **의미가 이미 정의돼 있다.** `0070_outbox_result_evidence.sql`: *"`outcome_unknown` means exactly one thing: we have **no evidence** of the provider outcome."* `receipt_ref`가 빈 값이면 **증거 참조가 없는 것**이므로 이 정의상 정확히 `outcome_unknown`이다 — 뭉갠 것이 아니다.
+     - **`completed`로 부를 수 없다.** `aggregate_saga.finish_step`이 `completed`에 `receipt_ref`를 강제한다(`raise ValueError`). 증거 없는 성공을 만들지 못하게 막는 장치다.
+     - **재시도되지 않는다.** `0057`의 트리거가 `outcome_unknown`을 **terminal·immutable**로 강제하고(전이 시 예외), claim은 `pending`/`failed`만 집는다. 따라서 **중복 발송 시나리오는 존재하지 않는다.**
 
-     운영자가 "이 메시지 나갔나?"에 답하려면 둘을 구별해야 한다. 다만 어휘 확장은 enum 3곳(`business_sli`·`execution_projection`·`manager`)·DB 제약·read model을 함께 건드리므로 **PLAN_40/outbox 소유**로 두고 여기서는 착수하지 않는다.
+     남는 것은 관측 뉘앙스뿐이고("한 번도 몰랐다" vs "돌아왔는데 영수증이 없다"), 그것도 위 정의상 같은 부류다. **착수할 결함이 아니다.**
 
 **완료 기준(M1)**: ✅ 충족(2026-06-25) — 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 
