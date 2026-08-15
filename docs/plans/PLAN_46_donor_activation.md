@@ -768,12 +768,24 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 - Phase 5 (3.5b·C2): 0%
 - Phase 6 (자산 처분): 0%
 - Phase 7 (신원 분할): 0%
-- Phase 8 (Langfuse eval): 0% — H-9 선행
+- Phase 8 (Langfuse eval): 0% — H-9 **판정 완료**(self-host). 잔여 = 8.0a EE retention 경계
+
+**총 9 Phase · 완료 3 · 잔여 6.**
+
+| 잔여 Phase | 차단 요인 | 에이전트 단독 가능? |
+|---|---|---|
+| **3B** 모델 경계 복구 | 없음 — 설계 확정 | ✅ 실 키 실측 직전까지 |
+| 4 컨테이너 계약 고정 | 3B | ✅ 전부 (문서·센서) |
+| 5 3.5b 배선 + C2 | **3B** (C2가 툴 발화를 요구) | ✅ 전부 |
+| 6 죽은 자산 처분 | 6.1은 3B·H-2, 6.2는 없음 | 6.2·6.4·6.5 ✅ / 6.1 ❌ |
+| 7 신원 3축 분할 | **H-5**(5.3 A/B/C/D 판정) | ❌ 사람 선행 |
+| 8 Langfuse eval | **8.0a** EE retention 판정 | ❌ 판정 후 ✅ |
 
 **Overall**: 약 35% — P0-A 종료(Phase 1·2·3), **P0-B 신규 발견**(Phase 3B).
 비율이 45%→35%로 내려간 것은 후퇴가 아니라 **분모가 늘어난 것**이다.
 
-**기준선(2026-08-15)**: `pytest --collect-only` = **3221 tests** (Phase 1~3 반영 후)
+**기준선(2026-08-15)**: `pytest --collect-only` = **3235 tests**
+(Phase 1~3 + 생태계 센서 반영. 커밋 `2cf10dd`, security 459)
 
 ---
 
