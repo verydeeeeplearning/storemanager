@@ -2240,6 +2240,79 @@ def _default_agent_container(
     )
 
 
+_SEARCH_MAX_CALLS = 6
+"""한 실행이 낼 수 있는 외부 검색 호출 수. 상한에 닿으면 미확인이 돌아온다."""
+
+_SEARCH_MAX_TOKENS = 12_000
+"""검색 결과가 컨텍스트를 먹는 상한. subagent 격리와 함께 비용 폭발을 막는다."""
+
+
+def build_search_axis(*, ctx: Any, scope: Any, container: Any, searcher: Any) -> Any:
+    """외부 검색 툴 1개를 정책 경계 뒤에 조립한다 (PLAN_46 Phase 6.1).
+
+    `searcher`(`SearchPort`)는 실 Tavily 어댑터다. 그것을 **직접** 에이전트에 주지 않는다 —
+    네이티브 툴 이름이 `tavily_search`라 `web_search`로 매칭하는 미들웨어 3종을 통째로
+    우회한다. 그래서 `SearchPort` → 정책 경계 → `web_search` 툴 순으로 감싼다.
+
+    반환은 `(tool, middleware)`다. 미들웨어 값(민감 용어·상한)은 조립의 몫이므로 여기서 정한다.
+    """
+    from src.domain.interfaces.ports import ToolResult
+    from src.infrastructure.agents.middleware.query_masking import QueryMaskingMiddleware
+    from src.infrastructure.agents.middleware.search_budget import SearchBudgetMiddleware
+    from src.infrastructure.agents.middleware.source_tier import SourceTierMiddleware
+    from src.infrastructure.agents.search_seam import PolicyBoundSearch, ServerOwnedSearchCall
+    from src.infrastructure.agents.tools.search import build_web_search_tool
+    from src.infrastructure.kernel.policy_hook import (
+        PolicyBoundExecutor,
+        StaticToolPolicyGateway,
+    )
+
+    gateway = StaticToolPolicyGateway(receipt_key=_tool_receipt_key())
+
+    def handler(arguments: Any) -> Any:
+        """frozen 인자로 실제 검색을 수행한다. 결과는 **sanitized projection**으로만 나간다."""
+        hits = searcher.search(arguments["query"], max_results=arguments["max_results"])
+        # tool_call_id는 접합부가 결속한다(`PolicyBoundSearch.search`의 bound).
+        return ToolResult(
+            tool_call_id="",
+            success=True,
+            trusted_projection={
+                "results": [{"url": h.url, "title": h.title, "content": h.content} for h in hits]
+            },
+        )
+
+    seam = PolicyBoundSearch(
+        ctx=ctx,
+        scope=scope,
+        run=PolicyBoundExecutor(gateway=gateway).execute,
+        build_call=ServerOwnedSearchCall(ctx=ctx),
+        handler=handler,
+    )
+
+    def sensitive_terms(store_id: Any) -> frozenset[str]:
+        """매장 상호·상세주소. 못 읽으면 **빈 집합이 아니라 예외**여야 하는가?
+
+        아니다 — 여기서만은 빈 집합이 옳다. 사업자번호·전화·이메일 패턴은 매장별 용어
+        없이 `query_reveals_identity`와 `PolicyBoundSearch._safe_query`가 무조건 막는다.
+        프로필이 없는 신규 매장에서 검색을 통째로 막으면 기능이 죽는다.
+        """
+        try:
+            profile = container.profiles.get(store_id)
+        except Exception:
+            return frozenset()
+        return frozenset(
+            value.strip()
+            for key, value in profile.attributes.items()
+            if key in {"name", "store_name", "address", "detail_address"} and value.strip()
+        )
+
+    return build_web_search_tool(seam), [
+        QueryMaskingMiddleware(sensitive_terms=sensitive_terms),
+        SearchBudgetMiddleware(max_calls=_SEARCH_MAX_CALLS, max_tokens=_SEARCH_MAX_TOKENS),
+        SourceTierMiddleware(),
+    ]
+
+
 def _default_agent_graph(*, container: Any, model: Any, checkpointer: Any) -> Any:
     from src.infrastructure.agents.apps import build_patrol_agent
 

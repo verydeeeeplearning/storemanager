@@ -22,6 +22,7 @@ from typing import Any
 
 import pytest
 from src.domain.errors import InvalidValue
+from src.domain.interfaces.ports import ToolResult
 from src.infrastructure.agents.search_seam import PolicyBoundSearch, ServerOwnedSearchCall
 
 
@@ -40,12 +41,9 @@ class _Ctx:
     policy = _Policy()
 
 
-class _Result:
-    """`ToolResult` 자리 — 검색 결과는 sanitized projection으로만 돌아온다."""
-
-    def __init__(self, payload: Any) -> None:
-        self.trusted_projection = payload
-        self.success = True
+def _Result(payload: Any) -> ToolResult:  # noqa: N802
+    """실 `ToolResult`를 쓴다 — 접합부가 `replace()`로 호출에 결속하므로 dataclass여야 한다."""
+    return ToolResult(tool_call_id="", success=True, trusted_projection={"hits": payload})
 
 
 class _RecordingBoundary:

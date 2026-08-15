@@ -70,25 +70,22 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     "src.infrastructure.agents.dossier_draft_seam": "PLAN_46 Phase 5.3 (배치 러너 진입점)",
 }
 
-_SEARCH_AXIS = {  # (b) 검색축
-    # patrol에 검색 툴이 없고 subagent도 넘기지 않는다. 전부 dead.
-    # ✅ 좋은 소식: 게이트 밖 외부 검색이 production에 **없다**(Tavily 미도달).
-    # ⚠️ 켜는 것은 PLAN_45 5.3 인가 모델 판정에 종속된다.
-    "src.infrastructure.agents.search_seam": "PLAN_46 Phase 6.1 (5.3 종속)",
+_SEARCH_AXIS = {  # (b) 검색축 — 툴·미들웨어·경계는 배선 완료, subagent 결선만 남음
+    # ✅ 2026-08-15 **Phase 6.1 절반 배선**. `search_seam`·`tools.search`·미들웨어 3종과
+    # 그것이 끌어오는 도메인 값객체(`search`·`search_budget`·`search_result`·`source_tier`)가
+    # 도달 가능해져 이 목록에서 내려갔다(`composition.build_search_axis`).
+    # 외부 검색은 이제 `PolicyBoundExecutor` 단일 sync 경계를 지난다 — frozen 인자로
+    # 실행되고 결과가 감사에 1건 남는다.
+    #
+    # 🔵 남은 것은 **subagent 결선**이다. `build_search_axis`가 (툴, 미들웨어)를 만들지만
+    # `_default_agent_graph`가 아직 `subagents=`를 넘기지 않는다 — analyst/searcher가
+    # patrol에 붙는 순간 아래 넷이 함께 내려간다.
     "src.infrastructure.agents.external.tavily_searcher": "PLAN_46 Phase 6.1 (5.3 종속)",
     "src.infrastructure.agents.external.search_cache": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.infrastructure.agents.tools.search": "PLAN_46 Phase 6.1 (5.3 종속)",
     "src.infrastructure.agents.tools.__init__": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.infrastructure.agents.middleware.query_masking": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.infrastructure.agents.middleware.search_budget": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.infrastructure.agents.middleware.source_tier": "PLAN_46 Phase 6.1 (5.3 종속)",
     "src.infrastructure.agents.subagents.__init__": "PLAN_46 Phase 6.1 (5.3 종속)",
     "src.infrastructure.agents.subagents.analyst": "PLAN_46 Phase 6.1 (5.3 종속)",
     "src.infrastructure.agents.subagents.searcher": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.domain.agents.interfaces.search": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.domain.agents.value_objects.search_budget": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.domain.agents.value_objects.search_result": "PLAN_46 Phase 6.1 (5.3 종속)",
-    "src.domain.agents.value_objects.source_tier": "PLAN_46 Phase 6.1 (5.3 종속)",
 }
 
 _SOURCE_HEALTH_AXIS = {  # (c) 소스헬스축 — 감시 절반은 배선 완료, 학습 절반은 Phase 8

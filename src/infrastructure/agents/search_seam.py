@@ -19,7 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from src.domain.errors import InvalidValue
@@ -62,7 +62,17 @@ class PolicyBoundSearch:
             "max_results": self._bounded_results(max_results),
         }
         call = self.build_call(WEB_SEARCH_TOOL, arguments)
-        result = self.run(call, self.ctx.policy, self.handler)
+
+        def bound(prepared_arguments: Any) -> Any:
+            """결과를 **이 호출에** 결속한다.
+
+            `PolicyBoundExecutor`는 `result.tool_call_id != prepared.call.tool_call_id`면
+            거부한다(결속되지 않은 결과는 어느 호출의 것인지 알 수 없으므로). handler는
+            인자만 받으므로 id를 알 방법이 없다 — 결속은 봉투를 만든 이쪽의 몫이다.
+            """
+            return replace(self.handler(prepared_arguments), tool_call_id=call.tool_call_id)
+
+        result = self.run(call, self.ctx.policy, bound)
         # `trusted_projection`만 돌려준다 — `ToolResult` 계약이 "sanitized, schema-pinned
         # data only; raw remote output stays quarantined by ref"라고 못박는다. 웹 검색
         # 결과는 **신뢰할 수 없는 외부 콘텐츠**라 이 구분이 특히 중요하다.
