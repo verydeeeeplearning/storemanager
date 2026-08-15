@@ -779,11 +779,19 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
   - ⚠️ **Langfuse Cloud를 쓰게 되면** 그때는 국외이전 검토가 필요하다(동의서·DPA).
     self-host인 한 이 항목은 닫혀 있다
 - [x] 8.0a ✅ **판정(2026-08-15): 보존을 우리 쪽에서 통제한다 — EE 안 쓴다.**
-      어댑터가 내보내는 payload는 키가 **고정**돼 있고 자유 텍스트 자리가 없다
-      (`dataset_ref`·`baseline_window`·`run_id` 셋뿐). 참조와 창만 나가므로 Langfuse
-      안에 보존정책을 강제할 이유가 없어진다. 자유 텍스트 필드를 하나라도 열어두면
-      언젠가 원문이 실리므로 **열지 않는 것**이 강제 수단이다(M38이 이를 검출).
-      → `LANGFUSE_EE_LICENSE_KEY` 불필요, MIT 코어만 쓴다.
+      ⚠️ **근거 정정(설치본 실측, langfuse 4.14.4)**: 처음엔 "참조만 나가니 보존할
+      것이 없다"고 적었으나 **틀렸다**. 실 시그니처는
+      `run_experiment(*, name, run_name, description, data, task, evaluators, metadata, ...)`
+      이고 **`data`가 실제 아이템을 싣는다** — 실험을 돌리려면 데이터가 있어야 한다.
+
+      정정된 근거: 보존 통제는 **아이템이 데이터셋에 들어갈 때**의 redaction이다.
+      `FeedbackFlywheelEntry`가 이미 3단계 게이트(`sme_approved`·`redaction_applied`·
+      `assertion_eval_passed`)를 계약으로 갖고 있고, 래퍼는 그것을 우회하지 않는다
+      (`DatasetLoader`의 계약 = redaction 통과분만 반환).
+
+      전송 계층에서 지키는 것은 **자유 텍스트 자리를 열지 않는 것**이다 —
+      `description`·`metadata`를 아예 전달하지 않는다(M38 검출).
+      → `LANGFUSE_EE_LICENSE_KEY` 불필요, MIT 코어만 쓴다는 결론은 유지된다.
 - [ ] ~~8.0a 원문~~ ⚠️ **EE 경계 확인**: **retention 정책이 EE**다. 우리 계약에는 이미
       `retention_class`가 있고 PLAN_06이 보존 요건을 갖는다 — Langfuse **안**의 데이터에
       보존정책을 강제해야 한다면 EE가 필요하다. 대안: 보존을 **우리 쪽에서** 통제하고

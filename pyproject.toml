@@ -30,6 +30,7 @@ dependencies = [
     "PyJWT[crypto]>=2.10,<3", # Supabase asymmetric JWKS verification (ES256/RS256)
     "cryptography>=49,<50",  # pinned Ed25519 LAB-01 independent-review attestations
     "google-auth[requests]>=2.40,<3", # Cloud Scheduler Google-signed OIDC verification
+    "langfuse>=4.14.4",
 ]
 
 [dependency-groups]
