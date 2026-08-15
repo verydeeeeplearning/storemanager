@@ -60,9 +60,17 @@ class TestIdentityAndDeadline:
         )
         assert [item.item_id for item in source.list_items()] == ["PBLN-1"]
 
-    def test_apply_end_becomes_the_deadline(self) -> None:
+    @pytest.mark.parametrize("raw", ["2026-07-30", "20260730"])
+    def test_apply_end_becomes_the_deadline(self, raw: str) -> None:
+        """🚨 하이픈 형식이 **상류의 실제 형식**이다(실측 2026-08-16, 첫 실 키 호출).
+
+        이 케이스는 원래 아래 `TestMalformedDeadlineIsLoud`에 "해석 불가" 예시로
+        들어 있었다. 즉 **틀린 가정이 테스트에 박혀** 있었고, 대역만 쓰는 한
+        영원히 초록이었다. 실 API를 한 번 부르자 첫 공고에서 깨졌다.
+        지우지 않고 이쪽으로 옮긴다 — 어느 쪽이 참인지가 기록으로 남아야 한다.
+        """
         source = BizinfoWatchSource(
-            source_id=SOURCE_ID, fetch=_FakeFetch([_catalog("PBLN-1", "20260730")])
+            source_id=SOURCE_ID, fetch=_FakeFetch([_catalog("PBLN-1", raw)])
         )
         assert source.list_items()[0].deadline == date(2026, 7, 30)
 
@@ -77,7 +85,9 @@ class TestIdentityAndDeadline:
 class TestMalformedDeadlineIsLoud:
     """🚨 형식 깨짐을 `None`으로 삼키지 않는다 — 그것이 조용한 미승격을 만든다."""
 
-    @pytest.mark.parametrize("bad", ["2026-07-30", "20260732", "곧마감", "202607"])
+    # ⚠️ `2026-07-30`은 여기 있었으나 **상류의 정상 형식**으로 판명돼 위로 옮겼다.
+    #    남은 것들은 진짜로 해석 불가다: 없는 날짜·자연어·자릿수 부족·다른 구분자.
+    @pytest.mark.parametrize("bad", ["20260732", "곧마감", "202607", "2026.07.30"])
     def test_unparseable_deadline_raises(self, bad: str) -> None:
         source = BizinfoWatchSource(
             source_id=SOURCE_ID, fetch=_FakeFetch([_catalog("PBLN-1", bad)])

@@ -747,8 +747,13 @@ def ingest_bizinfo_grants(
     from src.domain.interfaces.ports import StateRepository, TenantScope
 
     driver = build_bizinfo_driver()
+    # 🔒 정책을 안 넘기면 드라이버가 **전 egress를 차단**한다(fail-closed). 실측 2026-08-16:
+    #    여기가 비어 있어서 실 키가 생기자마자 라이브 수집이 통째로 죽었다.
     catalogs = driver.fetch_all(  # type: ignore[attr-defined]
-        credential_ref=_BIZINFO_CRED_REF, rows=rows, max_pages=max_pages
+        credential_ref=_BIZINFO_CRED_REF,
+        rows=rows,
+        max_pages=max_pages,
+        policy=build_bizinfo_egress_policy(),
     )
     return ingest_grants(
         catalogs=catalogs,
@@ -804,8 +809,12 @@ def run_source_watch(
     driver = build_bizinfo_driver()
 
     def fetch() -> Any:
+        # 🔒 `ingest_bizinfo_grants`와 같은 이유로 정책이 필수다 — 없으면 fail-closed.
         return driver.fetch_all(  # type: ignore[attr-defined]
-            credential_ref=_BIZINFO_CRED_REF, rows=rows, max_pages=max_pages
+            credential_ref=_BIZINFO_CRED_REF,
+            rows=rows,
+            max_pages=max_pages,
+            policy=build_bizinfo_egress_policy(),
         )
 
     use_case = DetectChangesUseCase(
@@ -862,6 +871,12 @@ def ingest_law(
 
     if driver is None:
         driver = build_law_driver()
+    if policy is None:
+        # 🔒 정책이 없으면 실 드라이버가 **전 egress를 차단**한다(fail-closed). 조립 root가
+        #    호스트 하나짜리 최소 정책을 만들어 준다 — `build_law_egress_policy`는 이 목적으로
+        #    쓰였는데 **src 호출자가 0건**이었다(실측 2026-08-16, 기업마당과 같은 결함).
+        #    fake driver를 주입하는 테스트는 egress를 타지 않으므로 영향이 없다.
+        policy = build_law_egress_policy()
     if not mst:
         rows = driver.search(  # type: ignore[attr-defined]
             law_name=law_name, credential_ref=credential_ref, policy=policy
@@ -1231,17 +1246,23 @@ def build_remote_sandbox_from_env() -> object | None:
     )
 
 
-def build_law_egress_policy() -> Any:
-    """법령 fetch용 PolicySnapshot — egress allowlist에 www.law.go.kr 포함(allowlist 강제).
+def _single_host_egress_policy(*, host: str, label: str) -> Any:
+    """호스트 **하나만** 허용하는 비런타임 배치용 PolicySnapshot.
 
-    드라이버 egress 불변식(assert_egress_allowed)을 켜기 위한 최소 정책. 법령 호스트만 허용.
+    드라이버의 egress 불변식(`assert_egress_allowed`)은 정책이 없으면 **전 egress를
+    차단**한다(fail-closed). 그래서 배치 진입점은 정책을 반드시 만들어 넘겨야 한다.
+
+    ⚠️ 이것은 "optional 파라미터 + dev 기본값"(PLAN_46이 반복해서 잡은 안티패턴)이
+    **아니다.** 그 안티패턴은 *조용히 허용적인* 기본값이 문제였다. 여기 만드는 값은
+    반대로 **가능한 가장 좁은 정책**이다 — 그 드라이버 자신의 호스트 하나뿐이고,
+    런타임 권위는 0(`no-runtime-authority`)이다. 조립 root가 DI를 하는 것이지
+    편의 기본값을 까는 것이 아니다.
     """
     from src.domain.interfaces.ports import PolicySnapshot
-    from src.infrastructure.drivers.law import LAW_HOST
 
     return PolicySnapshot(
         tenant_id="",
-        snapshot_hash="law-egress",
+        snapshot_hash=f"{label}-egress",
         policy_version="pv1",
         tool_registry_version="tr1",
         model_policy_version="mp1",
@@ -1251,16 +1272,37 @@ def build_law_egress_policy() -> Any:
         data_classification_policy_ref="dc1",
         redaction_policy_ref="rd1",
         trace_policy_ref="trp1",
-        delegation_policy_ref="delegation-policy:non-runtime-law-egress",
+        delegation_policy_ref=f"delegation-policy:non-runtime-{label}-egress",
         delegation_policy_version=1,
         delegation_policy_hash=hashlib.sha256(
-            b"delegation-policy:non-runtime-law-egress:v1"
+            f"delegation-policy:non-runtime-{label}-egress:v1".encode()
         ).hexdigest(),
         compiled_authorization_digest="sha256:"
-        + hashlib.sha256(b"no-runtime-authority:law-egress:v1").hexdigest(),
+        + hashlib.sha256(f"no-runtime-authority:{label}-egress:v1".encode()).hexdigest(),
         revocation_epoch=0,
-        provider_allowlist=(LAW_HOST,),
+        provider_allowlist=(host,),
     )
+
+
+def build_law_egress_policy() -> Any:
+    """법령 fetch용 PolicySnapshot — egress allowlist에 www.law.go.kr 포함(allowlist 강제)."""
+    from src.infrastructure.drivers.law import LAW_HOST
+
+    return _single_host_egress_policy(host=LAW_HOST, label="law")
+
+
+def build_bizinfo_egress_policy() -> Any:
+    """기업마당 fetch용 PolicySnapshot — www.bizinfo.go.kr 하나만 허용.
+
+    🚨 **2026-08-16 실측으로 생긴 함수다.** 법령 쪽에는 `build_law_egress_policy`가
+    있었지만 기업마당에는 짝이 없었고, `ingest_bizinfo_grants`·`run_source_watch`가
+    `fetch_all(policy=...)`를 **넘기지 않아** 실 키가 생기자마자 전부
+    `DriverError: egress 거부 (fail-closed)`로 죽었다. 키가 비어 있던 동안에는
+    라이브 테스트가 skip돼서 이 사실이 드러나지 않았다.
+    """
+    from src.infrastructure.drivers.bizinfo import BIZINFO_HOST
+
+    return _single_host_egress_policy(host=BIZINFO_HOST, label="bizinfo")
 
 
 def ingest_corpus(

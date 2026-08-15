@@ -7,7 +7,7 @@ crtfcKey 주입 경로를 end-to-end 검증한다. PLAN_04 MON-03 실배선.
 import os
 
 import pytest
-from src.infrastructure.composition import build_bizinfo_driver
+from src.infrastructure.composition import build_bizinfo_driver, build_bizinfo_egress_policy
 
 pytestmark = pytest.mark.integration
 
@@ -18,7 +18,14 @@ pytestmark = pytest.mark.integration
 )
 def test_bizinfo_live_fetch_page():
     driver = build_bizinfo_driver()
-    items, total = driver.fetch_page(credential_ref="cred://bizinfo/crtfcKey", page=1, rows=3)
+    # 🔒 정책 없이는 드라이버가 전 egress를 차단한다(fail-closed). 프로덕션 조립이
+    #    넘기는 것과 **같은** 정책을 넘긴다 — 테스트만 다른 경로를 타면 의미가 없다.
+    items, total = driver.fetch_page(
+        credential_ref="cred://bizinfo/crtfcKey",
+        page=1,
+        rows=3,
+        policy=build_bizinfo_egress_policy(),
+    )
 
     assert total > 0  # totCnt
     assert len(items) >= 1

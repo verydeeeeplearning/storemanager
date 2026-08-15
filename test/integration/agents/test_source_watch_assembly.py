@@ -53,6 +53,27 @@ def _catalog(external_id: str, apply_end: str | None) -> GrantCatalog:
     )
 
 
+def _require_egress_policy(policy: Any) -> None:
+    """🔒 조립이 egress 정책을 **실제로** 넘기는지 대역이 확인한다.
+
+    실 드라이버는 `policy is None`이면 전 egress를 차단한다(fail-closed). 대역이 그
+    인자를 그냥 삼키면, 조립에서 정책이 빠져도 이 테스트는 초록이고 **라이브에서만**
+    깨진다 — 정확히 2026-08-16에 일어난 일이다(`ingest_bizinfo_grants`·`run_source_watch`
+    둘 다 정책을 안 넘기고 있었고, 실 키가 들어오자 전부 `DriverError`로 죽었다).
+
+    그래서 대역이 관대해지지 않게 붙잡는다. 여기가 red면 조립에서 정책이 빠진 것이다.
+    """
+    assert policy is not None, (
+        "조립이 egress 정책을 넘기지 않았습니다 — 실 드라이버라면 전 egress가 "
+        "차단됩니다(fail-closed). `build_bizinfo_egress_policy()` 주입을 확인하세요."
+    )
+    allowlist = tuple(getattr(policy, "provider_allowlist", ()))
+    assert allowlist == ("www.bizinfo.go.kr",), (
+        f"egress allowlist가 기업마당 호스트 하나가 아닙니다: {allowlist} — "
+        "배치 정책은 자기 호스트만 열어야 합니다."
+    )
+
+
 class _StubDriver:
     """`build_bizinfo_driver()`가 돌려주는 것의 형태만 맞춘 대역 — 네트워크만 끊는다."""
 
@@ -60,17 +81,18 @@ class _StubDriver:
         self._catalogs = catalogs
 
     def fetch_all(
-        self, *, credential_ref: str, rows: int, max_pages: int
+        self, *, credential_ref: str, rows: int, max_pages: int, policy: Any = None
     ) -> Sequence[GrantCatalog]:
         del credential_ref, rows, max_pages
+        _require_egress_policy(policy)
         return self._catalogs
 
 
 class _FailingDriver:
     def fetch_all(
-        self, *, credential_ref: str, rows: int, max_pages: int
+        self, *, credential_ref: str, rows: int, max_pages: int, policy: Any = None
     ) -> Sequence[GrantCatalog]:
-        del credential_ref, rows, max_pages
+        del credential_ref, rows, max_pages, policy
         msg = "상류 응답 없음(테스트 대역)"
         raise RuntimeError(msg)
 

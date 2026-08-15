@@ -17,7 +17,10 @@ from src.domain.value_objects.driver_data import GrantCatalog
 from src.infrastructure.drivers.base import BaseDriver, DriverRequest
 
 _BASE = "https://www.bizinfo.go.kr"
-_HOST = "www.bizinfo.go.kr"
+BIZINFO_HOST = "www.bizinfo.go.kr"
+"""egress allowlist에 넣을 호스트. `LAW_HOST`와 같은 결로 **공개**한다 —
+조립 쪽이 정책을 만들려면 호스트를 알아야 하는데, private이면 조립이 문자열을 다시
+적게 되고 그 순간 드라이버와 정책이 갈라진다."""
 _PATH = "/uss/rss/bizinfoApi.do"
 BIZINFO_API_URL = f"{_BASE}{_PATH}"
 _DEFAULT_DAILY_QUOTA = 100_000  # data.go.kr 운영계정 일 한도
@@ -30,7 +33,12 @@ _DATAGOKR_DAILY_QUOTA = 10_000  # data.go.kr 개발계정 일 한도
 
 
 def _split_period(value: str | None) -> tuple[str | None, str | None]:
-    """`"20260101 ~ 20260215"` → ("20260101","20260215"). 없으면 (None, None)."""
+    """`"2026-08-01 ~ 2026-08-28"` → ("2026-08-01","2026-08-28"). 없으면 (None, None).
+
+    ⚠️ 값은 **그대로 통과**시킨다(정규화하지 않는다). 상류 실 데이터는 하이픈 형식이며
+    (실측 2026-08-16), 예전 docstring은 `20260101` 형식만 예시로 들어 파싱하는 쪽이
+    그 가정을 그대로 믿었다 — `bizinfo_source._DEADLINE_FORMATS` 참조.
+    """
     if not value:
         return None, None
     if "~" in value:
@@ -104,7 +112,7 @@ class BizinfoDriver:
             raise DriverError(f"bizinfo 일 한도 초과 (quota={self.daily_quota})")
         self.calls_today += 1
         request = DriverRequest(
-            target_host=_HOST,
+            target_host=BIZINFO_HOST,
             path=_PATH,
             params={"dataType": "json", "pageUnit": str(rows), "pageIndex": str(page)},
             arguments={"crtfc_key": credential_ref},  # credential_ref만(raw secret 거부)

@@ -29,7 +29,16 @@ from src.domain.value_objects.driver_data import GrantCatalog
 CatalogFetch = Callable[[], Sequence[GrantCatalog]]
 """공고 카탈로그 수집기. 드라이버·크레덴셜·페이지 수는 조립 쪽이 닫아서 넘긴다."""
 
-_DEADLINE_FORMAT = "%Y%m%d"
+_DEADLINE_FORMATS = ("%Y-%m-%d", "%Y%m%d")
+"""상류가 실제로 쓰는 마감 형식들. **관측된 순서**로 둔다.
+
+🚨 처음엔 `("%Y%m%d",)` 하나였고, 그 가정은 **틀렸다**. 실 키로 기업마당을 처음 호출한
+날(2026-08-16) 첫 공고에서 바로 깨졌다 — `reqstBeginEndDe`가 `2026-08-01 ~ 2026-08-28`
+처럼 **하이픈**을 쓴다. 대역(stub)으로는 영원히 못 보는 종류의 오류다.
+
+여러 형식을 받되 **모르는 형식은 여전히 예외**다. 관대해지는 것과 삼키는 것은 다르다 —
+`None`으로 흘리면 마감 임박 공고가 조용히 미승격된다(아래 §왜 예외를 던지나).
+"""
 
 
 @dataclass(frozen=True)
@@ -57,12 +66,14 @@ class BizinfoWatchSource:
         if raw is None or not raw.strip():
             return None  # 상시 모집 공고는 마감이 없다 — 정상이다.
         text = raw.strip()
-        try:
-            return datetime.strptime(text, _DEADLINE_FORMAT).date()
-        except ValueError as exc:
-            msg = (
-                f"{self.source_id} 공고 {item_id}의 마감 형식을 해석할 수 없습니다: {text} "
-                f"(기대 형식 YYYYMMDD). 상류 스키마가 바뀌었을 수 있습니다 — "
-                "None으로 삼키면 마감 임박 공고가 조용히 미승격됩니다."
-            )
-            raise DriverError(msg) from exc
+        for fmt in _DEADLINE_FORMATS:
+            try:
+                return datetime.strptime(text, fmt).date()
+            except ValueError:
+                continue
+        msg = (
+            f"{self.source_id} 공고 {item_id}의 마감 형식을 해석할 수 없습니다: {text} "
+            f"(아는 형식 {', '.join(_DEADLINE_FORMATS)}). 상류 스키마가 바뀌었을 수 있습니다 — "
+            "None으로 삼키면 마감 임박 공고가 조용히 미승격됩니다."
+        )
+        raise DriverError(msg)

@@ -745,6 +745,47 @@ provider(payload)       ← 3-튜플 반환
 
 ---
 
+### Phase 6.2e: 실 키가 들어오자 드러난 것 (2026-08-16)
+
+사용자가 공공 API 키 4종(`BIZINFO_CRTFC_KEY`·`LAW_OC`·`DATA_GO_KR_API_KEY`·`NTS_SERVICE_KEY`)을
+채웠다. 그 즉시 **skip으로 가려져 있던 결함 두 개**가 드러났다. 둘 다 대역으로는 영원히
+잡히지 않는 종류다.
+
+- [x] **결함 1 — 기업마당 egress가 조립에서 통째로 막혀 있었다.**
+  `BaseDriver`는 `policy is None`이면 **전 egress를 차단**한다(fail-closed, 감사 F-I).
+  그런데 `ingest_bizinfo_grants`·`run_source_watch` 어느 쪽도 `fetch_all(policy=)`를
+  넘기지 않았다. 즉 실 키만 있으면 되는 상태가 아니라 **애초에 나갈 수 없는 상태**였다.
+  - 법령 쪽에는 `build_law_egress_policy`가 **있었는데 src 호출자가 0건**이었다 —
+    이 세션이 반복해서 잡은 "만들어 두고 안 꽂음"의 세 번째 사례다
+  - → `build_bizinfo_egress_policy` 신설 + `_single_host_egress_policy`로 공통화,
+    `ingest_bizinfo_grants`·`run_source_watch`·`ingest_law` 모두 명시 주입
+  - 📌 이건 "optional 기본값" 안티패턴이 **아니다**. 그 안티패턴은 *조용히 허용적인*
+    기본값이 문제였고, 여기 만드는 값은 **가능한 가장 좁은 정책**(자기 호스트 하나,
+    런타임 권위 0)이다. 조립 root가 DI를 하는 것이지 편의 기본값이 아니다
+  - `BIZINFO_HOST`를 공개 상수로 승격(`LAW_HOST`와 같은 결) — private이면 조립이
+    호스트 문자열을 다시 적게 되고 그 순간 드라이버와 정책이 갈라진다
+- [x] **결함 2 — 마감일 형식 가정이 틀렸다.** `_DEADLINE_FORMAT = "%Y%m%d"`였는데
+  상류는 `2026-08-01 ~ 2026-08-28`처럼 **하이픈**을 쓴다. MON-03 감시축이 실 공고마다
+  `DriverError`로 죽는다.
+  - 🚨 **틀린 가정이 테스트에 박혀 있었다.** `test_bizinfo_watch_source.py`가
+    `"2026-07-30"`을 "해석 불가" 예시로 들고 있었다 — 대역만 쓰는 한 영원히 초록이다.
+    지우지 않고 정상 케이스로 **옮겼다**. 어느 쪽이 참인지가 기록으로 남아야 한다
+  - `_DEADLINE_FORMATS` 복수형으로 넓히되 **모르는 형식은 여전히 예외**다.
+    관대해지는 것과 삼키는 것은 다르다
+  - `_split_period` docstring도 옛 형식만 예시로 들고 있었다(파싱하는 쪽이 그걸 믿었다)
+- 📌 **`test/integration/test_source_watch_live.py`가 첫 실행에서 제 값을 했다.**
+  Phase 6.2a에 이 파일을 추가하며 "`apply_end` 형식 가정은 대역으로 증명 불가"라고
+  적었는데, 실제로 그 가정이 틀렸고 이 테스트가 그것을 잡았다
+
+**여전히 열리지 않는 것**(키 문제가 아니다):
+
+| 대상 | 막는 것 |
+|---|---|
+| `test_law_ingest_live.py` | **PLAN_32 A10 인입 워커.** `_build_okf_adapter`는 `run_context`/`state_conn_factory`가 없으면 조용히 `None`을 돌려준다(임베딩이 ModelGateway 예산 회계를 지나야 하므로). `LAW_OC`를 채워도 A10 전까지 안 열린다 — 실패 메시지가 "env 확인"이라 엉뚱한 곳을 가리키고 있어 정정했다 |
+| `NTS_SERVICE_KEY` | **테스트가 아예 없다.** `build_nts_business_driver`는 앞서 전수 조사에서 나온 "검증 0" 진입점 3개 중 하나이며 PLAN_02/37 Phase 2 범위다 |
+
+---
+
 ### Phase 7: 인가 신원 3축 분할 (분리 가능)
 **Goal**: MCP·도너 도구가 거짓 권위 없이 게이트를 지난다
 **Status**: ✅ **Complete** (2026-08-15) — 뮤테이션 **M20~M27 전건 DETECTED**
