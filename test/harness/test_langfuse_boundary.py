@@ -100,3 +100,53 @@ def test_the_evaluation_adapter_does_not_import_the_agent_tree() -> None:
         + "\n  ".join(offenders)
         + "\n평가는 포트 계약으로만 말합니다 — 그래야 승격 게이트 소유자가 PLAN_11 하나로 남습니다."
     )
+
+
+# ---------------------------------------------------------------------------
+# 도달성 — 착지 ≠ 활성화 (PLAN_46이 스스로에게 적용하는 규칙)
+# ---------------------------------------------------------------------------
+
+_LANGFUSE_ADAPTERS = ("LangfuseEvalRunner", "LangfuseExperimentClient")
+
+_NO_PRODUCTION_CONSUMER_YET = """\
+2026-08-15 실측: 두 어댑터 모두 `src/` 생성 지점이 **0건**이다(테스트만 만든다).
+
+이것은 결함이 아니라 **등재된 공백**이다. 이유:
+
+- 승격 경로는 `PostgresGoldenEvalRunner`(서버 궤적 러너)를 쓴다. Phase 8.4가 승격 판정의
+  **단일 소유자를 PLAN_11로 고정**했으므로, Langfuse를 그 경로에 꽂으면 게이트가 두 벌이 된다.
+- Langfuse 어댑터가 담당하는 것은 **실험/백테스트** 실행인데, 그것을 **주기적으로 돌리는
+  소비자가 아직 없다**(스케줄러 배선은 PLAN_34 rollout 소유).
+
+그래서 지금 composition에 조립하면 호출자 없는 조립이 되어 공허함이 한 층 내려갈 뿐이다.
+
+소유: PLAN_46 Phase 8 잔여 → 실험 스케줄러가 생길 때 배선한다.
+"""
+
+
+def test_the_langfuse_adapters_have_no_production_construction_site_yet() -> None:
+    """🔒 공백을 **등재된 상태**로 유지한다 — 배선되면 이 센서가 빨개진다.
+
+    PLAN_46의 주제가 "착지 ≠ 활성화"인데, Phase 8이 만든 것도 같은 상태다.
+    그 사실을 문서가 아니라 **코드로** 붙잡아 둔다. 누군가 배선하면 여기가 실패하고,
+    그때 이 항목을 내리면서 플랜의 잔여도 함께 닫히도록 강제한다
+    (`INTENDED_UNREACHABLE`이 도너 트리에 대해 하는 일과 같은 규칙).
+    """
+    sites: list[str] = []
+    for path in _python_files("src"):
+        text = path.read_text(encoding="utf-8")
+        for adapter in _LANGFUSE_ADAPTERS:
+            # 정의(`class X`)가 아니라 **생성**(`X(`)만 센다.
+            if f"{adapter}(" in text and f"class {adapter}" not in text:
+                sites.append(f"{path.relative_to(_REPO_ROOT).as_posix()} :: {adapter}")
+
+    assert sites == [], (
+        "Langfuse 어댑터가 production에서 조립되기 시작했습니다:\n  "
+        + "\n  ".join(sites)
+        + "\n\n좋은 소식입니다 — 다만 함께 해야 할 일이 있습니다:\n"
+        "  1. 이 센서(등재된 공백)를 내리세요\n"
+        "  2. PLAN_46 Phase 8 잔여를 닫으세요\n"
+        "  3. 🔒 승격 경로에 꽂은 것이 아닌지 확인하세요 — 승격 판정의 단일 소유자는\n"
+        "     PLAN_11입니다(`test/security/test_promotion_gate_single_owner.py`)\n\n"
+        f"등재 사유:\n{_NO_PRODUCTION_CONSUMER_YET}"
+    )

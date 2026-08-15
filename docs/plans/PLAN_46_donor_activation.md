@@ -1005,6 +1005,36 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 - [x] 8.5 ✅ env·시크릿(`LANGFUSE_*`) `.env.example` 등재 + `test_env_key_parity` 통과
 - [x] 8.6 ✅ `pyproject.toml` `langfuse>=4.14.4,<5` + 하한 근거 주석(시그니처를 실측한 버전)
 
+#### ⚠️ Phase 8이 **자기 자신에게** 같은 병을 냈다 (2026-08-15 자기점검)
+
+이 플랜의 주제는 **착지 ≠ 활성화**다. 그 기준으로 Phase 8을 다시 재보니:
+
+    grep "LangfuseEvalRunner("      src/  → 0건
+    grep "LangfuseExperimentClient(" src/ → 0건   (테스트만 만든다)
+
+**어댑터는 실 서버 상대로 동작이 검증됐지만(8.3 live 5 PASS), production에서 조립되지
+않는다.** PLAN_45가 도너에 한 것과 정확히 같은 상태다 — 그리고 도너 트리를 지키는
+`test_donor_reachability.py`는 `src/infrastructure/evaluation/`을 **보지 않아서**
+이 공백이 어떤 센서에도 걸리지 않았다.
+
+##### 그래서 지금 배선하지 않는 이유
+
+- 승격 경로는 `PostgresGoldenEvalRunner`(서버 궤적 러너)를 쓴다. **8.4가 승격 판정의
+  단일 소유자를 PLAN_11로 고정**했으므로 Langfuse를 그 경로에 꽂으면 게이트가 두 벌이 된다
+- Langfuse 어댑터가 담당하는 것은 **실험/백테스트**인데 그것을 **주기적으로 돌리는 소비자가
+  아직 없다**(스케줄러 배선은 PLAN_34 rollout 소유)
+
+지금 composition에 조립하면 호출자 없는 조립이 되어 **공허함이 한 층 내려갈 뿐**이다.
+
+##### 대신 한 것 — 공백을 코드로 등재
+
+`test/harness/test_langfuse_boundary.py`에 도달성 항목을 추가했다(M46 DETECTED).
+누군가 배선하면 이 센서가 **빨개지고**, 그때 등재를 내리면서 아래 잔여도 함께 닫히도록
+강제한다 — `INTENDED_UNREACHABLE`이 도너 트리에 대해 하는 일과 같은 규칙이다.
+실패 메시지에 "승격 경로에 꽂은 것이 아닌지 확인하라"는 경고도 함께 넣었다.
+
+- [ ] **8.7 실험 스케줄러가 생길 때 Langfuse 어댑터를 배선한다** (PLAN_34 rollout 이후)
+
 #### Quality Gate
 - [x] H-9 판정 기록됨, 판정 전 어댑터 비활성(fail-closed)
 - [x] eval 경로에서 PII 원문 유출 0 — `pytest -m security` 신규 케이스 포함
