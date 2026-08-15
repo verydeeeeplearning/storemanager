@@ -38,7 +38,10 @@ class _ExperimentResult:
 class _SDK:
     def __init__(self, result: Any = None) -> None:
         self.calls: list[dict[str, Any]] = []
-        self._result = result or _ExperimentResult([])
+        # 기본값이 **1건 실행**인 이유: 실 서버는 보낸 아이템마다 결과를 돌려준다.
+        # 빈 결과를 기본으로 두면 `_require_every_item_ran`이 늘 걸리고, 그 방어가
+        # 실제로 무엇을 잡는지 흐려진다(0건은 '조용히 건너뜀'의 신호다 — 2026-08-15 실측).
+        self._result = result or _ExperimentResult([_ItemResult([])])
 
     def run_experiment(self, **kwargs: Any) -> Any:
         self.calls.append(kwargs)
@@ -84,6 +87,50 @@ class TestEmptyDatasetIsRefused:
             _client(_SDK(), items=[]).run_experiment(
                 dataset_ref="ds", baseline_window="7d", run_id="r-1"
             )
+
+
+class TestSilentlySkippedItemsAreRefused:
+    """🚨 실 서버는 형태가 어긋난 아이템을 **예외 없이** 건너뛴다 (2026-08-15 실측).
+
+        Item 0 failed: Experiment Item is missing input. Skipping item.
+        item_results: 0
+
+    실험이 "성공"으로 끝나고 점수가 0건이면 상류에서 **"실패가 없다"로 읽힌다.**
+    보낸 개수와 돌아온 개수를 대조해 그 상태를 실패로 만든다.
+    """
+
+    def test_zero_results_for_one_item_is_refused(self) -> None:
+        sdk = _SDK(_ExperimentResult([]))
+        with pytest.raises(InvalidValue, match="1건을 보냈는데 0건"):
+            _client(sdk).run_experiment(dataset_ref="ds", baseline_window="7d", run_id="r-1")
+
+    def test_a_partial_run_is_refused(self) -> None:
+        """일부만 돌아도 안 된다 — 건너뛴 케이스가 '통과'로 세어지면 커버리지가 거짓이 된다."""
+        sdk = _SDK(_ExperimentResult([_ItemResult([])]))
+        with pytest.raises(InvalidValue, match="2건을 보냈는데 1건"):
+            _client(
+                sdk, items=[dict(_REF_ITEM), {**_REF_ITEM, "case_key": "f02-x"}]
+            ).run_experiment(dataset_ref="ds", baseline_window="7d", run_id="r-1")
+
+
+class TestTheSdkGetsTheShapeItRequires:
+    """SDK의 `LocalExperimentItem`은 키가 `input`/`expected_output`/`metadata`로 고정이다."""
+
+    def test_refs_are_mapped_onto_the_sdk_item_shape(self) -> None:
+        sdk = _SDK()
+        _client(sdk).run_experiment(dataset_ref="ds", baseline_window="7d", run_id="r-1")
+        item = sdk.calls[0]["data"][0]
+        assert set(item) == {"input", "expected_output", "metadata"}
+        assert item["input"] == _REF_ITEM["input_ref"]
+        assert item["expected_output"] == _REF_ITEM["expected_output_ref"]
+
+    def test_metadata_carries_only_the_slug_and_the_vocabulary(self) -> None:
+        """🔒 item metadata는 자유 딕셔너리다 — 무엇이 들어가는지 고정한다."""
+        sdk = _SDK()
+        _client(sdk).run_experiment(dataset_ref="ds", baseline_window="7d", run_id="r-1")
+        metadata = sdk.calls[0]["data"][0]["metadata"]
+        assert set(metadata) == {"case_key", "required_events"}
+        assert metadata["case_key"] == "f01-urgent-miss"
 
 
 class TestScoreNormalization:

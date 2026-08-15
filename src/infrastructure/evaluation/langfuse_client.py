@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from src.domain.errors import InvalidValue
-from src.infrastructure.evaluation.langfuse_dataset import require_ref_only
+from src.infrastructure.evaluation.langfuse_dataset import to_experiment_items
 
 DatasetLoader = Callable[[str], Sequence[Any]]
 """`dataset_ref` -> 실험에 넣을 아이템.
@@ -76,10 +76,11 @@ class LangfuseExperimentClient:
     ) -> list[dict[str, Any]]:
         """좁은 계약 → 실 SDK. 반환은 어댑터가 아는 score dict 목록으로 정규화한다.
 
-        🔒 `require_ref_only`가 **항상** 앞에 선다. 로더 계약("redaction 통과분만")을
-        docstring으로만 두면 지켜지지 않는다 — 형태로 강제한다(Phase 8.3).
+        🔒 `to_experiment_items`가 **항상** 앞에 선다 — 참조-only 검증(`require_ref_only`)을
+        거친 뒤 SDK가 요구하는 `input`/`expected_output`/`metadata` 형태로 옮긴다.
+        로더 계약("redaction 통과분만")을 docstring으로만 두면 지켜지지 않는다.
         """
-        data = list(require_ref_only(list(self.load_dataset(dataset_ref))))
+        data = list(to_experiment_items(list(self.load_dataset(dataset_ref))))
         result = self.client.run_experiment(
             name=dataset_ref,
             run_name=f"{run_id}:{baseline_window}",
@@ -88,7 +89,28 @@ class LangfuseExperimentClient:
             evaluators=list(self.evaluators),
             # description·metadata는 의도적으로 넘기지 않는다(8.0a).
         )
+        _require_every_item_ran(result, sent=len(data), dataset_ref=dataset_ref)
         return _normalize_scores(result)
+
+
+def _require_every_item_ran(result: Any, *, sent: int, dataset_ref: str) -> None:
+    """🚨 보낸 개수와 돌아온 개수가 같아야 한다 (2026-08-15 실 인스턴스 실측).
+
+    SDK는 형태가 어긋난 아이템을 **예외 없이** 건너뛴다:
+
+        Item 0 failed: Experiment Item is missing input. Skipping item.
+
+    그러면 `item_results`가 비고, 점수 0건은 상류에서 **"실패가 없다"로 읽힌다.**
+    빈 결과와 '위반 없음'을 구별하지 못하면 게이트가 무의미해진다 — 이 레포에서
+    반복해 적용한 규칙이다(`check_source_health`도 같은 이유로 빈 목록을 거절한다).
+    """
+    ran = len(getattr(result, "item_results", []) or [])
+    if ran != sent:
+        raise InvalidValue(
+            f"dataset {dataset_ref!r}: {sent}건을 보냈는데 {ran}건만 실행됐습니다 — "
+            "Langfuse가 형태가 맞지 않는 아이템을 조용히 건너뛴 것입니다. "
+            "빈 결과를 '실패 없음'으로 읽으면 승격 게이트가 무의미해집니다."
+        )
 
 
 def _normalize_scores(result: Any) -> list[dict[str, Any]]:

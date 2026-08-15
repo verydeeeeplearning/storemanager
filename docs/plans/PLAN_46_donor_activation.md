@@ -564,10 +564,13 @@ provider(payload)       ← 3-튜플 반환
   DeepSeek 전환(PLAN_44)을 겪은 레포에서 이건 이론이 아니라 경험이다.
 
 #### Quality Gate
-- [ ] 3B.1~3B.3 GREEN, 뮤테이션 검출 실증(특히 "이름만 실어도 통과"하는 변이)
-- [ ] `pytest -m security` 무감소 — 도구 스키마가 늘어도 인가 경계는 그대로
-- [ ] 🔒 BLOCK 시 `tool_calls`·`response_schema` 둘 다 비어 있음(fail-closed 유지)
-- [ ] 실 키로 DeepSeek 툴 호출 1회 **실측**(H-3 비용 측정과 함께)
+- [x] 3B.1~3B.3 GREEN, 뮤테이션 검출 실증(특히 "이름만 실어도 통과"하는 변이)
+- [x] `pytest -m security` 무감소 — 도구 스키마가 늘어도 인가 경계는 그대로 (505 GREEN)
+- [x] 🔒 BLOCK 시 `tool_calls`·`response_schema` 둘 다 비어 있음(fail-closed 유지)
+- [x] ✅ **실 키로 DeepSeek 툴 호출 1회 실측 (2026-08-15)** — F-11이 실증적으로 닫혔다.
+      `test/e2e/agents/test_gateway_tool_calls_live.py` PASS. 기존 live 3종 중 이것을 재는
+      테스트가 **하나도 없어서** 새로 썼다 — "고쳤다"의 근거가 fake뿐이었다
+  - [ ] ⚠️ H-3 **비용 측정은 별개이며 여전히 미완**. 툴이 발화하는 것과 얼마를 쓰는지는 다른 질문이다
 
 ---
 
@@ -653,9 +656,10 @@ provider(payload)       ← 3-튜플 반환
 
 ### Phase 6: 죽은 자산 처분
 **Goal**: 우발적 dead code 0
-**Status**: Pending — **판정 선행 필요**
+**Status**: ✅ **완료 (2026-08-15)** — 6.1~6.5 전부 종료
 
-- [ ] 6.1 (b) 검색축 배선 (H-2 = 살린다). ✅ 선행(3B·7.4) 해소됨
+- [x] 6.1 ✅ (b) 검색축 배선 (H-2 = 살린다) — `f484597`·`01f3c92`·`640c991`·`f55fa37`.
+      live Tavily 실검색 2건 PASS(2026-08-15)
   - 🚨 **티어 표기 정정 (2026-08-15)**: H-2 요약의 "R2 티어"를 그대로 적용하면 **설계가
     깨진다.** `web_search`는 이미 `driver`/**R1**로 등록돼 있고(C5 완료), `seal_subagent`의
     위임 상한이 **R1**이다. R2로 올리면 `searcher` subagent가 검색 툴을 받지 못해
@@ -667,15 +671,18 @@ provider(payload)       ← 3-튜플 반환
     `TavilySearcher` 어댑터 · 미들웨어 3종 · `build_analyst`/`build_searcher` ·
     `build_patrol_agent(subagents=…)` 배선
   - ⚠️ live 검증은 **Tavily 키** 필요
-- [ ] 6.2 (c) 소스헬스축 **배선 (✅ 2026-08-15 결정)** — `batch/`가 비어 있으므로 러너를
+- [x] 6.2 ✅ (c) 소스헬스축 **배선 (2026-08-15)** — `batch/`가 비어 있으므로 러너를
       신규 작성한다. 도메인·유스케이스 4종은 이미 착지해 있다. PLAN_34 Cloud Run Job으로 배포
-  - [ ] 6.2a `detect_changes` 러너 — 소스별 성공 시각 기록
-  - [ ] 6.2b `check_source_health` 러너 — SLO 위반 소스 판정
-  - [ ] 6.2c "3주 멈춤"과 "공고 없음"을 가르는 신호를 MON-03 관측 경로에 노출
-  - [ ] 6.2d `refresh_criteria`·`review_metrics` 처분 (배선 or 의도된 미도달)
-- [ ] 6.3 판정 결과를 도달성 센서 의도 목록에 반영
-- [ ] 6.4 F-8 도너 출처·라이선스 NOTICE 기록
-- [ ] 6.5 F-9 `Settings` 모델 문자열 이중 출처 해소 — `PolicySnapshot`으로 단일화
+  - [x] 6.2a ✅ `detect_changes` 러너 — 소스별 성공 시각 기록 (`570eef2`, M32~M35)
+  - [x] 6.2b ✅ `check_source_health` 러너 — SLO 위반 소스 판정 (`570eef2`)
+  - [x] 6.2c ✅ "3주 멈춤"과 "공고 없음"을 가르는 신호를 MON-03 관측 경로에 노출 (`4204ac3`, M36)
+  - [x] 6.2d ✅ `refresh_criteria`·`review_metrics` 처분 (`570eef2`)
+- [x] 6.3 ✅ 판정 결과를 도달성 센서 의도 목록에 반영 (`f55fa37`) — 21개 모듈이
+      `INTENDED_UNREACHABLE`에서 내려갔다. `subagent_authority`·`schemas`는 **오분류**였다
+- [x] 6.4 ✅ F-8 도너 출처 기록 → `docs/PROVENANCE.md` (`86cf700`).
+      팀 자체 산출물이라 서드파티 NOTICE 의무는 없다 — 남길 것은 출처·제외 결정이다
+- [x] 6.5 ✅ F-9 모델 문자열 이중 출처 (`86cf700`, M31). production은 이미 frozen 정책에서만
+      읽고 있었다 — 암묵적 사실을 센서로 고정했다
 
 ---
 
@@ -885,16 +892,23 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
       보존정책을 강제해야 한다면 EE가 필요하다. 대안: 보존을 **우리 쪽에서** 통제하고
       (샘플링·기간 제한 적재) Langfuse는 짧은 창만 보게 한다. **이 선택을 먼저 한다**
   - RBAC은 비차단 — W0.6에서 **전원 Admin**으로 이미 결정됨
-- [~] 8.0b self-host 토폴로지를 PLAN_34에 얹는다(Postgres + ClickHouse 필요 — 인프라 비용 발생)
+- [x] 8.0b ✅ **self-host 토폴로지 기동 검증 완료 (2026-08-15)**
   - [x] `deploy/local/langfuse/compose.yaml` 작성(web·worker·pg·clickhouse·redis·minio, 포트 3001)
   - [x] `docker compose config` 통과 · 이미지 6종 pull 완료
-  - [ ] ⚠️ **기동 실패 — 파일이 아니라 로컬 Docker가 막는다.** `docker network create`가
-        끝나지 않고(150s ×2), 네트워크를 피해 기존 네트워크에 붙여도 `docker run -d`가
-        `Created`에 머물고 `Up`으로 가지 않는다. `ps`·`inspect`는 즉시 응답하니
-        데몬은 살아 있고 **생성/기동 경로만** 고장이다.
-        복구는 Docker Desktop 재시작인데 `storeos-db`(5433)·`storeos-kp-db`가
-        `restart=no`라 내려간 채 남고, 하필 기동 경로가 고장 나 되살리기가 보장되지 않는다.
-        전체 pytest가 5433에 의존하므로 **작업 중 임의로 하지 않는다** — 사람이 시점을 정한다
+  - [x] ✅ **실제로 떴다** — health `{"status":"OK","version":"3.225.2"}`,
+        headless init 키(`pk-lf-local-dev-0000`)로 프로젝트 `storeos-eval` 조회 성공
+  - 🚨 **세 번 죽고 나서 떴다. 셋 다 fake로는 절대 안 잡히는 것들이다:**
+    1. **ClickHouse `ON CLUSTER`** — Postgres 마이그레이션을 **다 통과한 뒤** CH에서
+       code 139(`There is no Zookeeper configuration`)로 죽는다. 단일 노드에는
+       `CLICKHOUSE_CLUSTER_ENABLED=false`가 필수(migration 쪽 기본값이 true).
+       앞부분이 성공 로그로 가득해 끝까지 봐야 보인다
+    2. **`ENCRYPTION_KEY`의 YAML 타입 강제** — 값이 전부 숫자(`0000…`)면 YAML이 정수로
+       파싱해 `"0"` 한 글자가 되고 worker가 too_small(64자 필요)로 죽는다.
+       **따옴표가 보안 설정이 되는 자리다**
+    3. **minio 버킷 부재** — 공식 compose는 entrypoint에서 버킷을 먼저 만든다.
+       없으면 기동은 되고 **나중에** 이벤트 업로드에서 실패한다(더 나쁜 부류)
+  - [x] headless init 도입(공식 계약, context7 확인) — 없으면 첫 로그인·프로젝트·API 키를
+        웹 UI에서 손으로 만들어야 해서 로컬 스택이 재현 불가능해진다
 
 #### 착수 (H-9 이후)
 
@@ -916,8 +930,16 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
         `expected_output_ref`·`required_events`) + 참조 형태 + `REQUIRED_SPAN_NAMES` 어휘.
         **자유 텍스트를 담을 자리가 없으면 원문이 실릴 수 없다.**
   - [x] 검증기가 **배선돼 있다**(M40 DETECTED — 배선만 끊어도 빨개진다)
-  - [ ] 실제 push는 **Langfuse 인스턴스가 떠야** 검증된다(8.0b 참조). 그 전에는
-        "동기화 코드가 있다"고만 말할 수 있고 "동기화가 된다"고는 말할 수 없다
+  - [x] ✅ **실 인스턴스로 관통 검증 완료 (2026-08-15)** —
+        `test/e2e/evaluation/test_langfuse_experiment_live.py` 5 PASS
+  - 🚨 **fake가 가리고 있던 것이 또 나왔다**: SDK의 `LocalExperimentItem`은 키가
+        `input`·`expected_output`·`metadata`로 **고정**이다. 우리 ref-only 형태를 그대로
+        넣으면 서버가 **예외 없이 건너뛴다**:
+        `Item 0 failed: Experiment Item is missing input. Skipping item.` → `item_results: 0`.
+        실험이 "성공"으로 끝나고 점수가 0건이면 상류에서 **"실패가 없다"로 읽힌다.**
+    - `to_experiment_items`가 참조-only를 유지한 채 SDK 형태로 옮긴다(M45 DETECTED)
+    - `_require_every_item_ran`이 보낸 개수 ≠ 돌아온 개수를 **거절**한다(M44 DETECTED).
+      `check_source_health`에 적용한 것과 같은 규칙 — 빈 결과와 '위반 없음'은 다르다
   - 📌 **방향이 곧 보안 경계다**: DB `eval_golden_cases`는 테넌트 데이터(RLS·store_id·
         attestation)라 밖으로 나가면 안 되고, repo 골든은 git이 소유해 리뷰를 거친다.
         Langfuse가 정본이면 UI에서 고친 데이터셋이 **코드 리뷰 없이** 승격 기준을 바꾼다
@@ -942,9 +964,9 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 - [x] eval 경로에서 PII 원문 유출 0 — `pytest -m security` 신규 케이스 포함
       (`test_eval_dataset_ref_only.py` 17 tests, `test_promotion_gate_single_owner.py` 6 tests)
 - [x] 승격 판정의 **단일 소유자**가 PLAN_11임이 테스트로 고정
-- [ ] ⚠️ **실 인스턴스 검증 미완** — 로컬 `docker network create`가 끝나지 않아
-      compose를 띄우지 못했다(2026-08-15). 코드는 있고 계약은 고정됐으나 **한 번도
-      실 Langfuse에 붙어본 적이 없다**. 착지 ≠ 활성화
+- [x] ✅ **실 인스턴스 검증 완료 (2026-08-15)** — compose 기동 → headless init →
+      어댑터 전 체인(`LangfuseEvalRunner` → `LangfuseExperimentClient` → 실 SDK → 실 서버)
+      관통. 5 live tests PASS. 착지 ≠ 활성화의 마지막 한 칸이 채워졌다
 
 ---
 

@@ -125,7 +125,10 @@ class TestRunLevelVerdictsAreNotDelegated:
         class _SDK:
             def run_experiment(self, **kwargs: object) -> object:
                 sent.update(kwargs)
-                return type("R", (), {"item_results": []})()
+                # 보낸 개수만큼 돌려준다 — 0건이면 `_require_every_item_ran`이 먼저 막아
+                # 이 테스트가 재려는 것(`run_evaluators` 미전달)에 도달하지 못한다.
+                ran = len(kwargs.get("data") or [])
+                return type("R", (), {"item_results": [object() for _ in range(ran)]})()
 
         LangfuseExperimentClient(
             client=_SDK(),

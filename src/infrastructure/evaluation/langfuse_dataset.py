@@ -115,3 +115,35 @@ def require_ref_only(items: Sequence[Any]) -> tuple[dict[str, Any], ...]:
         item["required_events"] = _require_events(raw["required_events"], case_key=case_key)
         normalized.append(item)
     return tuple(normalized)
+
+
+def to_experiment_items(items: Sequence[Any]) -> tuple[dict[str, Any], ...]:
+    """검증된 ref-only 아이템 → Langfuse `LocalExperimentItem` 형태.
+
+    ## 왜 매핑이 필요한가 (2026-08-15 실 인스턴스 실측)
+
+    SDK의 `LocalExperimentItem`은 키가 `input`·`expected_output`·`metadata`로 **고정**돼
+    있다. 우리 형태(`case_key`·`input_ref`·…)를 그대로 넣으면 SDK가 조용히 버린다:
+
+        Item 0 failed: Experiment Item is missing input. Skipping item.
+        item_results: 0   ← **예외 없이** 빈 결과
+
+    이건 이 세션 내내 쫓던 결함 형태다 — 실험이 "성공"했는데 아무것도 안 돌았고,
+    점수가 0건이면 "실패가 없다"로 읽힌다. 형태를 맞춰 보내고,
+    보낸 개수와 돌아온 개수가 다르면 `LangfuseExperimentClient`가 **거절**한다.
+
+    🔒 참조-only 성질은 그대로다: `input`·`expected_output`에는 `sha256:` 참조만 들어가고,
+    `metadata`에는 슬러그(`case_key`)와 관측 어휘(`required_events`)만 들어간다.
+    원문이 실릴 자리는 여전히 없다.
+    """
+    return tuple(
+        {
+            "input": item["input_ref"],
+            "expected_output": item["expected_output_ref"],
+            "metadata": {
+                "case_key": item["case_key"],
+                "required_events": item["required_events"],
+            },
+        }
+        for item in require_ref_only(items)
+    )

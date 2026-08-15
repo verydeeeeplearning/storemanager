@@ -1,26 +1,25 @@
 # Langfuse self-host (로컬 개발) — PLAN_46 Phase 8.0b
 #
-# ⚠️ **아직 기동 검증 전이다** — 파일이 아니라 로컬 Docker가 막고 있다(2026-08-15 실측).
+# ✅ **기동 검증 완료 (2026-08-15)** — 이 파일로 실제로 떴고, 그 위에서 8.3 실험이 돌았다.
+#    health: {"status":"OK","version":"3.225.2"} · headless init 키로 프로젝트 조회 성공
+#    live 검증: `test/e2e/evaluation/test_langfuse_experiment_live.py` 5 PASS
 #
-#    확인한 것:
-#    - `docker compose config` → 통과(문법·참조 유효)
-#    - 이미지 6종 전부 로컬에 pull 완료
-#    - `docker network create` 가 **끝나지 않는다**(150s 타임아웃 ×2, 네트워크 미생성)
-#    - 네트워크를 피해 기존 네트워크에 붙여도 마찬가지다: `docker run -d`는 컨테이너 ID를
-#      돌려주지만 상태가 `Created`에 머물고 **`Up`으로 가지 않는다**
-#    - `docker ps`·`network ls`·`inspect`는 즉시 응답한다 → 데몬은 살아 있고
-#      **생성/기동 경로만** 멈춰 있다
+#    기동:  docker compose -f deploy/local/langfuse/compose.yaml up -d
+#    확인:  curl http://localhost:3001/api/public/health
 #
-#    즉 **compose 파일의 정합성은 아직 증명되지도 반증되지도 않았다.**
+# ## 처음에 세 번 죽었다 — 그 이유를 남긴다
 #
-#    ⚠️ 복구는 Docker Desktop 재시작인데, 지금 떠 있는 `storeos-db`(5433)·
-#    `storeos-kp-db`는 `restart=no`다. 재시작하면 내려간 채로 남고, 하필 기동 경로가
-#    고장 나 있어 되살리기가 보장되지 않는다. 전체 pytest가 5433에 의존하므로
-#    **작업 중에 임의로 하지 않는다** — 사람이 시점을 정한다.
-#    되살리기: `docker compose -f deploy/local/compose.yaml up -d`
+# 1. **ClickHouse `ON CLUSTER`**: Postgres 마이그레이션은 다 통과한 뒤 CH에서
+#    code 139("There is no Zookeeper configuration")로 죽는다. 단일 노드에는
+#    `CLICKHOUSE_CLUSTER_ENABLED=false`가 필수다(migration 쪽 기본값이 true).
+#    로그를 끝까지 봐야 보인다 — 앞부분은 성공 로그로 가득하다.
+# 2. **`ENCRYPTION_KEY`의 YAML 타입 강제**: 값이 전부 숫자면 YAML이 정수로 파싱해
+#    선행 0이 날아가고 "0" 한 글자가 된다. worker가 too_small(64자 필요)로 죽는다.
+#    → 따옴표로 감싸고 hex에 문자를 섞는다.
+# 3. **minio 버킷 부재**: 공식 compose가 entrypoint에서 버킷을 먼저 만든다.
+#    없으면 기동은 되고 이벤트 업로드에서 나중에 실패한다 — 더 나쁜 부류다.
 #
-#    처음 띄우는 사람은 공식 compose와 대조하고, 어긋나면 **공식이 정본**이다
-#    (https://langfuse.com/self-hosting/docker-compose).
+#    어긋나면 **공식이 정본**이다(https://langfuse.com/self-hosting/docker-compose).
 #
 # ## 왜 self-host인가 (8.0 H-9)
 #
@@ -54,6 +53,13 @@ services:
       CLICKHOUSE_USER: default
       CLICKHOUSE_PASSWORD: langfuse
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+      # 🚨 **단일 노드에는 필수다** (2026-08-15 실측으로 배웠다).
+      # 없으면 ClickHouse 마이그레이션이 `ON CLUSTER default` + `ReplicatedMergeTree`로
+      # 나가고, Keeper/Zookeeper가 없는 단일 인스턴스는 code 139로 거부한다:
+      #   "There is no Zookeeper configuration in server config"
+      # Postgres 마이그레이션은 **다 통과한 뒤** 여기서 죽으므로 로그를 끝까지 봐야 보인다.
+      # 공식 문서: `CLICKHOUSE_MIGRATION_CLUSTER_ENABLED`가 기본 true다.
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
       REDIS_CONNECTION_STRING: redis://redis:6379
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
       LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
@@ -64,9 +70,27 @@ services:
       # 로컬 전용 값이다. prod는 Secret Manager에서 온다(PLAN_34).
       NEXTAUTH_SECRET: local-dev-only-not-a-secret
       SALT: local-dev-only-not-a-secret
-      ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+      ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"  # 64자 hex. **따옴표 필수**: 전부 숫자면
+      # YAML이 정수로 파싱해 "0" 한 글자가 되고 worker가 too_small로 죽는다(실측).
       NEXTAUTH_URL: http://localhost:3001
       TELEMETRY_ENABLED: "false"  # 사용 통계를 밖으로 보내지 않는다
+      # ── headless init (공식 계약, context7 확인 2026-08-15) ──
+      # 없으면 첫 로그인·프로젝트 생성·API 키 발급을 **웹 UI에서 손으로** 해야 한다.
+      # 그러면 로컬 스택이 재현 불가능해지고 8.3 push를 자동으로 검증할 수 없다.
+      # ⚠️ 공식 troubleshooting: compose에서 이 값들을 **큰따옴표로 감싸지 않는다**(파싱 문제).
+      LANGFUSE_INIT_ORG_ID: storeos
+      LANGFUSE_INIT_ORG_NAME: Store OS
+      LANGFUSE_INIT_PROJECT_ID: storeos-eval
+      LANGFUSE_INIT_PROJECT_NAME: Store OS Eval
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-local-dev-0000
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-local-dev-0000
+      LANGFUSE_INIT_USER_EMAIL: dev@storeos.local
+      LANGFUSE_INIT_USER_NAME: Local Dev
+      LANGFUSE_INIT_USER_PASSWORD: local-dev-only-not-a-secret
+      # `LANGFUSE_INIT_PROJECT_RETENTION`은 **설정하지 않는다.** 보존 정책은 EE 기능이라
+      # 여기 값을 넣어도 실제로 강제되는지 확인하지 못했다 — 강제되지 않는데 설정돼 있으면
+      # "보존이 걸려 있다"는 **거짓 안심**이 된다. 우리 통제 지점은 데이터셋 입구의
+      # redaction(`require_ref_only`·`FeedbackFlywheelEntry`)이다(8.0a).
 
   langfuse-worker:
     image: langfuse/langfuse-worker:3
@@ -79,6 +103,7 @@ services:
       CLICKHOUSE_USER: default
       CLICKHOUSE_PASSWORD: langfuse
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+      CLICKHOUSE_CLUSTER_ENABLED: "false"  # web과 같은 이유 — 단일 노드 필수
       REDIS_CONNECTION_STRING: redis://redis:6379
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
       LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
@@ -87,7 +112,8 @@ services:
       LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
       LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
       SALT: local-dev-only-not-a-secret
-      ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+      ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"  # 64자 hex. **따옴표 필수**: 전부 숫자면
+      # YAML이 정수로 파싱해 "0" 한 글자가 되고 worker가 too_small로 죽는다(실측).
 
   # ⚠️ Store OS 상태 평면 Postgres(5433)와 **다른 인스턴스**다. 같은 DB에 얹으면
   #    평가 데이터가 테넌트 데이터와 같은 RLS 경계를 공유하게 되고, Langfuse는
@@ -123,10 +149,18 @@ services:
 
   minio:
     image: minio/minio
-    command: server /data --console-address ":9001"
+    # 🚨 버킷을 **먼저 만든다**. 공식 compose가 이렇게 하는 이유가 있다 —
+    # Langfuse는 `langfuse` 버킷이 이미 있다고 가정하고, 없으면 이벤트 업로드에서
+    # 죽는다. 기동은 되고 나중에 조용히 실패하는 부류라 더 나쁘다.
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: miniosecret
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      retries: 10
     volumes:
       - langfuse-minio:/data
 
