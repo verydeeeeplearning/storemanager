@@ -8,7 +8,7 @@
 
 ## ✅ 이미 완료
 - LAB-01 W0.5 노무사법 검토 (2026-06-25) — 파일럿 노출 게이트 해제
-- Supabase 키 / OpenAI 키 / LangSmith 키 / Discord webhook / 법제처(LAW_OC) → `.env.local` 입력됨
+- Supabase 키 / OpenAI 키 / ~~LangSmith 키~~(2026-08-15 제거 — 싱크=self-host Langfuse) / Discord webhook / 법제처(LAW_OC) → `.env.local` 입력됨
 
 ## 2. ✅ MON-03 기업마당 키 — 해결됨 (2026-06-25)
 - ✅ `BIZINFO_CRTFC_KEY`(기업마당 native crtfcKey) `.env.local` 입력 + **라이브 검증 통과**(PR #20). MON-03 실 지원금 데이터 동작(totCnt 1513).

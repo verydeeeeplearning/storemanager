@@ -22,7 +22,6 @@ dependencies = [
     "jsonschema>=4.26,<5",      # MCP input/output schema validation (direct import)
     "langgraph>=1.2,<2",      # Agent Kernel 그래프 런타임(checkpointer·interrupt) — PLAN_27 T6
     "langgraph-checkpoint-postgres>=3.1,<4",  # 크로스-tick durable HITL용 PostgresSaver — PLAN_27 A.11·PLAN_34 §3.6
-    "langsmith>=0.9",         # 관측성 tracer(env-gated, 기본 off) — PLAN_29, Phase D
     "opentelemetry-sdk>=1.20",                    # OTel span SDK — PLAN_29, Phase D
     "opentelemetry-exporter-otlp-proto-http>=1.20",  # OTLP HTTP exporter(env-gated) — PLAN_29
     "Pillow>=12.2,<13",       # 이미지 정화 + 2026 PSD/FITS HIGH CVE 패치 — PLAN_38 9A sec-vision

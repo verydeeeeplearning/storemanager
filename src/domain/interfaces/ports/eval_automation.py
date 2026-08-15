@@ -43,14 +43,15 @@ class EvaluatorVersion:
 class HoldoutDatasetRef:
     """홀드아웃 데이터셋 버전 참조 (PLAN_11 §134·§67, 의미 정정 PLAN_33).
 
-    sha_ref는 LangSmith 데이터셋 버전 핀이다 — content-SHA가 아니라 update_dataset_tag(as_of=,
-    tag=)로 만든 tag 또는 as_of timestamp를 담는다(LangSmith는 content-SHA를 노출하지 않음).
-    재현 eval: list_examples(dataset_id, as_of=sha_ref) / splits=list_examples(splits=[...]).
-    tenant 필터: filter='exists(metadata,"tenant_id")' (v0.1.83+). 호출 배선은 PLAN_29/PLAN_11.
+    sha_ref는 **평가 벤더의 데이터셋 버전 핀**이다 — content-SHA가 아니라 벤더가 주는
+    tag 또는 as_of timestamp를 담는다. ⚠️ 원래 이 의미는 LangSmith 기준으로 적혔으나
+    평가·관측이 self-host Langfuse로 단일화되면서(2026-08-15) 벤더가 바뀌었다.
+    Langfuse 쪽 정본 배선은 `src/infrastructure/evaluation/`이고, repo 골든이 단방향
+    정본이다(`langfuse_dataset.require_ref_only` — 데이터셋에 원문이 실릴 자리가 없다).
     필드명 sha_ref는 계약 호환성 위해 유지(rename은 별도 동기화 PR).
     """
 
-    sha_ref: str  # LangSmith dataset tag 또는 as_of timestamp (content-SHA 아님)
+    sha_ref: str  # 평가 벤더 dataset tag 또는 as_of timestamp (content-SHA 아님)
     capability: str
     tenant_scope: str
 
@@ -119,14 +120,14 @@ class JudgeVerdict:
 
     rubric 점수+threshold가 아니라 카테고리별 go/no_go(bool) + 사유 누적. choices=list[float]
     제약상 카테고리당 별도 judge이므로 verdict는 단일 카테고리에 대한 bool이다.
-    LangSmith 매핑: create_feedback(run_id, key=category, score=1|0, comment=reason),
+    벤더 매핑(예): score(run_id, name=category, value=1|0, comment=reason),
     feedback_source=typed AutoEval 객체(scalar 아님). 운영 배선은 PLAN_29.
     disagreement_threshold/calibration은 JudgeCalibrationReport+PLAN_11 소유.
     """
 
     verdict: Literal["go", "no_go"]
     category: str  # feedback_key (카테고리당 1 judge)
-    reason: str  # judge 분석 사유 → LangSmith comment 누적
+    reason: str  # judge 분석 사유 → 벤더 score comment 누적
     evaluator_version: str  # EvaluatorVersion.version_id 참조(재현성)
     run_id: str  # ObservabilityEnvelope 결박(sink join, NOT NULL)
     trace_id: str
@@ -138,7 +139,7 @@ class FeedbackFlywheelEntry:
 
     'traces are not automatically datasets' — sme_approved·redaction_applied·
     assertion_eval_passed 3단계 모두 통과한 entry만 golden dataset으로 승격된다(코드 강제).
-    LangSmith 매핑: 명시적 list_runs(error=False)→create_dataset→create_example(inputs,outputs).
+    벤더 매핑(예): 성공 run 조회 → dataset 생성 → item 추가(input/expected_output).
     correction_ref != None이면 golden seed(create_feedback(correction=)·
     Run Rule add_to_dataset_prefer_correction). 승급 임계·동작은 PLAN_11(golden flywheel).
     """

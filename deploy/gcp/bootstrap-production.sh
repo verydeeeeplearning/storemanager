@@ -31,7 +31,7 @@ readonly -a RUNTIME_SECRET_KEYS=(
   SUPABASE_URL
   SUPABASE_PUBLISHABLE_KEY
   SUPABASE_SERVICE_ROLE_KEY
-  LANGSMITH_API_KEY
+  LANGFUSE_SECRET_KEY
   MCP_MANIFEST_JSON
   STOREOS_SCOPED_CREDENTIALS_JSON
   SANDBOX_CONTROL_ENDPOINT
@@ -46,7 +46,7 @@ readonly -a RUNTIME_SECRET_IDS=(
   supabase-url
   supabase-publishable-key
   supabase-service-role-key
-  langsmith-api-key
+  langfuse-secret-key
   mcp-manifest-json
   storeos-scoped-credentials-json
   sandbox-control-endpoint

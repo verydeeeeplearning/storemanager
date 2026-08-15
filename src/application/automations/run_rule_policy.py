@@ -1,8 +1,9 @@
 """Deterministic automation policies for PLAN_06 Phase 2.5.
 
-This module only builds policy objects. LangSmith Run Rule REST/Terraform
-wiring belongs to the observability/infrastructure layer after credentials and
-project RBAC are signed off.
+This module only builds policy objects. 벤더 쪽 자동 평가 규칙(run rule) 배선은
+observability/infrastructure 레이어가 크레덴셜·프로젝트 RBAC 사인오프 뒤에 맡는다.
+⚠️ 원래 대상은 LangSmith Run Rules였으나 2026-08-15에 평가·관측이 self-host
+Langfuse로 단일화됐다(AGENTS.md §5). 정책 객체 자체는 우리 것이라 그대로 쓴다.
 """
 
 from __future__ import annotations

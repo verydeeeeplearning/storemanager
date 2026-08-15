@@ -39,11 +39,33 @@
    설치본을 직접 만져보는 것(`uv run python -c ...`)이 가장 강한 증거다 — 문서보다 우선한다.
 4. **버전은 실제 설치본과 맞춘다.** `pyproject.toml` 하한 ≠ 설치본이면 조사 결론이 통째로
    틀린다. 확인은 **반드시 `uv run`으로** 한다(맨 `python`은 다른 인터프리터일 수 있다 — 실측).
-5. **평가 파이프라인 = Langfuse.** (결정 2026-08-15) 관측/추적 정본은 PLAN_29(LangSmith),
-   **평가는 Langfuse**다. 단 Langfuse는 기존 `src/domain/interfaces/ports/eval_automation.py`
-   포트 **뒤의 어댑터**로 들어간다 — 평가·승격 개념을 복제하지 않는다(승격 게이트 소유자는
-   PLAN_11). ⚠️ Langfuse 콜백은 **트레이스도 내보낸다**: 싱크가 둘이 되면 국외이전 표면이
-   두 배다. PLAN_46 Phase 8.0(H-9) 판정 전에는 켜지 않는다.
+5. **평가도 관측도 = self-host Langfuse 하나.** (결정 2026-08-15, 2차 개정)
+   평가는 기존 `src/domain/interfaces/ports/eval_automation.py` 포트 **뒤의 어댑터**로
+   들어간다 — 평가·승격 개념을 복제하지 않는다(승격 게이트 소유자는 PLAN_11).
+   - **트레이스 싱크도 Langfuse로 단일화했다.** 처음엔 "관측=LangSmith(hosted),
+     평가=Langfuse"로 갈랐으나, 그러면 이 문서가 스스로 경고한 상태가 된다 —
+     *싱크가 둘이면 국외이전 표면이 두 배다.* Langfuse를 self-host로 고른 이유가 정확히
+     그것을 피하려는 것이었으므로 hosted LangSmith 목적지를 접었다.
+   - **메커니즘은 안 바꿨다.** PLAN_29의 자산은 LangSmith가 아니라 **OTel 경로**
+     (`OtelTraceExporter` + `prepare_trace_export`의 fail-closed redaction)다.
+     목적지만 self-host Langfuse OTLP(`/api/public/otel/v1/traces`)로 돌렸다.
+   - 🔒 **싱크를 바꾸는 것이 내보내는 정보를 넓히는 구실이 되면 안 된다.** 속성 이름만
+     바꿨고(`langsmith.*` → `storeos.*` + 매핑 필드 `langfuse.session.id`) 필드 집합은
+     동일하다. Langfuse가 `langfuse.user.id`를 읽지만 **우리는 주지 않는다** —
+     `actor_id`는 이전에도 지금도 나가지 않는다. `test_trace_schema.py`가 이를 고정한다.
+   - 🔒 **OTLP 인증은 `LANGFUSE_*`에서 파생한다.** `OTEL_EXPORTER_OTLP_HEADERS`에 손으로
+     넣으면 같은 키가 두 출처가 되고, 갱신 때 한쪽만 바뀌면 트레이스가 **조용히 401**로
+     죽는다(배치라 예외가 안 난다). 명시 env가 있으면 그것이 이긴다(다른 collector 경로).
+   - **LangSmith는 제거했다**(2026-08-15, 사용자 지시). `LangSmithTracer`·`build_langsmith_tracer`·
+     전용 테스트·`LANGSMITH_*` env·CI 시크릿·`pyproject` 직접 의존이 전부 사라졌다.
+     `RuntimeTracePublisher`는 이제 fan-out이 아니라 **단일 싱크 export**다.
+     - ⚠️ `langsmith` **패키지 자체는 남는다** — LangChain의 전이 의존이라(`langchain_core`가
+       쓴다) 제거할 수 없다. 우리가 지운 것은 **우리 배선**이다. 직접 의존 목록
+       (`test_langchain_ecosystem._ECOSYSTEM`)에서는 내려갔다.
+     - 배포 시크릿은 `LANGSMITH_API_KEY` → `LANGFUSE_SECRET_KEY`로 교체됐고, 운영
+       runtime env는 `OTEL_EXPORTER_OTLP_ENDPOINT`(+`LANGFUSE_PUBLIC_KEY`)를 받는다.
+       실제 운영 Langfuse 인스턴스 배포는 **PLAN_34**가 소유한다 — 그전까지 prod
+       readiness의 trace sink 조건은 fail-closed다.
 
 > 이 레포의 코딩 에이전트(Claude Code / Codex) 공통 지침. Claude Code는 CLAUDE.md(→ 본 파일 import)로 읽는다.
 > 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + 루트 `TESTING.md`(Agent Kernel).
@@ -95,7 +117,7 @@
 **현재 진입점(요약 — 정본 순서는 `PLAN_25` 상단 `▶ 다음 실행 작업`)**:
 - **완료된 선결**: Sprint 0 포트 계약 동결, `PLAN_27` Tasks 0–7 계약/센서, `PLAN_01`·`PLAN_02` 기반, MVP 4개 capability seam + real PG 배선(EXE-01·MON-03·PEO-01·MON-02), `PLAN_28` readiness manifest baseline/self-check, `PLAN_29` observability/readiness entries, `PLAN_06` active security/privacy/eval/quality gates. **PEO-02(PLAN_35)** 도메인+분류기+persistence+notify+e2e GREEN(2026-06-25). **LAB-01(PLAN_36)** calc+persistence+real adapter loop GREEN, W0.5 노무사법 게이트 해제(2026-06-25). FastAPI api container(`src/infrastructure/api/main.py`) + composition root(`src/infrastructure/composition.py`) 신설. State Plane 실어댑터(PostgresStateRepository·OutboxService·GucTenantScope) 로컬 Postgres 배선(373 tests). ModelGateway text provider는 **DeepSeek ChatDeepSeek(`deepseek-chat`)** 로 전환(PLAN_44 Phase 4, 2026-08-14); OpenAI는 OKF 임베딩·비전에만 유지. MON-03 BizinfoDriver 실배선·live 검증 완료.
 - **현재 차례**: PLAN_39 M0.1~M6 구현과 local technical gate는 complete다. **⚠️ 2026-08-14 PLAN_44로 에이전트 실행 층이 제거됐다.** `/tick` 엔드포인트와 인증·drain 가드는 존치하나 `tick_runner`가 없으면 503으로 fail-close 한다. 존치 골격(ToolPolicyGateway·approval/outbox 원자성·RLS·checkpointer·durable budget·run queue)은 무손상이며, 실행 층 재배선은 **PLAN_45(도너 이식)** 가 소유한다. PLAN_45 **Phase 1·2·4 완료**(2026-08-14): 권위 경계 접합부 4종(`src/infrastructure/agents/*_seam.py`)이 도너의 집행·알림·모델·검색을 승인·outbox·ModelGateway·ToolPolicyGateway 뒤로 돌리고, 도너 엔진 94파일 + 자체 스위트 614 tests가 `src/{domain,application,infrastructure}/agents/`·`test/{unit,integration,e2e}/agents/`에 착지했다. **Phase 3.0~3.3 완료**(2026-08-14): `/tick`의 `GraphDriver` 자리에 도너 그래프가 배선됐다 — `AgentGraphDriver`(삭제된 driver에서 INV-1 3분기만 복구)·`build_agent_tick_driver`(run별 identity·정책·예산을 `RunContextResolver`로 적재, 승인 resume 결속). ModelGateway 포트를 확장해 **도구 호출 채널**을 열었다(`ModelResult.tool_calls`, 기본 `()`라 BLOCK이 도구 호출을 흘리지 않는다) — ReAct는 모델이 도구 호출을 돌려주지 못하면 툴이 한 번도 발화하지 않는다. 그 경고는 실제로 실현돼 있었고(2026-08-15 재현, PLAN_46 F-11: 채널은 열렸지만 채우는 production 코드가 0건이었다), **PLAN_46 Phase 3B에서 해소됐다** — `ModelRequest.tool_schemas`(1급 계약)로 도구 스키마가 흐르고, 게이트웨이가 **redaction 뒤·admission 앞**에 payload로 합류시키며(예산이 스키마를 센다), `deepseek_provider`가 `bind_tools` 후 3-튜플을 돌려준다. 구조화 출력은 별도 수정 없이 함께 풀렸다 — `ToolStrategy`가 스키마를 합성 툴로 바꿔 같은 채널을 타기 때문이다. `/tick`은 `driver_kind: "agent"`를 보고한다. ⚠️ **지시 매핑은 `mon03`뿐이다**(`agents/instructions.py`) — capability 카탈로그에서 deep agent 계약을 선언한 것이 mon03뿐이고, 나머지(`exe01`·`lab01`·`peo01`·`peo02`)는 매핑 없이 fail-closed 한다. `lab01`은 노무사 Ed25519 검수 게이트라 임의 전환 금지. MCP는 Phase 5가 소유한다. 도너에는 `tenant_id`·RLS·outbox·멱등·승인 개념이 **없으므로**(전 트리 grep 0) 도너 저장소·체크포인터 경로(`persistence/postgres.py`)는 의도적으로 착지시키지 않았다. 검증 수치의 정본은 `PLAN_25` 상단 **측정 근거**(최신 clean full run)다 — 본 문서에는 라이브 수치를 중복 기록하지 않는다. 잔여는 `lab01_calc_accuracy`·`lab01_eligibility_exposure` exact review target에 대한 독립 노무 전문가 Ed25519 서명과 protected GitHub `production` environment/GCP WIF·Secret Manager·실 tenant baseline을 입력한 실제 hosted rollout이다.
-- **남은 구현 묶음**: `PLAN_32` OKF Knowledge Plane 잔여(A7 임베딩 dim 동결·A10 인입 e2e·전14법령 대량적재·운영 GCE 배포 — **실어댑터와 P0 confirmation은 완료**), ~~F-D /tick 실배선~~(✅ PLAN_38 Phase 4~7), ~~운영 표면 하드닝~~(✅ Phase 8), ~~§6 보안 동적검증~~(✅ Phase 9 — vision sanitizer·KP RLS·Cypher lock-in·동시성 2026-06-27), LangSmith/OTel real sink/exporter, 카카오·POS 실배선(PLAN_37·PLAN_02), PLAN_34 Cloud Run/Scheduler/CI 실제 rollout, ~~PLAN_38 F-J~~(✅ evidence closeout 2026-07-17 — PLAN_38 잔여 0). PLAN_35 잔여=실 read model web 표면. PLAN_36 개발측 잔여 없음(2026-07-17 정정 — 잔여=독립 노무 검수 Ed25519 서명뿐). PLAN_37 amendments overlay(EXE-01 사진재설계·문의하기·카카오 부분개방·온보딩 동의). Phase 2 `PLAN_08`–`PLAN_23`은 In Progress이며, 특히 실제 실행승인은 approval-linked outbox+resume 원자 계약 전까지 제품 표면에서 fail-closed다. Phase 2는 현재 Phase 1 완료 게이트로 세지 않는다.
+- **남은 구현 묶음**: `PLAN_32` OKF Knowledge Plane 잔여(A7 임베딩 dim 동결·A10 인입 e2e·전14법령 대량적재·운영 GCE 배포 — **실어댑터와 P0 confirmation은 완료**), ~~F-D /tick 실배선~~(✅ PLAN_38 Phase 4~7), ~~운영 표면 하드닝~~(✅ Phase 8), ~~§6 보안 동적검증~~(✅ Phase 9 — vision sanitizer·KP RLS·Cypher lock-in·동시성 2026-06-27), ~~LangSmith/OTel real sink/exporter~~(✅ 2026-08-15 — 싱크를 self-host Langfuse로 단일화하고 프로덕션 조립으로 실 span 관통 검증. 잔여=운영 인스턴스 배포, PLAN_34), 카카오·POS 실배선(PLAN_37·PLAN_02), PLAN_34 Cloud Run/Scheduler/CI 실제 rollout, ~~PLAN_38 F-J~~(✅ evidence closeout 2026-07-17 — PLAN_38 잔여 0). PLAN_35 잔여=실 read model web 표면. PLAN_36 개발측 잔여 없음(2026-07-17 정정 — 잔여=독립 노무 검수 Ed25519 서명뿐). PLAN_37 amendments overlay(EXE-01 사진재설계·문의하기·카카오 부분개방·온보딩 동의). Phase 2 `PLAN_08`–`PLAN_23`은 In Progress이며, 특히 실제 실행승인은 approval-linked outbox+resume 원자 계약 전까지 제품 표면에서 fail-closed다. Phase 2는 현재 Phase 1 완료 게이트로 세지 않는다.
 - **계획 문서 범위**: 계획 문서는 번호상 `PLAN_43`까지 존재한다(정본=`PLAN_00 §1.1.1`). "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
 
 **사람 개입 필요(작업 전 확인)**:
@@ -103,7 +125,7 @@
 - `PLAN_25` W0.4 개인정보보호법 입력: **직원 동의문서 = 사용자 전달 → 반영**(2026-06-26, 동의 문구·범위는 개발 결정사항 아님). 개발측 잔여 = 목적 제한·retention/redaction 메커니즘.
 - `PLAN_25` W0.5 노무 검토: ✅ 노무사법 검토 완료(2026-06-25) — LAB-01(PLAN_36) 착수 게이트 해제. 세무(MON-01)는 Phase 2 착수 전 법무 확인 필요(현재 비차단).
 - `PLAN_36` LAB-01 출시 검수: **사람 확인 필수** — 2026 실 요율·공휴일·5인 분기 계산 정확도(`lab01_calc_accuracy`)와 연차/퇴직금 자격 임계 및 점주 노출(`lab01_eligibility_exposure`)은 노무 전문가가 maker와 독립적으로 승인해야 한다. 코딩 에이전트가 이 사인오프를 대신하거나 readiness 값을 임의로 바꾸면 안 된다.
-- `PLAN_25` W0.6 인프라/시크릿 결정: ✅ 결정됨(2026-06-25) Supabase=Seoul, LangSmith=hosted, project=`store-os-prod`/`store-os-dev`, RBAC=전원 Admin, trace-off=`LANGSMITH_TRACING`, env=`.env.example`. 잔여=콘솔 실셋업 + service key 발급(API 키 값은 env 전용).
+- `PLAN_25` W0.6 인프라/시크릿 결정: ✅ 결정됨(2026-06-25) Supabase=Seoul, ~~LangSmith=hosted~~ → **트레이스 싱크=self-host Langfuse로 개정(2026-08-15, 위 §5)**, RBAC=전원 Admin, env=`.env.example`. LangSmith project 콘솔 셋업·service key 발급은 **더 이상 차단 항목이 아니다**(어댑터는 비활성 존치). 잔여=Supabase 콘솔 실셋업.
 - `PLAN_32` ✅ AGE GO 확정(2026-06-25): self-host PG16+AGE+pgvector 전용DB·인입 Cloud Run Job(PLAN_34 A.12).
   ✅ **AGE 실설치 confirmation 완료(2026-08-15 실측)** — `storeos-kp-db`에서 `age 1.5.0`·`vector 0.8.3` 확인. `AgeOKFAdapter` + 실 kp-db 통합테스트 GREEN이므로 이 P0는 이미 닫혀 있었다(레지스터 `gate_status=Open`).
   잔여: **A7 임베딩 dim 동결은 지금 닫을 수 없다** — 계획서가 정한 동결 조건이 "운영 목표(in-VPC KURE/Vertex 등) A/B 후"인데 그 대상이 아직 없다. OpenAI 변형끼리만 비교해 **비가역 동결**을 확정하면 운영 전환 때 되돌릴 수 없다. in-VPC 후보가 생긴 뒤 측정한다.

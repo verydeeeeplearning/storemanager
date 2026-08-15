@@ -62,7 +62,7 @@ def test_bootstrap_creates_seoul_only_empty_secrets_with_scoped_access() -> None
         "SUPABASE_URL",
         "SUPABASE_PUBLISHABLE_KEY",
         "SUPABASE_SERVICE_ROLE_KEY",
-        "LANGSMITH_API_KEY",
+        "LANGFUSE_SECRET_KEY",
         "MCP_MANIFEST_JSON",
         "STOREOS_SCOPED_CREDENTIALS_JSON",
         "SANDBOX_CONTROL_ENDPOINT",

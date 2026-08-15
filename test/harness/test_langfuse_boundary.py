@@ -8,11 +8,16 @@ Langfuse SDK는 LangChain 콜백 핸들러(`CallbackHandler`)를 제공한다. �
 1. **redaction 이전 원문이 나간다.** 콜백은 그래프 내부에서 발화하므로
    `ModelGatewayPort`의 privacy 판정(`trace_policy`: `metrics_only`/`redacted_trace`/
    `debug_trace`/`eval_trace`)을 지나지 않는다. 그 계약이 이미 있는데 우회하게 된다.
-2. **싱크가 둘이 된다.** 트레이스 정본은 PLAN_29(LangSmith)다. Langfuse가 트레이스도
-   내보내면 같은 데이터가 두 곳으로 가고, 국외이전 표면이 두 배가 된다
-   (AGENTS.md가 명시적으로 경고한 항목).
+2. **경계가 둘이 된다.** 트레이스는 `ModelGateway` 경계가 소유하고 OTLP로 나간다.
+   콜백을 그래프에 달면 같은 데이터가 **두 경로**로 나가고, 한쪽만 redaction을 지난다.
 
-그래서 Langfuse는 **평가 경로에서만** 쓴다. 관측은 기존 경계(ModelGateway)가 소유한다.
+⚠️ **개정(2026-08-15)**: 이 파일의 2번은 원래 "트레이스 정본은 PLAN_29(LangSmith)이므로
+Langfuse가 트레이스를 내보내면 싱크가 둘이 된다"였다. 그 뒤 **LangSmith를 제거하고
+트레이스 싱크도 self-host Langfuse로 단일화**했다(AGENTS.md §5). 그래도 이 센서는
+그대로 유효하다 — 금지 대상은 *목적지*가 아니라 **redaction을 우회하는 경로**다.
+같은 Langfuse로 가더라도 콜백 경로는 `trace_policy`를 지나지 않는다.
+
+그래서 Langfuse로 나가는 트레이스는 **`ModelGateway` 경계의 OTLP 경로 하나**여야 한다.
 
 이 센서는 그 경계를 코드로 고정한다 — 누군가 "트레이스도 켜자"며 콜백을 달면 빨개진다.
 정말 켜야 한다면 그때 `trace_policy` 계약을 통과하는 경로를 설계하고 이 센서를 함께 고친다.

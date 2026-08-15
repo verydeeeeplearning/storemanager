@@ -30,11 +30,6 @@ class _SuccessfulExporter:
         return True
 
 
-class _SuccessfulLangSmith:
-    def record_run(self, *_args, **_kwargs):
-        return True
-
-
 class _CrashBeforeTraceMark(OutboxService):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -74,7 +69,6 @@ def _seed_trace_run(seed_tenants, app_conn_factory, scope):
     tracer = build_active_runtime_tracer(
         app_conn_factory,
         trace_exporter=_SuccessfulExporter(),
-        langsmith_tracer=_SuccessfulLangSmith(),
     )
     tracer.record_run(run_id, scope.tenant_id, "agent.run", "run:start")
     return run_id, tracer
@@ -255,7 +249,6 @@ def test_unrelated_no_run_job_is_acknowledged_without_fabricating_trajectory(
     tracer = build_active_runtime_tracer(
         app_conn_factory,
         trace_exporter=_SuccessfulExporter(),
-        langsmith_tracer=_SuccessfulLangSmith(),
     )
     service = OutboxService(app_conn_factory, trace_hook=tracer.record_outbox)
     outbox_id = service.enqueue(

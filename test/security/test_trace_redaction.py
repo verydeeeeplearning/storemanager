@@ -79,7 +79,7 @@ def test_trace_redaction_and_tenant_optout():
     )
     assert restricted["external_export"] is True
     assert restricted["payload"] is None
-    assert restricted["attributes"]["langsmith.metadata.payload_ref"] == "payload-1"
+    assert restricted["attributes"]["storeos.payload_ref"] == "payload-1"
 
     telemetry = prepare_trace_export(
         _envelope(

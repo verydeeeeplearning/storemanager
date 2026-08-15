@@ -167,7 +167,7 @@ def monthly_cost_model(
     llm_in: int,
     llm_out: int,
     image_checks: int,
-    langsmith: int,
+    observability: int,
     support: int,
     base_fee: int,
     per_store_fee: int,
@@ -181,7 +181,7 @@ def monthly_cost_model(
         + llm_in
         + llm_out
         + image_checks
-        + langsmith
+        + observability
         + support
     )
     mrr = base_fee + store_count * per_store_fee

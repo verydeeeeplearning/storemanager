@@ -1,6 +1,6 @@
 """Small PLAN_29 observability helpers.
 
-The real LangSmith/OTel exporter belongs in infrastructure. This module keeps the
+The real OTLP exporter belongs in infrastructure. This module keeps the
 domain contract testable: span vocabulary, model-path event order, OTLP attribute
 projection, and pre-export payload redaction.
 """
@@ -110,41 +110,65 @@ def has_model_trace_event_order(event_names: Sequence[str]) -> bool:
     return all(required in remaining for required in MODEL_TRACE_EVENT_ORDER)
 
 
-def to_langsmith_otlp_attributes(envelope: ObservabilityEnvelope) -> dict[str, str]:
-    """Project the stable envelope onto the PLAN_29 OTLP attribute namespace."""
+#: Langfuse가 **읽어서 매핑하는** 속성 이름(공식 docs, context7 확인 2026-08-15).
+#: 이 이름이어야 세션 묶기가 동작한다 — 다른 이름이면 generic metadata로만 남는다.
+LANGFUSE_SESSION_ID_ATTR = "langfuse.session.id"
+
+#: 우리 필드는 **우리 네임스페이스**로 낸다. 벤더 이름을 접두사로 쓰면(예전 `langsmith.*`)
+#: 싱크를 바꿀 때마다 이름이 거짓말이 된다 — 실제로 그렇게 됐다(PLAN_46, 2026-08-15).
+STOREOS_ATTR_PREFIX = "storeos."
+
+
+def to_langfuse_otlp_attributes(envelope: ObservabilityEnvelope) -> dict[str, str]:
+    """Project the stable envelope onto the PLAN_29 OTLP attribute namespace.
+
+    ## 필드 집합은 넓히지 않는다
+
+    싱크를 LangSmith(hosted)에서 self-host Langfuse로 옮기면서 **이름만** 바꿨다.
+    나가는 정보는 이전과 동일하다 — 싱크 교체가 내보내는 정보를 넓히는 구실이 되면 안 된다.
+
+    특히 `actor_id`·`actor_role`은 여기서도 나가지 않는다. Langfuse는 `langfuse.user.id`를
+    읽지만 **우리는 주지 않는다** — 사람 식별자를 관측 도구의 1급 검색 필드로 만드는 것은
+    별도의 프라이버시 결정이고, 이 함수가 대신 내릴 결정이 아니다.
+
+    ## 매핑 필드가 하나 있는 이유
+
+    `langfuse.session.id`만 sink 규약 이름을 쓴다. 없으면 Langfuse가 세션을 묶지 못한다
+    (실측: `sessionId: null`). 값은 **이전에도 나가던 `session_id` 그대로**다.
+    """
     attrs = {
-        "langsmith.trace.session_id": envelope.session_id,
-        "langsmith.span.kind": envelope.span_kind,
-        "langsmith.metadata.trace_id": envelope.trace_id,
-        "langsmith.metadata.span_id": envelope.span_id,
-        "langsmith.metadata.run_id": envelope.run_id,
-        "langsmith.metadata.event_seq": str(envelope.event_seq),
-        "langsmith.metadata.event_name": envelope.event_name,
-        "langsmith.metadata.tenant_id": envelope.tenant_id,
-        "langsmith.metadata.capability": envelope.capability,
-        "langsmith.metadata.graph_version": envelope.graph_version,
-        "langsmith.metadata.prompt_version": envelope.prompt_version,
-        "langsmith.metadata.agent_version": envelope.agent_version,
-        "langsmith.metadata.tool_registry_version": envelope.tool_registry_version,
-        "langsmith.metadata.model_policy_version": envelope.model_policy_version,
-        "langsmith.metadata.data_class": envelope.data_class,
-        "langsmith.metadata.retention_class": envelope.retention_class,
-        "langsmith.metadata.policy_snapshot_hash": envelope.policy_snapshot_hash,
-        "langsmith.metadata.redaction_policy_ref": envelope.redaction_policy_ref,
-        "langsmith.metadata.trace_policy_ref": envelope.trace_policy_ref,
+        LANGFUSE_SESSION_ID_ATTR: envelope.session_id,
+        "storeos.span.kind": envelope.span_kind,
+        "storeos.trace_id": envelope.trace_id,
+        "storeos.span_id": envelope.span_id,
+        "storeos.run_id": envelope.run_id,
+        "storeos.event_seq": str(envelope.event_seq),
+        "storeos.event_name": envelope.event_name,
+        "storeos.tenant_id": envelope.tenant_id,
+        "storeos.capability": envelope.capability,
+        "storeos.graph_version": envelope.graph_version,
+        "storeos.prompt_version": envelope.prompt_version,
+        "storeos.agent_version": envelope.agent_version,
+        "storeos.tool_registry_version": envelope.tool_registry_version,
+        "storeos.model_policy_version": envelope.model_policy_version,
+        "storeos.data_class": envelope.data_class,
+        "storeos.retention_class": envelope.retention_class,
+        "storeos.policy_snapshot_hash": envelope.policy_snapshot_hash,
+        "storeos.redaction_policy_ref": envelope.redaction_policy_ref,
+        "storeos.trace_policy_ref": envelope.trace_policy_ref,
     }
     if envelope.parent_span_id is not None:
-        attrs["langsmith.metadata.parent_span_id"] = envelope.parent_span_id
+        attrs["storeos.parent_span_id"] = envelope.parent_span_id
     if envelope.traceparent is not None:
-        attrs["langsmith.metadata.traceparent"] = envelope.traceparent
+        attrs["storeos.traceparent"] = envelope.traceparent
     if envelope.store_id is not None:
-        attrs["langsmith.metadata.store_id"] = envelope.store_id
+        attrs["storeos.store_id"] = envelope.store_id
     if envelope.model_name is not None:
-        attrs["langsmith.metadata.model_name"] = envelope.model_name
+        attrs["storeos.model_name"] = envelope.model_name
     if envelope.payload_ref is not None:
-        attrs["langsmith.metadata.payload_ref"] = envelope.payload_ref
+        attrs["storeos.payload_ref"] = envelope.payload_ref
     if envelope.payload_ref_acl is not None:
-        attrs["langsmith.metadata.payload_ref_acl"] = envelope.payload_ref_acl
+        attrs["storeos.payload_ref_acl"] = envelope.payload_ref_acl
     return attrs
 
 
@@ -334,7 +358,7 @@ def prepare_trace_export(
 
     return {
         "external_export": external_export,
-        "attributes": to_langsmith_otlp_attributes(envelope),
+        "attributes": to_langfuse_otlp_attributes(envelope),
         "payload": exported_payload,
     }
 

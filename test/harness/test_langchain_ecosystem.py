@@ -48,7 +48,6 @@ _ECOSYSTEM = (
     "langgraph",
     "langgraph-checkpoint-postgres",
     "deepagents",
-    "langsmith",
 )
 """이 레포가 **직접** 의존하는 생태계 배포본. 전이 의존은 대상이 아니다."""
 

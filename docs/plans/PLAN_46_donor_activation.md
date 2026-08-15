@@ -1010,6 +1010,50 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
       `CallbackHandler` 0건 · import 표면은 `src/infrastructure/evaluation` 하나 · 역방향도 차단)
   - 🔒 콜백을 그래프에 달면 redaction 이전 원문이 나간다. `trace_policy`
     (`metrics_only`/`redacted_trace`/`debug_trace`/`eval_trace`)가 이미 계약에 있다
+- [x] 8.2a ✅ **트레이스 싱크 단일화 — hosted LangSmith를 접었다 (2026-08-15, 사용자 판정)**
+  - **왜**: "관측=LangSmith(hosted), 평가=Langfuse" 분리는 AGENTS.md가 **스스로 경고한
+    상태**를 만든다 — *싱크가 둘이면 국외이전 표면이 두 배다.* Langfuse를 self-host로
+    고른 이유가 정확히 그것을 피하려는 것이었다. 게다가 실측상 LangSmith는 **애초에 안
+    돌고 있었다**(`LANGSMITH_API_KEY` 비어 있음), `OTEL_EXPORTER_OTLP_ENDPOINT`도 비어
+    있어 `OtelTraceExporter`가 no-op이었다 — **트레이스가 아무 데도 안 나가고 있었다**
+  - **메커니즘은 안 바꿨다.** PLAN_29의 자산은 LangSmith가 아니라 OTel 경로다
+    (`OtelTraceExporter` + `prepare_trace_export`의 fail-closed redaction). 목적지만
+    `/api/public/otel/v1/traces`로 돌렸다
+- [x] 8.2b ✅ **LangSmith 배선 제거 (2026-08-15, 사용자 지시)** — 처음엔 "비활성 존치"로
+      뒀으나 사용자가 *"더이상 사용하지 않아 제거해줘"* 로 정리했다. 제거 범위:
+  - 코드: `observability/langsmith_tracer.py`(삭제) · `composition.build_langsmith_tracer`(삭제) ·
+    `build_active_runtime_tracer(langsmith_tracer=)` 파라미터 · `_trace_sink_configured`의
+    LangSmith 갈래 · `RuntimeTracePublisher`의 fan-out 다리(이제 **단일 싱크 export**)
+  - 테스트: `test_langsmith_tracer.py`·`test_langsmith_live.py`(삭제), publisher/composition/
+    outbox-recon/deploy 계약 테스트 갱신
+  - 설정: `LANGSMITH_*` env 4종(`.env`·`.env.example`), `pyproject` 직접 의존,
+    CI 시크릿·workflow env, GCP bootstrap 시크릿 키(`LANGSMITH_API_KEY`→`LANGFUSE_SECRET_KEY`)
+  - 비용 모델: `release_gates.monthly_cost_model(langsmith=)` → `observability=`
+  - ⚠️ **`langsmith` 패키지 자체는 못 지운다** — LangChain의 전이 의존이다
+    (`langchain_core/tracers/langchain.py`). 지운 것은 **우리 배선**이고, 직접 의존
+    목록(`test_langchain_ecosystem._ECOSYSTEM`)에서만 내려갔다. "제거했다"를
+    "패키지가 사라졌다"로 읽으면 틀린다
+  - ⚠️ **운영 readiness가 fail-closed로 바뀐다**: prod trace sink 조건이 이제
+    `OTEL_EXPORTER_OTLP_ENDPOINT` 하나뿐이라, 운영 Langfuse 인스턴스(**PLAN_34** 소유)가
+    뜨기 전까지 그 게이트는 닫혀 있다. 이건 결함이 아니라 의도다 — 예전엔 LangSmith
+    3종 env로 통과했지만 **실제로는 아무 트레이스도 안 나가고 있었다**
+  - 🚨 **"보내진다"와 "쓸 수 있다"는 다르다.** 첫 관통에서 span은 도착했는데
+    `sessionId: null`이었다 — 속성이 `langsmith.*` 이름이라 Langfuse가 generic metadata로만
+    저장했다. 공식 매핑(context7 확인)은 `langfuse.session.id`/`session.id`다.
+    도착을 확인하고 멈췄으면 **세션 묶기가 죽은 채로** 초록이었을 것이다
+  - 🔒 **싱크 교체가 정보를 넓히는 구실이 되면 안 된다.** 이름만 바꾸고
+    (`langsmith.*`→`storeos.*` + 매핑 필드 하나) 필드 집합은 동일하게 뒀다. Langfuse가
+    `langfuse.user.id`를 읽지만 **주지 않는다** — `actor_id`·`actor_role`은 이전에도
+    지금도 미노출이다. `test_trace_schema.py`가 회귀가드로 고정한다
+  - 🔒 **OTLP 인증은 `LANGFUSE_*`에서 파생**한다(`_otlp_auth_headers`, M51 DETECTED).
+    `OTEL_EXPORTER_OTLP_HEADERS`에 손으로 넣으면 같은 키가 두 출처가 되고, 갱신 때 한쪽만
+    바뀌면 트레이스가 **조용히 401**로 죽는다 — exporter는 배치라 호출부에 예외를 던지지
+    않는다. 명시 env가 있으면 그것이 이긴다(다른 collector 경로를 막지 않는다)
+  - **실측 관통**(프로덕션 조립 그대로, 헤더 env 없이):
+    `export(): True` · `sessionId: session-otlp-derived-auth` · `userId: None` ·
+    속성 접두사 `['langfuse','payload','storeos']`
+  - 벤더 이름을 우리 필드 접두사로 쓴 것이 애초의 실수였다 — 싱크를 바꾸는 순간 이름이
+    거짓말이 된다. 우리 필드는 `storeos.*`로 낸다
 - [~] 8.3 골든 데이터셋 → Langfuse dataset 동기화 (**단방향**: repo가 정본)
   - [x] **아이템 형태를 닫았다**(`langfuse_dataset.require_ref_only`, M41 DETECTED).
         `DatasetLoader`의 원래 계약은 `Sequence[Any]`였고 "redaction 통과분만"은

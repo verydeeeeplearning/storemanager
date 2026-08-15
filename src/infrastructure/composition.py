@@ -1671,12 +1671,12 @@ def _runtime_registry_ready(
 
 
 def _trace_sink_configured() -> bool:
-    langsmith = (
-        os.environ.get("LANGSMITH_TRACING", "").lower() in {"1", "true", "on"}
-        and bool(os.environ.get("LANGSMITH_API_KEY"))
-        and bool(os.environ.get("LANGSMITH_PROJECT"))
-    )
-    return langsmith or bool(os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT"))
+    """싱크는 하나다 — self-host Langfuse OTLP(AGENTS.md §5).
+
+    예전에는 `LANGSMITH_*` 3종이 모두 설정된 경우도 "설정됨"으로 쳤다. LangSmith를
+    제거하면서 그 갈래를 뺐다 — 남은 조건이 곧 유일한 조건이다.
+    """
+    return bool(os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT"))
 
 
 def _outbox_dispatcher_configured() -> bool:
@@ -2195,7 +2195,7 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         grounding_for=lambda ctx: build_agent_grounding(ctx=ctx, gateway=gateway),
         # 조사 착수는 tick 안의 결정론 코드 경로다 — 모델에게 "지금 조사할까"를 묻지 않는다.
         research_for=build_dossier_research(app_factory),
-        # 관측: 에이전트 run이 trajectory에 남아야 OTel·LangSmith에서 보이고
+        # 관측: 에이전트 run이 trajectory에 남아야 트레이스 싱크(Langfuse)에서 보이고
         # `validate_terminal` 커버리지가 성립한다 (PLAN_45 C2).
         tracer=build_active_runtime_tracer(app_factory),
         # 수집 멈춤을 관측 결과에 실어 보낸다 — 빈 공고 목록이 "없다"와 "못 봤다"
@@ -3313,7 +3313,6 @@ def build_active_runtime_tracer(
     *,
     run_store: Any | None = None,
     trace_exporter: Any | None = None,
-    langsmith_tracer: Any | None = None,
 ) -> Any:
     """Compose the persist-first active runtime trajectory recorder."""
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
@@ -3327,9 +3326,6 @@ def build_active_runtime_tracer(
     publisher = RuntimeTracePublisher(
         trajectory_store=trajectory,
         otel_exporter=(trace_exporter if trace_exporter is not None else build_trace_exporter()),
-        langsmith_tracer=(
-            langsmith_tracer if langsmith_tracer is not None else build_langsmith_tracer()
-        ),
         # The durable store is mandatory. External exporters are telemetry and may
         # never abort a model/tool/outbox transaction.
         fail_closed=False,
@@ -3361,27 +3357,54 @@ def build_trace_exporter(*, tracer: Any | None = None) -> object:
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     provider = TracerProvider(resource=Resource.create({"service.name": "store-os"}))
-    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
+    headers = _otlp_auth_headers(endpoint)
+    exporter = (
+        OTLPSpanExporter(endpoint=endpoint, headers=headers)
+        if headers
+        else OTLPSpanExporter(endpoint=endpoint)
+    )
+    provider.add_span_processor(BatchSpanProcessor(exporter))
     # provider 전달 — SIGTERM drain 시 force_flush/shutdown으로 버퍼 비움(감사 otel-flush).
     return OtelTraceExporter(tracer=provider.get_tracer("store-os"), provider=provider)
 
 
-def build_langsmith_tracer(*, client: Any | None = None) -> object:
-    """LangSmith tracer 조립 (PLAN_29 · IMPL_TRAJECTORY D2).
+_LANGFUSE_OTLP_PATH = "/api/public/otel"
+"""self-host Langfuse의 OTLP 수신 경로(공식 docs, context7 확인 2026-08-15)."""
 
-    `LANGSMITH_TRACING`(true/1/on)일 때만 활성. 미설정/off면 no-op(호출 0). client 미주입 시
-    LANGSMITH_API_KEY로 langsmith.Client 생성(키 없으면 off). 운영 project는 사람 결정(완료).
+
+def _otlp_auth_headers(endpoint: str) -> dict[str, str] | None:
+    """OTLP 전송에 실을 인증 헤더. 없으면 `None`(익명 collector).
+
+    ## 왜 파생시키나 — 시크릿 출처를 둘로 만들지 않는다
+
+    `OTEL_EXPORTER_OTLP_HEADERS`에 `Basic base64(pk:sk)`를 손으로 넣어도 동작한다.
+    그러나 그러면 **같은 Langfuse 키가 두 곳**에 살고, 키를 갱신할 때 한쪽만 바꾸면
+    트레이스가 **조용히 401**로 죽는다 — 아무도 실패를 못 본다(exporter는 배치라
+    호출부에 예외를 던지지 않는다). 이 세션이 반복해서 잡은 결함과 같은 형태다.
+
+    그래서 endpoint가 Langfuse일 때는 `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY`에서
+    **파생**한다. 키의 출처는 하나다.
+
+    명시 `OTEL_EXPORTER_OTLP_HEADERS`가 있으면 건드리지 않는다 — SDK가 그것을 읽으므로
+    여기서 `None`을 돌려주면 그대로 쓰인다(다른 collector로 보내는 경로를 막지 않는다).
     """
-    from src.infrastructure.observability.langsmith_tracer import LangSmithTracer
+    if os.environ.get("OTEL_EXPORTER_OTLP_HEADERS"):
+        return None  # 운영자가 명시했다 — SDK가 env에서 직접 읽는다
+    if _LANGFUSE_OTLP_PATH not in endpoint:
+        return None
+    public_key = os.environ.get("LANGFUSE_PUBLIC_KEY")
+    secret_key = os.environ.get("LANGFUSE_SECRET_KEY")
+    if not public_key or not secret_key:
+        # 🔒 키 없이 Langfuse로 보내면 401이 배치 안에서 조용히 쌓인다. 경고를 남긴다.
+        _log.warning(
+            "OTLP endpoint가 Langfuse인데 LANGFUSE_PUBLIC_KEY/SECRET_KEY가 없습니다 — "
+            "트레이스가 인증 실패로 버려집니다."
+        )
+        return None
+    import base64
 
-    enabled = os.environ.get("LANGSMITH_TRACING", "").lower() in {"true", "1", "on"}
-    if client is not None:
-        return LangSmithTracer(client=client, enabled=enabled)
-    if not enabled or not os.environ.get("LANGSMITH_API_KEY"):
-        return LangSmithTracer(client=None, enabled=False)
-    from langsmith import Client
-
-    return LangSmithTracer(client=Client(), enabled=True)
+    token = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
 
 
 def _postgres_reachable(dsn: str) -> bool:

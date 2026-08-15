@@ -12,12 +12,12 @@ def test_secret_runtime_injected_not_in_image():
         runtime_user="app",
         uv_lock_frozen=True,
         baked_environment={"APP_ENV": "prod"},
-        runtime_secret_refs=frozenset({"SUPABASE_SERVICE_ROLE_KEY", "LANGSMITH_API_KEY"}),
+        runtime_secret_refs=frozenset({"SUPABASE_SERVICE_ROLE_KEY", "LANGFUSE_SECRET_KEY"}),
     )
 
     assert secret_not_baked_in_image(
         contract,
-        ["SUPABASE_SERVICE_ROLE_KEY", "LANGSMITH_API_KEY"],
+        ["SUPABASE_SERVICE_ROLE_KEY", "LANGFUSE_SECRET_KEY"],
     )
 
 

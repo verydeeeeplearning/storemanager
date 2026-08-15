@@ -5,7 +5,7 @@
 부르지 않았고, `agent.run`/`agent.step`/`trace.persist`를 내는 곳은 평가 **그림자**
 경로(`shadow_runtime.py`)뿐이었다.
 
-결과가 무엇이었나: 실 tenant에서 도는 에이전트 run이 OTel·LangSmith에 **보이지 않고**,
+결과가 무엇이었나: 실 tenant에서 도는 에이전트 run이 트레이스 싱크(OTel→Langfuse)에 **보이지 않고**,
 `validate_terminal`의 커버리지 판정이 성립할 수 없다. 베이스라인
 (`ACTIVE_TRACE_BASELINE`)은 이미 `no_action` 경로에 세 이벤트를 요구하고 있었다 —
 요구는 있는데 내는 쪽이 없었다.

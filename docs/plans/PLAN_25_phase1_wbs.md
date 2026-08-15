@@ -56,7 +56,7 @@
 | 가격 숫자 최종 승인 | C4, W7.5 | founder sign-off | cost model은 공식/구조만 유지, 숫자는 승인 후 고정 |
 | 개인정보보호법 입력 | W0.4, W7.1 | 직원 동의, 목적 제한, retention/redaction 정책 | PII matrix skeleton과 테스트는 선작성, 정책값은 승인 후 반영 |
 | 노무/세무 검토 | W0.5, Phase 2 MON-01 | ✅ 노무사법 검토 완료(2026-06-25) — LAB-01(PLAN_36) 게이트 해제. 세무(MON-01)는 Phase 2 착수 전 법무 확인(비차단) | 노무 파일럿 노출 가능, 세무는 Phase 2 gate 유지 |
-| 인프라/시크릿 결정 | W0.6, W7.2, W12, PLAN_34 | Supabase region, LangSmith hosted/self-host/off, API key/RBAC/project naming, trace-off config | env/adapter seam까지만 구현, 실 credential은 문서에 하드코딩 금지 |
+| 인프라/시크릿 결정 | W0.6, W7.2, W12, PLAN_34 | Supabase region, **트레이스 싱크(2026-08-15 확정: self-host Langfuse 단일 — LangSmith 제거)**, API key/RBAC/naming | env/adapter seam까지만 구현, 실 credential은 문서에 하드코딩 금지 |
 | OKF Knowledge Plane 결정 | PLAN_32 P0 | ✅ AGE GO·OpenAI 임베딩 1차·D3/D12 결정 완료. 잔여=A7 임베딩 dim A/B 동결·A10 인입측 자동승급 e2e·전14법령 대량적재·운영 GCE 배포 | AGE adapter + ingest core는 GREEN. 잔여 품질/운영 tail만 별도 진행 |
 | 배포 사인오프 | PLAN_34, W7.6, W12 | Cloud Run/Scheduler/Supabase **Tokyo(W0.6-a 국외이전 결정)**/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 | 로컬 계약은 GREEN, 실제 rollout은 사인오프 후 진행 |
 | 파일럿 현장 확인 | W8, W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 | 배포/피드백 루프는 운영자 확인 후 진행 |

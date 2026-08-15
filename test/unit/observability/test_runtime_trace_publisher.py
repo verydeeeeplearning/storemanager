@@ -83,22 +83,16 @@ class _Otel:
         return self.result
 
 
-class _LangSmith:
-    def __init__(self, result: bool = True) -> None:
-        self.result = result
-        self.calls = 0
-
-    def record_run(self, *_args: object, **_kwargs: object) -> bool:
-        self.calls += 1
-        return self.result
+# ⚠️ 예전에는 싱크가 둘이었다(OTel + LangSmith). 2026-08-15에 self-host Langfuse
+#    하나로 단일화하며 LangSmith를 제거했다 — 싱크가 둘이면 국외이전 표면이 두 배다
+#    (AGENTS.md §5). 아래 테스트들은 "두 싱크" → "유일한 싱크"로 좁혀 읽는다.
 
 
-def test_runtime_trace_persists_then_fans_out_to_both_sinks() -> None:
-    store, otel, langsmith = _Store(), _Otel(), _LangSmith()
+def test_runtime_trace_persists_then_exports_to_the_single_sink() -> None:
+    store, otel = _Store(), _Otel()
     result = RuntimeTracePublisher(
         trajectory_store=store,
         otel_exporter=otel,
-        langsmith_tracer=langsmith,
         fail_closed=True,
     ).publish(
         _envelope(),
@@ -107,15 +101,15 @@ def test_runtime_trace_persists_then_fans_out_to_both_sinks() -> None:
         baseline_ref="model-version:known-good-v1",
     )
     assert result.created
-    assert (store.calls, otel.calls, langsmith.calls) == (1, 1, 1)
+    assert (store.calls, otel.calls) == (1, 1)
 
 
-def test_runtime_trace_fail_closed_requires_both_external_sinks() -> None:
-    with pytest.raises(TracePublishError, match="langsmith"):
+def test_runtime_trace_fail_closed_requires_the_external_sink() -> None:
+    """🔒 지속 저장은 성공해도 외부 싱크가 죽으면 fail-closed에서 드러나야 한다."""
+    with pytest.raises(TracePublishError, match="otel"):
         RuntimeTracePublisher(
             trajectory_store=_Store(),
-            otel_exporter=_Otel(),
-            langsmith_tracer=_LangSmith(False),
+            otel_exporter=_Otel(False),
             fail_closed=True,
         ).publish(
             _envelope(),
@@ -126,11 +120,10 @@ def test_runtime_trace_fail_closed_requires_both_external_sinks() -> None:
 
 
 def test_trace_opt_out_still_persists_without_external_sink_failure() -> None:
-    store, otel, langsmith = _Store(), _Otel(False), _LangSmith(False)
+    store, otel = _Store(), _Otel(False)
     result = RuntimeTracePublisher(
         trajectory_store=store,
         otel_exporter=otel,
-        langsmith_tracer=langsmith,
         fail_closed=True,
     ).publish(
         replace(_envelope(), trace_policy_ref="trace-off-v1"),
@@ -139,7 +132,8 @@ def test_trace_opt_out_still_persists_without_external_sink_failure() -> None:
         baseline_ref="model-version:known-good-v1",
     )
     assert result.created
-    assert (store.calls, otel.calls, langsmith.calls) == (1, 0, 0)
+    # trace-off면 외부 싱크를 **부르지도** 않는다 — 실패가 아니라 미호출이다.
+    assert (store.calls, otel.calls) == (1, 0)
 
 
 def test_trace_binding_rejects_inline_refs_and_model_turn_without_cost_ref() -> None:

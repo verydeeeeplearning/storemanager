@@ -77,5 +77,5 @@ def test_trace_payloads_store_redacted_refs_not_raw_pii():
     )
 
     assert export["payload"] is None
-    assert export["attributes"]["langsmith.metadata.payload_ref"] == "payload:1"
-    assert export["attributes"]["langsmith.metadata.payload_ref_acl"] == "tenant:tenant-1"
+    assert export["attributes"]["storeos.payload_ref"] == "payload:1"
+    assert export["attributes"]["storeos.payload_ref_acl"] == "tenant:tenant-1"

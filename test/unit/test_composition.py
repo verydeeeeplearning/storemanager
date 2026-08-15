@@ -66,16 +66,13 @@ def _set_runtime_artifact_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_active_runtime_tracer_reuses_injected_exporter_for_sigterm_drain():
     exporter = object()
-    langsmith = object()
     tracer = build_active_runtime_tracer(
         lambda: None,
         run_store=object(),
         trace_exporter=exporter,
-        langsmith_tracer=langsmith,
     )
 
     assert tracer._publisher._otel is exporter
-    assert tracer._publisher._langsmith is langsmith
 
 
 def test_postgres_reachable_logs_warning_on_connect_failure(

@@ -1,6 +1,14 @@
 # 구현 계획 — PLAN_29 LangSmith Observability Contract
 
-**LangSmith/OTel observability operational overlay · docs-only contract**
+**OTel observability operational overlay · docs-only contract**
+
+> 🚨 **개정 (2026-08-15) — LangSmith는 제거됐다.** 트레이스 싱크는 **self-host Langfuse 하나**다
+> (`OTEL_EXPORTER_OTLP_ENDPOINT` → `/api/public/otel/v1/traces`). 규약 정본은 `AGENTS.md` §5.
+> 이 문서의 **메커니즘**(ObservabilityEnvelope · redaction-before-export · retention/purge ·
+> readiness entry)은 **그대로 유효**하다 — 바뀐 것은 목적지와 속성 이름뿐이다
+> (`langsmith.*` → `storeos.*` + 매핑 필드 `langfuse.session.id`).
+> 아래 본문에 남은 "LangSmith" 표기는 **작성 시점 기록**이며 구현 근거로 쓰지 않는다.
+> 파일명을 바꾸지 않은 이유: 상호참조가 많아 rename은 별도 동기화 PR로 다룬다.
 
 | 항목 | 내용 |
 |---|---|

@@ -14,7 +14,7 @@ def test_cost_model_formula_matches_pricing():
         llm_in=70,
         llm_out=80,
         image_checks=40,
-        langsmith=60,
+        observability=60,
         support=100,
         base_fee=1_000,
         per_store_fee=100,

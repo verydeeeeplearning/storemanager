@@ -4,7 +4,7 @@ budget.py는 turn/step/token/cost/wall-clock(예산축)만 강제한다. 이 모
 **무진전(no-progress)·오실레이션(oscillation)**을 보완한다. 종료는 프롬프트가 아니라 이 판정으로
 외부 강제한다(SPEC §5.1). 상태머신 CAS 전이 배선은 PLAN_27이 소유 — 여기는 순수 판정만 한다.
 
-fingerprint는 run state/decision의 해시여야 한다(raw model text 아님). LangSmith 시간여행 replay가
+fingerprint는 run state/decision의 해시여야 한다(raw model text 아님). 트레이스 시간여행 replay가
 캐시가 아니라 재실행이라 raw text는 매번 달라질 수 있으므로, state/decision 카테고리로 비교한다.
 """
 

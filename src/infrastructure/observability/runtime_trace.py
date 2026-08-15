@@ -699,19 +699,23 @@ class PostgresTrajectoryStore:
 
 
 class RuntimeTracePublisher:
-    """Persist first, then fan out the same redacted envelope to OTel and LangSmith."""
+    """Persist first, then export the same redacted envelope over OTLP.
+
+    싱크는 **하나**다 — self-host Langfuse(AGENTS.md §5, 2026-08-15). 예전에는 OTel과
+    LangSmith 둘로 fan-out 했으나, 싱크가 둘이면 국외이전 표면이 두 배가 되므로 접었다.
+    다시 둘이 되면 이 클래스가 fan-out을 되살릴 자리다 — 그때는 각 다리의 실패가
+    `failures`에 이름으로 남아야 한다(어느 싱크가 죽었는지 구별되지 않으면 진단이 안 된다).
+    """
 
     def __init__(
         self,
         *,
         trajectory_store: Any,
         otel_exporter: Any,
-        langsmith_tracer: Any,
         fail_closed: bool = False,
     ) -> None:
         self._store = trajectory_store
         self._otel = otel_exporter
-        self._langsmith = langsmith_tracer
         self._fail_closed = fail_closed
 
     def publish(
@@ -786,13 +790,6 @@ class RuntimeTracePublisher:
                 failures.append("otel")
         except Exception as exc:  # sink details remain behind the publisher boundary
             failures.append(f"otel:{type(exc).__name__}")
-        try:
-            if not self._langsmith.record_run(
-                envelope, payload, tenant_trace_enabled=tenant_trace_enabled
-            ):
-                failures.append("langsmith")
-        except Exception as exc:  # sink details remain behind the publisher boundary
-            failures.append(f"langsmith:{type(exc).__name__}")
         if failures and self._fail_closed:
             raise TracePublishError("required trace sinks unavailable: " + ",".join(failures))
         return result

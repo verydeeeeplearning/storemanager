@@ -128,7 +128,7 @@ class ObservabilityEnvelope:
     """Sink-facing 관측 봉투 (PLAN_29 §5, PLAN_31 T7-F1).
 
     `RuntimeIdentity.trace_id`만으로는 부족하다 — 모든 sink-facing event/span은
-    이 봉투로 표현 가능해야 한다(LangSmith/OTel span 명명·속성·retention).
+    이 봉투로 표현 가능해야 한다(OTel span 명명·속성·retention).
     proposed `policy_event_ref`[T9-F7]는 미확정이므로 포함하지 않는다.
     """
 

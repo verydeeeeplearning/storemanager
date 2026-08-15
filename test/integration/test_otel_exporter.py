@@ -78,11 +78,11 @@ def test_export_emits_span_with_redacted_payload():
     spans = sink.get_finished_spans()
     assert len(spans) == 1
     attrs = spans[0].attributes
-    assert attrs["langsmith.metadata.tenant_id"] == "tenant-1"
-    assert attrs["langsmith.metadata.run_id"] == "run-1"
-    assert attrs["langsmith.metadata.event_seq"] == "1"
-    assert attrs["langsmith.metadata.event_name"] == "trace.persist"
-    assert attrs["langsmith.metadata.graph_version"] == "graph-v1"
+    assert attrs["storeos.tenant_id"] == "tenant-1"
+    assert attrs["storeos.run_id"] == "run-1"
+    assert attrs["storeos.event_seq"] == "1"
+    assert attrs["storeos.event_name"] == "trace.persist"
+    assert attrs["storeos.graph_version"] == "graph-v1"
     payload = json.loads(attrs["payload.redacted"])
     assert payload["customer_email"] == "[REDACTED]"  # PII redaction 유지
     assert payload["note"] == "hello"
@@ -129,6 +129,62 @@ def test_composition_default_is_noop_without_endpoint(monkeypatch):
 
     exp = build_trace_exporter()
     assert exp.export(_envelope(), {"x": 1}) is False
+
+
+# ── PLAN_46: 트레이스 싱크 = self-host Langfuse. 인증은 파생한다 ──
+
+
+class TestOtlpAuthHeadersComeFromOneSource:
+    """🔒 Langfuse 키가 두 곳에 살면, 갱신할 때 한쪽만 바뀌어 트레이스가 **조용히 401**로 죽는다.
+
+    exporter는 배치라 호출부에 예외를 던지지 않는다 — 아무도 실패를 못 본다.
+    그래서 헤더를 손으로 넣게 하지 않고 `LANGFUSE_*`에서 파생한다.
+    """
+
+    def test_langfuse_endpoint_derives_basic_auth_from_the_langfuse_keys(self, monkeypatch):
+        import base64
+
+        from src.infrastructure.composition import _otlp_auth_headers
+
+        monkeypatch.delenv("OTEL_EXPORTER_OTLP_HEADERS", raising=False)
+        monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+        monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+        headers = _otlp_auth_headers("http://localhost:3001/api/public/otel/v1/traces")
+
+        expected = base64.b64encode(b"pk-test:sk-test").decode()
+        assert headers == {"Authorization": f"Basic {expected}"}
+
+    def test_an_explicit_header_env_is_not_overridden(self, monkeypatch):
+        """운영자가 명시했으면 SDK가 env에서 직접 읽는다 — 다른 collector 경로를 막지 않는다."""
+        from src.infrastructure.composition import _otlp_auth_headers
+
+        monkeypatch.setenv("OTEL_EXPORTER_OTLP_HEADERS", "Authorization=Bearer operator-set")
+        monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+        monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+        assert _otlp_auth_headers("http://localhost:3001/api/public/otel/v1/traces") is None
+
+    def test_a_non_langfuse_endpoint_gets_no_derived_auth(self, monkeypatch):
+        from src.infrastructure.composition import _otlp_auth_headers
+
+        monkeypatch.delenv("OTEL_EXPORTER_OTLP_HEADERS", raising=False)
+        monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+        monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+        assert _otlp_auth_headers("http://otel-collector.internal:4318/v1/traces") is None
+
+    def test_missing_keys_warn_instead_of_sending_unauthenticated(self, monkeypatch, caplog):
+        """키가 없으면 401이 배치 안에 쌓인다 — 조용히 넘어가지 않고 경고를 남긴다."""
+        from src.infrastructure.composition import _otlp_auth_headers
+
+        monkeypatch.delenv("OTEL_EXPORTER_OTLP_HEADERS", raising=False)
+        monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+        monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
+
+        with caplog.at_level("WARNING"):
+            assert _otlp_auth_headers("http://localhost:3001/api/public/otel/v1/traces") is None
+        assert "LANGFUSE_PUBLIC_KEY" in caplog.text
 
 
 # ── PLAN_38 otel-flush: span drain(force_flush/shutdown) ──
