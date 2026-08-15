@@ -813,6 +813,35 @@ Phase 2.2에서 배운 "fake만 통과하는 접합은 접합이 아니다"가 �
   **순서 결정(2026-08-15)**: Phase 5(MCP)·6(계약 회복 검증)을 먼저 닫고 그 다음에 저작한다.
   관측 하네스가 먼저 생겨야 새 앱을 검증할 수단이 생긴다.
 
+  #### ✅ 3.5b 진행분 (2026-08-15)
+
+  - **생산자** `dossier_producer.py` — tick 안에서 job 생성 + 케이스 결속. 센서 7 · 뮤테이션 5/5
+  - **러너** `dossier_runner.py` — claim → 구동 → complete/fail. 센서 4 · 뮤테이션 4/4
+  - `build_agent_model_request`를 `model_seam`에서 추출 — tick 모델콜과 durable job이
+    **같은 privacy 판정 조립 지점**을 쓴다
+
+  두 계약 위반을 테스트가 잡았다: ① 랜덤 `request_id` 때문에 멱등 재생이 "입력이 바뀌었다"로
+  거부됐다(durable job은 재현 가능한 요청이어야 한다) ② 계량 키를 러너가 6개만 적었는데
+  store는 7개 전부를 요구한다 → 정본을 store에서 가져오도록 고쳤다(`USAGE_KEYS` 공개).
+
+  #### 🔴 마지막 배선 — 두 가지가 걸린다 (2026-08-15 실측)
+
+  **1) patrol에 툴로 붙이는 것이 맞는지부터 의심스럽다.** F06 상태 흐름은
+  `matched_candidate` → `facts_needed`(점주가 답함) → `dossier_researching`이다. 즉 조사
+  착수 계기는 **점주가 사실을 답한 것**이지 patrol의 일일 순회가 아니다. patrol에 툴을
+  붙이면 모델이 매 tick "지금 조사할까"를 판단하게 되는데, 그 판단은 이미 상태기계가
+  결정론적으로 하고 있다. 생산자를 **코드가 직접 부르는 편**이 맞을 가능성이 높다 —
+  그러면 아래 2)도 자동으로 사라진다.
+
+  **2) 지시문을 바꾸려면 아티팩트 승격을 타야 한다.** `instructions.py`가 "문구를 바꾸면
+  `prompt_version`을 올려라"라고 하는데, 그 값은 기계적으로 못 올린다 —
+  `artifacts.py:59-63`의 `_COMPILED_IMPLEMENTATION_VERSIONS`가 `prompt_version`을
+  `{"p1","prompt-v1"}`로 **고정**하고, 벗어나면 `RuntimeArtifactManifestError`다
+  (`:390-394`). 새 문구 = 새 컴파일 아티팩트 = PLAN_06 eval/promotion 경로.
+
+  → 그래서 이 마지막 배선은 "툴 하나 등록"이 아니라 **착수 계기를 어디에 둘 것인가**의
+  문제다. 결론이 나기 전에 patrol 지시문을 건드리면 승격 경로만 불필요하게 열린다.
+
 - [ ] 3.6: C2 전체 루프 관측·증거 18 — **PLAN_45 최종 게이트**
 
 **게이트**: capability별 e2e_loop GREEN · security/readiness 무감소
@@ -1121,8 +1150,8 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   **3.4**: C4 subagent 봉인 · C6 예외 살균 · **C1 완료**(승인 재개 실동작 수정 +
   정산=조회 정정 + 왕복 실증). ⚠️ C1의 왕복은 테스트로만 도달한다 —
   `ApprovalBoundExecutor`가 `src/`에서 조립되지 않고 patrol에 `execute` 도구가 없다.
-  잔여 = **C2 관측 18**(최종 게이트) · 3.5 capability 컷오버(**C7 job 테넌시 포함** —
-  producer가 없어 이관)
+  **3.5b**: 생산자·러너 완료(센서 11 · 뮤테이션 9/9). 잔여 = 착수 계기 위치 판정 ·
+  `run_draft`에 도너 그래프 연결 · **C2 관측 18**(최종 게이트)
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
 - Phase 5 (MCP 배선): **~55%** — 5.1 통합 확정 · **5.2a 테넌시 인지 store**(0072 +
   `store_seam.py`, production이 `InMemoryStore`로 떨어져 있던 결함 시정) ·
@@ -1134,7 +1163,7 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   기준선이라 낡았음을 확인, 감소분은 이미 귀속됨) · 6.2 웹 계약 drift 0 · 타입체크 ·
   vitest GREEN · Playwright selftest GREEN. 잔여 = critical flow 18건(E2E 시크릿 env — 사람)
 
-**전체**: 약 94%
+**전체**: 약 96%
 
 ## Notes & Learnings
 
