@@ -728,6 +728,94 @@ provider(payload)       ← 3-튜플 반환
 
 ---
 
+### C2 게이트 ✅ 통과 — 실 DeepSeek가 도구 호출을 만든다 (2026-08-15 실측)
+
+`STORE_OS_LIVE_TESTS=1`로 실 크레덴셜을 물려 측정했다.
+
+| 실행 | 결과 |
+|---|---|
+| **C2** `test_gateway_tool_calls_live.py` (신규) | ✅ **PASS** — 스키마를 걸면 실 DeepSeek가 `tool_calls`를 돌려준다 |
+| 6.1 `test_tavily_searcher.py` | ✅ PASS ×2 — 실 웹 검색 |
+| 근거대조 `test_grounding_live.py` | ✅ PASS ×2 — GROUNDED/UNGROUNDED 양쪽 |
+| F-12 `test_analyst_structured_output_live.py` | ⏱ **300s 초과, 수렴 안 함** |
+
+**F-11이 실증적으로 닫혔다.** Phase 3B의 `ModelRequest.tool_schemas` → `bind_tools`
+배선이 실 provider에서 동작한다. 그전까지는 fake로 "채널이 열렸다"까지만 검증돼 있었다.
+
+- [x] **C2 측정용 테스트를 새로 썼다.** 기존 live 3종 중 C2를 재는 것이 **하나도 없었다**:
+      grounding=도구 없음, tavily=모델 경로 아님, analyst=**게이트웨이 우회**.
+      "착지 ≠ 활성화"가 여기서도 그대로였다 — 고쳤다고 믿을 근거가 fake뿐이었다
+
+#### F-12 재해석 — 프로덕션 경로의 문제가 아니다
+
+리스크표는 F-12를 "잠복 중이며 Phase 6.1이 깨운다"고 적었다. **측정 결과는 반대다.**
+
+instance의 `.profile`을 재보면 두 경로가 `AutoStrategy`에 **다른 입력**을 준다:
+
+| 모델 객체 | `.profile` (instance) | 쓰는 곳 |
+|---|---|---|
+| `ChatDeepSeek(...)` 직접 | **dict** (모델명으로 채워진다) | live analyst 테스트 |
+| `GatewayBoundModel` | **None** | **프로덕션 전부** |
+
+live analyst 테스트는 `create_deep_agent(model=문자열)`로 raw `ChatDeepSeek`를 만든다 —
+프로덕션이 절대 만들지 않는 객체다. 프로덕션은 항상 게이트웨이 wrapper를 거치고,
+`profile=None`이라 `AutoStrategy`가 `ToolStrategy`로 떨어진다(AGENTS.md 기록과 일치).
+그리고 **`ToolStrategy` 경로는 방금 C2로 동작이 확인됐다.**
+
+⚠️ 단, `profile=dict`일 때 `AutoStrategy`가 실제로 `ProviderStrategy`를 고르는지는
+**아직 재지 않았다** — 잰 것은 입력의 차이와 "raw는 안 돌고 게이트웨이는 돈다"는 결과다.
+결론: F-12는 **테스트가 프로덕션과 다른 객체를 조립해서** 생긴 것으로 보인다.
+테스트를 게이트웨이 경로로 옮기는 것이 옳으나, 그건 별도 작업으로 남긴다.
+
+---
+
+### Phase 8-pre: `.env`가 모델 층에 닿지 않고 있었다 (2026-08-15 실측 결함)
+
+라이브 증거 실행(C2·6.1)을 돌리려다 발견했다. **`.env`를 `os.environ`으로 올리는 코드가
+레포 전체에 한 줄도 없었다**(grep 0). 그런데 설정을 읽는 경로는 둘이다:
+
+| 경로 | `.env`를 보나 |
+|---|---|
+| `Settings`(pydantic-settings, `env_file=".env"`) | **본다** |
+| `composition.deepseek_api_key()` = `os.environ.get(...)` | **못 본다** |
+| `init_chat_model()` (LangChain 내부) | **못 본다** |
+
+실측:
+
+```
+Settings.use_tavily : True      ← Tavily는 켜졌다
+os.environ DEEPSEEK : EMPTY     ← 같은 .env에 있는데
+composition.deepseek_api_key(): None
+```
+
+**에러가 나지 않는 것이 핵심이다.** `model_configured=False`로 흘러갈 뿐이라 키를 넣은
+사람은 넣었다고 믿는다. 프로덕션은 Cloud Run이 실 env를 주입하므로 안 터진다 —
+**로컬에서만 조용히 다른 동작**을 하니 더 늦게 발견된다. 이 세션의 반복 결함
+(**조용한 낙하**)과 같은 형태다.
+
+- [x] `composition.load_local_env()` — 진입점에서만 호출, 기존 env 미덮어씀,
+      `APP_ENV=prod`면 미실행, 이름만 반환(값 미노출), 10 tests GREEN
+  - 🔒 `APP_ENV` 판정은 **손으로 하지 않는다**. 직접 `== "prod"` 비교를 쓰려다 멈췄다 —
+        감사 #11이 이미 잡은 결함이고(`APP_ENV=production`이면 가드가 조용히 풀린다)
+        `app_env.is_prod()`가 정본이다. 회귀 가드도 이미 있다
+  - 🚨 **전량 로딩은 실제로 깨졌다**: 처음엔 `.env` 전체를 올렸더니 **42개 테스트 수집이
+        통째로** 실패했다. 실제 `.env`가 `.env.example`에서 파생돼 값 자리에 설명이 남아
+        있다 — `RUNTIME_ARTIFACT_MANIFEST_JSON=# prod: schema v2 compact <=30 KiB ...`.
+        그래서 **provider 크레덴셜 allowlist만** 통과시킨다. `.env`는 설정 파일이 아니라
+        **기입 양식**에 가깝다
+  - ⚠️ `pytest_collection_modifyitems`로는 **늦다**(실측). live 테스트의 `skipif`는
+        모듈 import(=수집) 시점에 평가되므로 `pytest_configure`에서 올려야 한다
+  - 🚨 **`main.py` 모듈 수준 로딩은 넣었다가 되돌렸다.** uvicorn 진입점이지만 동시에
+        테스트가 `create_app`을 쓰려고 import하는 모듈이다 — import 부수효과가 테스트
+        프로세스 env를 오염시켜 `test_prod_probe_...`가 model_gateway를 "설정됨"으로
+        봤다(단독 통과, `test_product_api.py` 뒤에서 실패 — 전체 스위트에서만 드러났다).
+        로컬 서버는 실행 쪽에서 준다: `uv run --env-file .env uvicorn ...`.
+        **부수효과를 피하겠다고 써놓고 그대로 저질렀다** — 전체 스위트가 잡았다
+- [x] `python-dotenv`를 명시 의존으로 승격 — `src/`가 직접 import하므로 전이 의존에
+      기대면 부모가 뗄 때 조용히 깨진다
+
+---
+
 ### Phase 8: 평가 파이프라인 — Langfuse 채택 (신규, 2026-08-15 결정)
 **Goal**: eval이 문서가 아니라 **돌아가는 파이프라인**이 된다
 **Status**: Pending — 설계 판정 H-9 선행

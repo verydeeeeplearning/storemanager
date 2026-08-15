@@ -34,6 +34,9 @@ dependencies = [
     # 버전이다 — 이 API가 어댑터 계약의 근거라 그 아래로 내리면 래퍼가 조용히 깨진다.
     # self-host(MIT 코어)만 쓴다: eval·dataset·experiment·score는 EE가 아니다.
     "langfuse>=4.14.4,<5",
+    # `.env` → os.environ 로딩(composition.load_local_env). pydantic-settings의 전이
+    # 의존이지만 `src/`가 **직접 import**하므로 명시한다 — 부모가 떼면 조용히 깨진다.
+    "python-dotenv>=1.1,<2",
 ]
 
 [dependency-groups]

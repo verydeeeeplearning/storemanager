@@ -439,6 +439,22 @@ def seed_tenants(pg_admin: Any) -> dict[str, str]:
     }
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """live opt-in일 때만 `.env`의 provider 크레덴셜을 env로 올린다.
+
+    ⚠️ **`pytest_collection_modifyitems`로는 늦다**(실측). live 테스트의
+    `@pytest.mark.skipif(not os.environ.get("DEEPSEEK_API_KEY"))`는 **모듈 import 시점**,
+    즉 수집 중에 평가된다. 수집이 끝난 뒤 env를 채우면 이미 skip이 확정돼 있다.
+
+    평상시 스위트에는 올리지 않는다 — 개발자의 `.env`가 새어들면 머신마다 결과가 달라진다.
+    `load_local_env`는 기존 env를 덮지 않고, allowlist(크레덴셜)만 통과시킨다.
+    """
+    if os.environ.get("STORE_OS_LIVE_TESTS") == "1":
+        from src.infrastructure.composition import load_local_env
+
+        load_local_env()
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     skip_red = pytest.mark.skip(
         reason="awaiting_impl RED stub; activate when src implementation starts"

@@ -675,6 +675,17 @@ def create_app(
     return app
 
 
+# ⚠️ 여기서 `.env`를 로드하지 **않는다**. 한 번 넣어봤다가 되돌렸다:
+# 이 모듈은 uvicorn의 진입점이지만 동시에 테스트가 `create_app`을 쓰려고 import하는
+# 모듈이기도 하다. 모듈 수준 로딩은 **import 부수효과**라서 테스트 프로세스의 env를
+# 오염시켰고, `test_prod_probe_...`가 model_gateway를 "설정됨"으로 보게 만들었다
+# (실측 — 단독으로는 통과, `test_product_api.py` 뒤에서는 실패).
+#
+# 로컬에서 `.env`를 물려 서버를 띄우려면 실행 쪽에서 준다:
+#     uv run --env-file .env uvicorn src.infrastructure.api.main:app
+# 배포는 애초에 파일이 아니라 Secret Manager/Cloud Run env로 주입한다.
+# 라이브 테스트만 예외적으로 `conftest.pytest_configure`에서 `load_local_env()`를 부른다.
+
 app = create_app(
     tick_secret=build_tick_auth_secret(),
     tick_token_verifier=build_tick_token_verifier(),

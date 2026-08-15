@@ -11,10 +11,10 @@ import hashlib
 import json
 import logging
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, MutableMapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from src.domain.errors import AgentRuntimeUnavailable, InvalidValue
 from src.domain.services.capability_catalog import (
@@ -460,6 +460,74 @@ def build_operation_session_service() -> PostgresOperationSessionService | None:
     from src.infrastructure.api.operation_sessions import PostgresOperationSessionService
 
     return PostgresOperationSessionService(lambda: psycopg.connect(dsn))
+
+
+PROVIDER_CREDENTIAL_ENV: Final = (
+    "DEEPSEEK_API_KEY",
+    "OPENAI_API_KEY",
+    "TAVILY_API_KEY",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
+    "LANGFUSE_HOST",
+)
+"""`.env`에서 env로 올리는 **유일한** 이름 집합 — 외부 provider 크레덴셜.
+
+⚠️ **`.env` 전체를 올리지 않는다.** 실측(2026-08-15)으로 확인한 이유가 있다:
+실제 `.env`는 `.env.example`에서 파생돼 값 자리에 **설명 문구**가 남아 있다. 예를 들어
+`RUNTIME_ARTIFACT_MANIFEST_JSON=# prod: schema v2 compact <=30 KiB ...`.
+전량 로딩하면 이 문자열이 런타임 파서로 들어가 42개 테스트 수집이 통째로 깨졌다.
+
+즉 `.env`는 "설정 파일"이 아니라 "기입 양식"에 가깝다. 크레덴셜만 꺼내 쓰고,
+나머지 설정은 각자의 정본(`Settings`·명시 env·매니페스트)에 맡긴다.
+"""
+
+
+def load_local_env(
+    *,
+    path: str = ".env",
+    environ: MutableMapping[str, str] | None = None,
+    names: Sequence[str] = PROVIDER_CREDENTIAL_ENV,
+) -> tuple[str, ...]:
+    """개발 환경에서 `.env`의 **provider 크레덴셜만** env로 올린다. 로드된 이름을 돌려준다.
+
+    ## 왜 필요한가 (2026-08-15 실측 결함)
+
+    이 레포에는 `.env`를 `os.environ`으로 올리는 코드가 **한 줄도 없었다**. 그런데
+    설정을 읽는 경로는 둘이다 — `Settings`(pydantic-settings, `env_file=".env"`)는
+    파일을 보고, `deepseek_api_key()`·`init_chat_model()`은 `os.environ`만 본다.
+
+    그래서 `.env`에 `DEEPSEEK_API_KEY`를 채우면 Tavily만 켜지고 ModelGateway는
+    **조용히 미설정**으로 남았다. 에러가 나지 않으니 넣은 사람은 넣었다고 믿는다.
+    Cloud Run은 실 env를 주입하므로 프로드에선 안 터진다 — **로컬에서만 다르게 동작**한다.
+
+    ## 규칙
+
+    - 🔒 **allowlist(`names`)에 있는 이름만** 올린다 — 실측으로 배운 규칙이다(위 상수 참조)
+    - 🔒 **이미 있는 env는 덮지 않는다.** 배포가 주입한 값이 항상 이긴다
+    - 🔒 **`APP_ENV=prod`면 읽지 않는다.** 프로드 시크릿의 출처는 Secret Manager 하나다
+      — 이미지에 `.env`가 섞여 들어와도 자격증명이 되지 않는다
+    - 빈 값은 올리지 않는다 — 올리면 `"KEY" in environ`이 참이 되어 '설정됨'으로 읽힌다
+    - 값이 아니라 **이름만** 반환한다(로그·테스트에 시크릿이 새지 않게)
+
+    호출은 **프로세스 진입점에서만** 한다(import 부수효과 금지). 테스트는 개발자의
+    `.env`가 새어들면 머신마다 결과가 달라지므로 live opt-in에서만 부른다.
+    """
+    target = os.environ if environ is None else environ
+    # 🔒 `APP_ENV` 판정은 손으로 하지 않는다. 직접 `== "prod"`로 비교하면
+    # `APP_ENV=production` 배포에서 이 가드가 조용히 풀린다 — 감사 #11이 이미 잡은 결함이다.
+    if canonical_is_prod(target):
+        return ()
+    from dotenv import dotenv_values
+
+    parsed = dotenv_values(path)
+    loaded: list[str] = []
+    for name in names:
+        value = parsed.get(name)
+        if not value or name in target:
+            continue
+        target[name] = value
+        loaded.append(name)
+    return tuple(loaded)
 
 
 def openai_api_key() -> str | None:
