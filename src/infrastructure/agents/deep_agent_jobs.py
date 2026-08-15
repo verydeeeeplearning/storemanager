@@ -93,7 +93,8 @@ _WORKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$")
 _ERROR = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,119}$")
 _TERMINAL = frozenset({"completed", "failed", "cancelled", "timed_out", "budget_exhausted"})
 _FAILURE = frozenset({"failed", "timed_out", "budget_exhausted"})
-_USAGE_KEYS = frozenset(
+"""store가 받는 계량 키 정본. 러너가 따로 적으면 드리프트한다 — 여기서 가져다 쓴다."""
+USAGE_KEYS = frozenset(
     {
         "model_calls",
         "tool_calls",
@@ -504,7 +505,7 @@ class PostgresDeepAgentJobStore:
         provenance = tuple(_require_ref(ref, field="provenance_ref") for ref in provenance_refs)
         if not provenance:
             raise ValueError("Deep Agent completion requires provenance refs")
-        if set(usage) != _USAGE_KEYS or any(
+        if set(usage) != USAGE_KEYS or any(
             not isinstance(value, int) or value < 0 for value in usage.values()
         ):
             raise ValueError("Deep Agent usage must be complete non-negative integers")
