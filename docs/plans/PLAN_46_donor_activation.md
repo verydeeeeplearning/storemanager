@@ -126,6 +126,94 @@ production은 `store` **하나만** 넘긴다.
 
 ---
 
+### 🔴 P0-B — 모델 경계에서 도구 호출·구조화 출력이 **끊겨 있다** (2026-08-15 조사)
+
+> 계기: "structural output parser가 langgraph에 있으니 관련 문제가 있는지 보라"는 지시.
+> 확인해 보니 **있다.** 그리고 앞선 P0들보다 무겁다 — 안전 속성이 꺼진 게 아니라
+> **ReAct 루프 자체가 성립하지 않는다.**
+
+#### F-11. 실 provider는 도구 호출을 **돌려줄 수 없다** — 채널이 없다
+
+`ModelResult.tool_calls`(PLAN_45 Phase 3.1에서 연 채널)를 **production 코드 중 아무도 채우지 않는다.**
+
+```
+grep -rn "ModelToolCall(" src/  →  0건
+grep -rn "ModelToolCall(" test/ →  7건 (전부 fake)
+```
+
+경로를 끝까지 따라가면 네 지점에서 끊긴다:
+
+| # | 지점 | 실측 |
+|---|---|---|
+| 1 | `model_seam.py:_messages_payload` | 도구를 **이름만** 싣는다 — `[t.name for t in tools]`. 스키마(파라미터)가 사라진다 |
+| 2 | `openai_provider.py:_to_messages` | payload에서 `{role, content}`만 뽑는다. `tools` 키는 **읽히지도 않는다** |
+| 3 | `deepseek_provider.py:provider` | `client.invoke(messages, **options)` — `bind_tools`도 `tools=`도 없다 |
+| 4 | 같은 함수 반환 | `tuple[str, ModelUsage]` — 2-튜플. 게이트웨이가 받는 3-튜플 형태를 **쓰지 않는다** |
+
+`_text(response)`가 `response.content`만 꺼내므로, 설령 모델이 도구 호출을 냈어도 버려진다.
+
+**결과**: 실 DeepSeek 경로에서 `tool_calls`는 **항상 `()`**다.
+`GatewayBoundModel._generate`는 `AIMessage(content=..., tool_calls=[])`를 만들고,
+ReAct 루프는 "도구를 안 부르겠다"로 읽는다. **온라인 에이전트의 툴이 한 번도 발화하지 않는다.**
+
+`model_seam.py`의 `bind_tools` docstring은 "바인딩은 payload에 도구 스키마를 싣기만 하고"라고
+적혀 있는데 — **싣는 건 이름뿐이다.** 주석이 코드보다 앞서 있었다.
+
+#### F-12. `response_format`은 payload에 **실리지 않는다** — 재현 완료
+
+`analyst.py:98`·`searcher.py:76`이 `"response_format": <JSON Schema>`를 선언한다.
+deepagents 0.7.5 → langchain 1.3.15 `create_agent`는 이것을 `AutoStrategy`로 감싸고,
+모델 `profile`에 native structured output이 없으면 **`ToolStrategy`로 내려간다**
+(`langchain/agents/factory.py:579-582`, `:1353-1363`).
+
+`GatewayBoundModel`에는 `profile`이 없다(`BaseChatModel`에 그런 속성 자체가 없다 — 실측).
+그래서 **항상 `ToolStrategy`** = 스키마를 합성 툴로 바꿔 **도구 호출로 받는 방식**.
+그런데 도구 호출 채널이 F-11로 끊겨 있다.
+
+**재현**(fake 게이트웨이 + 실 `create_agent`, 스크래치패드 `repro_structured.py`):
+
+```
+[gateway] payload keys: ['messages', 'tools']
+[gateway] tools in payload: ['response_format_19f8']   ← 이름만. 스키마 없음
+[gateway] response_format in payload: False            ← 스키마가 아예 안 실림
+[gateway] output_schema_ref: None
+... (동일 호출 반복) ...
+langgraph.errors.GraphRecursionError: Recursion limit of 9999 reached
+                                       without hitting a stop condition
+structured_response present: False
+```
+
+모델이 "완벽한 정답 JSON"을 **텍스트로** 돌려줘도 마찬가지다 — `ToolStrategy`는 텍스트를
+읽지 않고 합성 툴의 호출을 기다린다. 그래서 **수렴하지 않고 같은 호출을 반복한다.**
+
+> ⚠️ 위 9999는 `create_agent` 맨몸 기본값이다. **production은 60**
+> (`tick_driver.py:_RECURSION_LIMIT`)이고 `ModelCallBudget`이 **24**에서 먼저 끊는다
+> (`apps.py:DEFAULT_MAX_MODEL_CALLS`). 즉 폭주는 아니다 —
+> **한 run이 24회 헛돌고 실패로 끝난다.** 상한이 있는 것과 동작하는 것은 다르다.
+
+#### F-13. 왜 테스트가 안 잡았나 — 접합부 양쪽 규칙의 세 번째 재발
+
+`test/unit/agents/test_model_seam.py`·`test/unit/model/test_model_tool_calls.py`는
+`ModelToolCall`을 **직접 만들어** 게이트웨이에 주입한다. 그 채널의 **하류**(seam → ReAct)는
+검증되지만 **상류**(실 provider → 채널)는 아무도 검증하지 않는다.
+
+`[[seam-verification-both-sides]]`가 말하던 바로 그 형태다 —
+**fake로 통과한 접합은 접합이 아니다.** 이번이 세 번째다(PLAN_45에서 두 번).
+
+#### F-14. 활성 폭발 반경 — 지금 어디가 죽어 있나
+
+| 소비자 | 도달성 | 상태 |
+|---|---|---|
+| **`build_patrol_agent`** — `composition.py:2055`가 부르는 실 경로. `tools=patrol_tools(container)` = `online_tools` + `draft` | ✅ **도달** | 🔴 **툴이 발화하지 않는다** |
+| `build_concierge_agent` (execute + HITL) | ❌ 미도달 | 🟠 컷오버 대기(PLAN_45 3.5). 켜면 같은 결함을 물려받는다 |
+| `analyst` / `searcher` subagent (`response_format`) | ❌ 미도달 | 🟠 **잠복** — Phase 6.1이 배선하는 순간 터진다 |
+
+`analyst.py`·`searcher.py`는 도달성 센서에서 `_SEARCH_AXIS`(Phase 6.1, 5.3 종속)로 잡혀 있다.
+**즉 F-12는 지금 터지지 않았고, 우리가 밟으려는 바로 그 길 위에 있다.**
+Phase 6.1(살리기로 승인됨) 전에 F-11이 해결돼야 한다 — 순서가 강제된다.
+
+---
+
 ### 🟡 P1 — 배선 미완 (PLAN_45 기지의 잔여)
 
 | # | 항목 | 상태 |
@@ -353,6 +441,120 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 
 ---
 
+### Phase 3B: 모델 경계 복구 — 도구 호출 + 구조화 출력 (P0-B)
+**Goal**: 게이트웨이를 지나면서도 ReAct 루프가 **성립한다**
+**Status**: Pending — 🔴 **Phase 4·5·6.1보다 먼저**
+
+> **왜 먼저인가.** Phase 5의 C2 관측 18은 온라인 에이전트 전 루프를 도는 e2e다.
+> F-11이 살아 있으면 그 루프의 툴이 한 번도 발화하지 않는다 — 게이트를 통과시킬 수 없다.
+> Phase 6.1(검색축 살리기)은 `response_format`을 쓰는 subagent를 켜므로 F-12를 깨운다.
+> **두 Phase 모두 이 Phase에 종속된다.**
+
+#### RED — 접합부의 **상류**를 처음으로 검증한다
+
+F-13이 말하는 공백을 메운다. 기존 테스트는 `ModelToolCall`을 손으로 만들어 넣었다 —
+이번에는 **실 provider가 그것을 만들어내는지**를 본다.
+
+- [ ] 3B.1 `test/unit/model/test_provider_tool_channel.py` — 실 `make_deepseek_provider`에
+      스텁 `ChatDeepSeek` client(`client=` 주입 지점이 이미 있다)를 꽂고,
+      client가 `tool_calls` 있는 `AIMessage`를 돌려줄 때 provider 반환이 **3-튜플**인지
+  - 🔒 `bind_tools`가 실제로 호출됐는지 — 이름만이 아니라 **스키마**를 받았는지
+  - 도구 스키마가 없으면 provider가 조용히 텍스트로 떨어지지 않는지(fail-closed)
+- [ ] 3B.2 `test/integration/test_agent_tool_roundtrip.py` — fake가 아닌 **실 조립**
+      (`build_agent_tick_driver` 경유)로 모델 → 툴 1회 발화 → 결과 관측
+  - ⚠️ 이것이 F-13 재발 방지의 본체다. seam 단위 테스트를 아무리 늘려도 못 잡는다
+- [ ] 3B.3 `test/unit/agents/test_structured_output_channel.py` —
+      `response_format`을 건 `create_agent`가 `structured_response`를 **실제로** 낸다
+  - 재현 스크립트의 `GraphRecursionError`가 **테스트로** 고정된다(수정 전 RED)
+- [ ] 3B.3b 🔴 **예산이 스키마를 센다** — 같은 messages에 도구 스키마만 추가했을 때
+      `_admission`의 예상 입력 토큰이 **증가**한다. 안 증가하면 과소 계상이다
+  - 이 단언이 없으면 "동작은 하는데 예산만 조용히 새는" 상태로 통과한다
+- [ ] 3B.3c 🔒 **스키마 순수성** — `tool_schemas`에 실린 값이 `messages`(사용자 데이터)에서
+      유래하지 않는다. 런타임 데이터가 이 채널로 들어가면 PII 스캐너 우회로가 된다
+- [ ] 3B.3d 🔒 **BLOCK이면 스키마도 안 나간다** — 차단 시 provider 미호출을 실증
+
+#### GREEN — 두 갈래 중 택일 (설계 판정 H-8)
+
+| 안 | 방법 | 장점 | 대가 |
+|---|---|---|---|
+| **A. payload 확장** | `_messages_payload`가 도구 **스키마 전문**을 싣고, provider가 `bind_tools`로 복원 | 게이트웨이가 도구 스키마까지 검사·감사할 수 있다 | payload가 커지고 PII 스캐너 형상 계약이 넓어진다 |
+| **B. 구조화 채널 분리** | `ModelRequest`에 `tool_schemas`·`response_schema` 필드를 신설(=`model_route`와 같은 계약 확장) | 스캐너 형상(`messages`)을 건드리지 않는다. 도구/스키마가 **1급 계약**이 된다 | `ModelRequest` 필드 추가 — §5 단일 PR 동기화 |
+
+**결정: B — 단, 게이트웨이 안에서 payload로 합류시킨다(B+).**
+
+순수 B(끝까지 별도 채널)는 **불가능하다.** 실측 두 가지가 설계를 확정한다:
+
+1. `Provider` 계약이 **payload 하나만** 받는다 — `Callable[[Mapping], ...]`(`gateway.py:37`).
+   별도 필드로 두면 provider 호출 지점에서 어차피 합쳐야 한다.
+2. 🔴 **예산이 어긋난다.** `estimate_input_tokens`는 payload **전체를 JSON 직렬화해
+   UTF-8 바이트로** 센다(`model_token_estimator.py`). 스키마를 payload 밖에 두면
+   `_admission`이 그만큼 **과소 계상**한다. `JUDGMENT_SCHEMA`만 ~2KB이고 ReAct는 매 턴
+   도구를 재바인딩하므로, **모든 호출에서 체계적으로** 예산을 덜 잡게 된다.
+
+그래서 **계약 표면은 1급 필드(B), 게이트웨이 내부에서 payload 합류(A의 실행)**로 간다.
+
+**`_run` 안의 순서가 의미를 가진다** — 이 순서여야 세 성질이 동시에 성립한다:
+
+```
+_decide(...)            ← PII 스캐너는 messages만 본다 (스키마는 코드 산출물이라 대상 아님)
+  ↓ BLOCK이면 여기서 반환 — 스키마도 함께 안 나간다 (fail-closed 자동 성립)
+_redact(raw_payload)    ← 사용자 데이터만 마스킹. 스키마가 여기 있으면 망가진다
+  ↓
+payload["tools"] = request.tool_schemas   ← redaction 뒤, admission 앞
+  ↓
+_admission(payload)     ← 스키마 포함해서 센다 → 예산 정확
+  ↓
+provider(payload)       ← 3-튜플 반환
+```
+
+🔒 **불변식**: `tool_schemas`는 **코드에서 파생된 값만** 담는다(도구 정의·도메인 스키마).
+런타임 데이터가 여기 실리면 스캐너를 우회하는 구멍이 된다 — 테스트로 고정한다.
+
+- [ ] 3B.4 `ModelRequest.tool_schemas: tuple[Mapping[str, Any], ...] = ()`
+      (§5 단일 PR: ports + `test_runtime_contracts.py` + `TESTING.md`)
+  - `response_schema`는 **두지 않는다** — `ToolStrategy`가 구조화 스키마를 합성 툴로 바꿔
+    `bind_tools`로 넘기므로, 도구 스키마 채널 하나면 둘 다 흐른다(3B.7). 필드를 늘리지 않는다
+- [ ] 3B.5 `model_seam` → 이름 대신 스키마. 변환은 **생태계 것**을 쓴다:
+      `langchain_core.utils.function_calling.convert_to_openai_tool` (손으로 짜지 않는다)
+- [ ] 3B.6 `gateway._run` → 위 순서대로 합류. `_redact`가 `tools` 키를 건드리지 않도록 확인
+- [ ] 3B.7b `make_deepseek_provider` → `payload["tools"]`가 있으면
+      `client.bind_tools(schemas).invoke(...)`, 응답의 `tool_calls`를 3-튜플로 반환
+  - 🔒 `ModelToolCall`로 정규화·검증하는 지점은 **하나**(gateway `_normalize`)로 유지
+  - `_to_messages`는 그대로 둔다 — `messages`만 읽으므로 `tools` 키가 섞여 들어가지 않는다
+- [x] 3B.7 **결정(사용자, 2026-08-15): `ToolStrategy` — LangChain 쪽 파싱.**
+      모델(DeepSeek)이 제공하는 native structured output(`ProviderStrategy`)을 쓰지 않는다
+
+  **이 결정이 왜 일을 줄이는가.** `AutoStrategy`는 `model.profile`이 native structured
+  output을 광고할 때만 `ProviderStrategy`를 고른다(`factory.py:579-582`). 인스턴스 실측:
+
+  | 대상 | `.profile` | 판정 |
+  |---|---|---|
+  | **`GatewayBoundModel`** — `create_agent`가 실제로 보는 모델 | `None` | `is not None` 실패 → **ToolStrategy** |
+  | `ChatDeepSeek` — 게이트웨이 **뒤**라 `create_agent`가 보지 않는다 | dict이나 `structured_output` 키 없음 | 참고용. 있어도 falsy → ToolStrategy |
+
+  즉 **지금도 `ToolStrategy`로 떨어진다.** 결정과 현 동작이 이미 일치하므로
+  `profile`을 조작하거나 `with_structured_output`을 오버라이드할 일이 없다.
+  (⚠️ `factory.py`는 `model.profile`을 **기본값 없이** 직접 읽는다 — `BaseChatModel`이
+  이 속성을 없애면 `AttributeError`로 깨진다. 그래서 센서로 고정한다.)
+
+  **따라서 F-12는 별도 수정이 없다 — F-11을 고치면 함께 풀린다.**
+  `ToolStrategy`는 스키마를 합성 툴로 바꿔 도구 호출로 받는데, 도구 호출 채널만 흐르면
+  구조화 출력은 프레임워크가 알아서 파싱한다(`OutputToolBinding.parse`).
+
+  ✅ `ChatDeepSeek.bind_tools` 존재 확인(실측 — `BaseChatOpenAI` 상속). 3B.6의 전제가 성립한다.
+
+  📌 근거: **AGENTS.md §LangChain Ecosystem 우선.** 파서를 손으로 짜지 않고,
+  provider별 방언에 의존하지도 않는다. provider를 바꿔도 파싱 계약이 그대로여야 한다 —
+  DeepSeek 전환(PLAN_44)을 겪은 레포에서 이건 이론이 아니라 경험이다.
+
+#### Quality Gate
+- [ ] 3B.1~3B.3 GREEN, 뮤테이션 검출 실증(특히 "이름만 실어도 통과"하는 변이)
+- [ ] `pytest -m security` 무감소 — 도구 스키마가 늘어도 인가 경계는 그대로
+- [ ] 🔒 BLOCK 시 `tool_calls`·`response_schema` 둘 다 비어 있음(fail-closed 유지)
+- [ ] 실 키로 DeepSeek 툴 호출 1회 **실측**(H-3 비용 측정과 함께)
+
+---
+
 ### Phase 4: 컨테이너 계약 고정 (REFACTOR)
 **Goal**: 네 번째 사례가 오지 않는다
 **Status**: Pending
@@ -420,6 +622,84 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 
 ---
 
+### Phase 8: 평가 파이프라인 — Langfuse 채택 (신규, 2026-08-15 결정)
+**Goal**: eval이 문서가 아니라 **돌아가는 파이프라인**이 된다
+**Status**: Pending — 설계 판정 H-9 선행
+
+> **결정**(사용자, 2026-08-15): 평가 파이프라인은 **Langfuse**를 쓴다.
+> 현재 레포에 Langfuse는 **0건**이다(연구 문서 1줄 언급뿐) — 완전 신규 도입이다.
+
+#### 무엇을 새로 만들지 않는가 (중요)
+
+`src/domain/interfaces/ports/eval_automation.py`에 평가 계약이 **이미 있다** —
+`HoldoutDatasetRef`·`EvalBacktestRun`·`JudgeVerdict`·`PromotionProposal`·
+`EvaluationContract`·`EvalRubricRegistry`. PLAN_11이 승격 게이트를 소유한다.
+
+**Langfuse는 이 포트 뒤의 어댑터다.** 새 평가 개념을 만들면 승격 게이트가 두 벌이 되고,
+어느 쪽이 출시를 막는지 모르게 된다. 도너 이식에서 배운 것과 같은 규칙 —
+**계약을 넓히거나 어댑터를 꽂되, 개념을 복제하지 않는다.**
+
+| Langfuse 개념 | 대응하는 기존 계약 |
+|---|---|
+| `dataset.run_experiment(...)` | `EvalBacktestRun` |
+| dataset item | `HoldoutDatasetRef` |
+| evaluator / score | `JudgeVerdict`·`EvalRubricRegistry` |
+| run_evaluator (집계 게이트) | `PromotionProposal`·PLAN_11 승격 게이트 |
+
+#### 라이선스 사실관계 (context7 실확인, 2026-08-15)
+
+| 항목 | 사실 |
+|---|---|
+| 라이선스 | **MIT** — self-host 시 코어 전 기능이 production 무제한 |
+| MIT 코어에 포함 | tracing · observability · prompt management · **evaluations** · dashboards |
+| EE 라이선스 필요 | SCIM · 확장 audit log · **데이터 보존(retention) 정책** · 프로젝트 단위 RBAC · 관리 API |
+| EE 활성 조건 | `LANGFUSE_EE_LICENSE_KEY` 미설정 시 **EE 코드 경로가 실행되지 않는다** |
+
+**우리가 필요한 것(eval·dataset·experiment·score)은 전부 MIT 코어다.**
+LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
+
+#### 실제 판정 지점 — 라이선스가 아니라 **배포 선택**
+
+라이선스는 데이터가 어디로 가는지를 정하지 않는다. **배포가 정한다.**
+
+- **Langfuse Cloud**(관리형) → 외부 사업자로 나간다. 이때만 국외이전 논점이 성립한다
+- **self-host** → Supabase Seoul 옆에 두면 논점 자체가 없다. 그리고 MIT라 비용·기능 제약도 없다
+
+이 레포의 기존 제약(W0.6 Supabase=Seoul · at-rest pgcrypto · 국외이전 동의서 1줄 ·
+`docs/specs/data-classification.md`)을 보면 **self-host가 기본값**이다.
+
+- [x] 8.0 **H-9 판정 — self-host 기본**: eval은 self-hosted Langfuse.
+      트레이스 정본은 PLAN_29(LangSmith) 유지, 필요 시 8.2에서 단일화 재검토
+  - ⚠️ **Langfuse Cloud를 쓰게 되면** 그때는 국외이전 검토가 필요하다(동의서·DPA).
+    self-host인 한 이 항목은 닫혀 있다
+- [ ] 8.0a ⚠️ **EE 경계 확인**: **retention 정책이 EE**다. 우리 계약에는 이미
+      `retention_class`가 있고 PLAN_06이 보존 요건을 갖는다 — Langfuse **안**의 데이터에
+      보존정책을 강제해야 한다면 EE가 필요하다. 대안: 보존을 **우리 쪽에서** 통제하고
+      (샘플링·기간 제한 적재) Langfuse는 짧은 창만 보게 한다. **이 선택을 먼저 한다**
+  - RBAC은 비차단 — W0.6에서 **전원 Admin**으로 이미 결정됨
+- [ ] 8.0b self-host 토폴로지를 PLAN_34에 얹는다(Postgres + ClickHouse 필요 — 인프라 비용 발생)
+
+#### 착수 (H-9 이후)
+
+- [ ] 8.1 `LangfuseEvalRunner` — `eval_automation` 포트 뒤 어댑터
+      (`src/infrastructure/evaluation/`, 기존 `shadow_runtime.py` 옆)
+- [ ] 8.2 트레이스는 **ModelGateway 경계에서** 발행 — 도너 그래프에 콜백을 직접 달지 않는다
+  - 🔒 콜백을 그래프에 달면 redaction 이전 원문이 나간다. `trace_policy`
+    (`metrics_only`/`redacted_trace`/`debug_trace`/`eval_trace`)가 이미 계약에 있다
+- [ ] 8.3 골든 데이터셋 → Langfuse dataset 동기화 (**단방향**: repo가 정본)
+- [ ] 8.4 `run_evaluators` → PLAN_11 승격 게이트 결선. 게이트 판정은 **우리 코드**가 소유
+  - ⚠️ `lab01_calc_accuracy`·`lab01_eligibility_exposure`는 노무사 Ed25519 서명 대상이다.
+    **Langfuse 점수가 그 사인오프를 대체하지 않는다**
+- [ ] 8.5 env·시크릿(`LANGFUSE_*`) `.env.example` 등재 + `test_env_key_parity` 통과
+- [ ] 8.6 `pyproject.toml` 의존 추가 시 **버전 하한 근거 주석**(기존 관례)
+
+#### Quality Gate
+- [ ] H-9 판정 기록됨, 판정 전 어댑터 비활성(fail-closed)
+- [ ] eval 경로에서 PII 원문 유출 0 — `pytest -m security` 신규 케이스 포함
+- [ ] 승격 판정의 **단일 소유자**가 PLAN_11임이 테스트로 고정
+
+---
+
 ## Risk Assessment
 
 | 리스크 | 확률 | 영향 | 완화 |
@@ -430,6 +710,11 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 | `InAppNotifyDriver`가 **어디에도 조립돼 있지 않다** | — | 높음 | ⚠️ **확정(실측)**: `drivers/notify.py:49`에 존재하나 `src/` 생성 지점 **0**. Phase 2는 도너 배선만이 아니라 **골격 인앱 채널 자체를 처음 꽂는 일**이다 — 2.3보다 앞에 2.2b로 분리 |
 | (c) 소스헬스 러너 신규 작성이 **PLAN_34 배포와 얽힘** | 중 | 중 | Phase 6에서 판정만 하고 착수는 별도 |
 | 도너 라이선스가 **제약을 가질 가능성** | 낮 | 높음 | Phase 6.4 전 사람 확인. 팀 자체 산출물이면 형식 기록만 |
+| **온라인 에이전트의 툴이 발화하지 않는다**(F-11) | — | 높음 | ⚠️ **확정(재현)**: 실 provider가 `tool_calls`를 만들지 못한다. Phase 3B. **Phase 5 C2 게이트가 이것에 막힌다** |
+| `response_format` subagent가 **수렴하지 않는다**(F-12) | — | 높음 | ⚠️ **확정(재현)**: `ToolStrategy` 합성 툴 호출을 기다리다 recursion limit. 잠복 중이며 Phase 6.1이 깨운다 |
+| payload에 도구 스키마를 실으면 **PII 스캐너 형상 계약이 흔들린다** | 중 | 중 | Phase 3B 설계 B안(별도 필드)이 이 위험 자체를 회피한다 — 그래서 B를 권한다 |
+| Langfuse 도입으로 **트레이스 싱크가 둘** | 높 | 높음 | Phase 8.0 H-9 판정 전 어댑터 비활성. self-host면 국외이전 논점 소멸 |
+| LangChain 생태계 **버전 이동**으로 seam 계약이 조용히 어긋남 | 중 | 높음 | `test/harness/test_langchain_ecosystem.py` 상시 센서 — 설치본 API 표면을 실제로 만져 확인 |
 
 ---
 
@@ -455,6 +740,8 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 |---|---|---|
 | H-1 | **(c) 소스헬스축** | **살린다** — `batch/` 러너 신규 작성 + PLAN_34 Cloud Run Job 배포. MON-03의 "없음을 증명하지 못한다"가 프롬프트가 아니라 코드로 강제된다 |
 | — | **착수 순서** | **P0 먼저** (Phase 1→2→3). PLAN_45 잔여는 Phase 5로 |
+| H-10 | **평가 파이프라인 = Langfuse** | 채택. 기존 `eval_automation` 포트 **뒤의 어댑터**로 들어간다(개념 복제 금지). Phase 8 |
+| H-11 | **LangChain 생태계 우선** | 규약으로 승격 — `AGENTS.md`에 명문화 + `test/harness/test_langchain_ecosystem.py`가 코드로 강제. 출력 파서·구조화 출력·에이전트 루프를 **손으로 짜지 않는다** |
 
 ### ⏳ 미결
 
@@ -462,6 +749,8 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 |---|---|---|
 | H-2 | **(b) 검색축 처분** | 5.3 인가 모델에 종속. 켜면 게이트 밖 외부 호출 발생 |
 | H-3 | **review 슬롯 모델 확정** | `deepseek-reasoner` 기본값. 비용·지연이 붙는다 |
+| H-8 | **Phase 3B 설계 A vs B** | 도구 스키마를 `messages` payload에 실을지, `ModelRequest` 1급 필드로 뺄지. **소견 B** — 계약 변경이라 판정이 필요 |
+| H-9 | **트레이스 싱크 판정** | Langfuse는 트레이스도 보낸다. LangSmith와 병존/단일화/self-host 중 택일. **국외이전 표면이 걸린 사안** |
 | H-4 | **도너 라이선스·출처** | 레포 밖 사실 |
 | H-5 | PLAN_45 5.3 A/B/C/**D** | Phase 7 착수 게이트 |
 | H-6 | E2E 시크릿 | PLAN_45 Phase 6 잔여 |
@@ -474,14 +763,17 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 - Phase 1 (결함 센서): ✅ 100%
 - Phase 2 (알림 배선): ✅ 100%
 - Phase 3 (근거 대조): ✅ 100%
+- **Phase 3B (모델 경계 복구)**: 0% — 🔴 **다음 차례. Phase 4·5·6.1의 선행**
 - Phase 4 (계약 고정): 0%
 - Phase 5 (3.5b·C2): 0%
 - Phase 6 (자산 처분): 0%
 - Phase 7 (신원 분할): 0%
+- Phase 8 (Langfuse eval): 0% — H-9 선행
 
-**Overall**: 약 45% — **P0 전량 종료**(Phase 1·2·3). 잔여 = Phase 4~7
+**Overall**: 약 35% — P0-A 종료(Phase 1·2·3), **P0-B 신규 발견**(Phase 3B).
+비율이 45%→35%로 내려간 것은 후퇴가 아니라 **분모가 늘어난 것**이다.
 
-**기준선(2026-08-15)**: `pytest --collect-only` = **3188 tests**
+**기준선(2026-08-15)**: `pytest --collect-only` = **3221 tests** (Phase 1~3 반영 후)
 
 ---
 
@@ -499,3 +791,18 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 - (2026-08-15) 계약 충돌 두 건(**모델 슬롯**·**신원 축**)은 같은 모양이다: 도너 개념이
   골격 계약에 안 맞을 때, 정직한 해법은 **필드를 지어내는 것이 아니라 계약을 넓히는
   것**이다. 그리고 둘 다 골격 안에 이미 선례가 있었다(`embedding` 라우트, `ProductIdentity`).
+- (2026-08-15) **"채널을 열었다"와 "채널이 흐른다"는 다르다.** PLAN_45 Phase 3.1이
+  `ModelResult.tool_calls`를 추가하며 "도구 호출 채널을 열었다"고 기록했다. 사실이다 —
+  포트에 필드가 생겼다. 그런데 **그 필드를 채우는 production 코드를 아무도 쓰지 않았다**
+  (`grep "ModelToolCall(" src/` = 0). 계약을 넓히는 것은 절반이고, 나머지 절반은
+  **양쪽 끝을 잇는 일**이다. 다음부터 계약을 넓히면 `src/`에 생산자와 소비자가
+  **각각 최소 1개** 있는지 같은 PR에서 확인한다.
+- (2026-08-15) **접합부 양쪽 규칙의 세 번째 재발**(F-13). 이번 형태는 특히 교활했다 —
+  하류(seam→ReAct)를 검증하는 테스트가 13건 있었고 전부 GREEN이었다. 그 테스트들이
+  `ModelToolCall`을 **직접 만들어 넣었기 때문**이다. 테스트가 상류의 부재를 가려줬다.
+  **fake를 만드는 손이 곧 검증되지 않은 가정이다.**
+- (2026-08-15) **프레임워크가 이미 푼 문제를 우리가 다시 풀지 않는다.** F-12의 정답은
+  JSON 파서를 짜는 게 아니라 LangChain `ToolStrategy`/`ProviderStrategy`가 요구하는
+  계약(`bind_tools`가 스키마를 받고, 응답이 `tool_calls`를 싣는다)을 **만족시키는** 것이다.
+  이 원칙을 `AGENTS.md`에 규약으로 올리고 `test/harness/test_langchain_ecosystem.py`로
+  강제한다 — 규약은 문서에만 있으면 다음 사람이 모른다.

@@ -10,6 +10,41 @@
 - 핸드북에서 `[contract: <path>]`/`[src: <article-slug>]` 인용 토큰이 붙은 주장만 구현 근거로 쓴다. 토큰 없는 문장은 패턴 영감으로만 취급한다.
 - **공식 API 검증은 라이브로**: `docs_link_only` 항목(`docs/llm.txt`·`source-map/docs-map.jsonl`의 930개 외부 URL)은 **discovery 전용**이며 로컬에 캐싱돼 있지 않다(resolve 불가, `validate_playbook.py` warning 참고). LangChain/LangGraph API·설정·시그니처 확인이 필요하면 **context7 MCP**(`resolve-library-id` → `query-docs`)를 1차로, 없으면 WebFetch로 공식 docs를 직접 확인한다. `docs_link_only`를 API/security/구현 근거로 인용하지 않는다.
 
+## LangChain Ecosystem 우선 (규약 — 코드로 강제)
+> **우리는 LangChain 생태계 위에서 개발한다.** 이것은 선호가 아니라 이 레포의 전제다.
+> `langchain` · `langgraph` · `langchain-core` · `deepagents` · `langchain-deepseek` ·
+> `langchain-mcp-adapters` · `langchain-tavily`가 `pyproject.toml`에 하한과 함께 고정돼 있다.
+> 강제 센서: **`test/harness/test_langchain_ecosystem.py`**(상시 GREEN, 마커 없음).
+
+1. **생태계가 이미 푼 문제를 다시 풀지 않는다.** 구조화 출력·출력 파싱·에이전트 루프·
+   도구 바인딩·체크포인팅·HITL interrupt는 전부 프레임워크 계약이 정본이다.
+   - 구조화 출력 = `langchain.agents.structured_output`의 **`ToolStrategy`**.
+     모델 응답에서 JSON을 손으로 긁는 파서를 새로 쓰지 않는다.
+   - 🔒 **파싱은 LangChain 쪽으로 한다 — provider native(`ProviderStrategy`)를 쓰지 않는다**
+     (결정 2026-08-15). 텍스트 모델은 **DeepSeek**(`ChatDeepSeek`)이고, provider별 구조화
+     출력 방언에 기대면 provider를 바꿀 때 파싱 계약이 함께 깨진다. NVIDIA→DeepSeek 전환
+     (PLAN_44)을 이미 겪은 레포에서 이건 가정이 아니라 경험이다.
+     실측: `create_agent`가 실제로 보는 모델은 게이트웨이 wrapper(`GatewayBoundModel`)이고
+     그 `.profile`은 `None`이라 `AutoStrategy`는 **지금도** `ToolStrategy`로 떨어진다 —
+     결정과 현 동작이 일치한다(`ChatDeepSeek`은 게이트웨이 뒤라 프레임워크가 보지 않는다).
+   - 우리 쪽 일은 **그 계약을 만족시키는 것**이다. 예: 게이트웨이 뒤의 `BaseChatModel`은
+     `bind_tools`가 **스키마**를 받고 응답이 `tool_calls`를 실어야 `ToolStrategy`가 성립한다.
+     이름만 실어 보내면 루프가 수렴하지 않는다(PLAN_46 F-11·F-12 실측).
+2. **경계는 우리 것, 메커니즘은 생태계 것.** privacy·예산·인가·감사·RLS는 Store OS 포트가
+   소유한다(`ModelGatewayPort`·`ToolPolicyGateway`·outbox). 프레임워크를 그 **안쪽**에 두되,
+   프레임워크가 요구하는 계약을 **깨지 않는다**. 둘이 충돌하면 계약을 넓힌다 — 필드를
+   지어내거나 프레임워크를 우회하지 않는다(`model_route`의 `review` 확장이 그 선례).
+3. **API는 항상 라이브로 확인한다.** 모델 weight의 LangChain 지식은 낡는다.
+   **context7 MCP**(`resolve-library-id` → `query-docs`)가 1차, 없으면 공식 docs WebFetch.
+   설치본을 직접 만져보는 것(`uv run python -c ...`)이 가장 강한 증거다 — 문서보다 우선한다.
+4. **버전은 실제 설치본과 맞춘다.** `pyproject.toml` 하한 ≠ 설치본이면 조사 결론이 통째로
+   틀린다. 확인은 **반드시 `uv run`으로** 한다(맨 `python`은 다른 인터프리터일 수 있다 — 실측).
+5. **평가 파이프라인 = Langfuse.** (결정 2026-08-15) 관측/추적 정본은 PLAN_29(LangSmith),
+   **평가는 Langfuse**다. 단 Langfuse는 기존 `src/domain/interfaces/ports/eval_automation.py`
+   포트 **뒤의 어댑터**로 들어간다 — 평가·승격 개념을 복제하지 않는다(승격 게이트 소유자는
+   PLAN_11). ⚠️ Langfuse 콜백은 **트레이스도 내보낸다**: 싱크가 둘이 되면 국외이전 표면이
+   두 배다. PLAN_46 Phase 8.0(H-9) 판정 전에는 켜지 않는다.
+
 > 이 레포의 코딩 에이전트(Claude Code / Codex) 공통 지침. Claude Code는 CLAUDE.md(→ 본 파일 import)로 읽는다.
 > 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + 루트 `TESTING.md`(Agent Kernel).
 
@@ -59,7 +94,7 @@
 
 **현재 진입점(요약 — 정본 순서는 `PLAN_25` 상단 `▶ 다음 실행 작업`)**:
 - **완료된 선결**: Sprint 0 포트 계약 동결, `PLAN_27` Tasks 0–7 계약/센서, `PLAN_01`·`PLAN_02` 기반, MVP 4개 capability seam + real PG 배선(EXE-01·MON-03·PEO-01·MON-02), `PLAN_28` readiness manifest baseline/self-check, `PLAN_29` observability/readiness entries, `PLAN_06` active security/privacy/eval/quality gates. **PEO-02(PLAN_35)** 도메인+분류기+persistence+notify+e2e GREEN(2026-06-25). **LAB-01(PLAN_36)** calc+persistence+real adapter loop GREEN, W0.5 노무사법 게이트 해제(2026-06-25). FastAPI api container(`src/infrastructure/api/main.py`) + composition root(`src/infrastructure/composition.py`) 신설. State Plane 실어댑터(PostgresStateRepository·OutboxService·GucTenantScope) 로컬 Postgres 배선(373 tests). ModelGateway text provider는 **DeepSeek ChatDeepSeek(`deepseek-chat`)** 로 전환(PLAN_44 Phase 4, 2026-08-14); OpenAI는 OKF 임베딩·비전에만 유지. MON-03 BizinfoDriver 실배선·live 검증 완료.
-- **현재 차례**: PLAN_39 M0.1~M6 구현과 local technical gate는 complete다. **⚠️ 2026-08-14 PLAN_44로 에이전트 실행 층이 제거됐다.** `/tick` 엔드포인트와 인증·drain 가드는 존치하나 `tick_runner`가 없으면 503으로 fail-close 한다. 존치 골격(ToolPolicyGateway·approval/outbox 원자성·RLS·checkpointer·durable budget·run queue)은 무손상이며, 실행 층 재배선은 **PLAN_45(도너 이식)** 가 소유한다. PLAN_45 **Phase 1·2·4 완료**(2026-08-14): 권위 경계 접합부 4종(`src/infrastructure/agents/*_seam.py`)이 도너의 집행·알림·모델·검색을 승인·outbox·ModelGateway·ToolPolicyGateway 뒤로 돌리고, 도너 엔진 94파일 + 자체 스위트 614 tests가 `src/{domain,application,infrastructure}/agents/`·`test/{unit,integration,e2e}/agents/`에 착지했다. **Phase 3.0~3.3 완료**(2026-08-14): `/tick`의 `GraphDriver` 자리에 도너 그래프가 배선됐다 — `AgentGraphDriver`(삭제된 driver에서 INV-1 3분기만 복구)·`build_agent_tick_driver`(run별 identity·정책·예산을 `RunContextResolver`로 적재, 승인 resume 결속). ModelGateway 포트를 확장해 **도구 호출 채널**을 열었다(`ModelResult.tool_calls`, 기본 `()`라 BLOCK이 도구 호출을 흘리지 않는다) — ReAct는 모델이 도구 호출을 돌려주지 못하면 툴이 한 번도 발화하지 않는다. `/tick`은 `driver_kind: "agent"`를 보고한다. ⚠️ **지시 매핑은 `mon03`뿐이다**(`agents/instructions.py`) — capability 카탈로그에서 deep agent 계약을 선언한 것이 mon03뿐이고, 나머지(`exe01`·`lab01`·`peo01`·`peo02`)는 매핑 없이 fail-closed 한다. `lab01`은 노무사 Ed25519 검수 게이트라 임의 전환 금지. MCP는 Phase 5가 소유한다. 도너에는 `tenant_id`·RLS·outbox·멱등·승인 개념이 **없으므로**(전 트리 grep 0) 도너 저장소·체크포인터 경로(`persistence/postgres.py`)는 의도적으로 착지시키지 않았다. 검증 수치의 정본은 `PLAN_25` 상단 **측정 근거**(최신 clean full run)다 — 본 문서에는 라이브 수치를 중복 기록하지 않는다. 잔여는 `lab01_calc_accuracy`·`lab01_eligibility_exposure` exact review target에 대한 독립 노무 전문가 Ed25519 서명과 protected GitHub `production` environment/GCP WIF·Secret Manager·실 tenant baseline을 입력한 실제 hosted rollout이다.
+- **현재 차례**: PLAN_39 M0.1~M6 구현과 local technical gate는 complete다. **⚠️ 2026-08-14 PLAN_44로 에이전트 실행 층이 제거됐다.** `/tick` 엔드포인트와 인증·drain 가드는 존치하나 `tick_runner`가 없으면 503으로 fail-close 한다. 존치 골격(ToolPolicyGateway·approval/outbox 원자성·RLS·checkpointer·durable budget·run queue)은 무손상이며, 실행 층 재배선은 **PLAN_45(도너 이식)** 가 소유한다. PLAN_45 **Phase 1·2·4 완료**(2026-08-14): 권위 경계 접합부 4종(`src/infrastructure/agents/*_seam.py`)이 도너의 집행·알림·모델·검색을 승인·outbox·ModelGateway·ToolPolicyGateway 뒤로 돌리고, 도너 엔진 94파일 + 자체 스위트 614 tests가 `src/{domain,application,infrastructure}/agents/`·`test/{unit,integration,e2e}/agents/`에 착지했다. **Phase 3.0~3.3 완료**(2026-08-14): `/tick`의 `GraphDriver` 자리에 도너 그래프가 배선됐다 — `AgentGraphDriver`(삭제된 driver에서 INV-1 3분기만 복구)·`build_agent_tick_driver`(run별 identity·정책·예산을 `RunContextResolver`로 적재, 승인 resume 결속). ModelGateway 포트를 확장해 **도구 호출 채널**을 열었다(`ModelResult.tool_calls`, 기본 `()`라 BLOCK이 도구 호출을 흘리지 않는다) — ReAct는 모델이 도구 호출을 돌려주지 못하면 툴이 한 번도 발화하지 않는다. 🔴 **그 경고가 실제로 실현돼 있다(2026-08-15 재현, PLAN_46 F-11)**: 채널은 열렸지만 **채우는 production 코드가 없다**(`grep "ModelToolCall(" src/`=0건, 테스트만 채운다). `model_seam._messages_payload`가 도구를 **이름만** 싣고 `deepseek_provider`가 `bind_tools` 없이 2-튜플을 반환한다 → 실 경로에서 툴 미발화, `response_format` subagent는 `ToolStrategy` 합성 툴 호출을 기다리다 recursion limit. **PLAN_46 Phase 3B**가 소유하며 Phase 4·5·6.1의 선행이다. `/tick`은 `driver_kind: "agent"`를 보고한다. ⚠️ **지시 매핑은 `mon03`뿐이다**(`agents/instructions.py`) — capability 카탈로그에서 deep agent 계약을 선언한 것이 mon03뿐이고, 나머지(`exe01`·`lab01`·`peo01`·`peo02`)는 매핑 없이 fail-closed 한다. `lab01`은 노무사 Ed25519 검수 게이트라 임의 전환 금지. MCP는 Phase 5가 소유한다. 도너에는 `tenant_id`·RLS·outbox·멱등·승인 개념이 **없으므로**(전 트리 grep 0) 도너 저장소·체크포인터 경로(`persistence/postgres.py`)는 의도적으로 착지시키지 않았다. 검증 수치의 정본은 `PLAN_25` 상단 **측정 근거**(최신 clean full run)다 — 본 문서에는 라이브 수치를 중복 기록하지 않는다. 잔여는 `lab01_calc_accuracy`·`lab01_eligibility_exposure` exact review target에 대한 독립 노무 전문가 Ed25519 서명과 protected GitHub `production` environment/GCP WIF·Secret Manager·실 tenant baseline을 입력한 실제 hosted rollout이다.
 - **남은 구현 묶음**: `PLAN_32` OKF Knowledge Plane 실어댑터(AGE GO P0 confirmation 후), ~~F-D /tick 실배선~~(✅ PLAN_38 Phase 4~7), ~~운영 표면 하드닝~~(✅ Phase 8), ~~§6 보안 동적검증~~(✅ Phase 9 — vision sanitizer·KP RLS·Cypher lock-in·동시성 2026-06-27), LangSmith/OTel real sink/exporter, 카카오·POS 실배선(PLAN_37·PLAN_02), PLAN_34 Cloud Run/Scheduler/CI 실제 rollout, ~~PLAN_38 F-J~~(✅ evidence closeout 2026-07-17 — PLAN_38 잔여 0). PLAN_35 잔여=실 read model web 표면. PLAN_36 개발측 잔여 없음(2026-07-17 정정 — 잔여=독립 노무 검수 Ed25519 서명뿐). PLAN_37 amendments overlay(EXE-01 사진재설계·문의하기·카카오 부분개방·온보딩 동의). Phase 2 `PLAN_08`–`PLAN_23`은 In Progress이며, 특히 실제 실행승인은 approval-linked outbox+resume 원자 계약 전까지 제품 표면에서 fail-closed다. Phase 2는 현재 Phase 1 완료 게이트로 세지 않는다.
 - **계획 문서 범위**: 계획 문서는 번호상 `PLAN_43`까지 존재한다(정본=`PLAN_00 §1.1.1`). "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
 
