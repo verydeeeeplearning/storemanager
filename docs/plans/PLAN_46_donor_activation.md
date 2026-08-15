@@ -743,18 +743,28 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 | H-10 | **평가 파이프라인 = Langfuse** | 채택. 기존 `eval_automation` 포트 **뒤의 어댑터**로 들어간다(개념 복제 금지). Phase 8 |
 | H-11 | **LangChain 생태계 우선** | 규약으로 승격 — `AGENTS.md`에 명문화 + `test/harness/test_langchain_ecosystem.py`가 코드로 강제. 출력 파서·구조화 출력·에이전트 루프를 **손으로 짜지 않는다** |
 
-### ⏳ 미결
+### ✅ 결정됨 (2026-08-15, 2차 — **사람 판정 전량 종료**)
 
-| # | 항목 | 왜 사람인가 |
+| # | 항목 | 결정 | 여는 것 |
+|---|---|---|---|
+| **H-5** | PLAN_45 5.3 인가 모델 | **D — 신원 3축 분할**. `CallerIdentity`+`ExecutionPin`+`InvocationRef`, 게이트가 티어별로 필요한 축만 요구 | Phase 7 · 6.1 |
+| **H-12** | 도달 가능 도구 7종 | **ToolRegistry에 등재**. R-tier·quota·`tool_audit_sink`를 받는다 | Phase 7.4 |
+| **H-13** | R-tier 배정표 | **retrieval 5 = R0** · **draft = R1** · **emit_signal = R2**(ReviewGate가 이미 게이트하므로 이중 승인은 걸지 않는다) | Phase 7.4 |
+| **H-2** | (b) 검색축 | **살린다 — R2 티어.** `PolicyBoundSearch`·`TavilySearcher`·`analyst`·`searcher` 배선. ⚠️ **Phase 3B 선행 필수**(subagent가 `response_format`을 쓴다) · Tavily 키 필요 | Phase 6.1 |
+| **H-3** | review 슬롯 모델 | **`deepseek-reasoner` 확정.** 비용은 실 키로 별도 실측 | Phase 3 종결 |
+| **H-8** | Phase 3B 설계 | **B+ — 계약 표면은 1급 필드, 합류는 게이트웨이 안에서.** 실측이 순수 B를 배제했다(Provider가 payload만 받고, 예산 추정이 payload 전체를 센다) | Phase 3B |
+| **H-9** | 트레이스 싱크 | **self-host 기본.** Langfuse가 MIT이고 평가가 코어에 포함되므로 Seoul 리전 self-host면 국외이전 논점이 없다 | Phase 8 |
+| **H-10** | Langfuse EE retention | **일단 MIT로 시작, 필요해지면 재판정.** 실 데이터량·보존 요구를 본 뒤 결정 | Phase 8 |
+| **H-4** | 도너 라이선스·출처 | **팀 자체 산출물**(zip = 사용자 제작). 외부 라이선스 의무 없음 → NOTICE에 **출처·이식 경위만 형식 기록** | Phase 6.4 |
+| **H-7** | capability 지시 매핑 | **mon03만 유지.** 나머지는 fail-closed가 안전한 기본값이고, mon03가 실제로 도는 걸 본 뒤 확장 | 범위 확정 |
+
+### ⏳ 미결 — **판정이 아니라 외부 입력·자원 대기**
+
+| # | 항목 | 무엇이 필요한가 |
 |---|---|---|
-| H-2 | **(b) 검색축 처분** | 5.3 인가 모델에 종속. 켜면 게이트 밖 외부 호출 발생 |
-| H-3 | **review 슬롯 모델 확정** | `deepseek-reasoner` 기본값. 비용·지연이 붙는다 |
-| H-8 | **Phase 3B 설계 A vs B** | 도구 스키마를 `messages` payload에 실을지, `ModelRequest` 1급 필드로 뺄지. **소견 B** — 계약 변경이라 판정이 필요 |
-| H-9 | **트레이스 싱크 판정** | Langfuse는 트레이스도 보낸다. LangSmith와 병존/단일화/self-host 중 택일. **국외이전 표면이 걸린 사안** |
-| H-4 | **도너 라이선스·출처** | 레포 밖 사실 |
-| H-5 | PLAN_45 5.3 A/B/C/**D** | Phase 7 착수 게이트 |
-| H-6 | E2E 시크릿 | PLAN_45 Phase 6 잔여 |
-| H-7 | capability 지시 매핑 확대 | `decision_modes` 계약 변경. lab01은 노무사 재검수 |
+| H-6 | E2E 시크릿 | `E2E_USER_EMAIL`·`E2E_TEST_SECRET` **값**. 커밋 금지 자산이라 사람이 환경에 넣어야 한다 |
+| — | 실 키 실측 | DeepSeek(툴 호출·reasoner 비용) · Tavily(검색축) |
+| — | LAB-01 검수 | 독립 노무 전문가 Ed25519 서명. **에이전트가 대신할 수 없다** |
 
 ---
 
@@ -772,14 +782,19 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 
 **총 9 Phase · 완료 3 · 잔여 6.**
 
-| 잔여 Phase | 차단 요인 | 에이전트 단독 가능? |
+**사람 판정은 2026-08-15에 전량 종료됐다.** 잔여 차단은 전부 *외부 입력*(키·시크릿·
+노무사 서명)이고, 그 앞까지는 모두 진행 가능하다.
+
+| 잔여 Phase | 차단 요인 | 진행 가능 범위 |
 |---|---|---|
-| **3B** 모델 경계 복구 | 없음 — 설계 확정 | ✅ 실 키 실측 직전까지 |
-| 4 컨테이너 계약 고정 | 3B | ✅ 전부 (문서·센서) |
-| 5 3.5b 배선 + C2 | **3B** (C2가 툴 발화를 요구) | ✅ 전부 |
-| 6 죽은 자산 처분 | 6.1은 3B·H-2, 6.2는 없음 | 6.2·6.4·6.5 ✅ / 6.1 ❌ |
-| 7 신원 3축 분할 | **H-5**(5.3 A/B/C/D 판정) | ❌ 사람 선행 |
-| 8 Langfuse eval | **8.0a** EE retention 판정 | ❌ 판정 후 ✅ |
+| **3B** 모델 경계 복구 | 없음 | ✅ 실 DeepSeek 키 실측 직전까지 |
+| 4 컨테이너 계약 고정 | 3B | ✅ 전부 |
+| 5 3.5b 배선 + C2 | 3B | ✅ 전부 |
+| 6 죽은 자산 처분 | 6.1은 3B·7.4 선행 | ✅ 전부 (6.1 live 검증만 Tavily 키 대기) |
+| 7 신원 3축 분할 | 없음 — **H-5=D 확정** | ✅ 전부 |
+| 8 Langfuse eval | 없음 — **self-host·MIT 확정** | ✅ 어댑터·계약. self-host 기동은 인프라 작업 |
+
+**착수 순서**: 3B → 4 → 7(6.1의 R-tier 선행) → 5 → 6 → 8
 
 **Overall**: 약 35% — P0-A 종료(Phase 1·2·3), **P0-B 신규 발견**(Phase 3B).
 비율이 45%→35%로 내려간 것은 후퇴가 아니라 **분모가 늘어난 것**이다.

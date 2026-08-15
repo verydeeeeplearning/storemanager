@@ -944,6 +944,13 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   | A | **MCP를 run 안에서만 호출 가능하게** 한다(호출자가 자기 run identity를 실어 옴) | 외부 MCP 클라이언트(Claude Desktop 등)를 포기. 통합 배포에서 in-process 에이전트는 애초에 MCP가 필요 없으므로 MCP의 존재 이유가 줄어든다 |
   | B | **MCP 전용 인가 표면**을 둔다 — run 게이트가 아니라 제품 라우터처럼 role 기반 + 별도 audit | `ToolPolicyGateway` 단일 게이트 원칙이 갈라진다. 두 게이트를 동기화해야 한다 |
   | C | **MCP 세션 = run**. 요청마다 진짜 run을 만들어 실 `RuntimeIdentity`를 얻는다 | 정직하고 게이트·감사가 그대로 성립. 대신 무겁고 run 수명주기/비용이 붙는다 |
+  | **D** | **신원을 3축으로 분할한다** — `CallerIdentity`(누가: tenant·actor·role) + `ExecutionPin`(무엇으로: graph/prompt/agent/ruleset 버전) + `InvocationRef`(어느 호출: run·thread·trace·event id). 게이트가 **티어별로 필요한 축만** 요구한다: R0/R1은 CallerIdentity로 충분, R2+는 run 발행 후 handle 반환 | `RuntimeIdentity` 계약 변경. 다만 생성 지점이 12개(그중 3개는 역직렬화기)이고 리졸버가 중앙화돼 있어 표면이 좁다. 이름은 `RuntimeIdentity`로 유지해 "세 조각을 따로 들고 다니는" 새 실수 모드를 만들지 않는다 |
+
+  > **D는 A/B/C의 대안이 아니라 전제를 고치는 안이다.** A·B·C는 전부 "21개 필드를 어떻게
+  > 채우나"에 답하려 한다. D는 **왜 MCP 요청이 21개를 다 채워야 하는가**를 되묻는다 —
+  > 게이트가 실제로 읽는 건 9개뿐이고(실측), MCP는 그중 4개를 이미 갖고 있으며 3개는
+  > 정책에서 복사 가능하다. 거짓 권위를 지어낼 필요 자체가 사라진다.
+  > 상세 설계·실측 비용은 `PLAN_46` Phase 7.
 
   현 상태는 **차단이 아니다** — 5.2b/5.2c가 테넌트 격리를 이미 강제하므로 MCP가 무방비인
   것은 아니다. 빠진 것은 R-tier·quota·`tool_audit_sink`다.
@@ -971,6 +978,22 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   지난다. 정규 도구 레지스트리 밖이라 R-tier·quota·`tool_audit_sink`가 붙지 않는다.
   5.3은 이 7종을 레지스트리에 올릴지, 아니면 ReviewGate+notifier_seam 조합을 동등한
   통제로 인정하고 문서화할지를 **먼저 판정**해야 한다 — 코드보다 판정이 앞선다.
+
+  #### ✅ 판정 완료 (2026-08-15)
+
+  | 항목 | 결정 |
+  |---|---|
+  | 인가 모델 | **D — 신원 3축 분할.** 게이트가 티어별로 필요한 축만 요구한다 |
+  | 도구 7종 | **ToolRegistry에 등재.** R-tier·quota·`tool_audit_sink`를 받는다 |
+  | R-tier 배정 | retrieval 5 = **R0** · `draft` = **R1** · `emit_signal` = **R2** |
+  | 검색축 | **살린다 — R2.** `PolicyBoundSearch`·`TavilySearcher`·`analyst`·`searcher` 배선 |
+
+  `emit_signal`에 **이중 승인은 걸지 않는다** — 도너 `ReviewGate`가 이미 게이트하므로
+  R2의 quota·audit만 받고 승인 경계는 한 겹으로 유지한다(설계서 7B와 같은 판단).
+
+  구현은 `PLAN_46` Phase 7(3축 분할·레지스트리 등재)과 Phase 6.1(검색축)이 소유한다.
+  ⚠️ 검색축은 **`PLAN_46` Phase 3B 선행 필수** — `analyst`·`searcher`가 `response_format`을
+  쓰는데 그 채널이 아직 끊겨 있다(F-11/F-12).
 - [ ] 5.4: `PLAN_34` 개정 **불필요** 확인 (토폴로지 무변경) — 확인만 하고 문서는 손대지 않는다
 - [ ] 5.5: 분리 재검토 트리거 3종(§7)을 운영 문서에 기록
 
