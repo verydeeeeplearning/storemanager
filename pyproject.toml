@@ -30,7 +30,10 @@ dependencies = [
     "PyJWT[crypto]>=2.10,<3", # Supabase asymmetric JWKS verification (ES256/RS256)
     "cryptography>=49,<50",  # pinned Ed25519 LAB-01 independent-review attestations
     "google-auth[requests]>=2.40,<3", # Cloud Scheduler Google-signed OIDC verification
-    "langfuse>=4.14.4",
+    # 평가 파이프라인 (PLAN_46 Phase 8). 하한 4.14.4 = `run_experiment` 시그니처를 실측한
+    # 버전이다 — 이 API가 어댑터 계약의 근거라 그 아래로 내리면 래퍼가 조용히 깨진다.
+    # self-host(MIT 코어)만 쓴다: eval·dataset·experiment·score는 EE가 아니다.
+    "langfuse>=4.14.4,<5",
 ]
 
 [dependency-groups]
