@@ -36,9 +36,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from src.domain.errors import InvalidValue
+from src.infrastructure.evaluation.langfuse_dataset import require_ref_only
 
 DatasetLoader = Callable[[str], Sequence[Any]]
-"""`dataset_ref` -> 실험에 넣을 아이템. redaction 게이트를 통과한 것만 돌려줘야 한다."""
+"""`dataset_ref` -> 실험에 넣을 아이템.
+
+계약은 "redaction 통과분만"이지만 그 약속을 **말로 두지 않는다** —
+`require_ref_only`가 어댑터 입구에서 형태를 강제한다(`langfuse_dataset.py`).
+"""
 
 
 @dataclass
@@ -69,13 +74,12 @@ class LangfuseExperimentClient:
     def run_experiment(
         self, *, dataset_ref: str, baseline_window: str, run_id: str
     ) -> list[dict[str, Any]]:
-        """좁은 계약 → 실 SDK. 반환은 어댑터가 아는 score dict 목록으로 정규화한다."""
-        data = list(self.load_dataset(dataset_ref))
-        if not data:
-            raise InvalidValue(
-                f"dataset {dataset_ref!r} produced no items — "
-                "빈 데이터셋으로 돌린 실험이 '통과'로 읽히면 게이트가 무의미해진다"
-            )
+        """좁은 계약 → 실 SDK. 반환은 어댑터가 아는 score dict 목록으로 정규화한다.
+
+        🔒 `require_ref_only`가 **항상** 앞에 선다. 로더 계약("redaction 통과분만")을
+        docstring으로만 두면 지켜지지 않는다 — 형태로 강제한다(Phase 8.3).
+        """
+        data = list(require_ref_only(list(self.load_dataset(dataset_ref))))
         result = self.client.run_experiment(
             name=dataset_ref,
             run_name=f"{run_id}:{baseline_window}",

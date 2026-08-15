@@ -263,6 +263,10 @@ def test_every_donor_tool_is_tenant_scoped_no_exceptions(app_conn_factory):
         conn_factory=app_conn_factory,
         resolve_scope=lambda _r: None,
         freshness=timedelta(days=1),
+        # 신선도 프로브는 이 테스트의 주제가 아니다(그건 test_observation_repo가 소유한다).
+        # 다만 빈 튜플 대신 **정지한 소스가 있는 상태**로 조립한다 — "설정이 없다"와
+        # "위반이 없다"를 구별하기 위해서다. 어느 쪽이든 툴은 전부 스코프 안이어야 한다.
+        stale_sources=lambda: ("bizinfo",),
     )
     tools = anyio.run(mcp.list_tools)
 

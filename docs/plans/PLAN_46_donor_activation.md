@@ -797,7 +797,13 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
       보존정책을 강제해야 한다면 EE가 필요하다. 대안: 보존을 **우리 쪽에서** 통제하고
       (샘플링·기간 제한 적재) Langfuse는 짧은 창만 보게 한다. **이 선택을 먼저 한다**
   - RBAC은 비차단 — W0.6에서 **전원 Admin**으로 이미 결정됨
-- [ ] 8.0b self-host 토폴로지를 PLAN_34에 얹는다(Postgres + ClickHouse 필요 — 인프라 비용 발생)
+- [~] 8.0b self-host 토폴로지를 PLAN_34에 얹는다(Postgres + ClickHouse 필요 — 인프라 비용 발생)
+  - [x] `deploy/local/langfuse/compose.yaml` 작성(web·worker·pg·clickhouse·redis·minio, 포트 3001)
+  - [x] `docker compose config` 통과 · 이미지 6종 pull 완료
+  - [ ] ⚠️ **기동 실패 — 파일이 아니라 로컬 Docker가 막는다.** `docker network create`
+        자체가 끝나지 않는다(90s 타임아웃, 네트워크 미생성). `docker network ls`는 즉시
+        응답하므로 데몬은 살아 있고 생성 경로만 멈춘다. Docker Desktop 재시작으로 풀리는
+        증상이나 개발용 `storeos-db`(5433)가 함께 내려가므로 **사람이 시점을 정한다**
 
 #### 착수 (H-9 이후)
 
@@ -806,20 +812,48 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
       빈 evaluator_version·미지 verdict는 fail-closed. 10 tests GREEN, M38 DETECTED.
       잔여: `langfuse` 의존 추가 + 로컬 docker compose 기동 + 실 클라이언트 결선
       (`src/infrastructure/evaluation/`, 기존 `shadow_runtime.py` 옆)
-- [ ] 8.2 트레이스는 **ModelGateway 경계에서** 발행 — 도너 그래프에 콜백을 직접 달지 않는다
+- [x] 8.2 ✅ 트레이스는 **ModelGateway 경계에서** 발행 — 도너 그래프에 콜백을 직접 달지 않는다
+      (`test/harness/test_langfuse_boundary.py` 3 센서: 에이전트 트리에 `langfuse`/
+      `CallbackHandler` 0건 · import 표면은 `src/infrastructure/evaluation` 하나 · 역방향도 차단)
   - 🔒 콜백을 그래프에 달면 redaction 이전 원문이 나간다. `trace_policy`
     (`metrics_only`/`redacted_trace`/`debug_trace`/`eval_trace`)가 이미 계약에 있다
-- [ ] 8.3 골든 데이터셋 → Langfuse dataset 동기화 (**단방향**: repo가 정본)
-- [ ] 8.4 `run_evaluators` → PLAN_11 승격 게이트 결선. 게이트 판정은 **우리 코드**가 소유
+- [~] 8.3 골든 데이터셋 → Langfuse dataset 동기화 (**단방향**: repo가 정본)
+  - [x] **아이템 형태를 닫았다**(`langfuse_dataset.require_ref_only`, M41 DETECTED).
+        `DatasetLoader`의 원래 계약은 `Sequence[Any]`였고 "redaction 통과분만"은
+        docstring에만 있었다 — 이 세션의 반복 결함(`AlwaysGrounded`·`ConsoleNotifier`·
+        `InMemoryStore`)과 같은 형태다. 닫힌 키 집합(`case_key`·`input_ref`·
+        `expected_output_ref`·`required_events`) + 참조 형태 + `REQUIRED_SPAN_NAMES` 어휘.
+        **자유 텍스트를 담을 자리가 없으면 원문이 실릴 수 없다.**
+  - [x] 검증기가 **배선돼 있다**(M40 DETECTED — 배선만 끊어도 빨개진다)
+  - [ ] 실제 push는 **Langfuse 인스턴스가 떠야** 검증된다(8.0b 참조). 그 전에는
+        "동기화 코드가 있다"고만 말할 수 있고 "동기화가 된다"고는 말할 수 없다
+  - 📌 **방향이 곧 보안 경계다**: DB `eval_golden_cases`는 테넌트 데이터(RLS·store_id·
+        attestation)라 밖으로 나가면 안 되고, repo 골든은 git이 소유해 리뷰를 거친다.
+        Langfuse가 정본이면 UI에서 고친 데이터셋이 **코드 리뷰 없이** 승격 기준을 바꾼다
+- [x] 8.4 ✅ `run_evaluators` → PLAN_11 승격 게이트 결선. 게이트 판정은 **우리 코드**가 소유
+      (`test/security/test_promotion_gate_single_owner.py` 6 tests, M42·M43 DETECTED)
+  - 🚨 **실측 발견 — `server_generated`는 증거가 아니라 주장이다.**
+    `0043_eval_trust_boundary.sql`의 트리거는 `BEFORE UPDATE OR DELETE`라 **이미 들어간
+    행을 불변으로** 만들 뿐, 누가 `true`로 INSERT하는지는 막지 않는다. CHECK도
+    `evidence_ref`가 참조 모양인지만 본다. 즉 프로세스 안에 새 eval 러너가 생기면
+    (= Phase 8이 하려는 일이 정확히 그것이다) 승격 자격이 있는 증거를 **스스로 만들 수 있다**.
+    Phase 7.3에서 만난 결함과 같은 형태 — *게이트가 돈 증거가 아니라 돌았다는 주장을 검사한다.*
+    같은 `app` 롤로 들어가므로 DB로는 못 막는다 → **증거를 쓰는 모듈이 하나임을 센서가 고정**한다
+  - `run_evaluators`·`composite_evaluator`는 래퍼가 **넘기지 않고 필드도 없다** — 자리를
+    만들지 않는다. 어댑터 공개 표면은 `run_backtest`·`judge` 둘뿐이다
   - ⚠️ `lab01_calc_accuracy`·`lab01_eligibility_exposure`는 노무사 Ed25519 서명 대상이다.
     **Langfuse 점수가 그 사인오프를 대체하지 않는다**
-- [ ] 8.5 env·시크릿(`LANGFUSE_*`) `.env.example` 등재 + `test_env_key_parity` 통과
-- [ ] 8.6 `pyproject.toml` 의존 추가 시 **버전 하한 근거 주석**(기존 관례)
+- [x] 8.5 ✅ env·시크릿(`LANGFUSE_*`) `.env.example` 등재 + `test_env_key_parity` 통과
+- [x] 8.6 ✅ `pyproject.toml` `langfuse>=4.14.4,<5` + 하한 근거 주석(시그니처를 실측한 버전)
 
 #### Quality Gate
-- [ ] H-9 판정 기록됨, 판정 전 어댑터 비활성(fail-closed)
-- [ ] eval 경로에서 PII 원문 유출 0 — `pytest -m security` 신규 케이스 포함
-- [ ] 승격 판정의 **단일 소유자**가 PLAN_11임이 테스트로 고정
+- [x] H-9 판정 기록됨, 판정 전 어댑터 비활성(fail-closed)
+- [x] eval 경로에서 PII 원문 유출 0 — `pytest -m security` 신규 케이스 포함
+      (`test_eval_dataset_ref_only.py` 17 tests, `test_promotion_gate_single_owner.py` 6 tests)
+- [x] 승격 판정의 **단일 소유자**가 PLAN_11임이 테스트로 고정
+- [ ] ⚠️ **실 인스턴스 검증 미완** — 로컬 `docker network create`가 끝나지 않아
+      compose를 띄우지 못했다(2026-08-15). 코드는 있고 계약은 고정됐으나 **한 번도
+      실 Langfuse에 붙어본 적이 없다**. 착지 ≠ 활성화
 
 ---
 

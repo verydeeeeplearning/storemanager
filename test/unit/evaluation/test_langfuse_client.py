@@ -45,10 +45,20 @@ class _SDK:
         return self._result
 
 
+_REF_ITEM = {
+    "case_key": "f01-urgent-miss",
+    "input_ref": "sha256:" + "a" * 64,
+    "expected_output_ref": "sha256:" + "b" * 64,
+    "required_events": ("agent.run", "model.turn"),
+}
+"""참조만 든 아이템. 형태 강제는 `require_ref_only`가 하고, 그 자체 검증은
+`test/security/test_eval_dataset_ref_only.py`가 소유한다."""
+
+
 def _client(sdk: _SDK, *, items: list[Any] | None = None) -> LangfuseExperimentClient:
     return LangfuseExperimentClient(
         client=sdk,
-        load_dataset=lambda _ref: items if items is not None else [{"input": "x"}],
+        load_dataset=lambda _ref: items if items is not None else [dict(_REF_ITEM)],
         task=lambda **_kw: "out",
     )
 

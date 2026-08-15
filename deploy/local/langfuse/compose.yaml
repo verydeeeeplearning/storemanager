@@ -1,9 +1,20 @@
 # Langfuse self-host (로컬 개발) — PLAN_46 Phase 8.0b
 #
-# ⚠️ **아직 기동 검증 전이다.** 이 파일은 Langfuse v3+ self-host 토폴로지(web·worker·
-#    postgres·clickhouse·redis·minio)를 옮긴 것이고, `docker compose up`으로 실제
-#    떠본 적이 없다. 처음 띄우는 사람은 공식 compose와 대조하고, 어긋나면 **공식이
-#    정본**이다(https://langfuse.com/self-hosting/docker-compose).
+# ⚠️ **아직 기동 검증 전이다** — 파일이 아니라 로컬 Docker가 막고 있다(2026-08-15 실측).
+#
+#    확인한 것:
+#    - `docker compose config` → 통과(문법·참조 유효)
+#    - 이미지 6종 전부 로컬에 pull 완료
+#    - `docker network create` 자체가 **끝나지 않는다**(90s 타임아웃, 네트워크 미생성).
+#      `docker network ls`는 즉시 응답하므로 데몬은 살아 있다 — 생성 경로만 멈춘다.
+#      그래서 `up`이 "Network storeos-langfuse_default Creating"에서 정지한다.
+#
+#    즉 **compose 파일의 정합성은 아직 증명되지도 반증되지도 않았다.** Docker Desktop
+#    재시작으로 풀리는 증상이지만, 그러면 개발용 `storeos-db`(5433)·`storeos-kp-db`가
+#    함께 내려가므로 테스트 스위트를 쓰지 않는 시점에 사람이 판단해서 한다.
+#
+#    처음 띄우는 사람은 공식 compose와 대조하고, 어긋나면 **공식이 정본**이다
+#    (https://langfuse.com/self-hosting/docker-compose).
 #
 # ## 왜 self-host인가 (8.0 H-9)
 #
