@@ -633,7 +633,17 @@ provider(payload)       ← 3-튜플 반환
   - ⚠️ **그래프 조립은 주입받는다.** 러너는 tick **밖**에서 돈다(timeout 최대 24h >
     run lease 최대 1h). job row의 얼어붙은 핀으로 다시 세워야 하고, 그 진입점은
     PLAN_34 Cloud Run Job의 몫이다 — 여기서는 계약만 고정했다
-- [ ] 5.4 **C2 관측 18** — PLAN_45 최종 게이트
+- [x] 5.4 **C2 관측** — 에이전트 경로가 trajectory 봉투를 낸다 (뮤테이션 M31)
+  - 🚨 **갭의 실체**: 에이전트 경로는 `graph_checkpoints`는 쓰면서 **trajectory 봉투를
+    내지 않았다**. `ActiveRuntimeTracer.record()`가 있는데 driver가 부르지 않았고,
+    `agent.run`/`agent.step`/`trace.persist`를 내는 곳은 평가 **그림자** 경로뿐이었다.
+    `ACTIVE_TRACE_BASELINE`은 이미 그 셋을 요구하고 있었다 — 요구는 있는데 내는 쪽이 없었다
+  - 🔒 **checkpoint는 trace가 아니다** — 다른 테이블·다른 소비자다. 하나가 있다고
+    다른 하나가 있는 것이 아니다
+  - `trace.persist`는 **끝났을 때만** 남긴다. 아직 도는 run에 종결 이벤트를 찍으면
+    커버리지가 채워져 미완결 run이 완결로 보인다
+  - ⚠️ **잔여는 코드가 아니라 증거다**: 실 DeepSeek 키로 루프 1회를 돌려
+    `validate_terminal` 커버리지가 실제로 채워지는 것을 확인해야 C2가 닫힌다
 
 #### Quality Gate
 - [ ] capability별 e2e_loop GREEN · security/readiness 무감소
@@ -645,8 +655,18 @@ provider(payload)       ← 3-튜플 반환
 **Goal**: 우발적 dead code 0
 **Status**: Pending — **판정 선행 필요**
 
-- [ ] 6.1 (b) 검색축 판정 → 배선 or 보존(문서화) or 삭제
-      ⚠️ PLAN_45 5.3 인가 모델 판정에 종속
+- [ ] 6.1 (b) 검색축 배선 (H-2 = 살린다). ✅ 선행(3B·7.4) 해소됨
+  - 🚨 **티어 표기 정정 (2026-08-15)**: H-2 요약의 "R2 티어"를 그대로 적용하면 **설계가
+    깨진다.** `web_search`는 이미 `driver`/**R1**로 등록돼 있고(C5 완료), `seal_subagent`의
+    위임 상한이 **R1**이다. R2로 올리면 `searcher` subagent가 검색 툴을 받지 못해
+    "탐색은 컨텍스트를 크게 먹으므로 subagent로 격리한다"는 설계(§5) 자체가 성립하지 않는다.
+  - **R1을 유지한다.** 외부 검색의 위험 통제는 R-tier가 아니라 **미들웨어 3종**이 한다:
+    `query_masking`(식별정보 유출) · `search_budget`(비용 폭발) · `source_tier`(약한 출처).
+    `PolicyBoundSearch`가 그 위에서 인가 없는 호출을 차단한다.
+  - **남은 조립**(한 Phase 규모): `ToolCallEnvelope` 빌더 · in-process 실행기 ·
+    `TavilySearcher` 어댑터 · 미들웨어 3종 · `build_analyst`/`build_searcher` ·
+    `build_patrol_agent(subagents=…)` 배선
+  - ⚠️ live 검증은 **Tavily 키** 필요
 - [ ] 6.2 (c) 소스헬스축 **배선 (✅ 2026-08-15 결정)** — `batch/`가 비어 있으므로 러너를
       신규 작성한다. 도메인·유스케이스 4종은 이미 착지해 있다. PLAN_34 Cloud Run Job으로 배포
   - [ ] 6.2a `detect_changes` 러너 — 소스별 성공 시각 기록
@@ -861,12 +881,12 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 - Phase 3 (근거 대조): ✅ 100%
 - **Phase 3B (모델 경계 복구)**: ✅ 100% — 뮤테이션 6/6 DETECTED. Phase 4·5·6.1 잠금 해제
 - **Phase 4 (계약 고정)**: ✅ 100% — 뮤테이션 M20 DETECTED. PLAN_45 §7 미결 3건 종료
-- **Phase 5 (3.5b·C2)**: 75% — 5.1·5.2·5.3 완료(M28). 잔여 = 5.4 C2 관측 18
-- Phase 6 (자산 처분): 0%
+- **Phase 5 (3.5b·C2)**: ✅ 100% (코드) — 5.1~5.4. 잔여는 코드가 아니라 **증거**(실 키 루프 1회)
+- **Phase 6 (자산 처분)**: 40% — 6.4(출처 기록)·6.5(모델 출처 단일화) 완료. 잔여 = 6.1 검색축·6.2 소스헬스·6.3
 - **Phase 7 (신원 분할)**: ✅ 100% — 뮤테이션 M20~M27. 거짓 권위 **3건 실물 적발**
 - Phase 8 (Langfuse eval): 0% — H-9 **판정 완료**(self-host). 잔여 = 8.0a EE retention 경계
 
-**총 9 Phase · 완료 6 · 잔여 3** (5 · 6 · 8).
+**총 9 Phase · 완료 7 · 잔여 2** (6 부분 · 8).
 
 **사람 판정은 2026-08-15에 전량 종료됐다.** 잔여 차단은 전부 *외부 입력*(키·시크릿·
 노무사 서명)이고, 그 앞까지는 모두 진행 가능하다.
