@@ -77,6 +77,32 @@ ScopeResolver = Callable[[Any], Any]
 """(starlette Request) -> TenantScope. 인증은 골격 `api.auth`가 소유한다."""
 
 
+def product_identity_scope_resolver(identity_resolver: Any) -> ScopeResolver:
+    """골격 `api.auth`로 요청을 인증해 테넌트 스코프를 만든다 (PLAN_45 Phase 5.2c).
+
+    MCP 전용 인증 경로를 새로 만들지 **않는다** — 제품 라우터가 쓰는 것과 같은
+    `resolve_product_identity`를 쓴다. 인증이 두 벌이 되는 순간 한쪽만 고쳐지고,
+    고쳐지지 않은 쪽이 곧 우회로가 된다.
+    """
+    from src.infrastructure.api.auth import resolve_product_identity
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    def resolve(request: Any) -> Any:
+        try:
+            identity = resolve_product_identity(request, identity_resolver)
+        except Exception as exc:
+            # 인증 실패 사유를 MCP 응답에 싣지 않는다 — 토큰 형태를 되비추지 않는다.
+            raise McpTenantUnresolved("MCP caller is not an authenticated product identity") from (
+                None if isinstance(exc, Exception) else exc
+            )
+        tenant_id = getattr(identity, "tenant_id", None)
+        if not tenant_id:
+            raise McpTenantUnresolved("verified identity carries no tenant")
+        return GucTenantScope(str(tenant_id))
+
+    return resolve
+
+
 def tenant_scoped(run: Callable[..., Any], resolve: ScopeResolver) -> Callable[..., Any]:
     """도너 툴 핸들러를 요청 스코프에 묶고, 블로킹을 이벤트 루프 밖으로 내보낸다.
 
@@ -125,3 +151,45 @@ def tenant_scoped(run: Callable[..., Any], resolve: ScopeResolver) -> Callable[.
     # 원본 dict를 공유하므로 **새 dict**로 만든다 — 아니면 도너 함수의 애노테이션을 오염시킨다.
     wrapper.__annotations__ = {**getattr(run, "__annotations__", {}), "ctx": Context}
     return wrapper
+
+
+def build_tenant_scoped_mcp(
+    *,
+    conn_factory: Callable[[], Any],
+    resolve_scope: ScopeResolver,
+    freshness: Any,
+    server_name: str = "store-os",
+) -> Any:
+    """도너 MCP 서버를 **요청 스코프 store 위에** 조립한다 (PLAN_45 Phase 5.2c).
+
+    도너 `register_tools`를 그대로 쓰되 store 자리에 프록시를 꽂고, 등록된 툴을 전부
+    `tenant_scoped`로 다시 감싼다. 도너 사양(이름·설명·인자)은 손대지 않는다 — in-process
+    경로와 MCP 경로가 같은 핸들러 코어를 쓴다는 도너 불변식을 지켜야 한다.
+
+    🔒 **감싸지 않은 툴이 남으면 안 된다.** 도너 등록 경로가 하나(`register_tools`)이고
+    거기에 `wrap` 훅을 주므로, 도너가 툴을 추가해도 자동으로 스코프에 들어온다. 여기서
+    툴 목록을 다시 적었다면 도너가 늘렸을 때 조용히 빠졌을 것이다.
+    """
+    from mcp.server.fastmcp import FastMCP
+
+    from src.infrastructure.agents.mcp.server import register_tools
+
+    mcp = FastMCP(server_name, stateless_http=True)
+    register_tools(
+        mcp,
+        RequestScopedTenantStore(conn_factory),
+        freshness=freshness,
+        wrap=lambda run: tenant_scoped(run, resolve_scope),
+    )
+    return mcp
+
+
+def mount_mcp(app: Any, mcp: Any, *, path: str = "/mcp") -> None:
+    """MCP를 api 프로세스에 mount한다 (§7 통합 결정 — 별도 Cloud Run을 만들지 않는다).
+
+    FastMCP의 streamable-HTTP 앱은 **자체 lifespan**을 갖는다(session manager). Starlette
+    `mount`는 하위 앱 lifespan을 실행하지 않으므로, 부모 앱이 그 lifespan을 이어받지 않으면
+    첫 요청에서 죽는다 — 그래서 호출자가 `app.router.lifespan_context`를 합성해야 한다.
+    여기서는 mount만 하고 그 요구사항을 계약으로 남긴다.
+    """
+    app.mount(path, mcp.streamable_http_app())

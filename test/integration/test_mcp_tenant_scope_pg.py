@@ -239,3 +239,88 @@ def test_a_transport_without_an_http_request_is_refused() -> None:
         anyio.run(lambda: wrapped(store_id="s-1", ctx=_Ctx()))
 
     assert resolved == []  # resolver가 호출되지도 않았다
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 5.2c — 실 도너 서버 조립 + 골격 인증 결속
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.security
+def test_every_donor_tool_is_tenant_scoped_no_exceptions(app_conn_factory):
+    """🔒 도너가 등록하는 툴이 **하나도 빠짐없이** 스코프에 들어간다.
+
+    한 개라도 감싸이지 않으면 그 툴은 테넌트 없이 저장소를 연다. 목록을 손으로 적지
+    않고 도너 등록 경로(`register_tools`)의 `wrap` 훅을 쓰는 이유가 이것이다 —
+    도너가 툴을 늘려도 자동으로 들어온다.
+    """
+    import inspect as _inspect
+    from datetime import timedelta
+
+    from src.infrastructure.agents.mcp_seam import build_tenant_scoped_mcp
+
+    mcp = build_tenant_scoped_mcp(
+        conn_factory=app_conn_factory,
+        resolve_scope=lambda _r: None,
+        freshness=timedelta(days=1),
+    )
+    tools = anyio.run(mcp.list_tools)
+
+    assert len(tools) >= 2  # 도너 조회 카탈로그 + emit_signal
+    for tool in tools:
+        fn = mcp._tool_manager._tools[tool.name].fn
+        assert _inspect.iscoroutinefunction(fn), f"{tool.name}이 동기다 — 루프를 막는다"
+        assert "ctx" in _inspect.signature(fn).parameters, f"{tool.name}이 스코프 밖이다"
+
+
+@pytest.mark.security
+def test_the_scope_resolver_uses_the_product_identity_path(seed_tenants):
+    """🔒 MCP 전용 인증을 새로 만들지 않는다 — 제품 라우터와 같은 경로를 쓴다.
+
+    인증이 두 벌이 되면 한쪽만 고쳐지고, 고쳐지지 않은 쪽이 우회로가 된다.
+    """
+    from src.application.use_cases.product_actions import ProductIdentity
+    from src.infrastructure.agents.mcp_seam import (
+        McpTenantUnresolved,
+        product_identity_scope_resolver,
+    )
+
+    tenant = seed_tenants["tenant_a"]
+    identity = ProductIdentity(tenant_id=tenant, actor_id="a", role="owner")
+    resolve = product_identity_scope_resolver(lambda token: identity if token == "ok" else None)
+
+    class _Req:
+        def __init__(self, auth):
+            self.headers = {"Authorization": auth}
+
+    assert resolve(_Req("Bearer ok")).tenant_id == tenant
+
+    # 검증되지 않은 토큰 · 토큰 없음 — 둘 다 거부된다.
+    with pytest.raises(McpTenantUnresolved):
+        resolve(_Req("Bearer bad"))
+    with pytest.raises(McpTenantUnresolved):
+        resolve(_Req(""))
+
+
+@pytest.mark.security
+def test_a_verified_identity_without_a_tenant_is_refused():
+    """🚨 인증은 통과했는데 테넌트가 비어 있으면 거부한다.
+
+    앞의 테스트는 **인증 실패**만 덮는다 — 그 경로와 이 경로는 다른 가드다.
+    (뮤테이션 실측: 이 가드를 하드코딩 테넌트로 바꿔도 나머지가 전부 통과했다.
+    즉 검증된 identity가 테넌트 없이 들어오면 아무 테넌트로나 열릴 수 있었다.)
+    """
+    from src.application.use_cases.product_actions import ProductIdentity
+    from src.infrastructure.agents.mcp_seam import (
+        McpTenantUnresolved,
+        product_identity_scope_resolver,
+    )
+
+    blank = ProductIdentity(tenant_id="", actor_id="a", role="owner")
+    resolve = product_identity_scope_resolver(lambda _t: blank)
+
+    class _Req:
+        headers = {"Authorization": "Bearer ok"}
+
+    with pytest.raises(McpTenantUnresolved, match="no tenant"):
+        resolve(_Req())

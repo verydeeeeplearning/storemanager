@@ -15,6 +15,7 @@ live 전용 글루다. 조회 로직은 유스케이스가, 사양은 `handlers.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
@@ -32,12 +33,22 @@ from src.infrastructure.agents.persistence.observation_repo import StoreObservat
 SERVER_NAME = "store-os"
 
 
-def register_tools(mcp: FastMCP, store: Any, *, freshness: timedelta) -> None:
+def register_tools(
+    mcp: FastMCP,
+    store: Any,
+    *,
+    freshness: timedelta,
+    wrap: Callable[[Callable[..., Any]], Callable[..., Any]] = lambda run: run,
+) -> None:
     """조회·집행 사양을 FastMCP 툴로 등록한다.
 
     집행 툴(`emit_signal`)은 **공유 store 위 원장**(`StoreLedger`)에 배송을 남긴다 —
     에이전트 측 `ReviewGate`가 처분을 같은 원장에 남기므로, 처분과 배송이 같은
     Postgres에 모인다. 게이트 자체는 에이전트 측이라 서버는 발송·기록만 한다.
+
+    `wrap`은 Store OS가 등록 직전에 핸들러를 감싸는 훅이다(PLAN_45 Phase 5.2c).
+    멀티테넌트에서는 요청별 테넌트 결속이 여기서 들어간다 — **등록 경로가 하나뿐이라
+    도너가 툴을 추가해도 자동으로 감싸진다.** 기본값은 항등이라 도너 동작은 그대로다.
     """
     clock = SystemClock()
 
@@ -49,7 +60,7 @@ def register_tools(mcp: FastMCP, store: Any, *, freshness: timedelta) -> None:
         )
 
     for spec in build_retrieval_specs(make_use_case):
-        mcp.add_tool(spec.run, name=spec.name, description=spec.description)
+        mcp.add_tool(wrap(spec.run), name=spec.name, description=spec.description)
 
     emit = EmitSignalUseCase(
         notifier=ConsoleNotifier(),
@@ -57,7 +68,7 @@ def register_tools(mcp: FastMCP, store: Any, *, freshness: timedelta) -> None:
         clock=clock,
     )
     signal_spec = build_signal_spec(emit)
-    mcp.add_tool(signal_spec.run, name=signal_spec.name, description=signal_spec.description)
+    mcp.add_tool(wrap(signal_spec.run), name=signal_spec.name, description=signal_spec.description)
 
 
 def create_server(
