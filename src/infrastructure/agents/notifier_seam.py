@@ -46,6 +46,44 @@ def _bounded(value: object, name: str, limit: int) -> str:
     return value
 
 
+def _notify_key(run_id: str, payload_hash: str) -> str:
+    """인앱·outbox가 공유하는 중복 판정 키. **한 곳에서만 만든다.**"""
+    return f"agent-notify:{run_id}:{payload_hash}"
+
+
+_JUDGMENT_TITLES = {
+    "eligibility": "해당 가능성이 있는 공고",
+    "fact": "확인된 사실",
+    "impact": "영향이 큰 변화",
+    "attention": "지금 확인이 필요한 건",
+}
+_DEFAULT_TITLE = "매니저 알림"
+
+
+def render_judgment_candidate(candidate: Any) -> tuple[str, str]:
+    """도너 `JudgmentCandidate` → (title, body) (PLAN_46 Phase 2).
+
+    **제목은 서버가 정한다.** 판정 종류에서 고정 문구를 고르고, 모델이 쓴 문장은
+    본문에만 넣는다 — 제목까지 모델 산출이면 알림 목록 전체가 모델 출력이 된다.
+
+    🔒 `claim`·`proposed_action`은 **신뢰할 수 없는 텍스트**다. 여기서는 길이만
+    제한하고(접합부가 다시 `_bounded`로 검사한다), 렌더 이스케이프는 표시 계층의
+    몫으로 남긴다 — 여기서 HTML을 가정하면 채널이 늘 때 틀린다.
+    """
+    judgment = str(getattr(getattr(candidate, "judgment_type", None), "value", "") or "")
+    title = _JUDGMENT_TITLES.get(judgment, _DEFAULT_TITLE)
+
+    lines = [str(getattr(candidate, "claim", "") or "").strip()]
+    deadline = getattr(candidate, "deadline", None)
+    if deadline is not None:
+        lines.append(f"마감: {deadline}")
+    action = getattr(candidate, "proposed_action", None)
+    if action:
+        lines.append(f"제안: {str(action).strip()}")
+    body = "\n".join(line for line in lines if line)
+    return title, body[:_MAX_BODY_LEN]
+
+
 @dataclass(frozen=True)
 class ChannelBoundNotifier:
     """채널에 따라 인앱 직접전달 또는 outbox 적재로 가르는 발신 접합부."""
@@ -78,7 +116,9 @@ class ChannelBoundNotifier:
         if self.channel in INAPP_CHANNELS:
             result = self.inapp.send(
                 {"id": identity.actor_id},
-                {"title": title, "text": body},
+                # `ref`는 인앱과 outbox가 **같은 중복 판정**을 쓰게 한다(PLAN_46 Phase 2).
+                # 두 경로가 각자 키를 만들면 같은 알림이 한쪽에서만 걸러진다.
+                {"title": title, "text": body, "ref": _notify_key(run_id, payload_hash)},
                 self.channel,
             )
             status = str(getattr(result, "status", "unknown"))
@@ -92,7 +132,7 @@ class ChannelBoundNotifier:
 
     def _enqueue(self, run_id: str, case_ref: str, payload_hash: str) -> str:
         outbox_id = self.outbox.enqueue(
-            idempotency_key=f"agent-notify:{run_id}:{payload_hash}",
+            idempotency_key=_notify_key(run_id, payload_hash),
             job_type=OUTBOX_JOB_TYPE,
             payload_ref=f"agent-notify:sha256:{payload_hash}",
             scope=self.scope,

@@ -238,23 +238,30 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 
 ### Phase 1: 결함 센서 (RED)
 **Goal**: 지금 틀린 것이 테스트로 드러난다
-**Status**: Pending
+**Status**: ✅ **Complete (2026-08-15)** — `a156e23`
 
 #### RED
-- [ ] 1.1 도달성 센서 — `test/harness/test_donor_reachability.py`
+- [x] 1.1 도달성 센서 — `test/harness/test_donor_reachability.py` (상시 GREEN, 4건)
   - `composition.py`의 도너 import를 진입점으로 AST 전이 폐포 계산
-  - 미도달 집합 == **의도된 목록**(모듈 상수)일 때만 GREEN
-  - 기대: 현재 FAIL (의도 목록이 아직 없음 → 작성하며 (a)/(b)/(c) 분류를 코드에 고정)
-- [ ] 1.2 컨테이너 기본값 센서 — `test/harness/test_agent_container_wiring.py`
-  - `inspect.signature(build_container)`의 포트 파라미터 집합 ⊆ `_default_agent_container`가
-    명시 주입하는 키 집합
-  - 보조: 조립된 `Container`에 `AlwaysGrounded`·`ConsoleNotifier`·`NullNotifier`·
-    `InMemoryStore` 인스턴스 0
-  - 기대: **FAIL** (grounding·notifier 미주입)
+  - 미도달 집합 == 의도 목록을 **양방향** 대조(새 dead code · 배선 완료 둘 다 실패)
+  - 53개를 (a)컷오버·(b)검색축·(c)소스헬스축·(d)패키지 표식·(e)🔴P0로 분류하고
+    각 항목에 소유 PLAN 기록. 사유 없는 등록을 별도 테스트가 차단
+  - 문이 늘어나는 것도 차단(조립은 composition root의 몫)
+- [x] 1.2 컨테이너 배선 센서 — `test/harness/test_agent_container_wiring.py` (**RED 2건**)
+  - `inspect.signature(build_container)`의 optional 파라미터 ⊆ production 명시 주입 키(AST)
+  - 실측 미주입 **8개**, 그중 dev 스텁 2개(`grounding`·`notifier`)
+  - `settings` 면제 — 사유·소유(F-9/Phase 6.5) 기록. 면제 목록 노후화도 테스트가 차단
 
 #### Quality Gate
-- [ ] 센서가 현 결함을 정확히 지목하며 실패한다(다른 이유로 실패하지 않는다)
-- [ ] `ruff check src test` · `ruff format --check` 통과
+- [x] 센서가 현 결함을 정확히 지목하며 실패한다(다른 이유가 아니다)
+- [x] `ruff check` · `ruff format --check` 통과
+- [x] harness 33건 = 31 passed + 2 skipped(`awaiting_impl`)
+- [x] `TESTING.md`·`AGENTS.md`의 "활성 RED 0개" → 2개 갱신
+
+> **결정**: harness 센서는 상시 GREEN이 관례라(HARNESS_PROTOCOL §2) RED 2건에
+> `awaiting_impl` 마커를 달았다. **결함이 숨지는 않는다** — 도달성 센서가 둘을 🔴로
+> 등록하고 그 표시를 지우지 못하게 하는 테스트가 상시 GREEN이다. 배선 대신 재분류로
+> 넘어가는 길을 막는다.
 
 ---
 

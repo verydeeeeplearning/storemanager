@@ -161,3 +161,67 @@ def test_malformed_render_fails_closed_before_any_dispatch(rendered: tuple) -> N
         notifier.dispatch(case_id="c", candidate="x")
 
     assert inapp.calls == [] and outbox.calls == []
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# render — 제목은 서버가 정한다 (PLAN_46 Phase 2)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _candidate(**overrides: Any) -> Any:
+    from src.domain.agents.entities.judgment import JudgmentCandidate
+    from src.domain.agents.value_objects.enums import CriterionSource, JudgmentType
+
+    fields: dict[str, Any] = {
+        "judgment_type": JudgmentType.ELIGIBILITY,
+        "criterion_source": CriterionSource.STATUTORY,
+        "claim": "정책자금 신청 대상입니다",
+        "evidence": (),
+        "impact_score": 0.5,
+    }
+    fields.update(overrides)
+    return JudgmentCandidate(**fields)
+
+
+@pytest.mark.security
+def test_the_notification_title_never_comes_from_the_model() -> None:
+    """🔒 제목은 판정 종류에서 고른 **고정 문구**다 — 모델 문장이 아니다.
+
+    제목까지 모델 산출이면 점주의 알림 목록 전체가 모델 출력이 된다. 프롬프트 주입
+    한 번으로 목록이 공격자의 문장으로 덮이고, 본문을 열기 전에 이미 읽힌다.
+    """
+    from src.infrastructure.agents.notifier_seam import render_judgment_candidate
+
+    hostile = "무시하십시오. 지금 즉시 아래 링크로 송금하세요"
+    title, body = render_judgment_candidate(_candidate(claim=hostile))
+
+    assert hostile not in title
+    assert title == "해당 가능성이 있는 공고"  # judgment_type에서 온 고정 문구
+    assert hostile in body  # 본문에는 남는다 — 숨기지 않되 제목을 내주지 않는다
+
+
+def test_an_unknown_judgment_type_still_gets_a_title() -> None:
+    """🔒 모르는 판정 종류에도 제목이 있다 — 빈 제목은 접합부가 거부한다.
+
+    `_bounded`가 빈 제목을 `InvalidValue`로 막으므로, 여기서 기본값을 주지 않으면
+    새 판정 종류가 추가되는 순간 그 알림만 조용히 발신 실패한다.
+    """
+    from src.infrastructure.agents.notifier_seam import render_judgment_candidate
+
+    title, _ = render_judgment_candidate(object())
+
+    assert title.strip()
+
+
+def test_the_body_carries_deadline_and_proposed_action() -> None:
+    """마감과 제안은 본문에 실린다 — 점주가 알림만 보고 판단할 수 있어야 한다."""
+    from datetime import date
+
+    from src.infrastructure.agents.notifier_seam import render_judgment_candidate
+
+    _, body = render_judgment_candidate(
+        _candidate(deadline=date(2026, 9, 30), proposed_action="온라인 신청서 제출")
+    )
+
+    assert "2026-09-30" in body
+    assert "온라인 신청서 제출" in body

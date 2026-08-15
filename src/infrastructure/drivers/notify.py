@@ -11,12 +11,65 @@ import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.errors import DriverError
 from src.domain.value_objects.driver_data import DeliveryResult
 
 # 실제 전달 구현 — 실패 시 예외를 던지면 fallback queue로 격리된다.
 Deliver = Callable[[Any, Any, str], None]
+
+
+def build_state_notification_deliver(
+    repo: Any, scope: Any, *, template_id: str = "agent_signal"
+) -> Deliver:
+    """인앱 전달을 `notification_deliveries` 행으로 착지시키는 `Deliver` (PLAN_46 Phase 2).
+
+    **왜 필요했나.** `InAppNotifyDriver`는 `deliver`를 주입받는 껍데기인데, `src/`에
+    **생성 지점이 0**이었다(실측 2026-08-15). 즉 인앱 발신 경로가 production에 아예
+    없었고, 도너 `ConsoleNotifier().print()`가 그 부재를 가리고 있었다.
+
+    멱등 키는 호출자가 `message["ref"]`로 준다 — 같은 판정을 두 번 내도 점주는 한 번
+    받아야 하고, 그 동일성 판단은 발신 접합부(`notifier_seam`)가 이미 하고 있다.
+    여기서 다시 정의하면 두 경로(인앱·outbox)의 중복 판정이 어긋난다.
+
+    🔒 실패를 성공으로 위장하지 않는다 — 예외를 올리면 `InAppNotifyDriver`가
+    `status="failed"`로 바꾸고, 접합부가 durable(outbox) 경로로 흘린다.
+    """
+
+    def deliver(target: Any, message: Any, channel: str) -> None:
+        if not isinstance(message, Mapping):
+            raise DriverError("인앱 메시지는 매핑이어야 합니다")
+        key = str(message.get("ref") or "").strip()
+        if not key:
+            raise DriverError("인앱 전달에는 멱등 참조(message['ref'])가 필요합니다")
+        target_ref = _target_id(target)
+        if not target_ref:
+            raise DriverError("인앱 전달 대상을 식별할 수 없습니다")
+
+        existing = repo.query("notification_deliveries", {"idempotency_key": key}, scope)
+        if existing:
+            return  # 이미 적재됨 — 재전달하지 않는다(부작용 0).
+        row = {
+            "id": str(uuid5(NAMESPACE_URL, f"storeos:agent-notify:{scope.tenant_id}:{key}")),
+            "tenant_id": scope.tenant_id,
+            "channel": channel,
+            "template_id": template_id,
+            "target_ref": target_ref,
+            "idempotency_key": key,
+            # 인앱은 이 행이 곧 전달이다(대시보드가 읽는다). 외부 채널은 여기 오지 않는다 —
+            # `InAppNotifyDriver`의 allowlist가 먼저 `rejected_channel`로 막는다.
+            "status": "delivered",
+        }
+        try:
+            repo.insert("notification_deliveries", row, scope)
+        except Exception:
+            # UNIQUE(tenant_id, idempotency_key) 경합. 상대가 넣었으면 성공으로 본다.
+            if not repo.query("notification_deliveries", {"idempotency_key": key}, scope):
+                raise
+
+    return deliver
+
 
 # 인앱 드라이버 직접 전달 허용 채널 — kakao/sms 등 외부 채널은 직접발송 금지(gateway/outbox 경유).
 _INAPP_CHANNELS = frozenset({"web", "app", "magiclink"})

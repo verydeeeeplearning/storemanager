@@ -40,9 +40,16 @@ MON03_INSTRUCTION = """오늘 이 매장에 해당하는 지원금·정책 공�
   두고 약한 기준만으로 적격 단정을 막는다
 - 툴 이름 5종 — 실제 등록된 이름 그대로
 
-`emit_signal`은 도너 `ReviewGate`가 게이트하고 골격 `notifier_seam`이 인앱 외 채널을
-outbox로 돌린다. 즉 이 지시로 에이전트가 알림을 "낸다"고 해도 바로 발송되지 않고
-검토함에 쌓인다 — 제품 표면의 실행승인 fail-closed 방침 그대로다.
+`emit_signal`은 도너 `ReviewGate`가 게이트하고 골격 `notifier_seam`이 채널로 가른다:
+인앱(`web`·`app`·`magiclink`)은 `notification_deliveries`에 직접 착지하고, 그 밖의 채널
+(카카오·SMS)은 **항상 outbox**를 지난다 — 외부 발신은 되돌릴 수 없으므로 승인·감사·재시도
+경계를 건너뛰지 않는다.
+
+⚠️ **2026-08-15 이전 이 주석은 사실이 아니었다.** "검토함에 쌓인다"고 적혀 있었지만
+`notifier_seam`이 production에 꽂혀 있지 않아 알림이 `print()`로 stdout에 나가고
+사라졌다(PLAN_46 F-2). 존재하지 않는 안전 속성을 주석이 주장하고 있었다 — 읽는 사람은
+그것을 믿는다. Phase 2에서 배선했고, 이제 위 서술은 참이다. 배선 여부는
+`test/harness/test_agent_container_wiring.py`가 지킨다.
 """
 
 _INSTRUCTIONS = MappingProxyType({"mon03": MON03_INSTRUCTION})

@@ -112,10 +112,11 @@ _PACKAGE_MARKERS = {
 }
 
 _PENDING_P0 = {
-    # 🔴 **여기가 Phase 1이 RED인 이유다.** 이 둘은 "의도된 미도달"이 아니라
-    # **결함**이다. production이 도너 dev 스텁으로 떨어지는 것을 가리고 있었다.
-    # Phase 2·3이 배선하면 이 항목들이 도달 가능해지고, 그때 여기서 삭제한다.
-    "src.infrastructure.agents.notifier_seam": "🔴 PLAN_46 Phase 2 — F-2 알림 경로 부재",
+    # 🔴 "의도된 미도달"이 아니라 **결함**이다. production이 도너 dev 스텁으로 떨어지는
+    # 것을 가리고 있었다. 배선하면 도달 가능해지고, 그때 여기서 삭제한다.
+    #
+    # ✅ `notifier_seam` — 2026-08-15 Phase 2에서 배선 완료 후 삭제됨.
+    #    `build_agent_notifier`가 인앱(`notification_deliveries`)·outbox로 가른다.
     "src.infrastructure.agents.external.models": "🔴 PLAN_46 Phase 3 — F-1 근거 대조 무력화",
 }
 

@@ -1780,6 +1780,7 @@ def build_agent_tick_driver(
     graph_factory: Callable[..., Any] | None = None,
     container_factory: Callable[..., Any] | None = None,
     store_for: Callable[[Any], Any] | None = None,
+    notifier_for: Callable[[Any, Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1795,6 +1796,10 @@ def build_agent_tick_driver(
     안 주면 `InMemoryStore()`로 떨어지는데, 그러면 관측·원장이 매 tick 증발한다 — MON-03
     지시의 "이미 처분한 건인지 확인해 중복 알림을 내지 마십시오"가 성립할 수 없다.
     조용히 인메모리로 도는 것보다 구동을 거부하는 편이 낫다.
+
+    🚨 **`notifier_for`도 마찬가지다** (PLAN_46 Phase 2). 안 주면 도너 `ConsoleNotifier()`로
+    떨어져 알림이 `print()`로 stdout에 나가고 사라진다 — 점주는 아무것도 못 받고,
+    승인·감사·재시도 경계도 없다. 같은 부류의 세 번째 사례였다.
     """
     if not callable(instruction_for):
         raise InvalidValue(
@@ -1833,10 +1838,16 @@ def build_agent_tick_driver(
                 "없으면 도너 컨테이너가 InMemoryStore로 떨어져 원장이 tick마다 증발한다"
                 "(PLAN_45 Phase 5)"
             )
+        if notifier_for is None:
+            raise InvalidValue(
+                "agent tick driver requires a bound notifier — "
+                "없으면 도너 컨테이너가 ConsoleNotifier로 떨어져 알림이 stdout으로 사라진다"
+                "(PLAN_46 Phase 2)"
+            )
         checkpointer = checkpointer_for(scope.tenant_id)
         try:
             graph = build_graph(
-                container=build_deps(store=store_for(scope)),
+                container=build_deps(store=store_for(scope), notifier=notifier_for(ctx, scope)),
                 model=model,
                 checkpointer=checkpointer,
             )
@@ -1889,6 +1900,10 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         ),
         # 관측·원장·프로필·감사·검색캐시가 여기 담긴다. 격리는 RLS가 한다(0072).
         store_for=lambda scope: PostgresTenantStore(app_factory, scope=scope),
+        # 인앱은 notification_deliveries로, 그 밖의 채널은 outbox로 (PLAN_46 Phase 2).
+        notifier_for=lambda ctx, scope: build_agent_notifier(
+            ctx=ctx, scope=scope, app_factory=app_factory
+        ),
     )
 
 
@@ -1910,15 +1925,77 @@ def _agent_context(ctx: Any) -> Any:
     return StoreOsContext(store_id=StoreId(str(ctx.identity.store_id)))
 
 
-def _default_agent_container(*, store: Any) -> Any:
-    """도너 컨테이너 — store는 **반드시** 주입한다.
+def build_agent_notifier(
+    *, ctx: Any, scope: Any, app_factory: Callable[[], Any], channel: str = "app"
+) -> Any:
+    """에이전트 발신 접합부를 조립한다 (PLAN_46 Phase 2).
 
-    `build_container()`를 인자 없이 부르면 `InMemoryStore()`로 떨어진다(container.py).
-    그 상태로 production에 배선돼 있었다(실측 2026-08-15, PLAN_45 Phase 5).
+    인앱(`web`·`app`·`magiclink`)은 `notification_deliveries`에 직접 착지하고, 그 밖의
+    채널은 **항상 outbox**를 지난다 — 외부 발신은 되돌릴 수 없어서 승인·감사·재시도
+    경계를 건너뛸 수 없다.
+
+    🔴 **이전에는 이 조립이 없었다.** `build_container`가 `notifier=` 없이 불려
+    도너 `ConsoleNotifier()`로 떨어졌고, 알림이 `print()`로 stdout에 나가고 사라졌다
+    (실측 2026-08-15). 골격 `InAppNotifyDriver`조차 `src/`에 생성 지점이 0이었다 —
+    발신 경로 자체가 production에 없었고 도너 스텁이 그 부재를 가리고 있었다.
+    """
+    from src.infrastructure.agents.notifier_seam import (
+        ChannelBoundNotifier,
+        render_judgment_candidate,
+    )
+    from src.infrastructure.drivers.notify import (
+        InAppNotifyDriver,
+        build_state_notification_deliver,
+    )
+    from src.infrastructure.outbox.worker import OutboxService
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+
+    repo = PostgresStateRepository(app_factory)
+    return ChannelBoundNotifier(
+        ctx=ctx,
+        scope=scope,
+        # `enqueue`는 단순 INSERT다 — tick의 trace_hook·aggregate_worker는 dispatch 경로가
+        # 쓰는 것이라 발신 적재에는 필요 없다.
+        outbox=OutboxService(app_factory),
+        inapp=InAppNotifyDriver(deliver=build_state_notification_deliver(repo, scope)),
+        render=render_judgment_candidate,
+        channel=channel,
+    )
+
+
+def _default_agent_container(*, store: Any, notifier: Any) -> Any:
+    """도너 컨테이너 — 포트를 **명시 주입**한다 (PLAN_46 Phase 1 센서가 강제).
+
+    `build_container`는 포트 10개가 전부 optional이고 기본값이 도너 dev 구현이다.
+    미주입은 조용한 낙하다 — `print()`도 `return True`도 예외를 내지 않는다.
+    실측 3종: `store`→`InMemoryStore`, `notifier`→`ConsoleNotifier`,
+    `grounding`→`AlwaysGrounded`(무조건 통과).
+
+    `ledger`·`profiles`·`similarity`·`budget`는 주입한 store 위에 세운다 — 도너 기본값과
+    같은 구현이지만, **어떤 store 위에 서는지를 composition root가 말하게** 한다.
     """
     from src.infrastructure.agents.config.container import build_container
+    from src.infrastructure.agents.external.case_ids import UuidCaseIdFactory
+    from src.infrastructure.agents.external.clock import SystemClock
+    from src.infrastructure.agents.persistence.ledger_repo import (
+        StoreCaseSimilarity,
+        StoreLedger,
+        StoreSignalBudget,
+    )
+    from src.infrastructure.agents.persistence.profile_repo import StoreProfiles
 
-    return build_container(store=store)
+    return build_container(
+        store=store,
+        clock=SystemClock(),
+        ledger=StoreLedger(store),
+        profiles=StoreProfiles(store),
+        similarity=StoreCaseSimilarity(store),
+        budget=StoreSignalBudget(store),
+        case_ids=UuidCaseIdFactory(),
+        notifier=notifier,
+        # 🔴 `grounding`은 PLAN_46 Phase 3이 채운다 — review 모델 슬롯(`model_route`)
+        # 계약 확장이 선행돼야 게이트웨이를 우회하지 않고 꽂을 수 있다.
+    )
 
 
 def _default_agent_graph(*, container: Any, model: Any, checkpointer: Any) -> Any:

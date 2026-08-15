@@ -62,6 +62,16 @@ class _Approvals:
         return self.decision
 
 
+class _StubNotifier:
+    """발신 대역 — 이 파일은 driver 조립을 보지, 발신 동작을 보지 않는다.
+
+    발신 동작은 `test/integration/test_agent_notify_wiring_pg.py`가 실 DB로 본다.
+    """
+
+    def send(self, _store_id: Any, _case_id: Any, _candidate: Any) -> None:
+        return None
+
+
 class _Gateway:
     def __init__(self) -> None:
         self.calls: list[Any] = []
@@ -106,6 +116,7 @@ def _build(
             "langgraph.checkpoint.memory", fromlist=["InMemorySaver"]
         ).InMemorySaver(),
         store_for=lambda _scope: InMemoryStore(),
+        notifier_for=lambda _ctx, _scope: _StubNotifier(),
     )
 
 
@@ -196,6 +207,7 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: InMemoryStore(),
+        notifier_for=lambda _ctx, _scope: _StubNotifier(),
     )(_claimed(), _Scope())
 
     payload, context = graph.invocations[0]
@@ -220,6 +232,7 @@ def test_the_instruction_is_capability_scoped() -> None:
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: InMemoryStore(),
+        notifier_for=lambda _ctx, _scope: _StubNotifier(),
     )(_claimed(), _Scope())
 
     assert asked == ["exe01"]
@@ -274,3 +287,50 @@ def test_production_driver_wires_a_tenant_scoped_postgres_store(monkeypatch) -> 
     store_for = captured["store_for"]
     assert callable(store_for)
     assert isinstance(store_for(_Scope()), PostgresTenantStore)
+
+
+@pytest.mark.security
+def test_production_driver_wires_a_channel_bound_notifier(monkeypatch) -> None:
+    """🚨 production 조립이 발신 접합부를 꽂는지 본다 (PLAN_46 Phase 2).
+
+    store와 **정확히 같은 결함**이 알림에도 있었다: 접합부는 만들어졌고 unit 테스트도
+    통과했는데 `build_container(notifier=…)`가 없어 도너 `ConsoleNotifier()`로 떨어졌다.
+    조립을 보지 않으면 "테스트는 GREEN인데 알림은 stdout"이 그대로 재발한다.
+    """
+    import src.infrastructure.composition as comp
+    from src.infrastructure.agents.notifier_seam import ChannelBoundNotifier
+
+    captured: dict[str, object] = {}
+
+    def _capture(**kw: object) -> object:
+        captured.update(kw)
+        return lambda _c, _s: None
+
+    monkeypatch.setattr(comp, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
+
+    comp._build_default_agent_driver(lambda: None)
+
+    notifier_for = captured["notifier_for"]
+    assert callable(notifier_for)
+    notifier = notifier_for(_ctx(), _Scope())
+    assert isinstance(notifier, ChannelBoundNotifier)
+    # 인앱 채널이 기본이다 — 외부 채널은 접합부가 outbox로 돌린다.
+    assert notifier.channel == "app"
+
+
+@pytest.mark.security
+def test_the_driver_refuses_to_run_without_a_bound_notifier() -> None:
+    """🔒 발신 접합부 없이 구동하지 않는다 — 조용히 stdout으로 떨어지느니 거부한다."""
+    driver = build_agent_tick_driver(
+        resolve_context=_Resolver(_ctx()),
+        approvals=_Approvals(),
+        gateway=_Gateway(),
+        instruction_for=lambda _c: "지시",
+        checkpointer_for=lambda _t: None,
+        store_for=lambda _scope: InMemoryStore(),
+        # notifier_for 없음
+    )
+    with pytest.raises(InvalidValue, match="notifier"):
+        driver(_claimed(), _Scope())
