@@ -105,8 +105,26 @@ def build_container(  # noqa: PLR0913
 ) -> Container:
     """설정을 읽고 저장소·조회·검토 계층을 조립한다.
 
-    포트 인자는 전부 선택이다. 넘기지 않으면 저장소 기반 구현체가 꽂힌다 —
-    테스트는 필요한 포트만 대역으로 바꾼다.
+    🚨 **기본값은 테스트 전용이다 — production은 전 포트를 명시 주입한다.**
+
+    포트 인자가 전부 선택인 것은 테스트 편의다(필요한 포트만 대역으로 바꾼다).
+    production이 그 편의를 물려받으면 **조용한 낙하**가 된다. 2026-08-15에 실제로
+    세 건이 그 상태였다:
+
+    | 미주입 포트 | 낙하하는 기본값 | 결과 |
+    |---|---|---|
+    | `grounding` | `AlwaysGrounded` | 근거 대조가 무조건 통과 — 환각 게이트 무력화 |
+    | `notifier` | `ConsoleNotifier` | 알림이 stdout으로 나가고 사라진다 |
+    | `store` | `InMemoryStore` | 관측·원장이 tick마다 증발한다 |
+
+    셋 다 **예외를 내지 않는다**. `print()`도 `return True`도 조용하다 — 그래서
+    아무도 몰랐다. 개별 시정으로는 네 번째가 오므로 부류를 막는다.
+
+    **강제 지점**: `test/harness/test_agent_container_wiring.py`가 `composition.py`의
+    호출 키워드와 이 시그니처를 대조한다. 여기 포트를 새로 추가하면 그 센서가 즉시
+    빨개진다 — "production은 무엇을 꽂을 것인가"를 **묻게 만드는 것**이 목적이다.
+    답이 "production에는 맞지 않는다"라면 사유·소유 PLAN과 함께 센서의 `_EXEMPT`에
+    적는다(영구 면제는 면제가 아니라 포기다).
 
     Raises:
         pydantic.ValidationError: `review_model`이 `analyst_model`과 같을 때(설계서 7.1).

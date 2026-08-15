@@ -37,9 +37,19 @@ _DONOR_TREES = (
 # ---------------------------------------------------------------------------
 # 의도된 미도달 — 각 항목은 **왜 안 쓰이는지**와 **누가 소유하는지**를 갖는다.
 # 답이 없는 항목을 여기 넣지 않는다. 넣는 순간 그 항목은 검토를 벗어난다.
+#
+# 분류는 PLAN_46 조사(2026-08-15)의 (a)/(b)/(c)와 **1:1로 대응한다** — 플랜 본문의
+# 판정이 어느 코드 묶음을 가리키는지 이름으로 찾을 수 있게 한다:
+#
+#   (a) 컷오버 대기  → `_AWAITING_CUTOVER`     — 배선 시점이 정해진 것. 소유 PLAN이 연다
+#   (b) 검색축       → `_SEARCH_AXIS`          — 인가 판정 종속. PLAN_46 Phase 6.1
+#   (c) 소스헬스축   → `_SOURCE_HEALTH_AXIS`   — ✅ 살리기로 판정. PLAN_46 Phase 6.2
+#
+# 나머지 셋은 분류가 아니라 성격이다: `_PACKAGE_MARKERS`(문법적 미도달)·
+# `_PENDING_P0`(결함, 재분류 금지)·`_DELIBERATELY_UNUSED`(도달하면 그 자체가 사고).
 # ---------------------------------------------------------------------------
 
-_AWAITING_CUTOVER = {
+_AWAITING_CUTOVER = {  # (a) 컷오버 대기
     # patrol에 execute 툴이 **없다**(apps.py — 무인 배치에서 인터럽트는 승인이 아니라
     # 정지일 뿐이다). concierge 컷오버 전까지 도달하지 않는 것이 설계다.
     "src.infrastructure.agents.executor_seam": "PLAN_45 3.5 concierge 컷오버",
@@ -56,7 +66,7 @@ _AWAITING_CUTOVER = {
     "src.infrastructure.agents.dossier_runner": "PLAN_46 Phase 5 (3.5b 배선)",
 }
 
-_SEARCH_AXIS = {
+_SEARCH_AXIS = {  # (b) 검색축
     # patrol에 검색 툴이 없고 subagent도 넘기지 않는다. 전부 dead.
     # ✅ 좋은 소식: 게이트 밖 외부 검색이 production에 **없다**(Tavily 미도달).
     # ⚠️ 켜는 것은 PLAN_45 5.3 인가 모델 판정에 종속된다.
@@ -77,7 +87,7 @@ _SEARCH_AXIS = {
     "src.domain.agents.value_objects.source_tier": "PLAN_46 Phase 6.1 (5.3 종속)",
 }
 
-_SOURCE_HEALTH_AXIS = {
+_SOURCE_HEALTH_AXIS = {  # (c) 소스헬스축
     # ✅ 2026-08-15 결정: **살린다**. MON-03 지시문의 "결과가 비어도 '없다'고 단정하지
     # 마십시오"를 코드로 뒷받침하는 유일한 축이다. 지금은 프롬프트에만 있다 —
     # AGENTS.md의 "프롬프트가 아니라 코드/테스트로 강제" 원칙에 어긋난다.
@@ -274,6 +284,28 @@ def test_no_donor_module_is_unreachable_without_a_recorded_owner() -> None:
     """
     ownerless = sorted(name for name, why in INTENDED_UNREACHABLE.items() if not why.strip())
     assert ownerless == [], f"사유·소유 PLAN이 비어 있는 항목: {ownerless}"
+
+
+def test_every_unreachable_module_names_the_plan_that_will_decide_it() -> None:
+    """🔒 사유는 **소유 PLAN을 지목**해야 한다 (PLAN_46 Phase 4.2).
+
+    "나중에 봅니다"류의 사유는 항목을 목록에서 영원히 살게 한다. 소유 PLAN이 적혀 있으면
+    그 PLAN이 닫힐 때 이 항목도 함께 판정된다 — 목록이 **처분 대장**으로 기능하는 조건이다.
+
+    유일한 예외는 `_PACKAGE_MARKERS`다. 빈 `__init__.py`는 판정할 결정이 없는
+    **문법적** 미도달이라 소유자가 없다.
+    """
+    undecided = sorted(
+        name
+        for name, why in INTENDED_UNREACHABLE.items()
+        if name not in _PACKAGE_MARKERS and "PLAN_" not in why
+    )
+    assert undecided == [], (
+        "소유 PLAN이 적히지 않은 미도달 항목입니다:\n  "
+        + "\n  ".join(undecided)
+        + "\n어느 PLAN이 이 항목을 판정하는지 사유에 적으십시오 — "
+        "소유자가 없으면 목록에서 영원히 살게 됩니다."
+    )
 
 
 def test_open_p0_defects_stay_marked_as_defects() -> None:

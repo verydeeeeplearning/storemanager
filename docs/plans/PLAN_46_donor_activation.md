@@ -443,7 +443,19 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 
 ### Phase 3B: 모델 경계 복구 — 도구 호출 + 구조화 출력 (P0-B)
 **Goal**: 게이트웨이를 지나면서도 ReAct 루프가 **성립한다**
-**Status**: Pending — 🔴 **Phase 4·5·6.1보다 먼저**
+**Status**: ✅ **Complete (2026-08-15)** — 뮤테이션 6/6 DETECTED
+
+> **실측 교훈 2건**(둘 다 이번 Phase에서 실제로 겪었다):
+>
+> 1. **fake가 버그를 인코딩하고 있었다.** `test_model_seam.py`의 도구 fake는
+>    `type("T", (), {"name": ...})()` — `.name`만 가진 맨 객체였다. production은
+>    `create_agent`에서 진짜 `BaseTool`이 오는데, 이름만 검사하는 fake가 "스키마가
+>    사라진다"는 사실을 통과시켰다. 실 도구로 바꾸자 즉시 빨개졌다.
+> 2. **"BLOCK이면 통과"에 또 걸렸다.** 예산 테스트가 `decision is BLOCK`만 봤더니
+>    뮤테이션 2건(M17·M18)이 빠져나갔다 — provider가 던진 예외를 게이트웨이가 실패
+>    결과로 바꿔주기 때문이다. 사유를 정확히 고정(`"input token budget admission failed"`)
+>    하자 둘 다 DETECTED. **그리고 고정하는 순간 원래 테스트가 예산이 아니라
+>    모델 allowlist 때문에 초록이었다는 것도 드러났다.**
 
 > **왜 먼저인가.** Phase 5의 C2 관측 18은 온라인 에이전트 전 루프를 도는 e2e다.
 > F-11이 살아 있으면 그 루프의 툴이 한 번도 발화하지 않는다 — 게이트를 통과시킬 수 없다.
@@ -455,23 +467,27 @@ AGENTS.md의 *"권한·격리·룰엔진은 프롬프트가 아니라 코드/테
 F-13이 말하는 공백을 메운다. 기존 테스트는 `ModelToolCall`을 손으로 만들어 넣었다 —
 이번에는 **실 provider가 그것을 만들어내는지**를 본다.
 
-- [ ] 3B.1 `test/unit/model/test_provider_tool_channel.py` — 실 `make_deepseek_provider`에
+- [x] 3B.1 `test/unit/model/test_provider_tool_channel.py` (5건 GREEN) — 실 `make_deepseek_provider`에
       스텁 `ChatDeepSeek` client(`client=` 주입 지점이 이미 있다)를 꽂고,
       client가 `tool_calls` 있는 `AIMessage`를 돌려줄 때 provider 반환이 **3-튜플**인지
   - 🔒 `bind_tools`가 실제로 호출됐는지 — 이름만이 아니라 **스키마**를 받았는지
   - 도구 스키마가 없으면 provider가 조용히 텍스트로 떨어지지 않는지(fail-closed)
-- [ ] 3B.2 `test/integration/test_agent_tool_roundtrip.py` — fake가 아닌 **실 조립**
-      (`build_agent_tick_driver` 경유)로 모델 → 툴 1회 발화 → 결과 관측
+- [x] 3B.2 `test/unit/agents/test_agent_tool_roundtrip.py` — fake가 아닌 **실 조립**
+      (2건 GREEN. DB 불필요라 unit에 두었다 — 중요한 건 위치가 아니라 *조립이 실물*이라는 점)
+  - 체인: `build_container` → `build_patrol_agent` → seam → 실 게이트웨이 → 실 provider
+    → stub `ChatDeepSeek`. 멈추는 지점은 **HTTP 하나**뿐이다
+  - 🔬 **이 파일 단독으로** seam·gateway·provider 세 층의 뮤테이션을 전부 잡는다
+    (M16·M17·M19 각각 DETECTED) — 진짜 end-to-end 센서라는 증거
   - ⚠️ 이것이 F-13 재발 방지의 본체다. seam 단위 테스트를 아무리 늘려도 못 잡는다
-- [ ] 3B.3 `test/unit/agents/test_structured_output_channel.py` —
+- [x] 3B.3 `test/unit/agents/test_structured_output_channel.py` (7건 GREEN) —
       `response_format`을 건 `create_agent`가 `structured_response`를 **실제로** 낸다
   - 재현 스크립트의 `GraphRecursionError`가 **테스트로** 고정된다(수정 전 RED)
-- [ ] 3B.3b 🔴 **예산이 스키마를 센다** — 같은 messages에 도구 스키마만 추가했을 때
+- [x] 3B.3b 🔴 **예산이 스키마를 센다** — 같은 messages에 도구 스키마만 추가했을 때
       `_admission`의 예상 입력 토큰이 **증가**한다. 안 증가하면 과소 계상이다
   - 이 단언이 없으면 "동작은 하는데 예산만 조용히 새는" 상태로 통과한다
-- [ ] 3B.3c 🔒 **스키마 순수성** — `tool_schemas`에 실린 값이 `messages`(사용자 데이터)에서
+- [x] 3B.3c 🔒 **스키마 순수성** — `tool_schemas`에 실린 값이 `messages`(사용자 데이터)에서
       유래하지 않는다. 런타임 데이터가 이 채널로 들어가면 PII 스캐너 우회로가 된다
-- [ ] 3B.3d 🔒 **BLOCK이면 스키마도 안 나간다** — 차단 시 provider 미호출을 실증
+- [x] 3B.3d 🔒 **BLOCK이면 스키마도 안 나간다** — 차단 시 provider 미호출을 실증
 
 #### GREEN — 두 갈래 중 택일 (설계 판정 H-8)
 
@@ -510,14 +526,14 @@ provider(payload)       ← 3-튜플 반환
 🔒 **불변식**: `tool_schemas`는 **코드에서 파생된 값만** 담는다(도구 정의·도메인 스키마).
 런타임 데이터가 여기 실리면 스캐너를 우회하는 구멍이 된다 — 테스트로 고정한다.
 
-- [ ] 3B.4 `ModelRequest.tool_schemas: tuple[Mapping[str, Any], ...] = ()`
+- [x] 3B.4 `ModelRequest.tool_schemas: tuple[Mapping[str, Any], ...] = ()`
       (§5 단일 PR: ports + `test_runtime_contracts.py` + `TESTING.md`)
   - `response_schema`는 **두지 않는다** — `ToolStrategy`가 구조화 스키마를 합성 툴로 바꿔
     `bind_tools`로 넘기므로, 도구 스키마 채널 하나면 둘 다 흐른다(3B.7). 필드를 늘리지 않는다
-- [ ] 3B.5 `model_seam` → 이름 대신 스키마. 변환은 **생태계 것**을 쓴다:
+- [x] 3B.5 `model_seam` → 이름 대신 스키마. 변환은 **생태계 것**을 쓴다:
       `langchain_core.utils.function_calling.convert_to_openai_tool` (손으로 짜지 않는다)
-- [ ] 3B.6 `gateway._run` → 위 순서대로 합류. `_redact`가 `tools` 키를 건드리지 않도록 확인
-- [ ] 3B.7b `make_deepseek_provider` → `payload["tools"]`가 있으면
+- [x] 3B.6 `gateway._run` → 위 순서대로 합류. `_redact`가 `tools` 키를 건드리지 않도록 확인
+- [x] 3B.7b `make_deepseek_provider` → `payload["tools"]`가 있으면
       `client.bind_tools(schemas).invoke(...)`, 응답의 `tool_calls`를 3-튜플로 반환
   - 🔒 `ModelToolCall`로 정규화·검증하는 지점은 **하나**(gateway `_normalize`)로 유지
   - `_to_messages`는 그대로 둔다 — `messages`만 읽으므로 `tools` 키가 섞여 들어가지 않는다
@@ -557,15 +573,31 @@ provider(payload)       ← 3-튜플 반환
 
 ### Phase 4: 컨테이너 계약 고정 (REFACTOR)
 **Goal**: 네 번째 사례가 오지 않는다
-**Status**: Pending
+**Status**: ✅ **Complete** (2026-08-15)
 
-- [ ] 4.1 `build_container`의 포트 기본값 정책 문서화 — 도너 스텁은 **테스트 전용**임을
-      docstring에 명시
-- [ ] 4.2 도달성 센서의 의도 목록에 (a)/(b)/(c) 분류와 **각 항목의 소유 PLAN** 기록
-- [ ] 4.3 `PLAN_45` §7 미결에서 **F06 처분 삭제**(해결됨), 본 PLAN 참조 추가
+- [x] 4.1 `build_container`의 포트 기본값 정책 문서화 — 도너 스텁은 **테스트 전용**임을
+      docstring에 명시. 낙하 3종(`grounding`·`notifier`·`store`)을 표로 적고,
+      **강제 지점**이 `test_agent_container_wiring.py`임을 docstring에서 지목했다.
+      새 포트가 추가되면 그 센서가 빨개진다 — "production은 무엇을 꽂을 것인가"를
+      묻게 만드는 것이 목적이다
+- [x] 4.2 도달성 센서의 의도 목록에 (a)/(b)/(c) 분류와 **각 항목의 소유 PLAN** 기록
+  - 분류를 코드 이름에 1:1 대응시켰다: (a)`_AWAITING_CUTOVER` · (b)`_SEARCH_AXIS` ·
+    (c)`_SOURCE_HEALTH_AXIS`. 플랜 본문의 판정이 어느 묶음을 가리키는지 이름으로 찾는다
+  - 🔑 소유 PLAN을 **prose가 아니라 센서로** 강제했다 —
+    `test_every_unreachable_module_names_the_plan_that_will_decide_it`.
+    사유에 `PLAN_`이 없으면 실패한다(`_PACKAGE_MARKERS`만 예외 — 빈 `__init__.py`는
+    판정할 결정이 없는 문법적 미도달이다). 소유자 없는 항목은 목록에서 영원히 산다
+- [x] 4.3 `PLAN_45` §7 미결 정리 — **3건 종료**
+  - **F06 처분** ✅ ① 도너가 동형 job 행 생산. F06 스키마 무개정. 잔여는 처분이 아니라
+    **배선**이고 본 PLAN Phase 5가 소유
+  - **capability별 지시** ✅ `mon03`만 도너 쪽, 나머지 fail-closed 유지
+  - **도너 라이선스·출처** ✅ 팀 자체 산출물 — 서드파티 NOTICE 비대상. Phase 6.4는
+    **출처·이식 경위 기록**으로 축소
+  - 잔여 1건(zip 동봉 `.env` 회수 판단)은 사람 몫으로 남긴다 — 열지 않는다
 
 #### Quality Gate
-- [ ] `pytest -m "not awaiting_impl"` 전량 GREEN (기준선 3188 대비 무감소)
+- [x] `pytest` 전량 GREEN (exit 0) · ruff·format·mypy clean · 뮤테이션 **M20 DETECTED**
+      (미도달 항목 사유에서 `PLAN_` 제거 → 센서가 잡는다)
 
 ---
 
@@ -773,14 +805,14 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 - Phase 1 (결함 센서): ✅ 100%
 - Phase 2 (알림 배선): ✅ 100%
 - Phase 3 (근거 대조): ✅ 100%
-- **Phase 3B (모델 경계 복구)**: 0% — 🔴 **다음 차례. Phase 4·5·6.1의 선행**
-- Phase 4 (계약 고정): 0%
+- **Phase 3B (모델 경계 복구)**: ✅ 100% — 뮤테이션 6/6 DETECTED. Phase 4·5·6.1 잠금 해제
+- **Phase 4 (계약 고정)**: ✅ 100% — 뮤테이션 M20 DETECTED. PLAN_45 §7 미결 3건 종료
 - Phase 5 (3.5b·C2): 0%
 - Phase 6 (자산 처분): 0%
 - Phase 7 (신원 분할): 0%
 - Phase 8 (Langfuse eval): 0% — H-9 **판정 완료**(self-host). 잔여 = 8.0a EE retention 경계
 
-**총 9 Phase · 완료 3 · 잔여 6.**
+**총 9 Phase · 완료 5 · 잔여 4.**
 
 **사람 판정은 2026-08-15에 전량 종료됐다.** 잔여 차단은 전부 *외부 입력*(키·시크릿·
 노무사 서명)이고, 그 앞까지는 모두 진행 가능하다.
