@@ -142,40 +142,77 @@ class GatewayBoundModel(BaseChatModel):
         ctx = self.factory.ctx
         budget = ctx.control.token_budget
         assert budget is not None  # __post_init__이 보장
-        request_id = str(uuid.uuid4())
-        privacy = PrivacyDecision(
-            decision_id=f"pd:{request_id}",
-            request_id=request_id,
+        request = build_agent_model_request(
+            ctx,
             purpose=self.factory.purpose,
-            data_class=self.factory.data_class,  # type: ignore[arg-type]
-            allowed_provider_transfer=True,
-            redaction_profile=_REDACTION_PROFILE,
-            trace_policy="redacted_trace",
-            legal_basis="legitimate_interest",
-            consent_refs=(),
-            policy_version=ctx.policy.policy_version,
-            data_classification_row_id=_DATA_CLASS_ROW[self.factory.data_class],
-            data_classification_policy_ref=ctx.policy.data_classification_policy_ref,
-        )
-        request = ModelRequest(
-            request_id=request_id,
-            identity=ctx.identity,
-            purpose=self.factory.purpose,
-            data_class=self.factory.data_class,  # type: ignore[arg-type]
-            pii_categories=(),
-            consent_refs=(),
-            legal_basis="legitimate_interest",
-            redaction_profile=_REDACTION_PROFILE,
-            trace_policy="redacted_trace",
-            eval_sampling_policy="default",
-            retention_class="short",
-            provider_allowlist=ctx.policy.provider_allowlist,
-            model_policy_version=ctx.identity.model_policy_version,
+            data_class=self.factory.data_class,
             prompt_ref=f"agent-prompt:{self.model_string}",
-            privacy_decision=privacy,
             raw_payload=payload,
         )
         return self.factory.gateway.complete(request, ctx.policy, budget)
+
+
+def build_agent_model_request(
+    ctx: RunContext,
+    *,
+    purpose: ModelPurpose,
+    data_class: str,
+    prompt_ref: str,
+    raw_payload: dict[str, Any] | None = None,
+    context_projection: Any | None = None,
+    output_schema_ref: str | None = None,
+    request_id: str | None = None,
+) -> ModelRequest:
+    """도너 경로의 `ModelRequest`를 **한 곳에서** 만든다 (PLAN_45 Phase 3.5b에서 추출).
+
+    tick 모델콜과 durable dossier job이 서로 다른 privacy 판정을 실으면, 같은 데이터가
+    경로에 따라 다른 등급으로 나간다. 그래서 조립 지점을 하나로 둔다 — 여기를 고치면
+    두 경로가 함께 움직인다.
+
+    🔍 `PrivacyDecision`은 반드시 실린다. 실 `StaticModelGateway`는 이것이 없으면
+    전 호출을 차단한다(2026-08-14 실측). 판정과 요청이 **같은 값**을 써야 하므로
+    redaction/trace/legal_basis를 두 곳에 나눠 적지 않는다.
+
+    `request_id`는 기본이 랜덤이다(tick 모델콜은 매번 다른 호출이다). 다만 **durable job**에
+    실릴 요청은 재현 가능해야 한다 — 랜덤이면 같은 입력으로 다시 만들어도 payload_hash가
+    달라져 `deep_agent_jobs` 멱등 재생이 "입력이 바뀌었다"로 거부된다(실측 2026-08-15).
+    그런 호출자는 case에서 유도한 결정론적 id를 넘긴다.
+    """
+    request_id = request_id or str(uuid.uuid4())
+    privacy = PrivacyDecision(
+        decision_id=f"pd:{request_id}",
+        request_id=request_id,
+        purpose=purpose,
+        data_class=data_class,  # type: ignore[arg-type]
+        allowed_provider_transfer=True,
+        redaction_profile=_REDACTION_PROFILE,
+        trace_policy="redacted_trace",
+        legal_basis="legitimate_interest",
+        consent_refs=(),
+        policy_version=ctx.policy.policy_version,
+        data_classification_row_id=_DATA_CLASS_ROW[data_class],
+        data_classification_policy_ref=ctx.policy.data_classification_policy_ref,
+    )
+    return ModelRequest(
+        request_id=request_id,
+        identity=ctx.identity,
+        purpose=purpose,
+        data_class=data_class,  # type: ignore[arg-type]
+        pii_categories=(),
+        consent_refs=(),
+        legal_basis="legitimate_interest",
+        redaction_profile=_REDACTION_PROFILE,
+        trace_policy="redacted_trace",
+        eval_sampling_policy="default",
+        retention_class="short",
+        provider_allowlist=ctx.policy.provider_allowlist,
+        model_policy_version=ctx.identity.model_policy_version,
+        prompt_ref=prompt_ref,
+        privacy_decision=privacy,
+        raw_payload=raw_payload or {},
+        context_projection=context_projection,
+        output_schema_ref=output_schema_ref,
+    )
 
 
 _REDACTION_PROFILE = "default"
