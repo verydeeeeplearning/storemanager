@@ -22,6 +22,7 @@ from src.domain.services.capability_catalog import (
     require_agent_run_capability,
 )
 from src.infrastructure.app_env import app_env as canonical_app_env
+from src.infrastructure.app_env import env_int, env_text
 from src.infrastructure.app_env import is_prod as canonical_is_prod
 from src.infrastructure.deploy.contracts import DependencyStatus
 from src.infrastructure.runtime.tick_maintenance import (
@@ -572,7 +573,7 @@ def _embedding_route(*, required: bool = False) -> tuple[str, str] | None:
     provider = os.environ.get("KP_EMBEDDING_PROVIDER", "openai").strip()
     model = os.environ.get("KP_EMBEDDING_MODEL", "text-embedding-3-small").strip()
     try:
-        dimension = int(os.environ.get("KP_EMBEDDING_DIM", "1536"))
+        dimension = env_int("KP_EMBEDDING_DIM", 1536)
     except ValueError as exc:
         raise RuntimeError("KP_EMBEDDING_DIM must be an integer") from exc
     if provider != "openai":
@@ -1067,11 +1068,13 @@ def build_storage_adapter() -> object | None:
 
 
 def _bounded_int_env(name: str, default: int, *, minimum: int, maximum: int) -> int:
-    raw = os.environ.get(name, str(default))
+    # 🔒 빈 값은 **미설정**이다(`app_env.env_text` 참조) — `KEY=`를 "형식 오류"로 읽으면
+    #    아직 안 채운 항목이 기동을 막는다.
+    raw = env_text(name, str(default))
     try:
         value = int(raw)
     except ValueError as exc:
-        raise RuntimeError(f"{name} must be an integer") from exc
+        raise RuntimeError(f"{name} must be an integer — got {raw!r}") from exc
     if not minimum <= value <= maximum:
         raise RuntimeError(f"{name} must be between {minimum} and {maximum}")
     return value
@@ -1227,12 +1230,12 @@ def build_remote_sandbox_from_env() -> object | None:
         return frozenset(value)
 
     limits = SandboxLimits(
-        cpu_millis=int(os.environ.get("SANDBOX_MAX_CPU_MILLIS", "2000")),
-        memory_mb=int(os.environ.get("SANDBOX_MAX_MEMORY_MB", "1024")),
-        max_processes=int(os.environ.get("SANDBOX_MAX_PROCESSES", "32")),
-        timeout_ms=int(os.environ.get("SANDBOX_MAX_TIMEOUT_MS", "120000")),
-        max_output_bytes=int(os.environ.get("SANDBOX_MAX_OUTPUT_BYTES", "1048576")),
-        max_artifact_bytes=int(os.environ.get("SANDBOX_MAX_ARTIFACT_BYTES", "8388608")),
+        cpu_millis=env_int("SANDBOX_MAX_CPU_MILLIS", 2000),
+        memory_mb=env_int("SANDBOX_MAX_MEMORY_MB", 1024),
+        max_processes=env_int("SANDBOX_MAX_PROCESSES", 32),
+        timeout_ms=env_int("SANDBOX_MAX_TIMEOUT_MS", 120000),
+        max_output_bytes=env_int("SANDBOX_MAX_OUTPUT_BYTES", 1048576),
+        max_artifact_bytes=env_int("SANDBOX_MAX_ARTIFACT_BYTES", 8388608),
     )
     return build_remote_sandbox_adapter(
         endpoint=endpoint,
@@ -3084,7 +3087,7 @@ def build_model_gateway(
             max_retries=(
                 deepseek_max_retries
                 if deepseek_max_retries is not None
-                else int(os.environ.get("DEEPSEEK_MAX_RETRIES", "2"))
+                else env_int("DEEPSEEK_MAX_RETRIES", 2)
             ),
         )
     else:
@@ -3106,7 +3109,7 @@ def build_model_gateway(
             max_retries=(
                 deepseek_max_retries
                 if deepseek_max_retries is not None
-                else int(os.environ.get("DEEPSEEK_MAX_RETRIES", "2"))
+                else env_int("DEEPSEEK_MAX_RETRIES", 2)
             ),
         )
 

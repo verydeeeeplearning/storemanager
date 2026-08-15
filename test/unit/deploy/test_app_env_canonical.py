@@ -34,6 +34,43 @@ class TestCanonicalParsing:
             app_env({"APP_ENV": ""})
 
 
+class TestEmptyMeansUnsetOnlyForTuningKnobs:
+    """🔒 "빈 값 = 미설정" 규칙을 `APP_ENV`에 적용하면 **안 된다** — 방향이 반대다.
+
+    2026-08-16에 `app_env.env_text`(빈 값 = 미설정 → default)를 도입하면서 `app_env`도
+    거기에 얹었다가 이 테스트가 잡았다. 이유가 있다:
+
+    | 대상 | 빈 값을 default로 읽으면 |
+    |---|---|
+    | `UPLOAD_MAX_BYTES` 같은 튜닝 노브 | 안전한 기본값으로 기동 — 맞다 |
+    | **`APP_ENV`** | 조용히 `dev` → **prod 가드가 꺼진다** — 틀렸다 |
+
+    안전한 방향이 서로 반대이므로 두 규칙을 통일하지 않는다. 이 클래스가 그 구분을
+    코드로 고정한다 — 누가 "일관성"을 이유로 합치려 하면 여기서 빨개진다.
+    """
+
+    def test_the_tuning_knob_helper_treats_empty_as_unset(self) -> None:
+        from src.infrastructure.app_env import env_int, env_text
+
+        assert env_text("K", "fallback", {"K": ""}) == "fallback"
+        assert env_text("K", "fallback", {"K": "   "}) == "fallback"
+        assert env_int("K", 42, env={"K": ""}) == 42
+        assert env_int("K", 42, env={"K": "7"}) == 7
+
+    def test_a_malformed_value_is_still_loud(self) -> None:
+        """빈 값에 관대한 것과 **잘못된 값**에 관대한 것은 다르다."""
+        from src.infrastructure.app_env import env_int
+
+        with pytest.raises(RuntimeError, match="K"):
+            env_int("K", 42, env={"K": "abc"})
+
+    def test_app_env_does_not_use_that_rule(self) -> None:
+        # 부재는 dev, 빈 값은 실패 — 이 비대칭이 요점이다.
+        assert app_env({}) == "dev"
+        with pytest.raises(RuntimeError, match="APP_ENV"):
+            app_env({"APP_ENV": ""})
+
+
 class TestRuntimeAndScriptsShareTheVerdict:
     def test_composition_is_prod_accepts_production(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """회귀 고정: APP_ENV=production 배포에서 런타임 prod 가드가 꺼지면 안 된다."""

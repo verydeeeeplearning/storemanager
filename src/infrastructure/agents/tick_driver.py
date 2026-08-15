@@ -30,7 +30,6 @@ PLAN: PLAN_45 Phase 3.2 · PLAN_27 A.11 · PLAN_34 A.5
 from __future__ import annotations
 
 import logging
-import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -39,6 +38,7 @@ from langgraph.types import Command
 
 from src.domain.errors import DomainError, InvalidValue
 from src.domain.services.checkpoint_safety import checkpoint_thread_id
+from src.infrastructure.app_env import env_int
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.tick import DriveOutcome
 
@@ -47,7 +47,7 @@ _log = logging.getLogger(__name__)
 DEFAULT_RECURSION_LIMIT = 60
 """LangGraph 그래프 스텝 상한. 도너 `ModelCallBudget`과 겹으로 폭주를 막는다."""
 
-_RECURSION_LIMIT = int(os.environ.get("AGENT_RECURSION_LIMIT", str(DEFAULT_RECURSION_LIMIT)))
+_RECURSION_LIMIT = env_int("AGENT_RECURSION_LIMIT", DEFAULT_RECURSION_LIMIT)
 
 
 @dataclass(frozen=True)

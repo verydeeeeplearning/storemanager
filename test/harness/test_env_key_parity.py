@@ -49,10 +49,18 @@ def _is_os_environ(node: ast.expr) -> bool:
     return isinstance(node, ast.Name) and node.id == "environ"
 
 
+#: 우리 헬퍼도 **env 읽기**다. 등록하지 않으면 헬퍼로 옮긴 키가 문서 대조에서
+#: 통째로 사라진다 — 실제로 그렇게 됐다(2026-08-16, `_bounded_int_env`가 `env_text`로
+#: 바뀌자 `DEEP_AGENT_JOB_TIMEOUT_SECONDS`를 비롯한 29곳이 센서 사각지대로 떨어졌다).
+_HELPER_GETTERS = frozenset({"env_text", "env_int", "env_float"})
+
+
 def _is_env_getter(func: ast.expr) -> bool:
-    """`os.getenv`·`getenv`(alias)·`os.environ.get`·`environ.get` 호출 대상인지."""
+    """`os.getenv`·`getenv`(alias)·`os.environ.get`·`environ.get`·우리 헬퍼 호출 대상인지."""
     if isinstance(func, ast.Name):  # from os import getenv → bare getenv(...)
-        return func.id == "getenv"
+        return func.id == "getenv" or func.id in _HELPER_GETTERS
+    if isinstance(func, ast.Attribute) and func.attr in _HELPER_GETTERS:
+        return True
     if isinstance(func, ast.Attribute):
         if func.attr == "getenv" and isinstance(func.value, ast.Name) and func.value.id == "os":
             return True
@@ -212,6 +220,64 @@ def test_documented_keys_accepts_export_prefix(tmp_path):
     fake = tmp_path / ".env.example"
     fake.write_text("export FOO_BAR=1\nBAZ=2\n# comment\n", encoding="utf-8")
     assert _documented_keys(fake) == {"FOO_BAR", "BAZ"}
+
+
+# ---------------------------------------------------------------------------
+# 빈 env 값은 default가 아니다 (2026-08-16 실측 — import가 깨졌다)
+# ---------------------------------------------------------------------------
+
+
+def _numeric_env_reads_without_helper() -> list[str]:
+    """`int(os.environ.get(NAME, default))` 형태를 찾는다 — 빈 값이면 터진다."""
+    offenders: list[str] = []
+    for path in sorted(_SRC.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id in {"int", "float"}
+                and node.args
+            ):
+                continue
+            inner = node.args[0]
+            # 대상은 **env 읽기**뿐이다. 평범한 dict `.get(k, default)`는 무관하다.
+            if not (
+                isinstance(inner, ast.Call) and len(inner.args) >= 2 and _is_env_getter(inner.func)
+            ):
+                continue
+            key = inner.args[0].value if isinstance(inner.args[0], ast.Constant) else "<dyn>"
+            rel = path.relative_to(_ROOT).as_posix()
+            offenders.append(f"{rel}:{node.lineno}  {key}")
+    return offenders
+
+
+def test_numeric_env_reads_go_through_the_empty_safe_helper():
+    """🔒 `int(os.environ.get(K, d))`를 쓰지 않는다 — `app_env.env_int`를 쓴다.
+
+    `os.environ.get(name, default)`는 키가 **있고 비어 있으면** default가 아니라 `''`를
+    준다. default는 키가 *없을* 때만 쓰인다. 그런데 `.env`는 "아직 안 채운 항목"을
+    `KEY=`로 적는다 — 사람에겐 미설정, 프로세스엔 **설정된 빈 값**이다.
+
+    실측(2026-08-16): `uv run --env-file .env pytest`가 이것 하나로 **수집 단계에서
+    중단**됐다.
+
+        _MAX_UPLOAD_BYTES = int(os.environ.get("UPLOAD_MAX_BYTES", str(10 * 1024 * 1024)))
+        → ValueError: invalid literal for int() with base 10: ''
+
+    모듈 수준이라 **import가 깨졌다**. 전수 조사로 같은 형태가 15곳 나왔고 2곳이
+    모듈 수준이었다. 하나의 오해가 반복된 것이라 방어도 **한 곳**에 둔다.
+
+    ⚠️ 빈 값을 관대하게 보는 것과 **잘못된 값**을 관대하게 보는 것은 다르다.
+    `env_int`는 `KEY=abc`에 대해서는 여전히 fail-fast다.
+    """
+    offenders = _numeric_env_reads_without_helper()
+    assert offenders == [], (
+        "빈 env 값에 취약한 숫자 변환이 있습니다 — `app_env.env_int`/`env_float`를 쓰세요:\n"
+        + "\n".join(f"  {item}" for item in offenders)
+        + "\n\n`os.environ.get(K, default)`의 default는 키가 **없을 때만** 쓰입니다.\n"
+        "`K=`(빈 값)이면 `''`가 넘어와 int()가 터지고, 모듈 수준이면 import가 깨집니다."
+    )
 
 
 # ---------------------------------------------------------------------------

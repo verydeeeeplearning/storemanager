@@ -9,7 +9,6 @@ seam(StoragePort) — 실제 Supabase Storage 어댑터는 composition root에�
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,6 +16,7 @@ from dataclasses import dataclass
 from src.domain.errors import DriverError
 from src.domain.interfaces.ports import StoragePort
 from src.domain.value_objects.driver_data import StoredFile
+from src.infrastructure.app_env import env_int
 
 # 매직링크 토큰 → tenant_id (유효하지 않으면 예외). 인증 경계 seam.
 TokenVerifier = Callable[[str], str]
@@ -31,7 +31,7 @@ _STORE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _EXT_TO_TYPE = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp"}
 _CT_TO_TYPE = {"image/jpeg": "jpeg", "image/png": "png", "image/webp": "webp"}
 # 단건 업로드 크기 상한(기본 10MB) — 메모리/스토리지 DoS 방지. env로 운영 조정.
-_MAX_UPLOAD_BYTES = int(os.environ.get("UPLOAD_MAX_BYTES", str(10 * 1024 * 1024)))
+_MAX_UPLOAD_BYTES = env_int("UPLOAD_MAX_BYTES", 10 * 1024 * 1024)
 # 이미지로 위장한 마크업/스크립트(stored XSS) 시그니처 — 매직바이트 positive whitelist의 보조방어.
 _MARKUP_SIGNATURES = (b"<?xml", b"<svg", b"<!doctype", b"<html", b"<script", b"<!--")
 

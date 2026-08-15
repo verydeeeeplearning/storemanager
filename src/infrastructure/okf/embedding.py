@@ -7,7 +7,6 @@ lazy import·시크릿 env 전용. 모델/차원(D3/D12) 운영 확정은 PLAN_3
 from __future__ import annotations
 
 import hashlib
-import os
 from collections.abc import Callable
 from typing import Any, Literal
 
@@ -23,6 +22,7 @@ from src.domain.interfaces.ports import (
 )
 from src.domain.services.model_pricing import estimate_cost_krw
 from src.domain.services.model_token_estimator import estimate_input_tokens
+from src.infrastructure.app_env import env_float, env_int
 from src.infrastructure.model.openai_provider import _coerce_usage_counter
 
 # (vector, ModelUsage) — 임베딩 비용 측정 동봉(감사 F-A). 하위호환으로 bare-list 임베더도
@@ -82,8 +82,8 @@ def make_openai_embedder(
 
             _client = OpenAI(
                 api_key=api_key,
-                timeout=float(os.environ.get("OPENAI_TIMEOUT_S", "30")),
-                max_retries=int(os.environ.get("OPENAI_MAX_RETRIES", "2")),
+                timeout=env_float("OPENAI_TIMEOUT_S", 30),
+                max_retries=env_int("OPENAI_MAX_RETRIES", 2),
             )
         response = _client.embeddings.create(model=model, input=text)
         return list(response.data[0].embedding), _embedding_usage(response, model, text=text)

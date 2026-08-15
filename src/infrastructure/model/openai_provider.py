@@ -9,7 +9,6 @@ StaticModelGateway가 privacy decision·redaction·provider allowlist·budget를
 from __future__ import annotations
 
 import math
-import os
 import re
 import time
 from collections.abc import Mapping
@@ -22,6 +21,7 @@ from src.domain.services.model_token_estimator import (
     estimate_input_tokens,
     estimate_output_tokens,
 )
+from src.infrastructure.app_env import env_float, env_int
 
 DEFAULT_MODEL = "gpt-4o-mini"
 _INTEGER_USAGE_COUNTER = re.compile(r"\+?[0-9]+\Z")
@@ -34,8 +34,8 @@ def _client_kwargs() -> dict[str, Any]:
     env로 운영 조정: OPENAI_TIMEOUT_S(기본 30초), OPENAI_MAX_RETRIES(기본 2).
     """
     return {
-        "timeout": float(os.environ.get("OPENAI_TIMEOUT_S", "30")),
-        "max_retries": int(os.environ.get("OPENAI_MAX_RETRIES", "2")),
+        "timeout": env_float("OPENAI_TIMEOUT_S", 30),
+        "max_retries": env_int("OPENAI_MAX_RETRIES", 2),
     }
 
 

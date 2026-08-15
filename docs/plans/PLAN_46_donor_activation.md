@@ -777,6 +777,44 @@ provider(payload)       ← 3-튜플 반환
   Phase 6.2a에 이 파일을 추가하며 "`apply_end` 형식 가정은 대역으로 증명 불가"라고
   적었는데, 실제로 그 가정이 틀렸고 이 테스트가 그것을 잡았다
 
+- [x] **결함 3 — 빈 env 값이 import를 깨뜨렸다.** 키를 채운 뒤 `--env-file .env`로
+  통합 스위트를 돌리자 **수집 단계에서 중단**됐다:
+
+      src/infrastructure/drivers/web_upload.py:34
+        _MAX_UPLOAD_BYTES = int(os.environ.get("UPLOAD_MAX_BYTES", str(10 * 1024 * 1024)))
+      → ValueError: invalid literal for int() with base 10: ''
+
+  `os.environ.get(name, default)`의 default는 키가 **없을 때만** 쓰인다. `.env`는
+  "아직 안 채운 항목"을 `KEY=`로 적으므로 프로세스에는 **설정된 빈 값**으로 도착한다.
+  모듈 수준이라 import가 통째로 깨졌다.
+  - 전수 조사: 같은 형태가 `src/`에 **15곳**(env 읽기 기준), 그중 **2곳이 모듈 수준**
+    (`web_upload.UPLOAD_MAX_BYTES`·`tick_driver.AGENT_RECURSION_LIMIT`)
+  - 🚨 **공용 헬퍼 `_bounded_int_env`(29곳 사용)도 같은 버그**를 갖고 있었다.
+    빈 값을 "형식 오류"로 읽어 `RuntimeError`를 던졌다 — 아직 안 채운 항목이 기동을 막는다
+  - → 하나의 오해가 반복된 것이라 **방어도 한 곳**에 둔다: `app_env.env_text`/`env_int`/
+    `env_float`(빈 값·공백 = 미설정 → default). ⚠️ 빈 값에 관대한 것과 **잘못된 값**에
+    관대한 것은 다르다 — `KEY=abc`는 여전히 fail-fast다
+  - 재발 방지 센서: `test_env_key_parity.test_numeric_env_reads_go_through_the_empty_safe_helper`
+    (M53 DETECTED). ⚠️ dict `.get(k, default)`는 대상이 아니다 —
+    `control_plane`·`growth`·`dossier_runner`의 5건은 env가 아니라 요청/DB dict다
+  - 🚨 **센서를 고치다 센서의 커버리지를 깰 뻔했다.** `_bounded_int_env`가 `env_text`를
+    부르게 되자 파리티 센서의 래퍼 자동발견이 그것을 env 읽기로 못 봤고,
+    `DEEP_AGENT_JOB_TIMEOUT_SECONDS`를 비롯한 29곳이 **문서 대조 사각지대**로 떨어졌다.
+    기존 테스트가 그것을 잡았다 — `_HELPER_GETTERS`로 헬퍼를 센서에 1급 등록했다.
+    *간접층을 하나 넣을 때마다 그 층을 보는 센서도 함께 넓혀야 한다.*
+  - 🔒 **"빈 값 = 미설정"을 `APP_ENV`에 적용하면 안 된다 — 안전한 방향이 반대다.**
+    새 규칙을 일관성 있게 `app_env`에도 얹었다가 기존 회귀 가드가 잡았다.
+    `test_app_env_canonical.py`가 **의도적으로** `APP_ENV=""`를 에러로 고정하고 있었다.
+
+    | 대상 | 빈 값을 default로 읽으면 |
+    |---|---|
+    | `UPLOAD_MAX_BYTES` 같은 튜닝 노브 | 안전한 기본값으로 기동 — **맞다** |
+    | **`APP_ENV`** | 조용히 `dev` → **prod 가드가 꺼진다** — **틀렸다** |
+
+    두 규칙을 통일하지 않는다. `TestEmptyMeansUnsetOnlyForTuningKnobs`가 그 비대칭을
+    코드로 고정한다(M54 DETECTED — 합치려 들면 빨개진다).
+    **"일관성"이 항상 옳은 것은 아니다. 무엇이 안전한 방향인지가 먼저다.**
+
 **여전히 열리지 않는 것**(키 문제가 아니다):
 
 | 대상 | 막는 것 |

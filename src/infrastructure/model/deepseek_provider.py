@@ -6,7 +6,6 @@ PLAN_44 Phase 4: NVIDIA ChatNVIDIA에서 전환. 계측·추정·transient 분�
 
 from __future__ import annotations
 
-import os
 import re
 import time
 from collections.abc import Mapping
@@ -18,6 +17,7 @@ from src.domain.services.model_token_estimator import (
     estimate_input_tokens,
     estimate_output_tokens,
 )
+from src.infrastructure.app_env import env_float
 from src.infrastructure.model.openai_provider import (
     _coerce_usage_counter,
     _completion_options,
@@ -202,7 +202,7 @@ def make_deepseek_provider(
                 timeout=(
                     float(timeout_s)
                     if timeout_s is not None
-                    else float(os.environ.get("DEEPSEEK_TIMEOUT_S", "120"))
+                    else env_float("DEEPSEEK_TIMEOUT_S", 120)
                 ),
             )
         # 🚨 도구가 있으면 **바인딩된 client**로 호출한다. 바인딩 없이 부르면 모델은
