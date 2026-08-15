@@ -34,7 +34,15 @@
    - WP4 실제 진척(2026-07-17, 코드 확인): **WP4-A F02**는 version-frozen operation session domain/API/migration 0062/테스트 4종 + daily status read model(`GET /v1/operations/daily-status`, freshness 라벨) GREEN. **WP4-C F06**은 grant dossier domain/API + migration 0060 + question room(`grant_dossier_questions/answers`)·manual submission attestation GREEN. **WP4-B F04**는 백엔드 GREEN(2026-07-17 재실사 — correction append-only 생성/조회/decision/dispute/withdraw + exceptions inbox + payroll close projection + Ed25519 fail-closed가 `operations.py`에 구현, `test_employee_operations_api_pg.py`·`test_plan40_local_feature_loops.py::test_f04`·`test_employee_labor_subject_scope.py` 커버; `/labor`는 live 표면). web Playwright correction review flow도 완료(2026-07-18 — `/labor`에 `LaborCorrectionSection`(예외 inbox·A2 결정) 신설 + `e2e/tests/labor-correction.spec.ts` 3시나리오, 웹 E2E 20 passed). F04 잔여=F04-P5 알림(카카오 게이트, 👤)뿐.
 9. **병렬 사람/rollout 트랙** — fresh readiness manifest가 차단한 LAB-01 독립 노무 검수 2건과 protected GitHub `production` environment의 GCP WIF/Cloud Run/Scheduler/Supabase/secret/MCP/sandbox endpoint·실 tenant baseline을 입력해 `backend-deploy.yml` 증거를 확보한다. 구현 트랙이 이 gate를 임의 해제하지 않는다.
 10. **병렬/후속 잔여** — ~~PLAN_38 F-J rollback/orphan evidence closeout~~(✅ 2026-07-17), OKF A7/A10·전14법령 적재, 카카오/POS/Google/supplier 외부 계약·credential. **PLAN_42 customer case·PLAN_43 incident는 domain/use case/API/repository와 unit·integration·security 테스트가 이미 GREEN이며 `main.py`에 mount됐다**(레지스터 갱신 2026-07-17) — 잔여는 외부 write 해제에 필요한 credential/vendor/legal과 PLAN_43 reviewed runbook·forbidden-action 사람 검토다.
-11. **코드 위생 잔여(2026-07-17 발견)** — ① 주입 clock 서비스가 내부에서 `datetime.now(UTC)`를 혼용하는 지점 전수 정리(`internal_operations.py:1009·1177·1249` 확인됨). ② `prepared_decision_resolver` 예외가 run을 조용히 `completed`로 만드는 fail-open. ③ env-parity 센서가 `_bounded_int_env` 래퍼를 못 잡는 사각지대. ④ outbox `outcome_unknown` 라벨 정밀화(효과 발생·감사 불가 케이스).
+11. **코드 위생 잔여(2026-07-17 발견 → 2026-08-15 재실사)** — 4건 중 **3건은 이미 해소**됐다. 재실사 없이 착수하면 없는 결함을 쫓게 되므로 결과를 남긴다.
+   - ✅ ① *(해소)* 주입 clock 혼용 — `internal_operations.py`에 남은 `datetime.now(UTC)`는 **한 곳**이고 그것은 주입 clock의 **기본값**(`clock or (lambda: datetime.now(UTC))`)이다. 보고된 1009·1177·1249는 현재 코드에 없다.
+   - ✅ ② *(무효)* `prepared_decision_resolver` fail-open — 해당 심볼이 `src/` 전체에 **0건**이다. PLAN_44의 에이전트 층 제거와 함께 사라졌다.
+   - ✅ ③ *(해소)* env-parity 센서 사각지대 — `test/harness/test_env_key_parity.py`가 env를 읽는 **래퍼 함수를 인식**해 호출부의 키를 해석한다(파일 docstring에 `_bounded_int_env` 예시가 명시). `DEEPSEEK_TIMEOUT_S`·`GOLDEN_EVAL_MAX_CASES` 모두 `.env.example`에 등재돼 있고 센서 GREEN.
+   - [ ] ④ **유효 — outbox `outcome_unknown`이 두 상태를 뭉갠다** (`outbox/aggregate_dispatch.py:465·473`). 라벨은 하나인데 의미가 다르다:
+     - `except Exception` → 호출이 **일어났는지 자체가 불명**이다. 재시도 판단이 열려 있다.
+     - `receipt_ref`가 빈 값 → 호출은 **성공 반환**했고 효과는 발생했다. 다만 **영수증이 없어 감사 불가**다. 여기서 재시도하면 **중복 발송**이 된다.
+
+     운영자가 "이 메시지 나갔나?"에 답하려면 둘을 구별해야 한다. 다만 어휘 확장은 enum 3곳(`business_sli`·`execution_projection`·`manager`)·DB 제약·read model을 함께 건드리므로 **PLAN_40/outbox 소유**로 두고 여기서는 착수하지 않는다.
 
 **완료 기준(M1)**: ✅ 충족(2026-06-25) — 포트 계약 동결 + `pytest -m "not awaiting_impl"` green + `ports.py` ↔ SPEC 코드블록 동기화([PLAN_31 §5.3·§8]).
 
