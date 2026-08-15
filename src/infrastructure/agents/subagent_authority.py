@@ -23,9 +23,14 @@ production에 배선되지 않았다 — 봉인은 배선 **전에** 해야 의�
 둘 다 핀 고정 의존성이 주는 보장이라 업그레이드가 조용히 깰 수 있어
 `test_subagent_authority.py`가 회귀 센서로 붙잡는다.
 
-⚠️ **알려진 갭**: 도너 도구 8종(`retrieve_*`·`emit_signal`·`execute`·`draft`)은 canonical
-도구 레지스트리 밖이라 R-tier·quota·감사가 붙지 않는다(실측: `web_search`만 등록).
-권위는 접합부와 도너 ReviewGate가 잡지만, 레지스트리 편입은 별도 결정이다(PLAN_45 §7).
+✅ **해소된 갭** (PLAN_46 Phase 7.4, 2026-08-15): 도너 도구가 canonical 레지스트리
+**밖**이라 R-tier가 붙지 않던 문제. 도달 가능한 7종(`retrieve_*` 5 = R0 · `draft` = R1 ·
+`emit_signal` = R2)이 `TOOL_SPECS`에 등재됐다. 그 전까지 아래 `_assert_tool_is_delegable`은
+spec이 없어 **조용히 통과**했고 — 즉 (2)의 티어 상한이 도너 도구에 대해 아무 의미가
+없었다 — 방어선은 (1)의 이름 기반 차단 하나뿐이었다. 이제 둘이다.
+
+⚠️ `execute`는 여전히 레지스트리 밖이다. concierge 컷오버 전까지 production에 도달하지
+않아 이번 등재 범위에서 제외했다(PLAN_45 Phase 3.5). 이름 기반 차단은 계속 유효하다.
 """
 
 from __future__ import annotations
@@ -78,8 +83,9 @@ def _assert_tool_is_delegable(tool: Any, *, subagent: str) -> None:
         )
     spec = TOOL_SPECS.get(tool_name)
     if spec is None:
-        # 레지스트리 밖 도너 도구. tier를 모르므로 위 이름 기반 차단이 유일한 방어선이다 —
-        # 조용히 통과시키되, 이 사실을 모듈 docstring이 갭으로 기록한다.
+        # 레지스트리 밖 도구. tier를 모르므로 위 이름 기반 차단이 유일한 방어선이다.
+        # 도달 가능한 도너 도구 7종은 Phase 7.4에서 등재돼 더 이상 이 가지로 오지 않는다 —
+        # 여기 남는 것은 아직 미도달인 것들(`execute`)과 미래의 신규 도구다.
         return
     if _TIER_ORDER[spec.action_risk_tier] > _TIER_ORDER[_MAX_SUBAGENT_TIER]:
         raise SubagentPolicyError(

@@ -40,6 +40,72 @@ class McpTenantUnresolved(PermissionDenied):
     """요청에서 테넌트를 해석하지 못했다 — 어떤 저장소 접근도 허용하지 않는다."""
 
 
+class McpDirectExecutionDenied(PermissionDenied):
+    """R2+ 도구를 MCP 경계에서 직접 실행하려 했다 (PLAN_46 Phase 7.3).
+
+    권한 오류로 둔다. 전송 오류로 분류되면 클라이언트가 재시도로 뚫는다.
+    """
+
+
+JobIssuer = Callable[[str, dict[str, Any]], str]
+"""(tool_name, arguments) -> job handle. 발행은 Store OS 소유(그래프·정책·승인·outbox)."""
+
+_MCP_DIRECT_EXECUTION_TIERS = frozenset({"R0", "R1"})
+"""MCP 경계에서 **직접 실행해도 되는** 티어 (PLAN_46 Phase 7.3).
+
+조회·순수계산은 되돌릴 것이 없다. R2+는 다르다 — 외부효과가 나가면 끝이다.
+"""
+
+
+def tier_gated(
+    run: Callable[..., Any], tool_name: str, *, issue_job: JobIssuer | None = None
+) -> Callable[..., Any]:
+    """R2+ 도구를 MCP 경계에서 실행하지 않고 **job으로 미룬다** (PLAN_46 Phase 7.3).
+
+    🚨 **왜 필요한가.** `build_signal_spec`의 주석은 "집행 툴이 MCP 서버에 있어도
+    `ReviewGate`가 `case_id`를 주입하므로 게이트 보증이 유지된다"고 말한다. 그것은
+    호출자가 **우리 에이전트일 때만** 참이다. MCP 서버는 URL과 인증만 있으면 누구나
+    부르고, `ReviewGate`는 에이전트 쪽 미들웨어라 그 경로에 없다. 핸들러는 `case_id`가
+    비었는지만 보므로, 아무 값이나 넣은 외부 호출자를 막지 못한다 — 게이트가 돈
+    **증거**가 아니라 돌았다는 **주장**을 검사하고 있었다.
+
+    job으로 미루면 실행이 그래프 안에서 일어난다. 그때 비로소 그래프 핀(Phase 7.2)·
+    정책 스냅샷·승인·outbox가 붙는다. 기능을 없애는 게 아니라 "지금 실행"을 "나중에
+    제대로 실행"으로 바꾼다.
+
+    🔒 **발행기가 없으면 거부한다.** 배선 전 기본값이 "그냥 실행"이면 Phase 5가 배선을
+    잊는 순간 R2가 게이트 없이 열린다. 티어를 **모르는** 도구도 같다 — 도너가 툴을
+    추가하면 등록 경로 하나로 자동 노출되는데, 위험도를 모르면 열지 않는다.
+    """
+    from src.infrastructure.kernel.policy_hook import TOOL_SPECS
+
+    spec = TOOL_SPECS.get(tool_name)
+    if spec is not None and spec.action_risk_tier.value in _MCP_DIRECT_EXECUTION_TIERS:
+        return run
+
+    @wraps(run)
+    def deferred(*args: Any, **kwargs: Any) -> Any:
+        if args:
+            # FastMCP는 검증된 키워드로 부른다. 위치 인자가 오면 어떤 값이 어떤 파라미터인지
+            # 모른 채 job에 실어야 하므로, 추측하지 않고 멈춘다.
+            raise McpDirectExecutionDenied(
+                f"tool {tool_name} must be called with keyword arguments to be deferred"
+            )
+        if issue_job is None:
+            reason = (
+                "registered tier is not direct-executable"
+                if spec is not None
+                else "tool is absent from the canonical registry so its risk tier is unknown"
+            )
+            raise McpDirectExecutionDenied(
+                f"tool {tool_name} may not run at the MCP boundary: {reason}. "
+                "발행기를 주입해 run/job으로 미루십시오(PLAN_46 Phase 7.3)."
+            )
+        return {"status": "queued", "job_handle": issue_job(tool_name, dict(kwargs))}
+
+    return deferred
+
+
 def current_scope() -> Any:
     """지금 요청의 스코프. 없으면 거부한다(기본 테넌트로 떨어지지 않는다)."""
     try:
@@ -159,6 +225,7 @@ def build_tenant_scoped_mcp(
     resolve_scope: ScopeResolver,
     freshness: Any,
     server_name: str = "store-os",
+    issue_job: JobIssuer | None = None,
 ) -> Any:
     """도너 MCP 서버를 **요청 스코프 store 위에** 조립한다 (PLAN_45 Phase 5.2c).
 
@@ -169,6 +236,9 @@ def build_tenant_scoped_mcp(
     🔒 **감싸지 않은 툴이 남으면 안 된다.** 도너 등록 경로가 하나(`register_tools`)이고
     거기에 `wrap` 훅을 주므로, 도너가 툴을 추가해도 자동으로 스코프에 들어온다. 여기서
     툴 목록을 다시 적었다면 도너가 늘렸을 때 조용히 빠졌을 것이다.
+
+    `issue_job`은 R2+ 도구를 run/job으로 미루는 발행기다(PLAN_46 Phase 7.3). 주지 않으면
+    R2+는 **거부**된다 — 조회(R0)만 열린 MCP 서버가 된다. 열려면 발행기를 주어야 한다.
     """
     from mcp.server.fastmcp import FastMCP
 
@@ -180,6 +250,7 @@ def build_tenant_scoped_mcp(
         RequestScopedTenantStore(conn_factory),
         freshness=freshness,
         wrap=lambda run: tenant_scoped(run, resolve_scope),
+        issue_job=issue_job,
     )
     return mcp
 

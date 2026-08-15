@@ -127,6 +127,8 @@ def _build(
             "langgraph.checkpoint.memory", fromlist=["InMemorySaver"]
         ).InMemorySaver(),
         store_for=lambda _scope: InMemoryStore(),
+        # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
+        research_for=lambda _ctx, _scope: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )
@@ -219,6 +221,8 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: InMemoryStore(),
+        # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
+        research_for=lambda _ctx, _scope: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )(_claimed(), _Scope())
@@ -245,6 +249,8 @@ def test_the_instruction_is_capability_scoped() -> None:
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: InMemoryStore(),
+        # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
+        research_for=lambda _ctx, _scope: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
     )(_claimed(), _Scope())
@@ -393,6 +399,8 @@ def test_the_driver_refuses_to_run_without_a_grounding_axis() -> None:
         instruction_for=lambda _c: "지시",
         checkpointer_for=lambda _t: None,
         store_for=lambda _scope: InMemoryStore(),
+        # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
+        research_for=lambda _ctx, _scope: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         # grounding_for 없음
     )

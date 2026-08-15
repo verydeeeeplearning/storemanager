@@ -750,8 +750,16 @@ def _ingest_identity(job_id: str, *, model_name: str = "gpt-4o") -> Any:
     trace_id/run_id 등 잡-스코프 필드는 호출자 주입 `job_id`로 유일화한다(감사 infra-mod-okf-10:
     상수면 동시 인입 잡의 trace가 뭉친다). 내부에서 시각/난수를 만들지 않아 결정적·테스트가능하다 —
     실 워커는 composition에서 잡당 고유 id를 주입한다.
+
+    🚨 **그래프 핀은 지어내지 않는다** (PLAN_46 Phase 7.1). 인입 워커는 그래프 실행이
+    아니다. 이전에는 20개 필드가 전부 필수라 `graph_version="g1"`·`prompt_version="p1"`·
+    `agent_version="a1"`을 발명했고, 게이트는 그것을 **진짜 핀으로 읽었다**.
+    이제 `UNPINNED_NO_GRAPH`가 "그래프 실행이 아니다"라고 말한다.
+
+    🔒 `executable_digest`는 여전히 실값이다 — 어떤 이미지가 돌았는지는 언제나 알 수 있고,
+    그것이 사후 검증의 유일한 기계적 앵커다.
     """
-    from src.domain.interfaces.ports import RuntimeIdentity
+    from src.domain.interfaces.ports import UNPINNED_NO_GRAPH, RuntimeIdentity
     from src.infrastructure.runtime.executable_digest import current_executable_digest
 
     scoped = f"okf-ingest:{job_id}"
@@ -766,16 +774,16 @@ def _ingest_identity(job_id: str, *, model_name: str = "gpt-4o") -> Any:
         trace_id=scoped,
         event_id=scoped,
         idempotency_key=scoped,
-        graph_version="g1",
+        graph_version=UNPINNED_NO_GRAPH,
         executable_digest=current_executable_digest(),
-        prompt_version="p1",
-        agent_version="a1",
+        prompt_version=UNPINNED_NO_GRAPH,
+        agent_version=UNPINNED_NO_GRAPH,
         model_name=model_name,
-        tool_registry_version="tr1",
-        model_policy_version="mp1",
-        policy_version="pv1",
+        tool_registry_version=UNPINNED_NO_GRAPH,
+        model_policy_version=UNPINNED_NO_GRAPH,
+        policy_version=UNPINNED_NO_GRAPH,
         okf_commit_sha="",
-        ruleset_version="r1",
+        ruleset_version=UNPINNED_NO_GRAPH,
         auth_type="platform_service_account",
     )
 
@@ -795,7 +803,7 @@ def build_okf_openai_vision(
     gateway 뒤). 공개/합성 문서 기본(data_class=public·transfer=True) — 실 PII는 게이트 후. 키
     미설정 시 None. 워커가 build_rag_anything(vision_model_func=…)로 주입한다.
     """
-    from src.domain.interfaces.ports import PolicySnapshot, TokenBudget
+    from src.domain.interfaces.ports import UNPINNED_NO_GRAPH, PolicySnapshot, TokenBudget
     from src.infrastructure.model.gateway import StaticModelGateway
     from src.infrastructure.model.openai_provider import make_openai_vision_provider
 
@@ -811,12 +819,18 @@ def build_okf_openai_vision(
         provider_name="openai",
         model_name=model,
     )
+    # 🔑 신원과 **같은** 부재 선언을 쓴다 (PLAN_46 Phase 7.2). 이전에는 양쪽 모두
+    #    `"pv1"`/`"mp1"`을 심어서 게이트웨이 버전 검사가 **공허하게** 통과했다 —
+    #    지어낸 둘이 서로 동의하는 것은 아무것도 증명하지 않는다(2026-08-15 실측).
+    #    이 경로는 tenant가 없는 비-런타임 인입이라 검사가 공허한 것이 사실이고,
+    #    사실이면 그렇게 말하는 편이 낫다. tenant를 지닌 정책이 부재를 선언하는 것은
+    #    `test_tool_policy_graph_pin.py`가 금지한다.
     policy = PolicySnapshot(
         tenant_id="",
         snapshot_hash="okf-vision",
-        policy_version="pv1",
-        tool_registry_version="tr1",
-        model_policy_version="mp1",
+        policy_version=UNPINNED_NO_GRAPH,
+        tool_registry_version=UNPINNED_NO_GRAPH,
+        model_policy_version=UNPINNED_NO_GRAPH,
         tool_policy_version="tp1",
         budget_policy_version="bp1",
         approval_policy_version="ap1",
@@ -1782,6 +1796,7 @@ def build_agent_tick_driver(
     store_for: Callable[[Any], Any] | None = None,
     notifier_for: Callable[[Any, Any], Any] | None = None,
     grounding_for: Callable[[Any], Any] | None = None,
+    research_for: Callable[[Any, Any], tuple[str, ...]] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1801,6 +1816,12 @@ def build_agent_tick_driver(
     🚨 **`notifier_for`도 마찬가지다** (PLAN_46 Phase 2). 안 주면 도너 `ConsoleNotifier()`로
     떨어져 알림이 `print()`로 stdout에 나가고 사라진다 — 점주는 아무것도 못 받고,
     승인·감사·재시도 경계도 없다. 같은 부류의 세 번째 사례였다.
+
+    🚨 **`research_for`도 명시 주입이다** (PLAN_46 Phase 5.2). F06 dossier 조사는 tick
+    안에서만 큐에 오를 수 있다(트리거가 리스를 요구). 기본값을 "조사 안 함"으로 두면
+    조사가 **조용히** 멈춘 채 tick은 정상으로 보인다 — 점주 화면에서 케이스가 영원히
+    `matched_candidate`에 머무는데 아무도 이유를 모른다. 조사를 끄고 싶으면 그렇게
+    말하는 함수를 주면 된다(`lambda _ctx, _scope: ()`). 침묵이 기본값이 되면 안 된다.
     """
     if not callable(instruction_for):
         raise InvalidValue(
@@ -1851,6 +1872,15 @@ def build_agent_tick_driver(
                 "없으면 도너 컨테이너가 AlwaysGrounded로 떨어져 근거 대조가 무조건 통과한다"
                 "(PLAN_46 Phase 3)"
             )
+        if research_for is None:
+            raise InvalidValue(
+                "agent tick driver requires a dossier research step — "
+                "F06 조사는 tick 안에서만 큐에 오를 수 있고, 없으면 조용히 멈춘다"
+                "(PLAN_46 Phase 5.2)"
+            )
+        # 🔑 그래프 **앞**이다. 조사 착수는 이번 tick의 모델 판정과 독립이어야 한다 —
+        #    뒤에 두면 모델이 실패한 tick에서 조사까지 함께 밀린다.
+        research_for(ctx, scope)
         checkpointer = checkpointer_for(scope.tenant_id)
         try:
             graph = build_graph(
@@ -1876,6 +1906,34 @@ def build_agent_tick_driver(
             _close_checkpointer(checkpointer)
 
     return driver
+
+
+def dossier_research_pending_authority(_ctx: Any, _scope: Any) -> tuple[str, ...]:
+    """조사 착수 **미배선** — 링크 권한 판정 대기 (PLAN_46 Phase 5.2).
+
+    🚧 이것은 기본값이 아니라 **명시적 선언**이다. `build_agent_tick_driver`가
+    `research_for`를 필수로 요구하므로, 조사를 끄려면 이렇게 이름을 붙여 말해야 한다 —
+    침묵으로 꺼지지 않는다.
+
+    **왜 아직 못 켜는가.** `DossierResearchProducer.request`는 마지막에
+    `link_job(case_id, job_id)`으로 F06 케이스를 job에 결속한다. 그 자리의 구현
+    (`GrantDossierService.link_dossier_job`)은 `_require_write`로 **제품 쓰기 역할**
+    (`owner`/`hq_admin`/`store_manager`)을 요구하는데, tick은 플랫폼 서비스 계정이고
+    `ProductRole`에는 그런 값이 없다(실측 2026-08-15).
+
+    남은 선택지는 둘 다 권한 모델을 건드린다:
+
+    1. tick이 제품 역할을 **빌린다** → Phase 7이 방금 걷어낸 거짓 권위 그대로다
+    2. 아웃터 런타임 전용 문을 낸다 → `GucTenantScope`에 실리는 role이 RLS·감사에
+       쓰이므로 역할 값 추가는 정책 표면 변경이다
+
+    둘 중 무엇인지는 **사람 판정**이다(H-13 티어 배정표와 같은 부류). 그때까지 조사는
+    켜지 않는다 — 켜려고 역할을 빌리는 것이 가장 나쁜 선택이다.
+
+    참고: `link_dossier_job`은 현재 `src`·`test` 전체에서 **호출자도 테스트도 0건**이다.
+    F06 링크 경로는 한 번도 실행된 적이 없다.
+    """
+    return ()
 
 
 def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
@@ -1917,6 +1975,8 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         ),
         # 근거 대조는 review 슬롯으로 간다 — 판정 모델이 자기 판정을 검토하지 않는다.
         grounding_for=lambda ctx: build_agent_grounding(ctx=ctx, gateway=gateway),
+        # 🚧 조사 착수는 링크 권한 판정 대기 — 함수 이름이 그 사실을 말한다(PLAN_46 5.2).
+        research_for=dossier_research_pending_authority,
     )
 
 

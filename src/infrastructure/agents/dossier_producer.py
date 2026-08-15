@@ -246,3 +246,47 @@ class PostgresResearchReadyCases:
                         )
                     )
         return tuple(ready)
+
+
+ResearchReadySelector = Callable[[str, Any], Sequence[ResearchReadyCase]]
+"""(store_id, scope) -> 조사 착수 대상. `PostgresResearchReadyCases` 자리."""
+
+
+def request_ready_research(
+    *,
+    ctx: RunContext,
+    scope: Any,
+    select: ResearchReadySelector,
+    producer: DossierResearchProducer,
+) -> tuple[str, ...]:
+    """조사 착수 — tick 안의 **결정론 코드 경로** (PLAN_46 Phase 5.2).
+
+    🔑 **모델에게 묻지 않는다.** 착수 조건은 상태기계가 이미 정해뒀다
+    (`state == MATCHED_CANDIDATE AND missing_facts == ()`). 모델에 "지금 조사할까"를
+    묻는 툴을 붙이면 결정론적 조건이 확률적 판단으로 바뀌고, 같은 케이스가 tick마다
+    다르게 판정된다. 그래서 patrol 툴이 아니라 코드가 부른다.
+
+    🔒 **tick 안이어야 한다.** `0033`의 `deep_agent_parent_freeze` 트리거가 INSERT마다
+    부모 `graph_runs`를 잠그고 `enqueued_by_lease_owner`가 현재 리스 소유자인지 대조한다 —
+    리스를 든 tick만 이 행을 만들 수 있고, HTTP 핸들러에서는 구조적으로 불가능하다.
+
+    **그래프 구동 앞에 둔다.** 조사 착수는 이번 tick의 모델 판정과 독립이어야 한다.
+    뒤에 두면 모델이 실패한 tick에서 조사가 함께 밀린다 — 두 관심사가 엉킨다.
+    새로 생긴 케이스가 다음 tick을 기다리는 것은 주기 런타임에서 정상이고,
+    `request`가 멱등이라(`idempotency_key`가 case에 결속) 재시도로 중복되지 않는다.
+    """
+    if ctx.capability != "mon03":
+        # 조사는 MON-03 계약이다. 다른 capability에서 조용히 도는 편보다 안 도는 편이 낫다.
+        return ()
+    store_id = ctx.identity.store_id
+    if not store_id:
+        # 매장이 없으면 무엇을 조사할지 정할 수 없다. 지어내지 않는다.
+        return ()
+    return tuple(
+        producer.request(
+            case_id=case.case_id,
+            facts=case.facts,
+            citation_refs=case.citation_refs,
+        )
+        for case in select(store_id, scope)
+    )

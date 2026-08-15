@@ -48,8 +48,86 @@ class TokenBudget:
     warning_threshold_pct: int | None = None
 
 
+UNPINNED_NO_GRAPH = "unpinned:no-graph-execution"
+"""그래프 실행이 아님을 **선언**하는 값 (PLAN_46 Phase 7.1, H-5=D).
+
+인입 워커·배치·직접 도구 호출은 caller와 invocation은 진짜인데 **그래프가 없다**.
+그런데 핀 필드가 전부 필수라, 없는 것을 지어내야 통과했다 — 실측으로
+`composition._ingest_identity`가 `graph_version="g1"`·`prompt_version="p1"`·
+`agent_version="a1"`을 발명하고 있었다(2026-08-15).
+
+그것이 거짓 권위다. 값이 있으니 게이트는 "핀이 있다"고 읽는다. 빈 문자열도 답이
+아니다 — "빠뜨렸다"와 구분되지 않는다. 이 상수는 **자기 서술**한다.
+
+🔒 `executable_digest`에는 쓸 수 없다. 그 값은 `current_executable_digest()`로 언제나
+얻어지므로 "없을 수 없는 값"이고, 어떤 코드가 돌았는지에 대한 유일한 기계 검증
+수단이다. 그래프 버전은 없을 수 있어도 이미지 digest는 아니다.
+"""
+
+
+@dataclass(frozen=True)
+class CallerIdentity:
+    """**누가** 부르는가 — 권위의 주체."""
+
+    tenant_id: str
+    store_id: str | None
+    actor_id: str
+    actor_role: str
+    auth_type: Literal["on_behalf_of", "platform_service_account"]
+    caller_actor_id: str | None
+    authority_context: Mapping[str, str | int]
+
+
+@dataclass(frozen=True)
+class ExecutionPin:
+    """**무엇이** 돌고 있는가 — 드리프트 탐지의 앵커."""
+
+    graph_version: str
+    executable_digest: str
+    prompt_version: str
+    agent_version: str
+    model_name: str | None
+    tool_registry_version: str
+    model_policy_version: str
+    policy_version: str
+    okf_commit_sha: str
+    ruleset_version: str
+
+    @property
+    def is_graph_pinned(self) -> bool:
+        """그래프 실행에 결속돼 있는가.
+
+        하나라도 부재를 선언했으면 그래프 핀이 아니다 — 반쪽 핀은 핀이 아니고,
+        섞여 있으면 어느 쪽을 믿을지 알 수 없다.
+        """
+        return UNPINNED_NO_GRAPH not in (
+            self.graph_version,
+            self.prompt_version,
+            self.agent_version,
+        )
+
+
+@dataclass(frozen=True)
+class InvocationRef:
+    """**이번 한 번**의 호출 — 상관·멱등."""
+
+    session_id: str
+    thread_id: str
+    run_id: str
+    trace_id: str
+    event_id: str
+    idempotency_key: str
+
+
 @dataclass(frozen=True)
 class RuntimeIdentity:
+    """실행 신원. 세 축(`caller`·`pin`·`invocation`)의 **평평한** 저장 형태다.
+
+    축은 **뷰**로 제공한다. 세 조각을 따로 들고 다니게 하면 "어느 조각을 안 넘겼더라"는
+    새 실수 모드가 생기고, `run_state_store`가 쓰는 `RuntimeIdentity(**raw)` 복원이
+    깨져 저장된 run이 전부 복원 불가가 된다. 저장 형태는 그대로 두고 **읽는 방법**만 준다.
+    """
+
     tenant_id: str
     store_id: str | None
     actor_id: str
@@ -79,6 +157,47 @@ class RuntimeIdentity:
 
     def __post_init__(self) -> None:
         require_executable_digest(self.executable_digest)
+
+    @property
+    def caller(self) -> CallerIdentity:
+        """**누가** 부르는가."""
+        return CallerIdentity(
+            tenant_id=self.tenant_id,
+            store_id=self.store_id,
+            actor_id=self.actor_id,
+            actor_role=self.actor_role,
+            auth_type=self.auth_type,
+            caller_actor_id=self.caller_actor_id,
+            authority_context=self.authority_context,
+        )
+
+    @property
+    def pin(self) -> ExecutionPin:
+        """**무엇이** 돌고 있는가."""
+        return ExecutionPin(
+            graph_version=self.graph_version,
+            executable_digest=self.executable_digest,
+            prompt_version=self.prompt_version,
+            agent_version=self.agent_version,
+            model_name=self.model_name,
+            tool_registry_version=self.tool_registry_version,
+            model_policy_version=self.model_policy_version,
+            policy_version=self.policy_version,
+            okf_commit_sha=self.okf_commit_sha,
+            ruleset_version=self.ruleset_version,
+        )
+
+    @property
+    def invocation(self) -> InvocationRef:
+        """**이번 한 번**의 호출."""
+        return InvocationRef(
+            session_id=self.session_id,
+            thread_id=self.thread_id,
+            run_id=self.run_id,
+            trace_id=self.trace_id,
+            event_id=self.event_id,
+            idempotency_key=self.idempotency_key,
+        )
 
 
 @dataclass(frozen=True)

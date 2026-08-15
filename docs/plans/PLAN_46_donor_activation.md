@@ -636,21 +636,50 @@ provider(payload)       ← 3-튜플 반환
 
 ### Phase 7: 인가 신원 3축 분할 (분리 가능)
 **Goal**: MCP·도너 도구가 거짓 권위 없이 게이트를 지난다
-**Status**: Pending — **사람 판정 선행(PLAN_45 5.3 A/B/C/D)**
+**Status**: ✅ **Complete** (2026-08-15) — 뮤테이션 **M20~M27 전건 DETECTED**
 
-> 이 Phase는 독립 PLAN으로 분리해도 된다. 앞의 6개 Phase와 종속이 없다.
+착수 순서는 계획(7.1→7.4)과 다르게 **7.4 → 7.1 → 7.2 → 7.3**으로 갔다. 티어가 있어야
+7.2의 "티어별 요구"와 7.3의 "R2+ 지연"이 성립하기 때문이다.
 
-- [ ] 7.1 `RuntimeIdentity`를 `CallerIdentity`+`ExecutionPin`+`InvocationRef` 합성으로 분할
-      (이름은 유지 — 세 조각을 따로 들고 다니는 새 실수 모드를 만들지 않는다)
-- [ ] 7.2 `_binding_error`를 티어 인지로 — R0/R1은 graph 필드 불요
-- [ ] 7.3 R2+ MCP 호출은 직접 실행하지 않고 run/job 발행 후 handle 반환
-- [ ] 7.4 도달 가능한 도너 도구 7종을 `ToolRegistry`에 등재
-      ⚠️ R-tier·quota가 붙으면 **동작이 바뀐다** — 티어 배정표는 사람 확인
+- [x] **7.4** 도달 가능한 도너 도구 7종을 `TOOL_SPECS`에 등재 (H-13 배정표)
+  - retrieval 5 = **R0** · draft = **R1** · emit_signal = **R2**
+  - 🔑 **동작이 실제로 바뀌었다**: `seal_subagent`는 spec이 없으면 **조용히 통과**했다
+    (`_assert_tool_is_delegable`의 `if spec is None: return`). 즉 "subagent 상한 R1"이
+    도너 도구에 대해 아무 의미가 없었고 방어선은 이름 기반 하나뿐이었다. 이제 둘이다
+  - 🔒 **스키마는 비어 있다** — 조회 툴 시그니처의 `store_id`는 모델 인자가 아니라
+    **주입된 권위**다(`TenantScopeMiddleware._with_scope`가 무조건 덮어쓴다 — 실측 확인).
+    `_RESERVED_AUTHORITY_ARGUMENTS`가 지키는 경계라, 스키마에 실으면 "모델이 준 매장이
+    유효하다"고 선언하는 셈이 된다
+  - `execute`는 미도달이라 제외(PLAN_45 Phase 3.5 컷오버 소유)
+- [x] **7.1** `CallerIdentity`+`ExecutionPin`+`InvocationRef` — 이름 유지, **뷰**로 분할
+  - 저장 형태는 **평평한 채로** 둔다. 중첩으로 바꿨다면 `run_state_store`의
+    `RuntimeIdentity(**raw)` 복원이 깨져 저장된 run이 전부 복원 불가가 된다
+  - 🚨 **거짓 권위를 실물로 찾았다**: `composition._ingest_identity`가
+    `graph_version="g1"`·`prompt_version="p1"`·`agent_version="a1"`을 **지어내고** 있었다.
+    OKF 인입 워커는 그래프 실행이 아닌데 20개 필드가 전부 필수라 7개를 발명한 것이다.
+    `UNPINNED_NO_GRAPH`가 "그래프 실행이 아니다"라고 **자기 서술**한다
+  - 🔒 `executable_digest`에는 쓸 수 없다 — `current_executable_digest()`로 언제나 얻어지는
+    "없을 수 없는 값"이고, 어떤 코드가 돌았는지에 대한 유일한 기계 검증 수단이다
+- [x] **7.2** `_binding_error` 티어 인지 — R0/R1은 graph 핀 불요, **R2+는 필수**
+  - 🚨 **두 번째 발견 — 공허한 일치**: `build_okf_openai_vision`이 정책을
+    `policy_version="pv1"`·`model_policy_version="mp1"`로 만들고 있었다. 지어낸 신원과
+    지어낸 정책이 **서로 일치**해서 게이트웨이 버전 검사가 통과했다 — 두 발명품의
+    합의는 아무것도 증명하지 않는다. 양쪽을 부재 선언으로 바꾸고,
+    **tenant를 지닌 정책은 부재를 선언할 수 없다**를 센서로 못박았다
+  - 반쪽 핀은 핀이 아니다(셋 중 하나만 부재여도 그래프를 특정할 수 없다)
+- [x] **7.3** R2+ MCP 호출은 직접 실행하지 않고 job 발행 후 handle 반환
+  - 🚨 **세 번째 발견**: `build_signal_spec`의 주석은 "MCP에 있어도 `ReviewGate`가
+    `case_id`를 주입하므로 게이트 보증이 유지된다"고 말한다. **호출자가 우리 에이전트일
+    때만** 참이다. MCP 서버는 URL·인증만 있으면 누구나 부르고 `ReviewGate`는 에이전트 쪽
+    미들웨어라 그 경로에 없다 — 핸들러는 게이트가 돈 **증거**가 아니라 돌았다는 **주장**을
+    검사하고 있었다
+  - **게이트는 훅이 아니라 필수다.** `register_tools`가 `tier_gated`를 무조건 적용한다.
+    선택적 훅이면 조립 경로 하나가 빼먹는 순간 R2가 열린다
+  - 발행기 미주입·미등록 도구는 **fail-closed**
 
-**실측 비용**: `RuntimeIdentity` 생성 지점 12개(src 9 + test 3), 그중 3개는
-역직렬화기(`automation.py:102`·`eval_promotion.py:160`·`run_state_store.py:195`).
-실제 신규 발급은 `run_factory.py` 2곳 + `composition.py` + `curation.py`.
-리졸버가 중앙화돼 있어 분할 표면이 좁다.
+**실측 비용**(착수 전 추정): `RuntimeIdentity` 생성 지점 12개(src 9 + test 3), 그중 3개는
+역직렬화기. → **실제로는 생성 지점을 하나도 고치지 않았다.** 필드를 그대로 두고 뷰를
+얹었기 때문이다. 고친 곳은 거짓 핀을 심던 `composition.py` 두 곳뿐이다.
 
 ---
 
@@ -809,10 +838,10 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
 - **Phase 4 (계약 고정)**: ✅ 100% — 뮤테이션 M20 DETECTED. PLAN_45 §7 미결 3건 종료
 - Phase 5 (3.5b·C2): 0%
 - Phase 6 (자산 처분): 0%
-- Phase 7 (신원 분할): 0%
+- **Phase 7 (신원 분할)**: ✅ 100% — 뮤테이션 M20~M27. 거짓 권위 **3건 실물 적발**
 - Phase 8 (Langfuse eval): 0% — H-9 **판정 완료**(self-host). 잔여 = 8.0a EE retention 경계
 
-**총 9 Phase · 완료 5 · 잔여 4.**
+**총 9 Phase · 완료 6 · 잔여 3** (5 · 6 · 8).
 
 **사람 판정은 2026-08-15에 전량 종료됐다.** 잔여 차단은 전부 *외부 입력*(키·시크릿·
 노무사 서명)이고, 그 앞까지는 모두 진행 가능하다.
@@ -865,3 +894,20 @@ LangSmith가 self-host에 enterprise 계약을 요구하는 것과 대비된다.
   계약(`bind_tools`가 스키마를 받고, 응답이 `tool_calls`를 싣는다)을 **만족시키는** 것이다.
   이 원칙을 `AGENTS.md`에 규약으로 올리고 `test/harness/test_langchain_ecosystem.py`로
   강제한다 — 규약은 문서에만 있으면 다음 사람이 모른다.
+- (2026-08-15, Phase 7) **필수 필드는 거짓말을 만든다.** `RuntimeIdentity`가 20개 필드를
+  전부 요구하자, 그래프가 없는 호출자(OKF 인입 워커)는 통과를 위해 `"g1"`·`"p1"`·`"a1"`을
+  **발명했다**. 필드를 필수로 두면 값이 채워지는 것은 맞지만 **참이 되지는 않는다** —
+  그리고 게이트는 채워진 값을 진짜로 읽는다. 없을 수 있는 것은 없다고 **말할 수 있어야**
+  한다. 빈 문자열은 답이 아니다("빠뜨렸다"와 구분되지 않는다). 자기 서술하는 값이 답이다.
+- (2026-08-15, Phase 7) **두 발명품의 합의는 증거가 아니다.** OKF vision 경로는 신원과
+  정책 **양쪽**에 `"pv1"`/`"mp1"`을 심었고, 게이트웨이의 버전 일치 검사는 그래서 통과했다.
+  검사가 도는 것과 검사가 무언가를 증명하는 것은 다르다. 이 부류를 찾는 방법: **비교의
+  양변이 같은 손에서 나왔는지** 본다. 같은 손이면 그 검사는 장식이다.
+- (2026-08-15, Phase 7) **주석이 서술하는 보증의 유효 범위를 의심한다.** `build_signal_spec`은
+  "MCP에 있어도 `ReviewGate`가 게이트한다"고 적혀 있었다. 참이지만 **호출자가 우리
+  에이전트일 때만** 참이다. 보증을 읽을 때는 "누가 부를 때 참인가"를 함께 물어야 한다 —
+  이 PLAN에서 세 번째로 주석이 코드보다 위험했던 사례다.
+- (2026-08-15, Phase 7) **`spec is None → return`은 조용한 면제다.** `seal_subagent`가
+  레지스트리에 없는 도구를 통과시키고 있었고, 도너 도구 전부가 레지스트리 밖이었다 —
+  즉 "subagent 상한 R1"은 도너에 대해 **한 번도 적용된 적이 없었다**. 모르면 통과가
+  아니라 모르면 거부여야 한다. 같은 판단을 `tier_gated`의 미등록 도구 처리에 적용했다.

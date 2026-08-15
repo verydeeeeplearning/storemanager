@@ -17,6 +17,11 @@ def test_runtime_contract_names_exist():
     """PLAN_27 runtime contracts are part of the contract-first domain surface."""
     for name in (
         "RuntimeIdentity",
+        # PLAN_46 Phase 7.1 (H-5=D): 신원 3축. `RuntimeIdentity`의 저장 형태는 평평한
+        # 채로 두고 축은 뷰로 준다 — 세 조각을 따로 들고 다니는 실수 모드를 만들지 않는다.
+        "CallerIdentity",
+        "ExecutionPin",
+        "InvocationRef",
         "RuntimeControlKnobs",
         "ActionRiskTier",
         "TerminationReason",

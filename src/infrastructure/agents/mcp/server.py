@@ -39,6 +39,7 @@ def register_tools(
     *,
     freshness: timedelta,
     wrap: Callable[[Callable[..., Any]], Callable[..., Any]] = lambda run: run,
+    issue_job: Any = None,
 ) -> None:
     """조회·집행 사양을 FastMCP 툴로 등록한다.
 
@@ -49,7 +50,17 @@ def register_tools(
     `wrap`은 Store OS가 등록 직전에 핸들러를 감싸는 훅이다(PLAN_45 Phase 5.2c).
     멀티테넌트에서는 요청별 테넌트 결속이 여기서 들어간다 — **등록 경로가 하나뿐이라
     도너가 툴을 추가해도 자동으로 감싸진다.** 기본값은 항등이라 도너 동작은 그대로다.
+
+    🚨 **티어 게이트는 훅이 아니라 필수다** (PLAN_46 Phase 7.3). `tier_gated`를 여기서
+    **무조건** 적용한다. 선택적 훅으로 두면 어느 조립 경로 하나가 그것을 빼먹는 순간
+    R2 도구가 `ReviewGate` 없이 MCP로 열린다 — 위 `wrap` 설명이 말하는 "빠뜨리면 조용히
+    새는" 바로 그 실수 모드다. `issue_job`이 없으면 R2+는 실행되지 않고 거부된다.
+
+    감싸는 순서는 `wrap(tier_gated(run))` — 테넌트 결속이 **바깥**이다. job 발행은
+    테넌트를 알아야 하므로 스코프가 세팅된 뒤에 일어나야 한다.
     """
+    from src.infrastructure.agents.mcp_seam import tier_gated
+
     clock = SystemClock()
 
     def make_use_case(store_id: StoreId) -> RetrieveObservationUseCase:
@@ -59,16 +70,19 @@ def register_tools(
             freshness=freshness,
         )
 
+    def register(spec: Any) -> None:
+        gated = tier_gated(spec.run, spec.name, issue_job=issue_job)
+        mcp.add_tool(wrap(gated), name=spec.name, description=spec.description)
+
     for spec in build_retrieval_specs(make_use_case):
-        mcp.add_tool(wrap(spec.run), name=spec.name, description=spec.description)
+        register(spec)
 
     emit = EmitSignalUseCase(
         notifier=ConsoleNotifier(),
         ledger=StoreLedger(store),
         clock=clock,
     )
-    signal_spec = build_signal_spec(emit)
-    mcp.add_tool(wrap(signal_spec.run), name=signal_spec.name, description=signal_spec.description)
+    register(build_signal_spec(emit))
 
 
 def create_server(

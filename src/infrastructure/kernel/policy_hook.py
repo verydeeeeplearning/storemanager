@@ -35,6 +35,16 @@ Sanitizer = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 
 _SYNC_CATEGORIES = {"read", "context", "driver", "domain"}
 _HIGH_RISK = {ActionRiskTier.R3, ActionRiskTier.R4}
+_GRAPH_PINNED_TIERS = {ActionRiskTier.R2, ActionRiskTier.R3, ActionRiskTier.R4}
+"""그래프 핀을 **요구하는** 티어 (PLAN_46 Phase 7.2, H-5=D).
+
+R0/R1은 면제한다. 조회·순수계산은 되돌릴 것이 없고, 면제가 없으면 그래프 실행이 아닌
+호출(인입 워커·배치·MCP)이 조회 한 번을 위해 핀을 **지어내게** 된다 — 그 발명은
+게이트에게 진짜 핀으로 보인다. 없는 것은 없다고 말하게 하고, 위험한 곳에서만 요구한다.
+
+R2+는 요구한다. 외부효과·제안·집행은 "어느 그래프가 이걸 시켰나"에 답이 없으면
+사후 추적이 끊긴다.
+"""
 _MAX_ARGUMENT_BYTES = 64 * 1024
 _MAX_JSON_DEPTH = 20
 _RESERVED_AUTHORITY_ARGUMENTS = frozenset(
@@ -166,6 +176,24 @@ _SANDBOX_EXECUTE_SCHEMA = _schema(
     {"profile": "string", "argv": "array", "input_refs": "array"},
     required=("profile", "argv", "input_refs"),
 )
+# 도너 도구 (PLAN_46 Phase 7.4). 조회 5종은 **빈 스키마**다 — LangChain 시그니처의
+# `store_id`는 모델 인자가 아니라 주입된 권위이고(`TenantScopeMiddleware._with_scope`가
+# 무조건 덮어쓴다), `_RESERVED_AUTHORITY_ARGUMENTS`가 지키는 경계다. 스키마에 실으면
+# "모델이 준 매장이 유효하다"고 선언하는 셈이 된다.
+_DRAFT_SCHEMA = _schema({"title": "string", "body": "string"}, required=("title", "body"))
+_EMIT_SIGNAL_SCHEMA = _schema(
+    {
+        "judgment_type": "string",
+        "criterion_source": "string",
+        "claim": "string",
+        "evidence": "array",
+        "impact_score": "number",
+        "deadline": "string",
+        "proposed_action": "string",
+    },
+    # `store_id`·`case_id`는 여기 없다 — ReviewGate가 채운다. 모델이 주는 값이 아니다.
+    required=("judgment_type", "criterion_source", "claim", "evidence", "impact_score"),
+)
 _MCP_SEARCH_CATALOG_SCHEMA = _schema({"query": "string"}, required=("query",))
 _MCP_NOTIFY_CATALOG_SCHEMA = _schema(
     {"recipient_ref": "string", "message_ref": "string"},
@@ -195,6 +223,14 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:review_labor_calculation": _LABOR_REVIEW_SCHEMA,
         "schema:notify_send_staff": _NOTIFY_SCHEMA,
         "schema:sandbox_execute": _SANDBOX_EXECUTE_SCHEMA,
+        # 도너 도구 (PLAN_46 Phase 7.4).
+        "schema:retrieve_store_profile": _EMPTY_SCHEMA,
+        "schema:retrieve_criteria": _EMPTY_SCHEMA,
+        "schema:retrieve_owner_operations": _EMPTY_SCHEMA,
+        "schema:retrieve_case_history": _EMPTY_SCHEMA,
+        "schema:retrieve_external_notice": _EMPTY_SCHEMA,
+        "schema:draft": _DRAFT_SCHEMA,
+        "schema:emit_signal": _EMIT_SIGNAL_SCHEMA,
         # Catalog-only remote contracts. Production execution binds the reviewed MCP
         # manifest's exact schema; these entries are never included in the local
         # executable registry assembled by the composition root.
@@ -282,6 +318,21 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
                 sanitizer="sanitize:notify",
                 capabilities=("mon03",),
             ),
+            # ── 도너 도구 (PLAN_46 Phase 7.4, 티어 = H-13 사람 판정) ──────────────
+            # 등재의 효과: `seal_subagent`가 tier를 **볼 수 있게** 된다. 등재 전에는
+            # spec이 없어 조용히 통과했고, "subagent 상한 R1"이 도너 도구에 대해
+            # 아무 의미가 없었다.
+            _tool_spec("retrieve_store_profile", "read", ActionRiskTier.R0),
+            _tool_spec("retrieve_criteria", "read", ActionRiskTier.R0),
+            _tool_spec("retrieve_owner_operations", "read", ActionRiskTier.R0),
+            _tool_spec("retrieve_case_history", "read", ActionRiskTier.R0),
+            _tool_spec("retrieve_external_notice", "read", ActionRiskTier.R0),
+            # 초안은 바깥으로 나가지 않는다 — 순수 계산이라 domain/R1.
+            _tool_spec("draft", "domain", ActionRiskTier.R1),
+            # 🔒 R2다. ReviewGate가 이미 게이트하므로 **이중 승인은 걸지 않는다**(설계서 7B).
+            # R2인 이유는 승인 때문이 아니라 위임 상한(R1) 때문이다 — 이 티어가
+            # `EFFECT_BEARING_TOOLS` 이름 차단에 이어 두 번째 방어선이 된다.
+            _tool_spec("emit_signal", "notify", ActionRiskTier.R2, sanitizer="sanitize:notify"),
         )
     }
 )
@@ -527,6 +578,10 @@ class StaticToolPolicyGateway:
             return "tool category mismatch with canonical ToolSpec"
         if spec.action_risk_tier in _HIGH_RISK and call.category in _SYNC_CATEGORIES:
             return "high-risk tool cannot use a synchronous category"
+        if spec.action_risk_tier in _GRAPH_PINNED_TIERS and not identity.pin.is_graph_pinned:
+            # 🔒 여기서 티어를 spec에서 읽는다 — envelope이 아니다. 위에서 둘의 일치를
+            #    이미 확인했지만, 권위의 출처는 언제나 서버 레지스트리다.
+            return f"{spec.action_risk_tier.value} tool requires a graph pin"
         if call.args_schema_ref != spec.args_schema_ref:
             return "envelope schema ref does not match canonical ToolSpec"
         if call.input_schema_hash != spec.input_schema_hash:
