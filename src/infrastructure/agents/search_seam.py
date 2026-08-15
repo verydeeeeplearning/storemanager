@@ -41,12 +41,19 @@ class PolicyBoundSearch:
 
     ctx: RunContext
     scope: Any
-    authorize: Any
-    """`ToolPolicyGateway.authorize(call, policy) -> ToolDecision` 자리."""
-    execute: Any
-    """인가된 호출을 실제로 수행하는 실행기(`ToolExecutionRegistry.execute` 자리)."""
+    run: Any
+    """`PolicyBoundExecutor.execute(call, policy, handler)` 자리 — **하나의 sync 경계**.
+
+    🔒 `authorize` + 별도 `execute` 조합을 쓰지 않는다(2026-08-15 시정). 그 조합은
+    `prepare(...).decision`만 꺼내 **frozen canonical bytes를 버리고** 원본으로 실행했고,
+    `record_result`가 불리지 않아 외부로 나간 호출의 감사 기록이 남지 않았다.
+    `PolicyBoundExecutor`가 prepare → EXECUTE_SYNC 확인 → frozen 인자로 1회 실행 →
+    결과 1건 기록을 이미 원자적으로 한다. 그 경계를 재구현하지 않고 통과한다.
+    """
     build_call: Any
     """(tool_name, arguments) -> ToolCallEnvelope. 서버소유 봉투 조립을 주입한다."""
+    handler: Any
+    """frozen 인자를 받아 실제 검색을 수행한다(`Mapping -> ToolResult`)."""
 
     def search(self, query: str, *, max_results: int = 5) -> Any:
         """도너 `SearchPort.search` 시그니처. **인가를 통과해야만** 실행된다."""
@@ -55,13 +62,11 @@ class PolicyBoundSearch:
             "max_results": self._bounded_results(max_results),
         }
         call = self.build_call(WEB_SEARCH_TOOL, arguments)
-        decision = self.authorize(call, self.ctx.policy)
-        if getattr(decision, "kind", None) != "EXECUTE_SYNC":
-            raise InvalidValue(
-                f"web_search not authorized ({getattr(decision, 'kind', 'unknown')}) — "
-                f"{getattr(decision, 'reason', '')}"
-            )
-        return self.execute(call, self.scope, context=self.ctx, decision=decision)
+        result = self.run(call, self.ctx.policy, self.handler)
+        # `trusted_projection`만 돌려준다 — `ToolResult` 계약이 "sanitized, schema-pinned
+        # data only; raw remote output stays quarantined by ref"라고 못박는다. 웹 검색
+        # 결과는 **신뢰할 수 없는 외부 콘텐츠**라 이 구분이 특히 중요하다.
+        return result.trusted_projection
 
     def _safe_query(self, query: object) -> str:
         if not isinstance(query, str) or not query.strip():
