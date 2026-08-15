@@ -873,26 +873,47 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   → `0072_agent_store.sql` + [`store_seam.py`](../../src/infrastructure/agents/store_seam.py),
   `store_for` 미주입 시 구동 거부. 센서 11건 · 뮤테이션 5/6 검출.
 
-- [ ] **5.2b: MCP 서버를 api 프로세스에 mount** — ⚠️ **미해결 설계 지점**
+- [x] **5.2b: 요청별 테넌트 결속 완료** ✅ 2026-08-15 —
+  [`mcp_seam.py`](../../src/infrastructure/agents/mcp_seam.py)
 
-  `app.mount("/mcp", mcp.streamable_http_app())` 자체는 간단하다. 어려운 것은
-  **요청별 테넌트 해석**이다. FastMCP 툴은 평범한 함수라 HTTP 요청을 받지 않는데,
-  Store OS에서 테넌트는 **인증된 요청**에서만 와야 한다 — 툴 인자에서 오면 그것이 곧
-  크로스테넌트 통로다(도너 툴은 `store_id`를 인자로 받는다).
+  실측 2건이 설계를 정했다:
+  ① stateless streamable HTTP에서 `ctx.request_context.request`는 Starlette `Request`이고
+  `Authorization`이 보인다 → 요청에서 테넌트를 해석할 수 있다.
+  ② 🚨 **FastMCP는 동기 툴을 이벤트 루프 위에서 직접 호출한다**
+  (`FuncMetadata.call_fn_with_arg_validation`: `fn_is_async`가 아니면 `return fn(**kw)`).
+  도너 툴은 전부 동기이고 store가 이제 Postgres라, 툴 호출 하나가 DB 왕복 동안 서버 루프를
+  막는다 — 인메모리일 때는 드러나지 않던 문제다. 그래서 래퍼를 **async**로 만들고 도너
+  핸들러를 `to_thread`로 보낸다.
 
-  즉 `register_tools(mcp, store, …)`처럼 **store를 서버 조립 시점에 한 번 고정**하는
-  현재 시그니처로는 멀티테넌트를 담을 수 없다. 요청 스코프에서 store를 만드는 경로
-  (ASGI 미들웨어가 인증 → ContextVar, 또는 FastMCP `Context` 주입)가 필요하고,
-  그 선택이 곧 격리 경계라 **테스트를 먼저 세우고 정해야 한다**.
+  `RequestScopedTenantStore`가 조립 표면을 건드리지 않고 매 연산을 지금 요청의 테넌트로
+  위임한다. 스코프 없으면 거부(기본 테넌트로 떨어지지 않는다). 센서 7건 · 뮤테이션 4/4.
+  §2.7 Phase 5 부채(`test_mcp_tools` 3건)를 **테넌시 축을 더해** 갚았다 — 두 테넌트가
+  같은 `store_id` 인자로 불러도 서로를 못 본다.
 
-  선결로 복원할 것: `test_mcp_tools` 3건(§2.7 Phase 5 부채) — 테넌시를 아는 store 위에서
-  **실 HTTP를 넘어** 동등 커버리지. 여기에 크로스테넌트 시도를 추가한다.
+- [ ] **5.2c: api 프로세스 mount + 실 인증 결속** — `app.mount("/mcp", …)`와
+  `resolve`를 골격 `api.auth`에 연결. 테넌트 해석 메커니즘은 5.2b가 이미 증명했다.
 
 - [ ] 5.3: **MCP 도구도 `ToolPolicyGateway` 경유** — reviewed MCP 정책. MCP 뒤에 있다고 게이트를 우회하지 않는다
 
-  ⚠️ 실측: 현재 게이트를 지나는 도너 도구는 `search_seam.PolicyBoundSearch` **하나뿐**이다.
-  retrieval 5종과 `emit_signal`은 도너 `ReviewGate`와 `notifier_seam`이 각각 맡고 있고
-  정규 도구 레지스트리 밖에 있다. MCP가 같은 사양을 노출하므로 5.3은 이 갭을 같이 닫는다.
+  #### 🔍 배선 실측 지도 (2026-08-15) — 무엇이 실제로 도달 가능한가
+
+  | 도너 자산 | `src/`에서 조립됨? | 결과 |
+  |---|---|---|
+  | patrol 7 도구(`draft`·`emit_signal`·`retrieve_*` 5) | ✅ | `/tick`에서 실행됨 |
+  | `ApprovalBoundExecutor`(execute) | ❌ 호출처 0 | 3.5 컷오버 대기 |
+  | `PolicyBoundSearch` · `TavilySearcher` | ❌ 호출처 0(테스트에만) | **검색 미도달** |
+  | `build_searcher` · `build_analyst` | ❌ 호출처 0 | subagent 미도달 |
+  | `PostgresDeepAgentJobStore` | ❌ 호출처 0 | 3.5b 대기 |
+  | `RequestScopedTenantStore`·`tenant_scoped` | ❌ 호출처 0 | 5.2c 대기 |
+
+  → **좋은 소식**: 게이트 밖으로 나가는 외부 검색이 production에 **없다**(Tavily 미도달).
+  "게이트를 지나는 도구가 하나뿐"이 곧 라이브 갭인 것은 아니었다.
+
+  → **남는 진짜 질문**: 실제로 도달 가능한 도너 도구 7종(retrieval 5 + `emit_signal` +
+  `draft`)은 `ToolPolicyGateway`가 아니라 도너 `ReviewGate`와 골격 `notifier_seam`을
+  지난다. 정규 도구 레지스트리 밖이라 R-tier·quota·`tool_audit_sink`가 붙지 않는다.
+  5.3은 이 7종을 레지스트리에 올릴지, 아니면 ReviewGate+notifier_seam 조합을 동등한
+  통제로 인정하고 문서화할지를 **먼저 판정**해야 한다 — 코드보다 판정이 앞선다.
 - [ ] 5.4: `PLAN_34` 개정 **불필요** 확인 (토폴로지 무변경) — 확인만 하고 문서는 손대지 않는다
 - [ ] 5.5: 분리 재검토 트리거 3종(§7)을 운영 문서에 기록
 
@@ -1051,12 +1072,13 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   잔여 = **C2 관측 18**(최종 게이트) · 3.5 capability 컷오버(**C7 job 테넌시 포함** —
   producer가 없어 이관)
 - Phase 4 (의존성·provider): **100%** ✅ PLAN_44 Phase 4에서 선행 완료
-- Phase 5 (MCP 배선): **~25%** — 5.1 통합 확정 · **5.2a 테넌시 인지 store 확보**(0072 +
-  `store_seam.py`). 그 과정에서 production이 `InMemoryStore`로 떨어져 있던 결함을 시정.
-  잔여 = 5.2b mount 시 **요청별 테넌트 해석**(미해결 설계 지점) · 5.3 MCP 도구 게이트 경유
+- Phase 5 (MCP 배선): **~55%** — 5.1 통합 확정 · **5.2a 테넌시 인지 store**(0072 +
+  `store_seam.py`, production이 `InMemoryStore`로 떨어져 있던 결함 시정) ·
+  **5.2b 요청별 테넌트 결속**(`mcp_seam.py`, 센서 7 · 뮤테이션 4/4, FastMCP가 동기 툴로
+  루프를 막는 문제까지 시정). 잔여 = 5.2c api mount + 실 인증 · 5.3 게이트 경유 판정
 - Phase 6 (계약 회복 검증): 0%
 
-**전체**: 약 90%
+**전체**: 약 92%
 
 ## Notes & Learnings
 
