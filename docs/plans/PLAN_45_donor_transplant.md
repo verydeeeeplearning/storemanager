@@ -974,7 +974,11 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   - `pnpm api:generate` → **drift 0** (MCP 라우터를 일부러 복구하지 않은 5.2a 판단이 유지됨)
   - `pnpm typecheck`(web + mobile) exit 0
   - web vitest **42 passed · 1 skipped**
-  - ⏸ Playwright는 앱 기동이 필요해 이 구간에서 돌리지 않았다 — `pnpm run e2e:test`
+  - Playwright **실행함**: 킷 스모크 `e2e:selftest` **1 passed**. 전체 critical flow는
+    `[setup] authenticate`에서 멈춘다 — `E2E_USER_EMAIL`·`E2E_TEST_SECRET` env가 없어서다
+    (시크릿 커밋 금지 항목, 코드 결함 아님). 18건이 미실행으로 남는다.
+    → **사람 항목**: 두 env를 넣으면 critical flow가 열린다. `playwright.config.ts`가
+    스스로 `pnpm dev`를 띄우므로 앱 기동은 별도 준비가 필요 없다.
 - [ ] 6.3: 인수 요구사항 전건 GREEN + **뮤테이션 실증** (PLAN_44 Phase 1 규약)
 - [ ] 6.4: `PLAN_00 §1.1` 갱신 · `PLAN_39` `superseded_by` 표기
 
@@ -1126,9 +1130,9 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   **5.2c 조립+골격 인증 결속**(`register_tools` wrap 훅 — 도너가 툴을 늘려도 자동 포함).
   센서 10 · 뮤테이션 8종 중 6 즉시 검출, 1은 행동보존, 1은 진짜 공백이라 테스트 추가 후 검출.
   잔여 = **5.3 인가 모델 판정**(A/B/C — 사람) · 5.4/5.5 문서
-- Phase 6 (계약 회복 검증): **~85%** — 6.1 마커 회복 판정(목표 수치가 PLAN_44 이전
+- Phase 6 (계약 회복 검증): **~95%** — 6.1 마커 회복 판정(목표 수치가 PLAN_44 이전
   기준선이라 낡았음을 확인, 감소분은 이미 귀속됨) · 6.2 웹 계약 drift 0 · 타입체크 ·
-  vitest GREEN. 잔여 = Playwright(앱 기동 필요)
+  vitest GREEN · Playwright selftest GREEN. 잔여 = critical flow 18건(E2E 시크릿 env — 사람)
 
 **전체**: 약 94%
 
