@@ -1,0 +1,27 @@
+import type { Metadata } from 'next';
+import { FeatureScreenShell } from '@/components/FeatureScreenShell';
+import { parseMarginView } from '@/lib/feature-views';
+
+/**
+ * 마진 분석 (F05) — 데모 `W-MARGIN` (PLAN_49 M4 · `_설계브리프` §4.1 E4a).
+ *
+ * 🔴 **M2 Exit *"가입 → 등록 → 마진 열람 완주"* 가 도달하는 화면이다.** 여기가 없어서
+ *    그 Exit 이 도달 불가였다(§7.5 D-2).
+ *
+ * 🔒 백엔드가 `calculation_status:'blocked'` 로 **판단을 거부**하면 숫자를 그리지 않는다.
+ *    0원으로 채우면 계산 실패가 아니라 **틀린 계산**이 된다. 무엇이 없는지를 말한다.
+ */
+
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: '마진 분석' };
+
+export default function MarginPage() {
+  return (
+    <FeatureScreenShell
+      feature="F05"
+      title="마진 분석"
+      subtitle="직접원가 기준 · 오늘"
+      parse={parseMarginView}
+    />
+  );
+}

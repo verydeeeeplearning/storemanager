@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  parseCampaignView,
+  parseGrantView,
+  parseInventoryView,
+  parseListView,
+  parseMarginView,
+} from '@/lib/feature-views';
+
+/**
+ * 기능 5+ 화면의 **상태 3분기**가 지켜지는가 (PLAN_49 M4).
+ *
+ * 🔴 가장 위험한 실수는 `insufficient`(근거 부족 — 입력을 채워야 열림)를 `empty`(대상 0건 —
+ *    기다리면 됨)로 접는 것이다. 접으면 점주는 영원히 기다린다.
+ *
+ * 🔴 그다음이 F05 다. 백엔드가 `calculation_status:'blocked'` 로 **판단을 거부**했는데
+ *    화면이 `0원` 을 그리면 계산 실패가 아니라 **틀린 계산**이 된다.
+ *
+ * 픽스처는 2026-08-17 로컬 실 FastAPI 응답에서 가져왔다(형태를 지어내지 않았다).
+ */
+
+const BLOCKED_MARGIN = {
+  data: {
+    metric_label: '상품 직접 원재료비 기준 마진',
+    excluded_costs: ['labor', 'rent', 'utilities'],
+    calculation_status: 'blocked',
+    missing_fields: ['sales'],
+    total_direct_cost_margin_krw: null,
+    direct_cost_margin_rate: null,
+    lines: [],
+  },
+};
+
+describe('F05 마진', () => {
+  it('🔴 계산이 거부되면 숫자를 그리지 않는다', () => {
+    const view = parseMarginView(BLOCKED_MARGIN);
+    expect(view?.status).toBe('insufficient');
+    expect(view?.reasons).toEqual(['입력 없음: sales']);
+    // 0원이 어디에도 나오면 안 된다.
+    expect(JSON.stringify(view)).not.toContain('0원');
+  });
+
+  it('🔒 제외된 비용을 항상 밝힌다 — 인건비 뺀 값을 "마진"으로 읽으면 안 된다', () => {
+    const view = parseMarginView(BLOCKED_MARGIN);
+    const excluded = view?.notes.find((note) => note.label === '제외된 비용');
+    expect(excluded?.value).toContain('labor');
+    expect(excluded?.value).toContain('rent');
+  });
+
+  it('계산되면 금액과 비율을 함께 준다', () => {
+    const view = parseMarginView({
+      data: {
+        metric_label: '마진',
+        excluded_costs: [],
+        calculation_status: 'calculated',
+        missing_fields: [],
+        total_direct_cost_margin_krw: 1234567,
+        direct_cost_margin_rate: 0.421,
+        lines: [{ menu_name: '아메리카노', direct_cost_margin_krw: 2500 }],
+      },
+    });
+    expect(view?.status).toBe('ready');
+    expect(view?.notes[0].value).toBe('1,234,567원 (42.1%)');
+    expect(view?.items).toEqual([{ title: '아메리카노', detail: '2,500원' }]);
+  });
+
+  it('봉투가 아니면 null — 못 읽음과 비어 있음을 섞지 않는다', () => {
+    expect(parseMarginView(null)).toBeNull();
+    expect(parseMarginView({ items: [] })).toBeNull();
+  });
+});
+
+describe('F06 지원사업', () => {
+  it('매장 정보가 없으면 insufficient — 공고가 없는 것이 아니다', () => {
+    const view = parseGrantView({
+      data: { missing_profile_facts: ['biz_type', 'region'], items: [] },
+    });
+    expect(view?.status).toBe('insufficient');
+    expect(view?.reasons).toHaveLength(2);
+  });
+
+  it('정보가 다 있고 결과가 0건이면 empty', () => {
+    const view = parseGrantView({ data: { missing_profile_facts: [], items: [] } });
+    expect(view?.status).toBe('empty');
+    expect(view?.reasons).toEqual([]);
+  });
+});
+
+describe('F07 재고', () => {
+  it('스냅샷이 없으면 insufficient', () => {
+    const view = parseInventoryView({ snapshot: null, items: [], effect_capability: 'PROPOSAL_ONLY' });
+    expect(view?.status).toBe('insufficient');
+  });
+
+  it('🔒 제안 전용이라는 사실을 화면에 남긴다', () => {
+    const view = parseInventoryView({ snapshot: null, items: [], effect_capability: 'PROPOSAL_ONLY' });
+    expect(view?.notes.some((note) => note.value === 'PROPOSAL_ONLY')).toBe(true);
+  });
+
+  it('스냅샷이 있고 품목이 0건이면 empty', () => {
+    const view = parseInventoryView({ snapshot: {}, items: [], effect_capability: 'PROPOSAL_ONLY' });
+    expect(view?.status).toBe('empty');
+  });
+});
+
+describe('F08 · F09 목록형', () => {
+  const labels = { empty: '없음', ready: '있음' };
+
+  it('빈 목록은 empty', () => {
+    expect(parseListView({ items: [] }, labels)?.status).toBe('empty');
+  });
+
+  it('items 가 없으면 null — 못 읽은 것이다', () => {
+    expect(parseListView({}, labels)).toBeNull();
+    expect(parseListView(null, labels)).toBeNull();
+  });
+
+  it('제목 후보를 순서대로 찾는다', () => {
+    const view = parseListView({ items: [{ subject: '환불 문의', state: 'OPEN' }] }, labels);
+    expect(view?.items).toEqual([{ title: '환불 문의', detail: 'OPEN' }]);
+  });
+});
+
+describe('F10 캠페인', () => {
+  it('근거가 부족하면 이유를 전부 말한다', () => {
+    const view = parseCampaignView({
+      data: {
+        candidate_window: '14:00-17:00 Asia/Seoul',
+        outcome: 'insufficient_data',
+        reasons: ['forecast_quality_missing', 'capacity_missing'],
+        causal_claim_allowed: false,
+      },
+    });
+    expect(view?.status).toBe('insufficient');
+    expect(view?.reasons).toHaveLength(2);
+  });
+
+  it('🔒 인과로 읽히지 않게 한계를 명시한다', () => {
+    const view = parseCampaignView({
+      data: { outcome: 'insufficient_data', reasons: [], causal_claim_allowed: false },
+    });
+    expect(view?.notes.some((note) => note.label === '해석 한계')).toBe(true);
+  });
+});
+
+describe('🔒 세 상태가 실제로 갈린다 — 공허한 통과 방지', () => {
+  it('같은 파서가 세 값을 다 낸다', () => {
+    const statuses = new Set([
+      parseMarginView(BLOCKED_MARGIN)?.status,
+      parseMarginView({
+        data: { calculation_status: 'calculated', missing_fields: [], lines: [], excluded_costs: [] },
+      })?.status,
+      parseMarginView({
+        data: {
+          calculation_status: 'calculated',
+          missing_fields: [],
+          excluded_costs: [],
+          lines: [{ menu_name: 'x', direct_cost_margin_krw: 1 }],
+        },
+      })?.status,
+    ]);
+    expect(statuses).toEqual(new Set(['insufficient', 'empty', 'ready']));
+  });
+});

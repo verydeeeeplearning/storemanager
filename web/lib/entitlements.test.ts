@@ -56,6 +56,14 @@ describe('featureLabel', () => {
   it('모르는 코드는 그대로 보여준다 (빈 칸이 되지 않게)', () => {
     expect(featureLabel('F99')).toBe('F99');
   });
+
+  it('🔴 백엔드가 돌려주는 전 기능에 이름이 있다 — 점주에게 "F01"을 보이지 않는다', () => {
+    // 2026-08-17 실측: F01~F04 가 빠져 `/store` 에 코드가 그대로 떴다. fallback 이
+    // 누락을 조용히 삼켜서 아무 테스트도 잡지 못했다 — 그래서 목록을 여기서 고정한다.
+    for (const feature of ['F01', 'F02', 'F03', 'F04', 'F05', 'F06', 'F07', 'F08', 'F09', 'F10']) {
+      expect(featureLabel(feature), `${feature}: 이름이 없어 코드가 노출된다`).not.toBe(feature);
+    }
+  });
 });
 
 describe('parseEntitlements', () => {

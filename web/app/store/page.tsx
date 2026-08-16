@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { featureLabel, isUnlocked, unlockHint } from '@/lib/entitlements';
+import { featureScreenOf } from '@/lib/feature-screens';
 import { loadEntitlements, loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 
@@ -46,10 +48,23 @@ export default async function StorePage() {
         <ul className="gate-list">
           {entitlements.map((item) => {
             const hint = unlockHint(item.state);
+            const unlocked = isUnlocked(item.state);
+            // 🔒 **열렸을 때만 링크한다.** 잠긴 기능에 링크를 달면 눌러서 들어간 뒤
+            //    다시 잠금 문구를 보게 된다 — 해제 조건은 여기서 이미 말했다.
+            // 🔒 화면이 없는 기능에도 링크하지 않는다. 없는 곳으로 보내는 링크는
+            //    404 가 아니라 **신뢰 손실**이다(§7.5 D-2 가 그 반대 실수였다 — 화면도
+            //    링크도 없어 게이트만 열리고 갈 곳이 없었다).
+            const screen = unlocked ? featureScreenOf(item.feature) : null;
             return (
-              <li key={item.feature} className="gate-row" data-unlocked={isUnlocked(item.state)}>
+              <li key={item.feature} className="gate-row" data-unlocked={unlocked}>
                 <div>
-                  <b>{featureLabel(item.feature)}</b>
+                  <b>
+                    {screen ? (
+                      <Link href={screen.href}>{featureLabel(item.feature)}</Link>
+                    ) : (
+                      featureLabel(item.feature)
+                    )}
+                  </b>
                   {/* 🔒 해제 조건을 **숨기지 않는다**. 자물쇠만 그리면 왜 잠겼는지 모른다. */}
                   {hint && <span className="reg-hint">🔒 {hint}</span>}
                 </div>
