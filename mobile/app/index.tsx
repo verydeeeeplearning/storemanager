@@ -32,6 +32,10 @@ import {
   apiRequest as callApi,
   normalizeBaseUrl,
 } from '@/lib/staff-api';
+import {
+  UNKNOWN_SCOPE_REASON,
+  accessBlockedReason,
+} from '@/lib/staff-gate';
 import { newIncidentReportId } from '@/lib/staff-ids';
 import { styles } from '@/lib/staff-styles';
 import {
@@ -903,11 +907,8 @@ export default function HomeScreen() {
   }
 
   if (!scope || !API_BASE) {
-    const reason = !API_BASE
-      ? 'EXPO_PUBLIC_STOREOS_API_URL이 설정되지 않았습니다.'
-      : scopeResult && !scopeResult.ok
-        ? scopeResult.reason
-        : '직원 권한 범위를 확인할 수 없습니다.';
+    const reason = accessBlockedReason({ hasApiBase: Boolean(API_BASE), scopeResult })
+      ?? UNKNOWN_SCOPE_REASON;
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.topBar}>
