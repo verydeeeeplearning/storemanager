@@ -51,10 +51,17 @@ def main() -> int:
                 "VALUES (%s,%s,%s,%s,'STORE_DRAFT') ON CONFLICT (id) DO NOTHING",
                 (DEV_STORE_ID, DEV_TENANT_ID, "성수점", "서울 성동구 성수동 1"),
             )
+            # 🔒 `ON CONFLICT DO NOTHING` 으로는 멱등이 안 된다 — id 가 `gen_random_uuid()`
+            #    라 매번 다른 키가 되고 (tenant,user,store) 유니크 제약도 없다. 실제로
+            #    문서에 적은 명령을 두 번 쳐 보고서야 1행 → 2행이 되는 것을 봤다.
             cur.execute(
                 "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
-                "VALUES (gen_random_uuid(),%s,%s,%s,'owner','active') ON CONFLICT DO NOTHING",
-                (DEV_TENANT_ID, DEV_ACTOR_ID, DEV_STORE_ID),
+                "SELECT gen_random_uuid(),%s,%s,%s,'owner','active' "
+                "WHERE NOT EXISTS ("
+                "  SELECT 1 FROM tenant_memberships "
+                "  WHERE tenant_id=%s AND user_id=%s AND store_id=%s"
+                ")",
+                (DEV_TENANT_ID, DEV_ACTOR_ID, DEV_STORE_ID) * 2,
             )
 
             for table in ("tenants", "stores", "tenant_memberships"):
