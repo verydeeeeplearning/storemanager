@@ -9,8 +9,10 @@
 | 1 결정 확정 | ✅ Complete | D1~D5 + R5 전부 확정 (§7) |
 | 2 문서 정합 | ✅ Complete | 22개 문서 · `01` 결정 레지스터에 **[D10]** 등재 |
 | 3 죽은 코드 제거 | ✅ Complete | ruff·mypy 통과 · **pytest 3520 / failures 0** |
-| 4 매장 주소 + 유사 확인 | ⏳ Pending | **P1·B1 확정이 선행**(과금 단위가 매장 수다) |
-| 5 직원 전화번호 해시 | ⏳ Pending | Phase 4 이후 |
+| 4 결정을 코드로 못박기 | ✅ Complete | `test_no_blocking_uniqueness.py` · **뮤테이션 4회 실측** |
+| 5 스키마·구현 | ➡️ **PLAN_47 Phase 1로 이관** | 소유가 겹쳤다 — 한 마이그레이션은 한 계획이 소유한다 |
+
+**이 계획의 잔여 = 0.** 남은 것은 이관된 구현이고, 착수 조건은 **P1·B1**(사람 결정)이다.
 
 **입력 결정**
 | 날짜 | 결정 | 출처 |
@@ -343,18 +345,47 @@ Tier별로 성격이 다르다.
       PLAN_02 소관이다. 이 계획에서는 건드리지 않는다.
 - [x] **Exit 실측(2026-08-16)**: `ruff check` · `ruff format --check`(977 files) · `mypy src`(406 files) 통과, `pytest` **3520 tests / failures 0 / errors 0 / skipped 23**. 계약 sentinel(`test_runtime_contracts.py:199`) 무손상 — 그 테스트가 검증하는 것은 도메인 서비스가 아니라 **DTO(`BusinessRegistrationCheck`)** 였다
 
-### Phase 4 — 매장 주소 + 유사 확인 (TDD)
-- [ ] RED: 유사 매장이 있을 때 **질문을 반환하되 차단하지 않는다**
-- [ ] RED: "아니오" 응답 시 **정상 생성**된다(분점·양수도)
-- [ ] RED: **`canonical_key`류 UNIQUE 제약이 생기지 않는다**는 스키마 센서 (§3.4가 코드로 고정)
-- [ ] GREEN: `stores` 주소 컬럼 마이그레이션 + 유사 조회 + BFF/화면
-- **Exit**: 차단 0건, 질문 1회
+### Phase 4 — 결정을 코드로 못박기 (스키마 센서) · **Complete**
 
-### Phase 5 — 직원 전화번호 해시 (TDD)
-- [ ] RED: 같은 전화 해시로 두 번 등록 시 **감지되는지**(차단은 D4에 따름)
-- [ ] RED: 원문이 어디에도 저장되지 않는지(PII 센서)
-- [ ] GREEN: `staff` 마이그레이션 + 해시 경로
-- **Exit**: 급여 계산이 같은 사람을 두 명으로 세지 않는다
+- [x] **`test/harness/test_no_blocking_uniqueness.py`** — 마이그레이션 전량에서 UNIQUE를 뽑아
+      금지 컬럼(`canonical_key`·`address_normalized`·`phone_hash`)과 금지 이름
+      (`uq_store_claims_single_active`·`uq_biz_verif_active`)에 닿으면 실패시킨다
+- [x] **공허한 통과 방지 2건**: 인벤토리 비어있지 않음 + **양성 대조**(파서가 실재하는
+      `tenant_id,id`·`tenant_id,staff_id` UNIQUE를 실제로 찾아낸다). 파서가 고장 나면 금지
+      항목도 못 찾으므로, 대조가 없으면 센서 전체가 무의미하다
+- [x] **뮤테이션 4회로 실측**(2026-08-16): `address_normalized` UNIQUE → 탐지 ·
+      `uq_store_claims_single_active` 부활 → 탐지 · `phone_hash` UNIQUE → 탐지 ·
+      **무해한 `stores(tenant_id, name)` UNIQUE → 통과**(과탐 없음). 프로브 제거 확인
+- **Exit 실측**: `ruff`·`format` 통과 · `pytest test/harness/` **127 tests / failures 0**
+
+> **왜 스키마보다 센서가 먼저인가** — `UNIQUE`는 개발자에게 자연스러운 선택이다.
+> "중복을 막아야 하니까" 한 줄 붙이면 끝이고, 붙는 순간 분점·양수도·동명이인이 전부
+> 막힌다. 그 실패는 우리 테스트가 아니라 **고객 등록 화면에서** 나타난다.
+> 컬럼이 생기기 **전에** 문지기를 세워 두면, 컬럼을 만드는 사람이 규칙을 만난다.
+
+### Phase 5 — 스키마·구현 → **PLAN_47 Phase 1로 이관** (중복 소유 해소)
+
+Phase 2에서 `PLAN_47` Phase 1을 D10 기준으로 재작성하면서 **소유가 겹쳤다.**
+`PLAN_47` 1.2가 이미 `stores` 확장·`staff.phone_hash`·`billing_subscriptions`를 온보딩
+수직 슬라이스의 일부로 안고 있다. 한 마이그레이션을 두 계획이 소유하면 둘 다 안 하거나
+둘 다 한다 — **PLAN_47이 소유한다.**
+
+이관 대상(내용은 이 계획이 정의하고, 구현 순서·게이트는 PLAN_47이 소유):
+
+| 항목 | 계약 정본 | PLAN_47 |
+|---|---|---|
+| `stores` 주소·정규화·상태 컬럼 + **NON-UNIQUE** 유사 인덱스 | `24` §3.1 | 1.2 |
+| 유사 조회 API — 🔒 **409가 아니라 200 + `similar[]`** | `23` §2.3.1 | 1.4 |
+| `staff.phone_hash` — 🔒 **원문 미저장**, 감지하되 차단 안 함 | `24` §3.2 | 1.2·1.8 |
+| 결제 게이트 (`PAYMENT_ACTIVE`) | `21` §3.1 · `24` §5 | 1.5 |
+
+**착수 조건**: **P1**(Lite 기능 목록) · **B1**(요금·플랜·PG) 확정.
+과금 단위가 매장 수라 요금 구조가 유사 확인 UX와 맞물린다.
+
+**남는 RED 명세**(PLAN_47이 구현할 때 쓸 것):
+- 유사 매장이 있을 때 **질문을 반환하되 차단하지 않는다** / "별도 매장" 응답 시 **정상 생성**
+- 같은 전화 해시 두 번 등록 시 **감지된다**(차단은 하지 않는다) / **원문이 어디에도 없다**(PII 센서)
+- 급여 계산이 같은 사람을 두 명으로 세지 않는다
 
 ---
 
