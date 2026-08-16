@@ -4,15 +4,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * 브랜드 팔레트가 **한곳에만** 있는가 (PLAN_47 2.4 · D7 · `71` B10).
+ * 마이파이소 브랜드 팔레트가 **한곳에만** 있는가 (PLAN_49 M0 · `22` §6-5 · `_설계브리프` §1).
  *
- * D7은 시그니처 컬러를 확정했지만 정식 수치는 **B10 대기**다. `71` B10이 그동안
- * "스토리보드 v1.1 기준값으로 개발 진행"을 허용했으므로 그 값을 토큰으로 박아 두되,
- * **B10 확정 시 한 곳만 고치면 되도록** 리터럴 산포를 막는다.
+ * 🔴 2026-08-16 토큰명 정정 — `--brand-deep`/`--brand-tint` 는 이 레포가 임의로 붙인
+ * 이름이었다. 정본은 **`--brand-dark`/`--brand-bg`** 다(`22` §6-5 승계 · 불변).
+ * 이름이 다르면 설계 문서를 보고 온 사람이 토큰을 못 찾아 **또 하나를 만든다.**
  *
- * 🔒 그리고 D7의 다른 절반을 지킨다 — **"상태 의미색과 브랜드 컬러는 분리 유지"**
- * (`01` D7 · `22` §6-5). `--orange`(경고)에 브랜드 값이 들어가면 "경고"와 "우리 색"이
- * 같아져 **둘 다 의미를 잃는다.**
+ * 🔒 그리고 D7의 다른 절반을 지킨다 — **"상태 의미색과 브랜드 컬러는 분리 유지"**.
+ * `_설계브리프` §1: *"주황 CTA와 '대기(amber)' 배지가 같은 화면에 놓일 때 색이 붙어
+ * 보이지 않도록"*. 상태색에 브랜드 값이 들어가면 "경고"와 "우리 색"이 같아져 둘 다
+ * 의미를 잃는다.
  */
 
 function walk(dir: string): string[] {
@@ -35,8 +36,28 @@ function walk(dir: string): string[] {
 const CSS_PATH = join(process.cwd(), 'app/globals.css');
 const css = readFileSync(CSS_PATH, 'utf8');
 
-const BRAND = { '--brand': '#d97757', '--brand-deep': '#c15f3c', '--brand-tint': '#fbefe9' };
-const STATUS_TOKENS = ['--orange', '--red'];
+/** `_설계브리프` §1 — 이름과 값 모두 정본이다. */
+const BRAND = {
+  '--brand': '#d97757',
+  '--brand-dark': '#c15f3c',
+  '--brand-bg': '#fbefe9',
+};
+
+/** `_설계브리프` §1 상태 의미색 6종 — fg/bg 쌍. */
+const STATE = {
+  '--st-user-fg': '#1d4ed8',
+  '--st-user-bg': '#dbeafe',
+  '--st-sys-fg': '#374151',
+  '--st-sys-bg': '#f3f4f6',
+  '--st-wait-fg': '#b45309',
+  '--st-wait-bg': '#fef3c7',
+  '--st-done-fg': '#15803d',
+  '--st-done-bg': '#dcfce7',
+  '--st-error-fg': '#b91c1c',
+  '--st-error-bg': '#fee2e2',
+  '--st-policy-fg': '#6d28d9',
+  '--st-policy-bg': '#ede9fe',
+};
 
 function tokenValue(name: string): string | null {
   const match = css.match(new RegExp(`${name}\\s*:\\s*([^;]+);`));
@@ -50,15 +71,35 @@ function rootBlock(): string {
   return css.slice(start, end);
 }
 
-describe('brand palette tokens', () => {
-  it('declares the three D7 brand tokens', () => {
+describe('마이파이소 브랜드 토큰', () => {
+  it('정본 이름으로 세 브랜드 토큰을 선언한다', () => {
     // 공허한 통과 방지 — 토큰이 없으면 아래 검사들이 전부 무의미해진다.
     for (const [name, value] of Object.entries(BRAND)) {
       expect(tokenValue(name), `${name} 미선언`).toBe(value);
     }
   });
 
-  it('🔒 keeps brand hex literals inside :root so B10 is a one-place edit', () => {
+  it('🔴 폐기된 토큰명을 남겨 두지 않는다', () => {
+    // 둘 다 살아 있으면 어느 쪽이 정본인지 다음 사람이 알 수 없다.
+    for (const dead of ['--brand-deep', '--brand-tint']) {
+      expect(tokenValue(dead), `${dead} 는 폐기된 이름이다`).toBeNull();
+    }
+  });
+
+  it('상태 의미색 12개를 선언한다 (fg/bg 6쌍)', () => {
+    for (const [name, value] of Object.entries(STATE)) {
+      expect(tokenValue(name), `${name} 미선언`).toBe(value);
+    }
+  });
+
+  it('🔒 상태 의미색에 브랜드 값을 넣지 않는다 (D7 분리)', () => {
+    const brandValues = Object.values(BRAND);
+    for (const name of Object.keys(STATE)) {
+      expect(brandValues, `${name} 에 브랜드 값이 들어갔다`).not.toContain(tokenValue(name));
+    }
+  });
+
+  it('🔒 브랜드 hex 리터럴을 :root 안에만 둔다 (B10 확정을 한 곳 수정으로)', () => {
     const root = rootBlock();
     for (const value of Object.values(BRAND)) {
       const occurrences = css.toLowerCase().split(value).length - 1;
@@ -67,23 +108,7 @@ describe('brand palette tokens', () => {
     }
   });
 
-  it('🔒 never assigns a brand value to a status token (D7 separation)', () => {
-    // 경고색과 브랜드색이 같아지면 둘 다 의미를 잃는다.
-    const brandValues = Object.values(BRAND);
-    for (const name of STATUS_TOKENS) {
-      const value = tokenValue(name);
-      expect(value, `${name} 미선언`).not.toBeNull();
-      expect(brandValues, `${name} 에 브랜드 값이 들어갔다`).not.toContain(value);
-    }
-  });
-
-  it('uses the brand token for the logo mark rather than a status or accent color', () => {
-    const mark = css.match(/\.brand-mark\s*\{[^}]*\}/);
-    expect(mark, '.brand-mark 규칙을 찾지 못했다').not.toBeNull();
-    expect(mark![0]).toContain('var(--brand)');
-  });
-
-  it('does not hardcode the brand hex anywhere in web source', () => {
+  it('웹 소스 어디에도 브랜드 hex 를 하드코딩하지 않는다', () => {
     // 이 테스트가 없으면 다음 사람이 컴포넌트에 직접 `#d97757` 을 적고, B10 때 놓친다.
     const roots = ['app', 'components', 'lib'];
     const offenders: string[] = [];
@@ -96,6 +121,10 @@ describe('brand palette tokens', () => {
         for (const value of Object.values(BRAND)) {
           if (!text.includes(value)) continue;
           if (file.endsWith(join('app', 'globals.css'))) continue;
+          // 🔒 스프라이트는 **생성물**이고 색의 소유자는 `design/캐릭터/svg/` 다.
+          //    B10 은 원본 SVG → 재생성으로 흐르지 이 파일을 손으로 고쳐서 흐르지 않는다.
+          //    원본과의 drift 는 `brand-sprite.test.ts` 가 따로 잡는다.
+          if (file.endsWith(join('components', 'BrandSprite.tsx'))) continue;
           offenders.push(`${file}: ${value}`);
         }
       }

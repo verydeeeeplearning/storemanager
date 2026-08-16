@@ -32,7 +32,7 @@ export const surfaces = {
     ], primary: '출근 찍기', secondary: '문의하기', guardrail: '본인 업무와 본인 근무기록만 표시됩니다.',
   },
   owner: {
-    title: '오늘, 가게는 잘 돌고 있어요', eyebrow: '내 가게 매니저',
+    title: '오늘, 가게는 잘 돌고 있어요', eyebrow: '마이파이소',
     summary: '주의가 필요한 것부터 보고 제안 검토와 업무 요청을 처리하세요.',
     metrics: [
       { label: '정상 매장', value: '2', tone: 'good' }, { label: '확인 필요', value: '3', tone: 'warn' },
@@ -69,16 +69,18 @@ export const surfaces = {
     metrics: [], sections: [], primary: '제안 채택', secondary: '제안 반려',
     guardrail: '실제 실행 승인은 승인 기록과 실행 대기열이 안전하게 연결될 때까지 차단됩니다.',
   },
-  onboarding: {
+  'store-onboarding': {
     title: '매장 온보딩', eyebrow: '첫 결과까지 10분',
-    summary: '사업자·매장·직원·연동을 순서대로 설정합니다.',
-    metrics: [{ label: '진행률', value: '3 / 5' }, { label: '연결', value: 'POS 대기', tone: 'warn' }],
+    summary: '매장·직원·연동을 순서대로 설정합니다.',
+    metrics: [{ label: '진행률', value: '2 / 4' }, { label: '연결', value: 'POS 대기', tone: 'warn' }],
     sections: [
-      { title: '사업자 확인', body: '국세청 진위 확인 완료', status: '완료' },
+      // [D10] '사업자 확인 — 국세청 진위 확인' 은 삭제됐다. 진위확인을 하지 않는다.
+      { title: '매장 등록', body: '자기신고 상호·주소로 등록 후 지도에서 확인', status: '진행 중' },
       { title: '매장과 역할', body: '성수점 · 점주 1 · 매니저 1', status: '완료' },
-      { title: 'POS 연결', body: '가맹점 동의 후 토스플레이스 연결', status: '진행 중' },
+      { title: 'POS 연결', body: '가맹점 동의 후 토스플레이스 연결', status: '다음' },
       { title: '직원 초대', body: '매직링크로 초대', status: '다음' },
     ], primary: '연결 계속', secondary: '나중에',
+    guardrail: '유예기간이 끝나도 데이터는 삭제하지 않습니다 — 결제 전까지 잠금만 유지됩니다.',
   },
   schedule: {
     title: 'AI 근무표', eyebrow: 'PEO-01',
@@ -156,7 +158,8 @@ export const surfaces = {
   },
   tax: {
     title: '세무 검토 패키지', eyebrow: 'MON-01', summary: '추정치와 근거를 세무사 검토용으로 묶습니다.',
-    metrics: [{ label: '월 추정세액', value: '검토 대기', tone: 'warn' }, { label: '파킹 적립', value: '₩1,240,000' }],
+    // 🔒 금액을 지어내지 않는다 — `₩1,240,000` 이 실적립처럼 보였다(2026-08-16 진단).
+    metrics: [{ label: '월 추정세액', value: '검토 대기', tone: 'warn' }, { label: '파킹 적립', value: '연동 전', tone: 'warn' }],
     sections: [{ title: '매출·매입 요약', body: 'POS·카드 집계와 비용 분류', status: '초안' }, { title: '전문가 검토', body: '법무 게이트와 세무사 확인 필요', status: '차단' }],
     primary: '세무사에게 전달', secondary: '근거 보기', guardrail: '법률 게이트 확인 전 계산·신고·제출은 fail-closed입니다.',
   },
@@ -168,14 +171,19 @@ export const surfaces = {
   },
   reports: {
     title: '파일럿 리포트', eyebrow: '운영 학습', summary: '도입 전후 실행률과 사용자 피드백을 한눈에 봅니다.',
-    metrics: [{ label: '주간 활성', value: '86%' }, { label: '업무 완료', value: '+21%', tone: 'good' }],
-    sections: [{ title: '청춘로 커피', body: '사진 체크 누락 -37%', status: '긍정' }, { title: '만족도', body: '점주 4.6 · 직원 4.2', status: '12응답' }],
+    // 🔒 **실존 매장에 지어낸 실적을 붙이지 않는다.** 여기 있던 "청춘로 커피 · 사진 체크
+    //    누락 -37%" 는 AGENTS.md 가 실제 파일럿 현장으로 적어 둔 업체다(2026-08-16 진단).
+    //    파일럿 수치는 read model 이 생긴 뒤 실측으로만 채운다.
+    metrics: [{ label: '주간 활성', value: '데이터 없음', tone: 'warn' }, { label: '업무 완료', value: '데이터 없음', tone: 'warn' }],
+    sections: [{ title: '파일럿 데이터 연동 필요', body: '도입 전후 지표는 실제 사용 기록이 쌓인 뒤 집계합니다.', status: '연동 대기' }],
     primary: 'PDF 내보내기', secondary: '피드백 보기',
   },
-  ops: {
+  'agent-ops': {
     title: 'AgentOps 제어면', eyebrow: '내부 운영', summary: 'run·승인·비용·품질·canary 상태를 추적합니다.',
-    metrics: [{ label: '성공률', value: '98.6%', tone: 'good' }, { label: 'p95', value: '1.8s' }, { label: '오늘 비용', value: '₩18,420' }, { label: 'canary', value: '10%' }],
-    sections: [{ title: 'run_01J…', body: 'MON-03 · completed · 1.2s', status: '정상' }, { title: 'run_01K…', body: 'GRO-03 · interrupted · approval', status: '대기' }, { title: 'candidate v18', body: 'Wilson lower 0.93 · 10% canary', status: '관찰 중' }],
+    // 🔒 운영 수치를 지어내지 않는다 — 성공률·p95·비용·canary 가 실측처럼 보였다(2026-08-16 진단).
+    //    이 화면으로 운영 판단을 하면 지어낸 값이 근거가 된다. 실 Run inspector 는 아래 별도 컴포넌트다.
+    metrics: [{ label: '성공률', value: '데이터 없음', tone: 'warn' }, { label: 'p95', value: '데이터 없음', tone: 'warn' }, { label: '오늘 비용', value: '데이터 없음', tone: 'warn' }, { label: 'canary', value: '데이터 없음', tone: 'warn' }],
+    sections: [{ title: 'run 집계 연동 필요', body: 'run·승인·비용·canary 집계는 관측 싱크가 붙은 뒤 표시합니다.', status: '연동 대기' }],
     primary: 'Run inspector', secondary: 'Rollback', guardrail: '승급과 rollback은 평가 근거·승인자·known-good 버전을 감사로그에 남깁니다.',
   },
 } as const satisfies Record<string, SurfaceDefinition>;
@@ -194,5 +202,5 @@ export const navigation: readonly { label: string; href: `/${SurfaceKey}` }[] = 
   { label: '예측', href: '/forecast' }, { label: '상권', href: '/location' },
   { label: '발주', href: '/orders' }, { label: '로드맵', href: '/franchise' },
   { label: '세무', href: '/tax' }, { label: '문의', href: '/inquiries' },
-  { label: '온보딩', href: '/onboarding' }, { label: 'AgentOps', href: '/ops' },
+  { label: '온보딩', href: '/store-onboarding' }, { label: 'AgentOps', href: '/agent-ops' },
 ];

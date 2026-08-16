@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+import { upstreamGateFlagOf, type Plan40Flag } from '@/lib/feature-flags';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FEATURE_ID = /^F(?:0[1-9]|10)$/;
 const CASE_STATES = new Set([
@@ -48,6 +50,18 @@ const MAX_RESPONSE_BYTES = 1024 * 1024;
 const MAX_REQUEST_BYTES = 32 * 1024;
 const SAFE_UPSTREAM_STATUS = new Set([400, 401, 403, 404, 409, 410, 422, 424, 429, 503]);
 
+// 🔒 재시도가 통하지 않는 실패에 재시도를 권하지 않는다.
+//    `retryable:false` 를 달아 놓고 본문에 "잠시 후 다시" 를 실으면 두 신호가 서로 반대를
+//    가리키고, 사용자는 기계 판독용 플래그가 아니라 **문구**를 믿는다 — 그리고 영원히
+//    기다린다. 세션 만료(401)와 사라진 자원(404·410)이 특히 그렇다.
+//    여기 없는 상태는 기본 문구(재시도)로 떨어지므로, 새 영구 실패를 추가할 때 등재한다.
+const UPSTREAM_SAFE_ACTION: Record<number, string> = {
+  401: '세션이 만료되었습니다 — 다시 로그인해 주세요.',
+  403: '허용된 매장과 역할을 확인해 주세요.',
+  404: '목록에서 다시 선택해 주세요.',
+  410: '목록에서 다시 선택해 주세요.',
+};
+
 type FetchLike = typeof fetch;
 
 export const managerRequestMaxBytes = MAX_REQUEST_BYTES;
@@ -84,6 +98,60 @@ export function managerError(
       trace_ref: traceRef,
     },
     { status },
+  );
+}
+
+/** 게이트 응답 본문의 상한. 실제 본문은 ~60바이트다 — 이보다 크면 게이트가 아니다. */
+const MAX_GATE_BODY_BYTES = 4096;
+
+/**
+ * upstream 503 이 **기능 게이트**인지 읽는다.
+ *
+ * 반환: 플래그(알려진 이름) · `null`(게이트지만 이름 미상) · `undefined`(게이트 아님).
+ *
+ * 🔒 **본문을 그대로 흘려보내지 않는다.** upstream 오류 본문은 내부 메시지를 담을 수
+ *    있어 통째로 전달하면 안 된다. 여기서 꺼내는 것은 `featureFlag` **하나뿐**이고
+ *    그마저 알려진 어휘일 때만 통과시킨다.
+ */
+async function readFeatureGate(
+  upstream: Response,
+): Promise<Plan40Flag | null | undefined> {
+  if (!(upstream.headers.get('content-type') ?? '').includes('application/json')) return undefined;
+  // ⚠️ `content-length` 는 **있다고 가정하지 않는다.** 중간 프록시가 chunked 로 다시
+  //    실어 보내면 헤더가 사라지고, 헤더를 전제로 짜면 게이트 판별이 그때부터 조용히
+  //    실패한다(테스트는 통과한 채로). 있으면 먼저 걸러 내고, 없으면 읽고 나서 잰다 —
+  //    ok 경로가 이미 쓰는 방식과 같다.
+  const declared = Number(upstream.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > MAX_GATE_BODY_BYTES) return undefined;
+  let payload: unknown;
+  try {
+    const text = await upstream.text();
+    if (Buffer.byteLength(text, 'utf8') > MAX_GATE_BODY_BYTES) return undefined;
+    payload = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  return upstreamGateFlagOf(payload);
+}
+
+/**
+ * 기능 게이트 응답.
+ *
+ * 🔒 **`retryable` 은 `false` 다.** 플래그가 꺼진 기능은 다시 조회해도 열리지 않는다.
+ *    여기서 `true` 를 주면 클라이언트는 영원히 성공하지 않을 재시도를 계속하고,
+ *    사용자는 "잠시 후"가 오지 않는다는 것을 알 방법이 없다.
+ */
+export function featureGateError(flag: Plan40Flag | null, traceRef: string | null = null) {
+  return NextResponse.json(
+    {
+      code: 'manager_upstream_feature_disabled',
+      message: '아직 열리지 않은 기능입니다.',
+      retryable: false,
+      next_safe_action: '준비 중인 기능입니다 — 지금은 다른 기능을 이용해 주세요.',
+      trace_ref: traceRef,
+      featureFlag: flag,
+    },
+    { status: 503 },
   );
 }
 
@@ -734,12 +802,14 @@ async function proxyManager(
   const traceRef = trace && TRACE_REF.test(trace) ? trace : null;
   if (!upstream.ok) {
     const status = SAFE_UPSTREAM_STATUS.has(upstream.status) ? upstream.status : 502;
+    const gate = status === 503 ? await readFeatureGate(upstream) : undefined;
+    if (gate !== undefined) return featureGateError(gate, traceRef);
     return managerError(
       status,
       `manager_upstream_${status}`,
       '요청을 처리하지 못했습니다.',
       [429, 503].includes(status),
-      status === 403 ? '허용된 매장과 역할을 확인해 주세요.' : '잠시 후 다시 조회해 주세요.',
+      UPSTREAM_SAFE_ACTION[status] ?? '잠시 후 다시 조회해 주세요.',
       traceRef,
     );
   }

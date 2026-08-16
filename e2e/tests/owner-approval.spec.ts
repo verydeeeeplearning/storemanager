@@ -16,7 +16,7 @@ test('점주 홈 → 승인 Inbox → 온보딩', async ({ page, seedTo }) => {
   await page.getByRole('button', { name: '제안 채택 (실행 없음)' }).click();
   await expect(page.getByRole('status')).toContainText('실행은 수행되지 않았습니다');
 
-  await page.goto('/onboarding');
+  await page.goto('/store-onboarding');
   await page.getByLabel('내용').fill('성수 2호점 POS 연결');
   await page.getByRole('button', { name: '연결 계속 요청' }).click();
   await expect(page.getByRole('status')).toContainText('실행은 수행되지 않았습니다');
@@ -41,7 +41,7 @@ test('승인 Inbox 빈 상태는 정적 항목이나 처리 건수를 만들지 
 
 test('다매장 owner는 활성 매장을 선택해 action storeId를 고정한다', async ({ page, seedTo }) => {
   await seedTo('owner-attention');
-  await page.goto('/onboarding');
+  await page.goto('/store-onboarding');
   const selector = page.getByLabel('대상 매장');
   await expect(selector).toBeEnabled();
   await expect(selector.locator('option')).toHaveCount(2);

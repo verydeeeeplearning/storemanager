@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { gateFlagOf, gatedFeatureNotice } from '@/lib/feature-flags';
 import {
   parseAttendanceExceptions,
   parseCorrection,
@@ -54,9 +55,16 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
         { cache: 'no-store', signal },
       );
       const payload: unknown = await response.json().catch(() => null);
+      // 🔒 게이트(플래그 꺼짐)는 장애가 아니다 — 다시 시도해도 열리지 않으므로
+      //    "불러오지 못했습니다"로 접으면 사용자가 헛되이 새로고침한다.
+      const gate = response.ok ? undefined : gateFlagOf(payload);
+      if (gate !== undefined) {
+        if (!signal?.aborted) { setView(null); setError(gatedFeatureNotice(gate)); }
+        return;
+      }
       const parsed = response.ok ? parseAttendanceExceptions(payload) : null;
       if (!parsed) throw new Error('invalid exceptions projection');
-      if (!signal?.aborted) setView(parsed);
+      if (!signal?.aborted) { setView(parsed); setError(''); }
     } catch {
       if (!signal?.aborted) {
         setView(null);

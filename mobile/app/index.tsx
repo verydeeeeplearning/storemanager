@@ -879,7 +879,7 @@ export default function HomeScreen() {
           <Text style={styles.topMeta}>STAFF ACCESS</Text>
         </View>
         <View style={styles.login}>
-          <Text style={styles.kicker}>내 가게 매니저 · 직원용</Text>
+          <Text style={styles.kicker}>마이파이소 · 직원용</Text>
           <Text style={styles.loginTitle}>오늘 가게 일,{`\n`}한 화면에서 끝내요</Text>
           <Text style={styles.body}>초대받은 업무 이메일로 일회용 링크를 보내드릴게요.</Text>
           <TextInput

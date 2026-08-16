@@ -1,62 +1,18 @@
-import Link from 'next/link';
-
-import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
+import { BriefingBoard } from '@/components/BriefingBoard';
+import type { ManagerBriefing } from '@/lib/manager-types';
 import type { SurfaceDefinition } from '@/lib/surfaces';
+
+/**
+ * 구 `/owner`·`/hq` 표면의 브리핑 렌더 (PLAN_49 §6 rollback — M3 교체 완료 전까지 존치).
+ *
+ * 보드 본체는 `BriefingBoard` 가 소유한다. 새 셸(`/today`)이 같은 보드를 쓰므로
+ * 마크업이 두 곳에 있으면 한쪽만 고쳐진다.
+ */
 
 type Props = {
   briefing: ManagerBriefing | null;
   definition: SurfaceDefinition;
 };
-
-const freshnessLabel = {
-  fresh: '최신 자료',
-  stale: '오래된 자료 · 실행 전 재확인',
-  updating: '자료 갱신 중',
-  unavailable: '연결 자료 없음',
-} as const;
-
-function displayTime(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '시각 확인 불가';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed);
-}
-
-function BriefingRows({ items, empty }: { items: ManagerBriefingItem[]; empty: string }) {
-  if (items.length === 0) return <p className="briefing-empty">{empty}</p>;
-  return (
-    <div className="briefing-rows">
-      {items.map((item) => (
-        <article className="briefing-row" key={item.id}>
-          <div>
-            <p className="briefing-meta">
-              {item.feature_id} · {item.primary_capability_id} · {item.user_attention}
-            </p>
-            <h3><Link href={`/cases/${item.case_id}`}>{item.title}</Link></h3>
-            <p>{item.one_line_impact}</p>
-            <small>
-              {item.agent_work_summary} · 근거 {item.evidence_count}건 · {displayTime(item.updated_at)}
-            </small>
-          </div>
-          <div className="briefing-state">
-            <span>{item.execution_status}</span>
-            <small>근거: {item.status_basis}</small>
-            {item.next_user_action?.kind === 'APPROVE' && (
-              <Link className="button secondary" href="/approvals">
-                {item.next_user_action.label}
-              </Link>
-            )}
-          </div>
-        </article>
-      ))}
-    </div>
-  );
-}
 
 export function ManagerBriefingSurface({ briefing, definition }: Props) {
   return (
@@ -66,48 +22,7 @@ export function ManagerBriefingSurface({ briefing, definition }: Props) {
         <h1>{definition.title}</h1>
         <p className="hero-summary">{definition.summary}</p>
       </section>
-      {!briefing ? (
-        <section className="briefing-unavailable" role="status">
-          <p className="eyebrow">Live briefing unavailable</p>
-          <h2>실시간 운영 브리핑 연결을 기다리고 있어요</h2>
-          <p>정적 예시 수치를 운영 사실처럼 표시하지 않습니다. 연결이 복구되면 자동으로 다시 조회합니다.</p>
-        </section>
-      ) : (
-        <section className="briefing-board" aria-labelledby="briefing-title">
-          <header className="briefing-heading">
-            <div>
-              <p className="eyebrow">Manager briefing</p>
-              <h2 id="briefing-title">오늘 확인할 운영</h2>
-              <p>
-                {freshnessLabel[briefing.source_freshness]} · 기준 {displayTime(briefing.as_of)}
-              </p>
-            </div>
-            <dl className="briefing-counts">
-              <div><dt>결정</dt><dd>{briefing.decision_items.length}</dd></div>
-              <div><dt>진행 중</dt><dd>{briefing.in_progress_items.length}</dd></div>
-              <div><dt>매장 범위</dt><dd>{briefing.store_scope.length}</dd></div>
-            </dl>
-          </header>
-          <section className="briefing-section" aria-labelledby="decision-title">
-            <h3 id="decision-title">내 결정이 필요한 일</h3>
-            <BriefingRows items={briefing.decision_items} empty="지금 결정할 일은 없습니다." />
-          </section>
-          <section className="briefing-section" aria-labelledby="progress-title">
-            <h3 id="progress-title">Agent가 진행 중인 일</h3>
-            <BriefingRows items={briefing.in_progress_items} empty="현재 진행 중인 예외 업무가 없습니다." />
-          </section>
-          <footer className="briefing-normal">
-            <strong>정상 운영은 한 줄로 접었습니다.</strong>
-            <span>
-              매장 {Number(briefing.normal_summary.store_count ?? 0)}곳 · 관측 지표{' '}
-              {Number(briefing.normal_summary.metric_count ?? 0)}개
-            </span>
-            {briefing.connection_warnings.length > 0 && (
-              <span role="status">연결 경고 {briefing.connection_warnings.length}건</span>
-            )}
-          </footer>
-        </section>
-      )}
+      <BriefingBoard briefing={briefing} />
     </>
   );
 }

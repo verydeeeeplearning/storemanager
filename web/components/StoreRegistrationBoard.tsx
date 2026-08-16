@@ -1,0 +1,301 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import {
+  MAP_POLL_INTERVAL_MS,
+  mapSearchInProgress,
+  shouldPollMapSearch,
+  type OnboardingStore,
+} from '@/lib/onboarding-status';
+
+/**
+ * 매장 등록 진행 보드 (PLAN_49 M2 · `31` §2 · `23` §2.3).
+ *
+ * 🔒 **유사 매장은 차단이 아니라 질문이다** [D3]. 서버가 200 + `similar[]` 로 알려주면
+ *    "이미 등록한 매장인가요?"를 **한 번** 묻는다. 사용자가 "별도 매장"을 고르면 그대로
+ *    간다 — 분점·양수도가 정상 경로이므로 막으면 정상 고객이 막힌다.
+ *
+ * 🔒 **매장은 이미 만들어져 있다.** 유사 후보가 떠도 등록은 성공한 것이고, 질문은
+ *    "지울까요"이지 "만들까요"가 아니다(`StoreCreateDTO` docstring).
+ *
+ * 🔒 **후보 확정은 사용자만 한다** (ADR-05). 후보가 하나뿐이어도 자동 선택하지 않는다 —
+ *    자동 선택은 확정이고, 확정은 사용자 액션이다.
+ *
+ * 🔒 **한 매장의 실패가 다른 매장을 막지 않는다** (`31` §2 살아남은 원칙).
+ *
+ * 🔒 **자동 지도 검색은 응답 뒤에 온다** (`31` §2.2). 도착했을 때 아직이면 스켈레톤을
+ *    보이고 5초마다 다시 조회한다 — 다만 **상한이 있다**. 배경 작업은 최선 노력이라
+ *    프로세스가 죽으면 결과가 영영 안 온다. 상한이 없으면 화면은 영원히 두드리고,
+ *    사용자는 오지 않을 것을 기다린다.
+ */
+
+type Props = { stores: OnboardingStore[]; paid: boolean };
+
+const MAP_LABEL: Record<string, { text: string; tone: string }> = {
+  MATCH_PENDING: { text: '위치 확인 전', tone: 'sys' },
+  MATCH_SUGGESTED: { text: '위치 확인 필요', tone: 'user' },
+  MATCH_CONFIRMED: { text: '위치 확정', tone: 'done' },
+  MATCH_MANUAL_REVIEW: { text: '검토 중', tone: 'wait' },
+};
+
+async function call(path: string, body?: unknown) {
+  const response = await fetch(path, {
+    method: 'POST',
+    ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
+  });
+  const payload: unknown = await response.json().catch(() => null);
+  return { ok: response.ok, status: response.status, payload };
+}
+
+export function StoreRegistrationBoard({ stores, paid }: Props) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [similar, setSimilar] = useState<{ id: string; name: string; address: string | null }[]>([]);
+  const [notice, setNotice] = useState('');
+  const attempts = useRef(0);
+
+  // 🔒 진행 중인 검색이 없으면 카운터를 되돌린다 — 그래야 다음 등록도 폴링을 받는다.
+  const searching = stores.some(mapSearchInProgress);
+  useEffect(() => {
+    if (!searching) {
+      attempts.current = 0;
+      return;
+    }
+    if (!shouldPollMapSearch(stores, attempts.current)) return;
+    const timer = setTimeout(() => {
+      attempts.current += 1;
+      router.refresh();
+    }, MAP_POLL_INTERVAL_MS);
+    return () => clearTimeout(timer);
+  }, [searching, stores, router]);
+
+  function register(confirmedDistinct: boolean) {
+    startTransition(async () => {
+      setNotice('');
+      const result = await call('/api/onboarding/stores', {
+        name,
+        address,
+        ...(confirmedDistinct ? { confirmedDistinct: true } : {}),
+      });
+      if (!result.ok) {
+        setNotice('매장을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      const found = (result.payload as { similar?: typeof similar })?.similar ?? [];
+      // 🔒 후보가 있어도 **이미 만들어졌다.** 질문은 "지울까요"이지 "만들까요"가 아니다.
+      setSimilar(found);
+      if (found.length === 0) {
+        setName('');
+        setAddress('');
+      }
+      router.refresh();
+    });
+  }
+
+  function act(storeId: string, action: string, body?: unknown, failure?: string) {
+    startTransition(async () => {
+      setNotice('');
+      const result = await call(`/api/onboarding/stores/${storeId}/${action}`, body);
+      if (!result.ok) setNotice(failure ?? '요청을 처리하지 못했습니다.');
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="reg-board">
+      <section className="reg-form" aria-labelledby="reg-form-title">
+        <h2 id="reg-form-title">매장 등록</h2>
+        <p className="reg-hint">
+          상호와 주소를 알려주시면 지도에서 위치 후보를 찾아 드립니다. 서류는 필요하지 않습니다.
+        </p>
+        <div className="reg-fields">
+          <label>
+            <span>상호</span>
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="한남식당 1호점"
+              autoComplete="organization"
+            />
+          </label>
+          <label>
+            <span>주소</span>
+            <input
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+              placeholder="서울 용산구 한남대로 …"
+              autoComplete="street-address"
+            />
+          </label>
+        </div>
+        <button
+          type="button"
+          className="reg-cta"
+          disabled={pending || !name.trim() || !address.trim()}
+          onClick={() => register(false)}
+        >
+          매장 등록
+        </button>
+      </section>
+
+      {similar.length > 0 && (
+        // 🔒 1회 질문이다. "예"를 고르면 방금 만든 것을 정리하고, "아니오"면 그대로 간다.
+        <section className="reg-similar" role="alertdialog" aria-labelledby="reg-similar-title">
+          <h2 id="reg-similar-title">이미 등록한 매장인가요?</h2>
+          <ul>
+            {similar.map((item) => (
+              <li key={item.id}>
+                <b>{item.name}</b>
+                <span>{item.address ?? '주소 미입력'}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="reg-similar-actions">
+            <button type="button" onClick={() => setSimilar([])}>
+              네 — 같은 매장이에요
+            </button>
+            <button type="button" className="reg-cta" onClick={() => register(true)}>
+              아니요 — 별도 매장입니다
+            </button>
+          </div>
+          <p className="reg-hint">분점이나 양수도라면 “별도 매장”이 맞습니다.</p>
+        </section>
+      )}
+
+      {notice && (
+        <div className="reg-notice" role="status">
+          {notice}
+        </div>
+      )}
+
+      <section aria-labelledby="reg-list-title">
+        <h2 id="reg-list-title">등록 중인 매장</h2>
+        {stores.length === 0 ? (
+          <p className="reg-hint">아직 등록한 매장이 없습니다.</p>
+        ) : (
+          <ul className="reg-list">
+            {stores.map((store) => (
+              <StoreRow
+                key={store.id}
+                store={store}
+                paid={paid}
+                pending={pending}
+                onAct={act}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function StoreRow({
+  store,
+  paid,
+  pending,
+  onAct,
+}: {
+  store: OnboardingStore;
+  paid: boolean;
+  pending: boolean;
+  onAct: (storeId: string, action: string, body?: unknown, failure?: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const map = MAP_LABEL[store.mapState] ?? { text: store.mapState, tone: 'sys' };
+  const active = store.onboardingState === 'STORE_ACTIVE';
+  const searching = mapSearchInProgress(store);
+  const confirmed = store.mapState === 'MATCH_CONFIRMED';
+
+  return (
+    <li className="reg-row">
+      <div className="reg-row-head">
+        <div>
+          <b>{store.name}</b>
+          <span className="reg-hint">{store.address ?? '주소 미입력'}</span>
+        </div>
+        <span className={`state-badge state-badge--${active ? 'done' : map.tone}`}>
+          {active ? '등록 완료' : searching ? '위치 찾는 중' : map.text}
+        </span>
+      </div>
+
+      {/* 🔒 스켈레톤은 **진행 중일 때만**. 검색이 끝나고 후보가 0건인 것과 아직 안 끝난
+          것을 같은 화면으로 보이면, 사용자는 직접 검색해야 할 때도 기다린다. */}
+      {searching && (
+        <div className="reg-skeleton" role="status" aria-label="지도에서 위치를 찾는 중">
+          <span className="reg-skeleton-bar" />
+          <span className="reg-skeleton-bar" />
+          <p className="reg-hint">지도에서 위치를 찾고 있어요 — 잠시만 기다려 주세요.</p>
+        </div>
+      )}
+
+      {!active && store.candidates.length > 0 && (
+        <ul className="reg-candidates">
+          {store.candidates.map((candidate) => (
+            <li key={candidate.placeRef}>
+              <div>
+                <b>{candidate.name}</b>
+                <span className="reg-hint">{candidate.address ?? '주소 정보 없음'}</span>
+              </div>
+              <button
+                type="button"
+                disabled={pending}
+                aria-pressed={store.mapPlaceRef === candidate.placeRef}
+                onClick={() =>
+                  onAct(
+                    store.id,
+                    'map-confirm',
+                    { placeRef: candidate.placeRef },
+                    '위치를 확정하지 못했습니다.',
+                  )
+                }
+              >
+                여기가 맞아요
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!active && (
+        <div className="reg-row-search">
+          <label>
+            <span className="sr-only">지도에서 직접 찾기</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="지도에서 직접 찾기 (상호·주소)"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={pending || !query.trim()}
+            onClick={() => onAct(store.id, 'map-search', { query }, '검색하지 못했습니다.')}
+          >
+            찾기
+          </button>
+        </div>
+      )}
+
+      {!active && (
+        <div className="reg-row-commit">
+          {/* 🔒 잠긴 이유와 **해제 조건**을 함께 보여준다 (`42` §3). 버튼만 흐리면
+              점주는 "왜 안 되는지"를 알 방법이 없다. */}
+          <button
+            type="button"
+            className="reg-cta"
+            disabled={pending || !confirmed || !paid}
+            onClick={() => onAct(store.id, 'commit', undefined, '등록을 확정하지 못했습니다.')}
+          >
+            등록 확정
+          </button>
+          {!confirmed && <span className="reg-hint">🔒 지도에서 위치를 먼저 확정해 주세요.</span>}
+          {confirmed && !paid && <span className="reg-hint">🔒 결제를 등록하면 확정됩니다.</span>}
+        </div>
+      )}
+    </li>
+  );
+}

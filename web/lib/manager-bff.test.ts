@@ -90,6 +90,115 @@ describe('manager BFF boundary', () => {
     expect(JSON.parse(text).trace_ref).toBeNull();
   });
 
+  /**
+   * 기능 게이트(503 `feature_disabled`)는 **재시도 대상이 아니다**.
+   *
+   * 🔒 플래그가 꺼진 기능은 다시 조회해도 열리지 않는다. 일반 503 으로 접어 버리면
+   *    "잠시 후 다시 조회해 주세요"가 나가고, 그 "잠시 후"는 오지 않는다.
+   */
+  const gateResponse = (body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status: 503,
+      headers: { 'content-type': 'application/json' },
+    });
+
+  const proxyWith = (body: unknown) =>
+    proxyManagerGet({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/schedules',
+      requestSignal: signal,
+      fetchImpl: vi.fn(async () => gateResponse(body)),
+    });
+
+  it('feature_disabled 503 을 재시도 불가 게이트로 옮긴다', async () => {
+    const response = await proxyWith({
+      detail: 'feature_disabled',
+      featureFlag: 'F03_SCHEDULE_CYCLES',
+    });
+
+    expect(response.status).toBe(503);
+    const payload = await response.json();
+    expect(payload.code).toBe('manager_upstream_feature_disabled');
+    expect(payload.retryable).toBe(false);
+    expect(payload.featureFlag).toBe('F03_SCHEDULE_CYCLES');
+    expect(payload.next_safe_action).not.toContain('잠시 후');
+  });
+
+  it('게이트가 아닌 503 은 종전대로 재시도 가능이다', async () => {
+    // 🔒 positive control — 503 전체를 게이트로 접지 않았음을 확인한다.
+    const response = await proxyWith({ detail: 'upstream busy' });
+
+    expect(response.status).toBe(503);
+    const payload = await response.json();
+    expect(payload.code).toBe('manager_upstream_503');
+    expect(payload.retryable).toBe(true);
+  });
+
+  it('모르는 플래그 이름은 버리고 게이트 사실만 남긴다', async () => {
+    const response = await proxyWith({
+      detail: 'feature_disabled',
+      featureFlag: 'F99_NOT_IN_VOCABULARY',
+    });
+
+    const payload = await response.json();
+    expect(payload.code).toBe('manager_upstream_feature_disabled');
+    expect(payload.featureFlag).toBeNull();
+  });
+
+  it('게이트 응답에서도 upstream 본문을 흘려보내지 않는다', async () => {
+    const response = await proxyWith({
+      detail: 'feature_disabled',
+      featureFlag: 'F03_SCHEDULE_CYCLES',
+      hint: 'internal cred://leak',
+    });
+
+    expect(await response.text()).not.toContain('cred://');
+  });
+
+  describe('영구 실패에 재시도를 권하지 않는다', () => {
+    // 🔒 로컬 관통 스모크에서 드러났다 — 위조 토큰으로 실 백엔드를 부르니 401 이 돌아왔고,
+    //    BFF 가 `retryable:false` 를 달면서 본문에는 "잠시 후 다시 조회해 주세요"를 실었다.
+    //    두 신호가 서로 반대다. 그리고 세션 만료는 다시 조회해서 풀리지 않는다.
+    const withStatus = (status: number) =>
+      proxyManagerGet({
+        accessToken: 'verified-token',
+        apiUrl: 'https://api.example.com',
+        path: '/v1/manager/cases',
+        requestSignal: signal,
+        fetchImpl: vi.fn(
+          async () =>
+            new Response(JSON.stringify({ detail: 'nope' }), {
+              status,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      });
+
+    it('401 은 재조회가 아니라 재로그인으로 안내한다', async () => {
+      const payload = await (await withStatus(401)).json();
+
+      expect(payload.retryable).toBe(false);
+      expect(payload.next_safe_action).not.toContain('잠시 후');
+      expect(payload.next_safe_action).toContain('로그인');
+    });
+
+    it('404 는 사라진 자원이므로 재조회를 권하지 않는다', async () => {
+      const payload = await (await withStatus(404)).json();
+
+      expect(payload.retryable).toBe(false);
+      expect(payload.next_safe_action).not.toContain('잠시 후');
+    });
+
+    it('429 는 여전히 잠시 후 재시도다', async () => {
+      // 🔒 positive control — 재시도 안내를 전부 걷어낸 것이 아님을 확인한다.
+      const payload = await (await withStatus(429)).json();
+
+      expect(payload.retryable).toBe(true);
+      expect(payload.next_safe_action).toContain('잠시 후');
+    });
+  });
+
   it('rejects malformed store scope before calling upstream', async () => {
     const fetchImpl = vi.fn();
     const response = await proxyManagerGet({

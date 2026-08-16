@@ -7,7 +7,7 @@ test('Phase 2 성장·예측·발주·AgentOps 표면', async ({ page, seedTo })
     ['/reviews', '고객 케이스'], ['/social', 'SNS 콘텐츠'], ['/campaigns', '고객 캠페인'],
     ['/monitoring', '매장 모니터링'], ['/forecast', '수요·인력 예측'], ['/location', '상권·입지 브리프'],
     ['/orders', '재고·발주 추천'], ['/franchise', '프랜차이즈 로드맵'], ['/tax', '세무 검토 패키지'],
-    ['/hq', '본사 운영 대시보드'], ['/ops', 'AgentOps 제어면'],
+    ['/hq', '본사 운영 대시보드'], ['/agent-ops', 'AgentOps 제어면'],
   ] as const;
   for (const [path, heading] of surfaces) {
     await page.goto(path);
@@ -50,7 +50,7 @@ test('ops Run inspector는 redacted 집계만 읽기 전용으로 표시한다',
     await expect(page.getByRole('group', { name: '읽기 전용 Run inspector' })).toHaveCount(0);
   }
 
-  await page.goto('/ops');
+  await page.goto('/agent-ops');
   const inspector = page.getByRole('group', { name: '읽기 전용 Run inspector' });
   await expect(inspector).toBeVisible();
   await expect(inspector.getByRole('table', { name: '최근 Run 메타데이터' })).toBeVisible();

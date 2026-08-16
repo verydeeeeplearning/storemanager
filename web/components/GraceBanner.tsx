@@ -1,0 +1,56 @@
+/**
+ * 전역 유예·잠금 배너 (PLAN_49 M1.3 · `31` §1·[C3-c] · [D1]·[P3]).
+ *
+ * 🔒 **체험 구간은 차단 경고가 아니라 Benefit 톤이다** [C3-c]. rev3 원문이 요구한 것은
+ *    *"Phase 2 단계를 거쳤을 때 얻을 수 있는 Benefit"* 이고, [D10] 으로 제공하는 것이
+ *    "회사의 정보"에서 **"매장 정보 + 결제"** 로 바뀌었다.
+ *
+ * 🔒 **삭제를 암시하지 않는다** [P3]. D-day 미결제 처리는 *"잠금/격리·보존"* 이 확정
+ *    방침이고 자동 삭제·이전은 금지다. "지금 결제하지 않으면 데이터가 사라진다"는
+ *    문구는 사실이 아닐뿐더러, 사실이 아닌 압박이다.
+ *
+ * 🔒 **인증을 말하지 않는다.** 데모 배너는 *"명의 인증을 마치면"* 이라고 적혀 있는데
+ *    그건 [D10] **이전** 문구다(§0.1). D-day 게이트는 이제 **결제**다 [D1].
+ */
+
+import Link from 'next/link';
+import { formatDday, graceState, type OnboardingStatus } from '@/lib/onboarding-status';
+
+export function GraceBanner({ status }: { status: OnboardingStatus | null }) {
+  if (!status) return null;
+  const state = graceState(status);
+  if (state === 'ACTIVE') return null;
+
+  if (state === 'PAYMENT_REQUIRED') {
+    return (
+      <div className="grace-banner grace-banner--locked" role="status" aria-label="체험·결제 상태">
+        <span aria-hidden="true">🔒</span>
+        <p>
+          <b>체험 기간이 끝나 마진·재고·지원사업 기능이 잠겼어요.</b>
+          {/* 🔒 [P3] — 보존을 명시한다. 잠금이지 삭제가 아니다. */}
+          <span> 지금까지 기록한 내용은 그대로 보관돼 있고, 결제를 등록하면 다시 열립니다.</span>
+        </p>
+        <Link className="grace-banner-cta" href="/onboarding">
+          결제 등록하기
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grace-banner grace-banner--trial" role="status" aria-label="체험·결제 상태">
+      <span aria-hidden="true">🎁</span>
+      <p>
+        <b>매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요.</b>
+        {/* 서버가 준 값만 쓴다 — 남은 일수도 D-day 도 여기서 세지 않는다. */}
+        <span>
+          {' '}
+          체험 D-{status.daysRemaining} · {formatDday(status.ddayAt)}까지
+        </span>
+      </p>
+      <Link className="grace-banner-cta" href="/onboarding">
+        매장 등록 시작
+      </Link>
+    </div>
+  );
+}

@@ -63,7 +63,7 @@ type DashboardOverview = {
     pending_promotion_count?: number;
   };
 };
-const dashboardSurfaces = new Set<SurfaceKey>(['owner', 'hq', 'ops']);
+const dashboardSurfaces = new Set<SurfaceKey>(['owner', 'hq', 'agent-ops']);
 const consentDefinitions = [
   { purpose: 'attendance_tracking', channel: 'web', version: '2026-07-13' },
   { purpose: 'location_verification', channel: 'web', version: '2026-07-13' },
@@ -221,6 +221,7 @@ export function SurfaceClient({ surface, definition }: Props) {
   const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
   const [inquiryListVisible, setInquiryListVisible] = useState(false);
   const [staffToday, setStaffToday] = useState<LiveFeatureView | null>(null);
+  const [onboardingStatus, setOnboardingStatus] = useState<LiveFeatureView | null>(null);
   const [proposals, setProposals] = useState<ProposalItem[]>([]);
   const [selectedProposalId, setSelectedProposalId] = useState('');
   const [proposalLoading, setProposalLoading] = useState(surface === 'approvals');
@@ -313,6 +314,24 @@ export function SurfaceClient({ surface, definition }: Props) {
       });
     return () => controller.abort();
   }, [surface, selectedStoreId]);
+
+  useEffect(() => {
+    // 🔒 **매장 선택에 의존하지 않는다.** 온보딩 상태는 tenant 범위이고, 이 화면의
+    //    대상은 정확히 **아직 매장이 없는 사용자**다. store 스코프에 묶으면 신규
+    //    가입자가 영원히 빈 화면을 본다(`LiveFeatureSurface` 는 store 없이 fetch 하지 않는다).
+    if (surface !== 'store-onboarding') return;
+    const controller = new AbortController();
+    fetch('/api/onboarding', { cache: 'no-store', signal: controller.signal })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error('onboarding load failed')))
+      .then((payload: unknown) => {
+        if (!controller.signal.aborted) setOnboardingStatus(parseLiveFeature('store-onboarding', payload));
+      })
+      .catch((error: unknown) => {
+        // 🔒 실패를 정적 값으로 덮지 않는다 — 특히 "결제 필요"를 숨기면 안 된다.
+        if (!isAbortError(error)) setOnboardingStatus(null);
+      });
+    return () => controller.abort();
+  }, [surface]);
 
   useEffect(() => {
     if (surface !== 'consent') return;
@@ -459,7 +478,9 @@ export function SurfaceClient({ surface, definition }: Props) {
   const displayedMetrics: SurfaceDefinition['metrics'] = surface === 'approvals' ? [
     { label: '검토 대기', value: proposalLoading ? '—' : String(proposals.length), tone: proposals.length > 0 ? 'warn' : 'good' },
     { label: '현재 선택', value: selectedProposal ? (selectedIsRuntimeApproval ? '실행 승인' : '제안') : '없음' },
-  ] : (surface === 'staff' && staffToday ? staffToday.metrics : definition.metrics);
+  ] : (surface === 'staff' && staffToday ? staffToday.metrics
+    : surface === 'store-onboarding' && onboardingStatus ? onboardingStatus.metrics
+    : definition.metrics);
   const displayedSections = surface === 'approvals' ? proposals.map((item) => ({
     key: item.id,
     title: item.target_kind,
@@ -467,6 +488,8 @@ export function SurfaceClient({ surface, definition }: Props) {
     status: `${item.action_risk_tier} 검토`,
   })) : (surface === 'staff' && staffToday
     ? staffToday.cards.map((card) => ({ key: card.id, title: card.title, body: card.body, status: card.status }))
+    : surface === 'store-onboarding' && onboardingStatus
+    ? onboardingStatus.cards.map((card) => ({ key: card.id, title: card.title, body: card.body, status: card.status }))
     : definition.sections.map((section, index) => ({ ...section, key: `${index}:${section.title}` })));
   const requestLabel = (label: string) => label.endsWith('요청') ? label : `${label} 요청`;
 
@@ -526,7 +549,7 @@ export function SurfaceClient({ surface, definition }: Props) {
             <small>활성 멤버십이 확인된 매장만 표시됩니다.</small>
           </div>}
           {isInquiry && <div className="field"><label htmlFor="inquiry-message">내용</label><textarea id="inquiry-message" rows={4} value={inquiryMessage} onChange={(event) => setInquiryMessage(event.target.value)} placeholder="필요한 내용을 적어 주세요" /></div>}
-          {surface === 'onboarding' && <div className="field"><label htmlFor="note">내용</label><textarea id="note" rows={4} placeholder="필요한 내용을 적어 주세요" /></div>}
+          {surface === 'store-onboarding' && <div className="field"><label htmlFor="note">내용</label><textarea id="note" rows={4} placeholder="필요한 내용을 적어 주세요" /></div>}
           {isStaff && <div className="field"><label><input type="checkbox" checked={staffConsented} onChange={(event) => setStaffConsented(event.target.checked)} /> 민감 기능 동의 완료</label></div>}
           {!isConsent && <div className="actions">
             <button className="button primary" disabled={primaryActionDisabled} onClick={() => isInquiry ? submitInquiry() : act(definition.primary, selectedProposal ? 'approve' : undefined)}>{pending ? '확인 중…' : selectedProposal ? (selectedIsRuntimeApproval ? '실행 승인 (재개 대기)' : '제안 채택 (실행 없음)') : requestLabel(definition.primary)}</button>

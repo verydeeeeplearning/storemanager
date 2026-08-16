@@ -1,0 +1,65 @@
+import 'server-only';
+
+import { getVerifiedIdentity } from '@/lib/auth';
+import { parseEntitlements, type Entitlement } from '@/lib/entitlements';
+import { e2eOnboardingStatus } from '@/lib/onboarding-status-e2e';
+import { parseOnboardingStatus, type OnboardingStatus } from '@/lib/onboarding-status';
+
+/**
+ * 서버 컴포넌트용 온보딩 상태 로더 (PLAN_49 M1.4).
+ *
+ * 🔒 **실패하면 `null` 이고, 그때 배너는 그리지 않는다.** 실패를 "체험 중"으로 떨어뜨리면
+ *    잠긴 사용자에게 잠기지 않은 화면을 보여주게 된다 — 게이트를 여는 쪽으로 틀리는 것이
+ *    가장 나쁜 실패다. 반대로 잠금으로 떨어뜨리면 API 장애 때 전원이 잠긴다.
+ *    그래서 **아무 말도 하지 않는다**: 배너 없음 ≠ 열림. 실제 게이트는 서버가 잡는다.
+ */
+export async function loadOnboardingStatus(): Promise<OnboardingStatus | null> {
+  const identity = await getVerifiedIdentity();
+  // E2E 서버측 mock 훅(SSOT §5) — 🔒 **인증 가드는 유지한 채**로만 단락한다.
+  // 로그인 없이도 fixture 가 나오면 그 테스트는 게이트가 아니라 fixture 를 검증한다.
+  const mocked = identity?.accessToken ? await e2eOnboardingStatus() : undefined;
+  if (mocked !== undefined) return mocked;
+  const apiUrl = process.env.STOREOS_API_URL;
+  if (!identity?.accessToken || !apiUrl) return null;
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/onboarding/status`, {
+      headers: { authorization: `Bearer ${identity.accessToken}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return null;
+  }
+  if (!response.ok) return null;
+  return parseOnboardingStatus(await response.json().catch(() => null));
+}
+
+/**
+ * 업장별 기능 게이트 (`23` §2.1 `GET /v1/me/entitlements`).
+ *
+ * 🔒 **실패하면 `null` 이고, 화면은 "확인할 수 없음"으로 그린다.** 빈 배열로 떨어뜨리면
+ *    "잠긴 기능이 하나도 없다"로 읽혀 게이트가 사라진 것처럼 보인다.
+ */
+export async function loadEntitlements(storeId: string): Promise<Entitlement[] | null> {
+  const identity = await getVerifiedIdentity();
+  const apiUrl = process.env.STOREOS_API_URL;
+  if (!identity?.accessToken || !apiUrl) return null;
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${apiUrl.replace(/\/$/, '')}/v1/me/entitlements?storeId=${encodeURIComponent(storeId)}`,
+      {
+        headers: { authorization: `Bearer ${identity.accessToken}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+  } catch {
+    return null;
+  }
+  if (!response.ok) return null;
+  return parseEntitlements(await response.json().catch(() => null));
+}

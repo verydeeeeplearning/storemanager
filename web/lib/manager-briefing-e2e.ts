@@ -134,12 +134,36 @@ function base(storeScope: string[]): Omit<ManagerBriefing, 'decision_items' | 'i
   };
 }
 
+/**
+ * F09 안전 사고 — 🔒 **긴급 인터럽트**의 E2E 대상 (PLAN_49 M4 · `42` §3).
+ *
+ * `in_progress_items` 에 둔 것은 의도다: 사고는 Agent 가 처리 중이어도 긴급이다.
+ * 여기에 두면 "결정 칸만 긴급일 수 있다"는 잘못된 구현이 E2E 에서 드러난다.
+ */
+const URGENT_INCIDENT_ITEM: ManagerBriefingItem = {
+  ...IN_PROGRESS_ITEM,
+  id: 'briefing-item:urgent:kitchen-incident',
+  case_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  feature_id: 'F09',
+  severity: 'critical',
+  user_attention: 'immediate',
+  title: '주방 안전 사고 접수',
+  one_line_impact: '심각도 확인이 필요합니다.',
+};
+
 const FIXTURES: Record<string, () => ManagerBriefing> = {
   'briefing:approval-pending': () => ({
     ...base([STORE_SEONGSU]),
     decision_items: [DECISION_APPROVAL_ITEM],
     in_progress_items: [IN_PROGRESS_ITEM],
     normal_summary: { store_count: 1, metric_count: 12 },
+  }),
+  'briefing:urgent-incident': () => ({
+    ...base([STORE_SEONGSU]),
+    decision_items: [DECISION_APPROVAL_ITEM],
+    in_progress_items: [URGENT_INCIDENT_ITEM],
+    // L4 자동 종결 투명 노출 — 서버가 값을 주는 경우.
+    normal_summary: { store_count: 1, metric_count: 12, auto_closed_count: 5 },
   }),
   'briefing:run-outbox-same-case': () => ({
     ...base([STORE_SEONGSU, STORE_YEONNAM]),

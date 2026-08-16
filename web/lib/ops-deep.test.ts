@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  decideOpsLoad,
+  dayRange,
+  judgmentLabel,
+  parseChecklistBoard,
+  parseScheduleBoard,
+  seoulToday,
+} from '@/lib/ops-deep';
+
+describe('영업일 기준', () => {
+  it('🔒 한국 자정 직후에도 오늘은 오늘이다', () => {
+    // 2026-08-17 00:30 KST = 2026-08-16 15:30 UTC.
+    // UTC 로 자르면 8/16 이 되어 조회가 하루 밀린다 — 오류 없이 조용히 틀린다.
+    const justAfterMidnightKst = new Date('2026-08-16T15:30:00Z');
+    expect(seoulToday(justAfterMidnightKst)).toBe('2026-08-17');
+    expect(justAfterMidnightKst.toISOString().slice(0, 10)).toBe('2026-08-16');
+  });
+
+  it('앞으로 보는 범위는 오늘부터 시작한다', () => {
+    expect(dayRange(14, new Date('2026-08-16T15:30:00Z'))).toEqual({
+      from: '2026-08-17',
+      to: '2026-08-31',
+    });
+  });
+
+  it('뒤로 보는 범위는 오늘에서 끝난다', () => {
+    expect(dayRange(-7, new Date('2026-08-16T15:30:00Z'))).toEqual({
+      from: '2026-08-10',
+      to: '2026-08-17',
+    });
+  });
+});
+
+/**
+ * 심화 표면 투영 (PLAN_49 M4).
+ *
+ * 🔒 `confirmable` 이 근거 없이 참이 되면 화면은 "확정 가능"이라고 말하는데 서버는
+ *    거절한다. 그 어긋남은 렌더로는 보이지 않으므로 여기서 고정한다.
+ */
+
+function draft(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'd1',
+    version: 3,
+    assignments: [{ assignment_id: 'a1' }, { assignment_id: 'a2' }],
+    uncovered_slots: [],
+    hard_violations: [],
+    blocking_inputs: [],
+    approval_ready: true,
+    ...overrides,
+  };
+}
+
+function scheduleEnvelope(drafts: Record<string, unknown>[]) {
+  return {
+    data: {
+      external_effect_count: 0,
+      static_prototype: false,
+      current_drafts: drafts,
+      confirmed_shifts: [{ id: 's1' }],
+      cycles: [{ id: 'c1' }],
+    },
+  };
+}
+
+describe('parseScheduleBoard', () => {
+  it('차단이 없고 서버가 준비됐다고 하면 확정 가능이다', () => {
+    const board = parseScheduleBoard(scheduleEnvelope([draft()]));
+    expect(board?.drafts[0].confirmable).toBe(true);
+    // 🔒 공허한 통과 방지 — 실제로 초안이 투영됐는지.
+    expect(board?.drafts).toHaveLength(1);
+    expect(board?.drafts[0].assignmentCount).toBe(2);
+    expect(board?.confirmedShiftCount).toBe(1);
+  });
+
+  it('🔒 법정 제약 위반이 있으면 확정 불가다', () => {
+    const board = parseScheduleBoard(
+      scheduleEnvelope([
+        draft({
+          hard_violations: [
+            { code: 'REST_MINIMUM', detail: '휴게 30분 미만', staff_id: 'staff-1' },
+          ],
+        }),
+      ]),
+    );
+    expect(board?.drafts[0].confirmable).toBe(false);
+    // 무엇을 고쳐야 하는지 건별로 남는다 — 개수만으로는 고칠 수 없다.
+    expect(board?.drafts[0].blockers[0].detail).toContain('휴게 30분 미만');
+    expect(board?.drafts[0].blockers[0].detail).toContain('staff-1');
+  });
+
+  it('🔒 서버가 준비 안 됐다고 하면 차단이 없어도 확정 불가다', () => {
+    const board = parseScheduleBoard(scheduleEnvelope([draft({ approval_ready: false })]));
+    expect(board?.drafts[0].confirmable).toBe(false);
+    expect(board?.drafts[0].blockers).toHaveLength(0);
+  });
+
+  it('입력 대기와 입력 변경도 차단 사유로 남는다', () => {
+    const board = parseScheduleBoard(
+      scheduleEnvelope([draft({ blocking_inputs: ['staff-2 근무가능 미제출'], input_stale: true })]),
+    );
+    expect(board?.drafts[0].blockers.map((b) => b.kind)).toEqual([
+      'blocking_input',
+      'input_stale',
+    ]);
+    expect(board?.drafts[0].confirmable).toBe(false);
+  });
+
+  it('🔒 위반 내용을 말할 수 없으면 초안 전체를 렌더하지 않는다', () => {
+    expect(
+      parseScheduleBoard(
+        scheduleEnvelope([draft({ hard_violations: [{ code: 'X' }] })]),
+      ),
+    ).toBeNull();
+  });
+
+  it('🔒 approval_ready 가 불리언이 아니면 렌더를 거부한다', () => {
+    expect(parseScheduleBoard(scheduleEnvelope([draft({ approval_ready: 'yes' })]))).toBeNull();
+    expect(parseScheduleBoard(scheduleEnvelope([draft({ approval_ready: undefined })]))).toBeNull();
+  });
+
+  it('🔒 외부 실행이 0이 아니거나 프로토타입이면 렌더를 거부한다', () => {
+    const bad = scheduleEnvelope([draft()]);
+    expect(parseScheduleBoard({ data: { ...bad.data, external_effect_count: 1 } })).toBeNull();
+    expect(parseScheduleBoard({ data: { ...bad.data, static_prototype: true } })).toBeNull();
+  });
+
+  it('공석은 부족 인원까지 보존한다', () => {
+    const board = parseScheduleBoard(
+      scheduleEnvelope([
+        draft({
+          uncovered_slots: [
+            { start_at: '2026-08-20T09:00:00Z', end_at: '2026-08-20T13:00:00Z', role: '홀', shortfall: 2 },
+          ],
+        }),
+      ]),
+    );
+    expect(board?.drafts[0].uncovered[0].shortfall).toBe(2);
+    expect(board?.drafts[0].uncovered[0].role).toBe('홀');
+  });
+});
+
+function dailyEnvelope(overrides: Record<string, unknown> = {}) {
+  return {
+    data: {
+      business_date: '2026-08-16',
+      tasks: [{ id: 't1', title: '원두 재고 확인', status: 'todo', assignee_id: 'staff-1' }],
+      manual_checks: [{ id: 'm1', manual_id: '냉장고 온도', status: 'INVALID' }],
+      owner_exceptions: [{ kind: 'staff_task_missing', source_ref: 'state:staff_tasks:t1' }],
+      normal_summary: { completed_tasks: 4, on_time_attendance: 3 },
+      ...overrides,
+    },
+  };
+}
+
+describe('parseChecklistBoard', () => {
+  it('예외로 지목된 업무를 기한 초과로 표시한다', () => {
+    const board = parseChecklistBoard(dailyEnvelope());
+    expect(board?.tasks[0].overdue).toBe(true);
+    expect(board?.exceptionKinds).toEqual(['staff_task_missing']);
+    expect(board?.completedTasks).toBe(4);
+  });
+
+  it('🔒 공허한 통과 방지 — 예외에 없는 업무는 기한 초과가 아니다', () => {
+    const board = parseChecklistBoard(dailyEnvelope({ owner_exceptions: [] }));
+    expect(board?.tasks[0].overdue).toBe(false);
+  });
+
+  it('🔒 판독 불가(INVALID)를 통과로 접지 않는다', () => {
+    expect(judgmentLabel('INVALID')).toBe('재확인');
+    expect(judgmentLabel('PASS')).toBe('통과');
+    // FAIL 은 "안 했다"가 아니라 "했는데 기준 미달"이다 — 다른 사실이다.
+    expect(judgmentLabel('FAIL')).toBe('미이행');
+    expect(judgmentLabel('FAIL')).not.toBe(judgmentLabel('PASS'));
+  });
+
+  it('🔒 모르는 판정을 통과로 떨어뜨리지 않는다', () => {
+    expect(judgmentLabel('SOMETHING_NEW')).toBe('확인 필요');
+    expect(judgmentLabel('')).not.toBe('통과');
+  });
+
+  it('🔒 영업일이 없으면 렌더를 거부한다', () => {
+    expect(parseChecklistBoard(dailyEnvelope({ business_date: undefined }))).toBeNull();
+  });
+
+  it('🔒 정상 요약이 없으면 렌더를 거부한다', () => {
+    expect(parseChecklistBoard(dailyEnvelope({ normal_summary: undefined }))).toBeNull();
+    expect(
+      parseChecklistBoard(dailyEnvelope({ normal_summary: { completed_tasks: 1 } })),
+    ).toBeNull();
+  });
+});
+
+/**
+ * 로드 판정 이음매 (PLAN_49 M4).
+ *
+ * 🔒 이 4줄이 "준비 중"과 "고장남"을 가른다. `server-only` 안에 있었을 때는 테스트가
+ *    닿지 못해 **가장 중요한 분기가 무검증**이었다.
+ */
+describe('decideOpsLoad', () => {
+  const parse = (value: unknown) => (value === 'good' ? { ok: true } : null);
+  const gate = (value: unknown) =>
+    value === 'gated' ? ('F03_SCHEDULE_CYCLES' as const) : undefined;
+
+  it('정상 응답이 파싱되면 ok 다', () => {
+    expect(decideOpsLoad(200, true, 'good', parse, gate)).toEqual({
+      kind: 'ok',
+      data: { ok: true },
+    });
+  });
+
+  it('🔒 파싱 실패는 빈 화면이 아니라 비가용이다', () => {
+    expect(decideOpsLoad(200, true, 'garbage', parse, gate)).toEqual({ kind: 'unavailable' });
+  });
+
+  it('🔒 503 + 게이트 신호일 때만 gated 다', () => {
+    expect(decideOpsLoad(503, false, 'gated', parse, gate)).toEqual({
+      kind: 'gated',
+      flag: 'F03_SCHEDULE_CYCLES',
+    });
+  });
+
+  it('🔒 게이트 신호 없는 503 은 비가용이다 (진짜 장애를 준비 중으로 위장하지 않는다)', () => {
+    expect(decideOpsLoad(503, false, 'busy', parse, gate)).toEqual({ kind: 'unavailable' });
+  });
+
+  it('🔒 503 이 아닌 오류는 게이트를 묻지도 않는다', () => {
+    // 403·500 에 게이트 본문이 실려 와도 게이트로 읽지 않는다.
+    expect(decideOpsLoad(403, false, 'gated', parse, gate)).toEqual({ kind: 'unavailable' });
+    expect(decideOpsLoad(500, false, 'gated', parse, gate)).toEqual({ kind: 'unavailable' });
+  });
+});

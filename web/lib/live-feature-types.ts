@@ -1,6 +1,7 @@
 export type LiveSurfaceKey =
   | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
-  | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location' | 'staff';
+  | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location' | 'staff'
+  | 'store-onboarding';
 
 export type LiveMetric = { label: string; value: string; tone?: 'good' | 'warn' | 'risk' };
 export type LiveCard = { id: string; title: string; body: string; status: string; meta?: string };
@@ -88,6 +89,50 @@ function stringList(value: unknown): string[] {
 }
 
 export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveFeatureView | null {
+  if (surface === 'store-onboarding') {
+    // 🔒 `/v1/onboarding/status` 는 표준 FeatureEnvelope 가 아니다 — 자체 형태라 자체 분기다.
+    if (!record(value) || prototypeData(value)) return null;
+    const workspace = string(value.workspaceState);
+    const deadline = string(value.ddayAt);
+    const remaining = finite(value.daysRemaining);
+    const billing = record(value.billing) ? value.billing : null;
+    const stores = array(value.stores);
+    // 🔒 하나라도 없으면 **아무것도 그리지 않는다.** 부분 렌더링은 "결제 필요"를
+    //    숨긴 채 진행 중처럼 보이게 만들 수 있다.
+    if (!workspace || !deadline || remaining === null || !billing || !stores) return null;
+    const billingState = string(billing.state);
+    if (!billingState) return null;
+
+    const cards: LiveCard[] = [];
+    for (const item of stores) {
+      const id = string(item.id); const name = string(item.name);
+      const mapState = string(item.mapState); const state = string(item.onboardingState);
+      if (!id || !name || !mapState || !state) return null;
+      cards.push({
+        id, title: name, status: state,
+        body: string(item.address) ?? '주소 미입력',
+        meta: `지도 ${mapState}`,
+      });
+    }
+
+    const paid = billingState === 'PAYMENT_ACTIVE';
+    return {
+      metrics: [
+        { label: '유예 남은 일수', value: String(remaining),
+          tone: remaining <= 1 ? 'risk' : remaining <= 3 ? 'warn' : 'good' },
+        // 서버가 준 절대시각을 그대로 보여준다 — 여기서 다시 세지 않는다.
+        { label: 'D-day', value: deadline },
+        { label: '결제', value: billingState, tone: paid ? 'good' : 'warn' },
+        { label: '등록 매장', value: String(cards.length) },
+      ],
+      cards, sourceMode: 'SERVER_PROJECTION', deliveryEvidence: 'LOCAL_INTEGRATED',
+      effectCapability: 'READ_ONLY_SURFACE', executionStatus: workspace, stale: false,
+      warnings: paid
+        ? []
+        : ['결제 등록 전까지 기능 5+ 는 잠깁니다. 유예가 끝나도 데이터는 삭제하지 않습니다.'],
+    };
+  }
+
   if (surface === 'reviews') {
     if (!record(value) || prototypeData(value)) return null;
     const items = array(value.items);

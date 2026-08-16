@@ -1,0 +1,95 @@
+import 'server-only';
+
+import { cookies } from 'next/headers';
+import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { parseOnboardingStatus, type OnboardingStatus } from '@/lib/onboarding-status';
+
+/**
+ * E2E 전용 온보딩 상태 upstream mock (SSOT §5 server-side mock 정책 · PLAN_49 M1.4).
+ *
+ * `GET /v1/onboarding/status` 는 **서버측 fetch** 라 브라우저 route 인터셉트가 불가능하다.
+ * `manager-briefing-e2e.ts` 와 같은 방식으로, `E2E_MOCK=1` 이고 seed branch 쿠키가
+ * `onboarding:*` 갈래일 때만 고정 fixture 를 돌려준다.
+ *
+ * 🔒 **fixture 를 실제 파서에 통과시킨다.** 파서를 우회해 객체를 그대로 돌려주면, 실앱이
+ *    거부할 형태로도 E2E 가 초록이 된다 — 그러면 이 테스트는 화면이 아니라 fixture 를
+ *    검증하게 된다. `manager-briefing-e2e` 가 같은 이유로 타입가드를 통과시킨다.
+ *
+ * 🔒 **production 에서는 항상 비활성**이다(`isE2EMockEnabled` 가드).
+ */
+
+const STORE_ID = '11111111-1111-4111-8111-111111111111';
+
+const CANDIDATES = [
+  {
+    placeRef: 'mock-place-0',
+    name: '성수점 후보 1',
+    address: '서울 성동구 성수동 1',
+    origin: 'AUTO_ADDRESS',
+  },
+  {
+    placeRef: 'mock-place-1',
+    name: '성수점 후보 2',
+    address: '서울 성동구 성수동 1-2',
+    origin: 'AUTO_ADDRESS',
+  },
+];
+
+const BASE = {
+  ddayAt: '2026-08-30T00:00:00+09:00',
+  stores: [
+    {
+      id: STORE_ID,
+      name: '성수점',
+      address: '서울 성동구 성수동 1',
+      // 자동 검색이 후보를 **제시**한 상태. 🔒 확정은 사용자 액션이라 여기서 멈춘다.
+      mapState: 'MATCH_SUGGESTED',
+      onboardingState: 'STORE_DRAFT',
+      mapPlaceRef: null,
+      candidates: CANDIDATES,
+    },
+  ],
+};
+
+/** 갈래 → 원시 응답. 실제 백엔드가 내려주는 모양 그대로여야 한다. */
+const FIXTURES: Record<string, unknown> = {
+  // 가입 직후 — 체험 중. Benefit 톤 배너가 떠야 한다 [C3-c].
+  'onboarding:trial': {
+    ...BASE,
+    workspaceState: 'WORKSPACE_TRIAL',
+    daysRemaining: 14,
+    billing: { state: 'PAYMENT_PENDING', billableStores: 1 },
+  },
+  // D-day 도달 — 결제 전까지 기능 5+ 잠금 [D1]. 🔒 삭제가 아니라 잠금이다 [P3].
+  'onboarding:payment-required': {
+    ...BASE,
+    workspaceState: 'PAYMENT_REQUIRED',
+    daysRemaining: 0,
+    billing: { state: 'PAYMENT_PENDING', billableStores: 1 },
+  },
+  // 결제 완료 — 배너가 사라진다.
+  'onboarding:active': {
+    ...BASE,
+    workspaceState: 'ONBOARDING_ACTIVE',
+    daysRemaining: 0,
+    billing: { state: 'PAYMENT_ACTIVE', billableStores: 1 },
+    stores: [
+      {
+        ...BASE.stores[0],
+        mapState: 'MATCH_CONFIRMED',
+        onboardingState: 'STORE_ACTIVE',
+        mapPlaceRef: CANDIDATES[0].placeRef,
+      },
+    ],
+  },
+};
+
+/** 갈래에 해당하면 상태를, 아니면 `undefined`(실 API 경로로 진행). */
+export async function e2eOnboardingStatus(): Promise<OnboardingStatus | null | undefined> {
+  if (!isE2EMockEnabled()) return undefined;
+  const branch = (await cookies()).get('storeos_e2e_branch')?.value;
+  if (!branch || !branch.startsWith('onboarding:')) return undefined;
+  const fixture = FIXTURES[branch];
+  if (fixture === undefined) return null;
+  return parseOnboardingStatus(fixture);
+}
