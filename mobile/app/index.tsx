@@ -15,6 +15,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { parseAuthUrl } from '@/lib/auth-url';
 import {
+  UUID_PATTERN,
+  verifiedStaffScope,
+  type ScopeFailure,
+  type StaffScope,
+} from '@/lib/staff-session';
+import {
+  apiErrorMessage,
+  clockLabel,
+  formatApiTimestamp,
+  isOfflineFailure,
+  taskDetail,
+} from '@/lib/staff-display';
+import {
   buildDailyStatusPath,
   projectDailyOperations,
   staffRightsNotice,
@@ -88,15 +101,6 @@ type ClockSession = {
   attendance: AttendanceSummary | null;
 };
 
-type StaffScope = {
-  ok: true;
-  tenantId: string;
-  storeId: string;
-  actorId: string;
-};
-
-type ScopeFailure = { ok: false; reason: string };
-
 type IncidentMutation = {
   item: {
     incidentId: string;
@@ -112,7 +116,6 @@ const API_BASE = (process.env.EXPO_PUBLIC_STOREOS_API_URL ?? '').replace(/\/$/, 
 const CONSENT_PURPOSE = 'attendance_clock';
 const CONSENT_CHANNEL = 'app';
 const CONSENT_VERSION = 'staff-clock-v1';
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const protectedOfflineQueue = new SecureOfflineQueue(secureStoreQueueStorage);
 const localTelemetry = new LocalTelemetry();
 
@@ -124,29 +127,6 @@ class ApiRequestError extends Error {
     super(message);
     this.name = 'ApiRequestError';
   }
-}
-
-function isOfflineFailure(error: unknown): boolean {
-  return error instanceof TypeError;
-}
-
-function verifiedStaffScope(session: Session): StaffScope | ScopeFailure {
-  const metadata = session.user.app_metadata;
-  const tenantId = typeof metadata?.tenant_id === 'string' ? metadata.tenant_id : '';
-  const storeId = typeof metadata?.store_id === 'string' ? metadata.store_id : '';
-  const role = typeof metadata?.role === 'string' ? metadata.role : '';
-  if (
-    role !== 'staff'
-    || !UUID_PATTERN.test(tenantId)
-    || !UUID_PATTERN.test(storeId)
-    || !UUID_PATTERN.test(session.user.id)
-  ) {
-    return {
-      ok: false,
-      reason: '승인된 직원 tenant_id, store_id, role이 app_metadata에 필요합니다.',
-    };
-  }
-  return { ok: true, tenantId, storeId, actorId: session.user.id };
 }
 
 async function apiRequest<T>(
@@ -165,42 +145,9 @@ async function apiRequest<T>(
   });
   const payload = (await response.json().catch(() => ({}))) as { detail?: string };
   if (!response.ok) {
-    const detail = payload.detail ?? `운영 API가 ${response.status}로 응답했습니다.`;
-    throw new ApiRequestError(
-      detail === 'invalid_or_incomplete_input'
-        ? '조기 퇴근이면 사유를 입력해 주세요.'
-        : detail,
-      response.status,
-    );
+    throw new ApiRequestError(apiErrorMessage(payload.detail, response.status), response.status);
   }
   return payload as T;
-}
-
-function taskDetail(task: StaffTask): string {
-  if (!task.due_at) return '완료하면 운영 현황에 즉시 반영됩니다.';
-  const due = new Date(task.due_at);
-  if (Number.isNaN(due.getTime())) return '마감 시간이 등록되어 있습니다.';
-  return `${due.toLocaleTimeString('ko-KR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })}까지`;
-}
-
-function clockLabel(state: ClockSession['state']): string {
-  if (state === 'clocked_in') return '근무 중';
-  if (state === 'clocked_out') return '퇴근 완료';
-  return '출근 전';
-}
-
-function formatApiTimestamp(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString('ko-KR', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 function newIncidentReportId(actorId: string): string {
@@ -1461,7 +1408,7 @@ export default function HomeScreen() {
                 checked: task.status === 'done',
                 disabled: actionBusy,
               }}
-              accessibilityLabel={`${task.title}, ${taskDetail(task)}`}
+              accessibilityLabel={`${task.title}, ${taskDetail(task.due_at)}`}
               style={({ pressed }) => [styles.task, pressed && styles.taskPressed]}
               disabled={actionBusy}
               onPress={() => { void toggleTask(task); }}
@@ -1474,7 +1421,7 @@ export default function HomeScreen() {
                 <Text style={[styles.taskTitle, task.status === 'done' && styles.strike]}>
                   {task.title}
                 </Text>
-                <Text style={styles.caption}>{taskDetail(task)}</Text>
+                <Text style={styles.caption}>{taskDetail(task.due_at)}</Text>
               </View>
             </Pressable>
           ))}
