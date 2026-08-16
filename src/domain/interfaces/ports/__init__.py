@@ -83,6 +83,13 @@ from src.domain.interfaces.ports.model_gateway import (
     ModelToolCall,
     ModelUsage,
 )
+from src.domain.interfaces.ports.onboarding import (
+    MapCandidate,
+    MapSearchPort,
+    PaymentGatewayPort,
+    PaymentOutcome,
+    PaymentRegistration,
+)
 from src.domain.interfaces.ports.policy import (
     PolicySnapshot,
     PolicySnapshotRef,
@@ -213,6 +220,8 @@ __all__ = [
     "ModelResult",
     "ModelToolCall",
     "ModelUsage",
+    "MapCandidate",
+    "MapSearchPort",
     "NotifyPort",
     "OKFConcept",
     "OKFPort",
@@ -222,6 +231,9 @@ __all__ = [
     "Observation",
     "Outbox",
     "Payload",
+    "PaymentGatewayPort",
+    "PaymentOutcome",
+    "PaymentRegistration",
     "PendingWriteId",
     "PolicyProviderPort",
     "PolicySnapshot",

@@ -88,6 +88,12 @@ def test_runtime_contract_names_exist():
         "SanitizedImage",
         # PLAN_02 §5.3 POS/매출 수집 경계(seam, 실 POS는 Phase 2)
         "SalesSourcePort",
+        # PLAN_47 1.3 온보딩 외부 경계 [D10] — 인증 포트 3종이 소멸하고 둘만 남았다
+        "MapSearchPort",
+        "MapCandidate",
+        "PaymentGatewayPort",
+        "PaymentRegistration",
+        "PaymentOutcome",
     ):
         assert hasattr(ports, name), f"runtime contract missing: {name}"
     # PLAN_38 audit-persist: AuditSink는 record(entry) 메서드를 가진 durable seam 포트.
@@ -97,6 +103,28 @@ def test_runtime_contract_names_exist():
     _assert_exact_fields(ports.SanitizedImage, {"data", "format", "width", "height"})
     # PLAN_38 F-D-3 6.1: ApprovalDecisionReader는 tri-state resume 신호 공급(INV-3).
     assert hasattr(ports.ApprovalDecisionReader, "decision_for_run")
+    # PLAN_47 1.3: 지도는 후보를 **여럿** 돌려준다 — 한 건만 주면 그게 곧 확정이 된다 [D3].
+    assert hasattr(ports.MapSearchPort, "search")
+    _assert_exact_fields(
+        ports.MapCandidate,
+        {"place_ref", "name", "address", "latitude", "longitude"},
+    )
+    # 🔒 결제는 boolean 이 아니다 — "카드 거절"과 "PG 장애"는 사용자가 할 일이 다르다.
+    assert hasattr(ports.PaymentGatewayPort, "register")
+    assert {member.name for member in ports.PaymentOutcome} == {
+        "SUCCEEDED",
+        "DECLINED",
+        "UNAVAILABLE",
+    }
+    _assert_exact_fields(
+        ports.PaymentRegistration,
+        {"outcome", "customer_ref", "decline_reason"},
+    )
+    # 🔒 토큰 없는 성공으로 게이트가 열리면 다음 청구가 불가능한 유료 구독이 선다.
+    assert not ports.PaymentRegistration(outcome=ports.PaymentOutcome.SUCCEEDED).opens_the_gate
+    assert ports.PaymentRegistration(
+        outcome=ports.PaymentOutcome.SUCCEEDED, customer_ref="cus_1"
+    ).opens_the_gate
 
 
 def test_fd2_run_context_substrate_contracts():

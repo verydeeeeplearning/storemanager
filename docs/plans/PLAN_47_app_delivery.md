@@ -51,7 +51,7 @@
 | Phase | 상태 | 근거 / 잔여를 막는 것 |
 |---|---|---|
 | **0** 전선 꽂기 | ✅ **완료** | 0.1~0.5 전부 종료. B1(워크플로 env)·B2(웹 배포 경로)·B4(readyz)·B5(graph_runs 생산자)·B7(소스 감시 진입점) 해소. B6·B8·B9는 §2.1.3~2.1.4에서 **재분류**(둘은 결함이 아니었다). 잔여 = `web/.env.local` 값 입력(사람) |
-| **1** 온보딩 수직 슬라이스 | 🟡 **부분(착수)** | **1.2 마이그레이션 완료**(0074). ⚠️ 이전 분류 "⛔ 미착수 — P1·P5·B1 선행"은 **틀렸다** — `71` §C.4가 *"절차가 확정될 때까지 **보수적 기본값으로 두고**"* 구현하라고 하고, P1·P5 모두 구체적 기본값이 있다. PLAN_47 1.3도 "**모의 어댑터 먼저**"다. 잔여 = 1.1 도메인·1.3 포트·1.4 API·1.5 게이트 평가기 |
+| **1** 온보딩 수직 슬라이스 | 🟡 **부분** | **1.1·1.2·1.3·1.5·1.6·1.8 완료.** ⚠️ 이전 분류 "⛔ 미착수 — P1·P5·B1 선행"은 **틀렸다** — `71` §C.4가 *"절차가 확정될 때까지 **보수적 기본값으로 두고**"* 구현하라고 하고, P1·P5 모두 구체적 기본값이 있다. PLAN_47 1.3도 "**모의 어댑터 먼저**"다. 잔여 = **1.4 API**(HTTP 표면) · **1.7 실 어댑터**(B1 벤더 선정, 사람) |
 | **2.1** 모바일 분해 | 🟡 **부분** | 순수 로직 추출 완료 — **2118 → 1592줄(-25%)**, 테스트 **21 → 61건(+190%)**. 잔여 = 라우트 그룹 분해. **선행: RN 테스트 렌더러**(미설치 실측: `react-test-renderer`·`@testing-library/react-native`·`jest-expo` 전부 없음. Node 22는 TS 타입은 벗기지만 **JSX는 못 벗긴다**). 의존성 추가라 **팀 판단** |
 | **2.2** onboarding 표면 live | ⛔ **미착수** | Phase 1의 API가 선행 |
 | **2.3** OAuth(카카오·네이버) | ⛔ **미착수** | Supabase 콘솔 provider 설정(사람) |
@@ -273,8 +273,21 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 > [`PLAN_48`](PLAN_48_verification_removal.md) · `24` §3.
 > **착수 전 확정 필요**: ~~R5·D8-e~~ **해소** → **P1(Lite 기능 목록)·P5(권한표)·B1(요금·PG)**.
 
-- [ ] 1.1 도메인: `Store`(주소·정규화·상태) · `BillingSubscription` · `Entitlement` · `ProvisionalWorkspace`
+- [x] 1.1 도메인 — **`src/domain/entities/onboarding.py` 완료(2026-08-16)**
       ~~`LegalHolder`·`BusinessVerification`·`HolderStoreProof`·`CanonicalStore`·`StoreClaim`~~ **소멸 [D10]**
+      - `Store`(주소·정규화·`map_state`·`onboarding_state`) · `BillingSubscription` ·
+        `Entitlement`/`EntitlementState` · `ProvisionalWorkspace` + 상태·사건 enum 4쌍.
+      - 🔒 **전이는 표 하나에 모였다**(`24` §4 원칙 1 *"라우터에 분산 금지"*). 표에 없는
+        조합은 `IllegalTransition` 이다 — "변화 없음"으로 흘리면 호출자가 성공으로 읽는다 [R7].
+      - 🔒 **`PAYMENT_ACTIVE` 로 들어가는 문은 결제 성공 둘뿐**(신규·연체 회복). 이게
+        D-day 게이트의 실체다. `CANCELLED` 는 종단이다.
+      - 🔒 **`[구현 판단 필요]` 값은 도달 불가로 남는다**(`24` §4 원칙 4) —
+        `MATCH_MANUAL_REVIEW`[R9]·`STORE_FAILED_RETRYABLE`[R10]. `UNREACHABLE_BY_DESIGN`
+        센서가 전 표를 훑어 강제하고, **반대편 대조**(나머지는 전부 도달 가능)를 함께 잰다.
+      - 🔒 `BillingSubscription` 에 **요금 수치가 없다** — B1(사람) 소관이라 미리 박으면
+        확정 시 두 곳이 어긋난다. 필드 부재를 테스트가 고정한다.
+      - 검증 = `test/unit/domain/test_onboarding_entities.py`(24건). 뮤테이션 8/8 검출
+        (게이트 우회·해지 부활·무변화 흘림·도달불가 부활 등), 중립 대조 1/1 생존.
 - [x] 1.2 마이그레이션 + RLS — **`0074_onboarding_store_billing.sql` 완료(2026-08-16)**
       - `stores` 확장(`address`·`address_normalized`·`map_place_ref`·`map_state`·
         `onboarding_state` + 상태 CHECK) · `staff.phone_hash` · `billing_subscriptions`
@@ -289,18 +302,70 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
         잰다 — 같은 정규화 주소로 두 매장, 같은 전화 해시로 두 직원을 실제로 넣어 본다.
         공허한 통과 방지로 "app 롤이 **읽기는** 된다"를 함께 고정했다(쓰기 거부가 테이블
         부재 때문이 아님을 확인).
-- [ ] 1.3 포트: `MapSearchPort` · `PaymentGatewayPort` — **모의 어댑터 먼저**
+- [x] 1.3 포트 + 모의 어댑터 — **완료(2026-08-16)**
       ~~`IdentityVerificationPort`(PASS)·`BusinessRegistryPort`(국세청)·`OcrPort`~~ **소멸 [D10]**
+      - 계약 = `src/domain/interfaces/ports/onboarding.py`, 재수출 = ports `__init__`,
+        sentinel = `test_runtime_contracts.py`(HARNESS_PROTOCOL §5 3곳 동기화).
+      - 🔒 **결제 결과가 boolean 이 아니다** — `PaymentOutcome{SUCCEEDED,DECLINED,UNAVAILABLE}`.
+        *"카드가 거절됐다"* 와 *"PG 에 못 닿았다"* 는 사용자가 할 일이 다르다. 뭉개면
+        장애 중에 점주에게 "카드를 확인하세요"를 띄운다(`01` R-E: PG 장애 = 신규 가입 중단).
+      - 🔒 `opens_the_gate` 는 **성공 + 토큰**을 함께 요구한다. 토큰 없이 활성화하면
+        다음 청구가 불가능한 유료 구독이 선다.
+      - 🔒 지도는 **후보를 여럿** 돌려준다 [D3] — 한 건이면 그게 곧 확정이 되고, 후보
+        선택 화면이 실 어댑터 전환 때 처음 발화한다.
+      - 모의 = `src/infrastructure/drivers/onboarding_mock.py`. ⚠️ **모의의 진짜 위험은
+        틀린 값이 아니라 운영에서 켜지는 것**이다 — 둘 다 **생성 시점에** `APP_ENV=prod`
+        를 거부한다(호출 시점이면 이미 "결제 가능한 서버"로 기동한 뒤다).
+      - 검증 = `test_onboarding_mock_adapters.py`(17건). 뮤테이션 8/8 검출 — 특히
+        가드를 `== "prod"` 직접 비교로 바꾸면(=`production` 별칭 누락) 잡힌다.
 - [ ] 1.4 API: `/v1/onboarding/status` · `/v1/onboarding/stores`(+`similar`) ·
       `/v1/billing/subscriptions` · `/v1/entitlements`
       🔒 유사 매장은 **409가 아니라 200 + `similar[]`** 다 — 오류가 아니라 질문이다 (`23` §2.3.1)
-- [ ] 1.5 게이트 평가기 — Lite ↔ `PAYMENT_REQUIRED` ↔ 해제. 잠긴 기능도 **숨기지 않고**
-      자물쇠와 해제 조건을 노출(`LOCKED_PAYMENT`/`LOCKED_PENDING`/`LOCKED_POLICY`)
-- [ ] 1.6 유예기간 **KST 일자 기준 14일** + D-13 알림. 값은 **서버 설정으로 외부화**
+- [x] 1.5 게이트 평가기 — **`src/domain/services/feature_gate.py` 완료(2026-08-16)**
+      - `21` §3.1 2단 평가. D10 으로 **1단 술어만 교체**됐다: `CLAIM_ACTIVE + GRANT_ACTIVE`
+        → `STORE_ACTIVE + PAYMENT_ACTIVE` [D1]. 2단(Role·위임)은 형태 그대로다.
+      - 🔒 **테넌트 경계를 역할·결제보다 먼저 묻는다.** 뒤에 두면 "항상 열림"인 F09 가
+        교차 테넌트 구멍이 된다.
+      - 🔒 `entitlements_for` 는 남의 매장이면 **목록 자체를 만들지 않는다**(`CrossTenantAccess`).
+        전 기능 `LOCKED_*` 로 돌려주면 그 매장의 **존재와 결제 상태**가 샌다.
+      - 🔴 **정정**: 초안은 `OPERATOR = Lite ∪ 항상열림`(F01 포함)이었으나 `32` §3 은
+        *"F02·F03·F04·F09 수행"* 으로 명시하고 `41` 은 **F01 = `(owner)/today` 점주
+        브리핑**으로 못박는다. "Lite = OPERATOR"로 뭉치면 매니저가 점주의 결정 카드·승인
+        대기를 본다. → `_OPERATOR_FEATURES` 를 명시 목록으로 좁혔다.
+      - 🔒 `AccountRole`(ADMIN/OPERATOR)은 `value_objects.enums.Role`(SPEC §5.4 RBAC)과
+        **다른 축**이라 이름을 갈랐다. 겹치면 다음 사람이 섞어 넣고, 이 게이트는
+        fail-closed 라 **전 기능이 조용히 잠긴다**.
+      - 검증 = `test/unit/domain/test_feature_gate.py`(27건). 뮤테이션 7/7 검출, 중립 대조 생존.
+- [x] 1.6 유예기간 — **`src/domain/services/grace_period.py` 완료(2026-08-16)**
+      - 🔒 **`14 * 24h` 가 아니라 KST 달력 일자**다 [C1]. 그리고 서버는 UTC 로 돈다 —
+        **KST 00:00~09:00 은 UTC 날짜가 하루 뒤처진다.** `now.date()` 로 세면 그 9시간
+        동안 만료가 하루 밀리고 D-13·D-1 알림이 엉뚱한 날 나간다. 같은 순간을 5개
+        시간대로 표현해 **같은 답**이 나오는지 잰다.
+      - 🔒 tz 없는 시각은 거부한다 — UTC 로 가정하든 로컬로 가정하든 절반은 틀린다
+        (`23` [L4] *"클라이언트 시계 불신"*).
+      - 🔒 안내는 **정확히 그 날만** 발화한다. "N일 이하"면 D-1 안내가 만료까지 매일
+        나가고, 소음은 무시된다.
+      - **[R2] 미결 처리**: `D-13` 이 ⓐ 가입 익일인지 ⓑ 13일차인지 확정 전이라,
+        `03` §R2 의 권고(ⓐ + D-1 추가)를 기본값으로 두고 **수치를 전부 `GracePolicy`
+        필드로** 뺐다. env 외부화 = `src/infrastructure/onboarding_config.py`
+        (`STOREOS_GRACE_DAYS`·`STOREOS_GRACE_NOTICE_DAYS_REMAINING`). ⓑ로 확정돼도
+        재배포가 아니라 env 교체다.
+      - 🔒 기간만 줄이고 안내일을 안 주면 **기동에서 막는다** — 기본 안내일을 조용히
+        버리면 알림이 하나로 줄고 아무도 모른다. 에러가 고칠 노브를 이름으로 말한다.
+      - 검증 = `test_grace_period.py`(26건) + `test_onboarding_config.py`(12건).
 - [ ] 1.7 실 어댑터 — **지도 · 결제 PG**. ⚠️ 결제가 D-day 단일 관문이라 **PG 장애 = 신규 가입
       중단**이다(`01` R-E) — 모의 PG로 M1을 완성하고 벤더 전환은 설정 교체로 흡수한다
-- [ ] 1.8 직원 **전화번호 해시** [D4] — 🔒 원문 미저장. 같은 사람의 다중 사번을 감지한다
-      (막지 않는다). 미감지 시 10h+10h가 각각 15h 미달로 잡혀 **주휴수당이 빠진다**
+- [x] 1.8 직원 **전화번호 해시** [D4] — **`src/domain/services/staff_identity.py` 완료(2026-08-16)**
+      - 감지하되 **막지 않는다**. 미감지 시 10h+10h가 각각 15h 미달로 잡혀 **주휴수당이
+        빠진다**(5인 기준도 4명+4명으로 분리). 즉 급여 정확성 문제다.
+      - 🔴 **계획서보다 강한 요구를 넣었다**: 계획서는 "원문 미저장"만 말하는데, 한국
+        휴대폰 번호는 경우의 수가 **10^8** 이라 평문 SHA-256 이면 전수 계산으로 전부
+        복원된다 — 되돌릴 수 있는 값은 저장한 것과 같다. → **HMAC + 필수 pepper**
+        (기본값 없음. 기본값이 있으면 "설정 깜빡함"이 조용히 무보호가 된다).
+      - 🔒 정규화 실패를 빈 문자열로 흘리지 않는다 — 오타 둘이 같은 해시가 되면 서로
+        남남인 두 사람이 동일인 후보로 붙는다(미검출보다 나쁘다).
+      - 검증 = `test_staff_identity.py`(28건). 뮤테이션 8/8 검출(중립 대조 생존) —
+        평문 sha256 전환·약한 pepper 허용·`+82` 변환 제거가 전부 잡힌다.
 
 **Exit**: 신규 가입 → Lite → D-day → 매장 확정 → 결제 → 기능 해제가 E2E로 완주.
 
