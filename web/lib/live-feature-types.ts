@@ -1,6 +1,6 @@
 export type LiveSurfaceKey =
   | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
-  | 'monitoring';
+  | 'monitoring' | 'forecast';
 
 export type LiveMetric = { label: string; value: string; tone?: 'good' | 'warn' | 'risk' };
 export type LiveCard = { id: string; title: string; body: string; status: string; meta?: string };
@@ -107,6 +107,47 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
       cards, sourceMode: 'SERVER_PROJECTION', deliveryEvidence: 'LOCAL_INTEGRATED',
       effectCapability: 'READ_ONLY_SURFACE', stale: false,
       warnings: ['게시·환불·교환은 자동 실행하지 않습니다. 수동 게시 attestation은 provider receipt가 아닙니다.'],
+    };
+  }
+
+  if (surface === 'forecast') {
+    // `/v1/ops/demand-forecasts` 는 `forecasts` 행을 그대로 돌려준다(`SELECT *`).
+    // 판단 근거(신뢰도·저하 사유)는 평평한 컬럼이 아니라 `payload` jsonb 안에 있다(0018).
+    if (!record(value) || prototypeData(value)) return null;
+    const items = array(value.items);
+    if (!items) return null;
+    const cards: LiveCard[] = [];
+    let degradedCount = 0;
+    for (const item of items) {
+      const id = string(item.id);
+      const payload = record(item.payload) ? item.payload : null;
+      // 🔒 payload 가 없으면 판단 근거가 통째로 없다 — 숫자만 그리지 않는다.
+      if (!id || !payload) return null;
+      const degraded = payload.degraded === true;
+      if (degraded) degradedCount += 1;
+      const reason = string(payload.reason);
+      cards.push({
+        id,
+        title: `${string(item.horizon) ?? '기간 미상'} 수요 예측`,
+        // 🔒 INT-02는 "품질이 충분할 때만 예측한다"가 전제다. 저하를 숨기면 그 전제가 깨진다.
+        status: degraded ? `품질 미달${reason ? ` · ${reason}` : ''}` : '정상',
+        body: `예상 ${finite(payload.expected_units) ?? '계산 불가'} · 피크 ${finite(payload.peak_units) ?? '계산 불가'}`
+          + ` · 인력 ${finite(payload.staffing_headcount) ?? '계산 불가'} · 발주 ${finite(payload.order_units) ?? '계산 불가'}`,
+        meta: `신뢰도 ${percent(payload.confidence)} · 출처 ${string(item.data_source) ?? string(payload.source) ?? 'unknown'}`,
+      });
+    }
+    return {
+      metrics: [
+        { label: '예측', value: String(cards.length) },
+        { label: '품질 미달', value: String(degradedCount), tone: degradedCount > 0 ? 'warn' : 'good' },
+      ],
+      cards,
+      sourceMode: 'SERVER_PROJECTION',
+      deliveryEvidence: 'LOCAL_INTEGRATED',
+      effectCapability: 'READ_ONLY_SURFACE',
+      // 이 표면의 신선도는 `payload.degraded`가 말한다 — 별도 freshness 신호는 없다.
+      stale: degradedCount > 0,
+      warnings: ['예측은 참고용입니다. 발주·근무 배정은 각 화면의 승인 경로를 지납니다.'],
     };
   }
 

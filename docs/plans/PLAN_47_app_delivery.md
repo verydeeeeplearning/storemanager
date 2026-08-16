@@ -296,8 +296,8 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 
 | 표면 | 백엔드 read | BFF | 판정 |
 |---|---|---|---|
-| **monitoring** (INT-01) | `/v1/ops/monitor` | `/api/ops/monitor` | ✅ **둘 다 있다 → 프론트만** |
-| **forecast** (INT-02) | `/v1/ops/demand-forecasts` | `/api/ops/demand-forecasts` | ✅ **둘 다 있다 → 프론트만** |
+| **monitoring** (INT-01) | `/v1/ops/monitor` | `/api/ops/monitor` | ✅ **배선 완료(§5.2)** |
+| **forecast** (INT-02) | `/v1/ops/demand-forecasts` | `/api/ops/demand-forecasts` | ✅ **배선 완료(§5.3)** |
 | location (INT-03) | `/v1/growth/location-briefs` 외 3 | ❌ 없음 | BFF 라우트 신설 필요 |
 | social (GRO-02) | `/v1/growth/social-posts` 외 3 | ❌ 없음 | BFF 라우트 신설 필요 |
 | franchise (EXE-03) | `/v1/ops/franchise-roadmaps` | ❌ 없음 | BFF 라우트 신설 필요 |
@@ -329,6 +329,25 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 > `reviews` 분기에도 있어서 첫 일치 치환이 그쪽을 바꿨고, monitoring 테스트는 당연히 통과해
 > **"탐지 실패"로 보였다.** 앵커를 monitoring 분기에서만 유일하게 잡아 다시 재니 정상 탐지됐다.
 > 치환 앵커는 **유일성을 먼저 세고 쓴다.**
+
+### 5.3 forecast 배선 완료 (2026-08-16)
+
+`/v1/ops/demand-forecasts`는 `forecasts` 행을 **그대로** 돌려준다(`SELECT *`). 처음엔
+`0001_init.sql`만 보고 "신뢰도·저하 신호가 없어 안전하게 그릴 수 없다"고 판단했는데
+**틀렸다** — `0015`가 `quality_score`·`data_source`를, `0018`이 **`payload` jsonb**를 추가했고
+판단 근거는 전부 그 안에 있다. *마이그레이션 하나만 보고 스키마를 단정하지 않는다.*
+
+🔒 **INT-02의 제품 규칙은 "품질이 충분할 때만 예측을 낸다"** 이므로, 숫자만 그리고
+`degraded`·`reason`을 빠뜨리면 **신뢰할 수 없는 예측이 신뢰할 수 있는 것처럼 보인다.**
+그래서 저하 사유를 카드 상태에 싣고, 미달 건수를 지표로 세우고, `stale`을 저하 존재와
+묶었다. 테스트가 이 셋을 각각 고정한다.
+
+테스트 7건 + **뮤테이션 5종 전부 탐지**: payload 없이 통과 · 저하를 정상으로 표기 ·
+저하 카운트 누락 · 프로토타입 검사 제거 · **빈 목록을 거부(과탐 대조)**.
+웹 56 tests / 실패 0, `tsc --noEmit` 클린.
+
+**Phase 3 잔여**: BFF 라우트가 필요한 셋(location·social·franchise)과 read model 선택이
+먼저인 `staff`. `tax`·`reports`·`onboarding`은 배선 대상 자체가 없다(§5.1).
 
 ## 6. Phase 4 — 기존 백엔드 잔여
 
