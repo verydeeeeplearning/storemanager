@@ -62,3 +62,15 @@ export function apiErrorMessage(detail: string | undefined, status: number): str
   const message = detail ?? fallback;
   return message === 'invalid_or_incomplete_input' ? EARLY_LEAVE_REASON_HINT : message;
 }
+
+export const INPUT_ERROR_FALLBACK = '입력값을 확인해 주세요.';
+
+/**
+ * 입력 빌더가 던진 예외를 사용자 문구로.
+ *
+ * 🔒 `Error`가 아닌 것(문자열·객체)을 던진 경우 **그 값을 화면에 싣지 않는다** —
+ * 무엇이 들어 있을지 모르는 값이 사용자에게 그대로 보이면 안 된다.
+ */
+export function inputErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : INPUT_ERROR_FALLBACK;
+}

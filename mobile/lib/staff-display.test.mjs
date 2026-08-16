@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   EARLY_LEAVE_REASON_HINT,
+  INPUT_ERROR_FALLBACK,
   apiErrorMessage,
+  inputErrorMessage,
   clockLabel,
   formatApiTimestamp,
   isOfflineFailure,
@@ -61,4 +63,15 @@ test('passes other server messages through instead of inventing one', () => {
 
 test('falls back to the status when the server said nothing', () => {
   assert.equal(apiErrorMessage(undefined, 503), '운영 API가 503로 응답했습니다.');
+});
+
+test('shows a thrown Error message to the user', () => {
+  assert.equal(inputErrorMessage(new Error('사유를 입력해 주세요.')), '사유를 입력해 주세요.');
+});
+
+test('🔒 does not show a non-Error throw value to the user', () => {
+  // 문자열·객체를 던진 경우 무엇이 들어 있을지 모른다 — 그대로 화면에 실으면 안 된다.
+  assert.equal(inputErrorMessage('token=SECRET'), INPUT_ERROR_FALLBACK);
+  assert.equal(inputErrorMessage({ store: '성수점' }), INPUT_ERROR_FALLBACK);
+  assert.equal(inputErrorMessage(undefined), INPUT_ERROR_FALLBACK);
 });

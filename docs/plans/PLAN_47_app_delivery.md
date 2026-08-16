@@ -290,7 +290,10 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
       > | `lib/staff-session.ts` — `verifiedStaffScope` | **보안 경계다.** `app_metadata`의 role·tenant·store·actor를 검증해 직원 기능 전체를 잠근다. 느슨해지는 방향의 실수는 **조용하다**(화면은 잘 뜨고 안 잠길 뿐) |
       > | `lib/staff-display.ts` — `taskDetail`·`clockLabel`·`formatApiTimestamp`·`isOfflineFailure`·`apiErrorMessage` | 전부 "모르는 값을 아는 척 그리지 않는다"를 판정한다 — 마감 없음·파싱 실패·미지의 근무상태 |
       >
-      > 실측: **2118 → 2065줄**, 모바일 테스트 **21 → 39건**, `tsc --noEmit` 클린.
+      > | `lib/staff-ids.ts` — `newIncidentReportId` | 오프라인 큐의 **멱등키**다. 형식이 무너지면 재전송이 중복 접수가 된다. 🔒 actorId는 앞 8자만 싣는다(전체 UUID가 로그·큐·서버로 흘러가면 안 된다). `Date.now`·`Math.random`을 주입으로 바꿔 형식을 고정했다 |
+      > | `lib/staff-styles.ts` — `styles` | 순수 데이터라 동작 위험 0. **461줄**을 덜어내 남은 로직이 보이게 한다. ⚠️ `app/` 이 아니라 `lib/` 에 둔다 — expo-router가 `app/` 아래를 **라우트로 해석**한다 |
+      >
+      > 실측: **2118 → 1599줄(-24%)**, 모바일 테스트 **21 → 47건(+124%)**, `tsc --noEmit` 클린.
       > **뮤테이션 7종 중 6종 즉시 탐지, 1종은 살아남아 테스트를 보강했다** — `String()` 강제
       > 변환이 안 잡혔다(다운스트림 UUID 검사가 가려 줬다). "stringify하면 UUID가 되는 객체"
       > 케이스를 추가해 typeof 검사가 무엇을 지키는지 고정했다. **살아남은 뮤테이션은
