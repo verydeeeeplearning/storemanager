@@ -26,7 +26,21 @@ deploy/local/kp-db
 .pytest_cache
 .ruff_cache
 .mypy_cache
+# 빌드 산출물 — 이미지 안에서 다시 만든다. 컨텍스트에 넣으면 크기만 커지고,
+# 로컬 `next dev`가 남긴 `.next/dev/` 같은 **낡은 산출물이 빌드에 섞인다**
+# (2026-08-16 실측: 그 파일 때문에 로컬 `pnpm build`가 타입체크에서 죽었다).
+**/.next
+**/.expo
+**/dist
+**/coverage
+
 # ⚠️ 시크릿 절대 bake 금지
+# 루트만 막으면 부족하다 — `.dockerignore` 패턴은 컨텍스트 루트 기준이라 `.env`는
+# `web/.env.local`을 **가리지 못한다**. web 이미지는 `COPY web web`을 하므로
+# 그대로 두면 Supabase 값이 이미지에 구워진다(PLAN_47 B2에서 발견).
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!**/.env.example

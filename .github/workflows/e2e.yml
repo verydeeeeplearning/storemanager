@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]  # 머지 후 시맨틱 충돌 회귀 감지 (독립 green PR 2개가 main을 깨는 케이스)
+  # web-deploy.yml이 배포 전 게이트로 호출한다(backend-tests.yml과 같은 방식).
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -32,6 +34,10 @@ jobs:
         run: pnpm typecheck
       - name: Web unit tests (vitest)
         run: pnpm --dir web test:unit
+      # PLAN_47 Phase 0.4: 직원앱 테스트 21건이 CI 밖이었다 — typecheck만 돌고 있었다.
+      # 통과하는 테스트를 안 돌리는 것은 없는 것과 같다.
+      - name: Mobile unit tests (node:test)
+        run: pnpm --dir mobile test
       - name: Web production build
         run: pnpm --dir web build
 

@@ -1,0 +1,176 @@
+# 웹 표면(Next.js) Cloud Run 배포 — PLAN_34 §3.1 · PLAN_47 B2.
+#
+# 왜 backend-deploy.yml과 분리했나: web은 완전 stateless다(마이그레이션·체크포인터·
+# Scheduler·롤백 스냅샷이 없다). 백엔드 배포의 forward-only 컷오버 계약 안에 끼워 넣으면
+# 무관한 실패로 서로를 막는다. 보안 자세(WIF·digest 고정·취약점 차단·무트래픽 후보 검증
+# → 승격)는 동일하게 유지한다.
+#
+# ⚠️ `workflow_dispatch` 전용이다. 사인오프 전 자동 발화 금지.
+name: web-deploy
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: store-os-production-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  gate:
+    uses: ./.github/workflows/e2e.yml
+
+  deploy:
+    needs: gate
+    if: ${{ needs.gate.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'asia-northeast3' }}
+      WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      WEB_RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_WEB_RUNTIME_SERVICE_ACCOUNT }}
+      ARTIFACT_REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      WEB_SERVICE: ${{ vars.GCP_WEB_SERVICE || 'store-os-web' }}
+      # 백엔드 api의 공개 주소. BFF가 이 뒤로 프록시한다.
+      STOREOS_API_URL: ${{ vars.STOREOS_API_URL }}
+      # 🔒 publishable(anon) 키만. service role 키는 절대 web에 오면 안 된다.
+      #    브라우저 번들에 박히는 값이라 애초에 공개 전제다.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      CANDIDATE_REVISION_SUFFIX: gh-${{ github.run_id }}-${{ github.run_attempt }}
+      CANDIDATE_TAG: candidate-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        timeout-minutes: 5
+
+      - name: Validate immutable production configuration
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 빈 값으로 배포하면 "뜨긴 하는데 아무것도 안 되는" 리비전이 나온다.
+          # NEXT_PUBLIC_* 은 특히 나쁘다 — 빌드에 박히므로 나중에 못 고친다.
+          for name in \
+            PROJECT_ID REGION WIF_PROVIDER DEPLOY_SERVICE_ACCOUNT \
+            WEB_RUNTIME_SERVICE_ACCOUNT ARTIFACT_REPOSITORY WEB_SERVICE \
+            STOREOS_API_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+          do
+            if [ -z "${!name:-}" ]; then
+              echo "missing required production configuration: ${name}" >&2
+              exit 1
+            fi
+          done
+          case "${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}" in
+            *service_role*|sb_secret_*)
+              echo "refusing to bake a service-role credential into the browser bundle" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Authenticate with keyless Workload Identity Federation
+        timeout-minutes: 5
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
+        timeout-minutes: 5
+
+      - name: Configure Artifact Registry
+        timeout-minutes: 5
+        shell: bash
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Build immutable web image
+        id: image
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPOSITORY}/store-os-web"
+          docker build --pull --file deploy/web/Dockerfile \
+            --build-arg "NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}" \
+            --build-arg "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}" \
+            --tag "${image}:${GITHUB_SHA}" .
+          echo "tag=${image}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "repository=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Block HIGH or CRITICAL image vulnerabilities
+        timeout-minutes: 10
+        uses: aquasecurity/trivy-action@dc5a429b52fcf669ce959baa2c2dd26090d2a6c4 # v0.32.0
+        with:
+          image-ref: ${{ steps.image.outputs.tag }}
+          format: table
+          exit-code: '1'
+          severity: HIGH,CRITICAL
+
+      - name: Push image and resolve immutable digest
+        id: digest
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker push "${{ steps.image.outputs.tag }}"
+          digest="$(gcloud artifacts docker images describe \
+            "${{ steps.image.outputs.tag }}" --format='value(image_summary.digest)')"
+          test -n "$digest"
+          echo "ref=${{ steps.image.outputs.repository }}@${digest}" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy a zero-traffic candidate and verify it
+        id: candidate
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$(gcloud run deploy "$WEB_SERVICE" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --service-account "$WEB_RUNTIME_SERVICE_ACCOUNT" \
+            --revision-suffix "$CANDIDATE_REVISION_SUFFIX" \
+            --no-traffic --tag "$CANDIDATE_TAG" \
+            --allow-unauthenticated \
+            --min-instances 0 --port 8080 \
+            --set-env-vars "^|^NODE_ENV=production|STOREOS_API_URL=${STOREOS_API_URL}" \
+            --format='value(status.latestCreatedRevisionName)')"
+          test -n "$candidate"
+          echo "revision=${candidate}" >> "$GITHUB_OUTPUT"
+          url="$(gcloud run services describe "$WEB_SERVICE" \
+            --region "$REGION" --project "$PROJECT_ID" \
+            --format="value(status.traffic.filter(\"tag:${CANDIDATE_TAG}\").extract(url))" \
+            | tr -d '[]')"
+          test -n "$url"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+          # 로그인 화면이 뜨는가 = 번들이 살아 있고 서버가 응답한다는 최소 증거.
+          # 트래픽을 옮기기 **전에** 확인한다.
+          for attempt in 1 2 3 4 5 6; do
+            status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${url}/login" || true)"
+            if [ "$status" = "200" ]; then
+              echo "candidate /login responded 200"
+              exit 0
+            fi
+            echo "attempt ${attempt}: /login -> ${status}"
+            sleep 10
+          done
+          echo "candidate never served /login" >&2
+          exit 1
+
+      - name: Promote the verified candidate
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcloud run services update-traffic "$WEB_SERVICE" \
+            --region "$REGION" --project "$PROJECT_ID" \
+            --to-revisions "${{ steps.candidate.outputs.revision }}=100"
+          url="$(gcloud run services describe "$WEB_SERVICE" \
+            --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')"
+          status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${url}/login" || true)"
+          test "$status" = "200" || { echo "promoted revision failed smoke: ${status}" >&2; exit 1; }

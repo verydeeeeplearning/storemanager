@@ -85,11 +85,34 @@
       > ⚠️ 경로 **존재**만 본다. 스키마·권한·실제 데이터 흐름은 못 본다. 그건 실 Supabase
       > 자격증명이 있어야 도는 스모크의 몫이고, 그 자격증명은 사람이 준다(지어내지 않는다).
       > 이 센서는 그 스모크가 생기기 전까지 **지금 CI에서 도는** 유일한 결선 방어선이다.
-- [ ] **0.4 모바일 테스트를 CI로** — `pnpm --dir mobile test` 21건이 현재 CI 밖이다.
-- [ ] **0.5 B2 착수** — `web/Dockerfile` + 배포 step. **웹 배포 경로가 0건**이라 지금은 제품
-      표면을 배포할 방법 자체가 없다(PLAN_34 §3.1은 Cloud Run `web`을 전제).
+- [x] **0.4 모바일 테스트를 CI로** — `e2e.yml` `web-quality`에 `pnpm --dir mobile test` 추가.
+      21건이 로컬에서만 돌고 있었다(CI는 mobile을 typecheck만 했다).
+      통과하는 테스트를 안 돌리는 것은 없는 것과 같다.
+- [x] **0.5 B2 — 웹 배포 경로 신설** (실제 빌드·기동으로 검증)
+      - `deploy/web/Dockerfile`(신규): pnpm 워크스페이스 인지, standalone 런타임, non-root.
+        **실측**: 이미지 383MB, `/login` 200, `/` 307, uid=1000(node).
+      - `web/next.config.ts`: `output: 'standalone'` + `outputFileTracingRoot`(워크스페이스라
+        루트가 `web/` 위에 있어 미지정 시 Next가 추론을 틀린다).
+      - `.github/workflows/web-deploy.yml`(신규): WIF·digest 고정·Trivy HIGH/CRITICAL 차단·
+        **무트래픽 후보에서 `/login` 200 확인 후** 승격. `workflow_dispatch` 전용.
+        게이트로 부르려고 `e2e.yml`에 `workflow_call:`을 열었다(없어서 호출 불가였다).
+      - 센서 `test/harness/test_deploy_paths_exist.py` — 선언된 서비스마다 Dockerfile과
+        빌드 워크플로가 실재하는지. **없는 것은 실패하지 않는다**는 부류를 막는다. M63 DETECTED.
+
+> 🔴 **B2에서 같이 발견해 고친 것 — `.dockerignore`가 `web/.env.local`을 못 막았다.**
+> `.dockerignore` 패턴은 컨텍스트 루트 기준이라 `.env`/`.env.*`는 **루트만** 가린다.
+> web 이미지는 `COPY web web`을 하므로 그대로 뒀으면 Supabase 값이 이미지에 구워졌다.
+> `**/.env`·`**/.env.*` 추가. `**/.next`도 함께 제외했다 — 로컬 `next dev` 산출물이
+> 빌드 컨텍스트로 들어가면 낡은 파일이 섞인다(실제로 그것 때문에 로컬 빌드가 죽었다).
+> 실측 확인: 최종 이미지에 `.env*` 파일 0건.
+
+> ⚠️ **`NEXT_PUBLIC_*`는 빌드 시점에 번들에 박힌다 — 런타임 env로 못 고친다.**
+> `LoginForm.tsx`가 `'use client'`라 이 둘이 빌드에 없으면 **로그인만 조용히 깨진 이미지**가
+> 나온다. Dockerfile이 값 없으면 빌드를 실패시키고, 워크플로도 배포 전에 검증한다.
+> 실측으로 확인했다 — 번들 청크에서 주입한 더미 키를 찾았다.
 
 **Exit**: 로컬에서 웹→백엔드로 실데이터가 흐르고, 그 사실을 mock 없는 테스트가 지킨다.
+→ **계약·이미지·배포 경로는 닫혔다. 잔여는 `web/.env.local` 값 입력(사람)과 실 rollout.**
 
 ### 2.1 🔴 런타임 활성화 결함 — 2026-08-16 재조사에서 추가 확인
 

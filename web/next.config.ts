@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 // 보안 응답 헤더 최소 세트 — 매직링크 세션 표면(점주/직원)의 clickjacking·MIME sniffing 방어.
@@ -11,6 +12,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Cloud Run 컨테이너용 최소 런타임 번들(PLAN_47 B2). 이게 없으면 이미지에 node_modules
+  // 전체를 실어야 하고, pnpm 워크스페이스 심링크까지 따라가야 한다.
+  output: 'standalone',
+  // standalone 출력의 추적 기준을 레포 루트로 잡는다 — 워크스페이스라 lockfile과
+  // node_modules가 `web/` 위에 있다. 지정하지 않으면 Next가 루트를 잘못 추론한다.
+  outputFileTracingRoot: path.join(import.meta.dirname, '..'),
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
