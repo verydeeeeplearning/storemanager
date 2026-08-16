@@ -1,6 +1,6 @@
 export type LiveSurfaceKey =
   | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
-  | 'monitoring' | 'forecast';
+  | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location';
 
 export type LiveMetric = { label: string; value: string; tone?: 'good' | 'warn' | 'risk' };
 export type LiveCard = { id: string; title: string; body: string; status: string; meta?: string };
@@ -107,6 +107,116 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
       cards, sourceMode: 'SERVER_PROJECTION', deliveryEvidence: 'LOCAL_INTEGRATED',
       effectCapability: 'READ_ONLY_SURFACE', stale: false,
       warnings: ['게시·환불·교환은 자동 실행하지 않습니다. 수동 게시 attestation은 provider receipt가 아닙니다.'],
+    };
+  }
+
+  if (surface === 'social') {
+    if (!record(value) || prototypeData(value)) return null;
+    const items = array(value.items);
+    if (!items) return null;
+    const cards: LiveCard[] = [];
+    let scheduled = 0;
+    for (const item of items) {
+      const id = string(item.id);
+      const channel = string(item.channel);
+      const caption = string(item.caption);
+      if (!id || !channel || !caption) return null;
+      // 🔒 이 둘이 참이면 우리가 모르는 외부 발행이 일어났다는 뜻이다 — 조용히 그리지 않는다.
+      if (item.external_effect !== false || item.execution_performed !== false) return null;
+      const status = string(item.status) ?? 'unknown';
+      if (status === 'scheduled') scheduled += 1;
+      const tags = Array.isArray(item.hashtags)
+        ? item.hashtags.filter((tag): tag is string => typeof tag === 'string')
+        : [];
+      cards.push({
+        id, title: caption, status,
+        body: `${channel} · 예약 ${string(item.scheduled_at) ?? '미정'} · 게시 ${string(item.published_at) ?? '없음'}`,
+        meta: tags.join(' ') || `추천 시간 ${finite(item.suggested_hour) ?? '미정'}시`,
+      });
+    }
+    return {
+      metrics: [
+        { label: '초안', value: String(cards.length - scheduled) },
+        { label: '예약', value: String(scheduled), tone: 'good' },
+      ],
+      cards,
+      sourceMode: 'SERVER_PROJECTION',
+      deliveryEvidence: 'LOCAL_INTEGRATED',
+      // 초안·예약까지만 한다. 실제 게시는 사용자가 각 채널에서 한다.
+      effectCapability: 'PROPOSAL_ONLY',
+      stale: false,
+      warnings: ['초안과 예약만 관리합니다. SNS 실제 게시는 이 화면에서 실행되지 않습니다.'],
+    };
+  }
+
+  if (surface === 'location') {
+    if (!record(value) || prototypeData(value)) return null;
+    const items = array(value.items);
+    if (!items) return null;
+    const cards: LiveCard[] = [];
+    for (const item of items) {
+      const id = string(item.id);
+      const address = string(item.address);
+      const payload = record(item.payload) ? item.payload : null;
+      // 🔒 주소만 있고 근거가 없으면 브리프가 아니다.
+      if (!id || !address || !payload) return null;
+      if (item.external_effect !== false) return null;
+      const assumptions = stringList(payload.assumptions);
+      cards.push({
+        id, title: address,
+        status: string(payload.scenario_label) ?? '시나리오',
+        body: `예상 월매출 ${krw(payload.monthly_sales_krw)} · 임대료 ${krw(payload.monthly_rent_krw)}`
+          + ` · 영업이익 ${krw(payload.operating_margin_krw)}`,
+        meta: assumptions.join(' · ') || `작성 ${string(item.created_at) ?? '시점 미상'}`,
+      });
+    }
+    return {
+      metrics: [{ label: '브리프', value: String(cards.length) }],
+      cards,
+      sourceMode: 'SERVER_PROJECTION',
+      deliveryEvidence: 'LOCAL_INTEGRATED',
+      effectCapability: 'READ_ONLY_SURFACE',
+      stale: false,
+      warnings: ['입지 브리프는 비교용 추정입니다. 계약·중개는 이 화면에서 실행되지 않습니다.'],
+    };
+  }
+
+  if (surface === 'franchise') {
+    // `franchise_roadmaps` 행 그대로 — stages/checklist 가 jsonb 배열이다.
+    if (!record(value) || prototypeData(value)) return null;
+    const items = array(value.items);
+    if (!items) return null;
+    const cards: LiveCard[] = [];
+    let unmetTotal = 0;
+    for (const item of items) {
+      const id = string(item.id);
+      const stages = array(item.stages);
+      const checklist = array(item.checklist);
+      // 🔒 체크리스트가 없으면 "무엇이 남았는가"를 말할 수 없다 — 단계 이름만 그리지 않는다.
+      if (!id || !stages || !checklist) return null;
+      const unmet = checklist.filter((entry) => entry.passed !== true);
+      unmetTotal += unmet.length;
+      const unmetLabels = unmet.map((entry) => string(entry.label) ?? string(entry.metric) ?? '이름 미상');
+      cards.push({
+        id,
+        title: string(stages[0]?.name) ?? '단계 미상',
+        status: unmet.length === 0 ? '준비됨' : `미충족 ${unmet.length}`,
+        // 🔒 EXE-03의 값은 "몇 단계인가"가 아니라 "무엇이 아직 안 됐는가"다.
+        body: unmetLabels.length ? `남은 항목 — ${unmetLabels.join(' · ')}` : '체크리스트 전 항목 충족',
+        meta: `단계 ${stages.length} · 상태 ${string(item.status) ?? 'unknown'} · 근거 ${string(item.source_location_ref) ?? '없음'}`,
+      });
+    }
+    return {
+      metrics: [
+        { label: '로드맵', value: String(cards.length) },
+        { label: '미충족', value: String(unmetTotal), tone: unmetTotal > 0 ? 'warn' : 'good' },
+      ],
+      cards,
+      sourceMode: 'SERVER_PROJECTION',
+      deliveryEvidence: 'LOCAL_INTEGRATED',
+      effectCapability: 'READ_ONLY_SURFACE',
+      stale: false,
+      warnings: ['로드맵은 준비 상태 점검용입니다. 가맹 계약·모집은 이 화면에서 실행되지 않습니다.'],
     };
   }
 

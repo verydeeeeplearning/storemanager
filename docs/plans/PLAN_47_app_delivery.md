@@ -298,9 +298,9 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 |---|---|---|---|
 | **monitoring** (INT-01) | `/v1/ops/monitor` | `/api/ops/monitor` | ✅ **배선 완료(§5.2)** |
 | **forecast** (INT-02) | `/v1/ops/demand-forecasts` | `/api/ops/demand-forecasts` | ✅ **배선 완료(§5.3)** |
-| location (INT-03) | `/v1/growth/location-briefs` 외 3 | ❌ 없음 | BFF 라우트 신설 필요 |
-| social (GRO-02) | `/v1/growth/social-posts` 외 3 | ❌ 없음 | BFF 라우트 신설 필요 |
-| franchise (EXE-03) | `/v1/ops/franchise-roadmaps` | ❌ 없음 | BFF 라우트 신설 필요 |
+| location (INT-03) | `/v1/growth/location-briefs` 외 3 | ✅ 신설 | **배선 완료(§5.4)** |
+| social (GRO-02) | `/v1/growth/social-posts` 외 3 | ✅ 신설 | **배선 완료(§5.4)** |
+| franchise (EXE-03) | `/v1/ops/franchise-roadmaps` | ✅ 신설 | **배선 완료(§5.4)** |
 | staff | 근태·업무 23개 | 부분 있음 | **어느 read model을 쓸지 선택**이 먼저다 |
 | tax (MON-01) | **0개** | — | 백엔드 없음 — 세무 법무 게이트(AGENTS.md) |
 | reports | **0개** | — | 백엔드 없음 — 대응 capability 자체가 없다 |
@@ -348,6 +348,28 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 
 **Phase 3 잔여**: BFF 라우트가 필요한 셋(location·social·franchise)과 read model 선택이
 먼저인 `staff`. `tax`·`reports`·`onboarding`은 배선 대상 자체가 없다(§5.1).
+
+### 5.4 franchise · social · location 배선 완료 (2026-08-16)
+
+셋 다 백엔드 read model은 있었고 **BFF 라우트가 없었다.** 기존 `proxyManagerGet` 패턴 그대로
+3개를 신설하고 파서를 붙였다. `test_bff_backend_path_parity.py`가 **신규 라우트를 자동으로
+집어** 37 → 40 케이스로 늘고 전부 통과했다 — 센서가 설계대로 동작한 것이다.
+
+**각 표면에서 지킨 한 가지**
+
+| 표면 | 지킨 것 | 왜 |
+|---|---|---|
+| franchise | **미충족 항목을 세고 이름까지 보여준다** | EXE-03의 값은 "몇 단계인가"가 아니라 **"무엇이 아직 안 됐는가"** 다. 통과만 세면 준비가 끝난 것처럼 읽힌다 |
+| social | 🔒 `external_effect`·`execution_performed`가 **참이면 그리지 않는다** | 참이면 우리가 모르는 외부 발행이 일어났다는 뜻이다. `effectCapability`도 `PROPOSAL_ONLY`로 — 초안·예약까지만 한다 |
+| location | 🔒 **주소만 있고 payload가 없으면 브리프가 아니다** | 근거 없는 주소를 "입지 분석"으로 그리면 추정이 사실로 읽힌다 |
+
+테스트 19건 + **뮤테이션 10종 전부 탐지**(franchise 5 · social/location 5). 각 묶음에
+**과탐 대조**(빈 목록 = 진짜 답) 포함. 웹 75 tests / 실패 0, `tsc --noEmit` 클린,
+harness 131 tests / 실패 0.
+
+**Phase 3 최종 잔여**: `staff`(read model 선택이 먼저 — 근태 23개 중 무엇을 보여줄지) ·
+`tax`·`reports`·`onboarding`(배선 대상 자체가 없다, §5.1).
+**즉 배선 가능한 5개는 전부 끝났다.**
 
 ## 6. Phase 4 — 기존 백엔드 잔여
 

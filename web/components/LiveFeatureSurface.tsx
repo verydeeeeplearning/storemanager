@@ -44,6 +44,9 @@ function endpoint(surface: LiveSurfaceKey, storeId: string, date: string): strin
   if (surface === 'reviews') return `/api/customer-cases?storeId=${store}`;
   if (surface === 'monitoring') return `/api/ops/monitor?storeId=${store}`;
   if (surface === 'forecast') return `/api/ops/demand-forecasts?storeId=${store}`;
+  if (surface === 'franchise') return `/api/ops/franchise-roadmaps?storeId=${store}`;
+  if (surface === 'social') return `/api/growth/social-posts?storeId=${store}`;
+  if (surface === 'location') return `/api/growth/location-briefs?storeId=${store}`;
   return `/api/growth/campaign-opportunities?storeId=${store}&date=${date}`;
 }
 

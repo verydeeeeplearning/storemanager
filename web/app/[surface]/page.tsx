@@ -18,7 +18,7 @@ type Props = { params: Promise<{ surface: string }> };
 function isSurface(value: string): value is SurfaceKey { return Object.hasOwn(surfaces, value); }
 function isLiveSurface(value: SurfaceKey): value is LiveSurfaceKey {
   return ['schedule', 'labor', 'margin', 'grants', 'orders', 'reviews', 'campaigns',
-    'monitoring', 'forecast'].includes(value);
+    'monitoring', 'forecast', 'franchise', 'social', 'location'].includes(value);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
