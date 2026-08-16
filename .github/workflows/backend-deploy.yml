@@ -40,6 +40,12 @@ jobs:
       TICK_JOB: ${{ vars.GCP_TICK_JOB || 'store-os-tick' }}
       TICK_AUDIENCE: ${{ vars.GCP_TICK_AUDIENCE || 'https://store-os.internal/tick' }}
       OUTBOX_DISPATCH_ENDPOINT: ${{ vars.OUTBOX_DISPATCH_ENDPOINT }}
+      # 🚨 이 두 줄이 없어서 rollout step이 `unbound variable`로 즉사했다(2026-08-16 발견).
+      # `461b1ae`(LangSmith 제거)에서 `LANGSMITH_*` 참조를 `LANGFUSE_*`로 바꾸면서
+      # **소비처만 바꾸고 정의를 안 옮겼다.** 레포 전체에서 `:537` 한 줄에만 존재했다.
+      # 배포를 한 번도 안 돌려봤기 때문에 드러나지 않았다 — 아래 검증 루프에도 등재한다.
+      LANGFUSE_OTLP_ENDPOINT: ${{ vars.LANGFUSE_OTLP_ENDPOINT }}
+      LANGFUSE_PUBLIC_KEY: ${{ vars.LANGFUSE_PUBLIC_KEY }}
       SANDBOX_CONTROL_CREDENTIAL_REF: ${{ vars.SANDBOX_CONTROL_CREDENTIAL_REF }}
       SANDBOX_ALLOWED_NETWORK_HOSTS_JSON: ${{ vars.SANDBOX_ALLOWED_NETWORK_HOSTS_JSON }}
       SANDBOX_ALLOWED_SECRET_REFS_JSON: ${{ vars.SANDBOX_ALLOWED_SECRET_REFS_JSON }}
@@ -70,6 +76,7 @@ jobs:
             TICK_AUDIENCE RUNTIME_SECRET_MAP \
             MIGRATION_SECRET_REF APP_DSN_SECRET_REF LAB_REVIEW_KEYS_SECRET_REF \
             OUTBOX_DISPATCH_ENDPOINT \
+            LANGFUSE_OTLP_ENDPOINT LANGFUSE_PUBLIC_KEY \
             SANDBOX_CONTROL_CREDENTIAL_REF SANDBOX_ALLOWED_NETWORK_HOSTS_JSON \
             SANDBOX_ALLOWED_SECRET_REFS_JSON SANDBOX_EXECUTION_PROFILES_JSON \
             RUNTIME_LIVE_DEPENDENCY_PROBES_JSON \

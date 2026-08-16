@@ -1,0 +1,195 @@
+# PLAN_47 — App Delivery (마이파이소 출시까지)
+
+| 항목 | 내용 |
+|---|---|
+| `doc_status` | Proposed |
+| `implementation_status` | Phase 0 진행 중 (B1 해소 2026-08-16) |
+| `gate_status` | **Blocking** |
+| owner | 김태환(설계·정책), 김민수(앱·프론트), 홍진영(인프라·배포), 황동건(브랜드·UX) |
+| depends_on | `docs/application/` 설계 산출물(2026-08-14), PLAN_34 배포 토폴로지, PLAN_36 LAB-01 서명 |
+| blocking_gate | R5 · D8-e · P1 · P5 (사람 결정) · B2 web 배포 경로 · B3 LAB-01 서명 |
+| first_RED | `test/e2e/test_web_backend_seam.py` (Phase 1) |
+
+---
+
+## 0. 결론 — 무게중심이 설계 예상과 반대다
+
+설계 로드맵(`60_로드맵/61`)은 기존 백엔드를 "정렬 대상"으로 두고 F01~F10 구현을 앞에 놨다.
+**실측하니 반대였다.**
+
+| 층 | 설계가 가정한 상태 | 실측 |
+|---|---|---|
+| 기능 백엔드(F01~F10) | 만들어야 함 | **대부분 있다** — 라우터 15종·`/v1` 계약 157개 |
+| 웹 프론트 | 만들어야 함 | **BFF 40여 개가 전부 실프록시**, 표면 24개 중 15개 실배선 |
+| 프론트↔백 결선 | 자명 | 🔴 **한 번도 연결된 적이 없다** |
+| 온보딩·인증 | 기존 자산 위에 얹기 | 🔴 **그린필드 — src 내 0파일** |
+
+> **한 줄로**: 이 제품은 "화면이 없는" 상태도 "백엔드가 없는" 상태도 아니다.
+> **양쪽이 다 지어졌는데 전선이 한 번도 꽂힌 적이 없고, 들어가는 문이 없다.**
+
+이 플랜이 존재하는 이유가 그것이다. 남은 일의 대부분은 **새로 만드는 것이 아니라 잇는 것**이다.
+
+### 0.1 근거 (실측 2026-08-16)
+
+- `web/`에 **`.env` 파일이 없다**. `process.env.STOREOS_API_URL`(`web/lib/manager-route.ts:20`·
+  `manager-server.ts:21,39`)이 미정의 → 전 표면이 `503 manager_upstream_not_configured`로
+  **fail-closed**(`manager-route.ts:21-32`). 설계는 옳다(조용한 폴백이 아니다). 다만 **켜진 적이 없다.**
+- E2E 18개는 `E2E_MOCK=1`(`web/lib/e2e-mock.ts:4`)로만 돌아 **실 백엔드 접촉 0건** — 이 공백을
+  드러내지 못한다. 🔑 *초록 스위트가 결선을 증명하지 않는다.*
+- 호출하는 `/v1` 경로 71개 vs 백엔드 계약 157개 → **누락 0건**. 계약은 이미 맞물려 있다.
+- 온보딩·인증: `legal_holder`·`canonical_store`·`store_claim`·`entitlement`·`provisional`
+  = `src/` 내 **각 0파일**. `business_verification`은 **도메인 서비스 1개뿐**이고 API·어댑터·영속이 없다.
+- 모바일: `expo-router 57` 설치·`main: expo-router/entry`인데 `app/`에 `index.tsx`+`_layout.tsx` **2개뿐**.
+  로직은 `mobile/lib/` 7모듈로 준비돼 있다 → **라우터는 있고 모듈 분해가 없다.**
+
+---
+
+## 1. PLAN_47이 소유하는 것 / 위임하는 것
+
+**소유**: 프론트↔백 결선 활성화 · 온보딩/인증 수직 슬라이스 · 정적 표면의 live 전환 ·
+모바일 모듈 분해 · 출시 순서.
+
+**위임**(충돌 시 아래가 이긴다):
+
+| 위임 대상 | 소유 |
+|---|---|
+| PLAN_34 | 배포 토폴로지·Cloud Run/Scheduler·관측 싱크 배포(A.13) |
+| PLAN_36 | LAB-01 정확도·자격 노출과 **노무사 Ed25519 서명** |
+| PLAN_27/28 | 런타임 상태머신·승인/outbox 원자성·readiness manifest |
+| PLAN_32 | OKF 인입·검색 메커니즘 |
+| `docs/application/` | 화면 명세·IA·API 계약·정책 결정의 **정본** |
+
+---
+
+## 2. Phase 0 — 전선을 꽂는다 (차단 없음, 최우선)
+
+> 사람 결정이 **하나도 필요 없는데** 제품 전체를 켜는 구간이다. 그래서 맨 앞이다.
+
+- [x] **0.1 B1 해소** — `backend-deploy.yml`이 정의되지 않은 `LANGFUSE_OTLP_ENDPOINT`·
+      `LANGFUSE_PUBLIC_KEY`를 참조해 rollout step이 `unbound variable`로 즉사하던 것을 수정.
+      유입=`461b1ae`(LangSmith 제거)에서 소비처만 바꾸고 정의를 안 옮김.
+      회귀 센서 `test/harness/test_workflow_env_parity.py`(M56 DETECTED).
+- [ ] **0.2 로컬 결선** — `web/.env.local`에 `STOREOS_API_URL` + Supabase 값.
+      웹을 로컬 api 컨테이너에 붙여 **실제로 데이터가 흐르는지** 눈으로 확인.
+- [ ] **0.3 결선 센서(RED 먼저)** — `E2E_MOCK` 없이 도는 스모크 1개.
+      실 백엔드에 붙어 표면 하나가 200을 받는 것을 고정한다.
+      **이게 없으면 0.2는 다시 조용히 풀린다** — 지금 상태가 정확히 그래서 생긴 것이다.
+- [ ] **0.4 모바일 테스트를 CI로** — `pnpm --dir mobile test` 21건이 현재 CI 밖이다.
+- [ ] **0.5 B2 착수** — `web/Dockerfile` + 배포 step. **웹 배포 경로가 0건**이라 지금은 제품
+      표면을 배포할 방법 자체가 없다(PLAN_34 §3.1은 Cloud Run `web`을 전제).
+
+**Exit**: 로컬에서 웹→백엔드로 실데이터가 흐르고, 그 사실을 mock 없는 테스트가 지킨다.
+
+---
+
+## 3. Phase 1 — 온보딩·인증 수직 슬라이스 (최대 덩어리, 그린필드)
+
+착수 전 **R5·D8-e 확정 필수**(§6). 확정 전에는 모의 어댑터로 진행한다(설계 리스크표 권고).
+
+- [ ] 1.1 도메인: `LegalHolder` · `BusinessVerification` · `HolderStoreProof` ·
+      `CanonicalStore` · `StoreClaim` · `Entitlement` · `ProvisionalWorkspace`
+- [ ] 1.2 마이그레이션 + RLS — `canonical_key UNIQUE`(normalize(주소)+상호+지점),
+      `uq_biz_verif_active`(legal_holder_id, biz_no_hash WHERE VERIFIED)
+- [ ] 1.3 포트: `IdentityVerificationPort`(PASS) · `BusinessRegistryPort`(국세청 진위확인) ·
+      `OcrPort` · `MapSearchPort` — **모의 어댑터 먼저**
+- [ ] 1.4 API: `/v1/onboarding/status` · `/v1/business-verifications` · `/v1/store-claims` ·
+      `/v1/entitlements`
+- [ ] 1.5 게이트 평가기 — Lite ↔ `VERIFICATION_REQUIRED` ↔ 해제. 잠긴 기능도 **숨기지 않고**
+      자물쇠와 해제 조건을 노출(`LOCKED_VERIFICATION`/`LOCKED_PENDING`/`LOCKED_POLICY`)
+- [ ] 1.6 유예기간 **KST 일자 기준 14일** + D-13 알림. 값은 **서버 설정으로 외부화**(코드 배포 없이 조정)
+- [ ] 1.7 실 어댑터 — PASS·국세청·OCR·지도. ⚠️ `NTS_SERVICE_KEY`는 `.env`에 있으나
+      **테스트가 0건**이다. 여기서 처음 실검증된다
+
+**Exit**: 신규 가입 → Lite → D-day → 인증 → 기능 해제가 E2E로 완주.
+
+---
+
+## 4. Phase 2 — 프론트 골격
+
+- [ ] 2.1 모바일 모듈 분해 — `app/index.tsx` → `(onboarding)`/`(staff)`/`(owner)` 라우트 그룹.
+      **`mobile/lib/` 로직 계약은 불변**
+- [ ] 2.2 `onboarding` 표면 정적 → live (Phase 1 API 생기는 즉시)
+- [ ] 2.3 OAuth(카카오·네이버) + Supabase provider 활성화
+- [ ] 2.4 브랜드 적용 — `#D97757` · 파이소 마스코트. **B10 확정 후**
+- [ ] 2.5 계획서에만 있고 라우트가 없는 화면 4종 확인·보충
+
+---
+
+## 5. Phase 3 — 남은 정적 표면 9개 배선
+
+`staff` · `onboarding` · `social` · `monitoring` · `forecast` · `location` · `franchise` ·
+`tax` · `reports`.
+
+⚠️ **정확히 알아둘 것**: 이 9개도 **쓰기 경로는 이미 실배선**이다(`/api/actions` POST
+`SurfaceClient.tsx:408`, `/api/stores` `:273`). 하드코딩된 것은 **표시 데이터뿐**이다
+(`SurfaceClient.tsx:439,445`). 즉 "표시=정적, 쓰기=실배선" — 전면 재작성이 아니라
+`LiveFeatureSurface` 패턴으로 읽기만 옮기면 된다. **싼 작업이다.**
+
+---
+
+## 6. Phase 4 — 기존 백엔드 잔여
+
+- [ ] 4.1 PLAN_32 A10 인입 워커 (법령·코퍼스 live 인입 차단 해제)
+- [ ] 4.2 PLAN_37 카카오 알림톡 실배선 (템플릿 심사 후)
+- [ ] 4.3 PLAN_41 정산 대사 (POS connector 결정 후)
+- [ ] 4.4 capability 지시 매핑 확장 — 현재 `mon03`뿐(`agents/instructions.py`).
+      🔴 **`lab01`은 노무사 재검수 없이 전환 금지** — 검수 대상이 결정론 룰에서 모델 출력으로 바뀐다
+
+---
+
+## 7. Phase 5 — 출시
+
+- [ ] 5.1 **B3 해소** — LAB-01 서명. `docs/release/lab01/2026-approval.json` 부재 →
+      `migrate_storeos.py`가 **73개 마이그레이션을 적재한 뒤** 실패한다.
+      **LAB-01 기능이 아니라 프로덕션 DB 마이그레이션 전체가 여기 물려 있다.** 최장 선행 경로
+- [ ] 5.2 hosted Supabase 마이그레이션 적용
+- [ ] 5.3 운영 Langfuse(PLAN_34 A.13) — 로컬은 GREEN, 잔여는 in-region 호스팅
+- [ ] 5.4 GCP rollout — WIF·Secret Manager·protected `production` environment
+- [ ] 5.5 🔴 노출된 Supabase `sb_secret_…` 키 폐기(여전히 유효, RLS 전면 우회)
+
+---
+
+## 8. 사람 결정 — 착수 차단 (코드로 못 푼다)
+
+정본은 `docs/application/70_미결사항/71_정책_결정_대기목록.md`. 우선순위만 여기 고정한다.
+
+| 우선 | 항목 | 무엇이 막히나 |
+|---|---|---|
+| 🔴 1 | **R5** Account Group/Membership 모델 존폐 | Phase 1 전체의 데이터 모델 전제. 뒤집히면 RLS 스키마 마이그레이션까지 번진다 |
+| 🔴 2 | **D8-e** 경로 A에 상호 필드 추가 | 국세청 진위확인이 상호·주소를 **돌려주지 않아** 지도검색 입력이 없다 |
+| 🔴 3 | **P1·P5** Lite 기능 목록 · 권한표 최소본 | Phase 1 게이트 평가기 |
+| 4 | **R3** 직원 초대 거부 로직 | 초대가 1급 경로로 승격됨 |
+| 5 | **R6** 중복 Claim "신규 생성"의 절차 | 결론만 있고 절차가 없다 — 무통지 이관 위험 |
+| 6 | **P6·P10** 동의 정책·보존기간 | 법무 리드타임 |
+| 7 | **Supabase 리전** | 문서 정면 충돌 — `.env.example`·PLAN_25는 **도쿄**, PLAN_34 D34-5·PLAN_00은 **서울**. 도쿄면 PIPA 국외이전 근거가 W0.4로 올라간다 |
+
+**동시 착수(리드타임)**: PASS 기관 계약 · 국세청 진위확인 키 · OCR 수단 · 네이버 지도 키 ·
+Apple/Google 개발자 계정 · B10 브랜드 팔레트.
+
+---
+
+## 9. Risk
+
+| 리스크 | 대응 |
+|---|---|
+| R5가 뒤집히면 Phase 1 재작업 | **R5 확정 전 1.1~1.2 착수 금지.** 그 전에는 Phase 0·3·4를 앞당긴다 |
+| PASS·국세청 계약 지연 | 모의 어댑터로 Phase 1 완성, 벤더 전환은 설정 교체로 |
+| 국세청 API 단일 의존 | 온보딩 전체가 이 API 하나에 걸린다. 재시도 + 수동 검토 큐 + 쿼터 모니터링을 Phase 1 필수로 |
+| E2E가 mock으로만 돌아 결선 회귀를 못 잡음 | **0.3이 그 대응이다.** 이 항목을 뒤로 미루지 않는다 |
+
+---
+
+## 10. Notes & Learnings
+
+- **초록 스위트가 결선을 증명하지 않는다.** 웹 E2E 18개 전건 통과 상태에서 제품 표면은
+  전부 503이었다. mock이 실물의 자리를 대신하면 스위트는 mock의 건강만 증명한다.
+- **B1은 "실행된 적 없는 코드"의 전형**이다. `backend-deploy.yml`은 `workflow_dispatch` 전용에
+  사인오프 전이라 한 번도 돌지 않았고, 그래서 unbound variable이 몇 달을 살아남았다.
+  실행되지 않는 코드에는 **정적 검사가 유일한 센서**다.
+- 이 플랜의 조사 자체가 같은 함정을 밟았다 — subagent 5개가 "완료"를 7회 보고했으나
+  **결과가 하나도 전달되지 않았다.** 알림만 믿었으면 없는 조사를 요약할 뻔했다.
+  보고서는 트랜스크립트에서 직접 회수했다. *완료 신호 ≠ 결과 도착.*
+
+---
+
+*PLAN_47 App Delivery · 2026-08-16 · 팀 내부 전용*
