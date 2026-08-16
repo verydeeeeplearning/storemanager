@@ -80,6 +80,26 @@
 
 **Exit**: 로컬에서 웹→백엔드로 실데이터가 흐르고, 그 사실을 mock 없는 테스트가 지킨다.
 
+### 2.1 🔴 런타임 활성화 결함 — 2026-08-16 재조사에서 추가 확인
+
+앞의 B1~B3와 **독립적인** 차단이다. 전부 "조립은 됐는데 아무도 부르지 않는다" 부류다.
+
+| # | 결함 | 근거(실측 확인) | 영향 |
+|---|---|---|---|
+| **B4** | **prod `/readyz`가 통과할 수 없다.** `soft_memory_retention` 의존이 prod 분기(`if _is_prod():`)에서 항상 `False`다 — `soft_memory_retention_ready` 파라미터(`composition.py:3483`)가 `None`이면 하드코딩 `False`(`:3573`)인데, `main.py:231-238`이 그 인자를 **넘기지 않는다**(mcp·sandbox·outbox는 넘긴다) | `composition.py:3483,3573` vs `api/main.py:231-238` | Cloud Run 헬스 프로브가 영구 실패 → **배포 자체가 성립 불가**. PLAN_44가 soft memory를 지우면서 readiness 항목만 남긴 잔해 |
+| **B5** | **`/tick`이 구동할 대상을 만들 수 없다.** `graph_runs` 행을 INSERT하는 코드는 `run_state_store.py:280`(`.create`)·`run_factory.py:376,537` 셋인데, **production 호출자가 0건**이다. `PostgresAgentRunFactory`를 참조하는 유일한 모듈 `evaluation/tenant_runtime.py`는 **importer가 0건** | `.create(` 호출 grep 0건 · `tenant_runtime` importer 0건 | 큐가 영원히 비어 driver가 claim할 것이 없다. 에이전트 런타임이 **장식**이 된다 |
+| **B6** | **집행 불가.** `/tick`은 `patrol` 그래프를 세우는데 `execute` 툴은 `concierge`에만 있고 `executor_seam.py`는 importer 0건 | `agents/apps.py:100-107` | 관찰·초안·알림만 되고 승인→집행 루프가 닫히지 않는다 |
+| **B7** | **`run_source_watch` 미배선인데 `run_source_health_check`는 배선됨** | `composition.py:2249` vs `:784` | 신선도를 **갱신할 주체가 없는 채로 판정만** 하므로 전 소스가 영구 stale(`_SOURCE_STALE_AFTER=48h`) |
+| **B8** | 지식평면 전체 미배선 — `build_knowledge_retrieval`·`build_okf_ingest_adapter`·`build_okf_adapter`·`build_knowledge_ingestion` 호출자 0 | `composition.py:3313,3289,3208,3340` | `AgeOKFAdapter`는 실물인데 도달 경로가 없다. PLAN_32 A10과 같은 뿌리 |
+| **B9** | `build_automation_event_worker` 본문이 `return None` 하드코딩 | `composition.py:199,206-209` | `POST /v1/automations/{id}/events`가 쌓는 `automation_inbox`를 **아무도 소비하지 않는다** |
+
+> 🔑 **이 6건은 "미구현"이 아니라 "미배선"이다.** 부품은 전부 있고 테스트도 초록이다.
+> 그래서 어떤 스위트도 이걸 잡지 못했다 — 각 부품은 자기 자리에서 정상이기 때문이다.
+> `test/harness/test_donor_reachability.py`가 도달성을 등재하는 자리이므로, B4~B9의
+> 회귀 방지는 **거기에 등재**하는 것이 맞다(새 원장을 만들지 않는다).
+
+**우선순위**: B4 → B5 → B2 → B3가 배포 임계경로다. B4·B5는 코드이고 **사람 결정이 필요 없다.**
+
 ---
 
 ## 3. Phase 1 — 온보딩·인증 수직 슬라이스 (최대 덩어리, 그린필드)
