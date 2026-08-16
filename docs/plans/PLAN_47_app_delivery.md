@@ -285,11 +285,50 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 `tax` · `reports`.
 
 ⚠️ **정확히 알아둘 것**: 이 9개도 **쓰기 경로는 이미 실배선**이다(`/api/actions` POST
-`SurfaceClient.tsx:408`, `/api/stores` `:273`). 하드코딩된 것은 **표시 데이터뿐**이다
-(`SurfaceClient.tsx:439,445`). 즉 "표시=정적, 쓰기=실배선" — 전면 재작성이 아니라
-`LiveFeatureSurface` 패턴으로 읽기만 옮기면 된다. **싼 작업이다.**
+`SurfaceClient.tsx:408`, `/api/stores` `:273`). 하드코딩된 것은 **표시 데이터뿐**이다.
+즉 "표시=정적, 쓰기=실배선" — 전면 재작성이 아니라 `LiveFeatureSurface` 패턴으로
+읽기만 옮기면 된다.
 
----
+### 5.1 실측 — "싼 작업"의 범위는 9개가 아니라 2개다 (2026-08-16)
+
+"싸다"는 판단이 맞는지 재려고 백엔드 경로를 **정본(`app.openapi()`, 157개)** 으로 셌다.
+결과는 셋으로 갈린다:
+
+| 표면 | 백엔드 read | BFF | 판정 |
+|---|---|---|---|
+| **monitoring** (INT-01) | `/v1/ops/monitor` | `/api/ops/monitor` | ✅ **둘 다 있다 → 프론트만** |
+| **forecast** (INT-02) | `/v1/ops/demand-forecasts` | `/api/ops/demand-forecasts` | ✅ **둘 다 있다 → 프론트만** |
+| location (INT-03) | `/v1/growth/location-briefs` 외 3 | ❌ 없음 | BFF 라우트 신설 필요 |
+| social (GRO-02) | `/v1/growth/social-posts` 외 3 | ❌ 없음 | BFF 라우트 신설 필요 |
+| franchise (EXE-03) | `/v1/ops/franchise-roadmaps` | ❌ 없음 | BFF 라우트 신설 필요 |
+| staff | 근태·업무 23개 | 부분 있음 | **어느 read model을 쓸지 선택**이 먼저다 |
+| tax (MON-01) | **0개** | — | 백엔드 없음 — 세무 법무 게이트(AGENTS.md) |
+| reports | **0개** | — | 백엔드 없음 — 대응 capability 자체가 없다 |
+| onboarding | **0개** | — | 그린필드 — **Phase 1이 소유**(D10 재작성) |
+
+> 🔑 **"쓰기가 배선됐다"가 "읽기 모델이 있다"를 뜻하지 않는다.** 세 개(`tax`·`reports`·
+> `onboarding`)는 배선할 대상 자체가 없다. 넷은 BFF 라우트가 더 필요하다.
+> 프론트만 만지면 되는 것은 **둘**이다.
+
+### 5.2 monitoring 배선 완료 (2026-08-16)
+
+- `live-feature-types.ts`에 `monitoring` 분기 신설. ⚠️ 이 응답은 다른 live 표면과 **봉투가
+  다르다** — `{status, snapshot}`이지 `{data, data_source_mode, …}`가 아니라서 `common()`을
+  타지 않는다(`reviews`·`orders`와 같은 부류). 이걸 모르고 `common()`에 태우면 조용히
+  `null`이 되어 **정적 화면이 그대로 남는다**.
+- 🔒 **거버넌스 필드를 지어내지 않았다.** `/v1/ops/monitor`는 GET 전용·외부효과 없음이므로
+  `READ_ONLY_SURFACE`/`SERVER_PROJECTION`은 사실이다. 반대로 **신선도 신호는 응답에 없어서**
+  `stale: false`로 두고 그 이유를 주석에 적었다 — 소스 신선도는 `watch_source_health`(0073)
+  축이고 이 표면이 읽는 값이 아니다.
+- 테스트 7건(`web/lib/live-feature-monitoring.test.ts`) + **뮤테이션 4종 전부 탐지**:
+  store_id 없는 셀 통과 · 프로토타입 검사 제거 · 금액 미상을 `0원`으로 · 거버넌스 필드 변조.
+  과탐 대조로 "빈 tenant(매장 0곳)는 정상 파싱"을 함께 고정했다.
+  웹 49 tests / 실패 0, `tsc --noEmit` 클린.
+
+> ⚠️ **뮤테이션 중 하나가 처음엔 엉뚱한 곳에 적용됐다.** `effectCapability: 'READ_ONLY_SURFACE',`가
+> `reviews` 분기에도 있어서 첫 일치 치환이 그쪽을 바꿨고, monitoring 테스트는 당연히 통과해
+> **"탐지 실패"로 보였다.** 앵커를 monitoring 분기에서만 유일하게 잡아 다시 재니 정상 탐지됐다.
+> 치환 앵커는 **유일성을 먼저 세고 쓴다.**
 
 ## 6. Phase 4 — 기존 백엔드 잔여
 

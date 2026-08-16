@@ -1,4 +1,6 @@
-export type LiveSurfaceKey = 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns';
+export type LiveSurfaceKey =
+  | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
+  | 'monitoring';
 
 export type LiveMetric = { label: string; value: string; tone?: 'good' | 'warn' | 'risk' };
 export type LiveCard = { id: string; title: string; body: string; status: string; meta?: string };
@@ -105,6 +107,47 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
       cards, sourceMode: 'SERVER_PROJECTION', deliveryEvidence: 'LOCAL_INTEGRATED',
       effectCapability: 'READ_ONLY_SURFACE', stale: false,
       warnings: ['게시·환불·교환은 자동 실행하지 않습니다. 수동 게시 attestation은 provider receipt가 아닙니다.'],
+    };
+  }
+
+  if (surface === 'monitoring') {
+    // `/v1/ops/monitor` 는 다른 live 표면과 봉투가 다르다 — `{status, snapshot}` 이라
+    // `common()`(= `{data, data_source_mode, ...}`)을 타지 않는다. reviews·orders와 같은 부류.
+    if (!record(value) || prototypeData(value)) return null;
+    const snapshot = record(value.snapshot) ? value.snapshot : null;
+    if (!snapshot) return null;
+    const cells = array(snapshot.cells);
+    if (!cells) return null;
+    const cards: LiveCard[] = [];
+    for (const item of cells) {
+      const storeId = string(item.store_id);
+      // 🔒 매장을 식별하지 못하는 셀은 그리지 않는다 — 어느 매장 숫자인지 모르는 카드가 된다.
+      if (!storeId) return null;
+      const claims = finite(item.claims) ?? 0;
+      cards.push({
+        id: storeId,
+        title: storeId,
+        status: claims > 0 ? `이의 ${claims}건` : '정상',
+        body: `건강도 ${percent(item.health_score)} · 이행률 ${percent(item.fulfillment_rate)} · 매출 ${krw(item.sales_krw)}`,
+        meta: `자율성 ${string(snapshot.autonomy_level) ?? 'unknown'}`,
+      });
+    }
+    const disputed = cards.filter((item) => item.status !== '정상').length;
+    return {
+      metrics: [
+        { label: '매장', value: String(cards.length) },
+        { label: '오늘 매출', value: krw(snapshot.total_sales_krw) },
+        { label: '이의 제기', value: String(disputed), tone: disputed > 0 ? 'warn' : 'good' },
+      ],
+      cards,
+      // 서버가 계산한 읽기 전용 스냅샷이다(GET 전용, 외부효과 없음). reviews와 같은 근거로 명시한다.
+      sourceMode: 'SERVER_PROJECTION',
+      deliveryEvidence: 'LOCAL_INTEGRATED',
+      effectCapability: 'READ_ONLY_SURFACE',
+      // ⚠️ 이 응답에는 신선도 신호가 없다. 없는 것을 있는 척하지 않고 false 로 둔다 —
+      //    소스 신선도는 `watch_source_health`(0073) 축이고 이 표면이 읽는 값이 아니다.
+      stale: false,
+      warnings: ['매장 지표는 조회 전용입니다. 이 화면에서 실행되는 것은 없습니다.'],
     };
   }
 

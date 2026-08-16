@@ -42,6 +42,7 @@ function endpoint(surface: LiveSurfaceKey, storeId: string, date: string): strin
   if (surface === 'grants') return `/api/grants/matches?storeId=${store}`;
   if (surface === 'orders') return `/api/inventory/status?storeId=${store}`;
   if (surface === 'reviews') return `/api/customer-cases?storeId=${store}`;
+  if (surface === 'monitoring') return `/api/ops/monitor?storeId=${store}`;
   return `/api/growth/campaign-opportunities?storeId=${store}&date=${date}`;
 }
 
