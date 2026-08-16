@@ -51,7 +51,7 @@
 | Phase | 상태 | 근거 / 잔여를 막는 것 |
 |---|---|---|
 | **0** 전선 꽂기 | ✅ **완료** | 0.1~0.5 전부 종료. B1(워크플로 env)·B2(웹 배포 경로)·B4(readyz)·B5(graph_runs 생산자)·B7(소스 감시 진입점) 해소. B6·B8·B9는 §2.1.3~2.1.4에서 **재분류**(둘은 결함이 아니었다). 잔여 = `web/.env.local` 값 입력(사람) |
-| **1** 온보딩 수직 슬라이스 | ⛔ **미착수** | **P1**(Lite 기능 목록)·**P5**(권한표)·**B1**(요금·플랜·PG) 확정이 선행. D10으로 D-day 게이트가 **결제**가 되면서 B1이 임계경로에 올라왔다(§3) |
+| **1** 온보딩 수직 슬라이스 | 🟡 **부분(착수)** | **1.2 마이그레이션 완료**(0074). ⚠️ 이전 분류 "⛔ 미착수 — P1·P5·B1 선행"은 **틀렸다** — `71` §C.4가 *"절차가 확정될 때까지 **보수적 기본값으로 두고**"* 구현하라고 하고, P1·P5 모두 구체적 기본값이 있다. PLAN_47 1.3도 "**모의 어댑터 먼저**"다. 잔여 = 1.1 도메인·1.3 포트·1.4 API·1.5 게이트 평가기 |
 | **2.1** 모바일 분해 | 🟡 **부분** | 순수 로직 추출 완료 — **2118 → 1592줄(-25%)**, 테스트 **21 → 61건(+190%)**. 잔여 = 라우트 그룹 분해. **선행: RN 테스트 렌더러**(미설치 실측: `react-test-renderer`·`@testing-library/react-native`·`jest-expo` 전부 없음. Node 22는 TS 타입은 벗기지만 **JSX는 못 벗긴다**). 의존성 추가라 **팀 판단** |
 | **2.2** onboarding 표면 live | ⛔ **미착수** | Phase 1의 API가 선행 |
 | **2.3** OAuth(카카오·네이버) | ⛔ **미착수** | Supabase 콘솔 provider 설정(사람) |
@@ -275,10 +275,20 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 
 - [ ] 1.1 도메인: `Store`(주소·정규화·상태) · `BillingSubscription` · `Entitlement` · `ProvisionalWorkspace`
       ~~`LegalHolder`·`BusinessVerification`·`HolderStoreProof`·`CanonicalStore`·`StoreClaim`~~ **소멸 [D10]**
-- [ ] 1.2 마이그레이션 + RLS — `stores` 확장(`address`·`address_normalized`·`map_state`·
-      `onboarding_state`) · `staff.phone_hash` · `billing_subscriptions`
-      🔒 **`canonical_key UNIQUE`·`uq_store_claims_single_active`를 만들지 않는다** —
-      만들면 "차단하지 않는다"가 깨진다. 유사 조회 인덱스는 **NON-UNIQUE** (`24` §3.1)
+- [x] 1.2 마이그레이션 + RLS — **`0074_onboarding_store_billing.sql` 완료(2026-08-16)**
+      - `stores` 확장(`address`·`address_normalized`·`map_place_ref`·`map_state`·
+        `onboarding_state` + 상태 CHECK) · `staff.phone_hash` · `billing_subscriptions`
+      - 🔒 **`canonical_key UNIQUE`·`uq_store_claims_single_active`를 만들지 않았다.**
+        유사 조회 인덱스 2종은 **NON-UNIQUE** 다 — `ix_stores_similar`·`ix_staff_phone_hash`.
+      - 🔒 **`billing_subscriptions` 는 app 롤에 SELECT 만 준다.** 에이전트 경로가 스스로
+        `PAYMENT_ACTIVE` 를 쓸 수 있으면 D-day 게이트가 무의미해진다.
+      - 기존 `stores` 행은 `onboarding_state='STORE_ACTIVE'` 로 둔다(이미 쓰이는 매장이다).
+        신규만 `STORE_DRAFT` 로 시작하고 애플리케이션이 명시 지정한다.
+      - 검증 = `test/integration/test_onboarding_store_billing_schema.py`(실 PG 9건).
+        하네스 센서가 **선언**을 본다면 이쪽은 **적재된 DB가 실제로 그렇게 동작하는지**를
+        잰다 — 같은 정규화 주소로 두 매장, 같은 전화 해시로 두 직원을 실제로 넣어 본다.
+        공허한 통과 방지로 "app 롤이 **읽기는** 된다"를 함께 고정했다(쓰기 거부가 테이블
+        부재 때문이 아님을 확인).
 - [ ] 1.3 포트: `MapSearchPort` · `PaymentGatewayPort` — **모의 어댑터 먼저**
       ~~`IdentityVerificationPort`(PASS)·`BusinessRegistryPort`(국세청)·`OcrPort`~~ **소멸 [D10]**
 - [ ] 1.4 API: `/v1/onboarding/status` · `/v1/onboarding/stores`(+`similar`) ·

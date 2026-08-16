@@ -90,6 +90,7 @@ _DB_TABLES = (
     "proactive_service_principals",
     "automation_registry",
     "automation_inbox",
+    "billing_subscriptions",
     "notification_deliveries",
     "pos_webhook_events",
     "pos_connections",
