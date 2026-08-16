@@ -84,6 +84,7 @@ from src.domain.interfaces.ports.model_gateway import (
     ModelUsage,
 )
 from src.domain.interfaces.ports.onboarding import (
+    AuthDirectoryPort,
     MapCandidate,
     MapSearchPort,
     PaymentGatewayPort,
@@ -171,6 +172,7 @@ __all__ = [
     "ApprovalGate",
     "ApprovalRequestId",
     "AuditSink",
+    "AuthDirectoryPort",
     "Automation",
     "AutomationInbox",
     "BudgetLedger",

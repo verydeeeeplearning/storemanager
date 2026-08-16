@@ -91,6 +91,7 @@ _DB_TABLES = (
     "automation_registry",
     "automation_inbox",
     "billing_subscriptions",
+    "store_map_candidates",
     "notification_deliveries",
     "pos_webhook_events",
     "pos_connections",

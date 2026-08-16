@@ -88,4 +88,36 @@ class PaymentGatewayPort(Protocol):
         self, *, tenant_id: str, payment_method_token: str, plan_ref: str
     ) -> PaymentRegistration: ...
 
+    def register_method(self, *, tenant_id: str, payment_method_token: str) -> PaymentRegistration:
+        """결제수단만 등록·교체한다 — **구독을 만들지 않는다** (`23` §2.5).
+
+        🔒 `register` 에 빈 `plan_ref` 를 넘겨 대신 쓰지 않는다. 그건 "플랜 없음"이 아니라
+        **누락된 필드**이고, 실제로 모의 PG 가 그것을 거절로 판정한다. 없는 값을 지어내
+        기존 연산에 밀어 넣는 대신 계약을 넓힌다.
+
+        카드 교체는 서비스 중단이 아니다 — 구독 상태는 호출자가 그대로 유지한다.
+        """
+        ...
+
     def cancel(self, *, tenant_id: str, customer_ref: str) -> bool: ...
+
+
+@runtime_checkable
+class AuthDirectoryPort(Protocol):
+    """인증 디렉터리에 "이 사용자는 이 테넌트 소속"을 적는다 (`23` [L3] · PLAN_49 M1.1).
+
+    ## 🔒 왜 포트인가
+
+    지금 이것을 구현하는 것은 Supabase Admin API 다. 그런데 이 레포는 **Supabase 를 걷어낼
+    계획**을 이미 갖고 있고(PLAN_49 §0.6), 그때 갈아끼울 자리가 어댑터 하나여야 한다.
+    프로비저닝 use case 안에서 Supabase 를 직접 부르면 제품 상태머신이 벤더에 붙는다 —
+    이건 정확히 PLAN_49 §0.7 이 선택지 B·C 를 버린 이유다.
+
+    ## 🔒 왜 "실패했는지"를 boolean 이 아니라 예외로 알리나
+
+    이 쓰기가 실패하면 **테넌트는 만들어졌는데 토큰은 영원히 그 테넌트를 모른다.**
+    조용히 성공으로 넘기면 사용자는 가입에 성공한 것처럼 보이는 계정으로 401 만 맞는다.
+    구현체는 실패 시 예외를 올리고, 호출자가 트랜잭션을 되돌린다.
+    """
+
+    def assign_tenant(self, *, actor_id: str, tenant_id: str, role: str) -> None: ...

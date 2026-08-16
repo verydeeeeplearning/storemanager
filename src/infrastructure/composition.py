@@ -24,7 +24,13 @@ from src.domain.services.capability_catalog import (
 from src.infrastructure.app_env import app_env as canonical_app_env
 from src.infrastructure.app_env import env_int, env_text
 from src.infrastructure.app_env import is_prod as canonical_is_prod
+from src.infrastructure.batch_env import (
+    SERVICE_DSN_ENV,
+    ServiceConnFactory,
+    resolve_service_dsn,
+)
 from src.infrastructure.deploy.contracts import DependencyStatus
+from src.infrastructure.onboarding_config import grace_policy_from_env
 from src.infrastructure.runtime.tick_maintenance import (
     MaintenanceSweepTotals,
     run_maintenance_sweeps,
@@ -136,6 +142,62 @@ def build_product_identity_resolver() -> Callable[[str], object] | None:
     from src.infrastructure.auth.supabase_jwt import SupabaseJWTVerifier
 
     return SupabaseJWTVerifier(url, key).verify
+
+
+def build_user_scope_resolver() -> Callable[[str], object] | None:
+    """테넌트 이전(user-scope) verifier — `workspaces/provisional` **전용** (PLAN_49 M1.1).
+
+    🔒 `build_product_identity_resolver` 와 **같은 verifier 객체**의 다른 메서드다.
+    별도 verifier 를 만들면 URL·키가 두 출처가 되고, 한쪽만 갱신됐을 때 한 경로만
+    조용히 죽는다. 완화되는 것은 `tenant_id` 요구 하나뿐이라는 사실도 여기서 보인다.
+    """
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_PUBLISHABLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
+    if not url or not key:
+        return None
+    from src.infrastructure.auth.supabase_jwt import SupabaseJWTVerifier
+
+    return SupabaseJWTVerifier(url, key).verify_user_scope
+
+
+SUPABASE_SERVICE_ROLE_KEY_ENV = "SUPABASE_SERVICE_ROLE_KEY"
+
+
+def build_workspace_provisioning_service() -> Any | None:
+    """가입 직후 TRIAL 워크스페이스 생성 (PLAN_49 M1.1 · `23` §2.1·[L3]).
+
+    🔒 **서비스 롤 DSN 이 필수다.** `tenants` 는 FORCE RLS 이고 정책이 `id = app.tenant_id`
+    라, app 롤로는 "아직 없는 테넌트"를 만들 수 없다. 폴백을 두면 조립이 조용히 실패한다.
+
+    🔒 **Admin 키가 없으면 조립하지 않는다.** 키 없이 세우면 테넌트는 만들어지는데
+    토큰은 영원히 그것을 모르는 계정이 생긴다 — 사용자에게는 401 로만 보인다.
+    """
+    service_dsn = resolve_service_dsn()
+    url = os.environ.get("SUPABASE_URL", "").strip()
+    admin_key = os.environ.get(SUPABASE_SERVICE_ROLE_KEY_ENV, "").strip()
+
+    if not service_dsn:
+        if _is_prod():
+            raise RuntimeError(
+                "APP_ENV=prod requires a service-role DSN for workspace provisioning "
+                f"({' or '.join(SERVICE_DSN_ENV)})"
+            )
+        return None
+    if not url or not admin_key:
+        if _is_prod():
+            raise RuntimeError(
+                f"APP_ENV=prod requires SUPABASE_URL and {SUPABASE_SERVICE_ROLE_KEY_ENV} "
+                "for workspace provisioning"
+            )
+        return None
+
+    from src.infrastructure.api.onboarding import PostgresWorkspaceProvisioningService
+    from src.infrastructure.auth.supabase_directory import SupabaseAuthDirectory
+
+    return PostgresWorkspaceProvisioningService(
+        ServiceConnFactory(service_dsn),
+        auth_directory=SupabaseAuthDirectory(url, admin_key),
+    )
 
 
 def build_product_action_stager() -> Callable[[object, object], object] | None:
@@ -451,6 +513,59 @@ def build_incident_service() -> PostgresIncidentService | None:
     from src.infrastructure.api.incidents import PostgresIncidentService
 
     return PostgresIncidentService(lambda: psycopg.connect(dsn))
+
+
+PHONE_HASH_PEPPER_ENV = "STOREOS_PHONE_HASH_PEPPER"
+"""[D4] 직원 전화 해시의 서버 비밀. 🔒 기본값 없음 — 이유는 `staff_identity` docstring."""
+
+
+def build_onboarding_service() -> Any | None:
+    """온보딩·결제·entitlements 서비스 (PLAN_47 1.4). 미설정이면 fail-closed.
+
+    🔒 **conn factory 를 둘 만든다.** `0074` 가 `billing_subscriptions` 에 app 롤 SELECT 만
+    줬기 때문이다 — 에이전트 경로가 스스로 `PAYMENT_ACTIVE` 를 쓸 수 있으면 D-day 게이트가
+    무의미해진다. 서비스 롤 해석은 `batch_env` 가 이미 소유하고 있다(app DSN 폴백 금지).
+
+    🔒 **pepper 에 기본값을 주지 않는다.** 주면 "설정 깜빡함"이 조용히 무보호가 되고,
+    그 상태로 저장된 해시는 나중에 pepper 를 켜도 되돌릴 수 없다.
+    """
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+
+    pepper = os.environ.get(PHONE_HASH_PEPPER_ENV, "").strip()
+    if not pepper:
+        if _is_prod():
+            raise RuntimeError(f"APP_ENV=prod requires {PHONE_HASH_PEPPER_ENV}")
+        return None
+
+    service_dsn = resolve_service_dsn()
+    if not service_dsn:
+        if _is_prod():
+            raise RuntimeError(
+                "APP_ENV=prod requires a service-role DSN for billing writes "
+                f"({' or '.join(SERVICE_DSN_ENV)})"
+            )
+        return None
+
+    from src.infrastructure.api.onboarding import PostgresOnboardingService
+    from src.infrastructure.drivers.onboarding_mock import (
+        MockMapSearchAdapter,
+        MockPaymentGatewayAdapter,
+    )
+
+    # 1.7 실 PG 는 B1(벤더 선정, 사람) 뒤다. 모의는 prod 에서 **생성 자체가 거부된다** —
+    # 즉 이 조립은 prod 에서 위 두 RuntimeError 를 통과해도 여기서 다시 막힌다.
+    return PostgresOnboardingService(
+        _conn_factory(dsn),
+        billing_conn_factory=ServiceConnFactory(service_dsn),
+        payment_gateway=MockPaymentGatewayAdapter(),
+        # 🔒 모의 지도도 prod 에서 **생성 자체가 거부된다** — 지어낸 좌표가 확정 매장에
+        #    박히면 점주는 자기 매장이 거기 있다고 믿는다(`onboarding_mock` docstring).
+        map_search=MockMapSearchAdapter(),
+        grace_policy=grace_policy_from_env(),
+        phone_pepper=pepper,
+    )
 
 
 def build_product_workflow_gateway(

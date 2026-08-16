@@ -101,6 +101,22 @@ class MockPaymentGatewayAdapter:
             customer_ref=f"mock-cus-{tenant_id}",
         )
 
+    def register_method(self, *, tenant_id: str, payment_method_token: str) -> PaymentRegistration:
+        """결제수단만 등록. 🔒 플랜을 요구하지 않는다 — 구독을 만드는 연산이 아니다."""
+        if payment_method_token.startswith(_UNAVAILABLE_TOKEN_PREFIX):
+            return PaymentRegistration(outcome=PaymentOutcome.UNAVAILABLE)
+        if payment_method_token.startswith(_DECLINE_TOKEN_PREFIX):
+            return PaymentRegistration(
+                outcome=PaymentOutcome.DECLINED, decline_reason="mock_declined"
+            )
+        if not tenant_id.strip() or not payment_method_token.strip():
+            return PaymentRegistration(
+                outcome=PaymentOutcome.DECLINED, decline_reason="missing_field"
+            )
+        return PaymentRegistration(
+            outcome=PaymentOutcome.SUCCEEDED, customer_ref=f"mock-cus-{tenant_id}"
+        )
+
     def cancel(self, *, tenant_id: str, customer_ref: str) -> bool:
         if not customer_ref.strip():
             return False

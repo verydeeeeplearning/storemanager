@@ -11,6 +11,7 @@ import httpx
 import jwt
 
 from src.application.use_cases.product_actions import ProductIdentity
+from src.application.use_cases.workspace_provisioning import UserScopeIdentity
 
 ClaimsDecoder = Callable[[str], Mapping[str, Any]]
 LegacyValidator = Callable[[str], Mapping[str, Any]]
@@ -64,13 +65,37 @@ class SupabaseJWTVerifier:
             "app_metadata": user.get("app_metadata") or {},
         }
 
-    def verify(self, token: str) -> ProductIdentity:
+    def _claims(self, token: str) -> Mapping[str, Any]:
+        """서명·issuer·audience 검증을 거친 클레임. **두 verify 가 공유하는 유일한 문이다.**
+
+        🔒 user-scope 경로가 이 함수를 우회하면 완화되는 것이 `tenant_id` 요구 하나가
+        아니라 **검증 전체**가 된다. 공유해야 `alg: none` 같은 것이 한쪽으로만 새지 않는다.
+        """
         if not token or len(token) > 16_384:
             raise jwt.InvalidTokenError("missing or oversized access token")
         algorithm = str(jwt.get_unverified_header(token).get("alg", ""))
-        claims = (
+        return (
             self._validate_legacy(token) if algorithm == "HS256" else self._decode_asymmetric(token)
         )
+
+    def verify_user_scope(self, token: str) -> UserScopeIdentity:
+        """테넌트 소속을 **묻지 않는** 검증 (`23` §2.1 user-scope).
+
+        🔒 완화하는 것은 `app_metadata.tenant_id` 요구 하나뿐이다 — 서명·issuer·audience
+        는 `verify` 와 **같은 경로**를 탄다. 그리고 `app_metadata` 를 읽지 않는다:
+        읽을 이유가 없고, 읽으면 반환 타입에 담을 자리를 만들고 싶어진다.
+
+        이미 테넌트가 있는 사용자가 불러도 정상이다(프로비저닝은 멱등이다).
+        """
+        claims = self._claims(token)
+        try:
+            actor_id = str(UUID(str(claims.get("sub") or "")))
+        except ValueError as exc:
+            raise jwt.InvalidTokenError("subject must be a UUID") from exc
+        return UserScopeIdentity(actor_id=actor_id)
+
+    def verify(self, token: str) -> ProductIdentity:
+        claims = self._claims(token)
         app_metadata = claims.get("app_metadata")
         if not isinstance(app_metadata, Mapping):
             raise jwt.InvalidTokenError("trusted app_metadata is required")

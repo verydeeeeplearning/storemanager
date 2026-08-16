@@ -73,6 +73,11 @@ from src.infrastructure.api.internal_operations import (
     create_internal_operations_router,
 )
 from src.infrastructure.api.manager import PostgresManagerService, create_manager_router
+from src.infrastructure.api.onboarding import (
+    PostgresOnboardingService,
+    PostgresWorkspaceProvisioningService,
+    create_onboarding_router,
+)
 from src.infrastructure.api.operation_sessions import (
     PostgresOperationSessionService,
     create_operation_session_router,
@@ -102,6 +107,7 @@ from src.infrastructure.composition import (
     build_incident_service,
     build_internal_operations_service,
     build_manager_service,
+    build_onboarding_service,
     build_operation_session_service,
     build_operations_service,
     build_pos_webhook_service,
@@ -119,6 +125,8 @@ from src.infrastructure.composition import (
     build_tick_runtime,
     build_tick_token_verifier,
     build_trace_exporter,
+    build_user_scope_resolver,
+    build_workspace_provisioning_service,
 )
 from src.infrastructure.deploy.contracts import (
     DependencyStatus,
@@ -202,6 +210,9 @@ def create_app(
     grant_service: PostgresGrantService | None = None,
     internal_operations_service: PostgresInternalOperationsService | None = None,
     incident_service: PostgresIncidentService | None = None,
+    onboarding_service: PostgresOnboardingService | None = None,
+    user_scope_resolver: Callable[[str], object] | None = None,
+    workspace_provisioning: PostgresWorkspaceProvisioningService | None = None,
     schedule_service: PostgresScheduleService | None = None,
     operation_session_service: PostgresOperationSessionService | None = None,
     pos_webhook_service: PostgresPosWebhookService | None = None,
@@ -262,6 +273,12 @@ def create_app(
         internal_operations_service = build_internal_operations_service()
     if incident_service is None:
         incident_service = build_incident_service()
+    if onboarding_service is None:
+        onboarding_service = build_onboarding_service()
+    if user_scope_resolver is None:
+        user_scope_resolver = build_user_scope_resolver()
+    if workspace_provisioning is None:
+        workspace_provisioning = build_workspace_provisioning_service()
     if schedule_service is None:
         # PLAN_47 B5: 이 주입이 `graph_runs`의 **유일한 production 생산자**다.
         # PLAN_44가 떼어낸 뒤 PLAN_45가 에이전트를 배선했지만 여기로 돌아오지 않아,
@@ -663,6 +680,14 @@ def create_app(
         create_incident_router(
             identity_resolver=product_identity_resolver,
             service=incident_service,
+        )
+    )
+    app.include_router(
+        create_onboarding_router(
+            identity_resolver=product_identity_resolver,
+            service=onboarding_service,
+            user_scope_resolver=user_scope_resolver,
+            provisioning=workspace_provisioning,
         )
     )
     app.include_router(
