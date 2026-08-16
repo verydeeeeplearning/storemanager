@@ -17,6 +17,46 @@
 ## ▶ 다음 실행 작업 (현재 포인터 · Next Action)
 > 구현 착수 agent가 "지금 무엇을 할지" 결정하는 **단일 라이브 포인터**. 작업 완료 시 이 섹션을 갱신한다. (절차·라우팅은 `AGENTS.md` "구현 실행: 상태 & 다음 작업".)
 
+### ▶▶ 현재 포인터 (2026-08-17) — **PLAN_49 M3 설정 허브 → M4 F05~F10 화면**
+
+> 🔴 이 포인터는 오래 아래 2026-07-17 블록에 머물러 있었고, 그 사이 진행된 **PLAN_47·48·49
+> (온보딩·D10·마이파이소 프론트)가 여기에도 `PLAN_00 §1.1` 에도 없었다.** 4단계를 그대로
+> 따른 사람은 한 달 전 작업을 집게 돼 있었다 — 2026-08-17 진단에서 드러나 함께 고쳤다.
+
+**✅ 방금 닫힌 것(2026-08-17)**: `PLAN_49 M6` 전량 — 플래그 배포 배선(M6.1) · 저하 경로
+3신호(M6.2) · brand-sprite 오탐(M6.3) · catch-all 허용목록(M6.4, **실 경로 주입 1건 차단**).
+배포하면 라우트 32개가 조용히 잠기던 문제가 해소됐다.
+
+**✅ 방금 닫힌 것 2 (2026-08-17)**: `PLAN_49 M3 설정군` — W-SET·W-STORES·W-CONSENT·
+W-POLICY·W-BILLING 5화면 구현(실 PG·실 FastAPI 로 철회 왕복까지 확인). W-MEMBERS 는
+백엔드 명부 부재로 **사유·해제조건을 말하는 화면**으로 뒀다. 그 과정에서 기존 결함 2건
+발견·수정(점주에게 영원히 빈 목록 · 100% 실패하는 철회 버튼).
+
+**✅ 방금 닫힌 것 3 (2026-08-17)**: `PLAN_49 M4 기능 5+ 화면` — F05~F10 상세 6화면 +
+`/store` 진입 링크. **M2 Exit *"마진 열람 완주"* 가 도달 가능해졌다**(D-2 해소, 실 PG 관통).
+결함 원장 **D-1~D-7 전량 해소**. 점주 웹 화면 **19/23**.
+
+**지금 할 것**: `PLAN_49 M4` 잔여 — **새 셸 승인 표면**. `/approvals` 가 유일한 구 셸
+의존이다(`BriefingBoard.tsx:67`). 🔒 옮기기 전에 승인 액션(제안 채택·반려·실행 승인)을
+새 셸에 **먼저** 구현한다 — 순서를 뒤집으면 점주가 승인 수단을 잃는다.
+
+**왜 이것이 먼저인가**: 배선 계열 결함은 M6 으로 전부 닫혔고 **남은 결함은 전부 화면**이다.
+층별 실측이 같은 방향을 가리킨다 — 백엔드 17/17 · 화면 **9/23** · 셸 이관 **10/37**.
+사용자는 화면으로만 제품을 만나므로 병목은 언제나 가장 얇은 층이다.
+
+**그 다음**: 🔴 **직원(F그룹) 웹 표면 8장** — 2026-08-17 사용자 결정으로 `mobile/` 예외 조항이
+삭제됐다. 마이파이소는 웹앱 하나이며 직원 표면도 `web/` 이 소유한다. 구현 **0장**이고
+(`mobile/` 은 라우트 2개뿐이었다) **웹 설계 정본이 없어** 폼팩터 이식 판단이 선행된다.
+
+**그 뒤 후속**: BFF 무검증 잔여 **26개**(M6.4 로 4개를 열자마자 주입 1건이 나왔다 — 나머지도
+같은 상태로 보는 편이 안전하다) · `production` environment 변수 실주입(PLAN_34 사인오프).
+
+**마이파이소 실측 진척**(2026-08-17, subagent 5종 독립 진단): 백엔드 claim 17/17 사실 ·
+화면 9/23 · 셸 이관 10/37 · 배선 실관통 검증 1/53. 🔒 **이 네 숫자를 평균 내지 마라** —
+사용자는 화면으로만 제품을 만난다.
+
+---
+
 **현재 상태(2026-07-17)**: **Phase 1 backend kernel + PLAN_39 M0.1~M6 production code path 구현 완료, PLAN_40 WP0~WP3 local GREEN** — canonical capability catalog, server-only proactive frozen run, ManagerCase domain/PG CAS·RLS에 이어 `/v1/manager` briefing API/RBAC·delegation versioned policy/CAS/replay·F01/F02 live projection이 GREEN으로 닫혔다. 기존 frozen runtime artifact/identity, NVIDIA ModelGateway·durable budget, policy-bound real tool/HITL/outbox, active trajectory/golden canary, bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox 배선은 유지한다.
 
 **측정 근거(2026-07-17 clean full run)**: 백엔드 `pytest` **2290 passed / 9 skipped / 0 failed**(docker kp-db+storeos-db 기동), 웹 `tsc` 0 errors·`vitest` 36 passed / 1 skipped, `pytest -m awaiting_impl --collect-only` 0개. ⚠️ 이 수치는 **로컬 게이트**이며 hosted rollout 완료를 뜻하지 않는다(§ 사람 개입 필요 참조).
