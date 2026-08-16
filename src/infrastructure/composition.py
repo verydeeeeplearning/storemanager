@@ -3480,13 +3480,17 @@ def build_readiness_probe(
     trace_sink_configured: Callable[[], bool] | None = None,
     mcp_runtime_configured: Callable[[], bool] | None = None,
     sandbox_runtime_configured: Callable[[], bool] | None = None,
-    soft_memory_retention_ready: Callable[[], bool] | None = None,
     runtime_artifact_resolver: RuntimeArtifactResolver | None = None,
 ) -> Callable[[], Sequence[DependencyStatus]]:
     """api `/readyz`용 probe. State DB가 설정돼 있으면 실제 도달성을 확인한다.
 
     미설정(개발)이면 빈 deps → liveness 수준 readiness. 운영은 env 설정으로 실제 게이트.
     `reachable`는 테스트에서 주입 가능.
+
+    ⚠️ **`False if <param> is None`으로 기본값을 주는 의존은 반드시 `create_app`이 그 인자를
+    넘겨야 한다.** 안 넘기면 운영 `/readyz`가 영원히 503이고 배포 자체가 성립하지 않는다.
+    이 짝은 `test/harness/test_readiness_gate_reachability.py`가 강제한다 — 과거
+    `soft_memory_retention`이 정확히 그 상태로 남아 있었다(PLAN_47 B4).
     """
 
     def probe() -> Sequence[DependencyStatus]:
@@ -3567,14 +3571,13 @@ def build_readiness_probe(
                     else _readiness_check("sandbox_runtime", sandbox_runtime_configured),
                 )
             )
-            deps.append(
-                DependencyStatus(
-                    "soft_memory_retention",
-                    False
-                    if soft_memory_retention_ready is None
-                    else _readiness_check("soft_memory_retention", soft_memory_retention_ready),
-                )
-            )
+            # PLAN_47 B4: `soft_memory_retention` 의존을 제거했다. PLAN_44가 soft memory 층을
+            # 지웠는데 **게이트만 남았다** — `agent_soft_memory` 참조 0건, 보존 성공을 기록하는
+            # 코드 0건, `memory_sweeper`를 넘기는 production 호출자 0건. 게다가 넘기는 쪽이
+            # 없어서 위 `False if ... is None` 기본값에 걸려 운영 `/readyz`가 **영구 503**이었다.
+            # probe를 배선하는 것도 답이 아니었다 — `app.soft_memory_retention_ready()`는 health
+            # 행이 없는 tenant가 하나라도 있으면 false이고, 성공을 적는 주체가 없으니 영원히
+            # false다. 지워진 하위체계를 지키는 문지기라 문지기를 치우는 것이 맞다.
         return deps
 
     return probe

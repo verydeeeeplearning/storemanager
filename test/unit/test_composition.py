@@ -142,7 +142,6 @@ def test_prod_probe_reports_state_db_unhealthy_when_missing(
         "trace_sink": False,
         "mcp_runtime": False,
         "sandbox_runtime": False,
-        "soft_memory_retention": False,
     }
 
 
@@ -166,7 +165,6 @@ def test_prod_probe_reports_all_runtime_dependencies(
         trace_sink_configured=lambda: True,
         mcp_runtime_configured=lambda: True,
         sandbox_runtime_configured=lambda: True,
-        soft_memory_retention_ready=lambda: True,
     )
 
     by_name = {dep.name: dep.healthy for dep in probe()}
@@ -183,7 +181,6 @@ def test_prod_probe_reports_all_runtime_dependencies(
         "trace_sink": True,
         "mcp_runtime": True,
         "sandbox_runtime": True,
-        "soft_memory_retention": True,
     }
 
 
