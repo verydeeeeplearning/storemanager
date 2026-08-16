@@ -7,7 +7,7 @@
 | `gate_status` | **Blocking** |
 | owner | 김태환(설계·정책), 김민수(앱·프론트), 홍진영(인프라·배포), 황동건(브랜드·UX) |
 | depends_on | `docs/application/` 설계 산출물(2026-08-14), PLAN_34 배포 토폴로지, PLAN_36 LAB-01 서명 |
-| blocking_gate | R5 · D8-e · P1 · P5 (사람 결정) · B2 web 배포 경로 · B3 LAB-01 서명 |
+| blocking_gate | ~~R5 · D8-e~~ **해소(2026-08-16 · D10)** → **P1 · P5 · B1(과금) (사람 결정)** · ~~B2 web 배포 경로~~ **완료** · B3 LAB-01 서명 |
 | first_RED | `test/e2e/test_web_backend_seam.py` (Phase 1) |
 
 ---
@@ -172,25 +172,33 @@ None` 하드 실패 기본값을 AST로 모아 `create_app`이 넘기는 키워�
 
 ---
 
-## 3. Phase 1 — 온보딩·인증 수직 슬라이스 (최대 덩어리, 그린필드)
+## 3. Phase 1 — 온보딩 수직 슬라이스 (최대 덩어리, 그린필드) **[D10 2026-08-16 재작성]**
 
-착수 전 **R5·D8-e 확정 필수**(§6). 확정 전에는 모의 어댑터로 진행한다(설계 리스크표 권고).
+> 🔴 **인증이 빠지면서 이 Phase가 절반으로 줄었다.** 도메인 7종 → 3종, 포트 4종 → 2종,
+> 마이그레이션은 신규 테이블 8종 → **기존 테이블 확장 2건 + 신규 1건**. 상세 계약은
+> [`PLAN_48`](PLAN_48_verification_removal.md) · `24` §3.
+> **착수 전 확정 필요**: ~~R5·D8-e~~ **해소** → **P1(Lite 기능 목록)·P5(권한표)·B1(요금·PG)**.
 
-- [ ] 1.1 도메인: `LegalHolder` · `BusinessVerification` · `HolderStoreProof` ·
-      `CanonicalStore` · `StoreClaim` · `Entitlement` · `ProvisionalWorkspace`
-- [ ] 1.2 마이그레이션 + RLS — `canonical_key UNIQUE`(normalize(주소)+상호+지점),
-      `uq_biz_verif_active`(legal_holder_id, biz_no_hash WHERE VERIFIED)
-- [ ] 1.3 포트: `IdentityVerificationPort`(PASS) · `BusinessRegistryPort`(국세청 진위확인) ·
-      `OcrPort` · `MapSearchPort` — **모의 어댑터 먼저**
-- [ ] 1.4 API: `/v1/onboarding/status` · `/v1/business-verifications` · `/v1/store-claims` ·
-      `/v1/entitlements`
-- [ ] 1.5 게이트 평가기 — Lite ↔ `VERIFICATION_REQUIRED` ↔ 해제. 잠긴 기능도 **숨기지 않고**
-      자물쇠와 해제 조건을 노출(`LOCKED_VERIFICATION`/`LOCKED_PENDING`/`LOCKED_POLICY`)
-- [ ] 1.6 유예기간 **KST 일자 기준 14일** + D-13 알림. 값은 **서버 설정으로 외부화**(코드 배포 없이 조정)
-- [ ] 1.7 실 어댑터 — PASS·국세청·OCR·지도. ⚠️ `NTS_SERVICE_KEY`는 `.env`에 있으나
-      **테스트가 0건**이다. 여기서 처음 실검증된다
+- [ ] 1.1 도메인: `Store`(주소·정규화·상태) · `BillingSubscription` · `Entitlement` · `ProvisionalWorkspace`
+      ~~`LegalHolder`·`BusinessVerification`·`HolderStoreProof`·`CanonicalStore`·`StoreClaim`~~ **소멸 [D10]**
+- [ ] 1.2 마이그레이션 + RLS — `stores` 확장(`address`·`address_normalized`·`map_state`·
+      `onboarding_state`) · `staff.phone_hash` · `billing_subscriptions`
+      🔒 **`canonical_key UNIQUE`·`uq_store_claims_single_active`를 만들지 않는다** —
+      만들면 "차단하지 않는다"가 깨진다. 유사 조회 인덱스는 **NON-UNIQUE** (`24` §3.1)
+- [ ] 1.3 포트: `MapSearchPort` · `PaymentGatewayPort` — **모의 어댑터 먼저**
+      ~~`IdentityVerificationPort`(PASS)·`BusinessRegistryPort`(국세청)·`OcrPort`~~ **소멸 [D10]**
+- [ ] 1.4 API: `/v1/onboarding/status` · `/v1/onboarding/stores`(+`similar`) ·
+      `/v1/billing/subscriptions` · `/v1/entitlements`
+      🔒 유사 매장은 **409가 아니라 200 + `similar[]`** 다 — 오류가 아니라 질문이다 (`23` §2.3.1)
+- [ ] 1.5 게이트 평가기 — Lite ↔ `PAYMENT_REQUIRED` ↔ 해제. 잠긴 기능도 **숨기지 않고**
+      자물쇠와 해제 조건을 노출(`LOCKED_PAYMENT`/`LOCKED_PENDING`/`LOCKED_POLICY`)
+- [ ] 1.6 유예기간 **KST 일자 기준 14일** + D-13 알림. 값은 **서버 설정으로 외부화**
+- [ ] 1.7 실 어댑터 — **지도 · 결제 PG**. ⚠️ 결제가 D-day 단일 관문이라 **PG 장애 = 신규 가입
+      중단**이다(`01` R-E) — 모의 PG로 M1을 완성하고 벤더 전환은 설정 교체로 흡수한다
+- [ ] 1.8 직원 **전화번호 해시** [D4] — 🔒 원문 미저장. 같은 사람의 다중 사번을 감지한다
+      (막지 않는다). 미감지 시 10h+10h가 각각 15h 미달로 잡혀 **주휴수당이 빠진다**
 
-**Exit**: 신규 가입 → Lite → D-day → 인증 → 기능 해제가 E2E로 완주.
+**Exit**: 신규 가입 → Lite → D-day → 매장 확정 → 결제 → 기능 해제가 E2E로 완주.
 
 ---
 
@@ -245,16 +253,18 @@ None` 하드 실패 기본값을 AST로 모아 `create_app`이 넘기는 키워�
 
 | 우선 | 항목 | 무엇이 막히나 |
 |---|---|---|
-| 🔴 1 | **R5** Account Group/Membership 모델 존폐 | Phase 1 전체의 데이터 모델 전제. 뒤집히면 RLS 스키마 마이그레이션까지 번진다 |
-| 🔴 2 | **D8-e** 경로 A에 상호 필드 추가 | 국세청 진위확인이 상호·주소를 **돌려주지 않아** 지도검색 입력이 없다 |
+| ~~🔴 1~~ | ~~**R5** Account Group/Membership 모델 존폐~~ | ✅ **확정(2026-08-16 태환): 현행 모델 유지.** 평면 "명의=Admin 계정" 모델은 채택하지 않는다. RLS 스키마 마이그레이션이 발생하지 않는다 |
+| 🔴 1 | **B1** 과금 — 요금·플랜·PG 선정 | **[D10] 신규 승격.** D-day 게이트가 결제라 온보딩이 결제에 닿는다. M5까지 미룰 수 없다 |
+| ~~🔴 2~~ | ~~**D8-e** 경로 A에 상호 필드 추가~~ | ✅ **소멸(2026-08-16 · D10)** — 경로 A 자체가 없다. 지도검색 입력은 **자기신고 상호·주소**에서 온다 |
 | 🔴 3 | **P1·P5** Lite 기능 목록 · 권한표 최소본 | Phase 1 게이트 평가기 |
 | 4 | **R3** 직원 초대 거부 로직 | 초대가 1급 경로로 승격됨 |
-| 5 | **R6** 중복 Claim "신규 생성"의 절차 | 결론만 있고 절차가 없다 — 무통지 이관 위험 |
-| 6 | **P6·P10** 동의 정책·보존기간 | 법무 리드타임 |
+| ~~5~~ | ~~**R6** 중복 Claim "신규 생성"의 절차~~ | ✅ **소멸(2026-08-16 · D10)** — `canonical_key UNIQUE`를 만들지 않으므로 충돌이 발생하지 않는다 |
+| 6 | ~~**P6**~~ **소멸** · **P10** 보존기간 | 법무 리드타임. **[D10] 보관 대상이 크게 줄어 범위가 축소됐다** — CI/DI·사업자번호·등록증·동의 증적 전부 미수집 |
 | ~~7~~ | ~~**Supabase 리전**~~ ✅ **결정 대기 아님(2026-08-16 정정)** | 내가 "문서 정면 충돌"이라 적은 것은 **틀렸다**. 충돌이 아니라 **전파 누락**이었다 — 2026-08-15에 태환이 도쿄(ap-northeast-1)로 명시 결정했고(PLAN_25 W0.6-a, 서울 재생성 권고를 듣고 내린 판단), `.env.example`·PLAN_25는 그대로 반영돼 있었다. 반영이 안 된 쪽은 **PLAN_34 D34-5·PLAN_00**이고, 하필 그 둘이 배포 사인오프가 읽는 문서다. 2026-08-16에 전파했다. **잔여는 결정이 아니라 PIPA 국외이전 근거(W0.4) 작성** — D34-5의 원래 근거가 "국내 거주"였으므로 번복이 그 근거를 무효화한다 |
 
-**동시 착수(리드타임)**: PASS 기관 계약 · 국세청 진위확인 키 · OCR 수단 · 네이버 지도 키 ·
+**동시 착수(리드타임)**: 네이버 지도 키 · **결제 PG 계약(B1)** · **Apple/Google 인앱결제 정책 검토** ·
 Apple/Google 개발자 계정 · B10 브랜드 팔레트.
+~~PASS 기관 계약 · 국세청 진위확인 키 · OCR 수단~~ → **[D10] 3건 제거(2026-08-16)**.
 
 ---
 

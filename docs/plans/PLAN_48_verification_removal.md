@@ -1,8 +1,16 @@
 # 구현 계획 — PLAN_48 온보딩 인증 제거 (사업자 인증 + PASS)
 
-**Status**: Proposed — 승인 대기
+**Status**: **In Progress** — Phase 1·2·3 Complete / Phase 4·5 Pending
 **Started**: 2026-08-16
-**Last Updated**: 2026-08-16 (rev2)
+**Last Updated**: 2026-08-16 (rev3)
+
+| Phase | 상태 | 근거 |
+|---|---|---|
+| 1 결정 확정 | ✅ Complete | D1~D5 + R5 전부 확정 (§7) |
+| 2 문서 정합 | ✅ Complete | 22개 문서 · `01` 결정 레지스터에 **[D10]** 등재 |
+| 3 죽은 코드 제거 | ✅ Complete | ruff·mypy 통과 · **pytest 3520 / failures 0** |
+| 4 매장 주소 + 유사 확인 | ⏳ Pending | **P1·B1 확정이 선행**(과금 단위가 매장 수다) |
+| 5 직원 전화번호 해시 | ⏳ Pending | Phase 4 이후 |
 
 **입력 결정**
 | 날짜 | 결정 | 출처 |
@@ -308,7 +316,7 @@ INSERT를 막는다고 적었고 이번 결정은 "차단하지 않는다"였다
 - [x] **R5** Account Group/Membership 모델 → **현행 유지** (2026-08-16 태환 확정)
 - [x] **Exit**: 결정이 `71_정책_결정_대기목록.md`에 확정으로 기록된다 (Phase 2 Tier 1)
 
-### Phase 2 — 문서 정합 (문서 22개)
+### Phase 2 — 문서 정합 (문서 22개) · **Complete**
 Tier별로 성격이 다르다.
 
 | Tier | 문서 | 작업 성격 |
@@ -322,18 +330,18 @@ Tier별로 성격이 다르다.
   온보딩)이 네이티브/웹 분리 근거였다. 둘 다 사라지면 §3.1 "왜 명의자 플로우만 웹인가"의
   전제가 없어진다. **플랫폼 결론(Expo) 자체는 P3·P4·P5·P8이 독립적으로 지탱하므로 바뀌지
   않는다** — 근거 목록에서 2줄이 빠질 뿐이다. 그 사실을 문서에 명시한다.
-- **Exit**: D8을 근거로 인증을 구현하려는 독자가 없다
+- [x] **Exit**: D8을 근거로 인증을 구현하려는 독자가 없다 — `01` D8 행 폐기 + 전 문서 D10 배너
 
-### Phase 3 — 죽은 인증 코드 제거 (TDD)
-- [ ] RED: `test/unit/domain/test_business_verification.py` 제거 — 정책이 사라졌으므로 명세도 사라진다
-- [ ] GREEN: `src/domain/services/business_verification.py` 제거
+### Phase 3 — 죽은 인증 코드 제거 (TDD) · **Complete**
+- [x] RED: `test/unit/domain/test_business_verification.py` 제거 — 정책이 사라졌으므로 명세도 사라진다
+- [x] GREEN: `src/domain/services/business_verification.py` 제거
 - [ ] **존치 확정 (D5 — 실측으로 닫힘)**: `BusinessRegistrationCheck`(`driver_data.py:96`)와
       `NtsBusinessDriver`(`drivers/nts_business.py`)는 **PLAN_02 드라이버**이며 계약
       sentinel(`test_runtime_contracts.py:199`)이 고정 중이다. **함께 지우지 않는다.**
       ※ 다만 `build_nts_business_driver()`는 **호출자 0건**이다 — 유일하게 계획됐던 소비자가
       온보딩 진위확인이었다. 이 드라이버는 이제 **미배선 목록(B6~B9)에 합류**하며, 존폐는
       PLAN_02 소관이다. 이 계획에서는 건드리지 않는다.
-- **Exit**: `pytest` GREEN, 계약 sentinel 무손상
+- [x] **Exit 실측(2026-08-16)**: `ruff check` · `ruff format --check`(977 files) · `mypy src`(406 files) 통과, `pytest` **3520 tests / failures 0 / errors 0 / skipped 23**. 계약 sentinel(`test_runtime_contracts.py:199`) 무손상 — 그 테스트가 검증하는 것은 도메인 서비스가 아니라 **DTO(`BusinessRegistrationCheck`)** 였다
 
 ### Phase 4 — 매장 주소 + 유사 확인 (TDD)
 - [ ] RED: 유사 매장이 있을 때 **질문을 반환하되 차단하지 않는다**
