@@ -1,6 +1,6 @@
 export type LiveSurfaceKey =
   | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
-  | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location';
+  | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location' | 'staff';
 
 export type LiveMetric = { label: string; value: string; tone?: 'good' | 'warn' | 'risk' };
 export type LiveCard = { id: string; title: string; body: string; status: string; meta?: string };
@@ -338,6 +338,44 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
     executionStatus: string(data.execution_status) ?? undefined,
     statusBasis: string(data.status_basis) ?? undefined,
   });
+
+  if (surface === 'staff') {
+    // `/v1/operations/daily-status` 는 표준 `FeatureEnvelopeDTO` 다 — common()/view() 그대로 탄다.
+    // 계약 정본은 모바일 파서(`mobile/lib/daily-operations.ts:125`)가 이미 고정하고 있다.
+    const tasks = array(data.tasks);
+    const businessDate = string(data.business_date);
+    // 🔒 날짜 없는 체크리스트는 의미가 없다 — 어느 날 것인지 모르면 이행률이 거짓이 된다.
+    if (!tasks || !businessDate) return null;
+    const cards: LiveCard[] = [];
+    let left = 0;
+    let missingEvidence = 0;
+    for (const item of tasks) {
+      const id = string(item.id);
+      const title = string(item.title);
+      if (!id || !title) return null;
+      const status = string(item.status) ?? 'unknown';
+      const done = status === 'done';
+      if (!done) left += 1;
+      // 🔒 증빙 없는 완료를 완료로 그리면 사진 체크의 의미가 사라진다.
+      const noEvidence = done && string(item.evidence_ref) === null;
+      if (noEvidence) missingEvidence += 1;
+      cards.push({
+        id, title,
+        status: noEvidence ? `${status} · 증빙 없음` : status,
+        body: `마감 ${string(item.due_at) ?? '미정'}`,
+        meta: businessDate,
+      });
+    }
+    return view(
+      [
+        { label: '남은 업무', value: String(left), tone: left > 0 ? 'warn' : 'good' },
+        { label: '증빙 없는 완료', value: String(missingEvidence), tone: missingEvidence > 0 ? 'warn' : 'good' },
+        { label: '수동 점검', value: String((array(data.manual_checks) ?? []).length) },
+      ],
+      cards,
+      ['이 화면은 오늘 업무와 증빙 상태만 보여줍니다. 근태 정정·급여는 각 화면의 승인 경로를 지납니다.'],
+    );
+  }
 
   if (surface === 'schedule') {
     if (data.external_effect_count !== 0 || data.static_prototype !== false) return null;

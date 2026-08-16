@@ -310,7 +310,7 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 | location (INT-03) | `/v1/growth/location-briefs` 외 3 | ✅ 신설 | **배선 완료(§5.4)** |
 | social (GRO-02) | `/v1/growth/social-posts` 외 3 | ✅ 신설 | **배선 완료(§5.4)** |
 | franchise (EXE-03) | `/v1/ops/franchise-roadmaps` | ✅ 신설 | **배선 완료(§5.4)** |
-| staff | 근태·업무 23개 | 부분 있음 | **어느 read model을 쓸지 선택**이 먼저다 |
+| staff | 근태·업무 23개 | `/api/operations/daily-status` 기존 | ✅ **배선 완료(§5.5)** — 선택할 것이 없었다 |
 | tax (MON-01) | **0개** | — | 백엔드 없음 — 세무 법무 게이트(AGENTS.md) |
 | reports | **0개** | — | 백엔드 없음 — 대응 capability 자체가 없다 |
 | onboarding | **0개** | — | 그린필드 — **Phase 1이 소유**(D10 재작성) |
@@ -379,6 +379,34 @@ harness 131 tests / 실패 0.
 **Phase 3 최종 잔여**: `staff`(read model 선택이 먼저 — 근태 23개 중 무엇을 보여줄지) ·
 `tax`·`reports`·`onboarding`(배선 대상 자체가 없다, §5.1).
 **즉 배선 가능한 5개는 전부 끝났다.**
+
+### 5.5 staff 배선 완료 — 그리고 하마터면 쓰기 경로를 죽일 뻔했다 (2026-08-16)
+
+§5.1은 이 표면을 "근태 read model 23개 중 무엇을 쓸지 **선택이 먼저**"로 미뤘다. 실측하니
+**선택할 것이 없었다** — `/v1/operations/daily-status`가 이미 표준 봉투(`FeatureEnvelopeDTO`)로
+오늘 업무·수동 점검을 함께 돌려주고, BFF도 있고, **모바일이 이미 그 계약을 파싱하고 있다**
+(`mobile/lib/daily-operations.ts:125`). 웹만 안 쓰고 있었다.
+
+> 🔴 **처음엔 `LiveFeatureSurface`로 라우팅했다가 되돌렸다.** 테스트 84건이 전부 통과하고
+> typecheck도 깨끗했는데, `staff`에는 `SurfaceClient` 안에 **동의 게이트 쓰기 경로**가 있다:
+> `isStaff && !staffConsented`로 1차 액션을 잠그고 "민감 기능 동의 완료" 체크박스를 띄운다.
+> `LiveFeatureSurface`는 읽기 전용이라 **그 경로가 통째로 사라진다.**
+>
+> 초록 스위트가 이 회귀를 못 잡았다 — 사라진 UI를 검사하는 테스트가 없기 때문이다.
+> **표면을 옮길 때는 그 표면이 *쓰기*를 하는지 먼저 본다.**
+
+그래서 `approvals` 선례를 따랐다 — **`SurfaceClient` 안에서** `daily-status`를 읽고
+`displayedMetrics`/`displayedSections`만 live로 바꾼다. 파서(`parseLiveFeature('staff', …)`)는
+그대로 재사용한다. 🔒 로드 실패 시 `null`로 두어 정적 정의로 떨어지게 했다 — **실패를 정적
+mockup으로 덮지 않는다.**
+
+지표는 "몇 개 했나"가 아니라 **"무엇이 남았고 증빙이 있나"** 로 잡았다 — `남은 업무`와
+**`증빙 없는 완료`**. 증빙 없는 완료를 완료로 그리면 사진 체크의 의미가 사라진다.
+
+테스트 9건. 웹 84 tests / 실패 0, `tsc --noEmit` 클린, harness 131 / 실패 0.
+
+**Phase 3 최종**: 배선 가능한 **6개 전부 완료**(monitoring·forecast·franchise·social·location·staff).
+잔여 `tax`·`reports`·`onboarding`은 §5.1대로 **배선할 대상 자체가 없다**.
 
 ## 6. Phase 4 — 기존 백엔드 잔여
 

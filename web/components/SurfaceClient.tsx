@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
 import type { SurfaceDefinition, SurfaceKey } from '@/lib/surfaces';
 
 type Props = { surface: SurfaceKey; definition: SurfaceDefinition };
@@ -219,6 +220,7 @@ export function SurfaceClient({ surface, definition }: Props) {
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
   const [inquiryListVisible, setInquiryListVisible] = useState(false);
+  const [staffToday, setStaffToday] = useState<LiveFeatureView | null>(null);
   const [proposals, setProposals] = useState<ProposalItem[]>([]);
   const [selectedProposalId, setSelectedProposalId] = useState('');
   const [proposalLoading, setProposalLoading] = useState(surface === 'approvals');
@@ -290,6 +292,27 @@ export function SurfaceClient({ surface, definition }: Props) {
       });
     return () => controller.abort();
   }, [surface]);
+
+  useEffect(() => {
+    if (surface !== 'staff' || !selectedStoreId) return;
+    const controller = new AbortController();
+    const date = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date());
+    fetch(`/api/operations/daily-status?storeId=${selectedStoreId}&date=${date}`, {
+      cache: 'no-store', signal: controller.signal,
+    })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error('daily status load failed')))
+      .then((payload: unknown) => {
+        if (!controller.signal.aborted) setStaffToday(parseLiveFeature('staff', payload));
+      })
+      .catch((error: unknown) => {
+        // 🔒 실패를 정적 mockup 으로 덮지 않는다 — null 이면 아래에서 definition 으로 떨어지고
+        //    그 사실이 화면에 드러나야 한다(정적 값을 live 인 척 그리지 않는다).
+        if (!isAbortError(error)) setStaffToday(null);
+      });
+    return () => controller.abort();
+  }, [surface, selectedStoreId]);
 
   useEffect(() => {
     if (surface !== 'consent') return;
@@ -436,13 +459,15 @@ export function SurfaceClient({ surface, definition }: Props) {
   const displayedMetrics: SurfaceDefinition['metrics'] = surface === 'approvals' ? [
     { label: '검토 대기', value: proposalLoading ? '—' : String(proposals.length), tone: proposals.length > 0 ? 'warn' : 'good' },
     { label: '현재 선택', value: selectedProposal ? (selectedIsRuntimeApproval ? '실행 승인' : '제안') : '없음' },
-  ] : definition.metrics;
+  ] : (surface === 'staff' && staffToday ? staffToday.metrics : definition.metrics);
   const displayedSections = surface === 'approvals' ? proposals.map((item) => ({
     key: item.id,
     title: item.target_kind,
     body: `${item.store_name || item.store_id?.slice(0, 8) || '전체 매장'} · ${item.kind === 'run' ? '실행 승인' : '실행 없는 제안'} · ${item.action_preview}`,
     status: `${item.action_risk_tier} 검토`,
-  })) : definition.sections.map((section, index) => ({ ...section, key: `${index}:${section.title}` }));
+  })) : (surface === 'staff' && staffToday
+    ? staffToday.cards.map((card) => ({ key: card.id, title: card.title, body: card.body, status: card.status }))
+    : definition.sections.map((section, index) => ({ ...section, key: `${index}:${section.title}` })));
   const requestLabel = (label: string) => label.endsWith('요청') ? label : `${label} 요청`;
 
   return (
