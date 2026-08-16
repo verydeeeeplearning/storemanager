@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
+import { consentQuery } from '@/lib/consent-scope';
 import { e2eBranch } from '@/lib/e2e-branch';
 import { shouldServeFixture } from '@/lib/e2e-mock';
 import { proxyUpstream } from '@/lib/upstream';
@@ -32,7 +33,7 @@ function consentInput(body: ConsentBody | null): body is Required<ConsentBody> {
   );
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const identity = await getVerifiedIdentity();
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
   if (shouldServeFixture(await e2eBranch())) {
@@ -46,8 +47,14 @@ export async function GET() {
   if (!apiUrl || !identity.accessToken) {
     return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
   }
+  // 🔒 **범위를 여기서 좁히지 않는다** (2026-08-17 정정). 전에는 `subjectId=본인` 을 박아
+  //    넣어, 테넌트 관리자가 요청자 관점으로 볼 수 있는 기록을 통째로 버렸다 — 점주에게는
+  //    영원히 빈 목록이었다. 이 라우트의 소비자가 0건이라 아무도 몰랐다.
+  //    넘기지 않는 것은 권한 확대가 아니다: 비관리자는 백엔드가 본인으로 **강제**한다
+  //    (`control_plane.py:251-254`). 역할 판정의 주인은 백엔드 하나뿐이어야 한다.
+  const query = consentQuery(new URL(request.url).searchParams.get('subjectId'));
   return proxyUpstream(
-    `${apiUrl.replace(/\/$/, '')}/v1/control/consents?subjectId=${encodeURIComponent(identity.actorId)}`,
+    `${apiUrl.replace(/\/$/, '')}/v1/control/consents${query ? `?${query}` : ''}`,
     { headers: { authorization: `Bearer ${identity.accessToken}` } },
   );
 }

@@ -16,7 +16,12 @@ function actions(value: string): string[] {
   return [...new Set(value.split(',').map((item) => item.trim()).filter(Boolean))];
 }
 
-export function DelegationPolicySurface({ definition }: { definition: SurfaceDefinition }) {
+/**
+ * 🔒 `definition` 은 **선택**이다. 구 `[surface]` 셸은 이 컴포넌트가 제목을 그리길 기대하지만,
+ *    새 마이파이소 셸은 `AppShell` 이 이미 제목·부제를 그린다. 넘기지 않으면 헤더를 생략한다 —
+ *    제목이 두 번 나오는 것을 피하려고 컴포넌트를 복제하면 정책 편집 로직이 둘이 된다.
+ */
+export function DelegationPolicySurface({ definition }: { definition?: SurfaceDefinition }) {
   const [featureId, setFeatureId] = useState<(typeof features)[number]>('F01');
   const [data, setData] = useState<DelegationPolicyList | null>(null);
   const [goal, setGoal] = useState('');
@@ -127,11 +132,13 @@ export function DelegationPolicySurface({ definition }: { definition: SurfaceDef
   ));
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">{definition.eyebrow}</p>
-        <h1>{definition.title}</h1>
-        <p className="hero-summary">{definition.summary}</p>
-      </section>
+      {definition && (
+        <section className="hero">
+          <p className="eyebrow">{definition.eyebrow}</p>
+          <h1>{definition.title}</h1>
+          <p className="hero-summary">{definition.summary}</p>
+        </section>
+      )}
       <section className="content-grid">
         <div className="panel">
           <div className="field">

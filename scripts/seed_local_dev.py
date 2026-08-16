@@ -64,7 +64,27 @@ def main() -> int:
                 (DEV_TENANT_ID, DEV_ACTOR_ID, DEV_STORE_ID) * 2,
             )
 
-            for table in ("tenants", "stores", "tenant_memberships"):
+            # 동의 관리 화면(W-CONSENT)이 **두 분기를 다 보여주려면** 본인 기록과 남의
+            # 기록이 함께 필요하다. 철회 버튼은 주체 본인에게만 붙으므로(백엔드 계약),
+            # 한 종류만 있으면 나머지 분기를 로컬에서 볼 수 없다.
+            # 🔒 여기서도 `ON CONFLICT DO NOTHING` 은 멱등이 아니다 — id 가 매번 다르다.
+            for subject, purpose in (
+                (DEV_ACTOR_ID, "work_notifications"),
+                ("local-dev-staff", "attendance_tracking"),
+                ("local-dev-staff", "location_verification"),
+            ):
+                cur.execute(
+                    "INSERT INTO consent_records"
+                    "(id,tenant_id,subject_id,purpose,channel,status,version,recorded_at) "
+                    "SELECT gen_random_uuid(),%s,%s,%s,'web','granted','2026-08-17',now() "
+                    "WHERE NOT EXISTS ("
+                    "  SELECT 1 FROM consent_records "
+                    "  WHERE tenant_id=%s AND subject_id=%s AND purpose=%s"
+                    ")",
+                    (DEV_TENANT_ID, subject, purpose) * 2,
+                )
+
+            for table in ("tenants", "stores", "tenant_memberships", "consent_records"):
                 count = cur.execute(f"SELECT count(*) FROM {table}").fetchone()
                 print(f"  {table:22} {count[0] if count else '?'}행")
 
