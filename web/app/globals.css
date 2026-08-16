@@ -8,8 +8,18 @@
   --line-inverse: rgba(255, 255, 255, .18);
   --green: #2b5945;
   --green-soft: #f4f7f6;
+  /* 상태 의미색 — 🔒 브랜드 컬러와 분리 유지한다 (D7 · `22` §6-5).
+     여기에 브랜드 값을 넣으면 "경고"와 "우리 색"이 같아져 둘 다 의미를 잃는다. */
   --orange: #d17e09;
   --red: #d13913;
+
+  /* 브랜드 — 마이파이소 시그니처 '엔트로픽 주황' (D7 [확정]).
+     수치는 스토리보드 v1.1 기준값이다. B10에서 정식 팔레트가 확정되면 **여기만** 바꾼다
+     (`71` B10: "확정 전에는 스토리보드 v1.1 기준값으로 개발 진행").
+     🔒 리터럴을 다른 곳에 흩뿌리지 않는다 — `web/lib/brand-tokens.test.ts`가 강제한다. */
+  --brand: #d97757;
+  --brand-deep: #c15f3c;
+  --brand-tint: #fbefe9;
 }
 
 * { box-sizing: border-box; }
@@ -23,7 +33,7 @@ a { color: inherit; text-decoration: none; }
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 0; height: 100vh; padding: 24px 18px; overflow: auto; color: rgba(255,255,255,.7); background: var(--inverse); border-right: 1px solid #0d0f10; }
 .brand { min-height: 44px; display: flex; gap: 11px; align-items: center; margin-bottom: 32px; color: inherit; font-weight: 750; letter-spacing: -.035em; }
-.brand-mark { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 auto; color: white; background: var(--green); border: 1px solid rgba(255,255,255,.22); }
+.brand-mark { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 auto; color: white; background: var(--brand); border: 1px solid rgba(255,255,255,.22); }
 .nav-label { margin: 22px 10px 10px; color: #aaa; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .nav { display: grid; }
 .nav a { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-top: 1px solid transparent; border-bottom: 1px solid transparent; color: rgba(255,255,255,.62); font-size: 14px; }
