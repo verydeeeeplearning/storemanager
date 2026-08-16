@@ -77,6 +77,8 @@
 - **PLAN_39 status: M0.1~M6 production code path implemented; 최종 local gates와 external rollout evidence는 `PLAN_39`/`TESTING.md`를 따른다.**
 - 패키지매니저: pnpm(웹) / uv(백엔드 — `uv sync --frozen --group dev`, `uv.lock` 고정). 개발 서버: `pnpm dev` (http://localhost:3000)
 - Next.js 웹·모바일웹과 Expo 직원앱의 **정적 제품 프로토타입**, store-scoped 비실행 proposal API/검토함, Playwright critical flow가 구현돼 있다. 실 capability read model·runtime 실행승인·push/native 배포는 아직 미완료다. 백엔드 커널(`src/`)은 mid-flight다 — 아래 "구현 실행" 참조.
+- ⚠️ **프론트는 웹 우선이다(2026-08-16 사용자 결정).** 마이파이소 제품 표면은 **웹앱만** 만든다. `mobile/`(Expo)은 **동결이지 삭제가 아니다** — 61 tests가 회귀 센서로 계속 돌고, 직원(F그룹) 표면은 여전히 `mobile/`이 소유한다(웹 설계 정본에 직원 화면이 없다). 포기한 것 = 푸시·오프라인 큐, 얻은 것 = **인앱결제 심사 리스크 소멸**. 이는 `docs/application/10_플랫폼_전략/11` §3("Expo가 기본")에서의 **명시적 이탈**이며 근거·대가는 `PLAN_49` §0.2 에 있다.
+- ⚠️ **`/ops`·`/onboarding` 은 마이파이소 표면이다.** 구 `[surface]` 프로토타입의 AgentOps·연결요청은 각각 **`/agent-ops`·`/store-onboarding`** 으로 옮겼다(2026-08-16). Next 는 정적 라우트가 동적 `[surface]` 를 이기므로 같은 이름의 정적 라우트를 새로 만들면 구 표면이 **조용히 도달 불가**가 된다 — `web/lib/surfaces.test.ts` 의 섀도잉 센서가 이를 막는다.
 
 ## 팀 구성 / R&R (Role) — 단일 출처
 > 회의록·TODO·기여 귀속에서 쓰는 **인명·역할의 정본**. 회의록 작성(`/meeting-notes`)·투두 추출(`/todo-extract`)은 이 표를 기준으로 화자/담당자를 보정한다(음성인식 인명 오류 교정 포함).
@@ -142,6 +144,15 @@
 **결정론적 트리거 (누구나/CI):**
 - `pnpm run e2e:test` — 전체 웹 E2E(센서) · `pnpm run e2e:test:burn` — burn-in · `pnpm run e2e:selftest` — 앱 없이 킷 스모크 · `pnpm run e2e:install` — 브라우저 설치
 
+**🔒 실행에 필요한 env — 외부 시크릿이 아니다(2026-08-16 정정).** `E2E_TEST_SECRET` 은
+`/api/test/session` 이 **자기 env 와 대조하는 대칭 로컬 값**이고 `E2E_USER_EMAIL` 은 임의
+문자열이다(`body.email ?? 'e2e-user'`). 발급받을 곳이 없으므로 그냥 정하면 된다 —
+이걸 "시크릿이라 못 만든다"로 오해해 spec 을 작성해 두고 한 번도 돌리지 않은 적이 있다.
+```bash
+E2E_MOCK=1 E2E_TEST_SECRET=local-only E2E_USER_EMAIL=e2e@local.test npx playwright test --project=setup --project=chromium
+```
+게이트는 `NODE_ENV !== production` + `E2E_MOCK=1` 이라 prod 에서는 404 다.
+
 **에이전트 트리거 (슬래시 커맨드/프롬프트):**
 - `/e2e-plan <flow|설명>` — 계획서 생성 · `/e2e-gen <spec>` — spec 생성 · `/e2e-heal [test|PR|run-url]` — 실패 수정 · `/e2e-bootstrap` — 최초 부트스트랩
 
@@ -158,6 +169,36 @@
 - Hermes Agent는 내부 팀 운영(production 분리)이라 두 하네스의 대상이 아니다.
 
 **자가개선 루프:** 코드 변경 → `e2e:test`/`pytest` → 실패 시 `/e2e-heal`(웹) 또는 trace/로그 진단(백엔드) → 수정 → 재실행 → green. CI도 동일 트리거로 검증.
+
+### C. 프론트 ↔ 백엔드 관통 스모크 — **A·B 둘 다 그린이어도 미검증인 구간**
+
+🔒 **A(E2E)도 B(pytest)도 BFF 의 업스트림 호출을 실행하지 않는다.** E2E 는 `E2E_MOCK=1` 이라
+mock 분기로 단락하거나(핸들러 9개 + lib 4개) `STOREOS_API_URL` 미설정으로 503 에 걸려
+**저하 경로**만 본다. 웹 유닛은 `fetch` 를 스텁한다. 즉 `proxyManagerGet`/`proxyUpstream` 은
+**프로덕션 첫 요청이 곧 첫 실행**이 된다 — 2026-08-16 실측으로 확인했고, 그때 401 안내 문구
+결함이 이 스모크에서만 드러났다.
+
+⚠️ **Next 는 레포 루트 `.env` 를 읽지 않는다.** 루트에 `STOREOS_API_URL` 이 있어도 웹은 못
+본다 — `web/.env.local`(gitignore 대상)이 필요하다. 이 사실이 오래 가려져 있었다.
+
+```bash
+uv run --env-file <smoke.env> uvicorn src.infrastructure.api.main:app --host 127.0.0.1 --port 8080
+```
+`smoke.env` = `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`(publishable 만) + **DSN 은 로컬 테스트
+DB 로 강제**(`postgresql://app:app@127.0.0.1:5433/storeos`). 🔒 루트 `.env` 의 DSN 은 hosted 를
+가리키므로 그대로 쓰면 안 된다. 게이트를 넘겨 보려면 플래그명을 그대로 `=1` 로 준다
+(`MANAGER_CASES_READ=1` 등).
+
+`web/.env.local` = `STOREOS_API_URL=http://127.0.0.1:8080` + `E2E_MOCK=1` +
+`E2E_TEST_SECRET=local-only`(세션 쿠키 발급용). 세션은 `POST /api/test/session` 으로 받는다.
+
+**기대 결과** — 이 3단이 다 나와야 배선이 산 것이다:
+
+| 단계 | 응답 |
+|---|---|
+| 플래그 off | 백엔드 `503 {"detail":"feature_disabled","featureFlag":…}` → BFF `manager_upstream_feature_disabled` · `retryable:false` |
+| 플래그 on + 위조 토큰 | 백엔드 `401 unauthorized`(실 JWT 검증) → BFF `manager_upstream_401` · 재로그인 안내 |
+| 연결 실패 | `502` — 위 둘과 **다른** 신호다. 502 가 보이면 도달 자체를 못 한 것이다 |
 
 ## 테스트 자산 위치
 - 웹: 테스트 `e2e/tests/*.spec.ts`, 계획서 `e2e/specs/*.md`, 픽스처 `e2e/fixtures/*`, 스모크 `e2e/selftest/*`.
