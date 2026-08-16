@@ -17,32 +17,32 @@
 
 ## 2. 신규: 온보딩 API [설계 제안]
 
-> ## 🔴 [D9 확정 2026-08-16] — 온보딩 API에서 **인증 표면이 전부 사라졌다**
+> ## 🔴 [D10 확정 2026-08-16] — 온보딩 API에서 **인증 표면이 전부 사라졌다**
 >
 > `identity`(PASS) · `business-verifications`(진위확인) · `registration-items` · `consents`가
 > 삭제되고, **`stores`(매장 등록)** 와 **`billing`(결제)** 가 그 자리를 대신한다.
 > 지도 매칭은 인증이 아니라 매장 등록 소관이라 **그대로 유지**된다.
-> 근거 [`71` D9](../70_미결사항/71_정책_결정_대기목록.md) · 계획 [`PLAN_48`](../../plans/PLAN_48_verification_removal.md).
+> 근거 [`71` D10](../70_미결사항/71_정책_결정_대기목록.md) · 계획 [`PLAN_48`](../../plans/PLAN_48_verification_removal.md).
 
 ### 2.1 가입·Trial (Phase 1)
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | POST | `/v1/onboarding/workspaces/provisional` | Provisional Workspace 생성 (`WORKSPACE_TRIAL`). OAuth 가입 직후 1회. user-scope |
-| GET | `/v1/onboarding/status` | 온보딩 전체 상태: `{ phase, workspace_state, dday_at, billing, stores[] }` — 앱 진입 분기의 단일 소스. **[D9]** `identity`·`items[]` → `billing`·`stores[]` 로 교체 |
+| GET | `/v1/onboarding/status` | 온보딩 전체 상태: `{ phase, workspace_state, dday_at, billing, stores[] }` — 앱 진입 분기의 단일 소스. **[D10]** `identity`·`items[]` → `billing`·`stores[]` 로 교체 |
 | GET | `/v1/me/entitlements` | 업장별 기능 게이트 매트릭스 (`21` §3.1) |
 
 - `dday_at` 계산 기준: **`account_created_at` 기준 KST 일자 +14일 [C1 확정]** — 서버 설정값으로 외부화하고 응답에 절대시각으로만 내려준다(클라이언트 계산 금지).
-- D-day 도달 시 서버가 `workspace_state = PAYMENT_REQUIRED`로 전이 **[D9 — 구 `VERIFICATION_REQUIRED`]**. **데이터 삭제·이전은 하지 않는다** (rev2 보수적 처리 유지 [P3]).
-- **[L3]** TRIAL tenant 생성 시 서버가 Supabase `app_metadata.tenant`를 갱신하고 응답에 `requires_token_refresh: true`를 반환 — 클라이언트는 세션 토큰 갱신 후 tenant-scope API를 호출한다. **[D9]** 온보딩 중 그룹 생성/전환이 사라졌으므로(TRIAL tenant를 그대로 쓴다) 이 갱신은 **가입 시 1회**뿐이다. 설정 화면의 다중 그룹 전환에는 같은 규칙이 그대로 적용된다.
+- D-day 도달 시 서버가 `workspace_state = PAYMENT_REQUIRED`로 전이 **[D10 — 구 `VERIFICATION_REQUIRED`]**. **데이터 삭제·이전은 하지 않는다** (rev2 보수적 처리 유지 [P3]).
+- **[L3]** TRIAL tenant 생성 시 서버가 Supabase `app_metadata.tenant`를 갱신하고 응답에 `requires_token_refresh: true`를 반환 — 클라이언트는 세션 토큰 갱신 후 tenant-scope API를 호출한다. **[D10]** 온보딩 중 그룹 생성/전환이 사라졌으므로(TRIAL tenant를 그대로 쓴다) 이 갱신은 **가입 시 1회**뿐이다. 설정 화면의 다중 그룹 전환에는 같은 규칙이 그대로 적용된다.
 - **[L4]** D-day 전이는 이중 메커니즘 [설계 제안]: (1) **lazy 평가** — `status`/entitlements 계산 시 `now ≥ dday_at`이면 전이 확정(클라이언트 시계 불신), (2) **일일 배치** — 기존 Cloud Scheduler tick 경로 재사용으로 미접속 사용자 전이·D-13 알림 발송 처리 [C2].
 
-### 2.2 ~~본인인증 (IDENTITY)~~ → **소멸 [D9 2026-08-16]**
+### 2.2 ~~본인인증 (IDENTITY)~~ → **소멸 [D10 2026-08-16]**
 
 `POST /v1/identity/sessions` · `GET /v1/identity/sessions/{id}` · PASS 콜백 수신 전부 삭제한다.
 사람 식별은 **OAuth 세션**이 하고, 온보딩은 그 위에서 시작한다.
 
-### 2.3 매장 등록 (STORE) [D9 2026-08-16 신설 — 구 "사업체 인증"]
+### 2.3 매장 등록 (STORE) [D10 2026-08-16 신설 — 구 "사업체 인증"]
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
@@ -73,11 +73,11 @@ POST /v1/onboarding/stores        → 200 { store }        (confirmed_distinct=t
 #### 2.3.2 지도 매칭 [유지]
 
 자동 검색 → Store List 제안 → 사용자 확인 → 이상 시 오버레이 직접 검색. **인증이 아니라
-매장 등록 소관이라 D9의 영향을 받지 않는다.** 입력이 바뀌었을 뿐이다 — 예전에는
+매장 등록 소관이라 D10의 영향을 받지 않는다.** 입력이 바뀌었을 뿐이다 — 예전에는
 "경로 A 사용자 입력 / 경로 B OCR"이었고 지금은 **자기신고 상호·주소** 하나다.
 (진위확인이 상호를 안 돌려준다는 제약이 사라졌으므로 [D8-e] 논점도 함께 소멸했다.)
 
-### 2.4 ~~동의·Grant (CONSENT/GRANT)~~ → **소멸 [D9 2026-08-16]**
+### 2.4 ~~동의·Grant (CONSENT/GRANT)~~ → **소멸 [D10 2026-08-16]**
 
 `POST /v1/consents` · `GET /v1/consents/by-token/{token}` · `POST accept` ·
 `/consent/manage` 철회 표면 전부 삭제한다. 명의자를 시스템이 알지 못하므로 대상이 없다.
@@ -135,8 +135,8 @@ POST /v1/onboarding/stores        → 200 { store }        (confirmed_distinct=t
 | **유사 매장 존재** | **200** | **오류 아님** — `similar[]`를 함께 내려주고 사용자가 정한다 [D3]. 🔒 409로 바꾸지 말 것 |
 | 결제 미등록 상태의 commit | 409 | `PAYMENT_REQUIRED` |
 | 결제 실패·거절 | 402 | `PAYMENT_DECLINED` (PG 사유 코드 전달, 카드 정보 미노출) |
-| ~~진위확인 일시 실패~~ · ~~번호·개업일 불일치~~ · ~~휴폐업~~ · ~~OCR 실패~~ · ~~대표자성명 불일치~~ | — | **전부 소멸 [D9]** |
-| ~~중복 Claim~~ (`CLAIM_CONFLICT`) | — | **소멸 [D9]** — 충돌이 발생하지 않는다 (`31` §2.4) |
-| ~~그룹 미확정 Item 생성~~ (`GROUP_REQUIRED`) | — | **소멸 [D9]** — TRIAL tenant를 그대로 쓴다 |
-| ~~동의 토큰 만료~~ (`CONSENT_EXPIRED`) | — | **소멸 [D9]** |
+| ~~진위확인 일시 실패~~ · ~~번호·개업일 불일치~~ · ~~휴폐업~~ · ~~OCR 실패~~ · ~~대표자성명 불일치~~ | — | **전부 소멸 [D10]** |
+| ~~중복 Claim~~ (`CLAIM_CONFLICT`) | — | **소멸 [D10]** — 충돌이 발생하지 않는다 (`31` §2.4) |
+| ~~그룹 미확정 Item 생성~~ (`GROUP_REQUIRED`) | — | **소멸 [D10]** — TRIAL tenant를 그대로 쓴다 |
+| ~~동의 토큰 만료~~ (`CONSENT_EXPIRED`) | — | **소멸 [D10]** |
 | 멱등 재요청 | 200 | (원 결과 재반환) |
