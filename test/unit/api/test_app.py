@@ -165,6 +165,33 @@ def test_app_reuses_the_active_mcp_and_sandbox_runtimes_for_tick(monkeypatch):
     ]
 
 
+def test_schedule_service_receives_the_product_workflow_gateway(monkeypatch):
+    """F03 승인 준비가 `graph_runs`를 만들려면 이 주입이 있어야 한다 (PLAN_47 B5).
+
+    `build_schedule_service(runtime_gateway=None)`이 기본값이고, `create_app`이 인자 없이
+    부르면 `schedules.py`의 run 생성 분기(`if ... self._runtime is not None:`)가 **통째로
+    죽는다.** 예외도 로그도 없이 큐가 비어 있을 뿐이라, 관측만으로는 "할 일이 없음"과
+    구분되지 않는다. `build_container` 포트 미주입(`test_agent_container_wiring.py`)과
+    **같은 부류** — production이 대기물의 무해한 기본값을 조용히 채택하는 것.
+    """
+
+    gateway = object()
+    seen: list[dict[str, object]] = []
+    monkeypatch.setattr(api_main, "build_product_workflow_gateway", lambda **_kw: gateway)
+    monkeypatch.setattr(
+        api_main,
+        "build_schedule_service",
+        lambda **kwargs: seen.append(kwargs) or None,
+    )
+
+    create_app(readiness_probe=lambda: [], runtime_artifact_resolver=object())
+
+    assert seen, "`create_app`이 `build_schedule_service`를 부르지 않는다"
+    assert seen[0].get("runtime_gateway") is gateway, (
+        "schedule service가 run 생산자를 못 받았다 — F03 승인이 graph_runs를 만들지 못한다"
+    )
+
+
 def test_readyz_uses_the_active_authenticated_m6_probes(monkeypatch):
     calls: list[str] = []
 

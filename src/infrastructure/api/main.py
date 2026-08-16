@@ -108,6 +108,7 @@ from src.infrastructure.composition import (
     build_product_action_stager,
     build_product_approval_service,
     build_product_identity_resolver,
+    build_product_workflow_gateway,
     build_readiness_probe,
     build_remote_sandbox_from_env,
     build_runtime_artifact_resolver,
@@ -262,9 +263,15 @@ def create_app(
     if incident_service is None:
         incident_service = build_incident_service()
     if schedule_service is None:
-        # PLAN_44 Phase 3: runtime_gateway(agent run 서비스)가 제거됐다.
-        # PLAN_45가 새 에이전트를 배선하면 다시 주입한다.
-        schedule_service = build_schedule_service()
+        # PLAN_47 B5: 이 주입이 `graph_runs`의 **유일한 production 생산자**다.
+        # PLAN_44가 떼어낸 뒤 PLAN_45가 에이전트를 배선했지만 여기로 돌아오지 않아,
+        # `/tick`이 claim할 run이 하나도 만들어지지 않았다(큐 영구 공백).
+        schedule_service = build_schedule_service(
+            runtime_gateway=build_product_workflow_gateway(
+                artifact_resolver=runtime_artifact_resolver,
+                mcp_runtime=mcp_runtime,
+            )
+        )
     if operation_session_service is None:
         operation_session_service = build_operation_session_service()
     if pos_webhook_service is None:

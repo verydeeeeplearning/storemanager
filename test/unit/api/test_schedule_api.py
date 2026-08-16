@@ -21,7 +21,9 @@ def _identity() -> ProductIdentity:
 
 
 def test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint(monkeypatch):
-    monkeypatch.setattr(api_main, "build_schedule_service", lambda: None)
+    # `**_kwargs` — `create_app`은 `runtime_gateway`(run 생산자)를 넘긴다. 이 테스트가
+    # 보는 것은 라우트 계약이지 배선이 아니므로 인자를 흘려보낸다.
+    monkeypatch.setattr(api_main, "build_schedule_service", lambda **_kwargs: None)
     app = create_app(
         readiness_probe=lambda: [],
         tick_runner=lambda: {},

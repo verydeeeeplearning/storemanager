@@ -245,6 +245,32 @@ def build_control_plane_service() -> PostgresControlPlaneService | None:
     return PostgresControlPlaneService(lambda: psycopg.connect(dsn))
 
 
+def build_runtime_policy_provider(
+    conn_factory: Any,
+    *,
+    registry: Any,
+) -> Any:
+    """frozen `PolicySnapshot`을 만드는 **단일 정의**.
+
+    🔒 `provider_allowlist`·`allowed_models`는 보안 게이트다. 정책은 **run 생성 경계에서
+    얼고** `/tick`은 `graph_runs.policy_snapshot`을 그대로 복원해 집행한다. 그래서 생성자가
+    둘이면 *집행되는 정책이 갈라진다* — 만드는 쪽이 넓으면 런타임이 넓어진다.
+    새 run 생산자를 추가할 때 `PostgresPolicyProvider`를 직접 부르지 말고 이 함수를 써라.
+    """
+
+    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
+
+    embedding_route = _embedding_route(required=_is_prod())
+    providers = ("deepseek",) + ((embedding_route[0],) if embedding_route is not None else ())
+    return PostgresPolicyProvider(
+        conn_factory,
+        registry=registry,
+        provider_allowlist=providers,
+        embedding_provider=(embedding_route[0] if embedding_route else None),
+        embedding_model=(embedding_route[1] if embedding_route else None),
+    )
+
+
 def build_eval_promotion_service(
     *,
     artifact_resolver: RuntimeArtifactResolver | None = None,
@@ -263,7 +289,6 @@ def build_eval_promotion_service(
     from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
     from src.infrastructure.observability.runtime_trace import PostgresTrajectoryStore
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
-    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
 
     factory = _conn_factory(dsn)
     artifacts = artifact_resolver or build_runtime_artifact_resolver()
@@ -279,15 +304,7 @@ def build_eval_promotion_service(
             audit_sink=RepositoryToolAuditSink(repository),
             receipt_key=_tool_receipt_key(),
         )
-        embedding_route = _embedding_route(required=_is_prod())
-        providers = ("deepseek",) + ((embedding_route[0],) if embedding_route is not None else ())
-        policy_provider = PostgresPolicyProvider(
-            factory,
-            registry=registry,
-            provider_allowlist=providers,
-            embedding_provider=(embedding_route[0] if embedding_route else None),
-            embedding_model=(embedding_route[1] if embedding_route else None),
-        )
+        policy_provider = build_runtime_policy_provider(factory, registry=registry)
         sensors = CapabilitySensorRegistry(
             repository,
             tool_policy=sensor_policy,
@@ -434,6 +451,51 @@ def build_incident_service() -> PostgresIncidentService | None:
     from src.infrastructure.api.incidents import PostgresIncidentService
 
     return PostgresIncidentService(lambda: psycopg.connect(dsn))
+
+
+def build_product_workflow_gateway(
+    *,
+    artifact_resolver: RuntimeArtifactResolver | None = None,
+    mcp_runtime: Any | None = None,
+) -> Any | None:
+    """제품 준비 → `graph_runs` 생산자 (PLAN_47 B5). DB/salt 미설정 시 fail-closed.
+
+    이 조립이 없으면 `/tick`이 claim할 run이 **하나도 생기지 않는다**. 큐가 비어 있는 것은
+    "할 일이 없다"와 구분되지 않아 조용히 아무 일도 일어나지 않는다 — 그래서 운영에서는
+    빠뜨림이 아니라 **기동 실패**로 드러나야 한다.
+    """
+
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    salt_version = os.environ.get("RUNTIME_CANARY_SALT_VERSION", "").strip()
+    if not salt_version:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires RUNTIME_CANARY_SALT_VERSION")
+        return None
+    artifacts = artifact_resolver or build_runtime_artifact_resolver(required=_is_prod())
+    if artifacts is None:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires a runtime artifact manifest")
+        return None
+
+    from src.infrastructure.runtime.product_workflow_gateway import (
+        PostgresProductWorkflowGateway,
+    )
+    from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
+
+    factory = _conn_factory(dsn)
+    return PostgresProductWorkflowGateway(
+        PostgresAgentRunFactory(
+            factory,
+            # 🔒 집행되는 정책은 생성 시점에 언다. 단일 정의를 반드시 경유한다.
+            policy_provider=build_runtime_policy_provider(
+                factory, registry=build_runtime_tool_registry(mcp_runtime)
+            ),
+            artifact_resolver=artifacts,
+        ),
+        salt_version=salt_version,
+    )
 
 
 def build_schedule_service(*, runtime_gateway: Any | None = None) -> PostgresScheduleService | None:
