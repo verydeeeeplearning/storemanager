@@ -89,7 +89,7 @@ SPEC을 **구현 가능한 단위로 분할한 상세 계획 문서 세트**로 
 | 실제 platform identity/config | PLAN_08, PLAN_23, PLAN_34 | hosted Supabase project/JWKS·tenant/membership bootstrap·운영 env/secrets를 사람 권한으로 설정한 뒤에만 실제 사용자 API를 열 수 있음 |
 | 인프라/시크릿 결정 | PLAN_25 W0.6, PLAN_29, PLAN_34 | ✅ 결정 확정. **로컬 개발은 docker compose(`deploy/local/compose.yaml`: kp-db PG16+AGE+pgvector / storeos-db)로 사람 콘솔 불요** — 개발측이 진행. hosted Supabase/LangSmith 콘솔 셋업은 **배포 사인오프(아래)에서만** 필요 |
 | OKF Knowledge Plane 기술 결정 | PLAN_32 | AGE GO 확정. **임베딩=OpenAI `text-embedding-3-*` 확정(2026-06-26, 사용자 결정)** — ⚠ 실매장 PII 인입 전 ⓐin-VPC 전환 OR ⓑW0.4 국외이전 동의 게이트. D3·D12·임베딩 dim 동결값은 **구현 중 측정으로 확정(사용자 결정 불요)** |
-| 배포 사인오프 | PLAN_34 | Cloud Run/Scheduler/Supabase Seoul/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 |
+| 배포 사인오프 | PLAN_34 | Cloud Run/Scheduler/**Supabase Tokyo**(⚠️2026-08-15 D34-5 번복, PLAN_25 W0.6-a — PIPA 국외이전 근거 W0.4 필수)/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 |
 | 파일럿 현장 확인 | PLAN_25 W8/W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 |
 
 상태값:
@@ -269,7 +269,7 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 | ~~C4~~ ✅ | 비용 **산식·구조 확정**(본사료+지점단가, MRR 정합). 가격 *숫자*는 창업자 확정 | PLAN_06 |
 | ~~C5~~ ✅ | **Phase 1: backend-mediated GUC 트랜잭션 로컬(전용 app role) + service_role 금지 + direct access 비활성 / Phase 2: JWT direct path 강화** | PLAN_01·08·27 |
 | ~~C6~~ ✅ | **4계층 trace + redaction default-on + per-tenant off + Data Classification** | PLAN_06 |
-| D34-1~8 | **PLAN_34 배포 결정 8종(2026-06-24~25 확정)**: 자율·주기 / Cloud Run+Scheduler+Supabase / DB-as-queue / Discord notify-only / 리전=서울 / prod 단일+preview / 자동배포 / checkpoint 격리=tenant-prefixed thread_id(app-enforced, prefix-RLS 정책은 실매장 PII 전 follow-up — 2026-06-26 정정). 상세=PLAN_34 §0.3 | PLAN_34·27(T5)·06·25·28·29 |
+| D34-1~8 | **PLAN_34 배포 결정 8종(2026-06-24~25 확정)**: 자율·주기 / Cloud Run+Scheduler+Supabase / DB-as-queue / Discord notify-only / 리전=~~서울~~→**도쿄**(D34-5 번복 2026-08-15) / prod 단일+preview / 자동배포 / checkpoint 격리=tenant-prefixed thread_id(app-enforced, prefix-RLS 정책은 실매장 PII 전 follow-up — 2026-06-26 정정). 상세=PLAN_34 §0.3 | PLAN_34·27(T5)·06·25·28·29 |
 
 > 과거 **MVP 3번째 권고**는 C2에서 superseded. 현재 활성 결정은 **MVP 4개 = EXE-01·MON-03·PEO-01·MON-02**다. C4는 가격 산식·구조는 accepted, 최종 가격 숫자는 창업자 sign-off 전까지 partial로 관리한다. 향후 `docs/adr/` 또는 `docs/decisions/` 도입 시 C1~C6과 D1~D9를 ADR로 승격한다.
 
@@ -293,7 +293,7 @@ PLAN_06 크로스커팅 (보안·PII·trace·cost·autonomy·eval·readiness) �
 - [x] **PLAN_28 AgentOps Control-Plane-Ready Kernel (2026-06-18)**: full control plane 구현은 Phase 2로 유지하면서 Phase 1 static registries, replayable snapshot refs, readiness manifest, eval refs, OKF/RAG vocabulary, gate split을 고정.
 - [x] **PLAN_29 LangSmith Observability Contract (2026-06-19)**: LangSmith/OTel sink 운영계약, observability envelope, redaction/retention/purge, eval dataset privacy, cost/SLO/readiness evidence를 고정.
 - [x] **PLAN_31 핸드북 인사이트 반영 분석 (2026-06-19)**: PLAN_30 핸드북 109챕터를 시스템 설계(27 PLAN + SPEC + `ports.py`)에 교차분석(108→106 finding 생존, false-gap 2 제거). **Tier 0 계약 4종을 `ports.py`에 반영**(typed injection_policy·`PolicySnapshotRef`+async carrier·`ToolCallEnvelope` notify category·`SubagentRuntimeManifest`/`BudgetLedger`/`FailureEnvelope`; 계약 테스트 GREEN). **Tier 1/2 권고를 PLAN_01·02·04·06·11·27 Quality Gate/RED/Notes에 흡수**. confirmation 19개로 기존 설계 정렬 확인. 상태: **Proposed(미트리아지)** — 채택분은 ADR 승격.
-- [x] **PLAN_34 Production 배포 토폴로지 (2026-06-25)**: durable runtime 계약의 물리 배포(uv Docker·Cloud Run/Scheduler·Supabase(서울)·`/tick`·DB-as-queue·health/drain·CI/CD·secrets). 배포 기질 제약 6종을 상류(PLAN_27 T1/T3/T5·28 §4·29 §4.5·06 P6)에 reconciliation 흡수. 결정 D34-1~8 확정. 메커니즘 미소유(하류 overlay) — 상류 동결 후 P0→P5 detail-out.
+- [x] **PLAN_34 Production 배포 토폴로지 (2026-06-25)**: durable runtime 계약의 물리 배포(uv Docker·Cloud Run/Scheduler·Supabase(~~서울~~→**도쿄**, 2026-08-15 번복)·`/tick`·DB-as-queue·health/drain·CI/CD·secrets). 배포 기질 제약 6종을 상류(PLAN_27 T1/T3/T5·28 §4·29 §4.5·06 P6)에 reconciliation 흡수. 결정 D34-1~8 확정. 메커니즘 미소유(하류 overlay) — 상류 동결 후 P0→P5 detail-out.
 
 Overall: 계획 문서는 PLAN_38까지 존재한다(2026-06-25 PLAN_35/36/37 추가, 2026-06-27 PLAN_38 추가). **진행률의 단일 출처는 §1.1 Active Plan Registry의 `implementation_status`/`gate_status`** 이며 여기에 고정 카운트를 박지 않는다(stale 방지 — AGENTS.md anti-stale 패턴과 일치). + **PLAN_24 회의 반영 기록**. **MVP = EXE-01 + MON-03 + PEO-01 + MON-02 (4개, 회의 06-17 재확정)** · 테스트베드 = **서리단 3호점 + 청솔로 커피** · 마케팅(리뷰/SNS)은 **Phase 2 유지** · C1~C6 결정 완료(C4 가격숫자만 창업자 확정) · Phase 3(PLAN_30+)는 착수 시 스폰
 

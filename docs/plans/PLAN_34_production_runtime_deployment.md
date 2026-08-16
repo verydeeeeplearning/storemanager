@@ -54,7 +54,7 @@
 | D34-2 | **Cloud Run + Cloud Scheduler + Supabase** — scale-to-zero 유지, Scheduler가 `/tick` 주기 호출 | §3.2·§3.4·Phase 4 |
 | D34-3 | **DB-as-queue (Phase 1)** — Redis/SQS 미도입, Postgres가 큐·체크포인트·DB 단일 의존 | §3.3, §8 트리거 |
 | D34-4 | **Discord = notify-only** — 빌드/배포/장애 알림 + HITL 딥링크만. 승인 표면 아님 | §0.1·§3.7·Phase 5 |
-| D34-5 | **데이터 리전 = 서울(ap-northeast-2)** — 국내 자영업 PII, PIPA 정합·국내 거주 | A.8·Risk(PIPA) |
+| D34-5 | ~~**데이터 리전 = 서울(ap-northeast-2)**~~ → 🔴 **번복됨: 도쿄(ap-northeast-1)** (2026-08-15, 태환 · PLAN_25 W0.6-a). 실 프로젝트 pooler가 `aws-0-ap-northeast-1`이고, 빈 프로젝트 상태에서 서울 재생성을 **권고받고도** 도쿄로 진행하기로 명시 판단했다. ⚠️ 이 번복이 D34-5의 근거("국내 거주")를 무효화한다 — PII가 국외에 놓이므로 **PIPA 국외이전 근거(W0.4)가 필수 입력으로 승격**된다 | A.8·Risk(PIPA)·PLAN_25 W0.6-a |
 | D34-6 | **환경 = prod 단일 + PR preview** — 2개 매장 파일럿. staging은 트래픽 증가 시 도입(§8) | Phase 4·§8 |
 | D34-7 | **prod 배포 = 자동(gate 통과 시 main→prod)** — 창업자 선택. 게이트 + `/readyz` smoke + graceful drain이 리스크 완충 | Phase 5·A.9 |
 | D34-8 | **checkpoint 테넌트 격리 = tenant-prefixed thread_id**(`{tenant}:{run_id}`, app-enforced fail-closed, 구현 `graph_driver.py:_thread_id`·`d7f6297`). checkpoint 테이블은 라이브러리 관리(tenant_id 컬럼 없음)라 DB-RLS는 **`thread_id LIKE '{tenant}:%'` prefix 술어 정책으로 실매장 PII 전 추가**(방어심도 follow-up, A.11 검증) | §3.6·PLAN_27 T5·A.11 |
@@ -429,10 +429,13 @@ SIGTERM
 ```
 
 ### A.8 Cloud Run + Scheduler 설정 스케치 (Phase 4 — D34-2)
-> **확정값(2026-06-25)**: GCP compute region=**asia-northeast3(서울)**, 데이터 region=Supabase **ap-northeast-2(서울)** — 둘 다 서울이나 클라우드가 달라 이름 상이. prod 자동배포 창업자 확정(D34-7). Discord notify-only 확정(D34-4). Scheduler 인증=전용 SA OIDC. env 변수명은 루트 `.env.example`(시크릿 값은 env/secret manager 전용).
+> **확정값(2026-06-25, 데이터 리전은 2026-08-15 개정)**: GCP compute region=**asia-northeast3(서울)**,
+> 데이터 region=Supabase **ap-northeast-1(도쿄)** — ⚠️ **compute는 서울, 데이터는 도쿄로 갈렸다.**
+> 예전 문구는 "둘 다 서울이나 클라우드가 달라 이름만 상이"였는데, D34-5 번복으로 더 이상
+> 사실이 아니다. 리전 이름이 비슷해 혼동하기 쉬우니 여기서 못박는다. prod 자동배포 창업자 확정(D34-7). Discord notify-only 확정(D34-4). Scheduler 인증=전용 SA OIDC. env 변수명은 루트 `.env.example`(시크릿 값은 env/secret manager 전용).
 ```text
 gcp region      : asia-northeast3(서울) — Cloud Run/Scheduler compute (2026-06-25 확정)
-data region     : Supabase ap-northeast-2(서울) — PII at-rest, PIPA 정합 (D34-5)
+data region     : Supabase ap-northeast-1(도쿄) — PII at-rest ⚠️국외 (D34-5 번복, 2026-08-15)
 env             : prod 단일 + PR preview (D34-6) · deploy=gate 통과 시 자동 ✅확정 (D34-7)
 run service api : min-instances=0, concurrency=N, --set-secrets(런타임 주입), SA=api-sa
 run service web : min-instances=0
