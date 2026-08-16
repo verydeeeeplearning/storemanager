@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | `doc_status` | Proposed |
-| `implementation_status` | Phase 0 진행 중 (B1 해소 2026-08-16) |
+| `implementation_status` | **Phase 0 완료 · Phase 3 배선 가능분 완료** (2026-08-16). 잔여는 전부 사람 결정·타 PLAN 소유·실 자격증명 대기 |
 | `gate_status` | **Blocking** |
 | owner | 김태환(설계·정책), 김민수(앱·프론트), 홍진영(인프라·배포), 황동건(브랜드·UX) |
 | depends_on | `docs/application/` 설계 산출물(2026-08-14), PLAN_34 배포 토폴로지, PLAN_36 LAB-01 서명 |
@@ -272,10 +272,19 @@ B9의 진단은 두 군데가 틀렸다. 고치려 들면 **스키마가 선언�
 
 - [ ] 2.1 모바일 모듈 분해 — `app/index.tsx` → `(onboarding)`/`(staff)`/`(owner)` 라우트 그룹.
       **`mobile/lib/` 로직 계약은 불변**
+      > 🔴 **선행 필요(2026-08-16 실측)**: `app/index.tsx`는 **2118줄인데 테스트가 0건**이다.
+      > `mobile/package.json`의 `test`는 `node --test lib/*.test.mjs` — **`lib/`만** 덮고 화면은
+      > 안 덮는다(21건 전부 lib). 즉 이 분해는 **타입체크 외에 안전망이 없다.**
+      > 눈감고 2118줄을 쪼개면 "했는데 안 된" 상태가 조용히 남는다.
+      > **선행**: RN 테스트 렌더러 도입(현재 없음) 또는 화면 characterization 테스트.
+      > 그 전까지는 착수하지 않는다 — 이건 착수 순서 문제이지 우선순위 문제가 아니다.
 - [ ] 2.2 `onboarding` 표면 정적 → live (Phase 1 API 생기는 즉시)
 - [ ] 2.3 OAuth(카카오·네이버) + Supabase provider 활성화
 - [ ] 2.4 브랜드 적용 — `#D97757` · 파이소 마스코트. **B10 확정 후**
-- [ ] 2.5 계획서에만 있고 라우트가 없는 화면 4종 확인·보충
+- [x] 2.5 계획서에만 있고 라우트가 없는 화면 확인 — **웹은 0건**(2026-08-16 실측).
+      `surfaces.ts`의 24개 키 전부 `app/[surface]/page.tsx` 동적 라우트로 도달한다.
+      **실제 공백은 웹이 아니라 모바일**이다 — `mobile/app/`에 `index.tsx`·`_layout.tsx` 2개뿐이고
+      `mobile/lib/` 모듈 7종이 그 한 화면 안에 들어 있다(= 2.1).
 
 ---
 
