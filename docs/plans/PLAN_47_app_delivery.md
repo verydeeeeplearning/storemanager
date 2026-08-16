@@ -123,7 +123,7 @@
 | **B4** | **prod `/readyz`가 통과할 수 없다.** `soft_memory_retention` 의존이 prod 분기(`if _is_prod():`)에서 항상 `False`다 — `soft_memory_retention_ready` 파라미터(`composition.py:3483`)가 `None`이면 하드코딩 `False`(`:3573`)인데, `main.py:231-238`이 그 인자를 **넘기지 않는다**(mcp·sandbox·outbox는 넘긴다) | `composition.py:3483,3573` vs `api/main.py:231-238` | Cloud Run 헬스 프로브가 영구 실패 → **배포 자체가 성립 불가**. PLAN_44가 soft memory를 지우면서 readiness 항목만 남긴 잔해 |
 | **B5** | **`/tick`이 구동할 대상을 만들 수 없다.** 의도된 생산 경로는 F03 근무표 승인 준비(`api/schedules.py:2644` → `create_product_workflow` → `graph_runs` + `schedule_approval_runtime_links`)인데, **`create_product_workflow`를 구현한 클래스가 하나도 없었다.** Protocol 선언(`schedules.py:71`)과 호출(`:2644`) 두 곳에만 존재했고, `build_schedule_service(runtime_gateway=None)` 기본값을 `main.py`가 그대로 받아 `self._runtime is None` → 생성 분기가 **죽은 코드** | `create_product_workflow` 전 레포 출현 2곳(선언·호출) · `main.py:267`이 인자 없이 호출 · `RUNTIME_CANARY_SALT_VERSION`은 배포 워크플로가 세팅하지만 **읽는 Python 0건** | 큐가 영원히 비어 driver가 claim할 것이 없다. 에이전트 런타임이 **장식**이 된다 |
 | **B6** | **집행 불가.** `/tick`은 `patrol` 그래프를 세우는데 `execute` 툴은 `concierge`에만 있고 `executor_seam.py`는 importer 0건 | `agents/apps.py:100-107` | 관찰·초안·알림만 되고 승인→집행 루프가 닫히지 않는다 |
-| **B7** | **`run_source_watch` 미배선인데 `run_source_health_check`는 배선됨** | `composition.py:2249` vs `:784` | 신선도를 **갱신할 주체가 없는 채로 판정만** 하므로 전 소스가 영구 stale(`_SOURCE_STALE_AFTER=48h`) |
+| ~~**B7**~~ | **`run_source_watch` 미배선인데 `run_source_health_check`는 배선됨** | `composition.py:2249` vs `:784` | ✅ **종료(2026-08-16, §2.1.3)**. (구) 신선도를 **갱신할 주체가 없는 채로 판정만** 하므로 전 소스가 영구 stale(`_SOURCE_STALE_AFTER=48h`) |
 | **B8** | 지식평면 전체 미배선 — `build_knowledge_retrieval`·`build_okf_ingest_adapter`·`build_okf_adapter`·`build_knowledge_ingestion` 호출자 0 | `composition.py:3313,3289,3208,3340` | `AgeOKFAdapter`는 실물인데 도달 경로가 없다. PLAN_32 A10과 같은 뿌리 |
 | **B9** | `build_automation_event_worker` 본문이 `return None` 하드코딩 | `composition.py:199,206-209` | `POST /v1/automations/{id}/events`가 쌓는 `automation_inbox`를 **아무도 소비하지 않는다** |
 
@@ -169,6 +169,41 @@ None` 하드 실패 기본값을 AST로 모아 `create_app`이 넘기는 키워�
 > 지시 매핑은 `mon03`뿐이라(`agents/instructions.py`) driver가 fail-closed 한다.
 > "아무 일도 안 일어남"이 "run이 생기고 명시적으로 멈춤"으로 바뀐 것 — 진전이지만
 > 집행 루프는 **B6**가 소유한다.
+
+#### 2.1.3 B7 종료 (2026-08-16)
+
+**부품이 아니라 명령이 없었다.** `run_source_watch`는 구현·조립테스트(`test_source_watch_assembly.py`)가
+다 있는데 **부르는 것이 0건**이었고, 짝인 `run_source_health_check`만 `/tick` 경로에
+배선돼 있었다(`composition.py:2311`). 판정만 돌고 갱신이 안 도니 전 소스가
+`_SOURCE_STALE_AFTER=48h`를 넘겨 영구 stale이 된다 — 그리고 **상시 참인 경보는 곧 무시된다.**
+
+문서(`PLAN_34`)는 "주기 호출은 Cloud Run Job이 소유한다"고 적었지만 **칠 명령이 없었다.**
+스케줄러를 만들어도 부를 대상이 없다. 이건 이 레포에서 반복된 부류다 —
+*문서에 적은 실행 명령은 한 번은 그대로 쳐본다.*
+
+- 신규 `scripts/run_source_watch.py` — 🔒 **service-role DSN 필수, app DSN 폴백 없음**
+  (`watch_*`는 app에 SELECT만 있다, `0073:65-66`). 소스 실패·빈 결과는 **비정상 종료**한다
+  — 초록으로 끝나면 Job은 성공인데 stale은 계속돼서 지금과 똑같아진다.
+- 팩토리를 람다가 아니라 `ServiceConnFactory` 클래스로 둔 이유: **테스트가 어떤 DSN으로
+  만들어졌는지 볼 수 있어야** 이음매가 검증된다. 람다면 app DSN을 넘겨도 통과한다.
+- `.env.example`에 `STOREOS_SERVICE_DSN` 문서화(미설정 시 `STOREOS_MIGRATION_DSN` 사용 —
+  **실제로 배포된 소유자 롤 시크릿**이 그것이다).
+- 신규 `test/unit/deploy/test_source_watch_entrypoint.py` 7건. **뮤테이션 4회로 탐지 실증**:
+  app DSN 폴백 허용 → 탐지 · 실패를 0으로 → 탐지 · 빈 결과를 성공으로 → 탐지 ·
+  팩토리를 람다로 → 탐지. 스크립트 원상 복구 확인.
+  `test/harness/test_scripts_are_runnable.py`가 신규 스크립트를 **자동으로** 집어 실행 가능성을 잰다.
+
+**잔여(사람 · PLAN_34 소관)** — Cloud Run Job + Scheduler 생성. 기존 패턴 그대로다:
+
+```
+gcloud run jobs deploy storeos-source-watch   --project "$PROJECT_ID" --region "$REGION" --image "<api digest>"   --service-account "$MIGRATION_SERVICE_ACCOUNT"   --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" --vpc-egress private-ranges-only   --command python --args scripts/run_source_watch.py   --set-env-vars "APP_ENV=prod"   --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},BIZINFO_SERVICE_KEY=<ref>"   --tasks 1 --max-retries 1 --task-timeout 10m
+```
+
+주기는 **일 1회**면 충분하다 — SLO가 48h이고 "연속 2회 실패"부터 위반으로 보기 때문이다.
+
+> ⚠️ **자매 진입점은 아직 같은 상태다.** `ingest_bizinfo_grants`·`ingest_law`도 src 안에
+> 함수만 있고 주기 호출자가 없다. 그쪽은 `repo`/`scope`/OKF 어댑터 조립이 더 필요해 이번에
+> 묶지 않았다 — **없는 것을 있는 척하지 않으려고 적어 둔다.**
 
 ---
 
