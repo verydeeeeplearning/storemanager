@@ -1,36 +1,27 @@
-import { managerCaseId, managerError, proxyManagerGet } from '@/lib/manager-bff';
+import { managerError, proxyManagerGet } from '@/lib/manager-bff';
+import { dossierGetTarget, dossierPostTarget } from '@/lib/manager-catchall-routes';
 import { proxyFeaturePost } from '@/lib/manager-feature-route';
 import { managerProxyContext } from '@/lib/manager-route';
 
+/**
+ * 경로 해소는 `manager-catchall-routes` 허용목록이 소유한다 (PLAN_49 M6.4).
+ *
+ * ⚠️ **거절 응답을 하나로 합쳤다**(2026-08-17). 전에는 식별자 오류 400 ·문서 참조 오류
+ * 400 ·나머지 404 로 갈렸는데, 소비자가 0건이었고 갈라 두면 **추측 오라클**이 된다 —
+ * 어느 조각이 맞았는지 응답이 알려준다. 허용목록 miss 는 전부 같은 404 다.
+ */
 type Context = { params: Promise<{ operation: string[] }> };
 
 export async function GET(request: Request, { params }: Context) {
-  const parts = (await params).operation;
-  const caseId = parts.length === 1 ? managerCaseId(parts[0]) : null;
-  if (!caseId) return managerError(404, 'dossier_route_not_found', '준비실을 찾을 수 없습니다.', false, '준비실 식별자를 다시 확인해 주세요.');
+  const path = dossierGetTarget((await params).operation);
+  if (!path) return managerError(404, 'dossier_route_not_found', '준비실을 찾을 수 없습니다.', false, '준비실 식별자를 다시 확인해 주세요.');
   const context = await managerProxyContext();
   if (!context.ok) return context.response;
-  return proxyManagerGet({ ...context, path: `/v1/grants/dossiers/${caseId}`, requestSignal: request.signal });
+  return proxyManagerGet({ ...context, path, requestSignal: request.signal });
 }
 
 export async function POST(request: Request, { params }: Context) {
-  const parts = (await params).operation;
-  const caseId = managerCaseId(parts[0] ?? '');
-  if (!caseId) return managerError(400, 'invalid_dossier_id', '준비실 식별자가 올바르지 않습니다.', false, '준비실을 다시 선택해 주세요.');
-  const actionKinds = {
-    answers: 'dossier-answers', cancel: 'dossier-version', review: 'dossier-review',
-    'manual-submission': 'dossier-manual-submission', supplements: 'dossier-supplement',
-  } as const;
-  if (parts.length === 2 && Object.hasOwn(actionKinds, parts[1])) {
-    const action = parts[1] as keyof typeof actionKinds;
-    return proxyFeaturePost(request, `/v1/grants/dossiers/${caseId}/${action}`, actionKinds[action]);
-  }
-  if (parts.length >= 4 && parts[1] === 'documents' && parts.at(-1) === 'select') {
-    const documentRef = parts.slice(2, -1).join('/');
-    if (!/^document:approved:[A-Za-z0-9._:/-]+$/.test(documentRef) || documentRef.length > 500) {
-      return managerError(400, 'invalid_dossier_document_ref', '문서 참조가 올바르지 않습니다.', false, '승인된 문서 후보를 다시 선택해 주세요.');
-    }
-    return proxyFeaturePost(request, `/v1/grants/dossiers/${caseId}/documents/${documentRef}/select`, 'dossier-version');
-  }
-  return managerError(404, 'dossier_route_not_found', '지원하지 않는 준비실 변경입니다.', false, '준비실에서 다시 선택해 주세요.');
+  const target = dossierPostTarget((await params).operation);
+  if (!target) return managerError(404, 'dossier_route_not_found', '지원하지 않는 준비실 변경입니다.', false, '준비실에서 다시 선택해 주세요.');
+  return proxyFeaturePost(request, target.path, target.kind);
 }

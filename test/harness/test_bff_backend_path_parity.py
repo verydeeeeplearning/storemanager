@@ -38,6 +38,16 @@ _MANAGER_BFF = _ROOT / "web" / "lib" / "manager-bff.ts"
 _SCHEDULE_ROUTE = _ROOT / "web" / "app" / "api" / "schedules" / "[[...operation]]" / "route.ts"
 
 _PATH_LITERAL = re.compile(r"path: *['\"`](?P<path>/v1[^'\"`]*)['\"`]")
+#: catch-all 허용목록 모듈은 경로를 `path:` 명명인자가 아니라 **반환값**으로 만든다.
+#: 그래서 위 패턴이 못 본다 — 실제로 2026-08-17 M6.4 리팩터에서 GET 3건이 여기로 옮겨가며
+#: 이 센서가 **실패 없이 조용히 3건 줄었다**(2499→2496). 이동은 삭제처럼 보이지 않는다.
+_ALLOWLIST_MODULE = _ROOT / "web" / "lib" / "manager-catchall-routes.ts"
+_UPSTREAM_LITERAL = re.compile(r"['\"`](?P<path>/v1/[^'\"`\s]*)['\"`]")
+#: 주석에는 **주입 예시** 같은 존재하지 않는 경로가 들어 있다. 코드만 본다.
+_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+_LINE_COMMENT = re.compile(r"^\s*//.*$", re.M)
+#: 허용목록 맵 — `_case_commands()` 와 같은 방식으로 동적 세그먼트를 펼친다.
+_ACTION_MAP = re.compile(r"const (?P<name>\w+) *= *\{(?P<body>[^}]*)\} *as const")
 #: `ManagerCaseCommand` union 리터럴 — `| 'acknowledge'` 꼴
 _CASE_COMMANDS = re.compile(r"export type ManagerCaseCommand *=(?P<body>.*?);", re.S)
 _QUOTED = re.compile(r"'([a-z-]+)'")
@@ -77,6 +87,14 @@ def _dynamic_expansions() -> dict[str, tuple[str, frozenset[str]]]:
     return {
         "/v1/manager/cases/${caseId}/${command}": ("command", _case_commands()),
         "/v1/schedules/${resource}/${id}": ("resource", _schedule_resources()),
+        # catch-all 허용목록(M6.4)의 액션 맵. 라우트에 인라인이던 시절엔 `path:` 형태가
+        # 아니어서 이 센서가 **한 번도 보지 못했다** — 모듈로 떼면서 비로소 대조된다.
+        "/v1/grants/dossiers/${caseId}/${action}": ("action", _action_values("DOSSIER_ACTIONS")),
+        "/v1/order-proposals/${proposalId}/${action}": (
+            "action",
+            _action_values("ORDER_ACTIONS"),
+        ),
+        "/v1/incidents/${incidentId}/${joined}": ("joined", _action_values("INCIDENT_ACTIONS")),
     }
 
 
@@ -90,13 +108,29 @@ def _expanded(path: str, variable: str, value: str) -> tuple[str, ...] | None:
     return None
 
 
+def _allowlist_source() -> str:
+    raw = _ALLOWLIST_MODULE.read_text(encoding="utf-8")
+    return _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", raw))
+
+
+def _allowlist_paths() -> frozenset[str]:
+    return frozenset(_UPSTREAM_LITERAL.findall(_allowlist_source()))
+
+
+def _action_values(name: str) -> frozenset[str]:
+    match = _ACTION_MAP.search(_allowlist_source()[_allowlist_source().index(f"const {name}") :])
+    if match is None or match.group("name") != name:
+        return frozenset()
+    return frozenset(re.findall(r"^\s*'?([a-z][a-z-]*)'?:", match.group("body"), re.M))
+
+
 def _bff_paths() -> frozenset[str]:
     paths: set[str] = set()
     for route in _WEB_APP.rglob("route.ts"):
         if route.name.endswith(".test.ts"):
             continue
         paths |= set(_PATH_LITERAL.findall(route.read_text(encoding="utf-8")))
-    return frozenset(paths)
+    return frozenset(paths) | _allowlist_paths()
 
 
 def _backend_segments() -> frozenset[tuple[str, ...]]:
@@ -113,8 +147,13 @@ def test_the_inventories_are_not_empty() -> None:
     """양쪽 열거가 비면 아래 대조가 **공허하게** 통과한다."""
 
     bff, backend = _bff_paths(), _backend_segments()
-    assert len(bff) >= 30, f"BFF 상류 경로를 {len(bff)}개만 찾았다 — 추출 패턴이 어긋났나?"
+    assert len(bff) >= 40, f"BFF 상류 경로를 {len(bff)}개만 찾았다 — 추출 패턴이 어긋났나?"
     assert len(backend) >= 50, f"백엔드 경로를 {len(backend)}개만 찾았다 — 열거 방식이 어긋났나?"
+    # 🔒 허용목록 모듈을 따로 센다. 전체 합계만 보면 한쪽이 줄고 다른 쪽이 늘 때 상쇄된다 —
+    #    실제로 M6.4 리팩터에서 라우트 쪽이 3건 줄었는데 합계 하한(30)에 걸리지 않았다.
+    assert len(_allowlist_paths()) >= 9, (
+        f"catch-all 허용목록에서 {len(_allowlist_paths())}개만 찾았다 — 추출 패턴이 낡았다"
+    )
 
 
 def test_dynamic_dispatch_allowlists_still_exist() -> None:
