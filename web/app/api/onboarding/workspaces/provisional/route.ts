@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { e2eBranch } from '@/lib/e2e-branch';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import { proxyUpstream } from '@/lib/upstream';
 
 /**
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   const token = identity?.accessToken ?? (authorization.startsWith('Bearer ') ? authorization.slice(7) : '');
   if (!token) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
 
-  if (isE2EMockEnabled()) {
+  if (shouldServeFixture(await e2eBranch())) {
     return NextResponse.json({
       tenantId: '22222222-2222-4222-8222-222222222222',
       workspaceState: 'WORKSPACE_TRIAL',

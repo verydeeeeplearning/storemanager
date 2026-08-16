@@ -200,6 +200,33 @@ DB 로 강제**(`postgresql://app:app@127.0.0.1:5433/storeos`). 🔒 루트 `.en
 | 플래그 on + 위조 토큰 | 백엔드 `401 unauthorized`(실 JWT 검증) → BFF `manager_upstream_401` · 재로그인 안내 |
 | 연결 실패 | `502` — 위 둘과 **다른** 신호다. 502 가 보이면 도달 자체를 못 한 것이다 |
 
+### D. 로컬에서 **실 DB 데이터로** 제품 띄우기 (2026-08-17)
+
+C 는 "배선이 도는가"만 본다. 화면에 **실제 데이터**를 띄우려면 두 가지를 더 넘어야 한다.
+
+🔒 **`E2E_MOCK=1` 은 fixture 스위치가 아니다.** 그것은 테스트 표면(`/api/test/*`)을 여는
+스위치이고, fixture 를 내보낼지는 **`storeos_e2e_branch` 갈래 쿠키**가 정한다. 갈래를 안
+심으면 실 백엔드가 이긴다. (2026-08-17 이전에는 라우트 핸들러 9개가 `E2E_MOCK` 하나로
+fixture 를 내보내, 실 백엔드를 붙여도 하드코딩 매장이 **조용히 이겼다.**)
+⚠️ 갈래 쿠키는 `httpOnly` 라 콘솔에서 못 지운다 — 해제는 `POST /api/test/seed` 에
+`{"branch": null}`.
+
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/migrate_storeos.py && uv run python scripts/seed_local_dev.py
+```
+```bash
+DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run python scripts/run_local_dev_api.py
+```
+
+⚠️ **pytest 공유 DB(`storeos`)를 쓰지 않는다** — 다른 세션의 `pg_migrated` 가
+`DROP SCHEMA public CASCADE` 를 실행할 수 있다. `storeos_dev` 를 따로 쓴다.
+⚠️ `tenant_memberships` 가 없으면 브리핑은 **빈 화면이 아니라 403** 이다.
+
+🔒 `scripts/run_local_dev_api.py` 는 **인증을 우회한다.** 배포 이미지에 실리지 않고
+(Dockerfile 이 `scripts/` 를 파일 단위로만 복사), `APP_ENV=prod` 면 **조립 시점에** 죽고,
+지정 토큰 하나만 통과한다. `test/unit/test_local_dev_api_guard.py` 가 셋을 고정한다 —
+이 파일을 손볼 때 그 테스트를 먼저 읽어라.
+
 ## 테스트 자산 위치
 - 웹: 테스트 `e2e/tests/*.spec.ts`, 계획서 `e2e/specs/*.md`, 픽스처 `e2e/fixtures/*`, 스모크 `e2e/selftest/*`.
 - 백엔드: `test/{unit,integration,security,e2e,readiness}/`, 계약(contract-first) `src/domain/interfaces/ports/` 패키지(import 표면 `src.domain.interfaces.ports`), 페이크 `test/fakes.py`, 픽스처 `test/conftest.py`.

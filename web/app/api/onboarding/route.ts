@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { e2eBranch } from '@/lib/e2e-branch';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import { proxyUpstream } from '@/lib/upstream';
 
 /**
@@ -32,7 +33,7 @@ const mockStatus = {
 export async function GET() {
   const identity = await getVerifiedIdentity();
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
-  if (isE2EMockEnabled()) return NextResponse.json(mockStatus);
+  if (shouldServeFixture(await e2eBranch())) return NextResponse.json(mockStatus);
   const apiUrl = process.env.STOREOS_API_URL;
   if (!apiUrl || !identity.accessToken) {
     return NextResponse.json(

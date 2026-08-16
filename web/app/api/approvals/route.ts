@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { e2eBranch } from '@/lib/e2e-branch';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import { proxyUpstream } from '@/lib/upstream';
 
 export async function GET() {
   const identity = await getVerifiedIdentity();
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
-  if (isE2EMockEnabled()) {
+  if (shouldServeFixture(await e2eBranch())) {
     const branch = (await cookies()).get('storeos_e2e_branch')?.value;
     if (branch === 'approvals-empty') return NextResponse.json({ status: 'ok', items: [] });
     if (branch === 'runtime-approval') return NextResponse.json({ status: 'ok', items: [
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
   const body = await request.json().catch(() => null) as { approvalId?: string; decision?: 'approve' | 'reject'; expectedPreviewHash?: string } | null;
   if (!body?.approvalId || !['approve', 'reject'].includes(body.decision ?? '') || !/^[0-9a-f]{64}$/.test(body.expectedPreviewHash ?? '')) return NextResponse.json({ detail: '제안 결정 요청 형식이 올바르지 않습니다.' }, { status: 422 });
-  if (isE2EMockEnabled()) {
+  if (shouldServeFixture(await e2eBranch())) {
     if (/^proposal:[0-9a-f-]{36}$/.test(body.approvalId)) {
       return NextResponse.json({ status: body.decision === 'approve' ? 'proposal_approved' : 'proposal_rejected', kind: 'proposal', execution_performed: false, execution_authorized: false, detail: `제안이 ${body.decision === 'approve' ? '채택' : '반려'}되었습니다. 실행은 수행되지 않았습니다.` });
     }

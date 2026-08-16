@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { e2eBranch } from '@/lib/e2e-branch';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import { proxyUpstream } from '@/lib/upstream';
 
 type InquiryBody = { storeId?: string; subject?: string; message?: string };
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
 
   const storeId = new URL(request.url).searchParams.get('storeId');
   if (!storeId) return NextResponse.json({ detail: '매장을 선택해 주세요.' }, { status: 422 });
-  if (isE2EMockEnabled()) {
+  if (shouldServeFixture(await e2eBranch())) {
     return NextResponse.json({
       status: 'ok',
       items: [{
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   if (!body?.storeId || !body.subject?.trim() || !body.message?.trim()) {
     return NextResponse.json({ detail: '문의 내용과 매장을 확인해 주세요.' }, { status: 422 });
   }
-  if (isE2EMockEnabled()) {
+  if (shouldServeFixture(await e2eBranch())) {
     return NextResponse.json({
       status: 'created',
       item: { id: 'inquiry:e2e', store_id: body.storeId, subject: body.subject },

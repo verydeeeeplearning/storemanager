@@ -1,8 +1,9 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { primaryNav } from './nav';
 import { surfaces } from './surfaces';
 
 /**
@@ -80,5 +81,133 @@ describe('라우트 섀도잉', () => {
         `/${key} 정적 라우트가 [surface] 표면 "${key}" 를 가린다 — 둘 중 하나를 옮겨야 한다`,
       ).toBe(false);
     }
+  });
+});
+
+/**
+ * 🔒 **새 셸이 구 표면으로 새지 않는지** 고정한다 (2026-08-17 진단).
+ *
+ * 무엇이 있었나: 점주 일일 루프의 **모든 출구가 구 셸로 떨어지고 있었다.**
+ * - `app/page.tsx` 가 도메인 루트를 `/owner`(구 표면)로 보냈다 — 루트로 들어온 사용자는
+ *   새 셸을 아예 못 본다.
+ * - `/today` 에서 브리핑 케이스를 열면 `/cases/{id}` 가 **구 `AppNav`** 로 렌더되고,
+ *   "오늘의 운영으로" 가 다시 `/owner` 로 되돌렸다.
+ * - 브리핑의 "승인 검토" 가 `/approvals`(구 표면)로 나갔다.
+ *
+ * 왜 아무도 못 잡았나: 링크 무결성 검사는 **목적지가 실재하는지**만 물었고 `/owner`·
+ * `/approvals` 는 실재한다. E2E 는 `/today` 로 **직접 진입**하므로 루트를 지나지 않는다.
+ * 두 셸 다 정상 렌더되니 눈으로도 안 보인다 — 존재 검사는 정확성 검사가 아니다.
+ */
+describe('새 셸은 구 표면으로 새지 않는다', () => {
+  const webRoot = process.cwd();
+  const legacyKeys = Object.keys(surfaces);
+  const navHrefs = new Set(primaryNav.map((item) => item.href as string));
+
+  /** 구 `[surface]` 셸 **전용** 렌더러. 여기서 구 표면을 가리키는 것은 정상이다. */
+  const LEGACY_ONLY = new Set([
+    'AppNav.tsx',
+    'SurfaceClient.tsx',
+    'LiveFeatureSurface.tsx',
+    'DelegationPolicySurface.tsx',
+    'IncidentOwnerSurface.tsx',
+    'ManagerBriefingSurface.tsx',
+  ]);
+
+  /**
+   * 🔒 **주석을 걷어낸 뒤에 본다.** 첫 판에서 5건이 걸렸는데 2건이 주석이었다 —
+   * `// 목적지는 /today 다, /owner 는 폐기 예정` 처럼 **옳은 설명**이 위반으로 잡혔다.
+   * 오탐이 섞인 센서는 결국 무시되거나 꺼진다.
+   *
+   * 줄 주석은 **줄 첫머리**인 것만 지운다. `//` 를 무조건 지우면 `'https://…'` 의 URL 이
+   * 잘려 남은 조각이 새 오탐을 만든다.
+   */
+  const stripComments = (source: string) =>
+    source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+
+  const walk = (dir: string, out: string[] = []): string[] => {
+    for (const entry of readdirSync(dir)) {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) walk(path, out);
+      else if (/\.tsx?$/.test(entry) && !entry.includes('.test.')) out.push(path);
+    }
+    return out;
+  };
+
+  const newShellFiles = () =>
+    [...walk(join(webRoot, 'app')), ...walk(join(webRoot, 'components'))].filter(
+      (path) => !path.includes(`[surface]`) && !LEGACY_ONLY.has(basename(path)),
+    );
+
+  it('공허한 통과 방지 — 검사 대상과 탐지 정규식이 실제로 동작한다', () => {
+    const files = newShellFiles();
+    expect(files.length).toBeGreaterThan(20);
+    expect(legacyKeys.length).toBeGreaterThan(10);
+    // positive control: 걷어낸 원래 값들이 실제로 탐지된다.
+    for (const sample of [`redirect('/owner')`, `href="/approvals"`, 'href={`/hq`}']) {
+      const key = /\/([a-z-]+)/.exec(sample)?.[1] ?? '';
+      expect(legacyKeys).toContain(key);
+      expect(sample).toMatch(new RegExp(`['"\`]/${key}(?=['"\`/?#])`));
+    }
+    // 구 셸 렌더러는 제외 대상이라 검사 목록에 없다.
+    expect(files.some((path) => basename(path) === 'AppNav.tsx')).toBe(false);
+
+    // 🔒 주석 제거가 **실제로 연결돼 있는지** 확인한다. 헬퍼를 만들어 두고 호출부에
+    //    꽂지 않아 오탐 2건이 그대로 남았던 적이 있다 — 정의는 검증이 아니다.
+    expect(stripComments("  // href='/owner'\nconst a = 1;")).not.toContain('/owner');
+    expect(stripComments('/** `/labor` 화면 */\nconst b = 2;')).not.toContain('/labor');
+    // 그러면서 코드는 남긴다. URL 의 `//` 도 자르지 않는다.
+    expect(stripComments("const c = 'https://x.test/owner';")).toContain('https://x.test');
+  });
+
+  /**
+   * ⚠️ **아직 남아 있는 구 표면 링크** — 지우지 말고 **줄여야 할 목록**이다.
+   *
+   * 여기 있는 항목은 실수가 아니라 **기능이 아직 새 셸에 없어서** 남은 것이다. 링크만
+   * 새 셸로 돌리면 화면 연속성은 좋아지고 사용자는 그 기능을 잃는다 — 실제로 한 번
+   * 그렇게 고쳤다가 되돌렸다(`/approvals` 는 동작하는 승인함이고 `/notifications` 에는
+   * 승인 액션이 없다). 셸 연속성보다 기능이 먼저다.
+   *
+   * 새 셸에 대체 표면이 생기면 링크를 옮기고 **여기서 지운다.**
+   */
+  const KNOWN_LEGACY_LINKS: Record<string, string> = {
+    'components\\BriefingBoard.tsx → /approvals':
+      '새 셸에 승인 표면이 없다. 옮기면 점주가 승인 수단을 잃는다.',
+  };
+
+  it('🔒 새 셸 라우트·컴포넌트가 구 표면 키로 링크하지 않는다', () => {
+    const leaks: string[] = [];
+    for (const path of newShellFiles()) {
+      const source = stripComments(readFileSync(path, 'utf8'));
+      for (const key of legacyKeys) {
+        if (new RegExp(`['"\`]/${key}(?=['"\`/?#])`).test(source)) {
+          leaks.push(`${path.slice(webRoot.length + 1)} → /${key}`);
+        }
+      }
+    }
+    const known = Object.keys(KNOWN_LEGACY_LINKS);
+    expect(leaks.filter((leak) => !known.includes(leak)), '새 셸에서 구 표면으로 나가는 링크').toEqual([]);
+
+    // 🔒 예외 목록이 **낡지 않게** 한다. 링크를 옮기고 목록을 안 지우면 다음 위반이
+    //    조용히 면제된다 — 면제는 그 링크가 실재할 때만 유효하다.
+    expect(known.filter((entry) => !leaks.includes(entry)), '이미 해소된 예외 — 목록에서 지워라').toEqual([]);
+  });
+
+  it('🔒 도메인 루트는 새 셸의 nav 목적지로 간다', () => {
+    const home = readFileSync(join(webRoot, 'app', 'page.tsx'), 'utf8');
+    const target = /redirect\(['"]([^'"]+)['"]\)/.exec(home)?.[1];
+
+    expect(target, 'app/page.tsx 의 redirect 대상을 못 읽었다').toBeTruthy();
+    expect(navHrefs, `루트가 ${target} 로 간다 — nav 에 없는 목적지다`).toContain(target);
+  });
+
+  it('🔒 새 셸이 링크하는 케이스 상세도 새 셸로 렌더된다', () => {
+    // 브리핑에서 케이스를 열었는데 내비가 바뀌면 사용자는 셸 밖으로 나간 것을 모른다.
+    // 🔒 여기도 주석을 걷어낸다 — "이전에는 AppNav 였다"는 **설명**이 위반으로 잡혔었다.
+    const casePage = stripComments(
+      readFileSync(join(webRoot, 'app', 'cases', '[caseId]', 'page.tsx'), 'utf8'),
+    );
+
+    expect(casePage).toContain('AppShell');
+    expect(casePage).not.toContain('AppNav');
   });
 });

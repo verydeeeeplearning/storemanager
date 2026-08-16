@@ -57,6 +57,13 @@ export function BriefingRows({
             <span>{item.execution_status}</span>
             <small>근거: {item.status_basis}</small>
             {item.next_user_action?.kind === 'APPROVE' && (
+              // ⚠️ **알려진 마이그레이션 공백** — 이 링크는 구 셸(`/approvals`)로 나간다.
+              //    새 셸로 돌리려다 되돌렸다: `/approvals` 는 `LiveFeatureSurface` 로 렌더되는
+              //    **동작하는 승인함**이다(제안 채택·반려·실행 승인·빈 상태까지 E2E 검증).
+              //    `/notifications` 에는 승인 액션이 없다 — 옮겼다면 링크는 깔끔해지고
+              //    **점주는 승인할 수단을 잃는다.** 셸 연속성보다 기능이 먼저다.
+              //    해소 조건: 새 셸에 승인 표면이 생긴 뒤. `lib/surfaces.test.ts` 의
+              //    `KNOWN_LEGACY_LINKS` 가 이 예외를 이유와 함께 붙들고 있다.
               <Link className="button secondary" href="/approvals">
                 {item.next_user_action.label}
               </Link>

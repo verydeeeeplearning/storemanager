@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { e2eBranch } from '@/lib/e2e-branch';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import { proxyUpstream } from '@/lib/upstream';
 
 // RFC-4122 유효 UUID(version·variant nibble) — LiveFeatureSurface의 strict UUID 검증을
@@ -13,7 +14,7 @@ const mockStores = [
 export async function GET() {
   const identity = await getVerifiedIdentity();
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
-  if (isE2EMockEnabled()) return NextResponse.json({ status: 'ok', items: mockStores, default_store_id: mockStores[0].id });
+  if (shouldServeFixture(await e2eBranch())) return NextResponse.json({ status: 'ok', items: mockStores, default_store_id: mockStores[0].id });
   const apiUrl = process.env.STOREOS_API_URL;
   if (!apiUrl || !identity.accessToken) return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
   return proxyUpstream(`${apiUrl.replace(/\/$/, '')}/v1/stores`, {

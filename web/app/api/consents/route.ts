@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { e2eBranch } from '@/lib/e2e-branch';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import { proxyUpstream } from '@/lib/upstream';
 
 type ConsentBody = {
@@ -34,7 +35,7 @@ function consentInput(body: ConsentBody | null): body is Required<ConsentBody> {
 export async function GET() {
   const identity = await getVerifiedIdentity();
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
-  if (isE2EMockEnabled()) {
+  if (shouldServeFixture(await e2eBranch())) {
     return NextResponse.json({
       status: 'ok',
       items: mockConsents.map(([id, purpose]) => mockItem(id, purpose, 'granted')),
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null) as ConsentBody | null;
   if (!consentInput(body)) return NextResponse.json({ detail: '동의 요청 형식이 올바르지 않습니다.' }, { status: 422 });
-  if (isE2EMockEnabled()) {
+  if (shouldServeFixture(await e2eBranch())) {
     const id = mockConsents.find(([, purpose]) => purpose === body.purpose)?.[0] ?? '99999999-9999-9999-9999-999999999999';
     return NextResponse.json({ status: 'created', item: mockItem(id, body.purpose, body.status) }, { status: 201 });
   }
@@ -81,7 +82,7 @@ export async function DELETE(request: Request) {
   if (!body?.consentId || !/^[0-9a-f-]{36}$/i.test(body.consentId)) {
     return NextResponse.json({ detail: '철회할 동의를 확인해 주세요.' }, { status: 422 });
   }
-  if (isE2EMockEnabled()) {
+  if (shouldServeFixture(await e2eBranch())) {
     const purpose = mockConsents.find(([id]) => id === body.consentId)?.[1] ?? 'unknown';
     return NextResponse.json({ status: 'ok', item: mockItem(body.consentId, purpose, 'revoked') });
   }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { e2eBranch } from '@/lib/e2e-branch';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import { onboardingStoresTarget } from '@/lib/onboarding-routes';
 import { proxyUpstream } from '@/lib/upstream';
 
@@ -54,7 +55,7 @@ export async function POST(request: Request, context: Context) {
   const { operation } = await context.params;
   // 🔒 E2E mock 에서도 **쓰기는 단락하지 않는다.** 쓰기를 가짜로 성공시키면 등록 흐름이
   //    초록인데 백엔드에는 아무것도 안 남는다 — 가장 오래 숨는 종류의 거짓 GREEN 이다.
-  if (isE2EMockEnabled() && !process.env.STOREOS_API_URL) {
+  if (shouldServeFixture(await e2eBranch()) && !process.env.STOREOS_API_URL) {
     return NextResponse.json({ detail: '운영 API가 구성되지 않았습니다.' }, { status: 503 });
   }
   return forward(operation, 'POST', await request.text());

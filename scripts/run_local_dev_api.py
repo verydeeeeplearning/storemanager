@@ -1,0 +1,131 @@
+"""로컬 개발 전용 API 진입점 — 실 DB 데이터로 마이파이소 웹을 띄우기 위한 것.
+
+## 왜 별도 진입점인가
+
+프로덕션이 import 하는 것은 `src.infrastructure.api.main:app` **하나**이고, 그 모듈 레벨
+조립은 `product_identity_resolver` 를 넘기지 않는다(`main.py` 끝). 그래서 여기서
+`create_app(product_identity_resolver=...)` 를 호출해도 프로덕션 경로는 이 파일의 존재조차
+모른다. 같은 배선을 `test/integration/test_next_bff_fastapi_pg.py` 가 실 uvicorn + 실
+Postgres 로 이미 관통시키고 있다 — 새로 발명한 구조가 아니다.
+
+## 이 파일이 인증을 우회한다 — 그래서 3겹으로 막는다
+
+1. **배포 이미지에 실리지 않는다.** `deploy/api/Dockerfile` 은 `scripts/` 를 통째로
+   복사하지 않고 **파일 단위 허용목록**으로 5개만 복사한다. 이 파일은 그 목록에 없다.
+2. **`APP_ENV=prod` 면 조립 자체가 죽는다.** 호출 시점이 아니라 **생성 시점**에 거부한다 —
+   `onboarding_mock.py` 의 `_refuse_in_prod` 와 같은 이유다. 조립이 성공해 버리면 그
+   프로세스는 이미 "아무나 점주가 되는 서버"로 기동한 뒤다.
+3. **토큰은 상수 하나만 통과한다.** 나머지는 `jwt.InvalidTokenError` 로 던져 기존 401
+   경로를 그대로 탄다. "아무 토큰이나 통과"가 아니다.
+
+`test/unit/test_local_dev_api_guard.py` 가 1·2를 코드로 고정한다.
+
+## 사용
+
+    STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=<admin dsn> \
+        uv run python scripts/migrate_storeos.py
+    DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev \
+        uv run python scripts/run_local_dev_api.py
+
+웹은 `web/.env.local` 에 `STOREOS_API_URL=http://127.0.0.1:8080` 과 `E2E_MOCK=1` 을 둔다.
+⚠️ `storeos_e2e_branch` 쿠키는 **심지 않는다** — 심으면 고정 fixture 로 단락해 실 DB 를
+타지 않는다(그러면 이 스크립트를 띄운 의미가 없다).
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+# E402: 위 `sys.path` 삽입 뒤에 와야 한다 — 이 스크립트는 레포 루트 밖에서도 실행된다.
+import jwt  # noqa: E402
+from src.application.use_cases.product_actions import ProductIdentity  # noqa: E402
+from src.infrastructure.api.feature_flags import (  # noqa: E402
+    PLAN40_FEATURE_FLAGS,
+    Plan40FeatureFlags,
+)
+from src.infrastructure.app_env import is_prod  # noqa: E402
+
+# 웹의 `/api/test/session` 이 발급하는 더미 accessToken 과 같은 값이어야 한다.
+# 다르면 웹은 로그인된 것처럼 보이는데 백엔드는 401 을 준다 — 지금까지가 정확히 그 상태였다.
+DEV_BEARER_TOKEN = "e2e-mock-access-token"
+
+DEV_TENANT_ID = "11111111-1111-1111-1111-111111111111"
+DEV_ACTOR_ID = "local-dev-owner"
+DEV_STORE_ID = "22222222-2222-4222-8222-222222222222"
+
+
+class LocalDevResolverInProduction(RuntimeError):
+    """prod 에서 로컬 개발용 신원 해석기를 조립하려 했다."""
+
+
+def build_local_dev_identity_resolver(env: Mapping[str, str] | None = None):
+    """더미 토큰 하나를 고정 점주 신원으로 바꾸는 해석기.
+
+    🔒 **생성 시점에 prod 를 거부한다.** 반환된 함수를 부를 때 검사하면, 이미 조립을 마친
+       프로세스가 살아 있는 채로 요청마다 실패하게 된다 — 그건 기동을 막은 것이 아니다.
+    """
+    if is_prod(env):
+        raise LocalDevResolverInProduction(
+            "run_local_dev_api is a development-only entrypoint and must never assemble in prod"
+        )
+
+    identity = ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", DEV_STORE_ID)
+
+    def resolve(token: str) -> ProductIdentity:
+        if token != DEV_BEARER_TOKEN:
+            # 기존 401 경로를 그대로 쓴다 — 여기서 새 실패 형태를 만들지 않는다.
+            raise jwt.InvalidTokenError("local dev resolver accepts only the fixed dev token")
+        return identity
+
+    return resolve
+
+
+def build_local_dev_feature_flags() -> Plan40FeatureFlags:
+    """제품 플래그만 켠다.
+
+    🔒 **커넥터 플래그는 끈 채로 둔다.** 그쪽은 카카오 발송·발주 전송 같은 **외부 쓰기**의
+       관문이다. 로컬에서 화면을 보려고 켠 스위치가 바깥으로 나가는 문까지 여는 일은
+       없어야 한다. 화면을 막고 있는 것은 제품 플래그 쪽이다.
+    """
+    return Plan40FeatureFlags({name: True for name in PLAN40_FEATURE_FLAGS})
+
+
+def build_local_dev_app():
+    from src.infrastructure.api.main import create_app
+
+    return create_app(
+        product_identity_resolver=build_local_dev_identity_resolver(),
+        plan40_feature_flags=build_local_dev_feature_flags(),
+    )
+
+
+def main() -> int:
+    import uvicorn
+
+    # 🔒 Windows 콘솔 기본 코덱은 cp949 라 한글·em dash 가 `UnicodeEncodeError` 로 죽는다.
+    #    안내 문구 하나 때문에 서버가 기동조차 못 하는 것이 실제로 벌어졌다.
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    sys.stderr.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+
+    if not os.environ.get("DATABASE_URL") and not os.environ.get("STOREOS_APP_DSN"):
+        print(
+            "DATABASE_URL (또는 STOREOS_APP_DSN) 이 필요하다 — 로컬 dev DB 를 가리켜라",
+            file=sys.stderr,
+        )
+        return 2
+
+    port = int(os.environ.get("LOCAL_DEV_API_PORT", "8080"))
+    print(f"로컬 개발 API — http://127.0.0.1:{port}  (토큰 1개만 통과, prod 조립 불가)")
+    uvicorn.run(build_local_dev_app(), host="127.0.0.1", port=port, log_level="warning")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
