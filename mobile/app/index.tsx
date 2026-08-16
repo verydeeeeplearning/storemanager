@@ -27,6 +27,11 @@ import {
   isOfflineFailure,
   taskDetail,
 } from '@/lib/staff-display';
+import {
+  ApiRequestError,
+  apiRequest as callApi,
+  normalizeBaseUrl,
+} from '@/lib/staff-api';
 import { newIncidentReportId } from '@/lib/staff-ids';
 import { styles } from '@/lib/staff-styles';
 import {
@@ -114,42 +119,29 @@ type IncidentMutation = {
   executionPerformed: false;
 };
 
-const API_BASE = (process.env.EXPO_PUBLIC_STOREOS_API_URL ?? '').replace(/\/$/, '');
+const API_BASE = normalizeBaseUrl(process.env.EXPO_PUBLIC_STOREOS_API_URL);
 const CONSENT_PURPOSE = 'attendance_clock';
 const CONSENT_CHANNEL = 'app';
 const CONSENT_VERSION = 'staff-clock-v1';
 const protectedOfflineQueue = new SecureOfflineQueue(secureStoreQueueStorage);
 const localTelemetry = new LocalTelemetry();
 
-class ApiRequestError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = 'ApiRequestError';
-  }
-}
-
 async function apiRequest<T>(
   session: Session,
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
-  if (!API_BASE) throw new Error('EXPO_PUBLIC_STOREOS_API_URL이 설정되지 않았습니다.');
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      authorization: `Bearer ${session.access_token}`,
-      'content-type': 'application/json',
-      ...(options.headers as Record<string, string> | undefined),
+  // 호출부 15곳의 시그니처를 유지하는 얇은 어댑터. 실제 계약은 `@/lib/staff-api` 가 갖고
+  // 테스트도 거기 있다(여기 두면 `node --test` 가 못 덮는다).
+  return callApi<T>(
+    {
+      baseUrl: API_BASE,
+      accessToken: session.access_token,
+      toMessage: apiErrorMessage,
     },
-  });
-  const payload = (await response.json().catch(() => ({}))) as { detail?: string };
-  if (!response.ok) {
-    throw new ApiRequestError(apiErrorMessage(payload.detail, response.status), response.status);
-  }
-  return payload as T;
+    path,
+    options,
+  );
 }
 
 async function createSessionFromUrl(url: string) {
