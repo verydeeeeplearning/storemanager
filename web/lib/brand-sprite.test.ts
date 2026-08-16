@@ -70,6 +70,32 @@ describe('브랜드 스프라이트', () => {
     expect(sprite).toContain('마이파이소');
   });
 
+  it('🔒 줄바꿈은 drift 가 아니다 — CRLF 체크아웃에서도 통과한다', () => {
+    // 생성기는 LF 로 쓰지만 git 은 Windows 에서 CRLF 로 준다(`core.autocrlf`).
+    // 정규화 전에는 이 검사가 **Windows 에서 항상 빨갛고 Linux CI 에서만 통과**했다
+    // (2026-08-17 실측: 재생성 후 `git diff` 0줄인데 --check 실패). 상시 빨간 게이트는
+    // 진짜 drift 를 가린다.
+    //
+    // 🔒 CI 는 리눅스라 파일이 LF 다 — 그냥 --check 를 부르면 정규화를 되돌려도
+    // **그린이다.** 그래서 여기서 CRLF 를 **직접 만들어** 확인한다. 이 회귀를 잡을 수
+    // 있는 곳은 이 테스트뿐이다.
+    const { writeFileSync } = require('node:fs') as typeof import('node:fs');
+    const original = readFileSync(SPRITE, 'utf8');
+    try {
+      const crlf = original.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
+      expect(crlf, 'CRLF 변환이 아무것도 안 바꿨다 — 대조가 공허하다').toContain('\r\n');
+      writeFileSync(SPRITE, crlf, 'utf8');
+      expect(() =>
+        execFileSync('node', ['scripts/build-brand-sprite.mjs', '--check'], {
+          cwd: process.cwd(),
+          stdio: 'pipe',
+        }),
+      ).not.toThrow();
+    } finally {
+      writeFileSync(SPRITE, original, 'utf8');
+    }
+  });
+
   it('🔒 공허한 통과 방지 — 원본을 건드리면 drift 검사가 실제로 실패한다', () => {
     // 위 drift 검사가 항상 통과하는 껍데기가 아님을 확인한다.
     const original = readFileSync(SPRITE, 'utf8');

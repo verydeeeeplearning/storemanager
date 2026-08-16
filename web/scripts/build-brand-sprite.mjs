@@ -101,7 +101,13 @@ if (process.argv.includes('--check')) {
     console.error('BrandSprite.tsx 가 없다 — `node scripts/build-brand-sprite.mjs` 를 돌려라.');
     process.exit(1);
   }
-  if (current !== rendered) {
+  // 🔒 줄바꿈은 drift 가 아니다 — 내용만 비교한다.
+  // 생성기는 LF 로 쓰지만 git 은 Windows 체크아웃에서 CRLF 로 준다(`core.autocrlf`).
+  // 원문 그대로 비교하면 이 검사는 **Windows 에서 항상 빨갛고 Linux CI 에서만 통과**한다.
+  // 2026-08-17 실측: 재생성 후 `git diff` 가 0줄인데도 --check 가 실패했다. 그렇게 상시
+  // 빨간 게이트는 진짜 drift 를 가린다 — 그 뒤는 "통과 못 함"이 아니라 "본 적 없음"이다.
+  const contentOf = (text) => text.replace(/\r\n/g, '\n');
+  if (contentOf(current) !== contentOf(rendered)) {
     console.error('BrandSprite.tsx 가 원본 SVG 와 어긋난다 — 재생성이 필요하다.');
     process.exit(1);
   }
