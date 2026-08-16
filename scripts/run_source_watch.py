@@ -50,46 +50,23 @@ DSN은 다음 순서로 찾는다(둘 다 소유자 롤):
 
 from __future__ import annotations
 
-import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.infrastructure.batch_env import (  # noqa: E402
+    SERVICE_DSN_ENV,
+    ServiceConnFactory,
+    resolve_service_dsn,
+    service_dsn_missing_message,
+)
 from src.infrastructure.composition import run_source_watch as _run_watch  # noqa: E402
 
-SERVICE_DSN_ENV = ("STOREOS_SERVICE_DSN", "STOREOS_MIGRATION_DSN")
-
-
-class ServiceConnFactory:
-    """DSN을 들고 다니는 커넥션 팩토리.
-
-    `lambda: psycopg.connect(dsn)` 대신 클래스인 이유는 **테스트가 어떤 DSN으로 만들어졌는지
-    볼 수 있어야** 하기 때문이다. 람다는 이음매를 불투명하게 만든다 — app DSN을 넘겨도
-    호출자 테스트는 통과한다.
-    """
-
-    def __init__(self, dsn: str) -> None:
-        self.dsn = dsn
-
-    def __call__(self) -> Any:
-        import psycopg
-
-        return psycopg.connect(self.dsn)
-
-
-def resolve_service_dsn(env: dict[str, str] | None = None) -> str | None:
-    """소유자 롤 DSN. 🔒 app DSN(`DATABASE_URL`·`STOREOS_APP_DSN`)은 **보지 않는다**."""
-    source = os.environ if env is None else env
-    for key in SERVICE_DSN_ENV:
-        value = (source.get(key) or "").strip()
-        if value:
-            return value
-    return None
+__all__ = ["SERVICE_DSN_ENV", "ServiceConnFactory", "main", "resolve_service_dsn"]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -97,12 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     dsn = resolve_service_dsn()
     if not dsn:
-        print(
-            "service-role DSN 미설정 — 배치를 실행하지 않았다. "
-            f"{' 또는 '.join(SERVICE_DSN_ENV)} 를 설정하라. "
-            "app DSN(DATABASE_URL·STOREOS_APP_DSN)으로는 watch_* 를 쓸 수 없다(0073 GRANT).",
-            file=sys.stderr,
-        )
+        print(service_dsn_missing_message(), file=sys.stderr)
         return 2
 
     outcomes = _run_watch(service_conn_factory=ServiceConnFactory(dsn))

@@ -410,7 +410,21 @@ mockup으로 덮지 않는다.**
 
 ## 6. Phase 4 — 기존 백엔드 잔여
 
-- [ ] 4.1 PLAN_32 A10 인입 워커 (법령·코퍼스 live 인입 차단 해제)
+- [~] 4.1 인입 워커 — **지원금(기업마당) 진입점 완료**(2026-08-16), 법령은 PLAN_32 A10 잔존
+      - 신규 `scripts/run_grants_ingest.py` — B7과 같은 부류였다. `ingest_bizinfo_grants`는
+        구현·라이브 테스트가 다 있는데 **부르는 것이 0건**이었다(`test_source_watch_live.py:32`가
+        이미 적어 뒀다). 감시(`run_source_watch`)는 *무엇이 바뀌었는지*를 보고 인입은
+        *그 내용을 적재*한다 — 감시만 돌면 신선도는 갱신되지만 `grants_catalog`가 비어
+        MON-03이 매칭할 대상이 없다.
+      - 신규 `src/infrastructure/batch_env.py` — DSN 규칙을 **한곳으로** 올렸다. 두 벌이면
+        한쪽만 고쳐지고 그 한쪽이 조용히 app DSN을 집는다. `src/` 안이라 `test_env_key_parity`가
+        키 문서화를 강제한다(스크립트만 읽으면 센서 밖이다).
+      - 🔒 **신규 0건은 성공이다** — 공고가 없는 날이 있다. 여기서 실패로 만들면 그런 날마다
+        Job이 빨개진다. "0건 vs 수집 멈춤"의 판정은 `run_source_watch`의 신선도 축이 한다.
+      - 🔒 상류 예외는 **종류만** 남긴다 — 메시지에 매장·크레덴셜 조각이 섞일 수 있다.
+      - 테스트 7건 + **뮤테이션 5종 전부 탐지**(DSN 미설정을 성공으로 · 실패를 성공으로 ·
+        예외 원문 노출 · 전역 scope를 tenant scope로 · **0건을 실패로(과탐 대조)**).
+      - **잔여**: `ingest_law`(법령) — OKF 어댑터 조립이 더 필요하고 **PLAN_32 A10**이 소유한다.
 - [ ] 4.2 PLAN_37 카카오 알림톡 실배선 (템플릿 심사 후)
 - [ ] 4.3 PLAN_41 정산 대사 (POS connector 결정 후)
 - [ ] 4.4 capability 지시 매핑 확장 — 현재 `mon03`뿐(`agents/instructions.py`).
