@@ -1,0 +1,75 @@
+id: delivery.gitops
+applies_when: "§5에 delivery.deploy가 있고 target.runtime이 kubernetes일 때"
+
+questions:
+  - key: visibility
+    ask: "배포 상태를 어떻게 보고 싶나요?"
+    options:
+      - { value: ui, label: "화면으로 실시간 확인", note: "권장 — 초기에는 눈으로 보는 게 학습·디버깅에 훨씬 빠르다" }
+      - { value: cli, label: "CLI·알림으로 충분", note: "리소스를 덜 먹는다" }
+  - key: drift_policy
+    ask: "누가 클러스터를 직접 고쳤을 때 어떻게 할까요?"
+    options:
+      - { value: self_heal, label: "자동으로 Git 상태로 되돌림", note: "권장 — Git이 유일한 진실이 된다" }
+      - { value: alert_only, label: "알리기만 하고 두기", note: "긴급 수동 대응 여지를 남긴다" }
+
+options:
+  - id: pull-based-gitops-ui
+    label: 풀 방식 GitOps 컨트롤러 (UI 포함)
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      visibility: [ui]
+      ops_capacity: [low, mid, high, platform_team]
+      budget: [low, mid, high]
+    warns:
+      - "설치 매니페스트의 주석이 길어 일반 적용이 실패할 수 있다 — 서버 사이드 적용을 써라"
+      - "프라이빗 저장소 자격증명은 캐시된다. 등록 후 컨트롤러 전체를 재시작해야 반영되는 경우가 있다"
+      - "자격증명 시크릿을 매니페스트로 커밋하면 나중에 자기 자신이 동기화하며 덮어쓴다 — 커밋하지 말고 직접 적용하라"
+      - "설치 시 함께 들어오는 네트워크 정책이 저장소 접근을 막아, 동기화는 성공으로 보이는데 내용이 갱신되지 않는 상태가 될 수 있다"
+      - "컨트롤러를 통째로 재시작하면 기본 프로젝트 리소스가 유실되어 애플리케이션이 오류 상태로 바뀔 수 있다"
+      - "컨트롤러 일체가 CPU 0.5코어 수준을 상시 점유한다 — 용량 원장에 반영하라"
+    forward_constraints:
+      - set_now: { control_plane: gitops, direct_mutation: forbidden }
+        breaks_later: [delivery.deploy, tenancy.isolation, secret.store]
+        reason: "★ 이 순간부터 모든 변경은 Git을 거쳐야 한다. 직접 조작하면 되돌려진다. 플러그인 자신에게도 적용된다"
+      - set_now: { app_directory_layout: "환경별 디렉터리 분리" }
+        breaks_later: [tenancy.isolation]
+        reason: "단일 디렉터리로 시작하면 테넌트 분리 시 전면 재배치가 필요하다"
+    reversal_cost: yellow
+    cost_hint: "노드 비용에 흡수 (CPU 약 500m)"
+
+  - id: pull-based-gitops-lite
+    label: 풀 방식 GitOps 컨트롤러 (경량, UI 없음)
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      visibility: [cli]
+      ops_capacity: [mid, high, platform_team]
+      budget: [low]
+    warns:
+      - "배포 상태를 눈으로 볼 수 없어 초기 학습·장애 대응이 느려진다"
+    forward_constraints:
+      - set_now: { control_plane: gitops, direct_mutation: forbidden }
+        breaks_later: [delivery.deploy, tenancy.isolation]
+        reason: "위와 동일"
+    reversal_cost: yellow
+    cost_hint: "CPU 약 100m"
+
+  - id: push-based-ci-deploy
+    label: CI에서 직접 배포 (푸시 방식)
+    targets: [any]
+    runtime: [kubernetes, managed]
+    fits:
+      ops_capacity: [low]
+      budget: [low]
+    warns:
+      - "클러스터 자격증명을 CI에 보관해야 한다"
+      - "누가 언제 무엇을 배포했는지는 CI 로그에만 남고, 클러스터 실제 상태와 Git이 어긋나도 감지되지 않는다"
+      - "롤백이 '이전 파이프라인 재실행'이 되어 재현성이 낮다"
+    reversal_cost: green
+    cost_hint: "추가 비용 없음"
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}

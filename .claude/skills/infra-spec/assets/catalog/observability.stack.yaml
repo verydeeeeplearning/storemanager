@@ -1,0 +1,91 @@
+id: observability.stack
+applies_when: "§5에 observability.* 가 하나라도 있을 때. metrics·logs·traces·alerting을 한 결정으로 묶는다"
+
+questions:
+  - key: retention
+    ask: "지표와 로그를 얼마나 보관해야 하나요?"
+    options:
+      - { value: 14d, label: "2주", note: "권장 기본 — 대부분의 장애 분석에 충분" }
+      - { value: 90d, label: "3개월", note: "비용 증가" }
+      - { value: 1y,  label: "1년 이상", note: "감사 요건이면. 장기 보관은 별도 아카이브로 분리하는 게 싸다" }
+  - key: pii_in_logs
+    ask: "로그에 개인정보가 섞일 가능성이 있나요?"
+    options:
+      - { value: possible, label: "가능성 있음", note: "권장 가정 — 마스킹과 접근 제어가 필요" }
+      - { value: none, label: "없음", note: "" }
+  - key: alert_channel
+    ask: "알림을 어디로 받나요?"
+    options:
+      - { value: chat, label: "팀 채팅", note: "권장 기본" }
+      - { value: email, label: "이메일", note: "" }
+      - { value: pager, label: "온콜 호출 시스템", note: "24/7 대응 체계가 있을 때" }
+
+options:
+  - id: selfhosted-oss-stack
+    label: 클러스터 내 오픈소스 관측 스택
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      ops_capacity: [mid, high, platform_team]
+      budget: [low]
+      retention: [14d, 90d]
+    warns:
+      - "차트 기본 리소스 요청이 소형 노드 2대의 여유를 대부분 먹는다 — 설치 직후 요청량을 낮춰라"
+      - "데이터소스를 여러 개 붙일 때 기본 데이터소스를 둘 이상으로 표시하면 대시보드가 기동에 실패한다. **두 번째 데이터소스를 추가하는 시점이 아니라 첫 설치 때** 기본 표시를 끄고 시작하라"
+      - "규칙 리소스에 수집기가 인식하는 라벨을 붙이지 않으면 규칙이 로드되지 않고 조용히 무시된다"
+      - "일부 컴포넌트는 컨테이너가 여러 개라 단순 병합 패치로 리소스를 못 고친다"
+      - "로그 저장소는 스키마·버킷 설정을 빠뜨리면 즉시 재시작 루프에 빠진다"
+    version_lock:
+      note: "지표·로그·트레이스 컴포넌트의 조합 버전을 함께 고정한다"
+    forward_constraints:
+      - set_now: { default_datasource: "지표 하나만" }
+        breaks_later: [observability.traces, observability.logs]
+        reason: "★ 지금 안 끄면 트레이스를 추가하는 시점에 대시보드가 죽는다. 가장 흔한 지연 폭발 사례"
+      - set_now: { dedicated_nodepool_or_reduced_requests: true }
+        breaks_later: [secret.store, messaging.stream]
+        reason: "관측 스택이 기본 노드 CPU를 선점하면 이후 컴포넌트가 스케줄되지 않는다"
+      - set_now: { rule_selector_label: "수집기 릴리스명과 일치" }
+        breaks_later: [observability.alerting]
+        reason: "라벨이 어긋나면 알림 규칙이 로드되지 않는다"
+    reversal_cost: yellow
+    cost_hint: "노드·볼륨 비용에 흡수. 소형 클러스터에서 월 $15~40"
+
+  - id: cloud-native-observability
+    label: 클라우드 제공 관측 서비스
+    targets: [aws, gcp, azure, ncp]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low, mid]
+      budget: [mid, high]
+      retention: [14d, 90d, 1y]
+    excluded_when:
+      - "constraints.data_residency == onprem"
+    warns:
+      - "로그 수집량 기준 과금이라 디버그 로그를 켠 채로 두면 비용이 빠르게 는다"
+      - "보존 기간 기본값이 길게 잡혀 있는 경우가 많다 — 명시적으로 줄여라"
+    forward_constraints:
+      - set_now: { log_level: info, sampling: "트레이스 10%" }
+        breaks_later: []
+        reason: "기본값으로 두면 비용이 예측을 벗어난다"
+    reversal_cost: green
+    cost_hint: "수집량 GB당 과금. 소규모 월 $20~60"
+
+  - id: saas-observability
+    label: 외부 관측 SaaS
+    targets: [any]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low]
+      budget: [high]
+      retention: [90d, 1y]
+    excluded_when:
+      - "constraints.data_residency == onprem"
+      - "requirements.pii_in_logs == possible and constraints.regulation contains privacy"
+    warns:
+      - "로그에 개인정보가 섞이면 국외 이전 이슈가 된다 — 마스킹을 수집 단계에서 하라"
+      - "호스트·컨테이너 단위 과금이라 노드를 늘리면 비용이 같이 뛴다"
+    reversal_cost: green
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}

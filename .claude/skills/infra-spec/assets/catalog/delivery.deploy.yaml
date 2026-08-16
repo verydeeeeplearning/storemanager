@@ -1,0 +1,84 @@
+id: delivery.deploy
+applies_when: "§5에 delivery.deploy가 있을 때"
+
+questions:
+  - key: downtime_tolerance
+    ask: "배포 중 잠깐의 끊김을 허용할 수 있나요?"
+    options:
+      - { value: seconds, label: "수 초 정도는 괜찮음", note: "권장 초기값 — 롤링으로 충분" }
+      - { value: none, label: "끊기면 안 됨", note: "무중단 전략 필요. 순간적으로 파드 수가 2배가 된다" }
+  - key: verification
+    ask: "새 버전을 실제 트래픽으로 검증하고 싶나요?"
+    options:
+      - { value: false, label: "아니오 — 배포 후 지표만 확인", note: "권장 초기값" }
+      - { value: true, label: "예 — 일부 트래픽만 먼저 보내고 싶음", note: "카나리 필요. 가중치 라우팅이 전제" }
+
+options:
+  - id: rolling
+    label: 롤링 업데이트
+    targets: [any]
+    runtime: [kubernetes, managed]
+    fits:
+      downtime_tolerance: [seconds]
+      verification: [false]
+      ops_capacity: [managed_pref, low, mid, high]
+      budget: [low, mid, high]
+    warns:
+      - "종료 처리와 준비 상태 검사가 제대로 없으면 짧은 오류가 실제로 발생한다"
+    reversal_cost: green
+    cost_hint: "추가 비용 없음"
+
+  - id: bluegreen
+    label: 블루/그린
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      downtime_tolerance: [none]
+      verification: [false]
+      ops_capacity: [mid, high, platform_team]
+      budget: [mid, high]
+    warns:
+      - "전환 순간 파드 수가 2배가 된다 — 용량 원장에 최대치를 기준으로 잡아라"
+      - "기존 배포 리소스와 새 롤아웃 리소스를 동시에 두면 둘 다 배포된다. 전환 시 이전 것을 반드시 제거하라"
+      - "미리보기용 서비스를 지우면 롤아웃이 비정상 상태가 된다"
+    forward_constraints:
+      - set_now: { preview_service: true, weighted_ingress: required }
+        breaks_later: [network.ingress]
+        reason: "가중치 분배가 가능한 진입점이어야 한다"
+    reversal_cost: yellow
+    cost_hint: "전환 중 한시적으로 컴퓨트 2배"
+
+  - id: canary
+    label: 카나리
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      downtime_tolerance: [none]
+      verification: [true]
+      ops_capacity: [high, platform_team]
+      budget: [mid, high]
+    warns:
+      - "블루/그린에서 전환할 때 설정만 바꿔 적용하면 컨트롤러가 이전 상태를 유지한다. Git을 먼저 갱신하고 리소스를 재생성해야 한다"
+      - "복제본을 1로 줄여둔 상태에서 카나리를 돌리면 새 파드와 기존 파드가 자원을 다투다 양쪽 다 못 뜨는 교착이 생긴다"
+      - "자동 판정을 붙이려면 지표 기준이 먼저 있어야 한다. 지표 없이 카나리만 켜면 그냥 느린 배포다"
+    forward_constraints:
+      - set_now: { preview_service: true, weighted_ingress: required, metrics: required }
+        breaks_later: [network.ingress, observability.metrics]
+        reason: "판정 기준이 될 지표와 가중치 라우팅이 전제다"
+    reversal_cost: yellow
+    cost_hint: "전환 중 한시적으로 컴퓨트 증가"
+
+  - id: recreate
+    label: 전체 교체
+    targets: [any]
+    runtime: [kubernetes, managed]
+    fits:
+      downtime_tolerance: [seconds]
+      budget: [low]
+    warns:
+      - "명시적 다운타임이 생긴다. 내부 도구나 배치 전용에만 쓴다"
+    reversal_cost: green
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}
