@@ -69,11 +69,22 @@
       `LANGFUSE_PUBLIC_KEY`를 참조해 rollout step이 `unbound variable`로 즉사하던 것을 수정.
       유입=`461b1ae`(LangSmith 제거)에서 소비처만 바꾸고 정의를 안 옮김.
       회귀 센서 `test/harness/test_workflow_env_parity.py`(M56 DETECTED).
-- [ ] **0.2 로컬 결선** — `web/.env.local`에 `STOREOS_API_URL` + Supabase 값.
-      웹을 로컬 api 컨테이너에 붙여 **실제로 데이터가 흐르는지** 눈으로 확인.
-- [ ] **0.3 결선 센서(RED 먼저)** — `E2E_MOCK` 없이 도는 스모크 1개.
-      실 백엔드에 붙어 표면 하나가 200을 받는 것을 고정한다.
-      **이게 없으면 0.2는 다시 조용히 풀린다** — 지금 상태가 정확히 그래서 생긴 것이다.
+- [x] **0.2 결선 계약 문서화** — 원인을 특정했다: **값은 있는데 닿지 않는다.**
+      Next는 `web/`에서 실행돼 `web/.env.local`만 읽는데 `web/`에는 env 파일이 **하나도
+      없었고**, Supabase 값은 레포 **루트** `.env.local`에 있었다. `STOREOS_API_URL`은
+      어디에도 없다(루트 `.env`·`.env.example` 모두 빈 값). 그래서 manager BFF 전 라우트가
+      `manager_upstream_not_configured` 503이다.
+      신규 `web/.env.example` + 센서 `test/harness/test_web_env_key_parity.py`.
+      🔒 루트 `.env`를 web으로 끌어오지 않는다 — `SUPABASE_SERVICE_ROLE_KEY`가 거기 있다.
+      **잔여(사람)**: `cp web/.env.example web/.env.local` 후 값 입력 → `pnpm dev`로 육안 확인.
+- [x] **0.3 결선 센서** — `test/harness/test_bff_backend_path_parity.py`(37 케이스).
+      BFF가 프록시하는 상류 경로 35개가 백엔드 OpenAPI 157개에 실재하는지 대조한다.
+      동적 디스패치 2개(`${command}`·`${resource}`)는 BFF 허용목록으로 펼쳐서 본다.
+      **현재 parity 100%** — 계약은 이미 맞아 있었고 빠진 건 설정이었다.
+      M60(백엔드 경로 개명) DETECTED.
+      > ⚠️ 경로 **존재**만 본다. 스키마·권한·실제 데이터 흐름은 못 본다. 그건 실 Supabase
+      > 자격증명이 있어야 도는 스모크의 몫이고, 그 자격증명은 사람이 준다(지어내지 않는다).
+      > 이 센서는 그 스모크가 생기기 전까지 **지금 CI에서 도는** 유일한 결선 방어선이다.
 - [ ] **0.4 모바일 테스트를 CI로** — `pnpm --dir mobile test` 21건이 현재 CI 밖이다.
 - [ ] **0.5 B2 착수** — `web/Dockerfile` + 배포 step. **웹 배포 경로가 0건**이라 지금은 제품
       표면을 배포할 방법 자체가 없다(PLAN_34 §3.1은 Cloud Run `web`을 전제).
