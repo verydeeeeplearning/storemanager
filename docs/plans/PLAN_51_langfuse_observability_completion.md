@@ -1097,6 +1097,67 @@ if envelope.event_name == "model.turn" and envelope.cost_ref is None:
 
 ---
 
+## 8.5 Phase 5a — 게이트웨이 모델 span ✅ 완료 (2026-08-17)
+
+**Goal**: 모델 경계가 `MODEL_TRACE_EVENT_ORDER` 앞 5단을 낸다. **게이트웨이 본문은 0줄 변경.**
+**Status**: **Complete**
+
+### 무엇을 만들었나
+
+`src/infrastructure/observability/tracing_gateway.py` — `TracingModelGateway`,
+`ModelGatewayPort` 를 감싸는 데코레이터.
+
+원안의 `_record_event` choke point 는 **철회**했다(§0.3-4). 그 지점은 성공 경로에서 1회만
+불리고(5단 순서 불가), 받는 것이 정제본이 아니라 **원문**이며 감사 `entry` 에 `actor_id` 가
+이미 들어 있다 — 가장 짧은 구현이 가장 위험한 구현이었다.
+
+| 항목 | 결정 |
+|---|---|
+| 발화 | `record_guarded` **만** 쓴다(Phase 1) — 관측이 모델 호출을 죽이지 않는다 |
+| `payload_ref` | `output_ref` 를 **경계에서 해싱**한다(`model-output:sha256:…`) |
+| `cost_ref` 없음 | `model.turn` 을 **내지 않고** `guardrail.block` 으로 흔적을 남긴다 |
+| 모델 실패 | **삼키지 않는다** — 흔적만 남기고 그대로 올린다 |
+| `embed` | 위임만 한다 — 임베딩은 텍스트 생성 경로가 아니므로 `model.turn` 어휘를 쓰지 않는다 |
+
+🔒 **왜 경계에서 해싱하나(D-7 제약)**: `ModelResult.output_ref` 는 `output_schema_ref` 가
+없으면 **모델 원문**이다. D-7("ref 만 남기면 충분")의 전제가 관측에 원문이 없다는 것이므로,
+`_safe_ref` 가 발화 쪽에서 한 번 더 걸러 주더라도 **경계에서 먼저 좁힌다**. 이미 ref 모양이어도
+해싱한다 — "이건 ref 겠지" 를 판정하는 순간 Phase 0이 닫은 통과형 분기가 다시 생긴다.
+
+### 조립 — run 스코프로 감싼다
+
+게이트웨이는 driver 조립 시 한 번 만들어지지만 `ctx`(identity·policy·capability)는 run 마다
+다르다. 그래서 `GatewayBoundModelFactory` 바로 앞, `ctx` 가 해석된 뒤에 씌운다.
+
+### 테스트 (6건)
+
+`test/unit/observability/test_tracing_model_gateway.py`(5) +
+`test/unit/agents/test_tick_driver_tracing.py` 의 AST 짝 센서(1).
+
+- 앞 5단 순서 · 실 호출 1회(대신하거나 반복하지 않는다)
+- 🚨 **R-1 회귀**: `APP_ENV=prod` + 정산 행 없음 → `model.turn` 미발화 · `guardrail.block` 발화 ·
+  **모델 결과는 살아 있다**. `prod` 를 강제하지 않으면 `or not is_prod()` 로 공허하게 통과한다
+- provider 실패는 전파된다(관측 실패와 제품 실패는 다르다)
+- 🔒 **원문 미노출** — span ref 에 모델 원문·전화번호가 없다
+- AST 센서 — 조립이 `gateway=traced_gateway` 를 넘기는지. 데코레이터를 만들고 **꽂지 않는** 것이
+  이 레포의 반복 실패 형태다(P0-A·P0-B)
+
+### 정정 2건 (작업 중)
+
+1. `has_model_trace_event_order` 는 **run 수준** 판정이라 `trace.persist` 까지 요구한다. 그건
+   tick 종결 이벤트이므로 모델 경계의 것이 **아니다**(함께 내면 아직 도는 run 이 완결로 보인다).
+   단언을 "앞 5단 + tick 이벤트를 이어붙이면 성립" 으로 바꿨다.
+2. 처음 쓴 배선 테스트가 `or True` 로 끝나 **공허했다.** 삭제하고 AST 센서만 남겼다 —
+   공허한 초록은 없는 것보다 나쁘다.
+
+### 남은 것 (Phase 5b/5c)
+
+- [ ] `tool.call` — 도구 경계. 조립 지점 **전수**(X-7: OKF vision 조립은 `tenant_id=""` 이고
+      `graph_runs` 행이 없어 면제가 필요하다)
+- [ ] 도너 도구 경계 `tool.call` 결정(5c)
+
+---
+
 ## 9. Phase 6 — 커버리지 판정을 실제로 돌린다 (G4 + G8)
 
 **Goal**: 종결 커버리지가 **판정되고**, 미달이면 신호가 남는다.
@@ -1391,14 +1452,14 @@ docker compose -f deploy/local/langfuse/compose.yaml up -d
 | **2 — exporter 단일화 + 풀·캐시** | G6 | **Complete** (2026-08-17) | **100%** |
 | **3S — traceparent 스파이크** | — | **Complete** (2026-08-17) | **100%** |
 | **3 — trace 계층 (국소 IdGenerator)** | G2 | **Complete** (2026-08-17) | **100%** |
-| 5a — 게이트웨이 모델 span (데코레이터) | G1-b | Pending | 0% |
+| **5a — 게이트웨이 모델 span (데코레이터)** | G1-b | **Complete** (2026-08-17) | **100%** |
 | 5b — 도구 span | G1-b | Pending | 0% |
 | 5c — 도너 도구 경계 | G1-b | Pending | 0% |
 | 4 — 드라이버 span (`driver.call` 매핑 제거) | G1-a | Pending | 0% |
 | 6 — 커버리지 판정 | G4·G8 | Pending | 0% |
 | 7 — 비용·토큰·readiness (투영 인자) | G5·G7 | Pending | 0% |
 
-**Overall: 약 50%** (Phase 0 · 1 · **2** · 3S · 3 완료 — 남은 것은 5a/5b/5c · 4 · 6 · 7)
+**Overall: 약 60%** (Phase 0 · 1 · 2 · 3S · 3 · **5a** 완료 — 남은 것은 5b/5c · 4 · 6 · 7)
 
 **▶ 다음 실행 작업**: **Phase 5a** — 포트 + 게이트웨이 모델 span(데코레이터) + R-1 회귀 3종.
 ✅ 사람 결정 **D-5·D-6·D-7 전부 확정**(2026-08-17) — 착수 게이트 해제됐다. §11.1 참조.
@@ -1425,7 +1486,7 @@ Phase 5 착수 전까지 닫아야 한다.
 ### 성공 기준 추적
 
 - [x] SC-1 trace 1건·계층 (Phase 3) ✅ 실 Langfuse 확인 — 6 span / trace 1건 / root 1개
-- [ ] SC-2 모델·토큰·비용 (Phase 5a+7)
+- [ ] SC-2 모델·토큰·비용 — span ✅ Phase 5a / 토큰·비용 값은 Phase 7
 - [ ] SC-3 tool.call·guardrail.block (Phase 5b)
 - [ ] SC-4 approval.gate (Phase 4) — `driver.call`은 완료 신호에서 **제거**됐다(§0.3-5)
 - [ ] SC-5 실패가 로그에 (Phase 1 — **`SpanExporter` 층**)

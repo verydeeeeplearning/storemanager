@@ -128,3 +128,39 @@ def test_the_driver_refuses_to_run_without_a_tracer() -> None:
     )
     with pytest.raises(InvalidValue, match="trace"):
         driver(_claimed(), _Scope())
+
+
+def test_composition_wraps_the_gateway_for_the_model_boundary() -> None:
+    """짝 센서 — AST 로 조립 지점을 본다.
+
+    런타임으로 확인하려면 실 모델을 불러야 하므로, 여기서는 `GatewayBoundModelFactory` 가
+    **감싸지 않은 `gateway`** 를 받지 않는지 문법이 아니라 AST 로 고정한다.
+    """
+    import ast
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[3] / "src/infrastructure/composition.py").read_text(
+        encoding="utf-8"
+    )
+    tree = ast.parse(source)
+    builder = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "build_agent_tick_driver"
+    )
+    factory_calls = [
+        node
+        for node in ast.walk(builder)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "GatewayBoundModelFactory"
+    ]
+
+    assert factory_calls, "센서가 대상을 못 찾았다 — 배선이 바뀌었으면 센서를 먼저 고쳐라"
+    for call in factory_calls:
+        passed = {kw.arg: kw.value for kw in call.keywords}
+        gateway_arg = passed.get("gateway")
+        assert isinstance(gateway_arg, ast.Name), "gateway 인자를 읽을 수 없다"
+        assert gateway_arg.id == "traced_gateway", (
+            f"모델 경계가 관측을 지나지 않는다: gateway={gateway_arg.id}"
+        )

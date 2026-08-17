@@ -1,0 +1,144 @@
+"""모델 경계 관측 — 포트를 감싸는 데코레이터 (PLAN_51 Phase 5a).
+
+## 왜 데코레이터인가 (원안의 choke point 를 철회했다)
+
+원안은 `StaticModelGateway._record_event` 를 단일 발화 지점으로 골랐다. 두 가지가 틀렸다:
+
+1. 그 함수는 **성공 경로에서 1회**만 호출된다 → `privacy.policy_decision` → `redaction.apply`
+   → `model.turn` → `output.sanitize` → `eval.sample_decision` 5단 순서를 낼 수 없다
+2. 그 지점이 받는 것은 정제본이 아니라 **원문**이다(`request.raw_payload`). 정제본은 `_run` 의
+   지역변수이고 감사 `entry` 에는 `actor_id` 가 이미 들어 있다 —
+   **가장 짧은 구현이 가장 위험한 구현이었다**
+
+포트를 감싸면 게이트웨이 본문은 **0줄** 바뀌지 않는다. 경계에서만 발화하므로
+`test_langfuse_boundary.py` 규약(redaction 우회 경로 금지)과도 정합한다.
+
+## 무엇을 싣나 — ref 만 (D-7 전제)
+
+*"파기 요청 시 ref 만 남기면 충분"* 이라는 결정의 전제가 **관측에 원문이 없다**는 것이다.
+`ModelResult.output_ref` 는 `output_schema_ref` 가 없으면 **모델 원문 텍스트**이므로
+그대로 실으면 안 된다. 여기서는 해싱한다 — `_safe_ref` 가 발화 쪽에서 한 번 더 걸러 주지만,
+**경계에서 먼저 좁히는 것**이 이 결정의 전제를 지키는 방법이다.
+
+## 🚨 관측이 모델 호출을 죽이지 않는다
+
+`model.turn` 은 `cost_ref` 없이 발화하면 raise 한다(파이썬 + DB CHECK 이중). 그리고
+`model_cost_ref` 는 prod 에서 정산 원장 행이 없으면 `None` 이다. 그때 발화가 raise 하면
+`tick.py:196-206` 이 lease 를 반납하고 다시 raise 하므로 **결정론적 무한 재시도**가 된다.
+
+그래서 이 데코레이터는:
+
+- 발화에 **`record_guarded`** 만 쓴다(Phase 1)
+- `cost_ref` 가 없으면 `model.turn` 을 **아예 내지 않고** `guardrail.block` 으로 흔적을 남긴다 —
+  조용히 건너뛰면 커버리지 판정이 "모델을 안 썼다"로 읽는다
+- 모델 **실패는 삼키지 않는다.** 관측 실패와 제품 실패는 다르다
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from hashlib import sha256
+from typing import Any
+
+from src.domain.interfaces.ports import (
+    EmbeddingResult,
+    ModelRequest,
+    ModelResult,
+    PolicySnapshot,
+    TokenBudget,
+)
+
+_log = logging.getLogger(__name__)
+
+
+def _content_ref(kind: str, value: str | None) -> str | None:
+    """본문일 수 있는 값을 **경계에서** 불투명하게 만든다.
+
+    이미 ref 모양이어도 해싱한다 — 여기서 "이건 ref 겠지" 를 판정하는 순간 Phase 0이 닫은
+    통과형 분기가 다시 생긴다. 조인이 필요한 값은 호출자가 명시적으로 넘긴다.
+    """
+    if value is None:
+        return None
+    return f"{kind}:sha256:{sha256(value.encode()).hexdigest()}"
+
+
+@dataclass
+class TracingModelGateway:
+    """`ModelGatewayPort` 를 감싸 모델 경계 span 을 낸다. 계약은 그대로다."""
+
+    inner: Any
+    tracer: Any
+    context_for: Any
+    last_cost_ref: str | None = field(default=None, init=False)
+
+    def complete(
+        self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget
+    ) -> ModelResult:
+        return self._traced("complete", request, policy, budget)
+
+    def classify(
+        self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget
+    ) -> ModelResult:
+        return self._traced("classify", request, policy, budget)
+
+    def embed(
+        self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget
+    ) -> EmbeddingResult:
+        """임베딩은 텍스트 생성 경로가 아니다 — `model.turn` 어휘를 쓰지 않는다."""
+        return self.inner.embed(request, policy, budget)
+
+    def _traced(
+        self, method: str, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget
+    ) -> ModelResult:
+        ctx = self.context_for(request)
+        key = request.request_id
+        self._emit(ctx, "privacy.policy_decision", f"model:{key}:privacy")
+        self._emit(ctx, "redaction.apply", f"model:{key}:redact")
+        try:
+            result = getattr(self.inner, method)(request, policy, budget)
+        except Exception:
+            # 🔒 모델 실패는 삼키지 않는다 — 흔적만 남기고 그대로 올린다.
+            self._emit(ctx, "guardrail.block", f"model:{key}:failed")
+            raise
+
+        cost_ref = self._cost_ref(ctx, request.request_id)
+        self.last_cost_ref = cost_ref
+        if cost_ref is None:
+            # cost_ref 없이 `model.turn` 을 내면 발화가 raise 한다(파이썬 + DB CHECK).
+            # 조용히 건너뛰면 커버리지가 "모델을 안 썼다"로 읽으므로 흔적을 남긴다.
+            _log.warning(
+                "model.turn omitted: no durable cost ref (request=%s) — budget ledger not settled",
+                request.request_id,
+            )
+            self._emit(ctx, "guardrail.block", f"model:{key}:no-cost-ref")
+        else:
+            self._emit(
+                ctx,
+                "model.turn",
+                f"model:{key}:turn",
+                payload_ref=_content_ref("model-output", result.output_ref),
+                cost_ref=cost_ref,
+            )
+        self._emit(
+            ctx,
+            "output.sanitize",
+            f"model:{key}:sanitize",
+            payload_ref=_content_ref("model-output", result.output_ref),
+        )
+        self._emit(ctx, "eval.sample_decision", f"model:{key}:eval")
+        return result
+
+    def _emit(self, ctx: Any, event_name: str, logical_key: str, **kwargs: Any) -> None:
+        """발화는 **봉쇄된 것만** 쓴다 — 관측이 모델 호출을 죽이지 않는다(SC-7)."""
+        self.tracer.record_guarded(ctx, event_name, logical_key, **kwargs)
+
+    def _cost_ref(self, ctx: Any, request_id: str) -> str | None:
+        resolver = getattr(self.tracer, "model_cost_ref", None)
+        if not callable(resolver):
+            return None
+        try:
+            return resolver(ctx, request_id)
+        except Exception as exc:  # noqa: BLE001 -- 원장 조회 실패가 모델 호출을 죽이지 않는다
+            _log.warning("durable cost ref lookup failed: kind=%s", type(exc).__name__)
+            return None

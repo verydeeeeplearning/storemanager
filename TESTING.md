@@ -414,6 +414,8 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | **trace 계층**(PLAN_51 Phase 3 · SC-1) | `test/unit/observability/test_trace_hierarchy.py`(3) — trace 1건·root 1개·자식 전부 parent |
 | **커넥션 풀**(PLAN_51 Phase 2) | `test/integration/test_connection_pool_pg.py`(4) — 백엔드 재사용 · DSN당 풀 1개 · **테넌트 GUC 미누수** |
 | **팩토리 계약**(PLAN_51 Phase 2) | `test/harness/test_connection_factory_contract.py`(3, 상시) — 팩토리 결과를 `with` 밖에서 붙잡으면 실패. 양성 대조 + 빌더 호출 면제 |
+| **모델 경계 span**(PLAN_51 Phase 5a) | `test/unit/observability/test_tracing_model_gateway.py`(5) — 앞 5단 순서 · **R-1 회귀**(`APP_ENV=prod` 강제) · 원문 미노출 |
+| **모델 경계 배선**(PLAN_51 Phase 5a) | `test/unit/agents/test_tick_driver_tracing.py` AST 센서 — 조립이 `gateway=traced_gateway` 를 넘기는가 |
 
 ### PLAN_26 AgentOps Cloud-native Overlay
 | Area | 테스트 |

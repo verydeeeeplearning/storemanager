@@ -2312,6 +2312,7 @@ def build_agent_tick_driver(
     def driver(claimed: Any, scope: Any) -> Any:
         from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
         from src.infrastructure.agents.tick_driver import AgentGraphDriver
+        from src.infrastructure.observability.tracing_gateway import TracingModelGateway
 
         # `RunContextResolver`를 쓴다 — 손으로 RunContext를 만들면 이것들이 전부 빠진다:
         # durable stop 요청 확인, stale claim(run_version) 확인, 아티팩트 가용성, 그리고
@@ -2329,7 +2330,16 @@ def build_agent_tick_driver(
                 f"no agent instruction mapped for capability {ctx.capability!r} — "
                 "빈 프롬프트로 구동하지 않는다"
             )
-        model = GatewayBoundModelFactory(ctx=ctx, gateway=gateway)(
+        # 🔑 모델 경계 관측은 **run 스코프**로 감싼다(PLAN_51 Phase 5a). 게이트웨이는 driver
+        #    조립 시 한 번 만들어지지만 `ctx`(identity·policy·capability)는 run 마다 다르므로,
+        #    데코레이터를 여기서 씌워야 어느 run 의 span 인지 말할 수 있다.
+        #    발화는 `record_guarded` 만 쓴다 — 관측이 모델 호출을 죽이지 않는다(SC-7).
+        traced_gateway = TracingModelGateway(
+            inner=gateway,
+            tracer=tracer,
+            context_for=lambda _request, _ctx=ctx: _ctx,
+        )
+        model = GatewayBoundModelFactory(ctx=ctx, gateway=traced_gateway)(
             ctx.identity.model_name or "deepseek:deepseek-chat"
         )
         if store_for is None:
