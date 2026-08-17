@@ -911,10 +911,12 @@ our trace_id : 'tr1' (빌더) / 'trace:<uuid>' (실경로)      ← W3C trace-id
 
 ### 매핑 표 (구현 정본)
 
+🔴 **아래 원안 표의 둘째 줄이 SPEC 위반이었다** — 개정본은 그 아래 §7.5다.
+
 | `DriveOutcome` | span | 근거 |
 |---|---|---|
 | `termination_reason="waiting_approval"` (`agent.waiting`·`agent.interrupted`) | `approval.gate` | HITL 대기 진입 |
-| `done=True, termination_reason="completed"` | `driver.call` → `trace.persist` | 실행 완료 |
+| ~~`done=True, termination_reason="completed"`~~ | ~~`driver.call` → `trace.persist`~~ | **폐기**(V-3·R-10) |
 | `done=True, termination_reason="failed"` | `guardrail.block` → `trace.persist` | 실패 종결 |
 | `done=False, termination_reason="running"` | (없음) | 🔒 아직 도는 run에 종결 이벤트를 찍지 않는다 |
 | 승인 후 재개 성공 | `approval.gate` → `driver.call` | `resume_approve` 경로 |
@@ -1094,6 +1096,56 @@ if envelope.event_name == "model.turn" and envelope.cost_ref is None:
 - [ ] `test/harness/test_langfuse_boundary.py` **여전히 GREEN** (콜백을 달지 않았다는 증거)
 - [ ] 성능: 실 PG 통합테스트에서 run당 추가 지연 측정·기록 (§10 R-2)
 - [ ] **관통 스모크**: 모델을 호출한 run → Langfuse에 `model.turn`이 보인다
+
+---
+
+## 7.5 Phase 4 — 드라이버 span (개정본) ✅ 완료 (2026-08-17)
+
+**Status**: **Complete** — 핵심은 span 을 **더 내는 것이 아니라 하나를 빼는 것**이었다.
+
+### 🚨 `driver.call` 을 완료 신호에서 제거했다
+
+`SPEC:1290` 의 `driver.call` 필수 속성은 driver name·external endpoint class·retry count·
+degraded-mode·latency 다 — **외부 드라이버 호출**을 뜻한다. "tick 이 끝났다" 에 붙이는 것은
+SPEC 위반이고, 대가가 구체적이다: `canary.py:323` 이 라이브 run 에 `trajectory_coverage` 를
+호출하고 그 결과가 `promote|hold|rollback` 을 만드는데, 완료 run 이 `sync_success`(9종 요구)로
+분류되면 **전부 카나리 error** 가 된다(R-10).
+
+### 실측 — 에이전트 run 은 `driver.call` 을 낼 수 없고, 낼 필요도 없다
+
+| 확인 | 결과 |
+|---|---|
+| 외부 드라이버 경계 | `BaseDriver.call` **하나** — 이미 attempts·degraded·latency 를 `DriverObservation` 으로 기록한다 |
+| 그 호출자 | `ingest_bizinfo_grants`·`run_source_watch` = **배치 경로**. 전역 행이고 **run 컨텍스트가 없다**(`batch_env.py:5`) |
+| `DriverResult`·`DriverObservation` 소비처 | **0건** — 생산만 되고 아무도 읽지 않는다 |
+
+즉 에이전트 run 은 구조적으로 외부 드라이버를 부르지 않는다(이미 적재된 카탈로그를 읽는다).
+그리고 **커버리지 추론이 이미 그 경우를 처리한다**(`runtime_trace.py:232-233`):
+`model.turn` 이 있고 `driver.call` 이 없으면 → **`model_no_action`**.
+
+그 baseline 7종은 `agent.run` + Phase 5a 의 5종 + `trace.persist` 와 **정확히 일치한다.**
+즉 원안이 `driver.call` 을 억지로 넣은 이유(=`sync_success` 를 만족시키려는 것)가 애초에
+불필요했다. 도구를 쓴 run 의 여분 `tool.call` 은 부분수열 매칭이라 커버리지를 깨지 않는다.
+
+### 채운 것 — 종결 어휘를 **종료 사유**에 맞춘다
+
+`_terminal` 이 실패에도 `done=True` 를 주므로(X-3) `trace.persist` 만 보면 실패 run 이 성공
+경로로 읽힌다. 그래서:
+
+| 종료 | 발화 |
+|---|---|
+| `termination_reason="failed"` | **`guardrail.block`** → `trace.persist` |
+| `done=False`(승인 대기) | **`approval.gate`**, `trace.persist` 없음 |
+| `completed` | `trace.persist` |
+
+`approval.gate` 는 `ACTIVE_TRACE_BASELINE["interrupt"]` 가 요구한다 — 없으면 대기 run 의
+커버리지가 **영구 미달**이고 왜 멈췄는지 트레이스에서 읽을 수 없다(SC-4).
+
+### 테스트 3건 (`test_tick_driver_tracing.py`)
+
+- 승인 대기 → `approval.gate` 있고 **`trace.persist` 없다**(아직 도는 run)
+- 실패 종결 → `guardrail.block` 이 `trace.persist` **앞에**
+- 🔒 완료 → **`driver.call` 을 내지 않는다**(회귀 방지 — 이 span 을 다시 넣으면 카나리가 깨진다)
 
 ---
 
@@ -1372,6 +1424,79 @@ path 판정**이다. 즉 빈 칸을 채우려는 압력이 판정을 망가뜨�
 
 ---
 
+## 10.5 Phase 6 — 커버리지 판정 ✅ · Phase 7 — 사용량·readiness ✅ (2026-08-17)
+
+### Phase 6 — `validate_terminal` 에 호출자가 생겼다
+
+`validate_terminal` 은 **정의만 있고 호출자가 0건**이었다. `ACTIVE_TRACE_BASELINE` 이 요구를
+갖고 있는데 그것을 확인하는 코드가 실행되지 않았다.
+
+🚨 **그 메서드를 그대로 부르지 않았다.** 미달 시 `TracePublishError` 를 raise 하는데, tick 이
+잡지 않으면 lease 반납 + 재raise 로 **관측 미달 하나가 제품을 무한 재시도로 만든다.**
+그래서 `check_terminal_coverage` 를 새로 뒀다 — 경고 + `coverage_shortfalls` 카운터로 끝난다.
+**커버리지는 관측 게이트이고 제품 게이트가 아니다.**
+
+판정은 **종료된 run 에만** 붙인다. `interrupt` baseline 이 `trace.persist` 를 요구하는데 승인
+대기는 `done=False` 라 그것을 내지 않으므로 **구조적 도달 불가**다(M-1) — 대기 run 을 판정하면
+영구 미달로 보인다.
+
+#### 🔒 이 메커니즘의 한계를 테스트로 적었다
+
+경로는 **관측된 이름으로 추론**된다. 그래서 `model.turn` 이 빠지면 *"model 경로에서 model.turn
+이 없다"* 가 아니라 **경로 자체가 `no_action` 으로 얕아지고**, 누락 보고가 `('agent.step',)` 이
+되어 실제로 빠진 것을 가리키지 않는다.
+
+즉 이 게이트가 답하는 질문은 *"추론된 경로의 요구를 채웠는가"* 이고 *"내야 할 span 을 다
+냈는가"* 가 **아니다**. 후자를 원하면 run 이 무엇을 했는지에 대한 독립 근거가 필요하고 지금은
+없다. 이 차이를 모르면 초록 커버리지를 "관측 완비" 로 읽는다 — 그래서 사실로 고정했다
+(`test_the_gate_cannot_see_a_span_whose_absence_reclassifies_the_run`).
+
+### Phase 7 — 사용량은 **투영 인자**로, readiness 는 **3상태**로
+
+`to_langfuse_otlp_attributes(envelope, *, usage: ModelUsage | None = None)`.
+`PLAN_29:433` 이 봉투 필드 추가를 금지하므로 대안 D(투영 인자)를 택했다 — `ModelUsage` 는 이미
+도메인 포트이고 이 모듈이 이미 import 한다.
+
+🔒 **값이 없으면 속성을 넣지 않는다.** `0` 을 실으면 대시보드가 *"토큰 0개로 답했다"* 로 읽는다 —
+미지와 0 은 다르다.
+
+readiness 는 `trace_sink_health.trace_sink_state` 로 **4상태**다:
+
+| 상태 | 판단 |
+|---|---|
+| `unconfigured` | 미설정 **또는 거부된 목적지**(P0.3) |
+| `configured_unverified` | 방금 뜬 인스턴스 — 실패로 접으면 롤아웃을 막는다(M-3) |
+| `failing` | 🚨 전송 실패 관측 — 조용한 401 이 초록으로 통과하면 안 된다 |
+| `healthy` | 실제로 배달됐다 |
+
+2상태로 접으면 둘 중 하나가 망가진다: `configured_unverified` 를 실패로 보면 막 뜬 인스턴스가
+롤아웃을 막고, 성공으로 보면 `failing` 이 통과한다.
+
+### 센서가 두 번 나를 잡았다 (기록)
+
+1. **Phase 1 AST 짝 센서** — `check_terminal_coverage` 를 tick 에 넣자마자 빨개졌다. 그래서
+   *"이 메서드가 raise 하지 않는가"* 를 먼저 확인하고 `NON_FATAL_TRACER_CALLS` 에 등재했다.
+   센서가 **추가를 정당화하게 만드는** 것이 설계 의도다.
+2. **readiness 매니페스트 정확집합 센서** — 새 테스트에 `readiness` 마커를 달았더니 잡혔다.
+   등재는 **blocking 게이트 + 소유자(사람 이름)** 선언이므로 코딩 에이전트가 정할 수 없다 →
+   마커를 내리고 §10.9 잔여로 남겼다.
+3. 부수: 대역(fake) 2곳이 새 메서드를 빼먹어 tick 이 `AttributeError` 로 죽었다 — 조립 지점의
+   메서드가 늘면 **다른 디렉터리의 대역**이 먼저 깨진다(`[[narrow-test-runs-hide-broken-doubles]]`,
+   이 세션 3번째).
+
+### 10.9 남은 것 (사람 결정 필요)
+
+- [ ] **readiness 매니페스트 등재** — `trace_sink_state` 를 출시 게이트로 올릴지, 올린다면
+      **소유자와 blocking 여부**를 누가 정하는지. 지금은 함수와 테스트만 있고 게이트가 아니다
+- [ ] `model.turn` 에 실제 `usage` 를 흘리는 배선 — `TracingModelGateway` 가 `ModelResult.usage`
+      를 갖고 있으므로 발화에 태우면 되지만, 그러려면 `record_guarded` 가 `usage` 를
+      투영까지 운반해야 한다(발화 → publisher → exporter 3층). Phase 7 잔여
+- [ ] span 지속시간(C-6) — 모든 span 이 0ms 다(`started_at == ended_at`). exporter 가
+      `start_time`/`end_time` 을 넘기지 않는다. `ModelUsage["latency_ms"]` 가 이미 있으므로
+      값은 있고 **운반이 없다**
+
+---
+
 ## 11. 사람 결정 필요 (Human Decisions)
 
 | # | 결정 | 차단 범위 | 기본 가정(무응답 시) |
@@ -1532,11 +1657,11 @@ docker compose -f deploy/local/langfuse/compose.yaml up -d
 | **5a — 게이트웨이 모델 span (데코레이터)** | G1-b | **Complete** (2026-08-17) | **100%** |
 | **5b — 도구 span** | G1-b | **Complete** (2026-08-17) | **100%** |
 | **5c — 도너 도구 경계 결정** | G1-b | **Complete** (2026-08-17) | **100%** |
-| 4 — 드라이버 span (`driver.call` 매핑 제거) | G1-a | Pending | 0% |
-| 6 — 커버리지 판정 | G4·G8 | Pending | 0% |
-| 7 — 비용·토큰·readiness (투영 인자) | G5·G7 | Pending | 0% |
+| **4 — 드라이버 span (`driver.call` 매핑 제거)** | G1-a | **Complete** (2026-08-17) | **100%** |
+| **6 — 커버리지 판정** | G4·G8 | **Complete** (2026-08-17) | **100%** |
+| 7 — 비용·토큰·readiness (투영 인자) | G5·G7 | **Partial** — 투영·3상태 ✅ / 배선·지연 ⬜ | **60%** |
 
-**Overall: 약 75%** (Phase 0 · 1 · 2 · 3S · 3 · 5a · 5b · **5c** 완료 — 남은 것은 4 · 6 · 7)
+**Overall: 약 90%** (Phase 0·1·2·3S·3·4·5a·5b·5c·**6** 완료 + 7 부분 — §10.9 잔여 3건)
 
 **▶ 다음 실행 작업**: **Phase 5a** — 포트 + 게이트웨이 모델 span(데코레이터) + R-1 회귀 3종.
 ✅ 사람 결정 **D-5·D-6·D-7 전부 확정**(2026-08-17) — 착수 게이트 해제됐다. §11.1 참조.
@@ -1565,9 +1690,9 @@ Phase 5 착수 전까지 닫아야 한다.
 - [x] SC-1 trace 1건·계층 (Phase 3) ✅ 실 Langfuse 확인 — 6 span / trace 1건 / root 1개
 - [ ] SC-2 모델·토큰·비용 — span ✅ Phase 5a / 토큰·비용 값은 Phase 7
 - [x] SC-3 tool.call·guardrail.block (Phase 5b) ✅ — 거부/실패 구분 포함
-- [ ] SC-4 approval.gate (Phase 4) — `driver.call`은 완료 신호에서 **제거**됐다(§0.3-5)
+- [x] SC-4 approval.gate (Phase 4) ✅ — `driver.call`은 완료 신호에서 **제거**됐다(§7.5)
 - [ ] SC-5 실패가 로그에 (Phase 1 — **`SpanExporter` 층**)
-- [ ] SC-6 no_action 오판정 없음 (Phase 6)
+- [x] SC-6 no_action 오판정 없음 (Phase 6) ✅ — 완료 run 은 `model_no_action` 으로 판정된다
 - [ ] SC-7 🔒 트랜잭션 무해 (**Phase 1**로 이동 — 현존 위반이다, X-1)
 - [ ] SC-8 🔒 3중 검사 (Phase 7 T7.3 — 키 집합·값 형식·값 PII 스캔)
 - [x] SC-9 🔒 목적지 코드 보증 (Phase 0) ✅

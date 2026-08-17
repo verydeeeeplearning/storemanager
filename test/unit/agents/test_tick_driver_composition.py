@@ -98,6 +98,11 @@ class _NullTracer:
     def record_guarded(self, *_a: Any, **_kw: Any) -> None:
         return None
 
+    # 커버리지 판정(PLAN_51 Phase 6). 대역이 빼먹으면 tick 이 AttributeError 로 죽는다 —
+    # 조립 지점의 메서드가 늘면 **다른 디렉터리의 대역**이 먼저 깨진다(실측 2회).
+    def check_terminal_coverage(self, *_a: Any, **_kw: Any) -> None:
+        return None
+
 
 class _Gateway:
     def __init__(self) -> None:

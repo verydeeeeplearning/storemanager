@@ -232,7 +232,9 @@ LANGFUSE_SESSION_ID_ATTR = "langfuse.session.id"
 STOREOS_ATTR_PREFIX = "storeos."
 
 
-def to_langfuse_otlp_attributes(envelope: ObservabilityEnvelope) -> dict[str, str]:
+def to_langfuse_otlp_attributes(
+    envelope: ObservabilityEnvelope, *, usage: ModelUsage | None = None
+) -> dict[str, str]:
     """Project the stable envelope onto the PLAN_29 OTLP attribute namespace.
 
     ## 필드 집합은 넓히지 않는다
@@ -282,6 +284,19 @@ def to_langfuse_otlp_attributes(envelope: ObservabilityEnvelope) -> dict[str, st
         attrs["storeos.payload_ref"] = envelope.payload_ref
     if envelope.payload_ref_acl is not None:
         attrs["storeos.payload_ref_acl"] = envelope.payload_ref_acl
+    if usage is not None:
+        # 🔒 **투영 인자다 — 봉투 필드를 늘리지 않는다**(`PLAN_29:433`). `ModelUsage` 는 이미
+        #    도메인 포트이고 이 모듈이 이미 import 하므로 새 의존도 없다.
+        # 🔒 값이 없으면 **속성을 넣지 않는다.** `0` 을 실으면 대시보드가 "토큰 0개로 답했다"
+        #    로 읽는다 — 미지와 0 은 다르다.
+        attrs.update(
+            {
+                "storeos.usage.input_tokens": str(usage["input_tokens"]),
+                "storeos.usage.output_tokens": str(usage["output_tokens"]),
+                "storeos.usage.latency_ms": str(usage["latency_ms"]),
+                "storeos.usage.cost_krw": str(usage["estimated_cost_krw"]),
+            }
+        )
     return attrs
 
 

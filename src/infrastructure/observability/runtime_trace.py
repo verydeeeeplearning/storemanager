@@ -832,6 +832,7 @@ class ActiveRuntimeTracer:
         self._connect = conn_factory
         self._registered: set[tuple[str, str]] = set()
         self._dropped = 0
+        self._coverage_shortfalls = 0
         self._baseline_cache: OrderedDict[tuple[str, str], str] = OrderedDict()
 
     #: run 스코프 baseline 캐시 상한. 프로세스는 오래 살고 run 은 계속 새로 생기므로
@@ -937,6 +938,53 @@ class ActiveRuntimeTracer:
                 type(exc).__name__,
             )
             return None
+
+    def check_terminal_coverage(
+        self, ctx: Any, *, terminal_status: str
+    ) -> TrajectoryCoverage | None:
+        """이 run 의 trace 커버리지를 판정한다. **절대 raise 하지 않는다** (PLAN_51 Phase 6).
+
+        ## 왜 `validate_terminal` 을 직접 부르지 않는가
+
+        그 메서드는 미달 시 `TracePublishError` 를 raise 한다. tick 이 잡지 않으면
+        `tick.py:196-206` 이 lease 를 반납하고 다시 raise 하므로 **관측 미달 하나가 제품을
+        결정론적 무한 재시도로 만든다.** 커버리지는 관측 게이트이고 제품 게이트가 아니다.
+
+        그래서 판정은 경고 + `coverage_shortfalls` 카운터로 끝난다. 그 값이 readiness 의
+        입력이다 — "관측이 조용히 비어 있는가" 에 답하는 두 번째 신호다(첫째는 `dropped_events`).
+
+        ⚠️ `ACTIVE_TRACE_BASELINE["interrupt"]` 는 `trace.persist` 를 요구하지만 승인 대기는
+        `done=False` 라 종결 이벤트를 내지 않는다 — **구조적 도달 불가**다(검토 M-1). 그래서
+        호출자는 **종료된 run** 에만 이것을 부른다.
+        """
+        try:
+            coverage = self._trajectory.coverage_for_run(
+                tenant_id=ctx.identity.tenant_id,
+                run_id=ctx.identity.run_id,
+                terminal_status=terminal_status,
+            )
+        except Exception as exc:  # noqa: BLE001 -- 판정 실패가 run 을 죽이지 않는다
+            self._dropped += 1
+            _log.warning(
+                "terminal coverage lookup failed: run=%s kind=%s",
+                ctx.identity.run_id,
+                type(exc).__name__,
+            )
+            return None
+        if not coverage.complete:
+            self._coverage_shortfalls += 1
+            _log.warning(
+                "incomplete %s trace: run=%s missing=%s",
+                coverage.terminal_path,
+                ctx.identity.run_id,
+                ",".join(coverage.missing),
+            )
+        return coverage
+
+    @property
+    def coverage_shortfalls(self) -> int:
+        """커버리지 미달 건수 — readiness 가 읽는다. 제품 경로를 막지는 않는다."""
+        return self._coverage_shortfalls
 
     @property
     def dropped_events(self) -> int:

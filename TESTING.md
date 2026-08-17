@@ -416,7 +416,10 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | **팩토리 계약**(PLAN_51 Phase 2) | `test/harness/test_connection_factory_contract.py`(3, 상시) — 팩토리 결과를 `with` 밖에서 붙잡으면 실패. 양성 대조 + 빌더 호출 면제 |
 | **모델 경계 span**(PLAN_51 Phase 5a) | `test/unit/observability/test_tracing_model_gateway.py`(5) — 앞 5단 순서 · **R-1 회귀**(`APP_ENV=prod` 강제) · 원문 미노출 |
 | **모델 경계 배선**(PLAN_51 Phase 5a) | `test/unit/agents/test_tick_driver_tracing.py` AST 센서 — 조립이 `gateway=traced_gateway` 를 넘기는가 |
-| **도구 경계 span**(PLAN_51 Phase 5b, 🟡 배선 전) | `test/unit/observability/test_tracing_tool_executor.py`(6) — 거부는 `tool.call` 없이 · 실패는 둘 다 · 자유문자열 해싱 · **호출자 0건 등재 센서** |
+| **도구 경계 span**(PLAN_51 Phase 5b) | `test/unit/observability/test_tracing_tool_executor.py`(6) — 거부는 `tool.call` 없이 · 실패는 둘 다 · 자유문자열 해싱 · **배선 검증 센서** |
+| **접합부 span 소유권**(PLAN_51 Phase 5c) | `test/unit/agents/test_seam_span_ownership.py`(3) — 정책 경계가 하나임을 전제로 단언 · 소유하지 않은 어휘 미발화 |
+| **종결 어휘·커버리지**(PLAN_51 Phase 4·6) | `test/unit/agents/test_tick_driver_tracing.py`(승인 대기 `approval.gate` · 실패 `guardrail.block` · **완료 시 `driver.call` 미발화**) · `test/unit/observability/test_terminal_coverage_gate.py`(8, **게이트 한계 고정 포함**) |
+| **사용량 투영·싱크 상태**(PLAN_51 Phase 7) | `test/unit/observability/test_usage_projection.py`(5, 봉투 필드 불변 + 값 PII 스캔) · `test_trace_sink_readiness.py`(5, 4상태) |
 
 ### PLAN_26 AgentOps Cloud-native Overlay
 | Area | 테스트 |

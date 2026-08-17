@@ -109,11 +109,23 @@ def test_record_guarded_passes_through_on_success() -> None:
     assert tracer.dropped_events == 0
 
 
+#: tick 조립이 부를 수 있는 tracer 메서드 — **둘 다 raise 하지 않는 것이 계약**이다.
+#: 여기에 이름을 추가하려면 그 메서드가 절대 raise 하지 않음을 먼저 테스트로 고정해야 한다.
+NON_FATAL_TRACER_CALLS = {
+    "record_guarded",  # 발화 — 실패를 삼키고 ERROR + dropped_events (Phase 1)
+    "check_terminal_coverage",  # 커버리지 판정 — 미달을 경고 + coverage_shortfalls (Phase 6)
+}
+
+
 def test_tick_driver_never_calls_bare_record() -> None:
     """짝 센서 — 조립 지점이 봉쇄되지 않은 발화를 쓰면 실패한다.
 
-    호출자가 기억해야 하는 규약은 지켜지지 않는다. 새 발화 지점이 늘어날 Phase 3~5에서
+    호출자가 기억해야 하는 규약은 지켜지지 않는다. 새 발화 지점이 늘어날 Phase 3~6에서
     이 센서가 유일한 방어다. 위치·문법이 아니라 **AST 의 속성 이름**으로 본다.
+
+    🔑 이 센서는 Phase 6에서 실제로 빨개졌다 — `check_terminal_coverage` 를 추가하자마자
+    잡았고, 그래서 *"이 메서드가 raise 하지 않는가"* 를 먼저 확인하고 허용 목록에 넣었다.
+    센서가 추가를 **정당화하게 만드는** 것이 설계 의도다.
     """
     import ast
     from pathlib import Path
@@ -138,4 +150,8 @@ def test_tick_driver_never_calls_bare_record() -> None:
     ]
 
     assert calls, "센서가 대상을 못 찾았다 — 배선이 바뀌었으면 센서를 먼저 고쳐라"
-    assert set(calls) == {"record_guarded"}, f"봉쇄되지 않은 tracer 호출: {sorted(set(calls))}"
+    unguarded = set(calls) - NON_FATAL_TRACER_CALLS
+    assert unguarded == set(), (
+        f"raise 할 수 있는 tracer 호출이 tick 에 들어왔다: {sorted(unguarded)}"
+    )
+    assert "record_guarded" in set(calls), "발화가 사라졌다 — run 이 관측 밖으로 나간다"
