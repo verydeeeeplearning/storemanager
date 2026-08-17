@@ -189,6 +189,12 @@
   - 🔒 **PII 거부 갈래** — 전화번호를 넣으면 저장되지 않고 **입력이 지워지지 않는다**
   - 🔒 `F09_INCIDENTS` off 갈래 = **영구 차단** 문구(재시도 권하지 않음)
 - [ ] 3.3 점주 사고 표면에 요약이 렌더된다 · dangling 이면 "요약 없음"(오류 아님)
+- [ ] 3.3b 🔒 **두 호출이 순서대로 이어진다** *(2026-08-17 추가)* — 요약 저장이 실패하면
+      사고 접수도 진행되지 않는다. **왜 필요한가**: D-4 가 dangling 을 허용하므로 두
+      엔드포인트 사이에 FK 도 존재 검사도 없다(`incidents.py:99-101` 은 형식만 본다).
+      즉 클라이언트가 요약 저장을 건너뛰고 `redacted:` + 아무 문자열을 보내면 그대로
+      통과한다 — **화면이 두 호출을 하나의 제출 흐름으로 강제하지 않으면 Phase 1 의
+      성과가 무력화된다.** 이것이 D-4 의 의도된 설계가 만든 부작용이다
 
 #### GREEN
 - [ ] 3.4 `web/app/api/redacted-summaries/route.ts` + `featureMutation` 에 `incident-intake` 추가
@@ -203,6 +209,55 @@
 - [ ] 위 전부 + `npx vitest run` · `node --test web/lib/e2e-mock.test.mjs`
 - [ ] `pnpm run e2e:test` · `npx tsc --noEmit` · `npx next build`
 - [ ] **브라우저 육안 확인** — 센서가 못 보는 결함이 여기서만 드러난다
+
+---
+
+### Phase 4 — `F08` 고객문의: 계통 결함의 나머지 절반 *(2026-08-17 신설)*
+**Goal**: §0 이 "같은 모양" 이라 부른 것을 실제로 같은 모양으로 만든다.
+**Status**: Pending
+
+> 🔴 **왜 신설하는가.** §0 은 *"customer_cases 인입도 같은 모양이다"* 라고 적었지만
+> **Phase 1~3 어디에도 `customer_cases` 작업이 없다**(본 문서 120~206행에 언급 0회).
+> 계획서가 스스로 지목한 계통 결함의 절반이 범위 밖에 있었다. 그리고 실측 결과
+> **"같은 모양" 이 아니라 한 단계 더 느슨하다**:
+>
+> | | 형식 강제 | 근거 |
+> |---|---|---|
+> | 사고(F09) `redactedSummaryRef` | ✅ `^redacted:[A-Za-z0-9._:/-]{1,480}$` | `incidents.py:99-101` |
+> | 문의(F08) `redactedBodyRef` | 🔴 **없음**(`min_length`·`max_length` 뿐) | `customer_cases.py:102` |
+> | 문의(F08) `rawQuarantineRef` | ✅ `^quarantine:...` | 같은 파일 `:103-106` |
+>
+> **같은 파일의 다른 필드는 패턴을 거는데 이 필드만 없다.** 도메인
+> (`customer_case.py:114-121` `_required()` = 비어있지 않음)·DB(`0055:58` `btrim(...) <> ''`)
+> 도 마찬가지라 **임의의 원문이 그대로 실려도 막히지 않는다.** PII 검사 자체가 이 경로에
+> 걸리지 않는다. 근거 전문: `docs/audits/AUDIT_remaining_plan_20260817.md` §3.
+
+#### RED
+- [ ] 4.1 `test/unit/customer/test_customer_case.py` — **`redacted:` 접두사 없는
+      `redactedBodyRef` 는 거부된다.** ⚠️ **지금은 통과하므로 이 테스트를 쓰는 순간이 RED 다**
+- [ ] 4.2 API 층 — `POST /v1/customer-cases` 가 원문 형태의 `redactedBodyRef` 를 422 로 막는다
+- [ ] 4.3 🔒 **회귀 대조** — 기존 `redacted:...` 픽스처는 계속 통과한다(과잉 차단 방지)
+
+#### GREEN
+- [ ] 4.4 `src/infrastructure/api/customer_cases.py:102` 에 패턴 추가
+      (`incidents.py:99-101` 과 **같은** 정규식)
+- [ ] 4.5 `src/domain/entities/customer_case.py` `CustomerInteraction.__post_init__` 에
+      접두사 검사 — `src/domain/entities/incident.py:250-251` 선례 재사용
+- [ ] 4.6 기존 행 조사 — 패턴에 안 맞는 행이 있으면 마이그레이션 전에 처리 방침 결정
+      (CHECK 를 새로 걸면 기존 위반 행 때문에 마이그레이션이 실패한다)
+
+#### 범위 밖 — 다음 계획으로 넘긴다
+- ⬜ **에이전트/신호 경로가 만드는 사고의 요약.** `incidents.py:607` 이
+  `redacted:{dedupe_key}` 를 만드는데 UUID 가 아니라 `_REF` 정규식에 **영원히 매치되지
+  않는다**(`redacted_summary.py:94-101` 자체 docstring 이 이 줄을 dangling 예시로 인용).
+  D-4 가 dangling 을 허용하기로 한 것은 *오류로 그리지 않는다*까지이고, **실제 요약을
+  만들어 주는 것**은 어느 Phase 에도 소유자가 없다. Phase 2·3 이 끝나도 에이전트가 만든
+  사고는 "요약 없음" 으로 남는다.
+
+#### Quality Gate
+- [ ] `pytest test/unit/customer test/integration/test_customer_case_api_pg.py`
+- [ ] `ruff check src test` · `mypy src`
+- [ ] 🔒 **뮤테이션 확인** — 4.4 의 패턴을 지우면 4.1 이 실제로 빨개지는가
 
 ---
 

@@ -1,0 +1,487 @@
+# 남은 계획 전수 진단 (2026-08-17)
+
+| 항목 | 내용 |
+|---|---|
+| 대상 | **구현되지 않았지만 계획된** 잔여 전부. Langfuse(`PLAN_51`·`PLAN_29` 잔여)는 병렬 세션 소유라 **제외** |
+| 방법 | subagent 6갈래 독립 진단 → 본 문서 작성자가 주장별 재검증 |
+| 성격 | 진단·계획 보강. **코드 수정은 이 문서의 범위가 아니다** |
+
+> 🔒 이 문서의 모든 주장에는 `파일:줄` 근거가 붙는다. 근거 없이 옮겨 적은 것은 없다.
+> 재검증하지 못한 것은 §6 에 따로 모았다 — **"확인함"과 "그럴 것이다"를 섞지 않는다.**
+
+---
+
+## 0. 한 줄 결론
+
+남은 9장을 막는 것은 계획서가 적은 5가지가 아니라 **그보다 한 겹 아래에 있는 것**이었다.
+
+**가입자에게 매장 범위 권한을 주는 production 코드가 아직 없다.** 2026-08-17 오전에 고친
+것은 *테넌트* 범위 멤버십이고, 제품 화면 대부분이 요구하는 것은 *매장* 범위다. 둘은 같은
+테이블의 다른 행이며 인가 코드가 그 둘을 구별한다. 그래서 **어제 ✅ 로 센 화면 일부가
+실제로는 아직 아무도 못 쓴다.**
+
+---
+
+## 1. 🔴 매장 범위 멤버십을 만드는 production 코드가 없다
+
+### 무엇이
+
+`tenant_memberships` 에 **`store_id` 가 채워진** 행을 만드는 코드가 `src/` 에 0건이다.
+유일한 writer 는 `store_id` 를 `NULL` 로 넣는다.
+
+```
+src/infrastructure/api/onboarding.py:867
+  INSERT INTO tenant_memberships(id, tenant_id, user_id, store_id, role, status)
+  SELECT %s, %s, %s, NULL, %s, 'active' WHERE NOT EXISTS (...)
+                    ^^^^
+```
+
+`src/` 전체에서 `INSERT INTO tenant_memberships` 는 **이 한 줄뿐이다.**
+
+### 왜 그것이 막는가
+
+인가 프리미티브가 `NULL` 행과 매장 행을 **명시적으로 구별한다**:
+
+```
+src/infrastructure/api/authz.py:44-50   active_membership_store_ids()
+  → "store_id가 NULL(테넌트 전역 멤버십)인 행은 목록에서 제외되지만
+     멤버십 존재로는 인정된다"
+  → return tuple(... if row["store_id"] is not None)
+
+src/infrastructure/api/authz.py:77-79   require_store_in_scope()
+  → if identity.role not in tenant_wide_roles and store_id not in member_store_ids:
+        raise PermissionDenied
+```
+
+`TENANT_WIDE_ROLES_DEFAULT = frozenset({"hq_admin"})` (`authz.py:20`) 이고 **`owner` 는 여기
+없다.** 호출처 6곳 중 `owner` 를 tenant-wide 로 넘기는 곳은 `operation_sessions.py:414`
+**한 곳뿐**이다.
+
+두 번째 게이트는 더 좁다 — `_require_active_store_member` 는 `store_id=%s` 를 **직접** 건다:
+
+```
+src/infrastructure/api/operations.py:530-534
+  SELECT 1 FROM tenant_memberships
+   WHERE tenant_id=%s AND store_id=%s AND user_id=%s AND status='active' FOR SHARE
+```
+호출처 **11곳**(`operations.py` 552·576·647·740·793·995·1334·1372·1515·1602).
+
+### 결과
+
+| 역할 | 받는 행 | 테넌트 범위 게이트 | 매장 범위 게이트 |
+|---|---|---|---|
+| `owner` (신규 가입) | `store_id=NULL` 1행 | ✅ 통과 | 🔴 **거부** (`operation_sessions` 제외) |
+| `staff` | **행 자체가 없다** | 🔴 거부 | 🔴 거부 |
+
+`staff` 행을 만드는 코드는 아예 없다 — 유일한 writer 가 `_PROVISIONED_ROLE = "owner"` 로
+하드코딩돼 있다(`onboarding.py:815`). `role='staff'` 가 나오는 다른 5곳은 전부 SELECT/JOIN 이다.
+`scripts/seed_local_dev.py:59` 조차 `'owner'` 하드코딩이라 dev 시드로도 직원을 못 만든다.
+
+### 어떻게 안 보였나
+
+**`test/` 가 141곳에서 이 행을 손으로 심는다** — 그리고 대부분 `store_id` 를 실어서 심는다.
+
+```
+test/integration/test_margin_api_pg.py:50-53
+  INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status)
+  VALUES (%s,%s,%s,%s,%s,'active')
+                    ^^ store_id 를 넘긴다
+test/integration/test_margin_case_projection_pg.py:31-34   ('owner', DB_STORE_A)
+test/integration/test_schedule_api_pg.py:54-68             ('staff', ...) — pg_admin(superuser) 연결
+```
+
+즉 소비자 테스트는 **production 이 만들지 않는 모양의 행**을 전제로 초록이다. 생산자 쪽엔
+그 행을 만드는 코드가 없고 소비자 쪽엔 항상 있으니, 양쪽 다 자기 자리에서는 옳고
+**이음매만 무검증**이다.
+
+### 🔴 이것은 2026-08-17 오전 수정의 정정이다
+
+오전에 `tenant_memberships` writer 0건을 고치고 **"제품이 열린다"** 고 보고했다. 그때 세운
+RED 는 `provision()` 직후 `GET /v1/control/consents` 가 403→200 이 되는지였다 — 그 엔드포인트는
+`_active_memberships`(테넌트 범위, `control_plane.py:137-147`)만 탄다. **매장 범위 엔드포인트는
+그 RED 에 없었다.** 그래서 열린 것은 제품이 아니라 제품의 테넌트 범위 절반이다.
+
+정확히 이 레포가 여러 번 이름 붙인 양식이다 — 앞 절이 참이라 검증자도 넘어간다.
+
+### 보강
+
+- **RED 는 매장 범위 소비자에서 세운다**: `provision()` → 매장 등록 → `GET /v1/finance/margin`
+  이 200 인가. 행이 생겼다는 단언으로는 이 이음매를 증명하지 못한다.
+- **결정이 하나 필요하다**(사람): 점주에게 ① 매장 등록 시 매장 범위 행을 **추가로** 만들 것인가,
+  아니면 ② `owner` 를 `tenant_wide_roles` 에 넣을 것인가. ②는 한 줄이지만 **다점포에서
+  점주가 모든 매장을 무조건 본다**는 뜻이고, ①은 매장 등록·삭제와 멤버십 수명을 묶는다.
+  `operation_sessions.py:414` 가 이미 ②를 **국소적으로** 택한 상태라 지금은 규칙이 두 개다.
+- **센서 확장**: `test/harness/test_authorization_tables_have_writers.py` 는 "테이블에 writer 가
+  있는가"만 센다. `store_id` 가 채워진 행의 writer 가 있는가는 못 본다 — 컬럼 단위로 좁힌다.
+
+---
+
+## 2. 🔴 사람 검토 전인 기능이 배포 예시에서 켜져 있고, 테스트가 그 자세를 고정한다
+
+`PLAN_00_index.md:54` 는 `PLAN_43`(사고 라이프사이클)의 `gate_status` 를 **Blocking**,
+`blocking_gate` 를 *"reviewed runbook + forbidden-action safety review (사람 검토 — 코드로
+해제 불가)"* 로 적는다.
+
+그런데:
+
+```
+deploy/gcp/production.env.example:25
+  PLAN40_ENABLED_FEATURE_FLAGS='...,F08_CUSTOMER_CASES,F09_INCIDENTS,F10_...'
+                                                        ^^^^^^^^^^^^^
+파일 1행: "Copy to deploy/gcp/production.env and fill only reviewed non-secret values"
+```
+
+그리고 그 자세를 **테스트가 "reviewed" 라는 이름으로 고정한다**:
+
+```
+test/unit/deploy/test_plan40_flag_deploy_wiring.py:91-97
+  def test_the_reviewed_production_posture_round_trips() -> None:
+      """`.env.example` 이 문서화한 자세(제품 전부 on · 커넥터 전부 off)가 재현되는가."""
+      block = render_plan40_runtime_env(products=",".join(sorted(PLAN40_FEATURE_FLAGS)), ...)
+```
+
+`PLAN40_FEATURE_FLAGS` **전체**를 reviewed 로 취급하므로, 사람 검토 대기 중인 플래그가
+목록에 들어가도 이 테스트는 초록이다. **모순을 잡을 센서가 없다.**
+
+**완화 요인은 있다** — runbook *실행*(ACTIVE)은 `REVOKE INSERT ON incident_runbook_versions
+FROM app`(`migrations/0058_f09_incident_lifecycle.sql:308`)으로 별도로 막혀 있다. 즉 켜지더라도
+"신고 → 사람이 직접 종결"까지만 돌고 자동화는 못 돈다. 그러나 `gate_status=Blocking` 이
+약속하는 것("사람 검토 전 기능을 열지 않는다")과 실제 설정("열되 하위 경로 하나만 막는다")은
+**다른 약속**이고, 그 차이가 어느 문서에도 화해돼 있지 않다.
+
+**보강**: 셋 중 하나를 택해 명시한다 — (a) 레지스트리의 `Blocking` 플래그와 배포 예시를
+대조하는 센서, (b) 예시에서 `F09_INCIDENTS` 제외 + 주석, (c) *"신고~종결 루프는 runbook 없이
+안전하므로 지금 켠다"* 가 실제 의도라면 그 판단을 `blocking_gate` 문구에 적어 모순을 없앤다.
+
+---
+
+## 3. 🟠 `redacted:` 는 고객문의 쪽에서 형식조차 강제되지 않는다
+
+`PLAN_50` §0 은 *"customer_cases 인입도 같은 모양이다"* 라고 적었다. **같은 모양이 아니라
+한 단계 더 느슨하다.**
+
+```
+src/infrastructure/api/customer_cases.py:102
+  redacted_body_ref: str = Field(alias="redactedBodyRef", min_length=1, max_length=500)
+                                                          ^^ 패턴 없음
+
+같은 파일 :103-106  raw_quarantine_ref → pattern=r"^quarantine:[A-Za-z0-9._:/-]{1,480}$"
+src/infrastructure/api/incidents.py:99-101
+  redacted_summary_ref → pattern=r"^redacted:[A-Za-z0-9._:/-]{1,480}$"
+```
+
+같은 파일의 **다른 필드**는 패턴을 강제하는데 이 필드만 없다. 도메인
+(`customer_case.py:114-121` `_required()` = 비어있지 않음)·DB(`migrations/0055:58`
+`btrim(...) <> ''`)도 마찬가지다. **임의의 원문이 그대로 실려도 막히지 않는다.**
+
+그리고 `PLAN_50` 의 Phase 1~3 어디에도 `customer_cases` 항목이 없다(문서 120~206행에
+`customer_case` 언급 0회). 계획서가 스스로 지목한 계통 결함의 절반이 **계획 범위 밖에**
+있다.
+
+**보강**: `PLAN_50` 에 Phase 4 를 추가하거나 Phase 1 을 확장해 F08 을 범위에 넣는다.
+RED 는 *"`redacted:` 접두사 없는 `redactedBodyRef` 는 거부된다"* (지금은 통과하므로 이것이
+RED 가 된다). GREEN 은 `customer_cases.py:102` 패턴 + 도메인 검사이며,
+`incident.py:250-251` 의 선례를 그대로 재사용할 수 있다.
+
+---
+
+## 4. 🟠 사람이 채우도록 강제된 컬럼을 아무도 읽지 않는다
+
+```
+migrations/0058_f09_incident_lifecycle.sql:16
+  forbidden_actions text[] NOT NULL CHECK (cardinality(forbidden_actions) > 0)
+```
+
+사람 리뷰어가 런북 등록 시 **반드시** 채워야 한다. 그런데
+
+- 도메인 값 객체 `ReviewedRunbookBinding`(`incident.py:122-137`)에 이 필드가 **없다**
+- 저장소 조회 SQL 이 이 컬럼을 **SELECT 하지 않는다**(`incident_repository.py:282-283`·`334-335`)
+
+즉 성실하게 채워도 런타임 동작이 바뀌지 않는다. 실제 "금지 행동" 강제는
+`test/security/test_incident_forbidden_actions.py:38-53` 이 `incidents.py` **소스 텍스트**에
+특정 import 가 없음을 확인하는 방식뿐이고, 이는 유효하지만 컬럼 내용과 무관하며 파일 하나로
+범위가 좁다.
+
+**보강**: (a) 실제로 읽어 강제하거나, (b) **감사 기록 전용**임을 스키마 주석과 `PLAN_43` 에
+명시해 "registry" 라는 기능적 기대를 걷어낸다. 지금은 이름과 실체가 어긋나 있다.
+
+---
+
+## 5. 🟠 사람 게이트 뒤에 있어야 할 코드 게이트가 비어 있다 (카카오)
+
+`PLAN_37` 이 정한 파일럿 제한 — *"근무·출퇴근·업무지시 알림만 카카오 개방"* — 을 **코드로
+표현한 곳이 0건이다.** 알림 종류 → 채널 매핑 정책 클래스가 `src/` 에 없다.
+
+```
+src/application/use_cases/notify_attendance.py:34   channel: str = "app"   (기본값)
+src/application/use_cases/confirm_schedule.py:90    "app"                  (하드코딩)
+src/infrastructure/drivers/notify.py:166-169        KakaoNotifyDriver.send → NotImplementedError
+```
+
+지금은 문제가 되지 않는다 — 채널 자체가 fail-closed 라 아무것도 못 나간다. **문제는
+`send()` 를 구현하는 순간이다.** 심사·크레덴셜만 갖춰지면 어떤 알림 타입이든 카카오로 나갈
+수 있는 상태로 설계돼 있고, 그것을 막을 코드가 없다.
+
+**보강**: 심사 결과와 무관하게 **지금** 정책 계층을 RED→GREEN 으로 만든다. 그러면 심사 통과
+시 `send()` 만 붙이면 된다. 사람 대기 항목 뒤에 코드 대기 항목이 숨어 있는 형태다.
+
+### 같은 모양 — 알림 수신 설정(`E5e`)은 이중 공백이다
+
+`InAppNotifyDriver.opt_out`(`notify.py:106`)이라는 메커니즘은 **있는데**, 그것을 채우는 코드가
+없다 — `composition.py` 전체에서 `opt_out` 이 **0건**이라 항상 기본 빈 집합이다. 저장소
+(`notification_preferences` 류)도 전역 0건이다.
+
+즉 `E5e` 화면을 만들어도 ① 저장할 테이블이 없고 ② 저장돼도 발신 경로가 읽지 않는다.
+계획서의 "알림 채널·수신 설정 저장소" 한 줄은 실제로는 **스키마 + 포트 + 저장소 + 발신 배선
++ 화면** 다섯 겹이다.
+
+---
+
+## 6. 📄 문서가 코드보다 낡거나 자기 자신과 모순인 곳
+
+여기 모은 것은 **코드 결함이 아니라 판단을 흐리는 문서 결함**이다. 그대로 두면 이미 있는
+것을 다시 만들거나, 없는 것을 있다고 믿고 계획을 세운다.
+
+| # | 무엇 | 근거 | 실제 |
+|---|---|---|---|
+| 6.1 | `SPEC` 이 `G3` 문의 백엔드를 **"없음"** 으로 적음 | `SPEC_화면_배선.md:203,229,248` | **실재한다.** `POST/GET /v1/inquiries`(`internal_operations.py:2102,2115`), 테이블 `0015_phase2_platform.sql:291`, 통합테스트 GREEN(`test_internal_operations_api_pg.py:217-248`). 커밋 `b08fc71`(2026-07-13) — SPEC(`365e5ea`, 08-17)보다 **한 달 앞선다**. `PLAN_00:84` 는 이미 "문의하기 ✅" 로 정확 |
+| 6.2 | `PLAN_00` 이 같은 파일에서 EXE-01 사진을 두 가지로 보고 | `PLAN_00_index.md:84`("도메인은 항목별·다중 지원") vs `:31`("잔여=redesign") | **:31 이 맞다.** `manual.py:14-19` `ChecklistItem(id, description, required)` — 사진 필드 0개. `requires_photo` 는 `src/`·`test/` 통틀어 **0건** |
+| 6.3 | `SPEC` 이 `C7b` 를 `[R6]` 정책 대기로 적음 | `SPEC:115,230` | **같은 문서 `:605` 가 이미 "[R6] 소멸"이라 적는다.** `01:29`·`71:90`·`PLAN_48 §3.4` 도 2026-08-16 소멸 확정. 문서가 자기 자신과 모순 |
+| 6.4 | `PLAN_00` 의 `PLAN_47` 행이 `PLAN_47` 본문보다 낡음 | `PLAN_00:59`(R5·D8-e·P1·P5·B2·B3) vs `PLAN_47:10`(같은 날 R5·D8-e·B2 **해소**로 자체 정정) | 레지스트리가 1단계 진입점인데(`AGENTS.md` 결정론적 4단계) 이미 끝난 3건을 다시 집게 한다 |
+| 6.5 | `PLAN_48` 헤더와 내부 표가 어긋남 | `PLAN_48:3`("Phase 4·5 Pending") vs `:11`(Phase 4 = ✅ Complete) | 같은 문서가 두 상태를 동시 주장. Phase 5 는 `PLAN_47` Phase 1 로 **이관**됐고 대부분 완료(잔여=1.7 실어댑터, B1 대기) |
+| 6.6 | `PLAN_40E` 가 레포에 없다 | `PLAN_42:16`·`PLAN_43:17` 이 "상세 계약은 PLAN_40E 를 따른다" | `docs/plans/PLAN_40E*` **0건**. 두 계획서가 18~22줄 포인터라 실질 행위 계약이 기록된 곳이 없다 — 사람 검토자가 무엇을 검토할지 볼 정본이 없다 |
+
+### 6.7 `[D10]` 잔재는 실제로 깨끗하다 (반증 시도 결과)
+
+의심하고 뒤졌으나 **재발 흔적이 없다.** `src/` 에서 `LegalHolder`·`BusinessVerification`·
+`CanonicalStore`·`canonical_key` → 실 코드 0건(마이그레이션 주석 2건은 *왜 안 만들었는지*를
+적은 방어 주석). `web/` 매치 7건은 전부 **금지어 회귀 센서**이거나 *왜 없앴는지* 설명 주석.
+`mobile/` 0건. 재발 방지 센서가 3중으로 있고(`test_no_blocking_uniqueness.py`,
+`consent-terms.test.ts`, `grace-copy.test.ts`) 마지막 것은 **양성 대조**까지 갖췄다.
+
+---
+
+## 7. "사람 대기" 라벨의 정확도
+
+사람이 결정하려면 **선택지와 대가가 제시돼 있어야** 한다. 그것이 없으면 사람 대기가 아니라
+우리 숙제다. 그 기준으로 다시 분류했다.
+
+| 항목 | 라벨 | 판정 |
+|---|---|---|
+| `B1` 과금·PG 선정 | 🔴 사람 | ✅ **진짜 사람 결정.** 벤더 계약·가격은 조사로 못 만든다 |
+| `B3` LAB-01 노무 서명 | 🔴 사람 | ✅ **진짜 외부 의존.** 우리 숙제는 끝났다 — §8 |
+| `C6a`[R9] 지도 수동 검토 | 🟣 정책 | ✅ **정확.** 진짜 미결이고 안전한 기본값(도달 불가)이 이미 코드에 있어 **지금 아무것도 막지 않는다.** P7 PoC 실사용 데이터 뒤 결정 |
+| `C7b`[R6] | 🟣 정책 | ❌ **오분류.** R6 은 이미 소멸 확정(6.3). 남은 것은 정책 판단이 아니라 문서 정정 |
+| `R5`·`D8-e`·`B2` | 🔴 사람 | ❌ **이미 해소.** 레지스트리 드리프트일 뿐(6.4). 특히 `B2`(웹 배포 경로)는 **소멸이 아니라 격상** — 웹이 유일 표면이 되며 더 핵심이 됐다 |
+| `P1`·`P5` | 🔴 사람 | 🟡 **형식상 맞고 실질은 이미 구현.** 권고 기본값이 `feature_gate.py:71` 에 코드화돼 가동 중. 남은 것은 확정 도장 |
+| `F1a` 동기화 상태 | ⚠️ 존폐 | 🟡 **근거는 이미 있다.** 오프라인 큐를 포기했고(`PLAN_49 §0.2`), 그 역할은 `G2` 가 3분류로 이미 한다. 5분 확인이면 닫힌다 |
+
+**즉 "사람 대기 6건" 중 진짜는 2건(B1·B3)이고, 1건(C6a[R9])은 정확하지만 아무것도 막지
+않으며, 나머지는 문서 동기화다.**
+
+---
+
+## 8. LAB-01 사인오프 — fail-closed 는 3중으로 확인됐다
+
+이것은 코딩 에이전트가 대신할 수 없는 항목이라 **진단만** 했다.
+
+- `lab01_rules.py:231` `lab01_approval_results()` — 승인 로딩 중 **어떤 예외**든
+  `{requirement: False}` 로 수렴한다. 파일 없음·서명 불일치·해시 불일치·스키마 오류가 전부
+  차단으로 떨어진다.
+- `_load_approval()`(`:184`)이 요구: 실제 승인 파일(현재 `.example` 만 존재) · 14개 대상 파일
+  실재 · 스키마 일치 · **`review_target_sha256` 가 그 14개의 실제 해시와 정확히 일치**
+  (코드 한 줄만 바뀌어도 깨진다) · 신뢰 키링의 Ed25519 서명 검증.
+- `test/readiness/test_lab01_calc_accuracy_gate.py` — 테스트가 100% 통과해도 승인 근거가
+  없으면 `readiness_gate()` 가 `ready: False`.
+
+**전문가에게 줄 산출물은 이미 있다** — `docs/release/lab01/2026-review-package.json`
+(2026 요율표 + 공휴일 달력 + 공식 출처 URL 9건 + golden vector 3종)과 검토 절차 4단계를
+적은 `README.md`. **우리 몫은 끝났고 남은 것은 서명뿐이다.**
+
+---
+
+## 9. 🔴 release 를 막는 보안 게이트가 배포 위상을 검증하지 않는다
+
+`test/readiness/readiness_manifest.json:423-429` 는 `test_service_role_path_isolated` 를
+**`blocking: true`**(release 게이트)로 등재하고 `w12_requirement: "service_role_path_isolated"`
+라고 적는다. 그런데 그 테스트는 **손으로 쓴 dict 하나**를 검사한다:
+
+```python
+test/security/test_deploy_surface.py:30-37
+  assert service_role_path_isolated({
+      "/api/stores": "anon_jwt", "/api/runs": "tenant_jwt",
+      "/internal/outbox-relay": "service_role",
+  })
+  assert not service_role_path_isolated({"/api/stores": "service_role"})
+```
+
+`service_role_path_isolated`(`src/infrastructure/deploy/contracts.py:179`)는 범용 순수함수이고,
+**실제 배포 토폴로지로 이 함수를 호출하는 곳이 0건이다**(호출부는 이 테스트뿐).
+
+⚖️ **공정하게**: 테스트 자신은 정직하다 — 주석이 *"순수 계약 함수"* 라고 적고, 실 `/tick`
+검증은 `test_tick_auth.py` 가 맡는다고 명시하며, 과거의 가짜 `/system/tick` 항목을
+*"false-GREEN 이라 제거했다"* 고 기록한다. **과대주장은 테스트가 아니라 manifest 쪽이다.**
+
+실제 배포는 이 불변식을 지키지 않는 것으로 **보인다** — `bootstrap-production.sh:475-479`
+가 `SUPABASE_SERVICE_ROLE_KEY` 를 포함한 시크릿 13종 전부를 `api` 서비스 계정에 부여하고,
+그 `api` 는 사용자 트리거 경로도 같은 프로세스에서 처리한다. 다만 **실제 라우트×자격증명
+매핑을 만들어 함수에 넣어보지는 않았다** — 여기서 멈춘다(§12).
+
+**보강**: (a) 실제 IAM 바인딩/시크릿 맵을 입력으로 받는 검증으로 교체하거나, (b) 당장
+불가능하면 manifest 에서 이 항목의 `blocking` 의미를 **"로직 유닛테스트일 뿐 배포 검증
+아님"** 으로 재라벨링해 과신을 막는다.
+
+### 9.1 운영 런북을 그대로 따르면 배포 첫 스텝에서 죽는다
+
+```
+docs/operations/AGENT_RUNTIME_PRODUCTION_ROLLOUT.md:108-113   (붙여넣기 가능한 코드블록)
+  ... NVIDIA_API_KEY ... LANGSMITH_API_KEY ...
+
+.github/workflows/backend-deploy.yml:269-271                  (실제 요구값)
+  required=(... DEEPSEEK_API_KEY ... LANGFUSE_SECRET_KEY ...)
+```
+
+이름이 다르면 `GCP_RUNTIME_SECRET_MAP` 검증이 개수·존재 비교에서 어긋나 **"Validate
+immutable production configuration"** 스텝에서 즉시 실패한다. `bootstrap-production.sh:25-39`
+(코드)는 **정확하다** — 낡은 것은 `.md` 한 곳뿐이다. 스크립트를 돌리면 문제없지만, 문서의
+"예시" 를 손으로 옮기면 실패한다. PLAN_44(NVIDIA→DeepSeek)와 Langfuse 전환이 코드에는
+반영됐고 이 런북만 남았다.
+
+> ⚠️ `LANGSMITH_API_KEY` → `LANGFUSE_SECRET_KEY` 부분은 병렬 세션의 관측 작업과 인접한다.
+> **이름 정정만** 여기서 다루고 관측 스택 자체는 손대지 않는다.
+
+### 9.2 BFF "무검증 26개" 는 과대추정이었다 — 안전한 방향으로
+
+전수 확인 결과(프로덕션 라우트 57개), catch-all 10개는 **전부** 위치고정 세그먼트 비교나
+정확 문자열 허용목록을 쓴다 — M6.4 가 고친 "조각 재조립" 패턴이 재현되지 않는다. 실제로
+검증이 얕은 곳은 **4개**(`actions`·`inquiries`·`approvals`·`consents`)이고, 이들도 확인된
+SSRF·경로주입은 **0건**이다(`approvals` 는 `encodeURIComponent` 로 감싼다). 남은 것은
+형식·길이 검증 부재라는 **방어심도** 문제다.
+
+오차 방향이 안전 쪽이라 사고로 이어지진 않지만, "26개 균등 위험" 을 그대로 다음 지시로
+쓰면 **약한 4개에 자원이 늦게 간다.** PLAN_49 서술을 "4개 실질 잔여 + 나머지는 기존 패턴으로
+안전" 으로 갱신한다.
+
+---
+
+## 10. 🔴 OKF 지식플레인 — 라벨과 실체의 거리가 가장 먼 곳
+
+`PLAN_00 §1.1` 은 PLAN_32 를 *"AGE adapter + ingest core GREEN, 잔여=A7·A10·전14법령·GCE"*
+로 적는다. 실측은 다르다.
+
+**① 제품 기능(업로드→검색)이 HTTP 에 양방향 모두 닿지 않는다.**
+- `build_knowledge_ingestion`(`composition.py:3536`) **호출자 0건** — 정의뿐이다.
+- `src/infrastructure/api/main.py` 에 `okf` 문자열 **0건** — 업로드 라우터가 mount 되지 않았다.
+- 인입 워커(`ingest_processor.py`)를 상시 구동하는 배포 정의가 없다(`compose.yaml` 에 서비스
+  없음, `deploy/gcp/` 에 관련 파일 없음). `deploy/local/ingest-worker/Dockerfile:3` 주석이
+  *"운영은 Cloud Run Job(별도 컴포넌트)"* 라고 적는데 **그 Job 정의가 레포에 없다.**
+
+**② 법령 코퍼스 적재 경로가 지금 돌지 않는다.**
+
+2026-06-26 에 217개 조문을 실제로 적재했으나, PLAN_39(2026-07-13/14)가 임베딩에
+ModelGateway 예산 회계를 강제하며 `run_context` 를 요구하게 됐고 배치 호출부는 갱신되지
+않았다.
+
+⚖️ **"조용히 깨졌다" 는 틀린 표현이다** — 테스트가 명시적으로 기록해 뒀다:
+
+```
+test/integration/test_law_ingest_live.py:29-35
+  "⚠️ env 문제가 아닐 가능성이 높습니다 — `_build_okf_adapter`는 run_context/
+   state_conn_factory가 없으면 조용히 None을 돌려줍니다 ... 그 run context를 만드는 것은
+   **PLAN_32 A10 인입 워커**의 몫이고 아직 없습니다.
+   즉 LAW_OC를 채워도 이 테스트는 A10 전까지 열리지 않습니다(실측 2026-08-16)."
+```
+
+**문제는 이 사실이 레지스트리에서 *"A10 인입 e2e 잔여"* 라는 순한 문구로 축약된 것이다.**
+그 문구를 읽으면 "테스트 하나 더 쓰면 된다"로 들리는데, 실체는 **작동하던 적재 경로를
+다시 돌게 만드는 일**이다. 그래서 "전14법령 대량적재" 도 스케일업이 아니다 — 순서상
+**원상복구가 먼저**다. 매니페스트(`law_corpus.py:23-38`)와 순회 로직은 이미 전체 14개를
+담고 있어, 경로만 살아나면 실행만 하면 된다.
+
+**③ A7 임베딩 dim 은 "미결" 보다 "이미 커밋된 기본값" 이 정확하다.**
+`kp_migrations/0001_okf.sql:17` 이 `embedding vector(1536)` 로 박아 뒀다. 바꾸려면
+마이그레이션 + 전체 재임베딩이 필요하다. 결정 프로세스가 미완인 것은 맞지만, "결정이 없다"
+가 아니라 **"기본값이 있고 바꾸는 데 비용이 든다"** 로 적어야 판단이 정확해진다.
+
+### 10.1 정산(PLAN_41)·Phase 2 는 자기신고가 정확했다
+
+반증을 시도했으나 **결함을 찾지 못했다.** `PLAN_41` 의 `Not Started` 는 사실이고(도메인
+코드 0개), 기다리는 것(POS 벤더 계약 → 정산 명세)은 진짜 사람 대기다. 그리고 그 공백을
+제품이 **타입으로 막는다**:
+
+```
+src/infrastructure/api/finance.py:131   settlement_status: Literal["unavailable"] = "unavailable"
+src/infrastructure/api/finance.py:499   forbidden_claims ∋ "settlement_complete", "cash_reconciled"
+src/infrastructure/api/finance.py:74    settlement_adjustments ∈ _EXCLUDED_COSTS
+web/lib/surfaces.ts:99                  "...정산 차이는 포함하지 않습니다."
+```
+
+빈 화면도 잘못된 값도 아니고 **"이 값은 없다"를 스키마 레벨에서 선언한** 좋은 사례다.
+Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에서 찾지 못했다 — POS 부재는
+`quality_score` 강등으로 degrade 되지 API 를 막지 않는다(`margin.py:55`).
+
+---
+
+## 11. 착수 순서 (제안)
+
+문서 정정을 먼저 두는 이유는 그 정정이 아래 작업의 **크기 추정을 바꾸기 때문**이다.
+`G3` 은 백엔드 신설이 아니라 화면 배선이고, EXE-01 사진은 UX 마무리가 아니라 도메인부터다.
+
+| # | 무엇 | 성격 | 여는 것 |
+|---|---|---|---|
+| 0 | **문서 정정 8건** (§6 6건 + §9.1 런북 + §10 OKF 서술) | 문서 | 아래 전부의 **추정 정확도** |
+| 1 | **§1 매장 범위 멤버십** — 결정 → RED(소비자 쪽) → writer → 백필 | 🔴 코드 + 결정 1건 | 점주 매장 화면 + 직원 표면 전체의 **공통 선결** |
+| 2 | §9 release 게이트 재라벨 or 실검증 교체 (소유자 확인 선행) | 🔴 판단 + 코드 | 배포 안전성에 대한 **정확한 신뢰** |
+| 3 | §2 배포 자세 ↔ 게이트 모순 해소 | 코드/문서 | 배포 신뢰성 |
+| 4 | `G3` 화면 배선 (백엔드 이미 GREEN) | 화면 | `G3` — **가장 빠른 승리** |
+| 5 | §3 `redacted:` F08 강제 (`PLAN_50` Phase 4 신설) | 코드 | 계통 결함의 나머지 절반 |
+| 6 | §10 OKF 적재 경로 원상복구 → 그다음 전14법령 | 코드 | 지식플레인 **회귀 해소** |
+| 7 | `PLAN_50` Phase 2·3 | 코드 + 화면 | `F4` |
+| 8 | 직원 초대 백엔드 — **§1 + `assign_tenant` 포트 확장 + `register_staff` 배선 3종 세트** | 코드 | `F0` → 그 뒤 `F3` |
+| 9 | §5 카카오 정책 계층 (심사와 **병행**) | 코드 | 심사 통과 시 즉시 개방 |
+| 10 | §9.2 BFF 4개 형식·길이 검증 (기존 검증기 재사용) | 코드 | 방어심도 |
+| 11 | §10① OKF 업로드 API + 워커 배포 정의 | 코드 + 배포 | 지식플레인 **제품 기능화** |
+| 12 | `E5e` 저장소 5겹 | 코드 + 화면 | `E5e` |
+
+**6번이 3종 세트인 이유**: `_self_access`(`schedules.py:860-866`)는 `tenant_memberships`
+**와** `staff`(`employment_status='employed'`)를 **둘 다** 요구한다. 그런데
+`register_staff` use case(`src/application/use_cases/register_staff.py:24`)는 **HTTP 호출자가
+0건**이고, `AuthDirectoryPort.assign_tenant`(`ports/onboarding.py:123`)에는 **`store_id`
+파라미터가 없다.** 셋 중 하나만 하면 조용히 반쪽만 도는 상태가 된다.
+
+---
+
+## 12. 확인하지 못한 것
+
+- **§1 의 최종 증명은 정적이다.** "신규 가입 점주가 `/v1/finance/margin` 에서 403" 을 코드
+  경로로는 확정했으나 **실제로 실행해 보지는 않았다**(로컬 실 DB 스택 기동 필요). 어제
+  얻은 교훈이 정확히 "행이 생겼다는 단언은 이음매를 증명하지 못한다" 였으므로, 이 항목도
+  **소비자 쪽 실행으로 확정해야** 한다.
+- `pytest` 를 돌리지 않았다(공유 DB 위험 — 다른 세션 실행 중). 모든 판정은 정적 대조다.
+- `staff` 역할이 `POST /v1/incidents` 를 실제 왕복하는 통합/e2e 테스트를 찾지 못했다.
+  역할 집합에 `staff` 가 정적으로 포함된 것은 확인했으나 테스트로 못박혔는지는 불확실하다.
+- **`C7b` 의 "별개 시나리오"** — 사업 양수도 같은, `[R6]` 과 무관한 정당한 소유권 이전
+  시나리오를 SPEC 저자가 염두에 뒀을 가능성을 배제하지 못했다. 그런 문서를 찾지 못했다는
+  사실 자체가 근거지만, 최종 판단은 저자 확인이 필요하다.
+- **§9 의 결론은 "가능성이 높다" 에서 멈춘다.** 실제 FastAPI 라우트 목록(`app.openapi()`)
+  과 실제 IAM 바인딩을 조합해 `service_role_path_isolated()` 에 넣어보지 않았다. 확정하려면
+  그 조합을 실제로 만들어야 한다.
+- **GitHub `production` environment 의 현재 변수·시크릿 상태를 조회하지 못했다**(클라우드
+  CLI 실행 금지). §9.1 의 "첫 스텝에서 죽는다" 는 PLAN_39 가 기록한 2026-07-13 스냅샷이
+  아직 유효하다는 **전제** 위에 있다 — 그 사이 `bootstrap-production.sh` 가 실행됐다면
+  실패 지점은 실 API 키·사전 온보딩 데이터 쪽으로 옮겨간다.
+- **배포 워크플로를 실행하지 않았다.** 워크플로 자신이 주석으로 *"한 번도 실행된 적 없다"*
+  고 적은 이력이 있으므로(2026-08-16 `unbound variable` 즉사, 지금은 수정됨) 정적 검토가
+  놓친 결함이 더 있을 수 있다.
+- **BFF 4개 라우트가 백엔드에서 실제로 안전하게 처리되는지** 는 `src/` 인가 코드까지
+  대조하지 않았다. "BFF 계층은 무방비" 까지만 확정하고 **"백엔드도 뚫린다" 는 주장하지
+  않는다.**
+- **OKF `okf_search` 실행 경로** — `ToolExecutionRegistry`(`tool_execution.py:254`)를
+  production 에서 인스턴스화하는 곳을 찾지 못했으나, 도너 엔진(PLAN_45/46)이 LangChain
+  `bind_tools`/ReAct 로 별도 처리할 가능성을 배제하지 못했다. **그 영역은 이번 범위 밖**이라
+  "검색조차 안 될 수 있다" 는 가능성만 남긴다.
+- **kp-db 실 데이터 상태** — 2026-06-26 에 적재된 217개 조문이 지금도 남아 있는지는 DB
+  접근 없이 확인 불가.
+- **Phase 2(PLAN_09·11~23) 전수 코드 대조를 하지 않았다.** §10.1 은 표본 2건이다.
+- **Langfuse/OTel 관측 스택 자체는 지시대로 조사하지 않았다.** §9.1 의 시크릿 *이름* 정정과
+  §9 의 배포 워크플로 스텝 목록만 다뤘다.

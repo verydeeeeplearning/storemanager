@@ -104,11 +104,23 @@ bootstrap script가 GitHub environment `production`을 만들고 아래 variable
 
 `GCP_RUNTIME_SECRET_MAP`은 최소 다음 env binding을 포함해야 한다.
 
+> 🔒 **이 목록을 손으로 옮겨 쓰지 마라.** `bootstrap-production.sh`가
+> `RUNTIME_SECRET_KEYS`(`:25-39`)로 자동 생성하는 것이 정본이고, 워크플로가 요구하는 집합은
+> `backend-deploy.yml:269-276`의 `required=(...)` 배열이다. **셋 중 이 문서만 낡을 수 있다** —
+> 실제로 2026-08-17 진단에서 낡아 있었다(아래).
+>
+> ⚠️ **2026-08-17 정정** — 이 블록은 `NVIDIA_API_KEY`·`LANGSMITH_API_KEY`를 싣고 있었다.
+> PLAN_44가 텍스트 모델을 **DeepSeek**로 옮기고(`ChatDeepSeek`), 2026-08-15에 트레이스 싱크가
+> **self-host Langfuse**로 단일화되면서 두 이름은 코드에서 사라졌는데 이 런북만 남았다.
+> 옛 이름으로 map을 채우면 `secret_refs` 집합이 `required`와 어긋나 **"Validate immutable
+> production configuration" 스텝에서 즉시 실패한다**(개수 비교 + 존재 검사, `:271-283`).
+> 코드(`bootstrap-production.sh`)는 처음부터 정확했다 — 낡은 것은 이 문서 하나였다.
+
 ```text
-STOREOS_APP_DSN,NVIDIA_API_KEY,OPENAI_API_KEY,
+STOREOS_APP_DSN,DEEPSEEK_API_KEY,OPENAI_API_KEY,
 KP_APP_DATABASE_URL,TOOL_RECEIPT_HMAC_KEY,
 SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,SUPABASE_SERVICE_ROLE_KEY,
-LANGSMITH_API_KEY,MCP_MANIFEST_JSON,STOREOS_SCOPED_CREDENTIALS_JSON,
+LANGFUSE_SECRET_KEY,MCP_MANIFEST_JSON,STOREOS_SCOPED_CREDENTIALS_JSON,
 SANDBOX_CONTROL_ENDPOINT,OUTBOX_DISPATCH_HMAC_KEY
 ```
 
