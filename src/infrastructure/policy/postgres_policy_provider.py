@@ -26,6 +26,7 @@ from src.domain.interfaces.ports import (
     ToolRegistryPort,
 )
 from src.domain.services.capability_catalog import require_capability
+from src.domain.services.observability import TRACE_RETENTION_CLASS_KEY
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.persistence.delegation_policy_repository import (
     PostgresDelegationPolicyRepository,
@@ -225,7 +226,11 @@ class PostgresPolicyProvider:
                 "max_subagents": 3,
             },
             budget_caps=budget_caps,
-            trace_retention_policy={"retention_class": "trace_standard"},
+            # 🔴 키를 상수로 맞춘다(M-1b). 여기는 `"retention_class"` 를 넣고 소비자
+            #    (`runtime_trace._record_snapshot`)는 `"runtime"` 을 읽어서, 모든 span 의
+            #    `retention_class` 가 정책이 아니라 **기본 상수**였다. 이름이 비슷해서
+            #    양쪽 코드를 읽어도 어긋난 것이 보이지 않는다 — 그래서 상수를 공유한다.
+            trace_retention_policy={TRACE_RETENTION_CLASS_KEY: "trace_standard"},
             provider_allowlist=self._providers,
             embedding_provider=self._embedding_provider,
             embedding_model=self._embedding_model,

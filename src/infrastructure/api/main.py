@@ -132,6 +132,7 @@ from src.infrastructure.composition import (
     build_trace_exporter,
     build_user_scope_resolver,
     build_workspace_provisioning_service,
+    trace_sink_ready,
 )
 from src.infrastructure.deploy.contracts import (
     DependencyStatus,
@@ -190,6 +191,10 @@ def _install_drain_handler(app: FastAPI, trace_exporter: Any) -> None:
             trace_exporter.shutdown()
         except Exception as exc:  # noqa: BLE001 — drain은 flush 실패로도 종료를 차단하지 않는다
             _log.warning("trace drain flush 실패(무시): %s", exc)
+        # 풀을 닫는 것은 span flush **뒤**다 — flush가 커넥션을 쓸 수 있다(PLAN_51 Phase 2).
+        from src.infrastructure.composition import close_connection_pools
+
+        close_connection_pools()
 
     app.state._drain = _drain  # 테스트/명시 호출용
     try:
@@ -246,6 +251,10 @@ def create_app(
             mcp_runtime=mcp_runtime,
             sandbox_runtime=sandbox_runtime,
         )
+        # 🔑 카운터를 넘기지 않으면 readiness 는 `configured_unverified` 까지만 보고
+        #    **조용한 401(`failing`)이 초록으로 통과한다**(D-9). 배달 증거는 `export()` 의
+        #    반환값이 아니라 이 카운터뿐이다 — `[[true-return-value-is-not-delivery]]`.
+        _sink = trace_exporter
         readiness_probe = build_readiness_probe(
             runtime_artifact_resolver=runtime_artifact_resolver,
             outbox_dispatcher_configured=(
@@ -253,6 +262,7 @@ def create_app(
             ),
             mcp_runtime_configured=(None if live_probes is None else live_probes.mcp_ready),
             sandbox_runtime_configured=(None if live_probes is None else live_probes.sandbox_ready),
+            trace_sink_configured=lambda: trace_sink_ready(getattr(_sink, "export_counts", None)),
         )
     if product_identity_resolver is None:
         product_identity_resolver = build_product_identity_resolver()

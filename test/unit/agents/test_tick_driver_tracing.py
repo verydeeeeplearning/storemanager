@@ -38,9 +38,42 @@ from test.unit.agents.test_tick_driver_composition import (  # noqa: PLC2701
 class _Tracer:
     def __init__(self) -> None:
         self.events: list[tuple[str, str]] = []
+        self.coverage_checks: list[str] = []
 
     def record(self, _ctx: Any, event_name: str, logical_key: str, **_kw: Any) -> None:
         self.events.append((event_name, logical_key))
+
+    def record_guarded(self, ctx: Any, event_name: str, logical_key: str, **kw: Any) -> None:
+        """tick 은 봉쇄된 발화를 쓴다(PLAN_51 Phase 1 · SC-7).
+
+        🔒 대역이 실물과 **같은 봉쇄 의미**를 갖게 한다 — 여기서 그냥 `record` 로 위임하면
+        예외가 그대로 새고, 그러면 이 파일의 실패 경로 테스트가 실물보다 관대해진다.
+        """
+        try:
+            self.record(ctx, event_name, logical_key, **kw)
+        except Exception:  # noqa: BLE001 -- 실물 `record_guarded` 와 같은 계약
+            return None
+
+    def record_many_guarded(self, ctx: Any, specs: Any) -> None:
+        """배치 발화(PLAN_51 §10.9) — 게이트웨이가 모델 호출 뒤 3건을 이것으로 묶는다.
+
+        🔒 순서대로 `events` 에 쌓는다. 이 파일은 **무엇이 어떤 순서로** 발화되는지를 보므로
+        배치를 통째로 한 항목으로 접으면 그 단언이 눈을 잃는다.
+        """
+        try:
+            for event_name, logical_key, _kwargs in specs:
+                self.record(ctx, event_name, logical_key)
+        except Exception:  # noqa: BLE001 -- 실물 `record_many_guarded` 와 같은 계약
+            return None
+
+    def check_terminal_coverage(self, _ctx: Any, *, terminal_status: str) -> None:
+        """Phase 6 커버리지 판정 자리 — 이 파일은 **무엇이 발화되는지**를 본다.
+
+        🔒 대역이 이 메서드를 빼먹으면 tick 이 `AttributeError` 로 죽는다(실측: 3건 실패).
+        실물 계약이 "raise 하지 않는다" 이므로 대역도 그래야 한다.
+        """
+        self.coverage_checks.append(terminal_status)
+        return None
 
 
 def _driver(tracer: Any, graph: Any) -> Any:
@@ -117,3 +150,100 @@ def test_the_driver_refuses_to_run_without_a_tracer() -> None:
     )
     with pytest.raises(InvalidValue, match="trace"):
         driver(_claimed(), _Scope())
+
+
+def test_composition_wraps_the_gateway_for_the_model_boundary() -> None:
+    """짝 센서 — AST 로 조립 지점을 본다.
+
+    런타임으로 확인하려면 실 모델을 불러야 하므로, 여기서는 `GatewayBoundModelFactory` 가
+    **감싸지 않은 `gateway`** 를 받지 않는지 문법이 아니라 AST 로 고정한다.
+    """
+    import ast
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[3] / "src/infrastructure/composition.py").read_text(
+        encoding="utf-8"
+    )
+    tree = ast.parse(source)
+    builder = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "build_agent_tick_driver"
+    )
+    factory_calls = [
+        node
+        for node in ast.walk(builder)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "GatewayBoundModelFactory"
+    ]
+
+    assert factory_calls, "센서가 대상을 못 찾았다 — 배선이 바뀌었으면 센서를 먼저 고쳐라"
+    for call in factory_calls:
+        passed = {kw.arg: kw.value for kw in call.keywords}
+        gateway_arg = passed.get("gateway")
+        assert isinstance(gateway_arg, ast.Name), "gateway 인자를 읽을 수 없다"
+        assert gateway_arg.id == "traced_gateway", (
+            f"모델 경계가 관측을 지나지 않는다: gateway={gateway_arg.id}"
+        )
+
+
+def test_waiting_for_approval_leaves_an_approval_gate_span() -> None:
+    """🚨 SC-4 — 승인 대기에 걸린 run 에 `approval.gate` 가 남는다 (PLAN_51 Phase 4).
+
+    `ACTIVE_TRACE_BASELINE["interrupt"]` 가 그것을 **요구**한다. 없으면 승인 대기 run 의
+    커버리지가 영구 미달이고, 그 run 이 왜 멈춰 있는지 트레이스에서 읽을 수 없다.
+
+    🔒 `trace.persist` 는 내지 않는다 — 아직 도는 run 이다(`done=False`).
+    """
+    tracer = _Tracer()
+
+    class _Interrupting(_RecordingGraph):
+        def get_state(self, _config: dict) -> Any:
+            return type("S", (), {"next": ("approval",), "created_at": "2026-08-17", "tasks": ()})()
+
+    outcome = _driver(tracer, _Interrupting())(_claimed(), _Scope())
+
+    names = [name for name, _ in tracer.events]
+    assert "approval.gate" in names, f"승인 대기 흔적이 없다: {names}"
+    assert "trace.persist" not in names, "아직 도는 run 에 종결 이벤트를 찍으면 완결로 보인다"
+    assert outcome.done is False
+
+
+def test_a_failed_run_leaves_a_guardrail_block() -> None:
+    """실패 종결은 `guardrail.block` → `trace.persist` 다.
+
+    `_terminal` 이 `failed` 에도 `done=True` 를 주므로 `trace.persist` 는 오늘도 나간다.
+    빠진 것은 **실패 표시**였고, 그것이 없으면 커버리지가 실패 run 을 성공 경로로 읽는다.
+    """
+    tracer = _Tracer()
+
+    class _Failing(_RecordingGraph):
+        def get_state(self, _config: dict) -> Any:
+            task = type("T", (), {"error": RuntimeError("node died")})()
+            return type("S", (), {"next": (), "created_at": "2026-08-17", "tasks": (task,)})()
+
+    _driver(tracer, _Failing())(_claimed(), _Scope())
+
+    names = [name for name, _ in tracer.events]
+    assert "guardrail.block" in names, f"실패 종결 흔적이 없다: {names}"
+    assert names.index("guardrail.block") < names.index("trace.persist")
+
+
+def test_completion_does_not_emit_driver_call() -> None:
+    """🔒 `driver.call` 을 완료 신호로 쓰지 않는다 (검토 V-3 · SPEC:1290).
+
+    그 어휘의 필수 속성은 driver name·endpoint class·retry·degraded·latency 로 **외부 드라이버
+    호출**을 뜻한다. "tick 이 끝났다" 에 붙이면 SPEC 위반이고, 카나리 승격이 완료 run 을
+    `sync_success`(9종 요구)로 읽어 **전부 error 로 센다**(R-10).
+
+    실측: 이 레포의 외부 드라이버는 **배치 경로**(`ingest_bizinfo_grants`·`run_source_watch`)에서
+    돈다 — 전역 행이고 run 컨텍스트가 없다. 즉 에이전트 run 은 구조적으로 `driver.call` 을
+    낼 수 없고, 낼 필요도 없다: 커버리지 추론이 `model.turn` 만 보고 `model_no_action` 으로
+    보낸다(`runtime_trace.py:232-233`).
+    """
+    tracer = _Tracer()
+
+    _driver(tracer, _RecordingGraph())(_claimed(), _Scope())
+
+    assert "driver.call" not in [name for name, _ in tracer.events]

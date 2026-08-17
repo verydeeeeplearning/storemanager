@@ -94,6 +94,19 @@ class _NullTracer:
     def record(self, *_a: Any, **_kw: Any) -> None:
         return None
 
+    # tick 은 봉쇄된 발화를 쓴다(PLAN_51 Phase 1 · SC-7) — 관측 실패가 tick 을 죽이지 않는다.
+    def record_guarded(self, *_a: Any, **_kw: Any) -> None:
+        return None
+
+    # 배치 발화(PLAN_51 §10.9). 게이트웨이가 호출 뒤 3건을 이것으로 묶는다.
+    def record_many_guarded(self, *_a: Any, **_kw: Any) -> None:
+        return None
+
+    # 커버리지 판정(PLAN_51 Phase 6). 대역이 빼먹으면 tick 이 AttributeError 로 죽는다 —
+    # 조립 지점의 메서드가 늘면 **다른 디렉터리의 대역**이 먼저 깨진다(실측 2회).
+    def check_terminal_coverage(self, *_a: Any, **_kw: Any) -> None:
+        return None
+
 
 class _Gateway:
     def __init__(self) -> None:
@@ -323,7 +336,7 @@ def test_production_driver_wires_a_tenant_scoped_postgres_store(monkeypatch) -> 
     monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
     monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
 
-    comp._build_default_agent_driver(lambda: None)
+    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
 
     store_for = captured["store_for"]
     assert callable(store_for)
@@ -351,7 +364,7 @@ def test_production_driver_wires_a_channel_bound_notifier(monkeypatch) -> None:
     monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
     monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
 
-    comp._build_default_agent_driver(lambda: None)
+    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
 
     notifier_for = captured["notifier_for"]
     assert callable(notifier_for)
@@ -400,7 +413,7 @@ def test_production_driver_wires_a_gateway_bound_grounding_axis(monkeypatch) -> 
     monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
     monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
 
-    comp._build_default_agent_driver(lambda: None)
+    comp._build_default_agent_driver(lambda: None, tracer=_NullTracer())
 
     grounding = captured["grounding_for"](_ctx())  # type: ignore[operator]
     assert isinstance(grounding, ModelGrounding)
@@ -471,3 +484,50 @@ def test_the_assembled_container_never_holds_the_always_grounded_stub() -> None:
     use_case = container.review_use_cases(StoreId(_STORE))
 
     assert not isinstance(use_case._grounding, AlwaysGrounded)
+
+
+@pytest.mark.security
+def test_production_driver_reuses_the_injected_tracer(monkeypatch) -> None:
+    """🚨 exporter 를 하나로 만든다 (PLAN_51 Phase 2 · G6).
+
+    `create_app(trace_exporter=…)` 로 주입한 exporter 가 **에이전트 경로에는 적용되지
+    않았다** — 이 조립이 `build_active_runtime_tracer(app_factory)` 를 인자 없이 불러
+    `build_trace_exporter()` 가 env 를 다시 읽고 **두 번째 TracerProvider** 를 만들었다.
+
+    결과가 둘이다:
+    ① 주입 exporter 로 테스트한 것이 에이전트 경로를 검증하지 않는다(무검증 구간)
+    ② SIGTERM drain 은 `app.state.trace_exporter` **하나만** flush 하므로 두 번째 버퍼가
+       비워지지 않는다 → **scale-to-zero 에서 span 유실**. drain 을 넣은 이유가 그것이었다
+
+    `[[hard-fail-default-needs-a-supplier]]` — 옵션 인자를 안 넘기면 "미설정"이 아니라
+    **동작**이 된다.
+    """
+    import src.infrastructure.composition as comp
+
+    captured: dict[str, object] = {}
+
+    def _capture(**kw: object) -> object:
+        captured.update(kw)
+        return lambda _c, _s: None
+
+    monkeypatch.setattr(comp, "state_db_dsn", lambda: "postgresql://x/y")
+    monkeypatch.setattr(comp, "build_model_gateway", lambda: _Gateway())
+    monkeypatch.setattr(comp, "build_agent_tick_driver", _capture)
+    monkeypatch.setattr(
+        comp,
+        "build_active_runtime_tracer",
+        lambda *_a, **_kw: pytest.fail("에이전트 조립이 트레이서를 새로 만들었다"),
+    )
+    injected = object()
+
+    comp._build_default_agent_driver(lambda: None, tracer=injected)
+
+    assert captured["tracer"] is injected, "주입한 트레이서가 에이전트 경로에 닿지 않는다"
+
+
+def test_agent_driver_cannot_be_assembled_without_a_tracer() -> None:
+    """공급자를 잊으면 **조립이 실패**해야 한다 — 조용히 두 번째 provider 를 만들면 안 된다."""
+    import src.infrastructure.composition as comp
+
+    with pytest.raises(TypeError):
+        comp._build_default_agent_driver(lambda: None)  # type: ignore[call-arg]

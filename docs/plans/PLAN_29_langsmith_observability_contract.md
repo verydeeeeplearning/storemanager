@@ -424,7 +424,7 @@ LangSmith에는 두 입력 경로가 있고 서로 다른 키를 쓴다 — **�
 | `session_id` | `langsmith.trace.session_id` | thread/세션 결합 키. SDK metadata와 **혼용 금지** |
 | `span_kind` | `langsmith.span.kind` | §6 span 명명과 함께 |
 | `tenant_id`,`store_id`,`capability`,`data_class`,`retention_class`,`policy_snapshot_hash` 등 | `langsmith.metadata.<key>` | §4.2 run tag 동일 키 |
-| cost(token/usage) | `usage_metadata`(`input_tokens`/`output_tokens`/`total_tokens`) + `ls_provider`/`ls_model_name` | §10 cost evidence 연결 |
+| cost(token/usage) | 🔴 **정정(2026-08-17)** — `ls_provider`/`ls_model_name` 은 **LangSmith 방언**이고 LangSmith 는 2026-08-15 에 제거됐다. 정본은 `ModelUsage`(`input_tokens`·`output_tokens`·`model_name`·`latency_ms`·`estimated_cost_krw`)를 **투영 인자**로 받는 것이다: `to_langfuse_otlp_attributes(envelope, *, usage)` → `storeos.usage.*`. 🔒 봉투 필드는 늘리지 않는다(아래 "필드 추가/변경을 하지 않는다"). 값이 없으면 **속성을 넣지 않는다** — `0` 은 "토큰 0개로 답했다"로 읽힌다 | §10 cost evidence 연결 · 구현 = `PLAN_51` Phase 7 |
 | `trace_id`/`span_id`/`parent_span_id`/`traceparent` | 표준 OTel trace context(W3C `traceparent`) | `checkpoint_id`+`thread_id` ↔ `trace_id`/`run_id` join 키 |
 
 - deepagents subagent span은 `lc_agent_name` 필터로 식별한다. **join 규약:** 동일 `thread_id`를 LangGraph checkpoint thread key이자 LangSmith thread key로 사용한다(§5 Required propagation surfaces와 정합). HITL resume 시 SDK 경로를 보조로 쓸 경우 `tracing_context(parent=headers)`로 parent를 전달한다.

@@ -100,7 +100,15 @@ GCP 배포는 Phase 1의 **배포 마일스톤(M5 출시게이트/M6 파일럿)*
       ⚠️ **로컬은 이미 끝났다** — `deploy/local/langfuse/compose.yaml`로 기동·실 span 관통 검증 완료(2026-08-16).
       사람이 필요한 것은 *Langfuse 자체*가 아니라 **Cloud Run이 닿을 수 있는 주소**다
       (Cloud Run에서 `localhost:3001`은 그 컨테이너 자신이다). 최소 형태 = GCE VM 1대에 같은 compose.
-      → 주소가 생기면 `OTEL_EXPORTER_OTLP_ENDPOINT` + `LANGFUSE_PUBLIC_KEY`/`SECRET_KEY`만 주입하면 된다(코드 변경 0).
+      → 주소가 생기면 `OTEL_EXPORTER_OTLP_ENDPOINT` + `LANGFUSE_PUBLIC_KEY`/`SECRET_KEY` + **`STOREOS_TRACE_SINK_HOSTS`**(그 주소의 호스트)를 주입한다(코드 변경 0).
+      🔒 **allowlist 는 선택이 아니다** — prod 에서 미설정이면 조립이 실패한다(PLAN_51 P0.3).
+- [ ] (배포 시점) **Langfuse 콘솔 접근을 개발팀으로 제한** — D-5 결정(2026-08-17).
+      전 tenant span 이 한 프로젝트에 앉고 프로젝트 RBAC 은 **EE 기능이라 코드로 강제할 레버가 없다.**
+      그래서 이것은 운영 통제다: 계정 발급·회수 대상은 **이 앱을 만든 개발자**뿐이다.
+      ⚠️ 접근자가 좁아도 **나가는 내용은 계속 좁게** 유지한다(`actor_id` 미노출·`payload_ref` 해싱).
+      ⬜ 미결: 보존 기간(D-6)·파기 요청 응답(D-7). 둘 다 PLAN_51 Phase 5 착수 전에 필요하다.
+      이전 문구는 env 3개면 된다고 적었는데, 그때는 목적지를 검증하는 코드가 없어서
+      `cloud.langfuse.com` 오타 하나로 국외 SaaS 로 트레이스가 나갈 수 있었다.
 
 ## 10. UI/UX 피드백 — 전달 대기
 - [ ] 받으신 UI/UX 의견 전달 → web 표면 설계 반영
