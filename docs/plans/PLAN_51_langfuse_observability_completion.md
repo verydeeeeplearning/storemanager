@@ -1619,7 +1619,19 @@ frozen ref 개정이라 코딩 에이전트가 단독으로 할 결정이 아니
       `healthy` 를 요구하는 더 강한 검사는 **배포 후 스모크**의 것이고 PLAN_34 가 소유한다.
       🔑 배선하려니 `trace_sink_state` 가 readiness probe 에 **꽂혀 있지 않았다**
       (2상태 boolean 을 보고 있었다) — 만든 4상태에 소비자가 없었다
-- [ ] `append_many` — 이벤트 배치 기록
+- [x] ~~`append_many` — 이벤트 배치 기록~~ — ❌ **만들지 않는다(2026-08-17, 측정 근거).**
+      검토(대안 4)의 전제가 틀렸다: *"run 당 락 1회로 만든다"* 가 **불가능**하다 —
+      `trajectory_sequence` 가 `BEFORE INSERT … FOR EACH ROW` 트리거이고 그 함수가
+      `graph_runs … FOR UPDATE` 를 직접 잡으므로 **행마다 잡는 주체가 DB** 다. 게다가 그
+      락은 그 run 자신의 행이라 run 간 경합도 아니다.
+      실측(이벤트 9개 = 최장 경로): 커넥션마다 189.7ms → **풀 적용 31.6ms** → 배치 9.5ms.
+      즉 **풀(Phase 2)이 절감의 대부분을 이미 가져갔고** `append_many` 추가 절감은
+      run 당 **약 22ms**, 모델 호출 1~3초 대비 1~2% 미만이다.
+      만들지 않은 결정적 이유는 성능이 아니라 **두 번째 쓰기 경로**다 — 검토 자신이
+      `agent.run` 을 배치에서 제외하라고 하므로(크래시 대비 불변식) 경로가 둘로 갈리는 것이
+      설계상 확정된다. 이 레포는 그 형태로 이미 물렸다(`[[upsert-tests-half-the-code]]`).
+      재결정 조건 2개(run 당 이벤트 수 · 트리거 단위)를 센서로 박았다:
+      `test_trajectory_append_cost_budget.py`
 - [ ] 누락 RED 4종 — 재개 후 traceparent 연속성 · SIGTERM drain 유실 0 · export 정확히 1회 ·
       쿼리 예산
 - [x] ~~`gen_ai.*` 벤더 중립 속성(검토 M-7)~~ — ✅ **완료(2026-08-17, §10.8)**. live 확인 결과
