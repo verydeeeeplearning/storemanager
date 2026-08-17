@@ -8,6 +8,7 @@ tracer는 composition root에서 주입(OTLP HTTP) — 미설정 시 None(no-op)
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from typing import Any
 
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
@@ -18,6 +19,49 @@ from src.domain.services.observability import (
     otel_trace_hex,
     prepare_trace_export,
 )
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def _epoch_nanos(moment: datetime) -> int:
+    """epoch nanos — **정수 산술로만** 계산한다.
+
+    🚨 원래는 `int(moment.timestamp() * 1_000_000_000)` 였다. `timestamp()` 는 float 이고
+    현재 epoch 크기(≈1.79e18 ns)에서 float64 의 간격은 **256 ns** 다. 그래서 872ms 폭이
+    872,000,256ns 로 나왔다 — 시각이 256ns 격자에 양자화된 것이다.
+
+    관측에서 256ns 자체는 무해하지만, 그 오차가 **테스트를 플래키로** 만들었다: 어떤 epoch
+    값에서는 반올림이 정확히 상쇄돼 통과하고 어떤 값에서는 실패한다. 좁은 실행에서 통과한
+    것은 옳아서가 아니라 **운이었다**. `datetime` 은 마이크로초 해상도이므로 정수 산술이
+    손실 없이 정확하다.
+
+    naive datetime 은 UTC 로 본다 — `timestamp()` 는 그것을 **로컬 시간**으로 해석했고,
+    그러면 배포 지역에 따라 span 이 몇 시간 어긋난다.
+    """
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    delta = moment - _EPOCH
+    return (delta.days * 86_400 + delta.seconds) * 1_000_000_000 + delta.microseconds * 1_000
+
+
+def _span_window(envelope: ObservabilityEnvelope) -> tuple[int | None, int | None]:
+    """봉투의 시각을 OTel epoch-nanos 로 바꾼다 (PLAN_51 Phase 7 · C-6).
+
+    모든 span 이 0ms 였다 — 발화가 `started_at == ended_at` 으로 넣고 exporter 가 시간을
+    전달하지 않았다. `ended_at` 이 없거나 파싱 불가면 **둘 다 `None`** 을 준다: 그러면 SDK 가
+    자기 시계를 쓴다. 🔒 지연을 모를 때 폭을 **지어내지 않는다** — 알 수 없음은 알 수 없음이다.
+    """
+    try:
+        start = datetime.fromisoformat(envelope.started_at.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return None, None
+    if envelope.ended_at is None:
+        return None, None
+    try:
+        end = datetime.fromisoformat(envelope.ended_at.replace("Z", "+00:00"))
+    except ValueError:
+        return None, None
+    return _epoch_nanos(start), _epoch_nanos(end)
 
 
 class OtelTraceExporter:
@@ -70,10 +114,11 @@ class OtelTraceExporter:
         *,
         span_name: str = "agent.run",
         tenant_trace_enabled: bool = True,
+        usage: Any | None = None,
     ) -> bool:
         """span 1건 발행. external_export=False(off/opt-out) 또는 tracer 없음 → no-op(False)."""
         projection = prepare_trace_export(
-            envelope, payload, tenant_trace_enabled=tenant_trace_enabled
+            envelope, payload, tenant_trace_enabled=tenant_trace_enabled, usage=usage
         )
         if not projection["external_export"] or self._tracer is None:
             return False
@@ -91,8 +136,9 @@ class OtelTraceExporter:
                 trace_hex=None if context is not None else otel_trace_hex(envelope.trace_id),
                 span_hex=otel_span_hex(envelope.span_id),
             )
+        started, ended = _span_window(envelope)
         try:
-            span = self._tracer.start_span(span_name, context=context)
+            span = self._tracer.start_span(span_name, context=context, start_time=started)
         finally:
             # 소비되지 않은 pin 이 남으면 **다음 span** 이 그 값을 집는다.
             if self._ids is not None:
@@ -104,5 +150,5 @@ class OtelTraceExporter:
             if redacted is not None:
                 span.set_attribute("payload.redacted", json.dumps(redacted, ensure_ascii=False))
         finally:
-            span.end()
+            span.end(end_time=ended)
         return True

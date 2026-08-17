@@ -119,6 +119,9 @@ class TracingModelGateway:
                 f"model:{key}:turn",
                 payload_ref=_content_ref("model-output", result.output_ref),
                 cost_ref=cost_ref,
+                # 🔑 토큰·비용·지연은 **투영 인자**로 흐른다(PLAN_51 Phase 7 · `PLAN_29:433`).
+                #    봉투 필드를 늘리지 않고 `storeos.usage.*` 로 나가며, 지연은 span 폭이 된다.
+                usage=result.usage,
             )
         self._emit(
             ctx,

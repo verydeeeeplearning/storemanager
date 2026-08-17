@@ -7,6 +7,7 @@ projection, and pre-export payload redaction.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from hashlib import sha256
@@ -231,6 +232,16 @@ LANGFUSE_SESSION_ID_ATTR = "langfuse.session.id"
 #: 싱크를 바꿀 때마다 이름이 거짓말이 된다 — 실제로 그렇게 됐다(PLAN_46, 2026-08-15).
 STOREOS_ATTR_PREFIX = "storeos."
 
+#: OTel semantic conventions — **벤더 중립**이라 §5 예외가 아니다. 이 이름들만으로 Langfuse가
+#: 관측을 `GENERATION`으로 승격하고 model·토큰을 채운다(2026-08-17 실측).
+GEN_AI_ATTR_PREFIX = "gen_ai."
+
+#: 🔒 **§5 예외 2번째 — 비용만 벤더 접두사를 요구한다**(결정 A안, 2026-08-17).
+#: 실측: `gen_ai.*`로는 `costDetails`가 `{}`로 남고, 키가 `total`이 아니면
+#: `calculatedTotalCost`가 0이 되어 집계·알림이 죽는다. 그래서 단위를 이름에 담을 수 없고
+#: KRW 표기의 정본은 `storeos.usage.cost_krw`가 계속 소유한다.
+LANGFUSE_COST_DETAILS_ATTR = "langfuse.observation.cost_details"
+
 
 def to_langfuse_otlp_attributes(
     envelope: ObservabilityEnvelope, *, usage: ModelUsage | None = None
@@ -295,6 +306,17 @@ def to_langfuse_otlp_attributes(
                 "storeos.usage.output_tokens": str(usage["output_tokens"]),
                 "storeos.usage.latency_ms": str(usage["latency_ms"]),
                 "storeos.usage.cost_krw": str(usage["estimated_cost_krw"]),
+                # 🔑 **싱크가 읽는 이름으로도 낸다.** 위 `storeos.usage.*` 를 Langfuse 는
+                #    하나도 읽지 않는다 — 실측으로 `usage={input:0,output:0}` ·
+                #    `costDetails={}` · `type=SPAN` 이었다. 속성이 실재해도 그 일을 하지
+                #    못하면 대시보드에는 아무 숫자도 없다.
+                #    문자열·정수 둘 다 파싱되므로 `dict[str, str]` 계약은 그대로다.
+                f"{GEN_AI_ATTR_PREFIX}request.model": usage["model_name"],
+                f"{GEN_AI_ATTR_PREFIX}usage.input_tokens": str(usage["input_tokens"]),
+                f"{GEN_AI_ATTR_PREFIX}usage.output_tokens": str(usage["output_tokens"]),
+                LANGFUSE_COST_DETAILS_ATTR: json.dumps(
+                    {"total": usage["estimated_cost_krw"]}, separators=(",", ":")
+                ),
             }
         )
     return attrs
@@ -467,6 +489,7 @@ def prepare_trace_export(
     payload: Mapping[str, Any] | None,
     *,
     tenant_trace_enabled: bool = True,
+    usage: ModelUsage | None = None,
 ) -> dict[str, Any]:
     """Apply the fail-closed redaction boundary before any external trace export."""
     if envelope.redaction_policy_ref not in ALLOWED_REDACTION_POLICY_REFS:
@@ -486,7 +509,7 @@ def prepare_trace_export(
 
     return {
         "external_export": external_export,
-        "attributes": to_langfuse_otlp_attributes(envelope),
+        "attributes": to_langfuse_otlp_attributes(envelope, usage=usage),
         "payload": exported_payload,
     }
 

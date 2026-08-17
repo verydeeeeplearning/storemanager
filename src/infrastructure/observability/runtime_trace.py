@@ -7,7 +7,7 @@ import logging
 import os
 from collections import OrderedDict
 from dataclasses import asdict, dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
@@ -765,6 +765,7 @@ class RuntimeTracePublisher:
         baseline_ref: str,
         payload: dict[str, Any] | None = None,
         tenant_trace_enabled: bool = True,
+        usage: Any | None = None,
     ) -> TrajectoryAppendResult:
         result, stored = self._store.append_next(
             envelope, identity, policy, baseline_ref=baseline_ref
@@ -774,6 +775,7 @@ class RuntimeTracePublisher:
             stored,
             payload=payload,
             tenant_trace_enabled=tenant_trace_enabled,
+            usage=usage,
         )
 
     def _fan_out(
@@ -783,13 +785,14 @@ class RuntimeTracePublisher:
         *,
         payload: dict[str, Any] | None,
         tenant_trace_enabled: bool,
+        usage: Any | None = None,
     ) -> TrajectoryAppendResult:
         if not result.created:
             return result
         failures: list[str] = []
         try:
             projection = prepare_trace_export(
-                envelope, payload, tenant_trace_enabled=tenant_trace_enabled
+                envelope, payload, tenant_trace_enabled=tenant_trace_enabled, usage=usage
             )
         except (TypeError, ValueError) as exc:
             failures.append(f"privacy:{type(exc).__name__}")
@@ -806,6 +809,7 @@ class RuntimeTracePublisher:
                 payload,
                 span_name=envelope.event_name,
                 tenant_trace_enabled=tenant_trace_enabled,
+                usage=usage,
             ):
                 failures.append("otel")
         except Exception as exc:  # sink details remain behind the publisher boundary
@@ -887,6 +891,7 @@ class ActiveRuntimeTracer:
         eval_ref: str | None = None,
         data_class: str = "confidential",
         payload_ref_acl: str | None = None,
+        usage: Any | None = None,
     ) -> TrajectoryAppendResult:
         return self._record_snapshot(
             identity=ctx.identity,
@@ -899,6 +904,7 @@ class ActiveRuntimeTracer:
             eval_ref=eval_ref,
             data_class=data_class,
             payload_ref_acl=payload_ref_acl,
+            usage=usage,
         )
 
     def record_guarded(
@@ -1062,6 +1068,7 @@ class ActiveRuntimeTracer:
         eval_ref: str | None,
         data_class: str,
         payload_ref_acl: str | None,
+        usage: Any | None = None,
     ) -> TrajectoryAppendResult:
         payload_ref = _safe_ref(payload_ref)
         baseline_ref = self._baseline_ref(identity) or ACTIVE_TRACE_BASELINE_REF
@@ -1077,7 +1084,12 @@ class ActiveRuntimeTracer:
             self._registered.add(key)
         root_span = self._span_id(identity, "run:start")
         span_id = self._span_id(identity, logical_key)
-        now = datetime.now(UTC).isoformat()
+        started = datetime.now(UTC)
+        now = started.isoformat()
+        # 🔑 지연을 알면 span 이 그만큼의 폭을 갖는다(C-6). 모르면 `started_at` 을 그대로 둔다 —
+        #    폭을 지어내지 않는다. exporter 가 이 두 값을 OTel start/end 로 옮긴다.
+        latency_ms = int(usage["latency_ms"]) if usage and usage.get("latency_ms") else 0
+        ended = (started + timedelta(milliseconds=latency_ms)).isoformat() if latency_ms else now
         envelope = ObservabilityEnvelope(
             trace_id=identity.trace_id,
             span_id=span_id,
@@ -1103,7 +1115,7 @@ class ActiveRuntimeTracer:
             event_name=event_name,
             span_kind=event_name,
             started_at=now,
-            ended_at=now,
+            ended_at=ended,
             service_name="store-os",
             service_version=os.environ.get("SERVICE_VERSION", "dev"),
             deployment_env=app_env(),
@@ -1135,6 +1147,7 @@ class ActiveRuntimeTracer:
             # 🔒 옵트아웃 공급자는 여기다(P0.5). 이 인자를 넘기지 않으면 3층에 걸친 배선이
             #    전부 기본값으로 동작한다 — 즉 "전 테넌트 항상 국외 전송"이 된다.
             tenant_trace_enabled=tenant_trace_enabled(policy.trace_retention_policy),
+            usage=usage,
         )
 
     def record_outbox(self, job: dict[str, Any], status: str, _raw_ref: str | None = None) -> None:
