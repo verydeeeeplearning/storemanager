@@ -212,7 +212,11 @@ describe('decideOpsLoad', () => {
   });
 
   it('🔒 파싱 실패는 빈 화면이 아니라 비가용이다', () => {
-    expect(decideOpsLoad(200, true, 'garbage', parse, gate)).toEqual({ kind: 'unavailable' });
+    // 200 인데 못 읽은 것은 일시 장애다 — 서버가 형식을 고치면 열린다.
+    expect(decideOpsLoad(200, true, 'garbage', parse, gate)).toEqual({
+      kind: 'unavailable',
+      reason: 'transient',
+    });
   });
 
   it('🔒 503 + 게이트 신호일 때만 gated 다', () => {
@@ -223,12 +227,36 @@ describe('decideOpsLoad', () => {
   });
 
   it('🔒 게이트 신호 없는 503 은 비가용이다 (진짜 장애를 준비 중으로 위장하지 않는다)', () => {
-    expect(decideOpsLoad(503, false, 'busy', parse, gate)).toEqual({ kind: 'unavailable' });
+    expect(decideOpsLoad(503, false, 'busy', parse, gate)).toEqual({
+      kind: 'unavailable',
+      reason: 'transient',
+    });
   });
 
   it('🔒 503 이 아닌 오류는 게이트를 묻지도 않는다', () => {
     // 403·500 에 게이트 본문이 실려 와도 게이트로 읽지 않는다.
-    expect(decideOpsLoad(403, false, 'gated', parse, gate)).toEqual({ kind: 'unavailable' });
-    expect(decideOpsLoad(500, false, 'gated', parse, gate)).toEqual({ kind: 'unavailable' });
+    expect(decideOpsLoad(403, false, 'gated', parse, gate)).toEqual({
+      kind: 'unavailable',
+      reason: 'denied',
+    });
+    expect(decideOpsLoad(500, false, 'gated', parse, gate)).toEqual({
+      kind: 'unavailable',
+      reason: 'transient',
+    });
+  });
+
+  it('🔒 비가용을 한 덩어리로 접지 않는다 — 403 과 500 은 다른 다음 행동이다 [G2]', () => {
+    // 🔴 접혀 있던 동안 403 에도 "잠시 후 다시 시도해 주세요" 가 붙었다. 그 재시도는
+    //    영원히 성공하지 않는다. 상태별로 갈리는지 여기서 고정한다.
+    const reasonOf = (status: number) => {
+      const load = decideOpsLoad(status, false, 'busy', parse, gate);
+      return load.kind === 'unavailable' ? load.reason : load.kind;
+    };
+    expect(reasonOf(401)).toBe('signed_out');
+    expect(reasonOf(403)).toBe('denied');
+    expect(reasonOf(404)).toBe('stale');
+    expect(reasonOf(409)).toBe('conflict');
+    expect(reasonOf(422)).toBe('invalid');
+    expect(reasonOf(502)).toBe('transient');
   });
 });

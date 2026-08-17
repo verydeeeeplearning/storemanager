@@ -19,20 +19,34 @@ const CSS = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
 const DEFINED = new Set(CSS.match(/\.[A-Za-z][A-Za-z0-9_-]*/g)?.map((m) => m.slice(1)) ?? []);
 
 /**
- * M3 이전부터 정의 없이 쓰이던 클래스 6종.
+ * M3 이전부터 정의 없이 쓰이던 클래스.
  *
  * ⚠️ **면제가 아니라 목록이다.** 새 코드가 여기 추가되지 못하게 막는 것이 목적이고,
- *    이 6종 자체는 후속 정리 대상이다. `deep-state--unavailable` 은 BEM modifier 만 없어
- *    "확인 불가" 상태가 스타일 없이 그려진다 — 내가 밟은 것과 같은 형태다.
+ *    이 항목들 자체는 후속 정리 대상이다.
+ *
+ * ✅ `deep-state--unavailable` 은 2026-08-17 `G2` 로 해소됐다 — 그 상태가 색조 3종
+ *    (`--gated`·`--blocked`·`--transient`)으로 갈리며 CSS 도 함께 생겼다.
  */
 const KNOWN_UNDEFINED = new Set([
   'correction-detail',
   'decision-actions',
   'decision-controls',
-  'deep-state--unavailable',
   'labor-corrections',
   'run-inspector',
 ]);
+
+/**
+ * 템플릿 리터럴로 조립되는 클래스 — 위 센서가 **볼 수 없는** 사각지대.
+ *
+ * 🔒 `` className={`deep-state deep-state--${tone}`} `` 같은 형태는 정적 스캔의 대상이
+ *    아니다. 그래서 조립 결과를 **여기에 손으로 적고** 실재를 검사한다. 적지 않으면
+ *    그 자리는 이 파일이 막으려는 바로 그 실패(스타일 없는 상자)로 되돌아간다.
+ */
+const TEMPLATE_BUILT = [
+  'deep-state--gated',
+  'deep-state--blocked',
+  'deep-state--transient',
+];
 
 function walk(dir: string): string[] {
   let entries: string[];
@@ -85,6 +99,11 @@ describe('CSS 클래스 실재', () => {
     // 정의가 생겼는데 목록에 남아 있으면, 그 자리는 영구 면제로 굳는다.
     const stale = [...KNOWN_UNDEFINED].filter((token) => DEFINED.has(token)).sort();
     expect(stale, '이미 정의된 클래스가 부채 목록에 남아 있다').toEqual([]);
+  });
+
+  it('🔒 템플릿으로 조립되는 클래스도 실재한다 (정적 스캔 사각지대)', () => {
+    const missing = TEMPLATE_BUILT.filter((token) => !DEFINED.has(token));
+    expect(missing, 'globals.css 에 없는 클래스를 템플릿으로 만들고 있다').toEqual([]);
   });
 });
 

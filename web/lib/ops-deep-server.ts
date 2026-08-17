@@ -32,7 +32,9 @@ async function loadFeature<T>(
 ): Promise<OpsLoad<T>> {
   const identity = await getVerifiedIdentity();
   const apiUrl = process.env.STOREOS_API_URL;
-  if (!identity?.accessToken || !apiUrl) return { kind: 'unavailable' };
+  // 🔒 세션 부재와 배선 부재는 사용자가 할 일이 다르다 — 하나로 접지 않는다(`G2`).
+  if (!identity?.accessToken) return { kind: 'unavailable', reason: 'signed_out' };
+  if (!apiUrl) return { kind: 'unavailable', reason: 'transient' };
 
   const url = `${apiUrl.replace(/\/$/, '')}${path}?${new URLSearchParams(query)}`;
   let response: Response;
@@ -43,7 +45,7 @@ async function loadFeature<T>(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
-    return { kind: 'unavailable' };
+    return { kind: 'unavailable', reason: 'transient' };
   }
 
   const payload: unknown = await response.json().catch(() => null);

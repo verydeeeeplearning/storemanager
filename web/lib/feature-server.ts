@@ -3,6 +3,7 @@ import 'server-only';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { upstreamGateFlagOf } from '@/lib/feature-flags';
 import { featureQuery, type FeatureScreen } from '@/lib/feature-screens';
+import { e2eFeatureOutcome } from '@/lib/feature-view-e2e';
 import type { FeatureView } from '@/lib/feature-views';
 import { decideOpsLoad, type OpsLoad } from '@/lib/ops-deep';
 
@@ -32,9 +33,20 @@ async function request(
   businessDate: string,
   parse: (value: unknown) => FeatureView | null,
 ): Promise<OpsLoad<FeatureView>> {
+  // 🔒 갈래 쿠키가 `error:` 일 때만. 분류는 아래 실제 `decideOpsLoad` 가 한다 — 픽스처가
+  //    판정을 대신하면 E2E 가 화면이 아니라 픽스처를 검증하게 된다.
+  const staged = await e2eFeatureOutcome();
+  if (staged) {
+    return decideOpsLoad(staged.status, staged.ok, staged.payload, parse, upstreamGateFlagOf);
+  }
+
   const identity = await getVerifiedIdentity();
   const apiUrl = process.env.STOREOS_API_URL;
-  if (!identity?.accessToken || !apiUrl) return { kind: 'unavailable' };
+  // 🔒 **두 실패는 다른 실패다.** 세션이 없으면 사용자가 할 일은 재로그인이고, API 주소가
+  //    없으면 사용자가 할 수 있는 일이 없다. 하나로 접으면 로그인이 풀린 사람에게
+  //    "잠시 후 다시 시도"를 권하게 된다 — 그 잠시 후는 오지 않는다.
+  if (!identity?.accessToken) return { kind: 'unavailable', reason: 'signed_out' };
+  if (!apiUrl) return { kind: 'unavailable', reason: 'transient' };
 
   const query = new URLSearchParams(featureQuery(screen, storeId, businessDate));
   let response: Response;
@@ -45,7 +57,8 @@ async function request(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
-    return { kind: 'unavailable' };
+    // 도달 실패·시간 초과 — 다시 시도하면 열릴 수 있다.
+    return { kind: 'unavailable', reason: 'transient' };
   }
 
   const payload: unknown = await response.json().catch(() => null);

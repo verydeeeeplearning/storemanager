@@ -114,12 +114,27 @@ const FIXTURES: Record<string, unknown> = {
   },
 };
 
+/**
+ * `error:*` 갈래(`G2`)도 여기서 **활성 매장 하나**를 받는다.
+ *
+ * 🔒 그러지 않으면 기능 화면이 상류에 닿기도 전에 *"아직 등록한 매장이 없습니다"* 에서
+ *    멈춘다 — `FeatureScreenShell` 이 매장 없이는 조회하지 않기 때문이다(`store_id` 없이
+ *    부르면 422 고, 그 422 는 화면에 "불러오지 못함"으로 뭉개진다). `error:*` 가 재현하려는
+ *    것은 **기능 상류의 실패**이지 온보딩 미완이 아니므로, 온보딩은 통과 상태로 둔다.
+ */
+function fixtureFor(branch: string): unknown {
+  if (branch.startsWith('error:')) return FIXTURES['onboarding:active'];
+  return FIXTURES[branch];
+}
+
 /** 갈래에 해당하면 상태를, 아니면 `undefined`(실 API 경로로 진행). */
 export async function e2eOnboardingStatus(): Promise<OnboardingStatus | null | undefined> {
   if (!isE2EMockEnabled()) return undefined;
   const branch = (await cookies()).get('storeos_e2e_branch')?.value;
-  if (!branch || !branch.startsWith('onboarding:')) return undefined;
-  const fixture = FIXTURES[branch];
+  if (!branch || !(branch.startsWith('onboarding:') || branch.startsWith('error:'))) {
+    return undefined;
+  }
+  const fixture = fixtureFor(branch);
   if (fixture === undefined) return null;
   return parseOnboardingStatus(fixture);
 }

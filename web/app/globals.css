@@ -610,11 +610,26 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(48px, 5.4vw, 76px); font-weig
 
 /* 🔒 게이트(준비 중)와 장애(못 불러옴)를 **다른 색**으로 둔다. 같은 회색이면 문구를
    읽기 전에는 구분되지 않고, 사용자는 둘 다 "새로고침할 것"으로 취급한다. */
+/* 색조는 **3종**이다(`G2`): 게이트(정책) · 영구 차단(예외) · 일시 장애(중립).
+   실패 종류는 7가지지만 색을 7벌 두면 그중 하나는 반드시 정의를 빠뜨리고, 미정의
+   클래스는 오류가 아니라 스타일 없는 상자로 조용히 렌더된다. 사용자가 구분해야 하는
+   것은 색이 아니라 다음 행동이고, 그것은 문구와 버튼이 말한다. */
 .deep-state { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .deep-state--gated { border-color: var(--st-policy-fg); background: var(--st-policy-bg); }
+.deep-state--blocked { border-color: var(--st-error-fg); background: var(--st-error-bg); }
+.deep-state--transient { border-color: var(--line); background: var(--panel); }
 .deep-state-title { margin: 0; font-size: 15px; font-weight: 700; }
 .deep-state--gated .deep-state-title { color: var(--st-policy-fg); }
+.deep-state--blocked .deep-state-title { color: var(--st-error-fg); }
 .deep-state-hint { margin: 6px 0 0; color: var(--sub); font-size: 12px; }
+.deep-state-actions { display: flex; flex-wrap: wrap; gap: var(--touch-gap); margin: 14px 0 0; }
+/* 🔒 `--touch-min` 을 지킨다 — 오류 화면의 탈출구가 PoS 터치 패널에서 눌리지 않으면
+   설계가 요구한 "막다른 곳에 두지 않는다"가 문구로만 성립한다. */
+.deep-state-action { min-height: var(--touch-min); display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13px; font-weight: 600; color: inherit; cursor: pointer; }
+
+/* 라우트 바운더리(`app/error.tsx`·`not-found.tsx`·`global-error.tsx`)는 셸 **밖**에서
+   그려진다 — 레이아웃이 무너졌을 수도 있으므로 자체 여백을 갖는다. */
+.error-boundary { max-width: 560px; margin: 0 auto; padding: 48px 20px; }
 
 .sched-board, .chk-board { display: grid; gap: 16px; align-content: start; }
 .sched-summary { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }

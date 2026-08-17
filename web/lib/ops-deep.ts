@@ -9,12 +9,18 @@
  *    대신 비가용으로 떨어진다. 특히 `confirmable` 은 확신할 때만 참이다.
  */
 
+import { classifyFailure, type FailureKind } from '@/lib/error-surface';
 import type { Plan40Flag } from '@/lib/feature-flags';
 
 export type OpsLoad<T> =
   | { kind: 'ok'; data: T }
   | { kind: 'gated'; flag: Plan40Flag | null }
-  | { kind: 'unavailable' };
+  /**
+   * 🔴 `reason` 이 없던 동안 이 상태는 **401·403·404·409·422·5xx 를 전부 하나로** 접었고,
+   *    화면은 그 하나에 *"잠시 후 다시 시도해 주세요"* 를 붙였다 — 403 에도, 401 에도.
+   *    다시 시도해서 열리지 않는 실패에 재시도를 권하면 사용자는 헛수고한다(`G2`).
+   */
+  | { kind: 'unavailable'; reason: FailureKind };
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -54,10 +60,15 @@ export function decideOpsLoad<T>(
 ): OpsLoad<T> {
   if (!ok) {
     const flag = status === 503 ? gateOf(payload) : undefined;
-    return flag === undefined ? { kind: 'unavailable' } : { kind: 'gated', flag };
+    return flag === undefined
+      ? { kind: 'unavailable', reason: classifyFailure(status) }
+      : { kind: 'gated', flag };
   }
   const data = parse(payload);
-  return data === null ? { kind: 'unavailable' } : { kind: 'ok', data };
+  // 🔒 200 인데 못 읽은 것은 **일시 장애**로 본다. 서버가 형식을 고치면 열리므로 영구
+  //    차단으로 접으면 될 일을 포기하게 만든다(BFF 도 같은 판단이다 —
+  //    `manager_upstream_invalid_response` 는 `retryable:true`).
+  return data === null ? { kind: 'unavailable', reason: 'transient' } : { kind: 'ok', data };
 }
 
 /** 서울 기준 오늘 (`YYYY-MM-DD`). */
