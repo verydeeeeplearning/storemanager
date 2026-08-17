@@ -1702,12 +1702,13 @@ Phase 5 착수 전까지 닫아야 한다.
 
 ## 16. 레지스터 등록 (착수 시 함께)
 
-- [ ] `docs/plans/PLAN_00_index.md §1.1 Active Plan Registry`에 PLAN_51 행 추가
-      (`implementation_status` · `gate_status` · `blocking_gate` · `next_action`)
-- [ ] `docs/plans/PLAN_00_index.md §1.1.1` 플랜 번호 범위 갱신
-      ⚠️ 검색어 정정 — 본문은 이미 *"PLAN_50까지"* 다(`PLAN_43까지`는 없다, X-11)
-- [ ] `TESTING.md`에 신규 테스트 파일·마커 등재
-- [ ] `PLAN_29`(관측 계약)에서 이 플랜을 **구현 소유자**로 상호 참조
+- [x] `docs/plans/PLAN_00_index.md §1.1 Active Plan Registry`에 PLAN_51 행 추가 ✅ (2026-08-17)
+- [x] `docs/plans/PLAN_00_index.md §1.1.1` 플랜 번호 범위 갱신 ✅ (`PLAN_50까지` → `PLAN_51까지`)
+      ⚠️ 원안의 검색어(`PLAN_43까지`)는 본문에 없었다(X-11) — 실제 문자열을 먼저 확인하고 고쳤다
+- [x] `TESTING.md`에 신규 테스트 파일·마커 등재 ✅ (Phase 0~7 전량)
+- [x] `PLAN_29`(관측 계약)에서 이 플랜을 **구현 소유자**로 상호 참조 ✅
+      함께 `§B:427` stale LangSmith 방언(`ls_provider`/`ls_model_name`) 정정 —
+      ⚠️ 같은 문자열이 `PLAN_06:265` 에도 있었다(제가 처음 "한 곳" 이라고 셌던 것보다 하나 많다). 둘 다 고쳤다
 - [ ] `PLAN_25` 현재 포인터와의 관계 정리 — 이 플랜이 현재 차단 게이트를 밀어내는지 확인
 
 ⚠️ 이 문서는 아직 **레지스터에 없다.** 등록 전에는 `/next`가 이 플랜을 찾지 못한다.
