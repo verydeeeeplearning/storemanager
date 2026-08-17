@@ -1193,9 +1193,45 @@ AssertionError: 도구 경계가 배선됐다 — PLAN_51 Phase 5b 를 완료로
 ⚠️ **OKF vision 조립은 면제다** — `tenant_id=""` 이고 `graph_runs` 행이 없어 run 컨텍스트가
 없다(X-7). 그래서 하한은 "1건 이상" 이지 "모든 도구 조립" 이 아니다.
 
+---
+
+## 8.7 Phase 5c — 도너 도구 경계 결정 ✅ 완료 (2026-08-17)
+
+**결론: `tool.call` 은 정책 경계의 것이다. 다른 접합부에는 붙이지 않는다.**
+**Status**: **Complete** — 이 Phase 의 산출물은 코드가 아니라 **의도된 부재 + 그것을 지키는 센서**다.
+
+검토가 남긴 질문은 *"도너 도구 경계에 `tool.call` 을 붙일 것인가"* 였다. 답의 근거는 취향이
+아니라 **실측된 배선**이다 — 접합부 8개 중 `ToolPolicyGateway`(`PolicyBoundExecutor`)를 지나는
+것은 **`search_seam` 하나**다(전수 grep).
+
+| 접합부 | 권위 메커니즘 | 대응 span | 소유 |
+|---|---|---|---|
+| `search_seam` | `ToolPolicyGateway` | **`tool.call`** | Phase 5b ✅ |
+| `model_seam` | `ModelGatewayPort` | **`model.turn`** | Phase 5a ✅ |
+| `executor_seam` | 승인 기록 → approval-linked outbox | `approval.gate` · `outbox.dispatch` | Phase 4 / `record_outbox` ✅ |
+| `notifier_seam` | 인앱 직접 · 그 외 outbox | `outbox.dispatch` | `record_outbox` ✅ |
+| `mcp_seam` | **실행하지 않는다** — job handle 반환 | `outbox.dispatch` | `record_outbox` ✅ |
+| `store_seam` | RLS 스코프(권위 아님) | 없음 | — |
+| `dossier_draft_seam` · `dossier_link_seam` | 상태 쓰기 | 없음 | — |
+
+### 왜 채우지 않는 것이 답인가
+
+`tool.call` 은 SPEC 어휘에서 **정책 게이트를 지난 도구 발화**다. 승인 대기로 job 을 적재한 것에
+붙이면 커버리지 판정이 *"도구를 실행했다"* 로 읽는다 — `ACTIVE_TRACE_BASELINE` 의
+`policy_deny`·`tool_failure`·`interrupt` 가 서로 다른 경로이므로 그 오독은 곧 **잘못된 terminal
+path 판정**이다. 즉 빈 칸을 채우려는 압력이 판정을 망가뜨리는 자리다.
+
+### 센서 3종 (`test/unit/agents/test_seam_span_ownership.py`)
+
+- 접합부 열거 하한(≥8) — 열거가 비면 아래 둘이 공허하게 통과한다
+- 🔒 **정책 경계를 지나는 접합부가 `search_seam` 하나**임을 고정 — 늘어나면 이 결정을 다시 봐야
+  하고, 그때 빨개진다
+- 접합부가 소유하지 않은 어휘(`tool.call`·`model.turn`)를 **직접 발화하지 않는다** —
+  다음 사람이 "도구인데 왜 tool.call 이 없지?" 하고 붙이는 것을 막는다
+
 ### 남은 것
 
-- [ ] 도너 도구 경계 `tool.call` 결정(5c) — 도너 엔진의 도구는 이 경계를 지나지 않는다
+없다. Phase 5(a·b·c) 종료.
 
 ---
 
@@ -1495,12 +1531,12 @@ docker compose -f deploy/local/langfuse/compose.yaml up -d
 | **3 — trace 계층 (국소 IdGenerator)** | G2 | **Complete** (2026-08-17) | **100%** |
 | **5a — 게이트웨이 모델 span (데코레이터)** | G1-b | **Complete** (2026-08-17) | **100%** |
 | **5b — 도구 span** | G1-b | **Complete** (2026-08-17) | **100%** |
-| 5c — 도너 도구 경계 | G1-b | Pending | 0% |
+| **5c — 도너 도구 경계 결정** | G1-b | **Complete** (2026-08-17) | **100%** |
 | 4 — 드라이버 span (`driver.call` 매핑 제거) | G1-a | Pending | 0% |
 | 6 — 커버리지 판정 | G4·G8 | Pending | 0% |
 | 7 — 비용·토큰·readiness (투영 인자) | G5·G7 | Pending | 0% |
 
-**Overall: 약 70%** (Phase 0 · 1 · 2 · 3S · 3 · 5a · **5b** 완료 — 남은 것은 5c · 4 · 6 · 7)
+**Overall: 약 75%** (Phase 0 · 1 · 2 · 3S · 3 · 5a · 5b · **5c** 완료 — 남은 것은 4 · 6 · 7)
 
 **▶ 다음 실행 작업**: **Phase 5a** — 포트 + 게이트웨이 모델 span(데코레이터) + R-1 회귀 3종.
 ✅ 사람 결정 **D-5·D-6·D-7 전부 확정**(2026-08-17) — 착수 게이트 해제됐다. §11.1 참조.
