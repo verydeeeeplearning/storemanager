@@ -49,7 +49,7 @@ from src.domain.value_objects.manager import (
     UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
-from src.infrastructure.api.authz import active_membership_store_ids
+from src.infrastructure.api.authz import active_membership_store_ids, is_tenant_wide
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
@@ -613,7 +613,7 @@ class PostgresGrantService:
         member_store_ids = active_membership_store_ids(cur, identity)
         if (
             store_id is not None
-            and identity.role != "hq_admin"
+            and not is_tenant_wide(identity)
             and store_id not in member_store_ids
         ):
             raise PermissionDenied("store is outside the active membership scope")

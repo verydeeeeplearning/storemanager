@@ -40,6 +40,7 @@ from src.domain.interfaces.ports import (
 from src.domain.services.automation import validate_automation
 from src.domain.services.capability_catalog import require_capability, risk_tier_exceeds
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import is_tenant_wide
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.executable_digest import current_executable_digest
 
@@ -47,6 +48,13 @@ _log = logging.getLogger("storeos.api.automation")
 
 ConnFactory = Callable[[], Connection]
 _ADMIN_ROLES = frozenset({"owner", "hq_admin"})
+"""자동화 레지스트리를 다룰 수 있는 역할.
+
+🔒 이 집합이 **테넌트 전역 자동화 생성 권한도 함께** 정한다(`_require_store_scope` 주석
+참조). 결정(태환, 2026-08-17 D-I): *"Account Owner 는 컨트롤 가능, 매장단위 매니저는 불가."*
+`store_manager` 가 여기 없으므로 그 결정이 성립한다 — 고정 테스트는
+`test_automation_registry_api_pg.py` 의 `manager-a → 403` 이다.
+"""
 _REGISTRY_VERSION = "automation-registry-v1"
 
 
@@ -300,10 +308,21 @@ class PostgresAutomationService:
         store_id: str | None,
     ) -> None:
         if store_id is None:
-            if identity.role != "hq_admin":
-                raise PermissionDenied("tenant-wide automations require hq_admin")
+            # 테넌트 전역 자동화 — 매장 범위 검사를 건너뛴다.
+            #
+            # 🔒 **여기에 역할 검사가 없는 것은 의도적이다.** 이 지점에 닿으려면 이미
+            #    `_active_admin_stores` 의 `_ADMIN_ROLES`(owner·hq_admin)를 통과해야 하므로
+            #    남은 역할이 둘뿐이고, 2026-08-17 결정 D-I 로 **점주가 허용되면서 여기서
+            #    거부할 대상이 사라졌다**(그 전에는 `!= hq_admin` 이 점주를 막았다).
+            #    한때 `_TENANT_AUTOMATION_ROLES` 라는 별도 상수를 두었으나 `_ADMIN_ROLES` 와
+            #    값이 같아 **한 번도 raise 할 수 없는 죽은 분기**였고, 그것을 지키려던 테스트는
+            #    뮤테이션에서 빨개지지 않아 **공허**했다 — 그래서 지웠다.
+            #
+            # ⚠️ **`_ADMIN_ROLES` 를 넓히면 이 자리에 검사를 되살려야 한다.** 지금은 "관리
+            #    역할" 과 "전역 자동화 생성 권한" 이 한 스위치에 묶여 있다. 매장단위 역할이
+            #    `_ADMIN_ROLES` 에 들어오는 순간 전역 자동화까지 조용히 열린다.
             return
-        if identity.role != "hq_admin" and store_id not in allowed_stores:
+        if not is_tenant_wide(identity) and store_id not in allowed_stores:
             raise PermissionDenied("store is outside the active membership scope")
         cur.execute(
             "SELECT 1 FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
@@ -322,7 +341,7 @@ class PostgresAutomationService:
         lock: bool = False,
     ) -> dict[str, Any]:
         suffix = " FOR UPDATE" if lock else ""
-        if identity.role == "hq_admin":
+        if is_tenant_wide(identity):
             cur.execute(
                 "SELECT * FROM automation_registry WHERE tenant_id=%s AND id=%s" + suffix,
                 (identity.tenant_id, automation_id),
@@ -487,7 +506,7 @@ class PostgresAutomationService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 allowed_stores = self._active_admin_stores(cur, identity)
-                if identity.role == "hq_admin":
+                if is_tenant_wide(identity):
                     cur.execute(
                         "SELECT * FROM automation_registry WHERE tenant_id=%s "
                         "ORDER BY created_at DESC, id DESC",

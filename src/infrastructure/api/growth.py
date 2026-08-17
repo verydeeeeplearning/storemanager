@@ -60,7 +60,11 @@ from src.domain.value_objects.manager import (
     UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
-from src.infrastructure.api.authz import active_membership_store_ids, require_store_exists
+from src.infrastructure.api.authz import (
+    active_membership_store_ids,
+    is_tenant_wide,
+    require_store_exists,
+)
 from src.infrastructure.api.finance import PostgresFinanceService
 from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
 from src.infrastructure.api.manager_contracts import (
@@ -550,7 +554,7 @@ class PostgresGrowthService:
         cur: Any, identity: ProductIdentity, requested_store_id: str | None = None
     ) -> tuple[str, ...]:
         allowed = active_membership_store_ids(cur, identity)
-        tenant_wide = identity.role == "hq_admin"
+        tenant_wide = is_tenant_wide(identity)
         if not tenant_wide and not allowed:
             raise PermissionDenied("active store membership is required")
         if requested_store_id is not None:

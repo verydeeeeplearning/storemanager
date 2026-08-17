@@ -23,7 +23,11 @@ from src.domain.entities.core import Actor
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.identifiers import TenantId
-from src.infrastructure.api.authz import active_membership_store_ids
+from src.infrastructure.api.authz import (
+    active_membership_store_ids,
+    is_tenant_wide,
+    require_store_exists,
+)
 from src.infrastructure.kernel.approval_reader import (
     ApprovalNotFound,
     ApprovalStateConflict,
@@ -81,13 +85,42 @@ class PostgresProductApprovalService:
         )
 
     @staticmethod
-    def _active_store_scope(cur: Any, identity: ProductIdentity) -> tuple[bool, tuple[str, ...]]:
+    def _active_store_scope(
+        cur: Any, identity: ProductIdentity, *, honor_active_store: bool = True
+    ) -> tuple[bool, tuple[str, ...]]:
+        """이 세션이 볼 수 있는 매장 범위. `(tenant_wide, store_ids)`.
+
+        🔒 **선택된 활성 매장이 tenant-wide 를 이긴다** (2026-08-17). 다점포 점주는 매장을
+        골라서 일하고 그 선택이 JWT `identity.store_id` 로 실려 온다. 점주를 tenant-wide 로
+        올리면서 이 자리를 손대지 않았더니 **고른 매장이 통째로 무시**됐다 — 2호점을
+        고르고 들어가도 승인함에 1호점 건이 섞여 나오고, 그것을 승인할 수도 있었다.
+        `test_owner_inbox_and_decision_are_cross_store_isolated` 가 이것을 잡았다.
+
+        ⚠️ **모든 목록이 이래야 하는 것은 아니다.** 매장 **스위처**가 쓰는 목록
+        (`list_stores`)은 반대로 선택을 무시하고 전부 보여야 한다 — 고른 매장만 보이면
+        다른 매장으로 옮겨갈 방법이 없어진다. 그 메서드의 docstring 이 이미
+        *"JWT store_id is only a hint"* 라고 적어 뒀고, 이 규칙을 공용 헬퍼에 넣었더니
+        **그 계약을 어겼다**(`test_multi_store_owner_can_select_active_store...` 가 잡았다).
+        그래서 `honor_active_store=False` 로 명시적으로 끄게 두었다 — 기본값을 조용히
+        따르는 대신 **호출부가 어느 쪽인지 밝히게** 한다.
+        """
         stores = active_membership_store_ids(cur, identity)
-        if identity.role == "hq_admin":
-            return True, stores
-        if not stores:
+        tenant_wide = is_tenant_wide(identity)
+        if not tenant_wide and not stores:
             raise PermissionDenied("active store membership is required")
-        return False, stores
+        if honor_active_store and identity.store_id is not None:
+            if not tenant_wide:
+                # 멤버십 행 자체가 테넌트의 store 를 FK 로 가리키므로 실재 확인이 따라온다.
+                if identity.store_id not in stores:
+                    raise PermissionDenied("store is outside the active membership scope")
+            else:
+                # 🔒 tenant-wide 는 멤버십 목록으로 걸러지지 않는다. 그래서 **여기서 테넌트
+                #    경계를 직접 확인해야 한다** — 처음 이 분기를 쓸 때 이것을 빠뜨려,
+                #    남의 테넌트 매장 UUID 를 들고 와도 통과한 뒤 FK 위반으로만 죽었다.
+                #    DB 오류는 인가 판정이 아니다(다른 경로엔 FK 가 없을 수도 있다).
+                require_store_exists(cur, identity, identity.store_id)
+            return False, (identity.store_id,)
+        return tenant_wide, stores
 
     @staticmethod
     def _require_store_access(
@@ -151,13 +184,19 @@ class PostgresProductApprovalService:
                 return dict(pending)
 
     def list_stores(self, identity: ProductIdentity) -> list[dict[str, str]]:
-        """List selectable stores from active membership; JWT store_id is only a hint."""
+        """List selectable stores from active membership; JWT store_id is only a hint.
+
+        🔒 `honor_active_store=False` 가 그 "hint" 를 코드로 만든 것이다 — 여기서 선택을
+        존중하면 **고른 매장 하나만 나와 스위처가 스스로를 잠근다.**
+        """
 
         scope = GucTenantScope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                tenant_wide, allowed_stores = self._active_store_scope(cur, identity)
+                tenant_wide, allowed_stores = self._active_store_scope(
+                    cur, identity, honor_active_store=False
+                )
                 if tenant_wide:
                     cur.execute(
                         "SELECT id::text AS id, name FROM stores "

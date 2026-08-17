@@ -230,9 +230,20 @@ def test_schedule_registry_can_toggle_but_never_executes_and_goal_is_rejected(cl
         "cronExpr": "0 9 * * *",
         "maxActionRiskTier": "R2",
     }
+    # 🔒 **2026-08-17 결정으로 뒤집힌 기대치다**(태환, `AUDIT_remaining_plan_20260817` §0.5 D-I):
+    #    *"Account Owner 는 컨트롤 가능, 매장단위 매니저는 불가."* 그 전에는 `hq_admin` 만
+    #    테넌트 전역 자동화를 만들 수 있었고 점주도 403 이었다.
     assert (
         client.post(
             "/v1/automations", headers=_auth("owner-a"), json=owner_tenant_scope
+        ).status_code
+        == 201
+    )
+    # 🔒 **결정의 나머지 절반.** 위 한 줄만 고치면 "누구나 된다" 로 넓어져도 초록이다 —
+    #    매장단위 매니저가 테넌트 전체에 걸리는 자동화를 켜면 자기 매장 밖까지 영향이 간다.
+    assert (
+        client.post(
+            "/v1/automations", headers=_auth("manager-a"), json=owner_tenant_scope
         ).status_code
         == 403
     )

@@ -15,7 +15,7 @@ from psycopg.rows import dict_row
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import PermissionDenied
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
-from src.infrastructure.api.authz import active_membership_store_ids
+from src.infrastructure.api.authz import active_membership_store_ids, is_tenant_wide
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.dashboard")
@@ -44,7 +44,7 @@ class PostgresDashboardService:
         if identity.role not in _DASHBOARD_ROLES:
             raise PermissionDenied("dashboard is restricted to operations roles")
         member_store_ids = active_membership_store_ids(cur, identity)
-        tenant_wide = identity.role == "hq_admin"
+        tenant_wide = is_tenant_wide(identity)
         if not tenant_wide and not member_store_ids:
             raise PermissionDenied("active store membership is required")
         if tenant_wide:

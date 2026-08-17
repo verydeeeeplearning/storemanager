@@ -21,6 +21,7 @@ from src.domain.interfaces.ports import (
     MIN_HITL_APPROVAL_TIMEOUT_MS,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import is_tenant_wide
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.control_plane")
@@ -332,7 +333,7 @@ class PostgresControlPlaneService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._active_memberships(cur, identity)
-                if identity.role == "hq_admin":
+                if is_tenant_wide(identity):
                     cur.execute(
                         "SELECT id, name, biz_type, region FROM stores "
                         "WHERE tenant_id=%s ORDER BY id",

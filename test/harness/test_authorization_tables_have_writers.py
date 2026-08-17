@@ -76,3 +76,52 @@ def test_the_sensor_is_not_vacuous() -> None:
     sources = _python_sources()
     for table in _AUTHORIZATION_TABLES:
         assert _reads(table, sources) > 0, f"{table} 을 인가 근거로 읽는 곳이 없다"
+
+
+def test_the_provisioned_role_can_actually_reach_store_scoped_surfaces() -> None:
+    """🔴 **writer 가 있는 것만으로는 부족했다** (2026-08-17 오후).
+
+    위 두 센서는 "행을 만드는 코드가 있는가"까지만 본다. 그것을 통과한 채로 반나절 뒤에
+    드러난 것: 만들어진 행의 **모양**이 reader 가 요구하는 것과 달랐다.
+
+        writer(`onboarding.py`)      → store_id = NULL 인 테넌트 범위 행
+        reader(`authz.py`)           → `active_membership_store_ids` 가 NULL 행을
+                                        **목록에서 제외**한다(존재로만 인정)
+        결과                          → tenant-wide 가 아닌 역할은 매장 범위 게이트를
+                                        통과할 방법이 아예 없다
+
+    같은 테이블·같은 컬럼명이라 **확신은 똑같이 든다.** 그래서 이 센서는 테이블이 아니라
+    **writer 의 역할과 reader 의 규칙을 직접 묶는다.**
+
+    깨지는 경우는 둘 중 하나다 — (a) 프로비저닝이 새 역할을 tenant-wide 목록에 넣지 않고
+    쓰기 시작했거나, (b) 누가 `owner` 를 목록에서 뺐거나. 둘 다 신규 가입자에게 제품이
+    통째로 닫히는 결과이므로 여기서 막는다.
+    """
+    from src.infrastructure.api.authz import TENANT_WIDE_ROLES_DEFAULT
+    from src.infrastructure.api.onboarding import _PROVISIONED_ROLE
+
+    assert _PROVISIONED_ROLE in TENANT_WIDE_ROLES_DEFAULT, (
+        f"가입이 만드는 멤버십 역할 {_PROVISIONED_ROLE!r} 이 tenant-wide 목록에 없다. "
+        "그 행은 store_id 가 NULL 이라 매장 범위 게이트를 통과하지 못하고, "
+        "신규 가입자는 마진·사고·근태·운영 화면이 전부 403 이 된다. "
+        "매장마다 행을 만드는 쪽으로 바꿨다면 이 센서도 함께 고쳐야 한다."
+    )
+
+
+def test_the_provisioning_writer_still_creates_a_tenant_wide_row() -> None:
+    """🔒 위 센서의 전제 확인 — 프로비저닝이 정말 `store_id = NULL` 을 넣는가.
+
+    만약 나중에 매장 범위 행을 만드는 쪽으로 바꾸면 위 단언은 **더 이상 아무것도
+    지키지 않으면서 초록으로 남는다.** 그때는 두 센서를 함께 다시 써야 한다.
+    """
+    source = (_SRC / "infrastructure" / "api" / "onboarding.py").read_text(encoding="utf-8")
+    insert = re.search(
+        r"INSERT\s+INTO\s+tenant_memberships\s*\([^)]*\)\s*\"?\s*\n?\s*\"?\s*SELECT[^\"]*",
+        source,
+        re.IGNORECASE,
+    )
+    assert insert is not None, "프로비저닝의 멤버십 INSERT 를 찾지 못했다 — 센서를 갱신하라"
+    assert "NULL" in insert.group(0).upper(), (
+        "프로비저닝이 더 이상 테넌트 범위 행(store_id=NULL)을 만들지 않는다. "
+        "그렇다면 tenant-wide 목록에 의존하던 위 센서의 전제가 깨진 것이므로 함께 고쳐야 한다."
+    )

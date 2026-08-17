@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from uuid import uuid4
 
 import pytest
@@ -23,6 +24,7 @@ from fastapi.testclient import TestClient
 from src.application.use_cases.product_actions import ProductIdentity
 from src.application.use_cases.workspace_provisioning import UserScopeIdentity
 from src.infrastructure.api.control_plane import PostgresControlPlaneService
+from src.infrastructure.api.finance import PostgresFinanceService
 from src.infrastructure.api.main import create_app
 from src.infrastructure.api.onboarding import PostgresWorkspaceProvisioningService
 
@@ -319,6 +321,104 @@ class TestTheOwnerGetsAMembership:
             client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
 
         assert self._memberships(pg_admin, actor) == []
+
+
+class TestTheOwnerReachesStoreScopedSurfaces:
+    """🔴 **위 수정은 절반이었다** (2026-08-17 오후 진단, `AUDIT_remaining_plan_20260817` §1).
+
+    오전에 writer 를 넣고 `GET /v1/control/consents` 403→200 을 RED 로 세워 "제품이 열린다"
+    고 적었다. 그 엔드포인트는 `_active_memberships` — **테넌트 범위**만 본다. 그런데 제품
+    화면 대부분은 **매장 범위**를 묻는다:
+
+        authz.require_store_in_scope → active_membership_store_ids 는
+        `store_id` 가 NULL 인 행을 **목록에서 제외**한다(멤버십 존재로만 인정).
+        그리고 `TENANT_WIDE_ROLES_DEFAULT` 에 `owner` 가 없었다.
+
+    가입이 만드는 행은 `store_id = NULL` 이므로 점주는 목록이 비고, tenant-wide 도 아니라
+    `finance`·`incidents`·`operations`·`operation_sessions`·`pos_webhooks`·
+    `redacted_summaries` 가 전부 **403** 이었다.
+
+    소비자 테스트 141곳이 이 행을 손으로 심는데 **대부분 `store_id` 를 실어서** 심어
+    (`test_margin_api_pg.py:50-53` 이 `owner` 를 매장 범위로 심는다) 아무도 못 봤다.
+    같은 테이블·같은 컬럼명이라 **확신은 똑같이 들었다**.
+
+    결정(태환, 2026-08-17): **Owner = 테넌트 전 매장. 매장 지정 행은 매니저·직원용.**
+    """
+
+    def test_a_freshly_provisioned_owner_can_read_a_store_scoped_surface(
+        self, admin_conn_factory, app_conn_factory, pg_admin, actor: str
+    ) -> None:
+        """🔒 **이것이 결함의 정본이다.** 위 클래스의 control-plane 단언은 통과하면서도
+        이 단언은 실패했다 — 그 둘의 차이가 정확히 "테넌트 범위 vs 매장 범위" 다.
+
+        매장 행은 데이터일 뿐이라 손으로 심는다. **인가 근거 행만 실제 가입 경로가 만든다** —
+        그것이 이 테스트가 확인하려는 이음매다.
+        """
+        provision = _client(
+            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+        )
+        tenant_id = provision.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()[
+            "tenantId"
+        ]
+        store_id = str(uuid4())
+        pg_admin.execute(
+            "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'1호점')",
+            (store_id, tenant_id),
+        )
+
+        client = TestClient(
+            create_app(
+                readiness_probe=lambda: [],
+                tick_runner=lambda: {},
+                product_identity_resolver=lambda token: ProductIdentity(tenant_id, actor, "owner"),
+                finance_service=PostgresFinanceService(app_conn_factory),
+            )
+        )
+        response = client.get(
+            "/v1/finance/margins",
+            headers=_auth(),
+            params={"store_id": store_id, "date": date(2026, 8, 17).isoformat()},
+        )
+
+        # 고치기 전에는 403 이었다 — 자기 테넌트의, 자기가 방금 만든 매장인데도.
+        assert response.status_code == 200, response.text
+
+    def test_the_owner_still_cannot_read_another_tenants_store(
+        self, admin_conn_factory, app_conn_factory, pg_admin, actor: str
+    ) -> None:
+        """🔒 **양성 대조.** 위 수정이 "매장 검사를 껐다" 가 되면 안 된다.
+
+        `owner` 를 tenant-wide 로 올려도 `require_store_exists` 가 남아 **테넌트 경계는
+        그대로**여야 한다. 이 단언이 없으면 위 테스트는 게이트를 통째로 없애도 통과한다.
+        """
+        provision = _client(
+            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+        )
+        tenant_id = provision.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()[
+            "tenantId"
+        ]
+        other_tenant, other_store = str(uuid4()), str(uuid4())
+        pg_admin.execute("INSERT INTO tenants(id,name) VALUES (%s,'남의 회사')", (other_tenant,))
+        pg_admin.execute(
+            "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'남의 매장')",
+            (other_store, other_tenant),
+        )
+
+        client = TestClient(
+            create_app(
+                readiness_probe=lambda: [],
+                tick_runner=lambda: {},
+                product_identity_resolver=lambda token: ProductIdentity(tenant_id, actor, "owner"),
+                finance_service=PostgresFinanceService(app_conn_factory),
+            )
+        )
+        response = client.get(
+            "/v1/finance/margins",
+            headers=_auth(),
+            params={"store_id": other_store, "date": date(2026, 8, 17).isoformat()},
+        )
+
+        assert response.status_code == 403, response.text
 
 
 class TestAppRoleCannotProvision:
