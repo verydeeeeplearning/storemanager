@@ -682,3 +682,17 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(48px, 5.4vw, 76px); font-weig
 .consent-actions { display: grid; gap: var(--touch-gap); margin-top: 8px; }
 .consent-actions form { display: grid; }
 .consent-actions .button { min-height: var(--touch-cta); }
+
+/* ─── `C7a` 업장 상세 ─────────────────────────────────────────────────────── */
+
+.store-detail { display: grid; gap: 16px; align-content: start; }
+.store-detail-head { display: grid; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.store-detail-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+/* 🔒 등록 상태와 지도 상태는 **다른 축**이라 나란히 둔다 — 합치면 "위치는 확정됐는데
+   확정에 실패한" 매장을 표현할 방법이 사라진다. */
+.store-detail-stages { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+.store-detail-blockers { padding: 16px; border: 1px solid var(--st-wait-fg); border-radius: 12px; background: var(--st-wait-bg); }
+.store-detail-blockers h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--st-wait-fg); }
+.store-detail-blockers ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.store-detail-actions { display: grid; gap: var(--touch-gap); padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.store-detail-actions h3 { margin: 0; font-size: 14px; font-weight: 700; }

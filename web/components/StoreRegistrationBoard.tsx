@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import {
@@ -8,6 +9,7 @@ import {
   shouldPollMapSearch,
   type OnboardingStore,
 } from '@/lib/onboarding-status';
+import { onboardingStage } from '@/lib/store-detail';
 
 /**
  * 매장 등록 진행 보드 (PLAN_49 M2 · `31` §2 · `23` §2.3).
@@ -214,13 +216,22 @@ function StoreRow({
     <li className="reg-row">
       <div className="reg-row-head">
         <div>
-          <b>{store.name}</b>
+          {/* 🔒 카드에서 상세로 갈 수 있어야 한다 — 잠금 사유·판단 근거는 상세가 말한다.
+              전에는 카드가 **클릭해도 갈 곳이 없었다**(`C7a` 설계 지적). */}
+          <Link href={`/onboarding/stores/${store.id}`}>
+            <b>{store.name}</b>
+          </Link>
           <span className="reg-hint">{store.address ?? '주소 미입력'}</span>
         </div>
         <span className={`state-badge state-badge--${active ? 'done' : map.tone}`}>
           {active ? '등록 완료' : searching ? '위치 찾는 중' : map.text}
         </span>
       </div>
+      {/* 🔒 보드는 `STORE_ACTIVE` 만 구분한다 — 확정 실패·검토 필요는 여기서 이름을 얻는다.
+          이름이 없으면 그 매장은 자기 **지도 상태**로 표시되어 실패가 보이지 않는다. */}
+      {!active && store.onboardingState !== 'STORE_DRAFT' && (
+        <p className="reg-hint">{onboardingStage(store.onboardingState).what}</p>
+      )}
 
       {/* 🔒 스켈레톤은 **진행 중일 때만**. 검색이 끝나고 후보가 0건인 것과 아직 안 끝난
           것을 같은 화면으로 보이면, 사용자는 직접 검색해야 할 때도 기다린다. */}

@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { parseStoreOptions, type StoreOption } from '@/lib/staff-store';
 
 /**
- * 내 계정 · 소속 `F3c` (`SPEC_화면_배선` §7.3).
+ * 내 계정 · 소속 — 직원 `F3c` 와 점주 `E5f` 가 **같은 본문**을 쓴다
+ * (`SPEC_화면_배선` §7.3·§7.10).
  *
  * 🔒 **이 화면은 "내 소속" 이지 "구성원 명부" 가 아니다.** 백엔드 `list_memberships` 는
  *    `role = 호출자의 현재 역할` 로 걸러 자기 것만 준다. 그래서 여기에 동료를 그릴 수 없고,
@@ -13,6 +14,11 @@ import { parseStoreOptions, type StoreOption } from '@/lib/staff-store';
  *
  * 🔒 **활성 멤버십이 없으면 403 이다** — 빈 목록이 아니다. 둘을 같게 그리면 배정을 못 받은
  *    직원이 "아직 안 불러왔나" 하고 기다린다.
+ *
+ * 🔒 **두 역할이 같은 코드를 쓴다.** 점주용을 따로 쓰면 파싱·403 판정이 두 벌이 되고,
+ *    그중 하나는 반드시 403 을 빈 목록으로 접는다 — 같은 값을 만드는 경로가 둘이면
+ *    테스트는 대개 한쪽만 탄다([[upsert-tests-half-the-code]]). 다른 것은 **문구뿐**이라
+ *    문구만 주입받는다.
  */
 
 type Membership = { readonly storeId: string | null; readonly role: string; readonly joinedAt: string | null };
@@ -54,7 +60,14 @@ function joinedLabel(value: string | null): string {
   }).format(new Date(parsed));
 }
 
-export function StaffAccount({ role }: { role: string }) {
+export function StaffAccount({
+  role,
+  switchNotice = '다른 역할로 바꾸려면 점주에게 문의해 주세요.',
+}: {
+  role: string;
+  /** 역할 전환이 왜 없는지 — 직원과 점주가 물어볼 상대가 다르다. */
+  switchNotice?: string;
+}) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
 
   useEffect(() => {
@@ -139,8 +152,7 @@ export function StaffAccount({ role }: { role: string }) {
         )}
         <p className="reg-hint">
           {/* 🔒 없는 능력을 암시하지 않는다. 역할 전환은 서버가 다른 역할을 돌려주지 못해 만들 수 없다. */}
-          여기 보이는 것은 <b>{role}</b> 역할로 소속된 매장입니다. 다른 역할로 바꾸려면 점주에게
-          문의해 주세요.
+          여기 보이는 것은 <b>{role}</b> 역할로 소속된 매장입니다. {switchNotice}
         </p>
       </section>
     </>

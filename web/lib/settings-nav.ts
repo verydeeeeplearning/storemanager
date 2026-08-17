@@ -77,6 +77,17 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     upstream: '/api/billing',
     state: { kind: 'ready' },
   },
+  {
+    id: 'account',
+    screen: 'E5f',
+    href: '/settings/account',
+    label: '계정',
+    // 🔒 "역할 전환" 을 설명에 쓰지 않는다 — 그 기능은 없다. 여기에 적으면 눌러 들어간
+    //    사용자가 찾다가 못 찾고, 그건 없는 기능을 광고한 것이다.
+    description: '내 역할과 소속, 로그아웃',
+    upstream: '/api/memberships',
+    state: { kind: 'ready' },
+  },
 ];
 
 export function readyEntries(): SettingsEntry[] {

@@ -83,6 +83,27 @@ const FIXTURES: Record<string, unknown> = {
     ],
   },
   /**
+   * 확정에 실패한 매장 — `C7a` 의 갈래.
+   *
+   * 🔴 **보드는 이 상태를 표현하지 못했다.** `onboardingState` 를 `=== 'STORE_ACTIVE'` 로만
+   *    봐서, 확정에 실패한 매장이 자기 **지도 상태**("위치 확정")로 표시됐다. 실패가
+   *    보이지 않으니 점주는 왜 다음으로 못 가는지 알 방법이 없었다.
+   */
+  'onboarding:failed-retryable': {
+    ...BASE,
+    workspaceState: 'ONBOARDING_ACTIVE',
+    daysRemaining: 0,
+    billing: { state: 'PAYMENT_ACTIVE', billableStores: 1 },
+    stores: [
+      {
+        ...BASE.stores[0],
+        mapState: 'MATCH_CONFIRMED',
+        onboardingState: 'STORE_FAILED_RETRYABLE',
+        mapPlaceRef: CANDIDATES[0].placeRef,
+      },
+    ],
+  },
+  /**
    * 다점포 — 매장 스위처 `E0` 의 갈래.
    *
    * 🔒 **둘째 매장은 잠긴 상태여야 한다.** 설계(`42` §3)가 이 화면에 요구하는 것은 목록이
