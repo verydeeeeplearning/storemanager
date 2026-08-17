@@ -61,6 +61,14 @@ export const staffMoreLinks: readonly StaffMoreLink[] = [
     description: '다치거나 고장난 일을 바로 알립니다',
     screen: 'F4 · A-INCIDENT',
   },
+  {
+    href: '/work/schedule',
+    label: '근무표',
+    // 🔒 "공석 지원" 이라고 쓰지 않는다 — 지원 버튼은 아직 없다. 설명이 능력보다 넓으면
+    //    눌러 들어간 사람이 없는 것을 찾는다.
+    description: '이번 주 내 근무와 관련 공석',
+    screen: 'F3 · A-SSCHED',
+  },
 ];
 
 export type StaffPendingItem = {
@@ -77,11 +85,16 @@ export type StaffPendingItem = {
  */
 export const staffPending: readonly StaffPendingItem[] = [
   {
-    label: '근무표 · 공석',
-    reason: '직원이 자기 근무표를 읽을 수 있는 서버 기능이 아직 없습니다. 지금은 점주에게 확인해 주세요.',
+    label: '공석 지원 · 철회',
+    // 🔒 근무표 화면에서 **관련 공석은 보이지만** 지원·철회 버튼은 없다. 그 엔드포인트는
+    //    있으나(`/v1/vacancies/{id}/responses/me`) 응답 가능 여부·질문 갈래가 별도 계약이라
+    //    반쪽으로 열면 누를 때마다 실패하는 버튼이 된다.
+    reason: '지원·철회 기능은 준비 중입니다. 지금은 점주나 매장 관리자에게 알려 주세요.',
   },
-  // ✅ **사고 접수는 2026-08-17 에 링크로 승격됐다** (`PLAN_50` Phase 3). 오래 막혀 있던
-  //    이유는 화면이 아니라 저장소였다 — `redactedSummaryRef` 가 가리킬 곳이 0건이었다.
+  // ✅ **2026-08-17 에 둘이 링크로 승격됐다.**
+  //    - 사고 접수(`F4`): 막고 있던 것은 화면이 아니라 **저장소**였다(`PLAN_50` Phase 1·2).
+  //    - 근무표(`F3`): 막고 있던 것은 권한이 아니라 **엔드포인트**였다 — 게이트를 넓히는
+  //      대신 `GET /v1/schedules/me` 라는 좁은 창을 냈다.
 ];
 
 /** 현재 경로에 해당하는 탭. 하위 경로(`/work/attendance`)도 자기 탭으로 잡는다. */

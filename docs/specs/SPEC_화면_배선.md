@@ -171,11 +171,23 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 | F1 | 직원 홈·출퇴근 | `/work` | ✅ | `POST /v1/attendance/clock-in`·`clock-out` · `GET /v1/attendance/today` | 🔒 `_CLOCK_ROLES={staff}` |
 | F1a | 동기화 상태·실패 항목 | — | ⬜ | — | ⚠️ **존폐 재검토** — 웹 전환으로 오프라인 큐를 포기했다 |
 | F2 | 체크리스트 (F02) | `/work` 내부 | ✅ | `GET /v1/operations/daily-status` | `_READ_ROLES` |
-| F3 | 근무표·공석 (F03) | `(신설)` | ⬜ **🟠** | 🔴 **직원이 읽을 수 있는 것이 없다** — 아래 | 🔒 `_DASHBOARD_ROLES` staff **제외** |
+| F3 | 근무표·공석 (F03) | `/work/schedule` | ✅ | **`GET /v1/schedules/me`**(신설) | 🔒 staff **전용** — 기존 5종은 여전히 staff 제외 |
 | F3a | 더보기 | `/work/more` | ✅ | — | nav 전용 |
 | F3b | 근태 이력·정정 신청 | `/work/attendance` | ✅ | `GET /v1/attendance` · `POST /v1/attendance/corrections` | `_READ_ROLES`·`_LABOR_READ_ROLES` — 둘 다 staff 포함 |
 | F3c | 내 계정·소속 | `/work/account` | ✅ | `GET /v1/control/memberships` · `GET /v1/stores` | 역할 게이트 없음(활성 멤버십만) |
 | F4 | 사고 접수 (F09) | `/work/incident` | ✅ | `POST /v1/redacted-summaries` **→** `POST /v1/incidents` | `_REPORT_ROLES` — staff ✔ · `F09_INCIDENTS` |
+
+✅ **`F3` 완료 (2026-08-17 저녁).** 아래 진단은 **정확했고**, 그 결론대로 풀었다 —
+권한을 넓히지 않고 **좁은 창**(`GET /v1/schedules/me`)을 새로 냈다. 직원이 보는 것은
+본인 확정 시프트와 **자기 관련 공석**뿐이고, 초안은 `cycle_state='in_progress'` 로만
+알린다(D-E). 공석 관련성 규칙은 `vacancy_self_status` 와 **같다** — 목록이 단건보다
+넓으면 목록 자체가 게이트 우회이기 때문이다.
+
+⚠️ **지원·철회 버튼은 달지 않았다.** 엔드포인트는 있으나 응답 가능 여부·질문 갈래가
+별도 계약이라, 반쪽으로 열면 누를 때마다 실패하는 버튼이 된다 —
+`staff-nav.staffPending` 에 사유로 남겼고 센서가 "링크이자 준비중" 모순을 막는다.
+
+<details><summary>당시 진단 (기록)</summary>
 
 🔴 **`F3` 은 착수할 수 없다 (2026-08-17 정정).** 스케줄 **읽기** 5종
 (`GET /v1/schedules` · `/schedules/cycles/{id}` · `/schedules/drafts/{id}` · `/v1/vacancies` ·
@@ -189,6 +201,8 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 방법이 없다. 필요한 것은 *권한 완화가 아니라* **직원 범위의 읽기 엔드포인트 신설**이다
 (예: `GET /v1/schedules/me?date_from&date_to` — 확정 시프트와 자기 관련 공석만).
 권한을 넓히면 직원이 **매장 전원의 초안·후보 순위·공정성 심사**까지 보게 된다.
+
+</details>
 
 ✅ **`F0` 완료 (2026-08-17).** 초대 토큰 발급·미리보기·수락 + 화면까지 배선됐다.
 `staff_invitations` 테이블(마이그레이션 `0080`)과 `src/infrastructure/api/invitations.py`,
@@ -244,9 +258,9 @@ NOT NULL 단일 값이라 **되돌릴 수 없다**. 그래서 `/invite/[token]` 
 | B 진입·가입 | 6 | 6 | 0 | 0 |
 | C 온보딩 | 9 | 2 | 4 | 3 |
 | E 점주 | 21 | 20 | 0 | 1 |
-| F 직원 | 9 | **7** | 0 | **2** |
+| F 직원 | 9 | **8** | 0 | **1** |
 | G 공통 | 3 | **2** | 1 | **0** |
-| **합계** | **48** | **37** | **5** | **6** |
+| **합계** | **48** | **38** | **5** | **5** |
 
 *(2026-08-17 저녁 — `F0` 초대 수락·합류 · `G3` 고객지원 · `F4` 사고 접수 완료 반영.)*
 
@@ -265,7 +279,7 @@ NOT NULL 단일 값이라 **되돌릴 수 없다**. 그래서 `/invite/[token]` 
 
 | 구분 | 수 | 화면 |
 |---|---|---|
-| 🟠 **백엔드 대기** | 3 | `C8a` `E5e` **`F3`**‡ |
+| 🟠 **백엔드 대기** | 2 | `C8a` `E5e` |
 | 🟣 **정책 대기** | 2 | `C6a`[R9] `F1a`(존폐 재검토) |
 | ⏸️ **보류 확정** | 1 | `C7b`※ — 대기가 아니라 **"지금은 안 짓는다" 는 결정**이다 |
 

@@ -53,6 +53,7 @@ describe('직원 셸 항해', () => {
     '/work/account': '내 계정',
     '/work/support': '문의하기',
     '/work/incident': '사고 접수',
+    '/work/schedule': '근무표',
   };
 
   it('🔒 표식 목록이 **모든 링크**를 덮는다 — 빠진 항목은 무검증이다', () => {
@@ -79,11 +80,25 @@ describe('직원 셸 항해', () => {
     }
   });
 
-  it('🔒 아직 못 만든 화면은 링크가 아니라 사유로 그린다', () => {
-    const hrefs = new Set([...staffNav, ...staffMoreLinks].map((item) => item.href));
-    expect(hrefs.has('/work/schedule')).toBe(false);
-    expect(staffPending.some((item) => item.label.includes('근무표'))).toBe(true);
+  it('🔒 아직 못 만든 것은 링크가 아니라 사유로 그린다', () => {
+    // 🔴 **2026-08-17: 이 검사가 가리키는 공백이 바뀌었다.** 예전에는 `근무표` 자체가
+    //    없어서 `/work/schedule` 이 링크가 아님을 고정했다. `GET /v1/schedules/me` 가
+    //    생겨 화면이 열렸으므로 그 핀은 **거짓이 됐고 실제로 빨개졌다** — 등재해 둔 공백이
+    //    채워질 때 갱신을 강제하는 것이 이 패턴의 목적이다.
+    //
+    //    남은 공백은 **공석 지원·철회**다. 엔드포인트는 있으나
+    //    (`/v1/vacancies/{id}/responses/me`) 응답 가능 여부·질문 갈래가 별도 계약이라
+    //    반쪽으로 열면 누를 때마다 실패하는 버튼이 된다.
+    expect(staffPending.some((item) => item.label.includes('공석'))).toBe(true);
     for (const item of staffPending) expect(item.reason.length).toBeGreaterThan(10);
+  });
+
+  it('🔒 `staffPending` 의 항목은 링크로도 존재하지 않는다 — 둘 다면 모순이다', () => {
+    // 사유로 "준비 중" 이라 적어 놓고 링크도 있으면, 사용자는 둘 중 하나를 믿는다.
+    const labels = new Set([...staffNav, ...staffMoreLinks].map((item) => item.label));
+    for (const pending of staffPending) {
+      expect(labels.has(pending.label), `${pending.label}: 링크이자 준비중이다`).toBe(false);
+    }
   });
 
   it('현재 탭을 하위 경로에서도 잡는다', () => {
