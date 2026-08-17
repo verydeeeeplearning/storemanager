@@ -111,12 +111,28 @@ class AgeOKFAdapter:
             raise RuntimeError("OKF adapter is read-only")
         return self._connect_writer()
 
-    def _embed_vec(self, text: str, *, tenant: str | None = None) -> str:
+    def _embed_vec(
+        self, text: str, *, tenant: str | None = None, allow_global: bool = False
+    ) -> str:
         """임베더 결과를 pgvector 리터럴로. bare-list/(vector, usage) 둘 다 정규화하고,
         측정 usage가 있으면 usage_sink로 흘린다(감사 F-A: search-time 임베딩 비용 관측).
+
+        🔒 `embedding_tenant_id`가 막는 것은 **테넌트 A의 예산·privacy 판정으로 고정된
+        임베더가 테넌트 B의 본문을 provider로 보내는 것**이다. 그 보호는 그대로 둔다.
+
+        🔴 다만 `allow_global`(인입 쓰기 경로)에서 **전역 코퍼스(`tenant=''`)만** 예외다.
+        *누가 비용을 내는가*와 *그 데이터가 누구 것인가*는 원래 다른 축인데 한 필드가 둘 다
+        답하고 있었고, 그 탓에 전역 법령 적재는 **첫 조문에서 죽었다**(실측 2026-08-18).
+        전역 코퍼스는 아무 테넌트의 것도 아닌 공개 법령이라 A의 신원으로 임베딩해도 다른
+        테넌트의 데이터가 새지 않는다.
+
+        ⚠️ **검색 경로는 열지 않는다.** 거기서 `tenant=''`는 "전역 자산"이 아니라 "테넌트를
+        모르는 호출자"라는 뜻이라, 열면 신원 없는 요청이 남의 게이트웨이 임베더를 태워
+        그 테넌트의 예산을 쓴다.
         """
         if self._embedding_tenant_id is not None and tenant != self._embedding_tenant_id:
-            raise ValueError("OKF embedding tenant mismatch")
+            if not (allow_global and tenant == ""):
+                raise ValueError("OKF embedding tenant mismatch")
         result = self._embedder(text)
         if isinstance(result, tuple):
             vector, usage = result
@@ -166,6 +182,11 @@ class AgeOKFAdapter:
 
     def upsert(self, concept: dict[str, Any], scope: Any, *, workspace: str = "default") -> str:
         """Concept vertex + 임베딩 upsert(ingest 경로). 반환=concept_id."""
+        # 🔒 **돈을 쓰기 전에 막는다.** 임베딩은 `_writer()`보다 먼저 일어나므로, 읽기
+        #    전용 어댑터로 upsert를 부르면 provider 호출을 끝낸 뒤에야 "read-only"로
+        #    죽었다. 실패는 같지만 청구서는 남는다.
+        if self._connect_writer is None:
+            raise RuntimeError("OKF adapter is read-only")
         cid = str(concept["concept_id"])
         tenant = scope.tenant_id or ""
         storage_cid = _storage_cid(tenant, workspace, cid)
@@ -192,7 +213,7 @@ class AgeOKFAdapter:
             f"SELECT * FROM cypher('{_GRAPH}', $$ MERGE (n:Concept {{cid: $cid}}) "
             f"SET {set_clause} $$, %s) AS (v agtype)"
         )
-        emb = self._embed_vec(f"{props['title']} {props['body']}", tenant=tenant)
+        emb = self._embed_vec(f"{props['title']} {props['body']}", tenant=tenant, allow_global=True)
         with self._writer() as conn:  # upsert(전역/테넌트 corpus 쓰기) = service-role
             with conn.transaction():
                 self._prep(conn)

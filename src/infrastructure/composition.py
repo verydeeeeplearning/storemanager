@@ -3738,6 +3738,158 @@ def _build_okf_adapter(
     )
 
 
+OKF_INGEST_TENANT_ENV = "OKF_INGEST_TENANT_ID"
+"""전역 코퍼스 인입의 **임베딩 비용·감사를 귀속시킬 테넌트**.
+
+🔒 이것은 *데이터의 소유자*가 아니다. 법령 코퍼스는 전역(`tenant=''`)으로 적재되고 모든
+테넌트가 읽는다. 여기서 정하는 것은 오직 **누구의 예산·privacy 판정으로 provider를
+호출하는가**다 — ModelGateway는 신원 없는 호출을 받지 않으므로 누군가는 있어야 한다.
+
+⚠️ **기본값을 두지 않는다.** 아무 테넌트나 골라 넣으면 그 매장의 월 예산이 플랫폼 코퍼스
+적재로 조용히 소진된다. 미설정이면 인입 어댑터는 `None`이고, 그 이유를 로그가 말한다.
+운영에서는 플랫폼 소유 테넌트를 만들어 지정한다(PLAN_32 A10).
+"""
+
+_OKF_INGEST_CAPABILITY = "okf_ingest"
+"""인입 잡의 capability 라벨 — **아직 canonical 카탈로그에 없다**(실측 2026-08-18).
+
+🔴 이것이 적재 경로에 남은 **마지막 한 겹**이고, 앞의 두 겹과 성격이 다르다.
+앞의 둘(run context 공급자 부재 · 전역 코퍼스 임베딩 테넌트 대조)은 배선 결함이라 고쳤다.
+이것은 **개념이 없는 것**이다.
+
+`PostgresPolicyProvider.snapshot_from_cursor`는 `require_capability(capability)`로 정의를
+찾아 `definition.feature_ids[0]`으로 **위임 정책을 컴파일**한다(`postgres_policy_provider.py`
+:157-164). 즉 capability는 라벨이 아니라 **어느 기능의 위임 권한을 얼릴지**를 정하는
+권위 입력이다. 그래서 남의 capability를 빌려 쓸 수 없다 — `lab01`을 적으면 노무 기능의
+위임 정책이 코퍼스 적재 잡에 얼어붙는다.
+
+그리고 플랫폼 코퍼스 적재는 **테넌트의 기능이 아니다.** 카탈로그 항목은
+`feature_ids`·`sensor_key`·`projector_key`·`readiness_requirements`를 요구하는데 인입 잡은
+그중 무엇도 갖지 않는다. 없는 것을 지어내면 readiness 게이트가 존재하지 않는 센서를
+기다리게 된다.
+
+⚠️ **그래서 여기서 멈춘다.** 카탈로그에 비-기능 capability 종을 추가할지, 인입 정책을
+`tenant_policies`가 아닌 다른 출처에서 얼릴지는 **PLAN_32 A10의 설계 결정**이다.
+`test/unit/okf/test_ingest_run_context.py`가 이 공백을 센서로 등재해 뒀다 — 카탈로그에
+`okf_ingest`가 생기는 순간 그 테스트가 빨개지며 나머지 배선을 요구한다.
+"""
+
+
+def build_okf_ingest_run_context(
+    *,
+    job_id: str | None = None,
+    state_conn_factory: Callable[[], Any] | None = None,
+) -> Any | None:
+    """인입 잡의 `RunContext` — **없어서 적재 경로가 죽어 있던 조각**이다.
+
+    ## 🔴 무엇이 부러져 있었나 (실측 2026-08-18)
+
+    2026-06-26에 217개 조문을 적재했으나, PLAN_39가 임베딩에 ModelGateway 예산 회계를
+    강제하며 `run_context`를 요구하게 됐고 배치 호출부는 갱신되지 않았다. 그 뒤로
+    `build_okf_ingest_adapter()`는 **자격증명이 다 있어도 `None`** 이었다 —
+    `_build_okf_adapter`가 run context 없이는 조용히 `None`을 돌려주기 때문이다.
+
+    🔒 **`_ingest_identity`를 그대로 쓸 수 없다.** 그것은 `tenant_id=""`인데
+    `_build_okf_adapter`는 truthy를 요구한다. 둘은 서로 다른 전제로 쓰였고, 그래서
+    "인입 신원은 있는데 인입 run context는 만들 수 없는" 상태였다.
+
+    🔒 **정책은 지어내지 않고 `build_runtime_policy_provider`에서 받는다.** 그 함수의
+    docstring이 *"새 run 생산자를 추가할 때 직접 부르지 말고 이 함수를 써라"*고 적는다.
+    손으로 `PolicySnapshot`을 만들면 버전 핀이 실값이 아니게 되고, 그러면 게이트웨이의
+    버전 대조가 **공허하게** 통과한다(`test_tool_policy_graph_pin`이 금지하는 그것).
+
+    ⚠️ 그래프 핀(`graph_version`·`prompt_version`·`agent_version`)은 `UNPINNED_NO_GRAPH`로
+    남는다 — 인입은 진짜로 그래프 실행이 아니다. 금지되는 것은 *정책*이 부재를 선언하는
+    것이지 신원이 아니다.
+    """
+    import uuid
+    from dataclasses import replace
+
+    from src.domain.interfaces.ports import RunContext, RuntimeControlKnobs, TokenBudget
+    from src.infrastructure.model.deepseek_provider import DEFAULT_MODEL
+
+    tenant_id = env_text(OKF_INGEST_TENANT_ENV, "").strip()
+    if not tenant_id:
+        if _is_prod():
+            raise RuntimeError(
+                f"APP_ENV=prod requires {OKF_INGEST_TENANT_ENV} for OKF corpus ingestion"
+            )
+        _log.warning(
+            "%s 미설정 — 코퍼스 인입 어댑터를 조립하지 않는다(임베딩 비용을 귀속시킬 "
+            "테넌트가 없다). 적재를 돌리려면 플랫폼 테넌트 id를 지정한다.",
+            OKF_INGEST_TENANT_ENV,
+        )
+        return None
+
+    if _embedding_route(required=_is_prod()) is None:
+        return None
+
+    # 🔒 **혼란스러운 오류 대신 정확한 문장으로 죽는다.** 이 검사가 없으면 정책 조회 깊은
+    #    곳에서 `unknown capability; no fallback execution is allowed`가 나온다 — 읽는
+    #    사람은 자격증명이나 DB를 의심하게 되고, 진짜 이유(카탈로그에 인입 종이 없다)에
+    #    도달하지 못한다. 위 `_OKF_INGEST_CAPABILITY` docstring이 근거다.
+    from src.domain.services.capability_catalog import CAPABILITY_IDS
+
+    if _OKF_INGEST_CAPABILITY not in CAPABILITY_IDS:
+        message = (
+            f"코퍼스 인입 capability {_OKF_INGEST_CAPABILITY!r}가 canonical 카탈로그에 "
+            "없습니다. 정책 스냅샷은 capability로 위임 정책을 컴파일하므로 다른 "
+            "capability를 빌려 쓸 수 없습니다(그 기능의 위임 권한이 인입 잡에 얼어붙습니다). "
+            "카탈로그에 비-기능 인입 종을 추가할지는 PLAN_32 A10의 설계 결정입니다."
+        )
+        if _is_prod():
+            raise RuntimeError(message)
+        _log.warning("%s", message)
+        return None
+
+    if state_conn_factory is None:
+        dsn = state_db_dsn()
+        if not dsn:
+            if _is_prod():
+                raise RuntimeError("APP_ENV=prod requires a state DSN for OKF ingest accounting")
+            return None
+        state_conn_factory = _conn_factory(dsn)
+
+    identity = replace(
+        _ingest_identity(
+            job_id or uuid.uuid4().hex,
+            model_name=os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL,
+        ),
+        tenant_id=tenant_id,
+    )
+    provider = build_runtime_policy_provider(
+        state_conn_factory, registry=build_runtime_tool_registry(None)
+    )
+    policy = provider.snapshot_for(identity, capability=_OKF_INGEST_CAPABILITY)
+
+    # 🔒 예산 원장은 신원과 정책의 **버전 핀이 같은지**를 본다. 정책이 정본이므로 신원을
+    #    거기에 맞춘다 — 반대로 하면 정책을 지어내게 된다.
+    identity = replace(
+        identity,
+        policy_version=policy.policy_version,
+        model_policy_version=policy.model_policy_version,
+    )
+    caps = policy.budget_caps
+    control = RuntimeControlKnobs(
+        token_budget=TokenBudget(
+            max_input_tokens=caps["max_input_tokens"],
+            max_output_tokens=caps["max_output_tokens"],
+            max_cost_krw=caps["max_cost_krw"],
+        )
+    )
+    return RunContext(
+        identity=identity,
+        policy=policy,
+        control=control,
+        capability=_OKF_INGEST_CAPABILITY,
+        # 인입은 큐에서 claim하지 않으므로 리스가 없다. 그래도 예약 키는 잡마다 갈라져야
+        # 하므로 잡 신원을 그대로 쓴다 — 상수면 두 잡의 예약이 서로를 중복으로 본다.
+        lease_owner=identity.run_id,
+        run_version=0,
+        model_call_id=f"{identity.run_id}:embed",
+    )
+
+
 def build_okf_ingest_adapter(
     *,
     conn_factory: Callable[[], Any] | None = None,
@@ -3753,6 +3905,14 @@ def build_okf_ingest_adapter(
                 raise RuntimeError("APP_ENV=prod requires KP_DATABASE_URL for OKF ingestion")
             return None
         conn_factory = _conn_factory(dsn)
+    # 🔴 **호출자가 안 주면 여기서 만든다.** 이전에는 `run_context=None`이 그대로 흘러
+    #    `_build_okf_adapter`가 조용히 `None`을 돌려줬고, 그것이 적재 경로가 죽은 채로
+    #    두 달 가까이 안 보인 이유다. 옵션 인자를 안 넘긴 것이 "미설정"이 아니라
+    #    **동작**이었다.
+    if run_context is None and embedder is None:
+        run_context = build_okf_ingest_run_context(state_conn_factory=state_conn_factory)
+        if run_context is None:
+            return None
     return _build_okf_adapter(
         conn_factory=conn_factory,
         embedder=embedder,
