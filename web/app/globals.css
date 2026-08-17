@@ -665,3 +665,20 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(48px, 5.4vw, 76px); font-weig
 @keyframes reg-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 /* 🔒 애니메이션을 끄고 싶은 사용자에게는 끈다 — 움직임이 불편한 사용자가 실제로 있다. */
 @media (prefers-reduced-motion: reduce) { .reg-skeleton-bar { animation: none; } }
+
+/* ─── `B1a` 약관·개인정보 동의 ────────────────────────────────────────────── */
+
+/* 🔒 셸 밖 화면이다 — 아직 제품을 쓰기로 하지 않은 사람에게 내비를 보여 주지 않는다. */
+.consent-page { max-width: 560px; margin: 0 auto; padding: 40px 20px; }
+.consent-gate { display: grid; gap: 12px; }
+.consent-gate-title { margin: 0; font-size: 22px; font-weight: 800; }
+.consent-gate-lead { margin: 0; color: var(--sub); font-size: 14px; }
+.consent-gate-error { margin: 0; color: var(--st-error-fg); font-size: 13px; font-weight: 600; }
+.consent-list { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+/* 🔒 행 전체가 라벨이다 — 체크박스만 누를 수 있으면 터치 화면에서 표적이 너무 작다. */
+.consent-row label { display: flex; align-items: flex-start; gap: 10px; min-height: var(--touch-min); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
+.consent-row label > span { display: grid; gap: 2px; min-width: 0; }
+.consent-row input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
+.consent-actions { display: grid; gap: var(--touch-gap); margin-top: 8px; }
+.consent-actions form { display: grid; }
+.consent-actions .button { min-height: var(--touch-cta); }

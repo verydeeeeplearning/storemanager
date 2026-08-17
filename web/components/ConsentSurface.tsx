@@ -30,11 +30,20 @@ type Load =
   | { kind: 'ok'; items: ConsentItem[] }
   | { kind: 'failed'; message: string };
 
+/**
+ * 🔒 **`B1a` 가입 동의 4종도 여기에 있어야 한다.** 빠지면 fallback 이 `purpose` 코드를
+ *    그대로 내보내고(`service_terms`), 그것은 오류가 아니라 **누락**이라 어떤 테스트도
+ *    잡지 못한다 — `/store` 가 점주에게 "F01" 을 보여 주던 것과 같은 형태다.
+ */
 const PURPOSE_LABEL: Record<string, string> = {
   attendance_tracking: '근무시간 · 출퇴근',
   location_verification: '위치 확인',
   photo_evidence: '사진 증빙',
   work_notifications: '근무 · 업무지시 알림',
+  service_terms: '서비스 이용약관',
+  privacy_collection: '개인정보 수집 · 이용',
+  age_14_or_over: '만 14세 이상 확인',
+  marketing_messages: '마케팅 정보 수신',
 };
 
 function isItem(value: unknown): value is ConsentItem {

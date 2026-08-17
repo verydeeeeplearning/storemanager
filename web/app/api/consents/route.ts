@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { consentQuery } from '@/lib/consent-scope';
+import { E2E_CONSENT_COOKIE } from '@/lib/consent-server';
 import { e2eBranch } from '@/lib/e2e-branch';
 import { shouldServeFixture } from '@/lib/e2e-mock';
 import { proxyUpstream } from '@/lib/upstream';
@@ -67,7 +68,12 @@ export async function POST(request: Request) {
   if (!consentInput(body)) return NextResponse.json({ detail: '동의 요청 형식이 올바르지 않습니다.' }, { status: 422 });
   if (shouldServeFixture(await e2eBranch())) {
     const id = mockConsents.find(([, purpose]) => purpose === body.purpose)?.[0] ?? '99999999-9999-9999-9999-999999999999';
-    return NextResponse.json({ status: 'created', item: mockItem(id, body.purpose, body.status) }, { status: 201 });
+    const created = NextResponse.json({ status: 'created', item: mockItem(id, body.purpose, body.status) }, { status: 201 });
+    // 🔒 픽스처가 **쓰기를 반영해야** 한다. 안 그러면 `B1a` 에서 저장에 성공한 사용자가
+    //    루트로 돌아왔다가 게이트에 다시 걸려 무한 왕복한다 — 화면이 아니라 픽스처 탓에
+    //    나는 실패이고, 그 실패는 진짜 결함처럼 보인다.
+    created.cookies.set(E2E_CONSENT_COOKIE, 'granted', { httpOnly: true, sameSite: 'lax', path: '/' });
+    return created;
   }
 
   const apiUrl = process.env.STOREOS_API_URL;
