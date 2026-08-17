@@ -307,6 +307,18 @@ def build_control_plane_service() -> PostgresControlPlaneService | None:
     return PostgresControlPlaneService(lambda: psycopg.connect(dsn))
 
 
+def build_redacted_summary_service() -> Any:
+    """PLAN_50 정제 요약 저장소; DB 미설정 시 fail-closed(503)."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.redacted_summaries import PostgresRedactedSummaryService
+
+    return PostgresRedactedSummaryService(lambda: psycopg.connect(dsn))
+
+
 def build_runtime_policy_provider(
     conn_factory: Any,
     *,

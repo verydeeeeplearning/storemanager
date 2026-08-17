@@ -90,6 +90,10 @@ from src.infrastructure.api.pos_webhooks import (
     PostgresPosWebhookService,
     create_pos_webhook_router,
 )
+from src.infrastructure.api.redacted_summaries import (
+    PostgresRedactedSummaryService,
+    create_redacted_summary_router,
+)
 from src.infrastructure.api.schedules import (
     PostgresScheduleService,
     create_schedule_router,
@@ -116,6 +120,7 @@ from src.infrastructure.composition import (
     build_product_identity_resolver,
     build_product_workflow_gateway,
     build_readiness_probe,
+    build_redacted_summary_service,
     build_remote_sandbox_from_env,
     build_runtime_artifact_resolver,
     build_runtime_live_dependency_probes,
@@ -205,6 +210,7 @@ def create_app(
     operations_service: PostgresOperationsService | None = None,
     automation_service: PostgresAutomationService | None = None,
     control_plane_service: PostgresControlPlaneService | None = None,
+    redacted_summary_service: PostgresRedactedSummaryService | None = None,
     eval_promotion_service: PostgresEvalPromotionService | None = None,
     finance_service: PostgresFinanceService | None = None,
     grant_service: PostgresGrantService | None = None,
@@ -260,6 +266,8 @@ def create_app(
         automation_service = build_automation_service()
     if control_plane_service is None:
         control_plane_service = build_control_plane_service()
+    if redacted_summary_service is None:
+        redacted_summary_service = build_redacted_summary_service()
     if eval_promotion_service is None:
         eval_promotion_service = build_eval_promotion_service(
             artifact_resolver=runtime_artifact_resolver,
@@ -620,6 +628,12 @@ def create_app(
         create_control_plane_router(
             identity_resolver=product_identity_resolver,
             service=control_plane_service,
+        )
+    )
+    app.include_router(
+        create_redacted_summary_router(
+            identity_resolver=product_identity_resolver,
+            service=redacted_summary_service,
         )
     )
     app.include_router(
