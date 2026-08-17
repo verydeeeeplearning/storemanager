@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { BrandMark } from '@/components/BrandMark';
+import { staffNav, type StaffNavKey } from '@/lib/staff-nav';
 
 /**
  * 직원(OPERATOR) 전용 셸 — **모바일 우선** (PLAN_49 직원 웹 표면).
@@ -22,11 +24,14 @@ export function StaffShell({
   title,
   subtitle,
   identity,
+  active,
   children,
 }: {
   title: string;
   subtitle?: string;
   identity: { name: string; role: string };
+  /** 현재 탭. 없으면 항해를 그리지 않는다 — 화면 하나짜리 셸에서 탭은 소음이다. */
+  active?: StaffNavKey;
   children: ReactNode;
 }) {
   return (
@@ -45,6 +50,22 @@ export function StaffShell({
         </div>
       </header>
       <main className="staff-main">{children}</main>
+      {active ? (
+        // 🔒 목적지는 `lib/staff-nav` 하나에서만 온다. 여기에 직접 적으면 점주 라우트가
+        //    섞여 들어와도 센서가 못 본다(`_설계브리프` §6-1 은 두 표면의 직접 이동을 금한다).
+        <nav className="staff-tabs" aria-label="직원 메뉴">
+          {staffNav.map((item) => (
+            <Link
+              key={item.key}
+              href={item.href}
+              className="staff-tab"
+              aria-current={item.key === active ? 'page' : undefined}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
     </div>
   );
 }

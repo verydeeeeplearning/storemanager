@@ -23,6 +23,20 @@
 → 그래서 이 문서는 **화면별로 배선 대상을 미리 확정**한다. 근거는 문서가 아니라 **코드**다
 (`app.openapi()` · `required_plan40_flag` · 핸들러의 `_require_role`).
 
+### 0.1 네 번째는 짓기 **전에** 잡았다 (2026-08-17)
+
+`F3` 직원 근무표를 붙이려고 §3 의 행(`GET /v1/schedules`, *"staff 포함"*)을 열었는데,
+**그 행이 틀렸다.** 스케줄 읽기 5종이 전부 `PostgresDashboardService._access` 를 지나고
+그 안의 `_DASHBOARD_ROLES` 는 `{owner, hq_admin, store_manager, auditor}` — **`staff` 가 없다.**
+표를 믿고 배선했다면 직원 근무표는 **100% 403**, `F1` 과 **똑같은 모양의 오류**였다.
+
+세 가지가 이 문서의 규칙을 그대로 뒷받침한다:
+- §5 절차 **2번**(핸들러의 인가 코드를 직접 읽는다)이 잡았다. 엔드포인트 존재만 봤다면 못 잡는다.
+- 이미 `test/integration/test_schedule_api_pg.py:604` 가 그 403 을 **고정하고 있었다** —
+  백엔드는 처음부터 옳았고, 틀린 것은 **이 문서였다.**
+- 그래서 §3 의 착수 표시(🟢)는 *"엔드포인트가 있다"* 가 아니라 **"그 역할이 부를 수 있다"** 여야 한다.
+  아래 §7 이 그 조건을 화면마다 적는다.
+
 ---
 
 ## 1. 정본 위계
@@ -130,13 +144,20 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 | E5c | 동의·Grant 관리 | `/settings/consents` | ✅ | `/v1/control/consents` | — |
 | E5d | 정책·위임 | `/settings/policy` | ✅ | `/v1/manager/policies` | `DELEGATION_POLICY_EDIT` |
 | E5e | 알림 설정 | `(신설)` | ⬜ 🟠 | **없음** | — |
-| E5f | 계정·역할 전환 | `(신설)` | ⬜ 🟢 | `GET /v1/control/memberships` | — |
+| E5f | 계정·**역할 전환** | `(신설)` | ⬜ 🟢/🟠 | `GET /v1/control/memberships` — **전환은 불가**, 아래 | — |
+
+> 🔴 **`E5f` 의 "역할 전환"은 지금 백엔드로 만들 수 없다.** `list_memberships` 는
+> `_active_memberships` 를 그대로 돌려주는데 그 질의가 `AND role=%s` 로 **호출자의 현재
+> 역할**을 건다. 즉 *다른* 역할의 멤버십은 **구조적으로 나오지 않는다** — 전환 후보를
+> 세는 것 자체가 불가능하고, 만들면 "전환할 곳이 없습니다"만 영원히 뜬다(§0 의 E5c 와
+> 같은 모양: 화면은 능력을 보이고 백엔드는 주지 않는다). 지금 만들 수 있는 것은
+> **계정·소속 확인**까지다.
 
 > 🔒 **`/store/incidents`(사고 — 점주)는 스토리보드에 독립 ID 가 없다.** F09 는 직원
 > 접수(`F4`)와 점주 결정 카드(`E2`)로만 그려져 있었는데, 실제로는 점주 전용 사고 표면이
 > 필요해 구현했다. 다음 스토리보드 개정에서 ID 를 받아야 한다.
 
-### F그룹 — 직원(OPERATOR) (9) — **2/9. 여기가 병목**
+### F그룹 — 직원(OPERATOR) (9) — **5/9** *(2026-08-17 `F3a`·`F3b`·`F3c` 추가)*
 
 | ID | 화면 | 웹 라우트 | 상태 | 백엔드 | 역할 게이트 |
 |---|---|---|---|---|---|
@@ -144,11 +165,24 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 | F1 | 직원 홈·출퇴근 | `/work` | ✅ | `POST /v1/attendance/clock-in`·`clock-out` · `GET /v1/attendance/today` | 🔒 `_CLOCK_ROLES={staff}` |
 | F1a | 동기화 상태·실패 항목 | — | ⬜ | — | ⚠️ **존폐 재검토** — 웹 전환으로 오프라인 큐를 포기했다 |
 | F2 | 체크리스트 (F02) | `/work` 내부 | ✅ | `GET /v1/operations/daily-status` | `_READ_ROLES` |
-| F3 | 근무표·공석 (F03) | `(신설)` | ⬜ 🟢 | `GET /v1/schedules` · `PUT /v1/schedules/cycles/{id}/availability/me` | staff 포함 |
-| F3a | 더보기 | `(신설)` | ⬜ 🟢 | — | nav 전용 |
-| F3b | 근태 이력·정정 신청 | `(신설)` | ⬜ 🟢 | `GET /v1/attendance` · `POST /v1/attendance/corrections` | staff 신청 가능 |
-| F3c | 내 계정·소속 | `(신설)` | ⬜ 🟢 | `GET /v1/control/memberships` | — |
+| F3 | 근무표·공석 (F03) | `(신설)` | ⬜ **🟠** | 🔴 **직원이 읽을 수 있는 것이 없다** — 아래 | 🔒 `_DASHBOARD_ROLES` staff **제외** |
+| F3a | 더보기 | `/work/more` | ✅ | — | nav 전용 |
+| F3b | 근태 이력·정정 신청 | `/work/attendance` | ✅ | `GET /v1/attendance` · `POST /v1/attendance/corrections` | `_READ_ROLES`·`_LABOR_READ_ROLES` — 둘 다 staff 포함 |
+| F3c | 내 계정·소속 | `/work/account` | ✅ | `GET /v1/control/memberships` · `GET /v1/stores` | 역할 게이트 없음(활성 멤버십만) |
 | F4 | 사고 접수 (F09) | `(신설)` | ⬜ 🟢 | `POST /v1/incidents` | `F09_INCIDENTS` |
+
+🔴 **`F3` 은 착수할 수 없다 (2026-08-17 정정).** 스케줄 **읽기** 5종
+(`GET /v1/schedules` · `/schedules/cycles/{id}` · `/schedules/drafts/{id}` · `/v1/vacancies` ·
+`/v1/vacancies/{id}`)이 전부 `_access` → `_DASHBOARD_ROLES` 를 지나는데 거기 **`staff` 가 없다**.
+직원이 부를 수 있는 것은 아래 **다섯 뿐이고 전부 id 를 이미 알아야 한다**:
+
+`PUT /v1/schedules/cycles/{cycle_id}/availability/me` ·
+`GET /v1/vacancies/{id}/me` · `POST /v1/vacancies/{id}/{responses,withdrawals,objections}/me`
+
+→ **직원에게 `cycle_id`·`vacancy_id` 를 주는 목록 엔드포인트가 0건**이라, 이 다섯을 부를
+방법이 없다. 필요한 것은 *권한 완화가 아니라* **직원 범위의 읽기 엔드포인트 신설**이다
+(예: `GET /v1/schedules/me?date_from&date_to` — 확정 시프트와 자기 관련 공석만).
+권한을 넓히면 직원이 **매장 전원의 초안·후보 순위·공정성 심사**까지 보게 된다.
 
 🔒 **`F0` 는 백엔드가 없다.** 초대 토큰 발급·수락 엔드포인트가 0건이고(`/v1/onboarding/staff-phone`
 은 전화 등록이지 초대가 아니다), 게다가 **[R3]** 거부 시 상태 전이가 미설계다
@@ -171,24 +205,42 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 | B 진입·가입 | 6 | 5 | 0 | 1 |
 | C 온보딩 | 9 | 1 | 3 | 5 |
 | E 점주 | 21 | 18 | 0 | 3 |
-| F 직원 | 9 | 2 | 0 | 7 |
+| F 직원 | 9 | 5 | 0 | 4 |
 | G 공통 | 3 | 0 | 1 | 2 |
-| **합계** | **48** | **26** | **4** | **18** |
+| **합계** | **48** | **29** | **4** | **15** |
 
-*(2026-08-17 `B0` 완료 반영. ⚠️ 첫 판에 E그룹을 19✅/2⬜ 로 잘못 셌다 — `E0`·`E5e`·`E5f`
-셋이 미구현이므로 18✅/3⬜ 다. 합계를 인용할 때는 그룹별 합을 다시 검산한다.)*
+*(2026-08-17 `B0`·`F3a`·`F3b`·`F3c` 완료 반영. ⚠️ 첫 판에 E그룹을 19✅/2⬜ 로 잘못 셌다 —
+`E0`·`E5e`·`E5f` 셋이 미구현이므로 18✅/3⬜ 다. 합계를 인용할 때는 그룹별 합을 다시 검산한다.)*
 
-**착수 가능성별 미구현 18장**
+**착수 가능성별 미구현 15장** *(2026-08-17 §0.1 정정 + `F3a`·`F3b`·`F3c` 완료 반영)*
 
 | 구분 | 수 | 화면 |
 |---|---|---|
-| 🟢 **지금 착수 가능** (백엔드 있음) | 11 | `B1a` `C3` `C7a` `E0` `E5f` `F3` `F3a` `F3b` `F3c` `F4` `G2` |
-| 🟠 **백엔드 대기** | 3 | `C8a` `E5e` `G3` |
+| 🟢 **지금 착수 가능** (그 역할이 실제로 부를 수 있음) | 7 | `B1a` `C3` `C7a` `E0` `E5f`† `F4` `G2` |
+| 🟠 **백엔드 대기** | 4 | `C8a` `E5e` `G3` **`F3`**‡ |
 | 🟣 **정책 대기** | 3 | `C6a`[R9] `C7b`[R6] `F1a`(존폐 재검토) |
 | 🟠🟣 **둘 다 대기** | 1 | `F0` 직원 초대 수락 |
 
-> 🔒 **11 vs 7 이 이 문서의 요점이다.** "18장 남았다"만으로는 무엇을 오늘 할 수 있는지
+† `E5f` 는 **계정·소속 확인까지만**. 역할 전환은 백엔드 대기(위 §3 E그룹 주석).
+‡ `F3` 은 2026-08-17 에 🟢→🟠 로 내렸다. 엔드포인트는 있으나 **직원이 부를 수 없다**(§0.1).
+
+> 🔒 **10 vs 8 이 이 문서의 요점이다.** "18장 남았다"만으로는 무엇을 오늘 할 수 있는지
 > 알 수 없고, 백엔드 없는 화면을 먼저 잡으면 막힌다.
+>
+> ⚠️ **🟢 은 "엔드포인트가 존재한다"가 아니다.** 그렇게 셌다가 `F3` 을 한 번 틀렸다.
+> 🟢 의 뜻은 **"그 화면을 쓰는 역할이 그 엔드포인트를 실제로 부를 수 있고, 필요한 id 를
+> 얻을 경로가 있다"** 이다. 두 조건 중 하나라도 없으면 🟠 다.
+
+**권장 착수 순서** (의존·위험 기준)
+
+| # | 화면 | 왜 지금 |
+|---|---|---|
+| ~~1~~ ✅ | `F3b`·`F3a`·`F3c` 직원 근태 이력·더보기·내 계정 | `F3` 이 막혀 직원 표면에서 **지금 지을 수 있는 전부**였다. `/work` 한 장뿐인 셸에 항해를 줬다 |
+| **2** | `F4` 사고 접수 | 직원 표면 완결. 단 §7.4 의 `sourceRef`·`redactedSummaryRef` 문제를 먼저 푼다 |
+| 3 | `E0` 매장 스위처 | 다점포 점주가 매장을 못 바꾼다. 모든 점주 화면이 `storeId` 에 달려 있다 |
+| 4 | `G2` 오류 바운더리 | `403 FEATURE_LOCKED` 는 **설계상 반드시 발생**한다 |
+| 5 | `B1a` 동의 | 법적 필수 |
+| 6 | `C3`·`C7a` 온보딩 잔여 | |
 
 ---
 
@@ -214,10 +266,34 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 
 | 형태 | 엔드포인트 |
 |---|---|
-| **`store_id`** (snake) | `/v1/operations/daily-status` · `/v1/finance/margins` · `/v1/grants/matches` · `/v1/inventory/status` · `/v1/growth/campaign-opportunities` · `/v1/attendance/exceptions` |
-| **`storeId`** (camel) | `/v1/attendance/today` · `/v1/customer-cases` · `/v1/incidents` |
+| **`store_id`** (snake) | `/v1/operations/daily-status` · `/v1/finance/margins` · `/v1/grants/matches` · `/v1/inventory/status` · `/v1/growth/campaign-opportunities` · `/v1/attendance/exceptions` · **`/v1/schedules`** · **`/v1/vacancies`** |
+| **`storeId`** (camel) | `/v1/attendance/today` · **`/v1/attendance`** · `/v1/customer-cases` · `/v1/incidents` · `/v1/me/entitlements` |
+| **파라미터 없음** | `/v1/stores` · `/v1/control/memberships` (둘 다 호출자 멤버십으로 스스로 범위를 정한다) |
 
-헬퍼: `storeDateQuery`(snake+date) · `clockTodayQuery`(camel) · `attendanceExceptionQuery`
+같은 `attendance` 접두사 아래에서 갈린다: **`/v1/attendance/exceptions` 는 snake,
+`/v1/attendance` 와 `/v1/attendance/today` 는 camel** 이다. 접두사로 추측하지 않는다.
+
+**날짜 파라미터도 엔드포인트마다 다르다** — 이름이 아니라 **모양**이 다르다.
+
+| 모양 | 엔드포인트 | 비고 |
+|---|---|---|
+| `date` (하루) | `/v1/operations/daily-status` | |
+| `date_from`·`date_to` | `/v1/schedules` · `/v1/vacancies` · `/v1/attendance/exceptions` | 스케줄은 **최대 31일**(`_MAX_RANGE_DAYS`), 근태 예외는 366일 |
+| **`month`** (`YYYY-MM`) | **`/v1/attendance`** | 🔒 **필수다.** 빠지면 422 |
+
+**본문(POST/PUT)의 표기도 라우터마다 다르다.**
+
+| 표기 | 라우터 | 예 |
+|---|---|---|
+| camel | `operations`(근태·운영) · `incidents` · `customer_cases` | `storeId` `originalAttendanceId` `idempotencyKey` |
+| snake | `schedules`(근무표·공석) · `grants` · `growth` | `store_id` `expected_version` `idempotency_key` |
+
+헬퍼: `storeDateQuery`(snake+date) · `storeMonthQuery`(**snake**+month) · `clockTodayQuery`(camel) ·
+`attendanceExceptionQuery` · `storeRangeQuery`(snake+range)
+
+⚠️ **`storeMonthQuery` 를 `/v1/attendance` 에 쓰지 않는다.** 그 헬퍼는 `store_id`(snake)를
+내보내는데 이 엔드포인트는 `storeId`(camel)를 요구한다 — 이름이 맞아 보여서 가장 잘못
+집어 들 helper 다. `/v1/attendance` 전용은 `attendanceMonthQuery` 다.
 
 🔒 틀리면 **422** 인데 화면에는 *"불러오지 못했습니다"* 로만 보인다 — 원인이 가려진다.
 `test/harness/test_feature_screen_param_parity.py` 가 레지스트리와 OpenAPI 를 대조한다.
@@ -257,6 +333,42 @@ build·tsc·유닛이 전부 통과한다. `web/lib/surfaces.test.ts` 섀도잉 
 - `var(--x)` 도 마찬가지다. 미정의 변수는 오류가 아니라 **빈 값**이다.
 - ⚠️ 구 셸 클래스를 새 셸에 그대로 쓰지 않는다. `.guardrail`·`.toast` 는 어두운
   `.action-panel` 전용 색이라 흰 배경에서 **읽히지 않는다**(센서는 통과한다).
+- 🔴 **재사용 클래스의 레이아웃 모델을 확인하고 확장한다** (2026-08-17, `F3b`).
+  `.gate-row` 는 **flex** 인데 거기에 `grid-template-columns`/`grid-column` 을 얹었다.
+  둘 다 **조용히 무시**되어 행이 438px 로 부풀고 정정 폼이 x=89..454 로 **화면 밖에
+  잘렸다**(375px 뷰포트). `overflow` 가 clip 이라 스크롤바도 안 생긴다 — 오른쪽이 그냥 없다.
+  build·tsc·유닛 471·E2E 52 가 **전부 통과**했다. Playwright 는 잘린 요소도 조작할 수 있어
+  `fill()`·`click()` 이 성립하기 때문이다.
+- 🔒 **grid/flex 아이템의 기본 `min-width: auto` 를 잊지 않는다.** 넓은 자식(시각 입력 3열,
+  버튼 3개 줄)이 트랙을 부풀려 **부모 카드째** 뷰포트를 넘어간다. 직원 표면은 375px 폰이
+  기준 폭이라 여기서 바로 드러난다.
+- ✅ **그래서 좁은 폭 검사를 눈이 아니라 수치로 한다**: 375px 로 줄이고
+  `documentElement.scrollWidth - clientWidth` 와 **모든 자손의 `getBoundingClientRect().right`**
+  를 뷰포트와 대조한다. `F3b` 의 결함은 이 대조로만 보였다.
+
+### 5.6 오류 어휘 — 재시도가 통하는 실패와 통하지 않는 실패
+
+BFF(`manager-bff.ts`)는 upstream 상태를 그대로 흘리지 않고 **재시도 가능 여부**와
+**다음 안전 행동**으로 번역한다. `retryable` 는 `[429, 503]` 만 `true` 다.
+
+⚠️ **문구는 `UPSTREAM_SAFE_ACTION` 표에 없으면 기본값 *"잠시 후 다시 조회해 주세요"* 로
+떨어진다.** 즉 `retryable:false` 인데 본문은 재시도를 권하는 상태가 만들어진다 —
+그 파일의 주석이 스스로 경고하는 모양이다(*"두 신호가 서로 반대를 가리키고, 사용자는
+기계 판독용 플래그가 아니라 문구를 믿는다"*). **영구 실패를 새로 쓰기 시작할 때 표에 등재한다.**
+
+| 상태 | 뜻 | 등재됨? | 화면이 말해야 하는 것 |
+|---|---|---|---|
+| 401 | 세션 만료 | ✅ | 재로그인 |
+| 403 | 역할·매장 밖 | ✅ | 허용 범위 확인. **재시도 금지** |
+| 404·410 | 사라진 자원 | ✅ | 목록에서 다시 선택 |
+| **409** | **상태가 이미 바뀌었다**(버전 충돌 · 이미 접수된 요청) | 🔴 **미등재** | *"이미 접수/변경되었습니다 — 최신 상태를 확인해 주세요."* 재시도 금지 |
+| **422** | 요청 자체가 틀렸다 | 🔴 **미등재** | 재시도로 낫지 않는다. 입력을 고치게 한다 |
+| 503 + `featureFlag` | 기능 게이트 = **영구 차단** | ✅ (`featureGateError`) | 해제 조건. 재시도 금지 |
+| 502·504 | 도달 실패·시간 초과 | — | 재시도 |
+
+🔒 **409 를 "실패"로 그리지 않는다.** 근태 정정에서 409 는 *"같은 근태 행에 이미 열린
+정정이 있다"* 는 **사실**이다(`OperationsConflict` → `record_conflict`). 사용자가 할 일은
+재시도가 아니라 **이미 낸 요청을 기다리는 것**이다.
 
 ---
 
@@ -296,10 +408,209 @@ build·tsc·유닛이 전부 통과한다. `web/lib/surfaces.test.ts` 섀도잉 
 
 ---
 
-## 7. 이 문서를 갱신하는 규칙
+## 7. 화면별 상세 명세 — 착수 가능한 10장
+
+§3 은 *"무엇에 붙이나"* 까지다. 실제로 붙이려면 **파라미터·본문·역할·오류·문구**가 더
+필요하고, 그게 없어서 §0 의 오류가 났다. 여기는 화면을 짓기 **직전에** 읽는 명세다.
+
+형식: **계약**(호출 표) · **화면** · **상태·문구** · **수락 기준**(E2E 가 고정하는 것) ·
+**순수 판정**(유닛으로 고정할 함수).
+
+> ⚠️ 이 절의 계약 표는 **2026-08-17 `app.openapi()` + 핸들러 원문**에서 뽑았다. 백엔드가
+> 바뀌면 §3·§5.1 과 함께 같은 PR 에서 고친다(§8).
+
+### 7.1 `F3b` 근태 이력·정정 신청 (직원) — ✅ *(2026-08-17 · `/work/attendance`)*
+
+**계약**
+
+| 목적 | 호출 | 파라미터/본문 | 역할 | 플래그 |
+|---|---|---|---|---|
+| 이력 | `GET /v1/attendance` | `storeId`(camel·UUID) · `month`(`YYYY-MM`, **필수**) · `staffId`(**보내지 않는다**) | `_READ_ROLES` — staff ✔ | 없음 |
+| 정정 신청 | `POST /v1/attendance/corrections` | `storeId` `staffId` `originalAttendanceId` `proposedChange` `reason` `evidenceRefs` `idempotencyKey` (전부 camel) | `_LABOR_READ_ROLES` — staff ✔ | **`F04_ATTENDANCE_CORRECTIONS`** |
+| 단건 조회 | `GET /v1/attendance/corrections/{id}` | 경로 | `_LABOR_READ_ROLES`, staff 는 **본인 것만** | `F04_…` |
+
+🔒 **직원은 자기 것만 본다 — 백엔드가 강제한다.** `list_attendance` 는 `role=='staff'` 면
+`staff_id` 를 **본인으로 덮어쓰고**, 남의 id 를 명시하면 403 이다. 그러니 화면은 `staffId` 를
+**아예 보내지 않는다**. 보내도 무시되지만, 보내는 코드가 있으면 점주 화면에 재사용될 때
+그 길로 샌다.
+
+🔒 **`proposedChange` 는 최소 한 필드**가 있어야 한다(`actualIn` `actualOut` `breakMinutes`
+`status` `absenceReason` 중). 빈 객체는 422. 시각은 **오프셋을 포함**해야 하고
+`actualOut > actualIn` 이어야 한다.
+
+🔒 **`originalAttendanceId` 는 실재하고 그 직원 것이어야 한다.** 아니면 422 다. 즉
+**신청 버튼은 근태 행에서만 시작할 수 있다** — 빈 폼에서 날짜를 입력받는 형태는 성립하지 않는다.
+
+🔴 **"내 정정 요청 목록" 엔드포인트는 없다** — 단건(`{id}`)뿐이다. 결과:
+- 화면이 *정정함*을 약속하면 안 된다.
+- 이미 열린 정정이 있는 행의 버튼을 **미리 잠글 수 없다.** 백엔드가 같은 근태 행에 열린
+  (`pending`·`disputed`) 정정이 있으면 **409 `record_conflict`** 를 준다 → §5.6 대로
+  **1급 결과**로 다룬다(실패가 아니라 "이미 접수됨").
+
+**화면**
+- 월 선택(기본 = 이번 달 KST) · 근태 행 목록(날짜·상태·근무/계획 시간·지각/조퇴 분) ·
+  행마다 [정정 요청]
+- 정정 폼: 출근·퇴근 시각 / 휴게(분) / 상태 / 사유(필수, 1–1000자)
+
+**상태·문구**
+
+| 상태 | 규칙 |
+|---|---|
+| 로딩 | "불러오는 중" |
+| `unavailable` | 재시도 권유. **목록을 비우지 않는다** |
+| `gated`(`F04` off) | 🔒 **이력은 계속 보인다** — 플래그는 정정에만 걸린다. 신청 버튼만 잠그고 해제 조건을 말한다 |
+| 빈 달 | "이 달에는 기록이 없습니다" — 실패와 **다른 문구** |
+| 409 | "이미 접수된 정정 요청이 있습니다." 재시도 권하지 않음 |
+
+**수락 기준(E2E)** — 이력이 렌더된다 · 신청 폼이 제출되고 성공 문구가 뜬다 ·
+**409 갈래가 "이미 접수" 로 보인다**(일반 오류 문구가 아니다) · 사유가 비면 제출 버튼이 잠긴다.
+
+**순수 판정** `lib/attendance-history.ts` — `parseAttendanceList`(모르면 `null`) ·
+`correctionDraftIssues`(제출 가능 여부) · `koreaMonth` · `koreaTimestamp` ·
+`correctionRequestBody` · `correctionOutcome`. 유닛 23건.
+
+**구현하며 추가된 것**
+- **야간 근무는 명시 체크박스**다(`퇴근은 다음 날`). 퇴근 < 출근일 때 **자동으로 다음 날로
+  넘기지 않는다** — 09:00→08:00 오타를 20:00 으로 읽고 넘기면 23시간 근무가 만들어지고,
+  그건 급여로 이어진다. 야간이 흔한 업종(편의점·주점)이라 막기만 해서도 안 된다.
+- BFF `UPSTREAM_SAFE_ACTION` 에 **409·422 를 등재**했다(§5.6). 없으면 기본 문구가
+  *"잠시 후 다시 조회"* 라 `retryable:false` 와 정반대 신호가 나간다.
+- `attendanceMonthQuery` 신설 — `storeMonthQuery`(snake)와 **이름이 닮아 가장 잘못 집어 들
+  헬퍼**다. 이쪽은 camel `storeId` 다.
+
+### 7.2 `F3a` 더보기 (직원 항해) — ✅ *(2026-08-17 · `/work/more`)*
+
+**계약** 없음. 순수 nav.
+
+**화면** `/work` 아래 직원 화면 링크 + 현재 위치 표시. `StaffShell` 하단 탭.
+
+🔒 **점주 표면으로 가는 링크를 두지 않는다** (`_설계브리프` §6-1). 셸을 나눈 이유가
+그것이다 — 링크가 애초에 생기지 않게 한다.
+
+**수락 기준** 각 링크가 실재 라우트로 가고 404 가 아니다. ⚠️ 링크 검증은 **키 존재 검사가
+아니라 목적지 검사**여야 한다(과거 F02 가 매출 대시보드를 가리킨 적이 있다).
+
+**구현** `lib/staff-nav.ts`(목적지 단일 출처) + `StaffShell` 하단 탭 3개. 센서
+`lib/staff-nav.test.ts` 가 ①라우트 실재 ②**그 화면인지**(제목 문자열) ③점주 표면·구
+`[surface]` 키로 나가지 않는지를 본다. 근무표는 링크가 아니라 **`staffPending` 사유**로 그린다.
+
+### 7.3 `F3c` 내 계정·소속 (직원) — ✅ *(2026-08-17 · `/work/account`)*
+
+**계약**
+
+| 목적 | 호출 | 파라미터 | 역할 |
+|---|---|---|---|
+| 내 소속 | `GET /v1/control/memberships` | 없음 | 역할 게이트 없음. **활성 멤버십 필수** |
+| 매장 이름 | `GET /v1/stores` | 없음 | 같음 |
+
+🔒 **`memberships` 는 `role = 호출자의 현재 역할` 로 걸러 돌려준다.** 그래서 이 화면은
+*"내 (현재 역할) 소속"* 이지 *"내 모든 소속"* 이 아니다. 직원에게는 그것이 정확히 맞다.
+같은 이유로 **역할 전환은 만들 수 없다**(§3 E그룹 `E5f` 주석).
+
+⚠️ **활성 멤버십이 없으면 403** 이다(`_active_memberships` 가 `PermissionDenied`). 빈 목록이
+아니다 — "아직 매장에 배정되지 않았습니다" 로 그리고, 장애와 구분한다.
+
+**화면** 이름·역할 · 소속 매장 목록 · 로그아웃.
+
+**수락 기준** 소속 1건 이상이면 매장명이 보인다 · 403 갈래가 "배정되지 않음" 으로 보인다.
+
+**구현하며 드러난 것**
+- 🔴 **로그아웃이 앱 전체에 없었다.** `/auth/` 에는 `callback`·`confirm` 뿐이었다.
+  `/auth/signout` 을 **POST 전용**으로 신설했다 — GET 링크면 남의 사이트 `<img>` 하나로
+  로그아웃당한다. Supabase `signOut()` + **E2E 세션 쿠키 삭제**를 함께 한다. 후자를 빼면
+  `E2E_MOCK` 환경에서 세션이 살아남아 **로그아웃이 아무 일도 하지 않는다**(실측: 삭제 후
+  `/api/stores` 가 401 로 바뀐다).
+- 🔒 **이름을 그리지 않는다.** 지금 신원에 이름 클레임이 없다(`VerifiedIdentity` =
+  `actorId`·`tenantId`·`role`). 셸의 `name` 은 id 첫 글자라 "이름: 5" 가 된다 —
+  `shell-identity` 가 세운 *"이름을 지어내지 않는다"* 를 그대로 따른다.
+- 소속 행에 **역할을 반복하지 않는다.** 목록이 현재 역할만 담아 값이 매 행 같고, 백엔드
+  원문(`staff`)이라 카드의 한국어 표기(`직원`)와 어긋나 보인다.
+
+### 7.4 `F4` 사고 접수 (직원) — 🟢 (단, 아래 참조 문제 선결)
+
+**계약** `POST /v1/incidents` · 플래그 **`F09_INCIDENTS`**
+
+본문: `storeId*` `incidentType*` `sourceRef*` `redactedSummaryRef*` `startedAt*` `nextCheckAt*`
+`currentDanger` `majorOperationalImpact` `facts`
+
+🔴 **`sourceRef` 와 `redactedSummaryRef` 를 직원이 입력할 수 없다.** 둘은 이미 저장된
+증거·요약을 가리키는 **참조**지 자유 텍스트가 아니다. 직원이 폰에서 "물이 샙니다" 를
+치는 화면과 맞지 않는다. 착수 전에 **BFF 가 참조를 만들어 주는지**(원문 저장 후 ref 발급)
+아니면 **직원용 간이 접수 경로가 필요한지**를 정한다. 이 판단 없이 폼부터 그리면
+§0 의 E5c(누를 때마다 실패하는 버튼)와 같은 결과가 된다.
+
+**수락 기준** 접수 성공 시 사고 id 를 보여 준다 · `F09` off 갈래는 **영구 차단** 문구.
+
+### 7.5 `E0` 매장 스위처 (점주) — 🟢
+
+**계약** `GET /v1/stores` → `{status, items:[{id,name,biz_type,region}], default_store_id}`
+
+- `hq_admin` 은 테넌트 전 매장, 그 외는 **활성 멤버십 매장만**.
+- `default_store_id` 는 **접근 가능할 때만** 채워진다(아니면 `null`).
+
+**화면** 헤더의 매장 선택. 선택은 URL/`storeId` 로 전파된다.
+
+🔒 **선택을 화면 상태로만 들지 않는다.** 점주 화면 전부가 `storeId` 로 조회하므로
+새로고침·딥링크에서 살아남아야 한다.
+
+**상태·문구** 매장 0건 = "등록된 매장이 없습니다"(온보딩으로) · 1건 = 스위처를 감춘다 ·
+403 = 배정 문제.
+
+### 7.6 `G2` 오류·예외 바운더리 — 🟢
+
+**계약** 없음(전역). 판정 입력은 BFF 응답의 `code`·`retryable`·`featureFlag`(§5.6).
+
+🔒 **`403 FEATURE_LOCKED` 는 설계상 반드시 발생한다** — 게이트가 잠긴 기능을 사용자가
+누를 수 있기 때문이다. 이것은 버그 화면이 아니라 **정상 경로**다.
+
+**화면** 3갈래: 영구 차단(해제 조건) · 일시 장애(재시도) · 권한 없음(범위 확인).
+🔒 **셋을 같은 화면으로 그리지 않는다.**
+
+### 7.7 `B1a` 약관·개인정보 동의 — 🟢
+
+**계약** `POST /v1/control/consents` · 본문 `subjectId* purpose* channel* version* status*` · 플래그 없음
+
+🔒 **`subjectId` 는 본인이다.** 철회(`revoke`)가 `subject_id == actor_id` 를 요구하므로
+(§0), 등록도 본인 기준으로 맞춰야 나중에 철회가 성립한다.
+
+**화면** OAuth 직후 1회. 필수/선택 분리, 필수 미동의 시 진행 차단.
+
+⚠️ 문구·범위는 **개발 결정사항이 아니다**(`PLAN_25` W0.4). 확정 문안을 받아 붙인다.
+
+### 7.8 `C3` 워크스페이스 설정 — 🟢
+
+**계약** `POST /v1/onboarding/workspaces/provisional` (본문 없음 · 플래그 없음).
+BFF 라우트는 이미 있다.
+
+### 7.9 `C7a` 업장 Item 상세·이력 — 🟢
+
+**계약** `GET /v1/onboarding/stores` 의 항목을 상세로 편다(전용 단건 없음).
+지금 보드 카드는 **클릭해도 갈 곳이 없다**.
+
+### 7.10 `E5f` 계정 — 🟢(확인) / 🟠(전환)
+
+§7.3 과 같은 계약. **전환 UI 를 만들지 않는다** — §3 E그룹 주석.
+
+### 7.11 착수 불가 화면이 필요로 하는 것 (요약)
+
+| 화면 | 없는 것 |
+|---|---|
+| `F3` 직원 근무표 | **직원 범위 읽기 엔드포인트** (`GET /v1/schedules/me` 류). 권한 완화가 아니다 |
+| `F0` 초대 수락 | 초대 토큰 발급·수락 엔드포인트 + [R3] 거부 시 상태 전이 정책 |
+| `E5e` 알림 설정 | 알림 채널·수신 설정 저장소 |
+| `G3` 고객지원 | 문의 접수 엔드포인트 |
+| `C8a` 체험 데이터 복원 | `71` P3 보존·이전 정책 |
+
+---
+
+## 8. 이 문서를 갱신하는 규칙
 
 - 화면을 구현하면 §3 표의 **상태만** 바꾼다. 인벤토리 행을 지우지 않는다.
 - 새 화면이 필요하면 **스토리보드에 ID 를 먼저 받는다**(`/store/incidents` 가 그걸
   안 해서 지금 ID 가 없다).
-- 백엔드 엔드포인트가 바뀌면 §3 의 해당 행과 §5.1 표를 같은 PR 에서 고친다.
+- 백엔드 엔드포인트가 바뀌면 §3 의 해당 행 · §5.1 표 · **§7 의 계약 표**를 같은 PR 에서 고친다.
 - ⚠️ **스토리보드를 근거로 인용할 때는 D10 소멸 16장을 먼저 확인한다**(§2).
+- 🔒 **착수 표시(🟢/🟠)를 바꿀 때는 §4 의 정의를 다시 읽는다** — "엔드포인트가 있다"가
+  아니라 **"그 역할이 부를 수 있고 필요한 id 를 얻을 경로가 있다"** 이다. `F3` 을 그렇게 한 번 틀렸다.
+- 화면을 착수하기 **전에** §7 의 해당 절을 연다. §7 에 절이 없으면 **먼저 쓴다** —
+  쓰는 과정에서 `F3`·`E5f` 두 건이 잡혔다.

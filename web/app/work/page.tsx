@@ -28,7 +28,7 @@ export default async function WorkPage() {
   }).format(new Date());
 
   return (
-    <StaffShell title="오늘 근무" subtitle={date} identity={shellIdentity}>
+    <StaffShell title="오늘 근무" subtitle={date} identity={shellIdentity} active="today">
       <StaffToday role={identity?.role ?? null} />
     </StaffShell>
   );

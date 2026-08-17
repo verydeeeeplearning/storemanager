@@ -60,6 +60,13 @@ const UPSTREAM_SAFE_ACTION: Record<number, string> = {
   403: '허용된 매장과 역할을 확인해 주세요.',
   404: '목록에서 다시 선택해 주세요.',
   410: '목록에서 다시 선택해 주세요.',
+  // 🔒 409 는 **실패가 아니라 상태 변화**다 — 버전 충돌이거나, 같은 대상에 이미 접수된
+  //    요청이 있다는 뜻이다(예: 근태 정정의 `record_conflict`). 같은 요청을 다시 보내면
+  //    같은 409 가 온다. 기본 문구("잠시 후 다시 조회")를 그대로 쓰면 사용자는 될 때까지
+  //    다시 누른다.
+  409: '이미 접수되었거나 상태가 바뀌었습니다 — 최신 상태를 확인해 주세요.',
+  // 🔒 422 는 요청 자체가 틀린 것이다. 시간이 고쳐 주지 않는다.
+  422: '입력한 내용을 확인한 뒤 다시 시도해 주세요.',
 };
 
 type FetchLike = typeof fetch;
@@ -293,6 +300,25 @@ export function clockTodayQuery(
 ): Readonly<Record<string, string>> | null {
   const storeId = managerStoreId(params);
   return storeId ? { storeId } : null;
+}
+
+/**
+ * `GET /v1/attendance` 의 질의 — 근태 이력 `F3b`.
+ *
+ * ⚠️ **`storeMonthQuery` 와 헷갈리기 쉽다.** 이름도 인자도 같아 보이지만 그쪽은
+ *    `store_id`(snake)를 내보낸다. 이 엔드포인트는 `storeId`(camel)를 요구하므로
+ *    바꿔 쓰면 **422** 이고, 화면에는 "불러오지 못했습니다" 로만 보인다.
+ *
+ * 🔒 **`staffId` 를 받지 않는다.** 백엔드가 직원 호출이면 본인으로 덮어쓰고, 남의 id 를
+ *    명시하면 403 이다. 전달 통로 자체를 두지 않아야 점주 화면에 재사용될 때 새지 않는다.
+ */
+export function attendanceMonthQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  const month = one(params, 'month');
+  if (!storeId || month === null || !month || !ISO_MONTH.test(month)) return null;
+  return { storeId, month };
 }
 
 export function customerCaseQuery(

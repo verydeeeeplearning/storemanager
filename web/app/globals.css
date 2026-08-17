@@ -518,6 +518,44 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(48px, 5.4vw, 76px); font-weig
 /* 🔒 출퇴근 버튼은 폭을 채운다 — 한 손으로 누르는 자리다. */
 .staff-clock .actions .button { width: 100%; min-height: 52px; }
 
+/* 직원 하단 탭 `F3a`. 🔒 그리드 행을 하나 더 잡아 본문이 탭 뒤로 숨지 않게 한다 —
+   `position: fixed` 로 띄우면 마지막 카드가 가려지고, 그 카드가 마침 제출 버튼일 때
+   사용자는 화면이 고장났다고 읽는다. */
+.staff-shell { grid-template-rows: auto 1fr auto; }
+.staff-tabs { position: sticky; bottom: 0; display: grid; grid-auto-flow: column; border-top: 1px solid var(--line); background: var(--panel); }
+.staff-tab { display: grid; place-items: center; min-height: 56px; padding: 8px; color: var(--sub); font-size: 13px; font-weight: 600; text-decoration: none; }
+.staff-tab[aria-current='page'] { color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
+
+/* 근태 이력 `F3b`
+   🔴 **폭이 좁은 화면에서 카드가 통째로 화면 밖으로 밀려 있었다.** grid/flex 아이템의
+   기본 `min-width: auto` 때문에 넓은 자식(달 선택 줄, 시각 입력 3열)이 트랙을 부풀리고,
+   `overflow` 가 clip 이라 **스크롤바도 안 생긴다** — 오른쪽이 그냥 없다. 직원 표면은
+   375px 폰이 기준이라 이게 곧 실사용 폭이다. 유닛도 E2E 도 못 잡았다(Playwright 는 잘린
+   요소도 조작한다). 그래서 직원 셸 안에서는 최소폭을 명시적으로 0 으로 접는다. */
+.staff-main > *, .staff-main .gate-list, .staff-main .gate-row { min-width: 0; }
+.staff-month { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.staff-month b { font-size: 15px; font-variant-numeric: tabular-nums; }
+/* 🔴 `.gate-row` 는 **flex** 다(grid 아님). 처음에 `grid-template-columns`/`grid-column`
+   으로 폼을 전폭 배치하려 했는데 둘 다 flex 컨테이너에서는 **무시**된다 — 행이 438px 로
+   부풀어 375px 뷰포트를 넘고, 폼은 x=89..454 로 화면 밖에 잘려 있었다. 스크롤바도 안
+   생기니(overflow clip) 눈으로만 "오른쪽이 없다"고 보인다. 유닛·E2E 는 전부 통과했다 —
+   Playwright 는 잘린 요소도 조작할 수 있다. 그래서 flex 문법으로 접는다. */
+.staff-attendance-row { flex-wrap: wrap; }
+.staff-attendance-row > div { flex: 1 1 55%; min-width: 0; }
+.staff-correction { flex: 1 0 100%; display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.staff-correction label { display: grid; gap: 4px; min-width: 0; color: var(--sub); font-size: 12px; font-weight: 600; }
+.staff-correction input, .staff-correction textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--paper); font: inherit; font-size: 14px; }
+/* `input[type=time]` 은 크롬에서 고유 최소폭(~124px)이 있어 3등분이 안 접힌다. 좁으면 줄을 바꾼다. */
+.staff-correction-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.staff-correction-check { grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; color: var(--ink); }
+.staff-correction-issues { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--st-wait-fg); font-size: 12px; }
+
+/* 내 계정 `F3c` */
+.staff-account-facts { display: grid; gap: 8px; margin: 0; }
+.staff-account-facts div { display: grid; grid-template-columns: 72px 1fr; align-items: baseline; gap: 8px; }
+.staff-account-facts dt { color: var(--sub); font-size: 12px; }
+.staff-account-facts dd { margin: 0; font-size: 15px; font-weight: 600; }
+
 /* 긴급 인터럽트 (PLAN_49 M4) — 🔒 닫기 버튼이 없다. 안전 인터럽트는 끌 수 없다. */
 .urgent-interrupt { display: flex; gap: 12px; padding: 12px 20px; color: var(--st-error-fg); background: var(--st-error-bg); border-bottom: 1px solid var(--line); }
 .urgent-mark { flex: 0 0 auto; font-size: 20px; line-height: 1.3; }

@@ -1,0 +1,80 @@
+/**
+ * 직원 셸 항해 `F3a` (`SPEC_화면_배선` §7.2).
+ *
+ * 🔒 **점주 표면으로 가는 링크를 두지 않는다** (`_설계브리프` §6-1). 셸을 나눈 이유가
+ *    그것이다 — 같은 셸에서 역할로만 가르면 경계가 조건문 하나에 달리고, 조건문은
+ *    언젠가 뒤집힌다. 여기 목록에 점주 라우트가 들어오면 그 순간 경계가 사라진다.
+ *
+ * ⚠️ **웹 설계 정본이 없다.** `_설계브리프` §4.1 이 직원을 웹에서 제외해 웹 데모 26장이
+ *    전부 점주다. 그래서 `screen` 은 **웹 데모 ID 가 아니라 스토리보드 F/A 그룹 ID** 를
+ *    적는다 — 없는 대응을 지어내지 않기 위해서다.
+ */
+
+export type StaffNavKey = 'today' | 'attendance' | 'more';
+
+export type StaffNavItem = {
+  readonly key: StaffNavKey;
+  readonly label: string;
+  readonly href: string;
+  /** 스토리보드 화면 ID. 앱 폼팩터 ID 가 따로 있으면 함께 적는다. */
+  readonly screen: string;
+};
+
+export const staffNav: readonly StaffNavItem[] = [
+  { key: 'today', label: '오늘', href: '/work', screen: 'F1 · A-SHOME' },
+  { key: 'attendance', label: '근태', href: '/work/attendance', screen: 'F3b · A-SATT' },
+  { key: 'more', label: '더보기', href: '/work/more', screen: 'F3a · A-SMORE' },
+];
+
+export type StaffMoreLink = {
+  readonly href: string;
+  readonly label: string;
+  readonly description: string;
+  readonly screen: string;
+};
+
+/**
+ * 더보기 화면이 나열하는 항목.
+ *
+ * 🔒 **아직 못 만든 화면을 링크로 두지 않는다.** 눌러서 404 가 나면 직원은 앱이 고장났다고
+ *    읽는다 — 그 판단이 맞다. 근무표(`F3`)는 직원이 읽을 수 있는 백엔드가 아예 없으므로
+ *    (`SPEC` §0.1) 링크가 아니라 **아래 `staffPending` 의 안내**로 그린다.
+ */
+export const staffMoreLinks: readonly StaffMoreLink[] = [
+  {
+    href: '/work/account',
+    label: '내 계정 · 소속',
+    description: '이름과 역할, 소속된 매장',
+    screen: 'F3c',
+  },
+];
+
+export type StaffPendingItem = {
+  readonly label: string;
+  /** 왜 아직 없는가 — 사용자에게 그대로 보여 준다. */
+  readonly reason: string;
+};
+
+/**
+ * 있어야 하는데 아직 없는 것들. **숨기지 않는다.**
+ *
+ * 숨기면 직원은 "이 앱에는 없는 기능"으로 이해하고, 근무표를 종이나 단톡방에서 계속
+ * 찾는다. 사유를 적어 두면 적어도 점주에게 무엇을 물을지 안다.
+ */
+export const staffPending: readonly StaffPendingItem[] = [
+  {
+    label: '근무표 · 공석',
+    reason: '직원이 자기 근무표를 읽을 수 있는 서버 기능이 아직 없습니다. 지금은 점주에게 확인해 주세요.',
+  },
+  {
+    label: '사고 접수',
+    reason: '준비 중입니다. 급한 사고는 점주에게 먼저 연락해 주세요.',
+  },
+];
+
+/** 현재 경로에 해당하는 탭. 하위 경로(`/work/attendance`)도 자기 탭으로 잡는다. */
+export function activeStaffTab(pathname: string): StaffNavKey {
+  if (pathname.startsWith('/work/attendance')) return 'attendance';
+  if (pathname === '/work') return 'today';
+  return 'more';
+}

@@ -9,6 +9,7 @@ import {
   type ClockSession,
 } from '@/lib/attendance-clock';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
+import { pickDefaultStore } from '@/lib/staff-store';
 
 /**
  * 직원 "오늘" — 출퇴근 + 오늘 체크리스트 (PLAN_49 직원 웹 표면 · 첫 슬라이스).
@@ -17,8 +18,6 @@ import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types
  *    해야 할 행동이 전부 다르다. 같은 회색 화면으로 그리면 직원은 셋 다 "고장"으로 읽고
  *    점주에게 전화한다.
  */
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function koreaDate(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -53,14 +52,7 @@ export function StaffToday({ role }: { role: string | null }) {
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error('stores'))))
       .then((payload: unknown) => {
         if (controller.signal.aborted) return;
-        const raw = (payload ?? {}) as { items?: unknown; default_store_id?: unknown };
-        const items = Array.isArray(raw.items) ? raw.items : [];
-        const ids = items
-          .map((item) => (item as { id?: unknown }).id)
-          .filter((id): id is string => typeof id === 'string' && UUID.test(id));
-        const preferred = typeof raw.default_store_id === 'string' && ids.includes(raw.default_store_id)
-          ? raw.default_store_id
-          : (ids[0] ?? null);
+        const preferred = pickDefaultStore(payload);
         if (!preferred) setStoreMissing(true);
         setStoreId(preferred);
       })

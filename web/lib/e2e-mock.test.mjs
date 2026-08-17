@@ -22,12 +22,15 @@ const LIB_CONSUMERS = ['./auth.ts', './labor-e2e.ts', './manager-briefing-e2e.ts
 
 /** 라우트 핸들러 — fixture 를 내보내는 자리. 갈래를 **함께** 봐야 한다. */
 const FIXTURE_ROUTES = [
+  '../app/api/attendance/route.ts',
   '../app/api/attendance/today/route.ts',
+  '../app/api/attendance/corrections/[[...operation]]/route.ts',
   '../app/api/actions/route.ts',
   '../app/api/approvals/route.ts',
   '../app/api/consents/route.ts',
   '../app/api/dashboard/route.ts',
   '../app/api/inquiries/route.ts',
+  '../app/api/memberships/route.ts',
   '../app/api/stores/route.ts',
 ];
 
