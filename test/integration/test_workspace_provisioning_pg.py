@@ -22,6 +22,7 @@ import pytest
 from fastapi.testclient import TestClient
 from src.application.use_cases.product_actions import ProductIdentity
 from src.application.use_cases.workspace_provisioning import UserScopeIdentity
+from src.infrastructure.api.control_plane import PostgresControlPlaneService
 from src.infrastructure.api.main import create_app
 from src.infrastructure.api.onboarding import PostgresWorkspaceProvisioningService
 
@@ -195,6 +196,129 @@ class TestTheDoorIsNarrow:
         )
         response = client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
         assert response.status_code == 503
+
+
+class TestTheOwnerGetsAMembership:
+    """🔴 **가입자에게 멤버십을 주는 코드가 레포에 없었다** (2026-08-17).
+
+    `src/` 는 `tenant_memberships` 를 **16곳에서 읽고 한 곳에서도 쓰지 않는다.** 유일한
+    writer 가 `scripts/seed_local_dev.py`(배포 이미지에 없다)였다. 그래서 실제로 가입한
+    사용자는 `tenants`·`users` 행만 얻고 멤버십은 영원히 없으며, 그 행을 인가 근거로 읽는
+    경로가 전부 **403** 이 된다 — 설정·동의·구성원·근태·스케줄·브리핑.
+
+    기존 테스트가 이것을 못 본 이유는 분명하다. 소비자 쪽 테스트
+    (`test_control_plane_api_pg.py::_seed` 등)가 멤버십 행을 **손으로 심고** 시작한다.
+    양쪽 다 자기 자리에서는 옳은데 **이음매만 무검증**이었다([[seam-verification-both-sides]]).
+    """
+
+    @staticmethod
+    def _memberships(pg_admin, actor: str) -> list[dict[str, object]]:
+        return list(
+            pg_admin.execute(
+                "SELECT tenant_id::text AS tenant_id, store_id, brand_id, role, status "
+                "FROM tenant_memberships WHERE user_id=%s",
+                (actor,),
+            ).fetchall()
+        )
+
+    def test_provisioning_grants_a_tenant_wide_owner_membership(
+        self, admin_conn_factory, pg_admin, actor: str
+    ) -> None:
+        client = _client(
+            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+        )
+
+        body = client.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()
+
+        rows = self._memberships(pg_admin, actor)
+        assert len(rows) == 1
+        # 🔒 매장 범위가 **아니다.** 가입 시점에는 매장이 하나도 없으므로 store_id 를 채울
+        #    수 없다. `authz.active_membership_store_ids` 가 NULL 행을 "멤버십 존재로는
+        #    인정하되 store 목록에서는 제외"하도록 이미 설계돼 있다.
+        assert rows[0] == {
+            "tenant_id": body["tenantId"],
+            "store_id": None,
+            "brand_id": None,
+            "role": "owner",
+            "status": "active",
+        }
+
+    def test_a_freshly_provisioned_owner_can_reach_the_control_plane(
+        self, admin_conn_factory, app_conn_factory, actor: str
+    ) -> None:
+        """🔒 **소비자 쪽에서 확인한다.** 행이 생겼다는 것만으로는 부족하다 — 그 행을
+        읽는 쪽이 실제로 통과해야 이음매가 산 것이다. 이 단언 하나가 결함의 정본이다.
+        """
+        provision_client = _client(
+            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+        )
+        tenant_id = provision_client.post(
+            "/v1/onboarding/workspaces/provisional", headers=_auth()
+        ).json()["tenantId"]
+
+        control = TestClient(
+            create_app(
+                readiness_probe=lambda: [],
+                tick_runner=lambda: {},
+                product_identity_resolver=lambda token: ProductIdentity(tenant_id, actor, "owner"),
+                control_plane_service=PostgresControlPlaneService(app_conn_factory),
+            )
+        )
+        response = control.get("/v1/control/consents", headers=_auth())
+
+        # 고치기 전에는 403 `forbidden` 이었다 — 가입 직후의 **모든** 사용자에게.
+        assert response.status_code == 200
+        assert response.json()["items"] == []
+
+    def test_it_backfills_a_workspace_created_before_this_fix(
+        self, admin_conn_factory, pg_admin, actor: str
+    ) -> None:
+        """🔒 이미 가입한 사용자는 `provision` 의 조기 반환 경로로만 돌아온다.
+
+        생성 경로에만 멤버십을 넣으면 **결함이 있던 동안 가입한 사람은 영영 403** 이다.
+        그들에게 남은 유일한 재진입점이 이 호출이므로 여기서 백필한다.
+        """
+        client = _client(
+            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+        )
+        client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
+        pg_admin.execute("DELETE FROM tenant_memberships WHERE user_id=%s", (actor,))
+        assert self._memberships(pg_admin, actor) == []
+
+        client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
+
+        assert len(self._memberships(pg_admin, actor)) == 1
+
+    def test_calling_it_twice_does_not_duplicate_the_membership(
+        self, admin_conn_factory, pg_admin, actor: str
+    ) -> None:
+        """🔒 `UNIQUE (tenant_id, user_id, brand_id, store_id)` 는 여기서 **무력**하다 —
+        PostgreSQL 은 NULL 을 서로 다른 값으로 보므로 `brand_id`·`store_id` 가 둘 다 NULL 인
+        행은 몇 개든 들어간다. 중복 방어는 제약이 아니라 쿼리가 해야 한다.
+        """
+        client = _client(
+            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+        )
+
+        client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
+        client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
+
+        assert len(self._memberships(pg_admin, actor)) == 1
+
+    def test_a_directory_failure_leaves_no_membership_either(
+        self, admin_conn_factory, pg_admin, actor: str
+    ) -> None:
+        """멤버십만 남으면 테넌트 없는 소속이 되고 FK 가 깨진다."""
+        client = _client(
+            admin_conn_factory,
+            _RecordingDirectory(fail=True),
+            identity=UserScopeIdentity(actor_id=actor),
+        )
+
+        with pytest.raises(RuntimeError):
+            client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
+
+        assert self._memberships(pg_admin, actor) == []
 
 
 class TestAppRoleCannotProvision:

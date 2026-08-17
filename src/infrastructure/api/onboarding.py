@@ -842,6 +842,43 @@ class PostgresWorkspaceProvisioningService:
             row = cur.fetchone()
         return None if row is None else str(row["tenant_id"])
 
+    @staticmethod
+    def _grant_membership(cur: Any, *, actor_id: str, tenant_id: str) -> None:
+        """워크스페이스 주인에게 **테넌트 전역 멤버십**을 준다.
+
+        🔴 이 행을 만드는 코드가 레포에 **없었다**(2026-08-17 발견). `src/` 는
+        `tenant_memberships` 를 16곳에서 읽는데 쓰는 곳이 0곳이었고, 유일한 writer 가
+        배포 이미지에 없는 `scripts/seed_local_dev.py` 였다. 그래서 실제로 가입한 사용자는
+        인가 근거가 없는 채로 남고, 그 행을 읽는 경로가 전부 **403** 이 됐다 — 설정·동의·
+        구성원·근태·스케줄·브리핑. 소비자 쪽 테스트들이 이 행을 손으로 심고 시작해서
+        양쪽 다 초록인 채 **이음매만 무검증**이었다.
+
+        🔒 **`store_id` 는 NULL 이다.** 가입 시점에는 매장이 하나도 없다.
+        `authz.active_membership_store_ids` 가 NULL 행을 *"멤버십 존재로는 인정하되 store
+        목록에서는 제외"* 하도록 이미 설계돼 있으므로, 이 행은 문을 열어 주되 아직 없는
+        매장에 대한 접근을 넓히지 않는다.
+
+        🔒 **`ON CONFLICT` 를 쓰지 않는다.** `UNIQUE (tenant_id, user_id, brand_id, store_id)`
+        는 여기서 무력하다 — PostgreSQL 은 NULL 을 서로 다른 값으로 보므로 `brand_id`·
+        `store_id` 가 둘 다 NULL 인 행은 제약을 통과해 몇 개든 쌓인다. 중복 방어는 제약이
+        아니라 이 `WHERE NOT EXISTS` 가 한다.
+        """
+        cur.execute(
+            "INSERT INTO tenant_memberships(id, tenant_id, user_id, store_id, role, status) "
+            "SELECT %s, %s, %s, NULL, %s, 'active' WHERE NOT EXISTS ("
+            "  SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s AND role=%s"
+            ")",
+            (
+                str(uuid4()),
+                tenant_id,
+                actor_id,
+                _PROVISIONED_ROLE,
+                tenant_id,
+                actor_id,
+                _PROVISIONED_ROLE,
+            ),
+        )
+
     def _create(self, actor_id: str) -> str:
         tenant_id = str(uuid4())
         with self._conn() as conn, conn.transaction():
@@ -859,6 +896,7 @@ class PostgresWorkspaceProvisioningService:
                     # 동시 요청이 먼저 꽂았다. 방금 만든 테넌트는 **주인이 없다** —
                     # 커밋하면 아무도 못 보는 고아 행이 남는다. 통째로 되돌린다.
                     raise AlreadyProvisioned(actor_id)
+                self._grant_membership(cur, actor_id=actor_id, tenant_id=tenant_id)
             # 🔒 트랜잭션 **안에서** 부른다. 커밋 뒤에 부르고 실패하면 테넌트는 존재하는데
             #    토큰은 영원히 그것을 모르는 계정이 남고, 사용자에게는 401 로만 보인다.
             #    대가는 외부 왕복 동안 트랜잭션이 열려 있다는 것 — 가입 1회성이라 받는다.
@@ -866,6 +904,15 @@ class PostgresWorkspaceProvisioningService:
                 actor_id=actor_id, tenant_id=tenant_id, role=_PROVISIONED_ROLE
             )
         return tenant_id
+
+    def _backfill_membership(self, actor_id: str, tenant_id: str) -> None:
+        """이미 워크스페이스가 있는 사용자의 멤버십을 보장한다.
+
+        🔒 생성 경로에만 넣으면 **결함이 있던 동안 가입한 사람은 영영 403** 이다. 그들은
+        `_create` 를 다시 타지 않으므로(테넌트가 이미 있다) 여기가 유일한 재진입점이다.
+        """
+        with self._conn() as conn, conn.transaction(), conn.cursor() as cur:
+            self._grant_membership(cur, actor_id=actor_id, tenant_id=tenant_id)
 
     def provision(self, user: UserScopeIdentity) -> ProvisionalWorkspace:
         existing = self._existing_tenant(user.actor_id)
@@ -876,6 +923,7 @@ class PostgresWorkspaceProvisioningService:
                 existing = self._existing_tenant(user.actor_id)
                 if existing is None:
                     raise
+        self._backfill_membership(user.actor_id, existing)
         # 🔒 기존 테넌트여도 `requires_token_refresh` 는 True 다. 이 경로는 사용자의
         #    현재 토큰이 tenant 를 담고 있는지 **알지 못한다**(app_metadata 를 읽지 않으므로).
         #    불필요한 갱신은 무해하고, 빠뜨린 갱신은 401 루프다.
