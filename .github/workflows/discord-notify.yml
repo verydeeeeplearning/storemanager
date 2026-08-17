@@ -45,9 +45,17 @@ jobs:
             CONTENT="📦 PR #${PR_NUMBER} ${ACTION}: ${PR_TITLE}
           ${PR_URL}"
           else
-            CONTENT="✅ main push by ${ACTOR}: ${COMMIT_MSG}
+            # 🔒 커밋 **제목 줄만** 싣는다. 본문 전문을 넣으면 알림 길이가 커밋 작성자에게
+            #    달리고, Discord `content` 한도(2000자)를 넘는 순간 400 으로 죽는다.
+            #    2026-08-17 에 2771자 커밋에서 실제로 그랬다 — 본문은 커밋에 있고 여기엔
+            #    링크가 있으므로 잃는 정보가 없다.
+            COMMIT_SUBJECT="$(printf '%s\n' "$COMMIT_MSG" | head -n 1)"
+            CONTENT="✅ main push by ${ACTOR}: ${COMMIT_SUBJECT}
           ${COMMIT_URL}"
           fi
+          # 🔒 마지막 방어선 — PR 제목도 커밋 제목도 길 수 있다. 바이트가 아니라
+          #    **코드포인트**로 자른다. `cut -c`/`head -c` 는 로케일에 따라 바이트로 동작해
+          #    한글을 자르면 깨진 UTF-8 이 나오고, 그러면 `jq` 가 죽어 결국 같은 결말이다.
           curl -fsS --max-time 10 -X POST "$WEBHOOK" \
             -H "Content-Type: application/json" \
-            -d "$(jq -nc --arg c "$CONTENT" '{content: $c}')"
+            -d "$(jq -nc --arg c "$CONTENT" '{content: ($c | if length > 1900 then .[0:1900] + "…" else . end)}')"
