@@ -11,6 +11,12 @@ export async function GET() {
   if (shouldServeFixture(await e2eBranch())) {
     const branch = (await cookies()).get('storeos_e2e_branch')?.value;
     if (branch === 'approvals-empty') return NextResponse.json({ status: 'ok', items: [] });
+    // 🔒 `pending_writes.preview_hash` 는 NULL 허용인데 목록 질의가 걸러내지 않는다
+    //    (`product_approvals.py` `list_pending`). 그런 항목은 결정 POST 가 64-hex 를
+    //    요구하므로 **누르면 반드시 422** 다. 새 셸이 그 버튼을 잠그는지 고정하는 갈래다.
+    if (branch === 'approvals-unhashed') return NextResponse.json({ status: 'ok', items: [
+      { id: 'proposal:cccccccc-cccc-cccc-cccc-cccccccccccc', kind: 'proposal', source: 'product_proposal', store_id: '11111111-1111-1111-1111-111111111111', store_name: '성수점', target_kind: '발주', target_id: 'cccccccc-cccc-cccc-cccc-cccccccccccc', action_risk_tier: 'R2', action_preview: '소모품 발주 초안', preview_hash: null },
+    ] });
     if (branch === 'runtime-approval') return NextResponse.json({ status: 'ok', items: [
       { id: 'approval:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', kind: 'run', source: 'runtime_approval', store_id: '11111111-1111-1111-1111-111111111111', store_name: '성수점', target_kind: '카카오 캠페인 발송', target_id: 'run:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', action_risk_tier: 'R3', action_preview: '카카오 캠페인 발송', preview_hash: 'b'.repeat(64), preview_ref: 'preview:runtime-campaign' },
     ] });

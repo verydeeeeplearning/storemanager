@@ -49,6 +49,13 @@ export default async function NotificationsPage() {
         </>
       }
     >
+      {/*
+        🔒 브리핑 조건문 **바깥**에 둔다. 안에 두면 브리핑이 한 번 실패할 때 승인함 입구까지
+           같이 사라진다 — 승인 대기는 브리핑과 다른 원천이라 브리핑이 죽어도 살아 있다.
+      */}
+      <p className="pending-wiring-owner">
+        <Link href="/notifications/approvals">승인 검토함 — 제안 채택·반려 · 실행 승인 →</Link>
+      </p>
       {!briefing ? (
         <section className="pending-wiring" role="status">
           <p className="pending-wiring-what">알림을 불러오지 못했습니다.</p>

@@ -49,9 +49,11 @@ test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검�
     await expect(counts.filter({ hasText: /^매장 범위/ })).toHaveText(/매장 범위\s*1/);
   });
 
-  await test.step('승인 검토 클릭 → /approvals 이동 (승인 실행은 owner-approval flow 담당)', async () => {
+  await test.step('승인 검토 클릭 → 새 셸 승인함 이동 (승인 실행은 owner-approval-shell flow 담당)', async () => {
     await card.getByRole('link', { name: '승인 검토' }).click();
-    await expect(page).toHaveURL(/\/approvals$/);
+    // 🔒 `/\/approvals$/` 로 두면 구 셸 `/approvals` 와 새 셸 `/notifications/approvals` 를
+    //    **둘 다 통과시킨다** — 이동을 검증하지 못하는 단언이다. 경로 전체를 고정한다.
+    await expect(page).toHaveURL(/\/notifications\/approvals$/);
   });
 });
 

@@ -163,29 +163,34 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
    * ⚠️ **아직 남아 있는 구 표면 링크** — 지우지 말고 **줄여야 할 목록**이다.
    *
    * 여기 있는 항목은 실수가 아니라 **기능이 아직 새 셸에 없어서** 남은 것이다. 링크만
-   * 새 셸로 돌리면 화면 연속성은 좋아지고 사용자는 그 기능을 잃는다 — 실제로 한 번
-   * 그렇게 고쳤다가 되돌렸다(`/approvals` 는 동작하는 승인함이고 `/notifications` 에는
-   * 승인 액션이 없다). 셸 연속성보다 기능이 먼저다.
+   * 새 셸로 돌리면 화면 연속성은 좋아지고 사용자는 그 기능을 잃는다. 셸 연속성보다
+   * 기능이 먼저다.
    *
-   * 새 셸에 대체 표면이 생기면 링크를 옮기고 **여기서 지운다.**
-   */
-  /**
-   * 🔴 키는 **POSIX 구분자**로 적는다 (2026-08-17 정정).
+   * ✅ **2026-08-17 로 목록이 비었다.** 마지막 항목이던
+   * `BriefingBoard.tsx → /approvals` 는 새 셸에 승인 표면
+   * (`/notifications/approvals` · `components/ApprovalQueue.tsx`)을 **먼저 만든 뒤**
+   * 옮겼다. 한 번은 순서를 뒤집어 고쳤다가 되돌린 적이 있다 — 그때는 `/notifications`
+   * 에 승인 액션이 없어 점주가 승인 수단을 잃을 뻔했다.
    *
-   * 원래 `'components\\BriefingBoard.tsx → …'` 로 적혀 있었다. 그러면 이 예외는
-   * **Windows 에서만 매칭**되고, 리눅스 CI 에서는 면제가 안 걸려 **항상 RED** 다.
-   * 실제로 main 의 `web-quality` 가 그 상태로 계속 실패했고, 그 뒤 단계
-   * (mobile 테스트·production build)는 **한 번도 실행되지 않았다.**
-   * 로컬(Windows)은 초록이라 아무도 몰랐다 — `brand-sprite` 와 정확히 반대 방향의 같은 병.
+   * 🔴 키는 **POSIX 구분자**로 적는다 (2026-08-17 정정). 원래
+   * `'components\\BriefingBoard.tsx → …'` 로 적혀 있었고, 그러면 예외가 **Windows 에서만
+   * 매칭**되어 리눅스 CI 에서는 면제가 안 걸린 채 **항상 RED** 였다. 실제로 main 의
+   * `web-quality` 가 그 상태로 계속 실패했고 그 뒤 단계(mobile 테스트·production build)는
+   * **한 번도 실행되지 않았다.**
    */
-  const KNOWN_LEGACY_LINKS: Record<string, string> = {
-    'components/BriefingBoard.tsx → /approvals':
-      '새 셸에 승인 표면이 없다. 옮기면 점주가 승인 수단을 잃는다.',
-  };
+  const KNOWN_LEGACY_LINKS: Record<string, string> = {};
+
+  /** 키 규칙 — 목록이 비어도 규칙 자체는 살아 있어야 한다. */
+  const posixKey = (key: string) => !key.includes('\\');
+
+  it('🔒 예외 키 규칙이 실제로 역슬래시를 잡는다 — 목록이 비어도 공허하지 않게', () => {
+    expect(posixKey('components/BriefingBoard.tsx → /approvals')).toBe(true);
+    expect(posixKey('components\\BriefingBoard.tsx → /approvals')).toBe(false);
+  });
 
   it('🔒 예외 키가 플랫폼 독립적이다 — 역슬래시는 Windows 에서만 맞는다', () => {
     for (const key of Object.keys(KNOWN_LEGACY_LINKS)) {
-      expect(key, `${key}: POSIX 구분자로 적어라`).not.toContain('\\');
+      expect(posixKey(key), `${key}: POSIX 구분자로 적어라`).toBe(true);
     }
   });
 
