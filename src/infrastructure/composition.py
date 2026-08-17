@@ -2401,7 +2401,14 @@ def build_agent_tick_driver(
                 subagents=(
                     None
                     if subagents_for is None
-                    else subagents_for(ctx=ctx, scope=scope, container=agent_container, model=model)
+                    else subagents_for(
+                        ctx=ctx,
+                        scope=scope,
+                        container=agent_container,
+                        model=model,
+                        # 도구 경계 관측(PLAN_51 Phase 5b) — run 스코프로 내려보낸다.
+                        tracer=tracer,
+                    )
                 ),
                 model=model,
                 checkpointer=checkpointer,
@@ -2669,7 +2676,7 @@ _SEARCH_MAX_TOKENS = 12_000
 """검색 결과가 컨텍스트를 먹는 상한. subagent 격리와 함께 비용 폭발을 막는다."""
 
 
-def build_search_axis(*, ctx: Any, scope: Any, container: Any, searcher: Any) -> Any:
+def build_search_axis(*, ctx: Any, scope: Any, container: Any, searcher: Any, tracer: Any) -> Any:
     """외부 검색 툴 1개를 정책 경계 뒤에 조립한다 (PLAN_46 Phase 6.1).
 
     `searcher`(`SearchPort`)는 실 Tavily 어댑터다. 그것을 **직접** 에이전트에 주지 않는다 —
@@ -2688,6 +2695,7 @@ def build_search_axis(*, ctx: Any, scope: Any, container: Any, searcher: Any) ->
         PolicyBoundExecutor,
         StaticToolPolicyGateway,
     )
+    from src.infrastructure.observability.tracing_tools import TracingToolExecutor
 
     gateway = StaticToolPolicyGateway(receipt_key=_tool_receipt_key())
 
@@ -2703,10 +2711,19 @@ def build_search_axis(*, ctx: Any, scope: Any, container: Any, searcher: Any) ->
             },
         )
 
+    # 🔑 도구 경계 관측(PLAN_51 Phase 5b). 거부는 `guardrail.block` 만, 실행 실패는
+    #    `tool.call`+`guardrail.block` 을 낸다 — 그 구분이 커버리지 판정(Phase 6)의 입력이다.
+    #    발화는 `record_guarded` 만 쓰므로 관측 실패가 도구 실행을 죽이지 않는다.
+    traced_run = TracingToolExecutor(
+        inner=PolicyBoundExecutor(gateway=gateway),
+        tracer=tracer,
+        context_for=lambda _call, _ctx=ctx: _ctx,
+    ).execute
+
     seam = PolicyBoundSearch(
         ctx=ctx,
         scope=scope,
-        run=PolicyBoundExecutor(gateway=gateway).execute,
+        run=traced_run,
         build_call=ServerOwnedSearchCall(ctx=ctx),
         handler=handler,
     )
@@ -2735,7 +2752,9 @@ def build_search_axis(*, ctx: Any, scope: Any, container: Any, searcher: Any) ->
     ]
 
 
-def build_agent_subagents(*, ctx: Any, scope: Any, container: Any, model: Any) -> list[Any]:
+def build_agent_subagents(
+    *, ctx: Any, scope: Any, container: Any, model: Any, tracer: Any
+) -> list[Any]:
     """patrol에 붙일 subagent 목록 (PLAN_46 Phase 6.1).
 
     - `analyst`: 판정 후보 생성. 조회 툴만 준다 — 명시하지 않으면 상속 툴이 전부 딸려가
@@ -2762,6 +2781,7 @@ def build_agent_subagents(*, ctx: Any, scope: Any, container: Any, model: Any) -
             scope=scope,
             container=container,
             searcher=TavilySearcher(settings.tavily_api_key),
+            tracer=tracer,
         )
         subagents.append(build_searcher(model=model, tools=[tool], middleware=middleware))
     return subagents

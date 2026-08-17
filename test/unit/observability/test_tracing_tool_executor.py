@@ -124,21 +124,16 @@ def test_tool_failure_does_not_swallow_the_product_error() -> None:
         _wrap(executor, _Tracer()).execute(_Call(), object(), lambda _a: None)
 
 
-def test_the_unwired_gap_is_registered_not_forgotten() -> None:
-    """🔴 이 경계는 아직 **production 호출자가 0건**이다 — 그 사실을 센서로 등재한다.
+def test_the_tool_boundary_is_actually_wired() -> None:
+    """🚨 데코레이터가 **조립에 꽂혀 있는가** (PLAN_51 Phase 5b).
 
-    죽은 코드를 초록 테스트와 함께 두면 "됐다" 로 읽힌다(이 레포의 반복 실패 형태다).
-    그래서 공백 자체를 고정한다: 누군가 배선하면 **이 테스트가 빨개져** 계획서 갱신을 강제한다.
+    이 센서는 처음에 *"호출자 0건"* 을 단언하는 **등재된 공백**으로 태어났다. 죽은 코드를
+    초록 테스트와 함께 두면 "됐다" 로 읽히기 때문이다(P0-A·P0-B·읽는 곳 16 쓰는 곳 0).
+    배선하는 순간 설계대로 빨개졌고(`composition.py` 지목), 그래서 지금은 **배선 검증**이다.
 
-    배선에 필요한 것(다음 세션이 바로 집을 수 있게):
-
-    1. `build_search_axis(*, ctx, scope, container, searcher)` 에 `tracer` 를 추가
-    2. `build_agent_subagents(*, ctx, scope, container, model)` 에도 추가하고 tick 에서 넘긴다
-       ⚠️ `subagents_for` 는 **주입되는 callable** 이라 시그니처 변경이 주입 계약을 바꾼다 —
-       테스트 대역도 함께 고쳐야 한다
-    3. `PolicyBoundExecutor(gateway=…).execute` 를 `TracingToolExecutor(...).execute` 로 감싼다
-    4. ⚠️ OKF vision 조립은 **면제**다 — `tenant_id=""` 이고 `graph_runs` 행이 없어 run
-       컨텍스트가 없다(검토 X-7). 조립 센서가 그 경로까지 요구하면 vision 인입이 깨진다
+    ⚠️ **OKF vision 조립은 면제다** — `tenant_id=""` 이고 `graph_runs` 행이 없어 run
+    컨텍스트가 없다(검토 X-7). 그 경로까지 요구하면 vision 인입이 깨진다. 그래서 하한은
+    "1건 이상" 이지 "모든 도구 조립" 이 아니다.
     """
     import ast
     from pathlib import Path
@@ -155,9 +150,9 @@ def test_the_unwired_gap_is_registered_not_forgotten() -> None:
                 and isinstance(node.func, ast.Name)
                 and node.func.id == "TracingToolExecutor"
             ):
-                callers.append(f"{path.relative_to(src).as_posix()}:{node.lineno}")
+                callers.append(path.relative_to(src).as_posix())
 
-    assert callers == [], (
-        "도구 경계가 배선됐다 — PLAN_51 Phase 5b 를 완료로 갱신하고 이 센서를 "
-        f"배선 검증으로 바꿔라: {callers}"
+    assert callers, (
+        "도구 경계가 조립에서 사라졌다 — 데코레이터가 있어도 아무 도구도 관측되지 않는다"
     )
+    assert "infrastructure/composition.py" in callers, callers

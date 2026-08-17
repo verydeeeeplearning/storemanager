@@ -1152,7 +1152,7 @@ if envelope.event_name == "model.turn" and envelope.cost_ref is None:
 
 ## 8.6 Phase 5b — 도구 경계 🟡 부분 완료 (2026-08-17)
 
-**Status**: **Partial** — 경계 컴포넌트와 테스트는 완료, **배선은 등재된 공백**이다.
+**Status**: ✅ **Complete** (2026-08-17) — 경계·테스트·배선 완료
 
 `src/infrastructure/observability/tracing_tools.py` — `TracingToolExecutor`.
 `PolicyBoundExecutor` 본문을 고치지 않는다.
@@ -1169,23 +1169,33 @@ if envelope.event_name == "model.turn" and envelope.cost_ref is None:
 🔒 `ToolResult.payload_ref` 는 자유 문자열이 올 수 있다 — `notify_boundary.py:136` 이
 `result.detail`(사람이 읽는 실패 문장)을 넣는다. 그래서 경계에서 해싱한다(D-7 제약).
 
-### 🔴 배선하지 않았다 — 그리고 그 사실을 센서로 등재했다
+### ✅ 배선 — `tracer` 를 3층으로 관통시켰다
 
-`tracer` 를 `build_search_axis` → `build_agent_subagents` → tick 호출 지점으로 관통시켜야
-하는데, `subagents_for` 가 **주입되는 callable** 이라 시그니처 변경이 주입 계약을 바꾼다.
-남은 컨텍스트로 tick 조립을 건드리는 것은 위험 대비 이득이 낮다고 판단했다.
+`build_search_axis` ← `build_agent_subagents` ← tick 호출 지점. `subagents_for` 가 주입되는
+callable 이지만 타입이 `Callable[..., list[Any]]` 이고 **테스트 대역이 0건**이어서(전수 확인)
+kwarg 추가가 계약을 깨지 않았다 — 위험 산정을 열거로 먼저 했다.
 
-죽은 코드를 초록 테스트와 함께 두면 "됐다" 로 읽히므로(이 레포의 반복 실패 형태)
-`test_the_unwired_gap_is_registered_not_forgotten` 이 **호출자 0건을 단언**한다 —
-누군가 배선하면 **빨개져서** 이 절의 갱신을 강제한다. 배선 순서 4단계도 그 테스트에 적었다.
+### 🔑 센서가 "등재된 공백" → "배선 검증" 으로 뒤집혔다
+
+이 센서는 먼저 *"호출자 0건"* 을 단언하는 형태로 태어났다. 죽은 코드를 초록 테스트와 함께
+두면 "됐다" 로 읽히기 때문이다(P0-A·P0-B·읽는 곳 16 쓰는 곳 0). 그리고 배선하는 순간
+**설계대로 빨개졌다**:
+
+```
+AssertionError: 도구 경계가 배선됐다 — PLAN_51 Phase 5b 를 완료로 갱신하고 이 센서를
+배선 검증으로 바꿔라: ['infrastructure/composition.py:2719']
+```
+
+위치까지 지목했으므로 그대로 뒤집었다. 지금은 *"조립에 꽂혀 있는가"* 를 본다.
+이 왕복이 이 Phase 에서 가장 재사용할 만한 부분이다 — **공백을 문서가 아니라 센서로
+등재하면, 공백이 메워질 때 문서 갱신이 강제된다.**
 
 ⚠️ **OKF vision 조립은 면제다** — `tenant_id=""` 이고 `graph_runs` 행이 없어 run 컨텍스트가
-없다(X-7). 조립 센서가 그 경로까지 요구하면 vision 인입이 깨진다.
+없다(X-7). 그래서 하한은 "1건 이상" 이지 "모든 도구 조립" 이 아니다.
 
 ### 남은 것
 
-- [ ] 위 배선 4단계(`tracer` 관통 + 주입 계약 갱신 + 대역 수정)
-- [ ] 도너 도구 경계 `tool.call` 결정(5c)
+- [ ] 도너 도구 경계 `tool.call` 결정(5c) — 도너 엔진의 도구는 이 경계를 지나지 않는다
 
 ---
 
@@ -1484,13 +1494,13 @@ docker compose -f deploy/local/langfuse/compose.yaml up -d
 | **3S — traceparent 스파이크** | — | **Complete** (2026-08-17) | **100%** |
 | **3 — trace 계층 (국소 IdGenerator)** | G2 | **Complete** (2026-08-17) | **100%** |
 | **5a — 게이트웨이 모델 span (데코레이터)** | G1-b | **Complete** (2026-08-17) | **100%** |
-| 5b — 도구 span | G1-b | **Partial** — 경계 컴포넌트·테스트 ✅ / **배선 ⬜(등재된 공백)** | **50%** |
+| **5b — 도구 span** | G1-b | **Complete** (2026-08-17) | **100%** |
 | 5c — 도너 도구 경계 | G1-b | Pending | 0% |
 | 4 — 드라이버 span (`driver.call` 매핑 제거) | G1-a | Pending | 0% |
 | 6 — 커버리지 판정 | G4·G8 | Pending | 0% |
 | 7 — 비용·토큰·readiness (투영 인자) | G5·G7 | Pending | 0% |
 
-**Overall: 약 65%** (Phase 0 · 1 · 2 · 3S · 3 · 5a 완료 + **5b 절반** — 남은 것은 5b 배선 · 5c · 4 · 6 · 7)
+**Overall: 약 70%** (Phase 0 · 1 · 2 · 3S · 3 · 5a · **5b** 완료 — 남은 것은 5c · 4 · 6 · 7)
 
 **▶ 다음 실행 작업**: **Phase 5a** — 포트 + 게이트웨이 모델 span(데코레이터) + R-1 회귀 3종.
 ✅ 사람 결정 **D-5·D-6·D-7 전부 확정**(2026-08-17) — 착수 게이트 해제됐다. §11.1 참조.
@@ -1518,7 +1528,7 @@ Phase 5 착수 전까지 닫아야 한다.
 
 - [x] SC-1 trace 1건·계층 (Phase 3) ✅ 실 Langfuse 확인 — 6 span / trace 1건 / root 1개
 - [ ] SC-2 모델·토큰·비용 — span ✅ Phase 5a / 토큰·비용 값은 Phase 7
-- [ ] SC-3 tool.call·guardrail.block (Phase 5b)
+- [x] SC-3 tool.call·guardrail.block (Phase 5b) ✅ — 거부/실패 구분 포함
 - [ ] SC-4 approval.gate (Phase 4) — `driver.call`은 완료 신호에서 **제거**됐다(§0.3-5)
 - [ ] SC-5 실패가 로그에 (Phase 1 — **`SpanExporter` 층**)
 - [ ] SC-6 no_action 오판정 없음 (Phase 6)
