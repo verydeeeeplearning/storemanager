@@ -42,6 +42,17 @@ class _Tracer:
     def record(self, _ctx: Any, event_name: str, logical_key: str, **_kw: Any) -> None:
         self.events.append((event_name, logical_key))
 
+    def record_guarded(self, ctx: Any, event_name: str, logical_key: str, **kw: Any) -> None:
+        """tick 은 봉쇄된 발화를 쓴다(PLAN_51 Phase 1 · SC-7).
+
+        🔒 대역이 실물과 **같은 봉쇄 의미**를 갖게 한다 — 여기서 그냥 `record` 로 위임하면
+        예외가 그대로 새고, 그러면 이 파일의 실패 경로 테스트가 실물보다 관대해진다.
+        """
+        try:
+            self.record(ctx, event_name, logical_key, **kw)
+        except Exception:  # noqa: BLE001 -- 실물 `record_guarded` 와 같은 계약
+            return None
+
 
 def _driver(tracer: Any, graph: Any) -> Any:
     return build_agent_tick_driver(

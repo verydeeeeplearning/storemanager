@@ -22,7 +22,7 @@ from src.domain.services.capability_catalog import (
     require_agent_run_capability,
 )
 from src.infrastructure.app_env import app_env as canonical_app_env
-from src.infrastructure.app_env import env_int, env_text
+from src.infrastructure.app_env import env_float, env_int, env_text
 from src.infrastructure.app_env import is_prod as canonical_is_prod
 from src.infrastructure.batch_env import (
     SERVICE_DSN_ENV,
@@ -1534,13 +1534,63 @@ def ingest_corpus(
     return counts
 
 
+_CONNECTION_POOLS: dict[str, Any] = {}
+"""DSN → 커넥션 풀. 프로세스 전역이다 — `_conn_factory`가 여러 번 불리므로 캐시가 없으면
+풀이 여러 개 생기고, 그러면 풀을 두는 이유(총 커넥션 상한)가 사라진다."""
+
+
 def _conn_factory(dsn: str) -> Callable[[], Any]:
-    import psycopg
+    """DSN 하나에 **풀 하나**를 두고, 그 풀에서 커넥션을 빌려 주는 팩토리 (PLAN_51 Phase 2).
+
+    ## 왜 풀인가
+
+    이전에는 호출마다 `psycopg.connect(dsn)` 했다. trace 이벤트 1건이 3 커넥션을 쓰고
+    ReAct recursion limit이 60이므로 run 하나가 **150~200 커넥션**을 새로 열었다.
+
+    ## 왜 이 교체가 안전한가 (2026-08-17 전수 감사)
+
+    1. `with` 없이 팩토리를 호출하는 소비자(= 풀에 반납되지 않는다) → **0건**.
+       이름 변형까지 전수 확인했다.
+    2. 🔒 세션 GUC 누수 = cross-tenant → **구조적으로 불가**. `GucTenantScope.apply`가
+       `set_config(…, true)` 즉 **트랜잭션 로컬**이고(`tenant_scope.py:33-35`) 주석이
+       이유를 *"풀링 누수 방지"*로 명시한다. 그 가정은
+       `test/integration/test_connection_pool_pg.py`가 고정한다.
+
+    반환값은 커넥션이 **아니라 컨텍스트 매니저**다. `with factory() as conn:` 의 의미는
+    같지만(진입 시 커넥션, 종료 시 커밋), 종료가 **닫기 대신 반납**이다.
+
+    ⚠️ **아직 풀을 타지 않는 경로가 있다**: 제품 API 서비스 17곳이 인라인
+    `lambda: psycopg.connect(dsn)`으로 조립된다. PLAN_51 범위 밖이라 남겼다 — 그쪽은
+    제품 표면 전수 확인이 따로 필요하다.
+    """
+    pool = _CONNECTION_POOLS.get(dsn)
+    if pool is None:
+        from psycopg_pool import ConnectionPool
+
+        pool = ConnectionPool(
+            dsn,
+            # min_size=0: CLI·스크립트가 커넥션을 미리 열지 않게 한다. 첫 요청에 만든다.
+            min_size=0,
+            max_size=env_int("STOREOS_DB_POOL_MAX", 10, minimum=1, maximum=100),
+            timeout=env_float("STOREOS_DB_POOL_TIMEOUT_S", 30.0),
+            open=True,
+        )
+        _CONNECTION_POOLS[dsn] = pool
 
     def factory() -> Any:
-        return psycopg.connect(dsn)
+        return pool.connection()
 
     return factory
+
+
+def close_connection_pools() -> None:
+    """드레인 시 풀을 닫는다. 어떤 실패도 종료를 막지 않는다."""
+    for dsn, pool in list(_CONNECTION_POOLS.items()):
+        try:
+            pool.close()
+        except Exception as exc:  # noqa: BLE001 — drain은 실패로 종료를 차단하지 않는다
+            _log.warning("connection pool close 실패(무시): %s", type(exc).__name__)
+        _CONNECTION_POOLS.pop(dsn, None)
 
 
 class _MissingSensor:
@@ -1909,8 +1959,15 @@ def _trace_sink_configured() -> bool:
 
     예전에는 `LANGSMITH_*` 3종이 모두 설정된 경우도 "설정됨"으로 쳤다. LangSmith를
     제거하면서 그 갈래를 뺐다 — 남은 조건이 곧 유일한 조건이다.
+
+    🔒 **env 존재만 보지 않는다**(P0.3). 조립이 거부할 목적지를 readiness 가 "설정됨"으로
+    답하면 롤아웃 게이트가 거짓 초록으로 통과한다 — 그리고 그 뒤에 오는 것은 트레이스가
+    아니라 **조용한 401** 이거나 국외 목적지다. 판정을 조립과 같은 함수로 묶는다.
     """
-    return bool(os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT"))
+    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+    if not endpoint:
+        return False
+    return otlp_endpoint_accepted(endpoint)
 
 
 def _outbox_dispatcher_configured() -> bool:
@@ -2309,7 +2366,11 @@ def build_agent_tick_driver(
         research_for(ctx, scope)
         # 🔒 착수 흔적은 그래프가 움직이기 **전에** 남긴다. 구동 중 죽으면 아무 흔적도
         #    없이 사라져 "돌긴 돌았나"에 답할 수 없다.
-        tracer.record(ctx, "agent.run", f"agent:run:{claimed.run_id}:start")
+        # 🔒 `record_guarded` 다(SC-7 · PLAN_51 Phase 1). 관측 발화의 raise 지점은 10곳
+        #    이상이고 대부분 `fail_closed` 앞이며, tick 은 그것을 잡지 않는다 —
+        #    `tick.py:196-206` 이 lease 반납 후 재-raise 하므로 관측 결함 하나가 결정론적
+        #    무한 재시도가 된다. 유실은 ERROR 로그 + `dropped_events` 로 보인다.
+        tracer.record_guarded(ctx, "agent.run", f"agent:run:{claimed.run_id}:start")
         checkpointer = checkpointer_for(scope.tenant_id)
         try:
             agent_container = build_deps(
@@ -2328,7 +2389,7 @@ def build_agent_tick_driver(
                 model=model,
                 checkpointer=checkpointer,
             )
-            tracer.record(ctx, "agent.step", f"agent:run:{claimed.run_id}:drive")
+            tracer.record_guarded(ctx, "agent.step", f"agent:run:{claimed.run_id}:drive")
             outcome = AgentGraphDriver(
                 graph=graph,
                 context_for=lambda _c, _s: _agent_context(ctx),
@@ -2341,7 +2402,7 @@ def build_agent_tick_driver(
             #    종결 이벤트를 찍으면 커버리지가 채워져, 정작 끝나지 않은 run이 완결로
             #    보인다(`ACTIVE_TRACE_BASELINE`의 종결 이벤트다).
             if outcome.done:
-                tracer.record(ctx, "trace.persist", f"agent:run:{claimed.run_id}:persist")
+                tracer.record_guarded(ctx, "trace.persist", f"agent:run:{claimed.run_id}:persist")
             return outcome
         finally:
             # PostgresSaver는 전용 커넥션을 수명 동안 소유한다. run마다 새로 열면서 닫지
@@ -2388,7 +2449,7 @@ def build_dossier_research(app_factory: Callable[[], Any]) -> Callable[[Any, Any
     return research
 
 
-def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
+def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) -> Any:
     """도너 에이전트를 `/tick` 기본 driver로 조립한다 (PLAN_45 Phase 3.3).
 
     조립 실패는 삼키지 않고 `None`으로 떨어뜨린다 — 그러면 호출 지점이
@@ -2431,7 +2492,13 @@ def _build_default_agent_driver(app_factory: Callable[[], Any]) -> Any:
         research_for=build_dossier_research(app_factory),
         # 관측: 에이전트 run이 trajectory에 남아야 트레이스 싱크(Langfuse)에서 보이고
         # `validate_terminal` 커버리지가 성립한다 (PLAN_45 C2).
-        tracer=build_active_runtime_tracer(app_factory),
+        # 🔒 **호출자가 넘긴 트레이서를 쓴다**(PLAN_51 Phase 2 · G6). 여기서 새로 만들면
+        #    `build_trace_exporter()`가 env를 다시 읽어 **두 번째 TracerProvider**가 생기고,
+        #    ① `create_app(trace_exporter=…)` 주입이 이 경로를 검증하지 못하며
+        #    ② SIGTERM drain이 `app.state.trace_exporter` 하나만 flush하므로 두 번째 버퍼가
+        #       비워지지 않아 scale-to-zero에서 span이 유실된다. 기본값을 두지 않는 이유는
+        #    잊었을 때 조용히 두 번째 provider가 생기는 것보다 조립 실패가 낫기 때문이다.
+        tracer=tracer,
         # 수집 멈춤을 관측 결과에 실어 보낸다 — 빈 공고 목록이 "없다"와 "못 봤다"
         # 중 무엇인지 에이전트가 알 수 있어야 한다 (PLAN_46 Phase 6.2c).
         # app role 팩토리로 충분하다: 헬스는 읽기만 한다(쓰기는 service-role 전용, 0073).
@@ -2841,7 +2908,9 @@ def build_tick_runtime(
             mcp_runtime=mcp_runtime,
             artifact_resolver=artifacts,
         )
-        agent_driver = _build_default_agent_driver(app_factory)
+        # 트레이서는 위에서 이미 주입 exporter로 만들었다 — 하나만 존재해야 drain이 전부
+        # 비운다(PLAN_51 Phase 2). 새로 만들면 버퍼가 둘이 된다.
+        agent_driver = _build_default_agent_driver(app_factory, tracer=runtime_tracer)
     relay: Any = dispatcher or (lambda ref: "ok")
     if canary_reconciler is None:
         canary_reconciler = build_runtime_canary_reconciler(
@@ -3585,25 +3654,61 @@ def build_trace_exporter(*, tracer: Any | None = None) -> object:
     endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
     if not endpoint:
         return OtelTraceExporter(tracer=None)  # no-op
+    # 🔒 목적지를 먼저 검증한다 — 인증 헤더를 붙이기 **전**이다(P0.3).
+    endpoint = _validated_otlp_endpoint(endpoint)
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-    provider = TracerProvider(resource=Resource.create({"service.name": "store-os"}))
+    from src.infrastructure.observability.pinned_ids import PinnedIdGenerator
+    from src.infrastructure.observability.span_export_metrics import CountingSpanExporter
+
+    # 🔑 결정론 span/trace id를 SDK에 강제한다(PLAN_51 Phase 3). `start_span`은 span_id를
+    #    인자로 받지 않으므로 `IdGenerator`를 갈아야 한다. **우리 provider에만** 붙는다 —
+    #    `set_tracer_provider` 호출은 레포 전수 0건이라 전역 오염이 없다(3S 실측).
+    ids = PinnedIdGenerator()
+    provider = TracerProvider(
+        resource=Resource.create({"service.name": "store-os"}), id_generator=ids
+    )
     headers = _otlp_auth_headers(endpoint)
     exporter = (
         OTLPSpanExporter(endpoint=endpoint, headers=headers)
         if headers
         else OTLPSpanExporter(endpoint=endpoint)
     )
-    provider.add_span_processor(BatchSpanProcessor(exporter))
+    # 🔒 계측은 `BatchSpanProcessor` **안쪽**이다(PLAN_51 Phase 1 · X-4). 밖에 달면 워커
+    #    스레드의 401·타임아웃을 볼 수 없다 — `export()`는 큐에 넣고 True를 돌려준다.
+    metrics = CountingSpanExporter(exporter)
+    provider.add_span_processor(BatchSpanProcessor(metrics))
     # provider 전달 — SIGTERM drain 시 force_flush/shutdown으로 버퍼 비움(감사 otel-flush).
-    return OtelTraceExporter(tracer=provider.get_tracer("store-os"), provider=provider)
+    return OtelTraceExporter(
+        tracer=provider.get_tracer("store-os"), provider=provider, metrics=metrics, ids=ids
+    )
 
 
 _LANGFUSE_OTLP_PATH = "/api/public/otel"
 """self-host Langfuse의 OTLP 수신 경로(공식 docs, context7 확인 2026-08-15)."""
+
+
+def _validated_otlp_endpoint(endpoint: str) -> str:
+    """목적지 정책은 `observability.trace_destination`이 소유한다(P0.3).
+
+    규칙 본문을 여기 두지 않는 이유: hosted 도메인 문자열이 `src/` 에 흩어지면 P0.4 센서의
+    면제 목록이 늘어나고, 늘어난 만큼 센서가 약해진다.
+    """
+    from src.infrastructure.observability.trace_destination import validated_otlp_endpoint
+
+    return validated_otlp_endpoint(endpoint)
+
+
+def otlp_endpoint_accepted(endpoint: str) -> bool:
+    """readiness 판정 — 조립과 같은 규칙을 쓴다."""
+    from src.infrastructure.observability.trace_destination import (
+        otlp_endpoint_accepted as _accepted,
+    )
+
+    return _accepted(endpoint)
 
 
 def _otlp_auth_headers(endpoint: str) -> dict[str, str] | None:

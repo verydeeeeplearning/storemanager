@@ -1,0 +1,141 @@
+"""관측 실패가 tick 을 죽이지 않는가 (PLAN_51 Phase 1 · SC-7 · X-1).
+
+## 이것은 미래 위험이 아니라 **현존 위반**이다
+
+원안은 SC-7("트랜잭션 무해")을 Phase 5의 위험(R-1)으로 다뤘고, 근거로 `fail_closed=False`
+(`composition.py:3565`)를 들었다. 그런데 그 플래그는 **export 다리만** 지배한다:
+
+```
+tracer.record()
+  → _record_snapshot   _validate_envelope → ValueError (cost_ref·ref 형식·identity 불일치)
+                       register_baseline → 내용 불일치 raise
+  → publish_next
+      → store.append_next   DB CHECK 위반·연결 실패 → raise (fail_closed 무관, **필수 저장소**)
+      → _fan_out            ← 여기서부터만 fail_closed 가 지배한다
+```
+
+즉 raise 지점이 10곳 이상이고 대부분 `fail_closed` 앞에 있다. 그리고 tick 은 그것을 잡지
+않는다 — `tick.py:196-206` 이 lease 를 반납하고 `raise` 하므로 **결정론적 무한 재시도**가 된다.
+
+관측 실패로 모델 호출이 사라지면 안 된다. 반대로 **조용히** 사라져도 안 된다 — 그래서
+삼키되 ERROR 로 남기고 카운터를 올린다.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import pytest
+from src.infrastructure.observability.runtime_trace import (
+    ActiveRuntimeTracer,
+    TrajectoryAppendResult,
+)
+
+from test.builders import make_run_context
+
+# ⚠️ `readiness` 마커 미부착 — 이유는 `test_span_export_visibility.py` 상단과 동일하다
+#    (출시 게이트 등재는 Phase 7 소유).
+
+
+class _Trajectory:
+    def register_baseline(self, **_values: object) -> None:
+        return None
+
+
+class _Publisher:
+    def __init__(self, *, boom: BaseException | None = None) -> None:
+        self.calls = 0
+        self._boom = boom
+
+    def publish_next(self, envelope, *_args, **_kwargs):  # type: ignore[no-untyped-def]
+        self.calls += 1
+        if self._boom is not None:
+            raise self._boom
+        return TrajectoryAppendResult("event:1", True)
+
+
+def _tracer(publisher: _Publisher) -> ActiveRuntimeTracer:
+    return ActiveRuntimeTracer(
+        publisher=publisher,
+        trajectory_store=_Trajectory(),
+        run_store=object(),
+        conn_factory=lambda: None,
+    )
+
+
+def test_record_still_raises_so_tests_and_gates_can_see_failures() -> None:
+    """`record` 자체는 계약을 바꾸지 않는다 — 봉쇄는 **호출 지점**의 결정이다."""
+    publisher = _Publisher(boom=ValueError("model.turn requires a durable cost_ref"))
+
+    with pytest.raises(ValueError):
+        _tracer(publisher).record(make_run_context(run_id="r"), "agent.run", "k")
+
+
+def test_record_guarded_contains_the_failure(caplog: pytest.LogCaptureFixture) -> None:
+    publisher = _Publisher(boom=ValueError("model.turn requires a durable cost_ref"))
+    tracer = _tracer(publisher)
+
+    with caplog.at_level(logging.ERROR):
+        result = tracer.record_guarded(make_run_context(run_id="run-guard"), "agent.run", "k:1")
+
+    assert result is None, "봉쇄된 발화는 결과를 약속하지 않는다"
+    assert publisher.calls == 1
+    messages = " ".join(record.getMessage() for record in caplog.records)
+    assert "agent.run" in messages, "무슨 span 이 유실됐는지 남지 않으면 조용한 실패다"
+    assert "run-guard" in messages, "run_id 없이는 어느 run 이 관측을 잃었는지 모른다"
+    assert "ValueError" in messages
+    assert "cost_ref" not in messages, "예외 본문을 로그에 흘리지 않는다"
+
+
+def test_record_guarded_counts_losses_for_readiness() -> None:
+    publisher = _Publisher(boom=RuntimeError("db down"))
+    tracer = _tracer(publisher)
+    ctx = make_run_context(run_id="run-count")
+
+    assert tracer.dropped_events == 0
+    tracer.record_guarded(ctx, "agent.run", "k:1")
+    tracer.record_guarded(ctx, "agent.step", "k:2")
+
+    assert tracer.dropped_events == 2, "유실 건수를 세지 않으면 readiness 가 알 수 없다"
+
+
+def test_record_guarded_passes_through_on_success() -> None:
+    publisher = _Publisher()
+    tracer = _tracer(publisher)
+
+    result = tracer.record_guarded(make_run_context(run_id="run-ok"), "agent.run", "k:1")
+
+    assert result is not None and result.created
+    assert tracer.dropped_events == 0
+
+
+def test_tick_driver_never_calls_bare_record() -> None:
+    """짝 센서 — 조립 지점이 봉쇄되지 않은 발화를 쓰면 실패한다.
+
+    호출자가 기억해야 하는 규약은 지켜지지 않는다. 새 발화 지점이 늘어날 Phase 3~5에서
+    이 센서가 유일한 방어다. 위치·문법이 아니라 **AST 의 속성 이름**으로 본다.
+    """
+    import ast
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[3] / "src/infrastructure/composition.py").read_text(
+        encoding="utf-8"
+    )
+    tree = ast.parse(source)
+
+    builder = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "build_agent_tick_driver"
+    )
+    calls = [
+        node.func.attr
+        for node in ast.walk(builder)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "tracer"
+    ]
+
+    assert calls, "센서가 대상을 못 찾았다 — 배선이 바뀌었으면 센서를 먼저 고쳐라"
+    assert set(calls) == {"record_guarded"}, f"봉쇄되지 않은 tracer 호출: {sorted(set(calls))}"

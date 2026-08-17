@@ -190,6 +190,10 @@ def _install_drain_handler(app: FastAPI, trace_exporter: Any) -> None:
             trace_exporter.shutdown()
         except Exception as exc:  # noqa: BLE001 — drain은 flush 실패로도 종료를 차단하지 않는다
             _log.warning("trace drain flush 실패(무시): %s", exc)
+        # 풀을 닫는 것은 span flush **뒤**다 — flush가 커넥션을 쓸 수 있다(PLAN_51 Phase 2).
+        from src.infrastructure.composition import close_connection_pools
+
+        close_connection_pools()
 
     app.state._drain = _drain  # 테스트/명시 호출용
     try:

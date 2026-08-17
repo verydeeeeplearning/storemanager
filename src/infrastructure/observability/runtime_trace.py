@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from collections import OrderedDict
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from hashlib import sha256
@@ -15,7 +16,15 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from src.domain.interfaces.ports import ObservabilityEnvelope, PolicySnapshot, RuntimeIdentity
-from src.domain.services.observability import REQUIRED_SPAN_NAMES, prepare_trace_export
+from src.domain.services.observability import (
+    REQUIRED_SPAN_NAMES,
+    TRACE_RETENTION_CLASS_KEY,
+    has_ref_shape,
+    is_opaque_ref,
+    prepare_trace_export,
+    tenant_trace_enabled,
+    traceparent_for,
+)
 from src.infrastructure.app_env import app_env, is_prod
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -256,10 +265,21 @@ def _require_ref(value: str | None, name: str, *, optional: bool = False) -> Non
 
 
 def _safe_ref(value: str | None) -> str | None:
+    """`payload_ref` 를 불투명하게 만든다 — 아는 ref 모양만 통과시킨다.
+
+    판정은 도메인이 소유한다(`is_opaque_ref`). 여기서는 **떨어진 이유가 무엇인지**를
+    구분해 남긴다: 구조는 맞는데 PII 패턴에 걸려 해싱된 경우는 조인이 끊기므로
+    조용히 지나가면 안 된다. 로그에는 네임스페이스만 남긴다 — 값은 남기지 않는다.
+    """
     if value is None:
         return None
-    if ":" in value and not any(char.isspace() for char in value):
+    if is_opaque_ref(value):
         return value
+    if has_ref_shape(value):
+        _log.warning(
+            "payload_ref hashed despite ref shape: namespace=%s (PII pattern matched)",
+            value.partition(":")[0],
+        )
     return "sha256:" + sha256(value.encode()).hexdigest()
 
 
@@ -811,6 +831,45 @@ class ActiveRuntimeTracer:
         self._runs = run_store
         self._connect = conn_factory
         self._registered: set[tuple[str, str]] = set()
+        self._dropped = 0
+        self._baseline_cache: OrderedDict[tuple[str, str], str] = OrderedDict()
+
+    #: run 스코프 baseline 캐시 상한. 프로세스는 오래 살고 run 은 계속 새로 생기므로
+    #: 무한 dict 는 누수다.
+    BASELINE_CACHE_MAX = 256
+
+    @property
+    def baseline_cache_size(self) -> int:
+        return len(self._baseline_cache)
+
+    def _baseline_ref(self, identity: RuntimeIdentity) -> str | None:
+        """이 run 의 baseline ref — 한 run 에 **한 번만** 조회한다 (PLAN_51 Phase 2 · X-8).
+
+        이벤트 1건이 3 커넥션 / 9 statement 를 쓰는데 그중 하나가 이 조회였고 캐시가 없었다.
+        Phase 5가 span 을 3종 → 12종으로 늘리므로 그 전에 줄인다.
+
+        🔒 **`None` 은 캐시하지 않는다.** 첫 이벤트는 항상 `None`(아직 행이 없다)을 받아
+        `ACTIVE_TRACE_BASELINE_REF` 로 떨어진다. 그것을 캐시하면 다른 baseline 으로 등록된
+        run 이 영원히 fallback 을 쓴다 — 캐시가 **성능이 아니라 의미**를 바꾼다.
+
+        🔒 키에 `tenant_id` 가 들어간다. `run_id` 만으로 잡으면 프로세스 하나가 여러 테넌트의
+        tick 을 도는 상황에서 캐시가 **테넌트 경계를 넘는 통로**가 된다.
+        """
+        key = (identity.tenant_id, identity.run_id)
+        cached = self._baseline_cache.get(key)
+        if cached is not None:
+            self._baseline_cache.move_to_end(key)
+            return cached
+        resolver = getattr(self._trajectory, "baseline_ref_for_run", None)
+        if not callable(resolver):
+            return None
+        ref = resolver(tenant_id=identity.tenant_id, run_id=identity.run_id)
+        if ref:
+            self._baseline_cache[key] = ref
+            self._baseline_cache.move_to_end(key)
+            while len(self._baseline_cache) > self.BASELINE_CACHE_MAX:
+                self._baseline_cache.popitem(last=False)
+        return ref
 
     @staticmethod
     def _span_id(identity: RuntimeIdentity, logical_key: str) -> str:
@@ -840,6 +899,49 @@ class ActiveRuntimeTracer:
             data_class=data_class,
             payload_ref_acl=payload_ref_acl,
         )
+
+    def record_guarded(
+        self,
+        ctx: Any,
+        event_name: str,
+        logical_key: str,
+        **kwargs: Any,
+    ) -> TrajectoryAppendResult | None:
+        """`record` 를 호출하되 **어떤 실패도 호출자에게 전파하지 않는다**(SC-7).
+
+        ## 왜 `record` 자체를 바꾸지 않는가
+
+        `record` 가 삼키면 게이트와 테스트가 결함을 볼 수 없다. 특히 `register_baseline` 의
+        내용 불일치 raise 는 **보호 장치**다(A-6) — 삼키면 baseline 이 조용히 갈라진다.
+        그래서 계약은 그대로 두고, **관측이 부수 효과인 호출 지점**만 봉쇄한다.
+
+        ## 왜 봉쇄가 필요한가
+
+        발화 경로의 raise 지점은 10곳 이상이고 대부분 `fail_closed` **앞**에 있다
+        (`_validate_envelope` · `register_baseline` · 내구 저장소). 그리고 tick 은 그것을
+        잡지 않는다 — `tick.py:196-206` 이 lease 를 반납하고 다시 raise 하므로 관측 결함
+        하나가 **결정론적 무한 재시도**가 된다. 관측 때문에 제품이 멈추면 안 된다.
+
+        🔒 조용히 삼키지 않는다 — ERROR 로 남기고 `dropped_events` 를 올린다. 로그에는
+        예외 **타입**만 넣는다(본문에 컬럼 값·payload 가 실릴 수 있다).
+        """
+        try:
+            return self.record(ctx, event_name, logical_key, **kwargs)
+        except Exception as exc:  # noqa: BLE001 -- 관측 실패가 제품 경로를 죽이지 않는다
+            self._dropped += 1
+            _log.error(
+                "runtime trace event dropped: event=%s run=%s tenant=%s kind=%s",
+                event_name,
+                getattr(getattr(ctx, "identity", None), "run_id", "unknown"),
+                getattr(getattr(ctx, "identity", None), "tenant_id", "unknown"),
+                type(exc).__name__,
+            )
+            return None
+
+    @property
+    def dropped_events(self) -> int:
+        """봉쇄된 발화 유실 건수 — readiness 가 "관측이 조용히 비어 있는가"에 답하는 값."""
+        return self._dropped
 
     def record_run(
         self,
@@ -914,13 +1016,7 @@ class ActiveRuntimeTracer:
         payload_ref_acl: str | None,
     ) -> TrajectoryAppendResult:
         payload_ref = _safe_ref(payload_ref)
-        resolver = getattr(self._trajectory, "baseline_ref_for_run", None)
-        baseline_ref = (
-            resolver(tenant_id=identity.tenant_id, run_id=identity.run_id)
-            if callable(resolver)
-            else None
-        )
-        baseline_ref = baseline_ref or ACTIVE_TRACE_BASELINE_REF
+        baseline_ref = self._baseline_ref(identity) or ACTIVE_TRACE_BASELINE_REF
         key = (identity.tenant_id, capability)
         if baseline_ref == ACTIVE_TRACE_BASELINE_REF and key not in self._registered:
             self._trajectory.register_baseline(
@@ -938,7 +1034,16 @@ class ActiveRuntimeTracer:
             trace_id=identity.trace_id,
             span_id=span_id,
             parent_span_id=None if event_name == "agent.run" else root_span,
-            traceparent=None,
+            # 🔑 `agent.run` 은 **진짜 root** 다 — traceparent 를 붙이면 존재하지 않는 부모를
+            #    가리키는 dangling parent 가 되어 계층이 아니라 형제 N개가 된다(3S 실측).
+            #    자식은 이 run 의 root span 을 부모로 지목한다. 파생은 도메인이 소유한다 —
+            #    두 층이 각자 계산하면 어긋나는 순간 형식 위반이 되고, 그 증상은 예외가
+            #    아니라 **무음 새 root** 다.
+            traceparent=(
+                None
+                if event_name == "agent.run"
+                else traceparent_for(trace_id=identity.trace_id, parent_span_id=root_span)
+            ),
             run_id=identity.run_id,
             session_id=identity.session_id,
             tenant_id=identity.tenant_id,
@@ -965,7 +1070,9 @@ class ActiveRuntimeTracer:
             redaction_profile="default",
             redaction_policy_ref=policy.redaction_policy_ref,
             trace_policy_ref=policy.trace_policy_ref,
-            retention_class=policy.trace_retention_policy.get("runtime", "trace_standard"),
+            retention_class=policy.trace_retention_policy.get(
+                TRACE_RETENTION_CLASS_KEY, "trace_standard"
+            ),
             payload_ref=payload_ref,
             payload_ref_acl=(payload_ref_acl or "tenant:read") if payload_ref else None,
             cost_ref=cost_ref,
@@ -977,6 +1084,9 @@ class ActiveRuntimeTracer:
             policy,
             baseline_ref=baseline_ref,
             payload=None,
+            # 🔒 옵트아웃 공급자는 여기다(P0.5). 이 인자를 넘기지 않으면 3층에 걸친 배선이
+            #    전부 기본값으로 동작한다 — 즉 "전 테넌트 항상 국외 전송"이 된다.
+            tenant_trace_enabled=tenant_trace_enabled(policy.trace_retention_policy),
         )
 
     def record_outbox(self, job: dict[str, Any], status: str, _raw_ref: str | None = None) -> None:

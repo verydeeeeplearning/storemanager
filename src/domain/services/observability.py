@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping, Sequence
+from hashlib import sha256
 from typing import Any
 
 from src.domain.interfaces.ports import ModelUsage, ObservabilityEnvelope, TokenBudget
@@ -102,6 +103,118 @@ _SENSITIVE_VALUE_PATTERNS = (
     re.compile(r"\b\d{6}-[1-4]\d{6}\b"),
     re.compile(r"\b\d{2,3}-\d{3,4}-\d{4}\b"),
 )
+
+#: ref 네임스페이스(첫 콜론 앞) — 소문자 식별자만 받는다.
+#: 원문이 ref 로 오인되는 경로가 여기서 끊긴다: `{"name` · `hong@example.com` · `결론`.
+_REF_NAMESPACE_PATTERN = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+#: 본문 — ASCII 토큰만. 콜론은 **허용한다**: `payload:notify:<hash>` 처럼 계층 ref 가 실재한다.
+_REF_BODY_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:+=/-]{0,222}")
+REF_MAX_LENGTH = 256
+
+
+def is_opaque_ref(value: str) -> bool:
+    """값이 **이미 불투명한 ref** 인지 판정한다(화이트리스트).
+
+    ## 왜 화이트리스트인가
+
+    이전 규칙은 *"콜론이 있고 공백이 없으면 ref"* 였다 — 블랙리스트다. 이 레포의 정본
+    직렬화가 `separators=(",", ":")` 이라서 **압축 JSON 이 그 조건을 만족했고**, 공백 없는
+    한국어 문장도 통과했다. 그리고 `payload_ref` 는 `data_class` 와 무관하게 무조건
+    export 되는 유일한 채널이다(`to_langfuse_otlp_attributes`). 통과형 판별식 하나가
+    그 채널의 문지기였다.
+
+    화이트리스트는 방향이 반대다 — **아는 모양만** 통과하고 나머지는 호출자가 해싱한다.
+    새 ref 종류를 빠뜨리면 대가는 유출이 아니라 **조인 단절**이고, 그건 조용하지 않게
+    만들 수 있다(`runtime_trace._safe_ref` 가 경고를 남긴다).
+
+    ## 규칙
+
+    1. `<namespace>:<body>` 형태 — 네임스페이스는 소문자 식별자(≤32자)
+    2. 본문은 ASCII 토큰 문자만(콜론 포함 허용) — 공백·`@`·`{`·`"`·비ASCII 전부 거부
+    3. 전체 길이 ≤ `REF_MAX_LENGTH`
+    4. 값 어디에도 PII 패턴(이메일·주민번호·전화·API 키)이 없다
+
+    ⚠️ 4번은 구조적으로 valid 한 ref 를 떨굴 수 있다(false negative). 그 대가는 조인
+    단절이므로 호출자가 **경고를 남긴다** — 조용히 끊기면 안 된다.
+
+    같은 규칙이 DB `CHECK` 에도 있다(`0079_trace_ref_opacity.sql`). 다만 DB 는 1~3번만
+    본다(= `has_ref_shape`) — PII 판정은 파이썬 층이 소유하고, DB 는 INSERT 실패로
+    시끄럽게 막는다.
+    """
+    if not has_ref_shape(value):
+        return False
+    return not any(pattern.search(value) for pattern in _SENSITIVE_VALUE_PATTERNS)
+
+
+#: W3C trace context 헤더 형식. `00-<32hex>-<16hex>-<2hex>` 이며 all-zero 는 **무효**다.
+#: 형식 위반은 예외가 아니라 **무음 새 root** 로 나타나므로(실측) 발화 쪽에서 검증한다.
+TRACEPARENT_PATTERN = re.compile(
+    r"00-(?![0]{32}-)[0-9a-f]{32}-(?![0]{16}-)[0-9a-f]{16}-[0-9a-f]{2}"
+)
+
+
+def otel_trace_hex(trace_id: str) -> str:
+    """우리 `trace_id` → OTel trace-id(32 hex).
+
+    🔒 **raw 로 쓰면 안 된다.** 실경로 값은 `'trace:<uuid>'`, 빌더는 `'tr1'` 이고 둘 다 32 hex
+    가 아니다. 형식 위반 traceparent 는 propagator 가 **예외 없이 버리고** 새 trace 를 만든다
+    (실측 `00-tr1-…-01` → `parent=None`). 그러면 "traceparent 가 실렸다" 는 통과하고
+    "trace 1건·계층" 은 미달인 거짓 초록이 된다.
+    """
+    return sha256(f"otel-trace:{trace_id}".encode()).hexdigest()[:32]
+
+
+def otel_span_hex(span_id: str) -> str:
+    """우리 `span_id` → OTel span-id(16 hex).
+
+    우리 값은 32 hex(16바이트)라 폭이 **두 배**다. 앞 16자를 자르지 않고 넣으면 같은 형식
+    위반이 된다.
+    """
+    return sha256(f"otel-span:{span_id}".encode()).hexdigest()[:16]
+
+
+def traceparent_for(*, trace_id: str, parent_span_id: str) -> str:
+    """자식 span 이 실어 보낼 W3C 헤더. 부모는 **이 run 의 root span** 이다.
+
+    root(`agent.run`)에는 붙이지 않는다 — 붙이면 존재하지 않는 부모를 가리키는
+    dangling parent 가 되어 계층이 아니라 형제 N개가 된다(Phase 3S 실측).
+    """
+    return f"00-{otel_trace_hex(trace_id)}-{otel_span_hex(parent_span_id)}-01"
+
+
+#: `PolicySnapshot.trace_retention_policy` 의 키. 새 포트 필드를 만들지 않는 이유는
+#: 이 매핑이 **이미** 테넌트별 트레이스 정책 운반자이기 때문이다(`policy.py:62`).
+TRACE_RETENTION_CLASS_KEY = "runtime"
+TRACE_EXTERNAL_EXPORT_KEY = "external_export"
+
+
+def tenant_trace_enabled(trace_retention_policy: Mapping[str, str]) -> bool:
+    """테넌트가 트레이스 국외이전을 허용하는가.
+
+    🔒 **기본값은 허용이다 — 의도적이다.** 옵트아웃은 명시적 결정이어야 한다. 여기서
+    기본값을 거부로 두면 정책을 아직 안 채운 전 테넌트의 관측이 **조용히 사라지고**,
+    그건 '안전'이 아니라 다른 방향의 무음 실패다. 위험한 것은 기본값이 아니라
+    **공급자가 없는 것**이었다(F-4) — 그건 `_record_snapshot` 배선으로 닫는다.
+    """
+    raw = trace_retention_policy.get(TRACE_EXTERNAL_EXPORT_KEY, "enabled")
+    return raw.strip().lower() != "disabled"
+
+
+def has_ref_shape(value: str) -> bool:
+    """`is_opaque_ref` 의 구조 규칙만(1~3번). DB `CHECK` 가 미러하는 부분이다.
+
+    PII 판정을 뺀 이유: 구조 위반과 PII 적중은 **대가가 다르다**. 구조 위반은 원문이거나
+    버그이고, PII 적중은 정상 ref 가 오탐된 경우일 수 있어 조인이 끊긴다. 호출자가 둘을
+    구분해 다르게 처리하려면 판별식이 둘이어야 한다.
+    """
+    if not value or len(value) > REF_MAX_LENGTH:
+        return False
+    namespace, colon, body = value.partition(":")
+    if not colon:
+        return False
+    if not _REF_NAMESPACE_PATTERN.fullmatch(namespace):
+        return False
+    return bool(_REF_BODY_PATTERN.fullmatch(body))
 
 
 def has_model_trace_event_order(event_names: Sequence[str]) -> bool:
