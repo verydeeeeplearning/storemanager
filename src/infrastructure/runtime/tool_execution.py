@@ -601,7 +601,13 @@ class ToolExecutionRegistry:
             _exact(raw, {"staff_id"})
             staff_id = _text(raw["staff_id"], "staff_id", limit=100)
             staff_row = _first(self.repo.query("staff", {"staff_id": staff_id}, scope), "staff")
-            profiles[staff_id] = StaffProfile(staff_id, is_minor=bool(staff_row.get("is_minor")))
+            # 🔴 `hire_date` 를 함께 싣는다 (2026-08-17) — 빠지면 LAB-01 자격 판정이
+            #    "입사일 미상" 으로 전원 fail-closed 한다. 도구 경로도 같은 프로필을 쓴다.
+            profiles[staff_id] = StaffProfile(
+                staff_id,
+                is_minor=bool(staff_row.get("is_minor")),
+                hire_date=staff_row.get("hire_date"),
+            )
         availabilities = tuple(
             self._availability(raw, profiles)
             for raw in _items(call.arguments["availabilities"], "availabilities")

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getVerifiedIdentity } from '@/lib/auth';
+import { INVITE_COOKIE, planCallback } from '@/lib/invite-flow';
 import { decideBootstrap, FIRST_RUN_LANDING } from '@/lib/onboarding-bootstrap';
 import { createClient, isServerSupabaseConfigured } from '@/lib/supabase/server';
 
@@ -30,6 +31,16 @@ export async function GET(request: NextRequest) {
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.session) {
     return NextResponse.redirect(new URL('/login?reason=expired', request.url));
+  }
+
+  // 🔴 **초대 합류 중이면 워크스페이스를 만들지 않는다** (`F0` · 2026-08-17).
+  //    만들면 이 계정에 자기 소유 TRIAL 테넌트가 생기고, 곧이어 수락이
+  //    `409 already_in_another_tenant` 로 막힌다. `users.tenant_id` 는 NOT NULL 단일
+  //    값이라 나중에 옮길 수도 없다 — 되돌릴 수 없는 실패를 우리가 만드는 셈이다.
+  //    판단은 `planCallback` 이 한다(쓰레기 쿠키에는 반응하지 않는다).
+  const plan = planCallback(request.cookies.get(INVITE_COOKIE)?.value);
+  if (plan.kind === 'join') {
+    return NextResponse.redirect(new URL(plan.landing, request.url));
   }
 
   const outcome = await provision(data.session.access_token);

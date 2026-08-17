@@ -566,6 +566,29 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(48px, 5.4vw, 76px); font-weig
 .staff-correction-check { grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; color: var(--ink); }
 .staff-correction-issues { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--st-wait-fg); font-size: 12px; }
 
+/* 고객지원·문의 `G3` — 점주·직원 공용.
+   🔴 **`.staff-correction` 을 재사용하지 않는다.** 그 클래스는 `flex: 1 0 100%` + 위쪽
+      구분선을 갖고 있어 **`.gate-row`(flex) 안에 들어가는 것을 전제**한다. `.staff-card`
+      아래 단독으로 쓰면 붙을 데 없는 구분선이 남는다 — 클래스가 실재하니 센서는 통과하고
+      렌더도 성공한다. `F3b` 에서 정확히 이 모양으로 폼이 화면 밖으로 잘렸다.
+   🔒 `min-width: 0` 을 명시한다. grid 아이템 기본값이 `auto` 라 긴 textarea 가 트랙을
+      부풀려 375px 폰에서 카드째 뷰포트를 넘어간다. */
+.support-form { display: grid; gap: 10px; min-width: 0; margin-top: 12px; }
+.support-form label { color: var(--sub); font-size: 12px; font-weight: 600; }
+.support-form input, .support-form textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--paper); font: inherit; font-size: 14px; }
+.support-form textarea { resize: vertical; }
+.support-issues { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--st-wait-fg); font-size: 12px; }
+/* 동의 체크 — 🔒 터치 표적을 44px 로 잡는다. 직원 표면은 375px 폰이 기준 폭이다. */
+.support-consent { display: flex; align-items: flex-start; gap: 10px; min-height: var(--touch-min); color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.6; cursor: pointer; }
+.support-consent input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
+/* 초대 합류 화면 — 셸 밖(아직 역할이 없다). `B1a` 동의 화면과 같은 폼팩터. */
+.invite-page { max-width: 520px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+.invite-page h1 { margin: 0; font-size: 20px; font-weight: 700; }
+/* 내역 행: 제목과 방향 라벨. 🔒 `.gate-row` 는 flex 라 grid 속성이 조용히 무시된다. */
+.support-thread { display: grid; gap: 2px; min-width: 0; }
+.support-thread b { font-size: 14px; overflow-wrap: anywhere; }
+.support-thread span { color: var(--sub); font-size: 12px; }
+
 /* 내 계정 `F3c` */
 .staff-account-facts { display: grid; gap: 8px; margin: 0; }
 .staff-account-facts div { display: grid; grid-template-columns: 72px 1fr; align-items: baseline; gap: 8px; }

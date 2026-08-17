@@ -53,15 +53,50 @@ describe('설정 허브 레지스트리', () => {
     expect(new Set(SETTINGS_ENTRIES.map((e) => e.screen)).size).toBe(SETTINGS_ENTRIES.length);
   });
 
+  /**
+   * 🔴 **2026-08-17: 막힌 항목이 0건이 됐다.** `F0` 초대 백엔드가 생겨 `W-MEMBERS` 가
+   * 열렸고, 그 순간 이 검사는 **공허해졌다** — 순회할 것이 없으면 어떤 단언도 참이다.
+   * 원래 있던 `expect(blocked.length).toBeGreaterThan(0)` 가 그것을 막으려던 가드였고,
+   * 실제로 빨개져서 이 사실을 알렸다. **그 가드를 지우고 끝내지 않는다.**
+   *
+   * 대신 모양 검사는 남기고 **양성 대조**로 그 검사가 실제로 작동함을 증명한다
+   * ([[register-gaps-as-sensors]] — 열거 0건이면 전부 공허하므로 대조가 필수다).
+   */
+  function assertBlockedShape(entry: (typeof SETTINGS_ENTRIES)[number]): void {
+    expect(entry.state.kind).toBe('blocked');
+    if (entry.state.kind !== 'blocked') return;
+    expect(entry.state.reason.length, `${entry.id}: 사유가 비었다`).toBeGreaterThan(10);
+    expect(entry.state.unblock.length, `${entry.id}: 해제 조건이 비었다`).toBeGreaterThan(10);
+    expect(entry.state.reason).not.toBe(entry.state.unblock);
+  }
+
   it('막힌 항목은 사유와 해제 조건을 **둘 다** 말한다', () => {
-    const blocked = blockedEntries();
-    expect(blocked.length).toBeGreaterThan(0); // W-MEMBERS 가 실제로 막혀 있다
-    for (const entry of blocked) {
-      expect(entry.state.kind).toBe('blocked');
-      if (entry.state.kind !== 'blocked') continue;
-      expect(entry.state.reason.length, `${entry.id}: 사유가 비었다`).toBeGreaterThan(10);
-      expect(entry.state.unblock.length, `${entry.id}: 해제 조건이 비었다`).toBeGreaterThan(10);
-      expect(entry.state.reason).not.toBe(entry.state.unblock);
+    for (const entry of blockedEntries()) assertBlockedShape(entry);
+  });
+
+  it('🔒 위 검사가 실제로 작동한다 — 양성 대조', () => {
+    // 사유·해제조건이 부실한 항목을 넣으면 반드시 실패해야 한다. 이것이 없으면
+    // "막힌 항목 0건" 인 동안 위 테스트는 무엇을 넣어도 통과한다.
+    expect(() =>
+      assertBlockedShape({
+        id: 'synthetic',
+        screen: 'X',
+        href: '/x',
+        label: 'x',
+        description: 'x',
+        upstream: null,
+        state: { kind: 'blocked', reason: '짧음', unblock: '짧음' },
+      }),
+    ).toThrow();
+  });
+
+  it('막힌 항목이 없다면 모두 상류가 있다 — 조용한 반쪽 상태를 막는다', () => {
+    // `blocked` 도 아니고 `upstream` 도 없는 항목은 "열렸다고 적혀 있는데 부를 데가 없는"
+    // 상태다. `/store` 가 정확히 그렇게 됐던 적이 있다(잠금 목록만 그리고 진입 링크 0개).
+    for (const entry of SETTINGS_ENTRIES) {
+      if (entry.state.kind === 'ready') {
+        expect(entry.upstream, `${entry.id}: ready 인데 상류가 없다`).not.toBeNull();
+      }
     }
   });
 

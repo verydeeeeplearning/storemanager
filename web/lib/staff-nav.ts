@@ -47,6 +47,20 @@ export const staffMoreLinks: readonly StaffMoreLink[] = [
     description: '이름과 역할, 소속된 매장',
     screen: 'F3c',
   },
+  {
+    href: '/work/support',
+    label: '문의하기',
+    // 🔒 직원 문의는 **매장 관리자**에게 간다(`_inquiry_target`). 설명이 "점주에게"라고
+    //    적으면 서버 라우팅과 어긋나고, 답이 다른 곳에서 오면 사용자는 잘못 보냈다고 읽는다.
+    description: '매장 관리자에게 궁금한 점·문제를 알립니다',
+    screen: 'G3',
+  },
+  {
+    href: '/work/incident',
+    label: '사고 접수',
+    description: '다치거나 고장난 일을 바로 알립니다',
+    screen: 'F4 · A-INCIDENT',
+  },
 ];
 
 export type StaffPendingItem = {
@@ -66,10 +80,8 @@ export const staffPending: readonly StaffPendingItem[] = [
     label: '근무표 · 공석',
     reason: '직원이 자기 근무표를 읽을 수 있는 서버 기능이 아직 없습니다. 지금은 점주에게 확인해 주세요.',
   },
-  {
-    label: '사고 접수',
-    reason: '준비 중입니다. 급한 사고는 점주에게 먼저 연락해 주세요.',
-  },
+  // ✅ **사고 접수는 2026-08-17 에 링크로 승격됐다** (`PLAN_50` Phase 3). 오래 막혀 있던
+  //    이유는 화면이 아니라 저장소였다 — `redactedSummaryRef` 가 가리킬 곳이 0건이었다.
 ];
 
 /** 현재 경로에 해당하는 탭. 하위 경로(`/work/attendance`)도 자기 탭으로 잡는다. */

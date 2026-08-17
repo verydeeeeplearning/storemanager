@@ -50,10 +50,17 @@ class SupabaseAuthDirectory:
             return self.transport(url=url, json=payload, headers=headers)
         return httpx.put(url, json=payload, headers=headers, timeout=self.timeout)
 
-    def assign_tenant(self, *, actor_id: str, tenant_id: str, role: str) -> None:
+    def assign_tenant(
+        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+    ) -> None:
+        # 🔒 **`store_id` 를 값이 있을 때만 싣지 않는다 — 항상 싣는다.** Admin API 의
+        #    `app_metadata` 갱신은 **병합**이라, 키를 빼면 이전 값이 **살아남는다.** 매장을
+        #    옮긴 직원의 토큰이 옛 매장을 계속 주장하게 되고, `_self_access` 는 그 주장을
+        #    믿는다(`identity.store_id != store_id` 검사의 좌변이 그것이다). 명시적 `null`
+        #    이 곧 "이 계정은 매장에 묶여 있지 않다" 는 선언이다.
         response = self._put(
             f"{self.project_url}/auth/v1/admin/users/{actor_id}",
-            {"app_metadata": {"tenant_id": tenant_id, "role": role}},
+            {"app_metadata": {"tenant_id": tenant_id, "role": role, "store_id": store_id}},
             {
                 "apikey": self.service_role_key,
                 "Authorization": f"Bearer {self.service_role_key}",

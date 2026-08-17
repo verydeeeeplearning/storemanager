@@ -118,6 +118,19 @@ class AuthDirectoryPort(Protocol):
     이 쓰기가 실패하면 **테넌트는 만들어졌는데 토큰은 영원히 그 테넌트를 모른다.**
     조용히 성공으로 넘기면 사용자는 가입에 성공한 것처럼 보이는 계정으로 401 만 맞는다.
     구현체는 실패 시 예외를 올리고, 호출자가 트랜잭션을 되돌린다.
+
+    ## 🔒 왜 `store_id` 가 계약에 있나 (2026-08-17 확장 · F0)
+
+    직원·매니저는 **매장 범위**로 소속된다. 그 사실이 토큰에 실리지 않으면
+    `schedules._self_access` 의 `identity.store_id != store_id` 검사에서 전원이 막힌다 —
+    DB 에는 옳은 멤버십이 있는데 토큰만 모르는 상태이고, 화면에는 403 으로만 보인다.
+
+    🔒 **`None` 은 "매장 없음"이지 "아무 매장이나"가 아니다.** 가입 경로(owner)는 아직
+    매장이 없어 `None` 을 넘기고, 그 계정은 `TENANT_WIDE_ROLES_DEFAULT` 로 전 매장을 본다.
+    두 경로가 같은 필드를 반대 의미로 쓰지 않도록 **역할이 그 해석을 정한다** — 구현체는
+    받은 값을 그대로 적고 판정하지 않는다.
     """
 
-    def assign_tenant(self, *, actor_id: str, tenant_id: str, role: str) -> None: ...
+    def assign_tenant(
+        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+    ) -> None: ...

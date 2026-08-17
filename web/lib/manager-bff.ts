@@ -465,6 +465,7 @@ export type FeatureMutationKind =
   | 'order-manual-attestation' | 'order-arrival' | 'customer-draft'
   | 'customer-fact-response' | 'customer-manual-attestation'
   | 'customer-reopen' | 'customer-resolve'
+  | 'incident-intake' | 'redacted-summary'
   | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
   | 'campaign-manual-result';
@@ -627,6 +628,35 @@ export function featureMutation(
       case 'customer-resolve': return shape(value, {
         ...expectedVersion, code: literal('answered', 'corrected', 'replaced_manually', 'refunded_manually', 'no_response', 'invalid'),
         humanAttestationRef: text(1, 500), occurredAt: isoTime, factRefs: list(text(1, 500)),
+      });
+      // 🔒 **정제 요약 저장** (`PLAN_50` Phase 3). 본문 텍스트가 여기로 지나가는 유일한
+      //    자리다. 길이만 거칠게 막고 PII 판정은 **서버 도메인**이 한다 — 브라우저 규칙을
+      //    믿으면 그것을 우회한 요청이 그대로 통과한다.
+      case 'redacted-summary': return shape(value, {
+        storeId: uuid,
+        purpose: literal('incident_summary', 'customer_case_body'),
+        body: text(1, 2000),
+        idempotencyKey: text(8, 200),
+      });
+      // 🔒 **직원 사고 접수** (`F4`). `redactedSummaryRef` 는 위 호출이 돌려준 참조여야
+      //    한다 — 형태를 여기서도 건다. 백엔드도 같은 패턴을 걸지만, 잘못된 참조가 BFF 를
+      //    지나가면 dangling 사고가 우리 손으로 만들어진다.
+      case 'incident-intake': return shape(value, {
+        storeId: uuid,
+        // 🔒 정본은 `src/domain/entities/incident.py::IncidentType` 다. 처음에 그럴듯한
+        //    6종(`safety`·`equipment`…)을 **지어냈고 전부 틀렸다** — 설계서가 아니라
+        //    코드가 어휘의 정본이다(`SPEC_화면_배선` §5 절차 1과 같은 교훈).
+        incidentType: literal(
+          'payment_system_outage', 'critical_staff_absence', 'agent_connector_failure',
+          'facility_issue_reported', 'safety_or_medical', 'privacy_or_security',
+        ),
+        sourceRef: opaque,
+        redactedSummaryRef: text(1, 500, /^redacted:[A-Za-z0-9._:/-]{1,480}$/),
+        startedAt: isoTime,
+        nextCheckAt: isoTime,
+      }, {
+        currentDanger: literal(true, false),
+        majorOperationalImpact: literal(true, false),
       });
       case 'incident-fact': return shape(value, {
         ...expectedVersion, factCode: text(1, 100, /^[A-Za-z0-9_.-]+$/), valueRef: opaque, sourceRef: opaque,

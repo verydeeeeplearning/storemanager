@@ -40,15 +40,15 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     screen: 'W-MEMBERS',
     href: '/settings/members',
     label: '구성원 · 초대',
-    description: '함께 일하는 사람과 역할',
-    upstream: null,
-    state: {
-      kind: 'blocked',
-      // 🔒 실측(2026-08-17): `/v1/control/memberships` 는 `user_id=본인 AND role=본인역할`
-      //    로 걸러 **자기 자신의 멤버십만** 돌려준다. 명부가 아니다.
-      reason: '구성원 명부를 읽을 백엔드가 아직 없습니다 — 지금 조회할 수 있는 것은 본인의 권한뿐입니다.',
-      unblock: '테넌트 명부 조회와 초대 거부 정책([R3])이 정해지면 열립니다.',
-    },
+    // 🔒 **"명부"라고 쓰지 않는다.** 아직 명부는 없다 — 여기서 할 수 있는 것은 초대다.
+    //    설명이 있는 능력보다 넓으면 눌러 들어간 사람이 없는 것을 찾는다.
+    description: '직원·매니저를 초대하고 초대 상태를 확인합니다',
+    upstream: '/api/invitations',
+    // 🔴 2026-08-17: `blocked` → `ready`. **초대 백엔드가 생겼다**(`F0`).
+    //    ⚠️ 다만 **구성원 명부는 여전히 없다** — `/v1/control/memberships` 는
+    //    `user_id=본인 AND role=본인역할` 로 걸러 자기 것만 준다(실측). 화면이 그 사실을
+    //    직접 말한다. 그리고 [R3] 은 더 이상 막지 않는다 — **수락만** 만들기로 확정됐다(D-D).
+    state: { kind: 'ready' },
   },
   {
     id: 'consents',
@@ -75,6 +75,17 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     label: '결제 · 구독',
     description: '이용 요금과 과금 대상 매장',
     upstream: '/api/billing',
+    state: { kind: 'ready' },
+  },
+  {
+    id: 'support',
+    screen: 'G3',
+    href: '/support',
+    label: '고객지원 · 문의',
+    // 🔒 `CONFLICT_HOLD`·지도 매칭 실패·기능 잠금에 걸린 사용자의 **유일한 출구**다.
+    //    그래서 설정 안쪽이지만 항상 열려 있어야 한다.
+    description: '문의를 보내고 진행 상황을 확인합니다',
+    upstream: '/api/inquiries',
     state: { kind: 'ready' },
   },
   {

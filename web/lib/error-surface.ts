@@ -32,7 +32,11 @@
  * | *"명의자가 권한을 철회한 경우"* | 명의 관계·명의자 동의 전체가 [D10] 으로 소멸 |
  * | *"최근에 본 내용은 계속 볼 수 있어요"* | 오프라인 캐시 없음 — 웹 전환으로 포기 |
  * | *"출퇴근·체크리스트는 저장해 뒀다가 자동으로 보내요"* | 오프라인 큐 포기 |
- * | *"오류 신고하기 → G3"* | `G3` 은 백엔드가 없다. 대신 **추적 참조**를 보여 준다 |
+ *
+ * ⚠️ **2026-08-17 정정** — 이 표에는 *"오류 신고하기 → `G3`: `G3` 은 백엔드가 없다"* 가
+ * 있었다. **틀렸다.** `POST`·`GET /v1/inquiries` 는 2026-07-13 부터 실재했고 지금은 화면도
+ * 있다(`/support` · `/work/support`). 그래서 신고 경로를 되살렸다 — 다만 `traceLabel` 은
+ * 그대로 둔다. 참조값은 **문의를 쓸 때 그대로 읽어 주면 되는 것**이라 여전히 쓸모가 있다.
  */
 
 /** 실패의 종류. 🔒 각 값은 **서로 다른 다음 행동**을 뜻한다 — 표시용 세분화가 아니다. */
@@ -111,6 +115,14 @@ const LOCK_REASON: FailureAction = { label: '잠긴 이유 확인하기', href: 
 
 const SIGN_IN: FailureAction = { label: '로그인 화면으로', href: '/login' };
 
+/**
+ * `G3` 문의 — **막힌 사용자의 출구** (2026-08-17 신설).
+ *
+ * 🔒 **`signed_out` 에는 붙이지 않는다.** 문의 화면 자체가 로그인을 요구하므로, 세션이
+ *    끊긴 사람을 그리로 보내면 로그인 화면으로 되돌아온다 — 출구처럼 보이는 막다른 길이다.
+ */
+const SUPPORT: FailureAction = { label: '문의하기', href: '/support' };
+
 export function failureCopy(kind: FailureKind, gateNotice?: string): FailureCopy {
   switch (kind) {
     case 'gated':
@@ -119,7 +131,7 @@ export function failureCopy(kind: FailureKind, gateNotice?: string): FailureCopy
         what: '준비되는 대로 이 화면에서 바로 쓸 수 있습니다.',
         // 🔒 플래그가 꺼진 동안에는 몇 번을 눌러도 열리지 않는다.
         retryable: false,
-        actions: [LOCK_REASON, HOME],
+        actions: [LOCK_REASON, SUPPORT, HOME],
       };
     case 'signed_out':
       return {
@@ -136,7 +148,9 @@ export function failureCopy(kind: FailureKind, gateNotice?: string): FailureCopy
           '다른 기기에서 상태가 바뀌었거나, 지금 선택한 매장에서는 쓸 수 없는 기능입니다.',
         // 🔒 `21` §3.1 이중 방어의 **정상 동작**이다 — 버그가 아니므로 재시도를 권하지 않는다.
         retryable: false,
-        actions: [LOCK_REASON, HOME],
+        // 🔒 여기가 `G3` 이 존재하는 이유다. 403 을 맞은 사용자는 스스로 풀 방법이 없고,
+        //    출구가 없으면 앱 안에서 할 수 있는 일이 하나도 없다.
+        actions: [LOCK_REASON, SUPPORT, HOME],
       };
     case 'stale':
       return {
@@ -173,10 +187,9 @@ export function failureCopy(kind: FailureKind, gateNotice?: string): FailureCopy
 /**
  * 추적 참조 표시 문자열.
  *
- * 🔒 **`G3` 오류 신고 화면이 없다**(백엔드 부재). 그렇다고 사용자를 막다른 곳에 두지
- *    않는다는 설계 요구를 버릴 수는 없으므로, 신고 대신 **말할 수 있는 것**을 준다 —
- *    문의할 때 그대로 읽어 주면 되는 참조값이다. 없으면 아무것도 그리지 않는다(빈
- *    라벨을 그리면 "참조가 있는데 비었다"로 읽힌다).
+ * 🔒 **문의를 쓸 때 그대로 읽어 주면 되는 값**이다. `G3`(`/support`)이 생긴 뒤에도 이것은
+ *    남는다 — 문의 본문에 "오류 참조 xxx" 한 줄이 있으면 우리가 그 요청을 바로 찾는다.
+ *    없으면 아무것도 그리지 않는다(빈 라벨을 그리면 "참조가 있는데 비었다"로 읽힌다).
  */
 export function traceLabel(traceRef: string | null | undefined): string | null {
   return traceRef ? `오류 참조 ${traceRef}` : null;

@@ -158,9 +158,9 @@
 
 ---
 
-### Phase 2 — 읽기 + dangling 구분
+### Phase 2 — 읽기 + dangling 구분 ✅ *(2026-08-17)*
 **Goal**: 점주가 요약을 읽을 수 있고, 저장소 이전 ref 가 오류로 보이지 않는다.
-**Status**: Pending
+**Status**: **Complete**
 
 #### RED
 - [ ] 2.1 `GET /v1/redacted-summaries/{id}` — 200(본문) · 403(매장 밖) · **200 + `resolved:false`**(없는 id)
@@ -177,9 +177,9 @@
 
 ---
 
-### Phase 3 — `F4` 직원 접수 + 점주 노출
+### Phase 3 — `F4` 직원 접수 + 점주 노출 🟡 *(2026-08-17 · 접수 완료, 점주 노출 잔여)*
 **Goal**: 직원이 사고를 설명하고, 점주가 그 문장을 본다.
-**Status**: Pending
+**Status**: **접수 경로 Complete** · 점주 표면 요약 노출(3.6)·E2E(3.2) 잔여
 
 #### RED
 - [ ] 3.1 `web/lib/incident-intake.test.ts` — 유형 6종·`currentDanger`·`majorOperationalImpact`
@@ -200,7 +200,14 @@
 - [ ] 3.4 `web/app/api/redacted-summaries/route.ts` + `featureMutation` 에 `incident-intake` 추가
 - [ ] 3.5 `web/app/work/incident/page.tsx` + `components/StaffIncidentIntake.tsx`
       — `staff-nav` 의 `staffPending` 에서 **링크로 승격**
-- [ ] 3.6 점주 표면 요약 노출
+- [ ] 3.6 점주 표면 요약 노출 — ⚠️ **선결이 하나 더 있다**(2026-08-17 실측)
+      `redactedSummaryRef` 는 **상세**(`IncidentDTO`)에만 있고 목록(`IncidentSummaryDTO`)에는
+      없다. 옳은 설계다 — 사고 20건 목록이 요약 20건을 부르면 안 된다. 그런데 **신규 셸에
+      점주 사고 상세 뷰가 없다**: `/store/incidents` 는 범용 `FeatureScreenShell` +
+      `parseListView` 로 목록만 그리고, 상세를 가진 것은 구 셸(`IncidentOwnerSurface`)이다.
+      즉 이 항목은 "요약을 붙인다"가 아니라 **"점주 사고 상세 화면을 만든다"** 이고, 그것은
+      `SPEC` 이 *"`/store/incidents` 는 스토리보드에 독립 ID 가 없다"* 고 적어 둔 화면이다.
+      → 스토리보드 ID 를 먼저 받는다(§8 갱신 규칙)
 
 #### REFACTOR
 - [ ] 3.7 375px 폭 검사 — 모든 자손 `right` ≤ 뷰포트 (`SPEC_화면_배선` §5.5)
@@ -212,9 +219,9 @@
 
 ---
 
-### Phase 4 — `F08` 고객문의: 계통 결함의 나머지 절반 *(2026-08-17 신설)*
+### Phase 4 — `F08` 고객문의: 계통 결함의 나머지 절반 ✅ *(2026-08-17)*
 **Goal**: §0 이 "같은 모양" 이라 부른 것을 실제로 같은 모양으로 만든다.
-**Status**: Pending
+**Status**: **Complete** — 뮤테이션으로 RED 9건 확인
 
 > 🔴 **왜 신설하는가.** §0 은 *"customer_cases 인입도 같은 모양이다"* 라고 적었지만
 > **Phase 1~3 어디에도 `customer_cases` 작업이 없다**(본 문서 120~206행에 언급 0회).
@@ -287,7 +294,7 @@
 ---
 
 ## 8. Progress Tracking
-- **Phase 1: 100%** · Phase 2: 0% · Phase 3: 0% — **Overall ~35%**
+- **Phase 1: 100%** · **Phase 2: 100%** · Phase 3: ~70%(접수 완료·점주 노출 잔여) · **Phase 4: 100%** — **Overall ~90%**
 
 ## 9. Notes & Learnings
 

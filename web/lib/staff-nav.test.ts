@@ -37,16 +37,33 @@ describe('직원 셸 항해', () => {
     }
   });
 
+  /**
+   * 목적지 화면임을 확인하는 표식.
+   *
+   * 🔴 **이 표가 링크보다 짧으면 검사가 조용히 좁아진다** (2026-08-17 발견). 예전에는
+   * 하드코딩된 4개짜리 맵이었고, 새 링크(`/work/support`·`/work/incident`)를 추가해도
+   * **아무 테스트도 빨개지지 않았다** — 새 항목은 그냥 검사 대상에서 빠졌다.
+   * 존재 검사가 정확성 검사가 아닌 것처럼, **허용 목록 방식 정확성 검사는 신규 항목에
+   * 대해 아무 말도 하지 않는다.** 아래 완전성 단언이 그 구멍을 막는다.
+   */
+  const MARKERS: Record<string, string> = {
+    '/work': '오늘 근무',
+    '/work/attendance': '근태',
+    '/work/more': '더보기',
+    '/work/account': '내 계정',
+    '/work/support': '문의하기',
+    '/work/incident': '사고 접수',
+  };
+
+  it('🔒 표식 목록이 **모든 링크**를 덮는다 — 빠진 항목은 무검증이다', () => {
+    const linked = [...staffNav, ...staffMoreLinks].map((item) => item.href).sort();
+    expect(Object.keys(MARKERS).sort()).toEqual(linked);
+  });
+
   it('🔒 목적지가 **그 화면**이다 — 실재만으로는 부족하다', () => {
     // 라벨이 목적지 화면 안에 실제로 있는지 본다. 링크를 옮기다 엉뚱한 화면을 가리켜도
     // 파일은 실재하므로 존재 검사는 통과한다.
-    const expectations: Record<string, string> = {
-      '/work': '오늘 근무',
-      '/work/attendance': '근태',
-      '/work/more': '더보기',
-      '/work/account': '내 계정',
-    };
-    for (const [href, marker] of Object.entries(expectations)) {
+    for (const [href, marker] of Object.entries(MARKERS)) {
       expect(pageFor(href), `${href}: 라우트가 없다`).toContain(marker);
     }
   });

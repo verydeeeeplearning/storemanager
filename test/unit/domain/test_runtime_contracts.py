@@ -118,6 +118,18 @@ def test_runtime_contract_names_exist():
     assert hasattr(ports.PaymentGatewayPort, "register_method")
     # 🔒 인가 없는 어댑터가 포트를 만족한다고 착각하지 않도록 이름을 고정한다.
     assert hasattr(ports.AuthDirectoryPort, "assign_tenant")
+    # 🔴 **이름만으로는 부족하다** (2026-08-17 · F0). `store_id` 가 계약에서 빠지면 직원
+    #    토큰이 매장을 주장하지 못하고, `schedules._self_access` 의
+    #    `identity.store_id != store_id` 에서 **전원이 403** 이 된다. DB 에는 옳은 멤버십이
+    #    있는데 토큰만 모르는 상태라, 실패가 인가 결함이 아니라 "화면이 안 나온다"로 보인다.
+    #    `hasattr` 는 그 삭제를 통과시키므로 파라미터 이름을 직접 센다.
+    assert set(inspect.signature(ports.AuthDirectoryPort.assign_tenant).parameters) == {
+        "self",
+        "actor_id",
+        "tenant_id",
+        "role",
+        "store_id",
+    }
     assert {member.name for member in ports.PaymentOutcome} == {
         "SUCCEEDED",
         "DECLINED",

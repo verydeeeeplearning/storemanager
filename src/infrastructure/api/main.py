@@ -72,6 +72,11 @@ from src.infrastructure.api.internal_operations import (
     PostgresInternalOperationsService,
     create_internal_operations_router,
 )
+from src.infrastructure.api.invitations import (
+    PostgresInvitationAcceptanceService,
+    PostgresStaffInvitationService,
+    create_invitation_router,
+)
 from src.infrastructure.api.manager import PostgresManagerService, create_manager_router
 from src.infrastructure.api.onboarding import (
     PostgresOnboardingService,
@@ -110,6 +115,8 @@ from src.infrastructure.composition import (
     build_growth_service,
     build_incident_service,
     build_internal_operations_service,
+    build_invitation_acceptance_service,
+    build_invitation_service,
     build_manager_service,
     build_onboarding_service,
     build_operation_session_service,
@@ -224,6 +231,8 @@ def create_app(
     onboarding_service: PostgresOnboardingService | None = None,
     user_scope_resolver: Callable[[str], object] | None = None,
     workspace_provisioning: PostgresWorkspaceProvisioningService | None = None,
+    invitation_service: PostgresStaffInvitationService | None = None,
+    invitation_acceptance: PostgresInvitationAcceptanceService | None = None,
     schedule_service: PostgresScheduleService | None = None,
     operation_session_service: PostgresOperationSessionService | None = None,
     pos_webhook_service: PostgresPosWebhookService | None = None,
@@ -297,6 +306,10 @@ def create_app(
         user_scope_resolver = build_user_scope_resolver()
     if workspace_provisioning is None:
         workspace_provisioning = build_workspace_provisioning_service()
+    if invitation_service is None:
+        invitation_service = build_invitation_service()
+    if invitation_acceptance is None:
+        invitation_acceptance = build_invitation_acceptance_service()
     if schedule_service is None:
         # PLAN_47 B5: 이 주입이 `graph_runs`의 **유일한 production 생산자**다.
         # PLAN_44가 떼어낸 뒤 PLAN_45가 에이전트를 배선했지만 여기로 돌아오지 않아,
@@ -712,6 +725,16 @@ def create_app(
             service=onboarding_service,
             user_scope_resolver=user_scope_resolver,
             provisioning=workspace_provisioning,
+        )
+    )
+    app.include_router(
+        create_invitation_router(
+            identity_resolver=product_identity_resolver,
+            service=invitation_service,
+            # 🔒 수락자는 아직 테넌트가 없다 — 그것이 초대의 정의다. `workspaces/provisional`
+            #    다음으로 user-scope 를 쓰는 두 번째이자 마지막 자리다.
+            user_scope_resolver=user_scope_resolver,
+            acceptance=invitation_acceptance,
         )
     )
     app.include_router(

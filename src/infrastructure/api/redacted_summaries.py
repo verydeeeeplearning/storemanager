@@ -38,6 +38,11 @@ _log = logging.getLogger("storeos.api.redacted_summaries")
 #    `auditor` 는 설계상 읽기 전용이라 제외한다.
 _AUTHOR_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff"})
 
+# 🔒 읽기는 쓰기보다 **넓다** — `auditor` 가 들어온다. 감사자는 사고 경위를 확인해야 하고
+#    그것이 이 저장소가 존재하는 이유(*"사고가 무엇인지 아무도 모른다"* 를 없애는 것)와
+#    같은 방향이다. 쓰기에서 감사자를 뺀 것은 읽기 전용 역할이라서다.
+_READER_ROLES = _AUTHOR_ROLES | {"auditor"}
+
 # ⚠️ 잠정값이다. 보존기한은 개발 결정사항이 아니다(`PLAN_25` W0.4 개인정보 입력).
 #    무한 보존만은 피해야 하므로 유한한 기본값을 두고, 확정되면 여기 하나만 바꾼다.
 _RETENTION = timedelta(days=365)
@@ -147,6 +152,57 @@ class PostgresRedactedSummaryService:
                 summary_id = str(row["id"])
         return {"id": summary_id, "ref": redacted_summary_ref(summary_id)}
 
+    def read(self, identity: ProductIdentity, summary_id: str) -> dict[str, Any]:
+        """요약 한 건 — **없으면 `resolved: False`, 404 가 아니다** (PLAN_50 D-4).
+
+        🔴 **404 를 주지 않는 것이 이 엔드포인트의 핵심 계약이다.** 에이전트 경로가 만드는
+        참조는 전부 dangling 이다 — `incidents.py:607` 이 `redacted:{dedupe_key}` 를
+        만드는데 그 값은 UUID 가 아니라 애초에 이 저장소를 가리키지 못한다. 없는 참조를
+        404 로 주면 화면이 그것을 실패로 그리고, **정상 사고가 통째로 고장으로 보인다.**
+        "요약이 아직 없다" 는 사고의 **정상 상태**다.
+
+        🔒 그래서 역할 검사를 **먼저** 한다. 없는 id 에도 200 을 주는 계약이라, 인가를 뒤에
+        두면 존재 여부가 `resolved` 값으로 새어 나간다.
+        """
+        if identity.role not in _READER_ROLES:
+            raise PermissionDenied("this role may not read redacted summaries")
+        scope = GucTenantScope(
+            identity.tenant_id, actor_id=identity.actor_id, actor_role=identity.role
+        )
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                # 🔒 UUID 가 아니면 **조회하지 않고** 미해결로 답한다. 에이전트가 만든
+                #    `redacted:{dedupe_key}` 가 정확히 이 모양이라, 여기서 422 를 내면
+                #    그 사고들이 전부 오류로 보인다.
+                try:
+                    normalized = str(UUID(summary_id))
+                except ValueError:
+                    return {"resolved": False, "id": summary_id}
+                cur.execute(
+                    "SELECT id::text AS id, store_id::text AS store_id, purpose, body, "
+                    "author_role, created_at FROM redacted_summaries "
+                    "WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, normalized),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    # 남의 테넌트 요약도 여기로 떨어진다(RLS + `tenant_id` 조건). 존재
+                    # 여부를 구분해 주지 않는 것이 옳다.
+                    return {"resolved": False, "id": summary_id}
+                # 🔒 **매장 범위를 다시 본다.** 테넌트가 같아도 남의 매장 사고의 요약을
+                #    읽으면 안 된다. id 를 어떻게 알아냈든 여기서 막힌다.
+                self._require_store(cur, identity, str(row["store_id"]))
+                return {
+                    "resolved": True,
+                    "id": str(row["id"]),
+                    "storeId": str(row["store_id"]),
+                    "purpose": str(row["purpose"]),
+                    "body": str(row["body"]),
+                    "authorRole": str(row["author_role"]),
+                    "createdAt": row["created_at"],
+                }
+
 
 def create_redacted_summary_router(
     *,
@@ -190,5 +246,16 @@ def create_redacted_summary_router(
         except Exception as exc:
             translate(exc)
         return {"status": "created", **created}
+
+    @router.get("/v1/redacted-summaries/{summary_id}")
+    def read(summary_id: str, request: Request) -> dict[str, object]:
+        """🔒 **없는 요약도 200 이다** (`resolved: false`). 위 `read` 의 docstring 참조 —
+        404 로 주면 에이전트가 만든 정상 사고가 전부 고장으로 보인다.
+        """
+        try:
+            summary = configured().read(identity(request), summary_id)
+        except Exception as exc:
+            translate(exc)
+        return {"status": "ok", **summary}
 
     return router

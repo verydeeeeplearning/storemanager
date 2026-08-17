@@ -51,5 +51,9 @@ def register_staff(
         "employment_status": registration.employment_status.value,
         "self_consent_ref": registration.self_consent_ref,
         "is_minor": registration.is_minor,
+        # 🔴 2026-08-17 추가. 그 전에는 `StaffRegistration` 이 들고 온 `hire_date` 를 이 dict
+        #    이 **조용히 버렸고**(컬럼도 없었다), 그래서 LAB-01 계속근로기간 판정이 전원
+        #    "입사일 미상" 으로 fail-closed 했다. 도메인이 실어 온 것을 떨어뜨리지 않는다.
+        "hire_date": registration.hire_date,
     }
     return repo.insert("staff", row, scope)

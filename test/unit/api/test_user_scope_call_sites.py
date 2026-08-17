@@ -26,11 +26,25 @@ _DEFINITION_SITE = "infrastructure/api/auth.py"
 _ALLOWED_CALL_SITES = frozenset(
     {
         ("infrastructure/api/onboarding.py", "create_onboarding_router.user_scope"),
+        # 🔒 **두 번째이자 같은 이유의 자리** (2026-08-17 · F0 직원 초대).
+        #    초대 수락자는 **아직 테넌트가 없다** — 그것이 초대의 정의다. tenant-scope 를
+        #    요구하면 "테넌트에 들어가려는 호출에 테넌트 소속을 요구" 하는 셈이라 초대가
+        #    원리상 성립하지 않는다.
+        #
+        #    ⚠️ 완화의 대가는 **토큰이 곧 인가 근거**라는 것이고, 방어는 셋이다:
+        #    256비트 난수 · 만료(기본 7일) · 단회성(`FOR UPDATE` + `status='accepted'`).
+        #    이 셋 중 하나라도 빠지면 이 예외는 정당화되지 않는다 —
+        #    `test/security/test_invitation_token.py` 가 셋을 고정한다.
+        ("infrastructure/api/invitations.py", "create_invitation_router.invitee"),
     }
 )
 
 _ALLOWED_ROUTES = frozenset({"provisional_workspace_route"})
-"""`onboarding.py` 안에서 user-scope 헬퍼를 참조해도 되는 **라우트 함수**."""
+"""`onboarding.py` 안에서 user-scope 헬퍼를 참조해도 되는 **라우트 함수**.
+
+⚠️ 이 목록은 `onboarding.py` **한 파일**에만 적용된다(아래 검사 2). 다른 모듈의 라우트는
+검사 1(호출처 전수)이 담당한다 — `invitations.py` 의 `accept_route` 가 그쪽이다.
+"""
 
 
 def _call_name(node: ast.Call) -> str | None:

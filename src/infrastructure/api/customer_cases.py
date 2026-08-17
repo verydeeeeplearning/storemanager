@@ -87,6 +87,24 @@ _RESPONSE_CODES = frozenset(
 )
 _OPAQUE_REF = r"^[a-z][a-z0-9_-]{1,31}:[A-Za-z0-9._:/-]{1,480}$"
 
+_REDACTED_REF = r"^redacted:[A-Za-z0-9._:/-]{1,480}$"
+"""🔴 **F08 의 `redactedBodyRef` 에는 이 패턴이 없었다** (PLAN_50 Phase 4 · 2026-08-17).
+
+같은 파일의 `rawQuarantineRef` 는 `^quarantine:...` 를 걸고, 같은 계통인 사고(F09)의
+`redactedSummaryRef` 도 `incidents.py:99-101` 에서 같은 모양을 건다. **이 필드 하나만
+`min_length`·`max_length` 뿐이었다.** 도메인(`_required()` = 비어있지 않음)도 DB
+(`0055:58` `btrim(...) <> ''`)도 마찬가지라, **고객이 보낸 원문이 그대로 실려도 아무것도
+막지 않았다** — PII 검사 자체가 이 경로에 걸리지 않는다.
+
+`redacted:` 접두사는 *"텍스트를 쓰지 마라"* 가 아니라 **"정제한 요약을 어딘가 두고 그
+주소를 달라"** 는 뜻이다. 그 저장소는 `PLAN_50` Phase 1 이 만들었다
+(`POST /v1/redacted-summaries`).
+
+🔒 **DB CHECK 는 걸지 않았다.** 기존 행이 패턴에 맞지 않으면 마이그레이션이 통째로
+실패하고, 그때 잃는 것은 이 검증이 아니라 배포다. 인입에서 막는 것으로 충분하다 —
+새로 들어오는 값이 전부 옳으면 저장소는 시간이 지나며 수렴한다.
+"""
+
 ConnFactory = Callable[[], Connection]
 
 
@@ -99,7 +117,7 @@ class ManualIntakeBody(_Model):
     case_type: CustomerCaseType = Field(alias="caseType")
     source_ref: str = Field(alias="sourceRef", min_length=1, max_length=500)
     channel_ref: str = Field(alias="channelRef", min_length=1, max_length=200)
-    redacted_body_ref: str = Field(alias="redactedBodyRef", min_length=1, max_length=500)
+    redacted_body_ref: str = Field(alias="redactedBodyRef", pattern=_REDACTED_REF)
     raw_quarantine_ref: str | None = Field(
         default=None,
         alias="rawQuarantineRef",
@@ -171,7 +189,9 @@ class ManualAttestationBody(_Model):
 class ReopenBody(_Model):
     expected_version: int = Field(alias="expectedVersion", ge=1)
     channel: str = Field(min_length=1, max_length=200)
-    redacted_body_ref: str = Field(alias="redactedBodyRef", min_length=1, max_length=500)
+    # 🔒 재오픈도 **인입**이다 — 고객이 다시 보낸 문장이 여기로 들어온다. 최초 접수만 막고
+    #    여기를 열어 두면 같은 구멍이 재오픈 경로로 남는다.
+    redacted_body_ref: str = Field(alias="redactedBodyRef", pattern=_REDACTED_REF)
     raw_quarantine_ref: str | None = Field(
         default=None,
         alias="rawQuarantineRef",

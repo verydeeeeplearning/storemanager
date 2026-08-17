@@ -35,11 +35,17 @@ class _RecordingDirectory:
     """`AuthDirectoryPort` 스파이. `fail=True` 면 실패 경로를 재현한다."""
 
     def __init__(self, *, fail: bool = False) -> None:
-        self.calls: list[dict[str, str]] = []
+        self.calls: list[dict[str, str | None]] = []
         self.fail = fail
 
-    def assign_tenant(self, *, actor_id: str, tenant_id: str, role: str) -> None:
-        self.calls.append({"actor_id": actor_id, "tenant_id": tenant_id, "role": role})
+    def assign_tenant(
+        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+    ) -> None:
+        # 🔒 대역은 실물과 **같은 것을 기록**해야 한다. `store_id` 를 삼키면 "직원 토큰이
+        #    매장을 싣는가" 를 이 대역으로는 영영 확인할 수 없고, 그 확인이 F0 의 핵심이다.
+        self.calls.append(
+            {"actor_id": actor_id, "tenant_id": tenant_id, "role": role, "store_id": store_id}
+        )
         if self.fail:
             raise RuntimeError("supabase admin unavailable")
 
@@ -106,8 +112,15 @@ class TestProvisioning:
 
         body = client.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()
 
+        # 🔒 `store_id` 는 **명시적 `None`** 이다. 키를 빼면 Admin API 가 병합이라 이전 값이
+        #    살아남고, 그러면 점주 토큰이 옛 매장을 계속 주장한다.
         assert directory.calls == [
-            {"actor_id": actor, "tenant_id": body["tenantId"], "role": "owner"}
+            {
+                "actor_id": actor,
+                "tenant_id": body["tenantId"],
+                "role": "owner",
+                "store_id": None,
+            }
         ]
 
     def test_calling_it_twice_returns_the_same_workspace(

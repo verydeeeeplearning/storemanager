@@ -119,6 +119,15 @@ class CustomerInteraction:
             (self.source_ref, "source_ref"),
         ):
             _required(value, label)
+        # 🔴 **접두사 검사가 없었다** (PLAN_50 Phase 4 · 2026-08-17). `_required` 는
+        #    "비어있지 않음" 만 보므로 고객이 보낸 원문이 그대로 실려도 통과했다 —
+        #    PII 검사가 이 경로에 아예 걸리지 않는다는 뜻이다.
+        #    선례는 `incident.py:250-251` 이고 같은 문장을 쓴다.
+        #    ⚠️ 이 클래스는 저장소 읽기(`customer_case_repository.py`)에서도 재구성되므로,
+        #    이 검사는 **저장된 값도 이 모양이어야 한다**는 선언이다. 그래서 DB CHECK 는
+        #    걸지 않았다(기존 행이 어긋나면 마이그레이션이 실패한다) — 인입에서 막는다.
+        if not self.redacted_body_ref.startswith("redacted:"):
+            raise InvalidValue("interaction body must be a redacted reference")
         if not isinstance(self.direction, InteractionDirection):
             raise InvalidValue("direction must use canonical vocabulary")
         _aware(self.occurred_at, "occurred_at")

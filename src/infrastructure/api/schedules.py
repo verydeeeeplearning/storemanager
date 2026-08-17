@@ -388,6 +388,54 @@ class VacancySelfEnvelopeDTO(FeatureEnvelopeDTO):
     data: VacancySelfStatusDTO  # type: ignore[assignment]
 
 
+class SelfShiftDTO(_ScheduleModel):
+    """직원 **본인**의 확정 시프트 한 건."""
+
+    shift_id: str
+    start_at: datetime
+    end_at: datetime
+    break_minutes: int
+    role: str | None = None
+
+
+class SelfVacancyDTO(_ScheduleModel):
+    """직원이 지원 여부를 판단할 수 있는 최소 정보.
+
+    🔒 **결근자·후보 순위를 싣지 않는다.** `schedule_vacancies` 에는 `staff_id`(결근한
+    사람)와 `candidate_order`(순위)가 있지만 둘 다 다른 직원이 알 일이 아니다 — 전자는
+    동료의 결근 사유를 알리는 것이고, 후자는 공정성 심사 결과다.
+    """
+
+    vacancy_id: str
+    shift_start_at: datetime
+    shift_end_at: datetime
+
+
+class SelfScheduleDTO(_ScheduleModel):
+    """`F3` 직원 근무표 — 결정 D-E.
+
+    🔴 **초안을 보여주지 않는다.** 대신 `cycle_state` 로 *"근무표 구성 중입니다"* 를 말한다.
+    초안에는 타인의 `staff_id`·후보 순위·공정성 심사가 섞여 있고, 그것을 직원에게 열려면
+    권한을 넓혀야 하는데 그 대가가 너무 크다(`SPEC_화면_배선` §4).
+
+    `cycle_state`:
+    - `published` — 확정됐다. `shifts` 가 채워진다.
+    - `in_progress` — 만드는 중이다. 확정되면 알림이 간다.
+    - `none` — 이 주간의 근무표가 아직 시작되지 않았다.
+    """
+
+    store_id: str
+    date_from: date
+    date_to: date
+    cycle_state: Literal["published", "in_progress", "none"]
+    shifts: tuple[SelfShiftDTO, ...]
+    vacancies: tuple[SelfVacancyDTO, ...]
+
+
+class SelfScheduleEnvelopeDTO(FeatureEnvelopeDTO):
+    data: SelfScheduleDTO  # type: ignore[assignment]
+
+
 class ScheduleApprovalPreparationDTO(_ScheduleModel):
     id: str
     store_id: str
@@ -1374,14 +1422,20 @@ class PostgresScheduleService:
         staff_ids = sorted({item.staff_id for item in assignments})
         profiles: dict[str, StaffProfile] = {}
         if staff_ids:
+            # 🔴 `hire_date` 를 싣는다 (2026-08-17). 이전에는 세 곳 전부 이 컬럼을 읽지
+            #    않아 `StaffProfile.hire_date` 가 **항상 `None`** 이었고, 그래서
+            #    `run_labor_eligibility` 가 *"입사일 미상 — 계속근로기간 산정 불가"* 로
+            #    전원 언제나 fail-closed 했다. 안전한 실패라 오류로 보이지 않았다.
             cur.execute(
-                "SELECT staff_id,is_minor FROM staff WHERE tenant_id=%s "
+                "SELECT staff_id,is_minor,hire_date FROM staff WHERE tenant_id=%s "
                 "AND staff_id=ANY(%s::text[])",
                 (identity.tenant_id, staff_ids),
             )
             profiles = {
                 str(row["staff_id"]): StaffProfile(
-                    staff_id=str(row["staff_id"]), is_minor=bool(row["is_minor"])
+                    staff_id=str(row["staff_id"]),
+                    is_minor=bool(row["is_minor"]),
+                    hire_date=row["hire_date"],
                 )
                 for row in cur.fetchall()
             }
@@ -1636,7 +1690,8 @@ class PostgresScheduleService:
             self._latest_availability(cur, identity, str(cycle["id"])) if cycle is not None else {}
         )
         cur.execute(
-            "SELECT staff.staff_id,staff.is_minor FROM staff JOIN tenant_memberships membership "
+            "SELECT staff.staff_id,staff.is_minor,staff.hire_date FROM staff "
+            "JOIN tenant_memberships membership "
             "ON membership.tenant_id=staff.tenant_id AND membership.user_id=staff.staff_id "
             "WHERE staff.tenant_id=%s AND membership.store_id=%s "
             "AND membership.role='staff' AND membership.status='active' "
@@ -1670,7 +1725,9 @@ class PostgresScheduleService:
         )
         profiles = {
             str(row["staff_id"]): StaffProfile(
-                staff_id=str(row["staff_id"]), is_minor=bool(row["is_minor"])
+                staff_id=str(row["staff_id"]),
+                is_minor=bool(row["is_minor"]),
+                hire_date=row["hire_date"],
             )
             for row in staff_rows
         }
@@ -2873,6 +2930,187 @@ class PostgresScheduleService:
             projection_as_of=as_of,
         )
 
+    def self_schedule(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        date_from: date,
+        date_to: date,
+    ) -> SelfScheduleEnvelopeDTO:
+        """`F3` 직원 근무표 — **본인 확정 시프트 + 자기 관련 공석**만 (결정 D-E).
+
+        ## 🔴 왜 기존 읽기를 열지 않고 새로 만들었나
+
+        스케줄 읽기 5종(`/v1/schedules`·`/schedules/cycles/{id}`·`/schedules/drafts/{id}`·
+        `/v1/vacancies`·`/v1/vacancies/{id}`)은 전부 `_access` → `_DASHBOARD_ROLES` 를
+        지나고 거기에 `staff` 가 없다. 그것을 넓히면 직원이 **매장 전원의 초안·후보 순위·
+        공정성 심사**까지 보게 된다 — 필요한 것은 권한 완화가 아니라 **좁은 창**이다.
+
+        ## 🔒 초안을 보여주지 않는다
+
+        대신 `cycle_state='in_progress'` 로 *"근무표 구성 중입니다"* 를 말한다. 제시된 두
+        안(확정만 / 초안까지)보다 나은 제3안이다 — 초안에 섞인 타인 정보를 감추면서
+        *"다음 주 근무 언제 나와요?"* 를 푼다.
+
+        ## 🔒 공석은 **자기 관련된 것만**
+
+        `vacancy_self_status` 가 이미 *"staff may read only related schedule vacancies"* 로
+        막고 있다. 목록이 그보다 넓으면 **목록 자체가 새 노출면**이 된다 — 단건은 막고
+        목록은 여는 것은 게이트를 우회로 여는 것과 같다.
+        """
+        _validate_range(date_from, date_to)
+        as_of = self._now()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._self_access(cur, identity, store_id)
+                # 🔒 `confirmed_shifts`(`:1532`)와 **같은 시간대 기준**을 쓴다. 다르면 같은
+                #    주를 물어도 점주 화면과 직원 화면의 경계 하루가 어긋난다.
+                window_start = datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE)
+                window_end = datetime.combine(
+                    date_to + timedelta(days=1), datetime.min.time(), _KOREA_TIMEZONE
+                )
+
+                # 🔒 `staff_id` 가 비어 있던 시절의 행은 `user_id` 로만 사람을 가리킨다 —
+                #    `clock_in` 이 쓰는 것과 **같은 조건**이라야 근무표와 출퇴근이 어긋나지
+                #    않는다(`operations.py:580`).
+                cur.execute(
+                    "SELECT id::text AS id, COALESCE(shift_id, id::text) AS shift_id, "
+                    "start_at, end_at, COALESCE(break_minutes,0) AS break_minutes, role "
+                    "FROM shifts WHERE tenant_id=%s AND store_id=%s AND status='committed' "
+                    "AND (staff_id=%s OR (staff_id IS NULL AND user_id::text=%s)) "
+                    "AND start_at >= %s AND start_at < %s ORDER BY start_at, id",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        identity.actor_id,
+                        identity.actor_id,
+                        window_start,
+                        window_end,
+                    ),
+                )
+                shifts = tuple(
+                    SelfShiftDTO(
+                        shift_id=str(row["shift_id"]),
+                        start_at=row["start_at"],
+                        end_at=row["end_at"],
+                        break_minutes=int(row["break_minutes"]),
+                        role=None if row["role"] is None else str(row["role"]),
+                    )
+                    for row in cur.fetchall()
+                )
+
+                cycle_state = self._self_cycle_state(
+                    cur,
+                    identity,
+                    store_id=store_id,
+                    window_start=window_start,
+                    window_end=window_end,
+                )
+                vacancies = self._self_vacancies(
+                    cur,
+                    identity,
+                    store_id=store_id,
+                    window_start=window_start,
+                    window_end=window_end,
+                )
+
+        data = SelfScheduleDTO(
+            store_id=store_id,
+            date_from=date_from,
+            date_to=date_to,
+            cycle_state=cycle_state,
+            shifts=shifts,
+            vacancies=vacancies,
+        )
+        return SelfScheduleEnvelopeDTO(
+            data=data,
+            primary_capability_id="peo01",
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(),
+            effect_capability=EffectCapability.PROPOSAL_ONLY,
+            # 🔒 직원은 근무표를 **바꾸지 못한다.** 할 수 있는 것은 공석 응답뿐이고 그것은
+            #    각 공석의 `/me` 엔드포인트가 소유한다.
+            available_actions=(),
+            projection_as_of=as_of,
+        )
+
+    @staticmethod
+    def _self_cycle_state(
+        cur: Any,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        window_start: datetime,
+        window_end: datetime,
+    ) -> Literal["published", "in_progress", "none"]:
+        """이 기간의 근무표가 어느 단계인가 — **초안 내용은 보지 않는다.**
+
+        🔒 `confirmed` 가 하나라도 있으면 `published` 다. 확정된 주와 만드는 중인 주가
+        겹칠 수 있고, 그때 직원에게 정확한 것은 *"확정된 것이 있다"* 이다.
+        """
+        cur.execute(
+            "SELECT status FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s "
+            "AND week_start >= (%s::timestamptz - interval '7 days')::date "
+            "AND week_start <= %s::date",
+            (identity.tenant_id, store_id, window_start, window_end),
+        )
+        statuses = {str(row["status"]) for row in cur.fetchall()}
+        if "confirmed" in statuses:
+            return "published"
+        if statuses & {"planning", "draft_ready", "approval_required"}:
+            return "in_progress"
+        return "none"
+
+    @staticmethod
+    def _self_vacancies(
+        cur: Any,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        window_start: datetime,
+        window_end: datetime,
+    ) -> tuple[SelfVacancyDTO, ...]:
+        """🔒 `vacancy_self_status` 와 **같은 관련성 규칙**을 쓴다 — 결근 당사자이거나
+        후보 스냅샷에 이름이 있는 공석만. 목록이 단건보다 넓으면 게이트가 무의미해진다.
+        """
+        cur.execute(
+            "SELECT id::text AS id, staff_id, shift_start_at, shift_end_at "
+            "FROM schedule_vacancies WHERE tenant_id=%s AND store_id=%s "
+            "AND shift_start_at >= %s AND shift_start_at < %s ORDER BY shift_start_at, id",
+            (identity.tenant_id, store_id, window_start, window_end),
+        )
+        rows = [dict(row) for row in cur.fetchall()]
+        if not rows:
+            return ()
+        cur.execute(
+            "SELECT DISTINCT ON (vacancy_id) vacancy_id::text AS vacancy_id, payload "
+            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+            "AND vacancy_id = ANY(%s::uuid[]) AND artifact_kind='candidate_snapshot' "
+            "ORDER BY vacancy_id, created_at DESC, id DESC",
+            (identity.tenant_id, [row["id"] for row in rows]),
+        )
+        candidates: dict[str, bool] = {}
+        for snapshot in cur.fetchall():
+            payload = snapshot["payload"] if isinstance(snapshot["payload"], Mapping) else {}
+            listed = payload.get("candidates")
+            candidates[str(snapshot["vacancy_id"])] = isinstance(listed, list) and any(
+                isinstance(item, Mapping) and item.get("staff_id") == identity.actor_id
+                for item in listed
+            )
+        return tuple(
+            SelfVacancyDTO(
+                vacancy_id=str(row["id"]),
+                shift_start_at=row["shift_start_at"],
+                shift_end_at=row["shift_end_at"],
+            )
+            for row in rows
+            if str(row["staff_id"]) == identity.actor_id or candidates.get(str(row["id"]), False)
+        )
+
     def vacancy_self_status(
         self, identity: ProductIdentity, *, vacancy_id: str
     ) -> VacancySelfEnvelopeDTO:
@@ -3083,6 +3321,30 @@ def create_schedule_router(
         try:
             actor = identity(request)
             return configured().cycle_detail(actor, cycle_id=str(cycle_id))
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/schedules/me", response_model=SelfScheduleEnvelopeDTO)
+    def self_schedule(
+        request: Request,
+        store_id: Annotated[UUID, Query()],
+        date_from: Annotated[date, Query()],
+        date_to: Annotated[date, Query()],
+    ) -> SelfScheduleEnvelopeDTO:
+        """`F3` 직원 근무표 — 서비스 docstring 참조.
+
+        ⚠️ **경로 순서에 주의한다.** `/v1/schedules/me` 는 `/v1/schedules/cycles/{id}` 나
+        `/v1/schedules/drafts/{id}` 와 겹치지 않지만, 나중에 `/v1/schedules/{id}` 를 만들면
+        `me` 가 그 id 로 잡힌다 — 그때는 이 라우트를 **먼저** 등록해야 한다.
+        """
+        try:
+            actor = identity(request)
+            return configured().self_schedule(
+                actor,
+                store_id=str(store_id),
+                date_from=date_from,
+                date_to=date_to,
+            )
         except Exception as exc:
             translate(exc)
 

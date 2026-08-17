@@ -59,9 +59,41 @@ def test_it_writes_the_tenant_into_app_metadata():
 
     call = transport.calls[0]
     assert call["url"] == f"{_URL}/auth/v1/admin/users/{_ACTOR}"
-    assert call["json"] == {"app_metadata": {"tenant_id": _TENANT, "role": "owner"}}
+    # 🔒 `store_id` 는 **명시적 `None`** 으로 나간다(2026-08-17 · F0). 아래 테스트가 이유를
+    #    설명한다 — 키를 빼면 Admin API 가 병합이라 이전 값이 살아남는다.
+    assert call["json"] == {
+        "app_metadata": {"tenant_id": _TENANT, "role": "owner", "store_id": None}
+    }
     # 🔒 사용자가 고칠 수 있는 곳에 권한을 적지 않는다.
     assert "user_metadata" not in call["json"]
+
+
+def test_it_carries_the_store_for_store_scoped_roles():
+    """🔒 직원·매니저는 **매장 범위**로 소속된다 (`F0`).
+
+    그 사실이 토큰에 실리지 않으면 `schedules._self_access` 의
+    `identity.store_id != store_id` 에서 전원이 막힌다 — DB 에는 옳은 멤버십이 있는데
+    토큰만 모르는 상태라, 실패가 인가 결함이 아니라 "화면이 안 나온다"로 보인다.
+    """
+    directory, transport = _directory(_Response(200))
+    directory.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="staff", store_id="store-1")
+
+    assert transport.calls[0]["json"]["app_metadata"] == {
+        "tenant_id": _TENANT,
+        "role": "staff",
+        "store_id": "store-1",
+    }
+
+
+def test_the_store_key_is_always_present_so_a_move_clears_the_old_one():
+    """🔴 **키를 조건부로 넣지 않는다.** Admin API 의 `app_metadata` 갱신은 **병합**이라,
+    `store_id` 를 빼면 이전 값이 **살아남는다.** 매장을 옮긴 직원의 토큰이 옛 매장을 계속
+    주장하게 되고 `_self_access` 는 그 주장을 믿는다.
+    """
+    directory, transport = _directory(_Response(200))
+    directory.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="owner")
+
+    assert "store_id" in transport.calls[0]["json"]["app_metadata"]
 
 
 def test_it_authenticates_with_the_service_role_key():

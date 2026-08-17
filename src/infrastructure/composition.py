@@ -200,6 +200,54 @@ def build_workspace_provisioning_service() -> Any | None:
     )
 
 
+def build_invitation_service() -> Any | None:
+    """F0 초대 **발급·목록·취소** — 발급자는 이미 테넌트 소속이라 app 롤로 충분하다."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.invitations import PostgresStaffInvitationService
+
+    return PostgresStaffInvitationService(lambda: psycopg.connect(dsn))
+
+
+def build_invitation_acceptance_service() -> Any | None:
+    """F0 초대 **수락** — `build_workspace_provisioning_service` 와 같은 요구사항이다.
+
+    🔒 **서비스 롤 DSN 과 Admin 키가 둘 다 필요하다.** 수락은 `users` 행을 만들고
+    `app_metadata` 를 적는다 — 전자는 FORCE RLS 라 GUC 에 넣을 값이 아직 없고(그 값을
+    정하는 것이 이 쓰기다), 후자가 없으면 DB 에는 직원인데 토큰은 영원히 모르는 계정이
+    남는다. 둘 중 하나만 있으면 조립하지 않는다 — **반쪽 성공이 가장 나쁘다.**
+    """
+    service_dsn = resolve_service_dsn()
+    url = os.environ.get("SUPABASE_URL", "").strip()
+    admin_key = os.environ.get(SUPABASE_SERVICE_ROLE_KEY_ENV, "").strip()
+
+    if not service_dsn:
+        if _is_prod():
+            raise RuntimeError(
+                "APP_ENV=prod requires a service-role DSN for invitation acceptance "
+                f"({' or '.join(SERVICE_DSN_ENV)})"
+            )
+        return None
+    if not url or not admin_key:
+        if _is_prod():
+            raise RuntimeError(
+                f"APP_ENV=prod requires SUPABASE_URL and {SUPABASE_SERVICE_ROLE_KEY_ENV} "
+                "for invitation acceptance"
+            )
+        return None
+
+    from src.infrastructure.api.invitations import PostgresInvitationAcceptanceService
+    from src.infrastructure.auth.supabase_directory import SupabaseAuthDirectory
+
+    return PostgresInvitationAcceptanceService(
+        ServiceConnFactory(service_dsn),
+        auth_directory=SupabaseAuthDirectory(url, admin_key),
+    )
+
+
 def build_product_action_stager() -> Callable[[object, object], object] | None:
     """검증된 product action과 승인 요청을 한 tenant 트랜잭션에 staging한다."""
     dsn = state_db_dsn()
