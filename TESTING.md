@@ -412,6 +412,8 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | **exporter 단일화**(PLAN_51 Phase 2) | `test/unit/agents/test_tick_driver_composition.py`(주입 트레이서 재사용 · tracer 없이는 `TypeError`) |
 | **OTel id 파생**(PLAN_51 Phase 3) | `test/unit/observability/test_otel_id_derivation.py`(6) — 폭 32/16 hex · 결정론 · raw 헤더 거부 |
 | **trace 계층**(PLAN_51 Phase 3 · SC-1) | `test/unit/observability/test_trace_hierarchy.py`(3) — trace 1건·root 1개·자식 전부 parent |
+| **커넥션 풀**(PLAN_51 Phase 2) | `test/integration/test_connection_pool_pg.py`(4) — 백엔드 재사용 · DSN당 풀 1개 · **테넌트 GUC 미누수** |
+| **팩토리 계약**(PLAN_51 Phase 2) | `test/harness/test_connection_factory_contract.py`(3, 상시) — 팩토리 결과를 `with` 밖에서 붙잡으면 실패. 양성 대조 + 빌더 호출 면제 |
 
 ### PLAN_26 AgentOps Cloud-native Overlay
 | Area | 테스트 |

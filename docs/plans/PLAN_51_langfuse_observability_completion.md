@@ -581,7 +581,7 @@ counts after : SpanExportCounts(succeeded=0, failed=1)
 
 | 위험 | 실측 결과 |
 |---|---|
-| `with` 없이 팩토리를 호출하는 소비자 (풀에 반납되지 않는다) | **0건.** 이름 변형 전수 확인 — `self._connect()` 267건 전부 `with`, `conn_factory()`·`app_factory()`·`self._factory()`·`self._conn()` 도 `with` 밖 호출 0건 |
+| `with` 없이 팩토리를 호출하는 소비자 (풀에 반납되지 않는다) | 🔴 **감사 결론이 틀렸다.** `self._connect()` 267건은 전부 `with` 였으나 `conn = conn_factory()` 형태 **1건**(`_list_tenant_ids`)을 놓쳤다 — grep 제외 조건에 `= ` 를 넣어 증거를 지웠다(`[[grep-shaped-conclusions]]`). 전체 스위트가 잡았고 이제 **AST 센서**가 지킨다 |
 | 🔒 **세션 GUC 누수 = cross-tenant** (재사용된 커넥션이 앞 차용자의 테넌트를 물고 있다) | **닫혀 있다.** `GucTenantScope.apply` 가 `set_config(..., true)` = **트랜잭션 로컬**이고 주석이 이유를 *"풀링 누수 방지"* 로 명시한다(`tenant_scope.py:33-35`). 레포가 풀링을 미리 예상했다 |
 
 부수 확인: `is_local=true` 는 트랜잭션 안에서만 유효하므로 autocommit 커넥션에서는 no-op 이

@@ -1549,8 +1549,11 @@ def _conn_factory(dsn: str) -> Callable[[], Any]:
 
     ## 왜 이 교체가 안전한가 (2026-08-17 전수 감사)
 
-    1. `with` 없이 팩토리를 호출하는 소비자(= 풀에 반납되지 않는다) → **0건**.
-       이름 변형까지 전수 확인했다.
+    1. `with` 없이 팩토리를 호출하는 소비자(= 풀에 반납되지 않는다) → 🔴 감사에서 **"0건"이라
+       결론했으나 틀렸다.** `_list_tenant_ids`가 `conn = conn_factory()` 후 손으로 닫고 있었고,
+       grep 제외 조건에 `= `를 넣어 정확히 그 패턴을 걸러냈다. 전체 스위트가 잡았다.
+       이제 `test/harness/test_connection_factory_contract.py`가 AST로 강제한다 —
+       사람의 열거를 신뢰 근거로 쓰지 않는다.
     2. 🔒 세션 GUC 누수 = cross-tenant → **구조적으로 불가**. `GucTenantScope.apply`가
        `set_config(…, true)` 즉 **트랜잭션 로컬**이고(`tenant_scope.py:33-35`) 주석이
        이유를 *"풀링 누수 방지"*로 명시한다. 그 가정은
@@ -1856,14 +1859,18 @@ class _TenantCapabilityRuntime:
 
 
 def _list_tenant_ids(conn_factory: Callable[[], Any]) -> list[str]:
-    """List only scheduler-visible tenant ids through the reviewed DB function."""
-    conn = conn_factory()
-    try:
-        with conn.cursor() as cur:  # type: ignore[attr-defined]
-            cur.execute("SELECT tenant_id FROM app.list_tick_tenants()")
-            return [str(r[0]) for r in cur.fetchall()]
-    finally:
-        conn.close()  # type: ignore[attr-defined]
+    """List only scheduler-visible tenant ids through the reviewed DB function.
+
+    🔴 **`with` 를 쓴다 — 손으로 `close()` 하지 않는다**(PLAN_51 Phase 2). 팩토리는 이제 풀의
+    컨텍스트 매니저를 돌려주므로 `close()` 를 부르면 `AttributeError` 다. 그리고 닫는 것과
+    **반납**하는 것은 다르다 — 손으로 닫으면 커넥션이 풀로 돌아가지 않는다.
+
+    ⚠️ 이 함수가 레포에서 팩토리 결과를 변수에 담던 **유일한** 곳이었고, 풀 전환 감사에서
+    이것을 놓쳤다(grep 제외 조건에 `= ` 를 넣어 바로 이 패턴을 걸러냈다). 전체 스위트가 잡았다.
+    """
+    with conn_factory() as conn, conn.cursor() as cur:
+        cur.execute("SELECT tenant_id FROM app.list_tick_tenants()")
+        return [str(row[0]) for row in cur.fetchall()]
 
 
 def _checkpointer_ready(dsn: str | None) -> bool:
