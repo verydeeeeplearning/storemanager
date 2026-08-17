@@ -1632,8 +1632,22 @@ frozen ref 개정이라 코딩 에이전트가 단독으로 할 결정이 아니
       설계상 확정된다. 이 레포는 그 형태로 이미 물렸다(`[[upsert-tests-half-the-code]]`).
       재결정 조건 2개(run 당 이벤트 수 · 트리거 단위)를 센서로 박았다:
       `test_trajectory_append_cost_budget.py`
-- [ ] 누락 RED 4종 — 재개 후 traceparent 연속성 · SIGTERM drain 유실 0 · export 정확히 1회 ·
-      쿼리 예산
+- [x] ~~누락 RED 4종~~ — ✅ **완료(2026-08-17)**. 넷 다 **뮤테이션으로 검증**했다(통과하는
+      테스트는 그 자체로 증거가 아니다). 각 테스트에 양성 대조를 함께 뒀다.
+      - 재개 후 traceparent 연속성 · SIGTERM drain 유실 0 · export 정확히 1회 →
+        `test/unit/observability/test_trace_delivery_guarantees.py`(6). 뮤테이션 3종(root span
+        비결정론화 · `force_flush` no-op · `created` 검사 제거) 각각 해당 테스트만 빨개졌다.
+        🔑 drain 테스트는 `BatchSpanProcessor(schedule_delay=600s)` 로 **버퍼링을 실제로 만든다**
+        — `SimpleSpanProcessor` 로 쓰면 drain 을 지워도 통과하는 공허한 테스트가 된다
+      - 쿼리 예산 → `test/integration/test_trajectory_query_budget_pg.py`(3).
+        지연이 아니라 **`execute` 호출 수**를 센다(CI 에서 흔들리지 않는다). 대역을 손으로
+        만들지 않고 **실 커넥션에 위임하는 계수 프록시**를 썼다 — fake 를 새로 쓰면 실물보다
+        관대해진다(`[[narrow-test-runs-hide-broken-doubles]]`).
+        🔴 **게이트로 만들자마자 문서 숫자가 틀렸다는 것이 드러났다**: 검토는 "이벤트당 ~4
+        쿼리"라 적었으나 실측은 **5**다(GUC · `graph_runs FOR UPDATE` · 멱등 판정 ·
+        `max(event_seq)+1` · INSERT). 4번은 트리거가 **다시** 계산하는 값인데 낭비가 아니라
+        설계다 — 클라이언트가 배정하고 DB 가 연속성을 검증한다.
+        이것이 "측정·기록"을 pass/fail 로 바꾼 이유의 실례다
 - [x] ~~`gen_ai.*` 벤더 중립 속성(검토 M-7)~~ — ✅ **완료(2026-08-17, §10.8)**. live 확인 결과
       예외는 4~5개가 아니라 **비용 1개**였고 D-8=A안으로 결정됐다
 - [ ] 제품 API 17곳 커넥션 풀(PLAN_51 범위 밖)
