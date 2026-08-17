@@ -4,6 +4,7 @@ import { consentQuery } from '@/lib/consent-scope';
 import { E2E_CONSENT_COOKIE } from '@/lib/consent-server';
 import { e2eBranch } from '@/lib/e2e-branch';
 import { shouldServeFixture } from '@/lib/e2e-mock';
+import { allPresent, boundedText, isUuid, oneOf } from '@/lib/bff-input';
 import { proxyUpstream } from '@/lib/upstream';
 
 type ConsentBody = {
@@ -65,10 +66,17 @@ export async function POST(request: Request) {
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
 
   const body = await request.json().catch(() => null) as ConsentBody | null;
-  if (!consentInput(body)) return NextResponse.json({ detail: '동의 요청 형식이 올바르지 않습니다.' }, { status: 422 });
+  // 🔒 길이 상한까지 본다 — 상한 없는 문자열은 업스트림 왕복과 로그를 그만큼 부풀린다.
+  const fields = allPresent({
+    purpose: boundedText(body?.purpose, 200),
+    channel: boundedText(body?.channel, 100),
+    version: boundedText(body?.version, 100),
+    status: oneOf(body?.status, ['granted', 'objected'] as const),
+  });
+  if (!fields) return NextResponse.json({ detail: '동의 요청 형식이 올바르지 않습니다.' }, { status: 422 });
   if (shouldServeFixture(await e2eBranch())) {
-    const id = mockConsents.find(([, purpose]) => purpose === body.purpose)?.[0] ?? '99999999-9999-9999-9999-999999999999';
-    const created = NextResponse.json({ status: 'created', item: mockItem(id, body.purpose, body.status) }, { status: 201 });
+    const id = mockConsents.find(([, purpose]) => purpose === fields.purpose)?.[0] ?? '99999999-9999-9999-9999-999999999999';
+    const created = NextResponse.json({ status: 'created', item: mockItem(id, fields.purpose, fields.status) }, { status: 201 });
     // 🔒 픽스처가 **쓰기를 반영해야** 한다. 안 그러면 `B1a` 에서 저장에 성공한 사용자가
     //    루트로 돌아왔다가 게이트에 다시 걸려 무한 왕복한다 — 화면이 아니라 픽스처 탓에
     //    나는 실패이고, 그 실패는 진짜 결함처럼 보인다.
@@ -83,7 +91,19 @@ export async function POST(request: Request) {
   return proxyUpstream(`${apiUrl.replace(/\/$/, '')}/v1/control/consents`, {
     method: 'POST',
     headers: { authorization: `Bearer ${identity.accessToken}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ ...body, subjectId: identity.actorId }),
+    // 🔴 **본문을 spread 하지 않는다** (2026-08-17). 예전에는 `{ ...body, subjectId }` 라
+    //    클라이언트가 보낸 임의 필드가 그대로 업스트림에 갔다 — `extra="forbid"` 덕에
+    //    422 로 막히지만 그것은 **업스트림이 엄격해서** 안전한 것이지 우리가 막은 것이
+    //    아니다(`SPEC_화면_배선` §5 절차 5).
+    //    🔒 `subjectId` 는 **검증된 신원**에서만 온다 — 철회가 `subject_id == actor_id`
+    //    를 요구하므로 여기서 어긋나면 나중에 100% 실패하는 철회 버튼이 된다.
+    body: JSON.stringify({
+      subjectId: identity.actorId,
+      purpose: fields.purpose,
+      channel: fields.channel,
+      version: fields.version,
+      status: fields.status,
+    }),
   });
 }
 
@@ -92,7 +112,9 @@ export async function DELETE(request: Request) {
   if (!identity) return NextResponse.json({ detail: '로그인이 필요합니다.' }, { status: 401 });
 
   const body = await request.json().catch(() => null) as { consentId?: string } | null;
-  if (!body?.consentId || !/^[0-9a-f-]{36}$/i.test(body.consentId)) {
+  // 🔒 예전 정규식 `^[0-9a-f-]{36}$` 은 `------------------------------------` 도
+  //    통과시켰다. UUID 형태를 실제로 요구한다.
+  if (!isUuid(body?.consentId)) {
     return NextResponse.json({ detail: '철회할 동의를 확인해 주세요.' }, { status: 422 });
   }
   if (shouldServeFixture(await e2eBranch())) {
