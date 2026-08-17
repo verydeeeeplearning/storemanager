@@ -511,14 +511,30 @@ test/integration/test_law_ingest_live.py:29-35
 > **쓰기 경로에서만** 예외를 열었다(검색 경로에서 `tenant=''`는 "테넌트를 모르는 호출자"
 > 라는 다른 뜻이라 열지 않았다).
 >
-> **③이 남은 진짜 이유다.** `PostgresPolicyProvider.snapshot_from_cursor`는 capability로
-> `definition.feature_ids[0]`을 찾아 **위임 정책을 컴파일**한다(`:157-164`). 즉 capability는
-> 라벨이 아니라 권위 입력이라 남의 것을 빌리면 그 기능의 위임 권한이 인입 잡에 얼어붙는다.
-> 그런데 플랫폼 코퍼스 적재는 테넌트의 기능이 아니라 `feature_ids`·`sensor_key`·
-> `projector_key`·`readiness_requirements`를 줄 것이 없다. 카탈로그에 **비-기능 인입 종**을
-> 추가할지는 A10의 설계 결정이므로 여기서 멈췄고, 공백은
-> `test/unit/okf/test_ingest_run_context.py`가 **센서로 등재**했다(카탈로그에 생기는 순간
-> 빨개지며 나머지 배선을 요구한다).
+> **③이 남은 진짜 이유다 — 그리고 처음 생각보다 크다.** `PostgresPolicyProvider`는
+> capability로 `definition.feature_ids[0]`의 **위임 정책을 컴파일**한다(`:157-164`). 즉
+> capability는 라벨이 아니라 권위 입력이라 남의 것을 빌리면 그 기능의 위임 권한이 인입 잡에
+> 얼어붙는다. 그런데 플랫폼 코퍼스 적재는 테넌트의 기능이 아니라 `feature_ids`·`sensor_key`·
+> `projector_key`·`readiness_requirements`를 줄 것이 없다.
+>
+> 🔴 **그런데 카탈로그에 한 줄 더하는 것으로도 끝나지 않는다**(실측). 신원·정책·예산을 다
+> 갖춘 `RunContext`로 실제 임베딩을 밀어 봤더니:
+>
+> ```
+> RuntimeError: OKF embedding blocked: run budget ledger unavailable
+> ```
+>
+> `PostgresModelBudgetLedger.reserve`(`budget_ledger.py:367-387`)가 `graph_runs`에서
+> `tenant_id`+`run_id` 행을 **`FOR UPDATE`로 잡고**, `runtime_identity`·`policy_snapshot`이
+> **바이트 단위로 일치**하며 **리스가 살아 있을**(`lease_expires_at > now()`) 것을 요구한다.
+> 즉 인입은 *어댑터를 조립하는 일*이 아니라 **run이 되는 일**이다 — 행 생성·claim·리스
+> 갱신·해제까지가 A10의 범위다. 이 문서가 그것을 *"인입 e2e 잔여"* 로 줄여 적었던 것이
+> 두 번째 축소다.
+>
+> ⚠️ **그래서 ①의 성격도 정정한다.** `build_okf_ingest_run_context`는 신원·정책·예산
+> 하이드레이션까지만 만든다 — **A10을 향한 발판이지 완성된 조각이 아니다.**
+> 공백은 `test/unit/okf/test_ingest_run_context.py`가 **센서 둘로** 등재했다(카탈로그 종
+> 부재 + 원장이 claimed run을 요구한다는 사실 자체).
 
 **③ A7 임베딩 dim 은 "미결" 보다 "이미 커밋된 기본값" 이 정확하다.**
 `kp_migrations/0001_okf.sql:17` 이 `embedding vector(1536)` 로 박아 뒀다. 바꾸려면

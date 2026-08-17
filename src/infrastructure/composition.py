@@ -3768,10 +3768,20 @@ _OKF_INGEST_CAPABILITY = "okf_ingest"
 그중 무엇도 갖지 않는다. 없는 것을 지어내면 readiness 게이트가 존재하지 않는 센서를
 기다리게 된다.
 
-⚠️ **그래서 여기서 멈춘다.** 카탈로그에 비-기능 capability 종을 추가할지, 인입 정책을
-`tenant_policies`가 아닌 다른 출처에서 얼릴지는 **PLAN_32 A10의 설계 결정**이다.
-`test/unit/okf/test_ingest_run_context.py`가 이 공백을 센서로 등재해 뒀다 — 카탈로그에
-`okf_ingest`가 생기는 순간 그 테스트가 빨개지며 나머지 배선을 요구한다.
+🔴 **그리고 카탈로그 항목을 더하는 것만으로는 부족하다** (2026-08-18 실측으로 확인).
+`PostgresModelBudgetLedger.reserve`(`budget_ledger.py:367-387`)는 `graph_runs`에서
+**`tenant_id`+`run_id` 행을 `FOR UPDATE`로 잡고**, `runtime_identity`·`policy_snapshot`이
+**바이트 단위로 일치**하며 `lease_owner`/`run_version`의 **리스가 살아 있고**(`lease_expires_at
+> now()`) status가 model-callable일 것을 요구한다. 행이 없으면:
+
+    RuntimeError: OKF embedding blocked: run budget ledger unavailable
+
+즉 인입은 *어댑터를 조립하는 일*이 아니라 **run이 되는 일**이다 — 행을 만들고 claim하고
+리스를 갱신하고 끝나면 놓아야 한다. 이 함수는 그 전 단계(신원·정책·예산 하이드레이션)까지만
+만든다. **A10이 소유하는 것은 그 위의 run 수명주기다.**
+
+⚠️ **그래서 여기서 멈춘다.** `test/unit/okf/test_ingest_run_context.py`가 이 공백을 센서로
+등재해 뒀다 — 카탈로그에 `okf_ingest`가 생기는 순간 그 테스트가 빨개지며 나머지를 요구한다.
 """
 
 

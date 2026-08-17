@@ -91,7 +91,50 @@ def test_the_ingest_capability_gap_is_registered_here_not_in_prose() -> None:
         "(1) `build_okf_ingest_run_context`의 카탈로그 가드 제거, "
         "(2) 인입 잡이 어느 위임 정책을 얼릴지 확정, "
         "(3) readiness 요구(sensor/projector)를 인입 종에서 면제, "
-        "(4) `scripts/run_law_ingest.py` 실경로 스모크. — PLAN_32 A10"
+        "(4) 🔴 **run 수명주기** — `graph_runs` 행 생성·claim·리스 갱신·해제. "
+        "카탈로그 항목만 더하면 여전히 `run budget ledger unavailable` 로 죽는다"
+        "(실측 2026-08-18). "
+        "(5) `scripts/run_law_ingest.py` 실경로 스모크. — PLAN_32 A10"
+    )
+
+
+def test_the_durable_ledger_requires_a_claimed_run_not_just_an_adapter() -> None:
+    """🔒 **인입은 "어댑터를 조립하는 일"이 아니라 "run 이 되는 일"이다.**
+
+    2026-08-18 에 실제로 조립해 임베딩까지 밀어 보고 나서야 드러났다 — 신원·정책·예산을
+    다 갖춘 `RunContext` 로도 다음이 나온다:
+
+        RuntimeError: OKF embedding blocked: run budget ledger unavailable
+
+    `PostgresModelBudgetLedger.reserve` 가 `graph_runs` 에서 행을 `FOR UPDATE` 로 잡고
+    **살아 있는 리스**와 **바이트 단위 identity/policy 일치**를 요구하기 때문이다.
+
+    ⚠️ 이 사실이 계약에서 사라지면 A10 구현자는 "카탈로그에 한 줄 더하면 된다"로 읽는다.
+    그래서 **요구 자체를 코드로 고정**한다 — SQL 이 이 조건을 잃으면 여기가 빨개진다.
+    """
+    from pathlib import Path
+
+    source = Path("src/infrastructure/model/budget_ledger.py").read_text(encoding="utf-8")
+
+    # 양성 대조 — 파일을 잘못 짚었거나 리팩터로 옮겨 갔으면 아래가 공허해진다.
+    assert "class PostgresModelBudgetLedger" in source, "예산 원장 파일을 잘못 짚었다"
+
+    # 🔴 **조각은 이 질의에만 있는 것이어야 한다.** 처음엔 `"lease_expires_at > now()"` 로
+    #    썼는데, 그 문자열은 `deep_agent_jobs` 질의에도 있어서 graph_runs 쪽에서 지워도
+    #    센서가 **통과했다**(뮤테이션으로 발각, 2026-08-18). 부분 문자열 센서는 그 문자열이
+    #    파일에 몇 번 나오는지를 먼저 세야 한다.
+    # 원장이 run 행을 **본다**는 사실(질의는 reserve/settle 두 군데라 2회 이상).
+    assert source.count("FROM graph_runs") >= 1, (
+        "예산 원장이 더 이상 `graph_runs` 를 조회하지 않는다 — 인입이 run 없이 임베딩할 수 "
+        "있게 됐다면 위 gap 센서의 (4) 항목과 이 테스트를 함께 갱신하라."
+    )
+
+    # 🔒 **리스 생존 결속** — 이 조각의 제거가 곧 "claim 없이도 통과" 다. 파일에서 유일하므로
+    #    뮤테이션이 실제로 이 단언을 죽이는 것을 확인했다(2026-08-18).
+    claim = "AND lease_expires_at > now() AS claim_matches"
+    assert source.count(claim) == 1, (
+        f"{claim!r} 가 {source.count(claim)}회다(기대 1). 0이면 리스 생존 검사가 사라진 "
+        "것이고, 2 이상이면 이 센서가 특정성을 잃어 뮤테이션을 놓치게 된다."
     )
 
 

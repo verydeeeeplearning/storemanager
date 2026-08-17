@@ -86,8 +86,12 @@ W-POLICY·W-BILLING 5화면 구현(실 PG·실 FastAPI 로 철회 왕복까지 �
 답하고 있었고, **쓰기 경로에서만** 갈랐다(검색은 안 연다 — 거기서 `''` 는 "테넌트 미상"이다).
 ③ 남은 한 겹은 배선이 아니라 **개념**이다: 정책 스냅샷은 capability 로 위임 정책을
 컴파일하는데 플랫폼 인입은 테넌트 기능이 아니라 카탈로그에 넣을 `feature_ids`·`sensor_key`
-가 없다. **A10 설계 결정**이라 멈추고 공백을 센서로 등재했다
-(`test/unit/okf/test_ingest_run_context.py` — 카탈로그에 생기면 빨개진다).
+가 없다. 🔴 **게다가 카탈로그 한 줄로도 끝나지 않는다**(실측) — 예산 원장이 `graph_runs`
+행을 `FOR UPDATE` 로 잡고 **살아 있는 리스**를 요구해서, 다 갖춘 `RunContext` 로도
+`run budget ledger unavailable` 이 난다. **인입은 어댑터를 조립하는 일이 아니라 run 이 되는
+일이다.** ⚠️ 그래서 ① 도 성격을 정정한다 — `build_okf_ingest_run_context` 는 **A10 을 향한
+발판이지 완성된 조각이 아니다.** 공백은 센서 둘로 등재했다
+(`test/unit/okf/test_ingest_run_context.py`).
 진입점 `scripts/run_law_ingest.py` 는 만들어 뒀다(0조문=실패로 센다 — 법령은 정적이라
 0 을 성공으로 세면 잡이 자기 실패를 숨긴다). 🔴 **전14법령 적재는 ③ 이후다.**
 
