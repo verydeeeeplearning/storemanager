@@ -244,7 +244,10 @@ LANGFUSE_COST_DETAILS_ATTR = "langfuse.observation.cost_details"
 
 
 def to_langfuse_otlp_attributes(
-    envelope: ObservabilityEnvelope, *, usage: ModelUsage | None = None
+    envelope: ObservabilityEnvelope,
+    *,
+    usage: ModelUsage | None = None,
+    termination_reason: str | None = None,
 ) -> dict[str, str]:
     """Project the stable envelope onto the PLAN_29 OTLP attribute namespace.
 
@@ -295,6 +298,14 @@ def to_langfuse_otlp_attributes(
         attrs["storeos.payload_ref"] = envelope.payload_ref
     if envelope.payload_ref_acl is not None:
         attrs["storeos.payload_ref_acl"] = envelope.payload_ref_acl
+    if termination_reason is not None:
+        # 🔑 `SPEC:1288` 이 `agent.run` 의 필수 속성 **첫째**로 드는 값인데 관측에 0회
+        #    등장했다. 싱크가 대신 채워줄 수 없다 — 토큰·비용은 Langfuse 가 자식에서
+        #    합산하지만(실측 `totalCost`), *왜 끝났는가* 는 우리만 안다.
+        # ⚠️ 붙는 자리는 `agent.run` 이 아니라 **종결 이벤트**다. frozen baseline v3 이
+        #    `agent.run` 을 14 경로 전부에서 **첫 번째**로 고정하므로 그 시점에는 사유가
+        #    존재하지 않는다. SPEC 문자와의 차이는 센서로 등재돼 있다.
+        attrs["storeos.termination_reason"] = termination_reason
     if usage is not None:
         # 🔒 **투영 인자다 — 봉투 필드를 늘리지 않는다**(`PLAN_29:433`). `ModelUsage` 는 이미
         #    도메인 포트이고 이 모듈이 이미 import 하므로 새 의존도 없다.
@@ -490,6 +501,7 @@ def prepare_trace_export(
     *,
     tenant_trace_enabled: bool = True,
     usage: ModelUsage | None = None,
+    termination_reason: str | None = None,
 ) -> dict[str, Any]:
     """Apply the fail-closed redaction boundary before any external trace export."""
     if envelope.redaction_policy_ref not in ALLOWED_REDACTION_POLICY_REFS:
@@ -509,7 +521,9 @@ def prepare_trace_export(
 
     return {
         "external_export": external_export,
-        "attributes": to_langfuse_otlp_attributes(envelope, usage=usage),
+        "attributes": to_langfuse_otlp_attributes(
+            envelope, usage=usage, termination_reason=termination_reason
+        ),
         "payload": exported_payload,
     }
 

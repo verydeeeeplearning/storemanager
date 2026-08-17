@@ -115,10 +115,15 @@ class OtelTraceExporter:
         span_name: str = "agent.run",
         tenant_trace_enabled: bool = True,
         usage: Any | None = None,
+        termination_reason: str | None = None,
     ) -> bool:
         """span 1건 발행. external_export=False(off/opt-out) 또는 tracer 없음 → no-op(False)."""
         projection = prepare_trace_export(
-            envelope, payload, tenant_trace_enabled=tenant_trace_enabled, usage=usage
+            envelope,
+            payload,
+            tenant_trace_enabled=tenant_trace_enabled,
+            usage=usage,
+            termination_reason=termination_reason,
         )
         if not projection["external_export"] or self._tracer is None:
             return False

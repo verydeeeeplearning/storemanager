@@ -1554,18 +1554,71 @@ agent.run    type=SPAN         usage={}  cost={}  latency=0
 ⚠️ **합계는 아직 `agent.run` 에 없다.** `SPEC:1288` 이 total latency/tokens/cost 를 MUST 로
 요구하는데 지금은 `model.turn` 단위로만 나간다. run 단위 합산은 잔여다.
 
+### ✅ 10.8.1 run 단위 종결 정보 — 잔여의 모양이 내가 적어둔 것과 달랐다 (2026-08-17)
+
+§10.9-1 에 *"`agent.run` 에 합계를 붙일 곳이 필요하다(설계 결정)"* 로 적었다. 두 가지가
+틀렸다.
+
+**1. 합계는 이미 보인다 — 싱크가 합산한다.** trace 엔드포인트를 조회하니:
+
+```
+GET /api/public/traces/<id>  →  totalCost = 47   latency = 0.872
+```
+
+Langfuse 가 자식 GENERATION 에서 **스스로 롤업**한다. 즉 §10.8 의 `gen_ai.*` 작업이 run
+합계까지 함께 열었고, 메모리에 누적기를 둘 필요가 없었다. `[[readers-without-a-writer]]`
+를 찾으러 갔는데 이미 writer 가 있었던 셈이다 — 세는 곳이 우리가 아니라 싱크였다.
+
+⚠️ `latency` 는 span 범위에서 파생되므로 **첫 turn 이전·마지막 turn 이후 시간은 빠진다.**
+`agent.run` 이 0폭인 한 이것은 run wall time 의 근사다.
+
+**2. 정작 빠진 것은 `termination_reason` 이었다.** `SPEC:1288` 이 `agent.run` 필수 속성
+**첫째**로 드는 값인데 `src/infrastructure/observability/` 전체에서 **0회** 등장했다.
+값이 없어서가 아니다 — 발화 지점(`composition.py:2447`)이 `outcome.termination_reason` 을
+**분기 조건으로 쓰면서** 발화에는 싣지 않았다. 그리고 이것은 싱크가 대신 채울 수 없다:
+토큰·비용은 자식에서 합산되지만 *왜 끝났는가* 는 우리만 안다.
+
+운반은 `usage` 와 같은 경로다. 발화 3분기 전부가 사유를 싣는다:
+
+| 분기 | 종결 이벤트 | 사유 출처 |
+|---|---|---|
+| 실패 | `guardrail.block` | `_terminal` 이 실패에도 `done=True` 를 준다 |
+| 승인 대기 | `approval.gate` | 대기 run 은 `trace.persist` 를 내지 않는다(미완이므로) |
+| 완료 | `trace.persist` | 14 경로 전부의 마지막 |
+
+실 Langfuse 확인 — `metadata.attributes` 아래에 앉는다:
+
+```
+trace.persist  storeos.termination_reason = "completed"
+trace 롤업      totalCost = 31   latency = 0.64
+```
+
+#### 🔴 SPEC 문자에서 벗어난 지점 — 사람 결정으로 남긴다
+
+`SPEC:1288` 은 이 속성들을 **`agent.run`** 에 요구한다. 그런데 frozen baseline v3
+(`trace-baseline:runtime-v3`)이 14 경로 **전부**에서 `agent.run` 을 **첫 번째**로 고정한다
+— 계약상 시작 표지이므로 그 시점에 종료 사유·합계가 존재하지 않는다. `register_baseline`
+은 내용 불일치에 raise 하도록 동결돼 있다(A-6).
+
+문서 위계(`HARNESS_PROTOCOL §0`)는 **제품SPEC > PLAN_27/28/29** 이므로 문자대로 맞추려면
+**베이스라인 v4 에서 `agent.run` 을 run 종료 시점 span 으로 바꾸는** 것이 맞다. 그것은
+frozen ref 개정이라 코딩 에이전트가 단독으로 할 결정이 아니다 → **D-10**(§11.1).
+그 전까지 벗어난 사실은 센서로 등재돼 있다
+(`test_termination_reason_carriage.py`, `[[register-gaps-as-sensors]]`).
+
 ### 10.9 남은 것
 
-- [ ] **run 단위 합계**(`SPEC:1288` MUST) — `agent.run` 에 total latency/tokens/cost.
-      한 run 의 여러 `model.turn` 을 합산할 곳이 필요하다(tracer 인스턴스가 run 스코프가
-      아니므로 run 별 누적 상태를 어디에 둘지가 설계 결정이다)
-- [ ] **readiness 매니페스트 등재** — ✅ 결정됨(2026-08-17): 합격선 = **`failing` 만 불합격**,
-      소유자 = `taehwan+minsuu+jinyoung`. 구현 잔여.
-      근거: 등재는 곧 차단이다(매니페스트 32행 **전부** `blocking: true` — "비차단 등재"라는
+- [x] ~~**run 단위 합계**(`SPEC:1288` MUST)~~ — ✅ **§10.8.1**. 싱크가 롤업하므로 누적기가
+      필요 없었다. `termination_reason` 을 3분기에 배선했다. 잔여는 붙는 **자리**(D-10)
+- [x] ~~**readiness 매니페스트 등재**~~ — ✅ **완료(2026-08-17)**: 합격선 = `failing` 만 불합격,
+      소유자 = `taehwan+minsuu+jinyoung`, 7행 등재(`pytest -m readiness` 43개).
+      등재는 곧 차단이다(매니페스트 32행 **전부** `blocking: true` — "비차단 등재"라는
       형태가 없다). `healthy` 를 요구하면 아직 span 을 안 보낸 새 인스턴스가
       `configured_unverified` 라 **배포가 자기 자신을 막는다**. `unconfigured` 는 prod 에서
       조립 시점에 이미 죽으므로 도달할 수 없다 → 실질 판정은 `failing` 하나다.
-      `healthy` 를 요구하는 더 강한 검사는 **배포 후 스모크**의 것이고 PLAN_34 가 소유한다
+      `healthy` 를 요구하는 더 강한 검사는 **배포 후 스모크**의 것이고 PLAN_34 가 소유한다.
+      🔑 배선하려니 `trace_sink_state` 가 readiness probe 에 **꽂혀 있지 않았다**
+      (2상태 boolean 을 보고 있었다) — 만든 4상태에 소비자가 없었다
 - [ ] `append_many` — 이벤트 배치 기록
 - [ ] 누락 RED 4종 — 재개 후 traceparent 연속성 · SIGTERM drain 유실 0 · export 정확히 1회 ·
       쿼리 예산
@@ -1603,6 +1656,34 @@ agent.run    type=SPAN         usage={}  cost={}  latency=0
 | **D-7** | 파기 요청 시 관측 데이터를 어떻게 하는가 | ✅ **결정됨 (2026-08-17)** — **ref만 남기면 충분**. 현 상태 유지 |
 | **D-8** | 비용을 싱크가 집계하게 하려면 `AGENTS.md §5` 벤더 접두사 예외를 넓혀야 한다 | ✅ **결정됨 (2026-08-17, 사용자)** — **A안: 예외 1개 허용**. 아래 |
 | **D-9** | 관측 싱크를 출시 점검표에 등재할 때의 합격선·소유자 | ✅ **결정됨 (2026-08-17, 사용자)** — 합격선 `failing` 만 불합격 · 소유자 `taehwan+minsuu+jinyoung` |
+| **D-10** | `SPEC:1288` 대로 **`agent.run`** 이 종결 정보를 실으려면 frozen baseline v3 를 v4 로 개정해야 한다 | ✅ **결정됨 (2026-08-17, 사용자)** — **A안: 현 배선 유지.** 아래 |
+
+#### ✅ D-10 결정 — A안(현 배선 유지) · SPEC 문자와의 차이를 **의도적으로** 남긴다
+
+`SPEC:1288` 은 `termination_reason`·total latency/tokens/cost 를 **`agent.run`** 의 필수
+속성으로 든다. baseline v3 은 `agent.run` 을 14 경로 전부의 **첫 이벤트**로 고정하므로
+그 시점에 종결 정보가 존재하지 않는다 — 즉 SPEC 을 문자대로 지킬 수 없는 구조다.
+
+`HARNESS_PROTOCOL §0` 위계는 **제품SPEC > PLAN_27/28/29** 다. 따라서 정공법은 baseline
+v4 에서 `agent.run` 을 **run 종료 시점 span** 으로 옮기는 것이고, 그것이 OTel 의 root span
+모델과도 맞는다(root 가 마지막에 끝난다).
+
+검토한 세 안:
+
+| 안 | 얻는 것 | 대가 |
+|---|---|---|
+| **A (선택)** | 제품 영향 0 — 대시보드에서 사유·합계 **둘 다 읽힌다** | `agent.run` 이 0폭이라 **run 소요시간이 근사**다. 사유는 마지막 span 에서 읽는다 |
+| B | `agent.run` 하나로 run 전체 요약 · 정확한 wall time · OTel root 모델 정합 | 14 경로 튜플 전부 변경 · `register_baseline` 재동결 · 커버리지 판정 재검토 — **동결을 여는 작업** |
+| C | 계약을 안 건드리고 B 의 이점 (exporter 가 root span 을 늦게 닫는다) | exporter 가 run 별 상태를 든다 → **끝나지 않는 run 의 span 이 영구 미전송 + 누수** |
+
+**A 를 고른 이유**: 실익과 위험이 비대칭이다. B·C 가 주는 것은 실질적으로 *run 소요시간
+정확도* 하나인데 trace 롤업이 이미 근사값을 준다(§10.8.1). 그 정확도가 실제로 필요해지는
+시점에 다시 본다 — 그때는 필요 이유가 분명해져 B/C 선택도 쉬워진다.
+
+🔒 **받아들인 대가를 여기 적어 둔다 — 나중에 버그로 재발견되지 않게.**
+`agent.run` 의 `latency` 는 **0** 이고, trace 수준 `latency` 는 자식 span 범위에서 파생되므로
+**첫 모델 호출 이전·마지막 이후 시간이 빠진다**. 이는 결함이 아니라 A 안의 알려진 한계다.
+`termination_reason` 을 `agent.run` 에서 찾으면 없다 — 종결 이벤트에 있다.
 
 #### ✅ D-8 결정 — A안(예외 1개) · 🔑 측정이 결정을 좁혔다
 

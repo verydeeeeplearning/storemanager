@@ -766,6 +766,7 @@ class RuntimeTracePublisher:
         payload: dict[str, Any] | None = None,
         tenant_trace_enabled: bool = True,
         usage: Any | None = None,
+        termination_reason: str | None = None,
     ) -> TrajectoryAppendResult:
         result, stored = self._store.append_next(
             envelope, identity, policy, baseline_ref=baseline_ref
@@ -776,6 +777,7 @@ class RuntimeTracePublisher:
             payload=payload,
             tenant_trace_enabled=tenant_trace_enabled,
             usage=usage,
+            termination_reason=termination_reason,
         )
 
     def _fan_out(
@@ -786,13 +788,18 @@ class RuntimeTracePublisher:
         payload: dict[str, Any] | None,
         tenant_trace_enabled: bool,
         usage: Any | None = None,
+        termination_reason: str | None = None,
     ) -> TrajectoryAppendResult:
         if not result.created:
             return result
         failures: list[str] = []
         try:
             projection = prepare_trace_export(
-                envelope, payload, tenant_trace_enabled=tenant_trace_enabled, usage=usage
+                envelope,
+                payload,
+                tenant_trace_enabled=tenant_trace_enabled,
+                usage=usage,
+                termination_reason=termination_reason,
             )
         except (TypeError, ValueError) as exc:
             failures.append(f"privacy:{type(exc).__name__}")
@@ -810,6 +817,7 @@ class RuntimeTracePublisher:
                 span_name=envelope.event_name,
                 tenant_trace_enabled=tenant_trace_enabled,
                 usage=usage,
+                termination_reason=termination_reason,
             ):
                 failures.append("otel")
         except Exception as exc:  # sink details remain behind the publisher boundary
@@ -892,6 +900,7 @@ class ActiveRuntimeTracer:
         data_class: str = "confidential",
         payload_ref_acl: str | None = None,
         usage: Any | None = None,
+        termination_reason: str | None = None,
     ) -> TrajectoryAppendResult:
         return self._record_snapshot(
             identity=ctx.identity,
@@ -905,6 +914,7 @@ class ActiveRuntimeTracer:
             data_class=data_class,
             payload_ref_acl=payload_ref_acl,
             usage=usage,
+            termination_reason=termination_reason,
         )
 
     def record_guarded(
@@ -1069,6 +1079,7 @@ class ActiveRuntimeTracer:
         data_class: str,
         payload_ref_acl: str | None,
         usage: Any | None = None,
+        termination_reason: str | None = None,
     ) -> TrajectoryAppendResult:
         payload_ref = _safe_ref(payload_ref)
         baseline_ref = self._baseline_ref(identity) or ACTIVE_TRACE_BASELINE_REF
@@ -1148,6 +1159,7 @@ class ActiveRuntimeTracer:
             #    전부 기본값으로 동작한다 — 즉 "전 테넌트 항상 국외 전송"이 된다.
             tenant_trace_enabled=tenant_trace_enabled(policy.trace_retention_policy),
             usage=usage,
+            termination_reason=termination_reason,
         )
 
     def record_outbox(self, job: dict[str, Any], status: str, _raw_ref: str | None = None) -> None:

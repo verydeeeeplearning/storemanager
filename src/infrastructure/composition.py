@@ -2445,16 +2445,33 @@ def build_agent_tick_driver(
             #    `sync_success`(9종 요구)로 읽어 전부 error로 센다(검토 R-10·V-3).
             #    실측: 이 레포의 외부 드라이버는 배치 경로(전역 행·run 컨텍스트 없음)에서 돈다.
             if outcome.termination_reason == "failed":
-                tracer.record_guarded(ctx, "guardrail.block", f"agent:run:{claimed.run_id}:failed")
+                # 🔑 사유를 **넘긴다**. 바로 위 줄이 그 값을 분기 조건으로 쓰고 있었는데
+                #    발화에는 싣지 않았다 — 관측 전체에서 `termination_reason` 이 0회였다.
+                tracer.record_guarded(
+                    ctx,
+                    "guardrail.block",
+                    f"agent:run:{claimed.run_id}:failed",
+                    termination_reason=outcome.termination_reason,
+                )
             elif not outcome.done:
                 # 승인 대기 진입 — `ACTIVE_TRACE_BASELINE["interrupt"]`가 요구한다. 이것이
                 # 없으면 대기 run의 커버리지가 영구 미달이고, 왜 멈췄는지 읽을 수 없다.
-                tracer.record_guarded(ctx, "approval.gate", f"agent:run:{claimed.run_id}:approval")
+                tracer.record_guarded(
+                    ctx,
+                    "approval.gate",
+                    f"agent:run:{claimed.run_id}:approval",
+                    termination_reason=outcome.termination_reason,
+                )
             # 🔒 `trace.persist`는 **끝났을 때만** 남긴다. 아직 도는 run(pending·waiting)에
             #    종결 이벤트를 찍으면 커버리지가 채워져, 정작 끝나지 않은 run이 완결로
             #    보인다(`ACTIVE_TRACE_BASELINE`의 종결 이벤트다).
             if outcome.done:
-                tracer.record_guarded(ctx, "trace.persist", f"agent:run:{claimed.run_id}:persist")
+                tracer.record_guarded(
+                    ctx,
+                    "trace.persist",
+                    f"agent:run:{claimed.run_id}:persist",
+                    termination_reason=outcome.termination_reason,
+                )
                 # 🔑 커버리지 판정은 **종료된 run 에만** 붙인다(PLAN_51 Phase 6). 승인 대기는
                 #    `interrupt` baseline 이 `trace.persist` 를 요구하는데 그것을 내지 않으므로
                 #    구조적 도달 불가다 — 대기 run 을 판정하면 영구 미달로 보인다(검토 M-1).
