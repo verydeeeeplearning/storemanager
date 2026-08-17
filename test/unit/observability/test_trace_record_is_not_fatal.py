@@ -155,3 +155,57 @@ def test_tick_driver_never_calls_bare_record() -> None:
         f"raise 할 수 있는 tracer 호출이 tick 에 들어왔다: {sorted(unguarded)}"
     )
     assert "record_guarded" in set(calls), "발화가 사라졌다 — run 이 관측 밖으로 나간다"
+
+
+def test_every_tracer_double_implements_what_production_calls() -> None:
+    """🔒 대역 누락을 **whack-a-mole 대신 센서로** 막는다.
+
+    조립 지점의 tracer 메서드가 늘면 **다른 디렉터리**의 대역이 깨진다. 이 세션에서 4번
+    반복했다(`record_guarded` 2곳 → `check_terminal_coverage` 2곳 → `record_many_guarded` 1곳).
+    기능별 좁은 실행도, mypy 도 못 잡는다 — 대역은 Protocol 을 구현하지 않고 덕 타이핑으로
+    꽂히기 때문이다(`[[narrow-test-runs-hide-broken-doubles]]`).
+
+    그래서 규칙을 코드로 적는다: **production 이 부르는 발화 API 를 tracer 대역이 전부 갖는다.**
+    "tracer 대역" 의 정의는 `record_guarded` 를 정의한 클래스다 — 그것이 이 역할의 표지다.
+    """
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3]
+    src = (root / "src" / "infrastructure").rglob("*.py")
+    production_calls = {
+        node.func.attr
+        for path in src
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr.endswith("_guarded")
+    }
+    assert production_calls, "양성 대조 실패: production 에서 봉쇄 발화 호출을 못 찾았다"
+
+    # 🔑 대역 계열이 둘이다. 표지 메서드로 역할을 알아내고 그 역할이 갖춰야 할 것을 요구한다.
+    #    `*_guarded` 는 production AST 에서 자동 발견되지만 `append_many` 는 접미사가 없어
+    #    자동으로 잡히지 않는다 — 그래서 store 계열만 명시한다. 이 한 줄이 대역 **6개**를
+    #    더 찾아냈다(전체 스위트가 초록인 상태에서 — 그 경로를 아직 아무 테스트도 안 밟았다).
+    roles: dict[str, set[str]] = {
+        "record_guarded": production_calls,  # tracer 대역 — 봉쇄 발화 전부
+        "append_next": {"append_many"},  # trajectory store 대역 — 배치 경로
+    }
+
+    gaps: list[str] = []
+    for path in (root / "test").rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            methods = {child.name for child in node.body if isinstance(child, ast.FunctionDef)}
+            for marker, required in roles.items():
+                if marker not in methods:
+                    continue
+                for missing in sorted(required - methods):
+                    gaps.append(f"{path.relative_to(root).as_posix()}::{node.name} -> {missing}")
+
+    assert gaps == [], (
+        "대역이 production 이 부르는 메서드를 갖고 있지 않다 — "
+        "조립이 그 대역을 만나면 AttributeError 로 죽는다:\n  " + "\n  ".join(gaps)
+    )

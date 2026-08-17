@@ -98,6 +98,10 @@ class _NullTracer:
     def record_guarded(self, *_a: Any, **_kw: Any) -> None:
         return None
 
+    # 배치 발화(PLAN_51 §10.9). 게이트웨이가 호출 뒤 3건을 이것으로 묶는다.
+    def record_many_guarded(self, *_a: Any, **_kw: Any) -> None:
+        return None
+
     # 커버리지 판정(PLAN_51 Phase 6). 대역이 빼먹으면 tick 이 AttributeError 로 죽는다 —
     # 조립 지점의 메서드가 늘면 **다른 디렉터리의 대역**이 먼저 깨진다(실측 2회).
     def check_terminal_coverage(self, *_a: Any, **_kw: Any) -> None:

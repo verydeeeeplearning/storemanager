@@ -113,16 +113,32 @@ class TracingModelGateway:
             )
             self._emit(ctx, "guardrail.block", f"model:{key}:no-cost-ref")
         else:
-            self._emit(
+            # 🔑 호출 **뒤** 3건은 한 트랜잭션으로 묶는다 — 이 셋은 이미 벌어진 일의 기록이라
+            #    늦게 써도 잃을 것이 없다. 쿼리 15 → 7 (`test_trajectory_query_budget_pg.py`).
+            #    호출 **전** 2건(`privacy.policy_decision`·`redaction.apply`)은 배치에 넣지
+            #    않는다: 모델 호출 중에 죽으면 "정책을 보고 정제까지 했다"는 흔적이 통째로
+            #    사라진다. 검토는 `agent.run` 만 제외하라고 했지만 그 근거("착수 흔적은 위험한
+            #    동작 전에 남긴다")는 이 둘에도 똑같이 적용된다.
+            output_ref = _content_ref("model-output", result.output_ref)
+            self.tracer.record_many_guarded(
                 ctx,
-                "model.turn",
-                f"model:{key}:turn",
-                payload_ref=_content_ref("model-output", result.output_ref),
-                cost_ref=cost_ref,
-                # 🔑 토큰·비용·지연은 **투영 인자**로 흐른다(PLAN_51 Phase 7 · `PLAN_29:433`).
-                #    봉투 필드를 늘리지 않고 `storeos.usage.*` 로 나가며, 지연은 span 폭이 된다.
-                usage=result.usage,
+                [
+                    (
+                        "model.turn",
+                        f"model:{key}:turn",
+                        {
+                            "payload_ref": output_ref,
+                            "cost_ref": cost_ref,
+                            # 토큰·비용·지연은 **투영 인자**다(`PLAN_29:433`) — 봉투 필드를
+                            # 늘리지 않고 `gen_ai.*`/`storeos.usage.*` 로 나가고, 지연은 span 폭.
+                            "usage": result.usage,
+                        },
+                    ),
+                    ("output.sanitize", f"model:{key}:sanitize", {"payload_ref": output_ref}),
+                    ("eval.sample_decision", f"model:{key}:eval", {}),
+                ],
             )
+            return result
         self._emit(
             ctx,
             "output.sanitize",

@@ -6,6 +6,7 @@ import json
 import logging
 import os
 from collections import OrderedDict
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
@@ -355,6 +356,97 @@ def _validate_envelope(
         raise ValueError("identity and policy version mismatch")
 
 
+#: 재발화가 **불변 저장본과 다르면** 거부한다. 배치는 이 판정을 행마다 반복하므로 함수로 뺀다.
+_IMMUTABLE_EVENT_FIELDS = (
+    "event_name",
+    "parent_span_id",
+    "data_class",
+    "retention_class",
+    "payload_ref",
+    "payload_ref_acl",
+    "cost_ref",
+    "eval_ref",
+)
+
+
+def _replayed(
+    envelope: ObservabilityEnvelope, existing: Any, baseline_ref: str
+) -> tuple[TrajectoryAppendResult, ObservabilityEnvelope]:
+    """이미 있는 span 을 `created=False` 로 돌려준다. 저장본과 다르면 거부한다."""
+    expected: dict[str, Any] = {name: getattr(envelope, name) for name in _IMMUTABLE_EVENT_FIELDS}
+    expected["baseline_ref"] = baseline_ref
+    if any(existing[name] != value for name, value in expected.items()):
+        raise ValueError("trajectory retry differs from the immutable stored event")
+    stored = replace(
+        envelope,
+        event_seq=int(existing["event_seq"]),
+        started_at=existing["occurred_at"].isoformat(),
+    )
+    return TrajectoryAppendResult(str(existing["id"]), False), stored
+
+
+def _trajectory_event_id(identity: RuntimeIdentity, stored: ObservabilityEnvelope) -> str:
+    """이벤트 id 는 (tenant, run, seq, span) 에서 결정론적으로 파생된다."""
+    return str(
+        uuid5(
+            NAMESPACE_URL,
+            f"store-os:trajectory:{identity.tenant_id}:{identity.run_id}:"
+            f"{stored.event_seq}:{stored.span_id}",
+        )
+    )
+
+
+def _insert_trajectory_event(
+    cur: Any,
+    identity: RuntimeIdentity,
+    policy: PolicySnapshot,
+    stored: ObservabilityEnvelope,
+    baseline_ref: str,
+    event_id: str,
+) -> None:
+    """append-only 기록. 컬럼 목록은 단일 출처다 — 배치·단건이 같은 문장을 쓴다."""
+    cur.execute(
+        "INSERT INTO agent_trajectory_events("
+        "id,tenant_id,run_id,trace_id,session_id,capability,event_seq,event_name,"
+        "span_id,parent_span_id,occurred_at,graph_version,prompt_version,agent_version,"
+        "model_name,tool_registry_version,model_policy_version,policy_version,"
+        "policy_snapshot_hash,redaction_policy_ref,trace_policy_ref,data_class,"
+        "retention_class,payload_ref,payload_ref_acl,cost_ref,eval_ref,baseline_ref) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
+        "%s,%s,%s,%s,%s,%s,%s,%s)",
+        (
+            event_id,
+            identity.tenant_id,
+            identity.run_id,
+            identity.trace_id,
+            identity.session_id,
+            stored.capability,
+            stored.event_seq,
+            stored.event_name,
+            stored.span_id,
+            stored.parent_span_id,
+            stored.started_at,
+            identity.graph_version,
+            identity.prompt_version,
+            identity.agent_version,
+            identity.model_name,
+            identity.tool_registry_version,
+            identity.model_policy_version,
+            identity.policy_version,
+            policy.snapshot_hash,
+            policy.redaction_policy_ref,
+            policy.trace_policy_ref,
+            stored.data_class,
+            stored.retention_class,
+            stored.payload_ref,
+            stored.payload_ref_acl,
+            stored.cost_ref,
+            stored.eval_ref,
+            baseline_ref,
+        ),
+    )
+
+
 class PostgresTrajectoryStore:
     """Append-only, RLS-scoped trajectory store with exact run snapshot binding."""
 
@@ -546,9 +638,59 @@ class PostgresTrajectoryStore:
         ``span_id`` is the durable idempotency key.  This keeps node retry and
         process-restart replay exact without putting a mutable counter in a
         LangGraph checkpoint.
+
+        🔒 **단건은 배치의 특수 케이스다.** 자기 INSERT 를 다시 갖지 않는다 — 트라제토리
+        이벤트를 쓰는 경로가 둘이 되면 한쪽만 타는 테스트가 다른 쪽의 결함을 가린다
+        (`[[upsert-tests-half-the-code]]`). 그래서 기존 단건 테스트 전부가 그대로 배치
+        경로의 회귀 센서로 계속 일한다. 이 위임은
+        `test_trajectory_append_many_pg.py` 가 코드로 고정한다.
         """
-        candidate = replace(envelope, event_seq=1)
-        _validate_envelope(candidate, identity, policy, baseline_ref)
+        return self.append_many([envelope], identity, policy, baseline_ref=baseline_ref)[0]
+
+    def append_many(
+        self,
+        envelopes: Sequence[ObservabilityEnvelope],
+        identity: RuntimeIdentity,
+        policy: PolicySnapshot,
+        *,
+        baseline_ref: str,
+    ) -> list[tuple[TrajectoryAppendResult, ObservabilityEnvelope]]:
+        """N 이벤트를 **한 트랜잭션·부모 락 1회**로 기록한다.
+
+        ## 무엇이 줄어드나
+
+        단건 경로는 이벤트마다 5 쿼리다(GUC · `graph_runs FOR UPDATE` · 멱등 판정 ·
+        `max(event_seq)+1` · INSERT). 배치는 앞 4개를 **run 당 1회**로 접고 INSERT 만 N회
+        남긴다 → `4 + N`. 실측 정본은 `test_trajectory_query_budget_pg.py` 다.
+
+        ⚠️ **DB 안의 행 단위 작업은 줄지 않는다.** `enforce_trajectory_sequence` 는
+        `FOR EACH ROW` 트리거라 행마다 부모 락과 `max(event_seq)` 집계를 다시 한다. 여기서
+        줄는 것은 **클라이언트 왕복**이다 — 그 사실은
+        `test_trajectory_append_cost_budget.py` 가 고정한다.
+
+        ## 🔒 언제 쓰면 안 되나
+
+        배치는 **기록 시점을 늦춘다.** 위험한 동작(모델 호출·외부 드라이버) *전에* 남겨야
+        하는 착수 흔적은 배치에 넣지 않는다 — 그 사이에 프로세스가 죽으면 흔적이 통째로
+        사라진다. `agent.run` 이 대표적이고(`composition.py` 의 착수 발화), 모델 호출 **전**의
+        `privacy.policy_decision`·`redaction.apply` 도 같은 이유로 단건으로 남긴다.
+
+        ## 전부 또는 전무
+
+        하나가 거부되면 트랜잭션이 통째로 롤백된다. 반쪽 트레이스가 남으면 커버리지 판정이
+        "이 run 은 이만큼 했다"로 거짓 보고한다.
+        """
+        batch = list(envelopes)
+        if not batch:
+            return []
+        span_ids = [envelope.span_id for envelope in batch]
+        if len(set(span_ids)) != len(span_ids):
+            # 조용히 하나만 넣으면 이벤트가 **사라진다**. 호출자 버그는 시끄럽게 막는다.
+            raise ValueError("duplicate span_id inside one trajectory batch")
+        for envelope in batch:
+            _validate_envelope(replace(envelope, event_seq=1), identity, policy, baseline_ref)
+
+        results: list[tuple[TrajectoryAppendResult, ObservabilityEnvelope]] = []
         with self._connect() as conn, conn.transaction():
             GucTenantScope(identity.tenant_id).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
@@ -564,90 +706,36 @@ class PostgresTrajectoryStore:
                     raise ValueError("trajectory identity differs from frozen run identity")
                 if _canonical(run["policy_snapshot"]) != _canonical(asdict(policy)):
                     raise ValueError("trajectory policy differs from frozen run policy")
-                if run["capability"] != envelope.capability:
-                    raise ValueError("trajectory capability differs from frozen run")
+                for envelope in batch:
+                    if run["capability"] != envelope.capability:
+                        raise ValueError("trajectory capability differs from frozen run")
+
                 cur.execute(
                     "SELECT * FROM agent_trajectory_events "
-                    "WHERE tenant_id=%s AND run_id=%s AND span_id=%s",
-                    (identity.tenant_id, identity.run_id, envelope.span_id),
+                    "WHERE tenant_id=%s AND run_id=%s AND span_id = ANY(%s)",
+                    (identity.tenant_id, identity.run_id, span_ids),
                 )
-                existing = cur.fetchone()
-                if existing is not None:
-                    expected = {
-                        "event_name": envelope.event_name,
-                        "parent_span_id": envelope.parent_span_id,
-                        "data_class": envelope.data_class,
-                        "retention_class": envelope.retention_class,
-                        "payload_ref": envelope.payload_ref,
-                        "payload_ref_acl": envelope.payload_ref_acl,
-                        "cost_ref": envelope.cost_ref,
-                        "eval_ref": envelope.eval_ref,
-                        "baseline_ref": baseline_ref,
-                    }
-                    if any(existing[name] != value for name, value in expected.items()):
-                        raise ValueError("trajectory retry differs from the immutable stored event")
-                    stored = replace(
-                        envelope,
-                        event_seq=int(existing["event_seq"]),
-                        started_at=existing["occurred_at"].isoformat(),
-                    )
-                    return TrajectoryAppendResult(str(existing["id"]), False), stored
-
+                existing_rows = {str(row["span_id"]): row for row in cur.fetchall()}
                 cur.execute(
                     "SELECT COALESCE(max(event_seq),0)+1 AS next_seq "
                     "FROM agent_trajectory_events WHERE tenant_id=%s AND run_id=%s",
                     (identity.tenant_id, identity.run_id),
                 )
-                event_seq = int(cur.fetchone()["next_seq"])
-                stored = replace(envelope, event_seq=event_seq)
-                event_id = str(
-                    uuid5(
-                        NAMESPACE_URL,
-                        f"store-os:trajectory:{identity.tenant_id}:{identity.run_id}:"
-                        f"{event_seq}:{stored.span_id}",
-                    )
-                )
-                cur.execute(
-                    "INSERT INTO agent_trajectory_events("
-                    "id,tenant_id,run_id,trace_id,session_id,capability,event_seq,event_name,"
-                    "span_id,parent_span_id,occurred_at,graph_version,prompt_version,agent_version,"
-                    "model_name,tool_registry_version,model_policy_version,policy_version,"
-                    "policy_snapshot_hash,redaction_policy_ref,trace_policy_ref,data_class,"
-                    "retention_class,payload_ref,payload_ref_acl,cost_ref,eval_ref,baseline_ref) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
-                    "%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (
-                        event_id,
-                        identity.tenant_id,
-                        identity.run_id,
-                        identity.trace_id,
-                        identity.session_id,
-                        stored.capability,
-                        stored.event_seq,
-                        stored.event_name,
-                        stored.span_id,
-                        stored.parent_span_id,
-                        stored.started_at,
-                        identity.graph_version,
-                        identity.prompt_version,
-                        identity.agent_version,
-                        identity.model_name,
-                        identity.tool_registry_version,
-                        identity.model_policy_version,
-                        identity.policy_version,
-                        policy.snapshot_hash,
-                        policy.redaction_policy_ref,
-                        policy.trace_policy_ref,
-                        stored.data_class,
-                        stored.retention_class,
-                        stored.payload_ref,
-                        stored.payload_ref_acl,
-                        stored.cost_ref,
-                        stored.eval_ref,
-                        baseline_ref,
-                    ),
-                )
-        return TrajectoryAppendResult(event_id, True), stored
+                next_seq = int(cur.fetchone()["next_seq"])
+
+                for envelope in batch:
+                    existing = existing_rows.get(envelope.span_id)
+                    if existing is not None:
+                        results.append(_replayed(envelope, existing, baseline_ref))
+                        continue
+                    stored = replace(envelope, event_seq=next_seq)
+                    event_id = _trajectory_event_id(identity, stored)
+                    _insert_trajectory_event(cur, identity, policy, stored, baseline_ref, event_id)
+                    results.append((TrajectoryAppendResult(event_id, True), stored))
+                    # 🔑 **삽입한 행만** 센다. envelope 개수만큼 밀면 재발화가 섞인 배치에서
+                    #    seq 가 불연속이 되어 트리거가 raise 한다.
+                    next_seq += 1
+        return results
 
     def list_run(self, *, tenant_id: str, run_id: str) -> tuple[TrajectoryEventView, ...]:
         with self._connect() as conn, conn.transaction():
@@ -779,6 +867,48 @@ class RuntimeTracePublisher:
             usage=usage,
             termination_reason=termination_reason,
         )
+
+    def publish_many(
+        self,
+        specs: Sequence[tuple[ObservabilityEnvelope, Any | None, str | None]],
+        identity: RuntimeIdentity,
+        policy: PolicySnapshot,
+        *,
+        baseline_ref: str,
+        tenant_trace_enabled: bool = True,
+    ) -> list[TrajectoryAppendResult]:
+        """N 이벤트를 **한 트랜잭션**으로 영속화한 뒤 건별로 export 한다.
+
+        🔒 영속이 정본이고 export 는 파생이다. 그래서 배치는 **DB 쪽만** 묶는다 — span 은
+        하나씩 나가야 각자의 이름·시각·usage 를 갖는다.
+
+        `specs` 는 `(envelope, usage, termination_reason)` 3-튜플이다. 이벤트마다 다른 값이라
+        배치 인자로 접을 수 없다 — 접으면 `model.turn` 의 usage 가 형제 span 에 번진다.
+        """
+        batch = list(specs)
+        if not batch:
+            return []
+        appended = self._store.append_many(
+            [envelope for envelope, _usage, _reason in batch],
+            identity,
+            policy,
+            baseline_ref=baseline_ref,
+        )
+        results: list[TrajectoryAppendResult] = []
+        for (result, stored), (_envelope, usage, termination_reason) in zip(
+            appended, batch, strict=True
+        ):
+            results.append(
+                self._fan_out(
+                    result,
+                    stored,
+                    payload=None,
+                    tenant_trace_enabled=tenant_trace_enabled,
+                    usage=usage,
+                    termination_reason=termination_reason,
+                )
+            )
+        return results
 
     def _fan_out(
         self,
@@ -916,6 +1046,62 @@ class ActiveRuntimeTracer:
             usage=usage,
             termination_reason=termination_reason,
         )
+
+    def record_many_guarded(
+        self,
+        ctx: Any,
+        specs: Sequence[tuple[str, str, dict[str, Any]]],
+    ) -> None:
+        """N 이벤트를 **한 트랜잭션**으로 기록한다. 어떤 실패도 호출자에게 전파하지 않는다.
+
+        `specs` = `[(event_name, logical_key, kwargs), …]`. kwargs 는 단건 `record` 와 같다
+        (`payload_ref`·`cost_ref`·`usage`·`termination_reason` …).
+
+        ## 🔒 무엇을 넣으면 안 되나
+
+        **위험한 동작 전에 남겨야 하는 착수 흔적**은 넣지 않는다 — 배치는 기록을 늦추므로
+        그 사이에 프로세스가 죽으면 흔적이 통째로 사라진다. `agent.run` 과 모델 호출 **전**의
+        `privacy.policy_decision`·`redaction.apply` 가 그것이다.
+
+        실패를 삼키는 이유는 `record_guarded` 와 같다(SC-7) — 관측이 제품을 죽이지 않는다.
+        """
+        batch = list(specs)
+        if not batch:
+            return
+        try:
+            published: list[tuple[ObservabilityEnvelope, Any | None, str | None]] = []
+            baseline_ref = ACTIVE_TRACE_BASELINE_REF
+            for event_name, logical_key, kwargs in batch:
+                usage = kwargs.get("usage")
+                baseline_ref, envelope = self._build_snapshot(
+                    identity=ctx.identity,
+                    policy=ctx.policy,
+                    capability=ctx.capability,
+                    event_name=event_name,
+                    logical_key=logical_key,
+                    payload_ref=kwargs.get("payload_ref"),
+                    cost_ref=kwargs.get("cost_ref"),
+                    eval_ref=kwargs.get("eval_ref"),
+                    data_class=kwargs.get("data_class", "confidential"),
+                    payload_ref_acl=kwargs.get("payload_ref_acl"),
+                    usage=usage,
+                )
+                published.append((envelope, usage, kwargs.get("termination_reason")))
+            self._publisher.publish_many(
+                published,
+                ctx.identity,
+                ctx.policy,
+                baseline_ref=baseline_ref,
+                tenant_trace_enabled=tenant_trace_enabled(ctx.policy.trace_retention_policy),
+            )
+        except Exception as exc:  # noqa: BLE001 -- 관측 실패가 제품을 죽이지 않는다(SC-7)
+            # 🔑 배치는 **전부 또는 전무**다 — 한 건이 아니라 배치 전량을 유실로 센다.
+            self._dropped += len(batch)
+            _log.warning(
+                "trace batch dropped: events=%s kind=%s",
+                [name for name, _key, _kw in batch],
+                type(exc).__name__,
+            )
 
     def record_guarded(
         self,
@@ -1065,7 +1251,7 @@ class ActiveRuntimeTracer:
             )
         return coverage
 
-    def _record_snapshot(
+    def _build_snapshot(
         self,
         *,
         identity: RuntimeIdentity,
@@ -1079,8 +1265,13 @@ class ActiveRuntimeTracer:
         data_class: str,
         payload_ref_acl: str | None,
         usage: Any | None = None,
-        termination_reason: str | None = None,
-    ) -> TrajectoryAppendResult:
+    ) -> tuple[str, ObservabilityEnvelope]:
+        """봉투 1건을 만든다(발행은 하지 않는다).
+
+        🔒 **단건과 배치가 이 빌더 하나를 공유한다.** 봉투를 만드는 코드가 둘이 되면 한쪽만
+        고쳐지는 순간 두 경로가 갈라지고, 필드명이 같아 확신은 똑같이 든다
+        (`[[upsert-tests-half-the-code]]`).
+        """
         payload_ref = _safe_ref(payload_ref)
         baseline_ref = self._baseline_ref(identity) or ACTIVE_TRACE_BASELINE_REF
         key = (identity.tenant_id, capability)
@@ -1148,6 +1339,42 @@ class ActiveRuntimeTracer:
             payload_ref_acl=(payload_ref_acl or "tenant:read") if payload_ref else None,
             cost_ref=cost_ref,
             eval_ref=eval_ref,
+        )
+        return baseline_ref, envelope
+
+    def _record_snapshot(
+        self,
+        *,
+        identity: RuntimeIdentity,
+        policy: PolicySnapshot,
+        capability: str,
+        event_name: str,
+        logical_key: str,
+        payload_ref: str | None,
+        cost_ref: str | None,
+        eval_ref: str | None,
+        data_class: str,
+        payload_ref_acl: str | None,
+        usage: Any | None = None,
+        termination_reason: str | None = None,
+    ) -> TrajectoryAppendResult:
+        """이벤트 1건을 기록·발행한다 — 배치의 특수 케이스가 아니라 **즉시 기록 경로**다.
+
+        위험한 동작(모델 호출·외부 드라이버) 전에 남겨야 하는 착수 흔적은 이 경로를 쓴다.
+        배치는 기록 시점을 늦추므로 그 사이에 죽으면 흔적이 통째로 사라진다.
+        """
+        baseline_ref, envelope = self._build_snapshot(
+            identity=identity,
+            policy=policy,
+            capability=capability,
+            event_name=event_name,
+            logical_key=logical_key,
+            payload_ref=payload_ref,
+            cost_ref=cost_ref,
+            eval_ref=eval_ref,
+            data_class=data_class,
+            payload_ref_acl=payload_ref_acl,
+            usage=usage,
         )
         return self._publisher.publish_next(
             envelope,

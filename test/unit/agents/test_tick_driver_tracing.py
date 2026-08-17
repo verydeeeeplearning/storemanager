@@ -54,6 +54,18 @@ class _Tracer:
         except Exception:  # noqa: BLE001 -- 실물 `record_guarded` 와 같은 계약
             return None
 
+    def record_many_guarded(self, ctx: Any, specs: Any) -> None:
+        """배치 발화(PLAN_51 §10.9) — 게이트웨이가 모델 호출 뒤 3건을 이것으로 묶는다.
+
+        🔒 순서대로 `events` 에 쌓는다. 이 파일은 **무엇이 어떤 순서로** 발화되는지를 보므로
+        배치를 통째로 한 항목으로 접으면 그 단언이 눈을 잃는다.
+        """
+        try:
+            for event_name, logical_key, _kwargs in specs:
+                self.record(ctx, event_name, logical_key)
+        except Exception:  # noqa: BLE001 -- 실물 `record_many_guarded` 와 같은 계약
+            return None
+
     def check_terminal_coverage(self, _ctx: Any, *, terminal_status: str) -> None:
         """Phase 6 커버리지 판정 자리 — 이 파일은 **무엇이 발화되는지**를 본다.
 

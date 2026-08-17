@@ -65,6 +65,15 @@ class _Tracer:
         self.events.append((event_name, kwargs.get("payload_ref")))
         return None
 
+    def record_many_guarded(self, _ctx, specs):  # type: ignore[no-untyped-def]
+        """배치도 순서대로 쌓는다 — 실물과 같은 봉쇄 의미를 갖는다(예외를 삼킨다)."""
+        try:
+            for event_name, _logical_key, kwargs in specs:
+                self.events.append((event_name, kwargs.get("payload_ref")))
+        except Exception:  # noqa: BLE001 -- 실물 `record_many_guarded` 와 같은 계약
+            return None
+        return None
+
 
 def _wrap(executor: _Executor, tracer: _Tracer) -> TracingToolExecutor:
     return TracingToolExecutor(inner=executor, tracer=tracer, context_for=lambda _c: object())

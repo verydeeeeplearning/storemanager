@@ -186,3 +186,34 @@ def test_a_replayed_event_costs_no_more_than_a_new_one(
 
     assert result.created is False, "같은 span_id 가 새 이벤트로 들어갔다 — 멱등이 깨졌다"
     assert len(calls) <= first, f"재발화가 {len(calls)} 쿼리(최초 {first})"
+
+
+#: 배치 서두(run 당 1회로 접히는 부분): GUC · `graph_runs FOR UPDATE` · 멱등 판정 · seq 배정.
+BATCH_PREAMBLE_QUERIES = 4
+
+
+def test_a_batch_folds_the_per_event_preamble(
+    seed_tenants, run_store, scope_a, app_conn_factory
+) -> None:
+    """🔑 배치의 값이 실제로 여기 있다 — 서두 4개가 run 당 1회로 접히고 INSERT 만 N회 남는다.
+
+    이 수치가 `append_many` 를 만든 근거다. 단건 경로는 같은 3건에 3×5=15 쿼리를 쓴다.
+    """
+    calls: list[str] = []
+    store, identity, policy = _prepared(run_store, scope_a, app_conn_factory, calls)
+    events = ("privacy.policy_decision", "redaction.apply", "output.sanitize")
+
+    store.append_many(
+        [_envelope(identity, policy, seq, name) for seq, name in enumerate(events, start=1)],
+        identity,
+        policy,
+        baseline_ref=BASELINE_REF,
+    )
+
+    expected = BATCH_PREAMBLE_QUERIES + len(events)
+    assert len(calls) <= expected, f"{len(calls)} 쿼리(예산 {expected}):\n" + "\n".join(
+        f"  {index + 1}. {sql}" for index, sql in enumerate(calls)
+    )
+    assert len(calls) < QUERY_BUDGET_PER_EVENT * len(events), (
+        "배치가 단건 경로보다 싸지 않다 — 그렇다면 이 기능의 근거가 없다"
+    )

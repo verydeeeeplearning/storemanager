@@ -42,6 +42,10 @@ class _Store:
     def append_next(self, envelope, *_a, **_kw):  # type: ignore[no-untyped-def]
         return TrajectoryAppendResult("event:1", True), envelope
 
+    def append_many(self, envelopes, *a, **kw):  # type: ignore[no-untyped-def]
+        """배치 경로(PLAN_51 §10.9). 대역이 이것을 빼먹으면 배치 발화가 AttributeError 로 죽는다."""
+        return [self.append_next(envelope, *a, **kw) for envelope in envelopes]
+
 
 class _IdempotentStore:
     """같은 logical key 를 두 번째부터 `created=False` 로 돌려준다 — 실 DB 의 멱등 계약."""
@@ -57,6 +61,10 @@ class _IdempotentStore:
         created = key not in self.seen
         self.seen.add(key)
         return TrajectoryAppendResult("event:1", created), envelope
+
+    def append_many(self, envelopes, *a, **kw):  # type: ignore[no-untyped-def]
+        """배치 경로(PLAN_51 §10.9). 대역이 이것을 빼먹으면 배치 발화가 AttributeError 로 죽는다."""
+        return [self.append_next(envelope, *a, **kw) for envelope in envelopes]
 
 
 def _ctx(run_id: str = RUN_ID):  # type: ignore[no-untyped-def]

@@ -72,14 +72,31 @@ class _Gateway:
 
 
 class _Tracer:
-    """`record_guarded` 만 노출한다 — 봉쇄되지 않은 발화를 쓰면 AttributeError 로 드러난다."""
+    """봉쇄된 발화 API **만** 노출한다 — 봉쇄되지 않은 것을 쓰면 AttributeError 로 드러난다.
+
+    🔒 `record_many_guarded` 는 실물과 **같은 봉쇄 의미**를 가져야 한다. 그냥 위임하면
+    예외가 새서 이 파일의 실패 경로 테스트가 실물보다 관대해진다
+    (`[[narrow-test-runs-hide-broken-doubles]]` — 이 세션 4번째 재발이다).
+    """
 
     def __init__(self, *, cost_ref: str | None = "model-budget:req-1") -> None:
         self.events: list[tuple[str, str | None]] = []
+        self.batches: list[list[str]] = []
         self._cost_ref = cost_ref
 
     def record_guarded(self, _ctx, event_name, _logical_key, **kwargs):  # type: ignore[no-untyped-def]
         self.events.append((event_name, kwargs.get("payload_ref")))
+        return None
+
+    def record_many_guarded(self, _ctx, specs):  # type: ignore[no-untyped-def]
+        """배치도 순서대로 `events` 에 쌓는다 — 발화 **순서** 단언이 계속 일해야 한다."""
+        batch = list(specs)
+        self.batches.append([name for name, _key, _kwargs in batch])
+        try:
+            for event_name, _logical_key, kwargs in batch:
+                self.events.append((event_name, kwargs.get("payload_ref")))
+        except Exception:  # noqa: BLE001 -- 실물처럼 삼킨다(SC-7)
+            return None
         return None
 
     def model_cost_ref(self, _ctx, _request_id):  # type: ignore[no-untyped-def]

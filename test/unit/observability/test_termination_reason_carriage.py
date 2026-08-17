@@ -63,6 +63,10 @@ class _Store:
     def append_next(self, envelope, *_a, **_kw):  # type: ignore[no-untyped-def]
         return TrajectoryAppendResult("event:1", True), envelope
 
+    def append_many(self, envelopes, *a, **kw):  # type: ignore[no-untyped-def]
+        """배치 경로(PLAN_51 §10.9). 대역이 이것을 빼먹으면 배치 발화가 AttributeError 로 죽는다."""
+        return [self.append_next(envelope, *a, **kw) for envelope in envelopes]
+
 
 def _exported_span(event_name: str, **record_kwargs):  # type: ignore[no-untyped-def]
     ids = PinnedIdGenerator()
