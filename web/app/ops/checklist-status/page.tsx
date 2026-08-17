@@ -4,8 +4,8 @@ import { ChecklistJudgmentBoard } from '@/components/ChecklistJudgmentBoard';
 import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { GraceBanner } from '@/components/GraceBanner';
 import { loadChecklistBoard, seoulToday } from '@/lib/ops-deep-server';
-import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
+import { loadStoreContext } from '@/lib/store-context-server';
 
 /**
  * 체크리스트 예외 · 판정 현황 — F02 (PLAN_49 M4 · 데모 `W-CHK`).
@@ -18,8 +18,11 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '체크리스트 현황' };
 
 export default async function ChecklistStatusPage() {
-  const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
-  const store = status?.stores[0] ?? null;
+  // 🔒 **선택된 매장**이다. `stores[0]` 를 쓰면 다점포 점주가 2호점을 영원히 못 본다(`E0`).
+  const [identity, { status, selected: store }] = await Promise.all([
+    loadShellIdentity(),
+    loadStoreContext(),
+  ]);
   const businessDate = seoulToday();
   const board = store ? await loadChecklistBoard(store.id, businessDate) : null;
 

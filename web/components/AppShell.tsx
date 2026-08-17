@@ -15,9 +15,11 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/components/BrandMark';
+import { StoreSwitcher } from '@/components/StoreSwitcher';
 import { primaryNav, type NavKey } from '@/lib/nav';
+import { loadStoreContext } from '@/lib/store-context-server';
 
-export function AppShell({
+export async function AppShell({
   active,
   title,
   subtitle,
@@ -33,6 +35,10 @@ export function AppShell({
   banner?: ReactNode;
   children: ReactNode;
 }) {
+  // 🔒 **셸이 직접 읽는다.** 호출자가 넘기게 하면 27개 화면 중 하나는 반드시 잊고,
+  //    그 화면만 스위처 없이 늘 1호점을 보여 준다 — 오류 없이(`E0` · `42` §1.1 상시 셸).
+  const { stores, selected } = await loadStoreContext();
+
   return (
     <div className="pos-shell">
       <nav className="pos-rail" aria-label="주요 메뉴">
@@ -42,6 +48,7 @@ export function AppShell({
             마이파이소<small>MY PIE, MY BUSINESS</small>
           </span>
         </Link>
+        <StoreSwitcher stores={stores} selectedId={selected?.id ?? null} />
         <ul className="pos-nav">
           {primaryNav.map((item) => (
             <li key={item.key}>

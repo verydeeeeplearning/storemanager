@@ -4,8 +4,8 @@ import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { GraceBanner } from '@/components/GraceBanner';
 import { ScheduleApprovalBoard } from '@/components/ScheduleApprovalBoard';
 import { dayRange, loadScheduleBoard } from '@/lib/ops-deep-server';
-import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
+import { loadStoreContext } from '@/lib/store-context-server';
 
 /**
  * 근무표 확정 — F03 승인 경계 (PLAN_49 M4 · 데모 `W-SCHED`).
@@ -18,8 +18,11 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '근무표 확정' };
 
 export default async function SchedulePage() {
-  const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
-  const store = status?.stores[0] ?? null;
+  // 🔒 **선택된 매장**이다. `stores[0]` 를 쓰면 다점포 점주가 2호점을 영원히 못 본다(`E0`).
+  const [identity, { status, selected: store }] = await Promise.all([
+    loadShellIdentity(),
+    loadStoreContext(),
+  ]);
   const board = store ? await loadScheduleBoard(store.id, dayRange(14)) : null;
 
   return (

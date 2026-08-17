@@ -352,6 +352,22 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(48px, 5.4vw, 76px); font-weig
 .pos-brand-text { display: flex; flex-direction: column; font-weight: 700; font-size: 15px; line-height: 1.2; }
 .pos-brand-text small { color: rgba(255, 255, 255, .55); font-weight: 500; font-size: 10px; letter-spacing: .04em; }
 
+/* 매장 스위처 `E0` — 레일 상단(설계 `42` §1.1 의 `storepick` 자리).
+   🔒 **레일은 어두운 배경(`--inverse`)이다.** 흰 패널용 색을 그대로 쓰면 렌더는 되고
+   센서도 통과하는데 **글자가 안 보인다**. 그래서 레일 안 텍스트 색을 전부 명시하고,
+   드롭다운은 밝은 패널로 띄워 `.state-badge`·`.reg-hint` 가 설계대로 읽히게 한다. */
+.pos-storepick { position: relative; display: grid; gap: 4px; margin-top: 8px; min-width: 0; }
+.pos-storepick-current { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line-inverse); border-radius: 10px; color: rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .06); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pos-storepick-current:disabled { opacity: .6; cursor: progress; }
+.pos-storepick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-storepick-hint { margin: 0; padding: 0 4px; color: rgba(255, 255, 255, .62); font-size: 11px; line-height: 1.35; }
+.pos-storepick-empty { margin: 8px 0 0; padding: 0 6px; color: rgba(255, 255, 255, .62); font-size: 12px; }
+/* 🔒 드롭다운은 **밝은 패널**이다 — 안쪽 텍스트는 본문 규칙(`--ink`·`--sub`)을 그대로 쓴다. */
+.pos-storepick-list { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: grid; gap: 4px; max-height: 60vh; margin: 0; padding: 6px; overflow: auto; list-style: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / .28); }
+.pos-storepick-list button { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; color: inherit; background: none; font: inherit; text-align: left; cursor: pointer; }
+.pos-storepick-list button[aria-selected='true'] { background: var(--st-done-bg); }
+.pos-storepick-list button .reg-hint { grid-column: 1 / -1; }
+
 .pos-nav { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--touch-gap); margin: 8px 0 0; padding: 0; list-style: none; }
 .pos-nav a { display: flex; align-items: center; gap: 12px; min-height: var(--touch-min); padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 600; }
 .pos-nav a[data-active='true'] { color: #fff; background: var(--brand); }

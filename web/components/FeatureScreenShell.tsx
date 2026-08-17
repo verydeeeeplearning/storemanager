@@ -6,9 +6,9 @@ import { GraceBanner } from '@/components/GraceBanner';
 import { featureScreenOf, type FeatureId } from '@/lib/feature-screens';
 import { loadFeatureView } from '@/lib/feature-server';
 import type { FeatureView } from '@/lib/feature-views';
-import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { seoulToday } from '@/lib/ops-deep-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
+import { loadStoreContext } from '@/lib/store-context-server';
 
 /**
  * 기능 5+ 상세 화면의 공통 껍데기 (PLAN_49 M4).
@@ -31,8 +31,11 @@ export async function FeatureScreenShell({
   parse: (value: unknown) => FeatureView | null;
 }) {
   const screen = featureScreenOf(feature);
-  const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
-  const store = status?.stores[0] ?? null;
+  // 🔒 **선택된 매장**이다. `stores[0]` 를 쓰면 다점포 점주가 2호점을 영원히 못 본다(`E0`).
+  const [identity, { status, selected: store }] = await Promise.all([
+    loadShellIdentity(),
+    loadStoreContext(),
+  ]);
   const load = screen && store ? await loadFeatureView(screen, store.id, seoulToday(), parse) : null;
 
   return (

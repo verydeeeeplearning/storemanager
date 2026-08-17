@@ -82,6 +82,36 @@ const FIXTURES: Record<string, unknown> = {
       },
     ],
   },
+  /**
+   * 다점포 — 매장 스위처 `E0` 의 갈래.
+   *
+   * 🔒 **둘째 매장은 잠긴 상태여야 한다.** 설계(`42` §3)가 이 화면에 요구하는 것은 목록이
+   *    아니라 *"왜 이 매장은 기능이 잠겨 있는지"* 다. 둘 다 열려 있으면 배지가 늘 같은
+   *    값이라 그 요구가 검증되지 않는다.
+   */
+  'onboarding:multi-store': {
+    ...BASE,
+    workspaceState: 'ONBOARDING_ACTIVE',
+    daysRemaining: 0,
+    billing: { state: 'PAYMENT_ACTIVE', billableStores: 2 },
+    stores: [
+      {
+        ...BASE.stores[0],
+        mapState: 'MATCH_CONFIRMED',
+        onboardingState: 'STORE_ACTIVE',
+        mapPlaceRef: CANDIDATES[0].placeRef,
+      },
+      {
+        ...BASE.stores[0],
+        id: '22222222-2222-4222-8222-222222222222',
+        name: '연남점',
+        address: '서울 마포구 연남동 2',
+        mapState: 'MATCH_PENDING',
+        onboardingState: 'STORE_DRAFT',
+        mapPlaceRef: null,
+      },
+    ],
+  },
 };
 
 /** 갈래에 해당하면 상태를, 아니면 `undefined`(실 API 경로로 진행). */

@@ -4,8 +4,9 @@ import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { featureLabel, isUnlocked, unlockHint } from '@/lib/entitlements';
 import { featureScreenOf } from '@/lib/feature-screens';
-import { loadEntitlements, loadOnboardingStatus } from '@/lib/onboarding-server';
+import { loadEntitlements } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
+import { loadStoreContext } from '@/lib/store-context-server';
 
 /**
  * 매장 — 기능 5+ 게이트 허브 (PLAN_49 M2 · 데모 `W-STORE` · `42` §1.1 탭3).
@@ -21,8 +22,11 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '매장' };
 
 export default async function StorePage() {
-  const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
-  const store = status?.stores[0] ?? null;
+  // 🔒 **선택된 매장**이다. `stores[0]` 를 쓰면 다점포 점주가 2호점을 영원히 못 본다(`E0`).
+  const [identity, { status, selected: store }] = await Promise.all([
+    loadShellIdentity(),
+    loadStoreContext(),
+  ]);
   const entitlements = store ? await loadEntitlements(store.id) : null;
 
   return (
