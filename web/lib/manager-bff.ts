@@ -281,6 +281,20 @@ export function attendanceExceptionQuery(
   return { store_id: storeId, date_from: dateFrom, date_to: dateTo };
 }
 
+/**
+ * `GET /v1/attendance/today` 의 질의.
+ *
+ * ⚠️ 이 엔드포인트만 **`storeId`(camelCase)** 를 받는다 — 같은 파일의 다른 헬퍼들이
+ *    `store_id` 로 넘기는 것과 다르다(백엔드가 `Query(alias="storeId")` 로 선언했다).
+ *    맞춰 주지 않으면 422 가 나고, 화면에는 "불러오지 못함"으로만 보인다.
+ */
+export function clockTodayQuery(
+  params: URLSearchParams,
+): Readonly<Record<string, string>> | null {
+  const storeId = managerStoreId(params);
+  return storeId ? { storeId } : null;
+}
+
 export function customerCaseQuery(
   params: URLSearchParams,
 ): Readonly<Record<string, string>> | null {
@@ -418,7 +432,8 @@ export type FeatureMutationKind =
   | 'operation-reassign' | 'operation-notification-preview'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
-  | 'attendance-withdraw' | 'dossier-create' | 'dossier-answers'
+  | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
+  | 'dossier-create' | 'dossier-answers'
   | 'dossier-version' | 'dossier-review' | 'dossier-manual-submission'
   | 'dossier-supplement' | 'order-version' | 'order-export'
   | 'order-manual-attestation' | 'order-arrival' | 'customer-draft'
@@ -516,6 +531,13 @@ export function featureMutation(
         ...expectedVersion, reason, evidenceRefs: list(text(1, 300), 0, 20),
       });
       case 'attendance-withdraw': return shape(value, { ...expectedVersion, reason });
+      // 🔒 출퇴근은 **서버가 시각을 찍고** `identity.actor_id` 를 쓴다. 그래서 본문에
+      //    시각도 직원 id 도 없다 — 받으면 안 된다. 클라이언트가 시각을 정하면 근태가
+      //    클라이언트 시계에 달리고, 직원 id 를 받으면 남의 근태를 찍을 수 있다.
+      case 'attendance-clock-in': return shape(value, { storeId: uuid });
+      case 'attendance-clock-out': return shape(value, { storeId: uuid }, {
+        breakMinutes: integer(0, 1440), earlyLeaveReason: text(1, 500),
+      });
       case 'dossier-create': return shape(value, {
         store_id: uuid, expected_source_version: hash,
         goal_ref: text(1, 300, /^goal:[A-Za-z0-9._:/-]+$/),

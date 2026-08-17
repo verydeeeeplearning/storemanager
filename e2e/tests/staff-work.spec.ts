@@ -1,0 +1,62 @@
+import { expect, test } from '../fixtures/seed-state';
+
+/**
+ * 직원 "오늘 근무" `/work` (PLAN_49 직원 웹 표면 · 첫 슬라이스).
+ *
+ * 🔒 **이 파일이 `components/StaffToday.tsx` 의 유일한 센서다.** 이 레포의 vitest 는
+ *    `environment: 'node'` 라 컴포넌트를 렌더하지 않는다. 판정 규칙은
+ *    `lib/attendance-clock.ts` 에서 유닛으로 고정하고, **그 규칙이 화면에 실제로
+ *    반영되는지**는 여기서만 확인한다.
+ */
+
+async function asStaff(page: import('@playwright/test').Page) {
+  // `/api/test/session` 은 role 을 받는다(기본 owner). 직원 갈래를 보려면 명시해야 한다.
+  const response = await page.request.post('/api/test/session', {
+    data: { secret: process.env.E2E_TEST_SECRET ?? 'local-only', email: 'e2e-staff', role: 'staff' },
+  });
+  expect(response.ok(), '직원 세션 발급 실패').toBeTruthy();
+}
+
+test('아직 출근 전이면 출근 버튼이 보인다', async ({ page, seedTo }) => {
+  await asStaff(page);
+  await seedTo('staff-clock-idle');
+  await page.goto('/work');
+
+  await expect(page.getByText('아직 출근 전입니다.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '출근 찍기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '퇴근 찍기' })).toHaveCount(0);
+});
+
+test('근무 중이면 퇴근 버튼으로 바뀌고 출근 시각이 보인다', async ({ page, seedTo }) => {
+  await asStaff(page);
+  await seedTo('staff-clock-working');
+  await page.goto('/work');
+
+  await expect(page.getByText('근무 중입니다.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '퇴근 찍기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '출근 찍기' })).toHaveCount(0);
+  // 서버가 찍은 시각을 한국시간으로 보여준다(23:58Z = 익일 08:58 KST).
+  await expect(page.getByText('08:58')).toBeVisible();
+});
+
+test('🔒 퇴근을 마쳤으면 어떤 찍기 버튼도 주지 않는다', async ({ page, seedTo }) => {
+  // 같은 날 두 번째 세션이 생기면 근태가 어긋나고 정정 요청으로만 풀린다.
+  await asStaff(page);
+  await seedTo('staff-clock-done');
+  await page.goto('/work');
+
+  await expect(page.getByText('오늘 근무를 마쳤습니다.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /찍기/ })).toHaveCount(0);
+  await expect(page.getByText(/정정을 요청/)).toBeVisible();
+});
+
+test('🔒 점주 계정에는 출퇴근 버튼 대신 이유가 보인다', async ({ page, seedTo }) => {
+  // 백엔드 `_CLOCK_ROLES = frozenset({"staff"})` 라 점주가 누르면 403 이다.
+  // 세션 기본 role 이 owner 이므로 여기서는 직원 세션을 만들지 않는다.
+  await seedTo('staff-clock-idle');
+  await page.goto('/work');
+
+  await expect(page.getByText('아직 출근 전입니다.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '출근 찍기' })).toHaveCount(0);
+  await expect(page.getByText(/직원 계정에서만/)).toBeVisible();
+});

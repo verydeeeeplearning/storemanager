@@ -497,6 +497,27 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(48px, 5.4vw, 76px); font-weig
 .shell-warn { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--st-wait-fg); border-radius: 8px; color: var(--st-wait-fg); background: var(--st-wait-bg); font-size: 13px; line-height: 1.6; }
 .gate-row .actions { margin-top: 12px; grid-auto-flow: column; justify-content: start; }
 
+/* 직원 셸 (PLAN_49 직원 웹 표면) — **모바일 우선**. 점주 PoS 레일을 쓰지 않는다.
+   직원은 매장에서 폰으로, 대개 한 손으로, 출근 직후에 쓴다. 그래서 기본이 1열이고
+   넓어지면 가운데로 모을 뿐 레일이 생기지 않는다(§6-1 경계를 구조로 지킨다). */
+.staff-shell { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--paper); }
+.staff-head { display: grid; gap: 10px; padding: 16px 16px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.staff-head-brand { display: flex; align-items: center; gap: 10px; }
+.staff-head-who { display: grid; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.staff-head-who small { color: var(--sub); font-size: 11px; font-weight: 500; }
+.staff-head-title h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.03em; }
+.staff-head-title p { margin: 2px 0 0; color: var(--sub); font-size: 13px; }
+.staff-main { display: grid; align-content: start; gap: 12px; width: 100%; max-width: 560px; margin: 0 auto; padding: 16px; }
+.staff-card { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.staff-card-title { margin: 0; font-size: 14px; font-weight: 700; }
+.staff-clock-state { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.staff-clock-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.staff-clock-times div { display: grid; gap: 2px; }
+.staff-clock-times dt { color: var(--sub); font-size: 11px; }
+.staff-clock-times dd { margin: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 🔒 출퇴근 버튼은 폭을 채운다 — 한 손으로 누르는 자리다. */
+.staff-clock .actions .button { width: 100%; min-height: 52px; }
+
 /* 긴급 인터럽트 (PLAN_49 M4) — 🔒 닫기 버튼이 없다. 안전 인터럽트는 끌 수 없다. */
 .urgent-interrupt { display: flex; gap: 12px; padding: 12px 20px; color: var(--st-error-fg); background: var(--st-error-bg); border-bottom: 1px solid var(--line); }
 .urgent-mark { flex: 0 0 auto; font-size: 20px; line-height: 1.3; }

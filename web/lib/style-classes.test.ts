@@ -87,3 +87,29 @@ describe('CSS 클래스 실재', () => {
     expect(stale, '이미 정의된 클래스가 부채 목록에 남아 있다').toEqual([]);
   });
 });
+
+/**
+ * 🔴 CSS **변수**도 같은 병을 앓는다 (2026-08-17).
+ *
+ * 직원 셸을 짜면서 `background: var(--bg)` 를 썼는데 이 레포의 배경 토큰은 `--paper` 다.
+ * 미정의 변수는 **오류가 아니라 빈 값**이라 배경이 조용히 투명해진다 — 위의 클래스
+ * 센서는 클래스 이름만 보므로 통과하고, 타입체크·빌드·유닛 430건도 전부 통과했다.
+ * 없는 클래스(`ghost-button`)와 정확히 같은 실패 방식인데 검사만 없었다.
+ */
+describe('CSS 변수 실재', () => {
+  const DEFINED_VARS = new Set(
+    [...CSS.matchAll(/(--[A-Za-z0-9-]+)\s*:/g)].map((match) => match[1]),
+  );
+  const USED_VARS = [...CSS.matchAll(/var\(\s*(--[A-Za-z0-9-]+)/g)].map((match) => match[1]);
+
+  it('열거가 비어 있지 않다', () => {
+    expect(DEFINED_VARS.size).toBeGreaterThan(20);
+    expect(USED_VARS.length).toBeGreaterThan(50);
+  });
+
+  it('🔒 `var(--x)` 가 가리키는 토큰이 전부 정의돼 있다', () => {
+    // 폴백이 있는 `var(--x, 12px)` 는 미정의여도 동작하지만, 이 레포는 폴백을 쓰지 않는다.
+    const missing = [...new Set(USED_VARS.filter((name) => !DEFINED_VARS.has(name)))].sort();
+    expect(missing, 'globals.css 에 정의가 없는 CSS 변수를 참조한다').toEqual([]);
+  });
+});
