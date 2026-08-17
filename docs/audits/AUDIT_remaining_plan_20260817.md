@@ -575,6 +575,26 @@ test/integration/test_law_ingest_live.py:29-35
 > 종을 허용한다, (b) 코퍼스 인입만 durable ledger 밖에서 돌린다(= PLAN_39가 임베딩에
 > 부과한 회계를 이 경로에 한해 되돌린다).
 >
+> ## 🔴 벽이 넷이 아니라 **하나**다 — A10의 첫 작업은 이것이다
+>
+> 우회로를 넷까지 따라가 봤고 전부 같은 곳에서 막혔다:
+>
+> | 경로 | 요구 |
+> |---|---|
+> | `run_factory.create` | agent-run capability |
+> | `run_factory.create_automation_run` | agent-run capability + **테넌트 범위** `automation_registry` 행 |
+> | `CapabilityDefinition` | **비어 있지 않은** `feature_ids` ∈ F01~F10 |
+> | `RepositoryAuditSink.record` | **비어 있지 않은** `tenant_id` (없으면 `ValueError`) |
+>
+> 넷은 우연이 아니라 **한 사실의 네 얼굴**이다: **Store OS의 회계·권위 모델은 설계상
+> 테넌트 범위인데, 플랫폼 전역 자산에는 테넌트가 없다.** 임베딩 비용을 낼 주체도, 감사
+> 행을 달 주체도, 위임 정책을 얼릴 기능도 없다.
+>
+> 🔒 **그러므로 A10의 첫 작업은 "인입 워커를 짜는 것"이 아니라 *플랫폼을 회계 주체로
+> 정의하는 것*이다** — 플랫폼 소유 테넌트 행을 만들 것인가, 아니면 전역 자산 경로를
+> 회계에서 면제할 것인가. 그 답이 나오면 나머지(run 수명주기·Cloud Run Job)는 기계적이다.
+> 답이 없는 채로 배선하면 어느 매장의 예산·감사에 플랫폼 지출이 섞인다.
+>
 > 공백은 `test/unit/okf/test_ingest_run_context.py`가 **센서 셋으로** 등재했다(카탈로그 종
 > 부재 · 원장이 claimed run을 요구한다는 사실 · 기능 없는 capability 생성 불가 불변식).
 
