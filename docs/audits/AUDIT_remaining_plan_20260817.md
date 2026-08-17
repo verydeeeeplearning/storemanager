@@ -533,8 +533,28 @@ test/integration/test_law_ingest_live.py:29-35
 >
 > ⚠️ **그래서 ①의 성격도 정정한다.** `build_okf_ingest_run_context`는 신원·정책·예산
 > 하이드레이션까지만 만든다 — **A10을 향한 발판이지 완성된 조각이 아니다.**
-> 공백은 `test/unit/okf/test_ingest_run_context.py`가 **센서 둘로** 등재했다(카탈로그 종
-> 부재 + 원장이 claimed run을 요구한다는 사실 자체).
+>
+> 🔴 **최종 정정 — 이것은 "설계 결정 대기"가 아니라 "도메인 불변식이 금지한다"이다.**
+> 실제로 카탈로그에 인입 종을 넣어 보고 확인했다:
+>
+> | 벽 | 근거 |
+> |---|---|
+> | `okf_ingest`는 **형식부터** 거부 | `capability_id`는 `mon03` 꼴 슬러그 |
+> | 기능 없는 capability는 **생성 불가** | `__post_init__`: `feature_ids`는 비어 있을 수 없고 `F01~F10` |
+> | run 생성은 **agent-run** 전용 | `run_factory.py:114` `require_agent_run_capability` |
+> | agent-run이면 sensor·projector가 **import 시점 필수** | `capability_sensors.py:167` 단언 |
+> | 그리고 `DEFAULT_REQUIRED_CAPABILITIES` → **배포 readiness 게이트** | `composition.py:77` |
+>
+> 즉 카탈로그는 *잡 종류* 레지스트리가 아니라 **제품 기능 레지스트리**이고, 플랫폼 코퍼스
+> 적재는 F01~F10 중 무엇도 아니다. 아무거나 적으면(예 `F06`) MON-03의 **위임 정책이 인입
+> 잡에 얼어붙는다** — 라벨이 아니라 권한을 빌리는 것이다.
+>
+> **선택지는 둘뿐이고 둘 다 소유자 판단이다**: (a) capability 불변식을 넓혀 비-기능 잡
+> 종을 허용한다, (b) 코퍼스 인입만 durable ledger 밖에서 돌린다(= PLAN_39가 임베딩에
+> 부과한 회계를 이 경로에 한해 되돌린다).
+>
+> 공백은 `test/unit/okf/test_ingest_run_context.py`가 **센서 셋으로** 등재했다(카탈로그 종
+> 부재 · 원장이 claimed run을 요구한다는 사실 · 기능 없는 capability 생성 불가 불변식).
 
 **③ A7 임베딩 dim 은 "미결" 보다 "이미 커밋된 기본값" 이 정확하다.**
 `kp_migrations/0001_okf.sql:17` 이 `embedding vector(1536)` 로 박아 뒀다. 바꾸려면

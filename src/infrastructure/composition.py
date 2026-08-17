@@ -3763,10 +3763,20 @@ _OKF_INGEST_CAPABILITY = "okf_ingest"
 권위 입력이다. 그래서 남의 capability를 빌려 쓸 수 없다 — `lab01`을 적으면 노무 기능의
 위임 정책이 코퍼스 적재 잡에 얼어붙는다.
 
-그리고 플랫폼 코퍼스 적재는 **테넌트의 기능이 아니다.** 카탈로그 항목은
-`feature_ids`·`sensor_key`·`projector_key`·`readiness_requirements`를 요구하는데 인입 잡은
-그중 무엇도 갖지 않는다. 없는 것을 지어내면 readiness 게이트가 존재하지 않는 센서를
-기다리게 된다.
+그리고 플랫폼 코퍼스 적재는 **테넌트의 기능이 아니다.**
+
+🔴 **이건 내 판단이 아니라 도메인 불변식이다**(2026-08-18 실측). `CapabilityDefinition
+.__post_init__`이 `feature_ids`는 **비어 있을 수 없고** `F01`~`F10` 중이어야 한다고 강제한다
+(`capability_catalog.py:63`). `capability_id`도 `mon03` 꼴 슬러그라 `okf_ingest`는 **형식부터**
+거부된다 — 카탈로그는 "잡 종류" 레지스트리가 아니라 **"제품 기능" 레지스트리**다.
+
+게다가 run을 만들려면 그 capability가 **agent-run-enabled**여야 하고
+(`run_factory.py:114` `require_agent_run_capability`), 그러면 `capability_sensors.py:167`의
+**import 시점 단언**이 context sensor·projector를 요구하며 `DEFAULT_REQUIRED_CAPABILITIES`에
+들어가 **배포 readiness 게이트**까지 건드린다.
+
+따라서 인입을 durable ledger 위에 올리려면 **불변식을 바꿔야** 하고, 그건 구현이 아니라
+제품 아키텍처 결정이다.
 
 🔴 **그리고 카탈로그 항목을 더하는 것만으로는 부족하다** (2026-08-18 실측으로 확인).
 `PostgresModelBudgetLedger.reserve`(`budget_ledger.py:367-387`)는 `graph_runs`에서

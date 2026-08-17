@@ -98,6 +98,34 @@ def test_the_ingest_capability_gap_is_registered_here_not_in_prose() -> None:
     )
 
 
+def test_a_capability_must_claim_a_product_feature_which_ingest_does_not_have() -> None:
+    """🔒 **카탈로그는 "잡 종류" 레지스트리가 아니라 "제품 기능" 레지스트리다.**
+
+    이것이 인입을 capability 로 만들 수 없는 **결정적** 이유다 — 판단이 아니라 도메인 불변식이다.
+    `CapabilityDefinition.__post_init__` 이 요구한다:
+
+    - `capability_id` 는 `mon03`·`exe01` 꼴 슬러그 (`okf_ingest` 는 **형식부터** 거부된다)
+    - `feature_ids` 는 **비어 있을 수 없고** `F01`~`F10` 중이어야 한다
+
+    플랫폼 코퍼스 적재는 그 열 기능 중 무엇도 아니다. 아무거나 적으면(예: `F06`) MON-03 의
+    **위임 정책이 인입 잡에 얼어붙는다** — 라벨을 빌리는 것이 아니라 권한을 빌리는 것이다.
+
+    ⚠️ 그러므로 인입을 durable ledger 위에 올리려면 **불변식을 바꿔야** 하고, 그것은 구현이
+    아니라 제품 아키텍처 결정이다(PLAN_32 A10 · 소유자 판단).
+    """
+    import pytest as _pytest
+    from src.domain.errors import InvalidValue
+    from src.domain.services.capability_catalog import CAPABILITY_CATALOG, CapabilityDefinition
+
+    # 양성 대조 — 실재하는 정의는 규칙을 만족한다(규칙 자체가 죽어 있지 않다).
+    mon03 = CAPABILITY_CATALOG["mon03"]
+    assert mon03.feature_ids and all(f.startswith("F") for f in mon03.feature_ids)
+
+    # 🔴 기능 없는 capability 는 **만들 수 없다** — 이것이 벽의 정체다.
+    with _pytest.raises(InvalidValue, match="feature_ids"):
+        CapabilityDefinition(**{**vars(mon03), "feature_ids": ()})
+
+
 def test_the_durable_ledger_requires_a_claimed_run_not_just_an_adapter() -> None:
     """🔒 **인입은 "어댑터를 조립하는 일"이 아니라 "run 이 되는 일"이다.**
 
