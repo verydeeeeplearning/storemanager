@@ -132,6 +132,7 @@ from src.infrastructure.composition import (
     build_trace_exporter,
     build_user_scope_resolver,
     build_workspace_provisioning_service,
+    trace_sink_ready,
 )
 from src.infrastructure.deploy.contracts import (
     DependencyStatus,
@@ -250,6 +251,10 @@ def create_app(
             mcp_runtime=mcp_runtime,
             sandbox_runtime=sandbox_runtime,
         )
+        # 🔑 카운터를 넘기지 않으면 readiness 는 `configured_unverified` 까지만 보고
+        #    **조용한 401(`failing`)이 초록으로 통과한다**(D-9). 배달 증거는 `export()` 의
+        #    반환값이 아니라 이 카운터뿐이다 — `[[true-return-value-is-not-delivery]]`.
+        _sink = trace_exporter
         readiness_probe = build_readiness_probe(
             runtime_artifact_resolver=runtime_artifact_resolver,
             outbox_dispatcher_configured=(
@@ -257,6 +262,7 @@ def create_app(
             ),
             mcp_runtime_configured=(None if live_probes is None else live_probes.mcp_ready),
             sandbox_runtime_configured=(None if live_probes is None else live_probes.sandbox_ready),
+            trace_sink_configured=lambda: trace_sink_ready(getattr(_sink, "export_counts", None)),
         )
     if product_identity_resolver is None:
         product_identity_resolver = build_product_identity_resolver()

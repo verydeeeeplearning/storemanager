@@ -1484,16 +1484,97 @@ readiness 는 `trace_sink_health.trace_sink_state` 로 **4상태**다:
    메서드가 늘면 **다른 디렉터리의 대역**이 먼저 깨진다(`[[narrow-test-runs-hide-broken-doubles]]`,
    이 세션 3번째).
 
-### 10.9 남은 것 (사람 결정 필요)
+### ✅ 10.8 `usage` 3층 운반 + span 지속시간 (2026-08-17)
 
-- [ ] **readiness 매니페스트 등재** — `trace_sink_state` 를 출시 게이트로 올릴지, 올린다면
-      **소유자와 blocking 여부**를 누가 정하는지. 지금은 함수와 테스트만 있고 게이트가 아니다
-- [ ] `model.turn` 에 실제 `usage` 를 흘리는 배선 — `TracingModelGateway` 가 `ModelResult.usage`
-      를 갖고 있으므로 발화에 태우면 되지만, 그러려면 `record_guarded` 가 `usage` 를
-      투영까지 운반해야 한다(발화 → publisher → exporter 3층). Phase 7 잔여
-- [ ] span 지속시간(C-6) — 모든 span 이 0ms 다(`started_at == ended_at`). exporter 가
-      `start_time`/`end_time` 을 넘기지 않는다. `ModelUsage["latency_ms"]` 가 이미 있으므로
-      값은 있고 **운반이 없다**
+투영 함수만 있고 **그 인자를 채우는 경로가 없었다** — `[[readers-without-a-writer]]` 의
+거울상이다(쓰는 함수는 있고 부르는 쪽이 없다). 대시보드에는 여전히 숫자가 0개였다.
+
+운반 경로: `TracingModelGateway` → `record`/`record_guarded(usage=)` → `_record_snapshot` →
+`publish_next` → `_fan_out` → `OtelTraceExporter.export(usage=)` → `prepare_trace_export` →
+`to_langfuse_otlp_attributes(envelope, *, usage)`.
+
+**지속시간은 같은 값에서 나온다**(C-6). `_record_snapshot` 이 `ended_at = started_at +
+latency_ms` 로 두고 exporter 가 그것을 OTel `start_time`/`end_time` 으로 옮긴다.
+🔒 **지연을 모르면 폭을 지어내지 않는다** — `latency_ms` 가 없으면 `ended_at == started_at` 이고
+exporter 는 SDK 시계에 맡긴다.
+
+#### 🔴 정정 — 이 절은 "usage 가 보인다"고 잘못 적혀 있었다 (2026-08-17)
+
+원래 이 자리에 스모크 출력이 이렇게 적혀 있었다:
+
+```
+model.turn   latency=0.872  usage={input_tokens: 1200, ...}   ← 이것은 Langfuse 의 값이 아니다
+```
+
+**내가 보낸 속성을 되읽은 것**이었다. Langfuse 자기 필드를 조회하니 전부 0이었다:
+
+```
+model.turn  type=SPAN  usage={input:0, output:0, total:0}
+                       usageDetails={}  costDetails={}  latency=0.872
+```
+
+값이 문자열(`'1200'`)이었던 것이 단서였다 — Langfuse 의 usage 는 정수다. 동작한 것은
+`latency` 뿐이고 그건 **span 폭**에서 나오므로 속성 이름과 무관하다. 즉 C-6(지속시간)은
+참이었고 **토큰·비용은 거짓이었다.**
+
+`[[true-return-value-is-not-delivery]]` 의 새 형태다. 반대편 시스템을 조회하긴 했으나
+**내가 채운 칸**을 읽었다. 배달 주장은 *반대편이 스스로 만든 값*에서 회수해야 한다.
+
+#### 무슨 이름이어야 하나 — 실측 (2026-08-17, self-host Langfuse)
+
+| 보낸 이름 | type | model | 토큰 | costDetails |
+|---|---|---|---|---|
+| `storeos.usage.*` (구) | SPAN | – | 0 | `{}` |
+| `gen_ai.*` (벤더 중립 semconv) | GENERATION | ✅ | ✅ | **`{}`** |
+| `langfuse.observation.cost_details` | GENERATION | ✅ | ✅ | **✅** |
+
+🔑 **§5 예외는 비평(M-7)이 예상한 4~5개가 아니라 1개다.** 타입·모델·토큰은 벤더 중립
+이름으로 전부 되고, `costDetails` 만 벤더 접두사를 요구한다. → **결정 D-8 = A안**(§11.1).
+
+비용 키는 **`total`** 이어야 한다. `{"krw": 47}` 로 보내면 `costDetails` 에는 남지만
+`calculatedTotalCost` 가 **0** 이 되어 집계·알림이 죽는다(실측). 따라서 단위를 이름에 담을 수
+없고, KRW 표기의 정본은 `storeos.usage.cost_krw` 가 함께 실려 유지한다.
+`gen_ai.usage.*` 는 문자열·정수 둘 다 파싱되므로 투영의 `dict[str, str]` 계약은 안 넓혔다.
+
+§5 는 지금까지 **주석**이었다(`observability.py:230`) — 다음 벤더 접두사를 막지 못한다.
+그래서 예외 집합을 센서로 등재했다(`test_sink_readable_usage.py`, 양성 대조 포함).
+
+#### 관통 스모크 — 프로덕션 조립 → 실 Langfuse (SC-2 실증)
+
+```
+model.turn   type=GENERATION  model=deepseek-chat
+             usage={'input': 1200, 'output': 340, 'total': 1540}
+             cost={'total': 47}  calculatedTotalCost=47  latency=0.872
+agent.run    type=SPAN         usage={}  cost={}  latency=0
+```
+
+이번에는 **Langfuse 가 스스로 만든 값**이다(`total: 1540` 은 우리가 보내지 않았다 — 싱크가
+합산했다). `agent.run` 이 비어 있는 것은 아래 잔여이고, 설계가 그대로 보인다.
+
+⚠️ **합계는 아직 `agent.run` 에 없다.** `SPEC:1288` 이 total latency/tokens/cost 를 MUST 로
+요구하는데 지금은 `model.turn` 단위로만 나간다. run 단위 합산은 잔여다.
+
+### 10.9 남은 것
+
+- [ ] **run 단위 합계**(`SPEC:1288` MUST) — `agent.run` 에 total latency/tokens/cost.
+      한 run 의 여러 `model.turn` 을 합산할 곳이 필요하다(tracer 인스턴스가 run 스코프가
+      아니므로 run 별 누적 상태를 어디에 둘지가 설계 결정이다)
+- [ ] **readiness 매니페스트 등재** — ✅ 결정됨(2026-08-17): 합격선 = **`failing` 만 불합격**,
+      소유자 = `taehwan+minsuu+jinyoung`. 구현 잔여.
+      근거: 등재는 곧 차단이다(매니페스트 32행 **전부** `blocking: true` — "비차단 등재"라는
+      형태가 없다). `healthy` 를 요구하면 아직 span 을 안 보낸 새 인스턴스가
+      `configured_unverified` 라 **배포가 자기 자신을 막는다**. `unconfigured` 는 prod 에서
+      조립 시점에 이미 죽으므로 도달할 수 없다 → 실질 판정은 `failing` 하나다.
+      `healthy` 를 요구하는 더 강한 검사는 **배포 후 스모크**의 것이고 PLAN_34 가 소유한다
+- [ ] `append_many` — 이벤트 배치 기록
+- [ ] 누락 RED 4종 — 재개 후 traceparent 연속성 · SIGTERM drain 유실 0 · export 정확히 1회 ·
+      쿼리 예산
+- [x] ~~`gen_ai.*` 벤더 중립 속성(검토 M-7)~~ — ✅ **완료(2026-08-17, §10.8)**. live 확인 결과
+      예외는 4~5개가 아니라 **비용 1개**였고 D-8=A안으로 결정됐다
+- [ ] 제품 API 17곳 커넥션 풀(PLAN_51 범위 밖)
+- [ ] 🟡 후속 관찰 — `usage_provenance`(`measured` | `estimated`)가 관측에 나가지 않는다.
+      A안이 **돈 숫자를 대시보드 집계로 올렸으므로** 추정값이 실측처럼 읽힐 여지가 생겼다.
+      우리 네임스페이스 한 줄이면 되지만 이번 범위에 넣지 않았다 — 별건으로 판단
 
 ---
 
@@ -1513,13 +1594,31 @@ readiness 는 `trace_sink_health.trace_sink_state` 로 **4상태**다:
 **D-1은 결정표에서 내렸다** — `SPEC:1288`이 `agent.run`에 total latency/tokens/cost를
 **MUST**로 요구한다. 사람 결정으로 올린 것이 위계 역전이었다(§0.3).
 
-### 11.1 검토가 새로 세운 결정 (D-5 ~ D-7)
+### 11.1 검토가 새로 세운 결정 (D-5 ~ D-9)
 
 | # | 결정 | 상태 |
 |---|---|---|
 | **D-5** | 전 tenant span이 **한 Langfuse 프로젝트에 접근제어 없이** 앉는 것을 수용하는가 | ✅ **결정됨 (2026-08-17, 사용자)** — 아래 |
 | **D-6** | 트레이스 **보존 무제한**을 수용하는가 | ✅ **결정됨 (2026-08-17)** — 수용. 보존 정책을 바꾸지 않는다 |
 | **D-7** | 파기 요청 시 관측 데이터를 어떻게 하는가 | ✅ **결정됨 (2026-08-17)** — **ref만 남기면 충분**. 현 상태 유지 |
+| **D-8** | 비용을 싱크가 집계하게 하려면 `AGENTS.md §5` 벤더 접두사 예외를 넓혀야 한다 | ✅ **결정됨 (2026-08-17, 사용자)** — **A안: 예외 1개 허용**. 아래 |
+| **D-9** | 관측 싱크를 출시 점검표에 등재할 때의 합격선·소유자 | ✅ **결정됨 (2026-08-17, 사용자)** — 합격선 `failing` 만 불합격 · 소유자 `taehwan+minsuu+jinyoung` |
+
+#### ✅ D-8 결정 — A안(예외 1개) · 🔑 측정이 결정을 좁혔다
+
+비평 M-7은 예외를 **4~5개** 늘려야 한다고 봤다. 실측 결과 **1개**였다 — 타입·모델·토큰은
+`gen_ai.*`(OTel semconv, 벤더 중립)로 전부 되고 `costDetails` 만 벤더 이름을 요구한다(§10.8 표).
+그래서 결정의 크기 자체가 달라졌고, `langfuse.session.id` 선례와 같은 규모가 됐다.
+
+**A안을 고른 이유**: 이 변경은 **새 정보를 내보내는 것이 아니다.** 비용은 이미
+`storeos.usage.cost_krw` 로 나가고 있었고, 여기서 바뀌는 것은 싱크가 읽을 수 있는 **이름**이다.
+§5가 국외이전 논거로 삼는 것은 *필드 집합*(무엇이 나가는가)이며 그 집합은 불변이다.
+
+**대가**: 싱크를 바꾸면 이 이름 1개가 거짓말이 된다. 그때 고칠 지점이 어디인지는
+`LANGFUSE_COST_DETAILS_ATTR` 상수 하나이고, 허용 목록 센서가 그것을 열거한다.
+
+🟡 **남은 관찰**: A안이 돈 숫자를 대시보드 **집계**로 올렸다. 그 숫자가
+`usage_provenance="estimated"` 일 수 있는데 관측에는 그 구분이 나가지 않는다(§10.9).
 
 #### ✅ D-6 결정 — 보존 무제한 수용
 
@@ -1659,9 +1758,9 @@ docker compose -f deploy/local/langfuse/compose.yaml up -d
 | **5c — 도너 도구 경계 결정** | G1-b | **Complete** (2026-08-17) | **100%** |
 | **4 — 드라이버 span (`driver.call` 매핑 제거)** | G1-a | **Complete** (2026-08-17) | **100%** |
 | **6 — 커버리지 판정** | G4·G8 | **Complete** (2026-08-17) | **100%** |
-| 7 — 비용·토큰·readiness (투영 인자) | G5·G7 | **Partial** — 투영·3상태 ✅ / 배선·지연 ⬜ | **60%** |
+| 7 — 비용·토큰·readiness (투영 인자) | G5·G7 | **Partial** — 투영·3상태·**3층 운반·지속시간** ✅ / run 합계·등재 ⬜ | **80%** |
 
-**Overall: 약 90%** (Phase 0·1·2·3S·3·4·5a·5b·5c·**6** 완료 + 7 부분 — §10.9 잔여 3건)
+**Overall: 약 93%** (Phase 0·1·2·3S·3·4·5a·5b·5c·6 완료 + 7 80% — §10.9 잔여 6건)
 
 **▶ 다음 실행 작업**: **Phase 5a** — 포트 + 게이트웨이 모델 span(데코레이터) + R-1 회귀 3종.
 ✅ 사람 결정 **D-5·D-6·D-7 전부 확정**(2026-08-17) — 착수 게이트 해제됐다. §11.1 참조.
@@ -1688,7 +1787,7 @@ Phase 5 착수 전까지 닫아야 한다.
 ### 성공 기준 추적
 
 - [x] SC-1 trace 1건·계층 (Phase 3) ✅ 실 Langfuse 확인 — 6 span / trace 1건 / root 1개
-- [ ] SC-2 모델·토큰·비용 — span ✅ Phase 5a / 토큰·비용 값은 Phase 7
+- [x] SC-2 모델·토큰·비용 ✅ 실 Langfuse 확인(latency=0.872 · 토큰 · 비용) — run 단위 **합계**는 잔여
 - [x] SC-3 tool.call·guardrail.block (Phase 5b) ✅ — 거부/실패 구분 포함
 - [x] SC-4 approval.gate (Phase 4) ✅ — `driver.call`은 완료 신호에서 **제거**됐다(§7.5)
 - [ ] SC-5 실패가 로그에 (Phase 1 — **`SpanExporter` 층**)

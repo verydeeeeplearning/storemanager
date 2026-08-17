@@ -1961,7 +1961,16 @@ def _runtime_registry_ready(
         return False
 
 
-def _trace_sink_configured() -> bool:
+#: readiness 가 **통과**로 보는 싱크 상태 (결정 D-9, 2026-08-17).
+#:
+#: 허용 목록이지 거부 목록이 아니다 — 5번째 상태가 생기면 조용히 통과하는 대신 빨개진다.
+#: `configured_unverified` 를 통과로 두는 이유: 아직 span 을 한 번도 안 보낸 새 인스턴스가
+#: 여기서 걸리면 **배포가 자기 자신을 막는다**. `healthy` 를 요구하는 더 강한 검사는
+#: **배포 후 스모크**의 것이고 PLAN_34 가 소유한다.
+READY_TRACE_SINK_STATES: frozenset[str] = frozenset({"configured_unverified", "healthy"})
+
+
+def _trace_sink_configured(counts: Any | None = None) -> bool:
     """싱크는 하나다 — self-host Langfuse OTLP(AGENTS.md §5).
 
     예전에는 `LANGSMITH_*` 3종이 모두 설정된 경우도 "설정됨"으로 쳤다. LangSmith를
@@ -1970,11 +1979,17 @@ def _trace_sink_configured() -> bool:
     🔒 **env 존재만 보지 않는다**(P0.3). 조립이 거부할 목적지를 readiness 가 "설정됨"으로
     답하면 롤아웃 게이트가 거짓 초록으로 통과한다 — 그리고 그 뒤에 오는 것은 트레이스가
     아니라 **조용한 401** 이거나 국외 목적지다. 판정을 조립과 같은 함수로 묶는다.
+
+    🔑 `counts` 를 주면 **실 전송 결과**까지 본다(D-9). 안 주면 `configured_unverified` 까지만
+    판정하므로 예전 동작과 같다 — 기본 경로와 배선 경로가 **같은 규칙**을 쓰고 카운터
+    유무만 다르다. 규칙을 둘로 갈라 놓으면 이음매만 무검증으로 남는다
+    (`[[hard-fail-default-needs-a-supplier]]`).
     """
+    from src.infrastructure.observability.trace_sink_health import trace_sink_state
+
     endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-    if not endpoint:
-        return False
-    return otlp_endpoint_accepted(endpoint)
+    accepted = otlp_endpoint_accepted(endpoint) if endpoint else False
+    return trace_sink_state(accepted=accepted, counts=counts) in READY_TRACE_SINK_STATES
 
 
 def _outbox_dispatcher_configured() -> bool:
@@ -3755,6 +3770,14 @@ def _validated_otlp_endpoint(endpoint: str) -> str:
     from src.infrastructure.observability.trace_destination import validated_otlp_endpoint
 
     return validated_otlp_endpoint(endpoint)
+
+
+def trace_sink_ready(counts: Any | None = None) -> bool:
+    """readiness 판정(공개 표면) — `create_app` 이 실 카운터를 실어 부른다(D-9).
+
+    `counts` 없이 부르면 `configured_unverified` 까지만 본다(= 예전 동작). 규칙은 하나다.
+    """
+    return _trace_sink_configured(counts)
 
 
 def otlp_endpoint_accepted(endpoint: str) -> bool:
