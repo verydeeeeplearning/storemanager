@@ -169,10 +169,25 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
    *
    * 새 셸에 대체 표면이 생기면 링크를 옮기고 **여기서 지운다.**
    */
+  /**
+   * 🔴 키는 **POSIX 구분자**로 적는다 (2026-08-17 정정).
+   *
+   * 원래 `'components\\BriefingBoard.tsx → …'` 로 적혀 있었다. 그러면 이 예외는
+   * **Windows 에서만 매칭**되고, 리눅스 CI 에서는 면제가 안 걸려 **항상 RED** 다.
+   * 실제로 main 의 `web-quality` 가 그 상태로 계속 실패했고, 그 뒤 단계
+   * (mobile 테스트·production build)는 **한 번도 실행되지 않았다.**
+   * 로컬(Windows)은 초록이라 아무도 몰랐다 — `brand-sprite` 와 정확히 반대 방향의 같은 병.
+   */
   const KNOWN_LEGACY_LINKS: Record<string, string> = {
-    'components\\BriefingBoard.tsx → /approvals':
+    'components/BriefingBoard.tsx → /approvals':
       '새 셸에 승인 표면이 없다. 옮기면 점주가 승인 수단을 잃는다.',
   };
+
+  it('🔒 예외 키가 플랫폼 독립적이다 — 역슬래시는 Windows 에서만 맞는다', () => {
+    for (const key of Object.keys(KNOWN_LEGACY_LINKS)) {
+      expect(key, `${key}: POSIX 구분자로 적어라`).not.toContain('\\');
+    }
+  });
 
   it('🔒 새 셸 라우트·컴포넌트가 구 표면 키로 링크하지 않는다', () => {
     const leaks: string[] = [];
@@ -180,7 +195,9 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
       const source = stripComments(readFileSync(path, 'utf8'));
       for (const key of legacyKeys) {
         if (new RegExp(`['"\`]/${key}(?=['"\`/?#])`).test(source)) {
-          leaks.push(`${path.slice(webRoot.length + 1)} → /${key}`);
+          // 🔒 구분자를 정규화한다 — 이 문자열이 예외 목록의 키와 대조되기 때문이다.
+          const relative = path.slice(webRoot.length + 1).replace(/\\/g, '/');
+          leaks.push(`${relative} → /${key}`);
         }
       }
     }
