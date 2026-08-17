@@ -416,6 +416,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | **팩토리 계약**(PLAN_51 Phase 2) | `test/harness/test_connection_factory_contract.py`(3, 상시) — 팩토리 결과를 `with` 밖에서 붙잡으면 실패. 양성 대조 + 빌더 호출 면제 |
 | **모델 경계 span**(PLAN_51 Phase 5a) | `test/unit/observability/test_tracing_model_gateway.py`(5) — 앞 5단 순서 · **R-1 회귀**(`APP_ENV=prod` 강제) · 원문 미노출 |
 | **모델 경계 배선**(PLAN_51 Phase 5a) | `test/unit/agents/test_tick_driver_tracing.py` AST 센서 — 조립이 `gateway=traced_gateway` 를 넘기는가 |
+| **도구 경계 span**(PLAN_51 Phase 5b, 🟡 배선 전) | `test/unit/observability/test_tracing_tool_executor.py`(6) — 거부는 `tool.call` 없이 · 실패는 둘 다 · 자유문자열 해싱 · **호출자 0건 등재 센서** |
 
 ### PLAN_26 AgentOps Cloud-native Overlay
 | Area | 테스트 |

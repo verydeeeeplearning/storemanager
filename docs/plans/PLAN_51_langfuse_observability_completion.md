@@ -1150,10 +1150,41 @@ if envelope.event_name == "model.turn" and envelope.cost_ref is None:
 2. 처음 쓴 배선 테스트가 `or True` 로 끝나 **공허했다.** 삭제하고 AST 센서만 남겼다 —
    공허한 초록은 없는 것보다 나쁘다.
 
-### 남은 것 (Phase 5b/5c)
+## 8.6 Phase 5b — 도구 경계 🟡 부분 완료 (2026-08-17)
 
-- [ ] `tool.call` — 도구 경계. 조립 지점 **전수**(X-7: OKF vision 조립은 `tenant_id=""` 이고
-      `graph_runs` 행이 없어 면제가 필요하다)
+**Status**: **Partial** — 경계 컴포넌트와 테스트는 완료, **배선은 등재된 공백**이다.
+
+`src/infrastructure/observability/tracing_tools.py` — `TracingToolExecutor`.
+`PolicyBoundExecutor` 본문을 고치지 않는다.
+
+| 결과 | span | 왜 |
+|---|---|---|
+| 정책 거부 | `guardrail.block` **만** | 도구가 **발화하지 않았다.** `tool.call` 을 내면 커버리지가 실행으로 읽는다 |
+| 실행 실패 | `tool.call` → `guardrail.block` | 발화는 있었다 |
+| 성공 | `tool.call` | — |
+
+`ACTIVE_TRACE_BASELINE` 이 `policy_deny` 와 `tool_failure` 를 **다른 경로**로 갖고 있으므로
+이 구분이 곧 커버리지 판정의 입력이다.
+
+🔒 `ToolResult.payload_ref` 는 자유 문자열이 올 수 있다 — `notify_boundary.py:136` 이
+`result.detail`(사람이 읽는 실패 문장)을 넣는다. 그래서 경계에서 해싱한다(D-7 제약).
+
+### 🔴 배선하지 않았다 — 그리고 그 사실을 센서로 등재했다
+
+`tracer` 를 `build_search_axis` → `build_agent_subagents` → tick 호출 지점으로 관통시켜야
+하는데, `subagents_for` 가 **주입되는 callable** 이라 시그니처 변경이 주입 계약을 바꾼다.
+남은 컨텍스트로 tick 조립을 건드리는 것은 위험 대비 이득이 낮다고 판단했다.
+
+죽은 코드를 초록 테스트와 함께 두면 "됐다" 로 읽히므로(이 레포의 반복 실패 형태)
+`test_the_unwired_gap_is_registered_not_forgotten` 이 **호출자 0건을 단언**한다 —
+누군가 배선하면 **빨개져서** 이 절의 갱신을 강제한다. 배선 순서 4단계도 그 테스트에 적었다.
+
+⚠️ **OKF vision 조립은 면제다** — `tenant_id=""` 이고 `graph_runs` 행이 없어 run 컨텍스트가
+없다(X-7). 조립 센서가 그 경로까지 요구하면 vision 인입이 깨진다.
+
+### 남은 것
+
+- [ ] 위 배선 4단계(`tracer` 관통 + 주입 계약 갱신 + 대역 수정)
 - [ ] 도너 도구 경계 `tool.call` 결정(5c)
 
 ---
@@ -1453,13 +1484,13 @@ docker compose -f deploy/local/langfuse/compose.yaml up -d
 | **3S — traceparent 스파이크** | — | **Complete** (2026-08-17) | **100%** |
 | **3 — trace 계층 (국소 IdGenerator)** | G2 | **Complete** (2026-08-17) | **100%** |
 | **5a — 게이트웨이 모델 span (데코레이터)** | G1-b | **Complete** (2026-08-17) | **100%** |
-| 5b — 도구 span | G1-b | Pending | 0% |
+| 5b — 도구 span | G1-b | **Partial** — 경계 컴포넌트·테스트 ✅ / **배선 ⬜(등재된 공백)** | **50%** |
 | 5c — 도너 도구 경계 | G1-b | Pending | 0% |
 | 4 — 드라이버 span (`driver.call` 매핑 제거) | G1-a | Pending | 0% |
 | 6 — 커버리지 판정 | G4·G8 | Pending | 0% |
 | 7 — 비용·토큰·readiness (투영 인자) | G5·G7 | Pending | 0% |
 
-**Overall: 약 60%** (Phase 0 · 1 · 2 · 3S · 3 · **5a** 완료 — 남은 것은 5b/5c · 4 · 6 · 7)
+**Overall: 약 65%** (Phase 0 · 1 · 2 · 3S · 3 · 5a 완료 + **5b 절반** — 남은 것은 5b 배선 · 5c · 4 · 6 · 7)
 
 **▶ 다음 실행 작업**: **Phase 5a** — 포트 + 게이트웨이 모델 span(데코레이터) + R-1 회귀 3종.
 ✅ 사람 결정 **D-5·D-6·D-7 전부 확정**(2026-08-17) — 착수 게이트 해제됐다. §11.1 참조.
