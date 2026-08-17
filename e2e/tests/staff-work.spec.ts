@@ -17,6 +17,30 @@ async function asStaff(page: import('@playwright/test').Page) {
   expect(response.ok(), '직원 세션 발급 실패').toBeTruthy();
 }
 
+test('🔒 직원이 도메인 루트로 들어오면 직원 홈에 착지한다 [B0]', async ({ page, seedTo }) => {
+  // 🔴 2026-08-17 이전에는 루트가 역할과 무관하게 `/today`(점주 셸)로 보냈고,
+  //    `/work` 로 가는 링크가 앱 코드에 0건이라 **직원은 URL 을 아는 사람만** 자기
+  //    화면에 갈 수 있었다. 만들어 놓고 닿지 못하는 상태였다.
+  await asStaff(page);
+  await seedTo('onboarding:active');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/work$/);
+});
+
+test('점주는 같은 루트에서 점주 홈으로 갈린다 [B0]', async ({ page, seedTo }) => {
+  // 세션 기본 role 이 owner 다. 같은 입구가 역할로 갈리는지 — 한쪽만 보면 분기가
+  // 아니라 상수여도 통과한다.
+  await seedTo('onboarding:active');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/today$/);
+});
+
+test('결제가 필요한 점주는 D-day 로 간다 [B0]', async ({ page, seedTo }) => {
+  await seedTo('onboarding:payment-required');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/onboarding\/dday$/);
+});
+
 test('아직 출근 전이면 출근 버튼이 보인다', async ({ page, seedTo }) => {
   await asStaff(page);
   await seedTo('staff-clock-idle');

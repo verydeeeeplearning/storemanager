@@ -3,6 +3,7 @@ import { basename, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { entryDestination } from './entry-routing';
 import { primaryNav } from './nav';
 import { surfaces } from './surfaces';
 
@@ -214,12 +215,47 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
     expect(known.filter((entry) => !leaks.includes(entry)), '이미 해소된 예외 — 목록에서 지워라').toEqual([]);
   });
 
-  it('🔒 도메인 루트는 새 셸의 nav 목적지로 간다', () => {
-    const home = readFileSync(join(webRoot, 'app', 'page.tsx'), 'utf8');
-    const target = /redirect\(['"]([^'"]+)['"]\)/.exec(home)?.[1];
+  /**
+   * 🔴 이 검사는 원래 `app/page.tsx` 의 `redirect('...')` **리터럴**을 정규식으로 읽었다.
+   *    2026-08-17 에 분기를 `lib/entry-routing.ts` 로 떼자 정규식이 아무것도 못 찾아
+   *    **실패했다.** 실패한 것은 다행이다 — 조용히 통과했다면 루트 목적지가 무검증으로
+   *    남았을 것이다([[refactor-blinds-the-sensor]] 와 같은 자리, 이번엔 소리가 났다).
+   *
+   *    그래서 **위치·문법이 아니라 실제 반환값**을 본다. 분기 함수를 직접 호출한다.
+   */
+  it('🔒 도메인 루트가 실제로 부르는 분기 함수를 쓴다', () => {
+    const home = stripComments(readFileSync(join(webRoot, 'app', 'page.tsx'), 'utf8'));
+    expect(home, '루트가 분기 함수를 쓰지 않는다 — 목적지가 하드코딩됐을 수 있다')
+      .toMatch(/redirect\(\s*entryDestination\(/);
+  });
 
-    expect(target, 'app/page.tsx 의 redirect 대상을 못 읽었다').toBeTruthy();
-    expect(navHrefs, `루트가 ${target} 로 간다 — nav 에 없는 목적지다`).toContain(target);
+  it('🔒 진입 분기의 모든 목적지가 실재하는 화면이다', () => {
+    const owner = { workspaceState: 'ONBOARDING_ACTIVE', stores: [{}] };
+    const fresh = { workspaceState: 'WORKSPACE_TRIAL', stores: [] };
+    const unpaid = { workspaceState: 'PAYMENT_REQUIRED', stores: [{}] };
+    const targets = new Set([
+      entryDestination(null, null),
+      entryDestination('staff', null),
+      entryDestination('owner', null),
+      entryDestination('owner', owner),
+      entryDestination('owner', fresh),
+      entryDestination('owner', unpaid),
+    ]);
+    expect(targets.size, '분기가 한 곳으로만 간다 — 역할·상태를 안 보고 있다')
+      .toBeGreaterThan(3);
+    for (const target of targets) {
+      expect(
+        existsSync(join(webRoot, 'app', ...target.slice(1).split('/'), 'page.tsx')),
+        `${target}: 진입 분기가 실재하지 않는 화면으로 보낸다`,
+      ).toBe(true);
+    }
+  });
+
+  it('🔒 점주 진입 목적지는 새 셸의 nav 안에 있다', () => {
+    // 직원 홈(`/work`)은 점주 nav 에 없는 것이 **정상**이다 — `_설계브리프` §6-1 이
+    // 점주↔직원 직접 이동을 금지한다. 그래서 점주 계열만 대조한다.
+    const ownerTarget = entryDestination('owner', { workspaceState: 'ONBOARDING_ACTIVE', stores: [{}] });
+    expect(navHrefs, `루트가 ${ownerTarget} 로 간다 — nav 에 없는 목적지다`).toContain(ownerTarget);
   });
 
   it('🔒 새 셸이 링크하는 케이스 상세도 새 셸로 렌더된다', () => {
