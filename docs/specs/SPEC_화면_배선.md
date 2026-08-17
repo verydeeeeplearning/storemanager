@@ -143,7 +143,7 @@ prototypes/스토리보드/README.md   ← 화면 인벤토리 (ID·이름·역�
 | E5b | 구성원·초대 | `/settings/members` | ✅ | `GET /v1/control/memberships` | — |
 | E5c | 동의·Grant 관리 | `/settings/consents` | ✅ | `/v1/control/consents` | — |
 | E5d | 정책·위임 | `/settings/policy` | ✅ | `/v1/manager/policies` | `DELEGATION_POLICY_EDIT` |
-| E5e | 알림 설정 | `(신설)` | ⬜ 🟠 | **없음** | — |
+| E5e | 알림 설정 | `/settings/notifications` | ✅ | `GET`·`PUT /v1/me/notification-preferences` | — |
 | E5f | 계정 | `/settings/account` | ✅ | `GET /v1/control/memberships`‡ | — |
 
 > † **`E0` 는 설계가 적은 `GET /v1/me/stores` 를 쓰지 않는다 — 그 경로는 없다.** 실재하는
@@ -272,10 +272,10 @@ NOT NULL 단일 값이라 **되돌릴 수 없다**. 그래서 `/invite/[token]` 
 |---|---|---|---|---|
 | B 진입·가입 | 6 | 6 | 0 | 0 |
 | C 온보딩 | 9 | 2 | 4 | 3 |
-| E 점주 | 21 | 20 | 0 | 1 |
+| E 점주 | 21 | **21** | 0 | **0** |
 | F 직원 | 9 | **8** | 0 | **1** |
 | G 공통 | 3 | **3** | 0 | **0** |
-| **합계** | **48** | **39** | **4** | **5** |
+| **합계** | **48** | **40** | **4** | **4** |
 
 *(2026-08-17 저녁 — `F0` 초대 수락·합류 · `G3` 고객지원 · `F4` 사고 접수 완료 반영.)*
 
@@ -294,7 +294,7 @@ NOT NULL 단일 값이라 **되돌릴 수 없다**. 그래서 `/invite/[token]` 
 
 | 구분 | 수 | 화면 |
 |---|---|---|
-| 🟠 **백엔드 대기** | 2 | `C8a` `E5e` |
+| 🟠 **백엔드 대기** | 1 | `C8a` |
 | 🟣 **정책 대기** | 2 | `C6a`[R9] `F1a`(존폐 재검토) |
 | ⏸️ **보류 확정** | 1 | `C7b`※ — 대기가 아니라 **"지금은 안 짓는다" 는 결정**이다 |
 

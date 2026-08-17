@@ -78,6 +78,15 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     state: { kind: 'ready' },
   },
   {
+    id: 'notifications',
+    screen: 'E5e',
+    href: '/settings/notifications',
+    label: '알림 설정',
+    description: '무엇을 어떤 방법으로 받을지',
+    upstream: '/api/notification-preferences',
+    state: { kind: 'ready' },
+  },
+  {
     id: 'support',
     screen: 'G3',
     href: '/support',

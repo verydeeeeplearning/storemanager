@@ -200,6 +200,20 @@ def build_workspace_provisioning_service() -> Any | None:
     )
 
 
+def build_notification_preference_service() -> Any | None:
+    """`E5e` 알림 수신 설정 — 본인 것만 읽고 쓰므로 app 롤로 충분하다."""
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.notification_preferences import (
+        PostgresNotificationPreferenceService,
+    )
+
+    return PostgresNotificationPreferenceService(lambda: psycopg.connect(dsn))
+
+
 def build_invitation_service() -> Any | None:
     """F0 초대 **발급·목록·취소** — 발급자는 이미 테넌트 소속이라 app 롤로 충분하다."""
     dsn = state_db_dsn()
@@ -2680,10 +2694,55 @@ def build_agent_notifier(
         # `enqueue`는 단순 INSERT다 — tick의 trace_hook·aggregate_worker는 dispatch 경로가
         # 쓰는 것이라 발신 적재에는 필요 없다.
         outbox=OutboxService(app_factory),
-        inapp=InAppNotifyDriver(deliver=build_state_notification_deliver(repo, scope)),
+        # 🔴 **`opt_out` 을 실제로 채운다** (2026-08-17 · `E5e`). 이전에는 이 인자를 아무도
+        #    넘기지 않아 집합이 **항상 비어 있었다** — `notify.py:119` 의 수신거부 분기는
+        #    코드로 존재하면서 한 번도 참이 될 수 없었다. 메커니즘이 있는데 공급자가 없는
+        #    상태이고, 그건 "수신거부가 된다" 는 거짓 안심을 만든다.
+        #
+        #    🔒 **주제·채널별로 묻는다.** 사용자 단위로 뭉치면 근무표 알림을 끈 사람이
+        #    사고 알림까지 못 받는다 — 그건 안전 문제다.
+        inapp=InAppNotifyDriver(
+            deliver=build_state_notification_deliver(repo, scope),
+            opt_out=_inapp_opt_out(app_factory, scope, channel),
+        ),
         render=render_judgment_candidate,
         channel=channel,
     )
+
+
+def _inapp_opt_out(app_factory: Any, scope: Any, channel: str) -> set[str]:
+    """인앱 수신거부 집합 — 조립 시점에 한 번 읽는다.
+
+    🔒 **조회가 실패하면 빈 집합이다(=전원 수신).** 수신거부를 못 읽었다고 알림을 전부
+    막으면 근무표가 나왔는데 아무도 모르는 상태가 된다. 두 방향 중 **알림이 가는 쪽**이
+    덜 나쁘다 — 원치 않는 알림은 다시 끄면 되지만, 안 온 알림은 되돌릴 수 없다.
+
+    ⚠️ 이 판정은 `channel` 을 주제로 쓴다. 발신 지점이 주제를 알려 주기 시작하면
+    그 값으로 바꾼다 — 지금 조립은 채널만 안다.
+    """
+    from psycopg.rows import dict_row
+
+    from src.infrastructure.api.notification_preferences import (
+        NOTIFICATION_TOPICS,
+        opted_out_user_ids,
+    )
+
+    tenant_id = getattr(scope, "tenant_id", None)
+    if not tenant_id:
+        return set()
+    try:
+        with app_factory() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                blocked: set[str] = set()
+                for topic in NOTIFICATION_TOPICS:
+                    blocked |= opted_out_user_ids(
+                        cur, tenant_id=str(tenant_id), topic=topic, channel="inapp"
+                    )
+                return blocked
+    except Exception:  # noqa: BLE001 — 위 docstring: 못 읽으면 막지 않는다
+        _log.warning("알림 수신거부 조회 실패 — 이번 발신은 전원 수신으로 진행한다")
+        return set()
 
 
 def build_agent_grounding(*, ctx: Any, gateway: Any) -> Any:

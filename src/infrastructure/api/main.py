@@ -78,6 +78,10 @@ from src.infrastructure.api.invitations import (
     create_invitation_router,
 )
 from src.infrastructure.api.manager import PostgresManagerService, create_manager_router
+from src.infrastructure.api.notification_preferences import (
+    PostgresNotificationPreferenceService,
+    create_notification_preference_router,
+)
 from src.infrastructure.api.onboarding import (
     PostgresOnboardingService,
     PostgresWorkspaceProvisioningService,
@@ -118,6 +122,7 @@ from src.infrastructure.composition import (
     build_invitation_acceptance_service,
     build_invitation_service,
     build_manager_service,
+    build_notification_preference_service,
     build_onboarding_service,
     build_operation_session_service,
     build_operations_service,
@@ -232,6 +237,7 @@ def create_app(
     user_scope_resolver: Callable[[str], object] | None = None,
     workspace_provisioning: PostgresWorkspaceProvisioningService | None = None,
     invitation_service: PostgresStaffInvitationService | None = None,
+    notification_preference_service: PostgresNotificationPreferenceService | None = None,
     invitation_acceptance: PostgresInvitationAcceptanceService | None = None,
     schedule_service: PostgresScheduleService | None = None,
     operation_session_service: PostgresOperationSessionService | None = None,
@@ -308,6 +314,8 @@ def create_app(
         workspace_provisioning = build_workspace_provisioning_service()
     if invitation_service is None:
         invitation_service = build_invitation_service()
+    if notification_preference_service is None:
+        notification_preference_service = build_notification_preference_service()
     if invitation_acceptance is None:
         invitation_acceptance = build_invitation_acceptance_service()
     if schedule_service is None:
@@ -725,6 +733,12 @@ def create_app(
             service=onboarding_service,
             user_scope_resolver=user_scope_resolver,
             provisioning=workspace_provisioning,
+        )
+    )
+    app.include_router(
+        create_notification_preference_router(
+            identity_resolver=product_identity_resolver,
+            service=notification_preference_service,
         )
     )
     app.include_router(
