@@ -188,3 +188,61 @@ def test_an_injected_embedder_still_bypasses_the_supplier(
 
     assert adapter is not None
     assert called == [], "주입 임베더 경로가 예산 공급자를 끌어들이면 안 된다"
+
+
+def test_the_upload_half_is_two_problems_not_one() -> None:
+    """🔒 **A10 의 나머지 절반을 여기 적어 둔다** (실측 2026-08-18).
+
+    계획서(§10①)는 *"업로드 API + 워커 배포"* 를 한 항목으로 적는다. 실제로 밀어 보니
+    **성질이 다른 둘**이었다:
+
+    | 반쪽 | 무엇이 필요한가 |
+    |---|---|
+    | enqueue (`build_knowledge_ingestion`) | `okf_ingest_jobs` 행을 쓰는 것이 전부 — |
+    | | **예산·capability 의존 0.** 결정 없이 된다 |
+    | 워커 (`ingest_processor`) | `embedding_func` 를 주입받는다 → |
+    | | 위 gap 센서와 **같은 벽**(run·예산) |
+
+    🔴 **그리고 셋째가 있다 — 라우트를 노출하려면 제품 기능 정체성이 필요하다.**
+    게이트 미들웨어는 매핑 없는 경로를 통과시키므로(`main.py:359-370`) 플래그 없이 붙이면
+    **아무 제품 게이트도 없는 표면**이 되고, 붙이려면 `PLAN40_FEATURE_FLAGS` 에 이름이
+    있어야 하는데 OKF 는 F01~F10 중 무엇도 아니다. `okf_ingest` capability 가
+    `feature_ids` 를 못 대는 것과 **같은 문제가 한 층 위에서** 반복된다.
+
+    ⚠️ 그래서 enqueue 만 배선하는 것도 지금은 갈 곳이 없다 — 소비자(업로드 라우트)가
+    그 결정 뒤에 있다. 이 테스트는 **셋을 한 항목으로 세지 않게** 한다.
+    """
+    import ast
+    from pathlib import Path
+
+    callers: set[str] = set()
+    for path in Path("src").rglob("*.py"):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except SyntaxError:  # pragma: no cover - 방어
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "build_knowledge_ingestion":
+                continue  # 정의 자신
+            called = isinstance(node, ast.Name) and node.id == "build_knowledge_ingestion"
+            attr = isinstance(node, ast.Attribute) and node.attr == "build_knowledge_ingestion"
+            if called or attr:
+                callers.add(str(path))
+
+    # 양성 대조 — 정의가 사라졌다면 아래 "0건" 은 아무 뜻이 없다.
+    composition_src = Path("src/infrastructure/composition.py").read_text(encoding="utf-8")
+    assert "def build_knowledge_ingestion(" in composition_src, (
+        "`build_knowledge_ingestion` 정의를 못 찾았다 — 이름이 바뀌었다면 이 센서를 갱신하라"
+    )
+
+    assert not callers, (
+        f"{sorted(callers)} 가 인입 큐를 조립한다. 좋은 변화다 — 이제 확인하라: "
+        "(1) 업로드 라우트가 `required_plan40_flag` 에 매핑됐는가(안 하면 제품 게이트 없는 "
+        "표면이다 — `test_plan40_route_gate_coverage`), (2) 그 플래그가 어느 제품 기능인가, "
+        "(3) 잡을 소비하는 워커의 임베딩이 run·예산을 어떻게 얻는가(위 gap 센서). — PLAN_32 A10"
+    )
+
+    main_src = Path("src/infrastructure/api/main.py").read_text(encoding="utf-8")
+    assert "okf" not in main_src.lower(), (
+        "업로드 라우터가 mount 됐다 — 위 세 확인을 마쳤는지 보고 이 단언을 갱신하라."
+    )
