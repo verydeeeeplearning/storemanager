@@ -109,6 +109,16 @@ pytest -m "not awaiting_impl"  # 지금 도는 것(센서·self-check·미러·c
 pytest -m security             # 침투/회귀 (권한상승·cross-tenant·injection·자동제출금지)
 ```
 
+🔒 **명령줄에 `-q` 를 더하지 마라** (실측 2026-08-18). `pyproject.toml` 의
+`addopts = "-q --strict-markers"` 에 하나 더 붙으면 `-qq` 가 되고, pytest 는 그때
+마지막 **`N passed` 줄을 지운다.** 그 줄은 단순한 장식이 아니라 **테스트가 사라진 것을
+알아채는 유일한 신호**다 — 지워진 테스트는 실패하지 않으므로 `PYTEST_EXIT=0` 은 삭제에
+대해 아무 말도 하지 않는다. 실제로 한 번, 스크립트 편집이 테스트 4개를 삼켰는데 스위트가
+초록이었다.
+
+⚠️ 파이프로 받지도 마라 — `pytest | tail` 은 **tail 의 종료코드**를 돌려준다. 파일로 받고
+`PYTEST_EXIT=$?` 를 따로 찍는다.
+
 품질 게이트(Phase별, 전부 통과해야 다음 Phase 진행):
 
 - [ ] RED→GREEN→REFACTOR 순서 준수 (테스트 먼저)
