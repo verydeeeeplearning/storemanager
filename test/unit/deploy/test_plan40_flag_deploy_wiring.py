@@ -88,13 +88,84 @@ def test_none_disables_every_flag_through_the_real_parser() -> None:
     assert not any(flags.enabled(name) for name in _ALL_FLAGS)
 
 
+def _declared_posture(name: str) -> str:
+    """`production.env.example` 이 **실제로 적어 둔** 값. 재구성하지 않고 읽는다."""
+    for line in PRODUCTION_ENV_EXAMPLE.read_text(encoding="utf-8").splitlines():
+        if line.startswith(f"{name}="):
+            return line.split("=", 1)[1].strip().strip("'\"")
+    raise AssertionError(f"{name} 이 배포 예시에 없다 — 자세를 읽을 곳이 사라졌다")
+
+
 def test_the_reviewed_production_posture_round_trips() -> None:
-    """`.env.example` 이 문서화한 자세(제품 전부 on · 커넥터 전부 off)가 재현되는가."""
-    block = render_plan40_runtime_env(
-        products=",".join(sorted(PLAN40_FEATURE_FLAGS)), connectors="none"
-    )
+    """배포 예시가 선언한 자세가 실제 런타임 파서에서 재현되는가.
+
+    🔴 **2026-08-18 — 이 테스트는 자세를 *검사*하는 대신 *정의*하고 있었다**(감사 §2).
+    예전에는 `PLAN40_FEATURE_FLAGS` **전체**를 렌더해 놓고 그것을 "reviewed" 라 불렀다.
+    그러면 배포 예시가 무엇을 켜든 상관없이 초록이다 — 사람 검토 전인 플래그가 예시에
+    들어가도 잡을 센서가 없다는 것이 감사의 지적이었고, 원인이 정확히 이 재구성이다.
+
+    이제 **파일을 읽는다.** 예시가 곧 주장이고, 주장이 바뀌면 여기가 그 변화를 본다.
+    """
+    products = _declared_posture("PLAN40_ENABLED_FEATURE_FLAGS")
+    connectors = _declared_posture("PLAN40_ENABLED_CONNECTOR_FLAGS")
+
+    # 양성 대조 — 빈 값이면 아래 비교가 공허해진다(렌더러도 빈 값을 거부하지만 명시한다).
+    assert products and connectors, "배포 예시의 자세가 비었다 — 읽을 것이 없다"
+
+    block = render_plan40_runtime_env(products=products, connectors=connectors)
     flags = Plan40FeatureFlags.from_env(_parse(block))
-    assert {name for name in _ALL_FLAGS if flags.enabled(name)} == PLAN40_FEATURE_FLAGS
+    enabled = {name for name in _ALL_FLAGS if flags.enabled(name)}
+
+    expected = set() if products == "none" else set(products.split(","))
+    if connectors != "none":
+        expected |= set(connectors.split(","))
+    assert enabled == expected, (
+        f"배포 예시가 켜라고 한 것({sorted(expected)})과 런타임이 켜는 것"
+        f"({sorted(enabled)})이 다르다"
+    )
+
+
+def test_no_outbound_connector_is_open_in_the_reviewed_posture() -> None:
+    """🔒 **커넥터는 전부 닫혀 있어야 한다** — 하나라도 열리면 실제 고객·직원에게 나간다.
+
+    각 커넥터는 자기 사업 검토(카카오 채널·템플릿 심사, POS 배선)를 통과해야 한다.
+    특히 `CONNECTOR_KAKAO_EMPLOYEE_NOTIFY` 는 방금 만든 알림 채널 정책
+    (`notification_channel_policy`)이 지키는 바로 그 경로이고, 그 정책 뒤의
+    `KakaoNotifyDriver.send` 는 아직 미구현이다. 배포에서 열면 정책은 통과하는데
+    발신이 죽는 상태가 된다.
+    """
+    assert _declared_posture("PLAN40_ENABLED_CONNECTOR_FLAGS") == "none", (
+        "커넥터가 배포 예시에서 열렸다. 해당 커넥터의 사업 검토가 끝났는지, 그리고 "
+        "대응 드라이버가 실제로 구현됐는지 확인하고 이 단언을 갱신하라 — 지금 문구는 "
+        "'외부로 나가는 것이 없다' 를 보증한다."
+    )
+
+
+def test_f09_rides_in_the_posture_only_because_runbook_execution_is_db_locked() -> None:
+    """🔒 **결정 D-C 의 전제를 코드에 묶어 둔다** (감사 §2).
+
+    `PLAN_43` 의 게이트는 원래 *"사람 검토 전 기능을 열지 않는다"* 였고 배포 예시는 이미
+    `F09_INCIDENTS` 를 싣고 있었다 — 정면 충돌이었다. 해소는 **켜되 근거를 적는 것**이었다:
+    위험한 하위경로(런북 자동실행)가 DB 권한으로 별도로 잠겨 있어, 켜져도
+    "직원 신고 → 사람이 직접 종결" 까지만 돈다.
+
+    ⚠️ 그 잠금이 풀리면 **근거가 사라지는데 플래그는 켜진 채로 남는다.** 그 조합을 여기서
+    막는다. 잠금을 의도적으로 푸는 날에는 이 단언이 F09 를 자세에서 뺄지 함께 묻는다.
+    """
+    posture = _declared_posture("PLAN40_ENABLED_FEATURE_FLAGS")
+    if "F09_INCIDENTS" not in posture.split(","):
+        return  # 자세에서 빠졌다면 이 전제는 더 이상 필요 없다.
+
+    migration = Path(
+        "src/infrastructure/persistence/migrations/0058_f09_incident_lifecycle.sql"
+    ).read_text(encoding="utf-8")
+    assert "REVOKE INSERT,UPDATE,DELETE,TRUNCATE ON incident_runbook_versions FROM app" in (
+        migration
+    ), (
+        "런북 등록이 app 롤에 열렸는데 `F09_INCIDENTS` 는 여전히 배포 자세에 있다. "
+        "D-C 가 F09 를 켠 근거가 바로 이 잠금이었다(감사 §2) — 잠금을 푼다면 "
+        "`PLAN_00` 의 PLAN_43 행과 배포 예시를 함께 다시 판단하라."
+    )
 
 
 def test_an_unknown_flag_name_is_rejected() -> None:
