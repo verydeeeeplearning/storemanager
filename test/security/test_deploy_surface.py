@@ -75,17 +75,90 @@ def test_secret_runtime_injected_not_in_image():
     )
 
 
+# 🔒 service-role 크레덴셜을 만져도 되는 모듈. **RLS 를 우회하는 키**라 반경이 곧 위험이다.
+_SERVICE_ROLE_HOLDERS = frozenset(
+    {
+        "src/infrastructure/auth/supabase_directory.py",  # 어댑터 본체
+        "src/infrastructure/composition.py",  # DI 는 composition root 에서만
+    }
+)
+
+
+def _modules_touching_service_role() -> set[str]:
+    """AST 로 `SUPABASE_SERVICE_ROLE_KEY`·`SupabaseAuthDirectory` 참조 모듈을 센다.
+
+    ⚠️ 문자열 grep 이 아니다 — 주석·docstring 에 이름이 적힌 것을 사용으로 세면 없는
+    결함이 나온다.
+    """
+    import ast
+
+    found: set[str] = set()
+    for path in Path("src").rglob("*.py"):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except SyntaxError:  # pragma: no cover - 방어
+            continue
+        for node in ast.walk(tree):
+            # 🔴 **import 를 반드시 센다.** 처음엔 Name/Attribute/Constant 만 봤는데,
+            #    `from ... import SupabaseAuthDirectory` 는 `ast.alias` 라 그 순회에 걸리지
+            #    않는다 — 라우터가 어댑터를 import 하는 뮤테이션이 **통과했다**(2026-08-18).
+            #    쥐는 방법을 하나라도 빠뜨리면 반경 검사는 그만큼 공허해진다.
+            hit = (
+                (isinstance(node, ast.Name) and node.id == "SupabaseAuthDirectory")
+                or (isinstance(node, ast.Attribute) and node.attr == "SupabaseAuthDirectory")
+                or (
+                    isinstance(node, ast.alias)
+                    and node.name.rsplit(".", 1)[-1] == "SupabaseAuthDirectory"
+                )
+                or (
+                    isinstance(node, ast.Constant)
+                    and isinstance(node.value, str)
+                    and node.value == "SUPABASE_SERVICE_ROLE_KEY"
+                )
+            )
+            if hit:
+                found.add(path.as_posix())
+    return found
+
+
 @pytest.mark.readiness
 def test_service_role_path_isolated():
-    # service_role-키 경로는 /internal//system/ prefix로 격리돼야 한다(순수 계약 함수).
-    # 실 POST /tick은 service-role-key가 아니라 IAM/OIDC + app-level shared-secret으로 보호되며
-    # (PLAN_38 R7), 그 실검증은 test/security/test_tick_auth.py(실 route introspection)가 담당한다.
-    # 과거 여기 있던 가짜 '/system/tick' 항목(실재 X)은 false-GREEN이라 제거했다.
-    assert service_role_path_isolated(
-        {
-            "/api/stores": "anon_jwt",
-            "/api/runs": "tenant_jwt",
-            "/internal/outbox-relay": "service_role",
-        }
+    """🔴 **이 게이트는 이 앱에 없는 라우팅을 검사하고 있었다** (감사 §9, 2026-08-18).
+
+    계약 함수는 *"service_role 경로는 `/internal/`·`/system/` 접두사 아래 있어야 한다"* 를
+    묻는다. 그런데 실측하면 이 앱의 176개 path 중 그 접두사는 **0개**다 — 모델이 맞지 않아
+    어떤 실 데이터를 넣어도 공허하게 통과한다. 그래서 손으로 쓴 dict 를 넣고 있었다.
+
+    🔒 **이 앱에서 service-role 이 실제로 위험한 방식은 다르다**: 그 키는 caller 크레덴셜이
+    아니라 핸들러가 서버 쪽에서 쓰는 Supabase admin 키이고, **RLS 를 우회한다.** 그러므로
+    지켜야 할 것은 접두사가 아니라 **반경**이다 — 요청 핸들러가 그 클라이언트를 손에 쥐면
+    테넌트가 준 파라미터로 남의 행을 읽을 수 있다.
+
+    계약 함수는 회귀 방지로 계속 부르되(부호가 뒤집히면 잡힌다), 게이트의 실체는
+    아래 반경 검사다.
+    """
+    # 계약 함수 자체의 부호 — 뒤집히면 여기서 잡힌다.
+    assert service_role_path_isolated({"/internal/outbox-relay": "service_role"})
+    assert not service_role_path_isolated({"/v1/stores": "service_role"})
+
+    # 🔒 전제 재확인 — 이 앱에 그 접두사가 생기면 위 계약이 비로소 의미를 갖는다.
+    from src.infrastructure.api.main import create_app
+
+    paths = create_app(readiness_probe=lambda: []).openapi()["paths"]
+    assert len(paths) >= 150, f"라우트를 {len(paths)}개만 읽었다 — 열거가 고장 났다"
+    assert not [p for p in paths if p.startswith(("/internal/", "/system/"))], (
+        "이 앱에 `/internal/`·`/system/` 라우트가 생겼다. 그렇다면 그 경로들의 크레덴셜을 "
+        "실제로 수집해 `service_role_path_isolated` 에 먹여라 — 지금은 그 접두사가 없어서 "
+        "접두사 검사가 공허하고, 대신 아래 반경 검사가 게이트의 실체다."
     )
-    assert not service_role_path_isolated({"/api/stores": "service_role"})
+
+    # 🚨 게이트의 실체 — RLS 우회 키의 반경.
+    touching = _modules_touching_service_role()
+    assert touching, "service-role 참조를 하나도 못 찾았다 — AST 스캔이 고장 났다"
+    assert touching <= _SERVICE_ROLE_HOLDERS, (
+        f"RLS 를 우회하는 service-role 크레덴셜이 새 모듈에 닿았다: "
+        f"{sorted(touching - _SERVICE_ROLE_HOLDERS)}. 요청 핸들러가 이 클라이언트를 쥐면 "
+        "테넌트가 준 파라미터로 남의 행을 읽을 수 있다. 정말 필요하면 "
+        "`_SERVICE_ROLE_HOLDERS` 에 **이유와 함께** 올리고, 그 경로가 tenant scope 를 "
+        "스스로 강제하는지 확인하라."
+    )
