@@ -686,14 +686,20 @@ def test_okf_default_embedder_uses_exact_run_context_and_state_factory(
         return None
 
     built_with = []
+    ledgers = []
     monkeypatch.setenv("APP_ENV", "dev")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setenv("KP_EMBEDDING_MODEL", model)
-    monkeypatch.setattr(
-        composition,
-        "build_model_gateway",
-        lambda conn_factory=None: built_with.append(conn_factory) or Gateway(),
-    )
+
+    # ⚠️ 2026-08-18: `budget_ledger` 주입구가 생기면서 이 대역이 깨졌다(결정 ⓑ). 좁은 실행
+    #    에서는 안 보이고 전체 스위트에서만 드러난 자리다 — 대역은 실물 시그니처를 따라와야
+    #    한다. 받은 값을 버리지 않고 함께 단언해, 다음에 이 인자의 의미가 바뀌면 여기가 본다.
+    def _gateway(conn_factory=None, *, budget_ledger=None, **_kw):
+        built_with.append(conn_factory)
+        ledgers.append(budget_ledger)
+        return Gateway()
+
+    monkeypatch.setattr(composition, "build_model_gateway", _gateway)
 
     adapter = build_okf_adapter(
         conn_factory=lambda: None,
@@ -704,6 +710,9 @@ def test_okf_default_embedder_uses_exact_run_context_and_state_factory(
     assert adapter is not None
     assert adapter._embed_vec("query", tenant=context.identity.tenant_id) == "[0.25]"
     assert built_with == [state_conn_factory]
+    # 🔒 호출자가 run context 를 **직접 주면** 그것은 인입 배치가 아니라 run 위의 호출이다 —
+    #    플랫폼 탈출구가 아니라 durable 원장(기본값)이 쓰여야 한다.
+    assert ledgers == [None], f"이 경로에 원장이 주입됐다: {ledgers}"
     assert seen[0][0].identity is context.identity
     assert seen[0][1] is context.policy
     assert seen[0][2] is context.control.token_budget

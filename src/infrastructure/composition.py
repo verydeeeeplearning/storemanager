@@ -3511,6 +3511,7 @@ def build_model_gateway(
     text_model: str | None = None,
     deepseek_timeout_s: int | None = None,
     deepseek_max_retries: int | None = None,
+    budget_ledger: Any | None = None,
 ) -> object:
     """ModelGateway 조립. DeepSeek text provider와 선택적 OpenAI embedding을 배선한다.
 
@@ -3586,7 +3587,9 @@ def build_model_gateway(
         from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
         from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
 
-        gateway_kwargs["budget_ledger"] = PostgresModelBudgetLedger(conn_factory)
+        # 🔒 `budget_ledger` 주입은 **전역 코퍼스 인입 전용 탈출구**다(결정 ⓑ, 2026-08-18).
+        #    기본값은 언제나 run 범위 durable 원장이다 — 주입하지 않으면 아무것도 안 바뀐다.
+        gateway_kwargs["budget_ledger"] = budget_ledger or PostgresModelBudgetLedger(conn_factory)
         gateway_kwargs["audit_sink"] = RepositoryAuditSink(PostgresStateRepository(conn_factory))
         gateway_kwargs["audit_required"] = _is_prod()
     return StaticModelGateway(
@@ -3687,6 +3690,7 @@ def _build_okf_adapter(
     writer_conn_factory: Callable[[], Any] | None = None,
     run_context: RunContext | None = None,
     state_conn_factory: Callable[[], Any] | None = None,
+    budget_ledger: Any | None = None,
 ) -> object | None:
     """Assemble a reader or explicitly privileged ingestion adapter."""
     from src.infrastructure.okf.age_adapter import AgeOKFAdapter
@@ -3719,7 +3723,7 @@ def _build_okf_adapter(
         ):
             return None
         embedder = make_gateway_embedder(
-            gateway=cast(Any, build_model_gateway(state_conn_factory)),
+            gateway=cast(Any, build_model_gateway(state_conn_factory, budget_ledger=budget_ledger)),
             policy=run_context.policy,
             budget=run_context.control.token_budget,
             identity=run_context.identity,
@@ -3929,16 +3933,54 @@ def build_okf_ingest_adapter(
     #    `_build_okf_adapter`가 조용히 `None`을 돌려줬고, 그것이 적재 경로가 죽은 채로
     #    두 달 가까이 안 보인 이유다. 옵션 인자를 안 넘긴 것이 "미설정"이 아니라
     #    **동작**이었다.
+    ledger: Any | None = None
     if run_context is None and embedder is None:
         run_context = build_okf_ingest_run_context(state_conn_factory=state_conn_factory)
         if run_context is None:
             return None
+        # 🔒 **결정 ⓑ (2026-08-18): run 범위 예약만 면제하고 상한은 남긴다.**
+        #
+        #    durable 원장은 `graph_runs` 행을 요구하는데, 그 행은 테넌트와 capability 를
+        #    요구하고 capability 는 `F01~F10` 제품 기능을 요구한다. 플랫폼 코퍼스는 그중
+        #    무엇도 아니다 — 회계 모델에 "플랫폼 자신" 이라는 주체가 없었다.
+        #
+        #    ⓐ(플랫폼 소유 테넌트 행)를 택하지 않은 이유: `tenants` 를 읽는 모든 곳
+        #    (RLS·과금·리포팅)이 "이건 진짜 고객인가" 를 새로 묻게 된다 — 한 행이 두 가지를
+        #    뜻하게 되는, 이 레포가 이미 겪은 실패 모양이다. 그리고 인입 비용 정책이
+        #    이미 "상한 = runaway backstop 만" 으로 정해져 있다(2026-06-26).
+        #
+        #    privacy·redaction·감사·caps 검증은 전부 그대로다. 면제는 예약 하나뿐이다.
+        ledger = _build_platform_corpus_ledger()
     return _build_okf_adapter(
         conn_factory=conn_factory,
         embedder=embedder,
         writer_conn_factory=conn_factory,
         run_context=run_context,
         state_conn_factory=state_conn_factory,
+        budget_ledger=ledger,
+    )
+
+
+OKF_INGEST_CEILING_ENV = "OKF_INGEST_CEILING_KRW"
+"""전역 코퍼스 인입의 **누적 지출 상한**(원). runaway backstop 이지 예산 편성이 아니다."""
+
+_OKF_INGEST_DEFAULT_CEILING_KRW = 200_000
+
+
+def _build_platform_corpus_ledger() -> Any:
+    """전역 코퍼스 인입 전용 원장 — 상한은 env 로 조정한다.
+
+    🔒 **기본값을 둔다.** 미설정을 "닫힘" 으로 하면 인입 잡이 조용히 아무것도 못 하고
+    초록으로 끝난다 — 이 레포가 최근에 두 번 겪은 은폐 모양이다. 대신 기본값을 넉넉하지
+    않게 잡아, 폭주가 청구서보다 먼저 이 상한에 닿게 한다.
+
+    ⚠️ 반대로 **0 은 무제한이 아니라 닫힘**이다(`PlatformCorpusBudgetLedger`). 설정 실수로
+    빈 값이 들어왔을 때 무제한이 되면 그 실수는 청구서에서 처음 드러난다.
+    """
+    from src.infrastructure.model.budget_ledger import PlatformCorpusBudgetLedger
+
+    return PlatformCorpusBudgetLedger(
+        ceiling_krw=env_int(OKF_INGEST_CEILING_ENV, _OKF_INGEST_DEFAULT_CEILING_KRW)
     )
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from threading import Lock
 from typing import Any, cast
 from uuid import UUID
@@ -609,3 +609,91 @@ class PostgresModelBudgetLedger:
         if any(value > cap for value, cap in zip(requested, frozen_caps, strict=True)):
             return None
         return frozen_caps
+
+
+@dataclass
+class PlatformCorpusBudgetLedger:
+    """전역 코퍼스 인입 전용 원장 — **면제가 아니라 다른 계량기** (결정 ⓑ, 2026-08-18).
+
+    ## 🔴 무엇이 막혀 있었나
+
+    법령 코퍼스를 임베딩하려면 게이트웨이를 지나야 하고, 게이트웨이는 예산 예약을 요구하고,
+    `PostgresModelBudgetLedger.reserve` 는 `graph_runs` 행을 `FOR UPDATE` 로 잡으며 살아 있는
+    리스를 요구한다. 그 행은 테넌트와 capability 를 요구하고, capability 는 `F01~F10` **제품
+    기능**을 요구한다. 법령 코퍼스는 어느 매장 것도 아니다 — 빠진 것은 값 하나가 아니라
+    회계·권한 모델에 **"플랫폼 자신" 이라는 주체가 없다**는 것이었다.
+
+    ## 🔒 면제한 것은 하나뿐이다
+
+    | 유지 | 면제 |
+    |---|---|
+    | privacy 판정 · redaction · provider allowlist | `graph_runs` 기반 **run 범위** 예약 |
+    | 모델 호출 감사 기록 | |
+    | caps·identity 검증(`InMemoryModelBudgetLedger` 위임) | |
+    | **지출 상한**(runaway backstop) · 누적 측정 | |
+
+    ⚠️ **가장 위험한 실패는 이 원장이 일반 경로로 새는 것이다.** 에이전트 호출이 여기로
+    들어오면 그 순간 *"예산 없이 모델을 부르지 않는다"* 가 제품 전체에서 무너진다. 그래서
+    목적·경로·상한 셋을 동시에 요구하고 하나라도 어긋나면 거부한다.
+
+    🔒 **상한 0 은 무제한이 아니라 닫힘이다.** 설정이 비었을 때 무제한이 되면 그 실수는
+    청구서에서 처음 드러난다 — 이 레포가 반복해 피해 온 fail-open 모양이다.
+    """
+
+    ceiling_krw: int
+    allowed_purposes: frozenset[str] = frozenset({"okf_ingest"})
+    allowed_routes: frozenset[str] = frozenset({"embedding"})
+    _inner: InMemoryModelBudgetLedger = field(default_factory=InMemoryModelBudgetLedger)
+    _spent_krw: int = 0
+
+    @property
+    def spent_krw(self) -> int:
+        """지금까지 정산된 누적 지출. 면제는 예약뿐이고 **측정은 포기하지 않는다.**"""
+        return self._spent_krw
+
+    def reserve(
+        self,
+        request: ModelRequest,
+        policy: PolicySnapshot,
+        budget: TokenBudget,
+        *,
+        estimator_version: str,
+        estimated_input_tokens: int,
+        reserved_output_tokens: int,
+        reserved_cost_krw: int,
+    ) -> ModelBudgetReservation:
+        purpose = str(getattr(request, "purpose", "") or "")
+        if purpose not in self.allowed_purposes:
+            return ModelBudgetReservation(
+                False,
+                f"platform corpus ledger accepts only {sorted(self.allowed_purposes)}"
+                f" (got {purpose!r}) — run 범위 예약을 면제받은 원장이라 일반 경로가 빌릴 수 없다",
+            )
+        route = str(getattr(request, "model_route", "") or "")
+        if route not in self.allowed_routes:
+            return ModelBudgetReservation(
+                False,
+                f"platform corpus ledger accepts only {sorted(self.allowed_routes)} route"
+                f" (got {route!r})",
+            )
+        if not isinstance(reserved_cost_krw, int) or reserved_cost_krw < 0:
+            return ModelBudgetReservation(False, "invalid reserved cost")
+        if self._spent_krw + reserved_cost_krw > self.ceiling_krw:
+            return ModelBudgetReservation(
+                False,
+                f"platform corpus spend ceiling reached: spent={self._spent_krw}"
+                f" + reserve={reserved_cost_krw} > ceiling={self.ceiling_krw}",
+            )
+        return self._inner.reserve(
+            request,
+            policy,
+            budget,
+            estimator_version=estimator_version,
+            estimated_input_tokens=estimated_input_tokens,
+            reserved_output_tokens=reserved_output_tokens,
+            reserved_cost_krw=reserved_cost_krw,
+        )
+
+    def settle(self, request: ModelRequest, usage: ModelUsage) -> None:
+        self._spent_krw += max(0, int(usage.get("estimated_cost_krw", 0) or 0))
+        self._inner.settle(request, usage)

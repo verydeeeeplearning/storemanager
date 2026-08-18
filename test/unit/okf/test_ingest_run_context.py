@@ -71,14 +71,12 @@ def test_the_default_ingest_path_actually_asks_for_a_run_context(
 def test_the_ingest_capability_gap_is_registered_here_not_in_prose() -> None:
     """🔒 **공백을 센서로 등재한다** — 문서에 적으면 상태가 바뀌어도 아무도 안 고친다.
 
-    적재 경로에 남은 마지막 한 겹은 배선이 아니라 **개념**이다. 정책 스냅샷은 capability로
-    `feature_ids[0]`의 위임 정책을 컴파일하므로(`postgres_policy_provider.py:157-164`)
-    남의 capability를 빌리면 그 기능의 위임 권한이 인입 잡에 얼어붙는다. 그런데 플랫폼
-    코퍼스 적재는 테넌트의 기능이 아니라 `sensor_key`·`projector_key`·
-    `readiness_requirements`를 줄 것이 없다.
+    ✅ **2026-08-18 — 이 공백은 결정 ⓑ 로 우회됐다.** 인입은 더 이상 durable 원장을 타지
+    않으므로 `graph_runs` 행도 capability 도 필요 없다. 그래도 이 단언은 남긴다: 누군가
+    카탈로그에 인입 종을 넣으려 하면, 그건 ⓑ 결정을 뒤집는 것이므로 멈춰서 확인해야 한다.
 
-    ⚠️ 이 테스트는 **빨개지려고 있다.** 카탈로그에 `okf_ingest`가 생기는 순간 실패하며
-    나머지 배선(정책 출처·readiness 면제·인입 Job 배포)을 요구한다.
+    ⚠️ 넣으려면 함께 필요한 것: 위임 정책 출처 확정 · readiness 요구 면제 ·
+    `graph_runs` 수명주기(생성·claim·리스·해제) · `PlatformCorpusBudgetLedger` 철거 판단.
     """
     from src.domain.services.capability_catalog import CAPABILITY_IDS
     from src.infrastructure.composition import _OKF_INGEST_CAPABILITY
@@ -87,14 +85,11 @@ def test_the_ingest_capability_gap_is_registered_here_not_in_prose() -> None:
     assert "mon03" in CAPABILITY_IDS, "카탈로그 자체가 비었다면 아래 단언은 아무 뜻이 없다"
 
     assert _OKF_INGEST_CAPABILITY not in CAPABILITY_IDS, (
-        f"{_OKF_INGEST_CAPABILITY!r}가 카탈로그에 생겼습니다. 이제 다음이 필요합니다: "
-        "(1) `build_okf_ingest_run_context`의 카탈로그 가드 제거, "
-        "(2) 인입 잡이 어느 위임 정책을 얼릴지 확정, "
-        "(3) readiness 요구(sensor/projector)를 인입 종에서 면제, "
-        "(4) 🔴 **run 수명주기** — `graph_runs` 행 생성·claim·리스 갱신·해제. "
-        "카탈로그 항목만 더하면 여전히 `run budget ledger unavailable` 로 죽는다"
-        "(실측 2026-08-18). "
-        "(5) `scripts/run_law_ingest.py` 실경로 스모크. — PLAN_32 A10"
+        f"{_OKF_INGEST_CAPABILITY!r}가 카탈로그에 생겼습니다. 이는 결정 ⓑ(2026-08-18)를 "
+        "뒤집는 변경입니다 — 인입은 지금 `PlatformCorpusBudgetLedger` 로 돌고 있어 "
+        "capability 가 필요 없습니다. 되돌리려면: (1) 위임 정책 출처 확정, "
+        "(2) readiness 요구를 인입 종에서 면제, (3) `graph_runs` 수명주기 신설, "
+        "(4) 플랫폼 원장 철거 여부 판단. — PLAN_32 A10"
     )
 
 
@@ -245,4 +240,88 @@ def test_the_upload_half_is_two_problems_not_one() -> None:
     main_src = Path("src/infrastructure/api/main.py").read_text(encoding="utf-8")
     assert "okf" not in main_src.lower(), (
         "업로드 라우터가 mount 됐다 — 위 세 확인을 마쳤는지 보고 이 단언을 갱신하라."
+    )
+
+
+def test_the_ingest_assembly_hands_the_platform_ledger_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """🚨 **정본 RED (홉 1)** — 결정 ⓑ 의 배선이 기본 인입 경로에 꽂혔는가 (2026-08-18).
+
+    원장을 만드는 함수가 있는 것과 **조립이 그것을 쓰는 것**은 다르다. 이 레포는 그 차이로
+    두 번 당했다(`InAppNotifyDriver.opt_out`, `tenant_memberships`).
+
+    ⚠️ durable 원장이 넘어가면 `graph_runs` 행이 없어 첫 조문에서 죽는다 — 그것이 두 달
+    가까이 이어진 상태였다.
+    """
+    from src.infrastructure.model.budget_ledger import PlatformCorpusBudgetLedger
+
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("KP_DATABASE_URL", "postgresql://unused/kp")
+    monkeypatch.setattr(composition, "_conn_factory", lambda _dsn: lambda: None)
+    monkeypatch.setattr(composition, "build_okf_ingest_run_context", lambda **_kw: object())
+
+    passed: dict[str, object] = {}
+
+    def _spy(**kwargs):
+        passed.update(kwargs)
+        return "adapter"
+
+    monkeypatch.setattr(composition, "_build_okf_adapter", _spy)
+
+    assert composition.build_okf_ingest_adapter() == "adapter"
+    assert isinstance(passed.get("budget_ledger"), PlatformCorpusBudgetLedger), (
+        f"인입이 {type(passed.get('budget_ledger')).__name__} 을 넘겼다. durable 원장이거나 "
+        "None 이면 `graph_runs` 행이 없어 첫 조문에서 죽는다 — 결정 ⓑ 의 배선이 빠진 것이다."
+    )
+
+
+def test_the_gateway_actually_uses_the_injected_ledger(monkeypatch: pytest.MonkeyPatch) -> None:
+    """🚨 **정본 RED (홉 2)** — 주입한 원장이 게이트웨이에 실제로 앉는가.
+
+    홉 1 이 통과해도 게이트웨이가 그 인자를 무시하면 아무것도 안 바뀐다. 인자를 받아 놓고
+    쓰지 않는 것은 이 레포에서 이미 겪은 모양이다.
+    """
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    sentinel = object()
+    gateway = composition.build_model_gateway(lambda: None, budget_ledger=sentinel)
+
+    assert getattr(gateway, "budget_ledger", None) is sentinel, (
+        "게이트웨이가 주입된 원장을 무시한다 — 인자만 받고 쓰지 않으면 배선이 없는 것과 같다"
+    )
+
+
+def test_the_default_gateway_still_gets_the_durable_ledger(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """🔒 **탈출구가 기본값이 되면 안 된다.**
+
+    주입하지 않은 모든 경로는 여전히 run 범위 durable 원장을 받아야 한다. 이것이 무너지면
+    *"예산 없이 모델을 부르지 않는다"* 가 제품 전체에서 사라진다.
+    """
+    from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
+
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    gateway = composition.build_model_gateway(lambda: None)
+
+    assert isinstance(getattr(gateway, "budget_ledger", None), PostgresModelBudgetLedger)
+
+
+def test_the_ceiling_is_configurable_and_zero_closes_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """🔒 상한은 env 로 조정하되 **0 은 무제한이 아니라 닫힘**이다."""
+    monkeypatch.setenv(composition.OKF_INGEST_CEILING_ENV, "12345")
+    assert composition._build_platform_corpus_ledger().ceiling_krw == 12345
+
+    monkeypatch.setenv(composition.OKF_INGEST_CEILING_ENV, "0")
+    assert composition._build_platform_corpus_ledger().ceiling_krw == 0
+
+    monkeypatch.delenv(composition.OKF_INGEST_CEILING_ENV, raising=False)
+    assert composition._build_platform_corpus_ledger().ceiling_krw > 0, (
+        "미설정이 '닫힘' 이면 인입 잡이 조용히 아무것도 못 하고 초록으로 끝난다"
     )
