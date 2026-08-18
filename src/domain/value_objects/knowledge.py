@@ -52,3 +52,5 @@ class DocumentRef:
     uploader_role: str = ""
     store_id: str | None = None
     uploader_context: str = ""
+    # 원본 바이트 크기 — 테넌트 용량 상한의 근거(결정 c, 2026-08-18). 0 = 모름.
+    size_bytes: int = 0

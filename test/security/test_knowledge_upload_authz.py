@@ -66,7 +66,7 @@ def test_the_upload_surface_is_behind_a_product_flag() -> None:
     """새 제품 표면은 플래그 뒤에서 연다 — 매핑이 없으면 배포 자세가 아무 보증도 못 한다."""
     assert "KNOWLEDGE_CORPUS_UPLOAD" in PLAN40_FEATURE_FLAGS
     assert required_plan40_flag("POST", "/v1/knowledge/documents") == "KNOWLEDGE_CORPUS_UPLOAD"
-    assert required_plan40_flag("GET", "/v1/knowledge/documents/abc") == "KNOWLEDGE_CORPUS_UPLOAD"
+    assert required_plan40_flag("GET", "/v1/knowledge/ingest-jobs/abc") == "KNOWLEDGE_CORPUS_UPLOAD"
 
 
 def test_the_flag_actually_closes_the_door() -> None:
@@ -103,6 +103,10 @@ def test_the_missing_malware_scan_is_registered_not_forgotten() -> None:
 
     ⚠️ **`.docx` 는 zip 이라 매직바이트로 `.zip` 과 구별되지 않는다.** 매크로가 든 문서를
     타입 검사로 걸러낼 수 없다는 뜻이다 — 스캐너의 자리가 정확히 거기다.
+
+    🔴 **2026-08-18 사용자 결정: 이 위험을 받고 운영에서 켠다.** 근거는 위 완화책 셋과
+    파일럿 규모(아는 사장님 3개 매장)다. 즉 이 공백은 *"아직 안 켰다"* 가 아니라
+    **"켠 채로 남아 있는 위험"** 이다 — 외부 사용자에게 열기 전에 닫아야 한다.
 
     스캐너를 붙이면 이 테스트가 빨개진다. 그때 (1) 업로드 경로가 그것을 **저장 전에**
     부르는지, (2) 실패가 422 로 나가는지, (3) 이 문단을 지웠는지 확인하라.

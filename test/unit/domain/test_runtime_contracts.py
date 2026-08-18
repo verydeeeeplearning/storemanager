@@ -221,6 +221,9 @@ def test_knowledge_ingestion_port_contract_matches_plan_32():
             "uploader_role",
             "store_id",
             "uploader_context",
+            # 결정 (c) 2026-08-18 — 매장별 **용량** 상한을 걸려면 크기를 실어야 한다.
+            # 개수는 행을 세면 되지만 용량은 셀 근거가 없었다(`0083` 마이그레이션).
+            "size_bytes",
         },
     )
     # DocStatus 7값 매핑(LightRAG lifecycle) + 파기 lifecycle 2값(#7 full lifecycle —

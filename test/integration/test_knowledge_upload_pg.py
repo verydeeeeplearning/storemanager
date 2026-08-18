@@ -133,7 +133,7 @@ class TestTheUploadReachesTheQueue:
         assert storage.objects[item["storageKey"]] == _PDF
         assert item["ingestStatus"] == "pending"
 
-        status = client.get(f"/v1/knowledge/documents/{item['trackId']}", headers=_auth())
+        status = client.get(f"/v1/knowledge/ingest-jobs/{item['trackId']}", headers=_auth())
         assert status.status_code == 200, status.text
         assert status.json()["ingestStatus"] == "pending"
 
@@ -225,7 +225,7 @@ class TestTheQueueDoesNotLeak:
         _member(pg_admin, other_tenant, intruder, "owner", None)
         response = _client(
             app_conn_factory, storage, ProductIdentity(other_tenant, intruder, "owner")
-        ).get(f"/v1/knowledge/documents/{track_id}", headers=_auth())
+        ).get(f"/v1/knowledge/ingest-jobs/{track_id}", headers=_auth())
 
         # 존재 여부를 구분해 주지 않는다 — 남의 잡도 "없다" 로 떨어진다.
         assert response.status_code == 404, response.text
@@ -426,3 +426,109 @@ class TestReuploadingAfterPurge:
         again = self._upload(client, store).json()
 
         assert again["trackId"] == first["trackId"]
+
+
+class TestTheTenantQuota:
+    """결정 (c) — 가공비는 회사가 내고, 남용은 **보유량**으로 막는다 (사용자 2026-08-18).
+
+    🔒 상한이 *총 보유량*이지 월 단위가 아닌 이유: 매장의 매뉴얼·계약서는 흐름이 아니라
+    재고다. 월 창을 두면 시계·시간대·월 경계 버그를 사는 대신 얻는 것이 없다.
+    """
+
+    def _client(self, app_conn_factory, pg_admin, storage, tenant, **caps):
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "owner", None)
+        return TestClient(
+            create_app(
+                readiness_probe=lambda: [],
+                tick_runner=lambda: {},
+                product_identity_resolver=lambda t: ProductIdentity(tenant, actor, "owner"),
+                knowledge_upload_service=PostgresKnowledgeUploadService(
+                    app_conn_factory,
+                    storage=storage,
+                    ingestion=PostgresKnowledgeIngestion(app_conn_factory),
+                    **caps,
+                ),
+            )
+        )
+
+    def test_the_document_count_cap_rejects_the_next_upload(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        client = self._client(app_conn_factory, pg_admin, storage, tenant, max_documents=1)
+
+        first = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store))
+        assert first.status_code == 201, first.text
+        second = client.post(
+            "/v1/knowledge/documents", headers=_auth(), json=_body(store, data=_PDF + b"other")
+        )
+        assert second.status_code == 422, second.text
+
+    def test_reuploading_an_existing_document_is_not_blocked_by_the_cap(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """🔒 상한에 딱 걸친 매장이 **이미 가진 문서**를 다시 올릴 때 막히면 안 된다 —
+        재업로드는 보유량을 늘리지 않는다.
+        """
+        client = self._client(app_conn_factory, pg_admin, storage, tenant, max_documents=1)
+
+        assert (
+            client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store)).status_code
+            == 201
+        )
+        again = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store))
+        assert again.status_code == 201, again.text
+
+    def test_the_byte_cap_counts_what_was_actually_stored(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """용량 상한은 **저장된 크기**를 센다 — 잡 행에 크기가 남아야 셀 수 있다(`0083`)."""
+        client = self._client(
+            app_conn_factory, pg_admin, storage, tenant, max_total_bytes=len(_PDF) + 5
+        )
+
+        first = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store))
+        assert first.status_code == 201, first.text
+        row = pg_admin.execute(
+            "SELECT size_bytes FROM okf_ingest_jobs WHERE track_id = %s",
+            (first.json()["trackId"],),
+        ).fetchone()
+        assert row["size_bytes"] == len(_PDF), "크기가 안 남았다 — 용량 상한을 셀 수 없다"
+
+        second = client.post(
+            "/v1/knowledge/documents", headers=_auth(), json=_body(store, data=_PDF + b"more")
+        )
+        assert second.status_code == 422, second.text
+
+    def test_a_document_awaiting_purge_does_not_hold_the_slot(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """지우고 올리려는 정상 흐름이 잠기면 안 된다 — 곧 사라질 것은 자리를 안 차지한다."""
+        client = self._client(app_conn_factory, pg_admin, storage, tenant, max_documents=1)
+
+        first = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store)).json()
+        assert (
+            client.delete(f"/v1/knowledge/documents/{first['docId']}", headers=_auth()).status_code
+            == 202
+        )
+
+        other = client.post(
+            "/v1/knowledge/documents", headers=_auth(), json=_body(store, data=_PDF + b"other")
+        )
+        assert other.status_code == 201, other.text
+
+    def test_the_cap_is_per_tenant_not_global(
+        self, app_conn_factory, pg_admin, storage, tenant, other_tenant, store
+    ) -> None:
+        """양성 대조 — 남의 매장 문서가 우리 상한을 깎으면 안 된다."""
+        mine = self._client(app_conn_factory, pg_admin, storage, tenant, max_documents=1)
+        assert (
+            mine.post("/v1/knowledge/documents", headers=_auth(), json=_body(store)).status_code
+            == 201
+        )
+
+        theirs = self._client(app_conn_factory, pg_admin, storage, other_tenant, max_documents=1)
+        assert (
+            theirs.post("/v1/knowledge/documents", headers=_auth(), json=_body(None)).status_code
+            == 201
+        )

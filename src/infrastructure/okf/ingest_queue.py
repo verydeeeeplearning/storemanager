@@ -35,6 +35,7 @@ _INSERT_COLS = (
     "store_id",
     "uploader_context",
     "idempotency_key",
+    "size_bytes",
 )
 
 
@@ -81,6 +82,7 @@ class PostgresKnowledgeIngestion:
             ref.store_id,
             ref.uploader_context,
             idempotency_key,
+            ref.size_bytes,
         )
         placeholders = ", ".join(["%s"] * len(_INSERT_COLS))
         stmt = (

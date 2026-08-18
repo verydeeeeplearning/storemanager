@@ -39,6 +39,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import StoragePort
+from src.domain.services.knowledge_quota import (
+    DEFAULT_MAX_DOCUMENTS,
+    DEFAULT_MAX_TOTAL_BYTES,
+    TenantCorpusUsage,
+    check_within_quota,
+)
 from src.domain.services.knowledge_upload_policy import (
     DEFAULT_MAX_UPLOAD_BYTES,
     accept_document,
@@ -105,11 +111,15 @@ class PostgresKnowledgeUploadService:
         storage: StoragePort,
         ingestion: Any,
         max_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
+        max_documents: int = DEFAULT_MAX_DOCUMENTS,
+        max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
     ) -> None:
         self._connect = conn_factory
         self._storage = storage
         self._ingestion = ingestion
         self._max_bytes = max_bytes
+        self._max_documents = max_documents
+        self._max_total_bytes = max_total_bytes
 
     @staticmethod
     def _require_uploader(identity: ProductIdentity) -> None:
@@ -130,6 +140,31 @@ class PostgresKnowledgeUploadService:
             self._scope(identity).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 require_store_in_scope(cur, identity, store_id, store_lock=None)
+
+    def _usage_excluding(
+        self, identity: ProductIdentity, idempotency_key: str
+    ) -> TenantCorpusUsage:
+        """이 테넌트가 지금 들고 있는 양 — **올리려는 문서 자신은 뺀다.**
+
+        🔒 빼지 않으면 상한에 딱 걸친 매장이 **이미 가진 문서를 다시 올릴 때** 거부된다.
+        재업로드는 보유량을 늘리지 않으므로 막을 이유가 없다.
+
+        ⚠️ 파기 대기·진행 중인 행도 뺀다 — 곧 사라질 것이 새 업로드를 막으면, 지우고
+        올리려는 정상 흐름이 잠긴다.
+        """
+        with self._connect() as conn, conn.transaction():
+            self._scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT count(*) AS documents, COALESCE(sum(size_bytes), 0) AS total_bytes "
+                    "FROM okf_ingest_jobs WHERE tenant_id = %s AND idempotency_key <> %s "
+                    "AND status NOT IN ('purge_pending', 'purging')",
+                    (identity.tenant_id, idempotency_key),
+                )
+                row = cur.fetchone() or {"documents": 0, "total_bytes": 0}
+        return TenantCorpusUsage(
+            documents=int(row["documents"]), total_bytes=int(row["total_bytes"])
+        )
 
     def upload(self, identity: ProductIdentity, body: KnowledgeUploadBody) -> dict[str, Any]:
         """업로드 한 건. 순서가 곧 보증이다 — **인가 → 검증 → 저장 → 큐**.
@@ -153,6 +188,13 @@ class PostgresKnowledgeUploadService:
         if store_id is not None:
             self._require_store(identity, store_id)
 
+        # 🔒 상한은 **저장 전에** 본다. 뒤에 두면 거부된 요청도 객체를 남긴다.
+        check_within_quota(
+            self._usage_excluding(identity, accepted.content_hash),
+            incoming_bytes=accepted.size,
+            max_documents=self._max_documents,
+            max_total_bytes=self._max_total_bytes,
+        )
         key = storage_key_for(
             tenant_id=identity.tenant_id,
             store_id=store_id,
@@ -181,6 +223,7 @@ class PostgresKnowledgeUploadService:
             uploader_role=identity.role,
             store_id=store_id,
             uploader_context=body.uploader_context,
+            size_bytes=accepted.size,
         )
         # 멱등키 = content_hash. 큐의 UNIQUE(tenant_id, idempotency_key) 가 그대로 중복차단이
         # 되고, 재업로드는 새 잡이 아니라 **기존 track_id** 를 돌려받는다.
@@ -261,7 +304,10 @@ def create_knowledge_router(
             translate(exc)
         return {"status": "created", **created}
 
-    @router.get("/v1/knowledge/documents/{track_id}")
+    # 🔒 **문서와 잡을 다른 경로에 둔다.** 둘은 다른 식별자다 — 잡은 `trackId`(업로드 1회),
+    #    문서는 `docId`(내용 해시). 같은 URL 모양에 두면 동사에 따라 뜻이 달라져, 클라이언트가
+    #    한쪽 id 를 다른 쪽에 넣어도 **경로는 맞고 결과만 틀린다**(가장 찾기 어려운 종류다).
+    @router.get("/v1/knowledge/ingest-jobs/{track_id}")
     def read_status(track_id: str, request: Request) -> dict[str, object]:
         try:
             state = configured().status(identity(request), track_id)

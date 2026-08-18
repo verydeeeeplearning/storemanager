@@ -65,9 +65,14 @@ def test_forbidden_actions_reaches_display_but_never_enforcement():
     (`incidents.py` `ReviewedRunbookDTO.forbiddenActions`). 즉 *읽는 사람은 있는데
     읽는 코드가 없다.* 겉보기에 배선돼 보이는 이유가 이것이고, 이 구별이 §4 의 요점이다.
 
-    🔒 여기서 (a)집행 (b)감사기록전용 을 **고르지 않는다** — 그건 소유자 판단이다
-    (`PLAN_43`). 대신 현 상태를 고정해, 집행 경로가 이 컬럼을 읽기 시작하면 빨개지며
-    계획서 문구를 함께 고치라고 말한다.
+    ✅ **결정됨 (b) — 감사 기록 전용** (사용자, 2026-08-18). (a)집행을 고르지 않은 이유:
+    런북 자동 실행 자체가 DB 권한으로 잠겨 있어 지금은 실익이 없고, **자동 실행을 여는 날**
+    (a)로 승격하는 것이 순서다.
+
+    🔒 그 결정을 **DB 컬럼 주석**에 적었다(`0082_forbidden_actions_is_an_audit_record.sql`).
+    이 사실은 감사 문서에 이미 있었는데도 계속 "registry" 로 읽혔다 — 컬럼을 만지는 사람이
+    가장 먼저 보는 곳은 스키마다. 이 센서는 그 결정이 **조용히 뒤집히지 않게** 지킨다:
+    집행 질의가 이 컬럼을 읽기 시작하면 빨개지며 무엇을 함께 고쳐야 하는지 말한다.
     """
     from dataclasses import fields
 
@@ -89,9 +94,10 @@ def test_forbidden_actions_reaches_display_but_never_enforcement():
     )
     leaked = [line.strip() for line in enforcement_selects if "forbidden_actions" in line]
     assert not leaked, (
-        f"집행 질의가 `forbidden_actions` 를 읽기 시작했다: {leaked}. 좋은 변화라면 "
-        "`ReviewedRunbookBinding` 에 필드를 더하고 **무엇을 금지로 강제하는지** 를 "
-        "`PLAN_43` 에 적어라 — 지금 문구는 registry 라는 기능적 기대를 준다(감사 §4)."
+        f"집행 질의가 `forbidden_actions` 를 읽기 시작했다: {leaked}. 이것은 결정 (b)"
+        "(감사 기록 전용, 2026-08-18)를 뒤집는 변경이다. 승격이 맞다면 함께 하라 — "
+        "(1) `ReviewedRunbookBinding` 에 필드 추가 (2) **무엇을 금지로 강제하는지** 를 "
+        "`PLAN_43` 에 명시 (3) DB 컬럼 주석(`0082`) 갱신 (4) 이 센서 갱신."
     )
 
     assert "forbidden_actions" not in {f.name for f in fields(ReviewedRunbookBinding)}, (

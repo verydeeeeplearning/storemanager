@@ -409,11 +409,15 @@ def test_the_worker_is_blocked_by_accounting_not_by_gcp() -> None:
     정한 *테넌트 예산 상한* 이 통째로 무력해진다 — 남의 매장 문서 비용이 플랫폼 상한 하나에
     섞인다.
 
-    ✅ 이 갈래가 풀리면(둘 중 하나) 이 테스트를 지우고 워커를 짜라:
-      (a) 인입 capability + feature_id 를 만든다 → ⓑ 의 "전역 자산엔 테넌트가 없다" 는
-          그대로 두고 **테넌트 문서만** 정규 run 을 타게 한다(둘은 다른 경로다)
-      (b) 테넌트 인입 예산을 다른 메커니즘으로 정의한다 → 그때 #18 을 어떻게 만족시키는지
-          함께 적어라
+    ✅ **결정됨 (c)** — 사용자, 2026-08-18. 제시한 (a)/(b) 대신 **제3안**이 골라졌다:
+    **가공비는 회사가 부담**하고(= ⓑ 의 플랫폼 원장을 테넌트 문서까지 확장), 한 매장이
+    독차지하는 것은 **보유량 상한**(`domain/services/knowledge_quota.py`, 기본 200건·500MB)이
+    막는다. 전체 폭주는 원장의 지출 상한이 맡는다 — 둘은 다른 축이다.
+
+    🔒 **그래서 이 단언은 여전히 유효하다.** (c) 는 capability 를 만들지 **않는** 선택이다.
+    카탈로그에 인입 종이 생기면 그것은 결정이 뒤집힌 것이므로 멈춰서 확인해야 한다.
+
+    ⬜ 워커는 이제 **막혀 있지 않다** — `ingest_text_job` 을 부르는 entrypoint 가 다음 작업이다.
     """
     import pathlib
 
@@ -423,10 +427,11 @@ def test_the_worker_is_blocked_by_accounting_not_by_gcp() -> None:
     assert kinds, "카탈로그 열거가 비었다 — 아래 단언이 공허하다"
     ingestish = {k for k in kinds if "okf" in k or "ingest" in k or "knowledge" in k}
     assert not ingestish, (
-        f"카탈로그에 인입 종이 생겼다: {sorted(ingestish)}. 회계 갈래가 (a) 로 풀린 것이라면 "
-        "이제 워커 entrypoint 를 짤 수 있다 — 그때 확인하라: (1) `ingest_text_job` 이 받는 "
-        "`embedding_func` 가 **테넌트 run** 의 게이트웨이에서 오는가(플랫폼 원장이 아니라), "
-        "(2) 예산 초과가 차단/큐잉으로 나타나는가(계획서 #18), (3) 이 테스트를 지웠는가."
+        f"카탈로그에 인입 종이 생겼다: {sorted(ingestish)}. **결정 (c)는 capability 를 만들지 "
+        "않는 선택이었다**(가공비=회사 부담 + 보유량 상한). 이것을 뒤집는 것이 맞다면 함께 "
+        "하라 — (1) 새 `feature_ids` 번호와 그 **비즈니스 SLI 정의**, (2) 테넌트 예산 초과가 "
+        "차단/큐잉 중 무엇으로 나타나는가(계획서 #18), (3) `knowledge_quota` 상한을 유지할지, "
+        "(4) 이 센서 갱신."
     )
 
     # 🔒 반대편도 함께 고정한다 — 업로드가 만드는 잡은 실제로 테넌트 범위다. 이것이 위

@@ -386,6 +386,11 @@ def build_redacted_summary_service() -> Any:
 KNOWLEDGE_UPLOAD_MAX_BYTES_ENV = "KNOWLEDGE_UPLOAD_MAX_BYTES"
 _KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES = 10 * 1024 * 1024
 
+# 🔒 매장별 보유 상한(결정 c, 2026-08-18) — 가공비는 회사가 내고 남용은 여기서 막는다.
+#    도메인 기본값(200건·500MB)을 그대로 쓰되 운영에서 env 로 조인다.
+KNOWLEDGE_TENANT_MAX_DOCUMENTS_ENV = "KNOWLEDGE_TENANT_MAX_DOCUMENTS"
+KNOWLEDGE_TENANT_MAX_BYTES_ENV = "KNOWLEDGE_TENANT_MAX_BYTES"
+
 
 def build_knowledge_upload_service() -> Any:
     """PLAN_32 §3 지식 문서 업로드; DB·스토리지 미설정 시 fail-closed(503).
@@ -398,6 +403,10 @@ def build_knowledge_upload_service() -> Any:
     if not dsn or storage is None:
         return None
 
+    from src.domain.services.knowledge_quota import (
+        DEFAULT_MAX_DOCUMENTS,
+        DEFAULT_MAX_TOTAL_BYTES,
+    )
     from src.infrastructure.api.knowledge import PostgresKnowledgeUploadService
 
     conn_factory = _conn_factory(dsn)
@@ -412,6 +421,8 @@ def build_knowledge_upload_service() -> Any:
         storage=cast(Any, storage),
         ingestion=ingestion,
         max_bytes=env_int(KNOWLEDGE_UPLOAD_MAX_BYTES_ENV, _KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES),
+        max_documents=env_int(KNOWLEDGE_TENANT_MAX_DOCUMENTS_ENV, DEFAULT_MAX_DOCUMENTS),
+        max_total_bytes=env_int(KNOWLEDGE_TENANT_MAX_BYTES_ENV, DEFAULT_MAX_TOTAL_BYTES),
     )
 
 
