@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
 
+from src.domain.errors import IllegalTransition
 from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
@@ -91,12 +92,34 @@ class PostgresKnowledgeIngestion:
             row = conn.execute(stmt, values).fetchone()
             if row is not None:
                 return str(row[0])
-            # 멱등 충돌 — 기존 잡의 track_id 반환.
+            # 멱등 충돌 — 🔴 **상태를 보고 갈린다**(2026-08-18).
+            #
+            # 예전에는 상태를 보지 않고 기존 track_id 를 그대로 돌려줬다. 그 잡이
+            # `purge_pending` 이면 사용자는 201 을 받고 "다시 올렸다" 고 믿는데, 파기
+            # 워커가 그 행을 집어 가 **방금 올린 문서를 지운다.** 업로드와 파기는 각자
+            # 옳았고 사이가 비어 있었다.
+            #
+            # 🔒 되살리기는 **원자적 UPDATE 한 방**이다. SELECT 로 상태를 보고 나서
+            # UPDATE 하면 그 사이에 워커가 claim 할 수 있다.
+            revived = conn.execute(
+                "UPDATE okf_ingest_jobs SET status = 'pending', attempts = 0, error = NULL, "
+                "lease_owner = NULL, lease_expires_at = NULL, updated_at = now() "
+                "WHERE tenant_id = %s AND idempotency_key = %s AND status = 'purge_pending' "
+                "RETURNING track_id",
+                (ref.tenant_id, idempotency_key),
+            ).fetchone()
+            if revived is not None:
+                return str(revived[0])
             existing = conn.execute(
-                "SELECT track_id FROM okf_ingest_jobs "
+                "SELECT track_id, status FROM okf_ingest_jobs "
                 "WHERE tenant_id = %s AND idempotency_key = %s",
                 (ref.tenant_id, idempotency_key),
             ).fetchone()
+            if existing is not None and str(existing[1]) == "purging":
+                # ⚠️ 워커가 이미 KP 인덱스를 지우는 중이다. 여기서 되살리면 파기가 끝난 뒤
+                #    `finish_purge` 가 행을 지워 업로드가 통째로 사라진다. 되살리지 말고
+                #    사실을 말한다 — 사용자는 잠시 뒤 다시 올리면 된다.
+                raise IllegalTransition("이 문서는 파기 처리 중이다 — 완료 후 다시 업로드하라")
             return str(existing[0])
 
     def status(self, track_id: str, scope: Any) -> IngestStatus:

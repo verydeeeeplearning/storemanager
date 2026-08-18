@@ -345,3 +345,84 @@ class TestWhoMayPurge:
             "SELECT status FROM okf_ingest_jobs WHERE track_id = %s", (track_id,)
         ).fetchone()
         assert row["status"] == "pending", "남의 테넌트가 우리 문서를 파기 표시했다"
+
+
+class TestReuploadingAfterPurge:
+    """🔴 **업로드와 파기가 만나는 지점** (2026-08-18).
+
+    두 경로를 각각 만들고 나서 그 사이를 봤다. `enqueue` 의 멱등 충돌 분기는 기존 잡의
+    `track_id` 를 **상태를 보지 않고** 돌려준다. 그런데 그 잡이 `purge_pending` 이면?
+
+        1. 문서 X 업로드          → pending
+        2. 문서 X 파기 요청        → purge_pending
+        3. 문서 X **다시 업로드**  → 충돌 → 기존 track_id 반환 (여전히 purge_pending!)
+        4. 파기 워커가 집어 간다   → **방금 올린 문서가 사라진다**
+
+    사용자는 201 을 받고 "다시 올렸다" 고 믿는데 문서는 조용히 지워진다. 두 경로가 각자
+    옳아서 각자의 테스트는 통과한다 — 사이가 비어 있을 뿐이다.
+    """
+
+    def _upload(self, client, store):
+        return client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store))
+
+    def test_reuploading_a_purge_marked_document_does_not_hand_it_to_the_worker(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "owner", None)
+        client = _client(app_conn_factory, storage, ProductIdentity(tenant, actor, "owner"))
+
+        first = self._upload(client, store).json()
+        assert (
+            client.delete(f"/v1/knowledge/documents/{first['docId']}", headers=_auth()).status_code
+            == 202
+        )
+
+        again = self._upload(client, store)
+        assert again.status_code == 201, again.text
+
+        row = pg_admin.execute(
+            "SELECT status FROM okf_ingest_jobs WHERE track_id = %s", (again.json()["trackId"],)
+        ).fetchone()
+        assert row["status"] == "pending", (
+            f"재업로드했는데 잡이 {row['status']} 다 — 파기 워커가 방금 올린 문서를 지운다. "
+            "사용자는 201 을 받고 다시 올렸다고 믿는다."
+        )
+
+    def test_reuploading_while_the_purge_is_in_flight_is_a_conflict(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """🔒 워커가 **이미 지우는 중**이면 되살리지 않는다.
+
+        되살리면 파기가 끝난 뒤 `finish_purge` 가 행을 지워 업로드가 통째로 사라진다.
+        409 로 사실을 말하면 사용자는 잠시 뒤 다시 올리면 된다.
+        """
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "owner", None)
+        client = _client(app_conn_factory, storage, ProductIdentity(tenant, actor, "owner"))
+
+        first = self._upload(client, store).json()
+        client.delete(f"/v1/knowledge/documents/{first['docId']}", headers=_auth())
+        # 워커가 claim 한 상태를 재현한다.
+        pg_admin.execute(
+            "UPDATE okf_ingest_jobs SET status='purging' WHERE track_id = %s",
+            (first["trackId"],),
+        )
+
+        again = self._upload(client, store)
+        assert again.status_code == 409, again.text
+        assert again.json()["detail"] == "document_purge_in_progress"
+
+    def test_a_revived_document_keeps_its_track_id(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """되살리기는 새 잡을 만들지 않는다 — 같은 문서이므로 추적 번호도 같다."""
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "owner", None)
+        client = _client(app_conn_factory, storage, ProductIdentity(tenant, actor, "owner"))
+
+        first = self._upload(client, store).json()
+        client.delete(f"/v1/knowledge/documents/{first['docId']}", headers=_auth())
+        again = self._upload(client, store).json()
+
+        assert again["trackId"] == first["trackId"]

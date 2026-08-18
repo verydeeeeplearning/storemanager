@@ -37,7 +37,7 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.use_cases.product_actions import ProductIdentity
-from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import StoragePort
 from src.domain.services.knowledge_upload_policy import (
     DEFAULT_MAX_UPLOAD_BYTES,
@@ -246,6 +246,9 @@ def create_knowledge_router(
         if isinstance(exc, LookupError):
             # 🔒 남의 테넌트 잡도 여기로 떨어진다(RLS). 존재 여부를 구분해 주지 않는다.
             raise HTTPException(status_code=404, detail="not_found") from exc
+        if isinstance(exc, IllegalTransition):
+            # 파기 진행 중 재업로드 — 재시도하면 되는 상태이므로 사실을 그대로 말한다.
+            raise HTTPException(status_code=409, detail="document_purge_in_progress") from exc
         if isinstance(exc, InvalidValue | ValueError):
             raise HTTPException(status_code=422, detail="invalid_knowledge_document") from exc
         raise exc
