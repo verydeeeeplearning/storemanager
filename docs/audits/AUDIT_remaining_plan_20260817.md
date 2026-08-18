@@ -747,16 +747,25 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 |---|---|---|---|---|
 | ① | `live-adapter-checks.yml` | 7개 시크릿 단일 게이트(`LAW_OC` 미설정) | provider 스모크 — DEEPSEEK/OPENAI 키만 필요한데 매일 실행 0회 | ✅ 게이트를 단계별로 분리 |
 | ② | `e2e.yml` | 정적 소스 가드(`e2e-mock.test.mjs`) | **Playwright 90건이 6번의 push 동안 실행 0회**, 그 사이 실패 3건 축적 | ✅ 가드를 `web-quality` 로 이동 + 순서 센서 |
-| ③ | `backend-tests.yml` | Lint · Format · Type check | pytest 4227건 + security 게이트 | ⏸️ **고치지 않았다**(아래) |
+| ③ | `backend-tests.yml` | Lint · Format · Type check | pytest 4227건 + security 게이트 | ✅ **잡 분리**(아래 — 미루려던 사유가 틀렸다) |
 
-**③ 을 왜 그대로 뒀나.** 앞의 둘과 달리 방어할 근거가 있다 — lint/typecheck 는 초 단위로
-싸고, fail-fast 는 흔한 관례다. 다만 **정보 손실은 똑같다**: 포매팅 하나로 4227건의 신호가
-통째로 보류된다(이 세션에서 ruff 오류를 두 번 냈고, CI 에 올라갔다면 그때마다 그랬을 것이다).
-
-옳은 형태는 `e2e.yml` 이 이미 쓰는 **잡 분리**(품질 게이트 ∥ 테스트)다. 그런데 잡을 나누면
-**GitHub 브랜치 보호의 required checks 이름이 바뀐다** — 그 설정은 레포 밖(저장소 설정)에
-있어 여기서 보거나 고칠 수 없고, 잘못 나누면 머지 게이트가 **조용히 무력화**된다.
-그래서 이것은 코드 판단이 아니라 **운영 설정 판단**이라 소유자에게 남긴다.
+> 🔴 **정정 (같은 날, 몇 시간 뒤) — ③ 도 고쳤다. 내가 적은 차단 사유가 틀렸다.**
+>
+> 위 문단은 원래 *"잡을 나누면 브랜치 보호 required checks 가 깨지므로 소유자 판단"* 이라고
+> 적혀 있었다. **확인해 보지 않고 쓴 문장이다.** 실측하니 이 레포는 private + 무료 플랜이라
+> `branches/main/protection` 도 `rulesets` 도 **403**(`Upgrade to GitHub Pro or make this
+> repository public`)이다 — 브랜치 보호를 **구성할 수 없으므로 깨질 required check 이 없다.**
+>
+> 즉 막고 있던 것은 위험이 아니라 **확인하지 않은 추측**이었다. 이 문서가 §10 에서 이미
+> *"막혔다를 코드를 읽어서 결론내지 마라"* 고 적어 둔 것과 같은 실패다.
+>
+> ✅ `quality`(lock·lint·format·typecheck) ∥ `pytest`(kp-db + 스위트 + security·readiness)
+> 로 나눴다. `backend-deploy.yml` 은 **워크플로 전체**를 `uses:` 로 부르므로 배포 게이트
+> 계약은 무변경이고, 그 사실도 센서(`test_ci_gate_placement.py`)가 고정한다.
+>
+> ⚠️ **덤으로 나온 것**: 이 워크플로 끝 주석이 *"브랜치 보호 필수 체크로 지정"* 이라고
+> 단언하고 있었다. 이 플랜에서는 지정할 수 없다 — **이 워크플로가 빨개도 머지는 막히지
+> 않는다.** 플랜을 올리거나 public 으로 바꿀 때 `quality` 와 `pytest` **둘 다** 넣어야 한다.
 
 ---
 
