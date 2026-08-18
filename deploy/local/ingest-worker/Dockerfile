@@ -32,3 +32,13 @@ ENV MINERU_MODEL_SOURCE=huggingface \
     LANG=C.UTF-8
 
 WORKDIR /app
+
+# 🔴 여기까지가 2026-08-18 이전 상태였다 — 이미지는 있고 **돌릴 루프가 없었다.**
+#    파기(purge) 경로만 먼저 잇는다: `adelete_by_doc_id` 는 임베딩을 만들지 않아 회계 주체
+#    결정(테넌트 인입 예산)을 기다리지 않는다. 인입(pending) 소비는 그 결정 뒤다 —
+#    `test_the_worker_is_blocked_by_accounting_not_by_gcp` 참조.
+COPY src /app/src
+COPY scripts/run_okf_purge_worker.py /app/scripts/run_okf_purge_worker.py
+
+# 한 번 돌고 끝난다(Cloud Run Job 의 실행 모델). 주기는 Scheduler 가 소유한다.
+ENTRYPOINT ["python", "/app/scripts/run_okf_purge_worker.py"]
