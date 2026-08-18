@@ -260,3 +260,88 @@ class TestWhatIsAccepted:
             json=_body(store) | {"contentBase64": "이건 base64 가 아니다"},
         )
         assert response.status_code == 422, response.text
+
+
+class TestWhoMayPurge:
+    """🔴 **파기 워커에 생산자가 없었다** (2026-08-18).
+
+    `ingest_worker.drain_purge_jobs` 를 만들고 나서 보니 `delete()` 를 부르는 production
+    코드가 **0건**이었다 — 즉 사용자가 파기를 *요청할 방법*이 없었다. 소비자를 먼저 만든
+    탓에 반쪽만 산 상태였다([[readers-without-a-writer]] 의 반대 방향).
+    """
+
+    def _upload(self, app_conn_factory, pg_admin, storage, tenant, store) -> tuple[str, str]:
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "owner", None)
+        client = _client(app_conn_factory, storage, ProductIdentity(tenant, actor, "owner"))
+        item = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store)).json()
+        return item["docId"], item["trackId"]
+
+    def test_an_owner_can_request_purge_and_the_worker_sees_it(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        doc_id, track_id = self._upload(app_conn_factory, pg_admin, storage, tenant, store)
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "owner", None)
+        client = _client(app_conn_factory, storage, ProductIdentity(tenant, actor, "owner"))
+
+        response = client.delete(f"/v1/knowledge/documents/{doc_id}", headers=_auth())
+        assert response.status_code == 202, response.text
+
+        # 🔒 워커가 집을 수 있는 **상태**가 됐는지 본다. 202 만 보면 아무것도 증명 못 한다.
+        row = pg_admin.execute(
+            "SELECT status FROM okf_ingest_jobs WHERE track_id = %s", (track_id,)
+        ).fetchone()
+        assert row["status"] == "purge_pending"
+
+    def test_purging_is_idempotent_and_does_not_disclose_existence(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """없는 문서도 202 다 — 404 를 주면 이 API 가 문서 존재 조회 도구가 된다."""
+        self._upload(app_conn_factory, pg_admin, storage, tenant, store)
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "owner", None)
+        client = _client(app_conn_factory, storage, ProductIdentity(tenant, actor, "owner"))
+
+        assert client.delete("/v1/knowledge/documents/없는문서", headers=_auth()).status_code == 202
+
+    def test_a_store_manager_cannot_purge(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """🔒 **업로드보다 좁다.** 포트가 테넌트로만 범위를 좁혀 A매장 매니저가 B매장 문서를
+        지울 수 있게 되기 때문이다. 넓히려면 포트에 매장 범위를 먼저 만들어야 한다.
+        """
+        doc_id, track_id = self._upload(app_conn_factory, pg_admin, storage, tenant, store)
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "store_manager", store)
+        client = _client(
+            app_conn_factory, storage, ProductIdentity(tenant, actor, "store_manager", store)
+        )
+
+        response = client.delete(f"/v1/knowledge/documents/{doc_id}", headers=_auth())
+        assert response.status_code == 403, response.text
+        row = pg_admin.execute(
+            "SELECT status FROM okf_ingest_jobs WHERE track_id = %s", (track_id,)
+        ).fetchone()
+        assert row["status"] == "pending", "거부됐는데 파기 표시가 됐다"
+
+    def test_another_tenant_cannot_purge_our_document(
+        self, app_conn_factory, pg_admin, storage, tenant, other_tenant, store
+    ) -> None:
+        """RLS 가 **실제로** 막는지 본다 — 남의 테넌트 owner 는 우리 문서를 못 지운다."""
+        _doc_id, track_id = self._upload(app_conn_factory, pg_admin, storage, tenant, store)
+        doc_id = _doc_id
+        intruder = str(uuid4())
+        _member(pg_admin, other_tenant, intruder, "owner", None)
+        client = _client(
+            app_conn_factory, storage, ProductIdentity(other_tenant, intruder, "owner")
+        )
+
+        # 요청 자체는 202 다(존재를 알려 주지 않는다). 중요한 것은 **행이 안 바뀌는 것**이다.
+        assert (
+            client.delete(f"/v1/knowledge/documents/{doc_id}", headers=_auth()).status_code == 202
+        )
+        row = pg_admin.execute(
+            "SELECT status FROM okf_ingest_jobs WHERE track_id = %s", (track_id,)
+        ).fetchone()
+        assert row["status"] == "pending", "남의 테넌트가 우리 문서를 파기 표시했다"

@@ -60,6 +60,12 @@ _UPLOAD_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 #    적어라 — 잡 상태는 어떤 문서가 이 테넌트에 올라왔는지를 드러낸다.
 _STATUS_ROLES = _UPLOAD_ROLES
 
+# 🔒 **파기는 업로드보다 좁다** — 테넌트 전역 역할만.
+#    `KnowledgeIngestionPort.delete(doc_id, scope)` 는 **테넌트로만** 범위를 좁힌다(RLS).
+#    매장 필터가 없으므로 A매장 매니저가 B매장 문서를 파기할 수 있게 된다. 넓히려면 포트에
+#    매장 범위를 먼저 만들어라 — 그전까지는 좁은 쪽이 옳다(잘못 지운 지식은 되돌릴 수 없다).
+_PURGE_ROLES = frozenset({"owner", "hq_admin"})
+
 # 업로드 문서의 provenance 어휘 — 기존 인입 잡과 같은 값을 쓴다(`test_okf_ingest_queue`).
 # ⚠️ 문서가 `tenant_admin` 이라는 것이 **추출 엔티티의 신뢰도가 아니다**. 추출물은 D12 에
 #    따라 `agent_generated` 로 색인되며 자동 승급은 금지다 — 그 판정은 워커가 소유한다.
@@ -188,6 +194,21 @@ class PostgresKnowledgeUploadService:
             "ingestStatus": "pending",
         }
 
+    def request_purge(self, identity: ProductIdentity, doc_id: str) -> dict[str, Any]:
+        """문서 파기 요청(GDPR·#7) — 행을 `purge_pending` 으로 표시하고 워커가 잇는다.
+
+        🔒 **멱등이고 존재 여부를 알려 주지 않는다.** 없는 `doc_id` 도 202 다 — 여기서
+        404 를 주면 이 API 가 *"어떤 문서가 이 테넌트에 있는가"* 를 묻는 도구가 된다.
+        파기 요청은 몇 번을 보내도 같은 결과여야 한다.
+
+        ⚠️ 202 는 *"표시했다"* 이지 *"지웠다"* 가 아니다. 실제 KP 인덱스 파기는
+        `scripts/run_okf_purge_worker.py` 가 소비하며, 그것이 끝나야 행이 사라진다.
+        """
+        if identity.role not in _PURGE_ROLES:
+            raise PermissionDenied("this role may not purge knowledge documents")
+        self._ingestion.delete(doc_id, self._scope(identity))
+        return {"docId": doc_id, "purge": "requested"}
+
     def status(self, identity: ProductIdentity, track_id: str) -> dict[str, Any]:
         if identity.role not in _STATUS_ROLES:
             raise PermissionDenied("this role may not read knowledge ingest status")
@@ -244,5 +265,14 @@ def create_knowledge_router(
         except Exception as exc:
             translate(exc)
         return {"status": "ok", **state}
+
+    @router.delete("/v1/knowledge/documents/{doc_id}", status_code=202)
+    def request_purge(doc_id: str, request: Request) -> dict[str, object]:
+        """🔒 202 이지 200 이 아니다 — 표시만 했고 파기는 워커가 한다."""
+        try:
+            accepted = configured().request_purge(identity(request), doc_id)
+        except Exception as exc:
+            translate(exc)
+        return {"status": "accepted", **accepted}
 
     return router
