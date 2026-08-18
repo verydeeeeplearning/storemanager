@@ -16,19 +16,17 @@
 "표시됨" 에서 멈춘 것을 관측할 방법이 없었다([[readers-without-a-writer]]의 반대 방향:
 쓰는 곳은 있는데 **끝내는 곳**이 없다).
 
-## ⚠️ 인입(pending) 잡은 여기서 claim 하지 않는다
+## 인입(pending)도 이제 소비한다 (2026-08-18)
 
-의도적이다. 인입은 임베딩 비용이 들고, 그 비용의 회계 주체가 아직 안 정해졌다 —
-업로드가 만드는 잡은 `scope="tenant"` 인데 테넌트 예산을 물리려면 capability(→`feature_ids`)
-가 필요하고 카탈로그에 인입 종이 없다. 갈래와 근거는
-`test/unit/okf/test_ingest_run_context.py::test_the_worker_is_blocked_by_accounting_not_by_gcp`
-가 소유한다.
+한동안 여기서 인입 잡을 **일부러 집지 않았다** — 임베딩 비용의 회계 주체가 안 정해져
+있었기 때문이다. 결정 (c)로 풀렸다: **가공비는 회사가 부담**하고 남용은 매장별 보유량
+상한이 막는다(`domain/services/knowledge_quota.py`).
 
-🔒 **claim 해 놓고 실패시키지 않는 이유**: claim 은 `attempts` 를 올린다. 처리 못 할 잡을
-집었다 놓으면 재시도 카운터만 오르고 `failed` 로 굳어, 회계가 정해진 뒤에 **되살릴 수 없는
-상태**가 된다. 안 집는 것이 정확히 "아직 처리하지 않았다" 를 뜻한다.
+🔒 그때 claim 을 막아 둔 이유는 지금 재시도 설계의 근거이기도 하다 — **claim 이 `attempts`
+를 올린다.** 처리 못 할 잡을 집었다 놓으면 재시도 카운터만 오르고 `failed` 로 굳는다.
+그래서 실패를 두 갈래로 나눈다(남은 시도가 있으면 리스만 놓고, 없으면 종단 실패).
 
-## 파기는 비용이 0이라 그 갈래를 기다리지 않는다
+## 파기는 비용이 0이라 그 갈래를 기다리지 않았다
 
 `adelete_by_doc_id` 는 임베딩을 만들지 않는다. LightRAG 인스턴스 구성에 `embedding_func`
 자리가 필요할 뿐이라, 진입점은 **부르면 터지는 스텁**을 넣는다 — 파기 중 임베딩이 일어나면
@@ -41,10 +39,24 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from src.infrastructure.okf.ingest_processor import claim_pending_purge_job, finish_purge
+from src.infrastructure.okf.ingest_processor import (
+    claim_pending_job,
+    claim_pending_purge_job,
+    finish_purge,
+    mark_ingest_failed,
+    mark_ingest_processed,
+    record_ingest_retry,
+)
 
-# 실제 KP 파기 — LightRAG 호출은 워커 이미지에만 있으므로 주입 경계로 둔다(로컬 테스트 가능).
+# 실제 KP 인입·파기 — LightRAG 호출은 워커 이미지에만 있으므로 주입 경계로 둔다
+# (그래야 루프를 lightrag 없이 실 DB 로 테스트할 수 있다).
 PurgeHandler = Callable[[Mapping[str, Any]], None]
+IngestHandler = Callable[[Mapping[str, Any]], None]
+
+# 🔒 재시도 예산. `attempts` 컬럼이 이미 있고 claim 이 그것을 올린다 — 이 숫자는 *몇 번*
+#    시도한 뒤 종단 실패로 볼지를 정한다. 일시 장애(네트워크·모델 5xx)를 영구 실패로
+#    굳히지 않으면서, 못 읽는 문서가 영원히 되돌아오지 않게 한다.
+MAX_INGEST_ATTEMPTS = 3
 
 
 @dataclass(frozen=True)
@@ -97,3 +109,63 @@ def drain_purge_jobs(
         finish_purge(conn, str(job["track_id"]))
         purged += 1
     return PurgeDrainResult(claimed=claimed, purged=purged, failed=failed)
+
+
+@dataclass(frozen=True)
+class IngestDrainResult:
+    """한 번의 drain 결과. `claimed == processed + retryable + failed` 가 성립한다."""
+
+    claimed: int = 0
+    processed: int = 0
+    retryable: int = 0
+    failed: int = 0
+
+
+def drain_ingest_jobs(
+    conn: Any,
+    *,
+    ingest: IngestHandler,
+    worker_id: str,
+    max_jobs: int = 50,
+    max_attempts: int = MAX_INGEST_ATTEMPTS,
+) -> IngestDrainResult:
+    """`pending` 잡을 최대 `max_jobs` 건 소비한다. service-role 연결이 필요하다.
+
+    ## 실패를 두 갈래로 나눈다
+
+    - **남은 시도 있음** → 사유만 적고 `processing` 인 채로 둔다. 리스가 만료되면 다음
+      실행이 다시 집으므로 일시 장애를 영구 실패로 굳히지 않고, 남은 리스 시간이 backoff
+      가 된다. 🔒 리스를 여기서 만료시키면 **같은 drain 이 즉시 다시 집어** 재시도 예산을
+      한 실행에서 태운다(실측으로 잡았다).
+    - **남은 시도 없음** → `failed`(종단). 못 읽는 문서가 큐를 영원히 돌지 않게 한다.
+
+    🔒 **claim 이 `attempts` 를 올린다.** 그래서 여기서는 세지 않고 claim 이 돌려준 값을
+    읽는다 — 두 곳에서 세면 재시도 예산이 조용히 두 배가 된다.
+
+    ⚠️ 한 잡의 실패가 drain 을 죽이지 않는다. 죽으면 나쁜 문서 하나가 인입 큐 전체를 잠근다.
+    """
+    claimed = processed = retryable = failed = 0
+    for _ in range(max_jobs):
+        job = claim_pending_job(conn, worker_id)
+        if job is None:
+            break
+        claimed += 1
+        track_id = str(job["track_id"])
+        try:
+            ingest(job)
+        except Exception as exc:  # noqa: BLE001 - 한 잡의 실패가 전체를 죽이지 않는다
+            reason = type(exc).__name__
+            # `attempts` 는 claim 이 이미 올렸다 — 이 값이 "지금까지 몇 번 시도했나" 다.
+            attempts = int(job.get("attempts") or 0)
+            if attempts >= max_attempts:
+                failed += 1
+                mark_ingest_failed(conn, track_id, reason)
+            else:
+                retryable += 1
+                record_ingest_retry(conn, track_id, reason)
+            continue
+        mark_ingest_processed(conn, track_id)
+        processed += 1
+    return IngestDrainResult(
+        claimed=claimed, processed=processed, retryable=retryable, failed=failed
+    )

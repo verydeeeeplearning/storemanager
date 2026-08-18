@@ -252,12 +252,25 @@ def test_the_upload_half_is_two_problems_not_one() -> None:
         "`composition.build_knowledge_upload_service` 를 보라."
     )
 
-    # ③ 워커는 아직 없다. 호출자가 생기면 여기가 빨개지며 무엇을 확인할지 말한다.
+    # ③ 루프는 생겼고(`drain_ingest_jobs`, 실 PG 로 검증) **handler 만 남았다.**
+    #    `ingest_text_job`/`ingest_parsed_document` 를 부르는 production 코드가 아직 0건이다 —
+    #    그 호출은 LightRAG·MinerU 를 요구하는데 둘 다 워커 이미지에만 있어 이 레포의
+    #    스위트로는 검증할 수 없다(로컬 venv 에 `lightrag` 없음, 실측). 검증할 수 없는 접합부를
+    #    긴 세션 끝에 눈감고 쓰지 않는다 — 루프에서만 이미 결함 둘이 나왔다(죽은 재시도 예산·
+    #    리스 재집기 폭주).
     assert not _production_callers("ingest_text_job"), (
         f"{sorted(_production_callers('ingest_text_job'))} 가 워커를 부른다 — entrypoint 가 "
         "생긴 것이다. 확인하라: (1) `embedding_func` 를 `build_okf_ingest_adapter` 에서 "
         "얻는가(다른 경로면 durable 원장에 걸려 `graph_runs` 부재로 죽는다 — 결정 ⓑ), "
-        "(2) 배포 정의(Cloud Run Job)가 있는가, (3) 잡 실패가 어디에 보이는가. — PLAN_32 A10"
+        "(2) 컨테이너 안에서 실제로 한 번 돌려 봤는가(이 스위트는 그것을 못 본다), "
+        "(3) 텍스트/바이너리 분기가 맞는가(`ingest_text_job` vs `ingest_parsed_document`). "
+        "— PLAN_32 A10"
+    )
+
+    # ③-2 루프는 이미 있다 — 사라지면 handler 를 붙일 자리가 없어진다.
+    worker_src = Path("src/infrastructure/okf/ingest_worker.py").read_text(encoding="utf-8")
+    assert "def drain_ingest_jobs(" in worker_src, (
+        "인입 drain 루프가 사라졌다 — 업로드가 만든 잡을 아무도 집지 않는다"
     )
 
     # 🔒 양성 대조 — 정의가 사라졌다면 위 단언들이 공허하다.

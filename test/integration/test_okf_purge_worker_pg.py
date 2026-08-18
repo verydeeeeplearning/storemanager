@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
 from src.infrastructure.okf.ingest_queue import PostgresKnowledgeIngestion
-from src.infrastructure.okf.ingest_worker import drain_purge_jobs
+from src.infrastructure.okf.ingest_worker import drain_ingest_jobs, drain_purge_jobs
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 from test.conftest import DB_TENANT_A
@@ -157,3 +157,90 @@ def test_the_drain_respects_its_cap(seed_tenant, queue, admin_conn) -> None:
     result = drain_purge_jobs(admin_conn, purge=lambda job: None, worker_id="w5", max_jobs=2)
 
     assert result.claimed == 2
+
+
+class TestTheIngestDrain:
+    """인입 소비 — 결정 (c)로 회계 벽이 사라진 뒤의 나머지 절반 (2026-08-18).
+
+    🔒 **실패를 두 갈래로 나눈다.** 일시 장애를 영구 실패로 굳히면 네트워크 한 번에 문서가
+    죽고, 반대로 영원히 재시도하면 못 읽는 문서 하나가 큐를 계속 돈다.
+    """
+
+    def test_a_pending_job_is_processed(self, seed_tenant, queue, pg_admin, admin_conn) -> None:
+        track_id = queue.enqueue(_ref(DB_TENANT_A, "ok-doc"), idempotency_key="ok-doc")
+
+        seen: list[str] = []
+        result = drain_ingest_jobs(
+            admin_conn, ingest=lambda job: seen.append(str(job["doc_id"])), worker_id="i1"
+        )
+
+        assert seen == ["ok-doc"]
+        assert (result.claimed, result.processed, result.failed) == (1, 1, 0)
+        row = pg_admin.execute(
+            "SELECT status, lease_owner FROM okf_ingest_jobs WHERE track_id = %s", (track_id,)
+        ).fetchone()
+        assert row["status"] == "processed"
+        assert row["lease_owner"] is None, "끝났는데 리스를 쥐고 있다"
+
+    def test_a_transient_failure_is_retryable_not_terminal(
+        self, seed_tenant, queue, pg_admin, admin_conn
+    ) -> None:
+        """🔒 첫 실패는 `failed` 가 아니다 — 리스만 놓아 만료 뒤 다시 집히게 한다."""
+        track_id = queue.enqueue(_ref(DB_TENANT_A, "flaky"), idempotency_key="flaky")
+
+        def _boom(job: object) -> None:
+            raise RuntimeError("문서 조각이 섞인 메시지")
+
+        result = drain_ingest_jobs(admin_conn, ingest=_boom, worker_id="i2")
+
+        assert (result.claimed, result.retryable, result.failed) == (1, 1, 0)
+        row = pg_admin.execute(
+            "SELECT status, error, lease_expires_at FROM okf_ingest_jobs WHERE track_id = %s",
+            (track_id,),
+        ).fetchone()
+        assert row["status"] == "processing", "일시 실패가 종단 실패로 굳었다"
+        # 🔒 예외 **클래스 이름만** — 인입 실패 로그가 그 문서의 사본이 되면 안 된다.
+        assert row["error"] == "RuntimeError"
+        assert "문서 조각" not in (row["error"] or "")
+
+    def test_the_retry_budget_eventually_gives_up(
+        self, seed_tenant, queue, pg_admin, admin_conn
+    ) -> None:
+        """🔴 **이 테스트가 죽은 분기를 잡았다.** `_CLAIM_SQL` 의 RETURNING 에 `attempts` 가
+        없어서 예산이 항상 0 으로 읽혔고, 종단 실패가 영원히 오지 않았다.
+        """
+        track_id = queue.enqueue(_ref(DB_TENANT_A, "broken"), idempotency_key="broken")
+
+        def _boom(job: object) -> None:
+            raise RuntimeError("nope")
+
+        # 리스를 만료시켜 가며 예산을 태운다(운영에서는 10분 뒤 스케줄러가 하는 일).
+        for _ in range(4):
+            drain_ingest_jobs(admin_conn, ingest=_boom, worker_id="i3")
+            pg_admin.execute(
+                "UPDATE okf_ingest_jobs SET lease_expires_at = now() - interval '1 min' "
+                "WHERE track_id = %s AND status = 'processing'",
+                (track_id,),
+            )
+
+        row = pg_admin.execute(
+            "SELECT status, attempts FROM okf_ingest_jobs WHERE track_id = %s", (track_id,)
+        ).fetchone()
+        assert row["status"] == "failed", (
+            f"{row['attempts']}회 시도했는데 아직 종단 실패가 아니다 — 재시도 예산이 죽었다"
+        )
+
+    def test_the_ingest_drain_leaves_purge_jobs_alone(
+        self, seed_tenant, queue, pg_admin, admin_conn
+    ) -> None:
+        """양성 대조 — 두 큐가 서로를 집으면 파기 대상이 인입되고 인입 대상이 지워진다."""
+        track_id = queue.enqueue(_ref(DB_TENANT_A, "to-purge"), idempotency_key="to-purge")
+        queue.delete("to-purge", GucTenantScope(DB_TENANT_A))
+
+        result = drain_ingest_jobs(admin_conn, ingest=lambda job: None, worker_id="i4")
+
+        assert result.claimed == 0, "인입 drain 이 파기 대기 잡을 집었다"
+        row = pg_admin.execute(
+            "SELECT status FROM okf_ingest_jobs WHERE track_id = %s", (track_id,)
+        ).fetchone()
+        assert row["status"] == "purge_pending"

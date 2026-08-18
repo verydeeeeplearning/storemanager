@@ -29,7 +29,9 @@ _CLAIM_SQL = (
     "     OR (status = 'processing' AND lease_expires_at < now()) "
     "  ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"
     ") RETURNING track_id, tenant_id, doc_id, workspace, storage_key, content_type, "
-    "uploader_context"
+    # 🔒 `attempts` 를 함께 돌려준다 — 워커의 재시도 예산이 이 값을 읽는다. 빠지면 예산이
+    #    항상 0 으로 읽혀 **종단 실패가 영원히 오지 않는다**(죽은 분기).
+    "uploader_context, attempts"
 )
 
 # 파기 잡 claim — 인입 claim과 status를 분리해 만료된 purging이 재인입되지 않게 한다(#7).
@@ -66,6 +68,48 @@ def claim_pending_purge_job(conn: Any, worker_id: str) -> dict[str, Any] | None:
         row = cur.fetchone()
     conn.commit()
     return dict(row) if row else None
+
+
+def mark_ingest_processed(conn: Any, track_id: str) -> None:
+    """인입 성공 — `processing` → `processed`. 리스를 놓아 준다."""
+    conn.execute(
+        "UPDATE okf_ingest_jobs SET status = 'processed', error = NULL, lease_owner = NULL, "
+        "lease_expires_at = NULL, updated_at = now() WHERE track_id = %s",
+        (track_id,),
+    )
+    conn.commit()
+
+
+def mark_ingest_failed(conn: Any, track_id: str, reason: str) -> None:
+    """인입 최종 실패 — `failed`(종단). 재시도 예산을 다 쓴 뒤에만 부른다.
+
+    🔒 `reason` 은 **예외 클래스 이름**만 받는다. 메시지 본문에는 문서 조각(경로·본문)이
+    섞일 수 있고, 인입 실패 로그가 그 문서의 사본이 되면 안 된다.
+    """
+    conn.execute(
+        "UPDATE okf_ingest_jobs SET status = 'failed', error = %s, lease_owner = NULL, "
+        "lease_expires_at = NULL, updated_at = now() WHERE track_id = %s",
+        (reason, track_id),
+    )
+    conn.commit()
+
+
+def record_ingest_retry(conn: Any, track_id: str, reason: str) -> None:
+    """일시 실패 — 사유만 적고 **리스는 건드리지 않는다.**
+
+    🔴 **처음에 리스를 `now()` 로 만료시켰다가 잡혔다**(2026-08-18). 그러면 같은 drain 의
+    다음 회차가 그 잡을 즉시 다시 집어, 한 번의 실행에서 재시도 예산을 통째로 태운다
+    (실측: 1건이 `claimed=3` 으로 나왔다). 파기 워커에서 *"리스가 살아 있어 같은 잡을 두 번
+    잡지 않는다"* 고 적어 둔 바로 그 보호를 인입 쪽에서 내가 없앤 것이다.
+
+    ⚠️ 상태를 `pending` 으로 되돌리지도 않는다 — `_CLAIM_SQL` 이 *만료된 `processing`* 을
+    다시 집으므로 그대로 두면 재시도가 성립하고, 남은 리스 시간이 자연스러운 backoff 가 된다.
+    """
+    conn.execute(
+        "UPDATE okf_ingest_jobs SET error = %s, updated_at = now() WHERE track_id = %s",
+        (reason, track_id),
+    )
+    conn.commit()
 
 
 def finish_purge(conn: Any, track_id: str) -> None:
