@@ -381,6 +381,40 @@ def build_redacted_summary_service() -> Any:
     return PostgresRedactedSummaryService(lambda: psycopg.connect(dsn))
 
 
+# 🔒 API 층 업로드 상한(기본 10MB). 도메인 기본값(20MB)보다 **좁다** — 본문이 base64 라
+#    JSON 파서가 ~1.33배를 먼저 메모리에 올린다. 가장자리에서 더 조이는 것은 언제나 허용.
+KNOWLEDGE_UPLOAD_MAX_BYTES_ENV = "KNOWLEDGE_UPLOAD_MAX_BYTES"
+_KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES = 10 * 1024 * 1024
+
+
+def build_knowledge_upload_service() -> Any:
+    """PLAN_32 §3 지식 문서 업로드; DB·스토리지 미설정 시 fail-closed(503).
+
+    ⚠️ **스토리지가 없으면 None 이다.** 큐에만 넣고 객체를 못 올리면 워커가 읽을 것이 없는
+    잡이 쌓인다 — 그건 "부분 동작" 이 아니라 조용한 실패다. 둘 다 있을 때만 표면을 연다.
+    """
+    dsn = state_db_dsn()
+    storage = build_storage_adapter()
+    if not dsn or storage is None:
+        return None
+
+    from src.infrastructure.api.knowledge import PostgresKnowledgeUploadService
+
+    conn_factory = _conn_factory(dsn)
+    # 🔒 큐는 **기존 빌더**로 만든다. 어댑터 클래스를 직접 부르면 그 빌더의 호출자를 세는
+    #    센서(`test_the_upload_half_is_two_problems_not_one`)가 이 변화를 못 본다 — 배선이
+    #    생겼는데 "아직 아무도 안 쓴다" 로 남는다.
+    ingestion = build_knowledge_ingestion(conn_factory=conn_factory)
+    if ingestion is None:  # pragma: no cover - 위에서 dsn 을 이미 확인했다
+        return None
+    return PostgresKnowledgeUploadService(
+        conn_factory,
+        storage=cast(Any, storage),
+        ingestion=ingestion,
+        max_bytes=env_int(KNOWLEDGE_UPLOAD_MAX_BYTES_ENV, _KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES),
+    )
+
+
 def build_runtime_policy_provider(
     conn_factory: Any,
     *,

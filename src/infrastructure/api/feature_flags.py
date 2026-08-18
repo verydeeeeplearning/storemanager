@@ -13,6 +13,7 @@ PLAN40_FEATURE_FLAGS = frozenset(
         "MANAGER_CASE_CONTROLS",
         "DELEGATION_POLICY_EDIT",
         "AUTOMATION_GRAPH_RUNS",
+        "KNOWLEDGE_CORPUS_UPLOAD",
         "F02_OPERATION_SESSIONS",
         "F03_SCHEDULE_CYCLES",
         "F03_VACANCY_COORDINATION",
@@ -89,6 +90,10 @@ def required_plan40_flag(method: str, path: str) -> str | None:
     #    게이트 밖에 있었고, 플래그가 기능을 **절반만** 끄는 상태였다(2026-08-18).
     if normalized.startswith(("/v1/agent-runs", "/v1/automations", "/v1/automation-inbox")):
         return "AUTOMATION_GRAPH_RUNS"
+    # 🔒 지식 문서 업로드(PLAN_32 §3). 새 제품 표면이므로 **플래그 뒤에서** 연다 —
+    #    매핑 없이 붙이면 배포 자세가 이 경로에 대해 아무것도 보증하지 않는다.
+    if normalized.startswith("/v1/knowledge"):
+        return "KNOWLEDGE_CORPUS_UPLOAD"
     if normalized.startswith(
         (
             "/v1/operations/daily-status",

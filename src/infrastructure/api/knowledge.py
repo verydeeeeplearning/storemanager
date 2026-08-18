@@ -1,0 +1,248 @@
+"""지식 문서 업로드 API (PLAN_32 §3 step1 · Phase 2 · 감사 §11 item 11).
+
+업로드 → 검증 → 저장 → **인입 큐 적재**까지. 실제 파싱·색인은 워커가 소비한다.
+내용 판정은 도메인(`domain/services/knowledge_upload_policy`)이, 인가·저장·큐잉은 여기가 한다.
+
+## ⚠️ 계획서의 처방을 그대로 쓰지 않은 곳이 하나 있다
+
+`PLAN_32` §3 step1 은 *"`authorize_tool_for_role(actor.role, "commit")` 로 server-side 강제,
+staff 거부"* 라고 적는다. **이 층에서는 그렇게 하면 정확히 반대로 동작한다** — 실측:
+
+    coerce_role("owner")          -> InvalidValue
+    coerce_role("hq_admin")       -> InvalidValue
+    coerce_role("store_manager")  -> InvalidValue
+    coerce_role("staff")          -> Role.STAFF   ← 유일하게 통과하는 것이 막아야 할 역할
+
+`application/rbac.py` 의 `Role` 은 `platform·tenant·store_mgr·staff·agent` 어휘이고, HTTP
+신원(`ProductIdentity.role`)은 `owner·hq_admin·store_manager·staff·auditor` 어휘다. 겹치는
+토큰이 `staff` 하나뿐이라, 그대로 쓰면 **올려야 할 사람 전원이 500** 이 되고 막아야 할
+사람만 곱게 거부된다. 그래서 계획서의 *의도*(store_mgr+ · staff 불가)를 이 층의 어휘로 옮긴다.
+
+🔴 **악성코드 스캔은 아직 없다**(계획서 §3 step1 요구). 스캐너가 이 레포에 없어 없는 것을
+있는 척하지 않았다 — 공백은 `test/security/test_knowledge_upload_authz.py` 가 등재한다.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import logging
+from collections.abc import Callable
+from typing import Any, NoReturn
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Request
+from psycopg import Connection
+from psycopg.rows import dict_row
+from pydantic import BaseModel, ConfigDict, Field
+
+from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.interfaces.ports import StoragePort
+from src.domain.services.knowledge_upload_policy import (
+    DEFAULT_MAX_UPLOAD_BYTES,
+    accept_document,
+    storage_key_for,
+)
+from src.domain.value_objects.knowledge import DocumentRef
+from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
+from src.infrastructure.api.authz import require_store_in_scope
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+_log = logging.getLogger("storeos.api.knowledge")
+
+# 🔒 업로드 = **store_mgr+**, staff 거부 (PLAN_32 §4 · v2.1, 사용자 결정 2026-06-24).
+#    직원이 매뉴얼을 올릴 수 있으면 그 내용이 곧 에이전트의 근거가 된다 — 권한 계층에서
+#    가장 넓은 역할에게 지식 주입 경로를 여는 것과 같다. `auditor` 는 읽기 전용이라 제외.
+_UPLOAD_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
+
+# 🔒 상태 조회도 같은 경계로 둔다(fail-closed). 넓히려면 *누가 왜 봐야 하는가* 를 먼저
+#    적어라 — 잡 상태는 어떤 문서가 이 테넌트에 올라왔는지를 드러낸다.
+_STATUS_ROLES = _UPLOAD_ROLES
+
+# 업로드 문서의 provenance 어휘 — 기존 인입 잡과 같은 값을 쓴다(`test_okf_ingest_queue`).
+# ⚠️ 문서가 `tenant_admin` 이라는 것이 **추출 엔티티의 신뢰도가 아니다**. 추출물은 D12 에
+#    따라 `agent_generated` 로 색인되며 자동 승급은 금지다 — 그 판정은 워커가 소유한다.
+_SOURCE_TYPE = "manual"
+_TRUST_LEVEL = "tenant_admin"
+_REVIEW_STATUS = "approved"
+_SENSITIVITY = "internal"
+
+ConnFactory = Callable[[], Connection]
+
+
+class KnowledgeUploadBody(BaseModel):
+    """업로드 요청.
+
+    ⚠️ **multipart 가 아니라 base64 JSON 이다.** `python-multipart` 는 이 레포에 *전이*
+    의존으로만 들어와 있고(`pyproject.toml` 미선언), `uv.lock` 은 frozen 이라 CI 가 잠금
+    변화를 잡는다. 이 API 의 다른 176개 경로도 전부 JSON 이고 BFF 프록시가 그 모양을
+    전제한다 — 여기 하나만 multipart 로 열면 프록시 계층이 갈린다.
+    """
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    # 매장에 매이지 않은 테넌트 문서도 있다(취업규칙 등) — 그래서 optional 이다.
+    store_id: UUID | None = Field(default=None, alias="storeId")
+    filename: str = Field(min_length=1, max_length=300)
+    content_type: str = Field(alias="contentType", min_length=1, max_length=200)
+    content_base64: str = Field(alias="contentBase64", min_length=1)
+    # D12 신뢰 grounding — 업로더가 제공하는 문서 맥락. **doc 본문은 여전히 untrusted.**
+    uploader_context: str = Field(default="", alias="uploaderContext", max_length=2_000)
+
+
+class PostgresKnowledgeUploadService:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        storage: StoragePort,
+        ingestion: Any,
+        max_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
+    ) -> None:
+        self._connect = conn_factory
+        self._storage = storage
+        self._ingestion = ingestion
+        self._max_bytes = max_bytes
+
+    @staticmethod
+    def _require_uploader(identity: ProductIdentity) -> None:
+        if identity.role not in _UPLOAD_ROLES:
+            raise PermissionDenied("this role may not upload knowledge documents")
+
+    def _scope(self, identity: ProductIdentity) -> GucTenantScope:
+        return GucTenantScope(
+            identity.tenant_id, actor_id=identity.actor_id, actor_role=identity.role
+        )
+
+    def _require_store(self, identity: ProductIdentity, store_id: str) -> None:
+        """매장 범위 확인 — store_mgr 는 자기 매장 한정(§3 step1 · Q3).
+
+        🔒 JWT 의 `store_id` 를 믿는 것이 아니라 **멤버십**을 다시 본다.
+        """
+        with self._connect() as conn, conn.transaction():
+            self._scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                require_store_in_scope(cur, identity, store_id, store_lock=None)
+
+    def upload(self, identity: ProductIdentity, body: KnowledgeUploadBody) -> dict[str, Any]:
+        """업로드 한 건. 순서가 곧 보증이다 — **인가 → 검증 → 저장 → 큐**.
+
+        🔒 저장을 인가 뒤에 두는 이유: 앞뒤가 바뀌면 거부된 요청도 객체를 남긴다(스토리지
+        오염 + 과금). 통합테스트가 거부 시 `storage.objects == {}` 를 단언해 이 순서를 고정한다.
+        """
+        self._require_uploader(identity)
+        try:
+            data = base64.b64decode(body.content_base64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise InvalidValue("contentBase64 를 디코드할 수 없다") from exc
+
+        accepted = accept_document(
+            filename=body.filename,
+            data=data,
+            content_type=body.content_type,
+            max_bytes=self._max_bytes,
+        )
+        store_id = str(body.store_id) if body.store_id is not None else None
+        if store_id is not None:
+            self._require_store(identity, store_id)
+
+        key = storage_key_for(
+            tenant_id=identity.tenant_id,
+            store_id=store_id,
+            content_hash=accepted.content_hash,
+            extension=accepted.extension,
+        )
+        # append-only — 같은 내용이면 덮어쓰지 않는다(내용 주소라 키가 같다).
+        if not self._storage.exists(key):
+            self._storage.put(key, data, content_type=accepted.content_type)
+
+        ref = DocumentRef(
+            tenant_id=identity.tenant_id,
+            scope="tenant",
+            # 🔒 문서 신원 = 내용. 이것이 계획서가 말한 *"`content_hash` 중복차단"* 이다 —
+            #    같은 테넌트에 같은 바이트를 다시 올려도 문서는 하나다. 워크스페이스가
+            #    테넌트 단위라 매장이 달라도 같은 문서로 보는 것이 맞다(매장은 provenance).
+            doc_id=accepted.content_hash,
+            storage_key=key,
+            content_type=accepted.content_type,
+            content_hash=accepted.content_hash,
+            source_type=_SOURCE_TYPE,
+            trust_level=_TRUST_LEVEL,
+            review_status=_REVIEW_STATUS,
+            sensitivity=_SENSITIVITY,
+            uploader_actor_id=identity.actor_id,
+            uploader_role=identity.role,
+            store_id=store_id,
+            uploader_context=body.uploader_context,
+        )
+        # 멱등키 = content_hash. 큐의 UNIQUE(tenant_id, idempotency_key) 가 그대로 중복차단이
+        # 되고, 재업로드는 새 잡이 아니라 **기존 track_id** 를 돌려받는다.
+        track_id = self._ingestion.enqueue(ref, idempotency_key=accepted.content_hash)
+        return {
+            "trackId": track_id,
+            "docId": ref.doc_id,
+            "storageKey": key,
+            "contentHash": accepted.content_hash,
+            "size": accepted.size,
+            "ingestStatus": "pending",
+        }
+
+    def status(self, identity: ProductIdentity, track_id: str) -> dict[str, Any]:
+        if identity.role not in _STATUS_ROLES:
+            raise PermissionDenied("this role may not read knowledge ingest status")
+        try:
+            normalized = str(UUID(track_id))
+        except ValueError as exc:
+            # 형식이 아닌 값은 조회하지 않는다 — 존재 여부를 되묻게 하지 않는다.
+            raise LookupError("unknown track id") from exc
+        state = self._ingestion.status(normalized, self._scope(identity))
+        return {"trackId": normalized, "ingestStatus": str(state)}
+
+
+def create_knowledge_router(
+    *,
+    identity_resolver: IdentityResolver | None,
+    service: PostgresKnowledgeUploadService | None,
+) -> APIRouter:
+    router = APIRouter()
+
+    def identity(request: Request) -> ProductIdentity:
+        if identity_resolver is None:
+            raise HTTPException(status_code=503, detail="identity_not_configured")
+        return resolve_http_product_identity(
+            request, identity_resolver, _log, "knowledge identity verification unavailable"
+        )
+
+    def configured() -> PostgresKnowledgeUploadService:
+        if service is None:
+            raise HTTPException(status_code=503, detail="knowledge_upload_not_configured")
+        return service
+
+    def translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, PermissionDenied):
+            raise HTTPException(status_code=403, detail="forbidden") from exc
+        if isinstance(exc, LookupError):
+            # 🔒 남의 테넌트 잡도 여기로 떨어진다(RLS). 존재 여부를 구분해 주지 않는다.
+            raise HTTPException(status_code=404, detail="not_found") from exc
+        if isinstance(exc, InvalidValue | ValueError):
+            raise HTTPException(status_code=422, detail="invalid_knowledge_document") from exc
+        raise exc
+
+    @router.post("/v1/knowledge/documents", status_code=201)
+    def upload(body: KnowledgeUploadBody, request: Request) -> dict[str, object]:
+        try:
+            created = configured().upload(identity(request), body)
+        except Exception as exc:
+            translate(exc)
+        return {"status": "created", **created}
+
+    @router.get("/v1/knowledge/documents/{track_id}")
+    def read_status(track_id: str, request: Request) -> dict[str, object]:
+        try:
+            state = configured().status(identity(request), track_id)
+        except Exception as exc:
+            translate(exc)
+        return {"status": "ok", **state}
+
+    return router

@@ -77,6 +77,10 @@ from src.infrastructure.api.invitations import (
     PostgresStaffInvitationService,
     create_invitation_router,
 )
+from src.infrastructure.api.knowledge import (
+    PostgresKnowledgeUploadService,
+    create_knowledge_router,
+)
 from src.infrastructure.api.manager import PostgresManagerService, create_manager_router
 from src.infrastructure.api.notification_preferences import (
     PostgresNotificationPreferenceService,
@@ -121,6 +125,7 @@ from src.infrastructure.composition import (
     build_internal_operations_service,
     build_invitation_acceptance_service,
     build_invitation_service,
+    build_knowledge_upload_service,
     build_manager_service,
     build_notification_preference_service,
     build_onboarding_service,
@@ -233,6 +238,7 @@ def create_app(
     grant_service: PostgresGrantService | None = None,
     internal_operations_service: PostgresInternalOperationsService | None = None,
     incident_service: PostgresIncidentService | None = None,
+    knowledge_upload_service: PostgresKnowledgeUploadService | None = None,
     onboarding_service: PostgresOnboardingService | None = None,
     user_scope_resolver: Callable[[str], object] | None = None,
     workspace_provisioning: PostgresWorkspaceProvisioningService | None = None,
@@ -293,6 +299,8 @@ def create_app(
         control_plane_service = build_control_plane_service()
     if redacted_summary_service is None:
         redacted_summary_service = build_redacted_summary_service()
+    if knowledge_upload_service is None:
+        knowledge_upload_service = build_knowledge_upload_service()
     if eval_promotion_service is None:
         eval_promotion_service = build_eval_promotion_service(
             artifact_resolver=runtime_artifact_resolver,
@@ -665,6 +673,12 @@ def create_app(
         create_redacted_summary_router(
             identity_resolver=product_identity_resolver,
             service=redacted_summary_service,
+        )
+    )
+    app.include_router(
+        create_knowledge_router(
+            identity_resolver=product_identity_resolver,
+            service=knowledge_upload_service,
         )
     )
     app.include_router(
