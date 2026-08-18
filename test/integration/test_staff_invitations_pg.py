@@ -25,6 +25,7 @@ import pytest
 from fastapi.testclient import TestClient
 from src.application.use_cases.product_actions import ProductIdentity
 from src.application.use_cases.workspace_provisioning import UserScopeIdentity
+from src.infrastructure.api.incidents import PostgresIncidentService
 from src.infrastructure.api.invitations import (
     PostgresInvitationAcceptanceService,
     PostgresStaffInvitationService,
@@ -224,6 +225,93 @@ class TestTheInvitedStaffCanActuallyWork:
         )
         response = work.post("/v1/attendance/clock-in", headers=_auth(), json={"storeId": store})
         assert response.status_code == 403, response.text
+
+    def test_the_invited_staff_also_passes_the_role_matched_reader(
+        self, app_conn_factory, admin_conn_factory, tenant, store, owner
+    ) -> None:
+        """🔒 **읽는 쪽 판정이 하나가 아니다** (2026-08-18).
+
+        위 `clock-in` 이 초록이어도 이것이 초록이라는 보장은 없다 — 두 판정이 **다른 열**을
+        본다:
+
+        | 소비자 | 질의 |
+        |---|---|
+        | `operations._require_active_store_member` | `tenant_id·store_id·user_id·status`
+          — **역할 무관** |
+        | `authz.active_membership_store_ids`(사고 등) | `tenant_id·user_id·**role**·status` |
+
+        즉 초대가 행에 적는 `role` 문자열이 토큰의 `identity.role` 과 어긋나면 **출퇴근은
+        되는데 사고 접수는 403** 이 된다. 화면에는 "불러오지 못했습니다" 로만 뜬다.
+        `clock-in` 하나만 보고 "직원 표면이 열렸다" 고 적으면 정확히 그 절반을 놓친다.
+        """
+        directory = _RecordingDirectory()
+        token, _ = _issue(
+            app_conn_factory,
+            admin_conn_factory,
+            directory,
+            tenant=tenant,
+            owner=owner,
+            store=store,
+        )
+        invitee_id = str(uuid4())
+        accept = _client(
+            app_conn_factory,
+            admin_conn_factory,
+            directory,
+            user=UserScopeIdentity(actor_id=invitee_id),
+        ).post(
+            "/v1/invitations/accept",
+            headers=_auth(),
+            params={"token": token},
+            json=_accept_body(),
+        )
+        assert accept.status_code == 200, accept.text
+
+        def _report_as(role: str):
+            client = TestClient(
+                create_app(
+                    readiness_probe=lambda: [],
+                    tick_runner=lambda: {},
+                    product_identity_resolver=lambda t: ProductIdentity(
+                        tenant, invitee_id, role, store
+                    ),
+                    incident_service=PostgresIncidentService(app_conn_factory),
+                )
+            )
+            return client.post(
+                "/v1/incidents",
+                headers=_auth(),
+                json={
+                    "storeId": store,
+                    "incidentType": "safety_or_medical",
+                    "sourceRef": f"report:invited-{role}",
+                    "redactedSummaryRef": f"redacted:invited-{role}",
+                    "startedAt": "2026-08-18T09:00:00+09:00",
+                    "nextCheckAt": "2026-08-18T09:10:00+09:00",
+                    "currentDanger": None,
+                    "majorOperationalImpact": False,
+                    "facts": [
+                        {
+                            "factCode": "current_danger",
+                            "valueRef": "observation:unknown",
+                            "sourceRef": "source:staff-report",
+                            "observedAt": "2026-08-18T09:00:00+09:00",
+                            "status": "unknown",
+                            "confidence": 0,
+                        }
+                    ],
+                },
+            )
+
+        assert _report_as("staff").status_code == 201, (
+            "초대가 적은 role 이 역할 대조 판정을 못 넘는다"
+        )
+
+        # 🔒 양성 대조 — 위 201 이 "역할을 안 보기 때문" 이 아님을 고정한다. 같은 계정·같은
+        #    매장인데 토큰의 role 만 다르면 멤버십 행을 못 찾아야 한다.
+        assert _report_as("store_manager").status_code == 403, (
+            "역할 대조가 죽어 있다 — 그러면 위 201 은 아무것도 증명하지 않는다"
+        )
 
     def test_the_token_carries_the_store_so_self_endpoints_can_verify_it(
         self, app_conn_factory, admin_conn_factory, tenant, store, owner
