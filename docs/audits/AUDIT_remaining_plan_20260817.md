@@ -282,6 +282,21 @@ migrations/0058_f09_incident_lifecycle.sql:16
 **보강**: (a) 실제로 읽어 강제하거나, (b) **감사 기록 전용**임을 스키마 주석과 `PLAN_43` 에
 명시해 "registry" 라는 기능적 기대를 걷어낸다. 지금은 이름과 실체가 어긋나 있다.
 
+> 🔴 **2026-08-18 정정 — 위 소제목 "아무도 읽지 않는다" 는 과장이었다.**
+> 조회 API 는 읽어서 돌려준다(`incidents.py` `ReviewedRunbookDTO.forbiddenActions` ←
+> `SELECT *`). 정확한 사실은 **읽는 사람은 있는데 읽는 코드가 없다**이다 — 집행 경로
+> (`incident_repository`)의 런북 조회만 `review_signature_ref`·`step_codes` 로 좁고,
+> 도메인 `ReviewedRunbookBinding` 에도 필드가 없다.
+>
+> ⚠️ 이 구별이 중요한 이유: `grep forbidden_actions` 는 `src/` 에서 **25건**을 돌려주고
+> 대부분은 **동명이인**(위임 정책 `delegation_policy.py` — 이쪽은 완전히 배선·집행된다)이다.
+> 이름만 보면 "잘 배선돼 있다" 로 읽힌다.
+>
+> ✅ (a)/(b) 는 **고르지 않았다**(소유자 판단, `PLAN_43`). 대신 현 상태를
+> `test_forbidden_actions_reaches_display_but_never_enforcement` 로 고정했다 — 집행 질의가
+> 이 컬럼을 읽기 시작하면 빨개지며 계획서 문구를 함께 고치라고 말하고, **반대로** 조회
+> API 가 이 값을 안 돌려주게 되면(=사람이 채운 값을 확인할 방법이 사라지면) 그것도 잡는다.
+
 ---
 
 ## 5. 🟠 사람 게이트 뒤에 있어야 할 코드 게이트가 비어 있다 (카카오)
@@ -301,6 +316,25 @@ src/infrastructure/drivers/notify.py:166-169        KakaoNotifyDriver.send → N
 
 **보강**: 심사 결과와 무관하게 **지금** 정책 계층을 RED→GREEN 으로 만든다. 그러면 심사 통과
 시 `send()` 만 붙이면 된다. 사람 대기 항목 뒤에 코드 대기 항목이 숨어 있는 형태다.
+
+> ✅ **2026-08-18 해소.** `src/domain/services/notification_channel_policy.py` 신설(순수 도메인).
+> `KakaoNotifyDriver.send` 가 `NotImplementedError` **앞에서** `require_channel_allowed` 를
+> 부른다 — 순서가 요점이라 뮤테이션으로 확인했다(게이트를 본문 뒤로 옮기면 3건이 빨개진다).
+>
+> 🔴 **감사가 못 본 것 하나** — 이 규칙을 실제 주제 어휘에 대보니 `incident_opened`(사고)가
+> 파일럿 밖인데 `0081` 의 `channel CHECK` 는 주제와 무관하게 `kakao` 행을 허용하고,
+> `E5e` 설정 화면도 사고 알림에 카카오 토글을 보여 준다. 즉 저장·화면은 *"사고 알림을
+> 카카오로"* 를 **표현할 수 있었다.** 지금은 발신 게이트가 막는다(화면 쪽 반영은 UI 판단이라
+> 열어 둔다).
+>
+> 🔒 **주제 어휘를 새로 만들지 않았다.** `NOTIFICATION_TOPICS` 정본을 도메인으로 옮기고
+> `notification_preferences.py` 는 **같은 객체를 재수출**한다(복사본이면 한쪽만 늘어난 것을
+> 아무도 못 본다). 도메인 ↔ DB `CHECK` ↔ API 재수출 3곳을 parity 테스트가 한 벌로 묶는다.
+>
+> ⚠️ **배선은 여전히 0건이다** — `KakaoNotifyDriver` 를 조립하는 production 코드가 없다.
+> 그 상태를 `test_the_kakao_driver_still_has_no_production_wiring` 이 AST 로 등재해,
+> 배선되는 순간 빨개지며 *발신 지점이 `message["topic"]` 을 싣는지* 확인을 요구한다 —
+> 안 실으면 fail-closed 라 카카오 발신이 **전량 거부**된다.
 
 ### 같은 모양 — 알림 수신 설정(`E5e`)은 이중 공백이다
 
@@ -638,7 +672,7 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 | 6 | 🟡 §10 OKF 적재 — **3겹 중 2겹 해소**, 남은 1겹은 capability 카탈로그 **설계 결정**(A10) | 코드 | 지식플레인 **회귀 해소** |
 | 7 | ✅ `PLAN_50` Phase 2·3 | 코드 + 화면 | `F4` |
 | 8 | ✅ 직원 초대 백엔드 — ⚠️ **"3종 세트" 는 부분적으로 틀렸다**: `register_staff` HTTP 배선은 하지 **않았다**(같은 테이블에 보증이 다른 writer 를 둘 만들지 않으려고) | 코드 | `F0` → 그 뒤 `F3` |
-| 9 | ⏸️ §5 카카오 정책 계층 — **채널·템플릿 심사 대기**(사람) | 코드 | 심사 통과 시 즉시 개방 |
+| 9 | ✅ §5 카카오 **정책 계층 완료**(2026-08-18) — 남은 것은 채널·템플릿 심사(사람)와 배선 | 코드 | 심사 통과 시 `send()` 본문만 붙이면 된다 |
 | 10 | ✅ §9.2 BFF 4개 — ⚠️ 그중 `consents` 는 방어심도가 아니라 **실결함**이었다 | 코드 | 방어심도 |
 | 11 | ⬜ §10① OKF 업로드 API + 워커 배포 정의 | 코드 + 배포 | 지식플레인 **제품 기능화** |
 | 12 | ✅ `E5e` 저장소 5겹 | 코드 + 화면 | `E5e` |
