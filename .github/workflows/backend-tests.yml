@@ -17,6 +17,40 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # 🔴 **2026-08-18: 이 잡은 원래 `pytest` 잡의 앞부분이었다.**
+  #
+  #    lint/format/typecheck 가 pytest **앞**에 있어서, 포매팅 하나가 4227건의 테스트
+  #    신호를 통째로 보류시켰다. 그때 잡 결과는 빨갛지만 그것이 *"테스트가 깨졌다"* 인지
+  #    *"테스트가 돌지 않았다"* 인지 구별되지 않는다 — 같은 형태를 이 레포의 CI 에서
+  #    세 번 찾았고(`live-adapter-checks`·`e2e`·여기) 앞의 둘은 이미 고쳤다.
+  #
+  #    ⚠️ 한때 "잡을 나누면 브랜치 보호 required checks 가 깨진다" 를 이유로 미뤘는데,
+  #    **확인해 보니 근거가 없었다** — 이 레포는 private/무료 플랜이라 브랜치 보호도
+  #    ruleset 도 API 가 403 이다(구성 자체가 불가). 확인하지 않은 위험이 판단을 한 번
+  #    막았다.
+  #
+  # 🔒 `backend-deploy.yml` 은 이 **워크플로 전체**를 `uses:` 로 호출한다(잡 이름이 아니라).
+  #    그래서 잡을 나눠도 배포 게이트 계약은 그대로다 — 어느 잡이 실패하든 워크플로가 실패한다.
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Install dev deps
+        run: uv sync --frozen --group dev
+      - name: Lock check
+        run: uv lock --check
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format check
+        run: uv run ruff format --check src test scripts
+      - name: Type check
+        run: uv run mypy src
+
   pytest:
     runs-on: ubuntu-latest
     timeout-minutes: 30  # kp-db 이미지 콜드 빌드(AGE 소스컴파일 ~5분, GHA 캐시 후 단축) 여유
@@ -80,14 +114,6 @@ jobs:
         run: uv sync --frozen --group dev
       - name: Install web deps for non-mock BFF↔FastAPI/PG gate
         run: pnpm install --frozen-lockfile
-      - name: Lock check
-        run: uv lock --check
-      - name: Lint
-        run: uv run ruff check .
-      - name: Format check
-        run: uv run ruff format --check src test scripts
-      - name: Type check
-        run: uv run mypy src
       - name: Wait for kp-db (AGE/pgvector init 완료까지 — TCP 리스너 기준)
         run: |
           for i in $(seq 1 90); do
@@ -114,3 +140,7 @@ jobs:
           --junit .pytest-readiness.xml
           --defer-external-approvals-to-production
 # block_merge_on_fail: 브랜치 보호 필수 체크로 지정.
+# ⚠️ 다만 이 레포에서는 **아직 지정할 수 없다** — private/무료 플랜이라 branch protection·
+#    ruleset API 가 403 이다(2026-08-18 실측). 즉 이 워크플로가 빨개도 머지는 막히지 않는다.
+#    플랜을 올리거나 public 으로 바꿀 때 `quality` 와 `pytest` **둘 다** 필수 체크로 넣어라 —
+#    하나만 넣으면 나머지 절반이 조용히 선택사항이 된다.
