@@ -29,8 +29,12 @@
 > | 이음매 무검증 | `test_workspace_provisioning_pg.py:361`(점주→`/v1/finance/margins` 200) · `test_staff_invitations_pg.py`(초대→`clock-in` 201 **+ 역할 대조 판정** 201/403) |
 > | "남은 9장" | 인벤토리 48장 중 **아직 안 만든 것 0장**(`SPEC_화면_배선` §4) |
 >
-> 🔒 남은 것은 화면도 배선도 아니라 **범위 판단 2건**이다 — §11 item 11(OKF 업로드 표면)과
-> `C8a`(체험 데이터). 둘 다 아무것도 막고 있지 않다.
+> 🔒 남은 것은 화면도 아니고 대부분의 배선도 아니다 — **워커 entrypoint 하나**(§11 item 11,
+> Cloud Run Job)와 **범위 판단 1건**(`C8a` 체험 데이터). 둘 다 아무것도 막고 있지 않다.
+>
+> ⚠️ 이 줄은 2026-08-18 에 한 번 틀렸었다 — *"업로드 표면은 범위 판단"* 이라고 적었는데,
+> 계획서를 열어 보니 **이미 상세히 명세돼 있었다**(§3 step1 · §4). 결정이 아니라 구현이
+> 남아 있던 것이다. 차단 사유를 적기 전에 계획서를 연다.
 
 ---
 
@@ -765,20 +769,35 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 | 8 | ✅ 직원 초대 백엔드 — ⚠️ **"3종 세트" 는 부분적으로 틀렸다**: `register_staff` HTTP 배선은 하지 **않았다**(같은 테이블에 보증이 다른 writer 를 둘 만들지 않으려고) | 코드 | `F0` → 그 뒤 `F3` |
 | 9 | ✅ §5 카카오 **정책 계층 완료**(2026-08-18) — 남은 것은 채널·템플릿 심사(사람)와 배선 | 코드 | 심사 통과 시 `send()` 본문만 붙이면 된다 |
 | 10 | ✅ §9.2 BFF 4개 — ⚠️ 그중 `consents` 는 방어심도가 아니라 **실결함**이었다 | 코드 | 방어심도 |
-| 11 | ⬜ §10① OKF 업로드 API + 워커 배포 정의 — 🔴 **한 항목이 아니라 셋이다**(아래) | 코드 + 배포 + **결정** | 지식플레인 **제품 기능화** |
+| 11 | 🟡 §10① OKF 업로드 API + 워커 배포 정의 — **셋 중 둘 완료**(2026-08-18). 남은 것은 워커 entrypoint | 코드 + 배포 | 지식플레인 **제품 기능화** |
 
 > 🔴 **2026-08-18 — 11번을 밀어 보고 분해했다.** 계획서는 *"업로드 API + 워커 배포"* 를 한
 > 항목으로 적지만 성질이 다른 셋이다:
 >
 > | 조각 | 상태 |
 > |---|---|
-> | enqueue (`build_knowledge_ingestion` → `okf_ingest_jobs`) | ✅ **결정 불필요** — 행 하나 쓰는 것이 전부, 예산·capability 의존 0 |
-> | 워커 (`ingest_text_job`) | ✅ **벽은 ⓑ 가 없앴다**(플랫폼 원장). ⚠️ 그래도 **호출자 0건** — `embedding_func` 를 넘겨 부르는 production 코드가 없다(entrypoint 부재). *벽이 사라진 것*과 *물건이 선 것*은 다르다 |
+> | enqueue (`build_knowledge_ingestion` → `okf_ingest_jobs`) | ✅ **배선 완료**(2026-08-18) — `composition.build_knowledge_upload_service` 가 조립한다 |
+> | 워커 (`ingest_text_job`) | ⬜ **여전히 호출자 0건**. 벽은 ⓑ 가 없앴지만 `embedding_func` 를 넘겨 부르는 production 코드가 없다(entrypoint·Cloud Run Job 부재). *벽이 사라진 것*과 *물건이 선 것*은 다르다 |
 > | 라우트 노출 | ⏸️ **범위 판단** — 새 제품 표면을 지을 것인가. 🔴 **2026-08-18 정정**: 앞서 *"OKF 는 F01~F10 중 무엇도 아니라 플래그를 못 만든다"* 고 적었으나 **두 어휘를 섞은 것**이다 — `feature_ids` 는 F01~F10 엄격이지만 `PLAN40_FEATURE_FLAGS` 는 16개 중 5개가 F-번호가 아니다(`AUTOMATION_GRAPH_RUNS`·`MANAGER_*` 등). 새 플래그를 더하는 것은 어휘와 어긋나지 않는다 |
 >
-> ⚠️ **셋째가 `okf_ingest` capability 문제의 재현이다** — 한 층 위에서 같은 모양으로.
-> 그래서 enqueue 만 배선하는 것도 지금은 갈 곳이 없다(소비자가 그 결정 뒤에 있다).
-> 셋을 한 항목으로 세지 않도록 `test_the_upload_half_is_two_problems_not_one` 이 고정한다.
+> ✅ **셋째(라우트 노출)를 2026-08-18 에 만들었다.** 막고 있던 것은 벽이 아니라 *"업로드
+> 표면을 지을 것인가"* 였고, 계획서(§3 step1 · §4 · v2.1)가 **이미 상세히 정해 두고 있었다** —
+> 업로드 주체 store_mgr+ · staff 거부 · MIME/크기/중복 검증 · `uploader_context`(D12).
+> 즉 결정이 남은 것이 아니라 구현이 남아 있었다. `POST /v1/knowledge/documents` +
+> `GET /v1/knowledge/documents/{trackId}`, 플래그 `KNOWLEDGE_CORPUS_UPLOAD` 뒤.
+>
+> 🔴 **계획서의 처방 하나는 그대로 쓸 수 없었다.** §3 step1 은
+> `authorize_tool_for_role(actor.role, "commit")` 를 지시하지만, 그 `Role` 어휘
+> (`platform·tenant·store_mgr`)와 HTTP 신원 어휘(`owner·hq_admin·store_manager`)의 교집합이
+> **`staff` 하나뿐**이라 그대로 쓰면 *올려야 할 사람 전원이 500, 막아야 할 사람만 정상 거부*
+> 가 된다(실측). 의도를 이 층 어휘로 옮겼고 `test_knowledge_upload_authz` 가 고정한다.
+>
+> ⚠️ **악성/매크로 스캔은 만들지 않았다** — 스캐너가 레포에 없다. 없는 것을 있는 척하지
+> 않고 공백을 센서로 등재했으며, 그래서 **운영 자세에서는 이 플래그를 켜지 않았다**
+> (`deploy/gcp/production.env.example` 미포함, `.env.example` 만 `true`).
+>
+> 셋을 한 항목으로 세지 않도록 `test_the_upload_half_is_two_problems_not_one` 이 고정한다 —
+> 이제 그 센서는 방향이 **뒤집혀** enqueue 배선이 사라지면 빨개진다.
 | 12 | ✅ `E5e` 저장소 5겹 | 코드 + 화면 | `E5e` |
 
 **6번이 3종 세트인 이유**: `_self_access`(`schedules.py:860-866`)는 `tenant_memberships`
