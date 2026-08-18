@@ -452,6 +452,26 @@ src/infrastructure/drivers/notify.py:166-169        KakaoNotifyDriver.send → N
 
 ## 9. 🔴 release 를 막는 보안 게이트가 배포 위상을 검증하지 않는다
 
+> ✅ **2026-08-18 — 둘 중 하나는 실검증으로 전환했다(라벨을 낮추는 대신).**
+>
+> `test_secret_runtime_injected_not_in_image` 이 손으로 쓴 dict(`runtime_user="app"`,
+> 시크릿 2개)를 검사하고 있었다. 실물은 `USER 65532:65532` 에 시크릿 **13개**다 — 즉
+> *"시크릿이 이미지에 굽히지 않았다"* 는 이름의 blocking 게이트가 **실제 이미지에 대해
+> 아무것도 보지 않았다.**
+>
+> 이제 `deploy/api/Dockerfile`(USER·ENV·`uv sync --frozen`)과
+> `bootstrap-production.sh`(`RUNTIME_SECRET_KEYS`)를 읽어 계약을 만든다. 계약 함수 셋
+> (`secret_not_baked_in_image`·`image_runs_as_non_root`·`uv_lock_is_frozen`)이 실 데이터를
+> 받으므로 게이트의 이름과 실체가 일치한다. 뮤테이션 3종으로 확인했다 — 시크릿을 이미지에
+> 굽기 · `USER root` · `--frozen` 제거, 셋 다 게이트가 빨개진다.
+>
+> 🔒 **`blocking` 을 낮추지 않았다.** 감사는 "재라벨" 을 권했지만, 진짜 검증으로 바꾸면
+> 낮출 이유가 없어진다 — 라벨을 실체에 맞추는 방법이 둘인데 **올리는 쪽**이 가능했다.
+>
+> ⏸️ **남은 것은 `service_role_path_isolated` 하나다.** 라우트→크레덴셜 매핑이 코드에서
+> 기계적으로 유도되지 않아 실 데이터를 만들 수 없다(그 경로의 실검증은
+> `test/security/test_tick_auth.py` 가 실 route introspection 으로 한다). 이건 그대로 둔다.
+
 `test/readiness/readiness_manifest.json:423-429` 는 `test_service_role_path_isolated` 를
 **`blocking: true`**(release 게이트)로 등재하고 `w12_requirement: "service_role_path_isolated"`
 라고 적는다. 그런데 그 테스트는 **손으로 쓴 dict 하나**를 검사한다:

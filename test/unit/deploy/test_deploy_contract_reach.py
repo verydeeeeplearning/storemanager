@@ -18,6 +18,21 @@
 쪽이고, 그 항목의 `owner`는 `minsuu`다. **그래서 이 파일은 게이트를 바꾸지 않는다.**
 바꾸는 대신 *상태를 코드로 고정*한다.
 
+> ✅ **2026-08-18 — 둘 중 하나는 해소됐다.** `test_secret_runtime_injected_not_in_image`
+> 이 손으로 쓴 dict 대신 **실제 `deploy/api/Dockerfile` + `bootstrap-production.sh`** 를
+> 읽어 계약을 만든다. `secret_not_baked_in_image`·`image_runs_as_non_root`·
+> `uv_lock_is_frozen` 셋이 실 데이터를 받으므로, 그 게이트의 이름과 실체가 이제 일치한다
+> (뮤테이션 3종 확인: 시크릿 굽기 · `USER root` · `--frozen` 제거).
+>
+> ⚠️ **`blocking` 라벨은 그대로 뒀다** — 이제 진짜 검증이므로 낮출 이유가 없어졌다.
+> 남은 것은 `service_role_path_isolated` 뿐이고, 그건 라우트→크레덴셜 매핑이 코드에서
+> 기계적으로 유도되지 않아 실 데이터를 만들 수 없다(그 경로의 실검증은
+> `test/security/test_tick_auth.py` 가 실 route introspection 으로 한다).
+>
+> 🔒 **아래 `UNWIRED` 목록은 여전히 정확하다** — 그것이 세는 것은 `src/` 안의
+> **production** 호출자이고, 위 전환은 test 층에서 일어났기 때문이다. 두 사실은 다르다:
+> *"배포 코드가 이 함수를 부르는가"*(아직 아니다) vs *"게이트가 실물을 보는가"*(이제 본다).
+
 🔒 **왜 문서가 아니라 센서인가.** 이 사실은 이미 감사 문서에 있었고, 그럼에도 8건 중
 1건만 알려져 있었다. 문서는 코드가 변해도 조용하다. 여기 두면 **함수가 실배선되는 순간
 빨개지며** manifest 문구를 함께 고치라고 말한다 — 그게 이 공백이 닫히는 방식이다.
