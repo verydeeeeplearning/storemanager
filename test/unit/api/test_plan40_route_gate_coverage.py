@@ -54,9 +54,6 @@ UNGATED_PREFIXES: frozenset[str] = frozenset(
         "/tick",  # 런타임 스케줄러 — 자체 인증 + drain 가드를 따로 가진다
         "/v1/actions",  # pending action staging(외부효과 0) — 자체 JWT 신원 검증
         "/v1/dashboard",  # 홈 대시보드. 이게 막히면 로그인 후 빈 화면이다
-        # ⚠️ 아래는 "기반이라서" 가 아니라 **아직 판단되지 않아서** 여기 있다 — 바로 아래
-        #    테스트가 그 질문을 열어 둔다.
-        "/v1/automation-inbox",
     }
 )
 
@@ -108,28 +105,34 @@ def test_every_ungated_surface_is_a_declared_baseline_surface() -> None:
     )
 
 
-def test_automation_inbox_is_ungated_while_its_siblings_are_gated() -> None:
-    """🟠 **열어 두는 질문** — 답이 아니라 질문을 코드에 적는다 (2026-08-18 발견).
+def test_the_automation_family_is_gated_as_one_unit() -> None:
+    """✅ **열어 뒀던 질문의 답** (2026-08-18).
 
-    `AUTOMATION_GRAPH_RUNS` 는 `/v1/agent-runs` 와 `/v1/automations` 를 가르는데
-    `/v1/automation-inbox`(자동화 이벤트 검토함)는 같은 기능 계열인데도 매핑이 없다.
-    의도인지 누락인지 **판단할 근거를 찾지 못했다.**
+    `/v1/automation-inbox` 만 `AUTOMATION_GRAPH_RUNS` 매핑이 없었다. 원인은 판단이 아니라
+    **문자열 접두사**였다 — `"/v1/automations"` 로는 `automation-inbox` 가 안 걸린다.
+    그 한 글자 차이 때문에 플래그가 기능을 **절반만** 끄고 있었다: 자동화를 꺼도 그것이
+    만든 검토함은 계속 열려 있었다.
 
-    🔒 그래서 임의로 게이트를 붙이지 않는다 — 붙이는 순간 그 플래그가 꺼진 환경에서
-    살아 있던 화면이 503 이 된다. 그건 기능 결정이지 정리 작업이 아니다.
+    🔒 **미뤘던 이유("켜면 살아 있는 화면이 503 된다")는 확인해 보니 거짓이었다.**
+    이 라우트의 소비자는 `web/`·`e2e/` 어디에도 없다(생성된 라우트 목록 1건뿐).
+    막을 화면이 없으므로 위험이 아니었고, `AUTOMATION_GRAPH_RUNS` 는 배포 자세에서 켜져
+    있어 운영 동작도 그대로다.
 
-    ⚠️ 이 테스트는 **양쪽 다 잡는다.** 게이트를 붙이면 빨개지고(→ 위 목록에서 내리고
-    배포 자세를 확인하라), 형제들의 게이트가 사라져도 빨개진다(→ 그럼 이 질문 자체가
-    무의미해진다).
+    ⚠️ 되돌릴 조건: *"자동화를 끈 뒤에도 남은 검토함은 비울 수 있어야 한다"* 가 제품 의도라면
+    이 매핑을 빼고 그 의도를 여기 적어라. 지금은 그런 소비자가 없다.
     """
-    assert required_plan40_flag("GET", "/v1/agent-runs") == "AUTOMATION_GRAPH_RUNS"
-    assert required_plan40_flag("GET", "/v1/automations") == "AUTOMATION_GRAPH_RUNS"
-
-    assert required_plan40_flag("GET", "/v1/automation-inbox") is None, (
-        "`/v1/automation-inbox` 가 이제 게이트 뒤에 있다. 의도된 변경이라면 "
-        "`UNGATED_PREFIXES` 에서 내리고 이 테스트를 지워라 — 그리고 그 플래그가 꺼진 "
-        "환경에서 검토함이 503 이 되는 것이 맞는지 확인하라."
+    family = ("/v1/agent-runs", "/v1/automations", "/v1/automation-inbox")
+    flags = {path: required_plan40_flag("GET", path) for path in family}
+    assert set(flags.values()) == {"AUTOMATION_GRAPH_RUNS"}, (
+        f"자동화 계열이 한 플래그로 묶이지 않는다: {flags}. 한 갈래만 열려 있으면 "
+        "플래그를 꺼도 기능이 절반만 꺼진다."
     )
+
+    # 🔒 접두사가 너무 넓어지지 않았는가 — 이웃 표면을 삼키면 그것도 조용한 결함이다.
+    for outsider in ("/v1/attendance", "/v1/stores", "/v1/approvals"):
+        assert required_plan40_flag("GET", outsider) != "AUTOMATION_GRAPH_RUNS", (
+            f"{outsider} 가 자동화 플래그에 걸렸다 — 접두사가 너무 넓다"
+        )
 
 
 def test_the_baseline_list_does_not_rot() -> None:

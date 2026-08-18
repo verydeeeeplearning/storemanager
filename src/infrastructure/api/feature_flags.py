@@ -84,7 +84,10 @@ def required_plan40_flag(method: str, path: str) -> str | None:
         return "MANAGER_CASES_READ"
     if normalized.startswith(("/v1/manager/connections", "/v1/manager/action-receipts")):
         return "MANAGER_CASES_READ"
-    if normalized.startswith(("/v1/agent-runs", "/v1/automations")):
+    # ⚠️ `/v1/automation-inbox` 를 따로 적는다 — `"/v1/automations"` 접두사로는 안 걸린다
+    #    (`automation-inbox` != `automations`). 그 한 글자 차이 때문에 자동화 검토함만
+    #    게이트 밖에 있었고, 플래그가 기능을 **절반만** 끄는 상태였다(2026-08-18).
+    if normalized.startswith(("/v1/agent-runs", "/v1/automations", "/v1/automation-inbox")):
         return "AUTOMATION_GRAPH_RUNS"
     if normalized.startswith(
         (
