@@ -25,6 +25,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -107,3 +108,94 @@ def test_the_retired_vendor_names_stay_retired() -> None:
     live = _bootstrap_keys() | _workflow_keys() | _runbook_keys()
     for name in ("NVIDIA_API_KEY", "LANGSMITH_API_KEY"):
         assert name not in live, f"폐기된 시크릿 {name} 이 런타임 시크릿 목록에 있다"
+
+
+# ── 시크릿 게이트가 무관한 검증을 가리지 않는가 (2026-08-18) ──────────────
+
+_LIVE_WORKFLOW = Path(".github/workflows/live-adapter-checks.yml")
+_SMOKE = Path("scripts/smoke_model_providers.py")
+
+
+def _live_steps() -> list[str]:
+    """`live-adapter-checks.yml` 의 스텝 본문을 **순서대로**."""
+    body = _LIVE_WORKFLOW.read_text(encoding="utf-8")
+    chunks = body.split("      - name: ")
+    return chunks[1:]  # [0] 은 헤더
+
+
+def _required_names(chunk: str) -> set[str]:
+    match = re.search(r"for name in ([A-Z_ ]+); do", chunk)
+    return set(match.group(1).split()) if match else set()
+
+
+def _env_names_read_by_smoke() -> set[str]:
+    tree = ast.parse(_SMOKE.read_text(encoding="utf-8"))
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "get"
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+        ):
+            names.add(node.args[0].value)
+    return names
+
+
+def test_the_provider_smoke_is_not_held_hostage_by_unrelated_secrets() -> None:
+    """🔴 **빨간 게이트가 무관한 검증을 가리고 있었다** (실측 2026-08-18).
+
+    이 잡은 7개 시크릿을 **한 번에** 요구했다. `LAW_OC`(법령 적재용)가 미설정이라 매일
+    예약 실행마다 첫 게이트에서 죽었고, **뒤의 두 단계는 한 번도 실행된 적이 없다.**
+
+    가려진 것 중 하나가 `smoke_model_providers.py` 다 — `DEEPSEEK_API_KEY`·
+    `OPENAI_API_KEY` 만 읽는데 무관한 시크릿에 발이 묶였다. 그 스크립트는 자기 docstring 에
+    *"빨간 게이트가 두 번째 결함을 가리고 있었다"* 고 적어 두었는데, **고친 뒤에도 여전히
+    안 돌고 있었다.** 같은 병이 두 번 났다.
+    """
+    steps = _live_steps()
+    smoke_at = next(
+        (i for i, chunk in enumerate(steps) if "smoke_model_providers.py" in chunk), None
+    )
+    assert smoke_at is not None, "provider 스모크 스텝을 못 찾았다 — 워크플로가 바뀌었다"
+
+    gates_before: set[str] = set()
+    for chunk in steps[:smoke_at]:
+        gates_before |= _required_names(chunk)
+
+    # 양성 대조 — 게이트를 하나도 못 읽었으면 아래 부분집합 단언이 공허하다.
+    assert gates_before, "스모크 앞에 시크릿 게이트가 없다 — 파싱이 빗나갔거나 검증이 사라졌다"
+
+    read_by_smoke = _env_names_read_by_smoke()
+    assert "DEEPSEEK_API_KEY" in read_by_smoke, "스모크 파싱 실패 — 아래 비교가 공허해진다"
+
+    hostage = gates_before - read_by_smoke
+    assert not hostage, (
+        f"provider 스모크가 자기와 무관한 시크릿 {sorted(hostage)} 때문에 막힌다. "
+        "그 시크릿이 없는 동안 이 스모크는 **한 번도 실행되지 않는다** — 게이트를 "
+        "해당 단계 바로 앞으로 옮겨라. (느슨해지는 것이 아니다: 잡은 여전히 빨갛다)"
+    )
+
+
+def test_splitting_the_gate_did_not_drop_any_secret() -> None:
+    """🔒 **나눈 것이지 뺀 것이 아니다.**
+
+    게이트를 단계별로 쪼갤 때 가장 쉬운 실수는 하나를 흘리는 것이고, 흘리면 그 시크릿은
+    조용히 선택사항이 된다 — 검증이 강화된 것처럼 보이면서 실제로는 약해진다.
+    """
+    declared = {
+        line.split(":", 1)[0].strip()
+        for line in _LIVE_WORKFLOW.read_text(encoding="utf-8").splitlines()
+        if "${{ secrets." in line
+    }
+    guarded: set[str] = set()
+    for chunk in _live_steps():
+        guarded |= _required_names(chunk)
+
+    assert declared, "양성 대조 — env 블록에서 시크릿을 하나도 못 읽었다"
+    assert declared <= guarded, (
+        f"env 로 주입되지만 어느 게이트도 요구하지 않는 시크릿: {sorted(declared - guarded)}. "
+        "미설정이면 그 단계가 조용히 이상하게 돈다 — 요구 목록에 넣어라."
+    )

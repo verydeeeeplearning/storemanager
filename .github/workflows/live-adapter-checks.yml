@@ -29,19 +29,41 @@ jobs:
           enable-cache: true
       - name: Install dependencies from lockfile
         run: uv sync --frozen --all-extras --dev
-      - name: Require live adapter secrets
+      # 🔴 게이트를 단계별로 나눈다 (2026-08-18).
+      #
+      # 예전에는 7개 시크릿을 한 번에 요구했다. `LAW_OC`(3단계 법령 적재용)가 미설정이라
+      # 이 잡은 매일 예약 실행될 때마다 첫 게이트에서 죽었고, **그 뒤 두 단계는 한 번도
+      # 실행된 적이 없다.** 특히 모델 provider 스모크는 `DEEPSEEK_API_KEY`·`OPENAI_API_KEY`
+      # 만 필요한데 무관한 시크릿 때문에 가려져 있었다 — 그 스크립트 자신이 docstring 에
+      # *"빨간 게이트가 두 번째 결함을 가리고 있었다"* 고 적어 뒀는데, 고친 뒤에도 여전히
+      # 안 돌고 있었다.
+      #
+      # 🔒 **느슨해지는 변경이 아니다.** 모든 시크릿은 여전히 필요하고, 하나라도 없으면
+      #    잡은 빨갛다. 다만 없는 것 하나가 **무관한 검증을 가리지 않게** 순서를 바꾼다.
+      - name: Require model provider secrets
         shell: bash
         run: |
           missing=0
-          for name in DEEPSEEK_API_KEY SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY KP_DATABASE_URL KP_APP_DATABASE_URL OPENAI_API_KEY LAW_OC; do
+          for name in DEEPSEEK_API_KEY OPENAI_API_KEY; do
             if [ -z "${!name}" ]; then
-              echo "::error::$name is required for live adapter checks"
+              echo "::error::$name is required for the model provider smoke"
               missing=1
             fi
           done
           exit "$missing"
       - name: Verify live DeepSeek text and OpenAI embedding providers
         run: uv run python scripts/smoke_model_providers.py
+      - name: Require live data-plane secrets
+        shell: bash
+        run: |
+          missing=0
+          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY KP_DATABASE_URL KP_APP_DATABASE_URL LAW_OC; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is required for the live data-plane checks"
+              missing=1
+            fi
+          done
+          exit "$missing"
       - name: Run env-gated live adapter checks
         run: >
           uv run pytest
