@@ -79,4 +79,27 @@ describe('BFF 취약 4개가 검증을 쓴다', () => {
       );
     }
   });
+
+  /**
+   * 🔴 **대역이 자기 라우트의 검증을 통과하지 못했다** (실측 2026-08-18).
+   *
+   * `consents` 픽스처 id 가 `1111-1111-1111-1111` 이었는데 `isUuid` 는 RFC 4122 variant
+   * (`[89ab]`)를 요구한다. 클라이언트는 목록에서 받은 id 를 그대로 `DELETE` 로 돌려보내므로
+   * **픽스처가 자기 라우트에서 422 로 거절**됐고, E2E 3건이 이것 하나로 실패했다.
+   *
+   * ⚠️ 그런데 그 실패는 **6번의 push 동안 아무도 못 봤다** — e2e 잡의 가드 스텝이 먼저
+   * 죽어서 Playwright 가 실행조차 되지 않았기 때문이다. 그래서 여기, **가드보다 앞서
+   * 도는 유닛 레이어**에 같은 사실을 심는다.
+   */
+  it('🔒 픽스처 id 는 자기 라우트의 UUID 검증을 통과한다', () => {
+    const source = readFileSync(join(process.cwd(), 'app/api/consents/route.ts'), 'utf8');
+    const ids = [...source.matchAll(/'([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'/gi)]
+      .map((match) => match[1]);
+
+    // 양성 대조 — 하나도 못 뽑았으면 아래 루프가 공허하다.
+    expect(ids.length, 'consents 라우트에서 UUID 픽스처를 하나도 못 찾았다').toBeGreaterThanOrEqual(5);
+    for (const id of ids) {
+      expect(isUuid(id), `픽스처 ${id} 가 이 라우트의 DELETE 검증에서 거절된다`).toBe(true);
+    }
+  });
 });

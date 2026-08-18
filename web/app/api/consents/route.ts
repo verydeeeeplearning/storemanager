@@ -15,10 +15,14 @@ type ConsentBody = {
 };
 
 const mockConsents = [
-  ['11111111-1111-1111-1111-111111111111', 'attendance_tracking'],
-  ['22222222-2222-2222-2222-222222222222', 'location_verification'],
-  ['33333333-3333-3333-3333-333333333333', 'photo_evidence'],
-  ['44444444-4444-4444-4444-444444444444', 'work_notifications'],
+  // 🔒 **RFC 4122 형태여야 한다** — 이 id 들은 클라이언트가 그대로 `DELETE` 로 돌려보내고
+  //    그때 `isUuid` 를 통과해야 한다. 예전 `1111-1111-1111` 자리표시자는 variant 자리가
+  //    `1` 이라 **자기 라우트의 검증에 자기 픽스처가 걸렸다**(2026-08-18 E2E 3건 실패).
+  //    대역은 실물과 같은 검증을 통과해야 한다. `memberships` 픽스처는 이미 이 형태다.
+  ['11111111-1111-4111-8111-111111111111', 'attendance_tracking'],
+  ['22222222-2222-4222-8222-222222222222', 'location_verification'],
+  ['33333333-3333-4333-8333-333333333333', 'photo_evidence'],
+  ['44444444-4444-4444-8444-444444444444', 'work_notifications'],
 ] as const;
 
 function mockItem(id: string, purpose: string, status: 'granted' | 'objected' | 'revoked') {
@@ -75,7 +79,7 @@ export async function POST(request: Request) {
   });
   if (!fields) return NextResponse.json({ detail: '동의 요청 형식이 올바르지 않습니다.' }, { status: 422 });
   if (shouldServeFixture(await e2eBranch())) {
-    const id = mockConsents.find(([, purpose]) => purpose === fields.purpose)?.[0] ?? '99999999-9999-9999-9999-999999999999';
+    const id = mockConsents.find(([, purpose]) => purpose === fields.purpose)?.[0] ?? '99999999-9999-4999-8999-999999999999';
     const created = NextResponse.json({ status: 'created', item: mockItem(id, fields.purpose, fields.status) }, { status: 201 });
     // 🔒 픽스처가 **쓰기를 반영해야** 한다. 안 그러면 `B1a` 에서 저장에 성공한 사용자가
     //    루트로 돌아왔다가 게이트에 다시 걸려 무한 왕복한다 — 화면이 아니라 픽스처 탓에

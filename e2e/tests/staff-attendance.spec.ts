@@ -95,14 +95,24 @@ test('직원 셸에서 세 화면을 오갈 수 있다 [F3a]', async ({ page, se
   await expect(page.getByRole('heading', { name: '내 계정 · 소속' })).toBeVisible();
 });
 
-test('🔒 아직 없는 근무표를 숨기지 않고 사유를 말한다 [F3a]', async ({ page, seedTo }) => {
+test('🔒 아직 없는 기능을 숨기지 않고 사유를 말한다 [F3a]', async ({ page, seedTo }) => {
   // 숨기면 직원은 "이 앱에 없는 기능" 으로 이해하고 근무표를 종이·단톡방에서 계속 찾는다.
+  //
+  // ⚠️ 2026-08-18: 예전에는 **근무표**가 그 예시였다. 2026-08-17 에 `GET /v1/schedules/me`
+  //    라는 좁은 창을 내면서 근무표는 "준비 중" 에서 **링크로 승격**됐고, 이 테스트는 그
+  //    이전 상태를 고정한 채 남아 있었다. 규칙은 그대로 두고 **대상만** 현재 남은 것으로
+  //    옮긴다 — 규칙이 사라지면 다음에 못 만든 기능이 조용히 숨겨진다.
   await asStaff(page);
   await seedTo('staff-clock-idle');
   await page.goto('/work/more');
 
-  await expect(page.getByRole('heading', { name: '근무표 · 공석' })).toBeVisible();
-  await expect(page.getByText(/서버 기능이 아직 없습니다/)).toBeVisible();
+  // 승격된 것은 눌러 갈 수 있어야 한다(사유 문구로 남아 있으면 안 된다).
+  await expect(page.getByRole('link', { name: '근무표' })).toBeVisible();
+
+  // 아직 못 만든 것은 **이름과 사유**가 함께 보인다.
+  await expect(page.getByRole('heading', { name: '아직 준비 중' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '공석 지원 · 철회' })).toBeVisible();
+  await expect(page.getByText(/지원·철회 기능은 준비 중입니다/)).toBeVisible();
 });
 
 test('내 계정에 소속 매장과 합류일이 보인다 [F3c]', async ({ page, seedTo }) => {
