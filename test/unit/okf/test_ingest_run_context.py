@@ -384,3 +384,54 @@ def test_the_ingest_path_no_longer_needs_a_graph_run() -> None:
         "플랫폼 원장이 `graph_runs` 를 보기 시작했다 — 그러면 ⓑ 가 무의미해지고 인입은 "
         "다시 run·capability 를 요구한다. 의도한 변경이라면 run 수명주기를 함께 만들어라."
     )
+
+
+def test_the_worker_is_blocked_by_accounting_not_by_gcp() -> None:
+    """🔴 **워커를 막는 것이 무엇인지 정확히 적어 둔다** (2026-08-18).
+
+    나는 이것을 *"Cloud Run Job 정의라 GCP 자원 없이는 검증 불가"* 라고 적었다. **틀렸다** —
+    `deploy/local/ingest-worker/Dockerfile` 이 이미 있고(로컬 CPU 스택), entrypoint 스크립트는
+    평범한 파이썬이라 실 DB 로 테스트할 수 있다. 배포 *정의* 와 *코드* 를 섞은 문장이었다.
+
+    진짜로 막는 것은 **회계 갈래**다:
+
+    - 업로드 표면이 만드는 잡은 `scope="tenant"` 다(테넌트 문서).
+    - 계획서 §7 R5·#18 은 *"테넌트 인입 예산 상한 초과 시 차단/큐잉"* 이라고 정한다 —
+      즉 **테넌트가 회계 주체**다.
+    - 그러려면 durable 원장이 요구하는 `graph_runs` 행이 필요하고, 그 행은 capability 를
+      요구하며, capability 는 비어 있지 않은 `feature_ids` ∈ F01~F10 를 요구한다.
+    - **카탈로그에 인입 종이 없다**(아래 단언). 만드는 것은 결정 ⓑ 의 근거를 되짚는 변경이라
+      `test_a_capability_must_claim_a_product_feature_which_ingest_does_not_have` 가
+      *멈춰서 확인하라* 고 세워 둔 자리다.
+
+    ⚠️ **플랫폼 원장으로 우회하면 안 된다.** 그것은 `purpose="okf_ingest"` +
+    `model_route="embedding"` 전역 코퍼스 전용이고, 테넌트 문서를 거기 태우면 계획서가
+    정한 *테넌트 예산 상한* 이 통째로 무력해진다 — 남의 매장 문서 비용이 플랫폼 상한 하나에
+    섞인다.
+
+    ✅ 이 갈래가 풀리면(둘 중 하나) 이 테스트를 지우고 워커를 짜라:
+      (a) 인입 capability + feature_id 를 만든다 → ⓑ 의 "전역 자산엔 테넌트가 없다" 는
+          그대로 두고 **테넌트 문서만** 정규 run 을 타게 한다(둘은 다른 경로다)
+      (b) 테넌트 인입 예산을 다른 메커니즘으로 정의한다 → 그때 #18 을 어떻게 만족시키는지
+          함께 적어라
+    """
+    import pathlib
+
+    from src.domain.services.capability_catalog import CAPABILITY_CATALOG
+
+    kinds = set(CAPABILITY_CATALOG)
+    assert kinds, "카탈로그 열거가 비었다 — 아래 단언이 공허하다"
+    ingestish = {k for k in kinds if "okf" in k or "ingest" in k or "knowledge" in k}
+    assert not ingestish, (
+        f"카탈로그에 인입 종이 생겼다: {sorted(ingestish)}. 회계 갈래가 (a) 로 풀린 것이라면 "
+        "이제 워커 entrypoint 를 짤 수 있다 — 그때 확인하라: (1) `ingest_text_job` 이 받는 "
+        "`embedding_func` 가 **테넌트 run** 의 게이트웨이에서 오는가(플랫폼 원장이 아니라), "
+        "(2) 예산 초과가 차단/큐잉으로 나타나는가(계획서 #18), (3) 이 테스트를 지웠는가."
+    )
+
+    # 🔒 반대편도 함께 고정한다 — 업로드가 만드는 잡은 실제로 테넌트 범위다. 이것이 위
+    #    논증의 전제이고, 전역이었다면 플랫폼 원장이 정답이었다.
+    knowledge_src = pathlib.Path("src/infrastructure/api/knowledge.py").read_text(encoding="utf-8")
+    assert 'scope="tenant"' in knowledge_src, (
+        "업로드가 만드는 잡의 scope 가 바뀌었다 — 회계 주체 논증을 다시 하라"
+    )

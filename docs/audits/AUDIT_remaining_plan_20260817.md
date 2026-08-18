@@ -777,7 +777,7 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 > | 조각 | 상태 |
 > |---|---|
 > | enqueue (`build_knowledge_ingestion` → `okf_ingest_jobs`) | ✅ **배선 완료**(2026-08-18) — `composition.build_knowledge_upload_service` 가 조립한다 |
-> | 워커 (`ingest_text_job`) | ⬜ **여전히 호출자 0건**. 벽은 ⓑ 가 없앴지만 `embedding_func` 를 넘겨 부르는 production 코드가 없다(entrypoint·Cloud Run Job 부재). *벽이 사라진 것*과 *물건이 선 것*은 다르다 |
+> | 워커 (`ingest_text_job`) | ⬜ **호출자 0건.** 막는 것은 GCP 가 아니라 **회계 갈래**다 — 아래 |
 > | 라우트 노출 | ⏸️ **범위 판단** — 새 제품 표면을 지을 것인가. 🔴 **2026-08-18 정정**: 앞서 *"OKF 는 F01~F10 중 무엇도 아니라 플래그를 못 만든다"* 고 적었으나 **두 어휘를 섞은 것**이다 — `feature_ids` 는 F01~F10 엄격이지만 `PLAN40_FEATURE_FLAGS` 는 16개 중 5개가 F-번호가 아니다(`AUTOMATION_GRAPH_RUNS`·`MANAGER_*` 등). 새 플래그를 더하는 것은 어휘와 어긋나지 않는다 |
 >
 > ✅ **셋째(라우트 노출)를 2026-08-18 에 만들었다.** 막고 있던 것은 벽이 아니라 *"업로드
@@ -798,6 +798,27 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 >
 > 셋을 한 항목으로 세지 않도록 `test_the_upload_half_is_two_problems_not_one` 이 고정한다 —
 > 이제 그 센서는 방향이 **뒤집혀** enqueue 배선이 사라지면 빨개진다.
+
+> 🔴 **워커의 차단 사유를 처음에 *"Cloud Run Job 이라 GCP 자원 없이는 검증 불가"* 라고
+> 적었다. 틀렸다** — `deploy/local/ingest-worker/Dockerfile` 이 이미 있고(로컬 CPU 스택,
+> ⚠️ **`ENTRYPOINT` 가 없다**), entrypoint 스크립트는 평범한 파이썬이라 실 DB 로 테스트할 수
+> 있다. 배포 *정의* 와 *코드* 를 섞은 문장이었다.
+>
+> **진짜로 막는 것은 회계 갈래다.** 업로드가 만드는 잡은 `scope="tenant"` 이고, 계획서
+> §7 R5·#18 이 *"테넌트 인입 예산 상한 초과 시 차단/큐잉"* 이라고 **테넌트를 회계 주체로**
+> 정해 뒀다. 그러려면 durable 원장이 요구하는 `graph_runs` → capability → 비어 있지 않은
+> `feature_ids` 가 필요한데 **카탈로그 12종에 인입이 없다**(실측: `exe01`·`exe02`·`gro01`·
+> `gro03`·`inc01`·`int01`·`int02`·`lab01`·`mon02`·`mon03`·`peo01`·`peo02`).
+>
+> ⚠️ **플랫폼 원장(ⓑ)으로 우회하면 안 된다** — 그것은 전역 코퍼스 전용이고, 테넌트 문서를
+> 태우면 계획서가 정한 테넌트 예산 상한이 통째로 무력해진다(남의 매장 비용이 한 상한에 섞인다).
+>
+> 갈래는 둘이고 **계획서가 고르지 않았다**:
+> **(a)** 인입 capability + feature_id 를 만든다 — ⓑ 의 "전역 자산엔 테넌트가 없다" 는 그대로
+> 두고 *테넌트 문서만* 정규 run 을 타게 한다(둘은 다른 경로다) ·
+> **(b)** 테넌트 인입 예산을 다른 메커니즘으로 정의한다 — 그때 #18 을 어떻게 만족시키는지 함께 적는다.
+>
+> 이 갈래는 `test_the_worker_is_blocked_by_accounting_not_by_gcp` 가 고정한다.
 | 12 | ✅ `E5e` 저장소 5겹 | 코드 + 화면 | `E5e` |
 
 **6번이 3종 세트인 이유**: `_self_access`(`schedules.py:860-866`)는 `tenant_memberships`
