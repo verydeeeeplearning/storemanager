@@ -40,7 +40,10 @@ def test_render_rejects_injection_in_params():
 
 def test_api_key_never_exposed():
     d = _driver()
+    # ⚠️ `topic` 은 2026-08-18 에 필수가 됐다 — 알림 종류 게이트가 `send` 본문 앞에 선다
+    #    (`test_kakao_channel_policy.py`). 주제가 없으면 `DriverError` 라 이 테스트가
+    #    보려던 지점(실 send 미구현)에 닿지 못한다. 파일럿 주제를 실어 그 자리까지 간다.
     with pytest.raises(NotImplementedError) as ei:
-        d.send({"id": "u1"}, {"x": 1}, "kakao")  # 실 send 미구현(fail-closed)
+        d.send({"id": "u1"}, {"topic": "task_assigned", "x": 1}, "kakao")
     assert "kakao-secret-xyz" not in str(ei.value)
     assert "kakao-secret-xyz" not in repr(d.render("attend_v1", {"name": "ok"}))

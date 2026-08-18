@@ -30,22 +30,28 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.notification_channel_policy import (
+    NOTIFICATION_CHANNELS as _NOTIFICATION_CHANNELS,
+)
+from src.domain.services.notification_channel_policy import (
+    NOTIFICATION_TOPICS as _NOTIFICATION_TOPICS,
+)
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.notification_preferences")
 ConnFactory = Callable[[], Connection]
 
-NOTIFICATION_TOPICS: tuple[str, ...] = (
-    "schedule_published",
-    "shift_reminder",
-    "attendance_decision",
-    "incident_opened",
-    "task_assigned",
-)
-"""🔒 **DB CHECK 와 같은 목록이다.** 어긋나면 화면이 고를 수 있는 값이 저장에서 거부된다."""
-
-NOTIFICATION_CHANNELS: tuple[str, ...] = ("inapp", "kakao")
+# 🔒 **정본은 도메인이다** — 여기서 다시 적지 않고 재수출한다(2026-08-18).
+#    목록이 두 벌이 되면 한쪽만 늘어난 것을 아무도 못 본다. 발신 게이트
+#    (`notification_channel_policy`)와 이 설정 화면은 **같은 주제 어휘**를 써야 한다.
+#
+# ⚠️ 채널 목록은 주제와 무관하게 `('inapp','kakao')` 다 — 화면은 사고 알림에 대해서도
+#    카카오 토글을 보여 준다. 지금은 무해하다(수신거부 기록일 뿐이고 발신 게이트가
+#    `incident_opened` 를 카카오로 내보내지 않는다). 파일럿 범위를 화면에도 반영할지는
+#    UI 판단이라 여기서 정하지 않는다.
+NOTIFICATION_CHANNELS = _NOTIFICATION_CHANNELS
+NOTIFICATION_TOPICS = _NOTIFICATION_TOPICS
 
 
 class PreferenceBody(BaseModel):

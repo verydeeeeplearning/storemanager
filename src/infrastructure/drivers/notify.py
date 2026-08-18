@@ -14,6 +14,10 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.errors import DriverError
+from src.domain.services.notification_channel_policy import (
+    KAKAO_CHANNEL,
+    require_channel_allowed,
+)
 from src.domain.value_objects.driver_data import DeliveryResult
 
 # 실제 전달 구현 — 실패 시 예외를 던지면 fallback queue로 격리된다.
@@ -145,13 +149,30 @@ def _sanitize_kakao_param(value: str) -> str:
     return value
 
 
+def _message_topic(message: Any) -> str:
+    """발신 메시지가 스스로 밝힌 알림 종류.
+
+    🔒 **기본값을 두지 않는다.** 주제를 안 실은 메시지는 "아무 주제나"가 아니라 미상이고,
+    미상은 `notification_channel_policy`에서 인앱 전용으로 떨어진다. 기본값을 주면 그 값이
+    파일럿 범위를 우회하는 통로가 된다.
+    """
+    if isinstance(message, Mapping):
+        return str(message.get("topic") or "")
+    return str(getattr(message, "topic", "") or "")
+
+
 @dataclass
 class KakaoNotifyDriver:
-    """[Phase 2] 카카오 알림톡 — 승인 템플릿 allowlist + 파라미터 sanitizer. 실 send는 미구현.
+    """[Phase 2] 카카오 알림톡 — 채널 정책 + 승인 템플릿 allowlist + 파라미터 sanitizer.
 
     approved_templates에 없는 템플릿은 거부(미승인 발송 차단). 파라미터는 템플릿 변수 주입을
     sanitize한다. api_key는 보관만 하고 절대 로그·예외·페이로드에 노출하지 않는다. 실 send 경로는
     알림톡 템플릿 심사 게이트 후(PLAN_37 §3) — 그 전까지 NotImplementedError(fail-closed).
+
+    🔒 **알림 종류 게이트는 그 미구현보다 *앞*에 있다**(감사 §5, 2026-08-18). 뒤에 두면 지금은
+    똑같이 안 나가지만 심사가 끝나 아래 본문이 채워지는 날 게이트가 사라진 것과 같다 —
+    사람 대기 뒤에 코드 대기가 숨는 형태다. 정책 자체는 도메인이 소유한다
+    (`src/domain/services/notification_channel_policy.py`).
     """
 
     approved_templates: frozenset[str]
@@ -164,6 +185,11 @@ class KakaoNotifyDriver:
         return {k: _sanitize_kakao_param(str(v)) for k, v in params.items()}
 
     def send(self, target: Any, message: Any, channel: str) -> DeliveryResult:
+        # 🔒 정책이 먼저다. 카카오가 아닌 채널은 이 드라이버가 판단하지 않는다 —
+        #    인앱 정책은 `InAppNotifyDriver`의 allowlist가 소유하고, 같은 판단을 두 곳에
+        #    두면 한쪽만 고쳤을 때 어긋난다.
+        if channel == KAKAO_CHANNEL:
+            require_channel_allowed(_message_topic(message), channel)
         raise NotImplementedError(
             "Phase 2 — 카카오 알림톡 실 send(템플릿 심사 게이트 후, PLAN_37 §3)"
         )
