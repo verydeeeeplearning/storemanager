@@ -12,6 +12,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import pytest
 import src.infrastructure.composition as composition
 from src.infrastructure.composition import (
@@ -324,4 +326,39 @@ def test_the_ceiling_is_configurable_and_zero_closes_it(monkeypatch: pytest.Monk
     monkeypatch.delenv(composition.OKF_INGEST_CEILING_ENV, raising=False)
     assert composition._build_platform_corpus_ledger().ceiling_krw > 0, (
         "미설정이 '닫힘' 이면 인입 잡이 조용히 아무것도 못 하고 초록으로 끝난다"
+    )
+
+
+def test_the_ingest_path_no_longer_needs_a_graph_run() -> None:
+    """🔒 **ⓑ 의 핵심 사실을 문구가 아니라 코드로 고정한다** (2026-08-18).
+
+    🔴 **같은 함정에 이 테스트를 쓰면서 두 번 빠졌다.**
+    ① env docstring 의 낡은 서사를 문자열로 잡으려 했더니 **내 정정문이 옛 문구를 인용**해
+       빨개졌다. ② 그래서 소스를 보는 쪽으로 바꿨더니 이번엔 **클래스 자기 docstring** 이
+       `graph_runs` 를 언급해(무엇을 면제했는지 설명하느라) 또 빨개졌다.
+
+    교훈은 이 레포에 이미 있었다 — `test_the_retired_vendor_names_stay_retired` 는 파일
+    본문을 grep 하지 않고 **목록**을 본다(런북의 정정 기록이 옛 이름을 정당하게 인용하므로).
+    **설명은 대상 안에 산다.** 그래서 docstring 을 걷어내고 **실행되는 코드만** 본다.
+
+    ⚠️ 테넌트 env 의 "기본값 없음" 은 `test_no_tenant_means_no_ingest_adapter` 가, 예산이
+    플랫폼 원장으로 간다는 사실은 `test_the_ingest_assembly_hands_the_platform_ledger_down`
+    이 이미 고정한다 — 프로즈 센서를 더할 자리가 아니었다.
+    """
+    import ast
+
+    from src.infrastructure.model.budget_ledger import PlatformCorpusBudgetLedger
+
+    tree = ast.parse(inspect.getsource(PlatformCorpusBudgetLedger))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef | ast.FunctionDef) and ast.get_docstring(node):
+            node.body = node.body[1:]  # docstring 제거 — 설명은 검사 대상이 아니다
+    code = ast.unparse(tree)
+
+    # 양성 대조 — 걷어내고 나서도 실제 코드가 남아 있어야 한다.
+    assert "def reserve" in code and "def settle" in code, "docstring 제거가 본문까지 지웠다"
+
+    assert "graph_runs" not in code, (
+        "플랫폼 원장이 `graph_runs` 를 보기 시작했다 — 그러면 ⓑ 가 무의미해지고 인입은 "
+        "다시 run·capability 를 요구한다. 의도한 변경이라면 run 수명주기를 함께 만들어라."
     )
