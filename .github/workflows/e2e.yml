@@ -26,6 +26,8 @@ jobs:
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
+          # 🔒 가드(`e2e-mock.test.mjs`)가 production TypeScript 게이트를 직접 import 한다.
+          # Node 22.18+ 는 type stripping 이 기본이고 Node 20 은 `.ts` 모듈을 거부한다.
           node-version: 22
           cache: pnpm
       - name: Install deps
@@ -34,6 +36,13 @@ jobs:
         run: pnpm typecheck
       - name: Web unit tests (vitest)
         run: pnpm --dir web test:unit
+      # 🔴 **2026-08-18: 이 스텝은 원래 `e2e` 잡에 있었다.** 브라우저가 필요 없는 정적
+      #    소스 검사인데 Playwright 실행 **앞**에 놓여 있어서, 실패하면 E2E 스위트가
+      #    아예 돌지 않았다 — 실제로 6번의 push 동안 그랬고 그 사이 3건이 쌓였다.
+      #    검사 성격에 맞는 잡으로 옮긴다: 이제 가드가 깨져도 브라우저 스위트는 돈다.
+      #    ⚠️ `node --test` 전용 `.mjs` 라 vitest 가 안 집는다(별도 스텝인 이유).
+      - name: Verify E2E mock production guard
+        run: node --test web/lib/e2e-mock.test.mjs
       # PLAN_47 Phase 0.4: 직원앱 테스트 21건이 CI 밖이었다 — typecheck만 돌고 있었다.
       # 통과하는 테스트를 안 돌리는 것은 없는 것과 같다.
       - name: Mobile unit tests (node:test)
@@ -51,17 +60,14 @@ jobs:
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          # The guard imports the production TypeScript gate directly. Node 22.18+
-          # enables type stripping by default; Node 20 rejects the .ts module.
+          # 가드가 web-quality 로 옮겨간 뒤에도 22 를 유지한다 — 두 잡의 런타임이 갈리면
+          # 한쪽에서만 나는 실패가 생기고, 그 차이는 워크플로 diff 에서 잘 안 보인다.
           node-version: 22
           cache: pnpm
       - name: Install deps
         run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
-      - name: Verify E2E mock production guard
-        run: node --test web/lib/e2e-mock.test.mjs
-
       - name: Run full app E2E
         env:
           E2E_BASE_URL: http://localhost:3000

@@ -172,6 +172,17 @@ E2E_MOCK=1 E2E_TEST_SECRET=local-only E2E_USER_EMAIL=e2e@local.test npx playwrig
 
 **자가개선 루프:** 코드 변경 → `e2e:test`/`pytest` → 실패 시 `/e2e-heal`(웹) 또는 trace/로그 진단(백엔드) → 수정 → 재실행 → green. CI도 동일 트리거로 검증.
 
+🔴 **`web/` 를 만졌으면 웹 스위트를 돌려라 — 백엔드 pytest 는 그것을 대신하지 않는다**(2026-08-18 실측).
+BFF 를 강화한 커밋 하나가 웹 가드와 픽스처를 동시에 무효화했는데, 백엔드만 돌리며 **6번의 push**
+동안 몰랐다. 게다가 CI 의 `e2e` 잡은 가드 스텝이 앞에서 죽으면 **Playwright 를 아예 실행하지
+않아서**, 잡이 빨간 것이 *"E2E 가 깨졌다"* 인지 *"E2E 가 안 돌았다"* 인지 구별되지 않았다.
+가드는 `web-quality` 로 옮겼고 `test/unit/deploy/test_e2e_workflow_shape.py` 가 그 자리를 고정한다.
+
+```bash
+pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs
+```
+⚠️ 마지막 것은 **`node --test` 전용 `.mjs`** 라 vitest 가 안 집는다 — 따로 부르지 않으면 안 돈다.
+
 ### C. 프론트 ↔ 백엔드 관통 스모크 — **A·B 둘 다 그린이어도 미검증인 구간**
 
 🔒 **A(E2E)도 B(pytest)도 BFF 의 업스트림 호출을 실행하지 않는다.** E2E 는 `E2E_MOCK=1` 이라
