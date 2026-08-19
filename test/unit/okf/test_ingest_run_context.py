@@ -550,3 +550,56 @@ def test_the_worker_callbacks_fail_closed_without_a_run_context(
     monkeypatch.setattr(composition, "build_okf_ingest_run_context", lambda **_kw: None)
 
     assert composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None) is None
+
+
+def test_the_real_builder_still_stops_at_the_policy_snapshot_wall(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """🔴 **monkeypatch 를 걷어내고 진짜 빌더를 탄다** (2026-08-19).
+
+    이 파일의 다른 테스트들은 `build_okf_ingest_run_context` 를 monkeypatch 해서 조립
+    **뒤쪽**(원장·게이트웨이·콜백)을 본다. 그래서 실 빌더가 **맨 앞에서** 막고 있다는
+    사실을 아무도 보지 못했고, 나는 *"인입 경로가 열렸다"* 고 계획서에 적었다가
+    로컬에서 `run_law_ingest.py` 를 돌려 보고서야 틀린 걸 알았다.
+
+        코퍼스 인입 capability 'okf_ingest' 가 canonical 카탈로그에 없습니다.
+
+    🔒 **결정 ⓑ·(c) 는 이 벽이 아니다.** ⓑ 는 예산(`graph_runs`), (c) 는 회계 주체를
+    풀었지만, 여기서 막는 것은 **정책 스냅샷**이다 — 위임 정책을 capability 로 컴파일하기
+    때문이다. 셋이 다른 질문이라 하나를 풀어도 나머지가 남는다.
+
+    ⚠️ 이 단언은 *"열려 있다"* 가 아니라 *"아직 닫혀 있다"* 를 지킨다. 여는 날 발화하며
+    **전 경로를 실제로 한 번 돌려 보라**고 말한다 — 조립이 되는 것과 적재가 되는 것은 다르다.
+    """
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv(composition.OKF_INGEST_TENANT_ENV, "11111111-1111-1111-1111-111111111111")
+
+    # 🔒 DB 없이 판정된다(실측) — capability 검사가 커넥션보다 앞이다. 그래서 이 센서는
+    #    실 DB 없이도 진짜 코드 경로를 탄다.
+    context = composition.build_okf_ingest_run_context(state_conn_factory=lambda: None)
+
+    assert context is None, (
+        "인입 run context 가 조립됐다 — 카탈로그에 인입 capability 가 생긴 것이다. "
+        "그렇다면 확인하라: (1) `test_the_worker_is_blocked_by_accounting_not_by_gcp` 가 "
+        "지키는 결정 (c)('capability 를 만들지 않는다')와 충돌하지 않는가, "
+        "(2) `scripts/run_law_ingest.py` 를 실제로 끝까지 돌려 조문이 적재되는가 — "
+        "조립이 되는 것과 적재가 되는 것은 다르다(이 단언이 생긴 이유다), "
+        "(3) 임베딩 비용이 어느 원장으로 가는가."
+    )
+
+
+def test_the_worker_callbacks_hit_the_same_wall_so_the_worker_cannot_run_yet() -> None:
+    """🔒 **반대편에서도 확인한다** — 워커 진입점이 실제로 못 서는 것을 고정한다.
+
+    `build_okf_ingest_callbacks` 는 같은 빌더를 부르므로 같은 곳에서 멈춘다. 이것을 적어
+    두지 않으면 *"워커를 만들었다"* 가 *"워커가 돈다"* 로 읽힌다 — 실제로 내가 그렇게 적었다.
+    """
+    import os
+
+    os.environ.setdefault("APP_ENV", "dev")
+    callbacks = composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None)
+
+    assert callbacks is None, (
+        "워커 콜백이 조립됐다 — 위 벽이 사라진 것이다. `scripts/run_okf_ingest_worker.py` 를 "
+        "실제로 돌려 잡 하나가 `processed` 까지 가는지 확인하고 이 단언을 갱신하라."
+    )

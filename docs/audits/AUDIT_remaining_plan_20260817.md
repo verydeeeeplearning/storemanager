@@ -919,6 +919,25 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 > | 블록 상한이 **색인 전** 발화 | 5/3 거부, `insert_content_list` 미실행 |
 > | 진입점 fail-close(`STOREOS_SERVICE_DSN` 미설정) | exit 2 + 정확한 사유 |
 >
+> 🔴 **2026-08-19 정정 — 위 ✅ 들은 전부 사실이지만 "인입이 열렸다" 는 거짓이었다.**
+>
+> 로컬에서 `scripts/run_law_ingest.py` 를 실제로 돌리자 한 줄로 드러났다:
+> *"코퍼스 인입 capability `okf_ingest` 가 canonical 카탈로그에 없습니다."*
+> 같은 벽이 내가 만든 워커에도 걸린다 — `build_okf_ingest_callbacks` 가 `None` 이다(실측).
+>
+> **ⓑ·(c) 가 푼 것은 예산과 회계 주체이고, 여기서 막는 것은 *정책 스냅샷* 이다**(위임 정책을
+> capability 로 컴파일한다). 셋이 다른 질문이라 둘을 풀어도 하나가 남는다.
+>
+> 🔒 **왜 못 봤는지가 핵심이다 — 임베딩을 부르지 않는 조각만 검증했다.** 업로드·큐·drain·
+> handler 는 전부 실제로 돈다. 그런데 그것들은 모델을 부르지 않는다. handler 테스트는 파서를
+> 대역으로 갈았고, 컨테이너 검증은 **비용을 안 쓰려고** 결정적 가짜 임베더를 썼다 — 그 절약이
+> 정확히 이 벽만 비켜 갔다. 그리고 조립 테스트는 run context 를 monkeypatch 해서 실 빌더를
+> 한 번도 타지 않았다.
+>
+> ⇒ 센서 둘을 추가했다(`test_the_real_builder_still_stops_at_the_policy_snapshot_wall` ·
+> `test_the_worker_callbacks_hit_the_same_wall...`). 둘 다 **monkeypatch 없이** 진짜 경로를
+> 타고, 벽이 사라지는 날 발화하며 *"조립이 되는 것과 적재가 되는 것은 다르다"* 고 말한다.
+
 > ⬜ **아직 검증 안 된 것 하나**: MinerU 가 실제 PDF 를 파싱하는 것. HuggingFace 모델
 > 다운로드(GB 단위)가 런타임에 필요하고, 그것은 우리 코드가 아니라 서드파티 동작이다.
 > *"검증 불가"* 가 아니라 **"안 했다"** 로 적는다 — 층을 명시해야 다음 사람이 시도한다.
