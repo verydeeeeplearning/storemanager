@@ -552,54 +552,61 @@ def test_the_worker_callbacks_fail_closed_without_a_run_context(
     assert composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None) is None
 
 
-def test_the_real_builder_still_stops_at_the_policy_snapshot_wall(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """🔴 **monkeypatch 를 걷어내고 진짜 빌더를 탄다** (2026-08-19).
+def test_the_platform_snapshot_path_replaced_the_capability_wall() -> None:
+    """🔴 **어제 이 자리에 "벽이 아직 서 있다" 는 센서를 뒀고, 오늘 그 벽을 없앴다.**
 
-    이 파일의 다른 테스트들은 `build_okf_ingest_run_context` 를 monkeypatch 해서 조립
-    **뒤쪽**(원장·게이트웨이·콜백)을 본다. 그래서 실 빌더가 **맨 앞에서** 막고 있다는
-    사실을 아무도 보지 못했고, 나는 *"인입 경로가 열렸다"* 고 계획서에 적었다가
-    로컬에서 `run_law_ingest.py` 를 돌려 보고서야 틀린 걸 알았다.
+    그런데 그 센서는 **계속 통과했다** — 단위 테스트 환경엔 state DSN 이 없어 빌더가
+    *다른 이유로* `None` 을 돌려주기 때문이다. 통과하는데 아무것도 지키지 않는 상태이므로
+    다시 썼다([[refactor-blinds-the-sensor]] — 오늘 두 번째다).
 
-        코퍼스 인입 capability 'okf_ingest' 가 canonical 카탈로그에 없습니다.
-
-    🔒 **결정 ⓑ·(c) 는 이 벽이 아니다.** ⓑ 는 예산(`graph_runs`), (c) 는 회계 주체를
-    풀었지만, 여기서 막는 것은 **정책 스냅샷**이다 — 위임 정책을 capability 로 컴파일하기
-    때문이다. 셋이 다른 질문이라 하나를 풀어도 나머지가 남는다.
-
-    ⚠️ 이 단언은 *"열려 있다"* 가 아니라 *"아직 닫혀 있다"* 를 지킨다. 여는 날 발화하며
-    **전 경로를 실제로 한 번 돌려 보라**고 말한다 — 조립이 되는 것과 적재가 되는 것은 다르다.
+    이제 지키는 것은 **선택 ②의 실체**다(사용자 결정 2026-08-19):
+    인입은 capability 를 주장하지 않고 **플랫폼 스냅샷**을 쓰며, 위임은 컴파일되지 않고
+    **부재가 선언**된다.
     """
-    monkeypatch.setenv("APP_ENV", "dev")
-    monkeypatch.setenv(composition.OKF_INGEST_TENANT_ENV, "11111111-1111-1111-1111-111111111111")
+    from pathlib import Path as _Path
 
-    # 🔒 DB 없이 판정된다(실측) — capability 검사가 커넥션보다 앞이다. 그래서 이 센서는
-    #    실 DB 없이도 진짜 코드 경로를 탄다.
-    context = composition.build_okf_ingest_run_context(state_conn_factory=lambda: None)
+    source = _Path("src/infrastructure/composition.py").read_text(encoding="utf-8")
 
-    assert context is None, (
-        "인입 run context 가 조립됐다 — 카탈로그에 인입 capability 가 생긴 것이다. "
-        "그렇다면 확인하라: (1) `test_the_worker_is_blocked_by_accounting_not_by_gcp` 가 "
-        "지키는 결정 (c)('capability 를 만들지 않는다')와 충돌하지 않는가, "
-        "(2) `scripts/run_law_ingest.py` 를 실제로 끝까지 돌려 조문이 적재되는가 — "
-        "조립이 되는 것과 적재가 되는 것은 다르다(이 단언이 생긴 이유다), "
-        "(3) 임베딩 비용이 어느 원장으로 가는가."
+    assert "platform_snapshot_for(identity, purpose=" in source, (
+        "인입이 플랫폼 스냅샷 경로를 떠났다 — capability 를 다시 주장한다면 F01~F10 중 "
+        "무엇을, 어떤 SLI 로 답하는지 함께 정하라(그래서 ②를 골랐다)."
+    )
+    assert "snapshot_for(identity, capability=_OKF_INGEST_CAPABILITY)" not in source, (
+        "capability 경로가 되살아났다 — 카탈로그에 없으면 조립이 언제나 None 이 된다"
     )
 
 
-def test_the_worker_callbacks_hit_the_same_wall_so_the_worker_cannot_run_yet() -> None:
-    """🔒 **반대편에서도 확인한다** — 워커 진입점이 실제로 못 서는 것을 고정한다.
+def test_the_platform_snapshot_declares_no_delegation_and_no_tools() -> None:
+    """🔒 **부재 선언이 탈출구가 아님을 고정한다.**
 
-    `build_okf_ingest_callbacks` 는 같은 빌더를 부르므로 같은 곳에서 멈춘다. 이것을 적어
-    두지 않으면 *"워커를 만들었다"* 가 *"워커가 돈다"* 로 읽힌다 — 실제로 내가 그렇게 적었다.
+    위임 부재는 *권한 없음*이지 무제한이 아니다. 이 둘이 함께 성립해야 한다:
+    위임 ref 가 `not-a-delegated-run` 이고, **도구 목록이 비어 있다**
+    (빈 목록은 `policy_hook` 에서 *"not in tenant allowlist"* 로 전부 거부된다).
     """
-    import os
-
-    os.environ.setdefault("APP_ENV", "dev")
-    callbacks = composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None)
-
-    assert callbacks is None, (
-        "워커 콜백이 조립됐다 — 위 벽이 사라진 것이다. `scripts/run_okf_ingest_worker.py` 를 "
-        "실제로 돌려 잡 하나가 `processed` 까지 가는지 확인하고 이 단언을 갱신하라."
+    from src.domain.services.delegation_policy import (
+        NO_DELEGATION_POLICY_REF,
+        declare_no_delegation,
     )
+
+    declared = declare_no_delegation(tenant_id="t-1", purpose="okf_ingest")
+
+    assert declared.delegation_policy_ref == NO_DELEGATION_POLICY_REF
+    assert declared.delegation_policy_version >= 1, (
+        "`PolicySnapshot` 이 양의 정수를 요구한다 — 0 으로 종류를 표현하려던 것이 틀렸다"
+    )
+    assert len(declared.delegation_policy_hash) == 64, "해시는 실값이어야 한다"
+
+    # 🔒 목적이 바뀌면 지문도 바뀐다 — 상수를 박으면 서로 다른 배치가 감사에서 뭉친다.
+    other = declare_no_delegation(tenant_id="t-1", purpose="something_else")
+    assert other.delegation_policy_hash != declared.delegation_policy_hash
+
+    # 🔒 도구 없음 — 프로바이더가 capability 없을 때 목록을 비운다.
+    provider_src = _Path("src/infrastructure/policy/postgres_policy_provider.py").read_text(
+        encoding="utf-8"
+    )
+    assert "if capability is not None:" in provider_src, (
+        "플랫폼 스냅샷이 도구를 투영하기 시작했다 — 빈 목록이어야 전부 거부다"
+    )
+
+
+from pathlib import Path as _Path  # noqa: E402

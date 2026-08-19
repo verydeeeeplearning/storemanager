@@ -26,6 +26,7 @@ from src.domain.interfaces.ports import (
     ToolRegistryPort,
 )
 from src.domain.services.capability_catalog import require_capability
+from src.domain.services.delegation_policy import declare_no_delegation
 from src.domain.services.observability import TRACE_RETENTION_CLASS_KEY
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.persistence.delegation_policy_repository import (
@@ -92,14 +93,51 @@ class PostgresPolicyProvider:
             with conn.cursor(row_factory=dict_row) as cur:
                 return self.snapshot_from_cursor(cur, identity, capability=capability)
 
+    def platform_snapshot_for(self, identity: RuntimeIdentity, *, purpose: str) -> PolicySnapshot:
+        """`platform_snapshot_from_cursor` 의 커넥션 진입점 — 배치가 직접 쓴다."""
+        if not identity.model_name:
+            raise InvalidValue("a frozen model is required before policy snapshot creation")
+        if not purpose.strip():
+            raise InvalidValue("purpose is required for a platform snapshot")
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(identity.tenant_id).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                return self.platform_snapshot_from_cursor(cur, identity, purpose=purpose)
+
     def snapshot_from_cursor(
         self, cur: Any, identity: RuntimeIdentity, *, capability: str
     ) -> PolicySnapshot:
         """Read and freeze policy inside the caller's atomic run-create transaction."""
-        if not identity.model_name:
-            raise InvalidValue("a frozen model is required before policy snapshot creation")
         if not capability.strip():
             raise InvalidValue("capability is required for tool-policy projection")
+        return self._snapshot(cur, identity, capability=capability, purpose=None)
+
+    def platform_snapshot_from_cursor(
+        self, cur: Any, identity: RuntimeIdentity, *, purpose: str
+    ) -> PolicySnapshot:
+        """플랫폼 배치용 스냅샷 — **capability 없이** 얼린다 (사용자 결정 2026-08-19).
+
+        🔒 **별도 진입점인 것이 요점이다.** `snapshot_for(capability=None)` 처럼 기존
+        경로를 느슨하게 열면, 실수로 `None` 을 넘긴 호출자가 **도구가 전부 빠진 스냅샷**을
+        조용히 받는다. 탈출구가 기본값이 되면 안 되므로 이름으로 갈라 둔다.
+
+        capability 가 하는 일은 정확히 둘이고, 플랫폼 배치에서는 둘 다 "없음" 이 정답이다:
+        **도구 투영** → 빈 목록(= 전부 거부) · **위임 컴파일** → 부재 선언.
+        """
+        if not purpose.strip():
+            raise InvalidValue("purpose is required for a platform snapshot")
+        return self._snapshot(cur, identity, capability=None, purpose=purpose)
+
+    def _snapshot(
+        self,
+        cur: Any,
+        identity: RuntimeIdentity,
+        *,
+        capability: str | None,
+        purpose: str | None,
+    ) -> PolicySnapshot:
+        if not identity.model_name:
+            raise InvalidValue("a frozen model is required before policy snapshot creation")
         cur.execute(
             "SELECT monthly_model_budget_krw,max_runs_per_day,allowed_models,"
             "allowed_tools,hitl_approval_timeout_ms,updated_at FROM tenant_policies "
@@ -124,17 +162,21 @@ class PostgresPolicyProvider:
             raise InvalidValue("tenant HITL approval timeout is invalid")
 
         tools: dict[str, str] = {}
-        for name in configured_tools:
-            canonical = self._registry.resolve(name, "")
-            if canonical is None:
-                raise InvalidValue(f"tenant policy tool {name!r} is unknown")
-            spec = self._registry.resolve(name, capability)
-            if spec is None:
-                # Tenant policy is global, while each registry entry can be scoped to a
-                # capability.  Freeze the per-run intersection; a known tool intended for
-                # another capability must not make this run impossible to create.
-                continue
-            tools[name] = spec.action_risk_tier.value
+        # 🔒 **플랫폼 배치(capability 없음)는 도구를 하나도 갖지 않는다.** 빈 목록은
+        #    "제한 없음" 이 아니라 **전부 거부**다 — `policy_hook` 이 목록에 없는 도구를
+        #    "not in tenant allowlist" 로 막는다(집행 코드에서 확인, 가정이 아니다).
+        if capability is not None:
+            for name in configured_tools:
+                canonical = self._registry.resolve(name, "")
+                if canonical is None:
+                    raise InvalidValue(f"tenant policy tool {name!r} is unknown")
+                spec = self._registry.resolve(name, capability)
+                if spec is None:
+                    # Tenant policy is global, while each registry entry can be scoped to a
+                    # capability.  Freeze the per-run intersection; a known tool intended for
+                    # another capability must not make this run impossible to create.
+                    continue
+                tools[name] = spec.action_risk_tier.value
 
         monthly_cap = int(row["monthly_model_budget_krw"])
         if monthly_cap <= 0:
@@ -154,14 +196,22 @@ class PostgresPolicyProvider:
             review_model = None
         review_provider = self._providers[0] if review_model else None
 
-        definition = require_capability(capability)
-        delegation = PostgresDelegationPolicyRepository.compile_from_cursor(
-            cur,
-            tenant_id=identity.tenant_id,
-            store_id=identity.store_id,
-            feature_id=definition.feature_ids[0],
-            now=datetime.now(UTC),
-        )
+        delegation: Any
+        if capability is None:
+            # 🔴 **위임을 컴파일하지 않고 부재를 선언한다** (사용자 결정 2026-08-19).
+            #    `compile_delegation_policy` 는 제품 기능(F01~F10)에 대한 에이전트 위임을
+            #    컴파일한다. 플랫폼 배치는 위임할 것이 없으므로 F 번호를 빌리면 **그 기능의
+            #    위임 권한이 배치에 얼어붙는다.** 근거는 `declare_no_delegation` docstring.
+            delegation = declare_no_delegation(tenant_id=identity.tenant_id, purpose=purpose or "")
+        else:
+            definition = require_capability(capability)
+            delegation = PostgresDelegationPolicyRepository.compile_from_cursor(
+                cur,
+                tenant_id=identity.tenant_id,
+                store_id=identity.store_id,
+                feature_id=definition.feature_ids[0],
+                now=datetime.now(UTC),
+            )
 
         frozen_source = {
             "tenant_id": identity.tenant_id,

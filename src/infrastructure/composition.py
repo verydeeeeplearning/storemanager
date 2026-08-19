@@ -11,6 +11,7 @@ import hashlib
 import json
 import logging
 import os
+import uuid
 from collections.abc import Callable, MutableMapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
@@ -1164,6 +1165,7 @@ def ingest_law(
     policy: Any = None,
     max_articles: int | None = None,
     driver: Any = None,
+    collisions: list[tuple[str, str, str, str]] | None = None,
 ) -> int:
     """법령 전체 배선 — 법제처 실수집 → OKF law_common 적재(RuleReference 근거, PLAN_32B).
 
@@ -1195,12 +1197,37 @@ def ingest_law(
     if max_articles is not None:
         articles = articles[:max_articles]
     count = 0
+    # 🔴 **같은 `concept_id` 두 번 = 조문 하나가 조용히 사라진다** (실측 2026-08-19).
+    #
+    #    저장은 `ON CONFLICT (cid) DO UPDATE` 라 나중 것이 앞엣것을 **덮어쓴다.** 전14법령
+    #    적재에서 2,014조문을 가져와 1,988행만 남았다(-26). 손실이 소득세법(-11)·
+    #    산업안전보건법(-5)·부가가치세법(-5) 처럼 편장절이 많은 법령에 몰려 있었다 —
+    #    `article_key` 가 없어 조문번호로 떨어질 때 충돌한다(`law_concept` docstring 이
+    #    이미 한 번 고쳤다고 적은 그 문제의 **잔여**다).
+    #
+    #    🔒 **여기서 세는 이유**: 반환값 `count` 는 *가져온* 조문 수지 *저장된* 수가 아니다.
+    #    그 둘을 구별하지 않으면 배치가 자기 손실을 성공으로 보고한다
+    #    ([[true-return-value-is-not-delivery]]). 충돌은 upsert 전에 이미 알 수 있다.
+    seen: dict[str, str] = {}
     for article in articles:
         if not article.body.strip():
             continue
-        okf_adapter.upsert(
-            law_text_to_concept(article, law_name=law_name), scope, workspace="law_common"
-        )
+        concept = law_text_to_concept(article, law_name=law_name)
+        concept_id = str(concept["concept_id"])
+        title = str(concept.get("title", ""))
+        if concept_id in seen:
+            if collisions is not None:
+                collisions.append((law_name, concept_id, seen[concept_id], title))
+            _log.error(
+                "law-ingest cid 충돌 — 조문이 덮어써진다: %s / %s ← %s (cid=%s)",
+                law_name,
+                seen[concept_id],
+                title,
+                concept_id,
+            )
+        else:
+            seen[concept_id] = title
+        okf_adapter.upsert(concept, scope, workspace="law_common")
         count += 1
     return count
 
@@ -1263,7 +1290,13 @@ def _ingest_identity(job_id: str, *, model_name: str = "gpt-4o") -> Any:
     return RuntimeIdentity(
         tenant_id="",
         store_id=None,
-        actor_id="okf-ingest-worker",
+        # 🔴 **UUID 여야 한다** (실측 2026-08-19). 예전엔 `"okf-ingest-worker"` 문자열이었고
+        #    감사 싱크가 조문마다 *"invalid input syntax for type uuid"* 로 죽었다. 그 실패는
+        #    **격리돼 삼켜지므로**(`audit sink record failed and was isolated`) 적재는 성공하고
+        #    감사만 조용히 비었다 — 계획서 §3 이 요구하는 `audit(actor_id)` 가 0건이었다.
+        #    🔒 상수 UUID 다 — 워커는 사람이 아니므로 실행마다 새 id 를 만들면 감사에서
+        #    "같은 주체" 를 묶을 수 없다. 값은 `uuid5(DNS, "okf-ingest-worker.storeos")`.
+        actor_id=OKF_INGEST_WORKER_ACTOR_ID,
         actor_role="platform_service_account",
         session_id=scoped,
         thread_id=scoped,
@@ -1620,6 +1653,7 @@ def ingest_corpus(
     policy: Any = None,
     max_articles: int | None = None,
     driver: Any = None,
+    collisions: list[tuple[str, str, str, str]] | None = None,
 ) -> dict[str, int]:
     """법령 코퍼스 일괄 적재 — manifest 순회 ingest_law (PLAN_32B). 반환=법령별 조문 수.
 
@@ -1641,6 +1675,7 @@ def ingest_corpus(
                 law_name=name,
                 policy=policy,
                 max_articles=max_articles,
+                collisions=collisions,
                 driver=driver,
             )
         except Exception as exc:  # 부분 실패 격리(은닉 금지 — 로그)
@@ -3824,6 +3859,10 @@ def _build_okf_adapter(
     )
 
 
+#: 인입 워커의 **고정 행위자 id**. 감사 컬럼이 uuid 라 문자열을 쓸 수 없다(실측).
+#: 결정적 값이라 배포마다 바뀌지 않는다 — 감사에서 같은 주체로 묶인다.
+OKF_INGEST_WORKER_ACTOR_ID = str(uuid.uuid5(uuid.NAMESPACE_DNS, "okf-ingest-worker.storeos"))
+
 OKF_INGEST_TENANT_ENV = "OKF_INGEST_TENANT_ID"
 """전역 코퍼스 인입의 **신원·privacy·감사를 귀속시킬 테넌트**.
 
@@ -3943,24 +3982,10 @@ def build_okf_ingest_run_context(
     if _embedding_route(required=_is_prod()) is None:
         return None
 
-    # 🔒 **혼란스러운 오류 대신 정확한 문장으로 죽는다.** 이 검사가 없으면 정책 조회 깊은
-    #    곳에서 `unknown capability; no fallback execution is allowed`가 나온다 — 읽는
-    #    사람은 자격증명이나 DB를 의심하게 되고, 진짜 이유(카탈로그에 인입 종이 없다)에
-    #    도달하지 못한다. 위 `_OKF_INGEST_CAPABILITY` docstring이 근거다.
-    from src.domain.services.capability_catalog import CAPABILITY_IDS
-
-    if _OKF_INGEST_CAPABILITY not in CAPABILITY_IDS:
-        message = (
-            f"코퍼스 인입 capability {_OKF_INGEST_CAPABILITY!r}가 canonical 카탈로그에 "
-            "없습니다. 정책 스냅샷은 capability로 위임 정책을 컴파일하므로 다른 "
-            "capability를 빌려 쓸 수 없습니다(그 기능의 위임 권한이 인입 잡에 얼어붙습니다). "
-            "카탈로그에 비-기능 인입 종을 추가할지는 PLAN_32 A10의 설계 결정입니다."
-        )
-        if _is_prod():
-            raise RuntimeError(message)
-        _log.warning("%s", message)
-        return None
-
+    # 🔒 **커넥션 팩토리를 여기서 확정한다 — 없다고 곧장 돌아가지 않는다.**
+    #    한 번 `return None`으로 빠져나가게 썼다가 뒤쪽 조립 전체가 조용히 건너뛰어졌다
+    #    (`test_the_default_ingest_path_actually_asks_for_a_run_context`가 정확히 그
+    #    회귀를 잡았다). 없으면 DSN에서 만들고, 그때도 없을 때만 포기한다.
     if state_conn_factory is None:
         dsn = state_db_dsn()
         if not dsn:
@@ -3979,7 +4004,19 @@ def build_okf_ingest_run_context(
     provider = build_runtime_policy_provider(
         state_conn_factory, registry=build_runtime_tool_registry(None)
     )
-    policy = provider.snapshot_for(identity, capability=_OKF_INGEST_CAPABILITY)
+    # 🔴 **capability 를 쓰지 않는다** (사용자 결정 2026-08-19 — 선택지 ②).
+    #
+    #    예전엔 여기서 `snapshot_for(capability="okf_ingest")` 를 불렀고, 카탈로그에 그 종이
+    #    없어 조립이 언제나 `None` 이었다. 카탈로그에 넣는 것(①)은 **F01~F10 중 하나를
+    #    주장하는 일**이라 택하지 않았다 — 그 열거는 번호마다 비즈니스 SLI 를 하나씩 답하는데
+    #    코퍼스 인입은 그 질문에 답하지 않는다. 빌리면 그 기능의 위임 권한이 배치에 얼어붙는다.
+    #
+    #    ⚠️ 그 벽은 카탈로그보다 깊었다 — `compile_delegation_policy` 자체가 F01~F10 을
+    #    강제한다(실측). 즉 카탈로그 등재만으로는 풀리지 않았다.
+    #
+    #    ⇒ 위임을 컴파일하지 않고 **부재를 선언**한다(`declare_no_delegation`). 도구는 빈
+    #    목록이 되고 그것은 "제한 없음" 이 아니라 **전부 거부**다(`policy_hook` 실측).
+    policy = provider.platform_snapshot_for(identity, purpose="okf_ingest")
 
     # 🔒 예산 원장은 신원과 정책의 **버전 핀이 같은지**를 본다. 정책이 정본이므로 신원을
     #    거기에 맞춘다 — 반대로 하면 정책을 지어내게 된다.
@@ -4030,6 +4067,22 @@ def build_okf_ingest_adapter(
     #    **동작**이었다.
     ledger: Any | None = None
     if run_context is None and embedder is None:
+        # 🔴 **팩토리를 여기서 확정한다 — 안 그러면 같은 병을 한 겹 더 앓는다** (실측 2026-08-19).
+        #
+        #    예전엔 `state_conn_factory` 를 그대로 넘겼고, 호출자가 안 주면 run context 는
+        #    **내부에서 자기 것을 만들어** 성공했다. 그런데 바깥 변수는 여전히 `None` 이라
+        #    아래 `_build_okf_adapter` 로 `None` 이 흘러가 `_make_okf_gateway_embedder` 가
+        #    전제 검사에서 **조용히 `None`** 을 돌려줬다 — 경고 한 줄도 없이 어댑터가 없어진다.
+        #    위 주석이 경고한 바로 그 형태("옵션 인자를 안 넘긴 것이 미설정이 아니라 동작")를
+        #    한 겹 아래에서 그대로 반복하고 있었다.
+        # 🔒 **여기서 반환하지 않는다.** 처음엔 DSN 이 없으면 곧장 `return None` 했는데,
+        #    그러면 run context 공급자가 **아예 안 불린다** — 그 부재가 적재 경로를 두 달
+        #    죽였던 원인이고 `test_the_default_ingest_path_actually_asks_for_a_run_context`
+        #    가 그것을 지킨다(실제로 이 실수를 잡았다). 미설정 보고는 그 함수가 소유한다.
+        if state_conn_factory is None:
+            state_dsn = state_db_dsn()
+            if state_dsn:
+                state_conn_factory = _conn_factory(state_dsn)
         run_context = build_okf_ingest_run_context(state_conn_factory=state_conn_factory)
         if run_context is None:
             return None

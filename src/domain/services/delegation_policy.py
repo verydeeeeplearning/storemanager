@@ -182,6 +182,68 @@ def create_delegation_policy_version(
     )
 
 
+#: 위임이 **적용되지 않는** run 의 정책 참조 (사용자 결정 2026-08-19).
+NO_DELEGATION_POLICY_REF = "delegation-policy:not-a-delegated-run"
+
+
+@dataclass(frozen=True)
+class NoDelegationDeclaration:
+    """위임 정책이 없는 것이 아니라 **위임이라는 개념이 적용되지 않는** run 의 선언."""
+
+    delegation_policy_ref: str
+    delegation_policy_version: int
+    delegation_policy_hash: str
+    compiled_authorization_digest: str
+    revocation_epoch: int
+
+
+def declare_no_delegation(*, tenant_id: str, purpose: str) -> NoDelegationDeclaration:
+    """플랫폼 배치용 — 위임 정책을 **컴파일하지 않고 부재를 선언**한다.
+
+    ## 왜 컴파일하지 않는가
+
+    `compile_delegation_policy` 는 *"제품 기능(F01~F10)에 대한 에이전트 위임"* 을 컴파일한다.
+    OKF 코퍼스 인입 같은 플랫폼 배치는 **도구를 부르지 않고 자율성이 없다** — 임베딩 모델
+    하나를 부르고 끝이다. 위임할 것이 애초에 없으므로 F 번호가 안 맞는 것이 아니라 **그
+    함수가 이 run 을 위한 것이 아니다.**
+
+    🔴 그래서 F 번호를 하나 빌리면 안 된다 — **그 기능의 위임 권한이 배치 잡에 얼어붙는다.**
+    같은 이유로 카탈로그에 가짜 기능을 만드는 것도 답이 아니다(`F01~F10` 은 각 번호가
+    비즈니스 SLI 를 하나씩 답하는 닫힌 열거다).
+
+    ## 이 선언이 탈출구가 아닌 이유
+
+    🔒 위임 부재는 **권한 없음**이지 무제한이 아니다. 이 선언을 단 스냅샷은
+    `allowed_tools` 가 비어 있고, `policy_hook` 은 목록에 없는 도구를
+    *"not in tenant allowlist"* 로 **거부**한다(실측 확인, 가정이 아니다).
+
+    선례: 같은 `PolicySnapshot` 의 그래프 핀이 `UNPINNED_NO_GRAPH` 로 부재를 선언한다.
+    금지되는 것은 *정책이 부재를 선언하는 것* 이 아니라 **부재를 값처럼 지어내는 것**이다.
+
+    🔒 해시는 실값이다 — `(tenant_id, purpose)` 에서 파생하므로 목적이 바뀌면 해시가 바뀐다.
+    상수를 박으면 서로 다른 배치가 같은 지문을 갖게 되고 감사에서 구별되지 않는다.
+    """
+    if not tenant_id.strip():
+        raise InvalidValue("tenant_id is required even when delegation does not apply")
+    if not purpose.strip():
+        raise InvalidValue("purpose is required — 무엇이 위임 없이 도는지 적어야 한다")
+    source = {"kind": "not-a-delegated-run", "tenant_id": tenant_id, "purpose": purpose}
+    digest = hashlib.sha256(_canonical(source)).hexdigest()
+    return NoDelegationDeclaration(
+        delegation_policy_ref=NO_DELEGATION_POLICY_REF,
+        # 🔴 **1 이다 — 처음엔 0 으로 두려 했고 도메인이 그것을 거부했다.**
+        #    `PolicySnapshot._validate_delegation_freeze` 가 *"양의 정수"* 를 요구한다.
+        #    0 으로 *"위임 미적용"* 을 표현하려던 것은 **버전 칸에 종류를 적으려는 것**이었고,
+        #    그 구분은 `delegation_policy_ref` 가 이미 한다
+        #    (`not-a-delegated-run` vs `server-conservative-default`).
+        #    ⇒ 종류는 ref 가, 그 종류의 판올림은 version 이 답한다. 1 = 이 선언의 첫 판.
+        delegation_policy_version=1,
+        delegation_policy_hash=digest,
+        compiled_authorization_digest=f"sha256:{digest}",
+        revocation_epoch=0,
+    )
+
+
 def compile_delegation_policy(
     *,
     tenant_id: str,

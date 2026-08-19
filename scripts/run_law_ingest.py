@@ -90,8 +90,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     laws = _selected_laws()
+    # 🔴 **가져온 수와 저장된 수는 다르다** (실측 2026-08-19).
+    #    전14법령 첫 적재가 2,014조문을 보고했는데 kp-db 에는 1,988행만 남았다(-26).
+    #    저장이 `ON CONFLICT (cid) DO UPDATE` 라 같은 `concept_id` 는 **덮어쓴다** —
+    #    실패가 아니라 침묵이고, 반환값만 보면 성공으로 보인다. 이 목록이 그것을 드러낸다.
+    collisions: list[tuple[str, str, str, str]] = []
     try:
         counts = ingest_corpus(
+            collisions=collisions,
             okf_adapter=adapter,
             # 🔒 전역 코퍼스다 — 테넌트 술어 없이 `law_common` 에 적재하고 모든 테넌트가 읽는다.
             scope=NoTenantScope(),
@@ -111,6 +117,22 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if total == 0:
         print("법령 코퍼스 적재 0조문 — 경로가 부러졌습니다(법령은 정적입니다).", file=sys.stderr)
+        return 1
+
+    if collisions:
+        # 🔒 **요약만 찍지 않는다.** 어느 조문이 어느 조문을 덮었는지 전부 싣는다 —
+        #    개수만 보면 "26개" 가 무엇이었는지 영영 알 수 없다.
+        print(
+            f"[law-ingest] cid 충돌 {len(collisions)}건 — 그만큼의 조문이 덮어써졌습니다:",
+            file=sys.stderr,
+        )
+        for law, cid, kept, lost in collisions:
+            print(f"  {law}: {kept!r} ← {lost!r}  (cid={cid})", file=sys.stderr)
+        print(
+            f"[law-ingest] 가져온 {total}조문 중 {len(collisions)}건이 저장에서 사라졌습니다 "
+            f"(실제 저장 ≈ {total - len(collisions)}).",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
