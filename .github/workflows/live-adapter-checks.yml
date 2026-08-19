@@ -51,6 +51,18 @@ jobs:
       #
       # 🔒 **느슨해지는 변경이 아니다.** 모든 시크릿은 여전히 필요하고, 하나라도 없으면
       #    잡은 빨갛다. 다만 없는 것 하나가 **무관한 검증을 가리지 않게** 순서를 바꾼다.
+      # 🔬 임시 진단 (2026-08-19) — 값은 찍지 않고 **길이만** 본다.
+      #    대조군 `DISCORD_WEBHOOK_URL` 은 `discord-notify` 에서 실제로 동작하는 시크릿이다.
+      #    셋 다 0 이면 이 잡이 레포 시크릿을 못 본다는 뜻이고, 대조군만 0 이 아니면
+      #    두 키의 **값이 비어 있다**는 뜻이다. 원인 확정 후 이 스텝은 제거한다.
+      - name: DIAGNOSTIC secret lengths (no values)
+        env:
+          CONTROL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        shell: bash
+        run: |
+          echo "DEEPSEEK_API_KEY len=${#DEEPSEEK_API_KEY}"
+          echo "OPENAI_API_KEY   len=${#OPENAI_API_KEY}"
+          echo "CONTROL(discord) len=${#CONTROL}"
       - name: Require model provider secrets
         shell: bash
         run: |
