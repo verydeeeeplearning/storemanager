@@ -39,6 +39,8 @@ from src.infrastructure.okf.at_rest import (
 from src.infrastructure.okf.ingest_handler import build_ingest_handler
 from src.infrastructure.okf.ingest_processor import IngestNotConfirmed
 
+from test.okf_lightrag_stub import ensure_lightrag_tables
+
 pytestmark = [pytest.mark.integration]
 
 _KP_DSN = os.environ.get("KP_DATABASE_URL", "postgresql://kp:kp@127.0.0.1:5432/kp")
@@ -56,6 +58,11 @@ def _conn() -> Any:
 def kp() -> Any:
     conn = _conn()
     ensure_source_audit_table(conn)
+    # 🔴 2026-08-19 — 이 줄이 없어서 **CI 만** 빨갰다. `lightrag_doc_status` 는
+    #    LightRAG 가 런타임에 만드는 것이라, 실 인입을 돌린 적 있는 개발자 기계에만
+    #    존재했다. 없으면 확인 단계가 `IngestNotConfirmed` 가 아니라 `UndefinedTable`
+    #    로 죽어 아래 suppress 를 빠져나간다 — 보관 단언에 닿지도 못한다.
+    ensure_lightrag_tables(conn)
     conn.execute("DELETE FROM okf_source_audit WHERE tenant LIKE 'atrest-wiring-%'")
     try:
         yield conn

@@ -8,6 +8,12 @@ kp_app(NOBYPASSRLS)는 set_config('app.tenant_id')로만 self+global을 본다 �
 import psycopg
 import pytest
 
+from test.okf_lightrag_stub import (
+    LIGHTRAG_TEXT_TABLES,
+    ensure_lightrag_tables,
+    grant_reader_select,
+)
+
 pytestmark = [pytest.mark.security, pytest.mark.integration]
 
 _TA = "rls-tenant-a"
@@ -151,15 +157,38 @@ def test_the_reader_role_cannot_touch_the_encrypted_source_archive(
 # 🔒 원인은 결정이 아니라 부수효과였다. `0002` 의 `GRANT SELECT ON ALL TABLES IN SCHEMA
 #    ag_catalog`(AGE Cypher 용)에 LightRAG 테이블이 같은 스키마라는 이유로 쓸려 들어갔다.
 
-_LIGHTRAG_TEXT_TABLES = ("lightrag_doc_full", "lightrag_doc_chunks", "lightrag_llm_cache")
+
+def _stand_up_lightrag_exposure(writer) -> None:
+    """LightRAG 테이블을 세우고 **과거 노출을 재현한 뒤** 실제 `0004` 를 다시 돌린다.
+
+    🔴 2026-08-19 — 이 세 테스트는 원래 *"이 기계에서 예전에 실 인입이 돌았는가"* 에
+    의존했다. 로컬은 초록, **CI 는 빨강**이었다(`UndefinedTable`). 테스트가 자기
+    전제를 스스로 세우지 않으면 통과는 코드가 아니라 기계에 대한 진술이 된다.
+
+    🔒 회수 SQL 을 여기 베껴 적지 않는다 — `_apply_kp_migrations()` 가 실제
+    `0004_lightrag_reader_scope.sql` 을 읽어 실행한다. 센서가 대상을 재구성하면
+    검사가 아니라 정의가 된다.
+    """
+    from test.conftest import _apply_kp_migrations
+
+    conn = writer()
+    try:
+        ensure_lightrag_tables(conn)
+        grant_reader_select(conn)
+    finally:
+        conn.close()
+    _apply_kp_migrations()
 
 
-def test_the_reader_role_cannot_read_lightrag_document_text(kp_app_conn_factory):
+def test_the_reader_role_cannot_read_lightrag_document_text(
+    kp_app_conn_factory, kp_writer_conn_factory
+):
     """🚨 **정본 RED** — 문서 원문이 통째로 읽히고 있었다."""
+    _stand_up_lightrag_exposure(kp_writer_conn_factory)
     conn = kp_app_conn_factory()
     conn.execute("SELECT set_config('app.tenant_id', %s, false)", (_TA,))
     try:
-        for table in _LIGHTRAG_TEXT_TABLES:
+        for table in LIGHTRAG_TEXT_TABLES:
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 conn.execute(f"SELECT count(*) FROM ag_catalog.{table}")
             conn.rollback()
@@ -167,22 +196,25 @@ def test_the_reader_role_cannot_read_lightrag_document_text(kp_app_conn_factory)
         conn.close()
 
 
-def test_no_privilege_of_any_kind_survives_on_lightrag_tables(kp_app_conn_factory):
+def test_no_privilege_of_any_kind_survives_on_lightrag_tables(
+    kp_app_conn_factory, kp_writer_conn_factory
+):
     """🔒 SELECT 만 지우면 INSERT/UPDATE 가 남을 수 있다 — 권한 **집합**을 비운다.
 
     ⚠️ 열거가 0건이면 이 검사는 공허하다. 그래서 대상 테이블이 실재하는지 먼저 단언한다.
     """
+    _stand_up_lightrag_exposure(kp_writer_conn_factory)
     conn = kp_app_conn_factory()
     try:
         existing = conn.execute(
             "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
-            "WHERE n.nspname = 'ag_catalog' AND c.relname LIKE 'lightrag\_%'"
+            r"WHERE n.nspname = 'ag_catalog' AND c.relname LIKE 'lightrag\_%'"
         ).fetchone()[0]
         assert existing > 0, "lightrag 테이블이 하나도 없다 — 이 검사가 아무것도 안 본다"
 
         leaked = conn.execute(
             "SELECT table_name, privilege_type FROM information_schema.table_privileges "
-            "WHERE grantee = 'kp_app' AND table_name LIKE 'lightrag\_%' ORDER BY 1, 2"
+            r"WHERE grantee = 'kp_app' AND table_name LIKE 'lightrag\_%' ORDER BY 1, 2"
         ).fetchall()
         assert leaked == [], f"리더 롤에 LightRAG 권한이 남아 있다: {leaked}"
     finally:
