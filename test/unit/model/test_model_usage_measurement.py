@@ -607,3 +607,61 @@ def test_gateway_blocks_invalid_typed_output_after_measured_usage():
     assert result.output_ref is None
     assert result.usage == usage
     assert result.reason is not None and "invalid agent decision" in result.reason
+
+
+# ── provider 가 터진 것과 계약을 어긴 것은 다르다 (PLAN_52 Phase 3 · 실측 2026-08-19) ──
+#
+# 🔴 잘못 설정된 API 키가 `UnicodeEncodeError`(= `ValueError` 하위형)를 던졌는데,
+#    게이트웨이가 그것을 "did not return measured usage" 로 바꿔 보고했다. 원인을
+#    임베딩 계약에서 찾다가 프로브를 하나 더 태우고서야 인증 헤더가 범인인 걸 알았다.
+#    **봉쇄는 옳았고 이름이 틀렸다.**
+
+
+def test_a_provider_that_raises_is_not_reported_as_a_usage_contract_violation():
+    def exploding(_payload):
+        raise ValueError("boom")
+
+    gw = StaticModelGateway(provider=exploding, provider_name="openai", model_name="gpt-4o-mini")
+    budget = TokenBudget(max_input_tokens=10_000, max_output_tokens=2_000, max_cost_krw=100_000)
+
+    result = gw.complete(_request(), _policy(), budget)
+
+    assert result.decision is ModelDecision.BLOCK, "봉쇄는 그대로여야 한다 — fail-closed"
+    assert "ValueError" in (result.reason or ""), (
+        f"사유가 원인을 가리키지 않는다: {result.reason!r}"
+    )
+    assert "did not return measured usage" not in (result.reason or ""), (
+        "호출이 터진 것을 반환 계약 위반이라 부르고 있다 — 진단이 엉뚱한 데를 가리킨다"
+    )
+
+
+def test_an_embedding_provider_that_raises_names_the_cause_too():
+    def exploding(_payload):
+        raise ValueError("boom")
+
+    gw = StaticModelGateway(
+        provider=lambda _p: None,
+        embedding_provider=exploding,
+        provider_name="openai",
+        embedding_provider_name="openai",
+        model_name="gpt-4o-mini",
+        embedding_model_name="text-embedding-3-small",
+    )
+    budget = TokenBudget(max_input_tokens=10_000, max_output_tokens=0, max_cost_krw=100_000)
+
+    from dataclasses import replace
+
+    # 🔒 embed 경로는 **동결된 임베딩 route** 를 요구한다 — provider/model 이 정책에
+    #    박혀 있어야 한다. 없으면 provider 를 부르기도 전에 다른 이유로 막힌다.
+    policy = replace(
+        _policy(),
+        embedding_provider="openai",
+        embedding_model="text-embedding-3-small",
+        allowed_models=("gpt-4o-mini", "text-embedding-3-small"),
+    )
+    result = gw.embed(replace(_request(), model_route="embedding"), policy, budget)
+
+    assert result.decision is ModelDecision.BLOCK
+    assert "ValueError" in (result.reason or ""), (
+        f"임베딩 쪽 사유가 원인을 가리키지 않는다: {result.reason!r}"
+    )

@@ -548,6 +548,15 @@ def _verified_candidate_tools(
     return candidates
 
 
+class _EmbeddingCallFailed(RuntimeError):
+    """임베딩 provider **호출 자체**가 터졌다 — 반환 계약 위반과 구별하려고 이름을 나눈다.
+
+    🔴 잘못된 API 키가 던진 `UnicodeEncodeError`(= `ValueError` 하위형)가 예전엔
+    "measured usage 없음" 으로 보고돼, 원인을 임베딩 계약에서 찾게 만들었다(실측
+    2026-08-19). 봉쇄는 옳았고 이름이 틀렸다.
+    """
+
+
 @dataclass
 class StaticModelGateway:
     provider: Provider
@@ -660,10 +669,21 @@ class StaticModelGateway:
                 vector=None,
                 reason=reason,
             )
+        # 텍스트 경로와 같은 이유로 호출과 정규화를 가른다(위 주석 참조).
         try:
-            vector, usage = self._normalize_embedding(self.embedding_provider(raw_payload))
-        except (TypeError, ValueError):
-            reason = "embedding provider did not return measured usage"
+            try:
+                raw_embedding = self.embedding_provider(raw_payload)
+            except (TypeError, ValueError) as exc:
+                raise _EmbeddingCallFailed(
+                    f"embedding provider call raised {type(exc).__name__}"
+                ) from exc
+            vector, usage = self._normalize_embedding(raw_embedding)
+        except (_EmbeddingCallFailed, TypeError, ValueError) as exc:
+            reason = (
+                str(exc)
+                if isinstance(exc, _EmbeddingCallFailed)
+                else "embedding provider did not return measured usage"
+            )
             self._record_event(
                 "embed.block",
                 request,
@@ -841,16 +861,31 @@ class StaticModelGateway:
                 reason=reason,
             )
         payload = self._with_sampling_envelope(raw_payload, request, budget)
-        try:
-            if provider is None:
-                raise ValueError("selected model provider is not configured")
-            output_ref, usage, tool_calls = self._normalize(provider(payload))
-        except (TypeError, ValueError) as exc:
-            reason = (
-                str(exc)
-                if isinstance(exc, InvalidProviderToolCalls)
-                else "provider did not return measured usage"
-            )
+        # 🔴 **호출이 터진 것과 반환 계약을 어긴 것은 다르다** (실측 2026-08-19).
+        #    잘못된 API 키가 던진 `UnicodeEncodeError`(= `ValueError` 하위형)가
+        #    "measured usage 없음" 으로 보고돼, 원인을 임베딩 계약에서 찾게 만들었다.
+        #    봉쇄는 옳았고 **이름이 틀렸다** — 그래서 두 단계를 갈랐다.
+        #    🔒 예외 **클래스 이름**만 싣는다: 메시지 본문에는 페이로드 조각이 섞일 수
+        #    있고, 차단 사유가 그 요청의 사본이 되면 안 된다.
+        failure: str | None = None
+        if provider is None:
+            failure = "selected model provider is not configured"
+        else:
+            try:
+                raw_completion = provider(payload)
+            except (TypeError, ValueError) as exc:
+                failure = f"provider call raised {type(exc).__name__}"
+            else:
+                try:
+                    output_ref, usage, tool_calls = self._normalize(raw_completion)
+                except (TypeError, ValueError) as exc:
+                    failure = (
+                        str(exc)
+                        if isinstance(exc, InvalidProviderToolCalls)
+                        else "provider did not return measured usage"
+                    )
+        if failure is not None:
+            reason = failure
             self._record_event(
                 "block",
                 request,
