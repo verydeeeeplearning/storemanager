@@ -139,3 +139,68 @@ def test_the_reader_role_cannot_touch_the_encrypted_source_archive(
     conn.execute("SELECT set_config('app.tenant_id', %s, false)", (_TA,))
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         conn.execute("SELECT content_cipher FROM okf_source_audit").fetchall()
+
+
+# ── 리더 롤이 LightRAG 원문 테이블을 못 본다 (PLAN_52 Phase 6 · 실측 2026-08-19) ──
+#
+# 🔴 kp-db 를 직접 조회해 보니 `okf_embeddings`·`okf_source_audit` 은 `rls=true` 인데
+#    `lightrag_*` 11개는 전부 `rls=false` 였고, `kp_app`(NOBYPASSRLS)이 **그 전부에
+#    SELECT** 를 갖고 있었다. RLS 없는 테이블에서 NOBYPASSRLS 는 아무것도 막지 않는다 —
+#    우리 테이블 둘을 잠그고 **문서 원문이 실제로 사는 열한 개**를 열어 둔 셈이다.
+#
+# 🔒 원인은 결정이 아니라 부수효과였다. `0002` 의 `GRANT SELECT ON ALL TABLES IN SCHEMA
+#    ag_catalog`(AGE Cypher 용)에 LightRAG 테이블이 같은 스키마라는 이유로 쓸려 들어갔다.
+
+_LIGHTRAG_TEXT_TABLES = ("lightrag_doc_full", "lightrag_doc_chunks", "lightrag_llm_cache")
+
+
+def test_the_reader_role_cannot_read_lightrag_document_text(kp_app_conn_factory):
+    """🚨 **정본 RED** — 문서 원문이 통째로 읽히고 있었다."""
+    conn = kp_app_conn_factory()
+    conn.execute("SELECT set_config('app.tenant_id', %s, false)", (_TA,))
+    try:
+        for table in _LIGHTRAG_TEXT_TABLES:
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                conn.execute(f"SELECT count(*) FROM ag_catalog.{table}")
+            conn.rollback()
+    finally:
+        conn.close()
+
+
+def test_no_privilege_of_any_kind_survives_on_lightrag_tables(kp_app_conn_factory):
+    """🔒 SELECT 만 지우면 INSERT/UPDATE 가 남을 수 있다 — 권한 **집합**을 비운다.
+
+    ⚠️ 열거가 0건이면 이 검사는 공허하다. 그래서 대상 테이블이 실재하는지 먼저 단언한다.
+    """
+    conn = kp_app_conn_factory()
+    try:
+        existing = conn.execute(
+            "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'ag_catalog' AND c.relname LIKE 'lightrag\_%'"
+        ).fetchone()[0]
+        assert existing > 0, "lightrag 테이블이 하나도 없다 — 이 검사가 아무것도 안 본다"
+
+        leaked = conn.execute(
+            "SELECT table_name, privilege_type FROM information_schema.table_privileges "
+            "WHERE grantee = 'kp_app' AND table_name LIKE 'lightrag\_%' ORDER BY 1, 2"
+        ).fetchall()
+        assert leaked == [], f"리더 롤에 LightRAG 권한이 남아 있다: {leaked}"
+    finally:
+        conn.close()
+
+
+def test_the_adapter_read_path_still_works(kp_app_conn_factory, kp_writer_conn_factory):
+    """🔒 **양성 대조** — 회수가 읽기 경로를 깨지 않았는가.
+
+    어댑터는 `okf_embeddings` 와 AGE Cypher 만 쓴다(실측). 그 둘이 계속 살아 있어야
+    이 회수가 "노출만 없앤 것" 이 된다. 이것이 빨개지면 너무 많이 지운 것이다.
+    """
+    _seed(kp_writer_conn_factory)
+    assert _visible(kp_app_conn_factory, _TA) == {"kprls:a", "kprls:g"}
+
+    conn = kp_app_conn_factory()
+    try:
+        # AGE 카탈로그는 Cypher 실행에 필요하다 — 여기까지 지우면 검색이 죽는다.
+        conn.execute("SELECT count(*) FROM ag_catalog.ag_graph").fetchone()
+    finally:
+        conn.close()
