@@ -137,9 +137,31 @@ def _to_messages(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
                 item["tool_calls"] = [_openai_tool_call(call) for call in m["tool_calls"]]
             converted.append(item)
         return converted
+    # 🔴 **`system_prompt` 를 읽지 않고 있었다** (실측 2026-08-19). 필드는 채워져
+    #    있었고 변환이 통째로 버렸다 — 빈 문자열이 아니라 필드째라서 아무도 못 봤다.
+    #    두 가지가 조용히 꺼져 있었다:
+    #      · LightRAG 의 추출 **형식 지시**(`operate.py:3488`) → 모델이 형식을 지어내
+    #        파싱 0건. 잡은 `processed`, 지식 그래프는 빈 채로.
+    #      · 우리 D10 **프롬프트 인젝션 격리 지시** → 보안 통제가 도달한 적 없음.
+    #    ⚠️ vision 경로(`_sanitize_vision_messages`)는 처음부터 넣고 있었다. 갈라진
+    #    쪽은 텍스트였고, 갈라진 줄 몰랐다.
+    built: list[dict[str, Any]] = []
+    system = str(payload.get("system_prompt") or "")
+    if system:
+        built.append({"role": "system", "content": system})
+    # gleaning(재추출)은 직전 왕복을 history 로 넘긴다 — 버리면 2차 추출이 1차를 모른다.
+    history = payload.get("history_messages")
+    if isinstance(history, list):
+        for item in history:
+            if isinstance(item, Mapping) and item.get("content") not in (None, ""):
+                built.append(
+                    {"role": str(item.get("role", "user")), "content": str(item["content"])}
+                )
     for key in ("prompt", "text", "input"):
         if payload.get(key) not in (None, ""):
-            return [{"role": "user", "content": str(payload[key])}]
+            built.append({"role": "user", "content": str(payload[key])})
+            return built
+    # 🔒 지시·history 가 있어도 **본문이 없으면 거부한다.** 조용한 빈 호출을 만들지 않는다.
     raise ValueError("model input missing; refusing dict-string fallback")
 
 
