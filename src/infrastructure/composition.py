@@ -2510,7 +2510,7 @@ def build_agent_tick_driver(
             context_for=lambda _request, _ctx=ctx: _ctx,
         )
         model = GatewayBoundModelFactory(ctx=ctx, gateway=traced_gateway)(
-            ctx.identity.model_name or "deepseek:deepseek-chat"
+            ctx.identity.model_name or "deepseek:deepseek-v4-flash"
         )
         if store_for is None:
             raise InvalidValue(
@@ -3639,7 +3639,12 @@ def build_model_gateway(
     else:
         provider = _degraded_provider
 
-    review_model = os.environ.get("DEEPSEEK_REVIEW_MODEL", "deepseek-reasoner").strip()
+    # 🔴 **별칭은 이 검사를 통과하면서 거짓말을 한다**(실측 2026-08-19). 예전 기본값
+    #    `deepseek-reasoner` 는 `deepseek-chat` 과 **똑같이 `deepseek-v4-flash` 로 해소**돼,
+    #    이름은 달라 아래 `!=` 를 통과하는데 실제로는 자기가 자기를 검토하고 있었다.
+    #    게다가 추론은 이제 별도 모델이 아니라 파라미터(`thinking`)라 이름으로는 살 수 없다.
+    #    ⇒ 실재하는 **다른** 모델(`deepseek-v4-pro`)을 쓴다(사용자 결정 2026-08-19).
+    review_model = os.environ.get("DEEPSEEK_REVIEW_MODEL", "deepseek-v4-pro").strip()
     review_provider: Any = None
     if deepseek_key and review_model and review_model != model:
         # 🔒 근거 대조는 **판정과 다른 모델**이어야 한다(도너 설계서 7.1). 같으면 슬롯을

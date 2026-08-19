@@ -31,7 +31,7 @@ from src.infrastructure.okf.embedding import make_openai_embedder  # noqa: E402
 def smoke_model_providers() -> tuple[str, int, int]:
     deepseek_key = os.environ.get("DEEPSEEK_API_KEY", "")
     openai_key = os.environ.get("OPENAI_API_KEY", "")
-    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat").strip()
+    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-v4-flash").strip()
     embedding_model = os.environ.get("KP_EMBEDDING_MODEL", "text-embedding-3-small").strip()
     expected_dimension = int(os.environ.get("KP_EMBEDDING_DIM", "1536"))
     if not deepseek_key or not openai_key or not model or not embedding_model:

@@ -46,8 +46,8 @@ _DEFAULT_BUDGET_CAPS: Mapping[str, int] = {
     "max_no_progress_turns": 20,
     "max_repeated_tool_calls": 30,
 }
-_DEFAULT_MODEL = "deepseek-chat"
-_DEFAULT_REVIEW_MODEL = "deepseek-reasoner"
+_DEFAULT_MODEL = "deepseek-v4-flash"
+_DEFAULT_REVIEW_MODEL = "deepseek-v4-pro"
 """근거 대조 슬롯. **판정 모델과 달라야 한다** — 같은 모델이 자기 판정을 검토하면
 통과율만 오른다(도너 설계서 7.1). 게이트웨이가 런타임에 동일성을 거부한다."""
 

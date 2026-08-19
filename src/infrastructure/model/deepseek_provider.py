@@ -24,7 +24,13 @@ from src.infrastructure.model.openai_provider import (
     _to_messages,
 )
 
-DEFAULT_MODEL = "deepseek-chat"
+# 🔒 **정식 모델 ID 를 쓴다 — 별칭이 아니다**(사용자 결정 2026-08-19).
+#    `deepseek-chat` 은 공급자가 v4 계열로 개편하며 남긴 레거시 별칭이라, 라이브
+#    `GET /models` 목록에 **없다**(실측: `deepseek-v4-flash`·`deepseek-v4-pro` 둘뿐).
+#    지금은 v4-flash 로 해소되지만 별칭은 공급자가 언제든 걷어낼 수 있고, 무엇보다
+#    별칭끼리는 이름이 달라도 같은 실체라 **"다른 모델" 검사를 조용히 통과시킨다**
+#    (근거대조 슬롯이 실제로 그렇게 자기검토가 돼 있었다).
+DEFAULT_MODEL = "deepseek-v4-flash"
 # 🔒 **API 가 스스로 말한 상한이다 — 우리가 고른 숫자가 아니다**(실측 2026-08-19).
 #    `max_tokens=500_000` 을 보내면 DeepSeek 이 이렇게 거절한다:
 #        "Invalid max_tokens value, the valid range of max_tokens is [1, 393216]"

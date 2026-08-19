@@ -4,7 +4,11 @@ tenant별 PolicySnapshot(budget_caps·provider_allowlist 포함)을 정적으로
 """
 
 from src.domain.interfaces import ports
-from src.infrastructure.policy.static_policy_provider import StaticPolicyProvider
+from src.infrastructure.policy.static_policy_provider import (
+    _DEFAULT_MODEL,
+    _DEFAULT_REVIEW_MODEL,
+    StaticPolicyProvider,
+)
 from test.builders import make_identity
 
 
@@ -19,7 +23,7 @@ def test_snapshot_for_carries_tenant_and_allowlist():
     assert snap.provider_allowlist == ("deepseek",)
     # 판정 모델 + 근거 대조 모델. review 슬롯이 `allowed_models`에 없으면 게이트웨이가
     # review 호출을 차단한다 — 정책이 허용한 모델만 돈다는 규칙은 라우트와 무관하다.
-    assert snap.allowed_models == ("deepseek-chat", "deepseek-reasoner")
+    assert snap.allowed_models == (_DEFAULT_MODEL, _DEFAULT_REVIEW_MODEL)
 
 
 def test_budget_caps_have_token_and_turn_limits():
@@ -46,9 +50,9 @@ def test_embedding_route_is_frozen_separately_from_text_model():
         provider_allowlist=("deepseek", "openai"),
         embedding_provider="openai",
         embedding_model="text-embedding-3-small",
-    ).snapshot_for(make_identity(model_name="deepseek-chat"))
+    ).snapshot_for(make_identity(model_name=_DEFAULT_MODEL))
 
-    assert snap.allowed_models == ("deepseek-chat", "deepseek-reasoner")
+    assert snap.allowed_models == (_DEFAULT_MODEL, _DEFAULT_REVIEW_MODEL)
     assert snap.embedding_provider == "openai"
     assert snap.embedding_model == "text-embedding-3-small"
 
@@ -71,11 +75,13 @@ def test_the_review_slot_is_frozen_separately_and_differs_from_the_analyst():
 
     같은 모델이 자기 판정을 검토하면 통과율만 오른다(도너 설계서 7.1).
     """
-    snap = StaticPolicyProvider().snapshot_for(make_identity(model_name="deepseek-chat"))
+    snap = StaticPolicyProvider().snapshot_for(make_identity(model_name=_DEFAULT_MODEL))
 
     assert snap.review_provider == "deepseek"
-    assert snap.review_model == "deepseek-reasoner"
-    assert snap.review_model != "deepseek-chat"
+    # 🔒 리터럴을 복제하지 않는다 — 값의 정당성(별칭 금지·allowlist 포함·요율 존재)은
+    #    `test/unit/model/test_review_model_is_really_a_different_model.py` 가 지킨다.
+    assert snap.review_model == _DEFAULT_REVIEW_MODEL
+    assert snap.review_model != _DEFAULT_MODEL  # 위에서 넘긴 판정 신원의 모델
     assert snap.review_model in snap.allowed_models
 
 
@@ -84,15 +90,15 @@ def test_configuring_the_reviewer_as_the_analyst_is_refused():
     import pytest
 
     with pytest.raises(ValueError, match="review model"):
-        StaticPolicyProvider(review_model="deepseek-chat")
+        StaticPolicyProvider(review_model=_DEFAULT_MODEL)
 
 
 def test_grounding_can_be_disabled_explicitly_and_then_the_slot_is_empty():
     """review 슬롯을 비우면 정책이 그 사실을 말한다 — 게이트웨이가 review 호출을 막는다."""
     snap = StaticPolicyProvider(review_model=None).snapshot_for(
-        make_identity(model_name="deepseek-chat")
+        make_identity(model_name=_DEFAULT_MODEL)
     )
 
     assert snap.review_model is None
     assert snap.review_provider is None
-    assert snap.allowed_models == ("deepseek-chat",)
+    assert snap.allowed_models == (_DEFAULT_MODEL,)

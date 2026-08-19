@@ -27,12 +27,14 @@ import pytest
 from src.infrastructure.agents.apps import build_patrol_agent, patrol_tools
 from src.infrastructure.agents.config.container import build_container
 from src.infrastructure.agents.model_seam import GatewayBoundModelFactory, ModelCallBlocked
-from src.infrastructure.model.deepseek_provider import make_deepseek_provider
+from src.infrastructure.model.deepseek_provider import DEFAULT_MODEL, make_deepseek_provider
 from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_run_context
 
-_MODEL = "deepseek-chat"
+# 🔒 프로바이더가 실제로 보고하는 모델과 같아야 한다 — 어긋나면 게이트웨이가
+#    "provider usage model mismatch" 로 막는다(리터럴로 두었다가 실제로 그랬다).
+_MODEL = DEFAULT_MODEL
 
 
 class _Bound:

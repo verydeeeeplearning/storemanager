@@ -14,6 +14,7 @@ from src.domain.services.model_token_estimator import (
 )
 from src.infrastructure.model.deepseek_provider import (
     DEFAULT_MAX_COMPLETION_TOKENS,
+    DEFAULT_MODEL,
     _counter,
     make_deepseek_provider,
 )
@@ -76,7 +77,7 @@ def test_constructs_chatdeepseek_with_defaults(monkeypatch: pytest.MonkeyPatch):
 
     (kwargs,) = created
     assert {k: v for k, v in kwargs.items() if k != "api_key"} == {
-        "model": "deepseek-chat",
+        "model": DEFAULT_MODEL,
         "temperature": 1.0,
         "top_p": 1.0,
         # ChatDeepSeek 생성자는 OpenAI 호환 ``max_tokens``를 받는다.
@@ -132,7 +133,7 @@ def test_forwards_messages_sampling_and_budget_cap():
     assert text == "ok-response"
     assert usage["input_tokens"] == 11
     assert usage["output_tokens"] == 7
-    assert usage["model_name"] == "deepseek-chat"
+    assert usage["model_name"] == DEFAULT_MODEL
     assert usage["estimated_cost_krw"] > 0
     assert usage["usage_provenance"] == "measured"
     assert usage["usage_estimator_version"] == "provider-reported"

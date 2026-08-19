@@ -27,14 +27,14 @@ class Settings(BaseSettings):
     )
 
     # --- 모델 슬롯 (역할별로 분리) ---------------------------------------
-    analyst_model: str = "deepseek:deepseek-chat"
+    analyst_model: str = "deepseek:deepseek-v4-flash"
     """판정 후보 생성. 재현율 우선이라 호출량이 많다."""
 
-    review_model: str = "deepseek:deepseek-reasoner"
+    review_model: str = "deepseek:deepseek-v4-pro"
     """근거 대조 전용. analyst_model과 반드시 달라야 한다."""
 
-    concierge_model: str = "deepseek:deepseek-chat"
-    searcher_model: str = "deepseek:deepseek-chat"
+    concierge_model: str = "deepseek:deepseek-v4-flash"
+    searcher_model: str = "deepseek:deepseek-v4-flash"
 
     # --- 판정/알림 예산 ---------------------------------------------------
     daily_signal_budget: int = 5
