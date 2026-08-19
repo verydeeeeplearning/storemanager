@@ -2,7 +2,13 @@
 
 > 코딩 에이전트가 진행할 수 없는 외부 계정·법무·정책·결정 항목. 각 항목 완료 시 체크하고
 > 관련 PLAN/레지스터에 반영한다. 코드 작업은 이 입력이 오면 이어서 진행한다.
-> 최종 갱신: 2026-06-25.
+> 최종 갱신: **2026-08-19**.
+>
+> ⚠️ 이 줄은 2026-08-19 까지 `2026-06-25` 라고 적혀 있었다 — 본문은 08-16 까지 갱신돼
+> 있었는데 헤더만 두 달 낡아, 읽는 사람이 **문서 전체를 낡은 것으로 오해**하기 쉬웠다.
+>
+> 🔴 **GCP 배포를 이어받았다면 `docs/operations/HANDOFF_20260819_GCP배포.md` 를 먼저 읽어라.**
+> 이 문서에 없는 차단 2건(git 에 커밋된 실 시크릿 · 인입 워커 Cloud Run Job 부재)이 거기 있다.
 
 ---
 
@@ -173,7 +179,10 @@ run에 고정되므로, 같은 버전으로 다른 지시를 보내면 eval·rep
       F06 dossier 기능이 이 테이블 행의 존재를 전제한다
 
 ### 11.4 ✅ 실키 스모크 — DeepSeek (해소 2026-08-16)
-provider를 NVIDIA에서 DeepSeek로 전환했다(`deepseek-chat`).
+provider를 NVIDIA에서 DeepSeek로 전환했다.
+⚠️ 아래 스모크 기록의 `deepseek-chat` 은 **당시 모델명**이다. 2026-08-19 에 정식 ID
+`deepseek-v4-flash` 로 교체됐고 `deepseek-chat`·`deepseek-reasoner` 는 레거시 별칭이다
+(둘 다 v4-flash 로 해소된다 — 실측). 저장된 테넌트 정책은 마이그레이션 `0085` 가 옮긴다.
 - [x] `DEEPSEEK_API_KEY` 발급 → env 설정 (사람, 완료)
 - [x] 스모크 1회 실행 — **PASS**: `MODEL_PROVIDER_SMOKE_PASS model=deepseek-chat tokens=10 dimension=1536`
 

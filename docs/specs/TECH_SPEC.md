@@ -51,9 +51,9 @@ Cloud Scheduler ──POST /tick──> FastAPI (api 컨테이너)
 | 지속 체크포인트 | langgraph-checkpoint-postgres ≥3.1,<4 (PostgresSaver) |
 | MCP | langchain-mcp-adapters ≥0.3,<0.4 + jsonschema ≥4.26 |
 | DB 드라이버 | psycopg[binary] ≥3.2 |
-| LLM (텍스트) | **langchain-nvidia-ai-endpoints** (ChatNVIDIA, `z-ai/glm-5.2`) |
+| LLM (텍스트) | **langchain-deepseek ≥1,<2** (ChatDeepSeek, `deepseek-v4-flash`) — PLAN_44 Phase 4 |
 | LLM (임베딩·비전) | openai ≥2,<3 — **OKF 전용** |
-| 관측성 | langsmith ≥0.9 · opentelemetry-sdk ≥1.20 + OTLP HTTP exporter (둘 다 env-gated, 기본 off) |
+| 관측성 | **langfuse ≥4.14.4,<5**(self-host) · opentelemetry-sdk ≥1.20 + OTLP HTTP exporter (env-gated, 기본 off) |
 | 보안 | PyJWT[crypto] ≥2.10 (JWKS ES256/RS256) · cryptography ≥49 (Ed25519) · google-auth (Cloud Scheduler OIDC) · Pillow ≥12.2 (이미지 정화) |
 
 > **langgraph 1.x floor가 하드 요구사항**이다. 0.x→1.x에서 `interrupt`/`Command`/`PostgresSaver` API가 대변경돼 하위 버전에서는 import 자체가 깨진다.
@@ -297,7 +297,7 @@ State Plane과 **물리적으로 분리된 Postgres 16** 인스턴스다.
 
 | 모듈 | 역할 |
 |---|---|
-| `nvidia_provider.py` | **텍스트 기본** — ChatNVIDIA (`z-ai/glm-5.2`) |
+| `deepseek_provider.py` | **텍스트 기본** — ChatDeepSeek (`deepseek-v4-flash`) |
 | `openai_provider.py` | **OKF 임베딩·비전 전용** — `text-embedding-3-small` / **1536차원 고정** |
 | `routing_gateway.py` | 용도·데이터등급 기반 라우팅 |
 | `budget_ledger.py` | **durable 예산 원장** — DB 지속. 프로세스 재시작이 예산을 리셋하지 않음 |

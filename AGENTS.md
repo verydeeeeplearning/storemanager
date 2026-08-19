@@ -124,6 +124,13 @@
 - **남은 구현 묶음**: `PLAN_32` OKF Knowledge Plane 잔여(A7 임베딩 dim 동결·A10 인입 e2e·전14법령 대량적재·운영 GCE 배포 — **실어댑터와 P0 confirmation은 완료**), ~~F-D /tick 실배선~~(✅ PLAN_38 Phase 4~7), ~~운영 표면 하드닝~~(✅ Phase 8), ~~§6 보안 동적검증~~(✅ Phase 9 — vision sanitizer·KP RLS·Cypher lock-in·동시성 2026-06-27), ~~LangSmith/OTel real sink/exporter~~(✅ 2026-08-15 — 싱크를 self-host Langfuse로 단일화하고 프로덕션 조립으로 실 span 관통 검증. 잔여=운영 인스턴스 배포, PLAN_34), 카카오·POS 실배선(PLAN_37·PLAN_02), PLAN_34 Cloud Run/Scheduler/CI 실제 rollout, ~~PLAN_38 F-J~~(✅ evidence closeout 2026-07-17 — PLAN_38 잔여 0). PLAN_35 잔여=실 read model web 표면. PLAN_36 개발측 잔여 없음(2026-07-17 정정 — 잔여=독립 노무 검수 Ed25519 서명뿐). PLAN_37 amendments overlay(EXE-01 사진재설계·문의하기·카카오 부분개방·온보딩 동의). Phase 2 `PLAN_08`–`PLAN_23`은 In Progress이며, 특히 실제 실행승인은 approval-linked outbox+resume 원자 계약 전까지 제품 표면에서 fail-closed다. Phase 2는 현재 Phase 1 완료 게이트로 세지 않는다.
 - **계획 문서 범위**: 계획 문서는 번호상 `PLAN_43`까지 존재한다(정본=`PLAN_00 §1.1.1`). "남은 plan"은 번호가 아니라 `PLAN_00 §1.1 Active Plan Registry`의 `implementation_status`/`gate_status`와 `PLAN_25` 현재 포인터로 판단한다.
 
+🔴 **배포를 이어받는 경우 `docs/operations/HANDOFF_20260819_GCP배포.md` 를 먼저 읽는다.**
+차단 3건이 그 문서에 정리돼 있다 — ① `.env.bak.20260815` 이 추적 파일로 `origin/main` 에
+있고 현행 키 15개와 해시가 같다(회전 전 배포 금지) ② 인입·파기 워커에 Cloud Run Job 이
+없어 업로드가 조용히 큐에 쌓인다(PLAN_34 A.12) ③ LAB-01 게이트 2건은 사람 서명이다.
+①·②는 각각 `test/security/test_no_secret_files_tracked.py` ·
+`test/unit/deploy/test_backend_deploy_workflow.py` 가 센서로 등재하고 있다.
+
 **사람 개입 필요(작업 전 확인)**:
 - `PLAN_00` C4 가격: ✅ **운영 중 결정**(2026-06-26) — 최종 가격 숫자는 출시·운영하며 확정, 현 시점 비차단. cost 게이트는 잠정값으로 진행.
 - `PLAN_25` W0.4 개인정보보호법 입력: **직원 동의문서 = 사용자 전달 → 반영**(2026-06-26, 동의 문구·범위는 개발 결정사항 아님). 개발측 잔여 = 목적 제한·retention/redaction 메커니즘.

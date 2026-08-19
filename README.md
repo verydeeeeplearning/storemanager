@@ -54,6 +54,7 @@ pnpm run e2e:test   # 웹 E2E
 | [`TESTING.md`](TESTING.md) | 백엔드 Agent Kernel 테스트 경로·마커·실행 명령 (정본) |
 | [`e2e/SSOT.md`](e2e/SSOT.md) | 웹 Playwright critical flow 운영 규칙 |
 | [`docs/plans/PLAN_00_index.md`](docs/plans/PLAN_00_index.md) | 활성 계획 레지스터 · 빌드 순서 · ADR |
+| 🔴 [`docs/operations/HANDOFF_20260819_GCP배포.md`](docs/operations/HANDOFF_20260819_GCP배포.md) | **GCP 배포를 이어받는다면 여기부터** — 차단 3건·착수 순서·이 레포의 함정 |
 | [`docs/application/README.md`](docs/application/README.md) | 모바일 앱 설계 산출물 인덱스 — 아키텍처·온보딩·기능화면·미결정책, 그리고 `prototypes/`·`design/`으로의 진입점 |
 
 ---

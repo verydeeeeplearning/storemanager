@@ -30,7 +30,10 @@ contract 이전 실패는 자동 rollback하고, contract 경계 이후는 아�
 - production DSN과 provider/API credentials의 신규 Secret Manager version
 - 검토된 MCP server URL/schema/credential ref와 원격 sandbox control-plane endpoint/profile
 - tenant별 최초 artifact 선택인 `RUNTIME_BASELINE_ROUTES_JSON`
-- NVIDIA production endpoint에 사용할 새 API key와 해당 endpoint의 이용 조건/용량
+- DeepSeek production endpoint에 사용할 새 API key와 해당 endpoint의 이용 조건/용량
+  (⚠️ 2026-08-19 정정 — 이 줄은 `NVIDIA`라 적고 있었다. PLAN_44가 텍스트 모델을 DeepSeek로
+  옮겼고 `nvidia_provider.py`도 `langchain-nvidia` 의존도 레포에 없다. 같은 문서 §3의
+  env 블록은 2026-08-17에 고쳐졌는데 이 산문 두 줄이 남아 있었다)
 - 2026 공식자료 rules package의 요율·공휴일·계산 분기와 연차/퇴직금 자격·점주 노출에 대한 독립
   노무 전문가 검토, exact-target Ed25519 서명, trusted public-key keyring
 
@@ -63,7 +66,7 @@ identity에 필요한 secret만 개별 accessor로 연결한다. deploy identity
 Cloud Run은 Secret Manager의 별도 regional-secret API를 [지원하지 않으므로](https://docs.cloud.google.com/run/docs/configuring/services/secrets#limitations),
 Cloud Run과 호환되는 global resource에 `user-managed` 서울 단일 replica를 사용한다. 이는 secret
 데이터를 서울에만 복제하면서 Cloud Run `--set-secrets` 통합을 유지한다. `--infrastructure-only`는
-빈 container만 만들며 값이나 version을 받거나 저장하지 않는다. 노출된 NVIDIA key를 폐기한 뒤
+빈 container만 만들며 값이나 version을 받거나 저장하지 않는다. 노출된 키(§2 마지막 문단)를 폐기한 뒤
 새 값을 포함한 모든 값을 Secret Manager UI에서 version으로 입력한다. 마지막 bootstrap은 값을
 읽지 않고 최신 enabled version의 **숫자만** 조회해 GitHub 변수를 불변 version에 pin한다. workflow는
 `:latest`, 누락·여분 binding, app DSN 불일치와 artifact/tenant route 불일치를 거부한다.
