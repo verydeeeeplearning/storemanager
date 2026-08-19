@@ -10,7 +10,9 @@ from __future__ import annotations
 from enum import StrEnum
 
 GRADER_CONFIDENCE_THRESHOLD = 0.75
-GRADER_MAX_ROUNDS = 3
+# 사용자 결정 2026-08-19(비용 상한 해제)로 3 → 20. 라운드 수는 품질 대 비용의 교환이고,
+# 비용 쪽 제약을 걷어냈으므로 품질 쪽으로 민다. 무한루프 방어라는 역할은 그대로다.
+GRADER_MAX_ROUNDS = 20
 
 
 class GraderDecision(StrEnum):

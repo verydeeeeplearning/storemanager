@@ -131,7 +131,9 @@ def _build_rag_anything_with_env(
 #    비용이 발생하기 **전에** 막힌다 — 업로드에서 막는 것과 비용 차이가 거의 없다.
 #
 #    ⚠️ 10MB PDF 한 장이 수천 블록이 될 수 있다. 크기 상한은 이것을 대신하지 못한다.
-DEFAULT_MAX_INDEXED_BLOCKS = 3000
+# 사용자 결정 2026-08-19: 비용 상한 해제. 이 값은 예산이 아니라 **폭주 방어**로만 남는다
+# (한 문서가 비정상적으로 많은 블록을 뱉는 경우). 정상 문서는 여기 닿지 않는다.
+DEFAULT_MAX_INDEXED_BLOCKS = 200_000
 
 
 async def ingest_parsed_document(

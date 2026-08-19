@@ -25,7 +25,13 @@ from src.infrastructure.model.openai_provider import (
 )
 
 DEFAULT_MODEL = "deepseek-chat"
-DEFAULT_MAX_COMPLETION_TOKENS = 16_384
+# 🔒 **API 가 스스로 말한 상한이다 — 우리가 고른 숫자가 아니다**(실측 2026-08-19).
+#    `max_tokens=500_000` 을 보내면 DeepSeek 이 이렇게 거절한다:
+#        "Invalid max_tokens value, the valid range of max_tokens is [1, 393216]"
+#    예전 값 16,384 는 그 **4%** 였고 근거 없이 우리가 조인 것이었다. 이 자름은 특히
+#    나쁘다 — 잘린 응답은 오류가 아니라 **짧은 정답처럼 보인다**. 상한을 API 가 말한
+#    값에 맞추면 자르는 주체가 우리에서 API 로 돌아간다.
+DEFAULT_MAX_COMPLETION_TOKENS = 393_216
 _TRANSIENT_STATUS = re.compile(r"^\[(?:429|5\d\d)\]")
 
 

@@ -36,11 +36,19 @@ from src.infrastructure.agents.middleware.guardrails import (
 from src.infrastructure.agents.tools.draft import build_draft_tool
 from src.infrastructure.agents.tools.execute import EXECUTE_TOOL, build_execute_tool
 
-DEFAULT_MAX_MODEL_CALLS = 24
-"""한 실행에서 허용하는 모델 호출 수. ReAct가 이 안에 수렴하지 못하면 끊는다."""
+DEFAULT_MAX_MODEL_CALLS = 400
+"""한 실행에서 허용하는 모델 호출 수. ReAct가 이 안에 수렴하지 못하면 끊는다.
 
-DEFAULT_RECURSION_LIMIT = 60
-"""LangGraph 그래프 스텝 상한(invoke 설정). ModelCallBudget과 겹으로 막는다."""
+사용자 결정 2026-08-19(비용 상한 해제)로 24 → 400. 24는 비용을 아끼려고 고른 값이라
+**긴 작업이 정답에 닿기 전에 끊겼고**, 끊긴 실행은 오류가 아니라 *미완성 답*으로 보인다.
+🔒 그래도 유한하게 둔다 — 이것과 `max_no_progress_turns`가 예산을 푼 뒤 남은 유일한
+   runaway 제동이다."""
+
+DEFAULT_RECURSION_LIMIT = 1_000
+"""LangGraph 그래프 스텝 상한(invoke 설정). ModelCallBudget과 겹으로 막는다.
+
+`max_model_calls`보다 커야 한다 — 한 모델 호출이 여러 그래프 스텝을 쓰므로, 이쪽이
+작으면 모델 예산이 남았는데 그래프가 먼저 죽는다(그러면 원인이 예산으로 잘못 읽힌다)."""
 
 
 def online_middleware(

@@ -1378,7 +1378,12 @@ def build_okf_openai_vision(
         allowed_models=(model,),
         provider_allowlist=("openai",),
     )
-    budget = TokenBudget(max_input_tokens=8000, max_output_tokens=2000, max_cost_krw=10000)
+    # 🔒 gpt-4o 의 실제 한계에 맞춘다(실측 2026-08-19). 999,999 를 보내면 OpenAI 가
+    #    "This model supports at most 16384 completion tokens" 로 거절한다. 문맥창은
+    #    128K. 예전 값(8,000/2,000)은 그 6%·12% 였고 우리가 임의로 조인 것이었다.
+    budget = TokenBudget(
+        max_input_tokens=128_000, max_output_tokens=16_384, max_cost_krw=100_000_000
+    )
     return build_okf_ingest_vision(
         gateway=gateway,
         policy=policy,
@@ -2914,10 +2919,10 @@ def _default_agent_container(
     )
 
 
-_SEARCH_MAX_CALLS = 6
+_SEARCH_MAX_CALLS = 100
 """한 실행이 낼 수 있는 외부 검색 호출 수. 상한에 닿으면 미확인이 돌아온다."""
 
-_SEARCH_MAX_TOKENS = 12_000
+_SEARCH_MAX_TOKENS = 1_000_000
 """검색 결과가 컨텍스트를 먹는 상한. subagent 격리와 함께 비용 폭발을 막는다."""
 
 
@@ -4186,7 +4191,8 @@ def build_okf_ingest_callbacks(
 OKF_INGEST_CEILING_ENV = "OKF_INGEST_CEILING_KRW"
 """전역 코퍼스 인입의 **누적 지출 상한**(원). runaway backstop 이지 예산 편성이 아니다."""
 
-_OKF_INGEST_DEFAULT_CEILING_KRW = 200_000
+# 사용자 결정 2026-08-19: 비용 상한 해제(운영 기본값까지). runaway backstop 만 남긴다.
+_OKF_INGEST_DEFAULT_CEILING_KRW = 1_000_000_000
 
 
 def _build_platform_corpus_ledger() -> Any:

@@ -24,14 +24,27 @@ from src.domain.services.delegation_policy import (
 )
 
 # Phase 1 잠정 budget(PLAN_00 C4 cost 게이트 확정 전). runaway 방지 상한 — 운영 중 조정.
+# 🔒 **"무제한" 을 0 으로 쓰지 않는다.** 이 레포는 0 을 *닫힘*으로 쓰기로 못박았고
+#    (`domain/services/knowledge_quota.py`), `budget_caps` 는 양의 정수만 받는다
+#    (`tenant runtime budget caps must be positive integers`). 그래서 해제는 "큰 값" 으로
+#    표현한다 — 이것은 예산 편성이 아니라 **runaway backstop** 이다.
+#    ⚠️ int4 상한(2,147,483,647) 아래로 둔다 — 예산 컬럼이 int 다.
+UNCAPPED_COST_KRW = 1_000_000_000
+
 _DEFAULT_BUDGET_CAPS: Mapping[str, int] = {
-    "max_turns": 8,
-    "step_budget": 40,
-    "max_input_tokens": 200_000,
-    "max_output_tokens": 40_000,
-    "max_cost_krw": 5_000,
-    "max_no_progress_turns": 3,
-    "max_repeated_tool_calls": 4,
+    "max_turns": 200,
+    "step_budget": 1_000,
+    # 🔒 모델 API 의 실제 한계에 맞춘다(실측 2026-08-19). 입력은 DeepSeek v4 문맥창 1M,
+    #    출력은 API 가 직접 말한 `[1, 393216]` 의 상단이다. 예전 값(20만/4만)은 근거
+    #    없이 우리가 조인 것이었다.
+    "max_input_tokens": 1_000_000,
+    "max_output_tokens": 393_216,
+    "max_cost_krw": UNCAPPED_COST_KRW,
+    # ⚠️ 아래 둘은 **비용 상한이 아니라 퇴행 감지기**다. 진전 없는 턴과 같은 도구 반복은
+    #    돈을 아끼려고 있는 것이 아니라 **망가진 루프를 멈추려고** 있다. 예산을 푼 지금
+    #    오히려 이것이 유일한 runaway 제동이라, 없애지 않고 넉넉히 올렸다.
+    "max_no_progress_turns": 20,
+    "max_repeated_tool_calls": 30,
 }
 _DEFAULT_MODEL = "deepseek-chat"
 _DEFAULT_REVIEW_MODEL = "deepseek-reasoner"
