@@ -110,15 +110,6 @@ def test_a_different_purpose_cannot_borrow_this_ledger() -> None:
     assert "okf_ingest" in (denied.reason or "")
 
 
-def test_a_non_embedding_route_cannot_borrow_this_ledger() -> None:
-    """같은 목적이라도 **텍스트 생성**은 여기로 오지 않는다 — 인입은 임베딩뿐이다."""
-    ledger = PlatformCorpusBudgetLedger(ceiling_krw=1_000)
-
-    denied = _reserve(ledger, _request(route="text"), _policy())
-    assert not denied.allowed
-    assert "embedding" in (denied.reason or "")
-
-
 def test_the_ceiling_is_a_real_backstop_not_a_label() -> None:
     """🔒 상한은 **누적**이다. 호출마다 새로 세면 무한히 쓸 수 있다."""
     policy = _policy()
@@ -165,3 +156,92 @@ def test_it_satisfies_the_ledger_protocol() -> None:
     from src.domain.interfaces.ports import ModelBudgetLedger
 
     assert isinstance(PlatformCorpusBudgetLedger(ceiling_krw=1), ModelBudgetLedger)
+
+
+# ── 추출 route 허용 (PLAN_52 Phase 2 · 사용자 결정 2026-08-19) ────────────────────
+#
+# 🔴 실측: 문서 하나를 실 워커로 통과시켰더니 `doc_full`·`doc_chunks`·`vdb_chunks` 는
+#    1건씩 생겼는데 `vdb_entity`·`vdb_relation` 이 **0건**이었다. 지식 그래프가 비었다.
+#    kp-db 의 `lightrag_doc_status.error_msg` 가 이유를 정확히 적어 두고 있었다:
+#
+#        OKF 인입 추출이 차단됐다: platform corpus ledger accepts only
+#        ['embedding'] route (got 'identity')
+#
+#    임베딩은 통과시키면서 **엔티티/관계 추출 LLM 을 막고 있었다.** RAG-Anything 은
+#    파싱 → 추출 → 임베딩 셋을 다 하는데 원장이 마지막 하나만 열어 둔 것이다.
+#
+# 🔒 route 를 넓혀도 **누수 방향은 안 열린다.** 진짜 방어선은 `allowed_purposes` 다 —
+#    일반 에이전트 호출은 목적에서 걸린다. 그래서 아래 양성 대조가 이 Phase 의 핵심이다.
+
+_TEXT_PROVIDER = "deepseek"
+_TEXT_MODEL = "deepseek-v4-flash"
+
+
+def _text_policy() -> PolicySnapshot:
+    """추출 LLM 이 실제로 지나갈 정책 — 텍스트 모델이 `allowed_models` 에 있어야 한다."""
+    return make_policy(
+        budget_caps=_CAPS,
+        provider_allowlist=(_TEXT_PROVIDER,),
+        allowed_models=(_TEXT_MODEL,),
+    )
+
+
+def _text_request(
+    *, purpose: str = "okf_ingest", route: str = "identity", request_id: str = "mr-txt-1"
+) -> ModelRequest:
+    return make_model_request(
+        purpose=purpose,
+        model_route=route,
+        request_id=request_id,
+        provider_allowlist=(_TEXT_PROVIDER,),
+        identity=make_identity(model_name=_TEXT_MODEL),
+    )
+
+
+def test_extraction_llm_is_accepted_for_corpus_ingest() -> None:
+    """🚨 **정본 RED** — 지식 그래프가 비어 있던 바로 그 호출이다.
+
+    `model_route` 의 기본값이 `identity` 라 추출 LLM 은 이 경로로 온다(`ports` 계약).
+    """
+    ledger = PlatformCorpusBudgetLedger(ceiling_krw=1_000)
+
+    assert _reserve(ledger, _text_request(), _text_policy()).allowed
+
+
+def test_a_general_agent_call_is_still_rejected_by_purpose() -> None:
+    """🔒 **누수 없음의 양성 대조.** route 를 넓힌 뒤에도 목적 가드가 그대로 서 있는가.
+
+    이것이 빨개지면 route 확대가 실제로 원장을 일반 경로에 열어 준 것이다.
+    """
+    denied = _reserve(
+        PlatformCorpusBudgetLedger(ceiling_krw=1_000),
+        _text_request(purpose="agent_turn"),
+        _text_policy(),
+    )
+    assert not denied.allowed
+    assert "okf_ingest" in (denied.reason or "")
+
+
+def test_the_ceiling_still_applies_to_the_extraction_route() -> None:
+    """추출은 임베딩보다 훨씬 비싸다 — 새 경로가 상한 **밖**이면 backstop 이 반쪽이 된다."""
+    ledger = PlatformCorpusBudgetLedger(ceiling_krw=10)
+
+    over = _reserve(ledger, _text_request(), _text_policy(), cost=11)
+    assert not over.allowed
+    assert "ceiling" in (over.reason or "").lower()
+
+
+def test_the_review_route_still_cannot_borrow_this_ledger() -> None:
+    """인입은 판정 모델을 부르지 않는다 — 열어 준 것은 추출 하나뿐임을 못박는다.
+
+    ⚠️ 이 테스트가 예전 `route="text"` 판본을 대체한다. `text` 는 `ports` 계약에 **없는
+    값**이라, 거부되는 것이 당연했고 그래서 아무것도 검사하지 못하고 있었다.
+    `review` 는 실재하는 route 다 — 이제야 진짜 대조가 된다.
+    """
+    denied = _reserve(
+        PlatformCorpusBudgetLedger(ceiling_krw=1_000),
+        _text_request(route="review"),
+        _text_policy(),
+    )
+    assert not denied.allowed
+    assert "route" in (denied.reason or "")

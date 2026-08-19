@@ -642,7 +642,15 @@ class PlatformCorpusBudgetLedger:
 
     ceiling_krw: int
     allowed_purposes: frozenset[str] = frozenset({"okf_ingest"})
-    allowed_routes: frozenset[str] = frozenset({"embedding"})
+    #: 🔴 **한때 `{"embedding"}` 뿐이었다** — 그래서 임베딩은 통과하는데 엔티티/관계
+    #: 추출 LLM 이 막혀, 문서가 색인은 되고 **지식 그래프는 비는** 상태가 됐다
+    #: (실측 2026-08-19: `vdb_chunks` 1건 / `vdb_entity` 0건). RAG-Anything 은 파싱·추출·
+    #: 임베딩 셋을 다 하는데 원장이 마지막 하나만 열어 둔 것이다.
+    #:
+    #: 🔒 넓혀도 누수 방향은 안 열린다 — 진짜 방어선은 위의 `allowed_purposes` 다.
+    #: 일반 에이전트 호출은 목적에서 걸리므로 route 를 넓혀도 이 원장으로 못 들어온다.
+    #: `review` 는 여전히 밖이다: 인입은 판정 모델을 부르지 않는다.
+    allowed_routes: frozenset[str] = frozenset({"embedding", "identity"})
     _inner: InMemoryModelBudgetLedger = field(default_factory=InMemoryModelBudgetLedger)
     _spent_krw: int = 0
 
