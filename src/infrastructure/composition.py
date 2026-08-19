@@ -4197,6 +4197,35 @@ OKF_INGEST_CEILING_ENV = "OKF_INGEST_CEILING_KRW"
 """전역 코퍼스 인입의 **누적 지출 상한**(원). runaway backstop 이지 예산 편성이 아니다."""
 
 # 사용자 결정 2026-08-19: 비용 상한 해제(운영 기본값까지). runaway backstop 만 남긴다.
+AT_REST_KEY_ENV = "AT_REST_KEY"
+"""원본 업로드 암호화 보관(D9/A10)의 대칭 키. `pgp_sym_encrypt` 에 그대로 쓴다."""
+
+
+def resolve_at_rest_key() -> str | None:
+    """at-rest 보관 키. **prod 에서 미설정이면 조립을 거부한다.**
+
+    🔒 왜 fail-closed 인가: 대안은 *"키가 없으면 그냥 보관을 안 한다"* 인데, 그러면
+    개인정보 보호 장치가 **env 하나 빠뜨린 것만으로 조용히 꺼진다.** 이 레포가 privacy
+    통제에 일관되게 취하는 자세를 따른다 — 꺼졌다는 사실이 드러나야 한다.
+
+    ⚠️ 그 대가는 명시한다: 운영에서 이 값을 안 넣으면 **인입 워커가 아예 뜨지 않는다.**
+    배포 전에 시크릿을 먼저 넣어야 한다.
+    """
+    key = env_text(AT_REST_KEY_ENV, "").strip()
+    if key:
+        return key
+    if _is_prod():
+        raise RuntimeError(
+            f"APP_ENV=prod requires {AT_REST_KEY_ENV} — 원본 at-rest 암호화 보관 키가 없으면 "
+            "인입을 실행하지 않는다(개인정보 통제가 조용히 꺼지는 것을 막는다)."
+        )
+    _log.warning(
+        "%s 미설정 — 원본 at-rest 암호화 보관을 하지 않는다(dev 한정). 운영에서는 조립이 거부된다.",
+        AT_REST_KEY_ENV,
+    )
+    return None
+
+
 _OKF_INGEST_DEFAULT_CEILING_KRW = 1_000_000_000
 
 

@@ -235,3 +235,27 @@ async def purge_doc_index_job(
     finally:
         restore_pg_env(previous_env)
         shutil.rmtree(actual_workdir, ignore_errors=True)  # D9
+
+    # 🔴 **암호화 보관본도 같이 지운다.** 이것을 빠뜨리면 파기가 "인덱스만 지움" 으로
+    #    조용히 축소되고, `okf_source_audit` 은 안전장치가 아니라 **파기 불가능한 사본**이
+    #    된다. 인입이 보관을 배선한 커밋과 같은 커밋에서 이 줄이 생겼다.
+    # 🔒 이 함수 안에 둔 이유: 호출측 스크립트에 두면 다른 호출자가 생겼을 때 조용히
+    #    빠진다. 파기는 한 곳에서 끝나야 한다.
+    # 🔒 복호 키가 필요 없다 — 지우는 데 `AT_REST_KEY` 는 쓰지 않으므로 파기 워커는
+    #    키를 쥐지 않는다.
+    _delete_source_archive(
+        kp_dsn, doc_id=str(job["doc_id"]), tenant=str(job.get("tenant_id") or "")
+    )
+
+
+def _delete_source_archive(kp_dsn: str, *, doc_id: str, tenant: str) -> None:
+    """보관본 삭제. 테이블이 아직 없으면(보관을 켠 적 없는 배포) 조용히 지나간다."""
+    import psycopg
+
+    from src.infrastructure.okf.at_rest import delete_source_document
+
+    with psycopg.connect(kp_dsn, autocommit=True) as conn:
+        row = conn.execute("SELECT to_regclass('okf_source_audit') IS NOT NULL").fetchone()
+        if row is None or not row[0]:
+            return
+        delete_source_document(conn, doc_id=doc_id, tenant=tenant)

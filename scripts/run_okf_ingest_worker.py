@@ -24,6 +24,7 @@ import os
 import socket
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -36,6 +37,7 @@ from src.infrastructure.batch_env import (  # noqa: E402
 from src.infrastructure.composition import (  # noqa: E402
     build_okf_ingest_callbacks,
     build_storage_adapter,
+    resolve_at_rest_key,
 )
 from src.infrastructure.okf.ingest_handler import build_ingest_handler  # noqa: E402
 from src.infrastructure.okf.ingest_worker import drain_ingest_jobs  # noqa: E402
@@ -76,6 +78,15 @@ def main() -> int:
         )
         return 2
 
+    # at-rest 보관(D9/A10). prod 에서 키가 없으면 여기서 예외로 죽는다 — 개인정보 통제가
+    # env 하나 빠뜨린 것으로 조용히 꺼지지 않게 한다.
+    at_rest_key = resolve_at_rest_key()
+
+    def _kp_conn() -> Any:
+        import psycopg
+
+        return psycopg.connect(kp_dsn, autocommit=True)
+
     handler = build_ingest_handler(
         storage=storage,  # type: ignore[arg-type]  # build_storage_adapter 는 object 를 준다
         kp_dsn=kp_dsn,
@@ -83,6 +94,8 @@ def main() -> int:
         llm_model_func=callbacks.llm_model_func,
         vision_model_func=callbacks.vision_model_func,
         embedding_dim=callbacks.embedding_dim,
+        at_rest_key=at_rest_key,
+        kp_conn_factory=_kp_conn if at_rest_key else None,
     )
 
     worker_id = f"ingest-{socket.gethostname()}-{os.getpid()}"

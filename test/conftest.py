@@ -330,15 +330,22 @@ _KP_APP_DSN = os.environ.get("KP_APP_DATABASE_URL", "postgresql://kp_app:kp_app@
 
 
 def _apply_kp_migrations() -> None:
-    """kp-db에 0001(스키마)·0002(RLS+kp_app 역할) 마이그레이션 적용(멱등). superuser 경로."""
+    """kp-db 마이그레이션을 **번호순 전부** 적용(멱등). superuser 경로.
+
+    🔒 **파일 이름을 손으로 나열하지 않는다.** 예전엔 `0001`·`0002` 를 박아 뒀는데,
+    그러면 새 마이그레이션을 추가해도 **아무 테스트도 그것을 적용하지 않는다** — 실패가
+    아니라 침묵이다(0003 을 추가하다 실제로 밟을 뻔했다). 디렉터리를 읽어 정렬한다.
+    """
     import psycopg
 
     mig = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/kp_migrations"
+    files = sorted(mig.glob("[0-9]*.sql"))
+    assert files, f"kp 마이그레이션을 하나도 못 찾았다: {mig}"
     with psycopg.connect(_KP_DSN, autocommit=True) as conn:
         conn.execute("LOAD 'age'")
         conn.execute("SET search_path = ag_catalog, public")
-        conn.execute((mig / "0001_okf.sql").read_text(encoding="utf-8"))
-        conn.execute((mig / "0002_okf_rls.sql").read_text(encoding="utf-8"))
+        for path in files:
+            conn.execute(path.read_text(encoding="utf-8"))
 
 
 def _require_pg() -> bool:

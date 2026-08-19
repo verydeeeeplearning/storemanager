@@ -8,6 +8,7 @@ from src.infrastructure.okf.at_rest import (
     decrypt_at_rest,
     encrypt_at_rest,
     ensure_pgcrypto,
+    ensure_source_audit_table,
     read_source_document,
     store_source_document,
 )
@@ -52,6 +53,9 @@ def test_source_document_is_keyed_by_tenant_and_doc_id():
     conn = _kp_conn()
     doc_id = "d-atrest-test-1"
     try:
+        # 스키마 소유자는 `kp_migrations/0003` 이다. 저장 함수가 더 이상 DDL 을 돌리지
+        # 않으므로(문서마다 PK 재생성이라 뺐다) 여기서 명시적으로 준비한다.
+        ensure_source_audit_table(conn)
         store_source_document(conn, doc_id=doc_id, tenant="t1", content="tenant one", key="kk")
         store_source_document(conn, doc_id=doc_id, tenant="t2", content="tenant two", key="kk")
 

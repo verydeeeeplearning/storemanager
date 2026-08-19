@@ -113,3 +113,29 @@ def test_adapter_search_sets_tenant_guc():
     adapter = AgeOKFAdapter(lambda: _Conn(), embedder=lambda _t: [0.0] * 1536)
     adapter.search("q", None, None, type("Scope", (), {"tenant_id": "t-spy"})())
     assert ("t-spy",) in guc_calls  # tenant GUC 설정됨
+
+
+def test_the_reader_role_cannot_touch_the_encrypted_source_archive(
+    kp_app_conn_factory, kp_writer_conn_factory
+):
+    """🔒 `okf_source_audit` 은 **복호 가능한 원본**이다 — 검색 reader 가 닿을 이유가 없다.
+
+    0002 가 `GRANT SELECT ON ALL TABLES IN SCHEMA ag_catalog` 를 하므로, 이 테이블이 그
+    시점에 존재했다면 reader 가 읽을 수 있게 된다. 0003 이 명시적으로 회수하는 이유이며,
+    이 테스트는 **회수가 실제로 걸렸는지**를 본다(마이그레이션 순서에 기대지 않는다).
+
+    ⚠️ 암호문이라 괜찮다고 보지 않는다 — 키는 env 하나뿐이고 유출되면 전부 풀린다.
+    권한 회수가 첫 벽, RLS 가 두 번째 벽이다.
+    """
+    writer = kp_writer_conn_factory()
+    writer.execute(
+        "INSERT INTO okf_source_audit(doc_id, tenant, content_cipher, content_encoding) "
+        "VALUES ('rls-doc', %s, pgp_sym_encrypt('비밀', 'k'), 'utf-8') "
+        "ON CONFLICT (tenant, doc_id) DO NOTHING",
+        (_TA,),
+    )
+
+    conn = kp_app_conn_factory()
+    conn.execute("SELECT set_config('app.tenant_id', %s, false)", (_TA,))
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        conn.execute("SELECT content_cipher FROM okf_source_audit").fetchall()
