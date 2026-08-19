@@ -128,9 +128,12 @@ class RunContextResolver:
             max_tool_calls=policy.autonomy_limits.get("max_tool_calls", defaults.max_tool_calls),
             max_runtime_ms=defaults.max_runtime_ms,
             max_action_risk_tier=definition.max_risk_tier,
+            # 🔒 `TokenBudget` 은 **호출당 슬라이스**다(원장 주석: "per-call remaining
+            #    slice"). 누적 상한(`max_output_tokens`)을 여기 그대로 넣으면 첫 호출이
+            #    런 전체 예산을 예약해 **두 번째 호출이 못 들어간다**(PLAN_52 실측).
             token_budget=TokenBudget(
                 max_input_tokens=caps["max_input_tokens"],
-                max_output_tokens=caps["max_output_tokens"],
+                max_output_tokens=caps["max_output_tokens_per_call"],
                 max_cost_krw=caps["max_cost_krw"],
             ),
             timeout_policy=TimeoutPolicy(hitl_approval_timeout_ms=hitl_timeout_ms),

@@ -53,11 +53,19 @@ def test_the_deepseek_output_cap_is_the_api_ceiling_not_a_number_we_picked() -> 
 def test_neither_policy_provider_tightens_below_the_api() -> None:
     """두 프로바이더를 **함께** 본다 — 하나만 고치면 조립 경로에 따라 값이 갈린다."""
     for name, caps in (("postgres", PG_CAPS), ("static", STATIC_CAPS)):
-        assert caps["max_output_tokens"] == DEEPSEEK_API_MAX_OUTPUT_TOKENS, (
-            f"{name} 프로바이더의 출력 예산이 API 상한과 다르다"
+        # ⚠️ **호출당** 상한이 API 상한과 같아야 한다. 예전엔 이 키가 하나였는데,
+        #    같은 숫자가 누적 상한 노릇도 해서 런당 모델 호출이 1회로 묶여 있었다
+        #    (PLAN_52 실측). 여기서 보는 것은 *"우리가 API 보다 조이지 않았는가"* 이고
+        #    그 질문의 대상은 호출당 값이다.
+        assert caps["max_output_tokens_per_call"] == DEEPSEEK_API_MAX_OUTPUT_TOKENS, (
+            f"{name} 프로바이더의 호출당 출력 예산이 API 상한과 다르다"
         )
         assert caps["max_input_tokens"] == DEEPSEEK_DOCUMENTED_CONTEXT_TOKENS, (
             f"{name} 프로바이더의 입력 예산이 문맥창과 다르다"
+        )
+        # 🔒 누적이 호출당보다 작으면 한 번의 호출조차 못 들어간다.
+        assert caps["max_output_tokens"] > caps["max_output_tokens_per_call"], (
+            f"{name}: 누적 출력 상한이 호출당 상한 이하다 — 런이 모델을 여러 번 못 부른다"
         )
 
 

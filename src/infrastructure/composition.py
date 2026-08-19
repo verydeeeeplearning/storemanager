@@ -4036,10 +4036,13 @@ def build_okf_ingest_run_context(
         model_policy_version=policy.model_policy_version,
     )
     caps = policy.budget_caps
+    # 🔒 호출당 슬라이스를 넘긴다 — 누적 상한이 아니다. 인입은 청크마다 추출 LLM 을
+    #    부르므로 이 구별이 없으면 **문서 하나당 호출 1회**에서 멈춘다(PLAN_52 실측:
+    #    호출 2 부터 `remaining model budget exhausted`).
     control = RuntimeControlKnobs(
         token_budget=TokenBudget(
             max_input_tokens=caps["max_input_tokens"],
-            max_output_tokens=caps["max_output_tokens"],
+            max_output_tokens=caps["max_output_tokens_per_call"],
             max_cost_krw=caps["max_cost_krw"],
         )
     )
