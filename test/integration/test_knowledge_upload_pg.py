@@ -84,7 +84,14 @@ def _member(pg_admin, tenant: str, actor: str, role: str, store_id: str | None) 
     )
 
 
-def _client(app_conn_factory, storage: _MemoryStorage, identity: ProductIdentity) -> TestClient:
+def _client(
+    app_conn_factory,
+    storage: _MemoryStorage,
+    identity: ProductIdentity,
+    *,
+    max_uploads_per_hour: int | None = None,
+) -> TestClient:
+    limits = {} if max_uploads_per_hour is None else {"max_uploads_per_hour": max_uploads_per_hour}
     return TestClient(
         create_app(
             readiness_probe=lambda: [],
@@ -94,6 +101,7 @@ def _client(app_conn_factory, storage: _MemoryStorage, identity: ProductIdentity
                 app_conn_factory,
                 storage=storage,
                 ingestion=PostgresKnowledgeIngestion(app_conn_factory),
+                **limits,
             ),
         )
     )
@@ -245,6 +253,91 @@ class TestWhoMayUpload:
         response = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(None))
 
         assert response.status_code == 201, response.text
+
+
+class TestTheUploadRateLimit:
+    """흐름 상한 — 계획서 §3 step1 의 *per-tenant rate limit* (2026-08-18)."""
+
+    def _owner(self, pg_admin, tenant) -> str:
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "owner", None)
+        return actor
+
+    def test_the_next_upload_past_the_limit_is_refused(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        actor = self._owner(pg_admin, tenant)
+        client = _client(
+            app_conn_factory,
+            storage,
+            ProductIdentity(tenant, actor, "owner"),
+            max_uploads_per_hour=1,
+        )
+
+        first = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store))
+        assert first.status_code == 201, first.text
+
+        second = client.post(
+            "/v1/knowledge/documents", headers=_auth(), json=_body(store, data=_PDF + b" 2")
+        )
+        # 🔒 **429 이지 422 가 아니다** — 시간이 지나면 풀리는 유일한 거부다.
+        #    422 로 접으면 화면이 "잠시 후 다시" 를 언제 말할지 알 수 없다.
+        assert second.status_code == 429, second.text
+        assert second.json()["detail"] == "knowledge_upload_rate_limited"
+
+    def test_the_counter_survives_purge_so_churn_is_still_counted(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """🔴 **이것이 잡 테이블로 세지 않는 이유다.**
+
+        파기는 `okf_ingest_jobs` 행을 **지운다**(`finish_purge`). 거기서 세면 *올렸다
+        지웠다* 를 반복하는 남용이 카운터에서 사라진다 — 막으려던 것이 안 세진다.
+        보유량 상한도 통과한다(재고가 0이니까). 흐름만 그것을 본다.
+        """
+        from src.infrastructure.okf.ingest_processor import finish_purge
+
+        actor = self._owner(pg_admin, tenant)
+        client = _client(
+            app_conn_factory,
+            storage,
+            ProductIdentity(tenant, actor, "owner"),
+            max_uploads_per_hour=1,
+        )
+        item = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(store)).json()
+
+        client.delete(f"/v1/knowledge/documents/{item['docId']}", headers=_auth())
+        finish_purge(pg_admin, item["trackId"])  # 워커가 끝냈다 — 행이 사라진다
+
+        remaining = pg_admin.execute(
+            "SELECT count(*) AS n FROM okf_ingest_jobs WHERE tenant_id = %s", (tenant,)
+        ).fetchone()
+        assert remaining["n"] == 0, "파기가 행을 안 지웠다 — 이 테스트의 전제가 깨졌다"
+
+        events = pg_admin.execute(
+            "SELECT count(*) AS n FROM okf_upload_events WHERE tenant_id = %s", (tenant,)
+        ).fetchone()
+        assert events["n"] == 1, "흐름 카운터가 파기와 함께 사라졌다 — churn 을 못 센다"
+
+        again = client.post(
+            "/v1/knowledge/documents", headers=_auth(), json=_body(store, data=_PDF + b" 3")
+        )
+        assert again.status_code == 429, "재고가 0이라 통과했다 — 흐름 상한이 안 걸렸다"
+
+    def test_the_counter_keeps_no_document_identity(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """🔒 파기된 문서의 흔적이 카운터에 남으면 파기의 의미가 깎인다."""
+        columns = {
+            r["column_name"]
+            for r in pg_admin.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = 'okf_upload_events'"
+            ).fetchall()
+        }
+        assert columns, "테이블이 없다 — 아래 단언이 공허하다"
+        assert not (columns & {"doc_id", "content_hash", "storage_key", "filename"}), (
+            f"흐름 카운터가 문서 신원을 담는다: {sorted(columns)}"
+        )
 
 
 class TestTheQueueDoesNotLeak:

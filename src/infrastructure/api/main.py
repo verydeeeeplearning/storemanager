@@ -34,6 +34,7 @@ from src.domain.errors import (
     InsufficientInputError,
     InvalidValue,
     PermissionDenied,
+    RateLimited,
     ThirdPartyDataRejected,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
@@ -409,6 +410,9 @@ def create_app(
         (ConsentRequired, 403, "consent_required"),
         (IllegalTransition, 409, "illegal_transition"),
         (BudgetExhausted, 429, "budget_exhausted"),
+        # 🔒 속도 상한은 **시간이 지나면 풀린다** — 422(입력 오류)와 갈라 둬야 화면이
+        #    "잠시 후 다시" 를 언제 말할지 안다.
+        (RateLimited, 429, "rate_limited"),
         (InsufficientInputError, 422, "insufficient_input"),
         (ThirdPartyDataRejected, 422, "third_party_data_rejected"),
         (InvalidValue, 422, "invalid_input"),

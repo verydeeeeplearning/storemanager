@@ -391,6 +391,10 @@ _KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES = 10 * 1024 * 1024
 KNOWLEDGE_TENANT_MAX_DOCUMENTS_ENV = "KNOWLEDGE_TENANT_MAX_DOCUMENTS"
 KNOWLEDGE_TENANT_MAX_BYTES_ENV = "KNOWLEDGE_TENANT_MAX_BYTES"
 
+# 🔒 흐름 상한(계획서 §3 step1 per-tenant rate limit) — 보유량과 **다른 축**이다.
+#    지웠다 올리기를 반복하면 보유량은 제자리인데 가공비는 매번 든다.
+KNOWLEDGE_TENANT_MAX_UPLOADS_PER_HOUR_ENV = "KNOWLEDGE_TENANT_MAX_UPLOADS_PER_HOUR"
+
 
 def build_knowledge_upload_service() -> Any:
     """PLAN_32 §3 지식 문서 업로드; DB·스토리지 미설정 시 fail-closed(503).
@@ -406,6 +410,7 @@ def build_knowledge_upload_service() -> Any:
     from src.domain.services.knowledge_quota import (
         DEFAULT_MAX_DOCUMENTS,
         DEFAULT_MAX_TOTAL_BYTES,
+        DEFAULT_MAX_UPLOADS_PER_HOUR,
     )
     from src.infrastructure.api.knowledge import PostgresKnowledgeUploadService
 
@@ -423,6 +428,9 @@ def build_knowledge_upload_service() -> Any:
         max_bytes=env_int(KNOWLEDGE_UPLOAD_MAX_BYTES_ENV, _KNOWLEDGE_UPLOAD_DEFAULT_MAX_BYTES),
         max_documents=env_int(KNOWLEDGE_TENANT_MAX_DOCUMENTS_ENV, DEFAULT_MAX_DOCUMENTS),
         max_total_bytes=env_int(KNOWLEDGE_TENANT_MAX_BYTES_ENV, DEFAULT_MAX_TOTAL_BYTES),
+        max_uploads_per_hour=env_int(
+            KNOWLEDGE_TENANT_MAX_UPLOADS_PER_HOUR_ENV, DEFAULT_MAX_UPLOADS_PER_HOUR
+        ),
     )
 
 

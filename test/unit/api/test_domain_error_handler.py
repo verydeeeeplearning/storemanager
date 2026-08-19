@@ -17,6 +17,7 @@ from src.domain.errors import (
     IllegalTransition,
     InvalidValue,
     PermissionDenied,
+    RateLimited,
 )
 from src.infrastructure.api.main import create_app
 
@@ -38,6 +39,8 @@ def _client_raising(exc: Exception) -> TestClient:
         (PermissionDenied("staff cannot approve"), 403, "forbidden"),
         (IllegalTransition("committed -> staged"), 409, "illegal_transition"),
         (BudgetExhausted("run budget"), 429, "budget_exhausted"),
+        # 🔒 속도 상한은 **기다리면 풀린다** — 422(입력 오류)와 갈라 둔다.
+        (RateLimited("uploads per hour"), 429, "rate_limited"),
         (InvalidValue("bad id"), 422, "invalid_input"),
     ],
 )

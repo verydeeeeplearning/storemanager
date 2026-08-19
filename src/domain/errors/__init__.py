@@ -31,6 +31,19 @@ class SubagentPolicyError(PermissionDenied):
     """Subagent 격리 계약 위반 — leaf 권한 캡/write tool/allowlist 위반 (PLAN_01 P4)."""
 
 
+class RateLimited(DomainError):
+    """요청 **속도**가 상한을 넘었다 — 시간이 지나면 스스로 풀린다.
+
+    🔒 `InvalidValue` 와 갈라 두는 이유는 **호출자가 할 일이 다르기 때문**이다.
+    잘못된 입력은 파일을 바꿔야 풀리고, 상한 초과는 지워야 풀리지만, 이것은
+    **기다리면** 풀린다. 셋을 한 코드로 묶으면 화면이 *"잠시 후 다시"* 를 언제
+    말해야 하는지 알 수 없다(이 레포가 반대 방향으로 이미 한 번 겪은 결함이다).
+
+    🔒 `BudgetExhausted` 를 재사용하지 않는다 — 그것은 모델 예산이고, 한 심볼이 두
+    질문에 답하기 시작하면 둘이 갈리는 경로에서 조용히 틀린다.
+    """
+
+
 class BudgetExhausted(DomainError):
     """run/subagent budget 소진 — 부모 한도를 넘는 child 사용량 등 (PLAN_01 P4)."""
 
@@ -98,6 +111,7 @@ __all__ = [
     "CrossTenantAccess",
     "SubagentPolicyError",
     "BudgetExhausted",
+    "RateLimited",
     "DriverError",
     "InsufficientInputError",
     "ConsentRequired",

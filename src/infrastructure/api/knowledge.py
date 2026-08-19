@@ -37,13 +37,20 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.use_cases.product_actions import ProductIdentity
-from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
+from src.domain.errors import (
+    IllegalTransition,
+    InvalidValue,
+    PermissionDenied,
+    RateLimited,
+)
 from src.domain.interfaces.ports import StoragePort
 from src.domain.services.knowledge_quota import (
     DEFAULT_MAX_DOCUMENTS,
     DEFAULT_MAX_TOTAL_BYTES,
+    DEFAULT_MAX_UPLOADS_PER_HOUR,
     TenantCorpusUsage,
     check_within_quota,
+    check_within_rate_limit,
 )
 from src.domain.services.knowledge_upload_policy import (
     DEFAULT_MAX_UPLOAD_BYTES,
@@ -126,6 +133,7 @@ class PostgresKnowledgeUploadService:
         max_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
         max_documents: int = DEFAULT_MAX_DOCUMENTS,
         max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
+        max_uploads_per_hour: int = DEFAULT_MAX_UPLOADS_PER_HOUR,
     ) -> None:
         self._connect = conn_factory
         self._storage = storage
@@ -133,6 +141,7 @@ class PostgresKnowledgeUploadService:
         self._max_bytes = max_bytes
         self._max_documents = max_documents
         self._max_total_bytes = max_total_bytes
+        self._max_uploads_per_hour = max_uploads_per_hour
 
     @staticmethod
     def _require_uploader(identity: ProductIdentity) -> None:
@@ -153,6 +162,32 @@ class PostgresKnowledgeUploadService:
             self._scope(identity).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 require_store_in_scope(cur, identity, store_id, store_lock=None)
+
+    def _recent_upload_count(self, identity: ProductIdentity) -> int:
+        """최근 1시간 업로드 수 — **append-only 카운터**를 센다.
+
+        🔒 `okf_ingest_jobs` 를 세지 않는 이유: 파기가 그 행을 **지운다**. 지웠다 올리기를
+        반복하는 남용이 세는 대상에서 사라지면 그 상한은 무력하다.
+        """
+        with self._connect() as conn, conn.transaction():
+            self._scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT count(*) AS recent FROM okf_upload_events "
+                    "WHERE tenant_id = %s AND created_at > now() - interval '1 hour'",
+                    (identity.tenant_id,),
+                )
+                row = cur.fetchone()
+        return int((row or {}).get("recent") or 0)
+
+    def _record_upload_event(self, identity: ProductIdentity) -> None:
+        """흐름 카운터 한 줄. **문서 신원은 넣지 않는다**(마이그레이션 0084 주석)."""
+        with self._connect() as conn, conn.transaction():
+            self._scope(identity).apply(conn)
+            conn.execute(
+                "INSERT INTO okf_upload_events(tenant_id, uploader_actor_id) VALUES (%s, %s)",
+                (identity.tenant_id, identity.actor_id),
+            )
 
     def _usage_excluding(
         self, identity: ProductIdentity, idempotency_key: str
@@ -208,12 +243,22 @@ class PostgresKnowledgeUploadService:
             self._require_store(identity, store_id)
 
         # 🔒 상한은 **저장 전에** 본다. 뒤에 두면 거부된 요청도 객체를 남긴다.
+        #
+        #    흐름(rate)을 재고(보유량)보다 **먼저** 본다 — 몰아붓는 요청은 보유량 집계
+        #    질의에 닿기 전에 끊는 편이 싸다.
+        check_within_rate_limit(
+            self._recent_upload_count(identity), max_per_window=self._max_uploads_per_hour
+        )
         check_within_quota(
             self._usage_excluding(identity, accepted.content_hash),
             incoming_bytes=accepted.size,
             max_documents=self._max_documents,
             max_total_bytes=self._max_total_bytes,
         )
+        # 🔒 **검사를 통과한 시점에** 흐름을 기록한다 — 저장·큐 앞이다. 뒤에 두면 저장이
+        #    실패한 시도가 카운터에 안 남아, 실패를 반복하는 스크립트가 상한을 우회한다.
+        #    반대 오차(안 올라간 건이 세지는 것)는 상한을 **조이는** 쪽이라 안전하다.
+        self._record_upload_event(identity)
         key = storage_key_for(
             tenant_id=identity.tenant_id,
             store_id=store_id,
@@ -311,6 +356,9 @@ def create_knowledge_router(
         if isinstance(exc, IllegalTransition):
             # 파기 진행 중 재업로드 — 재시도하면 되는 상태이므로 사실을 그대로 말한다.
             raise HTTPException(status_code=409, detail="document_purge_in_progress") from exc
+        if isinstance(exc, RateLimited):
+            # 🔒 422 로 접지 않는다 — 시간이 지나면 풀리는 유일한 거부다.
+            raise HTTPException(status_code=429, detail="knowledge_upload_rate_limited") from exc
         if isinstance(exc, InvalidValue | ValueError):
             raise HTTPException(status_code=422, detail="invalid_knowledge_document") from exc
         raise exc
