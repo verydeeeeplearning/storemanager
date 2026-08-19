@@ -24,12 +24,47 @@ RUN pip install --no-cache-dir \
 # 3) psycopg — 워커가 storeos-db(okf_ingest_jobs) claim/status에 사용(호스트 어댑터와 동일 드라이버).
 RUN pip install --no-cache-dir "psycopg[binary]>=3.2"
 
-# MinerU 모델은 런타임에 다운로드(huggingface). backend=pipeline 고정, http-client 금지(egress, PLAN_32 D7).
+# 4) 🔴 **우리 `src/` 가 실제로 쓰는 패키지** (실측 2026-08-19).
+#    이 이미지는 `src/` 를 싣지만 `src/` 의 의존은 안 싣고 있었다. 그래서 추출 LLM 이
+#    구성조차 안 됐다 — `ModuleNotFoundError: No module named 'langchain_deepseek'` 가
+#    LightRAG 의 doc_status.error_msg 에만 적히고 잡은 성공으로 닫혔다.
+#
+#    🔒 **버전 지정자는 `pyproject.toml` 과 글자 그대로 같아야 한다.** 여기서 조금씩
+#    흘러가면 워커가 호스트와 다른 라이브러리로 같은 코드를 돌리게 되고, 그 차이는
+#    프로덕션 첫 요청에서만 드러난다. `test_worker_image_deps_match_pyproject` 가 고정한다.
+#    ⚠️ `openai` 를 명시하는 이유: 안 적으면 pip 이 3.x 를 골라 우리 핀(`>=2,<3`)을 넘는다.
+RUN pip install --no-cache-dir \
+        "langchain-deepseek>=1,<2" \
+        "langchain-core>=1.4,<2" \
+        "openai>=2,<3"
+
 # PYTHONUTF8: slim 베이스 C locale에서 한국어 stdout 인코딩 크래시 방지(UnicodeEncodeError).
 ENV MINERU_MODEL_SOURCE=huggingface \
     PYTHONUNBUFFERED=1 \
     PYTHONUTF8=1 \
     LANG=C.UTF-8
+
+# 5) 🔴 **파서 모델을 빌드 시점에 굽는다** (실측 2026-08-19).
+#
+#    같은 컨테이너에서 같은 PDF 를 두 번 파싱해 잰 값:
+#        1회차 316.2s (다운로드 포함) · 2회차 29.4s (순수 파싱) · 캐시 2.4 GB
+#    콜드 비용의 **91%가 다운로드**다. Cloud Run Job 은 인스턴스가 매번 새로 뜨므로
+#    굽지 않으면 문서 한 건마다 2.4 GB 를 받는다.
+#
+#    ⚠️ 나가는 것은 **가중치 요청**이지 테넌트 문서가 아니다 — 유출이 아니라
+#    *통제 밖 의존*으로 센다(`PLAN_32:38`·`PLAN_32A:15`). 과장하지 않는다.
+#
+#    🔴 **`-m pipeline` 이 맞으려면 런타임도 pipeline 이어야 한다.** 예전 이 자리의
+#    주석은 *"backend=pipeline 고정"* 이라고 적었지만 **코드가 그것을 설정하지 않았다** —
+#    MinerU 기본값은 `hybrid-engine` 이고, 네트워크를 끊은 프로브가 그것을 드러냈다
+#    (VLM `MinerU2.5-Pro-2605-1.2B` 를 받으려다 실패). 핀은 `raganything_ingest` 가 진다.
+RUN mineru-models-download -s huggingface -m pipeline
+
+# 🥇 **"받아 놨다" 가 아니라 "없이도 된다" 가 증거다.** 오프라인을 강제해 두면 캐시가
+#    빠졌을 때 조용히 재다운로드하는 대신 **큰 소리로 실패**한다.
+#    ⚠️ 이 줄은 반드시 프리페치 **뒤**에 온다 — 앞에 두면 프리페치가 자기 발을 밟는다.
+ENV HF_HUB_OFFLINE=1 \
+    HF_HUB_DISABLE_TELEMETRY=1
 
 WORKDIR /app
 
@@ -39,6 +74,27 @@ WORKDIR /app
 COPY src /app/src
 COPY scripts/run_okf_purge_worker.py /app/scripts/run_okf_purge_worker.py
 COPY scripts/run_okf_ingest_worker.py /app/scripts/run_okf_ingest_worker.py
+# 조립 스모크 — CI 가 이미지 안에서 돌린다(PLAN_52 Phase 3). 실행 번들이 아니므로
+# 다이제스트에 영향이 없다(allowlist 는 src/ 트리와 명시된 8파일뿐).
+COPY scripts/smoke_okf_worker_assembly.py /app/scripts/smoke_okf_worker_assembly.py
+
+# 🔴 **실행 번들 allowlist 전부가 이미지에 있어야 한다** (실측 2026-08-19).
+#    `_ingest_identity` → `current_executable_digest()` 는 `EXECUTABLE_BUNDLE_FILES`
+#    (pyproject.toml·uv.lock·deploy/api/Dockerfile·scripts 5종·lab01 review-package)를
+#    **전부 읽어** 다이제스트를 만든다. 하나라도 없으면 `ExecutableDigestError` 로 죽고,
+#    인입 워커는 run context 를 **조립조차 못 한다**.
+#
+#    이것이 왜 안 들켰나: pytest 는 레포 루트에서 도니 그 파일들이 항상 있다. 이미지
+#    안에서만 없다 — 그래서 스위트가 4,343건 초록인 채로 워커는 한 번도 못 떴다.
+#    `deploy/api/Dockerfile` 은 같은 목록을 이미 정확히 담고 있었다(줄 14–24).
+COPY pyproject.toml uv.lock /app/
+COPY deploy/api/Dockerfile /app/deploy/api/Dockerfile
+COPY scripts/bootstrap_storeos_runtime.py /app/scripts/bootstrap_storeos_runtime.py
+COPY scripts/contract_runtime_executable_digest.py /app/scripts/contract_runtime_executable_digest.py
+COPY scripts/migrate_storeos.py /app/scripts/migrate_storeos.py
+COPY scripts/setup_storeos_checkpointer.py /app/scripts/setup_storeos_checkpointer.py
+COPY scripts/smoke_model_providers.py /app/scripts/smoke_model_providers.py
+COPY docs/release/lab01 /app/docs/release/lab01
 
 # 한 번 돌고 끝난다(Cloud Run Job 의 실행 모델). 주기는 Scheduler 가 소유한다.
 #

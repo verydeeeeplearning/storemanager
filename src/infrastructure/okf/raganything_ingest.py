@@ -142,12 +142,18 @@ async def ingest_parsed_document(
     file_path: str,
     doc_id: str | None = None,
     parse_method: str = "auto",
+    # 🔴 **`PLAN_32 D7` 이 요구하는 핀인데 코드에 없었다** (실측 2026-08-19). MinerU 의
+    #    기본 backend 는 `hybrid-engine` 이고, 그것은 `MinerU2.5-Pro-2605-1.2B`(VLM)을
+    #    런타임에 받는다. 워커 Dockerfile 주석은 *"backend=pipeline 고정"* 이라고 적고
+    #    있었지만 **아무도 그것을 설정하지 않았다** — 문서가 미구현을 정책처럼 적고 있었다.
+    #    네트워크를 끊은 컨테이너에서 파싱을 돌려 보고서야 드러났다.
+    backend: str = "pipeline",
     max_blocks: int = DEFAULT_MAX_INDEXED_BLOCKS,
     **parse_kwargs: Any,
 ) -> FurniturePartition:
     """Parse a document, drop page furniture, then insert only retained blocks."""
     content_list, parsed_doc_id = await rag.parse_document(
-        file_path, parse_method=parse_method, **parse_kwargs
+        file_path, parse_method=parse_method, backend=backend, **parse_kwargs
     )
     partition = partition_furniture(content_list)
     if len(partition.kept) > max_blocks:
