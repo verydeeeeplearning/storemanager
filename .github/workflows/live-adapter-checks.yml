@@ -11,7 +11,18 @@ permissions:
 jobs:
   live-adapters:
     runs-on: ubuntu-latest
-    environment: live-adapter-checks
+    # 🔴 **`environment:` 선언을 뺐다** (2026-08-19 실측 — 이것이 시크릿을 막고 있었다).
+    #
+    #    이 레포는 private + 무료(User) 플랜이라 environment 스코프를 못 쓴다(브랜치 보호가
+    #    403 이던 것과 같은 벽). 그런데 증상이 *"environment 시크릿만 안 보인다"* 가 아니었다 —
+    #    **레포 시크릿까지 통째로 빈 문자열**이 됐다. `DEEPSEEK_API_KEY` 를 레포 스코프에
+    #    넣고도 게이트가 계속 *"is required"* 로 죽었고, 같은 레포 시크릿을 쓰는
+    #    `discord-notify`(=`environment:` 없음)는 **성공**했다. 차이는 이 줄 하나뿐이었다.
+    #
+    #    🔒 오류가 아니라 침묵이라 목록만 보면 설정된 것처럼 보인다. 시크릿은 **목록이 아니라
+    #    실행으로** 확인해야 한다.
+    #
+    #    플랜을 올려 보호 규칙이 필요해지면 그때 다시 붙인다.
     timeout-minutes: 30
     env:
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
@@ -64,9 +75,14 @@ jobs:
             fi
           done
           exit "$missing"
+      # 🔒 **`-q` 를 붙이지 않는다.** `pyproject.toml` 의 addopts 가 이미 `-q` 라
+      #    하나 더 붙으면 `-qq` 가 되고, pytest 는 그때 마지막 `N passed` 줄을 지운다.
+      #    그 줄은 장식이 아니라 **테스트가 사라진 것을 알아채는 유일한 신호**다 —
+      #    지워진 테스트는 실패하지 않으므로 exit 0 은 삭제에 대해 아무 말도 하지 않는다
+      #    (`docs/HARNESS_PROTOCOL.md` §7). 여기 라이브 테스트는 특히 조용하다:
+      #    시크릿 게이트 뒤라 아무도 로컬에서 돌려 보지 않는다.
       - name: Run env-gated live adapter checks
         run: >
           uv run pytest
           test/integration/test_supabase_storage.py::test_supabase_storage_live_roundtrip
           test/integration/test_corpus_ingest_live.py
-          -q

@@ -21,6 +21,13 @@ jobs:
     if: ${{ always() && needs.gate.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    # 🔴 **이 레포에서 environment 시크릿/변수는 읽히지 않는다** (2026-08-19 실측).
+    #    private + 무료(User) 플랜이라 GitHub 이 environment 스코프를 워크플로에 주지 않는다 —
+    #    브랜치 보호가 403 이던 것과 같은 벽이다. 환경은 만들어지고 API 도 시크릿을 받아
+    #    주지만, 실행 시점에는 **빈 문자열**이다. 오류가 아니라 침묵이라 목록만 보면 설정된
+    #    것처럼 보인다(실제로 `DEEPSEEK_API_KEY` 를 넣고도 게이트가 계속 실패했다).
+    #    ⇒ 값은 **레포 시크릿/변수**에 둔다. 이 `environment:` 선언은 플랜을 올렸을 때
+    #    보호 규칙을 붙일 자리로 남겨 두는 것이지, 지금 무언가를 공급하지 않는다.
     environment: production
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
