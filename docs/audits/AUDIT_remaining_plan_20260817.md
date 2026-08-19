@@ -897,6 +897,31 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 > (3) 시그니처에 `max_token_size` 를 선언하면 LightRAG 가 **주입**한다.
 > 그리고 잡 행의 `content_type` 은 **MIME 문자열**이다 — 도메인 내부의 짧은 이름(`text`)으로
 > 분기했으면 전 텍스트 문서가 MinerU 로 갔다.
+
+> ✅ **페이지/엔티티 상한도 만들었다 (2026-08-19)** — `DEFAULT_MAX_INDEXED_BLOCKS = 3000`.
+>
+> 업로드 시점에는 PDF 페이지 수를 **셀 수 없다**(레포에 PDF 파서가 없고 `uv.lock` 은 frozen,
+> 현대 PDF 는 객체 스트림이 압축돼 바이트 훑기로도 못 센다). 그런데 **파싱과 색인 사이가
+> 더 나은 자리**다 — 파싱(MinerU, 로컬 CPU)은 공짜에 가깝고 돈이 드는 것은 그 뒤의
+> 임베딩·엔티티 추출이다. 거기서 끊으면 비용이 한 푼도 안 든다.
+> 🔒 furniture 를 **뺀 뒤** 센다(머리말·쪽번호로 상한을 채우면 콘텐츠가 적은 문서가 거부된다).
+> 🔒 handler 가 `max_blocks` 를 **명시적으로 넘긴다** — 기본값에만 맡기면 테스트가 파서를
+> 대역으로 갈기 때문에 그 이음매가 무검증으로 남는다([[hard-fail-default-needs-a-supplier]]).
+>
+> ✅ **실 워커 이미지(2.99GB)를 빌드해 확인했다** — 프로브가 아니라 `deploy/local/ingest-worker`
+> 그 자체다:
+>
+> | 확인 | 결과 |
+> |---|---|
+> | `lightrag 1.5.4`·`raganything`·`mineru`·`psycopg` | 전부 존재 |
+> | 우리 모듈 4종(handler·bridge·worker·raganything_ingest) | 전부 import |
+> | `RAGAnything` + 우리 콜백 3종 조립 | 성공 |
+> | 블록 상한이 **색인 전** 발화 | 5/3 거부, `insert_content_list` 미실행 |
+> | 진입점 fail-close(`STOREOS_SERVICE_DSN` 미설정) | exit 2 + 정확한 사유 |
+>
+> ⬜ **아직 검증 안 된 것 하나**: MinerU 가 실제 PDF 를 파싱하는 것. HuggingFace 모델
+> 다운로드(GB 단위)가 런타임에 필요하고, 그것은 우리 코드가 아니라 서드파티 동작이다.
+> *"검증 불가"* 가 아니라 **"안 했다"** 로 적는다 — 층을 명시해야 다음 사람이 시도한다.
 | 12 | ✅ `E5e` 저장소 5겹 | 코드 + 화면 | `E5e` |
 
 **6번이 3종 세트인 이유**: `_self_access`(`schedules.py:860-866`)는 `tenant_memberships`
@@ -915,7 +940,7 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 
 | # | 워크플로 | 막던 것 | 가려진 것 | 조치 |
 |---|---|---|---|---|
-| ① | `live-adapter-checks.yml` | 7개 시크릿 단일 게이트(`LAW_OC` 미설정) | provider 스모크 — DEEPSEEK/OPENAI 키만 필요한데 매일 실행 0회 | ✅ 게이트를 단계별로 분리 |
+| ① | `live-adapter-checks.yml` | 7개 시크릿 단일 게이트(`LAW_OC` 미설정) | provider 스모크 — DEEPSEEK/OPENAI 키만 필요한데 매일 실행 0회 | 🟡 게이트는 분리했으나 **아직도 안 돈다**(아래) |
 | ② | `e2e.yml` | 정적 소스 가드(`e2e-mock.test.mjs`) | **Playwright 90건이 6번의 push 동안 실행 0회**, 그 사이 실패 3건 축적 | ✅ 가드를 `web-quality` 로 이동 + 순서 센서 |
 | ③ | `backend-tests.yml` | Lint · Format · Type check | pytest 4227건 + security 게이트 | ✅ **잡 분리**(아래 — 미루려던 사유가 틀렸다) |
 
@@ -930,6 +955,36 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 > *"막혔다를 코드를 읽어서 결론내지 마라"* 고 적어 둔 것과 같은 실패다.
 >
 > ✅ `quality`(lock·lint·format·typecheck) ∥ `pytest`(kp-db + 스위트 + security·readiness)
+
+> 🔴 **정정 (2026-08-19) — ① 의 ✅ 는 한 칸 미끄러진 참이었다.**
+>
+> *"게이트를 단계별로 분리했다"* 는 사실이다. 그런데 거기서 **"그래서 provider 스모크가
+> 매일 돈다"** 로 읽히는데, 실측하면 **여전히 실행 0회**다. 예약 실행 3일치
+> (08-16·17·18)가 전부 같은 모양이다:
+>
+> | 스텝 | 결과 |
+> |---|---|
+> | 4 `Install dependencies` | success |
+> | 5 `Require model provider secrets` | **failure** |
+> | 6 `Verify live DeepSeek/OpenAI providers` | skipped |
+> | 7 `Require live data-plane secrets` | skipped |
+> | 8 `Run env-gated live adapter checks` | skipped |
+>
+> 즉 막던 것이 `LAW_OC` 하나가 아니었다 — `DEEPSEEK_API_KEY`·`OPENAI_API_KEY` 도
+> **애초에 설정된 적이 없다**. 순서를 고쳤으니 이제 가려진 것이 없다는 점은 개선이지만,
+> 검증 자체는 그대로 0회다. [[self-reported-progress-slips-one-step]] 의 교과서적 사례이며,
+> **내가 그 메모를 쓰고 나서 같은 형태를 다시 적었다.**
+>
+> ⬜ **남은 것은 사람 작업이다** — GitHub `live-adapter-checks` environment 에 시크릿 등록.
+> 코딩 에이전트가 API 키를 대신 넣을 수 없고 넣어서도 안 된다.
+>
+> 🔴 **곁가지로 진짜 결함 하나를 찾았다 — 그 워크플로가 `pytest ... -q` 를 부르고 있었다.**
+> `pyproject.toml` 의 `addopts` 가 이미 `-q` 라 합쳐지면 **`-qq`** 가 되고, pytest 는 그때
+> 마지막 `N passed` 줄을 지운다. 지워진 테스트는 실패하지 않으므로 exit 0 은 삭제에 대해
+> 아무 말도 하지 않는다. 하필 이 라이브 테스트들은 **시크릿 게이트 뒤라 아무도 로컬에서
+> 돌려 보지 않는다** — 조용히 줄어들어도 볼 사람이 없는 자리다.
+> 제거했고 `test_ci_gate_placement.py::test_no_workflow_adds_its_own_quiet_flag_to_pytest`
+> 가 재발을 막는다(양성 대조 + `addopts` 전제 단언 + 뮤테이션 확인).
 > 로 나눴다. `backend-deploy.yml` 은 **워크플로 전체**를 `uses:` 로 부르므로 배포 게이트
 > 계약은 무변경이고, 그 사실도 센서(`test_ci_gate_placement.py`)가 고정한다.
 >

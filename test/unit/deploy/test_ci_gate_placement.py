@@ -140,3 +140,60 @@ def test_the_browser_suite_uploads_its_trace_on_failure() -> None:
     assert "if: ${{ failure() }}" in body and "playwright-report/**" in body, (
         "실패 시 trace 업로드가 사라졌다 — CI 전용 실패를 진단할 방법이 없어진다"
     )
+
+
+def _pytest_invocations() -> list[tuple[str, str, str]]:
+    """워크플로 전체에서 pytest 를 부르는 스텝 — (워크플로, 잡, 명령)."""
+    found: list[tuple[str, str, str]] = []
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for job_name, job in dict(data.get("jobs", {})).items():
+            for step in job.get("steps", []):
+                command = _run_commands(step)
+                if "pytest" in command:
+                    found.append((path.name, str(job_name), command))
+    return found
+
+
+def test_no_workflow_adds_its_own_quiet_flag_to_pytest() -> None:
+    """🔴 **`-q` 하나가 `N passed` 줄을 지운다** (2026-08-18 실측).
+
+    `pyproject.toml` 의 `addopts` 가 이미 `-q` 다. 명령줄에 하나 더 붙으면 `-qq` 가 되고,
+    pytest 는 그때 마지막 개수 줄을 **출력하지 않는다.** 그 줄은 장식이 아니라 **테스트가
+    사라진 것을 알아채는 유일한 신호**다 — 지워진 테스트는 실패하지 않으므로 exit 0 은
+    삭제에 대해 아무 말도 하지 않는다. 실제로 한 번, 스크립트 편집이 테스트 4개를
+    삼켰는데 스위트가 초록이었다(`docs/HARNESS_PROTOCOL.md` §7).
+
+    ⚠️ CI 에서 특히 위험하다. `live-adapter-checks` 의 라이브 테스트는 시크릿 게이트
+    뒤라 **아무도 로컬에서 돌려 보지 않는다** — 거기서 조용히 줄어들면 볼 사람이 없다.
+    """
+    invocations = _pytest_invocations()
+
+    # 🔒 양성 대조 — 하나도 못 찾으면 아래 단언이 전부 공허하다.
+    assert invocations, "워크플로에서 pytest 호출을 하나도 못 찾았다 — 이 센서가 비었다"
+
+    offenders = [
+        (workflow, job)
+        for workflow, job, command in invocations
+        if any(token in ("-q", "-qq", "--quiet") for token in command.split())
+    ]
+    assert not offenders, (
+        f"{offenders} 가 pytest 에 자체 `-q` 를 붙인다. `addopts` 의 `-q` 와 합쳐져 "
+        "`-qq` 가 되고 개수 줄이 사라진다 — 테스트가 지워져도 초록이다. 조용하게 하려면 "
+        "`addopts` 를 고쳐라(한 곳)."
+    )
+
+
+def test_the_addopts_premise_still_holds() -> None:
+    """🔒 위 규칙의 **전제**를 고정한다 — `addopts` 에서 `-q` 가 빠지면 규칙이 과하다.
+
+    전제가 바뀌었는데 규칙만 남으면, 다음 사람은 이유를 모른 채 규칙을 지키거나 지운다.
+    """
+    pyproject = Path("pyproject.toml").read_text(encoding="utf-8")
+    addopts = [line for line in pyproject.splitlines() if line.strip().startswith("addopts")]
+
+    assert addopts, "pyproject 에 addopts 가 없다 — 위 규칙의 전제가 사라졌다"
+    assert any("-q" in line for line in addopts), (
+        f"addopts 가 더 이상 `-q` 를 담지 않는다({addopts}) — 워크플로의 `-q` 금지 규칙을 "
+        "다시 판단하라. 지금은 그 둘이 합쳐져 `-qq` 가 되는 것이 이유다."
+    )

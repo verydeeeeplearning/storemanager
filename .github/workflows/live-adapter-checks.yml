@@ -11,28 +11,32 @@ permissions:
 jobs:
   live-adapters:
     runs-on: ubuntu-latest
-    # 🔴 **`environment:` 선언을 뺐다** (2026-08-19 실측 — 이것이 시크릿을 막고 있었다).
+    # 🔴 **`environment:` 를 뺐다 — 다만 그 이유는 내가 처음 적은 것과 다르다** (2026-08-19).
     #
-    #    이 레포는 private + 무료(User) 플랜이라 environment 스코프를 못 쓴다(브랜치 보호가
-    #    403 이던 것과 같은 벽). 그런데 증상이 *"environment 시크릿만 안 보인다"* 가 아니었다 —
-    #    **레포 시크릿까지 통째로 빈 문자열**이 됐다. `DEEPSEEK_API_KEY` 를 레포 스코프에
-    #    넣고도 게이트가 계속 *"is required"* 로 죽었고, 같은 레포 시크릿을 쓰는
-    #    `discord-notify`(=`environment:` 없음)는 **성공**했다. 차이는 이 줄 하나뿐이었다.
+    #    처음엔 *"environment 선언이 시크릿을 막는다"* 고 결론냈다. **틀렸다.** 길이만 찍는
+    #    진단 스텝을 넣어 재니 답이 나왔다:
     #
-    #    🔒 오류가 아니라 침묵이라 목록만 보면 설정된 것처럼 보인다. 시크릿은 **목록이 아니라
-    #    실행으로** 확인해야 한다.
+    #        DEEPSEEK_API_KEY len=0 · OPENAI_API_KEY len=0 · CONTROL(discord) len=121
     #
-    #    플랜을 올려 보호 규칙이 필요해지면 그때 다시 붙인다.
+    #    대조군이 121 이므로 이 잡은 레포 시크릿을 **정상적으로 읽는다.** 두 키가 애초에
+    #    **빈 값으로 저장돼 있었다**(`gh secret set` 을 비대화형으로 돌리면 stdin 이 바로
+    #    EOF 라 빈 값이 조용히 저장된다 — 에러가 안 난다).
+    #
+    #    🔒 `discord-notify` 와의 비교는 **교란된 대조**였다. 두 워크플로가 서로 다른
+    #    시크릿을 썼는데 나는 그 차이를 `environment:` 로 돌렸다. 같은 시크릿을 양쪽에서
+    #    보게 하는 대조군을 처음부터 넣었어야 했다.
+    #
+    #    ⇒ environment 스코프가 이 플랜에서 동작하는지는 **여전히 미확인**이다(브랜치 보호가
+    #    403 인 것은 사실이나 그것이 시크릿까지 막는다는 근거는 없다). 확인되지 않은 것을
+    #    되돌리지 않는다 — 레포 시크릿으로 충분하고, 필요해지면 그때 측정하고 붙인다.
     timeout-minutes: 30
+    # 🔒 **이 잡이 드는 것은 자기 키 둘뿐이다.** 데이터플레인 시크릿을 여기 남겨 두면
+    #    분리의 의미가 없다 — 채울 수 없는 값이 다시 이 잡에 묶인다.
+    #    (센서가 이 누락을 실제로 잡았다: `test_the_provider_smoke_does_not_depend_on_...`)
     env:
       DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-      APP_ENV: "prod"
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      KP_DATABASE_URL: ${{ secrets.KP_DATABASE_URL }}
-      KP_APP_DATABASE_URL: ${{ secrets.KP_APP_DATABASE_URL }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      LAW_OC: ${{ secrets.LAW_OC }}
+      APP_ENV: "prod"
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
@@ -51,31 +55,58 @@ jobs:
       #
       # 🔒 **느슨해지는 변경이 아니다.** 모든 시크릿은 여전히 필요하고, 하나라도 없으면
       #    잡은 빨갛다. 다만 없는 것 하나가 **무관한 검증을 가리지 않게** 순서를 바꾼다.
-      # 🔬 임시 진단 (2026-08-19) — 값은 찍지 않고 **길이만** 본다.
-      #    대조군 `DISCORD_WEBHOOK_URL` 은 `discord-notify` 에서 실제로 동작하는 시크릿이다.
-      #    셋 다 0 이면 이 잡이 레포 시크릿을 못 본다는 뜻이고, 대조군만 0 이 아니면
-      #    두 키의 **값이 비어 있다**는 뜻이다. 원인 확정 후 이 스텝은 제거한다.
-      - name: DIAGNOSTIC secret lengths (no values)
-        env:
-          CONTROL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        shell: bash
-        run: |
-          echo "DEEPSEEK_API_KEY len=${#DEEPSEEK_API_KEY}"
-          echo "OPENAI_API_KEY   len=${#OPENAI_API_KEY}"
-          echo "CONTROL(discord) len=${#CONTROL}"
       - name: Require model provider secrets
         shell: bash
         run: |
+          # 🔒 **"미설정" 과 "빈 값" 을 구별해 말한다** (2026-08-19 실측).
+          #    2026-08-16~19 사이 이 게이트가 계속 죽었는데, 원인은 시크릿이 **빈 값으로
+          #    저장된 것**이었다(`gh secret set` 비대화형 실행 = stdin EOF → 조용히 빈 값).
+          #    메시지가 "is required" 뿐이라 *등록을 안 했나* 로만 읽혔고, 나는 구조 차이를
+          #    원인으로 두 번 오진했다. 길이를 함께 말하면 그 갈래가 한 줄로 갈린다.
+          #    ⚠️ 값은 절대 찍지 않는다 — 길이만.
           missing=0
           for name in DEEPSEEK_API_KEY OPENAI_API_KEY; do
-            if [ -z "${!name}" ]; then
-              echo "::error::$name is required for the model provider smoke"
+            value="${!name}"
+            if [ -z "$value" ]; then
+              echo "::error::$name is empty or unset (len=0) — 웹 UI 로 다시 넣어라. 목록에 이름이 있어도 값이 비어 있을 수 있다"
               missing=1
             fi
           done
           exit "$missing"
       - name: Verify live DeepSeek text and OpenAI embedding providers
         run: uv run python scripts/smoke_model_providers.py
+
+  # 🔴 **데이터플레인을 별도 잡으로 뗀다** (2026-08-19).
+  #
+  #    이 다섯(`SUPABASE_*`·`KP_*`·`LAW_OC`)은 **호스팅 인프라 전까지 구조적으로 채울 수
+  #    없다** — `KP_DATABASE_URL` 은 GitHub 러너에서 도달 가능한 kp-db 를 가리켜야 하는데
+  #    지금 kp-db 는 개발 PC 의 도커 컨테이너다. GCP 롤아웃(PLAN_34)은 사용자 결정으로
+  #    뒤로 미뤄져 있다(`PLAN_00 §1.1`).
+  #
+  #    한 잡에 두면 그 **영구적 빨강이 provider 스모크를 가린다.** 실제로 그랬다 —
+  #    2026-08-16~19 provider 검증은 실행 0회였고, 잡이 늘 빨개서 아무도 안을 안 봤다.
+  #    감사 §11.1 이 세 번 적어 둔 형태다.
+  #
+  #    🔒 느슨해지는 변경이 아니다. 이 잡은 여전히 빨갛고, 다만 그 빨강이 **자기 것만**
+  #    뜻한다. 초록인 provider 잡이 "이건 실제로 돈다" 를 말할 수 있게 된다.
+  live-data-plane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      KP_DATABASE_URL: ${{ secrets.KP_DATABASE_URL }}
+      KP_APP_DATABASE_URL: ${{ secrets.KP_APP_DATABASE_URL }}
+      LAW_OC: ${{ secrets.LAW_OC }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      APP_ENV: "prod"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+      - name: Install dependencies from lockfile
+        run: uv sync --frozen --all-extras --dev
       - name: Require live data-plane secrets
         shell: bash
         run: |

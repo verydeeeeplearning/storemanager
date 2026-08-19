@@ -15,6 +15,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from src.domain.entities.ingest_artifacts import FurniturePartition
+from src.domain.errors import InvalidValue
 from src.domain.services.ingest_filter import partition_furniture
 
 _log = logging.getLogger(__name__)
@@ -119,12 +120,27 @@ def _build_rag_anything_with_env(
         restore_pg_env(previous)
 
 
+# 🔒 한 문서가 만들 수 있는 색인 블록 상한 (PLAN_32 §3 step1 — "페이지/엔티티 상한").
+#
+#    ## 왜 업로드가 아니라 여기인가
+#    업로드 시점에는 PDF 페이지 수를 셀 수 없다 — 이 레포에 PDF 파서가 없고(`uv.lock` 은
+#    frozen) 현대 PDF 는 객체 스트림이 압축돼 있어 바이트 훑기로는 못 센다.
+#
+#    그런데 **여기가 더 나은 자리**이기도 하다. 파싱(MinerU, 로컬 CPU)은 공짜에 가깝고
+#    돈이 드는 것은 그 **뒤**의 임베딩·엔티티 추출이다. 파싱 결과를 보고 끊으면
+#    비용이 발생하기 **전에** 막힌다 — 업로드에서 막는 것과 비용 차이가 거의 없다.
+#
+#    ⚠️ 10MB PDF 한 장이 수천 블록이 될 수 있다. 크기 상한은 이것을 대신하지 못한다.
+DEFAULT_MAX_INDEXED_BLOCKS = 3000
+
+
 async def ingest_parsed_document(
     rag: Any,
     *,
     file_path: str,
     doc_id: str | None = None,
     parse_method: str = "auto",
+    max_blocks: int = DEFAULT_MAX_INDEXED_BLOCKS,
     **parse_kwargs: Any,
 ) -> FurniturePartition:
     """Parse a document, drop page furniture, then insert only retained blocks."""
@@ -132,6 +148,13 @@ async def ingest_parsed_document(
         file_path, parse_method=parse_method, **parse_kwargs
     )
     partition = partition_furniture(content_list)
+    if len(partition.kept) > max_blocks:
+        # 🔒 furniture 를 **뺀 뒤** 센다 — 머리말/쪽번호로 상한을 채우면 실제 콘텐츠가
+        #    적은 문서가 거부된다. 그리고 insert **전**이라 임베딩이 한 번도 안 일어난다.
+        raise InvalidValue(
+            f"문서가 색인 상한을 넘었다: {len(partition.kept)}/{max_blocks} 블록 "
+            f"({file_path}). 문서를 나눠서 올려라."
+        )
     if partition.dropped_label_counts:
         _log.info(
             "L1a furniture filter: dropped %d blocks %s (file=%s)",

@@ -32,6 +32,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from src.domain.interfaces.ports import StoragePort
+from src.infrastructure.okf.raganything_ingest import DEFAULT_MAX_INDEXED_BLOCKS
 
 # 파싱이 필요 없는 형식. 나머지는 전부 MinerU 를 거친다.
 TEXT_CONTENT_TYPES = frozenset({"text/plain", "text/markdown"})
@@ -56,6 +57,7 @@ def build_ingest_handler(
     llm_model_func: Any,
     vision_model_func: Any,
     embedding_dim: int,
+    max_blocks: int = DEFAULT_MAX_INDEXED_BLOCKS,
     ingest_text: Callable[..., Any] | None = None,
     build_rag: Callable[..., Any] | None = None,
     ingest_parsed: Callable[..., Any] | None = None,
@@ -117,6 +119,15 @@ def build_ingest_handler(
                 vision_model_func=vision_model_func,
                 working_dir=str(Path(tmp) / "work"),
             )
-            asyncio.run(parser(rag, file_path=str(source), doc_id=str(job["doc_id"])))
+            # 🔒 **명시적으로 넘긴다.** 기본값에만 맡기면 이 이음매가 무검증으로 남는다 —
+            #    테스트가 파서를 대역으로 갈기 때문에, 여기서 인자를 빠뜨려도 아무도 못 본다.
+            asyncio.run(
+                parser(
+                    rag,
+                    file_path=str(source),
+                    doc_id=str(job["doc_id"]),
+                    max_blocks=max_blocks,
+                )
+            )
 
     return handle

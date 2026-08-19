@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from src.infrastructure.okf.ingest_handler import TEXT_CONTENT_TYPES, build_ingest_handler
+from src.infrastructure.okf.raganything_ingest import DEFAULT_MAX_INDEXED_BLOCKS
 
 pytestmark = [pytest.mark.integration]
 
@@ -58,11 +59,12 @@ def _handler(storage: _Storage, calls: dict[str, Any]):
         calls["source_exists_at_build"] = None
         return {"rag": True}
 
-    async def fake_parsed(rag, *, file_path, doc_id):
+    async def fake_parsed(rag, *, file_path, doc_id, max_blocks=None):
         calls["parsed"] = {
             "rag": rag,
             "file_path": file_path,
             "doc_id": doc_id,
+            "max_blocks": max_blocks,
             "bytes": Path(file_path).read_bytes(),
             "suffix": Path(file_path).suffix,
         }
@@ -107,6 +109,8 @@ def test_binary_documents_land_on_disk_with_their_extension() -> None:
     assert calls["parsed"]["doc_id"] == "doc-1"
     assert calls["build"]["workspace"] == "ws-1"
     assert calls["build"]["vision_model_func"] is not None
+    # 🔒 색인 블록 상한이 실제로 넘어간다 — 기본값에 맡기면 이 이음매가 무검증이다.
+    assert calls["parsed"]["max_blocks"] == DEFAULT_MAX_INDEXED_BLOCKS
 
 
 def test_the_temp_file_is_gone_after_the_job() -> None:
