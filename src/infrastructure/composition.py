@@ -4042,7 +4042,8 @@ def build_okf_ingest_run_context(
     control = RuntimeControlKnobs(
         token_budget=TokenBudget(
             max_input_tokens=caps["max_input_tokens"],
-            max_output_tokens=caps["max_output_tokens_per_call"],
+            # 🔒 레거시 스냅샷 폴백 — `run_context.py` 와 같은 이유(주석 참조).
+            max_output_tokens=caps.get("max_output_tokens_per_call", caps["max_output_tokens"]),
             max_cost_krw=caps["max_cost_krw"],
         )
     )

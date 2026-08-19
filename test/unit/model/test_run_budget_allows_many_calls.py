@@ -138,7 +138,13 @@ def test_every_budget_built_from_policy_caps_uses_the_per_call_ceiling() -> None
         for call in budgets:
             output = next((kw.value for kw in call.keywords if kw.arg == "max_output_tokens"), None)
             assert output is not None, f"{label}: TokenBudget 에 max_output_tokens 가 없다"
-            if not isinstance(output, ast.Subscript):
+            # caps 에서 읽는 것만 대상이다. 형태는 `caps[...]` 든 `caps.get(...)` 든
+            # 상관없다 — ⚠️ 레거시 스냅샷 폴백 때문에 후자가 생겼고, `Subscript` 만
+            # 보던 센서가 그때 **조용히 0건을 검사**했다(리팩터가 센서를 실명시킨 그 모양).
+            # 아래 `checked >= 2` 하한이 그것을 잡아 줬다.
+            if not any(
+                isinstance(node, ast.Name) and node.id == "caps" for node in ast.walk(output)
+            ):
                 continue  # 리터럴 손조립 — 누적 집행 밖이다(아래 전제 단언이 지킨다)
             checked += 1
             assert "max_output_tokens_per_call" in ast.dump(output), (

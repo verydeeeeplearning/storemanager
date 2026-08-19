@@ -133,7 +133,14 @@ class RunContextResolver:
             #    런 전체 예산을 예약해 **두 번째 호출이 못 들어간다**(PLAN_52 실측).
             token_budget=TokenBudget(
                 max_input_tokens=caps["max_input_tokens"],
-                max_output_tokens=caps["max_output_tokens_per_call"],
+                # 🔒 **폴백이 필요하다.** 이 키는 2026-08-19 에 생겼고, `graph_runs` 에
+                #    **얼어붙은 옛 스냅샷**에는 없다. `caps[...]` 로 읽으면 그런 run 을
+                #    재개할 때 `KeyError` 로 죽는다 — 예전 동작(런당 1회)보다 나쁘다.
+                #    없으면 누적 상한을 그대로 쓴다: 옛 스냅샷은 원래 그 상태였다.
+                #    ⚠️ 이 폴백으로 떨어지는 것이 **정상인 경우는 레거시 스냅샷뿐**이다.
+                #    정책 프로바이더가 항상 이 키를 낸다는 것은
+                #    `test_no_self_imposed_token_caps` 가 고정한다.
+                max_output_tokens=caps.get("max_output_tokens_per_call", caps["max_output_tokens"]),
                 max_cost_krw=caps["max_cost_krw"],
             ),
             timeout_policy=TimeoutPolicy(hitl_approval_timeout_ms=hitl_timeout_ms),
