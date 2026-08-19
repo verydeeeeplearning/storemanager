@@ -39,9 +39,13 @@ __pycache__/
 venv/
 
 # E2E 시크릿 — 절대 커밋 금지
+# 🔒 열거가 아니라 **포괄**로 막는다. 예전엔 `.env`·`.env.local` 만 적혀 있었고
+#    `.env.bak.20260815` 이 그 틈으로 들어가 실제 키 15개를 origin/main 에 올렸다
+#    (2026-08-19 실측 · PLAN_49 §0.6.1). 이름을 한 글자 바꾸면 통과하는 규칙이었다.
+#    `test/security/test_no_secret_files_tracked.py` 가 이 줄들을 실판정으로 지킨다.
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 deploy/gcp/production.env
 
 # Codex machine-local execution policy; prompts/skills under .codex remain tracked.

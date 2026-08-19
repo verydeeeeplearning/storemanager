@@ -4,6 +4,7 @@ from pathlib import Path
 
 WORKFLOW = Path(".github/workflows/backend-deploy.yml")
 ROLLBACK = Path("deploy/gcp/restore-production-snapshot.sh")
+INGEST_SMOKE_WORKFLOW = Path(".github/workflows/ingest-worker-smoke.yml")
 
 
 def _bash() -> str:
@@ -319,3 +320,81 @@ def test_public_product_api_keeps_exact_tick_oidc_and_discord_cannot_mutate() ->
     assert "gcloud run deploy" not in notify
     assert "approv" not in notify.lower()
     assert "DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}" in notify
+
+
+# ---------------------------------------------------------------------------
+# OKF 워커 배포 공백 (PLAN_34 A.12) — 2026-08-19 등재
+#
+# 🔒 이것은 "아직 안 만든 것" 을 **테스트로 적어 둔 것**이다. 문서에만 적으면 상태가
+#    바뀔 때 갱신이 강제되지 않는다 — 실제로 이 공백은 Dockerfile 주석(:106-109)과
+#    `AUDIT_remaining_plan_20260817 §11 item 11` 에 이미 적혀 있었는데, 둘 다 읽는
+#    사람에게만 보이고 아무것도 막지 않았다.
+#
+#    인입 파이프라인은 2026-08-19 에 실 워커·실 kp-db 로 관통 검증됐다(PLAN_52).
+#    그런데 **운영에서 그것을 돌릴 잡이 없다.** 즉 지금 배포하면 업로드는 큐에
+#    쌓이고 아무도 소비하지 않는다 — 실패가 아니라 침묵이다.
+# ---------------------------------------------------------------------------
+
+_PRODUCTION_RUN_TARGETS = (
+    "API_SERVICE",
+    "MIGRATION_JOB",
+    "CHECKPOINTER_SETUP_JOB",
+    "RUNTIME_BOOTSTRAP_JOB",
+    "TICK_JOB",
+)
+"""`backend-deploy.yml` 이 실제로 만드는 Cloud Run 대상 전부 (`:43-47`)."""
+
+_UNDEPLOYED_WORKERS = (
+    "scripts/run_okf_ingest_worker.py",
+    "scripts/run_okf_purge_worker.py",
+)
+"""이미지에는 있고 운영 잡은 없는 워커. 이미지=`deploy/local/ingest-worker/Dockerfile`."""
+
+
+def test_known_production_run_targets_are_all_declared() -> None:
+    """양성 대조 — 아래 공백 단언이 공허하지 않은지 먼저 본다.
+
+    워크플로 구조가 바뀌어 env 이름이 사라지면 "워커가 없다" 와 "아무것도 못 읽었다" 가
+    같은 초록이 된다. 알려진 5개가 잡히는지 확인하고 나서 부재를 말한다.
+    """
+    source = _source()
+    missing = [name for name in _PRODUCTION_RUN_TARGETS if f"{name}: " not in source]
+    assert not missing, (
+        f"알려진 배포 대상을 읽지 못했다: {missing}. 워크플로 구조가 바뀌었다면 "
+        "`_PRODUCTION_RUN_TARGETS` 를 먼저 맞춰라 — 그 전에는 아래 부재 단언이 무의미하다"
+    )
+
+
+def test_okf_workers_have_no_production_job_yet() -> None:
+    """인입·파기 워커에 운영 Cloud Run Job 이 **아직 없다**는 사실을 고정한다.
+
+    만드는 순간 이 테스트가 빨개진다. 그때 할 일:
+      1. 여기서 해당 워커를 `_UNDEPLOYED_WORKERS` 에서 뺀다
+      2. `PLAN_34 §A.12` 의 `ingest-job` 스케치를 실제 파라미터로 갱신한다
+      3. `PLAN_00 §1.1` PLAN_32 행의 "운영 GCE 배포(A.12)" 잔여를 닫는다
+    """
+    source = _source()
+    deployed = [worker for worker in _UNDEPLOYED_WORKERS if worker in source]
+    assert not deployed, (
+        f"워커에 운영 배포가 생겼다: {deployed}. 좋은 일이다 — 위 docstring 의 "
+        "3단계를 따라 이 목록과 PLAN_34 A.12·PLAN_00 레지스터를 함께 갱신하라"
+    )
+
+
+def test_worker_image_is_never_pushed_to_a_registry_yet() -> None:
+    """워커 이미지가 **레지스트리에 올라가지 않는다**는 사실을 고정한다.
+
+    잡이 없다는 것과 이미지가 없다는 것은 다른 공백이고, 배포하려면 둘 다 필요하다.
+    `ingest-worker-smoke.yml` 은 build 후 그 자리에서 `docker run` 만 한다 —
+    `docker push` 도 `configure-docker` 도 없다(2026-08-19 실측).
+    """
+    smoke = INGEST_SMOKE_WORKFLOW.read_text(encoding="utf-8")
+    assert "docker build" in smoke, (
+        "스모크 워크플로가 이미지를 빌드하지 않는다 — 이 테스트의 대상이 사라졌다"
+    )
+    pushes = [token for token in ("docker push", "pkg.dev", "configure-docker") if token in smoke]
+    assert not pushes, (
+        f"워커 이미지가 레지스트리로 나가기 시작했다: {pushes}. "
+        "그렇다면 `test_okf_workers_have_no_production_job_yet` 도 함께 검토하라 — "
+        "이미지만 올리고 잡이 없으면 업로드가 조용히 큐에 쌓인다"
+    )
