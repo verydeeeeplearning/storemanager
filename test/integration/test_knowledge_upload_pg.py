@@ -207,6 +207,45 @@ class TestWhoMayUpload:
         assert response.status_code == 403, response.text
         assert storage.objects == {}
 
+    def test_a_store_manager_cannot_upload_tenant_wide(
+        self, app_conn_factory, pg_admin, storage, tenant, store
+    ) -> None:
+        """🔴 **매장 지정을 *생략*하면 검사가 아예 안 돌았다** (2026-08-18).
+
+        위 테스트는 store_mgr 가 **다른 매장**을 지정한 경우를 막았다. 그런데 `storeId` 를
+        **빼면** `_require_store` 에 도달조차 하지 않아 테넌트 전역 문서가 만들어졌다 —
+        그 문서는 그 테넌트 **모든 매장**의 에이전트 근거가 된다. 계획서(§3 step1)가
+        *"store_mgr 는 자기 매장 한정"* 이라고 못박은 바로 그 경계를 넘는다.
+
+        🔒 검사를 **통과한** 것이 아니라 **도달하지 않은** 것이라, 인가 테스트가 전부
+        초록인 채로 권한이 샜다. 없는 값은 검사를 부르지 않는다.
+        """
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "store_manager", store)
+        client = _client(
+            app_conn_factory, storage, ProductIdentity(tenant, actor, "store_manager", store)
+        )
+
+        response = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(None))
+
+        assert response.status_code == 403, response.text
+        assert storage.objects == {}, "거부됐는데 객체가 저장됐다"
+
+    def test_an_hq_admin_may_still_upload_tenant_wide(
+        self, app_conn_factory, pg_admin, storage, tenant
+    ) -> None:
+        """🔒 양성 대조 — 위 금지가 전역 업로드 자체를 막아 버리면 안 된다.
+
+        본사 매뉴얼·취업규칙처럼 전 매장 공통 문서가 정상 경로다.
+        """
+        actor = str(uuid4())
+        _member(pg_admin, tenant, actor, "hq_admin", None)
+        client = _client(app_conn_factory, storage, ProductIdentity(tenant, actor, "hq_admin"))
+
+        response = client.post("/v1/knowledge/documents", headers=_auth(), json=_body(None))
+
+        assert response.status_code == 201, response.text
+
 
 class TestTheQueueDoesNotLeak:
     def test_another_tenant_cannot_read_the_job(

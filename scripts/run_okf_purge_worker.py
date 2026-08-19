@@ -20,12 +20,13 @@
   "동작" 이 되고, 그 동작은 자기 테넌트만 보며 조용히 0건으로 끝난다.
 - **`KP_DATABASE_URL`** — LightRAG 4-store 가 있는 kp-db. 실제 인덱스 파기 대상.
 
-## ⚠️ 인입(pending) 잡은 소비하지 않는다
+## ⚠️ 이 진입점은 파기만 돌린다 — 인입 drain 은 handler 가 없다
 
-의도적이다. 인입은 임베딩 비용이 들고 그 회계 주체가 아직 안 정해졌다(테넌트 예산을
-물리려면 capability→`feature_ids` 가 필요한데 카탈로그에 인입 종이 없다). 갈래는
-`test/unit/okf/test_ingest_run_context.py::test_the_worker_is_blocked_by_accounting_not_by_gcp`
-가 소유한다. **파기는 비용이 0이라 그 갈래를 기다리지 않는다.**
+인입은 **별도 진입점**이 소유한다 — `scripts/run_okf_ingest_worker.py`(2026-08-18).
+둘을 한 프로세스로 합치지 않는 이유는 실패 반경이 다르기 때문이다: 인입은 모델을 부르고
+분 단위로 걸리는데 그 뒤에 파기가 줄 서면 **GDPR 파기가 임베딩을 기다린다.**
+
+**파기는 비용이 0이라** 인입의 회계 결정((c))을 기다리지 않고 먼저 이었다.
 """
 
 from __future__ import annotations

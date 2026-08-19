@@ -197,7 +197,7 @@ def test_the_upload_half_is_two_problems_not_one() -> None:
     |---|---|
     | 라우트 노출 (`/v1/knowledge/documents`) | ✅ `KNOWLEDGE_CORPUS_UPLOAD` 뒤 |
     | enqueue (`build_knowledge_ingestion`) | ✅ composition 이 조립한다 |
-    | 워커 (`ingest_text_job`) | ⬜ **호출자 0건** — entrypoint(Cloud Run Job) 부재 |
+    | 워커 handler (`ingest_text_job`) | ✅ `ingest_handler` + 진입점 + 컨테이너 실행 검증 |
 
     🔴 **셋째의 사유를 두 번 틀리게 적었다가 고쳤다.** 처음엔 *"제품 기능 정체성이 없다 —
     OKF 는 `F01~F10` 중 무엇도 아니다"* 라고 썼는데 **두 어휘를 섞은 것**이었다:
@@ -252,22 +252,24 @@ def test_the_upload_half_is_two_problems_not_one() -> None:
         "`composition.build_knowledge_upload_service` 를 보라."
     )
 
-    # ③ 루프는 생겼고(`drain_ingest_jobs`, 실 PG 로 검증) **handler 만 남았다.**
-    #    `ingest_text_job`/`ingest_parsed_document` 를 부르는 production 코드가 아직 0건이다 —
-    #    그 호출은 LightRAG·MinerU 를 요구하는데 둘 다 워커 이미지에만 있어 이 레포의
-    #    스위트로는 검증할 수 없다(로컬 venv 에 `lightrag` 없음, 실측). 검증할 수 없는 접합부를
-    #    긴 세션 끝에 눈감고 쓰지 않는다 — 루프에서만 이미 결함 둘이 나왔다(죽은 재시도 예산·
-    #    리스 재집기 폭주).
-    assert not _production_callers("ingest_text_job"), (
-        f"{sorted(_production_callers('ingest_text_job'))} 가 워커를 부른다 — entrypoint 가 "
-        "생긴 것이다. 확인하라: (1) `embedding_func` 를 `build_okf_ingest_adapter` 에서 "
-        "얻는가(다른 경로면 durable 원장에 걸려 `graph_runs` 부재로 죽는다 — 결정 ⓑ), "
-        "(2) 컨테이너 안에서 실제로 한 번 돌려 봤는가(이 스위트는 그것을 못 본다), "
-        "(3) 텍스트/바이너리 분기가 맞는가(`ingest_text_job` vs `ingest_parsed_document`). "
-        "— PLAN_32 A10"
+    # ③ handler 도 섰다 — 방향이 **뒤집힌** 단언이다(2026-08-18).
+    #
+    #    이 자리는 원래 "호출자 0건" 을 지키며 *"handler 를 만들거든 셋을 확인하라"* 고
+    #    묻던 공백 센서였다. 셋 다 확인했다:
+    #      (1) 임베더는 `build_okf_ingest_callbacks` 가 `_make_okf_gateway_embedder` 로
+    #          만든다 — 검색 어댑터와 **같은 함수**다(원장이 둘이면 상한이 두 배가 된다).
+    #      (2) 컨테이너에서 실제로 돌렸다 — `lightrag-hku==1.5.4` + 실 kp-db 로 인입 4개
+    #          테이블에 행이 남고 파기가 그것을 0으로 되돌리는 것을 확인했다.
+    #      (3) 분기는 **MIME 문자열**을 본다(`text/plain` vs `application/pdf`). 도메인
+    #          내부의 짧은 이름(`text`)으로 나눴으면 전 텍스트가 MinerU 로 갔다.
+    #
+    #    이제 사라지는 쪽이 회귀다 — 잡은 쌓이는데 색인이 안 되고, 그것은 실패가 아니라 침묵이다.
+    assert _production_callers("ingest_text_job"), (
+        "인입 handler 가 사라졌다 — 업로드가 만든 잡을 아무도 색인하지 않는다. "
+        "`okf/ingest_handler.build_ingest_handler` 를 보라."
     )
 
-    # ③-2 루프는 이미 있다 — 사라지면 handler 를 붙일 자리가 없어진다.
+    # ③-2 루프도 있어야 한다 — handler 만 있고 루프가 없으면 부르는 사람이 없다.
     worker_src = Path("src/infrastructure/okf/ingest_worker.py").read_text(encoding="utf-8")
     assert "def drain_ingest_jobs(" in worker_src, (
         "인입 drain 루프가 사라졌다 — 업로드가 만든 잡을 아무도 집지 않는다"
@@ -430,7 +432,8 @@ def test_the_worker_is_blocked_by_accounting_not_by_gcp() -> None:
     🔒 **그래서 이 단언은 여전히 유효하다.** (c) 는 capability 를 만들지 **않는** 선택이다.
     카탈로그에 인입 종이 생기면 그것은 결정이 뒤집힌 것이므로 멈춰서 확인해야 한다.
 
-    ⬜ 워커는 이제 **막혀 있지 않다** — `ingest_text_job` 을 부르는 entrypoint 가 다음 작업이다.
+    ✅ 워커는 배선됐다 — `scripts/run_okf_ingest_worker.py`(2026-08-18). 이 단언이 지키는 것은
+    이제 *차단 사유* 가 아니라 **(c) 가 capability 를 만들지 않는 선택이었다는 것** 뿐이다.
     """
     import pathlib
 
@@ -453,3 +456,97 @@ def test_the_worker_is_blocked_by_accounting_not_by_gcp() -> None:
     assert 'scope="tenant"' in knowledge_src, (
         "업로드가 만드는 잡의 scope 가 바뀌었다 — 회계 주체 논증을 다시 하라"
     )
+
+
+def _run_ctx(monkeypatch: pytest.MonkeyPatch) -> object:
+    """콜백 조립이 요구하는 최소 run context. 실제 검증은 `_make_okf_gateway_embedder` 가 한다."""
+    from types import SimpleNamespace
+
+    from src.domain.interfaces.ports import TokenBudget
+
+    from test.builders import make_identity, make_policy
+
+    ctx = SimpleNamespace(
+        policy=make_policy(),
+        identity=make_identity(),
+        control=SimpleNamespace(
+            token_budget=TokenBudget(max_input_tokens=1000, max_output_tokens=500, max_cost_krw=100)
+        ),
+    )
+    monkeypatch.setattr(composition, "build_okf_ingest_run_context", lambda **_kw: ctx)
+    return ctx
+
+
+def test_the_worker_callbacks_share_one_ledger_and_one_gateway(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """🔒 **원장이 둘이면 상한이 둘이다** (2026-08-18).
+
+    `OKF_INGEST_CEILING_KRW` 는 runaway backstop 인데, 임베딩과 추출 LLM 이 각자 원장을
+    만들면 회사 전체 상한이 조용히 두 배가 된다. 각 조립이 개별로는 옳아 보이므로 이 결함은
+    코드를 읽어서는 안 보인다 — 세는 것으로만 보인다.
+    """
+    monkeypatch.setenv("APP_ENV", "dev")
+    _run_ctx(monkeypatch)
+
+    ledgers: list[object] = []
+    gateways: list[object] = []
+
+    def _ledger():
+        ledgers.append(object())
+        return ledgers[-1]
+
+    def _gateway(_factory, *, budget_ledger=None):
+        gateways.append(budget_ledger)
+        return object()
+
+    monkeypatch.setattr(composition, "_build_platform_corpus_ledger", _ledger)
+    monkeypatch.setattr(composition, "build_model_gateway", _gateway)
+    monkeypatch.setattr(
+        composition, "_make_okf_gateway_embedder", lambda **kw: lambda _t: ([0.0], None)
+    )
+
+    callbacks = composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None)
+
+    assert callbacks is not None
+    assert len(ledgers) == 1, f"원장을 {len(ledgers)}개 만들었다 — 상한이 그만큼 늘어난다"
+    assert len(gateways) == 1, f"게이트웨이를 {len(gateways)}개 만들었다 — 지출이 갈린다"
+    assert gateways[0] is ledgers[0], "게이트웨이가 플랫폼 원장을 안 받았다"
+
+
+def test_the_worker_callbacks_carry_the_vision_func_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    """⚠️ `None` 이면 표·이미지가 **조용히 캡션 없이** 지나간다(richness-first 와 어긋난다)."""
+    monkeypatch.setenv("APP_ENV", "dev")
+    _run_ctx(monkeypatch)
+    monkeypatch.setattr(composition, "build_model_gateway", lambda *_a, **_kw: object())
+    monkeypatch.setattr(
+        composition, "_make_okf_gateway_embedder", lambda **kw: lambda _t: ([0.0], None)
+    )
+
+    callbacks = composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None)
+
+    assert callbacks is not None
+    assert callbacks.vision_model_func is not None
+    assert callbacks.llm_model_func is not None
+    assert callbacks.embedding_dim == 1536
+
+
+def test_the_worker_callbacks_fail_closed_when_the_embedder_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """🔒 절반만 조립해 돌려주지 않는다 — 진입점이 그것을 들고 claim 하면 재시도 예산을 태운다."""
+    monkeypatch.setenv("APP_ENV", "dev")
+    _run_ctx(monkeypatch)
+    monkeypatch.setattr(composition, "build_model_gateway", lambda *_a, **_kw: object())
+    monkeypatch.setattr(composition, "_make_okf_gateway_embedder", lambda **kw: None)
+
+    assert composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None) is None
+
+
+def test_the_worker_callbacks_fail_closed_without_a_run_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setattr(composition, "build_okf_ingest_run_context", lambda **_kw: None)
+
+    assert composition.build_okf_ingest_callbacks(state_conn_factory=lambda: None) is None

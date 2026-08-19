@@ -66,6 +66,19 @@ _UPLOAD_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 #    적어라 — 잡 상태는 어떤 문서가 이 테넌트에 올라왔는지를 드러낸다.
 _STATUS_ROLES = _UPLOAD_ROLES
 
+# 🔴 **테넌트 전역 문서는 `owner`·`hq_admin` 만** (PLAN_32 §3 step1 · 2026-08-18 정정).
+#
+#    계획서는 *"다매장 테넌트면 store_mgr 는 **자기 매장(store_scope) 한정** 업로드"* 라고
+#    못박는다. 그런데 `storeId` 를 생략하면 `_require_store` 가 **아예 돌지 않아서**, 매장
+#    매니저가 테넌트 전역 문서를 올릴 수 있었다 — 그 문서는 그 테넌트 **모든 매장**의
+#    에이전트 근거가 된다. 검사를 통과한 것이 아니라 **검사에 도달하지 않은 것**이라,
+#    인가 테스트가 전부 통과하는 채로 권한이 새어 나갔다.
+#
+#    🔒 같은 논리를 파기(`_PURGE_ROLES`)에는 이미 적용해 두고 여기서 놓쳤다 — 범위를 넓히는
+#    쪽(전역 쓰기)이 좁히는 쪽(전역 삭제)보다 덜 위험해 보였기 때문이다. 지식 주입은
+#    삭제만큼 넓다.
+_TENANT_WIDE_UPLOAD_ROLES = frozenset({"owner", "hq_admin"})
+
 # 🔒 **파기는 업로드보다 좁다** — 테넌트 전역 역할만.
 #    `KnowledgeIngestionPort.delete(doc_id, scope)` 는 **테넌트로만** 범위를 좁힌다(RLS).
 #    매장 필터가 없으므로 A매장 매니저가 B매장 문서를 파기할 수 있게 된다. 넓히려면 포트에
@@ -185,7 +198,13 @@ class PostgresKnowledgeUploadService:
             max_bytes=self._max_bytes,
         )
         store_id = str(body.store_id) if body.store_id is not None else None
-        if store_id is not None:
+        if store_id is None:
+            # 전역 문서 = 모든 매장의 근거. 매장 매니저의 범위를 넘는다(위 주석).
+            if identity.role not in _TENANT_WIDE_UPLOAD_ROLES:
+                raise PermissionDenied(
+                    "매장 매니저는 테넌트 전역 지식 문서를 올릴 수 없다 — storeId 를 지정하라"
+                )
+        else:
             self._require_store(identity, store_id)
 
         # 🔒 상한은 **저장 전에** 본다. 뒤에 두면 거부된 요청도 객체를 남긴다.

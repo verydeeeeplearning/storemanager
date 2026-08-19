@@ -147,3 +147,53 @@ def test_a_forged_content_hash_cannot_bend_the_key() -> None:
         storage_key_for(
             tenant_id=_TENANT, store_id=_STORE, content_hash="../../etc/passwd", extension="pdf"
         )
+
+
+def _docx(*, with_macro: bool) -> bytes:
+    """최소 OOXML 컨테이너. 매크로 유무만 다르다 — 둘 다 매직바이트는 동일한 zip 이다."""
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        archive.writestr("[Content_Types].xml", "<Types/>")
+        archive.writestr("word/document.xml", "<document>취업규칙</document>")
+        if with_macro:
+            archive.writestr("word/vbaProject.bin", b"\x00\x01macro")
+    return buf.getvalue()
+
+
+_DOCX_CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def test_a_macro_bearing_document_is_rejected() -> None:
+    """🔴 **확장자 화이트리스트가 이것을 못 막는다** (PLAN_32 §3 — 악성/매크로 스캔).
+
+    `.docm` 은 허용 목록에 없지만 **이름만 `.docx` 로 바꾸면** 확장자·MIME·매직바이트가
+    전부 통과한다 — 셋 다 zip 을 보기 때문이다. 매크로 문서는 정확히 그 경로로 들어온다.
+    """
+    with pytest.raises(InvalidValue, match="매크로"):
+        accept_document(
+            filename="취업규칙.docx",
+            data=_docx(with_macro=True),
+            content_type=_DOCX_CT,
+        )
+
+
+def test_a_plain_docx_still_passes() -> None:
+    """🔒 양성 대조 — 매크로 검사가 office 업로드 자체를 막아 버리면 안 된다."""
+    accepted = accept_document(
+        filename="취업규칙.docx",
+        data=_docx(with_macro=False),
+        content_type=_DOCX_CT,
+    )
+
+    assert accepted.extension == "docx"
+
+
+def test_the_macro_check_does_not_fire_on_other_formats() -> None:
+    """PDF·이미지는 zip 이 아니라 검사가 무의미하다 — 여기서 오탐이 나면 전 형식이 막힌다."""
+    accepted = accept_document(
+        filename="메뉴판.pdf", data=b"%PDF-1.7\nbody", content_type="application/pdf"
+    )
+    assert accepted.extension == "pdf"

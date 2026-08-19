@@ -25,6 +25,11 @@ def _handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"Key": "uploads/" + path.split("/uploads/", 1)[1]})
     if request.method == "GET" and "/object/info/" in path:
         return httpx.Response(200 if "exists" in path else 404)
+    if request.method == "GET" and "/storage/v1/object/uploads/" in path:
+        key = path.split("/uploads/", 1)[1]
+        if "missing" in key:
+            return httpx.Response(404, json={"error": "not_found"})
+        return httpx.Response(200, content=b"stored bytes for " + key.encode())
     return httpx.Response(404)
 
 
@@ -48,6 +53,36 @@ def test_exists_true_and_false():
     a = _adapter()
     assert a.exists("t1/exists.jpg") is True
     assert a.exists("t1/missing.jpg") is False
+
+
+def test_get_downloads_the_object_bytes() -> None:
+    """🔴 **업로드는 쓰는데 되읽을 계약이 없었다** (실측 2026-08-18).
+
+    `StoragePort` 는 `put`·`signed_url`·`exists` 뿐이었다. 그래서 인입 워커가 잡의
+    `storage_key` 를 들고도 **원본 바이트를 가져올 방법이 없었다** — 업로드 표면이 만든
+    잡을 소비하려면 이 한 칸이 있어야 한다. signed URL 로 우회할 수도 있었지만 그러면
+    워커가 자기 자격증명 대신 **URL 을 신뢰**하게 되고, 만료·재발급이 인입 실패 사유로
+    섞여 들어온다.
+    """
+    assert _adapter().get("t1/doc.txt") == b"stored bytes for t1/doc.txt"
+
+
+def test_get_raises_when_the_object_is_missing() -> None:
+    """🔒 **없는 것을 빈 바이트로 돌려주지 않는다.**
+
+    `b""` 를 돌려주면 인입이 *빈 문서를 성공적으로 색인* 한다 — 실패가 아니라 침묵이고,
+    그 문서는 검색에 잡히지 않으면서 상태만 `processed` 로 남는다. 워커의 drain 은
+    예외를 재시도/종단으로 나누므로 여기서 터지는 편이 정확하다.
+    """
+    with pytest.raises(LookupError):
+        _adapter().get("t1/missing.txt")
+
+
+def test_get_rejects_the_same_keys_put_rejects() -> None:
+    """🔒 키 정규화를 **두 방향 모두** 적용한다 — 읽기만 느슨하면 traversal 로 남의
+    테넌트 오브젝트를 끌어올 수 있다."""
+    with pytest.raises(ValueError):
+        _adapter().get("t1/../secret.jpg")
 
 
 @pytest.mark.parametrize(

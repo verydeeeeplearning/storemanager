@@ -45,6 +45,14 @@ class StoragePort(Protocol):
     def signed_url(self, key: str, *, ttl_s: int = 3600) -> str: ...
     def exists(self, key: str) -> bool: ...
 
+    # 🔴 **읽기가 없었다** (2026-08-18). 업로드 표면이 만든 인입 잡은 `storage_key` 만 들고
+    #    있어서, 워커가 원본 바이트를 되읽을 계약이 이 포트에 **아예 없었다**. signed URL 로
+    #    우회하지 않는다 — 워커가 자기 자격증명 대신 URL 을 신뢰하게 되고 만료·재발급이
+    #    인입 실패 사유로 섞인다.
+    # 🔒 없는 키는 **예외**다(`LookupError`). `b""` 를 돌려주면 인입이 빈 문서를 색인하고
+    #    상태만 `processed` 가 된다 — 실패가 아니라 침묵이다.
+    def get(self, key: str) -> bytes: ...
+
 
 # LAB-01(노무) 자격 필요 행위 위임 경계 (PLAN_36 §7.4). 도메인 타입 placeholder.
 LaborerHandoff = Any

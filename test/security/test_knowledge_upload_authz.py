@@ -50,7 +50,21 @@ def test_the_plan_prescription_would_invert_this_gate_so_we_do_not_use_it() -> N
         "이 층에서 쓸 수 있는지 다시 판단하라(지금은 막아야 할 역할만 통과해서 못 쓴다)."
     )
     # 그리고 이 층의 게이트는 실제로 API 어휘로 적혀 있다.
-    assert _UPLOAD_ROLES == frozenset({"owner", "hq_admin", "store_manager"})
+    #
+    # 🔒 **이 집합은 악성코드 스캔 결정의 전제이기도 하다** (사용자 2026-08-18).
+    #    계획서(§3 step1)는 *"악성/매크로 스캔"* 을 요구하는데 **매크로 절반만** 만들었다
+    #    (`_has_vba_macros` — `.docm` 을 `.docx` 로 개명한 위장을 잡는다). 악성코드 엔진은
+    #    레포에 없고 어느 계획서도 엔진을 지목하지 않는다.
+    #
+    #    엔진 없이 여는 근거가 **바로 이 집합**이다 — 업로더가 테넌트 관리자뿐이고 익명
+    #    경로가 없어서, 최악이 *"관리자가 자기 테넌트 코퍼스에 나쁜 파일을 넣는다"* 다.
+    #    집합이 넓어지면 그 근거가 사라진다. 아래 단언이 그때 발화한다.
+    assert _UPLOAD_ROLES == frozenset({"owner", "hq_admin", "store_manager"}), (
+        "업로드 역할이 바뀌었다. 이 집합은 **악성코드 스캔을 만들지 않은 근거**이기도 하다 "
+        "(사용자 결정 2026-08-18: 지금은 매크로까지만) — 넓히거나 외부 사용자에게 열려면 "
+        "스캔 엔진을 함께 판단하라(ClamAV 워커 내장 vs 클라우드 API: 후자는 원문이 외부로 "
+        "나가 egress-0 원칙과 충돌한다)."
+    )
     assert "staff" not in _UPLOAD_ROLES
 
 

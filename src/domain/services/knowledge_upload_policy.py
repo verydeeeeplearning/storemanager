@@ -97,6 +97,33 @@ def _sniff(data: bytes) -> str | None:
     return None
 
 
+def _has_vba_macros(data: bytes) -> bool:
+    """OOXML 컨테이너(docx)에 VBA 프로젝트가 들어 있는가 — 계획서의 *"악성/매크로 스캔"* 중
+    **매크로** 절반이다 (PLAN_32 §3 step1).
+
+    🔴 **확장자 화이트리스트가 이것을 못 막는다.** `.docm` 은 목록에 없지만, `.docm` 을
+    `.docx` 로 **이름만 바꾸면** 확장자·MIME·매직바이트가 전부 통과한다 — 셋 다 zip 을
+    보기 때문이다. 매크로가 든 문서는 그렇게 들어온다.
+
+    🔒 `namelist()` 는 **압축을 풀지 않는다** — 중앙 디렉터리만 읽으므로 zip bomb 이
+    여기서 터지지 않는다.
+
+    ⚠️ 이것은 **악성코드 스캔이 아니다.** VBA 의 존재만 본다. 실행 파일·매크로 아닌
+    익스플로잇은 별도 엔진이 필요하고 그 엔진은 아직 이 레포에 없다 — 없는 것을 있는 척
+    하지 않는다.
+    """
+    import io
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            names = archive.namelist()
+    except (zipfile.BadZipFile, OSError):
+        # zip 으로 안 읽히면 매직바이트 검사가 이미 걸러낼 몫이다(여기서 판정하지 않는다).
+        return False
+    return any(name.lower().endswith("vbaproject.bin") for name in names)
+
+
 def _is_text(data: bytes) -> bool:
     """텍스트인가 — 시그니처가 없으므로 디코드 가능성과 NUL 부재로 판정한다."""
     if b"\x00" in data:
@@ -145,6 +172,8 @@ def accept_document(
             raise InvalidValue("매직바이트 미인식 — 허용 형식이 아니다(위장 업로드 거부)")
         if sniffed != declared:
             raise InvalidValue(f"선언 타입과 실제 바이트 불일치: 선언={declared} 실제={sniffed}")
+        if declared == "docx" and _has_vba_macros(data):
+            raise InvalidValue("매크로가 포함된 문서는 업로드할 수 없다(VBA 프로젝트 발견)")
 
     return AcceptedDocument(
         content_type=content_type,

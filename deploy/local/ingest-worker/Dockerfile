@@ -34,11 +34,19 @@ ENV MINERU_MODEL_SOURCE=huggingface \
 WORKDIR /app
 
 # 🔴 여기까지가 2026-08-18 이전 상태였다 — 이미지는 있고 **돌릴 루프가 없었다.**
-#    파기(purge) 경로만 먼저 잇는다: `adelete_by_doc_id` 는 임베딩을 만들지 않아 회계 주체
-#    결정(테넌트 인입 예산)을 기다리지 않는다. 인입(pending) 소비는 그 결정 뒤다 —
-#    `test_the_worker_is_blocked_by_accounting_not_by_gcp` 참조.
+#    파기(purge) 루프를 먼저 이었고(비용 0이라 회계 결정을 기다릴 이유가 없었다), 결정 (c)로
+#    인입 회계가 정해진 뒤 인입 루프도 이었다.
 COPY src /app/src
 COPY scripts/run_okf_purge_worker.py /app/scripts/run_okf_purge_worker.py
+COPY scripts/run_okf_ingest_worker.py /app/scripts/run_okf_ingest_worker.py
 
 # 한 번 돌고 끝난다(Cloud Run Job 의 실행 모델). 주기는 Scheduler 가 소유한다.
+#
+# ⚠️ **이 이미지는 워커 둘을 담지만 기본 실행은 파기 하나다.** 인입 잡은 command 를
+#    덮어써서 돈다 — Cloud Run Job 정의가 그것을 소유한다(PLAN_34 A.12):
+#
+#        --command python --args /app/scripts/run_okf_ingest_worker.py
+#
+#    🔒 둘을 한 프로세스로 합치지 않는다: 인입은 모델을 부르고 분 단위로 걸리는데, 그 뒤에
+#    파기가 줄 서면 파기 지연이 인입 지연에 묶인다(GDPR 요청이 임베딩을 기다린다).
 ENTRYPOINT ["python", "/app/scripts/run_okf_purge_worker.py"]

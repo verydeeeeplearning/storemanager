@@ -82,6 +82,20 @@ class SupabaseStorageAdapter:
         signed = resp.json()["signedURL"]
         return f"{self._base}/storage/v1{signed}"
 
+    def get(self, key: str) -> bytes:
+        """오브젝트 원본 바이트. 없으면 `LookupError` — **빈 바이트가 아니다.**
+
+        인입 워커가 `storage_key` 로 원본을 되읽는 경로다. 여기서 조용히 `b""` 를 주면
+        LightRAG 가 빈 문서를 색인하고 잡은 `processed` 로 끝난다 — 검색에는 안 잡히는데
+        상태는 성공이라 관측되지 않는다.
+        """
+        safe_key = _normalize_storage_key(key)
+        resp = self._http().get(self._object_path(safe_key), headers=self._headers())
+        if resp.status_code == 404:
+            raise LookupError(f"storage object not found: {safe_key}")
+        resp.raise_for_status()
+        return bytes(resp.content)
+
     def exists(self, key: str) -> bool:
         """오브젝트 존재 여부 — info 엔드포인트 200/404."""
         safe_key = _normalize_storage_key(key)

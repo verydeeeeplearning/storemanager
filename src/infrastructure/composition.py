@@ -3728,6 +3728,63 @@ def build_okf_adapter(
     )
 
 
+def _make_okf_gateway_embedder(
+    *,
+    run_context: RunContext | None,
+    state_conn_factory: Callable[[], Any] | None,
+    budget_ledger: Any | None,
+    gateway: Any | None = None,
+) -> Any | None:
+    """정책이 승인한 OKF 임베더 — **이 값을 만드는 유일한 자리다.**
+
+    🔒 두 소비자가 있다: 검색 어댑터(`_build_okf_adapter`)와 인입 워커의 LightRAG 콜백
+    (`build_okf_ingest_callbacks`). 각자 만들면 `make_gateway_embedder` 호출이 둘이 되고,
+    더 나쁘게는 **원장이 둘**이 되어 `OKF_INGEST_CEILING_KRW` 상한이 두 배가 된다.
+
+    `gateway` 를 주면 그것을 쓴다 — 인입 워커는 같은 게이트웨이를 추출 LLM 과 **공유**해야
+    지출이 한 원장에 모인다.
+
+    전제가 하나라도 어긋나면 `None`(fail-closed) — 호출자가 조립을 포기한다.
+    """
+    key = openai_api_key()
+    if not key:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires OPENAI_API_KEY for OKF embedding")
+        return None
+    from src.infrastructure.okf.embedding import make_gateway_embedder
+
+    route = _embedding_route(required=True)
+    assert route is not None
+    embedding_provider, embedding_model = route
+    if (
+        run_context is None
+        or state_conn_factory is None
+        or run_context.control.token_budget is None
+        or not run_context.identity.tenant_id
+        or not run_context.lease_owner
+        or type(run_context.run_version) is not int
+        or run_context.run_version < 0
+        or not run_context.model_call_id
+        or run_context.identity.tenant_id != run_context.policy.tenant_id
+        or run_context.policy.embedding_provider != embedding_provider
+        or run_context.policy.embedding_model != embedding_model
+    ):
+        return None
+    if gateway is None:
+        gateway = build_model_gateway(state_conn_factory, budget_ledger=budget_ledger)
+    return make_gateway_embedder(
+        gateway=cast(Any, gateway),
+        policy=run_context.policy,
+        budget=run_context.control.token_budget,
+        identity=run_context.identity,
+        logical_call_id=run_context.model_call_id,
+        lease_owner=run_context.lease_owner,
+        run_version=run_context.run_version,
+        data_class="internal",
+        allowed_provider_transfer=True,
+    )
+
+
 def _build_okf_adapter(
     *,
     conn_factory: Callable[[], Any],
@@ -3743,41 +3800,13 @@ def _build_okf_adapter(
     if embedder is not None and _is_prod():
         raise RuntimeError("APP_ENV=prod forbids injected embedder")
     if embedder is None:
-        key = openai_api_key()
-        if not key:
-            if _is_prod():
-                raise RuntimeError("APP_ENV=prod requires OPENAI_API_KEY for OKF embedding")
-            return None
-        from src.infrastructure.okf.embedding import make_gateway_embedder
-
-        route = _embedding_route(required=True)
-        assert route is not None
-        embedding_provider, embedding_model = route
-        if (
-            run_context is None
-            or state_conn_factory is None
-            or run_context.control.token_budget is None
-            or not run_context.identity.tenant_id
-            or not run_context.lease_owner
-            or type(run_context.run_version) is not int
-            or run_context.run_version < 0
-            or not run_context.model_call_id
-            or run_context.identity.tenant_id != run_context.policy.tenant_id
-            or run_context.policy.embedding_provider != embedding_provider
-            or run_context.policy.embedding_model != embedding_model
-        ):
-            return None
-        embedder = make_gateway_embedder(
-            gateway=cast(Any, build_model_gateway(state_conn_factory, budget_ledger=budget_ledger)),
-            policy=run_context.policy,
-            budget=run_context.control.token_budget,
-            identity=run_context.identity,
-            logical_call_id=run_context.model_call_id,
-            lease_owner=run_context.lease_owner,
-            run_version=run_context.run_version,
-            data_class="internal",
-            allowed_provider_transfer=True,
+        embedder = _make_okf_gateway_embedder(
+            run_context=run_context,
+            state_conn_factory=state_conn_factory,
+            budget_ledger=budget_ledger,
         )
+        if embedder is None:
+            return None
     return AgeOKFAdapter(
         conn_factory,
         embedder=embedder,
@@ -4016,6 +4045,80 @@ def build_okf_ingest_adapter(
         run_context=run_context,
         state_conn_factory=state_conn_factory,
         budget_ledger=ledger,
+    )
+
+
+@dataclass(frozen=True)
+class OkfIngestCallbacks:
+    """LightRAG 인입이 요구하는 콜백 묶음 (PLAN_32 A10).
+
+    🔒 셋이 **한 게이트웨이·한 원장**을 공유한다. 따로 조립하면 `OKF_INGEST_CEILING_KRW`
+    상한이 원장 수만큼 늘어난다 — 상한이 두 개면 상한이 아니다.
+    """
+
+    embedding_func: Any
+    """async · numpy 배열 반환. `EmbeddingFunc(func=...)` 에 그대로 넣는다."""
+
+    llm_model_func: Any
+    """async · str 반환. 엔티티 추출용이며 BLOCK 은 예외로 올라온다."""
+
+    vision_model_func: Any
+    """async · str 반환. 표·이미지·수식을 검색가능 캡션으로 만든다(PLAN_32A L2).
+
+    ⚠️ `None` 을 넘기면 멀티모달 블록이 **조용히 캡션 없이** 지나간다 — richness-first
+    결정(2026-06-26)과 어긋난다. BLOCK 은 빈 캡션으로 degrade 한다(추출 LLM 과 다르다).
+    """
+
+    embedding_dim: int
+
+
+def build_okf_ingest_callbacks(
+    *,
+    job_id: str | None = None,
+    state_conn_factory: Callable[[], Any] | None = None,
+) -> OkfIngestCallbacks | None:
+    """인입 워커가 LightRAG 에 넘길 콜백을 조립한다. 전제가 없으면 `None`(fail-closed).
+
+    ⚠️ 이 함수는 **워커 전용**이다. public API/tick 경로에 주입하면 안 된다 — 플랫폼 원장은
+    테넌트 예산을 우회하므로(결정 ⓑ·c) 일반 실행 경로가 이것을 쓰면 회계가 새어 나간다.
+    """
+    from src.infrastructure.okf.age_adapter import EMBED_DIM
+    from src.infrastructure.okf.lightrag_bridge import (
+        as_lightrag_embedding_func,
+        build_okf_text_llm_func,
+    )
+
+    run_context = build_okf_ingest_run_context(job_id=job_id, state_conn_factory=state_conn_factory)
+    if run_context is None:
+        return None
+    ledger = _build_platform_corpus_ledger()
+    gateway = build_model_gateway(state_conn_factory, budget_ledger=ledger)
+    embedder = _make_okf_gateway_embedder(
+        run_context=run_context,
+        state_conn_factory=state_conn_factory,
+        budget_ledger=ledger,
+        gateway=gateway,
+    )
+    if embedder is None:
+        return None
+    budget = run_context.control.token_budget
+    if budget is None:  # pragma: no cover - 위 헬퍼가 이미 걸러낸다(방어)
+        return None
+    return OkfIngestCallbacks(
+        embedding_func=as_lightrag_embedding_func(embedder),
+        llm_model_func=build_okf_text_llm_func(
+            cast(Any, gateway),
+            run_context.policy,
+            budget,
+            identity=run_context.identity,
+        ),
+        vision_model_func=build_okf_ingest_vision(
+            gateway=gateway,
+            policy=run_context.policy,
+            budget=budget,
+            identity=run_context.identity,
+        ),
+        embedding_dim=EMBED_DIM,
     )
 
 
