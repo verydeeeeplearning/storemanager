@@ -4,6 +4,8 @@
 어느 갈래로 가는가, 임시 파일이 어떤 모양인가. 실제 LightRAG 호출은 워커 컨테이너가 본다.
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +51,22 @@ def _job(**over: Any) -> dict[str, Any]:
     return job
 
 
+class _ProcessedStatus:
+    """LightRAG 가 `processed` 를 적어 둔 상태의 kp 커넥션 대역."""
+
+    def __enter__(self) -> _ProcessedStatus:
+        return self
+
+    def __exit__(self, *exc: Any) -> bool:
+        return False
+
+    def execute(self, sql: str, params: Any = None) -> _ProcessedStatus:
+        return self
+
+    def fetchone(self) -> tuple[str]:
+        return ("processed",)
+
+
 def _handler(storage: _Storage, calls: dict[str, Any]):
     async def fake_text(job, **kw):
         calls["text"] = (job, kw)
@@ -71,6 +89,9 @@ def _handler(storage: _Storage, calls: dict[str, Any]):
 
     return build_ingest_handler(
         storage=storage,
+        # PLAN_52 Phase 1 — 인입 뒤 LightRAG 상태를 회수한다. 이 파일은 **배선**을 보므로
+        # 성공을 적어 둔 대역을 준다. 확인 자체의 센서는 `test_okf_ingest_status_mirror`.
+        kp_conn_factory=_ProcessedStatus,
         kp_dsn="postgresql://kp:kp@kp-db:5432/kp",
         embedding_func=object(),
         llm_model_func=object(),

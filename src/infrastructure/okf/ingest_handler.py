@@ -69,8 +69,8 @@ def build_ingest_handler(
     ingest_text: Callable[..., Any] | None = None,
     build_rag: Callable[..., Any] | None = None,
     ingest_parsed: Callable[..., Any] | None = None,
+    kp_conn_factory: Callable[[], Any],
     at_rest_key: str | None = None,
-    kp_conn_factory: Callable[[], Any] | None = None,
 ) -> Callable[[Mapping[str, Any]], None]:
     """잡 하나를 처리하는 동기 콜러블을 만든다 — `drain_ingest_jobs(ingest=...)` 에 넣는다.
 
@@ -80,9 +80,23 @@ def build_ingest_handler(
     🔒 예외를 삼키지 않는다. 실패는 drain 이 재시도/종단으로 판정해야 하고, 여기서 접으면
     잡이 `processed` 로 끝나면서 색인은 비어 있는 상태가 된다.
 
-    ## at-rest 보관 (`at_rest_key` + `kp_conn_factory`)
+    ## 🔴 그런데 그 계약만으로는 부족했다 (실측 2026-08-19)
 
-    둘 다 주어지면 원본을 pgcrypto 로 암호화해 `okf_source_audit` 에 보관한다(D9/A10).
+    LightRAG 는 추출 실패를 **예외로 올리지 않는다** — `doc_status` 에 `failed` 를 적고
+    계속 진행한다. 그래서 위 계약은 삼킬 예외가 오지 않아 무력했고, 잡은 `processed` 로
+    닫히면서 지식 그래프는 비어 있었다. 그래서 인입 뒤 **상태를 회수한다**(`confirm`).
+    성공이 아니면 예외를 올려 drain 의 기존 판정으로 돌린다.
+
+    ## `kp_conn_factory` 는 필수다
+
+    확인이 이 커넥션으로 이뤄지므로 없으면 핸들러를 만들 수 없다. 🔒 예전에는 이 인자가
+    at-rest 키가 있을 때만 넘어왔다 — 그대로 뒀다면 `AT_REST_KEY` 를 안 켠 배포에서
+    **상태 확인이 조용히 꺼졌을** 것이다. 켜고 끄는 것이 다른 두 관심사가 인자 하나를
+    공유하고 있었다.
+
+    ## at-rest 보관 (`at_rest_key`)
+
+    주어지면 원본을 pgcrypto 로 암호화해 `okf_source_audit` 에 보관한다(D9/A10).
     ⚠️ **이것은 사본을 하나 늘리는 일이지 줄이는 일이 아니다.** LightRAG 의
     `lightrag_doc_full.content` 는 여전히 평문이고(그건 검색이 요구한다), 오브젝트
     스토리지의 원본도 그대로다. 보관본의 값어치는 *"파기 시 확실히 지워지는, 검색
@@ -93,9 +107,9 @@ def build_ingest_handler(
     찍으면 로그만 시끄럽고 아무도 안 고친다.
     """
 
-    archiving = at_rest_key is not None and kp_conn_factory is not None
+    archiving = at_rest_key is not None
     if not archiving:
-        _log.info("at-rest 보관 비활성 — AT_REST_KEY 또는 kp 커넥션이 없다")
+        _log.info("at-rest 보관 비활성 — AT_REST_KEY 가 없다")
 
     def archive(job: Mapping[str, Any], data: bytes, content_type: str) -> None:
         """원본을 암호화해 보관한다. 색인 **앞**에 둔다 — 색인이 실패해도 원본은 남는다."""
@@ -108,7 +122,7 @@ def build_ingest_handler(
         else:
             # PDF·이미지는 텍스트가 아니다. base64 로 담고 그 사실을 컬럼에 적는다.
             content, encoding = base64.b64encode(data).decode("ascii"), "base64"
-        assert kp_conn_factory is not None and at_rest_key is not None  # archiving 이 보장
+        assert at_rest_key is not None  # archiving 이 보장
         # 🔒 **`with` 밖에서 붙잡지 않는다.** 팩토리는 풀의 컨텍스트 매니저를 돌려줄 수
         #    있고, 손으로 `close()` 하면 닫히기만 하고 **풀로 반납되지 않는다**
         #    (`test_connection_factory_contract` 가 잡았다 — 처음엔 try/finally 로 썼다).
@@ -121,6 +135,19 @@ def build_ingest_handler(
                 key=at_rest_key,
                 encoding=encoding,
             )
+
+    def confirm(job: Mapping[str, Any]) -> None:
+        """LightRAG 가 성공이라 적었는지 회수한다. 아니면 예외 → drain 이 판정한다.
+
+        🔒 **주입 가능한 인자로 두지 않았다.** `ingest_text`·`build_rag`·`ingest_parsed`
+        는 전부 대역으로 갈 수 있어서, 확인까지 주입 인자로 만들면 테스트가 셋을 대역으로
+        갈 때 확인도 함께 사라진다 — 이음매만 무검증으로 남는 그 모양이다. 여기서는
+        커넥션 팩토리만 받고 질의는 이 모듈이 소유한다.
+        """
+        from src.infrastructure.okf.ingest_processor import confirm_ingested
+
+        with kp_conn_factory() as conn:
+            confirm_ingested(conn, workspace=str(job["workspace"]), doc_id=str(job["doc_id"]))
 
     def handle(job: Mapping[str, Any]) -> None:
         storage_key = str(job["storage_key"])
@@ -145,6 +172,7 @@ def build_ingest_handler(
                     embedding_dim=embedding_dim,
                 )
             )
+            confirm(job)
             return
 
         builder = build_rag
@@ -181,5 +209,6 @@ def build_ingest_handler(
                     max_blocks=max_blocks,
                 )
             )
+        confirm(job)
 
     return handle

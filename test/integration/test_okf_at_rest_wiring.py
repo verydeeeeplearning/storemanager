@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import base64
+import contextlib
 import os
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,7 @@ from src.infrastructure.okf.at_rest import (
     read_source_document,
 )
 from src.infrastructure.okf.ingest_handler import build_ingest_handler
+from src.infrastructure.okf.ingest_processor import IngestNotConfirmed
 
 pytestmark = [pytest.mark.integration]
 
@@ -97,19 +99,23 @@ def _run_handler(blob: bytes, *, content_type: str, scope: str, key: str | None)
         build_rag=lambda **kw: {"rag": True},
         ingest_parsed=_noop_parsed,
         at_rest_key=key,
-        kp_conn_factory=(lambda: psycopg.connect(_KP_DSN, autocommit=True)) if key else None,
+        kp_conn_factory=lambda: psycopg.connect(_KP_DSN, autocommit=True),
     )
-    handler(
-        {
-            "track_id": "trk-atrest",
-            "tenant_id": "atrest-wiring-t1",
-            "doc_id": "doc-atrest-1",
-            "workspace": "ws-atrest",
-            "scope": scope,
-            "storage_key": "atrest-wiring-t1/knowledge/_tenant/x.txt",
-            "content_type": content_type,
-        }
-    )
+    # ⚠️ 인입 대역이 LightRAG 에 아무것도 남기지 않으므로 **성공 확인 단계는 당연히
+    #    실패한다**(PLAN_52 Phase 1). 이 파일이 보는 것은 그 앞에서 일어나는 **보관**이다 —
+    #    보관을 색인 앞에 둔 이유가 정확히 이것이다: 색인이 실패해도 원본은 남는다.
+    with contextlib.suppress(IngestNotConfirmed):
+        handler(
+            {
+                "track_id": "trk-atrest",
+                "tenant_id": "atrest-wiring-t1",
+                "doc_id": "doc-atrest-1",
+                "workspace": "ws-atrest",
+                "scope": scope,
+                "storage_key": "atrest-wiring-t1/knowledge/_tenant/x.txt",
+                "content_type": content_type,
+            }
+        )
 
 
 def test_a_tenant_text_document_lands_encrypted_and_reads_back(kp: Any) -> None:

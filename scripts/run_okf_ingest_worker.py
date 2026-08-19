@@ -95,7 +95,9 @@ def main() -> int:
         vision_model_func=callbacks.vision_model_func,
         embedding_dim=callbacks.embedding_dim,
         at_rest_key=at_rest_key,
-        kp_conn_factory=_kp_conn if at_rest_key else None,
+        # 🔒 at-rest 키와 **무관하게** 넘긴다. 인입 성공 확인이 이 커넥션을 쓰므로
+        #    키 유무로 가르면 키를 안 켠 배포에서 확인이 조용히 꺼진다.
+        kp_conn_factory=_kp_conn,
     )
 
     worker_id = f"ingest-{socket.gethostname()}-{os.getpid()}"
