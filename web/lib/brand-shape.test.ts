@@ -1,0 +1,110 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+/**
+ * 형태·조판 규약 (`demo/cheongsolro9` · `10_UIUX_진단_개선계획` Phase 2·3).
+ *
+ * 🔴 **왜 이 파일이 생겼나.** 브랜드 색은 `brand-tokens.test.ts` 가 지키고 있었는데,
+ * "청솔로9 같지 않다" 의 절반은 **색이 아니라 형태와 조판**이었다:
+ *   · 청솔로9 의 CTA 는 완전 pill 인데 우리 `.button` 은 `border-radius: 0` 이었다.
+ *   · `text-transform: uppercase` 가 **한글이 들어오는 셀렉터**에 걸려 있어
+ *     `Agent가 진행 중인 일` 이 `AGENT가 진행 중인 일` 로 렌더됐다.
+ *   · `letter-spacing: .12em` 은 라틴 소문자용 값이라 한글에서 어절 경계를 지운다.
+ * 셋 다 **렌더에 성공하고 스냅샷도 통과**한다 — 사람이 보고 "촌스럽다" 고 말하기
+ * 전까지 아무 센서도 울리지 않았다. 그래서 규칙을 코드로 내린다.
+ *
+ * ⚠️ 이 파일은 **사실**을 검사한다. 문구(프로즈)를 지키지 않는다.
+ */
+
+const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
+
+/** 주석은 선언이 아니다 — `brand-tokens.test.ts` 와 같은 이유로 걷어낸다. */
+const declarations = css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** `{ … }` 선언 블록과 그 앞의 셀렉터. */
+function blocks(): { selector: string; body: string }[] {
+  const out: { selector: string; body: string }[] = [];
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(declarations))) {
+    out.push({ selector: m[1].trim().split('\n').pop()!.trim(), body: m[2] });
+  }
+  return out;
+}
+
+describe('형태 — 청솔로9 는 둥글다', () => {
+  it('🔒 공허한 통과 방지 — 파싱된 선언 블록이 충분히 많다', () => {
+    expect(blocks().length).toBeGreaterThan(150);
+  });
+
+  it('직각(`border-radius: 0`)을 쓰지 않는다', () => {
+    // 청솔로9 웹의 두 CTA 는 완전 pill 이고 매장 집기까지 라운드다. 직각은
+    // 마이파이소의 편집디자인 어휘였다.
+    const offenders = blocks()
+      .filter((b) => /border-radius:\s*0(\s*;|\s*$)/.test(b.body))
+      .map((b) => b.selector);
+    expect(offenders).toEqual([]);
+  });
+
+  it('🔒 위 검사가 실제로 잡는지 (양성 대조)', () => {
+    const fake = '.x { border-radius: 0; }';
+    expect(/border-radius:\s*0(\s*;|\s*$)/.test(fake)).toBe(true);
+  });
+
+  it('주요 CTA 는 pill(999px)이다', () => {
+    // 셀렉터를 이름으로 못박는다 — "어딘가에 999px 이 있다" 는 지워도 통과한다.
+    for (const selector of ['.button', '.reg-cta', '.intro-cta', '.oauth-button']) {
+      const block = blocks().find((b) => b.selector === selector);
+      expect(block, `${selector} 선언이 없다`).toBeDefined();
+      expect(block!.body, `${selector} 가 pill 이 아니다`).toMatch(/border-radius:\s*999px/);
+    }
+  });
+});
+
+describe('조판 — 한글에 영문용 규칙을 걸지 않는다', () => {
+  it('`text-transform: uppercase` 를 쓰지 않는다', () => {
+    // 한글은 대문자가 없어서 이 속성은 **문장 속 라틴 조각만** 대문자로 만든다.
+    // 그 결과가 `AGENT가` 같은 반쪽 대문자다.
+    const offenders = blocks()
+      .filter((b) => /text-transform:\s*uppercase/.test(b.body))
+      .map((b) => b.selector);
+    expect(offenders).toEqual([]);
+  });
+
+  it('🔒 위 검사가 실제로 잡는지 (양성 대조)', () => {
+    expect(/text-transform:\s*uppercase/.test('.x { text-transform: uppercase; }')).toBe(true);
+  });
+
+  /**
+   * 🔒 **허용 목록은 집합 차집합으로 둔다.** "한글이 들어오는 셀렉터" 를 내가 열거하면
+   * 그건 검사가 아니라 정의가 된다(그리고 리팩터 때 조용히 빗나간다). 대신 반대로
+   * 물어본다 — **양수 자간을 쓰는 셀렉터가 라틴 전용이라고 확인된 것뿐인가.**
+   * 새 셀렉터가 자간을 쓰면 목록에 없으므로 실패하고, 그때 사람이 판단한다.
+   */
+  const LATIN_ONLY_TRACKING = new Set([
+    '.nav-label', // 'Workspace'
+    '.pos-brand-text small', // 'ANYONE · ANYTIME · ANYWHERE' (브랜드 슬로건)
+    '.mobile-nav a small', // '/01' '/02' — 숫자
+  ]);
+
+  it('양수 자간은 라틴 전용 라벨에만 쓴다', () => {
+    const tracked = blocks()
+      .filter((b) => /letter-spacing:\s*\.\d+em/.test(b.body))
+      .map((b) => b.selector);
+    // 공허한 통과 방지 — 대상이 0건이면 차집합은 언제나 비어 있다.
+    expect(tracked.length, '자간 쓰는 셀렉터가 0건 — 셀렉터 파싱이 깨졌다').toBeGreaterThan(0);
+    expect(tracked.filter((s) => !LATIN_ONLY_TRACKING.has(s))).toEqual([]);
+  });
+
+  it('케이스 상세 제목은 히어로 크기를 쓰지 않는다', () => {
+    // `h1` 전역값은 `clamp(48px, 5.4vw, 76px)` 편집디자인 스케일이다. 긴 한글 운영
+    // 알림이 76px 로 두 줄 감기면 화면 상단 40%를 제목 하나가 먹는다.
+    const block = blocks().find((b) => b.selector === '.case-hero h1');
+    expect(block, '.case-hero h1 재정의가 없다').toBeDefined();
+    const size = block!.body.match(/font-size:\s*clamp\((\d+)px/);
+    expect(size, '.case-hero h1 에 font-size clamp 가 없다').not.toBeNull();
+    expect(Number(size![1])).toBeLessThanOrEqual(30);
+  });
+});

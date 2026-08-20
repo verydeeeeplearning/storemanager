@@ -36,11 +36,32 @@ function walk(dir: string): string[] {
 const CSS_PATH = join(process.cwd(), 'app/globals.css');
 const css = readFileSync(CSS_PATH, 'utf8');
 
-/** `_설계브리프` §1 — 이름과 값 모두 정본이다. */
+/**
+ * `_설계브리프` §1 — 이름과 값 모두 정본이다.
+ *
+ * 🔴 **`demo/cheongsolro9` 브랜치에서 값만 청솔로9 오렌지로 교체했다**(2026-08-21).
+ * 이름(`--brand`/`--brand-dark`/`--brand-bg`)과 이 센서의 역할은 그대로다 — 값이
+ * `:root` 밖으로 새는 것을 계속 막는다. **센서를 지우지 않은 이유가 그것이다.**
+ * `main` 복귀 시 `#d97757`/`#c15f3c`/`#fbefe9` 로 되돌린다.
+ *
+ * 🔴 **2026-08-21 값 정정** — 첫 채택값 `#cd562b` 는 히어로 **제품컷의 스튜디오
+ * 배경**에서 픽셀을 뽑은 것이라 브랜드색이 아니었다. 정본은 웹 KV 헤드라인과 기본
+ * pill CTA 가 쓰는 `#e44812` 다(`10_UIUX_진단_개선계획` §1.2 실측표).
+ */
 const BRAND = {
-  '--brand': '#d97757',
-  '--brand-dark': '#c15f3c',
-  '--brand-bg': '#fbefe9',
+  '--brand': '#e44812',
+  '--brand-dark': '#c73f10',
+  '--brand-bg': '#fdf0e9',
+};
+
+/**
+ * 웜 뉴트럴 — 청솔로9 매장 인테리어 실측(웜 스톤 `#d3baa3` · 오트밀 `#bbab9b` ·
+ * 오크 `#946f4e`) 계열로 맞춘 값. 브랜드 토큰은 아니지만 **대비 검증 대상**이다.
+ */
+const NEUTRAL = {
+  '--ink': '#1c1815',
+  '--sub': '#6f6862',
+  '--paper': '#faf7f3',
 };
 
 /** `_설계브리프` §1 상태 의미색 6종 — fg/bg 쌍. */
@@ -59,8 +80,16 @@ const STATE = {
   '--st-policy-bg': '#ede9fe',
 };
 
+/**
+ * 🔴 **주석을 걷어내고 읽는다.** 설명은 대상 안에 산다 — `globals.css` 의 주석이
+ * 대비값을 `--sub: 4.53 → 5.13:1` 처럼 적자, 아래 정규식이 그 **주석을 선언으로**
+ * 읽어 실제 선언보다 먼저 매치했다(2026-08-21 실측). 문구를 피해 다니는 대신
+ * 파서를 고친다 — 다음 사람이 무심코 토큰명을 문장에 쓸 때 또 걸린다.
+ */
+const cssDeclarations = css.replace(/\/\*[\s\S]*?\*\//g, '');
+
 function tokenValue(name: string): string | null {
-  const match = css.match(new RegExp(`${name}\\s*:\\s*([^;]+);`));
+  const match = cssDeclarations.match(new RegExp(`${name}\\s*:\\s*([^;]+);`));
   return match ? match[1].trim().toLowerCase() : null;
 }
 
@@ -134,3 +163,89 @@ describe('마이파이소 브랜드 토큰', () => {
     expect(offenders, '브랜드 hex 가 globals.css 밖에 있다').toEqual([]);
   });
 });
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   대비 (WCAG 2.1)
+
+   🔴 **위 센서들은 값이 한곳에 있는지만 묻고, 그 값이 읽히는지는 안 물었다.**
+   그래서 팔레트를 갈아 끼울 때 "토큰은 정상, 글자는 안 보임" 이 통과한다. 실제로
+   BI 컬러표의 GREEN(`#009c3d`)은 흰 배경에서 3.61:1 이라 지금 수치·라벨이 쓰는
+   자리를 대신할 수 없는데, 그 사실을 잡아 주는 것이 이 레포에 없었다.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+function relativeLuminance(hex: string): number {
+  const h = hex.replace('#', '');
+  const channels = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** 대비비는 **대칭**이다 — 같은 값이 '면'과 '글자' 두 역할을 모두 통과하거나 모두 떨어진다. */
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('청솔로9 팔레트 대비', () => {
+  const WHITE = '#ffffff';
+
+  it('🔒 계산기 자체가 맞는가 (양성 대조)', () => {
+    // 이 단언이 없으면 아래가 전부 공허하게 통과할 수 있다.
+    expect(contrast('#000000', WHITE)).toBeCloseTo(21, 1);
+    expect(contrast('#ffffff', WHITE)).toBeCloseTo(1, 1);
+    // 실제로 **떨어져야 하는** 값 — BI GREEN 은 본문 텍스트로 쓸 수 없다.
+    expect(contrast('#009c3d', WHITE)).toBeLessThan(4.5);
+  });
+
+  it('웜 뉴트럴을 정본 값으로 선언한다', () => {
+    for (const [name, value] of Object.entries(NEUTRAL)) {
+      expect(tokenValue(name), `${name} 미선언`).toBe(value);
+    }
+  });
+
+  it('본문·보조 텍스트가 AA(4.5:1)를 넘는다', () => {
+    const paper = NEUTRAL['--paper'];
+    expect(contrast(NEUTRAL['--ink'], paper), '--ink on --paper').toBeGreaterThanOrEqual(7);
+    expect(contrast(NEUTRAL['--sub'], paper), '--sub on --paper').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(NEUTRAL['--sub'], WHITE), '--sub on 패널(흰)').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('🔒 --brand-dark 는 면·글자 양쪽으로 AA 를 넘는다 (버튼 배경이자 텍스트 색)', () => {
+    const dark = BRAND['--brand-dark'];
+    expect(contrast(dark, WHITE), '흰 글자를 얹는 면').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, NEUTRAL['--paper']), '밝은 배경 위 텍스트').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, BRAND['--brand-bg']), '틴트 배너 위 텍스트').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('--brand 는 UI 요소 하한(3:1)을 넘는다', () => {
+    expect(contrast(BRAND['--brand'], NEUTRAL['--paper'])).toBeGreaterThanOrEqual(3);
+  });
+
+  it('🔴 --brand 위에 흰 글자를 얹지 않는다 (4.5:1 미달이라 라벨이 안 읽힌다)', () => {
+    // 근거: #e44812 과 흰색은 4.01:1 이다. 브랜드 정체값이라 유지하되, **글자를 얹는
+    // 면**은 같은 색상(H=15°)에서 명도만 낮춘 `--brand-dark`(5.06:1)가 맡는다.
+    expect(contrast(BRAND['--brand'], WHITE)).toBeLessThan(4.5);
+
+    // 규칙을 프로즈가 아니라 CSS 구조로 확인한다 — 한 선언 블록이 흰 글자와
+    // `background: var(--brand)` 를 **동시에** 갖지 않는가.
+    const offenders: string[] = [];
+    for (const block of css.match(/\{[^{}]*\}/g) ?? []) {
+      const whiteText = /color:\s*(#fff(f{3})?\b|white\b)/i.test(block);
+      const brandFill = /background(-color)?:\s*var\(--brand\)/.test(block);
+      if (whiteText && brandFill) offenders.push(block.trim().slice(0, 90));
+    }
+    expect(offenders, '흰 글자 + var(--brand) 배경 조합').toEqual([]);
+  });
+});
+
+/*
+ * 🔴 **D7 의 "시각적 분리" 는 여기서 테스트하지 않는다.**
+ * 처음엔 `--brand` 와 `--st-wait-fg` 의 RGB 거리에 하한을 두려 했는데, 둘은 애초에
+ * 비교 대상이 아니다 — `--brand` 는 **면**이고 `--st-wait-fg` 는 옅은 노랑
+ * (`--st-wait-bg: #fef3c7`) 위에 얹히는 **글자**다. 사용자가 실제로 나란히 보는 것은
+ * 주황 면과 옅은 노랑 면이고 그 둘은 멀다.
+ * 임계값 60 을 세웠다가 실측 50.06 이 나오자 45 로 내리고 싶어졌는데, 그건 사실을
+ * 검사하는 게 아니라 **내 추측을 통과할 때까지 조정하는 것**이다. 값의 동일성 검사
+ * (위 "상태 의미색에 브랜드 값을 넣지 않는다")가 D7 의 검사 가능한 절반이고,
+ * 나머지 절반은 사람이 화면을 보고 판단한다.
+ */
