@@ -207,6 +207,52 @@ class BriefingItemDTO(_ContractModel):
         return self
 
 
+class NormalStoreMetricsDTO(_ContractModel):
+    """정상 운영 요약에 접히는 매장 1곳의 관측 지표."""
+
+    store_id: str
+    store_name: str
+    metrics: dict[str, float]
+
+
+class NormalSummaryDTO(_ContractModel):
+    """ "정상은 한 줄로 접는다" 구획 (`42` §1.1 · 데모 `W-TODAY`).
+
+    🔒 **이 클래스가 존재하는 이유는 그 자체로 센서이기 때문이다** (PLAN_53 Phase 1).
+
+    이 필드는 오래 `dict[str, Any]` 였고, 그래서 웹이 `normal_summary.auto_closed_count` 를
+    읽는데 백엔드가 **한 번도 만들지 않는** 상태가 아무에게도 안 걸렸다. 웹 유닛
+    테스트와 E2E fixture 가 그 값을 **스스로 공급**했기 때문에 두 층 모두 영원히 초록이었다
+    (`briefing-triage.test.ts:131` · `manager-briefing-e2e.ts:166`).
+
+    표류를 막는 기계는 이미 있었다 — `contract-parity.test.ts` 가 수기 `ManagerBriefing` ↔
+    생성 `BriefingDTO` 의 **양방향 할당 호환**을 `tsc` 로 강제한다. 다만 양쪽이 이 자리를
+    똑같이 불투명한 자루(`Record<string, unknown>` / `dict[str, Any]`)로 선언하고 있어서
+    **다리가 자루 안을 못 봤다.** 자루를 열어 두면 그 다리가 알아서 일한다.
+
+    ⚠️ 그러므로 이 클래스를 다시 `dict` 로 되돌리면 **센서 하나가 조용히 사라진다.**
+    필드를 늘릴 일이 생기면 여기에 선언하고 웹을 함께 고친다 — 그것이 이 설계의 요점이다.
+
+    ⚠️ 이름이 같은 다른 `normal_summary` 가 있다 — `operations.py` 의 EXE-01 일일 상태
+    (`completed_tasks`·`on_time_attendance`·`manual_evidence_received`). **다른 어휘다.**
+    둘을 같은 타입으로 묶지 않는다.
+    """
+
+    store_count: int
+    metric_count: int
+    stores: tuple[NormalStoreMetricsDTO, ...]
+    normal_manager_cases_by_feature: dict[str, int]
+    suppressed_nonurgent_decision_count: int
+    suppressed_redundant_reminder_count: int
+    auto_closed_count: int
+    """오늘(KST) **사람 판단 없이** 끝난 건수 — L4 투명 노출 (PLAN_53 Phase 2).
+
+    🔒 **선택 필드가 아니다.** `int | None` 으로 두면 백엔드가 값을 못 낼 때 웹이
+       그것을 fail-safe 문구로 그리게 되는데, 그 문구가 바로 F1 이 **1년 가까이**
+       숨어 있던 자리다. 못 세면 예외가 나야지 조용히 `None` 이 되면 안 된다.
+    """
+
+
 class BriefingDTO(_ContractModel):
     as_of: datetime
     tenant_id: str
@@ -214,7 +260,7 @@ class BriefingDTO(_ContractModel):
     source_freshness: Literal["fresh", "stale", "updating", "unavailable"]
     decision_items: tuple[BriefingItemDTO, ...]
     in_progress_items: tuple[BriefingItemDTO, ...]
-    normal_summary: dict[str, Any]
+    normal_summary: NormalSummaryDTO
     connection_warnings: tuple[str, ...]
     next_refresh_at: datetime
 

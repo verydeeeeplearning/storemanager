@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { cache } from 'react';
+
 import { getVerifiedIdentity } from '@/lib/auth';
 import { parseEntitlements, type Entitlement } from '@/lib/entitlements';
 import { e2eOnboardingStatus } from '@/lib/onboarding-status-e2e';
@@ -12,8 +14,17 @@ import { parseOnboardingStatus, type OnboardingStatus } from '@/lib/onboarding-s
  *    잠긴 사용자에게 잠기지 않은 화면을 보여주게 된다 — 게이트를 여는 쪽으로 틀리는 것이
  *    가장 나쁜 실패다. 반대로 잠금으로 떨어뜨리면 API 장애 때 전원이 잠긴다.
  *    그래서 **아무 말도 하지 않는다**: 배너 없음 ≠ 열림. 실제 게이트는 서버가 잡는다.
+ *
+ * 🔒 **`cache()` 로 감싼 것은 성능 최적화가 아니라 일관성 문제다** (PLAN_53 Phase 4).
+ *    `AppShell` 이 자기도 `loadStoreContext()` 를 부르고 그것이 다시 이 함수를 부르기
+ *    때문에, 감싸지 않으면 화면 한 장이 상류를 **2~3번** 친다(실측: `/settings/members` 3회).
+ *    호출이 `cache: 'no-store'` 라 응답이 매번 새로 오고, 그러면 같은 렌더 안에서
+ *    유예 배너와 매장 선택기가 **서로 다른 사실**을 말할 수 있다.
+ *
+ *    ⚠️ `cache()` 는 **요청 단위**다. 요청 사이에는 공유되지 않으므로 테넌트 간 누수가
+ *    없다 — "캐시" 라는 단어를 보고 과신하지도, 겁내지도 말 것.
  */
-export async function loadOnboardingStatus(): Promise<OnboardingStatus | null> {
+export const loadOnboardingStatus = cache(async (): Promise<OnboardingStatus | null> => {
   const identity = await getVerifiedIdentity();
   // E2E 서버측 mock 훅(SSOT §5) — 🔒 **인증 가드는 유지한 채**로만 단락한다.
   // 로그인 없이도 fixture 가 나오면 그 테스트는 게이트가 아니라 fixture 를 검증한다.
@@ -34,7 +45,7 @@ export async function loadOnboardingStatus(): Promise<OnboardingStatus | null> {
   }
   if (!response.ok) return null;
   return parseOnboardingStatus(await response.json().catch(() => null));
-}
+});
 
 /**
  * 업장별 기능 게이트 (`23` §2.1 `GET /v1/me/entitlements`).

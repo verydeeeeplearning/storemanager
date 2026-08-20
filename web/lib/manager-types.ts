@@ -39,7 +39,11 @@ export type ManagerBriefing = {
   source_freshness: 'fresh' | 'stale' | 'updating' | 'unavailable';
   decision_items: ManagerBriefingItem[];
   in_progress_items: ManagerBriefingItem[];
-  normal_summary: Record<string, unknown>;
+  // 🔒 여기는 오래 `Record<string, unknown>` 이었다 — 그래서 `contract-parity.test.ts` 의
+  // 양방향 할당 호환 다리가 **자루 안을 못 봤고**, 웹이 읽는 `auto_closed_count` 를 백엔드가
+  // 한 번도 만들지 않는데도 tsc 가 조용했다(PLAN_53 F1). 생성 계약을 직접 참조하면 그 다리가
+  // 필드 단위로 일한다 — 백엔드에 없는 필드를 읽으면 **컴파일이 막는다.**
+  normal_summary: components['schemas']['NormalSummaryDTO'];
   connection_warnings: string[];
   next_refresh_at: string;
 };

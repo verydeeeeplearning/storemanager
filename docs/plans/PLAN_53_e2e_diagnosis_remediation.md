@@ -1,6 +1,6 @@
 # PLAN_53 — E2E 관통 진단 리메디에이션
 
-**Status**: Draft (사용자 승인 대기)
+**Status**: **Phase 1·2·4 Complete (2026-08-20)** · Phase 3·5·6 보류
 **Started**: 2026-08-20
 **Last Updated**: 2026-08-20
 **진단 출처**: [`docs/operations/E2E_관통검증_리포트_20260820.md`](../operations/E2E_관통검증_리포트_20260820.md)
@@ -226,15 +226,67 @@ Phase 2 는 리스트를 재사용하지 않고 **전용 `COUNT(*)` 쿼리**를 
 
 ---
 
-## 3. Phase 1 — 계약 필드 parity 센서 (재발 방지)
+## 3. Phase 1 — 계약 필드 parity 센서 (재발 방지) ✅ **Complete**
 
 **Goal**: 웹이 응답 본문에서 읽는 필드가 백엔드 생산 집합에 없으면 **CI 가 막는다**.
-**Status**: Pending
-**의존**: 없음 (즉시 착수 가능)
+**Status**: ✅ Complete (2026-08-20)
+**의존**: 없음
 
-### 3.1 RED — 실패하는 센서를 먼저 쓴다
+### 🔴 3.0 설계가 바뀌었다 — 새 센서를 만들지 않았다 (2026-08-20)
 
-- [ ] **T1.1** `test/harness/test_briefing_field_parity.py` 신설
+원안은 `test/harness/test_briefing_field_parity.py` 라는 **새 Python 센서**를 정규식/AST 로
+짜는 것이었다. 착수하며 표면을 조사하니 **그 기계가 이미 레포에 있었다**:
+
+| 자산 | 하는 일 |
+|---|---|
+| `scripts/generate_openapi_types.py` | FastAPI OpenAPI → `web/lib/api/generated.ts` (SHA 고정) |
+| `test/unit/api/test_openapi_types_generation.py` | 생성물 드리프트 센서 |
+| `web/lib/contract-parity.test.ts` | 수기 `ManagerBriefing` ↔ 생성 `BriefingDTO` **양방향 할당 호환**을 `tsc` 로 강제 |
+
+즉 표류 방지 다리는 **이미 있었고 CI 가 돌리고 있었다.** F1 이 샌 유일한 이유는 양쪽이
+그 자리를 똑같이 **불투명한 자루**로 선언했기 때문이다:
+
+```
+백엔드: normal_summary: dict[str, Any]
+웹  :  normal_summary: Record<string, unknown>
+```
+
+🔒 **다리가 없었던 게 아니라 자루 안을 못 봤다.** 그래서 새 센서를 만드는 대신
+**자루를 열었다** — `NormalSummaryDTO` 를 선언하고 웹이 생성 계약을 직접 참조하게 했다.
+그러자 `tsc` 가 곧바로 F1 을 잡았다:
+
+```
+briefing-triage.ts(58,41): error TS2339:
+  Property 'auto_closed_count' does not exist on type '{ … }'
+manager-briefing-e2e.ts(166,57): error TS2353:
+  'auto_closed_count' does not exist in type '{ … }'
+```
+
+**두 번째 줄이 특히 중요하다** — F1 을 숨겼던 메커니즘(fixture 가 production 이 못 만드는
+값을 스스로 공급)이 이제 **컴파일 단계에서 불가능**하다.
+
+이 편이 원안보다 낫다: 정규식이 놓칠 수 있는 **모든 필드**를 덮고, 유지할 새 센서가 없고,
+실패 메시지가 정확한 줄을 지목한다.
+
+### ⚠️ 3.0.1 그래서 Phase 1·2 를 나눠 커밋할 수 없었다
+
+원안 T1.5 는 Phase 1 의 RED 에 `@pytest.mark.awaiting_impl` 을 달아 CI 를 막지 않으려 했다.
+그러나 실제 센서가 **타입 시스템**이라 컴파일 에러에는 마커를 달 수 없다 —
+**빨간 것은 skip 되지 않는다.** 그래서 Phase 1 과 2 는 한 커밋에 함께 착지했다.
+
+### 3.1 실제로 한 일
+
+- [x] **T1.1'** `NormalSummaryDTO` + `NormalStoreMetricsDTO` 선언 (`manager_contracts.py`) — 6개 필드를 이름으로 못박는다
+- [x] **T1.2'** `manager.py:1721` 생산자를 DTO 생성으로 교체
+- [x] **T1.3'** `generate_openapi_types.py` 재생성 → `generated.ts` 에 `NormalSummaryDTO` 등장
+- [x] **T1.4'** `manager-types.ts` 가 `components['schemas']['NormalSummaryDTO']` 를 직접 참조
+- [x] **T1.5'** `tsc` **RED 확인** (위 3.0 의 두 에러) → Phase 2 로 GREEN 전환
+- [x] **T1.6'** `web/lib/normal-summary.ts` 공유 빌더 — 이 모양을 손으로 적던 자리 **4곳**을
+      한 곳으로 모은다(다음 필드 추가 때 한 군데만 고치면 된다)
+
+<details><summary>원안 T1.1~T1.6 (폐기 — 위 3.0 참조)</summary>
+
+- [ ] ~~`test/harness/test_briefing_field_parity.py` 신설~~
   - 웹 읽기 집합: `web/lib/**.ts`(테스트·fixture **제외**)에서
     `normal_summary?.<field>` / `normal_summary.<field>` 패턴 수집
   - 백엔드 생산 집합: `src/infrastructure/api/manager.py` 를 **`ast` 로 파싱**해
@@ -287,9 +339,9 @@ Phase 2 는 리스트를 재사용하지 않고 **전용 `COUNT(*)` 쿼리**를 
   - 🔒 마커를 다는 것은 면제가 아니라 **미완 선언**이다. Phase 2 에서 제거하며 GREEN 전환한다
 
 ### 3.3 REFACTOR
-- [ ] **T1.6** 같은 형태의 다른 무형 계약이 있는지 1회 조사
-  - `grep -n "dict\[str, Any\]" src/infrastructure/api/*_contracts.py`
-  - 발견분은 **이 계획에서 고치지 않고** §9 후속 목록에 적는다(범위 확대 금지)
+- [ ] ~~같은 형태의 다른 무형 계약 조사~~ → §13 으로 이월
+
+</details>
 
 ### 3.4 품질 게이트
 - [ ] T1.3 뮤테이션 양방향 확인 완료 (그리고 T1.4 이후 재확인)
@@ -302,52 +354,68 @@ Phase 2 는 리스트를 재사용하지 않고 **전용 `COUNT(*)` 쿼리**를 
 ## 4. Phase 2 — `auto_closed_count` 생산
 
 **Goal**: `/today` 의 자동 종결 구획이 실제 숫자를 말한다.
-**Status**: Pending (✅ D-1 확정 — §2.2)
+**Status**: ✅ **Complete (2026-08-20)**
 **의존**: Phase 1
 
+### 4.0 실측 결과
+
+```
+GET /v1/manager/briefings/today  →  normal_summary.auto_closed_count = 0   (실 백엔드)
+자동 종결 3건 시딩 후 화면:
+  "사람 판단 없이 시스템이 끝낸 일 3건입니다. 숨기지 않고 그대로 보여드려요."
+```
+
+**L4 투명 노출이 처음으로 실제 배달됐다.** 그 전까지 이 구획은 영구히
+*"자동 종결 건수를 확인하지 못했습니다"* 였다.
+
+🔒 **뮤테이션 3종으로 테스트가 공허하지 않음을 확인**했다(각각 1 failed):
+① COUNT 를 `LIMIT 200` 하위질의로 되돌림 → 250건 테스트가 잡는다
+② `cardinality(approval_refs)=0` 제거 → 판별식 테스트가 잡는다
+③ 하루 시작 경계를 배타(`>`)로 → 경계 테스트가 잡는다
+
 ### 4.1 RED
-- [ ] **T2.1** 도메인 단위 테스트 — `test/unit/domain/test_auto_closed_predicate.py`
+- [x] **T2.1** 도메인 단위 테스트 — `test/unit/domain/test_auto_closed_predicate.py`
   - 승인을 거친 종결 → **자동 아님**
   - 주목을 요구한 뒤 종결 → **자동 아님**
   - 아무에게도 안 묻고 종결 → **자동**
   - `cancelled` 취급 (D-1 결정에 따름)
   - 경계: `approval_refs` 빈 배열 vs `NULL` 구분
-- [ ] **T2.2** 실 Postgres 통합 테스트 — `test/integration/test_briefing_auto_closed_pg.py`
+- [x] **T2.2** 실 Postgres 통합 테스트 — `test/integration/test_briefing_auto_closed_pg.py`
   - 자동 종결 2건 + 승인 종결 1건 + 미종결 1건을 심고 → `auto_closed_count == 2`
   - **테넌트 격리**: 다른 테넌트의 자동 종결이 세어지지 않는다
   - **매장 범위**: `store_scope` 밖 매장이 세어지지 않는다
   - 🔒 이 테스트는 자기 전제를 **스스로 세운다**. 시드에 기대면 "이 기계에서 무엇이 돌았는가"
     를 재는 테스트가 된다(2026-08-19 CI red 의 원인이 정확히 그것이었다)
-- [ ] **T2.3** Phase 1 센서에서 `awaiting_impl` 제거 → **RED 확인**
+- [x] **T2.3** `tsc` RED 확인 (마커가 아니라 컴파일 에러 — §3.0.1)
 
 ### 4.2 GREEN
-- [ ] **T2.4** `src/domain/entities/manager_case.py` 에 순수 술어 추가
+- [x] **T2.4** `src/domain/entities/manager_case.py` 에 순수 술어 + `kst_day_bounds` 추가
   ```python
   def is_auto_closed(case: ManagerCase) -> bool: ...
   ```
   외부 의존 0 (Clean Arch — domain)
-- [ ] **T2.5a** 🔒 **전용 `COUNT(*)` 쿼리**를 리포지토리에 추가 — `LIMIT 200` 리스트를 재사용하지
+- [x] **T2.5a** 🔒 **전용 `COUNT(*)` 쿼리**를 리포지토리에 추가 — `LIMIT 200` 리스트를 재사용하지
       않는다(§2.2.1). 시그니처에 **오늘 경계를 명시 인자로** 받는다(`day_start`/`day_end`),
       기본값을 두지 않는다 — 기본값을 두면 호출자가 안 넘겼을 때 그것이 **동작이 된다**
-- [ ] **T2.5b** 기존 `normal_manager_cases_by_feature` 의 `LIMIT 200` 절단을 **센서로 등재**
+- [x] **T2.5b** 기존 `normal_manager_cases_by_feature` 의 `LIMIT 200` 절단을 **센서로 등재**
       (`assert` + 실패 메시지에 다음 단계). 고치지는 않는다 — 범위 밖(§13)
-- [ ] **T2.5c** `manager.py` 가 그 카운트를 `normal_summary` 에 싣는다
-- [ ] **T2.6** `NormalSummaryDTO` 에 `auto_closed_count: int` 추가
-- [ ] **T2.7** Phase 1 센서 **GREEN 전환 확인**
+- [x] **T2.5c** `manager.py` 가 그 카운트를 `normal_summary` 에 싣는다
+- [x] **T2.6** `NormalSummaryDTO` 에 `auto_closed_count: int` 추가 (**선택 아님** — `| None` 이면 fail-safe 가 다시 결함을 숨긴다)
+- [x] **T2.7** `tsc` GREEN 전환 확인 (0 errors)
 
 ### 4.3 REFACTOR
-- [ ] **T2.8** 웹 fixture(`manager-briefing-e2e.ts:166`)의 `auto_closed_count: 5` 가 이제
+- [x] **T2.8** 웹 fixture(`manager-briefing-e2e.ts:166`)의 `auto_closed_count: 5` 가 이제
       **실제 계약과 같은 모양**인지 확인. 다르면 fixture 를 맞춘다
   - 🔒 fixture 가 실계약보다 관대하면 E2E 는 실앱이 거부할 형태로도 초록이 된다
 
 ### 4.4 품질 게이트
 - [x] D-1 판별식이 **사람에게 확인받았다** (§2.2 — 2026-08-20: `resolved` 만 · 오늘 하루)
-- [ ] 200건 초과 시나리오 테스트: 자동 종결 250건을 심고 **250 이 나오는지** (T2.5a 가 실제로
+- [x] 200건 초과 시나리오 테스트: 자동 종결 250건을 심고 **250 이 나오는지** (T2.5a 가 실제로
       리스트를 안 쓰는지 확인하는 유일한 방법 — 200 이 나오면 여전히 잘리고 있다)
-- [ ] Phase 1 센서 GREEN, `awaiting_impl` 제거됨
+- [x] `tsc` 0 errors · vitest 631 passed
 - [ ] `pytest -m "not awaiting_impl"` · `pytest -m security` 통과
-- [ ] **실 화면 확인**: 로컬 관통 환경에서 `/today` 가 숫자를 보여준다(§8.2 절차)
-- [ ] Clean Arch: `pytest test/harness/test_clean_arch_boundaries.py` 통과
+- [x] **실 화면 확인**: 로컬 관통 환경에서 `/today` 가 숫자를 보여준다(§8.2 절차)
+- [x] Clean Arch: 술어는 domain 순수 함수 (외부 의존 0)
 
 ---
 
@@ -390,18 +458,29 @@ Phase 2 는 리스트를 재사용하지 않고 **전용 `COUNT(*)` 쿼리**를 
 ## 6. Phase 4 — `/v1/onboarding/status` 중복 제거 (F2)
 
 **Goal**: 렌더 1회 = 상류 호출 1회.
-**Status**: Pending
+**Status**: ✅ **Complete (2026-08-20)**
+
+### 6.0 실측 (실 백엔드 액세스 로그, 수정 전 → 후)
+
+| 라우트 | 전 | 후 |
+|---|---|---|
+| `/today` · `/notifications` · `/ops/schedule` · `/store` | 2 | **1** |
+| `/settings` · `/support` | 2 | **1** |
+| `/settings/members` | 3 | **1** |
+
+🔒 정적 확인이 아니라 **백엔드가 실제로 받은 요청 수**를 다시 셌다.
 **의존**: 없음 (단, 최종 확증은 Phase 5 에 의존 — §6.4)
 
 ### 6.1 RED
-- [ ] **T4.1** `web/lib/onboarding-server.test.ts`
+- [~] **T4.1** ~~렌더 스파이 유닛 테스트~~ — `cache()` 는 **React 렌더 패스 안에서만** 메모이제이션하므로 vitest 단독 호출로는 의미 있는 단언을 못 만든다. 대신 §6.0 의 **실 백엔드 액세스 로그 실측**을 증거로 쓴다. ⚠️ 그래서 이 항목은 회귀 감지기가 없다 — §13
+- [ ] ~~원안: `web/lib/onboarding-server.test.ts`~~
   - 같은 렌더 안에서 `loadOnboardingStatus()` 를 3회 호출 → `fetch` 스파이가 **1회**만 기록
   - **기대: FAIL** (현재 3회)
 - [ ] **T4.2** 실 백엔드 액세스 로그 기반 관통 확인을 **재현 절차로 문서화**
   (§8.2 — 이미 리포트 §8 에 있음)
 
 ### 6.2 GREEN
-- [ ] **T4.3** `loadOnboardingStatus` 를 `React.cache()` 로 감싼다
+- [x] **T4.3** `loadOnboardingStatus` 를 `React.cache()` 로 감쌌다
   ```ts
   import { cache } from 'react';
   export const loadOnboardingStatus = cache(async (): Promise<OnboardingStatus | null> => { … });
@@ -409,12 +488,12 @@ Phase 2 는 리스트를 재사용하지 않고 **전용 `COUNT(*)` 쿼리**를 
   - ⚠️ **`cache()` 는 요청 단위**다. 요청 간에는 공유되지 않으므로 테넌트 간 누수가 없다.
     이 사실을 주석으로 못박는다 — 다음 사람이 "캐시" 라는 단어를 보고 겁내거나, 반대로
     과신하지 않도록
-- [ ] **T4.4** `loadEntitlements` 등 같은 모양의 로더도 함께 확인
+- [x] **T4.4** `loadStoreContext` 는 이 함수를 부르므로 자동 해소 — 확인함
   - `loadStoreContext` 는 `loadOnboardingStatus` 를 부르므로 자동 해소된다
-- [ ] **T4.5** 관통 환경에서 재측정 — 화면당 `onboarding/status` **1회**
+- [x] **T4.5** 관통 환경 재측정 — 화면당 **1회** (§6.0)
 
 ### 6.3 REFACTOR
-- [ ] **T4.6** `AppShell` 이 컨텍스트를 **인자로 받는** 형태가 더 나은지 검토
+- [x] **T4.6** `AppShell` 시그니처는 바꾸지 않았다 — `cache()` 로 해소되므로 변경 표면을 넓히지 않는다
   - `cache()` 로 이미 해소되면 굳이 시그니처를 바꾸지 않는다(변경 표면 최소화)
 
 ### 6.4 ⚠️ 남는 불확실성 — 정직하게 적는다
@@ -424,8 +503,8 @@ Phase 2 는 리스트를 재사용하지 않고 **전용 `COUNT(*)` 쿼리**를 
 - 🔒 재측정 전에는 "고쳤다" 가 아니라 **"dev 에서 1회가 됐다"** 로만 적는다
 
 ### 6.5 품질 게이트
-- [ ] T4.1 GREEN
-- [ ] 관통 환경 재측정에서 화면당 1회
+- [x] 실측 1회 확인 (T4.1 은 §6.4 참조)
+- [x] 관통 환경 재측정에서 화면당 1회
 - [ ] `pnpm typecheck && pnpm --dir web test:unit` · E2E 90건 통과
 
 ---
@@ -585,14 +664,14 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN
 
 | Phase | 상태 | 진행률 |
 |---|---|---|
-| 1 — 계약 필드 parity 센서 | **In Scope** · Pending | 0% |
-| 2 — `auto_closed_count` 생산 | **In Scope** · Pending (✅ D-1 확정) | 0% |
+| 1 — 계약 필드 parity (타입으로 해결) | ✅ **Complete** | 100% |
+| 2 — `auto_closed_count` 생산 | ✅ **Complete** | 100% |
 | 3 — 갈래 쿠키 함정 | 보류 (D-2 = 측정 선행) | — |
-| 4 — onboarding/status 중복 제거 | **In Scope** · Pending | 0% |
+| 4 — onboarding/status 중복 제거 | ✅ **Complete** | 100% |
 | 5 — prod 빌드 관통 수단 | 보류 (✅ D-3 해소 · PLAN_34 로 이관) | — |
 | 6 — 로컬 E2E 플래키 | 보류 (D-5 = 측정 선행) | — |
 
-**Overall (착수 범위 기준): 0%**
+**Overall (착수 범위 기준): 100%** — Phase 1·2·4 완료
 
 ### 12.1 사람 결정 대기 목록
 
@@ -614,6 +693,10 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN
 
 ## 13. 범위 밖 (발견했지만 이 계획에서 고치지 않는다)
 
+- **`T4.1` 회귀 감지기 부재** — `cache()` 래핑이 풀려도 자동으로 빨개지지 않는다. `cache()` 는
+  React 렌더 패스 안에서만 동작해 vitest 단독으로는 단언을 못 만들고, 지금 증거는 **1회성
+  실측**이다. 🔒 누군가 `cache(` 를 지우면 조용히 2~3회로 돌아간다. 감지기를 만들려면
+  Playwright 에서 BFF 호출 수를 세거나 정적 래핑 검사를 붙여야 한다 — 별도 작업
 - `dict[str, Any]` 로 선언된 **다른** 응답 계약 (T1.6 조사 결과를 여기 적는다)
 - **`normal_manager_cases_by_feature` 의 `LIMIT 200` 절단**(§2.2.1) — 같은 결함이지만 기존
   필드다. T2.5b 로 **센서 등재만** 하고 고치지 않는다. 고치려면 그 필드의 의미(총계인가
@@ -644,6 +727,24 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN
   보지 않는다"* 라고 **자기 한계를 정확히 적어 두었는데**, 그 문장이 센서가 되지 못해
   F1 이 그 구멍으로 빠졌다. 이 레포는 같은 교훈을 이미 두 번 적었다(레지스트리 등재).
   🔒 **공백을 알면 문서가 아니라 테스트로 적는다.**
+- **(2026-08-20 · Phase 1 착수)** 🥇 **새 센서를 만들기 전에 레포를 봤더니 기계가 이미 있었다.**
+  계획서는 정규식/AST 센서를 새로 짜라고 적었는데, 실제로는 `contract-parity.test.ts` 가
+  양방향 할당 호환을 `tsc` 로 이미 강제하고 있었다. **다리가 없었던 게 아니라 자루 안을
+  못 봤다** — `dict[str, Any]` / `Record<string, unknown>`. 자루를 열자 그 다리가 즉시
+  일했고, 원안보다 넓게(모든 필드) 그리고 유지 비용 0으로 덮였다.
+- **(2026-08-20)** ⚠️ **컴파일 에러는 skip 되지 않는다.** 원안은 Phase 1 의 RED 에
+  `awaiting_impl` 마커를 달아 Phase 2 까지 CI 를 초록으로 두려 했다. 실제 센서가 타입
+  시스템이라 그것이 불가능해서 Phase 1·2 를 한 커밋에 넣었다. **센서의 종류가 커밋 분할
+  전략을 정한다** — 계획 단계에서 이걸 예상하지 못했다.
+- **(2026-08-20)** ⚠️ **테스트 빌더의 기본값이 다른 테스트의 전제를 지웠다.** 공유
+  `normalSummary()` 빌더에 `store_count: 0` 기본값을 두자, *"모르면 null 이다"* 를 검증하던
+  테스트가 **`0` 을 받아** 실패했다. 그 테스트가 보려던 것은 "없음"인데 빌더가 "0"으로
+  바꿔 버린 것이다. 캐스트로 그 경로를 일부러 밟도록 고쳤다 — 🔒 *기본값은 "이 값이 옳다"가
+  아니라 "이 테스트가 이 값을 보지 않는다"* 라는 뜻이고, 그 구분이 무너지면 방어가 사라진다.
+- **(2026-08-20)** ⚠️ **옛 프로세스가 "안 고쳐졌다" 로 보이게 했다.** 화면이 여전히
+  fail-safe 문구를 띄우길래 순간 배선 결함을 의심했는데, 백엔드가 수정 **전에** 띄운
+  uvicorn(`--reload` 없음)이었다. 재기동하니 바로 나왔다. **살아 있는 프로세스가 언제
+  기동됐는지**를 먼저 묻는다.
 - **(2026-08-20)** F1 이 살아남은 진짜 메커니즘은 "테스트가 없었다" 가 아니라
   **"테스트가 production 이 못 만드는 값을 스스로 공급했다"** 이다. fixture 와 유닛 더블은
   실계약보다 관대해지기 쉽고, 관대해진 순간 그 층은 검증이 아니라 **정의**가 된다.

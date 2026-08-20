@@ -450,6 +450,58 @@ class PostgresManagerCaseRepository:
                 rows = cur.fetchall()
         return tuple(_decode_case(row) for row in rows)
 
+    def count_auto_closed(
+        self,
+        scope: Any,
+        *,
+        store_ids: tuple[str, ...],
+        include_tenant_wide: bool,
+        resolved_from: datetime,
+        resolved_until: datetime,
+    ) -> int:
+        """*"사람 판단 없이 시스템이 끝낸 일"* 의 개수 (PLAN_53 Phase 2).
+
+        🔒 **`list_accessible` 를 재사용하지 않는 것이 이 메서드의 요점이다.** 그쪽은
+           `ORDER BY updated_at DESC LIMIT 200` 이라, 그 위에서 세면 사건이 200건을 넘는
+           순간 **조용히 잘린다.** 잘린 집계는 그냥 작은 숫자라서 실패로 보이지 않고,
+           스위트는 영원히 조용하다. 그래서 `COUNT(*)` 를 따로 돌린다.
+           `test_briefing_auto_closed_pg.py` 가 250건을 심어 이것을 실증한다.
+
+        🔒 **기간 인자에 기본값을 두지 않는다.** 기본값을 두면 호출자가 안 넘겼을 때
+           그것이 "미설정" 이 아니라 **동작**이 된다 — 조용히 엉뚱한 창을 세게 된다.
+
+        ⚠️ `WHERE` 절은 도메인 `is_auto_closed` 를 그대로 옮긴 것이다. 정의의 정본은
+           **도메인 쪽**이고, 통합 테스트가 둘의 일치를 실 DB 로 고정한다.
+        """
+        clauses = [
+            "tenant_id=%s",
+            "(store_id=ANY(%s::uuid[]) OR (%s AND store_id IS NULL))",
+            # ── 도메인 `is_auto_closed` 의 4개 조건 ──────────────────────────
+            "lifecycle='resolved'",
+            "cardinality(approval_refs)=0",
+            "user_attention='none'",
+            "next_user_action IS NULL",
+            # ── "오늘" 반열린 구간: 자정 종결이 두 날에 겹쳐 세어지지 않는다 ──
+            "resolved_at >= %s",
+            "resolved_at < %s",
+        ]
+        params: list[Any] = [
+            scope.tenant_id,
+            list(store_ids),
+            include_tenant_wide,
+            resolved_from,
+            resolved_until,
+        ]
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT count(*) FROM manager_cases WHERE " + " AND ".join(clauses),
+                    params,
+                )
+                row = cur.fetchone()
+        return int(row[0]) if row else 0
+
     def load_accessible(
         self,
         case_id: str,

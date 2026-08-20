@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
+import { normalSummary, type NormalSummary } from '@/lib/normal-summary';
 import {
   CATEGORY_ORDER,
   hasNoDuplicates,
@@ -50,7 +51,7 @@ function item(overrides: Partial<ManagerBriefingItem> = {}): ManagerBriefingItem
 function briefingOf(
   decision: ManagerBriefingItem[],
   inProgress: ManagerBriefingItem[] = [],
-  normalSummary: Record<string, unknown> = {},
+  summary: Partial<NormalSummary> = {},
   warnings: string[] = [],
 ): ManagerBriefing {
   return {
@@ -60,7 +61,7 @@ function briefingOf(
     source_freshness: 'fresh',
     decision_items: decision,
     in_progress_items: inProgress,
-    normal_summary: normalSummary,
+    normal_summary: normalSummary(summary),
     connection_warnings: warnings,
     next_refresh_at: '2026-08-16T10:00:00+09:00',
   };
@@ -124,7 +125,14 @@ describe('정보 칸', () => {
   });
 
   it('🔒 모르면 null 이다 — 0 은 "매장이 없다"는 주장이 된다', () => {
-    expect(inboxInfo(briefingOf([]))).toEqual({
+    // 🔒 **"없음" 을 만들려면 캐스트가 필요하다.** 백엔드 계약이 이 필드들을 **필수**로
+    //    선언하므로(PLAN_53 Phase 2) 빈 요약은 tsc 를 통과하지 못하고, 빌더 기본값을
+    //    쓰면 `0` 이 들어가 이 테스트의 전제가 사라진다. 그러나 저하된 BFF·구버전 서버는
+    //    **여전히 이 본문을 보낼 수 있고**, 그때 화면이 "매장 0곳" 이라고 말하면 그건
+    //    모른다는 사실이 아니라 **없다는 주장**이 된다. 그 경로를 일부러 밟는다.
+    const absent = {} as NormalSummary;
+
+    expect(inboxInfo({ ...briefingOf([]), normal_summary: absent })).toEqual({
       storeCount: null,
       metricCount: null,
       connectionWarnings: [],

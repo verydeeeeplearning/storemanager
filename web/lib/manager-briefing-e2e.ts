@@ -7,6 +7,7 @@ import {
   type ManagerBriefing,
   type ManagerBriefingItem,
 } from '@/lib/manager-types';
+import { normalSummary } from '@/lib/normal-summary';
 
 /**
  * E2E 전용 manager briefing upstream mock (SSOT §5 server-side mock 정책).
@@ -156,26 +157,44 @@ const FIXTURES: Record<string, () => ManagerBriefing> = {
     ...base([STORE_SEONGSU]),
     decision_items: [DECISION_APPROVAL_ITEM],
     in_progress_items: [IN_PROGRESS_ITEM],
-    normal_summary: { store_count: 1, metric_count: 12 },
+    normal_summary: normalSummary({ store_count: 1, metric_count: 12 }),
   }),
   'briefing:urgent-incident': () => ({
     ...base([STORE_SEONGSU]),
     decision_items: [DECISION_APPROVAL_ITEM],
     in_progress_items: [URGENT_INCIDENT_ITEM],
     // L4 자동 종결 투명 노출 — 서버가 값을 주는 경우.
-    normal_summary: { store_count: 1, metric_count: 12, auto_closed_count: 5 },
+    normal_summary: normalSummary({ store_count: 1, metric_count: 12, auto_closed_count: 5 }),
+  }),
+  // 🔒 **저하된 상류** — 서버가 `auto_closed_count` 를 주지 않는 경우.
+  //    백엔드 계약(`NormalSummaryDTO`)은 이 필드를 **필수**로 선언하므로 정상 서버는
+  //    이 본문을 보내지 않는다. 그러나 저하된 BFF·구버전 서버·프록시 오류는 여전히
+  //    보낼 수 있고, 그때 화면이 "0건" 이라고 말하면 그건 *모른다는 사실*이 아니라
+  //    **없었다는 주장**이 된다(L4 투명성의 정반대). 캐스트는 타입 검사를 끄는 것이
+  //    아니라 **타입이 도달하지 못하는 실제 경로를 일부러 재현**하는 것이다.
+  'briefing:auto-closed-unknown': () => ({
+    ...base([STORE_SEONGSU]),
+    decision_items: [DECISION_APPROVAL_ITEM],
+    in_progress_items: [],
+    normal_summary: (() => {
+      const { auto_closed_count: _omitted, ...rest } = normalSummary({
+        store_count: 1,
+        metric_count: 12,
+      });
+      return rest as ReturnType<typeof normalSummary>;
+    })(),
   }),
   'briefing:run-outbox-same-case': () => ({
     ...base([STORE_SEONGSU, STORE_YEONNAM]),
     decision_items: [],
     in_progress_items: [RUN_OUTBOX_FOLDED_ITEM],
-    normal_summary: { store_count: 2, metric_count: 14 },
+    normal_summary: normalSummary({ store_count: 2, metric_count: 14 }),
   }),
   'briefing:normal-folded': () => ({
     ...base([STORE_SEONGSU, STORE_YEONNAM]),
     decision_items: [],
     in_progress_items: [],
-    normal_summary: { store_count: 2, metric_count: 20 },
+    normal_summary: normalSummary({ store_count: 2, metric_count: 20 }),
   }),
 };
 

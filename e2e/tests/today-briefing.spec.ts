@@ -64,7 +64,10 @@ test('긴급이 없으면 배너도 없다 (음성 단언)', async ({ page, seed
 });
 
 test('자동 종결 값을 모르면 0 이라고 말하지 않는다', async ({ page, seedTo }) => {
-  await seedTo('briefing:approval-pending');
+  // 🔒 전용 갈래를 쓴다. 백엔드 계약이 이 필드를 **필수**로 만든 뒤(PLAN_53 Phase 2)
+  //    일반 갈래는 항상 숫자를 실어 보내므로, 그것으로는 이 fail-safe 에 도달할 수 없다.
+  //    도달할 수 없는 방어는 테스트되지 않은 방어다.
+  await seedTo('briefing:auto-closed-unknown');
   await page.goto('/today');
 
   const autoClosed = page.getByRole('region', { name: '자동 종결' });

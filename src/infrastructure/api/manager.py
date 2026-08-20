@@ -20,6 +20,7 @@ from src.domain.entities.manager_case import (
     ManagerCase,
     acknowledge_manager_case,
     assign_manager_case,
+    kst_day_bounds,
     record_manual_case_result,
     resume_manager_case_monitoring,
     revise_manager_case_plan,
@@ -93,6 +94,8 @@ from src.infrastructure.api.manager_contracts import (
     ManagerConnectionDTO,
     ManagerConnectionListDTO,
     NextUserActionDTO,
+    NormalStoreMetricsDTO,
+    NormalSummaryDTO,
     StoreRefDTO,
 )
 from src.infrastructure.persistence.delegation_policy_repository import (
@@ -1689,6 +1692,17 @@ class PostgresManagerService:
         decision_items, suppressed_nonurgent = _cap_nonurgent(decision_items)
         suppressed_reminders = len(attention_cases) - len(ranked_case_attention)
 
+        # 🔒 전용 COUNT 다 — 위 `manager_cases` 리스트는 `LIMIT 200` 이라 그 위에서
+        #    세면 사건이 200건을 넘는 순간 조용히 잘린다(PLAN_53 §2.2.1).
+        day_start, day_end = kst_day_bounds(now)
+        auto_closed_count = self._cases.count_auto_closed(
+            scope,
+            store_ids=tuple(stores),
+            include_tenant_wide=include_tenant,
+            resolved_from=day_start,
+            resolved_until=day_end,
+        )
+
         metrics: dict[str, dict[str, Any]] = {}
         metric_times: list[datetime] = []
         for row in metric_rows:
@@ -1718,16 +1732,24 @@ class PostgresManagerService:
             source_freshness=source_freshness,
             decision_items=tuple(decision_items),
             in_progress_items=tuple(in_progress),
-            normal_summary={
-                "store_count": len(access.selected_store_ids),
-                "metric_count": len(metric_rows),
-                "stores": [metrics[key] for key in sorted(metrics)],
-                "normal_manager_cases_by_feature": {
+            normal_summary=NormalSummaryDTO(
+                store_count=len(access.selected_store_ids),
+                metric_count=len(metric_rows),
+                stores=tuple(
+                    NormalStoreMetricsDTO(
+                        store_id=str(metrics[key]["store_id"]),
+                        store_name=str(metrics[key]["store_name"]),
+                        metrics=dict(metrics[key]["metrics"]),
+                    )
+                    for key in sorted(metrics)
+                ),
+                normal_manager_cases_by_feature={
                     key: normal_case_counts[key] for key in sorted(normal_case_counts)
                 },
-                "suppressed_nonurgent_decision_count": suppressed_nonurgent,
-                "suppressed_redundant_reminder_count": suppressed_reminders,
-            },
+                suppressed_nonurgent_decision_count=suppressed_nonurgent,
+                suppressed_redundant_reminder_count=suppressed_reminders,
+                auto_closed_count=auto_closed_count,
+            ),
             connection_warnings=tuple(dict.fromkeys(warnings)),
             next_refresh_at=now + timedelta(minutes=5),
         )

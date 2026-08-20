@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
+import { normalSummary } from '@/lib/normal-summary';
 import { groupByArea, OPS_AREAS } from '@/lib/ops-areas';
 
 /**
@@ -53,7 +54,7 @@ function briefingOf(
     source_freshness: 'fresh',
     decision_items: decision,
     in_progress_items: inProgress,
-    normal_summary: {},
+    normal_summary: normalSummary(),
     connection_warnings: [],
     next_refresh_at: '2026-08-16T10:00:00+09:00',
   };

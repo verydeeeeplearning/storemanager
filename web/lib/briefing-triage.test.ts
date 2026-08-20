@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { autoClosedCount, isUrgent, triage } from '@/lib/briefing-triage';
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
+import { normalSummary, type NormalSummary } from '@/lib/normal-summary';
 
 /**
  * 긴급 인터럽트 판정 (PLAN_49 M4 · `42` §3).
@@ -46,7 +47,7 @@ function item(overrides: Partial<ManagerBriefingItem> = {}): ManagerBriefingItem
 function briefingOf(
   decision: ManagerBriefingItem[],
   inProgress: ManagerBriefingItem[] = [],
-  normalSummary: Record<string, unknown> = {},
+  summary: Partial<NormalSummary> = {},
 ): ManagerBriefing {
   return {
     as_of: '2026-08-16T09:00:00+09:00',
@@ -55,7 +56,7 @@ function briefingOf(
     source_freshness: 'fresh',
     decision_items: decision,
     in_progress_items: inProgress,
-    normal_summary: normalSummary,
+    normal_summary: normalSummary(summary),
     connection_warnings: [],
     next_refresh_at: '2026-08-16T10:00:00+09:00',
   };
@@ -133,8 +134,22 @@ describe('autoClosedCount', () => {
   });
 
   it('🔒 모르면 null 이다 — 0 은 "없었다"는 주장이 된다', () => {
-    expect(autoClosedCount(briefingOf([]))).toBeNull();
-    expect(autoClosedCount(briefingOf([], [], { auto_closed_count: 'many' }))).toBeNull();
+    // 🔒 **타입이 막아 주는 것과 런타임에 올 수 있는 것은 다르다.** 백엔드 계약은
+    //    `auto_closed_count: number` 를 **필수**로 선언하므로(PLAN_53 Phase 2) 아래 두
+    //    모양은 tsc 를 통과하지 못한다 — 그래서 캐스트한다. 그러나 저하된 BFF·구버전
+    //    서버·프록시 오류는 **여전히 이 본문을 실제로 보낼 수 있고**, 그때 화면이 0 을
+    //    말하면 "자동 종결이 없었다" 는 거짓 주장이 된다. 캐스트는 검사를 끄는 것이
+    //    아니라 *타입이 도달하지 못하는 경로를 일부러 밟는 것*이다.
+    const malformed = { auto_closed_count: 'many' } as unknown as Partial<NormalSummary>;
+    const absent = {} as Partial<NormalSummary>;
+
+    expect(autoClosedCount(briefingOf([], [], malformed))).toBeNull();
+    expect(
+      autoClosedCount({
+        ...briefingOf([]),
+        normal_summary: absent as NormalSummary,
+      }),
+    ).toBeNull();
     expect(autoClosedCount(null)).toBeNull();
   });
 });

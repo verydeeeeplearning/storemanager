@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
 from math import isfinite
@@ -15,6 +15,7 @@ from uuid import UUID
 from src.domain.errors import CrossTenantAccess, IllegalTransition, InvalidValue
 from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.capability_catalog import require_capability
+from src.domain.services.grace_period import KST
 from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.identifiers import StoreId, TenantId
 from src.domain.value_objects.manager import (
@@ -969,6 +970,56 @@ def resume_manager_case_monitoring(
     )
 
 
+def kst_day_bounds(moment: datetime) -> tuple[datetime, datetime]:
+    """`moment` 가 속한 **KST 달력 하루**의 반열린 구간 `[시작, 끝)`.
+
+    "오늘의 자동 종결" 이 세는 범위다(결정 2026-08-20). 반열린이라 자정에 종결된 건이
+    두 날에 중복으로 세어지지 않는다.
+
+    🔒 **서버가 UTC 로 돈다는 점이 여기서 문다.** KST 00:00~09:00 사이에는 UTC 날짜가
+       하루 뒤처져 있어서, UTC 로 자르면 그 9시간 동안 점주는 **어제 숫자**를 본다.
+       `grace_period` 가 같은 이유로 같은 방어를 한다 — 그래서 `KST` 를 거기서 가져온다.
+
+    🔒 **tz 없는 시각은 거부한다.** UTC 로 가정하든 로컬로 가정하든 절반은 틀린다.
+    """
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise InvalidValue("auto-closed window needs a timezone-aware moment")
+    local = moment.astimezone(KST)
+    start = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    return start, start + timedelta(days=1)
+
+
+def is_auto_closed(case: ManagerCase) -> bool:
+    """*"사람 판단 없이 시스템이 끝낸 일"* 인가 (PLAN_53 Phase 2 · 결정 2026-08-20).
+
+    `/today` 하단 "자동 종결" 구획이 세는 대상의 정의다. 사양이 요구하는 것은
+    **L4 제한적 자동의 투명 노출**이다(`41_기능별_화면_매핑_F01-F10.md:86`) — 점주가
+    모르는 사이에 시스템이 끝낸 일을 숨기지 않는 것.
+
+    판정은 두 가지만 본다:
+
+    1. **끝났는가** — `resolved` 만. `cancelled` 는 제외한다(결정 2026-08-20).
+       화면 문구가 *"시스템이 **끝낸** 일"* 이라 취소를 섞으면 점주가 *"뭔가 처리됐구나"*
+       로 읽는데, 취소는 처리한 것이 아니다.
+    2. **사람에게 물었는가** — 승인 요청(`approval_refs`)·주목 요구(`user_attention`)·
+       행동 요구(`next_user_action`) 가 **모두 없어야** 자동이다. 하나라도 있었다면
+       사람이 개입할 기회가 있었으므로 "사람 판단 없이" 가 아니다.
+
+    🔒 **심각도는 보지 않는다.** 심각한 사건이 조용히 자동 종결됐다면 그것이야말로 가장
+       드러나야 할 일이다 — 심각도로 거르면 정확히 그 경우가 숫자에서 사라진다.
+
+    ⚠️ 이 함수는 **정의의 단일 지점**이다. SQL 쪽에 같은 조건을 또 적으면 둘이 갈라질 때
+       어느 쪽이 정본인지 알 수 없다. 저장소 카운트 쿼리는 이 정의를 그대로 옮긴 것이며,
+       `test/integration/test_briefing_auto_closed_pg.py` 가 둘의 일치를 실 DB 로 고정한다.
+    """
+    return (
+        case.lifecycle is CaseLifecycle.RESOLVED
+        and not case.approval_refs
+        and case.user_attention is UserAttention.NONE
+        and case.next_user_action is None
+    )
+
+
 __all__ = [
     "CaseChange",
     "CaseEvent",
@@ -981,6 +1032,8 @@ __all__ = [
     "ManagerCaseKind",
     "NextUserAction",
     "acknowledge_manager_case",
+    "is_auto_closed",
+    "kst_day_bounds",
     "assign_manager_case",
     "open_manager_case",
     "record_manual_case_result",
