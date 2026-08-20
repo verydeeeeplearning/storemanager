@@ -51,5 +51,23 @@ export default defineConfig({
     url: process.env.E2E_BASE_URL ?? 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: {
+      /**
+       * 🔒 **이 스위트는 fixture 를 검증한다 — 상류가 있으면 fixture 가 꺼진다.**
+       *
+       * `shouldServeFixture` 는 `STOREOS_API_URL` 이 있으면 갈래 쿠키가 있어도 fixture 를
+       * 내보내지 않는다(PLAN_53 Phase 3, "상류가 있으면 상류가 이긴다"). 그런데
+       * `AGENTS.md` §C·§D 는 관통 스모크·로컬 실데이터 작업을 위해 **`web/.env.local` 에
+       * 그 값을 넣으라고 지시한다.** 그 파일은 gitignore 대상이라 CI 에는 없다.
+       *
+       * 결과: 레포의 문서를 따른 개발자만 로컬에서 **65건 실패**를 보고, 그 실패는
+       * 제품 결함처럼 생겼다(실측 2026-08-20 · 파일을 치우면 90 passed).
+       * 즉 스위트 결과가 코드가 아니라 **기계 상태**에 대한 진술이 돼 있었다.
+       *
+       * 빈 문자열로 덮어 그 의존을 끊는다. 실 백엔드를 타는 스위트는 따로 있다
+       * (`playwright.live.config.ts` · `pnpm run e2e:live`).
+       */
+      STOREOS_API_URL: '',
+    },
   },
 });

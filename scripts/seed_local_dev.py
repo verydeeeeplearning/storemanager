@@ -46,9 +46,20 @@ def main() -> int:
                 "INSERT INTO tenants(id,name) VALUES (%s,%s) ON CONFLICT (id) DO NOTHING",
                 (DEV_TENANT_ID, "로컬 개발"),
             )
+            # 🔒 `map_search_attempted_at` 을 **반드시 찍는다.** 안 찍으면 이 매장은
+            #    `mapSearchInProgress` 가 영원히 참이라 등록 보드가 5초마다
+            #    `router.refresh()` 를 돌린다 — 그 새로고침이 **사용자가 타이핑하던
+            #    상호·주소를 지운다.** 실측 2026-08-20: 라이브 E2E 가 60초 동안 등록
+            #    버튼을 못 눌렀고, 원인이 정확히 이것이었다.
+            #
+            #    이 컬럼이 NULL 인 상태는 실제 흐름으로는 **영구히 도달하지 않는다** —
+            #    `create_store` 뒤의 배경 작업이 "무슨 일이 있어도" 스탬프를 찍기
+            #    때문이다(`run_map_suggestion` docstring). 즉 raw INSERT 로 심는
+            #    이 시드만 만들 수 있는 가짜 상태였다.
             cur.execute(
-                "INSERT INTO stores(id,tenant_id,name,address,onboarding_state) "
-                "VALUES (%s,%s,%s,%s,'STORE_DRAFT') ON CONFLICT (id) DO NOTHING",
+                "INSERT INTO stores(id,tenant_id,name,address,onboarding_state,"
+                "map_search_attempted_at) "
+                "VALUES (%s,%s,%s,%s,'STORE_DRAFT',now()) ON CONFLICT (id) DO NOTHING",
                 (DEV_STORE_ID, DEV_TENANT_ID, "성수점", "서울 성동구 성수동 1"),
             )
             # 🔒 `ON CONFLICT DO NOTHING` 으로는 멱등이 안 된다 — id 가 `gen_random_uuid()`

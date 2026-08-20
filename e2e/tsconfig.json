@@ -1,0 +1,37 @@
+{
+  "//": [
+    "E2E 자산 타입체크 (PLAN_53 Phase 7).",
+    "",
+    "루트에 tsconfig 가 없어 e2e/ 는 어디서도 타입체크되지 않았다. Playwright 는 spec 을",
+    "트랜스파일만 하고 타입을 보지 않으므로, 타입 오류는 '런타임에 같이 터질 때만' 드러난다.",
+    "",
+    "라이브 스위트(playwright.live.config.ts)는 CI 밖이라 그 노출조차 없다 — 타입이 깨진 채로",
+    "머지되고 아무도 모른다. 그래서 여기서 잡는다.",
+    "",
+    "추가 시점에 e2e/ 트리는 이미 전부 클린이었다(실측). 즉 이 파일은 기존 부채를 드러내는",
+    "것이 아니라 새 부채가 들어오는 것을 막는다.",
+    "",
+    "noUnusedLocals/Parameters 도 켠다 — spec 에서 안 쓰이는 import 는 흔히 테스트가",
+    "옮겨지거나 지워진 흔적이다. 이것도 켠 시점에 이미 클린이었다.",
+    "",
+    "⚠️ 주석은 여기(최상위 '//')에만 둔다. compilerOptions 안의 미지 키는 tsc 가",
+    "TS5023 으로 거부한다 — 실제로 한 번 그렇게 죽였다."
+  ],
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "typeRoots": ["../web/node_modules/@types"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["**/*.ts", "../playwright.config.ts", "../playwright.live.config.ts"]
+}

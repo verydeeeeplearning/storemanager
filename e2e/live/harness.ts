@@ -1,0 +1,125 @@
+import { spawnSync } from 'node:child_process';
+
+/**
+ * 실 백엔드 라이브 스위트의 공용 상수·판별자 (PLAN_53 Phase 7).
+ *
+ * 이 스위트는 `e2e/tests/` 와 **다른 것을 검증한다.** 그쪽은 fixture 위에서 화면의 분기와
+ * 문구를 본다. 여기는 브라우저 → BFF → FastAPI → **실 Postgres** 가 실제로 관통하는지를
+ * 본다. 그래서 fixture 가 하나라도 끼면 이 스위트는 **자기가 검증하려던 것을 잃는다.**
+ *
+ * 🔒 **가장 위험한 실패는 빨간 게 아니라 초록이다.** `STOREOS_API_URL` 없이 뜬 Next 서버를
+ *    재사용하면 fixture 가 응답하고, 화면은 정상으로 보이고, 이 스위트는 **통과한다** —
+ *    그리고 그 초록은 배선이 아니라 fixture 에 대한 진술이 된다. 그래서 아래 `NEVER_REAL`
+ *    양성 대조와 `playwright.live.config.ts` 의 `reuseExistingServer: false` 가 함께 있다.
+ */
+
+/** 이 스위트가 만드는 매장 이름의 접두사. 리셋 스크립트가 이 값으로 지운다. */
+export const LIVE_STORE_PREFIX = 'E2E-LIVE-';
+
+/**
+ * 🔒 **fixture 에만 있고 시드에는 없는 이름.** 등록 보드에 이게 보이면 fixture 가 켜진
+ *    것이고, 이 스위트의 모든 단언은 무의미하다. 그래서 매 실행 시작에 한 번 확인한다.
+ *    (`web/lib/onboarding-status-e2e.ts` 의 두 번째 매장. 시드에는 `성수점` 뿐이다.)
+ */
+export const NEVER_REAL = '연남점';
+
+/** 시드가 만드는 유일한 매장 — 실 DB 를 보고 있다는 반대편 증거. */
+export const SEEDED_STORE = '성수점';
+
+/**
+ * 포트를 3000/8080 에서 **일부러 떨어뜨린다.**
+ *
+ * 개발자가 손으로 띄워 둔 `pnpm dev`(fixture 켜짐)를 Playwright 가 재사용하면 이 스위트는
+ * 조용히 fixture 를 검증한다. 포트를 분리하면 그 사고가 구조적으로 불가능해진다.
+ *
+ * ⚠️ **그렇다고 `pnpm dev` 와 동시에 돌릴 수 있는 것은 아니다**(실측 2026-08-20).
+ *    Next 16 은 **같은 디렉터리에 dev 서버 두 개를 거부한다** — 포트가 달라도
+ *    `Another next dev server is already running` 으로 죽는다. 라이브 스위트를 돌리기
+ *    전에 기존 dev 서버를 멈춰야 한다. (포트 분리의 이득은 *동시 실행* 이 아니라
+ *    **잘못된 재사용의 구조적 차단** 이다.)
+ */
+export const LIVE_WEB_PORT = 3100;
+export const LIVE_API_PORT = 8100;
+
+/**
+ * 🔴 **`127.0.0.1` 이 아니라 `localhost` 여야 한다** (실측 2026-08-20).
+ *
+ * Next 16 dev 는 `/_next/*` 개발 리소스에 대해 교차 출처 요청을 **기본 차단**한다.
+ * `127.0.0.1` 로 접속하면 Next 가 그것을 다른 출처로 보고 클라이언트 번들을 막는데,
+ * 그 결과는 404 도 오류 페이지도 아니다 — **서버 HTML 은 정상으로 그려지고 하이드레이션만
+ * 조용히 일어나지 않는다.**
+ *
+ * 그 상태의 증상이 지독하게 오해를 부른다: `fill()` 은 성공하고 값도 DOM 에 남는데
+ * `onChange` 가 React 에 닿지 않아 버튼이 영원히 `disabled` 다. 즉 **"입력이 안 먹는다"**
+ * 처럼 보이지만 실제 원인은 입력이 아니라 **번들 차단**이다.
+ * (`⚠ Blocked cross-origin request to Next.js dev resource` — 서버 로그에만 찍힌다.)
+ *
+ * `next.config` 의 `allowedDevOrigins` 로도 풀 수 있지만, 그건 **프로덕션 설정 파일에
+ * 테스트 사정을 적는 것**이다. 접속 호스트를 맞추는 쪽이 옳다.
+ */
+export const LIVE_BASE_URL = `http://localhost:${LIVE_WEB_PORT}`;
+
+/**
+ * 실행마다 다른 꼬리표.
+ *
+ * 🔒 **이 값이 화면에 다시 나타나는 것이 곧 실 백엔드가 돌았다는 증거다.** 모의 지도
+ *    어댑터는 후보 이름을 `"<입력한 주소> 후보 N"` 으로 만들므로(`onboarding_mock.py`),
+ *    내가 방금 타이핑한 고유 주소가 후보에 박혀 돌아온다. fixture 는 고정 문자열이라
+ *    이 값을 절대 만들어 낼 수 없다.
+ *
+ * ⚠️ 모듈 스코프에서 한 번만 만든다. 스위트는 `workers: 1` 이라 한 프로세스가 전부
+ *    돌고, 그래서 모든 spec 이 같은 꼬리표를 본다.
+ */
+export const RUN_TAG = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+
+/** 이 실행이 쓸 매장 이름 — 접두사 + 꼬리표 + 구분자. */
+export function liveStoreName(slot: string): string {
+  return `${LIVE_STORE_PREFIX}${slot}-${RUN_TAG}`;
+}
+
+/** 이 실행이 쓸 주소. 지도 후보 이름에 그대로 되돌아온다. */
+export function liveStoreAddress(slot: string): string {
+  return `서울 성동구 라이브로 ${slot} ${RUN_TAG}`;
+}
+
+export type LiveStoreRow = {
+  id: string;
+  name: string;
+  address: string | null;
+  map_state: string;
+  onboarding_state: string;
+};
+
+export type LiveProbe = {
+  stores: LiveStoreRow[];
+  billing: string | null;
+  billable_stores: number | null;
+};
+
+/**
+ * 실 Postgres 를 직접 되읽는다.
+ *
+ * 🔒 **화면 문구와 컬럼은 다른 것이다.** 보드는 `STORE_ACTIVE` 일 때 "등록 완료" 를
+ *    적지만, 그 조건이 컬럼과 어긋나는 것이 바로 우리가 잡으려는 결함이다. 그래서
+ *    완주 판정은 화면이 아니라 여기서 나온 값으로 한다.
+ */
+export function probeDatabase(): LiveProbe {
+  const result = spawnSync(
+    'uv',
+    ['run', 'python', 'scripts/live_e2e_probe.py', LIVE_STORE_PREFIX],
+    { encoding: 'utf8', shell: process.platform === 'win32' },
+  );
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `DB 프로브 실패 (status=${result.status}): ${result.stderr ?? result.error?.message ?? ''}`,
+    );
+  }
+  // 스크립트는 JSON 한 줄만 찍는다. 앞뒤에 다른 출력이 섞이면 여기서 터지는 편이,
+  // 조용히 빈 객체로 떨어져 단언이 공허해지는 것보다 낫다.
+  return JSON.parse(result.stdout.trim()) as LiveProbe;
+}
+
+/** 이 실행이 만든 매장 한 건을 이름으로 되읽는다. 없으면 `undefined`. */
+export function probeStore(name: string): LiveStoreRow | undefined {
+  return probeDatabase().stores.find((store) => store.name === name);
+}

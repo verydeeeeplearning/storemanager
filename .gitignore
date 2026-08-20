@@ -26,6 +26,9 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 e2e/.auth/
+e2e/live/.auth/
+/playwright-report-live/
+/test-results-live/
 
 # Python (백엔드 커널 하네스)
 __pycache__/

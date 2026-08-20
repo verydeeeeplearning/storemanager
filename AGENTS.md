@@ -162,6 +162,14 @@ E2E_MOCK=1 E2E_TEST_SECRET=local-only E2E_USER_EMAIL=e2e@local.test npx playwrig
 ```
 게이트는 `NODE_ENV !== production` + `E2E_MOCK=1` 이라 prod 에서는 404 다.
 
+🔴 **`web/.env.local` 이 이 스위트를 죽이던 것을 막아 뒀다**(2026-08-20 실측). §C·§D 를
+따라 그 파일에 `STOREOS_API_URL` 을 넣으면 `shouldServeFixture` 규칙상 fixture 가 꺼져
+**65건이 실패**했고, 그 실패는 제품 결함처럼 생겼다(파일을 치우면 90 passed — A/B 확인).
+gitignore 대상이라 CI 에는 없으니 **같은 커밋이 기계에 따라 초록도 빨강도** 됐다.
+`playwright.config.ts` 의 `webServer.env` 가 그 값을 빈 문자열로 덮어 의존을 끊는다 —
+`test/unit/test_live_e2e_harness_contract.py` 가 그 한 줄을 고정한다. 실 백엔드를 타는
+스위트는 §E 로 따로 있다.
+
 **에이전트 트리거 (슬래시 커맨드/프롬프트):**
 - `/e2e-plan <flow|설명>` — 계획서 생성 · `/e2e-gen <spec>` — spec 생성 · `/e2e-heal [test|PR|run-url]` — 실패 수정 · `/e2e-bootstrap` — 최초 부트스트랩
 
@@ -260,6 +268,50 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN
 (Dockerfile 이 `scripts/` 를 파일 단위로만 복사), `APP_ENV=prod` 면 **조립 시점에** 죽고,
 지정 토큰 하나만 통과한다. `test/unit/test_local_dev_api_guard.py` 가 셋을 고정한다 —
 이 파일을 손볼 때 그 테스트를 먼저 읽어라.
+
+### E. **매장 등록 flow 실 백엔드 E2E** (Playwright, 2026-08-20)
+
+A 는 fixture 를 검증하고 C·D 는 배선이 도는지를 본다. 이 스위트는 **제품 흐름 하나를
+브라우저에서 실 Postgres 까지 완주**시킨다 — 등록 flow 가 자동 검증되는 유일한 자리다.
+
+🔴 **그전까지 `/onboarding` 은 한 번도 자동 검증된 적이 없었다.** 시드 스크립트가
+`INSERT INTO stores` 로 매장을 심고 모든 스위트가 *이미 등록된 상태*에서 시작했기 때문이다.
+
+```bash
+pnpm run e2e:live
+```
+
+**선행 조건** — `storeos_dev` 가 마이그레이션·시드된 상태(§D 의 두 명령). 그리고
+🔴 **떠 있는 `pnpm dev` 를 먼저 멈춰야 한다** — Next 16 은 같은 디렉터리에 dev 서버 두
+개를 거부한다(포트가 달라도). 하네스는 **자기 서버 2개를 직접 띄운다**(Next 3100 · API 8100).
+
+| 검증 | 파일 |
+|---|---|
+| 하네스 자체(실 백엔드 확인 · 하이드레이션) | `e2e/live/tests/00-harness.spec.ts` |
+| 거절 분기(유사 매장 · 미결제 · 결제 거절) | `01-registration-guards.spec.ts` |
+| 완주(폼 → 지도 → 결제 → commit → `STORE_ACTIVE`) | `02-registration-completion.spec.ts` |
+| 결제 후에야 도달하는 분기(`map_not_confirmed` · 과금 대상 증가) | `03-paid-tenant-guards.spec.ts` |
+
+🔒 **파일명의 숫자가 상태 설계다.** `workers: 1` 직렬이고 결제는 **테넌트 단위 sticky** 라,
+`01`(미결제 전제)이 `02`(결제를 켠다)보다 먼저 돌아야 한다. `03` 은 그 반대를 전제한다.
+
+🔒 **판정은 화면이 아니라 컬럼으로 한다.** `scripts/live_e2e_probe.py` 가 `stores` ·
+`billing_subscriptions` 를 되읽는다. 화면의 "등록 완료" 와 `onboarding_state` 가 어긋나는
+것이 바로 잡으려는 결함이므로 둘을 각각 확인한다.
+
+🔒 **출발 상태는 시작 시 리셋한다**(`scripts/reset_live_e2e.py`, teardown 아님). 크래시한
+실행은 뒤처리를 하지 않으므로, 뒤에서 치우면 다음 실행의 초록이 **운에 대한 진술**이 된다.
+
+⚠️ **이 스위트는 CI 에서 돌지 않는다**(결정 2026-08-20). 대신 상시 도는
+`test/unit/test_live_e2e_harness_contract.py` 가 하네스가 의존하는 *사실*을 고정한다 —
+웹이 발급하는 토큰과 백엔드가 받는 토큰의 일치, 스크립트 존재, 리셋 가드, `localhost` 접속,
+`reuseExistingServer: false`. 그 5가지는 어긋나도 CI 가 조용하고 증상이 원인과 닮지 않는다.
+
+🔴 **`baseURL` 은 `127.0.0.1` 이 아니라 `localhost` 다.** Next 16 dev 는 `/_next/*` 를
+교차 출처로 보고 차단하는데, 그 결과는 오류가 아니라 **조용한 미하이드레이션**이다 —
+`fill()` 은 성공하고 값도 DOM 에 남는데 `onChange` 가 React 에 닿지 않아 버튼이 영원히
+`disabled` 다. 증상("입력이 안 먹는다")이 원인을 전혀 가리키지 않으므로 `00-harness` 가
+이것을 **한 줄짜리 실패**로 먼저 터뜨린다.
 
 ## 테스트 자산 위치
 - 웹: 테스트 `e2e/tests/*.spec.ts`, 계획서 `e2e/specs/*.md`, 픽스처 `e2e/fixtures/*`, 스모크 `e2e/selftest/*`.

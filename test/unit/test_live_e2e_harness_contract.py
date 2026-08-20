@@ -1,0 +1,198 @@
+"""라이브 E2E 하네스가 의존하는 **사실들** (PLAN_53 Phase 7).
+
+## 왜 이 파일이 있나 — 그 스위트는 CI 에서 돌지 않는다
+
+`pnpm run e2e:live` 는 사용자 결정으로 **로컬 전용**이다(2026-08-20). 즉 아래 배선이
+어긋나도 **아무 잡도 빨개지지 않는다.** 그리고 어긋났을 때의 증상은 원인과 전혀 닮지
+않았다 — 토큰이 갈리면 "화면은 로그인됐는데 전부 401", 스크립트 이름이 바뀌면 "리셋이
+조용히 아무것도 안 지움".
+
+그래서 **상시 도는 pytest** 가 그 사실들을 대신 붙잡는다. 여기서 검사하는 것은 문구가
+아니라 값과 존재다 — 프로즈를 지키는 센서는 만들지 않는다.
+
+⚠️ 이 파일은 라이브 스위트를 **실행하지 않는다.** 실행에는 Postgres·Next·브라우저가
+   필요하고 그건 CI 밖에 두기로 한 결정 그 자체다. 여기가 지키는 것은 *"돌렸을 때
+   엉뚱한 이유로 죽지 않는다"* 까지다.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_SESSION_ROUTE = _REPO_ROOT / "web" / "app" / "api" / "test" / "session" / "route.ts"
+_HARNESS_TS = _REPO_ROOT / "e2e" / "live" / "harness.ts"
+_RESET_SETUP_TS = _REPO_ROOT / "e2e" / "live" / "fixtures" / "reset.setup.ts"
+_LIVE_CONFIG = _REPO_ROOT / "playwright.live.config.ts"
+
+
+def _strip_ts_comments(source: str) -> str:
+    """🔴 **설명은 대상 안에 산다.**
+
+    이 파일의 첫 판에서 `reuseExistingServer: false` 를 그냥 세었더니 **3** 이 나왔다 —
+    설정 파일의 docstring 이 그 규칙을 *설명하면서* 같은 문자열을 적고 있었기 때문이다.
+    즉 검사가 코드가 아니라 주석을 세고 있었고, 주석 한 줄만 지워도 빨개졌을 것이다.
+
+    문자열로 코드를 검사할 때는 **먼저 설명을 걷어낸다.** 같은 이유로 웹 쪽에도
+    `stripComments()` 가 이미 있다(`web/lib/e2e-mock.test.mjs`).
+    """
+    without_blocks = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
+    return re.sub(r"//[^\n]*", "", without_blocks)
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, _REPO_ROOT / "scripts" / f"{name}.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
+    """🔒 **두 상수가 갈리면 화면은 로그인된 것처럼 보이는데 백엔드가 전부 401 이다.**
+
+    `run_local_dev_api.py` 가 자기 docstring 에 *"지금까지가 정확히 그 상태였다"* 라고
+    적어 둔 함정이다. 한쪽만 바꾸는 것은 **아무 테스트도 실패시키지 않으면서** 라이브
+    스위트를 통째로 무력화한다 — 그 스위트가 CI 밖이라 더더욱.
+
+    여기서 웹 쪽 값을 **파일에서 직접 읽는다.** 파이썬 상수를 복제해 두면 그 복제본이
+    셋째 출처가 되고, 검사는 자기 자신을 비교하게 된다.
+    """
+    dev_api = _load("run_local_dev_api")
+    source = _SESSION_ROUTE.read_text(encoding="utf-8")
+
+    issued = re.search(r"accessToken:\s*'([^']+)'", source)
+    assert issued, (
+        f"{_SESSION_ROUTE.name} 에서 accessToken 리터럴을 찾지 못했다 — "
+        "세션 발급 형태가 바뀌었다면 이 센서도 함께 갱신하라"
+    )
+    assert issued.group(1) == dev_api.DEV_BEARER_TOKEN, (
+        f"웹이 발급하는 토큰({issued.group(1)!r})과 로컬 dev API 가 받는 토큰"
+        f"({dev_api.DEV_BEARER_TOKEN!r})이 다르다 — 라이브 E2E 는 전부 401 이 된다"
+    )
+
+
+def test_the_scripts_the_harness_shells_out_to_exist() -> None:
+    """🔒 TS 가 `uv run python scripts/<name>.py` 로 부르는 파일들이 실재하는가.
+
+    이름을 바꾸면 mypy 도 tsc 도 모른다 — 문자열이기 때문이다. 실행하면 죽지만, 그
+    실행이 CI 에 없으므로 **아무도 모른 채 머지된다.**
+    """
+    referenced = set()
+    for source in (_HARNESS_TS, _RESET_SETUP_TS):
+        referenced.update(re.findall(r"'(scripts/[\w./-]+\.py)'", source.read_text("utf-8")))
+
+    # 🔒 공허한 통과 방지 — 열거가 0건이면 아래 루프가 전부 통과한다.
+    assert len(referenced) >= 2, f"하네스가 부르는 스크립트를 찾지 못했다: {referenced}"
+    for path in sorted(referenced):
+        assert (_REPO_ROOT / path).is_file(), f"하네스가 부르는 {path} 가 없다"
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    ["E2E", "", "  ", "E2E-LIVE_", "E2E-LIVE%"],
+    ids=["짧음", "빈값", "공백만", "언더스코어", "퍼센트"],
+)
+def test_reset_refuses_a_prefix_that_could_delete_too_much(prefix: str) -> None:
+    """🔒 넓은 접두사 하나가 시드 매장까지 지운다. 안전장치를 뮤테이션으로 확인한다."""
+    reset = _load("reset_live_e2e")
+    with pytest.raises(SystemExit):
+        reset.guard_prefix(prefix)
+
+
+def test_reset_accepts_the_prefix_the_live_suite_actually_uses() -> None:
+    """🔒 **양성 대조.** 위 거부 검사만 있으면 "전부 거부" 도 통과한다.
+
+    그리고 이건 형식 검사가 아니다 — 스위트가 쓰는 접두사가 가드에 걸리면 리셋이 매번
+    죽고, 그러면 라이브 스위트는 첫 단계에서 못 넘어간다.
+    """
+    reset = _load("reset_live_e2e")
+    declared = re.search(r"LIVE_STORE_PREFIX\s*=\s*'([^']+)'", _HARNESS_TS.read_text("utf-8"))
+    assert declared, "harness.ts 에서 LIVE_STORE_PREFIX 를 찾지 못했다"
+    assert reset.guard_prefix(declared.group(1)) == declared.group(1)
+
+
+@pytest.mark.parametrize(
+    "dsn",
+    [
+        "postgresql://postgres:postgres@127.0.0.1:5433/storeos",
+        "postgresql://postgres:postgres@127.0.0.1:5433/postgres",
+    ],
+    ids=["pytest 공유 DB", "기본 DB"],
+)
+def test_reset_refuses_databases_that_are_not_the_dev_one(dsn: str) -> None:
+    """🔒 pytest 공유 DB(`storeos`)를 지우면 **다른 세션의 스위트가 깨진다.**
+
+    이 레포는 이미 그 사고를 한 번 겪었다(`DROP SCHEMA public CASCADE`). 리셋 스크립트가
+    같은 문을 하나 더 여는 일이 없어야 한다.
+    """
+    reset = _load("reset_live_e2e")
+    with pytest.raises(SystemExit):
+        reset.guard_dsn(dsn)
+
+
+def test_reset_accepts_the_dev_database() -> None:
+    """🔒 양성 대조 — 위 거부가 "전부 거부" 가 아님을 보인다."""
+    reset = _load("reset_live_e2e")
+    reset.guard_dsn("postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev")
+
+
+def test_the_live_suite_talks_to_localhost_not_loopback_ip() -> None:
+    """🔴 **`127.0.0.1` 로 접속하면 페이지가 하이드레이션되지 않는다** (실측 2026-08-20).
+
+    Next 16 dev 는 `/_next/*` 개발 리소스에 대해 교차 출처 요청을 기본 차단한다. 차단의
+    결과는 오류 페이지가 아니라 **조용한 미하이드레이션**이고, 그 증상은 "입력이 안
+    먹는다"로 나타나 원인을 전혀 가리키지 않는다. 되돌리기 쉬운 한 글자짜리 변경이라
+    여기서 못박는다.
+    """
+    base = re.search(r"LIVE_BASE_URL\s*=\s*`http://([^:]+):", _HARNESS_TS.read_text("utf-8"))
+    assert base, "harness.ts 에서 LIVE_BASE_URL 을 찾지 못했다"
+    assert base.group(1) == "localhost", (
+        f"라이브 스위트가 {base.group(1)!r} 로 접속한다 — Next dev 가 교차 출처로 보고 "
+        "클라이언트 번들을 막아 하이드레이션이 조용히 실패한다"
+    )
+
+
+def test_the_live_suite_never_reuses_an_existing_dev_server() -> None:
+    """🔒 손으로 띄워 둔 `pnpm dev`(fixture 켜짐)를 재사용하면 이 스위트는 **통과하면서
+    아무것도 검증하지 않는다.** 거짓 GREEN 중 가장 오래 숨는 종류다.
+    """
+    config = _strip_ts_comments(_LIVE_CONFIG.read_text(encoding="utf-8"))
+    declared = config.count("reuseExistingServer:")
+    refused = config.count("reuseExistingServer: false")
+
+    # 🔒 `== 2` 로 못박지 않는다 — 서버가 하나 늘면 그건 갱신할 일이지 실패할 일이 아니다.
+    #    지켜야 할 불변식은 **개수가 둘** 이 아니라 **선언된 것이 전부 false** 다.
+    assert declared >= 2, f"webServer 선언을 찾지 못했다({declared}개) — 설정 형태가 바뀌었다"
+    assert refused == declared, (
+        f"webServer {declared}개 중 {refused}개만 reuseExistingServer: false 다 — "
+        "하나라도 재사용하면 라이브 스위트가 fixture 를 검증하면서 통과할 수 있다"
+    )
+
+
+def test_the_mock_suite_does_not_depend_on_an_untracked_local_env_file() -> None:
+    """🔴 **기본 스위트 결과가 기계 상태에 대한 진술이 돼 있었다** (실측 2026-08-20).
+
+    `shouldServeFixture` 는 `STOREOS_API_URL` 이 있으면 fixture 를 끈다(Phase 3). 그런데
+    `AGENTS.md` §C·§D 는 관통 스모크·로컬 실데이터 작업을 위해 **`web/.env.local` 에 그
+    값을 넣으라고 지시한다.** 그 파일은 gitignore 대상이라 CI 에는 없다.
+
+    결과: 레포 문서를 따른 개발자만 로컬에서 **65건 실패**를 보고, 그 실패는 제품 결함처럼
+    생겼다(파일을 치우면 90 passed — A/B 로 확인). 즉 같은 커밋이 기계에 따라 초록도 되고
+    빨강도 됐다.
+
+    `playwright.config.ts` 의 `webServer.env` 가 그 값을 빈 문자열로 덮어 의존을 끊는다.
+    🔒 이 한 줄이 사라지면 CI 는 여전히 초록이고 **로컬만** 깨진다 — CI 가 볼 수 없는
+    사실이므로 여기서 붙잡는다.
+    """
+    config = _strip_ts_comments((_REPO_ROOT / "playwright.config.ts").read_text("utf-8"))
+    assert "STOREOS_API_URL: ''" in config, (
+        "playwright.config.ts 의 webServer 가 STOREOS_API_URL 을 무력화하지 않는다 — "
+        "web/.env.local 이 있는 기계에서만 fixture 가 꺼져 스위트가 대량 실패한다"
+    )
