@@ -57,7 +57,13 @@ from src.infrastructure.app_env import is_prod  # noqa: E402
 DEV_BEARER_TOKEN = "e2e-mock-access-token"
 
 DEV_TENANT_ID = "11111111-1111-1111-1111-111111111111"
-DEV_ACTOR_ID = "local-dev-owner"
+# 🔴 **UUID 여야 한다** (2026-08-21 실측). 예전 값 `"local-dev-owner"` 는 사람이 읽기
+#    좋았지만, `approval_requests.requester_actor_id` 가 **uuid 컬럼**이라
+#    `WHERE requester_actor_id <> %s` 에서 Postgres 가 문자열을 uuid 로 캐스팅하다 죽었다
+#    (`GET /v1/approvals` 500 · `invalid input syntax for type uuid`).
+#    운영에서는 actor_id 가 Supabase 사용자 UUID 라 이 경로가 멀쩡하다 — 즉 **로컬 상수만
+#    운영과 모양이 달라서 생긴 결함**이었고, 그래서 pytest 도 CI 도 잡지 못했다.
+DEV_ACTOR_ID = "00000000-0000-4000-8000-0000000000a1"
 DEV_STORE_ID = "22222222-2222-4222-8222-222222222222"
 
 

@@ -6,6 +6,7 @@ import {
   isDelegationPolicyList,
   type DelegationPolicyList,
 } from '@/lib/manager-types';
+import { featureLabel } from '@/lib/entitlements';
 import type { SurfaceDefinition } from '@/lib/surfaces';
 
 const features = [
@@ -21,6 +22,24 @@ function actions(value: string): string[] {
  *    새 마이파이소 셸은 `AppShell` 이 이미 제목·부제를 그린다. 넘기지 않으면 헤더를 생략한다 —
  *    제목이 두 번 나오는 것을 피하려고 컴포넌트를 복제하면 정책 편집 로직이 둘이 된다.
  */
+/**
+ * 유효 정책 diff 의 필드명 → 사람 말.
+ *
+ * 🔒 매핑에 없으면 원문 키를 그대로 보여준다 — 계약에 필드가 늘었을 때 조용히 사라지면
+ *    "달라진 항목이 없다"로 잘못 읽힌다.
+ */
+const DIFF_LABEL: Record<string, string> = {
+  goal: '운영 목표',
+  allowed_a0_actions: '승인 없이 실행 허용',
+  forbidden_actions: '절대 금지',
+  policy_refs: '근거 정책',
+  escalation_chain: '보고 순서',
+  thresholds: '임계값',
+  digest_schedule: '요약 발송 주기',
+  retention_days: '보관 기간(일)',
+  a1_bundle_limits: '묶음 승인 상한',
+};
+
 export function DelegationPolicySurface({ definition }: { definition?: SurfaceDefinition }) {
   const [featureId, setFeatureId] = useState<(typeof features)[number]>('F01');
   const [data, setData] = useState<DelegationPolicyList | null>(null);
@@ -148,30 +167,35 @@ export function DelegationPolicySurface({ definition }: { definition?: SurfaceDe
               value={featureId}
               onChange={(event) => setFeatureId(event.target.value as (typeof features)[number])}
             >
-              {features.map((feature) => <option key={feature}>{feature}</option>)}
+              {features.map((feature) => (
+                <option key={feature} value={feature}>{featureLabel(feature)}</option>
+              ))}
             </select>
           </div>
           {!effective ? <p role="status">정책을 불러오는 중입니다.</p> : (
             <>
-              <h2>컴파일된 유효 정책</h2>
+              <h2>지금 적용 중인 정책</h2>
               <p>{effective.goal}</p>
               <dl className="canary-summary">
-                <div><dt>source</dt><dd>{effective.policy_refs.join(' → ') || 'server conservative default'}</dd></div>
-                <div><dt>허용 A0</dt><dd>{effective.allowed_a0_actions.join(', ') || '없음'}</dd></div>
-                <div><dt>hard deny</dt><dd>{effective.forbidden_actions.join(', ') || '없음'}</dd></div>
-                <div><dt>revocation epoch</dt><dd>{effective.revocation_epoch}</dd></div>
-                <div><dt>digest</dt><dd>{effective.compiled_authorization_digest}</dd></div>
+                <div><dt>근거 정책</dt><dd>{effective.policy_refs.join(' → ') || '서버 기본값 (보수적)'}</dd></div>
+                <div><dt>승인 없이 실행 허용</dt><dd>{effective.allowed_a0_actions.join(', ') || '없음'}</dd></div>
+                <div><dt>절대 금지</dt><dd>{effective.forbidden_actions.join(', ') || '없음'}</dd></div>
+                <div><dt>권한 회수 차수</dt><dd>{effective.revocation_epoch}</dd></div>
+                <div><dt>정책 지문</dt><dd>{effective.compiled_authorization_digest}</dd></div>
               </dl>
               <h3>상속 기본값과 달라진 항목</h3>
-              {Object.keys(effective.compiled_diff).length === 0 ? <p>명시적 override가 없습니다.</p> : (
+              {Object.keys(effective.compiled_diff).length === 0 ? <p>상속받은 기본값을 그대로 씁니다.</p> : (
                 <ul>
                   {Object.entries(effective.compiled_diff).map(([key, value]) => (
-                    <li key={key}><strong>{key}</strong>: {JSON.stringify(value)}</li>
+                    <li key={key}>
+                      <strong>{DIFF_LABEL[key] ?? key}</strong>:{' '}
+                      {Array.isArray(value) ? value.join(', ') : String(value)}
+                    </li>
                   ))}
                 </ul>
               )}
-              <h3>Append-only version 이력</h3>
-              {featureVersions.length === 0 ? <p>저장된 기능 override가 없습니다.</p> : (
+              <h3>변경 이력 — 덮어쓰지 않고 쌓입니다</h3>
+              {featureVersions.length === 0 ? <p>이 기능에 저장된 변경이 없습니다.</p> : (
                 <ol className="case-timeline">
                   {featureVersions.map((version) => (
                     <li key={version.version}>
@@ -186,24 +210,24 @@ export function DelegationPolicySurface({ definition }: { definition?: SurfaceDe
           )}
         </div>
         <aside className="panel action-panel">
-          <h2>{featureId} override 새 version</h2>
+          <h2>{featureLabel(featureId)} 정책 새로 저장</h2>
           <div className="field">
             <label htmlFor="policy-goal">운영 목표</label>
             <textarea id="policy-goal" rows={4} value={goal} onChange={(event) => setGoal(event.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="policy-allowed">허용 A0 action (쉼표 구분)</label>
+            <label htmlFor="policy-allowed">승인 없이 실행 허용 (쉼표 구분)</label>
             <input id="policy-allowed" value={allowed} onChange={(event) => setAllowed(event.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="policy-forbidden">금지 action (쉼표 구분)</label>
+            <label htmlFor="policy-forbidden">절대 금지 (쉼표 구분)</label>
             <input id="policy-forbidden" value={forbidden} onChange={(event) => setForbidden(event.target.value)} />
           </div>
           <button className="button primary" disabled={pending || !data || !goal.trim()} onClick={save}>
-            {pending ? '저장 중…' : '새 version 저장'}
+            {pending ? '저장 중…' : '새 정책 저장'}
           </button>
           <div className="field">
-            <label htmlFor="policy-activate-version">활성화할 과거 version</label>
+            <label htmlFor="policy-activate-version">이전 정책으로 되돌리기</label>
             <select
               id="policy-activate-version"
               value={targetVersion}
@@ -216,9 +240,9 @@ export function DelegationPolicySurface({ definition }: { definition?: SurfaceDe
             </select>
           </div>
           <button className="button secondary" disabled={pending || !targetVersion} onClick={activate}>
-            선택 내용을 새 활성 version으로 기록
+            선택한 정책을 다시 적용
           </button>
-          <div className="guardrail">soft memory와 반복 승인은 이 정책을 변경하지 않습니다. deny가 항상 allow보다 우선합니다.</div>
+          <div className="guardrail">자동 학습이나 반복 승인만으로는 이 정책이 바뀌지 않습니다. 금지가 허용보다 항상 우선합니다.</div>
           {message && <div className="toast" role="status">{message}</div>}
         </aside>
       </section>
