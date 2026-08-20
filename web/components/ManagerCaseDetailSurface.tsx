@@ -3,6 +3,15 @@
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useMemo, useState } from 'react';
 
+import {
+  BASIS_LABEL,
+  COMPLETION_LABEL,
+  EXECUTION_LABEL,
+  LIFECYCLE_LABEL,
+  dropInternalText,
+  label,
+} from '@/lib/case-labels';
+import { featureLabel } from '@/lib/entitlements';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
 
 type Props = { bundle: ManagerCaseBundle };
@@ -17,14 +26,14 @@ type SupportedCommand =
   | 'takeover';
 
 const commandLabel: Record<SupportedCommand, string> = {
-  acknowledge: '확인 시작',
+  acknowledge: '내가 확인함',
   assign: '담당자 지정',
-  reopen: '케이스 다시 열기',
-  'manual-result': '수동 결과 기록',
+  reopen: '다시 열기',
+  'manual-result': '처리 결과 직접 입력',
   'revise-plan': '계획 수정',
-  'resume-monitoring': '모니터링 재개',
-  stop: '진행 중지',
-  takeover: '사람이 인계받기',
+  'resume-monitoring': '다시 지켜보기',
+  stop: '중지',
+  takeover: '내가 처리하기',
 };
 
 const supportedCommands = Object.keys(commandLabel) as SupportedCommand[];
@@ -170,15 +179,23 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
     <>
       <header className="case-hero">
         <div>
-          <p className="eyebrow">{detail.case.feature_id} · {detail.case.primary_capability_id}</p>
+          {/* 🔒 `primary_capability_id`(`exe01`)는 런타임 식별자다 — 화면에서 할 일이 없다. */}
+          <p className="eyebrow">{featureLabel(detail.case.feature_id)}</p>
           <h1>{detail.case.title}</h1>
-          <p>{detail.summary}</p>
+          {/*
+            🔴 **같은 문장을 두 번 그리지 않는다.** 실 백엔드에서 `summary` 가 제목과
+               동일하게 내려오는 경우가 있었다(2026-08-21 실측). 요약이 없거나 제목과
+               같으면 그 줄을 통째로 뺀다 — 대체 문구를 지어내지 않는다.
+          */}
+          {detail.summary?.trim() && detail.summary.trim() !== detail.case.title && (
+            <p>{detail.summary}</p>
+          )}
         </div>
         <dl className="case-status-grid">
-          <div><dt>상태</dt><dd>{detail.state}</dd></div>
-          <div><dt>실행</dt><dd>{detail.execution_status}</dd></div>
-          <div><dt>완료 근거</dt><dd>{detail.completion_status}</dd></div>
-          <div><dt>Version</dt><dd>{detail.case.version}</dd></div>
+          <div><dt>상태</dt><dd>{label(LIFECYCLE_LABEL, detail.state)}</dd></div>
+          <div><dt>실행</dt><dd>{label(EXECUTION_LABEL, detail.execution_status)}</dd></div>
+          <div><dt>완료 근거</dt><dd>{label(COMPLETION_LABEL, detail.completion_status)}</dd></div>
+          
         </dl>
       </header>
 
@@ -188,8 +205,11 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
             <h2 id="case-goal-title">목표와 현재 판단</h2>
             <dl className="case-summary-list">
               <div><dt>목표</dt><dd>{detail.goal}</dd></div>
-              <div><dt>상태 이유</dt><dd>{detail.state_reason}</dd></div>
-              <div><dt>상태 근거</dt><dd>{detail.status_basis}</dd></div>
+              {/* 🔴 `manager.py:1071` 이 여기에 `"durable ManagerCase snapshot version N"` 을 넣는다. */}
+              {dropInternalText(detail.state_reason) && (
+                <div><dt>상태 이유</dt><dd>{dropInternalText(detail.state_reason)}</dd></div>
+              )}
+              <div><dt>상태 근거</dt><dd>{label(BASIS_LABEL, detail.status_basis)}</dd></div>
               <div><dt>마지막 변경</dt><dd>{displayTime(detail.case.updated_at)}</dd></div>
             </dl>
             {detail.privacy_notice && <p className="case-notice">{detail.privacy_notice}</p>}
@@ -229,12 +249,12 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="case-intent">작업 의도</label>
+                <label htmlFor="case-intent">지시 내용</label>
                 <textarea id="case-intent" required maxLength={500} value={actorIntent} onChange={(event) => setActorIntent(event.target.value)} disabled={pending} />
               </div>
               {selectedCommand === 'assign' && (
                 <div className="field">
-                  <label htmlFor="case-assignee">담당자 식별자</label>
+                  <label htmlFor="case-assignee">담당 직원</label>
                   <input id="case-assignee" required maxLength={200} value={assigneeRef} onChange={(event) => setAssigneeRef(event.target.value)} disabled={pending} />
                 </div>
               )}

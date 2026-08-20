@@ -10,7 +10,7 @@ export default function LoginPage() {
     <main className="login-shell">
       {/* 🔒 로그인은 마크가 아니라 **락업**을 쓴다 — 서비스명과 태그라인이 함께 붙은
           유일한 자리다(`_설계브리프` §2). 최소 120px. */}
-      <section className="login-story"><div className="brand"><BrandMark symbol="lockup" label="마이파이소 — MY PIE, MY BUSINESS" /></div><div><p className="eyebrow" style={{ color: '#bde2c8' }}>STORE OPERATING SYSTEM</p><h1>가게가 돌아가는<br />다음 행동까지.</h1><p>출퇴근, 매뉴얼, 근무표, 마진, 지원사업과 성장 업무를 한 흐름으로 연결합니다.</p></div><small>© 2026 마이파이소</small></section>
+      <section className="login-story"><div className="brand"><BrandMark symbol="lockup" label="청솔로9 — anyone | anytime | anywhere" /></div><div><p className="eyebrow">가게 운영 시스템</p><h1>가게가 돌아가는<br />다음 행동까지.</h1><p>출퇴근, 매뉴얼, 근무표, 마진, 지원사업과 성장 업무를 한 흐름으로 연결합니다.</p></div><small>© 2026 청솔로9</small></section>
       <section className="login-form-wrap">
         <div className="login-card">
           <h2>다시 만나 반가워요</h2>
