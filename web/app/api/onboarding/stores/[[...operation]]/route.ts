@@ -55,7 +55,10 @@ export async function POST(request: Request, context: Context) {
   const { operation } = await context.params;
   // 🔒 E2E mock 에서도 **쓰기는 단락하지 않는다.** 쓰기를 가짜로 성공시키면 등록 흐름이
   //    초록인데 백엔드에는 아무것도 안 남는다 — 가장 오래 숨는 종류의 거짓 GREEN 이다.
-  if (shouldServeFixture(await e2eBranch()) && !process.env.STOREOS_API_URL) {
+  // 🔒 `&& !process.env.STOREOS_API_URL` 을 뗐다 — 이제 `shouldServeFixture` 자체가
+  //    그것을 본다(PLAN_53 Phase 3). **이 라우트가 그 규칙의 원조**였고, 한 곳에만
+  //    있던 판단을 공용 술어로 올리면서 여기 사본이 중복이 됐다.
+  if (shouldServeFixture(await e2eBranch())) {
     return NextResponse.json({ detail: '운영 API가 구성되지 않았습니다.' }, { status: 503 });
   }
   return forward(operation, 'POST', await request.text());

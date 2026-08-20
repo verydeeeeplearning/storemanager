@@ -2,7 +2,7 @@ import 'server-only';
 
 import { cookies } from 'next/headers';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import {
   parseAttendanceExceptions,
   parseCorrection,
@@ -231,13 +231,17 @@ function closeEnvelope() {
 export type LaborFixtureKind = 'exceptions' | 'close' | 'correction' | 'decision';
 
 async function laborBranch(): Promise<string | null> {
-  if (!isE2EMockEnabled()) return null;
   // 인증 게이트는 유지한다(briefing 훅 전례) — 세션 없는 요청은 fixture도 받지 못한다.
-  // upstream 구성(STOREOS_API_URL)만 불요: fixture가 upstream을 대신한다.
+  // 🔒 **상류가 붙어 있으면 fixture 를 내보내지 않는다** (PLAN_53 Phase 3).
+  //    `isE2EMockEnabled()` + 쿠키 직접 읽기로는 그 판단이 빠진다 — 그 조합이 F3 을
+  //    만들었다(이 화면은 fixture 신원, 옆 라우트는 실 권한 → 403).
+  //    ⚠️ 예전 주석은 *"upstream 구성만 불요: fixture가 upstream을 대신한다"* 였다.
+  //    그 말이 맞는 것은 **upstream 이 없을 때**뿐이다 — 있으면 대신하는 게 아니라 섞인다.
   const identity = await getVerifiedIdentity();
   if (!identity?.accessToken) return null;
   const branch = (await cookies()).get('storeos_e2e_branch')?.value;
-  return branch?.startsWith('labor:') ? branch : null;
+  if (!shouldServeFixture(branch)) return null;
+  return branch.startsWith('labor:') ? branch : null;
 }
 
 /** @returns `undefined` = mock 미적용(실경로 계속), Response = 고정 fixture. */

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { cookies } from 'next/headers';
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 import {
   isManagerBriefing,
   type ManagerBriefing,
@@ -203,8 +203,11 @@ const FIXTURES: Record<string, () => ManagerBriefing> = {
  *          `null` = 정직한 비가용(`briefing:unavailable` 포함 미정의 briefing 갈래).
  */
 export async function e2eManagerBriefing(): Promise<ManagerBriefing | null | undefined> {
-  if (!isE2EMockEnabled()) return undefined;
+  // 🔒 **상류가 붙어 있으면 fixture 를 내보내지 않는다** (PLAN_53 Phase 3).
+  //    `isE2EMockEnabled()` + 쿠키 직접 읽기로는 그 판단이 빠진다 — 그 조합이 F3 을
+  //    만들었다(이 화면은 fixture 신원, 옆 라우트는 실 권한 → 403).
   const branch = (await cookies()).get('storeos_e2e_branch')?.value;
+  if (!shouldServeFixture(branch)) return undefined;
   if (!branch?.startsWith('briefing:')) return undefined;
   const fixture = FIXTURES[branch]?.();
   if (!fixture) return null;

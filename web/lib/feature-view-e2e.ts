@@ -2,7 +2,7 @@ import 'server-only';
 
 import { cookies } from 'next/headers';
 
-import { isE2EMockEnabled } from '@/lib/e2e-mock';
+import { shouldServeFixture } from '@/lib/e2e-mock';
 
 /**
  * `G2` 비-정상 상태의 E2E 전용 상류 mock (SSOT §5 server-side mock 정책).
@@ -50,8 +50,10 @@ const OUTCOMES: Record<string, UpstreamOutcome> = {
 
 /** 갈래에 해당하면 상류 결과를, 아니면 `undefined`(실 API 경로로 진행). */
 export async function e2eFeatureOutcome(): Promise<UpstreamOutcome | undefined> {
-  if (!isE2EMockEnabled()) return undefined;
+  // 🔒 **상류가 붙어 있으면 fixture 를 내보내지 않는다** (PLAN_53 Phase 3).
+  //    `isE2EMockEnabled()` + 쿠키 직접 읽기로는 그 판단이 빠진다 — 그 조합이 F3 을
+  //    만들었다(이 화면은 fixture 신원, 옆 라우트는 실 권한 → 403).
   const branch = (await cookies()).get('storeos_e2e_branch')?.value;
-  if (!branch || !branch.startsWith('error:')) return undefined;
+  if (!shouldServeFixture(branch) || !branch.startsWith('error:')) return undefined;
   return OUTCOMES[branch];
 }

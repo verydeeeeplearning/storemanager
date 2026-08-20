@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { isE2EMockEnabled, shouldServeFixture } from './e2e-mock.ts';
 
@@ -20,19 +20,57 @@ import { isE2EMockEnabled, shouldServeFixture } from './e2e-mock.ts';
 /** lib 계층 — 갈래를 각자 보거나(브리핑·노무) 세션/프록시 판정에 쓴다. */
 const LIB_CONSUMERS = ['./auth.ts', './labor-e2e.ts', './manager-briefing-e2e.ts', './supabase/proxy.ts'];
 
-/** 라우트 핸들러 — fixture 를 내보내는 자리. 갈래를 **함께** 봐야 한다. */
-const FIXTURE_ROUTES = [
-  '../app/api/attendance/route.ts',
-  '../app/api/attendance/today/route.ts',
-  '../app/api/attendance/corrections/[[...operation]]/route.ts',
-  '../app/api/actions/route.ts',
-  '../app/api/approvals/route.ts',
-  '../app/api/consents/route.ts',
-  '../app/api/dashboard/route.ts',
-  '../app/api/inquiries/route.ts',
-  '../app/api/memberships/route.ts',
-  '../app/api/stores/route.ts',
-];
+/**
+ * 🔴 **손으로 적던 목록을 파생으로 바꿨다** (PLAN_53 Phase 3).
+ *
+ * 예전에는 라우트 10개를 여기 나열했다. 그런데 실제 소비자는 **21개**였고 7개가 목록 밖에
+ * 있었다 — 그중 `onboarding-status-e2e.ts` 는 F3 에서 fixture 매장을 실제로 내보낸 바로
+ * 그 파일이다. 🔒 **손으로 관리하는 목록은 표류한다.** 파일이 늘어도 아무도 실패하지 않으니까.
+ *
+ * 이제 트리를 걸어서 **갈래 쿠키를 읽는 파일을 전부 찾는다.** 새 소비자가 생기면 목록을
+ * 갱신할 필요 없이 자동으로 검사 대상이 된다.
+ */
+const WEB_ROOT = new URL('../', import.meta.url);
+
+/** 갈래 쿠키를 **쓰거나 지우는** 쪽 — 검사 대상이 아니다(스위치 자체). */
+const BRANCH_OWNERS = ['lib/e2e-branch.ts', 'lib/e2e-mock.ts', 'app/api/test/seed/route.ts'];
+
+function walk(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '.next') continue;
+    const child = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, dir);
+    if (entry.isDirectory()) walk(child, out);
+    else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) out.push(child);
+  }
+  return out;
+}
+
+/** 갈래 쿠키를 **읽는** 파일(소유자 제외). 이들은 반드시 안전 게이트를 거쳐야 한다. */
+function branchReaders() {
+  const rel = (u) => decodeURIComponent(u.pathname.slice(WEB_ROOT.pathname.length));
+  return walk(WEB_ROOT)
+    .filter((u) => !BRANCH_OWNERS.includes(rel(u)))
+    // 🔒 **이름이 아니라 읽는 모양을 찾는다.** 처음엔 `storeos_e2e_branch` 문자열만 봤는데,
+    //    쿠키 이름을 **주석에서 언급**하는 파일(`stores/select`·`ApprovalQueue`)까지 걸려서
+    //    빨개졌다 — 그 파일들은 그 쿠키를 읽지 않는다. 설명은 대상 안에 살기 때문에
+    //    문자열 센서는 주석 밀도가 높을수록 헛맞는다.
+    .filter((u) => {
+      const source = readFileSync(u, 'utf8');
+      return (
+        /get\(\s*['"`]storeos_e2e_branch['"`]\s*\)/.test(source) ||
+        /from '@\/lib\/e2e-branch'/.test(source)
+      );
+    })
+    .map((u) => ({ url: u, rel: rel(u) }));
+}
+
+/**
+ * 🔒 주석을 걷어낸다. **설명은 대상 안에 산다** — 이 레포는 주석 밀도가 높아서
+ * 문자열 센서가 *"그것을 하지 말라"* 고 적어 둔 주석에 헛맞는 일이 반복됐다.
+ */
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
 
 function read(path) {
   return readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -55,7 +93,7 @@ test('fixtures need the branch cookie as well as the mock switch', () => {
 });
 
 test('mock consumers use the production-safe gate', () => {
-  for (const path of [...LIB_CONSUMERS, ...FIXTURE_ROUTES]) {
+  for (const path of LIB_CONSUMERS) {
     const source = read(path);
     assert.match(source, /isE2EMockEnabled\(\)|shouldServeFixture\(/, path);
     // 🔒 원시 env 를 직접 읽으면 prod 가드를 우회한다. 스위치 자체인 `/api/test/*` 만 예외다.
@@ -63,10 +101,50 @@ test('mock consumers use the production-safe gate', () => {
   }
 });
 
-test('fixture routes gate on the branch, not the switch alone', () => {
-  for (const path of FIXTURE_ROUTES) {
-    const source = read(path);
-    assert.match(source, /shouldServeFixture\(/, `${path}: 갈래 없이 fixture 를 내보낸다`);
+test('🔒 갈래 쿠키를 읽는 모든 곳이 안전 게이트를 거친다 (파생 열거)', () => {
+  const readers = branchReaders();
+
+  // 🔒 양성 대조 — 트리 워크나 패턴이 깨지면 "위반 없음" 과 "아무것도 못 읽음" 이 같은
+  //    초록이 된다. 2026-08-20 실측 기준 소비자는 10곳 이상이었다.
+  assert.ok(readers.length >= 8, `갈래 소비자를 ${readers.length}개만 찾았다 — 열거가 깨졌다`);
+
+  for (const { url, rel } of readers) {
+    const source = readFileSync(url, 'utf8');
+    assert.match(
+      source,
+      /shouldServeFixture\(/,
+      `${rel}: 갈래 쿠키를 읽는데 shouldServeFixture 를 안 거친다 — ` +
+        '상류가 붙어 있을 때 fixture 신원과 실 권한이 섞인다(PLAN_53 F3)',
+    );
+    assert.doesNotMatch(source, /process\.env\.E2E_MOCK/, rel);
+  }
+});
+
+test('🔒 상류가 붙어 있으면 fixture 를 내보내지 않는다 (PLAN_53 Phase 3)', () => {
+  const dev = { NODE_ENV: 'development', E2E_MOCK: '1' };
+
+  assert.equal(shouldServeFixture('briefing:urgent', { ...dev, STOREOS_API_URL: 'http://x' }), false);
+  // 상류가 없으면 종전대로 fixture 가 이긴다 — E2E·CI 의 정상 상태.
+  assert.equal(shouldServeFixture('briefing:urgent', dev), true);
+
+  // 🔒 개별 소비자가 자기만의 사본 가드를 갖고 있으면 규칙이 다시 갈라진다.
+  //    `onboarding/stores` 가 원조였고, 공용 술어로 올린 뒤 그 사본은 지웠다.
+  //
+  // 🔴 **첫 판은 아무것도 검사하지 않았다** (2026-08-20). 패턴이
+  //    `/shouldServeFixture\([^)]*\)\s*&&\s*!process\.env…/` 였는데,
+  //    실제 코드가 `shouldServeFixture(await e2eBranch())` 라 **중첩 괄호**에서 `[^)]*` 가
+  //    첫 `)` 에 걸려 멈춘다 — 정규식이 영원히 false 였고 그래서 이 단언은 **통과가 곧
+  //    무검증**이었다. 뮤테이션을 돌리지 않았으면 못 봤다.
+  //
+  //    ⚠️ 전면 금지는 틀린다: `app/api/manager/briefing/route.ts` 의
+  //    `!process.env.STOREOS_API_URL` 은 *상류가 구성됐는가* 를 묻는 정당한 검사다.
+  //    금지되는 것은 **fixture 게이트에 사본을 덧붙이는 것**뿐이다.
+  for (const { url, rel } of branchReaders()) {
+    assert.doesNotMatch(
+      stripComments(readFileSync(url, 'utf8')),
+      /&&\s*!process\.env\.STOREOS_API_URL/,
+      `${rel}: 공용 술어가 이미 보는 조건을 또 본다 — 사본이 생기면 나중에 갈라진다`,
+    );
   }
 });
 
