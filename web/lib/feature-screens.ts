@@ -106,3 +106,32 @@ export function featureQuery(
     ? { [screen.storeParam]: storeId, date: businessDate }
     : { [screen.storeParam]: storeId };
 }
+
+/**
+ * 케이스에서 **그 판단을 만든 화면**으로 나가는 길 (PLAN_54 C1 Phase 4).
+ *
+ * 🔴 `FEATURE_SCREENS` 는 F05~F10 만 담는다 — 그 여섯은 `/store/*` 에서 **같은 상류 조회
+ *    규약**(upstream·storeParam·flag)으로 그려지는 화면이라 한 표에 모을 값이 있었다.
+ *    그러나 케이스는 F02·F03·F04 로도 온다. 그 셋은 링크가 안 그려져 **막다른 길**이었고,
+ *    브리핑에서 체크리스트 예외를 눌러 들어온 사람은 무슨 일인지 알게 된 자리에서
+ *    다시 좌측 네비로 나가야 했다.
+ *
+ * 🔒 **그 셋을 `FEATURE_SCREENS` 에 우겨넣지 않는다.** 그 표의 나머지 칸(`upstream`·
+ *    `storeParam`·`needsDate`)이 `/ops/*` 에는 존재하지 않는 개념이라, 채우면 지어내는
+ *    것이고 비우면 표의 의미가 무너진다. 길만 따로 적는다.
+ *
+ * ⚠️ **F01 은 일부러 비어 있다** — 그 케이스는 브리핑에서 왔으므로 브리핑으로 돌려보내면
+ *    제자리다. 이 공백은 `test/harness/test_case_exit_paths.py` 가 전제로 단언한다.
+ */
+const OPS_SCREEN_HREF: Record<string, string> = {
+  F02: '/ops/checklist-status',
+  F03: '/ops/schedule',
+  F04: '/ops/attendance',
+};
+
+export function caseScreenHref(feature: string): string | null {
+  return featureScreenOf(feature)?.href ?? OPS_SCREEN_HREF[feature] ?? null;
+}
+
+/** 🔒 센서가 대조하는 표면 — 여기서 재구성하지 않고 **위 상수를 그대로** 내보낸다. */
+export const OPS_SCREEN_HREF_FOR_TEST = OPS_SCREEN_HREF;

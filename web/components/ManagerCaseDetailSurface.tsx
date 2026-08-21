@@ -13,7 +13,9 @@ import {
   label,
 } from '@/lib/case-labels';
 import { featureLabel } from '@/lib/entitlements';
-import { featureScreenOf } from '@/lib/feature-screens';
+import { caseScreenHref } from '@/lib/feature-screens';
+import { goalLabel } from '@/lib/goal-labels';
+import { refDisplay } from '@/lib/ref-display';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
 
 type Props = { bundle: ManagerCaseBundle };
@@ -119,10 +121,19 @@ function FactRows({ title, items }: { title: string; items: Record<string, unkno
       <h2>{title}</h2>
       {isRefOnly(items) ? (
         // 🔒 ref 문자열은 **일부러 남긴다** — 추적 가능하다는 증거다(시연 시나리오 S2).
+        //    다만 통째로 두면 `evidence:cheongsolro9-demo:…` 가 그대로 뜬다. 종류만
+        //    사람 말로 앞세우고 식별자는 그대로 둔다 — 읽을 문장과 추적할 토큰을 둘 다.
         <ul className="case-refs">
-          {items.map((item) => (
-            <li key={String(item.ref)}><code>{String(item.ref)}</code></li>
-          ))}
+          {items.map((item) => {
+            const ref = String(item.ref);
+            const shown = refDisplay(ref);
+            return (
+              <li key={ref}>
+                {shown.kind && <span className="case-ref-kind">{shown.kind}</span>}
+                <code>{shown.token}</code>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <ol className="case-records">
@@ -193,8 +204,8 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
    *    것으로 읽게 된다. 실패는 조용히 넘기지 않고 문구로 말한다.
    */
   async function openFeatureScreen() {
-    const screen = featureScreenOf(detail.case.feature_id);
-    if (!screen || pending) return;
+    const href = caseScreenHref(detail.case.feature_id);
+    if (!href || pending) return;
     setPending(true);
     setMessage('');
     try {
@@ -207,7 +218,7 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
         setMessage('이 케이스의 매장으로 전환하지 못했습니다. 좌측 상단에서 매장을 바꿔 주세요.');
         return;
       }
-      router.push(screen.href);
+      router.push(href);
     } catch {
       setMessage('이 케이스의 매장으로 전환하지 못했습니다. 좌측 상단에서 매장을 바꿔 주세요.');
     } finally {
@@ -306,10 +317,15 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
                제품이 두 번째에서 끊고 있었다.
 
             🔒 **케이스가 이미 자기 기능을 안다** (`feature_id`). 새 값을 만들지 않고
-               `featureScreenOf` 레지스트리(F05→`/store/margin` …)를 그대로 쓴다.
-               매핑이 없는 기능(F01~F04)은 링크를 그리지 않는다 — 없는 화면으로 보내지 않는다.
+               `caseScreenHref` 레지스트리를 그대로 쓴다 — F05~F10 은 `/store/*`,
+               F02~F04 는 `/ops/*` 다.
+
+            ⚠️ 한동안 F02·F03·F04 가 빠져 있어 체크리스트·근무표·근태 케이스는 여전히
+               막다른 길이었다. 화면은 셋 다 실재했고 레지스트리만 좁았다.
+               F01 은 일부러 비어 있다 — 브리핑에서 온 케이스를 브리핑으로 돌려보내면
+               제자리다.
           */}
-          {featureScreenOf(detail.case.feature_id) && (
+          {caseScreenHref(detail.case.feature_id) && (
             <p className="case-feature-link">
               <button type="button" onClick={openFeatureScreen} disabled={pending}>
                 {featureLabel(detail.case.feature_id)} 화면에서 자세히 보기 →
@@ -330,7 +346,19 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
           <section className="case-card" aria-labelledby="case-goal-title">
             <h2 id="case-goal-title">목표와 현재 판단</h2>
             <dl className="case-summary-list">
-              <div><dt>목표</dt><dd>{detail.goal}</dd></div>
+              {/*
+                🔴 **상세의 첫 줄이 `goal:daily-store-operations` 였다** (2026-08-21 실측).
+                   브리핑 카드를 눌러 들어온 사람이 가장 먼저 읽는 자리다. 값은 옳고
+                   렌더도 성공하니 어떤 검사도 걸리지 않았다 — 읽을 수 없다는 것만이
+                   문제였다.
+
+                🔒 원문은 `title` 로 남긴다. 추적 가능하다는 주장을 잃지 않으면서
+                   읽히는 문장을 준다.
+              */}
+              <div>
+                <dt>목표</dt>
+                <dd title={detail.goal}>{goalLabel(detail.goal)}</dd>
+              </div>
               {/* 🔴 `manager.py:1071` 이 여기에 `"durable ManagerCase snapshot version N"` 을 넣는다. */}
               {dropInternalText(detail.state_reason) && (
                 <div><dt>상태 이유</dt><dd>{dropInternalText(detail.state_reason)}</dd></div>

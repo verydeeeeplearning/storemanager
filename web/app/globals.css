@@ -273,6 +273,10 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 추적 ref 목록 — 표가 아니라 목록이다(키가 하나뿐이면 dt/dd 는 소음이다).
    🔒 ref 문자열 자체는 일부러 남긴다 — 추적 가능하다는 증거다. */
 .case-refs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.case-refs li { display: grid; gap: 4px; }
+/* 🔒 종류는 **읽을 문장**, 코드는 **추적할 토큰**이다. 같은 크기로 두면 다시 한 덩어리로
+   읽혀 애초에 쪼갠 이유가 사라진다(PLAN_54 C1 Phase 2). */
+.case-ref-kind { color: var(--ink); font-size: 13px; font-weight: 700; }
 .case-refs code { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--sub); font-size: 12px; overflow-wrap: anywhere; }
 
 /* 아직 안 채워진 구역을 **한 줄로** 말한다. 종전에는 구역마다 빈 카드가 하나씩 섰다. */
