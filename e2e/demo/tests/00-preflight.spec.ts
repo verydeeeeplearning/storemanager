@@ -83,6 +83,30 @@ test('🔴 브리핑이 자료 신선도를 **말한다** (그리고 지금 뭐�
   console.log(`[시연 체크] 브리핑 헤더: ${header}`);
 });
 
+test('🔴 Pretendard 가 **실제로 렌더된다** (선언이 아니라 렌더를 본다)', async ({ page }) => {
+  await page.goto(ROUTES.today);
+  await page.evaluate(() => document.fonts.ready);
+
+  // 🔴 **유닛 센서만으로는 부족했다** (2026-08-21 실측). `brand-font.test.ts` 가 배선을
+  //    전부 통과시킨 상태에서 브라우저를 열어 보니 `--font-pretendard` 가 **빈 값**이고
+  //    `document.fonts` 가 0개였다. 소스에 적힌 것과 화면에 그려진 것은 다른 사실이다.
+  //
+  // 🔒 그리고 이 실패는 무증상이다 — 글자는 대체 서체로 멀쩡히 보인다. 시연 기계에서
+  //    조판이 달라지는 것을 눈으로 알아채는 것은 불가능하다.
+  const state = await page.evaluate(() => ({
+    family: getComputedStyle(document.body).fontFamily,
+    loaded: [...document.fonts].some((face) => face.status === 'loaded'),
+  }));
+
+  expect(state.loaded, '@font-face 가 하나도 로드되지 않았다').toBe(true);
+  // `next/font` 는 해시가 붙은 자체 family 이름을 만든다 — 이름 전체를 고정하면 빌드마다
+  // 깨지므로, **대체 서체보다 앞에 우리 폰트가 있는가**만 본다.
+  expect(
+    state.family.toLowerCase().startsWith('pretendard'),
+    `본문이 Pretendard 로 그려지지 않았다: ${state.family}`,
+  ).toBe(true);
+});
+
 test('🔴 시연은 localhost 로 연다 (127.0.0.1 이면 조용히 하이드레이션이 죽는다)', async ({
   page,
   baseURL,
