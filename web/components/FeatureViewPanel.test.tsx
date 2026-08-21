@@ -1,0 +1,121 @@
+/**
+ * 기능 상세 본문의 **렌더 결과**를 본다 (PLAN_54 x4 · C2).
+ *
+ * 🔴 **이 파일이 이 레포의 첫 컴포넌트 테스트다.** `web/components` 39개에 유닛 검증이
+ *    0건이었고, vitest 675건은 전부 `web/lib/*` 순수 어댑터에 대한 진술이었다. 그래서
+ *    2026-08-21 진단이 *"웹 화면 동작 신뢰도 🔴 낮음"* 으로 적었다.
+ *
+ * 🔒 **여기서 레이아웃을 주장하지 않는다.** jsdom 에는 레이아웃 엔진이 없어 잘림·겹침·
+ *    대비는 잴 수 없다. 이 갈래가 대는 증거는 **무엇이 글자로 나오고 어떤 뜻의 배지가
+ *    붙는가** 까지다. 그 밖은 E2E 의 몫이다 — 이 레포는 *"잘린 레이아웃은 모든 센서를
+ *    통과한다"* 를 이미 겪었다.
+ */
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { FeatureViewPanel } from './FeatureViewPanel';
+import type { FeatureView } from '@/lib/feature-views';
+
+const base: FeatureView = { status: 'ready', headline: '', reasons: [], notes: [], items: [] };
+
+describe('FeatureViewPanel — 배지가 뜻과 같은 색으로 뜬다', () => {
+  it('🔴 "요건 미충족"은 완료 배지를 달지 않는다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '적합 공고',
+          items: [
+            { title: '소상공인 성장지원', detail: '요건 충족', tone: 'done' },
+            { title: '청년창업 지원', detail: '요건 미충족', tone: 'blocked' },
+          ],
+        }}
+      />,
+    );
+
+    // 🔒 클래스가 아니라 **문구로** 찾는다 — 클래스로 찾으면 문구가 바뀌어도 통과한다.
+    expect(screen.getByText('요건 충족').className).toContain('state-badge--done');
+    const rejected = screen.getByText('요건 미충족');
+    expect(rejected.className).toContain('state-badge--error');
+    expect(rejected.className).not.toContain('state-badge--done');
+  });
+
+  it('막힌 항목은 행 자체도 "열림"으로 표시하지 않는다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '발주 후보',
+          items: [{ title: '원두 1kg', detail: '판단 불가 — 발주 정책 없음', tone: 'blocked' }],
+        }}
+      />,
+    );
+
+    const row = screen.getByText('원두 1kg').closest('li');
+    expect(row?.getAttribute('data-unlocked')).toBe('false');
+  });
+
+  it('대기와 시스템 처리는 완료와 다른 배지를 쓴다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '접수된 문의',
+          items: [
+            { title: '고객 문의', detail: '답변 승인 대기', tone: 'waiting' },
+            { title: '리뷰 이슈', detail: '참고', tone: 'neutral' },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('답변 승인 대기').className).toContain('state-badge--wait');
+    expect(screen.getByText('참고').className).toContain('state-badge--sys');
+  });
+});
+
+describe('FeatureViewPanel — 세 상태를 다르게 그린다', () => {
+  it('insufficient 는 **무엇이 없는지**를 글자로 낸다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          status: 'insufficient',
+          headline: '아직 마진을 계산할 수 없습니다.',
+          reasons: ['판매 기록이 아직 없습니다 (POS 연동 또는 직접 입력)'],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('아직 마진을 계산할 수 없습니다.')).toBeTruthy();
+    // 🔒 이유가 화면에 없으면 `empty` 와 구별되지 않는다 — 점주는 채워야 할 것을 기다린다.
+    expect(screen.getByText(/판매 기록이 아직 없습니다/)).toBeTruthy();
+  });
+
+  it('empty 는 이유 목록을 그리지 않는다 — 기다리면 되는 상태다', () => {
+    const { container } = render(
+      <FeatureViewPanel
+        view={{ ...base, status: 'empty', headline: '지금 맞는 공고가 없습니다.' }}
+      />,
+    );
+
+    expect(screen.getByText('지금 맞는 공고가 없습니다.')).toBeTruthy();
+    expect(container.querySelectorAll('.gate-list')).toHaveLength(0);
+  });
+
+  it('notes 는 라벨과 값을 함께 낸다 — 숫자만 두면 무엇의 숫자인지 사라진다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '메뉴별 마진',
+          notes: [{ label: '제외된 비용', value: '인건비 · 임대료' }],
+          items: [{ title: '아메리카노', detail: '1,200원', tone: 'done' }],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('제외된 비용')).toBeTruthy();
+    expect(screen.getByText(/인건비 · 임대료/)).toBeTruthy();
+  });
+});

@@ -1,4 +1,17 @@
-import type { FeatureView } from '@/lib/feature-views';
+import type { FeatureView, ItemTone } from '@/lib/feature-views';
+
+/**
+ * 뜻 → 배지 클래스. 🔒 여기서 문구를 보고 색을 추측하지 않는다 — 뜻은 파서가 싣는다.
+ *
+ * 출처는 `globals.css:539-545` 의 6종이다(지어내지 않았다). `--wait` 는 주황(대기),
+ * `--error` 는 빨강(예외), `--sys` 는 회색(시스템 처리), `--done` 은 초록(완료)이다.
+ */
+const TONE_CLASS: Record<ItemTone, string> = {
+  done: 'state-badge--done',
+  blocked: 'state-badge--error',
+  waiting: 'state-badge--wait',
+  neutral: 'state-badge--sys',
+};
 
 /**
  * 기능 5+ 상세 화면의 공통 본문 (PLAN_49 M4).
@@ -33,11 +46,17 @@ export function FeatureViewPanel({ view }: { view: FeatureView }) {
       {view.items.length > 0 && (
         <ul className="gate-list">
           {view.items.map((item) => (
-            <li key={item.title} className="gate-row" data-unlocked>
+            // 🔒 `data-unlocked` 도 뜻을 따라간다 — 막힌 항목을 "열림"으로 표시하면
+            //    배지만 고치고 행 스타일은 그대로 초록으로 남는다.
+            <li key={item.title} className="gate-row" data-unlocked={item.tone !== 'blocked'}>
               <div>
                 <b>{item.title}</b>
               </div>
-              {item.detail && <span className="state-badge state-badge--done">{item.detail}</span>}
+              {item.detail && (
+                <span className={`state-badge ${TONE_CLASS[item.tone]}`} data-tone={item.tone}>
+                  {item.detail}
+                </span>
+              )}
             </li>
           ))}
         </ul>

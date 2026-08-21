@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  LIST_STATE_FOR_TEST,
   parseCampaignView,
   parseGrantView,
   parseInventoryView,
@@ -68,7 +69,7 @@ describe('F05 마진', () => {
     });
     expect(view?.status).toBe('ready');
     expect(view?.notes[0].value).toBe('1,234,567원 (42.1%)');
-    expect(view?.items).toEqual([{ title: '아메리카노', detail: '2,500원' }]);
+    expect(view?.items).toEqual([{ title: '아메리카노', detail: '2,500원', tone: 'done' }]);
   });
 
   it('봉투가 아니면 null — 못 읽음과 비어 있음을 섞지 않는다', () => {
@@ -129,7 +130,7 @@ describe('F08 · F09 목록형', () => {
 
   it('제목 후보를 순서대로 찾는다', () => {
     const view = parseListView({ items: [{ subject: '환불 문의', state: 'OPEN' }] }, labels);
-    expect(view?.items).toEqual([{ title: '환불 문의', detail: 'OPEN' }]);
+    expect(view?.items).toEqual([{ title: '환불 문의', detail: 'OPEN', tone: 'neutral' }]);
   });
 });
 
@@ -172,5 +173,30 @@ describe('🔒 세 상태가 실제로 갈린다 — 공허한 통과 방지', (
       })?.status,
     ]);
     expect(statuses).toEqual(new Set(['insufficient', 'empty', 'ready']));
+  });
+});
+
+/**
+ * 🔒 **한 값을 만드는 코드가 둘이면 테스트도 둘이어야 한다** (PLAN_54 x4).
+ *
+ * 목록 항목의 문구는 `LIST_STATE_LABEL`, 색은 `LIST_STATE_TONE` 이 정한다. 새 상태에
+ * 라벨만 더하면 색은 조용히 `neutral` 로 떨어지는데, 그건 "사람이 처리해야 함"을
+ * 회색으로 그리는 것이라 결함이다. 두 표의 **키 집합이 같은지**를 여기서 못박는다.
+ */
+describe('목록 상태 — 문구 표와 색 표가 갈라지지 않는다', () => {
+  const { labels, tones } = LIST_STATE_FOR_TEST;
+
+  it('추출이 비어 있지 않다 (공허한 통과 방지)', () => {
+    expect(Object.keys(labels).length).toBeGreaterThan(15);
+  });
+
+  it('문구가 있는 상태에는 전부 색이 있다', () => {
+    const missing = Object.keys(labels).filter((key) => !(key in tones));
+    expect(missing).toEqual([]);
+  });
+
+  it('색만 있고 문구가 없는 상태를 지어내지 않았다', () => {
+    const orphan = Object.keys(tones).filter((key) => !(key in labels));
+    expect(orphan).toEqual([]);
   });
 });

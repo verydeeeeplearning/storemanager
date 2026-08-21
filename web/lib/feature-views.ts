@@ -31,6 +31,19 @@ import {
 
 export type FeatureStatus = 'ready' | 'insufficient' | 'empty';
 
+/**
+ * 항목 배지의 **뜻**. 색이 아니라 의미를 싣는다.
+ *
+ * 🔴 **배지가 전부 초록 "완료" 였다** (2026-08-21 실측). `FeatureViewPanel` 이 모든 행에
+ *    `state-badge--done` 을 박아, "요건 미충족"·"판단 불가"·"발송 금지 시간대" 까지
+ *    **초록으로** 떴다. 글자는 맞는데 색이 정반대를 말하니, 훑어보는 사람은 색을 믿는다.
+ *
+ * 🔒 화면 컴포넌트가 문구를 보고 색을 추측하지 않는다 — 문구는 바뀌지만 뜻은 파서가 안다.
+ */
+export type ItemTone = 'done' | 'blocked' | 'waiting' | 'neutral';
+
+export type FeatureViewItem = { title: string; detail: string; tone: ItemTone };
+
 export type FeatureView = {
   status: FeatureStatus;
   /** 한 줄 요약 — 상태를 사람 말로. */
@@ -39,7 +52,7 @@ export type FeatureView = {
   reasons: string[];
   /** 이 숫자가 무엇인지 오해하지 않게 하는 정의·범위 설명. */
   notes: { label: string; value: string }[];
-  items: { title: string; detail: string }[];
+  items: FeatureViewItem[];
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -111,7 +124,16 @@ export function parseMarginView(payload: unknown): FeatureView | null {
       //    이라 말하면서 **목록은 비어 있었다.** 앞의 두 건과 달리 이건 화면이 절반만
       //    맞아서 더 눈에 안 띈다.
       if (!row || typeof row.name !== 'string') return [];
-      return [{ title: row.name, detail: won(row.direct_cost_margin_krw) ?? '금액 없음' }];
+      const amount = won(row.direct_cost_margin_krw);
+      // 🔒 금액을 못 읽은 행은 **완료가 아니다.** 초록 배지로 "금액 없음" 을 그리면
+      //    계산이 끝난 줄로 읽힌다.
+      return [
+        {
+          title: row.name,
+          detail: amount ?? '금액 없음',
+          tone: amount ? ('done' as const) : ('blocked' as const),
+        },
+      ];
     }),
   };
 }
@@ -146,9 +168,13 @@ export function parseGrantView(payload: unknown): FeatureView | null {
       //    그대로 흘리면 은어가 되므로 사람 말로 옮긴다.
       if (!row || typeof row.title !== 'string') return [];
       const eligible = row.eligibility_status;
+      // 🔴 셋이 전부 초록이었다. "요건 미충족"이 초록이면 목록을 훑는 사람은
+      //    **지원 가능한 공고가 셋** 이라고 읽는다 — 정확히 반대다.
       const label =
         eligible === 'pass' ? '요건 충족' : eligible === 'fail' ? '요건 미충족' : '판정 불가';
-      return [{ title: row.title, detail: label }];
+      const tone: ItemTone =
+        eligible === 'pass' ? 'done' : eligible === 'fail' ? 'blocked' : 'neutral';
+      return [{ title: row.title, detail: label, tone }];
     }),
   };
 }
@@ -189,6 +215,8 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
         {
           title: row.sku,
           detail: typeof state === 'string' ? (INVENTORY_STATE_LABEL[state] ?? state) : '',
+          // 🔒 `blocked` 는 "발주 정책이 없어 **판단하지 못했다**" 이지 완료가 아니다.
+          tone: state === 'proposal_ready' ? 'done' : state === 'blocked' ? 'blocked' : 'neutral',
         },
       ];
     }),
@@ -229,19 +257,91 @@ const LIST_KIND_LABEL: Record<string, string> = {
   review_issue: '리뷰 이슈',
 };
 
-/** 사고 상태·문의 중요도 → 사람 말. */
+/**
+ * 사고 상태·문의 상태·중요도 → 사람 말.
+ *
+ * 🔴 **이 표는 계약의 절반도 안 덮고 있었다** (2026-08-21 실측, PLAN_54 x3).
+ *    `IncidentState` 6개 중 3개 · `CustomerCaseState` 12개 중 2개만 번역돼 있었고,
+ *    계약에 **없는 값 `mitigating` 이 지어내져** 있었다(실제 값은 `active`).
+ *
+ * 🔒 **증상이 앞의 어긋남들과 다르다.** 비교 리터럴이 틀리면 화면이 통째로 비어서
+ *    눈에 띈다. 라벨 키가 빠지면 **그 값이 오는 항목 한 줄만** 영문으로 새고 나머지는
+ *    멀쩡하다 — 그래서 아무도 못 알아챈다. 지어낸 키(`mitigating`)는 더하기만 한 게
+ *    아니라 **영원히 죽은 분기**다: 그 값은 오지 않으므로 번역한 셈이 아니었다.
+ *
+ * 🔒 `resolved`·`reopened` 는 두 상태기계에 **같은 이름으로** 있다. 한 문구가 양쪽에서
+ *    읽혀야 하므로 어느 한쪽에만 맞는 말(예: "복구됨")을 쓰지 않는다.
+ *
+ * 동기화는 `test/harness/test_contract_enum_label_parity.py` 가 백엔드 `StrEnum` 을
+ * AST 로 읽어 **양방향으로** 강제한다(빠진 라벨 · 지어낸 키 둘 다).
+ */
 const LIST_STATE_LABEL: Record<string, string> = {
+  // IncidentState (6)
   reported: '접수됨',
   acknowledged: '확인함',
-  mitigating: '조치 중',
+  active: '조치 중',
+  needs_takeover: '사람이 처리해야 함',
   resolved: '종결',
+  reopened: '다시 열림',
+  // CustomerCaseState (12) — `resolved`·`reopened` 는 위와 공유한다.
   received: '접수됨',
+  triaged: '분류됨',
+  facts_requested: '사실 확인 요청됨',
+  draft_ready: '답변 초안 준비됨',
+  awaiting_response_approval: '답변 승인 대기',
+  published_manually_attested: '사람이 직접 게시함',
+  publish_provider_accepted: '게시 접수됨',
+  publish_provider_delivered: '게시 전달됨',
+  waiting_customer: '고객 회신 대기',
+  needs_scoped_specialist_or_owner: '전문가 또는 점주가 봐야 함',
+  // CaseSeverity (5) — 두 요약 DTO 는 `state` 를 항상 싣지만, 없을 때 여기로 떨어진다.
   normal: '보통',
   info: '참고',
   attention: '확인 필요',
   urgent: '긴급',
   critical: '심각',
 };
+
+/**
+ * 같은 상태를 **어떤 색으로** 말할지. 키는 `LIST_STATE_LABEL` 과 정확히 같아야 한다.
+ *
+ * 🔒 **두 표를 따로 두는 이유.** 문구와 색은 바뀌는 이유가 다르다 — 문구는 카피가,
+ *    색은 그 상태가 사람의 행동을 요구하는지가 정한다. 한 표에 묶으면 문구를 다듬다가
+ *    색이 함께 바뀐다.
+ *
+ * ⚠️ **그 대신 갈릴 수 있다.** 새 상태에 라벨만 더하면 색은 조용히 `neutral` 로 떨어진다 —
+ *    그건 "확인 필요"를 회색으로 그리는 것이라 결함이다. `feature-views.test.ts` 가 두 표의
+ *    **키 집합이 같은지**를 강제한다.
+ */
+const LIST_STATE_TONE: Record<string, ItemTone> = {
+  // IncidentState — 사람이 아직 손대야 하는가로 가른다.
+  reported: 'waiting',
+  acknowledged: 'waiting',
+  active: 'waiting',
+  needs_takeover: 'blocked',
+  resolved: 'done',
+  reopened: 'blocked',
+  // CustomerCaseState
+  received: 'waiting',
+  triaged: 'waiting',
+  facts_requested: 'waiting',
+  draft_ready: 'waiting',
+  awaiting_response_approval: 'waiting',
+  published_manually_attested: 'done',
+  publish_provider_accepted: 'waiting',
+  publish_provider_delivered: 'done',
+  waiting_customer: 'waiting',
+  needs_scoped_specialist_or_owner: 'blocked',
+  // CaseSeverity
+  normal: 'neutral',
+  info: 'neutral',
+  attention: 'waiting',
+  urgent: 'blocked',
+  critical: 'blocked',
+};
+
+/** 🔒 센서가 대조하는 표면 — 여기서 재구성하지 않고 **위 상수를 그대로** 내보낸다. */
+export const LIST_STATE_FOR_TEST = { labels: LIST_STATE_LABEL, tones: LIST_STATE_TONE } as const;
 
 /** F08·F09 처럼 `{items:[…]}` 만 오는 목록형. */
 export function parseListView(
@@ -275,7 +375,13 @@ export function parseListView(
       const raw = [row.state, row.status, row.severity].find(
         (value): value is string => typeof value === 'string',
       );
-      return [{ title, detail: raw ? (LIST_STATE_LABEL[raw] ?? raw) : '' }];
+      return [
+        {
+          title,
+          detail: raw ? (LIST_STATE_LABEL[raw] ?? raw) : '',
+          tone: raw ? (LIST_STATE_TONE[raw] ?? 'neutral') : 'neutral',
+        },
+      ];
     }),
   };
 }
@@ -311,6 +417,12 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
     headline: '추천 가능한 캠페인 기회',
     reasons: [],
     notes,
-    items: strings(data.limitations).map((limit) => ({ title: campaignLimitationLabel(limit), detail: '' })),
+    // 🔒 한계는 **완료가 아니다.** 추천을 어디까지 믿어야 하는지를 말하는 줄이라
+    //    초록으로 그리면 "확인된 사실"로 읽힌다.
+    items: strings(data.limitations).map((limit) => ({
+      title: campaignLimitationLabel(limit),
+      detail: '',
+      tone: 'neutral' as const,
+    })),
   };
 }

@@ -29,6 +29,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 _FEATURE_VIEWS = _ROOT / "web" / "lib" / "feature-views.ts"
 _FINANCE = _ROOT / "src" / "infrastructure" / "api" / "finance.py"
 _CAMPAIGN = _ROOT / "src" / "domain" / "services" / "campaign_opportunity.py"
+_GRANTS = _ROOT / "src" / "infrastructure" / "api" / "grants.py"
 
 
 def _literal_members(path: Path, name: str) -> set[str]:
@@ -71,7 +72,17 @@ def _web_compared_literals(field: str) -> set[str]:
     source = re.sub(r"//[^\n]*", "", source)
     source = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
 
-    literals = set(re.findall(rf"data\.{field}\s*[!=]==\s*'([a-z_]+)'", source))
+    # ⚠️ **별칭을 한 홉 따라간다.** `const eligible = row.eligibility_status;` 처럼 한 번
+    #    담아 두고 비교하는 자리가 있다(`parseGrantView`). 별칭을 안 따라가면 그 필드는
+    #    "비교하는 곳을 못 찾았다"로 떨어져 **센서가 공허하게 통과**한다 — 이 레포가
+    #    반복해 겪은 *"열거 0건이면 전부 공허"* 와 같은 모양이다.
+    holders = {"data", "row"} | set(re.findall(rf"const\s+(\w+)\s*=\s*(?:data|row)\.{field}\b", source))
+    accessors = "|".join(
+        rf"{re.escape(holder)}\.{field}" if holder in {"data", "row"} else re.escape(holder)
+        for holder in sorted(holders)
+    )
+
+    literals = set(re.findall(rf"(?:{accessors})\s*[!=]==\s*'([a-z_]+)'", source))
     # 허용목록 형태(`const RENDERABLE = [...]` 뒤 `.includes(String(data.<field>))`)도 읽는다.
     for name, body in re.findall(r"const\s+([A-Z_]+)\s*=\s*\[([^\]]*)\]", source):
         if re.search(rf"{name}\.includes\(\s*String\(data\.{field}\)", source):
@@ -100,6 +111,23 @@ def test_campaign_outcome_literals_exist_in_the_backend_contract() -> None:
 
     web = _web_compared_literals("outcome")
     assert web, "웹이 outcome 을 비교하는 곳을 찾지 못했다 — 센서가 공허하다"
+
+    unknown = web - backend
+    assert not unknown, (
+        f"웹이 백엔드에 없는 값과 비교한다: {sorted(unknown)}. 계약값은 {sorted(backend)} 다."
+    )
+
+
+def test_grant_eligibility_literals_exist_in_the_backend_contract() -> None:
+    """지원사업 요건 판정(C9). 세 값 중 둘만 비교하고 나머지는 else 로 떨어뜨리는 것이
+    정상이므로 **부분집합**만 요구한다 — 전수 라벨은 별도 센서가 본다."""
+    backend = _literal_members(_GRANTS, "MatchStatus")
+    assert backend == {"pass", "fail", "unknown"}, (
+        f"MatchStatus 가 {sorted(backend)} 로 바뀌었다 — 판정 문구를 함께 갱신하라"
+    )
+
+    web = _web_compared_literals("eligibility_status")
+    assert web, "웹이 eligibility_status 를 비교하는 곳을 찾지 못했다 — 센서가 공허하다"
 
     unknown = web - backend
     assert not unknown, (
