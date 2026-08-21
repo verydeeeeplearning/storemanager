@@ -23,8 +23,6 @@ export const LIVE_STORE_PREFIX = 'E2E-LIVE-';
  */
 export const NEVER_REAL = '연남점';
 
-/** 시드가 만드는 유일한 매장 — 실 DB 를 보고 있다는 반대편 증거. */
-export const SEEDED_STORE = '성수점';
 
 /**
  * 포트를 3000/8080 에서 **일부러 떨어뜨린다.**
@@ -90,11 +88,40 @@ export type LiveStoreRow = {
   onboarding_state: string;
 };
 
+/**
+ * 마진 완주가 실 DB 에 남긴 것 (PLAN_54 C2 Phase 7).
+ *
+ * 🔒 **매장별이다.** 테넌트 합계로 재면 다른 매장이 남긴 한 건이 단언을 통과시킨다.
+ */
+export type LiveMarginCounts = {
+  menu_costs: number;
+  sales: number;
+  snapshots: number;
+  exceptions: number;
+  cases: number;
+};
+
 export type LiveProbe = {
   stores: LiveStoreRow[];
+  seed_store: LiveStoreRow | null;
+  margin: Record<string, LiveMarginCounts>;
+  margin_case_ids: Record<string, string[]>;
   billing: string | null;
   billable_stores: number | null;
 };
+
+/** 이 매장의 마진 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
+export function probeMargin(storeId: string): LiveMarginCounts {
+  return (
+    probeDatabase().margin[storeId] ?? {
+      menu_costs: 0,
+      sales: 0,
+      snapshots: 0,
+      exceptions: 0,
+      cases: 0,
+    }
+  );
+}
 
 /**
  * 실 Postgres 를 직접 되읽는다.
@@ -117,6 +144,26 @@ export function probeDatabase(): LiveProbe {
   // 스크립트는 JSON 한 줄만 찍는다. 앞뒤에 다른 출력이 섞이면 여기서 터지는 편이,
   // 조용히 빈 객체로 떨어져 단언이 공허해지는 것보다 낫다.
   return JSON.parse(result.stdout.trim()) as LiveProbe;
+}
+
+/**
+ * 시드가 만든 매장(`seed_local_dev.py` 의 `DEV_STORE_ID`).
+ *
+ * 🔴 **이름을 상수로 박지 않는다**(2026-08-22 실측). 데모 시드
+ *    (`seed_cheongsolro9_demo.py`)가 같은 `storeos_dev` 에서 같은 id 를 다른 상호로
+ *    덮어쓰자, `00-harness` 의 양성 대조가 *"fixture 가 켜졌다"* 가 아니라
+ *    **"시드 이름이 바뀌었다"** 라는 이유로 빨개졌다 — 증상이 원인을 가리키지 않았다.
+ *    대조 대상은 밖에서, 즉 **DB 에서** 읽는다.
+ *
+ * 🔴 **dev 행위자의 멤버십이 이 매장에 매여 있다** — 시드는 `store_id` 가 채워진 매장 범위
+ *    행을 만든다. production 의 점주는 `store_id IS NULL` 행 하나만 갖지만, 로컬은 그렇지
+ *    않아서 **멤버십 모양을 보는 경로**(관찰 기록 트리거)는 이 매장에서만 통과한다.
+ *    이 스위트가 등록한 매장으로 시도하면 `42501` 이 난다(2026-08-22 실측).
+ */
+export function seedStore(): LiveStoreRow {
+  const row = probeDatabase().seed_store;
+  if (!row) throw new Error('시드 매장을 찾지 못했다 — `scripts/seed_local_dev.py` 를 먼저 돌려라');
+  return row;
 }
 
 /** 이 실행이 만든 매장 한 건을 이름으로 되읽는다. 없으면 `undefined`. */

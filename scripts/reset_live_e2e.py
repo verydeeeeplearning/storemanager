@@ -13,6 +13,7 @@ teardown 으로 정리하면 크래시한 실행은 정리를 하지 않고, 다
 |---|---|
 | `stores` 중 이름이 접두사로 시작하는 것 | 시드 매장(`성수점`)·테넌트·멤버십·동의 |
 | `billing_subscriptions` 의 dev 테넌트 행 | 다른 테넌트의 모든 것 |
+| F05 관찰 근거와 그것이 만든 카드 | 수기 입력(`sales`·`menu_costs`) |
 
 `billing_subscriptions` 를 지우는 이유: 결제 상태는 **테넌트 단위이고 한 번 ACTIVE 면
 계속 ACTIVE** 다(`UNIQUE (tenant_id)`). 지우지 않으면 *"미결제라 확정이 잠긴다"* 를
@@ -31,6 +32,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import psycopg
 
@@ -71,9 +73,76 @@ def guard_prefix(prefix: str) -> str:
     return cleaned
 
 
-def reset(dsn: str, prefix: str) -> tuple[int, int, int]:
-    """(지운 매장 수, 지운 구독 수, 지도검색 스탬프를 뒤늦게 찍은 매장 수)."""
+#: 지우려면 잠깐 내려야 하는 append-only 트리거 — (표, 트리거 이름).
+#: ⚠️ 이름을 손으로 적는다. 이름이 바뀌면 `ALTER TABLE` 이 즉시 에러를 내므로 조용히
+#:    빗나가지 않는다(그 편이, 못 지운 채 성공하는 것보다 낫다).
+_APPEND_ONLY = (
+    ("manager_case_events", "manager_case_event_append_only"),
+    ("manager_case_links", "manager_case_link_append_only"),
+    ("margin_exceptions", "margin_observation_append_only"),
+    ("margin_snapshots", "margin_observation_append_only"),
+)
+
+
+def _reset_margin_evidence(cur: Any) -> int:
+    """F05 관찰 기록과 그것이 만든 알림함 카드를 지운다 (PLAN_54 C2 Phase 7).
+
+    🔒 **`>= 1` 단언으로는 완주를 증명하지 못한다.** 지난 실행이 남긴 스냅샷 하나가
+       있으면, 이번 실행의 버튼이 아무 일도 하지 않아도 그 단언은 통과한다. 출발
+       상태를 비우는 것이 그 모호함을 없애는 유일한 방법이다.
+
+    ⚠️ **제품 규칙을 일부러 한 번 벗어난다.** 이 표들은 append-only 라 트리거가 DELETE 를
+       무조건 거부한다 — 그 거부에는 `session_user <> 'app'` 같은 관리자 예외가 없다
+       (INSERT 검증 트리거에는 있다). 그래서 지우려면 트리거를 잠깐 내려야 한다.
+       그것이 이 스크립트가 **테스트 전용이고 dev DB 로 못박혀 있는** 이유다.
+
+    🔒 매출·원가 입력(`sales`·`menu_costs`)은 **지우지 않는다.** 수기 입력은 멱등이라
+       재실행이 같은 결과를 내고, 지우면 시드가 만든 다른 화면까지 흔든다.
+    """
+    f05_cases = (
+        "SELECT case_id FROM manager_cases WHERE tenant_id=%s AND feature_id='F05'",
+        (DEV_TENANT_ID,),
+    )
+    removed = 0
+    for table, trigger in _APPEND_ONLY:
+        cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}")
+    try:
+        for table in ("manager_case_events", "manager_case_links"):
+            cur.execute(
+                f"DELETE FROM {table} WHERE tenant_id=%s AND case_id IN ({f05_cases[0]})",
+                (DEV_TENANT_ID, *f05_cases[1]),
+            )
+        for sql in (
+            "DELETE FROM manager_cases WHERE tenant_id=%s AND feature_id='F05'",
+            "DELETE FROM margin_exceptions WHERE tenant_id=%s",
+            "DELETE FROM margin_snapshots WHERE tenant_id=%s",
+        ):
+            cur.execute(sql, (DEV_TENANT_ID,))
+            removed += cur.rowcount
+    finally:
+        # 🔒 `finally` 다. 중간에 실패해도 append-only 보호가 내려간 채로 남으면 안 된다.
+        for table, trigger in _APPEND_ONLY:
+            cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}")
+    return removed
+
+
+def reset(dsn: str, prefix: str) -> tuple[int, int, int, int]:
+    """(지운 매장 수, 지운 구독 수, 지도검색 스탬프 교정 수, 지운 F05 관찰 근거 수)."""
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        # 🔒 매장보다 **먼저** 지운다 — 관찰 기록은 `stores` 를 참조하므로 순서가 뒤집히면
+        #    FK 위반으로 리셋 자체가 죽는다(그리고 그 실패는 "기능이 깨졌다"처럼 보인다).
+        evidence = _reset_margin_evidence(cur)
+        # 🔴 **매장의 자식 행을 먼저 지운다.** 마진 완주(C2 Phase 7)가 이 스위트가 만든
+        #    매장에 `sales`·`menu_costs` 를 남기는데, 그것들이 `stores` 를 참조하므로
+        #    그대로 두면 아래 삭제가 FK 위반으로 죽는다 — 그리고 그 실패는 리셋이 아니라
+        #    **제품이 깨진 것처럼** 보인다(2026-08-22 실측).
+        # 🔒 시드 매장의 입력은 건드리지 않는다. 같은 `id <> %s` 조건으로 제외한다.
+        doomed = "SELECT id FROM stores WHERE tenant_id=%s AND name LIKE %s AND id <> %s"
+        for table in ("sales", "menu_costs"):
+            cur.execute(
+                f"DELETE FROM {table} WHERE tenant_id=%s AND store_id IN ({doomed})",
+                (DEV_TENANT_ID, DEV_TENANT_ID, f"{prefix}%", DEV_STORE_ID),
+            )
         # 🔒 시드 매장은 이름이 아니라 **id 로** 제외한다. 누군가 시드 매장 이름을
         #    접두사와 겹치게 바꿔도 지워지지 않는다.
         cur.execute(
@@ -99,7 +168,7 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int]:
             (DEV_TENANT_ID,),
         )
         stamped = cur.rowcount
-    return stores, subscriptions, stamped
+    return stores, subscriptions, stamped, evidence
 
 
 def main(argv: list[str]) -> int:
@@ -113,9 +182,10 @@ def main(argv: list[str]) -> int:
     dsn = argv[2] if len(argv) > 2 else ADMIN_DSN
     guard_dsn(dsn)
 
-    stores, subscriptions, stamped = reset(dsn, prefix)
+    stores, subscriptions, stamped, evidence = reset(dsn, prefix)
     print(
         f"라이브 E2E 리셋 — 매장 {stores}건 · 구독 {subscriptions}건 삭제 "
+        f"· F05 관찰 근거 {evidence}건 삭제 "
         f"· 지도검색 스탬프 교정 {stamped}건 (접두사 {prefix!r})"
     )
     return 0

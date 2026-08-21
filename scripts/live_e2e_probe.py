@@ -15,6 +15,8 @@ JSON 한 줄. 없으면 `null` 이 아니라 **빈 목록**이다 — "못 찾�
 
     uv run python scripts/live_e2e_probe.py <매장이름접두사>
     {"stores": [{"name": "...", "onboarding_state": "STORE_ACTIVE", ...}],
+     "margin": {"<store-id>": {"menu_costs": 1, "sales": 1, "snapshots": 1,
+                               "exceptions": 1, "cases": 1}},
      "billing": "PAYMENT_ACTIVE", "billable_stores": 1}
 """
 
@@ -33,7 +35,47 @@ if str(_REPO_ROOT) not in sys.path:
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
 from scripts.reset_live_e2e import ADMIN_DSN, guard_dsn, guard_prefix  # noqa: E402
-from scripts.run_local_dev_api import DEV_TENANT_ID  # noqa: E402
+from scripts.run_local_dev_api import DEV_STORE_ID, DEV_TENANT_ID  # noqa: E402
+
+#: 마진 완주가 실제로 무엇을 남겼는지 (PLAN_54 C2 Phase 7). 표 → 그 표를 채우는 걸음.
+_MARGIN_COUNTS = (
+    # 수기 입력 — "직접 입력" 폼이 상류까지 갔는가.
+    ("menu_costs", "SELECT store_id::text, count(*) FROM menu_costs WHERE tenant_id=%s GROUP BY 1"),
+    ("sales", "SELECT store_id::text, count(*) FROM sales WHERE tenant_id=%s GROUP BY 1"),
+    # 관찰 기록 — "근거로 남기기" 가 불변 근거를 만들었는가.
+    (
+        "snapshots",
+        "SELECT store_id::text, count(*) FROM margin_snapshots WHERE tenant_id=%s GROUP BY 1",
+    ),
+    (
+        "exceptions",
+        "SELECT store_id::text, count(*) FROM margin_exceptions WHERE tenant_id=%s GROUP BY 1",
+    ),
+    # 알림함 — 그 근거가 점주가 볼 카드가 됐는가.
+    (
+        "cases",
+        "SELECT store_id::text, count(*) FROM manager_cases "
+        "WHERE tenant_id=%s AND feature_id='F05' GROUP BY 1",
+    ),
+)
+
+
+def _margin_by_store(cur: object) -> dict[str, dict[str, int]]:
+    """매장 id → {표: 행 수}. 🔒 값이 0 인 매장도 **키는 만든다** — "0건" 과 "매장을 못 찾음"
+    을 호출자가 구별할 수 있어야 한다."""
+
+    out: dict[str, dict[str, int]] = {}
+    for label, sql in _MARGIN_COUNTS:
+        cur.execute(sql, (DEV_TENANT_ID,))  # type: ignore[attr-defined]
+        for store_id, count in cur.fetchall():  # type: ignore[attr-defined]
+            # ⚠️ `menu_costs` 는 `store_id IS NULL`(테넌트 공통 원가)이 가능하다. 그것은
+            #    매장이 아니므로 매장별 표에 넣지 않는다 — 넣으면 JSON 키가 `"null"` 인
+            #    가짜 매장이 생기고, 호출자가 그것을 매장 id 로 착각할 수 있다.
+            if store_id is None:
+                continue
+            out.setdefault(store_id, dict.fromkeys([name for name, _ in _MARGIN_COUNTS], 0))
+            out[store_id][label] = count
+    return out
 
 
 def probe(dsn: str, prefix: str) -> dict[str, object]:
@@ -58,8 +100,42 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
             (DEV_TENANT_ID,),
         )
         billing = cur.fetchone()
+        margin = _margin_by_store(cur)
+        cur.execute(
+            "SELECT store_id::text, case_id::text FROM manager_cases "
+            "WHERE tenant_id=%s AND feature_id='F05' ORDER BY created_at, case_id",
+            (DEV_TENANT_ID,),
+        )
+        case_ids: dict[str, list[str]] = {}
+        for store_id, case_id in cur.fetchall():
+            case_ids.setdefault(store_id, []).append(case_id)
+        cur.execute(
+            "SELECT id::text, name, address, map_state, onboarding_state FROM stores WHERE id=%s",
+            (DEV_STORE_ID,),
+        )
+        seed_row = cur.fetchone()
     return {
         "stores": stores,
+        # 🔒 시드 매장은 **접두사 목록 밖**이다. 그런데 dev 행위자의 멤버십이 이 매장에
+        #    매여 있어서(`seed_local_dev.py` 가 매장 범위 행을 만든다) 관찰 기록처럼
+        #    멤버십 모양을 보는 경로는 여기서만 통과한다 — 그래서 따로 돌려준다.
+        "seed_store": (
+            {
+                "id": seed_row[0],
+                "name": seed_row[1],
+                "address": seed_row[2],
+                "map_state": seed_row[3],
+                "onboarding_state": seed_row[4],
+            }
+            if seed_row
+            else None
+        ),
+        # 🔒 개수만으로는 **카드가 열리는지** 모른다. 행이 있어도 상세가 404 면 점주에게는
+        #    없는 것과 같다 — 그래서 id 를 함께 준다(`존재 검사 ≠ 정확성 검사`).
+        "margin_case_ids": case_ids,
+        # 🔒 **매장별로 준다.** 테넌트 합계만 주면 "이 매장에서 눌렀다" 를 증명하지 못한다 —
+        #    다른 매장이 남긴 한 건이 단언을 통과시킨다.
+        "margin": margin,
         # 🔒 구독 행이 **없는 것**과 `PAYMENT_PENDING` 은 다른 상태다. 뭉치면
         #    "결제를 시작한 적 없음"과 "시작했는데 안 끝남"을 구별할 수 없다.
         "billing": billing[0] if billing else None,

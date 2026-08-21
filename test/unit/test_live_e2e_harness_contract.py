@@ -196,3 +196,63 @@ def test_the_mock_suite_does_not_depend_on_an_untracked_local_env_file() -> None
         "playwright.config.ts 의 webServer 가 STOREOS_API_URL 을 무력화하지 않는다 — "
         "web/.env.local 이 있는 기계에서만 fixture 가 꺼져 스위트가 대량 실패한다"
     )
+
+
+def _ts_type_keys(source: str, name: str) -> frozenset[str]:
+    """`export type <name> = { ... }` 의 최상위 필드 이름."""
+
+    match = re.search(rf"export type {name} = \{{(?P<body>.*?)\n\}};", source, re.DOTALL)
+    assert match, f"{name} 타입을 harness.ts 에서 찾지 못했다 — 이름이 바뀌었나?"
+    return frozenset(re.findall(r"^\s*(\w+)\??:", match.group("body"), re.M))
+
+
+def _probe_return_keys() -> frozenset[str]:
+    """`live_e2e_probe.probe()` 가 실제로 돌려주는 dict 키 — AST 로 읽는다."""
+
+    import ast
+
+    tree = ast.parse((_REPO_ROOT / "scripts" / "live_e2e_probe.py").read_text(encoding="utf-8"))
+    function = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "probe"
+    )
+    returns = [node for node in ast.walk(function) if isinstance(node, ast.Return)]
+    assert len(returns) == 1, f"probe() 에 return 이 {len(returns)}개다 — 추출 가정이 깨졌다"
+    literal = returns[0].value
+    assert isinstance(literal, ast.Dict), "probe() 가 dict 리터럴을 돌려주지 않는다"
+    return frozenset(
+        key.value
+        for key in literal.keys
+        if isinstance(key, ast.Constant) and isinstance(key.value, str)
+    )
+
+
+def test_the_probe_returns_exactly_the_keys_the_harness_type_declares() -> None:
+    """🔴 **키가 갈리면 빨개지지 않고 단언이 공허해진다.**
+
+    Python 이 키를 빼면 TS 는 `undefined` 를 받고, `probeMargin()` 은 전부 0 인 기본값으로
+    떨어진다 — 그러면 *"이번 실행이 아무것도 남기지 않았다"* 와 *"프로브가 그 칸을 잃었다"*
+    가 같은 모양이 된다. 그 둘을 구별하는 것이 이 센서의 일이다(PLAN_54 C2 Phase 7).
+    """
+    declared = _ts_type_keys(_HARNESS_TS.read_text(encoding="utf-8"), "LiveProbe")
+    emitted = _probe_return_keys()
+
+    assert emitted == declared, (
+        "라이브 프로브의 JSON 키와 `LiveProbe` 타입이 어긋난다.\n"
+        f"파이썬에만: {sorted(emitted - declared)}\n"
+        f"타입에만: {sorted(declared - emitted)}"
+    )
+
+
+def test_the_margin_counts_type_matches_what_the_probe_counts() -> None:
+    """마진 칸 이름도 같은 이유로 두 언어에 걸쳐 있다."""
+    probe = _load("live_e2e_probe")
+    counted = frozenset(label for label, _ in probe._MARGIN_COUNTS)
+    declared = _ts_type_keys(_HARNESS_TS.read_text(encoding="utf-8"), "LiveMarginCounts")
+
+    assert counted == declared, (
+        "프로브가 세는 표와 `LiveMarginCounts` 가 어긋난다.\n"
+        f"파이썬에만: {sorted(counted - declared)}\n"
+        f"타입에만: {sorted(declared - counted)}"
+    )
