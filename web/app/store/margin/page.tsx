@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { FeatureScreenShell } from '@/components/FeatureScreenShell';
 import { MarginEntryForm } from '@/components/MarginEntryForm';
+import { MarginTrendPanel } from '@/components/MarginTrendPanel';
+import { loadMarginTrend } from '@/lib/feature-server';
 import { parseMarginView } from '@/lib/feature-views';
 
 /**
@@ -27,8 +29,16 @@ export default function MarginPage() {
        * 🔴 **빈 상태가 권하던 길을 실제로 낸다** (PLAN_54 C2 Phase 4). 이 화면은 오래
        *    "POS 연동 또는 직접 입력" 이라 말했는데 직접 입력하는 경로가 제품에 없었다.
        */
-      footer={({ storeId, businessDate }) => (
-        <MarginEntryForm storeId={storeId} businessDate={businessDate} />
+      footer={async ({ storeId, businessDate }) => (
+        <>
+          {/*
+           * 🔴 **"매출 분석" 이라 부르기 어려웠다** (PLAN_54 C2 Phase 5) — 기간 비교도
+           *    추이도 없는 단일 시점 마진표였다.
+           * 🔒 추이는 **곁들이**다. 못 읽으면 그 구획만 빠지고 오늘 마진은 그대로 뜬다.
+           */}
+          <MarginTrendPanel payload={await loadMarginTrend(storeId, businessDate)} />
+          <MarginEntryForm storeId={storeId} businessDate={businessDate} />
+        </>
       )}
     />
   );

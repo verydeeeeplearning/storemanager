@@ -64,3 +64,42 @@ async function request(
   const payload: unknown = await response.json().catch(() => null);
   return decideOpsLoad(response.status, response.ok, payload, parse, upstreamGateFlagOf);
 }
+
+/**
+ * 마진 추이 원문 (PLAN_54 C2 Phase 5).
+ *
+ * 🔒 **실패를 3상태로 접지 않는다.** 추이는 **곁들이**다 — 못 읽으면 그 구획만 안 그리고
+ *    본문(오늘 마진)은 그대로 뜬다. 여기서 `OpsLoad` 를 쓰면 추이 하나 때문에 화면
+ *    전체가 저하 상태로 떨어질 수 있다.
+ *
+ * 🔒 **본문과 같은 매장·같은 날짜를 받는다.** 각자 고르면 위아래가 다른 날을 말한다.
+ */
+export async function loadMarginTrend(
+  storeId: string,
+  businessDate: string,
+  days = 7,
+): Promise<unknown> {
+  const identity = await getVerifiedIdentity();
+  const apiUrl = process.env.STOREOS_API_URL;
+  if (!identity?.accessToken || !apiUrl) return null;
+
+  const query = new URLSearchParams({
+    store_id: storeId,
+    date: businessDate,
+    days: String(days),
+  });
+  try {
+    const response = await fetch(
+      `${apiUrl.replace(/\/$/, '')}/v1/finance/margin-trend?${query}`,
+      {
+        headers: { authorization: `Bearer ${identity.accessToken}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    );
+    if (!response.ok) return null;
+    return await response.json().catch(() => null);
+  } catch {
+    return null;
+  }
+}

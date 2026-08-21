@@ -281,6 +281,16 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
    읽힌다 — 읽으라고 꺼낸 것이니 본문 색으로 그린다(PLAN_54 C1 Phase 5). */
 .case-summary-quote { margin: 0; padding: 10px 12px; border-left: 3px solid var(--line); background: var(--paper); }
 .case-summary-quote p { margin: 0; color: var(--ink); font-size: 14px; }
+/* 최근 추이 막대 (PLAN_54 C2 Phase 5).
+   🔒 **자료가 없는 날은 빈 자리다.** 높이 0 짜리 막대를 그리면 "매출 0원" 이라는 주장이
+      되고, 점주는 없었던 폭락을 본다. `data-empty` 는 점선 테두리만 남긴다. */
+.margin-trend { margin: 16px 0; }
+.margin-trend-bars { display: flex; gap: 8px; align-items: flex-end; margin: 12px 0 0; padding: 0; list-style: none; }
+.margin-trend-bars li { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; gap: 6px; }
+.margin-trend-bars li > .reg-hint { overflow-wrap: anywhere; text-align: center; }
+.margin-trend-bar { display: block; inline-size: 100%; block-size: 4%; min-block-size: 4px; border-radius: 4px 4px 0 0; background: var(--st-done-bg); }
+.margin-trend-bars li { block-size: 120px; justify-content: flex-end; }
+.margin-trend-bar[data-empty='true'] { block-size: 100%; border: 1px dashed var(--line); background: transparent; }
 .case-summary-quote cite { display: block; margin-top: 4px; color: var(--sub); font-size: 12px; font-style: normal; }
 .case-refs code { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--sub); font-size: 12px; overflow-wrap: anywhere; }
 

@@ -109,6 +109,10 @@ class MarginLineDTO(_FinanceModel):
 #    한 번의 마진 조회가 매장 수만큼 불어난다. 자른 사실은 `store_count` 로 드러난다.
 _PEER_BASELINE_MAX_STORES = 30
 
+# ⚠️ 추이는 하루당 조회 두 번이다. 상한이 없으면 한 번의 요청이 임의로 길어진다.
+_TREND_MIN_DAYS = 1
+_TREND_MAX_DAYS = 30
+
 
 class MarginPeerBaselineDTO(_FinanceModel):
     """**표준 대비** 비교의 근거 (PLAN_54 C2 Phase 2).
@@ -168,6 +172,38 @@ class MarginReadModelDTO(_FinanceModel):
 
 class MarginFeatureEnvelopeDTO(FeatureEnvelopeDTO):
     data: MarginReadModelDTO  # type: ignore[assignment]
+
+
+class MarginTrendPointDTO(_FinanceModel):
+    """하루 한 점. 🔒 **자료가 없는 날은 `None` 이다** — 0 이 아니다.
+
+    휴무일과 "매출이 0원인 날" 은 다르다. 0 으로 채우면 추이가 바닥을 찍고 점주는
+    없었던 폭락을 본다.
+    """
+
+    business_date: date
+    calculation_status: Literal["complete", "partial", "blocked"]
+    total_sales_krw: int | None
+    total_direct_cost_margin_krw: int | None
+    direct_cost_margin_rate: float | None
+
+
+class MarginTrendComparisonDTO(_FinanceModel):
+    """마지막 날 대비 **직전에 계산된 날**. 🔒 비교할 것이 없으면 이 객체가 없다."""
+
+    previous_business_date: date
+    sales_delta_krw: int
+    margin_rate_delta_pp: float
+
+
+class MarginTrendDTO(_FinanceModel):
+    store_id: str
+    points: tuple[MarginTrendPointDTO, ...]
+    comparison: MarginTrendComparisonDTO | None = None
+
+
+class MarginTrendEnvelopeDTO(_FinanceModel):
+    data: MarginTrendDTO
 
 
 class MenuCostEntryBody(_FinanceModel):
@@ -1058,6 +1094,102 @@ class PostgresFinanceService:
             deduplicated=deduplicated,
         )
 
+    def margin_trend(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        business_date: date,
+        days: int,
+    ) -> MarginTrendEnvelopeDTO:
+        """최근 `days` 영업일의 마진·매출 (PLAN_54 C2 Phase 5).
+
+        🔴 이 화면을 "매출 분석" 이라 부르기 어려웠다 — 기간 비교도 추이도 없는
+           **단일 시점 마진표**였다.
+
+        🔒 **하루치 계산은 오늘 화면과 같은 코드를 탄다.** 다른 규칙으로 계산되면
+           어제와 오늘이 서로를 반박한다.
+        """
+        if not _TREND_MIN_DAYS <= days <= _TREND_MAX_DAYS:
+            # ⚠️ 하루당 조회 두 번이다. 상한 없이 두면 한 번의 요청이 임의로 길어진다.
+            raise InvalidValue("trend window is out of range")
+
+        window = [business_date - timedelta(days=offset) for offset in reversed(range(days))]
+        scope = GucTenantScope(identity.tenant_id)
+        points: list[MarginTrendPointDTO] = []
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_access(cur, identity, store_id)
+                for day in window:
+                    points.append(self._trend_point(cur, identity, store_id=store_id, day=day))
+
+        return MarginTrendEnvelopeDTO(
+            data=MarginTrendDTO(
+                store_id=store_id,
+                points=tuple(points),
+                comparison=self._trend_comparison(points),
+            )
+        )
+
+    def _trend_point(
+        self, cur: Any, identity: ProductIdentity, *, store_id: str, day: date
+    ) -> MarginTrendPointDTO:
+        cost_rows, sales_rows = self._read_inputs(cur, identity, store_id, day)
+        units_by_menu, _, _, _, sales_missing = self._normalize_sales(sales_rows)
+        costs_by_menu, cost_missing = self._normalize_costs(cost_rows)
+        priced, _, priced_missing = self._priced_menus(units_by_menu, costs_by_menu)
+
+        if not sales_rows or not priced:
+            return MarginTrendPointDTO(
+                business_date=day,
+                calculation_status="blocked",
+                total_sales_krw=None,
+                total_direct_cost_margin_krw=None,
+                direct_cost_margin_rate=None,
+            )
+        report = compute_margin_report(
+            [line for _, _, _, line in priced],
+            tenant_id=identity.tenant_id,
+            generated_at=day.isoformat(),
+            quality_score=1.0,
+        )
+        incomplete = bool(sales_missing or cost_missing or priced_missing)
+        return MarginTrendPointDTO(
+            business_date=day,
+            calculation_status="partial" if incomplete else "complete",
+            total_sales_krw=report.total_revenue_krw,
+            total_direct_cost_margin_krw=report.total_direct_cost_margin_krw,
+            direct_cost_margin_rate=report.overall_margin_rate,
+        )
+
+    @staticmethod
+    def _trend_comparison(
+        points: list[MarginTrendPointDTO],
+    ) -> MarginTrendComparisonDTO | None:
+        """마지막 날 vs **직전에 계산된 날**.
+
+        🔒 바로 어제가 아니라 *계산된* 직전 날과 견준다 — 휴무일을 건너뛰지 않으면
+           비교가 늘 `None` 이 되어 이 기능이 존재하지 않는 것과 같아진다.
+
+        🔒 비교할 것이 없으면 `None` 이다. 0 을 그리면 "변화 없음" 이라는 거짓 주장이 된다.
+        """
+        computed = [
+            point
+            for point in points
+            if point.total_sales_krw is not None and point.direct_cost_margin_rate is not None
+        ]
+        if len(computed) < 2:
+            return None
+        latest, previous = computed[-1], computed[-2]
+        latest_rate = latest.direct_cost_margin_rate or 0.0
+        previous_rate = previous.direct_cost_margin_rate or 0.0
+        return MarginTrendComparisonDTO(
+            previous_business_date=previous.business_date,
+            sales_delta_krw=int(latest.total_sales_krw or 0) - int(previous.total_sales_krw or 0),
+            margin_rate_delta_pp=round((latest_rate - previous_rate) * 100, 6),
+        )
+
     def record_menu_cost(
         self, identity: ProductIdentity, body: MenuCostEntryBody
     ) -> MenuCostEntryDTO:
@@ -1282,6 +1414,24 @@ def create_finance_router(
                 actor,
                 store_id=str(store_id),
                 business_date=business_date,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/finance/margin-trend", response_model=MarginTrendEnvelopeDTO)
+    def margin_trend(
+        request: Request,
+        store_id: Annotated[UUID, Query()],
+        business_date: Annotated[date, Query(alias="date")],
+        days: Annotated[int, Query()] = 7,
+    ) -> MarginTrendEnvelopeDTO:
+        """🔴 이 화면을 "매출 분석" 이라 부르기 어려웠다 — 추이도 기간 비교도 없었다."""
+        try:
+            return configured().margin_trend(
+                identity(request),
+                store_id=str(store_id),
+                business_date=business_date,
+                days=days,
             )
         except Exception as exc:
             translate(exc)
