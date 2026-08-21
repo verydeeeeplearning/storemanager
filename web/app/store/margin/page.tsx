@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { FeatureScreenShell } from '@/components/FeatureScreenShell';
+import { MarginEntryForm } from '@/components/MarginEntryForm';
 import { parseMarginView } from '@/lib/feature-views';
 
 /**
@@ -22,6 +23,13 @@ export default function MarginPage() {
       title="마진 분석"
       subtitle="직접원가 기준 · 오늘"
       parse={parseMarginView}
+      /*
+       * 🔴 **빈 상태가 권하던 길을 실제로 낸다** (PLAN_54 C2 Phase 4). 이 화면은 오래
+       *    "POS 연동 또는 직접 입력" 이라 말했는데 직접 입력하는 경로가 제품에 없었다.
+       */
+      footer={({ storeId, businessDate }) => (
+        <MarginEntryForm storeId={storeId} businessDate={businessDate} />
+      )}
     />
   );
 }

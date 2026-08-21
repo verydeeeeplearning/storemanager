@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Annotated, Any, Literal, NoReturn
-from uuid import NAMESPACE_URL, UUID, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -50,6 +50,9 @@ from src.infrastructure.persistence.manager_case_projector import PostgresFeatur
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.finance")
+_SEOUL = timezone(timedelta(hours=9))
+"""🔒 서울 영업일. 이 레포는 UTC 날짜를 심어 다음 날 마진이 빈 화면이 된 적이 있다."""
+
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 
@@ -165,6 +168,58 @@ class MarginReadModelDTO(_FinanceModel):
 
 class MarginFeatureEnvelopeDTO(FeatureEnvelopeDTO):
     data: MarginReadModelDTO  # type: ignore[assignment]
+
+
+class MenuCostEntryBody(_FinanceModel):
+    """점주가 직접 적는 **메뉴 원가** (PLAN_54 C2 Phase 3).
+
+    🔒 수정은 덮어쓰기가 아니라 **새 이력**이다. `menu_costs` 는 `effective_from`·
+       `created_at` 으로 최신 것이 이기는 테이블이고(`0053`), 어제 계산이 왜 그랬는지
+       되짚을 수 없으면 마진표는 근거 없는 숫자가 된다.
+    """
+
+    store_id: UUID
+    menu_id: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=200)
+    unit_cost_krw: int = Field(ge=0)
+    sell_price_krw: int = Field(ge=0)
+    effective_from: date | None = None
+
+
+class MenuCostEntryDTO(_FinanceModel):
+    id: str
+    store_id: str
+    menu_id: str
+    name: str
+    unit_cost_krw: int
+    sell_price_krw: int
+    effective_from: date
+    source: Literal["user_input"] = "user_input"
+
+
+class SalesEntryBody(_FinanceModel):
+    """점주가 직접 적는 **판매량** (PLAN_54 C2 Phase 3).
+
+    🔒 금액은 받지 않는다. 마진 계산은 `설정된 판매가 × 수량` 이고
+       (`sales_value_basis`), 여기서 금액을 따로 받으면 두 숫자가 갈려 화면이
+       *"기록된 판매 금액이 설정된 판매가와 다릅니다"* 를 스스로 만들어 낸다.
+    """
+
+    store_id: UUID
+    business_date: date
+    menu_id: str = Field(min_length=1, max_length=200)
+    units_sold: int = Field(ge=1)
+    idempotency_key: str = Field(min_length=8, max_length=200)
+
+
+class SalesEntryDTO(_FinanceModel):
+    id: str
+    store_id: str
+    business_date: date
+    menu_id: str
+    units_sold: int
+    source: Literal["user_input"] = "user_input"
+    deduplicated: bool = False
 
 
 class MarginObservationBody(_FinanceModel):
@@ -1003,6 +1058,147 @@ class PostgresFinanceService:
             deduplicated=deduplicated,
         )
 
+    def record_menu_cost(
+        self, identity: ProductIdentity, body: MenuCostEntryBody
+    ) -> MenuCostEntryDTO:
+        """메뉴 원가 한 건을 **이력으로** 남긴다 (PLAN_54 C2 Phase 3).
+
+        🔴 이 경로가 없어서 마진 화면의 빈 상태가 권하는 *"직접 입력"* 이 막다른 길이었다.
+           production 코드에서 `menu_costs` 에 INSERT 하는 곳이 **0곳**이었다 —
+           시드 스크립트만 썼다.
+        """
+        if identity.role not in _WRITE_ROLES:
+            raise PermissionDenied("menu cost entry requires a manager role")
+        store_id = str(body.store_id)
+        if identity.store_id is not None and identity.store_id != store_id:
+            raise PermissionDenied("store is outside the verified identity scope")
+
+        effective_from = body.effective_from or self._seoul_today()
+        row_id = str(uuid4())
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                require_store_in_scope(cur, identity, store_id)
+                cur.execute(
+                    "INSERT INTO menu_costs("
+                    "id,tenant_id,store_id,menu_id,name,unit_cost_krw,sell_price_krw,priced,"
+                    "basis_kind,source,source_ref,effective_from,created_at) "
+                    # 🔒 `source` 는 **`user_input`** 이다. POS 로 적으면 자료 충실도가
+                    #    부풀고, 그 숫자가 화면이 "얼마나 믿을 수 있나" 에 답하는 근거다.
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,true,'menu_cost','user_input',%s,%s,%s)",
+                    (
+                        row_id,
+                        identity.tenant_id,
+                        store_id,
+                        body.menu_id,
+                        body.name,
+                        body.unit_cost_krw,
+                        body.sell_price_krw,
+                        f"manual:{identity.actor_id}",
+                        effective_from,
+                        self._clock(),
+                    ),
+                )
+        return MenuCostEntryDTO(
+            id=row_id,
+            store_id=store_id,
+            menu_id=body.menu_id,
+            name=body.name,
+            unit_cost_krw=body.unit_cost_krw,
+            sell_price_krw=body.sell_price_krw,
+            effective_from=effective_from,
+        )
+
+    def record_sales_entry(
+        self, identity: ProductIdentity, body: SalesEntryBody
+    ) -> tuple[SalesEntryDTO, bool]:
+        """판매량 한 건. 🔒 **같은 키로 다시 보내면 새로 만들지 않는다.**
+
+        두 번 눌러 매출이 두 배가 되면 그 화면의 숫자는 전부 못 믿는 값이 된다.
+        같은 키에 **다른 사실**이 오면 그건 재시도가 아니라 사고이므로 409 다 —
+        조용히 덮으면 앞의 입력이 흔적 없이 사라진다.
+        """
+        if identity.role not in _WRITE_ROLES:
+            raise PermissionDenied("sales entry requires a manager role")
+        store_id = str(body.store_id)
+        if identity.store_id is not None and identity.store_id != store_id:
+            raise PermissionDenied("store is outside the verified identity scope")
+
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                require_store_in_scope(cur, identity, store_id)
+                cur.execute(
+                    "SELECT id::text AS id, store_id::text AS store_id, menu_id, units_sold, "
+                    "business_date FROM sales WHERE tenant_id=%s AND idempotency_key=%s "
+                    "FOR UPDATE",
+                    (identity.tenant_id, body.idempotency_key),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    same = (
+                        str(existing["store_id"]) == store_id
+                        and str(existing["menu_id"]) == body.menu_id
+                        and int(existing["units_sold"] or 0) == body.units_sold
+                        and existing["business_date"] == body.business_date
+                    )
+                    if not same:
+                        raise MarginObservationConflict(
+                            "idempotency key was rebound to different sales facts"
+                        )
+                    return (
+                        SalesEntryDTO(
+                            id=str(existing["id"]),
+                            store_id=store_id,
+                            business_date=body.business_date,
+                            menu_id=body.menu_id,
+                            units_sold=body.units_sold,
+                            deduplicated=True,
+                        ),
+                        True,
+                    )
+
+                row_id = str(uuid4())
+                now = self._clock()
+                cur.execute(
+                    "INSERT INTO sales("
+                    "id,tenant_id,store_id,sold_at,menu_id,qty,units_sold,source,"
+                    "business_date,ingested_at,idempotency_key) "
+                    # 🔒 `amount` 는 넣지 않는다 — 마진은 **설정된 판매가 × 수량**으로
+                    #    계산되고, 금액을 따로 적으면 두 숫자가 갈려 화면이 스스로
+                    #    "판매 금액이 설정된 판매가와 다릅니다" 를 만들어 낸다.
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,'user_input',%s,%s,%s)",
+                    (
+                        row_id,
+                        identity.tenant_id,
+                        store_id,
+                        now,
+                        body.menu_id,
+                        body.units_sold,
+                        body.units_sold,
+                        body.business_date,
+                        now,
+                        body.idempotency_key,
+                    ),
+                )
+        return (
+            SalesEntryDTO(
+                id=row_id,
+                store_id=store_id,
+                business_date=body.business_date,
+                menu_id=body.menu_id,
+                units_sold=body.units_sold,
+            ),
+            False,
+        )
+
+    def _seoul_today(self) -> date:
+        """🔒 **서울 날짜다.** UTC 로 자르면 한국 자정~09시 사이 입력이 하루 전으로 박히고,
+        그 화면은 다음 날 빈 화면이 된다 — 이 레포가 시드에서 이미 겪었다."""
+        return self._clock().astimezone(_SEOUL).date()
+
     def observe_margin(
         self,
         identity: ProductIdentity,
@@ -1089,6 +1285,29 @@ def create_finance_router(
             )
         except Exception as exc:
             translate(exc)
+
+    @router.post("/v1/finance/menu-costs", status_code=201, response_model=MenuCostEntryDTO)
+    def menu_cost_entry(request: Request, body: MenuCostEntryBody) -> MenuCostEntryDTO:
+        """🔴 **마진 화면의 빈 상태가 권하던 길**이 여기서 처음 열린다 (PLAN_54 C2 Phase 3).
+
+        그 화면은 *"POS 연동 또는 직접 입력"* 이라 말하는데 직접 입력하는 경로가
+        제품에 없었다 — production 코드에서 `menu_costs` 에 INSERT 하는 곳이 0곳이었다.
+        """
+        try:
+            return configured().record_menu_cost(identity(request), body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.post("/v1/finance/sales-entries", response_model=SalesEntryDTO)
+    def sales_entry(request: Request, body: SalesEntryBody, response: Response) -> SalesEntryDTO:
+        """🔒 **재제출은 200, 새로 만들면 201.** 두 번 눌러 매출이 두 배가 되면 그 화면의
+        숫자는 전부 못 믿는 값이 된다. 같은 키에 다른 사실이 오면 409 다."""
+        try:
+            entry, deduplicated = configured().record_sales_entry(identity(request), body)
+        except Exception as exc:
+            translate(exc)
+        response.status_code = 200 if deduplicated else 201
+        return entry
 
     @router.post(
         "/v1/finance/margin-observations",

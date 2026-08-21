@@ -24,11 +24,19 @@ export async function FeatureScreenShell({
   title,
   subtitle,
   parse,
+  footer,
 }: {
   feature: FeatureId;
   title: string;
   subtitle: string;
   parse: (value: unknown) => FeatureView | null;
+  /**
+   * 본문 **아래** 붙는 것 — 지금은 입력 폼이다 (PLAN_54 C2 Phase 4).
+   *
+   * 🔒 **매장과 영업일을 받아야** 그릴 수 있으므로 셸이 넘겨준다. 화면이 각자
+   *    `loadStoreContext()` 를 또 부르면 셸이 고른 매장과 갈릴 수 있다.
+   */
+  footer?: (context: { storeId: string; businessDate: string }) => React.ReactNode;
 }) {
   const screen = featureScreenOf(feature);
   // 🔒 **선택된 매장**이다. `stores[0]` 를 쓰면 다점포 점주가 2호점을 영원히 못 본다(`E0`).
@@ -36,7 +44,8 @@ export async function FeatureScreenShell({
     loadShellIdentity(),
     loadStoreContext(),
   ]);
-  const load = screen && store ? await loadFeatureView(screen, store.id, seoulToday(), parse) : null;
+  const businessDate = seoulToday();
+  const load = screen && store ? await loadFeatureView(screen, store.id, businessDate, parse) : null;
 
   return (
     <AppShell
@@ -61,6 +70,12 @@ export async function FeatureScreenShell({
       ) : (
         <DeepSurfaceState load={load} />
       )}
+      {/*
+        🔒 **저하 상태에서도 그린다.** 마진이 `blocked` 일 때가 입력이 가장 필요한
+           순간인데, 성공 분기에만 두면 정확히 그때 사라진다 — 빈 상태가 권하는 길이
+           빈 상태에서만 안 보이는 셈이다.
+      */}
+      {store && footer?.({ storeId: store.id, businessDate })}
     </AppShell>
   );
 }

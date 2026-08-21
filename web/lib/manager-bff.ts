@@ -466,6 +466,7 @@ export type FeatureMutationKind =
   | 'customer-fact-response' | 'customer-manual-attestation'
   | 'customer-reopen' | 'customer-resolve'
   | 'incident-intake' | 'redacted-summary'
+  | 'menu-cost-entry' | 'sales-entry'
   | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
   | 'campaign-manual-result';
@@ -518,6 +519,26 @@ export function featureMutation(
 
   const valid = (() => {
     switch (kind) {
+      /*
+       * PLAN_54 C2 Phase 3·4 — 점주가 직접 적는 매출·원가.
+       *
+       * 🔒 **금액을 받지 않는다.** 마진은 `설정된 판매가 × 수량` 으로 계산되고
+       *    (`sales_value_basis`), 여기서 금액을 따로 받으면 두 숫자가 갈려 화면이
+       *    스스로 *"판매 금액이 설정된 판매가와 다릅니다"* 를 만들어 낸다.
+       *
+       * 🔒 **`source` 도 받지 않는다.** 수기 입력이 POS 인 척하면 자료 충실도가 부풀고,
+       *    그 숫자가 화면이 "이 숫자 얼마나 믿을 수 있나" 에 답하는 근거다. 서버가
+       *    `user_input` 으로 못박는다 — 브라우저가 고를 수 있으면 그 못이 아니다.
+       */
+      case 'menu-cost-entry': return shape(value, {
+        store_id: uuid, menu_id: text(1, 200), name: text(1, 200),
+        unit_cost_krw: integer(0, 100_000_000), sell_price_krw: integer(0, 100_000_000),
+      }, { effective_from: isoDate });
+      case 'sales-entry': return shape(value, {
+        store_id: uuid, business_date: isoDate, menu_id: text(1, 200),
+        // 🔒 하한이 1 이다 — 0개 판매는 기록할 것이 없고, 음수는 마진표를 조용히 틀리게 한다.
+        units_sold: integer(1, 1_000_000), idempotency_key: idempotency,
+      });
       case 'operation-template': return shape(value, {
         storeId: uuid, operationKind: literal('open', 'close'), effectiveFrom: isoTime,
         timezone: text(1, 100), calendarRule: text(1, 1000), items: list(templateItem, 1, 100),
