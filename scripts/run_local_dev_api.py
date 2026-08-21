@@ -57,8 +57,16 @@ from src.infrastructure.app_env import is_prod  # noqa: E402
 DEV_BEARER_TOKEN = "e2e-mock-access-token"
 
 DEV_TENANT_ID = "11111111-1111-1111-1111-111111111111"
-DEV_ACTOR_ID = "local-dev-owner"
+# 🔴 **UUID 여야 한다** (2026-08-21 실측). 예전 값 `"local-dev-owner"` 는 사람이 읽기
+#    좋았지만, `approval_requests.requester_actor_id` 가 **uuid 컬럼**이라
+#    `WHERE requester_actor_id <> %s` 에서 Postgres 가 문자열을 uuid 로 캐스팅하다 죽었다
+#    (`GET /v1/approvals` 500 · `invalid input syntax for type uuid`).
+#    운영에서는 actor_id 가 Supabase 사용자 UUID 라 이 경로가 멀쩡하다 — 즉 **로컬 상수만
+#    운영과 모양이 달라서 생긴 결함**이었고, 그래서 pytest 도 CI 도 잡지 못했다.
+DEV_ACTOR_ID = "00000000-0000-4000-8000-0000000000a1"
+
 DEV_STORE_ID = "22222222-2222-4222-8222-222222222222"
+"""시드가 쓰는 **첫 매장 id**. 🔴 신원에는 싣지 않는다 — 아래를 보라."""
 
 
 class LocalDevResolverInProduction(RuntimeError):
@@ -76,7 +84,25 @@ def build_local_dev_identity_resolver(env: Mapping[str, str] | None = None):
             "run_local_dev_api is a development-only entrypoint and must never assemble in prod"
         )
 
-    identity = ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", DEV_STORE_ID)
+    # 🔴 **`store_id` 는 `None` 이다** (2026-08-21 실측으로 되돌림). 예전에는 여기에
+    #    `DEV_STORE_ID` 를 실었는데, 그러면 로컬 점주가 **매장 하나에 묶인 신원**이 된다.
+    #    `finance`·`grants`·`growth`·`operation_sessions` 의 `_require_access` 가
+    #    `identity.store_id != store_id` 로 막으므로, 12개 매장 중 **11개가 403** 이었다.
+    #
+    #    증상은 원인과 닮지 않았다: `/store` 허브는 *"사용 가능"* 이라 적어 놓고(그 판정은
+    #    `entitlements()` 가 하는데 이 필드를 보지 않는다) 눌러 들어가면
+    #    *"이 기능을 사용할 수 없습니다"* 가 떴다 — 두 화면이 서로를 반박했다.
+    #
+    # 🔒 **운영과 모양을 맞춘 것이다.** `supabase_jwt.verify` 는 `app_metadata.store_id` 가
+    #    없으면 `None` 을 넣고, 점주 가입 경로는 그 값을 싣지 않는다
+    #    (`ports/onboarding.py`: *"가입 경로(owner)는 아직 매장이 없어 `None` 을 넘긴다"*).
+    #    `authz.TENANT_WIDE_ROLES_DEFAULT` 의 결정도 같다 — **점주는 테넌트 전 매장을 본다.**
+    #    즉 이건 로컬 상수만 운영과 달라서 생긴 결함이었고, 그래서 pytest 도 CI 도
+    #    잡지 못했다(`DEV_ACTOR_ID` 가 uuid 가 아니어서 생겼던 결함과 같은 모양이다).
+    #
+    # ⚠️ 매장 검사를 끈 것이 아니다. `require_store_in_scope` 는 스코프 판정을 건너뛴
+    #    뒤에도 `require_store_exists` 로 **테넌트 경계를 그대로 확인**한다.
+    identity = ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", None)
 
     def resolve(token: str) -> ProductIdentity:
         if token != DEV_BEARER_TOKEN:

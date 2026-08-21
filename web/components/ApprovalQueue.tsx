@@ -9,6 +9,7 @@ import {
   type ApprovalItem,
   type ApprovalQueue as Queue,
 } from '@/lib/approval-queue';
+import { surfaces, type SurfaceKey } from '@/lib/surfaces';
 
 /**
  * 승인 검토함 — 새 셸 (PLAN_49 M4 잔여).
@@ -26,6 +27,10 @@ import {
  */
 
 type Props = { initialMessage?: string };
+
+function surfaceTitle(kind: string): string {
+  return Object.hasOwn(surfaces, kind) ? surfaces[kind as SurfaceKey].title : kind;
+}
 
 export function ApprovalQueue({ initialMessage = '' }: Props) {
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -173,7 +178,12 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                   */}
                   <h3>{entry.actionPreview}</h3>
                   <span className="reg-hint">
-                    {entry.storeName} · {entry.targetKind} ·{' '}
+                    {/*
+                      🔒 `targetKind` 는 표면 키(`orders`·`campaigns`)라 화면에 영문으로
+                      뜬다. 새 맵을 만들지 않고 **표면 레지스트리의 한글 제목**을 쓴다 —
+                      맵을 하나 더 두면 표면이 늘 때 한쪽만 갱신된다.
+                    */}
+                    {entry.storeName} · {surfaceTitle(entry.targetKind)} ·{' '}
                     {entry.kind === 'run' ? '실행 승인' : '실행 없는 제안'}
                   </span>
                   <span className="reg-hint">{labels.note}</span>

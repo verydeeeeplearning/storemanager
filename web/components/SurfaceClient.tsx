@@ -140,7 +140,7 @@ function RunInspector({ overview }: { overview: DashboardOverview }) {
     <section className="live-overview run-inspector" aria-label="운영 실시간 현황">
       <header className="inspector-heading">
         <div>
-          <p className="eyebrow">Live control plane</p>
+          <p className="eyebrow">실시간 운영 현황</p>
           <h2>Run inspector</h2>
         </div>
         <span className="read-only-badge">Read only · Redacted</span>

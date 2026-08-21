@@ -76,6 +76,34 @@ def test_it_assembles_in_development() -> None:
     assert identity.role == "owner"
 
 
+def test_the_dev_owner_is_not_pinned_to_a_single_store() -> None:
+    """🔴 로컬 점주는 **매장에 묶이지 않는다** — 운영 점주와 같은 모양이어야 한다.
+
+    예전에는 `store_id=DEV_STORE_ID` 를 실었고, 그래서 시연 매장 12곳 중 **11곳이 403**
+    이었다(`finance`·`grants`·`growth`·`operation_sessions` 의
+    `identity.store_id != store_id` 검사). 증상은 *"허브는 사용 가능이라는데 눌러 들어가면
+    사용할 수 없다"* 였다 — 두 화면이 서로를 반박하는 형태라 원인을 가리키지 않았다.
+
+    🔒 **운영이 정본이다**: `supabase_jwt.verify` 는 `app_metadata.store_id` 가 없으면
+    `None` 을 넣고, 점주 가입 경로는 그것을 싣지 않는다. 로컬 상수만 운영과 모양이 다르면
+    그 차이는 **로컬에서만 나는 결함**이 되어 pytest·CI 가 영원히 못 본다.
+    """
+    from src.infrastructure.api.authz import is_tenant_wide
+
+    module = _load()
+    identity = module.build_local_dev_identity_resolver({"APP_ENV": "dev"})(module.DEV_BEARER_TOKEN)
+
+    assert identity.store_id is None, (
+        "로컬 점주가 매장 하나에 묶였다 — 다른 매장 화면이 전부 403 이 된다"
+    )
+    # 🔒 양성 대조: `None` 이 "권한 없음"이 아니라 **전 매장**이라는 뜻임을 판정자에게 묻는다.
+    #    이 단언이 없으면 위 한 줄은 필드가 사라져도(=항상 None) 통과한다.
+    assert is_tenant_wide(identity), "점주가 tenant-wide 가 아니다 — 전 매장 접근 결정과 어긋난다"
+
+    # 🔒 시드는 여전히 이 상수를 쓴다(첫 매장 id). 신원에서 뺀 것이지 지운 것이 아니다.
+    assert module.DEV_STORE_ID, "시드가 참조하는 첫 매장 id 가 사라졌다"
+
+
 def test_only_the_fixed_token_passes() -> None:
     """🔒 3겹 — "아무 토큰이나 통과"가 아니다. 나머지는 기존 401 경로를 탄다."""
     module = _load()

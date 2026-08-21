@@ -1,4 +1,6 @@
 import Link from 'next/link';
+
+import { featureLabel } from '@/lib/entitlements';
 import type { ManagerBriefingItem } from '@/lib/manager-types';
 
 /**
@@ -28,7 +30,7 @@ export function UrgentInterrupt({ items }: { items: ManagerBriefingItem[] }) {
             <li key={item.id}>
               <Link href={`/cases/${item.case_id}`}>{item.title}</Link>
               <span className="reg-hint">
-                {item.store?.name ?? '매장 미지정'} · {item.feature_id}
+                {item.store?.name ?? '매장 미지정'} · {featureLabel(item.feature_id)}
               </span>
             </li>
           ))}

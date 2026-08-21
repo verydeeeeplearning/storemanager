@@ -26,8 +26,12 @@ const TARGET = join(WEB, 'components', 'BrandSprite.tsx');
 
 /** `_설계브리프` §2 "자리 → 에셋" 표. 여기 없는 에셋은 스프라이트에 넣지 않는다. */
 const ASSETS = [
-  { id: 'brand-mark', file: 'H-mascot-logo/H1-sly-face-mark.svg', use: '내비·헤더 브랜드 심볼 (최소 32px)' },
-  { id: 'brand-lockup', file: 'H-mascot-logo/H3-horizontal-lockup.svg', use: '로그인 서비스 락업 (최소 120px)' },
+  // 🔴 `demo/cheongsolro9` 전용 — 브랜드 심볼·락업만 청솔로9 소나무로 갈아끼웠다.
+  //    원본 마이파이소 에셋(`H1-sly-face-mark`·`H3-horizontal-lockup`)은 **지우지 않았다**;
+  //    `main` 복귀는 이 두 줄을 되돌리고 재생성하면 끝난다. 심볼 id 를 그대로 둔 덕에
+  //    `BrandMark` 호출처를 한 곳도 건드리지 않는다.
+  { id: 'brand-mark', file: 'H-mascot-logo/CS9-pine-mark.svg', use: '내비·헤더 브랜드 심볼 (최소 32px)' },
+  { id: 'brand-lockup', file: 'H-mascot-logo/CS9-pine-lockup.svg', use: '로그인 서비스 락업 (최소 120px)' },
   { id: 'brand-wave', file: 'D-kitsch/D5-body-wave.svg', use: '온보딩 첫 화면 · 직원 합류 (최소 64px)' },
   { id: 'brand-thumbsup', file: 'I-comic-expressions/I4-deadpan-thumbsup.svg', use: '등록 완료 · 축하 (최소 64px)' },
   { id: 'brand-shrug', file: 'I-comic-expressions/I2-sideeye-shrug.svg', use: 'D-day 도달 — 예상된 상황 안내 (최소 64px)' },

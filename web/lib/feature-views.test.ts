@@ -36,7 +36,11 @@ describe('F05 마진', () => {
   it('🔴 계산이 거부되면 숫자를 그리지 않는다', () => {
     const view = parseMarginView(BLOCKED_MARGIN);
     expect(view?.status).toBe('insufficient');
-    expect(view?.reasons).toEqual(['입력 없음: sales']);
+    // 🔒 사유는 **사람 말**이다. 내부 필드명(`sales`)이 그대로 나가면 안 된다 —
+    //    이 화면은 원래 403 이라 그 누수가 오래 가려져 있었다(2026-08-21).
+    expect(view?.reasons).toHaveLength(1);
+    expect(view?.reasons[0]).toMatch(/[가-힣]/);
+    expect(view?.reasons[0]).not.toBe('sales');
     // 0원이 어디에도 나오면 안 된다.
     expect(JSON.stringify(view)).not.toContain('0원');
   });
@@ -44,8 +48,10 @@ describe('F05 마진', () => {
   it('🔒 제외된 비용을 항상 밝힌다 — 인건비 뺀 값을 "마진"으로 읽으면 안 된다', () => {
     const view = parseMarginView(BLOCKED_MARGIN);
     const excluded = view?.notes.find((note) => note.label === '제외된 비용');
-    expect(excluded?.value).toContain('labor');
-    expect(excluded?.value).toContain('rent');
+    expect(excluded?.value).toContain('인건비');
+    expect(excluded?.value).toContain('임대료');
+    // 🔒 원문 식별자가 함께 새지 않는다.
+    expect(excluded?.value).not.toContain('labor');
   });
 
   it('계산되면 금액과 비율을 함께 준다', () => {

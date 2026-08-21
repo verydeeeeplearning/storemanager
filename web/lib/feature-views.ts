@@ -21,6 +21,13 @@
  *    거부한 마진을 화면이 `0원` 으로 그리면, 그건 계산 실패가 아니라 **틀린 계산**이 된다.
  */
 
+import {
+  campaignReasonLabel,
+  excludedCostLabel,
+  marginFieldLabel,
+  storeFactLabel,
+} from '@/lib/feature-vocab';
+
 export type FeatureStatus = 'ready' | 'insufficient' | 'empty';
 
 export type FeatureView = {
@@ -58,14 +65,16 @@ export function parseMarginView(payload: unknown): FeatureView | null {
   // 🔒 **뺀 비용을 반드시 보여준다.** 인건비·임대료가 빠진 값을 "마진"으로만 읽으면
   //    점주는 실제보다 남는다고 오해한다.
   const excluded = strings(data.excluded_costs);
-  if (excluded.length > 0) notes.push({ label: '제외된 비용', value: excluded.join(' · ') });
+  if (excluded.length > 0) {
+    notes.push({ label: '제외된 비용', value: excluded.map(excludedCostLabel).join(' · ') });
+  }
 
   const blocked = data.calculation_status !== 'calculated';
   if (blocked) {
     return {
       status: 'insufficient',
       headline: '아직 마진을 계산할 수 없습니다.',
-      reasons: strings(data.missing_fields).map((field) => `입력 없음: ${field}`),
+      reasons: strings(data.missing_fields).map(marginFieldLabel),
       notes,
       items: [],
     };
@@ -102,7 +111,7 @@ export function parseGrantView(payload: unknown): FeatureView | null {
     return {
       status: 'insufficient',
       headline: '매장 정보가 부족해 매칭할 수 없습니다.',
-      reasons: missing.map((fact) => `매장 정보 없음: ${fact}`),
+      reasons: missing.map((fact) => `매장 정보가 없습니다 — ${storeFactLabel(fact)}`),
       notes: [],
       items: [],
     };
@@ -111,7 +120,10 @@ export function parseGrantView(payload: unknown): FeatureView | null {
     status: items.length === 0 ? 'empty' : 'ready',
     headline: items.length === 0 ? '지금 맞는 공고가 없습니다.' : '적합 공고',
     reasons: [],
-    notes: missing.length > 0 ? [{ label: '보완하면 더 정확해집니다', value: missing.join(' · ') }] : [],
+    notes:
+      missing.length > 0
+        ? [{ label: '보완하면 더 정확해집니다', value: missing.map(storeFactLabel).join(' · ') }]
+        : [],
     items: items.flatMap((item) => {
       const row = record(item);
       if (!row || typeof row.title !== 'string') return [];
@@ -194,7 +206,7 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
     return {
       status: 'insufficient',
       headline: '지금은 캠페인을 추천할 근거가 부족합니다.',
-      reasons: strings(data.reasons).map((reason) => `근거 없음: ${reason}`),
+      reasons: strings(data.reasons).map(campaignReasonLabel),
       notes,
       items: [],
     };

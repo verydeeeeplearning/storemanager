@@ -343,14 +343,19 @@ def _case_briefing_item(
         user_attention=attention.effective_attention.value,
         state=case.lifecycle.value,
         title=case.title,
+        # 🔴 종전 else 절은 `f"{lifecycle.value} · 근거에 따라 상태를 표시합니다."` 였다.
+        #    ① 앞 토큰이 **영문 enum** 이라 화면에 `executing · ...` 로 떴고
+        #    ② 뒤 문장은 무슨 일이 있었는지가 아니라 *우리가 상태를 표시하는 방식*을
+        #       설명한다 - 점주가 읽을 문장이 아니다.
+        # 🔒 대체 문구를 지어내지 않는다. 요약할 내용이 없으면 **빈 문자열**을 주고
+        #    화면이 그 줄을 그리지 않게 한다(`case-labels.dropInternalText` 와 같은 원칙).
         one_line_impact=(
-            "소스가 오래되었거나 실행 미리보기가 만료되어 데이터 확인이 필요합니다."
+            "자료가 오래됐거나 미리보기가 만료돼 다시 확인해야 합니다."
             if attention.data_refresh_required
-            else f"{case.lifecycle.value} · 근거에 따라 상태를 표시합니다."
+            else ""
         ),
-        agent_work_summary=(
-            f"durable ManagerCase v{case.version}; 실행·완료는 연결된 영수증과 완료 계약만 사용"
-        ),
+        # 🔒 개발자용 문자열(`durable ManagerCase v4; ...`)을 사용자 표면으로 올리지 않는다.
+        agent_work_summary="",
         next_user_action=next_action,
         due_at=case.due_at,
         next_check_at=case.next_check_at,
@@ -1068,7 +1073,7 @@ class PostgresManagerService:
             summary=case.title,
             goal=case.goal_ref,
             state=case.lifecycle.value,
-            state_reason=f"durable ManagerCase snapshot version {case.version}",
+            state_reason="",  # 🔒 내부 스냅샷 표현을 사용자에게 보이지 않는다.
             plan_steps=tuple(
                 {"run_ref": ref, "status": "linked_not_inferred"} for ref in case.run_refs
             ),

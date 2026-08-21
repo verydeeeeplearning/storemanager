@@ -116,14 +116,33 @@ describe('CSS 클래스 실재', () => {
  * 없는 클래스(`ghost-button`)와 정확히 같은 실패 방식인데 검사만 없었다.
  */
 describe('CSS 변수 실재', () => {
-  const DEFINED_VARS = new Set(
-    [...CSS.matchAll(/(--[A-Za-z0-9-]+)\s*:/g)].map((match) => match[1]),
+  /**
+   * 🔴 **정의가 CSS 밖에 있는 변수가 하나 있다** (2026-08-21). `next/font/local` 은
+   *    폰트를 싣고 그 이름을 CSS 변수로 **런타임에 주입**한다 — `globals.css` 에는
+   *    선언이 없다.
+   *
+   * 🔒 그렇다고 면제 목록으로 덮지 않는다. 면제는 "정의가 없어도 통과" 를 뜻하는데,
+   *    그러면 이 센서가 막으려던 무증상 실패(변수가 비어 조용히 대체값)를 그대로
+   *    허용하게 된다. 대신 **정의가 실재하는 곳을 읽어 온다** — `layout.tsx` 의
+   *    `variable: '--…'` 선언. 그 선언이 사라지면 여기서도 다시 빨개진다.
+   */
+  const layoutSource = readFileSync(join(process.cwd(), 'app/layout.tsx'), 'utf8');
+  const INJECTED_VARS = [...layoutSource.matchAll(/variable:\s*'(--[A-Za-z0-9-]+)'/g)].map(
+    (match) => match[1],
   );
+
+  const DEFINED_VARS = new Set([
+    ...[...CSS.matchAll(/(--[A-Za-z0-9-]+)\s*:/g)].map((match) => match[1]),
+    ...INJECTED_VARS,
+  ]);
   const USED_VARS = [...CSS.matchAll(/var\(\s*(--[A-Za-z0-9-]+)/g)].map((match) => match[1]);
 
   it('열거가 비어 있지 않다', () => {
     expect(DEFINED_VARS.size).toBeGreaterThan(20);
     expect(USED_VARS.length).toBeGreaterThan(50);
+    // 🔒 주입 경로를 읽는 데 실패하면 0건이 되고, 그러면 위 합집합이 아무것도 안 더한
+    //    채로 조용히 통과한다 — 하한을 둬서 파싱이 깨진 것을 알아챈다.
+    expect(INJECTED_VARS.length, 'layout 에서 주입 변수를 못 읽었다').toBeGreaterThan(0);
   });
 
   it('🔒 `var(--x)` 가 가리키는 토큰이 전부 정의돼 있다', () => {

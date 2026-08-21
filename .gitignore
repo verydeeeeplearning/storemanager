@@ -27,8 +27,12 @@ node_modules/
 /playwright/.cache/
 e2e/.auth/
 e2e/live/.auth/
+e2e/demo/.auth/
 /playwright-report-live/
 /test-results-live/
+/playwright-report-demo/
+/test-results-demo/
+web/.next-broken/
 
 # Python (백엔드 커널 하네스)
 __pycache__/

@@ -50,7 +50,15 @@ export default async function OpsPage() {
           <section key={area.id} className="ops-area" aria-labelledby={`ops-${area.id}`}>
             <header>
               <h2 id={`ops-${area.id}`}>{area.label}</h2>
-              <span className="state-badge state-badge--sys">{area.id}</span>
+              {/*
+                🔴 여기엔 `{area.id}` 가 배지로 걸려 있었다 — 화면에 **`F02`** 가 그대로
+                   떴다. 내부 feature id 는 `key`·`aria-labelledby` 로 쓰라고 있는 것이지
+                   사용자에게 보일 값이 아니다. 대신 이 영역에 지금 몇 건이 있는지를
+                   말한다(브리핑이 준 수 그대로 — 지어내지 않는다).
+              */}
+              {items.length > 0 && (
+                <span className="state-badge state-badge--sys">{items.length}건</span>
+              )}
             </header>
 
             {/* 🔒 승인 경계 — 이 영역에서 사람 승인 없이 일어나지 않는 일. */}

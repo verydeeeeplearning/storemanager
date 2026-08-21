@@ -11,6 +11,10 @@ function store(id: string, overrides: Partial<SwitchableStore> = {}): Switchable
     name: `매장 ${id.slice(0, 1)}`,
     onboardingState: 'STORE_ACTIVE',
     mapState: 'MATCH_CONFIRMED',
+    // 🔒 확정 상태의 기본값은 **참조를 동반한다** — 실물 데이터가 그렇다(전이표의
+    //    `(SUGGESTED, CONFIRM)` 이 두 컬럼을 한 문장에서 쓴다). 여기서 `null` 로 두면
+    //    "확정인데 좌표를 모르는" 제품이 만들 수 없는 매장을 기본값으로 삼게 된다.
+    mapPlaceRef: 'place-1',
     ...overrides,
   };
 }
@@ -58,6 +62,16 @@ describe('storeBadge', () => {
     const badge = storeBadge(store(A, { onboardingState: 'STORE_DRAFT', mapState: 'MATCH_CONFIRMED' }));
     expect(badge.hint).not.toContain('지도에서');
     expect(badge.hint).toContain('등록 완료');
+  });
+
+  it('🔒 확정이라면서 좌표를 모르면 확정으로 세지 않는다', () => {
+    // 2026-08-21 — 이 조합은 제품이 만들 수 없지만, 시드·마이그레이션·수기 수정은
+    // 만들 수 있다. 그때 화면들이 **서로 다른 답**을 내는 것이 원래 결함이었다.
+    // 이제 판정이 하나(`isMapConfirmed`)이므로 전 화면이 같은 쪽으로 떨어진다.
+    const badge = storeBadge(
+      store(A, { onboardingState: 'STORE_DRAFT', mapState: 'MATCH_CONFIRMED', mapPlaceRef: null }),
+    );
+    expect(badge.hint).toContain('지도에서');
   });
 
   it('🔒 도달 불가로 선언된 상태도 위장하지 않는다 [R9]·[R10]', () => {

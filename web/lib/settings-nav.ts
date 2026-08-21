@@ -63,8 +63,10 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     id: 'policy',
     screen: 'W-POLICY',
     href: '/settings/policy',
-    label: '정책 · 위임',
-    description: '기능별 자동화 범위와 버전',
+    // 🔒 화면 제목·네비 라벨·구 셸 표면이 **같은 이름**이어야 한다. `위임`(delegation)은
+    //    내부 도메인 어휘라 점주·본사가 쓰는 말이 아니다.
+    label: '자동 처리 권한',
+    description: '기능별로 어디까지 자동으로 할지 정합니다',
     upstream: '/api/manager/policies',
     state: { kind: 'ready' },
   },

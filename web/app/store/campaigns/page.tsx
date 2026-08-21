@@ -18,7 +18,7 @@ export default function CampaignsPage() {
     <FeatureScreenShell
       feature="F10"
       title="캠페인"
-      subtitle="기회 관찰 · preview only"
+      subtitle="기회 관찰 · 미리보기만"
       parse={parseCampaignView}
     />
   );

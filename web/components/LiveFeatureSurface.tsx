@@ -138,7 +138,7 @@ export function LiveFeatureSurface({ definition, surface }: Props) {
   return (
     <>
       <section className="hero">
-        <p className="eyebrow">{definition.eyebrow} · LIVE BFF</p>
+        <p className="eyebrow">{definition.eyebrow} · 실시간</p>
         <h1>{definition.title}</h1>
         <p className="hero-summary">{definition.summary}</p>
       </section>

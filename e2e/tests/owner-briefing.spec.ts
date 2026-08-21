@@ -9,7 +9,7 @@ import { expect, test } from '../fixtures/seed-state';
 
 const BOARD = '오늘 확인할 운영';
 const DECISIONS = '내 결정이 필요한 일';
-const IN_PROGRESS = 'Agent가 진행 중인 일';
+const IN_PROGRESS = '자동으로 처리 중';
 
 test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검토로 이어진다', async ({ page, seedTo }) => {
   await seedTo('briefing:approval-pending');
@@ -36,17 +36,22 @@ test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검�
   });
 
   await test.step('실행 상태·status_basis·승인 검토 액션이 보인다', async () => {
-    // 계약(OpenAPI) 어휘로 정합화 — ExecutionStatus 'not_executed' · StatusBasis 'APPROVAL'
-    await expect(card.getByText('not_executed')).toBeVisible();
-    await expect(card.getByText('근거: APPROVAL')).toBeVisible();
+    // 계약 어휘(ExecutionStatus 'not_executed')를 **사람 말로** 표시한다
+    // (`demo/cheongsolro9`). 계약값 자체는 그대로이고 라벨만 붙는다 — 매핑에 없는
+    // 값은 원문이 그대로 나오므로 새 enum 이 조용히 숨지 않는다.
+    await expect(card.getByText('아직 실행 안 함')).toBeVisible();
+    // 🔴 `근거: 승인 기록`(StatusBasis)은 **카드 앞면에서 뺐다**. 사용자에게 의미가
+    //    없는 개발자용 감사 정보라 카드가 한 번에 여섯 가지를 말하게 만들고 있었다.
+    //    상세 화면(`ManagerCaseDetailSurface` 의 `상태 근거`)은 계속 표시한다.
+    await expect(card.getByText('근거: 승인 기록')).toHaveCount(0);
     await expect(card.getByRole('link', { name: '승인 검토' })).toBeVisible();
   });
 
-  await test.step('헤더 카운트가 seed 건수와 일치한다 (결정 1 · 진행 중 1 · 매장 범위 1)', async () => {
+  await test.step('헤더 카운트가 seed 건수와 일치한다 (지금 볼 일 1 · 자동 처리 중 1 · 관리 매장 1)', async () => {
     const counts = page.locator('dl.briefing-counts > div');
-    await expect(counts.filter({ hasText: /^결정/ })).toHaveText(/결정\s*1/);
-    await expect(counts.filter({ hasText: /^진행 중/ })).toHaveText(/진행 중\s*1/);
-    await expect(counts.filter({ hasText: /^매장 범위/ })).toHaveText(/매장 범위\s*1/);
+    await expect(counts.filter({ hasText: /^지금 볼 일/ })).toHaveText(/지금 볼 일\s*1/);
+    await expect(counts.filter({ hasText: /^자동 처리 중/ })).toHaveText(/자동 처리 중\s*1/);
+    await expect(counts.filter({ hasText: /^관리 매장/ })).toHaveText(/관리 매장\s*1/);
   });
 
   await test.step('승인 검토 클릭 → 새 셸 승인함 이동 (승인 실행은 owner-approval-shell flow 담당)', async () => {
@@ -88,13 +93,16 @@ test('정상 20건은 알림 20개가 아니라 summary 1줄로 접힌다', asyn
       page.getByRole('region', { name: DECISIONS }).getByText('지금 결정할 일은 없습니다.'),
     ).toBeVisible();
     await expect(
-      page.getByRole('region', { name: IN_PROGRESS }).getByText('현재 진행 중인 예외 업무가 없습니다.'),
+      page.getByRole('region', { name: IN_PROGRESS }).getByText('지금 처리 중인 일은 없습니다.'),
     ).toBeVisible();
   });
 
-  await test.step('footer 요약 1줄로 접힌다', async () => {
-    await expect(board.getByText('정상 운영은 한 줄로 접었습니다.')).toBeVisible();
-    await expect(board.getByText(/매장 \d+곳 · 관측 지표 20개/)).toBeVisible();
+  await test.step('정상 요약이 보드 상단 1줄로 접힌다', async () => {
+    // 🔴 이 문장은 원래 **화면 맨 아래 작은 글씨**였다(`정상 운영은 한 줄로 접었습니다`).
+    //    제품이 파는 주장이라 헤더 바로 아래로 올렸고, 우리 쪽 사정이 아니라 사용자
+    //    쪽 문장으로 바꿨다.
+    await expect(board.getByText(/매장 \d+곳 모두 정상입니다\./)).toBeVisible();
+    await expect(board.getByText(/정상 항목은 접어 뒀습니다 · 관측 지표 20개/)).toBeVisible();
   });
 
   await test.step('보드 전체 카드 수 = 0 (정상 건이 카드로 펼쳐지지 않음)', async () => {
