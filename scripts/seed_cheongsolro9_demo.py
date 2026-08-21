@@ -337,6 +337,24 @@ def seed_policies() -> None:
         print(f"  {str(scope):12} {status} {detail if status not in (200, 201, 409) else ''}")
 
 
+# 🔴 **시연 케이스의 관측 시각은 제자리에서 되돌릴 수 없다** (2026-08-21 실측).
+#
+#    재실행만으로는 신선해지지 않는다 — 시드는 중복을 안 만드는 대신 이미 목표 상태인
+#    케이스를 **건드리지도 않아서**, 다시 돌려도 `updated_at` 이 그대로다. 그런데 보드
+#    신선도는 **한 건이라도 stale 이면 stale** 이라(`manager.py` `source_freshness`)
+#    첫 화면 헤더에 `오래된 자료 · 실행 전 재확인` 이 박힌다.
+#
+#    두 우회로를 다 시도했고 **둘 다 제품이 막는다**:
+#      · UPDATE 로 시각만 당기기 → `restrict_manager_case_update` 가 버전 CAS(40001)와
+#        lifecycle 자기전이(23514)를 거부한다.
+#      · 지우고 다시 만들기     → `manager_case_events` 가 append-only 라 FK 가 걸린다.
+#        감사 사슬이 설계상 불변이다.
+#
+#    🔒 **이것은 결함이 아니라 지켜지고 있는 불변식이다.** 우회하지 않는다.
+#    시연 직전에 신선한 데이터가 필요하면 **DB 를 새로 만든다** — 절차는
+#    `docs/biz/청솔로9_미팅_20260822/11_시연_시나리오.md` §0 에 있다.
+
+
 def verify(dsn: str) -> None:
     """행이 들어갔는지가 아니라 **모양이 맞는지**를 본다."""
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:

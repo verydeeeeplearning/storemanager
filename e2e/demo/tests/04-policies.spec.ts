@@ -10,14 +10,23 @@ import { ROUTES } from '../harness';
  *    문서에만 적어 두면 시연자가 그 한 단계를 잊는다.
  */
 
-test('S4-① 화면 이름이 한 가지다', async ({ page }) => {
-  await page.goto(ROUTES.policies);
+test('S4-① 설정에서 눌러 도달하고, 도달해도 셸이 바뀌지 않는다', async ({ page }) => {
+  // 🔴 시연에서 이 화면을 URL 로 열지 않는다 — 대표 앞에서는 눌러서 간다.
+  await page.goto(ROUTES.settings);
+  await page.getByRole('link', { name: '자동 처리 권한' }).click();
+  await expect(page).toHaveURL(/\/settings\/policy$/);
 
-  // 🔴 제목은 `자동 처리 권한` 인데 좌측 네비는 `위임 정책` 이었다. 같은 화면을 두
-  //    이름으로 부르면 시연 중에 "아까 그 화면 맞나요?" 가 나온다.
-  await expect(page.getByRole('heading', { level: 1, name: '자동 처리 권한' })).toBeVisible();
-  await expect(page.getByRole('link', { name: '자동 처리 권한' })).toBeVisible();
-  await expect(page.getByText('위임 정책'), '구 이름이 남아 있다').toHaveCount(0);
+  await test.step('제목이 한 가지 이름이다', async () => {
+    await expect(page.getByRole('heading', { level: 1, name: '자동 처리 권한' })).toBeVisible();
+    // `위임`(delegation)은 내부 도메인 어휘다.
+    await expect(page.getByText('정책 · 위임'), '구 이름이 남아 있다').toHaveCount(0);
+  });
+
+  await test.step('🔒 셸이 그대로다 — 구 `[surface]` 네비로 새지 않았다', async () => {
+    // 구 셸의 표식. 하나라도 보이면 `/policies` 로 새어 시연 흐름이 끊긴 것이다.
+    await expect(page.getByText('Workspace')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: '주요 메뉴' })).toBeVisible();
+  });
 });
 
 test('S4-② 지금 적용 중인 정책이 한글 운영 문장으로 보인다', async ({ page }) => {

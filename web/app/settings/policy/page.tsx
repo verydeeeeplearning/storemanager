@@ -14,7 +14,7 @@ import { loadShellIdentity } from '@/lib/shell-identity';
  */
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '정책 · 위임' };
+export const metadata: Metadata = { title: '자동 처리 권한' };
 
 export default async function SettingsPolicyPage() {
   const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
@@ -22,8 +22,8 @@ export default async function SettingsPolicyPage() {
   return (
     <AppShell
       active="settings"
-      title="정책 · 위임"
-      subtitle="기능별 자동화 범위와 버전"
+      title="자동 처리 권한"
+      subtitle="기능별로 어디까지 자동으로 할지"
       identity={identity}
       banner={<GraceBanner status={status} />}
     >

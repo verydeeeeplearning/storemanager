@@ -51,6 +51,38 @@ test('시연 데이터가 시나리오가 기대하는 규모다', async ({ page
   });
 });
 
+test('🔴 브리핑이 자료 신선도를 **말한다** (그리고 지금 뭐라고 말하는지 남긴다)', async ({
+  page,
+}) => {
+  await page.goto(ROUTES.today);
+
+  // 🔴 처음엔 `최신 자료` 를 단언했다가 물렀다. 백엔드 임계가 **15분**이라
+  //    (`manager.py` `_freshness`) 시드 직후가 아니면 거의 항상 `오래된 자료` 가 된다 —
+  //    거의 항상 빨간 테스트는 읽히지 않고, 곧 무시된다.
+  //
+  // 🔒 그리고 관측 시각은 **제자리에서 되돌릴 수 없다**. 두 우회로를 다 시도했고 제품이
+  //    둘 다 막는다: UPDATE 는 버전 CAS·lifecycle 자기전이에서 거부되고(40001·23514),
+  //    삭제는 `manager_case_events` 의 append-only 트리거가 막는다. **그건 결함이 아니라
+  //    지켜지고 있는 불변식이다.**
+  //
+  // 그래서 여기서 지키는 것은 "신선하다" 가 아니라 **"신선도를 정직하게 말한다"** 다 —
+  //    그게 실제 제품 주장이고, 시연에서 물었을 때 답할 문장이기도 하다.
+  const board = page.getByRole('region', { name: '오늘 확인할 운영' });
+  const header = await board.locator('.briefing-heading p').last().innerText();
+
+  expect(
+    ['최신 자료', '오래된 자료', '자료 갱신 중', '연결 자료 없음'].some((label) =>
+      header.includes(label),
+    ),
+    `신선도 라벨이 없다: ${header}`,
+  ).toBe(true);
+
+  // 시연 전에 **지금 뭐라고 떠 있는지** 알고 들어가라. `오래된 자료` 면 시나리오 §0 의
+  // 대응 문구를 준비한다(그것도 팔 거리다 — 오래된 것을 최신인 척 하지 않는다).
+  // eslint-disable-next-line no-console -- 시연 리허설 로그
+  console.log(`[시연 체크] 브리핑 헤더: ${header}`);
+});
+
 test('🔴 시연은 localhost 로 연다 (127.0.0.1 이면 조용히 하이드레이션이 죽는다)', async ({
   page,
   baseURL,

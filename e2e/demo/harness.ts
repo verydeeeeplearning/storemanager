@@ -65,8 +65,17 @@ export const DEMO_BASE_URL = `http://localhost:${DEMO_WEB_PORT}`;
 export const ROUTES = {
   login: '/login',
   today: '/today',
+  notifications: '/notifications',
   approvals: '/notifications/approvals',
-  policies: '/policies',
+  ops: '/ops',
+  store: '/store',
+  onboarding: '/onboarding',
+  settings: '/settings',
+  // 🔴 **`/policies` 가 아니다.** 그쪽은 구 `[surface]` 셸이라 좌측 네비가 통째로
+  //    다른 화면(20개 항목)이 된다 — 시연에서 S3→S4 로 넘어가면 다른 제품처럼 보인다.
+  //    새 셸 안의 같은 화면이 **이미 있었다**(`app/settings/policy/page.tsx` 가 같은
+  //    `DelegationPolicySurface` 를 그린다). 없다고 새로 만들 뻔했다.
+  policies: '/settings/policy',
 } as const;
 
 /**
@@ -80,6 +89,11 @@ export const ROUTES = {
 export const ROUTE_CONTENT_MARKER: Record<keyof typeof ROUTES, string> = {
   login: '가게 운영 시스템',
   today: '오늘 확인할 운영',
+  notifications: '알림함',
   approvals: '검토 대기',
+  ops: '체크리스트',
+  store: '매장',
+  onboarding: '매장별 등록 상태',
+  settings: '업장 관리',
   policies: '지금 적용 중인 정책',
 };

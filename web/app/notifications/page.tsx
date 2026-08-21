@@ -4,6 +4,7 @@ import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { UrgentInterrupt } from '@/components/UrgentInterrupt';
 import { getVerifiedIdentity } from '@/lib/auth';
+import { featureLabel } from '@/lib/entitlements';
 import { triage } from '@/lib/briefing-triage';
 import { loadManagerBriefing } from '@/lib/manager-server';
 import { inboxInfo, inboxSections } from '@/lib/notification-inbox';
@@ -85,7 +86,7 @@ export default async function NotificationsPage() {
                     <li key={item.id}>
                       <Link href={`/cases/${item.case_id}`}>{item.title}</Link>
                       <span className="reg-hint">
-                        {item.store?.name ?? '매장 미지정'} · {item.feature_id}
+                        {item.store?.name ?? '매장 미지정'} · {featureLabel(item.feature_id)}
                       </span>
                     </li>
                   ))}
