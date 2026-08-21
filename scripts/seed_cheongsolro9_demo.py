@@ -32,10 +32,11 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, uuid5
+from zoneinfo import ZoneInfo
 
 import psycopg
 
@@ -78,6 +79,26 @@ ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev"
 APP_DSN = "postgresql://app:app@127.0.0.1:5433/storeos_dev"
 
 NOW = datetime.now(UTC)
+
+# 🔴 **영업일은 UTC 가 아니라 서울 날짜다** (실측 2026-08-21).
+#    `NOW.date()` 로 심었더니 시연 당일 아침 마진 화면이 빈 화면이었다 —
+#    화면은 `seoulToday()`(`web/lib/ops-deep.ts:75`)를 보내고 백엔드는
+#    `COALESCE(business_date, timezone('Asia/Seoul', sold_at)::date)=%s` 로 **정확히 일치**를
+#    요구한다(`finance.py:272`). KST=UTC+9 이므로 **KST 00:00~09:00 에 시드하면 전날**이
+#    박힌다. 하루 중 9시간만 틀려서 낮에 확인하면 영원히 정상으로 보인다.
+#
+# 🔒 판단을 한 곳에 둔다. 세 곳이 각자 `NOW.date()` 를 부르고 있었고(매출 영업일 ·
+#    지원사업 `apply_start` · 동의기록 `version`) 진단은 그중 하나만 지목했다.
+#    `test/unit/test_demo_seed_business_date.py` 가 AST 로 재발을 막는다.
+SEOUL = ZoneInfo("Asia/Seoul")
+
+
+def seoul_date(moment: datetime) -> date:
+    """그 시각의 **서울 달력 날짜**. 제품이 영업일을 세는 방식과 같다."""
+    return moment.astimezone(SEOUL).date()
+
+
+SEOUL_TODAY = seoul_date(NOW)
 
 # 🔒 가상 매장명이다 (결정 2026-08-21 · `08_데모_기획` §9 A).
 #    실명 매장에 "지원 종료 D-30"·"운영 신호 저하" 를 붙이면 대표가 아는 점주에 대한
@@ -541,7 +562,7 @@ def seed_grants_catalog(dsn: str) -> None:
           시연 전날 시드하면 당일까지는 신선하다.
     """
     spec = GRANT_SOURCES["bizinfo"]
-    today = NOW.date()
+    today = SEOUL_TODAY
     rows = [
         ("cs9-grant-daegu-cafe", "대구 소상공인 카페 시설개선 지원", "대구", 45),
         ("cs9-grant-busan-rent", "부산 소상공인 임차료 지원", "부산", 30),
@@ -590,7 +611,7 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
       · `menu_costs` — `effective_from <= 영업일`, `store_id` 는 매장별이 테넌트 기본을 이긴다
       · `sales`      — `COALESCE(business_date, sold_at 의 서울 날짜) = 영업일`
     """
-    business_date = NOW.date()
+    business_date = SEOUL_TODAY
     effective_from = business_date - timedelta(days=30)
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
         cur.execute("DELETE FROM sales WHERE source_row_id LIKE 'cs9-demo:%%'")
@@ -926,7 +947,7 @@ def seed_consented_customers(dsn: str, ids: dict[str, str]) -> None:
                     str(uuid5(NAMESPACE_URL, f"cs9-consent:{customer_ref}")),
                     DEV_TENANT_ID,
                     customer_ref,
-                    NOW.date(),
+                    SEOUL_TODAY,
                     NOW,
                 ),
             )
