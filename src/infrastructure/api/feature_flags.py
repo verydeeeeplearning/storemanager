@@ -110,7 +110,15 @@ def required_plan40_flag(method: str, path: str) -> str | None:
         return "F04_ATTENDANCE_CORRECTIONS"
     if normalized.startswith("/v1/labor/close"):
         return "F04_PAYROLL_CLOSE_READ"
-    if normalized.startswith(("/v1/finance/margins", "/v1/finance/margin-observations")):
+    # 🔴 **접두사를 기능 하나 전체로 넓혔다** (PLAN_54 C2 Phase 6). 이 줄이 오래
+    #    `"/v1/finance/margins"` 였는데, C2 가 새로 낸 `margin-trend`·`menu-costs`·
+    #    `sales-entries` 는 그것으로 **한 글자 차이** 때문에 안 걸렸다(`margin-trend` 는
+    #    `margins` 로 시작하지 않는다). 바로 위 자동화 계열이 2026-08-18 에 겪은 것과
+    #    같은 함정이다 — 그때도 `automations` 접두사가 `automation-inbox` 를 놓쳤다.
+    # 🔒 이제 `/v1/finance/` 전체가 F05 다. 새 재무 표면이 생기면 **기본이 잠김**이라
+    #    매핑을 잊어도 게이트 밖으로 새지 않는다. 재무가 아닌 기능이 이 접두사에
+    #    들어올 일이 생기면 그때 갈라라 — 지금 다섯 경로는 전부 F05 다.
+    if normalized.startswith("/v1/finance/"):
         return "F05_MARGIN_GUARD"
     if normalized.startswith("/v1/grants/dossiers") or _DOSSIER_CREATE_RE.fullmatch(normalized):
         return "F06_DOSSIER_ROOM"

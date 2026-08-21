@@ -466,7 +466,7 @@ export type FeatureMutationKind =
   | 'customer-fact-response' | 'customer-manual-attestation'
   | 'customer-reopen' | 'customer-resolve'
   | 'incident-intake' | 'redacted-summary'
-  | 'menu-cost-entry' | 'sales-entry'
+  | 'menu-cost-entry' | 'sales-entry' | 'margin-observation'
   | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
   | 'campaign-manual-result';
@@ -538,6 +538,18 @@ export function featureMutation(
         store_id: uuid, business_date: isoDate, menu_id: text(1, 200),
         // 🔒 하한이 1 이다 — 0개 판매는 기록할 것이 없고, 음수는 마진표를 조용히 틀리게 한다.
         units_sold: integer(1, 1_000_000), idempotency_key: idempotency,
+      });
+      /*
+       * PLAN_54 C2 Phase 6 — 점주가 "이 계산을 근거로 남긴다" 고 누르는 자리.
+       *
+       * 🔒 **열쇠 하한이 8자다**(`idempotency` 의 1자가 아니다). 상류가 8자 미만을 422 로
+       *    막는데, 그것을 여기서 통과시키면 화면에는 상류 일반 오류만 뜨고 무엇이
+       *    틀렸는지 사라진다.
+       * 🔒 예외·카드 목록을 **받지 않는다.** 무엇이 문제인지는 서버가 결정론적 규칙으로
+       *    판단한다 — 브라우저가 실어 보낼 수 있으면 그건 근거가 아니라 주장이다.
+       */
+      case 'margin-observation': return shape(value, {
+        store_id: uuid, business_date: isoDate, idempotency_key: text(8, 200),
       });
       case 'operation-template': return shape(value, {
         storeId: uuid, operationKind: literal('open', 'close'), effectiveFrom: isoTime,

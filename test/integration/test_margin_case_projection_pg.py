@@ -189,3 +189,39 @@ def test_low_margin_is_durable_but_does_not_create_manager_case(observation_clie
     ]
     assert response.json()["projected_case_ids"] == []
     assert admin.execute("SELECT count(*) AS count FROM manager_cases").fetchone()["count"] == 0
+
+
+@pytest.fixture
+def tenant_wide_owner_client(observation_client):
+    """가입이 실제로 만드는 멤버십 모양 — **매장 범위가 아니라 `store_id IS NULL`**.
+
+    🔴 `onboarding._grant_membership` 이 production 에서 만드는 유일한 점주 행이 이것이다
+       (`store_id NULL`, role `owner`). 매장 범위 행은 **초대받은 직원에게만** 생긴다.
+    """
+
+    client, admin = observation_client
+    admin.execute(
+        "UPDATE tenant_memberships SET store_id=NULL WHERE tenant_id=%s AND user_id=%s",
+        (DB_TENANT_A, _OWNER),
+    )
+    return client, admin
+
+
+def test_a_tenant_wide_owner_can_record_the_observation(tenant_wide_owner_client):
+    """🔴 **가입한 점주가 실제로 누를 수 있는가.**
+
+    읽기 층은 2026-08-17 에 `owner` 를 tenant-wide 로 인정하도록 넓혔는데
+    (`authz.TENANT_WIDE_ROLES_DEFAULT`), 이 표의 트리거는 그 이전에 쓰였고
+    `store_id IS NULL` 예외를 **`hq_admin` 에게만** 줬다. 그래서 조회는 200 인데
+    기록은 트리거가 `42501` 로 막았다 — 화면에는 원인 없는 500 이 뜬다.
+
+    ⚠️ 그 결함은 **부르는 production 코드가 0곳**이라 오래 드러나지 않았다. C2 Phase 6 이
+       그 호출자를 만들면서 비로소 도달 가능해졌다.
+    """
+
+    client, admin = tenant_wide_owner_client
+
+    response = _observe(client, "f05:observation:tenant-wide-owner")
+
+    assert response.status_code == 200, response.text
+    assert admin.execute("SELECT count(*) AS count FROM margin_snapshots").fetchone()["count"] == 1

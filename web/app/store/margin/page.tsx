@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { FeatureScreenShell } from '@/components/FeatureScreenShell';
 import { MarginEntryForm } from '@/components/MarginEntryForm';
+import { MarginObserveAction } from '@/components/MarginObserveAction';
 import { MarginTrendPanel } from '@/components/MarginTrendPanel';
 import { loadMarginTrend } from '@/lib/feature-server';
 import { parseMarginView } from '@/lib/feature-views';
@@ -38,6 +39,14 @@ export default function MarginPage() {
            */}
           <MarginTrendPanel payload={await loadMarginTrend(storeId, businessDate)} />
           <MarginEntryForm storeId={storeId} businessDate={businessDate} />
+          {/*
+           * 🔴 **화면이 문제를 보여 주고 거기서 끝났다** (PLAN_54 C2 Phase 6). 근거를
+           *    남기는 엔드포인트도 알림함 카드 투영도 완성돼 있었는데 부르는
+           *    production 코드가 0곳이었다.
+           * 🔒 **맨 뒤다.** 보고 → (모자라면) 채우고 → 남긴다. 기록은 되돌릴 수 없으므로
+           *    입력을 고칠 자리보다 앞에 두지 않는다.
+           */}
+          <MarginObserveAction storeId={storeId} businessDate={businessDate} />
         </>
       )}
     />
