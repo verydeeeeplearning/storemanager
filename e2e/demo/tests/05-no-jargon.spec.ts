@@ -13,8 +13,19 @@ import { ROUTE_CONTENT_MARKER, ROUTES } from '../harness';
  *    그것을 구별하지 않으면 이 센서가 진짜 결함과 의도된 노출을 같은 것으로 만든다.
  */
 
-/** 내부 capability 코드 — 사용자에게 아무 의미가 없다. */
-const INTERNAL_CODE = /\b(F\d{2}|MON-\d{2}|PEO-\d{2}|LAB-\d{2}|INT-\d{2}|EXE-\d{2}|GRO-\d{2}|INC-\d{2})\b/;
+/**
+ * 내부 capability 코드 — 사용자에게 아무 의미가 없다.
+ *
+ * 🔴 **등급 축 3종(`T`·`L`·`R`)이 빠져 있었다**(2026-08-21 실측). 그래서 승인 검토함이
+ *    배지에 `R3` 를 그대로 찍고 있었는데도 이 검사가 **구조적으로 통과**했다 — 패턴에
+ *    없는 것은 아무리 화면에 떠도 잡히지 않는다. 하필 승인함은 *"제안만 하고 실행하지
+ *    않는다"* 를 설명하는 차별점 화면이라, 설명 못 할 글자가 가장 나쁜 자리였다.
+ *
+ * 세 축의 정본: `docs/specs/TECH_SPEC.md` §4.1 —
+ * `MutabilityTier(T0~T3)` · `AutonomyLevel(L0~L4)` · `ActionRiskTier(R0~R4)`.
+ */
+const INTERNAL_CODE =
+  /\b(F\d{2}|MON-\d{2}|PEO-\d{2}|LAB-\d{2}|INT-\d{2}|EXE-\d{2}|GRO-\d{2}|INC-\d{2}|T[0-3]|L[0-4]|R[0-4])\b/;
 
 /** 화면에 남아 있어도 되는 것 — 근거·추적성의 증거다(`10_UIUX_진단_개선계획` §11.5). */
 const ALLOWED = [
@@ -52,6 +63,15 @@ for (const [name, route] of Object.entries(ROUTES)) {
 test('🔒 위 검사가 실제로 잡는지 (양성 대조)', () => {
   expect(INTERNAL_CODE.test('지원사업 매칭 MON-03')).toBe(true);
   expect(INTERNAL_CODE.test('마진 분석 · 확인 필요')).toBe(false);
+
+  // 🔴 이 두 줄이 없어서 `R3` 노출이 통과했다. **고치기 전 화면 문자열 그대로**를 넣는다 —
+  //    지어낸 예시를 넣으면 정규식이 실제로 무엇을 만났는지 증명하지 못한다.
+  expect(INTERNAL_CODE.test('재방문 쿠폰 발송 제안 수성점 R3')).toBe(true);
+  expect(INTERNAL_CODE.test('재방문 쿠폰 발송 제안 수성점 외부에 나가는 작업')).toBe(false);
+
+  // 🔒 나머지 두 축도 함께 고정한다 — 셋은 같은 종류의 내부 어휘다(TECH_SPEC §4.1).
+  expect(INTERNAL_CODE.test('변경 불가 등급 T0')).toBe(true);
+  expect(INTERNAL_CODE.test('자율성 L4 오토파일럿')).toBe(true);
 });
 
 test('브리핑에 영문 라벨이 남지 않았다', async ({ page }) => {

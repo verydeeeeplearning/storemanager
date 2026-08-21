@@ -71,6 +71,28 @@ export const COMPLETION_LABEL: Record<string, string> = {
   unknown: '판정 불가',
 };
 
+/**
+ * `ActionRiskTier` — **그 행동이 얼마나 위험한가.**
+ *
+ * 🔴 승인 검토함이 `R3` 를 배지에 **그대로** 찍고 있었다(2026-08-21 실측). 대표에게
+ *    `R3` 는 아무 뜻이 없는데, 하필 "승인함"은 *"제안만 하고 실행하지 않는다"* 를
+ *    설명하는 차별점 화면이라 설명 못 할 글자가 붙어 있으면 안 된다.
+ *
+ * 🔒 **은어 센서가 이걸 구조적으로 못 잡았다.** `05-no-jargon` 의 정규식은
+ *    `F\d{2}|MON-\d{2}|…` 만 보므로 `R\d` 는 애초에 대상이 아니었다. 라벨을 넣는 것과
+ *    **함께** 정규식을 넓힌다 — 안 그러면 다음 자리에서 같은 일이 또 조용히 지나간다.
+ *
+ * 출처(지어내지 않았다): `docs/specs/내가게매니저_제품SPEC_v1.0.md` §4.1 위험 표 +
+ * `docs/specs/…_사용자경험_상세기획_v1.0.md` 의 "대표 행동" 열.
+ */
+export const RISK_TIER_LABEL: Record<string, string> = {
+  R0: '내부 조회',
+  R1: '민감 정보 조회',
+  R2: '되돌릴 수 있는 작업',
+  R3: '외부에 나가는 작업',
+  R4: '금전·계약 · 별도 검토',
+};
+
 export function label(map: Record<string, string>, value: string | null | undefined): string {
   if (!value) return '—';
   return map[value] ?? value;

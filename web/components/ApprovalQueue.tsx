@@ -9,6 +9,7 @@ import {
   type ApprovalItem,
   type ApprovalQueue as Queue,
 } from '@/lib/approval-queue';
+import { RISK_TIER_LABEL, label } from '@/lib/case-labels';
 import { surfaces, type SurfaceKey } from '@/lib/surfaces';
 
 /**
@@ -205,7 +206,11 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                     </button>
                   </p>
                 </div>
-                <span className="state-badge state-badge--policy">{entry.riskTier}</span>
+                {/* 🔒 원시 등급(`R3`)이 아니라 **무엇이 위험한지**를 적는다. 매핑에 없으면
+                    `label()` 이 원문을 돌려주므로 새 등급이 조용히 사라지지 않는다. */}
+                <span className="state-badge state-badge--policy">
+                  {label(RISK_TIER_LABEL, entry.riskTier)}
+                </span>
               </li>
             );
           })}

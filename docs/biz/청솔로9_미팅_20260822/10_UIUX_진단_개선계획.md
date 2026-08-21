@@ -303,6 +303,23 @@ pnpm run e2e:test
 - `lib/surfaces.ts` 청솔로9 문자열
 - `manager.py` placeholder 문구 (← **이번에 새로 생김. 제품 코드다**)
 - `shell-identity.ts` `ADMIN · 본사` · `run_local_dev_api.py` actor UUID · 시드 스크립트
+- 🔴 **`app/layout.tsx` 와 `app/manifest.ts` 의 브랜드 필드**
+  (`title`·`description`·`themeColor`/`theme_color`) — 아래를 반드시 읽어라
+- 🔴 `components/BrandSprite.tsx` 의 청솔로9 BI 심볼·워드마크 · `components/AppNav.tsx` ·
+  `components/AppShell.tsx` · `app/login/page.tsx` 의 제품명
+
+🔴 **`layout.tsx` 는 파일 단위로 판단하면 반드시 틀린다** (2026-08-21 검증에서 발견).
+한 파일 안에 성격이 **둘** 있다:
+
+| 성격 | 내용 | 어디로 |
+|---|---|---|
+| 🟢 일반 결함 수정 | Pretendard `localFont` 배선 전체 — 조판이 레포가 아니라 **실행 기계**에 달려 있던 것을 고쳤다 | `main` 으로 **가야** 한다 |
+| 🔴 데모 전용 | `title` 마이파이소→청솔로9 · `description` 태그라인 · `themeColor` `#202426`→`#2a211c` | 절대 가면 안 된다 |
+
+그래서 체리픽할 때 **파일을 통째로 가져가거나 통째로 건너뛰면 둘 다 틀린다** —
+가져가면 청솔로9 브랜딩이 `main` 에 조용히 실리고, 건너뛰면 폰트 수정을 잃는다.
+`manifest.ts` 도 같은 값(`theme_color`)을 말하므로 **둘을 같이** 되돌린다.
+`main` 복구값: `마이파이소` · `MY PIE, MY BUSINESS` · `#202426`.
 
 🟢 **반대로, §12 의 수정은 대부분 `main` 으로 가야 한다** — 데모용이 아니라 일반 결함이다:
 `run_local_dev_api.py` 의 `store_id=None`(운영 신원과 모양 맞추기) · `feature-vocab.ts` 와

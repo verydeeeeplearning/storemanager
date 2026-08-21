@@ -29,7 +29,7 @@ export function StaffShell({
 }: {
   title: string;
   subtitle?: string;
-  identity: { name: string; role: string };
+  identity: { initial: string; role: string };
   /** 현재 탭. 없으면 항해를 그리지 않는다 — 화면 하나짜리 셸에서 탭은 소음이다. */
   active?: StaffNavKey;
   children: ReactNode;
@@ -39,10 +39,9 @@ export function StaffShell({
       <header className="staff-head">
         <div className="staff-head-brand">
           <BrandMark />
-          <span className="staff-head-who">
-            {identity.name}
-            <small>{identity.role}</small>
-          </span>
+          {/* 🔒 이니셜을 이름처럼 쓰지 않는다 — `AppShell` 과 같은 이유다. 여기엔
+              아바타가 없어 중복은 아니었지만, 이름 자리에 글자 하나만 뜨는 건 마찬가지다. */}
+          <span className="staff-head-who">{identity.role}</span>
         </div>
         <div className="staff-head-title">
           <h1>{title}</h1>

@@ -30,7 +30,7 @@ export async function AppShell({
   active: NavKey;
   title: string;
   subtitle?: string;
-  identity: { name: string; role: string };
+  identity: { initial: string; role: string };
   /** D-day·잠금 등 전역 안내. 없으면 렌더하지 않는다. */
   banner?: ReactNode;
   children: ReactNode;
@@ -67,12 +67,13 @@ export async function AppShell({
           ))}
         </ul>
         <div className="pos-rail-foot">
+          {/* 🔒 이니셜은 **아바타에만** 있다. 옆 줄에 또 쓰면 같은 글자가 두 번 뜬다 —
+              실제로 그랬다(2026-08-21). 넣을 이름이 없으므로 옆 줄은 역할이 맡는다. */}
           <span className="pos-avatar" aria-hidden="true">
-            {identity.name.slice(0, 1)}
+            {identity.initial}
           </span>
           <span className="pos-rail-who">
-            <b>{identity.name}</b>
-            <small>{identity.role}</small>
+            <b>{identity.role}</b>
           </span>
         </div>
       </nav>

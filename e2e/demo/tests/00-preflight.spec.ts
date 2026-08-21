@@ -40,7 +40,11 @@ test('시연 데이터가 시나리오가 기대하는 규모다', async ({ page
   await test.step(`관리 매장 ${DEMO_STORE_COUNT}곳`, async () => {
     await expect(
       counts.filter({ hasText: /^관리 매장/ }),
-      `매장 수가 ${DEMO_STORE_COUNT} 가 아니다 — 시드를 다시 확인하라`,
+      // ⚠️ 원인을 하나로 단정하지 않는다. 예전 문구는 "시드를 다시 확인하라" 였는데,
+      //    실제로 이 단언을 깨뜨린 것은 **라벨 문구 회귀**였다(2026-08-21 뮤테이션 A —
+      //    `관리 매장` 을 다른 말로 바꾸자 시드는 멀쩡한데 이 줄이 빨개졌다).
+      //    선택자가 라벨과 숫자를 **함께** 보므로 원인도 둘이다.
+      `"관리 매장 ${DEMO_STORE_COUNT}" 를 못 찾았다 — 시드(매장 수) 또는 라벨 문구가 바뀌었다`,
     ).toHaveText(new RegExp(`관리 매장\\s*${DEMO_STORE_COUNT}`));
   });
 

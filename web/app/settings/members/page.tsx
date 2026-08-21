@@ -74,7 +74,7 @@ export default async function SettingsMembersPage() {
         </p>
         <p className="pending-wiring-owner">
           테넌트 명부 조회가 생기면 이 화면에서 함께 보입니다. 지금 확인할 수 있는 것:{' '}
-          <b>{shellIdentity.name}</b> · {shellIdentity.role}
+          <b>{shellIdentity.role}</b>
         </p>
       </section>
     </AppShell>

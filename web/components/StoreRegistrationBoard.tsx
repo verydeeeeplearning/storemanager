@@ -114,13 +114,18 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
         <p className="reg-hint">
           상호와 주소를 알려주시면 지도에서 위치 후보를 찾아 드립니다. 서류는 필요하지 않습니다.
         </p>
+        {/* 🔴 예시가 `한남식당 1호점` · `서울 용산구 한남대로 …` 였다(2026-08-21 실측).
+            이 화면은 시연 S5 *"신규 가맹점은 여기서 10분이면 붙습니다"* 의 무대인데,
+            대구·부산 프랜차이즈 앞에서 서울 식당 예시가 뜬다.
+            🔒 **실재 지점명은 쓰지 않는다** — 이미 등록된 12곳과 같은 이름을 예시로 두면
+               "이걸 또 등록하나" 로 읽힌다. 아직 없는 지점을 고른다(대구 동성로·범어네거리). */}
         <div className="reg-fields">
           <label>
             <span>상호</span>
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="한남식당 1호점"
+              placeholder="예: 동성로점"
               autoComplete="organization"
             />
           </label>
@@ -129,7 +134,7 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
             <input
               value={address}
               onChange={(event) => setAddress(event.target.value)}
-              placeholder="서울 용산구 한남대로 …"
+              placeholder="예: 대구 중구 동성로 …"
               autoComplete="street-address"
             />
           </label>

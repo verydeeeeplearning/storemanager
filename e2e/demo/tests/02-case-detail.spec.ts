@@ -72,6 +72,15 @@ test('S2-④ 🔒 내부 개발자 문자열이 없다', async ({ page }) => {
     .click();
   await page.waitForURL(/\/cases\//);
 
+  // 🔴 **부재만 묻는 검사는 빈 화면에서도 통과한다.** 뮤테이션으로 실증했다(2026-08-21):
+  //    `ManagerCaseDetailSurface` 가 본문 대신 한 줄만 그리게 바꾸자 형제 4건은 전부
+  //    빨개졌는데 **이 테스트만 초록**이었다 — 라우트는 여전히 200 이고 URL 도 맞아서다.
+  //    `waitForURL` 은 "도달"만 증명하지 "그려짐"을 증명하지 않는다.
+  // 🔒 그래서 부재를 묻기 **전에** 본문이 실재함을 먼저 세운다. `05-no-jargon` 이
+  //    `ROUTE_CONTENT_MARKER` 로 쓰는 것과 같은 처방이다.
+  await expect(page.locator('.case-hero h1')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '목표와 현재 판단' })).toBeVisible();
+
   for (const jargon of ['durable ManagerCase', 'snapshot version', '근거에 따라 상태를 표시']) {
     await expect(page.getByText(jargon), `개발자 문자열 노출: ${jargon}`).toHaveCount(0);
   }
