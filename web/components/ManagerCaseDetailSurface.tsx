@@ -60,17 +60,78 @@ function parseRefs(value: string): string[] {
   return [...new Set(value.split('\n').map((item) => item.trim()).filter(Boolean))];
 }
 
+/** 감사 이벤트 종류 → 사람 말. 매핑에 없으면 원문이 그대로 나온다. */
+const EVENT_LABEL: Record<string, string> = {
+  'case.opened': '사안 등록',
+  'case.lifecycle_transitioned': '상태 변경',
+  'case.plan_revised': '계획 수정',
+  'case.assigned': '담당자 지정',
+  'case.acknowledged': '확인함',
+  'case.taken_over': '사람이 이어받음',
+  'case.stopped': '진행 중지',
+  'case.resolved': '종결',
+  'case.reopened': '다시 열림',
+};
+
+/** 누가 한 일인가. `redaction_profile` 은 화면에서 뺐다 — 사용자에게 의미가 없다. */
+const ACTOR_LABEL: Record<string, string> = {
+  platform_service_account: '시스템',
+  user: '사람',
+  agent: '에이전트',
+};
+
+/** 기록 항목의 키 → 사람 말. 매핑에 없으면 원문을 그대로 둔다(새 키가 조용히 숨지 않게). */
+const FACT_KEY_LABEL: Record<string, string> = {
+  ref: '참조',
+  step: '단계',
+  at: '시각',
+  by: '작성자',
+  note: '메모',
+  source: '출처',
+  kind: '종류',
+};
+
+/** 항목이 전부 `{ ref: … }` 하나뿐인가 — 그러면 표가 아니라 목록이 맞다. */
+function isRefOnly(items: Record<string, unknown>[]): boolean {
+  return (
+    items.length > 0 &&
+    items.every((item) => Object.keys(item).length === 1 && typeof item.ref === 'string')
+  );
+}
+
+/**
+ * 🔴 **빈 카드를 만들지 않는다** (2026-08-21). 종전에는 항목이 0개여도 카드를 그리고
+ *    안에 `기록된 항목이 없습니다.` 를 넣었다. 그래서 케이스 상세에 **속 빈 상자 여러
+ *    개가 나란히** 서서 제품이 비어 보였다.
+ *
+ * 🔒 **그렇다고 없는 것을 감추지도 않는다.** 무엇이 아직 안 채워졌는지는 부모가
+ *    `MissingSections` 로 **한 줄에 모아** 말한다 — 상자 N개가 아니라 문장 하나로.
+ *
+ * 🔴 그리고 `{ ref: … }` 하나뿐인 항목을 `dt`/`dd` 표로 그려서 화면에 **`1. ref`** 가
+ *    떴다. 키가 하나면 그건 표가 아니라 목록이다.
+ */
 function FactRows({ title, items }: { title: string; items: Record<string, unknown>[] }) {
+  if (items.length === 0) return null;
   return (
     <section className="case-card" aria-label={title}>
       <h2>{title}</h2>
-      {items.length === 0 ? <p className="case-empty">기록된 항목이 없습니다.</p> : (
+      {isRefOnly(items) ? (
+        // 🔒 ref 문자열은 **일부러 남긴다** — 추적 가능하다는 증거다(시연 시나리오 S2).
+        <ul className="case-refs">
+          {items.map((item) => (
+            <li key={String(item.ref)}><code>{String(item.ref)}</code></li>
+          ))}
+        </ul>
+      ) : (
         <ol className="case-records">
           {items.map((item, index) => (
             <li key={`${title}-${index}`}>
               <dl>
                 {Object.entries(item).map(([key, value]) => (
-                  <div key={key}><dt>{key}</dt><dd>{valueText(value)}</dd></div>
+                  <div key={key}>
+                    <dt>{FACT_KEY_LABEL[key] ?? key}</dt>
+                    <dd>{valueText(value)}</dd>
+                  </div>
                 ))}
               </dl>
             </li>
@@ -78,6 +139,16 @@ function FactRows({ title, items }: { title: string; items: Record<string, unkno
         </ol>
       )}
     </section>
+  );
+}
+
+/** 아직 안 채워진 구역을 **한 줄로** 말한다. 빈 상자 여러 개를 대신하는 자리다. */
+function MissingSections({ names }: { names: string[] }) {
+  if (names.length === 0) return null;
+  return (
+    <p className="case-missing">
+      아직 기록되지 않았습니다 — {names.join(' · ')}
+    </p>
   );
 }
 
@@ -217,14 +288,30 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
           <FactRows title="계획" items={detail.plan_steps} />
           <FactRows title="확정 사실" items={detail.canonical_facts} />
           <FactRows title="근거" items={detail.evidence} />
+          <MissingSections
+            names={(
+              [
+                ['계획', detail.plan_steps],
+                ['확정 사실', detail.canonical_facts],
+                ['근거', detail.evidence],
+              ] as const
+            )
+              .filter(([, items]) => items.length === 0)
+              .map(([name]) => name)}
+          />
           <section className="case-card" aria-labelledby="case-timeline-title">
             <h2 id="case-timeline-title">변경 이력</h2>
             <ol className="case-timeline">
               {events.items.map((item) => (
                 <li key={item.event_id}>
-                  <strong>{item.event_type}</strong>
-                  <span>{displayTime(item.occurred_at)} · {item.actor_type}</span>
-                  <small>근거 {item.evidence_refs.length}건 · {item.redaction_profile}</small>
+                  {/* 🔴 셋 다 원문 enum 이 그대로 떴다 — `case.lifecycle_transitioned` ·
+                      `platform_service_account` · `audit_safe_v1`. 감사 이력은 대표에게
+                      보여주는 화면이라 읽히는 말이어야 한다. */}
+                  <strong>{label(EVENT_LABEL, item.event_type)}</strong>
+                  <span>
+                    {displayTime(item.occurred_at)} · {label(ACTOR_LABEL, item.actor_type)}
+                  </span>
+                  <small>근거 {item.evidence_refs.length}건</small>
                 </li>
               ))}
             </ol>

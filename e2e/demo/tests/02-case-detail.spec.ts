@@ -78,3 +78,42 @@ test('S2-④ 🔒 내부 개발자 문자열이 없다', async ({ page }) => {
   // `Version 4` 는 사용자에게 의미가 없어 상태 그리드에서 뺐다.
   await expect(page.locator('.case-status-grid').getByText('Version')).toHaveCount(0);
 });
+
+test('S2-⑤ 🔴 속 빈 카드를 세워 두지 않는다 (그러나 부재는 말한다)', async ({ page }) => {
+  await page.goto(ROUTES.today);
+  await page
+    .getByRole('region', { name: '내 결정이 필요한 일' })
+    .getByRole('article')
+    .first()
+    .locator('.briefing-state')
+    .getByRole('link')
+    .click();
+  await page.waitForURL(/\/cases\//);
+
+  await test.step('빈 구역이 카드로 서지 않는다', async () => {
+    // 🔴 종전에는 항목 0개여도 카드를 그리고 안에 이 문구를 넣었다. 그래서 속 빈 상자가
+    //    나란히 서서 제품이 비어 보였다.
+    await expect(page.getByText('기록된 항목이 없습니다.')).toHaveCount(0);
+  });
+
+  await test.step('🔒 대신 무엇이 비었는지 한 줄로 말한다', async () => {
+    // 감추는 것이 아니다 — 시연 데이터에는 `계획` 이 아직 없다.
+    await expect(page.locator('.case-missing')).toContainText('아직 기록되지 않았습니다');
+    await expect(page.locator('.case-missing')).toContainText('계획');
+  });
+
+  await test.step('ref 는 목록으로 그린다 — `1. ref` 같은 원시 키가 없다', async () => {
+    const refs = page.locator('.case-refs code');
+    expect(await refs.count(), 'ref 목록이 비었다 — 양성 대조가 성립하지 않는다').toBeGreaterThan(0);
+    await expect(refs.first()).toContainText(':');
+    // 단일 키 객체를 dt/dd 표로 그리던 흔적.
+    await expect(page.locator('.case-records dt', { hasText: /^ref$/ })).toHaveCount(0);
+  });
+
+  await test.step('변경 이력이 원문 enum 을 노출하지 않는다', async () => {
+    for (const raw of ['case.lifecycle_transitioned', 'case.opened', 'platform_service_account', 'audit_safe_v1']) {
+      await expect(page.getByText(raw), `원문 enum 노출: ${raw}`).toHaveCount(0);
+    }
+    await expect(page.locator('.case-timeline strong').first()).toBeVisible();
+  });
+});
