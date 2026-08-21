@@ -252,6 +252,11 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .case-hero { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 40px; padding: 40px 0 28px; border-bottom: 1px solid var(--line); }
 .case-hero h1 { margin: 0 0 14px; font-size: clamp(26px, 2.4vw, 34px); font-weight: 700; line-height: 1.28; letter-spacing: -.03em; }
 .case-hero p { color: var(--muted); line-height: 1.65; }
+/* 🔒 케이스 → 그 일을 자세히 보는 기능 화면으로 가는 길. 요약과 구분되게 브랜드색을
+   쓰되 버튼처럼 키우지는 않는다 — 주 행동은 우측 `다음 작업` 패널이 갖는다. */
+.case-feature-link { margin: 14px 0 0; }
+.case-feature-link button { padding: 0; color: var(--brand-dark); font-weight: 700; background: none; border: 0; cursor: pointer; }
+.case-feature-link button:disabled { opacity: .55; cursor: default; }
 .case-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
 .case-status-grid div { padding: 12px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .case-status-grid dt, .case-summary-list dt, .case-records dt { color: var(--muted); font-size: 11px; font-weight: 700; }

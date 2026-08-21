@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useMemo, useState } from 'react';
 
@@ -12,6 +13,7 @@ import {
   label,
 } from '@/lib/case-labels';
 import { featureLabel } from '@/lib/entitlements';
+import { featureScreenOf } from '@/lib/feature-screens';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
 
 type Props = { bundle: ManagerCaseBundle };
@@ -179,6 +181,40 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
   const [message, setMessage] = useState('');
   const selectedCommand = allowedCommands.includes(command) ? command : allowedCommands[0];
 
+  /**
+   * 이 케이스의 **매장으로 전환한 뒤** 기능 화면을 연다.
+   *
+   * 🔴 **평범한 링크로는 틀린 매장을 보여준다** (2026-08-21 실측). 기능 화면은
+   *    `loadStoreContext()` 가 읽는 **선택 매장 쿠키**로 대상을 정하는데, 그 쿠키는
+   *    `POST /api/stores/select` 로만 바뀐다. 그래서 칠곡점 케이스에서 링크를 누르면
+   *    광안점 마진이 떴다 — 잘못된 매장의 숫자를 보여주는 링크는 없느니만 못하다.
+   *
+   * 🔒 전환에 실패하면 **이동하지 않는다.** 이동해 버리면 다른 매장 데이터를 이 케이스의
+   *    것으로 읽게 된다. 실패는 조용히 넘기지 않고 문구로 말한다.
+   */
+  async function openFeatureScreen() {
+    const screen = featureScreenOf(detail.case.feature_id);
+    if (!screen || pending) return;
+    setPending(true);
+    setMessage('');
+    try {
+      const response = await fetch('/api/stores/select', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ storeId: detail.case.store_id }),
+      });
+      if (!response.ok) {
+        setMessage('이 케이스의 매장으로 전환하지 못했습니다. 좌측 상단에서 매장을 바꿔 주세요.');
+        return;
+      }
+      router.push(screen.href);
+    } catch {
+      setMessage('이 케이스의 매장으로 전환하지 못했습니다. 좌측 상단에서 매장을 바꿔 주세요.');
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedCommand || pending) return;
@@ -260,6 +296,25 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
           */}
           {detail.summary?.trim() && detail.summary.trim() !== detail.case.title && (
             <p>{detail.summary}</p>
+          )}
+          {/*
+            🔴 **여기가 막다른 길이었다** (2026-08-21 실측). 케이스 상세에서 나가는 링크가
+               **0개**라, *"칠곡점 마진이 4.2%p 낮습니다"* 를 눌러 들어오면 끝이었다 —
+               그 마진을 **자세히 보는 화면**(`/store/margin`)으로 가는 길이 없었다.
+               사용자는 무슨 일인지 알게 된 자리에서 다시 좌측 네비로 나가 매장 → 마진을
+               찾아 들어가야 했다. 업무는 "문제를 본다 → 파고든다 → 조치한다" 로 이어지는데
+               제품이 두 번째에서 끊고 있었다.
+
+            🔒 **케이스가 이미 자기 기능을 안다** (`feature_id`). 새 값을 만들지 않고
+               `featureScreenOf` 레지스트리(F05→`/store/margin` …)를 그대로 쓴다.
+               매핑이 없는 기능(F01~F04)은 링크를 그리지 않는다 — 없는 화면으로 보내지 않는다.
+          */}
+          {featureScreenOf(detail.case.feature_id) && (
+            <p className="case-feature-link">
+              <button type="button" onClick={openFeatureScreen} disabled={pending}>
+                {featureLabel(detail.case.feature_id)} 화면에서 자세히 보기 →
+              </button>
+            </p>
           )}
         </div>
         <dl className="case-status-grid">
