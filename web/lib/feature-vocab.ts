@@ -73,6 +73,30 @@ const CAMPAIGN_REASON_LABEL: Record<string, string> = {
 };
 
 /**
+ * 캠페인이 **추천될 때** 함께 나오는 한계 문구 (`growth.py` 의 `limitations`).
+ *
+ * 🔴 라벨러를 거치지 않아 영문 snake_case 가 그대로 떴다(2026-08-21 실측):
+ *    `capacity_uses_forecast_peak_units_as_a_local_proxy` …
+ *    하필 이 넷은 **추천을 어디까지 믿어야 하는지**를 말하는 문장이라, 읽히지 않으면
+ *    추천만 남고 단서가 사라진다 — 이 제품이 가장 피하려는 모양이다.
+ *
+ * 🔒 `사유`(추천 못 할 이유)와 `한계`(추천하되 이만큼만)는 **다른 어휘**다. 한 맵에
+ *    섞으면 어느 쪽이 빠졌는지 알 수 없어진다.
+ */
+const CAMPAIGN_LIMITATION_LABEL: Record<string, string> = {
+  capacity_uses_forecast_peak_units_as_a_local_proxy:
+    '처리 가능 수량은 예측 피크값을 대신 쓴 근사치입니다',
+  direct_cost_margin_is_not_operating_profit: '여기의 마진은 영업이익이 아닙니다 (직접원가 기준)',
+  budget_is_revalidated_against_exact_plan_offer_facts: '예산은 실제 발송안에서 다시 확인합니다',
+  preview_only_no_external_dispatch: '미리보기까지만 — 외부로 발송하지 않습니다',
+  forecast_peak_units_proxy: '예측 피크값을 대신 쓴 근사치입니다',
+};
+
+export function campaignLimitationLabel(limitation: string): string {
+  return CAMPAIGN_LIMITATION_LABEL[limitation] ?? unknown(limitation);
+}
+
+/**
  * `finance.py` 의 `missing.append` 4형태.
  *
  * ⚠️ 셋은 **행 id 가 붙는다**(`sales.row:<uuid>.…`). 통째로 대조하면 영원히 안 맞으므로

@@ -59,11 +59,11 @@ describe('F05 마진', () => {
       data: {
         metric_label: '마진',
         excluded_costs: [],
-        calculation_status: 'calculated',
+        calculation_status: 'complete',
         missing_fields: [],
         total_direct_cost_margin_krw: 1234567,
         direct_cost_margin_rate: 0.421,
-        lines: [{ menu_name: '아메리카노', direct_cost_margin_krw: 2500 }],
+        lines: [{ name: '아메리카노', direct_cost_margin_krw: 2500 }],
       },
     });
     expect(view?.status).toBe('ready');
@@ -101,7 +101,12 @@ describe('F07 재고', () => {
 
   it('🔒 제안 전용이라는 사실을 화면에 남긴다', () => {
     const view = parseInventoryView({ snapshot: null, items: [], effect_capability: 'PROPOSAL_ONLY' });
-    expect(view?.notes.some((note) => note.value === 'PROPOSAL_ONLY')).toBe(true);
+    // 🔒 **사실이 남는지**를 묻지, 원시 enum 이 남는지를 묻지 않는다. 예전엔
+    //    `=== 'PROPOSAL_ONLY'` 로 고정해서, 화면에 대문자 영문이 그대로 뜨는 상태를
+    //    테스트가 **요구**하고 있었다 — 하필 이 값이 "제안만 하고 실행하지 않는다" 라는
+    //    이 제품의 핵심 주장이라, 은어로 두면 그 주장이 전달되지 않는다.
+    expect(view?.notes.some((note) => note.label === '실행 범위')).toBe(true);
+    expect(view?.notes.some((note) => note.value.includes('제안만'))).toBe(true);
   });
 
   it('스냅샷이 있고 품목이 0건이면 empty', () => {
@@ -155,14 +160,14 @@ describe('🔒 세 상태가 실제로 갈린다 — 공허한 통과 방지', (
     const statuses = new Set([
       parseMarginView(BLOCKED_MARGIN)?.status,
       parseMarginView({
-        data: { calculation_status: 'calculated', missing_fields: [], lines: [], excluded_costs: [] },
+        data: { calculation_status: 'complete', missing_fields: [], lines: [], excluded_costs: [] },
       })?.status,
       parseMarginView({
         data: {
-          calculation_status: 'calculated',
+          calculation_status: 'complete',
           missing_fields: [],
           excluded_costs: [],
-          lines: [{ menu_name: 'x', direct_cost_margin_krw: 1 }],
+          lines: [{ name: 'x', direct_cost_margin_krw: 1 }],
         },
       })?.status,
     ]);
