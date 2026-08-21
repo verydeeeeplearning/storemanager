@@ -38,9 +38,16 @@ export type BriefingScope = {
    *    한 번도 말하지 않았다** — 주장은 화면 밖에 있으면 존재하지 않는 것과 같다.
    */
   readonly suppressedCount: number;
-  /** 손대지 않아도 끝난 건수. */
-  readonly autoClosedCount: number;
 };
+
+/*
+ * ⚠️ **자동 종결은 여기 두지 않는다.** 한 번 넣었다가 뺐다 — `briefing-triage.ts` 의
+ *    `autoClosedCount()` 가 이미 그 값을 소유하고, `/today` 가 전용 구획으로 그린다.
+ *    여기에 또 두면 같은 화면이 같은 사실을 두 번 말하고, 더 나쁘게는 **"모름"의 처리가
+ *    갈린다** — 임자는 `null` 로 두는데(0 은 "없었다"는 주장이라 L4 투명 노출을
+ *    무력화한다) 이 파일의 `count()` 는 0 으로 떨어뜨렸다. 한 화면에 두 가지 정직함이
+ *    생기는 것이 이 파일이 막으려던 바로 그 병이다.
+ */
 
 function count(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
@@ -64,7 +71,6 @@ export function briefingScope(briefing: ManagerBriefing | null): BriefingScope |
     normalStoreCount: Math.max(0, storeCount - attentionStoreCount),
     metricCount: count(briefing.normal_summary?.metric_count),
     suppressedCount: count(briefing.normal_summary?.suppressed_nonurgent_decision_count),
-    autoClosedCount: count(briefing.normal_summary?.auto_closed_count),
   };
 }
 
@@ -96,11 +102,4 @@ export function foldedSentence(scope: BriefingScope): string | null {
   if (parts.length === 0) return null;
   // 🔒 "접어 뒀다" 는 **아직 남아 있다**는 뜻이다. 종결과 한 문장에 섞지 않는다.
   return `${parts.join(' · ')}를 접어 뒀습니다`;
-}
-
-/** 손대지 않아도 끝난 건수. 🔒 위 문장과 섞지 않는다 — 접힘이 아니라 종결이다. */
-export function autoClosedSentence(scope: BriefingScope): string | null {
-  return scope.autoClosedCount > 0
-    ? `손대지 않아도 끝난 일 ${scope.autoClosedCount}건`
-    : null;
 }

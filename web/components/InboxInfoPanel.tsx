@@ -1,5 +1,5 @@
 import type { BriefingScope } from '@/lib/briefing-scope';
-import { autoClosedSentence, foldedSentence, scopeSentence } from '@/lib/briefing-scope';
+import { foldedSentence, scopeSentence } from '@/lib/briefing-scope';
 
 /**
  * 알림함 "정보" 칸 (PLAN_54 C1 Phase 1).
@@ -22,7 +22,6 @@ export function InboxInfoPanel({ scope }: { scope: BriefingScope | null }) {
         <>
           <p className="reg-hint">{foldedSentence(scope) ?? '접어 둔 항목은 없습니다.'}</p>
           <p className="reg-hint">{scopeSentence(scope)}</p>
-          {autoClosedSentence(scope) && <p className="reg-hint">{autoClosedSentence(scope)}</p>}
         </>
       )}
     </section>

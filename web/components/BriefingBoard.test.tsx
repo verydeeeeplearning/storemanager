@@ -59,7 +59,7 @@ describe('BriefingBoard — 얼마나 줄였는지', () => {
     expect(screen.getByText('접어 둔 항목은 없습니다')).toBeTruthy();
   });
 
-  it('🔒 "접었다" 와 "끝났다" 를 다른 줄로 말한다', () => {
+  it('⚠️ 자동 종결은 이 컴포넌트가 말하지 않는다 — `/today` 가 전용 구획으로 그린다', () => {
     render(
       <BriefingBoard
         briefing={briefingFixture({
@@ -72,7 +72,8 @@ describe('BriefingBoard — 얼마나 줄였는지', () => {
     );
 
     expect(screen.getByText(/덜 급한 결정 2건/)).toBeTruthy();
-    expect(screen.getByText('손대지 않아도 끝난 일 4건')).toBeTruthy();
+    // 한 화면이 같은 사실을 두 번 말하면 점주는 두 개의 일로 센다.
+    expect(screen.queryByText(/끝난 일 4건/)).toBeNull();
   });
 });
 

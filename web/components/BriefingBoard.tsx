@@ -1,11 +1,6 @@
 import Link from 'next/link';
 
-import {
-  autoClosedSentence,
-  briefingScope,
-  foldedSentence,
-  scopeSentence,
-} from '@/lib/briefing-scope';
+import { briefingScope, foldedSentence, scopeSentence } from '@/lib/briefing-scope';
 import {
   ATTENTION_LABEL,
   EXECUTION_LABEL,
@@ -158,7 +153,6 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
              web 전체에 0건이었다 — 줄여 준다는 주장이 화면 밖에 있었다.
         */}
         <span>{foldedSentence(scope) ?? '접어 둔 항목은 없습니다'}</span>
-        {autoClosedSentence(scope) && <span>{autoClosedSentence(scope)}</span>}
         {briefing.connection_warnings.length > 0 && (
           <span role="status">연결 경고 {briefing.connection_warnings.length}건</span>
         )}

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  autoClosedSentence,
-  briefingScope,
-  foldedSentence,
-  scopeSentence,
-} from '@/lib/briefing-scope';
+import { briefingScope, foldedSentence, scopeSentence } from '@/lib/briefing-scope';
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
 import { normalSummary } from '@/lib/normal-summary';
 
@@ -147,21 +142,14 @@ describe('접힘 문장 — 얼마나 줄였는지', () => {
     expect(foldedSentence(scope)).toContain('덜 급한 결정 5건');
   });
 
-  it('🔒 "접었다" 와 "끝났다" 를 한 문장에 뭉개지 않는다', () => {
+  it('🔒 "접었다"(아직 남아 있다)를 "끝났다"(더 볼 것이 없다)로 말하지 않는다', () => {
+    // ⚠️ 자동 종결 건수는 **이 파일의 것이 아니다.** 한 번 넣었다가 뺐다 —
+    //    `briefing-triage.autoClosedCount()` 가 임자이고 `/today` 가 전용 구획으로
+    //    그린다. 둘로 두면 "모름"의 처리가 갈렸다(임자는 null, 여기는 0).
     const scope = briefingScope(
-      briefing({
-        normal_summary: normalSummary({
-          suppressed_nonurgent_decision_count: 2,
-          auto_closed_count: 4,
-        }),
-      }),
+      briefing({ normal_summary: normalSummary({ suppressed_nonurgent_decision_count: 2 }) }),
     )!;
+    expect(foldedSentence(scope)).toContain('접어 뒀습니다');
     expect(foldedSentence(scope)).not.toContain('끝난');
-    expect(autoClosedSentence(scope)).toBe('손대지 않아도 끝난 일 4건');
-  });
-
-  it('자동 종결이 0이면 그 줄은 나오지 않는다', () => {
-    const scope = briefingScope(briefing())!;
-    expect(autoClosedSentence(scope)).toBeNull();
   });
 });
