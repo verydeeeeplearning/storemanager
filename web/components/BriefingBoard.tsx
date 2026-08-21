@@ -1,6 +1,12 @@
 import Link from 'next/link';
 
 import {
+  autoClosedSentence,
+  briefingScope,
+  foldedSentence,
+  scopeSentence,
+} from '@/lib/briefing-scope';
+import {
   ATTENTION_LABEL,
   EXECUTION_LABEL,
   dropInternalText,
@@ -122,19 +128,11 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
    *    몇 곳뿐" 이 핵심 주장인데, 종전에는 `정상 운영은 한 줄로 접었습니다` 라는
    *    **우리 쪽 사정**을 푸터에 적어 두었다. 헤더로 올리고 사용자 쪽 문장으로 바꾼다.
    *
-   * 🔒 **숫자를 지어내지 않는다.** `normal_summary.store_count` 는 *정상 매장 수*가
-   *    아니라 **접근 가능한 전체 매장 수**다(2026-08-21 실측 — 12건 전부 계수).
-   *    그래서 "N곳 중 M곳 정상" 을 그 필드로 만들 수 없다. 대신 지금 화면에 실제로
-   *    올라온 항목의 **서로 다른 매장 수**를 세어 "확인할 곳" 으로 쓴다 — 클라이언트가
-   *    가진 데이터에서 유도되는 값이라 근거가 화면 안에 있다.
+   * 🔒 **셈은 `briefing-scope` 하나가 소유한다.** 여기서 다시 세면 `/notifications` 와
+   *    갈라진다 — 실제로 갈라져 있었고, 두 화면이 정반대의 정상 매장 수를 말했다.
    */
-  const scopeCount = briefing.store_scope.length;
-  const metricCount = Number(briefing.normal_summary.metric_count ?? 0);
-  const attentionStores = new Set(
-    [...briefing.decision_items, ...briefing.in_progress_items]
-      .map((item) => item.store?.id)
-      .filter((id): id is string => Boolean(id)),
-  ).size;
+  const scope = briefingScope(briefing);
+  if (!scope) return null;
 
   return (
     <section className="briefing-board" aria-labelledby="briefing-title">
@@ -149,25 +147,18 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
         <dl className="briefing-counts">
           <div><dt>지금 볼 일</dt><dd>{briefing.decision_items.length}</dd></div>
           <div><dt>자동 처리 중</dt><dd>{briefing.in_progress_items.length}</dd></div>
-          <div><dt>관리 매장</dt><dd>{scopeCount}</dd></div>
+          <div><dt>관리 매장</dt><dd>{scope.storeCount}</dd></div>
         </dl>
       </header>
       <p className="briefing-normal">
+        <strong>{scopeSentence(scope)}</strong>
         {/*
-          세 갈래로 나눈 이유: `매장 1곳 중 1곳만 확인하면 됩니다` 처럼 **분자와 분모가
-          같을 때** 문장이 우스워진다. 0 / 전부 / 일부를 각각 말한다.
+          🔴 **"얼마나 줄였는지" 를 여기서 처음으로 말한다.** 백엔드는
+             `suppressed_nonurgent_decision_count` 를 계산해 실어 보내는데 렌더하는 코드가
+             web 전체에 0건이었다 — 줄여 준다는 주장이 화면 밖에 있었다.
         */}
-        <strong>
-          {attentionStores === 0
-            ? `매장 ${scopeCount}곳 모두 정상입니다.`
-            : attentionStores >= scopeCount
-              ? `매장 ${scopeCount}곳 전부 확인이 필요합니다.`
-              : `매장 ${scopeCount}곳 중 ${attentionStores}곳만 확인하면 됩니다.`}
-        </strong>
-        <span>
-          정상 항목은 접어 뒀습니다
-          {metricCount > 0 ? ` · 관측 지표 ${metricCount}개` : ''}
-        </span>
+        <span>{foldedSentence(scope) ?? '접어 둔 항목은 없습니다'}</span>
+        {autoClosedSentence(scope) && <span>{autoClosedSentence(scope)}</span>}
         {briefing.connection_warnings.length > 0 && (
           <span role="status">연결 경고 {briefing.connection_warnings.length}건</span>
         )}

@@ -102,7 +102,12 @@ test('정상 20건은 알림 20개가 아니라 summary 1줄로 접힌다', asyn
     //    제품이 파는 주장이라 헤더 바로 아래로 올렸고, 우리 쪽 사정이 아니라 사용자
     //    쪽 문장으로 바꿨다.
     await expect(board.getByText(/매장 \d+곳 모두 정상입니다\./)).toBeVisible();
-    await expect(board.getByText(/정상 항목은 접어 뒀습니다 · 관측 지표 20개/)).toBeVisible();
+    // 🔴 **얼마나 줄였는지를 화면이 처음으로 말한다** (PLAN_54 C1 Phase 1).
+    //    종전 문구(`정상 항목은 접어 뒀습니다`)는 *무엇을* 접었는지 말하지 않았다 —
+    //    제품이 파는 주장이 "볼 것을 줄여 준다" 인데 그 크기를 한 번도 보여주지 않았다.
+    await expect(
+      board.getByText(/덜 급한 결정 3건 · 정상 매장 2곳 · 관측 지표 20개를 접어 뒀습니다/),
+    ).toBeVisible();
   });
 
   await test.step('보드 전체 카드 수 = 0 (정상 건이 카드로 펼쳐지지 않음)', async () => {

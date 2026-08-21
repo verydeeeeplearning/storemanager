@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
+import { InboxInfoPanel } from '@/components/InboxInfoPanel';
 import { UrgentInterrupt } from '@/components/UrgentInterrupt';
 import { getVerifiedIdentity } from '@/lib/auth';
+import { briefingScope } from '@/lib/briefing-scope';
 import { featureLabel } from '@/lib/entitlements';
 import { triage } from '@/lib/briefing-triage';
 import { loadManagerBriefing } from '@/lib/manager-server';
@@ -36,6 +38,8 @@ export default async function NotificationsPage() {
   const briefing = await loadManagerBriefing(identity);
   const sections = inboxSections(briefing);
   const info = inboxInfo(briefing);
+  // 🔒 매장 수의 단일 출처. `/today` 의 `BriefingBoard` 가 부르는 것과 같은 함수다.
+  const scope = briefingScope(briefing);
 
   return (
     <AppShell
@@ -95,18 +99,22 @@ export default async function NotificationsPage() {
             </section>
           ))}
 
-          {/* 🔒 정보는 카드로 펼치지 않는다 — 정상 운영이 개별 알림이 되면 소음이다. */}
-          <section className="inbox-section" aria-labelledby="inbox-info">
-            <h2 id="inbox-info">정보</h2>
-            <p className="reg-hint">
-              {info.storeCount === null || info.metricCount === null
-                ? '정상 운영 요약을 확인하지 못했습니다.'
-                : `정상 운영 매장 ${info.storeCount}곳 · 관측 지표 ${info.metricCount}개는 한 줄로 접었습니다.`}
-            </p>
-            {info.connectionWarnings.length > 0 && (
-              <p className="reg-hint">연결 경고 {info.connectionWarnings.length}건</p>
-            )}
-          </section>
+          {/*
+            🔒 정보는 카드로 펼치지 않는다 — 정상 운영이 개별 알림이 되면 소음이다.
+
+            🔴 **여기가 `/today` 와 정면으로 충돌하고 있었다** (2026-08-21 실측).
+               이 자리는 `normal_summary.store_count` 를 읽어 "정상 운영 매장 12곳" 이라
+               말했는데, 그 필드는 *정상* 매장 수가 아니라 **접근 가능한 전체 매장 수**다.
+               같은 시각 `/today` 는 "12곳 중 3곳만 확인하면 됩니다" 라고 말했다 —
+               한 화면군의 두 장이 정상 매장 수를 9와 12로 다르게 셌다.
+
+            🔒 이제 두 화면이 `briefingScope()` **하나**를 부른다. 그 함수를 흔들면
+               둘이 함께 빨개진다(`InboxInfoPanel.test.tsx` · `BriefingBoard.test.tsx`).
+          */}
+          <InboxInfoPanel scope={scope} />
+          {info.connectionWarnings.length > 0 && (
+            <p className="reg-hint">연결 경고 {info.connectionWarnings.length}건</p>
+          )}
         </div>
       )}
     </AppShell>

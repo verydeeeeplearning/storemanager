@@ -120,24 +120,26 @@ describe('동일 사건 1카드', () => {
 
 describe('정보 칸', () => {
   it('요약만 준다 — 개별 카드가 아니다', () => {
+    // 🔒 매장 수는 더 이상 여기서 나오지 않는다 — `briefing-scope.ts` 가 소유한다.
     const info = inboxInfo(briefingOf([], [], { store_count: 3, metric_count: 12 }));
-    expect(info).toEqual({ storeCount: 3, metricCount: 12, connectionWarnings: [] });
+    expect(info).toEqual({ connectionWarnings: [] });
   });
 
-  it('🔒 모르면 null 이다 — 0 은 "매장이 없다"는 주장이 된다', () => {
+  it('🔒 저하된 요약이 와도 정보 칸이 숫자를 지어내지 않는다', () => {
     // 🔒 **"없음" 을 만들려면 캐스트가 필요하다.** 백엔드 계약이 이 필드들을 **필수**로
-    //    선언하므로(PLAN_53 Phase 2) 빈 요약은 tsc 를 통과하지 못하고, 빌더 기본값을
-    //    쓰면 `0` 이 들어가 이 테스트의 전제가 사라진다. 그러나 저하된 BFF·구버전 서버는
-    //    **여전히 이 본문을 보낼 수 있고**, 그때 화면이 "매장 0곳" 이라고 말하면 그건
-    //    모른다는 사실이 아니라 **없다는 주장**이 된다. 그 경로를 일부러 밟는다.
+    //    선언하므로(PLAN_53 Phase 2) 빈 요약은 tsc 를 통과하지 못한다. 그러나 저하된
+    //    BFF·구버전 서버는 **여전히 이 본문을 보낼 수 있다.**
+    //
+    //    옛 코드는 이때 `storeCount: null` 을 내고 화면이 "확인하지 못했습니다" 로
+    //    떨어졌다. 지금은 매장 수 자체가 이 함수의 것이 아니다 — 숫자를 만들 자리가
+    //    없으니 지어낼 수도 없다. "0 은 매장이 없다는 주장이 된다" 라는 원래 걱정은
+    //    `briefing-scope.test.ts` 로 옮겨 갔다.
     const absent = {} as NormalSummary;
 
     expect(inboxInfo({ ...briefingOf([]), normal_summary: absent })).toEqual({
-      storeCount: null,
-      metricCount: null,
       connectionWarnings: [],
     });
-    expect(inboxInfo(null).storeCount).toBeNull();
+    expect(inboxInfo(null)).toEqual({ connectionWarnings: [] });
   });
 
   it('연결 경고를 그대로 전달한다', () => {
