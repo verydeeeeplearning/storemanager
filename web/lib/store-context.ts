@@ -1,3 +1,5 @@
+import { isMapConfirmed } from '@/lib/onboarding-status';
+
 /**
  * 매장 컨텍스트 `E0` — 어느 매장을 보고 있는가 (`SPEC_화면_배선` §7.5 · 스토리보드 `E0`).
  *
@@ -18,6 +20,8 @@ export type SwitchableStore = {
   readonly name: string;
   readonly onboardingState: string;
   readonly mapState: string;
+  /** 🔒 `isMapConfirmed` 가 요구한다 — 확정 판정을 여기서 다시 쓰지 않기 위해 들고 다닌다. */
+  readonly mapPlaceRef: string | null;
 };
 
 /**
@@ -66,7 +70,7 @@ export function storeBadge(store: SwitchableStore): StoreBadge {
   if (store.onboardingState === 'REVIEW_REQUIRED' || store.mapState === 'MATCH_MANUAL_REVIEW') {
     return { label: '확인 중', tone: 'wait', hint: '등록 내용을 확인하고 있습니다.', unlocked: false };
   }
-  if (store.mapState === 'MATCH_CONFIRMED') {
+  if (isMapConfirmed(store)) {
     return { label: '등록 진행 중', tone: 'wait', hint: '지도 확인은 끝났습니다. 등록 완료만 남았습니다.', unlocked: false };
   }
   return {

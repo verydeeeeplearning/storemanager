@@ -33,7 +33,7 @@ export default async function StorePage() {
     <AppShell
       active="store"
       title="매장"
-      subtitle={store ? `${store.name} · 기능 5+ 게이트` : '기능 5+ 게이트 허브'}
+      subtitle={store ? `${store.name} · 기능별 사용 범위` : '기능별 사용 범위'}
       identity={identity}
       banner={<GraceBanner status={status} />}
     >

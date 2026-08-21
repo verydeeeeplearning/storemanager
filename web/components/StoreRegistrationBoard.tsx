@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import {
+  isMapConfirmed,
   MAP_POLL_INTERVAL_MS,
   mapSearchInProgress,
   shouldPollMapSearch,
@@ -210,7 +211,9 @@ function StoreRow({
   const map = MAP_LABEL[store.mapState] ?? { text: store.mapState, tone: 'sys' };
   const active = store.onboardingState === 'STORE_ACTIVE';
   const searching = mapSearchInProgress(store);
-  const confirmed = store.mapState === 'MATCH_CONFIRMED';
+  // 🔒 확정 판정은 `isMapConfirmed` 하나가 한다 — 여기서 다시 묻지 않는다.
+  //    같은 질문을 화면마다 손으로 물으면 그중 하나가 다른 답을 낸다(2026-08-21 실측).
+  const confirmed = isMapConfirmed(store);
 
   return (
     <li className="reg-row">

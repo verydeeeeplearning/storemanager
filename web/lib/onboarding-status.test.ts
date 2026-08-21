@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MAP_POLL_MAX_ATTEMPTS,
   graceState,
+  isMapConfirmed,
   mapSearchInProgress,
   parseOnboardingStatus,
   parseStores,
@@ -198,5 +199,39 @@ describe('지도 검색 진행 판정', () => {
   it('진행 중인 매장이 없으면 폴링하지 않는다', () => {
     expect(shouldPollMapSearch([store({ mapSearchAttempted: true })], 0)).toBe(false);
     expect(shouldPollMapSearch([], 0)).toBe(false);
+  });
+});
+
+describe('지도 확정 판정 — 이 질문의 유일한 답', () => {
+  const store = (overrides: Partial<OnboardingStore> = {}): OnboardingStore => ({
+    id: 's1',
+    name: '광안점',
+    address: '부산 수영구 광안로 10',
+    mapState: 'MATCH_CONFIRMED',
+    onboardingState: 'STORE_ACTIVE',
+    mapPlaceRef: 'place-1',
+    candidates: [],
+    mapSearchAttempted: true,
+    ...overrides,
+  });
+
+  it('상태와 참조가 함께 있으면 확정이다', () => {
+    expect(isMapConfirmed(store())).toBe(true);
+  });
+
+  it('🔴 상태만 있고 참조가 없으면 확정이 아니다', () => {
+    // 제품이 만들 수 없는 조합이다(전이표의 `(SUGGESTED, CONFIRM)` 이 두 컬럼을 한
+    // 문장에서 쓴다). 그런데 시드의 raw INSERT 가 실제로 만들었고, 그때 `/settings/stores`
+    // 는 12곳 전부에 "지도 확인 전"을, 등록 보드는 "확정"을 말했다.
+    expect(isMapConfirmed(store({ mapPlaceRef: null }))).toBe(false);
+  });
+
+  it('🔒 참조만 있고 상태가 아직이면 확정이 아니다 — 후보 제시는 확정이 아니다', () => {
+    expect(isMapConfirmed(store({ mapState: 'MATCH_SUGGESTED' }))).toBe(false);
+  });
+
+  it('🔒 모르는 상태는 확정으로 떨어지지 않는다', () => {
+    // 확정 쪽으로 떨어뜨리면 새 상태가 생길 때마다 게이트가 조용히 열린다.
+    expect(isMapConfirmed(store({ mapState: 'MATCH_SOMETHING_NEW' }))).toBe(false);
   });
 });

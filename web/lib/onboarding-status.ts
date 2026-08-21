@@ -165,6 +165,55 @@ export function mapSearchInProgress(store: OnboardingStore): boolean {
   return store.mapState === 'MATCH_PENDING' && !store.mapSearchAttempted;
 }
 
+/**
+ * 이 매장의 **지도 위치가 확정됐는가** — 이 질문의 유일한 답이다.
+ *
+ * 🔴 **2026-08-21 — 같은 질문에 답하는 술어가 셋이었다** (실측).
+ *
+ * | 어디 | 무엇을 물었나 |
+ * |---|---|
+ * | 백엔드 `commit_store` | `map_state == 'MATCH_CONFIRMED'` |
+ * | `StoreRegistrationBoard` | `mapState === 'MATCH_CONFIRMED'` |
+ * | `settings/stores` | **`mapPlaceRef !== null`** |
+ *
+ * 실물 데이터에서는 셋이 늘 일치한다 — 확정에 이르는 길은 전이표의 `(SUGGESTED, CONFIRM)`
+ * 하나뿐이고 그 writer 가 두 컬럼을 **한 문장에서** 쓰기 때문이다. 그래서 이 발산은
+ * 아무 테스트도 잡지 못했다: 픽스처도 둘을 늘 같이 심는다.
+ *
+ * 드러난 것은 **제품이 만들 수 없는 행**(시드의 raw INSERT)이 들어왔을 때였다. 그때
+ * `/settings/stores` 는 12곳 전부에 "🔒 지도 확인 전입니다" 를 붙였고, 같은 데이터를 보는
+ * 등록 보드는 확정이라고 말했다 — **두 화면이 서로를 반박했다.**
+ *
+ * 🔒 **보수적인 쪽으로 합친다**(둘 다 요구). 확정이라면서 어느 좌표인지 모르는 상태를
+ *    "확정"으로 부르면, 그 값을 쓰는 다음 화면이 빈 참조를 들고 가게 된다.
+ *
+ * ⚠️ 인자는 `OnboardingStore` 가 아니라 **실제로 읽는 두 필드**다. 매장 스위처가 쓰는
+ *    `SwitchableStore` 처럼 더 좁은 타입도 이 판정을 공유해야 하기 때문이다 — 타입을
+ *    넓게 요구하면 좁은 호출자가 자기 술어를 손으로 다시 쓰게 된다(그게 4번째 자리였다).
+ */
+export function isMapConfirmed(store: {
+  readonly mapState: string;
+  readonly mapPlaceRef: string | null;
+}): boolean {
+  return store.mapState === 'MATCH_CONFIRMED' && store.mapPlaceRef !== null;
+}
+
+/**
+ * 등록 상태의 사람 이름.
+ *
+ * 🔴 업장 관리 배지가 `STORE_ACTIVE` 를 **그대로** 그리고 있었다(2026-08-21 실측).
+ *    내부 enum 을 사용자에게 보여주는 것은 오류가 아니라 **누락**이라 아무 테스트도
+ *    잡지 않는다 — `/store` 에 `F01` 이 떴던 것과 같은 형태다.
+ *
+ * 🔒 모르는 값은 원문을 그대로 둔다. 빈 배지는 "상태가 없다"로 읽힌다.
+ */
+export const STORE_STATE_LABEL: Record<string, string> = {
+  STORE_DRAFT: '등록 중',
+  STORE_ACTIVE: '운영 중',
+  STORE_FAILED_RETRYABLE: '등록 실패 — 다시 시도',
+  REVIEW_REQUIRED: '확인 필요',
+};
+
 /** `31` §2.2 — 확인 화면 도착 시 미완료면 스켈레톤 + 5s 폴링. */
 export const MAP_POLL_INTERVAL_MS = 5_000;
 

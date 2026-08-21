@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
+import { isMapConfirmed, STORE_STATE_LABEL } from '@/lib/onboarding-status';
 import { loadShellIdentity } from '@/lib/shell-identity';
 
 /**
@@ -44,22 +45,20 @@ export default async function SettingsStoresPage() {
       ) : (
         <ul className="gate-list">
           {status.stores.map((store) => (
-            <li key={store.id} className="gate-row" data-unlocked={store.mapPlaceRef !== null}>
+            <li key={store.id} className="gate-row" data-unlocked={isMapConfirmed(store)}>
               <div>
                 <b>{store.name}</b>
                 <span className="reg-hint">{store.address ?? '주소 미확인'}</span>
-                {/* 🔒 확정은 `mapPlaceRef` 가 있을 때다 — 후보 제시는 확정이 아니다. */}
-                {store.mapPlaceRef === null && (
+                {/* 🔒 확정 판정은 `isMapConfirmed` 하나가 한다 — 여기서 다시 묻지 않는다. */}
+                {!isMapConfirmed(store) && (
                   <span className="reg-hint">
                     🔒 지도 확인 전입니다 — <Link href="/onboarding">등록 진행</Link>에서 위치를
                     확인해 주세요.
                   </span>
                 )}
               </div>
-              <span
-                className={`state-badge state-badge--${store.mapPlaceRef !== null ? 'done' : 'wait'}`}
-              >
-                {store.onboardingState}
+              <span className={`state-badge state-badge--${isMapConfirmed(store) ? 'done' : 'wait'}`}>
+                {STORE_STATE_LABEL[store.onboardingState] ?? store.onboardingState}
               </span>
             </li>
           ))}

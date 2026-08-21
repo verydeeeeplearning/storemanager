@@ -304,6 +304,11 @@ pnpm run e2e:test
 - `manager.py` placeholder 문구 (← **이번에 새로 생김. 제품 코드다**)
 - `shell-identity.ts` `ADMIN · 본사` · `run_local_dev_api.py` actor UUID · 시드 스크립트
 
+🟢 **반대로, §12 의 수정은 대부분 `main` 으로 가야 한다** — 데모용이 아니라 일반 결함이다:
+`run_local_dev_api.py` 의 `store_id=None`(운영 신원과 모양 맞추기) · `feature-vocab.ts` 와
+그 배선 · `isMapConfirmed` 술어 통합 · `STORE_STATE_LABEL` · 관련 센서 4종.
+데모 전용으로 남는 것은 **시드 스크립트**와 `e2e/demo/` 뿐이다.
+
 ---
 
 ## 9. 롤백
@@ -396,3 +401,55 @@ Phase 1~3 을 마친 뒤 화면을 보니 지적 ②(번역체)·③(직관성)�
 ## 11.8 변경 범위
 
 수정 21 파일 · 신규 6 (+536 / −287). 이 중 **`main` 에 머지하면 안 되는 것**은 §8 목록에 `manager.py` placeholder 가 추가된 형태다.
+
+---
+
+# 12. 후속 — 화면끼리 어긋나던 3군데 (2026-08-21, 같은 날 오후)
+
+§11 이 끝난 뒤 `12_기능_전체목록_및_시연범위.md` §3 에 *"시연 중 누르면 안 되는 곳 3군데"*
+로 적어 둔 모순을 고쳤다. **원인 정본과 센서 목록은 그 문서의 §3** 에 있다 — 여기서
+중복 기록하지 않고 §2(번역체)와 이어지는 부분만 남긴다.
+
+## 12.1 은어 항목이 늘어난 이유 — **문을 열었더니 뒤가 보였다**
+
+§2 는 번역체·내부 어휘를 데모 5화면 기준으로 훑었다. 그때 `/store/margin`·`/store/grants`·
+`/store/campaigns` 는 **403** 이라 본문이 존재하지 않았고, 그래서 §11.5 의 "잔여 은어"
+목록에도 잡히지 않았다. 신원 고정을 풀어 화면이 열리자 그 자리가 이렇게 보였다:
+
+> 🔒 매장 정보 없음: `annual_revenue_krw`
+> 제외된 비용 — `labor · rent · utilities · payment_fees · delivery_fees · tax · …`
+> 🔒 근거 없음: `forecast_quality_missing`
+
+🔴 **이것이 §2 가 놓친 종류가 아니라, §2 가 볼 수 없던 종류다.** 잠긴 화면은 검사 대상이
+아니었다 — [[빨간 게이트가 결함을 가린다]] 의 UI 판이다: *실패 중인 게이트 뒤는 "통과 못 함"
+이 아니라 **"실행된 적 없음"** 이다.*
+
+## 12.2 그래서 한 것
+
+- `web/lib/feature-vocab.ts` — 어휘 **44개**(제외 비용 8 · 매장 정보 4 · 캠페인 사유 22 ·
+  마진 입력 4형태)를 백엔드 원본에서 **세어** 옮겼다. 지어내지 않았다.
+- 🔒 모르는 값은 **감추지 않고 원문을 괄호에 남긴다** — 조용히 버리면 무엇이 막고 있는지
+  사라지고, 그건 빈 화면과 구별되지 않는다.
+- `feature-vocab.test.ts` 가 **파이썬 원본을 읽어** 집합 일치를 강제한다. 사본은 표류하고,
+  표류의 증상은 오류가 아니라 *"확인이 필요합니다 (foo_missing)"* 라는 **렌더에 성공하는
+  문장**이다 — 화면을 봐서는 알 수 없다.
+- 부수적으로 `STORE_ACTIVE` 배지(업장 관리)와 `preview only`·`기능 5+ 게이트` 부제도 한글로.
+
+## 12.3 게이트 (2026-08-21 오후)
+
+| 게이트 | 결과 |
+|---|---|
+| `pnpm --dir web test:unit` | **675 passed** / 5 skipped · exit 0 |
+| `pnpm typecheck` (web · mobile · e2e) | exit 0 |
+| `node --test web/lib/e2e-mock.test.mjs` | **7 pass / 0 fail** |
+| `ruff check` · `ruff format --check` · `mypy src` | 전부 통과 (436 files) |
+| `uv run pytest test/harness/ + 신규 2` | **202 passed** · exit 0 |
+| `pnpm run e2e:test` (fixture) | **90 passed** · exit 0 |
+| `pnpm run e2e:demo` (실 Postgres) | **39 passed** · exit 0 |
+| 실 백엔드 육안 확인 | `/store` → 마진·지원사업·캠페인 · `/settings/stores` · `/settings/billing` |
+
+⚠️ `e2e:test` 첫 실행에서 2건이 실패했는데 **둘 다 `read ECONNRESET`** 였다(단언 실패 아님).
+재실행 90/90 — `13_테스트_가이드.md` 에 등재해 둔 그 플레이크다.
+
+🔒 새로 만든 센서 **5개 전부 뮤테이션으로 검증**했다. 고치기 전 상태로 되돌리면 정확히
+그 검사가 빨개진다 — 그러지 않으면 초록이 코드가 아니라 **운**에 대한 진술이 된다.

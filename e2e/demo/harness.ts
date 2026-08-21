@@ -76,6 +76,10 @@ export const ROUTES = {
   //    새 셸 안의 같은 화면이 **이미 있었다**(`app/settings/policy/page.tsx` 가 같은
   //    `DelegationPolicySurface` 를 그린다). 없다고 새로 만들 뻔했다.
   policies: '/settings/policy',
+  // 시연 동선은 아니지만 **화면끼리 모순이 났던 자리**다(`12_기능_전체목록` §3).
+  // 여기 등재하면 은어 검사도 함께 돈다.
+  stores: '/settings/stores',
+  billing: '/settings/billing',
 } as const;
 
 /**
@@ -96,4 +100,8 @@ export const ROUTE_CONTENT_MARKER: Record<keyof typeof ROUTES, string> = {
   onboarding: '매장별 등록 상태',
   settings: '업장 관리',
   policies: '지금 적용 중인 정책',
+  // 🔒 셸이 아니라 **본문**에만 있는 문구를 고른다. `/settings/stores` 의 "업장 관리" 는
+  //    AppShell 제목이라 백엔드가 죽어도 뜬다 — 그러면 검사가 렌더 실패를 통과시킨다.
+  stores: '운영 중',
+  billing: '과금 대상 매장',
 };

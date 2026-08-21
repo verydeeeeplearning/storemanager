@@ -45,6 +45,9 @@ sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
 from scripts.run_local_dev_api import DEV_STORE_ID, DEV_TENANT_ID  # noqa: E402
 from src.domain.entities.manager_case import ManagerCaseKind  # noqa: E402
+
+# 🔒 상태 문자열을 손으로 적지 않는다 — 제품이 철자를 바꾸면 시드가 조용히 빗나간다.
+from src.domain.entities.onboarding import MapState, StoreOnboardingState  # noqa: E402
 from src.domain.services.manager_case_projection import FeatureCaseProjection  # noqa: E402
 from src.domain.value_objects.approval import ApprovalContract  # noqa: E402
 from src.domain.value_objects.manager import (  # noqa: E402
@@ -92,6 +95,22 @@ def store_uuid(name: str) -> str:
     return str(uuid5(NAMESPACE_URL, f"store-os:cheongsolro9-demo:store:{name}"))
 
 
+def place_ref(name: str) -> str:
+    """지도 확정이 가리키는 장소 참조.
+
+    🔴 **이 값이 없으면 `MATCH_CONFIRMED` 는 제품이 만들 수 없는 행이다** (2026-08-21 실측).
+    지도 확정에 이르는 경로는 전이표에 `(SUGGESTED, CONFIRM)` **하나**뿐이고
+    (`entities/onboarding.py::_MAP`), 그 경로의 유일한 writer 는 `place_ref` 를 **같은
+    UPDATE 문에서** 함께 쓴다(`onboarding.py::_apply_map_event`). 즉 실물 데이터에서는
+    `map_state='MATCH_CONFIRMED' ⟹ map_place_ref IS NOT NULL` 이 항상 성립한다.
+
+    시드는 그 문을 통과하지 않고 raw INSERT 로 상태만 찍었고, 그래서 `/settings/stores` 가
+    12곳 전부에 **"🔒 지도 확인 전입니다"** 를 붙였다 — DB 는 확정인데 화면은 미확정이라
+    두 화면이 서로를 반박했다.
+    """
+    return f"cheongsolro9-demo:place:{name}"
+
+
 def guard(dsn: str) -> None:
     if not dsn.rsplit("/", 1)[-1].startswith("storeos_dev"):
         raise SystemExit(f"거부: {dsn!r} 은 dev DB 가 아니다 — pytest 공유 DB 를 덮어쓸 수 있다")
@@ -113,17 +132,71 @@ def seed_stores(dsn: str) -> dict[str, str]:
             ids[name] = store_id
             # 🔒 `map_search_attempted_at` 을 반드시 찍는다 — NULL 이면 등록 보드가 5초마다
             #    `router.refresh()` 를 돌려 입력을 지운다(`seed_local_dev` 주석의 실측).
+            ref = place_ref(name)
             cur.execute(
+                # 🔒 `map_place_ref` 를 **`map_state` 와 같은 문장에서** 쓴다 — 제품의
+                #    유일한 확정 writer 와 같은 모양이다. 상태만 찍으면 화면이 미확정으로
+                #    읽는다(`place_ref` docstring 참조).
                 "INSERT INTO stores(id,tenant_id,name,biz_type,region,address,"
-                "onboarding_state,map_state,map_search_attempted_at) "
-                "VALUES (%s,%s,%s,'카페',%s,%s,'STORE_ACTIVE','MATCH_CONFIRMED',now()) "
+                "onboarding_state,map_state,map_place_ref,map_search_attempted_at) "
+                "VALUES (%s,%s,%s,'카페',%s,%s,'STORE_ACTIVE','MATCH_CONFIRMED',%s,now()) "
                 "ON CONFLICT (id) DO UPDATE SET "
                 "  name=EXCLUDED.name, biz_type=EXCLUDED.biz_type, region=EXCLUDED.region,"
                 "  address=EXCLUDED.address, onboarding_state='STORE_ACTIVE',"
-                "  map_state='MATCH_CONFIRMED', map_search_attempted_at=now()",
-                (store_id, DEV_TENANT_ID, name, region, address),
+                "  map_state='MATCH_CONFIRMED', map_place_ref=EXCLUDED.map_place_ref,"
+                "  map_search_attempted_at=now()",
+                (store_id, DEV_TENANT_ID, name, region, address, ref),
             )
+            # 🔒 확정된 참조는 **사용자가 본 후보 중 하나**여야 한다(ADR-05 자동 확정 금지 —
+            #    `_apply_map_event` 가 `place_ref not in candidates` 를 거부한다). 후보 없이
+            #    ref 만 두면 매장 상세가 "확정됐는데 고른 적 없는 좌표"를 그린다.
+            cur.execute(
+                "INSERT INTO store_map_candidates"
+                "(id,tenant_id,store_id,place_ref,name,address,origin,position) "
+                "VALUES (%s,%s,%s,%s,%s,%s,'USER_SEARCH',0) "
+                "ON CONFLICT (tenant_id,store_id,place_ref) DO UPDATE SET "
+                "  name=EXCLUDED.name, address=EXCLUDED.address",
+                (
+                    str(uuid5(NAMESPACE_URL, f"store-os:cheongsolro9-demo:candidate:{name}")),
+                    DEV_TENANT_ID,
+                    store_id,
+                    ref,
+                    f"청솔로9 {name}",
+                    address,
+                ),
+            )
+        sync_billable_stores(cur)
     return ids
+
+
+def sync_billable_stores(cur: Any) -> int:
+    """과금 대상 매장 수를 **제품과 같은 술어로** 다시 센다.
+
+    🔴 `billing_subscriptions.billable_stores` 는 파생값이 아니라 **저장된 컬럼**이고,
+    제품에서 그것을 갱신하는 문은 `commit_store` **하나**다(`onboarding.py`
+    `_sync_billable_stores`). 시드는 매장을 raw INSERT 로 넣어 그 문을 지나지 않았고,
+    그래서 매장이 12곳인데 `/settings/billing` 은 **"과금 대상 3곳"** 을 계속 말했다 —
+    두 화면이 같은 테넌트를 두고 다른 수를 주장했다.
+
+    🔒 술어는 **`_billable_count` 의 것을 그대로** 쓴다: `STORE_ACTIVE` 이거나 지도가
+    확정된 매장. 여기서 `count(*)` 로 바꾸면 등록 중인 초안까지 청구 대상이 된다.
+    ⚠️ 제품 쪽 질의는 RLS(`app.tenant_id`)로 좁혀지지만 시드는 admin DSN 이라
+    RLS 가 없다 — **테넌트 조건을 직접 건다.**
+    """
+    cur.execute(
+        "UPDATE billing_subscriptions SET billable_stores=("
+        "  SELECT count(*) FROM stores WHERE tenant_id=%s"
+        "    AND (onboarding_state=%s OR map_state=%s)"
+        "), updated_at=now() WHERE tenant_id=%s RETURNING billable_stores",
+        (
+            DEV_TENANT_ID,
+            StoreOnboardingState.ACTIVE,
+            MapState.CONFIRMED,
+            DEV_TENANT_ID,
+        ),
+    )
+    row = cur.fetchone()
+    return int(row[0]) if row else 0
 
 
 def _projection(
@@ -374,6 +447,19 @@ def verify(dsn: str) -> None:
             "SELECT count(*) FROM delegation_policy_versions WHERE tenant_id=%s",
             (DEV_TENANT_ID,),
         ).fetchone()
+        # 🔒 **개수가 아니라 모양이다.** `MATCH_CONFIRMED` 인데 `map_place_ref` 가 없는 행은
+        #    제품이 만들 수 없는 상태이고, 화면은 그것을 "지도 확인 전"으로 읽는다.
+        confirmed = cur.execute(
+            "SELECT count(*) FROM stores WHERE tenant_id=%s AND map_state=%s "
+            "AND map_place_ref IS NOT NULL",
+            (DEV_TENANT_ID, MapState.CONFIRMED),
+        ).fetchone()
+        # 🔒 저장된 과금 대상 수가 실제 매장 수와 어긋나면 `/settings/billing` 과
+        #    `/settings/stores` 가 서로 다른 수를 말한다.
+        billable = cur.execute(
+            "SELECT billable_stores FROM billing_subscriptions WHERE tenant_id=%s",
+            (DEV_TENANT_ID,),
+        ).fetchone()
 
     def row(label: str, value: Any, expected: int) -> None:
         got = value[0] if value else "?"
@@ -382,6 +468,8 @@ def verify(dsn: str) -> None:
 
     print()
     row("stores", stores, 12)
+    row("지도 확정(ref 有)", confirmed, 12)
+    row("과금 대상 매장", billable, 12)
     row("manager_cases", cases, 3)
     row("승인 대기 제안", proposals, 2)
     row("위임 정책 version", policies, 2)
