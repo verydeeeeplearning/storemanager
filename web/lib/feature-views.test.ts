@@ -134,6 +134,61 @@ describe('F05 마진', () => {
     expect(items[1].tone).not.toBe('done');
   });
 
+  /*
+   * PLAN_54 C2 Phase 2 — **표준 대비**. 브리핑 카드가 "표준 대비 4.2%p 낮습니다" 라고
+   * 말하는데 그 표준이 이 화면에 없었다. 백엔드 `peer_baseline` 계약을 읽는다.
+   */
+  it('🔴 "표준은 어디 나오나요" 에 답한다', () => {
+    const notes =
+      parseMarginView({
+        data: {
+          calculation_status: 'complete',
+          missing_fields: [],
+          lines: [],
+          direct_cost_margin_rate: 0.631,
+          peer_baseline: {
+            basis: 'tenant_peer_median',
+            store_count: 2,
+            direct_cost_margin_rate: 0.673,
+            delta_pp: -4.2,
+          },
+        },
+      })?.notes ?? [];
+    const standard = notes.find((note) => note.label.startsWith('표준'))?.value ?? '';
+    expect(standard).toContain('67.3%');
+    expect(standard).toContain('4.2%p');
+    expect(standard).toContain('낮습니다');
+    // 🔒 한 곳과 비교한 "표준" 과 열한 곳과 비교한 "표준" 은 같은 무게가 아니다.
+    expect(standard).toContain('다른 매장 2곳');
+  });
+
+  it('표준보다 높으면 낮다고 말하지 않는다', () => {
+    const notes =
+      parseMarginView({
+        data: {
+          calculation_status: 'complete',
+          missing_fields: [],
+          lines: [],
+          peer_baseline: { store_count: 1, direct_cost_margin_rate: 0.6, delta_pp: 3.1 },
+        },
+      })?.notes ?? [];
+    expect(notes.find((note) => note.label.startsWith('표준'))?.value).toContain('높습니다');
+  });
+
+  it('🔒 또래가 없으면 그 줄을 아예 그리지 않는다 — 0%p 는 "표준과 같다"는 거짓 신호다', () => {
+    const notes =
+      parseMarginView({
+        data: {
+          calculation_status: 'complete',
+          missing_fields: [],
+          lines: [],
+          peer_baseline: null,
+        },
+      })?.notes ?? [];
+    expect(notes.find((note) => note.label.startsWith('표준'))).toBeUndefined();
+    expect(JSON.stringify(notes)).not.toContain('0.0%p');
+  });
+
   it('🔒 모르는 구역은 "정상"으로 넘기지 않는다', () => {
     const view = parseMarginView({
       data: {

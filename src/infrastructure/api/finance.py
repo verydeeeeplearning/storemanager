@@ -40,7 +40,7 @@ from src.domain.value_objects.manager import (
     UserAttention,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
-from src.infrastructure.api.authz import require_store_in_scope
+from src.infrastructure.api.authz import is_tenant_wide, require_store_in_scope
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
@@ -102,6 +102,35 @@ class MarginLineDTO(_FinanceModel):
     sales_input_refs: tuple[str, ...]
 
 
+# ⚠️ 또래 조회는 매장마다 질의 두 번이다. 상한 없이 두면 매장이 많은 테넌트에서
+#    한 번의 마진 조회가 매장 수만큼 불어난다. 자른 사실은 `store_count` 로 드러난다.
+_PEER_BASELINE_MAX_STORES = 30
+
+
+class MarginPeerBaselineDTO(_FinanceModel):
+    """**표준 대비** 비교의 근거 (PLAN_54 C2 Phase 2).
+
+    🔴 브리핑 카드는 *"마진이 표준 대비 4.2%p 낮습니다"* 라고 말하는데, 그 "표준"이
+       백엔드 어디에도 없었다 — 카드 제목은 시드가 심은 문자열이었고, 마진 응답에는
+       비교 개념이 아예 없었다. 점주가 *"표준은 어디 나오나요"* 라고 물으면 답할
+       화면이 없다.
+
+    🔒 **표준 = 그날 마진이 계산된, 호출자가 볼 수 있는 다른 매장들의 중앙값.**
+       설정값이 아니라 **관측값**이다 — 그래서 근거가 데이터 안에 있고, 아직 아무도
+       목표를 입력하지 않았다는 이유로 fail-closed 되지 않는다.
+
+    🔒 **또래가 없으면 이 객체 자체가 `None` 이다.** 0 이나 자기 자신을 표준이라 하면
+       격차가 **항상 0%p** 가 되어 "아무 문제 없다" 는 거짓 신호가 된다.
+    """
+
+    basis: Literal["tenant_peer_median"] = "tenant_peer_median"
+    store_count: int = Field(ge=1)
+    """비교에 쓰인 **다른** 매장 수. 자기 자신은 세지 않는다."""
+    direct_cost_margin_rate: float
+    delta_pp: float
+    """이 매장 − 표준, **%p**. 음수면 표준보다 낮다."""
+
+
 class MarginReadModelDTO(_FinanceModel):
     store_id: str
     business_date: date
@@ -128,6 +157,7 @@ class MarginReadModelDTO(_FinanceModel):
     missing_fields: tuple[str, ...]
     excluded_menu_ids: tuple[str, ...]
     accuracy_warnings: tuple[str, ...]
+    peer_baseline: MarginPeerBaselineDTO | None = None
     settlement_status: Literal["unavailable"] = "unavailable"
     forbidden_claims: tuple[str, ...]
     external_effect_count: Literal[0] = 0
@@ -244,12 +274,18 @@ class PostgresFinanceService:
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
 
     @staticmethod
-    def _require_access(cur: Any, identity: ProductIdentity, store_id: str) -> None:
+    def _require_access(cur: Any, identity: ProductIdentity, store_id: str) -> tuple[str, ...]:
+        """접근을 강제하고 **호출자의 매장 목록**을 돌려준다.
+
+        🔒 목록을 돌려주는 이유는 또래 표준(`_peer_baseline`)이 그것을 쓰기 때문이다.
+           거기서 멤버십을 다시 조회하면 인가 판정이 두 곳이 되고, 이 레포는 그때
+           한쪽만 갱신되는 것을 이미 겪었다.
+        """
         if identity.role not in _READ_ROLES:
             raise PermissionDenied("finance margin reads are restricted to operations roles")
         if identity.store_id is not None and identity.store_id != store_id:
             raise PermissionDenied("store is outside the verified identity scope")
-        require_store_in_scope(cur, identity, store_id)
+        return require_store_in_scope(cur, identity, store_id)
 
     @staticmethod
     def _read_inputs(
@@ -273,6 +309,162 @@ class PostgresFinanceService:
             (identity.tenant_id, store_id, business_date),
         )
         return costs, [dict(row) for row in cur.fetchall()]
+
+    @staticmethod
+    def _normalize_sales(
+        sales_rows: list[dict[str, Any]],
+    ) -> tuple[dict[str, int], dict[str, Decimal], dict[str, list[str]], int, list[str]]:
+        """판매 행 → 메뉴별 수량·금액·근거. 읽을 수 없는 행은 `missing` 으로 남긴다."""
+        units_by_menu: dict[str, int] = {}
+        amount_by_menu: dict[str, Decimal] = {}
+        refs_by_menu: dict[str, list[str]] = {}
+        invalid = 0
+        missing: list[str] = []
+        for row in sales_rows:
+            _source_mode(row.get("source"))
+            menu_id = str(row.get("menu_id") or "").strip()
+            units = row.get("units_sold")
+            units = row.get("qty") if units is None else units
+            if not menu_id or units is None:
+                invalid += 1
+                missing.append(f"sales.row:{row['id']}.menu_id_or_units_sold")
+                continue
+            units_by_menu[menu_id] = units_by_menu.get(menu_id, 0) + int(units)
+            amount = row.get("amount")
+            if amount is not None:
+                amount_by_menu[menu_id] = amount_by_menu.get(menu_id, Decimal(0)) + Decimal(
+                    str(amount)
+                )
+            refs_by_menu.setdefault(menu_id, []).append(f"sales:{row['id']}")
+        if not sales_rows:
+            missing.append("sales")
+        return units_by_menu, amount_by_menu, refs_by_menu, invalid, missing
+
+    @staticmethod
+    def _normalize_costs(
+        cost_rows: list[dict[str, Any]],
+    ) -> tuple[dict[str, dict[str, Any]], list[str]]:
+        """원가 행 → 메뉴별 원가. 값이 갖춰지지 않은 행은 `missing` 으로 남긴다."""
+        costs_by_menu: dict[str, dict[str, Any]] = {}
+        missing: list[str] = []
+        for row in cost_rows:
+            _source_mode(row.get("source"))
+            menu_id = str(row.get("menu_id") or "").strip()
+            valid = (
+                bool(menu_id)
+                and row.get("priced") is True
+                and row.get("unit_cost_krw") is not None
+                and row.get("sell_price_krw") is not None
+                and int(row["unit_cost_krw"]) >= 0
+                and int(row["sell_price_krw"]) >= 0
+            )
+            if not valid:
+                missing.append(f"menu_cost.row:{row['id']}.priced_direct_cost")
+                continue
+            costs_by_menu[menu_id] = row
+        return costs_by_menu, missing
+
+    @staticmethod
+    def _priced_menus(
+        units_by_menu: dict[str, int], costs_by_menu: dict[str, dict[str, Any]]
+    ) -> tuple[list[tuple[str, dict[str, Any], int, Any]], list[str], list[str]]:
+        """가격이 매겨진 메뉴만 골라 도메인 줄을 만든다.
+
+        🔒 **본 매장과 또래가 이 함수 하나를 쓴다.** 두 벌로 두면 같은 값을 만드는 코드가
+           둘이 되고, 이 레포는 그때 반드시 한쪽만 테스트된다는 것을 이미 겪었다
+           (*"코드가 둘인데 테스트가 하나"*). 표준이 본 매장과 다른 규칙으로 계산되면
+           격차가 조용히 틀리고, 그 틀림은 화면에서 구별되지 않는다.
+        """
+        priced: list[tuple[str, dict[str, Any], int, Any]] = []
+        excluded: list[str] = []
+        missing: list[str] = []
+        for menu_id in sorted(units_by_menu):
+            cost = costs_by_menu.get(menu_id)
+            if cost is None:
+                excluded.append(menu_id)
+                missing.append(f"recipe_or_menu_cost:{menu_id}")
+                continue
+            units = units_by_menu[menu_id]
+            line = compute_menu_margin(
+                menu_id=menu_id,
+                name=str(cost.get("name") or menu_id),
+                unit_cost_krw=int(cost["unit_cost_krw"]),
+                sell_price_krw=int(cost["sell_price_krw"]),
+                units_sold=units,
+            )
+            priced.append((menu_id, cost, units, line))
+        return priced, excluded, missing
+
+    def _peer_rates(
+        self,
+        cur: Any,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        business_date: date,
+        member_store_ids: tuple[str, ...],
+    ) -> list[float]:
+        """호출자가 볼 수 있는 **다른** 매장들의 그날 마진율 (PLAN_54 C2 Phase 2).
+
+        🔒 **인가가 계산보다 먼저다.** 또래를 읽는 것은 다른 매장 데이터를 읽는 것이다.
+           테넌트 경계는 RLS 가 막지만, 같은 테넌트 안에서도 **호출자가 볼 수 있는
+           매장만** 세야 한다 — 아니면 매장 하나만 맡은 점장이 다른 지점 마진을
+           중앙값으로 역산할 수 있다.
+
+        ⚠️ 반드시 `margins()` 의 트랜잭션 **안**에서 부른다. 밖으로 빼면 RLS GUC 가
+           풀린 연결에서 다른 매장을 읽게 된다.
+        """
+        if is_tenant_wide(identity):
+            cur.execute(
+                "SELECT id::text AS id FROM stores WHERE tenant_id=%s AND id<>%s ORDER BY id",
+                (identity.tenant_id, store_id),
+            )
+            peer_ids = [str(row["id"]) for row in cur.fetchall()]
+        else:
+            peer_ids = [peer for peer in member_store_ids if peer != store_id]
+
+        rates: list[float] = []
+        for peer_id in peer_ids[:_PEER_BASELINE_MAX_STORES]:
+            cost_rows, sales_rows = self._read_inputs(cur, identity, peer_id, business_date)
+            units_by_menu, _, _, _, _ = self._normalize_sales(sales_rows)
+            costs_by_menu, _ = self._normalize_costs(cost_rows)
+            priced, _, _ = self._priced_menus(units_by_menu, costs_by_menu)
+            # 🔒 그날 계산이 안 되는 매장은 **세지 않는다.** 0% 로 세면 표준이 통째로
+            #    끌려 내려가고, 매출이 없던 매장 하나가 다른 매장을 적자처럼 보이게 한다.
+            if not sales_rows or not priced:
+                continue
+            report = compute_margin_report(
+                [line for _, _, _, line in priced],
+                tenant_id=identity.tenant_id,
+                generated_at=business_date.isoformat(),
+                quality_score=1.0,
+            )
+            if report.overall_margin_rate is not None:
+                rates.append(report.overall_margin_rate)
+        return rates
+
+    @staticmethod
+    def _baseline_from(rates: list[float], own_rate: float | None) -> MarginPeerBaselineDTO | None:
+        """또래 마진율들 → 표준과 격차. 순수 함수라 경계 조건이 눈에 보인다.
+
+        🔒 **또래가 없거나 자기 마진을 못 냈으면 `None` 이다.** 0 이나 자기 자신을
+           표준이라 하면 격차가 **항상 0%p** 가 되어 "아무 문제 없다" 는 거짓 신호가
+           된다. 비교할 것이 없는데 표준만 덩그러니 보여줘도 그 숫자가 이 매장의
+           것으로 읽힌다.
+        """
+        if own_rate is None or not rates:
+            return None
+        ordered = sorted(rates)
+        middle = len(ordered) // 2
+        median = (
+            ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
+        )
+        return MarginPeerBaselineDTO(
+            store_count=len(ordered),
+            direct_cost_margin_rate=round(median, 6),
+            # %p 는 **비율 차이**다. 0.658 - 0.70 = -0.042 → -4.2%p.
+            delta_pp=round((own_rate - median) * 100, 6),
+        )
 
     def _source_evidence(
         self,
@@ -330,70 +522,40 @@ class PostgresFinanceService:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                self._require_access(cur, identity, store_id)
+                member_store_ids = self._require_access(cur, identity, store_id)
                 cost_rows, sales_rows = self._read_inputs(cur, identity, store_id, business_date)
-
-        missing: list[str] = []
-        warnings: list[str] = []
-        invalid_sales_rows = 0
-        units_by_menu: dict[str, int] = {}
-        amount_by_menu: dict[str, Decimal] = {}
-        sales_refs_by_menu: dict[str, list[str]] = {}
-        for row in sales_rows:
-            _source_mode(row.get("source"))
-            menu_id = str(row.get("menu_id") or "").strip()
-            units = row.get("units_sold")
-            units = row.get("qty") if units is None else units
-            if not menu_id or units is None:
-                invalid_sales_rows += 1
-                missing.append(f"sales.row:{row['id']}.menu_id_or_units_sold")
-                continue
-            units_by_menu[menu_id] = units_by_menu.get(menu_id, 0) + int(units)
-            amount = row.get("amount")
-            if amount is not None:
-                amount_by_menu[menu_id] = amount_by_menu.get(menu_id, Decimal(0)) + Decimal(
-                    str(amount)
+                # ⚠️ 또래 조회는 **같은 트랜잭션·같은 스코프 안**에서 한다. 밖으로 빼면
+                #    RLS GUC 가 풀린 연결에서 다른 매장을 읽게 된다.
+                peer_rates = self._peer_rates(
+                    cur,
+                    identity,
+                    store_id=store_id,
+                    business_date=business_date,
+                    member_store_ids=member_store_ids,
                 )
-            sales_refs_by_menu.setdefault(menu_id, []).append(f"sales:{row['id']}")
-        if not sales_rows:
-            missing.append("sales")
 
-        costs_by_menu: dict[str, dict[str, Any]] = {}
-        for row in cost_rows:
-            _source_mode(row.get("source"))
-            menu_id = str(row.get("menu_id") or "").strip()
-            valid = (
-                bool(menu_id)
-                and row.get("priced") is True
-                and row.get("unit_cost_krw") is not None
-                and row.get("sell_price_krw") is not None
-                and int(row["unit_cost_krw"]) >= 0
-                and int(row["sell_price_krw"]) >= 0
-            )
-            if not valid:
-                missing.append(f"menu_cost.row:{row['id']}.priced_direct_cost")
-                continue
-            costs_by_menu[menu_id] = row
+        warnings: list[str] = []
+        # 🔒 정규화·가격 판정은 **또래 매장과 같은 함수**를 쓴다(PLAN_54 C2 Phase 2).
+        #    표준이 본 매장과 다른 규칙으로 계산되면 격차가 조용히 틀리고, 그 틀림은
+        #    화면에서 구별되지 않는다.
+        (
+            units_by_menu,
+            amount_by_menu,
+            sales_refs_by_menu,
+            invalid_sales_rows,
+            sales_missing,
+        ) = self._normalize_sales(sales_rows)
+        costs_by_menu, cost_missing = self._normalize_costs(cost_rows)
+        priced_menus, excluded_menu_ids, priced_missing = self._priced_menus(
+            units_by_menu, costs_by_menu
+        )
+        missing: list[str] = [*sales_missing, *cost_missing, *priced_missing]
 
         domain_lines = []
         response_lines: list[MarginLineDTO] = []
-        excluded_menu_ids: list[str] = []
-        for menu_id in sorted(units_by_menu):
-            cost = costs_by_menu.get(menu_id)
-            if cost is None:
-                excluded_menu_ids.append(menu_id)
-                missing.append(f"recipe_or_menu_cost:{menu_id}")
-                continue
+        for menu_id, cost, units, line in priced_menus:
             unit_cost = int(cost["unit_cost_krw"])
             sell_price = int(cost["sell_price_krw"])
-            units = units_by_menu[menu_id]
-            line = compute_menu_margin(
-                menu_id=menu_id,
-                name=str(cost.get("name") or menu_id),
-                unit_cost_krw=unit_cost,
-                sell_price_krw=sell_price,
-                units_sold=units,
-            )
             domain_lines.append(line)
             configured_sales = sell_price * units
             observed_amount = amount_by_menu.get(menu_id, Decimal(0))
@@ -496,6 +658,9 @@ class PostgresFinanceService:
             missing_fields=_unique(missing),
             excluded_menu_ids=tuple(excluded_menu_ids),
             accuracy_warnings=_unique(warnings),
+            peer_baseline=self._baseline_from(
+                peer_rates, None if blocked else report.overall_margin_rate
+            ),
             forbidden_claims=(
                 "operating_profit",
                 "settlement_complete",

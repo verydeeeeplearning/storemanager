@@ -422,7 +422,9 @@ def test_accuracy_warning_vocabulary_covers_what_the_backend_emits() -> None:
     assert templated, "조립형 경고를 하나도 못 읽었다 — 센서가 공허하다"
 
     web_exact = set(_label_map(_FEATURE_VOCAB, "MARGIN_WARNING_LABEL"))
-    assert emitted == web_exact, f"완전일치 어휘 어긋남 — 웹 {sorted(web_exact)} vs 백엔드 {sorted(emitted)}"
+    assert emitted == web_exact, (
+        f"완전일치 어휘 어긋남 — 웹 {sorted(web_exact)} vs 백엔드 {sorted(emitted)}"
+    )
 
     vocab = _strip_ts_comments(_FEATURE_VOCAB.read_text(encoding="utf-8"))
     for prefix in templated:

@@ -1,4 +1,4 @@
-""""자동 처리 중" 이 왜 항상 0 인지를 **코드가 말하게** 한다 (PLAN_54 C1 Phase 6).
+""" "자동 처리 중" 이 왜 항상 0 인지를 **코드가 말하게** 한다 (PLAN_54 C1 Phase 6).
 
 🔴 브리핑 헤더에 `자동 처리 중 0` 이 뜨고 그 아래 "지금 처리 중인 일은 없습니다." 가
    붙는다. 이 문장은 *"에이전트가 보고 할 일이 없었다"* 로 읽히는데, 실제로는
@@ -85,9 +85,7 @@ def test_the_producer_is_actually_wired_into_the_app() -> None:
     )
 
     composition = _COMPOSITION.read_text(encoding="utf-8")
-    assert "PostgresAgentRunFactory" in composition, (
-        "생산자 조립이 composition 에서 사라졌다"
-    )
+    assert "PostgresAgentRunFactory" in composition, "생산자 조립이 composition 에서 사라졌다"
 
 
 def test_the_producer_fails_closed_on_configuration_not_on_code() -> None:

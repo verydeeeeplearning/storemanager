@@ -48,7 +48,9 @@ def _mapped_hrefs() -> dict[str, str]:
     ):
         mapping[feature] = href
 
-    ops = re.search(r"const\s+OPS_SCREEN_HREF\s*:\s*Record<string,\s*string>\s*=\s*\{([^}]*)\}", source)
+    ops = re.search(
+        r"const\s+OPS_SCREEN_HREF\s*:\s*Record<string,\s*string>\s*=\s*\{([^}]*)\}", source
+    )
     assert ops, "`OPS_SCREEN_HREF` 를 찾지 못했다 — 센서가 공허하다"
     for feature, href in re.findall(r"(F\d{2})\s*:\s*'([^']+)'", ops.group(1)):
         mapping[feature] = href
@@ -74,7 +76,9 @@ def _reads_selected_store(page: Path) -> bool:
         return True
     for component in re.findall(r"from\s+'@/components/([A-Za-z0-9_]+)'", source):
         shell = _WEB / "components" / f"{component}.tsx"
-        if shell.exists() and "loadStoreContext" in _strip_comments(shell.read_text(encoding="utf-8")):
+        if shell.exists() and "loadStoreContext" in _strip_comments(
+            shell.read_text(encoding="utf-8")
+        ):
             return True
     return False
 

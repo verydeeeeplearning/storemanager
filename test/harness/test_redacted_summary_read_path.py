@@ -91,7 +91,9 @@ def test_the_fixture_uses_the_same_keys_as_the_real_response() -> None:
     open_brace = source.rindex("NextResponse.json({", 0, marker) + len("NextResponse.json({")
     close_brace = source.index("});", marker)
     fixture_keys = set(
-        re.findall(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:", source[open_brace:close_brace], re.MULTILINE)
+        re.findall(
+            r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:", source[open_brace:close_brace], re.MULTILINE
+        )
     )
     assert "resolved" in fixture_keys, "픽스처 키 추출이 죽었다 — 센서가 공허하다"
 
@@ -117,7 +119,7 @@ def test_absent_is_two_hundred_not_four_oh_four() -> None:
     # 사라져도 이 검사가 통과한다.
     assert backend.count('{"resolved": False, "id": summary_id}') == 2, (
         f"미해결 응답 자리가 2곳(UUID 아님·행 없음)이 아니라 "
-        f"{backend.count('{\"resolved\": False, \"id\": summary_id}')}곳이다 — 계약이 "
+        f"{backend.count('{"resolved": False, "id": summary_id}')}곳이다 — 계약이 "
         f"바뀌었으면 `parseRedactedSummary` 의 3상태 판별을 함께 확인하라."
     )
     assert "raise PermissionDenied" in backend, (

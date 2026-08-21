@@ -76,7 +76,9 @@ def _web_compared_literals(field: str) -> set[str]:
     #    담아 두고 비교하는 자리가 있다(`parseGrantView`). 별칭을 안 따라가면 그 필드는
     #    "비교하는 곳을 못 찾았다"로 떨어져 **센서가 공허하게 통과**한다 — 이 레포가
     #    반복해 겪은 *"열거 0건이면 전부 공허"* 와 같은 모양이다.
-    holders = {"data", "row"} | set(re.findall(rf"const\s+(\w+)\s*=\s*(?:data|row)\.{field}\b", source))
+    holders = {"data", "row"} | set(
+        re.findall(rf"const\s+(\w+)\s*=\s*(?:data|row)\.{field}\b", source)
+    )
     accessors = "|".join(
         rf"{re.escape(holder)}\.{field}" if holder in {"data", "row"} else re.escape(holder)
         for holder in sorted(holders)

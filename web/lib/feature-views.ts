@@ -142,6 +142,35 @@ export function parseMarginView(payload: unknown): FeatureView | null {
       : null;
   if (total) notes.unshift({ label: '직접원가 기준 마진', value: rate ? `${total} (${rate})` : total });
 
+  /*
+   * 🔴 **"표준 67.3%" 가 화면에 없었다** (PLAN_54 C2 Phase 2). 브리핑 카드는
+   *    *"마진이 표준 대비 4.2%p 낮습니다"* 라고 말하는데 그 표준이 이 화면에 없어서,
+   *    대표가 *"표준은 어디 나오나요"* 라고 물으면 **다른 매장을 열어 눈으로 비교**하는
+   *    수밖에 없었다. 백엔드가 이제 또래 중앙값을 실어 보낸다.
+   *
+   * 🔒 **또래가 없으면 그 줄을 그리지 않는다.** 백엔드가 `null` 을 주는 경우다 —
+   *    0%p 를 그리면 "표준과 같다"는 거짓 신호가 된다. 매장이 하나뿐인 점주에게
+   *    "표준 대비 0%p" 는 아무 뜻이 없다.
+   */
+  const baseline = record(data.peer_baseline);
+  if (baseline && typeof baseline.direct_cost_margin_rate === 'number') {
+    const standard = `${(baseline.direct_cost_margin_rate * 100).toFixed(1)}%`;
+    const delta = typeof baseline.delta_pp === 'number' ? baseline.delta_pp : null;
+    const stores = typeof baseline.store_count === 'number' ? baseline.store_count : null;
+    // 🔒 **비교 대상 수를 함께 말한다.** 한 곳과 비교한 "표준"과 열한 곳과 비교한
+    //    "표준"은 같은 무게가 아니다. 숨기면 둘이 구별되지 않는다.
+    const scope = stores ? ` · 다른 매장 ${stores}곳 기준` : '';
+    const gap =
+      delta === null
+        ? ''
+        : delta === 0
+          ? ' · 표준과 같습니다'
+          : ` · ${delta > 0 ? '표준보다' : '표준 대비'} ${Math.abs(delta).toFixed(1)}%p ${
+              delta > 0 ? '높습니다' : '낮습니다'
+            }`;
+    notes.push({ label: '표준(다른 매장 중앙값)', value: `${standard}${gap}${scope}` });
+  }
+
   // 🔒 매출과 재료비를 **마진 바로 아래** 둔다 — 마진만 보면 그것이 매출인 줄 오해한다.
   const sales = won(data.total_sales_krw);
   if (sales) notes.splice(total ? 1 : 0, 0, { label: '매출', value: sales });
