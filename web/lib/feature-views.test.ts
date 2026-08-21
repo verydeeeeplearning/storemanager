@@ -64,12 +64,85 @@ describe('F05 마진', () => {
         missing_fields: [],
         total_direct_cost_margin_krw: 1234567,
         direct_cost_margin_rate: 0.421,
-        lines: [{ name: '아메리카노', direct_cost_margin_krw: 2500 }],
+        lines: [
+          { name: '아메리카노', direct_cost_margin_krw: 2500, zone: 'healthy' },
+        ],
       },
     });
     expect(view?.status).toBe('ready');
     expect(view?.notes[0].value).toBe('1,234,567원 (42.1%)');
-    expect(view?.items).toEqual([{ title: '아메리카노', detail: '2,500원', tone: 'done' }]);
+    expect(view?.items).toEqual([
+      { title: '아메리카노', detail: '정상 · 2,500원', tone: 'done' },
+    ]);
+  });
+
+  /*
+   * PLAN_54 C2 Phase 1 — **백엔드가 낸 값을 화면이 버리고 있었다**(진단 §4-④).
+   * 계약에는 있는데 파서가 읽지 않던 필드들. 픽스처는 `finance.py` 의
+   * `MarginReadModelDTO` 를 그대로 따른다(형태를 지어내지 않았다).
+   */
+  const FULL_MARGIN = {
+    data: {
+      metric_label: '상품 직접 원재료비 기준 마진',
+      excluded_costs: ['labor'],
+      calculation_status: 'partial',
+      missing_fields: [],
+      totals_scope: 'included_lines_only',
+      total_sales_krw: 1632500,
+      total_direct_ingredient_cost_krw: 602000,
+      total_direct_cost_margin_krw: 1030500,
+      direct_cost_margin_rate: 0.631,
+      input_quality_score: 0.75,
+      accuracy_warnings: [
+        'incomplete_inputs_totals_cover_included_lines_only',
+        'sales_amount_differs_from_configured_price:menu-7',
+      ],
+      lines: [
+        { name: '아메리카노', direct_cost_margin_krw: 2500, direct_cost_margin_rate: 0.71, zone: 'healthy' },
+        { name: '수제버거', direct_cost_margin_krw: -400, direct_cost_margin_rate: -0.08, zone: 'loss' },
+        { name: '감자튀김', direct_cost_margin_krw: 300, direct_cost_margin_rate: 0.12, zone: 'thin' },
+      ],
+    },
+  };
+
+  it('🔴 "매출 분석"이라 부르면서 매출 금액이 없었다', () => {
+    const notes = parseMarginView(FULL_MARGIN)?.notes ?? [];
+    expect(notes.find((note) => note.label === '매출')?.value).toBe('1,632,500원');
+    expect(notes.find((note) => note.label === '직접 재료비')?.value).toBe('602,000원');
+  });
+
+  it('🔴 "이 숫자 언제 것이냐"에 답한다 — 충실도와 정확도 주의', () => {
+    const notes = parseMarginView(FULL_MARGIN)?.notes ?? [];
+    expect(notes.find((note) => note.label === '자료 충실도')?.value).toBe('75%');
+    const warning = notes.find((note) => note.label === '정확도 주의')?.value ?? '';
+    expect(warning).toContain('합계가 일부만 덮습니다');
+    // 🔒 메뉴 id 가 뒤에 붙는 형태도 사람 말로 떨어진다 — 통째 대조는 영원히 안 맞는다.
+    expect(warning).toContain('설정된 판매가와 다릅니다');
+    expect(warning).not.toContain('menu-7');
+  });
+
+  it('🔒 합계가 일부만 덮는다는 것을 말한다 — 부분 합계를 전체 매출로 읽으면 안 된다', () => {
+    const notes = parseMarginView(FULL_MARGIN)?.notes ?? [];
+    expect(notes.find((note) => note.label === '합계 범위')?.value).toContain('빠진 메뉴는 합계에서 제외');
+  });
+
+  it('🔴 **어느 메뉴가 적자인가** — 이 화면을 여는 이유였는데 버려지고 있었다', () => {
+    const items = parseMarginView(FULL_MARGIN)?.items ?? [];
+    expect(items.map((item) => item.tone)).toEqual(['done', 'blocked', 'waiting']);
+    expect(items[1].detail).toContain('적자');
+    // 🔒 적자 메뉴가 정상 메뉴와 **같은 색**이면 목록을 훑는 사람은 색을 믿는다.
+    expect(items[1].tone).not.toBe('done');
+  });
+
+  it('🔒 모르는 구역은 "정상"으로 넘기지 않는다', () => {
+    const view = parseMarginView({
+      data: {
+        calculation_status: 'complete',
+        missing_fields: [],
+        lines: [{ name: '신메뉴', direct_cost_margin_krw: 100, zone: 'experimental' }],
+      },
+    });
+    expect(view?.items[0].tone).toBe('neutral');
   });
 
   it('봉투가 아니면 null — 못 읽음과 비어 있음을 섞지 않는다', () => {

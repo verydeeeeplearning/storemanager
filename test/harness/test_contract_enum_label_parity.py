@@ -38,6 +38,8 @@ _MANAGER_CONTRACTS = _ROOT / "src" / "infrastructure" / "api" / "manager_contrac
 
 _CASE_LABELS = _ROOT / "web" / "lib" / "case-labels.ts"
 _FEATURE_VIEWS = _ROOT / "web" / "lib" / "feature-views.ts"
+_FEATURE_VOCAB = _ROOT / "web" / "lib" / "feature-vocab.ts"
+_FINANCE = _ROOT / "src" / "infrastructure" / "api" / "finance.py"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -318,6 +320,116 @@ def test_inventory_item_state_labels_match_what_the_endpoint_emits() -> None:
     assert set(web) == backend, (
         f"재고 품목 상태 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
     )
+
+
+def _finance_literal(name: str) -> set[str]:
+    """`finance.py` 의 `field: Literal["a","b"]` 멤버를 AST 로 읽는다."""
+    tree = ast.parse(_FINANCE.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.AnnAssign) or not isinstance(node.target, ast.Name):
+            continue
+        if node.target.id != name:
+            continue
+        annotation = node.annotation
+        if not isinstance(annotation, ast.Subscript):
+            continue
+        base = annotation.value
+        if not (isinstance(base, ast.Name) and base.id == "Literal"):
+            continue
+        members = annotation.slice
+        elements = members.elts if isinstance(members, ast.Tuple) else [members]
+        return {
+            element.value
+            for element in elements
+            if isinstance(element, ast.Constant) and isinstance(element.value, str)
+        }
+    return set()
+
+
+def test_margin_line_zone_labels_match_the_contract() -> None:
+    """🔴 **어느 메뉴가 적자인가** — 점주가 마진 화면을 여는 이유다 (PLAN_54 C2 Phase 1).
+
+    백엔드는 줄마다 `zone` 판정을 내는데 화면이 읽지 않아, 적자 메뉴를 찾으려면 금액을
+    하나씩 눈으로 훑어야 했다.
+    """
+    backend = _finance_literal("zone")
+    assert backend == {"loss", "thin", "healthy"}, f"zone 계약이 {sorted(backend)} 로 바뀌었다"
+
+    web = _label_map(_FEATURE_VOCAB, "MARGIN_ZONE_LABEL")
+    assert set(web) == backend, f"웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
+
+
+def test_totals_scope_labels_match_the_contract() -> None:
+    """🔒 합계가 **일부만** 덮는데 말하지 않으면 점주는 부분 합계를 전체 매출로 읽는다."""
+    backend = _finance_literal("totals_scope")
+    assert backend == {"all_priced_sales", "included_lines_only", "unavailable"}, (
+        f"totals_scope 계약이 {sorted(backend)} 로 바뀌었다"
+    )
+
+    web = _label_map(_FEATURE_VOCAB, "TOTALS_SCOPE_LABEL")
+    assert set(web) == backend, f"웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
+
+
+def _warning_expressions(arg: ast.expr) -> list[ast.expr]:
+    """`warnings.append(x)` 의 `x`, `warnings.extend(<gen>)` 의 원소 표현식."""
+    if isinstance(arg, ast.GeneratorExp | ast.ListComp | ast.SetComp):
+        return [arg.elt]
+    if isinstance(arg, ast.List | ast.Tuple):
+        return list(arg.elts)
+    return [arg]
+
+
+def test_accuracy_warning_vocabulary_covers_what_the_backend_emits() -> None:
+    """정확도 경고는 `Literal` 이 아니라 `warnings.append(...)` 로 만들어진다.
+
+    ⚠️ 한 형태는 메뉴 id 가 붙는다(`…:{menu_id}`). 통째로 대조하면 영원히 안 맞으므로
+       접두사 표와 완전일치 표를 **각각** 대조한다.
+    """
+    tree = ast.parse(_FINANCE.read_text(encoding="utf-8"))
+    emitted: set[str] = set()
+    templated: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            continue
+        # ⚠️ **`append` 만 읽으면 놓친다.** 첫 판이 그랬다 —
+        #    `warnings.extend(f"stale_{kind}_input" for kind in …)` 로 만들어지는 두 값이
+        #    센서 밖에 있었고, 하필 그 둘이 *"이 숫자 언제 것이냐"* 에 답하는 값이다.
+        #    이 레포의 *"grep 모양의 결론"* 과 같은 모양이라 여기 적어 둔다.
+        if node.func.attr not in {"append", "extend"} or not isinstance(node.func.value, ast.Name):
+            continue
+        if node.func.value.id != "warnings" or not node.args:
+            continue
+        # 🔒 `ast.walk` 로 상수를 전부 긁으면 **f-string 의 조각**(`stale_`·`_input`)까지
+        #    완전일치 어휘로 들어온다(첫 판이 그랬다). 인자의 **모양**을 보고 가른다.
+        for expression in _warning_expressions(node.args[0]):
+            if isinstance(expression, ast.Constant) and isinstance(expression.value, str):
+                emitted.add(expression.value)
+            elif isinstance(expression, ast.JoinedStr):
+                head = expression.values[0]
+                if isinstance(head, ast.Constant) and isinstance(head.value, str):
+                    templated.add(head.value)
+
+    # `f"stale_{kind}_input"` → kind 는 `_source_evidence(kind=…)` 의 인자다. 그 값을
+    # 여기서 지어내지 않고 소스에서 읽어 확장한다.
+    kinds = set(re.findall(r'kind="([a-z_]+)"', _FINANCE.read_text(encoding="utf-8")))
+    assert kinds == {"sales", "menu_costs"}, f"증거 종류가 {sorted(kinds)} 로 바뀌었다"
+    # ⚠️ `f"stale_{kind}_input"` 은 **접두사가 완성형이 아니다** — `stale_` 로는 라벨을
+    #    붙일 수 없다. 확장해서 완전일치로 대조한다. kind 값은 소스에서 읽는다.
+    emitted |= {f"stale_{kind}_input" for kind in kinds}
+    templated.discard("stale_")
+
+    assert emitted, "완전일치 경고를 하나도 못 읽었다 — 센서가 공허하다"
+    assert templated, "조립형 경고를 하나도 못 읽었다 — 센서가 공허하다"
+
+    web_exact = set(_label_map(_FEATURE_VOCAB, "MARGIN_WARNING_LABEL"))
+    assert emitted == web_exact, f"완전일치 어휘 어긋남 — 웹 {sorted(web_exact)} vs 백엔드 {sorted(emitted)}"
+
+    vocab = _strip_ts_comments(_FEATURE_VOCAB.read_text(encoding="utf-8"))
+    for prefix in templated:
+        assert f"prefix: '{prefix}'" in vocab, (
+            f"조립형 경고 `{prefix}` 에 접두사 라벨이 없다 — 그 경고가 오면 메뉴 id 가 "
+            f"붙은 영문 문자열이 화면에 그대로 뜬다."
+        )
 
 
 def test_completion_status_gap_is_registered_not_forgotten() -> None:

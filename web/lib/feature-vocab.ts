@@ -112,6 +112,69 @@ const MARGIN_FIELD_LABEL: Record<string, string> = {
   sales: '판매 기록이 아직 없습니다 (POS 연동 또는 직접 입력)',
 };
 
+/**
+ * `MarginLineDTO.zone` — 이 메뉴가 **적자인가**.
+ *
+ * 🔴 백엔드가 메뉴마다 이 판정을 내는데 화면이 읽지 않았다(PLAN_54 C2 Phase 1). 점주가
+ *    마진 화면을 여는 이유가 *"어느 메뉴가 적자인가"* 인데, 목록은 이름과 금액만 보여줬다 —
+ *    적자 메뉴를 찾으려면 금액을 하나씩 눈으로 훑어야 했다.
+ */
+const MARGIN_ZONE_LABEL: Record<string, string> = {
+  loss: '적자',
+  thin: '마진 얇음',
+  healthy: '정상',
+};
+
+/**
+ * `MarginReadModelDTO.totals_scope` — **합계가 무엇을 덮는가.**
+ *
+ * 🔒 입력이 빠진 줄이 있으면 합계는 그 줄을 뺀 값이다. 그것을 말하지 않으면 점주는
+ *    부분 합계를 전체 매출로 읽는다 — 틀린 숫자보다 나쁜 것은 틀린 줄 모르는 숫자다.
+ */
+const TOTALS_SCOPE_LABEL: Record<string, string> = {
+  all_priced_sales: '가격이 있는 판매 전체',
+  included_lines_only: '입력이 갖춰진 메뉴만 (빠진 메뉴는 합계에서 제외)',
+  unavailable: '합계를 낼 수 없음',
+};
+
+/**
+ * `MarginReadModelDTO.accuracy_warnings` — **이 숫자를 어디까지 믿을 것인가.**
+ *
+ * ⚠️ 한 형태는 메뉴 id 가 뒤에 붙는다(`…:<menu_id>`). 통째로 대조하면 영원히 안 맞으므로
+ *    접두사로 가른다 — `marginFieldLabel` 이 같은 규칙을 쓴다.
+ */
+const MARGIN_WARNING_PREFIX: readonly { readonly prefix: string; readonly label: string }[] = [
+  {
+    prefix: 'sales_amount_differs_from_configured_price:',
+    label: '기록된 판매 금액이 설정된 판매가와 다릅니다',
+  },
+];
+
+const MARGIN_WARNING_LABEL: Record<string, string> = {
+  incomplete_inputs_totals_cover_included_lines_only:
+    '입력이 빠진 메뉴가 있어 합계가 일부만 덮습니다',
+  // 🔴 이 둘은 `warnings.append` 가 아니라 `warnings.extend(f"stale_{kind}_input" …)` 로
+  //    만들어진다. 처음 만든 센서가 `append` 만 읽어 **놓쳤다** — 이 레포의
+  //    *"grep 모양의 결론"* 과 같은 모양이다. 센서를 넓히고 라벨을 채웠다.
+  //    하필 이 둘이 *"이 숫자 언제 것이냐"* 에 답하는 값이다.
+  stale_sales_input: '판매 기록이 오래됐습니다',
+  stale_menu_costs_input: '메뉴 원가가 오래됐습니다',
+};
+
+export function marginZoneLabel(zone: string): string {
+  return MARGIN_ZONE_LABEL[zone] ?? unknown(zone);
+}
+
+export function totalsScopeLabel(scope: string): string {
+  return TOTALS_SCOPE_LABEL[scope] ?? unknown(scope);
+}
+
+export function marginWarningLabel(warning: string): string {
+  const matched = MARGIN_WARNING_PREFIX.find((entry) => warning.startsWith(entry.prefix));
+  if (matched) return matched.label;
+  return MARGIN_WARNING_LABEL[warning] ?? unknown(warning);
+}
+
 /** 🔒 모르는 값은 감추지 않고 **원문을 남긴다** — 진단 근거가 사라지면 빈 화면과 같다. */
 function unknown(raw: string): string {
   return `확인이 필요합니다 (${raw})`;
@@ -139,6 +202,10 @@ export function marginFieldLabel(field: string): string {
 
 /** 센서가 대조하는 표면. 🔒 여기서 재구성하지 않고 **위 상수를 그대로** 내보낸다. */
 export const VOCAB_FOR_TEST = {
+  marginZones: MARGIN_ZONE_LABEL,
+  totalsScopes: TOTALS_SCOPE_LABEL,
+  marginWarnings: MARGIN_WARNING_LABEL,
+  marginWarningPrefixes: MARGIN_WARNING_PREFIX,
   excludedCosts: EXCLUDED_COST_LABEL,
   storeFacts: STORE_FACT_LABEL,
   campaignReasons: CAMPAIGN_REASON_LABEL,

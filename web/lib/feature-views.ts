@@ -26,7 +26,10 @@ import {
   campaignReasonLabel,
   excludedCostLabel,
   marginFieldLabel,
+  marginWarningLabel,
+  marginZoneLabel,
   storeFactLabel,
+  totalsScopeLabel,
 } from '@/lib/feature-vocab';
 
 export type FeatureStatus = 'ready' | 'insufficient' | 'empty';
@@ -69,6 +72,21 @@ function won(value: unknown): string | null {
   return typeof value === 'number' ? `${Math.round(value).toLocaleString('ko-KR')}원` : null;
 }
 
+/**
+ * 메뉴 줄의 뜻 → 배지 색.
+ *
+ * 🔒 **적자를 초록으로 그리지 않는다.** 종전에는 모든 줄이 `state-badge--done` 이라
+ *    적자 메뉴가 정상 메뉴와 **같은 색**이었다 — 목록을 훑는 사람은 색을 믿는다.
+ */
+function marginLineTone(zone: string | null, hasAmount: boolean): ItemTone {
+  if (!hasAmount) return 'blocked';
+  if (zone === 'loss') return 'blocked';
+  if (zone === 'thin') return 'waiting';
+  if (zone === 'healthy') return 'done';
+  // 모르는 구역은 초록으로 넘기지 않는다 — 검증되지 않은 값을 "정상"으로 말하게 된다.
+  return 'neutral';
+}
+
 /** F05 마진 — 데모 `W-MARGIN`. M2 Exit *"마진 열람 완주"* 가 도달하는 화면이다. */
 export function parseMarginView(payload: unknown): FeatureView | null {
   const data = record(record(payload)?.data);
@@ -104,12 +122,51 @@ export function parseMarginView(payload: unknown): FeatureView | null {
     };
   }
 
+  /*
+   * 🔴 **백엔드가 낸 값을 화면이 버리고 있었다** (PLAN_54 C2 Phase 1 · 진단 §4-④).
+   *    계약에는 있는데 파서가 읽지 않던 것들:
+   *
+   *      total_sales_krw                    ← "매출 분석"이라 부르면서 **매출 금액이 없었다**
+   *      total_direct_ingredient_cost_krw   ← 얼마를 써서 남긴 값인지 알 수 없었다
+   *      accuracy_warnings                  ← "이 숫자 언제 것이냐"에 못 답했다
+   *      input_quality_score                ← 자료가 얼마나 갖춰졌는지
+   *      totals_scope                       ← 합계가 **일부만** 덮는지
+   *      lines[].zone                       ← **어느 메뉴가 적자인가** (마진 화면을 여는 이유)
+   *
+   * 🔒 계산은 이미 끝나 있었다. 화면이 백엔드보다 얇았을 뿐이다.
+   */
   const total = won(data.total_direct_cost_margin_krw);
   const rate =
     typeof data.direct_cost_margin_rate === 'number'
       ? `${(data.direct_cost_margin_rate * 100).toFixed(1)}%`
       : null;
   if (total) notes.unshift({ label: '직접원가 기준 마진', value: rate ? `${total} (${rate})` : total });
+
+  // 🔒 매출과 재료비를 **마진 바로 아래** 둔다 — 마진만 보면 그것이 매출인 줄 오해한다.
+  const sales = won(data.total_sales_krw);
+  if (sales) notes.splice(total ? 1 : 0, 0, { label: '매출', value: sales });
+  const ingredient = won(data.total_direct_ingredient_cost_krw);
+  if (ingredient) notes.splice(sales ? 2 : 1, 0, { label: '직접 재료비', value: ingredient });
+
+  // 🔒 **합계의 범위를 말한다.** 입력이 빠진 줄이 있으면 합계는 그 줄을 뺀 값이다.
+  //    말하지 않으면 점주는 부분 합계를 전체 매출로 읽는다.
+  if (typeof data.totals_scope === 'string') {
+    notes.push({ label: '합계 범위', value: totalsScopeLabel(data.totals_scope) });
+  }
+
+  // 🔒 **"이 숫자 언제 것이냐"** 에 답한다. 백엔드는 자료 충실도를 0~1 로 재는데
+  //    화면이 읽지 않아, 반쯤 채워진 숫자와 다 채워진 숫자가 똑같이 보였다.
+  if (typeof data.input_quality_score === 'number') {
+    notes.push({
+      label: '자료 충실도',
+      value: `${Math.round(data.input_quality_score * 100)}%`,
+    });
+  }
+
+  const warnings = strings(data.accuracy_warnings);
+  if (warnings.length > 0) {
+    notes.push({ label: '정확도 주의', value: warnings.map(marginWarningLabel).join(' · ') });
+  }
 
   const lines = Array.isArray(data.lines) ? data.lines : [];
   return {
@@ -125,15 +182,20 @@ export function parseMarginView(payload: unknown): FeatureView | null {
       //    맞아서 더 눈에 안 띈다.
       if (!row || typeof row.name !== 'string') return [];
       const amount = won(row.direct_cost_margin_krw);
+      // 🔴 **`zone` 을 버리고 있었다.** 점주가 이 화면을 여는 이유가 *"어느 메뉴가
+      //    적자인가"* 인데, 목록이 이름과 금액만 보여줘서 적자 메뉴를 찾으려면 금액을
+      //    하나씩 눈으로 훑어야 했다. 백엔드는 줄마다 판정을 이미 내고 있었다.
+      const zone = typeof row.zone === 'string' ? row.zone : null;
+      const lineRate =
+        typeof row.direct_cost_margin_rate === 'number'
+          ? `${(row.direct_cost_margin_rate * 100).toFixed(1)}%`
+          : null;
       // 🔒 금액을 못 읽은 행은 **완료가 아니다.** 초록 배지로 "금액 없음" 을 그리면
       //    계산이 끝난 줄로 읽힌다.
-      return [
-        {
-          title: row.name,
-          detail: amount ?? '금액 없음',
-          tone: amount ? ('done' as const) : ('blocked' as const),
-        },
-      ];
+      const detail = amount
+        ? [zone ? marginZoneLabel(zone) : null, amount, lineRate].filter(Boolean).join(' · ')
+        : '금액 없음';
+      return [{ title: row.name, detail, tone: marginLineTone(zone, Boolean(amount)) }];
     }),
   };
 }
