@@ -16,6 +16,8 @@ import { featureLabel } from '@/lib/entitlements';
 import { caseScreenHref } from '@/lib/feature-screens';
 import { goalLabel } from '@/lib/goal-labels';
 import { refDisplay } from '@/lib/ref-display';
+import { summaryIdOf } from '@/lib/redacted-summary';
+import { RedactedSummaryPanel } from '@/components/RedactedSummaryPanel';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
 
 type Props = { bundle: ManagerCaseBundle };
@@ -130,7 +132,20 @@ function FactRows({ title, items }: { title: string; items: Record<string, unkno
             return (
               <li key={ref}>
                 {shown.kind && <span className="case-ref-kind">{shown.kind}</span>}
-                <code>{shown.token}</code>
+                {/*
+                  🔴 **근거가 눌러 들어갈 곳 없는 문자열이었다** (PLAN_54 C1 Phase 5).
+                     `redacted:` 참조는 실제로 저장된 문장을 가리키는데, 그것을 읽는
+                     BFF 경로가 없어서 점주는 직원이 뭐라고 썼는지 볼 수 없었다.
+
+                  🔒 **다른 종류의 참조에는 아무것도 붙이지 않는다.** 열 수 없는 것에
+                     열리는 것처럼 보이는 장치를 달면, 눌러 보고 아무 일도 안 일어나는
+                     것이 결함처럼 읽힌다. 토큰만 남겨 추적 가능성만 유지한다.
+                */}
+                {summaryIdOf(ref) ? (
+                  <RedactedSummaryPanel summaryRef={ref} />
+                ) : (
+                  <code>{shown.token}</code>
+                )}
               </li>
             );
           })}

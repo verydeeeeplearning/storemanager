@@ -277,6 +277,11 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 🔒 종류는 **읽을 문장**, 코드는 **추적할 토큰**이다. 같은 크기로 두면 다시 한 덩어리로
    읽혀 애초에 쪼갠 이유가 사라진다(PLAN_54 C1 Phase 2). */
 .case-ref-kind { color: var(--ink); font-size: 13px; font-weight: 700; }
+/* 🔒 저장된 **사람의 문장**이다. ref 토큰(`code`)과 같은 회색으로 두면 다시 식별자처럼
+   읽힌다 — 읽으라고 꺼낸 것이니 본문 색으로 그린다(PLAN_54 C1 Phase 5). */
+.case-summary-quote { margin: 0; padding: 10px 12px; border-left: 3px solid var(--line); background: var(--paper); }
+.case-summary-quote p { margin: 0; color: var(--ink); font-size: 14px; }
+.case-summary-quote cite { display: block; margin-top: 4px; color: var(--sub); font-size: 12px; font-style: normal; }
 .case-refs code { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--sub); font-size: 12px; overflow-wrap: anywhere; }
 
 /* 아직 안 채워진 구역을 **한 줄로** 말한다. 종전에는 구역마다 빈 카드가 하나씩 섰다. */
