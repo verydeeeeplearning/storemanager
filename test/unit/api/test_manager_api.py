@@ -4,6 +4,9 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 from src.domain.entities.manager_case import CaseFreshness, ManagerCaseKind, NextUserAction
 from src.domain.interfaces.ports import ActionRiskTier
+from src.domain.services.approval_action_policy import (
+    ACTIVE_SNAPSHOT_SCHEMA_VERSION,
+)
 from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.manager import (
     CaseLifecycle,
@@ -65,15 +68,18 @@ def test_manager_briefing_fails_closed_without_identity_or_database() -> None:
     assert cases.json() == {"detail": "manager_not_configured"}
 
 
-def test_approval_expiry_only_exposes_active_frozen_v3() -> None:
+def test_approval_expiry_only_exposes_the_active_frozen_schema() -> None:
+    # 🔒 활성 버전을 리터럴로 적지 않는다 — 버전이 오르면 이 테스트가 활성 버전을
+    #    legacy 로 단언하게 되고, 그때 빨개지는 것은 코드가 아니라 테스트다.
     created = datetime(2026, 7, 14, tzinfo=UTC)
     row = {
         "approval_created_at": created,
         "policy_snapshot": {"approval_thresholds": {"hitl_approval_timeout_ms": "60000"}},
     }
     expected = created + timedelta(minutes=1)
-    assert _approval_expiry({**row, "snapshot_schema_version": 3}) == expected
-    assert _approval_expiry({**row, "snapshot_schema_version": 2}) is None
+    active = ACTIVE_SNAPSHOT_SCHEMA_VERSION
+    assert _approval_expiry({**row, "snapshot_schema_version": active}) == expected
+    assert _approval_expiry({**row, "snapshot_schema_version": active - 1}) is None
     assert _approval_expiry({**row, "snapshot_schema_version": 1}) is None
 
 
@@ -81,7 +87,7 @@ def test_expired_runtime_approval_never_exposes_an_executable_action() -> None:
     created = datetime(2026, 7, 14, tzinfo=UTC)
     row = {
         "approval_created_at": created,
-        "snapshot_schema_version": 3,
+        "snapshot_schema_version": ACTIVE_SNAPSHOT_SCHEMA_VERSION,
         "policy_snapshot": {"approval_thresholds": {"hitl_approval_timeout_ms": "60000"}},
         "preview_hash": "a" * 64,
         "feature_id": "F06",

@@ -608,6 +608,12 @@ def test_policy_snapshot_matches_phase_1_static_registry_contract():
             "delegation_policy_hash",
             "compiled_authorization_digest",
             "revocation_epoch",
+            # PLAN_54 C3 Phase 2 — 컴파일된 위임 **내용**. v3 는 정체(ref·version·hash·
+            # digest)만 얼렸고, 그래서 점주가 적은 "절대 금지" 가 실행 게이트에 닿지
+            # 않았다. `forbidden_actions` 는 권위이고, `allowed_a0_actions` 는 실리되
+            # 아직 아무것도 열지 않는다(Phase 3·4 소유).
+            "forbidden_actions",
+            "allowed_a0_actions",
             "provider_allowlist",
             "embedding_provider",
             "embedding_model",

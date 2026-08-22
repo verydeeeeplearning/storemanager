@@ -14,6 +14,7 @@ from src.domain.interfaces.ports import (
     MAX_HITL_APPROVAL_TIMEOUT_MS,
     MIN_HITL_APPROVAL_TIMEOUT_MS,
 )
+from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 ConnFactory = Callable[[], Connection]
@@ -52,7 +53,7 @@ class PostgresApprovalExpirySweeper:
                     "SELECT approval.id,approval.run_id,"
                     "(approval.execute_before IS NOT NULL "
                     "AND approval.execute_before <= %s) AS execution_deadline_expired,"
-                    "CASE WHEN run.snapshot_schema_version=3 "
+                    f"CASE WHEN run.snapshot_schema_version={ACTIVE_SNAPSHOT_SCHEMA_VERSION} "
                     "AND frozen.timeout_ms BETWEEN %s AND %s "
                     "THEN true ELSE false END AS timeout_valid "
                     "FROM approval_requests AS approval "
@@ -70,7 +71,7 @@ class PostgresApprovalExpirySweeper:
                     "AND run.status='waiting_approval' "
                     "AND ((approval.execute_before IS NOT NULL "
                     "AND approval.execute_before <= %s) OR CASE WHEN "
-                    "run.snapshot_schema_version=3 "
+                    f"run.snapshot_schema_version={ACTIVE_SNAPSHOT_SCHEMA_VERSION} "
                     "AND frozen.timeout_ms BETWEEN %s AND %s "
                     "THEN approval.created_at + "
                     "(frozen.timeout_ms * interval '1 millisecond') <= %s "

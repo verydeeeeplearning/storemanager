@@ -79,11 +79,26 @@ class TestParsingMatchesEnforcement:
 class TestExpiry:
     def test_active_snapshot_expires_one_timeout_after_creation(self) -> None:
         expires = approval_expires_at(
-            snapshot_schema_version=3, timeout_raw="60000", approval_created_at=CREATED
+            snapshot_schema_version=ACTIVE_SNAPSHOT_SCHEMA_VERSION,
+            timeout_raw="60000",
+            approval_created_at=CREATED,
         )
         assert expires == CREATED + timedelta(minutes=1)
 
-    @pytest.mark.parametrize("version", [1, 2, 4, None, "3"])
+    # 🔒 활성 버전을 **리터럴로 적지 않는다.** 예전에는 `[1, 2, 4, None, "3"]` 였는데
+    #    활성이 4 로 오르자 이 목록이 활성 버전을 legacy 로 단언하게 됐다 — 테스트가
+    #    스스로 뒤집힌 것이다. 아래/위 한 칸과 타입 오류만 legacy 로 본다.
+    @pytest.mark.parametrize(
+        "version",
+        [
+            1,
+            2,
+            ACTIVE_SNAPSHOT_SCHEMA_VERSION - 1,
+            ACTIVE_SNAPSHOT_SCHEMA_VERSION + 1,
+            None,
+            str(ACTIVE_SNAPSHOT_SCHEMA_VERSION),
+        ],
+    )
     def test_only_the_active_schema_can_mint_an_expiry(self, version: object) -> None:
         """legacy 스냅샷은 frozen delegation 참조가 없어 새 승인을 만들 수 없다."""
         assert (

@@ -32,9 +32,14 @@ from src.domain.value_objects.approval import ApprovalContract
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
-#: frozen delegation 참조를 가진 활성 스냅샷 스키마. legacy v1/v2는 보수적 종결만
+#: frozen delegation 참조를 가진 활성 스냅샷 스키마. 그 아래 버전은 보수적 종결만
 #: 허용하고 새 승인 액션을 만들지 못한다.
-ACTIVE_SNAPSHOT_SCHEMA_VERSION = 3
+#:
+#: 🔒 **이 상수가 단일 출처다** (PLAN_54 C3 Phase 2). 이 숫자를 리터럴로 복제한 곳이
+#:    네 군데였고(`run_state_store`·`approval_expiry` SQL 2곳·`run_queue`), v3→v4 로
+#:    올릴 때 한 곳만 놓치면 증상이 조용하다 — 예를 들어 만료 SQL 이 `=3` 으로 남으면
+#:    v4 run 의 승인은 **영원히 만료되지 않는다**(오류 없이, 로그 없이).
+ACTIVE_SNAPSHOT_SCHEMA_VERSION = 4
 
 #: A2(2인 승인) 계약을 요구하는 feature. 그 외는 A1이다.
 A2_FEATURE_IDS = frozenset({"F07"})

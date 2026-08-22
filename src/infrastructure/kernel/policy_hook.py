@@ -556,6 +556,14 @@ class StaticToolPolicyGateway:
             return f"missing authority fields: {','.join(missing)}"
         if identity.tenant_id != policy.tenant_id:
             return "tool identity tenant does not match policy tenant"
+        # 🔒 **deny-wins, 그리고 맨 앞이다** (PLAN_54 C3 Phase 2). 점주가 "절대 금지" 로
+        #    적은 도구는 허용목록·스키마·티어를 따지기 전에 막힌다. 뒤에 두면 인자가
+        #    멀쩡한 금지 호출이 검사만 통과해 실행 판정까지 가고, 그 사이 구간이
+        #    "막혔다" 와 "닿지 못했다" 를 구별하지 못하게 만든다.
+        # ⚠️ 신원·테넌트 정합성보다는 뒤다. 어느 테넌트의 정책인지 모르는 채로 그 테넌트의
+        #    금지 목록을 적용하는 것은 판정이 아니라 추측이다.
+        if call.tool_name in policy.forbidden_actions:
+            return f"tool {call.tool_name} is forbidden by the tenant delegation policy"
         if not (call.policy_version == identity.policy_version == policy.policy_version):
             return "tool policy version binding mismatch"
         if identity.tool_registry_version != policy.tool_registry_version:

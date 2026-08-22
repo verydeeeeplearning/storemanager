@@ -9,6 +9,7 @@ from typing import Any, Protocol
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.infrastructure.outbox.aggregate_saga import (
     AggregateSagaConflict,
     ClaimedApprovedActionStep,
@@ -207,7 +208,7 @@ class PostgresAggregateDispatchAuthorizer:
     def _validate_frozen_and_current_tool(
         row: dict[str, Any], claim: Any, spec: AggregateSagaToolSpec
     ) -> None:
-        if row["snapshot_schema_version"] != 3:
+        if row["snapshot_schema_version"] != ACTIVE_SNAPSHOT_SCHEMA_VERSION:
             raise AggregateDispatchAuthorizationDenied("aggregate_legacy_snapshot_denied")
         policy_snapshot = row["policy_snapshot"]
         runtime_identity = row["runtime_identity"]
