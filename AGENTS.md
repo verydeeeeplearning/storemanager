@@ -304,6 +304,7 @@ pnpm run e2e:live
 | 결제 후에야 도달하는 분기(`map_not_confirmed` · 과금 대상 증가) | `03-paid-tenant-guards.spec.ts` |
 | 마진 직접입력 → 실 Postgres → 계산 결과 | `04-margin-completion.spec.ts` |
 | 초대 발급 → **다른 사람**이 수락 → 세 행 + 점주 명부에 등장 | `05-invitation-completion.spec.ts` |
+| 등록 여정이 이력으로 남는가 · 점주가 `/work` 를 열면 [M5 Exit ③] | `06-registration-history.spec.ts` |
 
 🔒 **파일명의 숫자가 상태 설계다.** `workers: 1` 직렬이고 결제는 **테넌트 단위 sticky** 라,
 `01`(미결제 전제)이 `02`(결제를 켠다)보다 먼저 돌아야 한다. `03` 은 그 반대를 전제한다.

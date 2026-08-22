@@ -85,3 +85,31 @@ export function nextClockAction(session: ClockSession): ClockAction {
 export function canUseClock(role: string | null | undefined): boolean {
   return role === 'staff';
 }
+
+/**
+ * 근무 상태 로드 결과 — **세 갈래**다 (PLAN_54 C4 Phase 7 · M5 Exit ③).
+ *
+ * 🔴 그 전에는 둘이었다. 그래서 점주가 `/work` 를 열면 백엔드 **403**(`_CLOCK_ROLES` 는
+ *    `{staff}` 뿐이다)이 일반 장애로 접혀 이렇게 보였다:
+ *
+ *        확인하지 못했습니다.
+ *        지금 근무 상태를 읽지 못해 출퇴근 버튼을 잠갔습니다.  [다시 확인]
+ *
+ *    **그 "다시 확인" 은 영원히 실패한다** — 역할이 바뀌지 않는 한 403 은 계속 403 이다.
+ *    영구 차단을 일시 장애로 그리면 사용자는 오지 않을 순간을 기다린다
+ *    ([[permanent-block-vs-transient-failure]]).
+ */
+export type ClockLoad =
+  | { kind: 'ok'; data: ClockSession }
+  | { kind: 'failed' }
+  | { kind: 'forbidden' };
+
+export function clockLoad(status: number, payload: unknown): ClockLoad {
+  // 🔒 403 은 `failed` 로 **떨어지지 않는다.** 그것이 이 함수가 지키는 전부다.
+  //    ⚠️ 순서 자체는 지금 판정을 바꾸지 않는다 — 403 본문에는 `session` 이 없어 어차피
+  //       파싱이 `null` 이다(뮤테이션으로 확인: 순서를 바꿔도 12/12 통과). 먼저 두는 것은
+  //       읽는 사람이 의도를 바로 보게 하려는 것이지 정확성 논거가 아니다.
+  if (status === 403) return { kind: 'forbidden' };
+  const parsed = status >= 200 && status < 300 ? parseClockToday(payload) : null;
+  return parsed ? { kind: 'ok', data: parsed } : { kind: 'failed' };
+}

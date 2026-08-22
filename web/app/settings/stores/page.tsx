@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
-import { loadOnboardingStatus } from '@/lib/onboarding-server';
+import { loadOnboardingStatus, loadStoreHistory } from '@/lib/onboarding-server';
 import { isMapConfirmed, STORE_STATE_LABEL } from '@/lib/onboarding-status';
 import { loadShellIdentity } from '@/lib/shell-identity';
+import { historyStepLabel, historyStepMoment } from '@/lib/store-history';
 
 /**
  * 업장 관리 — 데모 `W-STORES` (PLAN_49 M3 · `_설계브리프` §4.1 E5a).
@@ -20,7 +21,11 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '업장 관리' };
 
 export default async function SettingsStoresPage() {
-  const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
+  const [identity, status, history] = await Promise.all([
+    loadShellIdentity(),
+    loadOnboardingStatus(),
+    loadStoreHistory(),
+  ]);
 
   return (
     <AppShell
@@ -60,6 +65,24 @@ export default async function SettingsStoresPage() {
               <span className={`state-badge state-badge--${isMapConfirmed(store) ? 'done' : 'wait'}`}>
                 {STORE_STATE_LABEL[store.onboardingState] ?? store.onboardingState}
               </span>
+              {/* 🔴 **등록 이력** (PLAN_54 C4 Phase 7). 그 전에는 현재 상태 한 글자가
+                  전부였다 — 점주가 "왜 아직 안 열렸나" 라고 물어도 어디서 멈췄는지
+                  보여 줄 것이 없었다.
+                  🔒 이력 없음(`[]`)과 못 불러옴(`null`)을 갈라 그린다. 이력이 없는 것은
+                     이 기능 **이전에** 등록된 매장이라는 뜻이지 장애가 아니다. */}
+              {history === null ? null : (history[store.id]?.length ?? 0) === 0 ? (
+                <span className="reg-hint">
+                  등록 이력이 없습니다 — 이 기능이 생기기 전에 등록된 매장입니다.
+                </span>
+              ) : (
+                <ol className="reg-hint" aria-label={`${store.name} 등록 이력`}>
+                  {history[store.id].map((step) => (
+                    <li key={`${step.eventType}-${step.occurredAt}-${step.toState}`}>
+                      {historyStepMoment(step)} · {historyStepLabel(step)}
+                    </li>
+                  ))}
+                </ol>
+              )}
             </li>
           ))}
         </ul>

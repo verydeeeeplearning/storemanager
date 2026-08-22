@@ -44,6 +44,7 @@ _FINANCE = _ROOT / "src" / "infrastructure" / "api" / "finance.py"
 # 매장·정산 (PLAN_54 C4 Phase 1)
 _ONBOARDING = _ROOT / "src" / "domain" / "entities" / "onboarding.py"
 _STORE_DETAIL = _ROOT / "web" / "lib" / "store-detail.ts"
+_ONBOARDING_STATUS = _ROOT / "web" / "lib" / "onboarding-status.ts"
 _REGISTRATION_BOARD = _ROOT / "web" / "components" / "StoreRegistrationBoard.tsx"
 _BILLING_PANEL = _ROOT / "web" / "components" / "BillingPanel.tsx"
 _BILLING_STATE = _ROOT / "web" / "lib" / "billing-state.ts"
@@ -273,6 +274,18 @@ _PAIRS: tuple[Pair, ...] = (
         web_map="ONBOARDING_STAGE",
         web_size=4,
         web_value_key="label",
+        required=((_ONBOARDING, "StoreOnboardingState", 4),),
+    ),
+    Pair(
+        # 🔴 2026-08-23 (C4 Phase 7): 이 표는 **감시 밖에 있었다.** 같은 enum 을 번역하는
+        #    `ONBOARDING_STAGE` 만 등재돼 있었는데, 업장 관리 배지와 등록 이력이 쓰는 것은
+        #    이쪽이다. 둘은 실제로 다른 말을 한다(`STORE_ACTIVE` → "운영 중" vs "등록 완료")
+        #    — 한쪽만 갱신되는 것이 정확히 이 센서가 잡을 일이라 `MapState` 와 같은 이유로
+        #    둘 다 등재한다.
+        label="매장 등록 상태 (StoreOnboardingState · 업장 관리 배지·이력)",
+        web_file=_ONBOARDING_STATUS,
+        web_map="STORE_STATE_LABEL",
+        web_size=4,
         required=((_ONBOARDING, "StoreOnboardingState", 4),),
     ),
     Pair(

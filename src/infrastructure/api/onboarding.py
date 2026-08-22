@@ -129,6 +129,19 @@ class MapCandidateDTO(_Model):
     """판단 근거 — 자동 주소검색 / 자동 상호검색 / 사용자 직접 검색 (`31` §2.2)."""
 
 
+class StoreHistoryEntryDTO(_Model):
+    """매장이 지나온 자리 하나 (PLAN_54 C4 Phase 7).
+
+    🔒 **`fromState` 를 함께 싣는다.** 도착지만 있으면 건너뛴 전이를 볼 수 없고, 이력의
+       용도가 바로 그것(어디서 어디로 갔는가)이다.
+    """
+
+    event_type: str = Field(alias="eventType")
+    from_state: str | None = Field(default=None, alias="fromState")
+    to_state: str = Field(alias="toState")
+    occurred_at: datetime = Field(alias="occurredAt")
+
+
 class StoreDTO(_Model):
     id: str
     name: str
@@ -158,6 +171,16 @@ class StoreCreateDTO(_Model):
 
 class StoreListDTO(_Model):
     items: tuple[StoreDTO, ...]
+
+
+class StoreHistoryDTO(_Model):
+    """매장 id → 지나온 자리들.
+
+    🔒 **매장별 요청으로 쪼개지 않는다.** 업장 관리 화면은 매장 목록 하나이고, 12개 매장이면
+       12요청이 된다. 화면 하나가 쓰는 데이터는 한 번에 준다.
+    """
+
+    items: dict[str, tuple[StoreHistoryEntryDTO, ...]]
 
 
 class BillingDTO(_Model):
@@ -456,6 +479,14 @@ class PostgresOnboardingService:
                     StoreOnboardingState.DRAFT,
                 ),
             )
+            self._record_event(
+                cur,
+                identity=identity,
+                store_id=store_id,
+                event_type="registration",
+                from_state=None,
+                to_state=StoreOnboardingState.DRAFT,
+            )
 
         # 🔒 지도 검색은 **응답을 막지 않는다** (`31` §2.2). 여기서 부르면 지도 API 지연이
         #    곧 가입 화면의 지연이 된다. 예약은 라우터가 한다 — 서비스가 프레임워크의
@@ -584,7 +615,74 @@ class PostgresOnboardingService:
             else:
                 cur.execute("UPDATE stores SET map_state=%s WHERE id=%s", (target, store_id))
 
+            self._record_event(
+                cur,
+                identity=identity,
+                store_id=store_id,
+                event_type="map",
+                from_state=row["map_state"],
+                to_state=target,
+            )
             return self._store_by_id(cur, store_id)
+
+    @staticmethod
+    def _record_event(
+        cur: Any,
+        *,
+        identity: ProductIdentity,
+        store_id: str,
+        event_type: str,
+        from_state: str | None,
+        to_state: str,
+    ) -> None:
+        """지나온 자리를 남긴다 (PLAN_54 C4 Phase 7).
+
+        🔒 **호출자의 커서를 받는다 — 새로 열지 않는다.** 상태 변경과 **같은 트랜잭션**
+        이어야 한다. 커밋 뒤에 쓰면 그 사이에 죽었을 때 *"상태는 바뀌었는데 이력이 없는"*
+        매장이 남고, 그 순간부터 이력은 조용히 거짓 증거가 된다. 거부된 전이가 이력을
+        남기지 않는 것도 같은 이유로 공짜다 — 예외가 트랜잭션을 되돌린다.
+        """
+
+        cur.execute(
+            "INSERT INTO store_onboarding_events"
+            "(event_id, tenant_id, store_id, event_type, from_state, to_state, actor_id) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            (
+                str(uuid4()),
+                identity.tenant_id,
+                store_id,
+                event_type,
+                from_state,
+                to_state,
+                identity.actor_id,
+            ),
+        )
+
+    def list_store_history(
+        self, identity: ProductIdentity
+    ) -> dict[str, tuple[StoreHistoryEntryDTO, ...]]:
+        """테넌트에서 보이는 매장들의 이력 — **매장 id 로 묶어서** 한 번에.
+
+        🔒 매장마다 한 번씩 부르게 하면 12개 매장 화면이 12요청이 된다. 화면 하나가 쓰는
+           데이터는 한 번에 준다.
+        """
+
+        with self._scoped(self._conn, identity) as cur:
+            cur.execute(
+                "SELECT store_id::text AS store_id, event_type, from_state, to_state, "
+                "occurred_at FROM store_onboarding_events ORDER BY occurred_at, event_id"
+            )
+            grouped: dict[str, list[StoreHistoryEntryDTO]] = {}
+            for row in cur.fetchall():
+                grouped.setdefault(row["store_id"], []).append(
+                    StoreHistoryEntryDTO(
+                        eventType=row["event_type"],
+                        fromState=row["from_state"],
+                        toState=row["to_state"],
+                        occurredAt=row["occurred_at"],
+                    )
+                )
+        return {store_id: tuple(entries) for store_id, entries in grouped.items()}
 
     def _store_by_id(self, cur: Any, store_id: str) -> StoreDTO:
         cur.execute(
@@ -654,6 +752,14 @@ class PostgresOnboardingService:
                 StoreOnboardingState(row["onboarding_state"]), StoreEvent.CONFIRM
             )
             cur.execute("UPDATE stores SET onboarding_state=%s WHERE id=%s", (target, store_id))
+            self._record_event(
+                cur,
+                identity=identity,
+                store_id=store_id,
+                event_type="registration",
+                from_state=row["onboarding_state"],
+                to_state=target,
+            )
             billable = self._billable_count(cur)
             committed = self._store_by_id(cur, store_id)
 
@@ -1063,6 +1169,15 @@ def create_onboarding_router(
     def list_stores_route(request: Request) -> StoreListDTO:
         try:
             return configured().list_stores(identity(request))
+        except Exception as exc:
+            translate(exc)
+
+    # 🔒 `{store_id}` 앞이 아니라 **정적 경로**다. `/stores/history` 를 `{store_id}` 라우트
+    #    뒤에 두면 FastAPI 가 "history" 를 store_id 로 읽어 422 를 준다.
+    @router.get("/v1/onboarding/stores/history", response_model=StoreHistoryDTO)
+    def store_history_route(request: Request) -> StoreHistoryDTO:
+        try:
+            return StoreHistoryDTO(items=configured().list_store_history(identity(request)))
         except Exception as exc:
             translate(exc)
 

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState, useTransition } from 'react';
 
 import {
   canUseClock,
+  clockLoad,
   nextClockAction,
-  parseClockToday,
-  type ClockSession,
+  type ClockLoad,
 } from '@/lib/attendance-clock';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
 import { pickDefaultStore } from '@/lib/staff-store';
@@ -39,7 +39,7 @@ type Load<T> = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ok'; data: T 
 export function StaffToday({ role }: { role: string | null }) {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [storeMissing, setStoreMissing] = useState(false);
-  const [clock, setClock] = useState<Load<ClockSession>>({ kind: 'loading' });
+  const [clock, setClock] = useState<ClockLoad | { kind: 'loading' }>({ kind: 'loading' });
   const [tasks, setTasks] = useState<Load<LiveFeatureView>>({ kind: 'loading' });
   const [message, setMessage] = useState('');
   const [pending, startTransition] = useTransition();
@@ -72,9 +72,9 @@ export function StaffToday({ role }: { role: string | null }) {
         cache: 'no-store', signal,
       });
       const payload: unknown = await response.json().catch(() => null);
-      const parsed = response.ok ? parseClockToday(payload) : null;
       if (signal?.aborted) return;
-      setClock(parsed ? { kind: 'ok', data: parsed } : { kind: 'failed' });
+      // 🔒 403 을 장애로 접지 않는다 — 점주·매니저에게 그것은 **영구 상태**다.
+      setClock(clockLoad(response.status, payload));
     } catch {
       if (!signal?.aborted) setClock({ kind: 'failed' });
     }
@@ -151,6 +151,14 @@ export function StaffToday({ role }: { role: string | null }) {
         <h2 className="staff-card-title">근무</h2>
         {clock.kind === 'loading' ? (
           <p className="reg-hint" role="status">근무 상태를 확인하는 중입니다.</p>
+        ) : clock.kind === 'forbidden' ? (
+          /* 🔴 이 문구는 원래 `ok` 갈래 **안**에 있었다 — 즉 이것을 봐야 할 역할
+             (점주·매니저)은 403 때문에 그 갈래에 도달할 수 없었다. 도달할 수 없는
+             설명은 없는 설명이다. 재시도 버튼도 주지 않는다: 영원히 실패한다. */
+          <p className="shell-warn">
+            출퇴근은 직원 계정에서만 기록할 수 있습니다. 직원 근태는 근무표와 근태 정정에서
+            확인해 주세요.
+          </p>
         ) : clock.kind === 'failed' ? (
           // 🔒 여기가 핵심이다 — 못 읽은 것을 "미출근"으로 그리면 이미 출근한 직원이
           //    출근을 한 번 더 찍는다. 근태는 정정 요청·승인으로만 되돌린다.

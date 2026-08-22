@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { canUseClock, nextClockAction, parseClockToday } from './attendance-clock';
+import { canUseClock, clockLoad, nextClockAction, parseClockToday } from './attendance-clock';
 
 /**
  * 직원 출퇴근 판정 (PLAN_49 직원 웹 표면 · 첫 슬라이스).
@@ -87,5 +87,47 @@ describe('canUseClock', () => {
     expect(canUseClock(null)).toBe(false);
     expect(canUseClock('')).toBe(false);
     expect(canUseClock('STAFF')).toBe(false);
+  });
+});
+
+/**
+ * 🔴 점주가 `/work` 를 열면 무엇을 보는가 (PLAN_54 C4 Phase 7 · M5 Exit ③).
+ *
+ * 백엔드 `_CLOCK_ROLES = {staff}` 라 점주·매니저에게는 **403** 이다. 그런데 화면은 그것을
+ * 일반 장애로 접어 이렇게 말하고 있었다:
+ *
+ *     확인하지 못했습니다.
+ *     지금 근무 상태를 읽지 못해 출퇴근 버튼을 잠갔습니다.  [다시 확인]
+ *
+ * **그 "다시 확인" 은 영원히 실패한다.** 역할이 바뀌지 않는 한 403 은 계속 403 이다.
+ *
+ * 🔴 정작 옳은 문구(*"출퇴근은 직원 계정에서만…"*)는 **`ok` 갈래 안**에 있었다 — 즉
+ *    그것을 봐야 할 역할은 그 갈래에 도달할 수 없다. 도달할 수 없는 설명은 없는 설명이다.
+ */
+describe('근무 상태 로드 판정', () => {
+  it('403 을 장애와 구별한다', () => {
+    // 🔒 영구 차단과 일시 장애는 다른 사실이다 — 하나는 재시도가 답이고 하나는 아니다.
+    expect(clockLoad(403, { detail: 'forbidden' }).kind).toBe('forbidden');
+  });
+
+  it('진짜 장애는 여전히 장애다 — 양성 대조', () => {
+    expect(clockLoad(500, null).kind).toBe('failed');
+    expect(clockLoad(200, null).kind).toBe('failed');
+  });
+
+  it('정상 응답은 그대로 읽는다', () => {
+    const load = clockLoad(200, {
+      session: {
+        state: 'clocked_in',
+        work_date: '2026-03-02',
+        actual_in: '2026-03-02T09:00:00+09:00',
+        actual_out: null,
+        break_minutes: 0,
+      },
+    });
+
+    expect(load.kind).toBe('ok');
+    // 🔒 200 이라도 **읽지 못하면** 장애다 — 위 `clockLoad(200, null)` 대조와 짝이다.
+    expect(load.kind === 'ok' && load.data.state).toBe('clocked_in');
   });
 });
