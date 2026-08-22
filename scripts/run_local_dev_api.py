@@ -65,6 +65,28 @@ DEV_TENANT_ID = "11111111-1111-1111-1111-111111111111"
 #    운영과 모양이 달라서 생긴 결함**이었고, 그래서 pytest 도 CI 도 잡지 못했다.
 DEV_ACTOR_ID = "00000000-0000-4000-8000-0000000000a1"
 
+LOCAL_DEV_DATABASES = frozenset({"storeos_dev", "storeos_live"})
+"""파괴적 스크립트(시드·리셋)가 손대도 되는 DB 이름 — **정확히 이 둘**.
+
+🔒 `storeos` 는 pytest 공유 DB 다. 다른 세션의 `pg_migrated` 가 `DROP SCHEMA public
+   CASCADE` 를 실행하므로 절대 섞지 않는다.
+🔒 접두사(`startswith`)로 검사하지 않는다 — `storeos_dev_backup` 같은 이름이 조용히
+   통과한다. 정확한 이름 집합이 정본이다.
+🔴 `storeos_live` 는 **라이브 E2E 전용**이다. 라이브 리셋이 구독·F05 근거를 테넌트 단위로
+   지우므로 데모(`storeos_dev`)와 같은 DB 에 둘 수 없다(실측 2026-08-22, 두 번 파괴).
+"""
+
+DEV_INVITEE_TOKEN = "e2e-mock-invitee-token"
+"""초대받는 사람의 더미 토큰 (PLAN_54 C4 Phase 2).
+
+🔒 **점주 토큰과 반드시 달라야 한다.** 같으면 수락이 점주 계정으로 들어가
+   `already_in_another_tenant` 로 막히고, `users.tenant_id` 는 NOT NULL 단일값이라
+   **되돌릴 수 없다**(`[[auto-provisioning-door-conflict]]`).
+"""
+
+DEV_INVITEE_ACTOR_ID = "00000000-0000-4000-8000-0000000000b1"
+"""아직 어느 테넌트에도 없는 사람. 수락이 `users` 행을 **처음** 만든다."""
+
 DEV_STORE_ID = "22222222-2222-4222-8222-222222222222"
 """시드가 쓰는 **첫 매장 id**. 🔴 신원에는 싣지 않는다 — 아래를 보라."""
 
@@ -109,6 +131,41 @@ def build_local_dev_identity_resolver(env: Mapping[str, str] | None = None):
             # 기존 401 경로를 그대로 쓴다 — 여기서 새 실패 형태를 만들지 않는다.
             raise jwt.InvalidTokenError("local dev resolver accepts only the fixed dev token")
         return identity
+
+    return resolve
+
+
+def build_local_dev_user_scope_resolver(env: Mapping[str, str] | None = None):
+    """초대 수락(user-scope) 신원 해석기 (PLAN_54 C4 Phase 2).
+
+    🔴 **이것이 없으면 로컬에서 초대를 수락할 수 없다.** 수락 라우트는 `invitee(request)`
+       로 user-scope 신원을 요구한다 — 수락자는 아직 테넌트가 없어서 tenant-scope 문을
+       지날 수 없기 때문이다(그것이 초대의 정의다). `create_app` 은 인자가 없으면
+       **조용히** 실 Supabase 해석기로 채우므로, 로컬 수락 요청은 인증에서 죽는다.
+
+    🔒 **운영과 같은 모양이다.** 운영에서는 하나의 `SupabaseJWTVerifier` 가 두 스코프를
+       모두 검증한다(`verify` / `verify_user_scope`). 그래서 여기서도 점주 토큰을 함께
+       받는다 — 한쪽만 받게 만들면 로컬만 운영과 달라지고, 그 차이는 로컬에서만 나는
+       결함이 되어 pytest·CI 가 영원히 못 본다.
+    """
+    if is_prod(env):
+        raise LocalDevResolverInProduction(
+            "run_local_dev_api is a development-only entrypoint and must never assemble in prod"
+        )
+
+    from src.application.use_cases.workspace_provisioning import UserScopeIdentity
+
+    actors = {
+        DEV_BEARER_TOKEN: DEV_ACTOR_ID,
+        DEV_INVITEE_TOKEN: DEV_INVITEE_ACTOR_ID,
+    }
+
+    def resolve(token: str) -> UserScopeIdentity:
+        actor_id = actors.get(token)
+        if actor_id is None:
+            # 기존 401 경로를 그대로 쓴다 — 여기서 새 실패 형태를 만들지 않는다.
+            raise jwt.InvalidTokenError("local dev resolver accepts only the fixed dev tokens")
+        return UserScopeIdentity(actor_id)
 
     return resolve
 
@@ -191,6 +248,7 @@ def build_local_dev_app():
     enable_local_run_producer()
     return create_app(
         product_identity_resolver=build_local_dev_identity_resolver(),
+        user_scope_resolver=build_local_dev_user_scope_resolver(),
         plan40_feature_flags=build_local_dev_feature_flags(),
     )
 

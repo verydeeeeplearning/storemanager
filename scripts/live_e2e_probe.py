@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import psycopg
 
@@ -35,7 +36,12 @@ if str(_REPO_ROOT) not in sys.path:
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
 from scripts.reset_live_e2e import ADMIN_DSN, guard_dsn, guard_prefix  # noqa: E402
-from scripts.run_local_dev_api import DEV_STORE_ID, DEV_TENANT_ID  # noqa: E402
+from scripts.run_local_dev_api import (  # noqa: E402
+    DEV_ACTOR_ID,
+    DEV_INVITEE_ACTOR_ID,
+    DEV_STORE_ID,
+    DEV_TENANT_ID,
+)
 
 #: 마진 완주가 실제로 무엇을 남겼는지 (PLAN_54 C2 Phase 7). 표 → 그 표를 채우는 걸음.
 _MARGIN_COUNTS = (
@@ -114,6 +120,7 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
             (DEV_STORE_ID,),
         )
         seed_row = cur.fetchone()
+        invitee = _invitee(cur)
     return {
         "stores": stores,
         # 🔒 시드 매장은 **접두사 목록 밖**이다. 그런데 dev 행위자의 멤버십이 이 매장에
@@ -140,6 +147,46 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         #    "결제를 시작한 적 없음"과 "시작했는데 안 끝남"을 구별할 수 없다.
         "billing": billing[0] if billing else None,
         "billable_stores": billing[1] if billing else None,
+        # 🔒 **판정은 화면이 아니라 컬럼으로 한다** (PLAN_54 C4 Phase 2). "초대 수락 완료"
+        #    라고 적힌 화면과 실제로 생긴 행은 다를 수 있고, 그 어긋남이 바로 잡으려는
+        #    결함이다. 세 표를 각각 센다 — 하나만 생기는 부분 실패가 있기 때문이다
+        #    (`_accept` 는 users → staff → membership 순으로 만든다).
+        "invitee": invitee,
+    }
+
+
+def _invitee(cur: Any) -> dict[str, object]:
+    """초대받은 사람이 **실제로 존재하게 되었는가.**
+
+    ⚠️ `staff` 는 `staff_id` 로 센다 — 인증 actor 와 같은 값이어야 하고, 다르면 행은
+       둘 다 생기는데 `schedules._self_access` 의 JOIN 이 비어 직원은 403 을 본다.
+    """
+
+    cur.execute("SELECT count(*) FROM users WHERE id=%s", (DEV_INVITEE_ACTOR_ID,))
+    users = int(cur.fetchone()[0])
+    cur.execute(
+        "SELECT count(*) FROM staff WHERE tenant_id=%s AND staff_id=%s",
+        (DEV_TENANT_ID, DEV_INVITEE_ACTOR_ID),
+    )
+    staff = int(cur.fetchone()[0])
+    cur.execute(
+        "SELECT count(*) FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s",
+        (DEV_TENANT_ID, DEV_INVITEE_ACTOR_ID),
+    )
+    memberships = int(cur.fetchone()[0])
+    cur.execute(
+        "SELECT accepted_at IS NOT NULL AS accepted, count(*) FROM staff_invitations "
+        "WHERE tenant_id=%s AND invited_by=%s GROUP BY 1",
+        (DEV_TENANT_ID, DEV_ACTOR_ID),
+    )
+    invitations = {"pending": 0, "accepted": 0}
+    for accepted, count in cur.fetchall():
+        invitations["accepted" if accepted else "pending"] = int(count)
+    return {
+        "users": users,
+        "staff": staff,
+        "memberships": memberships,
+        "invitations": invitations,
     }
 
 

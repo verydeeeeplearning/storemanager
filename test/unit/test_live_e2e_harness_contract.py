@@ -54,6 +54,9 @@ def _load(name: str):
     return module
 
 
+_RESET_SOURCE = (_REPO_ROOT / "scripts" / "reset_live_e2e.py").read_text(encoding="utf-8")
+
+
 def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
     """🔒 **두 상수가 갈리면 화면은 로그인된 것처럼 보이는데 백엔드가 전부 401 이다.**
 
@@ -67,14 +70,37 @@ def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
     dev_api = _load("run_local_dev_api")
     source = _SESSION_ROUTE.read_text(encoding="utf-8")
 
-    issued = re.search(r"accessToken:\s*'([^']+)'", source)
-    assert issued, (
-        f"{_SESSION_ROUTE.name} 에서 accessToken 리터럴을 찾지 못했다 — "
+    # 🔒 **두 사람 몫을 각각 센다** (PLAN_54 C4 Phase 2). 초대 흐름에는 점주와 초대받는
+    #    사람 둘이 필요하고, 한쪽만 맞아도 다른 쪽은 통째로 401 이 된다.
+    issued = dict(
+        re.findall(r"const (DEFAULT_ACCESS_TOKEN|INVITEE_ACCESS_TOKEN) = '([^']+)'", source)
+    )
+    assert set(issued) == {"DEFAULT_ACCESS_TOKEN", "INVITEE_ACCESS_TOKEN"}, (
+        f"{_SESSION_ROUTE.name} 에서 발급 토큰 상수를 {sorted(issued)} 만 찾았다 — "
         "세션 발급 형태가 바뀌었다면 이 센서도 함께 갱신하라"
     )
-    assert issued.group(1) == dev_api.DEV_BEARER_TOKEN, (
-        f"웹이 발급하는 토큰({issued.group(1)!r})과 로컬 dev API 가 받는 토큰"
-        f"({dev_api.DEV_BEARER_TOKEN!r})이 다르다 — 라이브 E2E 는 전부 401 이 된다"
+    assert issued["DEFAULT_ACCESS_TOKEN"] == dev_api.DEV_BEARER_TOKEN, (
+        f"웹이 발급하는 점주 토큰({issued['DEFAULT_ACCESS_TOKEN']!r})과 로컬 dev API 가 받는 "
+        f"토큰({dev_api.DEV_BEARER_TOKEN!r})이 다르다 — 라이브 E2E 는 전부 401 이 된다"
+    )
+    assert issued["INVITEE_ACCESS_TOKEN"] == dev_api.DEV_INVITEE_TOKEN, (
+        f"웹이 발급하는 초대 토큰({issued['INVITEE_ACCESS_TOKEN']!r})과 로컬 dev API 가 받는 "
+        f"토큰({dev_api.DEV_INVITEE_TOKEN!r})이 다르다 — 수락만 401 이 되고, 화면에는 "
+        f"'초대를 수락할 수 없습니다' 로만 보인다."
+    )
+
+
+def test_the_session_route_mints_only_known_tokens() -> None:
+    """🔒 임의의 accessToken 을 실어 주면 이 테스트 표면이 **토큰 전달 장치**가 된다.
+
+    게이트(비-prod + `E2E_MOCK=1` + 시크릿)가 있어도, 켜진 인스턴스에서 아무 토큰이나
+    쿠키에 실을 수 있게 두는 것과 아는 두 개만 실을 수 있게 두는 것은 다르다.
+    """
+
+    source = _SESSION_ROUTE.read_text(encoding="utf-8")
+    assert "ISSUABLE_TOKENS" in source and ".has(" in source, (
+        "발급 토큰이 허용목록이 아니라 통과 방식으로 바뀌었다 — 요청 본문이 세션에 실릴 "
+        "토큰을 자유롭게 정하게 된다."
     )
 
 
@@ -256,3 +282,82 @@ def test_the_margin_counts_type_matches_what_the_probe_counts() -> None:
         f"파이썬에만: {sorted(counted - declared)}\n"
         f"타입에만: {sorted(declared - counted)}"
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 공유 DB 보호 (PLAN_54 C4 Phase 2 — 실측으로 두 번 당한 뒤)
+# ─────────────────────────────────────────────────────────────────────────────
+def test_the_reset_refuses_to_run_on_a_database_that_holds_someone_elses_stores() -> None:
+    """🔴 **같은 `storeos_dev` 를 다른 세션의 데모가 쓴다** (2026-08-22, 두 번 겪음).
+
+    라이브 리셋은 `billing_subscriptions` 와 F05 관찰 근거를 **테넌트 단위로** 지운다.
+    매장 단위로 좁힐 수가 없다 — 구독은 테넌트 것이고, 스위트 01 이 "미결제" 를 전제하기
+    때문이다. 즉 두 스위트는 이 DB 를 **구조적으로 공유할 수 없다.**
+
+    그래서 "조심하자" 가 아니라 **못 하게** 만든다. 나는 이 사실을 알고도 두 번 지웠다 —
+    아는 것은 가드가 아니다.
+    """
+    reset = _load("reset_live_e2e")
+
+    with pytest.raises(SystemExit) as refused:
+        reset.guard_foreign_stores(11, allow=False)
+    assert "11" in str(refused.value), "몇 건이 남의 것인지 말해 주지 않으면 판단할 수 없다"
+
+    # 🔒 양성 대조 — 깨끗한 dev DB 에서는 통과해야 한다. 아니면 스위트가 영영 못 돈다.
+    reset.guard_foreign_stores(0, allow=False)
+
+
+def test_the_foreign_data_guard_can_be_overridden_only_explicitly() -> None:
+    """⚠️ 막기만 하면 진짜로 리셋하려는 사람이 길을 잃는다.
+
+    다만 **기본값은 거부**여야 한다 — 실수는 조용하고, 의도는 시끄러워야 한다.
+    """
+    reset = _load("reset_live_e2e")
+
+    reset.guard_foreign_stores(11, allow=True)
+    assert reset.FOREIGN_DATA_OVERRIDE_ENV in _RESET_SOURCE, (
+        "override 를 읽는 env 이름이 스크립트에 없다 — 문서와 코드가 갈라졌다"
+    )
+
+
+def test_the_live_suite_and_the_demo_do_not_share_a_database() -> None:
+    """🔴 **두 스위트는 같은 DB 를 쓸 수 없다** — 구조적으로 그렇다.
+
+    라이브 리셋은 구독·F05 근거를 테넌트 단위로 지운다. 데모 시드는 같은 테넌트에 그
+    데이터를 만든다. 그래서 둘을 같은 DB 에 두면 라이브 실행 한 번이 데모를 파괴한다.
+
+    ⚠️ 이 검사는 **문구가 아니라 DSN 을 본다.** 주석으로 "섞지 말 것" 이라 적어 두는 것은
+       두 번 파괴되는 동안 아무것도 막지 못했다.
+    """
+
+    live = (_REPO_ROOT / "playwright.live.config.ts").read_text(encoding="utf-8")
+    demo = (_REPO_ROOT / "playwright.demo.config.ts").read_text(encoding="utf-8")
+
+    def databases(source: str) -> set[str]:
+        return set(re.findall(r"postgresql://[^/]+/([A-Za-z0-9_]+)'", source))
+
+    live_dbs, demo_dbs = databases(live), databases(demo)
+    assert live_dbs and demo_dbs, "DSN 추출이 죽었다 — 아래 대조가 공허해진다"
+    assert not (live_dbs & demo_dbs), (
+        f"라이브와 데모가 같은 DB 를 쓴다: {sorted(live_dbs & demo_dbs)}. 라이브 리셋 한 번이 "
+        f"데모의 구독·F05 근거를 지운다(실측 2026-08-22, 두 번)."
+    )
+    assert live_dbs == {"storeos_live"}, f"라이브 DSN 이 {sorted(live_dbs)} 로 바뀌었다"
+
+
+def test_the_destructive_scripts_accept_exactly_the_two_local_databases() -> None:
+    """🔒 허용 목록은 **정확한 이름 집합**이다.
+
+    예전에는 `startswith("storeos_dev")` 였다 — `storeos_dev_backup` 같은 이름이 조용히
+    통과한다. 그리고 pytest 공유 DB(`storeos`)는 어느 쪽으로도 통과하면 안 된다.
+    """
+
+    dev_api = _load("run_local_dev_api")
+    assert dev_api.LOCAL_DEV_DATABASES == frozenset({"storeos_dev", "storeos_live"})
+
+    reset = _load("reset_live_e2e")
+    for refused in ("postgresql://x@h/storeos", "postgresql://x@h/storeos_dev_backup"):
+        with pytest.raises(SystemExit):
+            reset.guard_dsn(refused)
+    for accepted in ("postgresql://x@h/storeos_dev", "postgresql://x@h/storeos_live"):
+        reset.guard_dsn(accepted)

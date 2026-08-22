@@ -101,6 +101,19 @@ export type LiveMarginCounts = {
   cases: number;
 };
 
+/**
+ * 초대받은 사람이 **실제로 존재하게 되었는가** (PLAN_54 C4 Phase 2).
+ *
+ * 🔒 세 표를 각각 센다. `_accept` 는 users → staff → membership 순으로 만들고, 그중
+ *    하나만 생기는 부분 실패가 가능하다 — 합계 하나로는 그것을 구별하지 못한다.
+ */
+export type LiveInvitee = {
+  users: number;
+  staff: number;
+  memberships: number;
+  invitations: { pending: number; accepted: number };
+};
+
 export type LiveProbe = {
   stores: LiveStoreRow[];
   seed_store: LiveStoreRow | null;
@@ -108,7 +121,12 @@ export type LiveProbe = {
   margin_case_ids: Record<string, string[]>;
   billing: string | null;
   billable_stores: number | null;
+  invitee: LiveInvitee;
 };
+
+export function probeInvitee(): LiveInvitee {
+  return probeDatabase().invitee;
+}
 
 /** 이 매장의 마진 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
 export function probeMargin(storeId: string): LiveMarginCounts {

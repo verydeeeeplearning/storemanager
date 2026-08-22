@@ -30,6 +30,7 @@ teardown 으로 정리하면 크래시한 실행은 정리를 하지 않고, 다
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -42,9 +43,16 @@ if str(_REPO_ROOT) not in sys.path:
 
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
-from scripts.run_local_dev_api import DEV_STORE_ID, DEV_TENANT_ID  # noqa: E402
+from scripts.run_local_dev_api import (  # noqa: E402
+    DEV_ACTOR_ID,
+    DEV_INVITEE_ACTOR_ID,
+    DEV_STORE_ID,
+    DEV_TENANT_ID,
+    LOCAL_DEV_DATABASES,
+)
 
-ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev"
+# 🔴 라이브 E2E 는 **자기 DB** 를 쓴다 — 데모(`storeos_dev`)와 섞이면 서로를 지운다.
+ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:5433/storeos_live"
 
 #: 접두사 최소 길이. 짧은 접두사는 시드 매장까지 삼킬 수 있다.
 MIN_PREFIX_LEN = 6
@@ -56,7 +64,7 @@ class UnsafeReset(SystemExit):
 
 def guard_dsn(dsn: str) -> None:
     """pytest 공유 DB(`storeos`)를 건드리지 않는다 — `seed_local_dev` 와 같은 규칙."""
-    if not dsn.rsplit("/", 1)[-1].startswith("storeos_dev"):
+    if dsn.rsplit("/", 1)[-1] not in LOCAL_DEV_DATABASES:
         raise UnsafeReset(f"거부: {dsn!r} 은 dev DB 가 아니다 — pytest 공유 DB 를 덮어쓸 수 있다")
 
 
@@ -126,9 +134,46 @@ def _reset_margin_evidence(cur: Any) -> int:
     return removed
 
 
-def reset(dsn: str, prefix: str) -> tuple[int, int, int, int]:
-    """(지운 매장 수, 지운 구독 수, 지도검색 스탬프 교정 수, 지운 F05 관찰 근거 수)."""
+FOREIGN_DATA_OVERRIDE_ENV = "LIVE_E2E_ALLOW_FOREIGN_DATA"
+
+
+def guard_foreign_stores(count: int, *, allow: bool) -> None:
+    """🔴 **이 DB 를 다른 세션의 데모가 쓰고 있으면 멈춘다** (실측 2026-08-22, 두 번).
+
+    라이브 리셋은 `billing_subscriptions` 와 F05 관찰 근거를 **테넌트 단위로** 지운다.
+    매장 단위로 좁힐 수 없다 — 구독은 테넌트 것이고, 스위트 01 이 "미결제" 를 전제한다.
+    즉 라이브 스위트와 데모는 이 DB 를 **구조적으로 공유할 수 없다.**
+
+    나는 이 사실을 문서로 알고도 두 번 지웠다. **아는 것은 가드가 아니다.**
+    """
+
+    if count <= 0 or allow:
+        return
+    raise SystemExit(
+        "\n".join(
+            (
+                f"거부: 이 DB 에 이 스위트가 만들지 않은 매장이 {count}건 있다 "
+                "— 다른 세션의 데모일 가능성이 높다.",
+                "  라이브 리셋은 구독·F05 근거를 테넌트 단위로 지우므로 그 데이터를 파괴한다.",
+                "  · 권장: 라이브 스위트를 별도 DB 로 돌린다(두 번째 인자로 DSN 을 준다).",
+                f"  · 정말 지우려면: {FOREIGN_DATA_OVERRIDE_ENV}=1",
+            )
+        )
+    )
+
+
+def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int]:
+    """(매장, 구독, 지도검색 스탬프 교정, F05 관찰 근거, 초대 흔적) 각 건수."""
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        # 🔒 **아무것도 지우기 전에** 남의 데이터인지 먼저 본다. 뒤에 두면 이미 지운 뒤다.
+        cur.execute(
+            "SELECT count(*) FROM stores WHERE tenant_id=%s AND id <> %s AND name NOT LIKE %s",
+            (DEV_TENANT_ID, DEV_STORE_ID, f"{prefix}%"),
+        )
+        guard_foreign_stores(
+            int(cur.fetchone()[0]),
+            allow=os.environ.get(FOREIGN_DATA_OVERRIDE_ENV, "") == "1",
+        )
         # 🔒 매장보다 **먼저** 지운다 — 관찰 기록은 `stores` 를 참조하므로 순서가 뒤집히면
         #    FK 위반으로 리셋 자체가 죽는다(그리고 그 실패는 "기능이 깨졌다"처럼 보인다).
         evidence = _reset_margin_evidence(cur)
@@ -168,7 +213,29 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int]:
             (DEV_TENANT_ID,),
         )
         stamped = cur.rowcount
-    return stores, subscriptions, stamped, evidence
+
+        # 🔴 **초대받은 사람을 출발 상태로 되돌린다** (PLAN_54 C4 Phase 2).
+        #    수락은 `users.tenant_id` 를 NOT NULL 단일값으로 박으므로, 남겨 두면 다음
+        #    실행의 수락이 `already_in_another_tenant` 로 막힌다 — 그리고 그 실패는
+        #    "초대 기능이 깨졌다" 처럼 보인다.
+        # 🔒 순서는 자식 → 부모다. `staff` 를 먼저 지우려 하면 근무·근태가 참조 중일 때
+        #    FK 로 죽고, 그 실패 역시 제품 결함처럼 보인다.
+        invitee = 0
+        for sql in (
+            "DELETE FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s",
+            "DELETE FROM staff WHERE tenant_id=%s AND staff_id=%s",
+            "DELETE FROM users WHERE tenant_id=%s AND id=%s",
+        ):
+            cur.execute(sql, (DEV_TENANT_ID, DEV_INVITEE_ACTOR_ID))
+            invitee += cur.rowcount
+        # 🔒 이 스위트가 낸 초대만 지운다 — 발급자로 좁힌다. 테넌트 전체를 지우면
+        #    같은 DB 를 쓰는 다른 세션의 초대까지 사라진다(실제로 그런 사고가 있었다).
+        cur.execute(
+            "DELETE FROM staff_invitations WHERE tenant_id=%s AND invited_by=%s",
+            (DEV_TENANT_ID, DEV_ACTOR_ID),
+        )
+        invitee += cur.rowcount
+    return stores, subscriptions, stamped, evidence, invitee
 
 
 def main(argv: list[str]) -> int:
@@ -182,10 +249,11 @@ def main(argv: list[str]) -> int:
     dsn = argv[2] if len(argv) > 2 else ADMIN_DSN
     guard_dsn(dsn)
 
-    stores, subscriptions, stamped, evidence = reset(dsn, prefix)
+    stores, subscriptions, stamped, evidence, invitee = reset(dsn, prefix)
     print(
         f"라이브 E2E 리셋 — 매장 {stores}건 · 구독 {subscriptions}건 삭제 "
         f"· F05 관찰 근거 {evidence}건 삭제 "
+        f"· 초대 흔적 {invitee}건 삭제 "
         f"· 지도검색 스탬프 교정 {stamped}건 (접두사 {prefix!r})"
     )
     return 0

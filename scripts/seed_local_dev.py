@@ -32,6 +32,7 @@ from scripts.run_local_dev_api import (  # noqa: E402
     DEV_ACTOR_ID,
     DEV_STORE_ID,
     DEV_TENANT_ID,
+    LOCAL_DEV_DATABASES,
     LOCAL_MODEL_NAME,
     local_runtime_artifacts,
 )
@@ -45,8 +46,11 @@ ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev"
 
 
 def _guard(dsn: str) -> None:
-    if not dsn.rsplit("/", 1)[-1].startswith("storeos_dev"):
-        raise SystemExit(f"거부: {dsn!r} 은 dev DB 가 아니다 — pytest 공유 DB 를 덮어쓸 수 있다")
+    if dsn.rsplit("/", 1)[-1] not in LOCAL_DEV_DATABASES:
+        raise SystemExit(
+            f"거부: {dsn!r} 은 로컬 dev DB 가 아니다(허용: {sorted(LOCAL_DEV_DATABASES)}) — "
+            "pytest 공유 DB 를 덮어쓸 수 있다"
+        )
 
 
 def main() -> int:

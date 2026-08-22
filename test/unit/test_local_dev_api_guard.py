@@ -135,3 +135,86 @@ def test_connector_flags_stay_off() -> None:
         assert flags.enabled(name) is False, f"{name} 이 켜져 있다"
     for name in PLAN40_FEATURE_FLAGS:
         assert flags.enabled(name) is True, f"{name} 이 꺼져 있어 화면이 준비 중으로 뜬다"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 초대받는 사람 — user-scope 신원 (PLAN_54 C4 Phase 2)
+# ─────────────────────────────────────────────────────────────────────────────
+def test_the_dev_entrypoint_can_supply_an_invitee_who_has_no_tenant_yet() -> None:
+    """🔴 로컬에는 **초대받을 사람이 존재할 수 없었다** (실측 2026-08-22).
+
+    수락 라우트는 `invitee(request)` 로 **user-scope** 신원을 요구한다 — 수락자는 아직
+    테넌트가 없어서 tenant-scope 문을 지날 수 없기 때문이다(그것이 초대의 정의다).
+    그런데 `run_local_dev_api` 는 product(tenant-scope) 해석기 **하나만** 넘겼고,
+    `create_app` 은 나머지를 실 Supabase 해석기로 채운다. 즉 로컬에서는 수락 요청이
+    반드시 인증에서 죽는다.
+
+    그래서 초대→수락 사슬이 **브라우저로 한 번도 걸어진 적이 없다.** 백엔드 HTTP 테스트
+    21개가 초록인 채로 그랬다 — 그 테스트들은 해석기를 직접 주입하기 때문이다.
+    """
+    module = _load()
+
+    resolve = module.build_local_dev_user_scope_resolver({"APP_ENV": "dev"})
+    invitee = resolve(module.DEV_INVITEE_TOKEN)
+
+    assert invitee.actor_id == module.DEV_INVITEE_ACTOR_ID
+    # 🔒 **점주와 다른 사람이어야 한다.** 같으면 수락이 `already_in_another_tenant` 로
+    #    막히고, `users.tenant_id` 는 NOT NULL 단일값이라 **되돌릴 수 없다.**
+    assert module.DEV_INVITEE_ACTOR_ID != module.DEV_ACTOR_ID
+    assert module.DEV_INVITEE_TOKEN != module.DEV_BEARER_TOKEN
+    # 🔒 담을 자리가 없어야 한다 — `UserScopeIdentity` 는 `actor_id` 뿐이다.
+    assert not hasattr(invitee, "tenant_id")
+
+
+def test_the_owner_is_also_a_valid_user_scope_caller() -> None:
+    """🔒 운영과 **같은 모양**이다 — 하나의 verifier 가 두 스코프를 모두 검증한다.
+
+    점주 토큰이 user-scope 에서 거부되면 로컬만 운영과 다른 모양이 되고, 그 차이는
+    로컬에서만 나는 결함이 된다(`DEV_ACTOR_ID` 가 uuid 가 아니어서 생겼던 결함과 같다).
+    """
+    module = _load()
+
+    resolve = module.build_local_dev_user_scope_resolver({"APP_ENV": "dev"})
+
+    assert resolve(module.DEV_BEARER_TOKEN).actor_id == module.DEV_ACTOR_ID
+
+
+def test_the_invitee_resolver_refuses_to_assemble_in_production() -> None:
+    """🔒 우회 문이 하나 늘었으면 가드도 같이 늘어야 한다."""
+    module = _load()
+
+    for env in ({"APP_ENV": "prod"}, {"APP_ENV": "production"}):
+        with pytest.raises(module.LocalDevResolverInProduction):
+            module.build_local_dev_user_scope_resolver(env)
+
+
+def test_only_the_two_fixed_tokens_pass_user_scope() -> None:
+    """🔒 "아무 토큰이나 통과" 가 아니다 — 나머지는 기존 401 경로를 탄다."""
+    module = _load()
+    resolve = module.build_local_dev_user_scope_resolver({"APP_ENV": "dev"})
+
+    for rejected in ["", "not-the-token", module.DEV_INVITEE_TOKEN + "x", "Bearer x"]:
+        with pytest.raises(jwt.InvalidTokenError):
+            resolve(rejected)
+
+
+def test_the_app_actually_injects_the_invitee_resolver() -> None:
+    """🔴 빌더만 있고 주입이 없으면 로컬 수락은 여전히 죽는다.
+
+    이 레포가 세 번 겪은 *"배선이 있다 ≠ 배선이 돈다"* 의 자리다 — `create_app` 은
+    인자가 없으면 **조용히** 실 Supabase 해석기로 채운다(없으면 `None`).
+    """
+    import ast
+
+    source = _SCRIPT.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    builder = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "build_local_dev_app"
+    )
+    body = ast.get_source_segment(source, builder) or ""
+    assert "user_scope_resolver=build_local_dev_user_scope_resolver()" in body, (
+        "로컬 조립이 초대 수락 해석기를 주입하지 않는다 — 수락 요청이 인증에서 죽고, "
+        "화면에는 '초대를 수락할 수 없습니다' 로만 보인다."
+    )
