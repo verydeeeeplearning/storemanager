@@ -12,7 +12,7 @@ import json
 import logging
 import os
 import uuid
-from collections.abc import Callable, MutableMapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, Final, cast
@@ -678,7 +678,6 @@ def build_onboarding_service() -> Any | None:
 
     from src.infrastructure.api.onboarding import PostgresOnboardingService
     from src.infrastructure.drivers.onboarding_mock import (
-        MockMapSearchAdapter,
         MockPaymentGatewayAdapter,
     )
 
@@ -688,12 +687,43 @@ def build_onboarding_service() -> Any | None:
         _conn_factory(dsn),
         billing_conn_factory=ServiceConnFactory(service_dsn),
         payment_gateway=MockPaymentGatewayAdapter(),
-        # 🔒 모의 지도도 prod 에서 **생성 자체가 거부된다** — 지어낸 좌표가 확정 매장에
-        #    박히면 점주는 자기 매장이 거기 있다고 믿는다(`onboarding_mock` docstring).
-        map_search=MockMapSearchAdapter(),
+        map_search=build_map_search_adapter(),
         grace_policy=grace_policy_from_env(),
         phone_pepper=pepper,
     )
+
+
+def build_map_search_adapter(env: Mapping[str, str] | None = None) -> Any:
+    """지도 검색 어댑터 — 자격증명이 있으면 실물, 없으면 (dev 에서만) 모의 (PLAN_54 C4 Ph3).
+
+    🔴 **예전에는 모의를 무조건 조립했다.** 그 모의는 `APP_ENV=prod` 에서 생성 자체를
+       거부하므로, 운영에서는 "지도가 안 나온다" 가 아니라 **매장 등록 서비스가 서지
+       않았다.** 그리고 그때 나는 오류는 모의 클래스 이름을 가리켜, 원인이 *자격증명 부재*
+       라는 것을 말해 주지 않는다.
+
+    🔒 그래서 prod 에서는 **무엇이 없는지 말하고** 죽는다.
+    """
+
+    values = os.environ if env is None else env
+    client_id = (values.get("NAVER_CLIENT_ID") or "").strip()
+    client_secret = (values.get("NAVER_CLIENT_SECRET") or "").strip()
+
+    if client_id and client_secret:
+        from src.infrastructure.drivers.naver_local_search import NaverLocalSearchAdapter
+
+        return NaverLocalSearchAdapter(client_id=client_id, client_secret=client_secret)
+
+    # ⚠️ `_is_prod()` 는 프로세스 env 만 본다 — 인자로 받은 env 로 판정해야
+    #    호출자가 넘긴 맥락과 어긋나지 않는다(`app_env` 정본이 별칭도 정규화한다).
+    if canonical_is_prod(env):
+        raise RuntimeError(
+            "APP_ENV=prod requires NAVER_CLIENT_ID and NAVER_CLIENT_SECRET for map search"
+        )
+
+    # 🔒 로컬에서 키 없이도 등록 화면이 돌아야 한다 — 그것이 모의가 있는 이유다.
+    from src.infrastructure.drivers.onboarding_mock import MockMapSearchAdapter
+
+    return MockMapSearchAdapter(env=env)
 
 
 def build_product_workflow_gateway(
