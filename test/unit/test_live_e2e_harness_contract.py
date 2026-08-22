@@ -83,6 +83,15 @@ def test_the_backend_accepts_exactly_the_token_the_web_issues() -> None:
         f"웹이 발급하는 점주 토큰({issued['DEFAULT_ACCESS_TOKEN']!r})과 로컬 dev API 가 받는 "
         f"토큰({dev_api.DEV_BEARER_TOKEN!r})이 다르다 — 라이브 E2E 는 전부 401 이 된다"
     )
+    # ⚠️ **사본이 셋이다.** spec 이 세션을 심을 때 쓰는 하네스 상수까지 같아야 한다 —
+    #    셋 중 둘만 맞으면 수락 단계에서만 401 이 나고, 그 실패는 제품 결함처럼 보인다.
+    harness = (_REPO_ROOT / "e2e" / "live" / "harness.ts").read_text(encoding="utf-8")
+    in_harness = re.search(r"INVITEE_ACCESS_TOKEN = '([^']+)'", harness)
+    assert in_harness, "라이브 하네스에서 초대 토큰 상수를 찾지 못했다"
+    assert in_harness.group(1) == dev_api.DEV_INVITEE_TOKEN, (
+        f"하네스의 초대 토큰({in_harness.group(1)!r})이 백엔드가 받는 값"
+        f"({dev_api.DEV_INVITEE_TOKEN!r})과 다르다"
+    )
     assert issued["INVITEE_ACCESS_TOKEN"] == dev_api.DEV_INVITEE_TOKEN, (
         f"웹이 발급하는 초대 토큰({issued['INVITEE_ACCESS_TOKEN']!r})과 로컬 dev API 가 받는 "
         f"토큰({dev_api.DEV_INVITEE_TOKEN!r})이 다르다 — 수락만 401 이 되고, 화면에는 "

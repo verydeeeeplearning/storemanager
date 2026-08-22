@@ -170,6 +170,62 @@ def build_local_dev_user_scope_resolver(env: Mapping[str, str] | None = None):
     return resolve
 
 
+class LocalDevAuthDirectory:
+    """인증 디렉터리 대역 — Supabase 대신 **받은 값을 남긴다** (PLAN_54 C4 Phase 2).
+
+    🔴 운영에서 이 포트는 `app_metadata` 에 소속을 적는다. 적지 못하면 DB 에는 직원인데
+       토큰은 영원히 그 사실을 모르는 계정이 남으므로, 실물은 실패 시 **예외를 올려
+       트랜잭션을 되돌린다**(`AuthDirectoryPort` docstring).
+
+    🔒 로컬에는 Supabase 가 없다. 그런데 **아무 말 없이 성공만 하면 대역이 실물보다
+       관대해진다.** 그래서 받은 값을 기록한다 — 로컬 신원은 `build_local_dev_*_resolver`
+       가 고정 매핑으로 만들므로 그 기록이 실제로 소비되지는 않지만, 무엇이 적혔어야
+       하는지가 남는다.
+
+    ⚠️ 그래서 이 대역이 도는 경로는 실물의 **롤백 갈래를 증명하지 못한다.** 그 갈래는
+       `test_staff_invitations_pg.py::test_a_directory_failure_rolls_back_the_membership`
+       가 실패를 주입해 따로 지킨다.
+    """
+
+    def __init__(self) -> None:
+        self.assignments: list[tuple[str, str, str, str | None]] = []
+
+    def assign_tenant(
+        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+    ) -> None:
+        self.assignments.append((actor_id, tenant_id, role, store_id))
+
+
+def build_local_dev_invitation_acceptance(env: Mapping[str, str] | None = None):
+    """초대 미리보기·수락 서비스 (PLAN_54 C4 Phase 2).
+
+    🔴 **이것이 없으면 초대 화면 전체가 503 이다.** `composition` 의 빌더는 서비스 DSN 에
+       더해 `SUPABASE_URL` 과 서비스 롤 키를 요구하고, 로컬에는 그것이 없다. `create_app`
+       은 인자가 없으면 **조용히** 그 빌더로 채우므로 미리보기조차 열리지 않는다 —
+       화면에는 *"초대장을 확인하지 못했습니다"* 만 뜬다(라이브 E2E 로 발견).
+    """
+    if is_prod(env):
+        raise LocalDevResolverInProduction(
+            "run_local_dev_api is a development-only entrypoint and must never assemble in prod"
+        )
+
+    from src.infrastructure.api.invitations import PostgresInvitationAcceptanceService
+    from src.infrastructure.composition import ServiceConnFactory, resolve_service_dsn
+
+    service_dsn = resolve_service_dsn()
+    if not service_dsn:
+        # 🔒 조용히 None 을 돌려주지 않는다 — 그러면 다시 503 이고, 원인이 화면에 드러나지
+        #    않는다. 로컬 진입점은 무엇이 없는지 말하고 죽는 편이 낫다.
+        raise SystemExit(
+            "STOREOS_SERVICE_DSN 이 필요하다 — 초대 수락은 아직 테넌트가 없는 사람의 "
+            "`users` 행을 만들어야 해서 service role 로 돈다"
+        )
+    return PostgresInvitationAcceptanceService(
+        ServiceConnFactory(service_dsn),
+        auth_directory=LocalDevAuthDirectory(),
+    )
+
+
 def build_local_dev_feature_flags() -> Plan40FeatureFlags:
     """제품 플래그만 켠다.
 
@@ -249,6 +305,7 @@ def build_local_dev_app():
     return create_app(
         product_identity_resolver=build_local_dev_identity_resolver(),
         user_scope_resolver=build_local_dev_user_scope_resolver(),
+        invitation_acceptance=build_local_dev_invitation_acceptance(),
         plan40_feature_flags=build_local_dev_feature_flags(),
     )
 

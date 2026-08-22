@@ -218,3 +218,94 @@ def test_the_app_actually_injects_the_invitee_resolver() -> None:
         "로컬 조립이 초대 수락 해석기를 주입하지 않는다 — 수락 요청이 인증에서 죽고, "
         "화면에는 '초대를 수락할 수 없습니다' 로만 보인다."
     )
+
+
+def test_the_invitation_surface_is_reachable_without_supabase() -> None:
+    """🔴 **초대 화면 전체가 로컬에서 503 이었다** (실측 2026-08-22, 라이브 E2E 로 발견).
+
+    `build_invitation_acceptance_service()` 는 서비스 DSN 뿐 아니라 `SUPABASE_URL` 과
+    서비스 롤 키를 요구한다 — 수락이 인증 디렉터리에 `app_metadata` 를 적어야 하기
+    때문이고, 그 요구 자체는 옳다(적지 않으면 DB 에는 직원인데 토큰은 영원히 그 사실을
+    모르는 계정이 남는다).
+
+    그런데 로컬에는 Supabase 가 없다. 그래서 조립이 `None` 이고 라우트가 503 을 주며,
+    화면에는 *"초대장을 확인하지 못했습니다"* 만 뜬다 — **미리보기조차** 열리지 않는다.
+
+    ⚠️ 이 결함은 유닛·통합 테스트가 볼 수 없다. 그것들은 서비스를 직접 주입하기 때문이다.
+       브라우저로 한 번 걸어 보고서야 나왔다.
+    """
+    module = _load()
+
+    monkeypatch = pytest.MonkeyPatch()
+    try:
+        monkeypatch.setenv(
+            "STOREOS_SERVICE_DSN", "postgresql://postgres@127.0.0.1:5433/storeos_dev"
+        )
+        service = module.build_local_dev_invitation_acceptance({"APP_ENV": "dev"})
+    finally:
+        monkeypatch.undo()
+    assert service is not None, "로컬 초대 수락 서비스가 조립되지 않는다"
+
+
+def test_a_missing_service_dsn_fails_loudly_instead_of_becoming_a_503() -> None:
+    """🔒 조용히 `None` 을 돌려주면 화면에는 다시 *"확인하지 못했습니다"* 만 뜬다.
+
+    무엇이 없는지 **기동 시점에** 말하는 편이 낫다 — 그 문구를 보고 고칠 수 있다.
+    """
+    module = _load()
+
+    monkeypatch = pytest.MonkeyPatch()
+    try:
+        for name in ("STOREOS_SERVICE_DSN", "SUPABASE_SERVICE_DSN"):
+            monkeypatch.delenv(name, raising=False)
+        with pytest.raises(SystemExit, match="STOREOS_SERVICE_DSN"):
+            module.build_local_dev_invitation_acceptance({"APP_ENV": "dev"})
+    finally:
+        monkeypatch.undo()
+
+
+def test_the_local_directory_records_instead_of_calling_a_vendor() -> None:
+    """🔒 **대역은 실물과 같은 봉쇄 의미를 가져야 한다.**
+
+    로컬 디렉터리는 Supabase 를 부르지 않는다. 그렇다고 아무 말 없이 성공만 하면, 실물이
+    막는 것을 대역이 통과시켜 테스트가 실물보다 관대해진다. 여기서는 **받은 값을 남기고**,
+    그 값이 그대로 토큰 신원이 되는지를 위 해석기 테스트가 따로 확인한다.
+    """
+    module = _load()
+
+    directory = module.LocalDevAuthDirectory()
+    directory.assign_tenant(
+        actor_id=module.DEV_INVITEE_ACTOR_ID,
+        tenant_id=module.DEV_TENANT_ID,
+        role="staff",
+        store_id=module.DEV_STORE_ID,
+    )
+
+    assert directory.assignments == [
+        (module.DEV_INVITEE_ACTOR_ID, module.DEV_TENANT_ID, "staff", module.DEV_STORE_ID)
+    ]
+
+
+def test_the_local_invitation_service_refuses_to_assemble_in_production() -> None:
+    """🔒 이것도 인증 우회 문이다 — 같은 3겹 가드를 받는다."""
+    module = _load()
+
+    for env in ({"APP_ENV": "prod"}, {"APP_ENV": "production"}):
+        with pytest.raises(module.LocalDevResolverInProduction):
+            module.build_local_dev_invitation_acceptance(env)
+
+
+def test_the_app_injects_the_local_invitation_service() -> None:
+    """🔴 `create_app` 은 인자가 없으면 **조용히** 실 Supabase 빌더로 채운다(→ None → 503)."""
+    import ast
+
+    source = _SCRIPT.read_text(encoding="utf-8")
+    builder = next(
+        node
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.FunctionDef) and node.name == "build_local_dev_app"
+    )
+    body = ast.get_source_segment(source, builder) or ""
+    assert "invitation_acceptance=build_local_dev_invitation_acceptance()" in body, (
+        "로컬 조립이 초대 수락 서비스를 주입하지 않는다 — 초대 미리보기·수락이 503 이다."
+    )

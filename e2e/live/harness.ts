@@ -124,6 +124,16 @@ export type LiveProbe = {
   invitee: LiveInvitee;
 };
 
+/**
+ * 초대받는 사람이 쓰는 더미 토큰.
+ *
+ * 🔒 `scripts/run_local_dev_api.DEV_INVITEE_TOKEN` · `/api/test/session` 의
+ *    `INVITEE_ACCESS_TOKEN` 과 **같은 값**이어야 한다. 셋의 일치는
+ *    `test/unit/test_live_e2e_harness_contract.py` 가 상시 고정한다 — 갈리면 수락만
+ *    401 이 되고 화면에는 "초대를 수락할 수 없습니다" 로만 보인다.
+ */
+export const INVITEE_ACCESS_TOKEN = 'e2e-mock-invitee-token';
+
 export function probeInvitee(): LiveInvitee {
   return probeDatabase().invitee;
 }

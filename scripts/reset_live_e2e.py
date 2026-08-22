@@ -162,8 +162,8 @@ def guard_foreign_stores(count: int, *, allow: bool) -> None:
     )
 
 
-def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int]:
-    """(매장, 구독, 지도검색 스탬프 교정, F05 관찰 근거, 초대 흔적) 각 건수."""
+def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int]:
+    """(매장, 구독, 스탬프 교정, F05 근거, 초대 흔적, 시드매장 활성화) 각 건수."""
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
         # 🔒 **아무것도 지우기 전에** 남의 데이터인지 먼저 본다. 뒤에 두면 이미 지운 뒤다.
         cur.execute(
@@ -214,6 +214,25 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int]:
         )
         stamped = cur.rowcount
 
+        # 🔴 **시드 매장을 "이미 등록된 매장" 으로 세운다** (실측 2026-08-22).
+        #
+        #    `04`(마진 완주)와 `05`(초대 완주)는 활성 매장을 전제한다. 그런데 그 상태를
+        #    **이 스위트가 만든 적이 없다** — `seed_local_dev.py` 는 `STORE_DRAFT` 로 심고,
+        #    `storeos_dev` 에서는 **데모 시드가** 그 매장을 ACTIVE 로 바꿔 놓았을 뿐이다.
+        #    즉 `04` 는 자기 힘으로 초록이었던 것이 아니라 **다른 스위트의 데이터 덕분**이었고,
+        #    DB 를 분리하자마자 둘 다 "전제 위반" 으로 터졌다.
+        #
+        # 🔒 이것이 상태를 지어내는 것이 아닌 이유: 이 매장은 시드가 raw INSERT 로 만든
+        #    것이라 등록 흐름을 **탈 수가 없다**(등록은 새 매장을 만든다). 완주 검증은
+        #    `02` 가 자기가 등록한 매장으로 따로 한다 — 여기서 세우는 것은 그 뒤 화면들이
+        #    딛고 설 바닥이다.
+        cur.execute(
+            "UPDATE stores SET onboarding_state='STORE_ACTIVE', map_state='MATCH_CONFIRMED' "
+            "WHERE tenant_id=%s AND id=%s AND onboarding_state <> 'STORE_ACTIVE'",
+            (DEV_TENANT_ID, DEV_STORE_ID),
+        )
+        activated = cur.rowcount
+
         # 🔴 **초대받은 사람을 출발 상태로 되돌린다** (PLAN_54 C4 Phase 2).
         #    수락은 `users.tenant_id` 를 NOT NULL 단일값으로 박으므로, 남겨 두면 다음
         #    실행의 수락이 `already_in_another_tenant` 로 막힌다 — 그리고 그 실패는
@@ -235,7 +254,7 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int]:
             (DEV_TENANT_ID, DEV_ACTOR_ID),
         )
         invitee += cur.rowcount
-    return stores, subscriptions, stamped, evidence, invitee
+    return stores, subscriptions, stamped, evidence, invitee, activated
 
 
 def main(argv: list[str]) -> int:
@@ -249,11 +268,11 @@ def main(argv: list[str]) -> int:
     dsn = argv[2] if len(argv) > 2 else ADMIN_DSN
     guard_dsn(dsn)
 
-    stores, subscriptions, stamped, evidence, invitee = reset(dsn, prefix)
+    stores, subscriptions, stamped, evidence, invitee, activated = reset(dsn, prefix)
     print(
         f"라이브 E2E 리셋 — 매장 {stores}건 · 구독 {subscriptions}건 삭제 "
         f"· F05 관찰 근거 {evidence}건 삭제 "
-        f"· 초대 흔적 {invitee}건 삭제 "
+        f"· 초대 흔적 {invitee}건 삭제 · 시드매장 활성화 {activated}건 "
         f"· 지도검색 스탬프 교정 {stamped}건 (접두사 {prefix!r})"
     )
     return 0
