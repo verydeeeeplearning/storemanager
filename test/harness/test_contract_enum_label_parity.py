@@ -41,6 +41,17 @@ _FEATURE_VIEWS = _ROOT / "web" / "lib" / "feature-views.ts"
 _FEATURE_VOCAB = _ROOT / "web" / "lib" / "feature-vocab.ts"
 _FINANCE = _ROOT / "src" / "infrastructure" / "api" / "finance.py"
 
+# 매장·정산 (PLAN_54 C4 Phase 1)
+_ONBOARDING = _ROOT / "src" / "domain" / "entities" / "onboarding.py"
+_STORE_DETAIL = _ROOT / "web" / "lib" / "store-detail.ts"
+_REGISTRATION_BOARD = _ROOT / "web" / "components" / "StoreRegistrationBoard.tsx"
+_BILLING_PANEL = _ROOT / "web" / "components" / "BillingPanel.tsx"
+_SHELL_IDENTITY = _ROOT / "web" / "lib" / "shell-identity.ts"
+_AUTHZ = _ROOT / "src" / "infrastructure" / "api" / "authz.py"
+_MEMBERSHIP_SQL = (
+    _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
+)
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 정본 추출 — 백엔드 StrEnum 값
@@ -73,28 +84,90 @@ def _strip_ts_comments(source: str) -> str:
     return re.sub(r"//[^\n]*", "", source)
 
 
-def _label_map(path: Path, name: str) -> dict[str, str]:
-    """`const NAME: Record<string, string> = { key: '값', … }` 를 읽는다."""
-    source = _strip_ts_comments(path.read_text(encoding="utf-8"))
-    match = re.search(rf"const\s+{name}\s*:\s*Record<string,\s*string>\s*=\s*\{{", source)
-    if match is None:
-        return {}
+def _record_body(source: str, name: str) -> str:
+    """`const NAME: Record<string, …> = { … }` 의 중괄호 안쪽."""
 
+    match = re.search(rf"const\s+{name}\s*:\s*Record<string,\s*[^>]+>\s*=\s*\{{", source)
+    if match is None:
+        return ""
     depth = 0
     start = match.end() - 1
-    body = ""
     for index in range(start, len(source)):
         if source[index] == "{":
             depth += 1
         elif source[index] == "}":
             depth -= 1
             if depth == 0:
-                body = source[start + 1 : index]
-                break
+                return source[start + 1 : index]
+    return ""
+
+
+def _top_level_entries(body: str) -> dict[str, str]:
+    """최상위 `KEY: <값>` 만 잘라 낸다 (PLAN_54 C4 Phase 1 에서 일반화).
+
+    🔒 정규식 하나로 훑으면 **중첩 객체 안의 필드가 최상위 키로 잡힌다** —
+       `{ MATCH_PENDING: { text: '…', tone: 'sys' } }` 에서 `text`·`tone` 이 상태 키로
+       세어진다. 그러면 개수는 그럴듯한데 대조가 통째로 헛돈다.
+    """
 
     entries: dict[str, str] = {}
-    for key, value in re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*:\s*\n?\s*'([^']*)'", body):
-        entries[key] = value
+    depth = 0
+    key: str | None = None
+    buffer = ""
+    index = 0
+    while index < len(body):
+        if depth == 0 and key is None:
+            head = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*:", body[index:])
+            if head:
+                key = head.group(1)
+                index += head.end()
+                buffer = ""
+                continue
+            index += 1
+            continue
+        char = body[index]
+        if char in "{[":
+            depth += 1
+        elif char in "}]":
+            depth -= 1
+        elif char == "'":
+            # 문자열 안의 중괄호·쉼표가 구조로 읽히면 안 된다.
+            end = body.index("'", index + 1)
+            buffer += body[index : end + 1]
+            index = end + 1
+            continue
+        elif char == "," and depth == 0:
+            entries[key or ""] = buffer.strip()
+            key = None
+            index += 1
+            continue
+        buffer += char
+        index += 1
+    if key is not None and buffer.strip():
+        entries[key] = buffer.strip()
+    return entries
+
+
+def _label_map(path: Path, name: str, *, value_key: str | None = None) -> dict[str, str]:
+    """`const NAME: Record<string, …> = { key: 라벨, … }` 를 읽는다.
+
+    `value_key` 는 값이 객체일 때 사람 말이 담긴 필드다(`{ label: '…' }` / `{ text: '…' }`).
+    """
+
+    body = _record_body(_strip_ts_comments(path.read_text(encoding="utf-8")), name)
+    if not body:
+        return {}
+
+    entries: dict[str, str] = {}
+    for key, raw in _top_level_entries(body).items():
+        if value_key is None:
+            direct = re.match(r"'([^']*)'", raw)
+            if direct:
+                entries[key] = direct.group(1)
+            continue
+        nested = re.search(rf"\b{value_key}\s*:\s*'([^']*)'", raw)
+        if nested:
+            entries[key] = nested.group(1)
     return entries
 
 
@@ -114,6 +187,8 @@ class Pair:
     """(파일, enum 이름, **그 enum 의 값 개수**) — 전부 라벨이 있어야 한다."""
     permitted: tuple[tuple[Path, str, int], ...] = field(default=())
     """웹 표에 있어도 되지만 **없어도 되는** 출처(다른 봉투에서 흘러올 수 있는 값)."""
+    web_value_key: str | None = None
+    """값이 객체일 때 사람 말이 담긴 필드(`{ label: '…' }`). 문자열 표면 `None`."""
 
 
 _PAIRS: tuple[Pair, ...] = (
@@ -185,6 +260,33 @@ _PAIRS: tuple[Pair, ...] = (
         web_size=5,
         required=((_MANAGER_VO, "EffectCapability", 5),),
     ),
+    # ── 매장·정산 (PLAN_54 C4 Phase 1) ──────────────────────────────────────
+    Pair(
+        label="매장 등록 단계 (StoreOnboardingState)",
+        web_file=_STORE_DETAIL,
+        web_map="ONBOARDING_STAGE",
+        web_size=4,
+        web_value_key="label",
+        required=((_ONBOARDING, "StoreOnboardingState", 4),),
+    ),
+    Pair(
+        label="지도 매칭 단계 (MapState · 상세)",
+        web_file=_STORE_DETAIL,
+        web_map="MAP_STAGE",
+        web_size=4,
+        web_value_key="label",
+        required=((_ONBOARDING, "MapState", 4),),
+    ),
+    Pair(
+        # ⚠️ 같은 enum 을 **두 표**가 번역한다(상세 화면 · 등록 보드). 한쪽만 갱신되는
+        #    것이 정확히 이 센서가 잡을 일이라 둘 다 등재한다.
+        label="지도 매칭 단계 (MapState · 등록 보드)",
+        web_file=_REGISTRATION_BOARD,
+        web_map="MAP_LABEL",
+        web_size=4,
+        web_value_key="text",
+        required=((_ONBOARDING, "MapState", 4),),
+    ),
 )
 
 
@@ -218,7 +320,7 @@ def _allowed_values(pair: Pair) -> set[str]:
 def test_every_label_map_is_extracted() -> None:
     """🔒 공허한 통과 방지 — 아래 두 검사는 집합 연산이라 추출이 0건이면 그냥 통과한다."""
     for pair in _PAIRS:
-        entries = _label_map(pair.web_file, pair.web_map)
+        entries = _label_map(pair.web_file, pair.web_map, value_key=pair.web_value_key)
         assert len(entries) == pair.web_size, (
             f"{pair.label}: `{pair.web_map}` 이 {pair.web_size}개일 줄 알았는데 "
             f"{len(entries)}개를 읽었다 ({sorted(entries)}). 표가 바뀌었으면 이 숫자도 "
@@ -229,7 +331,7 @@ def test_every_label_map_is_extracted() -> None:
 def test_web_does_not_invent_values_the_backend_never_sends() -> None:
     """지어낸 키는 **영원히 죽은 분기**다 — 그런 값은 오지 않으므로 아무도 못 알아챈다."""
     for pair in _PAIRS:
-        web = set(_label_map(pair.web_file, pair.web_map))
+        web = set(_label_map(pair.web_file, pair.web_map, value_key=pair.web_value_key))
         invented = web - _allowed_values(pair)
         assert not invented, (
             f"{pair.label}: 웹 `{pair.web_map}` 에 계약에 없는 키가 있다: {sorted(invented)}. "
@@ -240,7 +342,7 @@ def test_web_does_not_invent_values_the_backend_never_sends() -> None:
 def test_every_contract_value_has_a_korean_label() -> None:
     """번역이 빠진 값은 **그 값이 올 때만** 영문 은어로 샌다 — 화면은 정상으로 보인다."""
     for pair in _PAIRS:
-        entries = _label_map(pair.web_file, pair.web_map)
+        entries = _label_map(pair.web_file, pair.web_map, value_key=pair.web_value_key)
         untranslated = _required_values(pair) - set(entries)
         assert not untranslated, (
             f"{pair.label}: 계약값 {sorted(untranslated)} 에 라벨이 없다. "
@@ -252,7 +354,9 @@ def test_labels_are_actually_korean() -> None:
     """라벨 자리에 원문을 복사해 두면 위 두 검사는 통과하고 화면은 그대로 영문이다."""
     hangul = re.compile(r"[가-힣]")
     for pair in _PAIRS:
-        for key, value in _label_map(pair.web_file, pair.web_map).items():
+        for key, value in _label_map(
+            pair.web_file, pair.web_map, value_key=pair.web_value_key
+        ).items():
             assert hangul.search(value), (
                 f"{pair.label}: `{key}` 의 라벨 '{value}' 에 한글이 없다 — "
                 f"키를 그대로 옮겨 적은 것이 아닌지 확인하라."
@@ -453,4 +557,142 @@ def test_completion_status_gap_is_registered_not_forgotten() -> None:
     assert isinstance(annotations[0], ast.Name) and annotations[0].id == "str", (
         "completion_status 가 더 이상 맨 `str` 이 아니다. 정본이 생겼으니 "
         "`COMPLETION_LABEL` 을 `_PAIRS` 에 등재하고 이 검사를 지워라."
+    )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 매장·정산 — 어휘·신원 (PLAN_54 C4 Phase 1)
+# ─────────────────────────────────────────────────────────────────────────────
+_BILLING_STATES = ("PAYMENT_PENDING", "PAYMENT_ACTIVE", "PAYMENT_DECLINED", "PAST_DUE", "CANCELLED")
+
+# 🔒 제품 코드만 센다. 생성 타입(`generated.ts`)은 계약을 **적어 둔 것**이지 화면이 그
+#    값을 다룬다는 뜻이 아니고, `*-e2e.ts` 픽스처는 백엔드가 하지 않는 말을 대신 할 수 있다
+#    (C3 Phase 6 에서 실제로 그랬다 — 목이 진짜 문장을 넣어 결함을 가렸다).
+_WEB_PRODUCT_DIRS = ("lib", "components", "app")
+_WEB_EXCLUDED = ("generated.ts", "-e2e.ts", ".test.ts", ".test.tsx")
+
+
+def _web_product_sources() -> list[Path]:
+    web = _ROOT / "web"
+    found: list[Path] = []
+    for directory in _WEB_PRODUCT_DIRS:
+        for path in (web / directory).rglob("*"):
+            if path.suffix not in {".ts", ".tsx"} or not path.is_file():
+                continue
+            if any(token in path.name for token in _WEB_EXCLUDED):
+                continue
+            found.append(path)
+    return found
+
+
+def test_the_web_knows_only_one_of_five_billing_states_and_that_gap_is_registered() -> None:
+    """⬜ **등재된 공백** — 정산 어휘가 화면에 도착하지 않는다 (실측 2026-08-22).
+
+    `BillingState` 는 계약에 5개인데, 웹 제품 코드가 언급하는 것은 `PAYMENT_ACTIVE`
+    하나뿐이다. 나머지는 `active ? … : …` 한 갈래로 접힌다. 그래서 **연체·해지·카드거절**
+    상태의 점주가 *한 번도 결제한 적 없는 신규 점주와 같은 안내*를 받는다:
+
+        "결제를 등록하면 매장 등록이 확정되고 마진·재고·지원사업 기능이 열립니다."
+
+    연체 점주에게 이 문장은 **이미 한 일을 하라는 말**이고, 정작 알려야 할 것(곧 잠긴다 ·
+    카드가 거절됐다 · 재개해야 한다)은 한 글자도 나오지 않는다. C3 Phase 1 의
+    *게이트 ≠ 장애 ≠ 권한* 과 같은 병이다.
+
+    🔒 문서가 아니라 단언으로 둔다. C4 Phase 4·5 가 상태를 열면 이 검사가 빨개지고,
+       그때 위 `_PAIRS` 에 정식 쌍으로 옮기는 것이 그 작업의 일부가 된다.
+    """
+
+    sources = _web_product_sources()
+    assert len(sources) > 50, f"웹 제품 소스 열거가 {len(sources)}개다 — 열거가 죽었다"
+
+    mentioned = {
+        state
+        for state in _BILLING_STATES
+        if any(state in _strip_ts_comments(path.read_text(encoding="utf-8")) for path in sources)
+    }
+    # 🔒 양성 대조 — 하나도 못 찾으면 아래 단언은 "스캔이 죽었다" 를 통과로 읽는다.
+    assert "PAYMENT_ACTIVE" in mentioned, "스캔이 죽었다 — 아는 값조차 못 찾았다"
+
+    # ⚠️ `PAYMENT_PENDING` 은 **분기가 아니라 mock 값**이다
+    #    (`app/api/onboarding/route.ts` 의 `mockStatus`). 즉 목은 그 상태를 실제로
+    #    내보내는데 화면은 그것을 "결제 안 함" 과 같은 문구로 접는다 — 목이 상태를
+    #    만들어 주는 바람에 그 접힘이 한 번도 이상해 보이지 않았다.
+    assert mentioned == {"PAYMENT_ACTIVE", "PAYMENT_PENDING"}, (
+        f"웹 제품 코드가 언급하는 정산 상태가 {sorted(mentioned)} 로 바뀌었다. 상태별 "
+        f"안내가 생겼다면 라벨 표를 만들고 이 검사를 `_PAIRS` 의 쌍으로 옮겨라."
+    )
+
+    # 🔴 **진짜 숫자는 이것이다** — 결제 화면이 실제로 가르는 상태의 개수.
+    panel = _strip_ts_comments(_BILLING_PANEL.read_text(encoding="utf-8"))
+    branched = {state for state in _BILLING_STATES if state in panel}
+    assert branched == {"PAYMENT_ACTIVE"}, (
+        f"결제 화면이 이제 {sorted(branched)} 를 가른다. 다섯 값이 각각 무엇을 뜻하는지 "
+        f"화면이 말하게 하는 것이 C4 Phase 4·5 이므로, 그 작업이 시작됐다면 이 공백 등재를 "
+        f"정식 쌍으로 승격하라."
+    )
+
+
+def _sql_role_vocabulary() -> set[str]:
+    """`role text NOT NULL CHECK (role IN (…))` — 신원 어휘의 **정본은 스키마**다."""
+
+    source = _MEMBERSHIP_SQL.read_text(encoding="utf-8")
+    match = re.search(r"role text NOT NULL CHECK \(role IN \(([^)]*)\)\)", source)
+    assert match is not None, (
+        "`tenant_memberships.role` CHECK 를 찾지 못했다 — 신원 어휘의 정본이 옮겨졌다면 "
+        "이 센서가 무엇을 대조하는지 다시 정해야 한다."
+    )
+    return set(re.findall(r"'([a-z_]+)'", match.group(1)))
+
+
+def test_every_membership_role_the_schema_accepts_has_a_korean_label() -> None:
+    """🔴 역할은 셸 좌측 하단에 **항상** 보인다 — 번역이 빠지면 영문 코드가 상시 노출된다.
+
+    ⚠️ 이 표의 라벨 **문구**는 브랜치마다 다를 수 있다(`demo/cheongsolro9` 는 `owner` 를
+       "본사" 로 읽는다). 그래서 여기서는 문구가 아니라 **키 집합**만 본다 — 프로즈를
+       지키는 센서는 만들지 않는다.
+    """
+
+    roles = _sql_role_vocabulary()
+    assert len(roles) == 5, f"스키마가 받는 역할이 {sorted(roles)} 로 바뀌었다"
+
+    labels = set(_label_map(_SHELL_IDENTITY, "ROLE_LABEL"))
+    assert labels, "웹 역할 라벨 추출이 죽었다"
+    missing = roles - labels
+    assert not missing, (
+        f"스키마가 받는 역할 {sorted(missing)} 에 라벨이 없다 — 그 역할로 로그인하면 "
+        f"셸이 영문 코드를 그대로 보여 준다."
+    )
+    invented = labels - roles
+    assert not invented, f"웹이 스키마에 없는 역할 {sorted(invented)} 를 번역한다 — 죽은 분기다."
+
+
+def test_tenant_wide_roles_are_a_subset_of_what_the_schema_accepts() -> None:
+    """🔒 신원의 두 축이 어긋나면 **아무 매장도 못 보는 계정**이 생긴다.
+
+    `owner` 가 여기 들어온 것이 2026-08-17 이다 — 그 전에는 가입한 점주가 자기 매장을
+    보지 못했다(가입이 만드는 멤버십은 `store_id IS NULL` 인데 그때 tenant-wide 는
+    `hq_admin` 뿐이었다). 오타 하나로 같은 상태가 다시 만들어질 수 있다.
+    """
+
+    tree = ast.parse(_AUTHZ.read_text(encoding="utf-8"))
+    tenant_wide: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        if not any(
+            isinstance(target, ast.Name) and target.id == "TENANT_WIDE_ROLES_DEFAULT"
+            for target in node.targets
+        ):
+            continue
+        for literal in ast.walk(node.value):
+            if isinstance(literal, ast.Constant) and isinstance(literal.value, str):
+                tenant_wide.add(literal.value)
+
+    assert tenant_wide == {"owner", "hq_admin"}, (
+        f"테넌트 전역 역할이 {sorted(tenant_wide)} 로 바뀌었다 — 넓히면 매장 경계가 "
+        f"그만큼 열리고, 좁히면 그 역할이 자기 매장을 못 본다."
+    )
+    assert tenant_wide <= _sql_role_vocabulary(), (
+        "스키마가 받지 않는 역할이 테넌트 전역으로 선언됐다 — 그 값은 멤버십 행에 "
+        "존재할 수 없으므로 영원히 죽은 분기다."
     )
