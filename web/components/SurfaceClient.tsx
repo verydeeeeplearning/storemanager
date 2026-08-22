@@ -13,7 +13,13 @@ type ProposalItem = {
   store_name: string;
   target_kind: string;
   action_risk_tier: string;
-  action_preview: string;
+  /**
+   * 🔴 `null` 이 온다 (PLAN_54 C3 Phase 6). 런타임 승인은 이 마이그레이션 이전에
+   * 만들어진 행이면 문장을 가질 수 없고, 백엔드는 없는 것을 도구 이름으로 채우지
+   * 않는다. `string` 으로 두면 템플릿 리터럴이 **문자 그대로 `null` 을 렌더**하고
+   * tsc 는 그것을 잡지 않는다.
+   */
+  action_preview: string | null;
   preview_hash: string;
   preview_ref?: string;
 };
@@ -484,7 +490,7 @@ export function SurfaceClient({ surface, definition }: Props) {
   const displayedSections = surface === 'approvals' ? proposals.map((item) => ({
     key: item.id,
     title: item.target_kind,
-    body: `${item.store_name || item.store_id?.slice(0, 8) || '전체 매장'} · ${item.kind === 'run' ? '실행 승인' : '실행 없는 제안'} · ${item.action_preview}`,
+    body: `${item.store_name || item.store_id?.slice(0, 8) || '전체 매장'} · ${item.kind === 'run' ? '실행 승인' : '실행 없는 제안'} · ${item.action_preview ?? '내용 미기재'}`,
     status: `${item.action_risk_tier} 검토`,
   })) : (surface === 'staff' && staffToday
     ? staffToday.cards.map((card) => ({ key: card.id, title: card.title, body: card.body, status: card.status }))

@@ -584,6 +584,32 @@ def _runtime_projection(row: dict[str, Any]):
     )
 
 
+# 브리핑 카드 한 칸에 들어갈 길이. 승인 본문 상한(4,500)은 카드가 아니라 검토함용이다.
+_APPROVAL_SUMMARY_DISPLAY_LEN = 120
+_APPROVAL_SUMMARY_TRUNCATED_SUFFIX = "… (전문은 검토함에서)"
+
+
+def _approval_work_summary(action_preview: object) -> str:
+    """승인 카드가 **무엇이 나가는지** 말한다 (PLAN_54 C3 Phase 6).
+
+    🔴 예전 문구는 *"Agent가 실행 범위와 미리보기를 준비했습니다."* 였다. 미리보기가
+       없는데 **준비했다고 주장**하는 문장이라, 점주는 어딘가에 있을 그것을 찾게 된다.
+       실제로는 `approval_requests` 에 본문을 담을 칸조차 없었다.
+
+    🔒 **자름은 명시한다.** 조용히 자르면 잘린 문장이 짧은 정답처럼 보인다 — 이 레포가
+       한 번 겪은 실패 형태다(`[[whose-limit-is-this]]`).
+    """
+
+    if not isinstance(action_preview, str) or not action_preview.strip():
+        # ⚠️ 이 마이그레이션 이전 행이거나, 문장을 싣지 않는 stager 경로다. 지어내지 않는다.
+        return "실행 내용이 기록되지 않은 승인입니다. 검토함에서 대상과 등급을 확인하세요."
+    text = action_preview.strip()
+    if len(text) <= _APPROVAL_SUMMARY_DISPLAY_LEN:
+        return text
+    keep = _APPROVAL_SUMMARY_DISPLAY_LEN - len(_APPROVAL_SUMMARY_TRUNCATED_SUFFIX)
+    return text[:keep].rstrip() + _APPROVAL_SUMMARY_TRUNCATED_SUFFIX
+
+
 def _approval_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
     row = {**row, "feature_id": _feature(row["capability_id"])}
     projection = project_execution(
@@ -600,7 +626,7 @@ def _approval_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
         state="awaiting_approval",
         title="승인할 작업이 있습니다",
         one_line_impact="승인 전에는 실행되지 않습니다.",
-        agent_work_summary="Agent가 실행 범위와 미리보기를 준비했습니다.",
+        agent_work_summary=_approval_work_summary(row.get("action_preview")),
         next_user_action=_next_approval_action(row, now=now),
         due_at=_approval_expiry(row),
         confidence=1,
@@ -1521,7 +1547,8 @@ class PostgresManagerService:
                 cur.execute(
                     "SELECT approval.id::text AS approval_id,approval.run_id::text AS run_id,"
                     "approval.required_role,approval.action_risk_tier AS risk_tier,"
-                    "approval.preview_hash,approval.created_at AS approval_created_at,"
+                    "approval.preview_hash,approval.action_preview,"
+                    "approval.created_at AS approval_created_at,"
                     "run.capability,run.run_version,run.policy_snapshot,"
                     "run.snapshot_schema_version,approval.store_id::text AS store_id,"
                     "store.name AS store_name FROM approval_requests approval "
