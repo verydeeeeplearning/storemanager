@@ -40,12 +40,14 @@ from src.application.use_cases.workspace_provisioning import (
     UserScopeIdentity,
 )
 from src.domain.entities.onboarding import (
+    BillingEvent,
     BillingState,
     EntitlementState,
     MapEvent,
     MapState,
     StoreEvent,
     StoreOnboardingState,
+    transition_billing,
     transition_map,
     transition_store,
 )
@@ -184,6 +186,21 @@ class EntitlementMatrixDTO(_Model):
 class SubscriptionCreateBody(_Model):
     payment_method_token: str = Field(alias="paymentMethodToken", min_length=1, max_length=500)
     plan_ref: str = Field(alias="planRef", min_length=1, max_length=100)
+
+
+class BillingSubscriptionNotFound(Exception):
+    """해지할 구독이 없다.
+
+    🔒 성공으로 접으면 화면은 "해지됨" 을 보여 주고 실제로는 아무 일도 일어나지 않는다.
+    """
+
+
+class BillingAlreadyCancelled(Exception):
+    """이미 해지된 구독을 다시 해지하려 했다.
+
+    🔒 성공도 실패도 아닌 **별도 신호**다. 500 이면 사용자는 해지가 안 된 줄 알고,
+       200 이면 언제 끊겼는지 알 수 없다.
+    """
 
 
 class SubscriptionDTO(_Model):
@@ -738,6 +755,47 @@ class PostgresOnboardingService:
             nextBillingAt=row["next_billing_at"],
         )
 
+    def cancel_subscription(self, identity: ProductIdentity) -> SubscriptionDTO:
+        """구독 해지 (PLAN_54 C4 Phase 5).
+
+        🔴 **이 경로가 없어서 `CANCELLED` 는 어떤 방법으로도 만들어지지 않았다.**
+           상태기계는 네 상태에서의 `CANCEL` 을 이미 갖고 있었는데(`_BILLING`),
+           `transition_billing` 의 infrastructure 호출자가 **0건**이었다.
+
+        🔒 **전이 판정은 도메인이 한다.** 여기서 `state='CANCELLED'` 를 손으로 쓰면
+           상태기계가 장식이 되고, 허용되지 않는 전이(예: 이미 해지됨)가 조용히 통과한다.
+
+        🔒 **지우지 않는다** — [P3] 잠금이지 삭제가 아니다. 화면이 *"기록은 그대로 보관돼
+           있고 다시 등록하면 이어서 쓸 수 있습니다"* 라고 약속하므로, 구독 행·과금 대상
+           수·PG 고객 참조를 그대로 둔다. 지우면 재개가 신규 가입이 된다.
+        """
+
+        # 🔒 정산은 **테넌트 단위**다 — 직원이 끊으면 전 매장이 잠긴다.
+        if identity.role not in {"owner", "hq_admin"}:
+            raise PermissionDenied("구독 해지는 owner 또는 hq_admin 만 할 수 있습니다")
+
+        with self._billing_conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT state, billable_stores FROM billing_subscriptions "
+                "WHERE tenant_id=%s FOR UPDATE",
+                (identity.tenant_id,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                # 구독이 없는데 성공하면 화면은 "해지됨" 을 보여 주고 실제로는 아무 일도 없다.
+                raise BillingSubscriptionNotFound("해지할 구독이 없습니다")
+            current = BillingState(row[0])
+            if current is BillingState.CANCELLED:
+                # ⚠️ 두 번 누르는 것은 흔하다. 조용히 성공으로 접으면 "방금 해지됐다" 와
+                #    "이미 해지돼 있었다" 가 같은 화면이 되고, 언제 끊겼는지 알 수 없다.
+                raise BillingAlreadyCancelled("이미 해지된 구독입니다")
+            nxt = transition_billing(current, BillingEvent.CANCEL)
+            cur.execute(
+                "UPDATE billing_subscriptions SET state=%s, updated_at=now() WHERE tenant_id=%s",
+                (nxt, identity.tenant_id),
+            )
+            return SubscriptionDTO(state=nxt, billableStores=int(row[1]))
+
     def register_payment_method(
         self, identity: ProductIdentity, body: PaymentMethodBody
     ) -> PaymentMethodDTO:
@@ -1077,6 +1135,18 @@ def create_onboarding_router(
     ) -> SubscriptionDTO:
         try:
             return configured().create_subscription(identity(request), body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/billing/subscriptions/cancel",
+        response_model=SubscriptionDTO,
+        status_code=status.HTTP_200_OK,
+    )
+    def cancel_subscription_route(request: Request) -> SubscriptionDTO:
+        """🔒 본문이 없다 — 해지 대상은 **호출자의 테넌트**이지 요청이 고르는 값이 아니다."""
+        try:
+            return configured().cancel_subscription(identity(request))
         except Exception as exc:
             translate(exc)
 

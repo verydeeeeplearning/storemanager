@@ -23,11 +23,29 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState('');
+  const [confirming, setConfirming] = useState(false);
   // 🔴 예전에는 `state === 'PAYMENT_ACTIVE'` 한 줄이 전부였다 (PLAN_54 C4 Phase 4).
   //    그래서 **연체·해지·카드거절** 점주가 신규 점주와 같은 안내를 받았다 —
   //    "결제를 등록하면 매장 등록이 확정되고…" 는 그들에게 *이미 한 일을 하라는 말*이다.
   const view = billingView(state, billableStores);
   const mockEnabled = process.env.NEXT_PUBLIC_MOCK_BILLING === '1';
+
+  function cancel() {
+    startTransition(async () => {
+      setNotice('');
+      const response = await fetch('/api/billing/subscriptions/cancel', { method: 'POST' });
+      if (response.status === 409) {
+        // 🔒 이미 해지된 것과 방금 해지한 것을 구별한다 — 뭉치면 언제 끊겼는지 알 수 없다.
+        setNotice('이미 해지된 구독입니다.');
+      } else if (response.status === 403) {
+        setNotice('구독 해지는 점주 또는 본사 관리자만 할 수 있습니다.');
+      } else if (!response.ok) {
+        setNotice('해지하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
+      setConfirming(false);
+      router.refresh();
+    });
+  }
 
   function payWithMock() {
     startTransition(async () => {
@@ -69,6 +87,36 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
             <p className="reg-hint">🔒 결제 연동 준비 중입니다 — 결제사 선정 후 열립니다.</p>
           )}
         </>
+      ) : null}
+      {/* 🔒 **해지는 두 번 누르게 한다.** 되돌리려면 결제를 다시 등록해야 하고 그 사이
+          유료 기능이 잠긴다 — 실수로 한 번 눌러 잠기는 일이 없어야 한다.
+          ⚠️ 이미 해지된 상태에서는 보여 주지 않는다. 눌러도 409 인 버튼은 결정이 아니다. */}
+      {view.canRegister && state !== 'CANCELLED' ? (
+        confirming ? (
+          <div className="actions">
+            <button
+              type="button"
+              className="button"
+              disabled={pending}
+              onClick={() => cancel()}
+            >
+              해지하겠습니다
+            </button>
+            <button type="button" className="button" onClick={() => setConfirming(false)}>
+              그만두기
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className="reg-hint">
+              해지하면 유료 기능이 잠깁니다. 기록은 지워지지 않고, 다시 등록하면 이어서 쓸 수
+              있습니다.
+            </p>
+            <button type="button" className="button" onClick={() => setConfirming(true)}>
+              구독 해지
+            </button>
+          </>
+        )
       ) : null}
       {notice && (
         <div className="reg-notice" role="status">
