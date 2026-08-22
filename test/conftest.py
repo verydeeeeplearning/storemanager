@@ -191,13 +191,42 @@ def pg_migrated() -> bool:
     return True
 
 
+#: 121개 표 중 **행이 있는 것만** 한 번의 왕복으로 찾는다.
+#:
+#: 🔴 예전에는 테스트마다 121개를 전부 `TRUNCATE` 했다. 실측(2026-08-23):
+#:
+#:      연결 + TRUNCATE 121개   **781ms**
+#:      연결 재사용만            740ms   ← 비용은 연결이 아니라 TRUNCATE 자체다
+#:      연결만                    21ms
+#:      이 탐지 질의(빈 상태)      **2.7ms**
+#:
+#: 대부분의 테스트는 2~5개 표만 더럽힌다. 그런데 TRUNCATE 는 데이터가 없어도 표마다
+#: ACCESS EXCLUSIVE 락과 카탈로그 작업을 하므로, 나머지 116개가 순수한 낭비였다.
+#:
+#: 🔒 **통계가 아니라 `EXISTS` 다.** `pg_stat_user_tables.n_live_tup` 은 지연·근사라
+#:    더러운 표를 놓칠 수 있고, 놓치면 **테스트 격리가 조용히 깨진다** — 그 실패는
+#:    다음 테스트에서 엉뚱한 모양으로 나타난다. `EXISTS` 는 첫 행에서 멈추므로 빈 표에서
+#:    사실상 공짜이면서 정확하다.
+_DIRTY_PROBE = " UNION ALL ".join(
+    f"SELECT '{table}' WHERE EXISTS(SELECT 1 FROM {table})" for table in _DB_TABLES
+)
+
+
 @pytest.fixture
 def clean_db(pg_migrated: bool) -> bool:
-    """각 DB 테스트 전 테넌트 테이블 truncate (테스트 간 격리)."""
+    """각 DB 테스트 전 **더럽혀진** 테넌트 표만 truncate (테스트 간 격리).
+
+    ⚠️ `RESTART IDENTITY` 의 의미가 좁아졌다: 비어 있는 표는 시퀀스가 되돌지 않는다.
+       `_DB_TABLES` 중 identity/serial 을 가진 것은 `graph_checkpoints.seq` **하나**이고
+       (실측), 그 값에 의존하는 테스트는 없다. 더럽혀졌다면 예전처럼 되돌려진다.
+    """
     import psycopg
 
     with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
-        conn.execute(f"TRUNCATE {', '.join(_DB_TABLES)} RESTART IDENTITY CASCADE")
+        dirty = [row[0] for row in conn.execute(_DIRTY_PROBE).fetchall()]
+        if dirty:
+            # CASCADE 는 그대로 둔다 — 목록 밖에서 참조하는 표까지 비워야 FK 가 남지 않는다.
+            conn.execute(f"TRUNCATE {', '.join(dirty)} RESTART IDENTITY CASCADE")
     return True
 
 
