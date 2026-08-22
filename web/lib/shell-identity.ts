@@ -6,6 +6,7 @@
  */
 
 import { getVerifiedIdentity } from '@/lib/auth';
+import { ROLE_LABEL } from '@/lib/role-label';
 
 /**
  * 🔴 **`name` 이 아니라 `initial` 이다** (2026-08-21 실측으로 고침).
@@ -21,18 +22,6 @@ import { getVerifiedIdentity } from '@/lib/auth';
  */
 export type ShellIdentity = { initial: string; role: string };
 
-const ROLE_LABEL: Record<string, string> = {
-  // 🔴 `demo/cheongsolro9` — `owner` 를 **본사**로 읽는다.
-  //    청솔로9 테넌트의 주인은 가맹 본사이고, 그 계정이 테넌트 전 매장을 본다
-  //    (`authz.TENANT_WIDE_ROLES_DEFAULT` 에 `owner` 가 들어 있는 이유가 그것이다).
-  //    "점주"로 표기하면 12개 매장을 보는 화면과 라벨이 어긋난다.
-  //    ⚠️ `main` 은 단일 매장 점주가 기본이므로 되돌릴 때 `'ADMIN · 점주'` 로 복구한다.
-  owner: 'ADMIN · 본사',
-  hq_admin: 'ADMIN · 본사',
-  store_manager: '매니저',
-  staff: '직원',
-  auditor: '감사',
-};
 
 export async function loadShellIdentity(): Promise<ShellIdentity> {
   const identity = await getVerifiedIdentity();

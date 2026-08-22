@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { MemberInvites } from '@/components/MemberInvites';
+import { MemberRoster } from '@/components/MemberRoster';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
@@ -13,13 +14,13 @@ import { loadStoreContext } from '@/lib/store-context-server';
 /**
  * 구성원 · 초대 — 데모 `W-MEMBERS` (PLAN_49 M3 · `_설계브리프` §4.1 E5b · `F0`).
  *
- * ## 🔴 2026-08-17 — 절반이 열렸다
+ * ## 🔴 2026-08-23 — 나머지 절반이 열렸다
  *
  * 이 화면은 오래 *"명부를 그릴 백엔드가 없다"* 는 사실만 말하는 화면이었다. 그 진단은
- * **여전히 맞다** — `/v1/control/memberships` 는 `user_id=본인 AND role=본인역할` 로 걸러
- * 자기 것만 준다. 명부가 아니다.
+ * 정확했다 — `/v1/control/memberships` 는 `user_id=본인 AND role=본인역할` 로 걸러 자기
+ * 것만 준다. **이제 `GET /v1/control/members` 가 명부를 준다**(C4 Phase 6).
  *
- * 바뀐 것은 **초대**다. `F0` 백엔드(`staff_invitations` + 발급·미리보기·수락)가 생겨
+ * 2026-08-17 에 먼저 열린 것은 **초대**다. `F0` 백엔드(`staff_invitations` + 발급·미리보기·수락)가 생겨
  * 여기서 직원·매니저를 실제로 부를 수 있다. 그리고 그것이 **매장 범위 멤버십을 만드는
  * 유일한 경로**라, 이 화면이 없으면 직원 화면 5장은 영원히 도달할 사용자가 없다.
  *
@@ -65,18 +66,10 @@ export default async function SettingsMembersPage() {
         canInviteManagers={MANAGER_INVITERS.has(identity.role)}
       />
 
-      <section className="pending-wiring">
-        {/* 🔒 없는 것을 **명시적으로** 말한다. 초대만 되는 화면에 "구성원 관리" 라고 써 두면
-            명부를 찾으러 들어온 사람이 계속 찾는다. */}
-        <p className="pending-wiring-what">
-          구성원 명부(이미 합류한 사람 목록)는 아직 조회할 수 없습니다 — 서버가 돌려주는 것은
-          본인의 권한뿐입니다.
-        </p>
-        <p className="pending-wiring-owner">
-          테넌트 명부 조회가 생기면 이 화면에서 함께 보입니다. 지금 확인할 수 있는 것:{' '}
-          <b>{shellIdentity.role}</b>
-        </p>
-      </section>
+      {/* 🔴 2026-08-23 (C4 Phase 6): 이 자리에 있던 *"명부는 아직 조회할 수 없습니다"* 가
+          사라졌다 — `GET /v1/control/members` 가 생겼기 때문이다. 그 문장은 **거짓말이
+          아니라 정확한 진단**이었고, 그래서 여기 남겨 두는 것이 아니라 지운다. */}
+      <MemberRoster />
     </AppShell>
   );
 }

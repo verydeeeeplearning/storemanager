@@ -47,7 +47,12 @@ _STORE_DETAIL = _ROOT / "web" / "lib" / "store-detail.ts"
 _REGISTRATION_BOARD = _ROOT / "web" / "components" / "StoreRegistrationBoard.tsx"
 _BILLING_PANEL = _ROOT / "web" / "components" / "BillingPanel.tsx"
 _BILLING_STATE = _ROOT / "web" / "lib" / "billing-state.ts"
-_SHELL_IDENTITY = _ROOT / "web" / "lib" / "shell-identity.ts"
+# 🔴 2026-08-23: `ROLE_LABEL` 이 `shell-identity.ts` 에서 여기로 내려왔다. 이유는 스타일이
+#    아니라 **번들 경계**다 — `shell-identity` 는 `auth` → `next/headers` 를 끌고 오므로
+#    클라이언트 컴포넌트가 그 파일에서 무엇 하나만 가져와도 페이지가 500 이 된다(실측).
+#    ⚠️ 이 경로가 틀리면 `_label_map` 이 조용히 `{}` 를 돌려준다 — 아래 테스트의
+#       `assert labels` 가 그 침묵을 막는 가드다.
+_ROLE_LABEL_TS = _ROOT / "web" / "lib" / "role-label.ts"
 _AUTHZ = _ROOT / "src" / "infrastructure" / "api" / "authz.py"
 _MEMBERSHIP_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
@@ -625,7 +630,7 @@ def test_every_membership_role_the_schema_accepts_has_a_korean_label() -> None:
     roles = _sql_role_vocabulary()
     assert len(roles) == 5, f"스키마가 받는 역할이 {sorted(roles)} 로 바뀌었다"
 
-    labels = set(_label_map(_SHELL_IDENTITY, "ROLE_LABEL"))
+    labels = set(_label_map(_ROLE_LABEL_TS, "ROLE_LABEL"))
     assert labels, "웹 역할 라벨 추출이 죽었다"
     missing = roles - labels
     assert not missing, (
