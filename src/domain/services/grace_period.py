@@ -58,7 +58,7 @@ class GracePolicy:
                 )
 
 
-def _kst_date(moment: datetime) -> date:
+def kst_date(moment: datetime) -> date:
     """🔒 tz 없는 시각은 거부한다 — UTC 로 가정하든 로컬로 가정하든 절반은 틀린다."""
     if moment.tzinfo is None:
         raise InvalidValue("grace period needs a timezone-aware moment")
@@ -67,7 +67,7 @@ def _kst_date(moment: datetime) -> date:
 
 def dday(signed_up_at: datetime, policy: GracePolicy | None = None) -> date:
     """잠금이 걸리는 **KST 날짜**. 이 날이 되면 유예가 끝난다."""
-    return _kst_date(signed_up_at) + timedelta(days=(policy or GracePolicy()).days)
+    return kst_date(signed_up_at) + timedelta(days=(policy or GracePolicy()).days)
 
 
 def days_remaining(now: datetime, signed_up_at: datetime, policy: GracePolicy | None = None) -> int:
@@ -76,7 +76,7 @@ def days_remaining(now: datetime, signed_up_at: datetime, policy: GracePolicy | 
     만료 후에는 음수로 계속 내려간다 — 0 에서 멈추면 "오늘 만료"와 "3일째 만료"를
     구분할 수 없고, 그 구분이 안내 문구를 가른다.
     """
-    return (dday(signed_up_at, policy) - _kst_date(now)).days
+    return (dday(signed_up_at, policy) - kst_date(now)).days
 
 
 def grace_expired(now: datetime, signed_up_at: datetime, policy: GracePolicy | None = None) -> bool:
