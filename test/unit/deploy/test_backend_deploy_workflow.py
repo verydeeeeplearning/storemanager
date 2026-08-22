@@ -1,6 +1,9 @@
+import json
 import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 WORKFLOW = Path(".github/workflows/backend-deploy.yml")
 ROLLBACK = Path("deploy/gcp/restore-production-snapshot.sh")
@@ -97,11 +100,13 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     assert "RUNTIME_ARTIFACTS_JSON: ${{ vars.RUNTIME_ARTIFACTS_JSON }}" in source
     assert "RUNTIME_BASELINE_ROUTES_JSON: ${{ vars.RUNTIME_BASELINE_ROUTES_JSON }}" in source
     assert "RUNTIME_ARTIFACT_MANIFEST_JSON=${RUNTIME_ARTIFACT_MANIFEST_JSON}" in source
-    assert "deployment_id:$deployment_id" in source
-    assert "python -m src.infrastructure.runtime.executable_digest" in source
-    assert "map(. + {executable_digest:$executable_digest})" in source
-    assert '--argjson artifacts "$runtime_artifacts"' in source
-    assert "{schema_version:2,deployment_id:$deployment_id,artifacts:$artifacts}" in source
+    # 🔒 manifest 조립은 jq 가 아니라 **스키마 정본과 같은 층**에서 한다
+    #    (PLAN_54 C3 Phase 5). 옮긴 것이지 없앤 것이 아니므로, 여기 단언도 따라 옮겼다 —
+    #    불변식(digest 재계산·크기 상한·스키마)의 검증은 아래
+    #    `test_deploy_artifact_input_cannot_override_the_image_digest` 와
+    #    `test/unit/runtime/test_artifact_manifest_composition.py` 가 갖는다.
+    assert "python -m src.infrastructure.runtime.artifact_manifest" in source
+    assert 'SERVICE_VERSION="$GITHUB_SHA"' in source
     assert "SERVICE_VERSION=${GITHUB_SHA}" in source
     assert " -gt 30720" in source
     assert "scripts/bootstrap_storeos_runtime.py" in source
@@ -146,14 +151,70 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
 
 
 def test_deploy_artifact_input_cannot_override_the_image_digest() -> None:
-    source = _source()
-    artifact_validation = source.split('if [[ "$RUNTIME_ARTIFACTS_JSON"', 1)[1].split(
-        'runtime_artifacts="', 1
-    )[0]
+    """🔒 digest 는 **배포가 이 이미지에서 계산한 값**이지 설정값이 아니다.
 
-    assert '"executable_digest"' not in artifact_validation
-    assert '--arg executable_digest "$executable_digest"' in source
-    assert 'test("^sha256:[0-9a-f]{64}$")' in source
+    예전에는 이 불변식을 jq 조각의 모양으로 확인했다("입력 검증 구간에 `executable_digest`
+    라는 문자열이 없다"). 조립이 Python 으로 옮겨졌으니 검사도 옮긴다 — 그리고 **문자열
+    모양이 아니라 동작으로** 확인한다. 손으로 박은 digest 를 넣어 보고, 거부하는지 본다.
+
+    ⚠️ 이 레포가 겪은 *"리팩터가 센서를 실명시킨다"* 의 자리다. 옮기면서 단언을 지우면
+       실패 0건으로 검증이 사라지고, 유일한 흔적은 테스트 수뿐이다.
+    """
+
+    from src.infrastructure.runtime.artifact_manifest import (
+        compose_runtime_artifact_manifest,
+        render_manifest_from_env,
+    )
+    from src.infrastructure.runtime.artifacts import RuntimeArtifactManifestError
+
+    source = _source()
+    # 🔒 **조립 단계만** 본다. 계약 전환 단계는 *예전 리비전의* manifest 를 읽으며
+    #    `executable_digest` 를 정당하게 언급하므로, 전체 파일을 대상으로 하면 이 단언은
+    #    영원히 빨갛다(실제로 그렇게 한 번 틀렸다 — 열거 범위가 곧 결론이 된다).
+    validation_step = source.split("- name: Validate immutable production configuration", 1)[
+        1
+    ].split("\n      - name:", 1)[0]
+    assert "python -m src.infrastructure.runtime.artifact_manifest" in validation_step
+    assert "executable_digest" not in validation_step, (
+        "배포가 digest 를 문자열로 다루기 시작했다 — 설정이 이미지를 이길 수 있게 된다."
+    )
+
+    artifact = {
+        "artifact_ref": "mon03-v1",
+        "capability": "mon03",
+        "graph_version": "graph-v1",
+        "prompt_version": "prompt-v1",
+        "agent_version": "agent-v1",
+        "model_name": "deepseek-v4-flash",
+        "tool_registry_version": "tools-v1",
+        "model_policy_version": "model-policy-v1",
+        "policy_version": "policy-v1",
+        "okf_commit_sha": "okf-v1",
+        "ruleset_version": "rules-v1",
+    }
+    digest = "sha256:" + "a" * 64
+    with pytest.raises(RuntimeArtifactManifestError, match="executable_digest"):
+        compose_runtime_artifact_manifest(
+            [{**artifact, "executable_digest": "sha256:" + "b" * 64}],
+            deployment_id="deploy-sha",
+            executable_digest=digest,
+        )
+
+    # 양성 대조 — 같은 입력에서 digest 만 빼면 통과한다(위 실패가 다른 이유가 아니다).
+    assert digest in compose_runtime_artifact_manifest(
+        [artifact], deployment_id="deploy-sha", executable_digest=digest
+    )
+
+    # CLI 경로도 digest 를 입력으로 받지 않는다 — env 에 그런 이름이 없다.
+    rendered = render_manifest_from_env(
+        {
+            "RUNTIME_ARTIFACTS_JSON": json.dumps([artifact]),
+            "SERVICE_VERSION": "deploy-sha",
+            "RUNTIME_EXECUTABLE_DIGEST": "sha256:" + "c" * 64,
+        },
+        executable_digest=digest,
+    )
+    assert ("c" * 64) not in rendered and digest in rendered
 
     env_example = Path(".env.example").read_text(encoding="utf-8")
     assert "schema v2" in env_example

@@ -22,6 +22,23 @@
    "env 로 fail-closed" 면 **설정 하나**면 큐가 흐르기 시작한다. 두 판단은 dev-day 가
    자릿수로 다르다.
 
+## 그래서 다음 질문 — 그 JSON 은 누가 만드나 (PLAN_54 C3 Phase 5, 2026-08-22)
+
+답은 `.github/workflows/backend-deploy.yml` 의 **jq 한 덩어리**였다. 즉 manifest 는
+*로컬에서 만들 수 없는 물건*이었고, 그래서 "설정 하나면 흐른다" 는 결론이 개발 기계에서는
+실행 불가능한 조언이었다. 조립을 스키마 정본과 같은 층
+(`src/infrastructure/runtime/artifact_manifest.py`)으로 옮기고, 배포와 로컬이 **같은
+함수**를 부르게 했다.
+
+⚠️ **manifest 만으로도 부족했다** (실측). 생산자는 서고 나서 **첫 사용에 죽었다**:
+
+     manifest ✓ → `model_versions` 라우트 ✗ → `tenant_policies` 예산 ✗
+     → `allowed_tools` 에 레지스트리가 모르는 이름(`mcp_notify` 등) ✗
+
+   세 층을 다 넘겨야 `graph_runs` 에 행이 생긴다. `scripts/seed_local_dev.py` 가 그 셋을
+   심고, `test/integration/test_product_workflow_gateway_pg.py` 의 마지막 테스트가
+   **조립 지점을 그대로 불러** 0행 → 1행을 확인한다.
+
 🔒 **공백을 센서로 등재한다.** 이 사실을 문서에 적으면 잊힌다. 여기 단언으로 두면
    누군가 생산자를 옮기거나 전제를 바꾸는 순간 빨개지고, 그때 이 설명을 갱신하는 것이
    그 작업의 일부가 된다. 이 레포의 *"빨간 게이트가 결함을 가린다"* 와 짝이다 —
@@ -154,3 +171,83 @@ def test_the_briefing_does_not_claim_the_agent_looked_and_found_nothing() -> Non
         "빈 상태 문구가 바뀌었다 — *에이전트가 확인했다*고 주장하는 문장이 되지 않았는지 "
         "확인하라. 실행 층은 아직 켜지지 않았다."
     )
+
+
+def test_local_development_can_actually_turn_the_producer_on() -> None:
+    """🔴 이것이 Phase 5 의 전부다 — **켤 방법이 있는가.**
+
+    없으면 `/tick` 사슬은 로컬에서 영원히 검증 불가이고, "설정 하나면 흐른다" 는 진단은
+    실행할 수 없는 조언이 된다.
+    """
+    script = (_ROOT / "scripts" / "run_local_dev_api.py").read_text(encoding="utf-8")
+    tree = ast.parse(script)
+    builder = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "build_local_dev_app"
+    )
+    body = ast.get_source_segment(script, builder) or ""
+    assert "enable_local_run_producer()" in body, (
+        "로컬 개발 조립이 run 생산자를 켜지 않는다 — manifest 가 없으면 "
+        "`build_product_workflow_gateway()` 는 조용히 None 이고 `graph_runs` 는 0행이다."
+    )
+
+    seed = (_ROOT / "scripts" / "seed_local_dev.py").read_text(encoding="utf-8")
+    for table in ("tenant_policies", "model_versions"):
+        assert f"INSERT INTO {table}" in seed, (
+            f"로컬 시드가 `{table}` 를 심지 않는다 — 생산자는 **서고 나서 첫 사용에 죽는다**. "
+            f"조립 성공과 동작을 구별하지 못하면 원인을 manifest 쪽에서만 찾게 된다."
+        )
+    assert "local_runtime_artifacts()" in seed, (
+        "시드가 아티팩트 목록을 따로 적기 시작했다 — manifest 와 라우트가 갈라지면 "
+        "resolver 는 `VersionUnavailable` 로 떨어지고, 원인이 오타인데 증상은 '런타임 미가용'이다."
+    )
+
+
+def test_the_manifest_composer_is_the_only_place_that_builds_a_manifest() -> None:
+    """🔒 조립을 옮긴 이유는 **어휘를 하나로 만드는 것**이었다.
+
+    옮기고 나서 옛 자리를 남기면 어휘가 오히려 셋이 된다(jq · Python · 로컬).
+    그래서 여기서 호출자를 열거한다 — 늘어나면 그것이 세 번째 어휘인지 확인해야 한다.
+    """
+    module = "src.infrastructure.runtime.artifact_manifest"
+    callers = set()
+    for path in (*_SRC.rglob("*.py"), *(_ROOT / "scripts").glob("*.py")):
+        if module.replace(".", "/") in path.as_posix() or path.name == "artifact_manifest.py":
+            continue
+        if module in path.read_text(encoding="utf-8"):
+            callers.add(path.relative_to(_ROOT).as_posix())
+    workflow = (_ROOT / ".github" / "workflows" / "backend-deploy.yml").read_text(encoding="utf-8")
+    if f"python -m {module}" in workflow:
+        callers.add(".github/workflows/backend-deploy.yml")
+
+    # ⚠️ `seed_local_dev.py` 는 여기 없다 — 그것은 조립이 아니라 **같은 아티팩트 목록**을
+    #    `run_local_dev_api.local_runtime_artifacts()` 에서 받아 DB 라우트를 심는다.
+    #    (열거를 짐작으로 적었다가 이 단언에 걸렸다 — 열거는 도구가 대답하게 한다.)
+    assert callers == {
+        ".github/workflows/backend-deploy.yml",
+        "scripts/run_local_dev_api.py",
+    }, (
+        f"manifest 조립 호출자가 {sorted(callers)} 로 바뀌었다. 배포와 로컬이 같은 함수를 "
+        f"부르는 것이 이 Phase 의 요점이므로, 새 호출자가 생겼으면 그것이 **네 번째 어휘**가 "
+        f"아닌지 확인하라."
+    )
+
+    # 🔒 양성 대조 — 열거가 공허하지 않다(0건이면 위 단언은 아무것도 재지 않는다).
+    assert f"python -m {module}" in workflow
+
+
+def test_the_old_jq_composition_is_gone_not_merely_unused() -> None:
+    """⚠️ 옮김이 **덮어쓰기**여야 한다.
+
+    jq 판이 남아 있으면 배포는 여전히 그것을 쓰고, Python 판은 로컬 전용 사본이 된다 —
+    두 벌이 되는 것을 막으려던 변경이 정확히 두 벌을 만든다.
+    """
+    workflow = (_ROOT / ".github" / "workflows" / "backend-deploy.yml").read_text(encoding="utf-8")
+    for fragment in (
+        "{schema_version:2,deployment_id:$deployment_id,artifacts:$artifacts}",
+        "map(. + {executable_digest:$executable_digest})",
+    ):
+        assert fragment not in workflow, (
+            f"jq 조립 조각이 되살아났다: {fragment!r} — 어휘가 다시 둘이다."
+        )

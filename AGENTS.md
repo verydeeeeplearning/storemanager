@@ -264,6 +264,17 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN
 `DROP SCHEMA public CASCADE` 를 실행할 수 있다. `storeos_dev` 를 따로 쓴다.
 ⚠️ `tenant_memberships` 가 없으면 브리핑은 **빈 화면이 아니라 403** 이다.
 
+🔴 **`graph_runs` 생산자는 이 두 명령이 함께 켠다** (2026-08-22, PLAN_54 C3 Phase 5).
+`run_local_dev_api.py` 가 artifact manifest 를 조립해 심고(`enable_local_run_producer`),
+`seed_local_dev.py` 가 라우트(`model_versions`)와 예산(`tenant_policies`)을 넣는다.
+**셋 중 하나만 빠져도 증상이 다르다** — manifest 가 없으면 `build_product_workflow_gateway()`
+가 조용히 `None` 이고, 있는데 라우트가 없으면 **서고 나서 첫 사용에 죽는다.** 둘 다
+브리핑에서는 *"자동 처리 중 0"* 한 문장으로 보인다(= "에이전트가 보고 없었다" 가 아니라
+**"한 번도 돌지 않았다"**).
+⚠️ MCP·샌드박스가 꺼진 로컬에는 없는 도구가 9개 있어 `allowed_tools` 에서 빠진다 —
+시드가 그 목록을 출력한다. 카탈로그 이름을 그대로 넣으면 run 생성이 통째로 거부된다
+(`tenant policy tool 'mcp_notify' is unknown`).
+
 🔒 `scripts/run_local_dev_api.py` 는 **인증을 우회한다.** 배포 이미지에 실리지 않고
 (Dockerfile 이 `scripts/` 를 파일 단위로만 복사), `APP_ENV=prod` 면 **조립 시점에** 죽고,
 지정 토큰 하나만 통과한다. `test/unit/test_local_dev_api_guard.py` 가 셋을 고정한다 —

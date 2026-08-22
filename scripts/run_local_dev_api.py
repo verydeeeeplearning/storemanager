@@ -123,9 +123,72 @@ def build_local_dev_feature_flags() -> Plan40FeatureFlags:
     return Plan40FeatureFlags({name: True for name in PLAN40_FEATURE_FLAGS})
 
 
+LOCAL_DEPLOYMENT_ID = "local-dev"
+"""로컬 manifest 의 `deployment_id` = `SERVICE_VERSION`. 파서가 둘의 일치를 요구한다."""
+
+LOCAL_ARTIFACT_REF = "local-v1"
+
+LOCAL_MODEL_NAME = "deepseek-v4-flash"
+"""manifest 아티팩트와 `model_versions.model_name` 이 **같아야** 라우트가 해석된다."""
+
+
+def local_runtime_artifacts() -> list[dict[str, str]]:
+    """로컬에서 띄우는 아티팩트 목록 — 운영과 같은 5개 capability.
+
+    🔒 `executable_digest` 를 넣지 않는다. 그것은 조립이 이 트리에서 **계산**한다.
+    """
+    from src.domain.services.capability_catalog import AGENT_RUN_CAPABILITY_IDS
+
+    return [
+        {
+            "artifact_ref": LOCAL_ARTIFACT_REF,
+            "capability": capability,
+            "graph_version": "graph-v1",
+            "prompt_version": "prompt-v1",
+            "agent_version": "agent-v1",
+            "model_name": LOCAL_MODEL_NAME,
+            "tool_registry_version": "tools-v1",
+            "model_policy_version": "model-policy-v1",
+            "policy_version": "policy-v1",
+            "okf_commit_sha": "okf-v1",
+            "ruleset_version": "rules-v1",
+        }
+        for capability in sorted(AGENT_RUN_CAPABILITY_IDS)
+    ]
+
+
+def enable_local_run_producer(env: dict[str, str] | None = None) -> str:
+    """`graph_runs` 생산자를 로컬에서 **켠다** (PLAN_54 C3 Phase 5).
+
+    🔴 이것이 없으면 `build_product_workflow_gateway()` 가 dev 에서 조용히 `None` 이고,
+       `/tick` 이 claim 할 run 이 하나도 생기지 않는다. 브리핑의 *"자동 처리 중 0"* 은
+       그때 "에이전트가 보고 없었다" 가 아니라 **"한 번도 돌지 않았다"** 를 뜻한다 —
+       화면은 그 둘을 구별해 보여 주지 못한다(`test_agent_run_producer_wiring.py`).
+
+    ⚠️ manifest 만으로는 부족하다. `model_versions` 라우트와 `tenant_policies` 예산이
+       DB 에 없으면 생산자는 **서고 나서 첫 사용에 죽는다** — `seed_local_dev.py` 가
+       같은 아티팩트 목록으로 그 행들을 심는다(두 곳이 같은 함수를 부른다).
+    """
+    from src.infrastructure.runtime.artifact_manifest import compose_runtime_artifact_manifest
+    from src.infrastructure.runtime.executable_digest import current_executable_digest
+
+    target = os.environ if env is None else env
+    manifest = compose_runtime_artifact_manifest(
+        local_runtime_artifacts(),
+        deployment_id=LOCAL_DEPLOYMENT_ID,
+        executable_digest=current_executable_digest(),
+    )
+    # 이미 설정돼 있으면 손대지 않는다 — 실 manifest 로 로컬을 돌려 볼 수 있어야 한다.
+    target.setdefault("RUNTIME_ARTIFACT_MANIFEST_JSON", manifest)
+    target.setdefault("SERVICE_VERSION", LOCAL_DEPLOYMENT_ID)
+    target.setdefault("RUNTIME_CANARY_SALT_VERSION", LOCAL_DEPLOYMENT_ID)
+    return target["RUNTIME_ARTIFACT_MANIFEST_JSON"]
+
+
 def build_local_dev_app():
     from src.infrastructure.api.main import create_app
 
+    enable_local_run_producer()
     return create_app(
         product_identity_resolver=build_local_dev_identity_resolver(),
         plan40_feature_flags=build_local_dev_feature_flags(),

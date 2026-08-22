@@ -24,6 +24,7 @@ grep해 "호출자 0건"이라 단정했는데, 실제 경로는 `create_product
 from __future__ import annotations
 
 import hashlib
+import json
 from typing import Any
 from uuid import uuid4
 
@@ -54,10 +55,10 @@ def _hash(seed: str) -> str:
     return hashlib.sha256(seed.encode()).hexdigest()
 
 
-def _bundle() -> dict[str, str]:
+def _bundle(*, executable_digest: str = "sha256:" + ("1" * 64)) -> dict[str, str]:
     return {
         "graph_version": "graph-v1",
-        "executable_digest": "sha256:" + ("1" * 64),
+        "executable_digest": executable_digest,
         "prompt_version": "prompt-v1",
         "agent_version": "agent-v1",
         "tool_registry_version": "tools-v1",
@@ -68,7 +69,9 @@ def _bundle() -> dict[str, str]:
     }
 
 
-def _seed_runtime(pg_admin: Any, *, tenant_id: str, store_id: str) -> None:
+def _seed_runtime(
+    pg_admin: Any, *, tenant_id: str, store_id: str, bundle: dict[str, str] | None = None
+) -> None:
     pg_admin.execute(
         "INSERT INTO tenant_policies(tenant_id,monthly_model_budget_krw,max_runs_per_day,"
         "allowed_models,allowed_tools) VALUES (%s,100000,100,%s,%s)",
@@ -78,7 +81,7 @@ def _seed_runtime(pg_admin: Any, *, tenant_id: str, store_id: str) -> None:
         "INSERT INTO model_versions(id,tenant_id,capability,version,status,traffic_percent,"
         "version_bundle,model_name) VALUES (gen_random_uuid(),%s,%s,'known-v1',"
         "'known_good',100,%s,'deepseek-chat')",
-        (tenant_id, _CAPABILITY, Jsonb(_bundle())),
+        (tenant_id, _CAPABILITY, Jsonb(bundle or _bundle())),
     )
     pg_admin.execute(
         "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
@@ -299,3 +302,82 @@ def test_preparation_run_is_not_claimable_until_it_is_linked_to_the_approval(
     assert [run.run_id for run in linked] == [created["run_id"]], (
         "링크된 뒤에도 /tick이 claim하지 못한다 — 생산자와 소비자가 이어지지 않았다"
     )
+
+
+def test_the_composed_manifest_is_what_turns_the_assembled_producer_on(
+    seed_tenants, pg_admin, app_conn_factory, monkeypatch
+):
+    """🔴 위 테스트들은 **손으로 조립한** gateway 를 잰다 (PLAN_54 C3 Phase 5).
+
+    그래서 그것들이 전부 초록인 채로 운영의 `graph_runs` 는 0행이었다 —
+    `build_product_workflow_gateway()` 가 manifest 미설정으로 `None` 을 돌려주고 있었고,
+    그 manifest 를 만드는 코드는 배포 workflow 의 jq 안에만 있어 **로컬에서는 부를 수조차
+    없었다.** 손조립 테스트는 그 사실에 대해 아무 말도 하지 않는다
+    (`[[seam-verification-both-sides]]`).
+
+    여기서는 조립 지점을 그대로 부른다. digest 도 진짜 계산값이다 — 상수를 박으면
+    "이미지와 manifest 가 어긋난다" 는 바로 그 결함을 통과시키게 된다.
+    """
+
+    from src.infrastructure.composition import build_product_workflow_gateway
+    from src.infrastructure.runtime.artifact_manifest import render_manifest_from_env
+    from src.infrastructure.runtime.executable_digest import current_executable_digest
+
+    from test.conftest import _APP_DSN
+
+    tenant_id, store_id = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    digest = current_executable_digest()
+    bundle = _bundle(executable_digest=digest)
+    _seed_runtime(pg_admin, tenant_id=tenant_id, store_id=store_id, bundle=bundle)
+    preparation_id, aggregate_hash = _seed_preparation(
+        pg_admin, tenant_id=tenant_id, store_id=store_id
+    )
+
+    artifacts = json.dumps(
+        [
+            {
+                "artifact_ref": "known-v1",
+                "capability": _CAPABILITY,
+                "model_name": "deepseek-chat",
+                **{key: value for key, value in bundle.items() if key != "executable_digest"},
+            }
+        ]
+    )
+    manifest = render_manifest_from_env(
+        {"RUNTIME_ARTIFACTS_JSON": artifacts, "SERVICE_VERSION": "local-compose"},
+        executable_digest=digest,
+    )
+
+    # 🔒 조립이 보는 것은 env 뿐이다. 여기서 resolver 를 손으로 넘기면 다시 손조립이 된다.
+    monkeypatch.setenv("DATABASE_URL", _APP_DSN)
+    monkeypatch.setenv("RUNTIME_ARTIFACT_MANIFEST_JSON", manifest)
+    monkeypatch.setenv("SERVICE_VERSION", "local-compose")
+    monkeypatch.setenv("RUNTIME_CANARY_SALT_VERSION", "local-compose")
+    monkeypatch.setenv("RUNTIME_REQUIRED_CAPABILITIES", _CAPABILITY)
+
+    gateway = build_product_workflow_gateway()
+    assert gateway is not None, (
+        "조립이 여전히 None 이다 — manifest 를 채웠는데도 생산자가 서지 않으면 전제가 "
+        "하나 더 있다는 뜻이다. 그것을 찾아 이 테스트와 "
+        "`test/harness/test_agent_run_producer_wiring.py` 에 함께 적어라."
+    )
+
+    scope = GucTenantScope(tenant_id)
+    with app_conn_factory() as conn, conn.transaction():
+        scope.apply(conn)
+        assert conn.execute("SELECT count(*) FROM graph_runs").fetchone()[0] == 0
+
+    created = gateway.create_product_workflow(
+        _identity(tenant_id),
+        capability=_CAPABILITY,
+        store_id=store_id,
+        session_id=f"f03:schedule-approval:{preparation_id}",
+        idempotency_key=f"f03:schedule-approval:{preparation_id}",
+        authority_context=_authority(preparation_id, aggregate_hash),
+    )
+
+    assert created["created"] is True
+    with app_conn_factory() as conn, conn.transaction():
+        scope.apply(conn)
+        rows = conn.execute("SELECT run_id::text, capability FROM graph_runs").fetchall()
+    assert [(created["run_id"], _CAPABILITY)] == [(row[0], row[1]) for row in rows]

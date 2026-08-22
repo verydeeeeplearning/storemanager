@@ -166,47 +166,18 @@ jobs:
             echo "::error::RUNTIME_LIVE_DEPENDENCY_PROBES_JSON must be an exact reviewed live-probe contract"
             exit 1
           fi
-          if [[ "$RUNTIME_ARTIFACTS_JSON" == *$'\n'* || \
-                "$RUNTIME_ARTIFACTS_JSON" == *"|"* ]] || \
-             ! jq -e '
-               type == "array" and length >= 1 and length <= 32 and
-               all(.[];
-                 type == "object" and
-                 (keys | sort) == ([
-                   "agent_version", "artifact_ref", "capability", "graph_version",
-                   "model_name", "model_policy_version", "okf_commit_sha",
-                   "policy_version", "prompt_version", "ruleset_version",
-                   "tool_registry_version"
-                 ] | sort) and
-                 (.capability | IN("mon03", "exe01", "peo01", "peo02", "lab01")) and
-                 (.graph_version | IN("g1", "graph-v1")) and
-                 (.prompt_version | IN("p1", "prompt-v1")) and
-                 (.agent_version | IN("a1", "agent-v1")) and
-                 all(.[]; type == "string" and length >= 1 and length <= 200 and
-                   . == (sub("^\\s+"; "") | sub("\\s+$"; ""))))
-             ' <<<"$RUNTIME_ARTIFACTS_JSON" >/dev/null; then
-            echo "::error::RUNTIME_ARTIFACTS_JSON must be a bounded exact-schema artifact array without pipe/newline characters"
-            exit 1
-          fi
-          # 어휘 정본(`feature_flags.py`)에서 직접 렌더한다 — bash가 23개 이름을 다시
-          # 적으면 목록이 둘이 되고 플래그 추가 때 한쪽만 바뀐다. 미지의 이름·계층 혼동은
-          # 여기서 하드 실패한다(오타가 조용한 no-op이 되면 D-1과 같은 실패가 재현된다).
+          # 🔒 **manifest 조립은 스키마 정본과 같은 층에서 한다** (PLAN_54 C3 Phase 5).
+          #    여기 jq 가 capability 목록·버전 허용값·필드 이름·30 KiB 상한을 **다시 적어**
+          #    두었다. 정본은 `src/infrastructure/runtime/artifacts.py`(파서)인데 어휘가
+          #    둘이면 한쪽만 바뀌고, 그 갈라짐은 배포가 끝난 뒤 런타임에서야 드러난다.
+          #    더 나쁜 것은 조립이 이 YAML 안에만 있어 **로컬에서 부를 수 없었다**는 점이다 —
+          #    그래서 `/tick` 사슬이 개발 기계에서 한 번도 관통된 적이 없었다.
+          #    digest 재계산·파이프 금지·파서 되읽기가 전부 그 모듈 안에 있고,
+          #    로컬 개발(`scripts/run_local_dev_api.py`)이 **같은 함수**를 부른다.
           plan40_runtime_env="$(python -m src.infrastructure.api.plan40_deploy_env)"
-          executable_digest="$(python -m src.infrastructure.runtime.executable_digest)"
-          if ! jq -en --arg executable_digest "$executable_digest" \
-            '$executable_digest | test("^sha256:[0-9a-f]{64}$")' >/dev/null; then
-            echo "::error::executable bundle digest is not canonical"
-            exit 1
-          fi
-          runtime_artifacts="$(jq -c --arg executable_digest "$executable_digest" \
-            'map(. + {executable_digest:$executable_digest})' \
-            <<<"$RUNTIME_ARTIFACTS_JSON")"
-          runtime_manifest="$(jq -cn \
-            --arg deployment_id "$GITHUB_SHA" \
-            --argjson artifacts "$runtime_artifacts" \
-            '{schema_version:2,deployment_id:$deployment_id,artifacts:$artifacts}')"
-          if [ "$(printf %s "$runtime_manifest" | wc -c)" -gt 30720 ]; then
-            echo "::error::runtime artifact manifest exceeds the 30 KiB Cloud Run safety bound"
+          manifest_cmd=(python -m src.infrastructure.runtime.artifact_manifest)
+          if ! runtime_manifest="$(SERVICE_VERSION="$GITHUB_SHA" "${manifest_cmd[@]}")"; then
+            echo "::error::RUNTIME_ARTIFACTS_JSON could not be composed into a manifest for this revision"
             exit 1
           fi
           if [[ "$RUNTIME_BASELINE_ROUTES_JSON" == *$'\n'* || \

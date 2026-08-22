@@ -22,11 +22,11 @@ from src.domain.services.capability_catalog import (
 )
 from src.domain.value_objects.executable_digest import require_executable_digest
 
-_SCHEMA_VERSION = 2
+MANIFEST_SCHEMA_VERSION = 2
 _MAX_MANIFEST_BYTES = 30 * 1024
 _MAX_ARTIFACTS = 32
 _MAX_TEXT = 200
-_ARTIFACT_FIELDS = frozenset(
+MANIFEST_ARTIFACT_FIELDS = frozenset(
     {
         "artifact_ref",
         "capability",
@@ -354,7 +354,7 @@ def parse_runtime_artifact_manifest(
 ) -> RuntimeArtifactManifest:
     _exact_keys(source, {"schema_version", "deployment_id", "artifacts"}, "manifest")
     schema_version = source.get("schema_version")
-    if type(schema_version) is not int or schema_version != _SCHEMA_VERSION:
+    if type(schema_version) is not int or schema_version != MANIFEST_SCHEMA_VERSION:
         raise RuntimeArtifactManifestError("unsupported runtime artifact manifest schema")
     deployment_id = _text(source.get("deployment_id"), "deployment_id")
     if expected_deployment_id is not None and deployment_id != expected_deployment_id:
@@ -382,7 +382,7 @@ def parse_runtime_artifact_manifest(
     for index, raw in enumerate(raw_artifacts):
         if not isinstance(raw, dict):
             raise RuntimeArtifactManifestError(f"artifact[{index}] must be an object")
-        _exact_keys(raw, _ARTIFACT_FIELDS, f"artifact[{index}]")
+        _exact_keys(raw, MANIFEST_ARTIFACT_FIELDS, f"artifact[{index}]")
         values = {field: _text(raw.get(field), f"artifact[{index}].{field}") for field in raw}
         capability = values["capability"]
         if capability not in AGENT_RUN_CAPABILITY_IDS:
