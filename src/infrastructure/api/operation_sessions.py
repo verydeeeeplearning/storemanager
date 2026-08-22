@@ -150,6 +150,32 @@ class EvidenceSubmitBody(_Model):
         return _aware(value)
 
 
+class SessionAssignmentBody(_Model):
+    item_id: str = Field(alias="itemId", min_length=1, max_length=100)
+    assignee_id: str = Field(alias="assigneeId", min_length=1, max_length=200)
+
+
+class SessionScheduleBody(_Model):
+    """점검 세션을 만든다 (PLAN_54 C5 Phase 1).
+
+    🔒 **`businessDate` 와 `templateVersion` 이 멱등 키의 일부다.** 서비스가
+    (매장·종류·영업일·템플릿버전)으로 중복을 접으므로, 새로고침이나 중복 클릭이 같은 날
+    점검을 둘로 만들지 않는다 — 둘이 되면 어느 쪽에 증빙을 냈는지가 갈린다.
+    """
+
+    store_id: UUID = Field(alias="storeId")
+    operation_kind: OperationKind = Field(alias="operationKind")
+    business_date: date = Field(alias="businessDate")
+    template_version: int = Field(alias="templateVersion", ge=1)
+    due_at: datetime = Field(alias="dueAt")
+    assignments: tuple[SessionAssignmentBody, ...] = Field(min_length=1, max_length=100)
+
+    @field_validator("due_at")
+    @classmethod
+    def due_at_is_aware(cls, value: datetime) -> datetime:
+        return _aware(value)
+
+
 class WaiveBody(_Model):
     expected_version: int = Field(alias="expectedVersion", ge=1)
     reason_ref: str = Field(alias="reasonRef", min_length=3, max_length=500, pattern=_OPAQUE_REF)
@@ -992,7 +1018,13 @@ class PostgresOperationSessionService:
         due_at: datetime,
         assignments: tuple[tuple[str, str], ...],
     ) -> OperationSessionFeatureEnvelopeDTO:
-        """Local scheduler seam; intentionally not exposed as a public HTTP route."""
+        """세션을 만든다. `POST /v1/operations/sessions` 가 이것을 부른다.
+
+        🔴 이 docstring 은 원래 *"intentionally not exposed as a public HTTP route"*
+        였다(2026-07-17 대규모 WIP 스냅샷). 그때는 제품 표면이 없었고, 그래서 그 문장은
+        **결정이 아니라 당시 상태**였다 — 결과적으로 점검을 시작할 문이 없었다.
+        PLAN_54 C5 Phase 1 이 그것을 연다.
+        """
         now = self._now(self._clock)
         _aware(due_at)
         scope = self._scope(identity)
@@ -1101,7 +1133,7 @@ class PostgresOperationSessionService:
     def open_session(
         self, identity: ProductIdentity, *, store_id: str, session_id: str
     ) -> OperationSessionFeatureEnvelopeDTO:
-        """Local lifecycle seam for deterministic tests and the future hosted scheduler."""
+        """세션을 개시한다. `POST /v1/operations/sessions/{session_id}/open` 이 부른다."""
         now = self._now(self._clock)
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
@@ -1787,12 +1819,70 @@ def create_operation_session_router(
         except Exception as exc:
             translate(exc)
 
+    # 🔴 **여기가 없어서 점검은 제품에서 시작될 수 없었다** (PLAN_54 C5 Phase 1).
+    #    서비스에는 `schedule_session`·`open_session`·`close_session` 이 다 있는데 라우터가
+    #    읽기와 항목 조작만 노출해, `schedule_session` 의 production 호출자가 **0건**이었다.
+    #    테스트는 서비스를 직접 조립해 초록이었으므로 이음매만 무검증이었다.
+    @router.post(
+        "/v1/operations/sessions",
+        response_model=OperationSessionFeatureEnvelopeDTO,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def schedule_session(
+        request: Request, body: SessionScheduleBody
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        try:
+            return configured().schedule_session(
+                identity(request),
+                store_id=str(body.store_id),
+                operation_kind=body.operation_kind,
+                business_date=body.business_date,
+                template_version=body.template_version,
+                due_at=body.due_at,
+                assignments=tuple((item.item_id, item.assignee_id) for item in body.assignments),
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/operations/sessions/{session_id}/open",
+        response_model=OperationSessionFeatureEnvelopeDTO,
+    )
+    def open_session(
+        request: Request,
+        session_id: UUID,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        try:
+            return configured().open_session(
+                identity(request), store_id=str(store_id), session_id=str(session_id)
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/operations/sessions/{session_id}/close",
+        response_model=OperationSessionFeatureEnvelopeDTO,
+    )
+    def close_session(
+        request: Request,
+        session_id: UUID,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        try:
+            return configured().close_session(
+                identity(request), store_id=str(store_id), session_id=str(session_id)
+            )
+        except Exception as exc:
+            translate(exc)
+
     return router
 
 
 __all__ = [
     "EvidenceSubmitBody",
     "NotificationPreviewBody",
+    "SessionScheduleBody",
     "OperationNotificationPreviewFeatureEnvelopeDTO",
     "OperationSessionConflict",
     "OperationSessionFeatureEnvelopeDTO",
