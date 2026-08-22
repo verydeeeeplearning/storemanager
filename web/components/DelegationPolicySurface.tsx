@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useTransition } from 'react';
 
+import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import {
-  isDelegationPolicyList,
-  type DelegationPolicyList,
-} from '@/lib/manager-types';
+  decidePolicyLoad,
+  policyWriteMessage,
+  type PolicyLoad,
+} from '@/lib/delegation-policy-load';
 import { featureLabel } from '@/lib/entitlements';
 import type { SurfaceDefinition } from '@/lib/surfaces';
 
@@ -42,27 +44,32 @@ const DIFF_LABEL: Record<string, string> = {
 
 export function DelegationPolicySurface({ definition }: { definition?: SurfaceDefinition }) {
   const [featureId, setFeatureId] = useState<(typeof features)[number]>('F01');
-  const [data, setData] = useState<DelegationPolicyList | null>(null);
+  const [load, setLoad] = useState<PolicyLoad>({ kind: 'loading' });
   const [goal, setGoal] = useState('');
   const [allowed, setAllowed] = useState('');
   const [forbidden, setForbidden] = useState('');
   const [targetVersion, setTargetVersion] = useState('');
   const [message, setMessage] = useState('');
   const [pending, startTransition] = useTransition();
+  const data = load.kind === 'ok' ? load.data : null;
 
-  async function load(signal?: AbortSignal) {
+  /**
+   * 🔒 **던지지 않는다.** 예전에는 어떤 실패든 `throw` 해서 호출자가 한 문장으로 접었고,
+   *    그 문장이 게이트에도 장애에도 *"권한을 확인해 주세요"* 라고 말했다. 이제 실패의
+   *    종류가 상태로 남아 화면이 다음 행동을 고를 수 있다.
+   */
+  async function reload(signal?: AbortSignal) {
     const response = await fetch(`/api/manager/policies/${featureId}/versions`, {
       cache: 'no-store', signal,
     });
-    const payload: unknown = await response.json();
-    if (!response.ok || !isDelegationPolicyList(payload)) {
-      throw new Error('policy load failed');
-    }
-    const latest = payload.versions.find((item) => (
+    const payload: unknown = await response.json().catch(() => null);
+    const next = decidePolicyLoad(response.status, response.ok, payload, featureId);
+    setLoad(next);
+    if (next.kind !== 'ok') return;
+    const latest = next.data.versions.find((item) => (
       item.scope_kind === 'FEATURE' && item.feature_id === featureId && item.store_id === null
     ));
-    const effective = payload.effective[0];
-    setData(payload);
+    const effective = next.data.effective.find((item) => item.feature_id === featureId);
     setGoal(latest?.goal ?? effective?.goal ?? 'Ask before acting; report only verified exceptions.');
     setAllowed((latest?.allowed_a0_actions ?? []).join(', '));
     setForbidden((latest?.forbidden_actions ?? []).join(', '));
@@ -71,11 +78,13 @@ export function DelegationPolicySurface({ definition }: { definition?: SurfaceDe
 
   useEffect(() => {
     const controller = new AbortController();
-    setData(null);
+    setLoad({ kind: 'loading' });
     setMessage('');
-    load(controller.signal).catch((error: unknown) => {
+    reload(controller.signal).catch((error: unknown) => {
+      // 🔒 취소는 실패가 아니다. 기능을 바꿀 때마다 앞 요청이 취소되는데, 그것을 장애로
+      //    그리면 화면이 전환할 때마다 오류를 번쩍인다.
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        setMessage('정책을 불러오지 못했습니다. owner 또는 HQ 권한을 확인해 주세요.');
+        setLoad({ kind: 'unavailable', reason: 'transient' });
       }
     });
     return () => controller.abort();
@@ -106,12 +115,12 @@ export function DelegationPolicySurface({ definition }: { definition?: SurfaceDe
         }),
       });
       if (!response.ok) {
-        setMessage(response.status === 409
-          ? '다른 사용자가 먼저 바꿨습니다. 새 version을 불러온 뒤 다시 시도해 주세요.'
-          : '정책을 저장하지 못했습니다. 입력과 권한을 확인해 주세요.');
+        setMessage(
+          policyWriteMessage('save', response.status, await response.json().catch(() => null)),
+        );
         return;
       }
-      await load();
+      await reload();
       setMessage('새 policy version이 저장되었습니다. 이미 생성된 run은 기존 snapshot을 유지합니다.');
     });
   }
@@ -135,44 +144,89 @@ export function DelegationPolicySurface({ definition }: { definition?: SurfaceDe
         }),
       });
       if (!response.ok) {
-        setMessage(response.status === 409
-          ? '정책 이력이 먼저 변경되었습니다. 최신 이력을 불러온 뒤 다시 시도해 주세요.'
-          : '선택한 version을 활성화하지 못했습니다. 권한과 명시적 위임을 확인해 주세요.');
+        setMessage(
+          policyWriteMessage('activate', response.status, await response.json().catch(() => null)),
+        );
         return;
       }
-      await load();
+      await reload();
       setMessage(`v${target} 내용을 복사한 새 활성 version을 기록했습니다. 기존 이력은 변경하지 않았습니다.`);
     });
   }
 
-  const effective = data?.effective[0];
+  // 🔒 **요청한 기능의 유효 정책**을 고른다. `effective[0]` 는 목록이 여러 기능을 담을 때
+  //    엉뚱한 기능의 정책을 이 기능의 것으로 그린다.
+  const effective = data?.effective.find((item) => item.feature_id === featureId);
   const featureVersions = (data?.versions ?? []).filter((item) => (
     item.scope_kind === 'FEATURE' && item.feature_id === featureId && item.store_id === null
   ));
+
+  const featurePicker = (
+    <div className="field">
+      <label htmlFor="policy-feature">기능</label>
+      <select
+        id="policy-feature"
+        value={featureId}
+        onChange={(event) => setFeatureId(event.target.value as (typeof features)[number])}
+      >
+        {features.map((feature) => (
+          <option key={feature} value={feature}>{featureLabel(feature)}</option>
+        ))}
+      </select>
+    </div>
+  );
+
+  const header = definition && (
+    <section className="hero">
+      <p className="eyebrow">{definition.eyebrow}</p>
+      <h1>{definition.title}</h1>
+      <p className="hero-summary">{definition.summary}</p>
+    </section>
+  );
+
+  /*
+   * 🔴 **여기가 이 Phase 의 요점이다.** 예전에는 `effective` 가 없으면 무조건
+   *    *"정책을 불러오는 중입니다"* 였다 — 실패한 뒤에도 영원히. 그리고 실패 문구는
+   *    옆 패널 토스트에만 떠서 본문과 서로 다른 사실을 말했다.
+   * 🔒 정상이 아닐 때는 **편집 패널을 그리지 않는다.** 기대 version 을 모르는 채 저장하면
+   *    CAS 가 무의미해지고, 잠긴 기능에 저장 버튼을 보이는 것은 안내가 아니라 함정이다.
+   * 🔒 기능 선택은 **남긴다.** 한 기능이 막혔다고 다른 기능까지 못 보게 되면 막다른 길이다.
+   */
+  if (load.kind !== 'ok') {
+    return (
+      <>
+        {header}
+        <section className="content-grid">
+          <div className="panel">
+            {featurePicker}
+            {load.kind === 'loading' && <p role="status">정책을 불러오는 중입니다.</p>}
+          </div>
+        </section>
+        {/*
+          🔒 **패널 밖에 그린다.** `.deep-state` 의 `transient` 변형은 배경·테두리가
+             `.panel` 과 같은 토큰이라(`--panel`·`--line`) 패널 안에 넣으면 상자가 사라져
+             보인다 — 이 레포는 *"클래스가 실재해도 그 배경에서 읽히는가"* 를 이미 겪었다.
+             다른 심화 화면(`FeatureScreenShell`)도 셸 본문에 직접 그린다.
+        */}
+        {load.kind !== 'loading' && <DeepSurfaceState load={load} />}
+      </>
+    );
+  }
+
   return (
     <>
-      {definition && (
-        <section className="hero">
-          <p className="eyebrow">{definition.eyebrow}</p>
-          <h1>{definition.title}</h1>
-          <p className="hero-summary">{definition.summary}</p>
-        </section>
-      )}
+      {header}
       <section className="content-grid">
         <div className="panel">
-          <div className="field">
-            <label htmlFor="policy-feature">기능</label>
-            <select
-              id="policy-feature"
-              value={featureId}
-              onChange={(event) => setFeatureId(event.target.value as (typeof features)[number])}
-            >
-              {features.map((feature) => (
-                <option key={feature} value={feature}>{featureLabel(feature)}</option>
-              ))}
-            </select>
-          </div>
-          {!effective ? <p role="status">정책을 불러오는 중입니다.</p> : (
+          {featurePicker}
+          {/*
+            🔒 `decidePolicyLoad` 가 이 기능의 유효 정책이 있을 때만 `ok` 를 준다. 계약상
+               닿지 않는 갈래지만, **닿았을 때 "불러오는 중" 이라고 말하지는 않는다** —
+               그 거짓말이 이 화면의 원래 결함이었다.
+          */}
+          {!effective ? (
+            <DeepSurfaceState load={{ kind: 'unavailable', reason: 'transient' }} />
+          ) : (
             <>
               <h2>지금 적용 중인 정책</h2>
               <p>{effective.goal}</p>
