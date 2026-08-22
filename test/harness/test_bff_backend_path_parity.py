@@ -28,6 +28,7 @@ BFF에는 세그먼트 자체가 변수인 경로가 둘 있다. 이들은 BFF�
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
@@ -124,14 +125,18 @@ def _action_values(name: str) -> frozenset[str]:
     return frozenset(re.findall(r"^\s*'?([a-z][a-z-]*)'?:", match.group("body"), re.M))
 
 
-def _route_sources() -> list[str]:
-    return [
-        _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", route.read_text(encoding="utf-8")))
-        for route in _WEB_APP.rglob("route.ts")
-        if not route.name.endswith(".test.ts")
-    ]
+@lru_cache(maxsize=1)
+def _route_sources() -> tuple[str, ...]:
+    return tuple(
+        [
+            _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", route.read_text(encoding="utf-8")))
+            for route in _WEB_APP.rglob("route.ts")
+            if not route.name.endswith(".test.ts")
+        ]
+    )
 
 
+@lru_cache(maxsize=1)
 def _named_paths() -> frozenset[str]:
     """`path: '/v1/...'` 명명인자 형태."""
 
@@ -141,6 +146,7 @@ def _named_paths() -> frozenset[str]:
     return frozenset(paths)
 
 
+@lru_cache(maxsize=1)
 def _positional_paths() -> frozenset[str]:
     """헬퍼에 **자리인자**로 넘기는 상류 경로.
 
@@ -183,11 +189,20 @@ _UNCHECKED_DYNAMIC = frozenset(
 )
 
 
+@lru_cache(maxsize=1)
 def _bff_paths() -> frozenset[str]:
     return _named_paths() | _static(_positional_paths()) | _allowlist_paths()
 
 
+@lru_cache(maxsize=1)
 def _backend_segments() -> frozenset[tuple[str, ...]]:
+    """🔴 **캐시가 없으면 이 함수가 스위트를 삼킨다** (실측 2026-08-22).
+
+    `create_app().openapi()` 는 앱 전체를 조립하고 스펙을 생성한다. 아래 대조 테스트가
+    경로마다 parametrize 돼 있어 캐시 없이는 **앱을 50번 넘게 다시 만든다.**
+    `--durations` 실측에서 이 한 테스트가 **1,724초**(harness 전체의 89%)였다.
+    """
+
     from src.infrastructure.api.main import create_app
 
     # ⚠️ `app.routes`를 직접 훑지 마라. 이 FastAPI 버전은 include된 라우터를 경로가 없는
