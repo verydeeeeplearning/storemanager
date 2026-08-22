@@ -159,6 +159,10 @@ def _build(
         stale_sources_for=lambda: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
+        # PLAN_54 C3 Phase 3·4: 집행 여부도 명시다 — 기본값으로 두면 승인 대기열이
+        # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
     )
 
 
@@ -256,6 +260,10 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         stale_sources_for=lambda: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
+        # PLAN_54 C3 Phase 3·4: 집행 여부도 명시다 — 기본값으로 두면 승인 대기열이
+        # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
     )(_claimed(), _Scope())
 
     payload, context = graph.invocations[0]
@@ -287,6 +295,10 @@ def test_the_instruction_is_capability_scoped() -> None:
         stale_sources_for=lambda: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
         grounding_for=lambda _ctx: _StubGrounding(),
+        # PLAN_54 C3 Phase 3·4: 집행 여부도 명시다 — 기본값으로 두면 승인 대기열이
+        # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
     )(_claimed(), _Scope())
 
     assert asked == ["exe01"]
@@ -384,6 +396,11 @@ def test_the_driver_refuses_to_run_without_a_bound_notifier() -> None:
         instruction_for=lambda _c: "지시",
         checkpointer_for=lambda _t: None,
         store_for=lambda _scope: InMemoryStore(),
+        # PLAN_54 C3 Phase 3·4: 이 테스트가 재는 것은 다른 가드다 — 집행 판정은
+        # 채워 두고 **그 하나만** 비운다. 안 그러면 앞 가드가 먼저 걸려 이 테스트가
+        # 자기가 재려던 것을 재지 못한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
         # notifier_for 없음
     )
     with pytest.raises(InvalidValue, match="notifier"):
@@ -439,6 +456,11 @@ def test_the_driver_refuses_to_run_without_a_grounding_axis() -> None:
         tracer=_NullTracer(),
         stale_sources_for=lambda: (),
         notifier_for=lambda _ctx, _scope: _StubNotifier(),
+        # PLAN_54 C3 Phase 3·4: 이 테스트가 재는 것은 다른 가드다 — 집행 판정은
+        # 채워 두고 **그 하나만** 비운다. 안 그러면 앞 가드가 먼저 걸려 이 테스트가
+        # 자기가 재려던 것을 재지 못한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
         # grounding_for 없음
     )
     with pytest.raises(InvalidValue, match="grounding"):

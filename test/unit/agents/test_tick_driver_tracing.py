@@ -88,6 +88,10 @@ def _driver(tracer: Any, graph: Any) -> Any:
         research_for=lambda _c, _s: (),
         notifier_for=lambda _c, _s: _StubNotifier(),
         grounding_for=lambda _c: object(),
+        # PLAN_54 C3 Phase 3·4: 집행 여부도 명시다 — 기본값으로 두면 승인 대기열이
+        # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
         tracer=tracer,
         stale_sources_for=lambda: (),
     )
@@ -147,6 +151,10 @@ def test_the_driver_refuses_to_run_without_a_tracer() -> None:
         research_for=lambda _c, _s: (),
         notifier_for=lambda _c, _s: _StubNotifier(),
         grounding_for=lambda _c: object(),
+        # PLAN_54 C3 Phase 3·4: 집행 여부도 명시다 — 기본값으로 두면 승인 대기열이
+        # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
     )
     with pytest.raises(InvalidValue, match="trace"):
         driver(_claimed(), _Scope())

@@ -2445,6 +2445,8 @@ def build_agent_tick_driver(
     tracer: Any = None,
     stale_sources_for: Callable[[], tuple[str, ...]] | None = None,
     subagents_for: Callable[..., list[Any]] | None = None,
+    executor_for: Callable[[Any, Any], Any] | None = None,
+    executes: Callable[[str], bool] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -2499,6 +2501,16 @@ def build_agent_tick_driver(
             raise InvalidValue(
                 f"no agent instruction mapped for capability {ctx.capability!r} — "
                 "빈 프롬프트로 구동하지 않는다"
+            )
+        # 🚨 **집행 판정도 명시 주입이다** (PLAN_54 C3 Phase 3·4). 기본값을 "집행 안 함"
+        #    으로 두면 승인 대기열이 **조용히** 비고, 그 0행은 "승인할 것이 없다" 와
+        #    구별되지 않는다 — 이 레포가 네 번 겪은 침묵 기본값의 다섯 번째 자리다.
+        #    집행을 끄고 싶으면 그렇게 말하는 함수를 주면 된다(`lambda _c: False`).
+        if executes is None or executor_for is None:
+            raise InvalidValue(
+                "agent tick driver requires an execution decision and an approval-bound "
+                "executor — 침묵이 기본값이 되면 승인 대기열이 왜 비는지 아무도 모른다"
+                "(PLAN_54 C3 Phase 3·4)"
             )
         # 🔑 모델 경계 관측은 **run 스코프**로 감싼다(PLAN_51 Phase 5a). 게이트웨이는 driver
         #    조립 시 한 번 만들어지지만 `ctx`(identity·policy·capability)는 run 마다 다르므로,
@@ -2566,8 +2578,12 @@ def build_agent_tick_driver(
                 grounding=grounding_for(ctx),
                 stale_sources=stale_sources_for,
             )
+            # 🔒 집행 권한은 **capability 매핑**이 정한다. 여기서 `executor_for` 유무로
+            #    가르면 "주입했으니 집행한다" 가 되고, 그 결정이 조립 실수와 구별되지 않는다.
+            executor = executor_for(ctx, scope) if executes(ctx.capability) else None
             graph = build_graph(
                 container=agent_container,
+                executor=executor,
                 subagents=(
                     None
                     if subagents_for is None
@@ -2678,6 +2694,47 @@ def build_dossier_research(app_factory: Callable[[], Any]) -> Callable[[Any, Any
     return research
 
 
+def build_run_executor(app_factory: Callable[[], Any]) -> Callable[[Any, Any], Any]:
+    """승인 대기열의 **생산자**를 조립한다 (PLAN_54 C3 Phase 3·4).
+
+    🔴 **이 조립이 없어서 `approval_requests` 가 운영에서 0행이었다.** 조각은 전부 있었다 —
+       `ApprovalBoundExecutor`(도너 `ExecutorPort` 접합부) · `PostgresApprovalStager`(멱등
+       승인행 생성) · `PostgresApprovalStatusReader` · `PostgresApprovalOutboxRef`. 그런데
+       `src/` 어디에서도 서로 연결되지 않았고, 테스트만 이들을 불렀다. 검토함은 그래서
+       **비어 있을 수밖에 없었다** — "승인할 것이 없다" 와 구별되지 않는 방식으로.
+
+    🔒 **효과는 0이다.** 이 executor 는 외부로 아무것도 내보내지 않는다. 승인 행을 만들고
+       `approval:{id}` 를 돌려준다. 점주가 `/v1/approvals` 에서 승인하면 그 트랜잭션이
+       outbox job 을 만들고, 발신은 워커가 한다. 승인 후 재개돼 다시 불리면 이 executor 는
+       그 job 을 **조회만** 한다 — enqueue 권한을 주면 에이전트가 자기 행동을 승인하는
+       경로가 열린다.
+
+    🔒 `required_approval_role` 은 기본 `store_mgr` 다. 매장 단위 집행이 기본이고, 테넌트
+       전체를 흔드는 행동은 별도 판단이 필요하다 — 기본값을 넓히면 그 판단이 사라진다.
+    """
+    from src.infrastructure.agents.executor_seam import ApprovalBoundExecutor
+    from src.infrastructure.kernel.approval_reader import (
+        PostgresApprovalOutboxRef,
+        PostgresApprovalStager,
+        PostgresApprovalStatusReader,
+    )
+
+    stage = PostgresApprovalStager(app_factory)
+    status = PostgresApprovalStatusReader(app_factory)
+    outbox_ref = PostgresApprovalOutboxRef(app_factory)
+
+    def executor_for(ctx: Any, scope: Any) -> Any:
+        return ApprovalBoundExecutor(
+            ctx=ctx,
+            scope=scope,
+            stage_approval=stage,
+            approval_status=status,
+            outbox_ref=outbox_ref,
+        )
+
+    return executor_for
+
+
 def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) -> Any:
     """도너 에이전트를 `/tick` 기본 driver로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -2686,7 +2743,7 @@ def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) 
     올리면 에이전트와 무관한 `/tick` 책무(스위퍼·outbox·canary)까지 함께 죽는다.
     """
     from src.application.run_context import RunContextResolver
-    from src.infrastructure.agents.instructions import instruction_for
+    from src.infrastructure.agents.instructions import executes, instruction_for
     from src.infrastructure.agents.store_seam import PostgresTenantStore
     from src.infrastructure.kernel.approval_reader import PostgresApprovalDecisionReader
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
@@ -2717,6 +2774,10 @@ def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) 
         ),
         # 근거 대조는 review 슬롯으로 간다 — 판정 모델이 자기 판정을 검토하지 않는다.
         grounding_for=lambda ctx: build_agent_grounding(ctx=ctx, gateway=gateway),
+        # 집행은 승인 경계 뒤에서만. 어느 capability 가 집행하는지는 매핑이 말한다
+        # (PLAN_54 C3 Phase 3·4) — 지금 그 매핑은 비어 있고, 그 사실이 센서로 등재돼 있다.
+        executes=executes,
+        executor_for=build_run_executor(app_factory),
         # 조사 착수는 tick 안의 결정론 코드 경로다 — 모델에게 "지금 조사할까"를 묻지 않는다.
         research_for=build_dossier_research(app_factory),
         # 관측: 에이전트 run이 trajectory에 남아야 트레이스 싱크(Langfuse)에서 보이고
@@ -3038,12 +3099,33 @@ def build_agent_subagents(
 
 
 def _default_agent_graph(
-    *, container: Any, model: Any, checkpointer: Any, subagents: Any = None
+    *, container: Any, model: Any, checkpointer: Any, subagents: Any = None, executor: Any = None
 ) -> Any:
-    from src.infrastructure.agents.apps import build_patrol_agent
+    """capability 에 집행 권한이 있으면 concierge, 아니면 patrol (PLAN_54 C3 Phase 3·4).
 
-    return build_patrol_agent(
-        container, model=model, checkpointer=checkpointer, subagents=subagents
+    🔒 **executor 유무가 앱을 가른다.** patrol 은 `execute` 툴이 아예 없어서 승인 행을
+       만들 수 없고(도너 설계: *"사람 없는 배치에서 인터럽트는 승인이 아니라 정지"*),
+       concierge 는 `execute` 를 HITL 로 감싼다. Store OS 에서는 그 인터럽트가 정지가
+       아니라 **승인 대기**다 — 검토함이 비동기로 사람을 데려온다.
+
+    🔒 갈림의 근거는 코드가 아니라 매핑이다(`instructions.EXECUTING_CAPABILITIES`).
+       "executor 를 주면 집행할 수 있다" 를 암묵 규칙으로 두지 않고, 어느 capability 가
+       집행하는지를 **제품 결정 표면 한 곳**에 적는다.
+    """
+    if executor is None:
+        from src.infrastructure.agents.apps import build_patrol_agent
+
+        return build_patrol_agent(
+            container, model=model, checkpointer=checkpointer, subagents=subagents
+        )
+    from src.infrastructure.agents.apps import build_concierge_agent
+
+    return build_concierge_agent(
+        container,
+        model=model,
+        executor=executor,
+        checkpointer=checkpointer,
+        subagents=subagents,
     )
 
 

@@ -50,9 +50,12 @@ _DONOR_TREES = (
 # ---------------------------------------------------------------------------
 
 _AWAITING_CUTOVER = {  # (a) 컷오버 대기
-    # patrol에 execute 툴이 **없다**(apps.py — 무인 배치에서 인터럽트는 승인이 아니라
-    # 정지일 뿐이다). concierge 컷오버 전까지 도달하지 않는 것이 설계다.
-    "src.infrastructure.agents.executor_seam": "PLAN_45 3.5 concierge 컷오버",
+    # ✅ `executor_seam`은 PLAN_54 C3 Phase 3·4에서 도달했다 — `build_run_executor`가
+    #    `ApprovalBoundExecutor`를 승인 stager·상태·outbox 참조와 묶어 tick driver에
+    #    주입한다. 도너 인터럽트는 Store OS에서 정지가 아니라 **승인 대기**다(검토함이
+    #    비동기로 사람을 데려온다). ⚠️ 조립은 도달했지만 **집행하는 capability는 아직
+    #    없다** — `instructions.EXECUTING_CAPABILITIES`가 비어 있고, 그 공백은
+    #    `test_approval_queue_producer.py`가 따로 등재한다. 도달성과 가동은 다른 질문이다.
     # ✅ `subagent_authority`는 Phase 6.1에서 도달했다 — analyst/searcher를 만들 때
     #    `seal_subagent`가 위임 권한 상한(R1)을 봉인한다. 컷오버를 기다릴 일이 아니었다.
     # MCP는 PLAN_45 Phase 5 소유. 5.3 인가 모델 판정 대기.

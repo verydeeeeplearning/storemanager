@@ -61,9 +61,40 @@ MON03_INSTRUCTION = """오늘 이 매장에 해당하는 지원금·정책 공�
 _INSTRUCTIONS = MappingProxyType({"mon03": MON03_INSTRUCTION})
 
 
+EXECUTING_CAPABILITIES: frozenset[str] = frozenset()
+"""집행 도구(`execute`)를 **가지는** capability — 승인 대기열의 생산자 (PLAN_54 C3 Phase 3·4).
+
+여기 이름이 있으면 그 capability 의 run 은 patrol 이 아니라 **concierge** 로 조립된다:
+`execute` 툴이 붙고, 그 툴은 `ApprovalBoundExecutor` 라 **효과를 내지 않고 승인 행을
+만든다**. 그 행이 검토함에 뜨고, 점주가 승인하면 outbox 가 실제 발신을 맡는다.
+
+🔴 **지금은 비어 있다 — 그래서 `approval_requests` 는 운영에서 0행이다.** 배선은 전부
+   서 있다(`build_run_executor` → `ApprovalBoundExecutor` → `PostgresApprovalStager`).
+   비어 있는 이유는 배선이 아니라 **권위 계약**이다:
+
+   · `execute` 는 어느 capability 의 `tool_names` 에도 없다(`capability_catalog`).
+     이름을 여기 넣으면서 카탈로그를 안 고치면, 카탈로그가 선언하지 않은 도구가
+     에이전트에게 쥐어진다 — 도너 경로는 `ToolPolicyGateway` 를 지나지 않으므로
+     **아무도 그것을 막지 않는다.**
+   · 지시가 매핑된 capability 는 `mon03` 하나인데, MON-03 지시는 `emit_signal`(알림)
+     까지만 시킨다. 집행을 시키려면 지시문 자체가 달라진다 — 그것은 제품 문구다.
+   · `PLAN_54` M4 는 늘릴 대상을 `exe01`·`peo01`·`peo02` 로 지목하고 `lab01` 을
+     명시적으로 제외한다(노무사 Ed25519 검수 게이트).
+
+🔒 **비어 있음을 센서로 등재했다** — `test/harness/test_approval_queue_producer.py`.
+   이름을 하나 넣는 순간 그 센서가 빨개지고, 그때 카탈로그·지시문을 함께 고치는 것이
+   그 작업의 일부가 된다. 문서에 적으면 잊히지만 단언은 잊히지 않는다.
+"""
+
+
 def instruction_for(capability_id: str) -> str | None:
     """capability의 최초 지시. 매핑이 없으면 `None` — driver가 구동을 거부한다."""
     return _INSTRUCTIONS.get(capability_id)
+
+
+def executes(capability_id: str) -> bool:
+    """이 capability 가 집행 도구를 갖는가. 🔒 기본은 **아니오** 다."""
+    return capability_id in EXECUTING_CAPABILITIES
 
 
 def mapped_capabilities() -> frozenset[str]:
