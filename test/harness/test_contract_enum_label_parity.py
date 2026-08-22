@@ -46,6 +46,7 @@ _ONBOARDING = _ROOT / "src" / "domain" / "entities" / "onboarding.py"
 _STORE_DETAIL = _ROOT / "web" / "lib" / "store-detail.ts"
 _REGISTRATION_BOARD = _ROOT / "web" / "components" / "StoreRegistrationBoard.tsx"
 _BILLING_PANEL = _ROOT / "web" / "components" / "BillingPanel.tsx"
+_BILLING_STATE = _ROOT / "web" / "lib" / "billing-state.ts"
 _SHELL_IDENTITY = _ROOT / "web" / "lib" / "shell-identity.ts"
 _AUTHZ = _ROOT / "src" / "infrastructure" / "api" / "authz.py"
 _MEMBERSHIP_SQL = (
@@ -286,6 +287,16 @@ _PAIRS: tuple[Pair, ...] = (
         web_size=4,
         web_value_key="text",
         required=((_ONBOARDING, "MapState", 4),),
+    ),
+    Pair(
+        # 🔴 이 쌍이 있기 전에는 **연체·해지·카드거절** 점주가 신규 점주와 같은 안내를
+        #    받았다 — "결제를 등록하면 …" 은 그들에게 *이미 한 일을 하라는 말*이다.
+        label="정산 상태 (BillingState)",
+        web_file=_BILLING_STATE,
+        web_map="BILLING_VIEW",
+        web_size=5,
+        web_value_key="label",
+        required=((_ONBOARDING, "BillingState", 5),),
     ),
 )
 
@@ -585,51 +596,10 @@ def _web_product_sources() -> list[Path]:
     return found
 
 
-def test_the_web_knows_only_one_of_five_billing_states_and_that_gap_is_registered() -> None:
-    """⬜ **등재된 공백** — 정산 어휘가 화면에 도착하지 않는다 (실측 2026-08-22).
-
-    `BillingState` 는 계약에 5개인데, 웹 제품 코드가 언급하는 것은 `PAYMENT_ACTIVE`
-    하나뿐이다. 나머지는 `active ? … : …` 한 갈래로 접힌다. 그래서 **연체·해지·카드거절**
-    상태의 점주가 *한 번도 결제한 적 없는 신규 점주와 같은 안내*를 받는다:
-
-        "결제를 등록하면 매장 등록이 확정되고 마진·재고·지원사업 기능이 열립니다."
-
-    연체 점주에게 이 문장은 **이미 한 일을 하라는 말**이고, 정작 알려야 할 것(곧 잠긴다 ·
-    카드가 거절됐다 · 재개해야 한다)은 한 글자도 나오지 않는다. C3 Phase 1 의
-    *게이트 ≠ 장애 ≠ 권한* 과 같은 병이다.
-
-    🔒 문서가 아니라 단언으로 둔다. C4 Phase 4·5 가 상태를 열면 이 검사가 빨개지고,
-       그때 위 `_PAIRS` 에 정식 쌍으로 옮기는 것이 그 작업의 일부가 된다.
-    """
-
-    sources = _web_product_sources()
-    assert len(sources) > 50, f"웹 제품 소스 열거가 {len(sources)}개다 — 열거가 죽었다"
-
-    mentioned = {
-        state
-        for state in _BILLING_STATES
-        if any(state in _strip_ts_comments(path.read_text(encoding="utf-8")) for path in sources)
-    }
-    # 🔒 양성 대조 — 하나도 못 찾으면 아래 단언은 "스캔이 죽었다" 를 통과로 읽는다.
-    assert "PAYMENT_ACTIVE" in mentioned, "스캔이 죽었다 — 아는 값조차 못 찾았다"
-
-    # ⚠️ `PAYMENT_PENDING` 은 **분기가 아니라 mock 값**이다
-    #    (`app/api/onboarding/route.ts` 의 `mockStatus`). 즉 목은 그 상태를 실제로
-    #    내보내는데 화면은 그것을 "결제 안 함" 과 같은 문구로 접는다 — 목이 상태를
-    #    만들어 주는 바람에 그 접힘이 한 번도 이상해 보이지 않았다.
-    assert mentioned == {"PAYMENT_ACTIVE", "PAYMENT_PENDING"}, (
-        f"웹 제품 코드가 언급하는 정산 상태가 {sorted(mentioned)} 로 바뀌었다. 상태별 "
-        f"안내가 생겼다면 라벨 표를 만들고 이 검사를 `_PAIRS` 의 쌍으로 옮겨라."
-    )
-
-    # 🔴 **진짜 숫자는 이것이다** — 결제 화면이 실제로 가르는 상태의 개수.
-    panel = _strip_ts_comments(_BILLING_PANEL.read_text(encoding="utf-8"))
-    branched = {state for state in _BILLING_STATES if state in panel}
-    assert branched == {"PAYMENT_ACTIVE"}, (
-        f"결제 화면이 이제 {sorted(branched)} 를 가른다. 다섯 값이 각각 무엇을 뜻하는지 "
-        f"화면이 말하게 하는 것이 C4 Phase 4·5 이므로, 그 작업이 시작됐다면 이 공백 등재를 "
-        f"정식 쌍으로 승격하라."
-    )
+# 🔒 **승격됨** (C4 Phase 1 → Phase 4). 여기 있던 것은 *"웹이 다섯 중 하나만 안다"* 는
+#    공백 등재였다. 그 단언은 설계대로 Phase 4 에서 빨개졌고 — 라벨 표가 생겼으니 —
+#    아래 `_PAIRS` 의 정식 쌍으로 옮겼다. 공백 등재보다 강하다: 다섯이 **전부 한국어
+#    라벨을 갖는지**와 **계약에 없는 키를 지어내지 않았는지**를 함께 본다.
 
 
 def _sql_role_vocabulary() -> set[str]:
