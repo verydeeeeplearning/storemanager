@@ -127,6 +127,27 @@ export type ScheduleBoardView = {
   cycleCount: number;
 };
 
+/**
+ * 근무표 하드 위반 어휘 (PLAN_54 C6 Phase 1).
+ *
+ * 🔴 화면이 **원문 코드를 그대로** 띄우고 있었다 — `법정 제약 위반 · weekly_hours_exceeded`.
+ *    바로 위 주석이 *"무엇이 위반인지 말할 수 없으면 점주는 무엇을 고쳐야 하는지 알 수
+ *    없다"* 고 적어 놓고, 정작 무엇인지는 영문 은어로 말하고 있었다.
+ *
+ * ⚠️ 두 계약이 한 목록으로 합쳐진다 — `ConstraintCode`(법정 제약 5종)와
+ *    `ConflictCode`(배치 충돌 2종). `insufficient_break` 는 **양쪽에 다 있어** 합집합은
+ *    6종이다. 한쪽만 보고 표를 만들면 나머지가 영문으로 샌다.
+ *    `test_contract_enum_label_parity` 가 그 합집합을 강제한다.
+ */
+export const SCHEDULE_VIOLATION_LABEL: Record<string, string> = {
+  weekly_hours_exceeded: '주간 근로시간 초과',
+  insufficient_break: '휴게시간 부족',
+  consecutive_days_exceeded: '연속근무일 초과',
+  minor_night_work: '연소자 야간근로',
+  minor_hours_exceeded: '연소자 근로시간 초과',
+  double_booking: '근무 중복 배정',
+};
+
 function scheduleBlockers(draft: Record<string, unknown>): ScheduleBlocker[] | null {
   const violations = array(draft.hard_violations);
   const blockingInputs = stringList(draft.blocking_inputs);
@@ -140,10 +161,15 @@ function scheduleBlockers(draft: Record<string, unknown>): ScheduleBlocker[] | n
     // 🔒 무엇이 위반인지 말할 수 없으면 이 초안 전체를 렌더하지 않는다 —
     //    "위반 1건"만 띄우면 점주는 무엇을 고쳐야 하는지 알 수 없다.
     if (!code || !detail || !staffId) return null;
+    // 🔴 **조문을 버리고 있었다.** 백엔드는 `rule_ref` 에 "근로기준법 제54조(휴게)" 를
+    //    실어 보내는데 화면이 읽지 않았다. 점주가 가장 알고 싶은 것 — *왜 못 하나* —
+    //    에 답하는 것이 정확히 그 값이다. 충돌(`ConflictCode`)에는 조문이 없어 `null`
+    //    이므로, 없을 때 빈 자리를 만들지 않는다.
+    const ruleRef = string(violation.rule_ref);
     blockers.push({
       kind: 'hard_violation',
-      label: `법정 제약 위반 · ${code}`,
-      detail: `${staffId} — ${detail}`,
+      label: SCHEDULE_VIOLATION_LABEL[code] ?? code,
+      detail: ruleRef ? `${staffId} — ${detail} · ${ruleRef}` : `${staffId} — ${detail}`,
     });
   }
   for (const input of blockingInputs) {

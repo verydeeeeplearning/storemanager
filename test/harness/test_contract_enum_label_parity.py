@@ -59,6 +59,15 @@ _ROLE_LABEL_TS = _ROOT / "web" / "lib" / "role-label.ts"
 _AUTHZ = _ROOT / "src" / "infrastructure" / "api" / "authz.py"
 # 업무 지시 (PLAN_54 C5 Phase 6)
 _STAFF_TASKS_TS = _ROOT / "web" / "lib" / "staff-tasks.ts"
+# 사람 관리 (PLAN_54 C6 Phase 1)
+_ATTENDANCE_HISTORY_TS = _ROOT / "web" / "lib" / "attendance-history.ts"
+_CHECKLIST_BOARD_TSX = _ROOT / "web" / "components" / "ChecklistJudgmentBoard.tsx"
+_LABOR_CORRECTION_TSX = _ROOT / "web" / "components" / "LaborCorrectionSection.tsx"
+_ATTENDANCE_VO = _ROOT / "src" / "domain" / "value_objects" / "attendance.py"
+_SHIFT = _ROOT / "src" / "domain" / "entities" / "shift.py"
+_OPS_DEEP_TS = _ROOT / "web" / "lib" / "ops-deep.ts"
+#: import 로 읽는 어휘는 파일 경로가 필요 없다 — 그래도 `Pair` 모양을 지키려고 둔다.
+_OPERATIONS_MODULE = "src.infrastructure.api.operations"
 _OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
 _MEMBERSHIP_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
@@ -80,6 +89,8 @@ def _enum_values(path: Path, class_name: str) -> set[str]:
     🔒 정규식으로 긁지 않는다 — 이 레포는 주석·docstring 안의 같은 문자열에 헛맞는
        문자열 센서를 이미 여러 번 만들었다. AST 는 주석을 보지 않는다.
     """
+    if class_name.startswith("import:"):
+        return _imported_values(class_name.removeprefix("import:"))
     class_name, _, field_name = class_name.partition(".")
     tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
@@ -106,6 +117,26 @@ def _enum_values(path: Path, class_name: str) -> set[str]:
     return set()
 
 
+def _imported_values(dotted: str) -> set[str]:
+    """`모듈:이름` 을 **실제로 import** 해서 그 안의 문자열들을 읽는다 (C6 Phase 1).
+
+    🔒 **여기서만 AST 를 안 쓴다.** 계약 어휘가 항상 `StrEnum` 이나 `Literal` 인 것은
+       아니다 — 일일 예외 kind 는 딕셔너리 값들과 상수 둘을 합친 `frozenset` 이고,
+       그런 **계산된 값**은 AST 로 읽으면 내가 계산식을 재구현하는 꼴이 된다. 그것이
+       바로 이 파일이 금하는 *"센서가 대상을 재구성하면 검사가 아니라 정의다"* 다.
+       import 는 재구성이 아니라 **그 값 자체**라 더 정확하다.
+
+    ⚠️ 대신 import 부작용을 진다. 이 모듈은 이미 다른 harness 센서가 import 하므로
+       새로 지는 위험은 없다.
+    """
+
+    from importlib import import_module
+
+    module_name, _, attribute = dotted.rpartition(":")
+    value = getattr(import_module(module_name), attribute)
+    return {str(item) for item in value}
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # 대조 대상 추출 — 웹 라벨 표
 # ─────────────────────────────────────────────────────────────────────────────
@@ -118,7 +149,11 @@ def _strip_ts_comments(source: str) -> str:
 def _record_body(source: str, name: str) -> str:
     """`const NAME: Record<string, …> = { … }` 의 중괄호 안쪽."""
 
-    match = re.search(rf"const\s+{name}\s*:\s*Record<string,\s*[^>]+>\s*=\s*\{{", source)
+    # 🔴 `Record<string,` 만 찾고 있었다(2026-08-23). 그런데 키를 계약 union 으로 좁힌
+    #    표(`Record<AttendanceStatus, string>`)는 **못 읽고 조용히 `{}` 를 돌려준다** —
+    #    그러면 그 쌍은 등재해도 무의미하다. 키 타입을 좁히는 것은 더 엄격한 쪽이므로
+    #    그것을 감시에서 빼는 것은 정확히 거꾸로다. 첫 타입 인자를 열어 둔다.
+    match = re.search(rf"const\s+{name}\s*:\s*Record<[^,<>]+,\s*[^>]+>\s*=\s*\{{", source)
     if match is None:
         return ""
     depth = 0
@@ -366,6 +401,45 @@ _PAIRS: tuple[Pair, ...] = (
         web_map="TASK_STATUS_LABEL",
         web_size=3,
         required=((_OPERATIONS_PY, "StaffTaskStatusBody.status", 3),),
+    ),
+    Pair(
+        # 🔴 2026-08-23 (C6 Phase 1): 이 표는 **감시 밖에 있었다.** 7개를 정확히 번역하고
+        #    있었지만 그것을 확인하는 것이 아무것도 없었고, 게다가 키 타입을
+        #    `Record<AttendanceStatus, string>` 로 좁혀 둔 탓에 센서의 옛 정규식으로는
+        #    **읽히지도 않았다**(더 엄격한 표가 감시에서 빠지는 정확히 거꾸로 된 상태).
+        label="근태 상태 (AttendanceStatus)",
+        web_file=_ATTENDANCE_HISTORY_TS,
+        web_map="STATUS_LABEL",
+        web_size=7,
+        required=((_ATTENDANCE_VO, "AttendanceStatus", 7),),
+    ),
+    Pair(
+        # 🔴 이 어휘의 정본이 **두 군데**였다 — 근태 6종은 딕셔너리, 나머지 2종은
+        #    만들어지는 자리의 문자열 리터럴. 그래서 대조할 대상 자체가 없었다.
+        #    C6 Phase 1 에서 `DAILY_EXCEPTION_KINDS` 하나로 모았다.
+        label="일일 예외 종류 (DAILY_EXCEPTION_KINDS)",
+        web_file=_CHECKLIST_BOARD_TSX,
+        web_map="KIND_LABEL",
+        web_size=8,
+        required=((_ATTENDANCE_VO, f"import:{_OPERATIONS_MODULE}:DAILY_EXCEPTION_KINDS", 8),),
+    ),
+    Pair(
+        label="근태 정정 후보 종류 (ATTENDANCE_CORRECTION_TYPES)",
+        web_file=_LABOR_CORRECTION_TSX,
+        web_map="TYPE_LABEL",
+        web_size=6,
+        required=((_ATTENDANCE_VO, f"import:{_OPERATIONS_MODULE}:ATTENDANCE_CORRECTION_TYPES", 6),),
+    ),
+    Pair(
+        # 🔴 2026-08-23 (C6 Phase 1): 화면이 **원문 코드를 그대로** 띄우고 있었다 —
+        #    `법정 제약 위반 · weekly_hours_exceeded`. 번역할 표가 아예 없었다.
+        # ⚠️ 두 계약이 한 목록으로 합쳐진다. `insufficient_break` 가 양쪽에 다 있어
+        #    합집합은 6종이다 — 한쪽만 보고 만들면 나머지가 영문으로 샌다.
+        label="근무표 하드 위반 (ConstraintCode · ConflictCode)",
+        web_file=_OPS_DEEP_TS,
+        web_map="SCHEDULE_VIOLATION_LABEL",
+        web_size=6,
+        required=((_SHIFT, "ConstraintCode", 5), (_SHIFT, "ConflictCode", 2)),
     ),
 )
 

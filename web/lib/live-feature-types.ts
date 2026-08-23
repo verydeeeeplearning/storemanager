@@ -429,7 +429,7 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
     const cards = [
       ...drafts.map((item): LiveCard => ({
         id: String(item.id), title: `근무표 초안 v${String(item.version)}`,
-        body: `배치 ${Array.isArray(item.assignments) ? item.assignments.length : 0} · 미충족 ${Array.isArray(item.uncovered_slots) ? item.uncovered_slots.length : 0} · hard violation ${Array.isArray(item.hard_violations) ? item.hard_violations.length : 0}`,
+        body: `배치 ${Array.isArray(item.assignments) ? item.assignments.length : 0} · 미충족 ${Array.isArray(item.uncovered_slots) ? item.uncovered_slots.length : 0} · 법정 위반 ${Array.isArray(item.hard_violations) ? item.hard_violations.length : 0}건`,
         status: String(item.execution_status ?? 'approval_required'),
         meta: `입력 ${String(item.source_mode ?? 'unknown')} · 외부 실행 ${String(item.external_effect_count ?? 'unknown')}`,
       })),

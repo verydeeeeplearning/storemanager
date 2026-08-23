@@ -1990,6 +1990,13 @@ _ATTENDANCE_EXCEPTION_TYPE = {
     "unscheduled": "unmatched",
 }
 
+#: 근태 정정 후보의 **종류 어휘 전량** (PLAN_54 C6 Phase 1).
+#:
+#: 🔒 화면(`LaborCorrectionSection.TYPE_LABEL`)이 이것을 번역한다. 여기 값이 늘었는데
+#:    표가 안 늘면 **그 값이 올 때만** 영문 코드가 한 줄 샌다 — 화면은 정상으로 보인다.
+#:    `test_contract_enum_label_parity` 가 그 대조를 강제한다.
+ATTENDANCE_CORRECTION_TYPES = frozenset(_ATTENDANCE_EXCEPTION_TYPE.values())
+
 #: 일일 운영 요약의 예외 kind 어휘. 도메인 `EXCEPTION_STATUSES` 전체를 덮어야 한다 —
 #: 과거 4개만 있어 sick_leave·unscheduled가 예외에서도 정상요약에서도 빠졌다(진단 #21).
 #: 커버리지는 test/unit/api/test_daily_exception_kind_coverage.py가 강제한다.
@@ -2001,6 +2008,20 @@ _DAILY_ATTENDANCE_EXCEPTION_KIND = {
     AttendanceStatus.SICK_LEAVE: "attendance_sick_leave",
     AttendanceStatus.UNSCHEDULED: "attendance_unscheduled",
 }
+
+#: 근태에서 오지 않는 일일 예외 kind (PLAN_54 C6 Phase 1).
+#:
+#: 🔴 이 둘은 만들어지는 자리에 **문자열 리터럴로 박혀** 있었다. 그래서 일일 예외 어휘의
+#:    정본이 두 군데로 갈렸고, 화면 라벨 표(`ChecklistJudgmentBoard.KIND_LABEL`)와
+#:    대조할 대상 자체가 없었다 — 그 표는 8개를 번역하는데 그것이 맞는지 아무도 안 봤다.
+DAILY_TASK_EXCEPTION_KIND = "staff_task_missing"
+DAILY_MANUAL_CHECK_EXCEPTION_KIND = "manual_check_incomplete"
+
+#: 일일 운영 요약이 낼 수 있는 **예외 kind 전량**. 화면이 번역해야 하는 집합이다.
+DAILY_EXCEPTION_KINDS = frozenset(
+    {DAILY_TASK_EXCEPTION_KIND, DAILY_MANUAL_CHECK_EXCEPTION_KIND}
+    | set(_DAILY_ATTENDANCE_EXCEPTION_KIND.values())
+)
 
 
 def _aggregate_source_mode(evidence: list[SourceEvidenceDTO]) -> DataSourceMode:
@@ -2484,7 +2505,7 @@ def _daily_operation_envelope(
     exceptions: list[dict[str, object]] = []
     exceptions.extend(
         {
-            "kind": "staff_task_missing",
+            "kind": DAILY_TASK_EXCEPTION_KIND,
             "source_ref": f"state:staff_tasks:{row['id']}",
             "status": row["status"],
         }
@@ -2504,7 +2525,7 @@ def _daily_operation_envelope(
     )
     exceptions.extend(
         {
-            "kind": "manual_check_incomplete",
+            "kind": DAILY_MANUAL_CHECK_EXCEPTION_KIND,
             "source_ref": f"state:manual_checks:{row['id']}",
             "status": row["status"],
         }

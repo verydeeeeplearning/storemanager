@@ -79,16 +79,62 @@ describe('parseScheduleBoard', () => {
     const board = parseScheduleBoard(
       scheduleEnvelope([
         draft({
+          // ⚠️ 이 픽스처는 원래 `REST_MINIMUM` 이라는 **계약에 없는 코드**였다. 그래서
+          //    라벨이 빠져 있어도 이 테스트는 아무 말도 하지 않았다 — 지어낸 값은 지어낸
+          //    값끼리만 맞는다. 정본(`ConstraintCode`)의 실제 값으로 바꾼다.
           hard_violations: [
-            { code: 'REST_MINIMUM', detail: '휴게 30분 미만', staff_id: 'staff-1' },
+            {
+              code: 'insufficient_break',
+              detail: '휴게 30분 미만',
+              staff_id: 'staff-1',
+              rule_ref: '근로기준법 제54조(휴게)',
+            },
           ],
         }),
       ]),
     );
     expect(board?.drafts[0].confirmable).toBe(false);
+    // 🔴 화면이 `insufficient_break` 를 **그대로** 띄우고 있었다.
+    expect(board?.drafts[0].blockers[0].label).toBe('휴게시간 부족');
     // 무엇을 고쳐야 하는지 건별로 남는다 — 개수만으로는 고칠 수 없다.
     expect(board?.drafts[0].blockers[0].detail).toContain('휴게 30분 미만');
     expect(board?.drafts[0].blockers[0].detail).toContain('staff-1');
+    // 🔴 조문을 통째로 버리고 있었다. 점주가 가장 알고 싶은 것이 *왜 못 하나* 다.
+    expect(board?.drafts[0].blockers[0].detail).toContain('근로기준법 제54조(휴게)');
+  });
+
+  it('🔒 충돌 코드는 조문이 없다 — 빈 자리를 만들지 않는다', () => {
+    // `detect_conflicts` 산출은 `rule_ref: null` 로 온다(실측 `schedules.py:_hard_violations`).
+    // 없는 값을 그대로 이어붙이면 화면에 `staff-1 — … · ` 처럼 꼬리가 남는다.
+    const board = parseScheduleBoard(
+      scheduleEnvelope([
+        draft({
+          hard_violations: [
+            {
+              code: 'double_booking',
+              detail: '09:00-13:00 과 겹칩니다',
+              staff_id: 'staff-1',
+              rule_ref: null,
+            },
+          ],
+        }),
+      ]),
+    );
+    expect(board?.drafts[0].blockers[0].label).toBe('근무 중복 배정');
+    expect(board?.drafts[0].blockers[0].detail).toBe('staff-1 — 09:00-13:00 과 겹칩니다');
+  });
+
+  it('모르는 위반 코드는 원문으로라도 남긴다', () => {
+    // 🔒 이 대역은 **런타임 안전망**이지 방어선이 아니다. 계약이 늘었는데 라벨을 안 만들면
+    //    `test_contract_enum_label_parity` 가 CI 에서 먼저 빨개진다 — 여기까지 오지 않는다.
+    const board = parseScheduleBoard(
+      scheduleEnvelope([
+        draft({
+          hard_violations: [{ code: 'ohno', detail: '설명', staff_id: 'staff-1' }],
+        }),
+      ]),
+    );
+    expect(board?.drafts[0].blockers[0].label).toBe('ohno');
   });
 
   it('🔒 서버가 준비 안 됐다고 하면 차단이 없어도 확정 불가다', () => {
