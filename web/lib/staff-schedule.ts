@@ -22,10 +22,35 @@ export type StaffVacancy = {
   readonly endAt: string;
 };
 
+export type AvailabilityWindow = {
+  readonly startAt: string;
+  readonly endAt: string;
+};
+
+/**
+ * 직원이 **지금 근무 가능 입력을 낼 수 있는 창** (PLAN_54 C6 Phase 3).
+ *
+ * 🔴 이 블록이 없어서 `PUT …/availability/me` 는 부를 수 없는 문이었다 — 경로의
+ *    `cycleId` 와 CAS `version` 을 직원에게 알려 주는 읽기가 한 곳도 없었다.
+ * 🔒 `version` 은 **그대로** `expected_version` 에 넣는다. 낸 적이 없으면 0 이다.
+ * ⚠️ `inputDeadline` 은 **안내**다 — 상류가 이 시각을 강제하지 않는다. 화면이 잠금으로
+ *    그리면 서버가 막는 것처럼 보이는데, 실제로는 지나서도 받는다.
+ */
+export type StaffAvailability = {
+  readonly cycleId: string;
+  readonly weekStart: string;
+  readonly timezone: string;
+  readonly inputDeadline: string | null;
+  readonly version: number;
+  readonly available: readonly AvailabilityWindow[];
+  readonly unavailable: readonly AvailabilityWindow[];
+};
+
 export type StaffSchedule = {
   readonly cycleState: CycleState;
   readonly shifts: readonly StaffShift[];
   readonly vacancies: readonly StaffVacancy[];
+  readonly availability: readonly StaffAvailability[];
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -80,7 +105,56 @@ export function parseStaffSchedule(payload: unknown): StaffSchedule | null {
     vacancies.push({ vacancyId, startAt, endAt });
   }
 
-  return { cycleState: cycleState as CycleState, shifts, vacancies };
+  return {
+    cycleState: cycleState as CycleState,
+    shifts,
+    vacancies,
+    availability: parseAvailability(data.availability),
+  };
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function windows(value: unknown): AvailabilityWindow[] {
+  if (!Array.isArray(value)) return [];
+  const out: AvailabilityWindow[] = [];
+  for (const raw of value) {
+    const item = record(raw);
+    const startAt = item && text(item.start_at);
+    const endAt = item && text(item.end_at);
+    if (startAt && endAt) out.push({ startAt, endAt });
+  }
+  return out;
+}
+
+/**
+ * 🔒 **없으면 빈 목록이다 — `null` 이 아니다.** 위 근무표와 반대인 이유: 근무표를 못 읽은
+ *    것은 "근무 없음" 으로 오해되면 결근이 되지만, 입력 창이 없는 것은 **정상 상태**다
+ *    (이 주간에 입력을 받는 주기가 없다). 서로 다른 실패 비용에 서로 다른 기본값.
+ */
+function parseAvailability(value: unknown): readonly StaffAvailability[] {
+  if (!Array.isArray(value)) return [];
+  const out: StaffAvailability[] = [];
+  for (const raw of value) {
+    const item = record(raw);
+    const cycleId = item && text(item.cycle_id);
+    const weekStart = item && text(item.week_start);
+    if (!item || !cycleId || !weekStart || !ISO_DATE.test(weekStart)) continue;
+    // 🔒 버전이 숫자가 아니면 **버린다.** 0 으로 접으면 CAS 가 남의 제출을 덮어쓴다.
+    if (typeof item.version !== 'number' || !Number.isInteger(item.version) || item.version < 0) {
+      continue;
+    }
+    out.push({
+      cycleId,
+      weekStart,
+      timezone: text(item.timezone) ?? 'Asia/Seoul',
+      inputDeadline: text(item.input_deadline),
+      version: item.version,
+      available: windows(item.available_windows),
+      unavailable: windows(item.unavailable_windows),
+    });
+  }
+  return out;
 }
 
 /**

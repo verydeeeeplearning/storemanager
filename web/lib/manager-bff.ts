@@ -461,6 +461,9 @@ export type FeatureMutationKind =
   // 🔴 C5 Phase 6 — 업무 지시. 백엔드에 3라우트가 다 있었는데 웹 소비자가 0건이었다.
   | 'staff-task' | 'staff-task-status'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
+  // 🔴 C6 Phase 3 — 직원 근무 가능 입력. 백엔드 문은 있었는데 그 문을 열 `cycle_id`·
+  //    `expected_version` 을 **직원에게 알려 주는 읽기가 없어** 부를 수 없었다.
+  | 'schedule-availability'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
   | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
   | 'dossier-create' | 'dossier-answers'
@@ -500,6 +503,10 @@ export function featureMutation(
   const uncoveredSlot: Check = (item) => shape(item, {
     start_at: isoTime, end_at: isoTime, shortfall: integer(1, 100),
   }, { role: text(1, 120) });
+  // 🔒 백엔드 `AvailabilityWindowDTO` 와 같은 모양이다 — `start < end` 와 주기 안쪽
+  //    검사는 상류가 다시 한다. 여기서 막는 이유는 422 가 화면에 *"보내지 못했습니다"*
+  //    로만 보이기 때문이다.
+  const availabilityWindow: Check = (item) => shape(item, { start_at: isoTime, end_at: isoTime });
   const proposedChange: Check = (item) => shape(item, {}, {
     actualIn: isoTime, actualOut: isoTime, breakMinutes: integer(0, 1440),
     status: literal('on_time', 'late', 'record_missing', 'confirmed_absence', 'sick_leave', 'early_leave', 'unscheduled'),
@@ -610,6 +617,17 @@ export function featureMutation(
         expected_version: integer(0), assignments: list(scheduleAssignment), uncovered_slots: list(uncoveredSlot),
         soft_tradeoffs: list(text(1, 500)), input_watermark: text(1, 500),
         ruleset_version: text(1, 200), idempotency_key: idempotency,
+      });
+      // 🔒 네 목록이 **전부 선택**이다 — 빈 제출("이 주는 다 안 됩니다"도 아니고
+      //    "아직 모르겠습니다")도 유효한 의사 표시다. 상류 기본값이 `()` 이므로
+      //    빠진 목록은 빈 목록으로 저장된다.
+      case 'schedule-availability': return shape(value, {
+        expected_version: integer(0), idempotency_key: idempotency,
+      }, {
+        available_windows: list(availabilityWindow, 0, 50),
+        unavailable_windows: list(availabilityWindow, 0, 50),
+        preferred_windows: list(availabilityWindow, 0, 50),
+        avoid_windows: list(availabilityWindow, 0, 50),
       });
       case 'vacancy-detect': return shape(value, {
         store_id: uuid, date_from: isoDate, date_to: isoDate, timezone: text(1, 100),
@@ -885,7 +903,7 @@ export function managerTimeoutMs(raw: string | undefined): number {
  * 🔒 **필요한 것만 연다.** `PUT`·`DELETE` 는 소비자가 생길 때 같은 자리에서 연다 —
  *    미리 열어 두면 그것을 쓰는 라우트가 없는 채로 표면만 넓어진다.
  */
-type ManagerMethod = 'GET' | 'POST' | 'PATCH';
+type ManagerMethod = 'GET' | 'POST' | 'PUT' | 'PATCH';
 
 async function proxyManager(
   input: ManagerProxyInput,
@@ -1021,6 +1039,19 @@ export async function proxyManagerJson(
   input: ManagerJsonProxyInput,
 ): Promise<NextResponse> {
   return proxyManager(input, 'POST', input.body);
+}
+
+/**
+ * PLAN_54 C6 Phase 3 — 직원 근무 가능 입력. 백엔드의 유일한 `PUT` 이다.
+ *
+ * 🔒 `PUT` 인 이유는 그 제출이 **전체 교체**이기 때문이다(`expected_version` CAS +
+ *    새 버전 행). 부분 갱신처럼 보이는 `PATCH` 로 감싸면 화면이 "한 칸만 고치면 되겠지"
+ *    로 읽고, 빠진 칸이 조용히 지워진다.
+ */
+export async function proxyManagerPut(
+  input: ManagerJsonProxyInput,
+): Promise<NextResponse> {
+  return proxyManager(input, 'PUT', input.body);
 }
 
 /** PLAN_54 C5 Phase 6 — 업무 지시 상태 변경. 백엔드의 유일한 `PATCH` 다. */

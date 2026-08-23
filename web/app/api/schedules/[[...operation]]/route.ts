@@ -1,5 +1,5 @@
 import { managerCaseId, managerError, proxyManagerGet, storeRangeQuery } from '@/lib/manager-bff';
-import { proxyFeaturePost } from '@/lib/manager-feature-route';
+import { proxyFeaturePost, proxyFeaturePut } from '@/lib/manager-feature-route';
 import { managerProxyContext } from '@/lib/manager-route';
 
 type Context = { params: Promise<{ operation?: string[] }> };
@@ -28,4 +28,33 @@ export async function POST(request: Request, { params }: Context) {
     ? managerCaseId(parts[1]) : null;
   if (cycleId) return proxyFeaturePost(request, `/v1/schedules/cycles/${cycleId}/drafts`, 'schedule-draft');
   return managerError(404, 'schedule_route_not_found', '지원하지 않는 근무표 변경입니다.', false, '근무표에서 다시 선택해 주세요.');
+}
+
+/**
+ * 직원 근무 가능 입력 (PLAN_54 C6 Phase 3).
+ *
+ * 🔴 이 라우트가 없어서 `PUT /v1/schedules/cycles/{cycle_id}/availability/me` 는 **부를 수
+ *    없는 문**이었다. 그 사이 점주의 초안은 `blocking_inputs: "…근무가능 미제출"` 로
+ *    막혀 있었다 — 아무도 낼 수 없는 입력을 기다리면서.
+ *
+ * 🔒 **`me` 는 리터럴이다.** 백엔드가 `identity.actor_id` 로 사람을 정하므로 여기에 다른
+ *    값이 오면 그것은 남의 입력을 내려는 시도이고, 상류가 무시한다 해도 **그 요청을
+ *    만들 수 있게 두지 않는다** — 다른 화면이 이 경로를 재사용할 때 그 길로 샌다.
+ */
+export async function PUT(request: Request, { params }: Context) {
+  const parts = (await params).operation ?? [];
+  const cycleId = parts.length === 4
+    && parts[0] === 'cycles'
+    && parts[2] === 'availability'
+    && parts[3] === 'me'
+    ? managerCaseId(parts[1])
+    : null;
+  if (!cycleId) {
+    return managerError(404, 'schedule_route_not_found', '지원하지 않는 근무표 변경입니다.', false, '근무표에서 다시 선택해 주세요.');
+  }
+  return proxyFeaturePut({
+    request,
+    path: `/v1/schedules/cycles/${cycleId}/availability/me`,
+    kind: 'schedule-availability',
+  });
 }

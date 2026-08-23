@@ -4,6 +4,7 @@ import {
   managerRequestMaxBytes,
   proxyManagerJson,
   proxyManagerPatch,
+  proxyManagerPut,
   type FeatureMutationKind,
 } from '@/lib/manager-bff';
 import { managerProxyContext } from '@/lib/manager-route';
@@ -78,4 +79,20 @@ export async function proxyFeaturePatch(input: {
     input.kind,
     input.query,
   );
+}
+
+/**
+ * PLAN_54 C6 Phase 3 — 직원 근무 가능 입력(전체 교체).
+ *
+ * ⚠️ `proxyFeaturePatch` 와 **같은 이유로 인자를 이름으로 받는다** — BFF↔백엔드 경로 대조
+ *    센서가 `path:` 명명인자만 통째로 읽는다. 자리인자로 쓰면 대조할 수 있는 경로가
+ *    *"아직 대조 못 함"* 목록으로 조용히 떨어진다.
+ */
+export async function proxyFeaturePut(input: {
+  request: Request;
+  path: string;
+  kind: FeatureMutationKind;
+  query?: Readonly<Record<string, string>>;
+}) {
+  return proxyFeatureWrite(proxyManagerPut, input.request, input.path, input.kind, input.query);
 }

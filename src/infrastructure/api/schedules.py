@@ -411,6 +411,32 @@ class SelfVacancyDTO(_ScheduleModel):
     shift_end_at: datetime
 
 
+class SelfAvailabilityDTO(_ScheduleModel):
+    """직원이 **지금 근무 가능 입력을 낼 수 있는 창** (PLAN_54 C6 Phase 3).
+
+    🔴 이것이 없어서 `PUT /v1/schedules/cycles/{cycle_id}/availability/me` 는 **부를 수
+       없는 문**이었다. 그 문은 `_self_access` 를 지나니 직원 전용인데, 경로의 `cycle_id`
+       와 본문의 CAS `expected_version` 을 알려 주는 읽기가 한 곳도 없었다 — 스케줄 읽기
+       5종은 `_DASHBOARD_ROLES` 라 403 이고, 직원 창은 `schedule_cycles` 를 읽으면서도
+       **id 를 버리고** 3-상태 라벨만 남겼다. 그 사이 점주 초안은 *"근무가능 미제출"* 로
+       막혀 있었다.
+
+    🔒 `version` 은 **그대로** `expected_version` 에 넣는 값이다. 아직 낸 적이 없으면 0 이다.
+    ⚠️ `input_deadline` 은 **안내**다 — `put_availability` 는 이 시각을 강제하지 않는다.
+       화면이 이것을 잠금으로 그리면 백엔드가 받는 것을 막는 것처럼 보인다.
+    """
+
+    cycle_id: str
+    week_start: date
+    timezone: str
+    input_deadline: datetime | None = None
+    version: int = Field(ge=0)
+    available_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    unavailable_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    preferred_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    avoid_windows: tuple[AvailabilityWindowDTO, ...] = ()
+
+
 class SelfScheduleDTO(_ScheduleModel):
     """`F3` 직원 근무표 — 결정 D-E.
 
@@ -430,6 +456,9 @@ class SelfScheduleDTO(_ScheduleModel):
     cycle_state: Literal["published", "in_progress", "none"]
     shifts: tuple[SelfShiftDTO, ...]
     vacancies: tuple[SelfVacancyDTO, ...]
+    #: 🔒 **낼 수 있는 창만** 담는다. 비어 있으면 `available_actions` 도 비어야 한다 —
+    #:    낼 곳이 없는데 행동을 알리면 화면이 누를 수 없는 버튼을 만든다.
+    availability: tuple[SelfAvailabilityDTO, ...] = ()
 
 
 class SelfScheduleEnvelopeDTO(FeatureEnvelopeDTO):
@@ -3016,6 +3045,13 @@ class PostgresScheduleService:
                     window_start=window_start,
                     window_end=window_end,
                 )
+                availability = self._self_availability(
+                    cur,
+                    identity,
+                    store_id=store_id,
+                    window_start=window_start,
+                    window_end=window_end,
+                )
 
         data = SelfScheduleDTO(
             store_id=store_id,
@@ -3024,6 +3060,7 @@ class PostgresScheduleService:
             cycle_state=cycle_state,
             shifts=shifts,
             vacancies=vacancies,
+            availability=availability,
         )
         return SelfScheduleEnvelopeDTO(
             data=data,
@@ -3032,9 +3069,11 @@ class PostgresScheduleService:
             data_source_mode=DataSourceMode.USER_INPUT,
             source_evidence=(),
             effect_capability=EffectCapability.PROPOSAL_ONLY,
-            # 🔒 직원은 근무표를 **바꾸지 못한다.** 할 수 있는 것은 공석 응답뿐이고 그것은
-            #    각 공석의 `/me` 엔드포인트가 소유한다.
-            available_actions=(),
+            # 🔒 직원은 근무표를 **바꾸지 못한다.** 할 수 있는 것은 공석 응답과 **근무
+            #    가능 입력**이고, 앞엣것은 각 공석의 `/me` 엔드포인트가 소유한다.
+            # 🔴 이 자리가 오래 무조건 `()` 였다 (PLAN_54 C6 Phase 3 정정). 그래서 직원이
+            #    할 수 있는 유일한 쓰기가 계약상 **없는 것**으로 선언돼 있었다.
+            available_actions=(("submit_availability",) if availability else ()),
             projection_as_of=as_of,
         )
 
@@ -3064,6 +3103,56 @@ class PostgresScheduleService:
         if statuses & {"planning", "draft_ready", "approval_required"}:
             return "in_progress"
         return "none"
+
+    def _self_availability(
+        self,
+        cur: Any,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        window_start: datetime,
+        window_end: datetime,
+    ) -> tuple[SelfAvailabilityDTO, ...]:
+        """이 기간에 **입력을 받고 있는** 주기 + 내가 이미 낸 것.
+
+        🔒 `planning` 만 담는다. `schedule_cycle_cas_only`(0068) 가 `planning →
+           draft_ready → confirmed` 순서를 강제하므로 입력 단계는 정확히 `planning` 이다.
+           초안이 이미 만들어진 뒤의 제출은 **어디에도 반영되지 않는데** 화면은 성공으로
+           보인다 — 그 침묵을 만들지 않으려면 입구를 주지 않는 것이 맞다.
+        🔒 낸 것을 **되돌려준다.** 안 그러면 직원은 매번 처음부터 다시 채워 덮어쓸 수밖에
+           없고, 그러면 CAS 가 지키려는 것이 사라진다.
+        ⚠️ `_latest_availability` 는 **전원**을 돌려준다 — 여기서는 본인 것만 골라야 한다.
+           동료가 언제 되는지는 근무표를 짜는 사람의 정보다.
+        """
+
+        cur.execute(
+            "SELECT id::text AS id, week_start, timezone, input_deadline "
+            "FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND status='planning' "
+            "AND week_start >= (%s::timestamptz - interval '7 days')::date "
+            "AND week_start <= %s::date ORDER BY week_start, id",
+            (identity.tenant_id, store_id, window_start, window_end),
+        )
+        cycles = [dict(row) for row in cur.fetchall()]
+        windows: list[SelfAvailabilityDTO] = []
+        for cycle in cycles:
+            mine = self._latest_availability(cur, identity, cycle["id"]).get(identity.actor_id)
+            preferences: Mapping[str, Any] = mine["preferences"] if mine else {}
+            windows.append(
+                SelfAvailabilityDTO(
+                    cycle_id=cycle["id"],
+                    week_start=cycle["week_start"],
+                    timezone=str(cycle["timezone"]),
+                    input_deadline=cycle["input_deadline"],
+                    version=int(mine["version"]) if mine else 0,
+                    available_windows=self._window_items(mine["available_windows"] if mine else []),
+                    unavailable_windows=self._window_items(
+                        mine["unavailable_windows"] if mine else []
+                    ),
+                    preferred_windows=self._window_items(preferences.get("preferred_windows", [])),
+                    avoid_windows=self._window_items(preferences.get("avoid_windows", [])),
+                )
+            )
+        return tuple(windows)
 
     @staticmethod
     def _self_vacancies(

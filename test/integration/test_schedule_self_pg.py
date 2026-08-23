@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
@@ -110,7 +111,7 @@ def _commit_shift(pg_admin, staff_id: str, *, hour: int = 9, store_id: str = DB_
     )
 
 
-def _cycle(pg_admin, status: str) -> None:
+def _cycle(pg_admin, status: str) -> str:
     """⚠️ **상태를 손으로 꽂을 수 없다.** `schedule_cycle_cas_only` 트리거
     (`0068:60-96`)가 허용하는 것은 딱 셋이다:
 
@@ -130,7 +131,7 @@ def _cycle(pg_admin, status: str) -> None:
         (cycle_id, DB_TENANT_A, DB_STORE_A, _WEEK, f"cycle-{status}-{uuid4()}"),
     )
     if status == "planning":
-        return
+        return cycle_id
     pg_admin.execute(
         "UPDATE schedule_cycles SET status='draft_ready',current_draft_version=1,"
         "updated_at=now() WHERE id=%s",
@@ -142,6 +143,7 @@ def _cycle(pg_admin, status: str) -> None:
             "updated_at=now() WHERE id=%s",
             (cycle_id,),
         )
+    return cycle_id
 
 
 def _vacancy(pg_admin, absent_staff: str) -> None:
@@ -285,6 +287,10 @@ class TestTheDraftStaysHidden:
             "cycle_state",
             "shifts",
             "vacancies",
+            # 🔒 2026-08-23 (C6 Phase 3) 추가. 이 모양 단언이 **제대로 걸었다** — 필드를
+            #    더하니 바로 빨개졌다. 담기는 것은 **본인 제출뿐**이고 그 폭은
+            #    `test_a_peers_submission_is_not_returned` 가 따로 지킨다.
+            "availability",
         }
         body = str(data)
         for leaked in ("candidate_order", "fairness", "assignments", "draft"):
@@ -309,3 +315,146 @@ class TestVacanciesAreRelatedOnly:
         assert len(vacancies) == 1
         # 🔒 결근자·후보 순위를 싣지 않는다.
         assert set(vacancies[0]) == {"vacancy_id", "shift_start_at", "shift_end_at"}
+
+
+class TestTheStaffCanActuallySubmitAvailability:
+    """🔴 **쓰기 문은 있는데 그 열쇠를 주는 읽기가 없었다** (PLAN_54 C6 Phase 3).
+
+    `PUT /v1/schedules/cycles/{cycle_id}/availability/me` 는 `_self_access` 를 지나므로
+    **직원 전용**이다 — 설계상 직원이 부르라고 만든 문이다. 그런데 그 문을 열려면 두
+    값이 필요하다: 경로의 `cycle_id` 와 본문의 CAS `expected_version`.
+
+    둘 다 직원이 얻을 수 없었다. 스케줄 읽기 5종은 `_DASHBOARD_ROLES` 라 403 이고,
+    직원 전용 창(`/v1/schedules/me`)은 `schedule_cycles` 를 읽으면서도 **id 를 버리고**
+    `cycle_state` 3-상태 라벨만 남겼다. 그 사이 점주의 초안은
+    `blocking_inputs: "…근무가능 미제출"` 로 막혀 있다 — **아무도 제출할 수 없는 입력**을
+    기다리면서.
+
+    🔒 그래서 이 클래스의 머리 테스트는 응답이 알려 준 값을 **그대로 PUT 에 넣는다.**
+       모양만 맞는 id 를 돌려주는 것으로는 통과하지 못한다.
+    """
+
+    def test_the_open_cycle_names_itself_so_the_staff_can_submit(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        cycle_id = _cycle(pg_admin, "planning")
+        data = _get(client).json()["data"]
+        assert [item["cycle_id"] for item in data["availability"]] == [cycle_id]
+        window = data["availability"][0]
+        assert window["week_start"] == _WEEK.isoformat()
+        assert window["timezone"] == "Asia/Seoul"
+        # 아직 낸 적이 없으면 0 이다 — 그 값이 곧 첫 제출의 `expected_version` 이다.
+        assert window["version"] == 0
+
+    def test_the_id_it_names_actually_accepts_a_submission(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        """🥇 **모양이 아니라 동작으로** 확인한다 — 알려 준 값을 그대로 문에 넣는다."""
+
+        _cycle(pg_admin, "planning")
+        window = _get(client).json()["data"]["availability"][0]
+        start = datetime.combine(_WEEK, datetime.min.time(), UTC) + timedelta(days=1, hours=9)
+        response = client.put(
+            f"/v1/schedules/cycles/{window['cycle_id']}/availability/me",
+            headers=_auth("me"),
+            json={
+                "expected_version": window["version"],
+                "available_windows": [
+                    {
+                        "start_at": start.isoformat(),
+                        "end_at": (start + timedelta(hours=8)).isoformat(),
+                    }
+                ],
+                "idempotency_key": f"availability-{uuid4()}",
+            },
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["version"] == 1
+
+    def test_what_i_already_submitted_comes_back(self, client: TestClient, pg_admin) -> None:
+        """🔒 낸 것을 다시 못 보면 직원은 **덮어쓸 수밖에** 없다 — 그러면 CAS 가 무의미하다."""
+
+        _cycle(pg_admin, "planning")
+        window = _get(client).json()["data"]["availability"][0]
+        start = datetime.combine(_WEEK, datetime.min.time(), UTC) + timedelta(days=2, hours=10)
+        client.put(
+            f"/v1/schedules/cycles/{window['cycle_id']}/availability/me",
+            headers=_auth("me"),
+            json={
+                "expected_version": 0,
+                "available_windows": [
+                    {
+                        "start_at": start.isoformat(),
+                        "end_at": (start + timedelta(hours=4)).isoformat(),
+                    }
+                ],
+                "unavailable_windows": [
+                    {
+                        "start_at": (start + timedelta(hours=6)).isoformat(),
+                        "end_at": (start + timedelta(hours=9)).isoformat(),
+                    }
+                ],
+                "idempotency_key": f"availability-{uuid4()}",
+            },
+        )
+        again = _get(client).json()["data"]["availability"][0]
+        assert again["version"] == 1
+        assert len(again["available_windows"]) == 1
+        assert len(again["unavailable_windows"]) == 1
+
+    def test_a_cycle_that_already_has_a_draft_is_not_offered(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        """🔒 입력 단계는 `planning` 뿐이다(`schedule_cycle_cas_only` 가 그 순서를 강제한다).
+
+        초안이 이미 만들어진 뒤의 제출은 **어디에도 반영되지 않는데** 화면은 성공으로
+        보인다 — 그 침묵을 만들지 않으려면 입구를 주지 않는 것이 맞다.
+        """
+
+        _cycle(pg_admin, "draft_ready")
+        assert _get(client).json()["data"]["availability"] == []
+
+    def test_no_cycle_means_nothing_to_submit(self, client: TestClient) -> None:
+        body = _get(client).json()
+        assert body["data"]["availability"] == []
+        # 🔒 낼 곳이 없으면 **행동도 없다.** 있다고 말하면 화면이 누를 수 없는 버튼을 만든다.
+        assert body["available_actions"] == []
+
+    def test_the_action_is_announced_when_a_window_is_open(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        _cycle(pg_admin, "planning")
+        assert _get(client).json()["available_actions"] == ["submit_availability"]
+
+    def test_a_peers_submission_is_not_returned(self, client: TestClient, pg_admin) -> None:
+        """🔒 이 창의 폭은 **본인**이다 — 동료가 언제 되는지는 근무표 짜는 사람의 정보다."""
+
+        cycle_id = _cycle(pg_admin, "planning")
+        start = datetime.combine(_WEEK, datetime.min.time(), UTC) + timedelta(days=3, hours=9)
+        pg_admin.execute(
+            "INSERT INTO schedule_availability_versions(id,tenant_id,store_id,cycle_id,"
+            "staff_id,version,available_windows,unavailable_windows,preferences,source,"
+            "payload_hash,idempotency_key,created_by) VALUES "
+            "(%s,%s,%s,%s,%s,1,%s,'[]'::jsonb,'{}'::jsonb,'employee_self',%s,%s,%s)",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                DB_STORE_A,
+                cycle_id,
+                _PEER,
+                json.dumps(
+                    [
+                        {
+                            "start_at": start.isoformat(),
+                            "end_at": (start + timedelta(hours=8)).isoformat(),
+                        }
+                    ]
+                ),
+                "b" * 64,
+                f"peer-{uuid4()}",
+                _PEER,
+            ),
+        )
+        window = _get(client).json()["data"]["availability"][0]
+        assert window["version"] == 0
+        assert window["available_windows"] == []
