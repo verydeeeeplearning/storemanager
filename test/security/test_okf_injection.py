@@ -220,14 +220,37 @@ def test_ingest_text_job_deletes_old_doc_before_insert(monkeypatch):
 
 
 def test_purge_doc_index_job_wires_delete_and_d9(monkeypatch, tmp_path):
-    """파기 잡 — LightRAG(workspace 격리)로 adelete_by_doc_id 수행 + D9 cleanup/env 복원."""
+    """파기 잡 — LightRAG(workspace 격리)로 adelete_by_doc_id 수행 + D9 cleanup/env 복원.
+
+    🔴 **이 테스트는 오래 실 Postgres 를 요구하고 있었다**(실측 2026-08-23). LightRAG 는
+       가짜로 갈아 끼우면서 `_delete_source_archive` 의 `psycopg.connect` 는 그대로 뒀고,
+       그래서 DB 가 없으면 **skip 이 아니라 fail** 했다. 형제 852건은 조용히 skip 하는데
+       이것 하나만 빨개지므로, 그 빨강이 *"코드가 깨졌다"* 인지 *"도커가 안 떠 있다"* 인지
+       잡 결과에서 구별되지 않는다([[red-gate-hides-defects]]).
+
+    🔒 보관본 삭제를 **가짜로 갈되 호출을 단언한다** — 그냥 무력화하면 파기가 "인덱스만
+       지움" 으로 조용히 축소되는 것을 이 테스트가 못 본다. 그 호출이 함수 본문에 있다는
+       사실은 `test_okf_at_rest_wiring.py` 의 AST 센서가 따로 고정한다.
+    """
     captured: dict = {}
     _install_fake_lightrag(monkeypatch, captured)
+    archived: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(
+        ingest_processor,
+        "_delete_source_archive",
+        lambda dsn, *, doc_id, tenant: archived.append((dsn, doc_id, tenant)),
+    )
     monkeypatch.setenv("POSTGRES_HOST", "original-host")
     monkeypatch.delenv("POSTGRES_PORT", raising=False)
     work = str(tmp_path / "purge-work")
     os.makedirs(work, exist_ok=True)
-    job = {"workspace": "tenant_x", "doc_id": "dX", "storage_key": "kX", "uploader_context": ""}
+    job = {
+        "workspace": "tenant_x",
+        "doc_id": "dX",
+        "storage_key": "kX",
+        "uploader_context": "",
+        "tenant_id": "t-1",
+    }
     asyncio.run(
         ingest_processor.purge_doc_index_job(
             job,
@@ -240,6 +263,8 @@ def test_purge_doc_index_job_wires_delete_and_d9(monkeypatch, tmp_path):
     )
     assert captured["workspace"] == "tenant_x"  # workspace 격리로 파기
     assert captured["calls"] == [("adelete_by_doc_id", "dX")]  # 인입 없음 — 파기만
+    # 🔒 인덱스만 지우고 끝나지 않는다 — 암호화 보관본도 같은 잡에서 지운다.
+    assert archived == [("postgresql://kp:kp@127.0.0.1:5432/kp", "dX", "t-1")]
     assert not os.path.exists(work)  # D9
     assert os.environ["POSTGRES_HOST"] == "original-host"
     assert "POSTGRES_PORT" not in os.environ
