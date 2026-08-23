@@ -33,6 +33,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 _GRANTS_PY = _ROOT / "src" / "infrastructure" / "api" / "grants.py"
 _FEATURE_VIEWS = _ROOT / "web" / "lib" / "feature-views.ts"
 _GRANT_OPPORTUNITY = _ROOT / "web" / "lib" / "grant-opportunity.ts"
+_GRANT_DOSSIER = _ROOT / "web" / "lib" / "grant-dossier.ts"
 
 #: 지원사업 목록을 만드는 웹 함수들. 🔒 **파일 전체를 보지 않는다** — `row.title` 처럼
 #: 다른 파서도 쓰는 이름이 있어서, 전체를 보면 그 파서 덕분에 "읽는다"로 잘못 세진다.
@@ -117,11 +118,19 @@ def _read_fields(fields: list[str], holder: str, source: str | None = None) -> s
     return {field for field in fields if re.search(rf"\b{holder}\.{field}\b", body)}
 
 
-def _detail_source() -> str:
-    """공고 상세 파서 — 파일 하나가 통째로 이 화면 것이라 함수로 자르지 않는다."""
-    source = _GRANT_OPPORTUNITY.read_text(encoding="utf-8")
+def _file_source(path: Path) -> str:
+    """파일 하나가 통째로 그 화면 것이라 함수로 자르지 않는다 — 주석만 걷어낸다."""
+    source = path.read_text(encoding="utf-8")
     source = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
     return re.sub(r"//[^\n]*", "", source)
+
+
+def _detail_source() -> str:
+    return _file_source(_GRANT_OPPORTUNITY)
+
+
+def _dossier_source() -> str:
+    return _file_source(_GRANT_DOSSIER)
 
 
 #: 상세 화면이 일부러 읽지 않는 필드와 **그 이유**.
@@ -157,6 +166,64 @@ def test_the_grant_detail_reads_or_registers_every_field() -> None:
     )
     stale = sorted(set(_DETAIL_NOT_SHOWN) - set(fields))
     assert not stale, f"계약에 없는 필드가 상세 이유 목록에 남아 있다: {stale}."
+
+
+#: 준비실 화면이 일부러 읽지 않는 필드와 **그 이유** (PLAN_54 C9 Phase 5).
+_DOSSIER_NOT_SHOWN: dict[str, str] = {
+    "store_id": "셸이 고른 매장 안에서만 열린다 — 화면에 다시 적으면 소음이다.",
+    "opportunity_id": (
+        "🔒 **등재된 공백** — 공고 상세로 **돌아가는 링크**를 만들 재료다. 지금은 목록으로만"
+        " 돌아간다. Phase 6 이 들어가는 문을 만들 때 돌아가는 길도 함께 만든다."
+    ),
+    "source_ref": "`grants_catalog:<id>` 내부 참조 — 사람이 읽을 것이 아니다.",
+    "source_version": "64자 해시. `source_changed` 가 사람 말로 대신한다.",
+    "current_source_version": "64자 해시. 위와 같다 — 다른 것은 `source_changed` 가 말한다.",
+    "purpose": "고정값(`grant_application_preparation`). '하지 않는 일' 이 사람 말로 대신한다.",
+    "consent_ref": (
+        "동의 **기록의 참조 문자열**이다. 화면에 적을 것은 동의 여부이지 ref 가 아니다 —"
+        " 동의 상태는 Phase 6 이 문을 만들 때 다룬다."
+    ),
+    "updated_at": "`created_at` + 기록 목록이 '언제 무엇이 있었는가' 를 이미 말한다.",
+}
+
+
+def test_the_dossier_room_reads_or_registers_every_field() -> None:
+    """🔴 **준비실은 이 제품에서 가장 깊은 표면인데 웹에 파일이 없었다** (실측 2026-08-23).
+
+    읽기 모델 28필드, 쓰기 6종, 상태 9개, 전용 마이그레이션에 테이블 여섯과 RLS 트리거.
+    라우트도 BFF 도 실재하는데 화면이 0장이라 그 전부가 도착한 적이 없다.
+
+    🔒 필드가 많을수록 "화면은 세웠고 두 개만 읽는" 상태가 되기 쉽다 — C9 Phase 3 이
+       목록에서 걷어낸 것이 정확히 그 상태였다. 그래서 세우는 것과 **다 읽는 것**을
+       같은 커밋에서 고정한다.
+    """
+    fields = _dto_fields("GrantDossierDTO")
+    assert len(fields) == 28, (
+        f"`GrantDossierDTO` 가 {len(fields)}개다(28개인 줄 알았다). 필드가 늘었으면 "
+        f"**보여 줄지 말지**를 판단하고 이 숫자를 함께 고쳐라."
+    )
+    read = _read_fields(fields, "data", _dossier_source())
+    assert len(read) >= 18, f"읽는 필드가 {len(read)}개뿐 — 추출이 헛돌면 이 검사는 공허하다."
+
+    unaccounted = [f for f in fields if f not in read and f not in _DOSSIER_NOT_SHOWN]
+    assert not unaccounted, (
+        f"준비실이 읽지도 않고 이유도 없는 필드: {unaccounted}. 보여 주거나, "
+        f"`_DOSSIER_NOT_SHOWN` 에 **왜 안 보여 주는지**를 적어라."
+    )
+    stale = sorted(set(_DOSSIER_NOT_SHOWN) - set(fields))
+    assert not stale, f"계약에 없는 필드가 준비실 이유 목록에 남아 있다: {stale}."
+
+
+def test_the_dossier_room_reads_the_actions_the_envelope_computed() -> None:
+    """🔒 `available_actions` 는 `data` 가 **아니라 봉투**에 있다.
+
+    🔴 파서가 그것을 놓치면 "지금 할 수 있는 일" 이 영원히 비고, 그 빈 줄은 *"막혔다"* 와
+       구별되지 않는다. 필드 전수 검사는 `data.*` 만 세므로 이 한 줄을 따로 못박는다.
+    """
+    source = _dossier_source()
+    assert "available_actions" in source, (
+        "준비실이 봉투의 조치 목록을 읽지 않는다 — 화면이 상태를 보고 짐작하게 된다."
+    )
 
 
 def test_the_grant_row_reads_or_registers_every_field() -> None:

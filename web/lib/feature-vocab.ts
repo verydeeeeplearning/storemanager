@@ -85,6 +85,65 @@ const GRANT_BLOCK_REASON_LABEL: Record<string, string> = {
   missing_extracted_at: '공고를 언제 수집했는지 알 수 없습니다',
   missing_ttl_days: '공고 정보의 유효기간을 알 수 없습니다',
 };
+/**
+ * `grant_dossier.DossierState` — **서류 준비가 지금 어디까지 왔는가** (C9 Phase 5).
+ *
+ * 🔒 이 아홉 개는 준비실의 전부다. 하나라도 라벨이 없으면 그 상태에 있는 점주만
+ *    영문 코드를 본다 — 그리고 그런 상태일수록 드물어서 오래 안 들킨다.
+ */
+const DOSSIER_STATE_LABEL: Record<string, string> = {
+  matched_candidate: '준비 시작',
+  facts_needed: '매장 정보가 더 필요합니다',
+  dossier_researching: '자료를 모으는 중입니다',
+  draft_ready: '초안이 나왔습니다 — 검토해 주세요',
+  ready_for_user_submission: '검토 끝 — 이제 직접 접수하시면 됩니다',
+  submitted_manually: '접수했다고 기록하셨습니다',
+  supplement_requested: '보완 요청을 받았습니다',
+  result_recorded: '결과가 기록됐습니다',
+  cancelled: '중단했습니다',
+};
+
+/**
+ * 봉투의 `available_actions` — **지금 할 수 있는 일**.
+ *
+ * 🔴 이 목록은 **백엔드가 계산해서** 보낸다(`_dossier_envelope` 의 `actions`). 화면이
+ *    상태를 보고 스스로 판단하면, 판단이 갈리는 순간 100% 실패하는 버튼이 생긴다 —
+ *    이 레포가 동의 철회에서 이미 겪은 모양이다(점주에게만 보이는 실패).
+ */
+const DOSSIER_ACTION_LABEL: Record<string, string> = {
+  answer_safe_facts: '매장 정보 채우기',
+  select_approved_document: '제출할 서류 고르기',
+  review_for_manual_submission: '초안 검토하고 접수 준비 끝내기',
+  record_manual_submission: '접수했다고 기록하기',
+  record_supplement_request: '보완 요청 기록하기',
+  cancel: '준비 중단하기',
+};
+
+/** `DossierResultDTO.outcome` — 지원 결과. */
+const DOSSIER_OUTCOME_LABEL: Record<string, string> = {
+  awarded: '선정',
+  rejected: '미선정',
+  withdrawn: '철회',
+  unknown: '아직 모름',
+};
+
+/**
+ * `deep_agent_jobs.status` — 자료를 모으는 **에이전트 작업**의 상태.
+ *
+ * ⚠️ 이 값은 사람이 고친 것이 아니라 기계가 남긴 것이다. `failed`·`timed_out`·
+ *    `budget_exhausted` 를 "실패" 한 단어로 뭉치지 않는다 — 점주가 다시 시도하면 되는지,
+ *    기다려야 하는지, 우리에게 말해야 하는지가 갈린다.
+ */
+const DOSSIER_JOB_STATUS_LABEL: Record<string, string> = {
+  queued: '차례를 기다리는 중',
+  running: '자료를 모으는 중',
+  completed: '자료 수집 완료',
+  failed: '자료 수집이 실패했습니다',
+  cancelled: '자료 수집을 중단했습니다',
+  timed_out: '자료 수집이 시간 안에 끝나지 않았습니다',
+  budget_exhausted: '이번 달 처리 한도를 다 썼습니다',
+};
+
 
 
 /**
@@ -279,6 +338,22 @@ export function excludedCostLabel(cost: string): string {
   // `menu:<id>` 는 제외된 **메뉴**라 비용 어휘가 아니다(`finance.py:627`).
   if (cost.startsWith('menu:')) return '일부 메뉴 제외';
   return EXCLUDED_COST_LABEL[cost] ?? unknown(cost);
+}
+
+export function dossierStateLabel(state: string): string {
+  return DOSSIER_STATE_LABEL[state] ?? unknown(state);
+}
+
+export function dossierActionLabel(action: string): string {
+  return DOSSIER_ACTION_LABEL[action] ?? unknown(action);
+}
+
+export function dossierOutcomeLabel(outcome: string): string {
+  return DOSSIER_OUTCOME_LABEL[outcome] ?? unknown(outcome);
+}
+
+export function dossierJobStatusLabel(status: string): string {
+  return DOSSIER_JOB_STATUS_LABEL[status] ?? unknown(status);
 }
 
 export function grantEligibilityLabel(status: string): string {
@@ -565,6 +640,10 @@ export const VOCAB_FOR_TEST = {
   storeFacts: STORE_FACT_LABEL,
   grantEligibility: GRANT_ELIGIBILITY_LABEL,
   grantBlockReasons: GRANT_BLOCK_REASON_LABEL,
+  dossierStates: DOSSIER_STATE_LABEL,
+  dossierActions: DOSSIER_ACTION_LABEL,
+  dossierOutcomes: DOSSIER_OUTCOME_LABEL,
+  dossierJobStatuses: DOSSIER_JOB_STATUS_LABEL,
   campaignReasons: CAMPAIGN_REASON_LABEL,
   campaignLimitations: CAMPAIGN_LIMITATION_LABEL,
   audienceExclusions: AUDIENCE_EXCLUSION_LABEL,

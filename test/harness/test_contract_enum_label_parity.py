@@ -98,6 +98,10 @@ _INCIDENTS_MODULE = "src.infrastructure.api.incidents"
 # 돈 — 지원사업 (PLAN_54 C9 Phase 2)
 _GRANTS_PY = _ROOT / "src" / "infrastructure" / "api" / "grants.py"
 _GRANT_MATCH_PY = _ROOT / "src" / "domain" / "services" / "grant_match.py"
+_GRANT_DOSSIER_PY = _ROOT / "src" / "domain" / "entities" / "grant_dossier.py"
+_DEEP_AGENT_JOBS_SQL = (
+    _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0033_deep_agent_jobs.sql"
+)
 _MEMBERSHIP_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
 )
@@ -634,6 +638,20 @@ _PAIRS: tuple[Pair, ...] = (
             (_GRANTS_PY, "literal:MatchStatus", 3),
             (_GRANT_MATCH_PY, "literal:EligibilityRuleStatus", 3),
         ),
+    ),
+    Pair(
+        label="준비실 상태 (DossierState)",
+        web_file=_FEATURE_VOCAB,
+        web_map="DOSSIER_STATE_LABEL",
+        web_size=9,
+        required=((_GRANT_DOSSIER_PY, "DossierState", 9),),
+    ),
+    Pair(
+        label="지원 결과 (DossierResultDTO.outcome)",
+        web_file=_FEATURE_VOCAB,
+        web_map="DOSSIER_OUTCOME_LABEL",
+        web_size=4,
+        required=((_GRANTS_PY, "DossierResultDTO.outcome", 4),),
     ),
 )
 
@@ -1533,3 +1551,50 @@ def test_the_second_name_for_the_same_verdict_is_still_derived() -> None:
     )
     values = _enum_values(_GRANTS_PY, "GrantMatchDTO.likelihood_label")
     assert values == {"candidate", "uncertain", "not_matched"}, values
+
+
+def test_dossier_job_status_labels_match_the_schema() -> None:
+    """자료 수집 작업의 상태 — 정본이 **스키마**다(`0033_deep_agent_jobs.sql`).
+
+    🔴 이 값은 사람이 고친 것이 아니라 기계가 남긴 것이다. 라벨이 없으면 점주 화면에
+       `budget_exhausted` 같은 글자가 그대로 뜬다 — 그리고 그런 상태는 드물어서 오래
+       안 들킨다.
+    🔒 `failed`·`timed_out`·`budget_exhausted` 를 한 단어로 뭉치지 않는지도 본다.
+       점주가 다시 시도하면 되는지, 기다려야 하는지, 우리에게 말해야 하는지가 갈린다.
+    """
+    schema = _sql_check_values(_DEEP_AGENT_JOBS_SQL, "status")
+    assert schema == {
+        "queued",
+        "running",
+        "completed",
+        "failed",
+        "cancelled",
+        "timed_out",
+        "budget_exhausted",
+    }, f"작업 상태 어휘가 {sorted(schema)} 로 바뀌었다 — 라벨 표를 함께 갱신하라."
+
+    labels = _label_map(_FEATURE_VOCAB, "DOSSIER_JOB_STATUS_LABEL")
+    assert set(labels) == schema, (
+        f"라벨 없음: {sorted(schema - set(labels))} · "
+        f"계약에 없는 라벨: {sorted(set(labels) - schema)}"
+    )
+    hard = {labels[key] for key in ("failed", "timed_out", "budget_exhausted")}
+    assert len(hard) == 3, f"세 가지 실패를 같은 말로 접었다: {sorted(hard)}"
+
+
+def test_dossier_action_labels_match_what_the_envelope_offers() -> None:
+    """봉투의 `available_actions` — **백엔드가 계산해서** 보내는 목록.
+
+    🔴 화면이 상태를 보고 스스로 버튼을 정하면, 판단이 갈리는 순간 100% 실패하는 버튼이
+       생긴다(이 레포는 동의 철회에서 이미 겪었다). 그래서 화면은 이 목록을 그대로 옮기고,
+       그러려면 **모든 값에 라벨이 있어야** 한다.
+    """
+    offered, prefixes = _appended_strings(_GRANTS_PY, "_dossier_envelope", "actions")
+    assert offered, "`actions.append(...)` 를 0건 읽었다 — 추출이 헛돌면 이 검사는 공허하다."
+    assert not prefixes, f"조치 이름이 조립형이 됐다({sorted(prefixes)}) — 대조 방법을 바꿔야 한다."
+
+    labels = _label_map(_FEATURE_VOCAB, "DOSSIER_ACTION_LABEL")
+    assert set(labels) == offered, (
+        f"라벨 없음: {sorted(offered - set(labels))} · "
+        f"백엔드가 주지 않는 조치에 라벨: {sorted(set(labels) - offered)}"
+    )
