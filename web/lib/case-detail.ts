@@ -1,0 +1,152 @@
+/**
+ * F09 사고 · F08 문의 **상세**의 순수 판정 (PLAN_54 C7 Phase 2).
+ *
+ * ## 🔴 무엇이 있었나 (실측 2026-08-23)
+ *
+ * 상세 라우트도 BFF 도 둘 다 있었다 — `GET /v1/incidents/{id}` · `/v1/customer-cases/{id}`
+ * 와 `web/app/api/{incidents,customer-cases}/[id]/route.ts`. 그런데 **화면이 0장**이라
+ * 그 문을 지나는 사람이 아무도 없었다. 목록은 종류 라벨 하나만 그리고 있어서 문의 다섯
+ * 건이 *"문의"* 다섯 줄이었고, 눌러 들어갈 곳도 없었다.
+ *
+ * ## 🔒 여기서 하지 않는 것
+ *
+ * **행동을 만들지 않는다.** 사고 종결·문의 답변은 승인 경계를 지나는 별도 걸음이고
+ * (C7 Phase 3·4), 그 배선 없이 버튼만 두면 점주가 100% 실패하는 자리를 만든다.
+ * 이 화면은 *"무슨 일이고 지금 어디까지 왔는가"* 까지만 말한다.
+ *
+ * 🔒 **모르는 모양은 `null`** 이다. 상세에서 기본값으로 접으면 "아무 일 없음"처럼 보이는데,
+ *    사고 화면에서 그것은 가장 비싼 거짓말이다.
+ */
+
+import { LIST_KIND_LABEL, LIST_STATE_LABEL } from '@/lib/feature-views';
+import {
+  customerSensitivityLabel,
+  incidentEventLabel,
+  incidentLimitationLabel,
+  incidentSeverityLabel,
+  runbookStatusLabel,
+} from '@/lib/feature-vocab';
+
+export type DetailFact = { readonly label: string; readonly value: string };
+
+export type CaseDetail = {
+  readonly id: string;
+  /** 제목 자리 — 종류의 우리말. 요약 DTO 에도 상세 DTO 에도 자유 문구 제목은 없다. */
+  readonly kind: string;
+  readonly state: string;
+  readonly facts: readonly DetailFact[];
+  /** 사고만 있다. 문의는 상호작용이 사실 목록이라 여기 싣지 않는다. */
+  readonly timeline: readonly DetailFact[];
+  /** 이 화면이 **하지 않는 일**. 비어 있으면 안 된다. */
+  readonly limits: readonly string[];
+};
+
+function record(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function text(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+/** 서울 기준 시각. ⚠️ 브라우저 기본 시간대로 그리면 보는 사람마다 다른 시각이 뜬다. */
+export function moment(iso: unknown): string | null {
+  const raw = text(iso);
+  if (!raw) return null;
+  const at = new Date(raw);
+  if (Number.isNaN(at.getTime())) return null;
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(at);
+}
+
+function fact(label: string, value: string | null): DetailFact[] {
+  return value ? [{ label, value }] : [];
+}
+
+export function parseIncidentDetail(payload: unknown): CaseDetail | null {
+  const data = record(payload);
+  if (!data) return null;
+  const id = text(data.incidentId);
+  const kind = text(data.incidentType);
+  const state = text(data.state);
+  if (!id || !kind || !state) return null;
+
+  const timeline = Array.isArray(data.timeline) ? data.timeline : [];
+  const limitations = Array.isArray(data.limitations)
+    ? data.limitations.filter((item): item is string => typeof item === 'string')
+    : [];
+  return {
+    id,
+    kind: LIST_KIND_LABEL[kind] ?? kind,
+    state: LIST_STATE_LABEL[state] ?? state,
+    facts: [
+      ...fact('심각도', incidentSeverityLabel(data.severity)),
+      ...fact('시작', moment(data.startedAt)),
+      ...fact('다음 확인', moment(data.nextCheckAt)),
+      ...fact('종결', moment(data.resolvedAt)),
+      ...fact('담당', text(data.ownerRef) ?? (data.ownerRef === null ? '아직 없음' : null)),
+      ...fact('대응 절차', runbookStatusLabel(data.runbookStatus)),
+      // 🔴 **사람이 먼저 해야 하는 사고가 있다**(안전·의료·개인정보). 그 사실이 화면에
+      //    없으면 점주는 시스템이 알아서 하는 줄 안다 — 이 제품이 가장 피해야 할 오해다.
+      ...fact('사람이 먼저', data.humanFirstRequired === true ? (text(data.humanFirstCta) ?? '즉시 사람이 대응해야 합니다') : null),
+      ...fact('사실 기록', `${Array.isArray(data.facts) ? data.facts.length : 0}건`),
+    ],
+    timeline: timeline.flatMap((entry) => {
+      const row = record(entry);
+      // 🔒 사건 종류는 **상태가 아니다.** 같은 표로 번역하면 겹치지 않는 셋이 영문으로 샌다.
+      const kindText = row && incidentEventLabel(row.eventType);
+      const at = row && moment(row.occurredAt);
+      return kindText && at ? [{ label: at, value: kindText }] : [];
+    }),
+    // 🔴 백엔드가 이미 계산해 실어 보내는 한계를 **읽는 곳이 0건**이었다.
+    //    `IncidentDTO.limitations` 세 줄은 사고 화면에서 가장 중요한 문장이다.
+    limits: [
+      ...limitations.map(incidentLimitationLabel),
+      '이 화면은 사고를 종결하거나 외부로 연락하지 않습니다.',
+      '기록은 접수된 사실만 보여 줍니다 — 원인 판단이 아닙니다.',
+    ],
+  };
+}
+
+export function parseCustomerCaseDetail(payload: unknown): CaseDetail | null {
+  const data = record(payload);
+  if (!data) return null;
+  const id = text(data.caseId);
+  const kind = text(data.caseType);
+  const state = text(data.state);
+  if (!id || !kind || !state) return null;
+
+  const counted = (value: unknown) => (typeof value === 'number' ? `${value}건` : null);
+  return {
+    id,
+    kind: LIST_KIND_LABEL[kind] ?? kind,
+    state: LIST_STATE_LABEL[state] ?? state,
+    facts: [
+      ...fact('민감도', customerSensitivityLabel(data.sensitivity)),
+      ...fact('접수', moment(data.openedAt)),
+      ...fact('응답 기한', moment(data.slaDueAt)),
+      ...fact('마지막 변경', moment(data.updatedAt)),
+      ...fact('주고받은 기록', counted(data.interactionCount)),
+      ...fact('답변 초안', counted(data.draftCount)),
+      // 🔒 커넥터가 없으면 **게시가 자동으로 되지 않는다.** 그 사실을 감추면 점주는
+      //    답변을 써 두고 나간 줄 안다.
+      ...fact(
+        '게시 연결',
+        data.connectorState === 'configured' ? '연결됨' : '연결 없음 — 사람이 직접 게시해야 합니다',
+      ),
+    ],
+    timeline: [],
+    limits: [
+      '이 화면은 답변을 게시하거나 고객에게 보내지 않습니다.',
+      '게시는 승인 뒤 사람이 직접 하거나 Outbox 가 맡습니다.',
+    ],
+  };
+}

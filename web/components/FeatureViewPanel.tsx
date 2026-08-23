@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import type { FeatureView, ItemTone } from '@/lib/feature-views';
 
 /**
@@ -48,9 +50,20 @@ export function FeatureViewPanel({ view }: { view: FeatureView }) {
           {view.items.map((item) => (
             // 🔒 `data-unlocked` 도 뜻을 따라간다 — 막힌 항목을 "열림"으로 표시하면
             //    배지만 고치고 행 스타일은 그대로 초록으로 남는다.
-            <li key={item.title} className="gate-row" data-unlocked={item.tone !== 'blocked'}>
+            // 🔴 키는 `item.id` 다. 예전에는 제목을 썼는데, F08·F09 목록은 제목이
+            //    종류 라벨이라 같은 종류 두 건이 오면 **키가 중복**된다.
+            <li key={item.id} className="gate-row" data-unlocked={item.tone !== 'blocked'}>
               <div>
-                <b>{item.title}</b>
+                {/* 🔒 링크가 있을 때만 누를 수 있게 한다 — 갈 곳이 없는 링크는
+                    누르면 404 가 되고, 그것은 없는 것보다 나쁘다. */}
+                {item.href ? (
+                  <Link href={item.href}>
+                    <b>{item.title}</b>
+                  </Link>
+                ) : (
+                  <b>{item.title}</b>
+                )}
+                {item.meta && <small className="reg-hint"> {item.meta}</small>}
               </div>
               {item.detail && (
                 <span className={`state-badge ${TONE_CLASS[item.tone]}`} data-tone={item.tone}>

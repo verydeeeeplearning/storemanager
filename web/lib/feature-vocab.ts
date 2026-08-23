@@ -234,6 +234,93 @@ export function marginFieldLabel(field: string): string {
 }
 
 /** 센서가 대조하는 표면. 🔒 여기서 재구성하지 않고 **위 상수를 그대로** 내보낸다. */
+/**
+ * F09 사고 심각도 (`IncidentSeverity`) — PLAN_54 C7 Phase 2.
+ *
+ * 🔴 `S0`·`S1` 은 운영자 은어다. 점주가 그것을 보고 *"지금 달려가야 하나"* 를
+ *    판단할 수 없다. 목록은 `state` 가 항상 있어 이 값까지 내려가지 않았지만,
+ *    **상세는 이 값을 직접 보여 준다.**
+ */
+const INCIDENT_SEVERITY_LABEL: Record<string, string> = {
+  S0: '즉시 대응 (영업 중단·안전)',
+  S1: '급함 (큰 지장)',
+  S2: '주의 (부분 지장)',
+  S3: '경미 (기록만)',
+};
+
+export function incidentSeverityLabel(severity: unknown): string | null {
+  return typeof severity === 'string' ? (INCIDENT_SEVERITY_LABEL[severity] ?? severity) : null;
+}
+
+/** F08 문의 민감도 (`CustomerCaseSensitivity`). */
+const CUSTOMER_SENSITIVITY_LABEL: Record<string, string> = {
+  normal: '일반',
+  sensitive: '민감 — 공개 답변 전 확인 필요',
+  high: '매우 민감 — 사람이 직접 처리',
+};
+
+export function customerSensitivityLabel(sensitivity: unknown): string | null {
+  return typeof sensitivity === 'string'
+    ? (CUSTOMER_SENSITIVITY_LABEL[sensitivity] ?? sensitivity)
+    : null;
+}
+
+/**
+ * 대응 절차가 검토된 것인가 (`IncidentDTO.runbookStatus`).
+ *
+ * 🔒 `blocked_unreviewed` 는 **절차가 없는 것이 아니라 검토되지 않은 것**이다.
+ *    그 둘을 한 말로 적으면 점주는 절차를 만들려 든다 — 필요한 것은 검토다.
+ */
+const RUNBOOK_STATUS_LABEL: Record<string, string> = {
+  reviewed_frozen: '검토된 절차 적용 중',
+  blocked_unreviewed: '절차가 아직 검토되지 않음 — 자동 진행 없음',
+};
+
+export function runbookStatusLabel(status: unknown): string | null {
+  return typeof status === 'string' ? (RUNBOOK_STATUS_LABEL[status] ?? status) : null;
+}
+
+/**
+ * 사고 상세가 백엔드에서 받아 실는 **하지 않는 일** (`INCIDENT_LIMITATIONS`).
+ *
+ * 🔴 이 세 줄은 장식이 아니다. 점주가 사고 화면을 보고 *"시스템이 119 에
+ *    연락했겠지"* 라고 생각하면, 이 제품이 만들 수 있는 가장 비싼 오해가 된다.
+ */
+const INCIDENT_LIMITATION_LABEL: Record<string, string> = {
+  no_safety_medical_legal_or_insurance_determination:
+    '안전·의료·법률·보험 판단을 하지 않습니다',
+  no_emergency_service_or_external_contact_execution:
+    '119·112 등 긴급 연락을 대신 하지 않습니다 — 사람이 직접 해야 합니다',
+  no_physical_device_control: '장비를 끄거나 조작하지 않습니다',
+};
+
+export function incidentLimitationLabel(limitation: string): string {
+  return INCIDENT_LIMITATION_LABEL[limitation] ?? unknown(limitation);
+}
+
+/**
+ * 사고 기록의 사건 종류 (`IncidentEventType`, 7종).
+ *
+ * 🔴 **상태 표를 재활용하지 않는다.** 둘은 네 개가 겹쳐서(`reported`·`acknowledged`·
+ *    `resolved`·`reopened`) 한 표로 넘기면 돌아간다 — 그러면 나머지 셋
+ *    (`fact_added`·`runbook_step_attested`·`takeover`)이 기록에 **영문으로** 뜨는데,
+ *    겹치는 네 개가 먼저 잘 보여서 이상을 느끼기 어렵다. 이 레포가 반복해 경계한
+ *    *"한 필드가 두 질문에 답한다"* 의 모양이다.
+ */
+const INCIDENT_EVENT_LABEL: Record<string, string> = {
+  reported: '접수됨',
+  fact_added: '사실이 추가됨',
+  acknowledged: '확인함',
+  runbook_step_attested: '대응 절차 한 단계를 사람이 기록함',
+  takeover: '사람이 직접 맡음',
+  resolved: '종결',
+  reopened: '다시 열림',
+};
+
+export function incidentEventLabel(eventType: unknown): string | null {
+  return typeof eventType === 'string' ? (INCIDENT_EVENT_LABEL[eventType] ?? eventType) : null;
+}
+
 export const VOCAB_FOR_TEST = {
   marginZones: MARGIN_ZONE_LABEL,
   totalsScopes: TOTALS_SCOPE_LABEL,
@@ -244,6 +331,11 @@ export const VOCAB_FOR_TEST = {
   campaignReasons: CAMPAIGN_REASON_LABEL,
   campaignLimitations: CAMPAIGN_LIMITATION_LABEL,
   campaignOutcomes: CAMPAIGN_OUTCOME_HEADLINE,
+  incidentSeverities: INCIDENT_SEVERITY_LABEL,
+  customerSensitivities: CUSTOMER_SENSITIVITY_LABEL,
+  runbookStatuses: RUNBOOK_STATUS_LABEL,
+  incidentLimitations: INCIDENT_LIMITATION_LABEL,
+  incidentEvents: INCIDENT_EVENT_LABEL,
   marginFields: MARGIN_FIELD_LABEL,
   marginPrefixes: MARGIN_FIELD_PREFIX,
 } as const;

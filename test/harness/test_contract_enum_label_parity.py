@@ -80,6 +80,8 @@ _CAMPAIGN_PY = _ROOT / "src" / "domain" / "services" / "campaign_opportunity.py"
 _CAMPAIGN_MODULE = "src.domain.services.campaign_opportunity"
 _GROWTH_PY = _ROOT / "src" / "infrastructure" / "api" / "growth.py"
 _GROWTH_MODULE = "src.infrastructure.api.growth"
+_INCIDENTS_PY = _ROOT / "src" / "infrastructure" / "api" / "incidents.py"
+_INCIDENTS_MODULE = "src.infrastructure.api.incidents"
 _MEMBERSHIP_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
 )
@@ -515,11 +517,52 @@ _PAIRS: tuple[Pair, ...] = (
         # 🔒 `사유`(추천 못 할 이유)와 `한계`(추천하되 이만큼만)는 다른 어휘다.
         #    사유는 계산된 코드라 이 표가 아니라 **행동 센서**가 대조한다
         #    (`test_campaign_vocabulary_parity.py` — 실제로 함수를 돌려 방출될 코드를 모은다).
-        label="캐페인 한계 문구 (CAMPAIGN_LIMITATIONS)",
+        label="캠페인 한계 문구 (CAMPAIGN_LIMITATIONS)",
         web_file=_FEATURE_VOCAB,
         web_map="CAMPAIGN_LIMITATION_LABEL",
         web_size=4,
         required=((_GROWTH_PY, f"import:{_GROWTH_MODULE}:CAMPAIGN_LIMITATIONS", 4),),
+    ),
+    # ── 사고·문의 상세 (PLAN_54 C7 Phase 2) ────────────────────────────────
+    Pair(
+        label="사고 심각도 (IncidentSeverity)",
+        web_file=_FEATURE_VOCAB,
+        web_map="INCIDENT_SEVERITY_LABEL",
+        web_size=4,
+        required=((_INCIDENT, "IncidentSeverity", 4),),
+    ),
+    Pair(
+        label="문의 민감도 (CustomerCaseSensitivity)",
+        web_file=_FEATURE_VOCAB,
+        web_map="CUSTOMER_SENSITIVITY_LABEL",
+        web_size=3,
+        required=((_CUSTOMER_CASE, "CustomerCaseSensitivity", 3),),
+    ),
+    Pair(
+        # 🔒 정본이 `StrEnum` 이 아니라 **DTO 의 `Literal` 필드**다. 도메인에는 이 어휘가
+        #    없고 API 경계에서만 산다 — 필드를 지정해 읽지 않으면 감시 밖에 남는다.
+        label="대응 절차 상태 (IncidentSummaryDTO.runbook_status)",
+        web_file=_FEATURE_VOCAB,
+        web_map="RUNBOOK_STATUS_LABEL",
+        web_size=2,
+        required=((_INCIDENTS_PY, "IncidentSummaryDTO.runbook_status", 2),),
+    ),
+    Pair(
+        # 🔴 백엔드가 계산해 실어 보내지만 **읽는 곳이 0건**이던 세 줄이다(C7 Phase 2).
+        label="사고 한계 문구 (INCIDENT_LIMITATIONS)",
+        web_file=_FEATURE_VOCAB,
+        web_map="INCIDENT_LIMITATION_LABEL",
+        web_size=3,
+        required=((_INCIDENTS_PY, f"import:{_INCIDENTS_MODULE}:INCIDENT_LIMITATIONS", 3),),
+    ),
+    Pair(
+        # 🔴 상태 표와 **네 개가 겹친다.** 그래서 한 표로 넘겨도 돌아가고, 겹치지 않는
+        #    셋만 조용히 영문으로 샌다 — 따로 등재하는 이유가 그것이다.
+        label="사고 기록 사건 종류 (IncidentEventType)",
+        web_file=_FEATURE_VOCAB,
+        web_map="INCIDENT_EVENT_LABEL",
+        web_size=7,
+        required=((_INCIDENT, "IncidentEventType", 7),),
     ),
 )
 

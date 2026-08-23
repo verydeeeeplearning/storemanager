@@ -26,8 +26,8 @@ describe('FeatureViewPanel — 배지가 뜻과 같은 색으로 뜬다', () => 
           ...base,
           headline: '적합 공고',
           items: [
-            { title: '소상공인 성장지원', detail: '요건 충족', tone: 'done' },
-            { title: '청년창업 지원', detail: '요건 미충족', tone: 'blocked' },
+            { id: '소상공인 성장지원', title: '소상공인 성장지원', detail: '요건 충족', tone: 'done' },
+            { id: '청년창업 지원', title: '청년창업 지원', detail: '요건 미충족', tone: 'blocked' },
           ],
         }}
       />,
@@ -46,7 +46,7 @@ describe('FeatureViewPanel — 배지가 뜻과 같은 색으로 뜬다', () => 
         view={{
           ...base,
           headline: '발주 후보',
-          items: [{ title: '원두 1kg', detail: '판단 불가 — 발주 정책 없음', tone: 'blocked' }],
+          items: [{ id: '원두 1kg', title: '원두 1kg', detail: '판단 불가 — 발주 정책 없음', tone: 'blocked' }],
         }}
       />,
     );
@@ -62,8 +62,8 @@ describe('FeatureViewPanel — 배지가 뜻과 같은 색으로 뜬다', () => 
           ...base,
           headline: '접수된 문의',
           items: [
-            { title: '고객 문의', detail: '답변 승인 대기', tone: 'waiting' },
-            { title: '리뷰 이슈', detail: '참고', tone: 'neutral' },
+            { id: '고객 문의', title: '고객 문의', detail: '답변 승인 대기', tone: 'waiting' },
+            { id: '리뷰 이슈', title: '리뷰 이슈', detail: '참고', tone: 'neutral' },
           ],
         }}
       />,
@@ -110,12 +110,57 @@ describe('FeatureViewPanel — 세 상태를 다르게 그린다', () => {
           ...base,
           headline: '메뉴별 마진',
           notes: [{ label: '제외된 비용', value: '인건비 · 임대료' }],
-          items: [{ title: '아메리카노', detail: '1,200원', tone: 'done' }],
+          items: [{ id: '아메리카노', title: '아메리카노', detail: '1,200원', tone: 'done' }],
         }}
       />,
     );
 
     expect(screen.getByText('제외된 비용')).toBeTruthy();
     expect(screen.getByText(/인건비 · 임대료/)).toBeTruthy();
+  });
+});
+
+describe('FeatureViewPanel — 목록에서 상세로 들어간다', () => {
+  const base: FeatureView = { status: 'ready', headline: '', reasons: [], notes: [], items: [] };
+
+  it('🔴 href 가 있으면 제목이 누를 수 있는 링크가 된다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '접수된 사고',
+          items: [
+            {
+              id: 'inc-1',
+              title: '안전·의료',
+              detail: '접수됨',
+              tone: 'waiting',
+              meta: '8. 22. 10:00',
+              href: '/store/incidents/inc-1',
+            },
+          ],
+        }}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: '안전·의료' });
+    expect(link.getAttribute('href')).toBe('/store/incidents/inc-1');
+    // 🔒 같은 종류 두 건을 가르는 보조선도 함께 뜬다 — 제목만으로는 구별되지 않는다.
+    expect(screen.getByText(/8\. 22\. 10:00/)).toBeTruthy();
+  });
+
+  it('🔒 href 가 없으면 링크가 아니다 — 갈 곳 없는 링크는 없는 것보다 나쁘다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '접수된 사고',
+          items: [{ id: 'inc-2', title: '설비 고장', detail: '접수됨', tone: 'waiting' }],
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole('link', { name: '설비 고장' })).toBeNull();
+    expect(screen.getByText('설비 고장')).toBeTruthy();
   });
 });

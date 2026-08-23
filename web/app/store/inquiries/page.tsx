@@ -20,7 +20,7 @@ export default function InquiriesPage() {
       title="고객 문의"
       subtitle="답변 초안 승인"
       parse={(payload) =>
-        parseListView(payload, { empty: '접수된 문의가 없습니다.', ready: '문의' })
+        parseListView(payload, { empty: '접수된 문의가 없습니다.', ready: '문의', detailPath: '/store/inquiries' })
       }
     />
   );

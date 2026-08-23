@@ -45,6 +45,12 @@ _REACHED_OTHERWISE: dict[str, str] = {
     "/invite/[token]": "초대 링크(외부 전달)로만 들어온다",
     # 표면 프로토타입 라우트. 네비가 아니라 레지스트리가 데려간다.
     "/[surface]": "구 프로토타입 표면 레지스트리",
+    # 🔒 목록 행이 **계산된 href**(`${detailPath}/${id}`)로 데려간다. 리터럴이 없어
+    #    이 센서의 그물에는 안 걸리지만 링크가 없는 것은 아니다 — 그 배선은
+    #    `test_list_detail_links_land.py` 가 목록·화면·상류·복귀까지 네 겹으로 고정한다.
+    #    여기를 지우려면 그 파일을 함께 봐라(둘 중 하나만 남으면 감시가 사라진다).
+    "/store/incidents/[incidentId]": "사고 목록 행에서 계산된 링크로 들어온다",
+    "/store/inquiries/[caseId]": "문의 목록 행에서 계산된 링크로 들어온다",
 }
 
 

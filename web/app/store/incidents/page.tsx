@@ -21,7 +21,7 @@ export default function IncidentsPage() {
       title="사고 현황"
       subtitle="접수된 사고와 처리 상태"
       parse={(payload) =>
-        parseListView(payload, { empty: '접수된 사고가 없습니다.', ready: '사고' })
+        parseListView(payload, { empty: '접수된 사고가 없습니다.', ready: '사고', detailPath: '/store/incidents' })
       }
     />
   );

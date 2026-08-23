@@ -358,6 +358,19 @@ def _summary(incident: Incident) -> IncidentSummaryDTO:
     )
 
 
+#: 사고 상세가 싣고 나가는 **하지 않는 일** (PLAN_54 C7 Phase 2 에서 밖으로 들어냈다).
+#:
+#: 🔒 이전에는 `_detail()` 안의 리터럴이라 화면 번역표와 대조할 수가 없었다.
+#:    이 세 문장은 점주가 **반드시 읽어야 하는** 것이다 — 안전·의료 판단을 하지
+#:    않고, 119 에 전화하지 않고, 장비를 끄지 않는다. 번역이 빠지면 그 자리에
+#:    영문 은어가 또는 무엇도 안 뜨고, 둘 다 *"시스템이 알아서 한다"* 로 읽힌다.
+INCIDENT_LIMITATIONS: tuple[str, ...] = (
+    "no_safety_medical_legal_or_insurance_determination",
+    "no_emergency_service_or_external_contact_execution",
+    "no_physical_device_control",
+)
+
+
 def _detail(incident: Incident) -> IncidentDTO:
     summary = _summary(incident)
     runbook = incident.runbook
@@ -414,11 +427,7 @@ def _detail(incident: Incident) -> IncidentDTO:
             for item in incident.events
         ),
         humanFirstCta=_human_cta(incident),
-        limitations=(
-            "no_safety_medical_legal_or_insurance_determination",
-            "no_emergency_service_or_external_contact_execution",
-            "no_physical_device_control",
-        ),
+        limitations=INCIDENT_LIMITATIONS,
     )
 
 

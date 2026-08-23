@@ -72,7 +72,7 @@ describe('F05 마진', () => {
     expect(view?.status).toBe('ready');
     expect(view?.notes[0].value).toBe('1,234,567원 (42.1%)');
     expect(view?.items).toEqual([
-      { title: '아메리카노', detail: '정상 · 2,500원', tone: 'done' },
+      { id: '아메리카노', title: '아메리카노', detail: '정상 · 2,500원', tone: 'done' },
     ]);
   });
 
@@ -258,7 +258,64 @@ describe('F08 · F09 목록형', () => {
 
   it('제목 후보를 순서대로 찾는다', () => {
     const view = parseListView({ items: [{ subject: '환불 문의', state: 'OPEN' }] }, labels);
-    expect(view?.items).toEqual([{ title: '환불 문의', detail: 'OPEN', tone: 'neutral' }]);
+    expect(view?.items).toEqual([
+      {
+        // ⚠️ id 가 없는 행은 제목으로 떨어지고 **링크가 붙지 않는다** — 갈 곳이 없는
+        //    링크를 주면 누를 때 404 가 되고, 그것은 없는 것보다 나쁘다.
+        id: '환불 문의',
+        title: '환불 문의',
+        detail: 'OPEN',
+        tone: 'neutral',
+        meta: undefined,
+        href: undefined,
+      },
+    ]);
+  });
+
+  it('🔴 같은 종류 두 건이 서로 다른 키를 갖는다', () => {
+    // 요약 DTO 에는 자유 문구 제목이 없다 — 제목은 둘 다 '고객 문의' 다. 제목을 키로
+    // 쓰면 React 가 두 행을 같은 것으로 본다.
+    const view = parseListView(
+      {
+        items: [
+          { caseId: 'a', caseType: 'inquiry', state: 'received' },
+          { caseId: 'b', caseType: 'inquiry', state: 'received' },
+        ],
+      },
+      labels,
+    );
+    expect(view?.items.map((item) => item.title)).toEqual(['고객 문의', '고객 문의']);
+    expect(view?.items.map((item) => item.id)).toEqual(['a', 'b']);
+  });
+
+  it('🔴 detailPath 가 있으면 행마다 상세로 가는 길이 생긴다', () => {
+    const view = parseListView(
+      { items: [{ incidentId: 'inc-1', incidentType: 'safety_or_medical', state: 'reported' }] },
+      { ...labels, detailPath: '/store/incidents' },
+    );
+    expect(view?.items[0]?.href).toBe('/store/incidents/inc-1');
+  });
+
+  it('🔒 detailPath 가 있어도 id 가 없으면 링크를 붙이지 않는다', () => {
+    // 갈 곳이 없는 링크는 없는 것보다 나쁘다 — 누르면 404 다.
+    const view = parseListView(
+      { items: [{ subject: '환불 문의', state: 'received' }] },
+      { ...labels, detailPath: '/store/inquiries' },
+    );
+    expect(view?.items[0]?.href).toBeUndefined();
+  });
+
+  it('접수 시각을 서울 기준으로 곁들인다', () => {
+    // 🔒 UTC 01:00 은 서울 10:00 이다. 브라우저 기본 시간대로 그리면 사람마다 달라진다.
+    const view = parseListView(
+      {
+        items: [
+          { caseId: 'a', caseType: 'inquiry', state: 'received', openedAt: '2026-08-22T01:00:00Z' },
+        ],
+      },
+      labels,
+    );
+    expect(view?.items[0]?.meta).toContain('10:00');
   });
 });
 

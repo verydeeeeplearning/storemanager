@@ -66,6 +66,38 @@ async function request(
 }
 
 /**
+ * 사고·문의 **상세** 로더 (PLAN_54 C7 Phase 2).
+ *
+ * 🔒 목록과 **같은 3상태** 로 가른다. 상세에서 게이트(503)를 장애로 접으면
+ *    "기다리면 된다" 가 나가는데, 기능이 꺼진 것은 기다려도 안 열린다.
+ * ⚠️ 상세는 날짜 질의가 없다 — `storeId` 만 실는다(양쪽 라우트 실측).
+ */
+export async function loadCaseDetail<T>(
+  upstream: string,
+  storeId: string,
+  parse: (value: unknown) => T | null,
+): Promise<OpsLoad<T>> {
+  const identity = await getVerifiedIdentity();
+  const apiUrl = process.env.STOREOS_API_URL;
+  if (!identity?.accessToken) return { kind: 'unavailable', reason: 'signed_out' };
+  if (!apiUrl) return { kind: 'unavailable', reason: 'transient' };
+
+  const query = new URLSearchParams({ storeId });
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl.replace(/\/$/, '')}${upstream}?${query}`, {
+      headers: { authorization: `Bearer ${identity.accessToken}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    return { kind: 'unavailable', reason: 'transient' };
+  }
+  const payload: unknown = await response.json().catch(() => null);
+  return decideOpsLoad(response.status, response.ok, payload, parse, upstreamGateFlagOf);
+}
+
+/**
  * 마진 추이 원문 (PLAN_54 C2 Phase 5).
  *
  * 🔒 **실패를 3상태로 접지 않는다.** 추이는 **곁들이**다 — 못 읽으면 그 구획만 안 그리고

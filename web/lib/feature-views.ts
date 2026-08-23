@@ -46,7 +46,22 @@ export type FeatureStatus = 'ready' | 'insufficient' | 'empty';
  */
 export type ItemTone = 'done' | 'blocked' | 'waiting' | 'neutral';
 
-export type FeatureViewItem = { title: string; detail: string; tone: ItemTone };
+export type FeatureViewItem = {
+  /**
+   * React 키이자 상세로 가는 길의 재료.
+   *
+   * 🔴 예전에는 **제목을 키로** 쓸 수밖에 없었다. F08·F09 목록은 제목이
+   *    종류 라벨(*"문의"*)이라, 같은 종류 두 건이 오면 **키가 중복**된다.
+   */
+  id: string;
+  title: string;
+  detail: string;
+  tone: ItemTone;
+  /** 제목만으로 구별되지 않는 행을 가르는 보조선(접수 시각 등). */
+  meta?: string;
+  /** 있으면 행 전체가 상세로 가는 링크가 된다. */
+  href?: string;
+};
 
 export type FeatureView = {
   status: FeatureStatus;
@@ -211,6 +226,8 @@ export function parseMarginView(payload: unknown): FeatureView | null {
       //    이라 말하면서 **목록은 비어 있었다.** 앞의 두 건과 달리 이건 화면이 절반만
       //    맞아서 더 눈에 안 띈다.
       if (!row || typeof row.name !== 'string') return [];
+      // 🔒 매출이 같은 동명 메뉴가 있을 수 있다 — 키는 id 로 잡는다.
+      const menuId = typeof row.menu_id === 'string' ? row.menu_id : row.name;
       const amount = won(row.direct_cost_margin_krw);
       // 🔴 **`zone` 을 버리고 있었다.** 점주가 이 화면을 여는 이유가 *"어느 메뉴가
       //    적자인가"* 인데, 목록이 이름과 금액만 보여줘서 적자 메뉴를 찾으려면 금액을
@@ -225,7 +242,9 @@ export function parseMarginView(payload: unknown): FeatureView | null {
       const detail = amount
         ? [zone ? marginZoneLabel(zone) : null, amount, lineRate].filter(Boolean).join(' · ')
         : '금액 없음';
-      return [{ title: row.name, detail, tone: marginLineTone(zone, Boolean(amount)) }];
+      return [
+        { id: menuId, title: row.name, detail, tone: marginLineTone(zone, Boolean(amount)) },
+      ];
     }),
   };
 }
@@ -266,7 +285,7 @@ export function parseGrantView(payload: unknown): FeatureView | null {
         eligible === 'pass' ? '요건 충족' : eligible === 'fail' ? '요건 미충족' : '판정 불가';
       const tone: ItemTone =
         eligible === 'pass' ? 'done' : eligible === 'fail' ? 'blocked' : 'neutral';
-      return [{ title: row.title, detail: label, tone }];
+      return [{ id: String(row.notice_id ?? row.title), title: row.title, detail: label, tone }];
     }),
   };
 }
@@ -305,6 +324,7 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
       const state = row.status;
       return [
         {
+          id: row.sku,
           title: row.sku,
           detail: typeof state === 'string' ? (INVENTORY_STATE_LABEL[state] ?? state) : '',
           // 🔒 `blocked` 는 "발주 정책이 없어 **판단하지 못했다**" 이지 완료가 아니다.
@@ -336,7 +356,7 @@ const EFFECT_LABEL: Record<string, string> = {
  * 🔒 매핑에 없으면 **원문을 그대로** 돌려준다 — 빈칸이 되면 계약에 새 값이 생겼을 때
  *    항목이 조용히 이름 없이 뜬다. `case-labels.ts` 가 쓰는 것과 같은 규칙이다.
  */
-const LIST_KIND_LABEL: Record<string, string> = {
+export const LIST_KIND_LABEL: Record<string, string> = {
   // IncidentType
   payment_system_outage: '결제 시스템 장애',
   critical_staff_absence: '핵심 인력 결원',
@@ -367,7 +387,7 @@ const LIST_KIND_LABEL: Record<string, string> = {
  * 동기화는 `test/harness/test_contract_enum_label_parity.py` 가 백엔드 `StrEnum` 을
  * AST 로 읽어 **양방향으로** 강제한다(빠진 라벨 · 지어낸 키 둘 다).
  */
-const LIST_STATE_LABEL: Record<string, string> = {
+export const LIST_STATE_LABEL: Record<string, string> = {
   // IncidentState (6)
   reported: '접수됨',
   acknowledged: '확인함',
@@ -435,10 +455,29 @@ const LIST_STATE_TONE: Record<string, ItemTone> = {
 /** 🔒 센서가 대조하는 표면 — 여기서 재구성하지 않고 **위 상수를 그대로** 내보낸다. */
 export const LIST_STATE_FOR_TEST = { labels: LIST_STATE_LABEL, tones: LIST_STATE_TONE } as const;
 
-/** F08·F09 처럼 `{items:[…]}` 만 오는 목록형. */
+/**
+ * F08·F09 처럼 `{items:[…]}` 만 오는 목록형.
+ *
+ * ## 🔴 목록이 읽힐 수 없었고, 들어갈 수도 없었다 (2026-08-23)
+ *
+ * 제목이 **종류 라벨** 하나뿐이라 문의 다섯 건은 *"문의"* 가 다섯 줄 떴다 —
+ * 서로 구별할 수가 없고 React 키도 중복된다. 그리고 **들어갈 수가 없었다** —
+ * 상세 라우트(`GET /v1/incidents/{id}` · `/v1/customer-cases/{id}`)와 BFF 는 둘 다
+ * 있는데 그리로 가는 링크가 **0건**이어서, 점주는 무슨 일인지 볼 수 없는 목록
+ * 앞에 서 있었다.
+ *
+ * ⚠️ **요약 DTO 에 자유 문구 제목이 없다**(`IncidentSummaryDTO` ·
+ *    `CustomerCaseSummaryDTO` 실측). 그래서 제목을 지어내지 않고 실재하는 것으로
+ *    구별한다 — 종류 + 접수 시각.
+ */
 export function parseListView(
   payload: unknown,
-  labels: { empty: string; ready: string },
+  labels: {
+    empty: string;
+    ready: string;
+    /** 있으면 행마다 `<detailPath>/<id>` 로 가는 링크가 붙는다. */
+    detailPath?: string;
+  },
 ): FeatureView | null {
   const data = record(payload);
   if (!data || !Array.isArray(data.items)) return null;
@@ -451,10 +490,12 @@ export function parseListView(
       const row = record(item);
       if (!row) return [];
       // 🔴 **키가 하나도 안 맞아 항목이 전부 버려지고 있었다** (2026-08-21 실측).
-      //    사고는 `incidentId`·`incidentType`, 문의는 `caseId`·`caseType` 라 **카멜케이스**인데
-      //    여기서는 `title|subject|summary|id` 를 찾고 있었다. 그래서 `items.length` 는
-      //    1 이라 헤드라인은 "있음"으로 뜨는데 **목록은 비어** 보였다 —
-      //    "데이터가 없다"가 아니라 "읽지 못했다"인데 화면상 구별이 안 된다.
+      //    사고는 `incidentId`·`incidentType`, 문의는 `caseId`·`caseType` 라
+      //    **카멜케이스**인데 여기서는 `title|subject|summary|id` 를 찾고 있었다.
+      //    그래서 헤드라인은 "있음"으로 뜨는데 **목록은 비어** 보였다.
+      const id = [row.incidentId, row.caseId, row.id].find(
+        (value): value is string => typeof value === 'string' && value !== '',
+      );
       const kind = [row.incidentType, row.caseType].find(
         (value): value is string => typeof value === 'string',
       );
@@ -467,15 +508,42 @@ export function parseListView(
       const raw = [row.state, row.status, row.severity].find(
         (value): value is string => typeof value === 'string',
       );
+      // 🔒 시각이 같은 종류 두 건을 가른다. 지어내지 않고 있는 필드만 쓴다 —
+      //    사고는 `startedAt`, 문의는 `openedAt` 이다.
+      const openedAt = [row.startedAt, row.openedAt, row.updatedAt].find(
+        (value): value is string => typeof value === 'string' && value !== '',
+      );
       return [
         {
+          // ⚠️ id 가 없으면 제목으로 떨어진다 — 예전 행동이고, 그 때는 링크도 안 붙는다.
+          id: id ?? title,
           title,
           detail: raw ? (LIST_STATE_LABEL[raw] ?? raw) : '',
           tone: raw ? (LIST_STATE_TONE[raw] ?? 'neutral') : 'neutral',
+          meta: openedAt ? listMoment(openedAt) : undefined,
+          href: id && labels.detailPath ? `${labels.detailPath}/${id}` : undefined,
         },
       ];
     }),
   };
+}
+
+/**
+ * 접수 시각 — 서울 기준.
+ *
+ * ⚠️ 브라우저 기본 시간대로 그리면 보는 사람마다 다른 시각이 뜨고, 그것은
+ *    사고·문의처럼 **시간이 근거가 되는** 화면에서 위험하다.
+ */
+function listMoment(iso: string): string | undefined {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return undefined;
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(at);
 }
 
 /** F10 캠페인 기회 — 데모 `W-CAMP`. */
@@ -519,6 +587,7 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
     // 🔒 한계는 **완료가 아니다.** 추천을 어디까지 믿어야 하는지를 말하는 줄이라
     //    초록으로 그리면 "확인된 사실"로 읽힌다.
     items: strings(data.limitations).map((limit) => ({
+      id: limit,
       title: campaignLimitationLabel(limit),
       detail: '',
       tone: 'neutral' as const,
