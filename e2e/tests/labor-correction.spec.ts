@@ -82,16 +82,29 @@ test('급여 마감은 독립 전문가 서명 전 fail-closed로 표시된다',
   await seedTo('labor:correction-review');
   await page.goto('/labor');
 
-  await test.step('상태 metric과 금액 비공개 draft가 보인다', async () => {
-    await expect(page.getByText('blocked_pending_independent_review').first()).toBeVisible();
-    await expect(page.getByText('독립 전문가 검수 전 금액 비공개')).toBeVisible();
+  // 🔴 **여기는 우리말로 바뀌었다** (C6 Phase 7). 이 spec 은 오래 영문 코드가 보이는지를
+  //    확인했는데, 급여는 점주가 가장 불안해하는 화면이라 금액이 가려진 이유를 못 읽으면
+  //    남는 인상이 "고장 났다" 하나뿐이다. 그래서 코드를 `payroll-labels.ts` 로 번역했다.
+  //    ⚠️ spec 을 같이 안 고쳐서 이 테스트는 그날부터 빨갰다 — 웹 스위트를 안 돌린 탓이다
+  //    (AGENTS.md §B 의 그 규칙). 지금은 **번역됐는지**와 **원문이 새지 않는지**를 함께 본다.
+  await test.step('상태와 금액 비공개 사유가 우리말로 보인다', async () => {
+    await expect(page.getByText('독립 전문가 검수 대기').first()).toBeVisible();
+    await expect(page.getByText('독립 전문가 검수 전이라 금액을 공개하지 않습니다')).toBeVisible();
   });
 
   await test.step('blocker와 미수행 문구가 guardrail로 보인다', async () => {
     await expect(
-      page.getByText('independent_lab01_ed25519_review_missing_or_invalid'),
+      page.getByText(/독립 노무 전문가의 서명 검수가 아직 없습니다/),
     ).toBeVisible();
     await expect(page.getByText(/지급·신고·법률 확정은 수행하지 않습니다/)).toBeVisible();
+  });
+
+  await test.step('🔒 영문 코드가 화면으로 새지 않는다', async () => {
+    // 번역표에 빠진 코드는 대개 **원문 그대로** 그려진다 — 번역됐는지만 보면 그 누락이
+    // 안 보인다. 두 방향을 함께 재야 표가 낡은 것을 알아챈다.
+    await expect(
+      page.getByText(/blocked_pending_independent_review|independent_lab01_ed25519/),
+    ).toHaveCount(0);
   });
 
   await test.step('음성 단언: 금지 표현이 없다 (§4.1 완료 표현 계약)', async () => {
