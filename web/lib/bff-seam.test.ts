@@ -28,6 +28,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { availabilityBody } from './availability-draft';
+import { emptyPolicy, policyBody, snapshotBody } from './inventory-entry';
 import { featureMutation } from './manager-bff';
 import { approvalRequestBody } from './schedule-approval';
 import { cycleBody, draftBody, SCHEDULE_RULESET_VERSION } from './schedule-authoring';
@@ -86,9 +87,36 @@ describe('화면이 만든 본문 → BFF 검사기', () => {
     ).not.toBeNull();
   });
 
+  /** PLAN_54 C8 Phase 4 — 재고·발주 규칙 입력. 화면이 만든 본문이 문을 통과하는가. */
+  it('재고 스냅샷', () => {
+    const body = snapshotBody({
+      storeId: STORE,
+      observedAt: '2026-08-23T11:00:00+09:00',
+      lines: [
+        { sku: '원두-1kg', quantity: '4', unit: 'kg', dailyUsageUnits: '0.5', unitCostKrw: '1,000' },
+      ],
+      idempotencyKey: 'inventory-count-abc12345',
+    });
+    expect(featureMutation('inventory-snapshot', body), 'BFF 가 재고 본문을 거부한다').not.toBeNull();
+  });
+
+  it('🔴 발주 규칙 — 첫 등록(버전 0)이 문을 통과한다', () => {
+    // 여기서 막히면 **아무도 첫 규칙을 만들 수 없고**, 화면에는 "입력을 확인해
+    // 주세요" 한 줄만 뜬다. 공용 `expectedVersion`(=integer(1))을 쓰면 정확히 그 상태다.
+    const body = policyBody(
+      { ...emptyPolicy('원두-1kg', 'kg'), supplierId: '동네 유통' },
+      STORE,
+      'inventory-policy-abc12345',
+    );
+    expect(body.expectedVersion).toBe(0);
+    expect(featureMutation('inventory-policy', body), 'BFF 가 규칙 본문을 거부한다').not.toBeNull();
+  });
+
   it('🔒 양성 대조 — 검사기는 아무거나 받지 않는다', () => {
-    // 이것이 없으면 위 네 단언은 "검사기가 전부 통과시킨다" 로도 초록이다.
+    // 이것이 없으면 위 단언들은 "검사기가 전부 통과시킨다" 로도 초록이다.
     expect(featureMutation('schedule-draft', { expected_version: 0 })).toBeNull();
     expect(featureMutation('schedule-cycle', { store_id: 'not-a-uuid' })).toBeNull();
+    expect(featureMutation('inventory-policy', { storeId: STORE })).toBeNull();
+    expect(featureMutation('inventory-snapshot', { storeId: STORE })).toBeNull();
   });
 });

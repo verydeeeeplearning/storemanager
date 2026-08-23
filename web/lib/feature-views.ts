@@ -86,6 +86,24 @@ export type CampaignPlanContext = {
   readonly recommended: boolean;
 };
 
+/**
+ * F07 발주 정책 폼에 필요한 재료 (PLAN_54 C8 Phase 4).
+ *
+ * 🔴 **`policyVersion` 을 화면이 지어내면 두 번째 저장부터 전부 409 다.** 서버는
+ *    `current_version != expected_version` 이면 충돌로 보고, BFF 는 그것을
+ *    *"다른 사람이 먼저 바꿨습니다"* 로 접는다 — 아무도 안 바꿨는데.
+ * 🔒 `unit` 도 같이 싣는다. 정책 단위가 재고 단위와 다르면 서버가 환산을 거부하고
+ *    (`unit_conversion_unavailable`) 그 품목은 정책이 있는데도 판단 불가가 된다.
+ */
+export type InventoryEntryContext = {
+  readonly items: readonly {
+    readonly sku: string;
+    readonly unit: string;
+    /** 지금 저장된 정책의 버전. **없으면 `0`** — 그것이 첫 등록의 `expectedVersion` 이다. */
+    readonly policyVersion: number;
+  }[];
+};
+
 export type FeatureView = {
   status: FeatureStatus;
   /** 한 줄 요약 — 상태를 사람 말로. */
@@ -97,6 +115,8 @@ export type FeatureView = {
   items: FeatureViewItem[];
   /** F10 에만 있다. 다른 화면은 `undefined`. */
   plan?: CampaignPlanContext;
+  /** F07 에만 있다 (PLAN_54 C8 Phase 4). */
+  inventory?: InventoryEntryContext;
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -349,6 +369,7 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
     headline: data.items.length === 0 ? '발주가 필요한 품목이 없습니다.' : '발주 후보',
     reasons: [],
     notes,
+    inventory: { items: data.items.flatMap(inventoryEntryItem) },
     items: data.items.flatMap((item) => {
       const row = record(item);
       // 🔴 `row.state` 도 없는 키다 — 실제로는 `status` 다(blocked/…). 같은 파일에서
@@ -369,6 +390,24 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
       ];
     }),
   };
+}
+
+/**
+ * 정책 폼이 쓸 재료 한 줄 (PLAN_54 C8 Phase 4).
+ *
+ * 🔒 `policy_version` 이 **없는 것**과 `0` 은 같은 뜻이다 — 아직 정책이 없다.
+ *    (`inventory_status` 는 정책이 없는 품목에 이 키를 아예 싣지 않는다.)
+ */
+function inventoryEntryItem(item: unknown): InventoryEntryContext['items'][number][] {
+  const row = record(item);
+  if (!row || typeof row.sku !== 'string') return [];
+  return [
+    {
+      sku: row.sku,
+      unit: typeof row.unit === 'string' ? row.unit : '',
+      policyVersion: typeof row.policy_version === 'number' ? row.policy_version : 0,
+    },
+  ];
 }
 
 /** 수량 + 매장이 쓰는 단위. ⚠️ 단위는 계약 어휘가 아니라 점주가 적은 자유 문자열이다. */

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { FeatureScreenShell } from '@/components/FeatureScreenShell';
+import { InventoryEntryForm } from '@/components/InventoryEntryForm';
 import { parseInventoryView } from '@/lib/feature-views';
 
 /**
@@ -19,6 +20,13 @@ export default function InventoryPage() {
       title="재고 · 발주"
       subtitle="발주 후보 · 제안 전용"
       parse={parseInventoryView}
+      /*
+       * 🔒 **저하 상태에서도 그린다** (PLAN_54 C8 Phase 4). 재고가 하나도 없을 때가
+       *    입력이 가장 필요한 순간인데, 성공 분기에만 두면 정확히 그때 사라진다.
+       */
+      footer={({ storeId, view }) => (
+        <InventoryEntryForm storeId={storeId} inventory={view?.inventory} />
+      )}
     />
   );
 }

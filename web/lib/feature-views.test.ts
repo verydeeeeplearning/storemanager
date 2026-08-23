@@ -336,6 +336,17 @@ describe('F07 재고', () => {
     expect(JSON.stringify(item)).not.toContain('40');
   });
 
+  it('🔴 정책 폼 재료를 함께 싣는다 — 버전을 지어내면 두 번째 저장부터 전부 409 다', () => {
+    const blocked = { sku: '우유-1L', unit: 'L', quantity: 2, status: 'blocked', warnings: ['policy_missing'] };
+    const context = viewOf([READY_ITEM, blocked])?.inventory;
+    expect(context?.items).toEqual([
+      // 🔒 지금 저장된 버전이 그대로 실린다.
+      { sku: '원두-1kg', unit: 'kg', policyVersion: 3 },
+      // 🔒 `policy_version` 키가 아예 없는 품목은 0 — 그것이 첫 등록의 expectedVersion 이다.
+      { sku: '우유-1L', unit: 'L', policyVersion: 0 },
+    ]);
+  });
+
   it('🔒 언제 기준인지 말한다 — "기록이 오래됐다" 는 말은 기준 시각 없이는 못 고친다', () => {
     const view = viewOf([READY_ITEM]);
     expect(view?.notes.some((note) => note.label === '재고 기준 시각')).toBe(true);
