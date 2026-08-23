@@ -12,7 +12,8 @@ import {
   segmentPayload,
   type PlanDraft,
 } from '@/lib/campaign-plan';
-import { incidentActionCopy, incidentActionOutcome } from '@/lib/incident-closure';
+import { incidentActionOutcome } from '@/lib/incident-closure';
+import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
 
 /**
  * F10 **발송안** 만들기 (PLAN_54 C7 Phase 7 · PLAN_14).
@@ -185,7 +186,7 @@ export function CampaignPlanForm({
         router.refresh();
         return;
       }
-      setPhase({ kind: 'blocked', text: incidentActionCopy(outcome) });
+      setPhase({ kind: 'blocked', text: writeCopy(outcome, WRITE_SUBJECTS.campaign) });
     } catch {
       setPhase({ kind: 'blocked', text: '발송안을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.' });
     }

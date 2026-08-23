@@ -1,4 +1,5 @@
 import type { IncidentActionOutcome } from '@/lib/incident-closure';
+import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
 
 /**
  * 재고와 발주 정책을 **넣는** 걸음의 순수 판정 (PLAN_54 C8 Phase 4 · PLAN_18).
@@ -220,21 +221,7 @@ export function policyPath(sku: string): string {
  *
  * 🔒 **영구 차단에 "잠시 후" 를 붙이지 않는다.** 기능이 잠겨 있으면 기다려도 안 열린다.
  */
+/** 🔴 이 화면에서 409 는 대개 **정책 버전**이다 — 새로 고치면 지금 버전을 다시 읽는다. */
 export function inventoryActionCopy(outcome: IncidentActionOutcome): string {
-  switch (outcome.kind) {
-    case 'applied':
-      return '';
-    case 'conflict':
-      // 🔴 이 화면에서 409 는 대개 **정책 버전**이다. 화면을 새로 고치면 지금 버전을
-      //    다시 읽어 온다.
-      return '그 사이에 발주 정책이 바뀌었습니다. 화면을 새로 고쳐 지금 값을 확인한 뒤 다시 저장해 주세요.';
-    case 'denied':
-      return '이 매장의 재고를 변경할 권한이 없습니다.';
-    case 'gated':
-      return '재고·발주 기능이 아직 열리지 않았습니다. 기다린다고 열리지는 않습니다.';
-    case 'invalid':
-      return '입력한 내용을 다시 확인해 주세요.';
-    case 'failed':
-      return '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';
-  }
+  return writeCopy(outcome, WRITE_SUBJECTS.inventory);
 }

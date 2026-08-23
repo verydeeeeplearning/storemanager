@@ -25,7 +25,13 @@
  */
 
 /** 지금 점주가 할 수 있는 한 걸음. 🔒 **둘 이상 열지 않는다** — 상태기계가 하나만 허락한다. */
-import { writeOutcome, type WriteEnvelope, type WriteOutcome } from '@/lib/write-action';
+import {
+  WRITE_SUBJECTS,
+  writeCopy,
+  writeOutcome,
+  type WriteEnvelope,
+  type WriteOutcome,
+} from '@/lib/write-action';
 
 export type IncidentStage =
   | { readonly kind: 'acknowledge' }
@@ -143,20 +149,13 @@ export function incidentActionOutcome(status: number, payload: unknown): Inciden
   return writeOutcome(status, payload, INCIDENT_ENVELOPE);
 }
 
-/** 결과 → 점주에게 할 말. 🔒 영구 차단에 "잠시 후" 를 붙이지 않는다. */
+/**
+ * 결과 → 점주에게 할 말. 🔒 영구 차단에 "잠시 후" 를 붙이지 않는다.
+ *
+ * ⚠️ **이 함수는 사고 화면의 것이다.** 고객 응대·홍보 계획 4장이 이것을 빌려 쓰다가
+ *    *"이 매장의 사고를 변경할 권한이 없습니다"* 라고 말하고 있었다(2026-08-23 정정).
+ *    다른 화면은 `writeCopy(outcome, WRITE_SUBJECTS.<자기 주어>)` 를 쓴다.
+ */
 export function incidentActionCopy(outcome: IncidentActionOutcome): string {
-  switch (outcome.kind) {
-    case 'applied':
-      return '';
-    case 'conflict':
-      return '그 사이에 사고 상태가 바뀌었습니다. 화면을 새로 고쳐 지금 상태를 확인한 뒤 다시 시도해 주세요.';
-    case 'denied':
-      return '이 매장의 사고를 변경할 권한이 없습니다.';
-    case 'gated':
-      return '사고 처리 기능이 아직 열리지 않았습니다. 기다린다고 열리지는 않습니다.';
-    case 'invalid':
-      return '입력한 내용을 다시 확인해 주세요.';
-    case 'failed':
-      return '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
-  }
+  return writeCopy(outcome, WRITE_SUBJECTS.incident);
 }

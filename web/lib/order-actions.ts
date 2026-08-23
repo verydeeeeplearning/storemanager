@@ -15,6 +15,7 @@
  */
 
 import type { IncidentActionOutcome } from '@/lib/incident-closure';
+import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
 
 export type OrderLine = {
   readonly sku: string;
@@ -266,18 +267,5 @@ export function recommendationBody(
  *    그대로 쓴다. 문구만 이 화면 것으로 바꾼다.
  */
 export function orderActionCopy(outcome: IncidentActionOutcome): string {
-  switch (outcome.kind) {
-    case 'applied':
-      return '';
-    case 'conflict':
-      return '그 사이에 발주안이 바뀌었습니다. 화면을 새로 고쳐 지금 판을 확인한 뒤 다시 시도해 주세요.';
-    case 'denied':
-      return '이 매장의 발주안을 변경할 권한이 없습니다.';
-    case 'gated':
-      return '발주 기능이 아직 열리지 않았습니다. 기다린다고 열리지는 않습니다.';
-    case 'invalid':
-      return '입력한 내용을 다시 확인해 주세요.';
-    case 'failed':
-      return '기록하지 못했습니다. 잠시 후 다시 시도해 주세요.';
-  }
+  return writeCopy(outcome, WRITE_SUBJECTS.order);
 }

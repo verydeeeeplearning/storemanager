@@ -10,7 +10,8 @@ import {
   factTargetLabel,
 } from '@/lib/customer-intake';
 import type { CustomerReplyContext } from '@/lib/customer-reply';
-import { incidentActionCopy, incidentActionOutcome } from '@/lib/incident-closure';
+import { incidentActionOutcome } from '@/lib/incident-closure';
+import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
 import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
 
 /**
@@ -116,7 +117,7 @@ function FactActions({
         router.refresh();
         return;
       }
-      setPhase({ kind: 'blocked', text: incidentActionCopy(outcome) });
+      setPhase({ kind: 'blocked', text: writeCopy(outcome, WRITE_SUBJECTS.customer) });
     } catch {
       setPhase({ kind: 'blocked', text: '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
     }

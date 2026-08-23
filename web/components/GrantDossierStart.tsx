@@ -11,8 +11,7 @@ import {
   startIssues,
   type DossierStartContext,
 } from '@/lib/dossier-actions';
-import { orderActionCopy } from '@/lib/order-actions';
-import { writeOutcome } from '@/lib/write-action';
+import { WRITE_SUBJECTS, writeCopy, writeOutcome } from '@/lib/write-action';
 
 /**
  * 준비실에 **들어가는 문** (PLAN_54 C9 Phase 6).
@@ -95,7 +94,7 @@ export function GrantDossierStart({
         else router.refresh();
         return;
       }
-      setPhase({ kind: 'blocked', text: orderActionCopy(outcome) });
+      setPhase({ kind: 'blocked', text: writeCopy(outcome, WRITE_SUBJECTS.dossierStart) });
     } catch {
       setPhase({ kind: 'blocked', text: '시작하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
     }

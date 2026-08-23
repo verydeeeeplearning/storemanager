@@ -290,7 +290,61 @@ def test_write_outcome_requires_an_explicit_envelope() -> None:
     )
 
 
-# ── 5. 등재된 공백: 아직 공용 판정기를 쓰지 않는 표면 ─────────────────────────
+# ── 5. 주어 서술자는 등록부 밖에서 만들어지지 않는다 ──────────────────────────
+
+#: `WriteSubject` 리터럴을 알아보는 표지. 🔒 등록부에만 있어야 한다.
+_SUBJECT_MARKER = "failedVerb"
+#: 문장 자체가 코드에 다시 나타나는 것을 잡는 표지(한 조각이면 충분하다).
+_SENTENCE_MARKER = "기다린다고 열리지는 않습니다"
+
+
+def _web_sources() -> tuple[Path, ...]:
+    return tuple(
+        path
+        for path in sorted((_WEB / "lib").glob("*.ts"))
+        + sorted((_WEB / "components").glob("*.tsx"))
+        if ".test." not in path.name
+    )
+
+
+def test_write_subjects_live_only_in_the_registry() -> None:
+    """등록부를 우회해 서술자를 만들면 "잠시 후" 규칙 검사가 그 문장을 **못 본다.**
+
+    🔴 이것이 실제로 일어난 모양이다. 규칙은 `incident-closure.test.ts` 와
+       `inventory-entry.test.ts` 가 각각 자기 함수에 대해서만 확인했고, 나중에 생긴
+       문장 4벌은 아무도 확인하지 않았다([[register-gaps-as-sensors]] 의 크기 맞추기).
+    """
+
+    sources = _web_sources()
+    assert len(sources) >= 100, f"웹 소스 열거가 {len(sources)}건이다 — 대조가 공허하다"
+    for path in sources:
+        if path.name == "write-action.ts":
+            continue
+        source = _ts_source(path)
+        assert _SUBJECT_MARKER not in source, (
+            f"{path.name} 이 `WriteSubject` 를 직접 만든다. `WRITE_SUBJECTS` 에 등재하라 — "
+            "등록부 밖의 문장은 write-action.test.ts 의 규칙 검사를 받지 않는다."
+        )
+        assert _SENTENCE_MARKER not in source, (
+            f"{path.name} 이 차단 문장을 손으로 다시 쓴다. `writeCopy` 를 쓰라."
+        )
+
+
+def test_the_feature_copy_functions_delegate() -> None:
+    """세 개의 옛 copy 함수는 이제 껍데기다 — 자기 switch 를 되살리면 규칙이 갈라진다."""
+
+    for name, subject in (
+        ("incident-closure.ts", "incident"),
+        ("order-actions.ts", "order"),
+        ("inventory-entry.ts", "inventory"),
+    ):
+        source = _ts_source(_WEB / "lib" / name)
+        assert f"writeCopy(outcome, WRITE_SUBJECTS.{subject})" in source, (
+            f"{name} 이 `writeCopy` 로 위임하지 않는다"
+        )
+
+
+# ── 6. 등재된 공백: 아직 공용 판정기를 쓰지 않는 표면 ─────────────────────────
 
 
 def test_the_operation_session_screens_have_not_adopted_the_shared_judge_yet() -> None:
