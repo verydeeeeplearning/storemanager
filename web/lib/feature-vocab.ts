@@ -469,6 +469,40 @@ export function exportFormatLabel(format: string): string {
   return EXPORT_FORMAT_LABEL[format] ?? unknown(format);
 }
 
+/**
+ * 수요 예측을 **무엇으로 계산했는가** (`ForecastSource`, 3종) — PLAN_54 C8 Phase 7.
+ *
+ * 🔒 `user_input` 은 실패가 아니라 **대체 경로**다. 그 차이를 문구가 흐리면 점주는
+ *    고장이라고 생각하고 손 입력을 멈춘다 — 그러면 예측이 아예 꺼진다(`disabled`).
+ */
+const FORECAST_SOURCE_LABEL: Record<string, string> = {
+  pos: 'POS 기록',
+  user_input: '직접 입력한 표본',
+  disabled: '계산하지 못함',
+};
+
+export function forecastSourceLabel(source: unknown): string | null {
+  return typeof source === 'string' ? (FORECAST_SOURCE_LABEL[source] ?? source) : null;
+}
+
+/**
+ * 예측 저하 사유.
+ *
+ * ⚠️ 백엔드의 `reason` 은 **영문 한 문장**이고 계약 enum 이 아니다. 통째로 대조하면
+ *    문장이 조금만 바뀌어도 안 맞으므로 접두사로 가른다 — 마진 경고와 같은 방식이다.
+ */
+const FORECAST_REASON_PREFIX: readonly { readonly prefix: string; readonly label: string }[] = [
+  {
+    prefix: 'POS quality below threshold',
+    label: 'POS 기록의 품질이 기준에 못 미치고, 직접 입력한 표본도 없어 계산하지 못했습니다.',
+  },
+];
+
+export function forecastReasonLabel(reason: string): string {
+  const matched = FORECAST_REASON_PREFIX.find((entry) => reason.startsWith(entry.prefix));
+  return matched ? matched.label : unknown(reason);
+}
+
 export const VOCAB_FOR_TEST = {
   marginZones: MARGIN_ZONE_LABEL,
   totalsScopes: TOTALS_SCOPE_LABEL,
@@ -496,4 +530,6 @@ export const VOCAB_FOR_TEST = {
   orderSourceModes: ORDER_SOURCE_MODE_LABEL,
   arrivalEvents: ARRIVAL_EVENT_LABEL,
   exportFormats: EXPORT_FORMAT_LABEL,
+  forecastSources: FORECAST_SOURCE_LABEL,
+  forecastReasonPrefixes: FORECAST_REASON_PREFIX,
 } as const;

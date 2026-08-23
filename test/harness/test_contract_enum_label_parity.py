@@ -74,6 +74,7 @@ _WEB_LIB = _ROOT / "web" / "lib"
 _INTERNAL_OPS_PY = _ROOT / "src" / "infrastructure" / "api" / "internal_operations.py"
 _PHASE2_OPS_PY = _ROOT / "src" / "application" / "use_cases" / "phase2_operations.py"
 _WEB_COMPONENTS = _ROOT / "web" / "components"
+_PHASE2_GROWTH = _ROOT / "src" / "domain" / "entities" / "phase2_growth.py"
 _F07_MIGRATION = (
     _ROOT
     / "src"
@@ -1284,4 +1285,47 @@ def test_order_proposal_schema_vocabularies_have_labels() -> None:
     web = _label_map(_FEATURE_VOCAB, "ORDER_SOURCE_MODE_LABEL")
     assert set(web) == source_mode | endpoint, (
         f"발주안 출처 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(source_mode | endpoint)}"
+    )
+
+
+def test_forecast_source_labels_match_the_contract() -> None:
+    """수요 예측을 **무엇으로 계산했는가** (C8 Phase 7).
+
+    🔒 `user_input` 은 실패가 아니라 **대체 경로**다. 그것을 고장으로 읽히게 적으면
+       점주가 손 입력을 멈추고, 그러면 예측이 아예 꺼진다(`disabled`).
+    """
+    source = _PHASE2_GROWTH.read_text(encoding="utf-8")
+    match = re.search(r"ForecastSource = Literal\[([^\]]*)\]", source)
+    assert match, "`ForecastSource` 를 못 찾았다 — 이름이 바뀌었으면 이 센서도 옮겨라."
+    backend = set(re.findall(r'"([a-z_]+)"', match.group(1)))
+    assert backend == {"pos", "user_input", "disabled"}, (
+        f"예측 출처가 {sorted(backend)} 로 바뀌었다 — `FORECAST_SOURCE_LABEL` 갱신."
+    )
+
+    web = _label_map(_FEATURE_VOCAB, "FORECAST_SOURCE_LABEL")
+    assert set(web) == backend, (
+        f"예측 출처 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
+    )
+
+
+def test_the_forecast_degradation_sentence_is_translated() -> None:
+    """🔴 저하 사유가 **영문 한 문장**이다 — enum 이 아니라 접두사로 가른다 (C8 Phase 7)."""
+
+    source = _PHASE2_GROWTH.read_text(encoding="utf-8")
+    sentences = re.findall(r'"(POS quality[^"]*)"', source)
+    assert sentences, "저하 사유 문장을 못 찾았다 — 문구가 바뀌었으면 접두사를 갱신하라."
+
+    prefixes = re.findall(
+        r"prefix: '([^']+)'",
+        _record_body(
+            _strip_ts_comments(_FEATURE_VOCAB.read_text(encoding="utf-8")),
+            "FORECAST_REASON_PREFIX",
+        )
+        or _FEATURE_VOCAB.read_text(encoding="utf-8"),
+    )
+    covered = [
+        sentence for sentence in sentences if any(sentence.startswith(item) for item in prefixes)
+    ]
+    assert len(covered) == len(sentences), (
+        f"한글로 옮기지 못하는 저하 사유가 있다: {sorted(set(sentences) - set(covered))}"
     )
