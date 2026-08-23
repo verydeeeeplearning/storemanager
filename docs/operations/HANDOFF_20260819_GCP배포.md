@@ -232,6 +232,30 @@ node --test web/lib/e2e-mock.test.mjs        # 6 passed
 
 **5·6·7 은 4 없이도 착수할 수 있다** — 서로 독립이다. 1·2 만 순서가 강제된다.
 
+> 🔴 **2026-08-23 추가 — 4번의 전제가 하나 늘었다 (PLAN_54 C9 Phase 7).**
+>
+> 공고 인입(`scripts/run_grants_ingest.py`)에 Cloud Run Job + Scheduler 를 붙이면서
+> `BIZINFO_CRTFC_KEY` 를 런타임 시크릿 목록에 넣었다. `GCP_RUNTIME_SECRET_MAP` 은
+> **정확 일치**(개수까지 본다)라, 그 시크릿을 Secret Manager 에 만들고 map 에 넣기 전에는
+> `backend-deploy.yml` 이 *"Validate immutable production configuration"* 에서 죽는다.
+>
+> `deploy/gcp/bootstrap-production.sh` 는 이미 그 컨테이너를 만들도록 갱신했으므로,
+> **3번(bootstrap)을 다시 돌리면 자동으로 생긴다.** 그 뒤 콘솔에서 실제 키 값을 넣으면
+> 된다(bootstrap 은 빈 시크릿만 만든다 — 값은 사람이 넣는다).
+>
+> 🔒 **왜 옵션으로 두지 않았나.** 키가 없으면 인입 Job 은 실패하지 않고 **매일 0건**을
+> 수집한다. 그리고 0건은 이 배치에서 정상이다(공고가 없는 날이 있다). 두 사실이 겹치면
+> 아무 신호도 남지 않고, F06 은 *"지금 맞는 공고가 없습니다"* 라는 정상 화면을 계속
+> 띄운다. 배포가 큰 소리로 죽는 편이 낫다고 판단했다.
+>
+> ⚠️ 인입 Job 은 **migration SA** 로 돈다(`grants_catalog` 가 전역 행이라 소유자 롤이
+> 필요하다). bootstrap 의 시크릿 접근 루프는 api SA 에게만 열어 주므로 이 키에는
+> `grant_secret_access "$BIZINFO_SECRET_ID" "$migration_email"` 한 줄이 따로 있다 —
+> 지우면 위의 "매일 0건" 상태가 그대로 재현된다.
+>
+> 위 표의 5번(인입·파기 워커)과는 **다른 워커**다. 5번은 OKF 지식 플레인이고 이것은
+> 지원사업 공고다. 5번을 등재한 센서(`test_backend_deploy_workflow.py`)는 그대로 유효하다.
+
 ### 3.1 그 밖의 차단 항목 (배포와 별개, 참고)
 
 `PLAN_00 §1.1` 레지스터 기준 `Blocking` 13건. 배포 자체를 막지 않는 것들:

@@ -109,6 +109,25 @@ pytest -m "not awaiting_impl"  # 지금 도는 것(센서·self-check·미러·c
 pytest -m security             # 침투/회귀 (권한상승·cross-tenant·injection·자동제출금지)
 ```
 
+> 🔴 **Phase 마다 전체 스위트를 돌리지 않는다** (사용자 지시 2026-08-22, 2회 반복).
+>
+> 위 목록은 **무엇을 검증하는가**의 정본이지 **언제 전부 돌리는가**가 아니다. 전체
+> `pytest` 는 16~20분이고 Phase 하나의 국소 실행은 0.1~25초다 — 매 Phase 전량 실행은
+> TDD 가 아니라 **게이트**가 된다(빨간 것을 빨리 보는 것이 TDD 의 요점이다).
+>
+> | 언제 | 무엇을 |
+> |---|---|
+> | Phase 마다 | 바뀐 파일·영향받는 디렉터리 + `ruff check` + `ruff format --check` (+`mypy src` — `src/` 를 만졌을 때) |
+> | 계약을 바꿨을 때 | **전체** — `ports` 패키지·마이그레이션·공유 enum·새 라우트·배포 워크플로 |
+> | 묶음(번들) 종료 시 | **전체 한 번** (clean full run) |
+>
+> ⚠️ 국소 실행의 위험은 **다른 디렉터리의 센서가 조용히 깨지는 것**이다
+> (`refactor-blinds-the-sensor` · `narrow-test-runs-hide-broken-doubles`). 그래서 웹
+> 파일을 만졌으면 `test/harness/` 는 통째로 돌린다 — 그쪽 센서들이 웹 소스를 읽는다.
+>
+> 🔒 **돌리지 않은 숫자를 커밋 메시지에 적지 마라.** 적는 순간 그것은 측정이 아니라
+> 주장이 되고, 다음 사람은 그것을 측정으로 읽는다.
+
 🔒 **명령줄에 `-q` 를 더하지 마라** (실측 2026-08-18). `pyproject.toml` 의
 `addopts = "-q --strict-markers"` 에 하나 더 붙으면 `-qq` 가 되고, pytest 는 그때
 마지막 **`N passed` 줄을 지운다.** 그 줄은 단순한 장식이 아니라 **테스트가 사라진 것을
