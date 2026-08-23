@@ -480,7 +480,8 @@ export type FeatureMutationKind =
   | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
   | 'campaign-manual-result'
-  | 'customer-intake' | 'customer-fact-request';
+  | 'customer-intake' | 'customer-fact-request'
+  | 'customer-segment' | 'campaign-draft';
 
 /** Exact browser-to-BFF bodies. Actor, role and tenant fields are never accepted. */
 export function featureMutation(
@@ -809,6 +810,22 @@ export function featureMutation(
       });
       case 'incident-reopen': return shape(value, {
         ...expectedVersion, occurredAt: isoTime, nextCheckAt: isoTime, evidenceRef: opaque,
+      });
+      // 🔴 발송안 앞의 두 문은 **BFF 조차 없었다**(PLAN_54 C7 Phase 7). 발송안은
+      //    캠페인 초안을 요구하고, 캠페인 초안은 고객 세그먼트를 요구한다 —
+      //    사슬의 앞 두 칸이 비어 있어서 마지막 칸은 부를 수가 없었다.
+      case 'customer-segment': return shape(value, {
+        storeId: uuid, name: text(1, 300), minVisits: integer(0, 1000),
+        frequencyCap: integer(1, 100),
+      }, { purpose: text(1, 100) });
+      case 'campaign-draft': return shape(value, {
+        storeId: uuid, segmentId: uuid, name: text(1, 300), templateId: text(1, 300),
+        message: text(1, 4000), frequencyCap: integer(1, 100),
+        // 🔒 **심사 통과 주장은 브라우저에서 받지 않는다.** 친구톡 템플릿 심사는 사람이
+        //    하는 외부 절차라, 화면이 `true` 를 실을 수 있으면 심사받지 않은 문구가
+        //    승인된 것처럼 기록된다.
+        templateApproved: literal(false),
+        idempotencyKey: text(8, 200),
       });
       case 'campaign-plan': return shape(value, {
         campaign_id: uuid, expected_version: integer(0), template_version: text(1, 300),

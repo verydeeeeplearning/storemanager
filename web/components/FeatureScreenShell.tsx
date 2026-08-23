@@ -36,7 +36,17 @@ export async function FeatureScreenShell({
    * 🔒 **매장과 영업일을 받아야** 그릴 수 있으므로 셸이 넘겨준다. 화면이 각자
    *    `loadStoreContext()` 를 또 부르면 셸이 고른 매장과 갈릴 수 있다.
    */
-  footer?: (context: { storeId: string; businessDate: string }) => React.ReactNode;
+  footer?: (context: {
+    storeId: string;
+    businessDate: string;
+    /**
+     * 읽기에 **성공했을 때만** 실린다 (PLAN_54 C7 Phase 7).
+     *
+     * 🔒 조치를 열지 말지는 파싱된 계약 값으로 판단해야 한다. 못 읽었으면 `undefined`
+     *    이고, 그때 문을 여는 것은 눌러 봐야 422 인 자리를 만드는 일이다.
+     */
+    view?: FeatureView;
+  }) => React.ReactNode;
 }) {
   const screen = featureScreenOf(feature);
   // 🔒 **선택된 매장**이다. `stores[0]` 를 쓰면 다점포 점주가 2호점을 영원히 못 본다(`E0`).
@@ -75,7 +85,12 @@ export async function FeatureScreenShell({
            순간인데, 성공 분기에만 두면 정확히 그때 사라진다 — 빈 상태가 권하는 길이
            빈 상태에서만 안 보이는 셈이다.
       */}
-      {store && footer?.({ storeId: store.id, businessDate })}
+      {store
+        && footer?.({
+          storeId: store.id,
+          businessDate,
+          view: load?.kind === 'ok' ? load.data : undefined,
+        })}
     </AppShell>
   );
 }

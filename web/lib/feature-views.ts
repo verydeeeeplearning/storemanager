@@ -64,6 +64,17 @@ export type FeatureViewItem = {
   href?: string;
 };
 
+/**
+ * F10 발송안을 열지 말지 정하는 재료 (PLAN_54 C7 Phase 7).
+ *
+ * 🔒 사람 말과 따로 싣는다 — 백엔드는 `recommend_campaign` 기회에서만 발송안을 받고,
+ *    그 판단을 헤드라인 문구로 하면 문구를 다듬는 순간 문이 열리거나 닫힌다.
+ */
+export type CampaignPlanContext = {
+  readonly opportunityId: string | null;
+  readonly recommended: boolean;
+};
+
 export type FeatureView = {
   status: FeatureStatus;
   /** 한 줄 요약 — 상태를 사람 말로. */
@@ -73,6 +84,8 @@ export type FeatureView = {
   /** 이 숫자가 무엇인지 오해하지 않게 하는 정의·범위 설명. */
   notes: { label: string; value: string }[];
   items: FeatureViewItem[];
+  /** F10 에만 있다. 다른 화면은 `undefined`. */
+  plan?: CampaignPlanContext;
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -594,6 +607,10 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
   //    수신거부율 포함), 그것을 "데이터가 없다" 로 읽으면 점주는 데이터를 채우려
   //    든다 — 정확히 반대 방향이다.
   const outcome = data.outcome;
+  const plan = {
+    opportunityId: typeof data.id === 'string' && data.id ? data.id : null,
+    recommended: outcome === 'recommend_campaign',
+  };
   if (outcome !== 'recommend_campaign') {
     return {
       status: 'insufficient',
@@ -601,6 +618,7 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
       reasons: strings(data.reasons).map(campaignReasonLabel),
       notes,
       items: [],
+      plan,
     };
   }
   return {
@@ -608,6 +626,7 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
     headline: campaignOutcomeHeadline(outcome),
     reasons: [],
     notes,
+    plan,
     // 🔒 한계는 **완료가 아니다.** 추천을 어디까지 믿어야 하는지를 말하는 줄이라
     //    초록으로 그리면 "확인된 사실"로 읽힌다.
     items: strings(data.limitations).map((limit) => ({
