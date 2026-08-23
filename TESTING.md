@@ -584,7 +584,8 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 | 언제 | 무엇이 | 지금 무엇이 지키나 |
 |---|---|---|
 | 2026-08-21 | 시연 시드가 `NOW.date()`(UTC)로 심어 마진 화면이 `blocked` (**3곳**이었다) | `test/unit/test_demo_seed_business_date.py` |
-| 2026-08-23 07:23 | 초대 수락 폼이 `datetime.now(UTC).date()` (실측으로 발견) | `src/infrastructure/api/invitations.py` 주석 + 그 모듈 테스트 |
+| 2026-08-23 07:23 | 초대 수락 폼의 `_business_today` 가 `datetime.now(UTC).date()` (실측으로 발견) | `src/infrastructure/api/invitations.py` 주석 |
+| 2026-08-23 | 🔴 **같은 파일의 만 나이 판정은 안 고쳐져 있었다** — 오늘 열아홉이 되는 사람이 그 9시간 동안 미성년으로 저장돼 법정대리인 동의를 요구받는다 | `test/integration/test_staff_invitations_pg.py` (`TestNineteenIsCountedOnTheKoreanCalendar`) |
 | 2026-08-23 | `web/` 에서 서울 날짜를 만드는 자리가 **아홉 군데**, 이름은 넷 | `test/harness/test_business_date_single_source.py` · `web/lib/business-date.test.ts` |
 | 2026-08-23 | 🔴 **공고 마감일을 UTC 날짜로 판정** — 어제 마감된 지원사업이 열려 보이고 **준비실 게이트를 통과**했다 | `test/unit/api/test_grant_korean_business_day.py` · `test/integration/test_grant_match_api_pg.py`(KST 경계 3건) |
 

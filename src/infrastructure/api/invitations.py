@@ -463,7 +463,12 @@ class PostgresInvitationAcceptanceService:
         hire_date: date,
     ) -> AcceptedInvitationDTO:
         now = self._clock()
-        is_minor = _is_minor(birth_date, now.date())
+        # 🔴 여기가 `now.date()` 였다. 서버는 UTC 로 돌므로 KST 00:00~09:00 에는
+        #    하루 전이고, 그러면 **오늘 열아홉이 되는 사람**이 그 9시간 동안
+        #    미성년으로 판정돼 법정대리인 동의를 요구받는다. 같은 파일의
+        #    `_business_today` 가 2026-08-23 에 정확히 같은 이유로 고쳐졌는데,
+        #    이 줄은 남아 있었다 — 한 파일 안에서도 두 어휘가 갈린다.
+        is_minor = _is_minor(birth_date, kst_date(now))
 
         # 🔒 도메인 게이트를 **DB 를 열기 전에** 통과시킨다. 동의 없음·미고용은 여기서
         #    거부되고, 그러면 트랜잭션이 시작조차 하지 않는다.
