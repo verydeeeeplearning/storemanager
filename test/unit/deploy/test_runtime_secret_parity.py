@@ -2,7 +2,7 @@
 
 ## 🔴 왜 필요한가
 
-같은 13개 키 목록이 세 곳에 있다:
+같은 14개 키 목록이 세 곳에 있다:
 
 | # | 출처 | 역할 |
 |---|---|---|
@@ -35,7 +35,8 @@ RUNBOOK = Path("docs/operations/AGENT_RUNTIME_PRODUCTION_ROLLOUT.md")
 
 # 파서가 무엇을 찾아야 하는지 아는 앵커. 세 곳 모두에 반드시 있다.
 _ANCHORS = ("STOREOS_APP_DSN", "DEEPSEEK_API_KEY", "LANGFUSE_SECRET_KEY")
-_EXPECTED_COUNT = 13
+#: PLAN_54 C9 Phase 7 — 공고 인입(`BIZINFO_CRTFC_KEY`)이 더해져 14 가 됐다.
+_EXPECTED_COUNT = 14
 
 
 def _checked(name: str, keys: set[str]) -> set[str]:

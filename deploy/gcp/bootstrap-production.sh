@@ -36,6 +36,7 @@ readonly -a RUNTIME_SECRET_KEYS=(
   STOREOS_SCOPED_CREDENTIALS_JSON
   SANDBOX_CONTROL_ENDPOINT
   OUTBOX_DISPATCH_HMAC_KEY
+  BIZINFO_CRTFC_KEY
 )
 readonly -a RUNTIME_SECRET_IDS=(
   storeos-app-dsn
@@ -51,10 +52,13 @@ readonly -a RUNTIME_SECRET_IDS=(
   storeos-scoped-credentials-json
   sandbox-control-endpoint
   outbox-dispatch-hmac-key
+  bizinfo-crtfc-key
 )
 readonly MIGRATION_SECRET_ID="storeos-migration-dsn"
 readonly KP_WRITER_SECRET_ID="kp-database-url"
 readonly LAB_REVIEW_KEYS_SECRET_ID="lab01-trusted-reviewer-keys"
+#: 기업마당 인증키 — 공고 인입 Job 전용 (PLAN_54 C9 Phase 7).
+readonly BIZINFO_SECRET_ID="bizinfo-crtfc-key"
 
 die() {
   printf 'error: %s\n' "$*" >&2
@@ -479,6 +483,10 @@ ensure_secrets_and_access() {
   done
   grant_secret_access "${RUNTIME_SECRET_IDS[0]}" "$migration_email"
   grant_secret_access "${RUNTIME_SECRET_IDS[9]}" "$migration_email"
+  # 🔴 공고 인입 Job 은 **migration SA** 로 돈다(전역 행을 쓰므로 소유자 롤이 필요하다).
+  #    위 루프는 api SA 에게만 열어 주므로, 이 한 줄이 없으면 Job 이 시크릿을 못 읽고
+  #    매일 조용히 0건을 수집한다 — 0건은 이 배치에서 **정상**이라 아무 신호도 안 난다.
+  grant_secret_access "$BIZINFO_SECRET_ID" "$migration_email"
 }
 
 set_github_variables() {

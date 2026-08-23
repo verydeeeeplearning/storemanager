@@ -45,6 +45,14 @@ jobs:
       CHECKPOINTER_SETUP_JOB: ${{ vars.GCP_CHECKPOINTER_SETUP_JOB || 'store-os-checkpointer-setup' }}
       RUNTIME_BOOTSTRAP_JOB: ${{ vars.GCP_RUNTIME_BOOTSTRAP_JOB || 'store-os-runtime-bootstrap' }}
       TICK_JOB: ${{ vars.GCP_TICK_JOB || 'store-os-tick' }}
+      # 🔴 공고 인입에는 **잡도 스케줄도 없었다** (PLAN_54 C9 Phase 7 실측).
+      #    `scripts/run_grants_ingest.py` 는 자기 docstring 에 *"Cloud Run Job 이
+      #    주기적으로 치는 명령"* 이라 적어 두고 부르는 곳이 0건이었다. 그러면
+      #    `grants_catalog` 가 비고, F06 은 **실패가 아니라 빈 화면**이 된다.
+      GRANTS_INGEST_JOB: ${{ vars.GCP_GRANTS_INGEST_JOB || 'store-os-grants-ingest' }}
+      # 하루 한 번이면 충분하다 — 공고는 하루 단위로 뜨고, `ttl_days` 기반 신선도
+      # 판정도 일 단위다. 더 자주 치면 외부 API 쿼터만 쓴다.
+      GRANTS_INGEST_SCHEDULE: ${{ vars.GCP_GRANTS_INGEST_SCHEDULE || '30 4 * * *' }}
       TICK_AUDIENCE: ${{ vars.GCP_TICK_AUDIENCE || 'https://store-os.internal/tick' }}
       OUTBOX_DISPATCH_ENDPOINT: ${{ vars.OUTBOX_DISPATCH_ENDPOINT }}
       # 🚨 이 두 줄이 없어서 rollout step이 `unbound variable`로 즉사했다(2026-08-16 발견).
@@ -90,6 +98,7 @@ jobs:
             SCHEDULER_SERVICE_ACCOUNT ARTIFACT_REPOSITORY API_SERVICE \
             GCP_VPC_NETWORK GCP_VPC_SUBNET \
             MIGRATION_JOB CHECKPOINTER_SETUP_JOB RUNTIME_BOOTSTRAP_JOB TICK_JOB \
+            GRANTS_INGEST_JOB GRANTS_INGEST_SCHEDULE \
             TICK_AUDIENCE RUNTIME_SECRET_MAP \
             MIGRATION_SECRET_REF APP_DSN_SECRET_REF LAB_REVIEW_KEYS_SECRET_REF \
             OUTBOX_DISPATCH_ENDPOINT \
@@ -249,7 +258,8 @@ jobs:
             TOOL_RECEIPT_HMAC_KEY SUPABASE_URL SUPABASE_PUBLISHABLE_KEY \
             SUPABASE_SERVICE_ROLE_KEY LANGFUSE_SECRET_KEY MCP_MANIFEST_JSON \
             STOREOS_SCOPED_CREDENTIALS_JSON SANDBOX_CONTROL_ENDPOINT \
-            OUTBOX_DISPATCH_HMAC_KEY)
+            OUTBOX_DISPATCH_HMAC_KEY \
+            BIZINFO_CRTFC_KEY)
           if [ "${#secret_refs[@]}" -ne "${#required[@]}" ]; then
             echo "::error::GCP_RUNTIME_SECRET_MAP contains an unreviewed extra binding"
             exit 1
@@ -272,6 +282,7 @@ jobs:
             echo "MCP_MANIFEST_SECRET_REF=${secret_refs[MCP_MANIFEST_JSON]}"
             echo "DEEPSEEK_API_KEY_SECRET_REF=${secret_refs[DEEPSEEK_API_KEY]}"
             echo "OPENAI_API_KEY_SECRET_REF=${secret_refs[OPENAI_API_KEY]}"
+            echo "BIZINFO_KEY_SECRET_REF=${secret_refs[BIZINFO_CRTFC_KEY]}"
           } >> "$GITHUB_ENV"
 
       - name: Authenticate with keyless Workload Identity Federation
@@ -400,6 +411,39 @@ jobs:
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
           gcloud run jobs execute "$RUNTIME_BOOTSTRAP_JOB" \
             --project "$PROJECT_ID" --region "$REGION" --wait --quiet
+
+      - name: Deploy and schedule the grant ingest job
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 🔒 여기서 `execute` 하지 않는다. 배포마다 실행하면 외부 공고 API 를 배포 횟수만큼
+          #    치게 되고, 그 호출은 되돌릴 수 없다. 주기 실행은 Scheduler 가 소유한다.
+          gcloud run jobs deploy "$GRANTS_INGEST_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$MIGRATION_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/run_grants_ingest.py \
+            --set-env-vars APP_ENV=prod \
+            --set-secrets "STOREOS_SERVICE_DSN=${MIGRATION_SECRET_REF},BIZINFO_CRTFC_KEY=${BIZINFO_KEY_SECRET_REF}" \
+            --tasks 1 --max-retries 1 --task-timeout 20m --quiet
+          # Scheduler 가 Cloud Run **Job** 을 치는 방법은 Admin API 의 `:run` 이다
+          # (서비스와 달리 URL 이 없다). OIDC 가 아니라 OAuth 를 쓴다.
+          ingest_uri="https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/${GRANTS_INGEST_JOB}:run"
+          ingest_args=(--project "$PROJECT_ID" --location "$REGION" \
+            --schedule "$GRANTS_INGEST_SCHEDULE" --time-zone "Asia/Seoul" \
+            --uri "$ingest_uri" --http-method POST \
+            --oauth-service-account-email "$SCHEDULER_SERVICE_ACCOUNT" \
+            --attempt-deadline 30m --max-retry-attempts 2 \
+            --min-backoff 60s --max-backoff 10m --quiet)
+          if gcloud scheduler jobs describe "$GRANTS_INGEST_JOB" \
+            --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1; then
+            gcloud scheduler jobs update http "$GRANTS_INGEST_JOB" "${ingest_args[@]}"
+          else
+            gcloud scheduler jobs create http "$GRANTS_INGEST_JOB" "${ingest_args[@]}"
+          fi
 
       - name: Capture immutable production rollback snapshot
         id: snapshot

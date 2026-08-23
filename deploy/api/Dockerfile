@@ -15,6 +15,9 @@ COPY src /app/src
 COPY scripts/bootstrap_storeos_runtime.py /app/scripts/bootstrap_storeos_runtime.py
 COPY scripts/contract_runtime_executable_digest.py /app/scripts/contract_runtime_executable_digest.py
 COPY scripts/migrate_storeos.py /app/scripts/migrate_storeos.py
+# 🔴 이 줄이 없어서 공고 인입이 **이미지에 없었다** (PLAN_54 C9 Phase 7 실측).
+#    `scripts/` 는 파일 단위로만 복사되므로, Job 을 만들어도 실행 파일이 없다.
+COPY scripts/run_grants_ingest.py /app/scripts/run_grants_ingest.py
 COPY scripts/setup_storeos_checkpointer.py /app/scripts/setup_storeos_checkpointer.py
 COPY scripts/smoke_model_providers.py /app/scripts/smoke_model_providers.py
 COPY docs/release/lab01 /app/docs/release/lab01

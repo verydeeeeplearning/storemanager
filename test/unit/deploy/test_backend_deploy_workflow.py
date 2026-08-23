@@ -359,8 +359,9 @@ def test_private_backends_use_direct_vpc_egress() -> None:
     deploy_commands = re.findall(
         r"gcloud run (?:jobs deploy|deploy) .*?--quiet", source, flags=re.DOTALL
     )
-    # Provider smoke, expand/contract migration, runtime bootstrap, and API candidate.
-    assert len(deploy_commands) == 6
+    # Provider smoke, expand/contract migration, checkpointer setup, runtime bootstrap,
+    # API candidate, **공고 인입**(PLAN_54 C9 Phase 7).
+    assert len(deploy_commands) == 7
     for command in deploy_commands:
         assert '--network "$GCP_VPC_NETWORK"' in command
         assert '--subnet "$GCP_VPC_SUBNET"' in command
@@ -402,8 +403,10 @@ _PRODUCTION_RUN_TARGETS = (
     "CHECKPOINTER_SETUP_JOB",
     "RUNTIME_BOOTSTRAP_JOB",
     "TICK_JOB",
+    # PLAN_54 C9 Phase 7 — 공고 인입 잡. 없어서 `grants_catalog` 가 영원히 비었다.
+    "GRANTS_INGEST_JOB",
 )
-"""`backend-deploy.yml` 이 실제로 만드는 Cloud Run 대상 전부 (`:43-47`)."""
+"""`backend-deploy.yml` 이 실제로 만드는 Cloud Run 대상 전부."""
 
 _UNDEPLOYED_WORKERS = (
     "scripts/run_okf_ingest_worker.py",

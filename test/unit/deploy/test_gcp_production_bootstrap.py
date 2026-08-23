@@ -67,8 +67,14 @@ def test_bootstrap_creates_seoul_only_empty_secrets_with_scoped_access() -> None
         "STOREOS_SCOPED_CREDENTIALS_JSON",
         "SANDBOX_CONTROL_ENDPOINT",
         "OUTBOX_DISPATCH_HMAC_KEY",
+        # PLAN_54 C9 Phase 7 — 공고 인입. 없으면 `grants_catalog` 가 영원히 빈다.
+        "BIZINFO_CRTFC_KEY",
     ]
     assert _array(source, "RUNTIME_SECRET_KEYS") == expected_runtime_keys
+    # 🔴 인입 Job 은 migration SA 로 돈다 — 위 루프(api SA)만으로는 키를 못 읽는다.
+    #    못 읽으면 실패가 아니라 **매일 0건**이고, 0건은 이 배치에서 정상이다.
+    assert 'readonly BIZINFO_SECRET_ID="bizinfo-crtfc-key"' in source
+    assert 'grant_secret_access "$BIZINFO_SECRET_ID" "$migration_email"' in source
     assert 'readonly KP_WRITER_SECRET_ID="kp-database-url"' in source
     assert 'revoke_secret_access "$KP_WRITER_SECRET_ID" "$api_email"' in source
     assert 'grant_secret_access "$KP_WRITER_SECRET_ID" "$migration_email"' in source
