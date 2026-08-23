@@ -66,6 +66,8 @@ _LABOR_CORRECTION_TSX = _ROOT / "web" / "components" / "LaborCorrectionSection.t
 _ATTENDANCE_VO = _ROOT / "src" / "domain" / "value_objects" / "attendance.py"
 _SHIFT = _ROOT / "src" / "domain" / "entities" / "shift.py"
 _OPS_DEEP_TS = _ROOT / "web" / "lib" / "ops-deep.ts"
+_SCHEDULE_AUTHORING_TS = _ROOT / "web" / "lib" / "schedule-authoring.ts"
+_WEB_LIB = _ROOT / "web" / "lib"
 #: import 로 읽는 어휘는 파일 경로가 필요 없다 — 그래도 `Pair` 모양을 지키려고 둔다.
 _OPERATIONS_MODULE = "src.infrastructure.api.operations"
 _OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
@@ -808,4 +810,39 @@ def test_tenant_wide_roles_are_a_subset_of_what_the_schema_accepts() -> None:
     assert tenant_wide <= _sql_role_vocabulary(), (
         "스키마가 받지 않는 역할이 테넌트 전역으로 선언됐다 — 그 값은 멤버십 행에 "
         "존재할 수 없으므로 영원히 죽은 분기다."
+    )
+
+
+def test_the_schedule_ruleset_version_has_one_source() -> None:
+    """초안이 **어떤 규칙으로 평가됐는지** 기록하는 값이 한 곳에서만 온다 (C6 Phase 4).
+
+    🔴 `CreateScheduleDraftBody.ruleset_version` 은 **호출자가 지어내는** 문자열이고
+       서버는 그것을 그대로 저장한다(검증하지 않는다). 규칙을 실제로 적용하는 것은
+       `labor_constraints` 인데 "무슨 규칙으로 봤는가" 를 클라이언트가 적으니, 기록이
+       사실과 어긋날 수 있고 어긋나도 아무도 모른다.
+
+    🔒 서버가 검증하지 않으므로 **이 센서가 대신 지킨다** — 제품 경로가 도메인 상수
+       하나만 보내는지. 값 자체는 `labor_constraints` 를 import 해서 읽는다(재구성 금지).
+    """
+
+    from src.domain.services.labor_constraints import RULESET_VERSION
+
+    source = _SCHEDULE_AUTHORING_TS.read_text(encoding="utf-8")
+    mirrored = re.findall(r"export const SCHEDULE_RULESET_VERSION = '([^']+)'", source)
+    assert mirrored == [RULESET_VERSION], (
+        f"웹의 미러가 {mirrored} 인데 도메인 정본은 {RULESET_VERSION!r} 이다 — "
+        f"둘이 갈리면 기록에 남는 규칙집합 이름이 실제로 적용된 규칙과 달라진다."
+    )
+
+    # 🔒 **웹 어디에서도 리터럴로 적지 않는다.** 미러가 있어도 다른 곳에서 문자열을
+    #    직접 쓰면 그 경로만 조용히 갈린다 — 이 레포가 상한 숫자에서 이미 겪은 모양이다.
+    literal_writers: list[str] = []
+    for path in sorted(_WEB_LIB.rglob("*.ts")):
+        if path.name.endswith(".test.ts"):
+            continue
+        for match in re.finditer(r"ruleset_version:\s*([^,\n]+)", path.read_text(encoding="utf-8")):
+            if match.group(1).strip().startswith(("'", '"', "`")):
+                literal_writers.append(f"{path.relative_to(_ROOT).as_posix()}: {match.group(1)}")
+    assert literal_writers == [], "규칙집합 버전을 문자열 리터럴로 적는 곳이 있다: " + "; ".join(
+        literal_writers
     )

@@ -36,6 +36,17 @@ from src.domain.entities.shift import (
 )
 from src.domain.errors import InsufficientInputError
 
+#: 이 초안이 **어떤 규칙집합으로 평가됐는지**를 기록에 남기는 값 (PLAN_54 C6 Phase 4).
+#:
+#: 🔴 이 상수가 없어서 `CreateScheduleDraftBody.ruleset_version` 을 **호출자가 지어내고**
+#:    있었다(테스트는 `"labor-rules:test-v1"`). 규칙을 실제로 적용하는 것은 이 모듈인데
+#:    "무슨 규칙으로 봤는가" 는 클라이언트가 적는 구조라, 기록이 사실과 어긋날 수 있다.
+#: 🔒 `margin_observation.RULESET_VERSION` 과 같은 자리·같은 규약이다 — 규칙을 캡슐화한
+#:    모듈이 자기 버전을 소유한다.
+#: ⚠️ **서버는 이 값을 검증하지 않는다.** 지금은 받은 문자열을 그대로 저장한다. 그래서
+#:    제품 경로가 이 상수만 보내는지를 `test_contract_enum_label_parity` 가 대신 고정한다.
+RULESET_VERSION = "f03.labor-constraints.v1"
+
 _PRECISION = 6
 
 

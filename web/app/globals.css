@@ -834,3 +834,11 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .staff-availability-choice select { min-height: var(--touch-min); min-width: 84px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--panel); font: inherit; font-size: 14px; }
 .staff-availability-time { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .staff-availability-time input { min-height: var(--touch-min); min-width: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--paper); font: inherit; font-size: 14px; }
+
+/* ─── 근무표 작성 `F03` (PLAN_54 C6 Phase 4) ──────────────────────────────── */
+
+.sched-authoring-step { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--sub); }
+/* 🔒 `.gate-row` 는 flex 다 — grid 문법을 얹으면 조용히 무시되고 좁은 폭에서 잘린다. */
+.sched-assign-row { flex-wrap: wrap; }
+.sched-assign-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.sched-assign-fields select, .sched-assign-fields input { min-height: var(--touch-min); min-width: 0; max-width: 150px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--panel); font: inherit; font-size: 14px; }

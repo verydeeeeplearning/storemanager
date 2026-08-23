@@ -121,10 +121,37 @@ export type ScheduleDraftView = {
   confirmable: boolean;
 };
 
+/**
+ * 근무 주기 (PLAN_54 C6 Phase 4).
+ *
+ * 🔴 읽기 모델은 `cycles` 를 **주고 있었는데** 이 파서가 개수만 세고 버렸다. 그래서
+ *    점주 화면은 초안을 볼 수는 있어도 **어느 주기에 초안을 만들지** 지목할 수 없었다 —
+ *    `POST /v1/schedules/cycles/{cycle_id}/drafts` 가 부를 수 없는 문이 된 이유다.
+ *    직원 쪽에서도 똑같은 일이 있었다(C6 Phase 3).
+ */
+export type ScheduleCycleView = {
+  id: string;
+  weekStart: string;
+  status: string;
+  /** 다음 초안의 `expected_version` 에 **그대로** 넣는 값이다. */
+  currentDraftVersion: number;
+  inputDeadline: string | null;
+};
+
+/** 주기 상태 어휘 — 백엔드 `ScheduleCycleDTO.status` 와 같은 값이어야 한다. */
+export const SCHEDULE_CYCLE_STATUS_LABEL: Record<string, string> = {
+  planning: '입력 받는 중',
+  draft_ready: '초안 검토 중',
+  approval_required: '승인 대기',
+  confirmed: '확정됨',
+  cancelled: '취소됨',
+};
+
 export type ScheduleBoardView = {
   drafts: ScheduleDraftView[];
   confirmedShiftCount: number;
   cycleCount: number;
+  cycles: ScheduleCycleView[];
 };
 
 /**
@@ -238,10 +265,29 @@ export function parseScheduleBoard(value: unknown): ScheduleBoardView | null {
     });
   }
 
+  const projectedCycles: ScheduleCycleView[] = [];
+  for (const cycle of cycles) {
+    const id = string(cycle.id);
+    const weekStart = string(cycle.week_start);
+    const status = string(cycle.status);
+    const currentDraftVersion = integer(cycle.current_draft_version);
+    // 🔒 버전이 숫자가 아니면 **그 주기를 버린다.** 0 으로 접으면 다음 초안이 남의
+    //    버전을 덮어쓰고, CAS 가 지키려는 것이 사라진다.
+    if (!id || !weekStart || !status || currentDraftVersion === null) return null;
+    projectedCycles.push({
+      id,
+      weekStart,
+      status,
+      currentDraftVersion,
+      inputDeadline: string(cycle.input_deadline),
+    });
+  }
+
   return {
     drafts: projected,
     confirmedShiftCount: shifts.length,
     cycleCount: cycles.length,
+    cycles: projectedCycles,
   };
 }
 

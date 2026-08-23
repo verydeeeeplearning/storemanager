@@ -53,14 +53,30 @@ function draft(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function scheduleEnvelope(drafts: Record<string, unknown>[]) {
+/**
+ * ⚠️ `cycles` 픽스처가 원래 `[{ id: 'c1' }]` 였다 — 파서가 개수만 셌으니 그것으로
+ *    충분했지만, **계약에 없는 모양**이라 파서가 주기를 실제로 읽기 시작하자 곧바로
+ *    빗나갔다. 지어낸 값은 지어낸 값끼리만 맞는다.
+ */
+function cycle(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'c1',
+    week_start: '2026-07-13',
+    status: 'planning',
+    current_draft_version: 0,
+    input_deadline: null,
+    ...overrides,
+  };
+}
+
+function scheduleEnvelope(drafts: Record<string, unknown>[], cycles = [cycle()]) {
   return {
     data: {
       external_effect_count: 0,
       static_prototype: false,
       current_drafts: drafts,
       confirmed_shifts: [{ id: 's1' }],
-      cycles: [{ id: 'c1' }],
+      cycles,
     },
   };
 }
@@ -304,5 +320,33 @@ describe('decideOpsLoad', () => {
     expect(reasonOf(409)).toBe('conflict');
     expect(reasonOf(422)).toBe('invalid');
     expect(reasonOf(502)).toBe('transient');
+  });
+});
+
+describe('근무 주기 (PLAN_54 C6 Phase 4)', () => {
+  it('🔴 주기를 실제로 읽는다 — 개수만 세던 시절엔 초안을 만들 자리를 지목할 수 없었다', () => {
+    const board = parseScheduleBoard(scheduleEnvelope([draft()], [
+      cycle(),
+      cycle({ id: 'c2', week_start: '2026-07-20', status: 'confirmed', current_draft_version: 3 }),
+    ]));
+    expect(board?.cycles.map((item) => item.id)).toEqual(['c1', 'c2']);
+    expect(board?.cycles[1]).toEqual({
+      id: 'c2',
+      weekStart: '2026-07-20',
+      status: 'confirmed',
+      currentDraftVersion: 3,
+      inputDeadline: null,
+    });
+    // 개수도 그대로 남는다 — 기존 소비자가 있다.
+    expect(board?.cycleCount).toBe(2);
+  });
+
+  it('🔒 버전이 숫자가 아니면 렌더를 거부한다 — 0 으로 접으면 남의 초안을 덮어쓴다', () => {
+    expect(parseScheduleBoard(scheduleEnvelope([draft()], [
+      cycle({ current_draft_version: null }),
+    ]))).toBeNull();
+    expect(parseScheduleBoard(scheduleEnvelope([draft()], [
+      cycle({ week_start: undefined }),
+    ]))).toBeNull();
   });
 });

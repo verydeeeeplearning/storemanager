@@ -19,6 +19,7 @@ import { expect, test } from '../fixtures/seed-state';
 const SURFACES = [
   '/login', '/consent',
   '/today', '/ops', '/margin', '/labor', '/schedule', '/staff', '/orders',
+  '/ops/schedule', '/ops/attendance', '/ops/tasks', '/ops/checklist-status',
   '/grants', '/inquiries', '/approvals', '/notifications', '/settings',
   '/hq', '/owner', '/agent-ops', '/store-onboarding',
   '/work', '/work/attendance',
