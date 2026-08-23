@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { LaborCorrectionSection } from '@/components/LaborCorrectionSection';
+import { StoreAttendanceLedger } from '@/components/StoreAttendanceLedger';
 import { seoulToday } from '@/lib/ops-deep-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
@@ -48,7 +49,13 @@ export default async function AttendancePage() {
           <p className="pending-wiring-owner">매장을 먼저 등록하면 근태를 볼 수 있습니다.</p>
         </section>
       ) : (
-        <LaborCorrectionSection storeId={store.id} month={month} />
+        <>
+          {/* 🔒 목록이 **위**다. 아래 정정 검토는 `F04` 플래그 뒤라 매장에 따라 통째로
+              비는데, 그것만 있으면 점주가 근태에 대해 아무것도 못 본다. 이 목록은
+              플래그 밖(`/v1/attendance`)이라 항상 열린다. */}
+          <StoreAttendanceLedger month={month} storeId={store.id} />
+          <LaborCorrectionSection month={month} storeId={store.id} />
+        </>
       )}
     </AppShell>
   );

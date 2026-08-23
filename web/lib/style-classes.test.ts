@@ -26,27 +26,56 @@ const DEFINED = new Set(CSS.match(/\.[A-Za-z][A-Za-z0-9_-]*/g)?.map((m) => m.sli
  *
  * ✅ `deep-state--unavailable` 은 2026-08-17 `G2` 로 해소됐다 — 그 상태가 색조 3종
  *    (`--gated`·`--blocked`·`--transient`)으로 갈리며 CSS 도 함께 생겼다.
+ * ✅ **2026-08-23 (PLAN_54 C6 Phase 2) 로 목록이 비었다.** 근태 정정 4종
+ *    (`labor-corrections`·`correction-detail`·`decision-controls`·`decision-actions`)은
+ *    규칙이 생겼고, `run-inspector` 는 규칙도 선택자도 0건인 죽은 토큰이라 마크업에서
+ *    뺐다. 🔒 **빈 채로 둔다** — 비어 있으면 다음 미정의 클래스가 곧바로 빨개진다.
  */
-const KNOWN_UNDEFINED = new Set([
-  'correction-detail',
-  'decision-actions',
-  'decision-controls',
-  'labor-corrections',
-  'run-inspector',
-]);
+const KNOWN_UNDEFINED = new Set<string>([]);
 
 /**
- * 템플릿 리터럴로 조립되는 클래스 — 위 센서가 **볼 수 없는** 사각지대.
+ * 템플릿 리터럴로 조립되는 클래스 — 위 정적 스캔이 **볼 수 없는** 사각지대.
  *
- * 🔒 `` className={`deep-state deep-state--${tone}`} `` 같은 형태는 정적 스캔의 대상이
- *    아니다. 그래서 조립 결과를 **여기에 손으로 적고** 실재를 검사한다. 적지 않으면
- *    그 자리는 이 파일이 막으려는 바로 그 실패(스타일 없는 상자)로 되돌아간다.
+ * 🔴 여기는 원래 조립 결과를 **손으로 적은 목록**이었다(`deep-state--*` 3개). 손으로
+ *    적은 목록은 대조가 아니라 **재구성**이라, 적지 않은 계열은 통째로 검사 밖이었다 —
+ *    실측 2026-08-23 에 `state-badge--${…}`(9개 파일)와 `brand-mark--${…}` 가 그 상태로
+ *    한 번도 검사된 적이 없었다.
+ *
+ * 🔒 그래서 **접두사를 소스에서 읽는다.** 값은 런타임이라 열거할 수 없지만, *그 계열에
+ *    규칙이 하나라도 있는가* 는 물을 수 있다. 오타(`stat-badge--`)면 0건이라 빨개진다.
+ *
+ * ⚠️ **한계를 적어 둔다** (뮤테이션 실측): 계열 전체가 사라지면 잡지만, **값 하나만**
+ *    빠진 것(`--user` 만 지움)은 나머지 5개가 있어 통과한다. 값 단위 대조는 그 값의
+ *    정본(TS 유니온·백엔드 enum)과 맞대야 하는 다른 종류의 검사이고, 그것은
+ *    `test_contract_enum_label_parity` 가 어휘 표에 대해 하는 일이다.
+ * ⚠️ 보간 안에는 **공백이 있다**(`${a ? 'x' : 'y'}`). 공백으로 먼저 쪼개면 보간이 산산이
+ *    부서져 접두사가 `state-badge--${TONE[section.category]` 처럼 잡힌다 — 첫 판이 실제로
+ *    그랬다. 그래서 보간을 **한 글자로 접고** 나서 쪼갠다.
  */
-const TEMPLATE_BUILT = [
-  'deep-state--gated',
-  'deep-state--blocked',
-  'deep-state--transient',
-];
+const HOLE = '~';
+
+/** 지금 규칙이 **없는 것이 사실인** 계열. 값은 왜 비었는지다 — 면죄부가 아니라 서술이다. */
+const STYLELESS_FAMILIES: Record<string, string> = {
+  'brand-mark--': '심볼 크기는 인라인 width/height 가 정한다 — 계열 규칙이 아직 없다',
+};
+
+function templatePrefixes(): Map<string, Set<string>> {
+  const prefixes = new Map<string, Set<string>>();
+  for (const file of [...walk(join(process.cwd(), 'app')), ...walk(join(process.cwd(), 'components'))]) {
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/className=\{`([^`]*)`\}/g)) {
+      for (const token of match[1].replace(/\$\{[^{}]*\}/g, HOLE).split(/\s+/).filter(Boolean)) {
+        if (!token.includes(HOLE) && !token.includes('$') && !token.includes('{')) continue;
+        const head = token.split(/[~${}]/)[0];
+        if (!head) continue;
+        const seen = prefixes.get(head) ?? new Set<string>();
+        seen.add(relative(file));
+        prefixes.set(head, seen);
+      }
+    }
+  }
+  return prefixes;
+}
 
 function walk(dir: string): string[] {
   let entries: string[];
@@ -65,6 +94,11 @@ function walk(dir: string): string[] {
   return files;
 }
 
+/** 실패 메시지에 적는 경로. 두 스캔이 같은 모양으로 말하도록 한 곳에 둔다. */
+function relative(file: string): string {
+  return file.replace(process.cwd(), '').replace(/\\/g, '/');
+}
+
 function staticClasses(): Map<string, Set<string>> {
   const used = new Map<string, Set<string>>();
   for (const file of [...walk(join(process.cwd(), 'app')), ...walk(join(process.cwd(), 'components'))]) {
@@ -72,7 +106,7 @@ function staticClasses(): Map<string, Set<string>> {
     for (const match of source.matchAll(/className="([^"{}]*)"/g)) {
       for (const token of match[1].split(/\s+/).filter(Boolean)) {
         const seen = used.get(token) ?? new Set<string>();
-        seen.add(file.replace(process.cwd(), '').replace(/\\/g, '/'));
+        seen.add(relative(file));
         used.set(token, seen);
       }
     }
@@ -101,9 +135,31 @@ describe('CSS 클래스 실재', () => {
     expect(stale, '이미 정의된 클래스가 부채 목록에 남아 있다').toEqual([]);
   });
 
-  it('🔒 템플릿으로 조립되는 클래스도 실재한다 (정적 스캔 사각지대)', () => {
-    const missing = TEMPLATE_BUILT.filter((token) => !DEFINED.has(token));
-    expect(missing, 'globals.css 에 없는 클래스를 템플릿으로 만들고 있다').toEqual([]);
+  it('열거가 비어 있지 않다 — 템플릿 계열', () => {
+    // 0건이면 아래 두 개가 공허하게 통과한다.
+    const prefixes = templatePrefixes();
+    expect(prefixes.size).toBeGreaterThan(2);
+    expect([...prefixes.keys()]).toContain('state-badge--');
+  });
+
+  it('🔒 템플릿으로 조립되는 계열에 규칙이 하나라도 있다 (정적 스캔 사각지대)', () => {
+    const orphan = [...templatePrefixes()]
+      .filter(([head]) => !Object.hasOwn(STYLELESS_FAMILIES, head))
+      .filter(([head]) => ![...DEFINED].some((name) => name.startsWith(head)))
+      .map(([head, files]) => `${head}* ← ${[...files].sort().join(', ')}`)
+      .sort();
+    expect(orphan, '규칙이 하나도 없는 클래스 계열을 템플릿으로 만들고 있다').toEqual([]);
+  });
+
+  it('🔒 "규칙 없음" 면제가 낡지 않았다 — 규칙이 생기면 목록에서 뺀다', () => {
+    // 면제는 "지금 비어 있다"는 **사실**이다. 사실이 바뀌면 목록이 틀린 것이고,
+    // 그것을 알려 주지 않으면 면제는 영구 사각지대로 굳는다.
+    const prefixes = templatePrefixes();
+    for (const [head, why] of Object.entries(STYLELESS_FAMILIES)) {
+      expect(prefixes.has(head), `${head} 를 쓰는 곳이 없어졌다 — 면제를 지워라 (${why})`).toBe(true);
+      const styled = [...DEFINED].filter((name) => name.startsWith(head)).sort();
+      expect(styled, `${head} 계열에 규칙이 생겼다 — 면제를 지워라 (${why})`).toEqual([]);
+    }
   });
 });
 

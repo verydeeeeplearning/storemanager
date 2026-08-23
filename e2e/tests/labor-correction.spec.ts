@@ -5,6 +5,7 @@
  * "사실 서술·A2 결정 기록·fail-closed 게이트가 화면에 보인다"까지만 단언한다.
  * upstream은 서버측 fetch라 E2E_MOCK=1 fixture 훅(web/lib/labor-e2e.ts)이 응답한다.
  */
+import { measureReadability } from '../fixtures/readable';
 import { expect, test } from '../fixtures/seed-state';
 
 const INBOX = '근태 예외 검토';
@@ -96,4 +97,28 @@ test('급여 마감은 독립 전문가 서명 전 fail-closed로 표시된다',
   await test.step('음성 단언: 금지 표현이 없다 (§4.1 완료 표현 계약)', async () => {
     await expect(page.getByText(/급여 확정|지급 완료|직원 과실 확정/)).toHaveCount(0);
   });
+});
+
+test('🔒 근태 화면의 글자가 배경 위에서 읽힌다', async ({ page, seedTo }) => {
+  // 🔴 `toBeVisible()` 은 **대비를 보지 않는다.** 밝은 배경 위의 밝은 글자는 존재하고,
+  //    DOM 에 텍스트도 있고, Playwright 는 클릭까지 한다 — 사람 눈에만 안 보인다.
+  //    이 레포는 어두운 프로토타입 셸에서 밝은 제품 셸로 옮겨 왔고, 그때 규칙 몇 개가
+  //    밝은 글자색을 그대로 들고 왔다(실측 2026-08-23).
+  await seedTo('labor:correction-review');
+  await page.goto('/labor');
+
+  const inbox = page.getByRole('region', { name: INBOX });
+  await inbox.getByRole('button', { name: /정정 검토 \(pending\)/ }).click();
+  // 결정 폼(`.decision-controls` · `.field small`)과 면책 문구(`.guardrail`)까지 그려진 뒤에 잰다.
+  await expect(page.getByRole('region', { name: DETAIL }).getByLabel(/결정 사유/)).toBeVisible();
+
+  const { checked, unreadable } = await measureReadability(page);
+  // 🔒 양성 대조 — 0건을 검사하고 "위반 없음" 이라 말하지 않는다.
+  expect(checked).toBeGreaterThan(20);
+  expect(
+    unreadable,
+    unreadable
+      .map((row) => `${row.selector} "${row.text}" ${row.color} on ${row.background} = ${row.ratio}:1`)
+      .join(' | '),
+  ).toEqual([]);
 });

@@ -243,12 +243,22 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .button.secondary:hover:not(:disabled) { color: white; background: var(--brand-dark); }
 .action-panel .button.secondary { color: white; border-color: rgba(255,255,255,.34); }
 .action-panel .button.secondary:hover:not(:disabled) { border-color: white; background: rgba(255,255,255,.08); }
-.guardrail { margin-top: 18px; padding: 14px 0 14px 14px; border-left: 2px solid var(--orange); color: #f0d2bf; font-size: 13px; line-height: 1.6; }
+/* 🔴 **기본값이 어두운 셸용이었다** (PLAN_54 C6 Phase 2, 실측 1.34:1). `#f0d2bf` 는
+   `.action-panel`(#2a211c) 위에서만 성립하는 색인데 그것이 **base 규칙**이라, 밝은
+   제품 셸에 이 클래스를 쓴 첫 화면(근태 정정)에서 면책 문구가 통째로 안 보였다.
+   클래스는 실재하므로 `style-classes.test.ts` 는 통과하고 렌더도 성공한다.
+   🔒 그래서 **base 를 제품 셸(밝음)로 돌리고 어두운 셸이 덮게** 한다. 반대로 두면
+      다음에 이 클래스를 쓰는 밝은 화면이 같은 함정에 다시 빠진다 — 실제로 한 번
+      우회한 적이 있다(`.shell-notice`·`.shell-warn` 이 그때 생겼다).
+   측정은 `e2e/fixtures/readable.ts` 가 한다 — 눈이 아니라 대비비로. */
+.guardrail { margin-top: 18px; padding: 14px 0 14px 14px; border-left: 2px solid var(--orange); color: var(--sub); font-size: 13px; line-height: 1.6; }
+.action-panel .guardrail { color: #f0d2bf; }
 .live-evidence { display: grid; gap: 8px; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--line-inverse); }
 .live-evidence > div { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; }
 .live-evidence dt { color: rgba(255,255,255,.55); font-size: 11px; }
 .live-evidence dd { margin: 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 700; }
-.toast { margin-top: 14px; padding: 13px 14px; border-left: 2px solid #6bb68f; color: #d9f2e4; background: rgba(21,128,61,.28); font-size: 13px; font-weight: 650; }
+.toast { margin-top: 14px; padding: 13px 14px; border-left: 2px solid #6bb68f; color: var(--st-done-fg); background: var(--st-done-bg); font-size: 13px; font-weight: 650; }
+.action-panel .toast { color: #d9f2e4; background: rgba(21,128,61,.28); }
 .case-hero { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 40px; padding: 40px 0 28px; border-bottom: 1px solid var(--line); }
 .case-hero h1 { margin: 0 0 14px; font-size: clamp(26px, 2.4vw, 34px); font-weight: 700; line-height: 1.28; letter-spacing: -.03em; }
 .case-hero p { color: var(--muted); line-height: 1.65; }
@@ -307,7 +317,8 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .field { display: grid; gap: 8px; margin: 16px 0; }
 .field label { color: inherit; font-size: 12px; font-weight: 650; }
 .field input:not([type="checkbox"]), .field textarea, .field select { width: 100%; min-height: 46px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; }
-.field small { color: rgba(255,255,255,.66); font-size: 14px; line-height: 1.5; }
+.field small { color: var(--sub); font-size: 14px; line-height: 1.5; }
+.action-panel .field small { color: rgba(255,255,255,.66); }
 .field label:has(input[type="checkbox"]) { min-height: 44px; display: flex; gap: 10px; align-items: center; cursor: pointer; }
 .field input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
 .action-panel .field input:not([type="checkbox"]), .action-panel .field textarea, .action-panel .field select { border-color: rgba(255,255,255,.28); }
@@ -330,7 +341,8 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 🔒 어두운 스토리 패널 위의 eyebrow — `.eyebrow` 의 `--brand-dark` 는 여기서
    읽히지 않는다(어두운 배경 위 어두운 주황). 밝은 웜 틴트로 덮는다. */
 .login-story .eyebrow { color: var(--brand-bg); }
-.login-card .toast { color: var(--st-done-fg); background: var(--st-done-bg); }
+/* `.login-card .toast` 를 지웠다 — base 가 같은 값이 되어 사본이 됐다. 사본은 한쪽만
+   바뀌면 조용히 갈라진다. `.login-card .guardrail` 은 더 따뜻한 값이라 남긴다. */
 
 @media (max-width: 920px) {
   .app-shell { grid-template-columns: 1fr; }
@@ -793,3 +805,22 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .store-detail-blockers ul { margin: 0; padding-left: 18px; font-size: 13px; }
 .store-detail-actions { display: grid; gap: var(--touch-gap); padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .store-detail-actions h3 { margin: 0; font-size: 14px; font-weight: 700; }
+
+/* ─── 근태 예외 검토 · A2 정정 결정 `F04` (PLAN_54 C6 Phase 2) ────────────────── */
+
+/* 🔴 이 네 클래스는 **정의 없이** 살아 있었다 (PLAN_49 M3 부채 목록에 등재돼 있던 것).
+   없는 클래스는 오류가 아니라 **무규칙 렌더**다 — 점주가 여는 화면이 카드 테두리도
+   여백도 없이 세로로 흘러내리는데 타입체크·유닛·E2E 가 전부 초록이었다.
+   🔒 `.panel` 과 **같은 상자**로 둔다. 안쪽 자식(`.panel-title-row`·`.list-row`)이
+      왼쪽 여백을 자기 padding 과 카운터 트랙에서 받는 전제로 만들어져 있어서, 상자가
+      따로 왼쪽 padding 을 주면 두 겹이 된다. */
+.labor-corrections { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.labor-corrections > .panel-title-row { padding-left: 22px; }
+/* 🔒 안쪽 상자다 — 테두리를 한 겹 더 두르지 않고 **바탕색으로** 층을 낸다. 카드 안에
+      카드를 그리면 모서리가 두 번 겹쳐 어느 것이 상자인지 읽히지 않는다. */
+.correction-detail { border-top: 1px solid var(--line); background: var(--paper); }
+.correction-detail > .panel-title-row { padding-left: 22px; }
+.decision-controls { display: grid; padding: 0 22px 20px; }
+.decision-controls .field { margin: 12px 0; }
+.decision-actions { display: flex; flex-wrap: wrap; gap: var(--touch-gap); }
+.correction-detail > .guardrail { margin: 0 22px 20px; }

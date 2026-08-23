@@ -142,8 +142,11 @@ function RunInspector({ overview }: { overview: DashboardOverview }) {
     ? (evalVerdictLabels[latestEval.verdict] ?? '검토 필요')
     : '평가 없음';
 
+  // 🔒 `run-inspector` 를 뺐다 (PLAN_54 C6 Phase 2). 규칙이 한 줄도 없는 죽은 토큰이었고
+  //    — 이 상자는 `.live-overview` 가 전부 그린다 — 선택자로 쓰는 곳도 0건이었다.
+  //    없는 클래스는 조용하므로, 남겨 두면 "스타일이 있다" 고 읽힌다.
   return (
-    <section className="live-overview run-inspector" aria-label="운영 실시간 현황">
+    <section className="live-overview" aria-label="운영 실시간 현황">
       <header className="inspector-heading">
         <div>
           <p className="eyebrow">실시간 운영 현황</p>
