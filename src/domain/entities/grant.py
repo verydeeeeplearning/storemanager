@@ -43,7 +43,7 @@ class Grant:
     eligible_biz_types: tuple[str, ...]
     eligible_regions: tuple[str, ...]
     max_revenue_krw: int | None
-    apply_end: str | None  # "YYYYMMDD"
+    apply_end: str | None  # "YYYYMMDD" 또는 "YYYY-MM-DD" — 해석은 `parse_apply_end`
     source_url: str
     confidence: float
     min_employee_count: int | None = None

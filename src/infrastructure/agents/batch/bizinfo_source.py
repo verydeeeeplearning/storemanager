@@ -24,17 +24,22 @@ from datetime import date, datetime
 
 from src.domain.agents.value_objects.detection import WatchedItem
 from src.domain.errors import DriverError
+from src.domain.services.grant_match import GRANT_DEADLINE_FORMATS
 from src.domain.value_objects.driver_data import GrantCatalog
 
 CatalogFetch = Callable[[], Sequence[GrantCatalog]]
 """공고 카탈로그 수집기. 드라이버·크레덴셜·페이지 수는 조립 쪽이 닫아서 넘긴다."""
 
-_DEADLINE_FORMATS = ("%Y-%m-%d", "%Y%m%d")
-"""상류가 실제로 쓰는 마감 형식들. **관측된 순서**로 둔다.
+_DEADLINE_FORMATS = GRANT_DEADLINE_FORMATS
+"""상류가 실제로 쓰는 마감 형식들 — **정본은 도메인**(`grant_match`)이다.
 
 🚨 처음엔 `("%Y%m%d",)` 하나였고, 그 가정은 **틀렸다**. 실 키로 기업마당을 처음 호출한
 날(2026-08-16) 첫 공고에서 바로 깨졌다 — `reqstBeginEndDe`가 `2026-08-01 ~ 2026-08-28`
 처럼 **하이픈**을 쓴다. 대역(stub)으로는 영원히 못 보는 종류의 오류다.
+
+🔴 **그때 여기만 고쳤다.** 읽기 경로 세 곳은 `YYYYMMDD` 가정을 그대로 들고 있어서 같은
+값이 세 증상을 냈다(목록 전체 422 · 조용한 마감일 누락 · 500). 사본을 없애고 도메인
+정본을 가리킨다(PLAN_54 C9 Phase 1) — 센서: `test_grant_deadline_formats.py`.
 
 여러 형식을 받되 **모르는 형식은 여전히 예외**다. 관대해지는 것과 삼키는 것은 다르다 —
 `None`으로 흘리면 마감 임박 공고가 조용히 미승격된다(아래 §왜 예외를 던지나).

@@ -16,6 +16,37 @@ from src.domain.entities.grant import Grant, TenantProfile
 # 마감 임박(urgent) 기준 — D-7 이내(0 ≤ 잔여일 ≤ 7).
 URGENT_WINDOW_DAYS = 7
 
+GRANT_DEADLINE_FORMATS: tuple[str, ...] = ("%Y-%m-%d", "%Y%m%d")
+"""공고 마감일이 실제로 오는 형식들. **관측된 순서**로 둔다.
+
+🚨 이 목록의 출처는 추측이 아니라 사고다(2026-08-16). 수집 쪽은 처음 `("%Y%m%d",)`
+하나였고 실 키로 기업마당을 호출한 **첫 공고에서 바로 깨졌다** — `reqstBeginEndDe` 가
+`2026-08-01 ~ 2026-08-28` 처럼 하이픈을 쓴다. 대역(stub)으로는 영원히 못 보는 오류다.
+
+🔴 **그때 수집만 고쳤다.** 읽기 경로 세 곳은 `YYYYMMDD` 가정을 그대로 들고 있어서,
+   같은 값이 세 가지 다른 증상을 냈다 — 목록 전체 422 · 조용한 마감일 누락 · 500.
+   그래서 목록을 **도메인 한 곳**에 두고 수집·읽기가 같은 것을 본다(PLAN_54 C9 Phase 1).
+
+⚠️ 관대해지는 것과 **삼키는 것**은 다르다. 여기 없는 형식은 여전히 "모름" 이다.
+"""
+
+
+def parse_apply_end(apply_end: str | None) -> date | None:
+    """공고 마감일 문자열 → 날짜. 모르는 형식이면 `None`.
+
+    🔒 **정본은 이 함수 하나다.** 읽기 경로가 각자 `strptime` 을 부르던 것이 이 결함의
+       원인이었다 — 한 곳을 고쳐도 나머지가 다른 증상으로 남는다.
+    """
+    if not apply_end:
+        return None
+    text = apply_end.strip()
+    for shape in GRANT_DEADLINE_FORMATS:
+        try:
+            return datetime.strptime(text, shape).date()
+        except ValueError:
+            continue
+    return None
+
 
 @dataclass(frozen=True)
 class GrantMatch:
@@ -141,11 +172,13 @@ def is_eligible(profile: TenantProfile, grant: Grant) -> bool:
 
 
 def days_to_deadline(apply_end: str | None, *, today: date) -> int | None:
-    """`"YYYYMMDD"` 마감일까지 잔여일. 과거면 음수, 미상이면 None."""
-    if not apply_end:
-        return None
-    deadline = datetime.strptime(apply_end, "%Y%m%d").date()
-    return (deadline - today).days
+    """마감일까지 잔여일. 과거면 음수, 미상이면 `None`.
+
+    🔴 예전에는 `strptime(apply_end, "%Y%m%d")` 를 직접 불렀다. 실 공고의 하이픈 날짜가
+       오면 `ValueError` 이고 **잡는 곳이 없어 500** 이었다.
+    """
+    deadline = parse_apply_end(apply_end)
+    return (deadline - today).days if deadline is not None else None
 
 
 def match_grants(

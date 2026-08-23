@@ -35,6 +35,7 @@ from src.domain.services.grant_match import (
     GrantProfileFacts,
     days_to_deadline,
     explain_eligibility,
+    parse_apply_end,
 )
 from src.domain.services.manager_case_decisions import manual_attestation_ref
 from src.domain.services.manager_case_projection import FeatureCaseProjection
@@ -466,6 +467,14 @@ def _text(value: object, field: str, *, limit: int = 2_000) -> str:
     return text
 
 
+#: 신청 기간 문자열의 길이 상한.
+#:
+#: 🔴 이 값이 **8** 이었다. 실 공고의 `2026-08-28`(10글자)은 `InvalidValue` 가 되고,
+#:    그것은 422 다 — **공고 하나가 목록 전체를 죽인다.** 같은 파일의 다른 경로는
+#:    이미 `limit=50` 으로 읽고 있었다(같은 값을 두 곳이 다르게 재는 상태였다).
+_APPLY_DATE_LIMIT = 50
+
+
 def _optional_text(value: object, *, limit: int = 500) -> str | None:
     if value is None:
         return None
@@ -496,13 +505,14 @@ def _confidence(value: object) -> float:
 
 
 def _deadline(value: object) -> date | None:
-    text = _optional_text(value, limit=8)
-    if text is None or len(text) != 8 or not text.isdigit():
-        return None
-    try:
-        return datetime.strptime(text, "%Y%m%d").date()
-    except ValueError:
-        return None
+    """공고 마감일. **모르는 형식이면 `None`** — 공고 하나가 목록을 죽이지 않는다.
+
+    🔴 예전에는 `len(text) != 8 or not text.isdigit()` 로 `YYYYMMDD` 만 받았다. 실
+       공고는 `2026-08-28` 처럼 하이픈을 쓰므로(수집 쪽이 2026-08-16 에 실측) 그 공고는
+       **조용히 마감일 없는 공고**가 됐다 — 마감 임박 알림에서 빠지고, 아무도 모른다.
+       정본은 도메인의 `parse_apply_end` 하나다(PLAN_54 C9 Phase 1).
+    """
+    return parse_apply_end(_optional_text(value, limit=_APPLY_DATE_LIMIT))
 
 
 def _source_mode(row: dict[str, Any]) -> DataSourceMode:
@@ -587,7 +597,7 @@ def _grant(row: dict[str, Any]) -> Grant:
         eligible_biz_types=(biz_type,) if biz_type else (),
         eligible_regions=(region,) if region else (),
         max_revenue_krw=None,
-        apply_end=_optional_text(row.get("apply_end"), limit=8),
+        apply_end=_optional_text(row.get("apply_end"), limit=_APPLY_DATE_LIMIT),
         source_url=_source_url(row.get("source_url")),
         confidence=_confidence(row.get("confidence")),
     )
@@ -1107,8 +1117,8 @@ class PostgresGrantService:
                 trust_level=_optional_text(row.get("trust_level")),
                 source_url=grant.source_url,
                 source_version=_version(row),
-                apply_start=_optional_text(row.get("apply_start"), limit=50),
-                apply_end=_optional_text(row.get("apply_end"), limit=50),
+                apply_start=_optional_text(row.get("apply_start"), limit=_APPLY_DATE_LIMIT),
+                apply_end=_optional_text(row.get("apply_end"), limit=_APPLY_DATE_LIMIT),
                 deadline=deadline,
                 eligibility_facts={
                     "biz_type": _optional_text(row.get("biz_type")),
