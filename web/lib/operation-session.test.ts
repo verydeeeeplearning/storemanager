@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  canWaive,
+  isSessionMutable,
+  ITEM_STATUS_LABEL,
+  itemStatusLabel,
+  parseSession,
+  SESSION_LIFECYCLE_LABEL,
+  sessionLifecycleLabel,
+  type OperationItem,
+  type OperationSession,
+} from '@/lib/operation-session';
+
+/**
+ * 점검 세션 어휘·파싱 (PLAN_54 C5 Phase 3).
+ *
+ * 🔴 F02 백엔드는 완비돼 있고 BFF 도 7경로를 연결해 뒀는데 **쓰는 화면이 0장**이었다.
+ */
+
+function item(overrides: Partial<OperationItem> = {}): OperationItem {
+  return {
+    itemId: 'fridge-temperature',
+    label: '냉장고 온도 확인',
+    status: 'missing',
+    assigneeId: 'staff-1',
+    ...overrides,
+  };
+}
+
+function session(overrides: Partial<OperationSession> = {}): OperationSession {
+  return {
+    sessionId: 's-1',
+    storeId: 'store-1',
+    lifecycle: 'open',
+    businessDate: '2026-07-14',
+    version: 2,
+    items: [item()],
+    attentionRequired: false,
+    ...overrides,
+  };
+}
+
+describe('세션 파싱', () => {
+  it('봉투에서 세션과 항목을 읽는다', () => {
+    const parsed = parseSession({
+      data: {
+        sessionId: 's-1',
+        storeId: 'store-1',
+        lifecycle: 'open',
+        businessDate: '2026-07-14',
+        version: 2,
+        attentionRequired: true,
+        items: [
+          {
+            itemId: 'fridge-temperature',
+            label: '냉장고 온도 확인',
+            status: 'missing',
+            assigneeId: 'staff-1',
+          },
+        ],
+      },
+    });
+
+    expect(parsed?.sessionId).toBe('s-1');
+    expect(parsed?.attentionRequired).toBe(true);
+    expect(parsed?.items).toEqual([item()]);
+  });
+
+  it('읽을 수 없으면 null 이다 — 빈 세션을 지어내지 않는다', () => {
+    expect(parseSession(null)).toBeNull();
+    expect(parseSession({ data: {} })).toBeNull();
+    expect(parseSession({ data: { sessionId: 's-1' } })).toBeNull();
+  });
+
+  it('🔒 버전을 못 읽으면 0 이다 — 지어낸 버전으로 쓰지 않는다', () => {
+    // CAS 키다. 그럴듯한 값을 넣으면 남의 변경을 덮어쓴다. 0 이면 백엔드가 거부한다.
+    const parsed = parseSession({
+      data: { sessionId: 's-1', storeId: 'store-1', lifecycle: 'open' },
+    });
+
+    expect(parsed?.version).toBe(0);
+  });
+
+  it('그릴 수 없는 항목 하나가 세션 전체를 삼키지 않는다', () => {
+    const parsed = parseSession({
+      data: {
+        sessionId: 's-1',
+        storeId: 'store-1',
+        lifecycle: 'open',
+        items: [{ label: '이름 없는 항목' }, { itemId: 'ok', status: 'done' }],
+      },
+    });
+
+    expect(parsed?.items).toHaveLength(1);
+    expect(parsed?.items[0].itemId).toBe('ok');
+  });
+});
+
+describe('세션 어휘', () => {
+  it('계약의 다섯 항목 상태를 모두 번역한다', () => {
+    expect(Object.keys(ITEM_STATUS_LABEL).sort()).toEqual(
+      ['done', 'missing', 'rejected', 'uncertain', 'waived'].sort(),
+    );
+  });
+
+  it('계약의 일곱 세션 단계를 모두 번역한다', () => {
+    expect(Object.keys(SESSION_LIFECYCLE_LABEL).sort()).toEqual(
+      ['assessing', 'cancelled', 'closed', 'collecting', 'exception', 'open', 'scheduled'].sort(),
+    );
+  });
+
+  it('상태마다 다른 말을 한다', () => {
+    // 문구가 겹치면 상태를 구별해 보여 준다는 주장이 거짓이 된다.
+    expect(new Set(Object.values(ITEM_STATUS_LABEL)).size).toBe(5);
+    expect(new Set(Object.values(SESSION_LIFECYCLE_LABEL)).size).toBe(7);
+  });
+
+  it('🔒 "미완료" 라고 뭉뚱그리지 않는다', () => {
+    // 하지 않은 것과 **증빙이 오지 않은 것**은 다르다 — 했는데 사진을 안 올린 경우가
+    // 실제로 가장 흔하고, 그 둘을 같게 적으면 직원은 억울하고 점주는 오해한다.
+    expect(itemStatusLabel('missing')).toBe('증빙 없음');
+    expect(itemStatusLabel('uncertain')).not.toBe(itemStatusLabel('missing'));
+  });
+
+  it('모르는 값을 아무 데나 접지 않는다', () => {
+    expect(itemStatusLabel('something_new')).toBe('something_new');
+    expect(sessionLifecycleLabel('something_new')).toBe('something_new');
+  });
+});
+
+describe('무엇을 할 수 있는가', () => {
+  it('끝났거나 이미 면제된 항목에는 면제 버튼을 주지 않는다', () => {
+    // 🔒 백엔드가 거부할 행동에 버튼을 달면 누른 사람이 100% 실패한다.
+    expect(canWaive(item({ status: 'missing' }))).toBe(true);
+    expect(canWaive(item({ status: 'uncertain' }))).toBe(true);
+    expect(canWaive(item({ status: 'done' }))).toBe(false);
+    expect(canWaive(item({ status: 'waived' }))).toBe(false);
+  });
+
+  it('마감·취소된 세션은 기록이지 작업대가 아니다', () => {
+    expect(isSessionMutable(session({ lifecycle: 'open' }))).toBe(true);
+    expect(isSessionMutable(session({ lifecycle: 'exception' }))).toBe(true);
+    expect(isSessionMutable(session({ lifecycle: 'closed' }))).toBe(false);
+    expect(isSessionMutable(session({ lifecycle: 'cancelled' }))).toBe(false);
+  });
+});

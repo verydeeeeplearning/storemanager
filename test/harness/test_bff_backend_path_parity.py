@@ -35,6 +35,14 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 _WEB_APP = _ROOT / "web" / "app"
+#: 🔴 2026-08-23: 상류 경로가 라우트 파일에만 있지 않다. 운영(F02) BFF 는 허용목록을
+#:    순수 함수로 꺼냈고(테스트가 가장 쉬운 방어라서), 그 순간 이 센서의 재고가
+#:    **조용히 6건 줄었다.** 몫별 하한이 그것을 잡았다 — 합계 하한이었으면 통과했다.
+#:    ⇒ 허용목록을 파일로 꺼내는 것은 옳은 방향이므로, 센서가 그 자리를 따라간다.
+_WEB_ALLOWLISTS = (
+    _ROOT / "web" / "lib" / "operation-routes.ts",
+    _ROOT / "web" / "lib" / "onboarding-routes.ts",
+)
 _MANAGER_BFF = _ROOT / "web" / "lib" / "manager-bff.ts"
 _SCHEDULE_ROUTE = _ROOT / "web" / "app" / "api" / "schedules" / "[[...operation]]" / "route.ts"
 
@@ -127,12 +135,15 @@ def _action_values(name: str) -> frozenset[str]:
 
 @lru_cache(maxsize=1)
 def _route_sources() -> tuple[str, ...]:
+    sources = [
+        route
+        for route in _WEB_APP.rglob("route.ts")
+        if not route.name.endswith(".test.ts")
+    ]
+    sources.extend(path for path in _WEB_ALLOWLISTS if path.exists())
     return tuple(
-        [
-            _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", route.read_text(encoding="utf-8")))
-            for route in _WEB_APP.rglob("route.ts")
-            if not route.name.endswith(".test.ts")
-        ]
+        _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8")))
+        for path in sources
     )
 
 
@@ -178,11 +189,13 @@ _UNCHECKED_DYNAMIC = frozenset(
         "/v1/customer-cases/${caseId}/${raw.action}",
         "/v1/grants/${opportunityId}/dossiers",
         "/v1/growth/campaign-opportunities/${opportunityId}/plans",
-        "/v1/operations/sessions/${managerCaseId(parts[1])}",
-        "/v1/operations/sessions/${sessionId}/items/${itemId}/evidence",
-        "/v1/operations/sessions/${sessionId}/items/${itemId}/waive",
-        "/v1/operations/sessions/${sessionId}/notification-previews",
-        "/v1/operations/sessions/${sessionId}/reassign",
+        # 🔴 2026-08-23: 운영 세션 5경로가 이 목록에서 **내려갔다.** 허용목록을
+        #    `lib/operation-routes.ts` 로 꺼내면서 `path:` 명명인자 형태가 됐고,
+        #    명명인자는 `_bff_paths()` 에 **통째로** 들어가 실제로 대조된다.
+        #    즉 이 목록이 줄어든 것은 커버리지 **증가**다(줄었다고 다 좋은 것은 아니므로
+        #    적어 둔다 — 다음 사람이 "왜 사라졌지" 를 묻지 않게).
+        "/v1/onboarding/stores/${storeId}/${action}",
+        "/v1/operations/sessions/${sessionId}",
         "/v1/operations/templates/${parts[1]}/versions",
         "/v1/schedules/cycles/${cycleId}/drafts",
     }

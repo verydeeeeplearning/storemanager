@@ -39,6 +39,8 @@ _MANAGER_CONTRACTS = _ROOT / "src" / "infrastructure" / "api" / "manager_contrac
 _CASE_LABELS = _ROOT / "web" / "lib" / "case-labels.ts"
 _FEATURE_VIEWS = _ROOT / "web" / "lib" / "feature-views.ts"
 _FEATURE_VOCAB = _ROOT / "web" / "lib" / "feature-vocab.ts"
+_OPERATION_SESSION_TS = _ROOT / "web" / "lib" / "operation-session.ts"
+_OPERATION_SESSION_PY = _ROOT / "src" / "domain" / "entities" / "operation_session.py"
 _FINANCE = _ROOT / "src" / "infrastructure" / "api" / "finance.py"
 
 # 매장·정산 (PLAN_54 C4 Phase 1)
@@ -275,6 +277,23 @@ _PAIRS: tuple[Pair, ...] = (
         web_size=4,
         web_value_key="label",
         required=((_ONBOARDING, "StoreOnboardingState", 4),),
+    ),
+    Pair(
+        # 🔴 2026-08-23 (C5 Phase 3): 이 두 표는 **웹에 아예 없었다.** F02 백엔드가 완비돼
+        #    있고 BFF 도 7경로를 연결해 뒀는데 쓰는 화면이 0장이라, 번역할 자리 자체가
+        #    없었던 것이다. 화면이 생기는 순간 영문 코드가 그대로 나갈 자리였다.
+        label="점검 항목 판정 (OperationItemStatus)",
+        web_file=_OPERATION_SESSION_TS,
+        web_map="ITEM_STATUS_LABEL",
+        web_size=5,
+        required=((_OPERATION_SESSION_PY, "OperationItemStatus", 5),),
+    ),
+    Pair(
+        label="점검 세션 단계 (OperationSessionState)",
+        web_file=_OPERATION_SESSION_TS,
+        web_map="SESSION_LIFECYCLE_LABEL",
+        web_size=7,
+        required=((_OPERATION_SESSION_PY, "OperationSessionState", 7),),
     ),
     Pair(
         # 🔴 2026-08-23 (C4 Phase 7): 이 표는 **감시 밖에 있었다.** 같은 enum 을 번역하는

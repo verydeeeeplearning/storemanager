@@ -456,6 +456,8 @@ export function delegationPolicyMutation(value: unknown): JsonRecord | null {
 export type FeatureMutationKind =
   | 'operation-template' | 'operation-evidence' | 'operation-waive'
   | 'operation-reassign' | 'operation-notification-preview'
+  // 🔴 C5 Phase 1 — 세션 수명주기. 서비스에는 있었는데 문이 없어 점검이 시작될 수 없었다.
+  | 'operation-session' | 'operation-session-open' | 'operation-session-close'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
   | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
@@ -486,6 +488,8 @@ export function featureMutation(
     dueOffsetMinutes: integer(-1440, 1440), severityOnMiss: literal('info', 'warning', 'critical'),
     evidenceRule, privacyClass: literal('public', 'internal', 'personal', 'restricted'),
   });
+  const sessionAssignment: Check = (item) =>
+    shape(item, { itemId: text(1, 100), assigneeId: text(1, 200) });
   const scheduleAssignment: Check = (item) => shape(item, {
     assignment_id: text(1, 120), staff_id: text(1, 120), start_at: isoTime,
     end_at: isoTime, break_minutes: integer(0, 1440),
@@ -560,6 +564,15 @@ export function featureMutation(
         observedAt: isoTime, contentSha256: hash, targetStatus: literal('done', 'missing', 'uncertain', 'rejected'),
         deterministicCheckRefs: list(opaque, 0, 50), purpose: literal('operation_evidence'), retentionUntil: isoTime,
       }, { visionJudgmentRef: opaque, visionConfidence: number(0, 1), consentRef: opaque });
+      case 'operation-session': return shape(value, {
+        storeId: uuid, operationKind: literal('open', 'close'), businessDate: isoDate,
+        templateVersion: integer(1), dueAt: isoTime,
+        assignments: list(sessionAssignment, 1, 100),
+      });
+      // 🔒 **본문이 없다.** 세션은 경로에, 매장은 질의에 있다. 빈 객체를 요구하는 것은
+      //    까다로워 보이지만, 그래야 여기로 임의의 본문이 흘러가지 않는다.
+      case 'operation-session-open': return shape(value, {});
+      case 'operation-session-close': return shape(value, {});
       case 'operation-waive': return shape(value, { ...expectedVersion, reasonRef: opaque });
       case 'operation-reassign': return shape(value, {
         ...expectedVersion, itemId: text(1, 100), assigneeId: text(1, 200), reasonRef: opaque,
