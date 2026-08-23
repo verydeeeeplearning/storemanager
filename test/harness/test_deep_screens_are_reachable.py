@@ -51,6 +51,7 @@ _REACHED_OTHERWISE: dict[str, str] = {
     #    여기를 지우려면 그 파일을 함께 봐라(둘 중 하나만 남으면 감시가 사라진다).
     "/store/incidents/[incidentId]": "사고 목록 행에서 계산된 링크로 들어온다",
     "/store/inquiries/[caseId]": "문의 목록 행에서 계산된 링크로 들어온다",
+    "/store/grants/[opportunityId]": "지원사업 목록 행에서 계산된 링크로 들어온다",
 }
 
 

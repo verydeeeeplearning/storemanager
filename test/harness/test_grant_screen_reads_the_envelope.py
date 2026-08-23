@@ -32,6 +32,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[2]
 _GRANTS_PY = _ROOT / "src" / "infrastructure" / "api" / "grants.py"
 _FEATURE_VIEWS = _ROOT / "web" / "lib" / "feature-views.ts"
+_GRANT_OPPORTUNITY = _ROOT / "web" / "lib" / "grant-opportunity.ts"
 
 #: 지원사업 목록을 만드는 웹 함수들. 🔒 **파일 전체를 보지 않는다** — `row.title` 처럼
 #: 다른 파서도 쓰는 이름이 있어서, 전체를 보면 그 파서 덕분에 "읽는다"로 잘못 세진다.
@@ -111,9 +112,51 @@ def _grant_source() -> str:
     return "\n".join(bodies)
 
 
-def _read_fields(fields: list[str], holder: str) -> set[str]:
-    source = _grant_source()
-    return {field for field in fields if re.search(rf"\b{holder}\.{field}\b", source)}
+def _read_fields(fields: list[str], holder: str, source: str | None = None) -> set[str]:
+    body = _grant_source() if source is None else source
+    return {field for field in fields if re.search(rf"\b{holder}\.{field}\b", body)}
+
+
+def _detail_source() -> str:
+    """공고 상세 파서 — 파일 하나가 통째로 이 화면 것이라 함수로 자르지 않는다."""
+    source = _GRANT_OPPORTUNITY.read_text(encoding="utf-8")
+    source = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
+    return re.sub(r"//[^\n]*", "", source)
+
+
+#: 상세 화면이 일부러 읽지 않는 필드와 **그 이유**.
+_DETAIL_NOT_SHOWN: dict[str, str] = {
+    "external_id": (
+        "🔒 **등재된 공백** — 화면에는 안 싣지만 목록의 링크가 이 값으로도 착지할 수 있다"
+        "(`WHERE id::text=%s OR external_id=%s`). 공고번호를 보여 줄 자리가 생기면 지워라."
+    ),
+    "source_version": "64자 해시 — 진단용이지 점주가 읽을 것이 아니다.",
+}
+
+
+def test_the_grant_detail_reads_or_registers_every_field() -> None:
+    """🔴 **상세 화면이 0장이었다** (실측 2026-08-23).
+
+    엔드포인트도 BFF 도 있었는데 그 문을 지나는 사람이 없었다. 이 레포가 F08·F09 에서
+    이미 한 번 겪은 모양 그대로다(C7 Phase 2). 화면을 세웠으니 **봉투를 다 읽는지**를
+    같이 고정한다 — 화면만 세우고 두 필드만 읽으면, C9 Phase 3 이 목록에서 걷어낸 상태가
+    상세에서 그대로 다시 생긴다.
+    """
+    fields = _dto_fields("GrantOpportunityDTO")
+    assert len(fields) == 21, (
+        f"`GrantOpportunityDTO` 가 {len(fields)}개다(21개인 줄 알았다). 필드가 늘었으면 "
+        f"**보여 줄지 말지**를 판단하고 이 숫자를 함께 고쳐라."
+    )
+    read = _read_fields(fields, "data", _detail_source())
+    assert len(read) >= 15, f"읽는 필드가 {len(read)}개뿐 — 추출이 헛돌면 이 검사는 공허하다."
+
+    unaccounted = [f for f in fields if f not in read and f not in _DETAIL_NOT_SHOWN]
+    assert not unaccounted, (
+        f"상세가 읽지도 않고 이유도 없는 필드: {unaccounted}. 보여 주거나, "
+        f"`_DETAIL_NOT_SHOWN` 에 **왜 안 보여 주는지**를 적어라."
+    )
+    stale = sorted(set(_DETAIL_NOT_SHOWN) - set(fields))
+    assert not stale, f"계약에 없는 필드가 상세 이유 목록에 남아 있다: {stale}."
 
 
 def test_the_grant_row_reads_or_registers_every_field() -> None:

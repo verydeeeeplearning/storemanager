@@ -65,6 +65,14 @@ export type CaseDetail = {
    *    줄의 단위)으로 판단해야 한다. 사고·문의에는 없다(`undefined`).
    */
   readonly order?: OrderProposalContext | null;
+  /**
+   * **레포 밖으로** 나가는 출처 링크 (PLAN_54 C9 Phase 4).
+   *
+   * 🔒 `back` 과 다르다 — 이것은 점주가 **직접 접수하러 가야 하는 곳**이다. 지원사업
+   *    상세는 "접수는 직접 하셔야 합니다" 라고 말하는 화면이라, 갈 곳을 함께 주지
+   *    않으면 그 문장은 안내가 아니라 떠넘기기가 된다. 사고·문의에는 없다.
+   */
+  readonly sourceLink?: { readonly label: string; readonly href: string } | null;
 };
 
 function record(value: unknown): Record<string, unknown> | null {

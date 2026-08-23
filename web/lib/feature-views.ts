@@ -330,7 +330,11 @@ export function parseMarginView(payload: unknown): FeatureView | null {
  *    (전 트리 grep 1건: 이 줄). 그래서 모든 행의 id 가 **제목으로 떨어졌다.** 제목이
  *    대체로 유일해 눈에 띄지 않았을 뿐, 상세로 가는 길의 재료가 통째로 틀려 있었다.
  */
-export function parseGrantView(payload: unknown): FeatureView | null {
+export function parseGrantView(
+  payload: unknown,
+  /** 있으면 행마다 `<detailPath>/<opportunityId>` 로 가는 링크가 붙는다. */
+  options: { detailPath?: string } = {},
+): FeatureView | null {
   const data = record(record(payload)?.data);
   if (!data) return null;
   const missing = strings(data.missing_profile_facts);
@@ -348,7 +352,7 @@ export function parseGrantView(payload: unknown): FeatureView | null {
   for (const item of items) {
     const row = record(item);
     if (!row || typeof row.title !== 'string') continue;
-    rows.push(grantItem(row));
+    rows.push(grantItem(row, options.detailPath));
   }
   return {
     status: rows.length === 0 ? 'empty' : 'ready',
@@ -409,7 +413,7 @@ function grantBoundaryNote(boundary: unknown): string {
  *    · **어느 조건이 안 맞나** — '조건에 맞지 않음' 만으로는 고칠 방법이 없다.
  *    · **출처 링크** — 접수는 점주가 직접 해야 하는데 갈 곳을 안 알려 줬다.
  */
-function grantItem(row: Record<string, unknown>): FeatureViewItem {
+function grantItem(row: Record<string, unknown>, detailPath?: string): FeatureViewItem {
   const eligibility = typeof row.eligibility_status === 'string' ? row.eligibility_status : null;
   const lines: { label: string; value: string }[] = [];
 
@@ -445,10 +449,15 @@ function grantItem(row: Record<string, unknown>): FeatureViewItem {
   const source = nonEmpty(row.source);
   if (source) lines.push({ label: '출처', value: source });
 
+  // 🔒 `opportunity_id` 가 상세 엔드포인트가 받는 키다(`id::text=%s OR external_id=%s`).
+  //    ⚠️ 제목으로 떨어진 경우는 **링크를 만들지 않는다** — 착지하지 못하는 링크는
+  //       없는 것보다 나쁘다(누르면 404 이고, 그 404 는 화면 결함처럼 보인다).
+  const key = nonEmpty(row.opportunity_id) ?? nonEmpty(row.external_id);
+
   return {
     sourceLink: grantSourceLink(row),
-    // 🔒 `opportunity_id` 가 상세 엔드포인트가 받는 키다(`id::text=%s OR external_id=%s`).
-    id: nonEmpty(row.opportunity_id) ?? nonEmpty(row.external_id) ?? String(row.title),
+    href: detailPath && key ? `${detailPath}/${encodeURIComponent(key)}` : undefined,
+    id: key ?? String(row.title),
     title: String(row.title),
     detail: eligibility === null ? '판정 불가 — 매장 정보 부족' : grantEligibilityLabel(eligibility),
     tone: GRANT_ELIGIBILITY_TONE[eligibility ?? 'unknown'] ?? 'neutral',

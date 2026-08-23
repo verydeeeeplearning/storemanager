@@ -401,6 +401,35 @@ describe('F06 지원사업', () => {
     expect(said).toContain('확인하지 못했습니다');
   });
 
+  // ── PLAN_54 C9 Phase 4 — 상세로 가는 길 ────────────────────────────────────
+  function withPath(payload: Record<string, unknown>) {
+    const view = parseGrantView(
+      { data: { missing_profile_facts: [], items: [payload] } },
+      { detailPath: '/store/grants' },
+    );
+    return view!.items[0];
+  }
+
+  it('🔴 상세로 가는 링크가 붙는다 — 붙기 전에는 눌러 들어갈 곳이 없었다', () => {
+    expect(withPath(MATCHED).href).toBe(`/store/grants/${MATCHED.opportunity_id}`);
+  });
+
+  it('🔒 `detailPath` 를 안 넘기면 링크를 만들지 않는다 — 목록마다 갈 곳이 다르다', () => {
+    expect(only(MATCHED).href).toBeUndefined();
+  });
+
+  it('🔴 제목으로 떨어진 행에는 링크를 만들지 않는다 — 착지 못 하는 링크는 404 다', () => {
+    const { opportunity_id: _a, external_id: _b, ...noKey } = MATCHED;
+    const item = withPath(noKey);
+    expect(item.id).toBe(MATCHED.title);
+    expect(item.href).toBeUndefined();
+  });
+
+  it('🔒 식별자에 슬래시가 와도 경로가 갈라지지 않는다', () => {
+    const item = withPath({ ...MATCHED, opportunity_id: undefined, external_id: 'A/B' });
+    expect(item.href).toBe('/store/grants/A%2FB');
+  });
+
   it('🔒 없는 값은 줄을 만들지 않는다 — 빈 줄이 "0" 으로 읽히면 안 된다', () => {
     const said = Object.keys(lines(MATCHED));
     for (const absent of ['마감', '마감 임박', '맞지 않는 조건', '출처', '마지막 확인']) {

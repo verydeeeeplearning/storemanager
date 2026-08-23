@@ -22,6 +22,22 @@ export function CaseDetailPanel({ detail, back }: { detail: CaseDetail; back: st
         ))}
       </section>
 
+      {/* 🔒 레포 밖으로 나가는 링크는 `Link` 가 아니라 `a` 다. `target="_blank"` 에는
+          `rel="noopener noreferrer"` 를 함께 단다 — 없으면 새 탭이 `window.opener` 로
+          이 페이지를 조작할 수 있다. */}
+      {detail.sourceLink && (
+        <p className="pending-wiring-owner">
+          <a
+            className="feature-item-source"
+            href={detail.sourceLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {detail.sourceLink.label}
+          </a>
+        </p>
+      )}
+
       {detail.timeline.length > 0 && (
         <section className="pending-wiring">
           <p className="pending-wiring-what">기록</p>
