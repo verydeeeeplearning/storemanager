@@ -367,6 +367,24 @@ export function managerPathToken(value: string, max = 120): string | null {
     : null;
 }
 
+/**
+ * 재고 품목 식별자를 경로에 실을 수 있는가 (PLAN_54 C8 Phase 3).
+ *
+ * 🔴 **`managerPathToken` 을 쓸 수 없다.** 그것은 ASCII 만 통과시키는데, 재고 스냅샷은
+ *    sku 를 자유 문자열(1..200)로 받는다 — 즉 점주가 *"원두-1kg"* 로 재고를 넣을 수
+ *    있다. 그 sku 에 정책을 걸 수 없으면 그 품목은 **영원히 `policy_missing`** 이고,
+ *    화면은 *"발주 정책이 없습니다"* 라고만 말한다. 넣을 문이 없어서 없는 것인데.
+ *
+ * 🔒 막는 것은 **경로를 깨뜨리는 것**뿐이다 — 제어문자와 경로 구분자. 나머지는
+ *    `encodeURIComponent` 가 안전하게 싣는다(백엔드 길이 상한과 같은 200).
+ */
+export function managerSkuToken(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 200 && !/[\p{C}\/\\]/u.test(trimmed)
+    ? trimmed
+    : null;
+}
+
 type JsonRecord = Record<string, unknown>;
 type Check = (value: unknown) => boolean;
 
@@ -481,7 +499,11 @@ export type FeatureMutationKind =
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
   | 'campaign-manual-result'
   | 'customer-intake' | 'customer-fact-request'
-  | 'customer-segment' | 'campaign-draft';
+  | 'customer-segment' | 'campaign-draft'
+  // 🔴 C8 Phase 3 — 재고 정책·스냅샷. 백엔드 문 둘이 다 있었는데 **BFF 가 없었다.**
+  //    읽기(`/v1/inventory/status`)만 뚫려 있어서, 화면은 *"발주 정책이 없습니다"* 를
+  //    보여 주면서 그 정책을 만들 방법을 주지 않았다.
+  | 'inventory-policy' | 'inventory-snapshot';
 
 /** Exact browser-to-BFF bodies. Actor, role and tenant fields are never accepted. */
 export function featureMutation(
@@ -512,6 +534,13 @@ export function featureMutation(
   //    검사는 상류가 다시 한다. 여기서 막는 이유는 422 가 화면에 *"보내지 못했습니다"*
   //    로만 보이기 때문이다.
   const availabilityWindow: Check = (item) => shape(item, { start_at: isoTime, end_at: isoTime });
+  // 🔒 재고 한 줄. `confidence` 는 0..1 이고 `dailyUsageUnits` 는 소수를 받는다
+  //    (하루 0.5개씩 나가는 품목이 있다 — 정수로 좁히면 그 품목은 발주 판단에서 빠진다).
+  const inventoryLine: Check = (item) => shape(item, {
+    sku: text(1, 200), quantity: integer(0, 10_000_000), unit: text(1, 30),
+    dailyUsageUnits: number(0, 1_000_000), unitCostKrw: integer(0, 1_000_000_000),
+    confidence: number(0, 1),
+  });
   const proposedChange: Check = (item) => shape(item, {}, {
     actualIn: isoTime, actualOut: isoTime, breakMinutes: integer(0, 1440),
     status: literal('on_time', 'late', 'record_missing', 'confirmed_absence', 'sick_leave', 'early_leave', 'unscheduled'),
@@ -838,6 +867,23 @@ export function featureMutation(
         observed_sales_krw: integer(0), measurement_design: literal('manual_observation', 'comparable_baseline', 'holdout'),
         evidence_refs: list(opaque, 1, 100), limitations: list(text(1, 500), 1, 50), idempotency_key: text(8, 200),
       }, { redemptions: integer(0) });
+      // 🔒 **`expectedVersion` 공용 상수를 쓰지 않는다.** 그것은 `integer(1)` 인데
+      //    재고 정책의 첫 등록은 `0` 이다(`current_version = 0 if none`). 공용을 쓰면
+      //    **아무도 첫 정책을 만들 수 없고**, 증상은 "입력을 확인해 주세요" 한 줄이다.
+      case 'inventory-policy': return shape(value, {
+        storeId: uuid, expectedVersion: integer(0), unit: text(1, 30),
+        targetCoverDays: integer(0, 365), safetyStockUnits: integer(0, 1_000_000),
+        leadTimeDays: integer(0, 365), packSize: integer(1, 1_000_000),
+        minOrderQty: integer(0, 1_000_000), supplierId: text(1, 200),
+        idempotencyKey: text(8, 200),
+      }, { freshnessMaxHours: integer(1, 8760) });
+      case 'inventory-snapshot': return shape(value, {
+        storeId: uuid, observedAt: isoTime,
+        // 🔒 `POS` 같은 값을 받지 않는다 — 백엔드 `Literal` 이 둘뿐이고, 손으로 넣은
+        //    수치를 자동 수집으로 기록하면 그 뒤의 모든 판단이 근거를 잘못 안다.
+        sourceMode: literal('USER_INPUT', 'CSV'), sourceWatermark: text(1, 500),
+        lines: list(inventoryLine, 1, 500), idempotencyKey: text(8, 200),
+      });
     }
   })();
   return valid ? value as JsonRecord : null;
@@ -1108,7 +1154,8 @@ export async function proxyManagerJson(
 }
 
 /**
- * PLAN_54 C6 Phase 3 — 직원 근무 가능 입력. 백엔드의 유일한 `PUT` 이다.
+ * PLAN_54 C6 Phase 3 — 직원 근무 가능 입력. C8 Phase 3 에서 재고 정책이 두 번째
+ * 소비자가 됐다(그전까지 백엔드의 유일한 `PUT` 이었다).
  *
  * 🔒 `PUT` 인 이유는 그 제출이 **전체 교체**이기 때문이다(`expected_version` CAS +
  *    새 버전 행). 부분 갱신처럼 보이는 `PATCH` 로 감싸면 화면이 "한 칸만 고치면 되겠지"

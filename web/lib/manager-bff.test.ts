@@ -14,6 +14,7 @@ import {
   delegationPolicyActivationMutation,
   delegationPolicyQuery,
   incidentQuery,
+  managerSkuToken,
   managerStoreId,
   managerTimeoutMs,
   featureMutation,
@@ -396,6 +397,56 @@ describe('manager BFF boundary', () => {
     };
     expect(featureMutation('campaign-plan', campaign)).toEqual(campaign);
     expect(featureMutation('campaign-plan', { ...campaign, actorId: 'forged' })).toBeNull();
+  });
+
+  /**
+   * 재고 쓰기 (PLAN_54 C8 Phase 3).
+   *
+   * 🔴 이 두 문은 백엔드에 처음부터 있었는데 **BFF 가 없었다.** 그래서 재고 화면은
+   *    *"정책이 없습니다"* 를 보여 주면서 그 정책을 넣을 방법을 주지 않았다.
+   */
+  it('재고 발주 정책 — 첫 등록(0)을 막지 않는다', () => {
+    const policy = {
+      storeId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', expectedVersion: 0, unit: 'kg',
+      targetCoverDays: 3, safetyStockUnits: 5, leadTimeDays: 2, packSize: 10,
+      minOrderQty: 20, supplierId: 'sup-1', idempotencyKey: 'inventory-policy-1',
+    };
+    // 🔒 공용 `expectedVersion`(=integer(1))을 쓰면 여기가 null 이 되고, 그러면
+    //    **아무도 첫 정책을 만들 수 없다.** 증상은 "입력을 확인해 주세요" 한 줄이다.
+    expect(featureMutation('inventory-policy', policy)).toEqual(policy);
+    expect(featureMutation('inventory-policy', { ...policy, freshnessMaxHours: 12 })).not.toBeNull();
+    expect(featureMutation('inventory-policy', { ...policy, tenantId: 'attacker' })).toBeNull();
+    // 🔒 묶음 수량 0 은 0 으로 나누는 계산이 된다(`ceil(need / pack_size)`).
+    expect(featureMutation('inventory-policy', { ...policy, packSize: 0 })).toBeNull();
+  });
+
+  it('재고 스냅샷 — 손으로 넣은 값을 자동 수집으로 기록하지 않는다', () => {
+    const snapshot = {
+      storeId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      observedAt: '2026-08-23T11:00:00+09:00', sourceMode: 'USER_INPUT',
+      sourceWatermark: '수기 입력', idempotencyKey: 'inventory-snapshot-1',
+      lines: [{ sku: '원두-1kg', quantity: 4, unit: 'kg', dailyUsageUnits: 0.5, unitCostKrw: 1000, confidence: 1 }],
+    };
+    expect(featureMutation('inventory-snapshot', snapshot)).toEqual(snapshot);
+    expect(featureMutation('inventory-snapshot', { ...snapshot, sourceMode: 'POS' })).toBeNull();
+    expect(featureMutation('inventory-snapshot', { ...snapshot, lines: [] })).toBeNull();
+    // 시간대가 없으면 상류가 422 로 답하고 화면에는 원인이 안 보인다.
+    expect(featureMutation('inventory-snapshot', { ...snapshot, observedAt: '2026-08-23T11:00:00' })).toBeNull();
+    expect(featureMutation('inventory-snapshot', {
+      ...snapshot, lines: [{ ...snapshot.lines[0], confidence: 1.5 }],
+    })).toBeNull();
+  });
+
+  it('🔴 품목 이름은 한글도 경로에 실린다 — 못 실으면 그 품목은 영원히 정책이 없다', () => {
+    expect(managerSkuToken('원두-1kg')).toBe('원두-1kg');
+    expect(managerSkuToken('  원두-1kg  ')).toBe('원두-1kg');
+    // 🔒 막는 것은 경로를 깨뜨리는 것뿐이다.
+    expect(managerSkuToken('a/b')).toBeNull();
+    expect(managerSkuToken('a\\b')).toBeNull();
+    expect(managerSkuToken('a\nb')).toBeNull();
+    expect(managerSkuToken('   ')).toBeNull();
+    expect(managerSkuToken('x'.repeat(201))).toBeNull();
+    expect(managerSkuToken('x'.repeat(200))).toHaveLength(200);
   });
 
   it('forwards a validated JSON mutation without client authority headers', async () => {
