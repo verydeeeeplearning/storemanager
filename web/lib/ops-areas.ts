@@ -18,7 +18,16 @@ export type OpsArea = {
   readonly label: string;
   /** 이 영역에서 **사람이 승인해야만** 일어나는 일. */
   readonly approvalBoundary: string;
+  /** 이 영역의 **조회** 심화 화면. */
   readonly href: string;
+  /**
+   * 이 영역에서 **무언가를 만드는** 화면 (PLAN_54 C5 Phase 6).
+   *
+   * 🔒 `href` 와 나눈 이유는 성격이 다르기 때문이다 — 그쪽은 *본다*, 이쪽은 *시킨다*.
+   *    한 링크만 두면 행동 화면은 만들어 놓고도 들어갈 문이 없다. 실제로 업무 지시
+   *    화면이 그 상태로 태어날 뻔했다(정적 라우트라 깊은 화면 센서도 안 보던 자리다).
+   */
+  readonly actions?: readonly { readonly href: string; readonly label: string }[];
 };
 
 /**
@@ -33,6 +42,7 @@ export const OPS_AREAS: readonly OpsArea[] = [
     label: '체크리스트',
     approvalBoundary: '예외 판정과 면제는 점주가 승인해야 반영됩니다.',
     href: '/ops/checklist-status',
+    actions: [{ href: '/ops/tasks', label: '업무 지시하기' }],
   },
   {
     id: 'F03',

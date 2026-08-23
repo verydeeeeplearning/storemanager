@@ -84,6 +84,13 @@ export default async function OpsPage() {
             <Link className="ops-more" href={area.href}>
               심화 화면 열기
             </Link>
+            {/* 🔴 C5 Phase 6 — **행동** 화면으로 들어가는 문. 조회 링크 하나만 있던 동안
+                업무 지시 화면은 주소를 직접 쳐야만 도달할 수 있었다. */}
+            {area.actions?.map((action) => (
+              <Link className="ops-more" href={action.href} key={action.href}>
+                {action.label}
+              </Link>
+            ))}
           </section>
         ))}
       </div>

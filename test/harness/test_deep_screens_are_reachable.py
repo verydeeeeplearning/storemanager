@@ -15,8 +15,13 @@ C5 Phase 3 이 점검 세션 화면(`/ops/sessions/[sessionId]`)을 만들었는
 ## 크기를 맞춘다
 
 레포 전 화면을 뒤지지 않는다 — 최상위 탭(`/today`·`/ops`·`/store`…)은 네비게이션이
-데려가므로 링크가 없어도 정상이다. **동적 세그먼트를 가진 깊은 화면**만 본다. 그런 화면은
-목록에서 눌러 들어오는 것 말고 도달 방법이 없다.
+데려가므로 링크가 없어도 정상이다. **깊은 화면**만 본다: 동적 세그먼트를 가졌거나
+경로가 두 칸 이상인 화면. 그런 화면은 눌러 들어오는 것 말고 도달 방법이 없다.
+
+⚠️ **정적 깊은 화면까지 넓힌 이유**(2026-08-23, C5 Phase 6). 처음엔 동적 세그먼트만
+   봤는데, 바로 다음 Phase 가 만든 `/ops/tasks` 가 **정적이라 그 그물을 빠져나갔다.**
+   넓히는 순간 실측으로 확인했다 — 깊은 정적 화면 26장 중 링크 없는 것은 그 하나뿐이라,
+   넓히는 데 드는 비용이 0이고 잡는 것은 실재했다.
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[2]
 _APP = _ROOT / "web" / "app"
 _COMPONENTS = _ROOT / "web" / "components"
+_LIB = _ROOT / "web" / "lib"
 
 _LINE_COMMENT = re.compile(r"//[^\n]*")
 _BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
@@ -48,40 +54,54 @@ def _code(path: Path) -> str:
     return _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8")))
 
 
-def _dynamic_screens() -> dict[str, Path]:
-    """동적 세그먼트를 가진 page 라우트 → 그 경로."""
+def _deep_screens() -> dict[str, Path]:
+    """**깊은** page 라우트 → 그 경로 (동적 세그먼트 또는 두 칸 이상).
+
+    최상위 탭(`/today`·`/ops`)은 네비게이션이 데려가므로 제외한다.
+    """
 
     screens: dict[str, Path] = {}
     for page in _APP.rglob("page.tsx"):
         route = "/" + page.parent.relative_to(_APP).as_posix()
-        if route.startswith("/api") or "[" not in route:
+        if route.startswith("/api"):
             continue
-        screens[route] = page
+        if "[" in route or route.count("/") >= 2:
+            screens[route] = page
     return screens
 
 
 def _link_targets() -> str:
-    """화면·컴포넌트가 만들어 내는 모든 링크 문자열(주석 제거)."""
+    """화면·컴포넌트·**레지스트리**가 만들어 내는 모든 링크 문자열(주석 제거).
+
+    🔴 `web/lib` 을 빼먹고 있었다(2026-08-23 실측). 이 레포는 목적지를 컴포넌트에 박지
+       않고 레지스트리에 모아 둔다 — `ops-areas.ts` 의 `href`, `settings-nav.ts`,
+       `surfaces.ts`. 그것을 안 읽으면 **정상적으로 링크된 화면 23장이 고아로 잡힌다.**
+       반대 방향의 거짓말이지만 결과는 같다: 아무도 안 믿게 되는 센서.
+    """
 
     sources = [
         _code(path)
-        for path in [*_APP.rglob("*.tsx"), *_COMPONENTS.rglob("*.tsx")]
-        if not path.name.endswith(".test.tsx")
+        for path in [*_APP.rglob("*.tsx"), *_COMPONENTS.rglob("*.tsx"), *_LIB.rglob("*.ts")]
+        if not path.name.endswith((".test.tsx", ".test.ts"))
     ]
     return "\n".join(sources)
 
 
 def _prefix(route: str) -> str:
-    """`/ops/sessions/[sessionId]` → `/ops/sessions/` — 링크가 실제로 쓰는 모양."""
+    """링크가 실제로 쓰는 모양.
 
-    return route[: route.index("[")]
+    `/ops/sessions/[sessionId]` → `/ops/sessions/` (동적 조각은 잘라 낸다)
+    `/ops/tasks`               → `/ops/tasks` (정적은 통째로)
+    """
+
+    return route[: route.index("[")] if "[" in route else route
 
 
 def test_every_deep_screen_has_a_way_in() -> None:
-    screens = _dynamic_screens()
+    screens = _deep_screens()
 
     # 🔒 공허하지 않다 — 열거가 0건이면 아래 순회가 무엇이든 통과한다.
-    assert len(screens) >= 4, f"동적 화면 열거가 {sorted(screens)} 로 줄었다"
+    assert len(screens) >= 25, f"깊은 화면 열거가 {len(screens)}장으로 줄었다: {sorted(screens)}"
 
     links = _link_targets()
     orphans = {

@@ -95,7 +95,13 @@ LabBundleLoader = Callable[[], ReviewedLab01Bundle]
 _MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
-_TASK_UPDATE_ROLES = _WRITE_ROLES | {"staff"}
+#: 업무 지시를 **본인이 진행/완료할 수 있는** 역할.
+#:
+#: 🔒 공개 상수인 이유는 배정 대상 목록(`control_plane.list_assignable_members`)이
+#:    이것을 그대로 읽기 때문이다. 감사자는 매장의 active 멤버라 `staff_tasks` 삽입은
+#:    통과하지만 여기 없으므로 자기 업무를 끝낼 수 없다 — 그래서 고르게 두지 않는다.
+#:    복제하지 않고 참조해야 이 둘이 함께 움직인다.
+TASK_UPDATE_ROLES = _WRITE_ROLES | {"staff"}
 _INBOX_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _CLOCK_ROLES = frozenset({"staff"})
 _KOREA_TIMEZONE = ZoneInfo("Asia/Seoul")
@@ -1470,7 +1476,7 @@ class PostgresOperationsService:
         task_id: str,
         status: Literal["todo", "in_progress", "done"],
     ) -> Row:
-        self._require_role(identity, _TASK_UPDATE_ROLES)
+        self._require_role(identity, TASK_UPDATE_ROLES)
         scope = _tenant_scope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)

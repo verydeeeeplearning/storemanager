@@ -170,6 +170,19 @@ gitignore 대상이라 CI 에는 없으니 **같은 커밋이 기계에 따라 �
 `test/unit/test_live_e2e_harness_contract.py` 가 그 한 줄을 고정한다. 실 백엔드를 타는
 스위트는 §E 로 따로 있다.
 
+⚠️ **그 방어는 Playwright 가 *직접 띄운* 서버에만 걸린다**(2026-08-23 실측). 로컬은
+`reuseExistingServer: !CI` 라 :3000 에 떠 있는 것이 **무엇이든 채택**하고, 재사용 경로는
+`webServer.env` 줄을 통째로 건너뛴다. §D 로 `pnpm dev` 를 띄워 확인한 뒤 그 서버를 남기면
+그것이 `.env.local` 을 들고 있으므로 **89건 중 72건이 제품 결함처럼 실패**한다.
+셸을 죽여도 Next 자식은 안 죽으니 포트로 확인해라 — 있으면 PID 로 종료한다.
+
+```bash
+netstat -ano | grep ":3000.*LISTENING"
+```
+
+🥇 **판별은 실패 비율로 한다.** 좁은 변경이 무관한 spec 을 80% 넘게 죽이면 그것은 코드가
+아니라 환경이다. 개별 실패를 읽기 전에 이것부터 물어라.
+
 **에이전트 트리거 (슬래시 커맨드/프롬프트):**
 - `/e2e-plan <flow|설명>` — 계획서 생성 · `/e2e-gen <spec>` — spec 생성 · `/e2e-heal [test|PR|run-url]` — 실패 수정 · `/e2e-bootstrap` — 최초 부트스트랩
 

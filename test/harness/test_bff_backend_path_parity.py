@@ -135,11 +135,7 @@ def _action_values(name: str) -> frozenset[str]:
 
 @lru_cache(maxsize=1)
 def _route_sources() -> tuple[str, ...]:
-    sources = [
-        route
-        for route in _WEB_APP.rglob("route.ts")
-        if not route.name.endswith(".test.ts")
-    ]
+    sources = [route for route in _WEB_APP.rglob("route.ts") if not route.name.endswith(".test.ts")]
     sources.extend(path for path in _WEB_ALLOWLISTS if path.exists())
     return tuple(
         _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8")))

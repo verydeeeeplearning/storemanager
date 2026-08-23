@@ -458,6 +458,8 @@ export type FeatureMutationKind =
   | 'operation-reassign' | 'operation-notification-preview'
   // 🔴 C5 Phase 1 — 세션 수명주기. 서비스에는 있었는데 문이 없어 점검이 시작될 수 없었다.
   | 'operation-session' | 'operation-session-open' | 'operation-session-close'
+  // 🔴 C5 Phase 6 — 업무 지시. 백엔드에 3라우트가 다 있었는데 웹 소비자가 0건이었다.
+  | 'staff-task' | 'staff-task-status'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
   | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
@@ -575,6 +577,23 @@ export function featureMutation(
       //    까다로워 보이지만, 그래야 여기로 임의의 본문이 흘러가지 않는다.
       case 'operation-session-open': return shape(value, {});
       case 'operation-session-close': return shape(value, {});
+      /*
+       * PLAN_54 C5 Phase 6 — 업무 지시.
+       *
+       * 🔒 **`assigneeId` 는 인증 주체 id 다**(`tenant_memberships.user_id`). 화면이
+       *    지어낼 수 있는 값이 아니라 `/api/assignable-members` 가 준 것을 되돌려주는
+       *    것이고, 상류가 *"이 매장의 active 멤버인가"* 를 다시 확인한다.
+       * 🔒 **상태(`status`)를 만들 때 받지 않는다.** 새 지시는 언제나 `todo` 로 시작하고
+       *    서버가 그것을 못박는다 — 브라우저가 고를 수 있으면 그건 못이 아니다.
+       */
+      case 'staff-task': return shape(value, {
+        storeId: uuid, assigneeId: text(1, 200), title: text(1, 500),
+      }, { dueAt: isoTime });
+      // ⚠️ CAS 키가 **없다** — 상류 `PATCH /v1/staff-tasks/{id}` 가 `status` 하나만 받는다.
+      //    없는 필드를 여기서 지어내면 상류가 `extra="forbid"` 로 통째로 422 를 낸다.
+      case 'staff-task-status': return shape(value, {
+        status: literal('todo', 'in_progress', 'done'),
+      });
       case 'operation-waive': return shape(value, { ...expectedVersion, reasonRef: opaque });
       case 'operation-reassign': return shape(value, {
         ...expectedVersion, itemId: text(1, 100), assigneeId: text(1, 200), reasonRef: opaque,
@@ -856,9 +875,21 @@ export function managerTimeoutMs(raw: string | undefined): number {
   return Number.isInteger(parsed) && parsed >= 1000 && parsed <= 15_000 ? parsed : 5000;
 }
 
+/**
+ * 상류를 부르는 메서드.
+ *
+ * 🔴 **`PATCH` 는 PLAN_54 C5 Phase 6 에서 열었다.** 그전까지 `'GET' | 'POST'` 뿐이라,
+ *    백엔드의 비-POST 쓰기 7개(`put 5 · patch 1 · delete 1`)는 BFF 를 통과할 방법이
+ *    아예 없었다. 업무 지시 상태 변경이 그중 하나다.
+ *
+ * 🔒 **필요한 것만 연다.** `PUT`·`DELETE` 는 소비자가 생길 때 같은 자리에서 연다 —
+ *    미리 열어 두면 그것을 쓰는 라우트가 없는 채로 표면만 넓어진다.
+ */
+type ManagerMethod = 'GET' | 'POST' | 'PATCH';
+
 async function proxyManager(
   input: ManagerProxyInput,
-  method: 'GET' | 'POST',
+  method: ManagerMethod,
   body?: unknown,
 ): Promise<NextResponse> {
   const base = managerApiBase(input.apiUrl);
@@ -887,7 +918,10 @@ async function proxyManager(
     target.searchParams.set(key, value);
   }
 
-  const encodedBody = method === 'POST' ? JSON.stringify(body) : undefined;
+  // 🔒 `method === 'POST'` 였다. 메서드가 늘 때 이 줄을 같이 안 고치면 **본문이 조용히
+  //    사라진다** — 상류는 빈 본문을 422 로 돌려주고, 화면에는 원인이 안 보이는 일반
+  //    오류만 뜬다. 그래서 "쓰기인가" 로 묻는다.
+  const encodedBody = method === 'GET' ? undefined : JSON.stringify(body);
   if (encodedBody && Buffer.byteLength(encodedBody, 'utf8') > MAX_REQUEST_BYTES) {
     return managerError(
       400,
@@ -987,4 +1021,11 @@ export async function proxyManagerJson(
   input: ManagerJsonProxyInput,
 ): Promise<NextResponse> {
   return proxyManager(input, 'POST', input.body);
+}
+
+/** PLAN_54 C5 Phase 6 — 업무 지시 상태 변경. 백엔드의 유일한 `PATCH` 다. */
+export async function proxyManagerPatch(
+  input: ManagerJsonProxyInput,
+): Promise<NextResponse> {
+  return proxyManager(input, 'PATCH', input.body);
 }

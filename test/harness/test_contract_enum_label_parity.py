@@ -57,6 +57,9 @@ _BILLING_STATE = _ROOT / "web" / "lib" / "billing-state.ts"
 #       `assert labels` 가 그 침묵을 막는 가드다.
 _ROLE_LABEL_TS = _ROOT / "web" / "lib" / "role-label.ts"
 _AUTHZ = _ROOT / "src" / "infrastructure" / "api" / "authz.py"
+# 업무 지시 (PLAN_54 C5 Phase 6)
+_STAFF_TASKS_TS = _ROOT / "web" / "lib" / "staff-tasks.ts"
+_OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
 _MEMBERSHIP_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
 )
@@ -68,16 +71,35 @@ _MEMBERSHIP_SQL = (
 def _enum_values(path: Path, class_name: str) -> set[str]:
     """`class X(StrEnum): A = "a"` 의 **값**을 AST 로 읽는다.
 
+    `"클래스.필드"` 로 부르면 **pydantic `Literal` 필드**를 읽는다(PLAN_54 C5 Phase 6).
+    모든 계약 어휘가 `StrEnum` 인 것은 아니다 — 업무 지시 상태는
+    `StaffTaskStatusBody.status: Literal["todo", "in_progress", "done"]` 이 정본이고,
+    그것을 못 읽으면 그 표만 감시 밖에 남는다. 🔒 **필드를 지정해서** 읽는다. 클래스의
+    모든 `Literal` 을 합치면 무관한 필드의 값이 상태 어휘로 섞인다.
+
     🔒 정규식으로 긁지 않는다 — 이 레포는 주석·docstring 안의 같은 문자열에 헛맞는
        문자열 센서를 이미 여러 번 만들었다. AST 는 주석을 보지 않는다.
     """
+    class_name, _, field_name = class_name.partition(".")
     tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if not isinstance(node, ast.ClassDef) or node.name != class_name:
             continue
         values: set[str] = set()
         for stmt in node.body:
-            if isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Constant):
+            if field_name:
+                if (
+                    isinstance(stmt, ast.AnnAssign)
+                    and isinstance(stmt.target, ast.Name)
+                    and stmt.target.id == field_name
+                    and isinstance(stmt.annotation, ast.Subscript)
+                ):
+                    values |= {
+                        element.value
+                        for element in ast.walk(stmt.annotation)
+                        if isinstance(element, ast.Constant) and isinstance(element.value, str)
+                    }
+            elif isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Constant):
                 if isinstance(stmt.value.value, str):
                     values.add(stmt.value.value)
         return values
@@ -334,6 +356,16 @@ _PAIRS: tuple[Pair, ...] = (
         web_size=5,
         web_value_key="label",
         required=((_ONBOARDING, "BillingState", 5),),
+    ),
+    Pair(
+        # 🔴 2026-08-23 (C5 Phase 6): 상류에 3라우트가 다 있었는데 웹 소비자가 0건이라
+        #    번역할 자리가 없었다. 이 어휘의 정본은 `StrEnum` 이 아니라 pydantic
+        #    `Literal` 이다 — 그래서 추출기를 `"클래스.필드"` 로 넓혔다.
+        label="업무 지시 상태 (StaffTaskStatusBody.status)",
+        web_file=_STAFF_TASKS_TS,
+        web_map="TASK_STATUS_LABEL",
+        web_size=3,
+        required=((_OPERATIONS_PY, "StaffTaskStatusBody.status", 3),),
     ),
 )
 

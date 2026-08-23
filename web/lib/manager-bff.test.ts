@@ -19,6 +19,7 @@ import {
   featureMutation,
   proxyManagerGet,
   proxyManagerJson,
+  proxyManagerPatch,
   storeDateQuery,
   storeMonthQuery,
   storeRangeQuery,
@@ -429,5 +430,68 @@ describe('manager BFF boundary', () => {
       'content-type': 'application/json',
     });
     expect(init?.body).toBe(JSON.stringify(body));
+  });
+
+  /**
+   * PLAN_54 C5 Phase 6 — 이 레포에서 BFF 를 통과하는 **첫 `PATCH`**.
+   *
+   * 🔴 그전까지 `proxyManager` 가 `'GET' | 'POST'` 뿐이라 백엔드의 비-POST 쓰기 7개는
+   *    통과할 길 자체가 없었다. 열면서 본문 인코딩 조건도 함께 고쳐야 했다 —
+   *    `method === 'POST'` 로 두면 **PATCH 의 본문이 조용히 사라지고**, 상류는 빈 본문을
+   *    422 로 돌려주는데 화면에는 일반 오류만 뜬다.
+   */
+  it('PATCH 도 본문을 실어 보낸다 — 메서드가 늘 때 조용히 빠지지 않는다', async () => {
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ status: 'updated' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    const body = { status: 'in_progress' };
+
+    const response = await proxyManagerPatch({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/staff-tasks/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      requestSignal: signal,
+      body,
+      fetchImpl,
+    });
+
+    expect(response.status).toBe(200);
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(String(url)).toBe(
+      'https://api.example.com/v1/staff-tasks/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    );
+    expect(init?.method).toBe('PATCH');
+    // 🔒 이 두 줄이 핵심이다 — 본문이 비면 상류가 422 를 내고 원인은 화면에 안 보인다.
+    expect(init?.body).toBe(JSON.stringify(body));
+    expect(init?.headers).toEqual({
+      authorization: 'Bearer verified-token',
+      'content-type': 'application/json',
+    });
+  });
+
+  it('🔒 GET 은 여전히 본문을 만들지 않는다 — 넓힌 조건이 반대쪽을 망치지 않았다', async () => {
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ status: 'ok' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+
+    await proxyManagerGet({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/staff-tasks',
+      requestSignal: signal,
+      fetchImpl,
+    });
+
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(init?.body).toBeUndefined();
+    expect(init?.headers).toEqual({ authorization: 'Bearer verified-token' });
   });
 });
