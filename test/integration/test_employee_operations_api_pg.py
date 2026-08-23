@@ -113,16 +113,23 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _attendance_payload(*, staff_id: str = _STAFF, session_id: str = "session-1"):
+def _attendance_payload(
+    *,
+    staff_id: str = _STAFF,
+    session_id: str = "session-1",
+    work_date: str = "2026-06-25",
+):
+    """근무 하루치 payload. `work_date` 를 바꾸면 시각들이 함께 따라간다."""
+
     return {
         "storeId": DB_STORE_A,
         "sessionId": session_id,
         "staffId": staff_id,
-        "workDate": "2026-06-25",
-        "plannedStart": "2026-06-25T10:00:00",
-        "plannedEnd": "2026-06-25T18:00:00",
-        "actualIn": "2026-06-25T10:00:00",
-        "actualOut": "2026-06-25T18:00:00",
+        "workDate": work_date,
+        "plannedStart": f"{work_date}T10:00:00",
+        "plannedEnd": f"{work_date}T18:00:00",
+        "actualIn": f"{work_date}T10:00:00",
+        "actualOut": f"{work_date}T18:00:00",
         "breakMinutes": 0,
         "source": "self_report",
     }
@@ -888,3 +895,92 @@ def test_f04_manager_views_and_subject_corrections_are_scoped(client_and_service
     assert cross_subject.status_code == 403
     assert staff_close.status_code == 403
     assert wrong_store.status_code == 403
+
+
+class TestTheDateWindowActuallySelects:
+    """🔴 날짜 필터가 **실제로 답을 가르는가** (2026-08-24).
+
+    이 파일의 근태 조회는 전부 `month=2026-06` 하나로만 물었고, 씨앗도 6월 하나뿐이었다.
+    그러면 *"그 달의 기록"* 과 *"그 매장의 전체 기록"* 이 같은 값이라 **필터가 통째로
+    빠져도 아무도 모른다.**
+
+    🔒 추측이 아니라 실측이다 — `AND work_date >= %s AND work_date < %s` 를 항상 참인
+    절로 바꿔 관련 스위트를 돌렸더니 **151건 전부 초록**이었다. 예외목록의
+    `BETWEEN %s AND %s` 도 마찬가지였다. (같은 뮤테이션에서 급여명세의 `month=%s` 는
+    1건이 잡았다 — 그쪽은 이미 덮여 있었다.)
+
+    ⚠️ 이 레포가 오늘 닫은 KST 경계 결함 여덟 자리가 전부 *"어느 날짜를 묻는가"* 의
+       문제였다. 그 수리들이 의미를 가지려면 **날짜를 묻는 것이 답을 가른다는 사실**이
+       먼저 고정돼 있어야 한다.
+    """
+
+    #: 근태를 심는 두 달. 5월을 고른 이유 = 시계(2026-06-25)보다 과거라 미래 검증에 걸리지 않는다.
+    JUNE = "2026-06-25"
+    MAY = "2026-05-20"
+
+    def _record(self, client, work_date: str, *, session_id: str, late: bool = False) -> None:
+        payload = _attendance_payload(session_id=session_id, work_date=work_date)
+        if late:
+            payload["actualIn"] = f"{work_date}T10:12:00"
+        response = client.post("/v1/attendance/sessions", headers=_auth("owner"), json=payload)
+        assert response.status_code == 201, response.text
+
+    def _dates(self, response) -> list[str]:
+        assert response.status_code == 200, response.text
+        return [item["work_date"] for item in response.json()["items"]]
+
+    def test_the_month_filter_returns_only_that_month(self, client_and_service, pg_admin):
+        client, _, _ = client_and_service
+        self._record(client, self.JUNE, session_id="win-june")
+        self._record(client, self.MAY, session_id="win-may")
+
+        june = client.get(
+            "/v1/attendance",
+            headers=_auth("manager"),
+            params={"storeId": DB_STORE_A, "month": "2026-06"},
+        )
+        may = client.get(
+            "/v1/attendance",
+            headers=_auth("manager"),
+            params={"storeId": DB_STORE_A, "month": "2026-05"},
+        )
+
+        assert self._dates(june) == ["2026-06-25"], (
+            "6월을 물었는데 다른 달 기록이 섞여 왔다 — `month` 가 질의에서 무시되고 있다."
+        )
+        # 🔒 반대 방향도 본다. 한쪽만 보면 *"항상 6월만 돌려준다"* 는 구현도 통과한다.
+        assert self._dates(may) == ["2026-05-20"]
+
+    def test_the_exception_range_returns_only_that_window(self, client_and_service, pg_admin):
+        client, _, _ = client_and_service
+        self._record(client, self.JUNE, session_id="exc-june", late=True)
+        self._record(client, self.MAY, session_id="exc-may", late=True)
+
+        response = client.get(
+            "/v1/attendance/exceptions",
+            headers=_auth("manager"),
+            params={
+                "store_id": DB_STORE_A,
+                "date_from": "2026-06-01",
+                "date_to": "2026-06-30",
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        dates = [item["work_date"] for item in response.json()["data"]["exceptions"]]
+        assert dates == ["2026-06-25"], (
+            "6월 창을 물었는데 5월 예외가 섞여 왔다 — `BETWEEN` 이 무시되고 있다. "
+            "점주가 이번 달 근태 예외라고 믿고 보는 목록에 지난 달이 얹힌다."
+        )
+
+        # 🔒 반대 창도 본다. 한쪽만 보면 *"항상 6월만 돌려준다"* 는 구현도 통과한다.
+        may = client.get(
+            "/v1/attendance/exceptions",
+            headers=_auth("manager"),
+            params={
+                "store_id": DB_STORE_A,
+                "date_from": "2026-05-01",
+                "date_to": "2026-05-31",
+            },
+        )
+        assert [i["work_date"] for i in may.json()["data"]["exceptions"]] == ["2026-05-20"]
