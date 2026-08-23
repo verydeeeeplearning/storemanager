@@ -34,6 +34,16 @@ export type CaseDetail = {
   /** 제목 자리 — 종류의 우리말. 요약 DTO 에도 상세 DTO 에도 자유 문구 제목은 없다. */
   readonly kind: string;
   readonly state: string;
+  /**
+   * 상태의 **원문 코드**. 🔒 사람 말과 따로 싣는다 — 조치를 열지 말지는 계약 값으로
+   * 판단해야 하고, 번역 문구로 판단하면 문구를 다듬는 순간 조치가 사라진다.
+   */
+  readonly stateCode: string;
+  /**
+   * 낙관적 잠금의 기대 버전. 🔒 쓰기 요청이 **전부** 이것을 싣는다
+   * (`expectedVersion`) — 없으면 조치를 열지 않는다(눌러 봐야 422 다).
+   */
+  readonly version: number | null;
   readonly facts: readonly DetailFact[];
   /** 사고만 있다. 문의는 상호작용이 사실 목록이라 여기 싣지 않는다. */
   readonly timeline: readonly DetailFact[];
@@ -87,6 +97,8 @@ export function parseIncidentDetail(payload: unknown): CaseDetail | null {
     id,
     kind: LIST_KIND_LABEL[kind] ?? kind,
     state: LIST_STATE_LABEL[state] ?? state,
+    stateCode: state,
+    version: typeof data.version === 'number' ? data.version : null,
     facts: [
       ...fact('심각도', incidentSeverityLabel(data.severity)),
       ...fact('시작', moment(data.startedAt)),
@@ -110,7 +122,13 @@ export function parseIncidentDetail(payload: unknown): CaseDetail | null {
     //    `IncidentDTO.limitations` 세 줄은 사고 화면에서 가장 중요한 문장이다.
     limits: [
       ...limitations.map(incidentLimitationLabel),
-      '이 화면은 사고를 종결하거나 외부로 연락하지 않습니다.',
+      // 🔴 **버튼을 만들지 않은 이유를 말한다.** 검토된 런북이 없으면 단계 기록은
+      //    도메인이 409 로 막는다(`incident.py:449`). 이유 없이 빈 자리로 두면
+      //    점주는 기능이 고장난 줄 안다.
+      ...(data.runbookBlocker === 'reviewed_runbook_required'
+        ? ['검토된 대응 절차가 없어 단계별 기록은 열리지 않습니다 — 종결은 할 수 있습니다.']
+        : []),
+      '이 화면은 외부로 연락하지 않습니다 — 119·업체 연락은 사람이 직접 해야 합니다.',
       '기록은 접수된 사실만 보여 줍니다 — 원인 판단이 아닙니다.',
     ],
   };
@@ -129,6 +147,8 @@ export function parseCustomerCaseDetail(payload: unknown): CaseDetail | null {
     id,
     kind: LIST_KIND_LABEL[kind] ?? kind,
     state: LIST_STATE_LABEL[state] ?? state,
+    stateCode: state,
+    version: typeof data.version === 'number' ? data.version : null,
     facts: [
       ...fact('민감도', customerSensitivityLabel(data.sensitivity)),
       ...fact('접수', moment(data.openedAt)),

@@ -27,6 +27,7 @@ export async function CaseDetailShell({
   subtitle,
   back,
   parse,
+  footer,
 }: {
   caseId: string;
   /** 백엔드 경로의 **앞부분**. `${upstream}/${caseId}` 로 부른다. */
@@ -35,6 +36,15 @@ export async function CaseDetailShell({
   subtitle: string;
   back: string;
   parse: (value: unknown) => CaseDetail | null;
+  /**
+   * 본문 **아래** 붙는 조치 (PLAN_54 C7 Phase 3).
+   *
+   * 🔒 **읽기에 성공했을 때만** 그린다. 상태와 버전을 모르면 어떤 쓰기도 422 이고,
+   *    그때 버튼이 있는 것은 없는 것보다 나쁘다.
+   * 🔒 매장은 셸이 고른 것을 넘긴다 — 화면이 각자 `loadStoreContext()` 를 또 부르면
+   *    셸이 그린 사고와 조치가 향하는 매장이 갈릴 수 있다.
+   */
+  footer?: (context: { storeId: string; detail: CaseDetail }) => React.ReactNode;
 }) {
   const [identity, { status, selected: store }] = await Promise.all([
     loadShellIdentity(),
@@ -63,7 +73,10 @@ export async function CaseDetailShell({
           </p>
         </section>
       ) : load.kind === 'ok' ? (
-        <CaseDetailPanel detail={load.data} back={back} />
+        <>
+          <CaseDetailPanel detail={load.data} back={back} />
+          {store && footer?.({ storeId: store.id, detail: load.data })}
+        </>
       ) : (
         <DeepSurfaceState load={load} />
       )}
