@@ -41,6 +41,18 @@ class OperationItemStatus(StrEnum):
     WAIVED = "waived"
 
 
+#: 🔒 **"예외" 의 정의는 여기 하나다.** 세션 상세(`exception_item_ids`)와 목록 요약이 둘 다
+#: 이 집합을 읽는다. 각자 적으면 같은 세션이 목록에서는 정상이고 상세에서는 예외가 될 수
+#: 있고, 그 어긋남은 오류가 아니라 **조용한 불일치**라 아무도 알아채지 못한다.
+EXCEPTION_ITEM_STATUSES: frozenset[OperationItemStatus] = frozenset(
+    {
+        OperationItemStatus.MISSING,
+        OperationItemStatus.UNCERTAIN,
+        OperationItemStatus.REJECTED,
+    }
+)
+
+
 class EvidenceKind(StrEnum):
     CHECK = "check"
     PHOTO = "photo"
@@ -310,14 +322,7 @@ class OperationSession:
     @property
     def exception_item_ids(self) -> tuple[str, ...]:
         return tuple(
-            item.item_id
-            for item in self.item_results
-            if item.status
-            in {
-                OperationItemStatus.MISSING,
-                OperationItemStatus.UNCERTAIN,
-                OperationItemStatus.REJECTED,
-            }
+            item.item_id for item in self.item_results if item.status in EXCEPTION_ITEM_STATUSES
         )
 
     @property

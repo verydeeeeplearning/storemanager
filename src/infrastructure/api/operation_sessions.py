@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.operation_session import (
+    EXCEPTION_ITEM_STATUSES,
     EvidenceKind,
     OperationEvidence,
     OperationEvidenceRule,
@@ -57,6 +58,31 @@ from src.infrastructure.persistence.manager_case_projector import PostgresFeatur
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.operation_sessions")
+#: 🔒 항목 개수는 **SQL 에서 접는다.** 세션마다 엔티티를 세우면 목록 한 번이 N번의
+#: 상세 조회가 되고, 목록을 만든 이유가 사라진다.
+_SESSION_LIST_SQL = (
+    "SELECT session.session_id::text AS session_id, "
+    "session.store_id::text AS store_id, session.operation_kind, "
+    "session.business_date, session.lifecycle, session.opened_at, "
+    "session.due_at, session.closed_at, "
+    "count(item.item_id) AS item_total, "
+    "count(item.item_id) FILTER (WHERE item.status = ANY(%s)) AS exception_count, "
+    "jsonb_object_agg(item.status, item.status_count) "
+    "FILTER (WHERE item.status IS NOT NULL) AS status_counts "
+    "FROM operation_sessions session LEFT JOIN ("
+    "SELECT tenant_id, store_id, session_id, item_id, status, "
+    "count(*) OVER (PARTITION BY session_id, status) AS status_count "
+    "FROM operation_session_items"
+    ") item ON item.tenant_id=session.tenant_id "
+    "AND item.store_id=session.store_id AND item.session_id=session.session_id "
+    "WHERE session.tenant_id=%s AND session.store_id=%s "
+    "AND (%s::date IS NULL OR session.business_date >= %s::date) "
+    "AND (%s::date IS NULL OR session.business_date <= %s::date) "
+    "GROUP BY session.session_id, session.store_id, session.operation_kind, "
+    "session.business_date, session.lifecycle, session.opened_at, "
+    "session.due_at, session.closed_at "
+    "ORDER BY session.business_date DESC, session.due_at DESC, session.session_id"
+)
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff", "auditor"})
 _MANAGE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _EVIDENCE_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff"})
@@ -337,6 +363,42 @@ class OperationTemplateFeatureEnvelopeDTO(FeatureEnvelopeDTO):
 
 class OperationTemplateVersionsFeatureEnvelopeDTO(FeatureEnvelopeDTO):
     data: TemplateVersionsDTO  # type: ignore[assignment]
+
+
+class OperationSessionSummaryDTO(_Model):
+    """목록 한 줄 (PLAN_54 C5 Phase 2).
+
+    🔒 **항목 배열·감사 타임라인·알림 미리보기를 싣지 않는다.** 상세 DTO 를 그대로 N개
+    주면 30일치 화면이 수 MB 다. 대신 **개수**는 준다 — 없으면 화면이 "무엇이 남았나" 를
+    알려고 세션마다 상세를 부르고, 무게가 요청 수로 옮겨갈 뿐이다.
+
+    🔒 `attentionRequired`·`briefingProjection` 은 **상세와 같은 규칙**으로 만든다
+    (`EXCEPTION_ITEM_STATUSES` 단일 출처). 목록과 상세가 한 사실에 다른 말을 하면 그것은
+    오류가 아니라 조용한 불일치다.
+    """
+
+    session_id: str = Field(alias="sessionId")
+    store_id: str = Field(alias="storeId")
+    operation_kind: str = Field(alias="operationKind")
+    business_date: date = Field(alias="businessDate")
+    lifecycle: str
+    opened_at: datetime | None = Field(alias="openedAt")
+    due_at: datetime = Field(alias="dueAt")
+    closed_at: datetime | None = Field(alias="closedAt")
+    #: 0인 상태는 담지 않는다 — "미완료 0건" 은 정보가 아니라 소음이다.
+    item_counts: dict[str, int] = Field(alias="itemCounts")
+    attention_required: bool = Field(alias="attentionRequired")
+    briefing_projection: Literal["exception", "normal_summary", "suppressed_in_progress"] = Field(
+        alias="briefingProjection"
+    )
+
+
+class OperationSessionListDTO(_Model):
+    sessions: tuple[OperationSessionSummaryDTO, ...]
+
+
+class OperationSessionListFeatureEnvelopeDTO(FeatureEnvelopeDTO):
+    data: OperationSessionListDTO  # type: ignore[assignment]
 
 
 class OperationSessionFeatureEnvelopeDTO(FeatureEnvelopeDTO):
@@ -1203,6 +1265,97 @@ class PostgresOperationSessionService:
             )
         return result
 
+    def list_sessions(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        business_date_from: date | None = None,
+        business_date_to: date | None = None,
+    ) -> OperationSessionListFeatureEnvelopeDTO:
+        """매장의 점검 세션 목록 (PLAN_54 C5 Phase 2).
+
+        🔴 이것이 없어서 화면은 세션 id 를 **이미 알고 있어야** 했다 — 오늘의 점검이
+        무엇인지 물을 방법이 없었다. Phase 1 이 만드는 문을 열었지만 다시 찾아갈 길이
+        없으면 만든 세션은 화면에서 사라진다.
+
+        🔒 항목 개수는 **SQL 에서 접는다.** 세션마다 엔티티를 세우면 목록 한 번이 N번의
+        상세 조회가 된다 — 목록을 만든 이유가 사라진다.
+        """
+
+        now = self._now(self._clock)
+        scope = self._scope(identity)
+        exceptions = [status.value for status in EXCEPTION_ITEM_STATUSES]
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_READ_ROLES)
+                cur.execute(
+                    _SESSION_LIST_SQL,
+                    (
+                        exceptions,
+                        identity.tenant_id,
+                        store_id,
+                        business_date_from,
+                        business_date_from,
+                        business_date_to,
+                        business_date_to,
+                    ),
+                )
+                sessions = tuple(self._summary_dto(row) for row in cur.fetchall())
+        return OperationSessionListFeatureEnvelopeDTO(
+            data=OperationSessionListDTO(sessions=sessions),
+            primary_capability_id="exe01",
+            contributing_capability_refs=("peo02",),
+            delivery_evidence_level=DeliveryEvidenceLevel.LOCAL_INTEGRATED,
+            data_source_mode=DataSourceMode.USER_INPUT,
+            source_evidence=(),
+            # 🔒 목록은 **읽기만** 한다. 여기에 쓰기 능력을 적으면 화면이 목록에서 바로
+            #    조작할 수 있다고 읽는다 — 실제 조작은 전부 세션 단위 라우트다.
+            effect_capability=EffectCapability.READ_ONLY,
+            available_actions=("open_session",),
+            projection_as_of=now,
+        )
+
+    @staticmethod
+    def _summary_dto(row: dict[str, Any]) -> OperationSessionSummaryDTO:
+        """🔒 예외 판정은 상세(`_session_dto`)와 **같은 규칙**이다.
+
+        상세: `lifecycle is EXCEPTION and bool(exception_item_ids)`
+        여기: `lifecycle == 'exception' and exception_count > 0`
+        — `exception_item_ids` 가 세는 상태 집합이 곧 `EXCEPTION_ITEM_STATUSES` 이므로 둘은
+        같은 것을 센다. 그 일치는 목록·상세를 나란히 부르는 통합 테스트가 고정한다.
+        """
+
+        counts: dict[str, int] = {"total": int(row["item_total"])}
+        # ⚠️ 루프 변수를 `status` 라 부르지 않는다 — 이 모듈은 fastapi 의 `status` 를
+        #    import 하고 있어(`status.HTTP_201_CREATED`) 같은 이름이 겹친다.
+        for item_status, count in (row["status_counts"] or {}).items():
+            counts[str(item_status)] = int(count)
+        attention = row["lifecycle"] == OperationSessionState.EXCEPTION.value and (
+            int(row["exception_count"]) > 0
+        )
+        projection: Literal["exception", "normal_summary", "suppressed_in_progress"] = (
+            "exception"
+            if attention
+            else "normal_summary"
+            if row["lifecycle"] == OperationSessionState.CLOSED.value
+            else "suppressed_in_progress"
+        )
+        return OperationSessionSummaryDTO(
+            sessionId=row["session_id"],
+            storeId=row["store_id"],
+            operationKind=row["operation_kind"],
+            businessDate=row["business_date"],
+            lifecycle=row["lifecycle"],
+            openedAt=row["opened_at"],
+            dueAt=row["due_at"],
+            closedAt=row["closed_at"],
+            itemCounts=counts,
+            attentionRequired=attention,
+            briefingProjection=projection,
+        )
+
     def get_session(
         self, identity: ProductIdentity, *, store_id: str, session_id: str
     ) -> OperationSessionFeatureEnvelopeDTO:
@@ -1714,6 +1867,26 @@ def create_operation_session_router(
                 identity(request),
                 store_id=str(store_id),
                 operation_kind=operation_kind,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/v1/operations/sessions",
+        response_model=OperationSessionListFeatureEnvelopeDTO,
+    )
+    def list_sessions(
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+        business_date_from: Annotated[date | None, Query(alias="from")] = None,
+        business_date_to: Annotated[date | None, Query(alias="to")] = None,
+    ) -> OperationSessionListFeatureEnvelopeDTO:
+        try:
+            return configured().list_sessions(
+                identity(request),
+                store_id=str(store_id),
+                business_date_from=business_date_from,
+                business_date_to=business_date_to,
             )
         except Exception as exc:
             translate(exc)
