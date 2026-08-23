@@ -84,12 +84,36 @@ def _web_compared_literals(field: str) -> set[str]:
         for holder in sorted(holders)
     )
 
-    literals = set(re.findall(rf"(?:{accessors})\s*[!=]==\s*'([a-z_]+)'", source))
+    # ⚠️ **`typeof` 비교는 계약값이 아니다.** `typeof row.eligibility_status === 'string'`
+    #    을 그대로 세면 `'string'` 이 계약에 없는 값으로 잡혀 **엉뚱하게 빨개진다**(실측
+    #    2026-08-23 — C9 Phase 2 리팩터 직후). 값으로 거르지 않고(=`'string'` 을 금지어로
+    #    두지 않고) **구조로** 거른다 — 앞이 `typeof ` 면 그 비교는 타입 검사다.
+    literals = set(re.findall(rf"(?<!typeof )(?:{accessors})\s*[!=]==\s*'([a-z_]+)'", source))
     # 허용목록 형태(`const RENDERABLE = [...]` 뒤 `.includes(String(data.<field>))`)도 읽는다.
     for name, body in re.findall(r"const\s+([A-Z_]+)\s*=\s*\[([^\]]*)\]", source):
         if re.search(rf"{name}\.includes\(\s*String\(data\.{field}\)", source):
             literals |= set(re.findall(r"'([a-z_]+)'", body))
     return literals
+
+
+def _web_record_keys(path: Path, name: str) -> set[str]:
+    """`const NAME: Record<string, …> = { a: …, b: … }` 의 **키**.
+
+    🔴 **비교가 표로 바뀌면 이 센서가 실명한다** (실측 2026-08-23). C9 Phase 2 에서
+       `eligible === 'pass' ? … : …` 를 `GRANT_ELIGIBILITY_TONE[…]` 조회로 바꾸자, 비교
+       리터럴을 세던 위 추출기가 **0건**이 됐다. 결함은 사라지지 않았고 모양만 바뀐다 —
+       표가 계약에 없는 값으로 키를 잡으면 조회가 조용히 기본값으로 떨어진다.
+
+    🔒 그래서 "웹이 이 필드를 어떤 값들로 다루는가" 를 **두 모양 모두**에서 읽는다.
+    """
+    source = path.read_text(encoding="utf-8")
+    source = re.sub(r"//[^\n]*", "", source)
+    source = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
+    shape = rf"const\s+{re.escape(name)}\s*(?::[^=]*)?=\s*\{{(.*?)\n\}};"
+    match = re.search(shape, source, re.DOTALL)
+    if match is None:
+        return set()
+    return set(re.findall(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:", match.group(1), re.MULTILINE))
 
 
 def test_margin_status_literals_exist_in_the_backend_contract() -> None:
@@ -121,20 +145,27 @@ def test_campaign_outcome_literals_exist_in_the_backend_contract() -> None:
 
 
 def test_grant_eligibility_literals_exist_in_the_backend_contract() -> None:
-    """지원사업 요건 판정(C9). 세 값 중 둘만 비교하고 나머지는 else 로 떨어뜨리는 것이
-    정상이므로 **부분집합**만 요구한다 — 전수 라벨은 별도 센서가 본다."""
+    """지원사업 요건 판정(C9).
+
+    🔒 웹이 이 필드를 다루는 모양이 **둘**이다 — 직접 비교(`=== 'pass'`)와 조회표
+       (`GRANT_ELIGIBILITY_TONE[…]`). C9 Phase 2 가 앞엣것을 뒤엣것으로 바꿨고, 그때
+       비교만 세던 이 센서는 **추출 0건**이 됐다. 둘을 합쳐서 본다.
+    """
     backend = _literal_members(_GRANTS, "MatchStatus")
     assert backend == {"pass", "fail", "unknown"}, (
         f"MatchStatus 가 {sorted(backend)} 로 바뀌었다 — 판정 문구를 함께 갱신하라"
     )
 
-    web = _web_compared_literals("eligibility_status")
-    assert web, "웹이 eligibility_status 를 비교하는 곳을 찾지 못했다 — 센서가 공허하다"
+    tone = _web_record_keys(_FEATURE_VIEWS, "GRANT_ELIGIBILITY_TONE")
+    assert tone, "요건 판정 색 표를 못 읽었다 — 이름이 바뀌었으면 이 센서도 따라가야 한다."
+    web = _web_compared_literals("eligibility_status") | tone
 
     unknown = web - backend
     assert not unknown, (
         f"웹이 백엔드에 없는 값과 비교한다: {sorted(unknown)}. 계약값은 {sorted(backend)} 다."
     )
+    # 🔒 세 값 전부에 색이 있어야 한다 — 빠진 값은 조회가 조용히 기본값으로 떨어진다.
+    assert backend <= tone, f"색이 없는 판정 값: {sorted(backend - tone)}"
 
 
 def test_the_sensor_actually_catches_a_wrong_literal() -> None:
