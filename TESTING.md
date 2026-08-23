@@ -593,12 +593,15 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 
 🔒 **그리고 그 여덟 건이 의미를 가지려면 먼저 고정돼야 하는 것이 있다** — *날짜를 묻는 것이 실제로 답을 가르는가*. `test/integration/test_margin_api_pg.py` 의 네 테스트가 전부 같은 날짜 하나로만 물어서, `business_date` 를 질의에서 통째로 빼도 **넷 다 초록**이었다(뮤테이션 실측). `test_the_business_date_actually_selects_the_day` 가 같은 API 를 오늘·내일로 두 번 불러 그 자리를 메운다 — **M1 Exit ③**.
 
-그 자리를 12개 날짜 필터 전수로 넓혀 재 봤다. **셋이 비어 있었다** — 마진 `date`, 근태 `month`, 근태예외 `date_from/to`. 셋 다 *"필터를 통째로 빼도 관련 스위트가 전부 초록"* 이었다(뮤테이션 실측: 근태·예외는 **151건 전부 초록**). 씨앗이 한 창 안에만 있으면 *"그 창의 것"* 과 *"그 매장의 전부"* 가 같은 값이기 때문이다. 같은 뮤테이션에서 급여명세 `month` 는 1건이 잡았다 — 그쪽은 이미 덮여 있었다.
+그 자리를 12개 날짜 필터 전수로 넓혀 재 봤다. **여섯이 비어 있었다** — 마진 `date`, 근태 `month`, 근태예외 `date_from/to`, 그리고 "오늘의 현황" 세 축(업무 `due_at` · 근태 `work_date` · 점검 `captured_at`)이 **전부**. 여섯 다 *"필터를 통째로 빼도 관련 스위트가 전부 초록"* 이었다(뮤테이션 실측: 근태·예외는 **151건 전부 초록**, 일일현황 세 축은 **38건 전부 초록**). 씨앗이 한 창 안에만 있으면 *"그 창의 것"* 과 *"그 매장의 전부"* 가 같은 값이기 때문이다. 같은 뮤테이션에서 급여명세 `month` 와 점검세션 `from/to` 는 각각 1건이 잡았다 — 그쪽은 이미 덮여 있었다.
+
+⚠️ **일곱 번째는 결함이 아니라 중복이다.** 캠페인 기회의 복구 조회(`ON CONFLICT DO NOTHING` 뒤)에 있는 `AND business_date=%s` 도 빼면 아무도 안 빨개지는데, 이유가 *비어서*가 아니다 — `business_date` 가 `projection_hash` 의 **입력에 이미 들어 있어** 해시 하나가 날짜를 이미 가른다. 발화시킬 수 없는 테스트를 지어내는 대신 그 사실을 여기에 적어 둔다.
 
 | 지키는 사실 | 센서 |
 |---|---|
 | 마진 `date` 가 답을 가르는가 [**M1 Exit ③**] | `test/integration/test_margin_api_pg.py` |
 | 근태 `month` · 예외 `date_from/to` 가 창 밖을 빼는가 (**양방향**) | `test/integration/test_employee_operations_api_pg.py` (`TestTheDateWindowActuallySelects`) |
+| "오늘의 현황" 세 축이 **각각** 그 날짜만 돌려주는가 (**양방향**) | `test/integration/test_employee_operations_api_pg.py` (`TestDailyStatusShowsOnlyThatDay`) |
 
 ⚠️ **마지막 것을 테스트가 못 봤던 이유**: 세 스위트 전부 시계를 주입하는데 주입값이
 모두 *UTC 와 KST 날짜가 일치하는 15시간 구간*에 있었다. 기본 시계는 production 만

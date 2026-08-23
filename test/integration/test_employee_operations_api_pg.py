@@ -984,3 +984,91 @@ class TestTheDateWindowActuallySelects:
             },
         )
         assert [i["work_date"] for i in may.json()["data"]["exceptions"]] == ["2026-05-20"]
+
+
+class TestDailyStatusShowsOnlyThatDay:
+    """🔴 "오늘의 현황" 세 축이 **전부** 날짜를 무시하고 있었다 (2026-08-24).
+
+    `/v1/operations/daily-status` 는 세 질의를 합쳐 한 화면을 만든다:
+
+        staff_tasks       AND (due_at AT TIME ZONE 'Asia/Seoul')::date=%s
+        attendance_records AND attendance.work_date=%s
+        manual_checks     AND (captured_at AT TIME ZONE 'Asia/Seoul')::date=%s
+
+    셋을 각각 항상 참인 절로 바꿔 관련 스위트를 돌렸더니 **셋 다 38건 전부 초록**이었다.
+    씨앗이 2026-06-25 하루뿐이라 *"그 날의 것"* 과 *"그 매장의 전부"* 가 같은 값이었다.
+
+    🔒 **점주 화면으로 옮기면**: 이 화면은 *"오늘 할 일 · 오늘 출근 · 오늘 점검"* 이다.
+       날짜가 무시되면 지난 주 완료한 업무와 지난 달 출근이 오늘 목록에 얹히는데,
+       화면은 정상으로 렌더되고 **숫자만 조용히 커진다.**
+
+    ⚠️ 세 축을 한 테스트에서 함께 본다 — 하나만 고치고 나머지 둘을 놓치는 것이 이
+       화면의 실제 실패 모양이기 때문이다(실측으로 셋 다 비어 있었다).
+    """
+
+    TODAY = date(2026, 6, 25)
+    YESTERDAY = date(2026, 6, 24)
+
+    def _seed_day(self, pg_admin, day: date, *, label: str) -> None:
+        """세 축을 같은 날짜로 한 벌 심는다. 시각은 **KST 낮**이 되게 잡는다."""
+
+        noon_kst = datetime(day.year, day.month, day.day, 3, 0, tzinfo=UTC)  # KST 12:00
+        pg_admin.execute(
+            "INSERT INTO staff_tasks("
+            "id, tenant_id, store_id, assignee_id, title, status, evidence_ref, due_at) "
+            "VALUES (%s,%s,%s,%s,%s,'done','object://proof',%s)",
+            (str(uuid4()), DB_TENANT_A, DB_STORE_A, _STAFF, f"업무-{label}", noon_kst),
+        )
+        pg_admin.execute(
+            "INSERT INTO attendance_records("
+            "id, tenant_id, store_id, work_date, staff_id, status) "
+            "VALUES (%s,%s,%s,%s,%s,'on_time')",
+            (str(uuid4()), DB_TENANT_A, DB_STORE_A, day, _STAFF),
+        )
+        pg_admin.execute(
+            "INSERT INTO manual_checks("
+            "id, tenant_id, store_id, manual_id, submitted_by, captured_at, "
+            "received_at, status) VALUES (%s,%s,%s,%s,%s,%s,%s,'received')",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                DB_STORE_A,
+                f"check-{label}",
+                str(uuid4()),
+                noon_kst,
+                noon_kst,
+            ),
+        )
+
+    def _axes(self, client, day: date) -> dict[str, list]:
+        response = client.get(
+            "/v1/operations/daily-status",
+            headers=_auth("owner"),
+            params={"store_id": DB_STORE_A, "date": day.isoformat()},
+        )
+        assert response.status_code == 200, response.text
+        data = response.json()["data"]
+        return {
+            "tasks": data["tasks"],
+            "attendance": data["attendance"],
+            "manual_checks": data["manual_checks"],
+        }
+
+    def test_each_axis_returns_only_the_requested_day(self, client_and_service, pg_admin):
+        client, _, _ = client_and_service
+        self._seed_day(pg_admin, self.TODAY, label="오늘")
+        self._seed_day(pg_admin, self.YESTERDAY, label="어제")
+
+        today = self._axes(client, self.TODAY)
+        yesterday = self._axes(client, self.YESTERDAY)
+
+        for axis in ("tasks", "attendance", "manual_checks"):
+            assert len(today[axis]) == 1, (
+                f"'{axis}' 축이 하루치가 아니다 — 날짜 조건이 무시되고 있다. "
+                "화면은 정상으로 렌더되고 숫자만 조용히 커진다."
+            )
+            # 🔒 반대 날짜도 본다. 한쪽만 보면 *"항상 6/25 만 돌려준다"* 는 구현도 통과한다.
+            assert len(yesterday[axis]) == 1
+
+        assert today["tasks"][0]["title"] == "업무-오늘"
+        assert yesterday["tasks"][0]["title"] == "업무-어제"
