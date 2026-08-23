@@ -408,3 +408,71 @@ class TestAxisOrder:
         assert decide(use_case, candidate(deadline=date(2026, 12, 1))).reason is (
             DispositionReason.DUPLICATE
         )
+
+
+class TestTodayIsTheKoreanDay:
+    """🔴 자격 마감과 **일일 예산**도 한국 달력으로 센다 (2026-08-23).
+
+    `now.date()` 가 두 곳에 있었다 — `is_eligible(..., today)` 의 마감 비교와
+    `count_emitted(store_id, on)` 의 예산 날짜. production 시계(`SystemClock`)는 UTC 를
+    돌려주므로 **KST 00:00~09:00 에는 둘 다 하루 뒤처진다**:
+
+    - 한국에서 어제 마감된 기회가 *"아직 안 지났다"* 로 판정돼 점주에게 나간다.
+    - *"오늘 몇 건 냈는가"* 를 어제로 물어, 새벽의 발화가 어제 예산을 쓴다.
+
+    ⚠️ 이 파일의 `NOW` 는 UTC 12:00(= KST 21:00)이라 두 시간대의 날짜가 일치한다.
+       기존 테스트가 전부 그 15시간 구간 안에 있어서 이 결함을 볼 수 없었다.
+    """
+
+    #: KST 2026-08-10 00:30 — 한국은 이미 10일, UTC 는 아직 9일.
+    JUST_AFTER_KOREAN_MIDNIGHT = datetime(2026, 8, 9, 15, 30, tzinfo=UTC)
+
+    class _RecordingBudget:
+        def __init__(self) -> None:
+            self.asked: list[date] = []
+
+        def count_emitted(self, store_id: StoreId, on: date) -> int:
+            self.asked.append(on)
+            return 0
+
+    def _use_case(self, budget: object) -> DisposeJudgmentUseCase:
+        return DisposeJudgmentUseCase(
+            ledger=RecordingLedger(),
+            profiles=StubProfiles(),
+            similarity=StubSimilarity(None),
+            budget=budget,  # type: ignore[arg-type]
+            grounding=AlwaysGrounded(),
+            case_ids=SequentialCaseIds(),
+            clock=FrozenClock(self.JUST_AFTER_KOREAN_MIDNIGHT),
+            daily_budget=5,
+        )
+
+    def test_the_daily_budget_is_asked_for_the_korean_day(self) -> None:
+        budget = self._RecordingBudget()
+
+        # ⚠️ 마감이 멀면 `is_timely` 가 **예산 앞에서** 보류로 끊는다 — 12월로 뒀다가
+        #    예산이 한 번도 안 불려 이 테스트가 *엉뚱한 이유로* 빨갰다. 알림 창(D-7)
+        #    안쪽이면서 아직 지나지 않은 날짜여야 예산 줄까지 도달한다.
+        self._use_case(budget).execute(STORE, candidate(deadline=date(2026, 8, 10)))
+
+        assert budget.asked == [date(2026, 8, 10)], (
+            "일일 예산을 UTC 날짜로 묻고 있다 — 한국의 새벽 9시간이 어제 몫에 얹힌다."
+        )
+
+    def test_a_deadline_that_passed_in_korea_is_rejected(self) -> None:
+        outcome = self._use_case(self._RecordingBudget()).execute(
+            STORE, candidate(deadline=date(2026, 8, 9))
+        )
+
+        assert outcome.disposition.reason is DispositionReason.NOT_ELIGIBLE, (
+            "한국에서 어제 마감된 기회가 아직 열려 있다고 판정됐다."
+        )
+
+    def test_a_deadline_still_open_in_korea_is_not_rejected(self) -> None:
+        """🔒 공허 방지 — *"항상 기각"* 으로 바꿔도 위 테스트는 통과한다."""
+
+        outcome = self._use_case(self._RecordingBudget()).execute(
+            STORE, candidate(deadline=date(2026, 8, 10))
+        )
+
+        assert outcome.disposition.reason is not DispositionReason.NOT_ELIGIBLE
