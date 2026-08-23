@@ -6,10 +6,11 @@ import hashlib
 import json
 import logging
 from collections.abc import Callable
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Annotated, Any, Literal, NoReturn, cast
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection
@@ -576,8 +577,22 @@ def _consent_id(consent_ref: str) -> str:
     return value
 
 
+#: 공고의 `apply_end` 는 중소벤처기업부가 **한국 달력**으로 적은 날짜다.
+#: 서버는 UTC 로 돌므로 KST 00:00~09:00 에는 UTC 날짜가 하루 뒤처진다 —
+#: 그 9시간 동안 어제 마감된 공고가 "아직 열려 있다" 고 보고된다.
+_KOREA_TIMEZONE = ZoneInfo("Asia/Seoul")
+
+
 def _deadline_at(value: date) -> datetime:
-    return datetime.combine(value, time.max, tzinfo=UTC)
+    """마감일의 **마지막 순간**. 한국의 하루는 KST 자정에 끝난다.
+
+    🔴 여기가 `tzinfo=UTC` 였다. 그러면 한국 8/22 의 마감이 `8/22 23:59:59Z`
+       (= **KST 8/23 08:59:59**)가 되어 실제보다 **9시간 늦다**.
+       `DossierCase.create` 가 `deadline <= now` 를 거부하므로, 그 9시간이
+       이미 닫힌 공고의 준비실을 열어 주는 창이 됐다.
+    """
+
+    return datetime.combine(value, time.max, tzinfo=_KOREA_TIMEZONE)
 
 
 def _question(field: DossierFactField) -> DossierQuestion:
@@ -608,8 +623,21 @@ class PostgresGrantService:
 
     def __init__(self, conn_factory: ConnFactory, *, clock: Clock | None = None) -> None:
         self._connect = conn_factory
-        self._clock = clock or (lambda: datetime.now(UTC))
+        self._clock = clock or (lambda: datetime.now(_KOREA_TIMEZONE))
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
+
+    def _clock_now(self) -> datetime:
+        """지금 — **한국 시간대로 정규화해서**.
+
+        🔒 이 서비스의 `now.date()` 는 공고 마감일과 직접 비교된다. 정규화를
+           여기 한 곳에서 하지 않으면 호출자마다 기억해야 하는 규약이 되고,
+           그런 규약은 지켜지지 않는다(`operations.py` 가 같은 방어를 한다).
+        """
+
+        current = self._clock()
+        if current.tzinfo is None or current.utcoffset() is None:
+            raise InvalidValue("grant clock must be timezone-aware")
+        return current.astimezone(_KOREA_TIMEZONE)
 
     @staticmethod
     def _require_membership(
@@ -924,7 +952,7 @@ class PostgresGrantService:
         store_id: str,
         status: MatchStatus | None,
     ) -> GrantMatchFeatureEnvelopeDTO:
-        now = self._clock()
+        now = self._clock_now()
         if now.tzinfo is None or now.utcoffset() is None:
             raise InvalidValue("grant projection clock must be timezone-aware")
         scope = GucTenantScope(identity.tenant_id)
@@ -1073,7 +1101,7 @@ class PostgresGrantService:
     def opportunity(
         self, identity: ProductIdentity, *, opportunity_id: str
     ) -> GrantOpportunityFeatureEnvelopeDTO:
-        now = self._clock()
+        now = self._clock_now()
         if now.tzinfo is None or now.utcoffset() is None:
             raise InvalidValue("grant projection clock must be timezone-aware")
         scope = GucTenantScope(identity.tenant_id)
@@ -1359,7 +1387,7 @@ class PostgresGrantService:
         body: GrantDossierCreateBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         if now.tzinfo is None or now.utcoffset() is None:
             raise InvalidValue("grant dossier clock must be timezone-aware")
         if not now < body.retention_until <= now + timedelta(days=365):
@@ -1522,7 +1550,7 @@ class PostgresGrantService:
         return result
 
     def dossier(self, identity: ProductIdentity, *, case_id: str) -> GrantDossierFeatureEnvelopeDTO:
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1537,7 +1565,7 @@ class PostgresGrantService:
         body: GrantDossierAnswersBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1582,7 +1610,7 @@ class PostgresGrantService:
         expected_version: int,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1618,7 +1646,7 @@ class PostgresGrantService:
         expected_version: int,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1684,7 +1712,7 @@ class PostgresGrantService:
         body: GrantDossierReviewBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         if body.reviewed_at > now:
             raise InvalidValue("dossier review cannot be in the future")
         scope = self._scope(identity)
@@ -1722,7 +1750,7 @@ class PostgresGrantService:
         body: GrantDossierManualSubmissionBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         if body.submitted_at > now:
             raise InvalidValue("manual submission cannot be in the future")
         scope = self._scope(identity)
@@ -1789,7 +1817,7 @@ class PostgresGrantService:
         body: GrantDossierSupplementBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         if body.recorded_at > now:
             raise InvalidValue("supplement record cannot be in the future")
         if len(set(body.missing_fact_fields)) != len(body.missing_fact_fields):
@@ -1865,7 +1893,7 @@ class PostgresGrantService:
         canonical_job_id = str(UUID(job_id))
         if canonical_job_id != job_id:
             raise InvalidValue("deep agent job id must be canonical")
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1900,7 +1928,7 @@ class PostgresGrantService:
         self._require_write(identity)
         if any(not value.startswith("conflict:") for value in artifact.unresolved_conflicts):
             raise InvalidValue("artifact conflicts must be opaque refs")
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1962,7 +1990,7 @@ class PostgresGrantService:
         self._require_write(identity)
         if (source_basis == "provider_receipt") != (provider_receipt_ref is not None):
             raise InvalidValue("provider results require exactly one provider receipt ref")
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)

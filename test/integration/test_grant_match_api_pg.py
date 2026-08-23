@@ -176,3 +176,75 @@ def test_grant_matches_enforce_role_membership_and_store_scope(grant_client):
         params={"store_id": DB_STORE_B},
     )
     assert other_store.status_code == 403
+
+
+#: KST 2026-07-21 00:30 — **한국은 이미 21일인데 UTC 는 아직 20일**이다.
+#: 이 9시간이 이 레포가 세 번 앓은 자리다(시연 시드·초대 수락 폼·`grace_period`).
+_JUST_AFTER_KOREAN_MIDNIGHT = datetime(2026, 7, 20, 15, 30, tzinfo=UTC)
+#: 같은 날 KST 12:00 — UTC 와 한국 날짜가 **일치하는** 15시간 구간.
+_MIDDAY = datetime(2026, 7, 20, 3, 0, tzinfo=UTC)
+
+
+def _client_at(app_conn_factory, moment):
+    """씨앗은 그대로 두고 **시계만** 바꿔 끼운다."""
+
+    identities = {"owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A)}
+    return TestClient(
+        create_app(
+            readiness_probe=lambda: [],
+            tick_runner=lambda: {},
+            product_identity_resolver=lambda token: identities[token],
+            grant_service=PostgresGrantService(app_conn_factory, clock=lambda: moment),
+        )
+    )
+
+
+def _block_reasons(client, opportunity_id):
+    response = client.get(
+        f"/v1/grants/opportunities/{opportunity_id}",
+        headers={"Authorization": "Bearer owner"},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["preparation_block_reasons"]
+
+
+def test_a_grant_that_closed_yesterday_in_korea_is_expired_at_00_30_kst(
+    grant_client, app_conn_factory
+):
+    """🔴 공고 마감일은 **한국 달력** 날짜다 (2026-08-23).
+
+    `_PASS` 의 `apply_end` 는 `20260720` 이다. KST 2026-07-21 00:30 이면 한국에서는 이미
+    지난 공고인데, 서버 시계를 UTC 로 읽으면 그날은 아직 7/20 이라 **아직 열려 있다**고
+    보고했다. 그 판정은 화면 문구로 끝나지 않고 **준비실 개설 게이트**까지 통과시킨다 —
+    점주가 이미 닫힌 공고의 서류를 준비하게 된다.
+
+    🔒 하루 중 9시간만 틀리고 15시간은 맞으므로 낮에 확인하면 영원히 정상으로 보인다.
+    """
+
+    client = _client_at(app_conn_factory, _JUST_AFTER_KOREAN_MIDNIGHT)
+
+    assert "deadline_passed" in _block_reasons(client, _PASS), (
+        "한국에서 어제 마감된 공고가 아직 열려 있다고 보고된다 — 서버가 UTC 날짜로 "
+        "마감을 판정하고 있다."
+    )
+
+
+def test_the_same_grant_is_still_open_at_midday_kst(grant_client, app_conn_factory):
+    """🔒 양성 대조 — 정규화가 *일치하는 구간*까지 밀어 버리면 그건 반대 방향의 결함이다.
+
+    이 단언이 없으면 *"항상 마감됨"* 으로 바꿔도 위 테스트가 통과한다.
+    """
+
+    client = _client_at(app_conn_factory, _MIDDAY)
+
+    assert "deadline_passed" not in _block_reasons(client, _PASS), (
+        "마감일 **당일**은 아직 열려 있어야 한다 — 하루를 통째로 잃으면 안 된다."
+    )
+
+
+def test_a_grant_that_closed_long_ago_is_expired_in_both_windows(grant_client, app_conn_factory):
+    """🔒 공허 방지 — 경계와 무관하게 마감된 것은 두 구간 모두에서 마감이다."""
+
+    for moment in (_JUST_AFTER_KOREAN_MIDNIGHT, _MIDDAY):
+        client = _client_at(app_conn_factory, moment)
+        assert "deadline_passed" in _block_reasons(client, _EXPIRED)

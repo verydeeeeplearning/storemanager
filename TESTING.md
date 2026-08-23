@@ -574,6 +574,27 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 > 🔒 ⑤는 **채우면 빨개진다.** 공백을 메우는 것이 옳은 방향이므로 막는 것이 아니라, 메울 때
 > *같이 고쳐야 할 곳*을 실패 메시지가 지목하게 하는 장치다(`register-gaps-as-sensors`).
 
+**⑥ 같은 "오늘" 을 두 시간대로 읽는다 (KST 경계)** — 이 레포가 **네 번** 앓은 자리
+
+서버는 UTC 로 돌고 매장은 서울에 있다. KST = UTC+9 이므로 **KST 00:00~09:00 에는 UTC
+날짜가 하루 뒤처진다.** 🔒 틀려도 예외가 나지 않는다 — 완벽히 정상인 날짜 문자열이
+나오고, 화면에는 빈 목록이 뜨며, 빈 목록은 렌더에 **성공**한다. 하루 중 9시간만
+틀리므로 낮에 확인하면 영원히 정상으로 보인다.
+
+| 언제 | 무엇이 | 지금 무엇이 지키나 |
+|---|---|---|
+| 2026-08-21 | 시연 시드가 `NOW.date()`(UTC)로 심어 마진 화면이 `blocked` (**3곳**이었다) | `test/unit/test_demo_seed_business_date.py` |
+| 2026-08-23 07:23 | 초대 수락 폼이 `datetime.now(UTC).date()` (실측으로 발견) | `src/infrastructure/api/invitations.py` 주석 + 그 모듈 테스트 |
+| 2026-08-23 | `web/` 에서 서울 날짜를 만드는 자리가 **아홉 군데**, 이름은 넷 | `test/harness/test_business_date_single_source.py` · `web/lib/business-date.test.ts` |
+| 2026-08-23 | 🔴 **공고 마감일을 UTC 날짜로 판정** — 어제 마감된 지원사업이 열려 보이고 **준비실 게이트를 통과**했다 | `test/unit/api/test_grant_korean_business_day.py` · `test/integration/test_grant_match_api_pg.py`(KST 경계 3건) |
+
+⚠️ **마지막 것을 테스트가 못 봤던 이유**: 세 스위트 전부 시계를 주입하는데 주입값이
+모두 *UTC 와 KST 날짜가 일치하는 15시간 구간*에 있었다. 기본 시계는 production 만
+쓰고 테스트는 한 번도 쓰지 않는다 — **이음매만 무검증**인 형태다.
+
+🔒 **KST 를 아는 곳은 `src/` 에 여섯 군데, 이름은 넷이다**(`KST`·`_SEOUL`·`_STORE_TIMEZONE`·`_KOREA_TIMEZONE`, 타입도 `timezone(timedelta(hours=9))` 와
+`ZoneInfo("Asia/Seoul")` 로 갈렸다). 웹에서 한 것과 같은 통합이 남아 있다 — 아직 하지 않았고, 이 줄이 그 공백의 등재다.
+
 **웹 쪽 하네스 (vitest)** — `pnpm --dir web test:unit`
 
 | 자산 | 지키는 사실 |
