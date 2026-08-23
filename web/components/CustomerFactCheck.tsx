@@ -12,7 +12,8 @@ import {
   factTargetLabel,
 } from '@/lib/customer-intake';
 import type { CustomerReplyContext } from '@/lib/customer-reply';
-import { WRITE_SUBJECTS, writeCopy, writeOutcome, type WriteEnvelope } from '@/lib/write-action';
+import { useWriteAction } from '@/lib/use-write-action';
+import { WRITE_SUBJECTS, type WriteEnvelope } from '@/lib/write-action';
 import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
 
 /**
@@ -26,12 +27,6 @@ import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
  * 🔒 **목적을 고르게 하지 않는다.** 목적 없이 다시 묻지 않는다는 것이 그 필드의 존재
  *    이유인데, 고르게 만들면 고르는 사람이 목적을 정하게 되고 목적 제한이 형식이 된다.
  */
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'sending' }
-  | { kind: 'blocked'; text: string }
-  | { kind: 'done'; text: string };
 
 async function storeNote(
   storeId: string,
@@ -93,48 +88,28 @@ function FactActions({
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [evidence, setEvidence] = useState('');
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({
+    envelope: CUSTOMER_CASE_ENVELOPE,
+    subject: WRITE_SUBJECTS.customer,
+  });
 
   const pending = context.pendingFacts;
-  const sending = phase.kind === 'sending';
-  const notice = phase.kind === 'blocked' ? phase.text : phase.kind === 'done' ? phase.text : '';
+  const sending = write.sending;
+  const notice = write.notice;
   const id = encodeURIComponent(context.caseId);
   const scope = `?storeId=${encodeURIComponent(storeId)}`;
 
-  async function send(
-    url: string,
-    body: unknown,
-    doneText: string,
-    envelope: WriteEnvelope,
-  ) {
-    setPhase({ kind: 'sending' });
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const outcome = writeOutcome(
-        response.status,
-        await response.json().catch(() => null),
-        envelope,
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'done', text: doneText });
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: writeCopy(outcome, WRITE_SUBJECTS.customer) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+  async function send(url: string, body: unknown, doneText: string, envelope: WriteEnvelope) {
+    const { outcome } = await write.send({ url, body, envelope });
+    if (outcome.kind !== 'applied') return;
+    write.finish(doneText);
+    router.refresh();
   }
 
   async function ask() {
-    setPhase({ kind: 'sending' });
     const note = await storeNote(storeId, question, `fact-question-${crypto.randomUUID()}`);
     if (!note.ok) {
-      setPhase({ kind: 'blocked', text: note.text });
+      write.block(note.text);
       return; // 🔒 입력은 그대로 둔다.
     }
     await send(
@@ -151,18 +126,17 @@ function FactActions({
   }
 
   async function reply(requestRef: string) {
-    setPhase({ kind: 'sending' });
     const token = crypto.randomUUID();
     const value = await storeNote(storeId, answer, `fact-value-${token}`);
     if (!value.ok) {
-      setPhase({ kind: 'blocked', text: value.text });
+      write.block(value.text);
       return;
     }
     // 🔒 근거를 **따로** 저장한다. 계약이 값과 근거를 다른 필드로 받는다 —
     //    같은 참조를 둘 다에 실으면 둘 중 하나가 거짓이 된다.
     const proof = await storeNote(storeId, evidence, `fact-evidence-${token}`);
     if (!proof.ok) {
-      setPhase({ kind: 'blocked', text: proof.text });
+      write.block(proof.text);
       return;
     }
     await send(
@@ -262,7 +236,7 @@ function FactActions({
         )}
 
         {notice ? (
-          <p className={phase.kind === 'blocked' ? 'shell-warn' : 'reg-hint'} role="status">
+          <p className={write.phase.kind === 'blocked' ? 'shell-warn' : 'reg-hint'} role="status">
             {notice}
           </p>
         ) : null}

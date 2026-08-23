@@ -4,8 +4,6 @@ import {
   RESOLUTION_CODES,
   acknowledgeBody,
   closureBody,
-  incidentActionCopy,
-  incidentActionOutcome,
   incidentStage,
   nextCheckAt,
   reopenBody,
@@ -102,37 +100,9 @@ describe('nextCheckAt', () => {
   });
 });
 
-describe('incidentActionOutcome', () => {
-  it('바뀐 사고가 돌아와야 성공이다', () => {
-    expect(incidentActionOutcome(200, { item: { incidentId: 'a' } })).toEqual({ kind: 'applied' });
-    // 🔒 200 인데 item 이 없으면 화면을 새로 그릴 근거가 없다 — 성공으로 읽지 않는다.
-    expect(incidentActionOutcome(200, { deduplicated: false })).toEqual({ kind: 'failed' });
-  });
-
-  it('🔴 409 는 실패가 아니라 상태 변화다', () => {
-    expect(incidentActionOutcome(409, { code: 'manager_upstream_409' })).toEqual({
-      kind: 'conflict',
-    });
-    // 같은 요청을 다시 보내면 같은 409 다 — "잠시 후 다시" 를 권하면 영원히 누른다.
-    expect(incidentActionCopy({ kind: 'conflict' })).not.toContain('잠시 후');
-    expect(incidentActionCopy({ kind: 'conflict' })).toContain('새로 고쳐');
-  });
-
-  it('🔴 기능 게이트는 기다려도 열리지 않는다', () => {
-    expect(incidentActionOutcome(503, { featureFlag: 'incident_ops' })).toEqual({ kind: 'gated' });
-    // 플래그 신호가 없는 503 은 일반 장애다 — 그때는 기다리면 열릴 수 있다.
-    expect(incidentActionOutcome(503, { code: 'manager_upstream_503' })).toEqual({ kind: 'failed' });
-    expect(incidentActionCopy({ kind: 'gated' })).toContain('기다린다고');
-  });
-
-  it('권한과 형식은 다른 실패다', () => {
-    expect(incidentActionOutcome(403, null)).toEqual({ kind: 'denied' });
-    expect(incidentActionOutcome(422, null)).toEqual({ kind: 'invalid' });
-    expect(incidentActionOutcome(400, null)).toEqual({ kind: 'invalid' });
-    expect(incidentActionOutcome(500, null)).toEqual({ kind: 'failed' });
-  });
-
-  it('성공에는 할 말이 없다', () => {
-    expect(incidentActionCopy({ kind: 'applied' })).toBe('');
-  });
-});
+/**
+ * ⚠️ **결과 판정·문구 테스트는 여기 없다** (2026-08-23, PLAN_54 x1). 그 규칙은
+ *    `write-action.test.ts` 가 **주어 등록부 전체를 돌며** 확인한다 — 예전에는 파일마다
+ *    자기 함수만 봤고, 그래서 나중에 생긴 문장 4벌은 아무도 확인하지 않았다. 함수 자체도
+ *    없앴다(잘못된 문은 표시하지 않고 **없앤다**).
+ */

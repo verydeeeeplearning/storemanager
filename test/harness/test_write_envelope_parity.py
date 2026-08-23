@@ -90,6 +90,13 @@ _WEB_DESCRIPTORS = {
         "CAMPAIGN_PLAN_ENVELOPE",
         "/v1/growth/campaign-opportunities/",
     ),
+    "campaignDraft": (
+        _WEB / "lib" / "campaign-plan.ts",
+        "CAMPAIGN_DRAFT_ENVELOPE",
+        "/v1/growth/campaigns$",
+    ),
+    "order": (_WEB / "lib" / "order-actions.ts", "ORDER_ENVELOPE", "/v1/order-proposals/"),
+    "inventory": (_WEB / "lib" / "inventory-entry.ts", "INVENTORY_ENVELOPE", "/v1/inventory/"),
 }
 
 #: 계열 안에 **혼자 다른 봉투**인 라우트 → (그 계열의 lib, 화면에서 알아볼 조각).
@@ -269,18 +276,24 @@ def _routes_with_envelope(kind: str) -> tuple[tuple[str, str, str, str], ...]:
     return tuple(route for route in _write_routes() if route[3] == kind)
 
 
-def _backend_envelope_for(prefix: str) -> set[str]:
-    """상류 경로 접두사에 걸리는 쓰기 라우트들의 봉투 집합.
+def _backend_envelope_for(pattern: str) -> set[str]:
+    """상류 경로 **계열**(접두사) 또는 **한 경로**(`$` 로 끝내면 정확 일치)의 봉투 집합.
+
+    🔒 정확 일치가 필요한 자리가 있다. `/v1/growth/campaigns` 를 접두사로 쓰면
+       `/v1/growth/campaigns/{id}/manual-result-attestations` 까지 딸려 와, 화면이
+       부르지도 않는 라우트 때문에 "봉투가 섞였다" 가 된다(실측).
 
     🔒 `_ODD_ONE_OUT` 에 등재된 라우트는 뺀다 — 그것들은 별도 단언이 지킨다
        (`test_the_odd_ones_out_still_have_no_caller`). 안 빼면 계열 대조가 그 하나
        때문에 늘 빨개져서, 결국 대조를 통째로 느슨하게 만들고 싶어진다.
     """
 
+    exact = pattern.endswith("$")
+    target = pattern[:-1] if exact else pattern
     return {
         envelope
         for _, path, _, envelope in _write_routes()
-        if path.startswith(prefix) and path not in _ODD_ONE_OUT
+        if (path == target if exact else path.startswith(target)) and path not in _ODD_ONE_OUT
     }
 
 
@@ -393,16 +406,54 @@ def _components_importing(module: str) -> tuple[Path, ...]:
     )
 
 
-def test_the_dossier_screens_do_not_reuse_the_item_judge() -> None:
+def test_the_dossier_screens_name_their_envelope() -> None:
     screens = _components_importing("dossier-actions")
     assert len(screens) >= 2, f"준비실 화면 열거가 {len(screens)}장이다 — 대조가 공허하다"
     for screen in screens:
-        source = _ts_source(screen)
-        assert "incidentActionOutcome" not in source, (
-            f"{screen.name} 이 `{{item}}` 판정기를 쓴다. 준비실은 `{{data}}` 봉투다 — "
-            "`writeOutcome(..., DOSSIER_ENVELOPE)` 를 쓰라."
+        assert "DOSSIER_ENVELOPE" in _ts_source(screen), (
+            f"{screen.name} 이 봉투 서술자를 고르지 않았다. 준비실은 `{{data}}` 봉투다."
         )
-        assert "DOSSIER_ENVELOPE" in source, f"{screen.name} 이 봉투 서술자를 고르지 않았다"
+
+
+def test_write_screens_go_through_the_shared_hook() -> None:
+    """화면이 쓰기 파이프라인을 **다시 짜지 않는다.**
+
+    🔴 다시 짜면 매번 세 가지를 다시 정하게 되고, 실제로 셋 다 화면마다 다르게 틀려
+       있었다 — 봉투(성공을 실패로 읽음), 주어(남의 명사), 영구 차단(오지 않는 "잠시 후").
+       `useWriteAction` 이 그 셋을 **요구**하므로, 훅을 지나면 셋 다 고르게 된다.
+    """
+
+    hooked = [
+        path
+        for path in sorted((_WEB / "components").glob("*.tsx"))
+        if not path.name.endswith(".test.tsx") and "useWriteAction" in _ts_source(path)
+    ]
+    assert len(hooked) >= 10, f"훅을 쓰는 화면이 {len(hooked)}장이다 — 열거가 무너졌다"
+    for path in sorted((_WEB / "components").glob("*.tsx")):
+        if path.name.endswith(".test.tsx"):
+            continue
+        source = _ts_source(path)
+        assert "writeOutcome(" not in source, (
+            f"{path.name} 이 판정기를 직접 부른다. `useWriteAction` 을 쓰라 — 훅이 봉투와 "
+            "주어를 함께 요구한다."
+        )
+
+
+def test_the_borrowed_judges_are_gone_not_merely_labelled() -> None:
+    """옛 문(`incidentActionOutcome`·`*ActionCopy`)은 **없앴다.**
+
+    🔒 주석으로 "이건 사고 화면 것" 이라고 적어 두는 것으로는 부족하다는 것이 이 사건의
+       교훈이다 — 새 화면은 *가장 가까운 것*을 고르지 주석을 읽지 않는다.
+    """
+
+    gone = ("incidentActionOutcome", "incidentActionCopy", "orderActionCopy", "inventoryActionCopy")
+    offenders = []
+    for path in sorted((_WEB / "lib").glob("*.ts")) + sorted((_WEB / "components").glob("*.tsx")):
+        if ".test." in path.name:
+            continue
+        source = _ts_source(path)
+        offenders += [f"{path.name}:{name}" for name in gone if f"{name}(" in source]
+    assert offenders == [], f"옛 판정기/문구 함수가 되살아났다: {offenders}"
 
 
 # ── 4. 서술자에 기본값이 없다 ─────────────────────────────────────────────────
@@ -477,18 +528,15 @@ def test_write_subjects_live_only_in_the_registry() -> None:
         )
 
 
-def test_the_feature_copy_functions_delegate() -> None:
-    """세 개의 옛 copy 함수는 이제 껍데기다 — 자기 switch 를 되살리면 규칙이 갈라진다."""
+def test_the_hook_requires_both_an_envelope_and_a_subject() -> None:
+    """🔒 훅이 둘 다 **요구**하는 것이 이 설계의 전부다 — 하나라도 선택이면 안 고른다."""
 
-    for name, subject in (
-        ("incident-closure.ts", "incident"),
-        ("order-actions.ts", "order"),
-        ("inventory-entry.ts", "inventory"),
-    ):
-        source = _ts_source(_WEB / "lib" / name)
-        assert f"writeCopy(outcome, WRITE_SUBJECTS.{subject})" in source, (
-            f"{name} 이 `writeCopy` 로 위임하지 않는다"
-        )
+    source = _ts_source(_WEB / "lib" / "use-write-action.ts")
+    assert "readonly envelope: WriteEnvelope;" in source, "훅이 봉투를 요구하지 않는다"
+    assert "readonly subject: WriteSubject;" in source, "훅이 주어를 요구하지 않는다"
+    assert "envelope?:" not in source.split("export function useWriteAction")[1], (
+        "훅의 기본 인자에서 봉투가 선택이 됐다"
+    )
 
 
 # ── 6. 등재된 공백: 아직 공용 판정기를 쓰지 않는 표면 ─────────────────────────

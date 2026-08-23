@@ -3,22 +3,23 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { incidentActionOutcome } from '@/lib/incident-closure';
 import {
   ARRIVAL_EVENT_TYPES,
   EXPORT_FORMATS,
+  ORDER_ENVELOPE,
   arrivalBody,
   arrivalIssues,
   arrivalOpen,
   attestationBody,
   attestationIssues,
   lineLabel,
-  orderActionCopy,
   orderActionsOpen,
   versionBody,
   versionIssues,
   type OrderProposalContext,
 } from '@/lib/order-actions';
+import { useWriteAction } from '@/lib/use-write-action';
+import { WRITE_SUBJECTS } from '@/lib/write-action';
 
 /**
  * 발주안 쓰기 네 가지 (PLAN_54 C8 Phase 6 · PLAN_18 Ph2).
@@ -31,12 +32,6 @@ import {
  *    요구하고, 판에 없는 sku 는 역시 422 다. 그 422 는 화면에서 *"입력을 확인해
  *    주세요"* 한 줄이 되므로 원인이 보이지 않는다.
  */
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'sending' }
-  | { kind: 'blocked'; text: string }
-  | { kind: 'done'; text: string };
 
 export function OrderProposalActions({
   proposalId,
@@ -69,33 +64,17 @@ function Actions({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<'none' | 'quantity' | 'order' | 'arrival'>('none');
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({ envelope: ORDER_ENVELOPE, subject: WRITE_SUBJECTS.order });
 
   async function send(url: string, body: unknown, done: string) {
-    setPhase({ kind: 'sending' });
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const outcome = incidentActionOutcome(
-        response.status,
-        await response.json().catch(() => null),
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'done', text: done });
-        setOpen('none');
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: orderActionCopy(outcome) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '기록하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+    const { outcome } = await write.send({ url, body });
+    if (outcome.kind !== 'applied') return;
+    write.finish(done);
+    setOpen('none');
+    router.refresh();
   }
 
-  const sending = phase.kind === 'sending';
+  const sending = write.sending;
   return (
     <>
       <section className="pending-wiring">
@@ -104,14 +83,14 @@ function Actions({
         <p className="pending-wiring-owner">
           공급사에는 아무것도 보내지 않습니다. 주문은 직접 하시고, 하신 뒤 여기에 적어 주세요.
         </p>
-        {phase.kind === 'done' && (
+        {write.phase.kind === 'done' && (
           <p className="reg-hint" role="status">
-            {phase.text}
+            {write.notice}
           </p>
         )}
-        {phase.kind === 'blocked' && (
+        {write.phase.kind === 'blocked' && (
           <p className="shell-warn" role="status">
-            {phase.text}
+            {write.notice}
           </p>
         )}
         <div className="actions">

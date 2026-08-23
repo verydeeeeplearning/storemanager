@@ -25,13 +25,7 @@
  */
 
 /** 지금 점주가 할 수 있는 한 걸음. 🔒 **둘 이상 열지 않는다** — 상태기계가 하나만 허락한다. */
-import {
-  WRITE_SUBJECTS,
-  writeCopy,
-  writeOutcome,
-  type WriteEnvelope,
-  type WriteOutcome,
-} from '@/lib/write-action';
+import type { WriteEnvelope } from '@/lib/write-action';
 
 export type IncidentStage =
   | { readonly kind: 'acknowledge' }
@@ -131,31 +125,14 @@ export function reopenBody(input: {
 }
 
 /**
- * 사고 변경의 결과.
+ * 🔒 사고 쓰기 열 경로는 전부 `{item: …}` 봉투다(`IncidentMutationDTO`).
  *
- * 🔒 `conflict` 를 일반 실패로 접지 않는다 — 같은 요청을 다시 보내면 **같은 409** 다.
- *    "잠시 후 다시" 를 권하면 점주는 될 때까지 누른다.
- */
-export type IncidentActionOutcome = WriteOutcome;
-
-/**
- * 🔒 사고·발주·재고·응대는 전부 `{item: …}` 봉투다. 이 상수가 그 사실을 **한 자리에**
- *    적어 둔다 — 준비실(`DOSSIER_ENVELOPE`)만 `{data: …}` 이고, 그 차이를 모르고 이
- *    함수를 재사용하면 성공이 영원히 실패로 보인다(`write-action.ts` 머리말).
+ * 🔴 **판정 함수는 여기 없다.** 예전에는 `incidentActionOutcome`/`incidentActionCopy` 가
+ *    이 파일에 있었고, 새 화면들이 *가장 가까운 것*이라는 이유로 그것을 빌려 갔다.
+ *    그래서 고객 응대 화면이 "이 매장의 **사고를** 변경할 권한이 없습니다" 라고 말했고,
+ *    준비실 화면이 `{data}` 봉투를 `{item}` 으로 읽어 성공을 실패로 보고했다.
+ *    잘못된 문은 **표시하지 않고 없앴다** — 지금은 `useWriteAction` 하나뿐이고,
+ *    그것이 봉투와 주어를 **둘 다** 요구한다.
  */
 export const INCIDENT_ENVELOPE: WriteEnvelope = 'item';
 
-export function incidentActionOutcome(status: number, payload: unknown): IncidentActionOutcome {
-  return writeOutcome(status, payload, INCIDENT_ENVELOPE);
-}
-
-/**
- * 결과 → 점주에게 할 말. 🔒 영구 차단에 "잠시 후" 를 붙이지 않는다.
- *
- * ⚠️ **이 함수는 사고 화면의 것이다.** 고객 응대·홍보 계획 4장이 이것을 빌려 쓰다가
- *    *"이 매장의 사고를 변경할 권한이 없습니다"* 라고 말하고 있었다(2026-08-23 정정).
- *    다른 화면은 `writeCopy(outcome, WRITE_SUBJECTS.<자기 주어>)` 를 쓴다.
- */
-export function incidentActionCopy(outcome: IncidentActionOutcome): string {
-  return writeCopy(outcome, WRITE_SUBJECTS.incident);
-}

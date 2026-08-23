@@ -172,6 +172,9 @@ export function planIssues(draft: PlanDraft): readonly string[] {
  */
 export const CAMPAIGN_PLAN_ENVELOPE: WriteEnvelope = 'bare';
 
+/** 🔒 사슬의 앞 두 칸(세그먼트·캠페인 초안)은 `{item: …}` 이다 — 같은 흐름, 다른 봉투. */
+export const CAMPAIGN_DRAFT_ENVELOPE: WriteEnvelope = 'item';
+
 export function planPayload(draft: PlanDraft, idempotencyKey: string): Record<string, unknown> {
   return {
     campaign_id: draft.campaignId,

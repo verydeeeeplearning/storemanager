@@ -7,7 +7,6 @@ import {
   arrivalOpen,
   attestationBody,
   attestationIssues,
-  orderActionCopy,
   orderActionsOpen,
   recommendationBody,
   recommendationIssues,
@@ -200,14 +199,9 @@ describe('발주안 만들기', () => {
   });
 });
 
-describe('결과 문구', () => {
-  it('🔴 발주안을 기록하다 실패한 사람에게 "사고" 라고 말하지 않는다', () => {
-    for (const kind of ['conflict', 'denied', 'gated', 'invalid', 'failed'] as const) {
-      expect(orderActionCopy({ kind })).not.toContain('사고');
-    }
-  });
-
-  it('🔒 영구 차단에 "잠시 후" 를 붙이지 않는다', () => {
-    expect(orderActionCopy({ kind: 'gated' })).not.toContain('잠시 후');
-  });
-});
+/**
+ * ⚠️ **결과 판정·문구 테스트는 여기 없다** (2026-08-23, PLAN_54 x1). 그 규칙은
+ *    `write-action.test.ts` 가 **주어 등록부 전체를 돌며** 확인한다 — 예전에는 파일마다
+ *    자기 함수만 봤고, 그래서 나중에 생긴 문장 4벌은 아무도 확인하지 않았다. 함수 자체도
+ *    없앴다(잘못된 문은 표시하지 않고 **없앤다**).
+ */

@@ -4,13 +4,14 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import {
+  CUSTOMER_CASE_ENVELOPE,
   CUSTOMER_CASE_TYPES,
   CUSTOMER_SENSITIVITIES,
   SLA_CHOICES,
   intakeBody,
 } from '@/lib/customer-intake';
-import { incidentActionOutcome } from '@/lib/incident-closure';
-import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
+import { useWriteAction } from '@/lib/use-write-action';
+import { WRITE_SUBJECTS } from '@/lib/write-action';
 import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
 
 /**
@@ -24,12 +25,6 @@ import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
  *    얻고, 그 참조로 문의를 연다. 저장이 거부되면 거기서 멈춘다.
  */
 
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'sending' }
-  | { kind: 'blocked'; text: string }
-  | { kind: 'done' };
-
 export function CustomerCaseIntake({ storeId }: { storeId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -38,10 +33,12 @@ export function CustomerCaseIntake({ storeId }: { storeId: string }) {
   const [body, setBody] = useState('');
   const [sensitivity, setSensitivity] = useState('normal');
   const [slaHours, setSlaHours] = useState(24);
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({
+    envelope: CUSTOMER_CASE_ENVELOPE,
+    subject: WRITE_SUBJECTS.customer,
+  });
 
   async function submit() {
-    setPhase({ kind: 'sending' });
     const token = crypto.randomUUID();
     let bodyRef: string;
     try {
@@ -58,59 +55,45 @@ export function CustomerCaseIntake({ storeId }: { storeId: string }) {
       const outcome = summaryOutcome(response.status, await response.json().catch(() => null));
       if (outcome.kind !== 'stored') {
         // 🔒 **여기서 멈춘다.** 가리킬 것이 없는 참조로 문의를 열지 않는다.
-        setPhase({
-          kind: 'blocked',
-          text:
-            outcome.kind === 'rejected'
-              ? summaryRejectionCopy(outcome.reason)
-              : outcome.kind === 'denied'
-                ? '이 매장에 문의를 등록할 권한이 없습니다.'
-                : outcome.kind === 'gated'
-                  ? '문의 등록 기능이 아직 열리지 않았습니다.'
-                  : '내용을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-        });
+        write.block(
+          outcome.kind === 'rejected'
+            ? summaryRejectionCopy(outcome.reason)
+            : outcome.kind === 'denied'
+              ? '이 매장에 문의를 등록할 권한이 없습니다.'
+              : outcome.kind === 'gated'
+                ? '문의 등록 기능이 아직 열리지 않았습니다.'
+                : '내용을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        );
         return; // 🔒 입력은 그대로 둔다.
       }
       bodyRef = outcome.ref;
     } catch {
-      setPhase({ kind: 'blocked', text: '내용을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
+      write.block('내용을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
 
-    try {
-      const response = await fetch('/api/customer-cases', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(
-          intakeBody({
-            storeId,
-            caseType,
-            channelRef: channel.trim(),
-            // 🔒 상관 키다. 손 등록마다 새 값이라 서로 묶이지 않는다 —
-            //    같은 값을 두 번 보내면 백엔드가 **한 건으로 묶는다**.
-            sourceRef: `manual:${token}`,
-            redactedBodyRef: bodyRef,
-            sensitivity,
-            slaHours,
-            now: new Date(),
-          }),
-        ),
-      });
-      const outcome = incidentActionOutcome(
-        response.status,
-        await response.json().catch(() => null),
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'done' });
-        setBody('');
-        setChannel('');
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: writeCopy(outcome, WRITE_SUBJECTS.customer) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '등록하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+    const { outcome } = await write.send({
+      url: '/api/customer-cases',
+      body: intakeBody({
+        storeId,
+        caseType,
+        channelRef: channel.trim(),
+        // 🔒 상관 키다. 손 등록마다 새 값이라 서로 묶이지 않는다 —
+        //    같은 값을 두 번 보내면 백엔드가 **한 건으로 묶는다**.
+        sourceRef: `manual:${token}`,
+        redactedBodyRef: bodyRef,
+        sensitivity,
+        slaHours,
+        now: new Date(),
+      }),
+    });
+    if (outcome.kind !== 'applied') return;
+    // 🔒 문구가 빈 것은 의도다 — 이 화면은 성공을 문장이 아니라 **화면 전환**으로
+    //    알린다(`done` 갈래가 등록 폼 대신 안내를 그린다).
+    write.finish('');
+    setBody('');
+    setChannel('');
+    router.refresh();
   }
 
   if (!open) {
@@ -130,11 +113,11 @@ export function CustomerCaseIntake({ storeId }: { storeId: string }) {
     );
   }
 
-  const sending = phase.kind === 'sending';
+  const sending = write.sending;
   return (
     <section className="pending-wiring">
       <p className="pending-wiring-what">문의 등록</p>
-      {phase.kind === 'done' ? (
+      {write.phase.kind === 'done' ? (
         <p className="reg-hint" role="status">
           등록했습니다. 목록에서 눌러 답변을 준비할 수 있습니다.
         </p>
@@ -221,9 +204,9 @@ export function CustomerCaseIntake({ storeId }: { storeId: string }) {
           </button>
         </div>
 
-        {phase.kind === 'blocked' ? (
+        {write.phase.kind === 'blocked' ? (
           <p className="shell-warn" role="status">
-            {phase.text}
+            {write.notice}
           </p>
         ) : null}
       </div>

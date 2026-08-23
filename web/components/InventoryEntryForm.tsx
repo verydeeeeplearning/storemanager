@@ -3,12 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { incidentActionOutcome } from '@/lib/incident-closure';
 import type { InventoryEntryContext } from '@/lib/feature-views';
 import {
   EMPTY_LINE,
   emptyPolicy,
-  inventoryActionCopy,
+  INVENTORY_ENVELOPE,
   lineIssues,
   policyBody,
   policyIssues,
@@ -18,6 +17,8 @@ import {
   type InventoryLineDraft,
   type PolicyDraft,
 } from '@/lib/inventory-entry';
+import { useWriteAction } from '@/lib/use-write-action';
+import { WRITE_SUBJECTS } from '@/lib/write-action';
 
 /**
  * 재고와 발주 정책을 **넣는** 화면 (PLAN_54 C8 Phase 4 · PLAN_18).
@@ -29,12 +30,6 @@ import {
  * 🔒 **저하 상태에서도 그린다.** 재고가 하나도 없을 때가 입력이 가장 필요한 순간이라,
  *    성공 분기에만 두면 정확히 그때 사라진다.
  */
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'sending' }
-  | { kind: 'blocked'; text: string }
-  | { kind: 'done'; text: string };
 
 export function InventoryEntryForm({
   storeId,
@@ -81,7 +76,10 @@ export function InventoryEntryForm({
 function CountForm({ storeId }: { storeId: string }) {
   const router = useRouter();
   const [lines, setLines] = useState<InventoryLineDraft[]>([EMPTY_LINE]);
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({
+    envelope: INVENTORY_ENVELOPE,
+    subject: WRITE_SUBJECTS.inventory,
+  });
   const issues = snapshotIssues(lines);
 
   function edit(index: number, patch: Partial<InventoryLineDraft>) {
@@ -91,45 +89,30 @@ function CountForm({ storeId }: { storeId: string }) {
   }
 
   async function submit() {
-    setPhase({ kind: 'sending' });
-    try {
-      const response = await fetch('/api/inventory/snapshots', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(
-          snapshotBody({
-            storeId,
-            // 🔒 **지금 센 것**이라고 기록한다. 관측 시각을 지어내면 신선도 경고가
-            //    거짓말을 하게 되고, 그 경고가 이 화면의 차단 사유 셋 중 하나다.
-            observedAt: new Date().toISOString(),
-            lines,
-            idempotencyKey: `inventory-count-${crypto.randomUUID()}`,
-          }),
-        ),
-      });
-      const outcome = incidentActionOutcome(
-        response.status,
-        await response.json().catch(() => null),
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'done', text: '재고를 기록했습니다. 발주 후보를 다시 계산합니다.' });
-        setLines([EMPTY_LINE]);
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: inventoryActionCopy(outcome) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+    const { outcome } = await write.send({
+      url: '/api/inventory/snapshots',
+      body: snapshotBody({
+        storeId,
+        // 🔒 **지금 센 것**이라고 기록한다. 관측 시각을 지어내면 신선도 경고가
+        //    거짓말을 하게 되고, 그 경고가 이 화면의 차단 사유 셋 중 하나다.
+        observedAt: new Date().toISOString(),
+        lines,
+        idempotencyKey: `inventory-count-${crypto.randomUUID()}`,
+      }),
+    });
+    if (outcome.kind !== 'applied') return;
+    write.finish('재고를 기록했습니다. 발주 후보를 다시 계산합니다.');
+    setLines([EMPTY_LINE]);
+    router.refresh();
   }
 
-  const sending = phase.kind === 'sending';
+  const sending = write.sending;
   return (
     <section className="pending-wiring">
       <p className="pending-wiring-what">재고 적기</p>
-      {phase.kind === 'done' && (
+      {write.phase.kind === 'done' && (
         <p className="reg-hint" role="status">
-          {phase.text}
+          {write.notice}
         </p>
       )}
       {lines.map((line, index) => (
@@ -208,9 +191,9 @@ function CountForm({ storeId }: { storeId: string }) {
         </div>
       ))}
 
-      {phase.kind === 'blocked' && (
+      {write.phase.kind === 'blocked' && (
         <p className="shell-warn" role="status">
-          {phase.text}
+          {write.notice}
         </p>
       )}
       <div className="actions">
@@ -260,7 +243,10 @@ function PolicyForm({
     const base = emptyPolicy(first?.sku ?? '', first?.unit ?? '');
     return { ...base, expectedVersion: first?.policyVersion ?? 0 };
   });
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({
+    envelope: INVENTORY_ENVELOPE,
+    subject: WRITE_SUBJECTS.inventory,
+  });
   const issues = policyIssues(draft);
 
   function pick(sku: string) {
@@ -276,28 +262,14 @@ function PolicyForm({
   }
 
   async function submit() {
-    setPhase({ kind: 'sending' });
-    try {
-      const response = await fetch(policyPath(draft.sku), {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(
-          policyBody(draft, storeId, `inventory-policy-${crypto.randomUUID()}`),
-        ),
-      });
-      const outcome = incidentActionOutcome(
-        response.status,
-        await response.json().catch(() => null),
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'done', text: '발주 규칙을 저장했습니다.' });
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: inventoryActionCopy(outcome) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+    const { outcome } = await write.send({
+      url: policyPath(draft.sku),
+      method: 'PUT',
+      body: policyBody(draft, storeId, `inventory-policy-${crypto.randomUUID()}`),
+    });
+    if (outcome.kind !== 'applied') return;
+    write.finish('발주 규칙을 저장했습니다.');
+    router.refresh();
   }
 
   if (known.length === 0) {
@@ -314,13 +286,13 @@ function PolicyForm({
     );
   }
 
-  const sending = phase.kind === 'sending';
+  const sending = write.sending;
   return (
     <section className="pending-wiring">
       <p className="pending-wiring-what">발주 규칙 정하기</p>
-      {phase.kind === 'done' && (
+      {write.phase.kind === 'done' && (
         <p className="reg-hint" role="status">
-          {phase.text}
+          {write.notice}
         </p>
       )}
       <div className="support-form">
@@ -413,9 +385,9 @@ function PolicyForm({
         </p>
       </div>
 
-      {phase.kind === 'blocked' && (
+      {write.phase.kind === 'blocked' && (
         <p className="shell-warn" role="status">
-          {phase.text}
+          {write.notice}
         </p>
       )}
       {issues.length > 0 && <p className="reg-hint">🔒 {issues[0]}</p>}

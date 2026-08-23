@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import {
   BENEFIT_TYPES,
+  CAMPAIGN_DRAFT_ENVELOPE,
   CAMPAIGN_PLAN_ENVELOPE,
   campaignDraftPayload,
   factToken,
@@ -13,7 +14,8 @@ import {
   segmentPayload,
   type PlanDraft,
 } from '@/lib/campaign-plan';
-import { WRITE_SUBJECTS, writeCopy, writeOutcome } from '@/lib/write-action';
+import { useWriteAction } from '@/lib/use-write-action';
+import { WRITE_SUBJECTS } from '@/lib/write-action';
 
 /**
  * F10 **발송안** 만들기 (PLAN_54 C7 Phase 7 · PLAN_14).
@@ -30,12 +32,6 @@ import { WRITE_SUBJECTS, writeCopy, writeOutcome } from '@/lib/write-action';
  *    422 하나로 답하며, BFF 는 그것을 *"입력을 확인해 주세요"* 로 접는다 — 문자를 다
  *    쓴 뒤 그 한 줄을 받으면 무엇이 틀렸는지 알 방법이 없다.
  */
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'sending' }
-  | { kind: 'blocked'; text: string }
-  | { kind: 'done'; text: string };
 
 export type MenuChoice = { readonly id: string; readonly name: string };
 
@@ -54,14 +50,6 @@ const EMPTY: Omit<PlanDraft, 'campaignId'> = {
   expectedCostKrw: 0,
 };
 
-async function post(url: string, body: unknown): Promise<Response> {
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
 export function CampaignPlanForm({
   storeId,
   opportunityId,
@@ -78,7 +66,12 @@ export function CampaignPlanForm({
   const [open, setOpen] = useState(false);
   const [campaignId, setCampaignId] = useState('');
   const [draft, setDraft] = useState(EMPTY);
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({
+    // 🔒 기본은 사슬의 앞 두 칸(`{item}`)이다. 마지막 칸만 봉투가 달라 그 요청에서
+    //    덮어쓴다 — 한 화면에 두 계열이 있다는 사실을 코드가 그대로 말하게 둔다.
+    envelope: CAMPAIGN_DRAFT_ENVELOPE,
+    subject: WRITE_SUBJECTS.campaign,
+  });
 
   // 🔒 **추천이 아니면 문을 열지 않는다.** 백엔드가
   //    `only a recommend_campaign opportunity can create a plan` 로 막으므로,
@@ -104,11 +97,10 @@ export function CampaignPlanForm({
     scheduledAt: localToIso(draft.scheduledAt),
   };
   const issues = planIssues(full);
-  const sending = phase.kind === 'sending';
+  const sending = write.sending;
   const token = factToken(draft.benefitType, draft.benefitValue);
 
   async function submit() {
-    setPhase({ kind: 'sending' });
     const key = crypto.randomUUID();
     let campaign = campaignId;
 
@@ -116,81 +108,59 @@ export function CampaignPlanForm({
     // 🔒 사슬이 셋이다(세그먼트 → 캠페인 초안 → 발송안). 앞 칸이 실패하면 **멈춘다** —
     //    가리킬 것이 없는 참조로 다음 칸을 만들지 않는다.
     if (!campaign) {
-      let segmentId: string;
-      try {
-        const response = await post(
-          '/api/growth/customer-segments',
-          segmentPayload({ storeId, name: '단골 손님', minVisits: 3, frequencyCap: 1 }),
-        );
-        const payload: unknown = await response.json().catch(() => null);
-        const id = idOf(payload);
-        if (!response.ok || !id) {
-          setPhase({ kind: 'blocked', text: '고객 그룹을 만들지 못했습니다.' });
-          return;
-        }
-        segmentId = id;
-      } catch {
-        setPhase({ kind: 'blocked', text: '고객 그룹을 만들지 못했습니다.' });
+      const segment = await write.send({
+        url: '/api/growth/customer-segments',
+        action: 'segment',
+        body: segmentPayload({ storeId, name: '단골 손님', minVisits: 3, frequencyCap: 1 }),
+      });
+      const segmentId = idOf(segment.payload);
+      if (segment.outcome.kind !== 'applied' || !segmentId) {
+        write.block('고객 그룹을 만들지 못했습니다.');
         return;
       }
 
       // ── 2단계: 캠페인 초안 ────────────────────────────────────────────
-      try {
-        const response = await post(
-          '/api/growth/campaigns',
-          campaignDraftPayload({
-            storeId,
-            segmentId,
-            name: '단골 캠페인',
-            // 🔒 발송안의 `template_version` 은 초안의 `templateId` 와 **같아야** 한다
-            //    (백엔드가 다르면 422). 그래서 한 값에서 갈라 쓴다.
-            templateId: draft.templateVersion || 'kakao-template-v1',
-            message: draft.messageBody,
-            frequencyCap: 1,
-            idempotencyKey: `campaign-draft-${key}`,
-          }),
-        );
-        const payload: unknown = await response.json().catch(() => null);
-        const id = idOf(payload);
-        if (!response.ok || !id) {
-          setPhase({ kind: 'blocked', text: '캠페인 초안을 만들지 못했습니다.' });
-          return;
-        }
-        campaign = id;
-        setCampaignId(id);
-      } catch {
-        setPhase({ kind: 'blocked', text: '캠페인 초안을 만들지 못했습니다.' });
+      const drafted = await write.send({
+        url: '/api/growth/campaigns',
+        action: 'campaign',
+        body: campaignDraftPayload({
+          storeId,
+          segmentId,
+          name: '단골 캠페인',
+          // 🔒 발송안의 `template_version` 은 초안의 `templateId` 와 **같아야** 한다
+          //    (백엔드가 다르면 422). 그래서 한 값에서 갈라 쓴다.
+          templateId: draft.templateVersion || 'kakao-template-v1',
+          message: draft.messageBody,
+          frequencyCap: 1,
+          idempotencyKey: `campaign-draft-${key}`,
+        }),
+      });
+      const draftedId = idOf(drafted.payload);
+      if (drafted.outcome.kind !== 'applied' || !draftedId) {
+        write.block('캠페인 초안을 만들지 못했습니다.');
         return;
       }
+      campaign = draftedId;
+      setCampaignId(draftedId);
     }
 
     // ── 3단계: 발송안 ────────────────────────────────────────────────────
-    try {
-      const response = await post(
-        `/api/growth/campaign-opportunities/${encodeURIComponent(opportunityId!)}/plans`,
-        planPayload(
-          {
-            ...full,
-            campaignId: campaign,
-            templateVersion: draft.templateVersion || 'kakao-template-v1',
-          },
-          `campaign-plan-${key}`,
-        ),
-      );
-      const outcome = writeOutcome(
-        response.status,
-        await response.json().catch(() => null),
-        CAMPAIGN_PLAN_ENVELOPE,
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'done', text: '발송안을 만들었습니다. 아직 아무에게도 나가지 않았습니다.' });
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: writeCopy(outcome, WRITE_SUBJECTS.campaign) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '발송안을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+    const { outcome } = await write.send({
+      url: `/api/growth/campaign-opportunities/${encodeURIComponent(opportunityId!)}/plans`,
+      action: 'plan',
+      envelope: CAMPAIGN_PLAN_ENVELOPE,
+      body: planPayload(
+        {
+          ...full,
+          campaignId: campaign,
+          templateVersion: draft.templateVersion || 'kakao-template-v1',
+        },
+        `campaign-plan-${key}`,
+      ),
+    });
+    if (outcome.kind !== 'applied') return;
+    write.finish('발송안을 만들었습니다. 아직 아무에게도 나가지 않았습니다.');
+    router.refresh();
   }
 
   if (!open) {
@@ -341,9 +311,12 @@ export function CampaignPlanForm({
           </button>
         </div>
 
-        {phase.kind === 'blocked' || phase.kind === 'done' ? (
-          <p className={phase.kind === 'blocked' ? 'shell-warn' : 'reg-hint'} role="status">
-            {phase.text}
+        {write.notice ? (
+          <p
+            className={write.phase.kind === 'blocked' ? 'shell-warn' : 'reg-hint'}
+            role="status"
+          >
+            {write.notice}
           </p>
         ) : null}
       </div>

@@ -4,8 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import type { InventoryEntryContext } from '@/lib/feature-views';
-import { incidentActionOutcome } from '@/lib/incident-closure';
-import { orderActionCopy, recommendationBody, recommendationIssues } from '@/lib/order-actions';
+import { ORDER_ENVELOPE, recommendationBody, recommendationIssues } from '@/lib/order-actions';
+import { useWriteAction } from '@/lib/use-write-action';
+import { WRITE_SUBJECTS } from '@/lib/write-action';
 
 /**
  * 발주안을 **만드는** 화면 (PLAN_54 C8 Phase 6).
@@ -18,12 +19,6 @@ import { orderActionCopy, recommendationBody, recommendationIssues } from '@/lib
  *    (수량과 단위만 싣는다). 조용히 0 으로 채우면 소진일이 안 나오고, 그러면 발주
  *    시점도 안 나온다 — 숨기지 않고 묻는다.
  */
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'sending' }
-  | { kind: 'blocked'; text: string }
-  | { kind: 'done' };
 
 export function OrderProposalStart({
   storeId,
@@ -42,7 +37,7 @@ export function OrderProposalStart({
   const [onHandUnits, setOnHandUnits] = useState('');
   const [dailyUsageUnits, setDailyUsageUnits] = useState('');
   const [unitCostKrw, setUnitCostKrw] = useState('');
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({ envelope: ORDER_ENVELOPE, subject: WRITE_SUBJECTS.order });
 
   if (known.length === 0) {
     // 🔒 발주안은 **재고에 있는 품목**으로만 만든다 — 없는 품목의 제안은 어떤 판단에도
@@ -53,46 +48,31 @@ export function OrderProposalStart({
   const issues = recommendationIssues({ sku, name, onHandUnits, dailyUsageUnits, unitCostKrw });
 
   async function submit() {
-    setPhase({ kind: 'sending' });
-    try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(
-          recommendationBody(
-            {
-              storeId,
-              sku,
-              name,
-              onHandUnits,
-              dailyUsageUnits,
-              unitCostKrw,
-              // 🔒 **발주 규칙이 있으면 규칙이 이긴다**(백엔드가 정책을 먼저 읽는다).
-              //    여기 값은 규칙이 없는 품목에만 쓰인다.
-              leadTimeDays: 2,
-              targetCoverDays: 3,
-              asOf: businessDate,
-            },
-            `order-recommendation-${crypto.randomUUID()}`,
-          ),
-        ),
-      });
-      const outcome = incidentActionOutcome(
-        response.status,
-        await response.json().catch(() => null),
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'done' });
-        setOnHandUnits('');
-        setDailyUsageUnits('');
-        setUnitCostKrw('');
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: orderActionCopy(outcome) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '만들지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+    const { outcome } = await write.send({
+      url: '/api/orders',
+      body: recommendationBody(
+        {
+          storeId,
+          sku,
+          name,
+          onHandUnits,
+          dailyUsageUnits,
+          unitCostKrw,
+          // 🔒 **발주 규칙이 있으면 규칙이 이긴다**(백엔드가 정책을 먼저 읽는다).
+          //    여기 값은 규칙이 없는 품목에만 쓰인다.
+          leadTimeDays: 2,
+          targetCoverDays: 3,
+          asOf: businessDate,
+        },
+        `order-recommendation-${crypto.randomUUID()}`,
+      ),
+    });
+    if (outcome.kind !== 'applied') return;
+    write.finish('발주안을 만들었습니다. 아직 아무 곳에도 주문하지 않았습니다.');
+    setOnHandUnits('');
+    setDailyUsageUnits('');
+    setUnitCostKrw('');
+    router.refresh();
   }
 
   if (!open) {
@@ -105,18 +85,18 @@ export function OrderProposalStart({
     );
   }
 
-  const sending = phase.kind === 'sending';
+  const sending = write.sending;
   return (
     <section className="pending-wiring">
       <p className="pending-wiring-what">발주안 만들기</p>
-      {phase.kind === 'done' && (
+      {write.phase.kind === 'done' && (
         <p className="reg-hint" role="status">
-          발주안을 만들었습니다. 아직 아무 곳에도 주문하지 않았습니다.
+          {write.notice}
         </p>
       )}
-      {phase.kind === 'blocked' && (
+      {write.phase.kind === 'blocked' && (
         <p className="shell-warn" role="status">
-          {phase.text}
+          {write.notice}
         </p>
       )}
       <div className="support-form">

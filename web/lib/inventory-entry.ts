@@ -1,5 +1,4 @@
-import type { IncidentActionOutcome } from '@/lib/incident-closure';
-import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
+import type { WriteEnvelope } from '@/lib/write-action';
 
 /**
  * 재고와 발주 정책을 **넣는** 걸음의 순수 판정 (PLAN_54 C8 Phase 4 · PLAN_18).
@@ -222,6 +221,5 @@ export function policyPath(sku: string): string {
  * 🔒 **영구 차단에 "잠시 후" 를 붙이지 않는다.** 기능이 잠겨 있으면 기다려도 안 열린다.
  */
 /** 🔴 이 화면에서 409 는 대개 **정책 버전**이다 — 새로 고치면 지금 버전을 다시 읽는다. */
-export function inventoryActionCopy(outcome: IncidentActionOutcome): string {
-  return writeCopy(outcome, WRITE_SUBJECTS.inventory);
-}
+/** 🔒 재고 입력과 정책 저장 둘 다 `{item: …}` 이다(스냅샷 POST · 정책 PUT). */
+export const INVENTORY_ENVELOPE: WriteEnvelope = 'item';

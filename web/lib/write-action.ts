@@ -70,6 +70,7 @@ export const WRITE_SUBJECTS = {
     feature: '발주',
     failedVerb: '기록',
   },
+  // 🔴 이 화면에서 409 는 대개 **정책 버전**이다 — 새로 고치면 지금 버전을 다시 읽는다.
   inventory: {
     changed: '발주 정책이',
     recheck: '지금 값을',

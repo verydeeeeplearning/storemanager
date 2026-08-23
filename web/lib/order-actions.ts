@@ -14,8 +14,7 @@
  *    *"다른 사람이 먼저 바꿨습니다"* 로 보인다 — 아무도 안 바꿨는데.
  */
 
-import type { IncidentActionOutcome } from '@/lib/incident-closure';
-import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
+import type { WriteEnvelope } from '@/lib/write-action';
 
 export type OrderLine = {
   readonly sku: string;
@@ -266,6 +265,6 @@ export function recommendationBody(
  * ⚠️ 판정(`incidentActionOutcome`)은 사고 파일에 있지만 하는 일은 **상태코드 해석뿐**이라
  *    그대로 쓴다. 문구만 이 화면 것으로 바꾼다.
  */
-export function orderActionCopy(outcome: IncidentActionOutcome): string {
-  return writeCopy(outcome, WRITE_SUBJECTS.order);
-}
+/** 🔒 발주안 네 문은 전부 본문에서 `{item: …}` 을 만든다(`internal_operations.py`). */
+export const ORDER_ENVELOPE: WriteEnvelope = 'item';
+

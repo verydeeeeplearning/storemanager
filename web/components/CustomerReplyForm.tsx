@@ -16,8 +16,9 @@ import {
   resolveBody,
   type CustomerReplyContext,
 } from '@/lib/customer-reply';
-import { incidentActionOutcome } from '@/lib/incident-closure';
-import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
+import { CUSTOMER_CASE_ENVELOPE } from '@/lib/customer-intake';
+import { useWriteAction } from '@/lib/use-write-action';
+import { WRITE_SUBJECTS } from '@/lib/write-action';
 import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
 
 /**
@@ -33,12 +34,6 @@ import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
  *    초안 채널은 이 문의에 연결된 것이어야 한다. 다 보여 주면 눌러 봐야 422 이고 그
  *    422 는 화면에서 *"입력을 확인해 주세요"* 로만 보인다.
  */
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'sending' }
-  | { kind: 'blocked'; text: string }
-  | { kind: 'done'; text: string };
 
 async function storeNote(
   storeId: string,
@@ -107,31 +102,18 @@ function ReplyActions({
   const [reference, setReference] = useState('');
   const [code, setCode] = useState('');
   const [closingNote, setClosingNote] = useState('');
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({
+    envelope: CUSTOMER_CASE_ENVELOPE,
+    subject: WRITE_SUBJECTS.customer,
+  });
 
   async function send(url: string, body: unknown, doneText: string) {
-    setPhase({ kind: 'sending' });
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const outcome = incidentActionOutcome(
-        response.status,
-        await response.json().catch(() => null),
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'done', text: doneText });
-        // 🔒 서버 컴포넌트를 다시 그린다 — 안 그리면 버전과 초안 목록이 낡은 채로 남고,
-        //    다음 걸음이 조용히 버전 충돌로 실패한다.
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: writeCopy(outcome, WRITE_SUBJECTS.customer) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+    const { outcome } = await write.send({ url, body });
+    if (outcome.kind !== 'applied') return;
+    write.finish(doneText);
+    // 🔒 서버 컴포넌트를 다시 그린다 — 안 그리면 버전과 초안 목록이 낡은 채로 남고,
+    //    다음 걸음이 조용히 버전 충돌로 실패한다.
+    router.refresh();
   }
 
   // ⚠️ **경로를 조각으로 조립하지 않는다.** `base` 같은 변수에 앞부분을 담으면
@@ -144,14 +126,13 @@ function ReplyActions({
   const allowed = allowedResolutionCodes(context);
   const lock = resolutionLockReason(context);
   const draft_ = latestDraft(context);
-  const sending = phase.kind === 'sending';
-  const notice = phase.kind === 'blocked' ? phase.text : phase.kind === 'done' ? phase.text : '';
+  const sending = write.sending;
+  const notice = write.notice;
 
   async function submitDraft() {
-    setPhase({ kind: 'sending' });
     const note = await storeNote(storeId, draft);
     if (!note.ok) {
-      setPhase({ kind: 'blocked', text: note.text });
+      write.block(note.text);
       return; // 🔒 입력은 그대로 둔다.
     }
     await send(
@@ -168,10 +149,9 @@ function ReplyActions({
   }
 
   async function submitResolve() {
-    setPhase({ kind: 'sending' });
     const note = await storeNote(storeId, closingNote);
     if (!note.ok) {
-      setPhase({ kind: 'blocked', text: note.text });
+      write.block(note.text);
       return;
     }
     await send(
@@ -363,7 +343,7 @@ function ReplyActions({
         ) : null}
 
         {notice ? (
-          <p className={phase.kind === 'blocked' ? 'shell-warn' : 'reg-hint'} role="status">
+          <p className={write.phase.kind === 'blocked' ? 'shell-warn' : 'reg-hint'} role="status">
             {notice}
           </p>
         ) : null}

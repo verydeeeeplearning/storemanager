@@ -17,7 +17,8 @@ import {
   versionBody,
   type DossierActionContext,
 } from '@/lib/dossier-actions';
-import { WRITE_SUBJECTS, writeCopy, writeOutcome } from '@/lib/write-action';
+import { useWriteAction } from '@/lib/use-write-action';
+import { WRITE_SUBJECTS } from '@/lib/write-action';
 
 /**
  * 준비실 안에서 하는 **변경** (PLAN_54 C9 Phase 6).
@@ -31,14 +32,12 @@ import { WRITE_SUBJECTS, writeCopy, writeOutcome } from '@/lib/write-action';
  *    제품에 없다 — 지어내 보내면 DB 트리거가 거절한다. 그 공백은 센서에 등재돼 있다.
  */
 
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'sending'; action: string }
-  | { kind: 'blocked'; text: string };
-
 export function GrantDossierActions({ context }: { context: DossierActionContext | null }) {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const write = useWriteAction({
+    envelope: DOSSIER_ENVELOPE,
+    subject: WRITE_SUBJECTS.dossier,
+  });
   const [portal, setPortal] = useState('');
   const [reference, setReference] = useState('');
   const [requestRef, setRequestRef] = useState('');
@@ -48,43 +47,26 @@ export function GrantDossierActions({ context }: { context: DossierActionContext
   if (open.length === 0 && context.unselectedDocuments.length === 0) return null;
 
   async function send(action: string, url: string, body: Record<string, unknown>) {
-    setPhase({ kind: 'sending', action });
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const outcome = writeOutcome(
-        response.status,
-        await response.json().catch(() => null),
-        DOSSIER_ENVELOPE,
-      );
-      if (outcome.kind === 'applied') {
-        setPhase({ kind: 'idle' });
-        setPortal('');
-        setReference('');
-        setRequestRef('');
-        // 🔒 판 번호가 오르므로 **반드시** 다시 읽는다. 안 그러면 다음 조치가 422 다.
-        router.refresh();
-        return;
-      }
-      setPhase({ kind: 'blocked', text: writeCopy(outcome, WRITE_SUBJECTS.dossier) });
-    } catch {
-      setPhase({ kind: 'blocked', text: '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
-    }
+    const { outcome } = await write.send({ url, body, action });
+    if (outcome.kind !== 'applied') return;
+    write.reset();
+    setPortal('');
+    setReference('');
+    setRequestRef('');
+    // 🔒 판 번호가 오르므로 **반드시** 다시 읽는다. 안 그러면 다음 조치가 422 다.
+    router.refresh();
   }
 
-  const sending = phase.kind === 'sending';
+  const sending = write.sending;
   const submission = submissionIssues({ portal, reference });
   const supplement = supplementIssues({ requestRef });
 
   return (
     <section className="pending-wiring">
       <p className="pending-wiring-what">지금 할 수 있는 일</p>
-      {phase.kind === 'blocked' && (
+      {write.notice && (
         <p className="shell-warn" role="status">
-          {phase.text}
+          {write.notice}
         </p>
       )}
 
