@@ -163,4 +163,73 @@ describe('FeatureViewPanel — 목록에서 상세로 들어간다', () => {
     expect(screen.queryByRole('link', { name: '설비 고장' })).toBeNull();
     expect(screen.getByText('설비 고장')).toBeTruthy();
   });
+
+  /**
+   * 🔴 파서가 `lines` 를 만든다고 화면에 뜨는 것이 아니다 (PLAN_54 C8 Phase 2).
+   *    이 레포는 *"만드는 곳은 있는데 읽는 곳이 0"* 을 반복해 겪었고, 그 상태의
+   *    증상은 오류가 아니라 **정상으로 보이는 화면**이다.
+   */
+  it('🔴 근거 줄이 실제로 렌더된다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '발주 후보',
+          items: [
+            {
+              id: 'sku-1',
+              title: '원두-1kg',
+              detail: '발주 제안 가능',
+              tone: 'done',
+              lines: [
+                { label: '제안 수량', value: '40 kg' },
+                { label: '예상 비용', value: '40,000원' },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('제안 수량')).toBeTruthy();
+    expect(screen.getByText('40 kg')).toBeTruthy();
+    expect(screen.getByText('40,000원')).toBeTruthy();
+  });
+
+  it('🔒 줄이 없으면 빈 목록을 그리지 않는다', () => {
+    const { container } = render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '발주 후보',
+          items: [{ id: 'sku-2', title: '우유-1L', detail: '판단 불가', tone: 'blocked' }],
+        }}
+      />,
+    );
+    expect(container.querySelector('.feature-item-lines')).toBeNull();
+  });
+
+  it('🔒 같은 라벨이 두 번 와도 키가 겹치지 않는다 — 계산 입력은 라벨이 반복될 수 있다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          headline: '발주 후보',
+          items: [
+            {
+              id: 'sku-3',
+              title: '컵-소',
+              detail: '판단 불가',
+              tone: 'blocked',
+              lines: [
+                { label: '막힌 이유', value: '발주 정책이 없습니다' },
+                { label: '막힌 이유', value: '단위를 환산할 수 없습니다' },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getAllByText('막힌 이유')).toHaveLength(2);
+  });
 });

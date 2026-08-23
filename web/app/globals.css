@@ -599,6 +599,16 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .shell-warn { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--st-wait-fg); border-radius: 8px; color: var(--st-wait-fg); background: var(--st-wait-bg); font-size: 13px; line-height: 1.6; }
 .gate-row .actions { margin-top: 12px; grid-auto-flow: column; justify-content: start; }
 
+/* 항목 아래 **근거 줄** (PLAN_54 C8 Phase 2 — 재고가 왜 막혔는지 · 수량이 어떻게 나왔는지).
+   🔒 `.gate-row` 는 flex 지만 이 `<dl>` 은 `.gate-row > div`(grid) **안쪽**이라
+      grid 문법이 실제로 먹는다 — 바깥에 두면 조용히 무시된다.
+   ⚠️ `minmax(0, …)` 로 두 칸 다 줄어들 수 있게 한다. 기본 `min-width:auto` 면 긴 라벨이
+      375px 에서 행을 밀어내고, 그 밀림은 오류가 아니라 **잘림**으로 나타난다. */
+.feature-item-lines { display: grid; gap: 2px; margin: 4px 0 0; }
+.feature-item-lines > div { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 8px; }
+.feature-item-lines dt { margin: 0; color: var(--sub); }
+.feature-item-lines dd { margin: 0; overflow-wrap: anywhere; }
+
 /* 직원 셸 (PLAN_49 직원 웹 표면) — **모바일 우선**. 점주 PoS 레일을 쓰지 않는다.
    직원은 매장에서 폰으로, 대개 한 손으로, 출근 직후에 쓴다. 그래서 기본이 1열이고
    넓어지면 가운데로 모을 뿐 레일이 생기지 않는다(§6-1 경계를 구조로 지킨다). */

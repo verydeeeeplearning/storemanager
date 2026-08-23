@@ -8,6 +8,7 @@ import {
   parseListView,
   parseMarginView,
 } from '@/lib/feature-views';
+import { VOCAB_FOR_TEST } from '@/lib/feature-vocab';
 
 /**
  * 기능 5+ 화면의 **상태 3분기**가 지켜지는가 (PLAN_49 M4).
@@ -241,6 +242,105 @@ describe('F07 재고', () => {
   it('스냅샷이 있고 품목이 0건이면 empty', () => {
     const view = parseInventoryView({ snapshot: {}, items: [], effect_capability: 'PROPOSAL_ONLY' });
     expect(view?.status).toBe('empty');
+  });
+
+  /**
+   * 숫자는 `recommend_order_with_policy` 를 **실제로 돌려서** 얻었다(2026-08-23):
+   * 하루 6개씩 나가고 리드타임 2일 + 커버 3일 → 기간 수요 30, 안전재고 5, 남은 재고 4,
+   * 입고 예정 0 → 필요 31 → 묶음 10 · 최소 20 규칙으로 40. 형태를 지어내지 않았다.
+   */
+  const READY_ITEM = {
+    sku: '원두-1kg',
+    unit: 'kg',
+    quantity: 4,
+    depletion_on: '2026-08-24',
+    reorder_on: '2026-08-23',
+    recommended_quantity: 40,
+    expected_cost_krw: 40000,
+    formula_inputs: {
+      target_period_demand: 30,
+      safety_stock: 5,
+      usable_on_hand: 4,
+      confirmed_inbound: 0,
+    },
+    rounding_reason: 'pack_size=10;min_order_qty=20',
+    policy_version: 3,
+    supplier_id: 'sup-1',
+    status: 'proposal_ready',
+    warnings: [],
+  };
+
+  const SNAPSHOT = { id: 'snap-1', observed_at: '2026-08-23T02:00:00+00:00', source_mode: 'MANUAL' };
+
+  function viewOf(items: unknown[]) {
+    return parseInventoryView({
+      store_id: 's',
+      snapshot: SNAPSHOT,
+      items,
+      effect_capability: 'PROPOSAL_ONLY',
+    });
+  }
+
+  it('🔴 제안 수량과 그 근거를 함께 그린다 — 근거 없는 제안은 명령과 구별되지 않는다', () => {
+    const item = viewOf([READY_ITEM])?.items[0];
+    const said = (item?.lines ?? []).map((line) => `${line.label}=${line.value}`);
+    expect(said).toContain('제안 수량=40 kg');
+    expect(said).toContain('예상 비용=40,000원');
+    // 🔒 계산 입력 넷이 전부 있어야 산식이 맞는다 — 하나 빠지면 남은 셋이 안 맞는다.
+    //    ⚠️ 라벨 **문구**를 여기 적지 않는다. 문구를 다듬으면 무관한 테스트가 빨개진다.
+    const inputLabels = new Set(Object.values(VOCAB_FOR_TEST.formulaInputs));
+    expect((item?.lines ?? []).filter((line) => inputLabels.has(line.label))).toHaveLength(4);
+    // 🔒 **영문 키가 새지 않는다.**
+    expect(JSON.stringify(item?.lines)).not.toContain('target_period_demand');
+    expect(JSON.stringify(item?.lines)).not.toContain('pack_size');
+  });
+
+  it('🔒 0 인 입력도 싣는다 — 빼면 산식이 맞지 않는다', () => {
+    const said = (viewOf([READY_ITEM])?.items[0].lines ?? []).map((line) => line.value);
+    expect(said).toContain('0 kg');
+  });
+
+  it('🔴 날짜는 서울 기준이고 없는 시각을 붙이지 않는다', () => {
+    const said = (viewOf([READY_ITEM])?.items[0].lines ?? []).map(
+      (line) => `${line.label}=${line.value}`,
+    );
+    // `2026-08-24` 는 UTC 자정 → 서울 오전 9시다. 날짜만 그린다.
+    expect(said).toContain('소진 예상=8. 24.');
+    expect(said.join(' ')).not.toContain('09:00');
+  });
+
+  it('🔴 막힌 이유를 그린다 — 상태 배지는 "판단 불가" 까지만 말할 수 있다', () => {
+    const blocked = {
+      sku: '우유-1L',
+      unit: 'L',
+      quantity: 2,
+      status: 'blocked',
+      warnings: ['policy_missing', 'unit_conversion_unavailable'],
+    };
+    const item = viewOf([blocked])?.items[0];
+    expect(item?.tone).toBe('blocked');
+    expect(item?.lines).toHaveLength(2);
+    for (const line of item?.lines ?? []) {
+      expect(line.label).toBe('막힌 이유');
+      expect(line.value).toMatch(/[가-힣]/);
+    }
+  });
+
+  it('🔴 판단이 서지 않은 항목에 숫자를 그리지 않는다 — 기록이 오래된 항목도 숫자를 싣고 온다', () => {
+    // 백엔드는 `blocked` 이면서 제안 수량을 **함께** 보낸다(`inventory_status`).
+    // 그대로 그리면 배지는 "판단 불가" 인데 옆에 40개가 뜬다.
+    const stale = { ...READY_ITEM, status: 'blocked', warnings: ['inventory_stale'] };
+    const item = viewOf([stale])?.items[0];
+    expect(item?.lines).toHaveLength(1);
+    expect(item?.lines?.[0].label).toBe('막힌 이유');
+    expect(JSON.stringify(item)).not.toContain('40');
+  });
+
+  it('🔒 언제 기준인지 말한다 — "기록이 오래됐다" 는 말은 기준 시각 없이는 못 고친다', () => {
+    const view = viewOf([READY_ITEM]);
+    expect(view?.notes.some((note) => note.label === '재고 기준 시각')).toBe(true);
+    // 남은 재고도 행에 보인다.
+    expect(view?.items[0].meta).toBe('남은 재고 4 kg');
   });
 });
 

@@ -163,6 +163,16 @@ def _strip_ts_comments(source: str) -> str:
     return re.sub(r"//[^\n]*", "", source)
 
 
+def _strip_ts_imports(source: str) -> str:
+    """🔴 **import 는 부르는 것이 아니다** (실측 2026-08-23).
+
+    `이름 in 소스` 만 물으면 import 줄 하나가 *"부르는 곳이 있다"* 로 세어진다 — 실제로
+    뮤테이션(라벨 함수를 원문으로 갈아치우기)에서 이 센서가 **초록으로 남았다.** 이
+    레포가 이미 적어 둔 *"`in` 은 어딘가에 있다만 묻는다"* 의 같은 모양이다.
+    """
+    return re.sub(r"import\s[^;]*?from\s+'[^']*';", "", source, flags=re.DOTALL)
+
+
 def _record_body(source: str, name: str) -> str:
     """`const NAME: Record<string, …> = { … }` 의 중괄호 안쪽."""
 
@@ -1117,28 +1127,34 @@ def test_rounding_reason_is_readable_in_both_shapes() -> None:
     )
 
 
-def test_inventory_reason_vocabulary_has_no_reader_yet() -> None:
-    """🔒 **등재된 공백** — 어휘만 만들고 끝나지 않도록 다음 걸음을 테스트로 적는다.
+def test_inventory_reason_vocabulary_is_actually_rendered() -> None:
+    """🔒 어휘가 **읽히는지** 고정한다 (C8 Phase 1 에 등재한 공백 → Phase 2 에서 뒤집음).
 
-    C8 Phase 1 은 계약(어휘)까지다. 화면이 실제로 이 세 함수를 부르는 것은 Phase 2
-    (*계산 결과·차단 사유 렌더*)의 일이다. 라벨만 두고 넘어가면 이 레포가 반복해 겪은
-    *"읽는 곳 N, 쓰는 곳 0"* 의 거울상이 된다 — **쓰는 곳은 있는데 읽는 곳이 0.**
-    Phase 2 가 배선하면 이 테스트가 빨개지고, 그때 아래 한 줄을 뒤집는 것이 그 일의
-    일부가 된다.
+    Phase 1 은 라벨 세 벌을 만들고 `readers == []` 를 단언했다 — *"쓰는 곳은 있는데 읽는
+    곳이 0"* 이라는 이 레포의 단골 결함을 문서가 아니라 스위트에 적어 두려는 것이었다.
+    Phase 2 가 렌더를 배선했으므로 이제 반대를 고정한다. 라벨만 있고 아무도 안 부르는
+    상태로 되돌아가면 **화면은 멀쩡히 렌더되면서** 사정이 다시 사라진다.
     """
-    readers: list[str] = []
+    readers: dict[str, list[str]] = {}
     for root in (_WEB_LIB, _WEB_COMPONENTS):
         for path in sorted(root.rglob("*.ts")) + sorted(root.rglob("*.tsx")):
             if path.name.endswith((".test.ts", ".test.tsx")) or path.name == "feature-vocab.ts":
                 continue
-            source = _strip_ts_comments(path.read_text(encoding="utf-8"))
+            source = _strip_ts_imports(_strip_ts_comments(path.read_text(encoding="utf-8")))
             for name in ("inventoryWarningLabel", "formulaInputLabel", "roundingReasonLabel"):
                 if name in source:
-                    readers.append(f"{path.relative_to(_ROOT).as_posix()}: {name}")
+                    readers.setdefault(name, []).append(path.relative_to(_ROOT).as_posix())
 
-    assert readers == [], (
-        "재고 사정·계산 근거 라벨을 읽는 곳이 생겼다: "
-        + "; ".join(readers)
-        + " — C8 Phase 2 가 렌더를 배선한 것이므로, 이 테스트를 "
-        "`assert readers != []` 로 뒤집고 무엇을 렌더하는지 고정하라."
+    missing = sorted(
+        {"inventoryWarningLabel", "formulaInputLabel", "roundingReasonLabel"} - set(readers)
     )
+    assert not missing, (
+        f"재고 사정·계산 근거 라벨 {missing} 를 부르는 production 코드가 없다 — "
+        f"라벨만 있고 읽는 곳이 없으면 화면은 정상으로 보이면서 근거가 사라진다."
+    )
+
+    # 🔒 **응답의 그 필드를 실제로 읽는가.** 라벨을 부르기만 하고 다른 값을 넘기면
+    #    위 검사는 통과한다 — 그래서 파서가 무엇을 꺼내는지까지 못박는다.
+    parser = _strip_ts_comments(_FEATURE_VIEWS.read_text(encoding="utf-8"))
+    for read in ("row.warnings", "row.formula_inputs", "row.rounding_reason"):
+        assert parser.count(read) >= 1, f"`parseInventoryView` 가 `{read}` 를 읽지 않는다."

@@ -27,9 +27,12 @@ import {
   campaignOutcomeHeadline,
   campaignReasonLabel,
   excludedCostLabel,
+  formulaInputLabel,
+  inventoryWarningLabel,
   marginFieldLabel,
   marginWarningLabel,
   marginZoneLabel,
+  roundingReasonLabel,
   storeFactLabel,
   totalsScopeLabel,
 } from '@/lib/feature-vocab';
@@ -62,6 +65,14 @@ export type FeatureViewItem = {
   meta?: string;
   /** 있으면 행 전체가 상세로 가는 링크가 된다. */
   href?: string;
+  /**
+   * 행 아래에 붙는 **근거 줄** (PLAN_54 C8 Phase 2).
+   *
+   * 🔴 숫자를 내는 화면은 *"왜 그 숫자인가"* 를 같이 실어야 한다. 이 제품은 발주를
+   *    대신 넣지 않고 **제안**만 하므로, 근거가 없으면 점주는 그 숫자를 받아들일지
+   *    판단할 방법이 없다 — 근거 없는 제안은 명령과 구별되지 않는다.
+   */
+  lines?: readonly { readonly label: string; readonly value: string }[];
 };
 
 /**
@@ -325,6 +336,14 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
       items: [],
     };
   }
+  // 🔒 **언제 기준인지 먼저 말한다** (PLAN_54 C8 Phase 2). 이 화면의 차단 사유 셋 중
+  //    하나가 *"기록이 오래됐다"* 인데, 기준 시각이 없으면 점주는 그 말이 며칠 전을
+  //    가리키는지 알 수 없어 무엇을 고쳐야 할지 모른다.
+  const observedAt = record(data.snapshot)?.observed_at;
+  if (typeof observedAt === 'string') {
+    const said = listMoment(observedAt);
+    if (said) notes.push({ label: '재고 기준 시각', value: said });
+  }
   return {
     status: data.items.length === 0 ? 'empty' : 'ready',
     headline: data.items.length === 0 ? '발주가 필요한 품목이 없습니다.' : '발주 후보',
@@ -336,17 +355,91 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
       //    다섯 번째 어긋남이라, 원인은 오타가 아니라 **어휘를 손으로 옮겨 적은 것**이다.
       if (!row || typeof row.sku !== 'string') return [];
       const state = row.status;
+      const unit = typeof row.unit === 'string' ? row.unit : '';
       return [
         {
           id: row.sku,
           title: row.sku,
+          meta: typeof row.quantity === 'number' ? `남은 재고 ${count(row.quantity, unit)}` : undefined,
           detail: typeof state === 'string' ? (INVENTORY_STATE_LABEL[state] ?? state) : '',
           // 🔒 `blocked` 는 "**판단하지 못했다**" 이지 완료가 아니다.
           tone: state === 'proposal_ready' ? 'done' : state === 'blocked' ? 'blocked' : 'neutral',
+          lines: inventoryLines(row, state, unit),
         },
       ];
     }),
   };
+}
+
+/** 수량 + 매장이 쓰는 단위. ⚠️ 단위는 계약 어휘가 아니라 점주가 적은 자유 문자열이다. */
+function count(value: number, unit: string): string {
+  return `${value.toLocaleString('ko-KR')}${unit ? ` ${unit}` : ''}`;
+}
+
+/**
+ * 재고 한 줄의 **근거** — 막힌 이유, 그리고 제안 수량이 나온 계산 (C8 Phase 2).
+ *
+ * 🔴 여기 오기 전까지 이 화면은 sku 와 상태 배지 두 칸이 전부였다. 백엔드는
+ *    소진일·발주 시점·제안 수량·예상 비용·계산 입력 넷·반올림 근거를 **처음부터**
+ *    실어 보내고 있었고 **읽는 곳이 0장**이었다.
+ *
+ * 🔒 **판단이 서지 않은 항목에는 숫자를 그리지 않는다.** 기록이 오래된 항목은
+ *    `blocked` 이면서 숫자를 함께 실어 온다 — 그것을 그대로 그리면 배지는 *"판단 불가"*
+ *    인데 옆에 제안 수량이 뜬다. 같은 파일 위쪽에서 F05 가 내린 것과 같은 판단이다
+ *    (*"백엔드가 거부한 계산을 0원으로 그리면 계산 실패가 아니라 틀린 계산이 된다"*).
+ */
+function inventoryLines(
+  row: Record<string, unknown>,
+  state: unknown,
+  unit: string,
+): FeatureViewItem['lines'] {
+  const lines: { label: string; value: string }[] = [];
+  // 🔴 **사정을 맨 앞에 둔다.** 상태 배지는 "판단 불가" 까지만 말할 수 있고,
+  //    무엇을 고쳐야 하는지는 이 줄에만 있다.
+  for (const warning of strings(row.warnings)) {
+    lines.push({ label: '막힌 이유', value: inventoryWarningLabel(warning) });
+  }
+  if (state !== 'proposal_ready') return lines;
+
+  if (typeof row.recommended_quantity === 'number') {
+    lines.push({ label: '제안 수량', value: count(row.recommended_quantity, unit) });
+  }
+  const cost = won(row.expected_cost_krw);
+  if (cost) lines.push({ label: '예상 비용', value: cost });
+  const depletion = listDay(row.depletion_on);
+  if (depletion) lines.push({ label: '소진 예상', value: depletion });
+  const reorder = listDay(row.reorder_on);
+  if (reorder) lines.push({ label: '발주 시점', value: reorder });
+  if (typeof row.rounding_reason === 'string' && row.rounding_reason) {
+    lines.push({ label: '수량을 올린 기준', value: roundingReasonLabel(row.rounding_reason) });
+  }
+  const inputs = record(row.formula_inputs);
+  for (const [key, value] of Object.entries(inputs ?? {})) {
+    // 🔒 **0 도 싣는다.** 이 넷은 서로 더하고 빼서 제안 수량이 되는 산식이라,
+    //    하나를 빼면 남은 셋이 맞지 않는 계산이 된다 — 캠페인 제외 인원(0명은 소음)
+    //    과는 반대 판단이다.
+    if (typeof value === 'number') {
+      lines.push({ label: formulaInputLabel(key), value: count(value, unit) });
+    }
+  }
+  return lines;
+}
+
+/**
+ * 날짜 한 줄 — 서울 기준.
+ *
+ * ⚠️ 백엔드가 보내는 것은 `2026-08-27` 같은 **날짜**다. `listMoment` 로 그리면 없는
+ *    시각(09:00)이 붙는다 — 이 레포가 이미 한 번 당한 UTC/KST 어긋남의 모양이다.
+ */
+function listDay(iso: unknown): string | undefined {
+  if (typeof iso !== 'string' || !iso) return undefined;
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return undefined;
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    month: 'numeric',
+    day: 'numeric',
+  }).format(at);
 }
 
 /**

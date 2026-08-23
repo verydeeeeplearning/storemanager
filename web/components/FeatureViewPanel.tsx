@@ -64,6 +64,19 @@ export function FeatureViewPanel({ view }: { view: FeatureView }) {
                   <b>{item.title}</b>
                 )}
                 {item.meta && <small className="reg-hint"> {item.meta}</small>}
+                {/* 🔒 근거 줄은 **행 안쪽**에 둔다 (PLAN_54 C8 Phase 2). 배지 옆에 붙이면
+                    좁은 화면에서 배지를 밀어내고, 그 밀림은 잘림으로 나타나 아무 센서도
+                    잡지 못한다 — 이 레포가 375px 폼에서 이미 겪은 모양이다. */}
+                {item.lines && item.lines.length > 0 && (
+                  <dl className="reg-hint feature-item-lines">
+                    {item.lines.map((line) => (
+                      <div key={`${line.label}:${line.value}`}>
+                        <dt>{line.label}</dt>
+                        <dd>{line.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </div>
               {item.detail && (
                 <span className={`state-badge ${TONE_CLASS[item.tone]}`} data-tone={item.tone}>
