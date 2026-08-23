@@ -30,9 +30,13 @@ function stubFetch(overrides: Record<string, { status: number; body?: unknown }>
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     calls.push({ url, body: JSON.parse(String(init.body)) });
     const key = Object.keys(overrides).find((item) => url.includes(item));
-    const response = key
-      ? overrides[key]
+    // 🔴 **발송안만 봉투가 다르다.** `/plans` 는 `CampaignPlanDTO` 를 통째로 돌려준다
+    //    (`item` 이 없다). 예전 대역이 전부 `{item}` 을 주는 바람에, 제품 쪽에 있던
+    //    `|| response.status === 201` 우회가 왜 필요한지 이 파일에서는 보이지 않았다.
+    const fallback = url.includes('/plans')
+      ? { status: 201, body: { planId: `plan-${calls.length}`, state: 'draft' } }
       : { status: 201, body: { item: { id: `id-${calls.length}` } } };
+    const response = key ? overrides[key] : fallback;
     return {
       ok: response.status < 400,
       status: response.status,

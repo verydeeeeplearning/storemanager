@@ -106,6 +106,17 @@ describe('봉투가 성공 판정을 정한다', () => {
     expect(writeOutcome(200, [{ item: {} }], 'item')).toEqual({ kind: 'failed' });
   });
 
+  it('🔒 `bare` 는 본문 자체가 결과다 — 그래도 **객체는 요구한다**', () => {
+    expect(writeOutcome(201, { planId: 'p1', state: 'draft' }, 'bare')).toEqual({
+      kind: 'applied',
+    });
+    // 🔴 여기를 안 적으면 `bare` 가 "2xx 면 무조건 성공" 으로 무너져도 아무 신호가 없다
+    //    (뮤테이션으로 실제 확인했다 — 이 세 줄이 없을 때 스위트가 통째로 초록이었다).
+    expect(writeOutcome(200, null, 'bare')).toEqual({ kind: 'failed' });
+    expect(writeOutcome(200, [1], 'bare')).toEqual({ kind: 'failed' });
+    expect(writeOutcome(200, 'ok', 'bare')).toEqual({ kind: 'failed' });
+  });
+
   it('🔒 영구 차단은 상태 코드에서 갈린다', () => {
     expect(writeOutcome(403, {}, 'item')).toEqual({ kind: 'denied' });
     expect(writeOutcome(409, {}, 'item')).toEqual({ kind: 'conflict' });

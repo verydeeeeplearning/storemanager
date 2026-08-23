@@ -5,33 +5,44 @@
 `test_bff_backend_path_parity.py` 는 첫 줄부터 자기 한계를 적어 뒀다 — *"경로 **존재**만
 본다. 스키마·권한·**응답 형태는 보지 않는다**."* 그 틈으로 결함이 하나 빠져나갔다.
 
-이 레포의 쓰기 응답은 봉투가 **두 종류**다.
+이 레포의 쓰기 응답은 봉투가 **세 종류**다.
 
 - 대부분(`IncidentMutationDTO`·`CustomerCaseMutationDTO` …)은 `{"item": …}`
 - 기능 봉투(`FeatureEnvelopeDTO` 파생 — 준비실 7경로·점검 세션 8경로)는 `{"data": …}`
+- **칸이 없는 것**(`CampaignPlanDTO`·`FactResponseMutationDTO`)은 DTO 가 곧 응답이다
 
-그런데 성공 판정 함수는 **하나**였고 그것이 `item` 만 봤다. 준비실 화면 두 장이 그것을
-그대로 재사용하면서, 백엔드가 201 로 만들어 놓은 준비실을 화면은 *"기록하지 못했습니다.
-잠시 후 다시 시도해 주세요"* 로 표시했다. 그리고 그 "잠시 후" 는 오지 않는다 — 생성은
-`request_hash` 로 멱등이라 다시 눌러도 같은 200 이 온다. **만들어지는데 아무도 들어갈 수
-없는 방**이 됐다(실측 2026-08-23).
+그런데 성공 판정 함수는 **하나**였고 그것이 `item` 만 봤다. 세 화면이 걸렸다(실측 2026-08-23).
+
+- **준비실 2장** — 백엔드가 201 로 만들어 놓은 준비실을 화면은 *"기록하지 못했습니다.
+  잠시 후 다시 시도해 주세요"* 로 표시했다. 그 "잠시 후" 는 오지 않는다 — 생성은
+  `request_hash` 로 멱등이라 다시 눌러도 같은 200 이 온다. **만들어지는데 아무도 들어갈 수
+  없는 방**이 됐다.
+- **사실 확인 답변** — 같은 모양인데 우회도 없어서, 답변이 저장될 때마다 실패라고 말했다.
+- **발송안** — `|| response.status === 201` 로 판정을 건너뛰고 있었다. 증상은 없었지만
+  그 한 줄이 *"여기 봉투가 다르다"* 는 사실을 코드에서 지웠다.
 
 ## 이 센서가 고정하는 사실
 
 1. `{data}` 봉투를 쓰는 백엔드 쓰기 라우트의 **모델 목록**(등재). 새 기능 봉투 쓰기가
    생기면 여기서 실패하고, 실패 메시지가 웹 쪽에 서술자를 선언하라고 말한다.
-2. 웹이 선언한 서술자(`DOSSIER_ENVELOPE`·`INCIDENT_ENVELOPE`)가 **그 백엔드 사실과 같은가.**
+2. 웹이 선언한 서술자 5종이 **그 백엔드 사실과 같은가**, 그리고 한 서술자가 덮는 계열에
+   **다른 봉투가 섞여 있지 않은가**(섞이면 화면별로 골라야 한다는 뜻이다).
 3. 준비실 화면이 `{item}` 판정기를 **다시 쓰지 않는가**(재발 가드).
 4. `writeOutcome` 의 `envelope` 에 **기본값이 없는가** — 기본값이 있으면 새 호출자는
    고르지 않고도 컴파일되고, 고르지 않은 것과 맞게 고른 것이 코드에서 구별되지 않는다
    ([[hard-fail-default-needs-a-supplier]]).
+5. 계열 안에서 혼자 다른 봉투인 라우트(`_ODD_ONE_OUT`)에 **아직 호출자가 없는가.**
 
 ## 이 센서가 대신하지 못하는 것
 
-`response_model`/반환 애노테이션에서 **정적으로** 읽는다. `dict[str, object]` 를 반환하고
-본문에서 `{"status": …, "item": …}` 를 만드는 라우트(`/v1/control/consents` 가 그렇다)는
-여기서 `unknown` 이다 — 모른다는 뜻이지 봉투가 없다는 뜻이 아니다. 그 자리는 웹 유닛
-테스트가 실제 모양으로 stub 해서 지킨다(`GrantDossierStart.test.tsx`).
+정적으로 읽는다. 세 가지 출처를 본다 — `response_model=`, 함수 반환 애노테이션, 그리고
+**반환문의 dict 리터럴 키**(`return {"status": …, "item": …}` 꼴이 이 레포에 20건 넘는다).
+그래도 셋 다 아닌 라우트는 `unknown` 이고, 그것은 *모른다*는 뜻이지 봉투가 없다는 뜻이
+아니다. 그 자리는 웹 유닛 테스트가 실제 모양으로 stub 해서 지킨다
+(`GrantDossierStart.test.tsx`·`CustomerFactCheck.test.tsx`).
+
+⚠️ **`APIRouter(prefix=…)` 를 펴서 본다.** 안 펴면 `/v1/growth/*` 15경로가 상대 경로로
+   기록돼 계열 조회가 **조용히 0건**이 된다 — 처음에 그 상태였다.
 """
 
 from __future__ import annotations
@@ -64,6 +75,31 @@ _DATA_ENVELOPE_MODELS = {
 _WEB_DESCRIPTORS = {
     "dossier": (_WEB / "lib" / "dossier-actions.ts", "DOSSIER_ENVELOPE", "/v1/grants/dossiers"),
     "incident": (_WEB / "lib" / "incident-closure.ts", "INCIDENT_ENVELOPE", "/v1/incidents/"),
+    "customerCase": (
+        _WEB / "lib" / "customer-intake.ts",
+        "CUSTOMER_CASE_ENVELOPE",
+        "/v1/customer-cases/{case_id}/fact-requests",
+    ),
+    "factResponse": (
+        _WEB / "lib" / "customer-intake.ts",
+        "FACT_RESPONSE_ENVELOPE",
+        "/v1/customer-cases/{case_id}/fact-responses",
+    ),
+    "campaignPlan": (
+        _WEB / "lib" / "campaign-plan.ts",
+        "CAMPAIGN_PLAN_ENVELOPE",
+        "/v1/growth/campaign-opportunities/",
+    ),
+}
+
+#: 계열 안에 **혼자 다른 봉투**인 라우트 → (그 계열의 lib, 화면에서 알아볼 조각).
+#:
+#: 🔴 사고 계열 하나가 그렇다. `approval-request` 만 `IncidentContactPreviewDTO`(칸 없음)이고
+#:    나머지 아홉은 `IncidentMutationDTO`(`{item}`)다. 지금은 **부르는 화면이 0장**이라
+#:    무사하다 — 그 사실을 문장이 아니라 아래 단언으로 적어 둔다. 화면이 생기는 순간
+#:    실패하고, 실패 메시지가 어느 봉투를 골라야 하는지 말한다([[register-gaps-as-sensors]]).
+_ODD_ONE_OUT = {
+    "/v1/incidents/{incident_id}/approval-request": ("incident-closure", "approval-request"),
 }
 
 #: 점검 세션 화면이 읽는 lib. 🔒 이름을 틀리면 아래 열거가 **비어서** 대조가 공허해진다 —
@@ -106,12 +142,17 @@ def _api_classes() -> dict[str, tuple[tuple[str, ...], frozenset[str]]]:
 
 
 def _envelope(model: str | None) -> str:
-    """모델 이름 → `'item'` · `'data'` · `'unknown'`. 기반 클래스를 따라 올라간다."""
+    """모델 이름 → `'item'` · `'data'` · `'bare'` · `'unknown'`.
+
+    기반 클래스를 따라 올라간다. 표에 있는데 두 칸 다 없으면 **`bare`** — DTO 가 곧
+    응답이다. 표에 아예 없으면(`dict[str, Any]`·`None` 등) `unknown`.
+    """
 
     if model is None:
         return "unknown"
     seen: set[str] = set()
     queue = [model]
+    known = False
     while queue:
         name = queue.pop(0)
         if name in seen:
@@ -120,27 +161,73 @@ def _envelope(model: str | None) -> str:
         entry = _api_classes().get(name)
         if entry is None:
             continue
+        known = True
         bases, fields = entry
         if "item" in fields:
             return "item"
         if "data" in fields:
             return "data"
         queue.extend(bases)
-    return "unknown"
+    return "bare" if known else "unknown"
+
+
+def _returned_dict_keys(node: ast.AST) -> frozenset[str]:
+    """함수 본문의 `return {"…": …}` 리터럴 키.
+
+    🔴 이 레포의 쓰기 라우트 20건 넘게가 `dict[str, Any]` 를 애노테이션하고 본문에서
+       봉투를 만든다. 애노테이션만 보면 그 전부가 `unknown` 이 되고, 그러면 아래 계열
+       대조가 **아무것도 검사하지 않으면서 통과**한다.
+    """
+
+    keys: set[str] = set()
+    for sub_node in ast.walk(node):
+        if isinstance(sub_node, ast.Return) and isinstance(sub_node.value, ast.Dict):
+            keys |= {
+                key.value
+                for key in sub_node.value.keys
+                if isinstance(key, ast.Constant) and isinstance(key.value, str)
+            }
+    return frozenset(keys)
+
+
+def _router_prefixes(tree: ast.AST) -> dict[str, str]:
+    """`router = APIRouter(prefix="/v1/…")` → 변수명별 접두사."""
+
+    prefixes: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Call):
+            continue
+        function = node.value.func
+        name = getattr(function, "id", None) or getattr(function, "attr", None)
+        if name != "APIRouter":
+            continue
+        prefix = next(
+            (
+                keyword.value.value
+                for keyword in node.value.keywords
+                if keyword.arg == "prefix" and isinstance(keyword.value, ast.Constant)
+            ),
+            "",
+        )
+        for target in node.targets:
+            if isinstance(target, ast.Name):
+                prefixes[target.id] = str(prefix)
+    return prefixes
 
 
 @lru_cache(maxsize=1)
-def _write_routes() -> tuple[tuple[str, str, str], ...]:
-    """`(HTTP 메서드, 상류 경로, 응답 모델 이름 또는 '')`.
+def _write_routes() -> tuple[tuple[str, str, str, str], ...]:
+    """`(HTTP 메서드, 상류 경로, 응답 모델 이름 또는 '', 봉투)`.
 
-    ⚠️ `response_model=` 이 없으면 **함수 반환 애노테이션**을 본다 — 이 레포의 라우트
-       절반이 그 형태다. 하나만 보면 재고가 반토막 나고, 그 상태에서도 아래 대조는
-       조용히 통과한다([[grep-shaped-conclusions]]).
+    ⚠️ 봉투의 출처가 셋이다 — `response_model=`, **함수 반환 애노테이션**(이 레포의 라우트
+       절반이 그 형태다), 그리고 **반환문의 dict 리터럴 키**. 하나만 보면 재고가 반토막
+       나고, 그 상태에서도 아래 대조는 조용히 통과한다([[grep-shaped-conclusions]]).
     """
 
-    routes: list[tuple[str, str, str]] = []
+    routes: list[tuple[str, str, str, str]] = []
     for module in sorted(_API.rglob("*.py")):
         tree = ast.parse(module.read_text(encoding="utf-8"))
+        prefixes = _router_prefixes(tree)
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
@@ -153,7 +240,8 @@ def _write_routes() -> tuple[tuple[str, str, str], ...]:
                     continue
                 if not decorator.args or not isinstance(decorator.args[0], ast.Constant):
                     continue
-                path = str(decorator.args[0].value)
+                holder = getattr(function.value, "id", "")
+                path = prefixes.get(holder, "") + str(decorator.args[0].value)
                 model = next(
                     (
                         ast.unparse(keyword.value)
@@ -164,19 +252,35 @@ def _write_routes() -> tuple[tuple[str, str, str], ...]:
                 )
                 if model is None and node.returns is not None:
                     model = ast.unparse(node.returns)
-                routes.append((method, path, model or ""))
+                envelope = _envelope(model)
+                if envelope == "unknown":
+                    keys = _returned_dict_keys(node)
+                    if "item" in keys:
+                        envelope = "item"
+                    elif "data" in keys:
+                        envelope = "data"
+                    elif keys:
+                        envelope = "bare"
+                routes.append((method, path, model or "", envelope))
     return tuple(routes)
 
 
-def _routes_with_envelope(kind: str) -> tuple[tuple[str, str, str], ...]:
-    return tuple(route for route in _write_routes() if _envelope(route[2] or None) == kind)
+def _routes_with_envelope(kind: str) -> tuple[tuple[str, str, str, str], ...]:
+    return tuple(route for route in _write_routes() if route[3] == kind)
 
 
 def _backend_envelope_for(prefix: str) -> set[str]:
-    """상류 경로 접두사에 걸리는 쓰기 라우트들의 봉투 집합."""
+    """상류 경로 접두사에 걸리는 쓰기 라우트들의 봉투 집합.
+
+    🔒 `_ODD_ONE_OUT` 에 등재된 라우트는 뺀다 — 그것들은 별도 단언이 지킨다
+       (`test_the_odd_ones_out_still_have_no_caller`). 안 빼면 계열 대조가 그 하나
+       때문에 늘 빨개져서, 결국 대조를 통째로 느슨하게 만들고 싶어진다.
+    """
 
     return {
-        _envelope(model or None) for _, path, model in _write_routes() if path.startswith(prefix)
+        envelope
+        for _, path, _, envelope in _write_routes()
+        if path.startswith(prefix) and path not in _ODD_ONE_OUT
     }
 
 
@@ -198,8 +302,32 @@ def test_the_resolver_distinguishes_the_two_envelopes() -> None:
     assert _envelope("GrantDossierFeatureEnvelopeDTO") == "data"
     # 상속으로만 `data` 를 받는 경우도 따라 올라가야 한다.
     assert _envelope("OperationSessionFeatureEnvelopeDTO") == "data"
-    assert _envelope("StoreDTO") == "unknown"
-    assert len(_routes_with_envelope("item")) >= 15, "`item` 라우트가 사라졌다면 스캐너가 틀렸다"
+    # 표에 있는데 두 칸 다 없으면 `bare` — DTO 가 곧 응답이다.
+    assert _envelope("CampaignPlanDTO") == "bare"
+    assert _envelope("FactResponseMutationDTO") == "bare"
+    assert _envelope("dict[str, Any]") == "unknown"
+    for kind in ("item", "data", "bare"):
+        assert len(_routes_with_envelope(kind)) >= 5, f"`{kind}` 라우트 열거가 무너졌다"
+
+
+def test_the_scanner_unfolds_router_prefixes() -> None:
+    """🔴 안 펴면 `/v1/growth/*` 계열 조회가 **조용히 0건**이 된다."""
+
+    paths = {path for _, path, _, _ in _write_routes()}
+    assert "/v1/growth/campaign-opportunities/{opportunity_id}/plans" in paths
+    assert "/v1/control/consents" in paths
+    assert not any(path.startswith("/campaign") for path in paths), (
+        "상대 경로가 남아 있다 — prefix 를 못 폈다"
+    )
+
+
+def test_the_scanner_reads_envelopes_built_in_the_body() -> None:
+    """🔴 애노테이션만 보면 이 20여 건이 전부 `unknown` 이 되어 대조가 공허해진다."""
+
+    envelopes = {(method, path): envelope for method, path, _, envelope in _write_routes()}
+    assert envelopes[("post", "/v1/control/consents")] == "item"
+    assert envelopes[("post", "/v1/ops/order-recommendations")] == "item"
+    assert envelopes[("put", "/v1/inventory/policies/{sku}")] == "item"
 
 
 # ── 1. 백엔드 사실: `{data}` 봉투 계열은 등재돼 있다 ───────────────────────────
@@ -212,13 +340,13 @@ def test_every_data_envelope_write_route_is_registered() -> None:
        그 실패는 200 위에서 일어나므로 어떤 로그에도 남지 않는다.
     """
 
-    found = {model for _, _, model in _routes_with_envelope("data")}
+    found = {model for _, _, model, _ in _routes_with_envelope("data")}
     assert found == set(_DATA_ENVELOPE_MODELS), (
         f"`{{data}}` 봉투 쓰기 모델이 바뀌었다: {sorted(found)} != "
         f"{sorted(_DATA_ENVELOPE_MODELS)}. 이 표를 갱신하고, 그 계열을 부르는 웹 화면이 "
         "`writeOutcome(..., 'data')` 를 쓰는지 확인하라."
     )
-    for _, path, model in _routes_with_envelope("data"):
+    for _, path, model, _ in _routes_with_envelope("data"):
         prefix = _DATA_ENVELOPE_MODELS[model]
         assert path.startswith(prefix), f"{model} 이 등재된 계열({prefix}) 밖의 {path} 에 붙었다"
 
@@ -228,7 +356,7 @@ def test_every_data_envelope_write_route_is_registered() -> None:
 
 def _declared(path: Path, name: str) -> str | None:
     match = re.search(
-        rf"const\s+{re.escape(name)}\s*:\s*WriteEnvelope\s*=\s*'(?P<kind>item|data)'",
+        rf"const\s+{re.escape(name)}\s*:\s*WriteEnvelope\s*=\s*'(?P<kind>item|data|bare)'",
         _ts_source(path),
     )
     return match.group("kind") if match else None
@@ -241,15 +369,15 @@ def test_the_web_declares_the_envelope_the_backend_actually_sends() -> None:
         backend = _backend_envelope_for(prefix)
         assert backend, f"{family}: 백엔드에 {prefix} 쓰기 라우트가 없다 — 접두사를 확인하라"
         # ⚠️ `unknown` 은 **모른다**는 뜻이지 봉투가 없다는 뜻이 아니다(모듈 머리말).
-        #    그래서 정확 일치를 요구하지 않는다 — 대신 **반대 봉투가 섞여 있지 않은가**를
+        #    그래서 정확 일치를 요구하지 않는다 — 대신 **다른 봉투가 섞여 있지 않은가**를
         #    묻는다. 그것이 이 대조가 실제로 지키려는 사실이다.
-        other = "data" if declared == "item" else "item"
         assert declared in backend, (
             f"{family}: 웹은 '{declared}' 라고 적었는데 백엔드 {prefix} 에 그 봉투가 없다"
             f"(실제 {sorted(backend)})."
         )
-        assert other not in backend, (
-            f"{family}: 백엔드 {prefix} 에 '{other}' 봉투 라우트가 섞였다(실제 {sorted(backend)}). "
+        mixed = backend - {declared, "unknown"}
+        assert not mixed, (
+            f"{family}: 백엔드 {prefix} 에 {sorted(mixed)} 봉투가 섞였다(실제 {sorted(backend)}). "
             "한 서술자로 계열 전체를 읽을 수 없다 — 화면별로 골라야 한다."
         )
 
@@ -288,6 +416,25 @@ def test_write_outcome_requires_an_explicit_envelope() -> None:
     assert not re.search(r"envelope\s*:\s*WriteEnvelope\s*=", source), (
         "`envelope` 에 기본값이 생겼다 — 새 호출자가 아무것도 고르지 않고 통과한다."
     )
+
+
+def test_the_odd_ones_out_still_have_no_caller() -> None:
+    """계열 안에서 혼자 다른 봉투인 라우트는 **부르는 화면이 없어서** 무사하다.
+
+    🔒 그 무사함이 사라지는 순간을 이 단언이 잡는다. 지금 무사하다는 것을 주석으로만
+       적어 두면, 화면이 생겼을 때 아무 신호도 나지 않는다.
+    """
+
+    known = {path for _, path, _, _ in _write_routes()}
+    for path, (lib, marker) in _ODD_ONE_OUT.items():
+        assert path in known, f"{path} 가 백엔드에서 사라졌다 — 이 등재를 지워라"
+        screens = _components_importing(lib)
+        assert screens, f"{lib} 화면 열거가 비었다 — 대조가 공허하다"
+        for screen in screens:
+            assert marker not in _ts_source(screen), (
+                f"{screen.name} 이 {path} 를 부르기 시작했다. 이 라우트는 계열의 다른 것과 달리 "
+                "봉투가 **없다**(DTO 통째) — `writeOutcome(..., 'bare')` 를 쓰라."
+            )
 
 
 # ── 5. 주어 서술자는 등록부 밖에서 만들어지지 않는다 ──────────────────────────

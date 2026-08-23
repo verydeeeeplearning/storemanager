@@ -140,8 +140,18 @@ export function writeCopy(outcome: WriteOutcome, subject: WriteSubject): string 
   }
 }
 
-/** 성공한 결과가 응답 봉투의 **어느 칸**에 들어 있는가. */
-export type WriteEnvelope = 'item' | 'data';
+/**
+ * 성공한 결과가 응답 봉투의 **어느 칸**에 들어 있는가.
+ *
+ * - `item` — `{"status": …, "item": …}`. 이 제품의 다수.
+ * - `data` — 기능 봉투(`FeatureEnvelopeDTO` 파생). 준비실·점검 세션.
+ * - `bare` — **칸이 없다.** DTO 가 곧 응답이다(`CampaignPlanDTO`·`FactResponseMutationDTO`).
+ *
+ * 🔴 `bare` 를 뒤늦게 알았다. 그전에는 발송안 화면이 `|| response.status === 201` 로
+ *    판정을 우회하고 있었고 — 그 한 줄이 *"여기 봉투가 다르다"* 는 사실을 코드에서
+ *    지웠다 — 사실 확인 답변 화면은 우회조차 없어서 **성공할 때마다 실패라고** 말했다.
+ */
+export type WriteEnvelope = 'item' | 'data' | 'bare';
 
 export type WriteOutcome =
   | { readonly kind: 'applied' }
@@ -170,7 +180,9 @@ export function writeOutcome(
 ): WriteOutcome {
   const body = record(payload);
   if (status === 200 || status === 201) {
-    const result = body?.[envelope];
+    // 🔒 `bare` 는 본문 자체가 결과다. 그래도 **객체는 요구한다** — 빈 본문·배열·null 을
+    //    성공으로 읽으면 화면을 새로 그릴 근거 없이 성공이라고 말하게 된다.
+    const result = envelope === 'bare' ? body : body?.[envelope];
     return record(result) ? { kind: 'applied' } : { kind: 'failed' };
   }
   if (status === 403) return { kind: 'denied' };

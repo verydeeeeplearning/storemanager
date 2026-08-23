@@ -4,14 +4,15 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import {
+  CUSTOMER_CASE_ENVELOPE,
   FACT_REQUEST_TARGETS,
+  FACT_RESPONSE_ENVELOPE,
   factRequestBody,
   factResponseBody,
   factTargetLabel,
 } from '@/lib/customer-intake';
 import type { CustomerReplyContext } from '@/lib/customer-reply';
-import { incidentActionOutcome } from '@/lib/incident-closure';
-import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
+import { WRITE_SUBJECTS, writeCopy, writeOutcome, type WriteEnvelope } from '@/lib/write-action';
 import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
 
 /**
@@ -100,7 +101,12 @@ function FactActions({
   const id = encodeURIComponent(context.caseId);
   const scope = `?storeId=${encodeURIComponent(storeId)}`;
 
-  async function send(url: string, body: unknown, doneText: string) {
+  async function send(
+    url: string,
+    body: unknown,
+    doneText: string,
+    envelope: WriteEnvelope,
+  ) {
     setPhase({ kind: 'sending' });
     try {
       const response = await fetch(url, {
@@ -108,9 +114,10 @@ function FactActions({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const outcome = incidentActionOutcome(
+      const outcome = writeOutcome(
         response.status,
         await response.json().catch(() => null),
+        envelope,
       );
       if (outcome.kind === 'applied') {
         setPhase({ kind: 'done', text: doneText });
@@ -139,6 +146,7 @@ function FactActions({
         now: new Date(),
       }),
       '확인 요청을 남겼습니다. 고객에게는 나가지 않습니다.',
+      CUSTOMER_CASE_ENVELOPE,
     );
   }
 
@@ -168,6 +176,7 @@ function FactActions({
         now: new Date(),
       }),
       '확인 내용을 기록했습니다.',
+      FACT_RESPONSE_ENVELOPE,
     );
   }
 

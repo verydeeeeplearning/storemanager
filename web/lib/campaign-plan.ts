@@ -21,6 +21,8 @@
  */
 
 /** 지역 시 기준 발송 허용 시간대. 🔒 파이썬 `campaign_send_window` 와 대조된다. */
+import type { WriteEnvelope } from '@/lib/write-action';
+
 export const CAMPAIGN_SEND_START_HOUR = 8;
 export const CAMPAIGN_SEND_END_HOUR = 21;
 
@@ -162,6 +164,13 @@ export function planIssues(draft: PlanDraft): readonly string[] {
   );
   return issues;
 }
+
+/**
+ * 🔴 `POST /v1/growth/campaign-opportunities/{id}/plans` 는 `CampaignPlanDTO` 를 통째로
+ * 돌려준다 — 같은 흐름의 앞 두 칸(세그먼트·초안)은 `{item: …}` 인데 이것만 칸이 없다.
+ * 예전에는 화면이 `|| response.status === 201` 로 판정을 건너뛰어 이 차이를 지웠다.
+ */
+export const CAMPAIGN_PLAN_ENVELOPE: WriteEnvelope = 'bare';
 
 export function planPayload(draft: PlanDraft, idempotencyKey: string): Record<string, unknown> {
   return {

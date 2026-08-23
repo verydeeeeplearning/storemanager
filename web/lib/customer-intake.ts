@@ -17,6 +17,8 @@
  */
 
 /** 문의 종류 (`CustomerCaseType`, 2종). */
+import type { WriteEnvelope } from '@/lib/write-action';
+
 export const CUSTOMER_CASE_TYPES: readonly {
   readonly value: string;
   readonly label: string;
@@ -100,6 +102,17 @@ export function factRequestBody(input: {
     occurredAt: input.now.toISOString(),
   };
 }
+
+/**
+ * 🔴 **답변만 봉투가 다르다.** `POST /v1/customer-cases/{id}/fact-responses` 는
+ * `FactResponseMutationDTO` 를 통째로 돌려준다 — 같은 파일의 다른 쓰기들이 전부
+ * `{item: …}` 인데 이것만 칸이 없다. 한 `send()` 로 둘 다 보내던 화면은 답변이
+ * 성공할 때마다 "기록하지 못했습니다" 를 띄웠다(실측 2026-08-23).
+ */
+export const FACT_RESPONSE_ENVELOPE: WriteEnvelope = 'bare';
+
+/** 나머지 고객 응대 쓰기는 `CustomerCaseMutationDTO` — `{item: …}` 이다. */
+export const CUSTOMER_CASE_ENVELOPE: WriteEnvelope = 'item';
 
 export function factResponseBody(input: {
   version: number;

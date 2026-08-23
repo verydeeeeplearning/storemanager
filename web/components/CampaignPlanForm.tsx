@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import {
   BENEFIT_TYPES,
+  CAMPAIGN_PLAN_ENVELOPE,
   campaignDraftPayload,
   factToken,
   planIssues,
@@ -12,8 +13,7 @@ import {
   segmentPayload,
   type PlanDraft,
 } from '@/lib/campaign-plan';
-import { incidentActionOutcome } from '@/lib/incident-closure';
-import { WRITE_SUBJECTS, writeCopy } from '@/lib/write-action';
+import { WRITE_SUBJECTS, writeCopy, writeOutcome } from '@/lib/write-action';
 
 /**
  * F10 **발송안** 만들기 (PLAN_54 C7 Phase 7 · PLAN_14).
@@ -177,11 +177,12 @@ export function CampaignPlanForm({
           `campaign-plan-${key}`,
         ),
       );
-      const outcome = incidentActionOutcome(
+      const outcome = writeOutcome(
         response.status,
         await response.json().catch(() => null),
+        CAMPAIGN_PLAN_ENVELOPE,
       );
-      if (outcome.kind === 'applied' || response.status === 201) {
+      if (outcome.kind === 'applied') {
         setPhase({ kind: 'done', text: '발송안을 만들었습니다. 아직 아무에게도 나가지 않았습니다.' });
         router.refresh();
         return;
