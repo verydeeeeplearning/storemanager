@@ -1,4 +1,8 @@
-"""NVIDIA ChatDeepSeek provider adapter contract (no network)."""
+"""DeepSeek ``ChatDeepSeek`` provider adapter contract (no network).
+
+PLAN_44 Phase 4가 NVIDIA ``ChatNVIDIA``를 대체하며 이 자리를 인수했다 — 계측·추정·transient
+분류 계약은 그대로다. 머리말이 아직 "NVIDIA" 라고 말하고 있었다(2026-08-23 정정).
+"""
 
 from __future__ import annotations
 
