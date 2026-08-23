@@ -587,6 +587,7 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 | 2026-08-23 07:23 | 초대 수락 폼의 `_business_today` 가 `datetime.now(UTC).date()` (실측으로 발견) | `src/infrastructure/api/invitations.py` 주석 |
 | 2026-08-23 | 🔴 **같은 파일의 만 나이 판정은 안 고쳐져 있었다** — 오늘 열아홉이 되는 사람이 그 9시간 동안 미성년으로 저장돼 법정대리인 동의를 요구받는다 | `test/integration/test_staff_invitations_pg.py` (`TestNineteenIsCountedOnTheKoreanCalendar`) |
 | 2026-08-23 | 🔴 **에이전트 경로 3곳** — 마감 임박(D-3) 승격 · 자격 마감 · **일일 예산**의 "오늘" 이 전부 UTC. `SystemClock` 이 UTC 를 돌려준다 | `test/unit/agents/application/test_detect_changes.py` · `test/unit/agents/application/test_dispose_judgment.py` (`TestTodayIsTheKoreanDay`) |
+| 2026-08-23 | 🔴 **POS 영업일 폴백** — 페이로드에 날짜가 없으면 웹훅 도착 시각의 UTC 날짜를 쓴다. 새벽 정산이 어제로 적히고 마진 화면만 조용히 빈다 | `test/unit/api/test_pos_business_date_is_korean.py` |
 | 2026-08-23 | `web/` 에서 서울 날짜를 만드는 자리가 **아홉 군데**, 이름은 넷 | `test/harness/test_business_date_single_source.py` · `web/lib/business-date.test.ts` |
 | 2026-08-23 | 🔴 **공고 마감일을 UTC 날짜로 판정** — 어제 마감된 지원사업이 열려 보이고 **준비실 게이트를 통과**했다 | `test/unit/api/test_grant_korean_business_day.py` · `test/integration/test_grant_match_api_pg.py`(KST 경계 3건) |
 
