@@ -83,6 +83,15 @@ _SESSION_LIST_SQL = (
     "session.due_at, session.closed_at "
     "ORDER BY session.business_date DESC, session.due_at DESC, session.session_id"
 )
+#: 점검 증빙 보존 기간 — **1년** (태환 결정 2026-08-23).
+#:
+#: 🔴 그 전에는 정책이 **없었고** 클라이언트가 `retentionUntil` 을 적어 보냈다. 그러면
+#:    화면이 개인정보 보존 정책의 출처가 되고, 누구든 10년치 보관을 선언할 수 있다.
+#:    근거: 노무·위생 분쟁은 대개 1년 안에 제기된다. 더 길면 사진 저장 비용과 개인정보
+#:    보관 기간이 함께 늘고, 더 짧으면 정작 필요한 때 증빙이 없다.
+#: ⚠️ **아직 이 값으로 파기하는 코드는 없다** — 지금은 약속이고 집행자가 없다.
+#:    그 공백은 `test_operation_evidence_retention_pg` 가 단언으로 등재한다.
+OPERATION_EVIDENCE_RETENTION_DAYS = 365
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff", "auditor"})
 _MANAGE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _EVIDENCE_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff"})
@@ -168,12 +177,18 @@ class EvidenceSubmitBody(_Model):
         max_length=500,
         pattern=_OPAQUE_REF,
     )
-    retention_until: datetime = Field(alias="retentionUntil")
+    retention_until: datetime | None = Field(default=None, alias="retentionUntil")
+    """보존 기한 — **생략하면 서버가 정책으로 채운다.**
+
+    🔒 클라이언트가 준 값은 정책 상한으로 **깎인다**. 더 짧은 값은 그대로 받는다 —
+    최소보관 원칙에 맞는 방향이라 막을 이유가 없다.
+    """
 
     @field_validator("observed_at", "retention_until")
     @classmethod
-    def times_are_aware(cls, value: datetime) -> datetime:
-        return _aware(value)
+    def times_are_aware(cls, value: datetime | None) -> datetime | None:
+        # 🔒 `None` 은 "서버가 정책으로 채운다" 는 뜻이다 — 검사 대상이 아니다.
+        return value if value is None else _aware(value)
 
 
 class SessionAssignmentBody(_Model):
@@ -1410,6 +1425,24 @@ class PostgresOperationSessionService:
         if cur.fetchone() is None:
             raise PermissionDenied("active operation-evidence consent is required")
 
+    @staticmethod
+    def _retention_until(requested: datetime | None, *, now: datetime) -> datetime:
+        """보존 기한을 **정책이** 정한다 (PLAN_54 C5 Phase 4).
+
+        🔒 상한은 서버가 쥔다. 클라이언트가 더 긴 기간을 요구해도 정책까지만 보관한다 —
+        믿으면 누구든 우리가 10년치 사진을 들고 있게 만들 수 있다.
+
+        ⚠️ 더 **짧은** 요청은 그대로 받는다. 최소보관 원칙에 맞는 방향이다.
+        """
+
+        policy = now + timedelta(days=OPERATION_EVIDENCE_RETENTION_DAYS)
+        if requested is None:
+            return policy
+        if requested <= now:
+            # 이미 지난 기한은 "내자마자 파기 대상" 이다 — 받아 두고 지우지 않으면 거짓이 된다.
+            raise InvalidValue("operation evidence retention must be in the future")
+        return min(requested, policy)
+
     def submit_evidence(
         self,
         identity: ProductIdentity,
@@ -1422,8 +1455,7 @@ class PostgresOperationSessionService:
         now = self._now(self._clock)
         if body.observed_at > now:
             raise InvalidValue("operation evidence cannot be observed in the future")
-        if body.retention_until <= now:
-            raise InvalidValue("operation evidence retention must be in the future")
+        retention_until = self._retention_until(body.retention_until, now=now)
         for reference in body.deterministic_check_refs:
             if len(reference) > 500 or not reference or ":" not in reference:
                 raise InvalidValue("deterministic checks must be opaque refs")
@@ -1503,7 +1535,7 @@ class PostgresOperationSessionService:
                         evidence.received_at,
                         evidence.content_sha256,
                         body.consent_ref,
-                        body.retention_until,
+                        retention_until,
                         row["privacy_class"],
                         now,
                     ),

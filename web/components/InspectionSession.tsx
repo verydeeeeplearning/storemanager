@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import {
+  blockedReason,
+  canCompleteHere,
   canWaive,
   isSessionMutable,
   itemStatusLabel,
   parseSession,
   sessionLifecycleLabel,
+  type OperationItem,
   type OperationSession,
 } from '@/lib/operation-session';
 
@@ -60,6 +63,37 @@ const FREE_TEXT_REASON_NOTE =
 /** 지금 열어 둔 항목의 담당자 — 자기 자신에게 넘기는 선택지를 지운다. */
 function currentAssignee(session: OperationSession, itemId: string | null): string | null {
   return session.items.find((entry) => entry.itemId === itemId)?.assigneeId ?? null;
+}
+
+/**
+ * 확인 증빙 하나를 만든다 (PLAN_54 C5 Phase 4).
+ *
+ * 🔒 **`retentionUntil` 을 보내지 않는다.** 보존 기간(1년)은 서버 정책이다 — 화면이 적어
+ *    보내면 그 화면이 개인정보 보존 정책의 출처가 된다.
+ *
+ * 🔒 `contentSha256` 은 **실제로 보낸 문장의 해시**다. 아무 값이나 채우면 그 필드는
+ *    "무결성 증거" 라는 이름만 남고 아무것도 증명하지 않는다.
+ */
+async function acknowledgmentBody(
+  session: OperationSession,
+  item: OperationItem,
+): Promise<Record<string, unknown>> {
+  const statement = `${session.sessionId}:${item.itemId}:acknowledged`;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(statement));
+  const contentSha256 = [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+  return {
+    expectedVersion: session.version,
+    // `scheme:path` — 사람이 쓴 문장은 이 패턴을 통과하지 못한다.
+    evidenceRef: `ack:${session.sessionId}:${item.itemId}`,
+    kind: 'acknowledgment',
+    observedAt: new Date().toISOString(),
+    contentSha256,
+    targetStatus: 'done',
+    deterministicCheckRefs: [],
+    purpose: 'operation_evidence',
+  };
 }
 
 type Load =
@@ -188,14 +222,39 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
               </span>
             </div>
             {mutable && canWaive(item) ? (
-              <button
-                className="button secondary"
-                type="button"
-                disabled={pending}
-                onClick={() => setOpenItem(openItem === item.itemId ? null : item.itemId)}
-              >
-                면제 · 재배정
-              </button>
+              <p className="actions">
+                {/* 🔴 여기가 C5 Phase 4 — 그 전에는 증빙을 낼 자리가 아예 없었다.
+                    🔒 낼 수 있는 항목에만 버튼을 준다. 사진이 필요한 항목에 확인 버튼을
+                       주면 "제출했다" 고 믿게 되는데 그 항목은 끝나지 않는다. */}
+                {canCompleteHere(item) ? (
+                  <button
+                    className="button"
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      void acknowledgmentBody(session, item).then((body) =>
+                        send(
+                          `items/${encodeURIComponent(item.itemId)}/evidence`,
+                          body,
+                          '확인을 기록하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                        ),
+                      )
+                    }
+                  >
+                    확인했습니다
+                  </button>
+                ) : (
+                  <span className="reg-hint">{blockedReason(item)}</span>
+                )}
+                <button
+                  className="button secondary"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setOpenItem(openItem === item.itemId ? null : item.itemId)}
+                >
+                  면제 · 재배정
+                </button>
+              </p>
             ) : null}
           </li>
         ))}

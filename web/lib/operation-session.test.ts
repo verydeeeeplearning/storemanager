@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  blockedReason,
+  canCompleteHere,
   canWaive,
   isSessionMutable,
   ITEM_STATUS_LABEL,
@@ -8,6 +10,7 @@ import {
   parseSession,
   SESSION_LIFECYCLE_LABEL,
   sessionLifecycleLabel,
+  submittableKinds,
   type OperationItem,
   type OperationSession,
 } from '@/lib/operation-session';
@@ -24,6 +27,8 @@ function item(overrides: Partial<OperationItem> = {}): OperationItem {
     label: '냉장고 온도 확인',
     status: 'missing',
     assigneeId: 'staff-1',
+    rule: { allowedKinds: ['acknowledgment'], minimumCount: 1, acknowledgmentRequired: true },
+    evidenceCount: 0,
     ...overrides,
   };
 }
@@ -57,6 +62,12 @@ describe('세션 파싱', () => {
             label: '냉장고 온도 확인',
             status: 'missing',
             assigneeId: 'staff-1',
+            evidenceRule: {
+              allowedKinds: ['acknowledgment'],
+              minimumCount: 1,
+              acknowledgmentRequired: true,
+            },
+            evidence: [],
           },
         ],
       },
@@ -143,5 +154,43 @@ describe('무엇을 할 수 있는가', () => {
     expect(isSessionMutable(session({ lifecycle: 'exception' }))).toBe(true);
     expect(isSessionMutable(session({ lifecycle: 'closed' }))).toBe(false);
     expect(isSessionMutable(session({ lifecycle: 'cancelled' }))).toBe(false);
+  });
+});
+
+describe('여기서 낼 수 있는 증빙 (PLAN_54 C5 Phase 4)', () => {
+  it('🔴 사진이 필요한 항목은 여기서 끝낼 수 없다고 말한다', () => {
+    // 저장소 어댑터는 있는데 그것을 여는 **HTTP 라우트가 없다**(실측). 그래서 브라우저가
+    // 파일을 보낼 자리가 없고, `evidenceRef` 로 가리킬 객체를 만들 수 없다.
+    const photo = item({
+      rule: { allowedKinds: ['photo', 'acknowledgment'], minimumCount: 2, acknowledgmentRequired: true },
+    });
+
+    expect(canCompleteHere(photo)).toBe(false);
+    expect(blockedReason(photo)).toContain('photo');
+    expect(blockedReason(photo)).toContain('올리는 기능이 아직 없습니다');
+  });
+
+  it('확인만으로 끝나는 항목은 끝낼 수 있다', () => {
+    const ack = item({
+      rule: { allowedKinds: ['acknowledgment'], minimumCount: 1, acknowledgmentRequired: true },
+    });
+
+    expect(canCompleteHere(ack)).toBe(true);
+    expect(blockedReason(ack)).toBeNull();
+    expect(submittableKinds(ack)).toEqual(['acknowledgment']);
+  });
+
+  it('🔒 규칙을 못 읽으면 아무것도 낼 수 없다 — 관대한 기본값이 문을 열지 않는다', () => {
+    const parsed = parseSession({
+      data: {
+        sessionId: 's-1',
+        storeId: 'store-1',
+        lifecycle: 'open',
+        items: [{ itemId: 'x', status: 'missing' }],
+      },
+    });
+
+    expect(parsed?.items[0].rule.allowedKinds).toEqual([]);
+    expect(canCompleteHere(parsed!.items[0])).toBe(false);
   });
 });

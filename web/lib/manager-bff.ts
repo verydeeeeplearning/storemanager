@@ -559,11 +559,13 @@ export function featureMutation(
         storeId: uuid, operationKind: literal('open', 'close'), effectiveFrom: isoTime,
         timezone: text(1, 100), calendarRule: text(1, 1000), items: list(templateItem, 1, 100),
       });
+      // 🔒 `retentionUntil` 은 **선택**이다 — 보존 기간은 서버 정책이 정한다(C5 Phase 4).
+      //    필수로 두면 화면이 개인정보 보존 정책의 출처가 된다.
       case 'operation-evidence': return shape(value, {
         ...expectedVersion, evidenceRef: opaque, kind: literal('check', 'text', 'photo', 'acknowledgment'),
         observedAt: isoTime, contentSha256: hash, targetStatus: literal('done', 'missing', 'uncertain', 'rejected'),
-        deterministicCheckRefs: list(opaque, 0, 50), purpose: literal('operation_evidence'), retentionUntil: isoTime,
-      }, { visionJudgmentRef: opaque, visionConfidence: number(0, 1), consentRef: opaque });
+        deterministicCheckRefs: list(opaque, 0, 50), purpose: literal('operation_evidence'),
+      }, { retentionUntil: isoTime, visionJudgmentRef: opaque, visionConfidence: number(0, 1), consentRef: opaque });
       case 'operation-session': return shape(value, {
         storeId: uuid, operationKind: literal('open', 'close'), businessDate: isoDate,
         templateVersion: integer(1), dueAt: isoTime,

@@ -37,11 +37,26 @@ export const SESSION_LIFECYCLE_LABEL: Record<string, string> = {
   cancelled: '취소됨',
 };
 
+/**
+ * 이 항목이 **무엇을 요구하는가** (PLAN_54 C5 Phase 4).
+ *
+ * 🔒 화면이 이것을 읽어야 *제출할 수 있는 것만* 내놓는다. 읽지 않고 버튼을 다 그리면,
+ *    사진이 필요한 항목에 확인만 보내고 "제출했다" 고 믿게 된다.
+ */
+export type EvidenceRule = {
+  readonly allowedKinds: readonly string[];
+  readonly minimumCount: number;
+  readonly acknowledgmentRequired: boolean;
+};
+
 export type OperationItem = {
   readonly itemId: string;
   readonly label: string;
   readonly status: string;
   readonly assigneeId: string | null;
+  readonly rule: EvidenceRule;
+  /** 이미 낸 증빙 수 — `minimumCount` 와 견줘 "몇 개 더" 를 말한다. */
+  readonly evidenceCount: number;
 };
 
 export type OperationSession = {
@@ -77,11 +92,25 @@ export function parseSession(payload: unknown): OperationSession | null {
     const item = record(raw);
     const itemId = item ? text(item.itemId) : null;
     if (!item || !itemId) continue;
+    const rule = record(item.evidenceRule);
     items.push({
       itemId,
       label: text(item.label) ?? itemId,
       status: text(item.status) ?? 'unknown',
       assigneeId: text(item.assigneeId),
+      rule: {
+        // 🔒 못 읽으면 **빈 목록**이다. 기본값으로 `['acknowledgment']` 를 넣으면 확인만으로
+        //    끝나는 항목이 아닌데도 확인 버튼이 뜬다 — 관대한 기본값이 문을 연다.
+        allowedKinds: Array.isArray(rule?.allowedKinds)
+          ? rule.allowedKinds.filter((kind): kind is string => typeof kind === 'string')
+          : [],
+        minimumCount:
+          typeof rule?.minimumCount === 'number' && Number.isFinite(rule.minimumCount)
+            ? rule.minimumCount
+            : 0,
+        acknowledgmentRequired: rule?.acknowledgmentRequired === true,
+      },
+      evidenceCount: Array.isArray(item.evidence) ? item.evidence.length : 0,
     });
   }
   return {
@@ -125,4 +154,36 @@ export function canWaive(item: OperationItem): boolean {
  */
 export function isSessionMutable(session: OperationSession): boolean {
   return session.lifecycle !== 'closed' && session.lifecycle !== 'cancelled';
+}
+
+/**
+ * 화면이 **지금 제출할 수 있는** 증빙 종류.
+ *
+ * 🔴 사진·문서는 올릴 곳이 없다. 저장소 어댑터(`SupabaseStorageAdapter`)는 있지만 그것을
+ *    여는 **HTTP 라우트가 없어서**(실측 2026-08-23, `openapi.json` 전수) 브라우저가 파일을
+ *    보낼 자리가 없다. 그래서 `evidenceRef` 로 가리킬 객체를 만들 수 없다.
+ *
+ * 🔒 그 사실을 화면이 말하게 한다. 버튼만 그려 두면 누른 사람이 실패하고, 숨기면 왜 못
+ *    끝내는지 모른 채 헤맨다([[ui-capability-vs-backend-authority]]).
+ */
+export const SUBMITTABLE_KINDS: readonly string[] = ['acknowledgment'];
+
+export function submittableKinds(item: OperationItem): readonly string[] {
+  return item.rule.allowedKinds.filter((kind) => SUBMITTABLE_KINDS.includes(kind));
+}
+
+/** 이 항목을 화면에서 **끝낼 수 있는가**. */
+export function canCompleteHere(item: OperationItem): boolean {
+  const submittable = submittableKinds(item);
+  if (submittable.length === 0) return false;
+  // 최소 개수를 확인 증빙만으로 채울 수 있어야 끝난다 — 사진 1장이 섞여 있으면 못 끝낸다.
+  return item.rule.allowedKinds.every((kind) => SUBMITTABLE_KINDS.includes(kind));
+}
+
+/** 왜 여기서 끝낼 수 없는지 — 사람이 읽을 한 줄. */
+export function blockedReason(item: OperationItem): string | null {
+  if (canCompleteHere(item)) return null;
+  const missing = item.rule.allowedKinds.filter((kind) => !SUBMITTABLE_KINDS.includes(kind));
+  if (missing.length === 0) return '이 항목에 낼 수 있는 증빙 종류가 없습니다.';
+  return `이 항목은 ${missing.join('·')} 증빙이 필요한데, 파일을 올리는 기능이 아직 없습니다.`;
 }
