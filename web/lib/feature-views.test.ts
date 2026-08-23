@@ -221,6 +221,86 @@ describe('F06 지원사업', () => {
     expect(view?.status).toBe('empty');
     expect(view?.reasons).toEqual([]);
   });
+
+  // ── PLAN_54 C9 Phase 2 — 두 어휘 분리 · 요건 정직화 ──────────────────────────
+  const MATCHED = {
+    opportunity_id: '2f7f0b3c-0f2f-4a3a-8c6f-1a2b3c4d5e6f',
+    external_id: 'PBLN-2026-0001',
+    title: '소상공인 경영개선 지원',
+    eligibility_status: 'pass',
+    draft_allowed: true,
+    draft_block_reasons: [],
+  };
+
+  function only(payload: Record<string, unknown>) {
+    const view = parseGrantView({ data: { missing_profile_facts: [], items: [payload] } });
+    return view!.items[0];
+  }
+
+  it('🔴 `pass` 를 "요건 충족" 이라 말하지 않는다 — 같은 봉투가 금지한 주장이다', () => {
+    // `forbidden_claims` 에 `eligibility_confirmed` 가 실려 온다. 화면이 그 주장을 하면
+    // 백엔드가 막아 둔 것을 프론트가 되살리는 셈이다.
+    const item = only(MATCHED);
+    expect(item.detail).not.toContain('충족');
+    expect(item.detail).toMatch(/[가-힣]/);
+  });
+
+  it('🔴 `pass` 에 초록 완료 배지를 달지 않는다 — 색으로도 같은 주장을 한다', () => {
+    expect(only(MATCHED).tone).toBe('waiting');
+    expect(only({ ...MATCHED, eligibility_status: 'fail' }).tone).toBe('blocked');
+    expect(only({ ...MATCHED, eligibility_status: 'unknown' }).tone).toBe('neutral');
+  });
+
+  it('🔴 준비 가능 여부가 요건 판정과 **따로** 보인다', () => {
+    // 요건은 맞는데(`pass`) 공고 정보가 오래돼 아무것도 준비할 수 없는 공고.
+    const stale = only({
+      ...MATCHED,
+      draft_allowed: false,
+      draft_block_reasons: ['source_stale_or_unversioned', 'confidence_below_draft_threshold'],
+    });
+    const labels = (stale.lines ?? []).map((line) => line.label);
+    const values = (stale.lines ?? []).map((line) => line.value);
+    expect(labels).toContain('서류 초안');
+    expect(values.some((value) => value.includes('아직 만들 수 없습니다'))).toBe(true);
+    // 🔒 막힌 이유가 **사람 말**로 두 줄. 영문 enum 이 새면 안 된다.
+    expect(values.filter((value) => value.includes('오래') || value.includes('신뢰도'))).toHaveLength(2);
+    for (const value of values) expect(value).not.toContain('source_stale_or_unversioned');
+  });
+
+  it('🔒 배지가 이미 한 말은 아래에서 반복하지 않는다 — 같은 사실, 두 어휘', () => {
+    // 백엔드는 요건 판정을 준비 차단 사유로 **다시** 싣는다(`eligibility_unknown`).
+    const item = only({
+      ...MATCHED,
+      eligibility_status: 'unknown',
+      draft_allowed: false,
+      draft_block_reasons: ['eligibility_unknown', 'deadline_missing_or_invalid'],
+    });
+    const values = (item.lines ?? []).map((line) => line.value);
+    expect(values.filter((value) => value.includes('막힌')).length).toBe(0);
+    expect(values.some((value) => value.includes('마감일'))).toBe(true);
+    // 판정 자체는 배지에 있다.
+    expect(item.detail).toContain('판정 불가');
+    expect(values.filter((value) => value.includes('판정하지 못했습니다'))).toHaveLength(0);
+  });
+
+  it('🔴 id 는 `opportunity_id` 다 — `notice_id` 는 이 계약에 없는 키였다', () => {
+    expect(only(MATCHED).id).toBe(MATCHED.opportunity_id);
+    // id 가 없으면 external_id → 제목 순으로 떨어진다(상세로 갈 수 없는 행은 남긴다).
+    const { opportunity_id: _drop, ...noId } = MATCHED;
+    expect(only(noId).id).toBe('PBLN-2026-0001');
+  });
+
+  it('🔒 준비 가능 여부를 **모르면** 말하지 않는다 — 없는 boolean 을 false 로 읽지 않는다', () => {
+    const { draft_allowed: _drop, ...noFlag } = MATCHED;
+    const values = (only(noFlag).lines ?? []).map((line) => line.value);
+    expect(values.some((value) => value.includes('만들 수'))).toBe(false);
+  });
+
+  it('🔒 대신 접수하지 않는다는 사실이 목록에 남는다', () => {
+    const view = parseGrantView({ data: { missing_profile_facts: [], items: [MATCHED] } });
+    const said = view!.notes.map((note) => note.value).join(' ');
+    expect(said).toMatch(/직접/);
+  });
 });
 
 describe('F07 재고', () => {

@@ -19,25 +19,39 @@ import type { FeatureView } from '@/lib/feature-views';
 const base: FeatureView = { status: 'ready', headline: '', reasons: [], notes: [], items: [] };
 
 describe('FeatureViewPanel — 배지가 뜻과 같은 색으로 뜬다', () => {
-  it('🔴 "요건 미충족"은 완료 배지를 달지 않는다', () => {
+  it('🔴 지원사업 목록의 어느 배지도 "완료" 가 아니다', () => {
+    // 🔴 예전 문구는 '요건 충족' + 초록 완료 배지였다. 그 조합은 같은 봉투가
+    //    `forbidden_claims` 로 금지한 주장(`eligibility_confirmed`)을 화면이 대신 하는
+    //    것이었다 — 문구와 색 **둘 다** 고쳤다(PLAN_54 C9 Phase 2).
     render(
       <FeatureViewPanel
         view={{
           ...base,
           headline: '적합 공고',
           items: [
-            { id: '소상공인 성장지원', title: '소상공인 성장지원', detail: '요건 충족', tone: 'done' },
-            { id: '청년창업 지원', title: '청년창업 지원', detail: '요건 미충족', tone: 'blocked' },
+            { id: 'op-1', title: '소상공인 성장지원', detail: '걸리는 조건 없음', tone: 'waiting' },
+            { id: 'op-2', title: '청년창업 지원', detail: '조건에 맞지 않음', tone: 'blocked' },
           ],
         }}
       />,
     );
 
     // 🔒 클래스가 아니라 **문구로** 찾는다 — 클래스로 찾으면 문구가 바뀌어도 통과한다.
-    expect(screen.getByText('요건 충족').className).toContain('state-badge--done');
-    const rejected = screen.getByText('요건 미충족');
+    const matched = screen.getByText('걸리는 조건 없음');
+    expect(matched.className).toContain('state-badge--wait');
+    expect(matched.className).not.toContain('state-badge--done');
+    const rejected = screen.getByText('조건에 맞지 않음');
     expect(rejected.className).toContain('state-badge--error');
     expect(rejected.className).not.toContain('state-badge--done');
+  });
+
+  it('완료는 여전히 완료 배지를 쓴다 — 위 검사가 색을 통째로 죽인 것이 아니다', () => {
+    render(
+      <FeatureViewPanel
+        view={{ ...base, items: [{ id: 'c-1', title: '정산', detail: '완료', tone: 'done' }] }}
+      />,
+    );
+    expect(screen.getByText('완료').className).toContain('state-badge--done');
   });
 
   it('막힌 항목은 행 자체도 "열림"으로 표시하지 않는다', () => {

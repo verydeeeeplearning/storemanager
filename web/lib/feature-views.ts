@@ -28,6 +28,8 @@ import {
   campaignReasonLabel,
   excludedCostLabel,
   formulaInputLabel,
+  grantBlockReasonLabel,
+  grantEligibilityLabel,
   inventoryWarningLabel,
   marginFieldLabel,
   marginWarningLabel,
@@ -127,6 +129,10 @@ function record(value: unknown): Record<string, unknown> | null {
 
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+function nonEmpty(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null;
 }
 
 function won(value: unknown): string | null {
@@ -295,6 +301,26 @@ export function parseMarginView(payload: unknown): FeatureView | null {
 }
 
 /** F06 지원사업 매칭 — 데모 `W-GRANT`. */
+/**
+ * F06 지원사업 — **두 어휘를 갈라서** 싣는다 (PLAN_54 C9 Phase 2).
+ *
+ * 🔴 이 봉투에는 서로 다른 질문에 답하는 어휘가 **둘** 들어 있는데 화면은 하나만 읽었다:
+ *
+ *    ① `eligibility_status` — *"이 매장이 공고 조건에 맞는가"* (요건 판정)
+ *    ② `draft_allowed` · `draft_block_reasons` — *"지금 서류 초안을 만들 수 있는가"*
+ *
+ *    ②가 통째로 안 보였다. 그래서 공고 정보가 오래됐거나(`source_stale_or_unversioned`)
+ *    해석 신뢰도가 낮아(`confidence_below_draft_threshold`) **아무것도 준비할 수 없는**
+ *    공고가 요건만 맞으면 초록 배지로 떴다. 점주는 그것을 *"지원할 수 있다"* 로 읽는다.
+ *
+ * 🔴 그리고 ①의 라벨이 **백엔드가 금지한 주장**이었다 — 같은 봉투의 `forbidden_claims`
+ *    에 `eligibility_confirmed` 가 실려 있는데 화면은 `pass` 를 '요건 충족' 이라 적고
+ *    초록 완료 배지를 달았다. 근거는 `feature-vocab.ts` 의 `GRANT_ELIGIBILITY_LABEL`.
+ *
+ * 🔴 `id` 가 **없는 키**를 읽고 있었다 — `row.notice_id` 는 이 계약에 존재하지 않는다
+ *    (전 트리 grep 1건: 이 줄). 그래서 모든 행의 id 가 **제목으로 떨어졌다.** 제목이
+ *    대체로 유일해 눈에 띄지 않았을 뿐, 상세로 가는 길의 재료가 통째로 틀려 있었다.
+ */
 export function parseGrantView(payload: unknown): FeatureView | null {
   const data = record(record(payload)?.data);
   if (!data) return null;
@@ -309,30 +335,85 @@ export function parseGrantView(payload: unknown): FeatureView | null {
       items: [],
     };
   }
+  const rows: FeatureViewItem[] = [];
+  for (const item of items) {
+    const row = record(item);
+    if (!row || typeof row.title !== 'string') continue;
+    rows.push(grantItem(row));
+  }
   return {
-    status: items.length === 0 ? 'empty' : 'ready',
-    headline: items.length === 0 ? '지금 맞는 공고가 없습니다.' : '적합 공고',
+    status: rows.length === 0 ? 'empty' : 'ready',
+    headline: rows.length === 0 ? '지금 맞는 공고가 없습니다.' : '적합 공고',
     reasons: [],
-    notes:
-      missing.length > 0
+    notes: [
+      // 🔒 목록 전체에 걸리는 경계다. 행마다 반복하면 소음이 되고, 빼면 이 제품이
+      //    **대신 접수하지 않는다**는 사실이 어디에도 남지 않는다.
+      { label: '이 화면이 하는 일', value: GRANT_BOUNDARY_NOTE },
+      ...(missing.length > 0
         ? [{ label: '보완하면 더 정확해집니다', value: missing.map(storeFactLabel).join(' · ') }]
-        : [],
-    items: items.flatMap((item) => {
-      const row = record(item);
-      // 🔴 `row.status` 는 없는 키다 — 실제로는 `eligibility_status`(pass/fail) 다.
-      //    그래서 제목만 뜨고 **상세가 조용히 비어** 있었다. 값이 영문 enum 이라
-      //    그대로 흘리면 은어가 되므로 사람 말로 옮긴다.
-      if (!row || typeof row.title !== 'string') return [];
-      const eligible = row.eligibility_status;
-      // 🔴 셋이 전부 초록이었다. "요건 미충족"이 초록이면 목록을 훑는 사람은
-      //    **지원 가능한 공고가 셋** 이라고 읽는다 — 정확히 반대다.
-      const label =
-        eligible === 'pass' ? '요건 충족' : eligible === 'fail' ? '요건 미충족' : '판정 불가';
-      const tone: ItemTone =
-        eligible === 'pass' ? 'done' : eligible === 'fail' ? 'blocked' : 'neutral';
-      return [{ id: String(row.notice_id ?? row.title), title: row.title, detail: label, tone }];
-    }),
+        : []),
+    ],
+    items: rows,
   };
+}
+
+/**
+ * 이 제품이 지원사업에 대해 **하지 않는 일**.
+ *
+ * 🔒 봉투가 스스로 말한다 — `preparation_boundary: 'draft_only_no_external_submission'`,
+ *    `submission_capability: 'USER_MANUAL_ONLY'`, `external_effect_count: 0`.
+ */
+export const GRANT_BOUNDARY_NOTE =
+  '맞는 공고를 찾아 서류 초안까지만 만듭니다. 접수는 점주가 직접 하셔야 합니다.';
+
+/** 한 공고 행 — 배지는 **요건 판정**, 아래 줄은 **준비 가능 여부**. */
+function grantItem(row: Record<string, unknown>): FeatureViewItem {
+  const eligibility = typeof row.eligibility_status === 'string' ? row.eligibility_status : null;
+  const lines: { label: string; value: string }[] = [];
+
+  if (typeof row.draft_allowed === 'boolean') {
+    lines.push({
+      label: '서류 초안',
+      value: row.draft_allowed ? '지금 만들 수 있습니다' : '아직 만들 수 없습니다',
+    });
+  }
+  for (const reason of grantBlockReasons(row, eligibility)) {
+    lines.push({ label: '막힌 이유', value: grantBlockReasonLabel(reason) });
+  }
+
+  return {
+    // 🔒 `opportunity_id` 가 상세 엔드포인트가 받는 키다(`id::text=%s OR external_id=%s`).
+    id: nonEmpty(row.opportunity_id) ?? nonEmpty(row.external_id) ?? String(row.title),
+    title: String(row.title),
+    detail: eligibility === null ? '판정 불가 — 매장 정보 부족' : grantEligibilityLabel(eligibility),
+    tone: GRANT_ELIGIBILITY_TONE[eligibility ?? 'unknown'] ?? 'neutral',
+    lines,
+  };
+}
+
+/**
+ * 요건 판정의 색.
+ *
+ * 🔒 `pass` 는 **초록 완료(`done`)가 아니다.** 아무것도 끝나지 않았고, 확인된 것도
+ *    없다 — 점주가 볼 차례라는 뜻이라 `waiting` 이다. 이것을 `done` 으로 되돌리면
+ *    금지된 주장(`eligibility_confirmed`)이 **색으로** 되살아난다.
+ */
+const GRANT_ELIGIBILITY_TONE: Record<string, ItemTone> = {
+  pass: 'waiting',
+  fail: 'blocked',
+  unknown: 'neutral',
+};
+
+/**
+ * 준비를 막는 사유 — **요건 판정과 겹치는 것은 접는다.**
+ *
+ * ⚠️ 백엔드는 요건 판정을 준비 차단 사유로도 다시 싣는다(`f"eligibility_{status}"`).
+ *    배지가 이미 그 말을 했으므로 같은 사실을 두 줄로 반복하지 않는다. 다만 배지가
+ *    말하지 **못한** 경우(판정 값이 없어 배지가 기본값으로 떨어진 경우)는 남긴다.
+ */
+function grantBlockReasons(row: Record<string, unknown>, eligibility: string | null): string[] {
+  const folded = eligibility === null ? null : `eligibility_${eligibility}`;
+  return strings(row.draft_block_reasons).filter((reason) => reason !== folded);
 }
 
 /** F07 재고·발주 — 데모 `W-INV`. */

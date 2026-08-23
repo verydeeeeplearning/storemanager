@@ -41,6 +41,51 @@ const STORE_FACT_LABEL: Record<string, string> = {
   annual_revenue_krw: '연 매출',
   employee_count: '직원 수',
 };
+/**
+ * `grants.py::MatchStatus` (= `grant_match.EligibilityRuleStatus`) — **요건 판정**.
+ *
+ * 🔴 **"요건 충족" 은 이 값이 말할 수 있는 것이 아니다** (실측 2026-08-23). 같은 봉투가
+ *    `forbidden_claims` 에 `eligibility_confirmed` 를 실어 보낸다 — *"적격이 확인됐다"*
+ *    고 말하지 말라는 뜻이다. 그런데 화면은 `pass` 를 **'요건 충족' + 초록 완료 배지**로
+ *    그리고 있었다. 백엔드가 금지한 주장을 화면이 그대로 하고 있었던 것이다.
+ *
+ * 🔒 `pass` 가 실제로 뜻하는 것은 **"우리가 확인할 수 있는 네 가지 조건에서 걸리는 게
+ *    없다"** 뿐이다. `explain_eligibility` 는 공고에 조건이 **적혀 있지 않으면** 그 항목을
+ *    `pass` 로 센다(`if not allowed: status = "pass"`) — 즉 조건이 하나도 기재되지 않은
+ *    공고는 매장 정보를 하나도 몰라도 `pass` 다. 그 사실을
+ *    `test/unit/mon/test_grant_eligibility_honesty.py` 가 고정한다.
+ */
+const GRANT_ELIGIBILITY_LABEL: Record<string, string> = {
+  pass: '걸리는 조건 없음',
+  fail: '조건에 맞지 않음',
+  unknown: '판정 불가 — 매장 정보 부족',
+};
+
+/**
+ * `grants.py` 의 `draft_block_reasons` · `preparation_block_reasons` — **준비 차단 사유**.
+ *
+ * 🔒 **요건 판정과 다른 질문이다.** 위 표는 *"이 매장이 공고 조건에 맞는가"*, 이 표는
+ *    *"우리가 지금 서류 초안을 만들 수 있는가"* 에 답한다. 조건에 맞아도 공고 정보가
+ *    오래됐거나 해석 신뢰도가 낮으면 준비는 막힌다 — 그때 화면이 요건 판정만 보여 주면
+ *    점주는 **초록을 보고 지원할 수 있다고 읽는다.**
+ *
+ * ⚠️ 두 어휘가 한 곳에서 만난다: 준비 차단 사유에 `eligibility_fail`·`eligibility_unknown`
+ *    이 **섞여 들어온다**(`f"eligibility_{assessment.status}"`). 그래서 같은 사실이 두 번
+ *    다른 말로 나올 수 있고, 화면은 그 중복을 접어서 보여 준다.
+ *
+ * 🔒 `missing_*` 는 `_freshness` 가 붙이는 접두사형이다(`extracted_at`·`ttl_days`).
+ */
+const GRANT_BLOCK_REASON_LABEL: Record<string, string> = {
+  eligibility_fail: '매장 조건이 공고 조건과 다릅니다',
+  eligibility_unknown: '매장 정보가 부족해 판정하지 못했습니다',
+  deadline_missing_or_invalid: '마감일을 읽지 못했습니다',
+  source_stale_or_unversioned: '공고 정보가 오래됐습니다',
+  confidence_below_draft_threshold: '공고 해석의 신뢰도가 낮습니다',
+  deadline_passed: '이미 마감됐습니다',
+  missing_extracted_at: '공고를 언제 수집했는지 알 수 없습니다',
+  missing_ttl_days: '공고 정보의 유효기간을 알 수 없습니다',
+};
+
 
 /**
  * `campaign_opportunity.py` — 캠페인 판정 사유.
@@ -234,6 +279,14 @@ export function excludedCostLabel(cost: string): string {
   // `menu:<id>` 는 제외된 **메뉴**라 비용 어휘가 아니다(`finance.py:627`).
   if (cost.startsWith('menu:')) return '일부 메뉴 제외';
   return EXCLUDED_COST_LABEL[cost] ?? unknown(cost);
+}
+
+export function grantEligibilityLabel(status: string): string {
+  return GRANT_ELIGIBILITY_LABEL[status] ?? unknown(status);
+}
+
+export function grantBlockReasonLabel(reason: string): string {
+  return GRANT_BLOCK_REASON_LABEL[reason] ?? unknown(reason);
 }
 
 export function storeFactLabel(fact: string): string {
@@ -510,6 +563,8 @@ export const VOCAB_FOR_TEST = {
   marginWarningPrefixes: MARGIN_WARNING_PREFIX,
   excludedCosts: EXCLUDED_COST_LABEL,
   storeFacts: STORE_FACT_LABEL,
+  grantEligibility: GRANT_ELIGIBILITY_LABEL,
+  grantBlockReasons: GRANT_BLOCK_REASON_LABEL,
   campaignReasons: CAMPAIGN_REASON_LABEL,
   campaignLimitations: CAMPAIGN_LIMITATION_LABEL,
   audienceExclusions: AUDIENCE_EXCLUSION_LABEL,

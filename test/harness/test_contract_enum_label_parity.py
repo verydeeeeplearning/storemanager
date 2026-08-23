@@ -95,6 +95,9 @@ _GROWTH_PY = _ROOT / "src" / "infrastructure" / "api" / "growth.py"
 _GROWTH_MODULE = "src.infrastructure.api.growth"
 _INCIDENTS_PY = _ROOT / "src" / "infrastructure" / "api" / "incidents.py"
 _INCIDENTS_MODULE = "src.infrastructure.api.incidents"
+# 돈 — 지원사업 (PLAN_54 C9 Phase 2)
+_GRANTS_PY = _ROOT / "src" / "infrastructure" / "api" / "grants.py"
+_GRANT_MATCH_PY = _ROOT / "src" / "domain" / "services" / "grant_match.py"
 _MEMBERSHIP_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
 )
@@ -115,6 +118,8 @@ def _enum_values(path: Path, class_name: str) -> set[str]:
     🔒 정규식으로 긁지 않는다 — 이 레포는 주석·docstring 안의 같은 문자열에 헛맞는
        문자열 센서를 이미 여러 번 만들었다. AST 는 주석을 보지 않는다.
     """
+    if class_name.startswith("literal:"):
+        return _literal_alias(path, class_name.removeprefix("literal:"))
     if class_name.startswith("import:"):
         return _imported_values(class_name.removeprefix("import:"))
     class_name, _, field_name = class_name.partition(".")
@@ -140,6 +145,28 @@ def _enum_values(path: Path, class_name: str) -> set[str]:
                 if isinstance(stmt.value.value, str):
                     values.add(stmt.value.value)
         return values
+    return set()
+
+
+def _literal_alias(path: Path, name: str) -> set[str]:
+    """모듈 수준 `X = Literal["a", "b"]` 의 값 (PLAN_54 C9 Phase 2).
+
+    🔴 `_enum_values` 는 `ClassDef` 만 걷는다. 그런데 지원사업 **요건 판정**의 정본은
+       클래스가 아니라 모듈 수준 별칭이다 — `MatchStatus = Literal["pass", …]`.
+       클래스가 아니라는 이유 하나로 이 어휘만 감시 밖에 있었고, 화면은 그 값을
+       **백엔드가 금지한 주장**으로 옮기고 있었다(`eligibility_confirmed`).
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Subscript):
+            continue
+        if name not in [t.id for t in node.targets if isinstance(t, ast.Name)]:
+            continue
+        return {
+            element.value
+            for element in ast.walk(node.value)
+            if isinstance(element, ast.Constant) and isinstance(element.value, str)
+        }
     return set()
 
 
@@ -594,6 +621,19 @@ _PAIRS: tuple[Pair, ...] = (
         web_map="INCIDENT_EVENT_LABEL",
         web_size=7,
         required=((_INCIDENT, "IncidentEventType", 7),),
+    ),
+    Pair(
+        # 🔒 정본이 **두 곳**이다 — API 의 `MatchStatus` 와 도메인의
+        #    `EligibilityRuleStatus`. 둘은 같은 값이어야 하고, 갈리면 여기서 터진다
+        #    (합집합이 3개를 넘으면 `web_size` 와 안 맞는다).
+        label="지원사업 요건 판정 (MatchStatus · EligibilityRuleStatus)",
+        web_file=_FEATURE_VOCAB,
+        web_map="GRANT_ELIGIBILITY_LABEL",
+        web_size=3,
+        required=(
+            (_GRANTS_PY, "literal:MatchStatus", 3),
+            (_GRANT_MATCH_PY, "literal:EligibilityRuleStatus", 3),
+        ),
     ),
 )
 
@@ -1329,3 +1369,167 @@ def test_the_forecast_degradation_sentence_is_translated() -> None:
     assert len(covered) == len(sentences), (
         f"한글로 옮기지 못하는 저하 사유가 있다: {sorted(set(sentences) - set(covered))}"
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 지원사업 — 어휘가 **둘**이다 (PLAN_54 C9 Phase 2)
+# ─────────────────────────────────────────────────────────────────────────────
+def _appended_strings(path: Path, function: str, target: str) -> tuple[set[str], set[str]]:
+    """`<target>.append(…)` · `.extend(…)` 에 실리는 **(완성된 값, f-string 접두사)**.
+
+    지원사업의 준비 차단 사유는 enum 이 아니라 **함수가 붙여 만드는 목록**이다. 일부는
+    통짜 문자열이고(`deadline_passed`), 일부는 접두사형이다(`f"missing_{field}"`).
+
+    🔒 접두사를 **펼치지 않는다.** 펼치려면 어떤 접미사가 실제로 실리는지를 센서가
+       판단해야 하는데, 그러면 검사가 아니라 정의가 된다(이 레포가 이미 겪은 실수).
+       대신 ① 완성된 값은 라벨을 요구하고 ② 접두사는 *웹이 지어내지 않았는지*를 각
+       접미사의 **정본 목록과 대조**한다.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef) or node.name != function:
+            continue
+        literals: set[str] = set()
+        prefixes: set[str] = set()
+        for inner in ast.walk(node):
+            if (
+                isinstance(inner, ast.Call)
+                and isinstance(inner.func, ast.Attribute)
+                and inner.func.attr in {"append", "extend"}
+                and isinstance(inner.func.value, ast.Name)
+                and inner.func.value.id == target
+            ):
+                for arg in inner.args:
+                    _take_string(arg, literals, prefixes)
+        return literals, prefixes
+    return set(), set()
+
+
+def _take_string(arg: ast.expr, literals: set[str], prefixes: set[str]) -> None:
+    """인자 하나를 완성된 값 또는 접두사로 분류한다(`_appended_strings` 전용)."""
+    if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+        literals.add(arg.value)
+    elif isinstance(arg, ast.JoinedStr):
+        head = arg.values[0] if arg.values else None
+        if isinstance(head, ast.Constant) and isinstance(head.value, str):
+            prefixes.add(head.value)
+    elif isinstance(arg, ast.GeneratorExp | ast.ListComp):
+        _take_string(arg.elt, literals, prefixes)
+
+
+def _kwarg_expr(path: Path, function: str, kwarg: str) -> ast.expr | None:
+    """`f(… <kwarg>=<식> …)` 의 **식 그대로**."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef) or node.name != function:
+            continue
+        for inner in ast.walk(node):
+            if not isinstance(inner, ast.Call):
+                continue
+            for keyword in inner.keywords:
+                if keyword.arg == kwarg:
+                    return keyword.value
+    return None
+
+
+def test_grant_block_reasons_are_readable_from_both_producers() -> None:
+    """🔴 **준비 차단 어휘가 화면에 통째로 없었다** (실측 2026-08-23).
+
+    F06 목록은 `eligibility_status` 하나만 읽었다. 그래서 요건은 맞는데 공고 정보가
+    오래됐거나(`source_stale_or_unversioned`) 해석 신뢰도가 낮아
+    (`confidence_below_draft_threshold`) **서류 초안조차 만들 수 없는** 공고가 초록
+    배지로 떴다. 점주는 그것을 *"지원할 수 있다"* 로 읽는다.
+
+    🔒 생산자가 **둘**이다 — 목록(`matches`)과 상세(`opportunity`). 한쪽만 보면 상세에만
+       있는 `deadline_passed` 가 영문으로 샌다.
+    """
+    labels = _label_map(_FEATURE_VOCAB, "GRANT_BLOCK_REASON_LABEL")
+    assert labels, "라벨 표를 못 읽었다 — 이름이 바뀌었으면 이 센서도 따라가야 한다."
+
+    literals: set[str] = set()
+    prefixes: set[str] = set()
+    for function, target in (("matches", "draft_reasons"), ("opportunity", "reasons")):
+        found, prefixed = _appended_strings(_GRANTS_PY, function, target)
+        assert found, f"{function}() 에서 사유를 0건 읽었다 — 추출이 헛돌면 이 검사는 공허하다."
+        literals |= found
+        prefixes |= prefixed
+
+    missing = literals - set(labels)
+    assert not missing, (
+        f"준비 차단 사유에 한국어 라벨이 없다: {sorted(missing)}. "
+        f"라벨 없이 두면 점주 화면에 영문 코드가 그대로 나간다."
+    )
+
+    # 접두사형 — 웹이 **지어내지 않았는지**를 각 접미사의 정본과 대조한다.
+    suffix_source = {
+        "eligibility_": _literal_alias(_GRANT_MATCH_PY, "EligibilityRuleStatus"),
+        "missing_": _appended_strings(_GRANTS_PY, "_freshness", "missing")[0],
+    }
+    assert prefixes == set(suffix_source), (
+        f"생산자가 붙이는 접두사가 {sorted(prefixes)} 로 바뀌었다 — 접미사 정본을 함께 정하라."
+    )
+    # 🔒 몫별 하한. 정본이 넓어지면(예: 판정에 값이 하나 늘면) 여기서 먼저 빨개진다.
+    assert suffix_source["eligibility_"] == {"pass", "fail", "unknown"}
+    assert suffix_source["missing_"] == {"extracted_at", "ttl_days"}
+
+    for prefix, suffixes in suffix_source.items():
+        keys = {key for key in labels if key.startswith(prefix)}
+        assert keys, f"`{prefix}*` 사유에 라벨이 하나도 없다 — 접두사형이 통째로 샌다."
+        invented = {key for key in keys if key.removeprefix(prefix) not in suffixes}
+        assert not invented, (
+            f"계약이 보내지 않는 값에 라벨을 달았다: {sorted(invented)}. "
+            f"`{prefix}` 뒤에 올 수 있는 것은 {sorted(suffixes)} 뿐이다."
+        )
+
+
+def test_the_eligibility_label_does_not_make_the_claim_the_envelope_forbids() -> None:
+    """🔴 화면이 **백엔드가 금지한 주장**을 하고 있었다 (실측 2026-08-23).
+
+    같은 봉투가 `forbidden_claims` 에 `eligibility_confirmed` 를 실어 보내는데, 목록은
+    `pass` 를 **'요건 충족'** 이라 적고 초록 완료 배지를 달았다. `pass` 가 그 주장을
+    뒷받침하지 못하는 이유는 `test/unit/mon/test_grant_eligibility_honesty.py` 가 고정한다
+    (조건 미기재 = pass, 판정 대상은 네 항목뿐).
+
+    🔒 **양쪽을 읽어서** 묶는다 — 금지 목록이 사라지면 이 검사도 함께 다시 판단해야 한다.
+    """
+    forbidden = _kwarg_expr(_GRANTS_PY, "matches", "forbidden_claims")
+    assert forbidden is not None, "`forbidden_claims` 를 못 찾았다 — 계약이 바뀌었다."
+    claims = {
+        node.value
+        for node in ast.walk(forbidden)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    }
+    assert "eligibility_confirmed" in claims, (
+        f"봉투가 더 이상 적격 확정을 금지하지 않는다({sorted(claims)}) — 화면 문구를 다시 판단하라."
+    )
+
+    labels = _label_map(_FEATURE_VOCAB, "GRANT_ELIGIBILITY_LABEL")
+    assert "충족" not in labels["pass"], (
+        f"'{labels['pass']}' 는 적격이 확인됐다는 뜻으로 읽힌다 — 봉투가 금지한 주장이다."
+    )
+
+
+def test_the_second_name_for_the_same_verdict_is_still_derived() -> None:
+    """🔒 **등재된 공백** — `likelihood_label` 은 화면이 읽지 않는다. 왜 괜찮은가.
+
+    이 계약에는 같은 판정을 부르는 이름이 둘 있다: `eligibility_status`(pass/fail/unknown)
+    와 `likelihood_label`(candidate/uncertain/not_matched). 뒤엣것은 앞엣것에서 **기계적으로
+    파생**되므로 둘 다 그리면 같은 사실이 두 배지로 나온다. 그래서 화면은 앞엣것만 읽는다.
+
+    🔴 그 판단은 *"지금은 파생이다"* 에 기대고 있다. 파생이 아니게 되는 순간(신뢰도나
+       마감이 섞이면) 화면은 **말하지 않는 사실**을 갖게 되고, 그 침묵은 아무 신호도 내지
+       않는다. 이 테스트가 그때 빨개지는 자리다.
+    """
+    expression = _kwarg_expr(_GRANTS_PY, "matches", "likelihood_label")
+    assert expression is not None, "`likelihood_label` 을 못 찾았다 — 계약이 바뀌었다."
+    read = {
+        ast.unparse(node)
+        for node in ast.walk(expression)
+        if isinstance(node, ast.Attribute | ast.Name)
+    }
+    assert read <= {"assessment", "assessment.status"}, (
+        f"`likelihood_label` 이 이제 {sorted(read)} 를 본다 — 더 이상 요건 판정의 다른 이름이 "
+        f"아니다. F06 화면이 이 값을 **따로** 읽어야 한다."
+    )
+    values = _enum_values(_GRANTS_PY, "GrantMatchDTO.likelihood_label")
+    assert values == {"candidate", "uncertain", "not_matched"}, values
