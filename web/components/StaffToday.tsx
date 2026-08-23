@@ -8,6 +8,7 @@ import {
   nextClockAction,
   type ClockLoad,
 } from '@/lib/attendance-clock';
+import { seoulToday } from '@/lib/business-date';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
 import { pickDefaultStore } from '@/lib/staff-store';
 
@@ -18,12 +19,6 @@ import { pickDefaultStore } from '@/lib/staff-store';
  *    해야 할 행동이 전부 다르다. 같은 회색 화면으로 그리면 직원은 셋 다 "고장"으로 읽고
  *    점주에게 전화한다.
  */
-
-function koreaDate(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-}
 
 function clockTime(value: string | null): string {
   if (!value) return '—';
@@ -90,7 +85,7 @@ export function StaffToday({ role }: { role: string | null }) {
   useEffect(() => {
     if (!storeId) return;
     const controller = new AbortController();
-    const date = koreaDate();
+    const date = seoulToday();
     fetch(`/api/operations/daily-status?storeId=${encodeURIComponent(storeId)}&date=${date}`, {
       cache: 'no-store', signal: controller.signal,
     })

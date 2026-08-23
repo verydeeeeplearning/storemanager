@@ -1,4 +1,5 @@
 import { koreaTimestamp } from '@/lib/attendance-history';
+import { seoulToday } from '@/lib/business-date';
 import type { ScheduleCycleView } from '@/lib/ops-deep';
 
 /**
@@ -27,13 +28,6 @@ export const SCHEDULE_RULESET_VERSION = 'f03.labor-constraints.v1';
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** 한국시간 기준 오늘. 🔒 브라우저 시간대를 믿으면 경계 하루가 어긋난다. */
-function koreaToday(now: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(now);
-}
-
 /**
  * 주기를 만들 수 있는 주(월요일)들.
  *
@@ -41,7 +35,7 @@ function koreaToday(now: Date): string {
  *    칸을 주면 사용자는 화요일을 고르고 422 를 본다 — 고를 수 있는 것만 보여 준다.
  */
 export function selectableWeeks(now: Date, count = 4): readonly string[] {
-  const today = koreaToday(now);
+  const today = seoulToday(now);
   if (!ISO_DATE.test(today)) return [];
   const anchor = Date.parse(`${today}T00:00:00Z`);
   const weekday = (new Date(anchor).getUTCDay() + 6) % 7;

@@ -1,4 +1,5 @@
 import { koreaTimestamp } from '@/lib/attendance-history';
+import { seoulDate } from '@/lib/business-date';
 import type { StaffAvailability } from '@/lib/staff-schedule';
 
 /**
@@ -50,12 +51,7 @@ export function weekDays(weekStart: string): readonly string[] {
 }
 
 function dayOf(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(iso));
+  return seoulDate(new Date(iso));
 }
 
 function clockOf(iso: string): string {

@@ -9,6 +9,7 @@
  *    대신 비가용으로 떨어진다. 특히 `confirmable` 은 확신할 때만 참이다.
  */
 
+import { seoulToday } from '@/lib/business-date';
 import { classifyFailure, type FailureKind } from '@/lib/error-surface';
 import type { Plan40Flag } from '@/lib/feature-flags';
 
@@ -72,9 +73,7 @@ export function decideOpsLoad<T>(
 }
 
 /** 서울 기준 오늘 (`YYYY-MM-DD`). */
-export function seoulToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(now);
-}
+export { seoulToday };
 
 /**
  * 오늘 기준 `days` 일 범위 (양수=앞으로, 음수=뒤로).

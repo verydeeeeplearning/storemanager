@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { LaborCorrectionSection } from '@/components/LaborCorrectionSection';
+import { seoulToday } from '@/lib/business-date';
 import {
   parseDossier,
   parseLiveFeature,
@@ -15,12 +16,6 @@ import type { SurfaceDefinition } from '@/lib/surfaces';
 type StoreOption = { id: string; name: string };
 type Props = { definition: SurfaceDefinition; surface: LiveSurfaceKey };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function koreaDate(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-}
 
 function weekRange(anchor: string): { from: string; to: string } {
   const date = new Date(`${anchor}T00:00:00Z`);
@@ -60,7 +55,7 @@ function contextLabel(surface: LiveSurfaceKey): string {
 export function LiveFeatureSurface({ definition, surface }: Props) {
   const [stores, setStores] = useState<StoreOption[]>([]);
   const [storeId, setStoreId] = useState('');
-  const [date, setDate] = useState(koreaDate);
+  const [date, setDate] = useState(seoulToday);
   const [view, setView] = useState<LiveFeatureView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

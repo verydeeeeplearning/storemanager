@@ -551,6 +551,7 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 | `test/harness/test_goal_ref_parity.py` | `goal:<slug>` 어휘가 백엔드가 만드는 것과 같은가 |
 | `test/harness/test_snapshot_schema_version_single_source.py` | 스냅샷 스키마 버전 숫자가 **한 곳에만** 있는가 |
 | `test/harness/test_briefing_scope_single_source.py` | 브리핑 매장 수를 **한 곳에서만** 센다 |
+| `test/harness/test_business_date_single_source.py` | 서울 영업일(`YYYY-MM-DD`)을 만드는 자리가 **하나**인가 — 통합 전 `web/` 에 **아홉 군데**가 있었고 그중 여섯이 *"오늘"* 을 네 가지 이름으로 각자 계산했다 |
 
 **④ 화면이 봉투를 다 읽는가 / 옳게 읽는가**
 
@@ -581,6 +582,7 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 | `web/components/*.test.tsx` | 화면 렌더·조작 단언. 쓰기 화면은 **실제 봉투 모양**으로 stub 한다 |
 | `web/lib/bff-seam.test.ts` | 생산자(본문 빌더) ↔ 소비자(BFF 검사기)를 **한 단언 안에서** 만나게 한다 — 26쌍 + 드롭다운 값 전수 |
 | `web/lib/write-action.test.ts`·`use-write-action.test.tsx` (**x1**) | 봉투 판정 · 주어 등록부 전체의 "영구 차단에 잠시 후 금지" · 훅 경계 |
+| `web/lib/business-date.test.ts` | **서울 자정 경계** — UTC 15:00 앞뒤 1초. 🔒 `toISOString().slice(0,10)` 이 틀린 답을 준다는 것을 **함께 단언**해, 누군가 그것으로 되돌리면 빨개진다 |
 | `test/web_reachability.py` | 컴포넌트는 `<Name` 렌더로, lib 은 import 로 도달을 센다 |
 
 **live E2E (실 Postgres 관통)** — `pnpm run e2e:live` (CI 미실행, §E 참조)

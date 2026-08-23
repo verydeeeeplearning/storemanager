@@ -1,3 +1,5 @@
+import { seoulMonth } from '@/lib/business-date';
+
 /**
  * 직원 근태 이력·정정 신청 판정 `F3b` (`SPEC_화면_배선` §7.1).
  *
@@ -74,9 +76,7 @@ function finite(value: unknown): number {
 
 /** 이번 달(KST). 서버·클라이언트 시간대가 달라도 같은 달을 본다. */
 export function koreaMonth(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit',
-  }).format(now).slice(0, 7);
+  return seoulMonth(now);
 }
 
 export function attendanceStatusLabel(status: AttendanceStatus): string {

@@ -1,3 +1,5 @@
+import { seoulDate } from '@/lib/business-date';
+
 /**
  * `F3` 직원 근무표 — 순수 판정 (`SPEC_화면_배선` §0.1 · 결정 D-E).
  *
@@ -178,13 +180,7 @@ export function emptyScheduleNotice(state: CycleState): string {
 
 /** KST 기준 주간 범위. 🔒 브라우저 시간대를 믿으면 경계 하루가 어긋난다. */
 export function koreaWeek(today: Date): { readonly from: string; readonly to: string } {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(today);
-  const [year, month, day] = parts.split('-').map(Number);
+  const [year, month, day] = seoulDate(today).split('-').map(Number);
   // UTC 로 다뤄 서머타임·로컬 오프셋의 영향을 받지 않게 한다(한국은 DST 가 없지만
   // 브라우저는 어디서든 열릴 수 있다).
   const anchor = new Date(Date.UTC(year, month - 1, day));

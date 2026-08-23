@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import { seoulToday } from '@/lib/business-date';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
 import type { SurfaceDefinition, SurfaceKey } from '@/lib/surfaces';
 
@@ -306,9 +307,7 @@ export function SurfaceClient({ surface, definition }: Props) {
   useEffect(() => {
     if (surface !== 'staff' || !selectedStoreId) return;
     const controller = new AbortController();
-    const date = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(new Date());
+    const date = seoulToday();
     fetch(`/api/operations/daily-status?storeId=${selectedStoreId}&date=${date}`, {
       cache: 'no-store', signal: controller.signal,
     })
