@@ -341,7 +341,7 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
           id: row.sku,
           title: row.sku,
           detail: typeof state === 'string' ? (INVENTORY_STATE_LABEL[state] ?? state) : '',
-          // 🔒 `blocked` 는 "발주 정책이 없어 **판단하지 못했다**" 이지 완료가 아니다.
+          // 🔒 `blocked` 는 "**판단하지 못했다**" 이지 완료가 아니다.
           tone: state === 'proposal_ready' ? 'done' : state === 'blocked' ? 'blocked' : 'neutral',
         },
       ];
@@ -349,9 +349,16 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
   };
 }
 
-/** 재고 품목 상태 (계약값 2종). */
+/**
+ * 재고 품목 상태 (계약값 2종).
+ *
+ * 🔴 여기에 **사정을 적지 않는다** (PLAN_54 C8 Phase 1). 원래는
+ *    *"판단 불가 — 발주 정책 없음"* 이었는데, 정책이 있는데도 `blocked` 이 되는 길이
+ *    둘 더 있다(단위 불일치 · 기록 노후). 상태 한 칸이 사정까지 말하면 나머지 둘에게
+ *    거짓말을 하게 된다 — 사정은 `warnings` 가 싣고 `inventoryWarningLabel` 이 옮긴다.
+ */
 const INVENTORY_STATE_LABEL: Record<string, string> = {
-  blocked: '판단 불가 — 발주 정책 없음',
+  blocked: '판단 불가',
   proposal_ready: '발주 제안 가능',
 };
 

@@ -70,6 +70,10 @@ _SCHEDULE_AUTHORING_TS = _ROOT / "web" / "lib" / "schedule-authoring.ts"
 _SCHEDULE_APPROVAL_TS = _ROOT / "web" / "lib" / "schedule-approval.ts"
 _SCHEDULES_PY = _ROOT / "src" / "infrastructure" / "api" / "schedules.py"
 _WEB_LIB = _ROOT / "web" / "lib"
+# 물건 — 재고·발주 (PLAN_54 C8 Phase 1)
+_INTERNAL_OPS_PY = _ROOT / "src" / "infrastructure" / "api" / "internal_operations.py"
+_PHASE2_OPS_PY = _ROOT / "src" / "application" / "use_cases" / "phase2_operations.py"
+_WEB_COMPONENTS = _ROOT / "web" / "components"
 #: import 로 읽는 어휘는 파일 경로가 필요 없다 — 그래도 `Pair` 모양을 지키려고 둔다.
 _OPERATIONS_MODULE = "src.infrastructure.api.operations"
 _OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
@@ -974,4 +978,167 @@ def test_the_schedule_ruleset_version_has_one_source() -> None:
                 literal_writers.append(f"{path.relative_to(_ROOT).as_posix()}: {match.group(1)}")
     assert literal_writers == [], "규칙집합 버전을 문자열 리터럴로 적는 곳이 있다: " + "; ".join(
         literal_writers
+    )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 물건 — 재고 경고·계산 근거 (PLAN_54 C8 Phase 1)
+# ─────────────────────────────────────────────────────────────────────────────
+def _kwarg_dict_keys(path: Path, function: str, kwarg: str) -> set[str]:
+    """`f(… <kwarg>={"a": …} …)` 의 **키**를 AST 로 읽는다.
+
+    ⚠️ 여기서 기대 키를 손으로 적으면 검사가 아니라 정의가 된다. 계산식이 입력을
+       하나 더 싣기 시작하면 그 순간 이 집합이 커지고, 라벨이 없으면 아래가 빨개진다.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef) or node.name != function:
+            continue
+        keys: set[str] = set()
+        for inner in ast.walk(node):
+            if not isinstance(inner, ast.keyword) or inner.arg != kwarg:
+                continue
+            if not isinstance(inner.value, ast.Dict):
+                continue
+            keys |= {
+                key.value
+                for key in inner.value.keys
+                if isinstance(key, ast.Constant) and isinstance(key.value, str)
+            }
+        return keys
+    return set()
+
+
+def _rounding_reason_parts(path: Path, function: str) -> tuple[set[str], set[str]]:
+    """`rounding_reason` 에 실리는 **조각 키**와 **통짜 코드**를 갈라 읽는다.
+
+    🔴 이 값만 enum 이 아니라 `키=값;키=값` 문자열이다. 통째로 대조하면 값(`pack_size=10`)
+       때문에 영원히 안 맞고, 반대로 라벨을 포기하면 *"왜 40개인가"* 에 답하는 유일한
+       필드가 영문으로 샌다. 그래서 f-string 의 **리터럴 조각**에서 키만 뽑는다.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    factors: set[str] = set()
+    whole: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef) or node.name != function:
+            continue
+        for inner in ast.walk(node):
+            target: ast.expr | None = None
+            if isinstance(inner, ast.keyword) and inner.arg == "rounding_reason":
+                target = inner.value
+            elif isinstance(inner, ast.Assign) and any(
+                isinstance(item, ast.Name) and item.id == "rounding_reason"
+                for item in inner.targets
+            ):
+                target = inner.value
+            if isinstance(target, ast.JoinedStr):
+                for chunk in target.values:
+                    if isinstance(chunk, ast.Constant) and isinstance(chunk.value, str):
+                        factors |= set(re.findall(r"([a-z_]+)=", chunk.value))
+            elif isinstance(target, ast.Constant) and isinstance(target.value, str):
+                whole.add(target.value)
+    return factors, whole
+
+
+def test_inventory_warning_vocabulary_covers_what_the_endpoint_emits() -> None:
+    """🔴 `blocked` 한 칸이 서로 다른 **세 사정**을 덮고 있었다 (C8 Phase 1).
+
+    상태 라벨은 *"판단 불가 — 발주 정책 없음"* 이었는데, 정책이 **있는데도** `blocked`
+    이 되는 길이 둘 더 있다(단위 환산 불가 · 기록 노후). 그 둘에게 *"정책이 없다"* 고
+    말하면 점주는 이미 있는 정책을 다시 만들러 간다 — 틀린 안내가 빈 화면보다 나쁘다.
+    진짜 사정은 `warnings` 가 처음부터 싣고 있었고 **읽는 곳이 0장**이었다.
+    """
+    backend = _inline_dict_key_values(_INTERNAL_OPS_PY, "inventory_status", "warnings")
+    assert backend == {"policy_missing", "unit_conversion_unavailable", "inventory_stale"}, (
+        f"`inventory_status()` 가 내는 경고가 {sorted(backend)} 로 바뀌었다. "
+        f"`INVENTORY_WARNING_LABEL` 을 함께 갱신하라."
+    )
+
+    web = _label_map(_FEATURE_VOCAB, "INVENTORY_WARNING_LABEL")
+    assert len(web) == 3, f"`INVENTORY_WARNING_LABEL` 이 3개가 아니라 {len(web)}개다: {sorted(web)}"
+    assert set(web) == backend, (
+        f"재고 경고 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
+    )
+
+    # 🔒 상태 한 칸이 **사정까지** 말하면 나머지 둘에게 거짓말이 된다.
+    state = _label_map(_FEATURE_VIEWS, "INVENTORY_STATE_LABEL")
+    assert state, "`INVENTORY_STATE_LABEL` 을 못 읽었다 — 공허한 통과다."
+    assert "정책" not in state.get("blocked", ""), (
+        f"`blocked` 라벨이 {state.get('blocked')!r} 로 한 가지 사정을 지목한다. "
+        f"정책이 있어도 `blocked` 이 되는 길이 둘 더 있으므로 사정은 `warnings` 가 말한다."
+    )
+
+
+def test_order_formula_inputs_have_korean_labels() -> None:
+    """발주 수량의 **근거 네 칸**이 사람 말로 떨어지는지 (C8 Phase 1).
+
+    🔒 이 제품은 발주를 대신 넣지 않고 숫자를 **제안**한다. 그러면 점주가 그 숫자를
+       받아들일 근거가 있어야 하는데, 근거는 `target_period_demand` 같은 영문 키로만
+       내려오고 있었다 — 근거를 준 것이 아니라 준 척한 것이다.
+    """
+    backend = _kwarg_dict_keys(_PHASE2_OPS_PY, "recommend_order_with_policy", "formula_inputs")
+    assert backend == {
+        "target_period_demand",
+        "safety_stock",
+        "usable_on_hand",
+        "confirmed_inbound",
+    }, f"계산 입력이 {sorted(backend)} 로 바뀌었다 — `FORMULA_INPUT_LABEL` 을 함께 갱신하라."
+
+    web = _label_map(_FEATURE_VOCAB, "FORMULA_INPUT_LABEL")
+    assert len(web) == 4, f"`FORMULA_INPUT_LABEL` 이 4개가 아니라 {len(web)}개다: {sorted(web)}"
+    assert set(web) == backend, (
+        f"계산 근거 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
+    )
+
+
+def test_rounding_reason_is_readable_in_both_shapes() -> None:
+    """*"왜 40개인가"* 에 답하는 유일한 필드가 두 모양으로 온다 (C8 Phase 1)."""
+    factors, whole = _rounding_reason_parts(_PHASE2_OPS_PY, "recommend_order_with_policy")
+    assert factors == {"pack_size", "min_order_qty"}, (
+        f"반올림 근거의 조각이 {sorted(factors)} 로 바뀌었다 — `ROUNDING_FACTOR_LABEL` 갱신."
+    )
+    assert whole == set(), "정책 경로는 조각만 보낸다 — 통짜 코드가 생겼으면 라벨이 필요하다."
+
+    legacy_factors, legacy_whole = _rounding_reason_parts(
+        _INTERNAL_OPS_PY, "create_order_recommendation"
+    )
+    assert legacy_whole == {"legacy_unpacked_recommendation"}, (
+        f"옛 경로의 통짜 근거가 {sorted(legacy_whole)} 로 바뀌었다."
+    )
+    assert legacy_factors == set(), "옛 경로가 조각을 보내기 시작했다 — 대조를 넓혀라."
+
+    web_factors = _label_map(_FEATURE_VOCAB, "ROUNDING_FACTOR_LABEL")
+    web_whole = _label_map(_FEATURE_VOCAB, "ROUNDING_REASON_WHOLE")
+    assert set(web_factors) == factors, (
+        f"조각 어휘가 어긋났다 — 웹 {sorted(web_factors)} vs 백엔드 {sorted(factors)}"
+    )
+    assert set(web_whole) == legacy_whole, (
+        f"통짜 어휘가 어긋났다 — 웹 {sorted(web_whole)} vs 백엔드 {sorted(legacy_whole)}"
+    )
+
+
+def test_inventory_reason_vocabulary_has_no_reader_yet() -> None:
+    """🔒 **등재된 공백** — 어휘만 만들고 끝나지 않도록 다음 걸음을 테스트로 적는다.
+
+    C8 Phase 1 은 계약(어휘)까지다. 화면이 실제로 이 세 함수를 부르는 것은 Phase 2
+    (*계산 결과·차단 사유 렌더*)의 일이다. 라벨만 두고 넘어가면 이 레포가 반복해 겪은
+    *"읽는 곳 N, 쓰는 곳 0"* 의 거울상이 된다 — **쓰는 곳은 있는데 읽는 곳이 0.**
+    Phase 2 가 배선하면 이 테스트가 빨개지고, 그때 아래 한 줄을 뒤집는 것이 그 일의
+    일부가 된다.
+    """
+    readers: list[str] = []
+    for root in (_WEB_LIB, _WEB_COMPONENTS):
+        for path in sorted(root.rglob("*.ts")) + sorted(root.rglob("*.tsx")):
+            if path.name.endswith((".test.ts", ".test.tsx")) or path.name == "feature-vocab.ts":
+                continue
+            source = _strip_ts_comments(path.read_text(encoding="utf-8"))
+            for name in ("inventoryWarningLabel", "formulaInputLabel", "roundingReasonLabel"):
+                if name in source:
+                    readers.append(f"{path.relative_to(_ROOT).as_posix()}: {name}")
+
+    assert readers == [], (
+        "재고 사정·계산 근거 라벨을 읽는 곳이 생겼다: "
+        + "; ".join(readers)
+        + " — C8 Phase 2 가 렌더를 배선한 것이므로, 이 테스트를 "
+        "`assert readers != []` 로 뒤집고 무엇을 렌더하는지 고정하라."
     )

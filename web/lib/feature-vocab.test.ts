@@ -7,7 +7,10 @@ import {
   VOCAB_FOR_TEST,
   campaignReasonLabel,
   excludedCostLabel,
+  formulaInputLabel,
+  inventoryWarningLabel,
   marginFieldLabel,
+  roundingReasonLabel,
   storeFactLabel,
 } from '@/lib/feature-vocab';
 
@@ -134,3 +137,53 @@ function campaignSafe(source: string, marker: string): string | null {
   const end = source.indexOf('\n    }', start);
   return source.slice(start, end < 0 ? source.indexOf(']', start) + 1 : end);
 }
+
+
+/**
+ * 물건 — 재고가 **왜 막혔는지**, 발주 수량이 **어떻게 나왔는지** (PLAN_54 C8 Phase 1).
+ *
+ * 🔴 어휘 집합의 대조는 파이썬 쪽 센서
+ *    (`test/harness/test_contract_enum_label_parity.py`)가 한다. 여기서는 **함수가
+ *    실제로 무엇을 돌려주는지** 를 본다 — 집합이 맞아도 조각을 못 가르면 무의미하다.
+ */
+describe('재고 사정·계산 근거', () => {
+  it('세 사정이 각각 다른 문장이다 — 하나로 뭉치면 틀린 안내가 된다', () => {
+    const said = Object.keys(VOCAB_FOR_TEST.inventoryWarnings).map(inventoryWarningLabel);
+    expect(new Set(said).size).toBe(3);
+    for (const line of said) expect(line).toMatch(/[가-힣]/);
+    // 🔒 **정책이 없다고 말하는 코드는 하나뿐이다.** 나머지 둘은 정책이 있는데도
+    //    막힌 경우라, 같은 문장을 쓰면 점주가 이미 있는 정책을 다시 만들러 간다.
+    for (const [code, line] of Object.entries(VOCAB_FOR_TEST.inventoryWarnings)) {
+      if (code === 'policy_missing') continue;
+      expect(line).not.toContain('정책이 없');
+    }
+  });
+
+  it('계산 근거 네 칸이 전부 한글이다', () => {
+    for (const key of Object.keys(VOCAB_FOR_TEST.formulaInputs)) {
+      expect(formulaInputLabel(key)).toMatch(/[가-힣]/);
+      expect(formulaInputLabel(key)).not.toBe(key);
+    }
+  });
+
+  it('🔴 반올림 근거는 조각을 갈라 읽는다 — 통째로는 영원히 안 맞는다', () => {
+    const said = roundingReasonLabel('pack_size=10;min_order_qty=20');
+    expect(said).toContain('한 묶음 수량 10');
+    expect(said).toContain('최소 주문 수량 20');
+    expect(said).not.toContain('pack_size');
+  });
+
+  it('옛 경로의 통짜 코드도 사람 말이 된다', () => {
+    expect(roundingReasonLabel('legacy_unpacked_recommendation')).toMatch(/[가-힣]/);
+    expect(roundingReasonLabel('legacy_unpacked_recommendation')).not.toContain('legacy');
+  });
+
+  it('🔒 모르는 값은 감추지 않고 원문을 남긴다', () => {
+    expect(inventoryWarningLabel('brand_new_warning')).toContain('brand_new_warning');
+    expect(formulaInputLabel('brand_new_input')).toContain('brand_new_input');
+    // 조각 모양이지만 모르는 키 → 키를 남긴다.
+    expect(roundingReasonLabel('brand_new_factor=3')).toContain('brand_new_factor');
+    // 조각도 통짜도 아닌 값 → 통째로 남긴다.
+    expect(roundingReasonLabel('무슨소리')).toContain('무슨소리');
+  });
+});

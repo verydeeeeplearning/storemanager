@@ -338,6 +338,72 @@ export function incidentEventLabel(eventType: unknown): string | null {
   return typeof eventType === 'string' ? (INCIDENT_EVENT_LABEL[eventType] ?? eventType) : null;
 }
 
+/**
+ * F07 재고 경고 (`inventory_status()` 의 `warnings`, 3종) — PLAN_54 C8 Phase 1.
+ *
+ * 🔴 **`blocked` 하나가 서로 다른 세 사정을 덮고 있었다.** 목록의 상태 라벨은
+ *    *"판단 불가 — 발주 정책 없음"* 인데, 정책이 **있는데도** `blocked` 이 되는 길이
+ *    둘 더 있다: 재고 단위가 정책 단위와 달라 환산하지 못하는 경우, 그리고 재고
+ *    기록이 정책의 신선도 한도를 넘긴 경우. 그 둘에게 *"정책이 없다"* 고 말하면
+ *    점주는 이미 있는 정책을 다시 만들러 간다 — **틀린 안내는 빈 화면보다 나쁘다.**
+ *
+ * 🔒 진짜 사정은 응답의 `warnings` 가 처음부터 싣고 있었고 **읽는 곳이 0장**이었다.
+ */
+const INVENTORY_WARNING_LABEL: Record<string, string> = {
+  policy_missing: '발주 정책이 없어 판단하지 못했습니다',
+  unit_conversion_unavailable: '재고 단위가 발주 정책의 단위와 달라 환산할 수 없습니다',
+  inventory_stale: '재고 기록이 오래돼 지금 값으로 보기 어렵습니다',
+};
+
+export function inventoryWarningLabel(warning: string): string {
+  return INVENTORY_WARNING_LABEL[warning] ?? unknown(warning);
+}
+
+/**
+ * 발주 수량을 만든 **계산 입력** (`InventoryOrderProjection.formula_inputs`, 4종).
+ *
+ * 🔒 이 제품은 발주를 대신 넣지 않는다 — 숫자를 **제안**할 뿐이다. 그러면 점주가
+ *    그 숫자를 받아들일지 판단할 근거가 있어야 하는데, 근거는 영문 키로만 내려오고
+ *    있었다. `target_period_demand` 를 그대로 보여 주는 것은 근거를 준 것이 아니다.
+ */
+const FORMULA_INPUT_LABEL: Record<string, string> = {
+  target_period_demand: '주문해서 받고 버틸 기간 동안 팔릴 양',
+  safety_stock: '안전 재고 — 예상보다 더 팔릴 때를 위한 여유',
+  usable_on_hand: '지금 남아 있는 양',
+  confirmed_inbound: '이미 들어오기로 한 양',
+};
+
+export function formulaInputLabel(key: string): string {
+  return FORMULA_INPUT_LABEL[key] ?? unknown(key);
+}
+
+/**
+ * 수량을 **왜 그만큼 올려 잡았는가** (`InventoryOrderProjection.rounding_reason`).
+ *
+ * ⚠️ 이 값만 enum 이 아니라 **`키=값;키=값` 문자열**이다(`pack_size=10;min_order_qty=20`).
+ *    통째로 대조하면 영원히 안 맞으므로 조각을 갈라 읽는다 — 마진 경고에서 쓴 것과
+ *    같은 방식이다. 옛 경로 하나는 조각이 아니라 통짜 코드를 보낸다.
+ */
+const ROUNDING_FACTOR_LABEL: Record<string, string> = {
+  pack_size: '한 묶음 수량',
+  min_order_qty: '최소 주문 수량',
+};
+
+const ROUNDING_REASON_WHOLE: Record<string, string> = {
+  legacy_unpacked_recommendation: '묶음·최소 수량 규칙 없이 계산된 옛 제안입니다',
+};
+
+export function roundingReasonLabel(reason: string): string {
+  const whole = ROUNDING_REASON_WHOLE[reason];
+  if (whole) return whole;
+  const parts = reason.split(';').flatMap((chunk) => {
+    const [key, value] = chunk.split('=');
+    if (!key || value === undefined || value === '') return [];
+    return [`${ROUNDING_FACTOR_LABEL[key] ?? unknown(key)} ${value}`];
+  });
+  return parts.length > 0 ? parts.join(' · ') : unknown(reason);
+}
+
 export const VOCAB_FOR_TEST = {
   marginZones: MARGIN_ZONE_LABEL,
   totalsScopes: TOTALS_SCOPE_LABEL,
@@ -356,4 +422,8 @@ export const VOCAB_FOR_TEST = {
   incidentEvents: INCIDENT_EVENT_LABEL,
   marginFields: MARGIN_FIELD_LABEL,
   marginPrefixes: MARGIN_FIELD_PREFIX,
+  inventoryWarnings: INVENTORY_WARNING_LABEL,
+  formulaInputs: FORMULA_INPUT_LABEL,
+  roundingFactors: ROUNDING_FACTOR_LABEL,
+  roundingReasonsWhole: ROUNDING_REASON_WHOLE,
 } as const;
