@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { CaseDetailShell } from '@/components/CaseDetailShell';
+import { CustomerFactCheck } from '@/components/CustomerFactCheck';
 import { CustomerReplyForm } from '@/components/CustomerReplyForm';
 import { parseCustomerCaseDetail } from '@/lib/case-detail';
 
@@ -29,7 +30,12 @@ export default async function InquiryDetailPage({
       back="/store/inquiries"
       parse={parseCustomerCaseDetail}
       footer={({ storeId, detail }) => (
-        <CustomerReplyForm storeId={storeId} context={detail.reply ?? null} />
+        <>
+          {/* 🔒 사실 확인이 **답변보다 앞**이다 — 근거 없이 쓴 답변을 고치는 것보다
+              묻고 쓰는 편이 싸다. 화면 순서가 그 순서를 권한다. */}
+          <CustomerFactCheck storeId={storeId} context={detail.reply ?? null} />
+          <CustomerReplyForm storeId={storeId} context={detail.reply ?? null} />
+        </>
       )}
     />
   );

@@ -32,6 +32,32 @@
 /** 🔒 사람이 썼다는 사실을 그대로 적는다. 모델 버전을 지어내지 않는다. */
 export const HUMAN_AUTHORSHIP = 'human:manager';
 
+/** 아직 답이 오지 않은 사실 확인 요청. */
+export type PendingFactRequest = {
+  readonly requestRef: string;
+  readonly requestedFrom: string;
+  readonly requestedAt: string;
+};
+
+/**
+ * 상세 응답에서 **아직 답이 없는** 요청만 고른다.
+ *
+ * 🔒 이미 답한 요청에 또 답하면 도메인이 막는다 — 그 422 는 화면에서
+ *    *"입력을 확인해 주세요"* 로만 보인다.
+ */
+export function pendingFactRequests(payload: unknown): readonly PendingFactRequest[] {
+  const data = record(payload);
+  const items = Array.isArray(data?.factRequests) ? data.factRequests : [];
+  return items.flatMap((item) => {
+    const row = record(item);
+    if (!row || row.status !== 'requested') return [];
+    const requestRef = typeof row.requestRef === 'string' ? row.requestRef : '';
+    const requestedFrom = typeof row.requestedFrom === 'string' ? row.requestedFrom : '';
+    const requestedAt = typeof row.requestedAt === 'string' ? row.requestedAt : '';
+    return requestRef ? [{ requestRef, requestedFrom, requestedAt }] : [];
+  });
+}
+
 /** 상세 응답에서 **조치 판단에 필요한 것만** 뽑아낸 것. */
 export type CustomerReplyContext = {
   readonly caseId: string;
@@ -50,6 +76,8 @@ export type CustomerReplyContext = {
   readonly attestedReferences: readonly string[];
   readonly hasManualAttestation: boolean;
   readonly hasProviderDelivery: boolean;
+  /** 아직 답이 오지 않은 사실 확인 요청 (PLAN_54 C7 Phase 5). */
+  readonly pendingFacts: readonly PendingFactRequest[];
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -104,6 +132,7 @@ export function parseCustomerReplyContext(payload: unknown): CustomerReplyContex
     ),
     hasManualAttestation: attestations.length > 0,
     hasProviderDelivery: rows(data.providerReceipts).some((item) => item.state === 'delivered'),
+    pendingFacts: pendingFactRequests(payload),
   };
 }
 

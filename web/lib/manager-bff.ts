@@ -479,7 +479,8 @@ export type FeatureMutationKind =
   | 'menu-cost-entry' | 'sales-entry' | 'margin-observation'
   | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
-  | 'campaign-manual-result';
+  | 'campaign-manual-result'
+  | 'customer-intake' | 'customer-fact-request';
 
 /** Exact browser-to-BFF bodies. Actor, role and tenant fields are never accepted. */
 export function featureMutation(
@@ -707,6 +708,37 @@ export function featureMutation(
         ...expectedVersion, channel: text(1, 200), brandVoiceVersion: text(1, 200), bodyRef: text(1, 500),
         bodySha256: hash, factualClaimRefs: list(text(1, 500)), policyWarnings: list(text(1, 500)),
         modelOrRuleVersion: text(1, 200), createdAt: isoTime,
+      });
+      // 🔴 **점주가 손으로 문의를 등록하는 유일한 문**(PLAN_54 C7 Phase 5). 전화·방문으로
+      //    받은 문의는 커넥터가 없어 아무 데도 들어오지 않았고, 그래서 목록이 늘 비어
+      //    있었다. `POST /v1/customer-cases` 는 처음부터 있었는데 BFF 만 없었다.
+      //
+      // 🔒 **`rawQuarantineRef` 를 브라우저에서 받지 않는다.** 그것은 커넥터가 원문을
+      //    격리 저장했을 때 쓰는 참조다. 브라우저가 임의 문자열을 실을 수 있게 되면
+      //    "원문이 격리돼 있다" 는 주장이 근거 없이 만들어진다.
+      case 'customer-intake': return shape(value, {
+        storeId: uuid,
+        caseType: literal('inquiry', 'review_issue'),
+        sourceRef: text(1, 500),
+        channelRef: text(1, 200),
+        redactedBodyRef: text(1, 500, /^redacted:[A-Za-z0-9._:/-]{1,480}$/),
+        occurredAt: isoTime,
+        slaDueAt: isoTime,
+      }, {
+        severity: literal('info', 'normal', 'attention', 'urgent', 'critical'),
+        sensitivity: literal('normal', 'sensitive', 'high'),
+        customerSubjectRef: text(1, 500),
+        orderOrReservationRefs: list(text(1, 500), 0, 50),
+        externalMessageId: text(1, 500),
+      });
+      // 🔒 사실 확인 요청은 **내부 질문 묶음**이다 — 고객에게 나가지 않는다
+      //    (`record_customer_fact_request` 가 outbound 내부 채널만 받는다).
+      case 'customer-fact-request': return shape(value, {
+        ...expectedVersion,
+        requestedFrom: literal('staff', 'manager', 'system'),
+        questionBundleRef: text(10, 500, /^redacted:[A-Za-z0-9._:/-]+$/),
+        purposeRef: text(9, 500, /^purpose:[A-Za-z0-9._:/-]+$/),
+        occurredAt: isoTime,
       });
       case 'customer-fact-response': return shape(value, {
         ...expectedVersion,

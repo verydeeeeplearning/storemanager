@@ -77,10 +77,17 @@ _SURFACES: tuple[Surface, ...] = (
         prefix="/api/customer-cases/",
         allowlist=_WEB / "app" / "api" / "customer-cases" / "[caseId]" / "[action]" / "route.ts",
         allowlist_name="kinds",
-        wired=("drafts", "manual-publish-attestations", "resolve"),
+        wired=(
+            "drafts",
+            "fact-requests",
+            "fact-responses",
+            "manual-publish-attestations",
+            "resolve",
+        ),
         not_yet={
-            "fact-responses": "사실확인 요청·응답은 C7 Phase 5 가 소유한다",
-            "customer-response": "고객 재연락(인입)은 C7 Phase 5 가 소유한다",
+            # 🔒 고객 **재연락**은 인입이다 — 화면이 대신 "고객이 이렇게 말했다" 를 만들면
+            #    그것은 점주의 진술이지 고객의 말이 아니다. 커넥터가 생길 때 함께 연다.
+            "customer-response": "고객이 한 말을 화면이 대신 만들지 않는다 — 커넥터가 필요하다",
         },
     ),
 )
@@ -134,6 +141,27 @@ def test_the_inventory_is_not_empty() -> None:
             f"{surface.label} 경로를 만드는 코드가 하나도 없다 — "
             "추출 패턴이 낡았거나 화면이 사라졌다"
         )
+
+
+#: 조치 맵 **밖**에 있는 문 — 케이스를 여는 경로다. 🔒 여기도 생산자가 필요하다.
+#:
+#: 🔴 F08 목록이 늘 비어 있던 진짜 이유가 이것이었다. 빈 화면은 *"문의가 없다"* 로
+#:    읽히지만 실제로는 **"받을 문이 없다"** 였다 — 커넥터도 손 등록 화면도 없었다.
+_ENTRY_POINTS: dict[str, str] = {
+    "문의 등록": "/api/customer-cases'",
+    "사고 접수": "/api/incidents'",
+}
+
+
+def test_every_case_kind_can_be_created_from_a_screen() -> None:
+    """🔴 읽는 화면만 있고 **여는 화면**이 없으면 목록은 영원히 비어 있다."""
+
+    joined = "".join(_web_sources().values())
+    missing = [label for label, needle in _ENTRY_POINTS.items() if needle not in joined]
+    assert not missing, (
+        f"만드는 화면이 없는 케이스: {missing}. 목록만 있으면 빈 화면이 "
+        '"없다" 로 읽히는데 실제로는 "받을 문이 없다" 이다.'
+    )
 
 
 def test_the_closed_loop_actions_have_callers() -> None:
