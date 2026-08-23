@@ -128,6 +128,9 @@ export function approvalRequestBody(input: {
 }
 
 export type ApprovalRequestOutcome =
+  /** 검토함에 **실제로** 떠 있다 — 승인 행이 만들어졌다. */
+  | { kind: 'awaiting'; message: string }
+  /** 처리 대기열에만 올랐다 — 승인 행은 **아직 없다.** */
   | { kind: 'queued'; message: string }
   | { kind: 'blocked'; message: string }
   | { kind: 'stale'; message: string }
@@ -167,10 +170,29 @@ export function approvalRequestOutcome(
         + `승인 검토함에 나타나지 않을 수 있습니다.`,
     };
   }
+  // 🔴 **`queued` 를 "검토함에 올라갔다" 로 쓰면 안 된다** (2026-08-23 정정). 상류의
+  //    그 상태 문구가 직접 말한다: *"frozen LangGraph run is queued; **approval and
+  //    outbox do not exist yet**"*. 즉 run 큐에는 올랐지만 **승인 행은 아직 없고**,
+  //    검토함을 열면 아무것도 없다. 처음 이 화면을 쓸 때 이것을 성공으로 적었는데,
+  //    그러면 점주가 빈 검토함 앞에서 기다린다.
+  if (preparation.linkageStatus === 'awaiting_approval') {
+    return {
+      kind: 'awaiting',
+      message:
+        '확정 요청이 승인 검토함에 올라갔습니다. 확정과 직원 공유는 거기서 승인해야 일어납니다.',
+    };
+  }
+  // 🔒 **"처리된 뒤에 나타납니다" 라고 쓰지 않는다.** 그 문장은 처리가 언젠가 일어난다는
+  //    약속인데, F03 의 자동 처리 경로는 지금 끊겨 있다(`peo01` 은 구동되지 않는다 —
+  //    `test/harness/test_prepared_decision_consumer.py` 가 그 사실을 들고 있다).
+  //    끊긴 채로 두 시간을 기다리게 하느니, 무엇을 보고 판단하면 되는지 말하는 편이 낫다.
+  //    배선이 열리면 이 문장은 그대로도 참이다 — 확인하라는 말은 어느 쪽에서도 옳다.
   return {
     kind: 'queued',
     message:
-      `확정 요청을 승인 검토함으로 보냈습니다 — ${RUNTIME_LINKAGE_LABEL[preparation.linkageStatus]}. `
-      + `확정과 공유는 검토함에서 승인해야 일어납니다.`,
+      `확정 요청을 접수했습니다 — ${RUNTIME_LINKAGE_LABEL[preparation.linkageStatus]}`
+      + `${preparation.linkageReason ? ` (${preparation.linkageReason})` : ''}. `
+      + `아직 승인 검토함에는 올라가지 않았습니다. 잠시 뒤 검토함을 확인하고, `
+      + `계속 보이지 않으면 자동 처리가 아직 열리지 않은 것입니다.`,
   };
 }

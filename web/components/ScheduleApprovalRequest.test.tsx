@@ -62,12 +62,21 @@ describe('ScheduleApprovalRequest', () => {
     expect(body.idempotency_key).toBe(`f03:approval-request:${DRAFT}`);
   });
 
-  it('보내고 나면 검토함으로 가는 길을 준다', async () => {
+  it('🔴 run 큐에만 올랐으면 검토함 링크를 주지 않는다 — 열어 봐야 없다', async () => {
+    stubFetch(201, preparation({ runtime_linkage_status: 'queued' }));
+    render(<ScheduleApprovalRequest draftId={DRAFT} />);
+    press();
+
+    expect(await screen.findByText(/아직 승인 검토함에는 올라가지 않았습니다/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: '승인 검토함 열기' })).toBeNull();
+  });
+
+  it('검토함에 실제로 올라갔으면 그리로 가는 길을 준다', async () => {
     stubFetch(201, preparation());
     render(<ScheduleApprovalRequest draftId={DRAFT} />);
     press();
 
-    expect(await screen.findByText(/승인 검토함으로 보냈습니다/)).toBeTruthy();
+    expect(await screen.findByText(/승인 검토함에 올라갔습니다/)).toBeTruthy();
     expect(screen.getByRole('link', { name: '승인 검토함 열기' }).getAttribute('href'))
       .toBe('/notifications/approvals');
   });

@@ -60,9 +60,11 @@ export function ScheduleApprovalRequest({ draftId }: { draftId: string }) {
         확정 승인 요청 보내기
       </button>
       {outcome ? (
-        <p className={outcome.kind === 'queued' ? 'shell-notice' : 'shell-warn'} role="status">
+        <p className={outcome.kind === 'awaiting' ? 'shell-notice' : 'shell-warn'} role="status">
           {outcome.message}
-          {outcome.kind === 'queued' ? (
+          {/* 🔒 **검토함에 실제로 있을 때만** 그리로 보낸다. `queued` 는 run 큐에만
+              올랐다는 뜻이라(승인 행 없음) 지금 열면 아무것도 없다. */}
+          {outcome.kind === 'awaiting' ? (
             <>
               {' '}
               <Link href="/notifications/approvals">승인 검토함 열기</Link>

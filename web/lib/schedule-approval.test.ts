@@ -87,10 +87,31 @@ describe('approvalRequestOutcome', () => {
 
   it('🔒 성공해도 "확정했습니다" 라고 쓰지 않는다', () => {
     const outcome = approvalRequestOutcome(201, preparation());
-    expect(outcome.kind).toBe('queued');
-    expect(outcome.message).toContain('승인 검토함으로 보냈습니다');
-    expect(outcome.message).toContain('검토함에서 승인해야 일어납니다');
+    expect(outcome.kind).toBe('awaiting');
+    expect(outcome.message).toContain('승인 검토함에 올라갔습니다');
+    expect(outcome.message).toContain('거기서 승인해야 일어납니다');
     expect(outcome.message).not.toContain('확정했습니다');
+  });
+
+  it('🔴 `queued` 는 검토함에 올라간 것이 **아니다**', () => {
+    // 상류 상태 문구가 직접 말한다: "frozen LangGraph run is queued;
+    // **approval and outbox do not exist yet**". 검토함을 열면 아무것도 없다.
+    const outcome = approvalRequestOutcome(
+      201,
+      preparation({
+        linkageStatus: 'queued',
+        linkageReason: 'frozen LangGraph run is queued; approval and outbox do not exist yet',
+      }),
+    );
+    expect(outcome.kind).toBe('queued');
+    expect(outcome.message).toContain('아직 승인 검토함에는 올라가지 않았습니다');
+    expect(outcome.message).not.toContain('올라갔습니다');
+    // 🔒 상류 진단을 그대로 실어 준다 — 지원이 이 한 줄로 원인을 가른다.
+    expect(outcome.message).toContain('approval and outbox do not exist yet');
+    // 🔴 **약속하지 않는다.** 자동 처리 경로가 끊긴 동안 "처리된 뒤에 나타납니다" 는
+    //    지켜지지 않을 약속이다.
+    expect(outcome.message).not.toContain('처리된 뒤에 나타납니다');
+    expect(outcome.message).toContain('자동 처리가 아직 열리지 않은 것입니다');
   });
 
   it('🔒 409 는 낡음이다 — 다시 누르라고 하지 않는다', () => {
