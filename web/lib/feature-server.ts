@@ -66,13 +66,17 @@ async function request(
 }
 
 /**
- * 사고·문의 **상세** 로더 (PLAN_54 C7 Phase 2).
+ * **매장 범위 단건 조회** 로더 (PLAN_54 C7 Phase 2 · C8 Phase 5 에서 개명).
  *
- * 🔒 목록과 **같은 3상태** 로 가른다. 상세에서 게이트(503)를 장애로 접으면
- *    "기다리면 된다" 가 나가는데, 기능이 꺼진 것은 기다려도 안 열린다.
- * ⚠️ 상세는 날짜 질의가 없다 — `storeId` 만 실는다(양쪽 라우트 실측).
+ * 🔒 목록과 **같은 3상태** 로 가른다. 게이트(503)를 장애로 접으면 *"기다리면 된다"* 가
+ *    나가는데, 기능이 꺼진 것은 기다려도 안 열린다.
+ * ⚠️ 날짜 질의가 없다 — `storeId` 만 실는다(라우트 실측).
+ *
+ * 🔴 이름이 `loadCaseDetail` 이었다. C8 Phase 5 가 발주안 **목록**을 같은 계약으로
+ *    부르면서, 이름이 하는 일과 어긋났다 — 하는 일은 "매장 범위 GET 하나" 뿐이다.
+ *    이름이 좁으면 다음 사람이 같은 것을 한 벌 더 만든다.
  */
-export async function loadCaseDetail<T>(
+export async function loadStoreScopedRead<T>(
   upstream: string,
   storeId: string,
   parse: (value: unknown) => T | null,

@@ -404,6 +404,71 @@ export function roundingReasonLabel(reason: string): string {
   return parts.length > 0 ? parts.join(' · ') : unknown(reason);
 }
 
+/**
+ * 발주안이 **지금 어디까지 왔는가** (`get_order_proposal().execution_status`, 3종).
+ *
+ * 🔴 **`EXECUTION_LABEL` 을 재활용하면 세 값 다 영문으로 샌다** (실측 2026-08-23).
+ *    같은 이름의 필드가 두 어휘를 쓴다 — 케이스 쪽은 `ExecutionStatus`(15종,
+ *    `not_executed`·`provider_delivered` …)이고 발주안 쪽은 이 세 값이다. 겹치는 값이
+ *    **하나도 없어서** 재활용하면 전부 fallback 으로 떨어지는데, 화면은 정상으로
+ *    렌더된다. 이 레포가 반복해 겪은 *"같은 이름의 두 어휘"* 다.
+ */
+const PROPOSAL_EXECUTION_LABEL: Record<string, string> = {
+  // 🔒 "주문했다" 가 아니라 **"사람이 주문했다고 적었다"** 이다. 이 제품은 공급사에
+  //    아무것도 보내지 않는다 — 그 차이를 문구가 흐리면 안 된다.
+  manual_tracking: '사람이 직접 주문하고 기록함',
+  proposal_ready: '제안까지 — 아직 주문하지 않음',
+  legacy_unversioned: '근거 기록이 없는 옛 제안',
+};
+
+export function proposalExecutionLabel(status: unknown): string | null {
+  return typeof status === 'string' ? (PROPOSAL_EXECUTION_LABEL[status] ?? status) : null;
+}
+
+/** 그 상태를 **무엇을 근거로** 말하는가 (`status_basis`, 3종). ⚠️ `StatusBasis`(대문자) 와 다른 어휘다. */
+const PROPOSAL_BASIS_LABEL: Record<string, string> = {
+  manual_attestation: '사람이 적어 준 기록',
+  proposal_only: '계산된 제안 자체',
+  legacy_unversioned: '근거 없음 — 옛 기록',
+};
+
+export function proposalBasisLabel(basis: unknown): string | null {
+  return typeof basis === 'string' ? (PROPOSAL_BASIS_LABEL[basis] ?? basis) : null;
+}
+
+/** 발주안의 숫자가 **어디서 왔는가** (`data_source_mode`, 4종). */
+const ORDER_SOURCE_MODE_LABEL: Record<string, string> = {
+  USER_INPUT: '직접 입력한 재고',
+  CSV: '파일로 올린 재고',
+  MIXED: '입력과 파일이 섞임',
+  MANUAL_ATTESTATION: '사람이 적어 준 주문 기록',
+};
+
+export function orderSourceModeLabel(mode: unknown): string | null {
+  return typeof mode === 'string' ? (ORDER_SOURCE_MODE_LABEL[mode] ?? mode) : null;
+}
+
+/** 물건이 **어떻게 도착했는가** (`order_arrival_events.event_type`, 3종). */
+const ARRIVAL_EVENT_LABEL: Record<string, string> = {
+  received: '전부 받음',
+  partial: '일부만 받음',
+  discrepancy: '주문과 다르게 옴',
+};
+
+export function arrivalEventLabel(eventType: string): string {
+  return ARRIVAL_EVENT_LABEL[eventType] ?? unknown(eventType);
+}
+
+/** 내보낸 발주서의 형식 (`order_proposal_exports.format`, 2종). */
+const EXPORT_FORMAT_LABEL: Record<string, string> = {
+  csv: '표 파일 (CSV)',
+  text: '글 (텍스트)',
+};
+
+export function exportFormatLabel(format: string): string {
+  return EXPORT_FORMAT_LABEL[format] ?? unknown(format);
+}
+
 export const VOCAB_FOR_TEST = {
   marginZones: MARGIN_ZONE_LABEL,
   totalsScopes: TOTALS_SCOPE_LABEL,
@@ -426,4 +491,9 @@ export const VOCAB_FOR_TEST = {
   formulaInputs: FORMULA_INPUT_LABEL,
   roundingFactors: ROUNDING_FACTOR_LABEL,
   roundingReasonsWhole: ROUNDING_REASON_WHOLE,
+  proposalExecutions: PROPOSAL_EXECUTION_LABEL,
+  proposalBases: PROPOSAL_BASIS_LABEL,
+  orderSourceModes: ORDER_SOURCE_MODE_LABEL,
+  arrivalEvents: ARRIVAL_EVENT_LABEL,
+  exportFormats: EXPORT_FORMAT_LABEL,
 } as const;

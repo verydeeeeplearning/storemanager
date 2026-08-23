@@ -74,6 +74,14 @@ _WEB_LIB = _ROOT / "web" / "lib"
 _INTERNAL_OPS_PY = _ROOT / "src" / "infrastructure" / "api" / "internal_operations.py"
 _PHASE2_OPS_PY = _ROOT / "src" / "application" / "use_cases" / "phase2_operations.py"
 _WEB_COMPONENTS = _ROOT / "web" / "components"
+_F07_MIGRATION = (
+    _ROOT
+    / "src"
+    / "infrastructure"
+    / "persistence"
+    / "migrations"
+    / "0056_f07_inventory_proposals.sql"
+)
 #: import 로 읽는 어휘는 파일 경로가 필요 없다 — 그래도 `Pair` 모양을 지키려고 둔다.
 _OPERATIONS_MODULE = "src.infrastructure.api.operations"
 _OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
@@ -1158,3 +1166,122 @@ def test_inventory_reason_vocabulary_is_actually_rendered() -> None:
     parser = _strip_ts_comments(_FEATURE_VIEWS.read_text(encoding="utf-8"))
     for read in ("row.warnings", "row.formula_inputs", "row.rounding_reason"):
         assert parser.count(read) >= 1, f"`parseInventoryView` 가 `{read}` 를 읽지 않는다."
+
+
+def _sql_check_values(path: Path, column: str) -> set[str]:
+    """`<column> text NOT NULL CHECK (<column> IN ('a','b'))` 의 값을 읽는다 (C8 Phase 5).
+
+    🔒 어휘 정본이 파이썬이 아니라 **스키마**인 경우가 있다. 도착 사건 종류·내보내기
+       형식·재고 출처가 그렇다 — 파이썬에는 그 목록이 없고 DB CHECK 제약이 정본이다.
+       읽을 곳이 없다고 대조를 포기하면 그 표만 감시 밖에 남는다.
+    """
+    source = path.read_text(encoding="utf-8")
+    pattern = (
+        rf"\b{re.escape(column)}\s+text[^,]*?CHECK"
+        rf"\s*\({re.escape(column)}\s+IN\s*\(([^)]*)\)"
+    )
+    match = re.search(pattern, source)
+    return set(re.findall(r"'([^']+)'", match.group(1))) if match else set()
+
+
+def _literals_outside_subscripts(node: ast.AST) -> set[str]:
+    """문자열 상수 — **첨자 안쪽은 빼고** (C8 Phase 5).
+
+    🔴 `_inline_dict_key_values` 로 `data_source_mode` 를 읽었더니
+       `collections["versions"][-1]["data_source_mode"]` 의 **첨자 문자열 둘**이 어휘로
+       섞여 들어왔다. 그대로 두면 라벨 표에 `versions` 같은 칸을 만들게 된다 —
+       계약에 없는 값을 지어내는 정확히 그 실수다.
+    """
+    found: set[str] = set()
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, ast.Subscript):
+            found |= _literals_outside_subscripts(child.value)
+            continue
+        if isinstance(child, ast.Constant) and isinstance(child.value, str):
+            found.add(child.value)
+        found |= _literals_outside_subscripts(child)
+    return found
+
+
+def _emitted_literals(path: Path, function: str, key: str) -> set[str]:
+    """`{"<key>": …}` 에 **실제로 실리는** 문자열들."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef) or node.name != function:
+            continue
+        found: set[str] = set()
+        for inner in ast.walk(node):
+            if not isinstance(inner, ast.Dict):
+                continue
+            for dict_key, dict_value in zip(inner.keys, inner.values, strict=True):
+                if isinstance(dict_key, ast.Constant) and dict_key.value == key:
+                    if isinstance(dict_value, ast.Constant) and isinstance(dict_value.value, str):
+                        found.add(dict_value.value)
+                    found |= _literals_outside_subscripts(dict_value)
+        return found
+    return set()
+
+
+def test_order_proposal_status_vocabulary_is_its_own() -> None:
+    """🔴 **같은 이름의 두 어휘** — 재활용하면 세 값 다 영문으로 샌다 (C8 Phase 5).
+
+    발주안 상세의 `execution_status`·`status_basis` 는 케이스 쪽 `ExecutionStatus`(15종)·
+    `StatusBasis`(6종)와 **값이 하나도 겹치지 않는다.** 이름이 같아서 기존 표를 재활용하기
+    쉬운데, 그러면 전부 fallback 으로 떨어지고 **화면은 정상으로 렌더된다.**
+    """
+    execution = _inline_dict_key_values(_INTERNAL_OPS_PY, "get_order_proposal", "execution_status")
+    basis = _inline_dict_key_values(_INTERNAL_OPS_PY, "get_order_proposal", "status_basis")
+    assert execution == {"manual_tracking", "proposal_ready", "legacy_unversioned"}, (
+        f"발주안 진행 상태가 {sorted(execution)} 로 바뀌었다 — `PROPOSAL_EXECUTION_LABEL` 갱신."
+    )
+    assert basis == {"manual_attestation", "proposal_only", "legacy_unversioned"}, (
+        f"발주안 상태 근거가 {sorted(basis)} 로 바뀌었다 — `PROPOSAL_BASIS_LABEL` 갱신."
+    )
+
+    web_execution = _label_map(_FEATURE_VOCAB, "PROPOSAL_EXECUTION_LABEL")
+    web_basis = _label_map(_FEATURE_VOCAB, "PROPOSAL_BASIS_LABEL")
+    assert set(web_execution) == execution, (
+        f"진행 상태 어휘가 어긋났다 — 웹 {sorted(web_execution)} vs 백엔드 {sorted(execution)}"
+    )
+    assert set(web_basis) == basis, (
+        f"상태 근거 어휘가 어긋났다 — 웹 {sorted(web_basis)} vs 백엔드 {sorted(basis)}"
+    )
+
+    # 🔒 **두 어휘가 겹치지 않는다는 사실 자체를 고정한다.** 겹치기 시작하면 "그냥 한
+    #    표로 합치자" 가 맞는 말이 되고, 그때 이 테스트가 그 사실을 알려 준다.
+    assert not (execution & _enum_values(_MANAGER_VO, "ExecutionStatus")), (
+        "발주안 진행 상태가 `ExecutionStatus` 와 겹치기 시작했다 — 표를 합칠지 판단하라."
+    )
+    assert not (basis & _enum_values(_MANAGER_VO, "StatusBasis")), (
+        "발주안 상태 근거가 `StatusBasis` 와 겹치기 시작했다 — 표를 합칠지 판단하라."
+    )
+
+
+def test_order_proposal_schema_vocabularies_have_labels() -> None:
+    """어휘 정본이 **스키마 CHECK** 인 셋 (C8 Phase 5)."""
+
+    arrival = _sql_check_values(_F07_MIGRATION, "event_type")
+    export_format = _sql_check_values(_F07_MIGRATION, "format")
+    source_mode = _sql_check_values(_F07_MIGRATION, "data_source_mode")
+    assert arrival == {"received", "partial", "discrepancy"}, (
+        f"도착 사건 종류가 {sorted(arrival)} 로 바뀌었다 — `ARRIVAL_EVENT_LABEL` 갱신."
+    )
+    assert export_format == {"csv", "text"}, (
+        f"내보내기 형식이 {sorted(export_format)} 로 바뀌었다 — `EXPORT_FORMAT_LABEL` 갱신."
+    )
+    assert source_mode == {"USER_INPUT", "CSV", "MIXED"}, (
+        f"발주안 출처가 {sorted(source_mode)} 로 바뀌었다 — `ORDER_SOURCE_MODE_LABEL` 갱신."
+    )
+
+    assert set(_label_map(_FEATURE_VOCAB, "ARRIVAL_EVENT_LABEL")) == arrival
+    assert set(_label_map(_FEATURE_VOCAB, "EXPORT_FORMAT_LABEL")) == export_format
+    # 🔒 상세는 `MANUAL_ATTESTATION` 도 낸다(주문 기록이 있으면 그것으로 덮어쓴다).
+    #    스키마에는 없는 값이라 **엔드포인트에서** 읽어 합친다.
+    endpoint = _emitted_literals(_INTERNAL_OPS_PY, "get_order_proposal", "data_source_mode")
+    assert endpoint == {"MANUAL_ATTESTATION"}, (
+        f"상세가 내는 출처 리터럴이 {sorted(endpoint)} 로 바뀌었다."
+    )
+    web = _label_map(_FEATURE_VOCAB, "ORDER_SOURCE_MODE_LABEL")
+    assert set(web) == source_mode | endpoint, (
+        f"발주안 출처 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(source_mode | endpoint)}"
+    )

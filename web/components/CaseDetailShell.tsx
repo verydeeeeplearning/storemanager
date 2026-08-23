@@ -4,7 +4,7 @@ import { CaseDetailPanel } from '@/components/CaseDetailPanel';
 import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { GraceBanner } from '@/components/GraceBanner';
 import type { CaseDetail } from '@/lib/case-detail';
-import { loadCaseDetail } from '@/lib/feature-server';
+import { loadStoreScopedRead } from '@/lib/feature-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
 
@@ -51,7 +51,7 @@ export async function CaseDetailShell({
     loadStoreContext(),
   ]);
   const load = store
-    ? await loadCaseDetail(`${upstream}/${encodeURIComponent(caseId)}`, store.id, parse)
+    ? await loadStoreScopedRead(`${upstream}/${encodeURIComponent(caseId)}`, store.id, parse)
     : null;
 
   return (
