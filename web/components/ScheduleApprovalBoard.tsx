@@ -1,3 +1,4 @@
+import { ScheduleApprovalRequest } from '@/components/ScheduleApprovalRequest';
 import type { ScheduleBoardView, ScheduleDraftView } from '@/lib/ops-deep';
 
 /**
@@ -61,6 +62,11 @@ function DraftCard({ draft }: { draft: ScheduleDraftView }) {
           </p>
         </div>
       )}
+
+      {/* 🔒 **확정 가능일 때만** 요청 버튼을 준다. 상류가 `approval_ready=false` 를
+          거절하는데 그 거절은 화면에 "보내지 못했습니다" 로만 보인다 — 이미 이유를
+          알고 있으므로(바로 위 차단 목록) 버튼을 주지 않는 것이 맞다. */}
+      {draft.confirmable ? <ScheduleApprovalRequest draftId={draft.id} /> : null}
     </article>
   );
 }
@@ -95,8 +101,8 @@ export function ScheduleApprovalBoard({ board }: { board: ScheduleBoardView }) {
       )}
 
       <p className="reg-hint">
-        확정 승인은 아직 이 화면에 연결되지 않았습니다. 지금은 확정 가능 여부와 막고 있는
-        사유만 보여줍니다.
+        확정 승인 요청은 검토함으로 올라갑니다. 이 화면은 확정하지도, 직원에게
+        공유하지도 않습니다.
       </p>
     </div>
   );

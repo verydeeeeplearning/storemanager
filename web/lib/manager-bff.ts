@@ -464,6 +464,9 @@ export type FeatureMutationKind =
   // 🔴 C6 Phase 3 — 직원 근무 가능 입력. 백엔드 문은 있었는데 그 문을 열 `cycle_id`·
   //    `expected_version` 을 **직원에게 알려 주는 읽기가 없어** 부를 수 없었다.
   | 'schedule-availability'
+  // 🔴 C6 Phase 5 — 확정 승인 요청. 초안을 승인 검토함으로 올리는 **유일한** 문인데
+  //    웹 소비자가 0건이라, 만든 초안이 어디로도 가지 못했다.
+  | 'schedule-approval-request'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
   | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
   | 'dossier-create' | 'dossier-answers'
@@ -629,6 +632,12 @@ export function featureMutation(
         preferred_windows: list(availabilityWindow, 0, 50),
         avoid_windows: list(availabilityWindow, 0, 50),
       });
+      // 🔒 `channel` 을 받지 않는다 — `kakao_alimtalk` 은 커넥터가 묶여 있지 않아
+      //    상류가 `runtime_linkage_status: blocked` 로 돌려준다. 고를 수 있게 두면
+      //    "보냈는데 아무 일도 안 일어나는" 갈래를 화면이 스스로 만든다.
+      case 'schedule-approval-request': return shape(value, {
+        execute_before: isoTime, idempotency_key: idempotency,
+      }, { expected_cost_per_recipient_krw: integer(0, 100_000) });
       case 'vacancy-detect': return shape(value, {
         store_id: uuid, date_from: isoDate, date_to: isoDate, timezone: text(1, 100),
       });

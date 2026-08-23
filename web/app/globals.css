@@ -842,3 +842,4 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .sched-assign-row { flex-wrap: wrap; }
 .sched-assign-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .sched-assign-fields select, .sched-assign-fields input { min-height: var(--touch-min); min-width: 0; max-width: 150px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--panel); font: inherit; font-size: 14px; }
+.sched-approval-request { display: grid; gap: 8px; justify-items: start; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }

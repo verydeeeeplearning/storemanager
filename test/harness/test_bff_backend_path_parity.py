@@ -193,7 +193,11 @@ _UNCHECKED_DYNAMIC = frozenset(
         "/v1/onboarding/stores/${storeId}/${action}",
         "/v1/operations/sessions/${sessionId}",
         "/v1/operations/templates/${parts[1]}/versions",
-        "/v1/schedules/cycles/${cycleId}/drafts",
+        # 🔴 2026-08-23 (C6 Phase 5): 근무표 쓰기 2경로가 이 목록에서 **내려갔다.**
+        #    `proxyFeaturePostAt` 로 `path:` 명명인자가 되면서 실제로 대조된다 —
+        #    변수가 id 이고 마지막 칸이 리터럴이라 원래부터 대조 가능한 모양이었고,
+        #    자리인자로 쓴 것이 그 사실을 가리고 있었을 뿐이다.
+        #    (`.../cycles/${cycleId}/drafts` · `.../drafts/${draftId}/approval-request`)
     }
 )
 

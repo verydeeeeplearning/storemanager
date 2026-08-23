@@ -67,6 +67,8 @@ _ATTENDANCE_VO = _ROOT / "src" / "domain" / "value_objects" / "attendance.py"
 _SHIFT = _ROOT / "src" / "domain" / "entities" / "shift.py"
 _OPS_DEEP_TS = _ROOT / "web" / "lib" / "ops-deep.ts"
 _SCHEDULE_AUTHORING_TS = _ROOT / "web" / "lib" / "schedule-authoring.ts"
+_SCHEDULE_APPROVAL_TS = _ROOT / "web" / "lib" / "schedule-approval.ts"
+_SCHEDULES_PY = _ROOT / "src" / "infrastructure" / "api" / "schedules.py"
 _WEB_LIB = _ROOT / "web" / "lib"
 #: import 로 읽는 어휘는 파일 경로가 필요 없다 — 그래도 `Pair` 모양을 지키려고 둔다.
 _OPERATIONS_MODULE = "src.infrastructure.api.operations"
@@ -437,6 +439,15 @@ _PAIRS: tuple[Pair, ...] = (
         #    `법정 제약 위반 · weekly_hours_exceeded`. 번역할 표가 아예 없었다.
         # ⚠️ 두 계약이 한 목록으로 합쳐진다. `insufficient_break` 가 양쪽에 다 있어
         #    합집합은 6종이다 — 한쪽만 보고 만들면 나머지가 영문으로 샌다.
+        label="근무표 확정 요청의 실행 연결 상태",
+        web_file=_SCHEDULE_APPROVAL_TS,
+        web_map="RUNTIME_LINKAGE_LABEL",
+        web_size=10,
+        # 🔴 이 값이 번역되지 않으면 점주가 `awaiting_approval` 같은 영문 은어를 본다.
+        #    승인 경계에서 그 한 줄이 *"됐다는 건가 안 됐다는 건가"* 를 가른다.
+        required=((_SCHEDULES_PY, "ScheduleApprovalPreparationDTO.runtime_linkage_status", 10),),
+    ),
+    Pair(
         label="근무표 하드 위반 (ConstraintCode · ConflictCode)",
         web_file=_OPS_DEEP_TS,
         web_map="SCHEDULE_VIOLATION_LABEL",

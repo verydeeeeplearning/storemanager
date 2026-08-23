@@ -53,6 +53,34 @@ export async function proxyFeaturePost(
 }
 
 /**
+ * 같은 POST 인데 **인자를 이름으로** 받는다 (PLAN_54 C6 Phase 5).
+ *
+ * 🔒 이유는 스타일이 아니라 **감시 범위**다. BFF↔백엔드 경로 대조 센서는 `path:` 명명
+ *    인자만 통째로 읽는다. 자리인자 + 동적 세그먼트는 *"아직 대조 못 함"* 목록으로
+ *    떨어지는데, `/v1/schedules/drafts/${'{'}draftId{'}'}/approval-request` 처럼 **변수가
+ *    id 이고 마지막 칸이 리터럴**인 경로는 사실 그냥 대조할 수 있다 — 자리인자로 쓰면
+ *    그 사실이 사라진다. `proxyFeaturePut`·`proxyFeaturePatch` 가 같은 이유로 이 모양이다.
+ *
+ * ⚠️ 정적 경로에는 굳이 쓰지 않는다. 그쪽은 자리인자로도 이미 대조된다.
+ */
+export async function proxyFeaturePostAt(input: {
+  request: Request;
+  path: string;
+  kind: FeatureMutationKind;
+  query?: Readonly<Record<string, string>>;
+  e2eFixture?: () => Promise<Response | undefined>;
+}) {
+  return proxyFeatureWrite(
+    proxyManagerJson,
+    input.request,
+    input.path,
+    input.kind,
+    input.query,
+    input.e2eFixture,
+  );
+}
+
+/**
  * PLAN_54 C5 Phase 6 — 업무 지시 상태 변경.
  *
  * 🔒 **본문 검증은 POST 와 똑같은 문을 지난다.** 메서드가 다르다고 검증을 건너뛰면

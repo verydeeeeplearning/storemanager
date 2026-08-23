@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { GET, PUT } from './route';
+import { GET, POST, PUT } from './route';
 
 vi.mock('@/lib/manager-route', () => ({
   managerProxyContext: vi.fn(async () => ({
@@ -103,6 +103,64 @@ describe('PUT /api/schedules/cycles/:cycleId/availability/me (PLAN_54 C6 Phase 3
     ]) {
       const response = await put(CYCLE, BODY, parts);
       expect(response.status, parts.join('/')).toBe(404);
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/schedules/drafts/:draftId/approval-request (PLAN_54 C6 Phase 5)', () => {
+  const DRAFT = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const BODY = { execute_before: '2026-07-20T00:00:00.000Z', idempotency_key: 'f03:approval-request:1' };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function post(parts: string[], body: unknown) {
+    return POST(
+      new Request(`http://localhost/api/schedules/${parts.join('/')}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ operation: parts }) },
+    );
+  }
+
+  it('상류의 승인 요청 경로를 정확히 부른다', async () => {
+    const upstream = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(
+      JSON.stringify({ id: 'prep-1' }), { status: 201, headers: { 'content-type': 'application/json' } },
+    ));
+    vi.stubGlobal('fetch', upstream);
+
+    const response = await post(['drafts', DRAFT, 'approval-request'], BODY);
+    expect(response.status).toBe(201);
+    expect(String(upstream.mock.calls[0][0]))
+      .toBe(`https://api.example.com/v1/schedules/drafts/${DRAFT}/approval-request`);
+  });
+
+  it('🔒 채널을 받지 않는다 — 카카오는 커넥터가 없어 조용히 막히는 갈래가 된다', async () => {
+    const upstream = vi.fn(); vi.stubGlobal('fetch', upstream);
+    const response = await post(['drafts', DRAFT, 'approval-request'], { ...BODY, channel: 'kakao_alimtalk' });
+    expect(response.status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it('마감이 오프셋 없는 문자열이면 상류에 닿지 않는다', async () => {
+    const upstream = vi.fn(); vi.stubGlobal('fetch', upstream);
+    const response = await post(['drafts', DRAFT, 'approval-request'], { ...BODY, execute_before: '2026-07-20' });
+    expect(response.status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it('경로 모양이 다르면 상류에 닿지 않는다', async () => {
+    const upstream = vi.fn(); vi.stubGlobal('fetch', upstream);
+    for (const parts of [
+      ['drafts', DRAFT, 'approve'],
+      ['cycles', DRAFT, 'approval-request'],
+      ['drafts', 'not-a-uuid', 'approval-request'],
+    ]) {
+      expect((await post(parts, BODY)).status, parts.join('/')).toBe(404);
     }
     expect(upstream).not.toHaveBeenCalled();
   });

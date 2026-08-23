@@ -1,5 +1,5 @@
 import { managerCaseId, managerError, proxyManagerGet, storeRangeQuery } from '@/lib/manager-bff';
-import { proxyFeaturePost, proxyFeaturePut } from '@/lib/manager-feature-route';
+import { proxyFeaturePost, proxyFeaturePostAt, proxyFeaturePut } from '@/lib/manager-feature-route';
 import { managerProxyContext } from '@/lib/manager-route';
 
 type Context = { params: Promise<{ operation?: string[] }> };
@@ -26,7 +26,24 @@ export async function POST(request: Request, { params }: Context) {
   }
   const cycleId = parts.length === 3 && parts[0] === 'cycles' && parts[2] === 'drafts'
     ? managerCaseId(parts[1]) : null;
-  if (cycleId) return proxyFeaturePost(request, `/v1/schedules/cycles/${cycleId}/drafts`, 'schedule-draft');
+  if (cycleId) {
+    return proxyFeaturePostAt({
+      request,
+      path: `/v1/schedules/cycles/${cycleId}/drafts`,
+      kind: 'schedule-draft',
+    });
+  }
+  // 🔴 확정 승인 요청 (PLAN_54 C6 Phase 5). 초안을 승인 검토함으로 올리는 **유일한**
+  //    문인데 웹 소비자가 0건이라, 만든 초안이 어디로도 가지 못했다.
+  const draftId = parts.length === 3 && parts[0] === 'drafts' && parts[2] === 'approval-request'
+    ? managerCaseId(parts[1]) : null;
+  if (draftId) {
+    return proxyFeaturePostAt({
+      request,
+      path: `/v1/schedules/drafts/${draftId}/approval-request`,
+      kind: 'schedule-approval-request',
+    });
+  }
   return managerError(404, 'schedule_route_not_found', '지원하지 않는 근무표 변경입니다.', false, '근무표에서 다시 선택해 주세요.');
 }
 

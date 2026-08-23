@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  approvalRequestBody,
+  approvalRequestOutcome,
+  executeBefore,
+  parseApprovalPreparation,
+  RUNTIME_LINKAGE_LABEL,
+  type ApprovalPreparation,
+} from './schedule-approval';
+
+function payload(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'prep-1',
+    draft_id: 'draft-1',
+    draft_version: 2,
+    aggregate_payload_hash: 'a'.repeat(64),
+    runtime_linkage_status: 'awaiting_approval',
+    runtime_linkage_reason: '',
+    usable: true,
+    approval_request_id: 'approval-1',
+    ...overrides,
+  };
+}
+
+function preparation(overrides: Partial<ApprovalPreparation> = {}): ApprovalPreparation {
+  return {
+    id: 'prep-1',
+    draftId: 'draft-1',
+    draftVersion: 2,
+    linkageStatus: 'awaiting_approval',
+    linkageReason: '',
+    usable: true,
+    approvalRequestId: 'approval-1',
+    ...overrides,
+  };
+}
+
+describe('parseApprovalPreparation', () => {
+  it('상류가 말한 상태를 그대로 읽는다', () => {
+    expect(parseApprovalPreparation(payload())).toEqual(preparation());
+  });
+
+  it('🔒 모르는 모양은 null 이다 — 기본값으로 접으면 "요청됐다" 를 근거 없이 말한다', () => {
+    expect(parseApprovalPreparation(null)).toBeNull();
+    expect(parseApprovalPreparation(payload({ runtime_linkage_status: 'weird' }))).toBeNull();
+    expect(parseApprovalPreparation(payload({ usable: 'yes' }))).toBeNull();
+    expect(parseApprovalPreparation(payload({ draft_version: '2' }))).toBeNull();
+  });
+
+  it('🔒 해시가 계약 모양이 아니면 거부한다 — 검토함에서 누를 수 없는 항목이 된다', () => {
+    // 승인 결정 POST 가 64-hex 를 요구한다. 그런 준비를 "요청 완료" 로 그리면 점주는
+    // 아무것도 할 수 없는 항목 앞에 선다(`approvals-unhashed` 갈래가 같은 병이다).
+    expect(parseApprovalPreparation(payload({ aggregate_payload_hash: null }))).toBeNull();
+    expect(parseApprovalPreparation(payload({ aggregate_payload_hash: 'short' }))).toBeNull();
+  });
+});
+
+describe('executeBefore', () => {
+  it('🔒 오프셋을 명시한다 — 없으면 상류가 422 로 거절한다', () => {
+    const value = executeBefore(new Date('2026-07-13T00:00:00Z'));
+    expect(value).toBe('2026-07-20T00:00:00.000Z');
+    expect(/(?:Z|[+-]\d{2}:\d{2})$/.test(value)).toBe(true);
+  });
+
+  it('본문은 마감과 멱등키 둘뿐이다 — 채널은 받지 않는다', () => {
+    const body = approvalRequestBody({ now: new Date('2026-07-13T00:00:00Z'), idempotencyKey: 'k' });
+    expect(Object.keys(body).sort()).toEqual(['execute_before', 'idempotency_key']);
+  });
+});
+
+describe('approvalRequestOutcome', () => {
+  it('🔴 200 이라고 검토함에 올라간 것이 아니다 — 집행 연결이 막히면 그렇게 말한다', () => {
+    const outcome = approvalRequestOutcome(
+      201,
+      preparation({
+        linkageStatus: 'blocked',
+        linkageReason: 'kakao_alimtalk connector is not bound',
+        usable: false,
+      }),
+    );
+    expect(outcome.kind).toBe('blocked');
+    expect(outcome.message).toContain('실행이 막혀 있음');
+    expect(outcome.message).toContain('kakao_alimtalk connector is not bound');
+    expect(outcome.message).toContain('나타나지 않을 수 있습니다');
+  });
+
+  it('🔒 성공해도 "확정했습니다" 라고 쓰지 않는다', () => {
+    const outcome = approvalRequestOutcome(201, preparation());
+    expect(outcome.kind).toBe('queued');
+    expect(outcome.message).toContain('승인 검토함으로 보냈습니다');
+    expect(outcome.message).toContain('검토함에서 승인해야 일어납니다');
+    expect(outcome.message).not.toContain('확정했습니다');
+  });
+
+  it('🔒 409 는 낡음이다 — 다시 누르라고 하지 않는다', () => {
+    expect(approvalRequestOutcome(409, null).kind).toBe('stale');
+    expect(approvalRequestOutcome(409, null).message).toContain('새로 고친 뒤');
+  });
+
+  it('권한 없음과 장애를 가른다', () => {
+    expect(approvalRequestOutcome(403, null).kind).toBe('denied');
+    expect(approvalRequestOutcome(500, null).kind).toBe('failed');
+    // 🔒 200 인데 못 읽었으면 성공이 아니다 — 무엇이 됐는지 말할 수 없다.
+    expect(approvalRequestOutcome(201, null).kind).toBe('failed');
+  });
+});
+
+describe('RUNTIME_LINKAGE_LABEL', () => {
+  it('🔒 상류 어휘 10종을 전부 번역한다 — 빠지면 영문 은어가 한 줄 샌다', () => {
+    // 값 대조의 정본은 `test_contract_enum_label_parity` 다(여기는 개수만 본다).
+    expect(Object.keys(RUNTIME_LINKAGE_LABEL)).toHaveLength(10);
+  });
+});
