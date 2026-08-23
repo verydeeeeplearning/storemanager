@@ -591,6 +591,8 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 | 2026-08-23 | `web/` 에서 서울 날짜를 만드는 자리가 **아홉 군데**, 이름은 넷 | `test/harness/test_business_date_single_source.py` · `web/lib/business-date.test.ts` |
 | 2026-08-23 | 🔴 **공고 마감일을 UTC 날짜로 판정** — 어제 마감된 지원사업이 열려 보이고 **준비실 게이트를 통과**했다 | `test/unit/api/test_grant_korean_business_day.py` · `test/integration/test_grant_match_api_pg.py`(KST 경계 3건) |
 
+🔒 **그리고 그 여덟 건이 의미를 가지려면 먼저 고정돼야 하는 것이 있다** — *날짜를 묻는 것이 실제로 답을 가르는가*. `test/integration/test_margin_api_pg.py` 의 네 테스트가 전부 같은 날짜 하나로만 물어서, `business_date` 를 질의에서 통째로 빼도 **넷 다 초록**이었다(뮤테이션 실측). `test_the_business_date_actually_selects_the_day` 가 같은 API 를 오늘·내일로 두 번 불러 그 자리를 메운다 — **M1 Exit ③**.
+
 ⚠️ **마지막 것을 테스트가 못 봤던 이유**: 세 스위트 전부 시계를 주입하는데 주입값이
 모두 *UTC 와 KST 날짜가 일치하는 15시간 구간*에 있었다. 기본 시계는 production 만
 쓰고 테스트는 한 번도 쓰지 않는다 — **이음매만 무검증**인 형태다.

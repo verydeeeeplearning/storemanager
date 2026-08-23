@@ -124,11 +124,16 @@ def margin_client(pg_admin, app_conn_factory):
     return client, pg_admin
 
 
-def _get(client: TestClient, token: str, store_id: str = DB_STORE_A):
+def _get(
+    client: TestClient,
+    token: str,
+    store_id: str = DB_STORE_A,
+    day: date = _DAY,
+):
     return client.get(
         "/v1/finance/margins",
         headers={"Authorization": f"Bearer {token}"},
-        params={"store_id": store_id, "date": _DAY.isoformat()},
+        params={"store_id": store_id, "date": day.isoformat()},
     )
 
 
@@ -222,3 +227,31 @@ def test_margin_api_enforces_role_membership_and_tenant_scope(margin_client):
     assert tenant_b.json()["data"]["total_direct_cost_margin_krw"] == 999998
     assert "m1" not in tenant_b.text
     assert "m2" not in tenant_b.text
+
+
+def test_the_business_date_actually_selects_the_day(margin_client):
+    """🔴 **M1 Exit ③** — 같은 API 를 오늘·내일로 두 번 불러 답이 갈리는가.
+
+    이 파일의 네 테스트가 전부 `date=_DAY` 하나로만 물었다. 그러면 `business_date` 가
+    질의에서 통째로 빠져도 **넷 다 초록**이다 — 매장 하나·날짜 하나짜리 씨앗에서는
+    "그 날의 매출" 과 "그 매장의 전체 매출" 이 같은 값이기 때문이다.
+
+    🔒 이 레포의 KST 경계 결함 여덟 자리(`TESTING.md` §3 ⑥)가 전부 *"어느 날짜를 묻는가"*
+       의 문제였다. 그 수리들이 의미를 가지려면 **날짜를 묻는 것이 실제로 답을 가른다는
+       사실**이 먼저 고정돼 있어야 한다. 그 자리가 비어 있었다.
+
+    증거 방식은 등재된 것을 따른다 — grep 이 아니라 **같은 API 를 두 번 부르기**.
+    """
+
+    client, _ = margin_client
+
+    today = _get(client, "manager").json()["data"]
+    tomorrow = _get(client, "manager", day=_DAY + timedelta(days=1)).json()["data"]
+
+    assert today["calculation_status"] == "complete"
+    assert tomorrow["calculation_status"] == "blocked", (
+        "내일을 물었는데 오늘과 같은 답이 왔다 — `business_date` 가 질의에서 무시되고 "
+        "있다. 그러면 날짜를 고친 수리 여덟 건이 전부 무의미해진다."
+    )
+    assert "sales" in tomorrow["missing_fields"]
+    assert tomorrow["lines"] == [], "판정을 거부하면서 줄은 그렸다 — 화면이 0 원을 그리게 된다."
