@@ -616,11 +616,19 @@ export function featureMutation(
       case 'schedule-cycle': return shape(value, {
         store_id: uuid, week_start: isoDate, timezone: text(1, 100), idempotency_key: idempotency,
       }, { input_deadline: isoTime, planning_deadline: isoTime });
+      // 🔴 `input_watermark` 는 **선택**이다 (2026-08-23 실측 정정). 필수로 두는 동안
+      //    작성 화면의 "초안 만들기" 는 **한 번도 성공한 적이 없었다** — 이 검사가 400 을
+      //    돌려주고 화면에는 *"보내지 못했습니다"* 로만 보였다. 상류 DTO 는 이 필드를
+      //    `None` 기본값으로 두고, 값이 있을 때만 CAS 비교를 한다.
+      // ⚠️ 그래서 **낙관적 잠금이 아직 걸려 있지 않다.** 점주가 화면을 연 뒤 직원이 근무
+      //    가능을 새로 내면, 초안은 조용히 새 입력 위에 만들어진다(409 가 아니라 성공).
+      //    그것을 닫으려면 읽기 모델이 워터마크를 화면까지 실어 와야 하는데 그 경로가
+      //    아직 없다 — `web/lib/ops-deep.ts` 에 watermark 를 읽는 코드가 0건이다.
       case 'schedule-draft': return shape(value, {
         expected_version: integer(0), assignments: list(scheduleAssignment), uncovered_slots: list(uncoveredSlot),
-        soft_tradeoffs: list(text(1, 500)), input_watermark: text(1, 500),
+        soft_tradeoffs: list(text(1, 500)),
         ruleset_version: text(1, 200), idempotency_key: idempotency,
-      });
+      }, { input_watermark: text(64, 64, /^[0-9a-f]{64}$/) });
       // 🔒 네 목록이 **전부 선택**이다 — 빈 제출("이 주는 다 안 됩니다"도 아니고
       //    "아직 모르겠습니다")도 유효한 의사 표시다. 상류 기본값이 `()` 이므로
       //    빠진 목록은 빈 목록으로 저장된다.

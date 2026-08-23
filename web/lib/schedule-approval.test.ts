@@ -114,6 +114,20 @@ describe('approvalRequestOutcome', () => {
     expect(outcome.message).toContain('자동 처리가 아직 열리지 않은 것입니다');
   });
 
+  it('🔴 `unavailable` 도 영구 차단이다 — "잠시 뒤" 라고 하지 않는다', () => {
+    // 이 배포에 그 capability 의 런타임 아티팩트가 없다는 뜻이라 기다려도 열리지 않는다.
+    const outcome = approvalRequestOutcome(
+      201,
+      preparation({
+        linkageStatus: 'unavailable',
+        linkageReason: 'deployment has no runtime artifact for this capability',
+      }),
+    );
+    expect(outcome.kind).toBe('blocked');
+    expect(outcome.message).toContain('실행 연결 없음');
+    expect(outcome.message).not.toContain('잠시 뒤');
+  });
+
   it('🔒 409 는 낡음이다 — 다시 누르라고 하지 않는다', () => {
     expect(approvalRequestOutcome(409, null).kind).toBe('stale');
     expect(approvalRequestOutcome(409, null).message).toContain('새로 고친 뒤');

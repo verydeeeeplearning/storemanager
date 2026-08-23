@@ -20,6 +20,7 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.entities.shift import Shift, StaffProfile
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.labor_constraints import check_labor_constraints, detect_conflicts
 from src.domain.services.manager_case_projection import FeatureCaseProjection
@@ -2727,19 +2728,38 @@ class PostgresScheduleService:
                 raise InvalidValue(
                     "runtime approval requester must be a durable UUID subject"
                 ) from exc
-            created = self._runtime.create_product_workflow(
-                identity,
-                capability="peo01",
-                store_id=preparation.store_id,
-                session_id=f"f03:schedule-approval:{preparation.id}",
-                idempotency_key=f"f03:schedule-approval:{preparation.id}",
-                authority_context={
-                    "authority_kind": "product_preparation",
-                    "preparation_kind": "f03_schedule_approval",
-                    "preparation_id": preparation.id,
-                    "aggregate_payload_hash": preparation.aggregate_payload_hash,
-                },
-            )
+            try:
+                created = self._runtime.create_product_workflow(
+                    identity,
+                    capability="peo01",
+                    store_id=preparation.store_id,
+                    session_id=f"f03:schedule-approval:{preparation.id}",
+                    idempotency_key=f"f03:schedule-approval:{preparation.id}",
+                    authority_context={
+                        "authority_kind": "product_preparation",
+                        "preparation_kind": "f03_schedule_approval",
+                        "preparation_id": preparation.id,
+                        "aggregate_payload_hash": preparation.aggregate_payload_hash,
+                    },
+                )
+            except VersionUnavailable:
+                # 🔴 **이 배포에 그 아티팩트가 없다고 점주의 요청이 터지면 안 된다**
+                #    (실측 2026-08-23). 준비는 이미 커밋됐고 그 자체로 유효하다 — 없는 것은
+                #    **집행 연결**뿐이다. 그런데 이 예외를 그대로 려보내면
+                #    `500 internal_error` 가 되고,
+                #    화면은 *"확정 요청을 보내지 못했습니다"* 로만 적어 점주는 **자기 입력을**
+                #    의심하게 된다. 어휘는 이미 있었다 — `unavailable`("실행 연결 없음").
+                # 🔒 다른 예외는 샭키지 않는다. 이것만이 *"이 배포가 그 run 을 만들 수 없다"* 를
+                #    뜻하고, 나머지는 진짜 장애라 숫자가 보이는 편이 낫다.
+                return preparation.model_copy(
+                    update={
+                        "runtime_linkage_status": "unavailable",
+                        "runtime_linkage_reason": (
+                            "deployment has no runtime artifact for this capability; "
+                            "the request is recorded but nothing will execute it"
+                        ),
+                    }
+                )
             run_id = str(created["run_id"])
             scope = GucTenantScope(identity.tenant_id)
             with self._connect() as conn, conn.transaction():

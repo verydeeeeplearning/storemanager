@@ -26,6 +26,21 @@ REVIEW_STATUS_RECALCULATION_REQUIRED = "blocked_correction_recalculation_require
 WARNING_CORRECTION_UNRESOLVED = "attendance_correction_unresolved"
 WARNING_APPROVED_CORRECTION_UNBOUND = "approved_correction_not_bound_to_this_draft"
 
+#: 초안에 표기할 수 있는 검토 상태 **전체**. 화면은 이 어휘를 하나도 빠짐없이 번역해야
+#: 한다 — 빠지면 점주가 `blocked_pending_independent_review` 같은 영문 은어를 본다.
+#: 대조는 `test/harness/test_contract_enum_label_parity.py` 가 강제한다.
+PAYROLL_REVIEW_STATUSES: tuple[str, ...] = (
+    REVIEW_STATUS_PENDING_REVIEW,
+    REVIEW_STATUS_RECALCULATION_REQUIRED,
+    REVIEW_STATUS_VERIFIED,
+)
+
+#: 초안에 붙는 경고 코드 **전체**(선언 순서 = 부착 순서).
+PAYSLIP_WARNING_CODES: tuple[str, ...] = (
+    WARNING_CORRECTION_UNRESOLVED,
+    WARNING_APPROVED_CORRECTION_UNBOUND,
+)
+
 
 @dataclass(frozen=True)
 class PayrollCloseGate:
@@ -151,18 +166,18 @@ def payslip_warning_codes(
     unresolved: Sequence[Row],
     approved: Sequence[Row],
 ) -> tuple[str, ...]:
-    """해당 직원 초안에 붙일 경고 코드(선언 순서 고정)."""
+    """해당 직원 초안에 붙일 경고 코드(선언 순서 고정).
+
+    🔒 코드 목록은 `PAYSLIP_WARNING_CODES` 가 정본이고 여기서는 조건만 잇는다 —
+       `strict=True` 라 한쪽에만 코드를 더하면 조립이 즉시 터진다. 어휘를 두 곳에 적으면
+       화면 번역표가 조용히 낡는다.
+    """
+    conditions = (
+        any(str(item["staff_id"]) == staff_id for item in unresolved),
+        any(str(item["staff_id"]) == staff_id for item in approved),
+    )
     return tuple(
         warning
-        for condition, warning in (
-            (
-                any(str(item["staff_id"]) == staff_id for item in unresolved),
-                WARNING_CORRECTION_UNRESOLVED,
-            ),
-            (
-                any(str(item["staff_id"]) == staff_id for item in approved),
-                WARNING_APPROVED_CORRECTION_UNBOUND,
-            ),
-        )
+        for condition, warning in zip(conditions, PAYSLIP_WARNING_CODES, strict=True)
         if condition
     )

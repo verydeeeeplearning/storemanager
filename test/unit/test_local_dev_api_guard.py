@@ -104,7 +104,7 @@ def test_the_dev_owner_is_not_pinned_to_a_single_store() -> None:
     assert module.DEV_STORE_ID, "시드가 참조하는 첫 매장 id 가 사라졌다"
 
 
-def test_only_the_fixed_token_passes() -> None:
+def test_only_the_fixed_tokens_pass() -> None:
     """🔒 3겹 — "아무 토큰이나 통과"가 아니다. 나머지는 기존 401 경로를 탄다."""
     module = _load()
     resolve = module.build_local_dev_identity_resolver({"APP_ENV": "dev"})
@@ -114,9 +114,41 @@ def test_only_the_fixed_token_passes() -> None:
         "not-the-token",
         module.DEV_BEARER_TOKEN + "x",
         "Bearer " + module.DEV_BEARER_TOKEN,
+        module.DEV_INVITEE_TOKEN + "x",
     ]:
         with pytest.raises(jwt.InvalidTokenError):
             resolve(rejected)
+
+
+def test_the_joined_staff_gets_a_tenant_scoped_identity() -> None:
+    """🔴 **직원 화면은 이것 없이 로컬에서 열리지 않는다** (PLAN_54 C6 Phase 7).
+
+    `/work/schedule` 은 `/api/stores` → `/api/schedules/me` 순으로 부르는데, 초대 토큰이
+    product 신원을 못 받으면 첫 호출이 401 로 죽고 화면에는 *"근무표를 불러오지
+    못했습니다"* 만 뜬다 — 인증 실패가 **장애**처럼 보인다. 그 상태에서 C6 Phase 3 이 연
+    직원 입력 창은 만들어진 뒤 한 번도 브라우저에서 열린 적이 없었다.
+
+    🔒 운영과 같은 모양이다 — 합류가 끝나면 그 사람은 테넌트·`role=staff` 가 실린 JWT 로
+       같은 문을 지난다. user-scope 해석기가 두 토큰을 받는 것과 같은 이유다.
+    """
+
+    module = _load()
+    resolve = module.build_local_dev_identity_resolver({"APP_ENV": "dev"})
+
+    staff = resolve(module.DEV_INVITEE_TOKEN)
+    assert staff.actor_id == module.DEV_INVITEE_ACTOR_ID
+    assert staff.tenant_id == module.DEV_TENANT_ID
+    # 🔒 **권한을 넓힌 것이 아니다.** 역할이 `owner` 로 새면 직원 토큰이 점주 문을 지난다.
+    assert staff.role == "staff", "합류자가 점주 권한을 받았다 — RBAC 게이트가 무의미해진다"
+    # 🔒 두 신원이 **다른 사람**이어야 한다. 같으면 직원 화면이 점주 데이터를 본다.
+    assert staff.actor_id != resolve(module.DEV_BEARER_TOKEN).actor_id
+    # 🔴 **직원은 매장 범위다** — 점주가 `None` 인 것과 반대이고, 둘 다 운영 모양이다.
+    #    `schedules._self_access` 가 `identity.store_id != store_id` 를 직접 비교하므로
+    #    `None` 이면 직원 창이 열리는 즉시 403 이 되고, 화면에는 그것이 *"이 매장의
+    #    근무표를 볼 권한이 없습니다"* 로 보여 초대가 잘못된 것처럼 읽힌다.
+    assert staff.store_id == module.DEV_STORE_ID, (
+        "직원이 매장 범위가 아니다 — 자기 창이 403 이 된다"
+    )
 
 
 def test_connector_flags_stay_off() -> None:

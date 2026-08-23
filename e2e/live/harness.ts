@@ -129,6 +129,26 @@ export type LiveOperations = {
   tasks: Record<string, Record<string, number>>;
 };
 
+/**
+ * F03 근무표 사슬이 **어디까지 갔는가** — 매장별 (PLAN_54 C6 Phase 7).
+ *
+ * 🔴 `approvals` 가 이 스위트의 핵심이다. 앞의 다섯은 화면에서 한 일이 실 Postgres 에
+ *    닿았다는 증거이고, 마지막은 **그 다음 걸음이 일어났는가** 다:
+ *
+ *        준비 + run 큐  →  ❓  →  approval_requests 행 (= 검토함에 뜨는 항목)
+ *
+ *    지금 그 화살표는 끊겨 있다(`test/harness/test_prepared_decision_consumer.py` 가
+ *    사실을 들고 있다). 그래서 이 값은 **0 이어야 하고**, 배선되는 순간 `08` 이 빨개진다.
+ */
+export type LiveSchedules = {
+  cycles: number;
+  drafts: number;
+  availability: number;
+  preparations: number;
+  runs: number;
+  approvals: number;
+};
+
 export type LiveProbe = {
   stores: LiveStoreRow[];
   seed_store: LiveStoreRow | null;
@@ -138,6 +158,7 @@ export type LiveProbe = {
   billable_stores: number | null;
   invitee: LiveInvitee;
   operations: LiveOperations;
+  schedules: Record<string, LiveSchedules>;
 };
 
 /**
@@ -163,6 +184,20 @@ export function probeMargin(storeId: string): LiveMarginCounts {
       snapshots: 0,
       exceptions: 0,
       cases: 0,
+    }
+  );
+}
+
+/** 이 매장의 근무표 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
+export function probeSchedules(storeId: string): LiveSchedules {
+  return (
+    probeDatabase().schedules[storeId] ?? {
+      cycles: 0,
+      drafts: 0,
+      availability: 0,
+      preparations: 0,
+      runs: 0,
+      approvals: 0,
     }
   );
 }

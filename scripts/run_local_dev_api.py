@@ -124,12 +124,40 @@ def build_local_dev_identity_resolver(env: Mapping[str, str] | None = None):
     #
     # ⚠️ 매장 검사를 끈 것이 아니다. `require_store_in_scope` 는 스코프 판정을 건너뛴
     #    뒤에도 `require_store_exists` 로 **테넌트 경계를 그대로 확인**한다.
-    identity = ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", None)
+    # 🔴 **합류한 직원도 신원을 받아야 한다** (PLAN_54 C6 Phase 7, 실측 2026-08-23).
+    #
+    #    여기가 점주 하나만 알던 동안 **직원 화면 전체가 로컬에서 걸을 수 없었다.**
+    #    `/work/schedule` 은 `/api/stores` → `/api/schedules/me` 순으로 부르는데 첫 호출이
+    #    401 로 죽어 화면에는 *"근무표를 불러오지 못했습니다"* 만 떴다. 즉 증상이 인증이
+    #    아니라 **장애**처럼 보였고, C6 Phase 3 이 연 직원 입력 창은 만들어진 뒤 한 번도
+    #    브라우저에서 열린 적이 없었다.
+    #
+    # 🔒 **운영과 모양을 맞춘 것이다** — user-scope 해석기가 두 토큰을 받는 것과 같은 이유.
+    #    합류가 끝나면 그 사람은 `tenant_memberships` 를 가진 진짜 구성원이고, 운영에서는
+    #    테넌트·`role=staff` 가 실린 JWT 를 받아 **같은 문을 지난다.** 로컬만 그 문을 닫아
+    #    두면 로컬에서만 나는 결함이 생기고, pytest·CI 는 그것을 영원히 보지 못한다.
+    #
+    # ⚠️ 권한을 넓힌 것이 아니다 — 역할이 `staff` 라 RBAC 게이트는 그대로 걸린다.
+    #
+    # 🔴 **직원은 점주와 반대로 `store_id` 를 싣는다.** 위에서 점주가 `None` 인 것과
+    #    모순처럼 보이지만 둘 다 운영 모양이다: 점주는 tenant-wide 라 매장에 묶이지
+    #    않고(`TENANT_WIDE_ROLES_DEFAULT`), 직원은 **자기 매장 범위**다. 실제로
+    #    `schedules._self_access` 는 `identity.store_id != store_id` 를 직접 비교하므로,
+    #    `None` 을 실으면 직원 창은 열리는 즉시 403 이 된다 — 그리고 그 403 은 화면에
+    #    *"이 매장의 근무표를 볼 권한이 없습니다"* 로 보여 **초대가 잘못된 것처럼** 읽힌다
+    #    (실측 2026-08-23 — `08` 이 이 자리에서 빨개졌다).
+    identities = {
+        DEV_BEARER_TOKEN: ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", None),
+        DEV_INVITEE_TOKEN: ProductIdentity(
+            DEV_TENANT_ID, DEV_INVITEE_ACTOR_ID, "staff", DEV_STORE_ID
+        ),
+    }
 
     def resolve(token: str) -> ProductIdentity:
-        if token != DEV_BEARER_TOKEN:
+        identity = identities.get(token)
+        if identity is None:
             # 기존 401 경로를 그대로 쓴다 — 여기서 새 실패 형태를 만들지 않는다.
-            raise jwt.InvalidTokenError("local dev resolver accepts only the fixed dev token")
+            raise jwt.InvalidTokenError("local dev resolver accepts only the fixed dev tokens")
         return identity
 
     return resolve

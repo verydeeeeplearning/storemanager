@@ -1,3 +1,11 @@
+import {
+  PAYROLL_ACTION_LABEL,
+  PAYROLL_BLOCKER_LABEL,
+  PAYROLL_REVIEW_STATUS_LABEL,
+  PAYROLL_WARNING_LABEL,
+  payrollLabel,
+} from './payroll-labels';
+
 export type LiveSurfaceKey =
   | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
   | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location' | 'staff'
@@ -449,17 +457,39 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
   if (surface === 'labor') {
     if (data.external_effect !== false || data.payment_or_filing_performed !== false) return null;
     const drafts = array(data.drafts); const blockers = stringList(data.blockers);
-    if (!drafts) return null;
-    const cards = drafts.map((item): LiveCard => ({
-      id: String(item.id), title: `급여 검토 초안 · ${String(item.staff_id)}`,
-      body: item.gross === undefined ? '독립 전문가 검수 전 금액 비공개' : `총액 ${krw(item.gross)} · 실수령 참고 ${krw(item.net)}`,
-      status: String(item.review_status), meta: stringList(item.warnings).join(' · ') || String(item.calculation_scope),
-    }));
+    // 🔒 상태의 우리말은 상류가 `completion_language` 로 준다 — 화면이 번역표를 하나 더
+    //    들면 우리말이 두 곳에서 따로 자란다. 없으면 **아무것도 그리지 않는다**: 급여
+    //    화면에서 상태를 모른 채 초안만 보이면 그게 확정본인지 알 길이 없다.
+    const state = string(data.completion_language);
+    if (!drafts || !state) return null;
+    const cards = drafts.map((item): LiveCard => {
+      // 🔒 `gross` 키가 **없는 것**이 검수 전 상태다(상류가 통째로 뺀다). 값이 null 로
+      //    실려 오는 경우까지 같은 문장으로 접는다 — 둘 다 "금액을 말할 수 없다" 다.
+      const hidden = item.gross === undefined || item.gross === null;
+      const warnings = stringList(item.warnings)
+        .map((code) => payrollLabel(PAYROLL_WARNING_LABEL, code));
+      return {
+        id: String(item.id), title: `급여 검토 초안 · ${String(item.staff_id)}`,
+        body: hidden
+          ? '독립 전문가 검수 전이라 금액을 공개하지 않습니다'
+          : `총액 ${krw(item.gross)} · 실수령 참고 ${krw(item.net)}`,
+        status: payrollLabel(PAYROLL_REVIEW_STATUS_LABEL, String(item.review_status)),
+        meta: warnings.join(' · ') || '결정론 계산 검토 초안',
+      };
+    });
     return view([
-      { label: '상태', value: String(data.state) },
+      { label: '상태', value: state },
       { label: '검토 초안', value: String(drafts.length) },
       { label: '차단 사유', value: String(blockers.length), tone: blockers.length ? 'warn' : 'good' },
-    ], cards, [...blockers, '지급·신고·법률 확정은 수행하지 않습니다.']);
+    ], cards, [
+      ...blockers.map((code) => payrollLabel(PAYROLL_BLOCKER_LABEL, code)),
+      // 🔴 상류는 "무엇을 하면 열리는지" 를 `available_actions` 로 계속 보내 왔는데 화면이
+      //    한 번도 읽지 않았다. 막혔다는 말만 있고 푸는 방법이 없으면 기다리는 것 말고
+      //    할 수 있는 일이 없다.
+      ...stringList(parsed.root.available_actions)
+        .map((code) => payrollLabel(PAYROLL_ACTION_LABEL, code)),
+      '지급·신고·법률 확정은 수행하지 않습니다.',
+    ]);
   }
 
   if (surface === 'margin') {

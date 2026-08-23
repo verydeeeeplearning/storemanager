@@ -160,7 +160,14 @@ export function approvalRequestOutcome(
   if (status < 200 || status >= 300 || preparation === null) {
     return { kind: 'failed', message: '확정 요청을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.' };
   }
-  if (!preparation.usable || preparation.linkageStatus === 'blocked') {
+  // 🔒 `unavailable` 도 **영구 차단**이다 — 이 배포에 그 capability 의 런타임 아티팩트가
+  //    없다는 뜻이라 기다린다고 열리지 않는다. `queued` 로 접으면 "잠시 뒤 확인하세요" 가
+  //    나가는데, 그 잠시 뒤는 오지 않는다.
+  if (
+    !preparation.usable
+    || preparation.linkageStatus === 'blocked'
+    || preparation.linkageStatus === 'unavailable'
+  ) {
     return {
       kind: 'blocked',
       message:

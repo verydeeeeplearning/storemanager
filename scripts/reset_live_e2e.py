@@ -188,6 +188,83 @@ def _reset_operations(cur: Any) -> int:
     return removed
 
 
+#: F03 근무표 흔적 — (표, 내려야 할 트리거). **자식 → 부모 순서다**(FK).
+#:
+#: 🔴 **주기는 주 단위로 유일하다**(`UNIQUE (tenant_id, store_id, week_start)`). 그리고
+#:    작성 화면이 고르게 해 주는 주는 앞으로 4주뿐이다. 지우지 않으면 이 스위트는 **네 번
+#:    돌고 나서** 고를 주가 없어 멈추는데, 그 증상은 "고를 수 있는 주가 없습니다" 라는
+#:    정상 문구라서 **제품 결함처럼 보이지 않고 그냥 통과하지 않는다.**
+#:
+#: ⚠️ **여덟 전부가 append-only 다.** F03 은 근무표 이력이 곧 노동 근거라 지울 수 없게
+#:    막혀 있다 — `_OPERATION_TABLES` 와 같은 방식으로 잠깐 내린다.
+_SCHEDULE_TABLES: tuple[tuple[str, str], ...] = (
+    ("schedule_confirmations", "schedule_confirmations_append_only"),
+    ("schedule_approval_runtime_links", "schedule_approval_runtime_links_append_only"),
+    ("schedule_approval_preparations", "schedule_approval_preparations_append_only"),
+    ("schedule_vacancy_artifacts", "schedule_vacancy_artifacts_append_only"),
+    ("schedule_vacancies", "schedule_vacancies_append_only"),
+    ("schedule_availability_versions", "schedule_availability_versions_append_only"),
+    ("schedule_draft_versions", "schedule_draft_versions_append_only"),
+    ("schedule_cycles", "schedule_cycle_cas_only"),
+)
+
+
+def _reset_schedules(cur: Any) -> int:
+    """근무표 주기·초안·가용시간·확정 준비를 테넌트 단위로 지운다 (PLAN_54 C6 Phase 7).
+
+    🔒 **`graph_runs` 는 건드리지 않는다.** 확정 요청이 만드는 run 행은 남지만, 이 스위트의
+       판정은 전부 `schedule_approval_runtime_links` 를 지나므로 남은 run 은 어떤 단언도
+       흔들지 못한다. 반대로 `graph_runs` 를 지우려면 이벤트·체크포인트·정책 스냅샷까지
+       따라가야 하고, 그 경로에는 **감사 불변식**이 걸려 있다 — 테스트 편의로 내릴 종류의
+       보호가 아니다.
+    """
+
+    removed = 0
+    for table, trigger in _SCHEDULE_TABLES:
+        cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}")
+    try:
+        for table, _ in _SCHEDULE_TABLES:
+            cur.execute(f"DELETE FROM {table} WHERE tenant_id=%s", (DEV_TENANT_ID,))
+            removed += cur.rowcount
+    finally:
+        # 🔒 `finally` 다. 중간에 실패해도 append-only 보호가 내려간 채 남으면 안 된다.
+        for table, trigger in _SCHEDULE_TABLES:
+            cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}")
+    return removed
+
+
+def _refresh_runtime_routes(cur: Any) -> int:
+    """로컬 라우트의 `executable_digest` 를 **지금 트리**에 맞춘다 (PLAN_54 C6 Phase 7).
+
+    ## 🔴 소스를 한 줄만 고쳐도 제품이 500 을 낸다
+
+    `model_versions.version_bundle.executable_digest` 는 시드할 때의 트리 해시다. 그런데
+    `current_executable_digest()` 는 **소스에서 계산**되므로, 코드를 한 줄 고치는 순간
+    라우트와 manifest 가 갈라진다. 그러면 run 을 만드는 모든 제품 동작이
+    `VersionUnavailable` 로 죽는다 — 확정 승인 요청이 `500 internal_error` 를 냈고,
+    화면에는 *"확정 요청을 보내지 못했습니다"* 로만 보였다(실측 2026-08-23).
+
+    ⚠️ **다시 시드해도 낫지 않는다.** `seed_local_dev.py` 의 INSERT 는
+       `WHERE NOT EXISTS (… version=artifact_ref)` 라, 이미 있는 행을 **건드리지 않는다.**
+       그래서 갱신은 여기서 한다 — 리셋은 "출발 상태를 만드는" 자리다.
+
+    🔒 운영에서 이 핀은 **안전 장치**다(배포에 없는 아티팩트로 run 을 만들지 않는다).
+       여기서 하는 일은 그것을 끄는 것이 아니라, 배포가 하는 일 — 새 빌드에 맞춰 라우트를
+       갱신하는 것 — 을 dev DB 에서 대신하는 것이다.
+    """
+
+    from src.infrastructure.runtime.executable_digest import current_executable_digest
+
+    digest = current_executable_digest()
+    cur.execute(
+        "UPDATE model_versions SET version_bundle="
+        "jsonb_set(version_bundle,'{executable_digest}',to_jsonb(%s::text)) "
+        "WHERE tenant_id=%s AND version_bundle->>'executable_digest' IS DISTINCT FROM %s",
+        (digest, DEV_TENANT_ID, digest),
+    )
+    return cur.rowcount
+
+
 def guard_foreign_stores(count: int, *, allow: bool) -> None:
     """🔴 **이 DB 를 다른 세션의 데모가 쓰고 있으면 멈춘다** (실측 2026-08-22, 두 번).
 
@@ -213,8 +290,9 @@ def guard_foreign_stores(count: int, *, allow: bool) -> None:
     )
 
 
-def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int]:
-    """(매장, 구독, 스탬프 교정, F05 근거, 초대 흔적, 시드매장 활성화, F02 흔적) 각 건수."""
+def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int, int]:
+    """(매장, 구독, 스탬프 교정, F05 근거, 초대 흔적, 시드매장 활성화, F02 흔적, F03 흔적,
+    라우트 갱신) 각 건수."""
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
         # 🔒 **아무것도 지우기 전에** 남의 데이터인지 먼저 본다. 뒤에 두면 이미 지운 뒤다.
         cur.execute(
@@ -230,6 +308,10 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int]:
         evidence = _reset_margin_evidence(cur)
         # 🔒 매장 삭제보다 **앞**이다 — 셋 다 `stores` 를 참조한다.
         operations = _reset_operations(cur)
+        # 🔒 매장 삭제보다 **앞**이다 — 여덟 표 전부가 `stores` 를 참조한다.
+        schedules = _reset_schedules(cur)
+        # 🔴 지우는 것이 아니라 **맞추는** 것이다 — 소스가 바뀌면 라우트가 낡는다.
+        routes = _refresh_runtime_routes(cur)
         # 🔴 **매장의 자식 행을 먼저 지운다.** 마진 완주(C2 Phase 7)가 이 스위트가 만든
         #    매장에 `sales`·`menu_costs` 를 남기는데, 그것들이 `stores` 를 참조하므로
         #    그대로 두면 아래 삭제가 FK 위반으로 죽는다 — 그리고 그 실패는 리셋이 아니라
@@ -307,7 +389,17 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int]:
             (DEV_TENANT_ID, DEV_ACTOR_ID),
         )
         invitee += cur.rowcount
-    return stores, subscriptions, stamped, evidence, invitee, activated, operations
+    return (
+        stores,
+        subscriptions,
+        stamped,
+        evidence,
+        invitee,
+        activated,
+        operations,
+        schedules,
+        routes,
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -321,11 +413,22 @@ def main(argv: list[str]) -> int:
     dsn = argv[2] if len(argv) > 2 else ADMIN_DSN
     guard_dsn(dsn)
 
-    stores, subscriptions, stamped, evidence, invitee, activated, operations = reset(dsn, prefix)
+    (
+        stores,
+        subscriptions,
+        stamped,
+        evidence,
+        invitee,
+        activated,
+        operations,
+        schedules,
+        routes,
+    ) = reset(dsn, prefix)
     print(
         f"라이브 E2E 리셋 — 매장 {stores}건 · 구독 {subscriptions}건 삭제 "
         f"· F05 관찰 근거 {evidence}건 삭제 "
         f"· 초대 흔적 {invitee}건 삭제 · 점검·업무 {operations}건 삭제 "
+        f"· 근무표 {schedules}건 삭제 · 런타임 라우트 {routes}건 갱신 "
         f"· 시드매장 활성화 {activated}건 "
         f"· 지도검색 스탬프 교정 {stamped}건 (접두사 {prefix!r})"
     )

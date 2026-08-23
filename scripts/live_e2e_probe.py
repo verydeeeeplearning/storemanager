@@ -122,6 +122,7 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         seed_row = cur.fetchone()
         invitee = _invitee(cur)
         operations = _operations(cur)
+        schedules = _schedules(cur)
     return {
         "stores": stores,
         # 🔒 시드 매장은 **접두사 목록 밖**이다. 그런데 dev 행위자의 멤버십이 이 매장에
@@ -157,6 +158,9 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         #    다점포 단언이 통과해 버린다 — 다른 매장이 남긴 한 건이 "이 매장에서 했다"를
         #    증명한 것처럼 보인다. `margin` 이 같은 이유로 이미 매장별이다.
         "operations": operations,
+        # 🔒 **근무표도 매장별이다** (PLAN_54 C6 Phase 7). 그리고 마지막 칸(`approvals`)은
+        #    끊긴 자리를 재는 잣대다 — 준비와 run 은 생기는데 승인 행은 생기지 않는다.
+        "schedules": schedules,
     }
 
 
@@ -192,6 +196,65 @@ def _operations(cur: Any) -> dict[str, dict[str, dict[str, int]]]:
             "WHERE tenant_id=%s GROUP BY 1, 2"
         ),
     }
+
+
+def _schedules(cur: Any) -> dict[str, dict[str, int]]:
+    """F03 근무표 사슬이 **어디까지 갔는지** 매장별로 센다 (PLAN_54 C6 Phase 7).
+
+    🔴 마지막 칸(`approvals`)이 이 스위트의 핵심이다. 앞의 다섯은 점주가 화면에서 한 일이
+       실 Postgres 에 닿았다는 증거이고, `approvals` 는 **그 다음 걸음이 일어났는가** 다:
+
+           준비 + run 큐  →  ❓  →  approval_requests 행 (= 검토함에 뜨는 항목)
+
+       지금 그 화살표는 끊겨 있다(`test/harness/test_prepared_decision_consumer.py`).
+       그래서 이 값은 **0 이어야 하고**, 배선되는 순간 `08` 이 빨개진다 — 그때 spec 을
+       고치는 것이 그 작업의 일부다. 문서에 적으면 잊히지만 단언은 잊히지 않는다.
+
+    ⚠️ `graph_runs` 에는 `store_id` 가 없다. 매장별로 세려면 반드시 링크 표를 지나야 한다 —
+       테넌트 합계로 세면 다른 매장·다른 capability 의 run 이 섞인다.
+    """
+
+    keys = ("cycles", "drafts", "availability", "preparations", "runs", "approvals")
+    out: dict[str, dict[str, int]] = {}
+
+    def count(label: str, sql: str) -> None:
+        cur.execute(sql, (DEV_TENANT_ID,))
+        for store_id, value in cur.fetchall():
+            if store_id is None:
+                continue
+            out.setdefault(store_id, dict.fromkeys(keys, 0))[label] = int(value)
+
+    count(
+        "cycles",
+        "SELECT store_id::text, count(*) FROM schedule_cycles WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "drafts",
+        "SELECT store_id::text, count(*) FROM schedule_draft_versions "
+        "WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "availability",
+        "SELECT store_id::text, count(*) FROM schedule_availability_versions "
+        "WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "preparations",
+        "SELECT store_id::text, count(*) FROM schedule_approval_preparations "
+        "WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "runs",
+        "SELECT store_id::text, count(*) FROM schedule_approval_runtime_links "
+        "WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "approvals",
+        "SELECT link.store_id::text, count(item.id) FROM schedule_approval_runtime_links link "
+        "LEFT JOIN approval_requests item ON item.tenant_id=link.tenant_id "
+        "AND item.run_id=link.run_id WHERE link.tenant_id=%s GROUP BY 1",
+    )
+    return out
 
 
 def _invitee(cur: Any) -> dict[str, object]:

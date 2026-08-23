@@ -73,6 +73,10 @@ _WEB_LIB = _ROOT / "web" / "lib"
 #: import 로 읽는 어휘는 파일 경로가 필요 없다 — 그래도 `Pair` 모양을 지키려고 둔다.
 _OPERATIONS_MODULE = "src.infrastructure.api.operations"
 _OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
+_PAYROLL_GATE_PY = _ROOT / "src" / "domain" / "services" / "payroll_close_gate.py"
+_PAYROLL_GATE_MODULE = "src.domain.services.payroll_close_gate"
+_PAYROLL_LABELS_TS = _ROOT / "web" / "lib" / "payroll-labels.ts"
+_OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
 _MEMBERSHIP_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
 )
@@ -453,6 +457,45 @@ _PAIRS: tuple[Pair, ...] = (
         web_map="SCHEDULE_VIOLATION_LABEL",
         web_size=6,
         required=((_SHIFT, "ConstraintCode", 5), (_SHIFT, "ConflictCode", 2)),
+    ),
+    # ── F04 급여 마감 (C6 Phase 7) ──────────────────────────────────────────
+    # 🔴 급여 화면이 네 갈래 어휘를 **전부 원문으로** 그리고 있었다. 점주가 읽던 줄:
+    #    `blocked_pending_independent_review` · `attendance_correction_unresolved` ·
+    #    `independent_lab01_ed25519_review_missing_or_invalid`. 급여는 점주가 가장
+    #    불안해하는 화면이라, 금액이 가려진 이유를 못 읽으면 남는 인상은 "고장 났다" 다.
+    # 🔒 상태(`state`)는 여기 없다 — 상류가 같은 응답에 `completion_language` 로 우리말을
+    #    이미 싣고 있었고, 화면이 그것을 읽도록 고쳤다. 번역표를 하나 더 만들면 우리말이
+    #    두 곳에서 따로 자란다.
+    Pair(
+        label="급여 초안 검토 상태 (PAYROLL_REVIEW_STATUSES)",
+        web_file=_PAYROLL_LABELS_TS,
+        web_map="PAYROLL_REVIEW_STATUS_LABEL",
+        web_size=3,
+        required=((_PAYROLL_GATE_PY, f"import:{_PAYROLL_GATE_MODULE}:PAYROLL_REVIEW_STATUSES", 3),),
+    ),
+    Pair(
+        label="급여 초안 경고 (PAYSLIP_WARNING_CODES)",
+        web_file=_PAYROLL_LABELS_TS,
+        web_map="PAYROLL_WARNING_LABEL",
+        web_size=2,
+        required=((_PAYROLL_GATE_PY, f"import:{_PAYROLL_GATE_MODULE}:PAYSLIP_WARNING_CODES", 2),),
+    ),
+    Pair(
+        label="급여 금액 차단 사유 (PAYROLL_CLOSE_BLOCKERS)",
+        web_file=_PAYROLL_LABELS_TS,
+        web_map="PAYROLL_BLOCKER_LABEL",
+        web_size=4,
+        required=((_OPERATIONS_PY, f"import:{_OPERATIONS_MODULE}:PAYROLL_CLOSE_BLOCKERS", 4),),
+    ),
+    Pair(
+        # 🔴 이 어휘는 `available_actions` 로 계속 나가고 있었는데 **읽는 화면이 0건**
+        #    이었다 — 상류는 "무엇을 하면 열리는지" 를 말해 왔고 점주는 "막혔다" 까지만
+        #    봤다. 렌더를 붙였으니 어휘도 감시 안으로 들어온다.
+        label="급여 차단 해제 방법 (PAYROLL_CLOSE_ACTIONS)",
+        web_file=_PAYROLL_LABELS_TS,
+        web_map="PAYROLL_ACTION_LABEL",
+        web_size=3,
+        required=((_OPERATIONS_PY, f"import:{_OPERATIONS_MODULE}:PAYROLL_CLOSE_ACTIONS", 3),),
     ),
 )
 

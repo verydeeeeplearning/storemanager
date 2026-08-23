@@ -8,6 +8,7 @@ import logging
 from collections import Counter
 from collections.abc import Callable, Mapping
 from datetime import date, datetime, time, timedelta
+from types import MappingProxyType
 from typing import Annotated, Any, Literal, NoReturn, cast
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -2023,6 +2024,39 @@ DAILY_EXCEPTION_KINDS = frozenset(
     | set(_DAILY_ATTENDANCE_EXCEPTION_KIND.values())
 )
 
+#: 급여 마감 상태 코드 → 그 상태의 우리말(= 응답의 `completion_language`).
+#:
+#: 🔴 이 한국어는 **이미 응답에 실려 나가고 있었다.** 그런데 화면은 그 옆의 영문 코드를
+#:    골라 그렸다 — 점주가 `blocked_pending_independent_review` 를 읽고 있었다는 뜻이다.
+#:    코드와 우리말이 두 곳에서 따로 자라지 않도록 여기 한 표로 묶는다.
+PAYROLL_CLOSE_STATES: Mapping[str, str] = MappingProxyType(
+    {
+        "blocked_pending_independent_review": "전문가 검수 대기",
+        "needs_attendance_review": "출퇴근 예외 검토 중",
+        "blocked_recalculation_required": "승인된 정정 반영 초안 재생성 필요",
+        "not_prepared": "급여 검토용 초안 미준비",
+        "ready_for_human_review": "급여 검토용 초안 준비",
+    }
+)
+
+#: 급여 금액 노출을 막는 사유 **전량**(선언 순서 = 응답 순서). 화면이 번역해야 한다.
+PAYROLL_CLOSE_BLOCKERS: tuple[str, ...] = (
+    "independent_lab01_ed25519_review_missing_or_invalid",
+    "approved_rate_or_holiday_provenance_missing",
+    "attendance_corrections_unresolved",
+    "approved_correction_not_bound_to_payroll_draft",
+)
+
+#: 막힌 것을 **푸는 방법** 전량. `available_actions` 로 나간다.
+#:
+#: 🔴 이 목록은 오래도록 아무 화면도 읽지 않았다 — 상류는 "무엇을 하면 열리는지" 를
+#:    말해 왔는데 점주는 "막혔다" 까지만 봤다.
+PAYROLL_CLOSE_ACTIONS: tuple[str, ...] = (
+    "resolve_attendance_corrections",
+    "regenerate_payroll_review_draft",
+    "obtain_independent_expert_review",
+)
+
 
 def _aggregate_source_mode(evidence: list[SourceEvidenceDTO]) -> DataSourceMode:
     modes = {item.source_mode for item in evidence}
@@ -2370,36 +2404,39 @@ def _payroll_close_envelope(
         )
     )
 
-    blockers: list[str] = []
-    if not all(requirement_status.values()):
-        blockers.append("independent_lab01_ed25519_review_missing_or_invalid")
-    if not persisted_rules_ready:
-        blockers.append("approved_rate_or_holiday_provenance_missing")
-    if unresolved:
-        blockers.append("attendance_corrections_unresolved")
-    if approved_corrections_unproven:
-        blockers.append("approved_correction_not_bound_to_payroll_draft")
+    # 🔒 코드 목록은 위 상수가 정본이고 여기서는 조건만 잇는다(`strict=True`). 한쪽에만
+    #    코드를 더하면 조립이 즉시 터져, 화면 번역표가 조용히 낡는 일을 막는다.
+    blockers = tuple(
+        code
+        for condition, code in zip(
+            (
+                not all(requirement_status.values()),
+                not persisted_rules_ready,
+                bool(unresolved),
+                approved_corrections_unproven,
+            ),
+            PAYROLL_CLOSE_BLOCKERS,
+            strict=True,
+        )
+        if condition
+    )
     if not expert_ready:
         state = "blocked_pending_independent_review"
-        completion_language = "전문가 검수 대기"
     elif unresolved:
         state = "needs_attendance_review"
-        completion_language = "출퇴근 예외 검토 중"
     elif approved_corrections_unproven:
         state = "blocked_recalculation_required"
-        completion_language = "승인된 정정 반영 초안 재생성 필요"
     elif not safe_drafts:
         state = "not_prepared"
-        completion_language = "급여 검토용 초안 미준비"
     else:
         state = "ready_for_human_review"
-        completion_language = "급여 검토용 초안 준비"
+    completion_language = PAYROLL_CLOSE_STATES[state]
     actions = tuple(
         action
-        for condition, action in (
-            (bool(unresolved), "resolve_attendance_corrections"),
-            (approved_corrections_unproven, "regenerate_payroll_review_draft"),
-            (not expert_ready, "obtain_independent_expert_review"),
+        for condition, action in zip(
+            (bool(unresolved), approved_corrections_unproven, not expert_ready),
+            PAYROLL_CLOSE_ACTIONS,
+            strict=True,
         )
         if condition
     )
@@ -2435,7 +2472,7 @@ def _payroll_close_envelope(
                     str(rate_row.get("reviewer_key_id")) if expert_ready and rate_row else None
                 ),
             },
-            "blockers": tuple(blockers),
+            "blockers": blockers,
             "forbidden_claims": (
                 "payroll_finalized",
                 "payment_completed",
