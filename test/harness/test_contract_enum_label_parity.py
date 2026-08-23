@@ -76,7 +76,10 @@ _OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
 _PAYROLL_GATE_PY = _ROOT / "src" / "domain" / "services" / "payroll_close_gate.py"
 _PAYROLL_GATE_MODULE = "src.domain.services.payroll_close_gate"
 _PAYROLL_LABELS_TS = _ROOT / "web" / "lib" / "payroll-labels.ts"
-_OPERATIONS_PY = _ROOT / "src" / "infrastructure" / "api" / "operations.py"
+_CAMPAIGN_PY = _ROOT / "src" / "domain" / "services" / "campaign_opportunity.py"
+_CAMPAIGN_MODULE = "src.domain.services.campaign_opportunity"
+_GROWTH_PY = _ROOT / "src" / "infrastructure" / "api" / "growth.py"
+_GROWTH_MODULE = "src.infrastructure.api.growth"
 _MEMBERSHIP_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0015_phase2_platform.sql"
 )
@@ -496,6 +499,27 @@ _PAIRS: tuple[Pair, ...] = (
         web_map="PAYROLL_ACTION_LABEL",
         web_size=3,
         required=((_OPERATIONS_PY, f"import:{_OPERATIONS_MODULE}:PAYROLL_CLOSE_ACTIONS", 3),),
+    ),
+    # ── F10 캐페인 (C7 Phase 1) ────────────────────────────────────
+    Pair(
+        # 🔴 화면이 넷 중 **셋을 한 문장으로** 접고 있었다 — `recommend_campaign` 이
+        #    아니면 전부 *"근거가 부족합니다"*. 그 말이 참인 것은 `insufficient_data`
+        #    하나뿐이고, 나머지 둘은 점주가 할 일이 서로 다르다.
+        label="캐페인 판정 결과 (CampaignOutcome)",
+        web_file=_FEATURE_VOCAB,
+        web_map="CAMPAIGN_OUTCOME_HEADLINE",
+        web_size=4,
+        required=((_CAMPAIGN_PY, f"import:{_CAMPAIGN_MODULE}:CAMPAIGN_OUTCOMES", 4),),
+    ),
+    Pair(
+        # 🔒 `사유`(추천 못 할 이유)와 `한계`(추천하되 이만큼만)는 다른 어휘다.
+        #    사유는 계산된 코드라 이 표가 아니라 **행동 센서**가 대조한다
+        #    (`test_campaign_vocabulary_parity.py` — 실제로 함수를 돌려 방출될 코드를 모은다).
+        label="캐페인 한계 문구 (CAMPAIGN_LIMITATIONS)",
+        web_file=_FEATURE_VOCAB,
+        web_map="CAMPAIGN_LIMITATION_LABEL",
+        web_size=4,
+        required=((_GROWTH_PY, f"import:{_GROWTH_MODULE}:CAMPAIGN_LIMITATIONS", 4),),
     ),
 )
 

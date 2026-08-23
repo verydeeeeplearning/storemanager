@@ -219,6 +219,20 @@ class CampaignOpportunityDTO(BaseModel):
     limitations: tuple[str, ...]
 
 
+#: 추천과 **함께** 나가는 한계 문구 전체 (PLAN_54 C7 Phase 1).
+#:
+#: 🔴 이 넷은 *"추천을 어디까지 믿어야 하는지"* 를 말하는 문장이라, 읽히지
+#:    않으면 추천만 남고 단서가 사라진다 — 이 제품이 가장 피하려는 모양이다.
+#: 🔒 목록을 여기 한 곳에 둔다 — 방출 지점에 직접 적으면 화면 번역표와 대조할
+#:    대상 자체가 없어진다(C6 Phase 1 이 일일 예외 kind 에서 겪은 것과 같다).
+CAMPAIGN_LIMITATIONS: tuple[str, ...] = (
+    "capacity_uses_forecast_peak_units_as_a_local_proxy",
+    "direct_cost_margin_is_not_operating_profit",
+    "budget_is_revalidated_against_exact_plan_offer_facts",
+    "preview_only_no_external_dispatch",
+)
+
+
 class CampaignOpportunityFeatureEnvelopeDTO(FeatureEnvelopeDTO):
     data: CampaignOpportunityDTO  # type: ignore[assignment]
 
@@ -1474,12 +1488,7 @@ class PostgresGrowthService:
             excluded_counts_by_reason=excluded_counts,
             source_watermarks=source_watermarks,
             source_freshness=source_freshness,
-            limitations=(
-                "capacity_uses_forecast_peak_units_as_a_local_proxy",
-                "direct_cost_margin_is_not_operating_profit",
-                "budget_is_revalidated_against_exact_plan_offer_facts",
-                "preview_only_no_external_dispatch",
-            ),
+            limitations=CAMPAIGN_LIMITATIONS,
         )
         if decision.outcome == "recommend_campaign":
             self._case_projector.project(

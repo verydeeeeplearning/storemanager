@@ -23,6 +23,7 @@
 
 import {
   campaignLimitationLabel,
+  campaignOutcomeHeadline,
   campaignReasonLabel,
   excludedCostLabel,
   marginFieldLabel,
@@ -494,10 +495,17 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
   //    (`campaign_opportunity.py:10`) 인데 `'recommended'` 와 비교하고 있었다 —
   //    존재하지 않는 값이라 이 화면도 **영원히** "근거가 부족합니다" 였다.
   //    한 파일에서 두 번 나왔다는 건 우연이 아니라 **어휘를 손으로 옮겨 적었다**는 뜻이다.
-  if (data.outcome !== 'recommend_campaign') {
+  //
+  // 🔴 **그리고 고친 뒤에도 절반만 맞았다** (2026-08-23 정정). 나머지 셋을 한 문장으로
+  //    접었는데 *"근거가 부족"* 이 참인 것은 `insufficient_data` 하나뿐이다.
+  //    `do_not_campaign` 은 근거가 충분한데 **막는 사유**가 있는 것이고(불만율·
+  //    수신거부율 포함), 그것을 "데이터가 없다" 로 읽으면 점주는 데이터를 채우려
+  //    든다 — 정확히 반대 방향이다.
+  const outcome = data.outcome;
+  if (outcome !== 'recommend_campaign') {
     return {
       status: 'insufficient',
-      headline: '지금은 캠페인을 추천할 근거가 부족합니다.',
+      headline: campaignOutcomeHeadline(outcome),
       reasons: strings(data.reasons).map(campaignReasonLabel),
       notes,
       items: [],
@@ -505,7 +513,7 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
   }
   return {
     status: 'ready',
-    headline: '추천 가능한 캠페인 기회',
+    headline: campaignOutcomeHeadline(outcome),
     reasons: [],
     notes,
     // 🔒 한계는 **완료가 아니다.** 추천을 어디까지 믿어야 하는지를 말하는 줄이라

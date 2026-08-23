@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
 
 from src.domain.errors import InvalidValue
 
@@ -13,6 +13,33 @@ CampaignOutcome = Literal[
     "do_not_campaign",
     "insufficient_data",
 ]
+
+#: 판정 결과 어휘 전체. 화면은 네 가지를 **각각** 번역해야 한다.
+#:
+#: 🔴 셈 중 셋을 한 문장으로 접으면 거짓말이 된다(실측 2026-08-23). 웹이
+#:    `recommend_campaign` 이 아니면 전부 *"근거가 부족합니다"* 로 그렸는데,
+#:    `do_not_campaign` 은 근거가 **충분하고** 막는 사유가 있는 상태고
+#:    `observe_only` 는 여유 수량이 작을 뿐 데이터는 멀짭하다. 세 상태에서
+#:    점주가 할 일이 서로 다른데 화면은 같은 말을 했다.
+CAMPAIGN_OUTCOMES: tuple[str, ...] = get_args(CampaignOutcome)
+
+#: 필수 입력 — (사유 코드 어근, 입력 필드명). 빠진 것마다 `f"{어근}_missing"` 이 나간다.
+#:
+#: 🔒 이름 둘이 **같지 않다**(`forecast_freshness` ← `forecast_is_stale`). 그래서 한 목록으로
+#:    묶어 둔다 — 둘로 나누면 사유 코드가 입력 필드와 조용히 어긋난다.
+_REQUIRED_FIELDS: tuple[tuple[str, str], ...] = (
+    ("forecast_quality", "forecast_quality"),
+    ("forecast_freshness", "forecast_is_stale"),
+    ("expected_demand", "expected_demand_units"),
+    ("capacity", "capacity_units"),
+    ("inventory_availability", "inventory_available"),
+    ("direct_cost_margin_floor", "direct_cost_margin_floor_met"),
+    ("consented_audience", "consented_audience_count"),
+    ("quiet_hours", "quiet_hours_blocked"),
+    ("budget", "budget_available"),
+    ("recent_complaint_rate", "recent_complaint_rate"),
+    ("recent_opt_out_rate", "recent_opt_out_rate"),
+)
 
 
 @dataclass(frozen=True)
@@ -69,20 +96,9 @@ def compose_campaign_opportunity(
     if minimum_demand_gap_units < 0:
         raise InvalidValue("minimum_demand_gap_units must be non-negative")
 
-    required = {
-        "forecast_quality": inputs.forecast_quality,
-        "forecast_freshness": inputs.forecast_is_stale,
-        "expected_demand": inputs.expected_demand_units,
-        "capacity": inputs.capacity_units,
-        "inventory_availability": inputs.inventory_available,
-        "direct_cost_margin_floor": inputs.direct_cost_margin_floor_met,
-        "consented_audience": inputs.consented_audience_count,
-        "quiet_hours": inputs.quiet_hours_blocked,
-        "budget": inputs.budget_available,
-        "recent_complaint_rate": inputs.recent_complaint_rate,
-        "recent_opt_out_rate": inputs.recent_opt_out_rate,
-    }
-    missing = tuple(f"{field}_missing" for field, value in required.items() if value is None)
+    missing = tuple(
+        f"{code}_missing" for code, field in _REQUIRED_FIELDS if getattr(inputs, field) is None
+    )
     if missing:
         return CampaignOpportunityDecision("insufficient_data", missing, None, 0.0)
     assert inputs.forecast_quality is not None

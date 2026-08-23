@@ -276,6 +276,32 @@ describe('F10 캠페인', () => {
     expect(view?.reasons).toHaveLength(2);
   });
 
+  it('🔴 세 가지 거절을 한 문장으로 접지 않는다', () => {
+    // 예전에는 `recommend_campaign` 이 아니면 전부 *"근거가 부족합니다"* 였다.
+    // 그 말이 참인 것은 `insufficient_data` 하나뿐이고, 나머지 둘은 점주가 할 일이
+    // 서로 다르다 — 특히 `do_not_campaign` 을 "데이터가 없다" 로 읽으면 점주는
+    // 데이터를 채우려 든다(반대 방향이다).
+    const headline = (outcome: string, reasons: string[]) =>
+      parseCampaignView({
+        data: { outcome, reasons, causal_claim_allowed: false },
+      })?.headline;
+
+    expect(headline('do_not_campaign', ['opt_out_rate_too_high']))
+      .toBe('지금은 캠페인을 보내지 않는 편이 좋습니다.');
+    expect(headline('observe_only', ['demand_gap_below_threshold']))
+      .toBe('지금은 관찰만 권합니다 — 여유 수량이 기준에 못 미칩니다.');
+    expect(headline('insufficient_data', ['capacity_missing']))
+      .toBe('지금은 캠페인을 추천할 근거가 부족합니다.');
+  });
+
+  it('🔒 모르는 판정은 추천으로 접지 않는다', () => {
+    const view = parseCampaignView({
+      data: { outcome: 'brand_new_outcome', reasons: [], causal_claim_allowed: false },
+    });
+    expect(view?.status).toBe('insufficient');
+    expect(view?.headline).toBe('캠페인 판정을 읽지 못했습니다.');
+  });
+
   it('🔒 인과로 읽히지 않게 한계를 명시한다', () => {
     const view = parseCampaignView({
       data: { outcome: 'insufficient_data', reasons: [], causal_claim_allowed: false },

@@ -29,10 +29,6 @@ import {
 const ROOT = join(process.cwd(), '..');
 const finance = readFileSync(join(ROOT, 'src/infrastructure/api/finance.py'), 'utf8');
 const grants = readFileSync(join(ROOT, 'src/infrastructure/api/grants.py'), 'utf8');
-const campaign = readFileSync(
-  join(ROOT, 'src/domain/services/campaign_opportunity.py'),
-  'utf8',
-);
 
 /** `NAME = (\n  "a",\n  "b",\n)` 형태의 튜플에서 문자열을 뽑는다. */
 function tupleOf(source: string, name: string): string[] {
@@ -90,39 +86,18 @@ describe('지원사업 — 매장 정보 어휘', () => {
   });
 });
 
-describe('캠페인 — 판정 사유 어휘', () => {
-  /** `required = { "forecast_quality": …, }` 의 키 + 각 분기가 append 하는 리터럴. */
-  const requiredKeys = [
-    ...(campaignSafe(campaign, 'required = {') ?? '').matchAll(/"([a-z_]+)":/g),
-  ].map((m) => `${m[1]}_missing`);
-  const appended = [...campaign.matchAll(/append\("([a-z_]+)"\)/g)].map((m) => m[1]);
-  /** `CampaignOpportunityDecision(\n  "...",\n  ("reason",)` 형태의 단일 사유. */
-  const inlined = [...campaign.matchAll(/\(\s*"([a-z_]+)",\s*\)/g)].map((m) => m[1]);
-  const reasons = [...new Set([...requiredKeys, ...appended, ...inlined])];
-
-  it('정본 추출이 비어 있지 않다 (공허한 통과 방지)', () => {
-    expect(requiredKeys.length).toBe(11);
-    expect(appended.length).toBeGreaterThanOrEqual(9);
-    expect(reasons).toContain('forecast_quality_missing');
-    expect(reasons).toContain('quiet_hours_blocked');
-    expect(reasons).toContain('demand_gap_below_threshold');
-  });
-
-  it('🔒 정본의 모든 사유에 한글 라벨이 있다', () => {
-    const untranslated = reasons.filter((reason) => campaignReasonLabel(reason).includes(reason));
-    expect(
-      untranslated,
-      `한글 라벨이 없어 내부 식별자가 그대로 노출된다:\n  ${untranslated.join('\n  ')}`,
-    ).toEqual([]);
-  });
-
-  it('🔒 웹 표에 정본에 없는 사유를 지어내지 않았다', () => {
-    const invented = Object.keys(VOCAB_FOR_TEST.campaignReasons).filter(
-      (key) => !reasons.includes(key),
-    );
-    expect(invented, `정본에 없는 사유: ${invented.join(' · ')}`).toEqual([]);
-  });
-});
+/**
+ * 🔴 **이 블록은 Python 센서로 옮겼다** (PLAN_54 C7 Phase 1).
+ *
+ * 여기서는 캐페인 사유를 `campaign_opportunity.py` **소스에 정규식을 대서** 뽑았다
+ * (`required = {` 안의 `"key":` 들 + `append("...")` 들). 그 방식은 **리팩터 한 번에
+ * 실명한다** — 사유 코드를 상수 목록으로 묶자 `required = {` 가 사라졌고, 정본
+ * 추출이 11개 → 0개로 줄어 두 테스트가 한꺼번에 빨개졌다(실측 2026-08-23).
+ *
+ * 🥇 대체본은 더 강하다: `test/harness/test_campaign_vocabulary_parity.py` 는 정규식이
+ *    아니라 **진짜 함수를 모든 분기로 돌려** 방출된 코드를 모은다. 계산식이 바뀌면
+ *    그대로 따라오고, 양방향(누락·지어낸 코드) 다 본다. 뷰테이션 5종으로 확인했다.
+ */
 
 describe('마진 — 없는 입력 어휘', () => {
   /** `missing.append(f"sales.row:{…}` / `missing.append("sales")` 양쪽을 본다. */

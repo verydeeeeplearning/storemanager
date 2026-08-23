@@ -83,13 +83,46 @@ const CAMPAIGN_REASON_LABEL: Record<string, string> = {
  * 🔒 `사유`(추천 못 할 이유)와 `한계`(추천하되 이만큼만)는 **다른 어휘**다. 한 맵에
  *    섞으면 어느 쪽이 빠졌는지 알 수 없어진다.
  */
+/**
+ * F10 판정 결과 네 가지 — `campaign_opportunity.CAMPAIGN_OUTCOMES` (PLAN_54 C7 Phase 1).
+ *
+ * 🔴 **셋을 한 문장으로 접고 있었다** (실측 2026-08-23). `recommend_campaign` 이 아니면
+ *    전부 *"지금은 캠페인을 추천할 근거가 부족합니다"* 였는데, 그 말이 참인 것은
+ *    `insufficient_data` 하나뿐이다:
+ *
+ *    · `do_not_campaign` — 근거는 **충분하고** 막는 사유가 있다(재고·마진·수신거부율 …)
+ *    · `observe_only`    — 데이터는 멀쩡하고 **여유 수량이 적을** 뿐이다
+ *
+ *    셋에서 점주가 할 일이 서로 다른데 화면은 같은 말을 했다. 특히 `do_not_campaign` 의
+ *    사유에는 불만율·수신거부율처럼 **보내면 안 되는 신호**가 섞여 있어, "데이터가 없다"
+ *    로 읽히면 점주는 데이터를 채우려 든다 — 정확히 반대 방향이다.
+ */
+const CAMPAIGN_OUTCOME_HEADLINE: Record<string, string> = {
+  recommend_campaign: '추천 가능한 캠페인 기회',
+  observe_only: '지금은 관찰만 권합니다 — 여유 수량이 기준에 못 미칩니다.',
+  do_not_campaign: '지금은 캠페인을 보내지 않는 편이 좋습니다.',
+  insufficient_data: '지금은 캠페인을 추천할 근거가 부족합니다.',
+};
+
+/**
+ * ⚠️ 인자를 `unknown` 으로 받는다 — **모양 검사가 여기 안에 있어야** 하기 때문이다.
+ *    호출층에서 `typeof data.outcome === 'string'` 을 쓰면 `test_feature_view_vocabulary_parity`
+ *    가 그 `'string'` 을 **비교하는 계약값**으로 읽고 빨개진다(실측 2026-08-23).
+ *    그 센서를 넣는 쪽이 맞다 — 누군가 없는 값과 비교해 화면을 통째로 비우는 사고를
+ *    이미 두 번 잡았다. 센서를 피하지 말고 **모양을 맞추는다.**
+ */
+export function campaignOutcomeHeadline(outcome: unknown): string {
+  // 🔒 모르는 결과를 **추천으로 접지 않는다.** 판단할 수 없으면 판단하지 않았다고 말한다.
+  const known = typeof outcome === 'string' ? CAMPAIGN_OUTCOME_HEADLINE[outcome] : undefined;
+  return known ?? '캠페인 판정을 읽지 못했습니다.';
+}
+
 const CAMPAIGN_LIMITATION_LABEL: Record<string, string> = {
   capacity_uses_forecast_peak_units_as_a_local_proxy:
     '처리 가능 수량은 예측 피크값을 대신 쓴 근사치입니다',
   direct_cost_margin_is_not_operating_profit: '여기의 마진은 영업이익이 아닙니다 (직접원가 기준)',
   budget_is_revalidated_against_exact_plan_offer_facts: '예산은 실제 발송안에서 다시 확인합니다',
   preview_only_no_external_dispatch: '미리보기까지만 — 외부로 발송하지 않습니다',
-  forecast_peak_units_proxy: '예측 피크값을 대신 쓴 근사치입니다',
 };
 
 export function campaignLimitationLabel(limitation: string): string {
@@ -209,6 +242,8 @@ export const VOCAB_FOR_TEST = {
   excludedCosts: EXCLUDED_COST_LABEL,
   storeFacts: STORE_FACT_LABEL,
   campaignReasons: CAMPAIGN_REASON_LABEL,
+  campaignLimitations: CAMPAIGN_LIMITATION_LABEL,
+  campaignOutcomes: CAMPAIGN_OUTCOME_HEADLINE,
   marginFields: MARGIN_FIELD_LABEL,
   marginPrefixes: MARGIN_FIELD_PREFIX,
 } as const;
