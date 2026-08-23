@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { CaseDetailShell } from '@/components/CaseDetailShell';
+import { GrantDossierActions } from '@/components/GrantDossierActions';
 import { parseGrantDossier } from '@/lib/grant-dossier';
 
 /**
@@ -10,10 +11,9 @@ import { parseGrantDossier } from '@/lib/grant-dossier';
  *    쓰기 6종, 상태 9개, 전용 마이그레이션(`0060`)에 테이블 여섯과 RLS 트리거까지 있는데
  *    화면이 0장이라 그 전부가 도착한 적이 없다.
  *
- * ⚠️ **아직 들어오는 문이 없다.** 준비를 시작하는 쓰기(동의 + `POST /v1/grants/{id}/
- *    dossiers`)는 Phase 6 이 붙인다. 그때까지 이 화면은 주소를 알아야만 열린다 —
- *    그 공백은 `test_deep_screens_are_reachable` 에 이유와 함께 등재했고,
- *    `test_grant_dossier_entrance.py` 가 **문이 생기는 날 빨개진다.**
+ * 🔒 들어오는 문은 **공고 상세의 '서류 준비 시작'** 이다(C9 Phase 6). 시작하면 그
+ *    자리에서 만들어진 `case_id` 로 여기로 데려온다 — 안 데려가면 점주는 그 id 를
+ *    알 방법이 없고, 그것이 이 표면이 오래 도달 불가였던 이유 그 자체였다.
  */
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +33,7 @@ export default async function GrantDossierPage({
       subtitle="초안까지 · 접수는 직접"
       back="/store/grants"
       parse={parseGrantDossier}
+      footer={({ detail }) => <GrantDossierActions context={detail.dossier ?? null} />}
     />
   );
 }

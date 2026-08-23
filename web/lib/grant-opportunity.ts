@@ -22,6 +22,7 @@
  */
 
 import type { CaseDetail, DetailFact } from '@/lib/case-detail';
+import type { DossierStartContext } from '@/lib/dossier-actions';
 import { grantBlockReasonLabel, storeFactLabel } from '@/lib/feature-vocab';
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -173,6 +174,7 @@ export function parseGrantOpportunity(payload: unknown): CaseDetail | null {
     timeline: [],
     limits: limits(data),
     sourceLink: sourceLink(data) ?? (citations[0] ? { label: '근거 문서 보기', href: citations[0] } : null),
+    grantStart: start(data, id),
   };
 }
 
@@ -181,4 +183,21 @@ function sourceLink(data: Record<string, unknown>): { label: string; href: strin
   const href = text(data.source_url);
   if (!href || !/^https?:\/\//i.test(href)) return null;
   return { label: '공고 원문 보기', href };
+}
+
+/**
+ * 준비 시작에 필요한 계약 값.
+ *
+ * 🔒 `source_version` 은 화면에 그리지 않는다(64자 해시). 그런데 생성 본문이 요구하므로
+ *    **표시와 따로** 싣는다 — 없으면 시작 버튼이 눌린 뒤에야 422 로 죽는다.
+ */
+function start(data: Record<string, unknown>, opportunityId: string): DossierStartContext | null {
+  const sourceVersion = text(data.source_version);
+  if (!sourceVersion) return null;
+  return {
+    opportunityId,
+    sourceVersion,
+    deadline: text(data.deadline),
+    preparationAllowed: data.preparation_allowed === true,
+  };
 }

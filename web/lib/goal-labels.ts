@@ -26,6 +26,10 @@ const GOAL_LABEL: Record<string, string> = {
   'goal:restore-schedule-coverage': '근무 공백을 메웁니다',
   'goal:review-attendance-correction': '근태 정정을 검토합니다',
   'goal:f05-margin-input-correction': '마진 계산에 빠진 입력을 채웁니다',
+  // 🔒 **웹이 만드는 유일한 목표다** (PLAN_54 C9 Phase 6). `grants.py` 는 준비실의
+  //    `goal_ref` 를 패턴만 검증하고 호출자가 준 값을 그대로 저장하므로, 이 값의
+  //    생산자는 `lib/dossier-actions.ts` 다. 그 예외는 센서에 등재돼 있다.
+  'goal:grant-application-preparation': '지원사업 서류를 준비합니다',
   // `operation_session_case_projection.py` 가 `OperationKind` 를 붙여 만든다.
   'goal:operation-session:open': '오픈 점검을 끝냅니다',
   'goal:operation-session:close': '마감 점검을 끝냅니다',

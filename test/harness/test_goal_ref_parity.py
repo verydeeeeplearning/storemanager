@@ -80,13 +80,37 @@ def _production_goal_refs() -> set[str]:
     return refs
 
 
+#: 🔴 **웹이 만드는 목표** (PLAN_54 C9 Phase 6). 이 레포에서 목표는 언제나 백엔드가
+#: 세웠는데, 준비실만 예외다 — `grants.py:1445` 는 `goal_ref` 를 패턴만 검증하고 호출자가
+#: 준 값을 그대로 저장한다. 그래서 생산자가 `web/lib/dossier-actions.ts` 다.
+#: 🔒 canon 에 조용히 합치지 않고 여기 적어 둔다. 백엔드가 이 목표를 세우기 시작하면
+#:    아래 검사가 빨개져 목록을 줄이라고 말한다 — 시드 예외와 같은 규약이다.
+_WEB_ORIGINATED: dict[str, Path] = {
+    "goal:grant-application-preparation": _ROOT / "web" / "lib" / "dossier-actions.ts",
+}
+
+
 def _expanded_goal_refs() -> set[str]:
-    """**화면에 실제로 도달할 수 있는** 목표 전부 = production + 우리 시드.
+    """**화면에 실제로 도달할 수 있는** 목표 전부 = production + 우리 시드 + 웹이 만드는 것.
 
     ⚠️ 시드는 제품이 아니지만 **같은 화면에 뜬다.** 어휘를 production 으로만 좁히면
        시연에서만 영문이 뜨고, 그 실패는 제품 결함처럼 보인다.
     """
-    return _production_goal_refs() | _goal_refs_in(_SEED)
+    return _production_goal_refs() | _goal_refs_in(_SEED) | set(_WEB_ORIGINATED)
+
+
+def test_the_web_originated_goal_is_still_web_originated() -> None:
+    """🔒 등재가 낡지 않게 붙든다.
+
+    ① 그 파일이 실제로 그 문자열을 만들고 있는가 — 아니면 죽은 등재다.
+    ② 백엔드가 같은 목표를 세우기 시작했는가 — 그러면 예외가 아니라 canon 이다.
+    """
+    for ref, path in _WEB_ORIGINATED.items():
+        source = path.read_text(encoding="utf-8")
+        assert f"'{ref}'" in source, f"`{path.name}` 이 더 이상 `{ref}` 를 만들지 않는다."
+        assert ref not in _production_goal_refs(), (
+            f"백엔드가 `{ref}` 를 세우기 시작했다 — 예외 목록에서 빼라."
+        )
 
 
 def _web_goal_labels() -> dict[str, str]:

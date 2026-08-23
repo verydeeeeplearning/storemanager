@@ -52,10 +52,6 @@ _REACHED_OTHERWISE: dict[str, str] = {
     "/store/incidents/[incidentId]": "사고 목록 행에서 계산된 링크로 들어온다",
     "/store/inquiries/[caseId]": "문의 목록 행에서 계산된 링크로 들어온다",
     "/store/grants/[opportunityId]": "지원사업 목록 행에서 계산된 링크로 들어온다",
-    # 🔴 **아직 문이 없다** (PLAN_54 C9 Phase 5). 준비를 시작하는 쓰기가 Phase 6 이라
-    #    지금은 주소를 알아야만 열린다. 이 면제가 낡는 것을 막는 짝이 있다 —
-    #    `test_grant_dossier_entrance.py` 가 **문이 생기는 날 빨개진다.**
-    "/store/grants/dossiers/[caseId]": "아직 들어가는 문이 없다(Phase 6이 만든다)",
 }
 
 

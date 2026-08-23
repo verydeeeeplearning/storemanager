@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { CaseDetailShell } from '@/components/CaseDetailShell';
+import { GrantDossierStart } from '@/components/GrantDossierStart';
 import { parseGrantOpportunity } from '@/lib/grant-opportunity';
 
 /**
@@ -11,8 +12,9 @@ import { parseGrantOpportunity } from '@/lib/grant-opportunity';
  *    제목으로 떨어뜨리고 있었으므로(C9 Phase 2 에서 고쳤다), 링크를 붙였더라도
  *    착지하지 못했을 것이다.
  *
- * 🔒 **조치를 그리지 않는다.** 서류 초안(dossier)은 `F06_DOSSIER_ROOM` 게이트 뒤의
- *    별도 걸음이다(C9 Phase 5·6). 배선 없이 버튼만 두면 100% 실패하는 자리가 된다.
+ * 🔒 **준비 시작만** 그린다(C9 Phase 6). 나머지 조치는 준비실 안에 있다. 시작은
+ *    `F06_DOSSIER_ROOM` 게이트 뒤이고, 준비할 수 없는 공고에는 버튼을 만들지 않는다 —
+ *    눌러 봐야 거부인 버튼은 없는 것보다 나쁘다.
  */
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +34,9 @@ export default async function GrantOpportunityPage({
       subtitle="접수는 직접 · 이 화면은 준비까지"
       back="/store/grants"
       parse={parseGrantOpportunity}
+      footer={({ storeId, detail }) => (
+        <GrantDossierStart storeId={storeId} context={detail.grantStart} />
+      )}
     />
   );
 }

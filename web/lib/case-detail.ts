@@ -20,6 +20,7 @@
 
 import { LIST_KIND_LABEL, LIST_STATE_LABEL } from '@/lib/feature-views';
 import { parseCustomerReplyContext, type CustomerReplyContext } from '@/lib/customer-reply';
+import type { DossierActionContext, DossierStartContext } from '@/lib/dossier-actions';
 import type { OrderProposalContext } from '@/lib/order-actions';
 import {
   customerSensitivityLabel,
@@ -73,6 +74,16 @@ export type CaseDetail = {
    *    않으면 그 문장은 안내가 아니라 떠넘기기가 된다. 사고·문의에는 없다.
    */
   readonly sourceLink?: { readonly label: string; readonly href: string } | null;
+  /**
+   * 공고 상세에만 있는 **준비 시작 재료** (PLAN_54 C9 Phase 6).
+   *
+   * 🔒 `reply`·`order` 와 같은 이유로 사람 말과 따로 싣는다 — 시작할지 말지는
+   *    계약 값(준비 가능 여부·공고 판 번호)으로 판단해야 하고, 문구를 다듬는
+   *    순간 조치가 사라지는 자리를 만들지 않는다.
+   */
+  readonly grantStart?: DossierStartContext | null;
+  /** 준비실에만 있는 **조치 판단 재료**. 봉투의 `available_actions` 가 여기 담긴다. */
+  readonly dossier?: DossierActionContext | null;
 };
 
 function record(value: unknown): Record<string, unknown> | null {

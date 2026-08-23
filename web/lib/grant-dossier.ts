@@ -21,6 +21,7 @@
  */
 
 import type { CaseDetail, DetailFact } from '@/lib/case-detail';
+import type { DossierActionContext } from '@/lib/dossier-actions';
 import {
   dossierActionLabel,
   dossierJobStatusLabel,
@@ -172,6 +173,16 @@ export function parseGrantDossier(payload: unknown): CaseDetail | null {
     facts,
     timeline: timeline(data),
     limits: limits(data),
+    dossier: {
+      caseId,
+      version: typeof data.version === 'number' ? data.version : null,
+      actions,
+      // 🔒 **아직 안 고른 것만** 넘긴다 — 이미 고른 서류에 버튼을 다시 달면
+      //    누르는 순간 상태기계가 거절한다.
+      unselectedDocuments: documents
+        .filter((item) => text(item.selected_at) === null)
+        .map((item) => String(item.document_ref)),
+    },
   };
 }
 
