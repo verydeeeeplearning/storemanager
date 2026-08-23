@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import {
   DOSSIER_ACTION_COPY,
+  DOSSIER_ENVELOPE,
   actionPath,
   documentSelectPath,
   openActions,
@@ -16,8 +17,8 @@ import {
   versionBody,
   type DossierActionContext,
 } from '@/lib/dossier-actions';
-import { incidentActionOutcome } from '@/lib/incident-closure';
 import { orderActionCopy } from '@/lib/order-actions';
+import { writeOutcome } from '@/lib/write-action';
 
 /**
  * 준비실 안에서 하는 **변경** (PLAN_54 C9 Phase 6).
@@ -55,9 +56,10 @@ export function GrantDossierActions({ context }: { context: DossierActionContext
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const outcome = incidentActionOutcome(
+      const outcome = writeOutcome(
         response.status,
         await response.json().catch(() => null),
+        DOSSIER_ENVELOPE,
       );
       if (outcome.kind === 'applied') {
         setPhase({ kind: 'idle' });

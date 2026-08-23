@@ -5,13 +5,14 @@ import { useState } from 'react';
 
 import {
   DOSSIER_CONSENT,
+  DOSSIER_ENVELOPE,
   createBody,
   createPath,
   startIssues,
   type DossierStartContext,
 } from '@/lib/dossier-actions';
-import { incidentActionOutcome } from '@/lib/incident-closure';
 import { orderActionCopy } from '@/lib/order-actions';
+import { writeOutcome } from '@/lib/write-action';
 
 /**
  * 준비실에 **들어가는 문** (PLAN_54 C9 Phase 6).
@@ -85,7 +86,7 @@ export function GrantDossierStart({
         ),
       });
       const payload: unknown = await response.json().catch(() => null);
-      const outcome = incidentActionOutcome(response.status, payload);
+      const outcome = writeOutcome(response.status, payload, DOSSIER_ENVELOPE);
       if (outcome.kind === 'applied') {
         const caseId = caseIdOf(payload);
         // 🔒 만들자마자 **그 준비실로 데려간다.** 안 데려가면 점주는 `case_id` 를 알 수

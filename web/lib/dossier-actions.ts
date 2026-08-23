@@ -30,6 +30,17 @@ export type DossierIssue = { readonly field: string; readonly message: string };
  * 🔒 세 값이 모두 백엔드 조회 조건과 같아야 한다. `version` 은 우리가 정하는 동의문
  *    버전이고 나머지 둘은 계약이 정한다.
  */
+import type { WriteEnvelope } from '@/lib/write-action';
+
+/**
+ * 🔴 **준비실만 봉투가 다르다.** 이 계열 7경로는 전부
+ * `GrantDossierFeatureEnvelopeDTO` 를 돌려주므로 결과가 `item` 이 아니라 `data` 에 있다.
+ * 사고·발주 쪽 판정기(`INCIDENT_ENVELOPE`)를 그대로 재사용하면 **201 을 실패로 읽고**,
+ * 생성이 멱등이라 다시 눌러도 같은 실패가 나온다(실측 2026-08-23 — 이 화면들이 실제로
+ * 그 상태였다). 근거는 `test/harness/test_write_envelope_parity.py` 가 고정한다.
+ */
+export const DOSSIER_ENVELOPE: WriteEnvelope = 'data';
+
 export const DOSSIER_CONSENT = {
   purpose: 'grant_application_preparation',
   channel: 'product',

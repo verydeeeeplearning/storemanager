@@ -25,6 +25,8 @@
  */
 
 /** 지금 점주가 할 수 있는 한 걸음. 🔒 **둘 이상 열지 않는다** — 상태기계가 하나만 허락한다. */
+import { writeOutcome, type WriteEnvelope, type WriteOutcome } from '@/lib/write-action';
+
 export type IncidentStage =
   | { readonly kind: 'acknowledge' }
   | { readonly kind: 'close' }
@@ -128,29 +130,17 @@ export function reopenBody(input: {
  * 🔒 `conflict` 를 일반 실패로 접지 않는다 — 같은 요청을 다시 보내면 **같은 409** 다.
  *    "잠시 후 다시" 를 권하면 점주는 될 때까지 누른다.
  */
-export type IncidentActionOutcome =
-  | { readonly kind: 'applied' }
-  | { readonly kind: 'conflict' }
-  | { readonly kind: 'denied' }
-  | { readonly kind: 'gated' }
-  | { readonly kind: 'invalid' }
-  | { readonly kind: 'failed' };
+export type IncidentActionOutcome = WriteOutcome;
+
+/**
+ * 🔒 사고·발주·재고·응대는 전부 `{item: …}` 봉투다. 이 상수가 그 사실을 **한 자리에**
+ *    적어 둔다 — 준비실(`DOSSIER_ENVELOPE`)만 `{data: …}` 이고, 그 차이를 모르고 이
+ *    함수를 재사용하면 성공이 영원히 실패로 보인다(`write-action.ts` 머리말).
+ */
+export const INCIDENT_ENVELOPE: WriteEnvelope = 'item';
 
 export function incidentActionOutcome(status: number, payload: unknown): IncidentActionOutcome {
-  const body =
-    typeof payload === 'object' && payload !== null && !Array.isArray(payload)
-      ? (payload as Record<string, unknown>)
-      : null;
-  if (status === 200 || status === 201) {
-    // 🔒 응답에 바뀐 사고가 없으면 성공으로 읽지 않는다 — 화면을 새로 그릴 근거가 없다.
-    const item = body?.item;
-    return typeof item === 'object' && item !== null ? { kind: 'applied' } : { kind: 'failed' };
-  }
-  if (status === 403) return { kind: 'denied' };
-  if (status === 503 && typeof body?.featureFlag === 'string') return { kind: 'gated' };
-  if (status === 409) return { kind: 'conflict' };
-  if (status === 400 || status === 422) return { kind: 'invalid' };
-  return { kind: 'failed' };
+  return writeOutcome(status, payload, INCIDENT_ENVELOPE);
 }
 
 /** 결과 → 점주에게 할 말. 🔒 영구 차단에 "잠시 후" 를 붙이지 않는다. */
