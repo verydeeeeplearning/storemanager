@@ -19,6 +19,7 @@
  */
 
 import { LIST_KIND_LABEL, LIST_STATE_LABEL } from '@/lib/feature-views';
+import { parseCustomerReplyContext, type CustomerReplyContext } from '@/lib/customer-reply';
 import {
   customerSensitivityLabel,
   incidentEventLabel,
@@ -49,6 +50,13 @@ export type CaseDetail = {
   readonly timeline: readonly DetailFact[];
   /** 이 화면이 **하지 않는 일**. 비어 있으면 안 된다. */
   readonly limits: readonly string[];
+  /**
+   * 문의에만 있는 **조치 판단 재료** (PLAN_54 C7 Phase 4).
+   *
+   * 🔒 표시용 사실과 따로 싣는다 — 조치를 열지 말지는 계약 값으로 판단해야 하고,
+   *    사람 말로 판단하면 문구를 다듬는 순간 조치가 사라진다. 사고에는 없다(`undefined`).
+   */
+  readonly reply?: CustomerReplyContext | null;
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -164,6 +172,7 @@ export function parseCustomerCaseDetail(payload: unknown): CaseDetail | null {
       ),
     ],
     timeline: [],
+    reply: parseCustomerReplyContext(payload),
     limits: [
       '이 화면은 답변을 게시하거나 고객에게 보내지 않습니다.',
       '게시는 승인 뒤 사람이 직접 하거나 Outbox 가 맡습니다.',
