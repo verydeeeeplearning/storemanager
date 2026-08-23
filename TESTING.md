@@ -195,6 +195,29 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 STORE_OS_LIVE_TESTS=1 pytest -m live   # 크레덴셜 있을 때만
 ```
 
+🔴 **한 번에 한 세션만 돌린다 — 이제 자물쇠가 강제한다** (2026-08-23).
+
+로컬 Postgres(`storeos`)는 체크아웃 사이에 공유되고 `pg_migrated` 가 세션마다
+`DROP SCHEMA public CASCADE` 로 시작한다. 두 세션이 겹치면 한쪽이 만든 표를 다른 쪽이
+지우고, 그 실패는 **무관한 테스트에서 무관한 모양으로** 나타난다 — 실측:
+
+```
+.EFEFF.....FFFEEEFEEFEFEFE.....FFFFFFFF...F.F.....E....  [ 14%]
+```
+
+🥇 **이 그림은 코드 결함과 구별되지 않는다.** 그래서 개별 실패를 읽기 전에 물어라 —
+*"좁은 변경이 무관한 것을 이렇게 많이 죽일 수 있나"*. 지금은 물을 필요가 없다:
+`pg_migrated` 가 **부수기 전에** advisory lock 을 잡고, 못 잡으면 0.4초 만에 멈추며
+누가 쥐고 있는지(pid·시작시각)를 말한다. 자물쇠는 연결이 끊기면 스스로 풀리므로
+크래시한 실행이 다음 실행을 영구히 막지 않는다.
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 자물쇠를 `DROP SCHEMA` **앞**에서 잡는가 · 세션 내내 쥐고 있는가(generator) · 못 잡으면 `pytest.fail` 로 멈추는가 | `test/harness/test_shared_db_single_session.py` |
+
+⚠️ 병행이 꼭 필요하면 **다른 DB 를 준다** — `STOREOS_TEST_ADMIN_DSN`·`STOREOS_TEST_APP_DSN`.
+(§D 의 로컬 개발 DB `storeos_dev`, live E2E 의 `storeos_live` 가 분리돼 있는 이유와 같다.)
+
 ## 2. 계층 구조 (Clean Architecture)
 - `src/domain/interfaces/ports/` — **contract-first** 포트(계약) 패키지. import 표면은 `src.domain.interfaces.ports`(모든 public 이름을 `__init__.py`가 명시 재수출), 물리 파일은 주제별 분할. capability·infra가 의존할 단일 표면.
 - `test/conftest.py` — `awaiting_impl` 자동 skip 훅 + 공통 픽스처(actor/tenant/페이크).
