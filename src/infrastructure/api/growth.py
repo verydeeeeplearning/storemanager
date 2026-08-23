@@ -48,6 +48,13 @@ from src.domain.services.campaign_opportunity import (
     CampaignOpportunityInputs,
     compose_campaign_opportunity,
 )
+from src.domain.services.campaign_send_window import (
+    CAMPAIGN_CANDIDATE_WINDOW,
+    CAMPAIGN_SEND_END_HOUR,
+    CAMPAIGN_SEND_START_HOUR,
+    hour_is_quiet,
+    window_is_quiet_hours_blocked,
+)
 from src.domain.services.case_ownership import CaseOwnership, resolve_case_ownership
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.approval import canonical_payload_hash
@@ -86,6 +93,22 @@ _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _STORE_TIMEZONE = ZoneInfo("Asia/Seoul")
 _F10_POLICY_VERSION = "f10.mvp.preview-policy.v1"
 _F10_MARGIN_FLOOR = 0.2
+
+#: 🔒 **공급자가 없는 입력**이다 — 값이 아니라 *"왜 True 인가"* 를 이름으로 남긴다.
+#:    미리보기는 외부로 나가지 않아 비용이 0이고, 예산 상한은 발송안(`CampaignPlanBody`)
+#:    에서야 존재한다. 이 공백은 harness 가 등재한다.
+_F10_PREVIEW_BUDGET_AVAILABLE = True
+
+#: 캠페인을 **보낼 수 없는** 고객의 사유. 순서가 곧 판정 순서다(위가 먼저 걸린다).
+#:
+#: 🔴 밖으로 꺼낸 이유는 화면 번역표와 대조하기 위해서다. 인라인 딕셔너리이던 동안
+#:    이 세 코드는 **읽는 곳이 0건**이었고, 점주는 *"동의한 고객이 없습니다"* 만 보고
+#:    몇 명이 왜 빠졌는지 알 수 없었다 — 그러면 할 일을 정할 수가 없다.
+CAMPAIGN_AUDIENCE_EXCLUSIONS: tuple[str, ...] = (
+    "consent_missing_or_revoked",
+    "opted_out",
+    "frequency_cap_reached",
+)
 _F10_FREQUENCY_CAP = 1
 
 
@@ -295,8 +318,9 @@ class CampaignPlanBody(BaseModel):
             raise ValueError("scheduled_at must be timezone-aware")
         if not self.offer.valid_from <= self.scheduled_at < self.offer.valid_until:
             raise ValueError("scheduled_at must be inside the offer validity window")
-        local_hour = self.scheduled_at.astimezone(_STORE_TIMEZONE).hour
-        if local_hour < 8 or local_hour >= 21:
+        # 🔒 시간 리터럴을 여기 다시 적지 않는다 — 예전에는 `8`·`21` 이 인라인이었고,
+        #    읽기 경로는 그 규칙을 **아예 보지 않았다**(`quiet_hours_blocked=False`).
+        if hour_is_quiet(self.scheduled_at.astimezone(_STORE_TIMEZONE).hour):
             raise ValueError("scheduled_at violates campaign quiet hours")
         if self.expected_cost_krw > self.offer.budget_cap_krw:
             raise ValueError("expected_cost_krw exceeds the frozen budget cap")
@@ -1297,11 +1321,7 @@ class PostgresGrowthService:
                 )
                 complaint_row = dict(cur.fetchone() or {})
 
-        excluded_counts = {
-            "consent_missing_or_revoked": 0,
-            "opted_out": 0,
-            "frequency_cap_reached": 0,
-        }
+        excluded_counts = dict.fromkeys(CAMPAIGN_AUDIENCE_EXCLUSIONS, 0)
         eligible_profile_refs: list[str] = []
         for row in customer_rows:
             if not str(row.get("consent_ref") or ""):
@@ -1369,8 +1389,17 @@ class PostgresGrowthService:
                 inventory_available=inventory_available,
                 direct_cost_margin_floor_met=direct_cost_margin_floor_met,
                 consented_audience_count=len(eligible_profile_refs),
-                quiet_hours_blocked=False,
-                budget_available=True,
+                # 🔴 예전에는 **손으로 `False`** 였다. 도메인에 `quiet_hours_blocked`
+                #    분기가 있는데 production 에서는 한 번도 발화할 수 없었다 —
+                #    "미설정" 이 아니라 **관대한 동작**이 박혀 있었던 것이다.
+                quiet_hours_blocked=window_is_quiet_hours_blocked(CAMPAIGN_CANDIDATE_WINDOW),
+                # ⚠️ 예산에는 **공급자가 없다.** 이 조회는 발송안보다 앞서 돌아서
+                #    상한(`CampaignOfferFactsDTO.budget_cap_krw`)이 아직 존재하지 않고,
+                #    미리보기 자체는 외부로 나가지 않아 비용이 0이다. 그래서 값이
+                #    아니라 **이유가 있는 상수**로 둔다 —
+                #    `test/harness/test_campaign_inputs_have_suppliers.py` 가 이 공백을
+                #    등재하고, 공급자가 생기면 그 단언이 먼저 빨개진다.
+                budget_available=_F10_PREVIEW_BUDGET_AVAILABLE,
                 recent_complaint_rate=recent_complaint_rate,
                 recent_opt_out_rate=recent_opt_out_rate,
             )
@@ -1407,9 +1436,14 @@ class PostgresGrowthService:
             "direct_cost_margin_floor_met": direct_cost_margin_floor_met,
             "consented_audience_count": len(eligible_profile_refs),
             "audience_frequency_cap": _F10_FREQUENCY_CAP,
-            "quiet_hours_blocked": False,
-            "quiet_hours_basis": "fixed_non_dispatching_preview_window",
-            "budget_available": True,
+            # 🔒 판정과 **같은 함수**에서 나온 값이다. 예전에는 이 두 줄이 각각
+            #    독립된 리터럴이라, 규칙이 바뀌어도 화면은 옛말을 계속 했다.
+            "quiet_hours_blocked": window_is_quiet_hours_blocked(CAMPAIGN_CANDIDATE_WINDOW),
+            "quiet_hours_basis": (
+                f"local_send_hours_{CAMPAIGN_SEND_START_HOUR:02d}_to_{CAMPAIGN_SEND_END_HOUR:02d}"
+            ),
+            "candidate_window": CAMPAIGN_CANDIDATE_WINDOW,
+            "budget_available": _F10_PREVIEW_BUDGET_AVAILABLE,
             "budget_basis": "preview_has_no_external_dispatch_cost",
             "recent_complaint_rate": recent_complaint_rate,
             "recent_opt_out_rate": recent_opt_out_rate,

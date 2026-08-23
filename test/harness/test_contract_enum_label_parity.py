@@ -548,6 +548,14 @@ _PAIRS: tuple[Pair, ...] = (
         required=((_INCIDENTS_PY, "IncidentSummaryDTO.runbook_status", 2),),
     ),
     Pair(
+        # 🔴 백엔드가 **사람 수까지 세어** 보내는데 읽는 곳이 0건이던 세 코드다(C7 Phase 6).
+        label="캠페인 제외 사유 (CAMPAIGN_AUDIENCE_EXCLUSIONS)",
+        web_file=_FEATURE_VOCAB,
+        web_map="AUDIENCE_EXCLUSION_LABEL",
+        web_size=3,
+        required=((_GROWTH_PY, f"import:{_GROWTH_MODULE}:CAMPAIGN_AUDIENCE_EXCLUSIONS", 3),),
+    ),
+    Pair(
         # 🔴 백엔드가 계산해 실어 보내지만 **읽는 곳이 0건**이던 세 줄이다(C7 Phase 2).
         label="사고 한계 문구 (INCIDENT_LIMITATIONS)",
         web_file=_FEATURE_VOCAB,

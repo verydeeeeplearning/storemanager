@@ -125,6 +125,23 @@ const CAMPAIGN_LIMITATION_LABEL: Record<string, string> = {
   preview_only_no_external_dispatch: '미리보기까지만 — 외부로 발송하지 않습니다',
 };
 
+/**
+ * 캠페인을 **보낼 수 없는** 고객의 사유 (`CAMPAIGN_AUDIENCE_EXCLUSIONS`).
+ *
+ * 🔴 백엔드가 사람 수까지 세어 실어 보내는데 **읽는 곳이 0건**이었다. 점주는
+ *    *"동의한 고객이 없습니다"* 만 보고 몇 명이 왜 빠졌는지 알 수 없었다 — 그러면
+ *    다음에 무엇을 해야 할지(동의를 받을지, 한도를 기다릴지) 정할 수가 없다.
+ */
+const AUDIENCE_EXCLUSION_LABEL: Record<string, string> = {
+  consent_missing_or_revoked: '연락 동의 없음',
+  opted_out: '수신거부',
+  frequency_cap_reached: '최근에 이미 보냄',
+};
+
+export function audienceExclusionLabel(reason: string): string {
+  return AUDIENCE_EXCLUSION_LABEL[reason] ?? unknown(reason);
+}
+
 export function campaignLimitationLabel(limitation: string): string {
   return CAMPAIGN_LIMITATION_LABEL[limitation] ?? unknown(limitation);
 }
@@ -330,6 +347,7 @@ export const VOCAB_FOR_TEST = {
   storeFacts: STORE_FACT_LABEL,
   campaignReasons: CAMPAIGN_REASON_LABEL,
   campaignLimitations: CAMPAIGN_LIMITATION_LABEL,
+  audienceExclusions: AUDIENCE_EXCLUSION_LABEL,
   campaignOutcomes: CAMPAIGN_OUTCOME_HEADLINE,
   incidentSeverities: INCIDENT_SEVERITY_LABEL,
   customerSensitivities: CUSTOMER_SENSITIVITY_LABEL,

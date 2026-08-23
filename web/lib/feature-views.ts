@@ -22,6 +22,7 @@
  */
 
 import {
+  audienceExclusionLabel,
   campaignLimitationLabel,
   campaignOutcomeHeadline,
   campaignReasonLabel,
@@ -547,6 +548,21 @@ function listMoment(iso: string): string | undefined {
 }
 
 /** F10 캠페인 기회 — 데모 `W-CAMP`. */
+/**
+ * 제외 인원 한 줄. 🔒 **0명은 싣지 않는다** — 전부 0인 줄을 띄우면 "제외된 사람이
+ * 있다" 는 인상만 남고 정보는 없다.
+ */
+function excludedAudience(value: unknown): string | null {
+  const counts = record(value);
+  if (!counts) return null;
+  const parts = Object.entries(counts).flatMap(([reason, count]) =>
+    typeof count === 'number' && count > 0
+      ? [`${audienceExclusionLabel(reason)} ${count.toLocaleString('ko-KR')}명`]
+      : [],
+  );
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
 export function parseCampaignView(payload: unknown): FeatureView | null {
   const data = record(record(payload)?.data);
   if (!data) return null;
@@ -558,6 +574,14 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
   if (data.causal_claim_allowed === false) {
     notes.push({ label: '해석 한계', value: '상관만 관찰됨 — 인과로 읽지 마세요' });
   }
+  // 🔴 **여유 수량과 제외 인원을 백엔드가 세어 보내는데 읽는 곳이 0건이었다**
+  //    (PLAN_54 C7 Phase 6, 실측 2026-08-23). 그래서 점주는 *"동의한 고객이 없습니다"*
+  //    만 보고 몇 명이 왜 빠졌는지 알 수 없었다 — 다음에 무엇을 할지 정할 수가 없다.
+  if (typeof data.demand_gap_units === 'number') {
+    notes.push({ label: '여유 수량', value: `${data.demand_gap_units.toLocaleString('ko-KR')}개` });
+  }
+  const excluded = excludedAudience(data.excluded_counts_by_reason);
+  if (excluded) notes.push({ label: '보낼 수 없는 고객', value: excluded });
   // 🔴 **같은 병이 여기에도 있었다.** 계약값은
   //    `recommend_campaign | observe_only | do_not_campaign | insufficient_data`
   //    (`campaign_opportunity.py:10`) 인데 `'recommended'` 와 비교하고 있었다 —

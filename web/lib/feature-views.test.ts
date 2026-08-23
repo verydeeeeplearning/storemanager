@@ -365,6 +365,59 @@ describe('F10 캠페인', () => {
     });
     expect(view?.notes.some((note) => note.label === '해석 한계')).toBe(true);
   });
+
+  it('🔴 몇 명이 왜 빠졌는지 말한다 — 백엔드가 세어 보내는데 읽는 곳이 0건이었다', () => {
+    const view = parseCampaignView({
+      data: {
+        outcome: 'do_not_campaign',
+        reasons: ['no_consented_audience'],
+        excluded_counts_by_reason: {
+          consent_missing_or_revoked: 12,
+          opted_out: 3,
+          frequency_cap_reached: 0,
+        },
+      },
+    });
+    const note = view?.notes.find((item) => item.label === '보낼 수 없는 고객');
+    expect(note?.value).toBe('연락 동의 없음 12명 · 수신거부 3명');
+    // 🔒 0명은 싣지 않는다 — 전부 0인 줄은 "제외된 사람이 있다" 는 인상만 남긴다.
+    expect(note?.value).not.toContain('최근에 이미 보냄');
+  });
+
+  it('🔒 전부 0이면 그 줄 자체가 없다', () => {
+    const view = parseCampaignView({
+      data: {
+        outcome: 'recommend_campaign',
+        reasons: [],
+        limitations: [],
+        excluded_counts_by_reason: { consent_missing_or_revoked: 0, opted_out: 0 },
+      },
+    });
+    expect(view?.notes.some((item) => item.label === '보낼 수 없는 고객')).toBe(false);
+  });
+
+  it('🔴 여유 수량을 말한다 — 기회의 크기가 화면에 없었다', () => {
+    const view = parseCampaignView({
+      data: { outcome: 'recommend_campaign', reasons: [], limitations: [], demand_gap_units: 1200 },
+    });
+    expect(view?.notes.find((item) => item.label === '여유 수량')?.value).toBe('1,200개');
+  });
+
+  it('🔒 여유 수량이 없으면 0으로 지어내지 않는다', () => {
+    const view = parseCampaignView({
+      data: { outcome: 'observe_only', reasons: [], demand_gap_units: null },
+    });
+    expect(view?.notes.some((item) => item.label === '여유 수량')).toBe(false);
+  });
+
+  it('🔒 숫자가 아닌 값을 숫자처럼 그리지 않는다', () => {
+    // 문자열에도 `toLocaleString` 이 있어서 타입 검사를 느슨하게 하면 `'1200'` 이
+    // 그대로 "1200개" 로 뜬다 — 계산된 숫자처럼 보이지만 서식조차 적용되지 않는다.
+    const view = parseCampaignView({
+      data: { outcome: 'observe_only', reasons: [], demand_gap_units: '1200' },
+    });
+    expect(view?.notes.some((item) => item.label === '여유 수량')).toBe(false);
+  });
 });
 
 describe('🔒 세 상태가 실제로 갈린다 — 공허한 통과 방지', () => {
