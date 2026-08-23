@@ -187,3 +187,65 @@ export function blockedReason(item: OperationItem): string | null {
   if (missing.length === 0) return '이 항목에 낼 수 있는 증빙 종류가 없습니다.';
   return `이 항목은 ${missing.join('·')} 증빙이 필요한데, 파일을 올리는 기능이 아직 없습니다.`;
 }
+
+/**
+ * 목록 한 줄 (PLAN_54 C5 Phase 2 계약 · Phase 5 화면).
+ *
+ * 🔒 상세와 **다른 타입**이다. 목록은 항목 배열을 싣지 않고 개수만 받는다 — 30일치를
+ *    상세로 주면 화면 한 장이 수 MB 다.
+ */
+export type SessionSummary = {
+  readonly sessionId: string;
+  readonly businessDate: string;
+  readonly operationKind: string;
+  readonly lifecycle: string;
+  readonly attentionRequired: boolean;
+  readonly itemCounts: Readonly<Record<string, number>>;
+};
+
+export function parseSessionList(payload: unknown): SessionSummary[] | null {
+  const data = record(record(payload)?.data);
+  if (!data || !Array.isArray(data.sessions)) return null;
+
+  const sessions: SessionSummary[] = [];
+  for (const raw of data.sessions) {
+    const item = record(raw);
+    const sessionId = item ? text(item.sessionId) : null;
+    if (!item || !sessionId) continue;
+    const counts = record(item.itemCounts) ?? {};
+    sessions.push({
+      sessionId,
+      businessDate: text(item.businessDate) ?? '',
+      operationKind: text(item.operationKind) ?? '',
+      lifecycle: text(item.lifecycle) ?? 'unknown',
+      attentionRequired: item.attentionRequired === true,
+      itemCounts: Object.fromEntries(
+        Object.entries(counts).filter(([, v]) => typeof v === 'number'),
+      ) as Record<string, number>,
+    });
+  }
+  return sessions;
+}
+
+/** `open`/`close` — 여는 점검인가 닫는 점검인가. */
+export const OPERATION_KIND_LABEL: Record<string, string> = {
+  open: '개점 점검',
+  close: '마감 점검',
+};
+
+export function operationKindLabel(kind: string): string {
+  return OPERATION_KIND_LABEL[kind] ?? kind;
+}
+
+/**
+ * 목록 한 줄이 말해야 할 것 — **몇 개 중 몇 개가 남았는가**.
+ *
+ * 🔒 "0건 남음" 과 "아직 아무것도 안 함" 을 같게 적지 않는다. 전자는 끝난 것이고 후자는
+ *    시작 전이다.
+ */
+export function remainingLabel(summary: SessionSummary): string {
+  const total = summary.itemCounts.total ?? 0;
+  if (total === 0) return '항목 없음';
+  const done = (summary.itemCounts.done ?? 0) + (summary.itemCounts.waived ?? 0);
+  return done >= total ? `${total}개 모두 처리됨` : `${total}개 중 ${total - done}개 남음`;
+}

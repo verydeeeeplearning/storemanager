@@ -10,6 +10,9 @@ import {
   parseSession,
   SESSION_LIFECYCLE_LABEL,
   sessionLifecycleLabel,
+  operationKindLabel,
+  parseSessionList,
+  remainingLabel,
   submittableKinds,
   type OperationItem,
   type OperationSession,
@@ -192,5 +195,56 @@ describe('여기서 낼 수 있는 증빙 (PLAN_54 C5 Phase 4)', () => {
 
     expect(parsed?.items[0].rule.allowedKinds).toEqual([]);
     expect(canCompleteHere(parsed!.items[0])).toBe(false);
+  });
+});
+
+describe('점검 목록 (PLAN_54 C5 Phase 5)', () => {
+  function summaryPayload(counts: Record<string, number>) {
+    return {
+      data: {
+        sessions: [
+          {
+            sessionId: 's-1',
+            businessDate: '2026-07-14',
+            operationKind: 'open',
+            lifecycle: 'open',
+            attentionRequired: false,
+            itemCounts: counts,
+          },
+        ],
+      },
+    };
+  }
+
+  it('봉투에서 요약을 읽는다', () => {
+    const parsed = parseSessionList(summaryPayload({ total: 3, done: 1 }));
+
+    expect(parsed).toHaveLength(1);
+    expect(parsed?.[0].sessionId).toBe('s-1');
+    expect(parsed?.[0].itemCounts).toEqual({ total: 3, done: 1 });
+  });
+
+  it('파싱 실패와 빈 목록을 구별한다', () => {
+    // 🔒 못 읽은 것을 "점검이 없다" 로 그리면 정반대 결론을 부른다.
+    expect(parseSessionList(null)).toBeNull();
+    expect(parseSessionList({ data: {} })).toBeNull();
+    expect(parseSessionList({ data: { sessions: [] } })).toEqual([]);
+  });
+
+  it('🔒 "0개 남음" 과 "아직 시작 안 함" 을 같게 적지 않는다', () => {
+    const of = (counts: Record<string, number>) =>
+      remainingLabel(parseSessionList(summaryPayload(counts))![0]);
+
+    expect(of({ total: 3 })).toBe('3개 중 3개 남음');
+    expect(of({ total: 3, done: 1 })).toBe('3개 중 2개 남음');
+    // 면제도 처리된 것으로 센다 — 남은 일이 아니다.
+    expect(of({ total: 3, done: 1, waived: 2 })).toBe('3개 모두 처리됨');
+    expect(of({ total: 0 })).toBe('항목 없음');
+  });
+
+  it('운영 종류를 한국어로 말한다', () => {
+    expect(operationKindLabel('open')).toBe('개점 점검');
+    expect(operationKindLabel('close')).toBe('마감 점검');
+    expect(operationKindLabel('unknown_kind')).toBe('unknown_kind');
   });
 });

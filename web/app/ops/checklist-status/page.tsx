@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
 import { ChecklistJudgmentBoard } from '@/components/ChecklistJudgmentBoard';
+import { InspectionSessionList } from '@/components/InspectionSessionList';
 import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { GraceBanner } from '@/components/GraceBanner';
 import { loadChecklistBoard, seoulToday } from '@/lib/ops-deep-server';
@@ -46,6 +47,14 @@ export default async function ChecklistStatusPage() {
       ) : (
         <DeepSurfaceState load={board} />
       )}
+
+      {/* 🔴 C5 Phase 5 — 여기가 세션 상세로 들어가는 **유일한 문**이다. Phase 3 이 만든
+          `/ops/sessions/[sessionId]` 에 링크하는 곳이 **0건**이라 주소를 직접 쳐야만
+          도달할 수 있었다. 허브에서 "심화 화면 열기" 를 눌러 들어와도 거기서 끝이었다.
+
+          🔒 위 보드와 **다른 것을 읽는다.** 보드는 `daily-status`(다른 서비스)이고 이쪽은
+             점검 세션이다. 둘을 한 덩어리로 그리면 어느 쪽이 비었는지 구별할 수 없다. */}
+      {store ? <InspectionSessionList storeId={store.id} /> : null}
     </AppShell>
   );
 }

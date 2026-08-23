@@ -1,0 +1,118 @@
+"""깊은 화면에 **들어오는 길이 있는가** (PLAN_54 C5 Phase 5).
+
+## 🔴 무엇이 있었나 (실측 2026-08-23)
+
+C5 Phase 3 이 점검 세션 화면(`/ops/sessions/[sessionId]`)을 만들었는데 **그리로 링크하는
+곳이 0건**이었다. 주소를 직접 치지 않으면 도달할 수 없는 화면이 하나 생긴 것이다.
+
+이 레포는 정확히 반대 방향의 센서를 이미 갖고 있다 — `test_case_exit_paths` 는 케이스
+상세에서 **나가는** 길을 본다. 그때의 교훈이 *"게이트는 해제되는데 눌러서 갈 곳이 없었다"*
+(§7.5 D-2)였는데, 이번에는 **갈 곳은 있는데 들어올 문이 없는** 모양이다.
+
+🔒 **`build` 도 `tsc` 도 이것을 못 잡는다.** 화면은 정상 렌더되고 라우트도 실재한다.
+   증상이 "실패" 가 아니라 **"아무도 오지 않음"** 이라 어떤 테스트도 울리지 않는다.
+
+## 크기를 맞춘다
+
+레포 전 화면을 뒤지지 않는다 — 최상위 탭(`/today`·`/ops`·`/store`…)은 네비게이션이
+데려가므로 링크가 없어도 정상이다. **동적 세그먼트를 가진 깊은 화면**만 본다. 그런 화면은
+목록에서 눌러 들어오는 것 말고 도달 방법이 없다.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[2]
+_APP = _ROOT / "web" / "app"
+_COMPONENTS = _ROOT / "web" / "components"
+
+_LINE_COMMENT = re.compile(r"//[^\n]*")
+_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+
+#: 링크 없이도 정상인 깊은 화면 — **이유를 함께 적는다.**
+#:
+#: 🔒 여기에 이름을 넣는 것은 *"이 화면은 목록에서 도달하지 않는다"* 는 선언이다.
+_REACHED_OTHERWISE: dict[str, str] = {
+    # 외부에서 받은 링크로 들어온다 — 앱 안에 링크가 있으면 오히려 이상하다.
+    "/invite/[token]": "초대 링크(외부 전달)로만 들어온다",
+    # 표면 프로토타입 라우트. 네비가 아니라 레지스트리가 데려간다.
+    "/[surface]": "구 프로토타입 표면 레지스트리",
+}
+
+
+def _code(path: Path) -> str:
+    """주석을 걷어낸 본문 — 설명문에 걸려 헛맞지 않게."""
+
+    return _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8")))
+
+
+def _dynamic_screens() -> dict[str, Path]:
+    """동적 세그먼트를 가진 page 라우트 → 그 경로."""
+
+    screens: dict[str, Path] = {}
+    for page in _APP.rglob("page.tsx"):
+        route = "/" + page.parent.relative_to(_APP).as_posix()
+        if route.startswith("/api") or "[" not in route:
+            continue
+        screens[route] = page
+    return screens
+
+
+def _link_targets() -> str:
+    """화면·컴포넌트가 만들어 내는 모든 링크 문자열(주석 제거)."""
+
+    sources = [
+        _code(path)
+        for path in [*_APP.rglob("*.tsx"), *_COMPONENTS.rglob("*.tsx")]
+        if not path.name.endswith(".test.tsx")
+    ]
+    return "\n".join(sources)
+
+
+def _prefix(route: str) -> str:
+    """`/ops/sessions/[sessionId]` → `/ops/sessions/` — 링크가 실제로 쓰는 모양."""
+
+    return route[: route.index("[")]
+
+
+def test_every_deep_screen_has_a_way_in() -> None:
+    screens = _dynamic_screens()
+
+    # 🔒 공허하지 않다 — 열거가 0건이면 아래 순회가 무엇이든 통과한다.
+    assert len(screens) >= 4, f"동적 화면 열거가 {sorted(screens)} 로 줄었다"
+
+    links = _link_targets()
+    orphans = {
+        route
+        for route in screens
+        if route not in _REACHED_OTHERWISE and _prefix(route) not in links
+    }
+
+    assert orphans == set(), (
+        f"들어오는 링크가 없는 화면: {sorted(orphans)}. 주소를 직접 쳐야만 도달할 수 있다는 "
+        f"뜻이고, build·tsc·렌더 테스트는 이것을 잡지 못한다(화면은 정상이다). 목록에서 "
+        f"링크를 걸거나 `_REACHED_OTHERWISE` 에 이유와 함께 등재해라."
+    )
+
+
+def test_the_inspection_session_screen_is_linked_from_the_list() -> None:
+    """🔒 위 검사가 **무엇을 지키는지** 못박는다.
+
+    차집합 검사는 화면이 **사라져도** 통과한다(양쪽에서 함께 빠지므로). C5 가 만든 문은
+    이름으로 직접 고정한다.
+    """
+
+    links = _link_targets()
+
+    assert "/ops/sessions/" in links, (
+        "점검 세션 상세로 들어가는 링크가 사라졌다 — Phase 3 이 만든 화면이 다시 고아가 됐다"
+    )
+
+
+def test_the_allowlist_says_why() -> None:
+    """⬜ 링크 없이 도달하는 화면은 **이유**를 갖는다. 빈 문자열은 등재가 아니다."""
+
+    for route, reason in _REACHED_OTHERWISE.items():
+        assert len(reason) >= 8, f"{route}: 이유가 부실하다 — {reason!r}"
