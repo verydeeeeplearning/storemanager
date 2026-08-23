@@ -25,12 +25,16 @@ export default function InventoryPage() {
        * 🔒 **저하 상태에서도 그린다** (PLAN_54 C8 Phase 4). 재고가 하나도 없을 때가
        *    입력이 가장 필요한 순간인데, 성공 분기에만 두면 정확히 그때 사라진다.
        */
-      footer={({ storeId, view }) => (
+      footer={({ storeId, businessDate, view }) => (
         <>
           <InventoryEntryForm storeId={storeId} inventory={view?.inventory} />
           {/* 🔒 발주안 목록은 **재고 아래**에 둔다 (C8 Phase 5). 별도 화면으로 떼면
               재고를 보고 발주를 판단하는 한 걸음이 두 화면으로 갈라진다. */}
-          <OrderProposalSection storeId={storeId} />
+          <OrderProposalSection
+            storeId={storeId}
+            businessDate={businessDate}
+            inventory={view?.inventory}
+          />
         </>
       )}
     />

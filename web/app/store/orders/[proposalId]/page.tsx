@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 
 import { CaseDetailShell } from '@/components/CaseDetailShell';
+import { OrderProposalActions } from '@/components/OrderProposalActions';
 import { parseOrderProposalDetail } from '@/lib/order-proposal';
 
 /**
  * 발주안 **상세** (PLAN_54 C8 Phase 5 · PLAN_18 Ph1).
  *
- * 🔒 여기서 **행동을 만들지 않는다.** 발주서 내보내기·주문 기록·도착 기록은 C8 Phase 6
- *    이 소유한다. 배선 없이 버튼만 두면 점주가 100% 실패하는 자리를 만든다.
+ * 🔒 조치는 **읽기에 성공했을 때만** 그린다(셸이 그렇게 넘겨준다). 판 번호를 모르면
+ *    어떤 쓰기도 422 이고, 그때 버튼이 있는 것은 없는 것보다 나쁘다.
  */
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,9 @@ export default async function OrderProposalPage({
       subtitle="제안 전용 · 주문하지 않음"
       back="/store/inventory"
       parse={parseOrderProposalDetail}
+      footer={({ detail }) => (
+        <OrderProposalActions proposalId={detail.id} order={detail.order} />
+      )}
     />
   );
 }

@@ -20,6 +20,7 @@
 
 import { LIST_KIND_LABEL, LIST_STATE_LABEL } from '@/lib/feature-views';
 import { parseCustomerReplyContext, type CustomerReplyContext } from '@/lib/customer-reply';
+import type { OrderProposalContext } from '@/lib/order-actions';
 import {
   customerSensitivityLabel,
   incidentEventLabel,
@@ -57,6 +58,13 @@ export type CaseDetail = {
    *    사람 말로 판단하면 문구를 다듬는 순간 조치가 사라진다. 사고에는 없다(`undefined`).
    */
   readonly reply?: CustomerReplyContext | null;
+  /**
+   * 발주안에만 있는 **조치 판단 재료** (PLAN_54 C8 Phase 6).
+   *
+   * 🔒 `reply` 와 같은 이유로 사람 말과 따로 싣는다 — 무엇을 열지는 계약 값(판 번호·
+   *    줄의 단위)으로 판단해야 한다. 사고·문의에는 없다(`undefined`).
+   */
+  readonly order?: OrderProposalContext | null;
 };
 
 function record(value: unknown): Record<string, unknown> | null {

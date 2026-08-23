@@ -503,7 +503,10 @@ export type FeatureMutationKind =
   // 🔴 C8 Phase 3 — 재고 정책·스냅샷. 백엔드 문 둘이 다 있었는데 **BFF 가 없었다.**
   //    읽기(`/v1/inventory/status`)만 뚫려 있어서, 화면은 *"발주 정책이 없습니다"* 를
   //    보여 주면서 그 정책을 만들 방법을 주지 않았다.
-  | 'inventory-policy' | 'inventory-snapshot';
+  | 'inventory-policy' | 'inventory-snapshot'
+  // 🔴 C8 Phase 6 — 발주안을 **만드는** 문. 이것이 없어서 발주안 목록이 영원히 비었고,
+  //    빈 목록은 "발주할 것이 없다" 로 읽혔다. 실제로는 만들 문이 없었다.
+  | 'order-recommendation';
 
 /** Exact browser-to-BFF bodies. Actor, role and tenant fields are never accepted. */
 export function featureMutation(
@@ -877,6 +880,14 @@ export function featureMutation(
         minOrderQty: integer(0, 1_000_000), supplierId: text(1, 200),
         idempotencyKey: text(8, 200),
       }, { freshnessMaxHours: integer(1, 8760) });
+      case 'order-recommendation': return shape(value, {
+        storeId: uuid, sku: text(1, 200), name: text(1, 300),
+        onHandUnits: integer(0, 10_000_000),
+        // 🔒 하루 0.5개씩 나가는 품목이 있다 — 정수로 좁히면 그 품목이 발주에서 빠진다.
+        dailyUsageUnits: number(0, 1_000_000), unitCostKrw: integer(0, 1_000_000_000),
+        leadTimeDays: integer(0, 365), targetCoverDays: integer(0, 365),
+        asOf: isoDate, idempotencyKey: text(8, 200),
+      });
       case 'inventory-snapshot': return shape(value, {
         storeId: uuid, observedAt: isoTime,
         // 🔒 `POS` 같은 값을 받지 않는다 — 백엔드 `Literal` 이 둘뿐이고, 손으로 넣은

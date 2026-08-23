@@ -29,6 +29,7 @@ import {
   roundingReasonLabel,
 } from '@/lib/feature-vocab';
 import type { FeatureView, FeatureViewItem } from '@/lib/feature-views';
+import type { OrderLine, OrderProposalContext } from '@/lib/order-actions';
 
 function record(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -188,7 +189,37 @@ export function parseOrderProposalDetail(payload: unknown): CaseDetail | null {
     facts,
     timeline,
     limits: PROPOSAL_LIMITS,
+    order: {
+      proposalVersion: typeof latest?.version === 'number' ? latest.version : null,
+      lines: latest ? orderLines(latest) : [],
+      exported: exports.length > 0,
+      attested: attestations.length > 0,
+      arrived: arrivals.length > 0,
+    },
   };
+}
+
+/**
+ * 판의 줄 — 쓰기 폼이 **고르게만 할** 목록 (PLAN_54 C8 Phase 6).
+ *
+ * 🔴 주문·도착 기록은 줄마다 단위가 판의 것과 **글자까지 같아야** 하고, 판에 없는 sku 는
+ *    `None != unit` 이라 역시 422 다. 손으로 적게 두면 그 422 는 *"입력을 확인해
+ *    주세요"* 한 줄이 되어 원인이 전혀 보이지 않는다.
+ */
+function orderLines(version: Record<string, unknown>): OrderLine[] {
+  const out: OrderLine[] = [];
+  for (const line of rows(version.item_lines)) {
+    const sku = text(line.sku);
+    const unit = text(line.unit);
+    if (!sku || !unit || typeof line.quantity !== 'number') continue;
+    out.push({
+      sku,
+      unit,
+      quantity: line.quantity,
+      unitCostKrw: typeof line.unit_cost_krw === 'number' ? line.unit_cost_krw : 0,
+    });
+  }
+  return out;
 }
 
 /**

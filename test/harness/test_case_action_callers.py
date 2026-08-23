@@ -32,6 +32,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from test.web_reachability import mounted, reachable_from_screens
+
 _ROOT = Path(__file__).resolve().parents[2]
 _WEB = _ROOT / "web"
 
@@ -55,6 +57,9 @@ class Surface:
     not_yet: dict[str, str]
     #: 맵에 없지만 실재하는 조치(별도 분기) — 손으로 더한다.
     extra: tuple[str, ...] = field(default=())
+    #: 허용목록에서 최소 몇 개를 읽어야 추출이 성한 것인가.
+    #: 🔒 표마다 크기가 다르다 — 하나로 고정하면 작은 표를 등재할 수 없다(발주안은 4개).
+    min_declared: int = 5
 
 
 _SURFACES: tuple[Surface, ...] = (
@@ -89,6 +94,18 @@ _SURFACES: tuple[Surface, ...] = (
             #    그것은 점주의 진술이지 고객의 말이 아니다. 커넥터가 생길 때 함께 연다.
             "customer-response": "고객이 한 말을 화면이 대신 만들지 않는다 — 커넥터가 필요하다",
         },
+    ),
+    Surface(
+        # 🔴 C8 Phase 6. 네 문이 백엔드·BFF 허용목록·본문 검증에 **전부 있었는데** 부르는
+        #    화면이 0장이었다 — 점주는 발주안을 볼 수만 있고 주문하거나 받았다고 적을 수
+        #    없었다. 사고·문의와 **정확히 같은 모양**이라 같은 표로 감시한다.
+        label="발주안",
+        prefix="/api/order-proposals/",
+        allowlist=_WEB / "lib" / "manager-catchall-routes.ts",
+        allowlist_name="ORDER_ACTIONS",
+        wired=("versions", "export", "manual-order-attestations", "arrival-events"),
+        not_yet={},
+        min_declared=4,
     ),
 )
 
@@ -150,17 +167,59 @@ def test_the_inventory_is_not_empty() -> None:
 _ENTRY_POINTS: dict[str, str] = {
     "문의 등록": "/api/customer-cases'",
     "사고 접수": "/api/incidents'",
+    # 🔴 C8 Phase 6: 발주안을 만드는 문이 없어 목록이 영원히 비어 있었다. 그 빈 목록은
+    #    *"발주할 것이 없다"* 로 읽혔다 — 같은 병의 F07 판이다.
+    "발주안 만들기": "'/api/orders'",
 }
 
 
 def test_every_case_kind_can_be_created_from_a_screen() -> None:
-    """🔴 읽는 화면만 있고 **여는 화면**이 없으면 목록은 영원히 비어 있다."""
+    """🔴 읽는 화면만 있고 **여는 화면**이 없으면 목록은 영원히 비어 있다.
 
-    joined = "".join(_web_sources().values())
+    🔒 **화면에서 닿는 파일만 센다.** 파일이 존재하는 것만 물으면, 만드는 폼을 화면에서
+       떼어 내도 그 폼 파일이 남아 있어 초록이다(뮤테이션으로 확인).
+    """
+
+    reachable = reachable_from_screens()
+    joined = "".join(
+        source
+        for name, source in _web_sources().items()
+        if name in reachable or name.startswith("web/app/")
+    )
     missing = [label for label, needle in _ENTRY_POINTS.items() if needle not in joined]
     assert not missing, (
         f"만드는 화면이 없는 케이스: {missing}. 목록만 있으면 빈 화면이 "
         '"없다" 로 읽히는데 실제로는 "받을 문이 없다" 이다.'
+    )
+
+
+def test_the_calling_code_is_reachable_from_a_screen() -> None:
+    """🔴 코드가 **있는 것**과 화면이 **그리는 것**은 다르다 (실측 2026-08-23).
+
+    이 파일은 오래 *"그 URL 이 production 소스에 있는가"* 만 물었다. 그런데 **폼
+    컴포넌트 자체가 그 문자열을 갖고 있으므로**, 화면에서 그 컴포넌트를 떼어 내도
+    초록이었다 — 발주안 조치를 등재하며 뮤테이션으로 확인했다. 이 레포가 반복해 겪은
+    *"배선이 있다 ≠ 배선이 돈다"* 다.
+
+    🔒 화면이 그리는 컴포넌트에서 **import 를 따라** 닿는지 묻는다. 문을 부르는 코드가
+       컴포넌트에 있으라는 법이 없다.
+    """
+    reachable = reachable_from_screens()
+    assert mounted("AppShell"), "모든 화면이 그리는 `AppShell` 조차 못 찾았다 — 추출이 낡았다."
+    assert len(reachable) < len(_web_sources()), (
+        "모든 파일이 닿는 것으로 나왔다 — 추적이 너무 넓다."
+    )
+
+    stranded: list[str] = []
+    for surface in _SURFACES:
+        for action in surface.wired:
+            callers = _callers(surface, action)
+            if callers and not any(caller in reachable for caller in callers):
+                stranded.append(f"{surface.label}:{action} ← {callers}")
+    assert not stranded, (
+        "조치를 부르는 코드가 어떤 화면에서도 닿지 않는다: "
+        + "; ".join(stranded)
+        + " — 파일은 남아 있으니 다른 검사는 전부 통과한다."
     )
 
 
@@ -203,7 +262,7 @@ def test_the_allowlists_have_no_action_we_forgot_to_classify() -> None:
 
     for surface in _SURFACES:
         declared = _declared(surface)
-        assert len(declared) >= 5, (
+        assert len(declared) >= surface.min_declared, (
             f"{surface.label}: 허용목록에서 {len(declared)}개만 읽었다 — 추출이 어긋났다"
         )
         unclassified = declared - set(surface.wired) - set(surface.not_yet)

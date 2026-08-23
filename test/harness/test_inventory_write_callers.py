@@ -19,14 +19,14 @@ Phase 3 은 문(BFF)까지고 입력 화면은 Phase 4 다. 그 사이를 주석
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
+
+from test.web_reachability import mounted as _mounted
+from test.web_reachability import reachable_from_screens as _reachable_from_screens
+from test.web_reachability import web_sources as _web_sources
 
 _ROOT = Path(__file__).resolve().parents[2]
 _WEB = _ROOT / "web"
-
-_LINE_COMMENT = re.compile(r"//[^\n]*")
-_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 
 #: 화면이 부르는 것이 확인된 문 — 여기 있으면 **반드시** 호출자가 있어야 한다.
 #:
@@ -46,26 +46,6 @@ _NOT_YET: dict[str, str] = {}
 _ALREADY_CALLED = "/api/inventory/status"
 
 
-def _code(path: Path) -> str:
-    return _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8")))
-
-
-def _web_sources() -> dict[str, str]:
-    """화면·컴포넌트·lib 본문(주석 제거).
-
-    🔒 라우트 핸들러(`web/app/api`)는 뺀다 — 그쪽은 **문 자체**라, 포함하면 문이
-       있다는 사실이 곧 호출자로 세어진다.
-    """
-
-    sources: dict[str, str] = {}
-    for folder in (_WEB / "app", _WEB / "components", _WEB / "lib"):
-        for path in folder.rglob("*.ts*"):
-            if "/api/" in path.as_posix() or ".test." in path.name:
-                continue
-            sources[path.relative_to(_ROOT).as_posix()] = _code(path)
-    return sources
-
-
 def _callers(door: str) -> list[str]:
     return sorted(name for name, source in _web_sources().items() if door in source)
 
@@ -78,56 +58,6 @@ def test_the_inventory_is_not_empty() -> None:
     assert _callers(_ALREADY_CALLED), (
         f"이미 부르고 있는 `{_ALREADY_CALLED}` 조차 못 찾았다 — 추출이 낡았다."
     )
-
-
-def _strip_imports(source: str) -> str:
-    """🔴 **import 는 그리는 것이 아니다.** 이름이 파일 어딘가에 있다는 것만 물으면
-    import 줄 하나가 "화면이 그린다" 로 세어진다.
-    """
-    return re.sub(r"import\s[^;]*?from\s+'[^']*';", "", source, flags=re.DOTALL)
-
-
-def _mounted(component: str) -> list[str]:
-    """`<Component` 를 실제로 그리는 `web/app` 파일들."""
-    found: list[str] = []
-    for path in sorted((_WEB / "app").rglob("*.tsx")):
-        if "/api/" in path.as_posix() or ".test." in path.name:
-            continue
-        if f"<{component}" in _strip_imports(_code(path)):
-            found.append(path.relative_to(_ROOT).as_posix())
-    return found
-
-
-def _by_stem() -> dict[str, str]:
-    """`lib`·`components` 파일 이름(확장자 제외) → 상대경로."""
-    stems: dict[str, str] = {}
-    for folder in (_WEB / "components", _WEB / "lib"):
-        for path in folder.rglob("*.ts*"):
-            if ".test." in path.name:
-                continue
-            stems[path.stem] = path.relative_to(_ROOT).as_posix()
-    return stems
-
-
-def _reachable_from_screens() -> set[str]:
-    """화면이 그리는 컴포넌트에서 **import 를 따라** 닿는 파일들.
-
-    🔴 문을 부르는 코드가 컴포넌트에 있으라는 법이 없다. 발주 규칙 경로는
-       `lib/inventory-entry.ts` 의 `policyPath()` 가 만든다 — 라이브러리라 화면에
-       `<…>` 로 그려질 수 없다. 그래서 **한 홉 이상** 따라간다.
-    """
-    stems = _by_stem()
-    sources = {name: _code(_ROOT / name) for name in stems.values()}
-    frontier = [path for stem, path in stems.items() if _mounted(stem)]
-    seen: set[str] = set(frontier)
-    while frontier:
-        current = frontier.pop()
-        for module in re.findall(r"from\s+'([^']+)'", sources.get(current, "")):
-            target = stems.get(module.rsplit("/", 1)[-1])
-            if target and target not in seen:
-                seen.add(target)
-                frontier.append(target)
-    return seen
 
 
 def test_the_wired_doors_have_callers() -> None:
@@ -210,5 +140,8 @@ def test_the_reachability_probe_is_not_vacuous() -> None:
     assert "web/lib/feature-views.ts" in reachable, (
         "모든 기능 화면이 쓰는 파서조차 닿지 않는다 — import 추적이 어긋났다."
     )
-    # 🔒 전부를 닿는 것으로 세면 아무것도 막지 못한다.
-    assert len(reachable) < len(_by_stem()), "모든 파일이 닿는 것으로 나왔다 — 추적이 너무 넓다."
+    # 🔒 전부를 닿는 것으로 세면 아무것도 막지 못한다. ⚠️ 대조 대상은 **웹 소스 전체**다
+    #    (`_by_stem()` 은 components·lib 만 세는데 닿는 집합에는 화면도 들어 있다).
+    assert len(reachable) < len(_web_sources()), (
+        "모든 파일이 닿는 것으로 나왔다 — 추적이 너무 넓다."
+    )
