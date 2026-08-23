@@ -114,6 +114,21 @@ export type LiveInvitee = {
   invitations: { pending: number; accepted: number };
 };
 
+/**
+ * F02 점검·업무 지시 흔적 — **매장별**이다 (PLAN_54 C5 Phase 7).
+ *
+ * 🔒 테넌트 합계로 세면 다점포 단언이 통과해 버린다: 다른 매장이 남긴 한 건이
+ *    "이 매장에서 했다" 를 증명한 것처럼 보인다. `margin` 이 같은 이유로 매장별이다.
+ *
+ * ⚠️ 안쪽 키는 **상태 이름**(`todo`·`done`·`open` …)이고, 없는 상태는 키가 아예 없다.
+ *    `?? 0` 으로 읽어라 — `undefined` 와 0 을 구별하려는 자리가 아니다.
+ */
+export type LiveOperations = {
+  sessions: Record<string, Record<string, number>>;
+  items: Record<string, Record<string, number>>;
+  tasks: Record<string, Record<string, number>>;
+};
+
 export type LiveProbe = {
   stores: LiveStoreRow[];
   seed_store: LiveStoreRow | null;
@@ -122,6 +137,7 @@ export type LiveProbe = {
   billing: string | null;
   billable_stores: number | null;
   invitee: LiveInvitee;
+  operations: LiveOperations;
 };
 
 /**
@@ -197,4 +213,23 @@ export function seedStore(): LiveStoreRow {
 /** 이 실행이 만든 매장 한 건을 이름으로 되읽는다. 없으면 `undefined`. */
 export function probeStore(name: string): LiveStoreRow | undefined {
   return probeDatabase().stores.find((store) => store.name === name);
+}
+
+/**
+ * 이 매장의 점검·업무 흔적. 아무것도 없으면 **빈 객체**다 — `undefined` 가 아니다.
+ *
+ * 🔒 판정은 화면이 아니라 여기서 나온 값으로 한다. 세션 화면이 "완료" 를 그려도
+ *    `operation_session_items.status` 가 그대로면 그것이 잡으려는 결함이다.
+ */
+export function probeOperations(storeId: string): {
+  sessions: Record<string, number>;
+  items: Record<string, number>;
+  tasks: Record<string, number>;
+} {
+  const operations = probeDatabase().operations;
+  return {
+    sessions: operations.sessions[storeId] ?? {},
+    items: operations.items[storeId] ?? {},
+    tasks: operations.tasks[storeId] ?? {},
+  };
 }

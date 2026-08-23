@@ -121,6 +121,7 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         )
         seed_row = cur.fetchone()
         invitee = _invitee(cur)
+        operations = _operations(cur)
     return {
         "stores": stores,
         # 🔒 시드 매장은 **접두사 목록 밖**이다. 그런데 dev 행위자의 멤버십이 이 매장에
@@ -152,6 +153,44 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         #    결함이다. 세 표를 각각 센다 — 하나만 생기는 부분 실패가 있기 때문이다
         #    (`_accept` 는 users → staff → membership 순으로 만든다).
         "invitee": invitee,
+        # 🔒 **점검과 업무 지시는 매장별로 센다** (PLAN_54 C5 Phase 7). 테넌트 합계만 주면
+        #    다점포 단언이 통과해 버린다 — 다른 매장이 남긴 한 건이 "이 매장에서 했다"를
+        #    증명한 것처럼 보인다. `margin` 이 같은 이유로 이미 매장별이다.
+        "operations": operations,
+    }
+
+
+def _operations(cur: Any) -> dict[str, dict[str, dict[str, int]]]:
+    """F02 점검 세션·항목 판정·업무 지시를 **매장별로** 센다 (PLAN_54 C5 Phase 7).
+
+    🔴 화면이 아니라 여기가 판정이다. 세션 화면이 *"완료"* 를 그려도 `operation_items` 의
+    `status` 가 그대로면 그것이 잡으려는 결함이다.
+    """
+
+    def by_store(sql: str) -> dict[str, dict[str, int]]:
+        cur.execute(sql, (DEV_TENANT_ID,))
+        out: dict[str, dict[str, int]] = {}
+        for store_id, key, count in cur.fetchall():
+            out.setdefault(store_id, {})[str(key)] = int(count)
+        return out
+
+    return {
+        "sessions": by_store(
+            "SELECT store_id::text, lifecycle, count(*) FROM operation_sessions "
+            "WHERE tenant_id=%s GROUP BY 1, 2"
+        ),
+        # ⚠️ 표 이름과 컬럼을 **짐작하지 않았다.** `operation_items` 로 쓸 뻔했는데 실제는
+        #    `operation_session_items` 이고, 세션 PK 도 `id` 가 아니라 `session_id` 다.
+        #    이 파일은 매장별 집계라 틀린 이름이면 프로브가 죽어 바로 드러나지만,
+        #    조인 키를 틀리면 **0건이 조용히 돌아온다** — 그러면 단언이 공허해진다.
+        "items": by_store(
+            "SELECT store_id::text, status, count(*) FROM operation_session_items "
+            "WHERE tenant_id=%s GROUP BY 1, 2"
+        ),
+        "tasks": by_store(
+            "SELECT store_id::text, status, count(*) FROM staff_tasks "
+            "WHERE tenant_id=%s GROUP BY 1, 2"
+        ),
     }
 
 

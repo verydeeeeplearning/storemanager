@@ -305,7 +305,11 @@ A 는 fixture 를 검증하고 C·D 는 배선이 도는지를 본다. 이 스�
 pnpm run e2e:live
 ```
 
-**선행 조건** — `storeos_dev` 가 마이그레이션·시드된 상태(§D 의 두 명령). 그리고
+**선행 조건** — **`storeos_live`** 가 마이그레이션·시드된 상태(§D 의 두 명령을 그 DB 로).
+🔴 `storeos_dev` 가 아니다(2026-08-22 개정, PLAN_54 C4 Phase 2). 이 스위트의 리셋은
+구독과 F05 근거를 **테넌트 단위로** 지우므로 같은 DB 에 데모 시드가 있으면 파괴한다 —
+실제로 두 번 파괴했고, `reset_live_e2e.guard_foreign_stores` 가 이제 그것을 막는다.
+정본은 `playwright.live.config.ts` 의 두 DSN 상수다. 그리고
 🔴 **떠 있는 `pnpm dev` 를 먼저 멈춰야 한다** — Next 16 은 같은 디렉터리에 dev 서버 두
 개를 거부한다(포트가 달라도). 하네스는 **자기 서버 2개를 직접 띄운다**(Next 3100 · API 8100).
 
@@ -318,6 +322,7 @@ pnpm run e2e:live
 | 마진 직접입력 → 실 Postgres → 계산 결과 | `04-margin-completion.spec.ts` |
 | 초대 발급 → **다른 사람**이 수락 → 세 행 + 점주 명부에 등장 | `05-invitation-completion.spec.ts` |
 | 등록 여정이 이력으로 남는가 · 점주가 `/work` 를 열면 [M5 Exit ③] | `06-registration-history.spec.ts` |
+| 점검 목록 → 상세 → 증빙 · 업무 지시 · **다점포 격리** | `07-operations-and-tasks.spec.ts` |
 
 🔒 **파일명의 숫자가 상태 설계다.** `workers: 1` 직렬이고 결제는 **테넌트 단위 sticky** 라,
 `01`(미결제 전제)이 `02`(결제를 켠다)보다 먼저 돌아야 한다. `03` 은 그 반대를 전제한다.

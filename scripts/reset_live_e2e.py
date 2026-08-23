@@ -137,6 +137,57 @@ def _reset_margin_evidence(cur: Any) -> int:
 FOREIGN_DATA_OVERRIDE_ENV = "LIVE_E2E_ALLOW_FOREIGN_DATA"
 
 
+#: F02 점검·업무 지시를 **자식 → 부모** 순으로 지운다 (PLAN_54 C5 Phase 7).
+#:
+#: 🔴 이 목록이 없던 동안 `07` 은 **한 번만** 초록이었다. 두 번째 실행에서 같은
+#:    (매장·종류·영업일) 세션이 이미 있어 `operation_session_conflict` 409 가 났고,
+#:    `beforeAll` 이 죽어 뒤 2건은 "실패" 가 아니라 **"실행된 적 없음"** 이 됐다.
+#:    첫 초록은 코드가 아니라 **빈 DB 에 대한 진술**이었다.
+#:
+#: 🔒 순서를 바꾸면 FK 로 죽고, 그 실패는 리셋이 아니라 **제품이 깨진 것처럼** 보인다.
+#:    `operation_sessions`·`operation_templates`·`staff_tasks` 는 `stores` 를 참조하므로
+#:    **매장 삭제보다 앞**이어야 한다(`sales`·`menu_costs` 와 같은 이유).
+#:
+#: ⚠️ **여덟 중 일곱이 DELETE 를 거부한다.** F02 는 증빙·감사·템플릿 이력이 전부
+#:    append-only 이고, 세션과 항목에는 별도의 `*_no_delete` 트리거가 있다. 지우려면
+#:    `_APPEND_ONLY` 와 같은 방식으로 잠깐 내려야 한다 — 그것이 이 스크립트가 **테스트
+#:    전용이고 dev DB 로 못박혀 있는** 이유다. `staff_tasks` 만 트리거가 없다.
+_OPERATION_TABLES: tuple[tuple[str, str | None], ...] = (
+    ("operation_item_evidence", "operation_item_evidence_append_only"),
+    ("operation_notification_previews", "operation_notification_previews_append_only"),
+    ("operation_session_audit_events", "operation_session_audit_append_only"),
+    ("operation_session_items", "operation_session_items_no_delete"),
+    ("operation_sessions", "operation_sessions_no_delete"),
+    ("operation_template_items", "operation_template_items_append_only"),
+    ("operation_templates", "operation_templates_append_only"),
+    ("staff_tasks", None),
+)
+
+
+def _reset_operations(cur: Any) -> int:
+    """점검·업무 지시 흔적을 테넌트 단위로 지운다.
+
+    ⚠️ **매장 단위로 좁히지 않는다.** `07` 이 쓰는 것은 시드 매장이고 그 매장은 삭제
+       대상이 아니라, 접두사로 좁히면 정작 지워야 할 행이 남는다. 이 DB 는 라이브
+       스위트 전용이므로(`storeos_live`) 테넌트 단위가 맞다 —
+       `margin_exceptions`·`margin_snapshots` 가 같은 이유로 이미 그렇다.
+    """
+
+    removed = 0
+    guarded = [(table, trigger) for table, trigger in _OPERATION_TABLES if trigger]
+    for table, trigger in guarded:
+        cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}")
+    try:
+        for table, _ in _OPERATION_TABLES:
+            cur.execute(f"DELETE FROM {table} WHERE tenant_id=%s", (DEV_TENANT_ID,))
+            removed += cur.rowcount
+    finally:
+        # 🔒 `finally` 다. 중간에 실패해도 append-only 보호가 내려간 채로 남으면 안 된다.
+        for table, trigger in guarded:
+            cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}")
+    return removed
+
+
 def guard_foreign_stores(count: int, *, allow: bool) -> None:
     """🔴 **이 DB 를 다른 세션의 데모가 쓰고 있으면 멈춘다** (실측 2026-08-22, 두 번).
 
@@ -162,8 +213,8 @@ def guard_foreign_stores(count: int, *, allow: bool) -> None:
     )
 
 
-def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int]:
-    """(매장, 구독, 스탬프 교정, F05 근거, 초대 흔적, 시드매장 활성화) 각 건수."""
+def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int]:
+    """(매장, 구독, 스탬프 교정, F05 근거, 초대 흔적, 시드매장 활성화, F02 흔적) 각 건수."""
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
         # 🔒 **아무것도 지우기 전에** 남의 데이터인지 먼저 본다. 뒤에 두면 이미 지운 뒤다.
         cur.execute(
@@ -177,6 +228,8 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int]:
         # 🔒 매장보다 **먼저** 지운다 — 관찰 기록은 `stores` 를 참조하므로 순서가 뒤집히면
         #    FK 위반으로 리셋 자체가 죽는다(그리고 그 실패는 "기능이 깨졌다"처럼 보인다).
         evidence = _reset_margin_evidence(cur)
+        # 🔒 매장 삭제보다 **앞**이다 — 셋 다 `stores` 를 참조한다.
+        operations = _reset_operations(cur)
         # 🔴 **매장의 자식 행을 먼저 지운다.** 마진 완주(C2 Phase 7)가 이 스위트가 만든
         #    매장에 `sales`·`menu_costs` 를 남기는데, 그것들이 `stores` 를 참조하므로
         #    그대로 두면 아래 삭제가 FK 위반으로 죽는다 — 그리고 그 실패는 리셋이 아니라
@@ -254,7 +307,7 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int]:
             (DEV_TENANT_ID, DEV_ACTOR_ID),
         )
         invitee += cur.rowcount
-    return stores, subscriptions, stamped, evidence, invitee, activated
+    return stores, subscriptions, stamped, evidence, invitee, activated, operations
 
 
 def main(argv: list[str]) -> int:
@@ -268,11 +321,12 @@ def main(argv: list[str]) -> int:
     dsn = argv[2] if len(argv) > 2 else ADMIN_DSN
     guard_dsn(dsn)
 
-    stores, subscriptions, stamped, evidence, invitee, activated = reset(dsn, prefix)
+    stores, subscriptions, stamped, evidence, invitee, activated, operations = reset(dsn, prefix)
     print(
         f"라이브 E2E 리셋 — 매장 {stores}건 · 구독 {subscriptions}건 삭제 "
         f"· F05 관찰 근거 {evidence}건 삭제 "
-        f"· 초대 흔적 {invitee}건 삭제 · 시드매장 활성화 {activated}건 "
+        f"· 초대 흔적 {invitee}건 삭제 · 점검·업무 {operations}건 삭제 "
+        f"· 시드매장 활성화 {activated}건 "
         f"· 지도검색 스탬프 교정 {stamped}건 (접두사 {prefix!r})"
     )
     return 0
