@@ -608,6 +608,9 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .feature-item-lines > div { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 8px; }
 .feature-item-lines dt { margin: 0; color: var(--sub); }
 .feature-item-lines dd { margin: 0; overflow-wrap: anywhere; }
+/* 🔒 레포 밖으로 나가는 출처 링크. 색은 링크 색을 그대로 쓴다 — 새 셸의 배경에서
+   읽히는지 확인했다(어두운 패널용 색을 새 셸에 쓰면 센서는 통과하고 안 보인다). */
+.feature-item-source { display: inline-block; margin: 4px 0 0; text-decoration: underline; }
 
 /* 직원 셸 (PLAN_49 직원 웹 표면) — **모바일 우선**. 점주 PoS 레일을 쓰지 않는다.
    직원은 매장에서 폰으로, 대개 한 손으로, 출근 직후에 쓴다. 그래서 기본이 1열이고

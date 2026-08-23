@@ -297,9 +297,116 @@ describe('F06 지원사업', () => {
   });
 
   it('🔒 대신 접수하지 않는다는 사실이 목록에 남는다', () => {
-    const view = parseGrantView({ data: { missing_profile_facts: [], items: [MATCHED] } });
+    const view = parseGrantView({
+      data: {
+        missing_profile_facts: [],
+        items: [MATCHED],
+        preparation_boundary: 'draft_only_no_external_submission',
+      },
+    });
     const said = view!.notes.map((note) => note.value).join(' ');
     expect(said).toMatch(/직접/);
+  });
+
+  // ── PLAN_54 C9 Phase 3 — 화면이 다 읽는다 ──────────────────────────────────
+  const FULL = {
+    ...MATCHED,
+    eligibility_status: 'fail',
+    failed_rules: ['region'],
+    unknown_rules: ['annual_revenue_krw', 'employee_count'],
+    matched_rules: ['biz_type'],
+    confidence: 0.87,
+    deadline: '2026-08-28',
+    days_to_deadline: 5,
+    urgent: true,
+    source: '기업마당',
+    source_url: 'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/view.do',
+    observed_at: '2026-08-22T01:00:00+00:00',
+    is_stale: false,
+    draft_allowed: false,
+    draft_block_reasons: ['eligibility_fail'],
+  };
+
+  function lines(payload: Record<string, unknown>) {
+    const item = only(payload);
+    return Object.fromEntries((item.lines ?? []).map((line) => [line.label, line.value]));
+  }
+
+  it('🔴 마감이 보인다 — 서버가 마감 순으로 정렬해 보내는데 날짜가 화면에 없었다', () => {
+    const said = lines(FULL);
+    expect(said['마감 임박']).toContain('5일 남음');
+    expect(said['마감 임박']).toMatch(/2026/);
+    // 긴급이 아니면 라벨이 다르다.
+    expect(lines({ ...FULL, urgent: false })['마감']).toContain('5일 남음');
+  });
+
+  it('🔒 남은 날을 브라우저에서 다시 세지 않는다 — 서버 값을 그대로 쓴다', () => {
+    // 서버가 보낸 값과 다른 날짜를 줘도 화면은 서버 값을 말한다(시계 의존 제거).
+    expect(lines({ ...FULL, days_to_deadline: 41 })['마감 임박']).toContain('41일 남음');
+  });
+
+  it('🔴 어느 조건이 안 맞는지 말한다 — "조건에 맞지 않음" 만으론 고칠 수 없다', () => {
+    const said = lines(FULL);
+    expect(said['맞지 않는 조건']).toBe('지역');
+    expect(said['매장 정보가 없어 못 본 조건']).toContain('연 매출');
+    expect(said['매장 정보가 없어 못 본 조건']).toContain('직원 수');
+  });
+
+  it('🔒 `matched_rules` 는 "맞는 조건" 으로 싣지 않는다 — pass 는 "제한 없음" 도 포함한다', () => {
+    const said = Object.keys(lines(FULL));
+    expect(said.some((label) => label === '맞는 조건')).toBe(false);
+  });
+
+  it('🔴 접수하러 갈 곳을 준다 — "직접 하셔야 합니다" 는 갈 곳이 없으면 떠넘기기다', () => {
+    const item = only(FULL);
+    expect(item.sourceLink?.href).toBe(FULL.source_url);
+    expect(item.sourceLink?.label).toMatch(/[가-힣]/);
+    expect(lines(FULL)['출처']).toBe('기업마당');
+  });
+
+  it('🔒 `javascript:` 링크는 만들지 않는다 — 이 값은 DB 에서 온다', () => {
+    expect(only({ ...FULL, source_url: 'javascript:alert(1)' }).sourceLink).toBeUndefined();
+    expect(only({ ...FULL, source_url: 'ftp://x/y' }).sourceLink).toBeUndefined();
+  });
+
+  it('신뢰도는 **공고 해석**의 신뢰도라고 라벨에 박는다', () => {
+    const label = Object.keys(lines(FULL)).find((key) => key.includes('신뢰도'));
+    expect(label).toContain('공고');
+    expect(lines(FULL)[label!]).toBe('87%');
+  });
+
+  it('마지막 확인 시각이 보인다 — 예측·재고와 같은 질문("언제 것인가")이다', () => {
+    expect(lines(FULL)['마지막 확인']).toBeTruthy();
+  });
+
+  it('🔴 목록이 조용히 줄지 않는다 — 마감으로 뺀 건수를 말한다', () => {
+    const view = parseGrantView({
+      data: { missing_profile_facts: [], items: [MATCHED], excluded_expired_count: 3 },
+    });
+    const said = view!.notes.map((note) => note.value).join(' ');
+    expect(said).toContain('3건');
+    // 0 건이면 말하지 않는다 — 0 을 띄우면 무슨 일이 있었던 것처럼 읽힌다.
+    const none = parseGrantView({
+      data: { missing_profile_facts: [], items: [MATCHED], excluded_expired_count: 0 },
+    });
+    expect(none!.notes.map((note) => note.label)).not.toContain('목록에서 뺀 공고');
+  });
+
+  it('🔒 경계 문장은 **읽어서** 낸다 — 값이 다르면 옛 약속을 계속 말하지 않는다', () => {
+    const view = parseGrantView({
+      data: { missing_profile_facts: [], items: [], preparation_boundary: 'external_submission' },
+    });
+    const said = view!.notes.map((note) => note.value).join(' ');
+    expect(said).not.toContain('직접 하셔야');
+    expect(said).toContain('확인하지 못했습니다');
+  });
+
+  it('🔒 없는 값은 줄을 만들지 않는다 — 빈 줄이 "0" 으로 읽히면 안 된다', () => {
+    const said = Object.keys(lines(MATCHED));
+    for (const absent of ['마감', '마감 임박', '맞지 않는 조건', '출처', '마지막 확인']) {
+      expect(said, absent).not.toContain(absent);
+    }
+    expect(only(MATCHED).sourceLink).toBeUndefined();
   });
 });
 

@@ -67,6 +67,19 @@ export function FeatureViewPanel({ view }: { view: FeatureView }) {
                 {/* 🔒 근거 줄은 **행 안쪽**에 둔다 (PLAN_54 C8 Phase 2). 배지 옆에 붙이면
                     좁은 화면에서 배지를 밀어내고, 그 밀림은 잘림으로 나타나 아무 센서도
                     잡지 못한다 — 이 레포가 375px 폼에서 이미 겪은 모양이다. */}
+                {/* 🔒 **레포 밖으로 나가는 링크**는 `Link` 가 아니라 `a` 다 (C9 Phase 3).
+                    `target="_blank"` 에는 `rel="noopener noreferrer"` 를 함께 단다 —
+                    없으면 새 탭이 `window.opener` 로 이 페이지를 조작할 수 있다. */}
+                {item.sourceLink && (
+                  <a
+                    className="reg-hint feature-item-source"
+                    href={item.sourceLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {item.sourceLink.label}
+                  </a>
+                )}
                 {item.lines && item.lines.length > 0 && (
                   <dl className="reg-hint feature-item-lines">
                     {item.lines.map((line) => (

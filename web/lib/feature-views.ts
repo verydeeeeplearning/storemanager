@@ -75,6 +75,15 @@ export type FeatureViewItem = {
    *    판단할 방법이 없다 — 근거 없는 제안은 명령과 구별되지 않는다.
    */
   lines?: readonly { readonly label: string; readonly value: string }[];
+  /**
+   * **레포 밖으로** 나가는 출처 링크 (PLAN_54 C9 Phase 3).
+   *
+   * 🔴 `href` 와 다르다. `href` 는 우리 화면의 상세로 가는 길이고, 이것은 점주가
+   *    **직접 접수하러 가야 하는 곳**이다. 지원사업 목록은 *"접수는 직접 하셔야
+   *    합니다"* 라고 말하면서 **어디로 가야 하는지는 말하지 않고 있었다** — 그 문장은
+   *    갈 곳이 없으면 안내가 아니라 떠넘기기다.
+   */
+  sourceLink?: { readonly label: string; readonly href: string };
 };
 
 /**
@@ -348,7 +357,18 @@ export function parseGrantView(payload: unknown): FeatureView | null {
     notes: [
       // 🔒 목록 전체에 걸리는 경계다. 행마다 반복하면 소음이 되고, 빼면 이 제품이
       //    **대신 접수하지 않는다**는 사실이 어디에도 남지 않는다.
-      { label: '이 화면이 하는 일', value: GRANT_BOUNDARY_NOTE },
+      { label: '이 화면이 하는 일', value: grantBoundaryNote(data.preparation_boundary) },
+      // 🔴 **목록이 조용히 줄어들고 있었다.** 마감된 공고는 서버가 세어서 빼고
+      //    (`excluded_expired_count`) 개수까지 보내는데 화면은 그 숫자를 몰랐다.
+      //    빠진 줄은 빈 자리를 남기지 않으므로, 말하지 않으면 없었던 일이 된다.
+      ...(typeof data.excluded_expired_count === 'number' && data.excluded_expired_count > 0
+        ? [
+            {
+              label: '목록에서 뺀 공고',
+              value: `마감이 지난 ${data.excluded_expired_count}건은 빼고 보여 드립니다.`,
+            },
+          ]
+        : []),
       ...(missing.length > 0
         ? [{ label: '보완하면 더 정확해집니다', value: missing.map(storeFactLabel).join(' · ') }]
         : []),
@@ -366,10 +386,45 @@ export function parseGrantView(payload: unknown): FeatureView | null {
 export const GRANT_BOUNDARY_NOTE =
   '맞는 공고를 찾아 서류 초안까지만 만듭니다. 접수는 점주가 직접 하셔야 합니다.';
 
-/** 한 공고 행 — 배지는 **요건 판정**, 아래 줄은 **준비 가능 여부**. */
+/**
+ * 경계 문장은 **읽어서** 낸다.
+ *
+ * 🔴 원래는 이 문장을 그냥 박아 두었다. 그러면 계약이 경계를 넓혔을 때(외부 제출이
+ *    열렸을 때) 화면이 **옛 약속을 계속 말한다** — 우리가 확인하지 않은 사실을
+ *    단언하는 자리가 된다. 값이 아는 것과 다르면 그 사실을 말한다.
+ */
+function grantBoundaryNote(boundary: unknown): string {
+  if (boundary === 'draft_only_no_external_submission') return GRANT_BOUNDARY_NOTE;
+  return `이 화면의 처리 범위를 확인하지 못했습니다 (${String(boundary ?? '값 없음')}).`;
+}
+
+/**
+ * 한 공고 행 — 배지는 **요건 판정**, 아래 줄은 나머지 전부 (PLAN_54 C9 Phase 3).
+ *
+ * 🔴 이 봉투는 점주가 판단할 재료를 스물 몇 개 실어 보내는데 화면은 **제목과 판정
+ *    두 개**만 읽고 있었다. 특히 빠진 것 셋이 결정적이다:
+ *
+ *    · **마감** — 백엔드가 목록을 마감 순으로 **정렬까지 해서** 보내는데 화면에 날짜가
+ *      없었다. 정렬의 근거가 보이지 않으면 순서는 그냥 임의로 보인다.
+ *    · **어느 조건이 안 맞나** — '조건에 맞지 않음' 만으로는 고칠 방법이 없다.
+ *    · **출처 링크** — 접수는 점주가 직접 해야 하는데 갈 곳을 안 알려 줬다.
+ */
 function grantItem(row: Record<string, unknown>): FeatureViewItem {
   const eligibility = typeof row.eligibility_status === 'string' ? row.eligibility_status : null;
   const lines: { label: string; value: string }[] = [];
+
+  const deadline = grantDeadlineLine(row);
+  if (deadline) lines.push(deadline);
+
+  // 🔒 **맞지 않는 조건과 확인 못 한 조건만 싣는다.** `matched_rules` 는 싣지 않는데,
+  //    `pass` 가 *"공고가 그 조건을 제한하지 않음"* 까지 포함하기 때문이다 — 그것을
+  //    '맞는 조건' 이라 부르면 C9 Phase 2 에서 걷어낸 거짓이 다른 자리에서 되살아난다.
+  const failed = strings(row.failed_rules).map(storeFactLabel);
+  if (failed.length > 0) lines.push({ label: '맞지 않는 조건', value: failed.join(' · ') });
+  const unknownRules = strings(row.unknown_rules).map(storeFactLabel);
+  if (unknownRules.length > 0) {
+    lines.push({ label: '매장 정보가 없어 못 본 조건', value: unknownRules.join(' · ') });
+  }
 
   if (typeof row.draft_allowed === 'boolean') {
     lines.push({
@@ -381,7 +436,17 @@ function grantItem(row: Record<string, unknown>): FeatureViewItem {
     lines.push({ label: '막힌 이유', value: grantBlockReasonLabel(reason) });
   }
 
+  // 🔒 신뢰도는 **공고 해석**의 신뢰도다 — 지원 성공 가능성이 아니다. 라벨에 박는다.
+  if (typeof row.confidence === 'number' && Number.isFinite(row.confidence)) {
+    lines.push({ label: '공고 해석 신뢰도', value: `${Math.round(row.confidence * 100)}%` });
+  }
+  const observed = typeof row.observed_at === 'string' ? listMoment(row.observed_at) : undefined;
+  if (observed) lines.push({ label: '마지막 확인', value: observed });
+  const source = nonEmpty(row.source);
+  if (source) lines.push({ label: '출처', value: source });
+
   return {
+    sourceLink: grantSourceLink(row),
     // 🔒 `opportunity_id` 가 상세 엔드포인트가 받는 키다(`id::text=%s OR external_id=%s`).
     id: nonEmpty(row.opportunity_id) ?? nonEmpty(row.external_id) ?? String(row.title),
     title: String(row.title),
@@ -414,6 +479,52 @@ const GRANT_ELIGIBILITY_TONE: Record<string, ItemTone> = {
 function grantBlockReasons(row: Record<string, unknown>, eligibility: string | null): string[] {
   const folded = eligibility === null ? null : `eligibility_${eligibility}`;
   return strings(row.draft_block_reasons).filter((reason) => reason !== folded);
+}
+
+/**
+ * 마감 한 줄.
+ *
+ * 🔒 **남은 날을 브라우저에서 다시 세지 않는다.** `days_to_deadline` 은 서버가 서울
+ *    날짜로 계산해 보낸 값이다. 여기서 `new Date()` 로 다시 빼면 시계에 달린 결함이
+ *    생긴다 — 이 레포가 KST 00~09시에만 틀리는 화면으로 이미 한 번 당했다.
+ */
+function grantDeadlineLine(
+  row: Record<string, unknown>,
+): { label: string; value: string } | null {
+  const day = grantDay(row.deadline);
+  const remaining = typeof row.days_to_deadline === 'number' ? row.days_to_deadline : null;
+  if (!day && remaining === null) return null;
+  const parts: string[] = [];
+  if (day) parts.push(day);
+  if (remaining !== null) parts.push(remaining < 0 ? '이미 지났습니다' : `${remaining}일 남음`);
+  return { label: row.urgent === true ? '마감 임박' : '마감', value: parts.join(' · ') };
+}
+
+/** 마감일 — **연도를 지운다.** 다음 해 공고와 섞이면 "8. 28." 은 구별되지 않는다. */
+function grantDay(value: unknown): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return null;
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).format(at);
+}
+
+/**
+ * 공고 원문으로 가는 링크.
+ *
+ * 🔒 **스킴을 확인한다.** 이 값은 DB 에서 온다 — `javascript:` 가 들어오면 링크가
+ *    실행 표면이 된다. 화면이 만들어 주는 링크는 `http(s)` 뿐이다.
+ */
+function grantSourceLink(
+  row: Record<string, unknown>,
+): { label: string; href: string } | undefined {
+  const href = nonEmpty(row.source_url);
+  if (!href || !/^https?:\/\//i.test(href)) return undefined;
+  return { label: '공고 원문 보기', href };
 }
 
 /** F07 재고·발주 — 데모 `W-INV`. */

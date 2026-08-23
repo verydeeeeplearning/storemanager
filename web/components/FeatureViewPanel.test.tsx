@@ -163,6 +163,39 @@ describe('FeatureViewPanel — 목록에서 상세로 들어간다', () => {
     expect(screen.getByText(/8\. 22\. 10:00/)).toBeTruthy();
   });
 
+  it('🔴 출처 링크는 새 탭으로 나가고 opener 를 넘기지 않는다', () => {
+    render(
+      <FeatureViewPanel
+        view={{
+          ...base,
+          items: [
+            {
+              id: 'op-1',
+              title: '소상공인 경영개선 지원',
+              detail: '걸리는 조건 없음',
+              tone: 'waiting',
+              sourceLink: { label: '공고 원문 보기', href: 'https://www.bizinfo.go.kr/x' },
+            },
+          ],
+        }}
+      />,
+    );
+    const link = screen.getByRole('link', { name: '공고 원문 보기' });
+    expect(link.getAttribute('href')).toBe('https://www.bizinfo.go.kr/x');
+    expect(link.getAttribute('target')).toBe('_blank');
+    // 🔒 `noopener` 가 없으면 새 탭이 `window.opener` 로 이 페이지를 조작할 수 있다.
+    expect(link.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('🔒 출처 링크가 없으면 아무것도 그리지 않는다', () => {
+    render(
+      <FeatureViewPanel
+        view={{ ...base, items: [{ id: 'op-2', title: '공고', detail: '', tone: 'neutral' }] }}
+      />,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('🔒 href 가 없으면 링크가 아니다 — 갈 곳 없는 링크는 없는 것보다 나쁘다', () => {
     render(
       <FeatureViewPanel
