@@ -71,7 +71,7 @@ from src.domain.errors import (
     ThirdPartyDataRejected,
 )
 from src.domain.interfaces.ports import AuthDirectoryPort
-from src.domain.services.grace_period import kst_date
+from src.domain.services.korea_time import kst_date
 from src.infrastructure.api.auth import (
     IdentityResolver,
     UserScopeResolver,

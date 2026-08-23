@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping
-from datetime import UTC, date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any, Literal, NoReturn
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -19,6 +19,7 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.services.case_ownership import CaseOwnership, resolve_case_ownership
+from src.domain.services.korea_time import KST
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.margin_calc import (
     compute_margin_report,
@@ -50,7 +51,6 @@ from src.infrastructure.persistence.manager_case_projector import PostgresFeatur
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.finance")
-_SEOUL = timezone(timedelta(hours=9))
 """🔒 서울 영업일. 이 레포는 UTC 날짜를 심어 다음 날 마진이 빈 화면이 된 적이 있다."""
 
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
@@ -1329,7 +1329,7 @@ class PostgresFinanceService:
     def _seoul_today(self) -> date:
         """🔒 **서울 날짜다.** UTC 로 자르면 한국 자정~09시 사이 입력이 하루 전으로 박히고,
         그 화면은 다음 날 빈 화면이 된다 — 이 레포가 시드에서 이미 겪었다."""
-        return self._clock().astimezone(_SEOUL).date()
+        return self._clock().astimezone(KST).date()
 
     def observe_margin(
         self,

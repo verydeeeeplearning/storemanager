@@ -28,13 +28,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Final
 
 from src.domain.errors import InvalidValue
+from src.domain.services.korea_time import kst_date
 
-KST: Final = timezone(timedelta(hours=9))
-"""`31` [C1] — 유예기간의 기준 시간대. 서버가 어디서 돌든 판정은 여기서 한다."""
+#: 🔒 `31` [C1] 의 *"유예기간의 기준 시간대"* 는 **매장의 시간대와 같은 것**이었다.
+#:    같은 개념이 `src/` 여섯 군데에 네 이름으로 흩어져 있었고, 그중 다섯이
+#:    이 레포가 다섯 번 앓은 KST 경계 결함의 수리 자국이다 — 고칠 때마다 자기
+#:    상수를 만들었다. 이제 `korea_time` 하나가 소유한다(2026-08-23 통합).
 
 DEFAULT_GRACE_DAYS: Final = 14
 DEFAULT_NOTICE_DAYS_REMAINING: Final = (13, 1)
@@ -56,13 +59,6 @@ class GracePolicy:
                 raise InvalidValue(
                     f"notice at D-{remaining} falls outside a {self.days}-day grace period"
                 )
-
-
-def kst_date(moment: datetime) -> date:
-    """🔒 tz 없는 시각은 거부한다 — UTC 로 가정하든 로컬로 가정하든 절반은 틀린다."""
-    if moment.tzinfo is None:
-        raise InvalidValue("grace period needs a timezone-aware moment")
-    return moment.astimezone(KST).date()
 
 
 def dday(signed_up_at: datetime, policy: GracePolicy | None = None) -> date:

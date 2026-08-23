@@ -13,7 +13,6 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal, NoReturn, cast
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection
@@ -56,6 +55,7 @@ from src.domain.services.campaign_send_window import (
     window_is_quiet_hours_blocked,
 )
 from src.domain.services.case_ownership import CaseOwnership, resolve_case_ownership
+from src.domain.services.korea_time import KST
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
@@ -90,7 +90,6 @@ ConnFactory = Callable[[], Connection]
 Clock = Callable[[], datetime]
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
-_STORE_TIMEZONE = ZoneInfo("Asia/Seoul")
 _F10_POLICY_VERSION = "f10.mvp.preview-policy.v1"
 _F10_MARGIN_FLOOR = 0.2
 
@@ -320,7 +319,7 @@ class CampaignPlanBody(BaseModel):
             raise ValueError("scheduled_at must be inside the offer validity window")
         # 🔒 시간 리터럴을 여기 다시 적지 않는다 — 예전에는 `8`·`21` 이 인라인이었고,
         #    읽기 경로는 그 규칙을 **아예 보지 않았다**(`quiet_hours_blocked=False`).
-        if hour_is_quiet(self.scheduled_at.astimezone(_STORE_TIMEZONE).hour):
+        if hour_is_quiet(self.scheduled_at.astimezone(KST).hour):
             raise ValueError("scheduled_at violates campaign quiet hours")
         if self.expected_cost_krw > self.offer.budget_cap_krw:
             raise ValueError("expected_cost_krw exceeds the frozen budget cap")

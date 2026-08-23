@@ -64,7 +64,8 @@ from src.domain.interfaces.ports.onboarding import (
     PaymentGatewayPort,
 )
 from src.domain.services.feature_gate import AccountRole, entitlements_for
-from src.domain.services.grace_period import KST, GracePolicy, days_remaining, dday
+from src.domain.services.grace_period import GracePolicy, days_remaining, dday
+from src.domain.services.korea_time import KST
 from src.domain.services.staff_identity import hash_phone
 from src.infrastructure.api.auth import (
     IdentityResolver,

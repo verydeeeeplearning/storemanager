@@ -32,7 +32,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 from pydantic import ValidationError
-from src.domain.services.grace_period import kst_date
+from src.domain.services.korea_time import kst_date
 from src.infrastructure.api import invitations
 from src.infrastructure.api.invitations import AcceptInvitationBody
 

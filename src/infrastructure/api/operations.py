@@ -11,7 +11,6 @@ from datetime import date, datetime, time, timedelta
 from types import MappingProxyType
 from typing import Annotated, Any, Literal, NoReturn, cast
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection, sql
@@ -51,6 +50,7 @@ from src.domain.services.attendance_exception import (
     is_attendance_exception,
 )
 from src.domain.services.case_ownership import UNASSIGNED_STORE_MANAGER_REF
+from src.domain.services.korea_time import KST
 from src.domain.services.labor_headcount import determine_regular_headcount
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.payroll_close_gate import (
@@ -105,7 +105,6 @@ _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 TASK_UPDATE_ROLES = _WRITE_ROLES | {"staff"}
 _INBOX_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _CLOCK_ROLES = frozenset({"staff"})
-_KOREA_TIMEZONE = ZoneInfo("Asia/Seoul")
 _DAILY_STATUS_FRESHNESS = timedelta(minutes=5)
 _CORRECTION_FRESHNESS = timedelta(hours=24)
 _LABOR_READ_ROLES = _WRITE_ROLES | {"staff"}
@@ -509,7 +508,7 @@ class PostgresOperationsService:
         lab01_bundle_loader: LabBundleLoader | None = None,
     ) -> None:
         self._connect = conn_factory
-        self._now = now or (lambda: datetime.now(_KOREA_TIMEZONE))
+        self._now = now or (lambda: datetime.now(KST))
         self._lab01_bundle_loader = lab01_bundle_loader or load_reviewed_lab01_bundle
         self._automation_inbox = PostgresAutomationInbox(conn_factory)
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
@@ -521,7 +520,7 @@ class PostgresOperationsService:
         # Attendance work_date is a Korean business-day concept.  Normalize
         # injected UTC clocks too so clock-in, schedule lookup, and "today"
         # share the same date boundary.
-        return current.astimezone(_KOREA_TIMEZONE)
+        return current.astimezone(KST)
 
     @staticmethod
     def _require_store_access(cur: Any, identity: ProductIdentity, store_id: str) -> None:
@@ -2179,7 +2178,7 @@ def _rule_source_evidence(
     observed = row.get("reviewed_at") if row is not None else None
     observed_at = observed if isinstance(observed, datetime) else as_of
     stale_after = (
-        datetime.combine(valid_until + timedelta(days=1), time.min, tzinfo=_KOREA_TIMEZONE)
+        datetime.combine(valid_until + timedelta(days=1), time.min, tzinfo=KST)
         if valid_until is not None
         else as_of
     )
@@ -2390,7 +2389,7 @@ def _payroll_close_envelope(
     )
     holiday_row = max(
         holiday_rows,
-        key=lambda row: row.get("reviewed_at") or datetime.min.replace(tzinfo=_KOREA_TIMEZONE),
+        key=lambda row: row.get("reviewed_at") or datetime.min.replace(tzinfo=KST),
         default=None,
     )
     evidence.append(

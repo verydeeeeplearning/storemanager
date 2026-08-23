@@ -22,6 +22,7 @@ from src.domain.entities.shift import Shift, StaffProfile
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.case_ownership import resolve_case_ownership
+from src.domain.services.korea_time import KST
 from src.domain.services.labor_constraints import check_labor_constraints, detect_conflicts
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.vacancy_candidates import (
@@ -59,7 +60,6 @@ _log = logging.getLogger("storeos.api.schedules")
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _MAX_RANGE_DAYS = 31
 _FRESHNESS = timedelta(days=14)
-_KOREA_TIMEZONE = ZoneInfo("Asia/Seoul")
 _RUNTIME_LINKAGE_REASON = (
     "no durable graph run owns this product preparation; approval and outbox were not created"
 )
@@ -1557,9 +1557,9 @@ class PostgresScheduleService:
                         datetime.combine(
                             date_to + timedelta(days=1),
                             datetime.min.time(),
-                            _KOREA_TIMEZONE,
+                            KST,
                         ),
-                        datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE),
+                        datetime.combine(date_from, datetime.min.time(), KST),
                     ),
                 )
                 shift_rows = [dict(row) for row in cur.fetchall()]
@@ -1715,7 +1715,7 @@ class PostgresScheduleService:
             (identity.tenant_id, store_id, start_at, start_at),
         )
         cycle = cur.fetchone()
-        timezone = ZoneInfo(str(cycle["timezone"])) if cycle is not None else _KOREA_TIMEZONE
+        timezone = ZoneInfo(str(cycle["timezone"])) if cycle is not None else KST
         latest = (
             self._latest_availability(cur, identity, str(cycle["id"])) if cycle is not None else {}
         )
@@ -2055,9 +2055,9 @@ class PostgresScheduleService:
                         datetime.combine(
                             date_to + timedelta(days=1),
                             datetime.min.time(),
-                            _KOREA_TIMEZONE,
+                            KST,
                         ),
-                        datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE),
+                        datetime.combine(date_from, datetime.min.time(), KST),
                     ),
                 )
                 rows = [dict(row) for row in cur.fetchall()]
@@ -3017,10 +3017,8 @@ class PostgresScheduleService:
                 self._self_access(cur, identity, store_id)
                 # 🔒 `confirmed_shifts`(`:1532`)와 **같은 시간대 기준**을 쓴다. 다르면 같은
                 #    주를 물어도 점주 화면과 직원 화면의 경계 하루가 어긋난다.
-                window_start = datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE)
-                window_end = datetime.combine(
-                    date_to + timedelta(days=1), datetime.min.time(), _KOREA_TIMEZONE
-                )
+                window_start = datetime.combine(date_from, datetime.min.time(), KST)
+                window_end = datetime.combine(date_to + timedelta(days=1), datetime.min.time(), KST)
 
                 # 🔒 `staff_id` 가 비어 있던 시절의 행은 `user_id` 로만 사람을 가리킨다 —
                 #    `clock_in` 이 쓰는 것과 **같은 조건**이라야 근무표와 출퇴근이 어긋나지

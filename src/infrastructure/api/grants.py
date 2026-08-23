@@ -10,7 +10,6 @@ from datetime import date, datetime, time, timedelta
 from typing import Annotated, Any, Literal, NoReturn, cast
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection
@@ -38,6 +37,7 @@ from src.domain.services.grant_match import (
     explain_eligibility,
     parse_apply_end,
 )
+from src.domain.services.korea_time import KST
 from src.domain.services.manager_case_decisions import manual_attestation_ref
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.grant_source import DRAFT_CONFIDENCE_THRESHOLD
@@ -577,12 +577,6 @@ def _consent_id(consent_ref: str) -> str:
     return value
 
 
-#: 공고의 `apply_end` 는 중소벤처기업부가 **한국 달력**으로 적은 날짜다.
-#: 서버는 UTC 로 돌므로 KST 00:00~09:00 에는 UTC 날짜가 하루 뒤처진다 —
-#: 그 9시간 동안 어제 마감된 공고가 "아직 열려 있다" 고 보고된다.
-_KOREA_TIMEZONE = ZoneInfo("Asia/Seoul")
-
-
 def _deadline_at(value: date) -> datetime:
     """마감일의 **마지막 순간**. 한국의 하루는 KST 자정에 끝난다.
 
@@ -592,7 +586,7 @@ def _deadline_at(value: date) -> datetime:
        이미 닫힌 공고의 준비실을 열어 주는 창이 됐다.
     """
 
-    return datetime.combine(value, time.max, tzinfo=_KOREA_TIMEZONE)
+    return datetime.combine(value, time.max, tzinfo=KST)
 
 
 def _question(field: DossierFactField) -> DossierQuestion:
@@ -623,7 +617,7 @@ class PostgresGrantService:
 
     def __init__(self, conn_factory: ConnFactory, *, clock: Clock | None = None) -> None:
         self._connect = conn_factory
-        self._clock = clock or (lambda: datetime.now(_KOREA_TIMEZONE))
+        self._clock = clock or (lambda: datetime.now(KST))
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
 
     def _clock_now(self) -> datetime:
@@ -637,7 +631,7 @@ class PostgresGrantService:
         current = self._clock()
         if current.tzinfo is None or current.utcoffset() is None:
             raise InvalidValue("grant clock must be timezone-aware")
-        return current.astimezone(_KOREA_TIMEZONE)
+        return current.astimezone(KST)
 
     @staticmethod
     def _require_membership(

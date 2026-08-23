@@ -593,8 +593,13 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 모두 *UTC 와 KST 날짜가 일치하는 15시간 구간*에 있었다. 기본 시계는 production 만
 쓰고 테스트는 한 번도 쓰지 않는다 — **이음매만 무검증**인 형태다.
 
-🔒 **KST 를 아는 곳은 `src/` 에 여섯 군데, 이름은 넷이다**(`KST`·`_SEOUL`·`_STORE_TIMEZONE`·`_KOREA_TIMEZONE`, 타입도 `timezone(timedelta(hours=9))` 와
-`ZoneInfo("Asia/Seoul")` 로 갈렸다). 웹에서 한 것과 같은 통합이 남아 있다 — 아직 하지 않았고, 이 줄이 그 공백의 등재다.
+🔒 **이제 `src/` 에서 한국 시간대를 만드는 곳은 하나다** — `src/domain/services/korea_time.py`(`KST`·`kst_date`). 통합 직전에는 여섯 군데·네 이름(`KST`·`_SEOUL`·`_STORE_TIMEZONE`·`_KOREA_TIMEZONE`)이었고 타입도 `timezone(timedelta(hours=9))` 와 `ZoneInfo("Asia/Seoul")` 로 갈려 있었다. 소비자 10곳.
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 파이썬에서 만드는 자리가 **하나** · SQL 로 같은 판단을 하는 **다섯 곳**이 선언 목록과 정확히 일치 · 소비자 실재 | `test/harness/test_korea_timezone_single_source.py` |
+
+🔴 **SQL 쪽 다섯 곳은 사람 열거로는 셋만 보였다.** 파서를 별칭에 강하게 고치자 `tool_quota`·`tenant_quota` 가 더 나왔다 — 둘 다 **일일 한도·사용량**을 세는 자리다. "오늘 몇 번 썼는가" 가 UTC 하루로 세어지면 한국의 새벽 9시간이 어제 몫에 얹힌다.
 
 **웹 쪽 하네스 (vitest)** — `pnpm --dir web test:unit`
 
