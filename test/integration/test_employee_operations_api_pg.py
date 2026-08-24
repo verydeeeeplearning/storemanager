@@ -1072,3 +1072,97 @@ class TestDailyStatusShowsOnlyThatDay:
 
         assert today["tasks"][0]["title"] == "업무-오늘"
         assert yesterday["tasks"][0]["title"] == "업무-어제"
+
+
+class TestPayslipsShowOnlyTheMonthThatWasAsked:
+    """🔴 급여명세의 `month` 절 **두 곳 다** 관측되지 않고 있었다 (2026-08-24).
+
+    두 자리가 같은 값을 쓴다:
+
+        list_payslips     WHERE ... AND month=%s          (급여 목록)
+        get_payroll_close WHERE ... AND month=%s          (마감 화면의 초안 목록)
+
+    둘을 각각 `(month=%s OR TRUE)` 로 바꿔 관련 스위트(통합·LAB-01·PLAN_40 루프 30건)를
+    돌렸더니 **둘 다 30건 전부 초록**이었다. 급여명세를 한 달치만 심어 두어
+    *"그 달의 것"* 과 *"그 매장의 전부"* 가 같은 값이었기 때문이다.
+
+    ⚠️ **이 자리는 한 번 잘못 판정했다.** 처음엔 `month IS NOT NULL` 로 무력화해 "1건이
+       잡았다" 고 적었는데, 그 형태는 psycopg 가 `str` 파라미터의 타입을 정하지 못해
+       **질의 자체가 거부**된다 — 탐지가 아니라 SQL 오류였다. 비교를 남기는
+       `(month=%s OR TRUE)` 로 다시 재고서야 0건인 것이 드러났다.
+       **뮤테이션이 무엇을 바꾸는지도 검증 대상이다.**
+
+    🔒 **점주 화면으로 옮기면**: 7월 급여를 보는데 6월 명세가 함께 얹힌다. 화면은 정상으로
+       렌더되고 **금액 합계만 조용히 커진다.** 마감 화면에서는 더 나쁘다 — 지난 달 초안이
+       이번 달 마감 대상에 들어간 채로 점주가 확인 버튼을 누르게 된다.
+    """
+
+    JUNE = "2026-06"
+    MAY = "2026-05"
+
+    def _payslip_for(self, client: TestClient, month: str, work_date: str) -> None:
+        """그 달에 근무 하루를 심고 명세를 만든다. 두 달이 **각각 한 장씩** 있어야
+        "그 달만" 과 "전부" 가 갈린다."""
+
+        attendance = client.post(
+            "/v1/attendance/sessions",
+            headers=_auth("owner"),
+            json=_attendance_payload(session_id=f"session-{month}", work_date=work_date),
+        )
+        assert attendance.status_code == 201, attendance.text
+        created = client.post(
+            "/v1/labor/payslips",
+            headers=_auth("owner"),
+            json={
+                "storeId": DB_STORE_A,
+                "staffId": _STAFF,
+                "month": month,
+                "hourlyWage": 10000,
+                "rateSetRef": "2026-01-01",
+            },
+        )
+        assert created.status_code == 201, created.text
+
+    def _seed_both_months(self, client: TestClient) -> None:
+        self._payslip_for(client, self.JUNE, "2026-06-25")
+        self._payslip_for(client, self.MAY, "2026-05-20")
+
+    def test_the_payslip_list_carries_only_the_month_that_was_asked_for(self, client_and_service):
+        client, _, _ = client_and_service
+        self._seed_both_months(client)
+
+        def months(month: str) -> list[str]:
+            response = client.get(
+                "/v1/labor/payslips",
+                headers=_auth("owner"),
+                params={"storeId": DB_STORE_A, "month": month},
+            )
+            assert response.status_code == 200, response.text
+            return [str(item["month"]) for item in response.json()["items"]]
+
+        # 🔒 양방향으로 본다 — 한쪽만 보면 *"항상 6월만 돌려준다"* 는 구현도 통과한다.
+        assert months(self.JUNE) == [self.JUNE]
+        assert months(self.MAY) == [self.MAY]
+
+    def test_the_close_screen_lists_only_that_months_drafts(self, client_and_service):
+        """마감 화면의 초안 목록은 **그 달 것뿐**이어야 한다.
+
+        지난 달 초안이 섞이면 점주는 자기가 무엇을 마감하는지 모른 채 확인하게 된다.
+        """
+
+        client, _, _ = client_and_service
+        self._seed_both_months(client)
+
+        def draft_months(month: str) -> list[str]:
+            response = client.get(
+                # ⚠️ 이 라우트만 `store_id` 다(별칭 없는 `Query()`). `storeId` 로 부르면
+                #    422 가 나고, 그것을 배선 결함으로 오독하기 쉽다.
+                "/v1/labor/close",
+                headers=_auth("owner"),
+                params={"store_id": DB_STORE_A, "month": month},
+            )
+            assert response.status_code == 200, response.text
+            return [str(draft["month"]) for draft in response.json()["data"]["drafts"]]
+
+        assert draft_months(self.JUNE) == [self.JUNE]
+        assert draft_months(self.MAY) == [self.MAY]

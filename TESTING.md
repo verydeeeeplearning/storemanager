@@ -624,7 +624,7 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 
 🔒 **그리고 그 여덟 건이 의미를 가지려면 먼저 고정돼야 하는 것이 있다** — *날짜를 묻는 것이 실제로 답을 가르는가*. `test/integration/test_margin_api_pg.py` 의 네 테스트가 전부 같은 날짜 하나로만 물어서, `business_date` 를 질의에서 통째로 빼도 **넷 다 초록**이었다(뮤테이션 실측). `test_the_business_date_actually_selects_the_day` 가 같은 API 를 오늘·내일로 두 번 불러 그 자리를 메운다 — **M1 Exit ③**.
 
-그 자리를 12개 날짜 필터 전수로 넓혀 재 봤다. **여섯이 비어 있었다** — 마진 `date`, 근태 `month`, 근태예외 `date_from/to`, 그리고 "오늘의 현황" 세 축(업무 `due_at` · 근태 `work_date` · 점검 `captured_at`)이 **전부**. 여섯 다 *"필터를 통째로 빼도 관련 스위트가 전부 초록"* 이었다(뮤테이션 실측: 근태·예외는 **151건 전부 초록**, 일일현황 세 축은 **38건 전부 초록**). 씨앗이 한 창 안에만 있으면 *"그 창의 것"* 과 *"그 매장의 전부"* 가 같은 값이기 때문이다. 같은 뮤테이션에서 급여명세 `month` 와 점검세션 `from/to` 는 각각 1건이 잡았다 — 그쪽은 이미 덮여 있었다.
+그 자리를 12개 날짜 필터 전수로 넓혀 재 봤다. **여섯이 비어 있었다** — 마진 `date`, 근태 `month`, 근태예외 `date_from/to`, 그리고 "오늘의 현황" 세 축(업무 `due_at` · 근태 `work_date` · 점검 `captured_at`)이 **전부**. 여섯 다 *"필터를 통째로 빼도 관련 스위트가 전부 초록"* 이었다(뮤테이션 실측: 근태·예외는 **151건 전부 초록**, 일일현황 세 축은 **38건 전부 초록**). 씨앗이 한 창 안에만 있으면 *"그 창의 것"* 과 *"그 매장의 전부"* 가 같은 값이기 때문이다. 같은 뮤테이션에서 급여명세 `month` 와 점검세션 `from/to` 는 각각 1건이 잡히길래 *"그쪽은 이미 덮여 있다"* 고 적었는데, **급여명세 쪽은 오판이었다**(아래).
 
 ⚠️ **일곱 번째는 결함이 아니라 중복이다.** 캠페인 기회의 복구 조회(`ON CONFLICT DO NOTHING` 뒤)에 있는 `AND business_date=%s` 도 빼면 아무도 안 빨개지는데, 이유가 *비어서*가 아니다 — `business_date` 가 `projection_hash` 의 **입력에 이미 들어 있어** 해시 하나가 날짜를 이미 가른다. 발화시킬 수 없는 테스트를 지어내는 대신 그 사실을 여기에 적어 둔다.
 
@@ -632,6 +632,23 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 |---|---|
 | 마진 `date` 가 답을 가르는가 [**M1 Exit ③**] | `test/integration/test_margin_api_pg.py` |
 | 근태 `month` · 예외 `date_from/to` 가 창 밖을 빼는가 (**양방향**) | `test/integration/test_employee_operations_api_pg.py` (`TestTheDateWindowActuallySelects`) |
+| 급여명세 목록·마감 초안이 **그 달**만 담는가 (**양방향**) | `test/integration/test_employee_operations_api_pg.py` (`TestPayslipsShowOnlyTheMonthThatWasAsked`) |
+
+🔴 **뮤테이션이 무엇을 바꾸는지도 검증 대상이다** (2026-08-24 정정). 위에서 급여명세
+`month` 를 *"이미 덮여 있다"* 로 판정한 근거는 `month IS NOT NULL` 로 무력화했을 때 1건이
+빨개진 것이었다. 그런데 그 형태는 psycopg 가 `str` 파라미터의 타입을 정하지 못해 **질의
+자체가 거부**된다 — 빨간 것은 탐지가 아니라 **SQL 오류**였다. 비교를 남기는
+`(month=%s OR TRUE)` 로 다시 재니 두 자리 다 **0건**이었고, 실제로 비어 있었다.
+
+| 무력화 형태 | 파라미터 타입 | 결과 |
+|---|---|---|
+| `%s IS NOT NULL` | `str` | ❌ 질의 거부 — *모든* 테스트가 빨개져 "다들 잡는다" 로 읽힌다 |
+| `%s IS NOT NULL` | `date` | ✅ psycopg 가 타입을 아므로 유효하다 |
+| `(col=%s OR TRUE)` | 무엇이든 | ✅ 비교가 남아 타입이 유지된 채 절만 죽는다 |
+
+🥇 **판별은 발화 개수의 모양으로 한다.** 좁은 절 하나를 죽였는데 그 파일이 통째로 빨개지면
+그것은 탐지가 아니라 **도구 고장**이다([[reused-dev-server-bypasses-the-guard]] 와 같은 형태 —
+비율이 원인을 가리킨다). 기대 모양은 *의도한 테스트 한둘만* 이다.
 | "오늘의 현황" 세 축이 **각각** 그 날짜만 돌려주는가 (**양방향**) | `test/integration/test_employee_operations_api_pg.py` (`TestDailyStatusShowsOnlyThatDay`) |
 
 ⚠️ **마지막 것을 테스트가 못 봤던 이유**: 세 스위트 전부 시계를 주입하는데 주입값이
