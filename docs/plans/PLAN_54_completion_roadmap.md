@@ -532,29 +532,31 @@ C9 준비실 조사대상선택 — 이 실 PG 왕복으로 완주한다 ② 그
 | 묶음 | 제안 조항 | 판정 | 무엇으로 쟀나 |
 |---|---|---|---|
 | C9 지원사업 | ① 실 PG 완주 | ✅ 충족 | `test_grant_dossier_completion.py` — 목록→상세→준비시작→준비실→조치→조사대상선택을 `TestClient`+실 PG 로 완주, 뮤테이션이 필터 근거(`state='matched_candidate'`)까지 정정했다 |
-| C9 지원사업 | ② 브라우저 완주 | ❌ 미측정 | `e2e/live/tests/` 에 준비실 관련 스펙 0건 — API 완주와 브라우저 완주는 다른 증거다 |
+| C9 지원사업 | ② 브라우저 완주 | ✅ **충족(2026-08-24 보강)** | `e2e/live/tests/11-grants.spec.ts` — `scripts/live_e2e_seed_grant.py`로 `grants_catalog`를 심고 목록→상세→"동의하고 시작"(한 클릭이 `POST /api/consents`+`POST .../dossiers`를 순서대로 두드림)→준비실 자동이동→"준비 중단하기"를 실 브라우저로 완주, `probeGrants()`가 `grant_dossier_cases.state='cancelled'`를 되읽어 확인한다(1 passed) |
 | C9 지원사업 | ③ 운영 데이터 채움 | ⚠️ **코드는 착지, 배포는 미확인** | C9-7(`7a48608`)이 Dockerfile·Cloud Run Job·Scheduler·시크릿 매핑을 코드/IaC 로 다 놓았다. 그런데 실제 GCP 배포·`BIZINFO_CRTFC_KEY` 발급은 `PLAN_34` 소유의 별도 rollout 이고 아직 실행되지 않았다(`docs/operations/HANDOFF_20260819_GCP배포.md` 가 인입 워커 부재를 미해결 차단 ②로 등재) — 운영 `grants_catalog` 가 지금 몇 행인지는 **이 세션에서 직접 확인 못 했다**(hosted DB 접근 없음). HANDOFF 문서 근거로 0행일 개연성이 높다고만 적는다 |
 | C7 손님 접점 | ① 실 PG 완주 | ✅ **충족(2026-08-24 같은 날 이어서 — 연쇄 자체도 닫힘)** | `test_campaign_opportunity_api_pg.py`·`test_growth_api_pg.py` 가 각 라우트를 실 PG 로 개별 검증하던 데 더해, 새 `test_c7_segment_and_campaign_created_via_api_still_reach_a_real_opportunity_plan` 이 raw INSERT fixture 대신 `POST /customer-segments`→`POST /campaigns`→`POST .../plans` **3단 연쇄를 API 로만** 한 흐름에 태워 실 PG 로 완주시킨다(1 passed) |
-| C7 손님 접점 | ② 브라우저 완주 | ❌ 미측정 | `e2e/live/tests/` 에 캠페인 관련 스펙 0건 |
+| C7 손님 접점 | ② 브라우저 완주 | ✅ **충족(2026-08-24 보강)** | `e2e/live/tests/10-campaigns.spec.ts` — `scripts/live_e2e_seed_campaign_opportunity.py`로 `recommend_campaign` 판정에 필요한 사실(menu_costs·sales·forecasts·inventory_*·consent_records·customer_profiles)을 심고, `CampaignPlanForm`의 "발송안 만들기" 한 클릭(세그먼트→캠페인초안→발송안 3단 연쇄)을 실 브라우저로 완주, `probeCampaigns()`가 세 표를 되읽어 확인한다(1 passed) |
 
-**결론**: C9 은 "API 까지는 완주, 배포는 별도 rollout 대기"이고 C7 은 **2026-08-24 같은 날
-이어서 이음까지 실 PG 로 닫혔다**("조각은 실 PG, 이음도 이제 실 PG — 브라우저만 남음").
-둘 다 §4 의 62/62 착지 주장과 모순되지 않는다(Phase 는 착지했다). 다만 이 표가 재는
-지점은 **더 뒤쪽**이라 §4 표보다 엄격하고, 그 결과 M1·M2 와 같은 결로 "착지 ≠ 완주" 가
-다시 확인된다.
+**결론**: C9·C7 모두 **API 완주 + 브라우저 완주가 같은 세션에서 이어서 닫혔다**(①②
+둘 다 ✅). 남은 것은 C9 의 ③(운영 인입 파이프라인의 실제 GCP 배포)뿐이고, 그것은
+`PLAN_34` 소유의 별도 rollout 작업이라 이 계획의 코드 쪽 잔여가 아니다. §4 의 62/62
+착지 주장과도 모순되지 않는다(Phase 는 착지했었고, 이제 이음과 브라우저까지 같은 결로
+닫혔다) — M1·M2 가 먼저 보여준 "착지 ≠ 완주" 갭이 M3 에서도 같은 방식(연쇄 테스트 +
+live E2E)으로 메워졌다.
 
-**다음 세션의 구체적 다음 걸음**: §2 에 M3 `**Exit**` 줄을 추가할지는 plan 소유자가 정할
-일이다 — 위 제안을 그대로 승격하거나 고쳐서 반영한다. 코드 쪽 잔여는 ~~C7 3단 연쇄의
-실 PG 관통 테스트~~(✅ 같은 날 이어서 닫음, 위 표) C9·C7 각각의 live E2E 스펙이다 — C7 은
-M2 가 이미 쓴 `09-checklist-and-inventory.spec.ts` 와 같은 모양(자기 세션을 API 로 심고
-브라우저로 완주, `probeDatabase()` 로 되읽음)으로 바로 묶을 수 있다. **C9 는 더 무겁다** —
-`grants_catalog` 는 사람이 만드는 화면이 없는 외부 인입 전용 표(`tenant_id IS NULL` 전역
-카탈로그)라, `07`/`09` 처럼 제품 API 로 선행 상태를 심을 수 없다. 매장의 `biz_type`·
-`region`(현재 세 매장 다 `NULL`)을 채우고 매칭되는 카탈로그 행을 **DB 직접 삽입**으로
-심는 새 seed 경로가 먼저 필요하다(`test_grant_dossier_completion.py`의 `grant_client`
-픽스처가 심는 모양 — `stores.biz_type/region/annual_revenue_krw/employee_count` +
-`grants_catalog(tenant_id=NULL, biz_type, region, apply_end, ...)`) — 이번 패스에서
-조사만 하고 만들지는 않았다.
+**보강 완료(2026-08-24)**: 두 live E2E 스펙을 만들며 이 도메인과 무관한 하네스 결함을
+둘 찾아 함께 고쳤다 — ① `reset_live_e2e.py` 가 F07(재고·발주) 증빙 6표+`inventory_items`+
+`manager_cases` 잔여를 매장 삭제 전에 지우지 않아 **두 번째 전체 스위트 실행마다
+FK 위반으로 죽고 있었다**(`09`가 이 세션에서 한 번만 돌아 여태 드러나지 않았다) —
+`_reset_inventory_evidence`로 자식→부모 순서에 맞춰 정리(커밋 `9975ad7`). ② C9 의
+"동의하고 시작"이 항상 403 이었던 원인은 지원사업 도메인이 아니라 **하네스 자체의
+정체성 불일치**였다 — `auth.setup.ts` 가 세션에 심는 `actorId`(임의 이메일 문자열)와
+dev bypass 가 Bearer 토큰만 보고 항상 돌려주는 `identity.actor_id`(고정 UUID)가 달라,
+"본인만" 요구하는 쓰기(`subjectId: identity.actorId`)가 항상 거부됐다 — `email` 을
+`DEV_ACTOR_ID` 와 같은 UUID 로 바꿔 해소했고 풀스위트 40/40 으로 회귀 없음을 확인했다
+(커밋 `f689015`). 둘 다 C7/C9 자체의 화면·계약 결함이 아니라 **로컬 라이브 하네스의
+성장통**이다 — 프로덕션 JWT 는 토큰과 actorId 가 같은 근거(서명된 claim)에서 나오므로
+이 클래스의 어긋남이 없다.
 
 #### M4 Exit — 조항별 실측 (2026-08-24)
 
@@ -699,9 +701,18 @@ production 코드에 아예 없다는 **새 구멍**을 발견해 test-only 다�
 `attendance_records` 충족, `shifts` 는 maker-checker 이중 시행 때문에 구조적으로 닫을 수
 없음을 증명(결함 아님).
 
-**남은 것**: C9·C7 각각의 live E2E 스펙(브라우저 완주) — C9 는 `grants_catalog` 가 사람이
-못 만드는 전역 외부인입 표라 DB 직접 시드 경로(`scripts/live_e2e_seed_grant.py`, 이미
-작성)가 선행됐다. C7 은 M2 의 `09-checklist-and-inventory.spec.ts` 와 같은 모양으로 바로
-붙일 수 있다. 그리고 M4①이 새로 찾은 interrupt→승인 다리 부재는 **별도 PLAN 항목**으로
-다룰지 plan 소유자가 정할 일이다. x5 는 사용자 판단으로 보류 중이며, 보류가 유지되는 한
-모든 게이트는 로컬 실행에 근거한다.
+**"잔여 4개" 전부 종료(2026-08-24, 같은 날 이어서 재개)** — ⑤ C9·C7 각각의 live E2E
+스펙(브라우저 완주) 신설: `e2e/live/tests/10-campaigns.spec.ts`(C7)·
+`11-grants.spec.ts`(C9), 풀스위트 40/40 통과. 가는 길에 이 하네스 자체의 구멍을 둘 더
+찾아 고쳤다 — `reset_live_e2e.py`가 F07(재고·발주) 증빙 6표+`inventory_items`+
+`manager_cases`를 매장 삭제 전에 안 지워 두 번째 전체 실행마다 FK 위반으로 죽던 것
+(`9975ad7`), 그리고 `auth.setup.ts`의 세션 `actorId`(임의 이메일)와 dev bypass 가 항상
+돌려주는 `identity.actor_id`(고정 UUID)가 달라 "본인만" 요구하는 쓰기가 전부 403 이던
+것(`f689015`, 상세는 위 M3 절 "보강 완료"). 상세 근거는 위 M3 절의 표·"결론"·"보강
+완료" 참조.
+
+**남은 것**: M4①이 새로 찾은 interrupt→승인 다리 부재는 여전히 **별도 PLAN 항목**으로
+다룰지 plan 소유자가 정할 일이다(production 코드 변경은 하지 않았다). C9 ③(운영
+Cloud Run Job 의 실제 GCP 배포)은 `PLAN_34` 소유의 별도 rollout — 이 계획의 코드 쪽
+잔여가 아니다. x5 는 사용자 판단으로 보류 중이며, 보류가 유지되는 한 모든 게이트는
+로컬 실행에 근거한다.
