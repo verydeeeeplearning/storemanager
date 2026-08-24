@@ -91,7 +91,9 @@ test.describe('접근성 (axe-core · WCAG 2 A/AA)', () => {
       const url = resolveUrl(screen, seed);
       const context = screen.anonymous
         ? await browser.newContext({ baseURL: QA_BASE_URL, storageState: undefined })
-        : null;
+        : screen.session === 'staff'
+          ? await browser.newContext({ baseURL: QA_BASE_URL, storageState: 'e2e/qa/.auth/staff.json' })
+          : null;
       const target = context ? await context.newPage() : page;
 
       try {

@@ -39,21 +39,22 @@ export interface QaScreen {
   title: string | null;
   /** 리다이렉트 기대 — 도착지 URL 패턴. */
   redirectTo?: RegExp;
-  /** 세션 없이 열어야 하는 화면(로그인 등). 기본은 점주 세션. */
+  /** 세션 없이 열어야 하는 화면(로그인 등). `session` 보다 우선한다. */
   anonymous?: boolean;
   /**
-   * 🔴 **직원(F그룹) 표면인데 이 하네스에는 직원 세션이 없다.**
+   * 이 화면을 열 역할. 기본은 `'owner'`(setup 이 발급하는 점주 세션).
    *
-   * setup 이 발급하는 것은 점주(ADMIN) 세션 하나뿐이라, `/work/*` 는 **역할이 틀린 계정**
-   * 으로만 열린다. 그러면 백엔드가 403 으로 거절하고 화면은 *"이 매장의 근무표를 볼 권한이
-   * 없습니다"* 를 그린다 — 그것은 **결함이 아니라 정답**이다.
+   * 🔴 **`/work/*` 는 2026-08-24까지 `'staff'` 세션이 없어서 전부 점주 세션으로 열렸다.**
+   *    백엔드는 정확히 403 으로 거절했고 화면은 *"이 매장의 근무표를 볼 권한이 없습니다"*
+   *    를 그렸다 — 그것은 결함이 아니라 정답이지만, **직원이 보는 화면은 한 번도 열린
+   *    적이 없었다**는 뜻이었다. `scripts/seed_qa_screens.py::seed_staff_membership` 이
+   *    초대를 즉시 수락해 실 직원 멤버십을 만들고, `fixtures/auth.setup.ts` 가 그 신원으로
+   *    두 번째 세션(`e2e/qa/.auth/staff.json`)을 발급한다. 이 필드가 그 세션을 고른다.
    *
-   * 그래서 이 표시가 붙은 화면에서는 권한 거절을 실패로 세지 않는다. 대신 **덮지 않는다**:
-   * 이 값이 곧 "직원 세션 커버리지 0" 의 목록이고, 리포트가 그 숫자를 여기서 센다
-   * (`docs/qa/report-*.md` §직원 세션 공백). 직원 세션을 만들면(초대 → 수락) 이 표시를
-   * 지우는 것이 그 작업의 완료 조건이다.
+   * ⚠️ **새 역할 전용 화면을 추가했는데 그 역할 세션이 아직 없으면 `blockedBy` 로 그
+   *    공백을 적어라** — 초록으로 덮지 않는다. `/work/*` 가 그 상태였다.
    */
-  roleLimited?: string;
+  session?: 'owner' | 'staff';
   /** 이 URL 이 필요로 하는 시드 키(`screen-ids.json`). */
   seedKey?: string;
   /**
@@ -143,13 +144,13 @@ export const QA_SCREENS: readonly QaScreen[] = [
   },
   { route: '/support', title: '고객지원' },
   { route: '/today', title: '오늘' },
-  { route: '/work', title: '오늘 근무', roleLimited: '직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다' },
-  { route: '/work/account', title: '내 계정', roleLimited: '직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다' },
-  { route: '/work/attendance', title: '근태 이력', roleLimited: '직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다' },
-  { route: '/work/incident', title: '사고 접수', roleLimited: '직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다' },
-  { route: '/work/more', title: '더보기', roleLimited: '직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다' },
-  { route: '/work/schedule', title: '근무표', roleLimited: '직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다' },
-  { route: '/work/support', title: '문의하기', roleLimited: '직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다' },
+  { route: '/work', title: '오늘 근무', session: 'staff' },
+  { route: '/work/account', title: '내 계정', session: 'staff' },
+  { route: '/work/attendance', title: '근태 이력', session: 'staff' },
+  { route: '/work/incident', title: '사고 접수', session: 'staff' },
+  { route: '/work/more', title: '더보기', session: 'staff' },
+  { route: '/work/schedule', title: '근무표', session: 'staff' },
+  { route: '/work/support', title: '문의하기', session: 'staff' },
 ];
 
 /** 동적 세그먼트를 시드 값으로 바꾼다. 바꿀 값이 없으면 **던진다** — 가짜 ID 를 넣지 않는다. */

@@ -42,7 +42,12 @@ sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa"
 API = "http://127.0.0.1:8300"
 TOKEN = "e2e-mock-access-token"
+# `scripts/run_local_dev_api.py::DEV_INVITEE_TOKEN` 과 같은 값이어야 한다 — 다르면
+# 초대 수락이 401 로 거절된다(오타로 한 번 그랬다).
+INVITEE_TOKEN = "e2e-mock-invitee-token"
 DEV_ACTOR = "00000000-0000-4000-8000-0000000000a1"
+# `scripts/run_local_dev_api.py::DEV_INVITEE_ACTOR_ID` 와 같은 값이어야 한다.
+INVITEE_ACTOR = "00000000-0000-4000-8000-0000000000b1"
 
 TENANT_A = "11111111-1111-1111-1111-111111111111"
 STORE_A = "22222222-2222-4222-8222-222222222222"
@@ -65,14 +70,16 @@ def _guard(dsn: str) -> None:
         raise SystemExit(f"거부: {name!r} — 이 스크립트는 storeos_qa 에만 쓴다")
 
 
-def call(method: str, path: str, body: dict | None = None) -> tuple[int, dict | str]:
+def call(
+    method: str, path: str, body: dict | None = None, *, bearer: str = TOKEN
+) -> tuple[int, dict | str]:
     req = urllib.request.Request(
         f"{API}{path}",
         # GET 에 본문을 붙이지 않는다 — 붙여도 대개 통과하지만, 통과 여부가 서버 구현에
         # 달린 것을 시드의 전제로 삼을 이유가 없다.
         data=None if body is None else json.dumps(body).encode(),
         method=method,
-        headers={"content-type": "application/json", "authorization": f"Bearer {TOKEN}"},
+        headers={"content-type": "application/json", "authorization": f"Bearer {bearer}"},
     )
     try:
         with urllib.request.urlopen(req) as res:
@@ -164,6 +171,11 @@ def seed_via_api() -> dict[str, str]:
         print(f"  ! 사고 실패 {status}: {str(body)[:180]}")
 
     # 3) 초대 — /invite/[token]
+    #
+    # ⚠️ **두 장 만든다.** 하나는 이 화면(수락 전 미리보기)용으로 **펜딩 상태로 남긴다.**
+    #    다른 하나는 아래 `seed_staff_membership` 이 즉시 수락해 직원 멤버십을 만드는 데
+    #    쓰고 버린다 — 같은 토큰을 두 용도로 쓰면 수락 직후 이 화면이 "이미 수락됨" 거절
+    #    상태로 바뀐다(실제로 한 번 그랬다: 미리보기가 깨졌다고 오독할 뻔했다).
     status, body = call(
         "POST", "/v1/invitations", {"storeId": STORE_A, "role": "staff", "ttlDays": 7}
     )
@@ -174,6 +186,17 @@ def seed_via_api() -> dict[str, str]:
         ids["invitationToken"] = token
     else:
         print(f"  ! 초대 실패 {status}: {str(body)[:180]}")
+
+    status, body = call(
+        "POST", "/v1/invitations", {"storeId": STORE_A, "role": "staff", "ttlDays": 7}
+    )
+    acceptance_token = (
+        _dig(body, "token", "inviteToken", "invitation_token") if isinstance(body, dict) else None
+    )
+    if acceptance_token:
+        ids.update(seed_staff_membership(acceptance_token))
+    else:
+        print(f"  ! 직원 멤버십용 초대 실패 {status}: {str(body)[:180]}")
 
     # 4) 운영 세션 — /ops/sessions/[sessionId]
     #
@@ -236,6 +259,36 @@ def seed_via_api() -> dict[str, str]:
             print(f"  ! 운영 세션 실패 {status}: {str(body)[:200]}")
 
     return ids
+
+
+def seed_staff_membership(invitation_token: str) -> dict[str, str]:
+    """직원(F그룹) 화면 `/work/*` 7장을 **역할이 맞는 세션**으로 열려면 실 직원 멤버십이
+    있어야 한다. 없으면 그 7장은 점주 세션으로만 열리고, 백엔드가 정확히 403 을 돌려주는
+    것까지만 검증된다 — "거절이 정답이다"까지고, 직원이 보는 화면은 한 번도 열린 적이 없다.
+
+    수락자는 `scripts/run_local_dev_api.py` 가 아는 고정 초대자 토큰
+    (`DEV_INVITEE_TOKEN`)으로 인가한다 — 로컬 dev resolver 가 그 토큰만 받는다.
+
+    🥇 **재초대는 오류가 아니다.** `accept()` 는 같은 (테넌트, 배우) 조합을 다시 받으면
+       매장·역할만 갱신하고 성공을 돌려준다(`_ensure_user`) — 그래서 이 스크립트를 몇 번
+       다시 돌려도 안전하다. 실측: 연속 2회 `200` + 같은 `role: staff`.
+    """
+    status, body = call(
+        "POST",
+        f"/v1/invitations/accept?token={invitation_token}",
+        {
+            "name": "QA 직원",
+            "selfConsentRef": "qa-staff-self-consent",
+            "birthDate": "1995-05-05",
+            "hireDate": _NOW.date().isoformat(),
+        },
+        bearer=INVITEE_TOKEN,
+    )
+    role = _dig(body, "role") if isinstance(body, dict) else None
+    if role != "staff":
+        print(f"  ! 초대 수락 실패 {status}: {str(body)[:200]}")
+        return {}
+    return {"staffActorId": INVITEE_ACTOR}
 
 
 def seed_via_sql(dsn: str) -> dict[str, str]:
@@ -440,6 +493,7 @@ def main() -> int:
             "customerCaseId",
             "incidentId",
             "invitationToken",
+            "staffActorId",
             "operationSessionId",
             "grantOpportunityId",
             "orderProposalId",
@@ -450,8 +504,9 @@ def main() -> int:
     if missing:
         print(f"\n⚠️ 못 만든 것 {len(missing)}개: {', '.join(missing)}")
         print("   해당 동적 화면은 manifest 에서 `막힘` 으로 남는다 — 가짜 ID 를 넣지 않는다.")
+        print("   `staffActorId` 가 빠지면 `/work/*` 화면은 여전히 역할이 틀린 세션으로만 연다.")
         return 1
-    print("\n동적 화면 7종의 실 ID 를 전부 확보했다.")
+    print("\n동적 화면 7종의 실 ID 와 직원 멤버십을 전부 확보했다.")
     return 0
 
 

@@ -1,15 +1,14 @@
 {
   "measured": 46,
   "expected": 46,
-  "measured_from": "2026-08-24T06:43:52.892Z",
-  "measured_to": "2026-08-24T06:44:54.355Z",
+  "measured_from": "2026-08-24T07:21:30.073Z",
+  "measured_to": "2026-08-24T07:22:34.387Z",
   "run_ids": [
-    "2026-08-24T06-43-48-551Z-brw8s3"
+    "2026-08-24T07-21-25-153Z-fkrada"
   ],
   "tally": {
-    "content": 32,
+    "content": 33,
     "degraded": 1,
-    "denied": 1,
     "empty": 12
   },
   "screens": [
@@ -21,14 +20,15 @@
       "bodyChars": 376,
       "markers": [],
       "bodyHead": "cheongsolro9 시작하기 전에 필수 항목에 동의하면 바로 이용할 수 있습니다. 문구 확정 대기 — 확정 문안이 오면 다시 안내합니다 (draft-2026-08-17) 전체 동의 선택 항목 포함 [필수] 서비스 이용약관 서비스 이용 조건과 회원의 권리·의무 [필수] 개인정보 수집·이용 동의 이름 · 연락처 · 가입 채널 식별자 — 목적: 계정 관리와 서비스 제공 [필수] 만 14세 이상입니다 만 14세 미만은 가입할 수 없습니다 [선택] 마케팅 정보 수신 동의하지 않아도 모든 기능을 사용할 수 있습니다 · 설정에서 언제든 변경 남은 필수 항목: 서비스 이용약관 · 개인정보 수집·이용 동의 · 만 14세 이상입니다 동의하고 시작하기 동의하지 않고 나가기",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:43:52.892Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:30.073Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/cases/[caseId]",
-      "url": "/cases/8414490e-0f90-4dbe-aa29-ffbcafcb4455",
+      "url": "/cases/f92a09a8-e7aa-465b-a45d-ca19283141e8",
       "title": "운영 케이스 · 청솔로9",
       "state": "degraded",
       "bodyChars": 228,
@@ -38,10 +38,11 @@
       ],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 운영 케이스 오늘에서 열린 상세 케이스 연결 대기 케이스를 불러오지 못했습니다 접근 권한, 매장 범위 또는 운영 API 연결을 확인해 주세요. 존재 여부는 별도로 노출하지 않습니다.",
       "blockedBy": "graph_runs 0행(BUG-QA-001) — 실 매니저 케이스를 만들 수 없다. 폴백만 확인한다",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:43:54.025Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:31.350Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/consent-terms",
@@ -51,10 +52,11 @@
       "bodyChars": 376,
       "markers": [],
       "bodyHead": "cheongsolro9 시작하기 전에 필수 항목에 동의하면 바로 이용할 수 있습니다. 문구 확정 대기 — 확정 문안이 오면 다시 안내합니다 (draft-2026-08-17) 전체 동의 선택 항목 포함 [필수] 서비스 이용약관 서비스 이용 조건과 회원의 권리·의무 [필수] 개인정보 수집·이용 동의 이름 · 연락처 · 가입 채널 식별자 — 목적: 계정 관리와 서비스 제공 [필수] 만 14세 이상입니다 만 14세 미만은 가입할 수 없습니다 [선택] 마케팅 정보 수신 동의하지 않아도 모든 기능을 사용할 수 있습니다 · 설정에서 언제든 변경 남은 필수 항목: 서비스 이용약관 · 개인정보 수집·이용 동의 · 만 14세 이상입니다 동의하고 시작하기 동의하지 않고 나가기",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:43:54.993Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:32.419Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/invite/[token]",
@@ -64,10 +66,11 @@
       "bodyChars": 277,
       "markers": [],
       "bodyHead": "cheongsolro9 합류 정보를 확인해 주세요 성수점에 직원(으)로 합류 이름 생년월일 만 19세 미만이면 야간·연장 근무가 법으로 제한됩니다. 근무표를 짤 때 자동으로 반영하려고 확인합니다. 입사일 연차와 퇴직금 자격을 계산하는 기준일입니다. 이름 · 생년월일 · 입사일 · 근무 기록의 수집·이용에 동의합니다. 근무표 작성, 근태 관리, 급여 기초자료 산출에만 사용합니다. 합류하기 합류하고 싶지 않다면 이 화면을 그냥 닫으면 됩니다. 초대장은 기한이 지나면 자동으로 만료됩니다.",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:43:56.639Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:34.071Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/login",
@@ -77,10 +80,11 @@
       "bodyChars": 220,
       "markers": [],
       "bodyHead": "cheongsolro9 가게 운영 시스템 누구나, 언제나, 어디서나 한결같은 매장이 되도록. 출퇴근, 매뉴얼, 근무표, 마진, 지원사업까지 — 12개 매장을 같은 기준으로 봅니다. © 2026 청솔로9 다시 만나 반가워요 이미 초대받으셨나요? 이메일로 일회용 로그인 링크를 보내드릴게요. 업무 이메일 매직링크 받기 링크는 한 번만 사용할 수 있으며 만료되면 새로 요청할 수 있습니다.",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:43:57.721Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:35.154Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/notifications",
@@ -90,10 +94,11 @@
       "bodyChars": 1117,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 알림함 긴급 · 결정 · 대기 · 정보 🚨 긴급 — 지금 확인이 필요합니다 (10건) 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 ",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:43:59.244Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:36.622Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/notifications/approvals",
@@ -103,10 +108,11 @@
       "bodyChars": 280,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 승인 검토함 제안 채택·반려 · 실행 승인 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 알림함 검토 대기 0 검토가 필요한 제안이나 실행 승인 요청이 도착하면 여기에 표시됩니다.",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:00.556Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:38.003Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/onboarding",
@@ -116,10 +122,11 @@
       "bodyChars": 547,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 등록 진행 매장별 등록 상태 — 한 매장의 지연이 다른 매장을 막지 않습니다 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 매장 등록 상호와 주소를 알려주시면 지도에서 위치 후보를 찾아 드립니다. 서류는 필요하지 않습니다. 상호 주소 매장 등록 등록 중인 매장 성수점 서울 성동구 성수동 1 위치 확인 전 지도에서 직접 찾기 찾기 등록 확정 🔒 지도에서 위치를 먼저 확정해 주세요. 결제 — 결제 확인 중 결제를",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:01.573Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:39.021Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/onboarding/dday",
@@ -129,10 +136,11 @@
       "bodyChars": 160,
       "markers": [],
       "bodyHead": "cheongsolro9 체험 기간 안내 유예 종료일은 2026년 9월 7일입니다. 기록은 그대로 있습니다 체험 중 기록한 매장·근무·체크리스트 내용은 그대로 보관됩니다. 결제를 등록하면 잠긴 기능이 다시 열리고, 이어서 쓰던 곳에서 계속할 수 있습니다. 결제 등록하기 나중에 하기",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:02.575Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:39.973Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/onboarding/intro",
@@ -144,10 +152,11 @@
         "준비 중"
       ],
       "bodyHead": "cheongsolro9 가게 운영, 여기서부터 같이 봐요 지금 바로 쓸 수 있는 기능부터 시작하고, 매장을 등록하면 나머지가 열립니다. 먼저 알려드릴 것 지금 만들어진 워크스페이스는 체험용 임시 공간입니다. 여기에 기록하는 내용은 그대로 보관되지만, 이 공간 자체가 매장에 대한 법적 명의나 관리 권한을 부여하지는 않습니다. 매장을 등록하고 결제를 시작하면 열리는 기능 마진 분석 메뉴별·기간별로 남는 돈을 봅니다 재고·발주 부족한 재료와 발주안을 먼저 알려줍니다 지원사업 우리 가게에 맞는 공고를 찾아 서류 초안까지 고객 문의 답변 초안을 만들고 점주가 확인 후 게시합니다 캠페인 준비 중입니다 기능 둘러보기 직원 초대하기",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:03.561Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:41.038Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/onboarding/stores/[storeId]",
@@ -157,10 +166,11 @@
       "bodyChars": 449,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 업장 상세 성수점 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 등록 진행 성수점 서울 성동구 성수동 1 등록 진행 중 위치 확인 전 위치를 확정하고 결제를 등록하면 이 매장의 기능이 열립니다. 아직 지도에서 위치를 찾지 못했습니다. 등록 확정까지 남은 것 지도에서 위치를 확정해 주세요. 결제 수단을 등록해 주세요. 이 매장에서 할 수 있는 것 지도에서 직접 찾기 찾기 등록 확정 단계별 시각 기록은 아직 제",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:05.300Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:42.824Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/ops",
@@ -170,10 +180,11 @@
       "bodyChars": 818,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 운영 체크리스트 · 근무표 · 근태 🚨 긴급 — 지금 확인이 필요합니다 (10건) 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:06.514Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:44.183Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/ops/attendance",
@@ -183,23 +194,25 @@
       "bodyChars": 435,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 근태 정정 성수점 · 2026-08 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 🔒 시스템은 탐지와 제안까지만 합니다. 결근 확정과 정정 반영은 점주 승인 없이 일어나지 않으며, 급여·노무 마감은 노무 전문가 검수 서명 전에는 열리지 않습니다. 이번 달 근태 2026-08 에 기록된 근태가 없습니다. 근태 예외 검토 원본 기록 불변 · 정정은 체인 기록 이번 달 확인이 필요한 근태 예외가 없습니다. 정상 기",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:07.857Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:45.673Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/ops/checklist-status",
       "url": "/ops/checklist-status",
       "title": "체크리스트 현황 · 청솔로9",
       "state": "content",
-      "bodyChars": 709,
+      "bodyChars": 841,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 체크리스트 현황 성수점 · 2026-08-24 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 🔒 예외 판정과 면제는 점주가 승인해야 반영됩니다. 직원에게 나가는 메시지는 이 화면에서 발송하지 않습니다. 영업일 2026-08-24 완료한 업무 0 정시 출퇴근 0 확인이 필요한 것 확인이 필요한 항목이 없습니다. 체크 판정 제출된 체크가 없습니다. 사진 판독이 모호한 항목은 자동으로 통과시키지 않고 재확인으로 올",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:10.049Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:47.901Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/ops/schedule",
@@ -209,14 +222,15 @@
       "bodyChars": 673,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 근무표 확정 성수점 · 앞으로 14일 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 근무표 작성 1. 근무 주기 만들기 아직 근무 주기가 없습니다. 주기를 만들어야 직원이 근무 가능 입력을 낼 수 있습니다. 어느 주를 만들까요 2026-08-24 주 (월요일 시작) 2026-08-31 주 (월요일 시작) 2026-09-07 주 (월요일 시작) 2026-09-14 주 (월요일 시작) 근무 주기 만들기 2. 초안 ",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:11.450Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:49.223Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/ops/sessions/[sessionId]",
-      "url": "/ops/sessions/211e0ee9-a1dd-427b-a0c8-eb6ff8c2ff86",
+      "url": "/ops/sessions/19f3aee4-9b15-4d3e-99f9-981fe8bab0ca",
       "title": "점검 상세 · 청솔로9",
       "state": "empty",
       "bodyChars": 332,
@@ -224,23 +238,25 @@
         "아직 없"
       ],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 점검 상세 성수점 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 체크리스트 현황 점검 항목 2026-08-24 · 예정 · 항목 1개 QA 점검 항목 증빙 없음 · 담당 배정됨 이 항목은 check 증빙이 필요한데, 파일을 올리는 기능이 아직 없습니다. 면제 · 재배정",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:13.297Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:51.138Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/ops/tasks",
       "url": "/ops/tasks",
       "title": "업무 지시 · 청솔로9",
       "state": "content",
-      "bodyChars": 280,
+      "bodyChars": 286,
       "markers": [],
-      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 업무 지시 성수점 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 업무 지시 지시한 업무 없음 무엇을 할지 누구에게 받을 사람을 고르세요 나 업무 지시하기 아직 지시한 업무가 없습니다.",
+      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 업무 지시 성수점 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 업무 지시 지시한 업무 없음 무엇을 할지 누구에게 받을 사람을 고르세요 나 QA 직원 업무 지시하기 아직 지시한 업무가 없습니다.",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:14.540Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:52.506Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/settings",
@@ -250,10 +266,11 @@
       "bodyChars": 457,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 설정 매장 · 구성원 · 동의 · 정책 · 결제 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 업장 관리 등록한 매장과 지도 확인 상태 열림 구성원 · 초대 합류한 구성원을 보고, 직원·매니저를 초대합니다 열림 동의 관리 수집 목적별 동의와 철회 열림 자동 처리 권한 기능별로 어디까지 자동으로 할지 정합니다 열림 결제 · 구독 이용 요금과 과금 대상 매장 열림 알림 설정 무엇을 어떤 방법으로 받을지 열림 고객지",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:15.686Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:53.621Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/settings/account",
@@ -265,10 +282,11 @@
         "아직 없"
       ],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 계정 내 역할과 소속 ← 설정 내 계정 역할 ADMIN · 본사 이름·연락처는 아직 서버가 주지 않습니다. 소속 매장 성수점 2026년 8월 24일 합류 여기 보이는 것은 ADMIN · 본사 역할로 소속된 매장입니다. 다른 역할로 전환하는 기능은 아직 없습니다 — 서버가 다른 역할의 소속을 돌려주지 않습니다. 계정 관리 로그아웃 회원 탈퇴는 아직 앱에서 처리할 수 없습니다. 남은 매장과 구성원 이양 절차가 정해진 뒤에 열립니다.",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:16.974Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:55.138Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/settings/billing",
@@ -278,10 +296,11 @@
       "bodyChars": 373,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 결제 · 구독 과금 대상 0곳 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 결제 — 결제 확인 중 결제를 확인하고 있습니다. 잠시 뒤 이 화면이 바뀝니다. 결제를 등록하면 매장 등록이 확정되고 마진·재고·지원사업 기능이 열립니다. 지금까지 기록한 내용은 그대로 보관됩니다. 과금 단위는 매장이고, 청구 주체는 계정입니다. 개발용 모의 결제로 진행",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:18.108Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:56.261Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/settings/consents",
@@ -291,25 +310,27 @@
       "bodyChars": 534,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 동의 관리 수집 목적별 동의와 철회 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 근무 · 업무지시 알림 web · 2026-08-17 · 2026-08-24 주체: 00000000-0000-4000-8000-0000000000a1 동의함 근무시간 · 출퇴근 web · 2026-08-17 · 2026-08-24 주체: local-dev-staff 동의함 위치 확인 web · 2026-08-17 · 2026-08",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:19.355Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:57.488Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/settings/members",
       "url": "/settings/members",
       "title": "구성원 · 초대 · 청솔로9",
       "state": "empty",
-      "bodyChars": 713,
+      "bodyChars": 848,
       "markers": [
         "아직 없"
       ],
-      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 구성원 · 초대 직원 초대와 초대 상태 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 설정 직원 초대 — 성수점 누구를 초대하나요 (선택) 역할 직원 매장 관리자 초대 링크 만들기 보낸 초대 직원 직원 · 대기 중 · 8월 31일까지 취소 직원 직원 · 대기 중 · 8월 31일까지 취소 직원 직원 · 대기 중 · 8월 31일까지 취소 직원 직원 · 대기 중 · 8월 31일까지 취소 직원 직원 · 대기 중 ·",
+      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 구성원 · 초대 직원 초대와 초대 상태 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 설정 직원 초대 — 성수점 누구를 초대하나요 (선택) 역할 직원 매장 관리자 초대 링크 만들기 보낸 초대 직원 직원 · 수락됨 직원 직원 · 대기 중 · 8월 31일까지 취소 직원 직원 · 수락됨 직원 직원 · 대기 중 · 8월 31일까지 취소 직원 직원 · 수락됨 직원 직원 · 수락됨 직원 직원 · 대기 중 · 8월 31",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:20.744Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:21:58.925Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/settings/notifications",
@@ -321,23 +342,30 @@
         "준비 중"
       ],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 알림 설정 무엇을 어떤 방법으로 받을지 ← 설정 끄지 않은 알림은 모두 받습니다. 언제든 다시 켤 수 있습니다. 근무표 확정 근무표가 확정되면 알려 드립니다. 끄면 직접 확인해야 합니다. 앱 알림 카카오톡 (준비 중 — 아직 발송되지 않습니다) 근무 시작 알림 다음 근무 시작 전에 알려 드립니다. 앱 알림 카카오톡 (준비 중 — 아직 발송되지 않습니다) 근태 정정 결과 정정 요청이 승인·반려되면 알려 드립니다. 앱 알림 카카오톡 (준비 중 — 아직 발송되지 않습니다) 사고 접수 매장에 사고가 접",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:21.941Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:00.161Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/settings/policy",
       "url": "/settings/policy",
       "title": "자동 처리 권한 · 청솔로9",
       "state": "content",
-      "bodyChars": 707,
+      "bodyChars": 352,
       "markers": [],
-      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 자동 처리 권한 기능별로 어디까지 자동으로 할지 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 기능 오늘 브리핑 체크리스트 근무표 근태·급여 마진 분석 지원사업 재고·발주 고객 문의 사고 접수 캠페인 지금 적용 중인 정책 Ask before acting; report only verified exceptions. 근거 정책 서버 기본값 (보수적) 승인 없이 실행 허용 없음 절대 금지 없음 권한 회수 차수 0 정",
-      "failedRequests": [],
-      "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:24.043Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 자동 처리 권한 기능별로 어디까지 자동으로 할지 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 기능 오늘 브리핑 체크리스트 근무표 근태·급여 마진 분석 지원사업 재고·발주 고객 문의 사고 접수 캠페인 찾는 자료가 없습니다. 이미 처리되었거나 삭제된 항목일 수 있습니다. 목록에서 다시 선택해 주세요. 홈으로 가기",
+      "session": "owner",
+      "failedRequests": [
+        {
+          "url": "/api/manager/policies/F01/versions",
+          "status": 404
+        }
+      ],
+      "consoleNoiseFiltered": 1,
+      "measuredAt": "2026-08-24T07:22:02.202Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/settings/stores",
@@ -347,10 +375,11 @@
       "bodyChars": 320,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 업장 관리 등록 1곳 · 과금 대상 0곳 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 성수점 서울 성동구 성수동 1 🔒 지도 확인 전입니다 — 등록 진행에서 위치를 확인해 주세요. 등록 중 등록 이력이 없습니다 — 이 기능이 생기기 전에 등록된 매장입니다.",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:25.174Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:03.322Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store",
@@ -360,10 +389,11 @@
       "bodyChars": 488,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 매장 성수점 · 기능별 사용 범위 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 오늘 브리핑 🔒 매장 등록을 확정하면 열립니다 잠김 체크리스트 🔒 매장 등록을 확정하면 열립니다 잠김 근무표 🔒 매장 등록을 확정하면 열립니다 잠김 근태·급여 🔒 매장 등록을 확정하면 열립니다 잠김 마진 분석 🔒 매장 등록을 확정하면 열립니다 잠김 지원사업 🔒 매장 등록을 확정하면 열립니다 잠김 재고·발주 🔒 매장 등록",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:26.222Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:04.456Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/campaigns",
@@ -373,10 +403,11 @@
       "bodyChars": 491,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 캠페인 성수점 · 기회 관찰 · 미리보기만 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 매장 지금은 캠페인을 추천할 근거가 부족합니다. 🔒 수요 예측 정확도를 아직 모릅니다 🔒 수요 예측이 언제 것인지 모릅니다 🔒 예상 수요가 없습니다 🔒 처리 가능 수량이 없습니다 🔒 재고 여유를 모릅니다 🔒 최소 마진 기준을 모릅니다 후보 시간대 — 14:00-17:00 Asia/Seoul 해석 한계 — 상관",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:27.637Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:06.005Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/grants",
@@ -386,10 +417,11 @@
       "bodyChars": 444,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 지원사업 성수점 · 적합 공고 매칭 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 매장 적합 공고 이 화면이 하는 일 — 맞는 공고를 찾아 서류 초안까지만 만듭니다. 접수는 점주가 직접 하셔야 합니다. 보완하면 더 정확해집니다 — 연 매출 · 직원 수 QA 지원사업 기회 공고 원문 보기 마감 2026. 9. 23. · 30일 남음 서류 초안 지금 만들 수 있습니다 공고 해석 신뢰도 90% 마지막 확인 8. ",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:28.839Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:07.216Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/grants/[opportunityId]",
@@ -399,10 +431,11 @@
       "bodyChars": 612,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 공고 성수점 · 접수는 직접 · 이 화면은 준비까지 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 목록 QA 지원사업 기회 · 서류 초안을 만들 수 있습니다 마감 — 2026. 9. 23. 접수 기간 — 2026-08-24 ~ 2026-09-23 공고 조건 — 업종 — cafe 공고 조건 — 지역 — 서울 공고 해석 신뢰도 — 90% 출처 — qa-seed 출처 종류 — manual 출처 신뢰 등급 — ve",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:30.790Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:09.103Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/grants/dossiers/[caseId]",
@@ -414,64 +447,69 @@
         "준비 중"
       ],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 서류 준비 성수점 · 초안까지 · 접수는 직접 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 목록 지원사업 서류 준비 · 준비 시작 마감 — 2026. 9. 23. 오후 11:59 목표 — 확인이 필요합니다 (goal:qa/grant-dossier) 보존 기한 — 2026. 11. 22. 오후 02:51 지금 할 수 있는 일 — 준비 중단하기 기록 준비를 시작했습니다 2026. 8. 24. 오후 02:51 ",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:32.674Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:10.972Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/incidents",
       "url": "/store/incidents",
       "title": "사고 현황 · 청솔로9",
       "state": "content",
-      "bodyChars": 471,
+      "bodyChars": 575,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 사고 현황 성수점 · 접수된 사고와 처리 상태 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 매장 사고 시설 이상 8. 24. 오후 01:41 접수됨 시설 이상 8. 24. 오후 01:42 접수됨 시설 이상 8. 24. 오후 01:47 접수됨 시설 이상 8. 24. 오후 01:51 접수됨 시설 이상 8. 24. 오후 01:51 접수됨 시설 이상 8. 24. 오후 01:51 접수됨 시설 이상 8. 24. 오후",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:33.874Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:12.200Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/incidents/[incidentId]",
-      "url": "/store/incidents/22dd7cb3-f5e8-4596-825c-89aad1746e8b",
+      "url": "/store/incidents/13e5e751-05b8-4caa-b24a-dcc7300c68f9",
       "title": "사고 상세 · 청솔로9",
       "state": "empty",
       "bodyChars": 758,
       "markers": [
         "아직 없"
       ],
-      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 사고 상세 성수점 · 접수된 사실과 처리 상태 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 목록 시설 이상 · 접수됨 심각도 — 급함 (큰 지장) 시작 — 2026. 8. 24. 오후 01:52 다음 확인 — 2026. 8. 24. 오후 05:52 담당 — 아직 없음 대응 절차 — 절차가 아직 검토되지 않음 — 자동 진행 없음 사실 기록 — 0건 기록 접수됨 2026. 8. 24. 오후 01:52 이 화면",
+      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 사고 상세 성수점 · 접수된 사실과 처리 상태 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 목록 시설 이상 · 접수됨 심각도 — 급함 (큰 지장) 시작 — 2026. 8. 24. 오후 03:18 다음 확인 — 2026. 8. 24. 오후 07:18 담당 — 아직 없음 대응 절차 — 절차가 아직 검토되지 않음 — 자동 진행 없음 사실 기록 — 0건 기록 접수됨 2026. 8. 24. 오후 03:18 이 화면",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:35.593Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:14.021Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/inquiries",
       "url": "/store/inquiries",
       "title": "고객 문의 · 청솔로9",
       "state": "content",
-      "bodyChars": 815,
+      "bodyChars": 919,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 고객 문의 성수점 · 답변 초안 승인 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 매장 문의 고객 문의 8. 24. 오전 10:00 접수됨 고객 문의 8. 24. 오전 10:00 접수됨 고객 문의 8. 24. 오전 10:00 접수됨 고객 문의 8. 24. 오전 10:00 접수됨 고객 문의 8. 24. 오전 10:00 접수됨 고객 문의 8. 24. 오전 10:00 접수됨 고객 문의 8. 24. 오전 10:0",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:36.891Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:15.372Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/inquiries/[caseId]",
-      "url": "/store/inquiries/8414490e-0f90-4dbe-aa29-ffbcafcb4455",
+      "url": "/store/inquiries/f92a09a8-e7aa-465b-a45d-ca19283141e8",
       "title": "문의 상세 · 청솔로9",
       "state": "content",
       "bodyChars": 875,
       "markers": [],
-      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 문의 상세 성수점 · 접수 내용과 처리 상태 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 목록 고객 문의 · 접수됨 민감도 — 일반 접수 — 2026. 8. 24. 오후 12:52 응답 기한 — 2026. 8. 25. 오후 02:52 마지막 변경 — 2026. 8. 24. 오후 12:52 주고받은 기록 — 1건 답변 초안 — 0건 게시 연결 — 연결 없음 — 사람이 직접 게시해야 합니다 이 화면이 하지 않",
+      "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 문의 상세 성수점 · 접수 내용과 처리 상태 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 목록 고객 문의 · 접수됨 민감도 — 일반 접수 — 2026. 8. 24. 오후 02:18 응답 기한 — 2026. 8. 25. 오후 04:18 마지막 변경 — 2026. 8. 24. 오후 02:18 주고받은 기록 — 1건 답변 초안 — 0건 게시 연결 — 연결 없음 — 사람이 직접 게시해야 합니다 이 화면이 하지 않",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:38.601Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:17.170Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/inventory",
@@ -483,10 +521,11 @@
         "아직 없"
       ],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 재고 · 발주 성수점 · 발주 후보 · 제안 전용 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 매장 재고 스냅샷이 아직 없습니다. 🔒 POS 또는 수기 재고 입력이 필요합니다. 실행 범위 — 제안만 — 실행하지 않음 수요 예측 아직 수요 예측이 없습니다. 판매 기록이 쌓이면 여기에서 예상 판매량을 보여 드립니다. 재고와 발주 규칙은 직접 넣어 주셔야 합니다. 지금은 POS 에서 재고가 자동으로 넘어오지 ",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:39.875Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:18.378Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/margin",
@@ -498,10 +537,11 @@
         "아직 없"
       ],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 마진 분석 성수점 · 직접원가 기준 · 오늘 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 매장 아직 마진을 계산할 수 없습니다. 🔒 판매 기록이 아직 없습니다 (POS 연동 또는 직접 입력) 지표 — 상품 직접 원재료비 기준 마진 제외된 비용 — 인건비 · 임대료 · 공과금 · 결제 수수료 · 배달 수수료 · 세금 · 감가상각 · 정산 조정 최근 추이 08-18 자료 없음 08-19 자료 없음 08-20",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:41.309Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:19.707Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/store/orders/[proposalId]",
@@ -512,10 +552,11 @@
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 발주안 성수점 · 제안 전용 · 주문하지 않음 🎁 매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요. 체험 D-14 · 2026년 9월 7일까지 매장 등록 시작 ← 목록 발주안 · 제안까지 — 아직 주문하지 않음 지금 상태 — 제안까지 — 아직 주문하지 않음 그 근거 — 계산된 제안 자체 숫자의 출처 — 직접 입력한 재고 발주안 판 — 1판 공급처 — qa-supplier 예상 금액 — 120,000원 기록 2026. 8. 24. 오후 02:47 1판 만듦 이 화면이 하지 않는",
       "blockedBy": "SQL 로 심은 행이다 — 제품(에이전트)이 만드는 행과 같다는 보장이 없다",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:43.073Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:21.586Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/support",
@@ -527,10 +568,11 @@
         "준비 중"
       ],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 고객지원 문의하기와 문의 내역 ← 설정 문의하기 보낸 문의는 본사 · 고객지원에게 전달됩니다. 제목 문의 내용 문의 보내기 문의 내역 아직 보낸 문의가 없습니다. 답변 내용 보기와 회신은 준비 중입니다. 급한 건은 점주에게 직접 연락해 주세요.",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:44.377Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:23.122Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/today",
@@ -540,124 +582,113 @@
       "bodyChars": 1895,
       "markers": [],
       "bodyHead": "cheongsolro9 청솔로9 ANYONE · ANYTIME · ANYWHERE 성수점 등록 진행 중 지도에서 위치 확인이 남았습니다. 오늘 🔔 알림함 운영 매장 🧾 등록 진행 ⚙️ 설정 Q ADMIN · 본사 오늘 긴급 · 승인 대기 · 결정 카드 · 자동 종결 🚨 긴급 — 지금 확인이 필요합니다 (10건) 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산용 판매 입력 확인 필요 성수점 · 마진 분석 마진 계산",
+      "session": "owner",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:45.724Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:24.705Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/work",
       "url": "/work",
       "title": "오늘 근무 · 청솔로9",
       "state": "content",
-      "bodyChars": 138,
+      "bodyChars": 111,
       "markers": [],
-      "bodyHead": "cheongsolro9 ADMIN · 본사 오늘 근무 8월 24일 월요일 근무 출퇴근은 직원 계정에서만 기록할 수 있습니다. 직원 근태는 근무표와 근태 정정에서 확인해 주세요. 오늘 할 일 오늘 배정된 항목이 없습니다. 오늘 근태 더보기",
-      "roleLimited": "직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다",
-      "failedRequests": [
-        {
-          "url": "/api/attendance/today?storeId=22222222-2222-4222-8222-222222222222",
-          "status": 403
-        }
-      ],
-      "consoleNoiseFiltered": 1,
-      "measuredAt": "2026-08-24T06:44:47.012Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "bodyHead": "cheongsolro9 직원 오늘 근무 8월 24일 월요일 근무 아직 출근 전입니다. 출근 — 퇴근 — 휴게 0분 출근 찍기 오늘 할 일 오늘 배정된 항목이 없습니다. 오늘 근태 더보기",
+      "session": "staff",
+      "failedRequests": [],
+      "consoleNoiseFiltered": 0,
+      "measuredAt": "2026-08-24T07:22:26.060Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/work/account",
       "url": "/work/account",
       "title": "내 계정 · 청솔로9",
       "state": "content",
-      "bodyChars": 178,
+      "bodyChars": 154,
       "markers": [],
-      "bodyHead": "cheongsolro9 ADMIN · 본사 내 계정 내 계정 역할 ADMIN · 본사 이름·연락처는 아직 서버가 주지 않습니다. 소속 매장 성수점 2026년 8월 24일 합류 여기 보이는 것은 ADMIN · 본사 역할로 소속된 매장입니다. 다른 역할로 바꾸려면 점주에게 문의해 주세요. 로그아웃 오늘 근태 더보기",
-      "roleLimited": "직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다",
+      "bodyHead": "cheongsolro9 직원 내 계정 내 계정 역할 직원 이름·연락처는 아직 서버가 주지 않습니다. 소속 매장 성수점 2026년 8월 24일 합류 여기 보이는 것은 직원 역할로 소속된 매장입니다. 다른 역할로 바꾸려면 점주에게 문의해 주세요. 로그아웃 오늘 근태 더보기",
+      "session": "staff",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:48.273Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:27.461Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/work/attendance",
       "url": "/work/attendance",
       "title": "근태 이력 · 청솔로9",
       "state": "content",
-      "bodyChars": 95,
+      "bodyChars": 87,
       "markers": [],
-      "bodyHead": "cheongsolro9 ADMIN · 본사 근태 내 근무 기록과 정정 요청 이전 달 2026년 08월 다음 달 이 달에는 기록된 근무가 없습니다. 오늘 근태 더보기",
-      "roleLimited": "직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다",
+      "bodyHead": "cheongsolro9 직원 근태 내 근무 기록과 정정 요청 이전 달 2026년 08월 다음 달 이 달에는 기록된 근무가 없습니다. 오늘 근태 더보기",
+      "session": "staff",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:49.572Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:28.900Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/work/incident",
       "url": "/work/incident",
       "title": "사고 접수 · 청솔로9",
       "state": "content",
-      "bodyChars": 404,
+      "bodyChars": 396,
       "markers": [],
-      "bodyHead": "cheongsolro9 ADMIN · 본사 사고 접수 위험하거나 고장난 일을 알립니다 사고 접수 다치거나 위험한 상황이면 먼저 안전을 확보하고 119·점주에게 연락한 뒤 접수해 주세요. 무슨 일인가요 고르기 안전 · 부상 — 다치거나 다칠 뻔한 일 설비 고장 — 냉장고·전기·수도·기기 결제 장애 — 카드·POS 가 안 될 때 보안 · 개인정보 — 도난·분실·유출 인력 공백 — 갑작스러운 결원 연동 장애 — 외부 서비스 연결 문제 어떻게 된 일인지 적어 주세요 전화번호·주민등록번호·계좌번호 같은 개인정보는 적지 말아 주세요. 사람은 “홀 담당자” 처럼 역할로 적어 주시면 됩니다. 지금도 위험한 상황입니다 (사람이 다칠 수 있음) 지금은 위험하지 않습니다 영업을 계속하기 어렵습니다 접수하기 오늘 근태 더보기",
-      "roleLimited": "직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다",
+      "bodyHead": "cheongsolro9 직원 사고 접수 위험하거나 고장난 일을 알립니다 사고 접수 다치거나 위험한 상황이면 먼저 안전을 확보하고 119·점주에게 연락한 뒤 접수해 주세요. 무슨 일인가요 고르기 안전 · 부상 — 다치거나 다칠 뻔한 일 설비 고장 — 냉장고·전기·수도·기기 결제 장애 — 카드·POS 가 안 될 때 보안 · 개인정보 — 도난·분실·유출 인력 공백 — 갑작스러운 결원 연동 장애 — 외부 서비스 연결 문제 어떻게 된 일인지 적어 주세요 전화번호·주민등록번호·계좌번호 같은 개인정보는 적지 말아 주세요. 사람은 “홀 담당자” 처럼 역할로 적어 주시면 됩니다. 지금도 위험한 상황입니다 (사람이 다칠 수 있음) 지금은 위험하지 않습니다 영업을 계속하기 어렵습니다 접수하기 오늘 근태 더보기",
+      "session": "staff",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:50.748Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:30.301Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/work/more",
       "url": "/work/more",
       "title": "더보기 · 청솔로9",
       "state": "empty",
-      "bodyChars": 206,
+      "bodyChars": 198,
       "markers": [
         "준비 중"
       ],
-      "bodyHead": "cheongsolro9 ADMIN · 본사 더보기 내 계정 · 소속 이름과 역할, 소속된 매장 문의하기 매장 관리자에게 궁금한 점·문제를 알립니다 사고 접수 다치거나 고장난 일을 바로 알립니다 근무표 이번 주 내 근무와 관련 공석 아직 준비 중 공석 지원 · 철회 지원·철회 기능은 준비 중입니다. 지금은 점주나 매장 관리자에게 알려 주세요. 준비 중 오늘 근태 더보기",
-      "roleLimited": "직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다",
+      "bodyHead": "cheongsolro9 직원 더보기 내 계정 · 소속 이름과 역할, 소속된 매장 문의하기 매장 관리자에게 궁금한 점·문제를 알립니다 사고 접수 다치거나 고장난 일을 바로 알립니다 근무표 이번 주 내 근무와 관련 공석 아직 준비 중 공석 지원 · 철회 지원·철회 기능은 준비 중입니다. 지금은 점주나 매장 관리자에게 알려 주세요. 준비 중 오늘 근태 더보기",
+      "session": "staff",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:51.813Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:31.554Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/work/schedule",
       "url": "/work/schedule",
       "title": "근무표 · 청솔로9",
-      "state": "denied",
-      "bodyChars": 115,
-      "markers": [
-        "권한이 없"
-      ],
-      "bodyHead": "cheongsolro9 ADMIN · 본사 근무표 이번 주 내 근무와 관련 공석 이번 주 근무 (8월 24일 (월) – 8월 30일 (일)) 이 매장의 근무표를 볼 권한이 없습니다. 오늘 근태 더보기",
-      "roleLimited": "직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다",
-      "failedRequests": [
-        {
-          "url": "/api/schedules/me?storeId=22222222-2222-4222-8222-222222222222&dateFrom=2026-08-24&dateTo=2026-08-30",
-          "status": 403
-        }
-      ],
-      "consoleNoiseFiltered": 1,
-      "measuredAt": "2026-08-24T06:44:53.131Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "state": "content",
+      "bodyChars": 132,
+      "markers": [],
+      "bodyHead": "cheongsolro9 직원 근무표 이번 주 내 근무와 관련 공석 이번 주 근무 (8월 24일 (월) – 8월 30일 (일)) 이 기간의 근무표가 아직 시작되지 않았습니다. 점주나 매장 관리자에게 확인해 주세요. 오늘 근태 더보기",
+      "session": "staff",
+      "failedRequests": [],
+      "consoleNoiseFiltered": 0,
+      "measuredAt": "2026-08-24T07:22:33.117Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     },
     {
       "route": "/work/support",
       "url": "/work/support",
       "title": "문의하기 · 청솔로9",
       "state": "empty",
-      "bodyChars": 173,
+      "bodyChars": 162,
       "markers": [
         "준비 중"
       ],
-      "bodyHead": "cheongsolro9 ADMIN · 본사 문의하기 궁금한 점과 문제 신고 문의하기 보낸 문의는 본사 · 고객지원에게 전달됩니다. 제목 문의 내용 문의 보내기 문의 내역 아직 보낸 문의가 없습니다. 답변 내용 보기와 회신은 준비 중입니다. 급한 건은 점주에게 직접 연락해 주세요. 오늘 근태 더보기",
-      "roleLimited": "직원 표면인데 하네스에 직원 세션이 없다 — 점주 세션으로는 403 이 정답이다",
+      "bodyHead": "cheongsolro9 직원 문의하기 궁금한 점과 문제 신고 문의하기 보낸 문의는 매장 관리자에게 전달됩니다. 제목 문의 내용 문의 보내기 문의 내역 아직 보낸 문의가 없습니다. 답변 내용 보기와 회신은 준비 중입니다. 급한 건은 점주에게 직접 연락해 주세요. 오늘 근태 더보기",
+      "session": "staff",
       "failedRequests": [],
       "consoleNoiseFiltered": 0,
-      "measuredAt": "2026-08-24T06:44:54.355Z",
-      "runId": "2026-08-24T06-43-48-551Z-brw8s3"
+      "measuredAt": "2026-08-24T07:22:34.387Z",
+      "runId": "2026-08-24T07-21-25-153Z-fkrada"
     }
   ]
 }

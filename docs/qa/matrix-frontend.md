@@ -152,50 +152,59 @@ Phase 2 에서 이 spec 은 **약화시키지 않고**(규칙 §7) 제품 경로
 
 ---
 
-## 5. Round 2 이후 실측 (2026-08-24)
+## 5. Round 3 실측 (2026-08-24)
 
 근거: [`screen-states.json`](screen-states.json) · [`a11y-findings.json`](a11y-findings.json)
-(스위트가 화면마다 남긴 파일을 `scripts/qa_collect_artifacts.py` 가 합산한 것)
+(스위트가 화면마다 남긴 파일을 `scripts/qa_collect_artifacts.py` 가 합산한 것). Round 2 값은
+`git show 10085b0:docs/qa/screen-states.json` 으로 재현할 수 있다.
 
 **범위**: 실 화면 **46장**. `/[surface]`(프로토타입 24종 컨테이너)는 **사용자 결정으로 제외**.
+Round 3 에서 `/work/*` 7장이 처음으로 **역할이 맞는(`staff`) 세션**으로 열렸다 — 상세는
+아래 5.1, 원본 리포트 §1.2.
 
 | 축 | 이전 | 지금 | 근거 |
 |---|---|---|---|
-| F (기능 스모크) | CI 16 / CI밖 7 / 없음 24 | **46/46 열림** | `--project=frontend` 47 passed |
-| X (접근성) | 전 화면 없음 | **45/46 측정** | `--project=a11y` 42 passed · **3 failed** |
+| F (기능 스모크) | CI 16 / CI밖 7 / 없음 24 | **46/46 열림**(7장은 Round 3부터 실 역할 세션) | `--project=frontend` 47 passed |
+| X (접근성) | 전 화면 없음 | **45/46 측정** | `--project=a11y` 41 passed · **4 failed** |
 | V (시각 회귀) | 전 화면 없음 | 없음 (연기) | 사용자 결정 |
 | R (반응형) | 전 화면 약함 | 약함 (변화 없음) | 768·1440 여전히 없음 |
 
 ### 5.1 F축 — 열렸다 ≠ 데이터를 그렸다
 
-| 상태 | 장수 |
-|---|---|
-| `content` (자기 데이터를 그렸다) | **32** |
-| `empty` ("아직 없다"·"준비 중") | 12 |
-| `denied` (인가 거절) | 1 |
-| `degraded` ("불러오지 못했습니다") | 1 |
-| `loading` (10초 뒤에도 자리표시자) | 0 |
+| 상태 | Round 2 | Round 3 |
+|---|---|---|
+| `content` (자기 데이터를 그렸다) | 32 | **33** |
+| `empty` ("아직 없다"·"준비 중") | 12 | 12 |
+| `denied` (인가 거절) | 1 | **0** |
+| `degraded` ("불러오지 못했습니다") | 1 | 1 |
+| `loading` (10초 뒤에도 자리표시자) | 0 | 0 |
 
 ⚠️ **F축이 재는 것은 4가지뿐이다**: ① 4xx·5xx 없이 열린다 ② `<title>` 이 그 화면이 선언한
 제목이다(= *이* 화면이 열렸다) ③ 오류 오버레이·미처리 예외·5xx 응답이 없다 ④ 본문에
 DSN·키·스택·타 테넌트 식별자가 없다. **클릭·입력·제출은 전혀 없다.**
 
-🔴 **`/work/*` 7장은 역할이 틀린 세션으로만 열렸다** — 하네스에 직원 세션이 없다.
-`manifest` 의 `roleLimited` 가 그 목록이며, 백엔드는 정확히 403 으로 거절한다. 즉 그 7장의
-초록은 *"거절이 정답이다"* 까지만의 진술이다.
+✅ **`/work/*` 7장, Round 3 에서 역할이 맞는 세션으로 재검증 완료.** Round 2 에는 하네스에
+직원 세션이 없어 전부 점주 세션으로 열렸고(당시 `manifest` 의 `roleLimited` 가 그 목록),
+백엔드는 정확히 403 으로 거절했다 — 그 초록은 *"거절이 정답이다"* 까지만의 진술이었다.
+Round 3 는 초대를 즉시 수락해 실 `staff` 멤버십을 만들고 두 번째 세션(`session: 'staff'`)
+으로 같은 7장을 다시 열었다. `/work/schedule` 만 **상태 자체**가 `denied`→`content` 로
+바뀌었고, 나머지 6장은 이미 200 이었지만 이제 진짜 직원 신원으로 확인됐다(`/work/account`
+의 역할 라벨이 `ADMIN · 본사`→`직원` 로 바뀐 것이 신원이 실제로 다름을 보여주는 유일한
+화면). 상세 표는 원본 리포트 §1.2.
 
-### 5.2 X축 — 규칙 1종이 27곳에서 위반
+### 5.2 X축 — 규칙 1종이 31곳에서 위반
 
 ```
-serious  color-contrast   30곳 · 화면 3장 (/today · /ops · /notifications — 각 10곳)
+serious  color-contrast   31곳 · 화면 4장 (/today·/ops·/notifications 각 10곳 + Round 3: /settings/policy 1곳)
 ```
 
-`.reg-hint`(`#6f6862`, 12px)가 긴급 배너 배경(`#fee2e2`)에서 **4.48:1** — 요구 4.5:1.
-상세·원인·수정 제안은 리포트 **BUG-QA-003**.
+`.reg-hint`·`.deep-state-hint`(둘 다 `#6f6862`, 12px)가 틴트 패널 배경(`#fee2e2`)에서
+**4.48:1** — 요구 4.5:1. `/settings/policy` 는 Round 3 에서 처음 axe 로 측정되며 드러났다
+(직원 세션 배선과는 무관 — 점주 세션으로 여는 화면). 상세·원인·수정 제안은 리포트
+**BUG-QA-003**.
 
-`critical` 0건. `moderate`·`minor` 도 0건이었다(게이트는 critical·serious 만 걸었지만
-측정은 전 impact 를 기록한다 — `a11y-findings.json` 의 `by_rule` 에 규칙이 1종뿐인 것이
-그 근거다).
+`critical` 0건. `moderate`·`minor` 도 0건(Round 2·3 동일 — 게이트는 critical·serious 만
+걸었지만 측정은 전 impact 를 기록한다).
 
 ### 5.3 여전히 없는 것
 

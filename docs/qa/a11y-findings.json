@@ -1,7 +1,7 @@
 {
   "measured": 45,
   "run_ids": [
-    "2026-08-24T06-43-48-551Z-brw8s3"
+    "2026-08-24T07-21-25-153Z-fkrada"
   ],
   "by_rule": {
     "color-contrast": {
@@ -9,9 +9,10 @@
       "routes": [
         "/notifications",
         "/ops",
+        "/settings/policy",
         "/today"
       ],
-      "nodes": 30
+      "nodes": 31
     }
   },
   "per_screen": {
@@ -41,7 +42,9 @@
     "/settings/consents": {},
     "/settings/members": {},
     "/settings/notifications": {},
-    "/settings/policy": {},
+    "/settings/policy": {
+      "serious": 1
+    },
     "/settings/stores": {},
     "/store": {},
     "/store/campaigns": {},

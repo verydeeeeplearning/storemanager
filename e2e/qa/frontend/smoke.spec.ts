@@ -91,7 +91,8 @@ const DEGRADED_MARKERS: readonly RegExp[] = [
  *    보고하는 검사는 오래 살지 못한다 — 다음 사람이 마커를 지우고, 그때 진짜 저하도 함께
  *    안 보이게 된다.
  *
- * 그래서 거절은 따로 세고, `roleLimited` 가 붙지 않은 화면에서만 실패로 취급한다.
+ * 그래서 거절은 따로 세고 실패로 취급한다 — 역할에 맞는 세션(`screen.session`)으로 여는 것이
+ * 그 실패를 피하는 정공법이다. `blockedBy` 가 붙은 화면만 판정에서 빠진다.
  */
 const DENIED_MARKERS: readonly RegExp[] = [/권한이 없/, /권한이 필요/];
 
@@ -134,8 +135,8 @@ interface ScreenObservation {
    */
   failedRequests: { url: string; status: number }[];
   blockedBy?: string;
-  /** 직원 세션이 없어 인가 거절이 정답인 화면. 그 목록이 곧 커버리지 공백이다. */
-  roleLimited?: string;
+  /** 이 화면을 연 세션. `content`/`denied` 를 "누구 기준인지" 와 함께 읽으려면 필요하다. */
+  session: 'owner' | 'staff';
   consoleNoiseFiltered: number;
   /**
    * ⚠️ **낡은 기록을 새 기록으로 착각하지 않기 위해 필요하다.** 테스트가 단언에서 죽으면
@@ -189,11 +190,14 @@ test.describe('전 화면 스모크 (실 백엔드)', () => {
     test(`${screen.route}${screen.blockedBy ? ' [약함]' : ''}`, async ({ browser, page }) => {
       const url = resolveUrl(screen, seed);
 
-      // 비로그인으로 열어야 하는 화면은 세션이 없는 컨텍스트를 새로 만든다.
-      // (project 의 storageState 를 그냥 쓰면 로그인 화면이 분기해 버린다.)
+      // 비로그인·직원 세션이 필요한 화면은 project 기본(점주) storageState 를 우회해
+      // 새 컨텍스트를 만든다. (project 의 storageState 를 그냥 쓰면 로그인 화면이 분기하거나
+      // 점주 세션으로 직원 전용 화면을 열게 된다.)
       const context = screen.anonymous
         ? await browser.newContext({ baseURL: QA_BASE_URL, storageState: undefined })
-        : null;
+        : screen.session === 'staff'
+          ? await browser.newContext({ baseURL: QA_BASE_URL, storageState: 'e2e/qa/.auth/staff.json' })
+          : null;
       const target = context ? await context.newPage() : page;
 
       const consoleErrors: string[] = [];
@@ -274,7 +278,7 @@ test.describe('전 화면 스모크 (실 백엔드)', () => {
           markers: hits,
           bodyHead: body.replace(/\s+/g, ' ').trim().slice(0, 400),
           blockedBy: screen.blockedBy,
-          roleLimited: screen.roleLimited,
+          session: screen.session ?? 'owner',
           failedRequests,
           consoleNoiseFiltered: filtered.length,
           measuredAt: new Date().toISOString(),
@@ -315,15 +319,12 @@ test.describe('전 화면 스모크 (실 백엔드)', () => {
               '  실 백엔드·실 시드가 붙은 화면이 이 문구를 그리면 결함이거나 시드 공백이다.\n' +
               '  의도된 것이면 manifest 의 blockedBy 에 이유를 적어라(초록으로 덮지 말고).',
           ).toBe(false);
-        }
-
-        // 인가 거절은 **역할이 맞는 세션**에서만 결함이다. `roleLimited` 화면은 애초에
-        // 틀린 역할로 열고 있으므로 거절이 정답이고, 그 사실은 위 기록에 남는다.
-        if (!screen.roleLimited && !screen.blockedBy) {
           expect(
             denied,
-            `${url}: 이 세션이 접근 권한을 거절당했다 — "${hits.join('", "')}"` +
-              '\n  점주 세션으로 열어야 하는 화면이 거절되면 인가 설정이나 시드가 어긋난 것이다.',
+            `${url}: '${screen.session ?? 'owner'}' 세션이 접근 권한을 거절당했다 — ` +
+              `"${hits.join('", "')}"\n` +
+              '  이 화면에 맞는 역할로 열었는데 거절되면 인가 설정이나 시드(멤버십)가 어긋난 것이다.\n' +
+              '  아직 그 역할 세션이 없다면 manifest 에 blockedBy 로 공백을 적어라(초록으로 덮지 말고).',
           ).toBe(false);
         }
       } finally {

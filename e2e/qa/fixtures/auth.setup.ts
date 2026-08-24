@@ -54,3 +54,33 @@ setup('점주 세션을 발급받는다', async ({ page, baseURL }) => {
   // 보이는데 실은 시드 누락이다(`tenant_memberships` 가 없으면 빈 화면이 아니라 403).
   expect(QA_TENANT_A).toMatch(/^1{8}-/);
 });
+
+/**
+ * 🔒 **`/api/test/session` 은 발급 가능한 `accessToken` 을 허용목록으로 좁힌다**
+ *    (`web/app/api/test/session/route.ts`). 여기 쓰는 값은 `run_local_dev_api.py::
+ *    DEV_INVITEE_TOKEN` 과 반드시 같아야 한다 — 다르면 이 세션의 모든 API 호출이 401 이다.
+ *
+ * ⚠️ **이 세션은 실 직원 멤버십을 전제한다.** `scripts/seed_qa_screens.py::
+ *    seed_staff_membership` 이 초대를 즉시 수락해 `tenant_memberships` 행을 만들어 두지
+ *    않으면, 이 세션으로 `/work/*` 를 열어도 "직원이 아님" 403 이 난다 — 그 403 은
+ *    `/work/*` 라우트 자체의 인가 결함처럼 보이지만 원인은 시드 순서다.
+ */
+setup('직원 세션을 발급받는다', async ({ page, baseURL }) => {
+  const secret = process.env.E2E_TEST_SECRET ?? 'qa-local-only';
+
+  const response = await page.context().request.post(`${baseURL}/api/test/session`, {
+    data: {
+      email: 'qa-staff@local.test',
+      secret,
+      role: 'staff',
+      accessToken: 'e2e-mock-invitee-token',
+    },
+  });
+  expect(
+    response.ok(),
+    `직원 세션 발급 실패 (${response.status()}) — accessToken 허용목록을 확인하라`,
+  ).toBeTruthy();
+
+  mkdirSync('e2e/qa/.auth', { recursive: true });
+  await page.context().storageState({ path: 'e2e/qa/.auth/staff.json' });
+});
