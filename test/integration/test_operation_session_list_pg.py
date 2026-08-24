@@ -47,34 +47,60 @@ MANAGER_B = "f02-list-manager-b"
 STORE_A2 = "aaaaaaaa-9999-4999-8999-999999999999"
 MANAGER_A2 = "f02-list-manager-a2"
 STAFF_A2 = "f02-list-staff-a2"
+#: 두 매장이 **같은 `template_id`** 를 쓰는 것이 이 결함의 전제다 — 구별은 라벨로 한다.
+A2_ITEM_LABEL = "A2 전용 점검 항목"
+#: 🔒 **A2 에만 있는** 항목. 섞임을 보이게 만드는 것이 이 항목의 유일한 일이다.
+A2_ONLY_LABEL = "A2 워크인 냉동고"
+#: 양성 대조용 — **매장 A** 의 두 번째 직원.
+STAFF_A_SECOND = "f02-list-staff-a-2nd"
 
 
 def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _template_payload(store_id: str, operation_kind: str = "open") -> dict[str, Any]:
+def _item(item_id: str, label: str) -> dict[str, Any]:
+    return {
+        "itemId": item_id,
+        "label": label,
+        "requiredRole": "staff",
+        "dueOffsetMinutes": 30,
+        "severityOnMiss": "critical",
+        "evidenceRule": {
+            "allowedKinds": ["photo", "acknowledgment"],
+            "minimumCount": 2,
+            "acknowledgmentRequired": True,
+        },
+        "privacyClass": "internal",
+    }
+
+
+def _template_payload(
+    store_id: str,
+    operation_kind: str = "open",
+    *,
+    label: str = "냉장고 온도 확인",
+    extra_item: tuple[str, str] | None = None,
+) -> dict[str, Any]:
+    """`extra_item` 은 **두 번째 매장에만** 준다 — 두 매장이 서로 다른 점검표를 쓰는,
+    실제로 흔한 모양을 픽스처가 갖게 하려는 것이다.
+
+    ⚠️ **이것이 항목 질의(L574·L749)의 매장 절을 관측 가능하게 만들지는 않는다.** 그렇게
+       기대하고 넣었다가 뮤테이션이 그대로 통과했다 — 이유는 아래
+       `TestTemplatesAndAssignmentsStayInTheirStore` 의 docstring 에 적어 뒀다.
+       그 절은 비어 있는 것이 아니라 **가려져 있다**.
+    """
+
+    items = [_item("fridge-temperature", label)]
+    if extra_item is not None:
+        items.append(_item(*extra_item))
     return {
         "storeId": store_id,
         "operationKind": operation_kind,
         "effectiveFrom": NOW.isoformat(),
         "timezone": "Asia/Seoul",
         "calendarRule": "business-day",
-        "items": [
-            {
-                "itemId": "fridge-temperature",
-                "label": "냉장고 온도 확인",
-                "requiredRole": "staff",
-                "dueOffsetMinutes": 30,
-                "severityOnMiss": "critical",
-                "evidenceRule": {
-                    "allowedKinds": ["photo", "acknowledgment"],
-                    "minimumCount": 2,
-                    "acknowledgmentRequired": True,
-                },
-                "privacyClass": "internal",
-            }
-        ],
+        "items": items,
     }
 
 
@@ -84,14 +110,18 @@ def _schedule_payload(
     business_date: str = "2026-07-14",
     operation_kind: str = "open",
     assignee: str = STAFF,
+    item_ids: tuple[str, ...] = ("fridge-temperature",),
 ) -> dict[str, Any]:
+    """⚠️ 예약은 템플릿의 **모든 항목**에 담당자를 요구한다 — 두 번째 매장 템플릿에
+    항목을 하나 더 두었으면 여기도 함께 늘려야 한다."""
+
     return {
         "storeId": store_id,
         "operationKind": operation_kind,
         "businessDate": business_date,
         "templateVersion": 1,
         "dueAt": (NOW + timedelta(hours=1)).isoformat(),
-        "assignments": [{"itemId": "fridge-temperature", "assigneeId": assignee}],
+        "assignments": [{"itemId": item_id, "assigneeId": assignee} for item_id in item_ids],
     }
 
 
@@ -337,7 +367,10 @@ class TestTwoStoresOfOneTenantStayApart:
         created = client.post(
             "/v1/operations/templates",
             headers=_auth("owner-a2"),
-            json=_template_payload(STORE_A2),
+            # 두 매장의 점검표를 다르게 둔다 — 목록·이력이 남의 것을 집어 오면 라벨로 보인다.
+            json=_template_payload(
+                STORE_A2, label=A2_ITEM_LABEL, extra_item=("walkin-freezer", A2_ONLY_LABEL)
+            ),
         )
         assert created.status_code == 201, created.text
 
@@ -352,7 +385,13 @@ class TestTwoStoresOfOneTenantStayApart:
 
         self._open_second_store(f02_list, pg_admin)
         at_a = self._schedule(f02_list, "owner", _schedule_payload())
-        at_a2 = self._schedule(f02_list, "owner-a2", _schedule_payload(STORE_A2, assignee=STAFF_A2))
+        at_a2 = self._schedule(
+            f02_list,
+            "owner-a2",
+            _schedule_payload(
+                STORE_A2, assignee=STAFF_A2, item_ids=("fridge-temperature", "walkin-freezer")
+            ),
+        )
 
         first = [item["sessionId"] for item in _sessions(f02_list, "owner")]
         second = [item["sessionId"] for item in _sessions(f02_list, "owner-a2", store_id=STORE_A2)]
@@ -389,3 +428,121 @@ class TestTwoStoresOfOneTenantStayApart:
         assert as_owner.status_code == 404, as_owner.text
         assert as_owner.json()["detail"] == "operation_resource_not_found"
         assert as_manager.status_code == 404, as_manager.text
+
+
+class TestTemplatesAndAssignmentsStayInTheirStore:
+    """서식 이력과 재배정 대상은 **매장 절 하나로만** 갈린다 (2026-08-24).
+
+    * 서식 이력(L740)은 `(tenant, store, operation_kind)` 로 찾는다. `operation_kind='open'`
+      은 두 매장이 당연히 같이 쓰므로 매장 절이 유일한 구분자다.
+    * 재배정 대상이 **그 매장** 직원인지 보는 조회(L1652)에서 매장 절이 빠지면 다른 매장
+      직원에게 이 매장 점검을 맡길 수 있다. 거절이 아니라 **정상 200** 으로 나가 흔적이 없다.
+
+    ## 나머지 10곳은 비어 있는 것이 아니라 가려져 있다 — 측정 결과다
+
+    배선 전에는 매장 절 17곳 중 12곳이 뮤테이션에 초록이었다. 지금은 7곳이 발화하고 10곳이
+    초록인데, 그 10곳은 **두 생산자 때문에 구조적으로 도달 불가**다:
+
+    * **808 · 816 · 883 · 906 · 986 · 1006 · 1749 · 1252** — `operation_sessions` 에
+      `UNIQUE (tenant_id, session_id)` 가 있어, 한 테넌트에서 session_id 는 매장 하나에만
+      속한다. 세션을 매장으로 좁혀 찾은 뒤 그 세션의 항목·증빙·감사·투영을 읽는 절들이다.
+    * **574 · 749** — `template_id` 를 매장마다 **새 `uuid4()`** 로 만든다
+      (`create_template` L663–670: 최신 서식 조회가 매장 범위라 다른 매장의 첫 서식은
+      언제나 `latest is None` 이다). 그래서 두 매장의 `template_id` 는 절대 겹치지 않는다.
+
+    ⚠️ **두 번째는 인덱스만 보고는 정확히 거꾸로 읽힌다.** UNIQUE 가
+       `(tenant, store, template_id, version)` 라 *"template_id 는 테넌트 안에서 유일하지
+       않다"* 로 읽었고, 그래서 두 매장에 서로 다른 항목까지 심어 다시 쟀다 — 여전히
+       초록이었다. **인덱스는 무엇이 허용되는지를 말하고, 생산자가 무엇이 실제로 생기는지를
+       말한다.** 도달 가능성을 물을 때는 값을 만드는 코드를 읽어야 한다.
+    """
+
+    def _open_second_store(self, client: TestClient, pg_admin: Any) -> None:
+        TestTwoStoresOfOneTenantStayApart()._open_second_store(client, pg_admin)
+
+    def _versions(self, client: TestClient, token: str, store_id: str) -> list[dict[str, Any]]:
+        response = client.get(
+            f"/v1/operations/templates/open/versions?storeId={store_id}", headers=_auth(token)
+        )
+        assert response.status_code == 200, response.text
+        return list(response.json()["data"]["versions"])
+
+    @staticmethod
+    def _labels(version: dict[str, Any]) -> set[str]:
+        return {str(item["label"]) for item in version["items"]}
+
+    def test_a_template_history_is_never_read_from_the_other_store(self, f02_list, pg_admin):
+        """점주가 매장을 바꾸면 점검 서식 이력도 그 매장 것이어야 한다."""
+
+        self._open_second_store(f02_list, pg_admin)
+
+        first = self._versions(f02_list, "owner", DB_STORE_A)
+        second = self._versions(f02_list, "owner-a2", STORE_A2)
+
+        assert len(first) == 1, (
+            f"매장 A 의 서식 이력이 {len(first)}건이다 — 다른 매장 버전이 섞였다. "
+            "서식은 `operation_kind` 로 찾으므로 두 매장을 가르는 것은 매장 절뿐이다."
+        )
+        assert self._labels(first[0]) == {"냉장고 온도 확인"}, (
+            "다른 매장의 항목이 이 매장 서식에 섞였다."
+        )
+        # 🔒 반대 방향도 본다. 한쪽만 보면 *"항상 A 만 돌려준다"* 는 구현도 통과한다.
+        assert len(second) == 1
+        assert self._labels(second[0]) == {A2_ITEM_LABEL, A2_ONLY_LABEL}
+
+    @pytest.mark.security
+    def test_an_item_cannot_be_reassigned_to_another_stores_employee(self, f02_list, pg_admin):
+        """🔒 재배정 대상은 **그 매장** 직원이어야 한다.
+
+        매장 절이 빠지면 다른 매장 직원에게 이 매장 점검을 맡길 수 있고, 그 사람은 자기가
+        일하지 않는 매장의 업무를 배정받는다. 거절이 아니라 **정상 200** 으로 나가므로
+        아무 흔적도 남지 않는다.
+
+        ⚠️ 양성 대조를 함께 둔다 — 같은 요청이 **자기 매장** 직원에게는 성공해야 한다.
+           없으면 422 가 매장 때문인지 본문 형식 때문인지 구별되지 않는다.
+        """
+
+        self._open_second_store(f02_list, pg_admin)
+        # 🔒 양성 대조에는 **다른** 사람이 필요하다. 원래 담당자에게 다시 배정하면 DB
+        #    트리거가 "assignment generation changes only on reassignment" 로 막는다 —
+        #    그 실패는 매장 판정과 아무 관계가 없다.
+        pg_admin.execute(
+            "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+            "VALUES (%s,%s,%s,%s,'staff','active')",
+            (str(uuid4()), DB_TENANT_A, STAFF_A_SECOND, DB_STORE_A),
+        )
+        session_id = TestTwoStoresOfOneTenantStayApart._schedule(
+            f02_list, "owner", _schedule_payload()
+        )
+        # 재배정은 **개시된** 세션에만 허용된다(DB 트리거가 생명주기 전이를 강제한다).
+        opened = f02_list.post(
+            f"/v1/operations/sessions/{session_id}/open?storeId={DB_STORE_A}",
+            headers=_auth("owner"),
+            json={"expectedVersion": 1},
+        )
+        assert opened.status_code == 200, opened.text
+
+        def _reassign(assignee: str):
+            return f02_list.post(
+                # ⚠️ `storeId` 를 빼면 FastAPI 가 **인가보다 먼저** 422 를 낸다 —
+                #    그 422 를 매장 판정으로 오독하기 쉽다(이 레포의 알려진 함정).
+                f"/v1/operations/sessions/{session_id}/reassign?storeId={DB_STORE_A}",
+                headers=_auth("owner"),
+                json={
+                    "expectedVersion": 2,
+                    "itemId": "fridge-temperature",
+                    "assigneeId": assignee,
+                    "reasonRef": "ref:staff-unavailable",
+                },
+            )
+
+        outsider = _reassign(STAFF_A2)
+
+        assert outsider.status_code == 422, outsider.text
+        assert outsider.json()["detail"] == "invalid_operation_session_data", (
+            "다른 매장 직원에게 배정이 됐거나, 422 가 본문 형식 때문이다 — 둘을 구별하라."
+        )
+        # 🔒 양성 대조: 같은 요청이 자기 매장 직원에게는 통과한다.
+        assert _reassign(STAFF_A_SECOND).status_code == 200, (
+            "양성 대조가 실패했다 — 위 422 가 공허하다"
+        )
