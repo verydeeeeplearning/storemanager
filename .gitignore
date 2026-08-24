@@ -29,6 +29,10 @@ e2e/.auth/
 e2e/live/.auth/
 e2e/demo/.auth/
 e2e/qa/.auth/
+# QA 시드가 만든 실 ID — 실행마다 달라지므로 추적하지 않는다
+e2e/qa/.seed/
+# QA 측정 산출물(관측 기록·a11y 결과) — Playwright 의 outputDir 청소에 휩쓸리지 않게 따로 둔다
+e2e/qa/.artifacts/
 /playwright-report-live/
 /test-results-live/
 /playwright-report-demo/
