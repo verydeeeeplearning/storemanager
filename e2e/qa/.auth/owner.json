@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "storeos_e2e_session",
+      "value": "eyJhY3RvcklkIjoicWEtb3duZXJAbG9jYWwudGVzdCIsInRlbmFudElkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIiwicm9sZSI6Im93bmVyIiwiYWNjZXNzVG9rZW4iOiJlMmUtbW9jay1hY2Nlc3MtdG9rZW4ifQ.Nrt6fQUICdg29xr4kQkakNrE3TFZH7DTE_emko7Uksw",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1787550356.723,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

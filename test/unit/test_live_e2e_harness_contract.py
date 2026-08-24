@@ -362,11 +362,17 @@ def test_the_destructive_scripts_accept_exactly_the_two_local_databases() -> Non
     """
 
     dev_api = _load("run_local_dev_api")
-    assert dev_api.LOCAL_DEV_DATABASES == frozenset({"storeos_dev", "storeos_live"})
+    assert dev_api.LOCAL_DEV_DATABASES == frozenset(
+        {"storeos_dev", "storeos_live", "storeos_qa"}
+    )
 
     reset = _load("reset_live_e2e")
     for refused in ("postgresql://x@h/storeos", "postgresql://x@h/storeos_dev_backup"):
         with pytest.raises(SystemExit):
             reset.guard_dsn(refused)
-    for accepted in ("postgresql://x@h/storeos_dev", "postgresql://x@h/storeos_live"):
+    for accepted in (
+        "postgresql://x@h/storeos_dev",
+        "postgresql://x@h/storeos_live",
+        "postgresql://x@h/storeos_qa",
+    ):
         reset.guard_dsn(accepted)
