@@ -847,3 +847,92 @@ class TestTwoStoresOfOneTenantStayApart:
         # 🔒 양성 대조: 같은 요청이 자기 매장 직원에게는 통과한다. 앞선 요청이 거절돼
         #    초안이 생기지 않았으므로 `expected_version` 은 그대로 0 이다.
         assert _draft(_STAFF_A, "draft:insider").status_code == 201
+
+    @staticmethod
+    def _seed_confirmed_absence(pg_admin) -> None:
+        """`_STAFF_A` 가 7/15 근무에 결근한 상태 — 공석 하나가 탐지된다.
+
+        ⚠️ 정정 승인 사슬(요청→승인 이벤트 2건)을 태우지 않는다. 탐지 질의는
+           `attendance.status='confirmed_absence'` **또는** 승인된 정정을 받으므로, 여기서
+           재는 것(후보가 그 매장 사람인가)에 필요 없는 설정은 두지 않는다.
+
+        ⚠️ 근무 시각은 **KST 로** 그 날이어야 한다 — 탐지 조인이
+           `timezone(%s,shift.start_at)::date=attendance.work_date` 다.
+        """
+
+        pg_admin.execute(
+            "INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,"
+            "break_minutes,status) VALUES (%s,%s,%s,%s,%s,%s,0,'committed')",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                DB_STORE_A,
+                _STAFF_A,
+                datetime(2026, 7, 15, 1, tzinfo=UTC),
+                datetime(2026, 7, 15, 9, tzinfo=UTC),
+            ),
+        )
+        pg_admin.execute(
+            "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+            "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')",
+            (str(uuid4()), DB_TENANT_A, DB_STORE_A, date(2026, 7, 15), _STAFF_A),
+        )
+
+    @pytest.mark.security
+    def test_another_stores_employee_is_never_offered_this_stores_vacancy(self, schedule_client):
+        """🔒 공석 후보는 **그 매장** 직원 중에서만 나온다.
+
+        후보 순위는 세 질의를 겹쳐 만든다 — 그 매장의 주기 · 그 매장 직원 · 그 사람들의
+        기존 근무. 매장 절이 빠지면 A2 직원이 A 의 공석 후보로 뜨고, 점장은 그 사람에게
+        대타를 부탁하라는 제안을 받는다. 거절이 아니라 **정상 200** 이라 흔적이 없다.
+
+        ⚠️ 공허한 통과 방지를 함께 둔다 — 자기 매장 직원은 실제로 후보로 나와야 한다.
+           없으면 *"후보가 아무도 없다"* 도 이 테스트를 통과한다.
+        """
+
+        client, admin = schedule_client
+        self._open_second_store(admin)
+        self._seed_confirmed_absence(admin)
+
+        response = client.post(
+            "/v1/vacancies/detect",
+            headers=_auth("manager"),
+            json={
+                "store_id": DB_STORE_A,
+                "date_from": _WEEK.isoformat(),
+                "date_to": "2026-07-19",
+                "timezone": "Asia/Seoul",
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        assert len(response.json()["data"]["items"]) == 1, response.text
+
+        considered = self._snapshot_staff_ids(admin)
+
+        assert self.STAFF_A2_ONLY not in considered, (
+            "다른 매장 직원이 이 매장 공석의 후보 심사에 올라왔다 — 점장은 그 사람에게 "
+            "대타를 부탁하게 되고, 그 사람은 자기가 일하지 않는 매장의 연락을 받는다."
+        )
+        # 🔒 공허한 통과 방지: 자기 매장 사람들은 실제로 심사에 오른다(결근 당사자 포함).
+        assert considered == {_STAFF_A, _STAFF_B}
+
+    @staticmethod
+    def _snapshot_staff_ids(pg_admin) -> set[str]:
+        """후보 **스냅샷**에 오른 사람들. 화면의 `candidate_order` 로는 잴 수 없다.
+
+        🔒 `candidate_order` 는 **자격을 통과한 사람만** 담고, 자격의 첫 조건이
+           `availability_verified` 다 — 근무가능을 낸 적 없는 직원은 아무도 거기 없다
+           (실측: 이 설정에서 `candidate_order == []`). 그 빈 목록에 대고
+           *"남의 매장 사람이 없다"* 를 단언하면 **항상 통과**한다.
+
+        스냅샷은 다르다. `rank_vacancy_candidates` 가 자격 불문 **전원**을 돌려주고
+        그것이 그대로 아티팩트에 적히므로, 매장 절이 새면 여기서 보인다.
+        """
+
+        row = pg_admin.execute(
+            "SELECT payload FROM schedule_vacancy_artifacts "
+            "WHERE artifact_kind='candidate_snapshot'"
+        ).fetchone()
+        assert row is not None, "후보 스냅샷이 없다 — 탐지가 스냅샷을 만들지 않았다"
+        return {str(item["staff_id"]) for item in row["payload"]["candidates"]}
