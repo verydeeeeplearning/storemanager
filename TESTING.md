@@ -706,7 +706,7 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 | 모듈 | 매장 절 | 수리 전 | 수리 후 |
 |---|---|---|---|
 | `operation_sessions.py` | 17곳 | **17곳 전부 초록** | 7곳 발화 · 10곳은 **도달 불가**(아래) |
-| `schedules.py` | 17곳 | **17곳 전부 초록** | 13곳 발화 · 3곳 잔여 · 1곳 중복(아래) |
+| `schedules.py` | 17곳 | **17곳 전부 초록** | **16곳 발화 · 잔여 0** · 1곳 중복(아래) |
 | `finance.py` | 2곳 | 또래 표준 스위트만 잡음(2·3건) | + 마진 화면의 **직접** 증인 |
 
 ⚠️ **마진은 비어 있지 않았다.** 두 절 다 `test_margin_peer_baseline_pg.py` 가 잡고 있었다 —
@@ -724,6 +724,8 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 | 공석 후보 **심사 명단**이 그 매장 사람뿐인가 | `test/integration/test_schedule_api_pg.py` (`test_another_stores_employee_is_never_offered_this_stores_vacancy`) |
 | 공석 화면 네 축(탐지범위·목록·미기록수·F03 케이스)이 물은 매장뿐인가 (**양방향**) | `test/integration/test_schedule_api_pg.py` (`test_the_vacancy_board_never_mixes_the_two_stores`) |
 | **전보된 직원**(세션은 옛 매장, 소속은 새 매장)이 옛 화면을 못 여는가 | `test/integration/test_schedule_self_pg.py` (`test_a_transferred_employee_cannot_open_the_old_stores_screen`) |
+| 후보 판정의 **근거**(근무가능을 읽을 주기 · 최근 부담)가 이 매장 사실뿐인가 | `test/integration/test_schedule_api_pg.py` (`test_the_candidate_verdict_is_never_built_from_the_other_stores_facts`) |
+| 같은 주 **재요청**이 이 매장 주기를 돌려주는가 | `test/integration/test_schedule_api_pg.py` (`test_a_repeated_cycle_request_returns_this_stores_cycle`) |
 | 근무표의 **주기와 확정 시프트**가 물은 매장 것뿐인가 (**양방향** · 점주·점장 둘 다) | `test/integration/test_schedule_api_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
 | 남의 매장 세션을 id 로 집을 수 없는가 — **점주·점장 두 층 모두** | 같은 클래스 (`@pytest.mark.security`) |
 
@@ -751,7 +753,7 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 
 17곳을 하나씩 `(store_id=%s OR TRUE)` 로 바꿔 관련 스위트(57건)를 돌린 결과다.
 
-**발화 13곳** — 덮여 있다:
+**발화 16곳 — 잔여 0** (2026-08-24 마감):
 
 | 자리 | 무엇 | 센서 |
 |---|---|---|
@@ -761,16 +763,31 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 | **L1726** | **공석 후보 심사 명단** — 그 매장 직원 조회 | `test_schedule_api_pg.py::…never_offered_this_stores_vacancy` |
 | L1942 · L2049 · L2066 · L925 | 공석 화면 네 축(탐지범위 · 목록 · 미기록 근태 수 · F03 케이스 참조) | `test_schedule_api_pg.py::…vacancy_board_never_mixes_the_two_stores` |
 | **L942** | **직원 자기 매장 소속 확인** — 전보된 직원의 옛 화면 | `test_schedule_self_pg.py::…transferred_employee_cannot_open…` |
+| L1711 · L1736 | 후보 판정의 근거(근무가능을 읽을 주기 · 최근 부담) | `test_schedule_api_pg.py::…verdict_is_never_built_from_the_other_stores_facts` |
+| L1202 | 같은 주 재요청의 주차 재조회 | `test_schedule_api_pg.py::…repeated_cycle_request_returns_this_stores_cycle` |
 
 **중복 1곳** — `L1997` 은 `attendance_record_id`(전역 uuid)로 키를 잡아 매장이 이미 정해진다.
+뮤테이션이 초록인 것이 그 증거이고, 이제 *"잰 적 없음"* 이 아니라 **"재고 중복임을 확인함"** 이다.
 
-**잔여 3곳** — 비어 있다. 무엇이 새는지 함께 적는다(다음 사람의 작업 목록이다):
+### 마지막 셋은 *답이 갈리게 만드는 것* 이 일의 전부였다
 
-| 자리 | 매장 절이 빠지면 |
+`L1202`·`L1711`·`L1736` 은 테스트를 쓰는 것보다 **틀린 답이 나오게 만드는 것**이 어려웠다.
+셋 다 "매장 절이 빠져도 결과가 같은" 씨앗에서는 영원히 초록이다.
+
+| 자리 | 답을 가르려고 심은 것 |
 |---|---|
-| L1202 | 주차로 재조회한다(`UNIQUE (tenant, store, week_start)`) — 같은 주에 다른 매장 주기를 집는다 |
-| L1711 | 공석이 참조할 **주기**를 매장 없이 고른다 — 관측하려면 두 매장 주기에 서로 다른 근무가능이 있어야 한다 |
-| L1736 | 후보의 **기존 근무**를 매장 없이 센다 — 관측하려면 그 외부인 자신이 남의 매장에 근무를 갖고 있어야 한다 |
+| L1736 | 같은 사람의 지난 근무를 **두 매장에 하루씩** — 부담이 480 이면 이 매장만, 960 이면 섞인 것 |
+| L1711 | 같은 사람의 근무가능을 A 주기엔 **가능**, A2 주기엔 **불가** — 어느 주기를 읽었는지가 자격으로 드러난다 |
+| L1202 | `DB_STORE_A` 보다 **작은 id 의 매장**(`_STORE_A0`) — 재조회에 `ORDER BY` 가 없어 인덱스 store_id 순서가 답을 정한다 |
+
+🔒 **동률 tiebreak 을 운에 맡기면 그 측정은 측정이 아니다.** `L1711` 은 주기 선택이
+`ORDER BY week_start DESC, cycle.id` 인데 `week_start` 가 **월요일이어야 한다**(`isodow=1`)라
+두 매장이 같은 주를 쓸 수밖에 없다 — 남는 갈림길이 `cycle.id` 뿐이라 두 주기의 id 를 손으로
+골랐다. uuid4 에 맡겼으면 뮤테이션이 실행마다 다르게 발화했을 것이다.
+
+⚠️ **`insufficient_break` 가 자격 단언을 매장과 무관하게 실패시킨다.** 8시간 근무에 휴게
+0분을 주면 `labor_constraints=fail` 로 떨어져, 매장 절이 멀쩡해도 `eligible is False` 다.
+근무 씨앗에는 휴게 60분을 준다(실측으로 한 번 여기 걸렸다).
 
 🔒 **`candidate_order` 로는 이 자리를 잴 수 없다** (실측). 그 목록은 **자격을 통과한 사람만**
 담고 자격의 첫 조건이 `availability_verified` 라, 근무가능을 낸 적 없는 직원은 아무도 거기

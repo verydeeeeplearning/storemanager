@@ -36,6 +36,9 @@ _RUNTIME_REVIEWER = "44444444-4444-4444-8444-444444444444"
 #: 🔒 같은 **테넌트 A** 의 두 번째 매장. `DB_STORE_B` 는 테넌트 B 라 RLS 가 먼저 막는다 —
 #: 그리고 근무표 테이블에는 매장을 아는 RLS 정책이 **하나도 없다**(`pg_policies` 실조회).
 _STORE_A2 = "aaaaaaaa-2222-4222-8222-222222222222"
+#: 🔒 `DB_STORE_A`(`aaaaaaaa-1111…`)보다 **작은** id 를 가진 매장. 인덱스 순서를 뒤집어
+#: "매장 절이 빠졌을 때 틀린 행이 잡힌다" 를 결정적으로 만드는 것이 이 매장의 유일한 일이다.
+_STORE_A0 = "00000000-0000-4000-8000-0000000000a0"
 _MANAGER_A2 = "schedule-manager-a2"
 
 
@@ -864,7 +867,10 @@ class TestTwoStoresOfOneTenantStayApart:
 
         pg_admin.execute(
             "INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,"
-            "break_minutes,status) VALUES (%s,%s,%s,%s,%s,%s,0,'committed')",
+            # ⚠️ 휴게 **60분**. 8시간 근무에 0분을 주면 후보 판정이
+            #    `insufficient_break` 로 떨어져, **자격 단언이 매장과 무관하게 실패**한다
+            #    (실측: `hard_evidence` 에 labor_constraints=fail 로 찍힌다).
+            "break_minutes,status) VALUES (%s,%s,%s,%s,%s,%s,60,'committed')",
             (
                 str(uuid4()),
                 DB_TENANT_A,
@@ -932,12 +938,16 @@ class TestTwoStoresOfOneTenantStayApart:
         그것이 그대로 아티팩트에 적히므로, 매장 절이 새면 여기서 보인다.
         """
 
+        return set(TestTwoStoresOfOneTenantStayApart._snapshot_by_staff(pg_admin))
+
+    @staticmethod
+    def _snapshot_by_staff(pg_admin) -> dict[str, dict[str, object]]:
         row = pg_admin.execute(
             "SELECT payload FROM schedule_vacancy_artifacts "
             "WHERE artifact_kind='candidate_snapshot'"
         ).fetchone()
         assert row is not None, "후보 스냅샷이 없다 — 탐지가 스냅샷을 만들지 않았다"
-        return {str(item["staff_id"]) for item in row["payload"]["candidates"]}
+        return {str(item["staff_id"]): dict(item) for item in row["payload"]["candidates"]}
 
     @staticmethod
     def _detect(client: TestClient, token: str, store_id: str) -> None:
@@ -1014,3 +1024,160 @@ class TestTwoStoresOfOneTenantStayApart:
         assert [item["staff_id"] for item in at_a2["items"]] == [self.STAFF_A2_ONLY]
         assert at_a2["neutral_record_missing_ignored"] == 1
         assert set(at_a["manager_case_refs"]).isdisjoint(at_a2["manager_case_refs"])
+
+    @staticmethod
+    def _shift_at(pg_admin, *, store_id: str, staff_id: str, day: int) -> None:
+        """지나간 근무 하루(KST 10–18시). 후보의 **최근 부담**을 만드는 것이 이 근무의 일이다."""
+
+        pg_admin.execute(
+            "INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,"
+            # ⚠️ 휴게 **60분**. 8시간 근무에 0분을 주면 후보 판정이
+            #    `insufficient_break` 로 떨어져, **자격 단언이 매장과 무관하게 실패**한다
+            #    (실측: `hard_evidence` 에 labor_constraints=fail 로 찍힌다).
+            "break_minutes,status) VALUES (%s,%s,%s,%s,%s,%s,60,'committed')",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                store_id,
+                staff_id,
+                datetime(2026, 7, day, 1, tzinfo=UTC),
+                datetime(2026, 7, day, 9, tzinfo=UTC),
+            ),
+        )
+
+    #: 주기 선택의 **동률 tiebreak** 을 손에 쥐기 위한 고정 id 두 개.
+    #:
+    #: 🔒 공석이 참조할 주기는 `ORDER BY cycle.week_start DESC, cycle.id LIMIT 1` 로 고른다.
+    #:    `week_start` 는 **월요일이어야 한다**(`isodow=1` 체크)라 두 매장이 같은 주를 쓸
+    #:    수밖에 없고, 그러면 남는 갈림길은 id 뿐이다. A2 쪽을 **작은 id** 로 두면 매장 절이
+    #:    빠졌을 때 A2 주기가 **결정적으로** 이긴다 — uuid4 에 맡기면 뮤테이션이 운에 따라
+    #:    발화하고, 그런 측정은 측정이 아니다.
+    CYCLE_ID_A2 = "00000000-0000-4000-8000-0000000000a2"
+    CYCLE_ID_A = "ffffffff-0000-4000-8000-0000000000a1"
+
+    @staticmethod
+    def _cycle_with_id(pg_admin, *, store_id: str, cycle_id: str) -> str:
+        """주기를 API 가 아니라 직접 심는다 — id 를 골라야 하기 때문이다(위 참조)."""
+
+        pg_admin.execute(
+            "INSERT INTO schedule_cycles(id,tenant_id,store_id,week_start,timezone,"
+            "idempotency_key,created_by) VALUES (%s,%s,%s,%s,'Asia/Seoul',%s,'manager')",
+            (cycle_id, DB_TENANT_A, store_id, _WEEK, f"cycle-{uuid4()}"),
+        )
+        return cycle_id
+
+    @staticmethod
+    def _availability(pg_admin, *, cycle_id: str, store_id: str, staff_id: str, free: bool) -> None:
+        """그 주기에 낸 근무가능 한 장. `free=False` 면 같은 창을 **불가**로 낸다."""
+
+        window = [
+            {
+                "start_at": datetime(2026, 7, 15, 0, tzinfo=UTC).isoformat(),
+                "end_at": datetime(2026, 7, 15, 10, tzinfo=UTC).isoformat(),
+            }
+        ]
+        pg_admin.execute(
+            "INSERT INTO schedule_availability_versions(id,tenant_id,store_id,cycle_id,"
+            "staff_id,version,available_windows,unavailable_windows,preferences,"
+            "payload_hash,idempotency_key,created_by) "
+            "VALUES (%s,%s,%s,%s,%s,1,%s::jsonb,%s::jsonb,'{}'::jsonb,%s,%s,%s)",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                store_id,
+                cycle_id,
+                staff_id,
+                Jsonb(window if free else []),
+                Jsonb([] if free else window),
+                "a" * 64,
+                f"availability-{uuid4()}",
+                staff_id,
+            ),
+        )
+
+    @pytest.mark.security
+    def test_the_candidate_verdict_is_never_built_from_the_other_stores_facts(
+        self, schedule_client
+    ):
+        """후보 판정에 **다른 매장의 사실**이 섞이면 안 된다.
+
+        후보 한 사람의 판정은 세 질의를 겹쳐 만든다. 앞선 테스트가 **누가** 후보인지를
+        고정했다면, 여기는 그 사람에 대해 **무엇을 근거로** 판정하는지를 고정한다:
+
+            공석이 참조할 주기   그 사람이 낸 **근무가능**을 어느 주기에서 읽을지 정한다
+            후보의 기존 근무     그 사람의 **최근 부담**을 센다
+
+        두 매장에 정반대 사실을 심어 두 답이 갈리게 한다 — A 에는 "가능", A2 에는 "불가";
+        부담은 A 에 하루, A2 에 하루. 매장 절이 살아 있으면 A 것만 읽혀 **자격 있음 ·
+        부담 480분**이 나온다.
+
+        🔒 두 주기의 **id 를 손으로 고른 것**이 핵심이다 — 이유는 `CYCLE_ID_A2` 참조.
+        """
+
+        client, admin = schedule_client
+        self._open_second_store(admin)
+        self._seed_confirmed_absence(admin)
+
+        at_a = self._cycle_with_id(admin, store_id=DB_STORE_A, cycle_id=self.CYCLE_ID_A)
+        at_a2 = self._cycle_with_id(admin, store_id=_STORE_A2, cycle_id=self.CYCLE_ID_A2)
+        self._availability(admin, cycle_id=at_a, store_id=DB_STORE_A, staff_id=_STAFF_B, free=True)
+        self._availability(admin, cycle_id=at_a2, store_id=_STORE_A2, staff_id=_STAFF_B, free=False)
+        self._shift_at(admin, store_id=DB_STORE_A, staff_id=_STAFF_B, day=11)
+        self._shift_at(admin, store_id=_STORE_A2, staff_id=_STAFF_B, day=10)
+
+        self._detect(client, "manager", DB_STORE_A)
+        verdict = self._snapshot_by_staff(admin)[_STAFF_B]
+
+        assert verdict["eligible"] is True, (
+            "이 매장 주기에 '가능'을 냈는데 자격이 없다고 나왔다 — 다른 매장 주기에 낸 "
+            "'불가'가 판정에 쓰였다."
+        )
+        assert verdict["recent_burden_minutes"] == 480, (
+            "최근 부담이 이 매장 근무 하루(480분)와 다르다 — 다른 매장에서 일한 시간이 "
+            "이 매장 공정성 계산에 더해졌다."
+        )
+
+    @pytest.mark.security
+    def test_a_repeated_cycle_request_returns_this_stores_cycle(self, schedule_client):
+        """같은 주에 대한 두 번째 요청은 **이 매장의** 주기를 돌려줘야 한다.
+
+        주기 생성은 셋을 차례로 한다 — ① 멱등키로 먼저 찾고 ② 없으면 INSERT 하고
+        ③ 그것이 `(tenant, store, week_start)` 에 충돌하면 **주차로 다시 읽는다.**
+        ③의 매장 절이 빠지면 같은 주를 쓰는 다른 매장의 주기가 돌아오고, 점장은 남의 매장
+        주기 id 를 받아 그 위에 초안을 만들게 된다 — 오류가 아니라 **정상 201** 이다.
+
+        ⚠️ **매장을 하나 더 심는다 — id 가 `DB_STORE_A` 보다 작은 매장을.** 재조회에는
+           `ORDER BY` 가 없다(단일 행을 전제하므로 그 자체는 정당하다). 그래서 매장 절을
+           잃었을 때 어느 행이 잡히는지는 인덱스 `(tenant_id, store_id, week_start)` 의
+           store_id 순서를 따르고, `_STORE_A2`(`aaaaaaaa-2222…`)는 A(`aaaaaaaa-1111…`)보다
+           **뒤**라 틀린 답이 잡히지 않는다 — 실측으로 뮤테이션이 통과했다.
+           `_STORE_A0`(`00000000…`)가 그 순서를 뒤집어, 틀린 답을 **결정적으로** 만든다.
+        """
+
+        client, admin = schedule_client
+        self._open_second_store(admin)
+        admin.execute(
+            "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A0')",
+            (_STORE_A0, DB_TENANT_A),
+        )
+        at_other = self._cycle_with_id(admin, store_id=_STORE_A0, cycle_id=self.CYCLE_ID_A2)
+        at_a = _create_cycle(client)
+
+        again = client.post(
+            "/v1/schedules/cycles",
+            headers=_auth("manager"),
+            json={
+                "store_id": DB_STORE_A,
+                "week_start": _WEEK.isoformat(),
+                "timezone": "Asia/Seoul",
+                # 🔒 **다른** 멱등키다. 같은 키면 ①에서 끝나 ③에 닿지 않는다.
+                "idempotency_key": "cycle:second-try",
+            },
+        )
+
+        assert again.status_code == 201, again.text
+        assert again.json()["id"] == at_a, (
+            "같은 주 재요청이 이 매장 주기를 돌려주지 않았다 — 주차 재조회가 매장을 "
+            "잃으면 점장이 남의 매장 주기 id 를 받는다."
+        )
+        assert again.json()["id"] != at_other
