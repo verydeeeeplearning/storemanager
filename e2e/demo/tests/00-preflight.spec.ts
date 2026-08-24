@@ -53,6 +53,29 @@ test('시연 데이터가 시나리오가 기대하는 규모다', async ({ page
       new RegExp(`지금 볼 일\\s*${DEMO_CASES.length}`),
     );
   });
+
+  /**
+   * 🔴 **개수가 맞아도 "그 3건" 이 아닐 수 있다** (2026-08-21 실측).
+   *
+   * 브리핑은 `_cap_nonurgent` 로 결정 카드 수를 제한한다. 그래서 리허설 중 캠페인 화면을
+   * 열어 `캠페인 기회 검토 필요` 케이스가 생기면 **개수는 그대로 3인데 시드한 것 하나가
+   * 밀려난다.** 그 상태로 시연을 시작하면 대사("칠곡점 마진")와 화면이 어긋난다.
+   *
+   * 🔒 그 어긋남을 `01-briefing` 중간에서 만나면 원인을 짐작하기 어렵다. **사전 점검에서
+   *    무엇을 해야 하는지와 함께** 터뜨린다 — 이 스위트가 사람에게 주는 첫 신호여야 한다.
+   */
+  await test.step('밀려난 카드가 없다 — 시드한 3건이 그대로 보인다', async () => {
+    const cards = page.getByRole('region', { name: '내 결정이 필요한 일' }).getByRole('article');
+    for (const demo of DEMO_CASES) {
+      await expect(
+        cards.filter({ hasText: demo.store }).filter({ hasText: demo.title }),
+        `"${demo.store} — ${demo.title}" 가 브리핑에 없다. 리허설로 캠페인 화면을 연 적이 ` +
+          `있으면 그때 만들어진 케이스가 이것을 밀어냈다 — ` +
+          `13_테스트_가이드.md §2 의 DB 재생성이 필요하다(감사 테이블이 append-only 라 행만 못 지운다).`,
+      ).toHaveCount(1);
+    }
+  });
+
 });
 
 test('🔴 브리핑이 자료 신선도를 **말한다** (그리고 지금 뭐라고 말하는지 남긴다)', async ({

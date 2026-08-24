@@ -80,6 +80,9 @@ export const ROUTES = {
   // 여기 등재하면 은어 검사도 함께 돈다.
   stores: '/settings/stores',
   billing: '/settings/billing',
+  // 🆕 시연 ③단계 — 케이스 상세에서 "자세히 보기" 로 도달하는 화면(`11` §1 ③).
+  //    업무 흐름에 들어왔으므로 은어 검사·스크린샷 대상이 된다.
+  margin: '/store/margin',
 } as const;
 
 /**
@@ -104,4 +107,8 @@ export const ROUTE_CONTENT_MARKER: Record<keyof typeof ROUTES, string> = {
   //    AppShell 제목이라 백엔드가 죽어도 뜬다 — 그러면 검사가 렌더 실패를 통과시킨다.
   stores: '운영 중',
   billing: '과금 대상 매장',
+  // 🔒 **`메뉴별 마진` 은 계산이 성립해야만 뜬다.** 일부러 그 문구를 골랐다 —
+  //    이 화면은 `calculation_status` 비교가 틀려서 **영원히 렌더 불가**였던 전력이 있다
+  //    (2026-08-21, `feature-views.ts`). 렌더만 확인하는 문구를 쓰면 그 회귀를 못 잡는다.
+  margin: '메뉴별 마진',
 };

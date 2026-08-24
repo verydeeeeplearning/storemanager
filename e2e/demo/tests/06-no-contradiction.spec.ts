@@ -45,7 +45,33 @@ test('🔴 허브가 "사용 가능" 이라 한 기능은 눌러도 잠겨 있�
     });
   }
 
-  for (const target of targets) {
+  /**
+   * 🔴 **캠페인만 뺀다 — 여기를 열면 이 스위트가 자기 다음 실행을 깨뜨린다** (2026-08-21 실측).
+   *
+   * `/store/campaigns` 가 `recommend_campaign` 을 내면 제품이 곧바로
+   * `캠페인 기회 검토 필요` 케이스를 만든다(설계다 — 추천은 검토 대상이니까). 그런데
+   * 브리핑은 `_cap_nonurgent` 로 결정 카드 수를 제한하므로, 그 케이스가 들어오면
+   * 시드한 3건 중 하나가 밀려난다. 결과: **연달아 두 번 돌리면 두 번째 실행의
+   * `01-briefing` 이 실패한다.** 한 실행 안에서는 브리핑이 먼저 도니 통과한다 —
+   * 그래서 이 결함은 "가끔 빨간" 것처럼 보인다.
+   *
+   * ⚠️ 이 함정은 **POS 수요 표본을 넣어 캠페인을 연 뒤에 생겼다**. 그전에는
+   *    `insufficient_data` 라 케이스가 만들어지지 않았다.
+   *
+   * 🔒 **덮어 두지 않고 여기 적는다.** 잃는 것은 "허브가 사용 가능이라 한 캠페인이
+   *    실제로 안 잠겼다"는 확인 하나다. 그 확인은 `05-no-jargon` 이 캠페인 라우트를
+   *    등재하면 되살아난다 — 다만 그러면 같은 함정이 그쪽으로 옮겨간다. 되살릴 때는
+   *    스위트 시작 시점의 **상태 리셋**(`e2e:live` 의 `reset_live_e2e.py` 같은 것)을
+   *    함께 만들어야 한다.
+   */
+  const SELF_CORRUPTING = ['/store/campaigns'];
+  const visitable = targets.filter((target) => !SELF_CORRUPTING.includes(target.href));
+  expect(
+    targets.length - visitable.length,
+    '제외 대상이 허브에서 사라졌다 — 목록이 낡았으니 위 주석과 함께 갱신하라',
+  ).toBe(1);
+
+  for (const target of visitable) {
     await test.step(`${target.label} → ${target.href}`, async () => {
       await page.goto(target.href);
       for (const copy of LOCKED_COPY) {
