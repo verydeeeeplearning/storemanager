@@ -362,11 +362,53 @@ def test_the_destructive_scripts_accept_exactly_the_two_local_databases() -> Non
     """
 
     dev_api = _load("run_local_dev_api")
-    assert dev_api.LOCAL_DEV_DATABASES == frozenset({"storeos_dev", "storeos_live"})
+    assert dev_api.LOCAL_DEV_DATABASES == frozenset(
+        {"storeos_dev", "storeos_live", "storeos_qa"}
+    )
 
     reset = _load("reset_live_e2e")
     for refused in ("postgresql://x@h/storeos", "postgresql://x@h/storeos_dev_backup"):
         with pytest.raises(SystemExit):
             reset.guard_dsn(refused)
-    for accepted in ("postgresql://x@h/storeos_dev", "postgresql://x@h/storeos_live"):
+    for accepted in (
+        "postgresql://x@h/storeos_dev",
+        "postgresql://x@h/storeos_live",
+        "postgresql://x@h/storeos_qa",
+    ):
         reset.guard_dsn(accepted)
+
+
+def test_every_declared_qa_project_owns_at_least_one_spec() -> None:
+    """🔒 선언만 된 빈 project 는 **초록을 보고한다**.
+
+    `playwright.qa.config.ts` 는 project 8종을 선언한다. spec 이 하나도 없는 project 를
+    돌리면 Playwright 는 의존성(`setup`)만 실행하고 **exit 0 · "2 passed"** 를 낸다
+    (실측 2026-08-24). 즉 `--project=frontend` 가 프론트 테스트 0건인 채로 통과처럼 보인다.
+
+    그것을 "프론트 E2E 통과" 로 읽는 것은 자연스럽고, 아무도 막지 않는다. 그래서 여기서
+    막는다 — project 를 선언하면 spec 을 갖거나, 이 목록에서 내려가야 한다.
+
+    ⚠️ 이 센서는 QA 스위트 **밖**(상시 도는 pytest)에 둔다. 자기가 설명하는 잡 안에 두면
+       그 잡이 안 돌 때 함께 침묵한다.
+    """
+    config = (_REPO_ROOT / "playwright.qa.config.ts").read_text(encoding="utf-8")
+    declared = set(re.findall(r"name: '([a-z0-9-]+)'", config))
+    assert declared, "project 를 하나도 못 읽었다 — 정규식이 형태를 놓쳤다(양성 대조 실패)"
+
+    # `setup` 은 픽스처 전용이고 `agent-live` 는 승인 없이는 목록에 나타나지도 않는다.
+    exempt = {"setup", "agent-live"}
+    qa_root = _REPO_ROOT / "e2e" / "qa"
+
+    populated = {
+        path.parent.name
+        for path in qa_root.rglob("*.spec.ts")
+    }
+    # project 이름과 디렉터리 이름이 1:1 이라는 규약에 기댄다. 어긋나면 아래가 알려 준다.
+    empty = sorted(p for p in declared - exempt if p not in populated)
+
+    assert not empty, (
+        "spec 이 없는 project: "
+        + ", ".join(empty)
+        + " — 이 상태로 `--project=<이름>` 을 돌리면 0건 실행인데 exit 0 이다. "
+        "spec 을 넣거나 config 에서 그 project 를 내려라."
+    )

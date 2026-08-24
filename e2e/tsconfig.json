@@ -33,5 +33,10 @@
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["**/*.ts", "../playwright.config.ts", "../playwright.live.config.ts"]
+  "include": [
+    "**/*.ts",
+    "../playwright.config.ts",
+    "../playwright.live.config.ts",
+    "../playwright.qa.config.ts"
+  ]
 }

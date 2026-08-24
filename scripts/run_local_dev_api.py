@@ -65,8 +65,11 @@ DEV_TENANT_ID = "11111111-1111-1111-1111-111111111111"
 #    운영과 모양이 달라서 생긴 결함**이었고, 그래서 pytest 도 CI 도 잡지 못했다.
 DEV_ACTOR_ID = "00000000-0000-4000-8000-0000000000a1"
 
-LOCAL_DEV_DATABASES = frozenset({"storeos_dev", "storeos_live"})
-"""파괴적 스크립트(시드·리셋)가 손대도 되는 DB 이름 — **정확히 이 둘**.
+LOCAL_DEV_DATABASES = frozenset({"storeos_dev", "storeos_live", "storeos_qa"})
+"""파괴적 스크립트(시드·리셋)가 손대도 되는 DB 이름 — **정확히 이 셋**.
+
+`storeos_qa` 는 QA 라운드 전용이다(2026-08-24). 데모 시드(`storeos_dev`)와 등록 flow
+하네스(`storeos_live`)가 서로를 파괴한 전례가 있어, QA 는 **자기 DB 를 따로 쓴다**.
 
 🔒 `storeos` 는 pytest 공유 DB 다. 다른 세션의 `pg_migrated` 가 `DROP SCHEMA public
    CASCADE` 를 실행하므로 절대 섞지 않는다.
