@@ -38,6 +38,9 @@ _STORE_A2 = "aaaaaaaa-4444-4444-4444-444444444444"
 _MANAGER = "self-manager"
 _ME = "self-staff-me"
 _PEER = "self-staff-peer"
+#: 🔴 **전보된 직원** — 세션은 아직 A 를 가리키는데 활성 소속은 A2 하나뿐이다.
+#: 소속 조회에서 매장 절이 빠지면 이 사람이 A 의 직원 창을 그대로 연다.
+_MOVED = "self-staff-moved"
 
 
 @pytest.fixture
@@ -54,16 +57,17 @@ def client(pg_admin, app_conn_factory) -> TestClient:
         "VALUES (%s,%s,%s,%s,'store_manager','active')",
         (str(uuid4()), DB_TENANT_A, _MANAGER, DB_STORE_A),
     )
-    for staff_id in (_ME, _PEER):
+    for staff_id in (_ME, _PEER, _MOVED):
         pg_admin.execute(
             "INSERT INTO staff(id,tenant_id,staff_id,name,employment_status,"
             "self_consent_ref,is_minor) VALUES (%s,%s,%s,%s,'employed','consent:test',false)",
             (str(uuid4()), DB_TENANT_A, staff_id, staff_id),
         )
+        # `_MOVED` 는 A 소속을 **받지 않는다** — 그것이 이 사람의 존재 이유다.
         pg_admin.execute(
             "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
             "VALUES (%s,%s,%s,%s,'staff','active')",
-            (str(uuid4()), DB_TENANT_A, staff_id, DB_STORE_A),
+            (str(uuid4()), DB_TENANT_A, staff_id, _STORE_A2 if staff_id == _MOVED else DB_STORE_A),
         )
     # 두 매장을 겸하는 직원은 실제로 흔하다 — 그 사람이 이 파일의 다점포 증인이다.
     pg_admin.execute(
@@ -74,6 +78,7 @@ def client(pg_admin, app_conn_factory) -> TestClient:
     identities = {
         "me": ProductIdentity(DB_TENANT_A, _ME, "staff", DB_STORE_A),
         "me-a2": ProductIdentity(DB_TENANT_A, _ME, "staff", _STORE_A2),
+        "moved": ProductIdentity(DB_TENANT_A, _MOVED, "staff", DB_STORE_A),
         "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
         "me-cross-store": ProductIdentity(DB_TENANT_A, _ME, "staff", DB_STORE_B),
     }
@@ -572,3 +577,23 @@ class TestTheSelfScreenStaysInTheAskedStore:
         )
         # 🔒 공허한 통과 방지: 그 공석은 A2 화면에서는 실제로 보인다.
         assert len(_get(client, "me-a2", store_id=_STORE_A2).json()["data"]["vacancies"]) == 1
+
+    @pytest.mark.security
+    def test_a_transferred_employee_cannot_open_the_old_stores_screen(
+        self, client: TestClient
+    ) -> None:
+        """🔒 **세션이 가리키는 매장과 실제 소속이 갈릴 수 있다.**
+
+        `_self_access` 는 두 겹이다 — ① 요청한 매장이 **세션의 매장**과 같은가
+        ② 그 매장에 **활성 소속**인가. ①만으로는 부족하다. A 에서 A2 로 전보된 직원의
+        세션은 갱신 전까지 A 를 가리키므로 ①을 통과하고, 그때 ②의 매장 절이 빠지면
+        *"어딘가에 소속돼 있다"* 만으로 옛 매장 화면이 열린다.
+
+        그 화면에는 옛 동료들의 근무 주기와 공석이 들어 있다.
+        """
+
+        response = _get(client, "moved")
+
+        assert response.status_code == 403, response.text
+        # 🔒 양성 대조: 같은 요청이 실제 소속 직원에게는 열린다 — 403 이 매장 때문임을 고정한다.
+        assert _get(client).status_code == 200

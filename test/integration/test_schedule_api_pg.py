@@ -849,7 +849,9 @@ class TestTwoStoresOfOneTenantStayApart:
         assert _draft(_STAFF_A, "draft:insider").status_code == 201
 
     @staticmethod
-    def _seed_confirmed_absence(pg_admin) -> None:
+    def _seed_confirmed_absence(
+        pg_admin, *, store_id: str = DB_STORE_A, staff_id: str = _STAFF_A, day: int = 15
+    ) -> None:
         """`_STAFF_A` 가 7/15 근무에 결근한 상태 — 공석 하나가 탐지된다.
 
         ⚠️ 정정 승인 사슬(요청→승인 이벤트 2건)을 태우지 않는다. 탐지 질의는
@@ -866,16 +868,16 @@ class TestTwoStoresOfOneTenantStayApart:
             (
                 str(uuid4()),
                 DB_TENANT_A,
-                DB_STORE_A,
-                _STAFF_A,
-                datetime(2026, 7, 15, 1, tzinfo=UTC),
-                datetime(2026, 7, 15, 9, tzinfo=UTC),
+                store_id,
+                staff_id,
+                datetime(2026, 7, day, 1, tzinfo=UTC),
+                datetime(2026, 7, day, 9, tzinfo=UTC),
             ),
         )
         pg_admin.execute(
             "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
             "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')",
-            (str(uuid4()), DB_TENANT_A, DB_STORE_A, date(2026, 7, 15), _STAFF_A),
+            (str(uuid4()), DB_TENANT_A, store_id, date(2026, 7, day), staff_id),
         )
 
     @pytest.mark.security
@@ -936,3 +938,79 @@ class TestTwoStoresOfOneTenantStayApart:
         ).fetchone()
         assert row is not None, "후보 스냅샷이 없다 — 탐지가 스냅샷을 만들지 않았다"
         return {str(item["staff_id"]) for item in row["payload"]["candidates"]}
+
+    @staticmethod
+    def _detect(client: TestClient, token: str, store_id: str) -> None:
+        response = client.post(
+            "/v1/vacancies/detect",
+            headers=_auth(token),
+            json={
+                "store_id": store_id,
+                "date_from": _WEEK.isoformat(),
+                "date_to": "2026-07-19",
+                "timezone": "Asia/Seoul",
+            },
+        )
+        assert response.status_code == 200, response.text
+
+    @staticmethod
+    def _board(client: TestClient, token: str, store_id: str) -> dict[str, object]:
+        response = client.get(
+            "/v1/vacancies",
+            headers=_auth(token),
+            params={
+                "store_id": store_id,
+                "date_from": _WEEK.isoformat(),
+                "date_to": "2026-07-19",
+            },
+        )
+        assert response.status_code == 200, response.text
+        return dict(response.json()["data"])
+
+    @pytest.mark.security
+    def test_the_vacancy_board_never_mixes_the_two_stores(self, schedule_client):
+        """공석 화면이 한 번에 답하는 **넷이 전부** 매장 절 하나에 걸려 있다:
+
+            탐지 범위        다른 매장의 결근이 이 매장 공석으로 만들어진다
+            공석 목록        다른 매장의 공석이 이 매장 목록에 뜬다
+            미기록 근태 수    다른 매장의 미기록이 이 매장 숫자에 더해진다
+            F03 케이스 참조   다른 매장의 케이스가 이 매장 근거로 붙는다
+
+        넷을 한 테스트에서 함께 본다 — 하나만 고치고 나머지를 놓치는 것이 이 화면의 실제
+        실패 모양이다.
+
+        ⚠️ **두 매장을 다 탐지한 뒤에 읽는다.** A 를 탐지한 직후에 읽으면 A2 의 케이스·공석이
+           아직 없어서 케이스 참조 절이 답을 가르는지 잴 수 없다(순서가 곧 관측 조건이다).
+        """
+
+        client, admin = schedule_client
+        self._open_second_store(admin)
+        self._seed_confirmed_absence(admin)
+        self._seed_confirmed_absence(admin, store_id=_STORE_A2, staff_id=self.STAFF_A2_ONLY, day=16)
+        # 미기록 근태는 **A2 에만** 둔다 — A 의 숫자가 0 이어야 절이 살아 있는 것이다.
+        admin.execute(
+            "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
+            "VALUES (%s,%s,%s,%s,%s,'record_missing')",
+            (str(uuid4()), DB_TENANT_A, _STORE_A2, date(2026, 7, 17), self.STAFF_A2_ONLY),
+        )
+
+        self._detect(client, "manager", DB_STORE_A)
+        self._detect(client, "manager-a2", _STORE_A2)
+
+        at_a = self._board(client, "manager", DB_STORE_A)
+        at_a2 = self._board(client, "manager-a2", _STORE_A2)
+
+        assert [item["staff_id"] for item in at_a["items"]] == [_STAFF_A], (
+            "다른 매장의 결근이 이 매장 공석 목록에 들어왔다 — 점장은 자기 매장에 없는 "
+            "사람의 빈자리를 메우려 한다."
+        )
+        assert at_a["neutral_record_missing_ignored"] == 0, (
+            "다른 매장의 미기록 근태가 이 매장 숫자에 더해졌다."
+        )
+        assert len(at_a["manager_case_refs"]) == 1, (
+            "다른 매장의 F03 케이스가 이 매장 근거로 붙었다."
+        )
+        # 🔒 반대 방향도 본다. 한쪽만 보면 *"항상 A 것만 준다"* 는 구현도 통과한다.
+        assert [item["staff_id"] for item in at_a2["items"]] == [self.STAFF_A2_ONLY]
+        assert at_a2["neutral_record_missing_ignored"] == 1
+        assert set(at_a["manager_case_refs"]).isdisjoint(at_a2["manager_case_refs"])
