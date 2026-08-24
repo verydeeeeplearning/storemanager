@@ -297,20 +297,21 @@ def test_the_list_stops_at_the_store_and_tenant_boundary(f02_list):
 
 
 def test_the_business_date_range_narrows_the_list(f02_list):
-    """30일치를 한 번에 주지 않으려면 범위가 있어야 한다."""
+    """30일치를 한 번에 주지 않으려면 범위가 있어야 한다.
 
-    f02_list.post(
-        "/v1/operations/sessions",
-        headers=_auth("owner"),
-        json=_schedule_payload(business_date="2026-07-14"),
-    )
-    f02_list.post(
-        "/v1/operations/sessions",
-        headers=_auth("owner"),
-        json=_schedule_payload(business_date="2026-07-15"),
-    )
+    ⚠️ **날짜가 셋이어야 한다 — 창 앞·창 안·창 뒤.** 한쪽이 없으면 그 경계는 *제외할 것이
+       없어서* 관측되지 않는다. 실측(2026-08-24): 씨앗이 07-14·07-15 둘뿐이라 상한(`to`)을
+       통째로 무력화해도 관련 스위트 29건이 전부 초록이었다. 하한만 덮여 있었다.
+    """
 
-    assert len(_sessions(f02_list, "owner")) == 2
+    for business_date in ("2026-07-14", "2026-07-15", "2026-07-16"):
+        f02_list.post(
+            "/v1/operations/sessions",
+            headers=_auth("owner"),
+            json=_schedule_payload(business_date=business_date),
+        )
+
+    assert len(_sessions(f02_list, "owner")) == 3
     narrowed = _sessions(f02_list, "owner", query="&from=2026-07-15&to=2026-07-15")
     assert [item["businessDate"] for item in narrowed] == ["2026-07-15"]
 
