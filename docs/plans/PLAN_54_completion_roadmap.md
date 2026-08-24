@@ -406,7 +406,8 @@ push 해도 **아무 워크플로도 돌지 않는다.** 즉 위 62개 Phase 의
 |---|---|
 | M0 | ✅ Complete (2026-08-21) — `e2e:demo` 44 passed |
 | **M1** | ✅ **Exit 4조항 전부 충족 (2026-08-24)** |
-| M2 · M3 · M4 · M5 | **Phase 전부 착지 · Exit 미검증** |
+| **M2** | **Exit 4조항 실측 (2026-08-24) — 2 충족 · 2 부분 충족**(아래) |
+| M3 · M4 · M5 | **Phase 전부 착지 · Exit 미검증**(M3 은 Exit 조항 자체가 없다 — 아래) |
 | M6 | ⬜ 사람·계정 작업 (§8) |
 
 #### M1 Exit — 조항별 실측 (2026-08-24)
@@ -458,6 +459,46 @@ push 해도 **아무 워크플로도 돌지 않는다.** 즉 위 62개 Phase 의
 * **④** — `_MIN_COMPONENT_TEST_FILES` 를 `1 → 6` 으로 올렸다.
 
 `pytest test/harness` = **372 passed**(370 + 신설 2).
+
+#### M2 Exit — 조항별 실측 (2026-08-24)
+
+⚠️ **M2 의 서술 본문(위)이 낡아 있었다** — 8월 21일 진단은 *"세션 HTTP 라우트가 없다"* 고
+적었는데, 그 사이 C5 Phase 1(`2764a7b`)이 이미 그 라우트를 열었다. **서술을 믿지 않고
+`openapi()` 를 직접 열어 재측정했다.**
+
+| 조항 | 판정 | 무엇으로 쟀나 |
+|---|---|---|
+| ① `POST /v1/operations/sessions` + 목록 조회가 openapi 에 나타난다 | ✅ 충족 | `app.openapi()['paths']` 에 `get`·`post` 둘 다 존재 확인 |
+| ② 세션 개시→증빙 제출→면제 완주, `operation_sessions` 0행 아님 | ✅ **충족(이번에 보강)** | 개시→제출은 `e2e/live/tests/07-operations-and-tasks.spec.ts`(실 PG); **면제는 이번에 `InspectionSession.test.tsx` 신설**(아래) |
+| ③ `inventory_items` 0행 아니고 발주안 CSV 가 내려받아진다 | ⚠️ **부분 충족** | 실 PG 로 둘 다 증명됨(아래) — 단 **브라우저 완주는 없다** |
+| ④ 임의 3개 매장에서 반복 | ❌ **미측정** | ②·③ 모두 live E2E 스펙이 아직 없어 "3개 매장에서 반복" 을 잴 대상 자체가 없다 |
+
+**② 의 공백을 찾아 그 자리에서 메웠다.** `InspectionSession.tsx`(332줄, 면제·재배정 화면)에
+렌더 테스트가 **한 줄도 없었다.** 백엔드 라우트·통합 테스트·live E2E 는 다 있는데 면제
+버튼을 실제로 눌러 무엇이 나가는지 확인한 자리가 없었다 — `web/components/InspectionSession.test.tsx`
+를 새로 써서 닫았다: 사유 선택지가 고정 참조(`scheme:path`)뿐임을 확인 · 클릭이
+`.../waive` 에 `{expectedVersion, reasonRef}` 를 정확히 싣고 완주하면 "면제됨" 으로 반영됨을
+확인 · 409(CAS 충돌)가 일반 실패와 다른 문구("이 점검이 그 사이 바뀌었습니다")로 갈림을
+확인. 컴포넌트 렌더 테스트 20 → **21장**.
+
+**③ 은 인덱스를 잘못 짚을 뻔했다.** `inventory_items` 를 쓰는 곳이 코드베이스에 **한
+군데뿐**이라 처음엔 "그럼 스냅샷 라우트겠지" 로 짐작했는데, 실제 쓰는 함수는
+`create_order_recommendation`(발주 추천 생성)이었다 — 짐작이 아니라 그 줄을 감싸는
+함수 이름을 직접 확인해서 바로잡았다. `test_internal_operations_api_pg.py` 가 실 PG 로
+`POST /v1/ops/order-recommendations` 를 부른 뒤 `SELECT count(*) FROM inventory_items` 로
+되읽고(=1), `test_f07_inventory_proposal_api_pg.py` 가 `POST .../export {format:"csv"}` 를
+실 PG 로 불러 201 을 확인한다. `test_inventory_write_callers.py` 가 화면→BFF→백엔드
+도달성까지 정적으로 고정한다. 그런데 **이 셋 다 브라우저를 열지 않는다** — `e2e/live/tests/`
+에 inventory·발주 관련 스펙이 **0건**이다.
+
+**④ 는 ②·③ 이 닫히기 전까지 잴 수 없는 조항이다.** "3개 매장에서 반복" 은 그 자체로
+멀티스토어 격리 테스트가 아니라 **실제 브라우저 완주를 3번 반복해 보는 파일럿 검증**에
+가깝다 — 브라우저 완주가 아직 없으니 반복할 대상이 없다.
+
+**다음 세션의 구체적 다음 걸음(신설 net-new 작업이라 이번 패스에서는 만들지 않았다)**:
+`e2e/live/tests/09-checklist-and-inventory.spec.ts` 를 신설해 ① 점검 세션 개시→증빙→면제
+완주 ② 발주 추천 생성→CSV 내보내기 완주를 실 Postgres 로 걸고, 그 스펙을 매장을 바꿔
+가며 3회 반복하는 루프(또는 `test.describe.each`)로 ④ 를 함께 닫는다.
 
 🔒 **"전부 착지" 를 "완료" 로 적지 않는 이유**는 §2 M4 가 이미 적어 두었다 — 이 레포는
 *"착지 ≠ 활성화"* 를 두 번 겪었다(PLAN_45 가 94파일을 GREEN 으로 착지시킨 뒤 PLAN_46 이
