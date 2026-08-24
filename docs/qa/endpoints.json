@@ -1,0 +1,287 @@
+{
+  "source": "web/lib/api/generated.ts",
+  "openapi_sha256": "90fafea99331e67f14df888526f7937bd1290835d75f2e968b38b06a9e460a9b",
+  "total_operations": 212,
+  "total_paths": 189,
+  "mutating_operations": 129,
+  "groups": {
+    "actions": [
+      "POST /v1/actions"
+    ],
+    "approvals": [
+      "GET /v1/approvals",
+      "POST /v1/approvals/{approval_id}/decision"
+    ],
+    "attendance": [
+      "GET /v1/attendance",
+      "GET /v1/attendance/corrections/{correction_id}",
+      "GET /v1/attendance/exceptions",
+      "GET /v1/attendance/today",
+      "POST /v1/attendance/clock-in",
+      "POST /v1/attendance/clock-out",
+      "POST /v1/attendance/corrections",
+      "POST /v1/attendance/corrections/{correction_id}/decision",
+      "POST /v1/attendance/corrections/{correction_id}/dispute",
+      "POST /v1/attendance/corrections/{correction_id}/withdraw",
+      "POST /v1/attendance/sessions"
+    ],
+    "automation-inbox": [
+      "GET /v1/automation-inbox"
+    ],
+    "automations": [
+      "GET /v1/automations",
+      "POST /v1/automations",
+      "POST /v1/automations/{automation_id}/disable",
+      "POST /v1/automations/{automation_id}/enable",
+      "POST /v1/automations/{automation_id}/events"
+    ],
+    "billing": [
+      "GET /v1/billing/subscriptions/current",
+      "POST /v1/billing/payment-methods",
+      "POST /v1/billing/subscriptions",
+      "POST /v1/billing/subscriptions/cancel"
+    ],
+    "control": [
+      "GET /v1/control/assignable-members",
+      "GET /v1/control/consents",
+      "GET /v1/control/members",
+      "GET /v1/control/memberships",
+      "GET /v1/control/quota-status",
+      "GET /v1/control/stores",
+      "GET /v1/control/tenant-policy",
+      "POST /v1/control/consents",
+      "POST /v1/control/consents/{consent_id}/revoke",
+      "PUT /v1/control/tenant-policy"
+    ],
+    "customer-cases": [
+      "GET /v1/customer-cases",
+      "GET /v1/customer-cases/{case_id}",
+      "POST /v1/customer-cases",
+      "POST /v1/customer-cases/{case_id}/customer-response",
+      "POST /v1/customer-cases/{case_id}/drafts",
+      "POST /v1/customer-cases/{case_id}/fact-requests",
+      "POST /v1/customer-cases/{case_id}/fact-responses",
+      "POST /v1/customer-cases/{case_id}/manual-publish-attestations",
+      "POST /v1/customer-cases/{case_id}/resolve"
+    ],
+    "dashboard": [
+      "GET /v1/dashboard/overview"
+    ],
+    "evals": [
+      "GET /v1/evals/datasets",
+      "GET /v1/evals/model-versions",
+      "GET /v1/evals/promotions",
+      "GET /v1/evals/runs/{job_id}",
+      "POST /v1/evals/attestations",
+      "POST /v1/evals/datasets",
+      "POST /v1/evals/datasets/{dataset_id}/cases",
+      "POST /v1/evals/datasets/{dataset_id}/tombstone",
+      "POST /v1/evals/experiments",
+      "POST /v1/evals/experiments/{experiment_id}/evaluate",
+      "POST /v1/evals/experiments/{experiment_id}/review",
+      "POST /v1/evals/feedback-events",
+      "POST /v1/evals/model-versions",
+      "POST /v1/evals/promotions",
+      "POST /v1/evals/promotions/{proposal_id}/canary",
+      "POST /v1/evals/promotions/{proposal_id}/decision",
+      "POST /v1/evals/runs"
+    ],
+    "finance": [
+      "GET /v1/finance/margin-trend",
+      "GET /v1/finance/margins",
+      "POST /v1/finance/margin-observations",
+      "POST /v1/finance/menu-costs",
+      "POST /v1/finance/sales-entries"
+    ],
+    "grants": [
+      "GET /v1/grants/dossiers/{case_id}",
+      "GET /v1/grants/matches",
+      "GET /v1/grants/opportunities/{opportunity_id}",
+      "POST /v1/grants/dossiers/{case_id}/answers",
+      "POST /v1/grants/dossiers/{case_id}/cancel",
+      "POST /v1/grants/dossiers/{case_id}/documents/{document_ref}/select",
+      "POST /v1/grants/dossiers/{case_id}/manual-submission",
+      "POST /v1/grants/dossiers/{case_id}/review",
+      "POST /v1/grants/dossiers/{case_id}/supplements",
+      "POST /v1/grants/{opportunity_id}/dossiers"
+    ],
+    "growth": [
+      "GET /v1/growth/campaign-opportunities",
+      "GET /v1/growth/campaigns",
+      "GET /v1/growth/campaigns/{campaign_id}/dispatch-preview",
+      "GET /v1/growth/campaigns/{campaign_id}/observations",
+      "GET /v1/growth/customer-segments",
+      "GET /v1/growth/location-briefs",
+      "GET /v1/growth/location-scenarios",
+      "GET /v1/growth/review-replies",
+      "GET /v1/growth/reviews",
+      "GET /v1/growth/social-posts",
+      "POST /v1/growth/campaign-opportunities/{opportunity_id}/plans",
+      "POST /v1/growth/campaigns",
+      "POST /v1/growth/campaigns/{campaign_id}/manual-result-attestations",
+      "POST /v1/growth/customer-segments",
+      "POST /v1/growth/location-briefs",
+      "POST /v1/growth/location-briefs/{location_id}/scenarios",
+      "POST /v1/growth/reviews",
+      "POST /v1/growth/reviews/{review_id}/draft-reply",
+      "POST /v1/growth/social-posts/drafts",
+      "POST /v1/growth/social-posts/{post_id}/schedule",
+      "PUT /v1/growth/customers"
+    ],
+    "incidents": [
+      "GET /v1/incidents",
+      "GET /v1/incidents/{incident_id}",
+      "POST /v1/incidents",
+      "POST /v1/incidents/manual-signal-attestations",
+      "POST /v1/incidents/{incident_id}/acknowledge",
+      "POST /v1/incidents/{incident_id}/approval-request",
+      "POST /v1/incidents/{incident_id}/assign",
+      "POST /v1/incidents/{incident_id}/close",
+      "POST /v1/incidents/{incident_id}/facts",
+      "POST /v1/incidents/{incident_id}/manual-attestations",
+      "POST /v1/incidents/{incident_id}/reopen",
+      "POST /v1/incidents/{incident_id}/steps/{step_code}/complete",
+      "POST /v1/incidents/{incident_id}/take-over"
+    ],
+    "infra": [
+      "GET /healthz",
+      "GET /readyz",
+      "POST /tick"
+    ],
+    "inquiries": [
+      "GET /v1/inquiries",
+      "POST /v1/inquiries"
+    ],
+    "inventory": [
+      "GET /v1/inventory/status",
+      "POST /v1/inventory/snapshots",
+      "PUT /v1/inventory/policies/{sku}"
+    ],
+    "invitations": [
+      "GET /v1/invitations",
+      "GET /v1/invitations/preview",
+      "POST /v1/invitations",
+      "POST /v1/invitations/accept",
+      "POST /v1/invitations/{invitation_id}/revoke"
+    ],
+    "knowledge": [
+      "DELETE /v1/knowledge/documents/{doc_id}",
+      "GET /v1/knowledge/ingest-jobs/{track_id}",
+      "POST /v1/knowledge/documents"
+    ],
+    "labor": [
+      "GET /v1/labor/close",
+      "GET /v1/labor/payslips",
+      "POST /v1/labor/payslips"
+    ],
+    "manager": [
+      "GET /v1/manager/action-receipts/{receipt_id}",
+      "GET /v1/manager/briefings/today",
+      "GET /v1/manager/cases",
+      "GET /v1/manager/cases/{case_id}",
+      "GET /v1/manager/cases/{case_id}/events",
+      "GET /v1/manager/connections",
+      "GET /v1/manager/policies",
+      "GET /v1/manager/policies/{feature_id}/versions",
+      "POST /v1/manager/cases/{case_id}/acknowledge",
+      "POST /v1/manager/cases/{case_id}/assign",
+      "POST /v1/manager/cases/{case_id}/manual-result",
+      "POST /v1/manager/cases/{case_id}/reopen",
+      "POST /v1/manager/cases/{case_id}/resume-monitoring",
+      "POST /v1/manager/cases/{case_id}/revise-plan",
+      "POST /v1/manager/cases/{case_id}/stop",
+      "POST /v1/manager/cases/{case_id}/takeover",
+      "POST /v1/manager/policies",
+      "POST /v1/manager/policies/{feature_id}/activate"
+    ],
+    "me": [
+      "GET /v1/me/entitlements",
+      "GET /v1/me/notification-preferences",
+      "PUT /v1/me/notification-preferences"
+    ],
+    "onboarding": [
+      "GET /v1/onboarding/status",
+      "GET /v1/onboarding/stores",
+      "GET /v1/onboarding/stores/history",
+      "POST /v1/onboarding/staff-phone",
+      "POST /v1/onboarding/stores",
+      "POST /v1/onboarding/stores/{store_id}/commit",
+      "POST /v1/onboarding/stores/{store_id}/map-confirm",
+      "POST /v1/onboarding/stores/{store_id}/map-search",
+      "POST /v1/onboarding/workspaces/provisional"
+    ],
+    "operations": [
+      "GET /v1/operations/daily-status",
+      "GET /v1/operations/sessions",
+      "GET /v1/operations/sessions/{session_id}",
+      "GET /v1/operations/templates/{operation_kind}/versions",
+      "POST /v1/operations/sessions",
+      "POST /v1/operations/sessions/{session_id}/close",
+      "POST /v1/operations/sessions/{session_id}/items/{item_id}/evidence",
+      "POST /v1/operations/sessions/{session_id}/items/{item_id}/waive",
+      "POST /v1/operations/sessions/{session_id}/notification-previews",
+      "POST /v1/operations/sessions/{session_id}/open",
+      "POST /v1/operations/sessions/{session_id}/reassign",
+      "POST /v1/operations/templates"
+    ],
+    "ops": [
+      "GET /v1/ops/demand-forecasts",
+      "GET /v1/ops/franchise-roadmaps",
+      "GET /v1/ops/monitor",
+      "GET /v1/ops/order-recommendations",
+      "POST /v1/ops/demand-forecasts",
+      "POST /v1/ops/franchise-roadmaps",
+      "POST /v1/ops/order-recommendations",
+      "POST /v1/ops/store-metrics"
+    ],
+    "order-proposals": [
+      "GET /v1/order-proposals/{proposal_id}",
+      "POST /v1/order-proposals/{proposal_id}/arrival-events",
+      "POST /v1/order-proposals/{proposal_id}/export",
+      "POST /v1/order-proposals/{proposal_id}/manual-order-attestations",
+      "POST /v1/order-proposals/{proposal_id}/versions"
+    ],
+    "pos": [
+      "GET /v1/pos/connections",
+      "GET /v1/pos/events",
+      "POST /v1/pos/webhooks/{tenant_id}/{connection_id}"
+    ],
+    "redacted-summaries": [
+      "GET /v1/redacted-summaries/{summary_id}",
+      "POST /v1/redacted-summaries"
+    ],
+    "runbooks": [
+      "GET /v1/runbooks/{runbook_id}/versions/{version}"
+    ],
+    "schedules": [
+      "GET /v1/schedules",
+      "GET /v1/schedules/cycles/{cycle_id}",
+      "GET /v1/schedules/drafts/{draft_id}",
+      "GET /v1/schedules/me",
+      "POST /v1/schedules/cycles",
+      "POST /v1/schedules/cycles/{cycle_id}/drafts",
+      "POST /v1/schedules/drafts/{draft_id}/approval-request",
+      "PUT /v1/schedules/cycles/{cycle_id}/availability/me"
+    ],
+    "staff-tasks": [
+      "GET /v1/staff-tasks",
+      "PATCH /v1/staff-tasks/{task_id}",
+      "POST /v1/staff-tasks"
+    ],
+    "stores": [
+      "GET /v1/stores"
+    ],
+    "vacancies": [
+      "GET /v1/vacancies",
+      "GET /v1/vacancies/{vacancy_id}",
+      "GET /v1/vacancies/{vacancy_id}/me",
+      "POST /v1/vacancies/detect",
+      "POST /v1/vacancies/{vacancy_id}/approval-previews",
+      "POST /v1/vacancies/{vacancy_id}/fairness-reviews",
+      "POST /v1/vacancies/{vacancy_id}/objections/me",
+      "POST /v1/vacancies/{vacancy_id}/responses/me",
+      "POST /v1/vacancies/{vacancy_id}/selection-proposals",
+      "POST /v1/vacancies/{vacancy_id}/withdrawals/me"
+    ]
+  }
+}

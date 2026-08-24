@@ -1,0 +1,43 @@
+{
+  "surface_keys": [
+    "agent-ops",
+    "approvals",
+    "campaigns",
+    "consent",
+    "forecast",
+    "franchise",
+    "grants",
+    "hq",
+    "incidents",
+    "inquiries",
+    "labor",
+    "location",
+    "margin",
+    "monitoring",
+    "orders",
+    "owner",
+    "policies",
+    "reports",
+    "reviews",
+    "schedule",
+    "social",
+    "staff",
+    "store-onboarding",
+    "tax"
+  ],
+  "visited_surface_paths": [
+    "/agent-ops",
+    "/approvals",
+    "/consent",
+    "/grants",
+    "/hq",
+    "/inquiries",
+    "/labor",
+    "/margin",
+    "/orders",
+    "/owner",
+    "/schedule",
+    "/staff",
+    "/store-onboarding"
+  ]
+}
