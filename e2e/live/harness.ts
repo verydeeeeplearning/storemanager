@@ -160,6 +160,27 @@ export type LiveInventory = {
   order_recommendations: number;
 };
 
+/**
+ * F10 캠페인 사슬 흔적 — 매장별 (PLAN_54 C7 live E2E).
+ *
+ * 🔒 `plans` 가 1 이상이면 `segments`·`campaigns` 도 이미 1 이상이다 — FK 가 존재하는
+ *    캠페인 없이는 발송안을 못 만든다. 그래도 셋을 각각 준다: 어느 칸에서 사슬이
+ *    끊겼는지(예: 세그먼트만 생기고 캠페인은 안 생김)를 구별할 수 있어야 한다.
+ */
+export type LiveCampaigns = {
+  segments: number;
+  campaigns: number;
+  plans: number;
+};
+
+/**
+ * F06 지원사업 준비실 흔적 — 매장별, **상태별** (PLAN_54 C9 live E2E).
+ *
+ * 🔒 상태를 키로 준다(`{"matched_candidate": 1}` vs `{"cancelled": 1}`) — 하나로
+ *    뭉치면 "준비실이 생겼다" 와 "중단까지 됐다" 를 구별할 수 없다.
+ */
+export type LiveGrants = Record<string, number>;
+
 export type LiveProbe = {
   stores: LiveStoreRow[];
   seed_store: LiveStoreRow | null;
@@ -171,6 +192,8 @@ export type LiveProbe = {
   operations: LiveOperations;
   schedules: Record<string, LiveSchedules>;
   inventory: Record<string, LiveInventory>;
+  campaigns: Record<string, LiveCampaigns>;
+  grants: Record<string, LiveGrants>;
 };
 
 /**
@@ -224,6 +247,69 @@ export function probeInventory(storeId: string): LiveInventory {
       order_recommendations: 0,
     }
   );
+}
+
+/** 이 매장의 캠페인 사슬 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
+export function probeCampaigns(storeId: string): LiveCampaigns {
+  return (
+    probeDatabase().campaigns[storeId] ?? {
+      segments: 0,
+      campaigns: 0,
+      plans: 0,
+    }
+  );
+}
+
+/** 이 매장의 F06 준비실 흔적, 상태별. 아직 아무것도 없으면 빈 객체 — `undefined` 가 아니다. */
+export function probeGrants(storeId: string): LiveGrants {
+  return probeDatabase().grants[storeId] ?? {};
+}
+
+/**
+ * 이 매장을 캠페인 기회(F10 `recommend_campaign`)와 매칭되게 만든다
+ * (PLAN_54 C7 live E2E).
+ *
+ * 🔒 `test_campaign_opportunity_api_pg.py` 의 `client` 픽스처가 심는 것과 **같은 값
+ *    조합**이다 — 그 조합이 `recommend_campaign` 을 돌려주는 것도, `CampaignPlanForm`
+ *    의 기본값(`inventoryCap=20`·`marginFloorRate=0.2`)이 그 조합의 `facts` 를 통과하는
+ *    것도 이미 그 pytest 로 증명돼 있으므로 여기서 새로 추측하지 않는다. 유일한 차이는
+ *    날짜다 — 그 테스트는 고정된 과거 날짜(`_DAY`)에 앵커링돼 있지만, 이 화면이 여는
+ *    조회는 `businessDate = seoulToday()` 를 쓰므로 시드도 **서울 "오늘"** 로 심는다.
+ */
+export function seedCampaignOpportunity(storeId: string): void {
+  const result = spawnSync(
+    'uv',
+    ['run', 'python', 'scripts/live_e2e_seed_campaign_opportunity.py', storeId],
+    { encoding: 'utf8', shell: process.platform === 'win32' },
+  );
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `캠페인 기회 시드 실패 (status=${result.status}): ${result.stderr ?? result.error?.message ?? ''}`,
+    );
+  }
+}
+
+/**
+ * 이 매장을 지원사업 공고 하나와 매칭되게 만든다 (PLAN_54 C9 live E2E).
+ *
+ * 🔴 `grants_catalog` 는 사람이 만드는 화면이 없다 — 운영에서는 Cloud Run Job 이
+ *    채우는 전역 카탈로그다. 로컬 `storeos_live` 는 그 Job 이 안 돌아 항상 비어
+ *    있으므로, `07`/`09` 처럼 제품 API 로 선행 상태를 심을 수 없다. 매장의
+ *    `biz_type`/`region` 등을 채우고 맞는 카탈로그 행을 직접 심는다
+ *    (`scripts/live_e2e_seed_grant.py` — `test_grant_dossier_completion.py` 의
+ *    `grant_client` 픽스처와 같은, 이미 매칭이 증명된 값 조합).
+ */
+export function seedGrantMatch(storeId: string): void {
+  const result = spawnSync(
+    'uv',
+    ['run', 'python', 'scripts/live_e2e_seed_grant.py', storeId],
+    { encoding: 'utf8', shell: process.platform === 'win32' },
+  );
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `지원사업 매칭 시드 실패 (status=${result.status}): ${result.stderr ?? result.error?.message ?? ''}`,
+    );
+  }
 }
 
 /**

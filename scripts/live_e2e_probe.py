@@ -124,6 +124,8 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         operations = _operations(cur)
         schedules = _schedules(cur)
         inventory = _inventory(cur)
+        campaigns = _campaigns(cur)
+        grants = _grants(cur)
     return {
         "stores": stores,
         # 🔒 시드 매장은 **접두사 목록 밖**이다. 그런데 dev 행위자의 멤버십이 이 매장에
@@ -164,6 +166,13 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         "schedules": schedules,
         # 🔒 재고·발주도 매장별이다 (PLAN_54 C8 Phase 7 · M2 Exit ③).
         "inventory": inventory,
+        # 🔒 캠페인 사슬도 매장별이다 (PLAN_54 C7 live E2E). `segments` 는
+        #    `customer_segments.store_id` 가 nullable 이라 전역 세그먼트는 잡히지 않는다 —
+        #    이 스위트가 만드는 것은 항상 매장 범위이므로 괜찮다.
+        "campaigns": campaigns,
+        # 🔒 F06 준비실도 매장별이다 (PLAN_54 C9 live E2E). 상태별로 나뉜다 —
+        #    `{"matched_candidate": 1}` 은 아직 안 지운 것, `{"cancelled": 1}` 은 완주다.
+        "grants": grants,
     }
 
 
@@ -305,6 +314,55 @@ def _inventory(cur: Any) -> dict[str, dict[str, int]]:
         "order_recommendations",
         "SELECT store_id::text, count(*) FROM orders "
         "WHERE tenant_id=%s AND status='recommended' GROUP BY 1",
+    )
+    return out
+
+
+def _grants(cur: Any) -> dict[str, dict[str, int]]:
+    """F06 지원사업 준비실이 어디까지 갔는지 매장별로 센다 (PLAN_54 C9 live E2E).
+
+    🔒 `state` 별로 나눠 센다 — `cancelled` 하나로 뭉치면 "준비실이 생겼다" 와
+       "중단까지 됐다" 를 구별할 수 없다.
+    """
+    out: dict[str, dict[str, int]] = {}
+    cur.execute(
+        "SELECT store_id::text, state, count(*) FROM grant_dossier_cases "
+        "WHERE tenant_id=%s GROUP BY 1, 2",
+        (DEV_TENANT_ID,),
+    )
+    for store_id, state, count in cur.fetchall():
+        out.setdefault(store_id, {})[str(state)] = int(count)
+    return out
+
+
+def _campaigns(cur: Any) -> dict[str, dict[str, int]]:
+    """F10 캠페인 사슬(세그먼트→캠페인 초안→발송안)이 어디까지 갔는지 매장별로 센다
+    (PLAN_54 C7 live E2E). `CampaignPlanForm` 은 이 셋을 한 번의 제출로 순서대로 만든다 —
+    `plans` 가 1 이상이면 앞의 두 걸음도 이미 성공했다는 뜻이다(참조 무결성 FK 때문에
+    발송안은 존재하는 캠페인·세그먼트 없이는 만들어지지 않는다).
+    """
+
+    keys = ("segments", "campaigns", "plans")
+    out: dict[str, dict[str, int]] = {}
+
+    def count(label: str, sql: str) -> None:
+        cur.execute(sql, (DEV_TENANT_ID,))
+        for store_id, value in cur.fetchall():
+            if store_id is None:
+                continue
+            out.setdefault(store_id, dict.fromkeys(keys, 0))[label] = int(value)
+
+    count(
+        "segments",
+        "SELECT store_id::text, count(*) FROM customer_segments WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "campaigns",
+        "SELECT store_id::text, count(*) FROM campaigns WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "plans",
+        "SELECT store_id::text, count(*) FROM campaign_plan_versions WHERE tenant_id=%s GROUP BY 1",
     )
     return out
 
