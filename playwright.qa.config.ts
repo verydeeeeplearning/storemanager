@@ -18,11 +18,8 @@ import {
  * 기존 세 설정(`playwright.config.ts` fixture · `.live` 실백엔드 · `.demo` 데모)을 건드리지
  * 않는다. 그것들은 각자의 센서이고, 이 파일은 그 위에 얹는 QA 표면이다.
  *
- * 실행:
+ * 실행 (지금 존재하는 것만 적는다 — 없는 명령을 적으면 그것이 계획이 아니라 사실처럼 읽힌다):
  *   npx playwright test --config=playwright.qa.config.ts --project=api
- *   npx playwright test --config=playwright.qa.config.ts --project=frontend
- *   npx playwright test --config=playwright.qa.config.ts --project=agent-mock
- *   npx playwright test --config=playwright.qa.config.ts --project=agent-replay
  *
  * 🔒 **`agent-live` 는 기본 project 목록에 없다.** `QA_AGENT_LIVE=1` 일 때만 목록에 나타난다.
  *    목록에 두면 project 인자 없는 `npx playwright test` 한 번에 승인도 비용 보고도 없이
@@ -79,39 +76,23 @@ export default defineConfig({
       // 브라우저가 필요 없다 — `request` 픽스처만 쓴다.
       use: { baseURL: QA_API_URL },
     },
-    {
-      name: 'frontend',
-      testMatch: /frontend\/.*\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], storageState: 'e2e/qa/.auth/owner.json' },
-      dependencies: ['setup'],
-    },
-    {
-      name: 'a11y',
-      testMatch: /a11y\/.*\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], storageState: 'e2e/qa/.auth/owner.json' },
-      dependencies: ['setup'],
-    },
-    {
-      name: 'visual',
-      testMatch: /visual\/.*\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], storageState: 'e2e/qa/.auth/owner.json' },
-      dependencies: ['setup'],
-    },
-    {
-      name: 'agent-mock',
-      testMatch: /agent\/.*\.mock\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], storageState: 'e2e/qa/.auth/owner.json' },
-      dependencies: ['setup'],
-      // LLM 경로는 툴 루프가 여러 턴이라 프론트 기준 타임아웃으로는 부족하다.
-      timeout: 90_000,
-    },
-    {
-      name: 'agent-replay',
-      testMatch: /agent\/.*\.replay\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], storageState: 'e2e/qa/.auth/owner.json' },
-      dependencies: ['setup'],
-      timeout: 90_000,
-    },
+    /**
+     * 🔴 **`frontend` · `a11y` · `visual` · `agent-mock` · `agent-replay` 는 여기 없다 —
+     *    아직 spec 이 0개이기 때문이다.**
+     *
+     * spec 이 없는 project 를 선언해 두면 그 project 는 **초록을 보고한다**: 의존성
+     * (`setup`)만 실행되고 `exit 0 · "2 passed"` 가 나온다(실측 2026-08-24).
+     * 즉 `--project=frontend` 가 프론트 테스트 0건인 채로 통과처럼 보이고, 그것을
+     * "프론트 E2E 통과" 로 읽는 것은 자연스럽다. 아무도 그것을 막지 않는다.
+     *
+     * 없는 것을 선언하지 않는다. 지금 그 이름을 부르면 Playwright 가
+     * **"project not found"** 로 크게 죽는다 — 조용한 초록보다 낫다.
+     *
+     * 첫 spec 과 **같은 커밋에서** 이 목록에 돌아온다. 그 짝은
+     * `test/unit/test_live_e2e_harness_contract.py::test_every_declared_qa_project_owns_at_least_one_spec`
+     * 가 강제한다. 그 센서는 **상시 도는 pytest 쪽**에 있다 — 자기가 설명하는 스위트
+     * 안에 두면 그 스위트가 안 돌 때 함께 침묵한다.
+     */
     ...agentLiveProjects,
   ],
   webServer: [
