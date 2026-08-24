@@ -32,8 +32,8 @@ export function OrderProposalStart({
   const router = useRouter();
   const known = inventory?.items ?? [];
   const [open, setOpen] = useState(false);
-  const [sku, setSku] = useState(known[0]?.sku ?? '');
-  const [name, setName] = useState(known[0]?.sku ?? '');
+  const [sku, setSku] = useState('');
+  const [name, setName] = useState('');
   const [onHandUnits, setOnHandUnits] = useState('');
   const [dailyUsageUnits, setDailyUsageUnits] = useState('');
   const [unitCostKrw, setUnitCostKrw] = useState('');
@@ -45,7 +45,21 @@ export function OrderProposalStart({
     return null;
   }
 
-  const issues = recommendationIssues({ sku, name, onHandUnits, dailyUsageUnits, unitCostKrw });
+  // 🔴 `known[0]?.sku` 를 `useState` 초기값으로 직접 넣으면, 이 화면이 재고가 하나도
+  //    없을 때 먼저 마운트된 경우(=재고를 막 적은 직후) 그 빈 문자열에 영원히 갇힌다 —
+  //    `router.refresh()` 로 `known` 이 나중에 채워져도 `useState` 초기화는 다시 돌지
+  //    않는다. `<select>` 는 옵션이 하나뿐이면 그 옵션을 화면에 그냥 보여줘서 고른
+  //    것처럼 보이지만, 실제 `sku` state 는 비어 있어 저장 버튼이 영영 비활성이었다
+  //    (2026-08-24 실측). 매 렌더 값으로 다시 계산해 이 함정을 없앤다.
+  const effectiveSku = sku || known[0]?.sku || '';
+  const effectiveName = name || known[0]?.sku || '';
+  const issues = recommendationIssues({
+    sku: effectiveSku,
+    name: effectiveName,
+    onHandUnits,
+    dailyUsageUnits,
+    unitCostKrw,
+  });
 
   async function submit() {
     const { outcome } = await write.send({
@@ -53,8 +67,8 @@ export function OrderProposalStart({
       body: recommendationBody(
         {
           storeId,
-          sku,
-          name,
+          sku: effectiveSku,
+          name: effectiveName,
           onHandUnits,
           dailyUsageUnits,
           unitCostKrw,
@@ -103,7 +117,7 @@ export function OrderProposalStart({
         <label htmlFor="start-sku">어떤 품목</label>
         <select
           id="start-sku"
-          value={sku}
+          value={effectiveSku}
           onChange={(event) => {
             setSku(event.target.value);
             setName(event.target.value);
@@ -120,7 +134,7 @@ export function OrderProposalStart({
         <input
           id="start-name"
           type="text"
-          value={name}
+          value={effectiveName}
           onChange={(event) => setName(event.target.value)}
         />
 

@@ -195,9 +195,15 @@ def _reset_operations(cur: Any) -> int:
 #:    돌고 나서** 고를 주가 없어 멈추는데, 그 증상은 "고를 수 있는 주가 없습니다" 라는
 #:    정상 문구라서 **제품 결함처럼 보이지 않고 그냥 통과하지 않는다.**
 #:
-#: ⚠️ **여덟 전부가 append-only 다.** F03 은 근무표 이력이 곧 노동 근거라 지울 수 없게
+#: ⚠️ **여덟 개는 append-only 다.** F03 은 근무표 이력이 곧 노동 근거라 지울 수 없게
 #:    막혀 있다 — `_OPERATION_TABLES` 와 같은 방식으로 잠깐 내린다.
-_SCHEDULE_TABLES: tuple[tuple[str, str], ...] = (
+#:
+#: 🔴 **`work_sessions`·`attendance_records` 는 2026-08-24 추가** — 트리거 보호가 없는데도
+#:    이 목록 밖이라 지워지지 않고 있었다. M5② 출퇴근 테스트가 실 Postgres 에 남기는
+#:    행이라, 이 둘을 빼면 "출발 상태에는 근무표가 하나도 없다" 가 **이전 실행이 만든
+#:    `attendance_records` 1건 때문에** 재실행마다 빨개진다 — 그 실패는 코드 결함이 아니라
+#:    이 스크립트가 자기 스위트가 만든 흔적을 못 지운 것이다(2026-08-24 실측).
+_SCHEDULE_TABLES: tuple[tuple[str, str | None], ...] = (
     ("schedule_confirmations", "schedule_confirmations_append_only"),
     ("schedule_approval_runtime_links", "schedule_approval_runtime_links_append_only"),
     ("schedule_approval_preparations", "schedule_approval_preparations_append_only"),
@@ -206,11 +212,13 @@ _SCHEDULE_TABLES: tuple[tuple[str, str], ...] = (
     ("schedule_availability_versions", "schedule_availability_versions_append_only"),
     ("schedule_draft_versions", "schedule_draft_versions_append_only"),
     ("schedule_cycles", "schedule_cycle_cas_only"),
+    ("work_sessions", None),
+    ("attendance_records", None),
 )
 
 
 def _reset_schedules(cur: Any) -> int:
-    """근무표 주기·초안·가용시간·확정 준비를 테넌트 단위로 지운다 (PLAN_54 C6 Phase 7).
+    """근무표 주기·초안·가용시간·확정 준비·근태를 테넌트 단위로 지운다 (PLAN_54 C6 Phase 7).
 
     🔒 **`graph_runs` 는 건드리지 않는다.** 확정 요청이 만드는 run 행은 남지만, 이 스위트의
        판정은 전부 `schedule_approval_runtime_links` 를 지나므로 남은 run 은 어떤 단언도
@@ -220,7 +228,8 @@ def _reset_schedules(cur: Any) -> int:
     """
 
     removed = 0
-    for table, trigger in _SCHEDULE_TABLES:
+    guarded = [(table, trigger) for table, trigger in _SCHEDULE_TABLES if trigger]
+    for table, trigger in guarded:
         cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}")
     try:
         for table, _ in _SCHEDULE_TABLES:
@@ -228,7 +237,7 @@ def _reset_schedules(cur: Any) -> int:
             removed += cur.rowcount
     finally:
         # 🔒 `finally` 다. 중간에 실패해도 append-only 보호가 내려간 채 남으면 안 된다.
-        for table, trigger in _SCHEDULE_TABLES:
+        for table, trigger in guarded:
             cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}")
     return removed
 
