@@ -42,6 +42,11 @@ NOW = datetime(2026, 7, 14, 9, tzinfo=UTC)
 OWNER = "f02-list-owner"
 STAFF = "f02-list-staff"
 MANAGER_B = "f02-list-manager-b"
+#: 🔒 같은 **테넌트 A** 의 두 번째 매장. `DB_STORE_B` 는 테넌트 B 라 RLS 가 먼저 막으므로
+#: 다점포 분리는 그것으로 확인되지 않는다 — 질의의 `AND store_id=%s` 만이 가른다.
+STORE_A2 = "aaaaaaaa-9999-4999-8999-999999999999"
+MANAGER_A2 = "f02-list-manager-a2"
+STAFF_A2 = "f02-list-staff-a2"
 
 
 def _auth(token: str) -> dict[str, str]:
@@ -106,6 +111,11 @@ def f02_list(seed_tenants, pg_admin, app_conn_factory):
         "owner": ProductIdentity(DB_TENANT_A, OWNER, "owner", DB_STORE_A),
         "staff": ProductIdentity(DB_TENANT_A, STAFF, "staff", DB_STORE_A),
         "tenant-b": ProductIdentity(DB_TENANT_B, MANAGER_B, "store_manager", DB_STORE_B),
+        # 매장 전환기가 두 번째 매장을 고른 **같은** 점주. 서비스가 identity 의 매장으로
+        # 요청을 고정하므로(`_require_store`) 토큰이 따로 있어야 한다.
+        "owner-a2": ProductIdentity(DB_TENANT_A, OWNER, "owner", STORE_A2),
+        # 두 번째 매장에만 소속된 점장. `owner` 와 달리 tenant-wide 가 아니다.
+        "manager-a2": ProductIdentity(DB_TENANT_A, MANAGER_A2, "store_manager", STORE_A2),
     }
     app = FastAPI()
     app.include_router(
@@ -284,3 +294,98 @@ def test_staff_can_read_the_list(f02_list):
     f02_list.post("/v1/operations/sessions", headers=_auth("owner"), json=_schedule_payload())
 
     assert len(_sessions(f02_list, "staff")) == 1
+
+
+class TestTwoStoresOfOneTenantStayApart:
+    """🔴 점검 세션 모듈에 다점포 분리를 확인하는 테스트가 **하나도 없었다** (2026-08-24).
+
+    실측: `operation_sessions.py` 의 `store_id=%s` **17곳을 하나씩** 항상 참인 절로 바꿔
+    관련 스위트를 돌렸더니 **17번 모두 128건 전부 초록**이었다. 한 곳도 빠짐없이 무검증이다.
+
+    이 파일의 두 번째 매장이 `DB_STORE_B` = **테넌트 B** 였기 때문이다. 교차테넌트는
+    RLS 가 먼저 막으므로, 매장 절이 통째로 빠져도 그 테스트들은 초록이다.
+
+    🔒 **그런데 F02 의 RLS 는 매장을 안다** — 다른 테이블들과 달리 정책이
+    `app.f02_has_store_role(store_id, …)` 다. 즉 점장·직원 경로에서는 RLS 가 매장을 한 번
+    더 자른다. 다만 그 함수 안에서 **`owner`·`hq_admin` 은 매장 조건을 건너뛴다**
+    (`migrations/0062_f02_operation_sessions.sql`):
+
+        AND (app.current_actor_role() IN ('owner','hq_admin')
+             OR membership.store_id = p_store_id)
+
+    ⚠️ 그러므로 이 무검증의 정확한 표면은 *"모든 역할"* 이 아니라 **tenant-wide 역할의
+       경로**다. 점주에게는 질의의 `AND store_id=%s` 가 두 매장을 가르는 **유일한** 것이고,
+       바로 그 점주가 `StoreSwitcher` 로 매장을 오가는 사람이다.
+
+    ⚠️ 무력화 형태에 함정이 있다 — `%s IS NOT NULL` 로 바꾸면 매장 id 가 파이썬 `str` 이라
+       psycopg 가 타입 없이 보내고 Postgres 가 질의를 **거절**한다. 그러면 파일 전체가
+       빨개져 *"다들 잡고 있다"* 로 읽힌다(마진 쪽에서 실제로 한 번 오독했다).
+       `(store_id=%s OR TRUE)` 로 비교를 남겨야 진짜 답을 얻는다.
+    """
+
+    def _open_second_store(self, client: TestClient, pg_admin: Any) -> None:
+        pg_admin.execute(
+            "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A2')",
+            (STORE_A2, DB_TENANT_A),
+        )
+        for actor, role in ((MANAGER_A2, "store_manager"), (STAFF_A2, "staff")):
+            pg_admin.execute(
+                "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+                "VALUES (%s,%s,%s,%s,%s,'active')",
+                (str(uuid4()), DB_TENANT_A, actor, STORE_A2, role),
+            )
+        created = client.post(
+            "/v1/operations/templates",
+            headers=_auth("owner-a2"),
+            json=_template_payload(STORE_A2),
+        )
+        assert created.status_code == 201, created.text
+
+    @staticmethod
+    def _schedule(client: TestClient, token: str, payload: dict[str, Any]) -> str:
+        created = client.post("/v1/operations/sessions", headers=_auth(token), json=payload)
+        assert created.status_code == 201, created.text
+        return str(created.json()["data"]["sessionId"])
+
+    def test_the_list_shows_only_the_store_that_was_asked_for(self, f02_list, pg_admin):
+        """점주가 매장을 바꾸면 목록도 바뀌어야 한다."""
+
+        self._open_second_store(f02_list, pg_admin)
+        at_a = self._schedule(f02_list, "owner", _schedule_payload())
+        at_a2 = self._schedule(f02_list, "owner-a2", _schedule_payload(STORE_A2, assignee=STAFF_A2))
+
+        first = [item["sessionId"] for item in _sessions(f02_list, "owner")]
+        second = [item["sessionId"] for item in _sessions(f02_list, "owner-a2", store_id=STORE_A2)]
+
+        assert first == [at_a], (
+            "다른 매장의 점검이 이 매장 목록에 섞였다 — 목록 질의의 매장 절이 무시되고 있다. "
+            "화면은 정상으로 렌더되고 항목 수만 조용히 늘어난다."
+        )
+        # 🔒 반대 방향도 본다. 한쪽만 보면 *"항상 A 만 돌려준다"* 는 구현도 통과한다.
+        assert second == [at_a2]
+
+    @pytest.mark.security
+    def test_neither_layer_hands_over_another_stores_session_by_id(self, f02_list, pg_admin):
+        """🔒 **두 층이 같은 답을 내는가.**
+
+        A2 의 사람이 `storeId=A2` 로 매장 가드를 **통과한 뒤** A 의 세션 id 를 집는다.
+
+        * 점장은 RLS 가 막는다 — `f02_has_store_role` 이 `membership.store_id` 를 본다.
+        * 점주는 **RLS 가 막지 않는다**(위 docstring 의 예외 절). 질의의 매장 절이
+          유일한 방어이고, 그것이 없으면 다른 매장의 세션이 **정상 200 응답**으로 나온다 —
+          403 이 아니므로 로그에도 흔적이 남지 않는다.
+
+        둘을 한 테스트에서 보는 이유: 한 층만 확인하면 *"다른 층이 하고 있겠지"* 가 되고,
+        이 레포는 그 가정이 틀렸던 자리를 이미 여러 번 겪었다.
+        """
+
+        self._open_second_store(f02_list, pg_admin)
+        at_a = self._schedule(f02_list, "owner", _schedule_payload())
+        detail = f"/v1/operations/sessions/{at_a}?storeId={STORE_A2}"
+
+        as_owner = f02_list.get(detail, headers=_auth("owner-a2"))
+        as_manager = f02_list.get(detail, headers=_auth("manager-a2"))
+
+        assert as_owner.status_code == 404, as_owner.text
+        assert as_owner.json()["detail"] == "operation_resource_not_found"
+        assert as_manager.status_code == 404, as_manager.text

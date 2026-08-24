@@ -27,6 +27,9 @@ _COST_B = "52000000-0000-0000-0000-000000000001"
 _SALE_A1 = "53000000-0000-0000-0000-000000000001"
 _SALE_A2 = "53000000-0000-0000-0000-000000000002"
 _SALE_B = "54000000-0000-0000-0000-000000000001"
+#: 🔒 같은 **테넌트 A** 의 두 번째 매장. `DB_STORE_B` 는 테넌트 B 라 RLS 가 먼저 막는다 —
+#: 다점포 분리를 확인하려면 RLS 가 통과시키는 매장이 둘 있어야 한다.
+_STORE_A2 = "aaaaaaaa-8888-4888-8888-888888888888"
 
 
 @pytest.fixture
@@ -103,6 +106,9 @@ def margin_client(pg_admin, app_conn_factory):
         )
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
+        # 매장 전환기가 두 번째 매장을 고른 **같은** 점주. `_require_access` 가
+        # identity 의 매장으로 요청을 고정하므로 토큰이 따로 있어야 한다.
+        "owner-a2": ProductIdentity(DB_TENANT_A, _OWNER, "owner", _STORE_A2),
         "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
         "tenant-b": ProductIdentity(DB_TENANT_B, _MANAGER_B, "store_manager", DB_STORE_B),
@@ -255,3 +261,112 @@ def test_the_business_date_actually_selects_the_day(margin_client):
     )
     assert "sales" in tomorrow["missing_fields"]
     assert tomorrow["lines"] == [], "판정을 거부하면서 줄은 그렸다 — 화면이 0 원을 그리게 된다."
+
+
+class TestTwoStoresOfOneTenantStayApart:
+    """🔴 다점포 점주의 두 매장이 서로 섞이지 않는가 (2026-08-24).
+
+    **RLS 는 테넌트로만 자른다** — `CREATE POLICY … USING (tenant_id = app.current_tenant_id())`
+    가 전부이고 매장 단위 정책은 없다. 그리고 `owner` 는 tenant-wide 라
+    (`authz.TENANT_WIDE_ROLES_DEFAULT`) 자기 테넌트의 **모든** 매장에 닿는다.
+    그러니 한 테넌트의 두 매장을 갈라 놓는 것은 질의의 `AND store_id=%s` **하나뿐**이다.
+
+    🔒 그런데 이 파일의 두 번째 매장은 `DB_STORE_B` = **테넌트 B** 였다. 교차테넌트는
+    RLS 가 이미 막으므로, 이 파일의 기존 다섯 테스트는 매장 절이 빠져도 전부 초록이다.
+
+    ⚠️ **비어 있었다는 뜻은 아니다** — 두 절을 각각 무력화해 재 봤더니 `또래 표준`
+       스위트(`test_margin_peer_baseline_pg.py`)가 잡았다(단가 절 2건 · 매출 절 2건).
+       그쪽은 같은 테넌트에 매장을 셋 심기 때문이다. 즉 이 화면의 성질을 지키고 있던 것은
+       **이웃 기능의 테스트**였고, 그 기능이 옮겨가거나 씨앗이 바뀌면 이 성질은 증인을
+       잃는다. 여기 있는 것이 이 화면의 **직접** 증인이다.
+
+    ⚠️ 화면으로 옮기면: 점주가 `StoreSwitcher` 로 매장을 바꿨는데 마진 숫자에 **다른
+       매장의 매출**이 얹힌다. 화면은 정상으로 렌더되고 숫자만 조용히 커진다.
+
+    🔴 **재는 방법에 함정이 있다.** 매장 절을 `%s IS NOT NULL` 로 바꾸면 매장 id 가
+       파이썬 `str` 이라 psycopg 가 타입 없이 보내고 Postgres 가 질의를 **거절**한다.
+       그러면 이 파일의 여섯 테스트가 전부 빨개져 *"다들 잡고 있다"* 로 읽힌다 —
+       실제로 한 번 그렇게 오독했다. `(store_id=%s OR TRUE)` 로 비교를 남겨야 한다.
+
+    두 절이 각각 다른 일을 한다 — 그래서 둘 다 어긋나게 심는다:
+
+    * `sales … AND store_id=%s` — 매출 행
+    * `menu_costs … AND (store_id=%s OR store_id IS NULL)` — 매장별 단가(전역 단가 fallback).
+      **같은 `menu_id`** 를 두 매장에 다른 단가로 두어야 이 절이 답을 가른다.
+    """
+
+    #: 매장 A2 의 커피 단가는 A 의 2,200원이 아니라 500원이다.
+    A2_UNIT_COST = 500
+    A2_UNITS = 4
+    A2_SALES_KRW = 40_000
+
+    def _seed_second_store(self, admin) -> None:
+        admin.execute(
+            "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A2')",
+            (_STORE_A2, DB_TENANT_A),
+        )
+        admin.execute(
+            "INSERT INTO menu_costs("
+            "id,tenant_id,store_id,menu_id,name,unit_cost_krw,sell_price_krw,priced,"
+            "basis_kind,source,source_ref,effective_from,created_at) "
+            "VALUES (%s,%s,%s,'m1','coffee-a2',%s,10000,true,'recipe','user_input',"
+            "'cred://a2-recipe',%s,%s)",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                _STORE_A2,
+                self.A2_UNIT_COST,
+                _DAY,
+                # A 의 단가행(10:00)보다 **늦게** 만든다. 매장 절이 빠지면 DISTINCT ON 의
+                # `created_at DESC` 타이브레이크로 이 행이 이겨 A 의 마진이 바뀐다 —
+                # 뮤테이션이 우연이 아니라 결정적으로 발화하도록.
+                datetime(2026, 7, 14, 11, tzinfo=UTC),
+            ),
+        )
+        admin.execute(
+            "INSERT INTO sales("
+            "id,tenant_id,store_id,sold_at,menu_id,qty,amount,units_sold,source,"
+            "source_row_id,business_date,raw_payload_ref,ingested_at) "
+            "VALUES (%s,%s,%s,%s,'m1',%s,%s,%s,'pos',%s,%s,'payload://a2',%s)",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                _STORE_A2,
+                datetime(2026, 7, 14, 9, tzinfo=UTC),
+                self.A2_UNITS,
+                self.A2_SALES_KRW,
+                self.A2_UNITS,
+                "provider-secret:a2",
+                _DAY,
+                datetime(2026, 7, 14, 11, tzinfo=UTC),
+            ),
+        )
+
+    def test_each_store_reports_only_its_own_sales_and_its_own_unit_cost(self, margin_client):
+        client, admin = margin_client
+        self._seed_second_store(admin)
+
+        first = _get(client, "owner")
+        second = _get(client, "owner-a2", store_id=_STORE_A2)
+
+        assert first.status_code == 200, first.text
+        assert second.status_code == 200, second.text
+        a = first.json()["data"]
+        a2 = second.json()["data"]
+
+        # 매장 A — 두 번째 매장이 생기기 전과 **한 숫자도 달라지지 않아야** 한다.
+        assert a["total_sales_krw"] == 120_000, (
+            "다른 매장의 매출이 이 매장의 마진에 얹혔다 — `sales` 의 매장 절이 무시되고 있다."
+        )
+        assert a["total_direct_ingredient_cost_krw"] == 67_000, (
+            "다른 매장의 단가가 이 매장의 원가로 쓰였다 — `menu_costs` 의 매장 절이 무시되고 있다."
+        )
+        assert a["total_direct_cost_margin_krw"] == 53_000
+        assert {line["menu_id"] for line in a["lines"]} == {"m1", "m2"}
+
+        # 🔒 반대 방향도 본다. 한쪽만 보면 *"항상 A 만 돌려준다"* 는 구현도 통과한다.
+        assert a2["total_sales_krw"] == self.A2_SALES_KRW
+        assert a2["total_direct_ingredient_cost_krw"] == self.A2_UNIT_COST * self.A2_UNITS
+        assert a2["total_direct_cost_margin_krw"] == 38_000
+        assert {line["menu_id"] for line in a2["lines"]} == {"m1"}
+        assert a2["calculation_status"] == "complete"

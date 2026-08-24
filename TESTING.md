@@ -615,6 +615,56 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 
 🔴 **SQL 쪽 다섯 곳은 사람 열거로는 셋만 보였다.** 파서를 별칭에 강하게 고치자 `tool_quota`·`tenant_quota` 가 더 나왔다 — 둘 다 **일일 한도·사용량**을 세는 자리다. "오늘 몇 번 썼는가" 가 UTC 하루로 세어지면 한국의 새벽 9시간이 어제 몫에 얹힌다.
 
+### ⑦ 다점포 분리 — 같은 테넌트의 두 매장
+
+날짜 다음으로 물은 것은 **매장**이다. 질문의 모양이 같다: *매장을 묻는 것이 답을 가르는가.*
+
+🔒 **RLS 는 대부분 테넌트만 자른다.** `pg_policies` 를 직접 조회한 결과다(문서가 아니라 DB):
+
+| 테이블 | 정책 | store 인지 |
+|---|---|---|
+| `schedule_cycles` · `shifts` · `schedule_vacancies` | 1~2개 | **0개** |
+| `sales` · `menu_costs` | 1~2개 | **0개** |
+| `attendance_records` · `manual_checks` | 2개 | **0개** |
+| `operation_sessions` | 5개 | 4개 |
+| `staff_tasks` | 4개 | 2개 |
+
+⚠️ 그리고 store 를 아는 정책조차 **tenant-wide 역할은 통과시킨다** — `f02_has_store_role` 안에
+`app.current_actor_role() IN ('owner','hq_admin') OR membership.store_id = p_store_id` 가 있다.
+즉 **점주 경로에서는 어느 테이블에서도 RLS 가 매장을 가르지 않는다.** 그런데 매장을 오가는
+사람이 바로 점주다(`web/components/StoreSwitcher.tsx`).
+
+🔴 **재는 방법에 함정이 있었다.** 매장 절을 `%s IS NOT NULL` 로 바꾸면 매장 id 가 파이썬
+`str` 이라 psycopg 가 타입 없이 보내고 Postgres 가 *"could not determine data type"* 로 질의
+자체를 **거절**한다. 그러면 그 파일의 테스트가 전부 빨개져 *"다들 잡고 있다"* 로 읽힌다 —
+마진에서 실제로 한 번 그렇게 오독했다(25건 빨감 → 사실은 SQL 오류). `(store_id=%s OR TRUE)`
+로 **비교를 남겨** 타입을 주고 무력화해야 답이 나온다. (날짜 조사에서 쓴 `IS NOT NULL` 은
+파라미터가 `date` 객체라 타입이 붙어 유효했다 — 그래서 그쪽 결론은 그대로다.)
+
+**한 자리씩 무력화한 실측**(`(store_id=%s OR TRUE)`):
+
+| 모듈 | 매장 절 | 수리 전 | 수리 후 |
+|---|---|---|---|
+| `operation_sessions.py` | 17곳 | **17곳 전부 초록** | 5곳 발화 (12곳 잔여) |
+| `schedules.py` | 17곳 | **17곳 전부 초록** | 미착수 |
+| `finance.py` | 2곳 | 또래 표준 스위트만 잡음(2·3건) | + 마진 화면의 **직접** 증인 |
+
+⚠️ **마진은 비어 있지 않았다.** 두 절 다 `test_margin_peer_baseline_pg.py` 가 잡고 있었다 —
+그 파일이 같은 테넌트에 매장을 셋 심기 때문이다. 다만 그것은 **또래 표준**이라는 다른 기능의
+테스트다. 이 화면의 성질을 이웃 기능이 대신 지키고 있었고, 그 기능이 옮겨가면 증인이 사라진다
+([[refactor-blinds-the-sensor]]).
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 매장별 매출·**매장별 단가**가 섞이지 않는가 (**양방향**) | `test/integration/test_margin_api_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
+| 점검 목록이 물은 매장만 보여주는가 (**양방향**) | `test/integration/test_operation_session_list_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
+| 남의 매장 세션을 id 로 집을 수 없는가 — **점주·점장 두 층 모두** | 같은 클래스 (`@pytest.mark.security`) |
+
+🔒 **잔여를 여기 적어 둔다** — `operation_sessions.py` 12곳, `schedules.py` 17곳이 아직
+초록이다. 다만 12곳 중 상당수는 **바깥 필터에 가려 관측 불가**일 수 있다(세션을 매장으로
+좁혀 찾은 뒤 그 세션의 항목·증빙·감사를 읽는 절들). 그것은 아직 **가설이지 측정이 아니다** —
+가려진 것과 비어 있는 것을 구별하려면 바깥 절과 함께 무력화해 봐야 한다.
+
 **웹 쪽 하네스 (vitest)** — `pnpm --dir web test:unit`
 
 | 자산 | 지키는 사실 |
