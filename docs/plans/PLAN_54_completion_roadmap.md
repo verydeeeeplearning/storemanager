@@ -471,9 +471,9 @@ push 해도 **아무 워크플로도 돌지 않는다.** 즉 위 62개 Phase 의
 | 조항 | 판정 | 무엇으로 쟀나 |
 |---|---|---|
 | ① `POST /v1/operations/sessions` + 목록 조회가 openapi 에 나타난다 | ✅ 충족 | `app.openapi()['paths']` 에 `get`·`post` 둘 다 존재 확인 |
-| ② 세션 개시→증빙 제출→면제 완주, `operation_sessions` 0행 아님 | ✅ **충족(이번에 보강)** | 개시→제출은 `e2e/live/tests/07-operations-and-tasks.spec.ts`(실 PG); **면제는 이번에 `InspectionSession.test.tsx` 신설**(아래) |
-| ③ `inventory_items` 0행 아니고 발주안 CSV 가 내려받아진다 | ⚠️ **부분 충족** | 실 PG 로 둘 다 증명됨(아래) — 단 **브라우저 완주는 없다** |
-| ④ 임의 3개 매장에서 반복 | ❌ **미측정** | ②·③ 모두 live E2E 스펙이 아직 없어 "3개 매장에서 반복" 을 잴 대상 자체가 없다 |
+| ② 세션 개시→증빙 제출→면제 완주, `operation_sessions` 0행 아님 | ✅ **충족(2026-08-24 같은 날 이어서 브라우저로도 재확인)** | 개시→제출은 `e2e/live/tests/07-operations-and-tasks.spec.ts`(실 PG); 면제는 `InspectionSession.test.tsx`(컴포넌트) + **이제 `09-checklist-and-inventory.spec.ts` 가 실 브라우저 클릭으로도 완주**(`probeOperations().items.waived===1`) |
+| ③ `inventory_items` 0행 아니고 발주안 CSV 가 내려받아진다 | ✅ **충족(보강 완료)** | 실 PG 증명(아래)에 더해 `09-checklist-and-inventory.spec.ts` 가 재고 적기→발주안 만들기→CSV 내보내기를 실 브라우저로 완주, `probeInventory()` 로 `inventory_items`·`order_recommendations` 되읽음 |
+| ④ 임의 3개 매장에서 반복 | ✅ **충족(보강 완료)** | 같은 스펙을 seed·main·second 3개 매장에 대해 반복 — 38/38 통과(`pnpm run e2e:live`) |
 
 **② 의 공백을 찾아 그 자리에서 메웠다.** `InspectionSession.tsx`(332줄, 면제·재배정 화면)에
 렌더 테스트가 **한 줄도 없었다.** 백엔드 라우트·통합 테스트·live E2E 는 다 있는데 면제
@@ -497,10 +497,15 @@ push 해도 **아무 워크플로도 돌지 않는다.** 즉 위 62개 Phase 의
 멀티스토어 격리 테스트가 아니라 **실제 브라우저 완주를 3번 반복해 보는 파일럿 검증**에
 가깝다 — 브라우저 완주가 아직 없으니 반복할 대상이 없다.
 
-**다음 세션의 구체적 다음 걸음(신설 net-new 작업이라 이번 패스에서는 만들지 않았다)**:
-`e2e/live/tests/09-checklist-and-inventory.spec.ts` 를 신설해 ① 점검 세션 개시→증빙→면제
-완주 ② 발주 추천 생성→CSV 내보내기 완주를 실 Postgres 로 걸고, 그 스펙을 매장을 바꿔
-가며 3회 반복하는 루프(또는 `test.describe.each`)로 ④ 를 함께 닫는다.
+**보강 완료 (2026-08-24, 같은 날 이어서)**: `e2e/live/tests/09-checklist-and-inventory.spec.ts`
+를 신설해 ② 점검 면제 ③ 재고→발주안→CSV ④ 3매장 반복을 실 브라우저로 완주시켰다.
+가는 길에 결함 둘을 잡아 같은 커밋에서 고쳤다 — ① `reset_live_e2e.py` 가
+`work_sessions`·`attendance_records` 를 지우지 않아 반복 실행마다 근태 기록이 쌓이던 것
+(M5②가 만든 흔적과 충돌) ② `OrderProposalStart.tsx` 의 `sku`/`name` 상태가
+`useState(known[0]?.sku ?? '')` 로 마운트 시 한 번만 초기화돼, 재고가 0개인 매장이 방금
+첫 재고를 적고 곧바로 발주안을 만들려 하면(=이 스펙이 그리는 바로 그 흐름) `<select>`
+는 유일한 옵션을 보여 주는데 실제 state 는 빈 문자열에 갇혀 "발주안 만들기" 버튼이
+영구 비활성이던 실제 제품 버그. 38/38 통과(`pnpm run e2e:live`).
 
 🔒 **"전부 착지" 를 "완료" 로 적지 않는 이유**는 §2 M4 가 이미 적어 두었다 — 이 레포는
 *"착지 ≠ 활성화"* 를 두 번 겪었다(PLAN_45 가 94파일을 GREEN 으로 착지시킨 뒤 PLAN_46 이
@@ -529,18 +534,27 @@ C9 준비실 조사대상선택 — 이 실 PG 왕복으로 완주한다 ② 그
 | C9 지원사업 | ① 실 PG 완주 | ✅ 충족 | `test_grant_dossier_completion.py` — 목록→상세→준비시작→준비실→조치→조사대상선택을 `TestClient`+실 PG 로 완주, 뮤테이션이 필터 근거(`state='matched_candidate'`)까지 정정했다 |
 | C9 지원사업 | ② 브라우저 완주 | ❌ 미측정 | `e2e/live/tests/` 에 준비실 관련 스펙 0건 — API 완주와 브라우저 완주는 다른 증거다 |
 | C9 지원사업 | ③ 운영 데이터 채움 | ⚠️ **코드는 착지, 배포는 미확인** | C9-7(`7a48608`)이 Dockerfile·Cloud Run Job·Scheduler·시크릿 매핑을 코드/IaC 로 다 놓았다. 그런데 실제 GCP 배포·`BIZINFO_CRTFC_KEY` 발급은 `PLAN_34` 소유의 별도 rollout 이고 아직 실행되지 않았다(`docs/operations/HANDOFF_20260819_GCP배포.md` 가 인입 워커 부재를 미해결 차단 ②로 등재) — 운영 `grants_catalog` 가 지금 몇 행인지는 **이 세션에서 직접 확인 못 했다**(hosted DB 접근 없음). HANDOFF 문서 근거로 0행일 개연성이 높다고만 적는다 |
-| C7 손님 접점 | ① 실 PG 완주 | ✅ **충족(조각 단위)** | `test_campaign_opportunity_api_pg.py`·`test_growth_api_pg.py` 가 `customer-segments`·`campaigns`·`.../plans` 각 라우트를 실 PG 로 개별 검증한다. C7-7 이 새로 이은 **3단 연쇄**(세그먼트→초안→발송안) 자체를 한 흐름으로 실 PG 왕복시킨 테스트는 없다 — 조각은 증명됐고 이음은 컴포넌트 레벨(`CampaignPlanForm.test.tsx`, fetch 스텁)뿐이다 |
+| C7 손님 접점 | ① 실 PG 완주 | ✅ **충족(2026-08-24 같은 날 이어서 — 연쇄 자체도 닫힘)** | `test_campaign_opportunity_api_pg.py`·`test_growth_api_pg.py` 가 각 라우트를 실 PG 로 개별 검증하던 데 더해, 새 `test_c7_segment_and_campaign_created_via_api_still_reach_a_real_opportunity_plan` 이 raw INSERT fixture 대신 `POST /customer-segments`→`POST /campaigns`→`POST .../plans` **3단 연쇄를 API 로만** 한 흐름에 태워 실 PG 로 완주시킨다(1 passed) |
 | C7 손님 접점 | ② 브라우저 완주 | ❌ 미측정 | `e2e/live/tests/` 에 캠페인 관련 스펙 0건 |
 
-**결론**: C9 은 "API 까지는 완주, 배포는 별도 rollout 대기"이고 C7 은 "조각은 실 PG,
-이음은 컴포넌트 레벨"이다 — 둘 다 §4 의 62/62 착지 주장과 모순되지 않는다(Phase 는
-착지했다). 다만 이 표가 재는 지점은 **더 뒤쪽**이라 §4 표보다 엄격하고, 그 결과 M1·M2 와
-같은 결로 "착지 ≠ 완주" 가 다시 확인된다.
+**결론**: C9 은 "API 까지는 완주, 배포는 별도 rollout 대기"이고 C7 은 **2026-08-24 같은 날
+이어서 이음까지 실 PG 로 닫혔다**("조각은 실 PG, 이음도 이제 실 PG — 브라우저만 남음").
+둘 다 §4 의 62/62 착지 주장과 모순되지 않는다(Phase 는 착지했다). 다만 이 표가 재는
+지점은 **더 뒤쪽**이라 §4 표보다 엄격하고, 그 결과 M1·M2 와 같은 결로 "착지 ≠ 완주" 가
+다시 확인된다.
 
-**다음 세션의 구체적 다음 걸음(이번 패스에서는 만들지 않았다)**: §2 에 M3 `**Exit**` 줄을
-추가할지는 plan 소유자가 정할 일이다 — 위 제안을 그대로 승격하거나 고쳐서 반영한다.
-코드 쪽 잔여는 C7 3단 연쇄의 실 PG 관통 테스트 1개, C9·C7 각각의 live E2E 스펙 —
-M2 가 이미 제안한 `09-checklist-and-inventory.spec.ts` 와 같은 모양으로 묶을 수 있다.
+**다음 세션의 구체적 다음 걸음**: §2 에 M3 `**Exit**` 줄을 추가할지는 plan 소유자가 정할
+일이다 — 위 제안을 그대로 승격하거나 고쳐서 반영한다. 코드 쪽 잔여는 ~~C7 3단 연쇄의
+실 PG 관통 테스트~~(✅ 같은 날 이어서 닫음, 위 표) C9·C7 각각의 live E2E 스펙이다 — C7 은
+M2 가 이미 쓴 `09-checklist-and-inventory.spec.ts` 와 같은 모양(자기 세션을 API 로 심고
+브라우저로 완주, `probeDatabase()` 로 되읽음)으로 바로 묶을 수 있다. **C9 는 더 무겁다** —
+`grants_catalog` 는 사람이 만드는 화면이 없는 외부 인입 전용 표(`tenant_id IS NULL` 전역
+카탈로그)라, `07`/`09` 처럼 제품 API 로 선행 상태를 심을 수 없다. 매장의 `biz_type`·
+`region`(현재 세 매장 다 `NULL`)을 채우고 매칭되는 카탈로그 행을 **DB 직접 삽입**으로
+심는 새 seed 경로가 먼저 필요하다(`test_grant_dossier_completion.py`의 `grant_client`
+픽스처가 심는 모양 — `stores.biz_type/region/annual_revenue_krw/employee_count` +
+`grants_catalog(tenant_id=NULL, biz_type, region, apply_end, ...)`) — 이번 패스에서
+조사만 하고 만들지는 않았다.
 
 #### M4 Exit — 조항별 실측 (2026-08-24)
 
@@ -555,24 +569,45 @@ real-PG production 코드 경로로 증명돼 있다.
 
 | 조항 | 판정 | 무엇으로 쟀나 |
 |---|---|---|
-| ① 실 PG 에서 run 생성→interrupt→승인 행→검토함 노출→승인→resume 완주 | ⚠️ **부분 충족(조각별)** | **run 생성**: `test_automation_event_creates_one_frozen_platform_run_and_technical_audit`(실 PG, `capability='mon03'` 행 생성) · **승인 staging**: `test_execute_stages_a_real_pending_approval_bound_to_its_payload`(EXE-01 seam, 실 PG `approval_requests` pending 행) · **검토함 노출→승인→resuming 전이+outbox pin**: `test_runtime_approval_inbox_resumes_run_with_one_pinned_outbox`(`PostgresProductApprovalService.list_pending`→`decide("approve")`→`graph_runs.status='resuming'`+`outbox` 1행, 전부 production 서비스 클래스). **세 조각을 한 번에 잇는 단일 테스트는 없다** — 그리고 이 마지막 테스트도 `graph_runs` 시작 행은 raw INSERT 시드다. "resuming" 이후 실제 완주(터미널 상태)까지 보는 테스트도 별도(미확인) |
+| ① 실 PG 에서 run 생성→interrupt→승인 행→검토함 노출→승인→resume 완주 | ✅ **충족(2026-08-24 같은 날 이어서 — 단일 흐름으로 이었다)** | `test_mon03_agent_lifecycle_pg.py` 가 create→1차 tick(interrupt)→승인 행→검토함 노출→승인→2차 tick(resume)→완주를 실 PG 위 **한 테스트**로 잇는다(4회 연속 통과, 플레이크 없음). 단 두 가지 **의도적 test-only 요소**를 명시한다 — 상세는 아래 |
 | ② `graph_runs`·`approval_requests` 0행 아님 | ✅ 충족 | 위 두 production-path 테스트가 **직접 INSERT 없이** 각 테이블에 실 행을 만드는 것을 확인(하나는 automation 팩토리, 하나는 EXE-01 승인 스테이저) |
 | ③ 금지 행동 1건을 정책으로 막고 뮤테이션 1회로 가드가 `raise` 앞에 있는지 확인 | ✅ **충족(이번에 직접 검증)** | `PolicyBoundExecutor.execute`(`policy_hook.py:781`)의 `if prepared.decision.kind != "EXECUTE_SYNC": raise ToolPolicyViolation(...)` 를 `if False:` 로 무력화 → `test_tool_policy_enforcement.py` 의 "denial_blocks_handler"·"denies_before_handler" 2건이 즉시 RED(핸들러가 실제로 불림). 원복 후 관련 3파일 50 passed |
 | ④ `/tick` 이 `driver_kind:"agent"` 보고 | ✅ 충족 | `test_agent_driver_is_wired_when_a_state_dsn_exists`(실 PG, `app_conn_factory`/`admin_conn_factory`) — `runner()["driver_kind"] == "agent"` |
 
-**①이 부분 충족인 이유를 정확히 적는다.** 세 조각 각각은 강하다 — 전부 production 코드
-경로 + 실 PG 다. 비어 있는 것은 **이음** 이다: (a) 실제 모델 호출이 인터럽트를 만드는
-순간부터 승인 staging 까지를 한 테스트로 잇지 않았다(승인 staging 은 그 앞 조각과
-독립적으로 시딩된 `run_id` 로 시작한다) (b) `AgentGraphDriver` 자체가 real PG 를 탄 적이
-없어 "run 생성" 이 실제 agent 실행에서 나온 것인지, seed 로 만든 것인지가 테스트마다
-다르다 (c) "resume 완주" 를 `status='resuming'`+outbox 1행 까지로 볼지, outbox 워커가
-그 job 을 실제로 처리해 run 이 터미널 상태에 이르는 것까지로 볼지가 갈린다 — 이번 패스는
-후자를 확인하지 못했다.
+**보강 완료 (2026-08-24, 같은 날 이어서) — 그런데 가는 길에 예상보다 큰 구멍 둘을 실측했다.**
 
-**다음 세션의 구체적 다음 걸음(이번 패스에서는 만들지 않았다)**: `AgentGraphDriver` 를
-real PG 위에서 굴리는 통합 테스트 1개 — 실 `/tick` 호출로 mon03 run 을 만들고, 스크립트
-모델이 `agent_execute` 를 요청해 interrupt 가 나게 하고, `PostgresProductApprovalService`
-로 승인하고, 다음 `/tick` 이 그 run 을 터미널 상태로 완주시키는 것까지 한 흐름으로.
+`test_mon03_agent_lifecycle_pg.py`가 세 조각(run 생성 · 승인 staging · 검토함 노출→승인→
+resuming)을 실제로 **한 흐름**에 이었다 — `PostgresRunStateStore.create()` → 실 `/tick`
+1차(interrupt) → 승인 행 → `PostgresProductApprovalService.list_pending()` → `PostgresApprovalProcessor.approve()` →
+실 `/tick` 2차(resume) → `graph_runs.status='completed'`까지, 전부 `graph_runs`/
+`approval_requests`/`outbox` 컬럼으로 확인한다(화면 없음, 컬럼만).
+
+🔴 **구멍 ①(이미 알려짐, 이 세션이 실측으로 재확인) — mon03 은 production 배선에서
+절대 interrupt 하지 않는다.** `EXECUTING_CAPABILITIES == frozenset()`(`agents/
+instructions.py:64`)라 `executor_for(ctx,scope) if executes(ctx.capability) else None`
+(`composition.py:2631`)이 mon03 에 대해 늘 `None`을 골라 patrol(집행 툴 자체가 없는
+그래프)로 떨어진다. 이 테스트는 `executes`를 **의도적으로** 강제 override 해 "만약 켜진
+다면"을 증명한다 — 지금 이렇게 동작한다는 주장이 아니다. 이 사실 자체는 `test_approval_
+queue_producer.py`가 이미 센서로 고정하고 있었다.
+
+🔴 **구멍 ②(이번에 새로 발견) — 구멍 ①이 없어도, interrupt→승인 행 생성으로 가는 다리가
+production 코드 어디에도 없다.** 실제로 그래프를 계측해 확인했다: interrupt가 뜬 시점에
+`ApprovalBoundExecutor.execute()`(승인 행을 만드는 유일한 지점)의 호출 횟수는 **0**이다.
+도너 `HumanInTheLoopMiddleware`는 모델이 요청한 tool call을 사람 결정 전까지 막아 세우고
+호출하지 않는다. 그런데 재개 신호(`AgentGraphDriver.resume_for`)는 `approval_requests`를
+읽는데, 그 행을 만드는 것이 바로 `execute()`이고, `execute()`는 **결정이 있어야** 불린다
+— 순환이다. interrupt payload(`snapshot.interrupts[0].value['action_requests'][0]`)는
+tool 인자를 이미 들고 있는데(계측 확인: `{'name':'execute','args':{...}}`), 그것을 읽어
+승인 행을 만드는 코드가 0곳이다. 이 테스트는 그 다리를 **테스트 파일 안에서만** 놓는다
+— interrupt payload를 읽어 같은 executor 인스턴스의 진짜 `.stage()`(필드 조립은 production
+코드 그대로)를 부른다. "언제 놓을지"만 테스트 코드, "무엇을 적을지"는 production 코드다.
+
+이 두 구멍은 **이번 패스가 새로 만든 결함이 아니다** — 지금 프로덕션이 mon03 을 켠 적이
+없어서(구멍 ①) 구멍 ②가 실제로 부딪힌 적도 없었을 뿐이다. 다만 구멍 ②는 "언젠가
+`EXECUTING_CAPABILITIES`에 mon03 을 넣으면 바로 작동한다"는 암묵적 가정을 깬다 — 그
+전에 interrupt→승인 행 생성 다리를 production 코드로 놓는 별도 작업이 선행돼야 한다.
+이번 패스는 그 다리를 **제품 코드로 만드는 결정을 내리지 않았다**(사용자 지시로 test-only
+범위에 한정) — 필요해지면 별도 PLAN 항목으로 다룬다.
 
 #### M5 Exit — 조항별 실측 (2026-08-24, `pnpm run e2e:live` 실행)
 
@@ -651,11 +686,22 @@ maker-checker 설계로 이 하네스에서 구조적으로 도달 불가함을 
 없었다), M4 3+1부분(③은 직접 뮤테이션 검증), M5 2+1부분(`e2e:live` 33 passed 로 직접
 실행 검증). M6 은 개발이 아니라 사람·계정 작업이라 이 표의 대상이 아니다(§8).
 
-**다음 한 걸음**: 이번 패스가 각 마일스톤 절 끝에 적어 둔 구체적 잔여 중 아무거나 —
-① M2 ③·④: `e2e/live/tests/09-checklist-and-inventory.spec.ts` 신설(점검 면제 + 발주
-CSV, 3매장 반복) ② M3: C7 3단 연쇄 실 PG 관통 테스트 + C9·C7 live E2E ③ M4①:
-`AgentGraphDriver` 를 real PG 위에서 굴리는 통합 테스트(run 생성→interrupt→승인→완주를
-한 흐름으로) ④ M5②: 08 스펙에 실제 출근 찍기 한 걸음을 이어 붙여 `shifts`·
-`attendance_records` 를 `probeInvitee` 급으로 세게 만들기. 넷 다 새 인프라가 아니라
-기존 스펙을 늘리는 수준이라 어느 것부터 해도 된다. x5 는 사용자 판단으로 보류 중이며,
-보류가 유지되는 한 모든 게이트는 로컬 실행에 근거한다.
+**"잔여 4개" 보강 완료(2026-08-24, 같은 날 이어서)** — ① M2 ③·④:
+`e2e/live/tests/09-checklist-and-inventory.spec.ts` 신설, 점검 면제 + 재고→발주→CSV 를
+seed·main·second 3매장에서 브라우저로 완주(38/38 통과), 가는 길에 `reset_live_e2e.py`
+미청소·`OrderProposalStart.tsx` `useState` 초기화 함정 2건 수정 ② M3: C7 세그먼트→캠페인
+→발송안 3단 연쇄를 API 로만 실 PG 관통시키는 테스트 신설(1 passed) ③ M4①:
+`test_mon03_agent_lifecycle_pg.py` 로 create→interrupt→승인→resume→완주를 한 흐름의
+실 PG 테스트로 연결(4회 연속 통과) — 단 mon03 이 production 에서 절대 interrupt 하지
+않는다는 기존 사실(`executes` override 필요)에 더해, interrupt→승인 행을 잇는 다리가
+production 코드에 아예 없다는 **새 구멍**을 발견해 test-only 다리로 우회했다(위 M4 Exit
+절 참조) ④ M5②: `08-schedule-and-payroll.spec.ts` 에 실제 출근→퇴근을 이어 붙여
+`attendance_records` 충족, `shifts` 는 maker-checker 이중 시행 때문에 구조적으로 닫을 수
+없음을 증명(결함 아님).
+
+**남은 것**: C9·C7 각각의 live E2E 스펙(브라우저 완주) — C9 는 `grants_catalog` 가 사람이
+못 만드는 전역 외부인입 표라 DB 직접 시드 경로(`scripts/live_e2e_seed_grant.py`, 이미
+작성)가 선행됐다. C7 은 M2 의 `09-checklist-and-inventory.spec.ts` 와 같은 모양으로 바로
+붙일 수 있다. 그리고 M4①이 새로 찾은 interrupt→승인 다리 부재는 **별도 PLAN 항목**으로
+다룰지 plan 소유자가 정할 일이다. x5 는 사용자 판단으로 보류 중이며, 보류가 유지되는 한
+모든 게이트는 로컬 실행에 근거한다.
