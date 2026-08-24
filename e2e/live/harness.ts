@@ -130,15 +130,18 @@ export type LiveOperations = {
 };
 
 /**
- * F03 근무표 사슬이 **어디까지 갔는가** — 매장별 (PLAN_54 C6 Phase 7).
+ * F03 근무표 사슬 + F04 근태가 **어디까지 갔는가** — 매장별 (PLAN_54 C6 Phase 7,
+ * `shifts`·`attendance_records` 는 M5 Exit ② 실측을 위해 2026-08-24 추가).
  *
- * 🔴 `approvals` 가 이 스위트의 핵심이다. 앞의 다섯은 화면에서 한 일이 실 Postgres 에
- *    닿았다는 증거이고, 마지막은 **그 다음 걸음이 일어났는가** 다:
+ * 🔴 `approvals`→`shifts` 가 이 스위트의 핵심이다. 앞의 다섯은 화면에서 한 일이 실
+ *    Postgres 에 닿았다는 증거이고, 뒤 둘은 **그 다음 걸음들이 일어났는가** 다:
  *
- *        준비 + run 큐  →  ❓  →  approval_requests 행 (= 검토함에 뜨는 항목)
+ *        준비 + run 큐  →  approval_requests 행(검토함)  →  승인  →  shifts 행
  *
- *    지금 그 화살표는 끊겨 있다(`test/harness/test_prepared_decision_consumer.py` 가
- *    사실을 들고 있다). 그래서 이 값은 **0 이어야 하고**, 배선되는 순간 `08` 이 빨개진다.
+ *    첫 화살표(run 큐→검토함)의 배선은 2026-08-24 에 되살아났다
+ *    (`test/harness/test_prepared_decision_consumer.py`) — 그런데 그것을 굴리려면
+ *    `/tick` 이 실제로 호출돼야 한다. `08` 의 어느 테스트가 그것까지 확인했는지는
+ *    그 파일을 봐라 — 이 주석에 결과를 다시 적지 않는다(낡으면 거짓말이 된다).
  */
 export type LiveSchedules = {
   cycles: number;
@@ -147,6 +150,14 @@ export type LiveSchedules = {
   preparations: number;
   runs: number;
   approvals: number;
+  shifts: number;
+  attendance_records: number;
+};
+
+/** F07 재고·발주 흔적 — 매장별 (PLAN_54 C8 Phase 7 · M2 Exit ③). */
+export type LiveInventory = {
+  inventory_items: number;
+  order_recommendations: number;
 };
 
 export type LiveProbe = {
@@ -159,6 +170,7 @@ export type LiveProbe = {
   invitee: LiveInvitee;
   operations: LiveOperations;
   schedules: Record<string, LiveSchedules>;
+  inventory: Record<string, LiveInventory>;
 };
 
 /**
@@ -198,6 +210,18 @@ export function probeSchedules(storeId: string): LiveSchedules {
       preparations: 0,
       runs: 0,
       approvals: 0,
+      shifts: 0,
+      attendance_records: 0,
+    }
+  );
+}
+
+/** 이 매장의 재고·발주 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
+export function probeInventory(storeId: string): LiveInventory {
+  return (
+    probeDatabase().inventory[storeId] ?? {
+      inventory_items: 0,
+      order_recommendations: 0,
     }
   );
 }

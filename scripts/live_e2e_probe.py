@@ -123,6 +123,7 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         invitee = _invitee(cur)
         operations = _operations(cur)
         schedules = _schedules(cur)
+        inventory = _inventory(cur)
     return {
         "stores": stores,
         # 🔒 시드 매장은 **접두사 목록 밖**이다. 그런데 dev 행위자의 멤버십이 이 매장에
@@ -161,6 +162,8 @@ def probe(dsn: str, prefix: str) -> dict[str, object]:
         # 🔒 **근무표도 매장별이다** (PLAN_54 C6 Phase 7). 그리고 마지막 칸(`approvals`)은
         #    끊긴 자리를 재는 잣대다 — 준비와 run 은 생기는데 승인 행은 생기지 않는다.
         "schedules": schedules,
+        # 🔒 재고·발주도 매장별이다 (PLAN_54 C8 Phase 7 · M2 Exit ③).
+        "inventory": inventory,
     }
 
 
@@ -199,22 +202,34 @@ def _operations(cur: Any) -> dict[str, dict[str, dict[str, int]]]:
 
 
 def _schedules(cur: Any) -> dict[str, dict[str, int]]:
-    """F03 근무표 사슬이 **어디까지 갔는지** 매장별로 센다 (PLAN_54 C6 Phase 7).
+    """F03 근무표 사슬 + F04 근태가 **어디까지 갔는지** 매장별로 센다 (PLAN_54 C6 Phase 7,
+    `shifts`·`attendance_records` 는 M5 Exit ② 실측을 위해 2026-08-24 추가).
 
-    🔴 마지막 칸(`approvals`)이 이 스위트의 핵심이다. 앞의 다섯은 점주가 화면에서 한 일이
-       실 Postgres 에 닿았다는 증거이고, `approvals` 는 **그 다음 걸음이 일어났는가** 다:
+    🔴 `approvals`(그리고 그 뒤 `shifts`)가 이 스위트의 핵심이다. 앞의 다섯은 점주가
+       화면에서 한 일이 실 Postgres 에 닿았다는 증거이고, 그 뒤 둘은 **다음 걸음들이
+       실제로 일어났는가** 다:
 
-           준비 + run 큐  →  ❓  →  approval_requests 행 (= 검토함에 뜨는 항목)
+           준비 + run 큐  →  ❓  →  approval_requests 행(검토함)  →  승인  →  shifts 행
 
-       지금 그 화살표는 끊겨 있다(`test/harness/test_prepared_decision_consumer.py`).
-       그래서 이 값은 **0 이어야 하고**, 배선되는 순간 `08` 이 빨개진다 — 그때 spec 을
-       고치는 것이 그 작업의 일부다. 문서에 적으면 잊히지만 단언은 잊히지 않는다.
+       `test/harness/test_prepared_decision_consumer.py`·`test_product_workflow_gateway_pg.py`
+       가 첫 화살표(❓)의 배선 자체는 2026-08-24 에 되살렸다고 적고 있다 — 단 그것을
+       실제로 굴리는 것(`/tick` 호출)은 그 시점까지 이 live E2E 스위트가 한 번도 해 본
+       적이 없었다. `08` 의 어느 테스트가 실제로 그것을 확인했는지는 그 파일 자체를 봐라.
 
     ⚠️ `graph_runs` 에는 `store_id` 가 없다. 매장별로 세려면 반드시 링크 표를 지나야 한다 —
        테넌트 합계로 세면 다른 매장·다른 capability 의 run 이 섞인다.
     """
 
-    keys = ("cycles", "drafts", "availability", "preparations", "runs", "approvals")
+    keys = (
+        "cycles",
+        "drafts",
+        "availability",
+        "preparations",
+        "runs",
+        "approvals",
+        "shifts",
+        "attendance_records",
+    )
     out: dict[str, dict[str, int]] = {}
 
     def count(label: str, sql: str) -> None:
@@ -253,6 +268,43 @@ def _schedules(cur: Any) -> dict[str, dict[str, int]]:
         "SELECT link.store_id::text, count(item.id) FROM schedule_approval_runtime_links link "
         "LEFT JOIN approval_requests item ON item.tenant_id=link.tenant_id "
         "AND item.run_id=link.run_id WHERE link.tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "shifts",
+        "SELECT store_id::text, count(*) FROM shifts WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "attendance_records",
+        "SELECT store_id::text, count(*) FROM attendance_records WHERE tenant_id=%s GROUP BY 1",
+    )
+    return out
+
+
+def _inventory(cur: Any) -> dict[str, dict[str, int]]:
+    """F07 재고·발주 사슬이 어디까지 갔는지 매장별로 센다 (PLAN_54 C8 Phase 7 · M2 Exit ③).
+
+    🔒 `orders` 의 `status='recommended'` 는 **제안일 뿐**이다(`proposal_only`) — 실제
+       주문이 아니므로 이 카운트가 늘어도 아무 곳에도 발주되지 않는다.
+    """
+
+    keys = ("inventory_items", "order_recommendations")
+    out: dict[str, dict[str, int]] = {}
+
+    def count(label: str, sql: str) -> None:
+        cur.execute(sql, (DEV_TENANT_ID,))
+        for store_id, value in cur.fetchall():
+            if store_id is None:
+                continue
+            out.setdefault(store_id, dict.fromkeys(keys, 0))[label] = int(value)
+
+    count(
+        "inventory_items",
+        "SELECT store_id::text, count(*) FROM inventory_items WHERE tenant_id=%s GROUP BY 1",
+    )
+    count(
+        "order_recommendations",
+        "SELECT store_id::text, count(*) FROM orders "
+        "WHERE tenant_id=%s AND status='recommended' GROUP BY 1",
     )
     return out
 

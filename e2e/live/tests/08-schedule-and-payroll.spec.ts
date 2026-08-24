@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { INVITEE_ACCESS_TOKEN, probeSchedules, seedStore } from '../harness';
+import { INVITEE_ACCESS_TOKEN, LIVE_API_PORT, probeSchedules, seedStore } from '../harness';
 
 /**
  * F03 근무표 관통 + F04 급여 어휘 (PLAN_54 C6 Phase 7).
@@ -68,6 +68,8 @@ test('출발 상태에는 근무표가 하나도 없다', async () => {
     preparations: 0,
     runs: 0,
     approvals: 0,
+    shifts: 0,
+    attendance_records: 0,
   });
 });
 
@@ -195,6 +197,121 @@ test('확정 요청은 준비와 run 을 만들지만, 승인 검토함에는 �
       + '`test/harness/test_prepared_decision_consumer.py` 의 서술이 낡았으니 함께 고쳐라. '
       + '그리고 위 화면 단언(“아직 올라가지 않았습니다”)도 그때는 틀린 말이 된다.',
   ).toBe(0);
+});
+
+/**
+ * `/tick` 은 판정 기준이 아니다 — **DB 가 판정 기준이다** (실측 2026-08-24).
+ *
+ * 🔴 `/tick` 은 이 매장의 확정 요청과 무관한 두 정기 점검(checkpoint retention ·
+ *    golden eval)도 같은 응답에 함께 묶는다. 그 둘이 이 로컬 DB(`storeos_live`)에
+ *    없는 테이블을 찾다가 실패하면 `/tick` 전체가 500 을 낸다 — 그런데 내가 보려는
+ *    효과(내 run 이 전진했는가)는 그 500 과 **무관하게 이미 커밋돼 있었다**(직접
+ *    쿼리로 확인: `graph_runs.status='waiting_approval'`, `approval_requests` 1행).
+ *    이 스위트 전체가 "화면 문구가 아니라 컬럼" 을 원칙으로 삼으면서 `/tick` 응답의
+ *    HTTP status 를 판정 기준으로 쓰는 것은 그 원칙을 스스로 어기는 것이다 — 그래서
+ *    호출은 하되 성패는 묻지 않고, 뒤이어 컬럼을 읽는다.
+ */
+async function runTick(page: import('@playwright/test').Page): Promise<void> {
+  await page.request.post(`http://127.0.0.1:${LIVE_API_PORT}/tick`);
+}
+
+test('🔴 tick 을 굴리면 확정 요청이 검토함에 오른다 — 단 요청한 그 점주에게는 아니다 [M5 Exit ②]', async ({
+  page,
+}) => {
+  // 🔴 이 테스트가 처음 확인하는 것 — 위 테스트의 주석이 적어 둔 "그 화살표는 끊겨
+  //    있다" 는 2026-08-24 이전 서술이다. `test/harness/test_prepared_decision_consumer.py`
+  //    ·`test_product_workflow_gateway_pg.py` 는 그 화살표(run 큐→검토함)의 배선이
+  //    같은 날 되살아났다고 적고 있지만, **그것을 굴리는 `/tick` 호출**을 이 live E2E
+  //    스위트가 실제로 해 본 적은 없었다. 여기서 처음 한다.
+  const before = probeSchedules(SEED.id);
+  expect(before.preparations, '앞 테스트의 확정 요청이 없다').toBe(1);
+
+  await runTick(page);
+
+  const afterTick = probeSchedules(SEED.id);
+  expect(afterTick.approvals, 'tick 이 run 을 검토함 노출까지 밀지 못했다').toBeGreaterThanOrEqual(1);
+
+  /**
+   * 🔴 **여기서 `shifts` 로 더 가지 않는다 — 갈 수 없는 것이 옳다.**
+   *
+   * 이 검토함 항목의 `requester_actor_id` 는 방금 "확정 승인 요청 보내기" 를 누른 그
+   * 점주(`DEV_ACTOR_ID`) 자신이다. `list_pending` 의 쿼리(`product_approvals.py:266`,
+   * `AND approval.requester_actor_id <> %s`)는 요청자 자신을 검토 대상에서 **뺀다** —
+   * 만든 사람이 스스로 승인하지 못하게 하는 maker-checker 다. 그리고 이것은 목록만의
+   * 방어가 아니다 — `decide()` 를 id 를 알고 직접 불러도 `approval_reader.py:447`
+   * (`if str(approval["requester_actor_id"]) == approver.id: ...`)이 같은 규칙을
+   * 한 번 더 막는다(defense-in-depth). 즉 **이 라이브 스위트가 가진 단 하나의 점주
+   * 정체성으로는 이 승인에 절대 도달할 수 없다** — 그것이 결함이 아니라 설계다.
+   *
+   * 그래서 여기서는 반대로 증명한다: 검토함에 **뜨지 않는 것**을 확인한다.
+   */
+  await page.goto('/notifications/approvals');
+  const entry = page.getByRole('listitem').filter({ hasText: '근무표 확정' });
+  await expect(
+    entry,
+    '요청한 점주 자신에게 그 요청이 검토 대상으로 보인다 — maker-checker 가 깨졌다',
+  ).toHaveCount(0);
+});
+
+/**
+ * 🔴 **`shifts` 는 이 세션에서 닫지 못했다 — 이유는 결함이 아니라 신원 하나뿐이라서다.**
+ *
+ * 위 테스트가 증명한 대로, 근무표 확정 승인은 요청자 자신을 제외한다(maker-checker).
+ * `shifts` 행(→ M5 Exit ② 의 세 번째 조각)까지 보려면 **두 번째 관리자급 정체성**
+ * (store_manager 또는 다른 owner)이 승인해야 한다 — `05` 의 직원 세션은 역할이
+ * `staff` 라 `list_pending`/`decide` 둘 다 403 이라 대신할 수 없다.
+ *
+ * `reset_live_e2e.py._reset_schedules` 도 이 발견으로 전제가 하나 낡았다는 것을 알아
+ * 둔다 — 그 함수 주석은 "판정은 늘 `schedule_approval_runtime_links` 를 지나므로
+ * 남은 run 은 어떤 단언도 흔들지 못한다" 고 적었는데, 이 파일의 새 테스트는 그 링크
+ * 표를 거치지 않고 `approval_requests` 를 직접 읽는다. 그래서 이 스위트를 반복
+ * 실행하면 "근무표 확정" 대기 항목이 지워지지 않고 쌓인다(실측: 이 세션에서 3회
+ * 실행 후 3행 — 위 테스트는 개수가 아니라 **존재 여부**만 보므로 영향받지 않는다).
+ *
+ * 다음 세션의 다음 걸음: 이 파일에 두 번째 관리자 세션(`role: 'store_manager'`,
+ * 다른 `accessToken`)을 심는 헬퍼를 추가하고, 그 세션으로 승인해 `shifts` 를 끝까지
+ * 본다. 그리고 `reset_live_e2e.py` 에 이 두 테이블의 스케줄 관련 행을 지우는 절을
+ * 더한다(이 파일의 몫이 아니라 별도로 다룬다).
+ */
+
+test('직원이 출근·퇴근을 찍으면 근태 기록이 실 Postgres 에 남는다 [M5 Exit ②]', async ({
+  browser,
+  baseURL,
+}) => {
+  // ⚠️ clock-in/out 은 **본인만** — 05 가 합류시킨 직원 세션이 필요하다(위 근무 가능
+  //    입력 테스트와 같은 패턴). 점주 세션으로는 백엔드가 403 이다(06 이 그것을 잰다).
+  const context = await browser.newContext();
+  try {
+    const staff = await context.newPage();
+    const session = await staff.request.post(`${baseURL}/api/test/session`, {
+      data: {
+        email: 'live-invitee@local.test',
+        secret: process.env.E2E_TEST_SECRET ?? 'local-only',
+        role: 'staff',
+        accessToken: INVITEE_ACCESS_TOKEN,
+      },
+    });
+    expect(session.ok(), `직원 세션 발급 실패 (${session.status()})`).toBeTruthy();
+
+    await staff.goto('/work');
+    await expect(staff.getByRole('button', { name: '출근 찍기' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await staff.getByRole('button', { name: '출근 찍기' }).click();
+    await expect(staff.getByText('출근이 기록되었습니다.')).toBeVisible({ timeout: 15_000 });
+
+    await expect(staff.getByRole('button', { name: '퇴근 찍기' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await staff.getByRole('button', { name: '퇴근 찍기' }).click();
+    await expect(staff.getByText('퇴근이 기록되었습니다.')).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await context.close();
+  }
+
+  // 🔒 `attendance_records` 는 **퇴근**(clock-out)에서 생긴다 — 출근만으로는 아직
+  //    `work_sessions` 한 행일 뿐이다(`operations.py`). 그래서 여기서 처음 1이 된다.
+  expect(probeSchedules(SEED.id).attendance_records, '근태 기록이 DB 에 남지 않았다').toBe(1);
 });
 
 test('급여 화면은 점주에게 우리말로 말한다 [C6 급여 정직화]', async ({ page }) => {
