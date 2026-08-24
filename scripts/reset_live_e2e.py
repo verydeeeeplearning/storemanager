@@ -134,6 +134,91 @@ def _reset_margin_evidence(cur: Any) -> int:
     return removed
 
 
+#: F07 재고·발주 증빙 표 — 전부 `f07_append_only` 트리거로 UPDATE/DELETE 가 막혀 있다
+#: (`0056_f07_inventory_proposals.sql`). `_APPEND_ONLY`(F05)와 같은 이유로, 관리자 DSN
+#: 으로 트리거를 잠깐 내려야 지울 수 있다 — `app` 롤에는 애초에 UPDATE/DELETE 권한이
+#: 없다(REVOKE). `orders` 는 이 목록에 없다 — 평범한 표라 트리거 문제는 없지만, 지우는
+#: **순서**는 이 표들과 얽혀 있다(아래 `_reset_inventory_evidence` 참조).
+_F07_APPEND_ONLY = (
+    "inventory_policies",
+    "inventory_snapshots",
+    "order_proposal_versions",
+    "order_proposal_exports",
+    "manual_order_attestations",
+    "order_arrival_events",
+)
+
+
+def _reset_inventory_evidence(cur: Any, prefix: str) -> int:
+    """F07 재고 정책·스냅샷·발주 제안·증빙과, 이 스위트의 매장이 남긴 알림함 카드를
+    지운다 (PLAN_54 C7/M3 잔여, 2026-08-24 추가).
+
+    🔴 **처음엔 `orders` 하나만 놓치는 줄 알았다.** `09`(재고→발주안→CSV)가 남긴
+       `orders` 행이 다음 실행의 `DELETE FROM stores` 를 FK 위반으로 죽였는데, 고칠
+       때마다 바로 다음 겹에서 **같은 모양으로 또 죽었다**(2026-08-24 실측 —
+       `orders_...` → `order_proposal_versions_...` → `inventory_items_...` 순으로
+       3 겹). 이 스위트가 만드는 매장을 참조하는 표가 `information_schema` 로 재 보니
+       60여 개였고, 그중 지금 실제로 행이 있는 것(=지금 막는 것)만 넷이었다 — 나머지는
+       아직 아무 spec 도 채운 적이 없어 무해하다. `store_map_candidates`·
+       `store_onboarding_events` 는 이미 `ON DELETE CASCADE` 라 손댈 필요가 없다
+       (같은 조회로 확인).
+
+    🔒 **자식 → 부모 순서가 정답이다.** `order_proposal_exports`·
+       `manual_order_attestations`·`order_arrival_events` 는 `order_proposal_versions`
+       를 참조하고, 그것은 다시 `orders` 를 참조한다(`orders(tenant_id,id,store_id)`).
+       `manager_case_events`·`manager_case_links` 는 `manager_cases` 를 참조한다 —
+       `_reset_margin_evidence` 가 이미 F05 건은 지웠으므로 여기서 남는 것은 다른
+       feature(F07 등)의 카드뿐이다. `inventory_items`·`inventory_policies`·
+       `inventory_snapshots` 는 독립적으로 `stores` 만 참조한다.
+    """
+    doomed = "SELECT id FROM stores WHERE tenant_id=%s AND name LIKE %s AND id <> %s"
+    doomed_args = (DEV_TENANT_ID, f"{prefix}%", DEV_STORE_ID)
+    removed = 0
+    for table in _F07_APPEND_ONLY:
+        cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER f07_append_only")
+    # 🔒 `manager_case_events`·`manager_case_links` 는 `_APPEND_ONLY`(F05 쪽)와 같은
+    #    트리거를 쓴다 — 이름의 단일 출처를 유지하려고 그 튜플의 앞 두 항목을 그대로 쓴다.
+    for table, trigger in _APPEND_ONLY[:2]:
+        cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}")
+    try:
+        for table in (
+            "order_proposal_exports",
+            "manual_order_attestations",
+            "order_arrival_events",
+            "order_proposal_versions",
+            "inventory_policies",
+            "inventory_snapshots",
+            "inventory_items",
+            "orders",
+        ):
+            cur.execute(
+                f"DELETE FROM {table} WHERE tenant_id=%s AND store_id IN ({doomed})",
+                (DEV_TENANT_ID, *doomed_args),
+            )
+            removed += cur.rowcount
+        doomed_cases = (
+            f"SELECT case_id FROM manager_cases WHERE tenant_id=%s AND store_id IN ({doomed})"
+        )
+        for table in ("manager_case_events", "manager_case_links"):
+            cur.execute(
+                f"DELETE FROM {table} WHERE tenant_id=%s AND case_id IN ({doomed_cases})",
+                (DEV_TENANT_ID, DEV_TENANT_ID, *doomed_args),
+            )
+            removed += cur.rowcount
+        cur.execute(
+            f"DELETE FROM manager_cases WHERE tenant_id=%s AND store_id IN ({doomed})",
+            (DEV_TENANT_ID, *doomed_args),
+        )
+        removed += cur.rowcount
+    finally:
+        # 🔒 `finally` 다 — `_reset_margin_evidence` 와 같은 이유.
+        for table in _F07_APPEND_ONLY:
+            cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER f07_append_only")
+        for table, trigger in _APPEND_ONLY[:2]:
+            cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}")
+    return removed
+
+
 FOREIGN_DATA_OVERRIDE_ENV = "LIVE_E2E_ALLOW_FOREIGN_DATA"
 
 
@@ -299,9 +384,9 @@ def guard_foreign_stores(count: int, *, allow: bool) -> None:
     )
 
 
-def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int, int]:
+def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int, int, int]:
     """(매장, 구독, 스탬프 교정, F05 근거, 초대 흔적, 시드매장 활성화, F02 흔적, F03 흔적,
-    라우트 갱신) 각 건수."""
+    라우트 갱신, F07 흔적) 각 건수."""
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
         # 🔒 **아무것도 지우기 전에** 남의 데이터인지 먼저 본다. 뒤에 두면 이미 지운 뒤다.
         cur.execute(
@@ -332,6 +417,10 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int
                 f"DELETE FROM {table} WHERE tenant_id=%s AND store_id IN ({doomed})",
                 (DEV_TENANT_ID, DEV_TENANT_ID, f"{prefix}%", DEV_STORE_ID),
             )
+        # 🔴 F07(재고·발주) 증빙 사슬도 매장 삭제보다 **앞**이다 — `09` 가 남긴
+        #    `orders`·`order_proposal_versions` 등이 그대로 있으면 아래 삭제가 FK 위반으로
+        #    죽는다(2026-08-24 실측, `_reset_inventory_evidence` 참조).
+        inventory_evidence = _reset_inventory_evidence(cur, prefix)
         # 🔒 시드 매장은 이름이 아니라 **id 로** 제외한다. 누군가 시드 매장 이름을
         #    접두사와 겹치게 바꿔도 지워지지 않는다.
         cur.execute(
@@ -408,6 +497,7 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int
         operations,
         schedules,
         routes,
+        inventory_evidence,
     )
 
 
@@ -432,12 +522,14 @@ def main(argv: list[str]) -> int:
         operations,
         schedules,
         routes,
+        inventory_evidence,
     ) = reset(dsn, prefix)
     print(
         f"라이브 E2E 리셋 — 매장 {stores}건 · 구독 {subscriptions}건 삭제 "
         f"· F05 관찰 근거 {evidence}건 삭제 "
         f"· 초대 흔적 {invitee}건 삭제 · 점검·업무 {operations}건 삭제 "
         f"· 근무표 {schedules}건 삭제 · 런타임 라우트 {routes}건 갱신 "
+        f"· F07 재고·발주 증빙 {inventory_evidence}건 삭제 "
         f"· 시드매장 활성화 {activated}건 "
         f"· 지도검색 스탬프 교정 {stamped}건 (접두사 {prefix!r})"
     )
