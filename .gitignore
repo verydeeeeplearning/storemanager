@@ -33,6 +33,8 @@ e2e/qa/.auth/
 /test-results-live/
 /playwright-report-demo/
 /test-results-demo/
+/playwright-report-qa/
+/test-results-qa/
 web/.next-broken/
 
 # Python (백엔드 커널 하네스)
