@@ -408,7 +408,8 @@ push 해도 **아무 워크플로도 돌지 않는다.** 즉 위 62개 Phase 의
 | **M1** | ✅ **Exit 4조항 전부 충족 (2026-08-24)** |
 | **M2** | **Exit 4조항 실측 (2026-08-24) — 2 충족 · 2 부분 충족**(아래) |
 | **M3** | **Exit 조항이 §2 에 없다 — §4 증거로 대체 측정 (2026-08-24, 아래)** |
-| M4 · M5 | **Phase 전부 착지 · Exit 미검증** |
+| **M4** | **Exit 4조항 실측 (2026-08-24) — 3 충족 · 1 부분 충족**(아래) |
+| M5 | **Phase 전부 착지 · Exit 미검증** |
 | M6 | ⬜ 사람·계정 작업 (§8) |
 
 #### M1 Exit — 조항별 실측 (2026-08-24)
@@ -541,6 +542,38 @@ C9 준비실 조사대상선택 — 이 실 PG 왕복으로 완주한다 ② 그
 코드 쪽 잔여는 C7 3단 연쇄의 실 PG 관통 테스트 1개, C9·C7 각각의 live E2E 스펙 —
 M2 가 이미 제안한 `09-checklist-and-inventory.spec.ts` 와 같은 모양으로 묶을 수 있다.
 
+#### M4 Exit — 조항별 실측 (2026-08-24)
+
+⚠️ **M4 는 이 레포가 "착지 ≠ 활성화" 를 두 번 반복한 영역이라 조각을 먼저 지도로 그렸다.**
+run 생성 · 승인 staging · 검토함 노출·승인·resume 은 서로 **다른 real-PG 테스트 파일**에
+나뉘어 있다 — 이름만으로 짐작하면 틀린다(`test_mon03_loop.py` 는 이름과 달리 F06 OODA
+루프의 fake 기반 테스트이지 agent 실행 루프가 아니다 — grep-shaped 결론을 피하려고 직접
+열어서 확인했다). `AgentGraphDriver`/`build_agent_tick_driver`(실제 `/tick` 이 미는 그
+드라이버) 는 **unit 테스트뿐**이라(`test/unit/agents/test_tick_driver*.py`, fake 모델) real
+PG 를 통과한 적이 없다 — 그러나 그 앞뒤 이음매(승인 staging·검토함·outbox pin)는 각각
+real-PG production 코드 경로로 증명돼 있다.
+
+| 조항 | 판정 | 무엇으로 쟀나 |
+|---|---|---|
+| ① 실 PG 에서 run 생성→interrupt→승인 행→검토함 노출→승인→resume 완주 | ⚠️ **부분 충족(조각별)** | **run 생성**: `test_automation_event_creates_one_frozen_platform_run_and_technical_audit`(실 PG, `capability='mon03'` 행 생성) · **승인 staging**: `test_execute_stages_a_real_pending_approval_bound_to_its_payload`(EXE-01 seam, 실 PG `approval_requests` pending 행) · **검토함 노출→승인→resuming 전이+outbox pin**: `test_runtime_approval_inbox_resumes_run_with_one_pinned_outbox`(`PostgresProductApprovalService.list_pending`→`decide("approve")`→`graph_runs.status='resuming'`+`outbox` 1행, 전부 production 서비스 클래스). **세 조각을 한 번에 잇는 단일 테스트는 없다** — 그리고 이 마지막 테스트도 `graph_runs` 시작 행은 raw INSERT 시드다. "resuming" 이후 실제 완주(터미널 상태)까지 보는 테스트도 별도(미확인) |
+| ② `graph_runs`·`approval_requests` 0행 아님 | ✅ 충족 | 위 두 production-path 테스트가 **직접 INSERT 없이** 각 테이블에 실 행을 만드는 것을 확인(하나는 automation 팩토리, 하나는 EXE-01 승인 스테이저) |
+| ③ 금지 행동 1건을 정책으로 막고 뮤테이션 1회로 가드가 `raise` 앞에 있는지 확인 | ✅ **충족(이번에 직접 검증)** | `PolicyBoundExecutor.execute`(`policy_hook.py:781`)의 `if prepared.decision.kind != "EXECUTE_SYNC": raise ToolPolicyViolation(...)` 를 `if False:` 로 무력화 → `test_tool_policy_enforcement.py` 의 "denial_blocks_handler"·"denies_before_handler" 2건이 즉시 RED(핸들러가 실제로 불림). 원복 후 관련 3파일 50 passed |
+| ④ `/tick` 이 `driver_kind:"agent"` 보고 | ✅ 충족 | `test_agent_driver_is_wired_when_a_state_dsn_exists`(실 PG, `app_conn_factory`/`admin_conn_factory`) — `runner()["driver_kind"] == "agent"` |
+
+**①이 부분 충족인 이유를 정확히 적는다.** 세 조각 각각은 강하다 — 전부 production 코드
+경로 + 실 PG 다. 비어 있는 것은 **이음** 이다: (a) 실제 모델 호출이 인터럽트를 만드는
+순간부터 승인 staging 까지를 한 테스트로 잇지 않았다(승인 staging 은 그 앞 조각과
+독립적으로 시딩된 `run_id` 로 시작한다) (b) `AgentGraphDriver` 자체가 real PG 를 탄 적이
+없어 "run 생성" 이 실제 agent 실행에서 나온 것인지, seed 로 만든 것인지가 테스트마다
+다르다 (c) "resume 완주" 를 `status='resuming'`+outbox 1행 까지로 볼지, outbox 워커가
+그 job 을 실제로 처리해 run 이 터미널 상태에 이르는 것까지로 볼지가 갈린다 — 이번 패스는
+후자를 확인하지 못했다.
+
+**다음 세션의 구체적 다음 걸음(이번 패스에서는 만들지 않았다)**: `AgentGraphDriver` 를
+real PG 위에서 굴리는 통합 테스트 1개 — 실 `/tick` 호출로 mon03 run 을 만들고, 스크립트
+모델이 `agent_execute` 를 요청해 interrupt 가 나게 하고, `PostgresProductApprovalService`
+로 승인하고, 다음 `/tick` 이 그 run 을 터미널 상태로 완주시키는 것까지 한 흐름으로.
+
 ### §4 밖에서 함께 한 것 (2026-08-23~24)
 
 로드맵 항목은 아니지만 같은 코드가 대상이라 여기 적는다. 요지는 **초록이 코드가 아니라
@@ -553,6 +586,7 @@ M2 가 이미 제안한 `09-checklist-and-inventory.spec.ts` 와 같은 모양�
 
 정본은 `TESTING.md` 의 해당 절이다. 마감 전체 실행 = **4882 passed · 23 skipped · exit 0**.
 
-**다음 한 걸음**: **M4 Exit 실측**(M1 은 4조항 전부 충족, M2 는 2 충족·2 부분 충족, M3 은
-Exit 조항이 없어 제안 기준으로 대체 측정했다). x5 는 사용자 판단으로 보류 중이며, 보류가
-유지되는 한 모든 게이트는 로컬 실행에 근거한다.
+**다음 한 걸음**: **M5 Exit 실측**(M1 4/4 충족, M2 2 충족·2 부분 충족, M3 은 Exit 조항이
+없어 제안 기준으로 대체 측정, M4 는 3 충족·1 부분 충족 — ③은 이번에 직접 뮤테이션으로
+검증했다). x5 는 사용자 판단으로 보류 중이며, 보류가 유지되는 한 모든 게이트는 로컬
+실행에 근거한다.
