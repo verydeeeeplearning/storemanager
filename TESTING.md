@@ -706,7 +706,7 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 | 모듈 | 매장 절 | 수리 전 | 수리 후 |
 |---|---|---|---|
 | `operation_sessions.py` | 17곳 | **17곳 전부 초록** | 7곳 발화 · 10곳은 **도달 불가**(아래) |
-| `schedules.py` | 17곳 | **17곳 전부 초록** | 2곳 발화 (근무표 화면이 읽는 두 축) |
+| `schedules.py` | 17곳 | **17곳 전부 초록** | 7곳 발화 · 9곳 잔여 · 1곳 중복(아래) |
 | `finance.py` | 2곳 | 또래 표준 스위트만 잡음(2·3건) | + 마진 화면의 **직접** 증인 |
 
 ⚠️ **마진은 비어 있지 않았다.** 두 절 다 `test_margin_peer_baseline_pg.py` 가 잡고 있었다 —
@@ -719,6 +719,8 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 | 매장별 매출·**매장별 단가**가 섞이지 않는가 (**양방향**) | `test/integration/test_margin_api_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
 | 점검 목록이 물은 매장만 보여주는가 (**양방향**) | `test/integration/test_operation_session_list_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
 | 점검 **서식 이력**이 물은 매장 것뿐인가 · 재배정 대상이 **그 매장** 직원인가 (양성 대조 포함) | `test/integration/test_operation_session_list_pg.py` (`TestTemplatesAndAssignmentsStayInTheirStore`) |
+| 초안 담당자가 **그 매장** 소속인가 (양성 대조 포함) | `test/integration/test_schedule_api_pg.py` (`test_another_stores_employee_cannot_be_put_on_this_stores_draft`) |
+| 직원 화면 네 축(근무·주기상태·입력창·공석)이 물은 매장뿐인가 (**양방향**) | `test/integration/test_schedule_self_pg.py` (`TestTheSelfScreenStaysInTheAskedStore`) |
 | 근무표의 **주기와 확정 시프트**가 물은 매장 것뿐인가 (**양방향** · 점주·점장 둘 다) | `test/integration/test_schedule_api_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
 | 남의 매장 세션을 id 로 집을 수 없는가 — **점주·점장 두 층 모두** | 같은 클래스 (`@pytest.mark.security`) |
 
@@ -738,8 +740,38 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 실제로 생기는지를 말한다**([[grep-shaped-conclusions]] 의 사촌: 정본을 봐도 *무엇을 묻는
 정본인지*가 틀리면 결론이 틀린다).
 
-🔒 **남은 것은 `schedules.py` 15곳**이다. 그쪽은 성격이 다르다 — 매장을 아는 RLS 가 아예
-없어서 점장·직원 경로까지 전부 질의의 절 하나에 걸려 있다(위 표).
+### 근무표 — 17곳 전수 측정 (2026-08-24)
+
+근무표에는 **매장을 아는 RLS 가 하나도 없다**(`schedule_cycles`·`shifts`·`schedule_vacancies`
+정책은 전부 `tenant_id` 만 본다). 점검 세션은 `f02_has_store_role` 이 점장·직원 경로를 한 번
+더 막아 주지만 여기는 그것도 없어, **질의의 `AND store_id=%s` 가 유일한 구분자**다.
+
+17곳을 하나씩 `(store_id=%s OR TRUE)` 로 바꿔 관련 스위트(57건)를 돌린 결과다.
+
+**발화 7곳** — 덮여 있다:
+
+| 자리 | 무엇 | 센서 |
+|---|---|---|
+| L1521 · L1551 | 근무표 화면이 읽는 두 축(주기 · 확정 시프트) | `test_schedule_api_pg.py::TestTwoStoresOfOneTenantStayApart` |
+| **L1433** | **초안 담당자의 매장 소속 — 인가 게이트** | `test_schedule_api_pg.py::…cannot_be_put_on_this_stores_draft` |
+| L3029 · L3113 · L3148 · L3189 | 직원 화면 네 축(본인 근무 · 주기 상태 · 입력창 · 공석) | `test_schedule_self_pg.py::TestTheSelfScreenStaysInTheAskedStore` |
+
+**중복 1곳** — `L1997` 은 `attendance_record_id`(전역 uuid)로 키를 잡아 매장이 이미 정해진다.
+
+**잔여 9곳** — 비어 있다. 무엇이 새는지 함께 적는다(다음 사람의 작업 목록이다):
+
+| 자리 | 매장 절이 빠지면 |
+|---|---|
+| L925 | 다른 매장의 F03 케이스가 이 매장 근거로 붙는다 |
+| L942 | 전보된 직원(세션은 A, 소속은 A2)이 A 의 직원 창을 연다 — 앞선 `identity.store_id` 검사가 절반만 가린다 |
+| L1202 | 주차로 재조회한다(`UNIQUE (tenant, store, week_start)`) — 같은 주에 다른 매장 주기를 집는다 |
+| L1711 · L1726 · L1736 | **공석 후보 순위** — 다른 매장 직원이 후보로 뜨고, 그 사람의 남의 매장 근무가 충돌로 잡힌다 |
+| L1942 | 결근→공석 탐지 범위가 매장을 넘는다 |
+| L2049 · L2066 | 공석 목록·미기록 근태 수가 다른 매장 것을 센다 |
+
+⚠️ **왜 17곳이 통째로 무검증이었나** — 두 파일의 "다른 매장" 이 `DB_STORE_B` = **테넌트 B**
+라 RLS 가 먼저 막는다. 교차테넌트 테스트는 매장 절이 전부 빠져도 초록이다. 같은 테넌트에
+매장을 하나 더 두는 것이 이 결함군의 **유일한 증인**이다.
 
 ⚠️ **근무표 쪽은 성격이 다르다.** 점검 세션과 달리 `schedule_cycles`·`shifts`·`schedule_vacancies` 에는 매장을 아는 RLS 가 **하나도 없어서**(위 표) 남은 15곳은 점장·직원 경로까지 전부 질의의 절 하나에 걸려 있다. 덮은 2곳은 근무표 **화면이 읽는** 두 축(주기 L1521 · 확정 시프트 L1551)이고, 나머지는 초안·공석·가용성·근태 결속 경로다.
 

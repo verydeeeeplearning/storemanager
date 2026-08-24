@@ -688,6 +688,10 @@ class TestTwoStoresOfOneTenantStayApart:
        주기와 초안**이 함께 뜬다. 화면은 정상으로 렌더되고 목록만 조용히 길어진다.
     """
 
+    #: **A2 에만** 소속된 직원. `_STAFF_A`·`_STAFF_B` 는 A 소속이라 "남의 매장 사람" 을
+    #: 재는 데 쓸 수 없다 — 매장 절이 빠져도 통과가 정답이라 뮤테이션이 발화하지 않는다.
+    STAFF_A2_ONLY = "schedule-staff-a2-only"
+
     def _open_second_store(self, pg_admin) -> None:
         pg_admin.execute(
             "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A2')",
@@ -699,6 +703,18 @@ class TestTwoStoresOfOneTenantStayApart:
                 "VALUES (%s,%s,%s,%s,%s,'active')",
                 (str(uuid4()), DB_TENANT_A, actor, _STORE_A2, role),
             )
+        # `staff` 는 **테넌트 단위**라 등록은 통과한다. 그 사람을 A 에서 막는 것은
+        # 매장 소속 조회뿐이다 — 그래서 두 검사를 따로 넘겨야 이 자리에 닿는다.
+        pg_admin.execute(
+            "INSERT INTO staff(id,tenant_id,staff_id,name,employment_status,"
+            "self_consent_ref,is_minor) VALUES (%s,%s,%s,%s,'employed','consent:test',false)",
+            (str(uuid4()), DB_TENANT_A, self.STAFF_A2_ONLY, self.STAFF_A2_ONLY),
+        )
+        pg_admin.execute(
+            "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+            "VALUES (%s,%s,%s,%s,'staff','active')",
+            (str(uuid4()), DB_TENANT_A, self.STAFF_A2_ONLY, _STORE_A2),
+        )
 
     @staticmethod
     def _read(client: TestClient, token: str, store_id: str) -> dict[str, list[str]]:
@@ -798,3 +814,36 @@ class TestTwoStoresOfOneTenantStayApart:
 
         assert self._cycles(client, "manager", DB_STORE_A) == [at_a]
         assert self._cycles(client, "manager-a2", _STORE_A2) == [at_a2]
+
+    @pytest.mark.security
+    def test_another_stores_employee_cannot_be_put_on_this_stores_draft(self, schedule_client):
+        """🔒 초안의 담당자는 **그 매장** 소속이어야 한다.
+
+        이 검사는 두 겹이다 — ① `staff` 에 등록된 사람인가(테넌트 단위) ② 그 매장에
+        **활성 소속**인가(매장 단위). ②의 매장 절이 빠지면 A2 직원이 A 의 근무표 초안에
+        올라간다. 그 사람은 자기가 일하지 않는 매장의 근무를 배정받고, 확정되면 알림까지
+        간다 — 거절이 아니라 **정상 201** 이라 흔적이 없다.
+
+        ⚠️ 양성 대조를 함께 둔다. 없으면 403 이 매장 때문인지 다른 전제(주 범위·형식)
+           때문인지 구별되지 않는다.
+        """
+
+        client, admin = schedule_client
+        self._open_second_store(admin)
+        cycle_id = _create_cycle(client)
+
+        def _draft(staff_id: str, key: str):
+            payload = _draft_payload(0, key=key)
+            payload["assignments"][0]["staff_id"] = staff_id
+            return client.post(
+                f"/v1/schedules/cycles/{cycle_id}/drafts",
+                headers=_auth("manager"),
+                json=payload,
+            )
+
+        outsider = _draft(self.STAFF_A2_ONLY, "draft:outsider")
+
+        assert outsider.status_code == 403, outsider.text
+        # 🔒 양성 대조: 같은 요청이 자기 매장 직원에게는 통과한다. 앞선 요청이 거절돼
+        #    초안이 생기지 않았으므로 `expected_version` 은 그대로 0 이다.
+        assert _draft(_STAFF_A, "draft:insider").status_code == 201

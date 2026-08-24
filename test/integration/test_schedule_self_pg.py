@@ -32,6 +32,9 @@ _WEEK = date(2026, 7, 13)
 _FROM = date(2026, 7, 13)
 _TO = date(2026, 7, 19)
 _NOW = datetime(2026, 7, 14, 12, tzinfo=UTC)
+#: 🔴 같은 **테넌트 A** 의 두 번째 매장. `DB_STORE_B` 로는 이 자리를 잴 수 없다 —
+#: 그쪽은 테넌트가 달라 RLS 가 먼저 막으므로 질의의 매장 절이 빠져도 초록이다.
+_STORE_A2 = "aaaaaaaa-4444-4444-4444-444444444444"
 _MANAGER = "self-manager"
 _ME = "self-staff-me"
 _PEER = "self-staff-peer"
@@ -43,8 +46,8 @@ def client(pg_admin, app_conn_factory) -> TestClient:
         "INSERT INTO tenants(id,name) VALUES (%s,'A'),(%s,'B')", (DB_TENANT_A, DB_TENANT_B)
     )
     pg_admin.execute(
-        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A'),(%s,%s,'B')",
-        (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
+        "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A'),(%s,%s,'A2'),(%s,%s,'B')",
+        (DB_STORE_A, DB_TENANT_A, _STORE_A2, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
     )
     pg_admin.execute(
         "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
@@ -62,8 +65,15 @@ def client(pg_admin, app_conn_factory) -> TestClient:
             "VALUES (%s,%s,%s,%s,'staff','active')",
             (str(uuid4()), DB_TENANT_A, staff_id, DB_STORE_A),
         )
+    # 두 매장을 겸하는 직원은 실제로 흔하다 — 그 사람이 이 파일의 다점포 증인이다.
+    pg_admin.execute(
+        "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+        "VALUES (%s,%s,%s,%s,'staff','active')",
+        (str(uuid4()), DB_TENANT_A, _ME, _STORE_A2),
+    )
     identities = {
         "me": ProductIdentity(DB_TENANT_A, _ME, "staff", DB_STORE_A),
+        "me-a2": ProductIdentity(DB_TENANT_A, _ME, "staff", _STORE_A2),
         "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
         "me-cross-store": ProductIdentity(DB_TENANT_A, _ME, "staff", DB_STORE_B),
     }
@@ -111,7 +121,7 @@ def _commit_shift(pg_admin, staff_id: str, *, hour: int = 9, store_id: str = DB_
     )
 
 
-def _cycle(pg_admin, status: str) -> str:
+def _cycle(pg_admin, status: str, *, store_id: str = DB_STORE_A) -> str:
     """⚠️ **상태를 손으로 꽂을 수 없다.** `schedule_cycle_cas_only` 트리거
     (`0068:60-96`)가 허용하는 것은 딱 셋이다:
 
@@ -128,7 +138,7 @@ def _cycle(pg_admin, status: str) -> str:
     pg_admin.execute(
         "INSERT INTO schedule_cycles(id,tenant_id,store_id,week_start,timezone,"
         "idempotency_key,created_by) VALUES (%s,%s,%s,%s,'Asia/Seoul',%s,'manager')",
-        (cycle_id, DB_TENANT_A, DB_STORE_A, _WEEK, f"cycle-{status}-{uuid4()}"),
+        (cycle_id, DB_TENANT_A, store_id, _WEEK, f"cycle-{status}-{uuid4()}"),
     )
     if status == "planning":
         return cycle_id
@@ -146,21 +156,33 @@ def _cycle(pg_admin, status: str) -> str:
     return cycle_id
 
 
-def _vacancy(pg_admin, absent_staff: str) -> None:
-    """공석 1건 — 결근자만 지정한다(후보 스냅샷 없음)."""
+def _vacancy(pg_admin, absent_staff: str, *, store_id: str = DB_STORE_A) -> None:
+    """공석 1건 — 결근자만 지정한다(후보 스냅샷 없음).
+
+    ⚠️ `shift_id` 에 매장을 섞는다. 두 매장에 같은 사람의 공석을 하나씩 두는 것이 이
+       파일의 다점포 증인인데, 이름이 같으면 두 번째 삽입이 유일성에 걸린다.
+    """
     shift_id = str(uuid4())
     start = datetime(2026, 7, 15, 9, tzinfo=UTC)
     end = datetime(2026, 7, 15, 17, tzinfo=UTC)
     pg_admin.execute(
         "INSERT INTO shifts(id,tenant_id,store_id,shift_id,staff_id,start_at,end_at,"
         "break_minutes,status) VALUES (%s,%s,%s,%s,%s,%s,%s,0,'committed')",
-        (shift_id, DB_TENANT_A, DB_STORE_A, f"shift-{absent_staff}", absent_staff, start, end),
+        (
+            shift_id,
+            DB_TENANT_A,
+            store_id,
+            f"shift-{absent_staff}-{store_id[:8]}",
+            absent_staff,
+            start,
+            end,
+        ),
     )
     attendance_id = str(uuid4())
     pg_admin.execute(
         "INSERT INTO attendance_records(id,tenant_id,store_id,work_date,staff_id,status) "
         "VALUES (%s,%s,%s,%s,%s,'confirmed_absence')",
-        (attendance_id, DB_TENANT_A, DB_STORE_A, date(2026, 7, 15), absent_staff),
+        (attendance_id, DB_TENANT_A, store_id, date(2026, 7, 15), absent_staff),
     )
     pg_admin.execute(
         "INSERT INTO schedule_vacancies(id,tenant_id,store_id,affected_shift_id,"
@@ -170,7 +192,7 @@ def _vacancy(pg_admin, absent_staff: str) -> None:
         (
             str(uuid4()),
             DB_TENANT_A,
-            DB_STORE_A,
+            store_id,
             shift_id,
             attendance_id,
             absent_staff,
@@ -458,3 +480,95 @@ class TestTheStaffCanActuallySubmitAvailability:
         window = _get(client).json()["data"]["availability"][0]
         assert window["version"] == 0
         assert window["available_windows"] == []
+
+
+class TestTheSelfScreenStaysInTheAskedStore:
+    """🔴 직원 창의 매장 절 **넷 다** 아무도 보고 있지 않았다 (2026-08-24).
+
+    `/v1/schedules/me` 는 네 질의를 합쳐 한 화면을 만든다:
+
+        shifts              본인 확정 근무      (`schedules.py` L3029)
+        schedule_cycles     주기 상태 라벨      (L3113)
+        schedule_cycles     가용성 입력 창      (L3148)
+        schedule_vacancies  관련 공석           (L3189)
+
+    넷 다 매장을 가르는 것이 `AND store_id=%s` **하나뿐**이다 — 근무표에는 매장을 아는
+    RLS 정책이 없다(`schedule_cycles`·`shifts`·`schedule_vacancies` 의 정책은 전부
+    `tenant_id` 만 본다). 그런데 이 파일의 "다른 매장" 은 `DB_STORE_B` = **테넌트 B** 라
+    RLS 가 먼저 막아, 네 절을 하나씩 `(store_id=%s OR TRUE)` 로 바꿔도 스위트가 전부
+    초록이었다(뮤테이션 실측).
+
+    🔒 **두 매장을 겸하는 직원**이 그 방어를 걷어낸다. 그 사람의 A 화면에 A2 근무와 A2
+       공석이 얹히고, A2 가 확정됐다는 이유로 A 근무표가 **"게시됨"** 으로 보인다.
+       셋 다 오류가 아니라 **정상 200** 이라 흔적이 없다.
+
+    ⚠️ 네 축을 한 클래스에서 함께 본다 — 하나만 고치고 나머지를 놓치는 것이 이 화면의
+       실제 실패 모양이기 때문이다(실측으로 넷 다 비어 있었다).
+    """
+
+    def test_my_shift_at_the_other_store_does_not_show_up_here(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        """같은 사람의 근무라도 **물은 매장의 것**만 보여야 한다."""
+
+        _commit_shift(pg_admin, _ME, hour=9)
+        _commit_shift(pg_admin, _ME, hour=13, store_id=_STORE_A2)
+
+        def shift_ids(token: str, store_id: str) -> list[str]:
+            response = _get(client, token, store_id=store_id)
+            assert response.status_code == 200, response.text
+            return [str(item["shift_id"]) for item in response.json()["data"]["shifts"]]
+
+        # 🔒 양방향으로 본다 — 한쪽만 보면 *"항상 A 것만 준다"* 는 구현도 통과한다.
+        assert shift_ids("me", DB_STORE_A) == [f"shift-{_ME}-9"]
+        assert shift_ids("me-a2", _STORE_A2) == [f"shift-{_ME}-13"]
+
+    def test_the_other_stores_confirmed_week_does_not_publish_this_one(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        """A2 가 확정됐다고 A 근무표가 **"게시됨"** 이 되면 안 된다.
+
+        직원에게 `published` 는 *"내 근무가 정해졌다"* 는 뜻이다. 남의 매장이 확정된 것을
+        보고 출근하러 오면 그날 그 매장에 그 사람의 자리가 없다.
+        """
+
+        _cycle(pg_admin, "planning")
+        _cycle(pg_admin, "confirmed", store_id=_STORE_A2)
+
+        def state(token: str, store_id: str) -> str:
+            return str(_get(client, token, store_id=store_id).json()["data"]["cycle_state"])
+
+        assert state("me", DB_STORE_A) == "in_progress"
+        assert state("me-a2", _STORE_A2) == "published"
+
+    def test_the_input_window_names_only_this_stores_cycle(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        """가용성 창이 남의 매장 주기를 이름 지어 주면, 직원이 **그쪽에** 근무가능을 낸다.
+
+        그 제출은 거절되지 않는다 — `cycle_id` 가 실재하기 때문이다.
+        """
+
+        at_a = _cycle(pg_admin, "planning")
+        at_a2 = _cycle(pg_admin, "planning", store_id=_STORE_A2)
+
+        def cycle_ids(token: str, store_id: str) -> list[str]:
+            data = _get(client, token, store_id=store_id).json()["data"]
+            return [str(item["cycle_id"]) for item in data["availability"]]
+
+        assert cycle_ids("me", DB_STORE_A) == [at_a]
+        assert cycle_ids("me-a2", _STORE_A2) == [at_a2]
+
+    def test_a_vacancy_at_the_other_store_is_not_listed_here(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        """본인 결근이라 **관련성**은 통과하는 공석이다 — 남는 벽은 매장 절뿐이다."""
+
+        _vacancy(pg_admin, _ME, store_id=_STORE_A2)
+
+        assert _get(client).json()["data"]["vacancies"] == [], (
+            "다른 매장의 공석이 이 매장 화면에 떴다 — 직원은 자기가 일하지 않는 매장의 "
+            "빈자리를 메우라는 제안을 받는다."
+        )
+        # 🔒 공허한 통과 방지: 그 공석은 A2 화면에서는 실제로 보인다.
+        assert len(_get(client, "me-a2", store_id=_STORE_A2).json()["data"]["vacancies"]) == 1
