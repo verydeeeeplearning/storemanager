@@ -37,6 +37,8 @@ _SRC = _ROOT / "src"
 _APPROVALS = _SRC / "infrastructure" / "api" / "product_approvals.py"
 _SEAM = _SRC / "infrastructure" / "agents" / "executor_seam.py"
 _STAGER = _SRC / "infrastructure" / "kernel" / "approval_reader.py"
+_PREPARED_SEAM = _SRC / "infrastructure" / "agents" / "prepared_decision_seam.py"
+_RESOLVER = _SRC / "infrastructure" / "runtime" / "schedule_approval.py"
 
 
 def _code_only(path: Path) -> str:
@@ -90,8 +92,17 @@ def test_both_branches_of_the_inbox_have_their_own_content_source() -> None:
 def test_every_production_path_that_creates_an_approval_says_what_goes_out() -> None:
     """⬜ **등재된 열거.** 승인 행을 만드는 경로가 늘면 여기서 멈춘다.
 
-    지금은 하나다 — `build_run_executor` → `ApprovalBoundExecutor.stage` →
-    `PostgresApprovalStager`. 새 경로가 생기면 "그 경로도 문장을 싣는가" 를 물어야 한다.
+    지금은 둘이다:
+
+    | 경로 | 무엇이 문장을 만드나 |
+    |---|---|
+    | `build_run_executor` → `ApprovalBoundExecutor.stage` | 도너의 `action`·`detail` |
+    | `build_prepared_decision_driver` → `PreparedDecisionDriver` | **도메인**(resolver)이 만든다 |
+
+    🔒 두 번째 경로는 문장을 **접합부가 지어내지 않는다.** F03 어휘는
+       `PostgresSchedulePreparedDecisionResolver` 가 preparation 에서 만들고, 접합부는
+       그것을 그대로 나른다 — 접합부가 지어내면 같은 어휘가 두 곳에 생긴다.
+       (없으면 접합부가 `InvalidValue` 로 거부한다. 조용히 비지 않는다.)
     """
 
     callers = {
@@ -101,6 +112,7 @@ def test_every_production_path_that_creates_an_approval_says_what_goes_out() -> 
     }
     assert callers == {
         "src/infrastructure/agents/executor_seam.py",
+        "src/infrastructure/agents/prepared_decision_seam.py",
         "src/infrastructure/composition.py",
     }, (
         f"승인 stager 호출자가 {sorted(callers)} 로 바뀌었다. 새 경로가 생겼다면 그것이 "
@@ -111,6 +123,20 @@ def test_every_production_path_that_creates_an_approval_says_what_goes_out() -> 
     seam = _code_only(_SEAM)
     assert "'action_preview'" in seam or '"action_preview"' in seam, (
         "집행 접합부가 요약을 싣지 않는다 — 도너의 `action`·`detail` 이 해시로만 남는다."
+    )
+
+    prepared = _code_only(_PREPARED_SEAM)
+    assert "action_preview" in prepared, (
+        "얼려 둔 결정 경로가 요약을 싣지 않는다 — 검토함에 `schedule_confirm` 과 "
+        "64자리 해시만 뜬다."
+    )
+    # 🔒 문장의 **출처**가 도메인인지 함께 본다. 접합부가 f-string 으로 지어내기 시작하면
+    #    F03 어휘가 두 곳에 생기고, 한쪽만 바뀌어도 아무도 모른다.
+    assert "근무표" not in prepared, (
+        "접합부가 F03 문구를 직접 만들고 있다 — 어휘는 resolver(도메인) 소유다."
+    )
+    assert "근무표" in _code_only(_RESOLVER), (
+        "resolver 가 더 이상 문장을 만들지 않는다 — 그러면 접합부가 거부하고 승인이 끊긴다."
     )
 
 

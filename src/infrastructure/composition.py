@@ -2477,6 +2477,7 @@ def build_agent_tick_driver(
     subagents_for: Callable[..., list[Any]] | None = None,
     executor_for: Callable[[Any, Any], Any] | None = None,
     executes: Callable[[str], bool] | None = None,
+    prepared_decision_for: Callable[[Any, Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -2508,6 +2509,16 @@ def build_agent_tick_driver(
             "agent tick driver requires an instruction source — "
             "capability별 지시는 제품 결정이라 기본값을 두지 않는다(PLAN_45 Phase 3.3)"
         )
+    # 🚨 **결정론 갈래도 명시 주입이다** (PLAN_54 C6 Phase 6). 없으면 서버가 preparation 에
+    #    얼려 둔 결정이 갈 곳을 잃고, 그 run 은 지시 매핑이 없어 조용히 거부된다 —
+    #    검토함은 비어 있고 그 0행은 "승인할 것이 없다" 와 구별되지 않는다. 이 갈래를
+    #    끄고 싶으면 그렇게 말하는 함수를 주면 된다(`lambda _c, _s: None`).
+    if prepared_decision_for is None:
+        raise InvalidValue(
+            "agent tick driver requires a prepared-decision branch — "
+            "서버가 얼려 둔 F03 확정 집행은 모델이 다시 판단할 대상이 아니다"
+            "(PLAN_54 C6 Phase 6)"
+        )
     build_graph = graph_factory or _default_agent_graph
     build_deps = container_factory or _default_agent_container
 
@@ -2526,6 +2537,13 @@ def build_agent_tick_driver(
             lease_owner=claimed.lease_owner or None,
             run_version=claimed.run_version,
         )
+        # 🔑 **지시 조회보다 먼저다.** preparation 에 얼려 둔 결정은 모델이 다시 판단할
+        #    대상이 아니고, 그 대상인 peo01 에는 지시 매핑이 없어 아래 조회가 곧바로
+        #    fail-closed 한다. 해당 없는 run 은 `None` 이 돌아와 그대로 아래로 흐른다 —
+        #    권위 경계가 넓어지지 않는 것이 이 배치의 전제다.
+        staged = prepared_decision_for(ctx, scope)
+        if staged is not None:
+            return staged
         instruction = instruction_for(ctx.capability)
         if not isinstance(instruction, str) or not instruction.strip():
             raise InvalidValue(
@@ -2765,6 +2783,53 @@ def build_run_executor(app_factory: Callable[[], Any]) -> Callable[[Any, Any], A
     return executor_for
 
 
+def build_prepared_decision_driver(app_factory: Callable[[], Any]) -> Callable[[Any, Any], Any]:
+    """서버가 얼려 둔 결정을 승인 대기열에 올리는 갈래를 조립한다 (PLAN_54 C6 Phase 6).
+
+    🔴 **이 조립이 없어서 F03 확정 승인이 검토함에 오르지 못했다.** 조각은 전부 있었다 —
+       `PostgresSchedulePreparedDecisionResolver`(preparation 복원 + 정책 통과) ·
+       `PostgresApprovalStager`(멱등 승인행). 그런데 resolver 를 부르는 곳이 `src/` 에
+       **0건**이었다. 소비자였던 `build_capability_driver` 의 `decide` 노드가 PLAN_44
+       Phase 3 에서 사라졌고 PLAN_45 의 도너 그래프는 결정론 경로를 다시 붙이지 않았다.
+
+    🔒 **집행 capability 를 늘리지 않는다.** 이 갈래는 `executes`/`executor_for` 를 지나지
+       않는다 — 모델이 고른 행동이 아니라 **서버가 얼려 둔** 행동이기 때문이다.
+       그래서 `EXECUTING_CAPABILITIES` 는 여전히 비어 있고 그 센서와 어긋나지 않는다.
+
+    🔒 registry 를 게이트웨이와 **같은 객체**로 준다. 둘이 갈리면 resolver 가 찾은 스펙과
+       게이트웨이가 검증하는 스펙이 달라지고, 그 어긋남은 인자 검증에서야 드러난다.
+    """
+    from src.infrastructure.agents.prepared_decision_seam import PreparedDecisionDriver
+    from src.infrastructure.kernel.approval_reader import PostgresApprovalStager
+    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+    from src.infrastructure.runtime.schedule_approval import (
+        PostgresSchedulePreparedDecisionResolver,
+    )
+
+    registry = StaticToolRegistry()
+    return PreparedDecisionDriver(
+        resolve=PostgresSchedulePreparedDecisionResolver(
+            app_factory,
+            # 🔴 **quota·audit 를 빼면 R3 는 영구 거부된다** (실측 2026-08-24). 게이트웨이가
+            #    "durable quota enforcer unavailable" 로 fail-close 하는데, 그 거부는 정책이
+            #    막은 것과 모양이 같아 바깥에서는 그냥 *"검토함이 비어 있다"* 로 보인다.
+            #    단위 테스트는 게이트웨이를 통째로 대역으로 바꾸므로 이 자리를 못 본다 —
+            #    실 PG 통합 테스트가 유일한 증인이다([[hard-fail-default-needs-a-supplier]]).
+            tool_policy=StaticToolPolicyGateway(
+                registry=registry,
+                quota=PostgresToolQuotaEnforcer(app_factory),
+                audit_sink=RepositoryToolAuditSink(PostgresStateRepository(app_factory)),
+                receipt_key=_tool_receipt_key(),
+            ),
+            registry=registry,
+        ),
+        stage_approval=PostgresApprovalStager(app_factory),
+    )
+
+
 def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) -> Any:
     """도너 에이전트를 `/tick` 기본 driver로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -2793,6 +2858,7 @@ def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) 
         approvals=PostgresApprovalDecisionReader(app_factory),
         gateway=gateway,
         instruction_for=instruction_for,
+        prepared_decision_for=build_prepared_decision_driver(app_factory),
         checkpointer_for=lambda tenant_id: build_graph_checkpointer(
             checkpoint_dsn, tenant_id=tenant_id
         ),

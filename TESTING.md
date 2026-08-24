@@ -531,6 +531,37 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 | `test/harness/test_redacted_summary_read_path.py` | 정제 요약을 **읽는 경로**가 실제로 이어져 있는가 |
 | `test/harness/test_reassign_target_source.py` | 재배정 대상 id 의 **출처** |
 
+#### C6 Phase 6 — 확정 집행 루프의 가운데 칸 (배선 2026-08-24)
+
+점주가 "확정 승인 요청" 을 누르면 도는 사슬은 셋인데 **가운데가 없었다**:
+
+    ① 승인요청 → 불변 preparation + `graph_runs` 의 peo01 run          ✅
+    ② `/tick` claim → **결정론 결정** → `approval_requests` 1행          ❌ → ✅
+    ③ 점주 승인 → aggregate saga 가 shift 커밋 + 직원 알림              ✅
+
+②를 만드는 `PostgresSchedulePreparedDecisionResolver` 는 실재했지만 **부르는 곳이
+production 에 0건**이었다(PLAN_44 가 실행 층을 들어낼 때 소비자가 함께 사라졌고 PLAN_45 의
+도너 그래프는 결정론 경로를 다시 붙이지 않았다). run 은 만들어지고 상태는 `queued` 로
+정직하게 남는데 검토함이 비고, 그 0행은 *"승인할 것이 없다"* 와 구별되지 않았다.
+
+🔒 **지시 매핑이 아니라 결정론으로 붙였다.** 확정 집행의 판단은 이미 preparation 에 얼려
+`aggregate_payload_hash` 로 결속돼 있다 — 모델이 다시 판단하면 얼려 둔 것과 갈라지고, 그
+어긋남은 점주가 누른 **뒤에** 드러난다. resolver 가 `product_preparation` authority 가 아닌
+run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`EXECUTING_CAPABILITIES` 도 그대로 비어 있다).
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 결정론 갈래가 **지시 조회보다 먼저** 돈다 (peo01 은 매핑이 없어 뒤에 두면 그 자리에서 거부된다) | `test/unit/agents/test_tick_driver_composition.py` |
+| 얼려 둔 결정 1개 = 승인 행 1개 · 정책이 막으면 대기열에 **안 올라간다** · 요약 없으면 거부 | `test/unit/agents/test_prepared_decision_seam.py` |
+| **실 PG 에 F03 행이 실제로 생기는가** (묶음 해시 일치 · outbox 0) | `test/integration/test_product_workflow_gateway_pg.py` |
+| 조립 지점이 **하나**인가 · 지시 매핑이 열리지 않았는가 | `test/harness/test_prepared_decision_consumer.py` |
+
+🔴 **통합 테스트가 없었으면 배선은 조용히 실패했을 것이다.** 게이트웨이에 durable quota 를
+주지 않아 R3 도구가 `durable quota enforcer unavailable` 로 **영구 거부**되고 있었다 —
+단위 테스트는 게이트웨이를 대역으로 바꾸므로 이 자리를 보지 못하고, 밖에서는 그 거부가
+*"검토함이 비어 있다"* 와 똑같이 보인다([[hard-fail-default-needs-a-supplier]]).
+뮤테이션으로 그 자리를 되돌려 확인했다 — 통합 테스트 1건만 발화한다.
+
 **② 들어가는 길이 없다 (도달 불가 화면)**
 
 | 센서 | 지키는 사실 |

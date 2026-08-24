@@ -262,6 +262,13 @@ class PostgresSchedulePreparedDecisionResolver:
             tool_decision=prepared.decision,
         )
         return result, {
+            # 🔴 **무엇이 나가는지는 도메인이 말한다** (PLAN_54 C6 Phase 6). 접합부가 문장을
+            #    지어내면 F03 어휘가 두 곳에 생긴다. 없으면 검토함은 도구 이름과 64자리
+            #    해시만 보여 주고, 그때 승인은 형식이 된다.
+            "action_preview": (
+                f"근무표 확정 — 초안 v{preparation['draft_version']} · "
+                f"직원 알림 {len(preparation['recipient_ids'])}명"
+            ),
             "aggregate_steps": preparation["aggregate_steps"],
             "execute_before": preparation["execute_before"].astimezone(UTC).isoformat(),
             "job_type": "aggregate_saga",

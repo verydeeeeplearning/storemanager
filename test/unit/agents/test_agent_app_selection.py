@@ -83,6 +83,7 @@ def test_the_driver_refuses_to_run_without_an_explicit_execution_decision() -> N
             approvals=object(),
             gateway=object(),
             instruction_for=lambda _c: "무엇을 하라",
+            prepared_decision_for=lambda _c, _s: None,
             checkpointer_for=lambda _t: None,
             store_for=lambda _s: object(),
             notifier_for=lambda _c, _s: object(),

@@ -24,6 +24,7 @@ from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import RunContext
 from src.infrastructure.composition import build_agent_tick_driver
 from src.infrastructure.kernel.run_queue import ClaimedRun
+from src.infrastructure.runtime.tick import DriveOutcome
 
 from test.builders import make_identity, make_policy
 
@@ -142,12 +143,14 @@ def _build(
     approvals: Any,
     gateway: Any,
     instruction_for: Any = lambda _c: "오늘 확인할 것",
+    prepared_decision_for: Any = lambda _c, _s: None,
 ) -> Any:
     return build_agent_tick_driver(
         resolve_context=resolve_context,
         approvals=approvals,
         gateway=gateway,
         instruction_for=instruction_for,
+        prepared_decision_for=prepared_decision_for,
         checkpointer_for=lambda _tenant: __import__(
             "langgraph.checkpoint.memory", fromlist=["InMemorySaver"]
         ).InMemorySaver(),
@@ -196,6 +199,7 @@ def test_missing_instruction_source_fails_closed() -> None:
             approvals=_Approvals(),
             gateway=_Gateway(),
             instruction_for=None,  # type: ignore[arg-type]
+            prepared_decision_for=lambda _c, _s: None,
             checkpointer_for=lambda _t: None,
         )
 
@@ -250,6 +254,7 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=lambda _c: "오늘 확인할 것",
+        prepared_decision_for=lambda _c, _s: None,
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: InMemoryStore(),
@@ -285,6 +290,7 @@ def test_the_instruction_is_capability_scoped() -> None:
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=instruction,
+        prepared_decision_for=lambda _c, _s: None,
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: InMemoryStore(),
@@ -394,6 +400,7 @@ def test_the_driver_refuses_to_run_without_a_bound_notifier() -> None:
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=lambda _c: "지시",
+        prepared_decision_for=lambda _c, _s: None,
         checkpointer_for=lambda _t: None,
         store_for=lambda _scope: InMemoryStore(),
         # PLAN_54 C3 Phase 3·4: 이 테스트가 재는 것은 다른 가드다 — 집행 판정은
@@ -448,6 +455,7 @@ def test_the_driver_refuses_to_run_without_a_grounding_axis() -> None:
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=lambda _c: "지시",
+        prepared_decision_for=lambda _c, _s: None,
         checkpointer_for=lambda _t: None,
         store_for=lambda _scope: InMemoryStore(),
         # PLAN_46 Phase 5.2: 조사 착수는 명시 주입이다. 테스트는 "안 한다"를 말로 한다.
@@ -553,3 +561,60 @@ def test_agent_driver_cannot_be_assembled_without_a_tracer() -> None:
 
     with pytest.raises(TypeError):
         comp._build_default_agent_driver(lambda: None)  # type: ignore[call-arg]
+
+
+def test_a_prepared_decision_is_driven_before_the_instruction_is_looked_up() -> None:
+    """🔴 F03 확정 집행이 정확히 여기서 끊겨 있었다 (PLAN_54 C6 Phase 6).
+
+    `peo01` 에는 지시 매핑이 **없고 그것이 옳다** — 확정 집행은 서버가 preparation 에
+    얼려 둔 것을 그대로 집행하는 일이지 모델이 다시 판단할 일이 아니다. 그러니 결정론
+    갈래는 지시 조회 **앞**에 있어야 한다. 뒤에 두면 그 run 은 조회에서 먼저 거부되고,
+    증상은 조용하다 — 검토함이 비고 그 0행은 "승인할 것이 없다" 와 구별되지 않는다.
+
+    🔒 순서를 **호출 여부**로 잰다. 결과만 보면 갈래가 뒤에 있어도 우연히 같은 값이
+       나올 수 있다([[grep-shaped-conclusions]] 의 순서 판정 형태).
+    """
+
+    asked: list[str] = []
+
+    def instruction_for(capability: str) -> str | None:
+        asked.append(capability)
+        return None
+
+    staged = DriveOutcome(
+        done=False,
+        event_name="agent.prepared_staged",
+        payload_ref="approval:approval-1",
+        termination_reason="waiting_approval",
+    )
+    driver = _build(
+        resolve_context=_Resolver(_ctx(capability="peo01")),
+        approvals=_Approvals(),
+        gateway=_Gateway(),
+        instruction_for=instruction_for,
+        prepared_decision_for=lambda _c, _s: staged,
+    )
+
+    assert driver(_claimed(), _Scope()) is staged
+    assert asked == [], (
+        "지시를 먼저 조회했다 — peo01 은 매핑이 없어 그 자리에서 거부되고, "
+        "얼려 둔 결정은 승인 대기열에 닿지 못한다."
+    )
+
+
+@pytest.mark.security
+def test_the_prepared_decision_branch_is_an_explicit_decision_not_a_default() -> None:
+    """🚨 침묵이 기본값이 되면 얼려 둔 결정이 **조용히** 갈 곳을 잃는다.
+
+    `store_for`·`notifier_for`·`grounding_for`·`research_for`·`executes` 와 같은 규칙이다 —
+    끄고 싶으면 그렇게 말하는 함수를 주면 된다(`lambda _c, _s: None`).
+    """
+
+    with pytest.raises(InvalidValue, match="prepared-decision"):
+        build_agent_tick_driver(
+            resolve_context=_Resolver(_ctx()),
+            approvals=_Approvals(),
+            gateway=_Gateway(),
+            instruction_for=lambda _c: "지시",
+            checkpointer_for=lambda _t: None,
+        )
