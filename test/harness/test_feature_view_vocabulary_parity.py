@@ -47,8 +47,12 @@ def _literal_members(path: Path, name: str) -> set[str]:
             if name in targets:
                 subscript = node.value
         elif isinstance(node, ast.AnnAssign) and isinstance(node.annotation, ast.Subscript):
+            # 🔴 2026-08-24: 이 가지가 `name == "calculation_status"` 로 못박혀 있었다 —
+            #    다른 필드(예: `preparation_boundary: Literal[...]`)의 pydantic 필드 선언은
+            #    구조가 같은데도 이 조건에서 조용히 걸러졌다. 이름 조건은 바로 아래
+            #    `target.id == name` 이 이미 하고 있어 중복이었으므로 지운다.
             base = node.annotation.value
-            if isinstance(base, ast.Name) and base.id == "Literal" and name == "calculation_status":
+            if isinstance(base, ast.Name) and base.id == "Literal":
                 target = node.target
                 if isinstance(target, ast.Name) and target.id == name:
                     subscript = node.annotation
@@ -168,6 +172,53 @@ def test_grant_eligibility_literals_exist_in_the_backend_contract() -> None:
     assert backend <= tone, f"색이 없는 판정 값: {sorted(backend - tone)}"
 
 
+def _literals_compared_inside(function: str) -> set[str]:
+    """이름 붙은 함수 **본문 안**에서 비교하는 리터럴.
+
+    🔴 `_web_compared_literals` 는 `data.<field>` 나 그 한 홉 별칭만 따라간다. 값이
+       **함수 파라미터로 건네지면**(`grantBoundaryNote(data.preparation_boundary)`) 그
+       추적이 닿지 않아 아무 센서도 그 비교를 보지 못한다 — M1 Exit ① 실측(2026-08-24)에서
+       이 모양 하나가 무검증으로 남아 있었다.
+    """
+    source = _FEATURE_VIEWS.read_text(encoding="utf-8")
+    source = re.sub(r"//[^\n]*", "", source)
+    source = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
+    pattern = re.compile(rf"function {re.escape(function)}\([^)]*\)[^{{]*\{{(.*?)\n\}}", re.DOTALL)
+    match = pattern.search(source)
+    assert match is not None, (
+        f"{function} 함수 본문을 못 찾았다 — 이름이 바뀌었으면 이 센서도 따라가야 한다"
+    )
+    return set(re.findall(r"[!=]==\s*'([a-z_]+)'", match.group(1)))
+
+
+def test_grant_preparation_boundary_literal_exists_in_the_backend_contract() -> None:
+    """지원사업 화면이 스스로 말하는 **처리 범위**(C9) — M1 Exit ① 실측에서 유일한 공백.
+
+    🔒 이 문장은 박아 둔 것이 아니라 봉투에서 **읽어서** 낸다 — 계약이 경계를 넓혔을 때
+       (외부 제출이 열렸을 때) 화면이 옛 약속을 계속 말하지 않게 하려는 설계다. 그런데
+       읽는 값이 계약에 없으면 비교가 **항상 거짓**이 되어, 화면은 매번
+       *"처리 범위를 확인하지 못했습니다"* 로 떨어진다. 설계의 의도가 정확히 뒤집히는데
+       렌더는 성공한다.
+    """
+    backend = _literal_members(_GRANTS, "preparation_boundary")
+    assert backend, "preparation_boundary Literal 을 읽지 못했다 — 센서가 공허하다"
+
+    web = _literals_compared_inside("grantBoundaryNote")
+    assert web, "경계 문장이 비교하는 리터럴을 찾지 못했다 — 센서가 공허하다"
+
+    unknown = web - backend
+    assert not unknown, (
+        f"웹이 백엔드에 없는 값과 비교한다: {sorted(unknown)}. 계약값은 {sorted(backend)} 다. "
+        "이 비교가 어긋나면 화면이 자기 처리 범위를 영원히 '확인하지 못했다'고 말한다."
+    )
+    # 🔒 그 함수에 **계약 필드가 실제로 건네지는가**. 안 그러면 위 대조가 공허하다 —
+    #    함수가 옳아도 아무도 그 함수를 계약 필드로 부르지 않을 수 있다.
+    source = _FEATURE_VIEWS.read_text(encoding="utf-8")
+    assert "grantBoundaryNote(data.preparation_boundary)" in source, (
+        "경계 문장 함수가 계약 필드로 불리지 않는다 — 값을 바꿔도 화면이 반응하지 않는다."
+    )
+
+
 def test_the_sensor_actually_catches_a_wrong_literal() -> None:
     """🔒 양성 대조 — 이 검사가 무엇을 잡는지 스스로 증명한다.
 
@@ -179,3 +230,12 @@ def test_the_sensor_actually_catches_a_wrong_literal() -> None:
         "'calculated' 가 계약에 생겼다면 이 양성 대조를 다른 값으로 바꿔라"
     )
     assert {"calculated"} - backend == {"calculated"}
+
+
+def test_the_boundary_sensor_actually_catches_a_wrong_literal() -> None:
+    """🔒 양성 대조 — `grantBoundaryNote` 쪽도 같은 방식으로 스스로 증명한다."""
+    backend = _literal_members(_GRANTS, "preparation_boundary")
+    assert "unbounded" not in backend, (
+        "'unbounded' 가 계약에 생겼다면 이 양성 대조를 다른 값으로 바꿔라"
+    )
+    assert {"unbounded"} - backend == {"unbounded"}

@@ -29,7 +29,11 @@ _DOM_SETUP = _ROOT / "web" / "test" / "setup-dom.ts"
 
 # 🔒 몫별 하한. 합계(`.test.ts` + `.test.tsx`)로 세면 lib 테스트가 늘어난 것이
 #    컴포넌트 테스트가 사라진 것을 가려 준다.
-_MIN_COMPONENT_TEST_FILES = 1
+#
+# 🔴 2026-08-24 정정: 이 값이 **1** 이었다 — M1 Exit ④(PLAN_54 §2)가 요구하는 "6장 이상"과
+#    다른 숫자였고, 실제로는 20장이 있어 하한이 19장을 지워도 침묵했다. 6으로 올린다.
+#    실측치(20)로 맞추지 않는다 — 그러면 화면 하나 늘 때마다 이 파일이 머지 소음이 된다.
+_MIN_COMPONENT_TEST_FILES = 6
 
 
 def test_vitest_collects_tsx_tests() -> None:
