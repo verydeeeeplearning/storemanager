@@ -646,7 +646,7 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 | 모듈 | 매장 절 | 수리 전 | 수리 후 |
 |---|---|---|---|
 | `operation_sessions.py` | 17곳 | **17곳 전부 초록** | 5곳 발화 (12곳 잔여) |
-| `schedules.py` | 17곳 | **17곳 전부 초록** | 미착수 |
+| `schedules.py` | 17곳 | **17곳 전부 초록** | 2곳 발화 (근무표 화면이 읽는 두 축) |
 | `finance.py` | 2곳 | 또래 표준 스위트만 잡음(2·3건) | + 마진 화면의 **직접** 증인 |
 
 ⚠️ **마진은 비어 있지 않았다.** 두 절 다 `test_margin_peer_baseline_pg.py` 가 잡고 있었다 —
@@ -658,12 +658,15 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 |---|---|
 | 매장별 매출·**매장별 단가**가 섞이지 않는가 (**양방향**) | `test/integration/test_margin_api_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
 | 점검 목록이 물은 매장만 보여주는가 (**양방향**) | `test/integration/test_operation_session_list_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
+| 근무표의 **주기와 확정 시프트**가 물은 매장 것뿐인가 (**양방향** · 점주·점장 둘 다) | `test/integration/test_schedule_api_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
 | 남의 매장 세션을 id 로 집을 수 없는가 — **점주·점장 두 층 모두** | 같은 클래스 (`@pytest.mark.security`) |
 
-🔒 **잔여를 여기 적어 둔다** — `operation_sessions.py` 12곳, `schedules.py` 17곳이 아직
+🔒 **잔여를 여기 적어 둔다** — `operation_sessions.py` 12곳, `schedules.py` 15곳이 아직
 초록이다. 다만 12곳 중 상당수는 **바깥 필터에 가려 관측 불가**일 수 있다(세션을 매장으로
 좁혀 찾은 뒤 그 세션의 항목·증빙·감사를 읽는 절들). 그것은 아직 **가설이지 측정이 아니다** —
 가려진 것과 비어 있는 것을 구별하려면 바깥 절과 함께 무력화해 봐야 한다.
+
+⚠️ **근무표 쪽은 성격이 다르다.** 점검 세션과 달리 `schedule_cycles`·`shifts`·`schedule_vacancies` 에는 매장을 아는 RLS 가 **하나도 없어서**(위 표) 남은 15곳은 점장·직원 경로까지 전부 질의의 절 하나에 걸려 있다. 덮은 2곳은 근무표 **화면이 읽는** 두 축(주기 L1521 · 확정 시프트 L1551)이고, 나머지는 초안·공석·가용성·근태 결속 경로다.
 
 **웹 쪽 하네스 (vitest)** — `pnpm --dir web test:unit`
 

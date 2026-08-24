@@ -33,6 +33,10 @@ _STAFF_B = "staff-b"
 _STAFF_AFTER_SNAPSHOT = "staff-after-snapshot"
 _RUNTIME_REQUESTER = "33333333-3333-4333-8333-333333333333"
 _RUNTIME_REVIEWER = "44444444-4444-4444-8444-444444444444"
+#: 🔒 같은 **테넌트 A** 의 두 번째 매장. `DB_STORE_B` 는 테넌트 B 라 RLS 가 먼저 막는다 —
+#: 그리고 근무표 테이블에는 매장을 아는 RLS 정책이 **하나도 없다**(`pg_policies` 실조회).
+_STORE_A2 = "aaaaaaaa-2222-4222-8222-222222222222"
+_MANAGER_A2 = "schedule-manager-a2"
 
 
 @pytest.fixture
@@ -69,6 +73,9 @@ def schedule_client(pg_admin, app_conn_factory):
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
         "manager": ProductIdentity(DB_TENANT_A, _MANAGER, "store_manager", DB_STORE_A),
+        # 매장 전환기가 두 번째 매장을 고른 **같은** 점주 · 그 매장에만 소속된 점장.
+        "owner-a2": ProductIdentity(DB_TENANT_A, _OWNER, "owner", _STORE_A2),
+        "manager-a2": ProductIdentity(DB_TENANT_A, _MANAGER_A2, "store_manager", _STORE_A2),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
         "staff-a": ProductIdentity(DB_TENANT_A, _STAFF_A, "staff", DB_STORE_A),
         "staff-b": ProductIdentity(DB_TENANT_A, _STAFF_B, "staff", DB_STORE_A),
@@ -95,18 +102,24 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _create_cycle(client: TestClient) -> str:
+def _create_cycle(
+    client: TestClient,
+    *,
+    store_id: str = DB_STORE_A,
+    token: str = "manager",
+    idempotency_key: str = "cycle:2026-07-13",
+) -> str:
     response = client.post(
         "/v1/schedules/cycles",
-        headers=_auth("manager"),
+        headers=_auth(token),
         json={
-            "store_id": DB_STORE_A,
+            "store_id": store_id,
             "week_start": _WEEK.isoformat(),
             "timezone": "Asia/Seoul",
-            "idempotency_key": "cycle:2026-07-13",
+            "idempotency_key": idempotency_key,
         },
     )
-    assert response.status_code == 201
+    assert response.status_code == 201, response.text
     return response.json()["id"]
 
 
@@ -655,3 +668,133 @@ def test_availability_subject_is_always_derived_from_verified_staff_identity(sch
         "SELECT staff_id FROM schedule_availability_versions WHERE cycle_id=%s",
         (cycle_id,),
     ).fetchall() == [{"staff_id": _STAFF_A}]
+
+
+class TestTwoStoresOfOneTenantStayApart:
+    """🔴 근무표에는 매장을 아는 RLS 가 **하나도 없다** (2026-08-24).
+
+    `pg_policies` 를 DB 에 직접 물었다 — `schedule_cycles`·`shifts`·`schedule_vacancies` 의
+    정책은 전부 `tenant_id = app.current_tenant_id()` 뿐이다. 즉 한 테넌트의 두 매장을
+    갈라 놓는 것은 질의의 `AND store_id=%s` 이고, 그것은 **모든 역할**에 대해 유일하다
+    (점검 세션은 점장·직원 쪽만은 RLS 가 한 번 더 막아 준다 — 여기는 그것도 없다).
+
+    실측: `schedules.py` 의 매장 절 **17곳을 하나씩** `(store_id=%s OR TRUE)` 로 바꿔
+    관련 스위트를 돌렸더니 **17번 모두 168건 전부 초록**이었다. 한 곳도 빠짐없이 무검증이다.
+
+    이유는 씨앗이다 — 이 파일의 두 번째 매장은 `DB_STORE_B` = **테넌트 B** 라 RLS 가 먼저
+    막는다. 그러니 매장 절이 통째로 빠져도 교차테넌트 테스트는 초록이다.
+
+    ⚠️ 화면으로 옮기면: 점주가 `StoreSwitcher` 로 매장을 바꿨는데 근무표에 **다른 매장의
+       주기와 초안**이 함께 뜬다. 화면은 정상으로 렌더되고 목록만 조용히 길어진다.
+    """
+
+    def _open_second_store(self, pg_admin) -> None:
+        pg_admin.execute(
+            "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A2')",
+            (_STORE_A2, DB_TENANT_A),
+        )
+        for actor, role in ((_MANAGER_A2, "store_manager"), (_STAFF_A, "staff")):
+            pg_admin.execute(
+                "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+                "VALUES (%s,%s,%s,%s,%s,'active')",
+                (str(uuid4()), DB_TENANT_A, actor, _STORE_A2, role),
+            )
+
+    @staticmethod
+    def _read(client: TestClient, token: str, store_id: str) -> dict[str, list[str]]:
+        """이 화면이 읽는 **두 축**을 함께 돌려준다.
+
+        🔒 주기만 보면 절반이다 — 뮤테이션 실측에서 주기 질의(L1521)는 잡혔지만 확정 시프트
+           질의는 그대로 초록이었다. 점주가 근무표에서 실제로 보는 것은 시프트 쪽이다.
+        """
+
+        listing = client.get(
+            "/v1/schedules",
+            headers=_auth(token),
+            params={
+                "store_id": store_id,
+                "date_from": _WEEK.isoformat(),
+                "date_to": "2026-07-19",
+            },
+        )
+        assert listing.status_code == 200, listing.text
+        data = listing.json()["data"]
+        return {
+            "cycles": [str(item["id"]) for item in data["cycles"]],
+            "shifts": [str(item["staff_id"]) for item in data["confirmed_shifts"]],
+        }
+
+    @classmethod
+    def _cycles(cls, client: TestClient, token: str, store_id: str) -> list[str]:
+        return cls._read(client, token, store_id)["cycles"]
+
+    @staticmethod
+    def _commit_shift(pg_admin, store_id: str, staff_id: str) -> None:
+        """확정 시프트 1건. 승인 사슬을 통과시키지 않고 직접 심는다 — 여기서 재는 것은
+        승인 흐름이 아니라 **읽기 질의가 매장을 가르는가**이기 때문이다."""
+
+        pg_admin.execute(
+            "INSERT INTO shifts(id,tenant_id,store_id,staff_id,start_at,end_at,"
+            "break_minutes,role,status) VALUES (%s,%s,%s,%s,%s,%s,0,'staff','committed')",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                store_id,
+                staff_id,
+                datetime(2026, 7, 14, 1, tzinfo=UTC),
+                datetime(2026, 7, 14, 9, tzinfo=UTC),
+            ),
+        )
+
+    def test_the_schedule_list_shows_only_the_store_that_was_asked_for(self, schedule_client):
+        client, admin = schedule_client
+        self._open_second_store(admin)
+
+        at_a = _create_cycle(client)
+        at_a2 = _create_cycle(
+            client, store_id=_STORE_A2, token="manager-a2", idempotency_key="cycle:a2"
+        )
+        for cycle_id, token in ((at_a, "manager"), (at_a2, "manager-a2")):
+            drafted = client.post(
+                f"/v1/schedules/cycles/{cycle_id}/drafts",
+                headers=_auth(token),
+                json=_draft_payload(0, key=f"draft:{cycle_id}"),
+            )
+            assert drafted.status_code == 201, drafted.text
+
+        self._commit_shift(admin, DB_STORE_A, _STAFF_A)
+        self._commit_shift(admin, _STORE_A2, _STAFF_B)
+
+        first = self._read(client, "owner", DB_STORE_A)
+        second = self._read(client, "owner-a2", _STORE_A2)
+
+        assert first["cycles"] == [at_a], (
+            "다른 매장의 근무 주기가 이 매장 목록에 섞였다 — 질의의 매장 절이 무시되고 있다. "
+            "화면은 정상으로 렌더되고 목록만 조용히 길어진다."
+        )
+        assert first["shifts"] == [_STAFF_A], (
+            "다른 매장의 확정 시프트가 이 매장 근무표에 떴다 — 점주는 자기 매장에 없는 "
+            "사람이 근무하는 것으로 본다."
+        )
+        # 🔒 반대 방향도 본다. 한쪽만 보면 *"항상 A 만 돌려준다"* 는 구현도 통과한다.
+        assert second["cycles"] == [at_a2]
+        assert second["shifts"] == [_STAFF_B]
+
+    @pytest.mark.security
+    def test_a_manager_of_one_store_never_sees_the_other_stores_cycle(self, schedule_client):
+        """🔒 점장에게도 RLS 백스톱이 **없다**.
+
+        점검 세션 쪽은 `f02_has_store_role` 이 점장·직원 경로를 한 번 더 막아 준다.
+        근무표에는 그 정책이 없으므로, 매장 절이 어긋나면 점장이 자기 매장 화면에서
+        **다른 매장의 근무 주기**를 본다 — 403 이 아니라 정상 200 이라 흔적이 없다.
+        """
+
+        client, admin = schedule_client
+        self._open_second_store(admin)
+        at_a = _create_cycle(client)
+        at_a2 = _create_cycle(
+            client, store_id=_STORE_A2, token="manager-a2", idempotency_key="cycle:a2"
+        )
+
+        assert self._cycles(client, "manager", DB_STORE_A) == [at_a]
+        assert self._cycles(client, "manager-a2", _STORE_A2) == [at_a2]
