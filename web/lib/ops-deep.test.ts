@@ -44,7 +44,28 @@ function draft(overrides: Record<string, unknown> = {}) {
   return {
     id: 'd1',
     version: 3,
-    assignments: [{ assignment_id: 'a1' }, { assignment_id: 'a2' }],
+    // 🔴 종전에는 `[{ assignment_id: 'a1' }, ...]` 로 충분했다 — 파서가 **개수만** 세고
+    //    나머지를 버렸기 때문이다. 그래서 이 픽스처는 계약을 검사하는 것이 아니라
+    //    그저 길이가 2 였다. 이제 근무표 매트릭스가 그 줄을 읽으므로(PLAN_55 C4)
+    //    백엔드가 실제로 보내는 모양(`ScheduleAssignmentDTO`)을 그대로 쓴다.
+    assignments: [
+      {
+        assignment_id: 'a1',
+        staff_id: 'staff-1',
+        start_at: '2026-08-25T00:00:00Z',
+        end_at: '2026-08-25T09:00:00Z',
+        role: '홀',
+        break_minutes: 60,
+      },
+      {
+        assignment_id: 'a2',
+        staff_id: 'staff-2',
+        start_at: '2026-08-26T00:00:00Z',
+        end_at: '2026-08-26T08:00:00Z',
+        role: null,
+        break_minutes: 0,
+      },
+    ],
     uncovered_slots: [],
     hard_violations: [],
     blocking_inputs: [],
@@ -117,6 +138,56 @@ describe('parseScheduleBoard', () => {
     expect(board?.drafts[0].blockers[0].detail).toContain('staff-1');
     // 🔴 조문을 통째로 버리고 있었다. 점주가 가장 알고 싶은 것이 *왜 못 하나* 다.
     expect(board?.drafts[0].blockers[0].detail).toContain('근로기준법 제54조(휴게)');
+  });
+
+  it('🔴 위반이 누구 것인지를 **이름**으로 말한다 (PLAN_56 Phase 7)', () => {
+    // 🔴 실 데이터에서 `staff_id` 는 UUID 다. 확정을 막는 사유를 보여주는 자리에
+    //    `3b750b4d-a174-… — 연속근무 7일` 이라고 적으면 점주는 고칠 수가 없다.
+    const board = parseScheduleBoard(
+      scheduleEnvelope([
+        draft({
+          assignments: [
+            {
+              assignment_id: 'a1',
+              staff_id: '3b750b4d-a174-5b23-b308-8bae0e625e1d',
+              staff_name: '박준호',
+              start_at: '2026-08-25T00:00:00Z',
+              end_at: '2026-08-25T09:00:00Z',
+              role: '바리스타',
+              break_minutes: 30,
+            },
+          ],
+          hard_violations: [
+            {
+              code: 'consecutive_days_exceeded',
+              detail: '연속근무 7일 > 6일(주휴일 미보장)',
+              staff_id: '3b750b4d-a174-5b23-b308-8bae0e625e1d',
+              rule_ref: '근로기준법 제55조(휴일)',
+            },
+          ],
+        }),
+      ]),
+    );
+    expect(board?.drafts[0].blockers[0].detail).toContain('박준호');
+    expect(board?.drafts[0].blockers[0].detail).not.toContain('3b750b4d');
+  });
+
+  it('🔒 이름을 모르는 id 는 **그대로 둔다** — 지어낸 이름보다 낯선 id 가 낫다', () => {
+    const board = parseScheduleBoard(
+      scheduleEnvelope([
+        draft({
+          hard_violations: [
+            {
+              code: 'consecutive_days_exceeded',
+              detail: '연속근무 7일',
+              staff_id: 'staff-없는사람',
+              rule_ref: '근로기준법 제55조(휴일)',
+            },
+          ],
+        }),
+      ]),
+    );
+    expect(board?.drafts[0].blockers[0].detail).toContain('staff-없는사람');
   });
 
   it('🔒 충돌 코드는 조문이 없다 — 빈 자리를 만들지 않는다', () => {

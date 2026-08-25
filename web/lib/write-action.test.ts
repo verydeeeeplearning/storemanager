@@ -41,6 +41,7 @@ const FOREIGN: Record<SubjectName, readonly string[]> = {
   campaign: ['사고', '발주', '고객', '지원사업'],
   dossier: ['사고', '발주', '고객', '홍보'],
   dossierStart: ['사고', '발주', '고객', '홍보'],
+  manualCheck: ['사고', '발주', '고객', '홍보', '지원사업'],
 };
 
 describe('영구 차단과 일시 장애를 접지 않는다', () => {

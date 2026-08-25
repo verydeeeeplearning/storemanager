@@ -187,6 +187,10 @@ _DEFINITIONS = (
             "check_manual_submission",
             "propose_manual",
             "notify_in_app",
+            # 🔴 집행 도구는 **아직 없다**(PLAN_55 T4). 2026-08-24 에 `"execute"` 를 여기
+            #    넣었는데 그 이름은 `TOOL_SPECS` 에 존재하지 않아 카탈로그가 실재하지 않는
+            #    도구를 선언한 상태가 됐다 — `test_capability_catalog_parity` 가 잡았다.
+            #    되돌린 이유와 다시 넣을 조건은 `instructions.EXECUTING_CAPABILITIES` 참조.
         ),
         max_risk_tier=ActionRiskTier.R2,
     ),
@@ -203,6 +207,11 @@ _DEFINITIONS = (
             "schedule_validate",
             "propose_schedule",
             "schedule_confirm",
+            # 🔴 `execute` 를 **의도적으로 넣지 않는다**. F03 확정 집행은 결정론 경로가
+            #    소유한다(`PostgresSchedulePreparedDecisionResolver`, 2026-08-24 배선).
+            #    판단이 preparation 에 얼려 `aggregate_payload_hash` 로 결속돼 있어서
+            #    자유 텍스트 ReAct 가 다시 판단하면 갈라진다 — 그 어긋남은 점주가 승인을
+            #    누른 뒤에야 드러난다. `test_prepared_decision_consumer.py` 가 지킨다.
         ),
         max_risk_tier=ActionRiskTier.R3,
     ),
@@ -217,6 +226,7 @@ _DEFINITIONS = (
             "notify_attendance",
             "notify_in_app",
             "notify_send_staff",
+            # 🔴 exe01 과 같은 이유로 집행 도구 미선언 — `EXECUTING_CAPABILITIES` 참조.
         ),
         max_risk_tier=ActionRiskTier.R3,
     ),

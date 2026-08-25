@@ -41,6 +41,56 @@ _DB_SESSION_LOCK = (0x5705, 0x0DB1)  # 임의 상수 — 이 레포의 storeos �
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    # 🔴 **아래 42개는 목록에 없어서 비워지지 않고 있었다** (2026-08-25, PLAN_57 Phase 2).
+    #
+    #    대부분은 부모 표의 `TRUNCATE ... CASCADE` 에 딸려 우연히 비워졌다 — 그래서
+    #    아무도 몰랐다. 부모가 안 더러운 실행에서는 그 행이 **다음 테스트로 샌다**.
+    #
+    # 🥇 사람이 세지 않는다: `test/integration/test_db_isolation_covers_every_table.py`
+    #    가 카탈로그와 이 목록을 맞대고, 새 표를 만들면서 여기 더하는 것을 잊으면
+    #    **그 자리에서** 빨개진다([[sync-list-cannot-count-itself]]).
+    "agent_store",
+    "campaign_observations",
+    "campaign_opportunities",
+    "campaign_plan_versions",
+    "customer_profiles",
+    "customer_segment_members",
+    "incident_closure_attestations",
+    "incident_events",
+    "incident_facts",
+    "incident_runbook_versions",
+    "incident_step_attestations",
+    "incidents",
+    "location_scenarios",
+    "manual_campaign_result_attestations",
+    "margin_exceptions",
+    "margin_snapshots",
+    "menu_variable_costs",
+    "notification_preferences",
+    "okf_ingest_jobs",
+    "okf_upload_events",
+    "operation_item_evidence",
+    "operation_notification_previews",
+    "operation_session_audit_events",
+    "operation_session_items",
+    "operation_sessions",
+    "operation_template_items",
+    "operation_templates",
+    "redacted_summaries",
+    "sandbox_execution_attempts",
+    "schedule_approval_preparations",
+    "schedule_approval_runtime_links",
+    "schedule_availability_versions",
+    "schedule_confirmations",
+    "schedule_cycles",
+    "schedule_draft_versions",
+    "schedule_vacancies",
+    "schedule_vacancy_artifacts",
+    "staff_invitations",
+    "store_fixed_costs",
+    "store_onboarding_events",
+    "tenant_daily_run_usage",
+    "tenant_run_quota_charges",
     "watch_detection_queue",
     "watch_source_health",
     "grant_dossier_results",
@@ -127,6 +177,9 @@ _DB_TABLES = (
     "sales",
     "menu_costs",
     "shifts",
+    # 판정 로그는 증빙보다 **먼저** 온다(자식 → 부모). TRUNCATE 는 CASCADE 라 순서가
+    # 강제는 아니지만, 목록을 읽는 사람에게 의존 방향을 보여 준다.
+    "manual_check_judgments",
     "manual_checks",
     "users",
     "staff",

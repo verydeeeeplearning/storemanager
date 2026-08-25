@@ -2,12 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { seoulToday } from '@/lib/business-date';
 import {
+  AUTO_ASSIGN_DUE_TIMES,
+  autoAssignRefusalCopy,
   memberLabel,
   nextStatus,
   parseAssignableMembers,
   parseTaskList,
   remainingTaskLabel,
+  staffTaskAutoAssignBody,
+  staffTaskBody,
   taskStatusLabel,
   type AssignableMember,
   type StaffTask,
@@ -44,14 +49,41 @@ async function readList<T>(url: string, parse: (payload: unknown) => T | null) {
   return parse(await response.json().catch(() => null));
 }
 
+/**
+ * 담당자 선택칸의 *"시스템이 고르게 하기"* 값.
+ *
+ * 🔒 인증 주체 id 는 이런 모양일 수 없으므로 실제 담당자와 **섞이지 않는다.** 빈 문자열을
+ *    재활용하면 *"안 골랐다"* 와 구별이 사라진다.
+ */
+const AUTO = '__auto__';
+
 export function StaffTaskBoard({ storeId }: { storeId: string }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [title, setTitle] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
+  // 🔒 **오늘로 시작한다.** 대부분의 지시는 오늘 것이고, 비워 두면 점주는 마감이 왜
+  //    필요한지 모른 채 빈 칸을 만난다. `seoulToday()` 는 영업일의 단일 출처다 —
+  //    브라우저 시간대로 계산하면 KST 00~09 시에 하루가 밀린다.
+  const [dueDate, setDueDate] = useState(() => seoulToday());
+  // 🔵 PLAN_57 Phase 5 — 자동배정. `AUTO` 는 담당자 id 가 될 수 없는 값이라 섞이지 않는다.
+  const [dueTime, setDueTime] = useState<string>(AUTO_ASSIGN_DUE_TIMES[2]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const scope = `storeId=${encodeURIComponent(storeId)}`;
+
+  /**
+   * 지금 입력으로 보낼 수 있는 payload — 없으면 `null` (버튼이 잠긴다).
+   *
+   * 🥇 버튼의 `disabled` 와 실제로 보내는 값이 **같은 함수**에서 나온다. 둘을 따로 적으면
+   *    한쪽만 고치는 날 *"눌리는데 아무 일도 안 일어나는"* 버튼이 된다
+   *    ([[upsert-tests-half-the-code]]).
+   */
+  const readyBody = (who: string) =>
+    who === AUTO
+      ? staffTaskAutoAssignBody({ storeId, title, dueDate, dueTime })
+      : staffTaskBody({ storeId, assigneeId: who, title, dueDate });
 
   const reload = useCallback(async () => {
     // 🔴 `try` 가 없으면 연결이 끊겼을 때 이 promise 가 그냥 reject 되고, 화면은
@@ -82,9 +114,52 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
     void reload();
   }, [reload]);
 
+  /**
+   * 자동배정 — **거절이 실패가 아니다** (PLAN_57 Phase 5).
+   *
+   * 🔒 상류는 정책이 없거나 근무자가 없으면 `200 {status:"refused"}` 를 돌려준다. 그것을
+   *    `write` 에 태우면 *"저장했다"* 로 읽혀 **아무 일도 안 일어났는데 폼이 비워진다.**
+   *    그래서 이 경로만 따로 읽는다.
+   */
+  async function autoAssign(body: unknown) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch('/api/staff-tasks/auto-assign', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(
+          typeof payload === 'object' && payload !== null && 'message' in payload
+            ? String((payload as { message: unknown }).message)
+            : '업무를 저장하지 못했습니다.',
+        );
+        return false;
+      }
+      const result = (payload ?? {}) as { status?: unknown; refusal?: unknown };
+      if (result.status !== 'assigned') {
+        // ⚠️ 폼을 **비우지 않는다.** 다시 시도할 것이 남아 있다(담당을 직접 고르기).
+        setNotice(autoAssignRefusalCopy(result.refusal));
+        return false;
+      }
+      await reload();
+      return true;
+    } catch {
+      setError('업무를 저장하지 못했습니다. 연결을 확인해 주세요.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function write(url: string, body: unknown, method: 'POST' | 'PATCH') {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       const response = await fetch(url, {
         method,
@@ -136,6 +211,12 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
       <p className="reg-hint" role="status">
         {remainingTaskLabel(load.tasks)}
       </p>
+      {/* 🔒 거절은 오류가 **아니다.** 붉은 경고로 그리면 점주는 고장이라고 읽는다. */}
+      {notice ? (
+        <p className="reg-hint" role="status">
+          {notice}
+        </p>
+      ) : null}
 
       {load.members.length === 0 ? (
         /* 🔒 "지시할 사람이 없다" 와 "못 불러왔다" 는 다르다. 여기는 전자이고, 원인이
@@ -161,27 +242,64 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
             value={assigneeId}
           >
             <option value="">받을 사람을 고르세요</option>
+            {/* 🔵 PLAN_57 Phase 5 — 근무 중인 사람 중에서 시스템이 고른다. */}
+            <option value={AUTO}>시스템이 고르게 하기</option>
             {load.members.map((member) => (
               <option key={member.assigneeId} value={member.assigneeId}>
                 {memberLabel(member)}
               </option>
             ))}
           </select>
+          {assigneeId === AUTO ? (
+            <>
+              {/* 🔴 **자동배정은 마감 *시각* 이 필요하다.** 담당을 직접 고를 때는 "그날까지"
+                  로 충분하지만(23:59), 자동배정은 *"그 시각에 근무 중인 사람"* 을 고르므로
+                  23:59 로 잡으면 **언제나 근무자 없음으로 거절**한다. */}
+              <label htmlFor="staff-task-due-time">언제까지 (시각)</label>
+              <select
+                id="staff-task-due-time"
+                onChange={(event) => setDueTime(event.target.value)}
+                value={dueTime}
+              >
+                {AUTO_ASSIGN_DUE_TIMES.map((time) => (
+                  <option key={time} value={time}>
+                    {time}
+                  </option>
+                ))}
+              </select>
+              <p className="reg-hint">
+                그 시각에 근무 중인 사람 중에서 가장 늦게까지 남는 분에게 배정합니다.
+              </p>
+            </>
+          ) : null}
+          {/* 🔴 **이 칸이 없으면 지시가 직원 화면에 뜨지 않는다** (실측 2026-08-24).
+              상류는 마감일로 하루치를 거르는데 마감이 비어 있으면 그 비교가 NULL 이라
+              한 번도 참이 되지 않는다. 그런데 점주 목록에는 멀쩡히 보이므로, 이 화면만
+              보면 지시가 전달된 것처럼 읽힌다. `staffTaskBody` 주석에 상세가 있다. */}
+          <label htmlFor="staff-task-due">언제까지</label>
+          <input
+            id="staff-task-due"
+            onChange={(event) => setDueDate(event.target.value)}
+            type="date"
+            value={dueDate}
+          />
           <div className="actions">
             <button
               className="button"
-              disabled={busy || title.trim().length === 0 || assigneeId === ''}
+              disabled={busy || readyBody(assigneeId) === null}
               onClick={async () => {
-                const sent = await write(
-                  '/api/staff-tasks',
-                  { storeId, assigneeId, title: title.trim() },
-                  'POST',
-                );
+                // 🔒 payload 를 손으로 짜지 않는다 — 그렇게 해서 `dueAt` 이 빠졌다.
+                const body = readyBody(assigneeId);
+                if (!body) return;
+                const sent =
+                  assigneeId === AUTO
+                    ? await autoAssign(body)
+                    : await write('/api/staff-tasks', body, 'POST');
                 if (sent) setTitle('');
               }}
               type="button"
             >
-              업무 지시하기
+              {assigneeId === AUTO ? '담당을 골라 지시하기' : '업무 지시하기'}
             </button>
           </div>
         </div>

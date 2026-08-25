@@ -20,6 +20,30 @@ export type SalesDraft = {
   readonly units: string;
 };
 
+/**
+ * 메뉴 1건에 재료비 **말고** 더 나가는 돈 (PLAN_56 Phase 3 · 피드백 P3).
+ *
+ * 🔴 **비워 두면 "0원" 이 아니라 "안 적었다" 이다.** 그래서 셋 다 비면 아무것도 보내지
+ *    않고, 하나라도 적었으면 **나머지도 요구한다** — 안 드는 항목에는 `0` 을 적게 한다.
+ *    빈 칸을 조용히 0으로 채우면 *"포장비가 안 드는 메뉴"* 라는 없는 사실이 저장된다.
+ */
+export type VariableCostDraft = {
+  readonly packaging: string;
+  readonly supplies: string;
+  readonly other: string;
+};
+
+/**
+ * 매장 **월 고정비** 한 칸 (PLAN_56 Phase 3).
+ *
+ * 🔒 영업일수는 **선택**이다. 안 적으면 일 목표를 그리지 않는다 — 30일로 짐작하면
+ *    주 5일 매장의 목표가 조용히 틀어지고, 틀린 목표는 맞는 목표와 똑같이 생겼다.
+ */
+export type FixedCostDraft = {
+  readonly monthly: string;
+  readonly operatingDays: string;
+};
+
 /** 왜 아직 보낼 수 없는지. 🔒 빈 배열이면 보낼 수 있다 — 버튼만 잠그지 않는다. */
 export type Blocker = { readonly field: string; readonly reason: string };
 
@@ -67,6 +91,54 @@ export function salesBlockers(draft: SalesDraft): Blocker[] {
   return blockers;
 }
 
+/** 셋 다 비었나 = 이번엔 변동비를 안 적었다. 🔒 공백은 0이 아니다. */
+export function variableCostIsEmpty(draft: VariableCostDraft): boolean {
+  return [draft.packaging, draft.supplies, draft.other].every((raw) => raw.trim() === '');
+}
+
+export function variableCostBlockers(draft: VariableCostDraft): Blocker[] {
+  // 🔴 안 적은 것은 막을 일이 아니다 — 변동비는 **선택 입력**이다.
+  if (variableCostIsEmpty(draft)) return [];
+
+  const fields = [
+    { field: 'packaging', label: '포장비', raw: draft.packaging },
+    { field: 'supplies', label: '부자재비', raw: draft.supplies },
+    { field: 'other', label: '기타 변동비', raw: draft.other },
+  ];
+  const blockers: Blocker[] = [];
+  for (const { field, label, raw } of fields) {
+    const amount = wholeNumber(raw);
+    if (amount === null || amount > MAX_KRW) {
+      blockers.push({
+        field,
+        // ⚠️ *"안 드는 항목은 0"* 을 함께 말한다. 그 말이 없으면 빈 칸을 두려고
+        //    화면을 떠나거나, 두 항목만 적고 왜 안 되는지 모른 채 멈춘다.
+        reason: `${label}를 0 이상의 숫자로 적어 주세요. 안 드는 항목은 0 을 적습니다.`,
+      });
+    }
+  }
+  return blockers;
+}
+
+export function fixedCostBlockers(draft: FixedCostDraft): Blocker[] {
+  const blockers: Blocker[] = [];
+  const monthly = wholeNumber(draft.monthly);
+  if (monthly === null || monthly > MAX_KRW) {
+    blockers.push({ field: 'monthly', reason: '월 고정비를 0 이상의 숫자로 적어 주세요.' });
+  }
+  const days = draft.operatingDays.trim();
+  if (days !== '') {
+    const parsed = wholeNumber(days);
+    if (parsed === null || parsed < 1 || parsed > 31) {
+      blockers.push({
+        field: 'operatingDays',
+        reason: '한 달 영업일수를 1~31 사이로 적어 주세요. 비워 두면 월 기준으로만 계산합니다.',
+      });
+    }
+  }
+  return blockers;
+}
+
 export function menuCostBody(
   draft: MenuCostDraft,
   storeId: string,
@@ -79,6 +151,41 @@ export function menuCostBody(
     name: draft.name.trim(),
     unit_cost_krw: Number(draft.unitCost.trim()),
     sell_price_krw: Number(draft.sellPrice.trim()),
+    effective_from: businessDate,
+  };
+}
+
+/** 🔴 안 적었으면 `null` — 0으로 채운 몸통을 보내지 않는다. */
+export function variableCostBody(
+  draft: VariableCostDraft,
+  menuId: string,
+  storeId: string,
+  businessDate: string,
+): Record<string, unknown> | null {
+  if (variableCostIsEmpty(draft) || variableCostBlockers(draft).length > 0) return null;
+  if (menuId.trim() === '') return null;
+  return {
+    store_id: storeId,
+    menu_id: menuId.trim(),
+    packaging_krw: Number(draft.packaging.trim()),
+    supplies_krw: Number(draft.supplies.trim()),
+    other_krw: Number(draft.other.trim()),
+    effective_from: businessDate,
+  };
+}
+
+export function fixedCostBody(
+  draft: FixedCostDraft,
+  storeId: string,
+  businessDate: string,
+): Record<string, unknown> | null {
+  if (fixedCostBlockers(draft).length > 0) return null;
+  const days = draft.operatingDays.trim();
+  return {
+    store_id: storeId,
+    monthly_fixed_cost_krw: Number(draft.monthly.trim()),
+    // 🔒 비운 칸은 `null` 로 보낸다 — 0 을 보내면 백엔드가 거부한다(1~31).
+    operating_days_per_month: days === '' ? null : Number(days),
     effective_from: businessDate,
   };
 }

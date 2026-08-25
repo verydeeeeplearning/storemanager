@@ -37,6 +37,7 @@ from src.domain.errors import (
     RateLimited,
     ThirdPartyDataRejected,
 )
+from src.infrastructure.api.assistant import AssistantService, create_assistant_router
 from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
 from src.infrastructure.api.automation import (
     PostgresAutomationService,
@@ -114,6 +115,7 @@ from src.infrastructure.api.schedules import (
 )
 from src.infrastructure.app_env import is_prod
 from src.infrastructure.composition import (
+    build_assistant_service,
     build_automation_service,
     build_control_plane_service,
     build_customer_case_service,
@@ -245,6 +247,7 @@ def create_app(
     workspace_provisioning: PostgresWorkspaceProvisioningService | None = None,
     invitation_service: PostgresStaffInvitationService | None = None,
     notification_preference_service: PostgresNotificationPreferenceService | None = None,
+    assistant_service: AssistantService | None = None,
     invitation_acceptance: PostgresInvitationAcceptanceService | None = None,
     schedule_service: PostgresScheduleService | None = None,
     operation_session_service: PostgresOperationSessionService | None = None,
@@ -325,6 +328,8 @@ def create_app(
         invitation_service = build_invitation_service()
     if notification_preference_service is None:
         notification_preference_service = build_notification_preference_service()
+    if assistant_service is None:
+        assistant_service = build_assistant_service()
     if invitation_acceptance is None:
         invitation_acceptance = build_invitation_acceptance_service()
     if schedule_service is None:
@@ -751,6 +756,12 @@ def create_app(
             service=onboarding_service,
             user_scope_resolver=user_scope_resolver,
             provisioning=workspace_provisioning,
+        )
+    )
+    app.include_router(
+        create_assistant_router(
+            identity_resolver=product_identity_resolver,
+            service=assistant_service,
         )
     )
     app.include_router(

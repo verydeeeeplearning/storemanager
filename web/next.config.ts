@@ -20,6 +20,15 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(import.meta.dirname, '..'),
   poweredByHeader: false,
   reactStrictMode: true,
+  /*
+    🔴 **Next 개발 인디케이터가 시연 자료 30장 전부에 찍혀 있었다** (실측 2026-08-25).
+       화면 좌하단에 검은 원 하나가 제품의 아바타(`.pos-avatar`) 위에 겹쳐 앉는다.
+       DOM 에는 없어서 — Next 가 별도로 그린다 — 어떤 센서도, `elementsFromPoint` 도
+       그것을 보지 못했다. 캡처를 **눈으로 보고** 찾았다.
+    ⚠️ 개발자에게는 쓸모가 있으므로 **끄는 것은 시연/캡처 서버뿐**이다. 일상 `pnpm dev`
+       에서는 그대로 뜬다 — 스위트가 켜는 것을 개발 편의까지 끄는 데 쓰지 않는다.
+  */
+  devIndicators: process.env.STOREOS_HIDE_DEV_INDICATOR === '1' ? false : undefined,
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },

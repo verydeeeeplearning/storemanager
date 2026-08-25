@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   entryFailureMessage,
+  fixedCostBlockers,
+  fixedCostBody,
   mergeBlockers,
   menuCostBlockers,
   menuCostBody,
   salesBlockers,
   salesBody,
   salesIdempotencyKey,
+  variableCostBlockers,
+  variableCostBody,
+  variableCostIsEmpty,
 } from '@/lib/margin-entry';
 
 /**
@@ -147,5 +152,79 @@ describe('판정 합치기', () => {
 
   it('막을 것이 없으면 빈 배열이다', () => {
     expect(mergeBlockers([], [])).toEqual([]);
+  });
+});
+
+/**
+ * 변동비·고정비 입력 (PLAN_56 Phase 3 · 항목 3.9·3.10).
+ *
+ * 🔴 **빈 칸은 0원이 아니다.** 그것이 이 두 판정이 지키는 전부다.
+ */
+describe('variableCost — 재료비 말고 더 나가는 돈', () => {
+  const FILLED = { packaging: '300', supplies: '120', other: '0' };
+
+  it('🔴 셀 다 비었으면 **안 적은 것**이다 — 막지도, 보내지도 않는다', () => {
+    const empty = { packaging: '', supplies: '', other: '' };
+    expect(variableCostIsEmpty(empty)).toBe(true);
+    expect(variableCostBlockers(empty)).toEqual([]);
+    expect(variableCostBody(empty, 'm1', 'store-1', '2026-08-25')).toBeNull();
+  });
+
+  it('🔴 하나라도 적으면 **나머지도 요구한다** (빈 칸을 0으로 약속하지 않는다)', () => {
+    // ⚠️ 조용히 0을 채우면 *"포장비가 안 드는 메뉴"* 라는 없는 사실이 저장된다.
+    const partial = { packaging: '300', supplies: '', other: '' };
+    const fields = variableCostBlockers(partial).map((blocker) => blocker.field);
+    expect(fields).toEqual(['supplies', 'other']);
+    expect(variableCostBlockers(partial)[0].reason).toContain('0 을 적습니다');
+  });
+
+  it('🔒 음수와 숫자 아닌 것을 거부한다', () => {
+    expect(variableCostBlockers({ ...FILLED, packaging: '-1' })).toHaveLength(1);
+    expect(variableCostBlockers({ ...FILLED, supplies: '300원' })).toHaveLength(1);
+  });
+
+  it('다 적었으면 몸통을 만든다', () => {
+    expect(variableCostBody(FILLED, ' m1 ', 'store-1', '2026-08-25')).toEqual({
+      store_id: 'store-1',
+      menu_id: 'm1',
+      packaging_krw: 300,
+      supplies_krw: 120,
+      other_krw: 0,
+      effective_from: '2026-08-25',
+    });
+  });
+
+  it('🔒 메뉴 코드가 없으면 보내지 않는다 — 주인 없는 변동비는 쓸 데가 없다', () => {
+    expect(variableCostBody(FILLED, '   ', 'store-1', '2026-08-25')).toBeNull();
+  });
+});
+
+describe('fixedCost — 얼마를 팔아야 남나', () => {
+  it('월 고정비만 있어도 보낼 수 있고, 영업일수는 `null` 로 나간다', () => {
+    // 🔒 0 을 보내면 상류가 거부한다(1~31). "안 적음" 은 `null` 이다.
+    expect(fixedCostBody({ monthly: '6000000', operatingDays: '' }, 'store-1', '2026-08-25'))
+      .toEqual({
+        store_id: 'store-1',
+        monthly_fixed_cost_krw: 6_000_000,
+        operating_days_per_month: null,
+        effective_from: '2026-08-25',
+      });
+  });
+
+  it('영업일수를 적으면 그대로 실린다', () => {
+    const body = fixedCostBody({ monthly: '6000000', operatingDays: '25' }, 's', '2026-08-25');
+    expect(body?.operating_days_per_month).toBe(25);
+  });
+
+  it('🔴 월 고정비가 비었으면 막는다 — 0원으로 대신하지 않는다', () => {
+    // 0원 고정비는 손익분기를 0원으로 만들어 *"이미 흑자"* 라는 거짓이 된다.
+    expect(fixedCostBlockers({ monthly: '', operatingDays: '' })).toHaveLength(1);
+    expect(fixedCostBody({ monthly: '', operatingDays: '' }, 's', '2026-08-25')).toBeNull();
+  });
+
+  it('🔒 영업일수는 1~31 밖을 거부한다', () => {
+    expect(fixedCostBlockers({ monthly: '6000000', operatingDays: '0' })).toHaveLength(1);
+    expect(fixedCostBlockers({ monthly: '6000000', operatingDays: '32' })).toHaveLength(1);
+    expect(fixedCostBlockers({ monthly: '6000000', operatingDays: '31' })).toEqual([]);
   });
 });

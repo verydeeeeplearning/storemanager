@@ -12,6 +12,8 @@ import { seoulToday } from '@/lib/business-date';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
 import { pickDefaultStore } from '@/lib/staff-store';
 
+import { ManualCheckSubmit } from './ManualCheckSubmit';
+
 /**
  * 직원 "오늘" — 출퇴근 + 오늘 체크리스트 (PLAN_49 직원 웹 표면 · 첫 슬라이스).
  *
@@ -238,6 +240,18 @@ export function StaffToday({ role }: { role: string | null }) {
           </ul>
         )}
       </section>
+
+      {/*
+        🔴 **여기가 `manual_checks` 의 유일한 생산자다** (PLAN_57 Phase 3).
+
+        업로드 드라이버도 수신 use case 도 완성돼 있었는데 **부르는 곳이 0건**이라,
+        점주 화면의 판정 표는 시연 시드가 없으면 영구 공백이었다
+        ([[readers-without-a-writer]]).
+
+        ⚠️ `storeId` 가 없을 때는 그리지 않는다 — 매장을 못 읽은 것과 매장이 없는 것을
+           구별하는 것이 이 화면의 규칙이고, 어느 쪽이든 보낼 곳이 없다.
+      */}
+      {storeId ? <ManualCheckSubmit storeId={storeId} /> : null}
     </>
   );
 }

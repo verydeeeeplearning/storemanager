@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5"
+          markerHeight="6.5" orient="auto-start-reverse">
+    <path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/>
+  </marker>
+  <marker id="ars" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6.5"
+          markerHeight="6.5" orient="auto">
+    <path d="M9 1 L0 5 L9 9 z" fill="context-stroke"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<text x="64" y="100" font-family="Pretendard" font-size="36" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="1000">홍진영 · 데이터 플랫폼</text>
+<text x="64" y="134" font-family="Pretendard" font-size="17" font-weight="700" fill="#6F6862" text-anchor="start" data-align="left" data-w="1120">데이터 플랫폼과 거버넌스, AI Agent 연동을 여러 산업에서 구축해 온 데이터 엔지니어입니다.</text>
+<line x1="64" y1="152" x2="1216" y2="152" stroke="#E9E3DB" stroke-width="1"/>
+<text x="1216" y="694" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="end" data-align="right" data-w="60">3</text>
+<text x="64" y="694" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="start" data-align="left" data-w="400">청솔로9 × 내 가게 매니저</text>
+<rect x="1091.95" y="64" width="124.045" height="30" fill="#FDF0E9" rx="15"/>
+<text x="1153.98" y="84" font-family="Pretendard" font-size="13.5" font-weight="700" fill="#C73F10" text-anchor="middle" data-align="center" data-w="124.045">팀 프로필 3 / 4</text>
+<rect x="64" y="176" width="340" height="484" fill="#FBF7F3" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<rect x="64" y="176" width="340" height="4" fill="#E44812"/>
+<text x="90" y="222" font-family="Pretendard" font-size="11.5" font-weight="700" fill="#A79F97" text-anchor="start" data-align="left" data-w="1126">소속</text>
+<text x="90" y="244" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">딜로이트</text>
+<text x="90" y="264" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">데이터 엔지니어</text>
+<line x1="90" y1="290" x2="378" y2="290" stroke="#E9E3DB" stroke-width="1"/>
+<text x="90" y="306" font-family="Pretendard" font-size="11.5" font-weight="700" fill="#A79F97" text-anchor="start" data-align="left" data-w="1126">학력</text>
+<text x="90" y="328" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">숭실대학교</text>
+<text x="90" y="348" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">산업정보시스템공학과 학사 (2020)</text>
+<line x1="90" y1="374" x2="378" y2="374" stroke="#E9E3DB" stroke-width="1"/>
+<text x="90" y="390" font-family="Pretendard" font-size="11.5" font-weight="700" fill="#A79F97" text-anchor="start" data-align="left" data-w="1126">자격</text>
+<text x="90" y="412" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">정보처리기사 · SQLD</text>
+<text x="90" y="432" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">ADsP · DAsP</text>
+<line x1="90" y1="458" x2="378" y2="458" stroke="#E9E3DB" stroke-width="1"/>
+<text x="90" y="474" font-family="Pretendard" font-size="11.5" font-weight="700" fill="#A79F97" text-anchor="start" data-align="left" data-w="1126">전문 분야</text>
+<text x="90" y="496" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">데이터 플랫폼·파이프라인</text>
+<text x="90" y="516" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">데이터 거버넌스·카탈로그</text>
+<text x="90" y="536" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="288">AI Agent 데이터 연동</text>
+<text x="436" y="192" font-family="Pretendard" font-size="14" font-weight="700" fill="#6F6862" text-anchor="start" data-align="left" data-w="780">경력사항</text>
+<line x1="436" y1="204" x2="1216" y2="204" stroke="#E9E3DB" stroke-width="1"/>
+<text x="436" y="234" font-family="Pretendard" font-size="15.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="780">딜로이트</text>
+<text x="514" y="234" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="start" data-align="left" data-w="702">2026 ~ 재직 중</text>
+<text x="436" y="258" font-family="Pretendard" font-size="13.5" font-weight="600" fill="#C73F10" text-anchor="start" data-align="left" data-w="780">동양생명 코드에이전트 구축 참여 중</text>
+<text x="436" y="286" font-family="Pretendard" font-size="15.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="780">크래프트테크놀로지스</text>
+<text x="607" y="286" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="start" data-align="left" data-w="609">2025.08 ~ 2026</text>
+<text x="436" y="310" font-family="Pretendard" font-size="13.5" font-weight="600" fill="#C73F10" text-anchor="start" data-align="left" data-w="780">전사 데이터 플랫폼·AI Agent 구축</text>
+<rect x="436" y="326" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="451" y="334" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="764">데이터 거버넌스 도입, 데이터 계약·계정·권한 일원화와 사용 모니터링 구축</text>
+<rect x="436" y="348" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="451" y="356" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="764">Snowflake·Airflow·dbt 파이프라인과 OpenMetadata 카탈로그로 전사 데이터 일원화</text>
+<rect x="436" y="370" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="451" y="378" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="764">카탈로그에 AI Agent를 연동해 데이터 조회·활용 셀프서비스 환경 구축</text>
+<text x="436" y="416" font-family="Pretendard" font-size="15.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="780">에이브랩스</text>
+<text x="529.5" y="416" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="start" data-align="left" data-w="686.5">2021.12 ~ 2025.03</text>
+<text x="436" y="440" font-family="Pretendard" font-size="13.5" font-weight="600" fill="#6F6862" text-anchor="start" data-align="left" data-w="780">AI CRM 서비스 플랫폼 구축</text>
+<rect x="436" y="456" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="451" y="464" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="764">CAFE24 확장 CRM 데이터 마트·파이프라인 구축과 데이터 품질 검증</text>
+<rect x="436" y="478" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="451" y="486" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="764">네파 신규 AI CRM 서비스 구축 · 요기요 재무 대시보드 구축</text>
+<rect x="436" y="500" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="451" y="508" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="764">현대홈쇼핑 차세대 · 상품실적 시뮬레이션과 트렌드 리포트 구축</text>
+<text x="436" y="546" font-family="Pretendard" font-size="15.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="780">쿠팡</text>
+<text x="483" y="546" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="start" data-align="left" data-w="733">2020.11 ~ 2021.05</text>
+<text x="436" y="570" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="780">매장 등록 리드타임 감축·일일 대시보드 구축</text>
+<text x="436" y="598" font-family="Pretendard" font-size="15.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="780">효성ITX</text>
+<text x="513.225" y="598" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="start" data-align="left" data-w="702.775">2020.09 ~ 2020.11</text>
+<text x="436" y="622" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="780">데이터 정제·운영 지원</text>
+</svg>

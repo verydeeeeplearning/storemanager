@@ -142,7 +142,14 @@ def test_the_wiring_did_not_open_an_instruction_for_peo01() -> None:
         "둘 중 하나만 남겨야 한다."
     )
     # 🔒 열거가 비면 위 단언이 공허하다 — 매핑 기구 자체가 살아 있는지 함께 본다.
-    assert mapped_capabilities() == frozenset({"mon03"}), (
-        f"지시 매핑 집합이 {sorted(mapped_capabilities())} 로 바뀌었다 — "
-        "capability 계약(카탈로그의 deep agent 선언)과 함께 검토하라."
-    )
+    #
+    # 🔴 **2026-08-24 정정**: 이 자리는 원래 `== frozenset({"mon03"})` 였다. 그것은 양성
+    #    대조로는 과했다 — 이 테스트가 지키려는 것은 *"peo01 이 닫혀 있다"* 이지 *"매핑이
+    #    mon03 뿐이다"* 가 아니다. PLAN_55 Phase 5.A 가 `exe01`·`peo02` 를 열자 이 단언이
+    #    함께 빨개졌는데, 그건 이 테스트가 소유한 불변식의 위반이 아니었다.
+    #    센서는 **자기가 지키는 것만** 지켜야 한다 — 아니면 무관한 변경마다 빨개지고,
+    #    그러면 사람들이 읽지 않고 고친다.
+    mapped = mapped_capabilities()
+    assert mapped, "지시 매핑 기구가 통째로 비었다 — 위 단언이 공허하다"
+    assert "mon03" in mapped, f"MON-03 매핑이 사라졌다: {sorted(mapped)}"
+    assert "peo01" not in mapped

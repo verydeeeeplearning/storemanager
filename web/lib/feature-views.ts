@@ -21,6 +21,13 @@
  *    거부한 마진을 화면이 `0원` 으로 그리면, 그건 계산 실패가 아니라 **틀린 계산**이 된다.
  */
 
+import { EFFECT_LABEL } from '@/lib/case-labels';
+import type {
+  MarginAnalysisContext,
+  MarginContribution,
+  MarginLine,
+  MarginVariableCostParts,
+} from '@/lib/margin-analysis';
 import {
   audienceExclusionLabel,
   campaignLimitationLabel,
@@ -76,6 +83,18 @@ export type FeatureViewItem = {
    */
   lines?: readonly { readonly label: string; readonly value: string }[];
   /**
+   * 표의 **수치 열** (PLAN_55 Phase C6).
+   *
+   * 🔴 **종전에는 `detail` 한 문자열에 뭉쳐 있었다** — 마진은 `정상 · 302,400원 · 68.6%`
+   *    였고, 그러면 매출도 마진율도 **세로로 비교되지 않는다.** 12개 메뉴 중 어느 것이
+   *    나쁜지 눈으로 못 고르는 것이 마진 화면을 여는 이유를 무력화한다.
+   *    조립 지점에서는 셋이 이미 **따로 있는 변수**였다 — 합치는 쪽이 손해였다.
+   *
+   * 🔒 **목록 안에서 라벨이 일정해야 열이 된다.** 항목마다 다른 라벨을 실으면 열이
+   *    성립하지 않는다 — 그때 화면은 열을 만들지 않고 `detail` 배지로 떨어진다.
+   */
+  metrics?: readonly { readonly label: string; readonly value: string }[];
+  /**
    * **레포 밖으로** 나가는 출처 링크 (PLAN_54 C9 Phase 3).
    *
    * 🔴 `href` 와 다르다. `href` 는 우리 화면의 상세로 가는 길이고, 이것은 점주가
@@ -115,6 +134,24 @@ export type InventoryEntryContext = {
   }[];
 };
 
+/**
+ * 화면 위쪽의 라벨·값 한 줄.
+ *
+ * 🔴 **정본 W-MARGIN 은 매출·원가·마진을 타일로 먼저 보여 준다.** 우리는 그 넷을
+ *    본문 문단으로 줄줄이 늘어놓아 **훑어지지 않았다** — 점주가 화면을 열고 3초 안에
+ *    읽는 것이 정확히 그 넷인데, 그것이 *"제외된 비용"* 설명과 같은 무게로 놓여 있었다.
+ *
+ * 🔒 **무엇이 지표인지는 파서가 안다.** 같은 배열에 *"다른 매장 2곳의 중앙값 67.3%보다
+ *    4.2%p 낮습니다"* 같은 문장이 섞여 있어서, 화면이 길이나 정규식으로 추측하면 언젠가
+ *    문장이 타일에 들어가 줄바꿈으로 무너진다. 그 무너짐은 jsdom 유닛이 못 잡는다.
+ */
+export type FeatureViewNote = {
+  label: string;
+  value: string;
+  /** 지표 타일로 그린다. **짧은 값(금액·비율·개수)에만** 붙인다. */
+  tile?: boolean;
+};
+
 export type FeatureView = {
   status: FeatureStatus;
   /** 한 줄 요약 — 상태를 사람 말로. */
@@ -122,12 +159,20 @@ export type FeatureView = {
   /** `insufficient` 일 때 **무엇이 없는지**. 비어 있으면 안 된다. */
   reasons: string[];
   /** 이 숫자가 무엇인지 오해하지 않게 하는 정의·범위 설명. */
-  notes: { label: string; value: string }[];
+  notes: FeatureViewNote[];
   items: FeatureViewItem[];
   /** F10 에만 있다. 다른 화면은 `undefined`. */
   plan?: CampaignPlanContext;
   /** F07 에만 있다 (PLAN_54 C8 Phase 4). */
   inventory?: InventoryEntryContext;
+  /**
+   * F05 에만 있다 (PLAN_56 Phase 2).
+   *
+   * 🔴 줄마다 오는 13필드 중 **4개만** 읽고 있었다. 나머지 여덟(판매량·판매가·단가·
+   *    매출·재료비·원가근거·원가참조·매출참조)이 화면 앞까지 와서 버려져, *"원가도
+   *    쪼갤 수 있잖아"* 에 답할 재료가 **이미 있는데** 없어 보였다.
+   */
+  margin?: MarginAnalysisContext;
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -164,11 +209,151 @@ function marginLineTone(zone: string | null, hasAmount: boolean): ItemTone {
 }
 
 /** F05 마진 — 데모 `W-MARGIN`. M2 Exit *"마진 열람 완주"* 가 도달하는 화면이다. */
+/** 백엔드 줄 -> 해석 층이 쓰는 숫자. 하나라도 숫자가 아니면 그 줄은 뺀다. */
+function marginAnalysisLine(value: unknown): MarginLine | null {
+  const row = record(value);
+  if (!row || typeof row.name !== 'string') return null;
+  const nums = {
+    unitsSold: row.units_sold,
+    sellPrice: row.sell_price_krw,
+    unitCost: row.direct_ingredient_cost_per_unit_krw,
+    sales: row.sales_krw,
+    ingredientCost: row.direct_ingredient_cost_krw,
+    margin: row.direct_cost_margin_krw,
+    rate: row.direct_cost_margin_rate,
+  };
+  /*
+    🔒 **한 필드라도 없으면 그 줄을 해석에 넣지 않는다.** 0 으로 채우면 도넛에
+       "재료비 0원" 짜리 조각이 생기고, 사분면에서는 그 메뉴가 원점에 눌러앉는다 —
+       둘 다 **없는 사실을 그린 그림**이다. 표에는 그대로 남는다(그쪽은 "금액 없음"
+       이라고 말할 수 있다).
+  */
+  if (Object.values(nums).some((num) => typeof num !== 'number' || !Number.isFinite(num))) {
+    return null;
+  }
+  const zone = row.zone;
+  if (zone !== 'loss' && zone !== 'thin' && zone !== 'healthy') return null;
+  return {
+    id: typeof row.menu_id === 'string' ? row.menu_id : row.name,
+    name: row.name,
+    zone,
+    costBasis: typeof row.cost_basis_kind === 'string' ? row.cost_basis_kind : 'unknown',
+    costRef: typeof row.cost_input_ref === 'string' ? row.cost_input_ref : '',
+    salesRefs: strings(row.sales_input_refs),
+    /*
+      🔴 **이 넷은 위 여덟과 다른 규칙을 쓴다.** 없으면 `null` 이고, 그래도 줄은
+         살아 남는다 — 마진은 재료비만으로도 옳은 숫자이기 때문이다. 여기를 `nums`
+         에 넣었다면 변동비를 안 넣은 매장의 표가 통째로 사라졌을 것이다.
+    */
+    variableCost: nullableNum(row.variable_cost_krw),
+    variableCostBreakdown: variableCostParts(row.variable_cost_breakdown),
+    contribution: nullableNum(row.contribution_margin_krw),
+    contributionRate: nullableNum(row.contribution_margin_rate),
+    ...(nums as { [K in keyof typeof nums]: number }),
+  };
+}
+
+/** 🔒 숫자가 아니면 `null`. 0 으로 접지 않는다 — 0 은 *"쟀더니 0"* 이라는 뜻이다. */
+function nullableNum(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** ⚠️ 세 항목이 다 숫자여야 조각을 그린다 — 하나만 없어도 합이 안 맞는 그림이 된다. */
+function variableCostParts(value: unknown): MarginVariableCostParts | null {
+  const row = record(value);
+  if (!row) return null;
+  const packaging = nullableNum(row.packaging_krw);
+  const supplies = nullableNum(row.supplies_krw);
+  const other = nullableNum(row.other_krw);
+  if (packaging === null || supplies === null || other === null) return null;
+  return { packaging, supplies, other };
+}
+
+/**
+ * 공헌이익 구획. 🔴 **백엔드가 안 보냈으면 `null`** — 웹이 대신 계산하지 않는다.
+ *
+ * 🔒 같은 이름의 숫자가 화면마다 달라지는 것을 막는 규칙이다(PLAN_56 §2.1).
+ */
+function marginContribution(value: unknown): MarginContribution | null {
+  const row = record(value);
+  if (!row) return null;
+  const total = nullableNum(row.total_contribution_margin_krw);
+  const variableCost = nullableNum(row.total_variable_cost_krw);
+  const covered = nullableNum(row.covered_menu_count);
+  const totalMenus = nullableNum(row.total_menu_count);
+  if (total === null || variableCost === null || covered === null || totalMenus === null) {
+    return null;
+  }
+  return {
+    total,
+    rate: nullableNum(row.contribution_margin_rate),
+    variableCost,
+    coveredMenuCount: covered,
+    totalMenuCount: totalMenus,
+    breakEven: marginBreakEven(row.break_even),
+  };
+}
+
+/** 🔒 고정비를 안 적었으면 `null` — 0원으로 그리면 *"이미 흑자"* 라는 거짓이 된다. */
+function marginBreakEven(value: unknown): MarginContribution['breakEven'] {
+  const row = record(value);
+  if (!row) return null;
+  const monthlyFixedCost = nullableNum(row.monthly_fixed_cost_krw);
+  const monthlySales = nullableNum(row.monthly_break_even_sales_krw);
+  if (monthlyFixedCost === null || monthlySales === null) return null;
+  return {
+    monthlyFixedCost,
+    monthlySales,
+    dailySales: nullableNum(row.daily_break_even_sales_krw),
+    operatingDays: nullableNum(row.operating_days_per_month),
+  };
+}
+
+/** 🔒 계산이 막힌 상태에서는 부르지 않는다 - 근거 없는 그림이 된다. */
+function marginContext(
+  data: Record<string, unknown>,
+  lines: unknown[],
+  baseline: Record<string, unknown> | null,
+): MarginAnalysisContext {
+  const num = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? value : null;
+  const peerRate = baseline ? num(baseline.direct_cost_margin_rate) : null;
+  const peerDelta = baseline ? num(baseline.delta_pp) : null;
+  const peerCount = baseline ? num(baseline.store_count) : null;
+  return {
+    lines: lines.flatMap((line) => marginAnalysisLine(line) ?? []),
+    totals: {
+      sales: num(data.total_sales_krw),
+      ingredientCost: num(data.total_direct_ingredient_cost_krw),
+      margin: num(data.total_direct_cost_margin_krw),
+      rate: num(data.direct_cost_margin_rate),
+    },
+    peer:
+      peerRate !== null && peerDelta !== null && peerCount !== null
+        ? { rate: peerRate, deltaPp: peerDelta, storeCount: peerCount }
+        : null,
+    contribution: marginContribution(data.contribution),
+  };
+}
+
+/**
+ * 개수는 통화가 아니다 — `원` 을 붙이면 판매량이 금액으로 읽힌다.
+ *
+ * ⚠️ 이름이 `count` 가 아니다. 이 파일에는 이미 `count(value, unit)` 가 있고,
+ *    같은 이름을 또 선언하면 **모듈이 통째로 로드에 실패**한다(실측: 75건이 0건이 됐다).
+ *    게다가 여러 파일을 한 번에 돌리면 그 0 이 합계에 안 보인다.
+ */
+function units(value: unknown): string {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? `${value.toLocaleString('ko-KR')}개`
+    : '—';
+}
+
 export function parseMarginView(payload: unknown): FeatureView | null {
   const data = record(record(payload)?.data);
   if (!data) return null;
 
-  const notes: { label: string; value: string }[] = [];
+  const notes: FeatureViewNote[] = [];
   if (typeof data.metric_label === 'string') notes.push({ label: '지표', value: data.metric_label });
   // 🔒 **뺀 비용을 반드시 보여준다.** 인건비·임대료가 빠진 값을 "마진"으로만 읽으면
   //    점주는 실제보다 남는다고 오해한다.
@@ -216,7 +401,7 @@ export function parseMarginView(payload: unknown): FeatureView | null {
     typeof data.direct_cost_margin_rate === 'number'
       ? `${(data.direct_cost_margin_rate * 100).toFixed(1)}%`
       : null;
-  if (total) notes.unshift({ label: '직접원가 기준 마진', value: rate ? `${total} (${rate})` : total });
+  if (total) notes.unshift({ label: '직접원가 기준 마진', value: rate ? `${total} (${rate})` : total, tile: true });
 
   /*
    * 🔴 **"표준 67.3%" 가 화면에 없었다** (PLAN_54 C2 Phase 2). 브리핑 카드는
@@ -249,9 +434,9 @@ export function parseMarginView(payload: unknown): FeatureView | null {
 
   // 🔒 매출과 재료비를 **마진 바로 아래** 둔다 — 마진만 보면 그것이 매출인 줄 오해한다.
   const sales = won(data.total_sales_krw);
-  if (sales) notes.splice(total ? 1 : 0, 0, { label: '매출', value: sales });
+  if (sales) notes.splice(total ? 1 : 0, 0, { label: '매출', value: sales, tile: true });
   const ingredient = won(data.total_direct_ingredient_cost_krw);
-  if (ingredient) notes.splice(sales ? 2 : 1, 0, { label: '직접 재료비', value: ingredient });
+  if (ingredient) notes.splice(sales ? 2 : 1, 0, { label: '직접 재료비', value: ingredient, tile: true });
 
   // 🔒 **합계의 범위를 말한다.** 입력이 빠진 줄이 있으면 합계는 그 줄을 뺀 값이다.
   //    말하지 않으면 점주는 부분 합계를 전체 매출로 읽는다.
@@ -276,6 +461,7 @@ export function parseMarginView(payload: unknown): FeatureView | null {
   const lines = Array.isArray(data.lines) ? data.lines : [];
   return {
     status: lines.length === 0 ? 'empty' : 'ready',
+    margin: marginContext(data, lines, baseline),
     headline: lines.length === 0 ? '계산은 됐지만 표시할 메뉴가 없습니다.' : '메뉴별 마진',
     reasons: [],
     notes,
@@ -303,7 +489,33 @@ export function parseMarginView(payload: unknown): FeatureView | null {
         ? [zone ? marginZoneLabel(zone) : null, amount, lineRate].filter(Boolean).join(' · ')
         : '금액 없음';
       return [
-        { id: menuId, title: row.name, detail, tone: marginLineTone(zone, Boolean(amount)) },
+        {
+          id: menuId,
+          title: row.name,
+          detail,
+          tone: marginLineTone(zone, Boolean(amount)),
+          /*
+            🔒 **합치지 않고 그대로 싣는다** (PLAN_55 Phase C6). 화면이 열로 가른다.
+               `detail` 은 남긴다 — 표가 아닌 자리(요약·대화 근거)가 아직 그것을 읽는다.
+
+            🔴 **열이 둘뿐이었다** (PLAN_56 Phase 2). 마진과 마진율만 있으면
+               *"왜 이 메뉴가 나쁜가"* 에 답할 수 없다 — 적게 팔려서인지, 원가가
+               높아서인지, 판매가가 낮아서인지가 전부 다른 처방이다. 백엔드는 그 셋을
+               줄마다 이미 보내고 있었다.
+
+            🔒 **라벨이 모든 줄에서 같아야 열이 된다.** 값이 없는 줄도 같은 라벨에
+               `—` 를 넣는다 — 줄마다 라벨이 다르면 화면이 열을 포기하고 배지로 떨어진다.
+          */
+          metrics: [
+            { label: '판매량', value: units(row.units_sold) },
+            { label: '판매가', value: won(row.sell_price_krw) ?? '—' },
+            { label: '개당 재료비', value: won(row.direct_ingredient_cost_per_unit_krw) ?? '—' },
+            { label: '매출', value: won(row.sales_krw) ?? '—' },
+            { label: '재료비', value: won(row.direct_ingredient_cost_krw) ?? '—' },
+            { label: '마진', value: amount ?? '금액 없음' },
+            { label: '마진율', value: lineRate ?? '—' },
+          ],
+        },
       ];
     }),
   };
@@ -540,7 +752,7 @@ function grantSourceLink(
 export function parseInventoryView(payload: unknown): FeatureView | null {
   const data = record(payload);
   if (!data || !Array.isArray(data.items)) return null;
-  const notes: { label: string; value: string }[] = [];
+  const notes: FeatureViewNote[] = [];
   // 🔒 제안 전용이라는 사실을 화면에 남긴다 — 발주가 자동 전송된다고 오해하면 안 된다.
   if (typeof data.effect_capability === 'string') {
     // 🔴 `PROPOSAL_ONLY` 가 화면에 그대로 떴다. 하필 이 값이 **"제안만 하고 실행하지
@@ -693,15 +905,6 @@ function listDay(iso: unknown): string | undefined {
 const INVENTORY_STATE_LABEL: Record<string, string> = {
   blocked: '판단 불가',
   proposal_ready: '발주 제안 가능',
-};
-
-/** `EffectCapability` — 이 기능이 **어디까지 할 수 있는가**. */
-const EFFECT_LABEL: Record<string, string> = {
-  READ_ONLY: '조회만',
-  PROPOSAL_ONLY: '제안만 — 실행하지 않음',
-  INTERNAL_WRITE: '내부 기록까지',
-  EXTERNAL_EFFECT: '외부 발송까지',
-  BLOCKED: '차단됨',
 };
 
 /**
@@ -919,7 +1122,7 @@ function excludedAudience(value: unknown): string | null {
 export function parseCampaignView(payload: unknown): FeatureView | null {
   const data = record(record(payload)?.data);
   if (!data) return null;
-  const notes: { label: string; value: string }[] = [];
+  const notes: FeatureViewNote[] = [];
   if (typeof data.candidate_window === 'string') {
     notes.push({ label: '후보 시간대', value: data.candidate_window });
   }
@@ -931,7 +1134,7 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
   //    (PLAN_54 C7 Phase 6, 실측 2026-08-23). 그래서 점주는 *"동의한 고객이 없습니다"*
   //    만 보고 몇 명이 왜 빠졌는지 알 수 없었다 — 다음에 무엇을 할지 정할 수가 없다.
   if (typeof data.demand_gap_units === 'number') {
-    notes.push({ label: '여유 수량', value: `${data.demand_gap_units.toLocaleString('ko-KR')}개` });
+    notes.push({ label: '여유 수량', value: `${data.demand_gap_units.toLocaleString('ko-KR')}개`, tile: true });
   }
   const excluded = excludedAudience(data.excluded_counts_by_reason);
   if (excluded) notes.push({ label: '보낼 수 없는 고객', value: excluded });

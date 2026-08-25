@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { DataTable } from '@/components/ui/primitives';
+
 import {
   joinedLabel,
   memberDisplayName,
@@ -92,25 +94,49 @@ export function MemberRoster() {
           <p className="reg-hint" role="status">
             합류한 구성원 {load.members.length}명.
           </p>
-          <ul className="gate-list">
-            {load.members.map((member) => (
-              <li className="gate-row" key={member.id}>
-                <div className="support-thread">
+          {/*
+            🔴 **다섯 값이 한 줄에 이어 붙어 있었다** (PLAN_55 Phase C8). 구성원이 12명이면
+               그 문장이 12줄이고, *"매니저가 몇 명인가"* 를 세려면 눈으로 읽어 내려가야
+               했다. 정본 `W-MEMBERS` 는 표다.
+
+            🔒 **선택 체크박스도 일괄 역할 변경도 만들지 않는다.** `/members` 는 GET
+               하나뿐이고 멤버십을 바꾸는 production 경로가 없다 — 없는 능력에 버튼을 달면
+               누른 사람이 100% 실패한다. 백엔드에 쓰기 문이 생기면
+               `MemberRoster.test.tsx` 가 빨개지고, 그때 연다.
+          */}
+          <DataTable
+            caption="합류한 구성원"
+            columns={[
+              { key: 'who', header: '구성원' },
+              { key: 'role', header: '역할', width: '140px' },
+              { key: 'scope', header: '범위', width: '160px' },
+              { key: 'joined', header: '합류', width: '148px' },
+              // 🔒 `active` 를 매 줄에 적지 않는다 — 전부 같은 값이면 소음이고, 다른 값이
+              //    하나라도 있을 때만 정보다. 그때만 열을 만든다.
+              ...(load.members.some((member) => member.status !== 'active')
+                ? [{ key: 'status', header: '상태', align: 'right' as const, width: '124px' }]
+                : []),
+            ]}
+            rows={load.members.map((member) => ({
+              id: member.id,
+              locked: member.status !== 'active',
+              cells: {
+                who: (
                   <b>
                     {memberDisplayName(member)}
                     {member.isSelf && member.name ? ' (나)' : ''}
                   </b>
-                  <span>
-                    {memberRoleLabel(member.role)} · {memberScopeLabel(member)}
-                    {joinedLabel(member.joinedAt) ? ` · ${joinedLabel(member.joinedAt)} 합류` : ''}
-                    {/* 🔒 `active` 를 매 줄에 적지 않는다 — 전부 같은 값이면 소음이고,
-                        다른 값일 때만 정보다. */}
-                    {member.status !== 'active' ? ` · ${member.status}` : ''}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
+                ),
+                role: memberRoleLabel(member.role),
+                scope: memberScopeLabel(member),
+                joined: joinedLabel(member.joinedAt),
+                status:
+                  member.status === 'active' ? null : (
+                    <span className="state-badge state-badge--wait">{member.status}</span>
+                  ),
+              },
+            }))}
+          />
 
           {needsNameExplanation(load.members) ? (
             <p className="reg-hint">{NO_NAME_REASON}</p>

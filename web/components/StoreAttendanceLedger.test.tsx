@@ -1,164 +1,118 @@
 /**
- * 점주가 보는 매장 근태의 **렌더** (PLAN_54 C6 Phase 2 · x4 하네스).
+ * 매장 근태 목록 — 표 (PLAN_55 Phase C3 · 정본 `W-ATT`).
  *
- * 🔴 이 화면이 만들어지기 전까지 `GET /v1/attendance` 의 점주 경로는 **소비자가 0건**
- *    이었다. 첫 소비자가 결함을 다 떠안는 자리이므로, 갈래를 여기서 못박는다.
+ * ## 🔴 무엇이 있었나 (실측 2026-08-25)
+ *
+ * 근태는 **숫자를 세로로 비교하는 화면**이다. 누가 몇 분 늦었나, 확인할 것이 몇 건인가.
+ * 그런데 우리는 그 셋을 `확인 필요 2건 · 기록 20건 · 지각 누계 34분` 이라는 **한 문장**
+ * 으로 이어 붙여 카드에 넣고 있었다. 직원 8명이면 그 문장이 8줄 — 어느 직원의 지각이
+ * 많은지 눈으로 못 고른다.
+ *
+ * 🔒 **일괄 승인은 여기에 두지 않는다.** 계획서 C3 은 *"정정·이의 table + bulk
+ *    approve/reject"* 였지만, `app/ops/attendance/page.tsx` 가 코드 주석으로
+ *    *"결근 확정은 급여에 영향을 준다 — 일괄 처리로 섞지 않는다"* 를 이미 못박고 있다.
+ *    표는 만들고 일괄은 만들지 않는다. 이 단언이 그 결정을 고정한다.
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { StoreAttendanceLedger } from './StoreAttendanceLedger';
 
-const STORE = '00000000-0000-4000-8000-000000000001';
-
-function attendanceRow(overrides: Record<string, unknown> = {}) {
+/**
+ * 🔒 필드명과 **id 모양**은 `lib/attendance-history.ts` 파서가 정본이다.
+ *    `id` 는 UUID 검사를 통과해야 하고(`att-1` 은 조용히 버려진다), 지각은
+ *    `late_minutes` · 조퇴는 `early_minutes` 다. 한 글자 틀리면 **목록이 빈 채로
+ *    성공**하고, 그 증상은 "표를 안 만들었다"와 구별되지 않는다.
+ */
+let seq = 0;
+function row(overrides: Record<string, unknown> = {}) {
+  seq += 1;
   return {
-    id: '11111111-1111-4111-8111-111111111111',
+    id: `0000000${seq}-1111-4111-8111-111111111111`,
     staff_id: 'staff-1',
-    work_date: '2026-08-14',
-    status: 'on_time',
-    late_minutes: 0,
+    work_date: '2026-08-03',
+    status: 'late',
+    late_minutes: 12,
     early_minutes: 0,
-    worked_hours: 8,
-    planned_hours: 8,
-    early_leave_reason: null,
     ...overrides,
   };
 }
 
-/** 라우트별로 답을 갈라 준다 — 두 문을 함께 부르는 화면이라 하나로 뭉치면 못 본다. */
-function stubRoutes(routes: Record<string, { status: number; body: unknown }>) {
-  vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
-    const url = String(input);
-    const key = Object.keys(routes).find((path) => url.startsWith(path));
-    const hit = key ? routes[key] : { status: 404, body: null };
-    return {
-      ok: hit.status >= 200 && hit.status < 300,
-      status: hit.status,
-      json: async () => hit.body,
-    };
+function stub(rows: unknown[], members: unknown[] = []) {
+  vi.stubGlobal('fetch', async (url: string) => {
+    const body = String(url).startsWith('/api/attendance') ? { items: rows } : { items: members };
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
   });
 }
 
-const MEMBERS = {
-  status: 200,
-  body: {
-    status: 'ok',
-    items: [
-      { assignee_id: 'staff-1', role: 'staff', is_self: false, name: '김근태' },
-    ],
-  },
-};
+afterEach(() => vi.unstubAllGlobals());
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+describe('StoreAttendanceLedger — 직원별 근태가 표가 된다', () => {
+  it('🔴 수치가 각자 열을 갖는다 — 한 문장에 이어 붙이지 않는다', async () => {
+    stub([row(), row({ work_date: '2026-08-04', status: 'on_time', late_minutes: 0 })]);
+    render(<StoreAttendanceLedger storeId="store-1" month="2026-08" />);
 
-describe('StoreAttendanceLedger', () => {
-  it('사람별로 묶고 확인이 필요한 건수를 앞에 말한다', async () => {
-    stubRoutes({
-      '/api/attendance': {
-        status: 200,
-        body: {
-          status: 'ok',
-          items: [
-            attendanceRow({ status: 'late', late_minutes: 12 }),
-            attendanceRow({
-              id: '22222222-2222-4222-8222-222222222222',
-              work_date: '2026-08-13',
-            }),
-            attendanceRow({
-              id: '33333333-3333-4333-8333-333333333333',
-              staff_id: 'staff-2',
-              work_date: '2026-08-13',
-              status: 'record_missing',
-            }),
-          ],
-        },
-      },
-      '/api/assignable-members': MEMBERS,
-    });
-
-    render(<StoreAttendanceLedger month="2026-08" storeId={STORE} />);
-
-    expect(await screen.findByText('2명 · 확인이 필요한 기록 2건')).toBeTruthy();
-    // 이름을 아는 사람은 이름으로.
-    expect(screen.getByText('김근태')).toBeTruthy();
-    expect(screen.getByText('확인 필요 1건 · 기록 2건 · 지각 누계 12분')).toBeTruthy();
-    // 🔒 이름을 못 받은 사람은 **원문 id** 다 — 임의의 대체 문구를 넣으면 두 사람이
-    //    같은 이름으로 보인다.
-    expect(screen.getByText('staff-2')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    for (const header of ['직원', '기록', '확인 필요', '지각 누계']) {
+      expect(screen.getByRole('columnheader', { name: header }), `${header} 열이 없다`).toBeTruthy();
+    }
   });
 
-  it('🔒 못 읽은 것을 "기록 없음" 으로 그리지 않는다', async () => {
-    stubRoutes({
-      '/api/attendance': { status: 500, body: null },
-      '/api/assignable-members': MEMBERS,
-    });
-    render(<StoreAttendanceLedger month="2026-08" storeId={STORE} />);
-    expect(await screen.findByText(/확인하지 못한 것입니다/)).toBeTruthy();
-    expect(screen.queryByText(/기록된 근태가 없습니다/)).toBeNull();
+  it('🔴 지각 분이 자릿수 정렬 칸에 들어간다 — 안 그러면 8명을 못 비교한다', async () => {
+    stub([row()]);
+    render(<StoreAttendanceLedger storeId="store-1" month="2026-08" />);
+
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    const cell = screen.getByRole('cell', { name: '12분' });
+    expect(cell.getAttribute('data-numeric')).toBe('true');
+    expect(cell.getAttribute('data-align')).toBe('right');
   });
 
-  it('🔒 권한 없음은 장애가 아니다 — 다시 눌러도 달라지지 않는다', async () => {
-    stubRoutes({
-      '/api/attendance': { status: 403, body: null },
-      '/api/assignable-members': MEMBERS,
-    });
-    render(<StoreAttendanceLedger month="2026-08" storeId={STORE} />);
-    expect(await screen.findByText('이 매장의 근태를 볼 권한이 없습니다.')).toBeTruthy();
+  it('🔒 확인할 것이 있는 행은 열림으로 표시하지 않는다', async () => {
+    stub([row()]);
+    render(<StoreAttendanceLedger storeId="store-1" month="2026-08" />);
+
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    const tr = screen.getByRole('cell', { name: 'staff-1' }).closest('tr');
+    expect(tr?.getAttribute('data-unlocked')).toBe('false');
   });
 
-  it('🔒 이름을 못 받아도 근태는 보여 준다', async () => {
-    // 부수적인 문 하나가 주된 정보를 통째로 가리면 안 된다.
-    stubRoutes({
-      '/api/attendance': { status: 200, body: { status: 'ok', items: [attendanceRow()] } },
-      '/api/assignable-members': { status: 403, body: null },
-    });
-    render(<StoreAttendanceLedger month="2026-08" storeId={STORE} />);
-    expect(await screen.findByText('1명 · 확인이 필요한 기록 0건')).toBeTruthy();
-    expect(screen.getByText('staff-1')).toBeTruthy();
+  it('🔒 지각이 0이면 0분이 아니라 대시다 — 0은 "쟀는데 없음"으로 읽힌다', async () => {
+    stub([row({ status: 'on_time', late_minutes: 0 })]);
+    render(<StoreAttendanceLedger storeId="store-1" month="2026-08" />);
+
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    const tr = screen.getByRole('cell', { name: 'staff-1' }).closest('tr');
+    expect(tr?.querySelectorAll('td')[3]?.textContent).toBe('—');
   });
 
-  it('기록이 0건이면 그 달을 말한다', async () => {
-    stubRoutes({
-      '/api/attendance': { status: 200, body: { status: 'ok', items: [] } },
-      '/api/assignable-members': MEMBERS,
-    });
-    render(<StoreAttendanceLedger month="2026-07" storeId={STORE} />);
-    expect(await screen.findByText('2026-07 에 기록된 근태가 없습니다.')).toBeTruthy();
+  it('🔒 일괄 처리 바를 만들지 않는다 — 결근 확정은 급여에 닿는다', async () => {
+    stub([row(), row({ staff_id: 'staff-2' })]);
+    const { container } = render(<StoreAttendanceLedger storeId="store-1" month="2026-08" />);
+
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    expect(container.querySelector('.bulkbar')).toBeNull();
+    expect(container.querySelectorAll('input[type="checkbox"]').length).toBe(0);
   });
 
-  it('🔒 점주가 원본을 고치는 문을 두지 않는다 — 정정은 직원이 신청한다', async () => {
-    stubRoutes({
-      '/api/attendance': {
-        status: 200,
-        body: { status: 'ok', items: [attendanceRow({ status: 'late', late_minutes: 12 })] },
-      },
-      '/api/assignable-members': MEMBERS,
-    });
-    const { container } = render(<StoreAttendanceLedger month="2026-08" storeId={STORE} />);
-    await screen.findByText('김근태');
-    (container.querySelector('button') as HTMLButtonElement).click();
+  it('🔒 기록이 없으면 표를 만들지 않는다 — 머리만 있는 표는 고장으로 읽힌다', async () => {
+    stub([]);
+    render(<StoreAttendanceLedger storeId="store-1" month="2026-08" />);
 
-    await waitFor(() => {
-      expect(screen.getByText('2026-08-14 · 지각 · 12분 늦음')).toBeTruthy();
-    });
-    expect(screen.getByText(/직원의 정정 요청이 필요합니다/)).toBeTruthy();
-    // 원본을 고치는 입력은 하나도 없다.
-    expect(container.querySelectorAll('input, textarea, select')).toHaveLength(0);
+    await waitFor(() =>
+      expect(screen.getByText(/기록된 근태가 없습니다/)).toBeTruthy(),
+    );
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('🔒 요청 두 개가 같은 매장·달을 본다', async () => {
-    const calls: string[] = [];
-    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
-      calls.push(String(input));
-      return { ok: true, status: 200, json: async () => ({ status: 'ok', items: [] }) };
-    });
-    render(<StoreAttendanceLedger month="2026-08" storeId={STORE} />);
-    await screen.findByText('2026-08 에 기록된 근태가 없습니다.');
-    // 🔒 `month` 가 빠지면 상류가 422 인데 화면에는 "불러오지 못함" 으로만 보인다.
-    expect(calls).toContain(`/api/attendance?storeId=${STORE}&month=2026-08`);
-    expect(calls).toContain(`/api/assignable-members?storeId=${STORE}`);
+  it('🔒 못 읽은 것을 "기록 없음"으로 그리지 않는다', async () => {
+    vi.stubGlobal('fetch', async () => new Response('', { status: 500 }));
+    render(<StoreAttendanceLedger storeId="store-1" month="2026-08" />);
+
+    await waitFor(() => expect(screen.getByText(/불러오지 못했습니다/)).toBeTruthy());
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });

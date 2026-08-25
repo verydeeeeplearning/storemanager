@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5"
+          markerHeight="6.5" orient="auto-start-reverse">
+    <path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/>
+  </marker>
+  <marker id="ars" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6.5"
+          markerHeight="6.5" orient="auto">
+    <path d="M9 1 L0 5 L9 9 z" fill="context-stroke"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<text x="64" y="100" font-family="Pretendard" font-size="36" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="1000">점주는 오늘 해야 할 일을 먼저 봅니다</text>
+<text x="64" y="134" font-family="Pretendard" font-size="17" font-weight="700" fill="#6F6862" text-anchor="start" data-align="left" data-w="1120">정보를 나열하지 않고 오늘 할 일, 확인할 일, 승인할 일을 시간 순서로 보여줍니다.</text>
+<line x1="64" y1="152" x2="1216" y2="152" stroke="#E9E3DB" stroke-width="1"/>
+<text x="1216" y="694" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="end" data-align="right" data-w="60">4</text>
+<text x="64" y="694" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="start" data-align="left" data-w="400">청솔로9 × 내 가게 매니저</text>
+<line x1="64" y1="212" x2="1216" y2="212" stroke="#E9E3DB" stroke-width="2"/>
+<circle cx="248" cy="212" r="6" fill="#E44812"/>
+<text x="248" y="196" font-family="Pretendard" font-size="17" font-weight="700" fill="#C73F10" text-anchor="middle" data-align="center" data-w="368">출근 전</text>
+<rect x="64" y="236" width="368" height="206" fill="#FBF7F3" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<rect x="86" y="253" width="46" height="21" fill="#FDF0E9" stroke="#E44812" stroke-width="1" rx="4"/>
+<text x="109" y="268" font-family="Pretendard" font-size="12" font-weight="700" fill="#C73F10" text-anchor="middle" data-align="center" data-w="52">할 일</text>
+<text x="144" y="268" font-family="Pretendard" font-size="17" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="268">오늘 브리핑 확인</text>
+<rect x="86" y="287" width="46" height="21" fill="#FDF0E9" stroke="#E44812" stroke-width="1" rx="4"/>
+<text x="109" y="302" font-family="Pretendard" font-size="12" font-weight="700" fill="#C73F10" text-anchor="middle" data-align="center" data-w="52">할 일</text>
+<text x="144" y="302" font-family="Pretendard" font-size="17" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="268">매출·마진에서 달라진 항목</text>
+<line x1="86" y1="380" x2="410" y2="380" stroke="#E9E3DB" stroke-width="1"/>
+<text x="86" y="408" font-family="Pretendard" font-size="14" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="324">무엇부터 볼지 정해진 상태로 하루를 시작합니다.</text>
+<circle cx="640" cy="212" r="6" fill="#E44812"/>
+<text x="640" y="196" font-family="Pretendard" font-size="17" font-weight="700" fill="#C73F10" text-anchor="middle" data-align="center" data-w="368">운영 중</text>
+<rect x="456" y="236" width="368" height="206" fill="#FBF7F3" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<rect x="478" y="253" width="46" height="21" fill="#FDF0E9" stroke="#E44812" stroke-width="1" rx="4"/>
+<text x="501" y="268" font-family="Pretendard" font-size="12" font-weight="700" fill="#C73F10" text-anchor="middle" data-align="center" data-w="52">할 일</text>
+<text x="536" y="268" font-family="Pretendard" font-size="17" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="268">오픈·마감과 매장 점검</text>
+<rect x="478" y="287" width="46" height="21" fill="#FDF0E9" stroke="#E44812" stroke-width="1" rx="4"/>
+<text x="501" y="302" font-family="Pretendard" font-size="12" font-weight="700" fill="#C73F10" text-anchor="middle" data-align="center" data-w="52">할 일</text>
+<text x="536" y="302" font-family="Pretendard" font-size="17" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="268">직원 근무와 예외 확인</text>
+<rect x="478" y="321" width="46" height="21" fill="#F4F2F0" stroke="#DCD6D0" stroke-width="1" rx="4"/>
+<text x="501" y="336" font-family="Pretendard" font-size="12" font-weight="700" fill="#6F6862" text-anchor="middle" data-align="center" data-w="52">확인</text>
+<text x="536" y="336" font-family="Pretendard" font-size="17" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="268">기준에서 벗어난 값</text>
+<line x1="478" y1="380" x2="802" y2="380" stroke="#E9E3DB" stroke-width="1"/>
+<text x="478" y="408" font-family="Pretendard" font-size="14" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="324">기준에서 벗어난 값은 근거와 함께 나타납니다.</text>
+<circle cx="1032" cy="212" r="6" fill="#E44812"/>
+<text x="1032" y="196" font-family="Pretendard" font-size="17" font-weight="700" fill="#C73F10" text-anchor="middle" data-align="center" data-w="368">마감 전</text>
+<rect x="848" y="236" width="368" height="206" fill="#FBF7F3" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<rect x="870" y="253" width="46" height="21" fill="#F4F2F0" stroke="#DCD6D0" stroke-width="1" rx="4"/>
+<text x="893" y="268" font-family="Pretendard" font-size="12" font-weight="700" fill="#6F6862" text-anchor="middle" data-align="center" data-w="52">확인</text>
+<text x="928" y="268" font-family="Pretendard" font-size="17" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="268">완료되지 않은 항목</text>
+<rect x="870" y="287" width="46" height="21" fill="#F4F2F0" stroke="#DCD6D0" stroke-width="1" rx="4"/>
+<text x="893" y="302" font-family="Pretendard" font-size="12" font-weight="700" fill="#6F6862" text-anchor="middle" data-align="center" data-w="52">확인</text>
+<text x="928" y="302" font-family="Pretendard" font-size="17" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="268">본사 판단이 필요한 예외</text>
+<line x1="870" y1="380" x2="1194" y2="380" stroke="#E9E3DB" stroke-width="1"/>
+<text x="870" y="408" font-family="Pretendard" font-size="14" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="324">본사 판단이 필요한 예외만 남습니다.</text>
+<rect x="64" y="462" width="1152" height="56" fill="#FFFFFF" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<text x="88" y="497" font-family="Pretendard" font-size="14" font-weight="700" fill="#6F6862" text-anchor="start" data-align="left" data-w="1128">점주가 받는 정보</text>
+<rect x="236" y="473" width="130.68" height="34" fill="#FDF0E9" rx="6"/>
+<text x="301.34" y="497" font-family="Pretendard" font-size="18" font-weight="700" fill="#1C1815" text-anchor="middle" data-align="center" data-w="130.68">무슨 일인지</text>
+<text x="378.68" y="497" font-family="Pretendard" font-size="17" font-weight="700" fill="#E44812" text-anchor="start" data-align="left" data-w="837.32">+</text>
+<rect x="400.68" y="473" width="153.36" height="34" fill="#FDF0E9" rx="6"/>
+<text x="477.36" y="497" font-family="Pretendard" font-size="18" font-weight="700" fill="#1C1815" text-anchor="middle" data-align="center" data-w="153.36">왜 봐야 하는지</text>
+<text x="566.04" y="497" font-family="Pretendard" font-size="17" font-weight="700" fill="#E44812" text-anchor="start" data-align="left" data-w="649.96">+</text>
+<rect x="588.04" y="473" width="189.36" height="34" fill="#FDF0E9" rx="6"/>
+<text x="682.72" y="497" font-family="Pretendard" font-size="18" font-weight="700" fill="#1C1815" text-anchor="middle" data-align="center" data-w="189.36">다음에 무엇을 할지</text>
+<rect x="64" y="542" width="214.4" height="38" fill="#FDF0E9" stroke="#E44812" stroke-width="1.2" rx="6"/>
+<text x="171.2" y="566" font-family="Pretendard" font-size="13.5" font-weight="700" fill="#1C1815" text-anchor="middle" data-align="center" data-w="200.4">오늘 브리핑 확인</text>
+<line x1="282.4" y1="561" x2="293.4" y2="561" stroke="#A79F97" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="298.4" y="542" width="214.4" height="38" fill="#F4F2F0" stroke="#DCD6D0" stroke-width="1.2" rx="6"/>
+<text x="405.6" y="566" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="middle" data-align="center" data-w="200.4">할 일과 예외 확인</text>
+<line x1="516.8" y1="561" x2="527.8" y2="561" stroke="#A79F97" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="532.8" y="542" width="214.4" height="38" fill="#FDF0E9" stroke="#E44812" stroke-width="1.2" rx="6"/>
+<text x="640" y="566" font-family="Pretendard" font-size="13.5" font-weight="700" fill="#1C1815" text-anchor="middle" data-align="center" data-w="200.4">근거 보기</text>
+<line x1="751.2" y1="561" x2="762.2" y2="561" stroke="#A79F97" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="767.2" y="542" width="214.4" height="38" fill="#F4F2F0" stroke="#DCD6D0" stroke-width="1.2" rx="6"/>
+<text x="874.4" y="566" font-family="Pretendard" font-size="13.5" font-weight="400" fill="#1C1815" text-anchor="middle" data-align="center" data-w="200.4">승인·조치</text>
+<line x1="985.6" y1="561" x2="996.6" y2="561" stroke="#A79F97" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="1001.6" y="542" width="214.4" height="38" fill="#FDF0E9" stroke="#E44812" stroke-width="1.2" rx="6"/>
+<text x="1108.8" y="566" font-family="Pretendard" font-size="13.5" font-weight="700" fill="#1C1815" text-anchor="middle" data-align="center" data-w="200.4">결과 기록</text>
+<rect x="64" y="600" width="1152" height="52" fill="#FDF0E9"/>
+<rect x="64" y="600" width="4" height="52" fill="#E44812"/>
+<text x="86" y="632.5" font-family="Pretendard" font-size="18" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="1108">점주는 운영 기준을 외우지 않아도 됩니다. 오늘 필요한 기준이 먼저 나타납니다.</text>
+</svg>

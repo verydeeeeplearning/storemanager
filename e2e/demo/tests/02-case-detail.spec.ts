@@ -1,31 +1,29 @@
 import { expect, test } from '@playwright/test';
 
 import { DEMO_CASES, ROUTES } from '../harness';
+import { actionCell, rows } from '../../fixtures/table';
 
 /** **S2 — 케이스 상세** (`11_시연_시나리오` §1 S2). "판단 과정이 남아 있다" 를 지킨다. */
 
 test('S2-① 자세히 보기로 상세에 도달한다', async ({ page }) => {
   await page.goto(ROUTES.today);
 
-  const card = page
-    .getByRole('region', { name: '내 결정이 필요한 일' })
-    .getByRole('article')
-    .filter({ hasText: DEMO_CASES[0].store });
+  // 🔒 카드 → 표 (PLAN_55 Phase C1). 행을 집고 결정 칸에서 링크를 누른다.
+  // 🔴 **매장만으로는 집히지 않는다**(실측 2026-08-25) — 리허설이 만든 캠페인 건이
+  //    같은 칠곡점이라 링크가 둘이 되고, strict mode 위반이 *"버튼이 사라졌다"* 처럼
+  //    읽힌다. 시연 시드가 보장하는 키는 **매장 + 제목**이다.
+  const card = rows(page.getByRole('region', { name: '내 결정이 필요한 일' }))
+    .filter({ hasText: DEMO_CASES[0].store })
+    .filter({ hasText: DEMO_CASES[0].title });
 
-  await card.locator('.briefing-state').getByRole('link').click();
+  await actionCell(card).getByRole('link').click();
   await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1, name: DEMO_CASES[0].title })).toBeVisible();
 });
 
 test('S2-② 판단 근거와 다음 작업이 함께 보인다', async ({ page }) => {
   await page.goto(ROUTES.today);
-  await page
-    .getByRole('region', { name: '내 결정이 필요한 일' })
-    .getByRole('article')
-    .first()
-    .locator('.briefing-state')
-    .getByRole('link')
-    .click();
+  await actionCell(rows(page.getByRole('region', { name: '내 결정이 필요한 일' })).first()).getByRole('link').click();
   await page.waitForURL(/\/cases\//);
 
   await test.step('목표와 현재 판단', async () => {
@@ -44,13 +42,7 @@ test('S2-② 판단 근거와 다음 작업이 함께 보인다', async ({ page 
 
 test('S2-③ 🔒 같은 문장을 두 번 그리지 않는다', async ({ page }) => {
   await page.goto(ROUTES.today);
-  await page
-    .getByRole('region', { name: '내 결정이 필요한 일' })
-    .getByRole('article')
-    .first()
-    .locator('.briefing-state')
-    .getByRole('link')
-    .click();
+  await actionCell(rows(page.getByRole('region', { name: '내 결정이 필요한 일' })).first()).getByRole('link').click();
   await page.waitForURL(/\/cases\//);
 
   // 실 백엔드에서 `summary` 가 제목과 동일하게 내려오는 경우가 있었다. 그때 히어로가
@@ -63,13 +55,7 @@ test('S2-③ 🔒 같은 문장을 두 번 그리지 않는다', async ({ page }
 
 test('S2-④ 🔒 내부 개발자 문자열이 없다', async ({ page }) => {
   await page.goto(ROUTES.today);
-  await page
-    .getByRole('region', { name: '내 결정이 필요한 일' })
-    .getByRole('article')
-    .first()
-    .locator('.briefing-state')
-    .getByRole('link')
-    .click();
+  await actionCell(rows(page.getByRole('region', { name: '내 결정이 필요한 일' })).first()).getByRole('link').click();
   await page.waitForURL(/\/cases\//);
 
   // 🔴 **부재만 묻는 검사는 빈 화면에서도 통과한다.** 뮤테이션으로 실증했다(2026-08-21):
@@ -90,13 +76,7 @@ test('S2-④ 🔒 내부 개발자 문자열이 없다', async ({ page }) => {
 
 test('S2-⑤ 🔴 속 빈 카드를 세워 두지 않는다 (그러나 부재는 말한다)', async ({ page }) => {
   await page.goto(ROUTES.today);
-  await page
-    .getByRole('region', { name: '내 결정이 필요한 일' })
-    .getByRole('article')
-    .first()
-    .locator('.briefing-state')
-    .getByRole('link')
-    .click();
+  await actionCell(rows(page.getByRole('region', { name: '내 결정이 필요한 일' })).first()).getByRole('link').click();
   await page.waitForURL(/\/cases\//);
 
   await test.step('빈 구역이 카드로 서지 않는다', async () => {
@@ -114,7 +94,17 @@ test('S2-⑤ 🔴 속 빈 카드를 세워 두지 않는다 (그러나 부재는
   await test.step('ref 는 목록으로 그린다 — `1. ref` 같은 원시 키가 없다', async () => {
     const refs = page.locator('.case-refs code');
     expect(await refs.count(), 'ref 목록이 비었다 — 양성 대조가 성립하지 않는다').toBeGreaterThan(0);
-    await expect(refs.first()).toContainText(':');
+    /*
+      🔴 **`:` 는 추적성의 대리 지표일 뿐이다.** 종류(`근거`)가 별도 `<span>` 으로
+         앞서고 `<code>` 에는 뒤쪽 식별자만 남으므로, 식별자가 UUID 한 덩어리인
+         참조(`fact:5bb3…`)에서는 `:` 이 아예 없다. 그때 이 단언은 **옳은 화면을**
+         빨갛게 만든다.
+
+      🔒 묻고 싶은 것은 *"눌러 추적할 수 있는 토큰이 남았는가"* 다 — 종류 라벨이
+         앞서고 토큰이 식별자 모양인지를 직접 본다(`1.` 같은 순번이면 빨개진다).
+    */
+    await expect(page.locator('.case-refs .case-ref-kind').first()).toBeVisible();
+    await expect(refs.first()).toHaveText(/[0-9a-z][0-9a-z:-]{7,}/i);
     // 단일 키 객체를 dt/dd 표로 그리던 흔적.
     await expect(page.locator('.case-records dt', { hasText: /^ref$/ })).toHaveCount(0);
   });

@@ -37,6 +37,17 @@ export const DEMO_CASES = [
 /** 시연 시드가 만드는 제안 2건 (S3). */
 export const DEMO_PROPOSALS = ['우유 발주 단가 조정 제안', '재방문 쿠폰 발송 제안'] as const;
 
+/**
+ * 시연 직원·근무표·근태가 붙어 있는 매장 (PLAN_56 Phase 7).
+ *
+ * 🔒 시드의 `DEMO_STORE_ID` 와 **같은 값**이어야 한다(`seed_cheongsolro9_demo.py`).
+ *    수성점만 첫 매장이라 `DEV_STORE_ID` 를 재사용한다 — 이름에서 uuid 를 유도하면
+ *    **다른 값**이 나온다(시드의 `verify()` 가 그 오답으로 한 번 빨개졌다).
+ * ⚠️ 다른 매장이 선택된 채로 허브를 열면 카드가 비는데, 그 빈 화면은 결함처럼 보이지
+ *    않는다 — 그래서 이 값을 상수로 두고 매 테스트가 먼저 매장을 고정한다.
+ */
+export const DEMO_STORE_ID = '22222222-2222-4222-8222-222222222222';
+
 /** 시드가 만드는 매장 수. S1 의 "12곳 중 3곳" 문장이 여기서 나온다. */
 export const DEMO_STORE_COUNT = 12;
 export const DEMO_ATTENTION_STORE_COUNT = 3;
@@ -48,6 +59,19 @@ export const DEMO_ATTENTION_STORE_COUNT = 3;
  *    거부한다 — 포트가 달라도 `Another next dev server is already running` 으로 죽는다.
  *    포트 분리의 이득은 *동시 실행* 이 아니라 **잘못된 재사용의 구조적 차단** 이다.
  */
+/**
+ * 시연 DB 접속 정보 — 🔒 **여기가 정본이다.**
+ *
+ * 설정 파일과 리셋 setup 이 각자 문자열을 들고 있으면, 한쪽만 바뀌었을 때 리셋이
+ * **엉뚱한 DB 에서 0건을 닫고 조용히 성공**한다. 지울 게 없는 것과 못 찾는 것이 같은
+ * 모양이라 그 실패는 아무 신호도 내지 않는다.
+ *
+ * ⚠️ pytest 공유 DB(`storeos`)가 아니라 `storeos_dev` 다 — 다른 세션의 `pg_migrated` 가
+ *    `DROP SCHEMA public CASCADE` 를 실행할 수 있다.
+ */
+export const DEMO_APP_DSN = 'postgresql://app:app@127.0.0.1:5433/storeos_dev';
+export const DEMO_ADMIN_DSN = 'postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev';
+
 export const DEMO_WEB_PORT = 3200;
 export const DEMO_API_PORT = 8200;
 
@@ -60,6 +84,31 @@ export const DEMO_API_PORT = 8200;
  * (`e2e/live/harness.ts` 가 같은 이유로 같은 선택을 했다.)
  */
 export const DEMO_BASE_URL = `http://localhost:${DEMO_WEB_PORT}`;
+
+/**
+ * 선택 매장을 **시연 매장으로 고정**한다.
+ *
+ * 🔴 기능 화면은 선택 매장 쿠키로 대상을 정하고, 그 쿠키는 `POST /api/stores/select` 로만
+ *    바뀐다. 주소만 바꾸면 **다른 매장의 숫자**를 보게 된다(2026-08-21 실측: 마진 링크가
+ *    광안점을 열었다).
+ * ⚠️ 직원·근무표·근태 시드는 이 매장 한 곳에 붙어 있다. 다른 매장이 선택된 채로 열면
+ *    화면이 비는데, 그 빈 화면은 **결함처럼 보이지 않는다.**
+ * 🔒 실패를 삼키지 않는다 — 전환이 안 됐는데 이어 가면 뒤의 단언이 전부 다른 매장에
+ *    대한 진술이 된다.
+ */
+export async function selectDemoStore(page: import('@playwright/test').Page): Promise<void> {
+  const status = await page.evaluate(async (storeId) => {
+    const response = await fetch('/api/stores/select', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ storeId }),
+    });
+    return response.status;
+  }, DEMO_STORE_ID);
+  if (status !== 200) {
+    throw new Error(`매장 전환 실패(${status}) — 이후 단언은 다른 매장을 보게 된다`);
+  }
+}
 
 /** 시연 문서에 적힌 경로 — 문서와 스위트가 같은 화면을 가리키게 묶어 둔다. */
 export const ROUTES = {
@@ -83,6 +132,18 @@ export const ROUTES = {
   // 🆕 시연 ③단계 — 케이스 상세에서 "자세히 보기" 로 도달하는 화면(`11` §1 ③).
   //    업무 흐름에 들어왔으므로 은어 검사·스크린샷 대상이 된다.
   margin: '/store/margin',
+  // 🆕 PLAN_56 Phase 7 — 피드백 P5 가 지목한 화면이다(근무표 캘린더). 업무 흐름에
+  //    들어왔으므로 은어·가독성 검사와 스크린샷 대상이 된다.
+  schedule: '/ops/schedule',
+  // 🔴 **캡처는 하는데 검사는 안 받던 화면이다** (실측 2026-08-25). 시연 문서의
+  //    `11_점검_현황_목록.png` 이 이 화면인데 `ROUTES` 에 없어서 은어·가독성·도달성
+  //    검사가 전부 비껴갔다. 그 사이 `담당` 열에 **UUID 원문**이, `상태` 열에 영문
+  //    `todo` 가 23줄씩 떠 있었다 — 아무 스위트도 말하지 않았다
+  //    (`[[register-gaps-as-sensors]]`: 등재되지 않은 화면은 검사되지 않는다).
+  checklist: '/ops/checklist-status',
+  // 🔴 같은 이유로 등재한다 — 캡처 `09_재고_발주` 인데 검사 밖이었고, 그 사이
+  //    수요 예측이 `보는 기간 7d` 라고 쓰고 있었다(상류 토큰을 그대로 찍었다).
+  inventory: '/store/inventory',
 } as const;
 
 /**
@@ -111,4 +172,11 @@ export const ROUTE_CONTENT_MARKER: Record<keyof typeof ROUTES, string> = {
   //    이 화면은 `calculation_status` 비교가 틀려서 **영원히 렌더 불가**였던 전력이 있다
   //    (2026-08-21, `feature-views.ts`). 렌더만 확인하는 문구를 쓰면 그 회귀를 못 잡는다.
   margin: '메뉴별 마진',
+  // 🔒 **초안이 있어야만 뜨는 문구**를 고른다. `근무표 확정` 은 AppShell 제목이라
+  //    상류가 죽어도 뜨고, 그러면 검사가 렌더 실패를 통과시킨다.
+  schedule: '예상 인건비',
+  // 🔒 셸 제목(`체크리스트 현황`)이 아니라 **본문**을 고른다 — 상류가 죽어도 제목은 뜬다.
+  checklist: '업무 이행률',
+  // 🔒 셸 제목(`재고 · 발주`)이 아니라 **본문**이다 — 상류가 죽어도 제목은 뜬다.
+  inventory: '발주 후보',
 };

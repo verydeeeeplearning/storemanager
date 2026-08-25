@@ -29,12 +29,14 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import UTC, date, datetime, timedelta
+import zlib
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo
 
@@ -47,6 +49,7 @@ if str(_REPO_ROOT) not in sys.path:
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
 from scripts.run_local_dev_api import DEV_ACTOR_ID, DEV_STORE_ID, DEV_TENANT_ID  # noqa: E402
+from src.application.use_cases.product_actions import ProductIdentity  # noqa: E402
 from src.domain.entities.manager_case import ManagerCaseKind  # noqa: E402
 
 # 🔒 상태 문자열을 손으로 적지 않는다 — 제품이 철자를 바꾸면 시드가 조용히 빗나간다.
@@ -55,7 +58,12 @@ from src.domain.entities.onboarding import (  # noqa: E402
     MapState,
     StoreOnboardingState,
 )
+from src.domain.services.delegation_policy import (  # noqa: E402
+    DelegationScope,
+    create_delegation_policy_version,
+)
 from src.domain.services.manager_case_projection import FeatureCaseProjection  # noqa: E402
+from src.domain.services.task_auto_assignment import AUTO_ASSIGN_ACTION  # noqa: E402
 from src.domain.value_objects.approval import ApprovalContract  # noqa: E402
 
 # 🔒 소스 메타데이터(trust/injection/confidence/TTL)를 손으로 적지 않는다 —
@@ -70,10 +78,21 @@ from src.domain.value_objects.manager import (  # noqa: E402
     NextActionKind,
     UserAttention,
 )
+
+# 🔒 종착지 목록은 도메인이 소유한다(손으로 적으면 새 상태가 조용히 빠진다).
+from src.domain.value_objects.run_state import TERMINAL_STATES  # noqa: E402
+from src.infrastructure.api.operations import (  # noqa: E402
+    AUTO_ASSIGN_FEATURE_ID,
+    PostgresOperationsService,
+)
+from src.infrastructure.persistence.delegation_policy_repository import (  # noqa: E402
+    PostgresDelegationPolicyRepository,
+)
 from src.infrastructure.persistence.manager_case_projector import (  # noqa: E402
     PostgresFeatureCaseProjector,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope  # noqa: E402
+from src.infrastructure.storage.local_file_storage import LocalFileStorage  # noqa: E402
 
 ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev"
 APP_DSN = "postgresql://app:app@127.0.0.1:5433/storeos_dev"
@@ -256,6 +275,7 @@ def _projection(
     observed_minutes_ago: int,
     action_kind: NextActionKind,
     action_label: str,
+    due_hours_ahead: float | None = None,
 ) -> FeatureCaseProjection:
     observed = NOW - timedelta(minutes=observed_minutes_ago)
     return FeatureCaseProjection(
@@ -264,7 +284,7 @@ def _projection(
         feature_id=feature_id,
         primary_capability_id=capability,
         source_type="daily_decision",
-        source_ref=f"decision:cheongsolro9-demo:{slug}",
+        source_ref=f"{DEMO_CASE_SOURCE_PREFIX}{slug}",
         goal_ref="goal:daily-store-operations",
         title=title,
         kind=ManagerCaseKind.DECISION,
@@ -282,6 +302,12 @@ def _projection(
         canonical_refs=(f"decision:cheongsolro9-demo:{slug}",),
         evidence_refs=(f"evidence:cheongsolro9-demo:{slug}",),
         next_check_at=NOW + timedelta(minutes=30),
+        # 🔴 **기한이 한 번도 심기지 않았다** — 컬럼도 계약도 있는데 3건 전부 `None`
+        #    이었다(실측 2026-08-25). 그래서 알림함이 *"오늘 안에 정해야 하는 일"* 을
+        #    셀 수 없었다.
+        # 🔒 절대 시각이 아니라 **`NOW` 기준 오프셋**이다. `오늘 18시` 를 박으면
+        #    서울 자정~오전 9시에 시드할 때 하루가 밀린다(`[[timezone-boundary-defects]]`).
+        due_at=(None if due_hours_ahead is None else NOW + timedelta(hours=due_hours_ahead)),
         next_action_kind=action_kind,
         next_action_label=action_label,
         # 🔒 도메인 불변식: *"APPROVE requires A1/A2 and an immutable preview_hash"*
@@ -297,6 +323,105 @@ def _projection(
             else None
         ),
     )
+
+
+DEMO_CASE_SOURCE_PREFIX = "decision:cheongsolro9-demo:"
+
+#: 케이스를 지우려면 잠깐 내려야 하는 append-only 트리거 — (표, 트리거 이름).
+#: ⚠️ 이름을 손으로 적는다. 바뀌면 `ALTER TABLE` 이 즉시 에러를 내므로 조용히 빗나가지
+#:    않는다 — 못 지운 채 성공하는 것보다 낫다. (`scripts/reset_live_e2e.py` 와 같은 표.)
+_CASE_AUDIT_APPEND_ONLY = (
+    ("manager_case_events", "manager_case_event_append_only"),
+    ("manager_case_links", "manager_case_link_append_only"),
+)
+
+
+def purge_foreign_cases(dsn: str) -> int:
+    """시드가 만들지 않은 케이스를 지운다 — **재생성이 재생성이려면 필요하다**.
+
+    🔴 **리허설이 남긴 케이스가 시연 대본을 조용히 바꿨다**(실측 2026-08-25).
+       `pnpm run e2e:rehearsal` 이 만든 캠페인 건(`campaign-opportunity:…`)이 칠곡점
+       것이라, 브리핑 상단 3줄에 끼어들며 **수성점 건을 밀어냈다.** 시드를 다시 돌려도
+       사라지지 않는다 — 시드는 자기 3건을 upsert 할 뿐 남의 행을 건드리지 않았다.
+
+    🔒 **`verify()` 는 이것을 못 봤다.** 그 검사는 `source_ref LIKE 'decision:…'` 로
+       세므로 답이 언제나 3 이다 — **세는 대상이 화면이 읽는 대상과 다르다.** 그래서
+       아래 `manager_cases_total` 검사를 함께 넣었다(화면과 같은 것을 센다).
+
+    ⚠️ FK 가 `NO ACTION` 이라 자식(`manager_case_events`·`manager_case_links`)을 먼저
+       지운다. 범위는 **데모 테넌트 + 시드 접두사가 아닌 것**뿐이다.
+
+    ⚠️ **감사 표는 append-only 라 DELETE 가 트리거로 거부된다** — 그 거부에는 관리자
+       예외가 없다(`manager case audit is append-only`, 실측). 그래서 잠깐 내렸다가
+       **`finally` 로 반드시 되켠다**. 같은 관용구가 `scripts/reset_live_e2e.py` 에 있고,
+       이 스크립트가 **dev DB 로 못박혀 있는**(`guard`) 이유가 바로 이것이다.
+    """
+    return _delete_cases(dsn, "source_ref NOT LIKE %s", (DEMO_CASE_SOURCE_PREFIX + "%",))
+
+
+def purge_seeded_cases(dsn: str) -> int:
+    """시드가 만든 케이스를 지운다 — **다시 만들기 위해서**.
+
+    🔴 시드는 자기 3건을 upsert 할 뿐이라 **이미 있는 케이스를 건드리지 않는다.**
+       그래서 `due_at` 같은 새 필드를 심어도 재실행으로는 반영되지 않았다(실측
+       2026-08-25: 재시드 후에도 3건 전부 `None`). "시드가 데이터를 만든다" 가 실제로는
+       *처음 한 번만* 이었다.
+
+    🔒 **관측 시각도 이때 함께 신선해진다.** 종전에는 재실행해도 `updated_at` 이
+       그대로라 브리핑 헤더에 `오래된 자료 · 실행 전 재확인` 이 박혔고, 그 해결책이
+       *"DB 를 새로 만든다"* 였다. 지우고 다시 만들면 그 우회가 필요 없다.
+
+    ⚠️ 케이스 id 가 바뀐다. 케이스 id 를 외워 두는 산출물(리허설 캡처 등)은 함께
+       다시 만들어야 한다.
+    """
+    return _delete_cases(dsn, "source_ref LIKE %s", (DEMO_CASE_SOURCE_PREFIX + "%",))
+
+
+def _delete_cases(dsn: str, where: str, params: tuple[Any, ...]) -> int:
+    """케이스와 그 감사 기록을 지운다.
+
+    ⚠️ FK 가 `NO ACTION` 이라 자식(`manager_case_events`·`manager_case_links`)을 먼저
+       지운다. 범위는 항상 **데모 테넌트** 안이다.
+
+    ⚠️ **감사 표는 append-only 라 DELETE 가 트리거로 거부된다** — 그 거부에는 관리자
+       예외가 없다(`manager case audit is append-only`, 실측). 그래서 잠깐 내렸다가
+       **`finally` 로 반드시 되켠다**. 같은 관용구가 `scripts/reset_live_e2e.py` 에 있고,
+       이 스크립트가 **dev DB 로 못박혀 있는**(`guard`) 이유가 바로 이것이다.
+    """
+    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+        cur.execute(
+            f"SELECT case_id FROM manager_cases WHERE tenant_id=%s AND {where}",
+            (DEV_TENANT_ID, *params),
+        )
+        targets = [row[0] for row in cur.fetchall()]
+        if not targets:
+            return 0
+        for table, trigger in _CASE_AUDIT_APPEND_ONLY:
+            cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}")
+        try:
+            for table, _ in _CASE_AUDIT_APPEND_ONLY:
+                cur.execute(
+                    f"DELETE FROM {table} WHERE tenant_id=%s AND case_id = ANY(%s)",
+                    (DEV_TENANT_ID, targets),
+                )
+            cur.execute(
+                "DELETE FROM manager_cases WHERE tenant_id=%s AND case_id = ANY(%s)",
+                (DEV_TENANT_ID, targets),
+            )
+        finally:
+            for table, trigger in _CASE_AUDIT_APPEND_ONLY:
+                cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}")
+        conn.commit()
+        # 🔒 **보호가 돌아왔는지 되읽는다.** 내려간 채로 남으면 이 DB 의 다음 실행이
+        #    전부 append-only 없이 돌고, 그것은 조용하다.
+        cur.execute(
+            "SELECT tgname FROM pg_trigger WHERE tgname = ANY(%s) AND tgenabled = 'D'",
+            ([t for _, t in _CASE_AUDIT_APPEND_ONLY],),
+        )
+        still_down = [row[0] for row in cur.fetchall()]
+        if still_down:
+            raise RuntimeError(f"append-only 트리거가 내려간 채로 남았다: {still_down}")
+    return len(targets)
 
 
 def seed_cases(dsn: str, ids: dict[str, str]) -> list[str]:
@@ -319,6 +444,15 @@ def seed_cases(dsn: str, ids: dict[str, str]) -> list[str]:
                 "severity": CaseSeverity.ATTENTION,
                 "slug": "suseong-closing-evidence",
                 "observed_minutes_ago": 180,
+                # 🔒 세 건이 기한 세 상태를 각각 보여준다 — **지남 · 임박 · 여유**.
+                #    전부 같은 상태면 화면이 그 구분을 하는지 시연에서 알 수 없다.
+                #
+                # 🔴 **오프셋은 시드 유효 창을 정한다.** 처음엔 −2h · +5h · +30h 로
+                #    심었는데, 그러면 시드 5시간 뒤에 `+5h` 가 지남으로 넘어가고
+                #    6시간 뒤에 `+30h` 가 임박으로 내려온다 — 데모 스위트의 초록이
+                #    코드가 아니라 **시드를 언제 돌렸는지**에 대한 진술이 된다.
+                #    −2 / +20 / +72 는 **20시간** 동안 세 상태를 유지한다.
+                "due_hours_ahead": -2,
                 # 🔴 여기는 원래 `APPROVE` 였다. 도메인이 두 번 막았다 —
                 #    ① *"APPROVE requires A1/A2 and an immutable preview_hash"*
                 #    ② *"APPROVE next_user_action requires approval_refs"*
@@ -340,6 +474,7 @@ def seed_cases(dsn: str, ids: dict[str, str]) -> list[str]:
                 "severity": CaseSeverity.ATTENTION,
                 "slug": "haeundae-opening-delay",
                 "observed_minutes_ago": 95,
+                "due_hours_ahead": 20,
                 "action_kind": NextActionKind.REVIEW,
                 "action_label": "확인하기",
             },
@@ -354,6 +489,7 @@ def seed_cases(dsn: str, ids: dict[str, str]) -> list[str]:
                 "severity": CaseSeverity.ATTENTION,
                 "slug": "chilgok-margin-gap",
                 "observed_minutes_ago": 40,
+                "due_hours_ahead": 72,
                 "action_kind": NextActionKind.REVIEW,
                 "action_label": "확인하기",
             },
@@ -388,6 +524,16 @@ def seed_cases(dsn: str, ids: dict[str, str]) -> list[str]:
 API_BASE = "http://127.0.0.1:8080"
 DEV_TOKEN = "e2e-mock-access-token"
 
+#: 🔴 **API 오류를 print 로만 흘리면 아무도 못 본다** (실측 2026-08-24).
+#:    503(기능 플래그 꺼짐)·401 은 진행 줄과 똑같이 생겼고, `verify()` 는 API 로 심는
+#:    아홉 중 둘만 센다. 그래서 여기 모아 두고 `main()` 이 exit code 로 싣는다.
+#:    `test/unit/test_demo_seed_failure_is_loud.py` 가 이 배선을 고정한다.
+API_FAILURES: list[str] = []
+
+#: 🔒 **409 는 실패가 아니다.** 시드는 다시 돌릴 수 있어야 하고, 재실행이 늘 빨가면
+#:    빨간 것이 정상이 되어 이 신호 전체가 죽는다.
+_IDEMPOTENT_CONFLICT = 409
+
 
 def _api(path: str, body: dict[str, Any], *, method: str = "POST") -> tuple[int, str]:
     # ⚠️ 기본값은 POST 다. 재고 **정책**만 `PUT` 이라 인자로 받는다 — 기본값을 바꾸면
@@ -400,35 +546,121 @@ def _api(path: str, body: dict[str, Any], *, method: str = "POST") -> tuple[int,
     )
     try:
         with urllib.request.urlopen(request) as response:
-            return response.status, ""
+            # 🔴 **성공 본문을 버리지 않는다** (PLAN_56 Phase 7). 예전에는 `""` 를
+            #    돌려줬는데, 그러면 만들어진 것의 **id 를 알 수 없다** — 근무 주기를
+            #    만들고 그 주기에 초안을 걸 수가 없었다. 실패만 자세히 적고 성공은
+            #    비워 두는 것이 자연스러워 보였지만, 성공의 산물이 다음 단계의 입력이다.
+            return _record(path, response.status, response.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as error:
-        return error.code, error.read().decode("utf-8", "replace")[:160]
+        return _record(path, error.code, _read_error(error))
     except urllib.error.URLError as error:
+        # 🔒 연결 자체가 안 되면 **즉시** 멈춘다. 계속 시도해 봐야 전부 같은 실패이고,
+        #    실패 아홉 줄은 원인 한 줄보다 읽기 어렵다.
         raise SystemExit(
             f"로컬 API({API_BASE}) 에 닿지 못했다 — "
             f"`scripts/run_local_dev_api.py` 를 먼저 띄운다. {error}"
         ) from error
 
 
-def seed_approvals(store_id: str) -> None:
-    """승인함에 뜰 제안 2건. R3 라 `proposal_pending` 으로 떨어진다(실행되지 않는다)."""
+def _read_error(error: urllib.error.HTTPError) -> str:
+    """본문이 없는 오류도 있다(테스트가 만든 것·204 등) — 없으면 빈 문자열이다."""
+    try:
+        return error.read().decode("utf-8", "replace")[:160]
+    except (AttributeError, ValueError):
+        return ""
+
+
+def _note(status: int, detail: str) -> str:
+    """로그 한 줄용 요약.
+
+    🔒 **성공 본문을 화면에 쏟지 않는다.** `_api` 가 성공 본문을 돌려주게 되면서
+       (Phase 7 — 만든 것의 id 가 다음 단계의 입력이라) 기존 로그가 JSON 통짜를
+       뱉기 시작했다. 시드 로그는 사람이 읽는다.
+    """
+    if status == _IDEMPOTENT_CONFLICT:
+        return "이미 있음"
+    return "" if 200 <= status < 300 else detail[:160]
+
+
+def _record(path: str, status: int, detail: str) -> tuple[int, str]:
+    """상태를 돌려주되, 실패면 **버리지 않고 적는다**."""
+    if not (200 <= status < 300 or status == _IDEMPOTENT_CONFLICT):
+        API_FAILURES.append(f"{path} → {status} {detail}".rstrip())
+    return status, detail
+
+
+def seed_approvals(dsn: str, store_id: str) -> None:
+    """승인함에 뜰 제안 2건. R3 라 `proposal_pending` 으로 떨어진다(실행되지 않는다).
+
+    🔴 **먼저 지운다** (실측 2026-08-25). `/v1/actions` 는 `idempotencyKey` 로 멱등해서,
+       시연 리허설에서 제안을 한 번 승인해 두면 재시드가 **200 을 돌려주면서 상태를
+       되돌리지 않는다.** 다음 실행의 승인함은 조용히 한 건 짧아진다 — 화면에는 오류가
+       없고 그냥 카드가 하나 적다.
+
+    🔒 지우고 **API 로 다시 만든다**. 손으로 `status='pending'` 으로 UPDATE 하면 행은
+       돌아오지만 그것은 `stage_product_action` 이 위험도를 보고 만든 행이 아니다
+       (이 파일 §승인함 머리말과 같은 이유).
+
+    ⚠️ 지워도 안전한 근거: `pending_writes` 를 참조하는 FK 가 없고, R3 승인은 하위 효과를
+       만들지 않는다 — 실측으로 `approval_requests`·`orders`·`outbox` 모두 0행이었다.
+    """
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute(
+            "DELETE FROM pending_writes WHERE tenant_id=%s AND idempotency_key LIKE %s",
+            (DEV_TENANT_ID, "cs9-demo-%"),
+        )
+    # 🔴 **제안이 실을 수 있는 자유 문장은 이것 하나뿐이다** (PLAN_56 Phase 5).
+    #    `stage_product_action` 이 만드는 `pending_writes.diff` 는 `action` 만 담는다 —
+    #    근거를 넣을 별도 칸이 없다. 그래서 `제목 — 근거` 로 한 줄에 싣고 화면이 가른다
+    #    (`web/lib/approval-decision-context.splitPreview`).
+    #
+    # 🔒 **제목은 그대로 둔다.** 시연 문서와 데모 스위트가 그 문구로 항목을 찾는다
+    #    (`DEMO_PROPOSALS`) — 앞을 바꾸면 그쪽이 조용히 못 찾는다.
+    #
+    # ⚠️ `_FORBIDDEN_EXTERNAL_EFFECTS`(자동 제출·세금 신고·지원금 제출·계약 체결)를
+    #    문장에 넣으면 `/v1/actions` 가 403 으로 거부한다.
     for surface, action, key in (
-        ("orders", "우유 발주 단가 조정 제안", "cs9-demo-orders-1"),
-        ("campaigns", "재방문 쿠폰 발송 제안", "cs9-demo-campaigns-1"),
+        (
+            "orders",
+            "우유 발주 단가 조정 제안 — 3개월 평균 대비 12% 올랐습니다. "
+            "그대로 두면 이번 달 재료비가 18만원 늘어납니다.",
+            "cs9-demo-orders-1",
+        ),
+        (
+            "campaigns",
+            "재방문 쿠폰 발송 제안 — 60일 넘게 안 오신 단골 24명이 대상입니다. "
+            "지난 회차에는 5명이 다시 오셨습니다.",
+            "cs9-demo-campaigns-1",
+        ),
     ):
         status, detail = _api(
             "/v1/actions",
             {"surface": surface, "action": action, "idempotencyKey": key, "storeId": store_id},
         )
-        print(f"  {surface:12} {status} {detail}")
+        print(f"  {surface:12} {status} {_note(status, detail)}")
 
 
+# 🔒 **아래 본문의 `thresholds`·`a1_bundle_limits`·`digest_schedule`·`escalation_chain`
+#    키는 화면 어휘와 짝이다.** `web/lib/feature-vocab.ts` 에 없는 키를 쓰면 시연 화면에
+#    영문 키가 그대로 뜬다 — `test/harness/test_policy_vocabulary_parity.py` 가 두 파일을
+#    맞물려 고정한다.
+#
+# ⚠️ 그 센서는 이 본문을 **AST 로 직접 훑는다.** 여기에 키 목록을 상수로 또 적지 않는다 —
+#    적는 순간 세 번째 정본이 생기고, 목록이 본문과 어긋나면 센서가 어긋난 목록을
+#    통과시킨다(`sync-list-cannot-count-itself`).
 def seed_policies() -> None:
     """위임 정책 — 서버 기본값이 **영어**라 화면에 영문이 뜬다. 한글 운영 문장으로 덮는다.
 
-    F02 에 기능 override 를 하나 두는 것이 핵심이다. 그래야 화면의 "상속 기본값과 달라진
-    항목"과 "변경 이력"이 비어 있지 않고, *"기능마다 자율성을 다르게 둔다"* 가 말이 아니라
-    화면으로 증명된다.
+    🔴 **정책이 두 개뿐이고 한도가 전부 비어 있었다** (실측 2026-08-25). 그래서
+       *"기능마다 자율성을 다르게 둔다"* 를 말로만 하고 화면은 두 줄만 달랐다. 대표가
+       묻는 것은 *"어디까지 맘대로 하나"* 이고 그 답은 **숫자**다 — 발주 30만원까지,
+       마진 3%p 떨어지면, 대상 200명까지.
+
+    🔒 **v1 을 고쳐 쓰지 않고 v2 를 얹는다.** 이미 시드된 DB 에서 같은 키로 다시
+       쓰면 409 로 조용히 무시되고(멱등), 내용만 바꾸면 이력이 사라진다. v2 를 얹으면
+       *새 DB* 에서는 v1→v2 가 차례로 만들어지고 *기존 DB* 에서는 v2 만 더해진다 —
+       그리고 그 결과로 화면의 **변경 이력이 두 줄**이 되어 "덮어쓰지 않고 쌓인다" 가
+       말이 아니라 화면으로 증명된다.
     """
     for body in (
         {
@@ -443,6 +675,20 @@ def seed_policies() -> None:
             "forbidden_actions": ["점주에게 직접 발송", "외부 발송"],
         },
         {
+            "scope_kind": "TENANT",
+            "expected_version": 1,
+            "idempotency_key": "cs9-policy-tenant-2",
+            "goal": (
+                "본사 확인 없이 매장에 나가는 조치를 만들지 않는다. "
+                "이상은 근거와 함께 담당자에게 올리고, 매일 오전에 한 번 묶어 보고한다."
+            ),
+            "allowed_a0_actions": ["조회", "요약 작성"],
+            "forbidden_actions": ["점주에게 직접 발송", "외부 발송", "결제 정보 열람"],
+            "escalation_chain": ["manager", "owner"],
+            "digest_schedule": ["daily_09"],
+            "retention_days": 365,
+        },
+        {
             "scope_kind": "FEATURE",
             "feature_id": "F02",
             "expected_version": 0,
@@ -451,11 +697,77 @@ def seed_policies() -> None:
             "allowed_a0_actions": ["조회", "이상 표시"],
             "forbidden_actions": ["점주에게 직접 발송"],
         },
+        {
+            "scope_kind": "FEATURE",
+            "feature_id": "F02",
+            "expected_version": 1,
+            "idempotency_key": "cs9-policy-f02-2",
+            "goal": "체크리스트 이상은 담당자에게 바로 알린다. 점주에게 직접 나가지 않는다.",
+            "allowed_a0_actions": ["조회", "이상 표시"],
+            "forbidden_actions": ["점주에게 직접 발송"],
+            "thresholds": {"checklist_miss_count": 2},
+            "digest_schedule": ["immediate"],
+            "escalation_chain": ["manager", "owner"],
+        },
+        {
+            "scope_kind": "FEATURE",
+            "feature_id": "F05",
+            "expected_version": 0,
+            "idempotency_key": "cs9-policy-f05-1",
+            "goal": "마진이 표준보다 낮으면 근거를 모아 올린다. 가격은 사람이 정한다.",
+            "allowed_a0_actions": ["조회", "요약 작성"],
+            "forbidden_actions": ["판매가 변경", "원가 수정", "점주에게 직접 발송"],
+            "thresholds": {"margin_drop_pp": 3, "menu_review_count": 5},
+            "digest_schedule": ["daily_09"],
+            "escalation_chain": ["manager", "owner"],
+            "retention_days": 365,
+        },
+        {
+            "scope_kind": "FEATURE",
+            "feature_id": "F07",
+            "expected_version": 0,
+            "idempotency_key": "cs9-policy-f07-1",
+            "goal": "품절이 예상되면 발주안까지 만들어 둔다. 보내는 것은 사람이 누른다.",
+            "allowed_a0_actions": ["조회", "발주안 작성"],
+            "forbidden_actions": ["발주 확정", "외부 발송"],
+            "thresholds": {"stockout_hours": 12},
+            "a1_bundle_limits": {"order_amount_krw": 300000, "order_line_count": 5},
+            "digest_schedule": ["daily_09"],
+            "escalation_chain": ["manager", "owner"],
+        },
+        {
+            "scope_kind": "FEATURE",
+            "feature_id": "F08",
+            "expected_version": 0,
+            "idempotency_key": "cs9-policy-f08-1",
+            "goal": "문의는 분류해서 담당자에게 넘긴다. 고객에게 직접 답하지 않는다.",
+            "allowed_a0_actions": ["조회", "분류", "답변 초안 작성"],
+            "forbidden_actions": ["고객에게 직접 답장", "환불 결정"],
+            "thresholds": {"response_hours": 4},
+            "digest_schedule": ["immediate"],
+            "escalation_chain": ["manager", "owner"],
+            "retention_days": 180,
+        },
+        {
+            "scope_kind": "FEATURE",
+            "feature_id": "F10",
+            "expected_version": 0,
+            "idempotency_key": "cs9-policy-f10-1",
+            "goal": "캠페인은 대상과 문구를 준비만 한다. 발송은 점주가 누른다.",
+            "allowed_a0_actions": ["조회", "대상 추리기", "문구 초안 작성"],
+            "forbidden_actions": ["고객에게 직접 발송", "쿠폰 발행", "외부 발송"],
+            "thresholds": {"audience_size": 200},
+            "digest_schedule": ["daily_09"],
+            "escalation_chain": ["manager", "owner"],
+            "retention_days": 180,
+        },
     ):
         scope = body.get("feature_id") or body["scope_kind"]
+        version = body["expected_version"] + 1
         status, detail = _api("/v1/manager/policies", body)
         # 409 = 이미 있는 version. 멱등 재실행에서 정상이다.
-        print(f"  {str(scope):12} {status} {detail if status not in (200, 201, 409) else ''}")
+        note = _note(status, detail)
+        print(f"  {str(scope):12} v{version} {status} {note}")
 
 
 # 🔴 **시연 케이스의 관측 시각은 제자리에서 되돌릴 수 없다** (2026-08-21 실측).
@@ -525,12 +837,130 @@ def daily_units(store_index: int) -> list[int]:
     return [max(1, round(units * scale)) for units in BASE_UNITS]
 
 
+#: 추이 창의 길이 — **화면이 보내는 기본값과 같은 수여야 한다**
+#: (`web/app/api/finance/margin-trend/route.ts`: `params.get('days') ?? '7'`).
+#: 이보다 짧게 심으면 앞쪽 칸이 `자료 없음` 으로 남고, 그것이 시연에서는 기능 설명이
+#: 아니라 **미완성**으로 읽힌다.
+TREND_DAYS = 7
+
+#: 며칠 전이냐에 따른 판매량 배수. 인덱스 = `오늘로부터 며칠 전`.
+#:
+#: 🔒 **오늘(0)은 `1.0` 으로 고정한다.** 브리핑의 4.2%p·공헌이익 입력·`verify()` 가
+#:    전부 오늘 값에 매여 있어서, 여기를 건드리면 화면 셋이 서로를 반박한다.
+#: 🥇 나머지는 **눈에 보이는 만큼** 흔든다(0.78~1.15). 7일이 거의 같으면 추이 패널이
+#:    평평한 띠가 되어, 자료가 없는 것과 **똑같이 아무 말도 하지 않는다**.
+#: ⚠️ 오늘을 최고점으로 두지 않았다 — 최고점이면 *"오늘 잘 팔렸는데 마진이 낮다"* 가
+#:    아니라 *"오늘이 특별한 날"* 로 읽힌다. 이야기의 주어는 **마진**이다.
+TREND_SHAPE: list[float] = [1.00, 0.91, 0.78, 1.15, 1.08, 0.93, 0.86]
+
+
 # 🔴 **4.2%p 를 하드코딩하지 않고 원가에서 유도한다.** 브리핑이 칠곡점을 두고
 #    *"마진이 표준 대비 4.2%p 낮습니다"* 라고 말한다. 마진 화면이 다른 숫자를 보이면
 #    두 화면이 서로를 반박한다 — 이 레포가 이미 세 번 겪은 결함이다.
 #    마진율 = (판매가 - 원가)/판매가 이므로, 원가를 `0.042 × 판매가` 만큼 올리면
 #    마진율이 **정확히 4.2%p** 내려간다. 숫자를 적는 대신 관계를 적는다.
 MARGIN_GAP_RATE = 0.042
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 공헌이익 · 손익분기 입력 (PLAN_56 Phase 3 · 피드백 P3)
+#
+# 🔴 **재료비만 뺀 마진은 실제보다 높다.** 커피 한 잔에는 컵·뚜껑·홀더·빨대가 같이
+#    나가는데 F05 는 그것을 세지 않았다. 화면에 원가 분해와 공헌이익을 그리려면
+#    **그 값이 DB 에 있어야** 한다 — 화면만 만들면 빈 칸이 는다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# (menu_id, 포장비, 부자재비, 기타) — 한 잔/한 개당. 테이크아웃 카페의 실제 구성.
+#
+# 🔒 **전 메뉴에 넣는다.** 하나를 비워 두면 화면이 *"변동비를 적은 메뉴 6/7개 기준"* 을
+#    맞게 말하는데, 시연에서는 그것이 기능 설명이 아니라 **미완성으로 읽힌다.**
+#    빈 칸의 동작은 테스트가 지킨다(`test_margin_contribution_pg.py`).
+MENU_VARIABLE_COSTS: dict[str, tuple[int, int, int]] = {
+    "americano": (180, 60, 20),  # 컵·뚜껑 / 홀더·빨대 / 영수증·물티슈
+    "cafe-latte": (180, 70, 20),
+    "vanilla-latte": (180, 110, 20),  # 시럽 펌프가 더 든다
+    "cold-brew": (190, 80, 20),
+    "peach-iced-tea": (190, 90, 20),
+    "croissant": (120, 40, 20),  # 봉투·유산지
+    "cheesecake": (260, 90, 30),  # 케이크 상자·포크·받침
+}
+
+#: 한 달 영업일. 🔒 **짐작이 아니라 신고값이다** — 안 적으면 화면이 일 목표를 안 그린다.
+#:    주 1회 정기휴무를 가정한 26일.
+OPERATING_DAYS_PER_MONTH = 26
+
+#: 월 고정비를 **매출의 몫**으로 둔다 (임대료+인건비+공과금).
+#:
+#: 🔴 금액을 손으로 박지 않는다 — 메뉴·판매량을 바꾸면 손익분기가 조용히 엉뚱한 자리로
+#:    간다. `MARGIN_GAP_RATE` 가 4.2%p 를 원가 관계로 적은 것과 같은 규칙이다.
+#: 🔒 칠곡점만 높게 둔다. 그 매장은 원가도 높아 **오늘 손익분기를 못 넘는다** — 12곳이
+#:    전부 넘으면 이 화면이 무엇을 잡아 주는지가 시연에서 안 보인다.
+FIXED_COST_SHARE = 0.45
+#: ⚠️ 0.55 로 둔 첫 판은 칠곡점이 손익분기를 **47,566원 차로 넘었다** — 화면은
+#:    *"오늘은 넘었습니다"* 라 말하고, 그러면 이 구획이 무엇을 잡아 주는지가 시연에서
+#:    안 보인다. 0.60 은 임대료가 비싼 자리의 실제 몫이고, 그때 BEP 가 오늘 매출을
+#:    **약 10만원 차로 웃돈다**.
+FIXED_COST_SHARE_CHILGOK = 0.60
+
+
+def seed_contribution_inputs(dsn: str, ids: dict[str, str]) -> None:
+    """F05 심화 — 메뉴별 변동비(테넌트 공통) + 매장별 월 고정비.
+
+    🔒 변동비는 `store_id NULL` **한 벌**이면 12곳 전부가 읽는다(`menu_costs` 의 테넌트
+       공통 행과 같은 규칙 — 매장 지정 행이 있으면 그쪽이 이긴다).
+    """
+    business_date = SEOUL_TODAY
+    effective_from = business_date - timedelta(days=30)
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM menu_variable_costs WHERE source_ref LIKE 'cs9-demo:%%'")
+        cur.execute("DELETE FROM store_fixed_costs WHERE source_ref LIKE 'cs9-demo:%%'")
+
+        for menu_id, _name, _cost, price in MENUS:
+            packaging, supplies, other = MENU_VARIABLE_COSTS[menu_id]
+            # 🔒 상류가 거부하는 값을 심지 않는다 — 합이 판매가를 넘으면 자릿수 실수다.
+            assert packaging + supplies + other < price, menu_id
+            cur.execute(
+                "INSERT INTO menu_variable_costs(id, tenant_id, store_id, menu_id, "
+                "packaging_krw, supplies_krw, other_krw, source, source_ref, "
+                "effective_from, created_at) VALUES (%s,%s,NULL,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    uuid5(NAMESPACE_URL, f"cs9-variable:{menu_id}"),
+                    DEV_TENANT_ID,
+                    menu_id,
+                    packaging,
+                    supplies,
+                    other,
+                    "user_input",
+                    f"cs9-demo:variable/{menu_id}",
+                    effective_from,
+                    NOW,
+                ),
+            )
+
+        for store_index, (store_name, _region, _address) in enumerate(STORES):
+            units = daily_units(store_index)
+            daily_sales = sum(
+                price * sold
+                for (_menu_id, _name, _cost, price), sold in zip(MENUS, units, strict=True)
+            )
+            share = FIXED_COST_SHARE_CHILGOK if store_name == "칠곡점" else FIXED_COST_SHARE
+            monthly = round(daily_sales * OPERATING_DAYS_PER_MONTH * share / 10_000) * 10_000
+            cur.execute(
+                "INSERT INTO store_fixed_costs(id, tenant_id, store_id, "
+                "monthly_fixed_cost_krw, operating_days_per_month, source_ref, "
+                "effective_from, created_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    uuid5(NAMESPACE_URL, f"cs9-fixed:{store_name}"),
+                    DEV_TENANT_ID,
+                    ids[store_name],
+                    monthly,
+                    OPERATING_DAYS_PER_MONTH,
+                    f"cs9-demo:fixed/{store_name}",
+                    effective_from,
+                    NOW,
+                ),
+            )
+            print(f"  고정비 {store_name:6} 월 {monthly:,}원 · 영업 {OPERATING_DAYS_PER_MONTH}일")
 
 
 def seed_store_profiles(dsn: str) -> None:
@@ -660,30 +1090,49 @@ def seed_sales_and_costs(dsn: str, ids: dict[str, str]) -> None:
                 ),
             )
 
-        # ③ 매출 — 영업일 하루치. **12곳 전부** (`daily_units` docstring 참조).
-        for store_index, (store_name, _region, _address) in enumerate(STORES):
-            units = daily_units(store_index)
-            for (menu_id, _name, _cost, price), sold in zip(MENUS, units, strict=True):
-                cur.execute(
-                    "INSERT INTO sales(id, tenant_id, store_id, sold_at, menu_id, qty, amount, "
-                    "units_sold, source, source_row_id, business_date, idempotency_key, "
-                    "ingested_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (
-                        uuid5(NAMESPACE_URL, f"cs9-sale:{store_name}:{menu_id}"),
-                        DEV_TENANT_ID,
-                        ids[store_name],
-                        NOW - timedelta(hours=6),
-                        menu_id,
-                        sold,
-                        sold * price,
-                        sold,
-                        "user_input",
-                        f"cs9-demo:sale/{store_name}/{menu_id}",
-                        business_date,
-                        f"cs9-demo-sale-{store_name}-{menu_id}",
-                        NOW,
-                    ),
-                )
+        # ③ 매출 — **최근 7영업일**. 12곳 전부 (`daily_units` docstring 참조).
+        #
+        # 🔴 오래 **하루치**만 심었고, 그래서 `최근 추이` 패널이 7칸 중 6칸을
+        #    `자료 없음` 으로 그렸다(실측 2026-08-25 — 캡처를 눈으로 보고 찾았다).
+        #    패널은 옳게 동작하고 있었다: 없는 날을 0원 막대로 그리지 않는 것이 그
+        #    패널의 설계다(휴무일과 "매출 0원인 날" 은 다른 사실이다). 없던 것은
+        #    **자료**였고, 화면도 스위트도 그것에 대해 아무 말도 하지 않았다.
+        # 🔒 `verify()` 의 오늘 매출 검사는 `business_date=오늘` 로 좁혀 세므로
+        #    지난 날짜가 늘어도 그 숫자는 그대로다 — 확인하고 늘렸다.
+        for offset, shape in enumerate(TREND_SHAPE):
+            day = business_date - timedelta(days=offset)
+            # 🔒 `business_date` 를 명시하므로 `sold_at` 이 영업일 판정을 바꾸지 않는다.
+            #    그래도 **서울 낮 시각**으로 둔다 — 목록에서 시각을 보는 사람이 있고,
+            #    UTC 자정 근처 값은 하루가 밀린 것처럼 읽힌다.
+            sold_at = datetime.combine(day, time(15, 0), SEOUL)
+            for store_index, (store_name, _region, _address) in enumerate(STORES):
+                units = daily_units(store_index)
+                for (menu_id, _name, _cost, price), base in zip(MENUS, units, strict=True):
+                    # 🔒 오늘(offset 0)은 `shape=1.00` 이라 **반올림해도 원래 값 그대로**다.
+                    sold = max(1, round(base * shape))
+                    cur.execute(
+                        "INSERT INTO sales(id, tenant_id, store_id, sold_at, menu_id, qty, "
+                        "amount, units_sold, source, source_row_id, business_date, "
+                        "idempotency_key, ingested_at) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            # ⚠️ 셋 다 **날짜를 포함해야 한다.** 안 그러면 7일이 같은 키로
+                            #    충돌해 마지막 하루만 남고, 증상은 "추이가 여전히 비었다" 다.
+                            uuid5(NAMESPACE_URL, f"cs9-sale:{store_name}:{menu_id}:{day}"),
+                            DEV_TENANT_ID,
+                            ids[store_name],
+                            sold_at,
+                            menu_id,
+                            sold,
+                            sold * price,
+                            sold,
+                            "user_input",
+                            f"cs9-demo:sale/{store_name}/{menu_id}/{day}",
+                            day,
+                            f"cs9-demo-sale-{store_name}-{menu_id}-{day}",
+                            NOW,
+                        ),
+                    )
 
 
 def _seeded(dsn: str, table: Literal["customer_cases", "incidents"], source_ref: str) -> bool:
@@ -757,7 +1206,7 @@ def seed_inventory(ids: dict[str, str]) -> None:
         )
         # ⚠️ 409 `record_conflict` 는 실패가 아니라 **멱등키가 이미 쓰였다**는 뜻이다.
         #    재실행 때 정상적으로 나오는 응답이므로 실패처럼 적지 않는다.
-        note = "이미 있음" if status == 409 else detail
+        note = _note(status, detail)
         print(f"  재고 {store_name:6} {status} {note}")
 
         # SKU 정책 — 없으면 위 스냅샷이 전부 `blocked` 로 떨어진다.
@@ -835,7 +1284,7 @@ def seed_customer_cases(dsn: str, ids: dict[str, str]) -> None:
                 "severity": severity,
             },
         )
-        print(f"  문의 {store_name:6} {status} {detail}")
+        print(f"  문의 {store_name:6} {status} {_note(status, detail)}")
 
 
 def seed_incidents(dsn: str, ids: dict[str, str]) -> None:
@@ -864,11 +1313,81 @@ def seed_incidents(dsn: str, ids: dict[str, str]) -> None:
                 "majorOperationalImpact": major,
             },
         )
-        print(f"  사고 {store_name:6} {status} {detail}")
+        print(f"  사고 {store_name:6} {status} {_note(status, detail)}")
 
 
-def seed_staff_tasks(ids: dict[str, str]) -> None:
+#: 시드가 만드는 업무 지시. 🔒 **리셋이 이 목록의 차집합을 지운다** — 여기 없는 제목은
+#:    릴레이가 만든 것이라 다음 실행에 누적된다(실측: 캡처를 두 번 돌리자 같은 제목이
+#:    두 줄이 되어 strict mode 로 죽었다). 제목을 바꾸면 리셋이 함께 따라온다.
+#: (매장, 제목, **서울 기준 마감 시각(시)**, 상태)
+#:
+#: 🔴 **`지금 + N시간` 이었다.** 저녁에 시드하면 두 건의 마감이 KST 자정을 넘어가
+#:    *다음 날* 업무가 되고, 점검 현황이 `전체 2건` 으로 줄었다(실측 2026-08-25 19:40).
+#:    낮에 시드하면 4건이라 **하루 중 언제 심었는지에 따라 화면이 달라졌다**
+#:    ([[timezone-boundary-defects]] 의 시드판).
+#: 🔒 그래서 **서울 영업일 안의 고정 시각**으로 박는다. 시드한 시각과 무관해진다.
+#:
+#: 🥇 상태를 섞는 이유는 연출이다 — 전부 `todo` 면 이행률이 0% 라 *"아무 일도 없는 가게"*
+#:    로 보이고, 전부 `done` 이면 이 화면이 무엇을 잡아 주는지가 안 보인다.
+#: ⚠️ `마감 사진 재제출` 은 **반드시 미완료**여야 한다 — 브리핑이 *"마감 체크리스트 사진이
+#:    사흘째 제출되지 않았습니다"* 라고 말하므로, 완료로 두면 두 화면이 서로를 반박한다.
+#: ⚠️ 마지막 칸은 **담당 직원의 slug** 다(`DEMO_STAFF`). 예전에는 넷 다 점주 자신에게
+#:    배정했는데, 그러면 점검 현황의 `담당` 열이 전부 같은 사람이고 *"점주가 자기에게
+#:    시킨 일"* 이 된다 — 이 화면이 보여주려는 것은 **매장에 나간 지시**다.
+SEED_TASKS: list[tuple[str, str, int, str, str]] = [
+    ("수성점", "오픈 체크리스트 제출", 11, "done", "suseong-02"),
+    ("수성점", "냉장 온도 기록 확인", 14, "done", "suseong-03"),
+    ("수성점", "폐기 로그 정리", 18, "in_progress", "suseong-05"),
+    # 🔴 **낮 시연 내내 `기한이 지난 업무` 가 비어 있었다** (캡처를 눈으로 열고 발견,
+    #    2026-08-26). 예전엔 이 업무가 22:00 기한이었고 앞의 둘은 `done` 이라, 기한이
+    #    지난 업무가 하나도 없는 시간대가 **11:00~18:00 전체**였다 — 즉 회의 시간대다.
+    #    빈 구획은 오류처럼 보이지 않으므로 아무 센서도 말하지 않았다
+    #    ([[demo-data-is-mine-to-author]] · [[clock-dependent-defects]]).
+    # 🥇 09:00 으로 옮기면 **영업시간 내내** 기한 초과다. 그리고 이야기가 더 맞는다 —
+    #    브리핑 케이스가 *"마감 체크리스트 사진이 사흘째 제출되지 않았습니다"* 라고
+    #    말하고 있으므로, 아침에 재제출을 지시했는데 아직 안 됐다는 것이 그 케이스의
+    #    **연속**이다.
+    # ⚠️ 봉투는 업무를 **영업일로 자른다**(`operations.py:1763`
+    #    `(due_at AT TIME ZONE 'Asia/Seoul')::date=%s`). 그래서 *어제* 기한으로 두면
+    #    화면에 아예 안 나온다 — "어제 것을 남긴다" 로는 이 구획을 채울 수 없다.
+    ("수성점", "마감 사진 재제출", 9, "todo", "suseong-04"),
+]
+
+#: 자동배정이 만드는 업무의 제목 (PLAN_57 Phase 5).
+#:
+#: 🔒 **모듈 상수여야 한다.** 함수 안 리터럴로 두면 `SEED_TASK_TITLES` 가 그것을 모르고,
+#:    데모 리셋이 *"스위트가 만든 것"* 으로 보고 **매 실행 앞에서 지운다** — 실제로 그렇게
+#:    지워졌다. 증상은 화면에서 그 구획이 사라지는 것이고, 빈 구획은 오류가 아니라
+#:    정상처럼 보인다([[sync-list-cannot-count-itself]]).
+AUTO_ASSIGNED_TASK_TITLE = "저녁 교대 전 냉장고 온도 확인"
+
+#: 시드가 **손으로** 지시한 업무들. 이 목록만 `seed_staff_tasks` 가 소유한다.
+SEED_MANUAL_TASK_TITLES: list[str] = [row[1] for row in SEED_TASKS]
+
+#: 시드가 만드는 업무 **전부** — 데모 리셋이 남겨야 하는 것의 정본.
+#:
+#: 🔒 리셋은 이 목록에 없는 업무를 *"스위트가 만든 것"* 으로 보고 지운다. 그러니 시드가
+#:    새 업무를 만들면 **여기에 반드시 실려야** 한다 — 파생으로 두어 손 동기화를 없앤다.
+SEED_TASK_TITLES: list[str] = [*SEED_MANUAL_TASK_TITLES, AUTO_ASSIGNED_TASK_TITLE]
+
+
+def seed_staff_tasks(dsn: str, ids: dict[str, str]) -> None:
     """운영 → 체크리스트(`/ops/checklist-status`) 가 읽는 업무 지시.
+
+    ## 🔴 멱등이 아니었다 — 실행마다 4건이 **쌓였다** (실측 2026-08-25)
+
+    시드를 돌릴 때마다 같은 제목 4건을 새로 POST 했고, 리셋은 **시드 제목을 일부러
+    남기므로**(릴레이 것만 지운다) 아무도 치우지 않았다. DB 에 제목마다 **19행**이
+    쌓여 있었다 — 시연 화면 둘이 그것을 그대로 보여줬다:
+
+    · `/ops/tasks` 가 같은 카드 76장 (그림 높이 6,600px)
+    · `/ops/checklist-status` 가 `기한 지난 업무 23건` · `업무 이행률 0%`
+
+    ⚠️ **둘 다 "제품이 엉망" 처럼 보인다.** 원인은 제품이 아니라 시드였다.
+
+    🔒 그래서 **자기 것을 지우고 다시 넣는다** — `seed_sales_and_costs` 와 같은 방식이다.
+       릴레이 것은 안 건드린다(그쪽은 `reset_relay_tasks` 가 차집합으로 지운다). 둘이
+       합쳐 *"시드 제목은 시드가, 나머지는 리셋이"* 로 책임이 갈린다.
 
     ⚠️ **근태(`/ops/attendance`)는 여기서 못 채운다.** `clock-in`/`clock-out` 이 직원 계정을
        요구하는데 `staff` 가 0행이고, 직원 표면은 이번 시연 대상이 아니다(`12` §2 ⚪).
@@ -881,26 +1400,636 @@ def seed_staff_tasks(ids: dict[str, str]) -> None:
     #    즉 같은 제품 안에 인가 경로가 둘이다.
     # 🔒 **멤버십 행을 지어내 넣지 않는다.** 그건 데이터를 채우는 것이 아니라 인가를
     #    바꾸는 것이고, 그러면 시연이 실제 권한 모델과 다른 것을 보여주게 된다.
-    tasks = [
-        ("수성점", "마감 사진 재제출", 6),
-        ("수성점", "냉장 온도 기록 확인", 3),
-        ("수성점", "오픈 체크리스트 제출", 2),
-        ("수성점", "폐기 로그 정리", 9),
-    ]
-    for store_name, title, due_hours in tasks:
-        status, detail = _api(
+    # 🔒 **자기 것만** 지운다. 제목이 정본이므로 `SEED_MANUAL_TASK_TITLES` 를 그대로 쓴다 —
+    #    여기서 목록을 다시 적으면 시드와 리셋과 이 삭제가 **셋으로 갈린다**.
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute(
+            "DELETE FROM staff_tasks WHERE tenant_id=%s AND title = ANY(%s::text[])",
+            (DEV_TENANT_ID, SEED_MANUAL_TASK_TITLES),
+        )
+        if cur.rowcount:
+            print(f"  기존 시드 업무 {cur.rowcount}행 정리")
+
+    for store_name, title, due_hour, want, staff_slug in SEED_TASKS:
+        due_at = datetime.combine(SEOUL_TODAY, time(due_hour, 0), SEOUL).astimezone(UTC)
+        created, detail = _api(
             "/v1/staff-tasks",
             {
                 "storeId": ids[store_name],
-                # 🔒 배정 대상은 로컬 dev 신원과 같은 actor 다. 없는 사람을 지어내면
-                #    화면이 "담당자 미상"으로 떨어져 무엇을 보여주려는지 흐려진다.
-                "assigneeId": DEV_ACTOR_ID,
+                # 🔒 **실재하는 직원**에게 배정한다. `seed_staff` 가 `tenant_memberships`
+                #    까지 만들어 두므로 `_require_active_store_member` 를 통과한다.
+                # 🔴 예전에는 점주 자신(`DEV_ACTOR_ID`)이었다. 그러면 점검 현황의 `담당`
+                #    열이 이름을 못 찾아(`assignable-members` 에 점주는 없다) `확인 필요`
+                #    로 떨어지고, 화면이 *"점주가 자기에게 시킨 일"* 을 보여준다.
+                "assigneeId": staff_actor_id(staff_slug),
                 "title": title,
-                "dueAt": (NOW + timedelta(hours=due_hours)).isoformat().replace("+00:00", "Z"),
+                "dueAt": due_at.isoformat().replace("+00:00", "Z"),
             },
         )
-        note = "이미 있음" if status == 409 else detail
-        print(f"  업무 {store_name:6} {status} {note}")
+        note = _note(created, detail)
+        if want != "todo" and created == 201:
+            # 🔒 **제품 경로로 옮긴다.** SQL 로 status 를 꽂으면 상태 기계를 우회하게 되고,
+            #    그러면 시연이 실제로는 도달 불가능한 상태를 보여줄 수 있다.
+            task_id = str((json.loads(detail).get("item") or {}).get("id") or "")
+            if task_id:
+                moved, moved_detail = _api(
+                    f"/v1/staff-tasks/{task_id}", {"status": want}, method="PATCH"
+                )
+                note = f"{note} → {want} {_note(moved, moved_detail)}"
+        print(f"  업무 {store_name:6} {created} {note}")
+
+
+# ── 직원·근무표 (PLAN_56 Phase 7) ────────────────────────────────────────────
+#
+# 🔴 **`staff` 가 0행이었다.** 그래서 근무표 화면은 초안조차 만들 수 없었고
+#    (`_validate_assignments` 가 `unregistered schedule staff` 로 막는다), 근태 화면도
+#    비어 있었다(`submit_attendance` 가 활성 매장 구성원을 요구한다). 예전 주석은
+#    그것을 *"경로가 없다"* 로 적었는데, 실제로는 **선행 데이터가 없었던 것**이다.
+#
+# 🔒 **초대 수락이 만드는 세 행을 그대로 만든다** — `users` · `staff` ·
+#    `tenant_memberships` (`invitations.py:_ensure_user`/`_insert_staff`/
+#    `_grant_membership`). 하나라도 빠지면 증상이 다르다:
+#      · `staff` 없음        → 초안 생성이 `unregistered schedule staff` 로 거부
+#      · 멤버십 없음          → `schedule staff outside active store membership` 로 403
+#      · `users` 없음         → 직원 로그인이 테넌트를 못 찾는다
+#    🔒 `staff.staff_id` 는 **인증 actor_id 와 같아야 한다**(`_self_access` 가 그 값으로
+#       JOIN 한다). 사번을 따로 지어내면 행은 다 생기는데 조인이 비고 직원은 403 을 본다.
+#
+# ⚠️ 이것은 인가를 **바꾸는** 것이 아니다. 직원은 실제로 그 매장의 구성원이고, 제품의
+#    초대 흐름이 만드는 것과 같은 행을 같은 모양으로 만든다. (점주에게 없는 멤버십을
+#    지어내지 않는다는 `seed_staff_tasks` 의 규칙은 그대로 유효하다.)
+
+#: 🔒 시연 직원·근무표는 **수성점 한 곳**이다. 이름을 상수로 두는 이유는 `verify()` 와
+#:    시드 본문이 같은 매장을 가리켜야 하기 때문이다 — 둘이 갈리면 검증이 다른
+#:    매장을 세면서 초록이 된다.
+#:
+#: 🔴 **`store_uuid("수성점")` 이 아니다** (실측 2026-08-25). 첫 매장만 기존
+#:    `DEV_STORE_ID` 를 재사용하므로(`seed_stores`, index==0) 이름에서 유도한
+#:    uuid 는 **다른 값**이다. 그 오답으로 검증 3개가 0행을 세면서 빨개졌는데,
+#:    화면은 멀쩡했다 — 결함은 데이터가 아니라 **탐침**에 있었다
+#:    (`[[grep-shaped-conclusions]]`: 없다고 나오면 먼저 세는 방법을 의심한다).
+#: 🔒 **리셋이 시드 주기를 알아보는 표지.** 데모 리셋은 리허설이 만든 근무표를 지우면서
+#:    시드가 만든 것은 남겨야 하는데, 둘을 가르는 것이 이 접두사다
+#:    (`scripts/reset_demo_runs.clear_suite_writes`). 값을 바꾸면 리셋이 시연 근무표를
+#:    **지우기 시작한다** — 그 실패는 빈 보드로만 보인다.
+SEED_CYCLE_PREFIX = "demo-cycle:"
+
+DEMO_STORE_ID = DEV_STORE_ID
+
+
+def staff_actor_id(slug: str) -> str:
+    """직원 슬러그 → **UUID**.
+
+    🔴 `users.id` 가 `uuid` 라 `staff-suseong-01` 같은 사람이 읽는 id 를 넣으면
+       `invalid input syntax for type uuid` 로 죽는다(실측). 그리고 `staff.staff_id` 는
+       `text` 라 **거기만** 사람이 읽는 값을 넣고 싶어지는데, 그러면 `_self_access` 의
+       `staff.staff_id = membership.user_id` JOIN 이 비어 직원이 403 을 본다
+       (`invitations._insert_staff` 의 주석이 정확히 이것을 경고한다).
+    🔒 그래서 **한 값**을 쓴다 — 결정적 uuid5 라 다시 돌려도 같은 사람이다.
+    """
+    return str(uuid5(NAMESPACE_URL, f"storeos:demo:staff:{slug}"))
+
+
+#: (슬러그, 이름, 역할, 시급, 미성년)
+#: 🔒 시급은 **개인 임금 정보**다 — 응답에는 실리지 않고 합계로만 나간다(§0.5.2).
+DEMO_STAFF: list[tuple[str, str, str, int, bool]] = [
+    ("suseong-01", "이서연", "store_manager", 13_500, False),
+    ("suseong-02", "박준호", "staff", 12_000, False),
+    ("suseong-03", "최민지", "staff", 11_800, False),
+    ("suseong-04", "김도윤", "staff", 11_500, True),
+    ("suseong-05", "정하늘", "staff", 12_500, False),
+]
+
+#: 주간 배정 — (직원, 요일 offset(월=0), 시작시(KST), 종료시(KST), 휴게분, 역할)
+#:
+#: 🥇 **위반을 손으로 적지 않는다.** 초안을 만들면 제품의 규칙 엔진
+#:    (`check_labor_constraints`)이 이 배정에서 위반을 **직접 계산**한다. 그래서 시연에
+#:    뜨는 *"연속근무 7일 > 6일 · 근로기준법 제55조"* 는 시드가 지어낸 문장이 아니라
+#:    엔진이 낸 판정이다. 손으로 넣으면 규칙이 바뀌어도 시연만 옛말을 하게 된다.
+#:
+#: 의도한 그림(엔진이 실제로 내는지는 `verify()` 가 되읽어 확인한다):
+#:   · 박준호 — 월~일 7일 연속 → **제55조 위반 1건** (확정 불가의 실제 이유)
+#:   · 정하늘 — 화·목·토 17:00–23:00 → **야간**(22:00~06:00 겹침) 배지
+#:   · 김도윤 — 미성년, 토·일 낮 근무 → 위반 없음(연소자 보호가 지켜지는 모습)
+#:   · 일요일 홀 1자리 **공석**
+#: 🔒 검증이 **시연 직원만** 세도록 id 목록을 한 곳에 둔다 — 다른 스위트가 남긴 직원이
+#:    섞이면 검사가 양쪽으로 거짓말한다.
+DEMO_STAFF_IDS: list[str] = [staff_actor_id(slug) for slug, *_rest in DEMO_STAFF]
+
+DEMO_SHIFTS: list[tuple[str, int, int, int, int, str]] = [
+    *[("suseong-01", d, 9, 18, 60, "매니저") for d in range(5)],
+    *[("suseong-02", d, 15, 21, 30, "바리스타") for d in range(7)],
+    *[("suseong-03", d, 9, 15, 30, "바리스타") for d in (0, 2, 4)],
+    *[("suseong-04", d, 10, 16, 30, "홀") for d in (5, 6)],
+    *[("suseong-05", d, 17, 23, 30, "마감") for d in (1, 3, 5)],
+]
+
+
+def week_start_kst() -> date:
+    """이번 주 **서울 기준** 월요일.
+
+    🔴 `NOW.date()` 로 계산하면 KST 00:00~09:00 에 시드할 때 **지난 주**가 박힌다 —
+       하루 중 9시간만 틀려서 낮에 확인하면 영원히 정상으로 보인다. 이 레포가 시간대
+       경계 결함을 여덟 자리에서 겪은 이유가 정확히 이 모양이다.
+    🔒 `schedule_cycles.week_start` 에는 `extract(isodow)=1` CHECK 가 걸려 있어
+       월요일이 아니면 DB 가 거절한다 — 마지막 방어선이 하나 더 있다.
+    """
+    today = seoul_date(NOW)
+    return today - timedelta(days=today.weekday())
+
+
+def _kst_iso(day: date, hour: int) -> str:
+    """서울 벽시계 → UTC ISO. 🔒 API 계약이 UTC 라 여기서 한 번만 변환한다."""
+    return (
+        datetime.combine(day, datetime.min.time(), SEOUL)
+        .replace(hour=hour)
+        .astimezone(UTC)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
+def seed_staff(dsn: str, store_id: str) -> None:
+    """직원 5명 — 초대 수락과 **같은 세 행**을 같은 모양으로 만든다."""
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        for slug, name, role, wage, is_minor in DEMO_STAFF:
+            staff_id = staff_actor_id(slug)
+            conn.execute(
+                "INSERT INTO users(id,tenant_id,store_id,role) VALUES (%s,%s,%s,%s) "
+                "ON CONFLICT (id) DO UPDATE SET store_id=EXCLUDED.store_id, role=EXCLUDED.role",
+                (staff_id, DEV_TENANT_ID, store_id, role),
+            )
+            conn.execute(
+                "INSERT INTO staff(id,tenant_id,staff_id,name,role,employment_status,"
+                "self_consent_ref,is_minor,hire_date,hourly_wage_krw) "
+                "VALUES (%s,%s,%s,%s,%s,'active',%s,%s,%s,%s) "
+                "ON CONFLICT (tenant_id,staff_id) DO UPDATE SET name=EXCLUDED.name,"
+                "role=EXCLUDED.role, is_minor=EXCLUDED.is_minor, hire_date=EXCLUDED.hire_date,"
+                "hourly_wage_krw=EXCLUDED.hourly_wage_krw",
+                (
+                    str(uuid5(NAMESPACE_URL, f"demo:staff:{staff_id}")),
+                    DEV_TENANT_ID,
+                    staff_id,
+                    name,
+                    role,
+                    f"consent:demo:{staff_id}",
+                    is_minor,
+                    # 🔒 입사일이 없으면 `run_labor_eligibility` 가 *"계속근로기간 산정
+                    #    불가"* 로 전원 fail-closed 한다 — 안전한 실패라 오류로 안 보인다.
+                    seoul_date(NOW) - timedelta(days=400),
+                    wage,
+                ),
+            )
+            # 🔒 `ON CONFLICT` 를 못 쓴다 — UNIQUE 에 `brand_id` 가 있고 NULL 은 서로
+            #    다른 값이라 제약이 무력하다(`invitations._grant_membership` 과 같은 이유).
+            conn.execute(
+                "INSERT INTO tenant_memberships(id,tenant_id,user_id,store_id,role,status) "
+                "SELECT %s,%s,%s,%s,%s,'active' WHERE NOT EXISTS ("
+                "  SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+                "  AND store_id=%s AND role=%s)",
+                (
+                    str(uuid5(NAMESPACE_URL, f"demo:membership:{staff_id}")),
+                    DEV_TENANT_ID,
+                    staff_id,
+                    store_id,
+                    role,
+                    DEV_TENANT_ID,
+                    staff_id,
+                    store_id,
+                    role,
+                ),
+            )
+    print(f"  직원 {len(DEMO_STAFF)}명 (users·staff·memberships 각 3행)")
+
+
+def seed_schedule(store_id: str) -> None:
+    """근무 주기 + 초안 — **제품 API 로** 만든다.
+
+    🥇 시드가 `schedule_draft_versions` 에 직접 INSERT 하면 위반·차단 목록을 손으로
+       적어야 하고, 그러면 시연은 규칙 엔진이 아니라 **내가 쓴 문장**을 보여주게 된다.
+       API 를 타면 `_hard_violations` 가 실제로 돌아 조문까지 붙는다.
+    """
+    week_start = week_start_kst()
+    status, detail = _api(
+        "/v1/schedules/cycles",
+        {
+            "store_id": store_id,
+            "week_start": week_start.isoformat(),
+            "timezone": "Asia/Seoul",
+            "idempotency_key": f"{SEED_CYCLE_PREFIX}{store_id}:{week_start}",
+        },
+    )
+    cycle_id = ""
+    if status in (200, 201):
+        cycle_id = json.loads(detail).get("id", "") if detail.startswith("{") else ""
+    if not cycle_id:
+        # 🔒 이미 있으면 조회해서 이어 간다 — 두 번째 실행이 죽으면 시드가 못 쓰인다.
+        with psycopg.connect(ADMIN_DSN, autocommit=True) as conn:
+            row = conn.execute(
+                "SELECT id::text,current_draft_version FROM schedule_cycles "
+                "WHERE tenant_id=%s AND store_id=%s AND week_start=%s",
+                (DEV_TENANT_ID, store_id, week_start),
+            ).fetchone()
+        if row is None:
+            print(f"  🔴 근무 주기 실패 {status} {detail[:120]}")
+            API_FAILURES.append(f"근무 주기 생성 실패({status})")
+            return
+        cycle_id, current_version = row[0], row[1]
+    else:
+        current_version = 0
+    print(f"  주기 {week_start} · v{current_version}")
+
+    assignments = [
+        {
+            "assignment_id": f"demo-{slug}-d{offset}",
+            "staff_id": staff_actor_id(slug),
+            "start_at": _kst_iso(week_start + timedelta(days=offset), start_hour),
+            "end_at": _kst_iso(week_start + timedelta(days=offset), end_hour),
+            "break_minutes": break_minutes,
+            "role": role,
+            # 🔒 점주가 직접 짠 근무표다 — 직원 제출 근거를 지어내지 않는다.
+            #    ⚠️ 그래도 **근거는 있어야 한다**: 계약이 `missing` 이 아닌 모든 배정에
+            #       근거 ref 를 요구한다(422 로 거절). 누가 언제분을 확인했는지가
+            #       그 근거이므로 점주 id 와 주차를 담는다 — 빈 문자열로 넘기면
+            #       "근거 있음" 이라고 말하면서 아무것도 가리키지 않게 된다.
+            "availability_basis": "manager_attestation",
+            "availability_ref": f"attestation:{DEV_ACTOR_ID}:{week_start}",
+        }
+        for slug, offset, start_hour, end_hour, break_minutes, role in DEMO_SHIFTS
+    ]
+    status, detail = _api(
+        f"/v1/schedules/cycles/{cycle_id}/drafts",
+        {
+            "expected_version": current_version,
+            "idempotency_key": f"demo-draft:{cycle_id}:v{current_version + 1}",
+            "ruleset_version": "labor.kr.2026-01",
+            "assignments": assignments,
+            "uncovered_slots": [
+                {
+                    "start_at": _kst_iso(week_start + timedelta(days=6), 9),
+                    "end_at": _kst_iso(week_start + timedelta(days=6), 14),
+                    "role": "홀",
+                    "shortfall": 1,
+                }
+            ],
+        },
+    )
+    if status not in (200, 201):
+        print(f"  🔴 초안 실패 {status} {detail[:200]}")
+        return
+    body = json.loads(detail)
+    violations = body.get("hard_violations", [])
+    print(f"  초안 v{body.get('version')} · 배정 {len(assignments)}건 · 위반 {len(violations)}건")
+    for item in violations:
+        print(f"    · {item['staff_id']} {item['code']} — {item['detail']}")
+
+
+def seed_attendance(dsn: str, store_id: str) -> None:
+    """지난 근무의 근태 — **정정 대기**가 생기도록 어긋난 기록을 섞는다.
+
+    🔴 예전 주석은 *"근태는 시드로 못 채운다 — `staff` 가 0행이라"* 고 적었다. 그 진단은
+       옳았지만 결론이 한 칸 미끄러졌다: 막고 있던 것은 **경로의 부재**가 아니라
+       **선행 데이터의 부재**였다(`[[self-reported-progress-slips-one-step]]`).
+       직원이 생기자 `POST /v1/attendance/sessions` 가 그대로 열렸다.
+
+    🥇 상태(지각·조퇴·무단결근)를 손으로 적지 않는다 — 계획과 실제를 함께 보내면
+       `attendance_classifier` 가 **판정**한다. 그것이 근태 화면의 실제 동작이다.
+
+    🔴 **날짜가 바뀌면 이 시드가 쌓인다** (실측 2026-08-26). `sessionId` 는
+       `demo-att:<직원>:<날짜>` 라서 **같은 날** 다시 돌리면 409 로 곱게 멈추지만,
+       **다음 날** 돌리면 창이 하루 밀려 새 키가 되고 어제 것은 **그대로 남는다.**
+       9행 → 15행이 되는 것을 실제로 봤고, 그러면 근태 화면이 시연 내용이 아니라
+       **시드를 며칠 돌렸는지**를 보여 준다([[demo-data-is-mine-to-author]]).
+
+    ⚠️ 증상이 원인을 안 닮는다 — 같은 날 두 번 돌리면 멀쩡하므로(409) *"멱등하다"* 로
+       읽힌다. 하루를 넘겨야 드러난다.
+
+    🔒 그래서 **자기 것을 먼저 지운다.** 접두사 `demo-att:` 가 소유 표지다 —
+       직원이 앱에서 찍은 `clock:` 세션과 리허설이 만든 것은 건드리지 않는다.
+
+    🔴 **한 번의 제출이 표 두 개에 쓴다** (`record_attendance.submit_work_session`:
+       `work_sessions` + `attendance_records`). 처음에 `work_sessions` 만 지웠더니
+       재생성이 **전부 409** 로 막혔다 — 남아 있던 `attendance_records` 의 유니크 제약이
+       걸린 것이다. 결과는 최악의 조합이었다: **행은 지워졌는데 다시 만들 수는 없다.**
+       화면에는 *"근태 기록 없음"* 으로만 보이고 그 문장은 오류처럼 생기지 않는다.
+       ⇒ 지우는 쪽도 **쓰는 쪽과 같은 개수의 표**를 봐야 한다
+         ([[sync-list-cannot-count-itself]]).
+
+    ⚠️ `attendance_records` 에는 `session_id` 가 없다(키가 매장·날짜·직원이다). 그래서
+       소유 표지를 **시연 직원 id 목록**으로 잡는다 — 직원이 앱에서 찍은 기록과
+       리허설이 만든 기록은 그 목록 밖이라 살아남는다.
+    """
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute(
+            "DELETE FROM work_sessions WHERE tenant_id=%s AND store_id=%s "
+            "AND session_id LIKE 'demo-att:%%'",
+            (DEV_TENANT_ID, store_id),
+        )
+        cur.execute(
+            "DELETE FROM attendance_records WHERE tenant_id=%s AND store_id=%s "
+            "AND staff_id = ANY(%s::text[])",
+            (DEV_TENANT_ID, store_id, DEMO_STAFF_IDS),
+        )
+    yesterday = seoul_date(NOW) - timedelta(days=1)
+    sessions = [
+        # (직원, 날짜 offset, 계획 시작, 계획 끝, 실제 시작, 실제 끝, 조퇴 사유)
+        # ⚠️ **조퇴는 사유가 없으면 분류기가 거절한다**(`attendance_classifier:67`,
+        #    "추정 금지"). 그 거절은 422 로 오고 시드는 조용히 4건만 만든다 —
+        #    좋은 규칙이라 우회하지 않고 사유를 적는다.
+        ("suseong-01", 1, 9, 18, 9, 18, None),  # 정시
+        ("suseong-02", 1, 15, 21, 16, 21, None),  # 1시간 지각
+        ("suseong-03", 2, 9, 15, 9, 13, "병원 예약"),  # 조퇴
+        ("suseong-05", 2, 17, 23, 17, 23, None),  # 정시(야간)
+        ("suseong-02", 3, 15, 21, 15, 21, None),  # 정시
+        # 🔴 **오늘 것이 없으면 운영 허브의 `정시 출퇴근` 이 영영 0 이다** (실측 2026-08-25).
+        #    근태 화면은 *지난* 근무의 정정 대기를 보는 자리라 위 다섯이 전부 과거인데,
+        #    운영 허브는 `attendance.work_date = 오늘` 만 읽는다(`operations.py:1449`).
+        #    같은 표를 두 화면이 **다른 창으로** 보므로 둘 다 채워야 한다.
+        # ⚠️ 빈 카드는 *"정상"* 이 아니라 **"모름"** 이다 — 0 이 좋은 숫자처럼 보인다.
+        # 🔒 시각은 `SEED_TASKS` 와 같은 규칙 — **서울 영업일 안의 고정 시각**이다.
+        #    `지금 - N시간` 으로 두면 심는 시각에 따라 화면이 달라진다.
+        ("suseong-01", 0, 9, 18, 9, 18, None),  # 오늘 정시(매니저, DEMO_SHIFTS 와 같은 시간)
+        ("suseong-03", 0, 9, 15, 9, 15, None),  # 오늘 정시(바리스타)
+    ]
+    made = 0
+    kept = 0
+    for slug, back, plan_in, plan_out, real_in, real_out, early_reason in sessions:
+        staff_id = staff_actor_id(slug)
+        day = yesterday - timedelta(days=back - 1)
+        status, detail = _api(
+            "/v1/attendance/sessions",
+            {
+                "sessionId": f"demo-att:{staff_id}:{day}",
+                "staffId": staff_id,
+                "storeId": store_id,
+                "workDate": day.isoformat(),
+                "plannedStart": _kst_iso(day, plan_in),
+                "plannedEnd": _kst_iso(day, plan_out),
+                "actualIn": _kst_iso(day, real_in),
+                "actualOut": _kst_iso(day, real_out),
+                "breakMinutes": 30,
+                "earlyLeaveReason": early_reason,
+                "source": "self_report",
+            },
+        )
+        if status in (200, 201):
+            made += 1
+        elif status == 409:
+            kept += 1
+        else:
+            print(f"  🔴 근태 {slug} {day} {status} {detail[:120]}")
+    # ⚠️ **새로 만든 것과 이미 있던 것을 갈라 적는다.** 예전엔 만든 수만 찍어서, 두 번째
+    #    실행이 `근태 0건` 으로 보였다 — 그 줄은 *"아무것도 없다"* 로 읽히는데 사실은
+    #    5건이 멀쩡히 있었다.
+    print(f"  근태 새로 {made}건 · 이미 있음 {kept}건")
+
+
+#: 오늘(서울) 제출된 점검 사진 — (직원 slug, 점검 항목, 제출 시각(KST), 판정).
+#:
+#: 🔴 **이 표가 비어 있었다.** `manual_checks` 를 만드는 시드가 없어서 운영 허브의
+#:    `체크 판정` 이 늘 *"제출된 체크가 없습니다"* 였고, 그 문장은 **오류가 아니라
+#:    정상 갈래**라 어떤 센서도 말하지 않았다(`[[demo-data-is-mine-to-author]]`).
+#:
+#: 🥇 **판정 셋을 다 넣는다.** 화면은 통과·재확인·미이행을 서로 다른 색으로 그리는데,
+#:    한 종류만 있으면 그 구분이 시연에서 한 번도 발화하지 않는다. 특히 `INVALID`는
+#:    화면이 적어 둔 문장 — *"사진 판독이 모호한 항목은 자동으로 통과시키지 않고
+#:    재확인으로 올립니다"* — 의 **실물**이다. 그 문장만 있고 사례가 없으면 주장이다.
+#:
+#: ⚠️ **마감 사진은 일부러 없다.** 브리핑 케이스가 *"마감 체크리스트 사진이 사흘째
+#:    제출되지 않았습니다"* 라고 말하고 있으므로, 여기에 마감 사진을 넣으면 두 화면이
+#:    서로 반대말을 한다.
+#: (직원 슬러그, 점검 항목, 서울 시각, 점주 판정)
+SEED_MANUAL_CHECKS: list[tuple[str, str, int, str]] = [
+    ("suseong-03", "오픈 냉장고 온도", 9, "PASS"),
+    ("suseong-03", "원두 보관 상태", 10, "PASS"),
+    ("suseong-01", "홀 청소 상태", 13, "PASS"),
+    ("suseong-01", "손 세정제 잔량", 14, "INVALID"),
+    ("suseong-02", "폐기물 분리 상태", 17, "FAIL"),
+]
+
+
+#: 시연 사진이 떨어지는 자리. 🔒 키가 **내용 주소**(sha256)라 같은 바이트는 한 번만 쓴다.
+DEMO_UPLOAD_DIR = Path(tempfile.gettempdir()) / "storeos-demo-uploads"
+
+
+def _demo_png(seed: str) -> bytes:
+    """진짜 PNG 바이트 1픽셀.
+
+    🔒 흉내는 통하지 않는다 — 업로드 드라이버가 **매직바이트로** 타입을 판정하고
+       확장자·content-type 과 3-way 로 대조한다. 그 검사를 우회하는 시드는 제품 경로를
+       탄다고 말할 수 없다.
+    ⚠️ `seed` 로 픽셀 값을 흔들어 항목마다 다른 sha 를 만든다 — 같은 바이트면 다섯 건이
+       스토리지에서 한 파일로 합쳐져, *"사진이 하나뿐"* 처럼 보인다.
+    """
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (
+            len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+        )
+
+    header = (1).to_bytes(4, "big") + (1).to_bytes(4, "big") + bytes([8, 0, 0, 0, 0])
+    pixel = bytes([hashlib.sha256(seed.encode()).digest()[0]])
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(b"\x00" + pixel))
+        + chunk(b"IEND", b"")
+    )
+
+
+def _demo_operations(dsn: str, moment: datetime) -> PostgresOperationsService:
+    """시연 데이터를 만드는 **제품 서비스**. 시각은 주입한다.
+
+    🔒 시계를 주입하는 이유: 시연은 *오늘 09시·13시·17시에 올라온 사진* 을 보여 줘야 하는데,
+       서버가 찍는 `captured_at` 은 지금 시각이다. 주입하지 않으면 다섯 건이 전부 같은
+       분에 몰려 시간 흐름이 사라진다.
+    """
+    return PostgresOperationsService(
+        lambda: psycopg.connect(dsn),
+        storage=LocalFileStorage(DEMO_UPLOAD_DIR),
+        now=lambda: moment,
+    )
+
+
+def _membership_role(dsn: str, actor_id: str) -> str:
+    """이 사람의 **실제 역할**. 시드가 역할을 지어내지 않는다.
+
+    🔴 처음엔 다섯 명 전부 `"staff"` 로 적었는데, `suseong-01` 은 **매니저**다
+       (`4fd02191…` 의 멤버십 role 이 `store_manager`). 인가는 `role` 까지 대조하므로
+       (`authz.active_membership_store_ids` 의 `AND role=%s`), 그 두 건이
+       `active tenant membership is required` 로 죽었다 — 실패 문구가 *"멤버십이 없다"*
+       라서 원인(역할 불일치)을 전혀 가리키지 않는다.
+
+    🔒 조회해서 쓰면 명부가 바뀌어도 시드가 따라온다. 손으로 적은 목록은 조용히 낡는다
+       ([[sync-list-cannot-count-itself]]).
+    """
+    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT role FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+            "AND status='active' ORDER BY role LIMIT 1",
+            (DEV_TENANT_ID, actor_id),
+        )
+        row = cur.fetchone()
+    if row is None:
+        raise SystemExit(f"시연 직원 {actor_id} 의 active 멤버십이 없다 — `seed_staff` 가 먼저다")
+    return str(row[0])
+
+
+def seed_manual_checks(dsn: str, store_id: str) -> None:
+    """오늘 제출된 점검 사진 — **제품 경로로** 만든다 (PLAN_57 Phase 6).
+
+    🔴 예전에는 `INSERT INTO manual_checks` 였다. 그때는 그것이 유일한 방법이었다 —
+       쓰는 경로가 **아예 없었기 때문**이다(`web_upload`·`receive_manual_photo` 둘 다
+       호출자 0건). 그래서 시연은 제품이 하지 못하는 일을 보여 주고 있었다.
+
+    🥇 이제 직원이 실제로 밟는 경로를 그대로 탄다: 업로드 드라이버가 매직바이트를 검사하고,
+       서버가 시각을 찍고, 점주 판정은 **별도 append-only 로그**로 쌓인다. 시드가 제품보다
+       관대하면, 시연에서 통과한 것이 실제로는 막힌다
+       ([[narrow-test-runs-hide-broken-doubles]]).
+
+    🔒 **자기 것을 지우고 다시 넣는다**(멱등). 남겨 두면 실행할 때마다 쌓여, 시연이
+       *오늘 몇 건 제출됐나* 가 아니라 **시드를 몇 번 돌렸나** 를 보여 준다.
+    """
+    items = [item for _slug, item, *_rest in SEED_MANUAL_CHECKS]
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        # ⚠️ 판정을 **먼저** 지운다 — 증빙을 가리키는 FK 가 있다.
+        cur.execute(
+            "DELETE FROM manual_check_judgments WHERE tenant_id=%s AND manual_check_id IN "
+            "(SELECT id FROM manual_checks WHERE tenant_id=%s AND store_id=%s "
+            " AND manual_id=ANY(%s))",
+            (DEV_TENANT_ID, DEV_TENANT_ID, store_id, items),
+        )
+        cur.execute(
+            "DELETE FROM manual_checks WHERE tenant_id=%s AND store_id=%s AND manual_id=ANY(%s)",
+            (DEV_TENANT_ID, store_id, items),
+        )
+        swept = cur.rowcount
+
+    owner = ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", None)
+    made = 0
+    judged = 0
+    for slug, item, hour, judgment in SEED_MANUAL_CHECKS:
+        moment = datetime.fromisoformat(_kst_iso(SEOUL_TODAY, hour).replace("Z", "+00:00"))
+        service = _demo_operations(dsn, moment)
+        staff_id = staff_actor_id(slug)
+        submitted = service.submit_manual_check(
+            # 🔒 제출자는 **세션**이 정한다(제품과 같다). 그래서 직원마다 identity 를 만든다 —
+            #    점주 계정으로 다섯 건을 올리면 화면의 `제출` 열이 전부 점주가 된다.
+            ProductIdentity(DEV_TENANT_ID, staff_id, _membership_role(dsn, staff_id), store_id),
+            store_id=store_id,
+            manual_id=item,
+            filename=f"{slug}-{hour:02d}.png",
+            content_type="image/png",
+            data=_demo_png(f"{item}:{SEOUL_TODAY}"),
+        )
+        made += 1
+        if judgment == "received":
+            continue
+        service.judge_manual_check(
+            owner,
+            check_id=str(submitted["id"]),
+            judgment=judgment,
+            # 🔒 행동의 이름으로 만든다 — 화면과 같은 규칙이라 다시 돌려도 두 줄이 되지 않는다.
+            idempotency_key=f"demo-judge-{submitted['id']}-{judgment}",
+        )
+        judged += 1
+    if swept:
+        print(f"  기존 시드 점검 {swept}행 정리")
+    print(f"  점검 사진 {made}건 · 판정 {judged}건 (통과 3 · 재확인 1 · 미이행 1)")
+
+
+def seed_auto_assigned_task(dsn: str, store_id: str) -> None:
+    """자동배정 한 건 — **시연이 보여 주는 차별점의 실물** (PLAN_57 Phase 5·6).
+
+    🔴 점검 현황의 `자동으로 배정된 업무` 구획은 **행이 있을 때만** 선다. 그러니 이 함수가
+       없으면 시연에서 그 화면을 열 수 없다 — 그리고 그것이 옳다: 근거 없이 자동 처리를
+       주장하지 않는 것이 Phase 1 의 결론이었다.
+
+    🔒 **위임 정책을 먼저 심는다.** 정책이 없으면 자동배정은 `policy_absent` 로 거절하고,
+       그 거절이 이 제품의 기본값이다. 시연은 *"점주가 위임했기 때문에 시스템이 골랐다"*
+       를 보여 주는 것이지 *"시스템이 알아서 한다"* 가 아니다.
+
+    ⚠️ 기한(18:00 서울)은 오늘 근무가 **덮는** 시각이어야 한다(`covers` 는 양끝 포함).
+       23:59 로 두면 그 시각에 근무하는 사람이 없어 언제나 거절된다.
+
+    🔴 **제목과 시각과 근거가 서로 반대말을 하고 있었다** (캡처를 눈으로 열어 발견,
+       2026-08-26). 예전엔 *"마감 전 냉장고 온도 확인"* 을 17:00 에 걸었는데, 오늘
+       근무 중 가장 늦게까지 남는 사람이 **18:00 퇴근**이라 화면이 이렇게 나왔다:
+
+           저녁 교대 전 …   ← 지금 제목
+           마감 전 …        ← 옛 제목 · 담당 이서연 · 고른 근거 `근무 09:00–18:00`
+
+       *"마감 담당"* 인데 근거는 *"18시 퇴근"* 이다. 규칙은 옳게 돌았고
+       (`propose_task_assignee` 는 기한을 덮는 사람 중 가장 늦게까지 남는 사람을 고른다)
+       **시연 데이터가 틀렸다.** 18:00 은 `AUTO_ASSIGN_DUE_TIMES` 에도 들어 있는
+       시각이라, 제품이 실제로 낼 수 있는 값이기도 하다.
+
+    🥇 그리고 18:00 이면 낮 시연 동안 `기한이 지난 업무` 로 넘어가지 않는다 — 17:00 에
+       두고 저녁에 캡처했더니 같은 업무가 **두 표에 동시에** 떴고, 그 두 표의 설명이
+       서로 반대로 읽혔다(*"자동으로 처리하지 않습니다"* 와 *"시스템이 골랐습니다"*).
+    """
+    due_at = datetime.fromisoformat(_kst_iso(SEOUL_TODAY, 18).replace("Z", "+00:00"))
+    title = AUTO_ASSIGNED_TASK_TITLE
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute(
+            "DELETE FROM staff_tasks WHERE tenant_id=%s AND store_id=%s AND title=%s",
+            (DEV_TENANT_ID, store_id, title),
+        )
+        swept = cur.rowcount
+        cur.execute(
+            "SELECT count(*) FROM delegation_policy_versions WHERE tenant_id=%s "
+            "AND scope_kind='STORE_FEATURE' AND store_id=%s AND feature_id=%s",
+            (DEV_TENANT_ID, store_id, AUTO_ASSIGN_FEATURE_ID),
+        )
+        existing = cur.fetchone()
+    if existing is not None and existing[0] == 0:
+        policy = create_delegation_policy_version(
+            policy_id=str(uuid5(NAMESPACE_URL, f"storeos:demo:policy:{store_id}:f02")),
+            tenant_id=DEV_TENANT_ID,
+            scope_kind=DelegationScope.STORE_FEATURE,
+            store_id=store_id,
+            feature_id=AUTO_ASSIGN_FEATURE_ID,
+            version=1,
+            goal="마감 점검은 근무 중인 사람에게 자동으로 배정한다.",
+            thresholds={},
+            digest_schedule=(),
+            escalation_chain=("owner",),
+            allowed_a0_actions=(AUTO_ASSIGN_ACTION,),
+            a1_bundle_limits={},
+            forbidden_actions=(),
+            retention_days=None,
+            effective_from=datetime(2026, 1, 1, tzinfo=UTC),
+            expires_at=None,
+            created_by=DEV_ACTOR_ID,
+            approved_by=DEV_ACTOR_ID,
+            supersedes_version=None,
+        )
+        PostgresDelegationPolicyRepository(lambda: psycopg.connect(dsn)).create_version(
+            policy,
+            expected_version=0,
+            idempotency_key=f"demo-delegation-{store_id}-f02",
+            request_hash=hashlib.sha256(f"demo:{store_id}:f02".encode()).hexdigest(),
+            scope=GucTenantScope(DEV_TENANT_ID),
+        )
+        print("  위임 정책 1장 (F02 마감 점검 · 자동배정 허용)")
+
+    outcome = _demo_operations(dsn, due_at).auto_assign_staff_task(
+        ProductIdentity(DEV_TENANT_ID, DEV_ACTOR_ID, "owner", None),
+        store_id=store_id,
+        title=title,
+        due_at=due_at,
+    )
+    if swept:
+        print(f"  기존 자동배정 {swept}행 정리")
+    if outcome["status"] != "assigned":
+        # 🔒 조용히 넘어가지 않는다 — 이 구획이 비면 시연에서 열 화면이 없어지는데,
+        #    빈 화면은 오류가 아니라 정상 갈래처럼 보인다.
+        API_FAILURES.append(f"자동배정 거절: {outcome['refusal']}")
+        print(f"  🔴 자동배정 거절 — {outcome['refusal']}")
+        return
+    item = outcome["item"]
+    assert isinstance(item, dict)
+    print(f"  자동배정 1건 ({item['assignment_basis']})")
 
 
 def seed_consented_customers(dsn: str, ids: dict[str, str]) -> None:
@@ -970,7 +2099,7 @@ def seed_consented_customers(dsn: str, ids: dict[str, str]) -> None:
             )
             if status >= 400:
                 failures += 1
-                print(f"    🔴 {customer_ref} {status} {detail}")
+                print(f"    🔴 {customer_ref} {status} {_note(status, detail)}")
         print(f"  고객 {store_name:6} {len(people) - failures}/{len(people)}명 (수신거부 1)")
 
 
@@ -1016,61 +2145,294 @@ def seed_demand_forecast(ids: dict[str, str]) -> None:
                 "seasonMultiplier": 1.05,
             },
         )
-        print(f"  수요예측 {store_name:6} {status} {detail}")
+        print(f"  수요예측 {store_name:6} {status} {_note(status, detail)}")
 
 
-def verify(dsn: str) -> None:
-    """행이 들어갔는지가 아니라 **모양이 맞는지**를 본다."""
-    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
-        stores = cur.execute(
-            "SELECT count(*) FROM stores WHERE tenant_id=%s", (DEV_TENANT_ID,)
-        ).fetchone()
-        cases = cur.execute(
-            "SELECT count(*) FROM manager_cases WHERE tenant_id=%s AND source_ref LIKE %s",
-            (DEV_TENANT_ID, "decision:cheongsolro9-demo:%"),
-        ).fetchone()
-        proposals = cur.execute(
-            "SELECT count(*) FROM pending_writes "
-            "WHERE tenant_id=%s AND kind='product_proposal' AND status='pending'",
-            (DEV_TENANT_ID,),
-        ).fetchone()
-        policies = cur.execute(
-            "SELECT count(*) FROM delegation_policy_versions WHERE tenant_id=%s",
-            (DEV_TENANT_ID,),
-        ).fetchone()
-        # 🔒 **개수가 아니라 모양이다.** `MATCH_CONFIRMED` 인데 `map_place_ref` 가 없는 행은
-        #    제품이 만들 수 없는 상태이고, 화면은 그것을 "지도 확인 전"으로 읽는다.
-        confirmed = cur.execute(
-            "SELECT count(*) FROM stores WHERE tenant_id=%s AND map_state=%s "
-            "AND map_place_ref IS NOT NULL",
-            (DEV_TENANT_ID, MapState.CONFIRMED),
-        ).fetchone()
-        # 🔒 저장된 과금 대상 수가 실제 매장 수와 어긋나면 `/settings/billing` 과
-        #    `/settings/stores` 가 서로 다른 수를 말한다.
-        billable = cur.execute(
-            "SELECT billable_stores FROM billing_subscriptions WHERE tenant_id=%s",
-            (DEV_TENANT_ID,),
-        ).fetchone()
+#: 이미 끝난 실행의 상태. 여기 없는 값은 **아직 열려 있다**.
+TERMINAL_RUN_STATUSES: tuple[str, ...] = tuple(sorted(s.value for s in TERMINAL_STATES))
 
-    def row(label: str, value: Any, expected: int) -> None:
-        got = value[0] if value else "?"
-        mark = "✅" if got == expected else "🔴"
-        print(f"  {mark} {label:16} {got}행  (기대 {expected})")
 
+class Check(NamedTuple):
+    """되읽어 확인할 한 줄. `table` 은 **무엇을 세는지**를 센서가 물을 수 있게 한다."""
+
+    label: str
+    table: str
+    expected: int
+    sql: str
+    params: tuple[Any, ...]
+
+
+#: 🔒 **표로 둔다.** 함수 본문에 흩어 두면 *"무엇을 세고 있나"* 를 코드 밖에서 물을 수 없고,
+#:    그러면 빠진 것이 빠진 줄 모른다 — `sales`·`menu_costs` 가 정확히 그 상태였다.
+#: 🔒 기대값을 **손으로 적지 않는다.** 매장·메뉴를 늘리면 시드는 그만큼 심는데 기대값만
+#:    옛 숫자로 남아, 늘린 날 빨개진다.
+CHECKS: tuple[Check, ...] = (
+    Check(
+        "stores",
+        "stores",
+        len(STORES),
+        "SELECT count(*) FROM stores WHERE tenant_id=%s",
+        (DEV_TENANT_ID,),
+    ),
+    # 🔒 **개수가 아니라 모양이다.** `MATCH_CONFIRMED` 인데 `map_place_ref` 가 없는 행은
+    #    제품이 만들 수 없는 상태이고, 화면은 그것을 "지도 확인 전"으로 읽는다.
+    Check(
+        "지도 확정(ref 有)",
+        "stores",
+        len(STORES),
+        "SELECT count(*) FROM stores WHERE tenant_id=%s AND map_state=%s "
+        "AND map_place_ref IS NOT NULL",
+        (DEV_TENANT_ID, MapState.CONFIRMED),
+    ),
+    # 🔒 저장된 과금 대상 수가 실제 매장 수와 어긋나면 `/settings/billing` 과
+    #    `/settings/stores` 가 서로 다른 수를 말한다.
+    Check(
+        "과금 대상 매장",
+        "billing_subscriptions",
+        len(STORES),
+        "SELECT billable_stores FROM billing_subscriptions WHERE tenant_id=%s",
+        (DEV_TENANT_ID,),
+    ),
+    Check(
+        "manager_cases",
+        "manager_cases",
+        3,
+        "SELECT count(*) FROM manager_cases WHERE tenant_id=%s AND source_ref LIKE %s",
+        (DEV_TENANT_ID, DEMO_CASE_SOURCE_PREFIX + "%"),
+    ),
+    Check(
+        # 🔴 **위 검사는 시드 접두사로만 세서 남의 행에 눈이 없다**(실측 2026-08-25).
+        #    브리핑은 접두사를 보지 않으므로 리허설이 남긴 케이스가 끼면 화면이 바뀐다.
+        #    화면과 **같은 것**을 세는 줄이 하나 필요하다.
+        "manager_cases 총계",
+        "manager_cases",
+        3,
+        "SELECT count(*) FROM manager_cases WHERE tenant_id=%s",
+        (DEV_TENANT_ID,),
+    ),
+    Check(
+        "승인 대기 제안",
+        "pending_writes",
+        2,
+        "SELECT count(*) FROM pending_writes "
+        "WHERE tenant_id=%s AND kind='product_proposal' AND status='pending'",
+        (DEV_TENANT_ID,),
+    ),
+    Check(
+        # 🔴 기대치를 **8** 로 올렸다 (PLAN_56 Phase 4). 테넌트 v1→v2 와 기능 전용
+        #    정책 다섯(F02 는 v1→v2) — 한도·보고 주기·보관 기간이 실제로 들어간 판이다.
+        # 🔵 **9 로 올렸다** (PLAN_57 Phase 6). 자동배정을 여는 STORE_FEATURE 정책 한 장이
+        #    더 있다 — 그 정책이 없으면 자동배정은 `policy_absent` 로 거절하고, 점검
+        #    현황의 `자동으로 배정된 업무` 구획이 통째로 사라진다.
+        "위임 정책 version",
+        "delegation_policy_versions",
+        9,
+        "SELECT count(*) FROM delegation_policy_versions WHERE tenant_id=%s",
+        (DEV_TENANT_ID,),
+    ),
+    # 🔴 **여기 둘은 지금껏 아무것도 세지 않았다.** 그런데 마진 화면(F05)과 대화 표면이
+    #    실제로 읽는 것이 이 둘이다. 비면 화면은 오류가 아니라 *"판매 기록이 아직
+    #    없습니다"* 라는 정상 문구를 띄우므로 사람도 스위트도 조용하다.
+    # ⚠️ `business_date` 를 **박아서** 센다 — 어제 것이 남아 있어도 오늘은 빈 것이
+    #    맞는 판정이다. 그냥 `count(*)` 로 세면 전날 데이터가 오늘을 통과시킨다.
+    Check(
+        "오늘 매출(영업일)",
+        "sales",
+        len(STORES) * len(MENUS),
+        # 🔴 **시드가 심은 것만 센다.** 리허설이 R1 에서 수성점에 매출 5행을
+        #    더 넣는데(멱등하다 — 반복 실행해도 5행), 그것까지 세면 시드가
+        #    **자기 일을 다 했는데도 빨개진다**(89 ≠ 84, 실측 2026-08-25).
+        #    바로 아래 `menu_costs` 검사가 이미 같은 방식을 쓴다.
+        "SELECT count(*) FROM sales WHERE tenant_id=%s AND business_date=%s "
+        "AND source_row_id LIKE %s",
+        (DEV_TENANT_ID, SEOUL_TODAY, "cs9-demo:%"),
+    ),
+    # 🔴 **시드가 멱등이 아니라 제목마다 19행이 쌓여 있었다** (실측 2026-08-25).
+    #    `/ops/tasks` 가 같은 카드 76장을, 점검 현황이 `기한 지난 업무 23건` 을 그렸다 —
+    #    둘 다 **제품이 엉망인 것처럼** 보였는데 원인은 시드였다.
+    # 🔒 개수를 못박는다. 다시 쌓이기 시작하면 이 줄이 첫 실행에서 빨개진다.
+    Check(
+        "업무 지시(시드)",
+        "staff_tasks",
+        len(SEED_TASKS),
+        "SELECT count(*) FROM staff_tasks WHERE tenant_id=%s AND title = ANY(%s::text[])",
+        # ⚠️ 자동배정 업무는 **여기서 세지 않는다** — 따로 `오늘 자동배정` 이 센다.
+        #    한 검사에 둘을 섞으면 하나가 0 이어도 합계가 맞아 조용히 통과한다.
+        (DEV_TENANT_ID, SEED_MANUAL_TASK_TITLES),
+    ),
+    # 🔴 **`최근 추이` 가 7칸 중 6칸을 `자료 없음` 으로 그리고 있었다** (실측 2026-08-25).
+    #    매출을 하루치만 심었기 때문이다. 화면도 스위트도 아무 말을 하지 않았다 —
+    #    그 패널은 **없는 날을 0원 막대로 그리지 않는 것이 설계**라, 비어 있는 것이
+    #    정상 동작과 구별되지 않는다.
+    # 🔒 **날짜 수**를 센다. 행 수를 세면 매장·메뉴가 늘 때 같이 늘어 판정이 흐려지고,
+    #    정작 *"며칠이 비었나"* 에는 답하지 못한다 — 그것이 이 결함의 모양이었다.
+    Check(
+        f"매출 영업일 수(최근 {TREND_DAYS}일)",
+        "sales",
+        TREND_DAYS,
+        "SELECT count(DISTINCT business_date) FROM sales WHERE tenant_id=%s "
+        "AND source_row_id LIKE %s AND business_date > %s AND business_date <= %s",
+        (
+            DEV_TENANT_ID,
+            "cs9-demo:%",
+            SEOUL_TODAY - timedelta(days=TREND_DAYS),
+            SEOUL_TODAY,
+        ),
+    ),
+    # 테넌트 표준 원가 + 칠곡점 override, 그래서 메뉴당 두 행이다.
+    Check(
+        "메뉴 원가",
+        "menu_costs",
+        len(MENUS) * 2,
+        "SELECT count(*) FROM menu_costs WHERE tenant_id=%s AND source_ref LIKE %s",
+        (DEV_TENANT_ID, "cs9-demo:%"),
+    ),
+    # 🔴 **화면이 읽는 것과 같은 것을 센다** (PLAN_56 Phase 3 항목 3.13).
+    #
+    #    행 개수를 접두사로만 세면 *"오늘 이 매장에서 그 행이 보이는가"* 에 답하지
+    #    못한다 — 시드가 옛 날짜로 심었거나 매장 범위가 어긋나도 개수는 맞는다.
+    #    그래서 상류(`finance.py::_read_contribution_inputs`)와 **같은 조건**으로 센다.
+    Check(
+        "변동비(오늘·수성점)",
+        "menu_variable_costs",
+        len(MENUS),
+        "SELECT count(*) FROM (SELECT DISTINCT ON (menu_id) menu_id "
+        "FROM menu_variable_costs WHERE tenant_id=%s "
+        "AND (store_id=%s OR store_id IS NULL) AND effective_from<=%s "
+        "ORDER BY menu_id, (store_id IS NOT NULL) DESC, effective_from DESC, "
+        "created_at DESC, id DESC) AS visible",
+        (DEV_TENANT_ID, store_uuid("수성점"), SEOUL_TODAY),
+    ),
+    Check(
+        "월 고정비(오늘)",
+        "store_fixed_costs",
+        len(STORES),
+        "SELECT count(*) FROM store_fixed_costs WHERE tenant_id=%s AND effective_from<=%s",
+        (DEV_TENANT_ID, SEOUL_TODAY),
+    ),
+    # ── PLAN_56 Phase 7 ──────────────────────────────────────────────────────
+    # 🔒 **세 행을 따로 센다.** `staff` 만 세면 멤버십이 빠졌을 때 통과하는데,
+    #    그 경우 근무표 초안 생성이 403 으로 죽는다 — 증상이 원인을 안 닮는다.
+    # ⚠️ **시연 직원만 센다.** 처음엔 `staff` 전체를 셌는데 리허설 스위트가 남긴
+    #    `리허설 직원` 이 함께 잡혀 6행이 됐다. 남의 행이 섞이면 이 검사는 양쪽으로
+    #    거짓말한다 — 없는 것을 있다고도, 있는 것을 틀렸다고도 한다.
+    Check(
+        "직원(staff)",
+        "staff",
+        len(DEMO_STAFF),
+        "SELECT count(*) FROM staff WHERE tenant_id=%s AND staff_id=ANY(%s) "
+        "AND hourly_wage_krw IS NOT NULL",
+        (DEV_TENANT_ID, DEMO_STAFF_IDS),
+    ),
+    # 🔒 멤버십을 **따로** 센다. `staff` 만 세면 멤버십이 빠졌을 때도 통과하는데,
+    #    그 경우 근무표 초안 생성이 403 으로 죽는다 — 증상이 원인을 안 닮는다.
+    Check(
+        "직원 매장 멤버십",
+        "tenant_memberships",
+        len(DEMO_STAFF),
+        "SELECT count(*) FROM tenant_memberships WHERE tenant_id=%s AND store_id=%s "
+        "AND status='active' AND user_id=ANY(%s)",
+        (DEV_TENANT_ID, DEMO_STORE_ID, DEMO_STAFF_IDS),
+    ),
+    # 🥇 **위반 개수를 센다.** 배정 20건이 들어갔는지가 아니라 **규칙 엔진이 무엇을
+    #    보았는지**가 시연의 내용이다. 1이 아니면 근무표가 의도한 그림이 아니다
+    #    (0이면 확정 불가의 이유가 사라지고, 2 이상이면 대본과 어긋난다).
+    Check(
+        "근무표 법정 위반",
+        "schedule_draft_versions",
+        1,
+        "SELECT coalesce(sum(jsonb_array_length(hard_violations)),0) "
+        "FROM schedule_draft_versions d JOIN schedule_cycles c ON c.id=d.cycle_id "
+        "AND c.current_draft_version=d.version WHERE d.tenant_id=%s AND d.store_id=%s",
+        (DEV_TENANT_ID, DEMO_STORE_ID),
+    ),
+    Check(
+        "근태 기록",
+        "attendance",
+        7,
+        "SELECT count(*) FROM attendance_records WHERE tenant_id=%s AND store_id=%s",
+        (DEV_TENANT_ID, DEMO_STORE_ID),
+    ),
+    # 🥇 **오늘 것을 따로 센다.** 위 합계만 세면 전부 과거여도 통과하는데, 운영 허브의
+    #    `정시 출퇴근` 은 **오늘 work_date** 만 읽는다 — 합계가 맞는 채로 카드가 0 이 된다.
+    Check(
+        "오늘 정시 출퇴근",
+        "attendance",
+        2,
+        "SELECT count(*) FROM attendance_records WHERE tenant_id=%s AND store_id=%s "
+        "AND work_date=%s AND status='on_time'",
+        (DEV_TENANT_ID, DEMO_STORE_ID, SEOUL_TODAY),
+    ),
+    # 🔒 `captured_at` 의 **서울 날짜**로 센다 — 백엔드가 그렇게 조회한다
+    #    (`operations.py`: `(captured_at AT TIME ZONE 'Asia/Seoul')::date=%s`).
+    #    UTC 로 세면 KST 00~09시에 심은 것이 어제 것으로 잡혀 조용히 어긋난다.
+    Check(
+        "오늘 점검 사진",
+        "manual_checks",
+        len(SEED_MANUAL_CHECKS),
+        "SELECT count(*) FROM manual_checks WHERE tenant_id=%s AND store_id=%s "
+        "AND (captured_at AT TIME ZONE 'Asia/Seoul')::date=%s",
+        (DEV_TENANT_ID, DEMO_STORE_ID, SEOUL_TODAY),
+    ),
+    # 🔴 **자동배정 구획은 행이 있을 때만 선다** (PLAN_57 Phase 5). 그러니 0 이면 시연에서
+    #    열 화면이 없어지는데, 그 빈 화면은 오류가 아니라 정상 갈래처럼 보인다 —
+    #    아무도 세지 않으면 시연 당일에야 알게 된다([[empty-table-hides-a-false-green]]).
+    # 🔒 `assignment_basis` 까지 요구한다: 근거 없는 `auto` 는 화면에서 `근거 확인 필요`
+    #    로 떨어지고, 그것은 자동배정을 **설명하지 못하는** 화면이다.
+    Check(
+        "오늘 자동배정",
+        "staff_tasks",
+        1,
+        "SELECT count(*) FROM staff_tasks WHERE tenant_id=%s AND store_id=%s "
+        "AND assignment_origin='auto' AND btrim(coalesce(assignment_basis,'')) <> '' "
+        "AND (due_at AT TIME ZONE 'Asia/Seoul')::date=%s",
+        (DEV_TENANT_ID, DEMO_STORE_ID, SEOUL_TODAY),
+    ),
+    # 🔴 **아래 마지막 줄이 `source_freshness: fresh` 를 약속한다 — 그러면 세야 한다.**
+    #    시드를 돌리고 그 curl 을 실제로 쳐 보니 `stale` 이었다(실측 2026-08-25).
+    #    범인은 시드가 만들지 않은 것 — 지난 스위트가 남긴 `graph_runs` 한 줄이다.
+    #    그 줄은 브리핑에 *"자동 처리 중 1"* 로 뜨고, **15분이 지나면 브리핑 전체를
+    #    `stale` 로 뒤집는다**(열린 run 의 신선도가 15분이라 `any(is_stale)` 이 참이 된다).
+    #
+    # 🔒 시드가 그 run 을 만들지는 않지만 **약속한 것은 시드**다. 고치는 방법은
+    #    `scripts/reset_demo_runs.py` 를 돌리는 것이고, 그 이름이 아래 안내에 나온다 —
+    #    빨간 줄이 다음 단계를 지목하지 않으면 사람이 헤맨다.
+    #
+    # ⚠️ 상태 목록을 여기 손으로 적지 않는다. 종착지를 도메인에서 파생해 그 **여집합**을
+    #    센다(예전 리셋의 손목록에는 존재하지 않는 `leased` 가 있고 진짜 상태 5개가
+    #    빠져 있었다 — `test_the_demo_reset_closes_every_state_a_run_can_be_abandoned_in`).
+    Check(
+        "미종료 실행",
+        "graph_runs",
+        0,
+        "SELECT count(*) FROM graph_runs WHERE tenant_id=%s AND status <> ALL(%s)",
+        (DEV_TENANT_ID, list(TERMINAL_RUN_STATUSES)),
+    ),
+)
+
+
+def verify(dsn: str) -> list[str]:
+    """행이 들어갔는지가 아니라 **모양이 맞는지**를 본다. 어긋난 줄을 돌려준다."""
+    problems: list[str] = []
     print()
-    row("stores", stores, 12)
-    row("지도 확정(ref 有)", confirmed, 12)
-    row("과금 대상 매장", billable, 12)
-    row("manager_cases", cases, 3)
-    row("승인 대기 제안", proposals, 2)
-    row("위임 정책 version", policies, 2)
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        for check in CHECKS:
+            row = cur.execute(check.sql, check.params).fetchone()
+            got = row[0] if row else None
+            ok = got == check.expected
+            print(f"  {'✅' if ok else '🔴'} {check.label:16} {got}행  (기대 {check.expected})")
+            if not ok:
+                problems.append(f"{check.label}: {got} (기대 {check.expected})")
     print(
         "\n🔴 **행 개수는 합격 판정이 아니다.** 화면이 그 행을 읽는지를 봐야 한다 (SPEC §7):\n"
         "   curl -s -H 'Authorization: Bearer e2e-mock-access-token' \\\n"
         "        http://127.0.0.1:8080/v1/manager/briefings/today\n"
         "   → `store_scope` 12 · `decision_items` 3 · `source_freshness` fresh\n"
-        "   (`normal_summary.store_count` 는 접힌 수가 아니라 **접근 가능 전체**라 12 다)"
+        "   (`normal_summary.store_count` 는 접힌 수가 아니라 **접근 가능 전체**라 12 다)\n"
+        "\n⚠️ `stale` 이거나 `자동 처리 중` 이 0이 아니면 시드가 아니라 **지난 실행의 잔여**다:\n"
+        "   uv run python scripts/reset_demo_runs.py"
     )
+    return problems
 
 
 def main() -> int:
@@ -1080,10 +2442,20 @@ def main() -> int:
 
     print("매장 12곳 …")
     ids = seed_stores(admin_dsn)
+    # 🔒 **씨를 뿌리기 전에 남의 것을 걷는다.** 리허설이 남긴 케이스가 있으면 브리핑
+    #    상단 3줄이 밀려 시연 대본과 어긋난다(위 `purge_foreign_cases` 주석 참조).
+    swept = purge_foreign_cases(admin_dsn)
+    if swept:
+        print(f"시드 밖 케이스 {swept}건 정리 (리허설 잔여)")
+    # 🔴 **자기 것도 걷는다.** 남겨 두면 upsert 가 기존 행을 건드리지 않아 새 필드가
+    #    반영되지 않고, 관측 시각도 낡은 채로 남아 브리핑이 `오래된 자료` 라고 말한다.
+    remade = purge_seeded_cases(admin_dsn)
+    if remade:
+        print(f"시드 케이스 {remade}건 재생성 (기한·관측 시각 갱신)")
     print("확인 필요 케이스 3건 …")
     seed_cases(APP_DSN, ids)
     print("승인 대기 제안 2건 …")
-    seed_approvals(ids["수성점"])
+    seed_approvals(admin_dsn, ids["수성점"])
     print("위임 정책 2건 …")
     seed_policies()
 
@@ -1095,20 +2467,45 @@ def main() -> int:
     seed_grants_catalog(admin_dsn)
     print("매출·원가 …")
     seed_sales_and_costs(admin_dsn, ids)
+    print("・변동비·월 고정비 …")
+    seed_contribution_inputs(admin_dsn, ids)
     print("재고 스냅샷 …")
     seed_inventory(ids)
     print("고객 문의 …")
     seed_customer_cases(admin_dsn, ids)
     print("사고 …")
     seed_incidents(admin_dsn, ids)
+    print("직원 5명 …")
+    seed_staff(admin_dsn, ids["수성점"])
+    # 🔒 **직원 다음이어야 한다.** 업무 지시는 실재하는 직원에게 배정되고
+    #    (`_require_active_store_member`), 그 멤버십을 만드는 것이 `seed_staff` 다.
+    #    순서가 뒤집히면 4건이 전부 403 이고, 화면에는 *"업무가 없습니다"* 만 뜬다.
     print("업무 지시 …")
-    seed_staff_tasks(ids)
+    seed_staff_tasks(admin_dsn, ids)
+    print("근무표 주기·초안 …")
+    seed_schedule(ids["수성점"])
+    print("근태 기록 …")
+    seed_attendance(admin_dsn, ids["수성점"])
+    # 🔒 직원 다음 — `submitted_by` 가 실재하는 직원이어야 화면이 이름표를 붙인다.
+    print("점검 사진 …")
+    seed_manual_checks(admin_dsn, ids["수성점"])
+    # 🔒 근태 다음 — 자동배정은 **오늘 근무하는 사람**에서 고른다. 순서가 뒤집히면
+    #    후보가 0명이라 `no_candidate` 로 거절되고, 시연에서 그 구획이 통째로 사라진다.
+    print("자동배정 …")
+    seed_auto_assigned_task(admin_dsn, ids["수성점"])
     print("마케팅 동의 고객 …")
     seed_consented_customers(admin_dsn, ids)
     print("수요 예측 …")
     seed_demand_forecast(ids)
 
-    verify(admin_dsn)
+    problems = [*API_FAILURES, *verify(admin_dsn)]
+    if problems:
+        # 🔴 **여기서 0 을 돌려주면 부른 쪽은 성공으로 읽는다.** 화면에 찍힌 🔴 는
+        #    사람이 볼 때만 신호이고, 스크립트를 부른 것은 대개 사람이 아니다.
+        print("\n🔴 시드가 완주하지 못했다 — 아래를 고치고 다시 돌린다:")
+        for note in problems:
+            print(f"   · {note}")
+        return 1
     return 0
 
 

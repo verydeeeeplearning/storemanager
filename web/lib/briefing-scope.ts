@@ -49,6 +49,21 @@ export type BriefingScope = {
  *    생기는 것이 이 파일이 막으려던 바로 그 병이다.
  */
 
+/**
+ * 목적격 조사 — 받침이 있으면 `을`, 없으면 `를`.
+ *
+ * 🔴 조사를 하나로 못박아 두면 화면이 `9곳를 접어 뒀습니다` 라고 말한다(실측
+ *    2026-08-25). 렌더에는 성공하고 **문장만 틀린다** — 어떤 구조 센서도 못 잡는다.
+ *
+ * 🔒 한글이 아닌 글자로 끝나면 `를` 로 둔다. 숫자·영문 뒤의 조사는 읽는 법에 따라
+ *    달라져서 규칙으로 정할 수 없고, 지금 이 문장의 끝은 항상 `건`·`곳`·`개` 다.
+ */
+export function objectParticle(text: string): string {
+  const last = text.codePointAt(text.length - 1) ?? 0;
+  if (last < 0xac00 || last > 0xd7a3) return '를';
+  return (last - 0xac00) % 28 === 0 ? '를' : '을';
+}
+
 function count(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
 }
@@ -101,5 +116,6 @@ export function foldedSentence(scope: BriefingScope): string | null {
   if (scope.metricCount > 0) parts.push(`관측 지표 ${scope.metricCount}개`);
   if (parts.length === 0) return null;
   // 🔒 "접어 뒀다" 는 **아직 남아 있다**는 뜻이다. 종결과 한 문장에 섞지 않는다.
-  return `${parts.join(' · ')}를 접어 뒀습니다`;
+  const listed = parts.join(' · ');
+  return `${listed}${objectParticle(listed)} 접어 뒀습니다`;
 }

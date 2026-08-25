@@ -702,13 +702,20 @@ def _progress_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
         severity="urgent" if takeover else "info",
         user_attention="immediate" if takeover else "digest",
         state=projection.status.value,
-        title="직접 확인이 필요한 실행" if takeover else "Agent가 진행 중입니다",
+        # 🔴 **이 카드는 점주가 읽는다** (실측 2026-08-25). 종전 문구는
+        #    *"Agent가 진행 중입니다 / 다음 권위 증거를 기다리고 있습니다 /
+        #    run·승인·outbox·provider 증거를 하나의 상태로 묶었습니다"* 였다 —
+        #    한 카드에 영문 넷과 내부 개념 셋. `run`·`outbox`·`provider` 는 우리 층의
+        #    이름이지 가게의 말이 아니다.
+        # 🔒 **빈 상태가 이것을 가리고 있었다.** 진행 중인 run 이 0이면 카드가 아예
+        #    안 그려져 `e2e/demo/tests/05-no-jargon.spec.ts` 가 조용히 초록이었다.
+        title="직접 확인이 필요합니다" if takeover else "자동으로 처리하고 있습니다",
         one_line_impact=(
             "자동 재시도를 멈추고 확인을 기다립니다."
             if takeover
-            else "다음 권위 증거를 기다리고 있습니다."
+            else "아직 밖으로 나간 것은 없습니다. 다음 단계를 기다리는 중입니다."
         ),
-        agent_work_summary="run·승인·outbox·provider 증거를 하나의 상태로 묶었습니다.",
+        agent_work_summary="실행·승인·발송·판단 기록을 하나로 묶어 확인했습니다.",
         next_check_at=now + timedelta(minutes=5),
         confidence=1,
         confidence_basis="durable correlated runtime evidence",

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { DataTable } from '@/components/ui/primitives';
 
 import { gateFlagOf, gatedFeatureNotice } from '@/lib/feature-flags';
 import {
@@ -139,26 +140,63 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
           {view.exceptions.length === 0 ? (
             <p className="live-state">이번 달 확인이 필요한 근태 예외가 없습니다.</p>
           ) : null}
-          {view.exceptions.map((item) => (
-            <article className="list-row" key={item.recordRef}>
-              <div>
-                <h3>{TYPE_LABEL[item.type] ?? item.type} · {item.staffId}</h3>
-                <p>{item.workDate} · {item.factLine}</p>
-                <small>{item.payrollImpact ? '급여 반영 가능성 · 사람 검토(A2) 대상' : '급여 영향 없음'}</small>
-              </div>
-              {item.correction ? (
-                <button
-                  className="button secondary"
-                  disabled={correctionLoading}
-                  onClick={() => void openCorrection(item.correction!.id)}
-                >
-                  정정 검토 ({item.correction.state})
-                </button>
-              ) : (
-                <span className="status">정정 요청 없음</span>
-              )}
-            </article>
-          ))}
+          {/*
+            🔴 **예외 목록이 카드였다** (PLAN_55 Phase C3). 한 건마다 제목·본문·보조가
+               3줄이라, 확인할 것이 10건이면 30줄을 위아래로 훑어야 근무일도 급여 영향도
+               비교되지 않았다. 예외 검토는 *"어느 것부터 볼까"* 를 고르는 자리다.
+
+            🔒 **선택 체크박스도 일괄 바도 달지 않는다.** 상위 페이지가
+               *"결근 확정은 급여에 영향을 준다 — 일괄 처리로 섞지 않는다"* 를 못박고 있다.
+               표는 **비교**를 위한 것이지 대량 결정을 위한 것이 아니다.
+          */}
+          {view.exceptions.length > 0 && (
+            <DataTable
+              caption="이번 달 근태 예외"
+              columns={[
+                { key: 'date', header: '근무일', width: '124px' },
+                { key: 'who', header: '직원' },
+                { key: 'what', header: '예외' },
+                { key: 'payroll', header: '급여 영향', width: '128px' },
+                { key: 'act', header: '정정', align: 'right', width: '180px' },
+              ]}
+              rows={view.exceptions.map((item) => ({
+                id: item.recordRef,
+                // 🔒 급여에 닿는 건은 "열림"으로 표시하지 않는다 — 훑는 눈이 먼저 속는다.
+                locked: item.payrollImpact,
+                cells: {
+                  date: item.workDate,
+                  who: <b>{item.staffId}</b>,
+                  what: (
+                    <>
+                      {TYPE_LABEL[item.type] ?? item.type}
+                      <small className="tbl-sub">{item.factLine}</small>
+                    </>
+                  ),
+                  /*
+                    🔴 **열 이름만 바꾸면서 사실을 하나 잃을 뻔했다.** 카드 시절 이 줄은
+                       *"급여 반영 가능성 · 사람 검토(A2) 대상"* 이었다. 배지를 `사람 검토(A2)`
+                       하나로 줄이면 **누가 보는가**만 남고 **이 건이 돈에 닿는다**는 사실이
+                       사라진다 — 점주가 예외를 골라 보는 이유가 바로 그것이다.
+                       열 머리(`급여 영향`)와 배지가 합쳐서 한 문장이 되게 둔다.
+                  */
+                  payroll: item.payrollImpact ? (
+                    <span className="state-badge state-badge--wait">있음 · 사람 검토(A2)</span>
+                  ) : (
+                    <span className="state-badge state-badge--sys">없음</span>
+                  ),
+                  act: item.correction ? (
+                    <button
+                      className="button secondary"
+                      disabled={correctionLoading}
+                      onClick={() => void openCorrection(item.correction!.id)}
+                    >
+                      정정 검토 ({item.correction.state})
+                    </button>
+                  ) : null,
+                },
+              }))}
+            />
+          )}
           <p className="live-state">정상 기록 {view.normalHiddenCount}건은 접었습니다. 예외만 표시합니다.</p>
         </>
       ) : null}

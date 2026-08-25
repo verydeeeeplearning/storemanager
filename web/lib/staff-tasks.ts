@@ -125,3 +125,112 @@ export function remainingTaskLabel(tasks: readonly StaffTask[]): string {
   const open = tasks.filter((task) => task.status !== 'done').length;
   return open === 0 ? `${tasks.length}건 모두 완료` : `${tasks.length}건 중 ${open}건 진행 중`;
 }
+
+const ISO_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+
+export type StaffTaskBody = {
+  readonly storeId: string;
+  readonly assigneeId: string;
+  readonly title: string;
+  readonly dueAt: string;
+};
+
+/**
+ * 업무 지시 생성 payload.
+ *
+ * 🔴 **`dueAt` 없이 보내면 그 지시는 직원 화면에 영원히 뜨지 않는다** (실측 2026-08-24).
+ *    상류는 `(due_at AT TIME ZONE 'Asia/Seoul')::date = 오늘` 로 거르는데(`operations.py`
+ *    `get_daily_operation_status`), `due_at` 이 NULL 이면 그 비교가 **NULL 이라 한 번도
+ *    참이 되지 않는다.** 그런데 점주 목록과 DB 에는 멀쩡히 남으므로 세 화면 중 둘이
+ *    정상으로 보인다 — 결함이 직원 쪽에서만 드러나고, 그래서 오래 안 보였다.
+ *
+ * 🔒 **오프셋을 명시한다.** `new Date('2026-08-24')` 는 UTC 자정이고, 그것은 서울로
+ *    **8월 24일 09:00** 이다. 날짜만 적어 보내면 KST 00~09 시 구간에서 하루가 밀리는데
+ *    낮에 확인하면 영원히 정상으로 보인다 — 이 레포가 여러 번 겪은 모양이다.
+ *
+ * 🔒 **하루의 끝으로 잡는다.** 사용자가 고른 것은 시각이 아니라 *"그날까지"* 다.
+ */
+export function staffTaskBody(input: {
+  storeId: string;
+  assigneeId: string;
+  title: string;
+  dueDate: string;
+}): StaffTaskBody | null {
+  const storeId = input.storeId.trim();
+  const assigneeId = input.assigneeId.trim();
+  const title = input.title.trim();
+  const dueDate = input.dueDate.trim();
+  if (!storeId || !assigneeId || !title || !ISO_DATE.test(dueDate)) return null;
+  const dueAt = new Date(`${dueDate}T23:59:00+09:00`);
+  // 🔒 정규식은 `2026-13-99` 도 통과시킨다. 형태가 아니라 **날짜인지**를 여기서 묻는다.
+  if (Number.isNaN(dueAt.getTime())) return null;
+  return { storeId, assigneeId, title, dueAt: dueAt.toISOString() };
+}
+
+/** 자동배정에서 고를 수 있는 마감 시각 — **서울 기준**. */
+export const AUTO_ASSIGN_DUE_TIMES = ['18:00', '20:00', '22:00'] as const;
+
+export type StaffTaskAutoAssignBody = {
+  readonly storeId: string;
+  readonly title: string;
+  readonly dueAt: string;
+};
+
+/**
+ * 자동배정 payload — **담당자를 담지 않는다** (PLAN_57 Phase 5).
+ *
+ * 🔒 담당자를 담으면 *"자동배정인데 사람이 고른 것"* 이 되고, 백엔드가 남기는
+ *    `assignment_origin='auto'` 라는 기록이 거짓이 된다. 상류도 `extra="forbid"` 로
+ *    그것을 거부한다.
+ *
+ * 🔴 **여기는 `staffTaskBody` 와 달리 23:59 로 잡지 않는다.** 자동배정은 *"그 시각에
+ *    근무 중인 사람"* 을 고르는데, 23:59 까지 일하는 사람은 보통 없다 — 하루의 끝으로
+ *    잡으면 이 기능은 **언제나 `no_candidate` 로 거절**한다. 그래서 마감 시각을
+ *    실제로 받는다.
+ *
+ * ⚠️ `datetime-local` 을 쓰지 않는 이유: 그 값은 **브라우저의 지역 시간**이고 그것이
+ *    서울이라는 보장이 없다. 날짜 + 정해진 시각으로 받아 `+09:00` 을 **명시**한다
+ *    ([[timezone-boundary-defects]]).
+ */
+export function staffTaskAutoAssignBody(input: {
+  storeId: string;
+  title: string;
+  dueDate: string;
+  dueTime: string;
+}): StaffTaskAutoAssignBody | null {
+  const storeId = input.storeId.trim();
+  const title = input.title.trim();
+  const dueDate = input.dueDate.trim();
+  const dueTime = input.dueTime.trim();
+  if (!storeId || !title || !ISO_DATE.test(dueDate)) return null;
+  // 🔒 시각은 **우리가 제시한 것만** 받는다. 자유 입력을 그대로 이어 붙이면
+  //    `2026-08-25T25:99:00+09:00` 같은 문자열이 만들어지고, 그 실패는 상류에서 난다.
+  if (!(AUTO_ASSIGN_DUE_TIMES as readonly string[]).includes(dueTime)) return null;
+  const dueAt = new Date(`${dueDate}T${dueTime}:00+09:00`);
+  if (Number.isNaN(dueAt.getTime())) return null;
+  return { storeId, title, dueAt: dueAt.toISOString() };
+}
+
+/**
+ * 자동배정을 **하지 않은 이유** → 점주가 읽는 말 (PLAN_57 Phase 5).
+ *
+ * 🔒 셋을 한 문장으로 뭉치지 않는다. *정책이 없다* · *점주가 껐다* · *근무자가 없다* 는
+ *    점주가 해야 할 행동이 전부 다르다 — 뭉치면 화면은 세 상태에 대해 같은 말을 한다.
+ *
+ * 🔒 어휘의 정본은 `src/domain/services/task_auto_assignment.AutoAssignRefusal` 이고,
+ *    둘이 갈리는 것은 `test_task_auto_assignment.py` 가 이 파일을 읽어 막는다 —
+ *    경계를 넘는 계약은 **양쪽에 닿는 언어**에서 고정한다
+ *    ([[sensor-cannot-reach-across-the-boundary]]).
+ */
+export const AUTO_ASSIGN_REFUSAL_COPY = {
+  policy_absent: '자동배정을 위임한 적이 없습니다. 정책에서 먼저 허용해 주세요.',
+  policy_forbids: '정책에서 자동배정을 금지해 두셨습니다.',
+  no_candidate: '그 시각에 근무하는 사람이 없습니다. 담당을 직접 골라 주세요.',
+} as const;
+
+/** 모르는 이유는 **지어내지 않는다** — 상류가 새 이유를 만들면 여기가 먼저 비어 보인다. */
+export function autoAssignRefusalCopy(reason: unknown): string {
+  return typeof reason === 'string' && reason in AUTO_ASSIGN_REFUSAL_COPY
+    ? AUTO_ASSIGN_REFUSAL_COPY[reason as keyof typeof AUTO_ASSIGN_REFUSAL_COPY]
+    : '자동배정을 하지 못했습니다. 담당을 직접 골라 주세요.';
+}

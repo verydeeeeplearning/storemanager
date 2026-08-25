@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  horizonLabel,
   FORECAST_SCOPE_NOTE,
   confidencePercent,
   forecastFacts,
@@ -128,5 +129,25 @@ describe('나란히 놓기', () => {
     const said = forecastFacts(forecast!).map((item) => item.label);
     expect(said.some((label) => label.includes('매장 전체'))).toBe(false);
     expect(said.some((label) => label.includes('예상 판매'))).toBe(false);
+  });
+});
+
+describe('horizonLabel — 상류 토큰을 사람 말로 (PLAN_56 Phase 8)', () => {
+  /*
+    🔴 시연 캡처의 재고 화면에 `보는 기간 **7d**` 가 떠 있었다(눈으로 찾았다).
+       상류 값을 그대로 찍고 있었고, 점주에게 `d` 는 아무 뜻이 없다.
+    🔒 **모르는 형식은 그대로 둔다** — 지어내면 상류가 형식을 바꿨을 때 화면이 조용히
+       틀린 말을 한다. 낯선 글자가 뜨는 편이 낫다.
+  */
+  it('일·주 토큰을 옮긴다', () => {
+    expect(horizonLabel('7d')).toBe('7일');
+    expect(horizonLabel('14 D')).toBe('14일');
+    expect(horizonLabel('2w')).toBe('2주');
+  });
+
+  it('모르는 형식은 건드리지 않는다', () => {
+    expect(horizonLabel('다음 주')).toBe('다음 주');
+    expect(horizonLabel('P7D')).toBe('P7D');
+    expect(horizonLabel('')).toBe('');
   });
 });

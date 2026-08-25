@@ -9,9 +9,16 @@
     },
     {
       "name": "web",
+      "url": "http://localhost:3000",
+      "port": 3000,
+      "autoPort": false
+    },
+    {
+      "name": "web-start",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "web", "dev"],
-      "port": 3000
+      "port": 3000,
+      "autoPort": false
     }
   ]
 }

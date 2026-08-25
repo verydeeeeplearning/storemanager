@@ -50,6 +50,35 @@ describe('AvailabilityForm', () => {
     expect(screen.getByText(/아직 내지 않았습니다/)).toBeTruthy();
   });
 
+  it('🔴 **어느 주에 대한 입력인지** 제목이 말한다', () => {
+    /*
+      🔴 안 적고 있었다(실측 2026-08-25). 화면 제목은 *"이번 주 내 근무와 관련 공석"* 인데
+         이 폼의 날짜는 보통 **다음 주**다 — 근무 가능은 앞으로 짤 주에 내기 때문이다.
+      ⚠️ 오래 안 드러난 이유: 백엔드가 KST 경계 결함으로 **다음 주 주기를 한 번도
+         돌려주지 않았다.** 늘 이번 주뿐이라 제목과 우연히 맞아떨어졌다.
+      🥇 그래서 주가 바뀌면 **제목도 바뀌는지**를 본다. 문구를 고정하면 형식만 지키고
+         값은 안 따라와도 통과한다.
+    */
+    const { rerender } = render(
+      <AvailabilityForm
+        availability={availability({ weekStart: '2026-07-13' })}
+        onSubmitted={() => {}}
+      />,
+    );
+    const heading = () => screen.getByRole('heading', { name: /근무 가능 입력/ }).textContent ?? '';
+    expect(heading()).toContain('7월 13일');
+
+    rerender(
+      <AvailabilityForm
+        availability={availability({ weekStart: '2026-08-31' })}
+        onSubmitted={() => {}}
+      />,
+    );
+    expect(heading()).toContain('8월 31일');
+    // 🔒 두 주가 **다른** 제목을 내야 한다 — 같으면 위 두 줄이 우연히 통과할 수 있다.
+    expect(heading()).not.toContain('7월 13일');
+  });
+
   it('🔴 이미 낸 것을 되돌린다 — 없으면 매번 처음부터 채워 이전 것을 덮어쓴다', () => {
     render(
       <AvailabilityForm

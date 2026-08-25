@@ -6,12 +6,17 @@ import { type FormEvent, useState } from 'react';
 import {
   type Blocker,
   entryFailureMessage,
+  type FixedCostDraft,
+  fixedCostBlockers,
+  fixedCostBody,
   menuCostBlockers,
   menuCostBody,
   mergeBlockers,
   salesBlockers,
   salesBody,
   salesIdempotencyKey,
+  variableCostBlockers,
+  variableCostBody,
 } from '@/lib/margin-entry';
 
 /**
@@ -26,6 +31,10 @@ import {
  *
  * 🔒 **막힌 이유를 글자로 말한다.** 버튼만 비활성으로 두면 무엇이 모자란지 모른 채
  *    화면을 떠난다(`ConsentTermsForm` 이 쓰는 것과 같은 규칙).
+ *
+ * 🔴 **변동비 세 칸은 선택이다** (PLAN_56 Phase 3). 비워 두면 아무것도 보내지 않는다 —
+ *    0으로 채워 보내면 *"포장비가 안 드는 메뉴"* 라는 없는 사실이 저장되고, 그 화면의
+ *    공헌이익은 실제보다 커진다. 하나라도 적으면 나머지도 요구한다(안 드는 항목은 `0`).
  */
 
 type Submit =
@@ -60,12 +69,20 @@ export function MarginEntryForm({
   const [unitCost, setUnitCost] = useState('');
   const [sellPrice, setSellPrice] = useState('');
   const [units, setUnits] = useState('');
+  const [packaging, setPackaging] = useState('');
+  const [supplies, setSupplies] = useState('');
+  const [other, setOther] = useState('');
   const [submit, setSubmit] = useState<Submit>({ kind: 'idle' });
 
   const costDraft = { menuId, name, unitCost, sellPrice };
   const salesDraft = { menuId, units };
+  const variableDraft = { packaging, supplies, other };
   // 🔒 두 판정이 **둘 다** `menuId` 를 본다. 이어 붙이면 같은 칸을 두 번 지적한다.
-  const blockers = mergeBlockers(menuCostBlockers(costDraft), salesBlockers(salesDraft));
+  const blockers = mergeBlockers(
+    menuCostBlockers(costDraft),
+    salesBlockers(salesDraft),
+    variableCostBlockers(variableDraft),
+  );
   const sending = submit.kind === 'sending';
 
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -101,12 +118,32 @@ export function MarginEntryForm({
         setSubmit({ kind: 'failed', message: entryFailureMessage(salesResponse.status) });
         return;
       }
+      /*
+        🔴 **안 적었으면 안 보낸다.** `variableCostBody` 가 `null` 을 내는 것이
+           *"이번엔 변동비를 안 적었다"* 이고, 그때 0원 행을 심으면 그 메뉴는 영영
+           "포장비가 안 드는 메뉴" 가 된다.
+      */
+      const variable = variableCostBody(variableDraft, menuId, storeId, businessDate);
+      if (variable) {
+        const variableResponse = await fetch('/api/finance/menu-variable-costs', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(variable),
+        });
+        if (!variableResponse.ok) {
+          setSubmit({ kind: 'failed', message: entryFailureMessage(variableResponse.status) });
+          return;
+        }
+      }
       setSubmit({ kind: 'done', message: `${name} 판매 ${units}개를 기록했습니다.` });
       setMenuId('');
       setName('');
       setUnitCost('');
       setSellPrice('');
       setUnits('');
+      setPackaging('');
+      setSupplies('');
+      setOther('');
       // 🔒 저장했으면 **숫자가 바뀐 화면**을 보여준다. 저장만 알리고 옛 화면을 두면
       //    반영됐는지 확인하려고 한 번 더 누르게 된다.
       router.refresh();
@@ -175,6 +212,48 @@ export function MarginEntryForm({
           />
         </div>
 
+        {/*
+          🔴 **선택이라는 것을 화면이 말한다.** 필수 칸들 사이에 섞어 두면 점주는
+             셋을 다 채워야 저장되는 줄 알고 멈춘다.
+        */}
+        <fieldset className="entry-optional">
+          <legend>재료비 말고 더 나가는 돈 (선택)</legend>
+          <p className="reg-hint">
+            컵·뚜껑·홀더 같은 것을 적으면 공헌이익과 손익분기를 함께 계산합니다. 안 드는
+            항목에는 0 을 적어 주세요.
+          </p>
+          <div className="field">
+            <label htmlFor="entry-packaging">한 개당 포장비 (원)</label>
+            <input
+              id="entry-packaging"
+              inputMode="numeric"
+              value={packaging}
+              onChange={(event) => setPackaging(event.target.value)}
+              disabled={sending}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="entry-supplies">한 개당 부자재비 (원)</label>
+            <input
+              id="entry-supplies"
+              inputMode="numeric"
+              value={supplies}
+              onChange={(event) => setSupplies(event.target.value)}
+              disabled={sending}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="entry-other">한 개당 기타 변동비 (원)</label>
+            <input
+              id="entry-other"
+              inputMode="numeric"
+              value={other}
+              onChange={(event) => setOther(event.target.value)}
+              disabled={sending}
+            />
+          </div>
+        </fieldset>
+
         {/* 🔒 무엇이 모자란지 말한다 — 버튼만 잠그면 사용자는 이유를 모른다. */}
         <BlockerList blockers={blockers} />
 
@@ -195,6 +274,106 @@ export function MarginEntryForm({
       <p className="reg-hint">
         직접 입력한 자료는 POS 자료와 구분해 기록되고, 화면의 자료 충실도에 그대로 반영됩니다.
       </p>
+      <FixedCostForm storeId={storeId} businessDate={businessDate} />
     </section>
+  );
+}
+
+/**
+ * 매장 **월 고정비** 한 칸 (PLAN_56 Phase 3 · 항목 3.10).
+ *
+ * 🔴 이것이 없으면 *"얼마를 팔아야 남나"* 를 계산할 수 없다. 그리고 **0원으로
+ *    대신하지 않는다** — 미신고를 0으로 그리면 손익분기가 0원이 되어 *"이미 흑자"* 다.
+ *
+ * 🔒 **메뉴 폼과 폼을 나눈다.** 고정비는 메뉴마다가 아니라 매장에 한 번 적는 값이라,
+ *    같은 `<form>` 에 두면 메뉴를 적을 때마다 고정비가 새 이력으로 쌓인다.
+ */
+function FixedCostForm({
+  storeId,
+  businessDate,
+}: {
+  storeId: string;
+  businessDate: string;
+}) {
+  const router = useRouter();
+  const [monthly, setMonthly] = useState('');
+  const [operatingDays, setOperatingDays] = useState('');
+  const [submit, setSubmit] = useState<Submit>({ kind: 'idle' });
+
+  const draft: FixedCostDraft = { monthly, operatingDays };
+  const blockers = fixedCostBlockers(draft);
+  const sending = submit.kind === 'sending';
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = fixedCostBody(draft, storeId, businessDate);
+    if (!body || sending) return;
+
+    setSubmit({ kind: 'sending' });
+    try {
+      const response = await fetch('/api/finance/store-fixed-costs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) {
+        setSubmit({ kind: 'failed', message: entryFailureMessage(response.status) });
+        return;
+      }
+      setSubmit({ kind: 'done', message: '월 고정비를 기록했습니다.' });
+      setMonthly('');
+      setOperatingDays('');
+      router.refresh();
+    } catch {
+      setSubmit({ kind: 'failed', message: '저장하지 못했습니다. 연결을 확인해 주세요.' });
+    }
+  }
+
+  return (
+    <div className="entry-optional">
+      <h3 id="fixed-cost-title" className="pending-wiring-what">
+        월 고정비
+      </h3>
+      <p className="reg-hint">
+        임대료·인건비·공과금을 합쳐 한 달에 얼마가 나가는지 적어 주세요. 하루 얼마를 팔면
+        고정비까지 채우는지 계산합니다.
+      </p>
+      <form onSubmit={send} aria-labelledby="fixed-cost-title">
+        <div className="field">
+          <label htmlFor="entry-fixed-monthly">월 고정비 합계 (원)</label>
+          <input
+            id="entry-fixed-monthly"
+            inputMode="numeric"
+            value={monthly}
+            onChange={(event) => setMonthly(event.target.value)}
+            disabled={sending}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="entry-operating-days">한 달 영업일수 (선택)</label>
+          <input
+            id="entry-operating-days"
+            inputMode="numeric"
+            value={operatingDays}
+            onChange={(event) => setOperatingDays(event.target.value)}
+            disabled={sending}
+          />
+        </div>
+        <BlockerList blockers={blockers} />
+        <button type="submit" disabled={blockers.length > 0 || sending}>
+          {sending ? '저장하는 중…' : '고정비 저장'}
+        </button>
+        {submit.kind === 'done' && (
+          <p className="reg-hint" role="status">
+            {submit.message}
+          </p>
+        )}
+        {submit.kind === 'failed' && (
+          <p className="reg-hint" role="alert">
+            {submit.message}
+          </p>
+        )}
+      </form>
+    </div>
   );
 }

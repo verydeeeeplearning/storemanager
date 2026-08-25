@@ -111,12 +111,28 @@ export function confidencePercent(confidence: number | null): string | null {
   return `${Math.round(confidence * 100)}%`;
 }
 
+/**
+ * `7d` → `7일` (PLAN_56 Phase 8).
+ *
+ * 🔴 상류가 주는 값을 **그대로** 찍고 있었다 — 시연 캡처의 재고 화면에 `보는 기간 7d`
+ *    가 떠 있었다(실측 2026-08-25, 눈으로 찾았다). 점주에게 `d` 는 아무 뜻이 없다.
+ * 🔒 **모르는 형식은 그대로 둔다.** 지어내서 바꾸면 상류가 형식을 바꿨을 때 화면이
+ *    조용히 틀린 말을 한다 — 낯선 글자가 뜨는 편이 낫다.
+ */
+export function horizonLabel(value: string): string {
+  const days = /^(\d+)\s*d$/i.exec(value.trim());
+  if (days) return `${Number(days[1]).toLocaleString('ko-KR')}일`;
+  const weeks = /^(\d+)\s*w$/i.exec(value.trim());
+  if (weeks) return `${Number(weeks[1]).toLocaleString('ko-KR')}주`;
+  return value;
+}
+
 /** 예측 한 줄의 표시 항목. 🔒 **차이를 계산하지 않는다**(위 파일 주석 참조). */
 export function forecastFacts(
   forecast: LatestForecast,
 ): readonly { readonly label: string; readonly value: string }[] {
   const facts: { label: string; value: string }[] = [];
-  if (forecast.horizon) facts.push({ label: '보는 기간', value: forecast.horizon });
+  if (forecast.horizon) facts.push({ label: '보는 기간', value: horizonLabel(forecast.horizon) });
   if (forecast.expectedUnits !== null) {
     facts.push({ label: '하루 예상 판매', value: `${forecast.expectedUnits.toLocaleString('ko-KR')}개` });
   }

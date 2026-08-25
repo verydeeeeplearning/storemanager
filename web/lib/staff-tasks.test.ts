@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+import { seoulDate } from '@/lib/business-date';
 import { ROLE_LABEL } from '@/lib/role-label';
 import {
+  AUTO_ASSIGN_DUE_TIMES,
+  AUTO_ASSIGN_REFUSAL_COPY,
+  autoAssignRefusalCopy,
+  staffTaskAutoAssignBody,
   memberLabel,
   nextStatus,
   parseAssignableMembers,
   parseTaskList,
+  staffTaskBody,
   remainingTaskLabel,
   TASK_STATUS_LABEL,
   taskStatusLabel,
@@ -134,5 +140,100 @@ describe('배정 대상', () => {
   it('읽을 수 없으면 null 이다 — 선택지를 지어내지 않는다', () => {
     expect(parseAssignableMembers(null)).toBeNull();
     expect(parseAssignableMembers({ items: [{ name: '이름만' }] })).toEqual([]);
+  });
+});
+
+describe('staffTaskBody', () => {
+  const base = { storeId: 'store-1', assigneeId: 'actor-1', title: '마감 청소' };
+
+  it('🔴 마감 시각을 반드시 싣는다 — 없으면 직원 화면에 영원히 안 뜬다', () => {
+    // 상류는 `(due_at AT TIME ZONE 'Asia/Seoul')::date = 오늘` 로 거른다
+    // (`operations.py` `get_daily_operation_status`). `due_at` 이 NULL 이면 그 비교가
+    // NULL 이라 **한 번도 참이 되지 않는다** — 점주 목록과 DB 에는 멀쩡히 보이므로
+    // 결함이 직원 화면에서만 드러난다(2026-08-24 리허설에서 그렇게 드러났다).
+    const body = staffTaskBody({ ...base, dueDate: '2026-08-24' });
+    expect(body).not.toBeNull();
+    expect(body?.dueAt, 'dueAt 이 payload 에 없다').toBeTruthy();
+  });
+
+  it('마감은 그 날짜의 **서울 하루 안**에 떨어진다', () => {
+    const body = staffTaskBody({ ...base, dueDate: '2026-08-24' });
+    expect(seoulDate(new Date(body!.dueAt))).toBe('2026-08-24');
+  });
+
+  it('🔒 서울 자정 직전이라도 날짜가 밀리지 않는다', () => {
+    // UTC 로 적으면 KST 09:00 이전 구간이 전날로 박힌다 — 이 레포가 여러 번 겪은 결함이다.
+    const body = staffTaskBody({ ...base, dueDate: '2026-01-01' });
+    expect(seoulDate(new Date(body!.dueAt))).toBe('2026-01-01');
+  });
+
+  it('빈 값이면 만들지 않는다 — 절반짜리 지시를 보내지 않는다', () => {
+    expect(staffTaskBody({ ...base, title: '   ', dueDate: '2026-08-24' })).toBeNull();
+    expect(staffTaskBody({ ...base, assigneeId: '', dueDate: '2026-08-24' })).toBeNull();
+    expect(staffTaskBody({ ...base, dueDate: '' })).toBeNull();
+    expect(staffTaskBody({ ...base, dueDate: '2026-13-99' })).toBeNull();
+  });
+
+  it('제목의 앞뒤 공백은 떼고 보낸다', () => {
+    expect(staffTaskBody({ ...base, title: '  마감 청소  ', dueDate: '2026-08-24' })?.title).toBe(
+      '마감 청소',
+    );
+  });
+});
+
+/**
+ * 🔵 **자동배정 payload** (PLAN_57 Phase 5).
+ *
+ * 🔴 `staffTaskBody` 와 **다른 시각 규칙**을 쓴다. 직접 지시는 *"그날까지"*(23:59)면
+ *    충분하지만, 자동배정은 *"그 시각에 근무 중인 사람"* 을 고르므로 23:59 로 잡으면
+ *    **언제나 근무자 없음으로 거절**한다 — 기능이 있는데 한 번도 성공하지 못하는 모양이다.
+ */
+describe('자동배정 payload', () => {
+  const base = { storeId: 's1', title: '마감 점검', dueDate: '2026-08-25', dueTime: '22:00' };
+
+  it('🔒 담당자를 담지 않는다 — 담으면 "auto" 라는 기록이 거짓이 된다', () => {
+    const body = staffTaskAutoAssignBody(base);
+    expect(body).not.toBeNull();
+    expect(Object.keys(body!).sort()).toEqual(['dueAt', 'storeId', 'title']);
+  });
+
+  it('🔒 마감 시각을 **서울 기준**으로 못박는다', () => {
+    // 22:00 서울 = 13:00 UTC. 오프셋을 안 적으면 브라우저 시간대가 답을 바꾼다.
+    expect(staffTaskAutoAssignBody(base)!.dueAt).toBe('2026-08-25T13:00:00.000Z');
+  });
+
+  it('🔒 우리가 제시하지 않은 시각은 거부한다', () => {
+    // 자유 입력을 그대로 이어 붙이면 `T25:99:00+09:00` 같은 문자열이 만들어지고
+    // 그 실패는 상류에서 난다 — 여기서 막는 편이 원인과 증상이 가깝다.
+    expect(staffTaskAutoAssignBody({ ...base, dueTime: '25:99' })).toBeNull();
+    expect(staffTaskAutoAssignBody({ ...base, dueTime: '' })).toBeNull();
+  });
+
+  it('제목·매장·날짜가 비면 보내지 않는다', () => {
+    expect(staffTaskAutoAssignBody({ ...base, title: '  ' })).toBeNull();
+    expect(staffTaskAutoAssignBody({ ...base, storeId: '' })).toBeNull();
+    expect(staffTaskAutoAssignBody({ ...base, dueDate: '2026-8-25' })).toBeNull();
+  });
+
+  it('🥇 제시하는 시각이 실제로 선택지가 된다 — 목록이 비면 이 기능은 못 쓴다', () => {
+    expect(AUTO_ASSIGN_DUE_TIMES.length).toBeGreaterThan(0);
+    for (const time of AUTO_ASSIGN_DUE_TIMES) {
+      expect(staffTaskAutoAssignBody({ ...base, dueTime: time })).not.toBeNull();
+    }
+  });
+});
+
+describe('자동배정 거절 문구', () => {
+  it('🔒 세 이유가 서로 다른 말을 한다 — 점주가 할 행동이 다르다', () => {
+    const said = Object.values(AUTO_ASSIGN_REFUSAL_COPY);
+    expect(new Set(said).size).toBe(said.length);
+  });
+
+  it('모르는 이유를 지어내지 않는다', () => {
+    expect(autoAssignRefusalCopy('policy_absent')).toContain('위임');
+    expect(autoAssignRefusalCopy('no_candidate')).toContain('근무');
+    // ⚠️ 상류가 새 이유를 만들면 여기로 떨어진다 — 조용히 통과가 아니라 **일반 안내**다.
+    expect(autoAssignRefusalCopy('brand_new_reason')).toContain('직접');
+    expect(autoAssignRefusalCopy(null)).toContain('직접');
   });
 });

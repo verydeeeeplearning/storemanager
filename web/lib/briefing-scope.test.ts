@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { briefingScope, foldedSentence, scopeSentence } from '@/lib/briefing-scope';
+import {
+  briefingScope,
+  foldedSentence,
+  objectParticle,
+  scopeSentence,
+} from '@/lib/briefing-scope';
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
 import { normalSummary } from '@/lib/normal-summary';
 
@@ -123,6 +128,22 @@ describe('문장 — 분자와 분모가 같을 때 우스워지지 않는다', 
   });
 });
 
+describe('objectParticle — 받침을 보고 조사를 고른다', () => {
+  it('🔴 `9곳를` 이라고 말하지 않는다', () => {
+    // 실측 화면(2026-08-25): *"정상 매장 9곳를 접어 뒀습니다"*.
+    // 렌더는 성공하고 **문장만 틀렸다** — 구조 센서는 이런 것을 못 본다.
+    expect(objectParticle('정상 매장 9곳')).toBe('을');
+    expect(objectParticle('덜 급한 결정 2건')).toBe('을');
+    expect(objectParticle('관측 지표 3개')).toBe('를');
+  });
+
+  it('🔒 한글이 아닌 끝은 `를` 로 둔다', () => {
+    // 숫자·영문 뒤의 조사는 읽는 법에 따라 달라져서 규칙으로 정할 수 없다.
+    expect(objectParticle('F05')).toBe('를');
+    expect(objectParticle('')).toBe('를');
+  });
+});
+
 describe('접힘 문장 — 얼마나 줄였는지', () => {
   it('접은 것이 없으면 null 이다 — 0건을 말하면 소음이다', () => {
     const scope = briefingScope(
@@ -140,6 +161,33 @@ describe('접힘 문장 — 얼마나 줄였는지', () => {
       briefing({ normal_summary: normalSummary({ suppressed_nonurgent_decision_count: 5 }) }),
     )!;
     expect(foldedSentence(scope)).toContain('덜 급한 결정 5건');
+  });
+
+  it('🔴 문장 **끝까지** 본다 — 조사가 틀려도 앞부분은 맞다', () => {
+    /*
+      🔴 `toContain('덜 급한 결정 5건')` 은 뒤에 무엇이 붙든 통과한다. 그래서
+         `…9곳를 접어 뒀습니다` 가 화면에 그대로 떠 있었다(실측 2026-08-25).
+         앞부분이 참이면 검증자도 넘어간다 — 문장은 끝까지 봐야 한다.
+    */
+    const scope = briefingScope(
+      briefing({
+        store_scope: ['s1', 's2', 's3'],
+        decision_items: [item('a', 's1')],
+        normal_summary: normalSummary({ suppressed_nonurgent_decision_count: 2 }),
+      }),
+    )!;
+    expect(foldedSentence(scope)).toBe('덜 급한 결정 2건 · 정상 매장 2곳을 접어 뒀습니다');
+  });
+
+  it('🔒 받침 없는 항목으로 끝나면 `를` 이다', () => {
+    const scope = briefingScope(
+      briefing({
+        store_scope: ['s1'],
+        decision_items: [item('a', 's1')],
+        normal_summary: normalSummary({ metric_count: 3 }),
+      }),
+    )!;
+    expect(foldedSentence(scope)).toBe('관측 지표 3개를 접어 뒀습니다');
   });
 
   it('🔒 "접었다"(아직 남아 있다)를 "끝났다"(더 볼 것이 없다)로 말하지 않는다', () => {

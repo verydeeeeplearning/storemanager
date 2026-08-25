@@ -478,6 +478,8 @@ export type FeatureMutationKind =
   | 'operation-session' | 'operation-session-open' | 'operation-session-close'
   // 🔴 C5 Phase 6 — 업무 지시. 백엔드에 3라우트가 다 있었는데 웹 소비자가 0건이었다.
   | 'staff-task' | 'staff-task-status'
+  // 🔵 PLAN_57 Phase 5 — 자동배정. 담당자를 **받지 않는** 것이 이 계약의 요점이다.
+  | 'staff-task-auto-assign'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
   // 🔴 C6 Phase 3 — 직원 근무 가능 입력. 백엔드 문은 있었는데 그 문을 열 `cycle_id`·
   //    `expected_version` 을 **직원에게 알려 주는 읽기가 없어** 부를 수 없었다.
@@ -495,6 +497,12 @@ export type FeatureMutationKind =
   | 'customer-reopen' | 'customer-resolve'
   | 'incident-intake' | 'redacted-summary'
   | 'menu-cost-entry' | 'sales-entry' | 'margin-observation'
+  // 🔴 PLAN_56 Phase 3 — 공헌이익·손익분기의 입력구. 마진 화면은 오래
+  //    **재료비 하나만** 뻐서, 컵·뚜꺼·홀더가 들어가는 마진이 실제보다 높게 보였다.
+  | 'menu-variable-cost-entry' | 'store-fixed-cost-entry'
+  // 🔴 PLAN_55 Phase 5.B — 대화 표면. 유일하게 **읽기 전용인 POST** 다(질문을 본문으로
+  //    받을 뿐 아무것도 바꾸지 않는다).
+  | 'assistant-question'
   | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
   | 'campaign-manual-result'
@@ -506,7 +514,11 @@ export type FeatureMutationKind =
   | 'inventory-policy' | 'inventory-snapshot'
   // 🔴 C8 Phase 6 — 발주안을 **만드는** 문. 이것이 없어서 발주안 목록이 영원히 비었고,
   //    빈 목록은 "발주할 것이 없다" 로 읽혔다. 실제로는 만들 문이 없었다.
-  | 'order-recommendation';
+  | 'order-recommendation'
+  // 🔴 PLAN_57 Phase 3·4 — 점검 사진 **제출·판정**. 그전까지 `manual_checks` 는 읽는 쪽만
+  //    있고 쓰는 쪽이 통째로 없었다(업로드 드라이버·수신 use case 는 완성돼 있었고
+  //    호출자가 0건). 화면의 `체크 판정` 이 영구 공백이었던 이유가 이것이다.
+  | 'manual-check-submit' | 'manual-check-judge';
 
 /** Exact browser-to-BFF bodies. Actor, role and tenant fields are never accepted. */
 export function featureMutation(
@@ -584,6 +596,28 @@ export function featureMutation(
         store_id: uuid, menu_id: text(1, 200), name: text(1, 200),
         unit_cost_krw: integer(0, 100_000_000), sell_price_krw: integer(0, 100_000_000),
       }, { effective_from: isoDate });
+      /*
+       * 🔴 **세 칸을 전부 받는다 — 부분 갱신을 허용하지 않는다.**
+       *    하나만 오면 *"나머지를 지운 것"* 과 *"그대로 둔 것"* 을 몸통만 보고
+       *    가를 수 없다. 안 드는 항목은 화면이 `0` 을 적게 한다.
+       */
+      case 'menu-variable-cost-entry': return shape(value, {
+        store_id: uuid, menu_id: text(1, 200),
+        packaging_krw: integer(0, 100_000_000),
+        supplies_krw: integer(0, 100_000_000),
+        other_krw: integer(0, 100_000_000),
+      }, { effective_from: isoDate });
+      /*
+       * 🔒 `operating_days_per_month` 는 **`null` 을 허용**한다 — 영업일수를 안 적은
+       *    것과 0일 은 다른 뜻이고, 상류는 1~31 밖을 거부한다. 여기서 0 을
+       *    통과시키면 화면에는 상류 일반 오류만 뜼고 무엇이 틀렸는지가 사라진다.
+       */
+      case 'store-fixed-cost-entry': return shape(value, {
+        store_id: uuid, monthly_fixed_cost_krw: integer(0, 100_000_000),
+      }, {
+        operating_days_per_month: (item) => item === null || integer(1, 31)(item),
+        effective_from: isoDate,
+      });
       case 'sales-entry': return shape(value, {
         store_id: uuid, business_date: isoDate, menu_id: text(1, 200),
         // 🔒 하한이 1 이다 — 0개 판매는 기록할 것이 없고, 음수는 마진표를 조용히 틀리게 한다.
@@ -601,6 +635,18 @@ export function featureMutation(
       case 'margin-observation': return shape(value, {
         store_id: uuid, business_date: isoDate, idempotency_key: text(8, 200),
       });
+      /**
+       * 대화 표면 질문 (PLAN_55).
+       *
+       * 🔒 **`storeIds` 를 받지 않는다.** 받으면 브라우저가 조회 범위를 정하는 통로가
+       *    되고, 인가 판정이 두 곳(멤버십 · 요청 본문)이 된다. 매장 지정은 질문 문장
+       *    안의 **이름**으로만 들어온다.
+       * 🔒 상한 300자는 상류와 같은 값이다 — 여기서 넉넉하게 열면 화면에는 상류의 일반
+       *    422 만 뜨고 무엇이 길었는지 사라진다.
+       */
+      case 'assistant-question': return shape(value, {
+        message: text(1, 300),
+      }, { screenContext: text(1, 120) });
       case 'operation-template': return shape(value, {
         storeId: uuid, operationKind: literal('open', 'close'), effectiveFrom: isoTime,
         timezone: text(1, 100), calendarRule: text(1, 1000), items: list(templateItem, 1, 100),
@@ -638,6 +684,48 @@ export function featureMutation(
       case 'staff-task-status': return shape(value, {
         status: literal('todo', 'in_progress', 'done'),
       });
+      /**
+       * 자동배정 (PLAN_57 Phase 5).
+       *
+       * 🔒 **`assigneeId` 가 없는 것이 계약이다.** 있으면 *"자동배정인데 사람이 고른 것"*
+       *    이 되고 `assignment_origin='auto'` 라는 기록이 거짓이 된다. `shape` 은 선언하지
+       *    않은 키를 거부하므로 여기서 그것이 막힌다.
+       * 🔒 `dueAt` 은 **필수**다 — 마감이 없으면 *"그 시각에 근무 중인 사람"* 을 물을 수
+       *    없고, 상류가 하루치를 마감으로 거르므로 지시가 직원 화면에 뜨지도 않는다.
+       */
+      case 'staff-task-auto-assign': return shape(value, {
+        storeId: uuid, title: text(1, 500), dueAt: isoTime,
+      });
+      /**
+       * 점검 사진 제출 (PLAN_57 Phase 3).
+       *
+       * ⚠️ **multipart 가 아니라 base64 JSON 이다** — 이 API 의 다른 경로가 전부 JSON 이고
+       *    이 프록시 계층이 그 모양을 전제한다(`knowledge.py` 가 같은 이유를 적어 뒀다).
+       *
+       * 🔒 **여기 상한은 업로드 정책이 아니라 전송 backstop 이다.** 진짜 상한은 백엔드의
+       *    `UPLOAD_MAX_BYTES`(기본 10MiB)이고 그것을 넘으면 상류가 거부한다. 두 곳에
+       *    같은 숫자를 적으면 한쪽만 바뀌는 날 **자름이 조용히** 생긴다
+       *    ([[whose-limit-is-this]]) — 그래서 넉넉히 잡고 판정은 상류에 맡긴다.
+       *    (10MiB 의 base64 는 약 13.4MB 다.)
+       *
+       * 🔒 `submittedBy`·`capturedAt` 을 **받지 않는다.** 제출자는 세션이 정하고 촬영
+       *    시각은 서버가 찍는다 — 브라우저가 정하면 마감 판정이 무의미해진다.
+       */
+      case 'manual-check-submit': return shape(value, {
+        storeId: uuid, manualId: text(1, 200), filename: text(1, 300),
+        contentType: text(1, 200), contentBase64: text(1, 16_000_000),
+      });
+      /**
+       * 점검 사진 판정 (PLAN_57 Phase 4).
+       *
+       * 🔒 **판정 어휘를 여기서 다시 적지 않는다.** 정본은 도메인
+       *    (`src/domain/value_objects/manual_check.py`)이고, 화면 라벨과의 일치는
+       *    `test_manual_check_judgment.py` 가 파일을 읽어 고정한다. 여기 세 번째 목록을
+       *    두면 그 센서 밖에서 조용히 갈린다 — 모르는 값은 상류가 422 로 거부한다.
+       */
+      case 'manual-check-judge': return shape(value, {
+        judgment: text(1, 32), idempotencyKey: text(8, 200),
+      }, { note: text(1, 2_000) });
       case 'operation-waive': return shape(value, { ...expectedVersion, reasonRef: opaque });
       case 'operation-reassign': return shape(value, {
         ...expectedVersion, itemId: text(1, 100), assigneeId: text(1, 200), reasonRef: opaque,

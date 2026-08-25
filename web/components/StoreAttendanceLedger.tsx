@@ -9,6 +9,7 @@ import {
   type AttendanceRow,
   type StaffAttendanceSummary,
 } from '@/lib/attendance-history';
+import { DataTable } from '@/components/ui/primitives';
 import { memberLabel, parseAssignableMembers, type AssignableMember } from '@/lib/staff-tasks';
 
 /**
@@ -133,49 +134,90 @@ export function StoreAttendanceLedger({ storeId, month }: { storeId: string; mon
           : `${load.summary.length}명 · 확인이 필요한 기록 ${attention}건`}
       </p>
 
+      {/*
+        🔴 **셋을 한 문장으로 이어 붙이고 있었다** (PLAN_55 Phase C3 · 실측 2026-08-25).
+           `확인 필요 2건 · 기록 20건 · 지각 누계 34분` 이 카드 한 줄이었고, 직원 8명이면
+           그 문장이 8줄이다 — 근태는 **숫자를 세로로 비교하는 화면**인데 비교가 안 됐다.
+
+        🔒 **일괄 처리 바를 달지 않는다.** 이 화면의 상위 페이지가
+           *"결근 확정은 급여에 영향을 준다 — 일괄 처리로 섞지 않는다"* 를 못박고 있다.
+           표는 대량 비교를 위한 것이지 대량 결정을 위한 것이 아니다.
+      */}
       {load.summary.length === 0 ? null : (
-        <ul className="gate-list">
-          {load.summary.map((item) => {
+        <DataTable
+          caption="직원별 이번 달 근태"
+          columns={[
+            { key: 'who', header: '직원' },
+            { key: 'total', header: '기록', align: 'right', numeric: true, width: '92px' },
+            { key: 'attention', header: '확인 필요', align: 'right', numeric: true, width: '108px' },
+            { key: 'late', header: '지각 누계', align: 'right', numeric: true, width: '108px' },
+            // 🔒 이 열을 `기록` 이라 부르면 왼쪽 건수 열과 이름이 같아진다 —
+            //    사람도 스크린리더도 둘을 구별하지 못한다.
+            { key: 'act', header: '상세', align: 'right', width: '116px' },
+          ]}
+          rows={load.summary.map((item) => {
             const member = load.members.find((each) => each.assigneeId === item.staffId);
             const opened = open === item.staffId;
-            return (
-              <li
-                className="gate-row"
-                data-unlocked={item.attention === 0}
-                key={item.staffId}
-              >
-                <div className="support-thread">
-                  {/* ⚠️ 이름을 못 받으면 인증 id 를 그대로 쓴다. 사람이 읽기 어렵지만,
-                      임의의 대체 문구를 넣으면 두 사람이 같은 이름으로 보인다. */}
-                  <b>{member ? memberLabel(member) : item.staffId}</b>
-                  <span>{summaryLine(item)}</span>
-                </div>
-                <button
-                  className="button secondary"
-                  onClick={() => setOpen(opened ? null : item.staffId)}
-                  type="button"
-                >
-                  {opened ? '접기' : '기록 보기'}
-                </button>
-              </li>
-            );
+            return {
+              id: item.staffId,
+              // 🔒 확인할 것이 남은 행은 "열림"으로 표시하지 않는다 — 목록을 훑는 눈이
+              //    먼저 속는다.
+              locked: item.attention > 0,
+              cells: {
+                // ⚠️ 이름을 못 받으면 인증 id 를 그대로 쓴다. 사람이 읽기 어렵지만,
+                //    임의의 대체 문구를 넣으면 두 사람이 같은 이름으로 보인다.
+                who: <b>{member ? memberLabel(member) : item.staffId}</b>,
+                total: `${item.total}건`,
+                // 🔒 0 은 `—` 로 떨어뜨린다(`orDash`). `0건` 이라고 쓰면 "쟀는데 없음"과
+                //    "확인이 필요 없음"이 같은 모양이 된다.
+                attention: item.attention > 0 ? `${item.attention}건` : null,
+                late: item.lateMinutes > 0 ? `${item.lateMinutes}분` : null,
+                act: (
+                  <button
+                    className="button secondary"
+                    onClick={() => setOpen(opened ? null : item.staffId)}
+                    type="button"
+                  >
+                    {opened ? '접기' : '보기'}
+                  </button>
+                ),
+              },
+            };
           })}
-        </ul>
+        />
       )}
 
       {open === null ? null : (
-        <ul className="gate-list" aria-label="근무일별 기록">
-          {(load.summary.find((item) => item.staffId === open)?.rows ?? []).map((row) => (
-            <li className="gate-row" data-unlocked={row.status === 'on_time'} key={row.id}>
-              <div className="support-thread">
-                <b>{rowLine(row)}</b>
-                {/* 🔒 정정은 **직원이** 신청한다. 점주가 원본을 고치는 문을 여기 두지
-                    않는다 — 원본 불변이 이 기능의 전제다(`F04` 정정 체인). */}
-                <span>원본 기록입니다 · 고치려면 직원의 정정 요청이 필요합니다</span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <DataTable
+          caption="근무일별 기록"
+          columns={[
+            { key: 'date', header: '근무일', width: '128px' },
+            { key: 'state', header: '상태' },
+            { key: 'late', header: '지각', align: 'right', numeric: true, width: '92px' },
+            { key: 'early', header: '조퇴', align: 'right', numeric: true, width: '92px' },
+            { key: 'reason', header: '사유' },
+          ]}
+          rows={(load.summary.find((item) => item.staffId === open)?.rows ?? []).map((row) => ({
+            id: row.id,
+            locked: row.status !== 'on_time',
+            cells: {
+              date: row.workDate,
+              state: attendanceStatusLabel(row.status),
+              late: row.lateMinutes > 0 ? `${row.lateMinutes}분` : null,
+              early: row.earlyMinutes > 0 ? `${row.earlyMinutes}분` : null,
+              reason: row.earlyLeaveReason,
+            },
+          }))}
+        />
+      )}
+
+      {/* 🔒 정정은 **직원이** 신청한다. 점주가 원본을 고치는 문을 여기 두지 않는다 —
+          원본 불변이 이 기능의 전제다(`F04` 정정 체인). 종전에는 이 문장을 행마다
+          되풀이했는데, 20행이면 같은 문장이 20번 나와 아무도 읽지 않게 된다. */}
+      {open === null ? null : (
+        <p className="reg-hint">
+          원본 기록입니다 · 고치려면 직원의 정정 요청이 필요합니다
+        </p>
       )}
     </section>
   );

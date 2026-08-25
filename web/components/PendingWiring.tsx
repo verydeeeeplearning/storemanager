@@ -12,7 +12,10 @@
 
 export function PendingWiring({ what, owner }: { what: string; owner: string }) {
   return (
-    <section className="pending-wiring">
+    // 🔒 **점선은 여기서만 켠다** (PLAN_55 Phase C10). 같은 클래스를 쓰는 제품 패널
+    //    60여 곳은 완성된 기능이라 실선이다 — 둘이 같은 생김새면 어느 쪽이든 거짓말이
+    //    된다. `lib/design-tokens.test.ts` 가 이 표시의 유일한 생산자가 여기임을 센다.
+    <section className="pending-wiring" data-pending="true">
       <p className="pending-wiring-what">{what}</p>
       <p className="pending-wiring-owner">{owner}</p>
     </section>

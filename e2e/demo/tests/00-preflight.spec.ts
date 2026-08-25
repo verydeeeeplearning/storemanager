@@ -6,6 +6,7 @@ import {
   NEVER_REAL,
   ROUTES,
 } from '../harness';
+import { rows } from '../../fixtures/table';
 
 /**
  * 시연 전제 — **이 스위트의 초록이 무엇에 대한 진술인지**를 먼저 고정한다.
@@ -35,7 +36,8 @@ test('🔒 fixture 가 아니라 실 백엔드를 보고 있다 (양성 대조)'
 test('시연 데이터가 시나리오가 기대하는 규모다', async ({ page }) => {
   await page.goto(ROUTES.today);
 
-  const counts = page.locator('dl.briefing-counts > div');
+  // 🔒 `dl.briefing-counts` → `.stats .stat` (PLAN_55 Phase 3 · 프리미티브 이사).
+  const counts = page.locator('.stats .stat');
 
   await test.step(`관리 매장 ${DEMO_STORE_COUNT}곳`, async () => {
     await expect(
@@ -65,7 +67,7 @@ test('시연 데이터가 시나리오가 기대하는 규모다', async ({ page
    *    무엇을 해야 하는지와 함께** 터뜨린다 — 이 스위트가 사람에게 주는 첫 신호여야 한다.
    */
   await test.step('밀려난 카드가 없다 — 시드한 3건이 그대로 보인다', async () => {
-    const cards = page.getByRole('region', { name: '내 결정이 필요한 일' }).getByRole('article');
+    const cards = rows(page.getByRole('region', { name: '내 결정이 필요한 일' }));
     for (const demo of DEMO_CASES) {
       await expect(
         cards.filter({ hasText: demo.store }).filter({ hasText: demo.title }),

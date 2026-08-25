@@ -30,12 +30,23 @@ export function MarginTrendPanel({ payload }: { payload: unknown }) {
           const height = heights[index];
           return (
             <li key={point.date}>
-              <span
-                className="margin-trend-bar"
-                data-empty={height === null}
-                style={height === null ? undefined : { blockSize: `${Math.max(4, height * 100)}%` }}
-                aria-hidden
-              />
+              {/*
+                🔒 **막대는 자기만의 트랙 안에서 자란다.** 라벨과 한 상자에 두면 막대의
+                   `block-size: N%` 가 라벨 자리까지 계산에 넣어 컨테이너를 넘고, flex 가
+                   높은 막대만 눌러 **값 차이를 지운다**(실측 2026-08-25: 1.24배 차이인
+                   막대 넷이 전부 96px). 값을 표현하지 못하는 차트는 없는 것보다 나쁘다 —
+                   점주가 "요 며칠 고른 편" 이라고 읽어 버린다.
+              */}
+              <span className="margin-trend-track">
+                <span
+                  className="margin-trend-bar"
+                  data-empty={height === null}
+                  style={
+                    height === null ? undefined : { blockSize: `${Math.max(4, height * 100)}%` }
+                  }
+                  aria-hidden
+                />
+              </span>
               {/* 🔒 값을 **글자로도** 남긴다 — 막대만 두면 화면 낭독기에는 아무것도 없다. */}
               <span className="reg-hint">
                 {point.date.slice(5)}{' '}

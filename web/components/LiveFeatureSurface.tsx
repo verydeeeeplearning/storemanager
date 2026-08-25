@@ -145,7 +145,7 @@ export function LiveFeatureSurface({ definition, surface }: Props) {
       <section className="content-grid">
         <div className="panel">
           <div className="panel-title-row">
-            <h2 className="panel-title">서버 projection</h2>
+            <h2 className="panel-title">지금 상태</h2>
             {view ? <span className="read-only-badge">{view.stale ? 'stale · 재확인 필요' : 'live · no-store'}</span> : null}
           </div>
           {loading ? <p className="live-state" role="status">운영 데이터를 불러오는 중입니다.</p> : null}

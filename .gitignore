@@ -33,13 +33,18 @@ e2e/qa/.auth/
 e2e/qa/.seed/
 # QA 측정 산출물(관측 기록·a11y 결과) — Playwright 의 outputDir 청소에 휩쓸리지 않게 따로 둔다
 e2e/qa/.artifacts/
-/playwright-report-live/
-/test-results-live/
-/playwright-report-demo/
-/test-results-demo/
-/playwright-report-qa/
-/test-results-qa/
+# 🔒 **열거가 아니라 포괄로 막는다.** 아래를 설정 이름마다 한 줄씩 적어 두었더니,
+#    `playwright.capture.config.ts`·`playwright.rehearsal.config.ts` 가 새로 생기면서
+#    그 산출물 두 벌이 그대로 `??` 로 올라왔다 — 이 파일이 `.env` 에서 이미 겪은 것과
+#    같은 함정이다(아래 §시크릿 주석 참조. [[sync-list-cannot-count-itself]]).
+#    새 Playwright 설정이 생겨도 이 두 줄이 알아서 덮는다.
+/playwright-report-*/
+/test-results-*/
 web/.next-broken/
+
+# 도구가 남기는 작업 디렉터리 — 레포 내용이 아니다.
+.codex-tmp/
+.playwright-mcp/
 
 # Python (백엔드 커널 하네스)
 __pycache__/

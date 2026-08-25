@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { DataTable, Stepper } from '@/components/ui/primitives';
 import { useState } from 'react';
 
 import {
@@ -181,22 +182,38 @@ function QuantityForm({
     <section className="pending-wiring">
       <p className="pending-wiring-what">수량 고치기</p>
       <p className="reg-hint">고치면 새 판이 됩니다. 이전 판은 그대로 남습니다.</p>
-      <div className="support-form">
-        {order.lines.map((line) => (
-          <div key={line.sku}>
-            <label htmlFor={`qty-${line.sku}`}>
-              {line.sku} ({line.unit})
-            </label>
-            <input
-              id={`qty-${line.sku}`}
-              type="text"
-              inputMode="numeric"
-              value={edits[line.sku] ?? ''}
-              onChange={(event) => setEdits({ ...edits, [line.sku]: event.target.value })}
-            />
-          </div>
-        ))}
-      </div>
+      {/*
+        🔴 **품목마다 라벨 한 줄 + 입력칸 한 줄이었다** (PLAN_55 Phase C5). 7품목이면
+           14줄이고, 제안 수량과 내가 적은 수량을 **나란히 볼 수 없었다** — 발주 수정은
+           정확히 그 둘을 비교하는 일이다.
+        🔒 제안 수량 열을 남긴다. 고친 뒤에도 원래 제안이 얼마였는지 보여야 되돌릴 수 있다.
+      */}
+      <DataTable
+        caption="발주 수량 고치기"
+        columns={[
+          { key: 'sku', header: '품목' },
+          { key: 'unit', header: '단위', width: '92px' },
+          { key: 'was', header: '제안', align: 'right', numeric: true, width: '92px' },
+          { key: 'qty', header: '새 수량', align: 'right', width: '176px' },
+        ]}
+        rows={order.lines.map((line) => ({
+          id: line.sku,
+          cells: {
+            sku: <b>{line.sku}</b>,
+            unit: line.unit,
+            was: String(line.quantity),
+            qty: (
+              <Stepper
+                id={`qty-${line.sku}`}
+                label={`${line.sku} 수량`}
+                hideLabel
+                value={edits[line.sku] ?? ''}
+                onChange={(next) => setEdits({ ...edits, [line.sku]: next })}
+              />
+            ),
+          },
+        }))}
+      />
       {issues.length > 0 && <p className="reg-hint">🔒 {issues[0]}</p>}
       <div className="actions">
         <button

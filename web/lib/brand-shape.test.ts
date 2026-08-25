@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveVars, stripComments } from './css-tokens';
+
 /**
  * 형태·조판 규약 (`demo/cheongsolro9` · `10_UIUX_진단_개선계획` Phase 2·3).
  *
@@ -20,8 +22,18 @@ import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
 
-/** 주석은 선언이 아니다 — `brand-tokens.test.ts` 와 같은 이유로 걷어낸다. */
-const declarations = css.replace(/\/\*[\s\S]*?\*\//g, '');
+/**
+ * 주석 제거 + **토큰 해석**.
+ *
+ * 🔴 해석이 없으면 이 파일의 검사들이 값을 토큰 뒤로 옮기는 순간 전부 실명한다.
+ * 2026-08-24 에 `--r-pill` 도입으로 `주요 CTA 는 pill` 검사가 실제로 그렇게 됐다 —
+ * `.button` 은 여전히 pill 인데 센서만 `999px` 리터럴을 못 찾아 빨개졌다.
+ * 규칙이 깨진 것이 아니라 **센서가 문법 모양으로 대상을 찾고 있었다.**
+ *
+ * 🔒 주석 제거도 여기서 직접 하지 않는다 — 이 레포에 그 코드가 세 벌 있었고
+ * 그중 하나가 이미 같은 버그를 겪었다. 파서는 `css-tokens.ts` 단일 출처다.
+ */
+const declarations = resolveVars(css, stripComments(css));
 
 /** `{ … }` 선언 블록과 그 앞의 셀렉터. */
 function blocks(): { selector: string; body: string }[] {

@@ -24,12 +24,23 @@ export async function FeatureScreenShell({
   title,
   subtitle,
   parse,
+  body,
   footer,
 }: {
   feature: FeatureId;
   title: string;
   subtitle: string;
   parse: (value: unknown) => FeatureView | null;
+  /**
+   * 본문 렌더를 화면이 가져간다 (PLAN_56 Phase 2).
+   *
+   * 🔒 **읽기에 성공했을 때만** 부른다. 3상태 판정(게이트·장애·정상)은 여전히 셸이
+   *    소유한다 — 그것을 화면마다 다시 짜면 한 곳은 반드시 "없음"과 "못 읽음"을 섞는다.
+   *    화면이 가져가는 것은 *성공했을 때 무엇을 그리는가* 뿐이다.
+   *
+   * 안 주면 지금까지처럼 `FeatureViewPanel`(generic 목록)이다.
+   */
+  body?: (view: FeatureView) => React.ReactNode;
   /**
    * 본문 **아래** 붙는 것 — 지금은 입력 폼이다 (PLAN_54 C2 Phase 4).
    *
@@ -76,7 +87,7 @@ export async function FeatureScreenShell({
           </p>
         </section>
       ) : load.kind === 'ok' ? (
-        <FeatureViewPanel view={load.data} />
+        (body?.(load.data) ?? <FeatureViewPanel view={load.data} />)
       ) : (
         <DeepSurfaceState load={load} />
       )}

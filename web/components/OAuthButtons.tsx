@@ -15,8 +15,11 @@ import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
  *    일어난다(`23` [L3]) — provider 마다 다른 목적지를 주면 그 절차가 한쪽에만 붙는다.
  */
 
+/** 🔒 결과 세 갈래 — 성공 · 일시 장애 · 영구 차단. 색과 `role` 이 뜻을 따라간다. */
+type Notice = { text: string; tone: 'done' | 'error' | 'blocked' };
+
 export function OAuthButtons() {
-  const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, startTransition] = useTransition();
   // 클라이언트 컴포넌트라 공개 env 는 빌드 시 치환된다.
   // 🔒 `startable` — 네이티브만. 네이버(custom-oidc)는 시작 경로가 아직 없어서 버튼도 없다.
@@ -26,8 +29,13 @@ export function OAuthButtons() {
 
   function start(provider: Provider) {
     startTransition(async () => {
+      // ⚠️ **영구 차단이다.** 다시 눌러도 열리지 않으므로 성공색(초록)으로 그리면
+      //    누른 사람이 "됐구나" 로 읽는다 — 로그인 화면에서 실제로 그랬다.
       if (!isSupabaseConfigured()) {
-        setMessage('인증 설정이 아직 연결되지 않았습니다. 운영 관리자에게 문의해 주세요.');
+        setNotice({
+          text: '인증 설정이 아직 연결되지 않았습니다. 운영 관리자에게 문의해 주세요.',
+          tone: 'blocked',
+        });
         return;
       }
       const supabase = createClient();
@@ -35,7 +43,9 @@ export function OAuthButtons() {
         provider,
         options: { redirectTo: `${window.location.origin}/auth/callback` },
       });
-      if (error) setMessage('로그인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      if (error) {
+        setNotice({ text: '로그인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.', tone: 'error' });
+      }
     });
   }
 
@@ -53,9 +63,9 @@ export function OAuthButtons() {
           {provider.label}
         </button>
       ))}
-      {message && (
-        <div className="toast" role="status">
-          {message}
+      {notice && (
+        <div className="toast" data-tone={notice.tone} role="alert">
+          {notice.text}
         </div>
       )}
     </div>

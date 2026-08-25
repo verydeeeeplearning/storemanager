@@ -7,6 +7,7 @@
  */
 import { measureReadability } from '../fixtures/readable';
 import { expect, test } from '../fixtures/seed-state';
+import { rows } from '../fixtures/table';
 
 const INBOX = '근태 예외 검토';
 const DETAIL = '정정 요청 상세';
@@ -23,21 +24,26 @@ test('근태 예외 inbox는 사실 서술로 표시하고 정상 기록은 접�
   });
 
   await test.step('지각 후보는 사실과 확인 요청을 분리해 표시한다', async () => {
-    const late = inbox.getByRole('article').filter({ hasText: '지각 후보' });
+    // 🔒 카드 → 표 (PLAN_55 Phase C3).
+    const late = rows(inbox).filter({ hasText: '지각 후보' });
     await expect(late).toHaveCount(1);
     await expect(late.getByText('예정보다 12분 늦게 기록됐어요 · 확인이 필요해요')).toBeVisible();
-    await expect(late.getByText('급여 반영 가능성 · 사람 검토(A2) 대상')).toBeVisible();
+    // 🔒 문장 → 열 (PLAN_55 Phase C3). 돈에 닿는다는 사실은 이제 열 머리와 배지가
+    //    나눠 진다. 둘 다 단언해야 한쪽이 사라진 것을 알아챈다 — 배지만 보면
+    //    `사람 검토(A2)` 로 줄어들어도 통과한다(실제로 한 번 그러했다).
+    await expect(inbox.getByRole('columnheader', { name: '급여 영향' })).toBeVisible();
+    await expect(late.getByText('있음 · 사람 검토(A2)')).toBeVisible();
   });
 
   await test.step('기록 누락은 징계성 표현 없이 중립으로 표시한다', async () => {
-    const missing = inbox.getByRole('article').filter({ hasText: '기록 누락' });
+    const missing = rows(inbox).filter({ hasText: '기록 누락' });
     await expect(missing).toHaveCount(1);
     await expect(missing.getByText('출퇴근 기록이 없어요 · 사실 확인이 필요해요')).toBeVisible();
   });
 
   await test.step('정상 20건은 접힌 1줄로만 보인다', async () => {
     await expect(inbox.getByText('정상 기록 20건은 접었습니다. 예외만 표시합니다.')).toBeVisible();
-    await expect(inbox.getByRole('article')).toHaveCount(2); // 예외 2건만 — 정상은 카드 0
+    await expect(rows(inbox)).toHaveCount(2); // 예외 2건만 — 정상 기록은 행 0
   });
 
   await test.step('음성 단언: 확정·무단결근 표현이 없다 (§4.1.1 의미 Gate)', async () => {
@@ -53,6 +59,20 @@ test('A2 정정 결정은 사유와 함께 체인 이벤트로 기록된다', as
   await inbox.getByRole('button', { name: /정정 검토 \(pending\)/ }).click();
 
   const detail = page.getByRole('region', { name: DETAIL });
+
+  /*
+    ⚠️ **이 spec 이 `/api/attendance/corrections/[id]` 를 처음 두드린다.** Next dev 는
+       라우트를 요청 시점에 컴파일하므로 워커 11개가 동시에 도는 전체 실행에서는
+       그 한 번이 기본 5초를 넘긴다(실측 2026-08-25 — 이 파일만 돌리면 통과,
+       전체에서만 실패). 스냅샷에는 `정정 검토 (pending)` 버튼이 `[disabled]` 로
+       남아 있었다 — `correctionLoading` 이 아직 true, 즉 **fetch 가 끝난 것이 아니라
+       아직 돌아오지 않은 것**이다.
+
+    🔒 그래서 단언을 느슨하게 만드는 대신 **문을 여는 한 걸음에만** 긴 대기를 준다.
+       아래 내용 단언들은 그대로 5초다 — 화면이 뜨고도 값이 비어 있으면 여전히
+       빨개지게 두는 것이 이 센서의 일이다.
+  */
+  await expect(detail).toBeVisible({ timeout: 30_000 });
 
   await test.step('원본 불변과 직원 제안이 나란히 보인다', async () => {
     await expect(detail.getByText('원본 기록 (수정되지 않습니다)')).toBeVisible();

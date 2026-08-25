@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +50,7 @@ from scripts.run_local_dev_api import (  # noqa: E402
     DEV_STORE_ID,
     DEV_TENANT_ID,
     LOCAL_DEV_DATABASES,
+    refresh_runtime_routes,
 )
 
 # 🔴 라이브 E2E 는 **자기 DB** 를 쓴다 — 데모(`storeos_dev`)와 섞이면 서로를 지운다.
@@ -122,14 +124,77 @@ def _reset_margin_evidence(cur: Any) -> int:
             )
         for sql in (
             "DELETE FROM manager_cases WHERE tenant_id=%s AND feature_id='F05'",
-            "DELETE FROM margin_exceptions WHERE tenant_id=%s",
-            "DELETE FROM margin_snapshots WHERE tenant_id=%s",
+            *_MARGIN_OBSERVATION_DELETES,
         ):
             cur.execute(sql, (DEV_TENANT_ID,))
             removed += cur.rowcount
     finally:
         # 🔒 `finally` 다. 중간에 실패해도 append-only 보호가 내려간 채로 남으면 안 된다.
         for table, trigger in _APPEND_ONLY:
+            cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}")
+    return removed
+
+
+#: F05 관찰 기록 — 이 둘만 지우면 *"오늘 이미 기록했다"* 가 풀린다.
+#: 🔒 `manager_cases` 는 여기 없다. 그것을 함께 지우면 **시연 시드의 마진 카드**까지
+#:    사라진다(테넌트 단위 삭제라 시드 것과 리허설 것을 구별하지 못한다).
+_MARGIN_OBSERVATION_DELETES = (
+    "DELETE FROM margin_exceptions WHERE tenant_id=%s",
+    "DELETE FROM margin_snapshots WHERE tenant_id=%s",
+)
+
+
+#: 리허설이 마진 화면에서 만드는 메뉴의 접두사. 🔒 **정본은 `relay.spec.ts` 다** —
+#:    거기서 `REHEARSAL-${Date.now()}` 로 만든다(이름이 매번 달라 누적된다).
+REHEARSAL_MENU_PREFIX = "REHEARSAL-"
+
+#: 그 메뉴가 남기는 행. ⚠️ 셋을 함께 지운다 — 하나만 지우면 마진표에서 사라지는 대신
+#:    *"원가 없음"* 이나 *"판매 기록 없음"* 으로 **모양만 바뀐다.**
+_REHEARSAL_MENU_DELETES: tuple[str, ...] = (
+    "DELETE FROM sales WHERE menu_id LIKE %s",
+    "DELETE FROM menu_variable_costs WHERE menu_id LIKE %s",
+    "DELETE FROM menu_costs WHERE menu_id LIKE %s",
+)
+
+
+def reset_rehearsal_menus(cur: Any) -> int:
+    """리허설이 만든 적자 메뉴를 걷는다 (PLAN_56 Phase 3).
+
+    🔴 **시연 화면에 실제로 떠 있었다** — 수성점 마진표 12줄 중 5줄이 `리허설 적자메뉴`
+       였다(2026-08-25 실측). 이름에 타임스탬프가 들어가 실행마다 하나씩 쌓인다.
+
+    🔒 접두사로만 지운다. 시드 메뉴(`americano` 등)는 이름이 겹치지 않는다.
+    """
+    removed = 0
+    for statement in _REHEARSAL_MENU_DELETES:
+        cur.execute(statement, (REHEARSAL_MENU_PREFIX + "%",))
+        removed += cur.rowcount
+    return removed
+
+
+def reset_margin_observations(cur: Any) -> int:
+    """F05 관찰 기록만 지운다 — **카드는 건드리지 않고**.
+
+    🔴 리허설 R1 은 하루 한 번만 새 근거를 만든다. 두 번째 실행은
+       *"이미 8월 25일 14:28 에 기록한 근거입니다"* 로 죽고, 지금까지의 처방은
+       **DB 를 통째로 다시 만드는 것**이었다(`13_테스트_가이드 §2`).
+
+    ⚠️ 이 두 표는 append-only 라 트리거가 DELETE 를 **관리자에게도** 거부한다.
+       잠깐 내리고 `finally` 로 반드시 되켠다.
+
+    🔒 `_reset_margin_evidence`(라이브)와 **같은 SQL 목록**을 쓴다. 사본을 만들면
+       다음에 한쪽만 고쳐지고 둘 다 맞아 보인다.
+    """
+    removed = 0
+    guarded = [pair for pair in _APPEND_ONLY if pair[0].startswith("margin_")]
+    for table, trigger in guarded:
+        cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}")
+    try:
+        for sql in _MARGIN_OBSERVATION_DELETES:
+            cur.execute(sql, (DEV_TENANT_ID,))
+            removed += cur.rowcount
+    finally:
+        for table, trigger in guarded:
             cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {trigger}")
     return removed
 
@@ -302,7 +367,30 @@ _SCHEDULE_TABLES: tuple[tuple[str, str | None], ...] = (
 )
 
 
-def _reset_schedules(cur: Any) -> int:
+def _columns(cur: Any, table: str) -> set[str]:
+    """그 표의 컬럼 이름들 — **DB 에게 묻는다.**
+
+    🔴 처음엔 `_CYCLE_SCOPED_TABLES` 라는 손으로 적은 집합을 뒀다. 그것은
+       *"두 곳을 함께 고쳐라"* 를 요구하는 목록이고, 이 레포는 그런 목록이
+       **스스로를 셀 수 없다**는 것을 이미 겪었다(`[[sync-list-cannot-count-itself]]`).
+       컬럼이 하나 추가되면 목록은 조용히 낡고, 그 표에서만 보존이 안 먹는다 —
+       부분 삭제는 빈 화면보다 진단이 어렵다.
+    🥇 질의 한 번이면 드리프트가 **구조적으로 불가능**해진다.
+    """
+    cur.execute(
+        "SELECT column_name FROM information_schema.columns "
+        "WHERE table_schema='public' AND table_name=%s",
+        (table,),
+    )
+    return {str(row[0]) for row in cur.fetchall()}
+
+
+def reset_schedules(
+    cur: Any,
+    *,
+    keep_cycles: Sequence[str] = (),
+    keep_staff: Sequence[str] = (),
+) -> int:
     """근무표 주기·초안·가용시간·확정 준비·근태를 테넌트 단위로 지운다 (PLAN_54 C6 Phase 7).
 
     🔒 **`graph_runs` 는 건드리지 않는다.** 확정 요청이 만드는 run 행은 남지만, 이 스위트의
@@ -310,15 +398,49 @@ def _reset_schedules(cur: Any) -> int:
        흔들지 못한다. 반대로 `graph_runs` 를 지우려면 이벤트·체크포인트·정책 스냅샷까지
        따라가야 하고, 그 경로에는 **감사 불변식**이 걸려 있다 — 테스트 편의로 내릴 종류의
        보호가 아니다.
+
+    ## 🔴 `keep_*` 가 왜 생겼나 (PLAN_56 Phase 7, 2026-08-25)
+
+    호출부에 *"시연 시드는 근무표를 만들지 않는다(실측: `schedule_` 0건)"* 라고 적혀
+    있었고, 그 사실 위에서 테넌트 전체를 지웠다. **그 사실이 그날 거짓이 됐다** — 시드가
+    주간 근무표(배정 20건·위반 1건·공석 1자리)와 근태 5건을 만들기 시작했다.
+
+    그대로 뒀다면 데모 스위트의 `reset` 프로젝트가 **매 실행 앞에서 시연 근무표를 지우고**,
+    그 뒤 spec 은 빈 보드를 보며 빨개졌을 것이다. 더 나쁜 쪽은 사람이 손으로 리허설을
+    돌린 뒤 시연에 들어가는 경우다 — 화면이 비어 있는 것을 **그때** 보게 된다.
+
+    🔒 보존 대상을 **표마다 DB 에게 물어** 고른다(`_columns`) — 손으로 적은 목록은
+       컬럼이 바뀔 때 조용히 낡고, 그 표에서만 보존이 안 먹는다.
+
+    ⚠️ 라이브 스위트(`storeos_live`)는 기본값 그대로 전부 지운다. 그 DB 에는 시연 시드가
+       없고, 있으면 안 된다(`test_the_live_suite_and_the_demo_do_not_share_a_database`).
     """
 
     removed = 0
+    cycles = list(keep_cycles)
+    staff = list(keep_staff)
     guarded = [(table, trigger) for table, trigger in _SCHEDULE_TABLES if trigger]
     for table, trigger in guarded:
         cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {trigger}")
     try:
         for table, _ in _SCHEDULE_TABLES:
-            cur.execute(f"DELETE FROM {table} WHERE tenant_id=%s", (DEV_TENANT_ID,))
+            where = "tenant_id=%s"
+            params: list[Any] = [DEV_TENANT_ID]
+            # 🔒 표마다 **연결 컬럼이 다르다.** 하나로 뭉뚱그리면 어떤 표에서는 조건이
+            #    조용히 무시되고 거기서만 시드가 지워진다 — 부분 삭제는 빈 화면보다
+            #    진단이 어렵다(`schedule_cycles` 만 남고 초안이 사라지면 보드는
+            #    "초안 없음" 이라고 **정상적으로** 말한다).
+            columns = _columns(cur, table) if (cycles or staff) else set()
+            if cycles and table == "schedule_cycles":
+                where += " AND id <> ALL(%s::uuid[])"
+                params.append(cycles)
+            elif cycles and "cycle_id" in columns:
+                where += " AND (cycle_id IS NULL OR cycle_id <> ALL(%s::uuid[]))"
+                params.append(cycles)
+            elif staff and "staff_id" in columns:
+                where += " AND (staff_id IS NULL OR staff_id <> ALL(%s::text[]))"
+                params.append(staff)
+            cur.execute(f"DELETE FROM {table} WHERE {where}", tuple(params))
             removed += cur.rowcount
     finally:
         # 🔒 `finally` 다. 중간에 실패해도 append-only 보호가 내려간 채 남으면 안 된다.
@@ -327,36 +449,27 @@ def _reset_schedules(cur: Any) -> int:
     return removed
 
 
-def _refresh_runtime_routes(cur: Any) -> int:
-    """로컬 라우트의 `executable_digest` 를 **지금 트리**에 맞춘다 (PLAN_54 C6 Phase 7).
+def reset_relay_tasks(cur: Any, *, keep_titles: Sequence[str]) -> int:
+    """릴레이가 만든 **업무 지시**를 지운다 (PLAN_56 Phase 8).
 
-    ## 🔴 소스를 한 줄만 고쳐도 제품이 500 을 낸다
+    🔴 데모 리셋은 업무 지시를 일부러 남긴다 — 그쪽은 시드가 만드는 시연 자산이라
+       지우면 화면이 비고, **그 빈 화면은 오류가 아니라 정상처럼 보인다.** 그런데
+       릴레이도 하나를 만들고, 그것이 실행마다 쌓인다. 캡처를 두 번 돌리자 같은 제목이
+       두 줄이 되어 `strict mode violation` 으로 죽었다 — 원인이 증상을 안 닮는다.
 
-    `model_versions.version_bundle.executable_digest` 는 시드할 때의 트리 해시다. 그런데
-    `current_executable_digest()` 는 **소스에서 계산**되므로, 코드를 한 줄 고치는 순간
-    라우트와 manifest 가 갈라진다. 그러면 run 을 만드는 모든 제품 동작이
-    `VersionUnavailable` 로 죽는다 — 확정 승인 요청이 `500 internal_error` 를 냈고,
-    화면에는 *"확정 요청을 보내지 못했습니다"* 로만 보였다(실측 2026-08-23).
+    🥇 그래서 **허용 목록의 차집합**을 지운다(`[[register-gaps-as-sensors]]`).
+       제목을 여기 적지 않고 시드에게 받는다 — 시드가 제목을 바꾸면 함께 움직인다.
 
-    ⚠️ **다시 시드해도 낫지 않는다.** `seed_local_dev.py` 의 INSERT 는
-       `WHERE NOT EXISTS (… version=artifact_ref)` 라, 이미 있는 행을 **건드리지 않는다.**
-       그래서 갱신은 여기서 한다 — 리셋은 "출발 상태를 만드는" 자리다.
-
-    🔒 운영에서 이 핀은 **안전 장치**다(배포에 없는 아티팩트로 run 을 만들지 않는다).
-       여기서 하는 일은 그것을 끄는 것이 아니라, 배포가 하는 일 — 새 빌드에 맞춰 라우트를
-       갱신하는 것 — 을 dev DB 에서 대신하는 것이다.
+    🔒 `keep_titles` 가 비면 **아무것도 하지 않는다.** 빈 목록의 차집합은 전부이고,
+       그러면 이 함수가 시연 자산을 통째로 지운다.
     """
-
-    from src.infrastructure.runtime.executable_digest import current_executable_digest
-
-    digest = current_executable_digest()
+    if not keep_titles:
+        return 0
     cur.execute(
-        "UPDATE model_versions SET version_bundle="
-        "jsonb_set(version_bundle,'{executable_digest}',to_jsonb(%s::text)) "
-        "WHERE tenant_id=%s AND version_bundle->>'executable_digest' IS DISTINCT FROM %s",
-        (digest, DEV_TENANT_ID, digest),
+        "DELETE FROM staff_tasks WHERE tenant_id=%s AND title <> ALL(%s::text[])",
+        (DEV_TENANT_ID, list(keep_titles)),
     )
-    return cur.rowcount
+    return int(cur.rowcount)
 
 
 def guard_foreign_stores(count: int, *, allow: bool) -> None:
@@ -403,9 +516,9 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int
         # 🔒 매장 삭제보다 **앞**이다 — 셋 다 `stores` 를 참조한다.
         operations = _reset_operations(cur)
         # 🔒 매장 삭제보다 **앞**이다 — 여덟 표 전부가 `stores` 를 참조한다.
-        schedules = _reset_schedules(cur)
+        schedules = reset_schedules(cur)
         # 🔴 지우는 것이 아니라 **맞추는** 것이다 — 소스가 바뀌면 라우트가 낡는다.
-        routes = _refresh_runtime_routes(cur)
+        routes = refresh_runtime_routes(cur)
         # 🔴 **매장의 자식 행을 먼저 지운다.** 마진 완주(C2 Phase 7)가 이 스위트가 만든
         #    매장에 `sales`·`menu_costs` 를 남기는데, 그것들이 `stores` 를 참조하므로
         #    그대로 두면 아래 삭제가 FK 위반으로 죽는다 — 그리고 그 실패는 리셋이 아니라

@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { InboxInfoPanel } from '@/components/InboxInfoPanel';
+import { InboxItemCard } from '@/components/InboxItemCard';
 import { UrgentInterrupt } from '@/components/UrgentInterrupt';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { briefingScope } from '@/lib/briefing-scope';
-import { featureLabel } from '@/lib/entitlements';
 import { triage } from '@/lib/briefing-triage';
 import { loadManagerBriefing } from '@/lib/manager-server';
+import { dueSoonCount, inboxItemView } from '@/lib/inbox-item';
 import { inboxInfo, inboxSections } from '@/lib/notification-inbox';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
@@ -40,6 +41,11 @@ export default async function NotificationsPage() {
   const info = inboxInfo(briefing);
   // 🔒 매장 수의 단일 출처. `/today` 의 `BriefingBoard` 가 부르는 것과 같은 함수다.
   const scope = briefingScope(briefing);
+  /*
+    🔒 **시각은 서버에서 한 번 고정한다.** 섹션마다 `new Date()` 를 부르면 같은
+       화면 안에서 "임박" 의 기준이 조금씩 달라지고, 그 어긋남은 재현이 안 된다.
+  */
+  const now = briefing?.as_of ?? new Date().toISOString();
 
   return (
     <AppShell
@@ -81,18 +87,25 @@ export default async function NotificationsPage() {
                 <span className={`state-badge state-badge--${TONE[section.category] ?? 'sys'}`}>
                   {section.items.length}
                 </span>
+                {/*
+                  🔴 **기한은 계약에 있었는데 화면이 못 읽었다** — `ManagerBriefingItem`
+                     타입이 `due_at` 을 빼고 있었다. 그래서 *"오늘 안에 정해야 하는 일이
+                     몇 건인가"* 를 이 제품이 구조적으로 말할 수 없었다.
+                  🔒 **있을 때만** 단다. 0을 항상 그리면 급한 것이 없다는 사실이
+                     급한 것이 있다는 신호와 같은 무게로 보인다.
+                */}
+                {dueSoonCount(section.items, now) > 0 ? (
+                  <span className="state-badge state-badge--error">
+                    기한 {dueSoonCount(section.items, now)}건
+                  </span>
+                ) : null}
               </h2>
               {section.items.length === 0 ? (
                 <p className="reg-hint">{section.empty}</p>
               ) : (
-                <ul>
+                <ul className="inbox-cards">
                   {section.items.map((item) => (
-                    <li key={item.id}>
-                      <Link href={`/cases/${item.case_id}`}>{item.title}</Link>
-                      <span className="reg-hint">
-                        {item.store?.name ?? '매장 미지정'} · {featureLabel(item.feature_id)}
-                      </span>
-                    </li>
+                    <InboxItemCard key={item.id} view={inboxItemView(item, now)} />
                   ))}
                 </ul>
               )}

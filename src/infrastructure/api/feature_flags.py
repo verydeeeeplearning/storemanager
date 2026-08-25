@@ -14,6 +14,8 @@ PLAN40_FEATURE_FLAGS = frozenset(
         "DELEGATION_POLICY_EDIT",
         "AUTOMATION_GRAPH_RUNS",
         "KNOWLEDGE_CORPUS_UPLOAD",
+        # PLAN_55 Phase 5.B — 대화 표면. 새 제품 표면이므로 **플래그 뒤에서** 연다.
+        "ASSISTANT_CONVERSATION",
         "F02_OPERATION_SESSIONS",
         "F03_SCHEDULE_CYCLES",
         "F03_VACANCY_COORDINATION",
@@ -94,13 +96,22 @@ def required_plan40_flag(method: str, path: str) -> str | None:
     #    매핑 없이 붙이면 배포 자세가 이 경로에 대해 아무것도 보증하지 않는다.
     if normalized.startswith("/v1/knowledge"):
         return "KNOWLEDGE_CORPUS_UPLOAD"
-    if normalized.startswith(
-        (
-            "/v1/operations/daily-status",
-            "/v1/operations/templates",
-            "/v1/operations/sessions",
-        )
-    ):
+    # 🔒 대화 표면(PLAN_55). 읽기 전용이지만 **새 최상위 표면**이라 게이트를 붙인다 —
+    #    매핑 없이 붙이면 배포 자세가 이 경로에 대해 아무것도 보증하지 않는다.
+    if normalized.startswith("/v1/assistant"):
+        return "ASSISTANT_CONVERSATION"
+    # 🔴 **접두사를 기능 하나 전체로 넓혔다** (PLAN_57 Phase 5). 이 줄이 세 경로를
+    #    **열거**하고 있었는데, PLAN_57 이 낸 `/v1/operations/manual-checks` 는 셋 중
+    #    어느 것으로도 시작하지 않아 **게이트 밖으로 나갔다**. 바로 위 두 주석이 적어 둔
+    #    것과 정확히 같은 함정이다 — `automations` 가 `automation-inbox` 를 놓쳤고
+    #    (2026-08-18), `margins` 가 `margin-trend` 를 놓쳤다(PLAN_54 C2).
+    #    **세 번째다.** 열거는 새 경로가 생길 때마다 조용히 낡는다
+    #    ([[sync-list-cannot-count-itself]]).
+    # 🔒 이제 `/v1/operations/` 전체가 F02 다. 새 점검 표면이 생기면 **기본이 잠김**이라
+    #    매핑을 잊어도 게이트 밖으로 새지 않는다 — 잊었을 때의 결과가 *"노출"* 이 아니라
+    #    *"안 열림"* 이어야 한다. 점검이 아닌 기능이 이 접두사에 들어올 일이 생기면 그때
+    #    갈라라(지금 이 접두사의 라우트는 전부 F02 다 — 체크리스트·점검 세션·수동 점검).
+    if normalized.startswith("/v1/operations/"):
         return "F02_OPERATION_SESSIONS"
     if normalized.startswith("/v1/vacancies"):
         return "F03_VACANCY_COORDINATION"

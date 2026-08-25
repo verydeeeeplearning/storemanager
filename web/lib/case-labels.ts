@@ -55,13 +55,122 @@ export const EXECUTION_LABEL: Record<string, string> = {
 };
 
 /** `StatusBasis` — **무엇을 근거로 그 상태를 말하는가.** */
+/*
+  🔴 **`내부 상태` 는 은어를 은어로 옮긴 것이었다** (실측 2026-08-25 — 케이스 상세
+     캡처에 `상태 근거: 내부 상태` 가 떠 있었다). 형제 값들은 전부 *무엇을 근거로*
+     를 말한다 — `승인 기록`·`발송 기록`·`수신 확인`·`사람 확인`·`완료 판정`.
+     혼자만 *"우리 내부의 무엇"* 이라고 말해서, 읽는 사람이 얻는 정보가 0 이었다.
+     `INTERNAL_STATE` 는 승인도 발송도 사람도 아닌 **시스템 자신의 기록**이 근거라는
+     뜻이므로 형제들과 같은 형태로 적는다.
+
+  🔒 이 표는 `lib/no-jargon.test.ts` 의 **소스 센서가 닿지 못하던 자리**였다 —
+     그 센서는 `.tsx` 의 JSX 텍스트만 보는데 이 문자열은 `.ts` 의 라벨 표에 산다.
+     같은 커밋에서 센서를 라벨 표까지 넓혔다.
+*/
 export const BASIS_LABEL: Record<string, string> = {
-  INTERNAL_STATE: '내부 상태',
+  INTERNAL_STATE: '시스템 기록',
   APPROVAL: '승인 기록',
   OUTBOX: '발송 기록',
   PROVIDER_RECEIPT: '수신 확인',
   MANUAL_ATTESTATION: '사람 확인',
   COMPLETION_PREDICATE: '완료 판정',
+};
+
+/**
+ * `confidence_basis` — **왜 그 신뢰도인가.**
+ *
+ * 🔴 실 백엔드가 `deterministic_rule`·`durable product proposal` 같은 값을 그대로
+ *    내려보낸다(실측 2026-08-25). 그동안 화면이 이 필드를 **한 번도 안 그려서** 문제가
+ *    드러나지 않았을 뿐이다 — 그리기 시작하는 순간 영문이 뜬다.
+ *
+ * 🔒 출처는 지어내지 않았다. `grep "confidence_basis=" src/` 로 실제 방출값을
+ *    전수 열거했다(12종 + 시드의 `deterministic_rule`).
+ * 🔒 사전에 없으면 **원문을 남긴다** — 조용히 지우면 근거가 없는 항목과 구별되지 않는다.
+ */
+export const CONFIDENCE_BASIS_LABEL: Record<string, string> = {
+  deterministic_rule: '정해진 규칙으로 판정',
+  deterministic_mon02_inputs_and_ruleset: '입력값과 규칙으로 계산',
+  deterministic_inventory_policy_projection: '재고 정책으로 계산',
+  deterministic_campaign_opportunity_rules: '캠페인 규칙으로 판정',
+  confirmed_absence_and_committed_shift: '확정된 근무와 결원 확인',
+  frozen_template_and_durable_item_results: '고정된 양식과 항목 결과',
+  immutable_a2_preview_and_append_only_events: '변경 불가 미리보기와 기록',
+  manual_or_exact_source_intake: '사람이 넣었거나 원본 그대로',
+  reported_not_verified: '신고 내용 · 확인 전',
+  version_frozen_official_source_and_ref_only_dossier: '고정된 공식 자료',
+  'durable approval request': '승인 요청 기록',
+  'durable correlated runtime evidence': '실행 기록을 대조',
+  'durable product proposal': '제품 제안 기록',
+};
+
+/**
+ * `severity` — **얼마나 중요한가.** 계약 enum 5종.
+ *
+ * 🔴 알림함이 이 값을 한 번도 안 그렸다. 그래서 열 건이 올라오면 **무엇부터 볼지**
+ *    화면이 말해 주지 않았고, 대표는 위에서부터 순서대로 읽는 수밖에 없었다.
+ */
+export const SEVERITY_LABEL: Record<string, string> = {
+  normal: '보통',
+  info: '참고',
+  attention: '주의',
+  urgent: '급함',
+  critical: '심각',
+};
+
+/** 중요도 → 배지 톤. 🔒 새 색을 만들지 않는다 — `--st-*` 6쌍이 전부다. */
+export const SEVERITY_TONE: Record<string, string> = {
+  normal: 'sys',
+  info: 'sys',
+  attention: 'wait',
+  urgent: 'error',
+  critical: 'error',
+};
+
+/**
+ * `DataSourceMode` — 이 판단이 **어떤 자료 위에** 서 있는가.
+ *
+ * 🔒 `FIXTURE` 를 *"예시"* 라고 분명히 말한다. 시연 중에 이 값이 뜨면 그것은
+ *    **실제 매장 기록이 아니라는 뜻**이고, 그 구분이 흐려지면 시연이 거짓말이 된다.
+ */
+export const DATA_SOURCE_LABEL: Record<string, string> = {
+  LIVE: '연동된 실제 기록',
+  USER_INPUT: '직접 입력한 값',
+  CSV: '파일로 올린 값',
+  MANUAL_ATTESTATION: '사람이 적어 준 값',
+  FIXTURE: '예시 값 · 실제 아님',
+  MIXED: '여러 출처가 섞임',
+};
+
+/** `RetryState` — 실패한 뒤 **다시 시도하고 있는가.** */
+export const RETRY_LABEL: Record<string, string> = {
+  NONE: '없음',
+  SCHEDULED: '다시 시도 예정',
+  EXHAUSTED: '재시도를 다 씀',
+  MANUAL_REQUIRED: '사람이 다시 해야 함',
+};
+
+/** `CancelOutcome` — 취소 요청이 **어떻게 됐는가.** */
+export const CANCEL_LABEL: Record<string, string> = {
+  NONE: '없음',
+  REQUESTED: '취소 요청됨',
+  CONFIRMED: '취소됨',
+  NOT_CANCELLABLE_ALREADY_EXECUTED: '이미 나가서 취소할 수 없음',
+  UNKNOWN: '결과를 확인하지 못함',
+};
+
+/**
+ * `EffectCapability` — 이 항목이 **어디까지 할 수 있는가.**
+ *
+ * ⚠️ **여기로 옮겨 왔다** (PLAN_56 Phase 6). 원래 `lib/feature-views.ts` 안의
+ *    비공개 상수였는데, 알림함도 같은 enum 을 그려야 해서 사본을 만들 뻔했다 —
+ *    같은 계약값에 표가 둘이면 한쪽만 갱신돼도 **둘 다 맞아 보인다**.
+ */
+export const EFFECT_LABEL: Record<string, string> = {
+  READ_ONLY: '조회만',
+  PROPOSAL_ONLY: '제안만 · 실행하지 않음',
+  INTERNAL_WRITE: '내부 기록까지',
+  EXTERNAL_EFFECT: '외부 발송까지',
+  BLOCKED: '차단됨',
 };
 
 /** 완료 계약 판정 결과. */

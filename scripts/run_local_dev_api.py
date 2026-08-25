@@ -36,8 +36,10 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
@@ -276,6 +278,18 @@ LOCAL_MODEL_NAME = "deepseek-v4-flash"
 """manifest 아티팩트와 `model_versions.model_name` 이 **같아야** 라우트가 해석된다."""
 
 
+def _nonblank(value: str | None) -> str | None:
+    """빈 문자열을 **미설정으로 본다.**
+
+    🔴 `.env` 는 `KEY=` 형태로 키만 두고 값을 비워 둘 수 있고, 그 상태는 `setdefault` 를
+       무력화한다. 여기서 한 번 정규화해 두면 아래 세 갈래가 같은 규칙을 쓴다.
+    """
+    if value is None:
+        return None
+    stripped = value.strip()
+    return stripped or None
+
+
 def local_runtime_artifacts() -> list[dict[str, str]]:
     """로컬에서 띄우는 아티팩트 목록 — 운영과 같은 5개 capability.
 
@@ -301,6 +315,42 @@ def local_runtime_artifacts() -> list[dict[str, str]]:
     ]
 
 
+def refresh_runtime_routes(cur: Any) -> int:
+    """로컬 라우트의 `executable_digest` 를 **지금 트리**에 맞춘다.
+
+    ## 🔴 소스를 한 줄만 고쳐도 제품이 죽는다
+
+    `model_versions.version_bundle.executable_digest` 는 시드할 때의 트리 해시다. 그런데
+    `current_executable_digest()` 는 **소스에서 계산**되므로, 코드를 한 줄 고치는 순간
+    라우트와 manifest 가 갈라진다. 그러면 run 을 만드는 모든 제품 동작이 죽는다 —
+    확정 승인 요청이 `500 internal_error` 를 냈고(2026-08-23), 리허설 R5 는
+    *"집행 연결이 열리지 않았습니다 — 실행 연결 없음"* 으로 빨개졌다(2026-08-25).
+    **둘 다 제품 결함처럼 생겼다.**
+
+    ⚠️ **다시 시드해도 낫지 않는다.** `seed_local_dev.py` 의 INSERT 는
+       `WHERE NOT EXISTS (… version=artifact_ref)` 라 이미 있는 행을 건드리지 않는다.
+       그래서 갱신은 **리셋**(출발 상태를 만드는 자리)에서 한다.
+
+    🔒 **여기가 임자다.** 처음엔 `reset_live_e2e.py` 안에만 있었고, 그래서
+       `storeos_live` 만 지켜졌다 — 데모·리허설이 쓰는 `storeos_dev` 는 무방비였다.
+       사본을 하나 더 만들면 다음에 한쪽만 고쳐지고 **둘 다 맞아 보인다.**
+
+    🔒 운영에서 이 핀은 **안전 장치**다(배포에 없는 아티팩트로 run 을 만들지 않는다).
+       여기서 하는 일은 그것을 끄는 것이 아니라, 배포가 하는 일 — 새 빌드에 맞춰 라우트를
+       갱신하는 것 — 을 dev DB 에서 대신하는 것이다.
+    """
+    from src.infrastructure.runtime.executable_digest import current_executable_digest
+
+    digest = current_executable_digest()
+    cur.execute(
+        "UPDATE model_versions SET version_bundle="
+        "jsonb_set(version_bundle,'{executable_digest}',to_jsonb(%s::text)) "
+        "WHERE tenant_id=%s AND version_bundle->>'executable_digest' IS DISTINCT FROM %s",
+        (digest, DEV_TENANT_ID, digest),
+    )
+    return cur.rowcount
+
+
 def enable_local_run_producer(env: dict[str, str] | None = None) -> str:
     """`graph_runs` 생산자를 로컬에서 **켠다** (PLAN_54 C3 Phase 5).
 
@@ -312,27 +362,65 @@ def enable_local_run_producer(env: dict[str, str] | None = None) -> str:
     ⚠️ manifest 만으로는 부족하다. `model_versions` 라우트와 `tenant_policies` 예산이
        DB 에 없으면 생산자는 **서고 나서 첫 사용에 죽는다** — `seed_local_dev.py` 가
        같은 아티팩트 목록으로 그 행들을 심는다(두 곳이 같은 함수를 부른다).
-    """
-    from src.infrastructure.runtime.artifact_manifest import compose_runtime_artifact_manifest
-    from src.infrastructure.runtime.executable_digest import current_executable_digest
 
+    🔴 **`setdefault` 로는 안 된다** (실측 2026-08-25, PLAN_56 Phase 0). `.env:135` 는
+       `RUNTIME_ARTIFACT_MANIFEST_JSON=` 으로 **키는 있고 값이 없다**. `setdefault` 는 키의
+       존재만 보므로 빈 값을 그대로 두고, 그러면 아티팩트 resolver 가 `None` 이 되어
+       `build_product_workflow_gateway()` 가 **조용히 사라진다.** 오류는 없고 큐만 빈다.
+       모델 키를 얻으려고 `uv run --env-file .env` 를 붙이는 순간 이 경로로 들어간다.
+
+    🔒 **manifest 는 실효 `SERVICE_VERSION` 에 맞춰 만든다.** 빈 값만 고치고 deployment_id 를
+       상수로 두면 다음 실패로 옮겨 갈 뿐이다 — `.env` 의 `SERVICE_VERSION=dev` 와 manifest 의
+       `local-dev` 가 어긋나면 파서가 거부한다(파서는 둘의 일치를 요구한다).
+    """
     target = os.environ if env is None else env
-    manifest = compose_runtime_artifact_manifest(
-        local_runtime_artifacts(),
-        deployment_id=LOCAL_DEPLOYMENT_ID,
-        executable_digest=current_executable_digest(),
-    )
-    # 이미 설정돼 있으면 손대지 않는다 — 실 manifest 로 로컬을 돌려 볼 수 있어야 한다.
-    target.setdefault("RUNTIME_ARTIFACT_MANIFEST_JSON", manifest)
-    target.setdefault("SERVICE_VERSION", LOCAL_DEPLOYMENT_ID)
-    target.setdefault("RUNTIME_CANARY_SALT_VERSION", LOCAL_DEPLOYMENT_ID)
+    deployment_id = _nonblank(target.get("SERVICE_VERSION")) or LOCAL_DEPLOYMENT_ID
+
+    # 설정된 값은 손대지 않는다 — 실 manifest 로 로컬을 돌려 보는 경로를 뺏지 않는다.
+    if _nonblank(target.get("RUNTIME_ARTIFACT_MANIFEST_JSON")) is None:
+        from src.infrastructure.runtime.artifact_manifest import compose_runtime_artifact_manifest
+        from src.infrastructure.runtime.executable_digest import current_executable_digest
+
+        target["RUNTIME_ARTIFACT_MANIFEST_JSON"] = compose_runtime_artifact_manifest(
+            local_runtime_artifacts(),
+            deployment_id=deployment_id,
+            executable_digest=current_executable_digest(),
+        )
+    if _nonblank(target.get("SERVICE_VERSION")) is None:
+        target["SERVICE_VERSION"] = deployment_id
+    if _nonblank(target.get("RUNTIME_CANARY_SALT_VERSION")) is None:
+        target["RUNTIME_CANARY_SALT_VERSION"] = deployment_id
     return target["RUNTIME_ARTIFACT_MANIFEST_JSON"]
+
+
+def enable_local_photo_storage(env: dict[str, str] | None = None) -> str:
+    """직원 사진 제출을 로컬에서 **실제로 되게** 한다 (PLAN_57 Phase 6).
+
+    🔴 이것이 없으면 `POST /v1/operations/manual-checks` 가 **항상 503** 이다.
+       `submit_manual_check` 는 스토리지가 없으면 fail-closed 이고(사진 없는 증빙은 증빙이
+       아니다), Supabase 자격증명은 로컬에 없다. 그러면 시연에서 직원 업로드 화면을 열 수
+       없고, 점주의 판정 표는 시드가 만든 것만 보여 준다.
+
+    🔒 이 스위치는 **prod 에서 조립 자체가 거부된다**(`build_local_file_storage`). 여기서
+       다시 판정하지 않는다 — 두 곳에서 판정하면 언젠가 갈리고, 갈린 쪽이 맞는지 알 방법이
+       없다.
+
+    ⚠️ `setdefault` 를 쓰지 않는다. `.env` 에 `KEY=` 로 **키만 있고 값이 없는** 경우가 이
+       레포에 실재하고, `setdefault` 는 그 빈 값을 그대로 둔다(같은 함정을 manifest 에서
+       이미 겪었다).
+    """
+    target = os.environ if env is None else env
+    if _nonblank(target.get("STOREOS_LOCAL_UPLOAD_DIR")) is None:
+        default = Path(tempfile.gettempdir()) / "storeos-demo-uploads"
+        target["STOREOS_LOCAL_UPLOAD_DIR"] = str(default)
+    return target["STOREOS_LOCAL_UPLOAD_DIR"]
 
 
 def build_local_dev_app():
     from src.infrastructure.api.main import create_app
 
     enable_local_run_producer()
+    enable_local_photo_storage()
     return create_app(
         product_identity_resolver=build_local_dev_identity_resolver(),
         user_scope_resolver=build_local_dev_user_scope_resolver(),

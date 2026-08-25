@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/seed-state';
+import { rows } from '../fixtures/table';
 
 test('점주 홈 → 승인 Inbox → 온보딩', async ({ page, seedTo }) => {
   // ManagerBriefingSurface 전환(PLAN_40C F01-P1): 정적 '핵심 지표'/'운영 실시간 현황' 카드 대신
@@ -7,7 +8,8 @@ test('점주 홈 → 승인 Inbox → 온보딩', async ({ page, seedTo }) => {
   await page.goto('/owner');
   await expect(page.getByRole('heading', { name: '오늘, 가게는 잘 돌고 있어요' })).toBeVisible();
   const decisions = page.getByRole('region', { name: '내 결정이 필요한 일' });
-  await expect(decisions.getByRole('article')).toHaveCount(1);
+  // 🔒 카드 → 표 (PLAN_55 Phase C1).
+  await expect(rows(decisions)).toHaveCount(1);
   await expect(decisions.getByRole('link', { name: '승인 검토' })).toBeVisible();
 
   await page.goto('/approvals');

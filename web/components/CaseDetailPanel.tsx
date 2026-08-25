@@ -1,12 +1,28 @@
 import Link from 'next/link';
 
+import { KeyValue, Timeline } from '@/components/ui/primitives';
 import type { CaseDetail } from '@/lib/case-detail';
 
 /**
- * 사고·문의 **상세** 본문 (PLAN_54 C7 Phase 2).
+ * 사고·문의 **상세** 본문 (PLAN_54 C7 Phase 2 · PLAN_55 Phase C9).
+ *
+ * ## 🔴 왜 다시 손댔나 (실측 2026-08-25)
+ *
+ * 이 화면이 정본 대비 얇았던 이유는 **자료가 없어서가 아니었다.** 사실 8개도 기록 6줄도
+ * 다 와 있었는데 셋 다 같은 모양으로 그려지고 있었다 — 문단이거나 자물쇠 목록.
+ *
+ * | 자료 | 정본 대응 | 종전 |
+ * |---|---|---|
+ * | `facts` | 라벨·값 표 | `<p><b>라벨</b> — 값</p>` × 8 |
+ * | `timeline` | 시간 순 타임라인 | `gate-row` 목록 |
+ * | `limits` | 곁다리 참조 | 본문 한가운데 |
+ *
+ * 🔴 특히 기록을 `gate-list` 로 그린 것은 **뜻이 반대**였다. `gate-row` 는 "잠김/열림"을
+ *    말하는 관용구인데 기록은 잠금과 무관하고, 순서가 의미인데 순서 표시가 없었다.
  *
  * 🔒 **한계 목록을 접거나 숨기지 않는다.** 상세는 점주가 "이제 뭘 해야 하나" 를 정하는
- *    자리고, 그 판단은 *시스템이 무엇을 안 하는지*를 알아야 옳게 선다.
+ *    자리고, 그 판단은 *시스템이 무엇을 안 하는지*를 알아야 옳게 선다. 옮긴 것은
+ *    **자리**지 존재가 아니다 — 오른쪽 상세 패널(`CaseDetailAside`)에서 계속 보인다.
  */
 export function CaseDetailPanel({ detail, back }: { detail: CaseDetail; back: string }) {
   return (
@@ -15,38 +31,65 @@ export function CaseDetailPanel({ detail, back }: { detail: CaseDetail; back: st
         <p className="pending-wiring-what">
           {detail.kind} · {detail.state}
         </p>
-        {detail.facts.map((item) => (
-          <p key={item.label} className="pending-wiring-owner">
-            <b>{item.label}</b> — {item.value}
-          </p>
-        ))}
+        {/* 🔒 `KeyValue` 가 빈 값을 `—` 로 바꾼다. 빈칸을 남기면 점주는 그것을 "0" 이나
+            "없음" 으로 읽는다 — 사고 화면에서 그건 가장 비싼 오해다. */}
+        <div className="kv-list">
+          {detail.facts.map((item) => (
+            <KeyValue key={item.label} label={item.label} value={item.value} />
+          ))}
+        </div>
       </section>
-
-      {/* 🔒 레포 밖으로 나가는 링크는 `Link` 가 아니라 `a` 다. `target="_blank"` 에는
-          `rel="noopener noreferrer"` 를 함께 단다 — 없으면 새 탭이 `window.opener` 로
-          이 페이지를 조작할 수 있다. */}
-      {detail.sourceLink && (
-        <p className="pending-wiring-owner">
-          <a
-            className="feature-item-source"
-            href={detail.sourceLink.href}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {detail.sourceLink.label}
-          </a>
-        </p>
-      )}
 
       {detail.timeline.length > 0 && (
         <section className="pending-wiring">
           <p className="pending-wiring-what">기록</p>
+          {/*
+            🔒 **전부 `done` 이다.** 기록은 이미 일어난 일이라 "아직 아님" 이 없다.
+               타임라인의 미완 표시는 예정된 다음 걸음을 그릴 때 쓰는 것이고, 여기에
+               쓰면 지나간 일을 "안 한 일" 로 말하게 된다.
+          */}
+          <Timeline
+            label={`${detail.kind} 기록`}
+            items={detail.timeline.map((entry) => ({
+              title: entry.value,
+              detail: entry.label,
+              done: true,
+            }))}
+          />
+        </section>
+      )}
+
+      <p className="pending-wiring-owner">
+        <Link href={back}>← 목록</Link>
+      </p>
+    </>
+  );
+}
+
+/**
+ * 상세 화면의 **곁다리** — 오른쪽 패널 내용 (PLAN_55 Phase C9).
+ *
+ * 🔴 **`DetailPane` 의 첫 소비자다.** Phase 3 에서 프리미티브 9종을 만들고 그중 7종이
+ *    소비자 0건으로 남았던 일을 되풀이하지 않기 위해, 슬롯을 판 다음 걸음에서 바로
+ *    꽂는다. `ui/DetailPane.test.tsx` 가 소비자 수를 센다.
+ *
+ * 🔒 **내용이 없으면 `null`.** 빈 패널이 서면 본문이 그만큼 좁아지고, 사용자는 그 자리가
+ *    무엇인지 알 수 없다 — "선택하세요" 안내조차 없는 빈 면은 고장으로 읽힌다.
+ */
+export function CaseDetailAside({ detail }: { detail: CaseDetail }) {
+  const hasLimits = detail.limits.length > 0;
+  if (!hasLimits && !detail.sourceLink) return null;
+
+  return (
+    <>
+      {hasLimits && (
+        <section className="pending-wiring">
+          <p className="pending-wiring-what">이 화면이 하지 않는 일</p>
           <ul className="gate-list">
-            {detail.timeline.map((entry) => (
-              <li key={`${entry.label}-${entry.value}`} className="gate-row" data-unlocked>
+            {detail.limits.map((limit) => (
+              <li key={limit} className="gate-row" data-unlocked={false}>
                 <div>
-                  <b>{entry.value}</b>
-                  <small className="reg-hint"> {entry.label}</small>
+                  <span className="reg-hint">🔒 {limit}</span>
                 </div>
               </li>
             ))}
@@ -54,22 +97,24 @@ export function CaseDetailPanel({ detail, back }: { detail: CaseDetail; back: st
         </section>
       )}
 
-      <section className="pending-wiring">
-        <p className="pending-wiring-what">이 화면이 하지 않는 일</p>
-        <ul className="gate-list">
-          {detail.limits.map((limit) => (
-            <li key={limit} className="gate-row" data-unlocked={false}>
-              <div>
-                <span className="reg-hint">🔒 {limit}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <p className="pending-wiring-owner">
-        <Link href={back}>← 목록</Link>
-      </p>
+      {/* 🔒 레포 밖으로 나가는 링크는 `Link` 가 아니라 `a` 다. `target="_blank"` 에는
+          `rel="noopener noreferrer"` 를 함께 단다 — 없으면 새 탭이 `window.opener` 로
+          이 페이지를 조작할 수 있다. */}
+      {detail.sourceLink && (
+        <section className="pending-wiring">
+          <p className="pending-wiring-what">접수처</p>
+          <p className="pending-wiring-owner">
+            <a
+              className="feature-item-source"
+              href={detail.sourceLink.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {detail.sourceLink.label}
+            </a>
+          </p>
+        </section>
+      )}
     </>
   );
 }

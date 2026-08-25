@@ -1,0 +1,206 @@
+"""시연 시드의 **실패가 exit code 에 도달하는가**.
+
+## 🔴 왜 이 센서가 생겼나 (실측 2026-08-24)
+
+시연 시드를 돌렸고 화면에 진행 줄이 죽 찍혔는데, `seed_sales_and_costs` 는 **한 번도 돌지
+않았다.** 앞 단계가 죽었기 때문이다. 그런데 그 사실을 알아챌 방법이 없었다 — 마진 화면은
+전날 데이터를 그대로 보여 주고 있었고(빈 화면이 아니다), 시드는 성공처럼 끝났다.
+
+결함은 **두 겹**이고 서로를 가린다:
+
+| 겹 | 무엇이 | 증상 |
+|---|---|---|
+| ① | `_api()` 가 HTTP 오류를 돌려주고 호출자는 **print 만** 한다 | 503/401 이 진행 줄처럼 생겼다 |
+| ② | `verify()` 가 🔴 를 찍어도 `main()` 은 **무조건 `return 0`** | 부른 쪽이 성공으로 읽는다 |
+
+①이 있으면 사람이 못 보고, ②가 있으면 기계가 못 본다. 그래서 아무도 못 봤다.
+
+## 🔒 왜 "행 수를 다 세라" 가 아닌가
+
+API 로 심는 것이 9곳인데 `verify()` 는 그중 **둘**(승인 제안·위임 정책)만 센다. 나머지
+일곱을 표로 옮겨 적으면 시드를 늘릴 때마다 두 곳을 고쳐야 하고, 그러면 목록이 죽는다
+(`register-gaps-as-sensors`). 대신 출처별로 신호를 나눈다:
+
+- **API 로 심은 것** → API 가 이미 상태 코드로 말했다. 그것을 **버리지 않으면** 된다.
+- **DB 로 직접 심은 것** → 되읽어 센다. 화면이 읽는 것(`sales`·`menu_costs`)이 여기다.
+
+⚠️ **`sales`·`menu_costs` 는 지금까지 아무것도 세지 않았다** — 그 사실은
+`test_demo_seed_business_date.py` 의 docstring 에 **이미 적혀 있었다.** 적어 두는 것은
+지키는 것이 아니다.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import urllib.error
+from collections import defaultdict
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SEED = ROOT / "scripts" / "seed_cheongsolro9_demo.py"
+
+
+def _load() -> ModuleType:
+    """시드 모듈을 부작용 없이 import 한다 (`main()` 은 `__main__` 가드 뒤에 있다).
+
+    🔒 매번 새 모듈이라 `API_FAILURES` 같은 모듈 상태가 테스트 사이에 새지 않는다.
+    """
+    spec = importlib.util.spec_from_file_location("cs9_seed_loudness", SEED)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _stub_every_seeder(module: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """DB·API 에 닿는 단계를 전부 무해하게 만든다 — 여기서 재는 것은 **배선**이다.
+
+    🔒 이름으로 훑는다. 새 `seed_*` 가 늘어도 따라오며, 빠뜨리면 실 DB 접속으로 죽어서
+       조용히 통과하지 않는다.
+
+    🔴 **`purge_*` 가 빠져 있었다** (실측 2026-08-25). 시드가 케이스를 지우고 다시
+       만드는 단계를 얻자 그 단계가 스텁 없이 실 DB 로 갔고, `sys.argv[1]`(pytest 인자)을
+       DSN 으로 읽어 `missing "=" after "test/harness"` 로 죽었다. 예고된 실패 모양이
+       그대로 나온 것이니 **접두사를 늘리는 것이 맞다** — 목록을 손으로 적지 않는다.
+    """
+    # `ids["수성점"]` 처럼 이름으로 꺼내 쓰므로 어떤 키에도 답하는 사전을 준다.
+    ids: Any = defaultdict(lambda: "00000000-0000-0000-0000-000000000000")
+    for name, value in list(vars(module).items()):
+        if callable(value) and (name.startswith(("seed_", "purge_")) or name == "guard"):
+            monkeypatch.setattr(module, name, lambda *a, _r=ids, **k: _r)
+
+
+def test_a_failing_step_makes_the_run_exit_nonzero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """🔴 이것이 겹 ② 다. 🔴 를 찍고도 0 으로 끝나면 부른 쪽은 성공으로 읽는다."""
+
+    module = _load()
+    _stub_every_seeder(module, monkeypatch)
+    monkeypatch.setattr(module, "verify", lambda *a, **k: ["stores: 0행 (기대 12)"])
+
+    assert module.main() != 0, "verify 가 문제를 보고했는데 exit code 가 0이다"
+
+
+def test_a_clean_run_still_exits_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """🔒 양성 대조 — 위 테스트가 *"항상 실패한다"* 로 통과하는 것이 아니다."""
+
+    module = _load()
+    _stub_every_seeder(module, monkeypatch)
+    monkeypatch.setattr(module, "verify", lambda *a, **k: [])
+
+    assert module.main() == 0
+
+
+def _http_error(status: int) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError(
+        url="http://127.0.0.1:8080/v1/actions", code=status, msg="x", hdrs=None, fp=None
+    )
+
+
+def test_an_http_error_is_registered_not_only_printed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """🔴 겹 ① — 503(기능 플래그 꺼짐)은 **영구 차단**이지 진행 줄이 아니다."""
+
+    module = _load()
+    monkeypatch.setattr(
+        module.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(_http_error(503))
+    )
+
+    status, _ = module._api("/v1/actions", {})
+
+    assert status == 503
+    assert module.API_FAILURES, "HTTP 오류가 어디에도 기록되지 않았다 — print 는 기록이 아니다"
+    assert any("503" in note for note in module.API_FAILURES)
+
+
+def test_a_registered_api_failure_reaches_the_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    """두 겹을 잇는다 — 기록만 하고 exit code 에 안 실으면 여전히 아무도 못 본다."""
+
+    module = _load()
+    _stub_every_seeder(module, monkeypatch)
+    monkeypatch.setattr(module, "verify", lambda *a, **k: [])
+    module.API_FAILURES.append("/v1/actions → 401")
+
+    assert module.main() != 0
+
+
+def test_an_idempotent_conflict_is_not_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """🔒 시드는 **다시 돌릴 수 있어야** 한다.
+
+    409 를 실패로 세면 두 번째 실행이 항상 빨개지고, 빨간 것이 정상이 되면 이 센서 전체가
+    죽는다. `seed_policies` 가 이미 `(200, 201, 409)` 를 정상으로 취급하고 있었다.
+    """
+
+    module = _load()
+    monkeypatch.setattr(
+        module.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(_http_error(409))
+    )
+
+    status, _ = module._api("/v1/manager/policies", {})
+
+    assert status == 409
+    assert module.API_FAILURES == [], "재실행(409)을 실패로 세면 두 번째 실행이 늘 빨갛다"
+
+
+def test_connection_refused_still_stops_the_run_immediately(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """🔒 기존 동작 보존 — API 가 아예 없으면 계속 시도해 봐야 전부 같은 실패다."""
+
+    module = _load()
+    monkeypatch.setattr(
+        module.urllib.request,
+        "urlopen",
+        lambda *a, **k: (_ for _ in ()).throw(urllib.error.URLError("refused")),
+    )
+
+    with pytest.raises(SystemExit):
+        module._api("/v1/actions", {})
+
+
+def test_verify_counts_the_rows_the_margin_screen_reads() -> None:
+    """🔴 `sales`·`menu_costs` 는 지금껏 아무것도 세지 않았다 — 그런데 그 둘이
+
+    마진 화면과 대화 표면이 **실제로 읽는** 행이다. 비면 화면은 오류가 아니라
+    *"판매 기록이 아직 없습니다"* 라는 정상 문구를 띄운다.
+    """
+
+    module = _load()
+    counted = {check.table for check in module.CHECKS}
+
+    missing = {"sales", "menu_costs"} - counted
+    assert missing == set(), f"화면이 읽는데 시드가 세지 않는 테이블: {sorted(missing)}"
+
+
+#: 기대값이 **0인 것이 옳은** Check. 부재를 세는 것이 그 줄의 요점이다.
+#:
+#: 🔒 목록으로 둔다 — 그냥 `>= 0` 으로 풀면 아래 양성 대조가 통째로 죽는다. 시드가
+#:    전부 `count == 0` 을 세도 초록이 되고, 그러면 이 파일은 아무 말도 안 한다.
+_ABSENCE_CHECKS = frozenset({"미종료 실행"})
+
+
+def test_the_check_table_is_not_empty_and_names_real_tables() -> None:
+    """🔒 양성 대조 — 위 검사가 빈 집합끼리 비교하고 있는 것이 아니다."""
+
+    module = _load()
+    assert len(module.CHECKS) >= 6
+    assert {"stores", "manager_cases"} <= {check.table for check in module.CHECKS}
+    assert all(
+        check.expected > 0 for check in module.CHECKS if check.label not in _ABSENCE_CHECKS
+    ), "기대값 0인 Check 가 늘었다 — 부재를 세는 것이 맞으면 `_ABSENCE_CHECKS` 에 등재해라"
+
+
+def test_every_registered_absence_check_still_exists() -> None:
+    """🔒 면제 목록은 **양방향**이어야 한다.
+
+    `_ABSENCE_CHECKS` 에 이름만 남고 그 Check 가 사라지면 면제는 조용히 아무것도
+    가리키지 않게 되고, 나중에 같은 이름의 다른 Check 가 생기면 **의도치 않게 면제**된다
+    ([[register-gaps-as-sensors]] — 열거 0건이면 전부 공허하다).
+    """
+
+    module = _load()
+    labels = {check.label for check in module.CHECKS}
+    orphans = _ABSENCE_CHECKS - labels
+    assert orphans == set(), f"면제 목록에만 남은 이름: {sorted(orphans)}"

@@ -23,6 +23,8 @@ _ALLOWED_TABLES: frozenset[str] = frozenset(
         "users",
         "staff",
         "manual_checks",
+        # 판정은 증빙과 **다른 표**다 — 증빙은 append-only 로 남는다(PLAN_57 Phase 2).
+        "manual_check_judgments",
         "shifts",
         "sales",
         "sales_snapshots",

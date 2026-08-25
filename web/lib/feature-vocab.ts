@@ -302,6 +302,13 @@ const MARGIN_WARNING_PREFIX: readonly { readonly prefix: string; readonly label:
     prefix: 'sales_amount_differs_from_configured_price:',
     label: '기록된 판매 금액이 설정된 판매가와 다릅니다',
   },
+  {
+    // 🔴 PLAN_56 Phase 3 — 부자재·포장 합이 판매가를 넘으면 거의 확실히 자릿수 실수다
+    //    (4,500원짜리 커피의 컵이 45,000원일 수 없다). 그 줄은 공헌이익 칸이 **비는데**,
+    //    왜 비었는지를 말하지 않으면 점주는 자기가 넣은 값이 어디 갔는지 알 수 없다.
+    prefix: 'variable_cost_exceeds_sell_price:',
+    label: '부자재·포장 금액이 판매가보다 큽니다 — 단위(원/천원)를 확인해 주세요',
+  },
 ];
 
 const MARGIN_WARNING_LABEL: Record<string, string> = {
@@ -338,6 +345,150 @@ export function excludedCostLabel(cost: string): string {
   // `menu:<id>` 는 제외된 **메뉴**라 비용 어휘가 아니다(`finance.py:627`).
   if (cost.startsWith('menu:')) return '일부 메뉴 제외';
   return EXCLUDED_COST_LABEL[cost] ?? unknown(cost);
+}
+
+/**
+ * 근거 참조(`<출처>:<행 id>`) → **무엇의 기록인지** (PLAN_56 Phase 2).
+ *
+ * 🔴 마진 상세가 `menu_cost:c93d3fef-…-825b0a7c52dc` 를 화면에 그대로 찍고 있었다
+ *    (실측 2026-08-25 캡처). 이 규칙은 레포에 이미 있었다 — `marginFieldLabel` 이
+ *    같은 이유로 행 id 를 떼어낸다. 새 화면이 그것을 몰랐을 뿐이다.
+ *
+ * 🔒 **짧게 줄여서 싣지도 않는다.** 규칙의 근거가 *"점주에게 의미가 없다"* 이므로
+ *    여섯 글자로 줄인다고 의미가 생기지 않는다. 추적은 서버 기록의 몫이다.
+ *
+ * 🔒 모르는 출처는 **종류를 남긴다** — 조용히 버리면 무엇을 근거로 삼았는지가
+ *    사라지고, 근거가 없는 화면과 구별되지 않는다.
+ */
+const EVIDENCE_SOURCE_LABEL: Record<string, string> = {
+  menu_cost: '메뉴 원가 기록',
+  menu_costs: '메뉴 원가 기록',
+  recipe: '레시피 기록',
+  recipes: '레시피 기록',
+  sales: '판매 기록',
+  pos_sales: 'POS 판매 기록',
+};
+
+/**
+ * 원가 기준(`cost_basis_kind`) → *어떻게 계산했나* (PLAN_56 Phase 2).
+ *
+ * ⚠️ 바로 옆의 `evidenceRefLabel` 과 **다른 질문에 답한다.** 기준은 계산 방법이고
+ *    근거는 그 값이 담긴 기록이다. `cost_input_ref` 는 기준이 무엇이든 항상
+ *    `menu_cost:` 로 오므로(`finance.py:704`), 둘을 같은 어휘로 적으면 화면이
+ *    *"레시피인데 메뉴 원가표"* 처럼 스스로 모순돼 보인다.
+ */
+const COST_BASIS_LABEL: Record<string, string> = {
+  recipe: '레시피 계산',
+  menu_cost: '직접 입력',
+};
+
+export function costBasisLabel(kind: string): string {
+  return COST_BASIS_LABEL[kind] ?? unknown(kind);
+}
+
+export function evidenceRefLabel(ref: string): string {
+  const trimmed = ref.trim();
+  if (trimmed === '') return '기록 없음';
+  // 🔒 **첫 콜론에서만** 자른다 — 행 id 안에 콜론이 있어도 출처가 쪼개지지 않는다.
+  const cut = trimmed.indexOf(':');
+  const source = cut < 0 ? trimmed : trimmed.slice(0, cut);
+  return EVIDENCE_SOURCE_LABEL[source] ?? unknown(source);
+}
+
+/**
+ * 위임 정책의 **한도** 키 → 사람 말 + 단위 (PLAN_56 Phase 4).
+ *
+ * 🔴 `thresholds` 와 `a1_bundle_limits` 는 백엔드가 계속 보내고 있었는데 화면에
+ *    한 번도 뜨지 않았다 — *저장 payload 를 되돌려 보낼 때만* 읽혔다. 점주가
+ *    *"어디까지 맘대로 하나"* 를 판단하는 데 가장 필요한 숫자가 그것이다.
+ *
+ * 🔒 이 두 맵은 계약상 **자유 키**(`Record<string, number>`)다. 백엔드에 이 키를
+ *    소비하는 코드가 없으므로(전 트리 grep 0) **여기 사전과 시드가 유일한 정본**이다.
+ *    그래서 `test/harness/test_policy_vocabulary_parity.py` 가 둘을 맞물려 고정한다 —
+ *    한쪽만 고치면 화면에 영문 키가 뜬다.
+ *
+ * 🔒 모르는 키는 **버리지 않는다.** 조용히 사라지면 *"한도가 없다"* 로 읽히는데,
+ *    사전에 없는 것과 값이 없는 것은 다른 사실이다.
+ */
+const POLICY_LIMIT: Record<string, { label: string; unit: string }> = {
+  margin_drop_pp: { label: '표준 대비 마진율 하락', unit: '%p' },
+  menu_review_count: { label: '한 번에 검토할 메뉴 수', unit: '개' },
+  checklist_miss_count: { label: '체크리스트 미이행 건수', unit: '건' },
+  stockout_hours: { label: '품절까지 남은 시간', unit: '시간' },
+  order_amount_krw: { label: '1회 발주 금액', unit: '원' },
+  order_line_count: { label: '1회 발주 품목 수', unit: '품목' },
+  audience_size: { label: '캠페인 대상 인원', unit: '명' },
+  response_hours: { label: '문의 응답 기한', unit: '시간' },
+};
+
+export function policyLimitLabel(key: string): string {
+  return POLICY_LIMIT[key]?.label ?? unknown(key);
+}
+
+/** 🔒 금액은 자릿수 구분 없이는 못 읽는다 — `300000` 과 `3000000` 이 눈에 같다. */
+export function policyLimitValue(key: string, value: number): string {
+  return `${value.toLocaleString('ko-KR')}${POLICY_LIMIT[key]?.unit ?? ''}`;
+}
+
+/** 요약 발송 주기 (`digest_schedule`). */
+const DIGEST_SCHEDULE_LABEL: Record<string, string> = {
+  immediate: '생기는 즉시',
+  daily_09: '매일 오전 9시',
+  daily_18: '매일 오후 6시',
+  weekly_mon_09: '매주 월요일 오전 9시',
+  monthly_01_09: '매월 1일 오전 9시',
+};
+
+export function digestScheduleLabel(slot: string): string {
+  return DIGEST_SCHEDULE_LABEL[slot] ?? unknown(slot);
+}
+
+/**
+ * 보고 순서 (`escalation_chain`).
+ *
+ * ⚠️ 이것은 **역할**이지 사람이 아니다. 사람 이름을 여기 넣으면 사람이 바뀔 때마다
+ *    정책 version 이 하나씩 늘고, 이력이 조직 변경 로그가 된다.
+ */
+const ESCALATION_ROLE_LABEL: Record<string, string> = {
+  owner: '점주',
+  manager: '담당자',
+  hq: '본사',
+  staff: '직원',
+};
+
+export function escalationRoleLabel(role: string): string {
+  return ESCALATION_ROLE_LABEL[role] ?? unknown(role);
+}
+
+/**
+ * 위임 행동 (`allowed_a0_actions`·`forbidden_actions`).
+ *
+ * 🔴 **여기만 pass-through 다.** 다른 어휘와 달리 이 목록은 점주가 **자기 말로 적는 것**이
+ *    대부분이라(*"조회"*, *"이상 표시"*), 모르는 값을 `확인이 필요합니다 (…)` 로 감싸면
+ *    점주가 쓴 문장이 오류처럼 보인다.
+ *
+ * 🔒 다만 **제품이 정한 식별자**는 번역한다. `staff_task_auto_assign` 같은 값이 그대로
+ *    뜨면 정책 화면에 내부 식별자가 새는 것이고, 점주는 그것이 무슨 뜻인지 알 수 없다
+ *    (PLAN_57 Phase 5).
+ */
+const POLICY_ACTION_LABEL: Record<string, string> = {
+  staff_task_auto_assign: '근무 중인 사람에게 업무 자동 배정',
+};
+
+export function policyActionLabel(action: string): string {
+  return POLICY_ACTION_LABEL[action] ?? action;
+}
+
+/** 적용 범위 (`scope_kind`) — *"이 정책이 어디에 걸리나"*. */
+const DELEGATION_SCOPE_LABEL: Record<string, string> = {
+  TENANT: '전체 매장 · 전체 기능',
+  STORE: '이 매장 전체',
+  FEATURE: '이 기능 전체',
+  STORE_FEATURE: '이 매장의 이 기능',
+};
+
+export function delegationScopeLabel(scope: string): string {
+  return DELEGATION_SCOPE_LABEL[scope] ?? unknown(scope);
 }
 
 export function dossierStateLabel(state: string): string {

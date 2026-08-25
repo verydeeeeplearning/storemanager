@@ -215,6 +215,22 @@ def build_notification_preference_service() -> Any | None:
     return PostgresNotificationPreferenceService(lambda: psycopg.connect(dsn))
 
 
+def build_assistant_service() -> Any | None:
+    """대화 표면 (PLAN_55 Phase 5.B).
+
+    🔒 **app 롤로 충분하다.** 읽기 전용이고 RLS 아래에서 자기 테넌트만 본다 —
+       service 롤을 쓰면 대화 하나가 RLS 밖에서 도는 유일한 읽기 경로가 된다.
+    """
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.assistant import AssistantService
+
+    return AssistantService(lambda: psycopg.connect(dsn))
+
+
 def build_invitation_service() -> Any | None:
     """F0 초대 **발급·목록·취소** — 발급자는 이미 테넌트 소속이라 app 롤로 충분하다."""
     dsn = state_db_dsn()
@@ -343,7 +359,14 @@ def build_operations_service() -> PostgresOperationsService | None:
 
     from src.infrastructure.api.operations import PostgresOperationsService
 
-    return PostgresOperationsService(lambda: psycopg.connect(dsn))
+    # 🔴 **여기가 비어 있었다** (PLAN_57 Phase 6 실측). 서비스는 `storage=` 를 받도록
+    #    만들어 뒀는데 조립 지점이 그것을 넘기지 않아, 사진 제출은 **어느 환경에서도**
+    #    `503 feature_not_configured` 였다 — 라우트도 BFF 도 화면도 다 있는데 첫 요청이
+    #    곧 첫 실행이었다([[wiring-exists-vs-wiring-runs]]).
+    # 🔒 Supabase 가 먼저다. 로컬 파일은 **명시적으로 켰을 때만**(그리고 prod 가 아닐 때만)
+    #    대신 들어간다 — 둘 다 없으면 `None` 이고, 그때 제출은 조용한 성공이 아니라 거부다.
+    storage = build_storage_adapter() or build_local_file_storage()
+    return PostgresOperationsService(lambda: psycopg.connect(dsn), storage=storage)  # type: ignore[arg-type]
 
 
 def build_automation_service() -> PostgresAutomationService | None:
@@ -1437,6 +1460,31 @@ def build_storage_adapter() -> object | None:
         return None
     bucket = os.environ.get("SUPABASE_STORAGE_BUCKET", "uploads")
     return SupabaseStorageAdapter(base_url=url, service_key=key, bucket=bucket)
+
+
+def build_local_file_storage() -> object | None:
+    """개발·시연용 파일 스토리지 (PLAN_57 Phase 6). prod 에서는 **절대** 조립되지 않는다.
+
+    🔴 이것이 없으면 로컬에서 직원 사진 제출이 **항상 503** 이다 — `submit_manual_check`
+       는 스토리지가 없으면 fail-closed 이고, Supabase 자격증명은 로컬에 없다. 즉 Phase 3
+       에서 만든 경로를 로컬에서 한 번도 실행해 볼 수 없다(시연은 로컬에서 돈다).
+
+    🔒 **두 가지를 동시에 요구한다**: prod 가 아닐 것 + 디렉터리를 **명시**할 것.
+       하나만 요구하면 언젠가 조용히 켜진다 — 켜진 것을 알아채기 어려운 것이 위험하다
+       ([[hard-fail-default-needs-a-supplier]]).
+    """
+    root = env_text("STOREOS_LOCAL_UPLOAD_DIR", "")
+    if not root:
+        return None
+    if _is_prod():
+        # 🔒 조립 시점에 죽는다. 조용히 무시하면 *"켰는데 왜 안 되지"* 가 되고, 더 나쁘게는
+        #    누군가 prod 에서 이것으로 파일을 받고 있었다는 뜻이 된다.
+        raise RuntimeError("STOREOS_LOCAL_UPLOAD_DIR is a dev-only switch and APP_ENV=prod")
+    from pathlib import Path
+
+    from src.infrastructure.storage.local_file_storage import LocalFileStorage
+
+    return LocalFileStorage(Path(root))
 
 
 def _bounded_int_env(name: str, default: int, *, minimum: int, maximum: int) -> int:

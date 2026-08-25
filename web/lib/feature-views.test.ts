@@ -73,7 +73,23 @@ describe('F05 마진', () => {
     expect(view?.status).toBe('ready');
     expect(view?.notes[0].value).toBe('1,234,567원 (42.1%)');
     expect(view?.items).toEqual([
-      { id: '아메리카노', title: '아메리카노', detail: '정상 · 2,500원', tone: 'done' },
+      {
+        id: '아메리카노',
+        title: '아메리카노',
+        detail: '정상 · 2,500원',
+        tone: 'done',
+        // 🔒 줄에 비율이 없어도 **라벨은 실린다.** 라벨이 행마다 달라지면 열이 무너지고,
+        //    무너지면 목록 전체가 배지로 떨어진다 — 한 행 때문에 열두 행이 손해를 본다.
+        metrics: [
+          { label: '판매량', value: '—' },
+          { label: '판매가', value: '—' },
+          { label: '개당 재료비', value: '—' },
+          { label: '매출', value: '—' },
+          { label: '재료비', value: '—' },
+          { label: '마진', value: '2,500원' },
+          { label: '마진율', value: '—' },
+        ],
+      },
     ]);
   });
 
@@ -106,6 +122,189 @@ describe('F05 마진', () => {
     },
   };
 
+  /*
+    🔴 **줄마다 오는 13필드 중 4개만 읽고 있었다** (PLAN_56 Phase 2 · 실측 2026-08-25).
+       `units_sold`·`sell_price_krw`·`direct_ingredient_cost_per_unit_krw`·`sales_krw`·
+       `direct_ingredient_cost_krw`·`cost_basis_kind`·`cost_input_ref`·`sales_input_refs`
+       여덟이 화면 앞까지 와서 버려졌다. 그래서 *"원가도 쪼갤 수 있잖아"* 라는 질문에
+       화면이 답할 재료가 **이미 있는데** 없다고 보였다.
+
+    🔒 **숫자는 숫자로 싣는다.** 서식된 문자열만 남기면 도넛·사분면이 그것을 다시
+       파싱해야 하고, 그 재파싱이 반올림 오차와 통화 기호 처리라는 새 결함면을 연다.
+  */
+  const RICH_MARGIN = {
+    data: {
+      ...FULL_MARGIN.data,
+      peer_baseline: { basis: 'tenant_peer_median', store_count: 11, direct_cost_margin_rate: 0.673, delta_pp: -4.2 },
+      lines: [
+        {
+          menu_id: 'menu-1',
+          name: '아메리카노',
+          units_sold: 120,
+          sell_price_krw: 4000,
+          direct_ingredient_cost_per_unit_krw: 1424,
+          sales_krw: 480000,
+          direct_ingredient_cost_krw: 170880,
+          direct_cost_margin_krw: 309120,
+          direct_cost_margin_rate: 0.644,
+          zone: 'healthy',
+          cost_basis_kind: 'menu_cost',
+          cost_input_ref: 'menu_costs:menu-1',
+          sales_input_refs: ['sales:row-1'],
+        },
+        {
+          menu_id: 'menu-2',
+          name: '수제버거',
+          units_sold: 5,
+          sell_price_krw: 9000,
+          direct_ingredient_cost_per_unit_krw: 9720,
+          sales_krw: 45000,
+          direct_ingredient_cost_krw: 48600,
+          direct_cost_margin_krw: -3600,
+          direct_cost_margin_rate: -0.08,
+          zone: 'loss',
+          cost_basis_kind: 'recipe',
+          cost_input_ref: 'recipes:menu-2',
+          sales_input_refs: ['sales:row-2'],
+        },
+      ],
+    },
+  };
+
+  it('🔴 줄의 숫자 여덟을 숫자로 보존한다 (해석 층이 다시 파싱하지 않게)', () => {
+    const margin = parseMarginView(RICH_MARGIN)?.margin;
+    expect(margin, '마진 해석 맥락이 실리지 않았다').toBeTruthy();
+    const first = margin?.lines[0];
+    expect(first?.unitsSold).toBe(120);
+    expect(first?.sellPrice).toBe(4000);
+    expect(first?.unitCost).toBe(1424);
+    expect(first?.sales).toBe(480000);
+    expect(first?.ingredientCost).toBe(170880);
+    expect(first?.margin).toBe(309120);
+    expect(first?.rate).toBeCloseTo(0.644, 6);
+    expect(first?.zone).toBe('healthy');
+  });
+
+  it('🔴 합계와 또래 기준을 숫자로 싣는다 — 격차를 금액으로 바꿀 재료', () => {
+    const margin = parseMarginView(RICH_MARGIN)?.margin;
+    expect(margin?.totals.sales).toBe(1632500);
+    expect(margin?.totals.margin).toBe(1030500);
+    expect(margin?.peer?.deltaPp).toBeCloseTo(-4.2, 6);
+    expect(margin?.peer?.storeCount).toBe(11);
+  });
+
+  it('🔒 또래가 없으면 `peer` 는 `null` — 0%p 를 지어내지 않는다', () => {
+    const margin = parseMarginView(FULL_MARGIN)?.margin;
+    expect(margin?.peer).toBeNull();
+  });
+
+  it('🔒 계산이 막히면 해석 맥락 자체가 없다', () => {
+    // 표를 못 그리는 상태에서 그림만 그리면 근거 없는 그림이 된다.
+    expect(parseMarginView(BLOCKED_MARGIN)?.margin).toBeUndefined();
+  });
+
+  it('🔴 표의 수치 열이 일곱이다 (판매량·판매가·단가·매출·재료비·마진·마진율)', () => {
+    const items = parseMarginView(RICH_MARGIN)?.items ?? [];
+    const labels = items[0]?.metrics?.map((metric) => metric.label) ?? [];
+    expect(labels).toEqual(['판매량', '판매가', '개당 재료비', '매출', '재료비', '마진', '마진율']);
+  });
+
+  /*
+    ── 공헌이익 (PLAN_56 Phase 3 · 항목 3.6) ────────────────────────────────────
+
+    🔴 **`null` 은 0이 아니다.** 변동비를 안 넣은 메뉴는 그 칸을 **비운다**.
+       0원을 그리면 *"변동비가 없는 메뉴"* 라는 거짓이 되고, 그 화면의 이익은
+       실제보다 커 보인다.
+  */
+  const CONTRIBUTION_MARGIN = {
+    data: {
+      ...RICH_MARGIN.data,
+      lines: [
+        {
+          ...RICH_MARGIN.data.lines[0],
+          variable_cost_krw: 420,
+          variable_cost_breakdown: { packaging_krw: 300, supplies_krw: 120, other_krw: 0 },
+          contribution_margin_krw: 259_920,
+          contribution_margin_rate: 0.539,
+        },
+        RICH_MARGIN.data.lines[1],
+      ],
+      contribution: {
+        metric_scope: 'sales_minus_ingredient_and_declared_variable_cost',
+        included_costs: ['direct_ingredient_cost', 'packaging', 'supplies', 'other_variable'],
+        total_contribution_margin_krw: 259_920,
+        contribution_margin_rate: 0.539,
+        total_variable_cost_krw: 50_400,
+        covered_menu_count: 1,
+        total_menu_count: 2,
+        totals_scope: 'included_lines_only',
+        break_even: {
+          monthly_fixed_cost_krw: 6_000_000,
+          monthly_break_even_sales_krw: 11_131_725,
+          daily_break_even_sales_krw: 445_269,
+          operating_days_per_month: 25,
+          basis: 'declared_fixed_costs',
+        },
+      },
+    },
+  };
+
+  it('🔴 변동비를 안 넣은 줄은 그 칸이 `null` 이다 (0원이 아니다)', () => {
+    const lines = parseMarginView(CONTRIBUTION_MARGIN)?.margin?.lines ?? [];
+    expect(lines[1]?.variableCost).toBeNull();
+    expect(lines[1]?.contribution).toBeNull();
+    expect(lines[1]?.variableCostBreakdown).toBeNull();
+  });
+
+  it('🔴 변동비가 없어도 **그 줄은 살아남는다** — 마진은 그것만으로도 옷다', () => {
+    // ⚠️ 이 네을 "숫자가 아니면 줄을 버린다" 규칙에 넣었다면,
+    //    변동비를 안 넣은 매장의 표가 **통째로 사라졌을** 것이다.
+    expect(parseMarginView(CONTRIBUTION_MARGIN)?.margin?.lines).toHaveLength(2);
+  });
+
+  it('🔴 입력한 줄은 분해까지 실어 나른다 (도넛 다섯 조각의 재료)', () => {
+    const first = parseMarginView(CONTRIBUTION_MARGIN)?.margin?.lines[0];
+    expect(first?.variableCost).toBe(420);
+    expect(first?.variableCostBreakdown).toEqual({ packaging: 300, supplies: 120, other: 0 });
+    expect(first?.contribution).toBe(259_920);
+  });
+
+  it('🔴 아무도 안 넣었으면 공헌이익 구획 자체가 `null`', () => {
+    // 0원 합계를 내면 *"변동비가 없다"* 로 읽힐다.
+    expect(parseMarginView(RICH_MARGIN)?.margin?.contribution).toBeNull();
+  });
+
+  it('🔴 구획은 **몇 개 중 몇 개**를 함께 실는다', () => {
+    const contribution = parseMarginView(CONTRIBUTION_MARGIN)?.margin?.contribution;
+    expect(contribution?.total).toBe(259_920);
+    expect(contribution?.coveredMenuCount).toBe(1);
+    expect(contribution?.totalMenuCount).toBe(2);
+    expect(contribution?.variableCost).toBe(50_400);
+  });
+
+  it('🔒 손익분기는 고정비를 적었을 때만 실린다', () => {
+    const withFixed = parseMarginView(CONTRIBUTION_MARGIN)?.margin?.contribution?.breakEven;
+    expect(withFixed?.monthlySales).toBe(11_131_725);
+    expect(withFixed?.dailySales).toBe(445_269);
+
+    const withoutFixed = parseMarginView({
+      data: {
+        ...CONTRIBUTION_MARGIN.data,
+        contribution: { ...CONTRIBUTION_MARGIN.data.contribution, break_even: null },
+      },
+    })?.margin?.contribution;
+    expect(withoutFixed?.total).toBe(259_920);
+    expect(withoutFixed?.breakEven).toBeNull();
+  });
+
+  it('🔴 근거 세 필드를 줄에 붙인다 — "이 숫자가 어디서 왔나"', () => {
+    const margin = parseMarginView(RICH_MARGIN)?.margin;
+    expect(margin?.lines[0].costBasis).toBe('menu_cost');
+    expect(margin?.lines[1].costBasis).toBe('recipe');
+    expect(margin?.lines[0].costRef).toBe('menu_costs:menu-1');
+    expect(margin?.lines[0].salesRefs).toEqual(['sales:row-1']);
+  });
+
   it('🔴 "매출 분석"이라 부르면서 매출 금액이 없었다', () => {
     const notes = parseMarginView(FULL_MARGIN)?.notes ?? [];
     expect(notes.find((note) => note.label === '매출')?.value).toBe('1,632,500원');
@@ -133,6 +332,60 @@ describe('F05 마진', () => {
     expect(items[1].detail).toContain('적자');
     // 🔒 적자 메뉴가 정상 메뉴와 **같은 색**이면 목록을 훑는 사람은 색을 믿는다.
     expect(items[1].tone).not.toBe('done');
+  });
+
+  it('🔴 금액 지표에는 tile 이 붙고 문장 설명에는 붙지 않는다 (PLAN_55 C6)', () => {
+    const notes = parseMarginView(FULL_MARGIN)?.notes ?? [];
+    const tiled = notes.filter((note) => note.tile).map((note) => note.label);
+    // 🔒 점주가 화면을 열고 3초 안에 읽는 것이 이 셋이다. 정본 W-MARGIN 도 이 셋을
+    //    타일로 먼저 보여 준다.
+    expect(tiled).toEqual(['직접원가 기준 마진', '매출', '직접 재료비']);
+    // 🔒 **문장은 타일이 아니다.** 타일의 값 자리에 문장을 넣으면 줄바꿈으로 무너지고,
+    //    그 무너짐은 jsdom 유닛도 타입체크도 잡지 못한다.
+    for (const label of ['표준(다른 매장 중앙값)', '합계 범위', '제외된 비용']) {
+      expect(notes.find((note) => note.label === label)?.tile).toBeUndefined();
+    }
+  });
+
+  it('🔴 수치를 문자열로 합쳐 보내지 않는다 — 화면이 열로 가른다 (PLAN_55 C6)', () => {
+    const items = parseMarginView(FULL_MARGIN)?.items ?? [];
+    // 🔒 라벨이 **모든 행에서 같아야** 열이 된다. 하나만 달라도 화면은 배지로 떨어진다.
+    for (const item of items) {
+      expect(item.metrics?.map((metric) => metric.label)).toEqual(['판매량', '판매가', '개당 재료비', '매출', '재료비', '마진', '마진율']);
+    }
+    // 🔴 열이 둘(마진·마진율)일 때는 *"왜 이 메뉴가 나쁜가"* 에 답할 수 없었다 —
+    //    적게 팔려서인지·원가가 높아서인지·판매가가 낮아서인지가 전부 다른 처방이다
+    //    (PLAN_56 Phase 2). 백엔드는 그 셋을 줄마다 이미 보내고 있었다.
+    expect(items[0].metrics?.at(-2)?.value).toMatch(/원$/);
+    expect(items[0].metrics?.at(-1)?.value).toMatch(/%$/);
+    // 🔒 합친 문자열도 남긴다 — 표가 아닌 자리(요약·대화 근거)가 아직 그것을 읽는다.
+    // 🔴 기본값을 **맨 NUL 바이트**로 적어 둔 탓에 깃이 이 파일을 **바이너리로** 보고 있었다
+    //    (`git diff` 가 내용을 한 줄도 보여주지 않는다). 있을 수 없는 값이 필요했던 것이 아니라
+    //    **값이 있어야 한다**가 맞는 단언이다.
+    // 🔒 대조할 칸은 **마진**이다(`at(-2)`). 열이 일곱으로 늘며 `[0]` 이 판매량이 됐고,
+    //    FULL_MARGIN 픽스처에는 판매량이 없어 `—` 였다 — 위치로 집으면 이렇게 어긋난다.
+    const marginCell = items[0].metrics?.at(-2)?.value;
+    expect(marginCell).toBeTruthy();
+    expect(items[0].detail).toContain(marginCell);
+  });
+
+  it('🔒 금액을 못 읽은 줄도 라벨을 지키고 값만 비운다 — 열이 무너지면 전부 배지로 떨어진다', () => {
+    const items =
+      parseMarginView({
+        data: {
+          calculation_status: 'complete',
+          missing_fields: [],
+          lines: [{ name: '신메뉴', zone: 'healthy' }],
+        },
+      })?.items ?? [];
+    expect(items[0].metrics?.map((metric) => metric.label)).toEqual(['판매량', '판매가', '개당 재료비', '매출', '재료비', '마진', '마진율']);
+    // 🔒 값이 없는 칸은 `—` 이고 마진 칸만 "금액 없음" 이다 — 둘은 다른 말이다.
+    //    `—` 는 *안 실렸다*, "금액 없음" 은 *계산이 안 됐다*.
+    expect(items[0].metrics?.slice(0, 5).map((metric) => metric.value)).toEqual([
+      '—', '—', '—', '—', '—',
+    ]);
+    expect(items[0].metrics?.at(-2)?.value).toBe('금액 없음');
+    expect(items[0].tone).toBe('blocked');
   });
 
   /*

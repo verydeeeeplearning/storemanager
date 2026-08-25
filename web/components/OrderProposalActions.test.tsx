@@ -82,7 +82,10 @@ describe('네 문이 실제로 나간다', () => {
     const calls = stubFetch();
     render(<OrderProposalActions proposalId={PROPOSAL} order={ORDER} />);
     fireEvent.click(screen.getByRole('button', { name: '수량 고치기' }));
-    fireEvent.change(screen.getByLabelText('원두-1kg (kg)'), { target: { value: '50' } });
+    // 🔒 라벨이 `원두-1kg (kg)` → `원두-1kg 수량` 으로 바뀌었다 (PLAN_55 C5).
+    //    단위는 이제 표의 **자기 열**이라 라벨에 이어 붙일 이유가 없다. 계약(단위·원가가
+    //    판의 것 그대로 나간다)은 그대로다 — 아래 단언이 그것을 진짜로 검사하는 자리다.
+    fireEvent.change(screen.getByLabelText('원두-1kg 수량'), { target: { value: '50' } });
     fireEvent.click(screen.getByRole('button', { name: '새 판 만들기' }));
 
     await waitFor(() => expect(calls).toHaveLength(1));

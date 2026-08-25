@@ -105,8 +105,19 @@ export function AvailabilityForm({
 
   return (
     <section className="staff-card" aria-labelledby="availability-heading">
+      {/*
+        🔴 **어느 주에 대한 입력인지 말하지 않고 있었다** (실측 2026-08-25 — 캡처를 눈으로
+           보고 찾았다). 화면 제목은 *"이번 주 내 근무와 관련 공석"* 인데 이 폼의 날짜는
+           **다음 주**다. 근무 가능은 앞으로 짤 주에 내는 것이라 그것이 정상인데, 주를
+           안 적으면 직원이 이번 주 이야기로 읽는다.
+        ⚠️ 오래 드러나지 않았던 이유가 있다 — 백엔드가 다음 주 주기를 **한 번도 돌려주지
+           않았다**(KST 경계 결함, `schedules.py::_self_availability`). 늘 이번 주뿐이라
+           제목과 우연히 맞아떨어졌다. 그것을 고치자 이 침묵이 드러났다.
+        🔒 위 카드(`이번 주 근무 (…)`)와 **같은 형식**으로 적는다. 두 카드가 다른 형식으로
+           기간을 말하면 같은 화면에서 두 번 읽어야 한다.
+      */}
       <h2 className="staff-card-title" id="availability-heading">
-        근무 가능 입력
+        근무 가능 입력 ({dayLabel(`${availability.weekStart}T00:00:00+09:00`)} 주)
       </h2>
       <p className="reg-hint">
         {availability.version === 0

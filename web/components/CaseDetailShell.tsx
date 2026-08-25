@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
-import { CaseDetailPanel } from '@/components/CaseDetailPanel';
+import { CaseDetailAside, CaseDetailPanel } from '@/components/CaseDetailPanel';
 import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { GraceBanner } from '@/components/GraceBanner';
 import type { CaseDetail } from '@/lib/case-detail';
@@ -61,6 +61,15 @@ export async function CaseDetailShell({
       subtitle={store ? `${store.name} · ${subtitle}` : subtitle}
       identity={identity}
       banner={<GraceBanner status={status} />}
+      /*
+       * 🔴 **`DetailPane` 의 첫 소비자** (PLAN_55 Phase C9). 한계·접수처는 점주가
+       *    "이제 뭘 해야 하나" 를 정할 때 **참조**하는 자료지, 본문 흐름을 끊고 순서대로
+       *    읽을 것이 아니다. 넓은 화면에서는 3번째 컬럼으로, 좁은 화면에서는 접히는
+       *    오버레이로 간다 — 어느 쪽에서도 사라지지는 않는다.
+       * 🔒 읽기에 실패했으면 `undefined` 다. 빈 패널이 서면 본문이 좁아지기만 한다.
+       */
+      detail={load?.kind === 'ok' ? <CaseDetailAside detail={load.data} /> : undefined}
+      detailTitle="참고"
     >
       <p className="pending-wiring-owner">
         <Link href={back}>← 목록</Link>

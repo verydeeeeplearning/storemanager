@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { DataTable, Stat, StatGrid } from '@/components/ui/primitives';
 import { briefingScope, foldedSentence, scopeSentence } from '@/lib/briefing-scope';
 import {
   ATTENTION_LABEL,
@@ -48,63 +49,90 @@ export function BriefingRows({
   empty: string;
 }) {
   if (items.length === 0) return <p className="briefing-empty">{empty}</p>;
+
+  /*
+    🔴 **여기는 카드 목록이었다** (PLAN_55 Phase C1). 정본 W-TODAY 는 승인 대기를 **표**로
+       깐다 — 매장·기능·분류·근거가 열로 서야 세로로 비교된다. 본사는 12개 매장의 항목을
+       한 목록에서 보는데, 카드는 한 건씩 읽는 형태라 *"어디가 제일 급한가"* 를 못 본다.
+       `41` §2 가 웹에 위임한 일이 "대량·정밀 작업"인 이유다.
+
+    ⚠️ **금액 영향·기한 열은 만들지 않는다.** `ManagerBriefingItem` 에 그 필드가 없다
+       (실측 2026-08-25). 빈 열은 "모른다"가 아니라 "0"으로 읽힌다.
+  */
   return (
-    <div className="briefing-rows">
-      {items.map((item) => {
-        // 🔴 **제목과 같은 문장을 두 번 그리지 않는다.** 실 백엔드에서 `one_line_impact`
-        //    가 제목과 동일하게 내려오는 케이스가 있었고(2026-08-21 실측), 그때 카드가
-        //    같은 말을 두 줄로 반복했다. 백엔드가 요약을 못 채우면 빈 문자열이 온다 —
-        //    그 경우에도 빈 `<p>` 를 남기지 않는다.
+    <DataTable
+      caption="결정이 필요한 항목"
+      empty={empty}
+      columns={[
+        { key: 'what', header: '항목' },
+        { key: 'store', header: '매장', width: '116px' },
+        { key: 'feature', header: '기능', width: '116px' },
+        { key: 'attention', header: '분류', width: '104px' },
+        { key: 'evidence', header: '근거', align: 'right', numeric: true, width: '72px' },
+        { key: 'updated', header: '갱신', align: 'right', width: '152px' },
+        { key: 'act', header: '보기', align: 'right', width: '132px' },
+      ]}
+      rows={items.map((item) => {
         const impact = humanizeImpact(item.one_line_impact ?? '').trim();
         const work = dropInternalText(item.agent_work_summary);
-        return (
-          <article className="briefing-row" key={item.id}>
-            <div>
-              {/*
-                🔒 **매장명이 맨 앞이다.** 점주는 매장이 하나라 없어도 됐지만, 본사는 12개
-                매장의 항목을 한 목록에서 본다 — 매장명이 없으면 목록이 읽히지 않는다.
-                데이터는 이전부터 오고 있었고(`manager-types.ts` 의 `store`), 그리지 않았을
-                뿐이다.
-              */}
-              <p className="briefing-meta">
-                {item.store?.name ?? '매장 미지정'} · {featureLabel(item.feature_id)} ·{' '}
-                {label(ATTENTION_LABEL, item.user_attention)}
-              </p>
-              <h3><Link href={`/cases/${item.case_id}`}>{item.title}</Link></h3>
-              {impact && impact !== item.title && <p>{impact}</p>}
-              <small>
-                {work ? `${work} · ` : ''}
-                근거 {item.evidence_count}건 ·{' '}
-                {displayTime(item.updated_at)}
-              </small>
-            </div>
-            <div className="briefing-state">
-              <span>{label(EXECUTION_LABEL, item.execution_status)}</span>
-              {/*
-                🔴 **누를 것이 없던 자리다.** 여기엔 `next_user_action.kind === 'APPROVE'`
-                일 때만 버튼이 그려졌다. 그런데 실 데이터의 결정 항목은 대부분 `REVIEW`
-                라, `오늘 확인할 운영` 화면에 **확인하는 방법이 하나도 없었다**(2026-08-21
-                실측 — 3건 전부 버튼 없음). 승인은 승인함으로, 나머지는 상세로 보낸다.
+        return {
+          id: item.id,
+          cells: {
+            what: (
+              <>
+                <b>
+                  <Link href={`/cases/${item.case_id}`}>{item.title}</Link>
+                </b>
+                {/* 🔒 제목과 같은 문장을 두 번 그리지 않는다 — 실 백엔드가 `one_line_impact`
+                    를 제목과 동일하게 내려보내는 케이스가 있었다(2026-08-21 실측). */}
+                {impact && impact !== item.title ? (
+                  <small className="tbl-sub">{impact}</small>
+                ) : null}
+                {work ? <small className="tbl-sub">{work}</small> : null}
+              </>
+            ),
+            store: item.store?.name ?? '매장 미지정',
+            feature: featureLabel(item.feature_id),
+            /*
+              🔴 **실행 상태를 잃을 뻔했다** (실측 2026-08-25 — 웹 E2E 8건이 이것을 잡았고
+                 유닛 1,600건은 전부 초록이었다). 카드 시절 `<span>{label(EXECUTION_LABEL,
+                 …)}</span>` 가 열을 고르는 과정에서 빠졌는데, 그 문장은 장식이 아니라
+                 **이 제품의 안전 주장**이다 — *"에이전트가 아직 아무것도 실행하지 않았다"*.
+                 없어지면 점주는 표에 뜬 항목을 **이미 나간 것**으로 읽는다.
 
-                이 링크는 한동안 구 셸(`/approvals`)로 나갔다. 새 셸로 옮기려다 한 번
-                되돌렸는데, 그때 `/notifications` 에 승인 액션이 없어서 링크만 깔끔해지고
-                **점주가 승인할 수단을 잃을** 참이었기 때문이다. 순서를 지켜 먼저 새 셸에
-                승인 표면(`/notifications/approvals`)을 만들고 나서 옮겼다.
-              */}
-              {item.next_user_action?.kind === 'APPROVE' ? (
-                <Link className="button secondary" href="/notifications/approvals">
-                  {item.next_user_action.label}
-                </Link>
-              ) : (
-                <Link className="button secondary" href={`/cases/${item.case_id}`}>
-                  자세히 보기
-                </Link>
-              )}
-            </div>
-          </article>
-        );
+              🔒 열을 새로 만들지 않고 분류 아래 보조줄로 둔다. 여덟 번째 열은 1024 프리셋에서
+                 항목 열을 짓눌러 제목이 잘리고, 그 잘림은 어떤 유닛 센서도 못 잡는다.
+            */
+            attention: (
+              <>
+                {label(ATTENTION_LABEL, item.user_attention)}
+                <small className="tbl-sub">{label(EXECUTION_LABEL, item.execution_status)}</small>
+              </>
+            ),
+            evidence: `${item.evidence_count}건`,
+            updated: displayTime(item.updated_at),
+            act: (
+              <span className="tbl-act">
+                {/*
+                  🔴 **누를 것이 없던 자리다.** 실 데이터의 결정 항목은 대부분 `REVIEW` 라
+                     `APPROVE` 일 때만 버튼을 그리면 확인할 방법이 하나도 없었다(2026-08-21
+                     실측 — 3건 전부 버튼 없음). 승인은 검토함으로, 나머지는 상세로 보낸다.
+                */}
+                {item.next_user_action?.kind === 'APPROVE' ? (
+                  <Link className="button secondary" href="/notifications/approvals">
+                    {item.next_user_action.label}
+                  </Link>
+                ) : (
+                  <Link className="button secondary" href={`/cases/${item.case_id}`}>
+                    자세히 보기
+                  </Link>
+                )}
+              </span>
+            ),
+          },
+        };
       })}
-    </div>
+    />
   );
 }
 
@@ -139,12 +167,41 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
             {freshnessLabel[briefing.source_freshness]} · 기준 {displayTime(briefing.as_of)}
           </p>
         </div>
-        <dl className="briefing-counts">
-          <div><dt>지금 볼 일</dt><dd>{briefing.decision_items.length}</dd></div>
-          <div><dt>자동 처리 중</dt><dd>{briefing.in_progress_items.length}</dd></div>
-          <div><dt>관리 매장</dt><dd>{scope.storeCount}</dd></div>
-        </dl>
       </header>
+      {/*
+        🔴 **지표가 헤더의 좁은 컬럼 안에 있었다** (PLAN_55 Phase C · 실측 2026-08-25).
+           `.briefing-heading` 이 `minmax(0,1fr) auto` 라 `.stats` 의 `auto-fit` 이 132px
+           1컬럼으로 접혔고, 스탯 3개가 세로로 쌓이면서 헤더가 302px 이 됐다 — 제목은
+           48px 인데. 그 차이가 캡처의 사공간이다.
+
+           설계 정본(`웹버전` W-TODAY)은 지표를 **전폭 행**으로 깐다. 여기서도 헤더 밖으로
+           꺼내 보드의 직접 자식으로 둔다.
+
+        🔴 **숫자만 있고 뜻이 없었다.** 정본은 지표마다 *"왜 이 숫자가 중요한지"* 를 한 줄
+           단다("기한 오늘 18:00" · "사람 판단 필요").
+
+        🔒 보조설명은 **이미 있는 값**에서만 만든다. `scope` 가 세는 것 밖으로 나가면
+           화면이 백엔드보다 많이 아는 척하게 된다.
+      */}
+      <div className="briefing-stats">
+        <StatGrid>
+          <Stat
+            label="지금 볼 일"
+            value={briefing.decision_items.length}
+            detail={scope.suppressedCount > 0 ? `덜 급한 ${scope.suppressedCount}건은 접어 뒀어요` : undefined}
+          />
+          <Stat
+            label="자동 처리 중"
+            value={briefing.in_progress_items.length}
+            detail="사람 확인 없이 진행 중"
+          />
+          <Stat
+            label="관리 매장"
+            value={scope.storeCount}
+            detail={scope.attentionStoreCount > 0 ? `확인할 곳 ${scope.attentionStoreCount}곳` : '전부 정상'}
+          />
+        </StatGrid>
+      </div>
       <p className="briefing-normal">
         <strong>{scopeSentence(scope)}</strong>
         {/*

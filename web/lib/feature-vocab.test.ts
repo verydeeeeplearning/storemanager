@@ -9,6 +9,8 @@ import {
   excludedCostLabel,
   formulaInputLabel,
   inventoryWarningLabel,
+  costBasisLabel,
+  evidenceRefLabel,
   marginFieldLabel,
   roundingReasonLabel,
   storeFactLabel,
@@ -101,6 +103,49 @@ describe('지원사업 — 매장 정보 어휘', () => {
  *    아니라 **진짜 함수를 모든 분기로 돌려** 방출된 코드를 모은다. 계산식이 바뀌면
  *    그대로 따라오고, 양방향(누락·지어낸 코드) 다 본다. 뷰테이션 5종으로 확인했다.
  */
+
+describe('🔴 근거 참조 어휘 (PLAN_56 Phase 2)', () => {
+  /*
+    🔴 마진 상세가 `원가 근거` 자리에 `menu_cost:c93d3fef-…-825b0a7c52dc` 를 그대로
+       찍고 있었다(실측 2026-08-25 캡처). 이 레포는 **같은 규칙을 이미 적어 뒀다** —
+       바로 아래 `marginFieldLabel` 이 *"행 id 를 문장에 싣지 않는다"* 를 지킨다.
+       새 화면이 그 규칙을 몰랐을 뿐이다.
+
+    🔒 짧게 줄인 id 도 싣지 않는다. 점주에게 의미가 없다는 것이 규칙의 이유이고,
+       여섯 글자로 줄여도 의미가 생기지는 않는다.
+  */
+
+  it('🔒 행 id 를 싣지 않고 무엇의 기록인지만 말한다', () => {
+    const ref = 'menu_cost:c93d3fef-5413-54a6-8ee4-825b0a7c52dc';
+    expect(evidenceRefLabel(ref)).toMatch(/[가-힣]/);
+    expect(evidenceRefLabel(ref)).not.toContain('c93d3fef');
+    expect(evidenceRefLabel(ref)).not.toContain('menu_cost');
+  });
+
+  it('🔒 기준과 근거가 **같은 말이 되지 않는다**', () => {
+    /*
+      🔴 화면이 `원가 기준 — 레시피` / `원가 근거 — menu_cost:…` 을 나란히 그려
+         스스로 모순돼 보였다. 근거 참조는 기준이 무엇이든 항상 `menu_cost:` 다.
+    */
+    expect(costBasisLabel('recipe')).not.toContain('메뉴 원가');
+    expect(costBasisLabel('recipe')).toMatch(/[가-힣]/);
+    expect(costBasisLabel('menu_cost')).toMatch(/[가-힣]/);
+    expect(costBasisLabel('menu_cost')).not.toBe(costBasisLabel('recipe'));
+    // 🔒 모르는 값은 감추지 않는다.
+    expect(costBasisLabel('brand_new_basis')).toContain('brand_new_basis');
+  });
+
+  it('기록이 없으면 없다고 말한다 (빈 칸이 아니라)', () => {
+    expect(evidenceRefLabel('')).toBe('기록 없음');
+  });
+
+  it('🔒 모르는 출처는 **종류만** 남기고 id 는 버린다', () => {
+    // 조용히 버리면 무엇을 근거로 삼았는지가 사라진다 — 종류는 남긴다.
+    const label = evidenceRefLabel('brand_new_source:8f14e45f-ceea-467a-9575-4b4b4b4b4b4b');
+    expect(label).toContain('brand_new_source');
+    expect(label).not.toContain('8f14e45f');
+  });
+});
 
 describe('마진 — 없는 입력 어휘', () => {
   /** `missing.append(f"sales.row:{…}` / `missing.append("sales")` 양쪽을 본다. */

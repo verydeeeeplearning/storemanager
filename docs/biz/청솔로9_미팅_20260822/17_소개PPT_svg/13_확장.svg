@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5"
+          markerHeight="6.5" orient="auto-start-reverse">
+    <path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/>
+  </marker>
+  <marker id="ars" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6.5"
+          markerHeight="6.5" orient="auto">
+    <path d="M9 1 L0 5 L9 9 z" fill="context-stroke"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<text x="64" y="100" font-family="Pretendard" font-size="36" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="1000">매장이 늘어나도 같은 운영 기준을 적용합니다</text>
+<text x="64" y="134" font-family="Pretendard" font-size="17" font-weight="700" fill="#6F6862" text-anchor="start" data-align="left" data-w="1120">공통 기준은 전체 매장에 적용하고, 매장별 차이는 설정으로 나누고, 결과는 다시 기준 개선에 씁니다.</text>
+<line x1="64" y1="152" x2="1216" y2="152" stroke="#E9E3DB" stroke-width="1"/>
+<text x="1216" y="694" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="end" data-align="right" data-w="60">13</text>
+<text x="64" y="694" font-family="Pretendard" font-size="12.5" font-weight="400" fill="#A79F97" text-anchor="start" data-align="left" data-w="400">청솔로9 × 내 가게 매니저</text>
+<rect x="64" y="178" width="368" height="140" fill="#FDF0E9" rx="8"/>
+<rect x="64" y="178" width="368" height="4" fill="#E44812"/>
+<text x="88" y="216" font-family="Pretendard" font-size="18" font-weight="700" fill="#C73F10" text-anchor="start" data-align="left" data-w="1128">한 번 정하는 것</text>
+<rect x="88" y="237" width="5" height="5" fill="#E44812" rx="2.5"/>
+<text x="102" y="246" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="1114">본사 공통 운영 기준</text>
+<rect x="88" y="263" width="5" height="5" fill="#E44812" rx="2.5"/>
+<text x="102" y="272" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="1114">확인이 필요한 조건</text>
+<rect x="88" y="289" width="5" height="5" fill="#E44812" rx="2.5"/>
+<text x="102" y="298" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="1114">역할별 승인 범위</text>
+<rect x="456" y="178" width="368" height="140" fill="#FBF7F3" rx="8"/>
+<text x="480" y="216" font-family="Pretendard" font-size="18" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="736">매장마다 다르게 두는 것</text>
+<rect x="480" y="237" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="494" y="246" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="722">영업시간과 인력 구성</text>
+<rect x="480" y="263" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="494" y="272" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="722">매장별 목표와 예외</text>
+<rect x="480" y="289" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="494" y="298" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="722">담당자와 알림 방식</text>
+<rect x="848" y="178" width="368" height="140" fill="#FBF7F3" rx="8"/>
+<text x="872" y="216" font-family="Pretendard" font-size="18" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="344">계속 쌓이는 것</text>
+<rect x="872" y="237" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="886" y="246" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="330">실행 결과</text>
+<rect x="872" y="263" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="886" y="272" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="330">문의와 판단 이력</text>
+<rect x="872" y="289" width="5" height="5" fill="#A79F97" rx="2.5"/>
+<text x="886" y="298" font-family="Pretendard" font-size="15" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="330">기준 변경 기록</text>
+<text x="64" y="346" font-family="Pretendard" font-size="14" font-weight="700" fill="#6F6862" text-anchor="start" data-align="left" data-w="1152">제품이 덮는 업무 아홉 묶음</text>
+<rect x="64" y="362" width="276" height="176" fill="#FFFFFF" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<rect x="64" y="362" width="276" height="34" fill="#FBF7F3" rx="8"/>
+<text x="84" y="385" font-family="Pretendard" font-size="14.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="1132">매일 운영</text>
+<circle cx="90" cy="423" r="6" fill="#E44812"/>
+<text x="106" y="428" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="214">브리핑·알림</text>
+<circle cx="90" cy="461" r="6" fill="#FDF0E9" stroke="#E44812" stroke-width="2"/>
+<text x="106" y="466" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="214">매장 점검 체크리스트</text>
+<circle cx="90" cy="499" r="6" fill="#FDF0E9" stroke="#E44812" stroke-width="2"/>
+<text x="106" y="504" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="214">근무·근태 관리</text>
+<rect x="356" y="362" width="276" height="176" fill="#FFFFFF" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<rect x="356" y="362" width="276" height="34" fill="#FBF7F3" rx="8"/>
+<text x="376" y="385" font-family="Pretendard" font-size="14.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="840">돈과 물건</text>
+<circle cx="382" cy="423" r="6" fill="#E44812"/>
+<text x="398" y="428" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="214">매출·마진 분석</text>
+<circle cx="382" cy="461" r="6" fill="#FFFFFF" stroke="#DCD6D0" stroke-width="1.6"/>
+<text x="398" y="466" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="214">재고·발주 관리</text>
+<rect x="648" y="362" width="276" height="176" fill="#FFFFFF" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<rect x="648" y="362" width="276" height="34" fill="#FBF7F3" rx="8"/>
+<text x="668" y="385" font-family="Pretendard" font-size="14.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="548">본사 운영</text>
+<circle cx="674" cy="423" r="6" fill="#E44812"/>
+<text x="690" y="428" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="214">승인·자동화 권한</text>
+<circle cx="674" cy="461" r="6" fill="#E44812"/>
+<text x="690" y="466" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#1C1815" text-anchor="start" data-align="left" data-w="214">가맹점 등록·정산</text>
+<rect x="940" y="362" width="276" height="176" fill="#FFFFFF" stroke="#E9E3DB" stroke-width="1" rx="8"/>
+<rect x="940" y="362" width="276" height="34" fill="#FBF7F3" rx="8"/>
+<text x="960" y="385" font-family="Pretendard" font-size="14.5" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="256">고객과 성장</text>
+<circle cx="966" cy="423" r="6" fill="#FFFFFF" stroke="#DCD6D0" stroke-width="1.6"/>
+<text x="982" y="428" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="214">고객 문의·사고 대응</text>
+<circle cx="966" cy="461" r="6" fill="#FFFFFF" stroke="#DCD6D0" stroke-width="1.6"/>
+<text x="982" y="466" font-family="Pretendard" font-size="14.5" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="214">정부지원사업 매칭</text>
+<circle cx="70" cy="566" r="6" fill="#E44812"/>
+<text x="84" y="571" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="1132">지금 쓸 수 있는 것</text>
+<circle cx="228.52" cy="566" r="6" fill="#FDF0E9" stroke="#E44812" stroke-width="2"/>
+<text x="242.52" y="571" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="973.48">파일럿에서 함께 만들 것</text>
+<circle cx="422.66" cy="566" r="6" fill="#FFFFFF" stroke="#DCD6D0" stroke-width="1.6"/>
+<text x="436.66" y="571" font-family="Pretendard" font-size="13" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="779.34">그 뒤에 열 것</text>
+<rect x="64" y="600" width="1152" height="52" fill="#FDF0E9"/>
+<rect x="64" y="600" width="4" height="52" fill="#E44812"/>
+<text x="86" y="632.5" font-family="Pretendard" font-size="18" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="1108">운영 영역이 달라도 기준을 정하고, 실행하고, 예외를 판단하고, 기록하는 방식은 같습니다.</text>
+</svg>

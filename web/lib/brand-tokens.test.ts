@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { tokenValue as sharedTokenValue } from './css-tokens';
+
 /**
  * 마이파이소 브랜드 팔레트가 **한곳에만** 있는가 (PLAN_49 M0 · `22` §6-5 · `_설계브리프` §1).
  *
@@ -86,11 +88,11 @@ const STATE = {
  * 읽어 실제 선언보다 먼저 매치했다(2026-08-21 실측). 문구를 피해 다니는 대신
  * 파서를 고친다 — 다음 사람이 무심코 토큰명을 문장에 쓸 때 또 걸린다.
  */
-const cssDeclarations = css.replace(/\/\*[\s\S]*?\*\//g, '');
-
+// 🔒 파서는 `css-tokens.ts` 단일 출처다. 아래 주석의 교훈이 파일 하나에만 남아
+//    있었기 때문에 `design-tokens.test.ts` 가 2026-08-24 에 같은 버그를 반복했다.
 function tokenValue(name: string): string | null {
-  const match = cssDeclarations.match(new RegExp(`${name}\\s*:\\s*([^;]+);`));
-  return match ? match[1].trim().toLowerCase() : null;
+  const value = sharedTokenValue(css, name);
+  return value === null ? null : value.toLowerCase();
 }
 
 /** `:root { … }` 블록. 리터럴이 허용되는 유일한 구역. */

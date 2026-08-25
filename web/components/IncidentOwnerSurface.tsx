@@ -93,7 +93,7 @@ export function IncidentOwnerSurface({ definition }: Props) {
         <div className="panel">
           <div className="panel-title-row">
             <h2 className="panel-title">열린 사건과 후속 확인</h2>
-            <span className="read-only-badge">내부 상태 · 외부 실행 없음</span>
+            <span className="read-only-badge">기록만 합니다 · 밖으로 나가는 조치 없음</span>
           </div>
           {loading ? <p role="status">사건 현황을 불러오는 중입니다.</p> : null}
           {!loading && items.length === 0 && !message ? (

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { BrandSprite } from '@/components/BrandSprite';
+import { IconSprite } from '@/components/IconSprite';
 import './globals.css';
 
 /**
@@ -52,6 +53,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {/* 🔒 스프라이트는 문서당 한 번만 — 마크마다 인라인하면 gradient id 가 충돌한다. */}
         <BrandSprite />
+        {/* UI 아이콘 28종(PLAN_55 Phase A). 마스코트와 계통이 다르므로 스프라이트도 따로 둔다. */}
+        <IconSprite />
         {children}
       </body>
     </html>

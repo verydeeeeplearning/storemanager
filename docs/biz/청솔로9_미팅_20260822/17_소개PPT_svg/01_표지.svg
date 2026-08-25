@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5"
+          markerHeight="6.5" orient="auto-start-reverse">
+    <path d="M0 1 L9 5 L0 9 z" fill="context-stroke"/>
+  </marker>
+  <marker id="ars" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6.5"
+          markerHeight="6.5" orient="auto">
+    <path d="M9 1 L0 5 L9 9 z" fill="context-stroke"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1280" height="720" fill="#FDF0E9"/>
+<rect x="0" y="0" width="1280" height="720" fill="#FDF0E9"/>
+<rect x="832" y="0" width="448" height="720" fill="#FBE3D6"/>
+<rect x="64" y="214" width="56" height="5" fill="#E44812"/>
+<text x="64" y="258" font-family="Pretendard" font-size="18" font-weight="700" fill="#C73F10" text-anchor="start" data-align="left" data-w="1152">청솔로9 × 내 가게 매니저</text>
+<text x="64" y="348" font-family="Pretendard" font-size="58" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="1152">본사의 운영 기준을</text>
+<text x="64" y="420" font-family="Pretendard" font-size="58" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="1152">모든 매장에 연결합니다</text>
+<text x="64" y="476" font-family="Pretendard" font-size="21" font-weight="400" fill="#6F6862" text-anchor="start" data-align="left" data-w="1152">본사·점주·직원의 업무 흐름을 하나로 연결합니다</text>
+<rect x="948.086" y="325.6" width="11.8286" height="15.7714" fill="#544921" stroke="#050000" stroke-width="3.94286" rx="1.31429"/>
+<polygon points="954.00,259.89 969.11,284.86 961.23,284.86 976.34,307.20 968.46,307.20 984.23,329.54 923.77,329.54 939.54,307.20 931.66,307.20 946.77,284.86 938.89,284.86" fill="#009C3D" stroke="#050000" stroke-width="3.94" stroke-linejoin="round"/>
+<text x="1016" y="322" font-family="Pretendard" font-size="30" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="200">cheongsolro9</text>
+<line x1="908" y1="384" x2="1180" y2="384" stroke="#EBC3AC" stroke-width="1"/>
+<rect x="908" y="416.4" width="18.6" height="18.6" fill="#E44812" rx="4.8"/>
+<text x="936.8" y="438" font-family="Pretendard" font-size="30" font-weight="700" fill="#1C1815" text-anchor="start" data-align="left" data-w="279.2">내 가게 매니저</text>
+<text x="64" y="694" font-family="Pretendard" font-size="13" font-weight="400" fill="#A98A78" text-anchor="start" data-align="left" data-w="1152">2026. 8. 22.</text>
+</svg>

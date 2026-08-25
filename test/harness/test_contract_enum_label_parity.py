@@ -387,8 +387,12 @@ _PAIRS: tuple[Pair, ...] = (
         permitted=((_MANAGER_VO, "CaseSeverity", 5),),
     ),
     Pair(
+        # 🔴 **표가 옮겨 다닌다.** 2026-08-25 에 `feature-views.ts` 에서
+        #    `case-labels.ts` 로 내려갔다(알림함도 같은 enum 을 그려야 해서). 그러자 이
+        #    센서가 **0개를 뽑았고**, 위반이 사라진 것이 아니라 눈이 감긴 것이었다 —
+        #    짝인 `test_every_label_map_is_extracted` 가 그것을 잡았다.
         label="실행 범위 (EffectCapability)",
-        web_file=_FEATURE_VIEWS,
+        web_file=_CASE_LABELS,
         web_map="EFFECT_LABEL",
         web_size=5,
         required=((_MANAGER_VO, "EffectCapability", 5),),
@@ -516,6 +520,18 @@ _PAIRS: tuple[Pair, ...] = (
         web_map="SCHEDULE_VIOLATION_LABEL",
         web_size=6,
         required=((_SHIFT, "ConstraintCode", 5), (_SHIFT, "ConflictCode", 2)),
+    ),
+    Pair(
+        # 🔴 2026-08-25 (PLAN_56 Phase 7): 바로 위 짝을 고치면서 **옆 열을 안 봤다.**
+        #    같은 화면 같은 표에서 점주가 읽던 줄: `입력 대기 · uncovered_slots`.
+        #    게다가 세 사유가 전부 *"입력 대기"* 한 라벨이었다 — 위반은 입력이 아니다.
+        label="근무표 확정을 막는 사유 (BlockingInputCode)",
+        web_file=_OPS_DEEP_TS,
+        web_map="SCHEDULE_BLOCKING_INPUT_LABEL",
+        web_size=3,
+        # 값이 `{ what, how }` 객체다 — 막는 것과 **푸는 법**을 함께 적는다.
+        web_value_key="what",
+        required=((_SHIFT, "BlockingInputCode", 3),),
     ),
     # ── F04 급여 마감 (C6 Phase 7) ──────────────────────────────────────────
     # 🔴 급여 화면이 네 갈래 어휘를 **전부 원문으로** 그리고 있었다. 점주가 읽던 줄:

@@ -207,3 +207,31 @@ describe('CSS 변수 실재', () => {
     expect(missing, 'globals.css 에 정의가 없는 CSS 변수를 참조한다').toEqual([]);
   });
 });
+
+/**
+ * 표 바닥폭 — **TS 상수와 CSS 규칙이 같은 값이어야 한다** (PLAN_56 Phase 8).
+ *
+ * 🔴 `DataTable` 이 표의 `min-width` 를 계산할 때, 폭을 안 준 열은 CSS 가 주는 바닥
+ *    (`.tbl [data-flex='true'] { min-width: 240px }`)만큼 차지한다고 **가정**한다.
+ *    두 숫자가 갈리면 계산된 바닥이 실제보다 작아지고, 그러면 표는 다시 짓눌린다 —
+ *    그리고 그 짓눌림은 `toBeVisible()` 도 대비 검사도 통과한다
+ *    (`[[clipped-layout-passes-every-sensor]]`).
+ *
+ * 🥇 그래서 **가정을 검사로** 바꾼다. 어느 쪽을 바꾸든 여기서 걸린다.
+ */
+describe('표 바닥폭 — 계산과 CSS 의 합의', () => {
+  const SOURCE = readFileSync(join(process.cwd(), 'components/ui/primitives.tsx'), 'utf8');
+
+  it('🔒 `FLEX_COLUMN_MIN_PX` 가 `.tbl [data-flex]` 의 min-width 와 같다', () => {
+    const ts = /const FLEX_COLUMN_MIN_PX = (\d+);/.exec(SOURCE);
+    const css = /\.tbl \[data-flex='true'\] \{ min-width: (\d+)px; \}/.exec(CSS);
+    // 🥇 양성 대조 — 둘 중 하나라도 못 찾으면 아래 비교가 공허하다.
+    expect(ts?.[1], 'primitives.tsx 에서 FLEX_COLUMN_MIN_PX 를 못 찾았다').toBeTruthy();
+    expect(css?.[1], "globals.css 에서 .tbl [data-flex='true'] 규칙을 못 찾았다").toBeTruthy();
+    expect(ts?.[1]).toBe(css?.[1]);
+  });
+
+  it('🔒 표가 바닥폭을 **실제로** 받는다 — 계산만 하고 안 쓰면 아무 일도 안 일어난다', () => {
+    expect(SOURCE).toContain('style={{ minWidth: minTableWidth(columns) }}');
+  });
+});

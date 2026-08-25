@@ -5,6 +5,29 @@ import {
   PAYROLL_WARNING_LABEL,
   payrollLabel,
 } from './payroll-labels';
+import { taskStatusLabel } from './staff-tasks';
+
+/**
+ * 마감 한 줄 — **서울 시각으로** 읽는다.
+ *
+ * 🔒 오프셋을 붙여 두지 않으면 `…T14:59:00Z` 가 그대로 보이고, 직원은 그것을 오후 2시 59분
+ *    으로 읽는다. 실제로는 서울 23:59 다 — 9시간짜리 오해이고, **하루 중 어느 때 봐도
+ *    똑같이 틀리므로** 눈으로는 영영 안 잡힌다.
+ */
+function seoulDueLabel(value: string | null): string {
+  if (!value) return '미정';
+  const parsed = new Date(value);
+  // 🔒 못 읽는 값을 조용히 '미정' 으로 덮지 않는다 — 원문을 보여야 원인을 찾는다.
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(parsed);
+}
 
 export type LiveSurfaceKey =
   | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
@@ -412,10 +435,16 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
       // 🔒 증빙 없는 완료를 완료로 그리면 사진 체크의 의미가 사라진다.
       const noEvidence = done && string(item.evidence_ref) === null;
       if (noEvidence) missingEvidence += 1;
+      // 🔴 **직원이 읽는 화면이다.** 여기 원문을 그대로 흘리면 두 가지가 깨진다
+      //    (2026-08-24 실측 — 업무 지시에 마감이 붙기 시작하면서 처음 눈에 보였다):
+      //    ① `2026-08-24T14:59:00Z` 는 서울 24일 **23:59** 인데 직원은 오후 2시 59분으로
+      //       읽는다. 9시간짜리 오해다.
+      //    ② `todo` 는 우리 코드지 사용자의 말이 아니다.
+      const label = taskStatusLabel(status);
       cards.push({
         id, title,
-        status: noEvidence ? `${status} · 증빙 없음` : status,
-        body: `마감 ${string(item.due_at) ?? '미정'}`,
+        status: noEvidence ? `${label} · 증빙 없음` : label,
+        body: `마감 ${seoulDueLabel(string(item.due_at))}`,
         meta: businessDate,
       });
     }

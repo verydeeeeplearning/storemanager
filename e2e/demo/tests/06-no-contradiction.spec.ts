@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { type Locator, expect, test } from '@playwright/test';
 
-import { DEMO_STORE_COUNT, ROUTES } from '../harness';
+import { rows } from '../../fixtures/table';
+import { DEMO_ATTENTION_STORE_COUNT, DEMO_CASES, DEMO_STORE_COUNT, ROUTES } from '../harness';
 
 /**
  * **화면끼리 서로를 반박하지 않는다** (`12_기능_전체목록_및_시연범위.md` §3).
@@ -119,4 +120,143 @@ test('🔴 DB 가 지도 확정인 매장을 "지도 확인 전" 이라 하지 �
   // 🔒 그리고 **내부 enum 을 그대로 그리지 않는다.** 전에는 배지가 `STORE_ACTIVE` 였다.
   await expect(page.getByText('STORE_ACTIVE')).toHaveCount(0);
   await expect(page.getByText('운영 중').first()).toBeVisible();
+});
+
+/**
+ * 알림함 카드의 `dt` **한 칸**을 정확히 집는다.
+ *
+ * ⚠️ `hasText: '근거'` 로는 안 된다 — 그 문자열은 **`상태 근거`** 안에도 있어서
+ *    두 칸이 잡히고 `strict mode violation` 이 난다. 앞머리로 못박는다.
+ */
+function meta(card: Locator, term: string): Locator {
+  return card
+    .locator('.inbox-card-meta > div')
+    .filter({ hasText: new RegExp(`^${term}`) })
+    .locator('dd');
+}
+
+test('🔴 `/today` 와 알림함이 같은 항목에 대해 같은 사실을 말한다', async ({ page }) => {
+  /*
+    🔴 **알림함은 세 가지만 그렸다** — 제목 · 매장 · 기능. 같은 항목을 `/today` 는
+       근거 건수 · 갱신 시각 · 분류 · 실행 상태까지 그렸다. 두 화면이 같은 사건에 대해
+       다른 두께로 말하면 대표는 *"알림함은 왜 비어 보이나"* 를 묻는다.
+
+    🔒 **소비 센서(`contract-coverage`)로는 여기까지 못 온다.** 그쪽은 계약 필드에
+       접근하는지만 세지 그 값이 화면에 오르는지는 모른다 — 카드에서 `<dd>` 를 지워도
+       초록이었다(뮤테이션 실측 2026-08-25). 그래서 이 확인은 브라우저 몫이다.
+  */
+  const target = DEMO_CASES[0];
+
+  await page.goto(ROUTES.today);
+  const board = page.locator('table').first();
+
+  /*
+    🔒 **열 번호를 손으로 적지 않는다.** 머리글에서 찾는다 — 열이 하나 늘거나
+       순서가 바뀌면 위치는 조용히 다른 값을 가리키고, 그 실패는 데이터 결함처럼 보인다.
+  */
+  const headers = (await board.locator('thead th').allInnerTexts()).map((text) => text.trim());
+  const evidenceColumn = headers.indexOf('근거');
+  const updatedColumn = headers.indexOf('갱신');
+  expect(evidenceColumn, `/today 표에 근거 열이 없다: ${headers.join(' · ')}`).toBeGreaterThanOrEqual(0);
+  expect(updatedColumn, `/today 표에 갱신 열이 없다: ${headers.join(' · ')}`).toBeGreaterThanOrEqual(0);
+
+  const row = rows(board).filter({ hasText: target.title });
+  await expect(row, `/today 에 "${target.title}" 행이 없다 — 시드를 확인하라`).toHaveCount(1);
+  const evidenceOnBoard = (await row.locator('td').nth(evidenceColumn).innerText()).trim();
+  const updatedOnBoard = (await row.locator('td').nth(updatedColumn).innerText()).trim();
+
+  // 🔒 양성 대조 — 빈 칸을 읽고 왔으면 아래 비교가 `'' === ''` 로 통과한다.
+  expect(evidenceOnBoard, '/today 행의 근거 칸이 비었다').toMatch(/\d+건/);
+  expect(updatedOnBoard, '/today 행의 갱신 칸이 비었다').toMatch(/\d/);
+
+  await page.goto(ROUTES.notifications);
+  const card = page.locator('.inbox-card').filter({ hasText: target.title });
+  await expect(card, `알림함에 "${target.title}" 카드가 없다`).toHaveCount(1);
+
+  await expect(
+    meta(card, '근거'),
+    `근거 건수가 화면마다 다르다 — /today 는 ${evidenceOnBoard}`,
+  ).toHaveText(evidenceOnBoard);
+  await expect(
+    meta(card, '갱신'),
+    `갱신 시각이 화면마다 다르다 — /today 는 ${updatedOnBoard}`,
+  ).toHaveText(updatedOnBoard);
+  await expect(meta(card, '매장')).toHaveText(target.store);
+  await expect(meta(card, '기능')).toHaveText(target.feature);
+});
+
+test('🔴 알림함 카드가 결정에 필요한 사실을 그린다', async ({ page }) => {
+  /*
+    🔴 계약은 줄마다 32필드를 싣는데 **26개가 화면에 한 번도 안 떴다**(실측
+       2026-08-25). 그중 이것들은 대표가 *지금 결정할 때* 쓰는 사실이다 —
+       무엇부터 볼지(중요도) · 얼마나 믿을지(자료 출처) · 무엇을 근거로 한 상태인지 ·
+       에이전트가 어디까지 할 수 있는지.
+  */
+  await page.goto(ROUTES.notifications);
+  const card = page.locator('.inbox-card').filter({ hasText: DEMO_CASES[0].title });
+  await expect(card).toHaveCount(1);
+
+  // 🔒 `예시 값 · 실제 아님` 이 뜨면 시연이 실 DB 를 보고 있지 않다는 뜻이다.
+  await expect(meta(card, '자료')).not.toContainText('예시 값');
+  await expect(meta(card, '자료')).toContainText(/[가-힣]/);
+  // 원시 enum 이 그대로 뜨면 안 된다 — 그것이 이 층의 실패 모양이다.
+  await expect(meta(card, '상태 근거')).not.toContainText(/[A-Z]{4,}/);
+  await expect(meta(card, '권한')).not.toContainText(/[A-Z]{4,}/);
+  // 🔒 이 문장이 제품의 안전 주장이다 — *"아직 아무것도 실행하지 않았다"*.
+  await expect(meta(card, '실행')).toHaveText('아직 실행 안 함');
+
+  // 중요도 배지 — 시드 3건은 전부 `attention` 이라 `주의` 다.
+  await expect(card.locator('.state-badge--wait')).toHaveText('주의');
+});
+
+test('🔴 기한이 지난 항목을 알림함이 말해 준다', async ({ page }) => {
+  /*
+    🔴 `due_at` 은 컬럼도 계약도 있는데 **시드가 한 번도 넣지 않았고**(3건 전부
+       `None`) 웹 타입도 그 필드를 빼고 있었다. 그래서 *"오늘 안에 정해야 하는 일"* 을
+       이 제품이 구조적으로 말할 수 없었다.
+
+    🔒 시드는 기한을 **`NOW` 기준 오프셋**으로 심는다(지남 −2h · 임박 +20h · 여유 +72h).
+       절대 시각을 박으면 서울 자정~오전 9시에 시드할 때 하루가 밀린다.
+
+    ⚠️ **이 검사는 시드 후 20시간까지 유효하다.** 그 뒤에는 `+20h` 가 지남으로
+       넘어가 개수가 달라진다 — 그때는 시드를 다시 돌린다(실패 메시지가 그렇게 말한다).
+  */
+  await page.goto(ROUTES.notifications);
+
+  const overdue = page.locator('.inbox-card-due[data-state="overdue"]');
+  await expect(overdue, '기한이 지난 항목이 없다 — 시드를 다시 돌려라').toHaveCount(1);
+  await expect(overdue).toContainText('기한 지남');
+
+  await expect(
+    page.locator('.inbox-card-due[data-state="soon"]'),
+    '기한이 임박한 항목이 없다 — 시드를 다시 돌려라',
+  ).toHaveCount(1);
+
+  // 🔒 여유 있는 것은 **눈에 띄지 않아야** 한다. 전부 빨가면 아무것도 안 급하다.
+  await expect(page.locator('.inbox-card-due[data-state="later"]')).toHaveCount(1);
+
+  /*
+    섹션 머리의 셈은 **지남 + 임박**이다. 섹션이 갈리면 배지도 갈리므로 합으로 센다.
+    🔒 지난 것을 빼면 가장 급한 것이 세어지지 않는다.
+  */
+  const badges = page.getByText(/^기한 \d+건$/);
+  await expect(badges.first(), '기한 배지가 하나도 없다').toBeVisible();
+  const counted = (await badges.allInnerTexts()).reduce(
+    (sum, text) => sum + Number(text.replace(/[^0-9]/g, '')),
+    0,
+  );
+  expect(counted, '기한 배지의 합이 지남 1 + 임박 1 과 다르다').toBe(2);
+});
+
+test('🔴 알림함 정보 칸이 매장 구성을 그림으로도 말한다', async ({ page }) => {
+  await page.goto(ROUTES.notifications);
+
+  const bar = page.getByRole('group', { name: '매장 확인 구성' });
+  await expect(bar, '구성 막대가 없다').toBeVisible();
+  // 🔒 그림만 두지 않는다 — 같은 값이 텍스트로도 읽혀야 한다.
+  await expect(bar).toContainText('확인 필요');
+  await expect(bar).toContainText('정상');
+  // 🔒 금액이 아닌 구성에 `원` 이 붙으면 렌더에 성공하고 거짓말만 한다.
+  await expect(bar).not.toContainText(/\d원/);
+  await expect(bar).toContainText(`${DEMO_STORE_COUNT - DEMO_ATTENTION_STORE_COUNT}곳`);
 });

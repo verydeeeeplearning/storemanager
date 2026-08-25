@@ -546,3 +546,51 @@ describe('manager BFF boundary', () => {
     expect(init?.headers).toEqual({ authorization: 'Bearer verified-token' });
   });
 });
+
+/**
+ * 공헌이익·손익분기 입력구 (PLAN_56 Phase 3).
+ *
+ * 🔒 BFF 검증은 **상류와 같은 경계**를 써야 한다. 느슨하면 화면에는
+ *    상류 일반 오류만 뜼고 무엇이 틀렸는지가 사라진다.
+ */
+describe('featureMutation — 변동비·고정비', () => {
+  const VARIABLE = {
+    store_id: '11111111-1111-4111-8111-111111111111',
+    menu_id: 'm1',
+    packaging_krw: 300,
+    supplies_krw: 120,
+    other_krw: 0,
+    effective_from: '2026-08-25',
+  };
+  const FIXED = {
+    store_id: '11111111-1111-4111-8111-111111111111',
+    monthly_fixed_cost_krw: 6_000_000,
+    operating_days_per_month: 25,
+    effective_from: '2026-08-25',
+  };
+
+  it('세 항목을 전부 받고, 하나라도 빠지면 거부한다', () => {
+    // 🔴 부분 갱신을 허용하면 *"나머지를 지운 것"* 과 *"그대로 둔 것"* 을 가를 수 없다.
+    expect(featureMutation('menu-variable-cost-entry', VARIABLE)).toEqual(VARIABLE);
+    const { other_krw: _dropped, ...partial } = VARIABLE;
+    expect(featureMutation('menu-variable-cost-entry', partial)).toBeNull();
+  });
+
+  it('🔒 음수와 테넌트 필드를 거부한다', () => {
+    expect(featureMutation('menu-variable-cost-entry', { ...VARIABLE, packaging_krw: -1 })).toBeNull();
+    expect(featureMutation('menu-variable-cost-entry', { ...VARIABLE, tenant_id: 'x' })).toBeNull();
+  });
+
+  it('🔒 영업일수는 `null` 을 허용하고 0 은 거부한다', () => {
+    // "안 적음"(null)과 "0일 영업"은 다른 뜻이고, 뒤쪽은 상류가 거부한다.
+    expect(featureMutation('store-fixed-cost-entry', { ...FIXED, operating_days_per_month: null }))
+      .toEqual({ ...FIXED, operating_days_per_month: null });
+    expect(featureMutation('store-fixed-cost-entry', { ...FIXED, operating_days_per_month: 0 })).toBeNull();
+    expect(featureMutation('store-fixed-cost-entry', { ...FIXED, operating_days_per_month: 32 })).toBeNull();
+  });
+
+  it('월 고정비만 있어도 통과한다', () => {
+    const minimal = { store_id: FIXED.store_id, monthly_fixed_cost_krw: 6_000_000 };
+    expect(featureMutation('store-fixed-cost-entry', minimal)).toEqual(minimal);
+  });
+});

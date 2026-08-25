@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { BriefingBoard } from '@/components/BriefingBoard';
 import { GraceBanner } from '@/components/GraceBanner';
@@ -50,11 +51,23 @@ export default async function TodayPage() {
     >
       <BriefingBoard briefing={briefing} />
       <section className="auto-closed" aria-labelledby="auto-closed-title">
-        <h2 id="auto-closed-title">자동 종결</h2>
+        <h2 id="auto-closed-title">
+          자동 종결{autoClosed === null ? '' : ` ${autoClosed}건`}
+        </h2>
         <p className="reg-hint">
           {autoClosed === null
             ? '자동 종결 건수를 확인하지 못했습니다.'
-            : `사람 판단 없이 시스템이 끝낸 일 ${autoClosed}건입니다. 숨기지 않고 그대로 보여드려요.`}
+            : '사람 판단 없이 시스템이 끝낸 일이에요. 숨기지 않고 그대로 보여드려요.'}
+        </p>
+        {/*
+          정본(`웹버전` W-TODAY)은 이 구획에서 **자동화 범위로 나가는 길**을 준다
+          (`btn('자동화 범위 바꾸기','W-POLICY')`). 종결을 보여 주기만 하고 바꿀 길을
+          안 주면 점주는 "그래서 어쩌라고"로 읽는다.
+        */}
+        <p className="auto-closed-act">
+          <Link className="button secondary" href="/settings/policy">
+            자동화 범위 바꾸기
+          </Link>
         </p>
       </section>
     </AppShell>

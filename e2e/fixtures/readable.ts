@@ -41,6 +41,17 @@ export async function measureReadability(
   page: Page,
   root = 'body',
 ): Promise<ReadabilityReport> {
+  // 🔴 **전이 중에는 재지 않는다** (실측 2026-08-25). `.button` 은 색·배경에 140ms
+  //    transition 이 걸려 있어서, 마우스가 우연히 버튼 위에 있으면 측정이 **중간 프레임**
+  //    을 잡는다 — 실제로 `rgb(243,212,202) on rgb(212,106,70) = 2.54:1` 이 나왔고, 그
+  //    두 색은 정지 상태에서는 **존재하지 않는다.** 같은 spec 을 3회 반복하면 통과한다.
+  //
+  //    🔒 flake 를 재시도로 덮지 않고 **원인을 없앤다** — 전이를 끄고, 마우스를 화면 밖으로
+  //       치운다. 그러면 이 함수는 항상 *정지 상태의 색*을 잰다. 그것이 사람이 읽는 색이다.
+  await page.mouse.move(-1, -1);
+  await page.addStyleTag({
+    content: '*, *::before, *::after { transition: none !important; animation: none !important; }',
+  });
   return page.evaluate(
     ({ rootSelector, aaNormal, aaLarge }) => {
       type Row = {

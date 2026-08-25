@@ -126,7 +126,7 @@ def _commit_shift(pg_admin, staff_id: str, *, hour: int = 9, store_id: str = DB_
     )
 
 
-def _cycle(pg_admin, status: str, *, store_id: str = DB_STORE_A) -> str:
+def _cycle(pg_admin, status: str, *, store_id: str = DB_STORE_A, week_start: date = _WEEK) -> str:
     """⚠️ **상태를 손으로 꽂을 수 없다.** `schedule_cycle_cas_only` 트리거
     (`0068:60-96`)가 허용하는 것은 딱 셋이다:
 
@@ -143,7 +143,7 @@ def _cycle(pg_admin, status: str, *, store_id: str = DB_STORE_A) -> str:
     pg_admin.execute(
         "INSERT INTO schedule_cycles(id,tenant_id,store_id,week_start,timezone,"
         "idempotency_key,created_by) VALUES (%s,%s,%s,%s,'Asia/Seoul',%s,'manager')",
-        (cycle_id, DB_TENANT_A, store_id, _WEEK, f"cycle-{status}-{uuid4()}"),
+        (cycle_id, DB_TENANT_A, store_id, week_start, f"cycle-{status}-{uuid4()}"),
     )
     if status == "planning":
         return cycle_id
@@ -485,6 +485,69 @@ class TestTheStaffCanActuallySubmitAvailability:
         window = _get(client).json()["data"]["availability"][0]
         assert window["version"] == 0
         assert window["available_windows"] == []
+
+
+class TestTheInputWindowReachesTheWeekBeingPlanned:
+    """🔴 **다음 주 주기가 직원에게 한 번도 보인 적이 없었다** (실측 2026-08-25).
+
+    화면(`StaffSchedule`)은 언제나 **이번 주**를 묻는다(`koreaWeek(new Date())`). 그런데
+    근무 가능 입력을 받는 주기는 보통 **다음 주** 것이다 — 이번 주 근무표는 이미
+    확정돼 있고, 지금 짜는 것은 다음 주다. 그 둘이 만나지 못하면 직원은 자기 화면에서
+    근무 가능을 **낼 수 있는 날이 오지 않는다.**
+
+    ## 왜 코드는 맞아 보였나
+
+    질의는 이렇게 적혀 있었다:
+
+        AND week_start >= (%s::timestamptz - interval '7 days')::date
+        AND week_start <= %s::timestamptz::date
+
+    `window_end` 는 `date_to + 1일` 의 **KST 자정**(= 다음 주 월요일 00:00 +09:00)이므로
+    `<=` 로 비교하면 다음 주 월요일이 들어올 것처럼 읽힌다. 그런데 `::date` 는 **세션
+    TimeZone** 으로 자른다. 세션은 `Etc/UTC` 라(실측) 그 순간은 전날 15:00 UTC 이고,
+    잘린 날짜는 **일요일**이다. `nextMonday <= Sunday` 는 거짓 — 시계와 무관하게 **항상**
+    하루가 모자랐다(`[[timezone-boundary-defects]]`).
+
+    ⚠️ 아래쪽 절도 같은 하루만큼 밀렸지만 거기서는 아무 일도 없었다 — `week_start` 는
+       늘 월요일이라 일요일과 월요일 사이에 고를 것이 없기 때문이다. **한쪽만 증상이
+       나오는 것**이 이 결함이 오래 살아남은 이유다.
+
+    ## 왜 테스트가 못 봤나
+
+    이 파일의 모든 주기가 `_WEEK` 에 있었다 — 곧 **묻는 주와 같은 주**다. 그 자리는
+    어느 쪽 경계에도 닿지 않으므로, 범위가 하루 좁든 넓든 똑같이 통과한다.
+    """
+
+    def test_next_weeks_open_cycle_is_offered_to_the_staff(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        """🥇 **이것이 정상 경로다.** 이번 주는 확정돼 있고 다음 주를 짜는 중이다."""
+
+        next_week = _WEEK + timedelta(days=7)
+        cycle_id = _cycle(pg_admin, "planning", week_start=next_week)
+        data = _get(client).json()["data"]
+        assert [item["cycle_id"] for item in data["availability"]] == [cycle_id]
+        assert data["availability"][0]["week_start"] == next_week.isoformat()
+
+    def test_last_weeks_open_cycle_is_still_offered(self, client: TestClient, pg_admin) -> None:
+        """양성 대조 — 아래쪽 경계는 원래 열려 있었다(이 절은 고장난 적이 없다)."""
+
+        last_week = _WEEK - timedelta(days=7)
+        cycle_id = _cycle(pg_admin, "planning", week_start=last_week)
+        data = _get(client).json()["data"]
+        assert [item["cycle_id"] for item in data["availability"]] == [cycle_id]
+
+    def test_the_window_does_not_run_on_forever(self, client: TestClient, pg_admin) -> None:
+        """🔒 넓히는 것이지 **없애는 것이 아니다.** 두 주 뒤는 이 화면의 이야기가 아니다.
+
+        이 절이 없으면 위 두 테스트는 `week_start` 절을 통째로 지워도 통과한다.
+        """
+
+        _cycle(pg_admin, "planning", week_start=_WEEK + timedelta(days=14))
+        _cycle(pg_admin, "planning", week_start=_WEEK - timedelta(days=14))
+        body = _get(client).json()
+        assert body["data"]["availability"] == []
+        assert body["available_actions"] == []
 
 
 class TestTheSelfScreenStaysInTheAskedStore:
