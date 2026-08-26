@@ -200,6 +200,14 @@ dev 서버가 아예 못 뜨고 `Timed out waiting 120000ms from config.webServe
 전송 잡음이 아니라 **dev 서버가 죽어 가고 있다는 신호**였고, 재시도는 그 신호를 정확히
 지웠을 것이다([[red-gate-hides-defects]]).
 
+⚠️ **증상 얼굴이 하나 더 있다: 테스트 표면이 404 를 준다** (2026-08-26 실측).
+`pnpm --dir web build` 뒤에 dev 스위트를 돌리자 `POST /api/test/session` 이 **404**,
+`POST /api/test/seed` 는 **매번 다른 테스트에서** `ECONNRESET` 였고 dev 서버 쪽에
+`⨯ uncaughtException: Error: aborted` 가 찍혔다. 404 는 게이트(`E2E_MOCK`)가 닫힌 것처럼
+읽혀서 **env 를 의심하게 만든다** — 실제로 `.env.local` 과 `webServer.env` 둘 다 `1` 이었다.
+범인은 `web/.next` 안에 프로덕션 산출물(`BUILD_ID`·`export-marker.json`)과 `dev/` 가 섞인 것이다.
+🥇 `web/.next` 를 지우면 낫는다(실측: 174/175 → **175/175**). **빌드는 항상 맨 마지막에** 돌린다.
+
 🥇 **스위트는 하나씩, 사이에 빌드를 끼우지 말고 돌린다.** 그렇게 하면 깨끗하다(실측:
 같은 커밋이 섞어 돌릴 때 2/6 실패, 단독으로 돌릴 때 131 전부 통과). 이미 깨졌으면
 `web/.next` 를 지우고 다시 만든다.
