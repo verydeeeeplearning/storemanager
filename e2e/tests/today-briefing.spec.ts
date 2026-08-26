@@ -9,6 +9,7 @@
  * E2E_MOCK=1 서버 훅(web/lib/manager-briefing-e2e.ts)이 seed 갈래별 fixture를 반환한다.
  */
 import { expect, test } from '../fixtures/seed-state';
+import { nameCell, rows } from '../fixtures/table';
 
 test('새 셸에서 브리핑 보드가 그대로 렌더된다', async ({ page, seedTo }) => {
   await seedTo('briefing:approval-pending');
@@ -21,8 +22,10 @@ test('새 셸에서 브리핑 보드가 그대로 렌더된다', async ({ page, 
 
   await test.step('결정 카드가 자기 상세로 이어진다', async () => {
     const decisions = page.getByRole('region', { name: '내 결정이 필요한 일' });
+    // 🔒 **이름 칸으로 좁힌다** — 결정 칸 링크도 접근 이름에 케이스 제목을 담는다
+    //    (리뷰 A-21). 제목만으로 찾으면 둘이 잡혀 strict mode 위반이 난다.
     await expect(
-      decisions.getByRole('link', { name: '성수점 우유 발주 단가 조정 승인' }),
+      nameCell(rows(decisions)).getByRole('link', { name: '성수점 우유 발주 단가 조정 승인' }),
     ).toBeVisible();
   });
 });

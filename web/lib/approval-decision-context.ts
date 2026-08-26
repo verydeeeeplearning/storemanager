@@ -17,6 +17,7 @@
  * 않고, 틀렸을 때 아무도 못 알아챈다.
  */
 
+import { ROLE_LABEL } from './role-label';
 import type { ApprovalKind } from '@/lib/approval-queue';
 
 /**
@@ -97,16 +98,27 @@ export function raisedByLabel(source: string): string {
  * 🔴 **모르는 역할을 빈칸으로 두면 안 된다.** 빈칸은 *"아무나 결정해도 된다"* 로 읽힌다 —
  *    이 화면에서 그 오독은 4-eyes 를 무력화한다.
  */
-const DECISION_ROLE: Record<string, string> = {
-  proposal_reviewer: '제안 검토자',
-  owner: '점주',
-  store_manager: '매장 관리자',
-  hq_admin: '본사 관리자',
-};
+/**
+ * 🔴 **이 레포에는 역할 어휘가 둘이다.**
+ *
+ * · 제품 어휘 — `ProductRole`(`store_manager`): 멤버십·초대가 쓴다
+ * · 커널 어휘 — RBAC(SPEC §5.4, `store_mgr`): 승인 요청의 `required_role` 이 쓴다
+ *
+ * 이 맵은 앞엣것만 알고 있었다. 그래서 에이전트가 만든 실행 승인이 `store_mgr` 을
+ * **그대로** 찍었다(시연 캡처 실측 2026-08-26). `store_manager` 항목이 있어서 화면을
+ * 봐도 *"번역은 되고 있다"* 로 읽혔다 — 있는데 **한 번도 맞지 않는 열쇠**였다
+ * ([[existence-check-is-not-correctness]]).
+ */
+/*
+  🔴 **여기에 표가 한 벌 더 있었다** (리뷰 F-04). `owner: '점주'` 라 셸 배지·명부와 다른
+     이름을 썼다 — 같은 사람이 화면을 옮길 때마다 다르게 불렸다.
+  🔒 커널 철자(`store_mgr`)와 결정 전용 역할(`proposal_reviewer`)도 이제 단일 출처가
+     안다. 여기에 남겨 두면 그 표가 두 번째 정본이 되고, 실제로 그렇게 됐었다.
+*/
 
 export function decisionRoleLabel(role: string): string {
   if (!role) return '담당자 미지정';
-  return DECISION_ROLE[role] ?? role;
+  return ROLE_LABEL[role] ?? role;
 }
 
 /**

@@ -19,6 +19,7 @@
  *    별개 문제고, 여기서 정할 일은 *이 화면이 한 목소리를 내는가* 다.
  */
 
+import { displayDateTime } from './display-date';
 import { STORE_STATE_LABEL } from '@/lib/onboarding-status';
 import { mapStage } from '@/lib/store-detail';
 
@@ -90,15 +91,7 @@ export function historyStepLabel(entry: StoreHistoryEntry): string {
 
 /** 언제. **서울 기준**이다 — 서버는 UTC 로 돌고 점주는 서울에 산다. */
 export function historyStepMoment(entry: StoreHistoryEntry): string {
-  const parsed = Date.parse(entry.occurredAt);
-  if (Number.isNaN(parsed)) return '';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(parsed));
+  return displayDateTime(entry.occurredAt) ?? '';
 }
 
 /**

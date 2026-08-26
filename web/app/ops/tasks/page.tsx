@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { GraceBanner } from '@/components/GraceBanner';
+import { NoStoreYet } from '@/components/NoStoreYet';
 import { StaffTaskBoard } from '@/components/StaffTaskBoard';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
@@ -31,15 +33,13 @@ export default async function StaffTasksPage() {
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      <BackLink href="/ops" label="운영" />
       {store ? (
         <StaffTaskBoard storeId={store.id} />
       ) : (
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">아직 등록한 매장이 없습니다.</p>
-          <p className="pending-wiring-owner">
-            매장을 먼저 등록하면 직원에게 업무를 지시할 수 있습니다.
-          </p>
-        </section>
+        <NoStoreYet>
+          매장을 먼저 등록하면 직원에게 업무를 지시할 수 있습니다.
+        </NoStoreYet>
       )}
     </AppShell>
   );

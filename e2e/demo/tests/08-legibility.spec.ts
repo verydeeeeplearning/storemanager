@@ -61,6 +61,10 @@ const TABLE_ROUTES = new Set<keyof typeof ROUTES>([
   // PLAN_56 Phase 8 — 캡처는 하면서 검사는 안 받던 화면 둘. 등재하니 곧바로 발화했다.
   'checklist',
   'inventory',
+  /* PLAN_59 Phase 4 — `/store/grants` 를 `ROUTES` 에 넣자마자 위 §🔒 의 **반대 방향**
+     단언이 발화했다(*"여기 없는데 표가 생겼다"*). 표 안에 누를 것이 6개 있으므로
+     `READ_ONLY_TABLE_ROUTES` 에는 넣지 않는다 — 제목 링크 3 · 공고 원문 3. */
+  'grants',
 ]);
 
 /**

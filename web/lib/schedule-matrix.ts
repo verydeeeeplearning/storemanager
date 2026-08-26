@@ -20,6 +20,7 @@
  *    의존을 끌고 오지 않는다.
  */
 
+import { displayTime, displayWeekday } from './display-date';
 import { seoulDate } from '@/lib/business-date';
 
 export type ScheduleAssignment = {
@@ -173,16 +174,10 @@ function longestRun(dates: readonly string[]): number {
 }
 
 /** `2026-08-25T09:00:00Z` → `18:00` (서울). 못 읽으면 `null`. */
-const SEOUL_HM = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Seoul',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
 
 export function seoulTime(iso: string): string | null {
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? null : SEOUL_HM.format(at);
+  return Number.isNaN(at.getTime()) ? null : displayTime(at);
 }
 
 /** `09:00–18:00` 한 줄. 시각을 못 읽으면 원문을 그대로 둔다 — 조용히 감추지 않는다. */
@@ -369,11 +364,10 @@ export function hoursLabel(minutes: number): string | null {
 }
 
 /** 요일 한 글자. 열 머리를 `2026-08-25` 로만 두면 무슨 요일인지 세어야 한다. */
-const SEOUL_DOW = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' });
 
 export function dayLabel(date: string): string {
   // 🔒 `YYYY-MM-DD` 를 `new Date` 에 넣으면 **UTC 자정**으로 읽힌다. 서울에서 그 순간은
   //    같은 날 09:00 이라 요일이 맞지만, 정오를 찍어 두면 어떤 시간대에서도 안 밀린다.
   const at = new Date(`${date}T12:00:00Z`);
-  return Number.isNaN(at.getTime()) ? '' : SEOUL_DOW.format(at);
+  return displayWeekday(at) ?? '';
 }

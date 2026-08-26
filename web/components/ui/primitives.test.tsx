@@ -21,8 +21,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import {
-  AlertBanner,
-  Block,
   BulkBar,
   DataTable,
   KeyValue,
@@ -32,24 +30,6 @@ import {
   Timeline,
   Stepper,
 } from './primitives';
-
-describe('Block — 구획', () => {
-  it('제목을 heading 으로 낸다', () => {
-    render(<Block title="승인 대기 2건">본문</Block>);
-    expect(screen.getByRole('heading', { name: '승인 대기 2건' })).toBeTruthy();
-  });
-
-  it('🔒 제목이 없으면 **빈 헤더를 남기지 않는다**', () => {
-    // 빈 헤더는 보이지 않는 여백을 만든다 — 운영 허브의 대량 여백이 이렇게 생겼다.
-    const { container } = render(<Block>본문</Block>);
-    expect(container.querySelector('.blk-h')).toBeNull();
-  });
-
-  it('제목 없이 extra 만 있어도 헤더가 선다', () => {
-    render(<Block extra={<span>보조</span>}>본문</Block>);
-    expect(screen.getByText('보조')).toBeTruthy();
-  });
-});
 
 describe('Stat — 지표 타일', () => {
   it('레이블·값·보조설명을 낸다', () => {
@@ -176,24 +156,6 @@ describe('BulkBar — 일괄 처리', () => {
       <BulkBar selectedCount={0} actions={<button type="button">승인</button>} />,
     );
     expect(container.firstChild).toBeNull();
-  });
-});
-
-describe('AlertBanner — 긴급', () => {
-  it('role=alert 로 즉시 읽힌다', () => {
-    render(<AlertBanner title="긴급 — 주방 안전 사고" detail="박알바 · 3분 전" />);
-    expect(screen.getByRole('alert')).toBeTruthy();
-  });
-
-  it('행동을 함께 낸다', () => {
-    render(
-      <AlertBanner
-        title="긴급"
-        detail="d"
-        action={<button type="button">지금 확인</button>}
-      />,
-    );
-    expect(screen.getByRole('button', { name: '지금 확인' })).toBeTruthy();
   });
 });
 

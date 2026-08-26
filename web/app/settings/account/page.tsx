@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 
 import { AppShell } from '@/components/AppShell';
 import { StaffAccount } from '@/components/StaffAccount';
@@ -36,9 +37,7 @@ export default async function OwnerAccountPage() {
       subtitle="내 역할과 소속"
       identity={identity}
     >
-      <p className="pending-wiring-owner">
-        <Link href="/settings">← 설정</Link>
-      </p>
+      <BackLink href="/settings" label="설정" />
 
       <StaffAccount
         role={identity.role}

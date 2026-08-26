@@ -43,7 +43,7 @@ export const primaryNav: readonly NavItem[] = [
   { key: 'notifications', label: '알림함', href: '/notifications', screen: 'W-NOTIF', icon: 'bell' },
   { key: 'ops', label: '운영', href: '/ops', screen: 'W-OPS', icon: 'ops' },
   { key: 'store', label: '매장', href: '/store', screen: 'W-STORE', icon: 'store' },
-  { key: 'onboarding', label: '등록 진행', href: '/onboarding', screen: 'W-ONB4', icon: 'grant' },
+  { key: 'onboarding', label: '등록 진행', href: '/onboarding', screen: 'W-ONB4', icon: 'register' },
   { key: 'settings', label: '설정', href: '/settings', screen: 'W-SET', icon: 'settings' },
 ];
 

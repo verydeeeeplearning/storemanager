@@ -32,11 +32,26 @@ export function canRevokeConsent(
   return record.subject_id === viewerId;
 }
 
-/** 남의 기록일 때 주체를 어떻게 표시하는가. 본인이면 표시하지 않는다. */
+/**
+ * 남의 기록일 때 주체를 어떻게 표시하는가. 본인이면 표시하지 않는다.
+ *
+ * 🔴 **원시 UUID 가 화면에 그대로 떴다** (리뷰 A-11):
+ *    `주체: 00000000-0000-4000-8000-0000000000a1`. 36자 식별자는 사람이 읽을 수 없고,
+ *    같은 열의 다른 행(`주체: local-dev-staff`)과 어휘도 갈린다.
+ * 🔒 **지우지는 않는다.** 본사가 이 목록으로 하는 일이 *어느 고객의 기록인지 대조하는
+ *    것*이라, 통째로 감추면 목록이 쓸모를 잃는다. UUID 모양일 때만 **앞 8자리**로
+ *    줄여 사람이 읽고 대조할 수 있게 한다 — 줄인 값도 같은 기록에 대해 늘 같다.
+ * ⚠️ UUID 가 아닌 식별자(`local-dev-staff`)는 이미 사람이 읽는 이름이므로 건드리지
+ *    않는다. 모양을 안 보고 자르면 뜻이 사라진다.
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function subjectLabel(
   record: { subject_id?: string },
   viewerId: string | null,
 ): string | null {
   if (!record.subject_id || record.subject_id === viewerId) return null;
-  return record.subject_id;
+  return UUID.test(record.subject_id)
+    ? `고객 ${record.subject_id.slice(0, 8)}`
+    : record.subject_id;
 }

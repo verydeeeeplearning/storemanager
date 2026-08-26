@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 import { AppShell } from '@/components/AppShell';
 import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { FeatureViewPanel } from '@/components/FeatureViewPanel';
 import { GraceBanner } from '@/components/GraceBanner';
+import { NoStoreYet } from '@/components/NoStoreYet';
 import { featureScreenOf, type FeatureId } from '@/lib/feature-screens';
 import { loadFeatureView } from '@/lib/feature-server';
 import type { FeatureView } from '@/lib/feature-views';
@@ -76,16 +78,11 @@ export async function FeatureScreenShell({
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
-      <p className="pending-wiring-owner">
-        <Link href="/store">← 매장</Link>
-      </p>
+      <BackLink href="/store" label="매장" />
       {load === null ? (
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">아직 등록한 매장이 없습니다.</p>
-          <p className="pending-wiring-owner">
-            <Link href="/onboarding">등록 진행</Link>에서 매장을 먼저 등록해 주세요.
-          </p>
-        </section>
+        <NoStoreYet>
+          <Link href="/onboarding">등록 진행</Link>에서 매장을 먼저 등록해 주세요.
+        </NoStoreYet>
       ) : load.kind === 'ok' ? (
         (body?.(load.data) ?? <FeatureViewPanel view={load.data} />)
       ) : (

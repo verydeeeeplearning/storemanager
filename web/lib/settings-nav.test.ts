@@ -3,7 +3,14 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { SETTINGS_ENTRIES, blockedEntries, readyEntries } from '@/lib/settings-nav';
+import { ICON_NAMES } from '@/lib/icons';
+import {
+  SETTINGS_ENTRIES,
+  SETTINGS_GROUPS,
+  blockedEntries,
+  groupedEntries,
+  readyEntries,
+} from '@/lib/settings-nav';
 
 /**
  * 설정 허브가 **실재하고 올바른** 화면을 가리키는가 (PLAN_49 M3 · 데모 `W-SET`).
@@ -84,6 +91,8 @@ describe('설정 허브 레지스트리', () => {
         href: '/x',
         label: 'x',
         description: 'x',
+        icon: 'lock',
+        group: 'account',
         upstream: null,
         state: { kind: 'blocked', reason: '짧음', unblock: '짧음' },
       }),
@@ -102,14 +111,61 @@ describe('설정 허브 레지스트리', () => {
 
   it('🔒 허브 화면이 모든 항목을 링크한다 — 고아 없음', () => {
     const hub = readFileSync(join(APP, 'settings', 'page.tsx'), 'utf8');
-    // 레지스트리를 순회해 그리므로 하드코딩 링크가 아니어야 한다.
-    expect(hub).toContain('SETTINGS_ENTRIES');
+    /*
+      🔴 종전에는 `toContain('SETTINGS_ENTRIES')` 였다. 그것은 **한 함수 이름**을 지켰을
+         뿐이라 2026-08-26 에 화면이 `groupedEntries()` 로 바뀌자 곧바로 빨개졌다 —
+         지키려던 사실(*"경로를 손으로 적지 않는다"*)은 그대로인데.
+      🔒 그래서 이름 대신 **사실**을 센다: 허브 소스에 `/settings/...` 리터럴이 없어야 한다.
+         레지스트리를 어떤 이름으로 순회하든 이 검사는 그대로 성립한다.
+    */
+    expect(hub).toMatch(/settings-nav/);
     expect(hub).not.toContain('PendingWiring');
+    const hardcoded = [...hub.matchAll(/['"]\/settings\/[a-z-]+['"]/g)].map((m) => m[0]);
+    expect(hardcoded, `허브가 경로를 손으로 적는다: ${hardcoded.join(', ')}`).toEqual([]);
+  });
+
+  it('🔒 위 검사가 공허하지 않다 — 리터럴이 있으면 잡는다 (양성 대조)', () => {
+    const fake = `<Link href="/settings/billing">결제</Link>`;
+    expect([...fake.matchAll(/['"]\/settings\/[a-z-]+['"]/g)]).toHaveLength(1);
   });
 
   it('🔒 준비된 항목은 실제 상류 경로를 명시한다', () => {
     for (const entry of readyEntries()) {
       expect(entry.upstream, `${entry.id}: 상류 경로가 없다`).toMatch(/^\/api\//);
     }
+  });
+
+  /* ───────────────────────────────────────────────────────────────────────────
+     묶음과 아이콘 (2026-08-26 — 평면 목록 → 허브 카드)
+     ─────────────────────────────────────────────────────────────────────────── */
+
+  it('모든 항목이 실재하는 아이콘을 쓴다', () => {
+    // 오타는 렌더에 성공한다 — `<use>` 가 없는 심볼을 가리키면 **빈 칸**이 될 뿐이다.
+    for (const entry of SETTINGS_ENTRIES) {
+      expect(ICON_NAMES, `${entry.id}: ${entry.icon} 는 없는 아이콘이다`).toContain(entry.icon);
+    }
+  });
+
+  it('🔒 묶음이 항목을 하나도 흘리지 않는다', () => {
+    // `groupedEntries()` 는 어느 묶음에도 없는 항목을 **조용히 버린다**(주석 참조).
+    // 그 침묵을 여기서 깬다 — 합계가 전체와 같아야 한다.
+    const grouped = groupedEntries().flatMap((group) => group.entries);
+    expect(grouped.map((entry) => entry.id).sort()).toEqual(
+      SETTINGS_ENTRIES.map((entry) => entry.id).sort(),
+    );
+  });
+
+  it('🔒 묶음이 순서를 갖고, 빈 묶음은 나오지 않는다', () => {
+    const ids = groupedEntries().map((group) => group.id);
+    // 레지스트리 순서를 그대로 따른다(부분 수열).
+    expect(ids).toEqual(SETTINGS_GROUPS.map((group) => group.id).filter((id) => ids.includes(id)));
+    for (const group of groupedEntries()) {
+      expect(group.entries.length, `${group.id}: 빈 묶음`).toBeGreaterThan(0);
+    }
+  });
+
+  it('🔒 한 묶음이 전부를 삼키지 않았다 — 분류가 실제로 나뉜다', () => {
+    // 전부 같은 묶음이면 위 두 검사는 통과하는데 화면은 다시 평면 목록이다.
+    expect(groupedEntries().length).toBeGreaterThanOrEqual(2);
   });
 });

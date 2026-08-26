@@ -10,11 +10,22 @@
  * 되면 한쪽만 고쳐지고 두 센서가 **다른 답**을 내면서 둘 다 맞아 보인다.
  */
 
-/** sRGB 상대 휘도. 입력은 `#rrggbb` 또는 `rrggbb`. */
+/**
+ * sRGB 상대 휘도. 입력은 `#rrggbb` · `rrggbb` · `#rgb` · `rgb`.
+ *
+ * 🔴 **3자리를 받지 않아 토큰 하나가 계산 밖에 있었다** (2026-08-26). `--panel: #fff` 는
+ *    CSS 로는 완전히 정상인데 이 함수가 던져서, 그 면 위의 대비를 재려는 센서가 통째로
+ *    실패했다. 색을 6자리로 고쳐 쓰는 것은 토큰 파일을 계산기 사정에 맞추는 일이므로
+ *    **계산기 쪽을 넓혔다.**
+ */
 export function relativeLuminance(hex: string): number {
-  const h = hex.replace('#', '');
+  const raw = hex.replace('#', '');
+  // `#rgb` → `#rrggbb`. CSS 가 허용하는 축약형이므로 토큰에 그대로 있을 수 있다.
+  const h = /^[0-9a-fA-F]{3}$/.test(raw)
+    ? raw.split('').map((c) => c + c).join('')
+    : raw;
   if (!/^[0-9a-fA-F]{6}$/.test(h)) {
-    throw new Error(`6자리 hex 가 아니다: ${hex}`);
+    throw new Error(`3자리 또는 6자리 hex 가 아니다: ${hex}`);
   }
   const channels = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));

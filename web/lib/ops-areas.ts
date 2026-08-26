@@ -58,7 +58,9 @@ export const OPS_AREAS: readonly OpsArea[] = [
     label: '근무표',
     approvalBoundary: '근무표 확정은 점주 승인 없이 일어나지 않습니다.',
     href: '/ops/schedule',
-    hrefLabel: '근무표 보기',
+    // 🔴 `근무표 보기` 였는데 도착 화면 제목은 `근무표 확정` 이다 (리뷰 A-09) —
+    //    *보기* 를 약속하고 *확정* 화면을 열었다.
+    hrefLabel: '근무표 확정 보기',
   },
   {
     id: 'F04',

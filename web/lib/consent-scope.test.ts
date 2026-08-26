@@ -53,4 +53,32 @@ describe('주체 표시', () => {
     expect(subjectLabel({ subject_id: OWNER }, OWNER)).toBeNull();
     expect(subjectLabel({}, OWNER)).toBeNull();
   });
+
+  /*
+    🔴 **원시 UUID 가 화면에 그대로 떴다** (리뷰 A-11):
+       `주체: 00000000-0000-4000-8000-0000000000a1`. 같은 열의 다른 행은
+       `주체: local-dev-staff` 라 한 칸에 두 어휘가 섞였다.
+    🔒 줄이되 **버리지 않는다** — 본사가 이 목록으로 하는 일이 대조라서, 통째로 감추면
+       목록이 쓸모를 잃는다.
+  */
+  it('UUID 주체는 사람이 읽을 수 있게 줄인다', () => {
+    const uuid = '00000000-0000-4000-8000-0000000000a1';
+    expect(subjectLabel({ subject_id: uuid }, OWNER)).toBe('고객 00000000');
+  });
+
+  it('🔒 같은 기록은 늘 같은 표시가 된다 (대조 가능성)', () => {
+    const uuid = '3f2a11bc-0000-4000-8000-0000000000a1';
+    expect(subjectLabel({ subject_id: uuid }, OWNER)).toBe(subjectLabel({ subject_id: uuid }, OWNER));
+    // 🔒 다른 고객은 다르게 보여야 한다 — 같아 보이면 대조가 거짓말이 된다.
+    expect(subjectLabel({ subject_id: uuid }, OWNER)).not.toBe(
+      subjectLabel({ subject_id: '00000000-0000-4000-8000-0000000000a1' }, OWNER),
+    );
+  });
+
+  it('🔒 UUID 가 아닌 이름은 자르지 않는다 (음성 대조)', () => {
+    // ⚠️ 모양을 안 보고 자르면 `local-dev-staff` 가 `고객 local-de` 가 된다 —
+    //    읽을 수 있던 이름을 읽을 수 없게 만드는 셈이다.
+    expect(subjectLabel({ subject_id: 'local-dev-staff' }, OWNER)).toBe('local-dev-staff');
+    expect(subjectLabel({ subject_id: 'cs9-demo-cust-24@광안점' }, OWNER)).toBe('cs9-demo-cust-24@광안점');
+  });
 });

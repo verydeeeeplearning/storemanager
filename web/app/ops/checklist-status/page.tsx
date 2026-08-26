@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { ChecklistJudgmentBoard } from '@/components/ChecklistJudgmentBoard';
 import { InspectionSessionList } from '@/components/InspectionSessionList';
 import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { GraceBanner } from '@/components/GraceBanner';
+import { NoStoreYet } from '@/components/NoStoreYet';
 import { loadAssigneeNames, loadChecklistBoard, seoulToday } from '@/lib/ops-deep-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
@@ -56,13 +58,11 @@ export default async function ChecklistStatusPage() {
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      <BackLink href="/ops" label="운영" />
       {board === null ? (
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">아직 등록한 매장이 없습니다.</p>
-          <p className="pending-wiring-owner">
-            매장을 먼저 등록하면 체크리스트 현황을 볼 수 있습니다.
-          </p>
-        </section>
+        <NoStoreYet>
+          매장을 먼저 등록하면 체크리스트 현황을 볼 수 있습니다.
+        </NoStoreYet>
       ) : board.kind === 'ok' ? (
         <ChecklistJudgmentBoard
           assigneeNames={assigneeNames}

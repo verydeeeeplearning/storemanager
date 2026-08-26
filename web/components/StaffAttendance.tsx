@@ -1,5 +1,6 @@
 'use client';
 
+import { displayDateWeekday } from '@/lib/display-date';
 import { useCallback, useEffect, useState, useTransition } from 'react';
 
 import {
@@ -39,11 +40,7 @@ function shiftMonth(month: string, delta: number): string {
 }
 
 function dayLabel(workDate: string): string {
-  const parsed = Date.parse(`${workDate}T00:00:00+09:00`);
-  if (Number.isNaN(parsed)) return workDate;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short',
-  }).format(new Date(parsed));
+  return displayDateWeekday(`${workDate}T00:00:00+09:00`) ?? workDate;
 }
 
 export function StaffAttendance({ staffId }: { staffId: string }) {
@@ -166,7 +163,7 @@ export function StaffAttendance({ staffId }: { staffId: string }) {
         </div>
 
         {rows.kind === 'loading' ? (
-          <p className="reg-hint" role="status">근태 기록을 불러오는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">근태 기록을 불러오는 중입니다.</p>
         ) : rows.kind === 'failed' ? (
           // 🔒 실패를 "기록 없음" 으로 그리지 않는다. 직원이 자기 근무가 기록되지 않았다고
           //    읽으면 정정 요청이라는 진짜 수단 대신 점주에게 전화한다.

@@ -60,8 +60,21 @@ describe('기능 화면 레지스트리', () => {
 
   it('🔒 `/store` 가 레지스트리로 링크한다 — 하드코딩 금지', () => {
     const store = readFileSync(join(APP, 'store', 'page.tsx'), 'utf8');
-    expect(store).toContain('featureScreenOf');
+    /*
+      🔴 종전에는 `toContain('featureScreenOf')` 였다. 그것은 **함수 이름 하나**를 지켰을
+         뿐이라, 2026-08-26 에 화면이 `featureDestination`(그 함수를 안에서 부르는 합성
+         레지스트리)으로 바뀌자 곧바로 빨개졌다 — 지키려던 사실은 그대로인데.
+      🔒 이름 대신 **사실**을 센다: 화면 소스에 `/store/...` 경로 리터럴이 없어야 한다.
+    */
+    expect(store).toMatch(/feature-(screens|destinations)/);
     expect(store).toContain('<Link');
+    const hardcoded = [...store.matchAll(/['"]\/store\/[a-z-]+['"]/g)].map((m) => m[0]);
+    expect(hardcoded, `화면이 경로를 손으로 적는다: ${hardcoded.join(', ')}`).toEqual([]);
+  });
+
+  it('🔒 위 검사가 공허하지 않다 — 리터럴이 있으면 잡는다 (양성 대조)', () => {
+    const fake = `<Link href="/store/margin">마진</Link>`;
+    expect([...fake.matchAll(/['"]\/store\/[a-z-]+['"]/g)]).toHaveLength(1);
   });
 
   it('질의문자열이 기능마다 올바른 표기를 쓴다', () => {

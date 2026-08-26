@@ -6,7 +6,7 @@ import {
   DEMO_STORE_COUNT,
   ROUTES,
 } from '../harness';
-import { actionCell, rows } from '../../fixtures/table';
+import { actionCell, nameCell, rows } from '../../fixtures/table';
 
 /**
  * **S1 — 오늘 (`/today`). 이 데모의 핵심 1분** (`11_시연_시나리오` §1 S1).
@@ -82,7 +82,8 @@ test('S1-③ 카드 3장이 매장명 · 무슨 일 · 근거 건수를 말한�
       //    칸으로 잡아야 둘을 붙여 적어 둔 문자열에 의존하지 않는다.
       await expect(card.getByRole('cell', { name: demo.store, exact: true })).toBeVisible();
       await expect(card.getByRole('cell', { name: demo.feature, exact: true })).toBeVisible();
-      await expect(card.getByRole('link', { name: demo.title })).toBeVisible();
+      // 🔒 **이름 칸으로 좁힌다** — 결정 칸 링크도 접근 이름에 제목을 담는다(리뷰 A-21).
+      await expect(nameCell(card).getByRole('link', { name: demo.title })).toBeVisible();
       // 근거가 붙는다는 것이 "그냥 알림이 아니다" 의 증거다.
       await expect(card.getByRole('cell', { name: /^\d+건$/ })).toBeVisible();
     });

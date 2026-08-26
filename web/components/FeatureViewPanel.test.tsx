@@ -230,7 +230,7 @@ describe('FeatureViewPanel — 목록에서 상세로 들어간다', () => {
         }}
       />,
     );
-    const link = screen.getByRole('link', { name: '공고 원문 보기' });
+    const link = screen.getByRole('link', { name: /공고 원문 보기 \(새 창\)$/ });
     expect(link.getAttribute('href')).toBe('https://www.bizinfo.go.kr/x');
     expect(link.getAttribute('target')).toBe('_blank');
     // 🔒 `noopener` 가 없으면 새 탭이 `window.opener` 로 이 페이지를 조작할 수 있다.

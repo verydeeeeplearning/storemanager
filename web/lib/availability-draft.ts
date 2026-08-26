@@ -1,4 +1,5 @@
 import { koreaTimestamp } from '@/lib/attendance-history';
+import { displayTime } from './display-date';
 import { seoulDate } from '@/lib/business-date';
 import type { StaffAvailability } from '@/lib/staff-schedule';
 
@@ -55,12 +56,7 @@ function dayOf(iso: string): string {
 }
 
 function clockOf(iso: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Seoul',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date(iso));
+  return displayTime(iso) ?? iso;
 }
 
 /**

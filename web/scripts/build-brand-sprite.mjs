@@ -32,18 +32,18 @@ const ASSETS = [
   //    `BrandMark` 호출처를 한 곳도 건드리지 않는다.
   { id: 'brand-mark', file: 'H-mascot-logo/CS9-pine-mark.svg', use: '내비·헤더 브랜드 심볼 (최소 32px)' },
   { id: 'brand-lockup', file: 'H-mascot-logo/CS9-pine-lockup.svg', use: '로그인 서비스 락업 (최소 120px)' },
-  { id: 'brand-wave', file: 'D-kitsch/D5-body-wave.svg', use: '온보딩 첫 화면 · 직원 합류 (최소 64px)' },
-  { id: 'brand-thumbsup', file: 'I-comic-expressions/I4-deadpan-thumbsup.svg', use: '등록 완료 · 축하 (최소 64px)' },
-  { id: 'brand-shrug', file: 'I-comic-expressions/I2-sideeye-shrug.svg', use: 'D-day 도달 — 예상된 상황 안내 (최소 64px)' },
+  { id: 'brand-wave', file: 'D-kitsch/D5-body-wave.svg', use: '온보딩 첫 화면 · 직원 합류 (최소 64px)', title: '마이파이소 마스코트 — 인사' },
+  { id: 'brand-thumbsup', file: 'I-comic-expressions/I4-deadpan-thumbsup.svg', use: '등록 완료 · 축하 (최소 64px)', title: '마이파이소 마스코트 — 잘했어요' },
+  { id: 'brand-shrug', file: 'I-comic-expressions/I2-sideeye-shrug.svg', use: 'D-day 도달 — 예상된 상황 안내 (최소 64px)', title: '마이파이소 마스코트 — 어쩔 수 없어요' },
   // J 계열 = 서비스 아이콘. 길찾기(내비·허브 카드) 자리에만 쓰고 데이터 표에는 넣지 않는다
   // (`캐릭터/README` 규칙 6). 🔒 세트가 6종뿐이라 알림함·등록 진행·설정에는 대응 아이콘이
   // **없다** — 억지로 끼워 맞추지 않고 그 셋은 이모지로 둔다(데모 `NAVITEMS` 주석과 동일 판단).
-  { id: 'brand-today', file: 'J-service-icons/J1-dashboard.svg', use: '내비 "오늘" (24px)' },
-  { id: 'brand-store', file: 'J-service-icons/J2-inventory.svg', use: '내비 "매장" (24px)' },
-  { id: 'brand-ops', file: 'J-service-icons/J3-schedule.svg', use: '내비 "운영" (24px)' },
+  { id: 'brand-today', file: 'J-service-icons/J1-dashboard.svg', use: '내비 "오늘" (24px)', title: '오늘' },
+  { id: 'brand-store', file: 'J-service-icons/J2-inventory.svg', use: '내비 "매장" (24px)', title: '매장' },
+  { id: 'brand-ops', file: 'J-service-icons/J3-schedule.svg', use: '내비 "운영" (24px)', title: '운영' },
 ];
 
-function symbolFrom({ id, file }) {
+function symbolFrom({ id, file, title: override }) {
   const raw = readFileSync(join(DESIGN, file), 'utf8');
   const open = raw.match(/<svg\b[^>]*>/);
   if (!open) throw new Error(`${file}: <svg> 여는 태그를 찾지 못했다`);
@@ -51,8 +51,19 @@ function symbolFrom({ id, file }) {
   if (!viewBox) throw new Error(`${file}: viewBox 가 없다 — 크기 대응이 불가능하다`);
   const label = open[0].match(/aria-label="([^"]*)"/);
   const inner = raw.slice(open.index + open[0].length, raw.lastIndexOf('</svg>')).trim();
-  // 🔒 스크린리더 문자열만 정규화한다. 색·경로는 원본 그대로 옮긴다.
-  const title = (label ? label[1] : id).replace(/MyPieSo/g, '마이파이소');
+  /*
+    🔒 **스크린리더 문자열만 정규화한다.** 색·경로는 원본 그대로 옮긴다.
+
+    🔴 원본 `aria-label` 은 디자인툴 설명이다 — `MyPieSo dashboard service icon` ·
+       `… dimensional deadpan thumbs-up mascot with round glasses` (리뷰 F-10). 영문인 것도
+       문제지만 **뜻이 어긋난 것**이 더 나쁘다: `brand-store` 는 내비 `매장` 에 쓰이는데
+       title 은 `inventory` 였다. 눈으로는 안 보이는 표면이라 화면을 아무리 봐도 못 찾는다.
+
+    ⚠️ 그래서 **제품 어휘는 위 표가 소유한다**(`title`). 원본을 고치지 않는 이유는
+       위 머리말 그대로다 — `design/캐릭터/svg/` 는 디자인 소유다. 표에 `title` 이 없으면
+       종전대로 원본 라벨을 정규화해 쓴다(브랜드 심볼·락업이 그 경우다).
+  */
+  const title = override ?? (label ? label[1] : id).replace(/MyPieSo/g, '마이파이소');
   return `  <symbol id="${id}" viewBox="${viewBox[1]}"><title>${title}</title>\n${inner}\n  </symbol>`;
 }
 

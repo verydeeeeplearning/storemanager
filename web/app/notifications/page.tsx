@@ -4,11 +4,8 @@ import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { InboxInfoPanel } from '@/components/InboxInfoPanel';
 import { InboxItemCard } from '@/components/InboxItemCard';
-import { UrgentInterrupt } from '@/components/UrgentInterrupt';
-import { getVerifiedIdentity } from '@/lib/auth';
 import { briefingScope } from '@/lib/briefing-scope';
-import { triage } from '@/lib/briefing-triage';
-import { loadManagerBriefing } from '@/lib/manager-server';
+import { loadTodayBriefing } from '@/lib/manager-server';
 import { dueSoonCount, inboxItemView } from '@/lib/inbox-item';
 import { inboxInfo, inboxSections } from '@/lib/notification-inbox';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
@@ -31,12 +28,9 @@ const TONE: Record<string, string> = {
 };
 
 export default async function NotificationsPage() {
-  const [identity, shellIdentity, status] = await Promise.all([
-    getVerifiedIdentity(),
-    loadShellIdentity(),
-    loadOnboardingStatus(),
-  ]);
-  const briefing = await loadManagerBriefing(identity);
+  const [shellIdentity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
+  // 🔒 셸이 긴급 배너를 그리려고 읽는 것과 **같은 호출**이다 (리뷰 A-20).
+  const briefing = await loadTodayBriefing();
   const sections = inboxSections(briefing);
   const info = inboxInfo(briefing);
   // 🔒 매장 수의 단일 출처. `/today` 의 `BriefingBoard` 가 부르는 것과 같은 함수다.
@@ -53,12 +47,7 @@ export default async function NotificationsPage() {
       title="알림함"
       subtitle="긴급 · 결정 · 대기 · 정보"
       identity={shellIdentity}
-      banner={
-        <>
-          <UrgentInterrupt items={triage(briefing).urgent} />
-          <GraceBanner status={status} />
-        </>
-      }
+      banner={<GraceBanner status={status} />}
     >
       {/*
         🔒 브리핑 조건문 **바깥**에 둔다. 안에 두면 브리핑이 한 번 실패할 때 승인함 입구까지

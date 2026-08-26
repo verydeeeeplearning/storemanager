@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { displayDateWeekday } from '@/lib/display-date';
 import { notFound } from 'next/navigation';
 import { AppNav } from '@/components/AppNav';
 import { DelegationPolicySurface } from '@/components/DelegationPolicySurface';
@@ -33,13 +34,7 @@ export default async function SurfacePage({ params }: Props) {
   const identity = await getVerifiedIdentity();
   const managerSurface = surface === 'owner' || surface === 'hq';
   const briefing = managerSurface ? await loadManagerBriefing(identity) : null;
-  const date = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  }).format(new Date());
+  const date = displayDateWeekday(new Date(), { weekday: 'long' }) ?? '';
   // 🔒 `identity.role` 을 그대로 그리면 화면에 `owner` 가 뜬다. 새 셸(`AppShell`)은
   //    `loadShellIdentity` 로 사람 말을 만들고 있었는데 이 구 셸만 원문이었다.
   const role = identity ? (await loadShellIdentity()).role : '로그인 필요';

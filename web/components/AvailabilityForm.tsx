@@ -1,5 +1,6 @@
 'use client';
 
+import { displayDateTime } from '@/lib/display-date';
 import { useEffect, useState } from 'react';
 
 import {
@@ -39,11 +40,9 @@ import { dayLabel, type StaffAvailability } from '@/lib/staff-schedule';
 const CHOICES: readonly DayChoice[] = ['unset', 'available', 'unavailable'];
 
 function deadlineLabel(value: string | null): string | null {
-  const parsed = value ? Date.parse(value) : Number.NaN;
-  if (Number.isNaN(parsed)) return null;
-  const when = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(parsed));
+  const when = displayDateTime(value);
+  if (when === null) return null;
+  const parsed = Date.parse(value as string);
   // 🔒 지났다고 "낼 수 없습니다" 라고 쓰지 않는다 — 실제로는 낼 수 있다.
   return parsed < Date.now()
     ? `입력 마감(${when})이 지났습니다. 지금 내면 다음 근무표 작성에 반영될 수 있습니다.`
@@ -176,7 +175,7 @@ export function AvailabilityForm({
       </ul>
 
       {issues.length > 0 ? (
-        <ul className="shell-warn">
+        <ul className="shell-warn" role="status">
           {issues.map((issue) => (
             <li key={issue}>{issue}</li>
           ))}

@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { InspectionSession } from '@/components/InspectionSession';
+import { NoStoreYet } from '@/components/NoStoreYet';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
 
@@ -44,21 +46,16 @@ export default async function InspectionSessionPage({
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
-      <p className="pending-wiring-owner">
-        <Link href="/ops/checklist-status">← 체크리스트 현황</Link>
-      </p>
+      <BackLink href="/ops/checklist-status" label="체크리스트 현황" />
 
       {store ? (
         <InspectionSession sessionId={sessionId} storeId={store.id} />
       ) : (
         /* 🔒 매장이 없으면 **부르지 않는다.** 빈 storeId 로 질의하면 400 이 뜨고, 화면은
             "매장을 다시 선택해 주세요" 라고 말하는데 사용자에게는 고를 매장이 없다. */
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">아직 등록한 매장이 없습니다.</p>
-          <p className="pending-wiring-owner">
-            <Link href="/onboarding">등록 진행</Link>에서 매장을 먼저 등록해 주세요.
-          </p>
-        </section>
+        <NoStoreYet>
+          <Link href="/onboarding">등록 진행</Link>에서 매장을 먼저 등록해 주세요.
+        </NoStoreYet>
       )}
     </AppShell>
   );

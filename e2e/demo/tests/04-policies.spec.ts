@@ -143,7 +143,10 @@ test('S4-⑥ 🔴 한도·보고·보관이 화면에 뜬다 (그전에는 저�
 
   await test.step('보고 주기·보고 순서·보관 기간도 사람 말이다', async () => {
     await expect(detail).toContainText('매일 오전 9시');
-    await expect(detail).toContainText('담당자 → 점주');
+    // 🔴 `담당자 → 점주` 였다. 이 테넌트의 `owner` 는 **가맹 본사**이고 셸 배지·명부가
+    //    이미 그렇게 부르는데 보고 순서만 다른 이름을 썼다 — 한 제품이 같은 사람을 두
+    //    이름으로 불렀다(리뷰 F-04). 앱이 사실을 얻은 쪽이므로 spec 을 고친다.
+    await expect(detail).toContainText('담당자 → 본사 관리자');
     await expect(detail).toContainText('일');
   });
 

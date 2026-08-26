@@ -117,11 +117,43 @@ describe('MemberRoster — 명부가 표가 된다', () => {
     expect(screen.getByText(/내보내는 기능은 아직 없습니다/)).toBeTruthy();
   });
 
+  /*
+    🔴 이 검사는 원래 **문구**(`확인하지 못한 것입니다`)를 붙잡고 있었다. 실패 표현을
+       한 뼈대로 모으며(PLAN_59 Phase 5) 문구가 `failureCopy` 소유로 옮겨 가자 빨개졌는데,
+       **지키려던 사실은 그대로 참이었다** — 못 불러온 것을 "아무도 없다" 로 그리지 않는다.
+    🔒 그래서 새 문구로 갈아 끼우지 않고 **사실로 다시 적는다**([[refactor-blinds-the-sensor]]):
+       ① 표를 그리지 않는다 ② 실패 표면이 선다 ③ 다시 시도할 길이 있다.
+  */
   it('🔒 못 불러온 것을 "아무도 없다"로 그리지 않는다', async () => {
     vi.stubGlobal('fetch', async () => new Response('', { status: 500 }));
-    render(<MemberRoster />);
+    const { container } = render(<MemberRoster />);
 
-    await waitFor(() => expect(screen.getByText(/확인하지 못한 것입니다/)).toBeTruthy());
+    await waitFor(() =>
+      expect(container.querySelector('[data-surface-state="failed"]')).toBeTruthy(),
+    );
+    // ① 빈 표를 그리면 "아무도 없다" 가 된다.
     expect(screen.queryByRole('table')).toBeNull();
+    // ② 실패는 낭독기에도 도달한다.
+    expect(screen.getByRole('alert')).toBeTruthy();
+    // ③ 다시 시도하면 열릴 수 있는 실패이므로 그 길이 있어야 한다.
+    expect(screen.getByRole('button', { name: /다시 불러오기/ })).toBeTruthy();
+  });
+
+  it('🔒 게이트(503)는 장애와 다른 화면을 낸다 — 재시도를 권하지 않는다', async () => {
+    /* 🔒 이 구별이 없으면 점주는 **열리지 않을 새로고침**을 반복한다. 판정은 본문의
+       명시 신호(`code`)로만 한다 — 503 전체를 게이트로 접으면 진짜 장애가 "준비 중" 으로
+       위장된다. */
+    vi.stubGlobal('fetch', async () =>
+      new Response(JSON.stringify({ code: 'manager_upstream_feature_disabled' }), {
+        status: 503,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const { container } = render(<MemberRoster />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-surface-state="gated"]')).toBeTruthy(),
+    );
+    expect(screen.queryByRole('button', { name: /다시 불러오기/ })).toBeNull();
   });
 });

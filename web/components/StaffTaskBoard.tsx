@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 import { seoulToday } from '@/lib/business-date';
@@ -17,6 +18,9 @@ import {
   type AssignableMember,
   type StaffTask,
 } from '@/lib/staff-tasks';
+import { SurfaceState } from '@/components/SurfaceState';
+import type { OpsLoad } from '@/lib/ops-deep';
+import { combineLoads, loadSurface } from '@/lib/surface-load';
 
 /**
  * 업무 지시 (PLAN_54 C5 Phase 6).
@@ -35,19 +39,14 @@ import {
  *    하면 사용자는 100% 틀리고(그 값은 인증 id 다) 실패는 폼을 다 채운 뒤에 온다.
  */
 
-type Load =
-  | { kind: 'loading' }
-  | { kind: 'failed' }
-  | { kind: 'forbidden' }
-  | { kind: 'ok'; tasks: StaffTask[]; members: AssignableMember[] };
-
-async function readList<T>(url: string, parse: (payload: unknown) => T | null) {
-  const response = await fetch(url, { cache: 'no-store' });
-  // 🔒 권한 없음은 장애가 아니다 — 다시 눌러도 달라지지 않는다.
-  if (response.status === 403) return 'forbidden' as const;
-  if (!response.ok) return null;
-  return parse(await response.json().catch(() => null));
-}
+/*
+  🔴 종전 `Load` 는 403 만 갈라내고 나머지를 `failed` 하나로 접었다 — 기능 게이트(503)와
+     일시 장애(500)가 같은 화면이 됐다(리뷰 B-02). 게다가 실패하면 **화면이 통째로
+     사라져서**(제목·폼·이동 링크가 전부 없어져 조작 요소 0개) 다시 시도할 길도, 다른
+     데로 갈 길도 화면 안에 없었다(리뷰 B-12).
+  🔒 판정은 `loadSurface`/`combineLoads` 가 한다. 이 화면은 **무엇을 읽는지**만 안다.
+*/
+type Load = { kind: 'loading' } | OpsLoad<[StaffTask[], AssignableMember[]]>;
 
 /**
  * 담당자 선택칸의 *"시스템이 고르게 하기"* 값.
@@ -85,29 +84,15 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
       ? staffTaskAutoAssignBody({ storeId, title, dueDate, dueTime })
       : staffTaskBody({ storeId, assigneeId: who, title, dueDate });
 
-  const reload = useCallback(async () => {
-    // 🔴 `try` 가 없으면 연결이 끊겼을 때 이 promise 가 그냥 reject 되고, 화면은
-    //    **영원히 "불러오는 중"** 에 머문다. 실패 문구를 정성껏 써 놓고 그 자리에
-    //    도달하지 못하는 모양이다 — 로딩은 오류로 안 보이므로 아무도 신고하지 않는다.
-    let tasks: Awaited<ReturnType<typeof readList<StaffTask[]>>>;
-    let members: Awaited<ReturnType<typeof readList<AssignableMember[]>>>;
-    try {
-      [tasks, members] = await Promise.all([
-        readList(`/api/staff-tasks?${scope}`, parseTaskList),
-        readList(`/api/assignable-members?${scope}`, parseAssignableMembers),
-      ]);
-    } catch {
-      return setLoad({ kind: 'failed' });
-    }
-    if (tasks === 'forbidden' || members === 'forbidden') {
-      return setLoad({ kind: 'forbidden' });
-    }
-    // 🔒 못 불러온 것을 "업무가 없다" 로 그리지 않는다 — 정반대 결론을 부른다.
-    if (tasks === null || members === null) return setLoad({ kind: 'failed' });
-    setLoad({ kind: 'ok', tasks, members });
-    setAssigneeId((current) =>
-      members.some((member) => member.assigneeId === current) ? current : '',
-    );
+  const reload = useCallback(async (signal?: AbortSignal) => {
+    setLoad({ kind: 'loading' });
+    const [tasks, members] = await Promise.all([
+      loadSurface(`/api/staff-tasks?${scope}`, parseTaskList, signal),
+      loadSurface(`/api/assignable-members?${scope}`, parseAssignableMembers, signal),
+    ]);
+    // 🔒 `null` = 중단. 화면을 떠난 요청을 오류로 그리지 않는다.
+    if (!tasks || !members) return;
+    setLoad(combineLoads(tasks, members));
   }, [scope]);
 
   useEffect(() => {
@@ -185,23 +170,25 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
     }
   }
 
-  if (load.kind === 'loading') {
+  if (load.kind !== 'ok') {
+    /* 🔴 종전에는 여기서 **문장 하나만** 돌려줘서 화면이 통째로 사라졌다(리뷰 B-12:
+       본문 43자 · 조작 요소 0개 — 레일로만 나갈 수 있었다).
+       🔒 실패한 것은 목록뿐이므로 **제목은 남긴다.** 사용자가 지금 어느 화면에 있는지
+          알아야 다음 걸음을 고른다. */
     return (
-      <p className="reg-hint" role="status">
-        업무를 불러오는 중입니다.
-      </p>
+      <section className="staff-card" aria-labelledby="staff-task-heading">
+        <h2 className="staff-card-title" id="staff-task-heading">
+          업무 지시
+        </h2>
+        <SurfaceState
+          load={load}
+          busyLabel="업무를 불러오는 중입니다."
+          onRetry={() => void reload()}
+        />
+      </section>
     );
   }
-  if (load.kind === 'forbidden') {
-    return <p className="shell-warn">이 매장의 업무를 볼 권한이 없습니다.</p>;
-  }
-  if (load.kind === 'failed') {
-    return (
-      <p className="shell-warn">
-        업무를 불러오지 못했습니다. 업무가 없는 것이 아니라 확인하지 못한 것입니다.
-      </p>
-    );
-  }
+  const [tasks, members] = load.data;
 
   return (
     <section className="staff-card" aria-labelledby="staff-task-heading">
@@ -209,7 +196,7 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
         업무 지시
       </h2>
       <p className="reg-hint" role="status">
-        {remainingTaskLabel(load.tasks)}
+        {remainingTaskLabel(tasks)}
       </p>
       {/* 🔒 거절은 오류가 **아니다.** 붉은 경고로 그리면 점주는 고장이라고 읽는다. */}
       {notice ? (
@@ -218,11 +205,15 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
         </p>
       ) : null}
 
-      {load.members.length === 0 ? (
+      {members.length === 0 ? (
         /* 🔒 "지시할 사람이 없다" 와 "못 불러왔다" 는 다르다. 여기는 전자이고, 원인이
               하나뿐이라(아직 아무도 합류하지 않았다) 다음 걸음까지 적는다. */
         <p className="reg-hint">
-          아직 이 매장에 업무를 받을 사람이 없습니다. 구성원을 먼저 초대해 주세요.
+          아직 이 매장에 업무를 받을 사람이 없습니다. 구성원을 먼저 초대해 주세요.{' '}
+          {/* 🔴 다음 행동을 말은 했는데 **길이 없었다** (리뷰 A-24). */}
+          <Link className="button secondary" href="/settings/members">
+            구성원 초대하기
+          </Link>
         </p>
       ) : (
         <div className="support-form">
@@ -244,7 +235,7 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
             <option value="">받을 사람을 고르세요</option>
             {/* 🔵 PLAN_57 Phase 5 — 근무 중인 사람 중에서 시스템이 고른다. */}
             <option value={AUTO}>시스템이 고르게 하기</option>
-            {load.members.map((member) => (
+            {members.map((member) => (
               <option key={member.assigneeId} value={member.assigneeId}>
                 {memberLabel(member)}
               </option>
@@ -305,13 +296,13 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
         </div>
       )}
 
-      {load.tasks.length === 0 ? (
+      {tasks.length === 0 ? (
         <p className="reg-hint">아직 지시한 업무가 없습니다.</p>
       ) : (
         <ul className="gate-list">
-          {load.tasks.map((task) => {
+          {tasks.map((task) => {
             const advance = nextStatus(task.status);
-            const assignee = load.members.find(
+            const assignee = members.find(
               (member) => member.assigneeId === task.assigneeId,
             );
             return (
@@ -346,7 +337,7 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
         </ul>
       )}
 
-      {error ? <p className="shell-warn">{error}</p> : null}
+      {error ? <p className="shell-warn" role="alert">{error}</p> : null}
     </section>
   );
 }

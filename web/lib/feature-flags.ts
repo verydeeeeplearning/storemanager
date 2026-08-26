@@ -68,7 +68,7 @@ const GATED_FEATURE_LABEL: Partial<Record<Plan40Flag, string>> = {
   F06_DOSSIER_ROOM: '지원사업',
   F07_ORDER_PROPOSALS: '재고·발주',
   F08_CUSTOMER_CASES: '고객 문의',
-  F09_INCIDENTS: '사고 접수',
+  F09_INCIDENTS: '사고 현황',
   F10_CAMPAIGN_OPPORTUNITIES: '캠페인',
 };
 

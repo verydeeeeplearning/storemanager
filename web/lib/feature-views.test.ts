@@ -774,7 +774,9 @@ describe('F07 재고', () => {
       (line) => `${line.label}=${line.value}`,
     );
     // `2026-08-24` 는 UTC 자정 → 서울 오전 9시다. 날짜만 그린다.
-    expect(said).toContain('소진 예상=8. 24.');
+    // 🔴 모양이 `8. 24.` 였다 — A-14 로 `display-date` 한 벌에 모았다. 지키는 사실은
+    //    바뀌지 않았다: **서울 날짜**(23일이 아니라 24일)이고 없는 시각을 붙이지 않는다.
+    expect(said).toContain('소진 예상=8월 24일');
     expect(said.join(' ')).not.toContain('09:00');
   });
 

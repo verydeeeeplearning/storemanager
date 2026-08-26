@@ -13,14 +13,20 @@
  */
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import { BrandMark } from '@/components/BrandMark';
 import { Icon } from '@/components/Icon';
+import { ScrollMemory } from '@/components/ScrollMemory';
+import { StoreScopeNotice } from '@/components/StoreScopeNotice';
 import { StoreSwitcher } from '@/components/StoreSwitcher';
+import { UrgentInterrupt } from '@/components/UrgentInterrupt';
+import { triage } from '@/lib/briefing-triage';
+import { loadTodayBriefing } from '@/lib/manager-server';
 import { DetailPane } from '@/components/ui/DetailPane';
 import { primaryNav, type NavKey } from '@/lib/nav';
 import { loadStoreContext } from '@/lib/store-context-server';
+import { NavPending } from '@/components/NavPending';
 
 export async function AppShell({
   active,
@@ -51,11 +57,25 @@ export async function AppShell({
   // 🔒 **셸이 직접 읽는다.** 호출자가 넘기게 하면 27개 화면 중 하나는 반드시 잊고,
   //    그 화면만 스위처 없이 늘 1호점을 보여 준다 — 오류 없이(`E0` · `42` §1.1 상시 셸).
   const { stores, selected } = await loadStoreContext();
+  /*
+    🔴 **긴급 배너가 17화면 중 3장에만 있었다** (리뷰 A-20). 화면을 옮기면
+       사라져서, 그 긴급함이 화면의 속성인지 매장의 속성인지 알 수 없었다 —
+       119 면책 문구도 함께 사라졌다.
+    🔒 셸이 소유하면 구조적으로 모든 화면에 남는다. 실패하면 `null` 이고 배너는
+       그리지 않는다 — 없음을 '긴급 없음' 으로 말하지 않는다(그냥 안 그린다).
+  */
+  const urgent = triage(await loadTodayBriefing()).urgent;
 
   const hasDetail = Boolean(detail);
 
   return (
     <div className="pos-shell" data-detail={hasDetail}>
+      {/* 🔴 **건너뛰기 링크가 없어 본문까지 Tab 을 9~11번 눌러야 했다** (리뷰 D-04).
+          셸이 매 화면에 같은 레일(브랜드 + 메뉴 6 + 계정)을 반복하므로, 키보드 사용자는
+          화면을 옮길 때마다 그 줄을 처음부터 다시 지난다.
+          🔒 **첫 포커스 가능 요소여야 한다** — 뒤에 두면 건너뛸 것을 이미 다 지난 뒤다.
+             평소에는 화면에서 보이지 않다가 포커스를 받으면 나타난다. */}
+      <a className="pos-skip" href="#pos-content">본문으로 건너뛰기</a>
       <nav className="pos-rail" aria-label="주요 메뉴">
         <Link className="pos-brand" href="/today">
           <BrandMark />
@@ -63,7 +83,6 @@ export async function AppShell({
             청솔로9<small>ANYONE · ANYTIME · ANYWHERE</small>
           </span>
         </Link>
-        <StoreSwitcher stores={stores} selectedId={selected?.id ?? null} />
         <ul className="pos-nav">
           {primaryNav.map((item) => (
             <li key={item.key}>
@@ -80,6 +99,10 @@ export async function AppShell({
                 </span>
                 {/* 아이콘 전용 프리셋에서도 DOM 에 남는다 — 숨기는 것은 CSS 다. */}
                 <span className="pos-nav-label">{item.label}</span>
+                {/* 🔒 **누른 표시.** 서버 렌더 이동은 응답이 올 때까지 화면이 한 픽셀도
+                    변하지 않았다(리뷰 E-02: 6초 동안 신호 0건). `useLinkStatus` 는
+                    `<Link>` 의 자손에서만 값을 주므로 여기 안쪽에 둔다. */}
+                <NavPending />
               </Link>
             </li>
           ))}
@@ -102,21 +125,65 @@ export async function AppShell({
             <h1>{title}</h1>
             {subtitle ? <p>{subtitle}</p> : null}
           </div>
-          {/* 🔒 **대화 입구는 셸 크롬에 있다** (PLAN_55 · SPEC v2 §4). 우하단 플로팅
-              버블을 쓰지 않는 이유는 그것이 상담 위젯의 형태이기 때문이다 — 점주는
-              그것을 다른 탭에 실제로 띄워 놓고 있고, 본문을 가리면서 문맥도 못 싣는다.
-              여기 두면 `active` 를 그대로 문맥으로 넘길 수 있다. */}
-          <AssistantPanel screenKey={active} />
+          {/*
+            🔴 **매장 스위처가 레일에서 헤더로 왔다** (PLAN_59 Phase 2). 두 결함이 같은
+               자리를 가리켰다:
+               ① 레일이 72px 로 접히는 프리셋(≤1199px, **PoS 4:3 1024×768 포함**)에서
+                  스위처만 접힘 규칙을 못 받아 97px 로 렌더돼 **화면 왼쪽 밖으로 13px**
+                  나갔다(C-02, P0). 레일 안에 있는 한 폭 제약이 계속 따라다닌다.
+               ② 화면이 *"지금 어느 매장을 보고 있는지"* 를 본문에 안 적어서, `/ops` 는
+                  선택 매장 이름을 한 글자도 안 쓰면서 다른 매장 케이스를 이름과 함께
+                  보여 줬다(A-02·A-04, PT-08).
+            🔒 헤더는 **화면의 맥락**이 사는 자리다. 여기로 오면 폭 제약이 사라지고(가로가
+               남는다) 매 화면에서 범위가 보인다 — 두 결함이 같은 이동으로 풀린다.
+            ⚠️ 레일은 이제 **이동 경로만** 갖는다(브랜드 + 메뉴 + 계정). 그래서 ≤768px 에서
+               하단 탭바로 통째로 옮길 수 있다 — 스위처가 남아 있었으면 불가능했다.
+          */}
+          <div className="pos-head-store">
+            <StoreSwitcher stores={stores} selectedId={selected?.id ?? null} />
+          </div>
         </header>
+        {/*
+          🔴 **매장이 조용히 바뀌었다** (리뷰 A-19). 케이스 상세의 기능 점프가 전역 선택
+             매장을 바꾸는데 아무도 알리지 않았다 — 이후 모든 탭이 새 매장 기준으로
+             남는다. 셸에 두면 **어느 목적지로 점프해도** 같은 안내가 뜬다.
+          🔒 `useSearchParams` 는 정적 렌더에서 Suspense 경계를 요구한다. 없으면 빌드가
+             막히는데, 그 실패는 이 화면과 상관없는 다른 화면에서 난다.
+        */}
+        {/* 🔒 **긴급이 가장 위다.** 결제 유예 안내가 사고 알림을 가리면 안 된다. */}
+        <UrgentInterrupt items={urgent} />
+        <Suspense fallback={null}>
+          <StoreScopeNotice stores={stores} selectedId={selected?.id ?? null} />
+        </Suspense>
         {banner}
         {/* 🔒 본문만 독립 스크롤한다 — 1366×768 에서 페이지 전체가 스크롤되면 레일과
-            헤더가 밀려 올라가 홈 도달 경로가 화면에서 사라진다. */}
-        <div className="pos-content">{children}</div>
+            헤더가 밀려 올라가 홈 도달 경로가 화면에서 사라진다.
+            🔒 `<main>` 랜드마크다(리뷰 D-04) — 스크린리더가 "본문" 으로 건너뛸 수 있고
+               위 건너뛰기 링크의 목적지가 된다. `<div>` 였을 때는 둘 다 불가능했다. */}
+        <main id="pos-content" className="pos-content" tabIndex={-1}>
+          {/* 🔴 목록 → 상세 → 뒤로 오면 맨 위로 돌아갔다 (리뷰 A-05). 스크롤 컨테이너가
+              페이지가 아니라 이 `<main>` 이라 브라우저 기본 복원이 걸리지 않는다. */}
+          <ScrollMemory />
+          {children}
+        </main>
       </div>
       {/* 🔒 셸의 **세 번째 컬럼**이다. 화면마다 붙이면 정본 8화면 중 절반이 누락되고,
           그 절반은 "이 화면은 원래 상세가 없다" 로 읽힌다 — `assistantSlot` 이 문서
           4곳에만 존재하다 Phase 5.C 에서야 발견된 것과 같은 형태다. */}
       {hasDetail && <DetailPane title={detailTitle ?? '상세'}>{detail}</DetailPane>}
+
+      {/* 🔒 **대화 입구는 셸이 소유한다** — 화면마다 붙이면 34개 중 하나는 반드시 잊는다
+          (`assistant-surfaces.test.ts`). 바뀐 것은 소유가 아니라 **앵커**다.
+
+          🔴 **우하단으로 옮겼다** (사용자 결정 2026-08-26 · PLAN_58 §2.3). 종전 주석은
+             우하단을 *"상담 위젯의 형태"* 라며 거부했는데, 그 형태를 만드는 것은 위치가
+             아니라 **라벨 없는 원형 버블**이다 — 무엇을 물을 수 있는지 안 알려 주니까.
+             그래서 위치만 옮기고 **라벨은 그대로 들고 갔다**(`entryLabelFor(active)`).
+
+          🔒 `.pos-head` 밖으로 나온 것이 중요하다. 헤더 안에 두고 `transform` 으로만
+             내리면 기하 단언은 통과하는데 헤더 폭을 계속 먹어 제목이 좁아진다.
+             `assistant-panel.spec.ts` 가 좌표가 아니라 **소속**을 따로 단언한다. */}
+      <AssistantPanel screenKey={active} />
     </div>
   );
 }

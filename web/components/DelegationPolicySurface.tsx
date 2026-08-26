@@ -263,10 +263,30 @@ export function DelegationPolicySurface({ definition }: { definition?: SurfaceDe
     return (
       <>
         {header}
+        {/*
+          🔴 **로딩 화면과 완료 화면이 서로 다른 화면이었다** (리뷰 E-03). 로딩 중에는
+             기능 선택 `<select>` 가 y=147 에 떠 있고 조작도 가능한데, 자료가 도착하면
+             그 위에 표가 통째로 삽입되면서 같은 컨트롤이 **y=1011 로 864px 내려가
+             뷰포트 밖**으로 나갔다. 손을 뻗던 사용자의 손가락 아래에서 컨트롤이 사라지고
+             그 자리에는 표의 `자세히` 버튼이 들어온다.
+          🔒 **CLS 는 이것을 못 본다** — 두 갈래가 다른 위치의 **다른 타입**으로 그려져
+             React 가 노드를 버리고 새로 만들기 때문에 `layout-shift` 엔트리가 안 난다
+             (실측 `cls: 0`). 표준 지표가 조용하다고 없는 결함이 아니다.
+          🔒 그래서 표가 들어갈 자리를 **먼저 잡아 둔다.** 그러면 도착해도 아래 패널이
+             제자리에 있다.
+        */}
+        {load.kind === 'loading' && (
+          <div className="policy-matrix-hold" aria-hidden="true">
+            <div className="reg-skeleton">
+              <div className="reg-skeleton-bar" />
+              <div className="reg-skeleton-bar" />
+            </div>
+          </div>
+        )}
         <section className="content-grid">
           <div className="panel">
             {featurePicker}
-            {load.kind === 'loading' && <p role="status">정책을 불러오는 중입니다.</p>}
+            {load.kind === 'loading' && <p className="surface-state--busy" role="status" aria-busy="true">정책을 불러오는 중입니다.</p>}
           </div>
         </section>
         {/*
@@ -478,7 +498,9 @@ function PolicyMatrix({
           { key: 'autonomy', header: '자동 처리', width: '176px' },
           { key: 'allowed', header: '승인 없이 실행 허용' },
           { key: 'forbidden', header: '절대 금지' },
-          { key: 'act', header: '', align: 'right', width: '96px' },
+          // 🔴 `자세히` 10개가 375·768px 에서 가로 스크롤 너머였다(보이는 끝 355 vs 920,
+          //    리뷰 C-05). 표는 5열 912px 이고 이 버튼이 각 행의 유일한 입구다.
+          { key: 'act', header: '', align: 'right', width: '96px', sticky: 'right' },
         ]}
         rows={rows.map((row) => ({
           id: row.featureId,
@@ -497,7 +519,14 @@ function PolicyMatrix({
             forbidden: row.forbidden.length === 0 ? '없음' : row.forbidden.join(', '),
             act: (
               <span className="tbl-act">
-                <button type="button" className="button secondary" onClick={() => onSelect(row.featureId)}>
+                {/* 🔒 보이는 글자는 `자세히` 로 둔다 — 열 폭이 그것을 요구한다.
+                    접근 이름만 행의 주어로 늘린다(리뷰 A-21). */}
+                <button
+                  type="button"
+                  className="button secondary"
+                  aria-label={`${row.label} 자동 처리 권한 자세히`}
+                  onClick={() => onSelect(row.featureId)}
+                >
                   자세히
                 </button>
               </span>

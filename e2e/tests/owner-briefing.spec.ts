@@ -6,7 +6,7 @@
  * (web/lib/manager-briefing-e2e.ts)이 seed 갈래(briefing:*)별 고정 fixture를 반환한다.
  */
 import { expect, test } from '../fixtures/seed-state';
-import { rows } from '../fixtures/table';
+import { nameCell, rows } from '../fixtures/table';
 
 const BOARD = '오늘 확인할 운영';
 const DECISIONS = '내 결정이 필요한 일';
@@ -28,7 +28,12 @@ test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검�
 
   await test.step('결정 필요 카드가 정확히 1개다', async () => {
     await expect(card).toHaveCount(1);
-    await expect(card.getByRole('link', { name: '성수점 우유 발주 단가 조정 승인' })).toBeVisible();
+    // 🔒 **이름 칸으로 좁힌다.** 결정 칸의 링크도 접근 이름에 케이스 제목을 담게
+    //    됐으므로(리뷰 A-21) 제목만으로 찾으면 둘이 잡힌다 — 그 실패는 strict mode
+    //    위반이라 *"링크가 안 보인다"* 처럼 읽힌다.
+    await expect(
+      nameCell(card).getByRole('link', { name: '성수점 우유 발주 단가 조정 승인' }),
+    ).toBeVisible();
     await expect(card.getByText('이번 주 마진이 1.2%p 낮아질 수 있어 발주 단가 조정이 필요합니다.')).toBeVisible();
     // 🔒 `근거 N건` 은 문장 끝에 붙어 있다가 **자기 열**로 나갔다 (PLAN_55 Phase C1).
     //    12개 매장을 횡으로 훑는 화면에서 문장 속 숫자는 세로로 비교되지 않는다.

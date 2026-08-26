@@ -54,15 +54,24 @@ describe('UI 아이콘 스프라이트', () => {
     expect(() => check()).not.toThrow();
   });
 
-  it('정본 28종을 빠짐없이 담는다', () => {
+  it('정본 31종을 빠짐없이 담는다', () => {
     const text = sprite();
-    expect(ICON_NAMES.length, '정본 아이콘은 28종이다').toBe(28);
+    /*
+      🔴 **28 이었다.** 리뷰 F-11 이 세 자리를 지목했다 — `결제 · 구독` 이
+         `ic-key`(뜻: 로그인 · 인증)를, `등록 진행` 이 `ic-grant`(뜻: 지원사업 공고)를,
+         `계정` 이 부모 내비와 같은 `ic-settings` 를 쓰고 있었다.
+
+      🔒 **어휘가 없어서 남의 글리프를 빌린 것**이 근인이다 — 그것이야말로 이 상한이
+         막으려던 실패다. `card` · `register` · `account` 를 그려 넣고 상한을 그만큼
+         올린다. ⚠️ 늘릴 때는 *뜻이 없어서* 여야 한다 — 모양이 예뻐서가 아니다.
+    */
+    expect(ICON_NAMES.length, '정본 아이콘은 31종이다').toBe(31);
     for (const name of ICON_NAMES) {
       expect(text, `#ic-${name} 누락`).toContain(`id="ic-${name}"`);
     }
   });
 
-  it('심볼 개수가 정확히 28이다 — 남는 심볼도 결함이다', () => {
+  it('심볼 개수가 어휘 수와 정확히 같다 — 남는 심볼도 결함이다', () => {
     // 🔒 `toContain` 은 "어딘가에 있다"만 묻는다. 개수를 못박지 않으면 지워도 초록인
     //    상태가 생긴다(`grep-shaped-conclusions` 네 번째 형태).
     const symbols = sprite().match(/<symbol[^>]*>/g) ?? [];

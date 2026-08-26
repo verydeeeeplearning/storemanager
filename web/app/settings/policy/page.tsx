@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { DelegationPolicySurface } from '@/components/DelegationPolicySurface';
 import { GraceBanner } from '@/components/GraceBanner';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
@@ -27,6 +28,7 @@ export default async function SettingsPolicyPage() {
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      <BackLink href="/settings" label="설정" />
       <DelegationPolicySurface />
     </AppShell>
   );

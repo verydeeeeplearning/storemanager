@@ -81,7 +81,10 @@ export function MarginObserveAction({
         지금 화면의 계산을 그대로 기록하고, 확인이 필요한 항목은 알림함으로 보냅니다. 기록은
         고치거나 지울 수 없습니다.
       </p>
-      <button type="button" onClick={send} disabled={!body || sending}>
+      {/* 🔴 클래스 없는 맨 버튼이라 브라우저 기본 크기(**28.5px**)로 렌더됐다 —
+          `--touch-min: 48px` 의 60% 다(리뷰 D-07). 같은 폼의 다른 버튼들은 `.button` 을
+          쓰고 있었다: 규칙이 아니라 **누락**이었다. */}
+      <button className="button primary" type="button" onClick={send} disabled={!body || sending}>
         {sending ? '기록하는 중…' : '이 계산을 근거로 남기기'}
       </button>
       {submit.kind === 'done' && (

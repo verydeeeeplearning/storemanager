@@ -134,7 +134,7 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
         <h2 className="panel-title">근태 예외 검토</h2>
         <span className="read-only-badge">원본 기록 불변 · 정정은 체인 기록</span>
       </div>
-      {loading ? <p className="live-state" role="status">근태 예외를 불러오는 중입니다.</p> : null}
+      {loading ? <p className="surface-state--busy" role="status" aria-busy="true">근태 예외를 불러오는 중입니다.</p> : null}
       {view ? (
         <>
           {view.exceptions.length === 0 ? (

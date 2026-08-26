@@ -1,5 +1,6 @@
 'use client';
 
+import { BLOCKED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -111,7 +112,7 @@ export function GrantDossierActions({ context }: { context: DossierActionContext
             value={reference}
             onChange={(event) => setReference(event.target.value)}
           />
-          {submission.length > 0 && <p className="reg-hint">🔒 {submission[0].message}</p>}
+          {submission.length > 0 && <p className="reg-hint">{BLOCKED} {submission[0].message}</p>}
           <button
             className="button"
             type="button"
@@ -139,7 +140,7 @@ export function GrantDossierActions({ context }: { context: DossierActionContext
             value={requestRef}
             onChange={(event) => setRequestRef(event.target.value)}
           />
-          {supplement.length > 0 && <p className="reg-hint">🔒 {supplement[0].message}</p>}
+          {supplement.length > 0 && <p className="reg-hint">{BLOCKED} {supplement[0].message}</p>}
           <button
             className="button secondary"
             type="button"

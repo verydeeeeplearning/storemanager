@@ -12,17 +12,12 @@
  *    클라이언트 번들로 따라간다([[import-pulls-the-whole-file]]).
  */
 
+import { displayTime } from './display-date';
+
 const SHIFT_PREFIX = 'shift:';
 
 function seoulTime(iso: string): string | null {
-  const parsed = Date.parse(iso);
-  if (Number.isNaN(parsed)) return null;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date(parsed));
+  return displayTime(iso);
 }
 
 /**

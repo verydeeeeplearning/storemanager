@@ -1,5 +1,6 @@
 'use client';
 
+import { NEEDED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -171,7 +172,7 @@ export function OrderProposalStart({
           품목이면 묶음·최소 수량은 그 규칙을 따릅니다.
         </p>
       </div>
-      {issues.length > 0 && <p className="reg-hint">🔒 {issues[0]}</p>}
+      {issues.length > 0 && <p className="reg-hint">{NEEDED} {issues[0]}</p>}
       <div className="actions">
         <button
           className="button"

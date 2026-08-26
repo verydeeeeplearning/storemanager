@@ -20,7 +20,9 @@
  *    이 모듈을 쓰는 **클라이언트 컴포넌트가 500 이 된다**(2026-08-23 실측).
  */
 
+import { displayDate } from './display-date';
 import { ROLE_LABEL } from './role-label';
+import type { OpsLoad } from '@/lib/ops-deep';
 
 export type Member = {
   readonly id: string;
@@ -39,11 +41,13 @@ export type Member = {
  *    셋을 뭉치면 "직원이라 못 본다" 와 "서버가 죽었다" 가 같은 화면이 된다
  *    ([[permanent-block-vs-transient-failure]]).
  */
-export type RosterLoad =
-  | { kind: 'loading' }
-  | { kind: 'failed' }
-  | { kind: 'forbidden' }
-  | { kind: 'ok'; members: Member[] };
+/*
+  🔴 종전 이 타입은 응답 **status 를 버렸다** — 403 만 갈라내고 401·404·409·422·5xx 와
+     기능 게이트(503)를 전부 `failed` 하나로 접었다. 그래서 다시 시도하면 열릴 장애와
+     영원히 안 열릴 차단이 같은 문구를 받았다(리뷰 B-02).
+  🔒 이제 판정은 `error-surface`/`ops-deep` 이 한다 — 여기서 어휘를 새로 만들지 않는다.
+*/
+export type RosterLoad = { kind: 'loading' } | OpsLoad<Member[]>;
 
 /**
  * 이름이 비는 것은 **누락이 아니라 구조**다 — 화면이 이것을 설명하지 않으면 점주는
@@ -106,15 +110,7 @@ export function memberScopeLabel(member: Member): string {
 }
 
 export function joinedLabel(value: string | null): string {
-  if (!value) return '';
-  const parsed = Date.parse(value);
-  if (Number.isNaN(parsed)) return '';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date(parsed));
+  return displayDate(value) ?? '';
 }
 
 /** 이름 없는 사람이 하나라도 있는가 — 그때만 위 설명을 띄운다. */

@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { ManagerCaseDetailSurface } from '@/components/ManagerCaseDetailSurface';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { managerCaseId } from '@/lib/manager-bff';
 import { loadManagerCase } from '@/lib/manager-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
+import { loadStoreContext } from '@/lib/store-context-server';
 
 /**
  * 운영 케이스 상세 — `/today` 브리핑에서 케이스 제목을 눌러 들어오는 화면.
@@ -28,13 +30,38 @@ type Props = { params: Promise<{ caseId: string }> };
 export default async function ManagerCasePage({ params }: Props) {
   const caseId = managerCaseId((await params).caseId);
   if (!caseId) notFound();
-  const [identity, shellIdentity] = await Promise.all([getVerifiedIdentity(), loadShellIdentity()]);
+  const [identity, shellIdentity, { stores, selected: shellStore }] = await Promise.all([
+    getVerifiedIdentity(),
+    loadShellIdentity(),
+    loadStoreContext(),
+  ]);
   const bundle = await loadManagerCase(identity, caseId);
+  /*
+    🔴 **화면에 보이는 유일한 매장명이 틀린 매장이었다** (리뷰 A-04). 이 케이스는
+       `/today` 에서 `수성점 · 마진 분석` 으로 소개되는데 상세 본문에는 매장명이 0건이고,
+       셸 전환기의 `광안점` 만 보였다. 앱은 이 케이스가 수성점 것임을 알고 있었다 —
+       기능 화면으로 점프하면 수성점으로 바꾼다. **아는데 말하지 않았다.**
+    🔒 이름은 **스위처와 같은 출처**(`loadStoreContext().stores`)에서 뽑는다. 케이스 DTO 는
+       `store_id` 만 싣고 이름은 없다 — 새 필드를 요구하는 대신 이미 가진 목록으로 푼다.
+       그래야 셸이 부르는 이름과 이 화면이 부르는 이름이 갈릴 수 없다.
+  */
+  const caseStoreId = bundle?.detail.case.store_id ?? null;
+  const caseStoreName = caseStoreId
+    ? (stores.find((entry) => entry.id === caseStoreId)?.name ?? null)
+    : null;
 
   return (
     <AppShell active="today" title="운영 케이스" subtitle="오늘에서 열린 상세" identity={shellIdentity}>
+      {/* 🔴 **가장 자주 밟는 하위 화면인데 되돌아가는 링크가 없었다** (리뷰 A-05).
+          브라우저 뒤로가기는 스크롤 위치를 복원하지 않는다 — 스크롤 컨테이너가
+          `main.pos-content` 라 브라우저 기본 복원이 걸리지 않기 때문이다. */}
+      <BackLink href="/today" label="오늘" />
       {bundle ? (
-        <ManagerCaseDetailSurface bundle={bundle} />
+        <ManagerCaseDetailSurface
+          bundle={bundle}
+          storeName={caseStoreName}
+          shellStoreId={shellStore?.id ?? null}
+        />
       ) : (
         <section className="briefing-unavailable" role="status" aria-label="케이스 연결 상태">
           {/* 🔒 화면 문구는 한국어다 — 영문 eyebrow 는 렌더에 성공하므로 테스트가 못 잡는다. */}

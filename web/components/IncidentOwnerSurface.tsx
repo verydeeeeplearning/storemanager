@@ -1,5 +1,6 @@
 'use client';
 
+import { displayDateTime } from '@/lib/display-date';
 import { useCallback, useEffect, useState } from 'react';
 
 import { parseIncidentList, type IncidentSummary } from '@/lib/incident-types';
@@ -9,15 +10,7 @@ type StoreOption = { id: string; name: string };
 type Props = { definition: SurfaceDefinition };
 
 function displayTime(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '시각 확인 필요';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed);
+  return displayDateTime(value) ?? '시각 확인 필요';
 }
 
 export function IncidentOwnerSurface({ definition }: Props) {
@@ -95,7 +88,7 @@ export function IncidentOwnerSurface({ definition }: Props) {
             <h2 className="panel-title">열린 사건과 후속 확인</h2>
             <span className="read-only-badge">기록만 합니다 · 밖으로 나가는 조치 없음</span>
           </div>
-          {loading ? <p role="status">사건 현황을 불러오는 중입니다.</p> : null}
+          {loading ? <p className="surface-state--busy" role="status" aria-busy="true">사건 현황을 불러오는 중입니다.</p> : null}
           {!loading && items.length === 0 && !message ? (
             <p className="briefing-empty">보고된 사건이 없습니다.</p>
           ) : null}

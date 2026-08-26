@@ -22,6 +22,8 @@
  *    문장을, 우리에게는 진단 근거를 준다.
  */
 
+import { ROLE_LABEL } from './role-label';
+
 /** `finance.py::_EXCLUDED_COSTS` — 마진에서 **빠진** 비용. */
 const EXCLUDED_COST_LABEL: Record<string, string> = {
   labor: '인건비',
@@ -449,15 +451,62 @@ export function digestScheduleLabel(slot: string): string {
  * ⚠️ 이것은 **역할**이지 사람이 아니다. 사람 이름을 여기 넣으면 사람이 바뀔 때마다
  *    정책 version 이 하나씩 늘고, 이력이 조직 변경 로그가 된다.
  */
-const ESCALATION_ROLE_LABEL: Record<string, string> = {
-  owner: '점주',
+/*
+  🔴 **여기에도 역할 표가 있었다** (리뷰 F-04 를 고치다 센서가 찾아냈다 — 리뷰가 센
+     네 벌 밖이다). `owner: '점주'` 라, 보고 순서에 적힌 그 사람을 셸 배지는
+     `본사 관리자` 라 부르고 이 목록은 `점주` 라 불렀다.
+  🔒 **보고 순서에만 있는 값**(`manager`·`hq`)만 여기 남기고, 멤버십 역할과 겹치는
+     키는 단일 출처에 넘긴다. 겹치는 키를 여기 두면 그것이 곧 다섯 번째 표다.
+*/
+const ESCALATION_ONLY_LABEL: Record<string, string> = {
   manager: '담당자',
   hq: '본사',
-  staff: '직원',
 };
 
 export function escalationRoleLabel(role: string): string {
-  return ESCALATION_ROLE_LABEL[role] ?? unknown(role);
+  return ESCALATION_ONLY_LABEL[role] ?? ROLE_LABEL[role] ?? unknown(role);
+}
+
+/**
+ * 지원사업 공고를 **어디서 가져왔는가** (리뷰 Z-01).
+ *
+ * 🔴 `출처: bizinfo` · `출처 종류: official_api` 가 그대로 떠 있었다. 이 화면은
+ *    *"이 공고를 믿어도 되는가"* 를 판단하라고 출처를 적는 자리인데, 판단에
+ *    쓸 수 없는 글자를 적고 있었으니 줄이 통째로 무의미했다.
+ * 🔒 값의 정본은 `src/domain/value_objects/grant_source.py` 의 `GRANT_SOURCES`
+ *    (`bizinfo`·`kstartup`·`local_crawl`)와 그 `source_type` 이다.
+ */
+const GRANT_SOURCE_LABEL: Record<string, string> = {
+  bizinfo: '기업마당 (정부 공식)',
+  kstartup: 'K-스타트업',
+  local_crawl: '지자체 공고 수집',
+};
+
+export function grantSourceLabel(source: string): string {
+  return GRANT_SOURCE_LABEL[source] ?? unknown(source);
+}
+
+const GRANT_SOURCE_TYPE_LABEL: Record<string, string> = {
+  official_api: '정부 공식 자료',
+  driver_normalized: '수집해 정리한 자료',
+};
+
+export function grantSourceTypeLabel(sourceType: string): string {
+  return GRANT_SOURCE_TYPE_LABEL[sourceType] ?? unknown(sourceType);
+}
+
+/**
+ * 캠페인 후보 시간대 (리뷰 A-11).
+ *
+ * 🔴 백엔드가 `14:00-17:00 Asia/Seoul` 을 보내고 화면은 **그대로** 찍었다.
+ *    `Asia/Seoul` 은 IANA 시간대 식별자지 사람 말이 아니다.
+ * 🔒 이 앱은 전부 서울 기준이므로 시간대를 **지우는 것이 정보 손실이 아니다** —
+ *    다른 시간대 값이 오면 그때는 지우지 않고 그대로 남긴다(모르는 것을 감추지
+ *    않는다). 그래서 `Asia/Seoul` 만 걷어낸다.
+ */
+export function campaignWindowLabel(window: string): string {
+  const trimmed = window.replace(/\s*Asia\/Seoul\s*$/, '').trim();
+  return trimmed === window ? window : `${trimmed} (서울 기준)`;
 }
 
 /**
@@ -817,4 +866,6 @@ export const VOCAB_FOR_TEST = {
   exportFormats: EXPORT_FORMAT_LABEL,
   forecastSources: FORECAST_SOURCE_LABEL,
   forecastReasonPrefixes: FORECAST_REASON_PREFIX,
+  grantSources: GRANT_SOURCE_LABEL,
+  grantSourceTypes: GRANT_SOURCE_TYPE_LABEL,
 } as const;

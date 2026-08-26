@@ -1,12 +1,17 @@
 import type { Metadata } from 'next';
+import { BLOCKED } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
-import { featureLabel, isUnlocked, unlockHint } from '@/lib/entitlements';
-import { featureScreenOf } from '@/lib/feature-screens';
+import { Icon } from '@/components/Icon';
+import { NoStoreYet } from '@/components/NoStoreYet';
+import { Stat, StatGrid } from '@/components/ui/primitives';
+import { featureIcon, featureLabel, isUnlocked, unlockHint } from '@/lib/entitlements';
+import { featureDestination } from '@/lib/feature-destinations';
 import { loadEntitlements } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
+import { SurfaceState } from '@/components/SurfaceState';
 
 /**
  * 매장 — 기능 5+ 게이트 허브 (PLAN_49 M2 · 데모 `W-STORE` · `42` §1.1 탭3).
@@ -28,6 +33,8 @@ export default async function StorePage() {
     loadStoreContext(),
   ]);
   const entitlements = store ? await loadEntitlements(store.id) : null;
+  // 🔒 잠긴 것을 **한 번만** 센다. 요약과 카드가 각자 세면 둘이 갈릴 수 있다.
+  const locked = (entitlements ?? []).filter((item) => !isUnlocked(item.state));
 
   return (
     <AppShell
@@ -38,49 +45,79 @@ export default async function StorePage() {
       banner={<GraceBanner status={status} />}
     >
       {!store ? (
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">아직 등록한 매장이 없습니다.</p>
-          <p className="pending-wiring-owner">등록 진행에서 매장을 먼저 등록해 주세요.</p>
-        </section>
+        <NoStoreYet>
+          등록 진행에서 매장을 먼저 등록해 주세요.
+        </NoStoreYet>
       ) : entitlements === null ? (
-        // 🔒 빈 배열로 떨어뜨리지 않는다 — "잠긴 기능이 없다"로 읽힌다.
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">기능 상태를 확인하지 못했습니다.</p>
-          <p className="pending-wiring-owner">잠시 후 다시 시도해 주세요.</p>
-        </section>
+        /* 🔒 빈 배열로 떨어뜨리지 않는다 — "잠긴 기능이 없다"로 읽힌다. 그 판단은 그대로다.
+           🔴 바뀐 것은 **그것을 그리는 물건**이다. 종전에는 `.pending-wiring`(= *"이 기능은
+              아직 만들어지지 않았다"*) 안에 그려서 **잠깐 죽은 상류가 미구현으로 읽혔고**,
+              화면에는 다시 시도할 길도 나갈 길도 없었다(리뷰 B-05).
+           🔒 이 화면은 서버에서 그리므로 재시도는 **같은 주소를 다시 요청하는 것**이다 —
+              `retryHref` 가 그 갈래다(`onRetry` 는 클라이언트 전용). */
+        <SurfaceState
+          load={{ kind: 'unavailable', reason: 'transient' }}
+          busyLabel="기능 상태를 불러오는 중입니다."
+          retryHref="/store"
+        />
       ) : (
-        <ul className="gate-list">
-          {entitlements.map((item) => {
-            const hint = unlockHint(item.state);
-            const unlocked = isUnlocked(item.state);
-            // 🔒 **열렸을 때만 링크한다.** 잠긴 기능에 링크를 달면 눌러서 들어간 뒤
-            //    다시 잠금 문구를 보게 된다 — 해제 조건은 여기서 이미 말했다.
-            // 🔒 화면이 없는 기능에도 링크하지 않는다. 없는 곳으로 보내는 링크는
-            //    404 가 아니라 **신뢰 손실**이다(§7.5 D-2 가 그 반대 실수였다 — 화면도
-            //    링크도 없어 게이트만 열리고 갈 곳이 없었다).
-            const screen = unlocked ? featureScreenOf(item.feature) : null;
-            return (
-              <li key={item.feature} className="gate-row" data-unlocked={unlocked}>
-                <div>
+        <>
+          {/* 🔴 목록을 읽기 전에 **전체 그림**을 준다. 열 줄을 세어야 "몇 개가 잠겼나"를
+              알 수 있던 것이 이 화면의 단조로움이었다. 여기 숫자는 지어내지 않는다 —
+              서버가 준 `entitlements` 를 셀 뿐이다. */}
+          <section className="hub-summary" aria-label="기능 사용 범위 요약">
+            <StatGrid>
+              <Stat label="전체 기능" value={`${entitlements.length}개`} />
+              <Stat
+                label="사용 가능"
+                value={`${entitlements.length - locked.length}개`}
+              />
+              {/* 🔒 **0건에 안내를 달지 않는다.** "자물쇠를 누르면 해제 조건이 보입니다" 를
+                  잠김 0개 옆에 두면, 없는 자물쇠를 찾게 만든다. 색도 마찬가지다 —
+                  0을 빨갛게 칠하면 아무 일 없는 화면이 경고처럼 보인다. */}
+              <Stat
+                label="잠김"
+                value={`${locked.length}개`}
+                detail={locked.length > 0 ? '카드에 해제 조건이 적혀 있습니다' : undefined}
+                tone={locked.length > 0 ? 'urgent' : 'default'}
+              />
+            </StatGrid>
+          </section>
+          <ul className="hub-grid">
+            {entitlements.map((item) => {
+              const hint = unlockHint(item.state);
+              const unlocked = isUnlocked(item.state);
+              // 🔒 **열렸을 때만 링크한다.** 잠긴 기능에 링크를 달면 눌러서 들어간 뒤
+              //    다시 잠금 문구를 보게 된다 — 해제 조건은 여기서 이미 말했다.
+              // 🔒 화면이 없는 기능에도 링크하지 않는다. 없는 곳으로 보내는 링크는
+              //    404 가 아니라 **신뢰 손실**이다(§7.5 D-2 가 그 반대 실수였다 — 화면도
+              //    링크도 없어 게이트만 열리고 갈 곳이 없었다).
+              // 🔴 2026-08-26: 갈 곳을 아는 기능이 6/10 → **9/10** 이 됐다. 늘어난 셋은
+              //    새로 적은 것이 아니라 `OPS_AREAS` 가 이미 소유하던 경로다.
+              const destination = unlocked ? featureDestination(item.feature) : null;
+              return (
+                <li key={item.feature} className="hub-card" data-unlocked={unlocked}>
+                  <span className="hub-card-icon">
+                    <Icon name={featureIcon(item.feature)} size={20} />
+                  </span>
                   <b>
-                    {screen ? (
-                      <Link href={screen.href}>{featureLabel(item.feature)}</Link>
+                    {destination ? (
+                      <Link href={destination.href}>{featureLabel(item.feature)}</Link>
                     ) : (
                       featureLabel(item.feature)
                     )}
                   </b>
+                  <span className={`state-badge state-badge--${unlocked ? 'done' : 'wait'}`}>
+                    {unlocked ? '사용 가능' : '잠김'}
+                  </span>
+                  {destination && <p className="hub-card-desc">{destination.where}</p>}
                   {/* 🔒 해제 조건을 **숨기지 않는다**. 자물쇠만 그리면 왜 잠겼는지 모른다. */}
-                  {hint && <span className="reg-hint">🔒 {hint}</span>}
-                </div>
-                <span
-                  className={`state-badge state-badge--${isUnlocked(item.state) ? 'done' : 'wait'}`}
-                >
-                  {isUnlocked(item.state) ? '사용 가능' : '잠김'}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+                  {hint && <p className="hub-card-lock">{BLOCKED} {hint}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </AppShell>
   );

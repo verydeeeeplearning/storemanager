@@ -121,7 +121,10 @@ test('내 계정에 소속 매장과 합류일이 보인다 [F3c]', async ({ pag
   await page.goto('/work/account');
 
   await expect(page.getByRole('heading', { name: '성수점' })).toBeVisible();
-  await expect(page.getByText(/2026년 3월 2일 합류/)).toBeVisible();
+  // ⚠️ 해는 들지 않는다 — A-14 이후 **올해 날짜는 해를 생략**한다. 둘 다 맞는 정규식으로
+  //    두는 이유는, 이 테스트가 지키는 사실이 *합류일이 보이는가* 이지 *해가 붙는가* 가
+  //    아니기 때문이다. 해를 박으면 해가 바뀌는 순간 통과가 거짓말이 된다.
+  await expect(page.getByText(/(2026년 )?3월 2일 합류/)).toBeVisible();
   // 🔒 없는 능력을 암시하지 않는다 — 역할 전환은 백엔드가 다른 역할을 돌려주지 못한다.
   await expect(page.getByRole('button', { name: /역할 전환/ })).toHaveCount(0);
 });

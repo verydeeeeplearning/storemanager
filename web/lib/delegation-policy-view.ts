@@ -14,6 +14,7 @@
  * **"미설정"** 이다. 반대로 읽으면 화면이 정확히 정반대를 말한다.
  */
 
+import { displayDate, displayDateTime } from './display-date';
 import {
   delegationScopeLabel,
   digestScheduleLabel,
@@ -120,14 +121,14 @@ function historyEntry(item: DelegationPolicyVersion): PolicyHistoryEntry {
   return {
     version: item.version,
     goal: item.goal,
-    at: new Date(item.effective_from).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }),
+    at: displayDateTime(item.effective_from) ?? item.effective_from,
     scope: delegationScopeLabel(item.scope_kind),
     approval:
       item.approved_by === item.created_by ? '만든 사람이 직접 승인' : '다른 사람이 승인',
     supersedes:
       item.supersedes_version === null ? '첫 정책' : `v${item.supersedes_version} 을 대체`,
     expires: item.expires_at
-      ? `${new Date(item.expires_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })} 까지`
+      ? `${displayDate(item.expires_at) ?? item.expires_at} 까지`
       : '만료 없음',
     hash: item.canonical_hash,
   };

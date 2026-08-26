@@ -1,5 +1,6 @@
 'use client';
 
+import { NEEDED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -183,7 +184,7 @@ function CountForm({ storeId }: { storeId: string }) {
             <ul className="gate-list">
               {lineIssues(line).map((issue) => (
                 <li key={issue} className="gate-row" data-unlocked={false}>
-                  <span className="reg-hint">🔒 {issue}</span>
+                  <span className="reg-hint">{NEEDED} {issue}</span>
                 </li>
               ))}
             </ul>
@@ -390,7 +391,7 @@ function PolicyForm({
           {write.notice}
         </p>
       )}
-      {issues.length > 0 && <p className="reg-hint">🔒 {issues[0]}</p>}
+      {issues.length > 0 && <p className="reg-hint">{NEEDED} {issues[0]}</p>}
       <div className="actions">
         <button
           className="button"

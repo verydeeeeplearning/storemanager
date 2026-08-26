@@ -18,6 +18,7 @@
  * 아무것도 정해지지 않았다는 뜻이다.
  */
 
+import { ROLE_LABEL } from './role-label';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -180,7 +181,8 @@ describe('한도 — 내부 키를 화면에 내보내지 않는다', () => {
     const row = rows.find((item) => item.featureId === 'F01');
     expect(row?.digest.join(' ')).toMatch(/[가-힣]/);
     expect(row?.digest.join(' ')).not.toContain('daily_09');
-    expect(row?.escalation).toEqual(['담당자', '점주']);
+    // 🔒 `담당자` 는 보고 순서 전용 어휘고, `owner` 는 멤버십 역할이라 단일 출처가 정한다.
+    expect(row?.escalation).toEqual(['담당자', ROLE_LABEL.owner]);
   });
 });
 

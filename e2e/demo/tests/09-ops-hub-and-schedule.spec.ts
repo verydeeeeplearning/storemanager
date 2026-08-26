@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { ROUTES, selectDemoStore } from '../harness';
+import { OPS_AREA_LINK, ROUTES, selectDemoStore } from '../harness';
 import { rows } from '../../fixtures/table';
 
 /**
@@ -110,9 +110,68 @@ test('🔴 세 영역이 **각자** 자기 숫자를 그린다 (하나가 죽어
   }
 });
 
+test('🔴 한 줄에 선 영역 카드의 **밑변이 같다**', async ({ page }) => {
+  /*
+    🔴 실측(2026-08-26 · 1440px): 체크리스트 445 · 근무표 355 · 근태 292px 로 밑변이 세
+       군데였다. `.ops-areas { align-items: start }` 탓에 카드가 각자 제 내용 높이로만 섰다.
+
+    🔒 **자료가 있어야 드러난다.** 카드 높이는 내용이 정한다 — 세 영역의 내용이 같으면
+       밑변은 저절로 맞고, 그때 이 검사는 아무 말도 안 한다. 그래서 실 자료 스위트가
+       소유하고, **자연 높이가 실제로 다른지**를 양성 대조로 먼저 센다.
+
+    ⚠️ 고칠 때 짝이 필요했다 — `align-items` 만 되돌리면 카드 *안쪽* 행까지 늘어나
+       내용이 적은 카드는 항목 사이가 벌어진다(`align-content: start` 가 그것을 막는다).
+       그래서 밑변만 보지 않고 **안쪽이 위로 모여 있는지**도 함께 본다.
+  */
+  await openOps(page);
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(ROUTES.ops);
+    const cards = await page.evaluate(() =>
+      [...document.querySelectorAll('.ops-area')].map((el) => {
+        const r = el.getBoundingClientRect();
+        const kids = [...el.children].map((c) => c.getBoundingClientRect());
+        return {
+          name: el.querySelector('h2')?.textContent?.trim() ?? '?',
+          top: Math.round(r.top),
+          bottom: Math.round(r.bottom),
+          // 내용이 실제로 차지하는 높이 — 카드 높이와 다를 수 있다(그게 요점이다).
+          contentBottom: kids.length ? Math.round(Math.max(...kids.map((k) => k.bottom))) : Math.round(r.bottom),
+        };
+      }),
+    );
+    expect(cards.length, `${width}px: 영역 카드를 못 찾았다`).toBe(3);
+    // 🔒 한 줄에 선 것들끼리만 비교한다 — 좁은 프리셋에서는 카드가 줄바꿈한다.
+    const sameRow = cards.filter((c) => c.top === cards[0].top);
+    expect(sameRow.length, `${width}px: 카드가 한 줄에 서지 않았다`).toBe(3);
+
+    // 🔒 **양성 대조** — 내용 높이가 전부 같으면 아래 단언은 공허하다.
+    const contentHeights = new Set(sameRow.map((c) => c.contentBottom));
+    expect(
+      contentHeights.size,
+      `${width}px: 세 카드의 내용 높이가 같다 — 밑변이 맞은 것이 규칙 덕인지 우연인지 ` +
+        '구별되지 않는다(시드가 바뀌었는지 확인하라)',
+    ).toBeGreaterThan(1);
+
+    const bottoms = [...new Set(sameRow.map((c) => c.bottom))];
+    expect(
+      bottoms.length,
+      `${width}px: 밑변이 갈렸다 — ${sameRow.map((c) => `${c.name} ${c.bottom}`).join(' · ')}`,
+    ).toBe(1);
+
+    // 안쪽이 위로 모여 있다 — 늘어난 만큼은 **아래 여백**이지 항목 사이가 아니다.
+    const spread = sameRow.filter((c) => c.contentBottom > c.bottom - 8);
+    expect(
+      spread.length,
+      `${width}px: 카드 안쪽이 늘어나 내용이 벌어졌다 — align-content: start 가 빠졌나 ` +
+        `(${spread.map((c) => c.name).join(', ')})`,
+    ).toBeLessThan(3);
+  }
+});
+
 test('근무표 화면 — KPI 5종이 뜨고 **예상 인건비가 원화**로 나온다', async ({ page }) => {
   await openOps(page);
-  await page.getByRole('link', { name: '근무표 보기' }).click();
+  await page.getByRole('link', { name: OPS_AREA_LINK.schedule }).click();
   await page.waitForURL(/\/ops\/schedule$/);
 
   for (const label of ['배정 인원', '법정 제약', '주간 총 시간', '공석', '예상 인건비']) {
@@ -129,7 +188,7 @@ test('근무표 화면 — KPI 5종이 뜨고 **예상 인건비가 원화**로 
 
 test('🔴 근무표가 **이름**으로 말한다 — `staff_id` 를 그리지 않는다', async ({ page }) => {
   await openOps(page);
-  await page.getByRole('link', { name: '근무표 보기' }).click();
+  await page.getByRole('link', { name: OPS_AREA_LINK.schedule }).click();
   await page.waitForURL(/\/ops\/schedule$/);
 
   const table = page.getByRole('table', { name: '직원별 근무표' });
@@ -145,7 +204,7 @@ test('🔴 근무표가 **이름**으로 말한다 — `staff_id` 를 그리지 
 
 test('야간·연소자·연속근무가 **글자로도** 표시된다 (색만으로 말하지 않는다)', async ({ page }) => {
   await openOps(page);
-  await page.getByRole('link', { name: '근무표 보기' }).click();
+  await page.getByRole('link', { name: OPS_AREA_LINK.schedule }).click();
   await page.waitForURL(/\/ops\/schedule$/);
 
   const table = page.getByRole('table', { name: '직원별 근무표' });
@@ -171,7 +230,7 @@ test('🔴 범례의 견본 다섯이 **서로 다르게 보인다** (빈 견본
        안 된다. ②가 없으면 다섯 개를 전부 같은 회색으로 만들어도 통과한다.
   */
   await openOps(page);
-  await page.getByRole('link', { name: '근무표 보기' }).click();
+  await page.getByRole('link', { name: OPS_AREA_LINK.schedule }).click();
   await page.waitForURL(/\/ops\/schedule$/);
 
   const marks = await page
@@ -216,7 +275,7 @@ test('🔴 범례의 견본 다섯이 **서로 다르게 보인다** (빈 견본
 
 test('🔴 확정을 막는 사유가 **우리말**이고 조문을 단다', async ({ page }) => {
   await openOps(page);
-  await page.getByRole('link', { name: '근무표 보기' }).click();
+  await page.getByRole('link', { name: OPS_AREA_LINK.schedule }).click();
   await page.waitForURL(/\/ops\/schedule$/);
 
   const blockers = page.getByRole('table', { name: '확정을 막고 있는 것' });

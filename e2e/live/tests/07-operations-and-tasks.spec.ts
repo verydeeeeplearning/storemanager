@@ -188,7 +188,12 @@ test('🔒 다점포 — 선택한 매장이 무엇을 보여줄지 정한다', 
   // 쿠키를 심지 않고 **실제 전환 UI** 로 바꾼다(`POST /api/stores/select` 가 서버에서
   // 다시 검증한다). 손으로 심으면 그 검증을 건너뛴 상태를 테스트하는 셈이다.
   await page.getByRole('button', { name: new RegExp(SEED.name) }).click();
-  await page.getByRole('option', { name: new RegExp(OTHER_STORE) }).click();
+  // 🔴 종전에는 `getByRole('option')` 이었다 — PLAN_59 Phase 2 가 스위처의 목록상자 역할을
+  //    내리며 그 이름이 사라졌다. 이 스위트는 CI 에 없어 손으로 부르지 않으면 조용하다.
+  await page
+    .locator('.pos-storepick-list')
+    .getByRole('button', { name: new RegExp(OTHER_STORE) })
+    .click();
   await expect(page.getByRole('button', { name: new RegExp(OTHER_STORE) })).toBeVisible({
     timeout: 15_000,
   });

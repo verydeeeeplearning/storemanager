@@ -22,6 +22,7 @@
  * 시각 포맷은 화면이 한다. 여기서 정하는 것은 *"무엇을 말할 것인가"* 와
  * *"말하지 않을 것은 무엇인가"* 다.
  */
+import { ROLE_LABEL } from './role-label';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -108,7 +109,9 @@ describe('raisedByLabel — 누가 올렸나', () => {
 describe('decisionRoleLabel — 누가 결정해야 하나', () => {
   it('역할 코드를 사람 말로 낸다', () => {
     expect(decisionRoleLabel('proposal_reviewer')).toBe('제안 검토자');
-    expect(decisionRoleLabel('owner')).toBe('점주');
+    // 🔒 **글자를 박지 않는다.** 이름은 `ROLE_LABEL` 하나가 정한다 (리뷰 F-04) —
+    //    여기 리터럴을 적으면 그것이 곧 두 번째 정본이고, 다음 개명 때 한쪽만 바뀐다.
+    expect(decisionRoleLabel('owner')).toBe(ROLE_LABEL.owner);
     expect(decisionRoleLabel('hq_admin')).toBe('본사 관리자');
   });
 

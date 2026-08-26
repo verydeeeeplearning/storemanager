@@ -41,9 +41,19 @@ async function openChilgokCase(page: import('@playwright/test').Page) {
     .filter({ hasText: CHILGOK.title });
   await actionCell(card).getByRole('link').click();
   await page.waitForURL(/\/cases\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole('heading', { level: 1, name: CHILGOK.title })).toBeVisible();
+  // 🔴 종전에는 `level: 1` 이었다 — 이 화면에 `h1` 이 **둘**이었기 때문이다(셸 제목 +
+  //    케이스 제목). 리뷰 Z-03 이 그것을 지적했고 케이스 제목이 `h2` 로 내려갔다.
+  //    **화면은 그대로다** — 바뀐 것은 태그뿐이므로 spec 도 그 사실로 다시 적는다.
+  await expect(page.getByRole('heading', { level: 2, name: CHILGOK.title })).toBeVisible();
 }
 
+/*
+  🔴 **주소에 `?from=` 이 붙었다** (PLAN_59 Phase 6 · 리뷰 A-19). 기능 점프가 전역 선택
+     매장을 바꾸는데 그것을 아무도 알리지 않아서, 이제 **어디서 왔는지**를 주소에 실어
+     보낸다(셸이 그 값을 읽어 되돌리는 길을 준다).
+  ⚠️ 그래서 `$` 로 끝을 못박은 패턴 다섯 자리가 한꺼번에 낡았고, 실패는 *"마진 화면이
+     안 열린다"* 처럼 보였다(1분 타임아웃). 경로는 여전히 못박되 **질의문자열은 허용**한다.
+*/
 test('③-① 케이스 상세가 막다른 길이 아니다 — 그 판단을 만든 화면으로 나간다', async ({ page }) => {
   await openChilgokCase(page);
 
@@ -52,7 +62,7 @@ test('③-① 케이스 상세가 막다른 길이 아니다 — 그 판단을 �
   await expect(link, 'F05 케이스에 기능 화면 링크가 없다 — 케이스 상세가 다시 막다른 길이 됐다').toBeVisible();
 
   await link.click();
-  await page.waitForURL(/\/store\/margin$/);
+  await page.waitForURL(/\/store\/margin(?:\?|$)/);
 });
 
 test('③-② 🔴 **그 케이스의 매장**으로 전환된 뒤 열린다 (다른 매장 숫자를 보여주지 않는다)', async ({
@@ -60,7 +70,7 @@ test('③-② 🔴 **그 케이스의 매장**으로 전환된 뒤 열린다 (�
 }) => {
   await openChilgokCase(page);
   await page.getByRole('button', { name: '마진 분석 화면에서 자세히 보기 →' }).click();
-  await page.waitForURL(/\/store\/margin$/);
+  await page.waitForURL(/\/store\/margin(?:\?|$)/);
 
   // 🔴 평범한 `<Link>` 로는 여기서 **광안점**(이름순 첫 매장) 마진이 떴다 — 실측 2026-08-21.
   //    기능 화면은 선택 매장 쿠키로 대상을 정하고 그 쿠키는 `POST /api/stores/select` 로만
@@ -74,7 +84,7 @@ test('③-② 🔴 **그 케이스의 매장**으로 전환된 뒤 열린다 (�
 test('③-③ 🔴 숫자가 실제로 그려진다 (날짜 롤오버 감지기)', async ({ page }) => {
   await openChilgokCase(page);
   await page.getByRole('button', { name: '마진 분석 화면에서 자세히 보기 →' }).click();
-  await page.waitForURL(/\/store\/margin$/);
+  await page.waitForURL(/\/store\/margin(?:\?|$)/);
 
   /*
     🔒 `.pending-wiring-what` 은 이 화면에서 **4곳**이다 — 기능 패널 헤드라인과
@@ -139,7 +149,7 @@ test('③-③ 🔴 숫자가 실제로 그려진다 (날짜 롤오버 감지기)
 test('③-④ 🔒 제외된 비용을 감추지 않는다', async ({ page }) => {
   await openChilgokCase(page);
   await page.getByRole('button', { name: '마진 분석 화면에서 자세히 보기 →' }).click();
-  await page.waitForURL(/\/store\/margin$/);
+  await page.waitForURL(/\/store\/margin(?:\?|$)/);
 
   // 인건비·임대료가 빠진 값을 "마진"으로만 읽으면 점주는 실제보다 남는다고 오해한다.
   // 대표가 "이게 순이익인가요?" 라고 물었을 때 화면이 먼저 답해야 하는 자리다.
@@ -158,7 +168,7 @@ test('③-⑤ 🔴 메뉴 한 줄을 펼치면 그 한 잔의 원가 구성이 �
 }) => {
   await openChilgokCase(page);
   await page.getByRole('button', { name: '마진 분석 화면에서 자세히 보기 →' }).click();
-  await page.waitForURL(/\/store\/margin$/);
+  await page.waitForURL(/\/store\/margin(?:\?|$)/);
 
   const board = page.getByRole('table', { name: '메뉴별 마진' });
   const first = rows(board).first();

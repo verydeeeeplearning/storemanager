@@ -92,7 +92,7 @@ export function StaffSchedule() {
         </h2>
 
         {load.kind === 'loading' ? (
-          <p className="reg-hint" role="status">근무표를 불러오는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">근무표를 불러오는 중입니다.</p>
         ) : load.kind === 'denied' ? (
           <p className="shell-warn">이 매장의 근무표를 볼 권한이 없습니다.</p>
         ) : load.kind === 'nostore' ? (

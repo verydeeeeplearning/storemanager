@@ -16,6 +16,8 @@
  * 🔒 반대로 `failed` 를 `absent` 로 접으면 상류가 죽은 것을 "아직 안 썼네" 로 읽는다.
  */
 
+import { ROLE_LABEL, subjectParticle } from './role-label';
+
 export type RedactedSummaryView =
   | { readonly state: 'ready'; readonly body: string; readonly authorRole: string | null }
   | { readonly state: 'absent' }
@@ -59,14 +61,16 @@ export function parseRedactedSummary(status: number, payload: unknown): Redacted
   };
 }
 
-/** 작성자 역할 → 사람 말. 매핑에 없으면 그 줄을 그리지 않는다(원문 노출보다 낫다). */
-const AUTHOR_LABEL: Record<string, string> = {
-  staff: '직원이 작성',
-  store_manager: '점장이 작성',
-  owner: '점주가 작성',
-  agent: '에이전트가 작성',
-};
-
+/**
+ * 작성자 역할 → 사람 말. 매핑에 없으면 **그 줄을 그리지 않는다**(원문 노출보다 낫다).
+ *
+ * 🔴 **여기에도 표가 한 벌 더 있었다** (리뷰 F-04): `store_manager: '점장이 작성'` ·
+ *    `owner: '점주가 작성'`. 같은 사람이 명부에서는 `매니저`, 여기서는 `점장` 이었다.
+ * 🔒 **명사만** 단일 출처에서 받고 조사는 계산한다 — 이름을 통일하면서
+ *    `매장 관리자이 작성` 이 되면 통일이 틀린 한국어를 낳는다.
+ */
 export function authorLabel(role: string | null): string | null {
-  return role ? (AUTHOR_LABEL[role] ?? null) : null;
+  if (!role) return null;
+  const noun = ROLE_LABEL[role];
+  return noun ? `${noun}${subjectParticle(noun)} 작성` : null;
 }

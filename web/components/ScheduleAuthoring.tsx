@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 import { SCHEDULE_CYCLE_STATUS_LABEL, type ScheduleCycleView } from '@/lib/ops-deep';
@@ -197,7 +198,11 @@ export function ScheduleAuthoring({
 
           {members.length === 0 ? (
             <p className="reg-hint">
-              아직 이 매장에 배정할 사람이 없습니다. 구성원을 먼저 초대해 주세요.
+              아직 이 매장에 배정할 사람이 없습니다. 구성원을 먼저 초대해 주세요.{' '}
+              {/* 🔴 같은 결함이 여기에도 있었다 (리뷰 A-24). */}
+              <Link className="button secondary" href="/settings/members">
+                구성원 초대하기
+              </Link>
             </p>
           ) : (
             <>
@@ -300,7 +305,7 @@ export function ScheduleAuthoring({
               </div>
 
               {issues.length > 0 && rows.length > 0 ? (
-                <ul className="shell-warn">
+                <ul className="shell-warn" role="status">
                   {issues.map((issue) => (
                     <li key={issue}>{issue}</li>
                   ))}

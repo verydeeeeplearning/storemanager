@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
+import { BOUNDARY } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
 import { OpsAreaStats } from '@/components/OpsAreaStats';
-import { UrgentInterrupt } from '@/components/UrgentInterrupt';
-import { getVerifiedIdentity } from '@/lib/auth';
 import { ATTENTION_LABEL, label } from '@/lib/case-labels';
-import { triage } from '@/lib/briefing-triage';
-import { loadManagerBriefing } from '@/lib/manager-server';
+import { loadTodayBriefing } from '@/lib/manager-server';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { AREA_METRIC_SOURCE } from '@/lib/ops-area-loaders';
 import { groupByArea, OPS_AREAS, type OpsArea } from '@/lib/ops-areas';
@@ -37,28 +35,39 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '운영' };
 
 export default async function OpsPage() {
-  const [identity, shellIdentity, status] = await Promise.all([
-    getVerifiedIdentity(),
-    loadShellIdentity(),
-    loadOnboardingStatus(),
-  ]);
-  const briefing = await loadManagerBriefing(identity);
+  const [shellIdentity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
+  // 🔒 셸이 긴급 배너를 그리려고 읽는 것과 **같은 호출**이다 (리뷰 A-20).
+  const briefing = await loadTodayBriefing();
   const groups = groupByArea(briefing);
-  const { metrics, schedule } = await areaMetrics();
+  const { metrics, schedule, store } = await areaMetrics();
 
   return (
     <AppShell
       active="ops"
       title="운영"
-      subtitle="체크리스트 · 근무표 · 근태"
+      /*
+        🔴 **허브만 매장을 안 적었다** (리뷰 A-02). 하위 4화면은 전부
+           `광안점 · 2026-08-26` 형식으로 부제에 매장을 쓰는데 여기만 빠져서, 같은
+           화면이 매장 범위 숫자(선택 매장)와 전사 케이스 목록(다른 매장 이름들)을
+           **나란히** 보여 주면서 어느 쪽이 어느 매장인지 말하지 않았다.
+        🔒 형식을 새로 만들지 않는다 — `FeatureScreenShell` 이 쓰는 것과 같은 모양이다.
+      */
+      subtitle={store ? `${store.name} · 체크리스트 · 근무표 · 근태` : '체크리스트 · 근무표 · 근태'}
       identity={shellIdentity}
-      banner={
-        <>
-          <UrgentInterrupt items={triage(briefing).urgent} />
-          <GraceBanner status={status} />
-        </>
-      }
+      banner={<GraceBanner status={status} />}
     >
+      {/*
+        🔴 **한 화면에 두 범위가 섞여 있었다** (리뷰 A-02). 위 지표는 **선택 매장** 것이고
+           아래 확인 요청 목록은 **전 매장**을 담는다 — 그래서 광안점을 보고 있는데 목록에는
+           해운대점·수성점이 이름과 함께 떴다. 두 숫자가 서로를 반박하는 것처럼 읽혔다.
+        🔒 범위를 말하는 것으로 충분하다 — 목록을 매장으로 좁히면 본사 점주가 다른 매장의
+           확인 요청을 **영영 못 보게** 된다. 우리가 고칠 것은 자료가 아니라 침묵이다.
+      */}
+      {store ? (
+        <p className="ops-scope">
+          아래 지표는 <b>{store.name}</b> 기준입니다. 확인 요청 목록은 전 매장을 포함합니다.
+        </p>
+      ) : null}
       <div className="ops-areas">
         {groups.map(({ area, items }) => (
           <section key={area.id} className="ops-area" aria-labelledby={`ops-${area.id}`}>
@@ -76,7 +85,7 @@ export default async function OpsPage() {
             </header>
 
             {/* 🔒 승인 경계 — 이 영역에서 사람 승인 없이 일어나지 않는 일. */}
-            <p className="ops-boundary">🔒 {area.approvalBoundary}</p>
+            <p className="ops-boundary">{BOUNDARY} {area.approvalBoundary}</p>
 
             {/* 🔴 P5 — 허브가 영역마다 "N건" 하나만 말하던 자리다 (PLAN_56 Phase 7). */}
             <OpsAreaStats metrics={metrics[area.id]} />
@@ -86,10 +95,20 @@ export default async function OpsPage() {
                 열어야 했다. 7칸이면 카드에서 끝난다. */}
             {area.id === 'F03' && schedule !== null && <OpsWeekStrip load={schedule} />}
 
+            {/*
+              🔴 **카드가 74px 안에서 자기 자신과 모순됐다** (리뷰 A-03). 근태 카드가
+                 `확인 필요 2건`·`급여 영향 2건` 바로 아래 `지금 확인할 일이 없습니다.`
+                 라고 적었다. 둘 다 참이다 — 위는 **이 매장의 지표**고 아래는 **올라온
+                 확인 요청**이라 세는 대상이 다르다. 화면이 그것을 말하지 않아 반대되는
+                 두 진술로 읽혔을 뿐이다.
+              🔒 그래서 목록에 이름을 준다. 무엇의 목록인지 적으면 "없다" 가 무엇이
+                 없다는 말인지 정해진다.
+            */}
+            <p className="ops-list-label">올라온 확인 요청</p>
             {briefing === null ? (
               <p className="reg-hint">운영 자료를 불러오지 못했습니다.</p>
             ) : items.length === 0 ? (
-              <p className="reg-hint">지금 확인할 일이 없습니다.</p>
+              <p className="reg-hint">아직 올라온 확인 요청이 없습니다.</p>
             ) : (
               <ul>
                 {items.map((item) => (
@@ -149,6 +168,8 @@ export default async function OpsPage() {
 async function areaMetrics(): Promise<{
   metrics: Record<OpsArea['id'], OpsAreaMetrics>;
   schedule: OpsLoad<ScheduleBoardView> | null;
+  /** 🔒 지표를 부른 **그 매장**이다. 화면이 따로 다시 읽으면 두 값이 갈릴 수 있다. */
+  store: { id: string; name: string } | null;
 }> {
   const { selected: store } = await loadStoreContext();
   const ids = OPS_AREAS.map((area) => area.id);
@@ -160,6 +181,7 @@ async function areaMetrics(): Promise<{
         OpsAreaMetrics
       >,
       schedule: null,
+      store: null,
     };
   }
 
@@ -181,6 +203,7 @@ async function areaMetrics(): Promise<{
       scheduleResult?.status === 'fulfilled'
         ? (scheduleResult.value as OpsLoad<ScheduleBoardView>)
         : null,
+    store: { id: store.id, name: store.name },
   };
 }
 

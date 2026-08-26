@@ -1,4 +1,5 @@
 import { DataTable, ProgressBar, Stat, StatGrid } from '@/components/ui/primitives';
+import { BOUNDARY } from '@/lib/hint-glyph';
 import { judgmentLabel, type ChecklistBoardView } from '@/lib/ops-deep';
 import { assignmentBasisLabel } from '@/lib/assignment-basis';
 import { taskStatusLabel } from '@/lib/staff-tasks';
@@ -109,7 +110,7 @@ export function ChecklistJudgmentBoard({
   return (
     <div className="chk-board">
       <p className="ops-boundary">
-        🔒 예외 판정과 면제는 점주가 승인해야 반영됩니다. 직원에게 나가는 메시지는 이
+        {BOUNDARY} 예외 판정과 면제는 점주가 승인해야 반영됩니다. 직원에게 나가는 메시지는 이
         화면에서 발송하지 않습니다.
       </p>
 
@@ -135,7 +136,7 @@ export function ChecklistJudgmentBoard({
       )}
 
       <section aria-labelledby="chk-exceptions">
-        <h3 id="chk-exceptions">확인이 필요한 것</h3>
+        <h2 className="section-title" id="chk-exceptions">확인이 필요한 것</h2>
         {counted.size === 0 ? (
           <p className="reg-hint">확인이 필요한 항목이 없습니다.</p>
         ) : (
@@ -155,7 +156,7 @@ export function ChecklistJudgmentBoard({
       </section>
 
       <section aria-labelledby="chk-judgments">
-        <h3 id="chk-judgments">체크 판정</h3>
+        <h2 className="section-title" id="chk-judgments">체크 판정</h2>
         {board.checks.length === 0 ? (
           <p className="reg-hint">제출된 체크가 없습니다.</p>
         ) : (
@@ -226,7 +227,7 @@ export function ChecklistJudgmentBoard({
            그 되돌림을 강제한다(웹 유닛 · 데모 E2E).
       */}
       <section aria-labelledby="chk-auto">
-        <h3 id="chk-auto">기한이 지난 업무</h3>
+        <h2 className="section-title" id="chk-auto">기한이 지난 업무</h2>
         {overdueTasks.length === 0 ? (
           <p className="reg-hint">기한이 지난 업무가 없습니다.</p>
         ) : (
@@ -283,7 +284,7 @@ export function ChecklistJudgmentBoard({
       */}
       {autoTasks.length > 0 ? (
         <section aria-labelledby="chk-auto-assigned">
-          <h3 id="chk-auto-assigned">자동으로 배정된 업무</h3>
+          <h2 className="section-title" id="chk-auto-assigned">자동으로 배정된 업무</h2>
           <DataTable
             caption="자동으로 배정된 업무"
             columns={[

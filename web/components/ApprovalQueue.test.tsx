@@ -95,12 +95,35 @@ describe('ApprovalQueue — 일괄 처리', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   });
 
-  it('일괄 승인이 선택된 건만, 각자의 해시로 보낸다', async () => {
+  /*
+    🔴 **리뷰 A-06 · WCAG 2.2 AA 3.3.4** — 일괄 승인이 한 번 누르면 곧바로 나갔다.
+       확인도(`dialog` 0건) 되돌리기도 없었다.
+    🔒 확인 단계가 **실제로 막는지**를 먼저 잰다. 확인 패널이 떠 있는 것만 보고 통과시키면,
+       패널을 그리면서 요청도 함께 보내는 구현이 초록이 된다.
+  */
+  it('🔒 일괄은 확인 단계 전에는 아무것도 보내지 않는다 (리뷰 A-06)', async () => {
     const posted = stubApi([item(), item({ id: SECOND })], ok);
     render(<ApprovalQueue />);
     await screen.findByRole('table');
     fireEvent.click(screen.getAllByRole('checkbox')[1]);
     fireEvent.click(screen.getByRole('button', { name: /선택 1건 승인/ }));
+
+    expect(screen.getByRole('alertdialog', { name: '일괄 결정 확인' })).toBeTruthy();
+    expect(posted).toHaveLength(0);
+
+    // 🔒 그만두면 정말로 그만둔다.
+    fireEvent.click(screen.getByRole('button', { name: '그만두기' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(posted).toHaveLength(0);
+  });
+
+  it('확인하면 선택된 건만, 각자의 해시로 보낸다', async () => {
+    const posted = stubApi([item(), item({ id: SECOND })], ok);
+    render(<ApprovalQueue />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getAllByRole('checkbox')[1]);
+    fireEvent.click(screen.getByRole('button', { name: /선택 1건 승인/ }));
+    fireEvent.click(screen.getByRole('button', { name: '1건 승인하기' }));
 
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toEqual({
@@ -122,9 +145,85 @@ describe('ApprovalQueue — 일괄 처리', () => {
     await screen.findByRole('table');
     for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
     fireEvent.click(screen.getByRole('button', { name: /선택 2건 승인/ }));
+    fireEvent.click(screen.getByRole('button', { name: '2건 승인하기' }));
 
     await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/1건 처리.*1건 실패/));
     // 실패한 행은 목록에 남는다 — 사라지면 처리된 것으로 읽힌다.
     expect(screen.getAllByRole('row')).toHaveLength(2); // 머리 1 + 실패 1
   });
+});
+
+/**
+ * **낱건 결정의 5초 유예** (PLAN_59 Phase 6 · 리뷰 A-06 · DC-05 ②).
+ *
+ * ⚠️ **접근 이름이 보이는 글자와 다르다** (PLAN_59 Phase 8 · 리뷰 A-21). 같은 이름의
+ *    버튼 둘을 구별하려고 `aria-label` 에 대상을 붙였으므로, 여기서는 **끝자리**로
+ *    찾는다. 보이는 글자는 그대로다 — 바뀐 것은 스크린리더가 읽는 이름뿐이다.
+ *
+ * 🔴 `실행 승인 (재개 대기)` 를 **한 번 누르면 곧바로** `POST /api/approvals` 가 나갔다.
+ *    확인 다이얼로그도(`dialogNodes: []`) 되돌리는 조작도 없었다. 이 화면에서 가장
+ *    되돌리기 어려운 조작인데 그렇다 — WCAG 2.2 AA **3.3.4** 는 되돌리기·검증·확인 중
+ *    하나를 요구한다.
+ */
+describe('ApprovalQueue — 낱건 유예 (리뷰 A-06)', () => {
+  it('🔒 누른 즉시 보내지 않고, 되돌릴 시간을 준다', async () => {
+    const posted = stubApi([item()], ok);
+    render(<ApprovalQueue />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: /실행 승인 \(재개 대기\)$/ }));
+
+    expect(posted).toHaveLength(0);
+    expect(screen.getByText(/초 뒤 승인합니다/)).toBeTruthy();
+    // 🔒 유예 중에는 결정 버튼이 사라진다 — 두 번 눌러 두 결정이 쌓이는 것을 막는다.
+    expect(screen.queryByRole('button', { name: /실행 승인 \(재개 대기\)$/ })).toBeNull();
+  });
+
+  it('되돌리면 아무것도 보내지 않고 결정 버튼이 돌아온다', async () => {
+    const posted = stubApi([item()], ok);
+    render(<ApprovalQueue />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: /실행 승인 \(재개 대기\)$/ }));
+    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }));
+
+    expect(posted).toHaveLength(0);
+    expect(screen.getByRole('button', { name: /실행 승인 \(재개 대기\)$/ })).toBeTruthy();
+  });
+
+  /*
+    🔴 **처음엔 셋 다 유예를 줬고, 그것이 같은 잘못의 반대 방향이었다.** 리뷰의 지적은
+       *"확인이 없다"* 가 아니라 **"위험이 다른데 대우가 같다"** 였다 — `제안 채택` 은
+       화면 스스로 *"실제 실행은 하지 않습니다"* 라고 적는다.
+    🔒 이 음성 대조가 없으면 *"모든 결정에 5초"* 로 되돌아가도 위 두 테스트는 초록이다.
+  */
+  it('🔒 실행이 없는 제안은 기다리게 하지 않는다 (음성 대조)', async () => {
+    // 🔒 id 접두사가 종류의 정본이다 —  이 아니면 파서가 통째로 버린다.
+    const posted = stubApi(
+      [item({ id: 'proposal:44444444-4444-4444-8444-444444444444', kind: 'proposal' })],
+      ok,
+    );
+    render(<ApprovalQueue />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: /제안 채택 \(실행 없음\)$/ }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(screen.queryByText(/초 뒤/)).toBeNull();
+  });
+
+  it('🔒 유예가 지나면 실제로 보낸다 — 삼키지 않는다', async () => {
+    /*
+      ⚠️ **이 단언이 없으면 "안 보낸다" 만 지켜진다.** 마찰을 더하다가 결정을 통째로
+         잃어버리는 구현이 위 두 테스트를 통과한다([[red-gate-hides-defects]]).
+    */
+    const posted = stubApi([item()], ok);
+    render(<ApprovalQueue />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: /실행 승인 \(재개 대기\)$/ }));
+
+    await waitFor(() => expect(posted).toHaveLength(1), { timeout: 8_000 });
+    expect(posted[0]).toEqual({
+      approvalId: FIRST,
+      decision: 'approve',
+      expectedPreviewHash: HASH,
+    });
+  }, 12_000);
 });

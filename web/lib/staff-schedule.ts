@@ -8,6 +8,8 @@ import { seoulDate } from '@/lib/business-date';
  *    순위·공정성 심사를 감추면서 *"다음 주 근무 언제 나와요?"* 를 푼다.
  */
 
+import { displayDateWeekday, displayTime } from './display-date';
+
 export type CycleState = 'published' | 'in_progress' | 'none';
 
 export type StaffShift = {
@@ -193,20 +195,11 @@ export function koreaWeek(today: Date): { readonly from: string; readonly to: st
 }
 
 export function shiftLabel(shift: StaffShift): string {
-  const format = (value: string) =>
-    new Intl.DateTimeFormat('ko-KR', {
-      timeZone: 'Asia/Seoul',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(value));
-  return `${format(shift.startAt)} – ${format(shift.endAt)}`;
+  // 🔴 `오전 09:00 – 오후 06:00` 이었다 (리뷰 A-14). 같은 화면의 다른 시각은
+  //    24시간이라 한 칸 안에서 두 표기가 섞였다.
+  return `${displayTime(shift.startAt) ?? '—'} – ${displayTime(shift.endAt) ?? '—'}`;
 }
 
 export function dayLabel(value: string): string {
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'short',
-  }).format(new Date(value));
+  return displayDateWeekday(value) ?? value;
 }

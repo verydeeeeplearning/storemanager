@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { BLOCKED } from '@/lib/hint-glyph';
+import { BackLink } from '@/components/BackLink';
 
 import { KeyValue, Timeline } from '@/components/ui/primitives';
 import type { CaseDetail } from '@/lib/case-detail';
@@ -59,9 +61,7 @@ export function CaseDetailPanel({ detail, back }: { detail: CaseDetail; back: st
         </section>
       )}
 
-      <p className="pending-wiring-owner">
-        <Link href={back}>← 목록</Link>
-      </p>
+      <BackLink href={back} label="목록" />
     </>
   );
 }
@@ -89,7 +89,7 @@ export function CaseDetailAside({ detail }: { detail: CaseDetail }) {
             {detail.limits.map((limit) => (
               <li key={limit} className="gate-row" data-unlocked={false}>
                 <div>
-                  <span className="reg-hint">🔒 {limit}</span>
+                  <span className="reg-hint">{BLOCKED} {limit}</span>
                 </div>
               </li>
             ))}
@@ -109,8 +109,10 @@ export function CaseDetailAside({ detail }: { detail: CaseDetail }) {
               href={detail.sourceLink.href}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={`${detail.sourceLink.label} (새 창)`}
             >
               {detail.sourceLink.label}
+              <span className="sr-only"> (새 창)</span>
             </a>
           </p>
         </section>

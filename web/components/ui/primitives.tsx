@@ -24,46 +24,14 @@ function orDash(value: ReactNode): ReactNode {
   return value;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   Block — 구획
-   ───────────────────────────────────────────────────────────────────────────── */
+/* 🔴 `Block`(구획) 이 여기 있었다 — **JSX 사용처 0건** (PLAN_59 Phase 9 · 리뷰 F-01·F-12).
 
-export type BlockTone = 'default' | 'alert' | 'flat';
+   PLAN_55 Phase B 가 `data-span` 으로 본문 다단을 배선하며 만든 프리미티브다. 설계는
+   옳았는데 **쓰는 화면이 오지 않았고**, 그래서 `--content-cols` 프리셋 전체가 화면에
+   아무 일도 하지 않았다(5화면 × 2뷰포트 = 10/10 이 전폭).
 
-export function Block({
-  title,
-  extra,
-  span = 1,
-  tone = 'default',
-  children,
-}: {
-  title?: string;
-  /** 제목 우측 슬롯 — 배지·보조 행동. */
-  extra?: ReactNode;
-  span?: number;
-  tone?: BlockTone;
-  children: ReactNode;
-}) {
-  // 🔒 제목도 extra 도 없으면 헤더를 아예 만들지 않는다. 빈 헤더는 보이지 않는 여백을
-  //    만들고, 그것이 쌓인 것이 운영 허브의 대량 여백이었다.
-  const hasHeader = Boolean(title || extra);
-  return (
-    // 🔒 span 은 **인라인 스타일이 아니라 `data-span`** 이다. 인라인은 미디어쿼리가 못
-    //    이겨서, 1컬럼 프리셋(1024)에서 `span 2` 가 접히지 않고 가로로 넘친다.
-    //    이 파일의 자기 규약("스타일을 소유하지 않는다")과도 그쪽이 맞다.
-    <section className="blk" data-tone={tone} data-span={Math.max(1, span)}>
-      {hasHeader && (
-        <div className="blk-h">
-          {title && <h2>{title}</h2>}
-          <span className="blk-sp" />
-          {extra}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
-
+   ⚠️ 되살릴 때는 **쓰는 화면과 같은 커밋에** 되살려라. 소비자 없는 선택지는 다시 죽고,
+      죽은 채로 다음 사람에게 *거짓 선택지*가 된다. */
 /* ─────────────────────────────────────────────────────────────────────────────
    Stat — 지표 타일
    ───────────────────────────────────────────────────────────────────────────── */
@@ -351,7 +319,7 @@ export function BulkBar({
   return (
     <div className="bulkbar">
       <span className="bulkbar-n">{selectedCount}건 선택됨</span>
-      <span className="blk-sp" />
+      <span className="bulkbar-sp" />
       {actions}
     </div>
   );
@@ -435,26 +403,7 @@ export function Stepper({
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   AlertBanner — 긴급
-   ───────────────────────────────────────────────────────────────────────────── */
+/* 🔴 `AlertBanner`(긴급 배너) 가 여기 있었다 — **JSX 사용처 0건** (리뷰 F-12).
 
-export function AlertBanner({
-  title,
-  detail,
-  action,
-}: {
-  title: string;
-  detail?: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="alertbar" role="alert">
-      <div className="alertbar-body">
-        <b className="alertbar-t">{title}</b>
-        {detail ? <div className="alertbar-d">{detail}</div> : null}
-      </div>
-      {action}
-    </div>
-  );
-}
+   긴급 인터럽트는 `components/UrgentInterrupt.tsx` 가 소유한다(PLAN_49 M4). 두 벌이
+   있으면 다음 사람이 어느 쪽을 쓸지 몰라 셋째를 만든다. */

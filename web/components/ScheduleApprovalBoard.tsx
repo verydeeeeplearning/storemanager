@@ -1,4 +1,5 @@
 import { ScheduleApprovalRequest } from '@/components/ScheduleApprovalRequest';
+import { BOUNDARY } from '@/lib/hint-glyph';
 import { DataTable, Stat, StatGrid } from '@/components/ui/primitives';
 import type { ScheduleBoardView, ScheduleDraftView } from '@/lib/ops-deep';
 import {
@@ -17,10 +18,19 @@ import {
 const KRW = new Intl.NumberFormat('ko-KR');
 
 /**
- * 셀 하나. 🔒 **색만으로 말하지 않는다** — 색각 이상이면 야간·주의가 사라지고,
+ * 근무표 칸 하나. 🔒 **색만으로 말하지 않는다** — 색각 이상이면 야간·주의가 사라지고,
  *    흑백 인쇄에서도 사라진다. 표시는 글자로도 남긴다(`title` + 작은 배지).
+ *
+ * 🔴 **이름이 `HeatCell` 이었다** (리뷰 F-09). 공용 `@/components/ui/charts` 에 같은 이름의
+ *    컴포넌트가 있고 그쪽은 `--st-*` 6톤을 쓴다 — 이 파일은 그것을 import 하지 않으므로
+ *    **로컬 정의가 조용히 이겼다.** 같은 종류의 칸이 두 색 언어로 그려졌고, 이름이 같아서
+ *    코드만 보고는 두 벌인 줄 알 수 없었다(`/settings/policy` 는 공용, 근무표는 이것).
+ *
+ * ⚠️ **합치지 않고 이름을 갈랐다.** 근무·야간·주의·휴무·공석은 상태 6톤과 뜻이 다르다 —
+ *    `--st-*` 로 억지 매핑하면 휴무와 정상이 같은 색이 된다. 두 벌이라는 사실을 코드에서
+ *    보이게 하는 쪽이 옳다(리뷰가 제시한 두 선택지 중 후자).
  */
-function HeatCell({ cell, warning }: { cell: MatrixCell; warning: boolean }) {
+function ShiftCell({ cell, warning }: { cell: MatrixCell; warning: boolean }) {
   if (cell.shifts.length === 0) {
     // 🔒 **휴무와 공석은 다른 사실이다.** 이 칸은 *그 사람이 안 나오는 날*이고,
     //    자리가 빈 것은 열 머리(`vacant`)가 말한다. 같은 회색으로 그리면 점주가
@@ -60,7 +70,7 @@ function HeatCell({ cell, warning }: { cell: MatrixCell; warning: boolean }) {
  * 사라져서**, `flex` 간격 때문에 눈이 `휴무` 를 그 다음 견본(분홍 = 공석)과 짝지었다.
  * 곧 범례가 *"분홍은 휴무"* 라고 **틀린 말**을 하고 있었다 — 없는 것보다 나쁘다.
  *
- * 🥇 그래서 견본은 **셀이 실제로 그리는 것**을 그대로 보인다. `HeatCell` 이 휴무 칸에
+ * 🥇 그래서 견본은 **셀이 실제로 그리는 것**을 그대로 보인다. `ShiftCell` 이 휴무 칸에
  *    `·` 를 찍으므로 여기서도 `·` 다. 색이 없는 표시는 글자로 남는다.
  * ⚠️ `toBeVisible()` 은 이것을 못 잡는다 — 요소도 있고 크기도 있다
  *    (`[[existence-check-is-not-correctness]]`: 클래스가 실재해도 그 배경에서 읽히는가).
@@ -132,7 +142,7 @@ function ScheduleMatrixTable({ matrix }: { matrix: ScheduleMatrix }) {
             ...Object.fromEntries(
               row.cells.map((cell) => [
                 `d:${cell.date}`,
-                <HeatCell key={cell.date} cell={cell} warning={row.consecutiveWarning} />,
+                <ShiftCell key={cell.date} cell={cell} warning={row.consecutiveWarning} />,
               ]),
             ),
             sum: hoursLabel(row.workedMinutes),
@@ -306,7 +316,7 @@ export function ScheduleApprovalBoard({ board }: { board: ScheduleBoardView }) {
   return (
     <div className="sched-board">
       <p className="ops-boundary">
-        🔒 근무표 확정과 직원 공유는 점주 승인 없이 일어나지 않습니다. 승인 뒤에만
+        {BOUNDARY} 근무표 확정과 직원 공유는 점주 승인 없이 일어나지 않습니다. 승인 뒤에만
         발송되며, 이 화면에서 직접 발송하지 않습니다.
       </p>
 

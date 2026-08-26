@@ -20,6 +20,7 @@
  *    은 글자로만 뜬다 — 할 수 있는 일을 감추는 것보다 낫고, 못 누르는 버튼보다도 낫다.
  */
 
+import { displayDateTime } from './display-date';
 import type { CaseDetail, DetailFact } from '@/lib/case-detail';
 import type { DossierActionContext } from '@/lib/dossier-actions';
 import {
@@ -59,18 +60,7 @@ function rows(value: unknown): Record<string, unknown>[] {
 
 /** 서울 기준 시각. ⚠️ 브라우저 기본 시간대로 그리면 보는 사람마다 다른 시각이 뜬다. */
 function moment(value: unknown): string | null {
-  const iso = text(value);
-  if (!iso) return null;
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return null;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(at);
+  return displayDateTime(text(value));
 }
 
 /**

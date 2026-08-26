@@ -15,11 +15,13 @@
  */
 
 export const ICON_NAMES = [
+  'account',
   'alert',
   'bell',
   'bell-off',
   'camera',
   'campaign',
+  'card',
   'check',
   'consent',
   'grant',
@@ -34,6 +36,7 @@ export const ICON_NAMES = [
   'ops',
   'people',
   'pin',
+  'register',
   'schedule',
   'search',
   'settings',

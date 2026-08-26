@@ -21,9 +21,15 @@
  * 게이트 뒤에 있다(C9 Phase 5·6). 배선 없이 버튼만 두면 100% 실패하는 자리가 된다.
  */
 
+import { displayDate, displayDateTime } from './display-date';
 import type { CaseDetail, DetailFact } from '@/lib/case-detail';
 import type { DossierStartContext } from '@/lib/dossier-actions';
-import { grantBlockReasonLabel, storeFactLabel } from '@/lib/feature-vocab';
+import {
+  grantBlockReasonLabel,
+  grantSourceLabel,
+  grantSourceTypeLabel,
+  storeFactLabel,
+} from '@/lib/feature-vocab';
 
 function record(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -41,31 +47,11 @@ function strings(value: unknown): string[] {
 
 /** 날짜 — 서울 기준. ⚠️ 마감은 **연도까지** 적는다(내년 공고와 섞이면 구별되지 않는다). */
 function day(value: unknown): string | null {
-  const iso = text(value);
-  if (!iso) return null;
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return null;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-  }).format(at);
+  return displayDate(text(value), { year: 'always' });
 }
 
 function moment(value: unknown): string | null {
-  const iso = text(value);
-  if (!iso) return null;
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return null;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(at);
+  return displayDateTime(text(value));
 }
 
 /**
@@ -142,9 +128,9 @@ export function parseGrantOpportunity(payload: unknown): CaseDetail | null {
     facts.push({ label: '공고 해석 신뢰도', value: `${Math.round(data.confidence * 100)}%` });
   }
   const source = text(data.source);
-  if (source) facts.push({ label: '출처', value: source });
+  if (source) facts.push({ label: '출처', value: grantSourceLabel(source) });
   const sourceType = text(data.source_type);
-  if (sourceType) facts.push({ label: '출처 종류', value: sourceType });
+  if (sourceType) facts.push({ label: '출처 종류', value: grantSourceTypeLabel(sourceType) });
   const trust = text(data.trust_level);
   if (trust) facts.push({ label: '출처 신뢰 등급', value: trust });
   const observed = moment(data.observed_at);

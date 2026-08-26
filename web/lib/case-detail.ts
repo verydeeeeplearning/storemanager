@@ -18,6 +18,7 @@
  *    사고 화면에서 그것은 가장 비싼 거짓말이다.
  */
 
+import { displayDateTime } from './display-date';
 import { LIST_KIND_LABEL, LIST_STATE_LABEL } from '@/lib/feature-views';
 import { parseCustomerReplyContext, type CustomerReplyContext } from '@/lib/customer-reply';
 import type { DossierActionContext, DossierStartContext } from '@/lib/dossier-actions';
@@ -98,18 +99,7 @@ function text(value: unknown): string | null {
 
 /** 서울 기준 시각. ⚠️ 브라우저 기본 시간대로 그리면 보는 사람마다 다른 시각이 뜬다. */
 export function moment(iso: unknown): string | null {
-  const raw = text(iso);
-  if (!raw) return null;
-  const at = new Date(raw);
-  if (Number.isNaN(at.getTime())) return null;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(at);
+  return displayDateTime(text(iso));
 }
 
 function fact(label: string, value: string | null): DetailFact[] {

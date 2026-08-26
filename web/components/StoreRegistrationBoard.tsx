@@ -1,16 +1,21 @@
 'use client';
 
+import { NEEDED } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import { Stat, StatGrid } from '@/components/ui/primitives';
 import {
   isMapConfirmed,
   MAP_POLL_INTERVAL_MS,
   mapSearchInProgress,
+  needsAttention,
   shouldPollMapSearch,
+  sortByAttention,
   type OnboardingStore,
 } from '@/lib/onboarding-status';
 import { onboardingStage } from '@/lib/store-detail';
+import { AlertDialogSection } from '@/components/AlertDialogSection';
 
 /**
  * 매장 등록 진행 보드 (PLAN_49 M2 · `31` §2 · `23` §2.3).
@@ -57,6 +62,12 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [similar, setSimilar] = useState<{ id: string; name: string; address: string | null }[]>([]);
+  /* 🥇 버튼의 `disabled` 와 화면에 적는 사유가 **같은 값**에서 나온다. 둘을 따로 적으면
+     한쪽만 고치는 날 *"사유는 없는데 잠긴"* 버튼이 된다([[upsert-tests-half-the-code]]). */
+  const missingForRegister = [
+    ...(name.trim() ? [] : ['상호']),
+    ...(address.trim() ? [] : ['주소']),
+  ];
   const [notice, setNotice] = useState('');
   const attempts = useRef(0);
 
@@ -139,10 +150,24 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
             />
           </label>
         </div>
+        {/*
+          🔴 **왜 못 누르는지 화면에 없었다** (리뷰 B-09·A-12). 상호·주소가 비어 버튼이
+             잠기는데 주변 텍스트에도 사유가 없고 `title`·`aria-describedby` 도 `null`
+             이라, 사용자는 무엇을 채워야 살아나는지 **눌러 보며** 추측해야 했다 —
+             그런데 비활성이라 눌러도 아무 반응이 없다(WCAG 2.2 AA 3.3.2).
+          🔒 남은 조건을 적고 `aria-describedby` 로 **버튼에 잇는다.**
+        */}
+        {missingForRegister.length > 0 ? (
+          <p className="reg-hint" id="reg-cta-missing">
+            {NEEDED} {missingForRegister.join(' · ')}을(를) 적어 주세요.
+          </p>
+        ) : null}
         <button
           type="button"
           className="reg-cta"
-          disabled={pending || !name.trim() || !address.trim()}
+          disabled={pending || missingForRegister.length > 0}
+          aria-describedby={missingForRegister.length > 0 ? 'reg-cta-missing' : undefined}
+          data-busy={pending ? 'true' : undefined}
           onClick={() => register(false)}
         >
           매장 등록
@@ -151,7 +176,7 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
 
       {similar.length > 0 && (
         // 🔒 1회 질문이다. "예"를 고르면 방금 만든 것을 정리하고, "아니오"면 그대로 간다.
-        <section className="reg-similar" role="alertdialog" aria-labelledby="reg-similar-title">
+        <AlertDialogSection className="reg-similar" labelledBy="reg-similar-title">
           <h2 id="reg-similar-title">이미 등록한 매장인가요?</h2>
           <ul>
             {similar.map((item) => (
@@ -170,7 +195,7 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
             </button>
           </div>
           <p className="reg-hint">분점이나 양수도라면 “별도 매장”이 맞습니다.</p>
-        </section>
+        </AlertDialogSection>
       )}
 
       {notice && (
@@ -179,22 +204,56 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
         </div>
       )}
 
-      <section aria-labelledby="reg-list-title">
+      <section className="reg-stores" aria-labelledby="reg-list-title">
         <h2 id="reg-list-title">등록 중인 매장</h2>
         {stores.length === 0 ? (
           <p className="reg-hint">아직 등록한 매장이 없습니다.</p>
         ) : (
-          <ul className="reg-list">
-            {stores.map((store) => (
-              <StoreRow
-                key={store.id}
-                store={store}
-                paid={paid}
-                pending={pending}
-                onAct={act}
-              />
-            ))}
-          </ul>
+          <>
+            {/* 🔴 **열두 개가 똑같이 생긴 줄로 늘어서 있었다** (2026-08-26). 그중 손이
+                가야 하는 것이 몇 개인지 알려면 배지를 하나씩 읽어야 했다. 여기 숫자는
+                아래 목록과 **같은 배열**에서 나온다 — 따로 세지 않는다. */}
+            <div className="hub-summary">
+              <StatGrid>
+                <Stat label="등록한 매장" value={`${stores.length}곳`} />
+                {/* 🔒 완료에 색을 쓰지 않는다 — 이 화면에서 눈이 가야 하는 것은 *남은 것*
+                    이다. 열두 곳 전부 완료인 화면이 브랜드색으로 강조되면 손 갈 곳이
+                    있는 것처럼 보인다. */}
+                <Stat
+                  label="등록 완료"
+                  value={`${stores.length - needsAttention(stores).length}곳`}
+                />
+                <Stat
+                  label="확인 필요"
+                  value={`${needsAttention(stores).length}곳`}
+                  detail={
+                    needsAttention(stores).length > 0
+                      ? '아래 목록 맨 앞에 모아 뒀습니다'
+                      : '지금 손 갈 곳이 없습니다'
+                  }
+                  tone={needsAttention(stores).length > 0 ? 'urgent' : 'default'}
+                />
+              </StatGrid>
+            </div>
+            {/*
+              🔒 **확인이 필요한 매장을 앞에 세운다.** 완료된 열 곳 사이에 끼어 있으면
+                 점주는 스크롤로 그것을 찾아내야 한다 — 이 제품이 `오늘` 에서 이미
+                 세운 원칙(확인할 것을 먼저)과 같다.
+              ⚠️ 정렬만 바꾼다. 목록에서 **빼지 않는다** — 완료된 매장을 감추면
+                 "내 매장이 사라졌다" 가 된다.
+            */}
+            <ul className="reg-list">
+              {sortByAttention(stores).map((store) => (
+                <StoreRow
+                  key={store.id}
+                  store={store}
+                  paid={paid}
+                  pending={pending}
+                  onAct={act}
+                />
+              ))}
+            </ul>
+          </>
         )}
       </section>
     </div>
@@ -311,8 +370,8 @@ function StoreRow({
           >
             등록 확정
           </button>
-          {!confirmed && <span className="reg-hint">🔒 지도에서 위치를 먼저 확정해 주세요.</span>}
-          {confirmed && !paid && <span className="reg-hint">🔒 결제를 등록하면 확정됩니다.</span>}
+          {!confirmed && <span className="reg-hint">{NEEDED} 지도에서 위치를 먼저 확정해 주세요.</span>}
+          {confirmed && !paid && <span className="reg-hint">{NEEDED} 결제를 등록하면 확정됩니다.</span>}
         </div>
       )}
     </li>

@@ -47,7 +47,7 @@ const SPRITE = `
         font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
         font-size="46" font-weight="600" letter-spacing="0.5" fill="currentColor">cheongsolro9</text>
   </symbol>
-  <symbol id="brand-wave" viewBox="6 2 108 116"><title>파이소 — 키치 전신 인사 · 안경 (온보딩 첫 화면)</title>
+  <symbol id="brand-wave" viewBox="6 2 108 116"><title>마이파이소 마스코트 — 인사</title>
 <!-- 뒷다리 -->
   <rect x="40" y="78" width="8" height="26" rx="4" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3"/>
   <rect x="72" y="78" width="8" height="26" rx="4" fill="#FFF8F0" stroke="#3D2B24" stroke-width="3"/>
@@ -91,7 +91,7 @@ const SPRITE = `
     <ellipse class="glasses-rim" cx="73" cy="64" rx="10.5" ry="9.5" fill="none" stroke="#3D2B24" stroke-width="4"/>
   </g>
   </symbol>
-  <symbol id="brand-thumbsup" viewBox="0 0 195 200"><title>마이파이소 dimensional deadpan thumbs-up mascot with round glasses</title>
+  <symbol id="brand-thumbsup" viewBox="0 0 195 200"><title>마이파이소 마스코트 — 잘했어요</title>
 <defs>
     <radialGradient id="i4-fur" cx="42%" cy="24%" r="78%"><stop offset="0" stop-color="#D97757"/><stop offset="0.62" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/></radialGradient>
     <linearGradient id="i4-horn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3BFA6"/><stop offset="0.44" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/></linearGradient>
@@ -119,7 +119,7 @@ const SPRITE = `
     <ellipse class="glasses-rim" cx="54" cy="71" rx="15.5" ry="13.5" fill="#FFF8F0" fill-opacity="0.16" stroke="#3D2B24" stroke-width="3.4"/><ellipse class="glasses-rim" cx="88" cy="69" rx="15.5" ry="13.5" fill="#FFF8F0" fill-opacity="0.16" stroke="#3D2B24" stroke-width="3.4"/>
   </g>
   </symbol>
-  <symbol id="brand-shrug" viewBox="0 0 190 190"><title>마이파이소 dimensional side-eye shrug mascot with round glasses</title>
+  <symbol id="brand-shrug" viewBox="0 0 190 190"><title>마이파이소 마스코트 — 어쩔 수 없어요</title>
 <defs>
     <radialGradient id="i2-fur" cx="42%" cy="24%" r="78%"><stop offset="0" stop-color="#D97757"/><stop offset="0.62" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/></radialGradient>
     <linearGradient id="i2-horn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3BFA6"/><stop offset="0.44" stop-color="#D97757"/><stop offset="1" stop-color="#C15F3C"/></linearGradient>
@@ -147,7 +147,7 @@ const SPRITE = `
     <ellipse class="glasses-rim" cx="56" cy="71" rx="15.5" ry="13.5" fill="#FFF8F0" fill-opacity="0.16" stroke="#3D2B24" stroke-width="3.4"/><ellipse class="glasses-rim" cx="90" cy="69" rx="15.5" ry="13.5" fill="#FFF8F0" fill-opacity="0.16" stroke="#3D2B24" stroke-width="3.4"/>
   </g>
   </symbol>
-  <symbol id="brand-today" viewBox="0 0 64 64"><title>마이파이소 dashboard service icon</title>
+  <symbol id="brand-today" viewBox="0 0 64 64"><title>오늘</title>
 <rect x="3" y="3" width="58" height="58" rx="15" fill="#FBEFE9"/>
   <rect x="10" y="12" width="40" height="34" rx="7" fill="#FFF8F0" stroke="#D97757" stroke-width="3"/>
   <path d="M16 38 V30 M23 38 V24 M30 38 V28" stroke="#C15F3C" stroke-width="4" stroke-linecap="round"/>
@@ -167,7 +167,7 @@ const SPRITE = `
     <ellipse class="glasses-rim" cx="47" cy="48" rx="3.1" ry="2.7" fill="none" stroke="#3D2B24" stroke-width="1.1"/><ellipse class="glasses-rim" cx="53.2" cy="47.7" rx="3.1" ry="2.7" fill="none" stroke="#3D2B24" stroke-width="1.1"/>
   </g>
   </symbol>
-  <symbol id="brand-store" viewBox="0 0 64 64"><title>마이파이소 inventory service icon</title>
+  <symbol id="brand-store" viewBox="0 0 64 64"><title>매장</title>
 <rect x="3" y="3" width="58" height="58" rx="15" fill="#FBEFE9"/>
   <path d="M11 21 L27 13 L43 21 L27 29 Z" fill="#D97757"/>
   <path d="M11 21 V38 L27 47 V29 Z" fill="#C15F3C"/>
@@ -185,7 +185,7 @@ const SPRITE = `
     <ellipse class="glasses-rim" cx="47" cy="48" rx="3.1" ry="2.7" fill="none" stroke="#3D2B24" stroke-width="1.1"/><ellipse class="glasses-rim" cx="53.2" cy="47.7" rx="3.1" ry="2.7" fill="none" stroke="#3D2B24" stroke-width="1.1"/>
   </g>
   </symbol>
-  <symbol id="brand-ops" viewBox="0 0 64 64"><title>마이파이소 schedule service icon</title>
+  <symbol id="brand-ops" viewBox="0 0 64 64"><title>운영</title>
 <rect x="3" y="3" width="58" height="58" rx="15" fill="#FBEFE9"/>
   <rect x="10" y="13" width="39" height="36" rx="7" fill="#FFF8F0" stroke="#D97757" stroke-width="3"/>
   <path d="M11 23 H48" stroke="#D97757" stroke-width="4"/>

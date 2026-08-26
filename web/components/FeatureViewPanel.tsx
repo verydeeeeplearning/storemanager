@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { BLOCKED } from '@/lib/hint-glyph';
 import { DataTable, Stat, StatGrid } from '@/components/ui/primitives';
 import type { FeatureView, ItemTone } from '@/lib/feature-views';
 
@@ -87,7 +88,7 @@ export function FeatureViewNotes({
           {view.reasons.map((reason) => (
             <li key={reason} className="gate-row" data-unlocked={false}>
               <div>
-                <span className="reg-hint">🔒 {reason}</span>
+                <span className="reg-hint">{BLOCKED} {reason}</span>
               </div>
             </li>
           ))}
@@ -165,14 +166,22 @@ export function FeatureViewPanel({ view }: { view: FeatureView }) {
                   {/* 🔒 **레포 밖으로 나가는 링크**는 `Link` 가 아니라 `a` 다.
                       `target="_blank"` 에는 `rel="noopener noreferrer"` 를 함께 단다 —
                       없으면 새 탭이 `window.opener` 로 이 페이지를 조작할 수 있다. */}
+                  {/*
+                    🔴 세 줄이 전부 `공고 원문 보기` 였고 목적지는 서로 다른 외부 URL
+                       이었다(리뷰 A-21). 그리고 **새 창으로 열린다는 말이 어디에도 없었다**
+                       (A-25) — 돌아올 곳을 잃었다고 느끼는 자리다.
+                    🔒 보이는 글자는 그대로 두고, 접근 이름과 화면낭독 전용 문구에 둘 다 담는다.
+                  */}
                   {item.sourceLink && (
                     <a
                       className="tbl-sub feature-item-source"
                       href={item.sourceLink.href}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`${item.title} — ${item.sourceLink.label} (새 창)`}
                     >
                       {item.sourceLink.label}
+                      <span className="sr-only"> (새 창)</span>
                     </a>
                   )}
                   {/* 🔒 근거 줄은 **행 안쪽**에 둔다 (PLAN_54 C8 Phase 2). 수치 옆에 붙이면

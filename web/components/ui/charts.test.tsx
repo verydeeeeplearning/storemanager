@@ -29,7 +29,6 @@ import {
   HeatCell,
   ParetoList,
   Quadrant,
-  Sparkline,
 } from '@/components/ui/charts';
 
 describe('CompositionBar — 합계를 구성으로', () => {
@@ -234,42 +233,6 @@ describe('🔴 실 데이터 캡처가 드러낸 것 (2026-08-25)', () => {
       .getAllByTestId('pareto-row')
       .find((row) => row.getAttribute('data-cutoff') === 'true');
     expect(cutoff?.getAttribute('data-cumulative')).toBe('90');
-  });
-});
-
-describe('Sparkline — 추이', () => {
-  it('🔒 자료 없는 날은 0 이 아니라 빈칸이다', () => {
-    // 0 으로 그리면 "그날 매출이 0" 이라는 거짓이 된다.
-    render(
-      <Sparkline
-        label="최근 추이"
-        points={[
-          { key: '08-24', value: null },
-          { key: '08-25', value: 1_632_500 },
-        ]}
-      />,
-    );
-    const chart = screen.getByRole('group', { name: '최근 추이' });
-    const empty = within(chart).getAllByTestId('spark-point').filter(
-      (node) => node.getAttribute('data-empty') === 'true',
-    );
-    expect(empty).toHaveLength(1);
-  });
-
-  it('기준선을 받으면 함께 그린다', () => {
-    render(
-      <Sparkline
-        label="최근 추이"
-        points={[{ key: 'a', value: 10 }, { key: 'b', value: 20 }]}
-        baseline={{ value: 15, label: '표준' }}
-      />,
-    );
-    expect(screen.getByTestId('spark-baseline')).toBeTruthy();
-  });
-
-  it('점이 하나도 없으면 그리지 않는다', () => {
-    const { container } = render(<Sparkline label="빈 추이" points={[]} />);
-    expect(container.firstChild).toBeNull();
   });
 });
 

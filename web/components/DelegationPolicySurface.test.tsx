@@ -5,6 +5,7 @@
  *    불러오는 중입니다"* 를 유지했다. 그 둘은 **렌더에 성공하는 결함**이라 빌드도 유닛도
  *    잡지 못한다 — 화면을 실제로 그려 봐야 보인다.
  */
+import { ROLE_LABEL } from '@/lib/role-label';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -119,7 +120,7 @@ describe('🔴 기능 10종 매트릭스 (PLAN_56 Phase 4)', () => {
     expect(text).toContain('1회 발주 금액 300,000원');
     expect(text).toContain('매일 오전 9시');
     expect(text).toContain('180일');
-    expect(text).toContain('담당자 → 점주');
+    expect(text).toContain(`담당자 → ${ROLE_LABEL.owner}`);
   });
 
   it('🔒 내부 키가 화면에 새지 않는다', async () => {

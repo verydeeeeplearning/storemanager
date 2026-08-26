@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import { NEEDED } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { GraceBanner } from '@/components/GraceBanner';
+import { NoStoreYet } from '@/components/NoStoreYet';
 import { loadOnboardingStatus, loadStoreHistory } from '@/lib/onboarding-server';
 import { isMapConfirmed, STORE_STATE_LABEL } from '@/lib/onboarding-status';
 import { loadShellIdentity } from '@/lib/shell-identity';
@@ -27,6 +30,15 @@ export default async function SettingsStoresPage() {
     loadStoreHistory(),
   ]);
 
+  /*
+    🔒 **못 불러온 것(`null`)과 전부 없는 것을 가른다.** 못 불러왔으면 아무 말도 하지
+       않는다 — "이력이 없다" 는 **자료를 읽은 뒤에만** 할 수 있는 말이다.
+  */
+  const allWithoutHistory =
+    history !== null
+    && (status?.stores.length ?? 0) > 0
+    && (status?.stores ?? []).every((store) => (history[store.id]?.length ?? 0) === 0);
+
   return (
     <AppShell
       active="settings"
@@ -35,29 +47,46 @@ export default async function SettingsStoresPage() {
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      <BackLink href="/settings" label="설정" />
       {status === null ? (
         <section className="pending-wiring">
           <p className="pending-wiring-what">매장 상태를 확인하지 못했습니다.</p>
           <p className="pending-wiring-owner">잠시 후 다시 시도해 주세요.</p>
         </section>
       ) : status.stores.length === 0 ? (
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">아직 등록한 매장이 없습니다.</p>
-          <p className="pending-wiring-owner">
-            <Link href="/onboarding">등록 진행</Link>에서 첫 매장을 등록해 주세요.
-          </p>
-        </section>
+        <NoStoreYet>
+          <Link href="/onboarding">등록 진행</Link>에서 첫 매장을 등록해 주세요.
+        </NoStoreYet>
       ) : (
+        <>
+          {/*
+            🔴 **같은 문장이 12번 반복됐다** (리뷰 A-18). 전부 이력이 없을 때는 그것이
+               행의 성질이 아니라 **이 목록 전체의 사정**이다 — 한 번만 적는다.
+          */}
+          {allWithoutHistory ? (
+            <p className="reg-hint">
+              등록 이력이 없습니다 — 이 기능이 생기기 전에 등록된 매장들입니다.
+            </p>
+          ) : null}
         <ul className="gate-list">
+          {/*
+            🔴 **같은 매장 12곳이 두 화면에 나오는데 한쪽만 눌렸다** (리뷰 A-18).
+               `/onboarding` 의 12행은 전부 상세로 가는 링크인데 이 목록은 링크가
+               **0개**였다. 그런데 자세한 쪽은 여기다 — 각 행이 등록 이력을 그린다.
+            🔒 새 상세를 만들지 않는다. **이미 있는 화면**(`/onboarding/stores/<id>`)으로
+               보낸다 — 두 목록이 같은 곳을 가리키면 어느 쪽으로 들어가도 같은 것을 본다.
+          */}
           {status.stores.map((store) => (
             <li key={store.id} className="gate-row" data-unlocked={isMapConfirmed(store)}>
               <div>
-                <b>{store.name}</b>
+                <b>
+                  <Link href={`/onboarding/stores/${store.id}`}>{store.name}</Link>
+                </b>
                 <span className="reg-hint">{store.address ?? '주소 미확인'}</span>
                 {/* 🔒 확정 판정은 `isMapConfirmed` 하나가 한다 — 여기서 다시 묻지 않는다. */}
                 {!isMapConfirmed(store) && (
                   <span className="reg-hint">
-                    🔒 지도 확인 전입니다 — <Link href="/onboarding">등록 진행</Link>에서 위치를
+                    {NEEDED} 지도 확인 전입니다 — <Link href="/onboarding">등록 진행</Link>에서 위치를
                     확인해 주세요.
                   </span>
                 )}
@@ -70,7 +99,7 @@ export default async function SettingsStoresPage() {
                   보여 줄 것이 없었다.
                   🔒 이력 없음(`[]`)과 못 불러옴(`null`)을 갈라 그린다. 이력이 없는 것은
                      이 기능 **이전에** 등록된 매장이라는 뜻이지 장애가 아니다. */}
-              {history === null ? null : (history[store.id]?.length ?? 0) === 0 ? (
+              {history === null || allWithoutHistory ? null : (history[store.id]?.length ?? 0) === 0 ? (
                 <span className="reg-hint">
                   등록 이력이 없습니다 — 이 기능이 생기기 전에 등록된 매장입니다.
                 </span>
@@ -86,6 +115,7 @@ export default async function SettingsStoresPage() {
             </li>
           ))}
         </ul>
+        </>
       )}
     </AppShell>
   );

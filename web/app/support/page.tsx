@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 import { redirect } from 'next/navigation';
 
 import { AppShell } from '@/components/AppShell';
@@ -46,9 +47,7 @@ export default async function SupportPage() {
       subtitle="문의하기와 문의 내역"
       identity={shellIdentity}
     >
-      <p className="pending-wiring-owner">
-        <Link href="/settings">← 설정</Link>
-      </p>
+      <BackLink href="/settings" label="설정" />
 
       {/* 🔒 `E0` 스위처가 고른 매장을 넘긴다. 화면이 스스로 `stores[0]` 를 집으면
           다점포 점주가 2호점 문의를 1호점으로 보내게 된다 — 오류 없이. */}

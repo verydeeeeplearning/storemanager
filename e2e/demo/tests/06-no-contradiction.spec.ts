@@ -31,7 +31,12 @@ test('🔴 허브가 "사용 가능" 이라 한 기능은 눌러도 잠겨 있�
   await page.goto(ROUTES.store);
 
   // 열려 있다고 표시된 항목 중 **갈 곳이 있는 것**만 고른다.
-  const openLinks = page.locator('li.gate-row[data-unlocked="true"] a');
+  // 🔴 2026-08-26: `li.gate-row` → `li.hub-card`. 매장 허브가 평면 목록에서 카드 격자로
+  //    바뀌었다. 사실(열림 표시 · 링크 · `data-unlocked`)은 그대로이고 **DOM 이름만**
+  //    바뀌었으므로 spec 을 따라 옮긴다 — 앱이 사실을 잃은 것이 아니다.
+  //    ⚠️ 이 스위트는 CI 에 없어서, 손으로 부르지 않으면 이 어긋남이 조용히 남는다
+  //       ([[redesign-goes-stale-in-three-suites]]).
+  const openLinks = page.locator('li.hub-card[data-unlocked="true"] a');
   const count = await openLinks.count();
 
   // 🔒 양성 대조 — 링크가 0개면 아래 루프가 통째로 공허하다.

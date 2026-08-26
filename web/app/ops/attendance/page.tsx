@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import { BOUNDARY } from '@/lib/hint-glyph';
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { GraceBanner } from '@/components/GraceBanner';
 import { LaborCorrectionSection } from '@/components/LaborCorrectionSection';
+import { NoStoreYet } from '@/components/NoStoreYet';
 import { StoreAttendanceLedger } from '@/components/StoreAttendanceLedger';
 import { seoulToday } from '@/lib/ops-deep-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
@@ -38,16 +41,16 @@ export default async function AttendancePage() {
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      <BackLink href="/ops" label="운영" />
       <p className="ops-boundary">
-        🔒 시스템은 탐지와 제안까지만 합니다. 결근 확정과 정정 반영은 점주 승인 없이
+        {BOUNDARY} 시스템은 탐지와 제안까지만 합니다. 결근 확정과 정정 반영은 점주 승인 없이
         일어나지 않으며, 급여·노무 마감은 노무 전문가 검수 서명 전에는 열리지 않습니다.
       </p>
 
       {store === null ? (
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">아직 등록한 매장이 없습니다.</p>
-          <p className="pending-wiring-owner">매장을 먼저 등록하면 근태를 볼 수 있습니다.</p>
-        </section>
+        <NoStoreYet>
+          매장을 먼저 등록하면 근태를 볼 수 있습니다.
+        </NoStoreYet>
       ) : (
         <>
           {/* 🔒 목록이 **위**다. 아래 정정 검토는 `F04` 플래그 뒤라 매장에 따라 통째로

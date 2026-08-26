@@ -5,6 +5,7 @@ import {
   PAYROLL_WARNING_LABEL,
   payrollLabel,
 } from './payroll-labels';
+import { displayDateTime } from './display-date';
 import { taskStatusLabel } from './staff-tasks';
 
 /**
@@ -16,17 +17,8 @@ import { taskStatusLabel } from './staff-tasks';
  */
 function seoulDueLabel(value: string | null): string {
   if (!value) return '미정';
-  const parsed = new Date(value);
   // 🔒 못 읽는 값을 조용히 '미정' 으로 덮지 않는다 — 원문을 보여야 원인을 찾는다.
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(parsed);
+  return displayDateTime(value) ?? value;
 }
 
 export type LiveSurfaceKey =

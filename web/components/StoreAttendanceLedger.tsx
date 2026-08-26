@@ -105,7 +105,7 @@ export function StoreAttendanceLedger({ storeId, month }: { storeId: string; mon
 
   if (load.kind === 'loading') {
     return (
-      <p className="reg-hint" role="status">
+      <p className="surface-state--busy" role="status" aria-busy="true">
         이번 달 근태를 불러오는 중입니다.
       </p>
     );

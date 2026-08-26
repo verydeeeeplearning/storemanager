@@ -1,5 +1,6 @@
 'use client';
 
+import { displayTime } from '@/lib/display-date';
 import { useCallback, useEffect, useState, useTransition } from 'react';
 
 import {
@@ -23,12 +24,7 @@ import { ManualCheckSubmit } from './ManualCheckSubmit';
  */
 
 function clockTime(value: string | null): string {
-  if (!value) return '—';
-  const parsed = Date.parse(value);
-  if (Number.isNaN(parsed)) return '—';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(parsed));
+  return displayTime(value) ?? '—';
 }
 
 type Load<T> = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ok'; data: T };
@@ -147,7 +143,7 @@ export function StaffToday({ role }: { role: string | null }) {
       <section className="staff-card staff-clock">
         <h2 className="staff-card-title">근무</h2>
         {clock.kind === 'loading' ? (
-          <p className="reg-hint" role="status">근무 상태를 확인하는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">근무 상태를 확인하는 중입니다.</p>
         ) : clock.kind === 'forbidden' ? (
           /* 🔴 이 문구는 원래 `ok` 갈래 **안**에 있었다 — 즉 이것을 봐야 할 역할
              (점주·매니저)은 403 때문에 그 갈래에 도달할 수 없었다. 도달할 수 없는
@@ -219,7 +215,7 @@ export function StaffToday({ role }: { role: string | null }) {
       <section className="staff-card">
         <h2 className="staff-card-title">오늘 할 일</h2>
         {tasks.kind === 'loading' ? (
-          <p className="reg-hint" role="status">오늘 할 일을 불러오는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">오늘 할 일을 불러오는 중입니다.</p>
         ) : tasks.kind === 'failed' ? (
           <p className="shell-warn">
             오늘 할 일을 불러오지 못했습니다. 비어 있는 것이 아니라 확인하지 못한 것입니다.

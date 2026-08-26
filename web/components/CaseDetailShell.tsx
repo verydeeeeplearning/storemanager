@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 import { AppShell } from '@/components/AppShell';
 import { CaseDetailAside, CaseDetailPanel } from '@/components/CaseDetailPanel';
 import { DeepSurfaceState } from '@/components/DeepSurfaceState';
 import { GraceBanner } from '@/components/GraceBanner';
+import { NoStoreYet } from '@/components/NoStoreYet';
 import type { CaseDetail } from '@/lib/case-detail';
 import { loadStoreScopedRead } from '@/lib/feature-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
@@ -71,16 +73,11 @@ export async function CaseDetailShell({
       detail={load?.kind === 'ok' ? <CaseDetailAside detail={load.data} /> : undefined}
       detailTitle="참고"
     >
-      <p className="pending-wiring-owner">
-        <Link href={back}>← 목록</Link>
-      </p>
+      <BackLink href={back} label="목록" />
       {load === null ? (
-        <section className="pending-wiring">
-          <p className="pending-wiring-what">아직 등록한 매장이 없습니다.</p>
-          <p className="pending-wiring-owner">
-            <Link href="/onboarding">등록 진행</Link>에서 매장을 먼저 등록해 주세요.
-          </p>
-        </section>
+        <NoStoreYet>
+          <Link href="/onboarding">등록 진행</Link>에서 매장을 먼저 등록해 주세요.
+        </NoStoreYet>
       ) : load.kind === 'ok' ? (
         <>
           <CaseDetailPanel detail={load.data} back={back} />

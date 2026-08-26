@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 import { AppShell } from '@/components/AppShell';
 import { ApprovalQueue } from '@/components/ApprovalQueue';
 import { GraceBanner } from '@/components/GraceBanner';
@@ -32,9 +33,7 @@ export default async function ApprovalsPage() {
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
-      <p className="pending-wiring-owner">
-        <Link href="/notifications">← 알림함</Link>
-      </p>
+      <BackLink href="/notifications" label="알림함" />
       <ApprovalQueue />
     </AppShell>
   );

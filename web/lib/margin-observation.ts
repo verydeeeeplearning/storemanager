@@ -14,6 +14,8 @@
  *    그 행위자가 매장 범위의 관리자 역할이어야 한다. 배치·크론은 이 문을 못 연다.
  */
 
+import { displayDateTime } from './display-date';
+
 export type ObservationResult = {
   readonly snapshotId: string;
   readonly observedAt: string;
@@ -80,16 +82,7 @@ export function parseObservationResult(payload: unknown): ObservationResult | nu
 
 /** 🔒 못 읽는 시각을 조용히 "지금" 으로 바꾸지 않는다 — 원문을 그대로 보인다. */
 function observedAtLabel(observedAt: string): string {
-  const parsed = new Date(observedAt);
-  if (Number.isNaN(parsed.getTime())) return observedAt;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(parsed);
+  return displayDateTime(observedAt) ?? observedAt;
 }
 
 /**

@@ -4,9 +4,16 @@
  * 원본은 `prototypes/데모웹앱/아이콘/*.svg` (설계 정본) 이고, 고칠 일이 있으면 원본을
  * 고친 뒤 재생성한다. drift 는 `lib/icon-sprite.test.ts` 가 잡는다.
  *
- * 심볼 28종 · 전부 24×24 `currentColor` 스트로크.
+ * 심볼 31종 · 전부 24×24 `currentColor` 스트로크.
  */
 const SPRITE = `
+  <symbol id="ic-account" viewBox="0 0 24 24"><title>내 계정</title>
+<g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <circle cx="12" cy="9.75" r="3"/>
+    <path d="M6.4 19.1c.9-2.4 3-3.85 5.6-3.85s4.7 1.45 5.6 3.85"/>
+  </g>
+  </symbol>
   <symbol id="ic-alert" viewBox="0 0 24 24"><title>긴급</title>
 <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 2.75v2.5M5.6 5.6l1.8 1.8M18.4 5.6l-1.8 1.8"/>
@@ -39,6 +46,13 @@ const SPRITE = `
 <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4.5 9.5v5h3.2l9.3 4.3V5.2L7.7 9.5z"/>
     <path d="M20 10.4v3.2"/>
+  </g>
+  </symbol>
+  <symbol id="ic-card" viewBox="0 0 24 24"><title>결제 · 구독</title>
+<g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2.75" y="5.25" width="18.5" height="13.5" rx="2.5"/>
+    <path d="M2.75 9.75h18.5"/>
+    <path d="M6.5 14.75h3.75"/>
   </g>
   </symbol>
   <symbol id="ic-check" viewBox="0 0 24 24"><title>체크리스트</title>
@@ -131,6 +145,13 @@ const SPRITE = `
 <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 21.25c0 0 6.75-6.4 6.75-10.75a6.75 6.75 0 1 0-13.5 0C5.25 14.85 12 21.25 12 21.25z"/>
     <circle cx="12" cy="10.25" r="2.75"/>
+  </g>
+  </symbol>
+  <symbol id="ic-register" viewBox="0 0 24 24"><title>등록 진행</title>
+<g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.75 4.5H6.5A1.75 1.75 0 0 0 4.75 6.25v13A1.75 1.75 0 0 0 6.5 21h11a1.75 1.75 0 0 0 1.75-1.75v-13A1.75 1.75 0 0 0 17.5 4.5h-2.25"/>
+    <rect x="8.75" y="2.75" width="6.5" height="3.5" rx="1.25"/>
+    <path d="M8.5 13.75l2.4 2.4 4.6-4.9"/>
   </g>
   </symbol>
   <symbol id="ic-schedule" viewBox="0 0 24 24"><title>근무표</title>

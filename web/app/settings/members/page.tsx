@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 import { redirect } from 'next/navigation';
 
 import { AppShell } from '@/components/AppShell';
@@ -54,9 +55,7 @@ export default async function SettingsMembersPage() {
       identity={shellIdentity}
       banner={<GraceBanner status={status} />}
     >
-      <p className="pending-wiring-owner">
-        <Link href="/settings">← 설정</Link>
-      </p>
+      <BackLink href="/settings" label="설정" />
 
       {/* 🔒 `E0` 스위처가 고른 매장에 초대한다. 화면이 `stores[0]` 를 집으면 다점포 점주가
           2호점 직원을 1호점으로 부르게 된다 — 오류 없이, 그리고 되돌리기 번거롭게. */}

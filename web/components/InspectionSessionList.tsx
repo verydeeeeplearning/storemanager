@@ -59,12 +59,12 @@ export function InspectionSessionList({ storeId }: { storeId: string }) {
 
   return (
     <section className="staff-card" aria-labelledby="inspection-list-heading">
-      <h2 className="staff-card-title" id="inspection-list-heading">
+      <h2 className="section-title" id="inspection-list-heading">
         점검 세션
       </h2>
 
       {load.kind === 'loading' ? (
-        <p className="reg-hint" role="status">
+        <p className="surface-state--busy" role="status" aria-busy="true">
           점검 목록을 불러오는 중입니다.
         </p>
       ) : load.kind === 'forbidden' ? (
@@ -76,7 +76,16 @@ export function InspectionSessionList({ storeId }: { storeId: string }) {
         </p>
       ) : load.sessions.length === 0 ? (
         <p className="reg-hint">
-          아직 만들어진 점검이 없습니다. 점검은 템플릿을 만든 뒤 영업일마다 생성됩니다.
+          아직 만들어진 점검이 없습니다. 점검은 점검 항목을 등록한 뒤 영업일마다 생성됩니다.{' '}
+          {/*
+            🔴 *"템플릿을 만든 뒤"* 라고 적었는데 만드는 화면이 **웹에 없다** (리뷰 A-24).
+               없는 화면으로 링크를 보내는 것이 더 나쁘므로
+               ([[existence-check-is-not-correctness]]) 어디서 열리는지를 적고 문의로 보낸다.
+          */}
+          점검 항목 등록은 아직 웹에서 열리지 않았습니다.{' '}
+          <Link className="button secondary" href="/support">
+            문의하기
+          </Link>
         </p>
       ) : (
         <ul className="gate-list">

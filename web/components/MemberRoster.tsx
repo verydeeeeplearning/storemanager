@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { SurfaceState } from '@/components/SurfaceState';
 import { DataTable } from '@/components/ui/primitives';
+import { loadSurface } from '@/lib/surface-load';
 
 import {
   joinedLabel,
@@ -39,24 +41,11 @@ export function MemberRoster() {
   const [load, setLoad] = useState<RosterLoad>({ kind: 'loading' });
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const response = await fetch('/api/members', { cache: 'no-store', signal });
-      if (signal?.aborted) return;
-      // 🔒 권한 없음은 장애가 아니다 — 다시 눌러도 달라지지 않는다.
-      if (response.status === 403) {
-        setLoad({ kind: 'forbidden' });
-        return;
-      }
-      if (!response.ok) {
-        setLoad({ kind: 'failed' });
-        return;
-      }
-      const members = parseRoster(await response.json().catch(() => null));
-      if (signal?.aborted) return;
-      setLoad(members === null ? { kind: 'failed' } : { kind: 'ok', members });
-    } catch {
-      if (!signal?.aborted) setLoad({ kind: 'failed' });
-    }
+    setLoad({ kind: 'loading' });
+    /* 🔒 권한 없음(403)은 장애가 아니다 — 다시 눌러도 달라지지 않는다. 그 판단은 그대로고,
+       이제 `classifyFailure` 가 401·404·409·422·게이트까지 **각각** 갈라 준다. */
+    const next = await loadSurface('/api/members', parseRoster, signal);
+    if (next) setLoad(next);
   }, []);
 
   useEffect(() => {
@@ -73,18 +62,15 @@ export function MemberRoster() {
         구성원 명부
       </h2>
 
-      {load.kind === 'loading' ? (
-        <p className="reg-hint" role="status">
-          구성원을 불러오는 중입니다.
-        </p>
-      ) : load.kind === 'forbidden' ? (
-        <p className="shell-warn">구성원 명부는 점주·본사·매장 관리자만 볼 수 있습니다.</p>
-      ) : load.kind === 'failed' ? (
-        /* 🔒 못 불러온 것을 "아무도 없다" 로 그리지 않는다 — 명부에는 최소한 본인이 있다. */
-        <p className="shell-warn">
-          구성원을 불러오지 못했습니다. 아무도 없는 것이 아니라 확인하지 못한 것입니다.
-        </p>
-      ) : load.members.length === 0 ? (
+      {load.kind !== 'ok' ? (
+        /* 🔒 못 불러온 것을 "아무도 없다" 로 그리지 않는다 — 명부에는 최소한 본인이 있다.
+           그 판단은 그대로고, 바뀐 것은 그 사실을 **어떤 뼈대로** 말하는가다. */
+        <SurfaceState
+          load={load}
+          busyLabel="구성원을 불러오는 중입니다."
+          onRetry={() => void refresh()}
+        />
+      ) : load.data.length === 0 ? (
         <p className="shell-warn">
           구성원이 한 명도 조회되지 않았습니다 — 본인은 반드시 있어야 하므로 이는 정상이
           아닙니다. 문의하기로 알려 주세요.
@@ -92,7 +78,7 @@ export function MemberRoster() {
       ) : (
         <>
           <p className="reg-hint" role="status">
-            합류한 구성원 {load.members.length}명.
+            합류한 구성원 {load.data.length}명.
           </p>
           {/*
             🔴 **다섯 값이 한 줄에 이어 붙어 있었다** (PLAN_55 Phase C8). 구성원이 12명이면
@@ -113,11 +99,11 @@ export function MemberRoster() {
               { key: 'joined', header: '합류', width: '148px' },
               // 🔒 `active` 를 매 줄에 적지 않는다 — 전부 같은 값이면 소음이고, 다른 값이
               //    하나라도 있을 때만 정보다. 그때만 열을 만든다.
-              ...(load.members.some((member) => member.status !== 'active')
+              ...(load.data.some((member) => member.status !== 'active')
                 ? [{ key: 'status', header: '상태', align: 'right' as const, width: '124px' }]
                 : []),
             ]}
-            rows={load.members.map((member) => ({
+            rows={load.data.map((member) => ({
               id: member.id,
               locked: member.status !== 'active',
               cells: {
@@ -138,7 +124,7 @@ export function MemberRoster() {
             }))}
           />
 
-          {needsNameExplanation(load.members) ? (
+          {needsNameExplanation(load.data) ? (
             <p className="reg-hint">{NO_NAME_REASON}</p>
           ) : null}
 

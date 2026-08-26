@@ -16,6 +16,7 @@
  * 물건을 기다린다.
  */
 
+import { displayDate } from './display-date';
 import type { CaseDetail, DetailFact } from '@/lib/case-detail';
 import { moment } from '@/lib/case-detail';
 import {
@@ -57,16 +58,7 @@ function won(value: unknown): string | null {
 }
 
 function day(iso: unknown): string | null {
-  const raw = text(iso);
-  if (!raw) return null;
-  const at = new Date(raw);
-  if (Number.isNaN(at.getTime())) return null;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-  }).format(at);
+  return displayDate(text(iso));
 }
 
 function fact(label: string, value: string | null): DetailFact[] {

@@ -89,6 +89,7 @@ export function MarginMenuBoard({ margin }: { margin: MarginAnalysisContext }) {
                   type="button"
                   className="button secondary"
                   aria-expanded={line.id === openId}
+                  aria-label={`${line.name} 원가 구성 ${line.id === openId ? '접기' : '펼치기'}`}
                   onClick={() => setOpenId(line.id === openId ? null : line.id)}
                 >
                   {line.id === openId ? '접기' : '펼치기'}

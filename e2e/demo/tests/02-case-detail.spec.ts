@@ -18,7 +18,12 @@ test('S2-① 자세히 보기로 상세에 도달한다', async ({ page }) => {
 
   await actionCell(card).getByRole('link').click();
   await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole('heading', { level: 1, name: DEMO_CASES[0].title })).toBeVisible();
+  // 🔴 종전에는 `level: 1` 이었다 — 이 화면에 `h1` 이 **둘**이었기 때문이다(셸 제목 +
+  //    케이스 제목). 리뷰 Z-03 이 그것을 지적했고 케이스 제목이 `h2` 로 내려갔다.
+  //    **화면은 그대로다** — 바뀐 것은 태그뿐이므로 spec 도 그 사실로 다시 적는다.
+  await expect(
+    page.getByRole('heading', { level: 2, name: DEMO_CASES[0].title }),
+  ).toBeVisible();
 });
 
 test('S2-② 판단 근거와 다음 작업이 함께 보인다', async ({ page }) => {
@@ -47,9 +52,12 @@ test('S2-③ 🔒 같은 문장을 두 번 그리지 않는다', async ({ page }
 
   // 실 백엔드에서 `summary` 가 제목과 동일하게 내려오는 경우가 있었다. 그때 히어로가
   // 같은 말을 두 줄로 반복했다 — 시연에서 가장 먼저 눈에 띄는 결함이다.
-  // ⚠️ 이 페이지에는 `<h1>` 이 **둘**이다 — 셸 헤더(`운영 케이스`)와 케이스 제목.
-  //    (a11y 로는 개선 여지가 있지만 셸 구조라 시연 범위 밖이다. 여기서는 히어로로 좁힌다.)
-  const title = await page.locator('.case-hero h1').innerText();
+  // 🔴 **이 주석이 결함을 문서로 굳혀 두고 있었다.** 종전 문장은 *"이 페이지에는 `<h1>` 이
+  //    둘이다 — a11y 로는 개선 여지가 있지만 셸 구조라 시연 범위 밖이다"* 였다. 리뷰 Z-03 이
+  //    바로 그것을 지적했고(WCAG 2.2 A 1.3.1), 케이스 제목이 `h2` 로 내려갔다.
+  //    이제 문서의 `h1` 은 셸 제목 하나다. 여기서 히어로로 좁히는 이유는 남아 있다 —
+  //    같은 문장이 두 줄로 반복되는지는 **히어로 안에서만** 물어야 하기 때문이다.
+  const title = await page.locator('.case-hero .case-hero-title').innerText();
   await expect(page.locator('.case-hero').getByText(title, { exact: true })).toHaveCount(1);
 });
 
@@ -64,7 +72,7 @@ test('S2-④ 🔒 내부 개발자 문자열이 없다', async ({ page }) => {
   //    `waitForURL` 은 "도달"만 증명하지 "그려짐"을 증명하지 않는다.
   // 🔒 그래서 부재를 묻기 **전에** 본문이 실재함을 먼저 세운다. `05-no-jargon` 이
   //    `ROUTE_CONTENT_MARKER` 로 쓰는 것과 같은 처방이다.
-  await expect(page.locator('.case-hero h1')).toBeVisible();
+  await expect(page.locator('.case-hero .case-hero-title')).toBeVisible();
   await expect(page.getByRole('heading', { name: '목표와 현재 판단' })).toBeVisible();
 
   for (const jargon of ['durable ManagerCase', 'snapshot version', '근거에 따라 상태를 표시']) {

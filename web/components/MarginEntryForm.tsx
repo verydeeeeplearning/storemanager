@@ -1,7 +1,10 @@
 'use client';
 
+import { NEEDED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+
+import { useUnsavedGuard } from '@/lib/use-unsaved-guard';
 
 import {
   type Blocker,
@@ -43,13 +46,15 @@ type Submit =
   | { kind: 'done'; message: string }
   | { kind: 'failed'; message: string };
 
-function BlockerList({ blockers }: { blockers: Blocker[] }) {
+function BlockerList({ blockers, id }: { blockers: Blocker[]; id: string }) {
   if (blockers.length === 0) return null;
   return (
-    <ul className="gate-list">
+    /* 🔒 id 를 달아 버튼이 `aria-describedby` 로 가리킬 수 있게 한다 — 옆에 글자가 있는
+       것과 그 글자가 이 버튼의 설명인 것은 다른 사실이다(리뷰 B-09·A-13). */
+    <ul className="gate-list" id={id}>
       {blockers.map((blocker) => (
         <li key={blocker.field} className="gate-row" data-unlocked={false}>
-          <span className="reg-hint">🔒 {blocker.reason}</span>
+          <span className="reg-hint">{NEEDED} {blocker.reason}</span>
         </li>
       ))}
     </ul>
@@ -84,6 +89,15 @@ export function MarginEntryForm({
     variableCostBlockers(variableDraft),
   );
   const sending = submit.kind === 'sending';
+  /*
+    🔴 **채운 것이 새로고침에 아무 경고 없이 사라졌다** (리뷰 A-16).
+    🔒 여기서는 **보관하지 않고 묻는다** — 되살아난 금액은 오늘 값처럼 보이고, 그대로
+       제출하면 틀린 마진이 기록된다. 다시 쓰는 비용보다 조용히 틀리는 비용이 크다.
+  */
+  useUnsavedGuard(
+    !sending
+      && Boolean(menuId || name || unitCost || sellPrice || units || packaging || supplies || other),
+  );
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -255,9 +269,15 @@ export function MarginEntryForm({
         </fieldset>
 
         {/* 🔒 무엇이 모자란지 말한다 — 버튼만 잠그면 사용자는 이유를 모른다. */}
-        <BlockerList blockers={blockers} />
+        <BlockerList blockers={blockers} id="margin-entry-blockers" />
 
-        <button type="submit" disabled={blockers.length > 0 || sending}>
+        <button
+          className="button primary"
+          type="submit"
+          disabled={blockers.length > 0 || sending}
+          aria-describedby={blockers.length > 0 ? 'margin-entry-blockers' : undefined}
+          data-busy={sending ? 'true' : undefined}
+        >
           {sending ? '저장하는 중…' : '저장하고 마진 다시 계산'}
         </button>
         {submit.kind === 'done' && (
@@ -303,6 +323,8 @@ function FixedCostForm({
   const draft: FixedCostDraft = { monthly, operatingDays };
   const blockers = fixedCostBlockers(draft);
   const sending = submit.kind === 'sending';
+  // 🔒 같은 이유로 여기도 보관이 아니라 경고다 (리뷰 A-16).
+  useUnsavedGuard(!sending && Boolean(monthly || operatingDays));
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -359,8 +381,16 @@ function FixedCostForm({
             disabled={sending}
           />
         </div>
-        <BlockerList blockers={blockers} />
-        <button type="submit" disabled={blockers.length > 0 || sending}>
+        {/* 🔒 id 는 폼마다 달라야 한다 — 같은 화면에 둘이 그려지면 중복 id 가 되고,
+            `aria-describedby` 는 **먼저 나온 것 하나**만 찾아 다른 폼의 사유를 읽는다. */}
+        <BlockerList blockers={blockers} id="margin-fixed-blockers" />
+        <button
+          className="button primary"
+          type="submit"
+          disabled={blockers.length > 0 || sending}
+          aria-describedby={blockers.length > 0 ? 'margin-fixed-blockers' : undefined}
+          data-busy={sending ? 'true' : undefined}
+        >
           {sending ? '저장하는 중…' : '고정비 저장'}
         </button>
         {submit.kind === 'done' && (

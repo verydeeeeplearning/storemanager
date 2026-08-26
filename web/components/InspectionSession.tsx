@@ -169,7 +169,7 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
 
   if (load.kind === 'loading') {
     return (
-      <p className="reg-hint" role="status">
+      <p className="surface-state--busy" role="status" aria-busy="true">
         점검을 불러오는 중입니다.
       </p>
     );
@@ -326,7 +326,7 @@ export function InspectionSession({ sessionId, storeId }: { sessionId: string; s
         </div>
       ) : null}
 
-      {error ? <p className="shell-warn">{error}</p> : null}
+      {error ? <p className="shell-warn" role="alert">{error}</p> : null}
     </section>
   );
 }

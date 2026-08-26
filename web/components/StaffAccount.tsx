@@ -1,5 +1,6 @@
 'use client';
 
+import { displayDate } from '@/lib/display-date';
 import { useEffect, useState } from 'react';
 
 import { parseStoreOptions, type StoreOption } from '@/lib/staff-store';
@@ -52,12 +53,7 @@ function parseMemberships(payload: unknown): Membership[] | null {
 }
 
 function joinedLabel(value: string | null): string {
-  if (!value) return '';
-  const parsed = Date.parse(value);
-  if (Number.isNaN(parsed)) return '';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric',
-  }).format(new Date(parsed));
+  return displayDate(value) ?? '';
 }
 
 export function StaffAccount({
@@ -126,7 +122,7 @@ export function StaffAccount({
       <section className="staff-card">
         <h2 className="staff-card-title">소속 매장</h2>
         {load.kind === 'loading' ? (
-          <p className="reg-hint" role="status">소속을 확인하는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">소속을 확인하는 중입니다.</p>
         ) : load.kind === 'failed' ? (
           <p className="shell-warn">소속을 불러오지 못했습니다. 배정이 없는 것이 아니라 확인하지 못한 것입니다.</p>
         ) : load.kind === 'unassigned' ? (

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { useDraft } from '@/lib/use-draft';
+
 import { pickDefaultStore } from '@/lib/staff-store';
 import {
   MESSAGE_MAX,
@@ -48,8 +50,14 @@ export function SupportInquiry({
 }) {
   const [storeId, setStoreId] = useState<string | null>(fixedStoreId);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
+  /*
+    🔴 **적던 문의가 새로고침·뒤로가기에 아무 경고 없이 사라졌다** (리뷰 A-16).
+       본문은 자유 서술이라 길게 적은 것을 통째로 잃는다. 나가기 전 확인도 없었다.
+    🔒 묻지 않고 **잃지 않게** 만든다 — `beforeunload` 는 SPA 뒤로가기에 걸리지도 않고,
+       띄우는 문구도 브라우저가 정한다.
+  */
+  const [subject, setSubject, clearSubject] = useDraft('support:subject');
+  const [message, setMessage, clearMessage] = useDraft('support:message');
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<InquiryOutcome | null>(null);
 
@@ -128,8 +136,10 @@ export function SupportInquiry({
       );
       setOutcome(result);
       if (result.kind === 'sent') {
-        setSubject('');
-        setMessage('');
+        // 🔒 보낸 글은 임시 보관에서도 지운다 — 안 지우면 다음 방문에 되살아나
+        //    두 번 보낸 것처럼 보인다.
+        clearSubject();
+        clearMessage();
         await loadThreads(storeId);
       }
     } catch {
@@ -179,9 +189,17 @@ export function SupportInquiry({
               placeholder="언제, 어느 화면에서, 무엇을 하려 했는지 적어 주시면 빠르게 확인할 수 있습니다."
             />
 
-            {/* 🔒 무엇이 부족한지 말한다. 버튼만 잠그면 사용자는 이유를 모른다. */}
-            {issues.length > 0 && subject + message !== '' ? (
-              <ul className="support-issues">
+            {/*
+              🔒 무엇이 부족한지 말한다. 버튼만 잠그면 사용자는 이유를 모른다.
+              🔴 **그런데 `subject + message !== ''` 조건이 그 말을 처음에만 감췄다** —
+                 폼을 막 연 사람은 버튼이 비활성인 것만 보고 사유는 못 봤다. 리뷰 A-12 가
+                 잰 것이 정확히 그 순간이다(*"빈 폼 → disabled, 제목만 → disabled, 두 단계의
+                 안내가 동일"*). 사용자가 가장 모르는 시점에 안내가 없었다.
+              🔒 그리고 `aria-describedby` 로 **버튼에 잇는다** — 옆에 글자가 있는 것과
+                 그 글자가 이 버튼의 설명인 것은 다른 사실이고, 낭독기는 후자만 읽는다.
+            */}
+            {issues.length > 0 ? (
+              <ul className="support-issues" id="support-send-issues">
                 {issues.map((issue) => (
                   <li key={issue}>{issue}</li>
                 ))}
@@ -189,7 +207,14 @@ export function SupportInquiry({
             ) : null}
 
             <div className="actions">
-              <button className="button" type="button" disabled={!canSend} onClick={() => void send()}>
+              <button
+                className="button"
+                type="button"
+                disabled={!canSend}
+                aria-describedby={issues.length > 0 ? 'support-send-issues' : undefined}
+                data-busy={sending ? 'true' : undefined}
+                onClick={() => void send()}
+              >
                 {sending ? '보내는 중…' : '문의 보내기'}
               </button>
             </div>
@@ -206,7 +231,7 @@ export function SupportInquiry({
       <section className="staff-card">
         <h2 className="staff-card-title">문의 내역</h2>
         {load.kind === 'loading' ? (
-          <p className="reg-hint" role="status">문의 내역을 불러오는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">문의 내역을 불러오는 중입니다.</p>
         ) : load.kind === 'denied' ? (
           <p className="shell-warn">
             이 매장의 문의를 볼 권한이 없습니다. 선택한 매장을 확인해 주세요.

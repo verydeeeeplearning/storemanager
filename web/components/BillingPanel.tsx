@@ -1,5 +1,6 @@
 'use client';
 
+import { BLOCKED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
@@ -79,12 +80,21 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
             </p>
           ) : null}
           <p className="reg-hint">과금 단위는 매장이고, 청구 주체는 계정입니다.</p>
+          {/*
+            🔴 **화면에 요금이 한 번도 나오지 않았다** (리뷰 A-08). 허브 카드는
+               `이용 요금` 을 약속했고 본문은 4줄이었다. 요금을 지어낼 수는 없지만
+               *언제 어디서 볼 수 있는지* 는 지금 말할 수 있다 — 아무 말도 없는 것이
+               가장 나쁘다.
+          */}
+          <p className="reg-hint">
+            이용 요금은 결제사 선정이 끝나면 이 화면에서 함께 보여 드립니다.
+          </p>
           {mockEnabled ? (
             <button type="button" className="reg-cta" disabled={pending} onClick={payWithMock}>
               개발용 모의 결제로 진행
             </button>
           ) : (
-            <p className="reg-hint">🔒 결제 연동 준비 중입니다 — 결제사 선정 후 열립니다.</p>
+            <p className="reg-hint">{BLOCKED} 결제 연동 준비 중입니다 — 결제사 선정 후 열립니다.</p>
           )}
         </>
       ) : null}

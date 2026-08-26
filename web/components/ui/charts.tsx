@@ -60,7 +60,7 @@ function amount(value: number, unit: string): string {
   return `${value.toLocaleString('ko-KR')}${unit}`;
 }
 
-/** 금액 표기 — `Sparkline`·`Pareto` 의 `format` 기본값이다. */
+/** 금액 표기 — `Pareto` 의 `format` 기본값이다. */
 function won(value: number): string {
   return amount(value, '원');
 }
@@ -206,68 +206,9 @@ export function DeltaBar({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ③ 스파크라인 — 추이 + 기준선
-// ─────────────────────────────────────────────────────────────────────────────
-
-export type SparkPoint = {
-  readonly key: string;
-  /** 🔒 `null` = 그날 자료가 없다. **0 과 다르다.** */
-  readonly value: number | null;
-};
-
-export function Sparkline({
-  label,
-  points,
-  baseline,
-  format = won,
-}: {
-  label: string;
-  points: readonly SparkPoint[];
-  baseline?: { value: number; label: string };
-  format?: (value: number) => string;
-}) {
-  if (points.length === 0) return null;
-  const values = points.map((point) => point.value).filter((v): v is number => v !== null);
-  const peak = Math.max(...values, baseline?.value ?? 0, 1);
-
-  return (
-    <div className="chart-spark" role="group" aria-label={label}>
-      <ol className="chart-spark-bars">
-        {points.map((point) => (
-          <li key={point.key}>
-            {/* 🔒 막대는 자기만의 트랙 안에서 자란다 — `.margin-trend-track` 과 같은 이유다.
-                라벨과 한 상자에 두면 flex 가 높은 막대만 눌러 **값 차이를 지운다**. */}
-            <span className="chart-spark-track">
-              <span
-                data-testid="spark-point"
-                /* 🔴 자료 없는 날을 0 높이로 그리면 "그날 매출이 0" 이라는 거짓이 된다.
-                   점선 빈 칸으로 그려 **재지 못했다** 를 말한다(`.margin-trend-bar` 선례). */
-                data-empty={point.value === null ? 'true' : 'false'}
-                style={
-                  point.value === null
-                    ? undefined
-                    : { blockSize: `${Math.max(4, (point.value / peak) * 100)}%` }
-                }
-              />
-            </span>
-            <span className="reg-hint">
-              {point.key}
-              <br />
-              {point.value === null ? '자료 없음' : format(point.value)}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {baseline ? (
-        <p className="chart-spark-baseline" data-testid="spark-baseline">
-          {baseline.label} — {format(baseline.value)}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
+// 🔴 ③ 스파크라인(`Sparkline`) 이 여기 있었다 — **JSX 사용처 0건** (PLAN_59 Phase 9 ·
+//    리뷰 F-12). 마진 추이는 `components/MarginTrendPanel.tsx` 가 자기 표현으로 그린다.
+//    두 벌이 있으면 다음 사람이 어느 쪽을 쓸지 몰라 셋째를 만든다.
 // ─────────────────────────────────────────────────────────────────────────────
 // ④ 사분면 — 두 축의 중앙값으로 나눈 네 구역
 // ─────────────────────────────────────────────────────────────────────────────

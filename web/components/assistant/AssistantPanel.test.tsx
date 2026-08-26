@@ -44,9 +44,10 @@ function stub(status: number, body: unknown) {
 }
 
 async function open(screenKey = 'store') {
-  render(<AssistantPanel screenKey={screenKey} />);
+  const result = render(<AssistantPanel screenKey={screenKey} />);
   fireEvent.click(screen.getByRole('button', { name: /어디가 제일|무엇이든/ }));
   await screen.findByRole('complementary', { name: '무엇이든 물어보기' });
+  return result;
 }
 
 async function ask(question: string) {
@@ -151,13 +152,26 @@ describe('3상태 — 준비 중과 일시 장애를 구별한다', () => {
 });
 
 describe('질의 표면 — 채팅이 아니다', () => {
-  it('첫 사용에는 그 화면의 제안이 보이고, 물으면 사라진다', async () => {
+  it('제안은 답을 받은 뒤에도 남되 **한 단 낮아진다**', async () => {
+    /*
+      🔴 v1 은 여기서 *"물으면 사라진다"* 를 단언했다. 그 판본에서는 한 번 물으면 제안이
+         영영 사라져 **두 번째 질문의 진입점이 빈 입력창뿐**이었다 — 무엇을 더 물을 수
+         있는지 다시 알 방법이 없었다(PLAN_58 A1.6).
+
+      🔒 그렇다고 같은 무게로 두면 방금 받은 답과 경쟁한다. 그래서 사라지는 대신
+         `data-compact` 로 내려간다 — 이 단언이 *"남는다"* 와 *"낮아진다"* 를 **둘 다**
+         잡아야 한다. 하나만 보면 다음 사람이 나머지 절반을 조용히 되돌린다.
+    */
     stub(200, { kind: 'answer', text: '63.1% 입니다', evidence: CALC, approvalRequestId: null, refusalReason: null });
-    await open();
+    const { container } = await open();
     expect(screen.getByRole('button', { name: '매장 몇 개예요?' })).toBeTruthy();
+    expect(container.querySelector('.asst-chips')?.getAttribute('data-compact')).toBe('false');
+
     await ask('칠곡점 마진');
     await screen.findByText('63.1% 입니다');
-    expect(screen.queryByRole('button', { name: '매장 몇 개예요?' })).toBeNull();
+
+    expect(screen.getByRole('button', { name: '매장 몇 개예요?' })).toBeTruthy();
+    expect(container.querySelector('.asst-chips')?.getAttribute('data-compact')).toBe('true');
   });
 
   it('이전 결과는 접히고 현재 결과만 전체로 보인다', async () => {

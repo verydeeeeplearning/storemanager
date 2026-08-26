@@ -1,5 +1,6 @@
 'use client';
 
+import { displayDateTime } from '@/lib/display-date';
 import { useEffect, useState, useTransition } from 'react';
 import { seoulToday } from '@/lib/business-date';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
@@ -111,16 +112,13 @@ function safePercent(value: number | undefined): number {
   return Math.min(100, Math.max(0, Number(value)));
 }
 
+/**
+ * 🔴 여기에는 **`timeZone` 이 아예 없었다** — 보는 사람의 시간대로 그려서, 서울
+ *    밖에서 열면 다른 시각이 떴다. 같은 앱의 다른 화면은 전부 서울 기준이라
+ *    화면을 옮기면 값이 어긋났다.
+ */
 function displayRunTime(value: string | undefined): string {
-  if (!value) return '시각 없음';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '시각 없음';
-  return new Intl.DateTimeFormat('ko-KR', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed);
+  return displayDateTime(value) ?? '시각 없음';
 }
 
 function isAbortError(error: unknown): boolean {
@@ -549,7 +547,7 @@ export function SurfaceClient({ surface, definition }: Props) {
           <p>{surface === 'approvals' ? (selectedIsRuntimeApproval ? '승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.' : '채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.') : isConsent ? '각 항목을 누르면 선택 또는 철회가 즉시 저장됩니다.' : '요청 전에 권한·동의·비용·중복 여부를 다시 확인합니다.'}</p>
           {surface !== 'approvals' && !isConsent && <div className="field">
             <label htmlFor="store-selector">대상 매장</label>
-            <select id="store-selector" value={selectedStoreId} disabled={storeLoading || stores.length === 0} onChange={(event) => setSelectedStoreId(event.target.value)}>
+            <select id="store-selector" aria-busy={storeLoading ? 'true' : undefined} value={selectedStoreId} disabled={storeLoading || stores.length === 0} onChange={(event) => setSelectedStoreId(event.target.value)}>
               {storeLoading && <option value="">매장 불러오는 중…</option>}
               {!storeLoading && stores.length === 0 && <option value="">선택 가능한 매장 없음</option>}
               {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}

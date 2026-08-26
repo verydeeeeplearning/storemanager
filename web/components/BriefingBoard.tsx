@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { displayDateTime } from '@/lib/display-date';
 import { DataTable, Stat, StatGrid } from '@/components/ui/primitives';
 import { briefingScope, foldedSentence, scopeSentence } from '@/lib/briefing-scope';
 import {
@@ -29,16 +30,13 @@ const freshnessLabel = {
   unavailable: '연결 자료 없음',
 } as const;
 
-export function displayTime(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '시각 확인 불가';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed);
+/**
+ * 🔴 이름이 `displayTime` 이었다 — 만드는 것은 **날짜+시각**인데.
+ *    단일 출처의 `displayTime`(시각만)과 헷갈리므로 이름을 사실에 맞췄다.
+ * 🔒 실패 문구는 여기 남는다 — 무엇이라 적을지는 화면의 결정이다.
+ */
+export function displayMoment(value: string): string {
+  return displayDateTime(value) ?? '시각 확인 불가';
 }
 
 export function BriefingRows({
@@ -70,7 +68,14 @@ export function BriefingRows({
         { key: 'attention', header: '분류', width: '104px' },
         { key: 'evidence', header: '근거', align: 'right', numeric: true, width: '72px' },
         { key: 'updated', header: '갱신', align: 'right', width: '152px' },
-        { key: 'act', header: '보기', align: 'right', width: '132px' },
+        /*
+          🔴 **`sticky` 가 빠져 있었다** — 375·768·1024·1200px 에서 `자세히 보기` 4개가
+             전부 `.tbl-wrap` 의 가로 스크롤 너머였다(보이는 끝 336 vs 링크 959, 리뷰 C-04).
+             표는 7열 932px 이고 그 화면의 **유일한 행동**이 이 열이다.
+          🔒 같은 문제로 `MarginMenuBoard`·`ApprovalQueue`·`ChecklistJudgmentBoard` 는
+             이미 `sticky: 'right'` 를 받았는데 이 파일에는 그 낱말이 0회였다.
+        */
+        { key: 'act', header: '보기', align: 'right', width: '132px', sticky: 'right' },
       ]}
       rows={items.map((item) => {
         const impact = humanizeImpact(item.one_line_impact ?? '').trim();
@@ -110,7 +115,7 @@ export function BriefingRows({
               </>
             ),
             evidence: `${item.evidence_count}건`,
-            updated: displayTime(item.updated_at),
+            updated: displayMoment(item.updated_at),
             act: (
               <span className="tbl-act">
                 {/*
@@ -118,12 +123,23 @@ export function BriefingRows({
                      `APPROVE` 일 때만 버튼을 그리면 확인할 방법이 하나도 없었다(2026-08-21
                      실측 — 3건 전부 버튼 없음). 승인은 검토함으로, 나머지는 상세로 보낸다.
                 */}
+                {/* 🔒 네 줄이 전부 `자세히 보기` 였다(리뷰 A-21). 보이는 글자는 그대로
+                    두고 접근 이름만 케이스 제목으로 늘린다 — 표 안에서는 짧아야 하고
+                    요소 목록에서는 구별돼야 한다. */}
                 {item.next_user_action?.kind === 'APPROVE' ? (
-                  <Link className="button secondary" href="/notifications/approvals">
+                  <Link
+                    className="button secondary"
+                    href="/notifications/approvals"
+                    aria-label={`${item.title} — ${item.next_user_action.label}`}
+                  >
                     {item.next_user_action.label}
                   </Link>
                 ) : (
-                  <Link className="button secondary" href={`/cases/${item.case_id}`}>
+                  <Link
+                    className="button secondary"
+                    href={`/cases/${item.case_id}`}
+                    aria-label={`${item.title} 자세히 보기`}
+                  >
                     자세히 보기
                   </Link>
                 )}
@@ -164,7 +180,7 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
           <p className="eyebrow">오늘의 운영 브리핑</p>
           <h2 id="briefing-title">오늘 확인할 운영</h2>
           <p>
-            {freshnessLabel[briefing.source_freshness]} · 기준 {displayTime(briefing.as_of)}
+            {freshnessLabel[briefing.source_freshness]} · 기준 {displayMoment(briefing.as_of)}
           </p>
         </div>
       </header>

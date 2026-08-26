@@ -148,7 +148,7 @@ export function LiveFeatureSurface({ definition, surface }: Props) {
             <h2 className="panel-title">지금 상태</h2>
             {view ? <span className="read-only-badge">{view.stale ? 'stale · 재확인 필요' : 'live · no-store'}</span> : null}
           </div>
-          {loading ? <p className="live-state" role="status">운영 데이터를 불러오는 중입니다.</p> : null}
+          {loading ? <p className="surface-state--busy" role="status" aria-busy="true">운영 데이터를 불러오는 중입니다.</p> : null}
           {!loading && !error && view?.cards.length === 0 ? <p className="live-state">현재 범위에 기록이 없습니다. 0이 아닌 “빈 결과”로 표시합니다.</p> : null}
           {view?.cards.map((card) => <article className="list-row" key={card.id}>
             <div><h3>{card.title}</h3><p>{card.body}</p>{card.meta ? <small>{card.meta}</small> : null}</div>

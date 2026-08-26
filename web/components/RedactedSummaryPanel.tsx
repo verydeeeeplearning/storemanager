@@ -44,7 +44,7 @@ export function RedactedSummaryPanel({ summaryRef }: { summaryRef: string }) {
 
   // 참조 모양이 아니면 이 패널의 대상이 아니다 — 빈 상자를 그리지 않는다.
   if (!id) return null;
-  if (!view) return <p className="reg-hint">요약을 불러오는 중입니다…</p>;
+  if (!view) return <p className="surface-state--busy" role="status" aria-busy="true">요약을 불러오는 중입니다.</p>;
 
   if (view.state === 'absent') {
     return (

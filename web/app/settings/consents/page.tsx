@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { ConsentSurface } from '@/components/ConsentSurface';
 import { GraceBanner } from '@/components/GraceBanner';
 import { getVerifiedIdentity } from '@/lib/auth';
@@ -24,14 +25,21 @@ export default async function SettingsConsentsPage() {
     getVerifiedIdentity(),
   ]);
 
+  /*
+    🔒 **이 화면이 할 수 있는 일만 적는다** (리뷰 A-01 · DC-03 ①). 종전 부제는
+       `수집 목적별 동의와 철회` 였는데 본사는 고객 기록을 하나도 철회할 수 없다 —
+       백엔드가 `subject_id == actor_id` 를 요구한다. 철회가 **본인 기록에 한한다**는
+       단서가 없으면 부제가 다시 거짓말이 된다.
+  */
   return (
     <AppShell
       active="settings"
-      title="동의 관리"
-      subtitle="수집 목적별 동의와 철회"
+      title="고객 동의 기록"
+      subtitle="목적별 동의 이력 · 본인 기록만 철회할 수 있습니다"
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      <BackLink href="/settings" label="설정" />
       {/* 🔒 철회 가능 여부는 **주체 일치**로 갈린다. 신원을 모르면 `null` 을 넘겨 아무것도
           철회할 수 없게 한다 — 모름을 허용으로 접지 않는다. */}
       <ConsentSurface viewerId={verified?.actorId ?? null} />

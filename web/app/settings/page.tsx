@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { BLOCKED } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { GraceBanner } from '@/components/GraceBanner';
+import { Icon } from '@/components/Icon';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
-import { SETTINGS_ENTRIES } from '@/lib/settings-nav';
+import { groupedEntries } from '@/lib/settings-nav';
 import { loadShellIdentity } from '@/lib/shell-identity';
 
 /**
@@ -14,6 +16,11 @@ import { loadShellIdentity } from '@/lib/shell-identity';
  *
  * 🔒 여기서 판정하지 않는다. 무엇이 열렸는지는 `settings-nav` 레지스트리가 소유하고,
  *    화면은 그것을 **그대로** 그린다. 링크를 손으로 적으면 레지스트리와 화면이 갈라진다.
+ *
+ * 🔴 **2026-08-26: 여덟 줄짜리 평면 목록이었다.** 전부 같은 높이·같은 색·같은 모양이라
+ *    화면을 열었을 때 눈이 멈출 자리가 없었고, 본문을 전폭으로 넓히자 그 한 줄이 1204px
+ *    이 되면서 오히려 더 읽기 어려워졌다. 묶음(3·2·3)과 아이콘으로 계층을 준다.
+ *    🔒 **분류는 여기서 하지 않는다** — `groupedEntries()` 가 레지스트리 순서대로 준다.
  */
 
 export const dynamic = 'force-dynamic';
@@ -30,33 +37,36 @@ export default async function SettingsPage() {
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
-      <ul className="gate-list">
-        {SETTINGS_ENTRIES.map((entry) => (
-          <li key={entry.id} className="gate-row" data-unlocked={entry.state.kind === 'ready'}>
-            <div>
-              {entry.state.kind === 'ready' ? (
-                <b>
-                  <Link href={entry.href}>{entry.label}</Link>
-                </b>
-              ) : (
-                <b>{entry.label}</b>
-              )}
-              <span className="reg-hint">{entry.description}</span>
-              {entry.state.kind === 'blocked' && (
-                <>
-                  <span className="reg-hint">🔒 {entry.state.reason}</span>
-                  <span className="reg-hint">{entry.state.unblock}</span>
-                </>
-              )}
-            </div>
-            <span
-              className={`state-badge state-badge--${entry.state.kind === 'ready' ? 'done' : 'wait'}`}
-            >
-              {entry.state.kind === 'ready' ? '열림' : '준비 전'}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {groupedEntries().map((group) => (
+        <section key={group.id} className="hub-group" aria-labelledby={`settings-${group.id}`}>
+          <h2 id={`settings-${group.id}`}>{group.label}</h2>
+          <ul className="hub-grid">
+            {group.entries.map((entry) => {
+              const ready = entry.state.kind === 'ready';
+              return (
+                <li key={entry.id} className="hub-card" data-unlocked={ready}>
+                  {/* 🔒 라벨이 옆에 있으므로 아이콘은 장식이다 — 스크린리더가 두 번 읽지 않는다. */}
+                  <span className="hub-card-icon">
+                    <Icon name={entry.icon} size={20} />
+                  </span>
+                  <b>{ready ? <Link href={entry.href}>{entry.label}</Link> : entry.label}</b>
+                  <span
+                    className={`state-badge state-badge--${ready ? 'done' : 'wait'}`}
+                  >
+                    {ready ? '열림' : '준비 전'}
+                  </span>
+                  <p className="hub-card-desc">{entry.description}</p>
+                  {entry.state.kind === 'blocked' && (
+                    <p className="hub-card-lock">
+                      {BLOCKED} {entry.state.reason} — {entry.state.unblock}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </AppShell>
   );
 }

@@ -19,7 +19,7 @@ export default function InventoryPage() {
   return (
     <FeatureScreenShell
       feature="F07"
-      title="재고 · 발주"
+      title="재고·발주"
       subtitle="발주 후보 · 제안 전용"
       parse={parseInventoryView}
       /*

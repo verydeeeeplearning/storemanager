@@ -1,5 +1,6 @@
 'use client';
 
+import { NEEDED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { DataTable, Stepper } from '@/components/ui/primitives';
 import { useState } from 'react';
@@ -214,7 +215,7 @@ function QuantityForm({
           },
         }))}
       />
-      {issues.length > 0 && <p className="reg-hint">🔒 {issues[0]}</p>}
+      {issues.length > 0 && <p className="reg-hint">{NEEDED} {issues[0]}</p>}
       <div className="actions">
         <button
           className="button"
@@ -288,7 +289,7 @@ function AttestationForm({
         />
       </div>
       <p className="reg-hint">주문한 내용: {order.lines.map(lineLabel).join(' · ')}</p>
-      {issues.length > 0 && <p className="reg-hint">🔒 {issues[0]}</p>}
+      {issues.length > 0 && <p className="reg-hint">{NEEDED} {issues[0]}</p>}
       <div className="actions">
         <button
           className="button"
@@ -388,7 +389,7 @@ function ArrivalForm({
           </div>
         ))}
       </div>
-      {issues.length > 0 && <p className="reg-hint">🔒 {issues[0]}</p>}
+      {issues.length > 0 && <p className="reg-hint">{NEEDED} {issues[0]}</p>}
       <div className="actions">
         <button
           className="button"

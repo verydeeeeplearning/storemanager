@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { ROLE_LABEL } from './role-label';
 import {
   MESSAGE_MAX,
   SUBJECT_MAX,
@@ -13,9 +14,11 @@ import {
 
 describe('G3 문의 — 어디로 가는지', () => {
   it('역할별 목적지가 백엔드 `_inquiry_target` 과 같다', () => {
-    expect(inquiryDestination('staff')).toBe('매장 관리자');
-    expect(inquiryDestination('store_manager')).toBe('본사 · 고객지원');
-    expect(inquiryDestination('owner')).toBe('본사 · 고객지원');
+    // 🔒 목적지 **이름**도 `ROLE_LABEL` 이 정한다 (리뷰 F-04). 종전에는 이 파일이
+    //    자기 표를 들고 `본사 · 고객지원` 이라 불러, 같은 사람이 화면마다 달랐다.
+    expect(inquiryDestination('staff')).toBe(ROLE_LABEL.store_manager);
+    expect(inquiryDestination('store_manager')).toBe(ROLE_LABEL.hq_admin);
+    expect(inquiryDestination('owner')).toBe(ROLE_LABEL.hq_admin);
   });
 
   it('🔒 모르는 역할의 목적지를 지어내지 않는다', () => {
@@ -25,8 +28,10 @@ describe('G3 문의 — 어디로 가는지', () => {
   });
 
   it('모르는 역할 라벨은 원문 그대로 — 빈 문자열로 접지 않는다', () => {
-    expect(roleLabel('auditor')).toBe('auditor');
-    expect(roleLabel('staff')).toBe('직원');
+    // ⚠️ 종전 탐침은 `auditor` 였는데 그 값은 이제 **아는 역할**이다 — 아는 값으로
+    //    fallback 을 재면 검사가 조용히 무력해진다([[mutation-instrument-lies]]).
+    expect(roleLabel('nonexistent_role')).toBe('nonexistent_role');
+    expect(roleLabel('staff')).toBe(ROLE_LABEL.staff);
   });
 });
 

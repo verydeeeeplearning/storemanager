@@ -21,6 +21,7 @@
  *    거부한 마진을 화면이 `0원` 으로 그리면, 그건 계산 실패가 아니라 **틀린 계산**이 된다.
  */
 
+import { displayDate, displayDateTime } from './display-date';
 import { EFFECT_LABEL } from '@/lib/case-labels';
 import type {
   MarginAnalysisContext,
@@ -40,6 +41,7 @@ import {
   inventoryWarningLabel,
   marginFieldLabel,
   marginWarningLabel,
+  campaignWindowLabel,
   marginZoneLabel,
   roundingReasonLabel,
   storeFactLabel,
@@ -721,17 +723,15 @@ function grantDeadlineLine(
   return { label: row.urgent === true ? '마감 임박' : '마감', value: parts.join(' · ') };
 }
 
-/** 마감일 — **연도를 지운다.** 다음 해 공고와 섞이면 "8. 28." 은 구별되지 않는다. */
+/**
+ * 마감일 — **연도를 적는다**(`year: 'always'`). 다음 해 공고가 같은 목록에 섞이면
+ * `8월 28일` 만으로는 구별되지 않는다.
+ *
+ * 🔴 위 주석은 한때 *"연도를 지운다"* 라고 적혀 있었고 코드는 연도를 적고 있었다 —
+ *    설명과 대상이 갈라진 채 남아 있었다.
+ */
 function grantDay(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return null;
-  const at = new Date(value);
-  if (Number.isNaN(at.getTime())) return null;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-  }).format(at);
+  return typeof value === 'string' ? displayDate(value, { year: 'always' }) : null;
 }
 
 /**
@@ -884,14 +884,7 @@ function inventoryLines(
  *    시각(09:00)이 붙는다 — 이 레포가 이미 한 번 당한 UTC/KST 어긋남의 모양이다.
  */
 function listDay(iso: unknown): string | undefined {
-  if (typeof iso !== 'string' || !iso) return undefined;
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return undefined;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'numeric',
-    day: 'numeric',
-  }).format(at);
+  return (typeof iso === 'string' ? displayDate(iso) : null) ?? undefined;
 }
 
 /**
@@ -1034,15 +1027,26 @@ export function parseListView(
     ready: string;
     /** 있으면 행마다 `<detailPath>/<id>` 로 가는 링크가 붙는다. */
     detailPath?: string;
+    /**
+     * 비었을 때 **한 줄 더** (리뷰 B-10 · A-24).
+     *
+     * 🔴 같은 "매장" 탭의 두 화면인데 빈 상태의 깊이가 달랐다 —
+     *    `/store/inquiries` 는 108자에 `문의 등록` 버튼까지 있는데
+     *    `/store/incidents` 는 **`접수된 사고가 없습니다.` 19자뿐**이고 그 아래 700px 가
+     *    비어 있었다. 무엇이 여기 쌓이는지, 어디서 생기는지 말하지 않는다.
+     * 🔒 목록이 있을 때는 **그리지 않는다** — 비었을 때만 뜻이 있는 설명이다.
+     */
+    emptyNotes?: readonly { readonly label: string; readonly value: string }[];
   },
 ): FeatureView | null {
   const data = record(payload);
   if (!data || !Array.isArray(data.items)) return null;
+  const isEmpty = data.items.length === 0;
   return {
-    status: data.items.length === 0 ? 'empty' : 'ready',
-    headline: data.items.length === 0 ? labels.empty : labels.ready,
+    status: isEmpty ? 'empty' : 'ready',
+    headline: isEmpty ? labels.empty : labels.ready,
     reasons: [],
-    notes: [],
+    notes: isEmpty ? labels.emptyNotes?.map((note) => ({ ...note })) ?? [] : [],
     items: data.items.flatMap((item) => {
       const row = record(item);
       if (!row) return [];
@@ -1092,15 +1096,7 @@ export function parseListView(
  *    사고·문의처럼 **시간이 근거가 되는** 화면에서 위험하다.
  */
 function listMoment(iso: string): string | undefined {
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return undefined;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(at);
+  return displayDateTime(iso) ?? undefined;
 }
 
 /** F10 캠페인 기회 — 데모 `W-CAMP`. */
@@ -1124,7 +1120,7 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
   if (!data) return null;
   const notes: FeatureViewNote[] = [];
   if (typeof data.candidate_window === 'string') {
-    notes.push({ label: '후보 시간대', value: data.candidate_window });
+    notes.push({ label: '후보 시간대', value: campaignWindowLabel(data.candidate_window) });
   }
   // 🔒 인과 주장 허용 여부를 감춘 채 "이걸 하면 매출이 오른다"로 읽히게 두지 않는다.
   if (data.causal_claim_allowed === false) {

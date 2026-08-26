@@ -45,8 +45,36 @@
   --st-error-fg: #b91c1c;  --st-error-bg: #fee2e2;  /* 🔴 예외 */
   --st-policy-fg: #6d28d9; --st-policy-bg: #ede9fe; /* 🟣 정책 미결 */
 
+  /* ─────────────────────────────────────────────────────────────────────────
+     포커스 링 — 🔒 **브랜드색도 상태색도 아닌 전용 토큰이다** (PLAN_59 Phase 1).
+
+     🔴 종전에는 `#4e8af7` 이 `globals.css` 세 자리에 **하드코딩**돼 있었고, 두 자리는
+        `var(--brand)` 주황을 따로 썼다. `outline-offset` 때문에 링은 요소가 아니라
+        **조상의 칠해진 면** 위에 그려지는데, 레일 면(`--rail-bg #efe7db`)에서 그 파랑은
+        **2.72:1** 이었다 — WCAG 1.4.11 은 3:1 을 요구한다. 실측하니 전 표면 25장의
+        탭 정거장 **367개 중 204개**가 미달이었다. 키보드로 이 앱을 쓰면 절반 이상의
+        자리에서 지금 어디 있는지 알 수 없었다.
+
+     🔒 값은 짐작이 아니라 **실측으로 골랐다.** 링이 실제로 놓이는 면은 다섯이고
+        (`#efe7db` 200정거장 · `#ffffff` 105 · `#faf7f3` 58 · `#fee2e2` 3 · `#fdf0e9` 1)
+        전부 밝은 면이라 이중 링이 필요 없다. 후보별 **최소** 대비:
+
+          #4e8af7 (종전)  2.72   ❌
+          #c73f10         4.13   — `--brand-dark` 와 같은 값이라 "주요 동작" 과 섞인다
+          #1d4ed8         5.46   — `--st-user-fg` 와 같은 값이라 "사용자 행동" 배지와 섞인다
+          #1b3fa8         7.37   ⭐ 어느 토큰과도 겹치지 않고 여유가 두 배 이상이다
+          #14338f         9.01   — 더 안전하지만 남색에 가까워 포커스보다 장식처럼 읽힌다
+
+     ⚠️ 이 값을 바꾸면 `e2e/tests/focus-visible.spec.ts` 가 다섯 면 전부에 대해 다시 잰다.
+        면이 늘어나면(새 틴트 배경) 그 spec 이 먼저 빨개진다.
+     ───────────────────────────────────────────────────────────────────────── */
+  --focus-ring: #1b3fa8;
+
   /* PoS 터치 규칙 — 조작 요소 최소 48, 주요 CTA 56, 간격 ≥8.
      🔒 hover 전용 기능을 만들지 않는다 — 터치 패널에는 hover 가 없다. */
+  /* 하단 탭바 높이 — ≤768px 에서 레일이 여기로 눕는다(DC-01). 조작 요소이므로
+     터치 하한(48px)보다 크다: 아이콘 + 라벨 두 줄이 들어간다. */
+  --tabbar-h: 60px;
   --touch-min: 48px;
   --touch-cta: 56px;
   --touch-gap: 8px;
@@ -55,7 +83,6 @@
      폭이 아니라 **레이아웃 계층 수**가 바뀐다(`데모웹앱/README`).
      수치 정본 = `데모웹앱/웹버전` `PRESETS`(sb·cols·fs·hh). */
   --rail: 196px;
-  --content-cols: 2;
   --topbar-h: 64px;
   --font-base: 15px;
 
@@ -63,6 +90,29 @@
   --muted: var(--sub);
   --paper: #faf7f3;
   --panel: #fff;
+
+  /*
+    🔴 **여기 다섯이 `:root` 밖에 있었다** (PLAN_59 Phase 9 · 리뷰 F-07). 이 파일 머리말이
+       *"B10 정식 팔레트가 확정되면 여기 한 곳만 고치면 된다"* 라고 약속하는데, 그 약속이
+       깨져 있었다는 뜻이다.
+
+    🔒 `--on-brand` 는 `--panel` 이 **아니다.** `--panel` 은 카드 면이고 이것은
+       `--brand-dark` 위에 얹는 전경이다. 한 이름에 두 일을 맡기면 `--panel` 을 미색으로
+       바꾸는 순간 브랜드 버튼 글자가 같이 움직인다.
+
+    🔒 `--brand-line` 은 `--brand-dark` 의 42% 다 — 값이 아니라 **표기**만 달랐다
+       (`199,63,16` = `#c73f10`). 그래서 hex 만 세던 센서가 못 봤다.
+  */
+  --on-brand: #fff;
+  --brand-hover: #a1330d;
+  --brand-line: rgba(199,63,16,.42);
+  --notice-bg: #fff9f3;
+  --notice-ink: #775039;
+
+  /* 🔴 아래 둘은 **제품 셸**인데 리터럴이었다. `.pos-*` 가 제품이고 `.nav`·`.sidebar`·
+     `.mobile-*` 가 구 `[surface]` 프로토타입이다 — 선택자만 보면 헷갈린다. */
+  --rail-hover: rgba(255, 255, 255, .62);
+  --switch-off: #9aa19d;
   /* 레일·커맨드 패널·로그인의 어두운 면. 🔴 종전 `#202426` 은 청록 기운의 차콜이라
      주황과 나란히 두면 서로 탁해졌다. 청솔로9 홈페이지에는 검정 패널이 한 장도
      없으므로 **웜 다크**로 완화한다(결정 D2, 2026-08-21). */
@@ -112,6 +162,34 @@
 
   /* 타이포 7단 — `_설계브리프` §3.1 PoS 규칙(본문 하한 13px · 판독 수치 16px+) 준수.
      `--t-caption` 12px 은 배지·메타 전용 하한이다. 그 아래(9·10·11px)는 스케일에 없다. */
+  /*
+    🔴 **굵기 축만 스케일도 상한도 없었다** (PLAN_59 Phase 9 · 리뷰 F-05). 원시값이 9종
+       137회였고, `560`(5곳)과 `570`(2곳)은 28~32px 에서 **사람 눈에 구별되지 않는 두 개의
+       같은 단**이었다. 가변 폰트(축 `45 920`)라 전부 다르게 그려지긴 한다 — 다르게
+       그려지되 아무 뜻도 없는 차이다.
+    🔒 4단으로 모으고 `design-tokens.test.ts` 가 **원시값 0개**를 강제한다. 새 단이 정말
+       필요하면 여기 더하고 이유를 적어라 — 원시값으로 몰래 늘리는 길을 막는다.
+  */
+  --w-body: 400;
+  --w-strong: 600;
+  --w-title: 700;
+  --w-display: 800;
+
+  /*
+    🔴 **모션만 토큰이 없었다** (PLAN_59 Phase 9 · 리뷰 E-05). 다른 축은 전부 스케일이
+       있는데 여기만 `.14s`·`.15s`·`.18s` 가 **40ms 안에 몰려** 있었다 — 사람은 그 차이를
+       구별하지 못하므로 세 값은 *다르되 아무 뜻도 없는* 차이였다(굵기 `560`/`570` 과
+       같은 모양이다).
+
+    🔒 무엇이 움직이느냐로 가른다 — **색**은 빠르게, **형태**는 조금 느리게.
+       이징은 하나로 고정한다(`ease`·`ease-in-out` 둘이 섞여 있었다).
+
+    ⚠️ 반복 애니메이션(`asst-breathe` 1.2s · `reg-pulse` 1.4s)은 여기 없다. 그건 조작
+       전환이 아니라 *"지금 일이 돌고 있다"* 는 표시이고, 리듬이 바뀌면 뜻이 바뀐다.
+  */
+  --motion-fast: 140ms;
+  --motion-base: 180ms;
+  --motion-ease: ease;
   --t-caption: 12px;
   --t-sm: 13px;
   /* = --font-base. 둘이 갈리면 "본문"이 두 개가 된다 */
@@ -157,13 +235,19 @@
 }
 
 /* PoS 4:3 (1024×768 · 15" 구형 터치) — 사이드바 아이콘 전용, 본문 1컬럼 */
-@media (max-width: 1199px) {
-  :root { --rail: 72px; --content-cols: 1; }
+/* 🔴 **레일 확장 경계를 1200 → 1280 으로 밀었다** (PLAN_59 Phase 2 · 리뷰 C-10).
+   창을 넓혔는데 카드가 3열 → 2열로 **줄었다**: 1200px 에서 --rail 이 72 → 196px 로
+   124px 늘어, 늘어난 창(1px)보다 잃은 본문(124px)이 컸다. 같은 내용이 1px 넓어졌다고
+   한 열 사라졌다가 60px 뒤에 돌아온다.
+   🔒 두 경계를 어긋나게 두면 그 역전이 구조적으로 불가능해진다.
+      e2e/tests/shell-narrow.spec.ts 가 열 수의 **단조성**으로 이것을 고정한다. */
+@media (max-width: 1279px) {
+  :root { --rail: 72px; }
 }
 
 /* FHD (1920×1080 · 데스크톱·외부 모니터) — 3컬럼 + 우측 상세 패널 상주 */
 @media (min-width: 1600px) {
-  :root { --rail: 240px; --content-cols: 3; --topbar-h: 68px; --font-base: 16px; --dw: 392px; }
+  :root { --rail: 240px; --topbar-h: 68px; --font-base: 16px; --dw: 392px; }
 }
 
 /* PoS 와이드 (1366×768) — 폭은 넉넉한데 **세로가 짧다**. 헤더를 줄이지 않으면
@@ -182,44 +266,54 @@ html { background: var(--paper); color: var(--ink); }
    `next/font/local` 이 실제 파일을 싣고 그 이름을 이 변수로 넘긴다.
    🔒 변수명이 어긋나면 `var()` 가 비어 **또 조용히 대체 서체**가 된다 —
       `brand-font.test.ts` 가 두 파일의 이름 일치를 고정한다. */
-body { margin: 0; min-height: 100vh; font-family: var(--font-pretendard), "Noto Sans KR", "Apple SD Gothic Neo", Arial, sans-serif; line-height: 1.5; }
+/* 🔴 **어절 한가운데서 꺾이는 것을 선택자마다 막다가 네 번 샜다.** `.tbl td`(2026-08-25)
+   → `h1,h2,h3` → `.chart-pareto-name` → `.stat-*`·`.reg-hint`(리뷰 C-09) 로 붙여 왔는데,
+   그러고도 375px `/login` 에서 `12` / `개 매장`, `로그` / `인 링크를` 이 남아 있었다
+   (실측 2026-08-26 — 스크린샷을 눈으로 열어서 찾았다). 한글은 기본값이 **음절 단위**
+   줄바꿈이라 어디서든 일어난다. 목록으로 쫓을 것이 아니라 **기본값을 바꾼다.**
+   ⚠️ `overflow-wrap` 은 반드시 `break-word` 다 — `anywhere` 는 최소 폭 계산을 바꿔
+      짓눌림을 되살린다(`.tbl td` 주석이 같은 경고를 적고 있다). */
+body { margin: 0; min-height: 100vh; font-family: var(--font-pretendard-latin, "Noto Sans KR"), var(--font-pretendard-kr-core, "Apple SD Gothic Neo"), var(--font-pretendard-kr-rest, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif); font-weight: var(--w-body); line-height: 1.5; word-break: keep-all; overflow-wrap: break-word; }
 button, input, textarea, select { font: inherit; }
 button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; text-decoration: none; }
-:focus-visible { outline: 2px solid #4e8af7; outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 0; height: 100vh; padding: var(--s-5) 18px; overflow: auto; color: rgba(255,255,255,.7); background: var(--inverse); border-right: 1px solid #0d0f10; }
-.brand { min-height: 44px; display: flex; gap: 11px; align-items: center; margin-bottom: var(--s-6); color: inherit; font-weight: 750; letter-spacing: -.035em; }
+.brand { min-height: 44px; display: flex; gap: 11px; align-items: center; margin-bottom: var(--s-6); color: inherit; font-weight: var(--w-title); letter-spacing: -.035em; }
 /* 마스코트 마크는 제 색을 갖는다 — 주황 사각형 배경을 깔면 마크 위에 브랜드색이 두 번
    쌓여 안경 쓴 얼굴이 안 읽힌다. 크기는 컴포넌트가 정한다(최소치 강제 때문). */
-.brand-mark { display: block; flex: 0 0 auto; }
-.nav-label { margin: 22px 10px 10px; color: #aaa; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+/* 🔒 **SVG 는 스스로 줄어들 줄 모른다.** `BrandMark` 가 `width`/`height` 를 속성으로
+   싣기 때문에(락업은 384px) 그 값이 조상의 min-content 를 끌어올린다 — 위 두 트랙이
+   커진 근본 원인이다. `max-width: 100%` + `height: auto` 로 비율을 유지한 채 줄인다. */
+.brand-mark { display: block; flex: 0 0 auto; max-width: 100%; height: auto; }
+.nav-label { margin: 22px 10px 10px; color: #aaa; font-size: 11px; font-weight: var(--w-title); letter-spacing: .04em; }
 .nav { display: grid; }
 .nav a { min-height: 44px; display: flex; align-items: center; padding: var(--s-2) var(--s-3); border-top: 1px solid transparent; border-bottom: 1px solid transparent; color: rgba(255,255,255,.62); font-size: 14px; }
 .nav a:hover { color: white; background: rgba(255,255,255,.05); }
-.nav a[data-active="true"] { color: white; background: rgba(255,255,255,.09); border-color: var(--line-inverse); font-weight: 700; }
+.nav a[data-active="true"] { color: white; background: rgba(255,255,255,.09); border-color: var(--line-inverse); font-weight: var(--w-title); }
 .sidebar-foot { margin: 30px 10px 0; padding: 18px 0; border-top: 1px solid var(--line-inverse); color: #aaa; font-size: var(--t-caption); line-height: 1.65; }
-.sidebar-foot strong { color: rgba(255,255,255,.82); font-weight: 650; }
+.sidebar-foot strong { color: rgba(255,255,255,.82); font-weight: var(--w-title); }
 .mobile-appbar, .mobile-menu { display: none; }
 
 .main { width: 100%; max-width: 1440px; min-width: 0; margin: 0 auto; padding: 0 40px 72px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-5); align-content: start; }
 .topbar { grid-column: 1 / -1; min-height: 76px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--t-caption); }
 .identity { display: flex; gap: var(--s-3); align-items: center; text-align: right; }
 .identity small { color: var(--muted); }
-.avatar { width: 38px; height: 38px; display: grid; place-items: center; color: white; background: var(--inverse); font-weight: 750; }
+.avatar { width: 38px; height: 38px; display: grid; place-items: center; color: white; background: var(--inverse); font-weight: var(--w-title); }
 
 .hero { grid-column: 1 / -1; min-height: 330px; display: flex; flex-direction: column; justify-content: center; padding: 56px 0 52px; border-bottom: 1px solid var(--line); }
-.eyebrow { margin: 0 0 20px; color: var(--brand-dark); font-size: var(--t-sm); font-weight: 700; letter-spacing: 0; }
+.eyebrow { margin: 0 0 20px; color: var(--brand-dark); font-size: var(--t-sm); font-weight: var(--w-title); letter-spacing: 0; }
 h1, h2, h3 { word-break: keep-all; overflow-wrap: break-word; }
-h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weight: 600; line-height: 1.14; letter-spacing: -.04em; text-wrap: balance; }
+h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weight: var(--w-strong); line-height: 1.14; letter-spacing: -.04em; text-wrap: balance; }
 .hero-summary { max-width: 720px; margin: 26px 0 0; color: var(--muted); font-size: 18px; line-height: 1.65; }
 
 .manager-hero { min-height: 250px; }
 .briefing-unavailable, .briefing-board { grid-column: 1 / -1; margin-top: 36px; }
 .briefing-unavailable { padding: 36px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .briefing-unavailable .eyebrow { margin-bottom: var(--s-3); }
-.briefing-unavailable h2 { margin: 0 0 var(--s-3); font-size: 28px; font-weight: 560; letter-spacing: -.04em; }
+.briefing-unavailable h2 { margin: 0 0 var(--s-3); font-size: var(--t-h1); font-weight: var(--w-strong); letter-spacing: -.04em; }
 .briefing-unavailable p:last-child { margin: 0; color: var(--muted); }
 /*
   🔴 **이 보드가 자기 내용을 잘라 먹고 있었다** (실측 2026-08-25 · 1280×720).
@@ -248,74 +342,91 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 지표 행 — 정본 W-TODAY 의 `blk(…,'flat')` 자리. 전폭이라 `auto-fit` 이 실제로 펼쳐진다. */
 .briefing-stats { padding: var(--s-5) 28px; border-bottom: 1px solid var(--line); }
 .briefing-heading .eyebrow { margin-bottom: 10px; }
-.briefing-heading h2 { margin: 0; font-size: 32px; font-weight: 560; letter-spacing: -.045em; }
+.briefing-heading h2 { margin: 0; font-size: var(--t-h1); font-weight: var(--w-strong); letter-spacing: -.045em; }
 .briefing-heading p:last-child { margin: 10px 0 0; color: var(--muted); }
-.briefing-counts { display: grid; grid-template-columns: repeat(3, minmax(84px, 1fr)); margin: 0; }
-.briefing-counts > div { padding: var(--s-1) 18px; border-left: 1px solid var(--line); }
-.briefing-counts dt { color: var(--muted); font-size: 11px; font-weight: 700; }
-.briefing-counts dd { margin: var(--s-2) 0 0; color: var(--brand-dark); font-size: 28px; font-weight: 570; }
+/* 🔴 `.briefing-counts` 4규칙이 여기 있었다 — **소비자 0건** (PLAN_59 Phase 9 · 리뷰 F-12).
+      카드를 표로 옮긴 재설계의 잔해다. 지우는 이유가 정리 때문만은 아니다:
+      `font-size` 래칫이 64/64 로 여유가 0이었는데 그중 **2건**(11px·28px)이 이 죽은
+      규칙 안에 있었다 — 화면에 아무 일도 안 하면서 다음 사람의 예산을 먹었다. */
 .briefing-section { padding: 0 28px; }
 .briefing-section + .briefing-section { border-top: 1px solid var(--line); }
-.briefing-section > h3 { margin: 0; padding: 20px 0 var(--s-3); font-size: 14px; font-weight: 700; letter-spacing: 0; }
-.briefing-rows { display: grid; }
+.briefing-section > h3 { margin: 0; padding: 20px 0 var(--s-3); font-size: 14px; font-weight: var(--w-title); letter-spacing: 0; }
 .briefing-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-5); padding: 22px 0; border-top: 1px solid var(--line); }
 .briefing-row h3 { margin: var(--s-1) 0 6px; font-size: 18px; }
 .briefing-row p { margin: 0; color: var(--muted); }
 .briefing-row small { display: block; margin-top: 10px; color: var(--muted); }
-.briefing-meta { color: var(--brand-dark) !important; font-size: var(--t-caption); font-weight: 700; letter-spacing: 0; }
+.briefing-meta { color: var(--brand-dark) !important; font-size: var(--t-caption); font-weight: var(--w-title); letter-spacing: 0; }
 .briefing-state { min-width: 190px; display: grid; align-content: start; justify-items: end; gap: 7px; text-align: right; }
-.briefing-state > span { padding: var(--s-1) var(--s-2); border: 1px solid var(--line); border-radius: var(--r-pill); font-size: 11px; font-weight: 750; }
-.briefing-state .button { min-height: 38px; margin-top: 5px; }
+.briefing-state > span { padding: var(--s-1) var(--s-2); border: 1px solid var(--line); border-radius: var(--r-pill); font-size: 11px; font-weight: var(--w-title); }
+.briefing-state .button { min-height: var(--touch-min); margin-top: 5px; }
 .briefing-empty { margin: 0; padding: 22px 0 28px; border-top: 1px solid var(--line); color: var(--muted); }
 .briefing-normal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin: 0; padding: var(--s-4) 28px; border-bottom: 1px solid var(--line); background: var(--st-done-bg); font-size: 14px; }
-.briefing-normal strong { font-size: 16px; font-weight: 700; }
+.briefing-normal strong { font-size: 16px; font-weight: var(--w-title); }
 .briefing-normal span { color: var(--muted); }
 
 .metrics { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); border-bottom: 1px solid var(--line); }
 .metric { min-height: 132px; padding: 22px var(--s-5); border-right: 1px solid var(--line); background: transparent; }
 .metric:first-child { padding-left: 0; }
 .metric:last-child { border-right: 0; }
-.metric-label { color: var(--muted); font-size: var(--t-caption); font-weight: 650; letter-spacing: 0; }
-.metric-value { margin-top: 22px; font-size: clamp(28px, 2.5vw, 38px); font-weight: 570; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.metric-label { color: var(--muted); font-size: var(--t-caption); font-weight: var(--w-title); letter-spacing: 0; }
+.metric-value { margin-top: 22px; font-size: clamp(28px, 2.5vw, 38px); font-weight: var(--w-strong); line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
 .metric[data-tone="good"] .metric-value { color: var(--st-done-fg); }
 .metric[data-tone="warn"] .metric-value { color: var(--orange); }
 .metric[data-tone="risk"] .metric-value { color: var(--red); }
 
 .live-overview { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 3fr); gap: var(--s-5); align-items: start; padding: 28px 0; border-bottom: 1px solid var(--line); }
 .live-overview .eyebrow { margin-bottom: 10px; }
-.live-overview h2 { margin: 0; font-size: 28px; font-weight: 560; letter-spacing: -.045em; }
+.live-overview h2 { margin: 0; font-size: var(--t-h1); font-weight: var(--w-strong); letter-spacing: -.045em; }
 .inspector-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.read-only-badge { display: inline-flex; min-height: 28px; align-items: center; padding: var(--s-1) var(--s-2); border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--st-sys-fg); background: var(--st-sys-bg); font-size: 11px; font-weight: 700; letter-spacing: 0; }
+.read-only-badge { display: inline-flex; min-height: 28px; align-items: center; padding: var(--s-1) var(--s-2); border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--st-sys-fg); background: var(--st-sys-bg); font-size: 11px; font-weight: var(--w-title); letter-spacing: 0; }
 .inspector-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-left: 1px solid var(--line); }
 .inspector-kpis > div { min-height: 74px; padding: var(--s-1) 18px; border-right: 1px solid var(--line); }
-.inspector-kpis dt { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0; }
-.inspector-kpis dd { margin: 10px 0 0; color: var(--brand-dark); font-size: 28px; font-weight: 570; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.inspector-kpis dt { color: var(--muted); font-size: 11px; font-weight: var(--w-title); letter-spacing: 0; }
+.inspector-kpis dd { margin: 10px 0 0; color: var(--brand-dark); font-size: var(--t-h1); font-weight: var(--w-strong); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .inspector-details { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: var(--s-5); padding-top: 22px; border-top: 1px solid var(--line); }
 .run-table-wrap { min-width: 0; overflow-x: auto; }
 .run-table { width: 100%; min-width: 620px; border-collapse: collapse; text-align: left; background: var(--panel); }
-.run-table caption { padding: 0 0 var(--s-3); color: var(--ink); font-size: var(--t-sm); font-weight: 700; letter-spacing: 0; text-align: left; }
-.run-table th { padding: 9px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0; }
+.run-table caption { padding: 0 0 var(--s-3); color: var(--ink); font-size: var(--t-sm); font-weight: var(--w-title); letter-spacing: 0; text-align: left; }
+.run-table th { padding: 9px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: var(--w-title); letter-spacing: 0; }
 .run-table td { padding: var(--s-3) 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--t-caption); font-variant-numeric: tabular-nums; }
-.run-table td:first-child, .run-table td:nth-child(2) { color: var(--ink); font-weight: 700; }
-.run-state { display: inline-flex; min-height: 24px; align-items: center; padding: 2px 7px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); background: var(--paper); font-size: 10px; font-weight: 750; }
+.run-table td:first-child, .run-table td:nth-child(2) { color: var(--ink); font-weight: var(--w-title); }
+.run-state { display: inline-flex; min-height: 24px; align-items: center; padding: 2px 7px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); background: var(--paper); font-size: 10px; font-weight: var(--w-title); }
 .run-table .empty-run { padding: var(--s-5) 10px; color: var(--muted); text-align: center; }
 .inspector-summaries { display: grid; gap: 18px; padding-left: 22px; border-left: 1px solid var(--line); }
 .inspector-summaries section + section { padding-top: var(--s-4); border-top: 1px solid var(--line); }
-.inspector-summaries h3 { margin: 0 0 10px; color: var(--ink); font-size: var(--t-sm); font-weight: 700; letter-spacing: 0; }
+.inspector-summaries h3 { margin: 0 0 10px; color: var(--ink); font-size: var(--t-sm); font-weight: var(--w-title); letter-spacing: 0; }
 .compact-counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; }
 .compact-counts > div { min-width: 0; padding: var(--s-2) 6px; border: 1px solid var(--line); background: var(--panel); text-align: center; }
-.compact-counts dt { color: var(--muted); font-size: 9px; font-weight: 700; }
-.compact-counts dd { margin: 3px 0 0; color: var(--brand-dark); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.compact-counts dt { color: var(--muted); font-size: 9px; font-weight: var(--w-title); }
+.compact-counts dd { margin: 3px 0 0; color: var(--brand-dark); font-size: 16px; font-weight: var(--w-title); font-variant-numeric: tabular-nums; }
 .outbox-counts dt { min-height: 27px; display: grid; place-items: center; line-height: 1.25; }
 .canary-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-4); margin: 0; }
 .canary-summary > div { min-width: 0; }
 .canary-summary dt { color: var(--muted); font-size: 10px; }
-.canary-summary dd { margin: 3px 0 0; overflow-wrap: anywhere; color: var(--ink); font-size: var(--t-caption); font-weight: 700; }
+.canary-summary dd { margin: 3px 0 0; overflow-wrap: anywhere; color: var(--ink); font-size: var(--t-caption); font-weight: var(--w-title); }
 
 .content-grid { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 8fr) minmax(280px, 4fr); gap: var(--s-5); margin-top: var(--s-7); }
+/* 🔒 새 셸의 본문은 이미 `gap: var(--s-4)` 로 형제를 띄운다 — 여기에 48px 을 더하면
+   `자동 처리 권한` 에서 표와 패널 사이가 90px 으로 벌어져 **두 화면처럼** 보인다.
+   구 `[surface]` 셸(`.main`)에는 그 gap 이 없으므로 기본값은 그대로 둔다. */
+.pos-content > .content-grid { margin-top: 0; }
 .panel { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
+/*
+  🔴 **제목 줄이 없는 패널은 내용이 테두리에 붙어 있었다** (실측 2026-08-26 · `/settings/policy`).
+     `.panel` 은 여백을 스스로 갖지 않는다 — 구 셸에서는 `.panel-title`(`18px 22px`) 이
+     그 일을 했고, 그래서 제목을 두는 패널만 멀쩡해 보였다. `자동 처리 권한` 의 왼쪽
+     패널은 `기능` 선택 · `지금 적용 중인 정책` · 근거 격자 · 변경 이력을 **제목 줄 없이**
+     담고 있어서, 그 화면에서 가장 긴 본문이 좌우 여백 0으로 그려졌다.
+
+  🔒 **구조로 고친다.** 컴포넌트마다 감싸개를 하나씩 넣으면 다음에 만드는 패널이 또 빠진다
+     — 제목 줄이 *없는* 패널이 스스로 여백을 갖게 한다. `:has()` 는 이 파일이 이미 쓴다
+     (`.field label:has(input[type="checkbox"])`).
+  ⚠️ `.action-panel` 은 제 `padding: 30px` 을 가지므로 제외한다. 빼지 않으면 이 규칙이
+     특정도(0,4,0)로 이겨서 오른쪽 편집 패널 여백이 함께 줄어든다.
+*/
+.panel:not(.action-panel):not(:has(> .panel-title)):not(:has(> .panel-title-row)) { padding: var(--s-5) 22px; }
 .content-grid > .panel:first-child { counter-reset: operational-row; }
-.panel-title { margin: 0; padding: 18px 22px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.panel-title { margin: 0; padding: 18px 22px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: var(--w-title); letter-spacing: 0; }
 .panel-title-row { min-height: 58px; display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); padding-right: 18px; border-bottom: 1px solid var(--line); }
 .panel-title-row .panel-title { border-bottom: 0; }
 .live-state { margin: 0; padding: 28px 22px; color: var(--muted); border-bottom: 1px solid var(--line); }
@@ -323,25 +434,64 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .list-row { min-height: 104px; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; padding: 20px 22px 20px 0; border-bottom: 1px solid var(--line); }
 .list-row:last-child { border-bottom: 0; }
 .list-row::before { counter-increment: operational-row; content: "/0" counter(operational-row); align-self: start; padding-top: 2px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.list-row h3 { margin: 0 0 6px; font-size: var(--t-lead); font-weight: 650; letter-spacing: -.025em; }
+.list-row h3 { margin: 0 0 6px; font-size: var(--t-lead); font-weight: var(--w-title); letter-spacing: -.025em; }
 .list-row p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
 .list-row small { display: block; margin-top: 6px; color: var(--muted); overflow-wrap: anywhere; }
-.status { min-height: 32px; display: inline-flex; align-items: center; padding: 5px 10px; white-space: nowrap; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); font-size: 11px; font-weight: 700; }
+.status { min-height: 32px; display: inline-flex; align-items: center; padding: 5px 10px; white-space: nowrap; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); font-size: 11px; font-weight: var(--w-title); }
 
 /* 🔴 **어두운 면이었다** (PLAN_55 §0.1 · Phase A). 밝은 셸 안에 검은 패널이 하나 서 있어
    그 화면만 다른 제품처럼 보였다. 라이트로 돌리면서 딸린 **어두운 셸 override 6종을
    지웠다** — base 규칙이 이미 밝은 셸 기준이라(아래 `.guardrail` 주석의 결정) 덮을 것이
    없다. 지우는 것이 덮는 것보다 옳다: 남겨 두면 다음 사람이 그 자리를 다시 어둡게 만든다. */
 .action-panel { align-self: start; padding: 30px; border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--ink); background: var(--panel); }
-.action-panel h2 { margin: 0 0 var(--s-3); font-size: var(--t-h2); font-weight: 560; letter-spacing: -.035em; }
+.action-panel h2 { margin: 0 0 var(--s-3); font-size: var(--t-h2); font-weight: var(--w-strong); letter-spacing: -.035em; }
 .action-panel p { margin: 0; color: var(--sub); font-size: var(--t-body); line-height: 1.65; }
 .actions { display: grid; gap: 10px; margin-top: var(--s-5); }
-.button { min-height: 46px; padding: 10px var(--s-4); border: 1px solid transparent; border-radius: var(--r-pill); cursor: pointer; font-weight: 720; transition: color .14s ease, background-color .14s ease, border-color .14s ease; }
-.button:disabled { opacity: .48; cursor: wait; }
-.button.primary { color: white; background: var(--brand-dark); }
-.button.primary:hover:not(:disabled) { background: #a1330d; }
-.button.secondary { color: var(--brand-dark); border-color: rgba(199,63,16,.42); background: transparent; }
-.button.secondary:hover:not(:disabled) { color: white; background: var(--brand-dark); }
+/* 🔴 **`display` 를 안 정해서 `min-height` 가 통째로 무시됐다** (리뷰 F-02).
+   `<a class="button">` 는 기본이 `inline` 이고, 인라인 상자에는 `min-height` 가 적용되지
+   않는다 — `자동화 범위 바꾸기` 가 `minHeight:46px` 를 선언한 채 **40px** 로 렌더됐다.
+   🔴 그리고 46px 은 이 레포가 선언한 `--touch-min: 48px` 아래다. 기본이 기준 미달이고
+   `.tbl-act .button` 같은 특정 자리만 덧대어 48 로 올리고 있었다 — **거꾸로 됐다.**
+   🔒 기본을 토큰에 직접 묶는다. 그러면 덧대는 자리가 필요 없다. */
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-min); padding: 10px var(--s-4); border: 1px solid transparent; border-radius: var(--r-pill); cursor: pointer; font-weight: var(--w-title); transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease); }
+/*
+  🔴 **비활성이 "처리 중" 이라고 말하고 있었다** (리뷰 B-07). `cursor: wait` 의 정의는
+     *"the program is busy"* 인데 실제로 잰 자리는 전부 **입력이 덜 된** 상태였다 —
+     `/support` 문의 보내기(내용이 비었다) · `/settings/policy` 다시 적용(고른 이력이 없다).
+     페이지를 막 열었을 뿐인데 커서가 "기다리세요" 라고 했다.
+  🔴 그리고 **`opacity` 로만 죽였더니 라벨이 안 읽혔다** (B-08): `/support` 의 폭 1170px
+     짜리 CTA 가 **1.34:1**, `/store/margin` 1.53, `/onboarding` 2.22. `.button` 이 색을
+     `.primary`/`.secondary` 변형에만 선언해서, 변형 없는 버튼은 UA 기본 회색으로 떨어졌다.
+  🔒 그래서 비활성을 **자기 면·자기 라벨로** 그린다(불투명도 합성이 아니라). 그리고
+     `wait` 는 **정말 보내는 중**일 때만 — 그 구별은 `[data-busy]` 가 진다.
+  ⚠️ 비활성 컨트롤은 WCAG 1.4.3 대비 요구에서 면제지만, 그것은 "안 읽혀도 된다" 가
+     아니라 "AA 위반으로 세지 않는다" 는 뜻일 뿐이다.
+*/
+.button:disabled, .button[aria-disabled='true'] { color: var(--sub); border-color: var(--line); background: var(--paper); cursor: not-allowed; }
+.button[data-busy='true'] { cursor: wait; }
+
+/*
+  **누름 피드백** — `:active` 규칙이 제품 전체에 **0건**이었다 (리뷰 E-01).
+  🔴 조작 요소 92개를 눌러 rest·hover 와 대조했는데 `backgroundColor · color · borderColor ·
+     transform · opacity · boxShadow · outlineWidth · filter · scale` 중 변한 것이
+     **0개**였다(92/92). 피드백 전량이 `:hover` 에 얹혀 있었다.
+  🔒 **그런데 이 레포는 hover 가 없는 기기를 주력이라고 선언한다** — `globals.css` 가
+     *"hover 전용 기능을 만들지 않는다 — 터치 패널에는 hover 가 없다"* 라고 적어 두었고
+     토큰도 `--touch-min` · `--touch-cta` 다. 그 패널에서는 버튼을 눌러도 다음 화면이
+     그려질 때까지 **한 픽셀도 변하지 않는다.** E-02(이동 중 표시 없음)와 겹치면
+     "안 눌렸나?" 하고 다시 누르게 된다.
+  🔒 **한 곳에서 정한다.** 요소마다 따로 주면 그중 하나는 반드시 빠지고, 빠진 것은
+     조용하다 — 지금이 정확히 그 상태다.
+*/
+a:active, button:active:not(:disabled), summary:active, [role='button']:active {
+  filter: brightness(.94);
+}
+/* ⚠️ 눌림을 **자기 방식으로** 표현하는 것은 그대로 둔다 — 이중으로 어두워질 이유가 없다. */
+.toggle:active { filter: none; }
+.button.primary { color: var(--on-brand); background: var(--brand-dark); }
+.button.primary:hover:not(:disabled) { background: var(--brand-hover); }
+.button.secondary { color: var(--brand-dark); border-color: var(--brand-line); background: transparent; }
+.button.secondary:hover:not(:disabled) { color: var(--on-brand); background: var(--brand-dark); }
 /* 🔴 **기본값이 어두운 셸용이었다** (PLAN_54 C6 Phase 2, 실측 1.34:1). `#f0d2bf` 는
    `.action-panel`(#2a211c) 위에서만 성립하는 색인데 그것이 **base 규칙**이라, 밝은
    제품 셸에 이 클래스를 쓴 첫 화면(근태 정정)에서 면책 문구가 통째로 안 보였다.
@@ -354,7 +504,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .live-evidence { display: grid; gap: var(--s-2); margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
 .live-evidence > div { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; }
 .live-evidence dt { color: var(--sub); font-size: 11px; }
-.live-evidence dd { margin: 0; overflow-wrap: anywhere; font-size: var(--t-caption); font-weight: 700; }
+.live-evidence dd { margin: 0; overflow-wrap: anywhere; font-size: var(--t-caption); font-weight: var(--w-title); }
 /*
   🔴 **초록 하나가 세 가지를 말하고 있었다** (실측 2026-08-25 · 로그인 화면).
      `인증 설정이 아직 연결되지 않았습니다` 가 **성공 색**으로 떴다 — 매직링크
@@ -368,37 +518,44 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
   ⚠️ 영구 차단(`blocked`)은 장애가 아니다. 다시 눌러도 열리지 않으므로 빨강으로
      재촉하지 않고, 성공으로 안심시키지도 않는다(`permanent-block-vs-transient-failure`).
 */
-.toast { margin-top: 14px; padding: 13px 14px; border-left: 2px solid var(--st-done-fg); color: var(--st-done-fg); background: var(--st-done-bg); font-size: var(--t-sm); font-weight: 650; }
+.toast { margin-top: 14px; padding: 13px 14px; border-left: 2px solid var(--st-done-fg); color: var(--st-done-fg); background: var(--st-done-bg); font-size: var(--t-sm); font-weight: var(--w-title); }
 .toast[role='alert'] { border-left-color: var(--st-error-fg); color: var(--st-error-fg); background: var(--st-error-bg); }
 .toast[data-tone='blocked'] { border-left-color: var(--st-wait-fg); color: var(--st-wait-fg); background: var(--st-wait-bg); }
 .case-hero { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 40px; padding: 40px 0 28px; border-bottom: 1px solid var(--line); }
-.case-hero h1 { margin: 0 0 14px; font-size: clamp(26px, 2.4vw, 34px); font-weight: 700; line-height: 1.28; letter-spacing: -.03em; }
+/* 🔴 종전 `clamp(26px, 2.4vw, 34px)` — **선언된 7단 어디에도 없는 값**이었다
+   (리뷰 Z-04). `--t-h1` 이 그 자리의 단이고, 마침 Phase 9 에서 그 단을 실제로
+   배선했다(F-06). 34 → 30 으로 4px 작아지고 좁은 폭에서는 26 → 30 으로 커진다 —
+   **폭에 따라 다른 물건이던 것이 한 단**이 된다.
+   🔒 선택자가 `h1` → `h2` 로 내려왔다(Z-03). 크기는 그대로 두는 것이 처방이다. */
+.case-hero .case-hero-title { margin: 0 0 14px; font-size: var(--t-h1); font-weight: var(--w-title); line-height: 1.28; letter-spacing: -.03em; }
 .case-hero p { color: var(--muted); line-height: 1.65; }
 /* 🔒 케이스 → 그 일을 자세히 보는 기능 화면으로 가는 길. 요약과 구분되게 브랜드색을
    쓰되 버튼처럼 키우지는 않는다 — 주 행동은 우측 `다음 작업` 패널이 갖는다. */
 .case-feature-link { margin: 14px 0 0; }
-.case-feature-link button { padding: 0; color: var(--brand-dark); font-weight: 700; background: none; border: 0; cursor: pointer; }
+.case-feature-link button { padding: 0; color: var(--brand-dark); font-weight: var(--w-title); background: none; border: 0; cursor: pointer; }
 .case-feature-link button:disabled { opacity: .55; cursor: default; }
 .case-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
 .case-status-grid div { padding: var(--s-3); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.case-status-grid dt, .case-summary-list dt, .case-records dt { color: var(--muted); font-size: 11px; font-weight: 700; }
+.case-status-grid dt, .case-summary-list dt, .case-records dt { color: var(--muted); font-size: 11px; font-weight: var(--w-title); }
 .case-status-grid dd, .case-summary-list dd, .case-records dd { margin: 5px 0 0; overflow-wrap: anywhere; }
 .case-layout { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 28px; padding: 28px 0; }
 .case-main { display: grid; gap: 20px; }
 .case-card { padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
-.case-card h2, .case-command-panel h2 { margin: 0 0 18px; font-size: 18px; }
+.case-card h2, .case-command-panel h2 { margin: 0 0 18px; font-size: var(--t-lead); }
 .case-summary-list, .case-records dl { display: grid; gap: var(--s-3); margin: 0; }
 .case-summary-list div, .case-records dl div { display: grid; grid-template-columns: minmax(110px, .35fr) minmax(0, 1fr); gap: var(--s-4); }
 .case-records, .case-timeline { display: grid; gap: 14px; margin: 0; padding-left: 20px; }
 .case-timeline li { display: grid; gap: var(--s-1); padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); }
-.case-timeline span, .case-timeline small, .case-empty { color: var(--muted); }
+/* ⚠️ 여기 `.case-empty` 가 함께 있었다(소비자 0건). 그룹 전체가 아니라 **그 선택자만**
+   뺀다 — 나머지 둘은 살아 있다. */
+.case-timeline span, .case-timeline small { color: var(--muted); }
 /* 추적 ref 목록 — 표가 아니라 목록이다(키가 하나뿐이면 dt/dd 는 소음이다).
    🔒 ref 문자열 자체는 일부러 남긴다 — 추적 가능하다는 증거다. */
 .case-refs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .case-refs li { display: grid; gap: var(--s-1); }
 /* 🔒 종류는 **읽을 문장**, 코드는 **추적할 토큰**이다. 같은 크기로 두면 다시 한 덩어리로
    읽혀 애초에 쪼갠 이유가 사라진다(PLAN_54 C1 Phase 2). */
-.case-ref-kind { color: var(--ink); font-size: var(--t-sm); font-weight: 700; }
+.case-ref-kind { color: var(--ink); font-size: var(--t-sm); font-weight: var(--w-title); }
 /* 🔒 저장된 **사람의 문장**이다. ref 토큰(`code`)과 같은 회색으로 두면 다시 식별자처럼
    읽힌다 — 읽으라고 꺼낸 것이니 본문 색으로 그린다(PLAN_54 C1 Phase 5). */
 .case-summary-quote { margin: 0; padding: 10px var(--s-3); border-left: 3px solid var(--line); background: var(--paper); }
@@ -429,7 +586,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
       같은 원시값을 9개 넣었다가 `design-tokens.test.ts` 의 래칫에 걸렸다 — 그 상한은
       목표가 아니라 현재 부채이고 **올릴 수 없다.** 시각화가 예외가 되면 래칫이 죽는다.
       (`inline-size`·`block-size` 는 래칫 대상이 아니다 — 도형 크기는 원시값이 맞다.) */
-.chart-composition, .chart-spark, .chart-quadrant, .chart-donut { display: grid; gap: var(--s-2); }
+.chart-composition, .chart-quadrant, .chart-donut { display: grid; gap: var(--s-2); }
 .chart-legend { display: grid; gap: var(--s-1); margin: var(--s-3) 0 0; }
 .chart-legend > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
 .chart-legend dt { display: flex; align-items: center; gap: var(--s-1); margin: 0; color: var(--sub); font-size: var(--t-caption); }
@@ -451,14 +608,9 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .chart-delta-text { color: var(--ink); font-size: var(--t-caption); }
 
 /* (3) 스파크라인 — `.margin-trend-*` 와 같은 규칙(빈 날은 점선). */
-.chart-spark-bars { display: flex; gap: var(--s-2); align-items: flex-end; margin: 0; padding: 0; list-style: none; }
-.chart-spark-bars li { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--s-1); }
+/* 🔴 `.chart-spark*` 6규칙이 여기 있었다 — 생산자(`Sparkline`)가 소비자 0건이라 함께
+      지웠다(리뷰 F-12). 컴포넌트만 지우면 이 규칙들이 **새 죽은 규칙**이 된다. */
 /* `.margin-trend-track` 과 같은 이유 — 막대는 라벨과 상자를 나눠 쓰지 않는다. */
-.chart-spark-track { display: flex; align-items: flex-end; inline-size: 100%; block-size: 96px; }
-.chart-spark-bars li > .reg-hint { overflow-wrap: anywhere; text-align: center; }
-.chart-spark-bars [data-testid='spark-point'] { display: block; flex: none; inline-size: 100%; block-size: 4%; min-block-size: 4px; border-radius: var(--r-sm) var(--r-sm) 0 0; background: var(--st-done-fg); }
-.chart-spark-bars [data-empty='true'] { block-size: 100%; border: 1px dashed var(--line); background: transparent; }
-.chart-spark-baseline { margin: var(--s-2) 0 0; color: var(--sub); font-size: var(--t-caption); }
 
 /* (4) 사분면 — 가운데 선이 중앙값이다. */
 .chart-quadrant-plot { --chart-mid-x: 50; --chart-mid-y: 50; position: relative; block-size: 220px; border: 1px solid var(--line); border-radius: var(--r-sm); background:
@@ -516,7 +668,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
    🔒 `.margin-board` 와 같은 리듬을 쓴다 — 새 간격 값을 만들면 래칫이 올라간다. */
 .policy-matrix { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
 .policy-matrix > h2 { margin: 0; }
-.margin-board { display: grid; gap: var(--s-4); margin-top: var(--s-4); }
+.margin-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); margin-top: var(--s-4); }
 .margin-board-rank, .margin-board-quadrant { display: grid; gap: var(--s-2); }
 .margin-line-detail { display: grid; gap: var(--s-3); padding: var(--s-4); border: 1px solid var(--brand); border-radius: var(--r-lg); background: var(--brand-bg); }
 .margin-line-refs { display: grid; gap: var(--s-1); margin: 0; }
@@ -530,7 +682,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 아직 안 채워진 구역을 **한 줄로** 말한다. 종전에는 구역마다 빈 카드가 하나씩 섰다. */
 .case-missing { margin: 0; padding: var(--s-3) var(--s-4); border: 1px dashed var(--line); border-radius: var(--r-md); color: var(--sub); font-size: var(--t-sm); }
 
-.case-notice, .case-guardrail { padding: var(--s-3); border-left: 2px solid var(--orange); background: #fff9f3; }
+.case-notice, .case-guardrail { padding: var(--s-3); border-left: 2px solid var(--orange); background: var(--notice-bg); }
 /* 🔴 케이스 상세 "다음 작업" 패널 — PLAN_55 §0.1 C 가 캡처에서 잡은 검은 면이다. */
 .case-command-panel { align-self: start; position: sticky; top: 20px; padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--ink); background: var(--panel); }
 .case-command-panel h3 { margin-top: var(--s-5); font-size: 14px; }
@@ -543,29 +695,51 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
       점주는 셀을 다 채워야 저장되는 줄 알고 멈춘다.
    🔒 새 간격·색 값을 만들지 않는다 — 기존 토큰만 쓴다. */
 .entry-optional { margin: var(--s-4) 0; padding: var(--s-4); border: 1px dashed var(--line); border-radius: var(--r-md); }
-.entry-optional > legend, .entry-optional > h3 { margin: 0; padding: 0 var(--s-2); color: var(--sub); font-size: var(--t-caption); font-weight: 650; }
+.entry-optional > legend, .entry-optional > h3 { margin: 0; padding: 0 var(--s-2); color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-title); }
 .field { display: grid; gap: var(--s-2); margin: var(--s-4) 0; }
-.field label { color: inherit; font-size: var(--t-caption); font-weight: 650; }
-.field input:not([type="checkbox"]), .field textarea, .field select { width: 100%; min-height: 46px; padding: var(--s-3) 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; }
+.field label { color: inherit; font-size: var(--t-caption); font-weight: var(--w-title); }
+.field input:not([type="checkbox"]), .field textarea, .field select { width: 100%; min-height: var(--touch-min); padding: var(--s-3) 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--panel); }
 .field small { color: var(--sub); font-size: 14px; line-height: 1.5; }
-.field label:has(input[type="checkbox"]) { min-height: 44px; display: flex; gap: 10px; align-items: center; cursor: pointer; }
-.field input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.field label:has(input[type="checkbox"]) { min-height: var(--touch-min); display: flex; gap: 10px; align-items: center; cursor: pointer; }
+/* 🔒 **체크박스는 48px 에 닿지 못한다 — 그래서 라벨이 목표다.** 24px 은 WCAG 2.2 AA
+   2.5.8 의 하한이고, 이 레포 기준 48px 은 위 `label` 이 감당한다(라벨 전체가 눌린다).
+   ⚠️ 라벨 없이 홀로 선 체크박스(표의 선택 열)는 48 을 못 받는다 — 아래 `.tbl` 규칙에
+      같은 하한을 주고, 그 한계는 `touch-targets` 센서의 면제 목록에 등재한다. */
+/* 🔴 **크기를 적는 곳이 넷이었다** — `.field` 24 · 여기 바닥 24 · `.support-consent` 20 ·
+   `.tbl` 20. 그래서 `/settings/notifications` 의 열 개가 **20×24** 로 렌더됐다
+   (실측 2026-08-26, 등재 직후): 같은 규칙의 `min-height` 는 먹고 `min-width` 는 안 먹었다.
+   🔒 바닥을 대는 대신 **여기가 크기를 소유한다.** 그러면 결과가 min-* 클램프의 동작에
+      기대지 않고, 한 곳만 고치면 네 자리가 함께 움직인다([[upsert-tests-half-the-code]]).
+   ⚠️ **48px 은 체크박스가 감당할 수 없다 — 라벨이 목표다.** `.field label:has(...)` 와
+      `.support-consent` 가 각각 `min-height: var(--touch-min)` 을 진다. 라벨 없이 홀로 선
+      표의 선택 열은 24 에 머물고, 그 한계는 `touch-targets` 센서에 **면제로 등재**돼 있다
+      (등재된 면제가 한 번도 안 쓰이면 그 검사도 함께 빨개진다). */
+input[type="checkbox"], input[type="radio"] {
+  width: 24px; height: 24px; min-width: 24px; min-height: 24px;
+  margin: 0; accent-color: var(--brand); cursor: pointer;
+}
 .toggle { position: relative; width: 48px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; cursor: pointer; }
-.toggle::before { content: ""; position: absolute; inset: 9px 1px; border-radius: 18px; background: #9aa19d; }
+.toggle::before { content: ""; position: absolute; inset: 9px 1px; border-radius: 18px; background: var(--switch-off); }
 .toggle[data-on="true"]::before { background: var(--brand); }
-.toggle::after { content: ""; position: absolute; top: 12px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: white; transform: translateX(0); transition: transform .18s ease; }
+.toggle::after { content: ""; position: absolute; top: 12px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--on-brand); transform: translateX(0); transition: transform var(--motion-base) var(--motion-ease); }
 .toggle[data-on="true"]::after { transform: translateX(20px); }
 
 .login-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(400px, .9fr); background: var(--inverse); }
 .login-story { min-height: 100vh; padding: clamp(40px, 7vw, 100px); display: flex; flex-direction: column; justify-content: space-between; color: white; background-color: var(--inverse); background-image: linear-gradient(var(--line-inverse) 1px, transparent 1px), linear-gradient(90deg, var(--line-inverse) 1px, transparent 1px); background-size: 80px 80px; }
-.login-story h1 { max-width: 760px; font-size: clamp(40px, 4.6vw, 62px); font-weight: 600; line-height: 1.18; }
+.login-story h1 { max-width: 760px; font-size: clamp(40px, 4.6vw, 62px); font-weight: var(--w-strong); line-height: 1.18; }
 .login-story p { max-width: 560px; color: rgba(255,255,255,.68); font-size: var(--t-lead); line-height: 1.75; }
 .login-story small { color: rgba(255,255,255,.5); }
 .login-form-wrap { display: grid; place-items: center; padding: 40px; background: var(--paper); }
-.login-card { width: min(440px, 100%); padding: 38px; border: 1px solid var(--line); border-radius: 18px; background: white; }
-.login-card h2 { margin: 0; font-size: 32px; font-weight: 560; letter-spacing: -.045em; }
+.login-card { width: min(440px, 100%); padding: 38px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.login-card h2 { margin: 0; font-size: var(--t-h1); font-weight: var(--w-strong); letter-spacing: -.045em; }
 .login-card > p { margin-bottom: 28px; color: var(--muted); line-height: 1.65; }
-.login-card .guardrail { color: #775039; background: #fff9f3; }
+/* 🔴 **왜 이 화면으로 왔는지** (리뷰 A-23). 두 색으로 가른다 — 여기서 풀리는 일과
+   서버 쪽 일은 사용자가 할 수 있는 것이 다르다([[permanent-block-vs-transient-failure]]). */
+.login-reason { margin: var(--s-3) 0 var(--s-4); padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); font-size: var(--t-sm); line-height: 1.6; }
+.login-reason b { display: block; font-weight: var(--w-title); }
+.login-reason--retry { color: var(--st-wait-fg); background: var(--st-wait-bg); }
+.login-reason--blocked { color: var(--st-error-fg); background: var(--st-error-bg); }
+.login-card .guardrail { color: var(--notice-ink); background: var(--notice-bg); }
 /* 🔒 어두운 스토리 패널 위의 eyebrow — `.eyebrow` 의 `--brand-dark` 는 여기서
    읽히지 않는다(어두운 배경 위 어두운 주황). 밝은 웜 틴트로 덮는다. */
 .login-story .eyebrow { color: var(--brand-bg); }
@@ -590,7 +764,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
   .mobile-nav a { min-height: 52px; display: grid; grid-template-columns: 48px 1fr; align-items: center; border-top: 1px solid var(--line-inverse); color: rgba(255,255,255,.74); font-size: 19px; letter-spacing: -.02em; }
   .mobile-nav a:last-child { border-bottom: 1px solid var(--line-inverse); }
   .mobile-nav a small { color: #aaa; font-size: 11px; letter-spacing: .08em; }
-  .mobile-nav a[data-active="true"] { color: white; font-weight: 700; }
+  .mobile-nav a[data-active="true"] { color: white; font-weight: var(--w-title); }
   .mobile-menu-foot { padding: var(--s-5) 0; color: #aaa; font-size: var(--t-caption); }
 
   .main { max-width: none; padding: 0 20px 126px; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--s-4); }
@@ -600,7 +774,6 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
   .hero { min-height: 300px; padding: var(--s-7) 0 42px; }
   .manager-hero { min-height: 240px; }
   .briefing-heading { grid-template-columns: 1fr; padding: 22px 18px; }
-  .briefing-counts > div:first-child { border-left: 0; }
   .briefing-section { padding: 0 18px; }
   .briefing-row { grid-template-columns: 1fr; gap: var(--s-4); }
   .briefing-state { min-width: 0; justify-items: start; text-align: left; }
@@ -612,7 +785,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
   .metric:nth-child(2n) { border-right: 0; }
   .metric:first-child { padding-left: 0; }
   .metric:nth-child(odd):not(:first-child) { padding-left: 0; }
-  .metric-value { margin-top: 18px; font-size: 28px; }
+  .metric-value { margin-top: 18px; font-size: var(--t-h1); }
   .live-overview { grid-template-columns: 1fr; gap: 18px; padding: 22px 0; }
   .inspector-heading { flex-direction: row; justify-content: space-between; align-items: end; }
   .inspector-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -632,7 +805,9 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
   .actions { position: fixed; z-index: 25; right: 0; bottom: 0; left: 0; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s-2); margin: 0; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: rgba(32,36,38,.96); border-top: 1px solid var(--line-inverse); }
   .actions .button:only-child { grid-column: 1 / -1; }
   .action-panel .toast { position: fixed; z-index: 26; right: 20px; bottom: calc(78px + env(safe-area-inset-bottom)); left: 20px; margin: 0; box-shadow: var(--e-1); }
-  .login-shell { grid-template-columns: 1fr; }
+  /* 🔴 `1fr` 은 `minmax(auto, 1fr)` 이고 그 `auto` 최솟값이 **min-content** 다 —
+     320px 화면에서 트랙이 432px 로 잡혀 카드(392px)와 `매직링크 받기` 버튼이 잘렸다. */
+  .login-shell { grid-template-columns: minmax(0, 1fr); }
   .login-story { min-height: 360px; padding: 34px var(--s-5); background-size: 64px 64px; }
   .login-story .brand { margin-bottom: 64px; }
   .login-story h1 { font-size: clamp(42px, 13vw, 64px); }
@@ -676,12 +851,12 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .pos-detail { position: absolute; z-index: 30; inset: 0; display: none; flex-direction: column; background: var(--paper); }
 .pos-detail[data-open='true'] { display: flex; }
 .pos-detail-head { display: flex; align-items: center; gap: var(--s-3); min-height: var(--topbar-h); padding: 0 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.pos-detail-head h2 { flex: 1 1 auto; margin: 0; font-size: var(--t-lead); font-weight: 700; }
-.pos-detail-close { min-height: var(--touch-min); padding: 0 var(--s-3); color: var(--sub); font-size: var(--t-sm); font-weight: 600; background: none; border: 0; cursor: pointer; }
+.pos-detail-head h2 { flex: 1 1 auto; margin: 0; font-size: var(--t-lead); font-weight: var(--w-title); }
+.pos-detail-close { min-height: var(--touch-min); padding: 0 var(--s-3); color: var(--sub); font-size: var(--t-sm); font-weight: var(--w-strong); background: none; border: 0; cursor: pointer; }
 .pos-detail-close:hover { color: var(--ink); }
 .pos-detail-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4) 20px var(--s-5); overflow: hidden auto; }
 /* 여는 버튼은 본문 위에 떠 있는다 — 상세가 닫혀 있을 때만 보인다. */
-.pos-detail-toggle { position: fixed; right: 20px; bottom: 20px; z-index: 25; min-height: var(--touch-min); padding: 0 var(--s-4); color: #fff; font-size: var(--t-sm); font-weight: 700; background: var(--brand-dark); border: 0; border-radius: var(--r-pill); box-shadow: var(--e-1); cursor: pointer; }
+.pos-detail-toggle { position: fixed; right: 20px; bottom: 20px; z-index: 25; min-height: var(--touch-min); padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border: 0; border-radius: var(--r-pill); box-shadow: var(--e-1); cursor: pointer; }
 
 /* FHD — 상주 컬럼이 된다. 오버레이가 아니라 **레이아웃의 일부**라 본문을 가리지 않는다.
    🔒 여는 버튼은 사라진다 — 이미 보이는 것을 여는 버튼은 사용자를 헷갈리게 한다. */
@@ -694,15 +869,18 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 
 .pos-rail { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--touch-gap); padding: var(--s-3) 10px; overflow: hidden auto; color: var(--rail-fg); background: var(--rail-bg); border-right: 1px solid var(--rail-line); }
 .pos-brand { display: flex; align-items: center; gap: 10px; min-height: var(--touch-min); padding: var(--s-1) 6px; color: var(--rail-fg-strong); }
-.pos-brand-text { display: flex; flex-direction: column; font-weight: 700; font-size: var(--t-body); line-height: 1.2; }
-.pos-brand-text small { color: var(--rail-fg); font-weight: 500; font-size: 10px; letter-spacing: .04em; }
+.pos-brand-text { display: flex; flex-direction: column; font-weight: var(--w-title); font-size: var(--t-body); line-height: 1.2; }
+.pos-brand-text small { color: var(--rail-fg); font-weight: var(--w-strong); font-size: 10px; letter-spacing: .04em; }
 
 /* 매장 스위처 `E0` — 레일 상단(설계 `42` §1.1 의 `storepick` 자리).
    🔒 **레일은 어두운 배경(`--inverse`)이다.** 흰 패널용 색을 그대로 쓰면 렌더는 되고
    센서도 통과하는데 **글자가 안 보인다**. 그래서 레일 안 텍스트 색을 전부 명시하고,
    드롭다운은 밝은 패널로 띄워 `.state-badge`·`.reg-hint` 가 설계대로 읽히게 한다. */
 .pos-storepick { position: relative; display: grid; gap: var(--s-1); margin-top: var(--s-2); min-width: 0; }
-.pos-storepick-current { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--rail-line); border-radius: 10px; color: var(--rail-fg-strong); background: var(--panel); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pos-storepick-current { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); width: 100%; min-height: var(--touch-min); padding: 6px 10px; border: 1px solid var(--rail-line); border-radius: 10px; color: var(--rail-fg-strong); background: var(--panel); font: inherit; font-size: 14px; font-weight: var(--w-title); cursor: pointer; }
+/* 🔒 hover 로 색이 바뀌는 것은 **전부 같은 속도로** 바뀐다 — 규칙 13건 중 3건에만 전환이
+   걸려 있어서 카드는 튀고 버튼은 흘렀다(리뷰 E-06). 값은 `.button` 이 이미 쓰던 것이다. */
+.pos-storepick-current { transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease); }
 .pos-storepick-current:hover { border-color: var(--brand); }
 .pos-storepick-current:disabled { opacity: .6; cursor: progress; }
 .pos-storepick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -711,16 +889,25 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 🔒 드롭다운은 **밝은 패널**이다 — 안쪽 텍스트는 본문 규칙(`--ink`·`--sub`)을 그대로 쓴다. */
 .pos-storepick-list { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: grid; gap: var(--s-1); max-height: 60vh; margin: 0; padding: 6px; overflow: auto; list-style: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--e-2); }
 .pos-storepick-list button { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s-2); width: 100%; padding: var(--s-2) 10px; border: 0; border-radius: var(--r-sm); color: inherit; background: none; font: inherit; text-align: left; cursor: pointer; }
-.pos-storepick-list button[aria-selected='true'] { background: var(--st-done-bg); }
+/* 🔴 종전 선택자는 [aria-selected] 였다 — 목록상자 역할을 내리며 그 속성이 사라져
+   이 규칙이 **아무것도 안 칠하게** 됐다. 지키려던 사실(지금 매장이 어느 것인지 보인다)은
+   그대로이므로 새 속성으로 다시 적는다. */
+.pos-storepick-list button[aria-current] { background: var(--st-done-bg); }
 .pos-storepick-list button .reg-hint { grid-column: 1 / -1; }
 
 .pos-nav { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--touch-gap); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
 /* 🔒 활성 표시는 **면 + 좌측 두께** 둘 다다 — 색 하나에 기대지 않는다. 색각 이상에서
    주황/웜스톤은 붙어 보이고, 좌측 두께는 색과 무관하게 읽힌다. */
-.pos-nav a { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: var(--touch-min); padding: 0 10px; border-radius: 10px; color: var(--rail-fg); font-size: 14px; font-weight: 600; }
-.pos-nav a:hover { color: var(--rail-fg-strong); background: rgba(255, 255, 255, .62); }
-.pos-nav a[data-active='true'] { color: #fff; background: var(--brand-dark); font-weight: 700; }
-.pos-nav a[data-active='true']::before { content: ''; position: absolute; top: 9px; bottom: 9px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: #fff; }
+.pos-nav a { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: var(--touch-min); padding: 0 10px; border-radius: 10px; color: var(--rail-fg); font-size: 14px; font-weight: var(--w-strong); }
+.pos-nav a { transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease); }
+/* 🔒 이동 중 표시 — 자리를 차지하지 않게 절대 배치한다. 레일이 아이콘 전용으로 접혀도
+   같은 자리에 있다. 값은 어시스턴트의 "숨쉬는 점" 과 같은 것을 쓴다. */
+.pos-nav a { position: relative; }
+.pos-nav-pending { position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: var(--r-pill); background: var(--brand-dark); animation: asst-breathe 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pos-nav-pending { animation: none; opacity: 1; } }
+.pos-nav a:hover { color: var(--rail-fg-strong); background: var(--rail-hover); }
+.pos-nav a[data-active='true'] { color: var(--on-brand); background: var(--brand-dark); font-weight: var(--w-title); }
+.pos-nav a[data-active='true']::before { content: ''; position: absolute; top: 9px; bottom: 9px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--on-brand); }
 /* UI 아이콘 (PLAN_55 Phase A) — `currentColor` 스트로크라 색을 **물려받는다**.
    🔒 여기서 색을 정하지 않는다. 정하면 레일·헤더·버튼마다 덮어써야 하고, 덮어쓰기를
       하나 빠뜨린 자리가 정확히 "안 보이는 아이콘"이 된다. */
@@ -729,60 +916,127 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .pos-nav-label { white-space: nowrap; }
 
 .pos-rail-foot { display: flex; align-items: center; gap: 10px; min-height: var(--touch-min); padding: 10px 6px 2px; border-top: 1px solid var(--rail-line); }
-.pos-avatar { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: var(--t-sm); font-weight: 700; background: var(--brand-dark); }
+.pos-avatar { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); }
 .pos-rail-who { display: flex; flex-direction: column; min-width: 0; font-size: var(--t-caption); }
 .pos-rail-who b { color: var(--rail-fg-strong); }
 .pos-rail-who small { overflow: hidden; color: var(--rail-fg); text-overflow: ellipsis; white-space: nowrap; }
 
 .pos-main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; height: 100vh; background: var(--paper); }
 .pos-head { display: flex; align-items: center; gap: var(--s-4); min-height: var(--topbar-h); padding: 0 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.pos-head-title h1 { margin: 0; font-size: 18px; font-weight: 700; }
+/* 🔴 셸 제목도 스케일 밖(`18px`)이었다 — 모든 화면에 걸린다(리뷰 Z-04). */
+.pos-head-title h1 { margin: 0; font-size: var(--t-lead); font-weight: var(--w-title); }
 .pos-head-title p { margin: 2px 0 0; color: var(--sub); font-size: var(--t-caption); }
+
+/* ── 건너뛰기 링크 (PLAN_59 Phase 2 · 리뷰 D-04) ───────────────────────────────
+   🔴 없어서 본문까지 Tab 을 9~11번 눌러야 했다. 셸이 매 화면에 같은 줄(브랜드 + 메뉴 6 +
+      계정)을 반복하므로 화면을 옮길 때마다 그 줄을 처음부터 다시 지난다.
+   🔒 **평소에 안 보이되 DOM 에는 있어야 한다.** `display:none` 이면 포커스를 못 받아
+      링크가 아예 없는 것과 같다 — 화면 밖으로 밀었다가 포커스 때 끌어온다. */
+.pos-skip { position: fixed; z-index: 60; top: -200px; left: var(--s-3); min-height: var(--touch-min); display: inline-flex; align-items: center; padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border-radius: var(--r-md); box-shadow: var(--e-1); }
+.pos-skip:focus { top: var(--s-3); }
+
+/* ── 헤더의 매장 스위처 (PLAN_59 Phase 2 · 리뷰 C-02 P0 + A-02·A-04) ───────────
+   🔒 **레일에서 왔다.** 레일 안에서는 72px 프리셋에 폭이 묶여 97px 로 렌더되며 화면
+      왼쪽 밖으로 13px 나갔다(1024×768 = PoS 주력 기기 포함). 헤더는 가로가 남는다.
+   🔒 그리고 이 자리에 있으면 **매 화면이 자기 범위를 말한다** — `/ops` 가 선택 매장
+      이름을 한 글자도 안 쓰던 결함(A-02)이 셸 차원에서 닫힌다. */
+.pos-head-title { min-width: 0; }
+.pos-head-store { flex: 0 1 auto; min-width: 0; max-width: 280px; margin-left: auto; }
+.pos-head-store .pos-storepick { margin-top: 0; }
+/* 레일 색이 아니라 **패널 색** 위에 앉는다 — 헤더가 `--panel` 이다. */
+.pos-head-store .pos-storepick-current { min-height: var(--touch-min); color: var(--ink); border-color: var(--line); }
+.pos-head-store .pos-storepick-hint { color: var(--sub); }
+/* 🔒 목록은 **오른쪽 정렬**이다. 레일에서는 좌우로 늘렸지만 헤더 오른쪽 끝에서 같은
+      규칙을 쓰면 목록이 화면 밖으로 나간다. */
+.pos-head-store .pos-storepick-list { left: auto; right: 0; min-width: 260px; }
+.pos-head-store .pos-storepick-empty { margin: 0; color: var(--sub); }
+
+
 
 /* 🔒 본문만 스크롤한다 — 페이지 전체가 스크롤되면 1366×768 에서 레일·헤더가 밀려
    올라가 홈 도달 경로가 화면에서 사라진다(`_설계브리프` §3.1). */
-/* 🔴 **`--content-cols` 가 아무 일도 하지 않고 있었다** (PLAN_55 Phase B · 실측 2026-08-25).
-   프리셋이 2·3컬럼을 선언하는데 `.pos-content` 는 `display:block` 이었고, 그리드를 실제로
-   그리는 `.pos-cols` 는 **소비자가 0건**이었다. 카드가 왼쪽에만 쌓이니 오른쪽이 통째로
-   비었고, 그것이 §0.1 H 의 "운영 허브 대량 여백"이다.
+/* 🔴 **다단 프리셋을 내렸다** (PLAN_59 Phase 9 · 리뷰 F-01).
 
-   정본 `.content` 와 같은 모양으로 되돌린다 — 그리드는 **본문 그 자체**여야지 화면이
-   따로 감싸 주기를 기다리는 선택지면 안 된다. 기다리면 아무도 감싸지 않는다.
+   PLAN_55 Phase B 가 `--content-cols`(1·2·3)와 `data-span` 을 배선하며 *"기본은 전폭,
+   선언한 것만 좁아진다"* 로 설계했다. 옳은 설계였는데 **선언하는 쪽이 오지 않았다** —
+   `data-span` 의 유일한 생산자 `Block` 은 JSX 사용처가 0건이었고, 실측하면 5화면 ×
+   2뷰포트에서 **10/10 이 전폭**이었다. 트랙은 2·3개인데 내용은 늘 1칸이다.
 
-   🔒 **직접 자식의 기본값은 전폭이다.** 47화면을 하루에 못 옮기므로, 기본이 전폭이 아니면
-      아직 안 옮긴 화면이 그날로 2컬럼에 반토막 난다. 컬럼을 쓰겠다고 **선언한 것만**
-      (`data-span`) 좁아진다. */
-.pos-content { min-height: 0; padding: var(--s-4) 20px var(--s-5); overflow: hidden auto; display: grid; grid-template-columns: repeat(var(--content-cols), minmax(0, 1fr)); gap: var(--s-4); align-content: start; }
-.pos-content > * { grid-column: 1 / -1; min-width: 0; }
-.pos-content > [data-span='1'] { grid-column: span 1; }
-.pos-content > [data-span='2'] { grid-column: span 2; }
-.pos-content > [data-span='3'] { grid-column: span 3; }
-/* 남겨 둔다 — 본문이 아닌 곳(상세 패널·오버레이)에서 같은 계층이 필요할 때 쓴다. */
-.pos-cols { display: grid; grid-template-columns: repeat(var(--content-cols), minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
+   🔒 **없는 것을 있는 것처럼 두지 않는다.** 남아 있으면 다음 사람이 "3컬럼 프리셋이
+      있다" 를 사실로 읽는다 — 문서상 사실이지 화면의 사실이 아니다.
+   ⚠️ 되살릴 때는 `Block` 을 **실제로 쓰는 화면과 함께** 되살려라. 소비자 없는 선택지는
+      다시 죽는다([[readers-without-a-writer]]). */
+/* 🔴 **아래 여백이 입구 자리를 비워 둔다** (PLAN_58 A1). 우하단 입구는 `fixed` 라
+   본문 위에 뜬다 — 실측에서 `elementsFromPoint` 가 입구 밑에 `TD.tbl` 을 보고했다.
+   표 마지막 줄의 `자세히 보기` 가 정확히 그 자리이므로, 여백이 없으면 **끝까지 스크롤해도
+   닿지 않는 행**이 생긴다. `.pos-content` 가 독립 스크롤하므로 이 여백은 바닥에
+   닿았을 때만 보인다.
+   ⚠️ 입구 높이(`--touch-min`)와 그 아래 여백(`--s-5`)을 **같은 값으로** 유지해야 한다 —
+      한쪽만 바꾸면 다시 겹친다. */
+.pos-content { min-height: 0; padding: var(--s-4) 20px calc(var(--touch-min) + var(--s-5) + var(--s-4)); overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
+.pos-content > * { min-width: 0; }
 
 /* PoS 4:3 (1024×768) — 레일 72px 아이콘 전용.
    🔒 라벨은 **DOM 에 남기고 시각적으로만** 숨긴다. `display:none` 이면 스크린리더에
       이름 없는 버튼 6개가 남는다. */
-@media (max-width: 1199px) {
-  /* 🔒 1컬럼 프리셋에서는 span 선언을 **전부 접는다.** `span 2` 를 1컬럼 그리드에 두면
-     암시적 2번째 컬럼이 생겨 가로로 넘치는데, PoS 에서 가로 스크롤은 결함이다
-     (`_설계브리프` §3.1). 인라인 스타일이면 이 규칙이 못 이긴다 — 그래서 `data-span` 이다. */
-  .pos-content > [data-span] { grid-column: 1 / -1; }
+@media (max-width: 1279px) {
   .pos-rail { align-items: center; padding: var(--s-3) 6px; }
   .pos-brand-text,
   .pos-rail-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .pos-nav a { justify-content: center; padding: 0; }
+  /* 🔴 **26×48 이었다** (1024·1200px 실측, 15화면 × 6개 = 84회). 위 `.pos-rail` 의
+     `align-items: center` 가 flex 자식의 폭을 **내용 크기로** 줄여, 48px 높이를 선언해
+     놓고도 폭이 아이콘 26px 이 됐다 — 세로만 재는 검사는 이것을 못 본다.
+     🔒 하한은 **두 축 모두** 걸어야 한다. */
+  .pos-nav a { justify-content: center; min-width: var(--touch-min); padding: 0; }
+  .pos-brand { justify-content: center; min-width: var(--touch-min); }
   .pos-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ── ≤768px — 레일을 하단 탭바로 (PLAN_59 Phase 2 · 사용자 결정 DC-01) ─────────
+   🔴 320px 에서 레일 72px + 본문 여백 40px = 고정 크롬 **112px(35%)**, 내용에 남는 폭
+      **208px**. 이것이 등록 폼(194px 잘림)·알림 카드(34px 잘림)·지표 타일(50px 붕괴)이
+      그 폭에서 터지는 **공통 조건**이었다(리뷰 C-12 가 셋의 원인으로 지목).
+   🔒 **레일을 지우지 않는다 — 눕힌다.** `_설계브리프` §3.1 의 *"홈으로 가는 길이 화면에서
+      사라지면 사용자가 갇힌다"* 는 그대로다. 세로를 조금 내주고 가로를 통째로 돌려받는다.
+   ⚠️ 이것이 가능해진 것은 **스위처를 헤더로 옮긴 뒤**다. 레일에 스위처가 남아 있으면
+      가로 탭바에 드롭다운이 끼어 어느 쪽도 자리를 못 잡는다. */
+@media (max-width: 768px) {
+  :root { --rail: 0px; }
+  .pos-shell { grid-template-columns: minmax(0, 1fr); }
+  .pos-rail { position: fixed; z-index: 40; inset: auto 0 0 0; height: auto; flex-direction: row; align-items: stretch; gap: 0; padding: 0; overflow: visible; border-right: 0; border-top: 1px solid var(--rail-line); }
+  /* 브랜드 줄과 계정 줄은 탭바에 들어갈 자리가 없다. 둘 다 도달 경로가 따로 있다 —
+     브랜드는 `오늘` 탭이, 계정은 `설정` 탭이 같은 곳으로 간다. */
+  .pos-brand, .pos-rail-foot { display: none; }
+  .pos-nav { flex: 1 1 auto; flex-direction: row; gap: 0; margin: 0; }
+  .pos-nav li { flex: 1 1 0; min-width: 0; }
+  /* 🔒 라운드를 **지우지 않는다**. 청솔로9 는 둥근 형태가 브랜드고 직각은 마이파이소의
+     편집디자인 어휘다(`brand-shape.test.ts`). 가로 탭에서도 기본 10px 이 그대로 맞다.
+     🔒 글자 크기도 스케일 안에 둔다 — 11px 을 손으로 적었다가 원시값 래칫에 걸렸고,
+        그 상한을 올리는 것은 결함을 예산으로 바꾸는 일이다(`design-tokens.test.ts`). */
+  .pos-nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: var(--tabbar-h); padding: 6px 2px; font-size: var(--t-caption); }
+  /* 활성 표시가 좌측 막대에서 **상단 막대**로 돈다 — 가로 배열에서 왼쪽 변은 이웃 탭과 맞닿는다. */
+  .pos-nav a[data-active='true']::before { top: 0; right: 0; bottom: auto; left: 0; width: auto; height: 3px; border-radius: 0 0 3px 3px; }
+  .pos-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* 🔒 아이콘 전용 프리셋의 라벨 숨김을 여기서 **되돌린다** — 탭바에는 가로가 있다. */
+  .pos-nav a .pos-nav-label { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: hidden; clip: auto; clip-path: none; white-space: nowrap; }
+  .pos-main { height: auto; min-height: 100vh; }
+  /* 탭바가 본문 위에 뜨므로 그만큼 바닥을 비운다 — 안 그러면 마지막 행이 영영 안 닿는다. */
+  .pos-content { padding-bottom: calc(var(--tabbar-h) + var(--touch-min) + var(--s-5)); }
 }
 
 /* 유예·잠금 배너 (PLAN_49 M1.3) — 🔒 잠금은 예외색, 체험은 브랜드 틴트.
    체험 배너에 경고색을 쓰면 [C3-c] 의 "차단 경고가 아니라 Benefit 톤"을 어긴다. */
 .grace-banner { display: flex; align-items: center; gap: var(--s-3); min-height: var(--touch-min); padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
 .grace-banner p { flex: 1 1 auto; margin: 0; }
-.grace-banner b { font-weight: 700; }
+.grace-banner b { font-weight: var(--w-title); }
 .grace-banner--trial { color: var(--brand-dark); background: var(--brand-bg); }
 .grace-banner--locked { color: var(--st-error-fg); background: var(--st-error-bg); }
-.grace-banner-cta { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); border-radius: var(--r-pill); color: #fff; font-weight: 700; background: var(--brand-dark); }
+/* 🔴 **매장이 조용히 바뀐 것을 알린다** (리뷰 A-19). 셸 띠와 같은 자리에 서지만 성격이
+   다르다 — 잠금·D-day 는 **상태**고 이것은 **방금 일어난 일**이다. 그래서 경보 색이
+   아니라 브랜드 배경으로 두고, 되돌리는 조작을 같은 줄에 둔다. */
+.store-scope-notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); min-height: var(--touch-min); margin: 0; padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); color: var(--brand-dark); font-size: var(--t-sm); background: var(--brand-bg); }
+.store-scope-notice b { font-weight: var(--w-title); }
+.grace-banner-cta { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); border-radius: var(--r-pill); color: var(--on-brand); font-weight: var(--w-title); background: var(--brand-dark); }
 .grace-banner--locked .grace-banner-cta { background: var(--st-error-fg); }
 
 /*
@@ -802,8 +1056,19 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 */
 .pending-wiring { padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
 .pending-wiring[data-pending='true'] { border-style: dashed; background: transparent; }
-.pending-wiring-what { margin: 0; font-size: var(--t-body); font-weight: 700; }
+.pending-wiring-what { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 .pending-wiring-owner { margin: 6px 0 0; color: var(--sub); font-size: var(--t-caption); }
+/* 🔴 되돌아가기 링크가 **34.7×14** 였다(`← 매장`·`← 목록`·`← 알림함`, 리뷰 D-06).
+   화면을 나가는 유일한 길인데 이 레포 기준 48px 의 3분의 1도 안 된다.
+   ⚠️ 문장 속 링크가 아니라 **자기 줄에 홀로 선 이동 링크**라 높이를 줘도 글이 안 깨진다. */
+/* ⚠️ 높이만 주면 **폭이 남는다** — `← 매장` 은 글자가 짧아 34.7px 이었다(실측).
+   하한은 두 축 모두 걸어야 한다. 안쪽 정렬은 왼쪽이라 글자가 가운데로 밀리지 않는다. */
+/* 🔴 **되돌아가기 링크가 자기 클래스를 갖게 됐다** (PLAN_59 Phase 6 · 리뷰 A-05).
+   ⚠️ **Phase 4 의 터치 하한을 함께 옮긴다.** 옮기지 않으면 그 수정이 되돌아가기 링크에
+      한해 조용히 사라진다 — 화면은 그대로고 센서만 다른 선택자를 보게 된다
+      (`[[refactor-blinds-the-sensor]]`). 그래서 두 선택자가 **같은 선언을 공유**한다. */
+.pending-wiring-owner > a, .back-link > a { display: inline-flex; align-items: center; justify-content: flex-start; min-width: var(--touch-min); min-height: var(--touch-min); }
+.back-link { margin: 0 0 var(--s-2); color: var(--sub); font-size: var(--t-sm); }
 /* 🔒 지표 타일과 제목 사이 간격 — 없으면 타일이 헤드라인에 붙는다(`.pending-wiring-what` 은 margin 0). */
 .pending-wiring .stats { margin-top: var(--s-4); }
 .pending-wiring .stats + .pending-wiring-owner { margin-top: var(--s-4); }
@@ -811,42 +1076,54 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 온보딩 진입·D-day 화면 (PLAN_49 M1.3) — 셸 없이 단독으로 선다. */
 .intro { max-width: 720px; margin: 0 auto; padding: var(--s-7) var(--s-5) 64px; display: grid; gap: 28px; }
 .intro-head { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
-.intro-head h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.03em; }
+.intro-head h1 { margin: 0; font-size: var(--t-h1); font-weight: var(--w-title); letter-spacing: -.03em; }
 .intro-head p { margin: 0; color: var(--sub); }
 
 /* [C3-a] 법적 고지 — 접히지 않고 눈에 띄는 자리에 둔다. 🔒 상태 의미색을 쓰지 않는다:
    고지는 경고도 오류도 아니다. 배지 규약을 흐리면 진짜 경고가 안 읽힌다. */
 .intro-disclaimer { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.intro-disclaimer h2 { margin: 0 0 var(--s-2); font-size: 14px; font-weight: 700; }
+.intro-disclaimer h2 { margin: 0 0 var(--s-2); font-size: 14px; font-weight: var(--w-title); }
 .intro-disclaimer p { margin: 0; color: var(--sub); font-size: var(--t-sm); line-height: 1.7; }
 .intro-disclaimer b { color: var(--ink); }
 
-.intro-phase2 h2 { margin: 0 0 var(--s-3); font-size: var(--t-body); font-weight: 700; }
+.intro-phase2 h2 { margin: 0 0 var(--s-3); font-size: var(--t-body); font-weight: var(--w-title); }
 .intro-phase2 ul { display: grid; gap: var(--touch-gap); margin: 0; padding: 0; list-style: none; }
 .intro-phase2 li { display: grid; gap: 2px; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .intro-phase2 b { font-size: 14px; }
 .intro-phase2 span { color: var(--sub); font-size: var(--t-caption); }
 
 .intro-branch { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--touch-gap); }
-.intro-cta { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: 700; background: var(--panel); }
-.intro-cta--primary { color: #fff; border-color: var(--brand-dark); background: var(--brand-dark); }
+.intro-cta { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: var(--w-title); background: var(--panel); }
+.intro-cta--primary { color: var(--on-brand); border-color: var(--brand-dark); background: var(--brand-dark); }
 
 /* OAuth 로그인 버튼 (PLAN_49 M1.4) — 켜진 provider 만 렌더된다. */
 .oauth-buttons { display: grid; gap: var(--touch-gap); margin: 0 0 20px; }
-.oauth-button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); font-weight: 700; background: var(--panel); cursor: pointer; }
+.oauth-button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
 .oauth-button:disabled { opacity: .6; cursor: default; }
 
 /* 매장 등록 진행 보드 (PLAN_49 M2) */
-.reg-board { display: grid; gap: var(--s-4); max-width: 760px; }
-.reg-board h2 { margin: 0 0 var(--s-2); font-size: var(--t-body); font-weight: 700; }
+/* 🔴 여기에도 `max-width: 760px` 이 있었다 — `등록 진행` 역시 1202px 칸에서 758px 만
+      쓰고 오른쪽 445px 을 비웠다(실측 2026-08-26). `.inbox` 와 같은 병이고 같은 처방이다:
+      이 보드는 `/onboarding` 에서 `.pos-content` 의 직계 자식으로만 산다. */
+/* 🔴 **280px 컨테이너 안에 494px 트랙이 있었다** (320px 실측 2026-08-26 · 리뷰 C-01).
+   암시적 컬럼은 `auto` 로 잡히고 `auto` 의 **최솟값은 min-content** 라, 안쪽 폼이 못 줄면
+   트랙이 그만큼 커진다 — `.pos-content` 가 `overflow-x: hidden` 이라 넘친 177px 은
+   스크롤바 없이 **잘린다.** 밀 수도 누를 수도 없었다(`window.scrollX` 가 끝내 0).
+   🔒 `minmax(0, 1fr)` 은 그 최솟값을 0 으로 낮춘다. 안쪽 `.reg-fields` 는 이미
+      `min(260px, 100%)` 가드를 갖고 있으므로 트랙만 풀어 주면 제 몫을 한다. */
+.reg-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+.reg-board h2 { margin: 0 0 var(--s-2); font-size: var(--t-body); font-weight: var(--w-title); }
 .reg-hint { margin: 0; color: var(--sub); font-size: var(--t-caption); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .reg-form, .reg-similar, .reg-row { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.reg-fields { display: grid; gap: var(--touch-gap); margin: var(--s-3) 0; }
-.reg-fields label { display: grid; gap: var(--s-1); font-size: var(--t-caption); font-weight: 600; }
+/* 🔒 **폼이 넓어지는 것과 입력칸이 길어지는 것은 다른 일이다.** 보드 상한을 떼자 상호·주소
+   입력칸이 1170px 짜리 한 줄이 됐다 — 스무 자 남짓 쓰는 칸이 화면을 가로지르면 왼쪽 라벨과
+   오른쪽 끝이 한눈에 안 들어온다. 넓어진 폭은 **두 칸을 나란히 세우는 데** 쓴다. */
+.reg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--touch-gap); margin: var(--s-3) 0; max-width: 880px; }
+.reg-fields label { display: grid; gap: var(--s-1); font-size: var(--t-caption); font-weight: var(--w-strong); }
 .reg-fields input, .reg-row-search input { min-height: var(--touch-min); padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 14px; }
-.reg-cta { min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--brand-dark); border-radius: var(--r-pill); color: #fff; font-weight: 700; background: var(--brand-dark); cursor: pointer; }
+.reg-cta { min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--brand-dark); border-radius: var(--r-pill); color: var(--on-brand); font-weight: var(--w-title); background: var(--brand-dark); cursor: pointer; }
 .reg-cta:disabled { opacity: .5; cursor: default; }
 
 /* 🔒 유사 확인은 경고가 아니라 질문이다 — 예외색(빨강)을 쓰지 않는다. */
@@ -854,26 +1131,40 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .reg-similar ul { display: grid; gap: 6px; margin: 10px 0; padding: 0; list-style: none; }
 .reg-similar li { display: grid; gap: 2px; font-size: var(--t-sm); }
 .reg-similar-actions { display: flex; flex-wrap: wrap; gap: var(--touch-gap); margin-bottom: var(--s-2); }
-.reg-similar-actions button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: 700; background: var(--panel); cursor: pointer; }
+.reg-similar-actions button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
 
 .reg-notice { padding: var(--s-3) var(--s-4); border-radius: 10px; color: var(--st-error-fg); font-size: var(--t-sm); background: var(--st-error-bg); }
-.reg-list { display: grid; gap: var(--touch-gap); margin: 0; padding: 0; list-style: none; }
+/* 🔒 목록 구획만 그리드다 — `.reg-board section` 으로 잡으면 등록 폼·유사 확인 패널의
+   내부 간격까지 바뀐다(그쪽은 margin 으로 짜여 있다). */
+.reg-stores { display: grid; gap: var(--s-3); align-content: start; }
+/* 🔴 **열두 곳이 한 줄씩 세로로만 쌓였다** (2026-08-26). 본문이 1204px 인데 카드가
+      1204×2줄짜리 띠가 되니 화면을 아무리 넓혀도 한 번에 보이는 매장 수가 늘지 않았다.
+   ⚠️ `align-items: start` 가 필수다 — 지도 후보를 펼친 카드가 같은 줄의 완료 카드를
+      함께 늘려 빈 상자를 만든다. */
+.reg-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: var(--s-3); align-items: start; margin: 0; padding: 0; list-style: none; }
 .reg-row { display: grid; gap: var(--s-3); }
-.reg-row-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+/* 🔴 매장 이름 링크가 **22.5px** 였다(12개 전부, 리뷰 Z-05·D-06). `/store` 허브 카드는
+   `a::after{inset:0}` 로 카드 전체를 히트 영역으로 넓히는데 이 목록만 글자 크기 그대로였다 —
+   같은 제품 안에서 목록 항목을 누르는 방식이 두 가지일 이유가 없다.
+   ⚠️ **행(`.reg-row`) 전체에 씌우면 안 된다.** 그 안에는 지도 검색 입력·후보 버튼·확정
+      버튼이 있어서 오버레이가 그것들을 통째로 삼킨다. 머리 블록에만 씌운다 — 여기에는
+      링크와 상태 배지(누르는 것이 아니다)뿐이다. */
+.reg-row-head { position: relative; min-height: var(--touch-min); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.reg-row-head a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-sm); }
 .reg-row-head > div { display: grid; gap: 2px; }
 
 .reg-candidates { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .reg-candidates li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 10px var(--s-3); border: 1px solid var(--line); border-radius: 10px; }
 .reg-candidates li > div { display: grid; gap: 2px; font-size: var(--t-sm); }
-.reg-candidates button, .reg-row-search button { min-height: var(--touch-min); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: 600; background: var(--panel); cursor: pointer; }
-.reg-candidates button[aria-pressed='true'] { color: #fff; border-color: var(--brand-dark); background: var(--brand-dark); }
+.reg-candidates button, .reg-row-search button { min-height: var(--touch-min); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); font-weight: var(--w-strong); background: var(--panel); cursor: pointer; }
+.reg-candidates button[aria-pressed='true'] { color: var(--on-brand); border-color: var(--brand-dark); background: var(--brand-dark); }
 
 .reg-row-search { display: flex; gap: var(--touch-gap); }
 .reg-row-search label { flex: 1 1 auto; display: grid; }
 .reg-row-commit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--touch-gap); }
 
 /* 상태 배지 — 🔒 브랜드 주황과 혼용하지 않는다(`_설계브리프` §1). */
-.state-badge { flex: 0 0 auto; padding: var(--s-1) 10px; border-radius: var(--r-pill); font-size: var(--t-caption); font-weight: 700; }
+.state-badge { flex: 0 0 auto; padding: var(--s-1) 10px; border-radius: var(--r-pill); font-size: var(--t-caption); font-weight: var(--w-title); }
 .state-badge--user { color: var(--st-user-fg); background: var(--st-user-bg); }
 .state-badge--sys { color: var(--st-sys-fg); background: var(--st-sys-bg); }
 .state-badge--wait { color: var(--st-wait-fg); background: var(--st-wait-bg); }
@@ -882,19 +1173,105 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .state-badge--policy { color: var(--st-policy-fg); background: var(--st-policy-bg); }
 
 /* 결제 패널 (PLAN_49 M3) */
-.billing-panel { display: grid; gap: var(--s-2); margin-top: var(--s-4); padding: var(--s-4); max-width: 760px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.billing-panel h2 { margin: 0; font-size: var(--t-body); font-weight: 700; }
+/* 🔒 `.reg-board` 바로 아래에 서므로 폭이 다르면 두 패널이 계단처럼 어긋난다 —
+   상한을 같이 뗀다(`/onboarding`·`/settings/billing` 둘 다 본문 직계 자식이다). */
+.billing-panel { display: grid; gap: var(--s-2); margin-top: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.billing-panel h2 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 .billing-panel .reg-cta { justify-self: start; margin-top: var(--s-1); }
 
 /* 기능 게이트 목록 (PLAN_49 M2) — 🔒 잠긴 항목을 숨기지 않는다. */
 .gate-list { display: grid; gap: var(--touch-gap); margin: 0; padding: 0; max-width: 760px; list-style: none; }
+/* 🔴 **고객 동의 기록의 추림 막대** (리뷰 A-01). 99행이 필터 없이 쏟아지던 자리다.
+   🔒 `flex-wrap` 이다 — 320px 에서 셋이 한 줄에 서면 각자 100px 이 안 되고, 그러면
+      고른 값을 읽을 수 없다(`[[clipped-layout-passes-every-sensor]]`). */
+.consent-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); margin-bottom: var(--s-4); max-width: 760px; }
+.consent-filter { display: grid; gap: var(--s-1); min-width: 0; font-size: var(--t-sm); }
+.consent-filter > span { color: var(--sub); font-weight: var(--w-strong); }
+.consent-filter select { min-height: var(--touch-min); min-width: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink); font-size: var(--t-sm); background: var(--panel); }
+/* 🔒 **몇 건 중 몇 건인지.** 없으면 좁힌 결과와 자료 없음이 화면에서 같아 보인다. */
+.consent-count { flex: 1 1 auto; margin: 0; color: var(--sub); font-size: var(--t-sm); text-align: right; }
+/* 🔒 상태 배지와 **왜 못 만지는지** 를 세로로 묶는다 — 배지만 있으면 권한 경계가
+   기능 미구현으로 읽힌다. */
+.consent-locked { display: grid; justify-items: end; gap: var(--s-1); text-align: right; }
+.consent-pager { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-4) 0 0; max-width: 760px; color: var(--sub); font-size: var(--t-sm); }
+/* 🔴 **이 상한만은 지운 게 아니라 좁혔다.** `.gate-list` 는 위 셋과 달리 좁은 부모 안에서도
+      산다 — 직원 셸(560) · 초대(520) · 케이스 상세(391) · 마진/재고/점검 폼 패널 안.
+      거기서는 760px 이 여전히 옳고, 무엇보다 폼 안의 `.gate-row` 가 전폭이 되면
+      `justify-content: space-between` 때문에 라벨과 조작부가 1100px 넘게 벌어져
+      **넓혀서 더 안 읽히는** 상태가 된다.
+   🔒 그래서 **본문 컬럼의 직계 자식일 때만** 푼다 — `설정` 과 `매장` 허브 두 화면이
+      그 모양이고, 거기서는 목록이 화면 그 자체다(각각 442px 이 비어 있었다). */
+.pos-content > .gate-list { max-width: none; }
 .gate-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--touch-min); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
 .gate-row > div { display: grid; gap: 2px; }
+/* 🔒 행 제목은 **태그와 무관하게 같은 크기**다. 위계(`h2`/`h3`)는 낭독 순서의 문제이고
+   크기는 화면의 문제라, 둘을 묶으면 위계를 고칠 때마다 화면이 흔들린다(리뷰 D-09). */
+.gate-row h2, .gate-row h3 { margin: 0; font-size: var(--t-lead); font-weight: var(--w-title); }
+/* 🔴 행은 `min-height: 48` 인데 **그 안의 링크는 22.5px** 이었다(`/ops/checklist-status`).
+   ⚠️ 행 전체에 `::after{inset:0}` 오버레이를 씌우지 않는다 — `.gate-row` 에는 조작 버튼이
+      함께 서는 자리가 있어 오버레이가 그것을 삼킨다(`.reg-row` 에서 같은 이유로 머리
+      블록에만 씌웠다). 링크 자신에게 하한을 준다. */
+/* 🔴 **높이만 걸려 있었다** (PLAN_59 Phase 6 실측 2026-08-26). A-18 로 `/settings/stores`
+   의 매장 이름이 링크가 되자 히트 영역이 **38.9×48** 로 나왔다 — `광안점` 처럼 짧은
+   이름은 폭이 모자란다. 같은 병을 되돌아가기 링크에서 이미 한 번 겪었고
+   (`← 매장` 34.7×14) 그때 적어 둔 문장이 *"하한은 두 축 모두 걸어야 한다"* 였다.
+   ⚠️ 이 한 줄이 이 규칙을 받는 **모든** 행 링크를 함께 고친다 — 새 링크가 생겨도
+      다시 빠지지 않는다. */
+.gate-row a:not(.button) { display: inline-flex; align-items: center; min-width: var(--touch-min); min-height: var(--touch-min); }
 .gate-row[data-unlocked='false'] b { color: var(--sub); }
 /* 제목을 `<h3>` 로 두는 행(승인 검토함)도 `<b>` 와 같게 보이게 한다 — 결정 목록은
    스크린리더가 heading 으로 건너뛸 수 있어야 해서 태그를 낮추지 않았다. */
-.gate-row h3 { margin: 0; font-size: inherit; font-weight: 700; }
+.gate-row h3 { margin: 0; font-size: inherit; font-weight: var(--w-title); }
 .gate-row[data-unlocked='false'] h3 { color: var(--sub); }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   허브 카드 (2026-08-26 · `설정`·`매장`·`등록 진행`)
+
+   🔴 **세 허브가 전부 같은 행의 반복이었다.** 제목 한 줄 + 회색 설명 한 줄 + 오른쪽
+      끝 배지 — 8·10·12개가 똑같이 생겨서, 화면을 열어도 *어디를 봐야 하는지*가 없었다.
+      전폭으로 늘리자 그 단조로움이 오히려 더 드러났다(한 줄이 1204px 이 됐다).
+
+   🔒 **카드는 장식이 아니라 계층이다.** 세 가지를 준다:
+      ① **아이콘** — 눈이 목록을 훑을 때 글자보다 먼저 걸린다(레일과 같은 24px 계통).
+      ② **묶음** — 8개 평면 목록 대신 뜻이 같은 것끼리 3·2·3 으로 나눈다.
+      ③ **폭** — `auto-fit` 이라 넓어지면 열이 늘고 좁아지면 한 줄로 접힌다.
+
+   ⚠️ 카드 전체를 누를 수 있게 하되(`::after`) **링크는 제목 하나만** 둔다. 카드 안에
+      링크가 둘이면 겹쳐진 두 개의 히트 영역이 생겨 어느 쪽이 눌릴지 모른다.
+   ─────────────────────────────────────────────────────────────────────────── */
+/* 🔴 **`auto-fit` 이 아니라 `auto-fill` 이다** (실측 2026-08-26). `auto-fit` 은 빈 트랙을
+      접으므로 항목이 트랙보다 적은 묶음에서 카드가 통째로 늘어난다 — 설정 허브에서
+      `자동화와 알림`(2장)만 594px 이 되고 위아래 묶음(3장)은 393px 이라, 같은 화면 안에서
+      카드 크기가 묶음마다 달라 보였다. `auto-fill` 은 트랙을 남겨 **열을 맞춘다**. */
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; align-items: start; }
+.hub-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--s-3); row-gap: var(--s-1); align-content: start; min-height: 92px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+/* 🔒 아이콘 타일은 **왼쪽 기둥**이다 — 행마다 같은 자리에 있어야 눈이 그 줄을 탄다. */
+.hub-card-icon { grid-column: 1; grid-row: 1 / -1; align-self: start; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-sm); color: var(--brand-dark); background: var(--brand-bg); }
+.hub-card > b, .hub-card > h3 { grid-column: 2; margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
+.hub-card > .state-badge { grid-column: 3; grid-row: 1; align-self: start; }
+.hub-card-desc { grid-column: 2 / -1; margin: 0; color: var(--sub); font-size: var(--t-caption); line-height: 1.55; }
+/* 🔒 해제 조건은 설명과 **다른 색**이다. 같은 회색이면 잠금 사유가 부연으로 읽힌다. */
+.hub-card-lock { grid-column: 2 / -1; margin: 0; color: var(--st-wait-fg); font-size: var(--t-caption); line-height: 1.55; }
+/* 카드 전체가 링크의 히트 영역이 된다 — 제목 글자만 누를 수 있으면 카드처럼 안 보인다. */
+.hub-card a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-md); }
+.hub-card { transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
+.hub-card:hover { border-color: var(--brand-dark); }
+.hub-card:has(a:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+/* 🔒 잠긴 카드는 **연해지되 사라지지 않는다** — 숨기면 해제 조건을 볼 기회가 없다. */
+.hub-card[data-unlocked='false'] { background: var(--paper); }
+.hub-card[data-unlocked='false'] .hub-card-icon { color: var(--sub); background: var(--line); }
+.hub-card[data-unlocked='false'] > b { color: var(--sub); }
+.hub-card[data-unlocked='false']:hover { border-color: var(--line); }
+
+/* 묶음 — 제목은 **분류 라벨**이라 본문보다 작고 조용하다. */
+.hub-group { display: grid; gap: var(--s-2); }
+.hub-group + .hub-group { margin-top: var(--s-5); }
+/* ⚠️ 여기에 `letter-spacing` 을 넣지 마라 — 한글 라벨이다. 양수 자간은 라틴 전용이고
+   `brand-shape.test.ts` 가 그것을 잡는다(넣었다가 곧바로 빨개졌다, 2026-08-26). */
+.hub-group > h2 { margin: 0; color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-title); }
+
+/* 허브 머리 요약 — 목록을 읽기 전에 **전체 그림**을 한 줄로. */
+.hub-summary { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
 
 /* 승인 검토함 알림 (PLAN_49 M4 잔여).
    🔒 구 셸의 `.guardrail`·`.toast` 를 새 셸에 그대로 쓰면 **읽히지 않는다** — 각각
@@ -924,18 +1301,31 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .staff-shell { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--paper); }
 .staff-head { display: grid; gap: 10px; padding: var(--s-4) var(--s-4) 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .staff-head-brand { display: flex; align-items: center; gap: 10px; }
-.staff-head-who { display: grid; font-size: var(--t-sm); font-weight: 700; line-height: 1.25; }
-.staff-head-who small { color: var(--sub); font-size: 11px; font-weight: 500; }
-.staff-head-title h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.03em; }
+.staff-head-who { display: grid; font-size: var(--t-sm); font-weight: var(--w-title); line-height: 1.25; }
+.staff-head-who small { color: var(--sub); font-size: 11px; font-weight: var(--w-strong); }
+.staff-head-title h1 { margin: 0; font-size: 22px; font-weight: var(--w-title); letter-spacing: -.03em; }
 .staff-head-title p { margin: 2px 0 0; color: var(--sub); font-size: var(--t-sm); }
 .staff-main { display: grid; align-content: start; gap: var(--s-3); width: 100%; max-width: 560px; margin: 0 auto; padding: var(--s-4); }
 .staff-card { display: grid; gap: 10px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.staff-card-title { margin: 0; font-size: 14px; font-weight: 700; }
-.staff-clock-state { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.staff-card-title { margin: 0; font-size: 14px; font-weight: var(--w-title); }
+
+/*
+  절 제목 — `h1` 바로 아래 층 (PLAN_59 Phase 9 · 리뷰 D-09).
+
+  🔴 `/ops/checklist-status` 의 위계가 `h1 → h3 → h3 → h3 → h2` 였다. 한 단을 건너뛰고,
+     마지막 `h2` 가 뒤늦게 나오고, **크기가 위계와 반대**였다(`h2` 14px < `h3` 15px).
+     낭독기로 훑으면 마지막 것이 앞 셋을 **품는 상위 절**처럼 들린다 — 화면에서는 맨 아래
+     별개 블록인데.
+
+  🔒 같은 층이면 **같은 크기**여야 한다. 그래야 눈으로 훑는 사람과 귀로 훑는 사람이
+     같은 구조를 본다.
+*/
+.section-title { margin: 0 0 var(--s-3); font-size: var(--t-lead); font-weight: var(--w-title); letter-spacing: -.01em; }
+.staff-clock-state { margin: 0; font-size: 19px; font-weight: var(--w-title); letter-spacing: -.02em; }
 .staff-clock-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); margin: 0; }
 .staff-clock-times div { display: grid; gap: 2px; }
 .staff-clock-times dt { color: var(--sub); font-size: 11px; }
-.staff-clock-times dd { margin: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.staff-clock-times dd { margin: 0; font-size: 16px; font-weight: var(--w-title); font-variant-numeric: tabular-nums; }
 /* 🔒 출퇴근 버튼은 폭을 채운다 — 한 손으로 누르는 자리다. */
 .staff-clock .actions .button { width: 100%; min-height: 52px; }
 
@@ -944,7 +1334,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
    사용자는 화면이 고장났다고 읽는다. */
 .staff-shell { grid-template-rows: auto 1fr auto; }
 .staff-tabs { position: sticky; bottom: 0; display: grid; grid-auto-flow: column; border-top: 1px solid var(--line); background: var(--panel); }
-.staff-tab { display: grid; place-items: center; min-height: 56px; padding: var(--s-2); color: var(--sub); font-size: var(--t-sm); font-weight: 600; text-decoration: none; }
+.staff-tab { display: grid; place-items: center; min-height: 56px; padding: var(--s-2); color: var(--sub); font-size: var(--t-sm); font-weight: var(--w-strong); text-decoration: none; }
 .staff-tab[aria-current='page'] { color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
 
 /* 근태 이력 `F3b`
@@ -964,7 +1354,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .staff-attendance-row { flex-wrap: wrap; }
 .staff-attendance-row > div { flex: 1 1 55%; min-width: 0; }
 .staff-correction { flex: 1 0 100%; display: grid; gap: 10px; margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line); }
-.staff-correction label { display: grid; gap: var(--s-1); min-width: 0; color: var(--sub); font-size: var(--t-caption); font-weight: 600; }
+.staff-correction label { display: grid; gap: var(--s-1); min-width: 0; color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); }
 .staff-correction input, .staff-correction textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink); background: var(--paper); font: inherit; font-size: 14px; }
 /* `input[type=time]` 은 크롬에서 고유 최소폭(~124px)이 있어 3등분이 안 접힌다. 좁으면 줄을 바꾼다. */
 .staff-correction-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--s-2); }
@@ -979,16 +1369,28 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
    🔒 `min-width: 0` 을 명시한다. grid 아이템 기본값이 `auto` 라 긴 textarea 가 트랙을
       부풀려 375px 폰에서 카드째 뷰포트를 넘어간다. */
 .support-form { display: grid; gap: 10px; min-width: 0; margin-top: var(--s-3); }
-.support-form label { color: var(--sub); font-size: var(--t-caption); font-weight: 600; }
-.support-form input, .support-form textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink); background: var(--paper); font: inherit; font-size: 14px; }
+.support-form label { color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); }
+/* 🔴 **글자 입력칸용 규칙이 체크박스에도 걸리고 있었다** (실측 2026-08-26).
+   `width: 100%` · `min-width: 0` · `padding: 10px` · 테두리는 전부 텍스트 칸의 모양인데
+   선택자가 `input` 이라 `.support-consent` 의 체크박스까지 잡았다. 같은 특정도라
+   **뒤에 오는 이 규칙이 전역 체크박스 규칙을 이긴다** — 그래서
+   `/settings/notifications` 의 열 개가 **20×24** 였다(`min-width: 0` 이 바닥 24 를 덮고,
+   `min-height` 는 안 덮여서 높이만 올라간 비대칭이었다).
+   ⚠️ 그 자리를 `.support-consent input { width: 20px }` 이 우연히 가리고 있었는데,
+      그것을 정리하자 `width: 100%` 가 드러나 체크박스가 **232px** 이 됐다 — 라벨 글자가
+      화면 밖으로 밀렸다. 가리개를 치우면 원래 결함이 보인다.
+   🔒 `.field` 가 이미 쓰는 방식(`input:not([type="checkbox"])`)으로 맞춘다 — 텍스트 칸
+      규칙은 텍스트 칸에만. */
+.support-form input:not([type="checkbox"]):not([type="radio"]), .support-form textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink); background: var(--paper); font: inherit; font-size: 14px; }
 .support-form textarea { resize: vertical; }
 .support-issues { display: grid; gap: var(--s-1); margin: 0; padding-left: 18px; color: var(--st-wait-fg); font-size: var(--t-caption); }
 /* 동의 체크 — 🔒 터치 표적을 44px 로 잡는다. 직원 표면은 375px 폰이 기준 폭이다. */
-.support-consent { display: flex; align-items: flex-start; gap: 10px; min-height: var(--touch-min); color: var(--ink); font-size: var(--t-sm); font-weight: 500; line-height: 1.6; cursor: pointer; }
-.support-consent input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
+.support-consent { display: flex; align-items: flex-start; gap: 10px; min-height: var(--touch-min); color: var(--ink); font-size: var(--t-sm); font-weight: var(--w-strong); line-height: 1.6; cursor: pointer; }
+/* 🔒 크기는 위 전역 규칙이 소유한다 — 여기는 **배치만** 적는다. */
+.support-consent input { flex: 0 0 auto; margin-top: 2px; }
 /* 초대 합류 화면 — 셸 밖(아직 역할이 없다). `B1a` 동의 화면과 같은 폼팩터. */
 .invite-page { max-width: 520px; margin: 0 auto; padding: var(--s-5) var(--s-4) var(--s-7); display: grid; gap: var(--s-4); }
-.invite-page h1 { margin: 0; font-size: var(--t-h3); font-weight: 700; }
+.invite-page h1 { margin: 0; font-size: var(--t-h3); font-weight: var(--w-title); }
 /* 내역 행: 제목과 방향 라벨. 🔒 `.gate-row` 는 flex 라 grid 속성이 조용히 무시된다. */
 .support-thread { display: grid; gap: 2px; min-width: 0; }
 .support-thread b { font-size: 14px; overflow-wrap: anywhere; }
@@ -998,7 +1400,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .staff-account-facts { display: grid; gap: var(--s-2); margin: 0; }
 .staff-account-facts div { display: grid; grid-template-columns: 72px 1fr; align-items: baseline; gap: var(--s-2); }
 .staff-account-facts dt { color: var(--sub); font-size: var(--t-caption); }
-.staff-account-facts dd { margin: 0; font-size: var(--t-body); font-weight: 600; }
+.staff-account-facts dd { margin: 0; font-size: var(--t-body); font-weight: var(--w-strong); }
 
 /* 긴급 인터럽트 (PLAN_49 M4) — 🔒 닫기 버튼이 없다. 안전 인터럽트는 끌 수 없다. */
 .urgent-interrupt { display: flex; gap: var(--s-3); padding: var(--s-3) 20px; color: var(--st-error-fg); background: var(--st-error-bg); border-bottom: 1px solid var(--line); }
@@ -1006,36 +1408,46 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .urgent-body { display: grid; gap: 6px; min-width: 0; font-size: var(--t-sm); }
 .urgent-body ul { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
 .urgent-body li { display: grid; gap: 1px; }
-.urgent-body li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: 700; text-decoration: underline; }
-.urgent-disclaimer { margin: 0; font-size: var(--t-caption); font-weight: 600; }
+.urgent-body li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: var(--w-title); text-decoration: underline; }
+.urgent-disclaimer { margin: 0; font-size: var(--t-caption); font-weight: var(--w-strong); }
 
 /* 🔒 폭 제약을 두지 않는다 — 본문이 그리드가 된 뒤로 `max-width: 760px` 는 전폭 칸
    안에서 **왼쪽에 붙은 반쪽 카드**로 보였다(실측 1204 칸에 760). 폭은 그리드가 정한다. */
 .auto-closed { margin-top: var(--s-4); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
 .auto-closed-act { margin: var(--s-4) 0 0; }
-.auto-closed h2 { margin: 0 0 6px; font-size: var(--t-body); font-weight: 700; }
+.auto-closed h2 { margin: 0 0 6px; font-size: var(--t-body); font-weight: var(--w-title); }
 
 /* 알림함 4분류 (PLAN_49 M4) */
-.inbox { display: grid; gap: var(--s-4); max-width: 760px; }
-/* 🔒 표가 사는 알림 화면. 760px 은 **카드 목록**의 읽기 폭이지 7열 결정 표의
-      폭이 아니다 — 상한을 그대로 두면 열이 밖으로 나가고 화면 오른쪽은 빈다. */
-.inbox--wide { max-width: none; }
+/* 🔴 **여기에 `max-width: 760px` 이 있었다** (실측 2026-08-26 · 시연 캡처 1440×900).
+      본문 컬럼이 1202px 인데 알림함은 758px 만 쓰고 오른쪽 **445px 이 통째로 비었다** —
+      같은 셸의 `오늘` 은 1202px 전폭이라, 한 제품의 두 화면이 서로 다른 폭 규칙을
+      따르는 것처럼 보였다. `.auto-closed` 가 같은 이유로 상한을 뗀 것(위)과 같은 병이다.
+   🔒 **폭은 그리드가 정한다.** 760px 은 좁은 부모(직원 셸 560 · 초대 520 · 상세 패널 392)
+      안에서라면 옳은 읽기 폭이지만, `.inbox` 는 `/notifications` 와 `/notifications/approvals`
+      **둘 다 `.pos-content` 의 직계 자식**이라 그 부모가 존재하지 않는다.
+   ⚠️ 그래서 `.inbox--wide` 도 함께 없앴다 — 기본이 전폭이 된 순간 그 클래스는 아무 일도
+      하지 않는데, 아무 일도 하지 않는 규칙은 다음 사람에게 **거짓 선택지**를 준다. */
+.inbox { display: grid; gap: var(--s-4); }
 .inbox-section { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.inbox-section h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2); font-size: var(--t-body); font-weight: 700; }
+.inbox-section h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2); font-size: var(--t-body); font-weight: var(--w-title); }
 .inbox-section ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .inbox-section li { display: grid; gap: 1px; padding: var(--s-2) 0; border-top: 1px solid var(--line); }
 .inbox-section li:first-child { border-top: 0; }
-.inbox-section li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: 600; }
+.inbox-section li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: var(--w-strong); }
 
 /* 알림함 항목 카드 (PLAN_56 Phase 6).
    🔒 `.inbox-section li` 의 촘촘한 목록 규칙을 덮어쓴다 — 카드는 한 건씩 읽는 형태다. */
 .inbox-cards { gap: var(--s-3); }
 .inbox-card { display: grid; gap: var(--s-2); padding: var(--s-3) 0; }
-.inbox-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); justify-content: space-between; }
+/* 🔴 `justify-content: space-between` 이었다. 760px 그릇에서는 제목·배지·기한이 촘촘히
+      붙어 있어 몰랐는데, 전폭(1204px)이 되자 **중요도 배지가 한가운데 홀로 떠서** 어느 쪽에
+      속한 말인지 알 수 없어졌다(실측 2026-08-26 · 배지 x≈858).
+   🔒 배지는 제목의 수식어다 — 제목 옆에 붙이고, 기한만 오른쪽 끝으로 민다. */
+.inbox-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
 .inbox-card-head > b { font-size: var(--t-body); }
 .inbox-card-impact { margin: 0; color: var(--ink); font-size: var(--t-body); }
 /* 🔴 기한은 **지남/임박일 때만** 눈에 띈다 — 전부 빨가면 아무것도 안 급하다. */
-.inbox-card-due { color: var(--sub); font-size: var(--t-caption); font-weight: 600; }
+.inbox-card-due { margin-left: auto; color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); }
 /* 🔴 처음엔 임박을 `--brand-dark` 로 뒀는데, 그것과 `--st-error-fg` 는 **눈으로
       같은 붉은색**이라 색이 두 상태를 전혀 가르지 못했다(라이브 측정 2026-08-25).
       ⚠️ 여기 hex 를 적지 마라 — `brand-tokens.test.ts` 는 주석 안의 리터럴도 센다
@@ -1050,7 +1462,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .inbox-card-meta, .approval-basis { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: var(--s-1) var(--s-4); margin: 0; }
 .inbox-card-meta > div, .approval-basis > div { display: flex; gap: var(--s-2); align-items: baseline; min-width: 0; }
 .inbox-card-meta dt, .approval-basis dt { flex: 0 0 66px; margin: 0; color: var(--sub); font-size: var(--t-caption); }
-.inbox-card-meta dd, .approval-basis dd { min-width: 0; margin: 0; color: var(--ink); font-size: var(--t-caption); font-weight: 600; overflow-wrap: anywhere; }
+.inbox-card-meta dd, .approval-basis dd { min-width: 0; margin: 0; color: var(--ink); font-size: var(--t-caption); font-weight: var(--w-strong); overflow-wrap: anywhere; }
 /* 🔒 오래 기다린 것만 눈에 띈다. 전부 강조하면 순위가 사라진다 —
    임계값(4시간·24시간)의 출처는 `lib/approval-decision-context.ts` 에 적혀 있다. */
 .approval-basis dd[data-wait='aging'] { color: var(--st-wait-fg); }
@@ -1059,17 +1471,56 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .approval-basis { grid-template-columns: 1fr; margin-block: var(--s-1); }
 
 /* 운영 영역 (PLAN_49 M4) */
-.ops-areas { display: grid; grid-template-columns: repeat(var(--content-cols), minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
-.ops-area { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+/* 🔴 **카드 수와 프리셋 컬럼 수가 어긋나 오른쪽 아래가 비어 있었다** (실측 2026-08-26).
+      영역은 셋(F02·F03·F04)인데 당시 본문 프리셋은 2컬럼이라, 셋째 카드(근태)가 홀로
+      왼쪽에 서고 그 오른쪽 **593px × 카드 높이**가 통째로 비었다.
+   🔒 **여기서는 본문 컬럼 수를 쓰지 않는다** — 그것은 *본문 컬럼*의 수이지 카드의 수가
+      아니다. 카드가 제 최소폭(300px)을 말하게 하면 세 장이 어느 폭에서도 한 줄에 선다 —
+      1280 337px · 1366 366px · 1440 390px · 1920 536px(`auto-fit` 이 빈 트랙을 접어
+      셋이 전폭을 나눈다). 영역이 넷이 되어도 스스로 접힌다.
+   ⚠️ 그 본문 프리셋(`--content-cols`)은 **PLAN_59 Phase 9 에서 내려갔다**(리뷰 F-01) —
+      선언만 있고 `data-span` 을 쓰는 화면이 하나도 없었다. 이 규칙은 그것과 무관하게
+      제 최소폭으로 서므로 영향받지 않는다.
+   ⚠️ `min(300px, 100%)` 이다 — 좁은 부모에서 `minmax(300px, …)` 는 컬럼이 부모보다 커져
+      가로 스크롤을 만든다. PoS 에서 가로 스크롤은 결함이다(`_설계브리프` §3.1). */
+/* 🔴 **아랫단이 들쭉날쭉했다** (사용자 지시 2026-08-26). `align-items: start` 때문에 카드가
+      각자 제 내용 높이로만 섰다 — 1440px 실측에서 체크리스트 445 · 근무표 355 · 근태 292px.
+      한 줄에 선 패널 셋의 밑변이 세 군데로 갈리면 "같은 층위" 라는 사실이 화면에서 깨진다.
+   🔒 **짝이 필요하다.** `stretch`(기본값)로 되돌리기만 하면 카드 *안쪽* 행까지 늘어난다 —
+      grid 의 `align-content` 기본값이 `normal`(= auto 행을 늘림)이라 근태 카드처럼 내용이
+      적은 쪽은 항목 사이가 벌어진다. 그래서 `.ops-area` 에 `align-content: start` 를 함께
+      둔다: **바깥은 늘리고 안쪽은 위로 모은다.** */
+.ops-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s-4); }
+/* 🔴 **범위 한 줄** (리뷰 A-02). 지표는 선택 매장, 확인 요청 목록은 전 매장이다.
+   🔒 `--sub` 로 두되 매장 이름은 `<b>` 로 본문 색을 되찾는다 — 이 줄에서 사람이 찾는
+      단어는 매장 이름 하나다. */
+.ops-scope { margin: 0 0 var(--s-3); color: var(--sub); font-size: var(--t-sm); line-height: 1.6; }
+.ops-scope b { color: var(--ink); }
+/* 🔴 **무엇의 목록인지** (리뷰 A-03). 이름이 없으면 "없습니다" 가 위 지표를 반박하는
+   문장으로 읽힌다. */
+.ops-list-label { margin: var(--s-2) 0 0; color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); }
+/* 🔒 카드가 좁아진 만큼 지표는 **3열을 유지한다.** 공용 `.stats` 는 `minmax(132px,1fr)`
+   자동 배치라 390px 카드 안에서는 2+1 로 접혀, 세 지표가 한 줄이라는 사실을 잃는다.
+   영역 카드의 지표는 항상 셋이므로 여기서만 셋으로 못박는다. */
+.ops-area .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.ops-area { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
 .ops-area header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
-.ops-area h2 { margin: 0; font-size: var(--t-body); font-weight: 700; }
+.ops-area h2 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 /* 🔒 승인 경계는 정책 미결(보라)이 아니라 시스템 규약이다 — 회색 톤으로 둔다. */
 .ops-boundary { margin: 0; padding: var(--s-2) 10px; border-radius: var(--r-sm); color: var(--st-sys-fg); font-size: var(--t-caption); background: var(--st-sys-bg); }
 .ops-area ul { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
 .ops-area li { display: grid; gap: 1px; padding: 6px 0; border-top: 1px solid var(--line); }
 .ops-area li:first-child { border-top: 0; }
-.ops-area li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: 600; }
-.ops-more { justify-self: start; min-height: var(--touch-min); display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-sm); font-weight: 600; }
+.ops-area li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: var(--w-strong); }
+.ops-more { justify-self: start; min-height: var(--touch-min); display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-sm); font-weight: var(--w-strong); }
+
+/* PoS 4:3 (1024×768) — 본문이 1컬럼인 프리셋에서는 **카드도 한 장씩** 세운다.
+   🔒 **이 블록은 `.ops-areas` 뒤에 있어야 한다.** 미디어쿼리는 우선순위를 올리지 않으므로
+      위쪽(레일 접기) 블록에 같은 규칙을 넣으면 아래의 `.ops-areas` 가 이겨서 **아무 일도
+      일어나지 않는다** — 좁은 화면에서 300px 카드가 두 장씩 서고, 그 실패는 조용하다. */
+@media (max-width: 1199px) {
+  .ops-areas { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ─── 심화 승인 표면 (PLAN_49 M4 · W-SCHED · W-ATT · W-CHK) ─────────────── */
 
@@ -1082,35 +1533,69 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .deep-state { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
 .deep-state--gated { border-color: var(--st-policy-fg); background: var(--st-policy-bg); }
 .deep-state--blocked { border-color: var(--st-error-fg); background: var(--st-error-bg); }
-.deep-state--transient { border-color: var(--line); background: var(--panel); }
-.deep-state-title { margin: 0; font-size: var(--t-body); font-weight: 700; }
+/* 🔴 **일시 장애가 중립색이었다** — 실패인데 실패로 안 보였다(리뷰 B-04·B-05). 같은 500 이
+   화면에 따라 오렌지 띠(`--st-wait-*` = 🟠 **대기**)로도, 흰 패널로도, 빨강 토스트로도,
+   심지어 *"아직 만들어지지 않았다"* 패널로도 보였다 — 네 가지였다.
+   🔒 **실패는 하나의 색조로 말한다.** 게이트(`--gated`)만 다르다 — 그것은 사고가 아니라
+      아직 열리지 않은 상태이고, 사용자가 할 일도 다르다(기다린다 vs 다시 시도한다). */
+.deep-state--transient { border-color: var(--st-error-fg); background: var(--st-error-bg); }
+.deep-state--transient .deep-state-title { color: var(--st-error-fg); }
+/* 🔒 실패 안내 위에서도 읽혀야 한다 — `--sub` 는 흰 면 기준 색이라 붉은 면에서 흐려진다. */
+.deep-state--blocked .deep-state-hint, .deep-state--transient .deep-state-hint { color: var(--ink); }
+/*
+  로딩 — **정지한 회색 한 줄은 "멈췄다" 로도 읽힌다** (리뷰 B-11·E-04).
+  🔴 잰 11화면 전부 `aria-busy` 0 · 진행 표시 0 · 스켈레톤 0 이고 표시는 12px 회색 한 줄
+     뿐이었다. `--t-caption` 은 토큰 주석이 *"배지·메타 전용 하한"* 이라고 못박은 단인데
+     `/ops/tasks` 는 **화면 전체가 그 12px 한 줄**이었다 — 내용 없는 두 상태 중 **로딩이
+     오류보다 시각적으로 더 약했다.**
+  🔒 처방은 이 레포가 이미 적어 두었다(`.asst-pending`): *"스피너가 아니라 문장이다 …
+     다만 정지한 회색 한 줄은 '멈췄다' 로도 읽히므로 숨쉬는 점 세 개를 붙인다 — 진행률을
+     지어내지 않으면서 살아 있음만 보인다."* 그 처방이 어시스턴트 한 곳에만 있었다.
+*/
+.surface-state--busy { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-3) 0; color: var(--sub); font-size: var(--t-sm); line-height: 1.6; }
+.surface-state--busy::before { content: ''; flex: 0 0 auto; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--brand-dark); animation: asst-breathe 1.2s ease-in-out infinite; }
+/* ⚠️ 전정 장애·멀미 설정을 존중한다. 애니메이션은 끄되 **점은 남긴다** — 없애면 그 자리가
+   비어 레이아웃이 흔들린다(`.asst-pending` 과 같은 판단). */
+@media (prefers-reduced-motion: reduce) {
+  .surface-state--busy::before { animation: none; opacity: 1; transform: none; }
+}
+.deep-state-title { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 .deep-state--gated .deep-state-title { color: var(--st-policy-fg); }
 .deep-state--blocked .deep-state-title { color: var(--st-error-fg); }
 .deep-state-hint { margin: 6px 0 0; color: var(--sub); font-size: var(--t-caption); }
 .deep-state-actions { display: flex; flex-wrap: wrap; gap: var(--touch-gap); margin: 14px 0 0; }
 /* 🔒 `--touch-min` 을 지킨다 — 오류 화면의 탈출구가 PoS 터치 패널에서 눌리지 않으면
    설계가 요구한 "막다른 곳에 두지 않는다"가 문구로만 성립한다. */
-.deep-state-action { min-height: var(--touch-min); display: inline-flex; align-items: center; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); font-size: var(--t-sm); font-weight: 600; color: inherit; cursor: pointer; }
+.deep-state-action { min-height: var(--touch-min); display: inline-flex; align-items: center; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); font-size: var(--t-sm); font-weight: var(--w-strong); color: inherit; cursor: pointer; }
 
 /* 라우트 바운더리(`app/error.tsx`·`not-found.tsx`·`global-error.tsx`)는 셸 **밖**에서
    그려진다 — 레이아웃이 무너졌을 수도 있으므로 자체 여백을 갖는다. */
 .error-boundary { max-width: 560px; margin: 0 auto; padding: var(--s-7) 20px; }
 
-.sched-board, .chk-board { display: grid; gap: var(--s-4); align-content: start; }
-.sched-summary { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: 0; }
-.sched-summary > div { flex: 1 1 120px; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.sched-summary dt { color: var(--sub); font-size: var(--t-caption); }
-.sched-summary dd { margin: 2px 0 0; font-size: var(--t-h3); font-weight: 700; }
+/* 🔴 `.reg-board` 와 **같은 결함**이었다 — 320px 에서 그릇 280px 안에 트랙 **534px**
+   (실측 2026-08-26). 암시적 컬럼이 `auto` 로 잡히고 그 최솟값이 min-content 라, 안쪽
+   `.stats`(167px × 3)가 못 줄면 트랙이 그만큼 커지고 `.pos-content` 가 잘라낸다.
+   ⚠️ 이 결함은 **자료가 있어야 드러난다.** 매장을 안 고른 채 재면 근무표가 비어 있어
+      트랙이 작고, 그때의 "이상 없음" 은 빈 화면에 대한 진술이다 — 실제로 한 번 그렇게
+      놓쳤다([[ambient-state-makes-local-green-lie]]).
+   🔒 `.chk-board`·`.margin-board` 는 지금 걸리지 않지만 **같은 모양**이다. 하나씩 쫓으면
+      다음 화면에서 또 나온다 — 구조가 같으면 같이 막는다. */
+.sched-board, .chk-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
+/* 🔴 `.sched-summary` 4규칙이 여기 있었다 — 소비자 0건 (리뷰 F-12).
+      근무표를 표로 옮긴 재설계의 잔해다. */
+
 
 /* 근무표 칸 (PLAN_55 Phase C4) — 하루에 두 번 서는 경우가 있어 세로로 쌓는다.
    🔒 한 줄로 이어 붙이면 오전·오후가 한 덩어리 문자열이 되어 어느 쪽이 겹치는지 안 보인다. */
 .sched-cell { display: grid; gap: var(--s-1); }
 .sched-shift { display: block; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
-.sched-draft { display: grid; gap: 10px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+/* 🔒 `.sched-board` 를 푸니 **그 안의 이것이 드러났다** (320px: 그릇 278px < 트랙 500px).
+   같은 결함이 층층이 있으면 바깥부터 하나씩 드러난다 — 그래서 한 번 고치고 끝내지 말고
+   센서를 다시 돌린다. */
+.sched-draft { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
 .sched-draft header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
-.sched-draft h3 { margin: 0; font-size: var(--t-body); font-weight: 700; }
-.sched-draft h4 { margin: 0 0 var(--s-1); font-size: var(--t-sm); font-weight: 700; }
-.sched-counts { margin: 0; color: var(--sub); font-size: var(--t-sm); }
+.sched-draft h3 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
+.sched-draft h4 { margin: 0 0 var(--s-1); font-size: var(--t-sm); font-weight: var(--w-title); }
 
 /* 🔒 확정을 막는 사유는 눈에 띄어야 한다 — 접히면 점주는 왜 못 누르는지 모른 채 민다. */
 /* 근무표 히트 셀 (PLAN_56 Phase 7).
@@ -1124,7 +1609,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 🔒 휴무는 **비어 있음**이지 경고가 아니다 — 색을 주면 쉬는 날이 문제처럼 보인다. */
 .heat--off { color: var(--sub); border-color: transparent; background: transparent; text-align: center; }
 .heat--vacant { color: var(--st-error-fg); background: var(--st-error-bg); border-color: var(--st-error-fg); }
-.heat-tag { display: inline-block; padding: 0 var(--s-1); border-radius: var(--r-sm); color: var(--st-wait-fg); background: var(--st-wait-bg); font-size: var(--t-caption); font-weight: 700; }
+.heat-tag { display: inline-block; padding: 0 var(--s-1); border-radius: var(--r-sm); color: var(--st-wait-fg); background: var(--st-wait-bg); font-size: var(--t-caption); font-weight: var(--w-title); }
 .heat-tag--warn { color: var(--st-error-fg); background: var(--st-error-bg); }
 .sched-who { display: grid; gap: var(--s-1); }
 /* 허브 근무표 카드의 7칸 (PLAN_56 Phase 7).
@@ -1150,11 +1635,11 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .sched-gaps li { font-size: var(--t-sm); }
 
 .chk-board section { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.chk-board h3 { margin: 0; font-size: var(--t-body); font-weight: 700; }
+.chk-board h3 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 /* 🔴 이행률 (PLAN_55 Phase C7) — 이 화면의 답이다. 나머지는 그 답의 근거다.
       🔒 숫자를 막대 **위**에 둔다. 막대만 있으면 대략만 읽히고, 대략은 비교가 안 된다. */
 .chk-rate { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.chk-rate-k { color: var(--sub); font-size: var(--t-sm); font-weight: 600; }
+.chk-rate-k { color: var(--sub); font-size: var(--t-sm); font-weight: var(--w-strong); }
 .chk-rate-k b { color: var(--ink); font-size: var(--t-h3); font-variant-numeric: tabular-nums; }
 .chk-exceptions li:first-child, .chk-judgments li:first-child, .chk-auto li:first-child { border-top: 0; }
 /* 판정 버튼 묶음 (PLAN_57 Phase 4). 🔒 표 안이라 **줄바꿈하지 않는다** — 행 높이가
@@ -1169,15 +1654,19 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 @keyframes reg-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 /* 🔒 애니메이션을 끄고 싶은 사용자에게는 끈다 — 움직임이 불편한 사용자가 실제로 있다. */
 @media (prefers-reduced-motion: reduce) { .reg-skeleton-bar { animation: none; } }
+/* 🔒 자동 처리 권한 표가 들어올 자리를 **미리 잡는다**(리뷰 E-03). 높이는 실제 표(기능
+   10행)에 맞춘 근사치다 — 정확히 같을 필요는 없고, 아래 패널이 화면 밖으로 밀려나지
+   않으면 된다. 값을 0으로 두면 이 규칙이 있으나 마나이므로 센서가 그것을 잰다. */
+.policy-matrix-hold { min-height: 520px; margin-bottom: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
 
 /* ─── `B1a` 약관·개인정보 동의 ────────────────────────────────────────────── */
 
 /* 🔒 셸 밖 화면이다 — 아직 제품을 쓰기로 하지 않은 사람에게 내비를 보여 주지 않는다. */
 .consent-page { max-width: 560px; margin: 0 auto; padding: 40px 20px; }
 .consent-gate { display: grid; gap: var(--s-3); }
-.consent-gate-title { margin: 0; font-size: 22px; font-weight: 800; }
+.consent-gate-title { margin: 0; font-size: 22px; font-weight: var(--w-display); }
 .consent-gate-lead { margin: 0; color: var(--sub); font-size: 14px; }
-.consent-gate-error { margin: 0; color: var(--st-error-fg); font-size: var(--t-sm); font-weight: 600; }
+.consent-gate-error { margin: 0; color: var(--st-error-fg); font-size: var(--t-sm); font-weight: var(--w-strong); }
 .consent-list { display: grid; gap: var(--s-1); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
 /* 🔒 행 전체가 라벨이다 — 체크박스만 누를 수 있으면 터치 화면에서 표적이 너무 작다. */
 .consent-row label { display: flex; align-items: flex-start; gap: 10px; min-height: var(--touch-min); padding: 10px var(--s-3); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
@@ -1191,15 +1680,15 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 
 .store-detail { display: grid; gap: var(--s-4); align-content: start; }
 .store-detail-head { display: grid; gap: 6px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.store-detail-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.store-detail-head h2 { margin: 0; font-size: 18px; font-weight: var(--w-display); }
 /* 🔒 등록 상태와 지도 상태는 **다른 축**이라 나란히 둔다 — 합치면 "위치는 확정됐는데
    확정에 실패한" 매장을 표현할 방법이 사라진다. */
 .store-detail-stages { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s-1) 0 0; }
 .store-detail-blockers { padding: var(--s-4); border: 1px solid var(--st-wait-fg); border-radius: var(--r-md); background: var(--st-wait-bg); }
-.store-detail-blockers h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--st-wait-fg); }
+.store-detail-blockers h3 { margin: 0 0 6px; font-size: 14px; font-weight: var(--w-title); color: var(--st-wait-fg); }
 .store-detail-blockers ul { margin: 0; padding-left: 18px; font-size: var(--t-sm); }
 .store-detail-actions { display: grid; gap: var(--touch-gap); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
-.store-detail-actions h3 { margin: 0; font-size: 14px; font-weight: 700; }
+.store-detail-actions h3 { margin: 0; font-size: 14px; font-weight: var(--w-title); }
 
 /* ─── 근태 예외 검토 · A2 정정 결정 `F04` (PLAN_54 C6 Phase 2) ────────────────── */
 
@@ -1232,7 +1721,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 
 /* ─── 근무표 작성 `F03` (PLAN_54 C6 Phase 4) ──────────────────────────────── */
 
-.sched-authoring-step { margin: var(--s-2) 0 0; font-size: var(--t-sm); font-weight: 700; color: var(--sub); }
+.sched-authoring-step { margin: var(--s-2) 0 0; font-size: var(--t-sm); font-weight: var(--w-title); color: var(--sub); }
 /* 🔒 `.gate-row` 는 flex 다 — grid 문법을 얹으면 조용히 무시되고 좁은 폭에서 잘린다. */
 .sched-assign-row { flex-wrap: wrap; }
 .sched-assign-fields { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
@@ -1253,19 +1742,19 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── Block — 구획 ─────────────────────────────────────────────────────────── */
-.blk { padding: var(--s-5); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
-.blk[data-tone='flat'] { padding: 0; background: transparent; border-color: transparent; }
-.blk[data-tone='alert'] { background: var(--st-error-bg); border-color: var(--st-error-fg); }
-.blk-h { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); }
-.blk-h h2 { margin: 0; font-size: var(--t-lead); font-weight: 700; letter-spacing: 0; }
-.blk-sp { flex: 1 1 auto; }
 
 /* ── Stat — 지표 타일 ─────────────────────────────────────────────────────── */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: var(--s-4); }
 .stat { min-width: 0; }
-.stat-k { color: var(--sub); font-size: var(--t-caption); font-weight: 600; }
+/* 🔴 좁아진 칸에서 한국어가 **어절 한가운데서** 꺾였다 — `검토 대기 초` / `안`,
+   `아직 없` / `음`(320px 실측 2026-08-26 · 리뷰 C-09). 한글은 기본값이 음절 단위
+   줄바꿈이라 부자연스러운 자리에서 끊긴다.
+   🔒 새 규칙이 아니다 — `.tbl td`(같은 파일)가 `고객 캠페` / `인` 을 겪고 이미 쓰고 있다.
+      같은 처방을 지표 라벨·값·설명과 안내 문구로 넓힌다. */
+.stat-k, .stat-v, .stat-d, .reg-hint { word-break: keep-all; overflow-wrap: break-word; }
+.stat-k { color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); }
 /* 🔒 `tabular-nums` — 숫자가 흔들리면 타일끼리 비교가 안 된다(`_설계브리프` §3.1). */
-.stat-v { margin-top: var(--s-1); font-size: var(--t-h2); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.stat-v { margin-top: var(--s-1); font-size: var(--t-h2); font-weight: var(--w-display); font-variant-numeric: tabular-nums; line-height: 1.15; }
 .stat-d { margin-top: var(--s-1); color: var(--sub); font-size: var(--t-caption); line-height: 1.45; }
 .stat[data-tone='urgent'] .stat-v { color: var(--st-error-fg); }
 .stat[data-tone='up'] .stat-v { color: var(--brand-dark); }
@@ -1278,7 +1767,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
       좁은 화면은 한 단 — `auto-fit` 이 알아서 접으므로 미디어쿼리를 따로 두지 않는다. */
 .kv-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 var(--s-5); margin-top: var(--s-3); }
 .kv-k { flex: 0 0 auto; min-width: 96px; color: var(--sub); font-size: var(--t-sm); }
-.kv-v { flex: 1 1 auto; min-width: 0; font-size: var(--t-body); font-weight: 600; }
+.kv-v { flex: 1 1 auto; min-width: 0; font-size: var(--t-body); font-weight: var(--w-strong); }
 
 /* ── DataTable — 표 ───────────────────────────────────────────────────────── */
 /* 🔒 가로 스크롤은 **표 안에서만**. 본문이 가로로 밀리면 PoS 에서 되찾을 방법이 없다. */
@@ -1295,7 +1784,7 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .tbl { width: 100%; border-collapse: collapse; }
 /* 화면에서는 숨고 스크린리더에는 남는다 — 표의 접근 가능한 이름. */
 .tbl-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.tbl th { padding: var(--s-2) var(--s-3); color: var(--sub); font-size: var(--t-caption); font-weight: 600; text-align: left; border-bottom: 1px solid var(--line); }
+.tbl th { padding: var(--s-2) var(--s-3); color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); text-align: left; border-bottom: 1px solid var(--line); }
 /*
   🔴 좁은 열에서 단어가 **한가운데서** 잘렸다 — `고객 캠페` / `인` (실측 2026-08-25).
      한글은 기본값이 음절 단위 줄바꿈이라 부자연스러운 자리에서 꺾인다.
@@ -1329,13 +1818,30 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 /* 표 안 보조 요소 (PLAN_55 Phase C2 · 정본 `table.tb` 관용구).
    🔒 정본과 같은 규칙: 표 머리는 옅은 면, 본문 첫 열은 굵게, 행 안 보조설명은 한 단 작게. */
 .tbl thead th { background: var(--paper); white-space: nowrap; }
-.tbl td b { display: block; font-weight: 700; }
+.tbl td b { display: block; font-weight: var(--w-title); }
+/* 🔴 표의 행 대표 링크가 **15px** 였다(`/today` 결정 표의 케이스 제목, 리뷰 D-06).
+   그 행에서 유일하게 누를 것인데 글자 높이 그대로였다.
+   🔒 `.tbl-act .button` 은 이미 48 을 받고 있었다 — 같은 표 안에서 한쪽만 지켜졌다. */
+.tbl td a { display: inline-flex; align-items: center; min-height: var(--touch-min); }
 .tbl-sub { display: block; margin-top: 2px; color: var(--sub); font-size: var(--t-caption); line-height: 1.5; }
 .tbl-warn { display: block; margin-top: var(--s-1); color: var(--st-wait-fg); font-size: var(--t-caption); line-height: 1.5; }
+/* 🔒 **주의(대기)와 실패는 다른 색이다.** `.tbl-warn` 은 "주의가 필요한 정상 상태" 에
+   남기고, 그것이 실제 오류일 때만(`role=alert`) 예외색으로 올린다 — 역할이 사실이므로
+   클래스를 하나 더 만들지 않아도 된다. */
+.tbl-warn[role='alert'] { color: var(--st-error-fg); font-weight: var(--w-strong); }
+/* 🔴 **유예 카운트다운** (리뷰 A-06 · DC-05 ②). 되돌릴 수 있는 동안임을 말한다 —
+   대기색(`--st-wait-*`)이 맞는 자리다: 실패가 아니라 **지금 진행 중인 상태**다. */
+.tbl-grace { display: block; margin-top: var(--s-1); color: var(--st-wait-fg); font-size: var(--t-caption); font-weight: var(--w-strong); line-height: 1.5; }
+/* 🔴 **일괄 결정의 확인 단계** (리뷰 A-06 · DC-05 ①). 일괄바 바로 아래 서서 무엇이
+   포함되는지 말한다 — 위로 올라가는 배너로 두면 누른 자리에서 멀어진다(A-07 과 같은 병). */
+.bulk-confirm { display: grid; gap: var(--s-2); margin-bottom: var(--s-3); padding: var(--s-4); border: 1px solid var(--st-wait-fg); border-radius: var(--r-md); background: var(--st-wait-bg); }
+.bulk-confirm-title { margin: 0; color: var(--ink); font-size: var(--t-body); font-weight: var(--w-title); }
+.bulk-confirm-what { display: grid; gap: var(--s-1); margin: 0; padding-left: var(--s-4); color: var(--ink); font-size: var(--t-sm); line-height: 1.6; }
+.bulk-confirm-act { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; }
 /* 🔒 조작 요소는 PoS 최소 48px 를 유지한다 — 표 안이라고 작아지면 장갑 낀 손이 못 누른다. */
 .tbl-act { display: inline-flex; flex-wrap: wrap; gap: var(--s-2); justify-content: flex-end; }
 .tbl-act .button { min-height: var(--touch-min); padding: var(--s-2) var(--s-3); font-size: var(--t-caption); }
-.tbl input[type='checkbox'] { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); cursor: pointer; }
+/* 🔒 크기·여백·커서는 위 전역 규칙이 소유한다. 이 자리에 다시 적으면 네 벌이 된다. */
 
 /* ── ProgressBar — 진행률 ─────────────────────────────────────────────────── */
 .bar { height: 6px; overflow: hidden; background: var(--line); border-radius: var(--r-pill); }
@@ -1348,21 +1854,21 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 .tl-i::before { position: absolute; top: 4px; left: -5px; width: 8px; height: 8px; background: var(--line); border-radius: var(--r-pill); content: ''; }
 .tl-i[data-done='true'] { border-left-color: var(--st-done-fg); }
 .tl-i[data-done='true']::before { background: var(--st-done-fg); }
-.tl-t { display: block; font-size: var(--t-sm); font-weight: 700; }
+.tl-t { display: block; font-size: var(--t-sm); font-weight: var(--w-title); }
 .tl-d { display: block; margin-top: var(--s-1); color: var(--sub); font-size: var(--t-caption); }
 
 /* ── Stepper — 수량 (PLAN_55 Phase C5) ────────────────────────────────────
    🔒 버튼은 `--touch-min` 을 지킨다. PoS 는 한 손으로 두드리는 화면이고, 정본
       `_설계브리프` §3.1 이 조작 요소 최소 크기를 그 값으로 정한다. */
 .step { min-width: 0; }
-.step-k { display: block; margin-bottom: var(--s-1); color: var(--sub); font-size: var(--t-caption); font-weight: 600; }
+.step-k { display: block; margin-bottom: var(--s-1); color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); }
 .step-row { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--paper); }
-.step-b { min-width: var(--touch-min); min-height: var(--touch-min); color: var(--ink); font-size: var(--t-lead); font-weight: 700; line-height: 1; background: var(--panel); border: 0; cursor: pointer; }
+.step-b { min-width: var(--touch-min); min-height: var(--touch-min); color: var(--ink); font-size: var(--t-lead); font-weight: var(--w-title); line-height: 1; background: var(--panel); border: 0; cursor: pointer; }
 .step-b:hover:not(:disabled) { background: var(--brand-bg); }
 /* 🔒 잠긴 버튼은 **눌리지 않는다는 것이 보여야** 한다. 색만 흐리면 눌러 보고 나서야 안다. */
 .step-b:disabled { color: var(--sub); cursor: not-allowed; opacity: .5; }
 .step-i { width: 72px; min-width: 0; padding: 0 var(--s-2); color: var(--ink); font-size: var(--t-body); font-variant-numeric: tabular-nums; text-align: center; background: transparent; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-.step-i:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.step-i:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
 /* ── BulkBar — 일괄 처리 ──────────────────────────────────────────────────── */
 /* 🔒 `--touch-min` — PoS 조작요소 하한. 일괄 승인은 장갑 낀 손으로도 눌러야 한다. */
@@ -1370,54 +1876,85 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
    어떤 표에 대한 선택인지 사라진다 — 한 화면에 표가 둘 이상일 때 실제로 갈린다.
    🔒 좁은 폭에서 줄바꿈한다 — 안 하면 버튼이 밖으로 밀려 PoS 가로 스크롤이 된다. */
 .bulkbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); min-height: var(--touch-min); margin-bottom: var(--s-3); padding: var(--s-2) var(--s-3); color: var(--brand-dark); background: var(--brand-bg); border: 1px solid var(--brand); border-radius: var(--r-md); }
-.bulkbar-n { font-size: var(--t-sm); font-weight: 700; }
+.bulkbar-n { font-size: var(--t-sm); font-weight: var(--w-title); }
+/* 🔴 종전에 `.blk-sp` 를 빌려 쓰고 있었다 — 그 클래스의 임자(`Block`)를 Phase 9 에서
+   지우자 **밀대가 사라져 버튼이 왼쪽에 붙었다**(리뷰 F-12 뒷정리). `style-classes.test.ts`
+   가 잡아 줬다. 남의 컴포넌트 클래스를 빌리면 그 컴포넌트가 죽을 때 조용히 따라 깨진다. */
+.bulkbar-sp { flex: 1 1 auto; }
 
 /* ── AlertBanner — 긴급 ───────────────────────────────────────────────────── */
-.alertbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding: var(--s-4); background: var(--st-error-bg); border: 1px solid var(--st-error-fg); border-radius: var(--r-md); }
-.alertbar-body { flex: 1 1 240px; min-width: 0; }
-.alertbar-t { font-size: var(--t-body); font-weight: 800; color: var(--st-error-fg); }
-.alertbar-d { margin-top: var(--s-1); color: var(--ink); font-size: var(--t-sm); line-height: 1.5; }
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   대화 표면 (PLAN_55 Phase 5.C · SPEC_에이전트_대화표면_v2 §3·§4·§5)
+   대화 표면 (PLAN_55 Phase 5.C · PLAN_58 Phase A1 · SPEC_에이전트_대화표면_v2 §3·§4·§5)
 
-   🔴 **채팅 UI 의 관습을 들여오지 않는다.** 말풍선도, 무한 로그도, 우하단 플로팅
-      버블도 없다. 응답 4유형 중 셋이 종결형이라 실제 상호작용은 대화가 아니라
-      **질의**이고, 채팅처럼 그리면 ① 6턴째에 못 읽고 ② 상담 위젯처럼 보이고
-      ③ 화면과 경쟁한다.
+   🔴 **채팅 UI 의 관습을 들여오지 않는다.** 말풍선도, 무한 로그도 없다. 응답 4유형 중
+      셋이 종결형이라 실제 상호작용은 대화가 아니라 **질의**이고, 채팅처럼 그리면
+      ① 6턴째에 못 읽고 ② 화면과 경쟁한다.
 
-   🔒 **입구는 셸 크롬**(`.pos-head` 안)이다. 본문을 가리지 않고 문맥을 싣는다.
+   🔴 **앵커는 우하단이다** (사용자 결정 2026-08-26). 종전 판본은 헤더 우측 입구 +
+      전체높이 우측 드로어였고, 주석이 우하단을 *"상담 위젯의 형태"* 라며 거부했다.
+      그 판단에서 **위치와 형태를 갈랐다**: 상담 위젯으로 보이게 만드는 것은 좌표가
+      아니라 **라벨 없는 원형 버블**이다 — 무엇을 물을 수 있는지 안 알려 주니까.
+      그래서 옮긴 것은 앵커뿐이고 라벨·정보구조(최신 1건 전체 + 나머지 접기)는 그대로다.
+
+   🔒 **그리고 이 변경은 두 폭의 형태를 하나로 모은다.** 종전에는 ≤1199 에서만 바닥
+      시트였고 데스크톱만 전체높이 드로어라, **같은 기능이 폭에 따라 다른 물건**이었다.
+
+   🔒 `--brand` 위에 흰 글자를 얹지 않는다(4.01:1, AA 미달). 면과 글자를 겸하는 것은
+      `--brand-dark`(5.06:1) 뿐이다 — `brand-tokens.test.ts` 가 강제한다.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── 진입 버튼 ────────────────────────────────────────────────────────────── */
-/* 🔒 `margin-left:auto` 로 제목 우측에 붙는다. 라벨은 그 화면의 **대표 질문**이다. */
-.asst-entry { display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); margin-left: auto; padding: 0 var(--s-4); color: var(--brand-dark); font-size: var(--t-sm); font-weight: 700; background: var(--brand-bg); border: 1px solid transparent; border-radius: var(--r-pill); cursor: pointer; }
-.asst-entry:hover { border-color: var(--brand-dark); }
-.asst-entry-icon { display: grid; place-items: center; width: 20px; height: 20px; color: #fff; font-size: var(--t-caption); font-weight: 800; background: var(--brand-dark); border-radius: var(--r-pill); }
+/* ── 진입 버튼 — 우하단 앵커 ──────────────────────────────────────────────── */
+/* 🔒 **라벨이 본체다.** 그 화면의 대표 질문(`entryLabelFor`)을 그대로 띄우므로,
+   눌러야 무엇이 나오는지 누르기 전에 안다. 아이콘만 남는 것은 ≤520px 뿐이다. */
+.asst-entry { position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: 41; display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); padding: 0 var(--s-5) 0 var(--s-3); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); text-align: left; background: var(--brand-dark); border: 0; border-radius: var(--r-pill); box-shadow: var(--e-1); cursor: pointer; }
+/* 🔒 hover 로만 드러나는 정보를 만들지 않는다 — PoS 터치 패널에는 hover 가 없다.
+   여기서 바뀌는 것은 깊이뿐이고, 라벨은 처음부터 전부 보인다. */
+.asst-entry:hover { box-shadow: var(--e-2); }
+.asst-entry:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* 🔴 포커스된 조작요소를 덮고 있을 때 비켜선다 (리뷰 D-02 · WCAG 2.2 AA 2.4.11).
+   🔒 `visibility: hidden` 이 아니라 투명이다 — 숨기면 탭 순서에서 빠져 **다시 포커스를
+      줄 수 없고**, 그러면 영원히 안 돌아온다. 투명해도 포커스는 받을 수 있고, 받는
+      순간 비켜설 이유가 없어져 되돌아온다. */
+.asst-entry[data-yield='true'] { opacity: 0; pointer-events: none; }
+.asst-entry[data-yield='true']:focus-visible { opacity: 1; pointer-events: auto; }
+/* 열려 있는 동안은 눌린 상태로 남는다 — 패널과 입구가 한 물건임을 색으로 잇는다. */
+.asst-entry[aria-expanded='true'] { color: var(--brand-dark); background: var(--brand-bg); box-shadow: var(--e-1); }
+.asst-entry[aria-expanded='true'] .asst-entry-icon { color: var(--on-brand); background: var(--brand-dark); }
+.asst-entry-icon { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; color: var(--brand-dark); background: var(--on-brand); border-radius: var(--r-pill); }
+.asst-entry-icon svg { width: 18px; height: 18px; }
 /* 🔒 좁은 폭에서 라벨만 접고 버튼은 남긴다 — 입구 자체가 사라지면 안 된다. */
 .asst-entry-label { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ── 패널 — FHD 는 우측 상주, 4:3 은 시트 ─────────────────────────────────── */
-/* 🔴 **전체화면을 쓰지 않는다.** 레일(72px)과 헤더를 덮으면 홈으로 가는 길이 화면에서
-   사라진다(`AppShell.tsx:4` 불변식). 시트로 하면 뒤에 화면이 남아 답과 화면이 **동시에**
-   보인다 — "화면을 대체하지 않는다"가 가장 중요한 기기에서 참이 된다. */
+/* ── 패널 — 입구 위에 뜨는 카드 ───────────────────────────────────────────── */
+/* 🔴 **전체화면도, 전체높이 드로어도 아니다.** 레일과 헤더를 덮으면 홈으로 가는 길이
+   화면에서 사라진다(`AppShell.tsx:4` 불변식). 떠 있는 카드는 뒤에 화면이 남아 답과
+   화면이 **동시에** 보인다 — "화면을 대체하지 않는다"가 참이 되는 형태다.
+   `assistant-panel.spec.ts` 가 레일·헤더 비침범을 좌표로 잰다. */
 /* 🔒 **패널 자체는 스크롤하지 않는다.** 통째로 스크롤시키면 결과가 길어질 때
    입력이 위로 밀려 사라진다 — 1024×768 실측에서 `send.top = -152` 였다.
    SPEC §3 의 *"입력 (항상 위)"* 는 이 한 줄이 지킨다. */
-.asst-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; display: flex; flex-direction: column; gap: var(--s-4); width: min(380px, 100vw); padding: var(--s-5); background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--e-1); overflow: hidden; }
+/* 🔒 아래 여백은 **입구 높이 + 간격**이다. 겹치면 열고 나서 닫을 곳이 없다. */
+.asst-panel { position: fixed; right: var(--s-5); bottom: calc(var(--touch-min) + var(--s-5) + var(--s-3)); z-index: 40; display: flex; flex-direction: column; gap: var(--s-4); width: min(420px, calc(100vw - var(--rail) - var(--s-6))); max-height: min(72vh, 640px); padding: var(--s-5); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--e-2); overflow: hidden; }
 
-.asst-head { display: flex; align-items: center; gap: var(--s-3); }
-.asst-head h2 { flex: 1 1 auto; margin: 0; font-size: var(--t-lead); font-weight: 700; }
-.asst-close { min-height: var(--touch-min); padding: 0 var(--s-3); color: var(--sub); font-size: var(--t-sm); font-weight: 600; background: none; border: 0; cursor: pointer; }
+/* 제목 줄 — 아래 경계선으로 입력과 갈라 놓는다. 종전에는 경계가 없어 제목·입력·칩이
+   같은 무게로 흘렀고, 그것이 "정리가 안 됐다"의 기계적 원인이었다. */
+.asst-head { display: flex; align-items: center; gap: var(--s-3); padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); }
+.asst-head h2 { flex: 1 1 auto; margin: 0; font-size: var(--t-lead); font-weight: var(--w-title); letter-spacing: -.01em; }
+/* 🔒 **글자 `닫기` 를 유지한다** — × 아이콘을 쓰려면 스프라이트에 없는 심볼을 새로
+   만들어야 하고, 이 앱은 길찾기를 한국어 낱말로 하는 쪽을 이미 골랐다(`no-jargon`).
+   바뀐 것은 형태뿐이다: 맨 글자 → 눌러 보이는 면. */
+.asst-close { min-height: var(--touch-min); padding: 0 var(--s-3); color: var(--sub); font-size: var(--t-sm); font-weight: var(--w-strong); background: none; border: 1px solid transparent; border-radius: var(--r-pill); cursor: pointer; }
+.asst-close:hover { color: var(--ink); background: var(--paper); border-color: var(--line); }
 
 /* ── 입력 ─────────────────────────────────────────────────────────────────── */
 .asst-head, .asst-form, .asst-chips { flex: 0 0 auto; }
 .asst-form { display: flex; gap: var(--s-2); }
 .asst-input { flex: 1 1 auto; min-width: 0; min-height: var(--touch-min); padding: 0 var(--s-3); color: var(--ink); font-size: var(--t-body); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); }
-.asst-input:focus { border-color: var(--brand-dark); outline: none; }
+.asst-input:focus { border-color: var(--brand-dark); }
 /* 🔒 전송 버튼은 **항상 보인다** — PoS 는 물리 키보드가 없을 수 있다. */
-.asst-send { flex: 0 0 auto; white-space: nowrap; min-height: var(--touch-min); padding: 0 var(--s-4); color: #fff; font-size: var(--t-sm); font-weight: 700; background: var(--brand-dark); border: 0; border-radius: var(--r-md); cursor: pointer; }
+.asst-send { flex: 0 0 auto; white-space: nowrap; min-height: var(--touch-min); padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border: 0; border-radius: var(--r-md); cursor: pointer; }
 /* 🔒 비활성도 **읽혀야 한다**. `--line` 면 위의 `--sub` 는 4.30:1 로 AA 미달이었다
    (브라우저 실측 2026-08-25). 옅은 브랜드 면으로 바꾸면 4.90:1 이 되고, 비활성처럼
    보이는 성질(채도 낮음·커서 없음)은 그대로다. */
@@ -1425,20 +1962,49 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 
 /* ── 첫 사용 제안 ─────────────────────────────────────────────────────────── */
 .asst-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
-.asst-chips button { min-height: 36px; padding: 0 var(--s-3); color: var(--brand-dark); font-size: var(--t-caption); font-weight: 600; background: var(--brand-bg); border: 0; border-radius: var(--r-pill); cursor: pointer; }
+/* 🔒 테두리를 준다. 종전에는 `--brand-bg` 단색뿐이라 흰 패널 위에서 **경계가 1.08:1**
+   이었다 — 칩인지 그냥 글자인지 구별이 안 됐다. 글자색은 그대로 5.06:1 이므로 읽히기는
+   했고, 그래서 대비 센서도 통과했다(면과 글자는 다른 질문이다).
+   ⚠️ 이 주석에 **hex 값을 적지 마라** — `brand-tokens.test.ts` 가 `:root` 밖의 리터럴을
+      세는데, 설명으로 적은 값도 똑같이 걸린다(실제로 걸렸다). */
+.asst-chips button { min-height: 36px; padding: 0 var(--s-3); color: var(--brand-dark); font-size: var(--t-caption); font-weight: var(--w-strong); background: var(--brand-bg); border: 1px solid transparent; border-radius: var(--r-pill); cursor: pointer; }
+.asst-chips button:hover { border-color: var(--brand-dark); }
+/* 답변이 있는 동안의 칩은 **다음 질문의 입구**라 한 단 낮춘다 — 처음 열었을 때의 칩과
+   같은 무게로 두면 방금 받은 답과 경쟁한다(`.asst-chips[data-compact]`). */
+.asst-chips[data-compact='true'] { padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.asst-chips[data-compact='true'] button { color: var(--sub); background: var(--paper); border-color: var(--line); }
+.asst-chips[data-compact='true'] button:hover { color: var(--brand-dark); border-color: var(--brand-dark); }
 
 /* ── 결과 ─────────────────────────────────────────────────────────────────── */
 /* 🔒 스크롤은 **여기서만** 일어난다(위 주석 참조). */
 .asst-result { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--s-3); overflow: hidden auto; }
-.asst-question { margin: 0; color: var(--sub); font-size: var(--t-caption); font-weight: 600; }
-.asst-pending { margin: 0; color: var(--sub); font-size: var(--t-sm); }
+/* 🔒 **답 위에 질문을 다시 적는 것은 장식이 아니다.** 칩으로 물으면 점주는 자기가 무엇을
+   눌렀는지 모른 채 답을 읽게 되고, 이전 질문을 펼쳤을 때는 이것이 유일한 구분자다.
+   따옴표를 면으로 대신해 답과 같은 무게로 흐르지 않게 한다. */
+.asst-question { margin: 0; padding: var(--s-2) var(--s-3); color: var(--ink); font-size: var(--t-sm); font-weight: var(--w-strong); background: var(--brand-bg); border-radius: var(--r-sm); }
+/* 🔒 **스피너가 아니라 문장**이다(무엇을 하는 중인지 말한다). 다만 정지한 회색 한 줄은
+   "멈췄다"로도 읽히므로 숨쉬는 점 세 개를 붙인다 — 진행률을 **지어내지 않으면서**
+   살아 있음만 보인다. */
+.asst-pending { display: flex; align-items: center; gap: var(--s-2); margin: 0; color: var(--sub); font-size: var(--t-sm); }
+.asst-pending::before { content: ''; flex: 0 0 auto; width: 8px; height: 8px; background: var(--brand-dark); border-radius: var(--r-pill); animation: asst-breathe 1.2s ease-in-out infinite; }
+@keyframes asst-breathe { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
+/* ⚠️ 전정 장애·멀미 설정을 존중한다. 애니메이션을 끄되 **점은 남긴다** — 없애면 그
+   자리가 비어 레이아웃이 흔들린다. */
+@media (prefers-reduced-motion: reduce) {
+  .asst-pending::before { animation: none; opacity: 1; transform: none; }
+}
 .asst-empty { margin: 0; color: var(--sub); font-size: var(--t-sm); line-height: 1.6; }
 
 /* 🔒 **네 유형을 다르게 그린다.** 같은 카드로 그리면 "승인 대기를 만들었다"와
    "확인 못 했다"가 같은 무게로 읽힌다. */
-.asst-card { padding: var(--s-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); }
-.asst-kind { margin: 0 0 var(--s-2); color: var(--sub); font-size: var(--t-caption); font-weight: 700; }
-.asst-text { margin: 0; color: var(--ink); font-size: var(--t-body); font-weight: 500; line-height: 1.65; font-variant-numeric: tabular-nums; }
+/* 🔴 종전에는 `--panel`(#fff) 카드가 `--panel` 패널 위에 놓여 **면이 같았다** — 경계가
+   1px 선 하나뿐이라 카드가 물건으로 안 읽히고 글자 덩어리로 보였다. 웜 오프화이트로
+   내려 패널과 갈라 놓는다(`--paper` 대 `--panel` = 눈에 보이는 최소 단차).
+   ⚠️ 대비 센서는 이것을 못 잡는다 — 검사 대상은 **글자 대 배경**이고 그건 처음부터
+   통과였다. 면과 면 사이는 다른 질문이다. */
+.asst-card { padding: var(--s-4); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); }
+.asst-kind { margin: 0 0 var(--s-2); color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-title); }
+.asst-text { margin: 0; color: var(--ink); font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1.65; font-variant-numeric: tabular-nums; }
 
 /* 🔒 제안 = **사용자 행동색(파랑)**. 빨강(예외)이 아니다 — 승인 대기는 예외가 아니라
    "당신이 눌러야 하는 것"이다. */
@@ -1452,40 +2018,73 @@ h1 { max-width: 900px; margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weig
 
 /* ── 승인 행 ──────────────────────────────────────────────────────────────── */
 .asst-approval { margin-top: var(--s-3); }
-.asst-approval-head { margin: 0 0 var(--s-2); color: var(--st-user-fg); font-size: var(--t-sm); font-weight: 800; }
-.asst-approval-cta { display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); color: #fff; font-size: var(--t-sm); font-weight: 700; background: var(--brand-dark); border-radius: var(--r-pill); }
+.asst-approval-head { margin: 0 0 var(--s-2); color: var(--st-user-fg); font-size: var(--t-sm); font-weight: var(--w-display); }
+.asst-approval-cta { display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); background: var(--brand-dark); border-radius: var(--r-pill); }
 
 /* ── 근거 ─────────────────────────────────────────────────────────────────── */
 .asst-evi { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line); }
 /* 🔒 hover 전용 기능을 두지 않는다 — 터치 패널에 hover 가 없다. 항상 보인다. */
-.asst-evi-toggle { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 36px; padding: 0; color: var(--sub); font-size: var(--t-caption); font-weight: 600; text-align: left; background: none; border: 0; cursor: pointer; }
-.asst-evi-cue { margin-left: auto; color: var(--brand-dark); font-weight: 700; }
+.asst-evi-toggle { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 36px; padding: 0; color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); text-align: left; background: none; border: 0; cursor: pointer; }
+.asst-evi-cue { margin-left: auto; color: var(--brand-dark); font-weight: var(--w-title); }
 .asst-evi-body { margin-top: var(--s-3); }
+/* 🔒 **`▸`/`▾` 문자를 쓰지 않는다.** 글꼴마다 크기·기준선이 달라 줄이 흔들리고, 일부
+   글꼴에서는 이모지로 렌더돼 색까지 바뀐다. 테두리로 그리면 `currentColor` 를 따라오고
+   회전 하나로 두 상태를 만든다 — 상태가 **하나의 사실**이라 어긋날 수가 없다. */
+.asst-evi-caret { flex: 0 0 auto; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--motion-base) var(--motion-ease); }
+.asst-evi-toggle[aria-expanded='true'] .asst-evi-caret { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .asst-evi-caret { transition: none; }
+}
 /* 🔒 계산식은 근거의 본체다 — 숫자만 보이면 어떻게 나왔는지 모른다. */
 .asst-evi-method { margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); color: var(--ink); font-size: var(--t-caption); background: var(--brand-bg); border-radius: var(--r-sm); }
 .asst-evi-links { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-3) 0 0; }
-.asst-evi-links a { color: var(--brand-dark); font-size: var(--t-caption); font-weight: 700; }
+.asst-evi-links a { color: var(--brand-dark); font-size: var(--t-caption); font-weight: var(--w-title); }
 
 /* ── 축약 이력 ────────────────────────────────────────────────────────────── */
 /* 🔒 이전 결과는 질문 한 줄로 접힌다. 전부 펼치면 오래된 답이 화면을 먹는다. */
 .asst-history { margin-top: auto; padding-top: var(--s-3); border-top: 1px solid var(--line); }
-.asst-history-toggle { min-height: 36px; padding: 0; color: var(--sub); font-size: var(--t-caption); font-weight: 600; background: none; border: 0; cursor: pointer; }
+.asst-history-toggle { min-height: 36px; padding: 0; color: var(--sub); font-size: var(--t-caption); font-weight: var(--w-strong); background: none; border: 0; cursor: pointer; }
 .asst-history-list { display: flex; flex-direction: column; gap: var(--s-3); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
 
 /* ── PoS 4:3 · 모바일 — 시트 ──────────────────────────────────────────────── */
 @media (max-width: 1199px) {
-  /* 🔴 62vh 시트. 뒤에 화면이 남고 레일·헤더가 살아 있다. */
-  /* 🔴 **레일을 덮지 않는다.** `left:0` 으로 두면 PoS 에 하드웨어 뒤로가기가 없는
-     기기에서 홈 도달 경로가 사라진다(`AppShell.tsx:4`). 전체화면을 거부한 이유가
-     정확히 그것인데, 시트로 바꾸면서 가로를 100vw 로 둬 같은 위반을 다시 만들었다
-     (1024×768 실측 2026-08-25). */
-  .asst-panel { top: auto; left: var(--rail); height: 62vh; width: auto; border-left: 0; border-top: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  /* 🔵 **여기서 형태를 갈라야 했던 이유가 사라졌다.** 종전에는 데스크톱이 전체높이
+     드로어였고 좁은 폭만 바닥 시트여서 이 블록이 형태를 통째로 바꿔야 했다. 지금은
+     양쪽 다 우하단 카드라, 남는 것은 **라벨 폭**뿐이다.
+     🔒 레일 비침범은 이제 형태가 아니라 `width` 의 `calc` 가 구조적으로 보장한다. */
   .asst-entry-label { max-width: 180px; }
 }
 
 @media (max-width: 520px) {
-  /* ⚠️ 여기서는 전폭이 맞다 — 모바일 셸의 이동 경로는 좌측 레일이 아니라 하단 탭이다. */
-  .asst-panel { left: 0; width: 100vw; height: 85vh; }
-  /* 🔒 아이콘만 남겨도 입구는 남는다. */
-  .asst-entry-label { display: none; }
+  /* 🔴 **여기서도 레일을 덮지 않는다.** 구 판본 주석은 *"모바일의 이동 경로는 좌측
+     레일이 아니라 하단 탭"* 이라며 `left:0; width:100vw` 를 뒀는데, 375px 실측에서
+     레일은 **72px 로 살아 있었다**(하단 탭이 아니다). 그 문장을 그대로 믿고 옮겼다면
+     `AppShell.tsx:4` 불변식을 모바일에서만 조용히 깨뜨렸을 것이다.
+     ⚠️ `assistant-panel.spec.ts` 는 1024 에서만 재므로 이 폭은 센서 밖이다. */
+  .asst-panel { right: var(--s-3); left: calc(var(--rail) + var(--s-3)); width: auto; max-height: 76vh; bottom: calc(var(--touch-min) + var(--s-3) + var(--s-3)); }
+  /* 🔒 아이콘만 남겨도 입구는 남는다 — 기능이 도달 불가가 되면 안 된다. */
+  .asst-entry { right: var(--s-3); bottom: var(--s-3); padding: 0 var(--s-3); }
+  /* 🔴 **라벨을 지우면 이 레포가 거부한 바로 그 형태가 된다.** `AppShell.tsx` 가
+     *"우하단을 상담 위젯으로 만드는 것은 위치가 아니라 **라벨 없는 원형 버블**이다 —
+     무엇을 물을 수 있는지 안 알려 주니까"* 라고 적어 놓고 위치만 옮겼는데, ≤520px 에서는
+     `display: none` 이 그 라벨을 지워 결국 버블이 됐다(375px 실측 2026-08-26).
+     🔒 지우지 말고 **줄인다** — 좁아도 무엇을 물을 수 있는지는 남는다. */
+  .asst-entry-label { max-width: 148px; }
+}
+
+/* 🔴 **하단 탭바가 생겼으므로 입구가 그 위로 올라가야 한다** (PLAN_59 Phase 2 · DC-01).
+   ⚠️ 이 블록은 위 두 미디어 쿼리(1199 · 520) **뒤에** 있어야 한다. 앞에 두면 같은
+      특정도라 나중 규칙이 이기고, 520 블록의 `bottom: var(--s-3)` 이 입구를 **탭바
+      밑에** 깐다 — 렌더는 성공하고 센서도 통과하는데 사람 눈에는 입구가 반쯤 가려진다.
+   🔒 패널의 `left: calc(var(--rail) + …)` 은 손대지 않는다. `--rail` 이 0 이 되므로
+      **토큰이 저절로 맞춘다** — 리터럴이었으면 여기서 또 고쳐야 했다. */
+@media (max-width: 768px) {
+  /* 🔴 **매장 이름이 `수` 한 글자로 잘렸다** (375px 실측 2026-08-26). 스위처를 헤더로
+     옮기며(Phase 2) 제목과 같은 줄에 뒀는데, 둘 다 `min-width: 0` 이라 좁아지면 스위처가
+     먼저 줄었다. 그 이름은 **이 화면이 무엇을 보고 있는지**이므로 가장 늦게 줄어야 한다
+     (A-02·A-04 가 요구한 바로 그 범위 표시다).
+     🔒 스위처는 안 줄이고, 대신 부제를 접는다 — 화면 이름은 `h1` 과 하단 탭에 이미 있다. */
+  .pos-head-store { flex: 0 0 auto; max-width: 60%; }
+  .asst-entry { bottom: calc(var(--tabbar-h) + var(--s-3)); }
+  .asst-panel { bottom: calc(var(--tabbar-h) + var(--touch-min) + var(--s-3)); }
 }

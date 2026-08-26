@@ -1,12 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState, useTransition } from 'react';
 
 import { storeBadge, type SwitchableStore } from '@/lib/store-context';
 
 /**
- * 매장 스위처 `E0` — 좌측 레일 상단 (설계 `42` §1.1 의 `storepick` 자리).
+ * 매장 스위처 `E0` — **상단 헤더** (PLAN_59 Phase 2 로 좌측 레일에서 옮겼다).
  *
  * 설계 목적 그대로: *"업장별 상태를 배지로 함께 보여 **왜 이 매장은 기능이 잠겨 있는지**를
  * 전환 시점에 바로 알게 한다."*
@@ -28,6 +28,52 @@ export function StoreSwitcher({
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  /*
+    🔴 **열린 목록에 Esc 도, 바깥 클릭도 없었다** (리뷰 D-05 · D-03 과 같은 형태).
+       그리고 `role="listbox"` + `role="option"` 을 선언해 놓고 화살표·Home·End 가
+       **하나도 구현돼 있지 않았다** — 스크린리더는 목록상자라고 안내하는데 그 역할이
+       약속하는 조작이 없으면 사용자는 자기가 잘못 눌렀다고 생각한다.
+
+    🔒 그래서 **역할을 실제 동작에 맞춰 내리고**(목록상자 → 펼침 버튼 + 버튼 목록)
+       팝업이라면 당연히 있어야 할 것을 채운다: Esc 로 닫고 **트리거로 포커스를 돌려주며**,
+       화살표로 항목 사이를 옮긴다. 버튼 목록이므로 Tab 도 그대로 동작한다.
+  */
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+    function onPointer(event: MouseEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onPointer);
+    };
+  }, [open]);
+
+  /** 목록 안에서 위·아래·Home·End 로 항목을 옮긴다. */
+  function moveFocus(event: ReactKeyboardEvent<HTMLUListElement>) {
+    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const items = [...(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))];
+    if (items.length === 0) return;
+    event.preventDefault();
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === 'Home' ? 0
+      : event.key === 'End' ? items.length - 1
+        : event.key === 'ArrowDown' ? (at + 1 + items.length) % items.length
+          : (at - 1 + items.length) % items.length;
+    items[next]?.focus();
+  }
 
   const selected = stores.find((store) => store.id === selectedId) ?? null;
 
@@ -69,12 +115,12 @@ export function StoreSwitcher({
   const badge = storeBadge(selected);
 
   return (
-    <div className="pos-storepick">
+    <div className="pos-storepick" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="pos-storepick-current"
         aria-expanded={open}
-        aria-haspopup="listbox"
         disabled={pending}
         onClick={() => setOpen((value) => !value)}
       >
@@ -88,15 +134,14 @@ export function StoreSwitcher({
       {!badge.unlocked ? <p className="pos-storepick-hint">{badge.hint}</p> : null}
 
       {open ? (
-        <ul className="pos-storepick-list" role="listbox" aria-label="매장 선택">
+        <ul className="pos-storepick-list" aria-label="매장 선택" onKeyDown={moveFocus}>
           {stores.map((store) => {
             const item = storeBadge(store);
             return (
               <li key={store.id}>
                 <button
                   type="button"
-                  role="option"
-                  aria-selected={store.id === selectedId}
+                  aria-current={store.id === selectedId ? true : undefined}
                   disabled={pending}
                   onClick={() => switchTo(store.id)}
                 >

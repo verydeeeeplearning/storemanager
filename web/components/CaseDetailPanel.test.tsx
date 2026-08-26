@@ -114,7 +114,14 @@ describe('CaseDetailPanel — 한계는 곁다리로 나간다', () => {
         detail={{ ...base, sourceLink: { label: '공고 원문', href: 'https://example.test/a' } }}
       />,
     );
-    const link = screen.getByRole('link', { name: '공고 원문' });
+    /*
+      ⚠️ **접근 이름이 `공고 원문 (새 창)` 으로 늘어났다** (PLAN_59 Phase 9 · 리뷰 A-25) —
+         새 창으로 열린다는 말이 어디에도 없어서 더한 것이다. Testing Library 의 `name` 은
+         **완전 일치**라(Playwright 의 부분 일치와 다르다) 문자열 그대로면 못 찾는다.
+      🔒 그렇다고 `(새 창)` 을 여기 박아 넣으면 다음 문구 변경 때 또 깨진다. 지키려던 사실은
+         *"라벨로 시작하는 링크가 있다"* 이므로 그렇게 다시 적는다.
+    */
+    const link = screen.getByRole('link', { name: /^공고 원문/ });
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
   });

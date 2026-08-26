@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { displayTime } from '@/components/BriefingBoard';
+import { displayMoment } from '@/components/BriefingBoard';
 import type { InboxItemView } from '@/lib/inbox-item';
 
 /**
@@ -39,7 +39,7 @@ export function InboxItemCard({ view }: { view: InboxItemView }) {
         {/* 🔒 기한은 **지남/임박일 때만** 눈에 띄게 한다 — 전부 빨가면 아무것도 안 급하다. */}
         {view.due ? (
           <span className="inbox-card-due" data-state={view.due.state}>
-            {view.due.label} · {displayTime(view.due.at)}
+            {view.due.label} · {displayMoment(view.due.at)}
           </span>
         ) : null}
       </div>
@@ -105,23 +105,23 @@ export function InboxItemCard({ view }: { view: InboxItemView }) {
         {view.nextCheckAt ? (
           <div>
             <dt>다음 확인</dt>
-            <dd>{displayTime(view.nextCheckAt)}</dd>
+            <dd>{displayMoment(view.nextCheckAt)}</dd>
           </div>
         ) : null}
         {view.lastReceiptAt ? (
           <div>
             <dt>최근 수신</dt>
-            <dd>{displayTime(view.lastReceiptAt)}</dd>
+            <dd>{displayMoment(view.lastReceiptAt)}</dd>
           </div>
         ) : null}
         <div>
           <dt>갱신</dt>
-          <dd>{displayTime(view.updatedAt)}</dd>
+          <dd>{displayMoment(view.updatedAt)}</dd>
         </div>
         {view.observedAt ? (
           <div>
             <dt>관측</dt>
-            <dd>{displayTime(view.observedAt)}</dd>
+            <dd>{displayMoment(view.observedAt)}</dd>
           </div>
         ) : null}
         {view.confidence ? (
@@ -133,7 +133,12 @@ export function InboxItemCard({ view }: { view: InboxItemView }) {
       </dl>
 
       <span className="tbl-act">
-        <Link className="button secondary" href={view.action.href}>
+        {/* 리뷰 A-21 — 카드 넷이 전부 같은 이름이었다. */}
+        <Link
+          className="button secondary"
+          href={view.action.href}
+          aria-label={`${view.title} — ${view.action.label}`}
+        >
           {view.action.label}
         </Link>
       </span>

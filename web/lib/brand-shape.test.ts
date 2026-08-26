@@ -113,10 +113,33 @@ describe('조판 — 한글에 영문용 규칙을 걸지 않는다', () => {
   it('케이스 상세 제목은 히어로 크기를 쓰지 않는다', () => {
     // `h1` 전역값은 `clamp(48px, 5.4vw, 76px)` 편집디자인 스케일이다. 긴 한글 운영
     // 알림이 76px 로 두 줄 감기면 화면 상단 40%를 제목 하나가 먹는다.
-    const block = blocks().find((b) => b.selector === '.case-hero h1');
-    expect(block, '.case-hero h1 재정의가 없다').toBeDefined();
-    const size = block!.body.match(/font-size:\s*clamp\((\d+)px/);
-    expect(size, '.case-hero h1 에 font-size clamp 가 없다').not.toBeNull();
-    expect(Number(size![1])).toBeLessThanOrEqual(30);
+    /*
+      🔴 **선택자와 값이 둘 다 옮겨 갔다** (PLAN_59 Phase 9). 태그는 `h1` → `h2`(리뷰 Z-03 —
+         문서에 `h1` 이 둘이었다), 값은 `clamp(26px, 2.4vw, 34px)` → `var(--t-h1)`(리뷰 Z-04 —
+         스케일 밖 값이었다). **지키려던 사실은 그대로다** — 편집디자인 히어로 크기를 쓰지
+         않는다. 그래서 이름을 갈아 끼우지 않고 사실로 다시 적는다
+         ([[refactor-blinds-the-sensor]]).
+
+      🔒 값의 *모양*(clamp 인가 단일값인가)을 요구하지 않는다. 요구할 것은 **크기**다 —
+         모양을 요구하면 다음 리팩터가 또 이 검사를 실명시킨다.
+    */
+    const block = blocks().find((b) => b.selector === '.case-hero .case-hero-title');
+    expect(block, '.case-hero .case-hero-title 재정의가 없다').toBeDefined();
+
+    /** `clamp(a, …)` 이면 최솟값, 단일 px 면 그 값. */
+    const sizeOf = (body: string): number | null => {
+      const declared = body.match(/font-size:\s*([^;]+);/)?.[1]?.trim() ?? '';
+      const clamped = declared.match(/clamp\(\s*([0-9.]+)px/);
+      if (clamped) return Number(clamped[1]);
+      const plain = declared.match(/^([0-9.]+)px$/);
+      return plain ? Number(plain[1]) : null;
+    };
+
+    const size = sizeOf(block!.body);
+    expect(size, `크기를 읽지 못했다: ${block!.body}`).not.toBeNull();
+    expect(size!).toBeLessThanOrEqual(30);
+
+    // 🔒 양성 대조 — 같은 계산기로 편집디자인 히어로 값을 재면 걸린다.
+    expect(sizeOf('font-size: clamp(48px, 5.4vw, 76px);')).toBe(48);
   });
 });

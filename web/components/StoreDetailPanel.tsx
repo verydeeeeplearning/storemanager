@@ -33,6 +33,11 @@ export function StoreDetailPanel({ store, paid }: { store: OnboardingStore; paid
   const map = mapStage(store.mapState);
   const blockers = commitBlockers(store, paid);
   const ready = canCommit(store, paid);
+  /*
+    🔒 위치를 아직 고칠 수 있는가 — 아래 `이 매장에서 할 수 있는 것` 구획과 **같은 조건**을
+       쓴다. 두 곳이 갈리면 검색은 닫혀 있는데 확정 버튼만 남는 상태가 생긴다.
+  */
+  const canRechooseMap = store.onboardingState !== 'STORE_ACTIVE';
 
   function act(action: string, body?: unknown, failure?: string) {
     startTransition(async () => {
@@ -85,16 +90,28 @@ export function StoreDetailPanel({ store, paid }: { store: OnboardingStore; paid
                       확정은 사용자 액션이므로 판단 근거 없이 고르라고 하면 안 된다. */}
                   <span className="reg-hint">근거: {candidateOrigin(candidate.origin)}</span>
                 </div>
-                <button
-                  type="button"
-                  disabled={pending}
-                  aria-pressed={store.mapPlaceRef === candidate.placeRef}
-                  onClick={() =>
-                    act('map-confirm', { placeRef: candidate.placeRef }, '위치를 확정하지 못했습니다.')
-                  }
-                >
-                  여기가 맞아요
-                </button>
+                {/*
+                  🔴 **끝난 일을 다시 하라고 권했다** (리뷰 A-17). 화면이 세 번
+                     *"확정됐다"* 고 말하면서 이 버튼은 활성으로 남아 있었다.
+                  🔒 확정된 후보는 **결과**다 — 버튼이 아니라 사실을 적는다.
+                  ⚠️ 다른 후보는 아직 **고칠 수 있을 때만** 버튼을 준다. 등록이 끝난
+                     매장(`STORE_ACTIVE`)에서는 위치 재선택 경로가 닫혀 있으므로
+                     (아래 `이 매장에서 할 수 있는 것` 구획도 같은 조건으로 사라진다)
+                     여기서도 주지 않는다 — 눌러도 안 되는 버튼은 결정이 아니다.
+                */}
+                {store.mapPlaceRef === candidate.placeRef ? (
+                  <span className="state-badge state-badge--done">여기로 확정했습니다</span>
+                ) : canRechooseMap ? (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      act('map-confirm', { placeRef: candidate.placeRef }, '위치를 확정하지 못했습니다.')
+                    }
+                  >
+                    {store.mapPlaceRef ? '위치 다시 고르기' : '여기가 맞아요'}
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

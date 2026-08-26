@@ -134,7 +134,7 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { route: '/store/incidents/[incidentId]', title: '사고 상세', seedKey: 'incidentId' },
   { route: '/store/inquiries', title: '고객 문의' },
   { route: '/store/inquiries/[caseId]', title: '문의 상세', seedKey: 'customerCaseId' },
-  { route: '/store/inventory', title: '재고 · 발주' },
+  { route: '/store/inventory', title: '재고·발주' },
   { route: '/store/margin', title: '마진 분석' },
   {
     route: '/store/orders/[proposalId]',
