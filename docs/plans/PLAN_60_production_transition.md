@@ -161,7 +161,7 @@ P0 기준선 ──┬─→ P1 프로세스가 뜬다 ──→ P2 에이전트
 | **P0.7** `playwright.capture.config.ts` | ✅ 삭제 — 단, **이관 누락 1건을 먼저 복구**(아래) | `--list` 15 tests 정상 |
 | **P0.8** `_TERMINAL` 단일출처 | ✅ `src/domain/value_objects/deep_agent_job_state.py` 신설 | 뮤테이션 3/3 CAUGHT |
 | 품질게이트 | ✅ `ruff check` · `ruff format --check` 통과 · `test/{harness,unit/api,unit/domain}` **1,271 passed** | |
-| **P0.5** CI draft PR | ⬜ **미실행** — 외부 작업, 사용자 확인 대기 | |
+| **P0.5** CI draft PR | ✅ **PR #37 (draft)** — 커밋 `f1e2f28` push 후 CI 부착 확인 | `e2e`·`backend-tests` 둘 다 기동(6일 만) — **결과는 Exit 1 로 판정** |
 | **Exit 4** `e2e:test` | ✅ **213 passed** (`E2E_EXIT=0`, 1.4m) | 첫 실행 212/1 → 센서 수정 후 전량 통과(정정 4) |
 
 ##### 🔴 정정 4 — `e2e:test` 가 **화면 아래 조작 요소를 한 번도 검사하지 않았다**
@@ -279,11 +279,59 @@ U8(앱 알림함만)도 같은 상수가 만족시킨다.
 | **B1** MCP | 서버 목록이 비면 파싱 단계 거부 | GCP 게이트 |
 | **B2** 샌드박스 | 응답하는 실행 서비스 필요 | GCP 게이트 |
 
+#### ✅ R-1 판정 (2026-08-28) — **U4 는 성립한다**
+
+> P1 의 첫 작업이자 이 계획 최대 리스크였다. *"MCP 서버 0개가 정말 prod 기동을 막아야
+> 하는가 — 막아야 한다면 GCP 없이 T1 이 불가능하다."*
+
+**측정 방법**: 깨끗한 env(레포 `.env` 미상속)로 `create_app()` 을 `APP_ENV=prod` 에서
+**한 겹씩 채우며** 호출했다. 한꺼번에 채우면 마지막 하나만 보이고 앞의 것들은 확인된 적이
+없게 된다. 🔒 값은 전부 더미이고 어떤 값도 출력하지 않았다.
+
+**결과 — 차단 순서 (실측)**
+
+| # | 차단 | 성격 |
+|---|---|---|
+| 1 | `TICK_SHARED_SECRET` | C |
+| 2 | `RUNTIME_ARTIFACT_MANIFEST_JSON` + `SERVICE_VERSION` | C (digest 핀 — 소스에서 계산) |
+| 3 | `MCP_ENABLED=true` + `MCP_MANIFEST_JSON` | **B1 → 실은 C** |
+| 4 | `TOOL_RECEIPT_HMAC_KEY` ≥ 32B | C |
+| 5 | `STOREOS_SCOPED_CREDENTIALS_JSON` (`{tenant: {"cred://h/p": secret}}`) | C |
+| 6 | `SANDBOX_ENABLED` + endpoint(**origin only**) + `cred://host/path` | **B2 → 실은 C** |
+| 7 | `RUNTIME_LIVE_DEPENDENCY_PROBES_JSON` + `SANDBOX_EXECUTION_PROFILES_JSON` | C (readiness 프로필은 **격리** + `timeout ≤ probe timeout`) |
+| 8 | 🔴 **A1** `MockPaymentGatewayAdapter` — prod 거부 | **코드** |
+| 9 | 🔴 **A2** `deep_agent_runtime` 없음 | **코드** (독립 확인: `build_tick_runtime()` 직접 호출) |
+
+🥇 **판정: B1·B2 는 GCP 의존이 아니다.** 둘 다 요구하는 것은 **검수된 JSON 산출물**이지
+살아 있는 서비스가 아니다 — MCP 매니페스트(서버·도구·스키마 해시 핀)와 샌드박스
+실행 프로필(digest 핀 이미지)을 **로컬에서 작성해 통과시켰다.** 실제 서버·샌드박스는
+**런타임에 필요하지 조립에는 필요 없다.**
+
+`build_secure_mcp_runtime_from_env` 의 docstring 이 설계 의도를 이미 적고 있었다 —
+*"production cannot silently **omit** it."* 요점은 *"MCP 가 살아 있어야 한다"* 가 아니라
+**"모르고 빠뜨릴 수 없다"** 이고, 검수 산출물이 그 요구를 만족시킨다.
+
+🔴 **⇒ 진단서 §10 B그룹 분류를 정정한다.** *"검수가 필요한 것"* 과 *"인프라가 필요한 것"*
+을 한 칸에 뭉쳐 놓았다. B1·B2 는 **C그룹(값·산출물)** 에 가깝고, 진짜 인프라 의존은
+B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
+
+✅ **U4(종착점 = 코드·배선 완결, 게이트 열리면 즉시 뜬다)는 성립한다.** T1 은 GCP 없이
+달성 가능하며, 남은 것은 **A1·A2 두 코드 작업**뿐이다.
+
+⚠️ **다만 "떴다" 가 "동작한다" 는 아니다.** 더미 매니페스트로 뜬 프로세스는 첫 MCP 호출·
+첫 샌드박스 실행에서 죽는다. T2(부재 시 동작 선언)·T3(게이트→활성화 지도)가 그 구별을
+센서로 들고 있어야 한다 — 안 그러면 이 레포가 이미 겪은
+`[[wiring-exists-vs-wiring-runs]]` 가 된다.
+
+⚠️ **A1 이 A2 를 가리고 있었다.** `create_app` 이 결제에서 먼저 죽으므로 그 뒤는 *"실패"*
+가 아니라 **"실행된 적 없음"** 이다(`[[red-gate-hides-defects]]`). A2 는 프로덕션 코드를
+건드리지 않고 `build_tick_runtime()` 을 같은 env 로 직접 불러 **따로** 관측했다.
+
 #### RED
-- [ ] **P1.1** prod 부팅 테스트 — `test/readiness/test_prod_assembly.py` (신규)
+- [x] **P1.1** prod 부팅 테스트 — `test/readiness/test_prod_assembly.py` (신규)
   - 더미 시크릿 전량 + `APP_ENV=prod` 로 `create_app()` 조립 → **현재 실패해야 정상**
   - 🔒 실패 메시지가 **어느 지점인지** 를 말해야 한다. 두 크래시가 하나로 뭉치면 하나 고치고 나머지를 못 본다
-- [ ] **P1.2** B1·B2 부재 시 동작 선언 (§1 T2)
+- [x] **P1.2** B1·B2 부재 시 동작 선언 — ✅ **R-1 로 판정 완료**(위). 잔여=T2 부재 매트릭스는 P7 (§1 T2)
   - MCP 서버 0개 / 샌드박스 미응답 각각에 대해 **기대 동작을 단언**한다
   - ⚠️ **여기서 설계 판단이 하나 든다**: *"서버 0개 = prod 기동 거부"* 가 옳은가, 아니면 *"0개 = 그 도구가 없는 것"* 이 옳은가. 전자면 GCP 없이 T1 이 불가능하고, 후자면 U4 가 성립한다. **P1 착수 시 첫 작업으로 판정하고 근거를 남긴다**
 
@@ -551,8 +599,8 @@ U8(앱 알림함만)도 같은 상수가 만족시킨다.
 
 | Phase | 상태 | 갱신 |
 |---|---|---|
-| P0 기준선 | 🔵 **8/9 Complete** — 잔여 **P0.5**(CI draft PR)뿐. Exit4 ✅ 213 passed | 2026-08-28 |
-| P1 프로세스 기동 | ⬜ Pending | — |
+| P0 기준선 | 🔵 **9/9 실행 완료** — 잔여 = **Exit 1**(CI 초록 1회) 판정 대기. PR #37 | 2026-08-28 |
+| P1 프로세스 기동 | 🔵 **R-1 판정 + P1.1 센서 완료** () · 잔여 **A1·A2** | 2026-08-28 |
 | P2 에이전트 관통 | ⬜ Pending | — |
 | P3 쓰기 개방 | ⬜ Pending | — |
 | P4 알림 도달 | ⬜ Pending | — |

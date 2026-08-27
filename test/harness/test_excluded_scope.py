@@ -27,6 +27,7 @@ from __future__ import annotations
 import inspect
 
 import pytest
+from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.capability_catalog import CAPABILITY_CATALOG
 from src.infrastructure.drivers import notify as notify_drivers
 from src.infrastructure.kernel.policy_hook import TOOL_SPECS
@@ -101,9 +102,25 @@ def test_the_catalog_actually_assigns_tools_positive_control() -> None:
     """
     assigned = {t for cap in CAPABILITY_CATALOG.values() for t in cap.tool_names}
     assert len(assigned) >= 10, f"카탈로그가 도구를 {len(assigned)}개만 배정한다 — 대조가 약하다"
-    # 같은 위험 등급의 이웃은 실제로 배정돼 있다 — 그래서 위 단언은 공허가 아니다
-    assert "sandbox_execute" in assigned
-    assert "agent_execute" in assigned
+
+    # 🔴 **이름을 박지 않는다** (정정 2026-08-28). 처음엔 `"agent_execute" in assigned` 로
+    #    적었는데, 그 도구를 `exe01` 에 넣은 것이 **다른 세션의 미커밋 변경**이라 내
+    #    기계에서만 초록이었다 — CI 에서 빨갰다(`[[ambient-state-makes-local-green-lie]]`:
+    #    통과가 코드가 아니라 **기계에 대한 진술**이 된다).
+    # 🥇 그래서 특정 이름이 아니라 **계약에서 파생**한다: `commit_grant` 와 **같은 등급**
+    #    (commit · R3)의 도구가 실제로 배정돼 있는가. 하나도 없다면 `commit_grant` 의 부재는
+    #    결정이 아니라 *"그 등급을 아무도 안 쓴다"* 이고, 위 단언이 공허해진다.
+    same_tier = {
+        name
+        for name, spec in TOOL_SPECS.items()
+        if spec.category == "commit" and spec.action_risk_tier is ActionRiskTier.R3
+    }
+    assert same_tier, "commit·R3 등급 도구가 하나도 선언되지 않았다 — 이 센서를 다시 정하라"
+    assert same_tier & assigned, (
+        f"commit·R3 도구({sorted(same_tier)})가 **하나도** 배정돼 있지 않다. "
+        "그렇다면 `commit_grant` 의 부재는 U7 결정이 아니라 그 등급 자체가 안 쓰이는 것이고, "
+        "위 검사는 아무것도 지키지 못한다."
+    )
 
 
 def test_grant_manual_submission_is_the_human_path() -> None:
