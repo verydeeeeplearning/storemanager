@@ -52,6 +52,20 @@ test.describe('누르면 화면이 반응한다', () => {
       for (let i = 0; i < count; i += 1) {
         const node = targets.nth(i);
         if (!(await node.isVisible())) continue;
+        /* 🔴 **스크롤을 먼저 한다** (실측 2026-08-27, PLAN_60 P0 Exit4).
+              `isVisible()` 은 CSS 만 보고 **뷰포트를 안 본다** — 화면 아래 요소도 true 다.
+              그러면 `boundingBox()` 의 y 가 뷰포트 높이보다 커서 `mouse.move` 가 창 밖에
+              떨어지고, 요소는 `:active` 가 되지 않는다. 그 결과가 *"눌러도 안 변한다"* 로
+              보고되는데 **실제로는 눌린 적이 없다.**
+
+              🔒 `/onboarding` 의 "구독 해지" 가 정확히 그렇게 오탐으로 잡혔다(뷰포트 720,
+                 버튼 y≈710). 그리고 그 반대편이 더 중요하다 — **스크롤하지 않는 동안
+                 화면 아래 조작 요소는 "통과" 가 아니라 "검사된 적 없음" 이었다**
+                 (`[[red-gate-hides-defects]]`).
+
+           ⚠️ 스크롤 뒤에 `boundingBox()` 를 **다시 읽어야** 한다. 스크롤 전 좌표는
+              뷰포트 기준이라 그대로 쓰면 엉뚱한 지점을 누른다. */
+        await node.scrollIntoViewIfNeeded();
         const box = await node.boundingBox();
         if (!box) continue;
         const read = () =>

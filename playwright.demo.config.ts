@@ -105,7 +105,20 @@ export default defineConfig({
     {
       name: 'capture',
       testMatch: /capture\/.*\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], storageState: 'e2e/demo/.auth/owner.json' },
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'e2e/demo/.auth/owner.json',
+        // 🔴 **이관 때 이 한 줄이 빠졌다** (PLAN_60 P0.7, 실측 2026-08-27). 캡처는 원래
+        //    `playwright.capture.config.ts` 가 `deviceScaleFactor: 2` 로 찍었는데, 실행
+        //    경로만 이쪽으로 옮기고 이 설정은 따라오지 않았다. 산출물 30장이 전부 1440px
+        //    폭인 것이 그 증거다 — scale 2 였다면 2880 이어야 한다.
+        // 🔒 **그 손실은 어떤 센서도 못 잡는다.** 파일은 생기고 치수도 정상으로 보이며,
+        //    문서에 실린 뒤 사람이 흐릿하다고 느낄 때에야 드러난다
+        //    (`[[rendered-output-needs-human-eyes]]`).
+        // ⚠️ 뷰포트는 여기서 정하지 않는다 — `screens.spec.ts` 가 `SHOT_WIDTH` 로
+        //    소유하고 내용 높이에 맞춰 `setViewportSize` 를 반복 호출한다.
+        deviceScaleFactor: 2,
+      },
       dependencies: ['auth'],
     },
   ],

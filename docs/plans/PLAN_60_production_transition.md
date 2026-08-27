@@ -1,0 +1,601 @@
+# PLAN_60 — 실서비스 전환 (시연 → 프로덕션)
+
+| 항목 | 내용 |
+|---|---|
+| 문서 | 시연 이후 실서비스 진입까지의 **순서·게이트·종착점**을 소유하는 오버레이 |
+| 상태 | Draft — 착수 승인 대기 |
+| 작성 | 2026-08-27 |
+| 근거 | `docs/audits/DIAGNOSIS_20260827_실서비스_전환.md` (7 subagent 독립 진단 + 작성자 기계 대조 + 시연 후 §13.2) |
+| 선행 | PLAN_54 M0~M5 (업무 9묶음 완결, 대부분 Exit 충족) |
+| 종착점 | **코드·배선 완결** — 외부 게이트가 열리면 즉시 뜨는 상태 (사용자 결정, 아래 §0.1) |
+
+> 🔒 **이 문서는 메커니즘을 소유하지 않는다.** 선례는 PLAN_34·PLAN_54 의 thin overlay 형태다.
+> 여기가 소유하는 것은 넷뿐: ① **Phase 순서와 그 근거(의존 그래프)** ② **각 Phase 의 Exit**
+> ③ **병렬 게이트 트랙** ④ **종착점의 조작적 정의**. RED/GREEN 파일 경로는 각 Phase 착수
+> 시 owner plan 의 새 `## Phase N` 으로 이관하고 여기에는 인덱스만 남긴다.
+
+---
+
+## 0. 전제
+
+### 0.1 사용자 결정 (2026-08-27)
+
+| # | 결정 | 원문 |
+|---|---|---|
+| **U1** | 구현 우선순위 없음 — 순서대로 | *"구현의 우선순위는 없어 그냥 순서대로 진행하면 되"* |
+| **U2** | 기획된 **모든** 기능을 production level. 기능은 더 추가될 예정 | *"기획 된 모든 기능을 production level 로 구현하는게 중요해"* |
+| **U3** | AI Agent 는 되도록 **쓰기 도구 호출까지** | *"AI Agent는 되도록 쓰기 도구 호출까지 할 예정이야"* |
+| **U4** | 종착점 = **코드·배선 완결** (게이트 열리면 즉시 뜨는 상태) | GCP 미준비 — B그룹은 병렬 트랙 |
+| **U5** | 청솔로9 = **실고객**. 현 디자인 유지 | 역할별 화면 구분·커스터마이징은 **후속** |
+| **U6** | **카카오 기능 제외** | |
+| **U7** | 지원사업은 **자동 제출만 제외** — 기능 유지 | 사람이 `manual-submission` 으로 낸다 |
+| **U8** | 알림은 **앱 안 알림함만** | 외부 채널(SMS·이메일·푸시) 없음 |
+
+🔴 **U1 이 이 문서의 형태를 정한다.** 우선순위가 없으므로 순서는 **의존관계가 정한다** —
+"무엇이 더 중요한가" 가 아니라 "**무엇이 없으면 다음이 검증 불가능한가**" 로 줄을 세운다.
+
+### 0.2 결정이 진단을 바꾼 자리
+
+> 🔒 진단서를 지우지 않는다. 무엇이 언제 왜 바뀌었는지가 다음 사람에게 필요하다.
+
+| 진단 항목 | 초판 판정 | U-결정 후 |
+|---|---|---|
+| **A9** 알림 도달 | 🟡 *"갭이 아니다"* (§13.2 P16) — 알림함은 브리핑을 재단한 뷰이고, 별도 알림 저장소를 안 만든 것은 **중복 금지 원칙의 의도적 설계**(`web/lib/notification-inbox.ts:1-20`) | 🔴 **갭이다** (U8). 외부 채널을 전부 뺐으므로 in-app 이 **유일한 도달 경로**인데 `notification_deliveries` 를 읽는 곳이 `web/` 에 **0건** |
+| **A′3** 브랜드 되돌림 | 🟡 Q2 종속 — 텍스트 7곳 + 로고 + 색상·형태 토큰 + 짝 테스트 | ⚫ **삭제** (U5). 청솔로9 디자인이 제품 디자인이다 |
+| **D4** 카카오 심사 | 🟡 게이트 | ⚫ **소멸** (U6) |
+| **`commit_grant`** | 🟡 어느 capability 에도 미배정 (**우연**) | 🔒 **의도로 고정해야 한다** (U7). 현재 `test/` 에 `commit_grant` 참조 **0건** — 누가 카탈로그에 넣어도 조용히 통과한다 |
+| **§12.2** 5영역 | 🟡 범위 판단 대기 | ⏭ **후속 트랙** (U4 — 종착점이 코드·배선이므로 운영 영역은 이 계획 밖) |
+
+### 0.3 착수 시점 실측 (2026-08-27)
+
+| 항목 | 값 | 출처 |
+|---|---|---|
+| pytest | **5,242 passed · 23 skipped · 0 failed** (25:33, `PYTEST_EXIT=0`) | 진단 §13.2 P1 |
+| 웹 typecheck / vitest / node --test | exit 0 / **2,074 passed** / 7 passed | §13.2 P17 |
+| `e2e:test` | **133/213 무사고 진행 중 중단** — 재실행 필요 | §13.2 |
+| **CI 마지막 실행** | 🔴 **2026-08-21** (6일 전). 이후 커밋에 CI **0회** | `gh run list` |
+| `origin/main` 대비 | **137 커밋 앞섬** · 1 커밋 뒤처짐. PR #36 은 MERGED(닫힘) | `git rev-list` |
+| 활성 RED (`awaiting_impl`) | **0** | `TESTING.md` |
+
+---
+
+## 1. 종착점의 조작적 정의
+
+U4 의 *"게이트 열리면 즉시 뜨는 상태"* 는 **주장이지 측정이 아니다.** 이 계획은 그것을
+다음 셋으로 조작화한다 — 셋을 전부 만족해야 완료다.
+
+| # | 조건 | 어떻게 재나 |
+|---|---|---|
+| **T1** | `APP_ENV=prod` + C그룹 시크릿을 **더미 값**으로 채우면 프로세스가 뜨고 `/healthz` 가 200 | 실제 부팅. 지금은 **두 지점에서 죽는다**(§2 P1) |
+| **T2** | 외부 자원(MCP·샌드박스·kp-db·Langfuse)이 **없을 때의 동작이 선언돼 있다** — 조용한 fail-open 도, 전체 기동 실패도 아닌 **명시된 상태** | 부재 조건마다 테스트 1건. `readiness` 마커 |
+| **T3** | 각 게이트에 대해 *"이것이 열리면 무엇이 자동으로 살아나는가"* 가 **센서로 등재**돼 있다 | `assert callers == []` 형태 + 실패 메시지가 다음 단계를 지목 ([[register-gaps-as-sensors]]) |
+
+🔒 **T3 이 이 계획의 핵심 산출물이다.** 게이트가 열리는 날 *"그래서 뭘 해야 하지"* 를
+사람 기억에 맡기면, 6개월 뒤 그 지식은 없다. 공백을 **문서가 아니라 테스트로** 적는다.
+
+⚠️ **T1 의 더미 값은 "동작한다" 를 뜻하지 않는다.** 더미로 뜨는 것은 *조립이 성립한다* 는
+뜻이고, 실제 동작은 실 값 + 실 자원이 필요하다. 이 구별을 흐리면 이 레포가 이미 겪은
+[[wiring-exists-vs-wiring-runs]] 가 된다.
+
+---
+
+## 2. Phase 순서와 그 근거
+
+**U1(우선순위 없음)이므로 순서는 의존관계가 정한다.** 각 화살표는 "앞이 없으면 뒤를
+**검증할 수 없다**" 는 뜻이지 "앞이 더 중요하다" 가 아니다.
+
+```
+P0 기준선 ──┬─→ P1 프로세스가 뜬다 ──→ P2 에이전트가 한 번 돈다 ──→ P3 쓰기 개방
+            │                                    │
+            │                                    └─→ P4 알림이 닿는다
+            └─────────────────────────────────→ P5 LLM 실답변
+                                                 P6 기능 완결 (P0 만 선행)
+                                                 P7 종착점 고정 (전부 선행)
+```
+
+| Phase | 왜 이 자리인가 |
+|---|---|
+| **P0** | CI 가 6일째 안 돈다. **이후 모든 Phase 의 초록이 "내 기계에서" 라는 진술만 된다** |
+| **P1** | 프로세스가 안 뜨면 P2~P6 의 어떤 것도 프로덕션에서 검증 불가 |
+| **P2** | 쓰기(P3)를 열기 전에 **읽기 경로 한 바퀴**가 돌아야 한다. 안 돌면 쓰기 결함이 트리거 결함과 구별 안 됨 |
+| **P3** | U3 의 본체 |
+| **P4** | 에이전트가 알림을 **만든 뒤에야** 그것이 안 닿는 것을 실증할 수 있다 (P2 선행) |
+| **P5** | LLM 답변은 도구 결과를 인용한다 — 도구가 빈 결과를 주면 (P2 의 A7) 검증이 무의미 |
+| **P6** | 기능 완결은 에이전트와 독립. P0 만 선행 — **P1~P5 와 병렬 가능** |
+| **P7** | §1 의 T1·T2·T3 를 센서로 고정. 전부 선행 |
+
+---
+
+## 3. Phase 상세
+
+> 각 Phase 는 **RED → GREEN → REFACTOR**. 품질게이트는 `docs/HARNESS_PROTOCOL.md §7`.
+> 🔴 **Phase 마다 전체 pytest 를 돌리지 않는다** (사용자 지시 2026-08-22). 국소 실행 +
+> 계약 변경 시 전체 + 묶음 종료 시 전체 한 번.
+
+### P0 — 기준선을 초록으로 만든다
+
+**Goal**: 이후 모든 Phase 의 초록이 **CI 에서** 증명된다. 결정 U5~U8 을 코드로 고정한다.
+**Status**: 🔵 6/8 Complete (2026-08-27) — 잔여 P0.5·Exit4
+
+#### RED
+- [x] **P0.1** 카카오 미사용 센서 — `test/harness/test_excluded_scope.py` (신규 — U6·U7 을 한 파일에)
+  - `outbox` 채널 상수에 `kakao_alimtalk`·`kakao` 가 있으나 **production 발송 경로가 0건**임을 단언
+  - 양성 대조: 발송 코드를 심으면 빨개지는가
+  - 🔒 상수를 **지우지 않는다** — `incident_contact.KAKAO`·`ReviewPlatform` 은 *연락 수단*·*리뷰 플랫폼* 어휘이지 발송 채널이 아니다 ([[one-field-two-questions]])
+- [x] **P0.2** `commit_grant` 영구 미배정 센서 — 같은 파일
+  - 어느 capability 의 `tool_names` 에도 없음을 단언. 실패 메시지에 U7 근거를 적는다
+  - ⚠️ 현재 `test/` 참조 **0건** — 지금은 우연이고, 이 테스트가 그것을 **의도로** 바꾼다
+- [x] **P0.3** A11 실명 센서 수정의 RED — `test/unit/api/test_app_hardening.py`
+  - 현행이 `app.routes`(32개, `_IncludedRouter` 21개는 `.path` 없음)를 보아 **openapi 195 경로 중 188 에 눈이 멀었다**(96%)
+  - 금지 접두사 라우트를 **일부러 마운트**해서 현행이 못 잡는 것을 먼저 보인다
+
+#### GREEN
+- [x] **P0.4** A11 수정 — `app.openapi()["paths"]` 로 전환 ([[grep-shaped-conclusions]] 정본)
+- [ ] **P0.5** CI 재부착 — `demo/cheongsolro9 → main` **draft PR** 을 연다
+  - PR #36 은 MERGED 로 닫혔고 워크플로는 `on: pull_request` 라 지금 아무것도 안 돈다
+  - 🔒 U5 로 브랜드 되돌림이 사라졌으므로 **머지 자체가 목표가 되어도 무방**하다. draft 로 여는 이유는 CI 부착이 먼저이기 때문
+  - ⚠️ **첫 실행은 빨갈 가능성이 높고 그것이 이 작업의 산출물이다** (137 커밋 미검증)
+- [x] **P0.6** `web/.next-broken/` 삭제 — 3.2GB · **미추적 확인됨**(`git ls-files` 0건)
+- [x] **P0.7** `playwright.capture.config.ts` 삭제 — 죽은 복제본 (진단 §8.3)
+- [x] **P0.8** `_TERMINAL` frozenset 단일출처화 — `api:27` · `agents:94` 두 벌 (진단 §13.1)
+
+#### Exit (측정 가능)
+1. **CI 가 이 브랜치에서 초록 1회** — `gh run list --branch demo/cheongsolro9` 최신이 success
+2. P0.1~P0.3 **각각 뮤테이션 1회로 발화** (심은 뒤 빨강, 원복 후 초록, `git diff` 로 원복 확인)
+3. `du -sh web/` 가 3.2GB 감소
+4. `e2e:test` 재실행 **213/213** (중단된 P5 항목 소화)
+
+#### 품질게이트
+`ruff check src test` · `ruff format --check` · `pytest test/harness test/unit/api` · 미러 동기화
+
+---
+
+#### ✅ P0 실행 기록 (2026-08-27)
+
+| 항목 | 결과 | 증거 |
+|---|---|---|
+| **P0.1** 카카오 미사용 센서 | ✅ `test/harness/test_excluded_scope.py` 2건 | 뮤테이션 2/2 CAUGHT (send 구현 · 가드를 raise 뒤로) |
+| **P0.2** `commit_grant` 미배정 센서 | ✅ 같은 파일 3건(양성 대조 포함) | 뮤테이션 2/2 CAUGHT (mon03 에 배정 · 카탈로그 비우기) |
+| **P0.3·P0.4** A11 실명 센서 | ✅ `test/unit/api/test_app_hardening.py` — `app.openapi()` + 라우터 재귀 **합집합** | 🥇 같은 뮤테이션에 **새 센서 CAUGHT · 옛 로직 MISSED** |
+| **P0.6** `web/.next-broken/` | ✅ 삭제 — **3.45 GB · 32,415 항목** | 가드 스크립트(경로·미추적·Next 표지 3중 확인) |
+| **P0.7** `playwright.capture.config.ts` | ✅ 삭제 — 단, **이관 누락 1건을 먼저 복구**(아래) | `--list` 15 tests 정상 |
+| **P0.8** `_TERMINAL` 단일출처 | ✅ `src/domain/value_objects/deep_agent_job_state.py` 신설 | 뮤테이션 3/3 CAUGHT |
+| 품질게이트 | ✅ `ruff check` · `ruff format --check` 통과 · `test/{harness,unit/api,unit/domain}` **1,271 passed** | |
+| **P0.5** CI draft PR | ⬜ **미실행** — 외부 작업, 사용자 확인 대기 | |
+| **Exit 4** `e2e:test` | ✅ **213 passed** (`E2E_EXIT=0`, 1.4m) | 첫 실행 212/1 → 센서 수정 후 전량 통과(정정 4) |
+
+##### 🔴 정정 4 — `e2e:test` 가 **화면 아래 조작 요소를 한 번도 검사하지 않았다**
+
+Exit 4 를 실행하니 **212 passed · 1 failed** 이었다 — `/onboarding` 의 "구독 해지" 가
+*"눌러도 아무것도 변하지 않는다"* 로 잡혔다(`e2e/tests/interaction-states.spec.ts`,
+PLAN_59 Phase 3 이 만든 센서).
+
+**제품 결함이 아니었다.** Playwright 가 남긴 스크린샷이 결정적이다 — 뷰포트 720px 인데
+그 버튼은 **화면 밖**(y≈710)에 있었다. 센서가 `scrollIntoViewIfNeeded()` 없이
+`boundingBox()` 좌표로 `mouse.move` 를 하므로 **창 밖에 떨어져 `:active` 가 발생하지
+않았고**, 그것이 *"눌러도 안 변한다"* 로 보고됐다. `filter: brightness(.94)` 규칙은
+`globals.css:486` 에 정상적으로 있었다(경합 규칙 0건 확인).
+
+🥇 **그런데 오탐보다 그 반대편이 중요하다.** 스크롤하지 않는 동안 **화면 아래의 모든
+조작 요소는 "통과" 가 아니라 "검사된 적 없음"** 이었다(`[[red-gate-hides-defects]]`).
+`scrollIntoViewIfNeeded()` 를 넣고 다시 돌리니 8 passed — 새로 닿게 된 요소들은 전부
+정상이었다. 수정 전 빨강 → 수정 후 초록이므로 **수정이 실제로 측정 대상을 바꿨다.**
+
+⚠️ **아직 남은 조용한 상한 하나**: 같은 센서가 `Math.min(count, 6)` 으로 라우트당 **처음
+6개**만 잰다. 근거 주석이 없어 *"전부 검사한다"* 로 읽힌다. PLAN_59 의 설계이므로 여기서
+바꾸지 않고 **P6.7(센서 잔여 검토)에 넘긴다** — 상한 자체보다 *"몇 개가 빠지는지 말하지
+않는 것"* 이 문제다.
+
+🔒 **그리고 `pnpm run e2e:test` 는 단독으로 안 돈다.** 첫 실행이 `auth.setup` 에서
+`E2E_USER_EMAIL`/`E2E_TEST_SECRET` 없다고 죽었고 **211 did not run** 이었다 — 그 211 은
+통과가 아니다. AGENTS.md §A 가 이미 정본을 적어 두었다(대칭 로컬 값이라 그냥 정하면 된다):
+
+```bash
+E2E_MOCK=1 E2E_TEST_SECRET=local-only E2E_USER_EMAIL=e2e@local.test pnpm run e2e:test
+```
+
+⚠️ 그리고 그때 백그라운드 작업 알림이 **"exit code 0"** 이라고 보고했다 — 내가
+`; echo "E2E_EXIT=$?"` 를 붙여 셸의 종료코드가 0 이 된 탓이다(`[[pipe-eats-the-exit-code]]`
+의 사촌). 종료코드는 **명령 바로 뒤에서** 파일로 받는다.
+
+##### 🔴 정정 1 — "카카오 제외 = 비용 0" 은 틀렸다 (§0.2)
+
+진단서의 *"카카오 코드 표면 3파일"* 은 **파일명에 `kakao` 가 든 것**만 센 결과였다
+(`[[grep-shaped-conclusions]]`). 실측하면:
+
+| 층 | 상태 |
+|---|---|
+| 도메인 로직 | ✅ 있다 — `dispatch_kakao`(동의·템플릿·멱등) · `run_kakao_campaign`(quiet-hour·kill-switch) |
+| 드라이버 | 🟡 **stub 둘** — `raise NotImplementedError` |
+| **정책** | 🔴 **열려 있다** — `KAKAO_PILOT_TOPICS` 가 네 주제(`schedule_published`·`shift_reminder`·`attendance_decision`·`task_assigned`)를 개방 |
+| API 계약 | ✅ `channel: Literal["app", "kakao_alimtalk"]` (근무표 승인 요청) |
+| 웹 표면 | ✅ **노출** — `notification-preferences` `CHANNELS=['inapp','kakao']` 등 3곳 |
+
+🥇 **U6 의 진짜 구현은 `KAKAO_PILOT_TOPICS` 를 비우는 것이다.** 정책 구조는 이미 옳게
+서 있다 — 가드가 `raise` **앞**에 있고 상수 하나가 전부를 결정한다. 그리고 그러면
+U8(앱 알림함만)도 같은 상수가 만족시킨다.
+
+⚠️ **그런데 그 집합이 열려 있음을 단언하는 테스트가 10개 파일이고 그중 넷이
+`test/security/` 다.** 웹 표면 셋도 딸려 있는데, 그중 둘(`ConsentSurface` ·
+`CustomerReplyForm`)의 `kakao` 는 *"우리가 보내는 채널"* 이 아니라 **"고객이 쓴 채널"**
+일 수 있다(`[[one-field-two-questions]]`) — 분류가 선행이다.
+
+⇒ **P0 의 크기가 아니다.** 아래 **P0.9** 로 등재한다. P0 에서는 *"발송 경로가 없다"* 만
+   센서로 고정했다 — *"정책이 닫혔다"* 와는 **다른 문장**이고, 섞으면 안 한 일을 한 것으로
+   읽게 된다.
+
+##### 🔴 정정 2 — `playwright.capture.config.ts` 는 죽은 복제본이 **맞았지만**
+
+진단 §8.3 판정(삭제 안전)은 옳았다. `playwright.demo.config.ts:107` 에 `capture`
+프로젝트가 이미 있고 `pnpm run e2e:demo:capture` 로 불린다.
+
+**그러나 이관 때 `deviceScaleFactor: 2` 가 따라오지 않았다.** 구 설정의 주석이 그 이유를
+적어 두고 있었다 — *"문서에 실릴 그림이라 넓게 잡는다."* 실측이 확인한다: 캡처 산출물
+**30장이 전부 1440px 폭**이고, scale 2 였다면 2880 이어야 한다.
+
+🔒 **그 손실은 어떤 센서도 못 잡는다** — 파일은 생기고 치수도 정상으로 보이며, 문서에
+   실린 뒤 사람이 흐릿하다고 느낄 때에야 드러난다(`[[rendered-output-needs-human-eyes]]`).
+   삭제 전에 옮겼고 근거를 주석으로 남겼다.
+
+##### 🔴 정정 3 — P0.8 의 처방을 바꿨다
+
+`_TERMINAL`(5개)을 도메인의 `RunStatus.TERMINAL_STATES`(9개)와 **합치지 않았다.**
+전자는 `deep_agent_jobs`, 후자는 `graph_runs` 로 **다른 생애주기**다. outer run 에만 있는
+`approval_rejected`·`policy_denied`·`model_blocked`·`policy_drift` 는 승인·정책 경계에서
+나오고 job 에는 그 경계가 없다. 겹치는 어휘를 보고 하나로 접으면
+`[[one-field-two-questions]]` 가 된다 — 새 테스트가 **둘이 다르다는 것까지** 단언한다.
+
+⚠️ 그리고 `_FAILURE` 는 리터럴이 아니라 **여집합으로 파생**했다 — 새 종착이 생기면
+자동으로 실패가 되고, 실패가 아니어야 하는 것만 이름을 적어 빼낸다
+(`[[sync-list-cannot-count-itself]]`).
+
+---
+
+### P0.9 — 카카오 정책을 닫는다 (U6 의 진짜 구현)
+
+**Goal**: `KAKAO_PILOT_TOPICS` 를 비우고, 그것에 딸린 테스트·웹 표면을 정리한다.
+**Status**: Pending — P0 에서 분리 (정정 1)
+**크기**: 테스트 10파일(보안 4) + 웹 표면 3곳 + 분류 판단 1건
+
+- [ ] **P0.9.1** 웹 표면 셋의 `kakao` 를 **두 뜻으로 분류** — *우리가 보내는 채널* vs *고객이 쓴 채널*. 후자는 건드리지 않는다
+- [ ] **P0.9.2** `KAKAO_PILOT_TOPICS = frozenset()` + 근거 주석(좁히는 것도 넓히는 것과 같은 무게)
+- [ ] **P0.9.3** 딸린 테스트 10파일 갱신 — 🔒 **삭제가 아니라 반대 방향으로 다시 적는다**(*"카카오로 나갈 수 있다"* → *"어느 주제도 카카오로 못 나간다"* + 양성 대조)
+- [ ] **P0.9.4** 웹에서 카카오 선택지 내리기 — 남기면 `[[ui-capability-vs-backend-authority]]`(100% 실패하는 버튼)
+- [ ] **Exit** ① `channel_allowed(t, "kakao")` 가 모든 주제에 False ② 뮤테이션 1회(한 주제를 되열면 빨개진다) ③ 웹에서 카카오를 고를 수 있는 표면 0개
+
+---
+
+### P1 — 프로덕션에서 프로세스가 뜬다
+
+**Goal**: `APP_ENV=prod` + 더미 시크릿으로 `/healthz` 200. (§1 T1)
+**Status**: Pending
+**Owner plan**: 메커니즘은 `PLAN_34`(배포) · `PLAN_45/46`(에이전트 층)
+
+#### 현황 (실측)
+| 차단 | 위치 | 성격 |
+|---|---|---|
+| **A1** 결제 | `composition.py:877` `MockPaymentGatewayAdapter()` 가 prod 에서 자기 생성 거부 → `create_app` 이 `build_onboarding_service` 를 **무조건** 부르므로 **API 전체**가 죽는다 | D3(PG 벤더) 게이트 |
+| **A2** `/tick` | `composition.py:3615-3617` `prod and drive is None and deep_runtime is None` → raise. `deep_agent_runtime` 은 `src/`+`scripts/` 전체에서 **2곳뿐이고 둘 다 `build_tick_runtime` 자기 안**. `main.py:358` 은 4개 인자만 넘긴다 | **순수 코드 — 지금 가능** |
+| **B1** MCP | 서버 목록이 비면 파싱 단계 거부 | GCP 게이트 |
+| **B2** 샌드박스 | 응답하는 실행 서비스 필요 | GCP 게이트 |
+
+#### RED
+- [ ] **P1.1** prod 부팅 테스트 — `test/readiness/test_prod_assembly.py` (신규)
+  - 더미 시크릿 전량 + `APP_ENV=prod` 로 `create_app()` 조립 → **현재 실패해야 정상**
+  - 🔒 실패 메시지가 **어느 지점인지** 를 말해야 한다. 두 크래시가 하나로 뭉치면 하나 고치고 나머지를 못 본다
+- [ ] **P1.2** B1·B2 부재 시 동작 선언 (§1 T2)
+  - MCP 서버 0개 / 샌드박스 미응답 각각에 대해 **기대 동작을 단언**한다
+  - ⚠️ **여기서 설계 판단이 하나 든다**: *"서버 0개 = prod 기동 거부"* 가 옳은가, 아니면 *"0개 = 그 도구가 없는 것"* 이 옳은가. 전자면 GCP 없이 T1 이 불가능하고, 후자면 U4 가 성립한다. **P1 착수 시 첫 작업으로 판정하고 근거를 남긴다**
+
+#### GREEN
+- [ ] **P1.3** **A2** — `deep_agent_runtime` 을 `main.py` → `build_tick_runtime` 으로 주입
+  - 🔒 [[hard-fail-default-needs-a-supplier]]: 옵션 인자를 **안 넘기면** "미설정" 이 아니라 **동작**이 된다. 이 레포는 정확히 이 자리에서 같은 병을 5번 겪었다
+  - 🥇 짝 테스트 필수 — **안 넘기는 쪽도** 단언한다(양성 대조). 조립이 다리를 안 넘겨도 초록이면 수정이 무의미
+- [ ] **P1.4** **A1** — 실 `PaymentGatewayPort` 어댑터 **골격 + 계약 테스트**
+  - D3(벤더) 미정이므로 **SDK 호출부만 비운다**. 포트 계약·에러 매핑·멱등·웹훅 검증은 지금 만든다
+  - 🔒 벤더가 정해지면 **비운 함수 본체만** 채워지도록 — 그 자리를 센서로 등재(§1 T3)
+  - ⚠️ `MockPaymentGatewayAdapter` 를 **지우지 않는다**. prod 거부는 옳은 설계다
+- [ ] **P1.5** P1.2 판정에 따른 B1·B2 부재 경로 구현
+
+#### Exit
+1. `APP_ENV=prod` + 더미 시크릿 → **`/healthz` 200** (실제 부팅, curl 응답 첨부)
+2. P1.3 의 **양성 대조**가 존재 — 주입을 빼면 빨개진다
+3. B1·B2 부재 조건마다 테스트 1건, 각각 뮤테이션 1회
+4. `pytest -m readiness` 초록
+
+#### 리스크
+🔴 **P1.2 의 판정이 U4 를 뒤집을 수 있다.** *"MCP 0개 = prod 기동 거부"* 가 옳다면 GCP
+없이는 T1 이 불가능하고, 종착점 정의를 사용자와 다시 맞춰야 한다. **판정 즉시 보고한다.**
+
+---
+
+### P2 — 에이전트가 한 번 돈다 (종단 관통)
+
+**Goal**: `run 생성 → 도구 호출 → HITL 정지 → 승인 → outbox → 부작용` 을 **로컬 실 PG 로 완주**. (진단 R2)
+**Status**: Pending
+**Owner plan**: `PLAN_46`(도너 활성화) · `PLAN_58`(지시·집행)
+
+#### 현황 (실측)
+| capability | 지시 | production run 생산자 | 처방 |
+|---|---|---|---|
+| `mon03` | ✅ | ❌ | **A3 트리거** |
+| `exe01` | ✅ | ❌ | **A3 트리거** |
+| `peo02` | 문구만 (`STAGED_EXECUTING_INSTRUCTIONS`) | ❌ | PLAN_55 T4 |
+| `lab01` | ❌ | ❌ | D1 노무사 게이트 — **건드리지 않는다** |
+| `peo01` | **영원히 제외 (의도)** | ✅ 결정론 경로 | 정상 — `test_prepared_decision_consumer.py` 가 부재를 지킨다 |
+
+- **A5/A6**: `container.online_tools = [*retrieval_tools, signal_tool]` (`config/container.py:89`) — `build_container` 에 capability 인자가 **없어 mon03·exe01 이 같은 Container 를 공유**한다. `ToolExecutionRegistry` 6종·`mcp_*`·`sandbox_execute` 가 여기 안 붙는다
+- **A7**: `retrieve_*` 5종은 **실행 구현이 있다**(`retrieval.py:89` `StructuredTool.from_function`, 이름은 `retrieval_tool_name(entry.key)` 로 **조립**되어 문자열 grep 이 0건으로 보인다 — [[assembled-paths-erase-the-caller]]). 없는 것은 **읽을 행**이다. `agent_store` 37행은 전부 데모 시드가 넣었고 production writer 는 0건 (§13.2 P15)
+- **A4**: `build_automation_event_worker` 호출자 = `scripts/seed_cheongsolro9_demo.py:2322` **하나**
+
+#### RED
+- [ ] **P2.1** 종단 관통 e2e — `test/e2e/test_agent_write_walkthrough.py` (신규)
+  - **소비자 쪽에서** 시작한다: 제품 API 를 눌러 run 이 생기는가 → … → `outbox` 행이 생기는가
+  - 🔒 [[two-guards-cancel-each-other]]: 이 레포는 *"run 은 `waiting_approval`, `approval_requests` 0행"* 을 겪었다. **양쪽을 각각 되읽는다** — 한쪽만 보면 둘 다 자기 관점에서 참이다
+- [ ] **P2.2** `agent_store` production writer 부재 센서 — `assert writers == []` + 실패 메시지가 다음 단계 지목
+- [ ] **P2.3** A5/A6 결선 부재 센서 — capability 별 실제 도구 목록 vs 카탈로그 선언의 **차집합**을 고정
+
+#### GREEN
+- [ ] **P2.4** **A3** — `mon03`·`exe01` run 트리거
+  - ⚠️ **`create_product_workflow` 확장 vs `AutomationEventWorker` 연결** 중 택일. `peo01` 선례(`schedules.py:2852`)가 전자의 형태를 이미 보여 준다
+  - 🔴 `executable_digest` 핀 함정 — 소스 한 줄만 고쳐도 run 생성이 통째로 막히고 증상이 *"집행 연결이 열리지 않았습니다"* 로 나온다 ([[executable-digest-pin-breaks-local]]). 로컬 리셋이 핀을 갱신하는지 먼저 확인
+- [ ] **P2.5** **A5/A6** — `build_container` 에 capability 인자 도입, `ToolExecutionRegistry` 6종 결선
+  - 🔒 [[narrow-test-runs-hide-broken-doubles]]: 조립 지점 시그니처를 바꾸면 **다른 디렉터리의 fake** 가 깨진다. 필수 인자로 만들면 `TypeError` 가 호출자를 전수 노출한다
+- [ ] **P2.6** **A7** — `agent_store` production writer. **모양마다 하나씩** ([[readers-without-a-writer]])
+- [ ] **P2.7** **A4** — `build_automation_event_worker` 진입점 (Cloud Run Job 스크립트, B5 게이트 뒤)
+
+#### Exit
+1. **관통 1회 실증** — 로컬 실 PG 에서 `graph_runs` · `approval_requests` · `outbox` 세 테이블 되읽기 첨부
+2. `retrieve_*` 5종이 **데모 시드 없이** 비어있지 않은 결과를 준다
+3. P2.2·P2.3 센서가 GREEN 전환 시 **스스로 빨개져** 갱신을 강제한다
+4. 전체 pytest 1회 (계약 변경 — `ports`·카탈로그·컨테이너 시그니처)
+
+---
+
+### P3 — 에이전트 쓰기 개방 (U3)
+
+**Goal**: 승인함에 에이전트가 만든 쓰기 카드가 뜨고, 승인하면 부작용이 일어난다.
+**Status**: Pending
+
+#### 개방 범위 (U3·U6·U7 확정)
+
+| 도구 | tier | capability | 판정 |
+|---|---|---|---|
+| `agent_execute` | commit R3 | `exe01` | ✅ **개방** — 사내 상태 변경 |
+| `sandbox_execute` | commit R3 | `mon03` | 🟡 **B2 게이트 뒤** |
+| `schedule_confirm` | commit R3 | `peo01` | ⚫ **제외** — peo01 은 결정론 경로 소유 (의도) |
+| `notify_send_staff` | notify R3 | `peo02` | 🔄 **U8 로 in-app 경로만** |
+| `notify_send` | notify R3 | 미배정 | ⚫ **제외** (U6·U8) |
+| `commit_grant` | commit R3 | 미배정 | ⚫ **영구 제외** (U7) — P0.2 가 고정 |
+
+#### RED / GREEN
+- [ ] **P3.1** 승인 카드 계약 — 각 개방 도구에 대해 *"승인함에 뜨는 문구·되돌림 안내"* 단언
+- [ ] **P3.2** `agent_execute` 개방 + 승인 뒤 부작용 실증
+- [ ] **P3.3** `notify_send_staff` 를 in-app 경로로 (U8) — 외부 채널 분기 봉인 + 센서
+- [ ] **P3.4** `sandbox_execute` 는 **B2 부재 시 명시 상태**로 (§1 T2·T3)
+
+#### Exit
+1. 개방 도구마다 **승인 → 부작용 → 되읽기** 1회
+2. 제외 도구마다 **센서 + 뮤테이션** (넣으면 빨개진다)
+3. `pytest -m security` 초록 — 자동제출 T3 금지 불변식 유지
+
+---
+
+### P4 — 알림이 사람에게 닿는다 (A9, U8 로 승격)
+
+**Goal**: 에이전트가 만든 알림이 사용자 눈에 보인다.
+**Status**: Pending
+
+#### 문제의 정확한 모양
+`notification_deliveries` 는 **writer 가 여럿**(`drivers/notify.py:69` · `runtime/tool_execution.py:214` ·
+`runtime/schedule_approval.py:479`)인데 **`web/` reader 가 0건**이다. 알림함
+(`web/app/notifications/page.tsx`)은 **브리핑을 재단한 뷰**이고, 그 설계에는 명시적 근거가 있다 —
+*"알림을 따로 쌓으면 같은 사건이 두 개의 할 일로 보인다"*(`notification-inbox.ts:1-20`).
+
+🔴 **두 옳은 설계가 충돌한다.** 단일 원천(브리핑) vs 에이전트 알림의 도달.
+
+#### RED
+- [ ] **P4.1** 소비자 쪽 RED — 에이전트가 `notify_in_app` 을 발화시킨 뒤 **알림함을 열어** 그것이 보이는가
+  - 🔒 [[parser-discards-what-backend-sends]] 의 거울상 — 진단은 **소비 지점에서** 무엇이 떨어져 나가는지로
+
+#### GREEN
+- [ ] **P4.2** 설계 판정 — ⓐ 브리핑이 `notification_deliveries` 를 원천에 포함 vs ⓑ `notify_in_app` 이 브리핑 원천 테이블에 착지
+  - **ⓑ 가 단일 원천 원칙을 지킨다** — 근거를 문서에 남기고 그 원칙을 센서로
+- [ ] **P4.3** 중복 금지 원칙 회귀 센서 — 같은 사건이 두 카드로 뜨면 빨개진다
+
+#### Exit
+1. 에이전트 알림 1건이 알림함 4분류 중 하나에 뜬다 (브라우저 실증)
+2. 중복 0 — 같은 사건이 브리핑·알림함에 **한 번**
+
+---
+
+### P5 — LLM 이 실제 답변을 한다
+
+**Goal**: 템플릿 문장이 아니라 모델이 쓴 문장. 숫자는 인용만.
+**Status**: Pending
+**Owner plan**: 🔒 **`PLAN_58 Phase 3b` 가 소유한다** — 여기서 중복 정의하지 않는다
+
+- [ ] **P5.1** `src/domain/interfaces/ports/assistant.py:112` 봉인 해제
+  - ⚠️ 그 봉인 주석은 **스트리밍 요구가 생기기 전에** 쓰였다. 계획서가 *"우회하지 말고 넓혀라"* 로 이미 판정했다
+- [ ] **P5.2** 🔴 **숫자 인용 검증기를 같은 커밋에** — 봉인을 풀면서 이것을 안 만들면 **환각 방어가 함께 사라진다**. PLAN_58 에 뮤테이션 절차까지 적혀 있다
+- [ ] **P5.3** 비용 계측 — §12.2-3(*"대화 경로 지출이 월 예산에 안 쌓인다"*)이 여기 걸린다
+
+#### Exit
+1. 같은 질문 2회에 **다른 문장**이 나온다 (템플릿이 아님)
+2. 응답의 모든 숫자가 도구 결과에 **실재**한다 — 검증기 뮤테이션 1회
+3. 대화 1회의 토큰·비용이 예산에 **쌓인다** (되읽기)
+
+---
+
+### P6 — 기능 완결 (U2) · P0 만 선행 → P1~P5 와 병렬
+
+**Goal**: 기획된 기능이 전부 제품 표면에서 도달 가능.
+**Status**: Pending
+
+- [ ] **P6.1** **A8** — `[surface]` 승격 대상 **6장** (`labor`·`social`·`monitoring`·`forecast`·`location`·`franchise`)
+  - 🔒 이들은 **구현이 아니라 내비 배선**이다. `labor`(S11)은 진단 03 이 **A등급**(실 PG 완주 실증)으로 매겼다
+  - ⚠️ `tax`·`reports` 는 백엔드 경로 **0건** — 정적 셸이다. 승격 대상 아님
+  - 🔴 [[static-route-shadows-dynamic]]: 레지스트리 키와 동명 정적 라우트를 만들면 구 표면이 **조용히 도달 불가**가 된다. `web/lib/surfaces.test.ts` 센서 확인
+- [ ] **P6.2** **A12** — LAB-01 인건비 요약 화면 (진단 §12-9: `lab01` 문자열이 `web/` 에 0건)
+- [ ] **P6.3** **A13** — GRO-01 외부 리뷰 플랫폼 웹훅 (현재 0건)
+- [ ] **P6.4** **A14** — `pytest -m security` 마커 커버리지 공백 판정
+- [ ] **P6.5** **R3 잔여** — `[surface]` 22개 URL 중 **미확인 16개** 실측
+- [ ] **P6.6** **R4** — B등급 24장 실 PG 완주 (`e2e:live` 확장)
+- [ ] **P6.7** **R5** — `"empty + 양성대조 없음"` 175파일 중 `test/security`·`test/harness` 잔여 검토
+  - 🔒 **첫 실명 센서가 보안 가드였다.** 두 번째가 있다면 그것도 보안일 수 있다
+
+#### Exit
+1. `primaryNav` 에서 도달 불가한 백엔드 배선 기능 **0개**
+2. B등급 24장 중 완주 실증 **24/24**
+3. P6.7 에서 발견된 실명 센서 전부 수정 + 뮤테이션
+
+---
+
+### P7 — 종착점 고정
+
+**Goal**: §1 의 T1·T2·T3 를 **테스트로** 못박는다.
+**Status**: Pending
+
+- [ ] **P7.1** T1 — prod 조립 테스트를 `readiness` 마커로 상시화
+- [ ] **P7.2** T2 — 외부 자원 부재 매트릭스 (MCP·샌드박스·kp-db·Langfuse·Scheduler × 부재/존재)
+- [ ] **P7.3** 🥇 **T3 — 게이트 → 자동 활성화 지도**
+  - 게이트마다 *"열리면 무엇이 살아나는가"* 를 센서로. 실패 메시지가 **다음 단계를 지목**한다
+  - 🔒 [[register-gaps-as-sensors]]: 열거 0건이면 전부 공허 → **양성 대조 필수**
+- [ ] **P7.4** C그룹 시크릿 목록을 **소비자에서 역추적**해 센서화 ([[sync-list-cannot-count-itself]] — 목록이 스스로를 셀 수 없다)
+- [ ] **P7.5** 전체 스위트 clean full run + 진단서 §13 에 종료 기록
+
+#### Exit
+1. §1 T1·T2·T3 **전부 테스트로 존재**하고 각각 뮤테이션 1회
+2. clean full run — `pytest` · `e2e:test` · `e2e:live` · `e2e:demo` · `e2e:rehearsal` 전부 초록
+3. CI 초록
+
+---
+
+## 4. 병렬 게이트 트랙 (B·C·D)
+
+> U4 로 **이 계획의 완료 조건이 아니다.** 그러나 §1 T3 가 각 게이트의 활성화 경로를
+> 센서로 들고 있어야 하므로, **상태를 여기서 추적한다.**
+
+| 게이트 | 막는 것 | 소유 | 상태 |
+|---|---|---|---|
+| 🔴 **D2** `.env.bak.20260815` 키 폐기·재발급 | **배포 전량** — 추적 파일로 `origin/main` 에 있고 현행 키 **15개와 해시 동일**. `git rm` 은 폐기가 아니다 | 진영 | ⬜ |
+| 🔴 **D3** PG 벤더·요금·플랜 | **A1** — 최장 리드타임 | 동건·태환 | ⬜ |
+| 🔴 **D1** LAB-01 Ed25519 노무 서명 2건 | **유일한 배포 시도(2026-07-13)가 정확히 이것으로 실패** | 동건(섭외) | ⬜ |
+| **B6** GCP WIF·Secret Manager·protected env | hosted rollout 전량 | 진영 | ⬜ |
+| **B1** 리뷰된 MCP 서버 ≥1 | P1.2 판정에 따라 prod 기동 | 진영 | ⬜ |
+| **B2** remote sandbox | `sandbox_execute` (P3.4) | 진영 | ⬜ |
+| **B3** kp-db 운영 GCE | OKF 지식 플레인 | 진영 | ⬜ |
+| **B4** 운영 Langfuse | 관측 | 진영 | ⬜ |
+| **B5** Cloud Scheduler | 큐 드레인 · **A4** | 진영 | ⬜ |
+| **A10** OKF 인입·파기 Cloud Run Job | 업로드가 조용히 큐에 쌓인다 | 진영 | ⬜ |
+| **D5** 네이버 지역검색 키 | 지도 | 진영 | ⬜ |
+| **D6** POS 실연동 | 자동 매출 (수기 우회 가능) | 태환·동건 | ⬜ |
+| **D7** PIPA 동의 문구 | | 법무 | ⬜ |
+| ~~**D4** 카카오~~ | ~~알림·캠페인~~ | — | ⚫ **소멸 (U6)** |
+
+🔴 **D2 는 배포 이전에 반드시.** 이 계획의 어떤 Phase 도 D2 를 우회하지 않지만,
+**P7 종료 = 배포 준비 완료**이므로 그 시점에 열려 있어야 한다.
+
+---
+
+## 5. 후속 트랙 (이 계획 밖)
+
+| # | 무엇 | 왜 밖인가 |
+|---|---|---|
+| **F1** | **역할별 화면 구분** — 본사 / 점주 / 직원 | U5 로 새로 등장. 사용자가 *"지금은 우선 기획된 기능을 제대로 구현"* 이라 명시. ⚠️ **직원 웹 화면의 설계 정본이 아직 없다**(AGENTS.md) — 설계가 선행 |
+| **F2** | 테넌트별 기능 커스터마이징 | 위와 같음 |
+| **F3** | §12.2 5영역 — 성능·부하 / 백업·복구 / 비용 모델 / 장애 대응 / 데이터 마이그레이션 | U4(종착점=코드·배선). **운영 국면 진입 시 별도 계획** |
+| **F4** | `A′4` 마진 계산·dossier 생성 중복 2쌍 / `A′5` `test/` 에서만 닿는 81개 | 사전 부채, 기능을 막지 않음 |
+| **F5** | PLAN_09 카카오 채널 | ⚫ U6 로 **보류** (삭제 아님 — 결정이 바뀌면 되살린다) |
+
+🔒 **F5 를 "삭제" 가 아니라 "보류" 로 두는 이유**: 카카오 코드 표면은 계획서 1 + 보안
+테스트 2 로 **비용이 0** 이다. 지우면 다시 쓰는 비용이 생기고, 남겨 두면
+*"쓰지 않았다"* 와 *"쓸 수 없다"* 가 구별된다 (`instructions.py:170` 의 선례).
+
+---
+
+## 6. 리스크
+
+| # | 리스크 | 확률 | 영향 | 완화 |
+|---|---|---|---|---|
+| R-1 | **P1.2 판정이 U4 를 뒤집는다** — MCP 0개가 정말 prod 기동을 막아야 한다면 GCP 없이 T1 불가 | 중 | 높 | P1 착수 **첫 작업**으로 판정, 즉시 보고 |
+| R-2 | **CI 첫 실행이 대량 빨강** (137 커밋 미검증) | 높 | 중 | P0 의 **산출물로 간주**. 실패 목록을 P0 안에서 소화 |
+| R-3 | **A5/A6 시그니처 변경이 다른 디렉터리 fake 를 깨뜨린다** | 높 | 중 | 필수 인자로 만들어 `TypeError` 가 호출자를 전수 노출 ([[narrow-test-runs-hide-broken-doubles]]) |
+| R-4 | **P5 봉인 해제가 환각 방어를 함께 없앤다** | 중 | 높 | 숫자 인용 검증기를 **같은 커밋에**. 없으면 봉인을 풀지 않는다 |
+| R-5 | **D3(PG 벤더)가 오래 걸려 A1 이 영원히 골격으로 남는다** | 중 | 높 | P1.4 가 골격 + 계약 테스트를 완성해 **채울 자리만** 남긴다. §1 T3 센서가 그 자리를 지목 |
+| R-6 | **작업 트리를 다른 세션과 공유 중** — 진단 내내 unstaged 30+ | 높 | 중 | 부분 커밋(`git commit -F msg -- <경로>`) · `git checkout` **절대 금지** ([[checkout-head-destroys-session-work]]) |
+| R-7 | **P2 관통이 두 가드 상쇄로 막힌다** — run 은 `waiting_approval`, `approval_requests` 0행 | 중 | 높 | 양쪽을 **각각 되읽는다**. 화면으로 진단하지 않는다 |
+| R-8 | **P6 승격이 정적 라우트로 구 표면을 가린다** | 낮 | 중 | `web/lib/surfaces.test.ts` 섀도잉 센서 확인 |
+
+---
+
+## 7. 롤백
+
+| Phase | 되돌리는 법 |
+|---|---|
+| P0 | 삭제는 미추적 파일(`.next-broken`)과 죽은 복제본뿐 — **복구 불필요**. 센서 추가는 파일 단위 revert |
+| P1 | `deep_agent_runtime` 주입은 인자 하나 — revert 1줄. 결제 어댑터는 신규 파일이라 조립에서 빼면 됨 |
+| P2 | 트리거를 **기능 플래그 뒤에** 둔다. `AGENT_RUN_ENABLED=0` 이면 시연 이전 동작 |
+| P3 | 도구 개방은 카탈로그 `tool_names` 편집 — 항목 제거로 즉시 봉인 |
+| P4 | 알림 원천 변경은 브리핑 조립 지점 1곳 |
+| P5 | 봉인 복원 = `assistant.py` revert. 검증기는 남긴다 |
+| P6 | 내비 등록 제거 — `[surface]` 경로는 그대로 살아 있다 |
+
+🔒 **모든 Phase 에서 `git checkout`/`git restore` 금지.** 이 레포는 그 명령으로 미커밋
+세션 작업 전부를 잃은 적이 있다. 되돌림은 **원본 바이트를 변수에 담았다가 되쓰기** 또는
+파일 단위 revert 로 한다.
+
+---
+
+## 8. 진척
+
+| Phase | 상태 | 갱신 |
+|---|---|---|
+| P0 기준선 | 🔵 **8/9 Complete** — 잔여 **P0.5**(CI draft PR)뿐. Exit4 ✅ 213 passed | 2026-08-28 |
+| P1 프로세스 기동 | ⬜ Pending | — |
+| P2 에이전트 관통 | ⬜ Pending | — |
+| P3 쓰기 개방 | ⬜ Pending | — |
+| P4 알림 도달 | ⬜ Pending | — |
+| P5 LLM 실답변 | ⬜ Pending | — |
+| P6 기능 완결 | ⬜ Pending | — |
+| P7 종착점 고정 | ⬜ Pending | — |
+
+**전체: 0%**
+
+---
+
+## 9. 이 계획이 틀릴 수 있는 자리
+
+> 🔒 진단서 §12 와 같은 규약 — 스스로 걸러 두지 않으면 다음 사람이 이 문서를 측정으로 읽는다.
+
+1. **P1.2 의 판정을 아직 안 했다.** MCP·샌드박스 부재가 prod 기동을 막는지는 **코드를 읽은
+   추론**이지 실측이 아니다. 실제로 부팅해 봐야 안다 (R-1).
+2. **A1 의 "API 전체가 죽는다" 는 `create_app` 이 `build_onboarding_service` 를 무조건
+   부른다는 관찰에 근거**한다. 조건부 조립 경로가 있다면 영향 범위가 좁아진다.
+3. **P2 의 dev-day 를 추정하지 않았다.** U1 이 우선순위를 없앴으므로 캘린더 압박이 없다고
+   보았으나, 사용자가 일정을 필요로 하면 다시 추정해야 한다.
+4. **P6 의 승격 6장 중 실측한 것은 1장뿐**이다(진단 §12.1 R3). 나머지 5장이 A등급이
+   아니면 P6.1 이 "내비 배선" 이 아니라 "구현" 이 된다 — **범위가 커진다**.
+5. **P4 의 설계 판정(ⓐ vs ⓑ)을 미리 정해 두지 않았다.** ⓑ 를 권했으나 브리핑 조립의
+   실제 구조를 열어 보지 않았다.
+6. **`e2e:live`·`e2e:demo`·`e2e:rehearsal` 을 시연 후 한 번도 안 돌렸다.** P0 Exit 4 는
+   `e2e:test` 만 요구한다 — 나머지 셋의 현재 상태는 **모른다**
+   ([[redesign-goes-stale-in-three-suites]]: 하나를 초록으로 만들고 나머지 둘이 19건
+   빨강이었던 전례).
+7. **F1(역할별 화면 구분)의 규모를 재지 않았다.** 사용자가 *"구분해야할 요소들이 많아"*
+   라고 했으므로 작지 않을 가능성이 높다. 후속 트랙으로 미뤘지만 **설계 정본이 없다는 것**
+   자체가 리드타임이다.
+
+---
+
+## 부록. 근거 문서
+
+| 문서 | 무엇 |
+|---|---|
+| `docs/audits/DIAGNOSIS_20260827_실서비스_전환.md` | 이 계획의 전 근거. §10 A/A′/B/C/D 전수 목록 |
+| `docs/audits/diagnosis_20260827_원본/` | 7개 subagent 원 보고서 (272KB) |
+| `docs/plans/PLAN_54_completion_roadmap.md` | 업무 9묶음 M0~M6 — **선행 완료** |
+| `docs/plans/PLAN_58_demo_llm_activation.md` | **P5 의 owner** |
+| `docs/plans/PLAN_34_production_runtime_deployment.md` | B그룹 배포 메커니즘 owner |
+| `docs/plans/PLAN_46_donor_activation.md` | 에이전트 층 owner |
+| `docs/HARNESS_PROTOCOL.md` | TDD·품질게이트·Clean Arch 정본 |
