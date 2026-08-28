@@ -2790,6 +2790,130 @@ def build_dossier_research(app_factory: Callable[[], Any]) -> Callable[[Any, Any
     return research
 
 
+def build_dossier_worker(
+    *,
+    app_factory: Callable[[], Any] | None = None,
+    admin_factory: Callable[[], Any] | None = None,
+    storage: Any | None = None,
+    gateway: Any | None = None,
+    worker_id: str | None = None,
+    jobs_per_tenant: int | None = None,
+) -> Any | None:
+    """MON-03 조사 워커 조립 — **tick 밖** 실행 경로 (PLAN_60 P1.3).
+
+    ## 🔒 왜 `/tick` 이 아닌가
+
+    `deep_agent_jobs.timeout_seconds` 는 최대 **24시간**인데 run lease 는 최대 1시간이다
+    (`run_queue._validate_lease_seconds`). tick 안에서 조사를 끝내는 설계는 `0033` 스키마가
+    이미 배제했고, 코드 두 곳이 독립으로 그렇게 적고 있었다(`dossier_runner.py:5` ·
+    `dossier_draft_seam.py:10`). 근거가 취향이 아니라 **물리**다.
+
+    ## ⚠️ DSN 이 없으면 `None` — 그러나 prod 에서는 조립 실패다
+
+    `build_tick_runtime` 과 같은 규칙이다. 개발에서는 없는 것이 정상이고, prod 에서
+    조용히 `None` 이 되면 **업로드가 큐에 쌓이는데 아무도 모른다**(OKF 인입에서 이미 겪은
+    모양 — 진단 §10 A10). 그래서 prod 는 저장소·게이트웨이 부재를 예외로 낸다.
+
+    🔒 **`storage` 는 필수다.** 초안 본문은 Postgres 에 넣지 않는다 — `deep_agent_results`
+    는 content-addressed 참조만 받고 store 가 `storage:` 접두사를 강제한다(`0033`).
+    저장소가 없으면 조사는 돌 수 없다(`[[hard-fail-default-needs-a-supplier]]`).
+    """
+    from src.application.run_context import RunContextResolver
+    from src.infrastructure.agents.deep_agent_jobs import PostgresDeepAgentJobStore
+    from src.infrastructure.agents.dossier_draft_seam import GraphDossierDraft
+    from src.infrastructure.agents.dossier_graph_seam import FrozenPinDossierGraphs
+    from src.infrastructure.agents.dossier_runner import DossierJobRunner
+    from src.infrastructure.agents.dossier_worker import MAX_JOBS_PER_TENANT, DossierWorker
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    prod = _is_prod()
+    if app_factory is None:
+        app_dsn = state_db_dsn()
+        if not app_dsn:
+            if prod:
+                raise RuntimeError("APP_ENV=prod requires a state DSN for the dossier worker")
+            return None
+        app_factory = _conn_factory(app_dsn)
+    if admin_factory is None:
+        admin_factory = app_factory
+    if storage is None:
+        storage = build_storage_adapter() or build_local_file_storage()
+    if storage is None:
+        if prod:
+            raise RuntimeError("production dossier worker requires object storage for drafts")
+        return None
+    if gateway is None:
+        try:
+            gateway = build_model_gateway(app_factory)
+        except Exception as exc:  # noqa: BLE001 — 개발에서는 키 없이도 조립을 시도한다
+            if prod:
+                raise
+            _log.warning("dossier worker unavailable: model gateway (%s)", type(exc).__name__)
+            return None
+    if jobs_per_tenant is None:
+        limit = _bounded_int_env(
+            "DOSSIER_JOBS_PER_TENANT", 1, minimum=1, maximum=MAX_JOBS_PER_TENANT
+        )
+    elif type(jobs_per_tenant) is not int or not 1 <= jobs_per_tenant <= MAX_JOBS_PER_TENANT:
+        raise ValueError(f"jobs_per_tenant must be between 1 and {MAX_JOBS_PER_TENANT}")
+    else:
+        limit = jobs_per_tenant
+    # 🔒 워커 id 는 리스 소유자다. 인스턴스마다 달라야 두 워커가 서로의 job 을 뺏지 않는다 —
+    #    Cloud Run Job 은 `CLOUD_RUN_EXECUTION`/`CLOUD_RUN_TASK_INDEX` 를 주므로 그것을 쓴다.
+    identity = worker_id or _dossier_worker_id()
+    artifacts = build_runtime_artifact_resolver()
+    store = PostgresDeepAgentJobStore(app_factory)
+    resolver = RunContextResolver(
+        run_store=PostgresRunStateStore(app_factory),
+        # 🔒 이 배포판이 들고 있지 않은 아티팩트를 가리키는 job 은 돌리지 않는다 —
+        #    `VersionUnavailable` 은 재시도 가능하므로, 맞는 리비전의 워커가 집으면 돈다.
+        artifact_available=None if artifacts is None else artifacts.identity_available,
+    )
+
+    def runner_for(tenant_id: str, scope: Any) -> Any:
+        del tenant_id  # 스코프가 이미 테넌트를 들고 있다 — 두 출처를 만들지 않는다.
+        return DossierJobRunner(
+            store=store,
+            run_draft=GraphDossierDraft(
+                graph_for=FrozenPinDossierGraphs(
+                    resolve_context=resolver.resolve,
+                    gateway=gateway,
+                    scope=scope,
+                    store=store,
+                    worker_id=identity,
+                ),
+                storage=cast(Any, storage),
+            ),
+            worker_id=identity,
+        )
+
+    return DossierWorker(
+        tenant_ids=lambda: _list_tenant_ids(cast(Any, admin_factory)),
+        scope_for=GucTenantScope,
+        runner_for=runner_for,
+        jobs_per_tenant=limit,
+    )
+
+
+def _dossier_worker_id() -> str:
+    """리스 소유자 id. Cloud Run Job 이 주는 실행·태스크 식별자를 쓴다.
+
+    ⚠️ 고정 문자열을 기본값으로 두면 **두 태스크가 같은 소유자**가 되어 서로의 리스를
+    유효하다고 읽는다. 그래서 실행 식별자가 없으면 PID 를 섞는다 — 같은 기계에서 두 번
+    띄워도 갈린다.
+    """
+    execution = os.environ.get("CLOUD_RUN_EXECUTION", "").strip()
+    task = os.environ.get("CLOUD_RUN_TASK_INDEX", "").strip()
+    if execution:
+        raw = f"dossier-{execution}-{task or '0'}"
+    else:
+        raw = f"dossier-local-{os.getpid()}"
+    # store 의 `_WORKER` 정규식(영숫자와 `_.:-`, 120자)을 만족시킨다.
+    safe = "".join(ch if ch.isalnum() or ch in "_.:-" else "-" for ch in raw)
+    return safe[:120]
+
+
 def build_run_executor(app_factory: Callable[[], Any]) -> Callable[[Any, Any], Any]:
     """승인 대기열의 **생산자**를 조립한다 (PLAN_54 C3 Phase 3·4).
 
@@ -3430,10 +3554,20 @@ def build_tick_runtime(
             app_factory, artifact_resolver=artifacts
         )
     # PLAN_44 Phase 3: MON-03 Deep Agent 런타임은 에이전트 층과 함께 제거됐다.
-    # 주입된 것만 사용한다(PLAN_45 배선 전까지 prod는 아래에서 fail-closed).
+    # 주입된 것만 사용한다 — 짧은 job 을 tick 예산 안에서 앞당길 여지를 남긴다.
+    #
+    # 🔴 **prod 요구를 걷었다** (PLAN_60 P1.3, 2026-08-29). 조사는 tick **밖**에서 돈다:
+    #    `timeout_seconds` 최대 24h > run lease 최대 1h 라 tick 안에서 끝낼 수 없고,
+    #    `dossier_runner.py:5` · `dossier_draft_seam.py:10` 이 독립으로 그렇게 적고 있었다.
+    #    요구를 남겨 두면 **아무도 만족시킬 수 없는 조건**이라 prod 조립이 영구 실패한다
+    #    (넘겨주는 production 코드가 0건이었다 — 실측 2026-08-28).
+    #
+    # ⚠️ **완화이지 삭제가 아니다.** 이 자리가 막던 것(*"조사가 아무 데서도 안 돈다"*)은
+    #    사라지지 않았고, 그 자리를 `test/unit/deploy/test_dossier_worker_entrypoint.py`
+    #    가 대신 지킨다 — 워커 진입점·composition 빌더·배포 Job 등재 셋을 함께 본다.
+    #    가드를 지우면서 자리를 비우면 조사가 영원히 안 도는 것이 **아무 신호도 내지
+    #    않는다**(`[[register-gaps-as-sensors]]`).
     deep_runtime = deep_agent_runtime
-    if prod and drive is None and deep_runtime is None:
-        raise RuntimeError("APP_ENV=prod requires the MON-03 Deep Agent runtime")
     if golden_eval_limit is None:
         golden_limit = _bounded_int_env("GOLDEN_EVAL_JOBS_PER_TENANT", 1, minimum=1, maximum=10)
     elif type(golden_eval_limit) is not int or not 1 <= golden_eval_limit <= 10:

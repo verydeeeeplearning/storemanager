@@ -68,10 +68,11 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     #    생산자를 부른다(`build_dossier_research`). 이 센서가 그 순간 빨개져 삭제를
     #    강제했다: 목록에서 내려가는 것이 곧 진척의 기록이다.
     #
-    # 러너는 **tick 밖**에서 돈다(`timeout_seconds` 최대 24시간 > run lease 최대 1시간).
-    # 진입점은 PLAN_34 Cloud Run Job이라 composition의 tick 경로에서는 여전히 미도달이다.
-    "src.infrastructure.agents.dossier_runner": "PLAN_46 Phase 5.3 (배치 러너 진입점)",
-    "src.infrastructure.agents.dossier_draft_seam": "PLAN_46 Phase 5.3 (배치 러너 진입점)",
+    # ✅ `dossier_runner`·`dossier_draft_seam`도 **2026-08-29에 도달했다**(PLAN_60 P1.3).
+    #    러너는 tick 밖에서 돌지만 진입점이 생겼다 — `scripts/run_dossier_worker.py` →
+    #    `composition.build_dossier_worker` → `DossierJobRunner`. 이 센서가 그 순간
+    #    빨개져 삭제를 강제했고, 그것이 **A2 가 실제로 배선됐다는 가장 좋은 증거**다
+    #    (모듈이 production 코드에서 도달 가능해졌다).
 }
 
 _SEARCH_AXIS = {  # (b) 검색축 — 툴·미들웨어·경계는 배선 완료, subagent 결선만 남음

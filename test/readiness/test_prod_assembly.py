@@ -36,7 +36,13 @@ import pytest
 pytestmark = [pytest.mark.readiness]
 
 _ROOT = Path(__file__).resolve().parents[2]
-_PY = _ROOT / ".venv" / "Scripts" / "python.exe"
+# 🔴 **`sys.executable` 이어야 한다 — 경로를 지어내면 안 된다** (CI 실측 2026-08-29).
+#    여기 `.venv/Scripts/python.exe` 를 박아 뒀더니 로컬은 초록인데 CI 가 통째로 빨갰다:
+#    Linux 러너에는 `Scripts/` 가 없고(`bin/`), uv 가상환경 위치도 다를 수 있다.
+#    로컬 초록이 **"내 기계에서"** 라는 진술이 되는 정확한 모양이다
+#    ([[ambient-state-makes-local-green-lie]]).
+#    ⚠️ 이것은 env 격리와 무관하다 — 자식은 여전히 **깨끗한 env** 로 띄운다(아래 `_prod_env`).
+_PY = sys.executable
 _DUMMY_DSN = "postgresql://dummy:dummy@127.0.0.1:1/dummy"
 _DEPLOY_ID = "0.0.0-assembly-probe"
 
@@ -262,7 +268,7 @@ def _run_all_probes() -> dict[str, dict[str, str]]:
        확인했다(mcp OK · sandbox OK · tick FAIL/DeepAgent · app FAIL/MockAdapter).
     """
     proc = subprocess.run(
-        [str(_PY), "-c", _CHILD],
+        [_PY, "-c", _CHILD],
         cwd=_ROOT,
         capture_output=True,
         text=True,
@@ -353,28 +359,38 @@ def test_payment_adapter_is_the_first_code_gap(probes) -> None:
     )
 
 
-def test_deep_agent_runtime_has_no_production_supplier(probes) -> None:
-    """🔴 **A2** — `/tick` 이 요구하는 런타임을 **넘겨주는 호출자가 0건**이다.
+def test_prod_tick_assembles_without_an_in_tick_deep_agent_runtime(probes) -> None:
+    """✅ **A2 해소** — `/tick` 은 더 이상 in-tick 조사 런타임을 요구하지 않는다.
 
-    ⚠️ A1 이 이것을 가리고 있다 — `create_app` 이 결제에서 먼저 죽으므로 그 뒤는 *"실패"*
-    가 아니라 **"실행된 적 없음"** 이다(`[[red-gate-hides-defects]]`). 그래서 여기서는
-    `build_tick_runtime()` 을 **직접** 불러 따로 관측한다.
+    ## 무엇이 바뀌었나 (PLAN_60 P1.3, 2026-08-29)
 
-    🔒 고칠 때 `[[hard-fail-default-needs-a-supplier]]` 를 기억하라 — 옵션 인자를 안 넘기면
-    "미설정" 이 아니라 **동작**이 된다. 주입을 더하면 **안 넘기는 쪽도** 단언하라.
+    종전에 이 자리는 *"`/tick` 이 요구하는 런타임을 **넘겨주는 호출자가 0건**"* 을 등재하던
+    센서였다. 조사가 tick **밖**으로 옮겨지면서(사용자 결정 2026-08-28) 그 요구는 걷혔고,
+    이 탐침은 `RESULT=OK` 로 뒤집혔다 — 그래서 **지우지 않고 옮겨 적는다.**
+
+    🔒 `[[hard-fail-default-needs-a-supplier]]` — 이제 중요한 것은 *"없어도 뜬다"* 가
+    **조용한 미배선**이 되지 않는 것이다. 그 자리는
+    `test/unit/deploy/test_dossier_worker_entrypoint.py` 가 지킨다: 진입점 · composition
+    빌더 · 런타임 이미지 COPY · 배포 Job 등재 · **저장소 없이 만들어지지 않음**.
+
+    ⚠️ 그 파일이 사라지면 이 완화는 그냥 구멍이 된다. 여기서 그 존재를 함께 못박는다.
     """
     result = probes["tick"]
-    assert result.get("RESULT") == "FAIL", (
-        "`build_tick_runtime()` 이 prod 에서 조립됐다 — A2 가 해소됐다는 뜻이다. "
-        "주입 지점의 양성 대조(안 넘기면 여전히 막히는가)를 함께 확인하고 이 센서를 옮겨 적어라."
-    )
-    assert "Deep Agent runtime" in result.get("MSG", ""), (
-        f"기대한 A2 가 아니라 다른 곳에서 막혔다: {result.get('MSG', '')[:160]}\n"
+    assert result.get("RESULT") == "OK", (
+        f"prod `/tick` 조립이 실패했다: {result.get('TYPE')} — {result.get('MSG', '')[:180]}\n"
         f"at {result.get('AT', '?')}"
     )
+    assert "Deep Agent runtime" not in result.get("MSG", ""), (
+        "in-tick 조사 런타임 요구가 되살아났다 — 그것을 넘겨주는 production 코드는 없다"
+    )
+    replacement = _ROOT / "test" / "unit" / "deploy" / "test_dossier_worker_entrypoint.py"
+    assert replacement.exists(), (
+        "완화의 대체 센서가 사라졌다 — 조사가 아무 데서도 안 도는 것이 "
+        "아무 신호도 내지 않는 상태로 돌아간다([[register-gaps-as-sensors]])"
+    )
 
 
-@pytest.mark.awaiting_impl("PLAN_60 P1.3·P1.4 — deep_agent_runtime 주입 + 실 결제 어댑터 골격")
+@pytest.mark.awaiting_impl("PLAN_60 P1.4 — 실 결제 어댑터 골격 (A1 이 유일한 잔여 코드 공백)")
 def test_prod_assembly_succeeds_with_reviewed_artifacts(probes) -> None:
     """§1 T1 — `APP_ENV=prod` + 더미 시크릿으로 앱이 조립된다.
 

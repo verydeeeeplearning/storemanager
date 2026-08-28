@@ -336,7 +336,7 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
   - ⚠️ **여기서 설계 판단이 하나 든다**: *"서버 0개 = prod 기동 거부"* 가 옳은가, 아니면 *"0개 = 그 도구가 없는 것"* 이 옳은가. 전자면 GCP 없이 T1 이 불가능하고, 후자면 U4 가 성립한다. **P1 착수 시 첫 작업으로 판정하고 근거를 남긴다**
 
 #### GREEN
-- [ ] **P1.3** **A2** — 🔴 **처방이 바뀌었다: 주입이 아니라 tick 밖 워커** (사용자 결정 2026-08-28)
+- [x] **P1.3** **A2 종료** (2026-08-29) — 조사 워커가 tick **밖**에 섰다
   - 실측: **양쪽 다 미배선**이었다 — in-tick `run_next` 는 **생산자 0건**, tick 밖 `DossierJobRunner` 는 **호출자 0건**
   - 🔒 코드 두 곳이 **독립으로** *"이 러너는 tick 밖에서 돈다"* 고 적고(`dossier_runner.py:5` · `dossier_draft_seam.py:10`), 근거가 취향이 아니라 **물리**다(조사 `timeout_seconds` 최대 24h vs run lease 최대 1h). `composition.py:3613` 의 in-tick 요구는 PLAN_44 가 실행 층을 지우며 남긴 **골격**이다
   - RED 명세: `test/unit/deploy/test_dossier_worker_entrypoint.py` (공백 등재 1 + `awaiting_impl` 3)
@@ -345,6 +345,27 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
   - ⚠️ **안전 가드를 하나 없앤다** — `APP_ENV=prod requires the MON-03 Deep Agent runtime` 완화. 그 자리는 위 RED 파일이 **대신 지킨다**(`[[register-gaps-as-sensors]]`: 가드를 지우면서 자리를 비우면 조사가 영원히 안 도는 것이 아무 신호도 내지 않는다)
   - 🔒 [[hard-fail-default-needs-a-supplier]]: 옵션 인자를 **안 넘기면** "미설정" 이 아니라 **동작**이 된다. 이 레포는 정확히 이 자리에서 같은 병을 5번 겪었다
   - 🥇 짝 테스트 필수 — **안 넘기는 쪽도** 단언한다(양성 대조). 조립이 다리를 안 넘겨도 초록이면 수정이 무의미
+
+  **만든 것** (2026-08-29)
+
+  | 자리 | 파일 |
+  |---|---|
+  | `GraphForJob` 구현 — 얼어붙은 핀으로 그래프 재조립 | `src/infrastructure/agents/dossier_graph_seam.py` |
+  | 초안 스키마 — **도메인에서 파생** | `src/infrastructure/agents/dossier_schema.py` |
+  | 워커 루프 — 테넌트 순회·격리 | `src/infrastructure/agents/dossier_worker.py` |
+  | composition 빌더 | `composition.build_dossier_worker` |
+  | Cloud Run Job 진입점 | `scripts/run_dossier_worker.py` |
+  | 이미지 COPY + Job + Scheduler | `deploy/api/Dockerfile` · `backend-deploy.yml` |
+
+  **판정 근거** — `test_prod_assembly.py` 의 tick 탐침이 `FAIL/Deep Agent runtime` → **`OK`** 로 뒤집혔다. 그 센서는 지우지 않고 `test_prod_tick_assembles_without_an_in_tick_deep_agent_runtime` 으로 **옮겨 적었다**(대체 센서의 존재까지 함께 단언).
+
+  🥇 **가장 좋은 증거는 도달성 센서였다.** `test_donor_reachability` 의 `INTENDED_UNREACHABLE` 에서 `dossier_runner`·`dossier_draft_seam` 이 **스스로 내려갔다** — 두 모듈이 production 코드에서 도달 가능해졌다는 뜻이고, 그 목록에서 내려가는 것이 곧 진척의 기록이다.
+
+  **덤으로 닫은 것 둘** (설계 중 실측)
+  - 🔴 `assert_running`(*"모든 모델/도구 경계에서 리스 연장"*)의 **production 호출자가 0건**이었다 — 테스트에만 있었다. 기본 리스 120초보다 긴 초안은 만료돼 **다른 워커가 같은 job 을 다시 집는다.** `LeaseHeartbeat` 가 모델 경계마다 연장한다.
+  - 🔒 매니페스트에는 프롬프트 **해시만** 있다. 그래서 워커가 코드에서 specialist 를 다시 만들고 해시를 대조한다 — 없으면 *"인가는 A 프롬프트로, 실행은 B 프롬프트로"* 가 조용히 성립한다. `tool_names` 대조가 특히 중요하다(도구가 붙으면 `safe-fact:` 접두사 제약이 통째로 무의미해진다).
+
+  ⚠️ **아직 실 job 을 돌려 보지 않았다.** 유닛 46건은 계약·핀·격리를 고정하지만, 실 PG 에 queued job 을 넣고 워커가 초안을 만들어 `deep_agent_results` 에 남기는 **관통**은 P2 의 일이다.
 - [ ] **P1.4** **A1** — 실 `PaymentGatewayPort` 어댑터 **골격 + 계약 테스트**
   - D3(벤더) 미정이므로 **SDK 호출부만 비운다**. 포트 계약·에러 매핑·멱등·웹훅 검증은 지금 만든다
   - 🔒 벤더가 정해지면 **비운 함수 본체만** 채워지도록 — 그 자리를 센서로 등재(§1 T3)
@@ -353,7 +374,8 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
 
 #### Exit
 1. `APP_ENV=prod` + 더미 시크릿 → **`/healthz` 200** (실제 부팅, curl 응답 첨부)
-2. P1.3 의 **양성 대조**가 존재 — 주입을 빼면 빨개진다
+   - 🔴 **잔여 차단은 A1 하나다** (실측 2026-08-29): 탐침이 `MockAdapterInProduction` 에서만 멈춘다. mcp·sandbox·tick 셋은 `OK`
+2. ✅ P1.3 의 **양성 대조** 존재 — `test_the_builder_refuses_a_worker_that_cannot_write_drafts`(저장소 공급자 둘 다 막아 `None` 확인) + 핀 11개를 **하나씩** 어긋뜨리는 파라미터화
 3. B1·B2 부재 조건마다 테스트 1건, 각각 뮤테이션 1회
 4. `pytest -m readiness` 초록
 

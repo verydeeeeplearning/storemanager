@@ -53,6 +53,14 @@ jobs:
       # 하루 한 번이면 충분하다 — 공고는 하루 단위로 뜨고, `ttl_days` 기반 신선도
       # 판정도 일 단위다. 더 자주 치면 외부 API 쿼터만 쓴다.
       GRANTS_INGEST_SCHEDULE: ${{ vars.GCP_GRANTS_INGEST_SCHEDULE || '30 4 * * *' }}
+      # 🔴 MON-03 조사도 **잡도 스케줄도 없었다** (PLAN_60 P1.3 실측 2026-08-28).
+      #    `DossierJobRunner` 는 실물이 있는데 호출자가 0건이라, F06 케이스는
+      #    `dossier_researching` 에 들어간 뒤 **영원히 그 상태**였다 — 오류가 아니라
+      #    점주 화면의 조용한 '조사 중'이다.
+      DOSSIER_WORKER_JOB: ${{ vars.GCP_DOSSIER_WORKER_JOB || 'store-os-dossier-worker' }}
+      # 조사는 점주가 답을 넣은 직후에 시작돼야 체감이 산다. 큐가 비면 워커는 즉시
+      # 끝나므로(claim 0건) 자주 쳐도 비용이 거의 없다.
+      DOSSIER_WORKER_SCHEDULE: ${{ vars.GCP_DOSSIER_WORKER_SCHEDULE || '*/10 * * * *' }}
       TICK_AUDIENCE: ${{ vars.GCP_TICK_AUDIENCE || 'https://store-os.internal/tick' }}
       OUTBOX_DISPATCH_ENDPOINT: ${{ vars.OUTBOX_DISPATCH_ENDPOINT }}
       # 🚨 이 두 줄이 없어서 rollout step이 `unbound variable`로 즉사했다(2026-08-16 발견).
@@ -99,6 +107,7 @@ jobs:
             GCP_VPC_NETWORK GCP_VPC_SUBNET \
             MIGRATION_JOB CHECKPOINTER_SETUP_JOB RUNTIME_BOOTSTRAP_JOB TICK_JOB \
             GRANTS_INGEST_JOB GRANTS_INGEST_SCHEDULE \
+            DOSSIER_WORKER_JOB DOSSIER_WORKER_SCHEDULE \
             TICK_AUDIENCE RUNTIME_SECRET_MAP \
             MIGRATION_SECRET_REF APP_DSN_SECRET_REF LAB_REVIEW_KEYS_SECRET_REF \
             OUTBOX_DISPATCH_ENDPOINT \
@@ -597,6 +606,11 @@ jobs:
           test "$candidate" = "${{ steps.snapshot.outputs.candidate_revision }}"
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          # 🔒 조사 워커 Job 은 **이 문자열 그대로** 쓴다. 부분집합을 손으로 고르면
+          #    키가 하나 늘 때 워커만 조용히 낡고, 그 증상은 조립 실패가 아니라
+          #    *'조사가 안 돈다'* 이다([[sync-list-cannot-count-itself]]).
+          #    ⚠️ 시크릿은 여기 없다 — 그쪽은 `RUNTIME_SECRET_MAP` 이 소유한다.
+          echo "RUNTIME_ENV=$runtime_env" >> "$GITHUB_ENV"
 
           gcloud run services describe "$API_SERVICE" \
             --project "$PROJECT_ID" --region "$REGION" --format=json \
@@ -744,6 +758,43 @@ jobs:
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
           gcloud run jobs execute "$MIGRATION_JOB" \
             --project "$PROJECT_ID" --region "$REGION" --wait --quiet
+
+      - name: Deploy and schedule the MON-03 dossier worker job
+        if: ${{ !cancelled() && steps.contract.outcome == 'success' }}
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 🔒 **여기서 `execute` 하지 않는다.** 배포마다 실행하면 조사 초안이 배포 횟수만큼
+          #    생기고, 모델 호출은 되돌릴 수 없다. 주기 실행은 Scheduler 가 소유한다.
+          # 🔒 서비스 계정·env·시크릿이 API 서비스와 **같다** — 워커는 같은 게이트웨이·같은
+          #    아티팩트 매니페스트·같은 RLS 롤로 돌아야 권위가 갈라지지 않는다.
+          # ⚠️ task-timeout 은 job 의 `timeout_seconds`(생산자 기본 1800초)보다 넉넉해야
+          #    한다. 짧으면 초안이 완성 직전에 잘리고 그 job 은 `timed_out` 으로 남는다.
+          gcloud run jobs deploy "$DOSSIER_WORKER_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/run_dossier_worker.py \
+            --set-env-vars "$RUNTIME_ENV" --set-secrets "$RUNTIME_SECRET_MAP" \
+            --cpu 2 --memory 2Gi \
+            --tasks 1 --max-retries 1 --task-timeout 60m --quiet
+          # Cloud Run **Job** 은 URL 이 없다 — Scheduler 는 Admin API 의 `:run` 을 OAuth 로 친다.
+          worker_uri="https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/${DOSSIER_WORKER_JOB}:run"
+          worker_args=(--project "$PROJECT_ID" --location "$REGION" \
+            --schedule "$DOSSIER_WORKER_SCHEDULE" --time-zone "Asia/Seoul" \
+            --uri "$worker_uri" --http-method POST \
+            --oauth-service-account-email "$SCHEDULER_SERVICE_ACCOUNT" \
+            --attempt-deadline 30m --max-retry-attempts 1 \
+            --min-backoff 60s --max-backoff 10m --quiet)
+          if gcloud scheduler jobs describe "$DOSSIER_WORKER_JOB" \
+            --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1; then
+            gcloud scheduler jobs update http "$DOSSIER_WORKER_JOB" "${worker_args[@]}"
+          else
+            gcloud scheduler jobs create http "$DOSSIER_WORKER_JOB" "${worker_args[@]}"
+          fi
 
       - name: Restore production after failure or cancellation
         if: ${{ always() && steps.snapshot.outputs.captured == 'true' && steps.rollout.outcome != 'skipped' && steps.contract.outcome != 'success' && steps.drain.outputs.irreversible != 'true' }}

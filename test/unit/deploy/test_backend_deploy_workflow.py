@@ -360,8 +360,12 @@ def test_private_backends_use_direct_vpc_egress() -> None:
         r"gcloud run (?:jobs deploy|deploy) .*?--quiet", source, flags=re.DOTALL
     )
     # Provider smoke, expand/contract migration, checkpointer setup, runtime bootstrap,
-    # API candidate, **공고 인입**(PLAN_54 C9 Phase 7).
-    assert len(deploy_commands) == 7
+    # API candidate, **공고 인입**(PLAN_54 C9 Phase 7), **MON-03 조사 워커**(PLAN_60 P1.3).
+    #
+    # 🔒 이 수를 세는 이유는 개수 자체가 아니라 **VPC egress 를 빠뜨린 배포가 없는지**다.
+    #    Job 을 하나 더하면서 이 줄을 고치지 않으면 여기가 빨개지고, 그때 새 명령이
+    #    `--vpc-egress` 를 달았는지 보게 된다.
+    assert len(deploy_commands) == 8
     for command in deploy_commands:
         assert '--network "$GCP_VPC_NETWORK"' in command
         assert '--subnet "$GCP_VPC_SUBNET"' in command
