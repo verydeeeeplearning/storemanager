@@ -198,59 +198,101 @@ def _prod_env() -> dict[str, str]:
 _CHILD = r"""
 import sys, io, traceback
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-TARGET = sys.argv[1]
-try:
-    if TARGET == "app":
-        from src.infrastructure.api.main import create_app
-        app = create_app(readiness_probe=lambda: [])
+
+
+def probe(name, fn):
+    print("### " + name)
+    try:
+        for key, value in (fn() or {}).items():
+            print(key + "=" + str(value))
         print("RESULT=OK")
-        print("PATHS=" + str(len(app.openapi().get("paths", {}))))
-    elif TARGET == "mcp":
-        from src.infrastructure.composition import build_secure_mcp_runtime_from_env
-        runtime = build_secure_mcp_runtime_from_env()
-        print("RESULT=OK")
-        print("SERVERS=" + str(len(getattr(getattr(runtime, "manifest", None), "servers", ()))))
-    elif TARGET == "sandbox":
-        from src.infrastructure.composition import build_remote_sandbox_from_env
-        build_remote_sandbox_from_env()
-        print("RESULT=OK")
-    else:
-        from src.infrastructure.composition import build_tick_runtime
-        build_tick_runtime()
-        print("RESULT=OK")
-except BaseException as exc:
-    print("RESULT=FAIL")
-    print("TYPE=" + type(exc).__name__)
-    print("MSG=" + " ".join(str(exc).split())[:220])
-    frames = [f for f in traceback.extract_tb(exc.__traceback__) if "src" in f.filename]
-    if frames:
-        print("AT=" + frames[-1].filename.split("src")[-1].replace("\\", "/"))
+    except BaseException as exc:
+        print("RESULT=FAIL")
+        print("TYPE=" + type(exc).__name__)
+        print("MSG=" + " ".join(str(exc).split())[:220])
+        frames = [f for f in traceback.extract_tb(exc.__traceback__) if "src" in f.filename]
+        if frames:
+            print("AT=" + frames[-1].filename.split("src")[-1].replace("\\", "/"))
+
+
+def _mcp():
+    from src.infrastructure.composition import build_secure_mcp_runtime_from_env
+    runtime = build_secure_mcp_runtime_from_env()
+    return {"SERVERS": len(getattr(getattr(runtime, "manifest", None), "servers", ()))}
+
+
+def _sandbox():
+    from src.infrastructure.composition import build_remote_sandbox_from_env
+    build_remote_sandbox_from_env()
+    return {}
+
+
+def _tick():
+    from src.infrastructure.composition import build_tick_runtime
+    build_tick_runtime()
+    return {}
+
+
+def _app():
+    from src.infrastructure.api.main import create_app
+    app = create_app(readiness_probe=lambda: [])
+    return {"PATHS": len(app.openapi().get("paths", {}))}
+
+
+# 🔒 순서는 **가벼운 것부터**. `create_app` 이 가장 무겁고 가장 많은 것을 조립하므로 맨 뒤다.
+probe("mcp", _mcp)
+probe("sandbox", _sandbox)
+probe("tick", _tick)
+probe("app", _app)
 """
 
 
-def _assemble(target: str) -> dict[str, str]:
-    """조립을 **깨끗한 env 의 서브프로세스**에서 시도하고 실패 서명을 돌려준다."""
+def _run_all_probes() -> dict[str, dict[str, str]]:
+    """네 탐침을 **한 자식 프로세스에서** 돌린다.
+
+    🔴 **처음엔 탐침마다 프로세스를 나눴다가 CI 를 30분 한도로 밀어냈다** (실측 2026-08-28:
+       23.2분 → 30.5분 timeout). 원인은 앱 import 가 **네 번**이었던 것 — 로컬에서 88초인
+       것이 CI 에서는 +7분이었다. ⚠️ 그리고 timeout 은 *"실패"* 가 아니라 **"끝나지 않았다"**
+       라서, 그 실행은 통과에 대해서도 실패에 대해서도 아무 말을 하지 않았다
+       (`[[red-gate-hides-defects]]`).
+
+    🔒 한 프로세스로 합칠 때의 위험은 **앞 탐침이 뒤를 오염시키는 것**이다. 그래서
+       `create_app` 을 **맨 뒤**에 둔다 — 그것이 가장 많은 것을 조립하므로, 앞의 가벼운
+       빌더들이 그 결과를 바꾸는 쪽이지 반대가 아니다. 합치기 전후의 네 결과가 같음을
+       확인했다(mcp OK · sandbox OK · tick FAIL/DeepAgent · app FAIL/MockAdapter).
+    """
     proc = subprocess.run(
-        [str(_PY), "-c", _CHILD, target],
+        [str(_PY), "-c", _CHILD],
         cwd=_ROOT,
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
         env=_prod_env(),
-        timeout=180,
+        timeout=300,
     )
-    out: dict[str, str] = {}
+    results: dict[str, dict[str, str]] = {}
+    current: dict[str, str] | None = None
     for line in (proc.stdout or "").splitlines():
-        if "=" in line and line.split("=", 1)[0].isupper():
+        if line.startswith("### "):
+            current = {}
+            results[line[4:].strip()] = current
+        elif current is not None and "=" in line and line.split("=", 1)[0].isupper():
             key, value = line.split("=", 1)
-            out.setdefault(key, value)
-    if not out:  # 자식이 아예 못 떴다 — 값은 싣지 않는다
-        out = {"RESULT": "CRASH", "MSG": " ".join((proc.stderr or "").split())[-300:]}
-    return out
+            current.setdefault(key, value)
+    if not results:  # 자식이 아예 못 떴다 — 값은 싣지 않는다
+        crash = {"RESULT": "CRASH", "MSG": " ".join((proc.stderr or "").split())[-300:]}
+        results = {name: crash for name in ("mcp", "sandbox", "tick", "app")}
+    return results
 
 
-def test_reviewed_mcp_manifest_satisfies_the_prod_contract() -> None:
+@pytest.fixture(scope="module")
+def probes() -> dict[str, dict[str, str]]:
+    """조립 탐침 결과. 🔒 **모듈당 한 번만** 돈다 — 이 파일의 비용 전부가 여기 있다."""
+    return _run_all_probes()
+
+
+def test_reviewed_mcp_manifest_satisfies_the_prod_contract(probes) -> None:
     """🥇 **R-1 판정의 절반** — MCP 는 *검수 산출물*을 요구하지 살아 있는 서버를 요구하지 않는다.
 
     `build_secure_mcp_runtime_from_env` 의 docstring 이 의도를 적고 있다 —
@@ -265,7 +307,7 @@ def test_reviewed_mcp_manifest_satisfies_the_prod_contract() -> None:
     ⚠️ **조립이 성립한다 ≠ 동작한다.** 이 매니페스트로 뜬 프로세스는 첫 MCP 호출에서
     죽는다. 그 구별은 T2(부재 시 동작 선언)가 따로 들고 있어야 한다.
     """
-    result = _assemble("mcp")
+    result = probes["mcp"]
     assert result.get("RESULT") == "OK", (
         f"MCP 런타임 조립이 실패했다: {result.get('TYPE')} — {result.get('MSG', '')[:180]}\n"
         f"at {result.get('AT', '?')}"
@@ -274,7 +316,7 @@ def test_reviewed_mcp_manifest_satisfies_the_prod_contract() -> None:
     assert int(result.get("SERVERS", "0")) >= 1, "매니페스트가 서버를 하나도 안 실었다"
 
 
-def test_reviewed_sandbox_profile_satisfies_the_prod_contract() -> None:
+def test_reviewed_sandbox_profile_satisfies_the_prod_contract(probes) -> None:
     """🥇 **R-1 판정의 나머지 절반** — 샌드박스도 *검수 산출물*이다.
 
     `https://sandbox.invalid` 는 응답하지 않는 주소인데 어댑터 조립은 성립한다. 실제 실행
@@ -283,14 +325,14 @@ def test_reviewed_sandbox_profile_satisfies_the_prod_contract() -> None:
     ⚠️ 계약은 좁다 — endpoint 에 **경로·userinfo 가 붙으면 거부**되고, credential ref 는
     `cred://host/path` 여야 한다. 그 좁음이 이 테스트를 살아 있게 한다(뮤테이션으로 확인).
     """
-    result = _assemble("sandbox")
+    result = probes["sandbox"]
     assert result.get("RESULT") == "OK", (
         f"샌드박스 어댑터 조립이 실패했다: {result.get('TYPE')} — {result.get('MSG', '')[:180]}\n"
         f"at {result.get('AT', '?')}"
     )
 
 
-def test_payment_adapter_is_the_first_code_gap() -> None:
+def test_payment_adapter_is_the_first_code_gap(probes) -> None:
     """🔴 **A1** — 실 `PaymentGatewayPort` 어댑터가 없어 API **전체**가 안 뜬다.
 
     `create_app` 이 `build_onboarding_service` 를 **무조건** 부르므로 결제 하나가 앱 전부를
@@ -299,7 +341,7 @@ def test_payment_adapter_is_the_first_code_gap() -> None:
     🔒 이 단언은 **공백을 등재**한다(`[[register-gaps-as-sensors]]`). 어댑터가 생기면 여기가
     빨개지고, 그때 이 테스트를 지우는 것이 아니라 **T1 쪽으로 옮겨 적어야** 한다.
     """
-    result = _assemble("app")
+    result = probes["app"]
     assert result.get("RESULT") == "FAIL", (
         "prod 조립이 성공했다 — A1 이 해소됐다는 뜻이다. "
         "`test_prod_assembly_succeeds_with_reviewed_artifacts` 의 awaiting_impl 을 풀고 "
@@ -311,7 +353,7 @@ def test_payment_adapter_is_the_first_code_gap() -> None:
     )
 
 
-def test_deep_agent_runtime_has_no_production_supplier() -> None:
+def test_deep_agent_runtime_has_no_production_supplier(probes) -> None:
     """🔴 **A2** — `/tick` 이 요구하는 런타임을 **넘겨주는 호출자가 0건**이다.
 
     ⚠️ A1 이 이것을 가리고 있다 — `create_app` 이 결제에서 먼저 죽으므로 그 뒤는 *"실패"*
@@ -321,7 +363,7 @@ def test_deep_agent_runtime_has_no_production_supplier() -> None:
     🔒 고칠 때 `[[hard-fail-default-needs-a-supplier]]` 를 기억하라 — 옵션 인자를 안 넘기면
     "미설정" 이 아니라 **동작**이 된다. 주입을 더하면 **안 넘기는 쪽도** 단언하라.
     """
-    result = _assemble("tick")
+    result = probes["tick"]
     assert result.get("RESULT") == "FAIL", (
         "`build_tick_runtime()` 이 prod 에서 조립됐다 — A2 가 해소됐다는 뜻이다. "
         "주입 지점의 양성 대조(안 넘기면 여전히 막히는가)를 함께 확인하고 이 센서를 옮겨 적어라."
@@ -333,14 +375,14 @@ def test_deep_agent_runtime_has_no_production_supplier() -> None:
 
 
 @pytest.mark.awaiting_impl("PLAN_60 P1.3·P1.4 — deep_agent_runtime 주입 + 실 결제 어댑터 골격")
-def test_prod_assembly_succeeds_with_reviewed_artifacts() -> None:
+def test_prod_assembly_succeeds_with_reviewed_artifacts(probes) -> None:
     """§1 T1 — `APP_ENV=prod` + 더미 시크릿으로 앱이 조립된다.
 
     ⚠️ **더미로 뜨는 것은 "동작한다" 가 아니다.** 조립이 성립한다는 뜻이고, 실제 동작은
     실 값 + 실 자원이 필요하다. T2(부재 시 동작 선언)·T3(게이트→활성화 지도)가 그 구별을
     따로 들고 있어야 한다.
     """
-    result = _assemble("app")
+    result = probes["app"]
     assert result.get("RESULT") == "OK", (
         f"{result.get('TYPE')}: {result.get('MSG', '')[:200]} at {result.get('AT', '?')}"
     )
