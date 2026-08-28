@@ -149,17 +149,63 @@ def _wrapper_call_reads(tree: ast.Module, wrappers: dict[str, tuple[int, str]]) 
     return reads
 
 
+def _module_string_constants(tree: ast.Module) -> dict[str, str]:
+    """모듈 최상단의 `NAME = "LITERAL"` 을 모은다 (주석 붙은 `NAME: Final = "..."` 포함)."""
+    consts: dict[str, str] = {}
+    for node in tree.body:
+        value = getattr(node, "value", None)
+        if not (isinstance(value, ast.Constant) and isinstance(value.value, str)):
+            continue
+        targets = node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)]
+        for target in targets:
+            if isinstance(target, ast.Name):
+                consts[target.id] = value.value
+    return consts
+
+
+def _constant_env_reads(tree: ast.Module) -> set[str]:
+    """🔴 **모듈 상수 경유 읽기.** `values.get(PAYMENT_VENDOR_ENV)` 같은 모양이다.
+
+    ⚠️ 이 사각지대는 실제로 뚫렸다(2026-08-29, PLAN_60 P1.4). `build_map_search_adapter`
+    는 리터럴을 써서 잡혔는데, 같은 구조를 상수로 쓴 결제 어댑터는 **조용히 통과**했다 —
+    센서의 목적이 정확히 *"코드↔문서 drift 방지"* 인데 그 drift 를 만드는 방법이 하나 열려
+    있었다.
+
+    🔒 값이 대문자 env 키 모양일 때만 센다. 상수라고 전부 env 키는 아니다.
+    """
+    consts = _module_string_constants(tree)
+    if not consts:
+        return set()
+    reads: set[str] = set()
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and node.args):
+            continue
+        first = node.args[0]
+        if not isinstance(first, ast.Name) or first.id not in consts:
+            continue
+        func = node.func
+        name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+        # `.get(...)`·`getenv(...)` 만 본다 — 임의 함수의 첫 인자까지 세면 오탐이 는다.
+        if name not in {"get", "getenv"}:
+            continue
+        key = consts[first.id]
+        if key and key == key.upper() and key.replace("_", "").isalnum():
+            reads.add(key)
+    return reads
+
+
 def _src_env_reads() -> set[str]:
     reads: set[str] = set()
     trees = [ast.parse(py.read_text(encoding="utf-8")) for py in _SRC.rglob("*.py")]
     wrappers: dict[str, tuple[int, str]] = {}
     for tree in trees:  # 1차: 래퍼 자동발견(모듈 경계 무관 — 이름 기준)
         wrappers.update(_wrapper_key_params(tree))
-    for tree in trees:  # 2차: 직접 READ + 래퍼 호출 READ
+    for tree in trees:  # 2차: 직접 READ + 래퍼 호출 READ + 모듈 상수 경유 READ
         visitor = _EnvReadVisitor()
         visitor.visit(tree)
         reads |= visitor.reads
         reads |= _wrapper_call_reads(tree, wrappers)
+        reads |= _constant_env_reads(tree)
     return reads
 
 
@@ -322,3 +368,29 @@ def test_no_key_is_documented_as_an_empty_value_with_a_trailing_comment():
         "    KEY=\n"
         "값이 실제로 있는 줄(`KEY=value  # 설명`)은 이 규칙과 무관합니다."
     )
+
+
+def test_module_constant_env_reads_are_detected() -> None:
+    """🔴 **내가 걸어 들어간 사각지대의 회귀 센서** (PLAN_60 P1.4, 2026-08-29).
+
+    `PAYMENT_GATEWAY_*` 셋을 모듈 상수로 두고 `values.get(CONST)` 로 읽었더니 파리티
+    센서가 조용했다. 리터럴을 쓰는 `NAVER_CLIENT_ID` 는 잡히는데 같은 구조가 상수면
+    통과하는 상태였다 — 우회로가 **문법 하나** 차이였다.
+
+    🔒 여기서 양성 대조를 고정한다. 이 셋이 빠지면 확장이 되돌려진 것이다.
+    """
+    reads = _src_env_reads()
+    for key in ("PAYMENT_GATEWAY_VENDOR", "PAYMENT_GATEWAY_API_KEY", "STOREOS_PHONE_HASH_PEPPER"):
+        assert key in reads, f"{key} 가 상수 경유라 미탐지다 — 센서 확장이 되돌려졌다"
+
+
+def test_arbitrary_first_arguments_are_not_counted_as_env_reads() -> None:
+    """음성 대조 — 확장이 *무엇이든* 세는 것이 아님을 보인다.
+
+    ⚠️ 상수의 첫 인자를 전부 env 키로 세면 오탐이 늘고, 그러면 `.env.example` 이
+    운영자가 설정하지 않는 값으로 오염된다.
+    """
+    tree = ast.parse(
+        'SOME_LABEL = "NOT_AN_ENV_KEY"\ndef f(registry):\n    return registry.lookup(SOME_LABEL)\n'
+    )
+    assert _constant_env_reads(tree) == set()

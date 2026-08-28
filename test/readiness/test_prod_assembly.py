@@ -339,13 +339,24 @@ def test_reviewed_sandbox_profile_satisfies_the_prod_contract(probes) -> None:
 
 
 def test_payment_adapter_is_the_first_code_gap(probes) -> None:
-    """🔴 **A1** — 실 `PaymentGatewayPort` 어댑터가 없어 API **전체**가 안 뜬다.
+    """🔴 **A1** — prod 조립의 **유일한 잔여 차단**. 이제 코드가 아니라 **사람 결정**이다.
 
-    `create_app` 이 `build_onboarding_service` 를 **무조건** 부르므로 결제 하나가 앱 전부를
-    막는다. 선행은 D3(PG 벤더 선정)이고 그것이 이 계획 최장 리드타임이다.
+    ## 무엇이 바뀌었나 (PLAN_60 P1.4, 2026-08-29)
 
-    🔒 이 단언은 **공백을 등재**한다(`[[register-gaps-as-sensors]]`). 어댑터가 생기면 여기가
-    빨개지고, 그때 이 테스트를 지우는 것이 아니라 **T1 쪽으로 옮겨 적어야** 한다.
+    종전에는 `MockAdapterInProduction` 에서 막혔다 — `build_onboarding_service` 가 모의
+    어댑터를 **무조건** 조립했고, 그 모의는 prod 에서 생성 자체를 거부하기 때문이다. 그
+    오류는 모의 클래스 이름만 가리켜 **원인을 말해 주지 않았다**(지도 어댑터가 똑같은
+    모양이었고 `build_map_search_adapter` 가 같은 방식으로 풀었다).
+
+    이제 벤더 중립 어댑터(`BillingKeyPaymentGateway`)가 서 있고, 막는 것은 **B1(PG 벤더
+    선정)** 이다. 오류가 그 사실을 그대로 말한다.
+
+    🥇 **바뀐 것은 "왜 못 뜨는가" 의 정확도다.** 코드 공백 → 사람 결정. 그 구별이 없으면
+    다음 사람이 어댑터를 또 짠다.
+
+    🔒 이 단언은 **공백을 등재**한다(`[[register-gaps-as-sensors]]`). 벤더가 정해져
+    `VENDOR_TRANSPORTS` 에 전송이 들어가면 여기가 빨개지고, 그때 이 테스트를 지우는 것이
+    아니라 **T1 쪽으로 옮겨 적어야** 한다.
     """
     result = probes["app"]
     assert result.get("RESULT") == "FAIL", (
@@ -353,9 +364,14 @@ def test_payment_adapter_is_the_first_code_gap(probes) -> None:
         "`test_prod_assembly_succeeds_with_reviewed_artifacts` 의 awaiting_impl 을 풀고 "
         "PLAN_60 P1 Exit 를 판정하라."
     )
-    assert result.get("TYPE") == "MockAdapterInProduction", (
-        f"기대한 A1 이 아니라 {result.get('TYPE')} 에서 막혔다: {result.get('MSG', '')[:160]}\n"
+    message = result.get("MSG", "")
+    assert "PAYMENT_GATEWAY_VENDOR" in message, (
+        f"기대한 A1(벤더 미선정)이 아니라 {result.get('TYPE')} 에서 막혔다: {message[:160]}\n"
         f"at {result.get('AT', '?')}"
+    )
+    assert result.get("TYPE") != "MockAdapterInProduction", (
+        "모의 어댑터가 다시 무조건 조립되고 있다 — 그 오류는 원인(벤더 미선정)을 "
+        "말해 주지 않아서 다음 사람이 어댑터를 또 짜게 만든다"
     )
 
 

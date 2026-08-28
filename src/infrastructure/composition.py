@@ -700,20 +700,75 @@ def build_onboarding_service() -> Any | None:
         return None
 
     from src.infrastructure.api.onboarding import PostgresOnboardingService
-    from src.infrastructure.drivers.onboarding_mock import (
-        MockPaymentGatewayAdapter,
-    )
 
-    # 1.7 실 PG 는 B1(벤더 선정, 사람) 뒤다. 모의는 prod 에서 **생성 자체가 거부된다** —
-    # 즉 이 조립은 prod 에서 위 두 RuntimeError 를 통과해도 여기서 다시 막힌다.
     return PostgresOnboardingService(
         _conn_factory(dsn),
         billing_conn_factory=ServiceConnFactory(service_dsn),
-        payment_gateway=MockPaymentGatewayAdapter(),
+        payment_gateway=build_payment_gateway_adapter(),
         map_search=build_map_search_adapter(),
         grace_policy=grace_policy_from_env(),
         phone_pepper=pepper,
     )
+
+
+#: 결제 벤더 설정 env. 🔒 **셋이 함께** 있어야 한다 — 벤더만 있고 자격증명이 없으면
+#: "설정했다고 믿는 미설정" 이 되고, 그 상태는 첫 실제 결제에서야 발화한다.
+PAYMENT_VENDOR_ENV = "PAYMENT_GATEWAY_VENDOR"
+PAYMENT_API_KEY_ENV = "PAYMENT_GATEWAY_API_KEY"
+PAYMENT_WEBHOOK_SECRET_ENV = "PAYMENT_GATEWAY_WEBHOOK_SECRET"
+
+
+def build_payment_gateway_adapter(env: Mapping[str, str] | None = None) -> Any:
+    """결제 어댑터 — 벤더가 설정돼 있으면 실물, 없으면 (dev 에서만) 모의 (PLAN_60 P1.4).
+
+    🔴 **예전에는 모의를 무조건 조립했다.** 그 모의는 `APP_ENV=prod` 에서 생성 자체를
+       거부하므로, 운영에서는 "결제가 안 된다" 가 아니라 **API 전체가 뜨지 않았다** —
+       `create_app` 이 `build_onboarding_service` 를 무조건 부르기 때문이다. 지도 어댑터가
+       정확히 같은 모양이었고(`build_map_search_adapter`) 같은 방식으로 푼다.
+
+    🔒 그래서 prod 에서는 **무엇이 없는지 말하고** 죽는다. `MockAdapterInProduction` 은
+       모의 클래스 이름만 가리켜 원인이 *벤더 미선정*이라는 것을 말해 주지 않았다.
+
+    ⚠️ **지금 등록된 벤더 전송은 0건이다**(B1 미결정). 즉 이 함수는 prod 에서 아직
+       `UnknownPaymentVendor` 로 죽는다 — 그것이 옳다. 바뀐 것은 **오류가 진실을 말한다**는
+       점이다: 막는 것은 모의 어댑터가 아니라 **벤더 선정**이다.
+    """
+    from src.infrastructure.drivers.payment_gateway import (
+        BillingKeyPaymentGateway,
+        build_billing_key_transport,
+    )
+
+    values = os.environ if env is None else env
+    vendor = (values.get(PAYMENT_VENDOR_ENV) or "").strip()
+    api_key = (values.get(PAYMENT_API_KEY_ENV) or "").strip()
+
+    if vendor and api_key:
+        return BillingKeyPaymentGateway(
+            transport=build_billing_key_transport(
+                vendor,
+                credentials={
+                    "api_key": api_key,
+                    "webhook_secret": (values.get(PAYMENT_WEBHOOK_SECRET_ENV) or "").strip(),
+                },
+            )
+        )
+
+    if canonical_is_prod(env):
+        missing = [
+            name
+            for name, value in ((PAYMENT_VENDOR_ENV, vendor), (PAYMENT_API_KEY_ENV, api_key))
+            if not value
+        ]
+        raise RuntimeError(
+            f"APP_ENV=prod requires {' and '.join(missing)} for billing — "
+            "PG 벤더 선정(B1)이 아직 사람 결정으로 남아 있습니다"
+        )
+
+    from src.infrastructure.drivers.onboarding_mock import MockPaymentGatewayAdapter
+
+    return MockPaymentGatewayAdapter(env=env)
+
+
 
 
 def build_map_search_adapter(env: Mapping[str, str] | None = None) -> Any:

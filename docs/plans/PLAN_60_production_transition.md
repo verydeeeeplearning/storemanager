@@ -366,10 +366,15 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
   - 🔒 매니페스트에는 프롬프트 **해시만** 있다. 그래서 워커가 코드에서 specialist 를 다시 만들고 해시를 대조한다 — 없으면 *"인가는 A 프롬프트로, 실행은 B 프롬프트로"* 가 조용히 성립한다. `tool_names` 대조가 특히 중요하다(도구가 붙으면 `safe-fact:` 접두사 제약이 통째로 무의미해진다).
 
   ⚠️ **아직 실 job 을 돌려 보지 않았다.** 유닛 46건은 계약·핀·격리를 고정하지만, 실 PG 에 queued job 을 넣고 워커가 초안을 만들어 `deep_agent_results` 에 남기는 **관통**은 P2 의 일이다.
-- [ ] **P1.4** **A1** — 실 `PaymentGatewayPort` 어댑터 **골격 + 계약 테스트**
-  - D3(벤더) 미정이므로 **SDK 호출부만 비운다**. 포트 계약·에러 매핑·멱등·웹훅 검증은 지금 만든다
-  - 🔒 벤더가 정해지면 **비운 함수 본체만** 채워지도록 — 그 자리를 센서로 등재(§1 T3)
-  - ⚠️ `MockPaymentGatewayAdapter` 를 **지우지 않는다**. prod 거부는 옳은 설계다
+- [x] **P1.4** **A1 골격 종료** (2026-08-29) — 벤더 중립 어댑터가 섰다. **잔여는 코드가 아니라 B1(사람)**
+  - 🔴 **막던 것의 정체가 바뀌었다.** 종전 prod 조립은 `MockAdapterInProduction` 에서 멈췄는데, 그 오류는 **모의 클래스 이름만** 가리켜 원인이 *벤더 미선정*이라는 것을 말해 주지 않았다. 이제 `APP_ENV=prod requires PAYMENT_GATEWAY_VENDOR and PAYMENT_GATEWAY_API_KEY … PG 벤더 선정(B1)이 아직 사람 결정으로 남아 있습니다` 로 죽는다
+  - 🥇 **바뀐 것은 "왜 못 뜨는가" 의 정확도다** — 코드 공백 → 사람 결정. 그 구별이 없으면 다음 사람이 어댑터를 또 짠다
+  - 만든 것: `drivers/payment_gateway.py`(`BillingKeyPaymentGateway` · `BillingKeyTransport` · 멱등키 · customer key 파생 · 웹훅 HMAC 검증) · `composition.build_payment_gateway_adapter`(지도 어댑터와 **같은 규칙**: 자격증명 있으면 실물 · prod 에서 없으면 무엇이 없는지 말하며 죽음 · dev 는 모의)
+  - 🔒 **벤더가 채우는 자리는 하나다** — `BillingKeyTransport.issue`/`revoke`. 국내 PG 정기결제는 구조가 같고(일회용 인증값 → 재사용 가능한 빌링키) 다른 것은 필드 이름·엔드포인트·인증 헤더뿐이다
+  - 🔒 어댑터가 소유하는 것(벤더가 바뀌어도 안 변한다): **결과 분류**(거절 ≠ 장애) · **멱등키**(같은 등록 한 번, **다른 카드는 다른 키**) · **게이트 규칙**(200 인데 키가 없으면 성공이 아니다) · **비밀 비유출**(인증값·빌링키가 로그·예외·멱등키에 안 실린다)
+  - ⚠️ `MockPaymentGatewayAdapter` 를 **지우지 않았다**. prod 거부는 옳은 설계이고, dev 의 거절·장애 재현 경로가 그것뿐이다
+  - 🔴 **사용자 결정(2026-08-29): 벤더는 아직 정하지 않는다.** 그러므로 `VENDOR_TRANSPORTS` 는 비어 있고 **T1 은 미충족으로 남는다.** 그 부재는 `test_no_vendor_transport_is_registered_yet` 가 등재하며, 벤더가 정해지면 그 센서가 빨개지고 docstring 이 **그 벤더에서 확인할 네 가지**(타임아웃/5xx=`unreachable` · 거절 코드 · 멱등키가 실제 헤더에 · 비밀 비유출)를 지목한다
+  - 🥇 **덤으로 센서 사각지대 하나를 닫았다** — 내가 그리로 걸어 들어갔다. env 파리티 센서는 리터럴(`values.get("NAVER_CLIENT_ID")`)은 잡는데 **모듈 상수 경유**(`values.get(PAYMENT_VENDOR_ENV)`)는 조용했다. 전 트리 측정 결과 그 모양은 5건뿐(2건은 운으로 이미 문서화)이라 확장 비용이 거의 없어 `_constant_env_reads` 를 더하고 양성·음성 대조를 함께 고정했다
 - [ ] **P1.5** P1.2 판정에 따른 B1·B2 부재 경로 구현
 
 #### Exit
@@ -377,7 +382,11 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
    - 🔴 **잔여 차단은 A1 하나다** (실측 2026-08-29): 탐침이 `MockAdapterInProduction` 에서만 멈춘다. mcp·sandbox·tick 셋은 `OK`
 2. ✅ P1.3 의 **양성 대조** 존재 — `test_the_builder_refuses_a_worker_that_cannot_write_drafts`(저장소 공급자 둘 다 막아 `None` 확인) + 핀 11개를 **하나씩** 어긋뜨리는 파라미터화
 3. B1·B2 부재 조건마다 테스트 1건, 각각 뮤테이션 1회
-4. `pytest -m readiness` 초록
+4. ✅ `pytest -m readiness` 초록 (24 passed · 1 skipped — skip 은 T1 자체, A1 대기)
+
+> 🔴 **P1 은 Exit 1 만 남기고 닫힌다.** 남은 것은 코드가 아니라 **B1(PG 벤더 선정)** 이고,
+> 사용자가 2026-08-29 에 *"아직 정하지 않는다"* 로 판단했다. 벤더가 정해지면 전송 구현
+> 하나로 T1 이 열린다 — 그 자리를 `VENDOR_TRANSPORTS` 와 두 센서가 지키고 있다.
 
 #### 리스크
 🔴 **P1.2 의 판정이 U4 를 뒤집을 수 있다.** *"MCP 0개 = prod 기동 거부"* 가 옳다면 GCP
