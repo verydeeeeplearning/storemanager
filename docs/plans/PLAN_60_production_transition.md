@@ -336,7 +336,13 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
   - ⚠️ **여기서 설계 판단이 하나 든다**: *"서버 0개 = prod 기동 거부"* 가 옳은가, 아니면 *"0개 = 그 도구가 없는 것"* 이 옳은가. 전자면 GCP 없이 T1 이 불가능하고, 후자면 U4 가 성립한다. **P1 착수 시 첫 작업으로 판정하고 근거를 남긴다**
 
 #### GREEN
-- [ ] **P1.3** **A2** — `deep_agent_runtime` 을 `main.py` → `build_tick_runtime` 으로 주입
+- [ ] **P1.3** **A2** — 🔴 **처방이 바뀌었다: 주입이 아니라 tick 밖 워커** (사용자 결정 2026-08-28)
+  - 실측: **양쪽 다 미배선**이었다 — in-tick `run_next` 는 **생산자 0건**, tick 밖 `DossierJobRunner` 는 **호출자 0건**
+  - 🔒 코드 두 곳이 **독립으로** *"이 러너는 tick 밖에서 돈다"* 고 적고(`dossier_runner.py:5` · `dossier_draft_seam.py:10`), 근거가 취향이 아니라 **물리**다(조사 `timeout_seconds` 최대 24h vs run lease 최대 1h). `composition.py:3613` 의 in-tick 요구는 PLAN_44 가 실행 층을 지우며 남긴 **골격**이다
+  - RED 명세: `test/unit/deploy/test_dossier_worker_entrypoint.py` (공백 등재 1 + `awaiting_impl` 3)
+  - 남은 빈 자리: **`GraphForJob` 구현**(생산자 0건) → `build_dossier_worker` → `scripts/run_dossier_worker.py` → PLAN_34 Cloud Run Job 등재
+  - 🥇 재사용할 기계는 있다 — `_default_agent_container` · `_default_agent_graph` · `GatewayBoundModelFactory`. job row 가 `capability`·`graph_version`·`prompt_version`·`model_name`·`context_projection`·`specialist_manifest` 를 **얼어붙은 채로** 들고 있다(마이그레이션 0033)
+  - ⚠️ **안전 가드를 하나 없앤다** — `APP_ENV=prod requires the MON-03 Deep Agent runtime` 완화. 그 자리는 위 RED 파일이 **대신 지킨다**(`[[register-gaps-as-sensors]]`: 가드를 지우면서 자리를 비우면 조사가 영원히 안 도는 것이 아무 신호도 내지 않는다)
   - 🔒 [[hard-fail-default-needs-a-supplier]]: 옵션 인자를 **안 넘기면** "미설정" 이 아니라 **동작**이 된다. 이 레포는 정확히 이 자리에서 같은 병을 5번 겪었다
   - 🥇 짝 테스트 필수 — **안 넘기는 쪽도** 단언한다(양성 대조). 조립이 다리를 안 넘겨도 초록이면 수정이 무의미
 - [ ] **P1.4** **A1** — 실 `PaymentGatewayPort` 어댑터 **골격 + 계약 테스트**
