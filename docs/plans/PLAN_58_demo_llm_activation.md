@@ -500,11 +500,25 @@ budget=TokenBudget(max_input_tokens=8000, max_output_tokens=512, max_cost_krw=50
 `test/unit/test_delegation_shapes_are_interchangeable.py` 로 등재했다 — 스냅샷이 읽는
 이름을 **AST 로 뽑아** 두 위임 모양 모두에 있는지 묻는다(세 번째 필드가 추가되면 그때 발화).
 
-**4 는 닫지 않고 등재했다** — `test_assistant_budget_accounting_gap.py`.
+**4 는 닫지 않고 등재했다** — 당시 `test_assistant_budget_accounting_gap.py`.
 질문마다 `graph_runs` 를 만들면 조건은 충족되지만 브리핑의 *"자동 처리 중"* 이 질문 수만큼
 올라간다. 회계를 얻으려고 제품 화면을 거짓말하게 만드는 교환이라 하지 않았다.
 대신 호출당 상한을 좁게 조이고(입력 8,000 · 출력 512 · **50원**), 그 상한이 실제로
 `TokenBudget` 에 닿는지까지 AST 로 단언했다.
+
+> ✅ **그 공백은 2026-08-29 에 닫혔다** (PLAN_60 P5.3, 다른 세션). 이 문단이 적어 둔 함정을
+> 그대로 피해 갔다 — `graph_runs` 를 만들지 **않고** run 없는 호출 전용 원장
+> `model_spend_events`(migration 0096)를 두고, 운영 대시보드가 두 원천을 합쳐 이번 달
+> 사용액을 답하고 `/agent-ops` 가 그것을 그린다(응답 필드는 그전까지 **하드코딩된
+> `None`** 이었고 그 블록을 읽는 화면도 없었다).
+> 🔴 그리고 실측 결과 공백은 여기 적힌 것보다 넓었다 — **run 경로도 안 쌓이고 있었다.**
+> 파일은 `test/unit/test_assistant_call_ceiling.py` 로 이름이 바뀌었고(공백이 닫혀 이름이
+> 사실과 어긋났다), 월 회계의 정본은 `test/unit/test_monthly_budget_accounting.py` 다.
+> ⚠️ **회계이지 집행이 아니다** — 월 지출을 넘겨도 막는 자리는 여전히 없다.
+> 🔴 **그 과정에서 결함 1건**: `build_model_gateway` 가 `budget_ledger=` 를
+> `if conn_factory is not None:` 안에서만 처리해, 이 경로의 주입이 **조용히 버려졌다**
+> (호출부는 옳았고 소스 센서도 초록이었다). 고쳤고 런타임 동일성 센서를 달았다 —
+> 이 자리를 다시 만질 때 두 `if` 를 하나로 합치지 마라.
 
 #### Quality Gate
 - [x] 실 DB·실 테넌트로 조립 확인 (`tools=0`, 예산이 정책에서)

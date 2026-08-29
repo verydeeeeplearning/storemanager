@@ -303,15 +303,27 @@ def build_assistant_model_context(
         ),
         max_cost_krw=min(caps["max_cost_krw"], ASSISTANT_MAX_COST_KRW),
     )
-    # 🔴 **durable 원장을 붙이지 않는다** — `conn_factory` 를 넘기면 `PostgresModelBudgetLedger`
+    # 🔴 **`conn_factory` 를 그대로 넘기지 않는다** — 그러면 `PostgresModelBudgetLedger`
     #    가 붙고, 그것은 `graph_runs` 의 **살아 있는 리스**를 요구한다(실측 2026-08-26:
     #    `run claim mismatch`). 대화 한 번은 run 이 아니므로 그 요구를 만족시킬 수 없고,
     #    만족시키려고 run 행을 만들면 브리핑의 *"자동 처리 중"* 이 질문마다 올라간다.
     #
-    # ⚠️ **그래서 이 경로의 지출은 월 예산에 누적되지 않는다.** 그 공백을 감추지 않기 위해
-    #    ① 호출당 상한을 위에서 **좁게** 조이고 ② 부재를 센서로 등재했다
-    #    (`test_assistant_budget_accounting_gap.py`). 누적 회계는 별건이다.
-    return build_model_gateway(), policy, budget, identity
+    # ✅ **대신 run 없는 지출 원장을 붙인다** (PLAN_60 P5.3). 판정은 in-memory 원장에
+    #    위임하고 정산만 `model_spend_events` 에 남긴다 — 그래서 이 경로의 지출이
+    #    운영 대시보드의 *"이번 달 사용액"* 에 실제로 쌓인다(그전에는 응답 필드가
+    #    언제나 `None` 이었고, 그것을 읽는 화면도 없었다).
+    #
+    # ⚠️ **회계이지 집행이 아니다.** 월 누적으로 막는 자리는 아직 없고(지금 막는 것은
+    #    `max_runs_per_day` 하나) 그 부재는 `test_monthly_budget_accounting.py`
+    #    가 등재한다. 호출당 상한은 위에서 좁게 조인 그대로다.
+    from src.infrastructure.model.spend_ledger import PostgresRunlessSpendLedger
+
+    return (
+        build_model_gateway(budget_ledger=PostgresRunlessSpendLedger(conn_factory)),
+        policy,
+        budget,
+        identity,
+    )
 
 
 def build_assistant_service() -> Any | None:
@@ -4661,6 +4673,12 @@ def build_model_gateway(
 
         embedding_provider = _embedding_provider
     gateway_kwargs: dict[str, Any] = {}
+    # 🔴 **주입은 `conn_factory` 와 독립이다**(실측 2026-08-29). 이 대입이 아래 `if` 안에
+    #    있던 동안, `conn_factory` 없이 부르는 대화 경로의 `budget_ledger=` 인자는 **조용히
+    #    버려졌다** — 호출부에는 원장이 적혀 있고 게이트웨이는 기본 in-memory 를 쓰는
+    #    [[wiring-exists-vs-wiring-runs]] 다. 소스를 읽는 센서는 그때도 초록이었다.
+    if budget_ledger is not None:
+        gateway_kwargs["budget_ledger"] = budget_ledger
     if conn_factory is not None:
         from src.infrastructure.model.audit_sink import RepositoryAuditSink
         from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
@@ -4668,7 +4686,7 @@ def build_model_gateway(
 
         # 🔒 `budget_ledger` 주입은 **전역 코퍼스 인입 전용 탈출구**다(결정 ⓑ, 2026-08-18).
         #    기본값은 언제나 run 범위 durable 원장이다 — 주입하지 않으면 아무것도 안 바뀐다.
-        gateway_kwargs["budget_ledger"] = budget_ledger or PostgresModelBudgetLedger(conn_factory)
+        gateway_kwargs.setdefault("budget_ledger", PostgresModelBudgetLedger(conn_factory))
         gateway_kwargs["audit_sink"] = RepositoryAuditSink(PostgresStateRepository(conn_factory))
         gateway_kwargs["audit_required"] = _is_prod()
     return StaticModelGateway(

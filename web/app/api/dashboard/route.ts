@@ -68,6 +68,16 @@ export async function GET() {
           pending_promotion_count: 1,
         },
         pending_automation: { total: 1 },
+        // 🔒 라이브가 주는 필드는 fixture 도 준다. 한쪽만 비면 그 칸이 mock 에서만
+        //    비어 보이고, 빈 칸은 "아직 안 썼다" 와 구별되지 않는다.
+        tenant_policy_quota: {
+          configured: true,
+          monthly_model_budget_krw: 100000,
+          model_budget_usage_krw: 1240,
+          max_runs_per_day: 100,
+          runs_today: 3,
+          remaining_runs_today: 97,
+        },
       },
     });
   }

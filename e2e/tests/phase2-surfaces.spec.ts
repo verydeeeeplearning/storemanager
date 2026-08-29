@@ -60,6 +60,9 @@ test('ops Run inspector는 redacted 집계만 읽기 전용으로 표시한다',
   await expect(inspector.getByLabel('Outbox 대기 1건')).toBeVisible();
   await expect(inspector.getByRole('region', { name: 'Canary와 승급 상태' })).toContainText('MON-03');
   await expect(inspector.getByRole('region', { name: 'Canary와 승급 상태' })).toContainText('통과');
+  // 🔴 이 칸은 오래 백엔드에서 하드코딩된 `null` 이었다(PLAN_60 P5.3). 숫자가 보이는지까지
+  //    확인한다 — 집계가 없으면 '집계 없음' 이 뜨고, 그것은 '0원' 과 다른 말이어야 한다.
+  await expect(page.getByText('1,240원', { exact: true })).toBeVisible();
   await expect(page.getByText('run:demo-001', { exact: true })).toHaveCount(0);
   await expect(page.getByText('11111111-1111-1111-1111-111111111111', { exact: true })).toHaveCount(0);
   await expect(page.getByText('candidate:private-v18', { exact: true })).toHaveCount(0);

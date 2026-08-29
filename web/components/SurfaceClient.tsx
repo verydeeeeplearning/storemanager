@@ -76,6 +76,13 @@ type DashboardOverview = {
     }[];
     pending_promotion_count?: number;
   };
+  tenant_policy_quota?: {
+    configured?: boolean;
+    monthly_model_budget_krw?: number | null;
+    model_budget_usage_krw?: number | null;
+    runs_today?: number;
+    remaining_runs_today?: number | null;
+  };
 };
 const dashboardSurfaces = new Set<SurfaceKey>(['owner', 'hq', 'agent-ops']);
 const consentDefinitions = [
@@ -127,6 +134,19 @@ function displayRunTime(value: string | undefined): string {
   return displayDateTime(value) ?? '시각 없음';
 }
 
+/**
+ * 이번 달 모델 비용 한 칸.
+ *
+ * 🔴 **`null` 과 `0` 을 갈라야 한다.** 이 값은 오래 하드코딩된 `null` 이었고(백엔드가
+ *    아무것도 세지 않았다), 그때 화면에 `0원` 을 그렸다면 *"아직 안 썼다"* 로 읽혔을
+ *    것이다 — 즉 **집계가 없다는 사실이 정상처럼 보인다**. 그래서 없으면 그렇게 말한다.
+ */
+function modelSpendLabel(quota: DashboardOverview['tenant_policy_quota']): string {
+  const spent = quota?.model_budget_usage_krw;
+  if (typeof spent !== 'number' || !Number.isFinite(spent)) return '집계 없음';
+  return `${Math.max(0, Math.floor(spent)).toLocaleString('ko-KR')}원`;
+}
+
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError';
 }
@@ -164,6 +184,7 @@ function RunInspector({ overview }: { overview: DashboardOverview }) {
         <div><dt>Outbox 대기</dt><dd>{safeCount(overview.outbox_state_counts?.pending)}</dd></div>
         <div><dt>Canary</dt><dd>{canaries.length}</dd></div>
         <div><dt>승급 대기</dt><dd>{safeCount(overview.eval_canary?.pending_promotion_count)}</dd></div>
+        <div><dt>이번 달 모델 비용</dt><dd>{modelSpendLabel(overview.tenant_policy_quota)}</dd></div>
       </dl>
       <div className="inspector-details" role="group" aria-label="읽기 전용 Run inspector">
         <div className="run-table-wrap">

@@ -135,6 +135,7 @@ _DB_TABLES = (
     "agent_tool_authorizations",
     "inner_model_results",
     "model_budget_reservations",
+    "model_spend_events",
     "runtime_canary_evidence_consumptions",
     "runtime_canary_evidence",
     "eval_run_evidence",
