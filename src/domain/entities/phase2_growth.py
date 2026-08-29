@@ -7,6 +7,7 @@ from datetime import datetime
 from math import ceil
 from typing import Literal
 
+from src.domain.entities.phase2_foundations import _aware, _credential_ref, _payload_ref
 from src.domain.errors import InvalidValue, SubagentPolicyError
 
 ReviewPlatform = Literal["google", "naver", "kakao", "baemin"]
@@ -90,6 +91,84 @@ def render_review_reply(review: Review, voice: BrandVoice) -> ReviewReply:
         review.platform,
         f"{voice.tone} {body} {voice.signature}",
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 외부 리뷰 플랫폼 인입 (PLAN_60 P6.3 · A13)
+#
+# 🔒 **POS 웹훅과 같은 모양을 쓴다.** 이 레포에는 서명된 인입 계약이 이미 하나 있고
+#    (`PosConnection`·`PosWebhookEvent`), 그것이 정한 규칙 — 시크릿은 `cred://` 참조,
+#    스코프는 연결 행에서 파생, 이벤트는 멱등 — 은 리뷰에도 그대로 옳다. 두 번째 모양을
+#    만들면 다음 사람이 어느 쪽이 정본인지 물어야 한다([[sync-list-cannot-count-itself]]).
+#
+# ⚠️ **플랫폼별 현실은 다르다.** 공식 답글 API 는 구글만 있고 네이버·카카오맵·배민은
+#    없다(`데이터소스_리서치` §3). 그래서 이 인입은 *답글을 보내는 길*이 아니라
+#    **리뷰를 받아 오는 길**이며, 게시는 사람이 한다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class ReviewConnection:
+    """한 매장 × 한 플랫폼의 인입 연결. **스코프의 정본이 여기다.**
+
+    🔒 `store_id` 를 웹훅 **본문에서 읽지 않는다.** 본문은 외부가 쓰는 값이므로, 그것으로
+    매장을 정하면 서명만 맞으면 남의 매장에 리뷰를 심을 수 있다. URL 이 연결을 가리키고
+    연결이 매장을 말한다 — 도구 스키마에 `store_id` 를 넣지 않는 것과 같은 규칙이다.
+    """
+
+    tenant_id: str
+    store_id: str
+    platform: ReviewPlatform
+    webhook_secret_ref: str
+    consent_granted: bool
+
+    def __post_init__(self) -> None:
+        _required(self.tenant_id, "tenant_id")
+        _required(self.store_id, "store_id")
+        if self.platform not in {"google", "naver", "kakao", "baemin"}:
+            raise InvalidValue(f"지원하지 않는 review platform: {self.platform}")
+        _credential_ref(self.webhook_secret_ref)
+
+
+@dataclass(frozen=True)
+class ReviewWebhookEvent:
+    """한 번의 인입. `event_id` 가 멱등 키이고 `raw_payload_ref` 는 **참조**다.
+
+    🔒 원문 본문은 State Plane 에 남기지 않는다 — POS 인입이 세운 규칙 그대로다.
+    """
+
+    tenant_id: str
+    store_id: str
+    platform: ReviewPlatform
+    event_id: str
+    occurred_at: datetime
+    signature: str
+    raw_payload_ref: str
+
+    def __post_init__(self) -> None:
+        for name in ("tenant_id", "store_id", "event_id", "signature"):
+            _required(getattr(self, name), name)
+        if self.platform not in {"google", "naver", "kakao", "baemin"}:
+            raise InvalidValue(f"지원하지 않는 review platform: {self.platform}")
+        _aware(self.occurred_at, "occurred_at")
+        _payload_ref(self.raw_payload_ref, "raw_payload_ref")
+
+
+@dataclass(frozen=True)
+class ReviewBatch:
+    """한 이벤트가 만든 리뷰들. 영속·중복판정의 단위."""
+
+    tenant_id: str
+    store_id: str
+    platform: ReviewPlatform
+    event_id: str
+    raw_payload_ref: str
+    reviews: tuple[Review, ...]
+
+    def __post_init__(self) -> None:
+        for name in ("tenant_id", "store_id", "event_id"):
+            _required(getattr(self, name), name)
+        _payload_ref(self.raw_payload_ref, "raw_payload_ref")
 
 
 @dataclass(frozen=True)

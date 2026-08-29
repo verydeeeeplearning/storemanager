@@ -109,6 +109,7 @@ from src.infrastructure.api.redacted_summaries import (
     PostgresRedactedSummaryService,
     create_redacted_summary_router,
 )
+from src.infrastructure.api.review_webhooks import create_review_webhook_router
 from src.infrastructure.api.schedules import (
     PostgresScheduleService,
     create_schedule_router,
@@ -720,6 +721,11 @@ def create_app(
             service=pos_webhook_service,
         )
     )
+    # 🔴 **어댑터가 아직 없다** (PLAN_60 P6.3 · A13). `service=None` 이라 이 라우트는
+    #    503 으로 fail-close 한다 — 조립은 성립하고 인입만 닫혀 있다.
+    #    `test/harness/test_review_webhook_gap.py` 가 그 공백을 등재하고, 어댑터가 생기는
+    #    날 빨개지며 여기를 배선하라고 말한다.
+    app.include_router(create_review_webhook_router(service=None))
     app.include_router(
         create_dashboard_router(
             identity_resolver=product_identity_resolver,
