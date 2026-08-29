@@ -140,7 +140,44 @@ P0 기준선 ──┬─→ P1 프로세스가 뜬다 ──→ P2 에이전트
 - [x] **P0.8** `_TERMINAL` frozenset 단일출처화 — `api:27` · `agents:94` 두 벌 (진단 §13.1)
 
 #### Exit (측정 가능)
-1. **CI 가 이 브랜치에서 초록 1회** — `gh run list --branch demo/cheongsolro9` 최신이 success
+1. 🔴 **CI 가 이 브랜치에서 초록 1회** — **차단됨: 코드가 아니라 GitHub 결제다** (실측 2026-08-29)
+
+   ```
+   The job was not started because recent account payments have failed or your
+   spending limit needs to be increased. Please check the 'Billing & plans' section
+   ```
+
+   ⚠️ **증상이 원인을 전혀 안 닮는다.** `gh run list` 에는 그냥 `failure` 로 보이고, 두
+   워크플로가 **2초 만에** 끝난다(`quality` 2s · `pytest` 2s). 스텝이 **하나도 없이**
+   실패하므로 `--log-failed` 도 비어 있다 — 로그만 보면 아무 일도 일어나지 않은 것 같다.
+   진짜 메시지는 **check-run annotation** 에만 있다:
+
+   ```bash
+   gh api "repos/<owner>/<repo>/check-runs/<job_id>/annotations"
+   ```
+
+   🔴 그래서 **2026-08-29 의 push 세 건(`e199096`·`af9d67e`·`9a5edab`)은 한 번도 실행되지
+   않았다.** 마지막으로 실제 실행된 것은 `9953576`(실패 — 그 원인은 아래 정정 5 에서
+   고쳤으나 **아직 CI 로 확인되지 않았다**).
+
+   🔒 이것은 **사람이 풀어야 한다**(GitHub Billing & plans). 그전까지 이 브랜치의 모든
+   초록은 *"내 기계에서"* 라는 진술이다 — P0 이 없애려던 바로 그 상태다
+   ([[github-free-tier-silent-walls]] · [[ambient-state-makes-local-green-lie]]).
+
+##### 🔴 정정 5 — `test_prod_assembly.py` 가 **Windows 경로를 박아 뒀다** (2026-08-29)
+
+`_PY = _ROOT / ".venv" / "Scripts" / "python.exe"` 로 서브프로세스 인터프리터를 지어냈다.
+Linux 러너에는 그 경로가 없어(`bin/`) `9953576` 의 CI 가 통째로 빨갰다 — **로컬은 초록**
+이었다. `sys.executable` 로 고쳤다.
+
+그리고 같은 커밋에서 `readiness_manifest.json` 에 탐침 5건이 **빠져 있었다.**
+`test/readiness/test_prod_assembly.py` 만 좁게 돌려서, **같은 디렉터리**의
+`test_readiness_manifest.py` 가 그것을 세고 있다는 것을 놓쳤다
+([[narrow-test-runs-hide-broken-doubles]]).
+
+🥇 등재하며 `release_claim_allowed` 를 갈랐다 — 결제 **공백 등재**는 *"조립이 실패한다"*
+를 단언하므로 **초록이 곧 미준비**다. 그것을 release claim 으로 세면 게이트가 자기 반대를
+증거로 쓴다.
 2. P0.1~P0.3 **각각 뮤테이션 1회로 발화** (심은 뒤 빨강, 원복 후 초록, `git diff` 로 원복 확인)
 3. `du -sh web/` 가 3.2GB 감소
 4. `e2e:test` 재실행 **213/213** (중단된 P5 항목 소화)
