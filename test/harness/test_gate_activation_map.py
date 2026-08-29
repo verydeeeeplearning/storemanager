@@ -140,6 +140,15 @@ GATES: tuple[Gate, ...] = (
         wakes="급여 금액 공개 — 지금은 검수 전이라 금액을 가린다",
     ),
     Gate(
+        key="배포 시크릿 값 주입 (Secret Manager)",
+        sensor="test/unit/deploy/test_deploy_covers_prod_requirements.py",
+        mentions="AT_REST_KEY",
+        wakes=(
+            "at-rest 암호화·직원 전화 해시·지도 검색·결제 쓰기 — 이름은 네 목록에 "
+            "들어갔지만 **값은 사람이 Secret Manager 에 넣어야** 한다"
+        ),
+    ),
+    Gate(
         key="추적된 시크릿 파일 폐기",
         sensor="test/security/test_no_secret_files_tracked.py",
         mentions="_KNOWN_TRACKED",

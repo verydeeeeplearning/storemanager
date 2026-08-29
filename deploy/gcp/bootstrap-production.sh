@@ -37,6 +37,10 @@ readonly -a RUNTIME_SECRET_KEYS=(
   SANDBOX_CONTROL_ENDPOINT
   OUTBOX_DISPATCH_HMAC_KEY
   BIZINFO_CRTFC_KEY
+  AT_REST_KEY
+  STOREOS_PHONE_HASH_PEPPER
+  NAVER_CLIENT_ID
+  NAVER_CLIENT_SECRET
 )
 readonly -a RUNTIME_SECRET_IDS=(
   storeos-app-dsn
@@ -53,6 +57,10 @@ readonly -a RUNTIME_SECRET_IDS=(
   sandbox-control-endpoint
   outbox-dispatch-hmac-key
   bizinfo-crtfc-key
+  at-rest-key
+  storeos-phone-hash-pepper
+  naver-client-id
+  naver-client-secret
 )
 readonly MIGRATION_SECRET_ID="storeos-migration-dsn"
 readonly KP_WRITER_SECRET_ID="kp-database-url"

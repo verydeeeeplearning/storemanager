@@ -268,7 +268,9 @@ jobs:
             SUPABASE_SERVICE_ROLE_KEY LANGFUSE_SECRET_KEY MCP_MANIFEST_JSON \
             STOREOS_SCOPED_CREDENTIALS_JSON SANDBOX_CONTROL_ENDPOINT \
             OUTBOX_DISPATCH_HMAC_KEY \
-            BIZINFO_CRTFC_KEY)
+            BIZINFO_CRTFC_KEY \
+            AT_REST_KEY STOREOS_PHONE_HASH_PEPPER \
+            NAVER_CLIENT_ID NAVER_CLIENT_SECRET)
           if [ "${#secret_refs[@]}" -ne "${#required[@]}" ]; then
             echo "::error::GCP_RUNTIME_SECRET_MAP contains an unreviewed extra binding"
             exit 1
