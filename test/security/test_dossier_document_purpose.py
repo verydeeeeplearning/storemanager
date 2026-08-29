@@ -6,6 +6,8 @@ import pytest
 from pydantic import ValidationError
 from src.infrastructure.api.grants import GrantDossierCreateBody
 
+pytestmark = [pytest.mark.security]
+
 _NOW = datetime(2026, 7, 14, tzinfo=UTC)
 
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import inspect
 
+import pytest
 from src.application.automations.create_automation_run import (
     AutomationTriggerEvent,
     create_automation_run,
@@ -11,6 +12,8 @@ from src.infrastructure.api.automation import create_automation_router
 from src.infrastructure.runtime.automation_worker import (
     PostgresPlatformServicePrincipalResolver,
 )
+
+pytestmark = [pytest.mark.security]
 
 
 def test_server_only_automation_boundary_has_no_caller_selected_authority() -> None:

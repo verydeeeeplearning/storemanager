@@ -9,7 +9,10 @@ ALLOWED_CYPHER_INTERP 안의 식별자(상수·클램프·고정)인지 검사 �
 import ast
 from pathlib import Path
 
+import pytest
 from src.infrastructure.okf.age_adapter import ALLOWED_CYPHER_INTERP
+
+pytestmark = [pytest.mark.security]
 
 _AGE_ADAPTER = (
     Path(__file__).resolve().parents[2] / "src" / "infrastructure" / "okf" / "age_adapter.py"

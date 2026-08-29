@@ -4,6 +4,8 @@ import pytest
 from src.domain.errors import InvalidValue
 from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
 
+pytestmark = [pytest.mark.security]
+
 
 class _NoDatabase:
     def __init__(self) -> None:

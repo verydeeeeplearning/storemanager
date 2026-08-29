@@ -2,6 +2,8 @@ import pytest
 from pydantic import ValidationError
 from src.infrastructure.api.grants import GrantDossierAnswersBody
 
+pytestmark = [pytest.mark.security]
+
 
 def test_dossier_answer_contract_accepts_only_safe_fact_refs_and_source_hashes() -> None:
     accepted = GrantDossierAnswersBody.model_validate(

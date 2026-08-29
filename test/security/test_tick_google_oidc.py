@@ -7,6 +7,8 @@ from fastapi.testclient import TestClient
 from src.infrastructure.api.main import create_app
 from src.infrastructure.security.google_oidc import GoogleOIDCTokenVerifier
 
+pytestmark = [pytest.mark.security]
+
 
 def _claims(**overrides: Any) -> dict[str, object]:
     values: dict[str, object] = {
