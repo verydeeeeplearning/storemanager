@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { BLOCKED } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
+import { DeepSurfaceLinks } from '@/components/DeepSurfaceLinks';
 import { GraceBanner } from '@/components/GraceBanner';
 import { Icon } from '@/components/Icon';
 import { NoStoreYet } from '@/components/NoStoreYet';
@@ -119,6 +120,8 @@ export default async function StorePage() {
           </ul>
         </>
       )}
+      {/* 🔴 A8 — 성장 계열 심화 화면(`/api/growth/*`)으로 들어가는 문. */}
+      <DeepSurfaceLinks hub="store" />
     </AppShell>
   );
 }

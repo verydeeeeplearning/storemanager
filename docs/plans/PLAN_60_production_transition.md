@@ -397,8 +397,50 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
 ### P2 — 에이전트가 한 번 돈다 (종단 관통)
 
 **Goal**: `run 생성 → 도구 호출 → HITL 정지 → 승인 → outbox → 부작용` 을 **로컬 실 PG 로 완주**. (진단 R2)
-**Status**: Pending
+**Status**: 🔴 **차단 — 다른 세션의 미커밋 작업이 상류에 있다** (실측 2026-08-29)
 **Owner plan**: `PLAN_46`(도너 활성화) · `PLAN_58`(지시·집행)
+
+#### 🔴 차단 사유 (2026-08-29 실측)
+
+작업 트리에 **PLAN_58 Phase 5·6 작업이 미커밋으로** 있다 — 수정된 추적 파일 **80개**
+(`+2,464 / -282`) + **untracked 17개**. 마지막 수정 08-26~08-27 이라 지금 타이핑 중은
+아니고, **커밋되지 않은 채 사흘째** 머물러 있다.
+
+P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
+
+| 파일 | 상태 | P2·P3 에서 하는 일 |
+|---|---|---|
+| `agents/instructions.py` | 수정됨 | `exe01` 지시 매핑이 **그쪽에서 이미 추가됐다** |
+| `agents/tick_driver.py` | 수정됨 (+92) | A3 트리거가 붙는 자리 |
+| `agents/tools/execute.py` | 수정됨 | `execute` → **`agent_execute` 개명**(P3 의 본체) |
+| `domain/services/capability_catalog.py` | 수정됨 (+31) | A5/A6 도구 선언 |
+| `kernel/policy_hook.py` | 수정됨 (+33) | `TOOL_SPECS` — A5/A6 결선 대상 |
+| `agents/config/container.py` | **clean** | A5/A6 capability 인자 |
+
+🔒 **그래서 진행하지 않는다.** 두 선택지가 다 나쁘다 — ⓐ 미커밋 위에 쌓으면 **커밋할 수
+없다**(CI 는 그 파일들을 못 본다. 이 세션이 이미 그 실수로 CI 를 한 번 빨갛게 만들었다),
+ⓑ HEAD 기준으로 따로 만들면 **같은 자리를 두 번 구현**하게 된다.
+
+⇒ **선행 조건: 그 세션이 PLAN_58 Phase 5·6 을 커밋한다.** 그 뒤 P2 는 계획대로 간다.
+
+#### ✅ 그동안 확인한 것 — **A7 처방이 틀렸다**
+
+계획서는 A7 을 *"`agent_store` production writer 를 만든다"* 로 적었다. 실측하니 아니다:
+
+- **투영기와 소스가 이미 있다** — `persistence/observation_projection.py` ·
+  `observation_source.py`(둘 다 그 세션의 **untracked** 파일). `.put(` grep 이 그것을
+  걸러내 "writer 0건" 으로 보였다([[grep-shaped-conclusions]]).
+- 남은 것은 **주기 투영 Job 진입점**이고, `test_donor_reachability` 가 그 다음 단계를
+  이미 등재해 뒀다: *"제품 진입점은 주기 실행 Job(PLAN_34)이고, 그것이 생기면 이 두
+  줄이 함께 내려간다."* 즉 A2(조사 워커)와 **같은 모양**이다.
+- 🔴 **기준(criteria)은 코드 공백이 아니라 등재된 비즈 공백이다.**
+  `test_criteria_have_no_product_writer.py` 가 그 결정을 적어 뒀다 — 기준은 *"개발 없이
+  값만 넣는"* 파일럿 준비 **설정 항목**이고, 표를 먼저 만드는 것이 아니라 **청솔로9와
+  항목을 확정한 뒤** 넣는 순서다.
+  - ⚠️ 나는 `operation_template_items` 에서 `read_criterion_facts` 를 만들었다가
+    **되돌렸다.** 그 센서가 *"정본은 하나여야 한다"* 를 고정하고 있는데, 시드의
+    `DEMO_CRITERIA` 를 그대로 둔 채 제품 소스를 더하면 **정본이 둘**이 된다 — 어긋난 날
+    증상은 *"에이전트가 이상한 기준으로 판정한다"* 뿐이라 출처를 되짚을 수 없다.
 
 #### 현황 (실측)
 | capability | 지시 | production run 생산자 | 처방 |
@@ -517,10 +559,13 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
 **Goal**: 기획된 기능이 전부 제품 표면에서 도달 가능.
 **Status**: Pending
 
-- [ ] **P6.1** **A8** — `[surface]` 승격 대상 **6장** (`labor`·`social`·`monitoring`·`forecast`·`location`·`franchise`)
-  - 🔒 이들은 **구현이 아니라 내비 배선**이다. `labor`(S11)은 진단 03 이 **A등급**(실 PG 완주 실증)으로 매겼다
-  - ⚠️ `tax`·`reports` 는 백엔드 경로 **0건** — 정적 셸이다. 승격 대상 아님
-  - 🔴 [[static-route-shadows-dynamic]]: 레지스트리 키와 동명 정적 라우트를 만들면 구 표면이 **조용히 도달 불가**가 된다. `web/lib/surfaces.test.ts` 센서 확인
+- [x] **P6.1** **A8 종료** (2026-08-29) — 6장이 제품 내비에서 도달 가능해졌다
+  - 만든 것: `web/lib/deep-surfaces.ts`(레지스트리) · `deep-surfaces.test.ts`(센서 10건) · `components/DeepSurfaceLinks.tsx`(두 허브 공용 마크업) · `/ops`·`/store` 배선
+  - 🥇 **배치를 취향이 아니라 BFF 네임스페이스로 정했다** — `/api/ops/*`·`/api/labor/*` → `/ops`, `/api/growth/*` → `/store`. 그 규칙을 테스트가 강제하므로 어기려면 규칙을 먼저 고쳐야 하고, 그때 이유를 적게 된다
+  - 🥇 **이 파일의 진짜 값은 마지막 센서다** — *"라이브 화면에는 전부 집이 있다"*. 새 라이브 화면을 더하면서 문을 안 달면 빨개진다. 그러지 않으면 증상이 **오류가 아니라 부재**라 어떤 스위트도 말하지 않는다(그래서 6장이 오래 숨어 있었다)
+  - 🔴 그 센서가 **곧바로 내 오기를 잡았다** — `orders` 의 제품 라우트를 `app/store/orders/page.tsx` 로 적었는데 그 디렉터리엔 `[proposalId]/` 뿐이고 페이지가 없다. 실제 목적지는 재고 화면이다([[existence-check-is-not-correctness]])
+  - 🔒 정적 라우트를 만들지 않았다(링크만) — 만들면 `[surface]` 가 조용히 가려진다. 그 부재도 센서가 지킨다
+  - ⚠️ `tax`·`reports` 는 제외했다 — openapi 경로 **0건**인 정적 껍데기라 링크를 걸면 빈 화면으로 데려간다
 - [ ] **P6.2** **A12** — LAB-01 인건비 요약 화면 (진단 §12-9: `lab01` 문자열이 `web/` 에 0건)
 - [ ] **P6.3** **A13** — GRO-01 외부 리뷰 플랫폼 웹훅 (현재 0건)
 - [ ] **P6.4** **A14** — `pytest -m security` 마커 커버리지 공백 판정

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { BOUNDARY } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
+import { DeepSurfaceLinks } from '@/components/DeepSurfaceLinks';
 import { GraceBanner } from '@/components/GraceBanner';
 import { OpsAreaStats } from '@/components/OpsAreaStats';
 import { ATTENTION_LABEL, label } from '@/lib/case-labels';
@@ -147,6 +148,9 @@ export default async function OpsPage() {
           </section>
         ))}
       </div>
+      {/* 🔴 A8 — 백엔드·BFF·화면이 다 있는데 **링크가 없어** 도달 불가였던 심화
+          화면들. 배치 규칙은 `deep-surfaces.ts` 가 소유한다(BFF 네임스페이스). */}
+      <DeepSurfaceLinks hub="ops" />
     </AppShell>
   );
 }

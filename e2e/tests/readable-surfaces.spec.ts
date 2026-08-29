@@ -36,6 +36,15 @@ const SURFACES = [
    */
   '/store', '/store/margin', '/store/inventory', '/store/grants',
   '/notifications/approvals', '/settings/members', '/settings/policy', '/settings/stores',
+  /*
+   * 🔴 **다섯 화면이 도달 가능해지면서 목록에 들어왔다** (PLAN_60 P6.1 · A8).
+   *    백엔드·BFF·화면이 다 있는데 내비에 링크가 없어 점주가 갈 수 없었고, 그래서
+   *    **대비를 한 번도 재지 않았다.** 이제 `/ops`·`/store` 에서 눌리므로 제품 표면이다.
+   *
+   * ⚠️ `/labor` 은 이미 위에 있다 — 그쪽만 `e2e/live` 가 실 PG 로 밟고 있었기 때문이다.
+   *    나머지 다섯은 같은 `[surface]` 라우트인데도 아무도 열지 않아 빠져 있었다.
+   */
+  '/monitoring', '/forecast', '/franchise', '/social', '/location',
 ] as const;
 
 for (const surface of SURFACES) {
