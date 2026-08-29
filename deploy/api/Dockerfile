@@ -17,6 +17,8 @@ COPY scripts/contract_runtime_executable_digest.py /app/scripts/contract_runtime
 COPY scripts/migrate_storeos.py /app/scripts/migrate_storeos.py
 # 🔴 이 줄이 없어서 공고 인입이 **이미지에 없었다** (PLAN_54 C9 Phase 7 실측).
 #    `scripts/` 는 파일 단위로만 복사되므로, Job 을 만들어도 실행 파일이 없다.
+COPY scripts/refresh_agent_observations.py /app/scripts/refresh_agent_observations.py
+COPY scripts/run_automation_scheduler.py /app/scripts/run_automation_scheduler.py
 COPY scripts/run_dossier_worker.py /app/scripts/run_dossier_worker.py
 COPY scripts/run_grants_ingest.py /app/scripts/run_grants_ingest.py
 COPY scripts/setup_storeos_checkpointer.py /app/scripts/setup_storeos_checkpointer.py
