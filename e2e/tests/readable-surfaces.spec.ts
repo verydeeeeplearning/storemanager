@@ -45,6 +45,18 @@ const SURFACES = [
    *    나머지 다섯은 같은 `[surface]` 라우트인데도 아무도 열지 않아 빠져 있었다.
    */
   '/monitoring', '/forecast', '/franchise', '/social', '/location',
+  /*
+   * 🔴 **남은 여섯이 R3 의 "미확인" 이었다** (PLAN_60 P6.5 · 실측 2026-08-29).
+   *    `[surface]` 22장 중 이 여섯만 어떤 스위트도 열지 않았다 — 즉 *"렌더되는가"* 조차
+   *    아무도 묻지 않았다. 진단이 이것을 **URL 실측 숙제**로 남겼는데, 한 번 손으로 여는
+   *    것은 그 시점에 대한 진술일 뿐이라 다음 변경에 다시 모른다. 목록에 넣어 **매번**
+   *    묻게 한다([[register-gaps-as-sensors]]).
+   *
+   * ⚠️ `/tax`·`/reports` 는 openapi 경로가 **0건**인 정적 껍데기라 허브에서 링크하지
+   *    않았다(P6.1). 링크하지 않는 것과 **렌더를 확인하지 않는 것**은 다른 일이다 —
+   *    주소는 살아 있고 누구든 칠 수 있다.
+   */
+  '/policies', '/incidents', '/reviews', '/campaigns', '/tax', '/reports',
 ] as const;
 
 for (const surface of SURFACES) {

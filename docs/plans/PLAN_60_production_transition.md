@@ -688,7 +688,29 @@ P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
   - ⚠️ 작업 중 `ruff --fix` 를 디렉터리 통째로 돌렸는데 그 트리에 **다른 세션의 미커밋
     작업**이 있었다. 무해했음을 확인했다(`format` 140파일 unchanged · `--fix` 5건이 내가
     넣은 `import pytest` 5개와 정확히 일치). 다음부터 **파일을 지정**한다.
-- [ ] **P6.5** **R3 잔여** — `[surface]` 22개 URL 중 **미확인 16개** 실측
+- [x] **P6.5** **R3 종료** (2026-08-29) — 22/22 가 이제 **매번** 열린다
+  - 🔴 R3 의 걱정은 *"승격 6장 중 실측한 것은 1장뿐 — 나머지 5장이 A등급이 아니면 P6.1 이
+    내비 배선이 아니라 **구현**이 된다"* 였다. 두 축으로 답했다.
+  - **① 배선** — 다섯 화면 전부 BFF→백엔드가 실재한다:
+
+    | 화면 | BFF | 백엔드 |
+    |---|---|---|
+    | `monitoring` | `/api/ops/monitor` | `/v1/ops/monitor` |
+    | `forecast` | `/api/ops/demand-forecasts` | `/v1/ops/demand-forecasts` |
+    | `franchise` | `/api/ops/franchise-roadmaps` | `/v1/ops/franchise-roadmaps` |
+    | `social` | `/api/growth/social-posts` | `/v1/growth/social-posts` |
+    | `location` | `/api/growth/location-briefs` | `/v1/growth/location-briefs` |
+
+    ⚠️ 뒤 둘은 처음에 **핸들러 0건**으로 보였다 — 라우터가 `prefix="/v1/growth"` 를 달고
+    `@router.get("/social-posts")` 로 적기 때문이다. 전체 경로 문자열이 소스에 없어서
+    grep 이 못 본다(`[[assembled-paths-erase-the-caller]]`). **⇒ P6.1 은 배선이 맞다.**
+  - **② 렌더** — 손으로 한 번 여는 대신 `readable-surfaces.spec.ts` 목록에 남은 여섯
+    (`policies`·`incidents`·`reviews`·`campaigns`·`tax`·`reports`)을 넣었다. 이제 `[surface]`
+    **22장 전부**가 매 실행마다 열리고 대비까지 재진다 — **50 passed**.
+    🥇 한 번 손으로 여는 것은 *그 시점*에 대한 진술이라 다음 변경에 다시 모른다.
+  - ⚠️ **남은 것은 "실 PG 완주"(A등급)이고 그것은 P6.6 이 소유한다** — 이 기계에 테스트
+    Postgres 가 없어 `e2e:live` 를 돌릴 수 없다. *"렌더된다"* 와 *"실 데이터로 완주한다"* 를
+    같은 문장으로 적지 않는다.
 - [ ] **P6.6** **R4** — B등급 24장 실 PG 완주 (`e2e:live` 확장)
 - [x] **P6.7** **R5 종료** (2026-08-29) — 139파일 → 후보 13 → **진짜 6**
   - 🔒 **첫 실명 센서가 보안 가드였다.** 두 번째가 있다면 그것도 보안일 수 있다 — 맞았다.
