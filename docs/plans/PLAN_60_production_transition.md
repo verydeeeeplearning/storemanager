@@ -521,7 +521,33 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
   - ⚠️ `MockPaymentGatewayAdapter` 를 **지우지 않았다**. prod 거부는 옳은 설계이고, dev 의 거절·장애 재현 경로가 그것뿐이다
   - 🔴 **사용자 결정(2026-08-29): 벤더는 아직 정하지 않는다.** 그러므로 `VENDOR_TRANSPORTS` 는 비어 있고 **T1 은 미충족으로 남는다.** 그 부재는 `test_no_vendor_transport_is_registered_yet` 가 등재하며, 벤더가 정해지면 그 센서가 빨개지고 docstring 이 **그 벤더에서 확인할 네 가지**(타임아웃/5xx=`unreachable` · 거절 코드 · 멱등키가 실제 헤더에 · 비밀 비유출)를 지목한다
   - 🥇 **덤으로 센서 사각지대 하나를 닫았다** — 내가 그리로 걸어 들어갔다. env 파리티 센서는 리터럴(`values.get("NAVER_CLIENT_ID")`)은 잡는데 **모듈 상수 경유**(`values.get(PAYMENT_VENDOR_ENV)`)는 조용했다. 전 트리 측정 결과 그 모양은 5건뿐(2건은 운으로 이미 문서화)이라 확장 비용이 거의 없어 `_constant_env_reads` 를 더하고 양성·음성 대조를 함께 고정했다
-- [ ] **P1.5** P1.2 판정에 따른 B1·B2 부재 경로 구현
+- [x] **P1.5** **종료** (2026-08-29) — B1·B2 부재 경로가 계약으로 고정됐다
+
+  P1.2 의 판정(= prod 는 검수 산출물이 없으면 **거부**)을 P7.2 의
+  `test/readiness/test_external_absence_matrix.py` 가 계약으로 들고 있다. 구현을 새로
+  한 것이 아니라 **이미 그렇게 동작하고 있던 것을 못박았다** — 먼저 재고 그 결과를
+  계약으로 삼는 순서였다.
+
+  | 부재 조건 | 테스트 |
+  |---|---|
+  | B2 샌드박스 `SANDBOX_ENABLED=false` | `..._without_the_reviewed_artifacts[sandbox_disabled]` |
+  | B2 샌드박스 endpoint 없음 | `...[sandbox_enabled_but_no_endpoint]` |
+  | MCP 비활성 | `...[mcp_disabled]` |
+  | MCP 매니페스트 없음 | `...[mcp_enabled_but_no_manifest]` |
+  | B1 결제 벤더 미선정 | `test_prod_assembly.test_payment_adapter_is_the_first_code_gap` |
+  | B1 전송 미등록 | `test_no_vendor_transport_is_registered_yet` |
+
+  **Exit 3(각각 뮤테이션 1회)의 처리** — 🔴 **소스 뮤테이션을 하지 않았다.**
+  뮤테이션 대상이 `composition.py` 인데 **다른 세션이 미커밋으로 잡고 있어**, 건드리면
+  남의 작업을 깨뜨린다([[working-tree-is-not-mine-alone]]).
+
+  🥇 대신 **같은 것을 더 강하게** 했다 — 부재 케이스의 **대조군을 파일 안에** 넣었다
+  (`mcp_present` · `sandbox_present`, 같은 자식·같은 빌더에 아무것도 빼지 않고 물어 `OK`).
+  부재 테스트의 고질적 실패 모양은 *"빌더가 무엇을 줘도 죽는데 전부 초록"* 인데, 이
+  대조군이 정확히 그것을 막는다. 그리고 **뮤테이션은 한 번 돌고 사라지지만 대조군은
+  매번 돈다** — 이 레포에서 뮤테이션 도구가 거짓말한 전례도 있다.
+
+  **검증**: `test/readiness/` **33 passed · 1 skipped** · 매니페스트 48 → **49**
 
 #### Exit
 1. `APP_ENV=prod` + 더미 시크릿 → **`/healthz` 200** (실제 부팅, curl 응답 첨부)

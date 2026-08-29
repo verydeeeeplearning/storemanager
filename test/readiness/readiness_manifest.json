@@ -718,5 +718,20 @@
     "collected_by_readiness": true,
     "last_result": "passing",
     "release_claim_allowed": true
+  },
+  {
+    "test_id": "test/readiness/test_external_absence_matrix.py::test_the_same_builder_succeeds_when_the_artifact_is_there",
+    "marker": "readiness",
+    "source_plan": "PLAN_60",
+    "w12_requirement": "external_absence_positive_control",
+    "owner": "minsuu+taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
   }
 ]

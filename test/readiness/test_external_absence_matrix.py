@@ -106,6 +106,15 @@ _CASES = [
         "builder": "trace",
         "remove": ["OTEL_EXPORTER_OTLP_ENDPOINT", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"],
     },
+    # ── 🔒 **있을 때** — 대조군 (PLAN_60 P1.5 Exit 3) ─────────────────────────
+    # 🔴 부재 테스트만 있으면 *"부재라서 죽었다"* 와 *"원래 죽는다"* 가 구별되지 않는다.
+    #    같은 자식·같은 빌더로 **아무것도 빼지 않고** 불러 OK 를 확인한다. 이게 없으면
+    #    빌더가 통째로 고장나도 위 네 케이스는 전부 초록이다.
+    # ⚠️ 소스 뮤테이션 대신 이 방식을 쓴 이유: `composition.py` 는 다른 세션이 미커밋으로
+    #    잡고 있어 건드리면 남의 작업을 깨뜨린다. 그리고 대조군은 **매번 돌지만**
+    #    뮤테이션은 한 번 돌고 사라진다.
+    {"name": "mcp_present", "builder": "mcp", "remove": []},
+    {"name": "sandbox_present", "builder": "sandbox", "remove": []},
 ]
 
 
@@ -192,6 +201,33 @@ def test_prod_refuses_to_assemble_without_the_reviewed_artifacts(
     assert row["TYPE"] == "RuntimeError", f"{case} 의 예외 종류가 바뀌었다: {row}{_next}"
     assert expected_message in row["MSG"], (
         f"{case} 의 거부 사유가 바뀌었다. 기대={expected_message!r} 실제={row['MSG']!r}{_next}"
+    )
+
+
+@pytest.mark.parametrize("case", ["mcp_present", "sandbox_present"])
+def test_the_same_builder_succeeds_when_the_artifact_is_there(
+    absence: dict[str, dict[str, str]], case: str
+) -> None:
+    """🔒 **양성 대조 — 부재가 원인임을 이것이 증명한다** (PLAN_60 P1.5 Exit 3).
+
+    🔴 위 네 케이스는 *"빌더가 죽는다"* 를 본다. 그런데 빌더가 **무엇을 주든 죽는다면**
+    그 넷은 전부 초록인 채로 아무것도 증명하지 않는다 — 부재 테스트의 고질적 실패 모양이다.
+
+    같은 자식 프로세스·같은 빌더에 **아무것도 빼지 않고** 물어 OK 를 받는다. 그래야
+    위쪽 `FAIL` 이 *"이것이 없어서"* 라고 말할 수 있다.
+
+    ⚠️ 이것이 뮤테이션을 대신한다. 그리고 더 낫다 — 뮤테이션은 한 번 돌고 사라지지만
+    대조군은 **매번 돈다**([[mutation-instrument-lies]] 도 있다).
+    """
+    row = absence[case]
+    assert row.get("RESULT") == "OK", (
+        f"{case}: 검수 산출물이 다 있는데도 빌더가 실패했다 — "
+        f"{row.get('TYPE')}: {row.get('MSG', '')[:160]}\n"
+        "🔴 그렇다면 위 부재 테스트들은 **아무것도 증명하지 않는다**(무엇을 줘도 죽는다).\n"
+        "먼저 이 빌더가 정상 입력에 대해 서는지 고쳐라 — 부재 계약은 그 다음이다."
+    )
+    assert row.get("VALUE", "") not in ("", "None"), (
+        f"{case}: 빌더가 성공했다면서 아무것도 돌려주지 않았다: {row}"
     )
 
 
