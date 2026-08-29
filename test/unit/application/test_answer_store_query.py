@@ -1,8 +1,12 @@
 """대화 표면 유스케이스 (PLAN_55 Phase 5.B · SPEC_에이전트_대화표면_v2 §5·§6).
 
 🔒 **여기서 지키는 것은 "무엇을 말해도 되는가"다.** 모델은 질문을 열거된 조회로 옮기는
-   일까지만 하고, 숫자와 문장은 조회 결과에서 결정론적으로 만들어진다. 그래서 답에 들어간
-   수치는 *반드시* 계산된 것이다 — 근거 없는 단정이 프롬프트가 아니라 **구조로** 불가능하다.
+   일까지만 하고, 숫자는 조회 결과에서 결정론적으로 계산된다. 그래서 답에 들어간 수치는
+   *반드시* 계산된 것이다 — 근거 없는 단정이 프롬프트가 아니라 **구조로** 불가능하다.
+
+✅ **문장은 2026-08-29 에 열렸다** (PLAN_60 P5.1). 계산이 끝난 뒤 `phrasing` 이 문장을
+   다시 쓴다. 🔒 그 보장은 프롬프트로 옮겨 가지 않았다 — 이 파일의 마지막 절이 **유스케이스
+   자신이** 인용 안 된 숫자를 버리는지 확인한다. 어댑터가 아니라 여기가 막는 자리다.
 """
 
 from __future__ import annotations
@@ -283,3 +287,98 @@ def test_empty_scope_answers_without_touching_the_reader() -> None:
     )
     assert answer.kind is AnswerKind.UNKNOWN
     assert reader.calls == []  # 범위가 비면 이름 목록조차 읽지 않는다
+
+
+# ── 문장 다시 쓰기 — 막는 자리는 **여기**다 ─────────────────────────────────
+
+
+class FakePhraser:
+    """정해진 문장을 돌려주는 대역. 🔒 이 대역은 검증을 **하지 않는다**.
+
+    ⚠️ 그것이 요점이다 — 실물 어댑터도 같은 검사를 하지만 그것은 로그용이다. 어떤
+       어댑터를 꽂아도 보장이 유지되는지 확인하려면 **검사하지 않는 대역**이 필요하다.
+    """
+
+    def __init__(self, text: str | None) -> None:
+        self.text = text
+        self.seen: list[str] = []
+
+    def rephrase(self, *, question, answer):  # noqa: ANN001, ANN202
+        self.seen.append(answer.text)
+        return self.text
+
+
+def _phrased(text: str | None, intent=QueryIntent.MARGIN_RANKING):  # noqa: ANN001, ANN202
+    phraser = FakePhraser(text)
+    use_case = AnswerStoreQueryUseCase(
+        reader=FakeReader(),
+        classifier=FakeClassifier(ClassifiedIntent(intent, ())),
+        phrasing=phraser,
+    )
+    return use_case.execute(
+        question="어디가 제일 안 남아요", scope=_SCOPE, business_date=_TODAY
+    ), phraser
+
+
+def test_a_faithful_rephrase_replaces_the_computed_sentence() -> None:
+    """막는 것이 목적이 아니다 — 계산된 숫자만 쓴 문장은 그대로 나간다."""
+    baseline, _ = _run(QueryIntent.MARGIN_RANKING)
+    numbers = "28.2% · 36.3% · 8.1%p · 3곳"
+    answer, phraser = _phrased(f"칠곡점이 제일 안 남아요 ({numbers}).")
+    assert phraser.seen == [baseline.text], "다시 쓰기가 계산된 문장을 받지 못했다"
+    assert answer.text != baseline.text
+    assert answer.evidence == baseline.evidence, "근거는 바뀌면 안 된다"
+
+
+def test_an_invented_number_is_rejected_by_the_use_case_itself() -> None:
+    """🚨 **봉인의 새 자리.** 검증하지 않는 어댑터를 꽂아도 지어낸 숫자는 못 나간다."""
+    baseline, _ = _run(QueryIntent.MARGIN_RANKING)
+    answer, _ = _phrased("칠곡점이 제일 안 남아요. 지난달보다 12%p 떨어졌습니다.")
+    assert answer.text == baseline.text, "계산하지 않은 숫자가 답변으로 나갔다"
+
+
+def test_a_refusal_is_never_rephrased() -> None:
+    """🔒 거절은 **권한에 대한 진술**이다 — 말투를 부드럽게 하면 뜻이 바뀐다.
+
+    *"권한이 없어요"* 가 *"곧 보여드릴게요"* 가 되면 점주는 기다린다.
+    """
+    phraser = FakePhraser("곧 보여드릴게요.")
+    use_case = AnswerStoreQueryUseCase(
+        reader=FakeReader(),
+        classifier=FakeClassifier(ClassifiedIntent(QueryIntent.OUT_OF_SCOPE, ())),
+        phrasing=phraser,
+    )
+    answer = use_case.execute(question="급여 얼마?", scope=_SCOPE, business_date=_TODAY)
+    assert answer.kind is AnswerKind.REFUSAL
+    assert answer.refusal_reason is RefusalReason.OUT_OF_SCOPE
+    assert phraser.seen == [], "거절이 모델에게 넘어갔다"
+
+
+def test_an_unknown_is_never_rephrased() -> None:
+    """UNKNOWN 은 **부재에 대한 진술**이다 — 같은 이유로 넘기지 않는다."""
+    phraser = FakePhraser("자료를 찾아볼게요!")
+    use_case = AnswerStoreQueryUseCase(
+        reader=FakeReader(
+            margin_rates=ReadResult(ObservationStatus.UNKNOWN, ()),
+        ),
+        classifier=FakeClassifier(ClassifiedIntent(QueryIntent.MARGIN_RANKING, ())),
+        phrasing=phraser,
+    )
+    answer = use_case.execute(question="어디가 제일 안 남아요", scope=_SCOPE, business_date=_TODAY)
+    assert answer.kind is AnswerKind.UNKNOWN
+    assert phraser.seen == []
+
+
+def test_a_silent_phraser_leaves_the_computed_sentence() -> None:
+    """`None` 은 정상 응답이다 — 모델이 막히거나 죽으면 계산된 문장이 나간다."""
+    baseline, _ = _run(QueryIntent.MARGIN_RANKING)
+    for value in (None, "", "   "):
+        answer, _ = _phrased(value)
+        assert answer.text == baseline.text
+
+
+def test_without_a_phraser_nothing_changes() -> None:
+    """🔒 키가 없는 환경(로컬·CI)에서도 이 표면은 **답을 한다**."""
+    answer, _ = _run(QueryIntent.MARGIN_RANKING)
+    assert answer.kind is AnswerKind.ANSWER
+    assert "칠곡점" in answer.text

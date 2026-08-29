@@ -527,8 +527,8 @@ budget=TokenBudget(max_input_tokens=8000, max_output_tokens=512, max_cost_krw=50
 
 ---
 
-### 🟡 Phase 3: 대화 표면에 실 LLM — **분류기 완료 · 문장 생성 미착수**
-**Goal**: 분류·문장 생성이 모델을 탄다 — **숫자는 여전히 SQL** · **Status**: 3a ✅ / 3b Pending
+### ✅ Phase 3: 대화 표면에 실 LLM — **분류기·문장 생성 모두 완료**
+**Goal**: 분류·문장 생성이 모델을 탄다 — **숫자는 여전히 SQL** · **Status**: 3a ✅ / 3b ✅ (2026-08-29)
 
 #### ✅ 3a. 모델 분류기 (2026-08-26)
 
@@ -565,20 +565,78 @@ budget=TokenBudget(max_input_tokens=8000, max_output_tokens=512, max_cost_krw=50
 (실측: 한 스코프로 네 질문을 물어 3건이 막혔다). 질문 해시를 섞어 **재시도는 멱등**이면서
 다른 질문은 갈리게 했다 — 난수를 쓰면 재시도가 두 번째 예약이 된다.
 
-#### ⬜ 3b. 문장 생성 (미착수)
+#### ✅ 3b. 문장 생성 (2026-08-29 · PLAN_60 P5.1 로 실행)
 
-- [ ] 3.2 `test/security/test_assistant_stream_redaction.py`
-- [ ] 3.3 `test_assistant_conversation.py` 확장 — 2단 응답
-- [ ] 3.5 조회 결과 → 문장 생성 (숫자는 **인용만**)
-  - 🔴 **포트 계약을 넓혀야 한다.** `ports/assistant.py:112` 가 *"여기까지가 모델의 일이다.
-    숫자와 문장은 조회 결과에서 결정론적으로 만든다"* 로 못박고 있다. 그 문장은 스트리밍
-    요구가 나오기 전에 쓰였다 — **넓히되 우회하지 않는다**(숫자 인용 검증기를 함께 만든다)
-  - 🔒 뮤테이션: 프롬프트를 숫자 생성 허용으로 바꿔 검증기가 빨개지는지
+- [x] 3.5 조회 결과 → 문장 생성 (숫자는 **인용만**)
+  - **넓혔고 우회하지 않았다.** `ports/assistant.py` 의 봉인 문구는 *"숫자와 문장"* 을
+    함께 못박고 있었는데, 지금은 **숫자만** 못박는다. 문장은 `AnswerPhrasingPort` 가
+    **계산이 끝난 뒤** 다시 쓴다.
+  - 🔒 **보장은 프롬프트로 옮겨 가지 않았다.** 프롬프트의 *"숫자를 지어내지 마라"* 는
+    부탁이지 강제가 아니다. 강제는 `src/domain/services/numeric_citation.py` 가 한다 —
+    다시 쓴 문장에 **계산하지 않은 숫자가 하나라도** 있으면 그 문장을 버리고 결정론적
+    문장이 나간다. ⚠️ 반올림도 인용이 아니다(`23.4%` → `23%` 는 화면과 갈린다).
+  - 🔒 **막는 자리는 유스케이스다.** 어댑터도 같은 검사를 하지만 그것은 **로그용**이고,
+    검사하지 않는 어댑터를 꽂아도 보장이 유지되는지를 유닛이 확인한다.
+  - ⚠️ **거절·UNKNOWN 은 넘기지 않는다** — 권한·부재에 대한 진술이라 말투를 부드럽게
+    하면 뜻이 바뀐다(*"권한이 없어요"* → *"곧 보여드릴게요"*).
+  - 🔴 **`request_id` 가 분류기와 달라야 한다**(`asst:phrase:…`). 같으면 예약 원장이
+    중복으로 막아 **문장 생성이 전부 조용히 죽는다** — 3a 의 실측 교훈이 그대로 적용됐다.
+  - ⚠️ 온도가 `0.4` 다(분류는 `0.0`). 매번 똑같으면 템플릿과 구별되지 않는다 —
+    숫자는 검증기가 잠그고 있으므로 흔들리는 것은 말투뿐이다.
+
+  | 자산 | 무엇 |
+  |---|---|
+  | `src/domain/services/numeric_citation.py` | 인용 검증기(순수 도메인) |
+  | `src/domain/interfaces/ports/assistant.py` | `AnswerPhrasingPort` + 봉인 문구 개정 |
+  | `src/application/use_cases/answer_store_query.py` | `_phrase` — **막는 자리** |
+  | `src/infrastructure/assistant/model_phrasing.py` | `ModelAnswerPhraser` |
+  | `test/unit/domain/test_numeric_citation.py` | 9 tests |
+  | `test/unit/infrastructure/test_assistant_model_phrasing.py` | 13 tests |
+  | `test/unit/infrastructure/test_assistant_service_ports.py` | 6 tests — **조립이 실제로 넘기는가** |
+  | `test/harness/test_answer_numbers_stay_computed.py` | 5 tests — 구 봉인 센서를 개정 |
+
+  - 🔒 **뮤테이션 4회 전부 잡혔다**(복원 확인): ① 인용 검사 제거 → 2 failed
+    ② 거절도 다시 쓰기 → 3 failed ③ 검증기 무력화 → 8 failed
+    ④ 작성기를 유스케이스에 안 넘김 → 1 failed
+- [~] 3.2 `test/security/test_assistant_stream_redaction.py` — **스트림은 Phase 4 다.**
+  비스트리밍 경로의 등가 단언은 `test_assistant_model_phrasing.py` 가 갖는다
+  (privacy decision 필수 · uuid 미유출 · 표준 redaction 프로파일)
+- [~] 3.3 `test_assistant_conversation.py` 확장 — **2단 응답은 SSE(Phase 4)의 모양**이다.
+  지금 경로는 한 번에 답하고, 그 두 단계(분류·문장)의 갈래는 위 두 파일이 각각 지킨다
 
 #### Quality Gate
 - [x] `pytest test/unit/infrastructure` · 새 분류기 12건
 - [x] **라이브** — 실 DeepSeek 로 5문항 + HTTP 관통 3문항
-- [ ] 3b 잔여
+- [x] 3b — 33 tests(도메인 9 · 어댑터 13 · 조립 6 · 봉인 센서 5) + 뮤테이션 4회
+- [x] **라이브 확인 완료** (2026-08-29, 실 DeepSeek `deepseek-v4-flash` · 2회 실행)
+  — `test/e2e/agents/test_assistant_phrasing_live.py`
+
+  ```
+  [통과] 어느 지점이 제일 안 남아요?
+         세 매장 중 칠곡점의 공헌이익률이 28.2%로 가장 낮고,
+         가장 높은 남천점(36.3%)과는 8.1%p 차이가 납니다.
+  인용 준수: 2/3
+  ```
+
+  🥇 **모델이 지어낸 숫자는 0건이었다.** 통과한 문장은 전부 계산된 값만 인용했고,
+  결정론적 원문과 다른 자연스러운 문장이었다(= 템플릿이 아니다 · P5 Exit ①).
+
+  🔴 **그런데 거절 1건의 사유가 인용 위반이 아니었다.** 처음 로그는
+  *"was not executed: classification requires redaction"* 한 줄이라 **정책이 막은 것처럼
+  읽혔다.** 결정과 본문 유무를 갈라 찍게 고치자 진짜 모양이 나왔다:
+
+  ```
+  decision=REDACT_AND_EXECUTE output=empty reason=classification requires redaction
+  ```
+
+  = 정책은 통과했고 **모델이 빈 본문을 돌려줬다.** 두 실행에서 빈 응답이 나온 질문이
+  서로 달랐으므로 질문 특성이 아니라 **간헐적**이다(측정 비율 2/3).
+
+  ⚠️ **재시도를 넣지 않았다.** 빈 응답이 왜 나오는지 모르는 상태의 재시도는 신호를
+  지우는 쪽에 가깝고([[red-gate-hides-defects]]), 호출 비용이 두 배가 되는 판단이라
+  운영 데이터를 보고 정할 일이다. 대신 **그 비율이 로그로 보이게** 해 뒀다 —
+  `storeos.assistant.phrasing` 의 `output=empty` 를 세면 된다.
+  🔒 사용자에게는 이 실패가 보이지 않는다(결정론적 문장이 나간다).
 
 ---
 

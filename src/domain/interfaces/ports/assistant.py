@@ -18,7 +18,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
+
+if TYPE_CHECKING:  # pragma: no cover - 타입 전용
+    # 🔒 **런타임 import 를 하지 않는다.** `entities/write.py` 가 이미 `ports` 를
+    #    import 하므로 여기서 되받으면 순환이다. 그 순환은 import **순서**에 따라만
+    #    드러나서, 유닛 테스트가 `entities` 를 먼저 읽으면 조용히 통과한다
+    #    ([[import-order-decides-the-cycle]] — 이 파일이 그 교훈의 출처다).
+    from src.domain.entities.assistant import QueryAnswer
 
 
 class ObservationStatus(StrEnum):
@@ -109,13 +116,41 @@ class ClassifiedIntent:
 class QueryIntentClassifierPort(Protocol):
     """자연어 질문을 열거된 조회로 옮긴다.
 
-    🔒 **여기까지가 모델의 일이다.** 숫자와 문장은 조회 결과에서 결정론적으로 만든다 —
-       그래야 답에 들어간 수치가 *반드시* 계산된 것이 된다(근거 없는 단정이 구조적으로 불가).
+    🔒 **숫자는 여전히 모델의 일이 아니다.** 수치는 조회 결과에서 결정론적으로 계산된다 —
+       그래야 답에 들어간 수치가 *반드시* 계산된 것이 된다.
+
+    ✅ **문장은 2026-08-29 에 열렸다** (PLAN_60 P5.1 · PLAN_58 3.5). 그전에는 이 자리가
+       *"숫자와 문장은 결정론적으로 만든다"* 로 못박혀 있었고, 그 문장이 환각 방어의
+       전부였다. 지금은 `AnswerPhrasingPort` 가 **계산이 끝난 뒤** 문장을 다시 쓴다.
+
+    🔒 **보장은 프롬프트로 옮겨 가지 않았다.** 다시 쓴 문장은
+       `src/domain/services/numeric_citation.py` 가 검사하고, **계산하지 않은 숫자가
+       하나라도 있으면 그 문장을 버린다**(결정론적 문장으로 되돌아간다). 즉 순서가
+       바뀌었을 뿐 여전히 구조가 막는다 — 모델은 숫자를 만들 기회 자체가 없고,
+       만들어 봐야 나가지 못한다.
     """
 
     def classify(
         self, question: str, scope: QueryScope, stores: tuple[StoreRef, ...]
     ) -> ClassifiedIntent: ...
+
+
+@runtime_checkable
+class AnswerPhrasingPort(Protocol):
+    """**계산이 끝난** 답을 사람의 말로 다시 쓴다 (PLAN_60 P5.1).
+
+    🔒 **계산 뒤에 선다.** 숫자는 이미 정해져 있고 이 포트는 그것을 옮겨 적을 뿐이다.
+       계산 앞에 모델을 두면 *"근거 없는 숫자"* 가 다시 가능해진다.
+
+    🔒 **`None` 은 정상 응답이다.** 모델이 막히거나(BLOCK) 죽거나 **인용하지 않은 숫자를
+       쓰면** `None` 이고, 그때 호출자는 결정론적 문장을 그대로 쓴다. 예외를 올리면
+       대화 표면이 죽는데, 이 기능의 실패는 *"문장이 딱딱하다"* 여야 한다.
+
+    ⚠️ 거절(REFUSAL)과 UNKNOWN 은 **넘기지 않는다.** 그것은 권한·부재에 대한 진술이라
+       말투를 부드럽게 하면 뜻이 바뀐다 — *"권한이 없어요"* 가 *"곧 보여드릴게요"* 가 된다.
+    """
+
+    def rephrase(self, *, question: str, answer: QueryAnswer) -> str | None: ...
 
 
 @dataclass(frozen=True, slots=True)

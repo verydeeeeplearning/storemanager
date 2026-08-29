@@ -1,9 +1,16 @@
 """점주의 질문 하나에 답한다 (PLAN_55 Phase 5.B · SPEC_에이전트_대화표면_v2).
 
 🔴 **모델은 숫자를 만들지 않는다.** 모델의 일은 질문을 열거된 조회(`QueryIntent`)로 옮기는
-   데서 끝나고, 그 뒤의 수치와 문장은 전부 여기서 조회 결과로부터 조립된다. 그래서 답에
-   들어간 숫자는 *반드시* 계산된 것이다 — 근거 없는 단정이 프롬프트가 아니라 **구조로**
-   불가능하다.
+   데서 끝나고, 수치는 전부 여기서 조회 결과로부터 계산된다. 그래서 답에 들어간 숫자는
+   *반드시* 계산된 것이다 — 근거 없는 단정이 프롬프트가 아니라 **구조로** 불가능하다.
+
+✅ **문장은 2026-08-29 에 열렸다** (PLAN_60 P5.1). 계산이 끝난 뒤 `phrasing` 이 그 문장을
+   사람의 말로 다시 쓴다. 🔒 **보장은 프롬프트로 옮겨 가지 않았다** — 다시 쓴 문장은
+   `numeric_citation` 이 검사하고, 계산하지 않은 숫자가 하나라도 있으면 **버린다**.
+   즉 모델은 숫자를 만들 기회가 없고, 만들어 봐야 나가지 못한다.
+
+⚠️ **거절과 UNKNOWN 은 다시 쓰지 않는다.** 그것은 권한·부재에 대한 진술이라 말투를
+   부드럽게 하면 뜻이 바뀐다 — *"권한이 없어요"* 가 *"곧 보여드릴게요"* 가 된다.
 
 🔒 **거절은 축소가 아니다.** 범위 밖 매장을 조용히 빼고 다른 매장 답을 주면 점주는 그 답을
    그 매장 것으로 읽는다. 그래서 `narrow()` 는 *"안 찍었을 때"* 에만 쓰고, 명시적으로 찍은
@@ -17,7 +24,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from statistics import median
 
@@ -34,6 +41,7 @@ from src.domain.entities.assistant import (
     RefusalReason,
 )
 from src.domain.interfaces.ports import (
+    AnswerPhrasingPort,
     ClassifiedIntent,
     MenuCostLine,
     QueryIntent,
@@ -42,6 +50,7 @@ from src.domain.interfaces.ports import (
     StoreMarginRate,
     StoreQueryReaderPort,
 )
+from src.domain.services.numeric_citation import cited_numbers, uncited_numbers
 
 _MARGIN_SCREEN = "/store/margin"
 _TODAY_SCREEN = "/today"
@@ -81,8 +90,14 @@ class AnswerStoreQueryUseCase:
 
     reader: StoreQueryReaderPort
     classifier: QueryIntentClassifierPort
+    phrasing: AnswerPhrasingPort | None = None
+    """계산이 끝난 뒤 문장을 다시 쓴다. 🔒 `None` 이면 결정론적 문장 그대로 — 키가 없는
+    환경(로컬·CI)에서도 이 표면은 답을 한다."""
 
     def execute(self, *, question: str, scope: QueryScope, business_date: date) -> QueryAnswer:
+        return self._phrase(question, self._answer(question, scope, business_date))
+
+    def _answer(self, question: str, scope: QueryScope, business_date: date) -> QueryAnswer:
         if not scope.store_ids:
             # 매장이 하나도 없으면 조회할 것이 없다 — 리더를 건드리지 않는다.
             return QueryAnswer(kind=AnswerKind.UNKNOWN, text=_UNKNOWN_NO_STORE)
@@ -108,6 +123,23 @@ class AnswerStoreQueryUseCase:
                 return self._cause(scope, targets, business_date, names)
             case _:
                 return self._open_cases(scope, targets)
+
+    # ── 문장 다시 쓰기 ───────────────────────────────────────────────────────
+
+    def _phrase(self, question: str, answer: QueryAnswer) -> QueryAnswer:
+        """🔒 **숫자가 정해진 뒤**에만 부른다 — 그것이 이 단계가 안전한 유일한 이유다."""
+        if self.phrasing is None or answer.kind is not AnswerKind.ANSWER:
+            # ⚠️ 거절·UNKNOWN 은 넘기지 않는다(위 모듈 docstring 참조).
+            return answer
+        rewritten = self.phrasing.rephrase(question=question, answer=answer)
+        if rewritten is None or not rewritten.strip():
+            return answer
+        if uncited_numbers(rewritten, cited_numbers(answer)):
+            # 🔴 여기서 조용히 통과시키면 점주가 **지어낸 숫자를 우리 계산으로 읽는다.**
+            #    되돌아가는 대가는 문장이 딱딱해지는 것뿐이다 — 두 대가는 비교 대상이 아니다.
+            #    (어떤 숫자가 걸렸는지는 어댑터가 로그로 남긴다 — 도메인은 로깅하지 않는다.)
+            return answer
+        return replace(answer, text=rewritten.strip())
 
     # ── 거절 ─────────────────────────────────────────────────────────────────
 

@@ -30,6 +30,7 @@ from src.domain.interfaces.ports.adapters import (
     StoragePort,
 )
 from src.domain.interfaces.ports.assistant import (
+    AnswerPhrasingPort,
     CaseRef,
     ClassifiedIntent,
     MenuCostLine,
@@ -177,6 +178,7 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "AnswerPhrasingPort",
     "DecideResult",
     "ActionRiskTier",
     "AgentContextProjection",

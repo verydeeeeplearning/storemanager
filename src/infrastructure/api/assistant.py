@@ -143,10 +143,17 @@ class AssistantService:
         self._keyword = KeywordIntentClassifier()
         self._model_context = model_context
 
-    def _classifier(self, identity: ProductIdentity, request_scope: str) -> Any:
-        """이 요청에 쓸 분류기. 🔒 모델을 못 세우면 **규칙으로 답한다**(예외 아님)."""
+    def _model_ports(self, identity: ProductIdentity, request_scope: str) -> tuple[Any, Any]:
+        """이 요청에 쓸 (분류기, 문장 작성기).
+
+        🔒 모델을 못 세우면 **규칙으로 답한다**(예외 아님) — 그때 문장 작성기는 `None`
+           이고 답변 문장은 결정론적 그대로다.
+
+        🔒 **문맥을 한 번만 만든다.** 분류와 문장 생성이 각자 만들면 테넌트 정책을 두 번
+           읽고 신원이 갈린다 — 감사에서 한 질문이 두 run 으로 보인다.
+        """
         if self._model_context is None:
-            return self._keyword
+            return self._keyword, None
         try:
             context = self._model_context(
                 tenant_id=identity.tenant_id,
@@ -156,34 +163,37 @@ class AssistantService:
             )
         except Exception:  # noqa: BLE001 — 조립 실패가 표면을 죽이면 안 된다.
             _log.warning("assistant model context assembly failed", exc_info=True)
-            return self._keyword
+            return self._keyword, None
         if context is None:
-            return self._keyword
+            return self._keyword, None
 
         from src.infrastructure.assistant.model_classifier import (
             ModelCallContext,
             ModelIntentClassifier,
         )
+        from src.infrastructure.assistant.model_phrasing import ModelAnswerPhraser
 
         gateway, policy, budget, runtime_identity = context
-        return ModelIntentClassifier(
-            ModelCallContext(
-                gateway=gateway, policy=policy, budget=budget, identity=runtime_identity
-            ),
-            fallback=self._keyword,
+        call_context = ModelCallContext(
+            gateway=gateway, policy=policy, budget=budget, identity=runtime_identity
+        )
+        return (
+            ModelIntentClassifier(call_context, fallback=self._keyword),
+            ModelAnswerPhraser(call_context),
         )
 
     def answer(self, identity: ProductIdentity, body: ConversationBody) -> ConversationDTO:
         reader = PostgresStoreQueryReader(self._connect, identity)
         # 🔒 요청마다 갈라지는 스코프 — 상수면 감사에서 두 질문의 trace 가 뭉친다.
         request_scope = f"assistant:{uuid.uuid4().hex}"
-        classifier = self._classifier(identity, request_scope)
+        classifier, phrasing = self._model_ports(identity, request_scope)
         _log.info(
-            "assistant question classified by %s",
+            "assistant question classified by %s (phrasing=%s)",
             type(classifier).__name__,
+            type(phrasing).__name__ if phrasing is not None else "deterministic",
             extra={"q_len": len(body.message)},
         )
-        use_case = AnswerStoreQueryUseCase(reader=reader, classifier=classifier)
+        use_case = AnswerStoreQueryUseCase(reader=reader, classifier=classifier, phrasing=phrasing)
         return _dto(
             use_case.execute(
                 question=body.message,
