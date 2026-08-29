@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Literal, NoReturn
@@ -118,18 +119,71 @@ def _dto(answer: QueryAnswer) -> ConversationDTO:
 
 
 class AssistantService:
-    """조립 지점 — 요청마다 신원에 묶인 리더를 만든다."""
+    """조립 지점 — 요청마다 신원에 묶인 리더를 만든다.
+
+    ## 🔒 분류기는 **요청마다** 고른다 (PLAN_58 Phase 3)
+
+    모델 분류기는 테넌트의 정책·예산 아래에서 돌아야 하므로, 문맥이 요청마다 다르다.
+    그래서 조립 시점에 하나를 고정하지 않고 `model_context` **빌더**를 받는다.
+
+    ⚠️ **빌더가 `None` 을 돌려주는 것은 실패가 아니다.** 키가 없거나 테넌트 정책이
+       없는 환경(로컬·CI)에서는 규칙 분류기로 답한다 — 표면이 죽지 않는 것이 요점이다.
+       그 갈래는 조용하지 않다: `driver` 필드로 어느 쪽이 답했는지 로그에 남는다.
+    """
 
     def __init__(
-        self, conn_factory: ConnFactory, *, clock: Callable[[], datetime] | None = None
+        self,
+        conn_factory: ConnFactory,
+        *,
+        clock: Callable[[], datetime] | None = None,
+        model_context: Callable[..., Any] | None = None,
     ) -> None:
         self._connect = conn_factory
         self._clock = clock or (lambda: datetime.now(KST))
-        self._classifier = KeywordIntentClassifier()
+        self._keyword = KeywordIntentClassifier()
+        self._model_context = model_context
+
+    def _classifier(self, identity: ProductIdentity, request_scope: str) -> Any:
+        """이 요청에 쓸 분류기. 🔒 모델을 못 세우면 **규칙으로 답한다**(예외 아님)."""
+        if self._model_context is None:
+            return self._keyword
+        try:
+            context = self._model_context(
+                tenant_id=identity.tenant_id,
+                actor_id=identity.actor_id,
+                actor_role=identity.role,
+                request_scope=request_scope,
+            )
+        except Exception:  # noqa: BLE001 — 조립 실패가 표면을 죽이면 안 된다.
+            _log.warning("assistant model context assembly failed", exc_info=True)
+            return self._keyword
+        if context is None:
+            return self._keyword
+
+        from src.infrastructure.assistant.model_classifier import (
+            ModelCallContext,
+            ModelIntentClassifier,
+        )
+
+        gateway, policy, budget, runtime_identity = context
+        return ModelIntentClassifier(
+            ModelCallContext(
+                gateway=gateway, policy=policy, budget=budget, identity=runtime_identity
+            ),
+            fallback=self._keyword,
+        )
 
     def answer(self, identity: ProductIdentity, body: ConversationBody) -> ConversationDTO:
         reader = PostgresStoreQueryReader(self._connect, identity)
-        use_case = AnswerStoreQueryUseCase(reader=reader, classifier=self._classifier)
+        # 🔒 요청마다 갈라지는 스코프 — 상수면 감사에서 두 질문의 trace 가 뭉친다.
+        request_scope = f"assistant:{uuid.uuid4().hex}"
+        classifier = self._classifier(identity, request_scope)
+        _log.info(
+            "assistant question classified by %s",
+            type(classifier).__name__,
+            extra={"q_len": len(body.message)},
+        )
+        use_case = AnswerStoreQueryUseCase(reader=reader, classifier=classifier)
         return _dto(
             use_case.execute(
                 question=body.message,

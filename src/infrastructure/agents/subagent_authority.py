@@ -40,10 +40,25 @@ from typing import Any
 
 from src.domain.errors import SubagentPolicyError
 from src.domain.interfaces.ports import ActionRiskTier
+from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
 from src.infrastructure.kernel.policy_hook import TOOL_SPECS
 
-EFFECT_BEARING_TOOLS = frozenset({"execute", "emit_signal", "notify_send", "commit_grant"})
-"""자식에게 절대 내려가지 않는 도구 — 승인·outbox 경계를 지는 것은 부모다."""
+EFFECT_BEARING_TOOLS = frozenset({EXECUTE_TOOL, "emit_signal", "notify_send", "commit_grant"})
+"""자식에게 절대 내려가지 않는 도구 — 승인·outbox 경계를 지는 것은 부모다.
+
+🔴 **집행 도구는 리터럴이 아니라 상수로 참조한다** (PLAN_58 Phase 6.3, 2026-08-26).
+
+여기 `"execute"` 라고 적혀 있었다. 도구 이름을 `agent_execute` 로 통일하는 순간 이
+차단이 **조용히 빗나갔다** — 자식에게 집행 도구를 내려도 이름이 안 맞아 통과한다.
+
+⚠️ 그리고 그 사고를 테스트가 못 잡는다. `test_subagent_authority.py` 가
+   `@parametrize(sorted(EFFECT_BEARING_TOOLS))` 로 **이 목록을 따라** 돌기 때문에,
+   목록이 틀리면 테스트도 같이 틀린 것을 검사하며 초록이다
+   ([[sync-list-cannot-count-itself]]).
+
+🔒 위 모듈 docstring 이 적어 둔 대로, 이 도구는 `TOOL_SPECS` 등재 전까지 **이름 기반
+   차단이 유일한 방어선**이었다. 유일한 방어선을 리터럴로 두면 안 된다.
+"""
 
 _MAX_SUBAGENT_TIER = ActionRiskTier.R1
 _FORBIDDEN_KEYS = ("checkpointer", "store", "subagents")

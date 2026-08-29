@@ -196,6 +196,19 @@ class NoDelegationDeclaration:
     compiled_authorization_digest: str
     revocation_epoch: int
 
+    # 🔴 **이 둘이 없어서 플랫폼 경로가 부르는 순간 죽었다** (실측 2026-08-26).
+    #    PLAN_54 C3 Phase 2 가 스냅샷 해시에 두 줄을 더했는데 그것은
+    #    `CompiledDelegationPolicy` 에만 있는 필드였고, `platform_snapshot_for` 는
+    #    `AttributeError` 를 냈다. 그 진입점의 유일한 production 호출자(OKF 인입)가
+    #    아직 안 돌아서 **아무도 몰랐다** — 대화 표면이 그 문을 처음 지나며 드러났다.
+    #
+    # 🔒 **빈 것이 "제한 없음" 이 아니다.** 위임 부재는 **권한 없음**이다 —
+    #    `allowed_a0_actions` 가 비었다는 것은 *허용된 자율 행동이 하나도 없다*는 뜻이고,
+    #    `forbidden_actions` 가 비어도 안전한 이유는 허용이 애초에 0이기 때문이다.
+    #    그 전제를 `test_delegation_shapes_are_interchangeable.py` 가 고정한다.
+    allowed_a0_actions: tuple[str, ...] = ()
+    forbidden_actions: tuple[str, ...] = ()
+
 
 def declare_no_delegation(*, tenant_id: str, purpose: str) -> NoDelegationDeclaration:
     """플랫폼 배치용 — 위임 정책을 **컴파일하지 않고 부재를 선언**한다.

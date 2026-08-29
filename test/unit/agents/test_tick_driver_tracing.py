@@ -95,6 +95,7 @@ def _driver(tracer: Any, graph: Any) -> Any:
         executor_for=lambda _ctx, _scope: None,
         tracer=tracer,
         stale_sources_for=lambda: (),
+        kernel_tools_for=lambda _c, _s: ((), None),
     )
 
 
@@ -157,6 +158,7 @@ def test_the_driver_refuses_to_run_without_a_tracer() -> None:
         # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
         executes=lambda _c: False,
         executor_for=lambda _ctx, _scope: None,
+        kernel_tools_for=lambda _c, _s: ((), None),
     )
     with pytest.raises(InvalidValue, match="trace"):
         driver(_claimed(), _Scope())

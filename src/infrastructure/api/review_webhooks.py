@@ -10,35 +10,47 @@
    하나 있고, 그것이 정한 규칙(시크릿=`cred://` 참조 · 스코프=연결 행 · 이벤트=멱등 ·
    원문 본문은 State Plane 밖)은 리뷰에도 그대로 옳다.
 
-## ⚠️ 지금 무엇이 없는가 (등재된 공백)
+## ✅ 어댑터가 붙었다 (2026-08-29, 진단 A13)
 
-**Postgres 어댑터와 마이그레이션이 아직 없다.** 그래서 `service` 는 항상 `None` 이고 이
-라우트는 **503 으로 fail-close** 한다. 조립은 성립하지만 인입은 되지 않는다.
+`PostgresReviewWebhookService`(이 파일 아래) + 마이그레이션 `0095` + 실 PG 통합테스트 10건.
+공백을 등재하던 센서가 **실제로 빨개져** 조립·테스트·계획서를 함께 고치게 했다
+([[register-gaps-as-sensors]]).
 
-🔒 그 상태를 문서가 아니라 **센서**로 등재했다 —
-   `test/harness/test_review_webhook_gap.py` 가 어댑터가 생기는 날 빨개지며 다음 할 일을
-   지목한다([[register-gaps-as-sensors]]). 지금 열어 두면 *"연결이 없다"* 와 *"기능이
-   없다"* 가 같은 404 로 보인다.
+🔒 **`service=None` 경로는 남는다** — DB 미설정이면 빌더가 `None` 을 주고 라우트는 여전히
+   503 이다. 그때 404 로 답하면 *"연결이 없다"* 와 구별되지 않아, 상대 플랫폼이 재시도할지
+   포기할지 정할 수 없다.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 from collections.abc import Mapping
-from datetime import datetime
-from typing import Any, Protocol, runtime_checkable
-from uuid import UUID
+from datetime import UTC, datetime
+from typing import Any, Protocol, cast, runtime_checkable
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
+from psycopg.rows import dict_row
 
-from src.application.use_cases.phase2_growth import ReviewWebhookResult
+from src.application.use_cases.phase2_growth import (
+    ReviewWebhookResult,
+    ingest_review_webhook,
+)
+from src.domain.entities.phase2_growth import (
+    Review,
+    ReviewConnection,
+    ReviewWebhookEvent,
+)
 from src.domain.errors import (
     ConsentRequired,
     CrossTenantAccess,
     InvalidValue,
     PermissionDenied,
 )
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _MAX_WEBHOOK_BYTES = 1_000_000
 """POS 인입과 같은 상한. 서명 검증 **전에** 자른다 — 큰 본문은 검증 자체가 비용이다."""
@@ -151,3 +163,191 @@ def create_review_webhook_router(*, service: ReviewWebhookService | None) -> API
         )
 
     return router
+
+
+class PostgresReviewWebhookService:
+    """연결 조회 · 서명검증 · 정규화 · 멱등 영속을 한 트랜잭션으로 (진단 A13).
+
+    🔒 **use case 를 우회하지 않는다.** 재생 창·스코프 대조·동의·중복 판정은 전부
+    `ingest_review_webhook` 이 소유하고, 이 어댑터는 그것이 요구하는 셋(`verify_signature`
+    · `normalize` · `persist_if_absent`)을 채운다. 여기서 규칙을 다시 쓰면 순수 계약을
+    시험해 얻은 보장이 통째로 무의미해진다.
+
+    🔒 **한 트랜잭션이다.** 이벤트 행과 리뷰 행이 갈라지면 *"멱등은 찍혔는데 리뷰가
+    없다"* 가 생기고, 그 상태는 재전송으로 복구되지 않는다 — 두 번째 요청은 200
+    `duplicate` 로 조용히 성공한다.
+    """
+
+    def __init__(
+        self,
+        conn_factory: Any,
+        *,
+        secret_resolver: Any,
+        now: Any = None,
+    ) -> None:
+        self._connect = conn_factory
+        self._resolve_secret = secret_resolver
+        self._now = now or (lambda: datetime.now(UTC))
+
+    def receive(
+        self,
+        *,
+        tenant_id: str,
+        connection_id: str,
+        event_id: str,
+        occurred_at: datetime,
+        signature: str,
+        raw_body: bytes,
+        payload: Mapping[str, Any],
+    ) -> ReviewWebhookResult:
+        scope = GucTenantScope(tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT store_id::text AS store_id, platform, webhook_secret_ref, "
+                    "consent_granted, status FROM review_connections "
+                    "WHERE tenant_id=%s AND id=%s",
+                    (tenant_id, connection_id),
+                )
+                row = cur.fetchone()
+                # 🔒 비활성 연결을 **없는 것과 같이** 다룬다. 두 상태를 가르면 그 차이가
+                #    곧 존재 오라클이 된다 — 외부에 대고 *"그 연결은 있는데 껐다"* 를
+                #    말할 이유가 없다.
+                if row is None or str(row["status"]) != "active":
+                    raise UnknownReviewConnection(connection_id)
+
+                connection = ReviewConnection(
+                    tenant_id,
+                    str(row["store_id"]),
+                    cast(Any, str(row["platform"])),
+                    str(row["webhook_secret_ref"]),
+                    bool(row["consent_granted"]),
+                )
+                event = ReviewWebhookEvent(
+                    tenant_id,
+                    connection.store_id,
+                    connection.platform,
+                    event_id,
+                    occurred_at,
+                    signature,
+                    _payload_ref(tenant_id, connection.platform, event_id),
+                )
+                return ingest_review_webhook(
+                    tenant_id=tenant_id,
+                    connection=connection,
+                    event=event,
+                    received_at=self._now(),
+                    raw_body=raw_body,
+                    payload=payload,
+                    verify_signature=self._verify,
+                    normalize=_normalize_reviews,
+                    persist_if_absent=lambda batch: self._persist(cur, connection_id, batch),
+                )
+
+    def _verify(self, secret_ref: str, raw_body: bytes, supplied: str) -> bool:
+        # ⚠️ 시크릿을 못 푸는 것은 **검증 실패**로 접는다. 참으로 접으면 미구성 환경이
+        #    서명 없는 인입을 그대로 받는다 — fail-open 이다.
+        secret = self._resolve_secret(secret_ref) if self._resolve_secret else None
+        return bool(secret) and _verify_hmac(cast(Any, secret), raw_body, supplied)
+
+    def _persist(self, cur: Any, connection_id: str, batch: Any) -> bool:
+        """이벤트가 새것이면 리뷰까지 넣고 `True`. 이미 본 이벤트면 `False`."""
+        cur.execute(
+            "INSERT INTO review_webhook_events("
+            "id, tenant_id, connection_id, store_id, platform, event_id, payload_ref, "
+            "review_count) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) "
+            "ON CONFLICT (tenant_id, platform, event_id) DO NOTHING RETURNING id",
+            (
+                str(
+                    uuid5(
+                        NAMESPACE_URL,
+                        f"storeos:review-webhook:{batch.tenant_id}:{batch.platform}:{batch.event_id}",
+                    )
+                ),
+                batch.tenant_id,
+                connection_id,
+                batch.store_id,
+                batch.platform,
+                batch.event_id,
+                batch.raw_payload_ref,
+                len(batch.reviews),
+            ),
+        )
+        if cur.fetchone() is None:
+            return False
+
+        captured_at = self._now()
+        for review in batch.reviews:
+            # 🔒 **인증 경로와 같은 표·같은 제약**으로 넣는다(`growth.py` 의 upsert).
+            #    웹훅만 다른 모양으로 넣으면 아래 읽는 쪽이 두 벌을 알아야 한다.
+            cur.execute(
+                "INSERT INTO reviews("
+                "id, tenant_id, store_id, platform, body, rating, source_row_id, "
+                "captured_at, metadata) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'{}'::jsonb) "
+                "ON CONFLICT ON CONSTRAINT reviews_platform_source_row_id_key "
+                "DO UPDATE SET body=EXCLUDED.body, rating=EXCLUDED.rating, "
+                "captured_at=EXCLUDED.captured_at",
+                (
+                    str(
+                        uuid5(
+                            NAMESPACE_URL,
+                            f"storeos:review:{review.tenant_id}:{review.platform}:{review.review_id}",
+                        )
+                    ),
+                    review.tenant_id,
+                    review.store_id,
+                    review.platform,
+                    review.text,
+                    review.rating,
+                    review.review_id,
+                    captured_at,
+                ),
+            )
+        return True
+
+
+def _payload_ref(tenant_id: str, platform: str, event_id: str) -> str:
+    """원문이 아니라 **참조**. State Plane 에 본문을 남기지 않는다."""
+    digest = hashlib.sha256(f"{tenant_id}\0{platform}\0{event_id}".encode()).hexdigest()
+    return f"review-webhook:sha256:{digest}"
+
+
+def _verify_hmac(secret: str | bytes, raw_body: bytes, supplied: str) -> bool:
+    key = secret if isinstance(secret, bytes) else secret.encode()
+    expected = hmac.new(key, raw_body, hashlib.sha256).hexdigest()
+    candidate = supplied.removeprefix("sha256=").lower()
+    return len(candidate) == 64 and hmac.compare_digest(expected, candidate)
+
+
+def _normalize_reviews(event: ReviewWebhookEvent, payload: Mapping[str, Any]) -> list[Review]:
+    """플랫폼 본문 → 도메인 리뷰.
+
+    🔒 **매장·플랫폼을 본문에서 읽지 않는다.** 연결이 정한 값을 그대로 쓴다 — use case 가
+    그 대조를 한 번 더 하지만, 애초에 본문 값을 넣지 않는 것이 옳다.
+
+    ⚠️ 형태가 어긋나면 **빈 목록이 아니라 예외**다. 빈 목록은 use case 가
+    `InvalidValue` 로 접어 422 를 주지만, 여기서 조용히 건너뛰면 *"리뷰 3건 중 1건만
+    들어왔다"* 가 성공으로 보인다.
+    """
+    items = payload.get("reviews")
+    if not isinstance(items, list):
+        raise InvalidValue("review webhook payload must carry a reviews array")
+    reviews: list[Review] = []
+    for item in items:
+        if not isinstance(item, Mapping):
+            raise InvalidValue("each review must be an object")
+        rating = item.get("rating")
+        if not isinstance(rating, int) or isinstance(rating, bool):
+            raise InvalidValue("review rating must be an integer")
+        reviews.append(
+            Review(
+                event.tenant_id,
+                event.store_id,
+                str(item.get("id") or ""),
+                event.platform,
+                rating,
+                str(item.get("text") or ""),
+            )
+        )
+    return reviews

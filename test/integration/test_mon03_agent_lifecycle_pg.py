@@ -13,7 +13,17 @@ executes(ctx.capability) else None`(`composition.py:2631`)가 늘 `None`을 골�
 그 구분을 흐리지 않으려고 이 파일 이름에 "mon03"을 남기되(도너 지시 매핑이 mon03뿐이라
 그것으로 그래프를 태웠을 뿐이다), 아래 각 지점에 실제/의도적 override를 명시한다.
 
-## 🔴 왜 test-only "다리"가 하나 더 필요한가
+## ✅ 그 "다리" 는 이제 **production 에 있다** (PLAN_58 Phase 7, 2026-08-26)
+
+아래 진단은 2026-08-24 시점의 사실이었고 **정확했다**. 그 순환은 실재했다. 지금은
+`AgentGraphDriver.stage_for` 가 그것을 끊는다 — interrupt 스냅샷에서 `action_requests`
+를 읽어 같은 `executor.stage()` 를 부른다. `composition` 이 production 조립에서 그것을
+꽂고, 이 테스트도 **같은 것을 꽂아** 검증한다(더 이상 test-only 다리가 아니다).
+
+🔒 아래 진단을 지우지 않고 남긴다. 지우면 다음 사람이 *"원래 이런 순환은 없었다"* 로
+   읽고, 다리를 리팩터로 걷어낼 때 무엇이 깨지는지 모른다.
+
+## 🔴 (2026-08-24 당시) 왜 test-only "다리"가 하나 더 필요했는가
 
 `ApprovalBoundExecutor.execute()`(승인 행을 만드는 유일한 지점, `executor_seam.py:96`)는
 도너 `HumanInTheLoopMiddleware`가 **승인 후에만** 부른다 — 실측(이 세션, 계측된 실행):
@@ -29,11 +39,13 @@ interrupt가 뜬 시점에 executor 호출 0회. `HumanInTheLoopMiddleware(inter
 계측 확인: `{'name': 'execute', 'args': {...}}`), 그것을 읽어 승인 행을 만드는 production
 코드가 0곳이다.
 
-이 다리는 **테스트 파일 안에서만** 놓는다: 1차 tick이 interrupt로 멈추면, 그 그래프
-체크포인트에서 `action_requests`를 직접 읽어 **같은 executor 인스턴스의 진짜
-`.stage()`**(payload_hash·idempotency_key·preview 조립 — production 코드 그대로)를
-부른다. "언제 다리를 놓을지"만 테스트 코드이고, "승인 행에 무엇을 적을지"는 여전히
-production 코드다.
+당시 이 다리는 **테스트 파일 안에서만** 놓았다: 1차 tick이 interrupt로 멈추면, 그
+그래프 체크포인트에서 `action_requests`를 직접 읽어 같은 executor 인스턴스의 진짜
+`.stage()`를 불렀다.
+
+✅ 지금은 그 "언제" 까지 production 이 소유한다. 그래서 이 테스트는 다리를 놓는 대신
+   **production 이 놓은 다리가 실제로 승인 행을 만들었는지**를 되읽어 확인한다 —
+   그리고 그 행의 문장이 모델이 쓴 것과 같은지까지 대조한다.
 """
 
 from __future__ import annotations
@@ -51,6 +63,7 @@ from src.infrastructure.agents.config.container import build_container
 from src.infrastructure.agents.context import StoreOsContext
 from src.infrastructure.agents.executor_seam import ApprovalBoundExecutor
 from src.infrastructure.agents.tick_driver import AgentGraphDriver
+from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
 from src.infrastructure.api.product_approvals import PostgresProductApprovalService
 from src.infrastructure.kernel.approval_reader import (
     PostgresApprovalDecisionReader,
@@ -124,7 +137,7 @@ def test_mon03_run_walks_create_interrupt_approve_resume_to_completion_over_real
         model=ScriptedChatModel(
             responses=[
                 tool_call_message(
-                    "execute",
+                    EXECUTE_TOOL,
                     {
                         "store_id": "ignored",
                         "action": "공고 게시",
@@ -143,6 +156,10 @@ def test_mon03_run_walks_create_interrupt_approve_resume_to_completion_over_real
         context_for=lambda _c, _s: StoreOsContext(store_id=StoreId("store-1")),
         initial_input=lambda _c, _s: {"messages": [{"role": "user", "content": "집행해줘"}]},
         resume_for=lambda c, s: decisions.decision_for_run(c.run_id, s),
+        # ✅ **production 다리** (PLAN_58 Phase 7, 2026-08-26). 예전에는 이 자리가 없어서
+        #    아래 ③ 이 테스트 파일 안에 다리를 놓아야 했다(모듈 docstring 참조).
+        #    이제 `composition` 이 같은 것을 꽂는다 — 그러니 테스트도 그것을 쓴다.
+        stage_for=lambda _c, _s, action, detail: executor.stage(action=action, detail=detail),
     )
 
     def tick_runner():
@@ -167,29 +184,32 @@ def test_mon03_run_walks_create_interrupt_approve_resume_to_completion_over_real
     assert run_id not in report1.completed
     parked = pg_admin.execute("SELECT status FROM graph_runs WHERE run_id=%s", (run_id,)).fetchone()
     assert parked["status"] == "waiting_approval"
-    assert (
-        pg_admin.execute(
-            "SELECT count(*) AS n FROM approval_requests WHERE run_id=%s", (run_id,)
-        ).fetchone()["n"]
-        == 0
-    ), "다리를 놓기 전엔 승인 행이 아직 없어야 한다 — 있으면 이 테스트의 전제가 틀렸다"
-
-    # ── ③ test-only 다리 (모듈 docstring 참조) — interrupt payload 를 읽어 **진짜**
-    #    executor.stage() 를 부른다. 필드 조립은 여전히 production 코드다.
-    snapshot = graph.get_state({"configurable": {"thread_id": f"{DB_TENANT_A}:{run_id}"}})
-    assert snapshot.interrupts, "interrupt 가 없다 — 다리를 놓을 것이 없다"
-    action_request = snapshot.interrupts[0].value["action_requests"][0]
-    assert action_request["name"] == "execute"
-    receipt = executor.stage(
-        action=action_request["args"]["action"],
-        detail=action_request["args"]["detail"],
+    # ✅ **1차 tick 이 승인 행까지 만든다** (PLAN_58 Phase 7). 예전에는 여기서 0행이었고
+    #    (그 전제를 이 테스트가 단언했다) 아래 ③ 이 테스트 안에서 다리를 놓았다.
+    staged_rows = pg_admin.execute(
+        "SELECT id::text AS id, status, run_id::text AS run_id, target_kind, action_preview "
+        "FROM approval_requests WHERE run_id=%s",
+        (run_id,),
+    ).fetchall()
+    assert len(staged_rows) == 1, (
+        f"1차 tick 뒤 승인 행이 {len(staged_rows)}건이다 — production 다리"
+        "(`AgentGraphDriver.stage_for`)가 빠졌거나 두 번 불렸다. 0건이면 run 은 "
+        "`waiting_approval` 인데 승인할 것이 없어 **영원히 멈춘다**."
     )
-    approval_id = receipt.removeprefix("approval:")
-    staged = pg_admin.execute(
-        "SELECT status, run_id::text AS run_id FROM approval_requests WHERE id=%s",
-        (approval_id,),
-    ).fetchone()
+    staged = staged_rows[0]
+    approval_id = staged["id"]
     assert (staged["status"], staged["run_id"]) == ("pending", run_id)
+    assert staged["target_kind"] == EXECUTE_TOOL
+
+    # ── ③ 다리가 **에이전트의 말 그대로**를 실었는지 — interrupt payload 와 대조한다.
+    #    🔒 승인 화면에 뜨는 문장은 모델이 쓴 것이어야 한다. 여기서 요약하거나 다시 쓰면
+    #       점주가 승인한 문장과 실제로 나갈 문장이 갈린다.
+    snapshot = graph.get_state({"configurable": {"thread_id": f"{DB_TENANT_A}:{run_id}"}})
+    assert snapshot.interrupts, "interrupt 가 없다 — 대조할 것이 없다"
+    action_request = snapshot.interrupts[0].value["action_requests"][0]
+    assert action_request["name"] == EXECUTE_TOOL
+    assert action_request["args"]["action"] in str(staged["action_preview"])
+    assert action_request["args"]["detail"] in str(staged["action_preview"])
 
     # ── ④ 검토함 노출 — production BFF 서비스 클래스로 확인한다.
     from src.application.use_cases.product_actions import ProductIdentity

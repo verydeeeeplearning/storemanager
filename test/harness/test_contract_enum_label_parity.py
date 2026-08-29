@@ -985,6 +985,29 @@ def _sql_role_vocabulary() -> set[str]:
     return set(re.findall(r"'([a-z_]+)'", match.group(1)))
 
 
+#: 🔴 `ROLE_LABEL` 은 **멤버십 역할만** 담는 표가 아니다 (PLAN_59 Phase 8 · 리뷰 F-04).
+#:
+#:    역할 이름표가 다섯 벌로 흩어져 있었고 — 한 화면 안에서 같은 사람이 `매니저`
+#:    이자 `매장 관리자` 였다 — 그것을 한 표로 모으면서 **다른 계약에서 오는 키**도
+#:    같은 표가 이름을 대게 됐다. 그 키들을 화면 가까이에 따로 두면 그것이 곧 여섯
+#:    번째 정본이 된다.
+#:
+#: 🔒 그래서 *죽은 분기가 아니라 다른 출처* 라는 것을 **등재**한다. 여집합으로 세므로
+#:    새 키가 들어와도, 등재만 남고 키가 사라져도 빨개진다([[register-gaps-as-sensors]]).
+_NON_MEMBERSHIP_ROLE_KEYS = {
+    "store_mgr": "커널 RBAC 철자 — 승인 요청의 `required_role`",
+    "proposal_reviewer": "제안 검토 전용 역할 — 멤버십이 아니다",
+    "agent": "행위자 종류 — 사람이 아니다",
+}
+
+
+def test_non_membership_role_keys_say_where_they_come_from() -> None:
+    """등재에 사유가 없으면 목록이 곧 면제 목록이 된다."""
+
+    for key, why in _NON_MEMBERSHIP_ROLE_KEYS.items():
+        assert len(why) > 5, f"{key} 의 출처가 비어 있다"
+
+
 def test_every_membership_role_the_schema_accepts_has_a_korean_label() -> None:
     """🔴 역할은 셸 좌측 하단에 **항상** 보인다 — 번역이 빠지면 영문 코드가 상시 노출된다.
 
@@ -1004,7 +1027,11 @@ def test_every_membership_role_the_schema_accepts_has_a_korean_label() -> None:
         f"셸이 영문 코드를 그대로 보여 준다."
     )
     invented = labels - roles
-    assert not invented, f"웹이 스키마에 없는 역할 {sorted(invented)} 를 번역한다 — 죽은 분기다."
+    assert invented == set(_NON_MEMBERSHIP_ROLE_KEYS), (
+        f"`ROLE_LABEL` 의 비-멤버십 키가 등재와 어긋난다: 실제 {sorted(invented)} · "
+        f"등재 {sorted(_NON_MEMBERSHIP_ROLE_KEYS)}. 새 키면 **어느 계약에서 오는지** 를 "
+        "등재하고, 사라진 키면 등재를 지워라."
+    )
 
 
 def test_tenant_wide_roles_are_a_subset_of_what_the_schema_accepts() -> None:
@@ -1466,7 +1493,28 @@ def _kwarg_expr(path: Path, function: str, kwarg: str) -> ast.expr | None:
     return None
 
 
-def test_grant_block_reasons_are_readable_from_both_producers() -> None:
+#: 준비 차단 사유를 만드는 **두 표면**. 둘 다 한 함수를 불러야 한다.
+_GRANT_BLOCK_REASON_CALLERS = ("matches", "opportunity")
+
+
+def _calls_named(path: Path, function: str, callee: str) -> int:
+    """`function` 안에서 `callee(...)` 를 몇 번 부르는가."""
+
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef) or node.name != function:
+            continue
+        return sum(
+            1
+            for inner in ast.walk(node)
+            if isinstance(inner, ast.Call)
+            and isinstance(inner.func, ast.Name)
+            and inner.func.id == callee
+        )
+    raise AssertionError(f"`{function}()` 을 {path.name} 에서 찾지 못했다 — 이름이 바뀌었다.")
+
+
+def test_grant_block_reasons_are_readable_from_one_producer() -> None:
     """🔴 **준비 차단 어휘가 화면에 통째로 없었다** (실측 2026-08-23).
 
     F06 목록은 `eligibility_status` 하나만 읽었다. 그래서 요건은 맞는데 공고 정보가
@@ -1474,19 +1522,28 @@ def test_grant_block_reasons_are_readable_from_both_producers() -> None:
     (`confidence_below_draft_threshold`) **서류 초안조차 만들 수 없는** 공고가 초록
     배지로 떴다. 점주는 그것을 *"지원할 수 있다"* 로 읽는다.
 
-    🔒 생산자가 **둘**이다 — 목록(`matches`)과 상세(`opportunity`). 한쪽만 보면 상세에만
-       있는 `deadline_passed` 가 영문으로 샌다.
+    🔴 **2026-08-27: 생산자가 둘이던 것이 이 검사의 전제였고, 그 둘이 실제로 갈렸다.**
+       목록은 자격을 세고 상세는 세지 않아, 같은 공고를 두고 *"조건에 맞지 않음"* 과
+       *"만들 수 있습니다"* 를 동시에 말했다. 그래서 사유 계산을
+       `_preparation_block_reasons` 하나로 합쳤다 — 이 센서도 *"둘을 각각 훑는다"* 에서
+       *"하나가 만들고 둘이 그것을 쓴다"* 로 **사실을 다시 적는다**.
+       ⚠️ 이름만 갈아 끼우면 안 된다: 합친 뒤에도 누가 그 함수를 쓰는지 세지 않으면,
+          다음에 한쪽이 자기 계산으로 돌아가는 것을 이 검사가 못 본다
+          ([[refactor-blinds-the-sensor]]).
     """
     labels = _label_map(_FEATURE_VOCAB, "GRANT_BLOCK_REASON_LABEL")
     assert labels, "라벨 표를 못 읽었다 — 이름이 바뀌었으면 이 센서도 따라가야 한다."
 
-    literals: set[str] = set()
-    prefixes: set[str] = set()
-    for function, target in (("matches", "draft_reasons"), ("opportunity", "reasons")):
-        found, prefixed = _appended_strings(_GRANTS_PY, function, target)
-        assert found, f"{function}() 에서 사유를 0건 읽었다 — 추출이 헛돌면 이 검사는 공허하다."
-        literals |= found
-        prefixes |= prefixed
+    literals, prefixes = _appended_strings(_GRANTS_PY, "_preparation_block_reasons", "reasons")
+    assert literals, "사유를 0건 읽었다 — 추출이 헛돌면 이 검사는 공허하다."
+
+    # 🔒 **합쳤다는 것을 증명한다.** 두 표면이 이 함수를 부르지 않으면 위에서 읽은 목록은
+    #    그 표면이 실제로 내는 값이 아니다 — 검사가 조용히 다른 것을 재게 된다.
+    for surface in _GRANT_BLOCK_REASON_CALLERS:
+        assert _calls_named(_GRANTS_PY, surface, "_preparation_block_reasons") == 1, (
+            f"`{surface}()` 가 `_preparation_block_reasons` 를 정확히 한 번 부르지 않는다 — "
+            "사유 계산이 다시 두 벌이 됐다면 목록과 상세가 반대로 말하기 시작한다."
+        )
 
     missing = literals - set(labels)
     assert not missing, (
@@ -1613,4 +1670,104 @@ def test_dossier_action_labels_match_what_the_envelope_offers() -> None:
     assert set(labels) == offered, (
         f"라벨 없음: {sorted(offered - set(labels))} · "
         f"백엔드가 주지 않는 조치에 라벨: {sorted(set(labels) - offered)}"
+    )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 정산 — **해지에 도달할 수 있는가** (2026-08-27 리메디에이션)
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# 🔴 라이브 실측: `/settings/billing` 의 버튼이 **0개**였다. 백엔드 라우트도 BFF 허용목록도
+#    확인 2단계 UI 도 전부 서 있었고, 없는 것은 **도달 조건 한 줄**이었다 — 해지 블록이
+#    `view.canRegister`(= *"결제수단을 등록·교체할 일이 있는가"*)로 감싸여 있어서,
+#    구독이 살아 있는 `PAYMENT_ACTIVE` 에서만 정확히 사라졌다.
+#
+# 🔒 **이 검사는 Python 에 있어야 한다.** 무엇을 해지할 수 있는지는 도메인 전이표가 정하고
+#    화면은 TypeScript 다 — 한쪽 언어에 두면 경계를 못 넘는다
+#    ([[sensor-cannot-reach-across-the-boundary]]). 행동(버튼이 실제로 뜨는가)은
+#    `web/components/BillingPanel.test.tsx` 가 렌더해서 잰다. 여기서는 **집합의 일치**만 본다.
+
+
+def _domain_cancellable_states() -> set[str]:
+    """`CANCEL_SUBSCRIPTION` 을 받는 출발 상태 — 정본은 전이표 그 자체다.
+
+    🔒 파일을 다시 파싱하지 않고 표를 **그대로 읽는다.** 여기서 목록을 손으로 적으면
+       검사가 아니라 정의가 된다([[register-gaps-as-sensors]]).
+    """
+    from src.domain.entities.onboarding import TRANSITION_TABLES, BillingEvent, BillingState
+
+    states = {
+        key[0].value
+        for table in TRANSITION_TABLES
+        for key in table
+        if key[1] is BillingEvent.CANCEL
+    }
+    # 🔒 열거 0건이면 아래 단언이 전부 공허하다 — 양성 대조를 먼저 세운다.
+    assert states, "전이표에서 CANCEL 을 0건 읽었다 — 표가 옮겨졌다면 이 센서를 고쳐라."
+    assert states <= {state.value for state in BillingState}, (
+        f"CANCEL 출발 상태에 `BillingState` 밖의 값이 있다: {sorted(states)}"
+    )
+    return states
+
+
+def _strip_ts_comments(source: str) -> str:
+    """🔴 설명은 대상 안에 산다 — 주석의 옛 문구가 문자열 검사를 헛맞힌다."""
+
+    return re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", source, flags=re.S))
+
+
+def _ts_cancellable_exclusions() -> set[str]:
+    """웹의 `CANCELLABLE_STATES` 가 **무엇을 빼서** 만들어지는가."""
+
+    source = _strip_ts_comments(_BILLING_STATE.read_text(encoding="utf-8"))
+    match = re.search(r"CANCELLABLE_STATES[^=]*=\s*BILLING_STATES\.filter\((.*?)\);", source, re.S)
+    assert match is not None, (
+        "`CANCELLABLE_STATES` 를 `BILLING_STATES.filter(...)` 형태로 읽지 못했다. "
+        "목록을 손으로 나열하도록 바뀌었다면 새 상태가 조용히 빠질 수 있다 — "
+        "여집합 파생을 유지하거나, 이 센서가 무엇을 대조하는지 다시 정해라."
+    )
+    excluded = set(re.findall(r"!==\s*'([A-Z_]+)'", match.group(1)))
+    assert excluded, (
+        f"제외 상태를 0건 읽었다 — 추출이 헛돌면 이 검사는 공허하다: {match.group(1)!r}"
+    )
+    return excluded
+
+
+def test_web_cancel_gate_matches_the_domain_transition_table() -> None:
+    """화면이 여는 해지 = 도메인이 받는 해지."""
+
+    from src.domain.entities.onboarding import BillingState
+
+    cancellable = _domain_cancellable_states()
+    expected_excluded = {state.value for state in BillingState} - cancellable
+    # 🔒 전부 해지 가능해지면 웹의 여집합 파생이 무의미해진다 — 그때는 이 센서도 함께 고친다.
+    assert expected_excluded, (
+        "이제 모든 상태에서 해지할 수 있다면 `CANCELLABLE_STATES` 의 여집합 파생이 "
+        "빈 필터가 된다 — 웹과 이 센서를 함께 갱신하라."
+    )
+    assert _ts_cancellable_exclusions() == expected_excluded, (
+        f"웹이 해지에서 빼는 상태 {sorted(_ts_cancellable_exclusions())} 와 "
+        f"도메인이 CANCEL 을 받지 않는 상태 {sorted(expected_excluded)} 가 다르다. "
+        "둘이 갈리면 점주가 못 끊거나, 눌러도 409 인 버튼을 본다."
+    )
+
+
+def test_billing_panel_does_not_judge_billing_state_by_itself() -> None:
+    """🔒 **화면은 상태 문자열로 판정하지 않는다.**
+
+    🔴 원래 결함이 정확히 이 모양이었다 — 패널이 `state !== 'CANCELLED'` 를 직접 세고
+       그것을 엉뚱한 필드와 묶었다. 판정이 두 곳이 되면 한쪽만 고쳐지는 날이 온다.
+       어휘와 가능 여부는 `lib/billing-state.ts` 가 소유하고 패널은 그 값을 쓴다.
+    """
+    source = _strip_ts_comments(_BILLING_PANEL.read_text(encoding="utf-8"))
+    from src.domain.entities.onboarding import BillingState
+
+    leaked = sorted(state.value for state in BillingState if f"'{state.value}'" in source)
+    assert not leaked, (
+        f"`BillingPanel` 이 정산 상태를 직접 비교한다: {leaked}. "
+        "판정은 `billingView(...)` 가 돌려주는 필드로만 하라."
+    )
+    assert "canCancel" in source, (
+        "`BillingPanel` 이 `canCancel` 을 쓰지 않는다 — 해지 도달 조건이 다시 다른 "
+        "필드에서 나오고 있다면 그것이 이 결함의 재발이다."
     )

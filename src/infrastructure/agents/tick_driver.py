@@ -38,6 +38,7 @@ from langgraph.types import Command
 
 from src.domain.errors import DomainError, InvalidValue
 from src.domain.services.checkpoint_safety import checkpoint_thread_id
+from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
 from src.infrastructure.app_env import env_int
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.tick import DriveOutcome
@@ -66,6 +67,30 @@ class AgentGraphDriver:
     resume_for: Callable[[ClaimedRun, Any], Any | None] = lambda _c, _s: None
     """(claimed, scope) -> 승인 결정(없으면 None). INV-3 tri-state를 그대로 받는다."""
 
+    stage_for: Callable[[ClaimedRun, Any, str, str], None] | None = None
+    """(claimed, scope, action, detail) -> 검토함에 승인 행을 만든다 (PLAN_58 Phase 7).
+
+    ## 🔴 이것이 없는 동안 run 은 **영원히** `waiting_approval` 이었다
+
+    설계 의도는 *"인터럽트가 정지가 아니라 **승인 대기**다 — 검토함이 비동기로 사람을
+    데려온다"* 였다(`composition._default_agent_graph`). 그런데 검토함 행을 만드는
+    유일한 생산자는 `ApprovalBoundExecutor.stage()` 이고 **그것은 도구 안에 있다.**
+    HITL 은 도구가 **실행되기 전에** 멈추므로 그 코드에 영영 닿지 않는다.
+
+    실측(2026-08-26, exe01 첫 실 run): `graph_runs.status='waiting_approval'` ·
+    `approval_requests` **0행**. `resume_for` 는 없는 행을 계속 조회하고, 사람은 승인할
+    것을 보지 못한다. **양쪽 다 조용하다** — 오류도, 빈 목록 배지도 없다.
+
+    🔒 그래서 다리를 **인터럽트 쪽**에 놓는다. 도구를 실행시켜 행을 만들게 하면
+       (HITL 을 끄면) 승인 전에 도구가 도는 것이라 경계 자체가 사라진다.
+
+    🔒 멱등은 `ApprovalBoundExecutor` 가 이미 진다 — `idempotency_key` 가 payload 내용
+       해시라 같은 (action, detail) 은 같은 행이다. 그래서 매 tick 다시 불러도 안전하다.
+
+    `None` 이면 다리가 없다 — 기본값을 동작으로 두지 않는다
+    ([[hard-fail-default-needs-a-supplier]]).
+    """
+
     def __call__(self, claimed: ClaimedRun, scope: Any) -> DriveOutcome:
         tenant_id = getattr(scope, "tenant_id", None)
         if not tenant_id:
@@ -88,6 +113,9 @@ class AgentGraphDriver:
             if decisions is None:
                 # 🔒 결정이 없으면 **재invoke하지 않는다**. durable interrupt를 그대로 보존한다 —
                 # 여기서 다시 부르면 승인 없이 루프가 한 발 더 나간다.
+                # 🔴 다만 **승인 행은 만들어 둔다**(PLAN_58 Phase 7). 없으면 사람이 승인할
+                #    것을 보지 못해 이 분기가 영원히 반복된다.
+                self._stage_pending(claimed, scope, snapshot)
                 return DriveOutcome(
                     done=False,
                     event_name="agent.waiting",
@@ -108,6 +136,10 @@ class AgentGraphDriver:
         final = self.graph.get_state(config)
         if final.next:
             if _has_interrupt(final):
+                # 🔴 인터럽트가 **처음 생기는** 자리다. 여기서 행을 만들지 않으면 다음
+                #    tick 까지 검토함이 비어 있고, 그 사이 화면은 "자동 처리 중" 만 보여
+                #    준다 — 점주는 무엇을 기다리는지 알 수 없다.
+                self._stage_pending(claimed, scope, final)
                 return DriveOutcome(
                     done=False,
                     event_name="agent.interrupted",
@@ -117,6 +149,66 @@ class AgentGraphDriver:
                 done=False, event_name="agent.pending", termination_reason="running"
             )
         return _terminal(final)
+
+    def _stage_pending(self, claimed: ClaimedRun, scope: Any, snapshot: Any) -> None:
+        """인터럽트에 걸린 집행 요청을 검토함 행으로 옮긴다 (PLAN_58 Phase 7).
+
+        🔒 **판정을 죽이지 않는다.** 스테이징이 실패해도 run 은 `waiting_approval` 로
+           남는다 — 다음 tick 이 다시 시도한다(멱등). 여기서 예외를 올리면 인터럽트가
+           보존된 채 tick 이 죽어, 증상이 원인을 전혀 안 닮는다.
+        """
+        if self.stage_for is None:
+            return
+        pending = pending_executions(snapshot)
+        if not pending:
+            # ⚠️ 인터럽트는 있는데 집행 요청이 안 보인다 = 모양이 바뀌었다는 뜻이다.
+            #    조용히 넘어가면 검토함이 영원히 비고 아무도 이유를 모른다.
+            _log.warning(
+                "run %s interrupted but no %s request was found in the snapshot",
+                claimed.run_id,
+                EXECUTE_TOOL,
+            )
+            return
+        for action, detail in pending:
+            try:
+                self.stage_for(claimed, scope, action, detail)
+            except Exception:
+                _log.exception("failed to stage approval for run %s", claimed.run_id)
+
+
+def pending_executions(snapshot: Any) -> list[tuple[str, str]]:
+    """인터럽트에 걸려 있는 집행 요청들 → `(action, detail)`.
+
+    🥇 모양은 **실측**이다(2026-08-26, exe01 첫 실 run 의 체크포인트를 디코드):
+       `Interrupt.value = {"action_requests": [{"name": "agent_execute",
+       "args": {"store_id": …, "action": …, "detail": …}}], "review_configs": [...]}`
+
+    🔒 이름이 집행 도구인 것만 고른다. HITL 을 다른 도구로 넓히면 그 인터럽트까지
+       승인 행이 되어, 승인 화면에 **집행이 아닌 것**이 섞인다.
+
+    ⚠️ 모양이 어긋나면 조용히 건너뛴다 — 여기서 예외를 내면 tick 전체가 죽고, 증상이
+       "승인이 안 보인다" 가 아니라 "에이전트가 통째로 멈춘다" 가 된다. 대신 빈 목록은
+       호출자가 로그로 남긴다.
+    """
+    found: list[tuple[str, str]] = []
+    interrupts = list(getattr(snapshot, "interrupts", ()) or ())
+    for task in getattr(snapshot, "tasks", ()) or ():
+        interrupts.extend(getattr(task, "interrupts", ()) or ())
+    for interrupt in interrupts:
+        value = getattr(interrupt, "value", None)
+        if not isinstance(value, dict):
+            continue
+        for request in value.get("action_requests") or ():
+            if not isinstance(request, dict) or request.get("name") != EXECUTE_TOOL:
+                continue
+            args = request.get("args")
+            if not isinstance(args, dict):
+                continue
+            action = str(args.get("action", "")).strip()
+            detail = str(args.get("detail", "")).strip()
+            if action and detail:
+                found.append((action, detail))
+    return found
 
 
 _RESUME_TO_DECISION = {"yes": "approve", "no": "reject"}

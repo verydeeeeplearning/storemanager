@@ -118,6 +118,43 @@ describe('급여 마감 화면이 점주에게 하는 말', () => {
     expect(hidden(1_234_000)).toContain('1,234,000원');
   });
 
+  it('🔴 인건비 **총액**을 낸다 — 지표 줄이 여태 개수만 세고 있었다', () => {
+    // 카드는 직원별 금액을 이미 그렸는데 "다 합치면 얼마인가" 에는 아무도 답하지 않았다.
+    // 그것이 점주가 이 화면에 오는 이유다(진단 A12 · S11).
+    const draft = (id: string, gross: number) => ({
+      id, staff_id: id, review_status: 'independent_review_verified',
+      warnings: [], gross, net: gross,
+    });
+    const view = parseLiveFeature('labor', laborEnvelope({
+      drafts: [draft('a', 1_200_000), draft('b', 800_000)],
+    }));
+    expect(view!.metrics.map((metric) => metric.label)).toContain('인건비 총액');
+    expect(view!.metrics.find((metric) => metric.label === '인건비 총액')!.value)
+      .toBe('2,000,000원');
+  });
+
+  it('🔒 한 명이라도 가려져 있으면 합계를 내지 않는다', () => {
+    // 🔴 보이는 것만 더한 수는 총액이 아니라 **부분합**인데 화면에서는 똑같이 생긴다.
+    //    그 차이는 사장님이 자금을 잡을 때 드러난다 — 합계가 검수 게이트를 우회하면
+    //    게이트를 우회하는 것과 같다.
+    const view = parseLiveFeature('labor', laborEnvelope({
+      drafts: [
+        { id: 'a', staff_id: 'a', review_status: 'independent_review_verified', warnings: [], gross: 1_200_000, net: 1_200_000 },
+        { id: 'b', staff_id: 'b', review_status: 'blocked_pending_independent_review', warnings: [] },
+      ],
+    }));
+    const total = view!.metrics.find((metric) => metric.label === '인건비 총액')!.value;
+    expect(total).toBe('검수 전 비공개');
+    expect(total).not.toMatch(/원$/);
+  });
+
+  it('🔒 초안 0건은 `0원` 이 아니라 “아직 계산 전” 이다', () => {
+    // ⚠️ 둘을 같은 문자열로 말하면 "인건비가 0원인 달"과 "아직 안 돌린 달"이 구별되지 않는다.
+    const view = parseLiveFeature('labor', laborEnvelope({ drafts: [] }));
+    expect(view!.metrics.find((metric) => metric.label === '인건비 총액')!.value)
+      .toBe('아직 계산 전');
+  });
+
   it('🔒 상태를 모르면 아무것도 그리지 않는다 — 초안만 보이면 확정본처럼 읽힌다', () => {
     expect(parseLiveFeature('labor', laborEnvelope({ completion_language: null }))).toBeNull();
   });

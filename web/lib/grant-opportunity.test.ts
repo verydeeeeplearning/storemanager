@@ -135,3 +135,28 @@ describe('공고 상세', () => {
     expect(new Set(others).size).toBe(others.length);
   });
 });
+
+/**
+ * 🔴 **파서와 버튼 사이의 이음매** (2026-08-27 리메디에이션).
+ *
+ * 백엔드가 `preparation_allowed: false` 를 내고, `GrantDossierStart` 는
+ * `context.preparationAllowed` 가 거짓이면 버튼을 만들지 않는다 — 그 둘은 각자 테스트가
+ * 있었다. 없던 것은 **그 사이를 잇는 값이 실제로 흐르는가** 였다. 위 검사들은 화면 문구
+ * (`stateCode` · `막힌 이유`)만 봤으므로, `grantStart` 가 통째로 `null` 이 되거나 값이
+ * 뒤집혀도 전부 초록이었다([[hard-fail-default-needs-a-supplier]] — 이음매만 무검증).
+ */
+describe('준비 시작 문에 넘기는 값', () => {
+  it('막힌 공고는 막힌 채로 넘어간다', () => {
+    expect(parse({ preparation_allowed: false })!.grantStart?.preparationAllowed).toBe(false);
+  });
+
+  it('열린 공고는 열린 채로 넘어간다', () => {
+    // 🔒 양성 대조 — 전부 `false` 로 넘기면 준비실이 통째로 도달 불가가 된다.
+    expect(parse()!.grantStart?.preparationAllowed).toBe(true);
+  });
+
+  it('판 번호가 없으면 문 자체를 만들지 않는다', () => {
+    // ⚠️ 눌린 뒤 422 로 죽는 것보다 버튼이 없는 편이 낫다.
+    expect(parse({ source_version: '' })!.grantStart).toBeNull();
+  });
+});

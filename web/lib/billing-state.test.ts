@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BILLING_STATES, billingView } from './billing-state';
+import { BILLING_STATES, billingView, CANCELLABLE_STATES } from './billing-state';
 
 /**
  * 정산 상태 어휘 (PLAN_54 C4 Phase 4).
@@ -90,5 +90,52 @@ describe('정산 상태 어휘', () => {
   it('과금 대상 매장 수를 지어내지 않는다', () => {
     // 0곳은 "아직 없음" 이지 "12곳" 이 아니다.
     expect(billingView('PAYMENT_ACTIVE', 0).what).not.toContain('0곳');
+  });
+});
+
+/**
+ * 해지 가능 여부 (2026-08-27 리메디에이션).
+ *
+ * 🔴 **결제가 살아 있는 상태에서 해지 버튼이 없었다.** `BillingPanel` 이 해지 블록을
+ *    `view.canRegister` 로 감쌌는데 그 값은 *"결제수단을 등록·교체할 일이 있는가"* 이고
+ *    `PAYMENT_ACTIVE` 에서 `false` 다. 그래서 해지가 **거절·연체에서만** 보이고 정작
+ *    구독이 살아 있는 유일한 상태에서 사라졌다 — 조건이 정확히 뒤집혀 있었다.
+ *
+ * 🔒 **새 규칙을 지어내지 않는다.** 무엇을 해지할 수 있는지는 도메인 전이표
+ *    (`src/domain/entities/onboarding.py` 의 `_BILLING`)가 이미 정해 두었다 —
+ *    `CANCEL_SUBSCRIPTION` 은 `CANCELLED` 를 뺀 넷에서 받는다. 여기 목록과 그 표의
+ *    일치는 `test/harness/test_contract_enum_label_parity.py` 가 상시 대조한다.
+ *    여기서만 적으면 그 표가 바뀌는 날 이 화면이 조용히 어긋난다.
+ */
+describe('구독 해지 가능 상태', () => {
+  it('해지는 종단 상태에서만 닫힌다', () => {
+    // 🔒 여집합으로 센다 — 관측한 값을 적어 두면 새 상태가 생겼을 때 조용히 빠진다.
+    const expected = BILLING_STATES.filter((state) => state !== 'CANCELLED');
+    expect([...CANCELLABLE_STATES].sort()).toEqual([...expected].sort());
+  });
+
+  it.each(['PAYMENT_ACTIVE', 'PAST_DUE', 'PAYMENT_DECLINED', 'PAYMENT_PENDING'])(
+    '%s 에서는 해지할 수 있다',
+    (state) => {
+      expect(billingView(state, 3).canCancel).toBe(true);
+    },
+  );
+
+  it('결제가 살아 있는 상태야말로 해지가 필요한 자리다', () => {
+    // 🔴 이 한 줄이 원래 결함이다. `canRegister` 로 감싸면 여기서 `false` 가 되어
+    //    구독 중인 점주가 해지 버튼을 영영 못 본다.
+    const view = billingView('PAYMENT_ACTIVE', 12);
+    expect(view.canRegister).toBe(false);
+    expect(view.canCancel).toBe(true);
+  });
+
+  it('이미 해지된 구독을 또 해지하라고 하지 않는다', () => {
+    // ⚠️ 눌러도 409 인 버튼은 결정이 아니다.
+    expect(billingView('CANCELLED', 3).canCancel).toBe(false);
+  });
+
+  it('모르는 상태에서는 해지를 권하지 않는다', () => {
+    // 🔒 모르는 상태를 "구독 중" 으로 접으면, 이미 끊긴 사람에게 해지를 권하게 된다.
+    expect(billingView('SOMETHING_NEW', 1).canCancel).toBe(false);
   });
 });

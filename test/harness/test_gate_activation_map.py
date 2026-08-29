@@ -111,9 +111,9 @@ GATES: tuple[Gate, ...] = (
     ),
     Gate(
         key="리뷰 인입 어댑터 (A13)",
-        sensor="test/harness/test_review_webhook_gap.py",
+        sensor="test/harness/test_review_webhook_wiring.py",
         mentions="PostgresReviewWebhookService",
-        wakes="외부 리뷰 플랫폼 인입 — 지금은 라우트가 503 으로 fail-close",
+        wakes="외부 리뷰 플랫폼 인입 — ✅ 2026-08-29 배선 완료. 이제 되깨지는 것을 막는다",
     ),
     Gate(
         key="U6 · 카카오",

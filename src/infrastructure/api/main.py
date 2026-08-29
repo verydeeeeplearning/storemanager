@@ -109,7 +109,10 @@ from src.infrastructure.api.redacted_summaries import (
     PostgresRedactedSummaryService,
     create_redacted_summary_router,
 )
-from src.infrastructure.api.review_webhooks import create_review_webhook_router
+from src.infrastructure.api.review_webhooks import (
+    ReviewWebhookService,
+    create_review_webhook_router,
+)
 from src.infrastructure.api.schedules import (
     PostgresScheduleService,
     create_schedule_router,
@@ -143,6 +146,7 @@ from src.infrastructure.composition import (
     build_readiness_probe,
     build_redacted_summary_service,
     build_remote_sandbox_from_env,
+    build_review_webhook_service,
     build_runtime_artifact_resolver,
     build_runtime_live_dependency_probes,
     build_schedule_service,
@@ -253,6 +257,7 @@ def create_app(
     schedule_service: PostgresScheduleService | None = None,
     operation_session_service: PostgresOperationSessionService | None = None,
     pos_webhook_service: PostgresPosWebhookService | None = None,
+    review_webhook_service: ReviewWebhookService | None = None,
     dashboard_service: PostgresDashboardService | None = None,
     manager_service: PostgresManagerService | None = None,
     customer_case_service: PostgresCustomerCaseService | None = None,
@@ -347,6 +352,8 @@ def create_app(
         operation_session_service = build_operation_session_service()
     if pos_webhook_service is None:
         pos_webhook_service = build_pos_webhook_service()
+    if review_webhook_service is None:
+        review_webhook_service = build_review_webhook_service()
     if dashboard_service is None:
         dashboard_service = build_dashboard_service()
     if manager_service is None:
@@ -721,11 +728,10 @@ def create_app(
             service=pos_webhook_service,
         )
     )
-    # 🔴 **어댑터가 아직 없다** (PLAN_60 P6.3 · A13). `service=None` 이라 이 라우트는
-    #    503 으로 fail-close 한다 — 조립은 성립하고 인입만 닫혀 있다.
-    #    `test/harness/test_review_webhook_gap.py` 가 그 공백을 등재하고, 어댑터가 생기는
-    #    날 빨개지며 여기를 배선하라고 말한다.
-    app.include_router(create_review_webhook_router(service=None))
+    # ✅ **어댑터가 생겼다** (2026-08-29, 진단 A13 · PLAN_60 P6.3). 등재 센서가
+    #    실제로 빨개져 이 줄을 고치게 했다 — `service=None` 이던 자리다.
+    #    DB 가 없으면 빌더가 `None` 을 주고 라우트는 여전히 503 으로 fail-close 한다.
+    app.include_router(create_review_webhook_router(service=review_webhook_service))
     app.include_router(
         create_dashboard_router(
             identity_resolver=product_identity_resolver,

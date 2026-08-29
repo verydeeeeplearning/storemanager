@@ -92,4 +92,5 @@ def test_the_driver_refuses_to_run_without_an_explicit_execution_decision() -> N
             tracer=object(),
             stale_sources_for=lambda: (),
             # executes·executor_for 를 일부러 뺀다.
+            kernel_tools_for=lambda _c, _s: ((), None),
         )(_Claimed(), object())

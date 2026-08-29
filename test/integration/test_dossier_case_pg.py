@@ -107,9 +107,11 @@ def test_dossier_preparation_is_ref_only_cas_and_has_zero_external_effect(
     dossier_client,
 ):
     client, admin, _ = dossier_client
-    opportunity = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
-        "data"
-    ]
+    opportunity = client.get(
+        f"/v1/grants/opportunities/{_OPPORTUNITY}",
+        headers=_auth(),
+        params={"storeId": DB_STORE_A},
+    ).json()["data"]
     payload = _create_payload(opportunity["source_version"])
 
     created = client.post(f"/v1/grants/{_OPPORTUNITY}/dossiers", headers=_auth(), json=payload)
@@ -208,9 +210,11 @@ def test_dossier_preparation_is_ref_only_cas_and_has_zero_external_effect(
 @pytest.mark.security
 def test_dossier_role_and_rls_scope_fail_closed(dossier_client):
     client, _, app_conn_factory = dossier_client
-    source_version = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
-        "data"
-    ]["source_version"]
+    source_version = client.get(
+        f"/v1/grants/opportunities/{_OPPORTUNITY}",
+        headers=_auth(),
+        params={"storeId": DB_STORE_A},
+    ).json()["data"]["source_version"]
 
     assert (
         client.post(
@@ -250,9 +254,11 @@ def test_only_cases_with_every_fact_answered_are_research_ready(dossier_client):
     from src.infrastructure.agents.dossier_producer import PostgresResearchReadyCases
 
     client, _admin, conn_factory = dossier_client
-    version = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
-        "data"
-    ]["source_version"]
+    version = client.get(
+        f"/v1/grants/opportunities/{_OPPORTUNITY}",
+        headers=_auth(),
+        params={"storeId": DB_STORE_A},
+    ).json()["data"]["source_version"]
 
     answered_case = _open_case(client, version, idem="ready:v1", fields=["employee_count"])
     pending_case = _open_case(client, version, idem="pending:v1", fields=["employee_count"])
@@ -291,9 +297,11 @@ def test_research_ready_selection_stays_within_the_tenant(dossier_client):
     from src.infrastructure.agents.dossier_producer import PostgresResearchReadyCases
 
     client, _admin, conn_factory = dossier_client
-    version = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
-        "data"
-    ]["source_version"]
+    version = client.get(
+        f"/v1/grants/opportunities/{_OPPORTUNITY}",
+        headers=_auth(),
+        params={"storeId": DB_STORE_A},
+    ).json()["data"]["source_version"]
     case_id = _open_case(client, version, idem="tenant:v1", fields=["employee_count"])
     client.post(
         f"/v1/grants/dossiers/{case_id}/answers",
@@ -326,9 +334,11 @@ def test_a_cancelled_case_is_never_research_ready(dossier_client):
     from src.infrastructure.agents.dossier_producer import PostgresResearchReadyCases
 
     client, _admin, conn_factory = dossier_client
-    version = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth()).json()[
-        "data"
-    ]["source_version"]
+    version = client.get(
+        f"/v1/grants/opportunities/{_OPPORTUNITY}",
+        headers=_auth(),
+        params={"storeId": DB_STORE_A},
+    ).json()["data"]["source_version"]
     case_id = _open_case(client, version, idem="cancel:v1", fields=["employee_count"])
     client.post(
         f"/v1/grants/dossiers/{case_id}/answers",

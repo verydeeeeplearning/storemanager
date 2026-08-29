@@ -27,6 +27,7 @@ from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.tick import DriveOutcome
 
 from test.builders import make_identity, make_policy
+from test.support import interrupts
 
 _TENANT = "11111111-1111-4111-8111-111111111111"
 _RUN = "22222222-2222-4222-8222-222222222222"
@@ -166,6 +167,7 @@ def _build(
         # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
         executes=lambda _c: False,
         executor_for=lambda _ctx, _scope: None,
+        kernel_tools_for=lambda _c, _s: ((), None),
     )
 
 
@@ -201,6 +203,7 @@ def test_missing_instruction_source_fails_closed() -> None:
             instruction_for=None,  # type: ignore[arg-type]
             prepared_decision_for=lambda _c, _s: None,
             checkpointer_for=lambda _t: None,
+            kernel_tools_for=lambda _c, _s: ((), None),
         )
 
 
@@ -269,6 +272,7 @@ def test_store_scope_comes_from_stored_identity_not_the_donor_context() -> None:
         # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
         executes=lambda _c: False,
         executor_for=lambda _ctx, _scope: None,
+        kernel_tools_for=lambda _c, _s: ((), None),
     )(_claimed(), _Scope())
 
     payload, context = graph.invocations[0]
@@ -305,6 +309,7 @@ def test_the_instruction_is_capability_scoped() -> None:
         # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
         executes=lambda _c: False,
         executor_for=lambda _ctx, _scope: None,
+        kernel_tools_for=lambda _c, _s: ((), None),
     )(_claimed(), _Scope())
 
     assert asked == ["exe01"]
@@ -409,6 +414,7 @@ def test_the_driver_refuses_to_run_without_a_bound_notifier() -> None:
         executes=lambda _c: False,
         executor_for=lambda _ctx, _scope: None,
         # notifier_for 없음
+        kernel_tools_for=lambda _c, _s: ((), None),
     )
     with pytest.raises(InvalidValue, match="notifier"):
         driver(_claimed(), _Scope())
@@ -470,6 +476,7 @@ def test_the_driver_refuses_to_run_without_a_grounding_axis() -> None:
         executes=lambda _c: False,
         executor_for=lambda _ctx, _scope: None,
         # grounding_for 없음
+        kernel_tools_for=lambda _c, _s: ((), None),
     )
     with pytest.raises(InvalidValue, match="grounding"):
         driver(_claimed(), _Scope())
@@ -617,4 +624,101 @@ def test_the_prepared_decision_branch_is_an_explicit_decision_not_a_default() ->
             gateway=_Gateway(),
             instruction_for=lambda _c: "지시",
             checkpointer_for=lambda _t: None,
+            kernel_tools_for=lambda _c, _s: ((), None),
         )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PLAN_58 Phase 7 — 인터럽트가 **검토함 행**이 되는가 (조립 쪽)
+#
+# 🔴 이 자리가 비어 있었다. `AgentGraphDriver.stage_for` 를 재는 테스트는 셋 있었지만
+#    **전부 driver 를 손으로 만들어** 다리를 직접 넘겼다. 그러면 `build_agent_tick_driver`
+#    가 다리를 안 넘겨도 전부 초록이다 — 기본값이 `None`(조용히 건너뜀)이라 production
+#    에서는 run 이 `waiting_approval` 인 채 검토함이 영원히 비고, 양쪽 다 자기 관점에서
+#    참을 보고한다([[hard-fail-default-needs-a-supplier]] · [[two-guards-cancel-each-other]]).
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+_InterruptingGraph = interrupts.InterruptingGraph
+
+
+class _RecordingExecutor:
+    """`ApprovalBoundExecutor` 자리 — production 이 실제로 부르는 **그 메서드**만 낸다.
+
+    🔒 `stage` 는 키워드 전용이다(실물과 같다). 조립이 위치 인자로 부르면 여기서
+       `TypeError` 로 드러난다 — 대역을 관대하게 만들면 실물보다 무른 계약을 재게 된다
+       ([[narrow-test-runs-hide-broken-doubles]]).
+    """
+
+    def __init__(self) -> None:
+        self.staged: list[tuple[str, str]] = []
+
+    def stage(self, *, action: str, detail: str) -> str:
+        self.staged.append((action, detail))
+        return "approval:stub"
+
+
+def _executing_driver(*, executes: Any, executor: Any, graph: Any) -> Any:
+    asked: list[Any] = []
+
+    def executor_for(ctx: Any, scope: Any) -> Any:
+        asked.append((ctx, scope))
+        return executor
+
+    driver = build_agent_tick_driver(
+        resolve_context=_Resolver(_ctx(capability="exe01")),
+        approvals=_Approvals(),
+        gateway=_Gateway(),
+        instruction_for=lambda _c: "오늘 확인할 것",
+        prepared_decision_for=lambda _c, _s: None,
+        checkpointer_for=lambda _t: None,
+        graph_factory=lambda **_kw: graph,
+        store_for=lambda _scope: InMemoryStore(),
+        research_for=lambda _ctx, _scope: (),
+        tracer=_NullTracer(),
+        stale_sources_for=lambda: (),
+        notifier_for=lambda _ctx, _scope: _StubNotifier(),
+        grounding_for=lambda _ctx: _StubGrounding(),
+        executes=executes,
+        executor_for=executor_for,
+        kernel_tools_for=lambda _c, _s: ((), None),
+    )
+    return driver, asked
+
+
+def test_the_assembled_driver_turns_an_interrupt_into_a_staged_approval() -> None:
+    """🔴 승인 행을 만드는 유일한 생산자는 도구 **안**에 있고 HITL 은 그 앞에서 멈춘다.
+
+    그래서 조립이 다리를 놓아야 한다. 놓지 않으면 run 은 "승인 대기" 라 말하고 검토함은
+    "승인할 것이 없다" 고 말하는데 **둘 다 참**이다 — 화면으로는 진단되지 않는다
+    (실측 2026-08-26: `status='waiting_approval'` · `approval_requests` 0행).
+    """
+    graph = _InterruptingGraph()
+    executor = _RecordingExecutor()
+    driver, asked = _executing_driver(executes=lambda _c: True, executor=executor, graph=graph)
+
+    outcome = driver(_claimed(), _Scope())
+
+    assert outcome.termination_reason == "waiting_approval"
+    assert executor.staged == [(interrupts.ACTION, interrupts.DETAIL)], (
+        "조립이 인터럽트 → 검토함 다리를 놓지 않았다 — run 은 영원히 `waiting_approval` "
+        "이고 점주는 승인할 것을 보지 못한다."
+    )
+    assert len(asked) == 1, "집행 executor 를 run 스코프로 한 번만 만들어야 한다"
+
+
+@pytest.mark.security
+def test_a_non_executing_capability_never_stages_an_approval() -> None:
+    """🔒 양성 대조 — 집행하지 않는 capability 에서 승인 행이 생기면 안 된다.
+
+    patrol 은 `agent_execute` 자체가 없어 인터럽트가 생기지 않는다. 다리에 기본값을
+    두면 "집행 안 하는데 승인 행이 생기는" 경로가 열리고, 점주는 그것도 집행으로 읽는다.
+    """
+    graph = _InterruptingGraph()
+    executor = _RecordingExecutor()
+    driver, asked = _executing_driver(executes=lambda _c: False, executor=executor, graph=graph)
+
+    driver(_claimed(), _Scope())
+
+    assert executor.staged == []
+    assert asked == [], "집행하지 않기로 한 run 에서 executor 를 만들었다"

@@ -119,7 +119,19 @@ def required_plan40_flag(method: str, path: str) -> str | None:
         return "F03_SCHEDULE_CYCLES"
     if normalized.startswith(("/v1/attendance/corrections", "/v1/attendance/exceptions")):
         return "F04_ATTENDANCE_CORRECTIONS"
-    if normalized.startswith("/v1/labor/close"):
+    # 🔴 **접두사를 기능 전체로 넓혔다** (2026-08-29, 진단 A12). 이 줄이 오래
+    #    `"/v1/labor/close"` 였는데 형제 라우트 `/v1/labor/payslips`
+    #    (GET·POST)는 그 접두사로 **안 걸렸다.** 미매핑 경로는 게이트를 그냥
+    #    지나가므로(`main.py:379` — `required is not None`), 결과는 **직원별
+    #    급여 행이 마감 요약보다 덜 잠긴 상태**였다. 민감도는 반대다.
+    # ⚠️ 바로 아래 재무 주석이 같은 함정을 두 번 기록해 두었는데도
+    #    (`margins`→`margin-trend`, `automations`→`automation-inbox`)
+    #    이 줄만 좁은 채로 남아 있었다 — 경고가 이웃에 있어도 안 옮는다.
+    # 🔒 플래그 이름이 `..._READ` 인데 POST 도 여기 걸린다. 이름이 어긋나는
+    #    것은 사실이지만 **새 플래그를 만드는 편이 더 위험하다** — 배포 쪽
+    #    `PLAN40_ENABLED_FEATURE_FLAGS` 에 등재되기 전까지 그 경로가 통째로
+    #    503 이 된다. 잠그는 것이 먼저고, 이름은 그다음이다.
+    if normalized.startswith("/v1/labor/"):
         return "F04_PAYROLL_CLOSE_READ"
     # 🔴 **접두사를 기능 하나 전체로 넓혔다** (PLAN_54 C2 Phase 6). 이 줄이 오래
     #    `"/v1/finance/margins"` 였는데, C2 가 새로 낸 `margin-trend`·`menu-costs`·

@@ -378,6 +378,9 @@ def test_runtime_value_objects_are_real_types():
         "order_proposal",
         "eval",
         "okf_ingest",
+        # PLAN_58 Phase 2 — 대화 표면. 🔒 `margin_explain` 을 빌리지 않은 이유는
+        # `value_objects/model.py` 에 적었다(목적을 빌리면 감사가 그 기능의 것이 된다).
+        "assistant_query",
     }
     _assert_exact_fields(
         ports.ToolCallEnvelope,

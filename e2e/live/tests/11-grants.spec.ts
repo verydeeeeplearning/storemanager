@@ -55,7 +55,12 @@ test('지원사업 준비실 완주 — 동의·준비·중단이 실 PG 에 함
 
   // ── ① 목록 → ② 상세.
   await page.goto('/store/grants');
-  await page.getByRole('link', { name: '라이브 E2E 매칭용 지원사업' }).click();
+  // 🔒 `exact` 없이는 **두 링크**가 잡힌다. 같은 행에 공고 원문(외부) 링크가 있고,
+  //    그 접근 이름이 `{제목} — 공고 원문 보기 (새 창)` 라 제목을 **포함**하기 때문이다
+  //    (`FeatureViewPanel.tsx` · 리뷰 A-25 — 새 창으로 열린다는 사실을 이름에 담았다).
+  //    ⚠️ 그 접근성 개선(4836764)이 이 spec 을 깨뜨렸는데 `e2e:live` 는 CI 에 없어
+  //    **아무도 몰랐다** — 공용 컴포넌트를 고치면 이 스위트도 손으로 부른다.
+  await page.getByRole('link', { name: '라이브 E2E 매칭용 지원사업', exact: true }).click();
   await expect(page).toHaveURL(/\/store\/grants\//, { timeout: 15_000 });
 
   // ── ③ 동의 + 준비 시작 — 한 번의 클릭이 세그먼트/캠페인처럼 전체 사슬을 두드린다.

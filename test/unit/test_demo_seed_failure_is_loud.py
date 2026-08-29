@@ -66,12 +66,40 @@ def _stub_every_seeder(module: ModuleType, monkeypatch: pytest.MonkeyPatch) -> N
        만드는 단계를 얻자 그 단계가 스텁 없이 실 DB 로 갔고, `sys.argv[1]`(pytest 인자)을
        DSN 으로 읽어 `missing "=" after "test/harness"` 로 죽었다. 예고된 실패 모양이
        그대로 나온 것이니 **접두사를 늘리는 것이 맞다** — 목록을 손으로 적지 않는다.
+
+    🔴 **같은 일이 한 번 더 일어났다** (실측 2026-08-26). 시드가 에이전트 run 을 만드는
+       단계(`trigger_agent_run`)를 얻자 그것이 실 API 를 찔러 `agent run idempotency key
+       was reused with different authority` 로 죽었다. 위 문단이 예고한 그대로다 —
+       접두사를 하나 더 늘린다. ⚠️ 이 목록이 낡으면 **유닛 테스트가 시연 DB 를 건드린다.**
+
+    🔴 **세 번째다** (실측 2026-08-29). 시드가 에이전트를 한 번 구동하는 단계(`_tick_once`)
+       를 얻었고, 그 이름은 어느 접두사에도 안 걸려 `127.0.0.1:8080` 으로 **실제 연결을
+       시도했다.** 붙는 서버가 없어 `ConnectionRefusedError` 로 죽었는데, 그 실패는
+       *"시드 배선이 깨졌다"* 처럼 생겨서 원인을 안 닮는다.
+
+    🔒 **그래서 이번엔 접두사만 늘리지 않았다.** 같은 자리에서 세 번 새면 그것은 사고가
+       아니라 **부류**다(`test_agent_container_wiring.py` 의 *"개별 시정으로는 네 번째가
+       온다"* 와 같은 판단). 이름 훑기 **뒤에 경계 차단기**를 하나 둔다 — 어떤 단계든
+       네트워크에 닿으면 *무엇이 샜는지 말하며* 죽는다. 이름을 못 맞혀도 진단이 남는다.
     """
     # `ids["수성점"]` 처럼 이름으로 꺼내 쓰므로 어떤 키에도 답하는 사전을 준다.
     ids: Any = defaultdict(lambda: "00000000-0000-0000-0000-000000000000")
     for name, value in list(vars(module).items()):
-        if callable(value) and (name.startswith(("seed_", "purge_")) or name == "guard"):
+        if callable(value) and (
+            name.startswith(("seed_", "purge_", "trigger_", "_tick")) or name == "guard"
+        ):
             monkeypatch.setattr(module, name, lambda *a, _r=ids, **k: _r)
+
+    def _escaped(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError(
+            "시드 단계가 스텁을 빠져나가 네트워크에 닿았다 — 위 이름 훑기가 낡았다.\n"
+            f"요청: {args[0] if args else kwargs}\n"
+            "새 단계의 이름을 접두사 목록에 넣어라(그 목록은 이 파일 위쪽에 있다). "
+            "이 단언이 없으면 대신 `ConnectionRefusedError` 가 나고, 그것은 원인을 "
+            "전혀 가리키지 않는다."
+        )
+
+    monkeypatch.setattr(module.urllib.request, "urlopen", _escaped)
 
 
 def test_a_failing_step_makes_the_run_exit_nonzero(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -178,7 +206,7 @@ def test_verify_counts_the_rows_the_margin_screen_reads() -> None:
 #:
 #: 🔒 목록으로 둔다 — 그냥 `>= 0` 으로 풀면 아래 양성 대조가 통째로 죽는다. 시드가
 #:    전부 `count == 0` 을 세도 초록이 되고, 그러면 이 파일은 아무 말도 안 한다.
-_ABSENCE_CHECKS = frozenset({"미종료 실행"})
+_ABSENCE_CHECKS = frozenset({"그 밖의 미종료 실행"})
 
 
 def test_the_check_table_is_not_empty_and_names_real_tables() -> None:
@@ -204,3 +232,20 @@ def test_every_registered_absence_check_still_exists() -> None:
     labels = {check.label for check in module.CHECKS}
     orphans = _ABSENCE_CHECKS - labels
     assert orphans == set(), f"면제 목록에만 남은 이름: {sorted(orphans)}"
+
+
+def test_the_network_tripwire_actually_fires(monkeypatch: pytest.MonkeyPatch) -> None:
+    """🔒 대조군 — 경계 차단기가 **실제로 잡는다**.
+
+    `_api` 는 접두사 어디에도 안 걸리므로 이름 훑기를 통과한다. 그것이 곧 미래의 새
+    단계가 놓일 자리다 — 여기서 네트워크로 나가면 차단기가 *무엇이 샜는지 말하며* 죽어야
+    한다.
+
+    ⚠️ 이 대조가 없으면 차단기가 오타로 무력화돼도 위 9건은 전부 초록이다 — 그것들은
+    애초에 네트워크에 닿지 않기 때문이다.
+    """
+    module = _load()
+    _stub_every_seeder(module, monkeypatch)
+
+    with pytest.raises(AssertionError, match="네트워크에 닿았다"):
+        module._api("/v1/actions", {})

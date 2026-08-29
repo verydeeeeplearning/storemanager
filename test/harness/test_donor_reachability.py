@@ -73,6 +73,17 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     #    `composition.build_dossier_worker` → `DossierJobRunner`. 이 센서가 그 순간
     #    빨개져 삭제를 강제했고, 그것이 **A2 가 실제로 배선됐다는 가장 좋은 증거**다
     #    (모듈이 production 코드에서 도달 가능해졌다).
+    # ✅ **관측 투영도 2026-08-29에 도달했다**(PLAN_60 P2.6 · 진단 A7). 위 러너와 같은
+    #    모양이다 — `scripts/refresh_agent_observations.py` →
+    #    `composition.build_observation_projection_worker` → `ObservationWorker` →
+    #    `observation_refresh` → 투영기·읽기.
+    #
+    #    🔒 **이 자리에 적혀 있던 판단이 설계를 되돌렸다.** 처음엔 투영을 `/tick` 안에
+    #    넣었는데, 여기 적힌 *"run 하나가 자기 사실을 만들어 자기가 읽으면 관측이 아니라
+    #    자기충족"* 이 그것을 막았다. 실제로 tick 안에서 하면 `StoreObservations` 의
+    #    `freshness_hours` 창과 `stale_sources`(*"수집이 3주 멈췄다"*)가 통째로 죽는다 —
+    #    읽기 직전에 매번 새로 쓰면 관측은 결코 낡지 않기 때문이다.
+    #    ⚠️ 산문 주석이 코드 결정을 되돌린 드문 사례다. 지우지 말고 남겨 둔다.
 }
 
 _SEARCH_AXIS = {  # (b) 검색축 — 툴·미들웨어·경계는 배선 완료, subagent 결선만 남음

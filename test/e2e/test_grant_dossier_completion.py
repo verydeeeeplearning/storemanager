@@ -112,7 +112,12 @@ def test_the_walk_from_the_list_to_a_research_ready_dossier(grant_client) -> Non
     assert row["draft_allowed"] is True, row["draft_block_reasons"]
 
     # ── ② 상세 — 목록이 준 id 가 실제로 착지한다 ─────────────────────────────
-    detail = client.get(f"/v1/grants/opportunities/{opportunity_id}", headers=_auth())
+    detail = client.get(
+        f"/v1/grants/opportunities/{opportunity_id}",
+        headers=_auth(),
+        # 🔒 상세도 매장 자격을 판정한다(2026-08-27) — 목록과 같은 답을 해야 한다.
+        params={"storeId": DB_STORE_A},
+    )
     assert detail.status_code == 200, detail.text
     opportunity = detail.json()["data"]
     assert opportunity["preparation_allowed"] is True, opportunity["preparation_block_reasons"]
@@ -194,7 +199,11 @@ def test_a_dossier_with_open_questions_is_never_picked_up(grant_client) -> None:
        막든 참이다. `answer_safe_facts` 를 부를 수 있게 되면 전제가 바뀐다.
     """
     client, app_conn_factory = grant_client
-    detail = client.get(f"/v1/grants/opportunities/{_OPPORTUNITY}", headers=_auth())
+    detail = client.get(
+        f"/v1/grants/opportunities/{_OPPORTUNITY}",
+        headers=_auth(),
+        params={"storeId": DB_STORE_A},
+    )
     source_version = detail.json()["data"]["source_version"]
 
     created = client.post(

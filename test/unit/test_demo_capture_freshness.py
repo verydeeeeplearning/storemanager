@@ -23,6 +23,7 @@ PNG 를 파싱하지 않는다. 셸을 정의하는 파일(`globals.css`·`AppSh
 
 from __future__ import annotations
 
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -40,12 +41,51 @@ _SHELL_SOURCES = (
     Path("web/components/AppShell.tsx"),
 )
 
-_REGENERATE = (
-    "시연 캡처가 현재 셸보다 오래됐다 — 문서의 그림이 지금 제품이 아니다.\n"
-    "  ① 시연 시드를 넣고  uv run python scripts/seed_cheongsolro9_demo.py\n"
-    "  ② 캡처를 다시 찍는다  pnpm run e2e:demo:capture\n"
-    "낡은 그림: "
-)
+#: 캡처 하네스가 스스로 거는 **시각 게이트**. 정본은 spec 이고 여기서는 읽기만 한다.
+_CAPTURE_SPEC = Path("e2e/demo/capture/screens.spec.ts")
+
+
+def _capture_hours() -> tuple[int, int] | None:
+    """`CAPTURE_SEOUL_HOURS = { from: 9, to: 23 }` — 없으면 `None`.
+
+    🔒 숫자를 여기 적지 않는다. 적으면 그 순간 같은 사실이 두 벌이 되고, spec 이 창을
+       옮기는 날 이 안내가 **틀린 시각을 자신 있게** 말한다.
+    """
+    source = _ROOT / _CAPTURE_SPEC
+    if not source.is_file():
+        return None
+    match = re.search(
+        r"CAPTURE_SEOUL_HOURS\s*=\s*\{\s*from:\s*(\d+)\s*,\s*to:\s*(\d+)",
+        source.read_text(encoding="utf-8"),
+    )
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def _regenerate_hint() -> str:
+    """🔴 **재생성 명령만 적으면 절반이다** (실측 2026-08-27).
+
+    이 안내대로 ①②를 그대로 쳤는데 캡처가 거부됐다 — `screens.spec.ts` 가 서울
+    9~23시 밖에서는 `beforeAll` 에서 죽인다. 그 시각에는 *확인이 필요한 것* · *기한이
+    지난 업무* 가 **정말로 비어** 있어서, 찍힌 그림이 제품을 실제보다 못하게 보여주기
+    때문이다. 옳은 가드인데 이 메시지가 그것을 몰라서, 서버를 내리고 시드를 다시 돌린
+    뒤에야 알게 됐다. 막는 조건은 **막히기 전에** 말해야 한다.
+    """
+    window = _capture_hours()
+    gate = (
+        f"  ⚠️ 캡처는 **서울 {window[0]}~{window[1]}시**에만 된다"
+        f"({_CAPTURE_SPEC.as_posix()} 의 `CAPTURE_SEOUL_HOURS`) — 그 밖에서는 거부한다.\n"
+        if window
+        else ""
+    )
+    return (
+        "시연 캡처가 현재 셸보다 오래됐다 — 문서의 그림이 지금 제품이 아니다.\n"
+        "  ① 시연 시드를 넣고  uv run python scripts/seed_cheongsolro9_demo.py\n"
+        "  ② 캡처를 다시 찍는다  pnpm run e2e:demo:capture\n"
+        f"{gate}"
+        "  ⚠️ `pnpm dev` 가 떠 있으면 내려야 한다 — Next 16 은 같은 디렉터리에 dev 서버\n"
+        "     둘을 거부한다(하네스는 3200/8200 을 따로 쓰므로 포트 문제가 아니다).\n"
+        "낡은 그림: "
+    )
 
 
 def _shell_mtime() -> float:
@@ -77,7 +117,7 @@ def test_the_demo_captures_are_not_older_than_the_shell(captures: list[Path]) ->
     """🔴 셸보다 오래된 그림은 **그 셸로 찍힌 것일 수 없다.**"""
     shell = _shell_mtime()
     stale = sorted(shot.name for shot in captures if shot.stat().st_mtime < shell)
-    assert stale == [], _REGENERATE + ", ".join(stale)
+    assert stale == [], _regenerate_hint() + ", ".join(stale)
 
 
 def test_no_two_captures_are_the_same_picture(captures: list[Path]) -> None:

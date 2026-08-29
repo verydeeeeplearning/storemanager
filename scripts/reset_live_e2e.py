@@ -148,6 +148,20 @@ _MARGIN_OBSERVATION_DELETES = (
 #:    거기서 `REHEARSAL-${Date.now()}` 로 만든다(이름이 매번 달라 누적된다).
 REHEARSAL_MENU_PREFIX = "REHEARSAL-"
 
+#: spec 이 마진 폼으로 심는 메뉴 코드의 접두사 — **전부**.
+#:
+#: 🔴 **2026-08-26: 이 목록이 하나뿐이라 순위가 뒤집혀 있었다.** 위 리허설 접두사는
+#:    2026-08-25 에 등재됐는데, 같은 폼에 심는 두 번째 생산자
+#:    (`capture/screens.spec.ts` 의 `DEMO-LATTE` — 원가 5,200 · 판매가 4,500)는 이름이
+#:    *"리허설"* 이 아니라 이 목록에 못 들어왔다. 캡처를 돌릴 때마다 `menu_costs` 가
+#:    쌓여(실측 26행) 수성점이 **62.5%** 로 내려앉았고, 시나리오가 *"제일 걸린다"* 고
+#:    말하는 칠곡점(63.1%)보다 **낮아졌다** — 시연의 이야기가 데이터와 어긋난 상태였다.
+#:
+#: 🔒 목록이 자기 크기를 모르는 것이 병이었으므로, 이제 **생산자에서 역추적하는 센서**가
+#:    이 값을 지킨다(`test/unit/test_demo_menu_cleanup.py`). 세 번째 spec 이 생기면
+#:    거기서 빨개진다 — 이 주석을 읽어 주기를 기대하지 않는다.
+SPEC_MENU_PREFIXES: tuple[str, ...] = (REHEARSAL_MENU_PREFIX, "DEMO-LATTE")
+
 #: 그 메뉴가 남기는 행. ⚠️ 셋을 함께 지운다 — 하나만 지우면 마진표에서 사라지는 대신
 #:    *"원가 없음"* 이나 *"판매 기록 없음"* 으로 **모양만 바뀐다.**
 _REHEARSAL_MENU_DELETES: tuple[str, ...] = (
@@ -158,17 +172,22 @@ _REHEARSAL_MENU_DELETES: tuple[str, ...] = (
 
 
 def reset_rehearsal_menus(cur: Any) -> int:
-    """리허설이 만든 적자 메뉴를 걷는다 (PLAN_56 Phase 3).
+    """spec 이 마진 폼으로 심은 적자 메뉴를 걷는다 (PLAN_56 Phase 3 · PLAN_58 A0).
 
     🔴 **시연 화면에 실제로 떠 있었다** — 수성점 마진표 12줄 중 5줄이 `리허설 적자메뉴`
        였다(2026-08-25 실측). 이름에 타임스탬프가 들어가 실행마다 하나씩 쌓인다.
 
+    🔴 **그리고 한 번 더 있었다** — 캡처 spec 의 `DEMO-LATTE` 26행이 수성점 마진을
+       62.5% 로 끌어내려 시연 순위를 뒤집고 있었다(2026-08-26 실측). 그때는 증상이
+       *"빈 화면"* 이 아니라 **"그럴듯한 다른 숫자"** 였다.
+
     🔒 접두사로만 지운다. 시드 메뉴(`americano` 등)는 이름이 겹치지 않는다.
     """
     removed = 0
-    for statement in _REHEARSAL_MENU_DELETES:
-        cur.execute(statement, (REHEARSAL_MENU_PREFIX + "%",))
-        removed += cur.rowcount
+    for prefix in SPEC_MENU_PREFIXES:
+        for statement in _REHEARSAL_MENU_DELETES:
+            cur.execute(statement, (prefix + "%",))
+            removed += cur.rowcount
     return removed
 
 

@@ -1,46 +1,36 @@
-"""알림의 **단일 원천** — 왜 ⓐ 가 불가능한가 (PLAN_60 P4.2).
+"""알림의 **단일 원천** — ⓑ 의 모양을 고정한다 (PLAN_60 P4.2 → P4 GREEN).
 
-## 판정해야 했던 것
+## 이 파일의 이력 — 판정이 한 번 **다시** 이뤄졌다
 
-계획서가 두 갈래를 열어 두었다:
+처음 이 파일은 *"두 컬럼(`run_id`·`store_id`)이 **없으므로** ⓐ 는 불가능하다"* 를
+고정했다. 그리고 스스로 이렇게 적어 두었다 — *"이것이 빨개지면 스키마가 바뀌어 ⓐ 가
+가능해졌다는 뜻이다. 좋은 소식일 수 있지만 자동으로 좋은 것은 아니다."*
 
-> ⓐ 브리핑이 `notification_deliveries` 를 원천에 포함
-> ⓑ `notify_in_app` 이 브리핑 원천 테이블에 착지
+🥇 **그 장치가 정확히 제 몫을 했다.** P4 GREEN 이 `run_id` 를 추가하자 이 파일이 빨개졌고,
+그래서 컬럼을 더한 사람이 판정문을 **읽고 다시 판단해야** 했다. 아래가 그 재판정이다.
 
-그리고 *"ⓑ 가 단일 원천 원칙을 지킨다"* 고 **선호**를 적었다. 선호는 근거가 아니다.
-이 파일은 그 자리를 **측정으로** 닫는다.
+## 재판정 (2026-08-29) — 판정은 그대로 ⓑ, 근거는 더 좁아졌다
 
-## 🔴 측정 결과 — ⓐ 는 원칙 이전에 **스키마가 허락하지 않는다**
+  ⓐ 브리핑이 `notification_deliveries` 를 **원천 목록에 포함**
+  ⓑ 에이전트 알림이 **브리핑이 이미 그리는 카드에 착지**
 
-브리핑(`api/manager.py`)이 원천 테이블에서 **반드시 얻어야 하는 것이 둘** 있다:
+여전히 ⓑ 다. 그리고 이제 근거는 *"컬럼이 없다"* 가 아니라 **컬럼이 하나만 필요했다**
+는 사실이다:
 
-| 필요한 것 | 어디에 쓰나 |
+| 종전에 ⓐ 가 요구하던 것 | ⓑ 에서는 |
 |---|---|
-| `run_id` | 중복 제거 — `NOT EXISTS (approval_requests … run_id=run.run_id)` 가
-  같은 사건의 두 카드를 막는다 |
-| `store_id` | 스코프 — `run.store_id = ANY(%s::uuid[])` 로 **이 점주가 볼 매장**만 고른다 |
+| `run_id` — 중복 제거 키 | **필요하다.** 카드와 짝짓는 유일한 키 → 추가됨 |
+| `store_id` — 매장 스코프 | **필요 없다.** 카드 주인이 run 이라 `run.store_id` 가 가른다 |
 
-`notification_deliveries`(`0015_phase2_platform.sql:107`)에는 **둘 다 없다.**
-컬럼은 `tenant_id · channel · template_id · target_ref · idempotency_key · status ·
-provider_message_ref · created_at` 뿐이고, 이후 `ALTER` 도 0건이다.
-
-따라서 ⓐ 를 그대로 하면:
-
-1. 🔴 **중복을 막을 키가 없다.** 승인 요청 알림이 승인 카드와 나란히 두 개로 뜬다 —
-   `notification-inbox.ts` 가 명시적으로 거부한 바로 그 상태(*"같은 사건이 두 개의 할
-   일로 보인다"*).
-2. 🔴 **매장을 가릴 수 없다.** 다점포 점주의 브리핑에 어느 매장 것인지 모르는 카드가
-   섞인다. 이 레포는 *"다점포 점주에게 인건비는 늘 1호점이었다"* 를 이미 한 번 겪었다 —
-   조용히 틀린 매장을 보여 주는 것은 오류 화면보다 나쁘다.
-
-🥇 **그래서 판정은 ⓑ 이고, 이유는 원칙이 아니라 컬럼이다.** 원칙만으로 골랐다면 다음
-사람이 *"원칙은 취향 아닌가"* 라고 되물을 수 있다. 컬럼은 되묻을 수 없다.
+🔒 **그래서 `store_id` 의 부재가 이제 판정의 증거다.** 알림이 스스로 스코프할 일이
+없다는 것이 곧 *"이 표는 원천이 아니라 부속"* 이라는 뜻이다. 누가 `store_id` 를 더하면
+그것은 ⓐ 로 미끄러지는 첫걸음이고, 아래 첫 테스트가 그때 빨개진다.
 
 ## ⚠️ 이 파일이 하지 않는 것
 
-ⓑ 의 **구현**은 하지 않는다(P4.3·P4 GREEN 의 일이고, 그 코드는 지금 다른 작업이
-잡고 있다). 여기서 고정하는 것은 **판정의 근거가 살아 있는가** 뿐이다 — 누가 두 컬럼을
-더하면 ⓐ 가 가능해지고, 그때 이 판정을 **다시 해야** 한다.
+관통 검증은 하지 않는다 — `test/integration/test_briefing_agent_notification_pg.py`
+(실 PG)와 `test/unit/api/test_progress_card_speaks.py`(카드 조립)가 그 몫이다. 여기서
+고정하는 것은 **설계가 ⓑ 의 모양을 유지하는가** 뿐이다.
 """
 
 from __future__ import annotations
@@ -52,8 +42,10 @@ _MIGRATIONS = Path("src/infrastructure/persistence/migrations")
 _MANAGER = Path("src/infrastructure/api/manager.py")
 _INBOX = Path("web/lib/notification-inbox.ts")
 
-#: 브리핑이 원천 테이블에 요구하는 것. 없으면 그 테이블은 원천이 될 수 없다.
-_BRIEFING_NEEDS = ("run_id", "store_id")
+#: ⓑ 가 요구하는 유일한 컬럼 — 카드와 짝짓는 키.
+_PAIRING_KEY = "run_id"
+#: 있으면 ⓐ 로 미끄러지는 컬럼 — 알림이 **스스로 스코프**하기 시작했다는 뜻.
+_SOURCE_ONLY = "store_id"
 
 
 def _delivery_columns() -> set[str]:
@@ -83,39 +75,60 @@ def _delivery_columns() -> set[str]:
     return columns
 
 
-def test_the_delivery_log_cannot_be_a_briefing_source() -> None:
-    """🚨 **P4.2 판정의 근거** — 두 컬럼이 없으므로 ⓐ 는 불가능하다.
+def test_the_delivery_log_is_a_companion_not_a_source() -> None:
+    """🚨 **재판정의 본문** — 짝짓는 키는 있고, 스스로 스코프하는 키는 없다.
 
-    🔴 이것이 빨개지면 *"스키마가 바뀌어 ⓐ 가 가능해졌다"* 는 뜻이다. 좋은 소식일 수
-    있지만 **자동으로 좋은 것은 아니다** — 그때 할 일:
+    🔴 `store_id` 가 생기면 빨개진다. 그때 할 일:
 
       1. `notification-inbox.ts` 의 단일 원천 원칙을 다시 읽어라
-      2. 중복 제거가 `run_id` 로 실제로 되는지 확인하라(있다고 되는 게 아니다)
-      3. `store_id` 스코프가 브리핑의 매장 필터와 **같은 규칙**인지 확인하라
-      4. 그 위에서 P4.2 판정(ⓐ vs ⓑ)을 **다시 하라** — 이 파일의 판정문도 함께 고친다
+      2. 새 컬럼이 **무엇을 스코프하려는지** 물어라 — 브리핑은 이미 `run.store_id` 로
+         가른다. 두 번째 스코프 규칙이 생기면 둘이 어긋나는 날 조용히 틀린 매장이 뜬다
+      3. 그 위에서 ⓐ/ⓑ 를 **다시 판정하고** 이 파일의 판정문도 함께 고쳐라
     """
     columns = _delivery_columns()
     # 🔒 양성 대조 — 파서가 빗나가 빈 집합을 돌려주면 아래 단언이 **저절로** 통과한다.
     assert "idempotency_key" in columns, f"파서가 컬럼을 놓쳤다: {sorted(columns)}"
     assert len(columns) >= 6, f"컬럼이 {len(columns)}개뿐이다 — 파싱을 확인하라"
 
-    present = [need for need in _BRIEFING_NEEDS if need in columns]
-    assert present == [], (
-        f"`notification_deliveries` 에 {present} 가 생겼다.\n"
-        "P4.2 는 *이 컬럼들이 없다*는 사실 위에서 ⓑ 를 골랐다. 근거가 바뀌었으므로 "
-        "판정을 다시 해야 한다 — docstring 의 4단계를 따르라."
+    assert _PAIRING_KEY in columns, (
+        "`run_id` 가 사라졌다 — 알림을 카드에 얹을 키가 없다. "
+        "그러면 A9(알림이 사람에게 안 닿음)로 되돌아간다."
+    )
+    assert _SOURCE_ONLY not in columns, (
+        "`notification_deliveries` 에 `store_id` 가 생겼다.\n"
+        "ⓑ 에서는 매장을 `run.store_id` 가 가르므로 이 컬럼은 필요 없다. 생겼다는 것은 "
+        "이 표를 **원천으로** 쓰려 한다는 신호다 — docstring 의 3단계를 따르라."
     )
 
 
-def test_the_briefing_really_needs_those_two_columns() -> None:
-    """🔒 위 판정이 **내 주장이 아니라 코드의 요구**임을 고정한다.
+def test_the_briefing_reads_it_as_a_lateral_on_runs_not_as_its_own_source() -> None:
+    """🥇 **ⓑ 는 스키마가 아니라 질의의 모양이다.**
 
-    ⚠️ 이게 없으면 `_BRIEFING_NEEDS` 는 그냥 내가 고른 두 단어다. 브리핑이 실제로
-    그 둘로 중복 제거와 스코프를 하고 있다는 것을 소스에서 확인한다.
+    컬럼이 맞아도 브리핑이 이 표에서 **따로 카드를 뽑기 시작하면** 그 순간 ⓐ 다 —
+    같은 사건이 두 개의 할 일로 보이고, 그것이 알림함이 거부한 바로 그 상태다.
+
+    🔒 그래서 결속 방식을 고정한다: `run.run_id` 에 붙은 LATERAL 이어야 한다.
+    """
+    source = _MANAGER.read_text(encoding="utf-8")
+    assert "notification_deliveries note WHERE note.tenant_id=run.tenant_id" in source, (
+        "브리핑이 알림을 run 에 붙여 읽지 않는다 — 별도 원천이 됐는지 확인하라"
+    )
+    assert "note.run_id=run.run_id" in source, "알림이 run 과 짝지어지지 않는다"
+    assert "note.target_ref=%s" in source, (
+        "알림을 **보는 사람**으로 거르지 않는다. 이 질의는 role `app` 으로 돌아 "
+        "테넌트 정책만 타므로, 이 절이 없으면 다른 점주의 알림이 조용히 샌다."
+    )
+
+
+def test_the_briefing_still_dedupes_and_scopes_by_the_run() -> None:
+    """🔒 ⓑ 가 기대는 두 성질 — 중복 제거와 매장 스코프가 **run 쪽에** 있다.
+
+    ⚠️ 이게 없으면 위 판정은 그냥 내가 고른 문장이다. 브리핑이 실제로 `run_id` 로
+    중복을 막고 `store_id` 로 매장을 가른다는 것을 소스에서 확인한다.
     """
     source = _MANAGER.read_text(encoding="utf-8")
     assert "NOT EXISTS (SELECT 1 FROM approval_requests pending " in source, (
-        "브리핑의 중복 제거 절이 사라졌다 — P4.2 판정의 전제 절반이 없어졌다"
+        "브리핑의 중복 제거 절이 사라졌다 — ⓑ 판정의 전제 절반이 없어졌다"
     )
     assert "run_id=run.run_id" in source, "중복 제거가 `run_id` 로 이뤄지지 않는다"
     assert "run.store_id=ANY(" in source, "브리핑이 `store_id` 로 매장을 가르지 않는다"
@@ -124,7 +137,7 @@ def test_the_briefing_really_needs_those_two_columns() -> None:
 def test_the_single_source_principle_is_still_written_down() -> None:
     """알림함이 **별도 저장소가 아니라 브리핑의 뷰**라는 근거가 살아 있는가.
 
-    🔴 이 원칙이 문서에서 사라지면 P4.2 판정은 근거 하나를 잃는다. 그리고 그 사라짐은
+    🔴 이 원칙이 문서에서 사라지면 판정은 근거 하나를 잃는다. 그리고 그 사라짐은
     조용하다 — 주석은 테스트를 깨뜨리지 않는다.
     """
     inbox = _INBOX.read_text(encoding="utf-8")

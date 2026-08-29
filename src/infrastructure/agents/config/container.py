@@ -76,6 +76,24 @@ class Container:
     review_use_cases: ReviewUseCaseFactory
     store_scoped_tool_names: frozenset[str]
 
+    kernel_tools: tuple[BaseTool, ...] = ()
+    """Store OS 커널 도구의 **스키마 전용 스텁** (PLAN_60 P2.5 · 진단 A5/A6).
+
+    🔴 이 자리가 비어 있던 동안 `ToolExecutionRegistry` 가 실행할 줄 아는 도구들을
+    **에이전트가 볼 수 없었다** — 카탈로그는 선언하는데 모델의 목록에는 없었다.
+
+    ⚠️ 기본값이 빈 튜플인 것은 테스트 편의다. production 은 명시 주입한다
+    (`test_agent_container_wiring.py` 가 강제한다).
+    """
+
+    kernel_middleware: AgentMiddleware[Any, Any] | None = None
+    """위 도구들을 **실제로 실행하는** 미들웨어. 도구 본문은 fail-closed 스텁이다.
+
+    🔒 도구와 미들웨어는 **함께** 온다. 하나만 있으면 둘 다 나쁘다 — 도구만 있으면
+    모델이 부르는 순간 `RuntimeError` 이고, 미들웨어만 있으면 아무도 그 도구를 못 고른다.
+    조립 시점에 그 짝을 확인한다.
+    """
+
     @property
     def online_middleware(self) -> Sequence[AgentMiddleware[Any, Any]]:
         """온라인 에이전트의 미들웨어. **순서가 의미를 가진다.**
@@ -84,11 +102,17 @@ class Container:
         있어야 `ReviewGate`가 컨텍스트의 매장으로 판정한다. 뒤집히면 모델이 준
         매장으로 판정하게 되고, 그것은 조용한 오적격이다.
         """
-        return (self.tenant_scope, self.review_gate)
+        base: tuple[AgentMiddleware[Any, Any], ...] = (self.tenant_scope, self.review_gate)
+        # 🔒 커널 미들웨어는 **가장 안쪽**이다. 바깥의 `TenantScopeMiddleware` 가 매장을
+        #    확정한 뒤에 봉투를 조립해야 하고, `ReviewGate` 보다 안쪽이어야 emit_signal
+        #    판정을 가로채지 않는다(그 도구는 우리 것이 아니다).
+        if self.kernel_middleware is None:
+            return base
+        return (*base, self.kernel_middleware)
 
     @property
     def online_tools(self) -> list[BaseTool]:
-        return [*self.retrieval_tools, self.signal_tool]
+        return [*self.retrieval_tools, self.signal_tool, *self.kernel_tools]
 
 
 def build_container(  # noqa: PLR0913
@@ -104,6 +128,8 @@ def build_container(  # noqa: PLR0913
     case_ids: CaseIdFactory | None = None,
     notifier: NotifierPort | None = None,
     stale_sources: FreshnessProbe | None = None,
+    kernel_tools: Sequence[BaseTool] | None = None,
+    kernel_middleware: AgentMiddleware[Any, Any] | None = None,
 ) -> Container:
     """설정을 읽고 저장소·조회·검토 계층을 조립한다.
 
@@ -132,7 +158,8 @@ def build_container(  # noqa: PLR0913
 
     Raises:
         pydantic.ValidationError: `review_model`이 `analyst_model`과 같을 때(설계서 7.1).
-        RuntimeError: 카탈로그 항목에 저장소 경로가 선언되지 않았을 때.
+        RuntimeError: 카탈로그 항목에 저장소 경로가 선언되지 않았을 때, 또는
+            `kernel_tools`·`kernel_middleware` 중 **하나만** 주입됐을 때.
     """
     _assert_catalog_is_fully_mapped()
 
@@ -190,6 +217,16 @@ def build_container(  # noqa: PLR0913
     # TenantScope는 실제 호출된 툴에만 store_id를 주입한다.
     scoped_names = retrieval_tool_names() | {EMIT_SIGNAL_TOOL, EXECUTE_TOOL}
 
+    # 🔒 **도구와 미들웨어는 짝이다.** 하나만 있으면 둘 다 나쁘다 — 도구만 있으면 모델이
+    #    부르는 순간 스텁이 `RuntimeError` 를 내고(조립 결함이 런타임에 터진다), 미들웨어만
+    #    있으면 아무도 그 도구를 못 골라 **아무 일도 일어나지 않는다.** 뒤쪽이 특히 나쁘다:
+    #    예외가 없어서 "에이전트가 안 쓰기로 했다" 와 구별되지 않는다.
+    if bool(kernel_tools) != (kernel_middleware is not None):
+        raise RuntimeError(
+            "kernel_tools 와 kernel_middleware 는 함께 주입한다 — "
+            f"tools={bool(kernel_tools)} middleware={kernel_middleware is not None}"
+        )
+
     return Container(
         settings=resolved_settings,
         store=resolved_store,
@@ -202,6 +239,8 @@ def build_container(  # noqa: PLR0913
         review_gate=ReviewGate(use_cases=make_review),
         review_use_cases=make_review,
         store_scoped_tool_names=scoped_names,
+        kernel_tools=tuple(kernel_tools or ()),
+        kernel_middleware=kernel_middleware,
     )
 
 

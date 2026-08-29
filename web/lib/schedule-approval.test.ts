@@ -75,13 +75,19 @@ describe('approvalRequestOutcome', () => {
       201,
       preparation({
         linkageStatus: 'blocked',
-        linkageReason: 'kakao_alimtalk connector is not bound',
+        // 🔒 **파이썬 리터럴 그대로**다(`schedules.py`). 종전 픽스처는 `; no runtime run
+        //    was created` 를 잘라 적고 있어서, 번역 표와 대조하는 순간 어긋났다 — 픽스처가
+        //    실물보다 관대하면 그 테스트는 아무것도 지키지 않는다.
+        linkageReason: 'kakao_alimtalk connector is not bound; no runtime run was created',
         usable: false,
       }),
     );
     expect(outcome.kind).toBe('blocked');
     expect(outcome.message).toContain('실행이 막혀 있음');
-    expect(outcome.message).toContain('kakao_alimtalk connector is not bound');
+    // 🔴 종전에는 영문 진단이 **그대로** 나갔다. 지원이 원인을 가르는 데 이 한 줄이
+    //    필요한 것은 맞지만, 같은 문장을 점주도 읽는다 — 한글이면 둘 다 읽는다.
+    expect(outcome.message).toContain('알림톡 연결이 아직 등록되지 않아');
+    expect(outcome.message).not.toMatch(/[A-Za-z]{2,}/);
     expect(outcome.message).toContain('나타나지 않을 수 있습니다');
   });
 
@@ -106,8 +112,10 @@ describe('approvalRequestOutcome', () => {
     expect(outcome.kind).toBe('queued');
     expect(outcome.message).toContain('아직 승인 검토함에는 올라가지 않았습니다');
     expect(outcome.message).not.toContain('올라갔습니다');
-    // 🔒 상류 진단을 그대로 실어 준다 — 지원이 이 한 줄로 원인을 가른다.
-    expect(outcome.message).toContain('approval and outbox do not exist yet');
+    // 🔒 상류 진단은 **한글로 옮겨서** 실어 준다 — 지원이 이 한 줄로 원인을 가르는 것은
+    //    그대로이고, 점주도 같은 문장을 읽을 수 있게 됐다(2026-08-27).
+    expect(outcome.message).toContain('승인 항목은 아직 만들어지지 않았습니다');
+    expect(outcome.message).not.toMatch(/[A-Za-z]{2,}/);
     // 🔴 **약속하지 않는다.** 자동 처리 경로가 끊긴 동안 "처리된 뒤에 나타납니다" 는
     //    지켜지지 않을 약속이다.
     expect(outcome.message).not.toContain('처리된 뒤에 나타납니다');
@@ -120,11 +128,15 @@ describe('approvalRequestOutcome', () => {
       201,
       preparation({
         linkageStatus: 'unavailable',
-        linkageReason: 'deployment has no runtime artifact for this capability',
+        linkageReason:
+          'deployment has no runtime artifact for this capability; '
+          + 'the request is recorded but nothing will execute it',
       }),
     );
     expect(outcome.kind).toBe('blocked');
     expect(outcome.message).toContain('실행 연결 없음');
+    expect(outcome.message).toContain('실행할 배포본이 아직 없습니다');
+    expect(outcome.message).not.toMatch(/[A-Za-z]{2,}/);
     expect(outcome.message).not.toContain('잠시 뒤');
   });
 

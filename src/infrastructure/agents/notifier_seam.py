@@ -118,7 +118,17 @@ class ChannelBoundNotifier:
                 {"id": identity.actor_id},
                 # `ref`는 인앱과 outbox가 **같은 중복 판정**을 쓰게 한다(PLAN_46 Phase 2).
                 # 두 경로가 각자 키를 만들면 같은 알림이 한쪽에서만 걸러진다.
-                {"title": title, "text": body, "ref": _notify_key(run_id, payload_hash)},
+                #
+                # 🔒 `run_id`를 **따로 싣는다** (PLAN_60 P4). `ref` 안에도 들어 있지만
+                #    (`agent-notify:{run_id}:{hash}`) 그것을 문자열에서 다시 꺼내면
+                #    키 형식이 조인 계약이 된다 — 접두사를 바꾸는 순간 브리핑이 조용히
+                #    0행이 되고 증상은 *"알림이 안 뜬다"* 하나뿐이다.
+                {
+                    "title": title,
+                    "text": body,
+                    "ref": _notify_key(run_id, payload_hash),
+                    "run_id": run_id,
+                },
                 self.channel,
             )
             status = str(getattr(result, "status", "unknown"))

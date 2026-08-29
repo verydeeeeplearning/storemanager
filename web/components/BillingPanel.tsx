@@ -100,8 +100,18 @@ export function BillingPanel({ state, billableStores }: { state: string; billabl
       ) : null}
       {/* 🔒 **해지는 두 번 누르게 한다.** 되돌리려면 결제를 다시 등록해야 하고 그 사이
           유료 기능이 잠긴다 — 실수로 한 번 눌러 잠기는 일이 없어야 한다.
-          ⚠️ 이미 해지된 상태에서는 보여 주지 않는다. 눌러도 409 인 버튼은 결정이 아니다. */}
-      {view.canRegister && state !== 'CANCELLED' ? (
+          ⚠️ 이미 해지된 상태에서는 보여 주지 않는다. 눌러도 409 인 버튼은 결정이 아니다.
+
+          🔴 **2026-08-27: 여기가 `view.canRegister && state !== 'CANCELLED'` 였다.**
+             `canRegister` 는 *"결제수단을 등록·교체할 일이 있는가"* 이고 `PAYMENT_ACTIVE`
+             에서 `false` 다. 그래서 해지 버튼이 **거절·연체에서만** 뜨고, 구독이 살아
+             있는 유일한 상태에서 사라졌다 — 조건이 정확히 뒤집혀 있었다. 라이브 확인
+             결과 `/settings/billing` 의 버튼 개수가 **0** 이었고, 백엔드
+             `POST /v1/billing/subscriptions/cancel` 와 BFF 허용목록·확인 2단계 UI 는
+             전부 서 있었다. 도달 조건 한 줄만 없었다([[readers-without-a-writer]]).
+          🔒 이제 도메인 전이표에서 나온 `canCancel` 하나만 본다 — 상태를 여기서 다시
+             세면 그 순간 판정이 두 곳이 된다. */}
+      {view.canCancel ? (
         confirming ? (
           <div className="actions">
             <button

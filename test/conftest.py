@@ -160,6 +160,11 @@ _DB_TABLES = (
     "notification_deliveries",
     "pos_webhook_events",
     "pos_connections",
+    # GRO-01 리뷰 웹훅 (진단 A13). 🔒 이벤트가 연결을 복합 FK 로 참조하므로
+    #    **자식이 먼저**다 — 순서를 뒤집으면 CASCADE 에 기대게 되고, 부모가
+    #    안 더러운 실행에서는 자식 행이 다음 테스트로 샌다.
+    "review_webhook_events",
+    "review_connections",
     "consent_records",
     "break_glass_grants",
     "tenant_memberships",

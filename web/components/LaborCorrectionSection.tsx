@@ -12,6 +12,7 @@ import {
   type CorrectionView,
   type DecisionResult,
 } from '@/lib/labor-correction-types';
+import { memberLabel, parseAssignableMembers, type AssignableMember } from '@/lib/staff-tasks';
 
 /**
  * F04 근태 예외 inbox + A2 정정 검토 (PLAN_40C §4.4·§4.7 `/labor` 화면).
@@ -39,6 +40,19 @@ function monthRange(month: string): { from: string; to: string } {
 
 export function LaborCorrectionSection({ storeId, month }: Props) {
   const [view, setView] = useState<AttendanceExceptionsView | null>(null);
+  /**
+   * 🔴 **`직원` 열에 uuid 가 그대로 찍혔다** (라이브 실측 2026-08-27).
+   *
+   * 근태 행의 주인은 인증 주체 id 이고, 명부(`/api/members`)는 그 값을 **일부러 싣지
+   * 않는다**(C4 Phase 6 privacy 단언). 이름은 `/api/assignable-members` 가 준다 —
+   * 같은 화면의 `StoreAttendanceLedger` 는 이미 그렇게 하고 있었고 이 구획만 그 호출을
+   * 하지 않았다. 그래서 점주는 한 화면에서 같은 사람을 이름과 uuid 로 두 번 봤다.
+   *
+   * 🔒 **호출을 새로 설계하지 않는다** — 원장이 쓰는 것과 같은 경로·같은 파서·같은
+   *    `memberLabel` 을 쓴다. 여기서 이름 짓는 규칙을 따로 만들면 어휘가 두 벌이 된다
+   *    ([[sync-list-cannot-count-itself]]).
+   */
+  const [members, setMembers] = useState<readonly AssignableMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [correction, setCorrection] = useState<CorrectionView | null>(null);
@@ -46,6 +60,27 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
   const [decision, setDecision] = useState<DecisionResult | null>(null);
   const [decisionReason, setDecisionReason] = useState('');
   const [deciding, setDeciding] = useState(false);
+
+  /**
+   * 이름만 따로 읽는다.
+   *
+   * ⚠️ **이름을 못 받았다고 예외를 감추지 않는다.** 부수적인 문 하나가 급여에 닿는
+   *    주된 정보를 통째로 가리면 안 된다 — 그때는 최후 수단으로 식별자를 쓴다(빈 칸보다
+   *    낫다). 그래서 이 실패는 `load` 의 실패로 올라가지 않는다.
+   */
+  const loadMembers = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const response = await fetch(
+        `/api/assignable-members?storeId=${encodeURIComponent(storeId)}`,
+        { cache: 'no-store', signal },
+      );
+      const payload: unknown = response.ok ? await response.json().catch(() => null) : null;
+      const parsed = parseAssignableMembers(payload);
+      if (!signal?.aborted) setMembers(parsed ?? []);
+    } catch {
+      if (!signal?.aborted) setMembers([]);
+    }
+  }, [storeId]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true); setError('');
@@ -80,8 +115,9 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
     if (!storeId) return;
     const controller = new AbortController();
     void load(controller.signal);
+    void loadMembers(controller.signal);
     return () => controller.abort();
-  }, [load, storeId]);
+  }, [load, loadMembers, storeId]);
 
   async function openCorrection(correctionId: string) {
     setCorrectionLoading(true); setError(''); setDecision(null);
@@ -128,6 +164,12 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
     }
   }
 
+  /** 인증 주체 id → 사람이 읽는 이름. 못 찾으면 id 를 그대로 쓴다(빈 칸보다 낫다). */
+  function staffName(staffId: string): string {
+    const member = members.find((each) => each.assigneeId === staffId);
+    return member ? memberLabel(member) : staffId;
+  }
+
   return (
     <section className="labor-corrections" aria-label="근태 예외 검토">
       <div className="panel-title-row">
@@ -165,7 +207,9 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
                 locked: item.payrollImpact,
                 cells: {
                   date: item.workDate,
-                  who: <b>{item.staffId}</b>,
+                  // 🔒 명부에 없으면 **행을 버리지 않고** 식별자를 쓴다 — 행이 사라지면
+                  //    그 사람은 근태 예외가 없는 것으로 보인다.
+                  who: <b>{staffName(item.staffId)}</b>,
                   what: (
                     <>
                       {TYPE_LABEL[item.type] ?? item.type}
@@ -203,7 +247,8 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
       {correction ? (
         <section className="correction-detail" aria-label="정정 요청 상세">
           <div className="panel-title-row">
-            <h3 className="panel-title">정정 요청 · {correction.staffId}</h3>
+            {/* 🔒 같은 결함이 이 제목에도 있었다 — 표만 고치면 상세를 열었을 때 다시 uuid 다. */}
+            <h3 className="panel-title">정정 요청 · {staffName(correction.staffId)}</h3>
             <span className="status">A2 사람 검토 · v{correction.version} · {correction.state}</span>
           </div>
           <article className="list-row">

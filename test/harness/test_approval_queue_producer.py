@@ -48,6 +48,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.capability_catalog import CAPABILITY_CATALOG
 from src.infrastructure.agents.instructions import (
     EXECUTING_CAPABILITIES,
@@ -60,10 +61,17 @@ from src.infrastructure.kernel.policy_hook import TOOL_SPECS
 _ROOT = Path(__file__).resolve().parents[2]
 _COMPOSITION = _ROOT / "src" / "infrastructure" / "composition.py"
 
-#: T4 착수 시 켤 대상. **지금은 켜지 않는다** — 아래 `_T4_PREREQUISITES` 참조.
-_STAGED_FOR_T4 = frozenset({"exe01", "peo02"})
+#: 집행형으로 **켜진** capability. ✅ `exe01` 2026-08-26 (PLAN_58 Phase 6).
+_EXECUTING_NOW = frozenset({"exe01"})
+
+#: 문구는 있으나 아직 안 켠 대상. 🔴 이유는 문구가 아니라 **관측**이다 —
+#: `peo02` 는 근무 예정·출퇴근이 `/store/operations/` 에 실려 있지 않다
+#: (`instructions.STAGED_EXECUTING_INSTRUCTIONS` docstring 에 근거와 실측치).
+_STAGED_NEXT = frozenset({"peo02"})
 
 #: 집행을 켜려면 **넷이 함께** 움직인다. 2026-08-24 에 둘만 고쳐서 깨졌다.
+#: ⚠️ 4번은 `exe01` 에 대해 **아직 안 끝났다**(PLAN_58 Phase 7) — 아래
+#:    `test_the_approval_chain_is_the_remaining_gap` 가 그 공백을 등재한다.
 _T4_PREREQUISITES = (
     "TOOL_SPECS/TOOL_SCHEMAS 에 `agent_execute` 등록 (이름은 executor_seam 이 봉투에 쓰는 것)",
     "capability_catalog.tool_names 에 선언",
@@ -169,33 +177,58 @@ def test_the_predicate_and_the_set_never_disagree() -> None:
     )
 
 
-def test_execution_is_staged_not_merely_unstarted() -> None:
-    """🔒 **부재를 구별해 적는다.** 집행 집합이 비어 있다는 사실만으로는 *"아직 시작 안
-    했다"* 와 *"조건을 기다린다"* 가 구별되지 않는다. 문구는 이미 써 뒀다는 것이 그 차이다.
+def test_what_is_on_and_what_is_waiting_stay_separate() -> None:
+    """🔒 **켜진 것과 기다리는 것을 구별해 적는다.**
+
+    ✅ `exe01` 은 2026-08-26 에 켜졌다(PLAN_58 Phase 6).
+
+    🔴 `peo02` 가 기다리는 이유는 **문구가 아니라 관측**이다. 그 지시문은
+       *"근무 예정과 실제 출퇴근 기록을 대조합니다"* 로 시작하는데 `/store/operations/`
+       에는 **점검 기록만** 실려 있다(PLAN_58 Phase 5). 그 상태로 켜면 근태 조회가
+       점검 기록을 받고, `EXHAUSTIVE` 라 *"출퇴근 기록 없음"* 으로 읽혀
+       **멀쩡히 출근한 직원에게 확인 요청이 나간다.**
+
+    ⚠️ 그래서 이 테스트는 "언제 켜도 되는가" 를 관측 유무로 묶는다 — 켜는 쪽이 쉬워
+       보이면 누군가 켠다.
     """
 
-    assert EXECUTING_CAPABILITIES == frozenset(), (
-        "집행형이 켜졌다. 켜는 것 자체는 계획된 일이지만 **넷이 함께** 움직여야 한다: "
-        + " / ".join(_T4_PREREQUISITES)
+    assert EXECUTING_CAPABILITIES == _EXECUTING_NOW, (
+        f"집행 집합이 {sorted(EXECUTING_CAPABILITIES)} 로 바뀌었다. 켜고 끄는 것 자체는 "
+        "계획된 일이지만 **넷이 함께** 움직여야 한다: " + " / ".join(_T4_PREREQUISITES)
     )
-    assert set(STAGED_EXECUTING_INSTRUCTIONS) == _STAGED_FOR_T4, (
-        "T4 대상이 바뀌었다. 문구가 준비된 capability 와 켤 대상은 같아야 한다 — "
-        "어긋나면 켤 때 지시문 없는 capability 가 fail-closed 로 조용히 안 돈다."
+    assert set(STAGED_EXECUTING_INSTRUCTIONS) == _STAGED_NEXT, (
+        f"대기열이 {sorted(STAGED_EXECUTING_INSTRUCTIONS)} 로 바뀌었다. 켠 것은 대기열에서 "
+        "내려가고, 남은 것은 **왜 남는지**가 지시문 docstring 에 적혀 있어야 한다."
     )
+    # 🔒 켜진 것과 기다리는 것은 겹치지 않는다 — 겹치면 어느 쪽이 사실인지 갈린다.
+    assert not (_EXECUTING_NOW & _STAGED_NEXT), "같은 capability 가 켜짐과 대기에 동시에 있다"
 
 
-def test_the_execution_tool_itself_does_not_exist_yet() -> None:
+def test_the_execution_tool_is_registered_under_exactly_one_name() -> None:
     """🔴 **2026-08-24 의 실제 결함을 고정한다.**
 
-    카탈로그가 `"execute"` 를 선언했는데 그 이름은 `TOOL_SPECS` 에 없었다. 선언은
+    그때 카탈로그가 `"execute"` 를 선언했는데 그 이름은 `TOOL_SPECS` 에 없었다. 선언은
     문법적으로 멀쩡하고, 좁은 실행(`test/harness`)에서는 초록이다.
+
+    ✅ 2026-08-26 에 `agent_execute` 로 등재했다. 🔒 **옛 이름은 돌아오면 안 된다** —
+       둘 다 등록되면 카탈로그·봉투·등록부가 서로 다른 이름을 써도 전부 통과한다.
     """
 
-    for name in ("execute", "agent_execute"):
-        assert name not in TOOL_SPECS, (
-            f"`{name}` 도구가 등록됐다 — T4 착수 신호다. `EXECUTING_CAPABILITIES` 와 "
-            "카탈로그를 같은 커밋에서 함께 열고, A+C 승인 사슬을 먼저 확인해라."
-        )
+    assert "agent_execute" in TOOL_SPECS, (
+        "집행 도구가 등록부에서 사라졌다 — 카탈로그가 실재하지 않는 도구를 선언하게 되고, "
+        "그 capability 는 `StaticToolRegistry.resolve` 가 None 이라 통째로 못 돈다."
+    )
+    assert "execute" not in TOOL_SPECS, (
+        "옛 이름 `execute` 가 다시 등록됐다. 이름이 둘이면 어긋남을 아무도 못 잡는다 — "
+        "`test/harness/test_execute_tool_name_is_one_name.py` 를 먼저 읽어라."
+    )
+
+    # 🔒 R3 여야 위임 상한(R1)이 두 번째 방어선이 된다. R2 이하로 낮추면 자식에게
+    #    내려갈 수 있게 되고, 그러면 방어선이 다시 이름 차단 하나뿐이다.
+    assert TOOL_SPECS["agent_execute"].action_risk_tier is ActionRiskTier.R3, (
+        f"집행 도구가 {TOOL_SPECS['agent_execute'].action_risk_tier} 로 낮아졌다 — "
+        "subagent 상한이 R1 이므로 R2 이하가 되면 자식에게 위임 가능해진다."
+    )
 
     # 🔒 양성 대조 — 등록부가 비어 있어서 위가 참인 것이 아니다.
     assert "propose_manual" in TOOL_SPECS, "TOOL_SPECS 가 비었다 — 위 단언이 공허하다"
@@ -234,7 +267,7 @@ def test_lab01_and_peo01_are_excluded_for_different_reasons() -> None:
         assert "agent_execute" not in definition.tool_names
 
     # ── 양성 대조 — 제외가 "전부 제외"와 구별된다 ────────────────────────────
-    assert _STAGED_FOR_T4 & set(STAGED_EXECUTING_INSTRUCTIONS), (
+    assert _STAGED_NEXT & set(STAGED_EXECUTING_INSTRUCTIONS), (
         "양성 대조 실패: T4 대기열이 비었다. 아무것도 준비돼 있지 않다면 위 제외 단언은 "
         "아무것도 지키고 있지 않다."
     )

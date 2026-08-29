@@ -100,20 +100,91 @@ def _dsn() -> str:
 
 
 def cancel_abandoned_runs(dsn: str) -> int:
-    """버려진 실행을 취소로 닫고, 닫은 건수를 돌려준다."""
+    """버려진 실행을 취소로 닫고, **그 실행이 남긴 승인 요청도 함께 닫는다**.
+
+    ## 🔴 run 만 닫으면 승인 행이 쌓인다 (2026-08-26, PLAN_58 Phase 7)
+
+    집행이 켜지기 전에는 에이전트가 승인 행을 만들지 않아 이 문제가 없었다. 지금은
+    `exe01` run 하나가 `approval_requests` 한 줄을 만든다 — run 만 취소하면 그 줄은
+    `pending` 인 채 영원히 남는다.
+
+    ⚠️ **화면에는 안 보인다.** 검토함 질의가 `run.status='waiting_approval'` 을 조인
+       조건으로 걸기 때문에, 취소된 run 의 승인은 조용히 사라진다. 그래서 이 누수는
+       화면을 아무리 봐도 발견되지 않고 표에서만 자란다 — 그리고 *"승인 요청 몇 건"* 을
+       세는 검사가 실행 횟수를 세게 된다(실측: 2회 시드 후 2행, 기대 1행).
+
+    🔒 지우지 않고 **취소로 닫는다.** `approval_requests` 는 인가 결정의 기록이라
+       삭제하면 "승인한 적 없음" 과 "기록이 지워짐" 이 구별되지 않는다.
+
+    🔴 **그리고 승인을 기다리는 run 은 버려진 것이 아니다.** 아래 두 문장이 서로를
+       무효로 만들고 있었다 — 승인 행은 살리고 그 run 은 취소해, 매 실행마다 고아
+       pending 승인이 한 줄씩 생겼다. 살릴 조건은 *지금 사람이 누를 수 있는가* 다.
+    """
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        # 🔒 **`waiting_approval` 이 아닌 모든 run 의 pending 승인**을 닫는다.
+        #
+        #    ⚠️ 처음엔 `_OPEN_STATUSES` 로만 걸렀는데, 그러면 **이미 취소된 run 의 고아
+        #       승인**이 남는다(실측: 리셋 뒤에도 `pending` 1행). 그 행은 화면에 안 보이므로
+        #       (조인 조건이 `run.status='waiting_approval'`) 아무도 발견하지 못한 채
+        #       표에서만 자라고, *"승인 요청 몇 건"* 검사가 실행 횟수를 세게 된다.
+        #
+        # 🔒 조건을 **여집합**으로 적는다 — 닫을 상태를 손으로 열거하면 상태가 하나 늘 때
+        #    조용히 낡는다([[sync-list-cannot-count-itself]]). 살릴 상태는 정확히 하나다:
+        #    사람이 지금 승인할 수 있는 `waiting_approval`.
         cur.execute(
             """
-            UPDATE graph_runs
+            UPDATE approval_requests approval
+               SET status = 'cancelled'
+             WHERE approval.tenant_id = %s
+               AND approval.status = 'pending'
+               AND NOT EXISTS (
+                     SELECT 1 FROM graph_runs run
+                      WHERE run.tenant_id = approval.tenant_id
+                        AND run.run_id = approval.run_id
+                        AND run.status = 'waiting_approval'
+                   )
+            """,
+            (_DEMO_TENANT_ID,),
+        )
+        closed_approvals = cur.rowcount
+        # 🔴 **사람이 승인할 수 있는 run 은 버려진 것이 아니다** (2026-08-26).
+        #
+        #    바로 위 문장은 `waiting_approval` run 의 승인 행을 **살려 두는데**, 그 다음
+        #    이 문장이 그 run 을 취소해 버렸다. 두 문장이 서로를 무효로 만든 것이다 —
+        #    결과는 매 실행마다 **고아 pending 승인 한 줄**이고, 그 줄은 화면에 안 보인다
+        #    (검토함 조인이 `run.status='waiting_approval'`). 시연 DB 에서 실제로 그
+        #    상태를 봤다([[sync-list-cannot-count-itself]] 의 짝이 어긋난 형태).
+        #
+        # 🔒 살릴 조건을 **행동으로** 적는다: *지금 사람이 누를 수 있는가*. 시드가 만든
+        #    것인지로 가르지 않는다 — 그러면 리셋이 시드의 내부 사정을 알아야 하고,
+        #    시드가 키를 바꾸면 조용히 낡는다.
+        #
+        # ⚠️ 승인 행이 **없는** `waiting_approval` 은 계속 취소한다. 그것은 다리가
+        #    끊긴 채 멈춘 run 이고(PLAN_58 Phase 7 이전 상태), 브리핑에서 실제로
+        #    `자동 처리 중 1` 로 뜬다 — 즉 이 리셋이 원래 잡으려던 바로 그 잔여물이다.
+        cur.execute(
+            """
+            UPDATE graph_runs run
                SET status = 'cancelled',
                    termination_reason = 'cancelled',
                    run_version = run_version + 1,
                    updated_at = now()
-             WHERE tenant_id = %s
-               AND status = ANY(%s)
+             WHERE run.tenant_id = %s
+               AND run.status = ANY(%s)
+               AND NOT (
+                     run.status = 'waiting_approval'
+                     AND EXISTS (
+                           SELECT 1 FROM approval_requests pending
+                            WHERE pending.tenant_id = run.tenant_id
+                              AND pending.run_id = run.run_id
+                              AND pending.status = 'pending'
+                         )
+                   )
             """,
             (_DEMO_TENANT_ID, list(_OPEN_STATUSES)),
         )
+        if closed_approvals:
+            print(f"  딸린 승인 요청 {closed_approvals}건도 함께 닫았다")
         return cur.rowcount
 
 

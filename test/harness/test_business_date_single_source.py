@@ -99,16 +99,96 @@ def _strip_comments(text: str) -> str:
 
 
 #: `Intl.DateTimeFormat('en-CA', …)` — `en-CA` 는 `YYYY-MM-DD` 를 뜻하는 이 레포의 관용이다.
-_FORMATTER = re.compile(r"DateTimeFormat\(\s*['\"]en-CA['\"]")
+_FORMATTER = re.compile(r"DateTimeFormat\(\s*['\"]en-CA['\"]\s*,")
+
+#: 영업일 **키**를 이루는 세 조각. 셋이 함께 있어야 `YYYY-MM-DD` 가 나온다.
+_DATE_PARTS = ("year", "month", "day")
+
+
+def _option_object(body: str, at: int) -> str:
+    """`DateTimeFormat('en-CA', { … })` 의 옵션 객체를 괄호 균형으로 떼어낸다."""
+
+    start = body.find("{", at)
+    if start == -1:
+        return ""
+    depth = 0
+    for index in range(start, len(body)):
+        if body[index] == "{":
+            depth += 1
+        elif body[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return body[start : index + 1]
+    return body[start:]
+
+
+def _builds_a_business_date(body: str) -> bool:
+    """`en-CA` + 서울 + **연·월·일 전부** 인 포맷터가 있는가.
+
+    🔴 종전에는 `en-CA` 이기만 하면 셌다. 그러자 화면 표기 단일 출처
+       (`web/lib/display-date.ts`, PLAN_59 Phase 8)가 걸렸다 — 거기 `en-CA` 는
+       **연도만**(`올해인가` 판정)과 **월일만**(차트 축)이라 영업일 키를 만들지
+       않는다. 그 둘을 영업일로 세면 이 센서가 지키려던 문장이 흐려진다.
+
+    🔒 그래서 세 조각이 **함께** 있을 때만 영업일로 센다 — 그것이 `YYYY-MM-DD` 를
+       만드는 조건이고, 이 센서가 막으려는 것이 바로 그 값의 두 번째 생산자다.
+    """
+
+    if "Asia/Seoul" not in body:
+        return False
+    for match in _FORMATTER.finditer(body):
+        options = _option_object(body, match.end())
+        if all(f"{part}:" in options.replace(" ", "") for part in _DATE_PARTS):
+            return True
+    return False
 
 
 def _formatter_files() -> tuple[str, ...]:
     hits = []
     for path in _sources():
         body = _strip_comments(path.read_text(encoding="utf-8"))
-        if _FORMATTER.search(body) and "Asia/Seoul" in body:
+        if _builds_a_business_date(body):
             hits.append(path.relative_to(_ROOT).as_posix())
     return tuple(sorted(hits))
+
+
+def test_the_detector_tells_a_business_date_from_a_date_part() -> None:
+    """🔒 양성·음성 대조 — 탐지기가 넓으면 위 단언이 **없는 결함**에 발화한다."""
+
+    whole = (
+        "new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', "
+        "year: 'numeric', month: '2-digit', day: '2-digit' })"
+    )
+    assert _builds_a_business_date(whole)
+
+    # 음성 — 조각만 뽑는 포맷터는 영업일이 아니다. 실제로 `display-date.ts` 가 이 둘을 쓴다.
+    year_only = "new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric' })"
+    tick = (
+        "new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', "
+        "month: '2-digit', day: '2-digit' })"
+    )
+    assert not _builds_a_business_date(year_only)
+    assert not _builds_a_business_date(tick)
+
+    # 음성 — 서울이 아니면 이 센서의 대상이 아니다.
+    assert not _builds_a_business_date(
+        "new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' })"
+    )
+
+
+def test_the_display_single_source_is_not_counted_as_a_business_date() -> None:
+    """🔒 **면제가 아니라 사실이다.** 화면 표기 단일 출처가 실재하고, 그것이 영업일을
+    만들지 않는다는 것을 못박는다 — 나중에 거기서 연·월·일을 함께 뽑기 시작하면
+    이 단언이 먼저 빨개진다.
+    """
+
+    display = _ROOT / "web/lib/display-date.ts"
+    assert display.exists(), "화면 날짜 단일 출처가 사라졌다 — PLAN_59 Phase 8"
+    body = _strip_comments(display.read_text(encoding="utf-8"))
+    assert "Asia/Seoul" in body, "화면 표기가 서울 기준이 아니게 됐다"
+    assert not _builds_a_business_date(body), (
+        f"화면 표기 단일 출처가 영업일 키까지 만들기 시작했다 — `{_SPECIFIER}` 를 쓰라."
+    )
 
 
 def test_the_parser_finds_the_one_we_know_about() -> None:

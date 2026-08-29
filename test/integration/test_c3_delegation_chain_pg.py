@@ -21,10 +21,12 @@ C3 의 여섯 Phase 는 각각 자기 조각을 초록으로 만들었다. 그�
       → 다른 행위자의 승인 → outbox job
       → executor 가 그 job 을 **읽어** 영수증을 돌려준다(새로 만들지 않는다)
 
-## 이 사슬이 production 에서 아직 흐르지 않는 지점
+## production 이 이 사슬에 **들어오는** 지점 (PLAN_58 Phase 7)
 
-마지막 단언이 그것을 등재한다. 배선이 아니라 **권위 계약**이 비어 있다 —
-어느 capability 도 `execute` 를 선언하지 않았고, 그래서 concierge 그래프가 조립되지 않는다.
+오랫동안 여기에는 부재가 적혀 있었다 — *"이 사슬은 손이 executor 를 부를 때만 흐른다"*.
+2026-08-26 에 `exe01` 집행이 열리며 그 문장이 거짓이 됐다. 그래서 ④ 를 손조립에서
+**driver 진입**으로 바꿨다: HITL 은 도구가 실행되기 **전에** 멈추므로, 승인 행을 만드는
+것은 도구가 아니라 driver 의 다리(`AgentGraphDriver.stage_for`)다.
 """
 
 from __future__ import annotations
@@ -42,15 +44,14 @@ from src.domain.services.delegation_policy import (
     DelegationScope,
     create_delegation_policy_version,
 )
-from src.infrastructure.agents.executor_seam import (
-    APPROVAL_RECEIPT_PREFIX,
-    OUTBOX_RECEIPT_PREFIX,
-)
+from src.infrastructure.agents.executor_seam import OUTBOX_RECEIPT_PREFIX
+from src.infrastructure.agents.tick_driver import AgentGraphDriver
 from src.infrastructure.api.product_approvals import PostgresProductApprovalService
 from src.infrastructure.kernel.policy_hook import (
     TOOL_SPECS,
     StaticToolPolicyGateway,
 )
+from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
 from src.infrastructure.persistence.delegation_policy_repository import (
@@ -62,6 +63,7 @@ from src.infrastructure.runtime.executable_digest import current_executable_dige
 
 from test.builders import make_tool_call
 from test.conftest import _APP_DSN
+from test.support import interrupts
 
 pytestmark = [pytest.mark.integration]
 
@@ -74,7 +76,10 @@ _ALLOWED = "state_query"
 _REQUESTER = "44444444-4444-4444-4444-444444444444"
 _APPROVER = "55555555-5555-5555-5555-555555555555"
 _DEPLOY = "c3-chain"
-_SENTENCE = "근무표 확정 — 다음 주 성수점 근무표를 직원에게 확정 통보합니다."
+_ACTION = "근무표 확정"
+_DETAIL = "다음 주 성수점 근무표를 직원에게 확정 통보합니다."
+# 검토함이 보여 주는 문장 — 점주가 읽고 누르는 그것이다.
+_SENTENCE = f"{_ACTION} — {_DETAIL}"
 
 _ARGUMENTS: dict[str, dict[str, object]] = {
     _FORBIDDEN: {"preparation_ref": "prep:c3-chain"},
@@ -265,16 +270,36 @@ def test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders(
     allowed = gateway.authorize(_call(_ALLOWED, state.identity), snapshot)
     assert allowed.kind != "DENY", f"금지하지 않은 도구가 막혔다: {allowed.reason}"
 
-    # ── ④ 승인 생산자 (Phase 3·4) + 읽을 수 있는 문장 (Phase 6) ─────────────
+    # ── ④ /tick 이 이 사슬에 **들어오는** 자리 (Phase 3·4·6 + PLAN_58 Phase 7) ──
+    # 🔴 예전엔 여기서 executor 를 손으로 불렀고, 파일 끝에 *"production 은 여기 못 온다"*
+    #    를 부재로 등재해 뒀다. 이제 온다 — 그러니 그 진입로로 태운다.
+    #    HITL 은 도구가 **실행되기 전에** 멈추므로 승인 행을 만드는 것은 도구가 아니라
+    #    driver 의 다리다. 그 다리가 없던 동안 run 은 `waiting_approval` 인데
+    #    `approval_requests` 는 0행이었고, **양쪽 다 자기 관점에서 참**이었다.
     executor = build_run_executor(app_conn_factory)(_Ctx(run_id, store_id), scope)
-    receipt = executor.execute(
-        store_id, "근무표 확정", "다음 주 성수점 근무표를 직원에게 확정 통보합니다."
+    outcome = AgentGraphDriver(
+        graph=interrupts.InterruptingGraph(action=_ACTION, detail=_DETAIL),
+        context_for=lambda _c, _s: None,
+        initial_input=lambda _c, _s: {"messages": []},
+        # 🔒 composition 이 넘기는 것과 **같은 모양**이다. 조립이 실제로 이것을 넘기는지는
+        #    `test_tick_driver_composition` 이 따로 본다(그 자리가 오래 무검증이었다).
+        stage_for=lambda _c, _s, action, detail: executor.stage(action=action, detail=detail),
+    )(ClaimedRun(run_id=run_id, run_version=0, status="created"), scope)
+    assert outcome.termination_reason == "waiting_approval", outcome
+
+    with app_conn_factory() as conn, conn.transaction():
+        scope.apply(conn)
+        staged = conn.execute(
+            "SELECT count(*) FROM approval_requests WHERE run_id=%s", (run_id,)
+        ).fetchone()[0]
+    assert staged == 1, (
+        f"인터럽트 하나에 승인 행이 {staged}개다 — 0이면 다리가 없는 것이고(그때 run 은 "
+        f"영원히 대기한다), 2 이상이면 매 tick 새 행이 쌓여 점주가 같은 것을 여러 번 본다."
     )
-    assert receipt.startswith(APPROVAL_RECEIPT_PREFIX), receipt
 
     # ⚠️ 검토함은 `run.status='waiting_approval'` 인 승인만 보여 준다 — 승인을 기다리며
-    #    멈춘 run 만 사람에게 내민다는 뜻이다. production 에서는 그래프가 park 하며 이
-    #    전이를 만든다. 여기서는 그 층을 태우지 않으므로 전이만 재현한다.
+    #    멈춘 run 만 사람에게 내민다는 뜻이다. driver 는 판정만 돌려주고 그 전이를 쓰는
+    #    것은 `/tick` 이므로, 여기서는 그 한 줄만 재현한다.
     with app_conn_factory() as conn, conn.transaction():
         scope.apply(conn)
         conn.execute("UPDATE graph_runs SET status='waiting_approval' WHERE run_id=%s", (run_id,))
@@ -302,9 +327,7 @@ def test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders(
         item["preview_hash"],
     )
 
-    settled = executor.execute(
-        store_id, "근무표 확정", "다음 주 성수점 근무표를 직원에게 확정 통보합니다."
-    )
+    settled = executor.execute(store_id, _ACTION, _DETAIL)
     assert settled.startswith(OUTBOX_RECEIPT_PREFIX), settled
 
     with app_conn_factory() as conn, conn.transaction():
@@ -317,23 +340,26 @@ def test_the_delegation_chain_runs_end_to_end_through_the_assembled_builders(
     assert settled == f"{OUTBOX_RECEIPT_PREFIX}{jobs[0][0]}"
 
 
-def test_the_chain_is_not_reachable_in_production_yet_and_that_is_registered() -> None:
-    """⬜ 위 사슬은 **손이 executor 를 부를 때만** 흐른다.
+def test_the_chain_is_entered_by_production_and_going_dark_again_is_loud() -> None:
+    """⬜ 이 자리에는 2026-08-26 까지 **부재**가 적혀 있었다.
 
-    production 에서는 `/tick` 이 그래프를 돌리고, 그 그래프가 concierge 인지 patrol 인지는
-    `executes(capability)` 가 정한다. 지금 그 매핑은 비어 있으므로 **집행 도구가 발화하지
-    않고**, 따라서 승인 행도 생기지 않는다.
+    *"어느 capability 도 집행 도구를 선언하지 않아 concierge 그래프가 조립되지 않는다"* —
+    배선이 아니라 **권위 계약**이 비어 있다는 등재였다. 이제 `exe01` 이 그것을 선언하고,
+    위 사슬은 driver 진입까지 실제로 흐른다.
 
-    🔒 배선이 아니라 **권위 계약**이 비어 있다는 것이 요점이다. 이름 하나를 매핑에 넣으면서
-       카탈로그(`tool_names`)와 지시문을 함께 고치지 않으면, 카탈로그가 선언하지 않은 도구가
-       에이전트에게 쥐어진다 — 도너 경로는 `ToolPolicyGateway` 를 지나지 않는다.
+    🔒 그래서 등재를 **반대 방향으로** 남긴다. 집행 집합이 다시 비면:
+
+      · 그래프에 집행 도구가 실리지 않는다 → 인터럽트가 없다 → 승인 행이 없다
+      · 검토함의 0행은 *"승인할 것이 없다"* 와 **구별되지 않는다** — 오류도 배지도 없다
+      · 위 사슬 테스트는 executor 를 직접 들고 있으므로 **여전히 초록**이다
+
+    한 번 겪은 상태다([[register-gaps-as-sensors]]). 그래서 빈 집합이 조용히 지나가지
+    않게 한다 — 끄는 것이 옳은 결정일 수는 있어도 **조용한** 결정이어서는 안 된다.
     """
 
-    from src.domain.services.capability_catalog import CAPABILITY_CATALOG
     from src.infrastructure.agents.instructions import EXECUTING_CAPABILITIES
 
-    assert EXECUTING_CAPABILITIES == frozenset(), (
-        f"집행 capability 가 {sorted(EXECUTING_CAPABILITIES)} 로 열렸다 — 이 사슬이 "
-        f"production 에서 흐르기 시작했다는 뜻이다. 위 테스트를 `/tick` 관통으로 넓혀라."
+    assert EXECUTING_CAPABILITIES, (
+        "집행 capability 가 하나도 없다 — 위 사슬은 production 에서 다시 도달 불가다. "
+        "의도한 것이라면 이 테스트를 그렇게 고쳐 적어라(침묵으로 두지 마라)."
     )
-    assert not any("execute" in item.tool_names for item in CAPABILITY_CATALOG.values())

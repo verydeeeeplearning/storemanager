@@ -525,16 +525,37 @@ jobs:
 - Supabase managed는 `CREATE EXTENSION age` 미허용 가능성 高 + AGE는 session GUC(`search_path=ag_catalog`)가 필요해 transaction pooler(6543)·`TenantScope` GUC와 충돌. Cloud SQL도 AGE 미지원.
 - LightRAG 4스토어는 GUC-RLS 훅 미노출 → 운영 DB에 섞으면 RLS 보장 깨짐. **별도 DB로 분리하면 운영 RLS 무결성 유지 + AGE 자유 사용.**
 
-**배포 파라미터 스케치** (Phase 4 확장 — gcloud):
+**배포 파라미터** — ✅ **스케치가 아니라 실물이다** (2026-08-29, 진단 A10). `backend-deploy.yml` 이 워커 이미지를 빌드·push 하고 Job 둘과 Scheduler 둘을 만든다. 🔴 그전까지 이 절은 *설계였고 배포 워크플로에 `okf` 문자열이 **0건**이었다 — 업로드가 `pending` 으로 쌓이고 파기 요청은 표시에서 멈춘 채 KP 인덱스에 문서가 남았다. 둘 다 오류가 아니라 침묵이다:
 ```text
 kp-db        : GCE VM (또는 컨테이너) PG16 + AGE + pgvector, region=asia-northeast3, 직결 5432
                백업: PITR/스냅샷(self-managed). 접근: api·ingest만(VPC 내부, 공개 IP 없음)
-ingest-job   : Cloud Run Job, --set-secrets, VPC connector(egress-0), CPU(초기)·GPU(옵션)
-               트리거: outbox/run_queue due → job 실행 (PLAN_27 T6 async)
+이미지        : store-os-okf-worker — deploy/local/ingest-worker/Dockerfile 로 빌드해
+               Artifact Registry 로 push, Job 은 **다이제스트**로 고정.
+               ⚠ 경로의 `local` 은 낡은 이름이다(그 Dockerfile 자체가 운영용이라 적는다).
+               🔒 API 이미지로 대신할 수 없다 — MinerU 파서 모델을 빌드 시점에 굽는다.
+okf-ingest   : Cloud Run Job, cpu=4 mem=8Gi task-timeout=60m, --command python
+               --args /app/scripts/run_okf_ingest_worker.py
+               Scheduler `*/10 * * * *` (Asia/Seoul). 큐가 비면 claim 0건으로 즉시 끝난다.
+okf-purge    : **같은 이미지, 다른 command** — /app/scripts/run_okf_purge_worker.py
+               cpu=1 mem=2Gi task-timeout=15m, Scheduler `*/5 * * * *`.
+               🔒 인입보다 **자주** 친다: 비용 0이고 늦으면 법적 의무가 밀린다.
+               한 프로세스로 합치지 않는 이유도 같다 — 파기가 임베딩을 기다리면 안 된다.
+               (`test_the_purge_loop_is_never_rarer_than_the_ingest_loop` 가 고정)
+               트리거: Cloud Scheduler → Run Admin API `:run` (OAuth). outbox 아님 —
+               워커가 `okf_ingest_jobs` 를 직접 claim 한다.
 embed/rerank : 서울 in-VPC 관리형 엔드포인트(self-host KURE/ko-reranker HTTP 또는 Vertex AI asia-northeast3),
                ModelGateway 경유. in-region·DPA·no-retention. 모델·dim 색인 전 동결(R3, 관리형은 버전 핀 필수)
 networking   : api/ingest ↔ kp-db ↔ embedding 전부 in-VPC. 외부 model egress 0 (5경로 차단, PLAN_32 §4)
-secrets      : KP_DATABASE_URL·임베딩/parser 설정 = 런타임 주입(이미지 비-bake)
+secrets      : KP_DATABASE_URL(**쓰기**) = `GCP_KP_INGEST_SECRET_REF`, 이 두 Job 에만.
+               🔒 API 서비스에는 주지 않는다 — 거기 있는 `KP_APP_DATABASE_URL` 은 읽기다.
+               쓰기 DSN 을 상시 표면에 두면 인입 워커에만 있어야 할 권위가 넓어진다
+               (`test_the_kp_write_dsn_reaches_only_the_okf_jobs` 가 고정).
+               STOREOS_MIGRATION_DSN(소유자 롤) — 워커는 **전 테넌트**를 claim 한다.
+               app DSN 폴백 없음: 폴백은 '설정 누락'을 '조용히 0건'으로 바꾼다.
+⚠ 취약점 게이트  : 워커 이미지에는 **걸지 않았다**. torch·MinerU 등 수 GB ML 스택이라
+               HIGH/CRITICAL 차단을 그대로 걸면 우리가 못 고치는 CVE 로 배포가 상시 막힌다.
+               보안 판단이므로 사람이 정한다 — 그 부재를
+               `test_the_okf_worker_image_is_not_vulnerability_gated_and_we_said_so` 가 등재한다.
 ```
 
 > ⚠ **잔여(P0 confirmation, 설계는 GO 고정)**: ① ✅ **해소(2026-06-26)** — AGE 실설치/`create_graph` 동작 로컬 docker(`deploy/local/compose.yaml` kp-db, `pgvector/pgvector:pg16`+AGE `release/PG16/1.5.0`)에서 실측: `age 1.5.0`·`vector 0.8.3` 설치·`create_graph`·cypher 정점/간선(한글 라벨)·pgvector 코사인거리 전부 GREEN ② `POSTGRES_WORKSPACE` 동적 주입 vs 테넌트별 인스턴스 풀 확정(PLAN_32 D3) ③ raganything/lightrag 버전 핀(P0 lockfile) ④ MinerU CPU 처리량 측정 후 GPU 전환 시점. 메커니즘 상세는 PLAN_32 P0~P1.

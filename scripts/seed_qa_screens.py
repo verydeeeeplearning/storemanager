@@ -426,8 +426,11 @@ def seed_dossier(opportunity_id: str, dsn: str) -> dict[str, str]:
        계약이 바뀔 때 시드만 조용히 어긋난다. `GET` 이 그 값을 이미 내준다.
 
     ⚠️ 이 라우트는 **snake_case** 다. 옆 라우트들이 camelCase 여서 짐작이 틀린다.
+
+    🔒 `store_id` 는 **필수**다(2026-08-27). 상세가 매장 자격까지 판정하도록 바뀌었고,
+       안 넘기면 422 다 — 그 422 는 여기서 *"기회 조회 실패"* 로만 보인다.
     """
-    status, body = call("GET", f"/v1/grants/opportunities/{opportunity_id}")
+    status, body = call("GET", f"/v1/grants/opportunities/{opportunity_id}?storeId={STORE_A}")
     version = _dig(body, "source_version") if isinstance(body, dict) else None
     if not version:
         print(f"  ! 기회 조회 실패 {status}: {str(body)[:200]}")

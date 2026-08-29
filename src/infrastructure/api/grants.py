@@ -32,6 +32,7 @@ from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
 from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.grant_match import (
     EligibilityRuleStatus,
+    GrantEligibilityAssessment,
     GrantProfileFacts,
     days_to_deadline,
     explain_eligibility,
@@ -612,6 +613,47 @@ def _grant(row: dict[str, Any]) -> Grant:
     )
 
 
+def _preparation_block_reasons(
+    grant: Grant,
+    *,
+    assessment: GrantEligibilityAssessment,
+    deadline: date | None,
+    stale: bool,
+    freshness_missing: tuple[str, ...],
+    expired: bool,
+) -> tuple[str, ...]:
+    """서류 준비를 막는 사유 — **목록과 상세가 같은 함수로** 센다.
+
+    🔴 **한쪽이 자격을 세지 않고 있었다** (라이브 실측 2026-08-27). 목록(`matches`)은
+       `explain_eligibility` 를 돌려 *"조건에 맞지 않음"* 을 냈는데, 상세(`opportunity`)는
+       매장을 받지 않아 신선도·마감·신뢰도만 보고 `preparation_allowed=True` 를 냈다.
+       그래서 대구 매장으로 부산 공고를 열면 목록은 *"아직 만들 수 없습니다"*, 상세는
+       *"만들 수 있습니다"* + 활성화된 준비 시작 버튼이었다.
+
+    ⚠️ 그 버튼은 눌러도 100% 실패한다 — 실제 생성 경로(`create_dossier`)는 자격을 보고
+       `InvalidValue` 를 던진다. 즉 없던 것은 권한이 아니라 **일관성**이었고, 점주에게는
+       "되는 줄 알았는데 안 되는" 형태로만 보였다([[ui-capability-vs-backend-authority]]).
+
+    🔒 그래서 사유 목록을 두 벌로 들지 않는다. 두 표면이 같은 답을 하는지는
+       `test_grant_opportunity_detail_agrees_with_the_match_list` 가 **맞대어** 확인한다 —
+       사유 이름을 테스트에 다시 적으면 그것은 검사가 아니라 정의가 된다.
+    """
+    reasons: list[str] = []
+    if assessment.status != "pass":
+        reasons.append(f"eligibility_{assessment.status}")
+    if deadline is None:
+        reasons.append("deadline_missing_or_invalid")
+    if stale:
+        reasons.append("source_stale_or_unversioned")
+    if grant.confidence < DRAFT_CONFIDENCE_THRESHOLD:
+        reasons.append("confidence_below_draft_threshold")
+    if expired:
+        reasons.append("deadline_passed")
+    reasons.extend(f"missing_{field}" for field in freshness_missing)
+    # 🔒 중복 제거는 하되 **순서는 유지**한다 — 화면이 첫 사유를 대표로 쓸 수 있다.
+    return tuple(dict.fromkeys(reasons))
+
+
 class PostgresGrantService:
     """Membership-scoped F06 projection over official catalog and store profile."""
 
@@ -1002,19 +1044,18 @@ class PostgresGrantService:
             if status is not None and assessment.status != status:
                 continue
             observed, stale_after, stale, freshness_missing = _freshness(row, now=now)
-            draft_reasons: list[str] = []
-            if assessment.status != "pass":
-                draft_reasons.append(f"eligibility_{assessment.status}")
-            if deadline is None:
-                draft_reasons.append("deadline_missing_or_invalid")
-            if stale:
-                draft_reasons.append("source_stale_or_unversioned")
-            # stale은 바로 위에서 이미 사유로 잡았으므로 여기서는 confidence만 본다.
-            # (과거 `can_generate_draft(...)` 바깥 가드가 있었으나 반환값을 판정에 쓰지
-            #  않아 이 한 줄과 완전히 동치였다 — 진단 #21)
-            if grant.confidence < DRAFT_CONFIDENCE_THRESHOLD:
-                draft_reasons.append("confidence_below_draft_threshold")
-            draft_reasons.extend(f"missing_{field}" for field in freshness_missing)
+            # 🔒 상세와 **같은 함수**다. 사유 목록이 두 벌이면 한쪽만 고쳐지는 날이 오고,
+            #    그때 점주는 목록과 상세에서 반대 안내를 받는다(실제로 그랬다).
+            # ⚠️ `expired=False` — 마감이 지난 공고는 위에서 이미 `continue` 로 빠졌다.
+            #    여기서 다시 세면 목록에 절대 오지 않는 사유가 계약에 실린다.
+            draft_reasons = _preparation_block_reasons(
+                grant,
+                assessment=assessment,
+                deadline=deadline,
+                stale=stale,
+                freshness_missing=freshness_missing,
+                expired=False,
+            )
             by_status: dict[EligibilityRuleStatus, tuple[str, ...]] = {
                 "pass": tuple(rule.field for rule in assessment.rules if rule.status == "pass"),
                 "fail": tuple(rule.field for rule in assessment.rules if rule.status == "fail"),
@@ -1057,7 +1098,7 @@ class PostgresGrantService:
                     stale_after=stale_after,
                     is_stale=stale,
                     draft_allowed=not draft_reasons,
-                    draft_block_reasons=tuple(dict.fromkeys(draft_reasons)),
+                    draft_block_reasons=draft_reasons,
                     source_refs=(grant.source_url,),
                 )
             )
@@ -1093,8 +1134,15 @@ class PostgresGrantService:
         )
 
     def opportunity(
-        self, identity: ProductIdentity, *, opportunity_id: str
+        self, identity: ProductIdentity, *, opportunity_id: str, store_id: str
     ) -> GrantOpportunityFeatureEnvelopeDTO:
+        """공고 상세 — **매장 자격까지 판정한다.**
+
+        🔴 `store_id` 가 없던 것이 이 표면의 결함이었다(2026-08-27). 매장을 모르면
+           자격을 볼 수 없고, 그래서 조치 버튼이 붙어 있는 화면이 *"만들 수 있습니다"* 만
+           말했다. 인자를 **선택으로 두지 않는다** — 안 넘기면 그 순간 옛 동작(자격 무시)이
+           기본값으로 되살아난다([[hard-fail-default-needs-a-supplier]]).
+        """
         now = self._clock_now()
         if now.tzinfo is None or now.utcoffset() is None:
             raise InvalidValue("grant projection clock must be timezone-aware")
@@ -1102,7 +1150,16 @@ class PostgresGrantService:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                self._require_membership(cur, identity)
+                # 🔒 매장을 **받기만 하고 검사하지 않으면** 요청이 곧 조회 범위가 된다.
+                self._require_membership(cur, identity, store_id=store_id)
+                cur.execute(
+                    "SELECT id::text, biz_type, region, annual_revenue_krw, employee_count "
+                    "FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
+                    (identity.tenant_id, store_id),
+                )
+                store = cur.fetchone()
+                if store is None:
+                    raise PermissionDenied("store is outside the tenant scope")
                 cur.execute(
                     "SELECT id::text, tenant_id::text, external_id, title, source, "
                     "source_url, source_type, trust_level, injection_policy, confidence, "
@@ -1120,15 +1177,15 @@ class PostgresGrantService:
         observed, stale_after, stale, freshness_missing = _freshness(row, now=now)
         deadline = _deadline(grant.apply_end)
         expired = deadline is not None and deadline < now.date()
-        reasons = list(f"missing_{field}" for field in freshness_missing)
-        if deadline is None:
-            reasons.append("deadline_missing_or_invalid")
-        if stale:
-            reasons.append("source_stale_or_unversioned")
-        if grant.confidence < DRAFT_CONFIDENCE_THRESHOLD:
-            reasons.append("confidence_below_draft_threshold")
-        if expired:
-            reasons.append("deadline_passed")
+        # 🔴 여기서 자격을 보지 않아 목록과 반대로 말했다 — 이제 목록과 **같은 함수**다.
+        reasons = _preparation_block_reasons(
+            grant,
+            assessment=explain_eligibility(self._profile(dict(store)), grant),
+            deadline=deadline,
+            stale=stale,
+            freshness_missing=freshness_missing,
+            expired=expired,
+        )
         return GrantOpportunityFeatureEnvelopeDTO(
             data=GrantOpportunityDTO(
                 opportunity_id=str(row["id"]),
@@ -1152,7 +1209,7 @@ class PostgresGrantService:
                 is_stale=stale,
                 citations=(grant.source_url,),
                 preparation_allowed=not reasons,
-                preparation_block_reasons=tuple(dict.fromkeys(reasons)),
+                preparation_block_reasons=reasons,
             ),
             primary_capability_id="mon03",
             contributing_capability_refs=(),
@@ -2074,11 +2131,17 @@ def create_grant_router(
         response_model=GrantOpportunityFeatureEnvelopeDTO,
     )
     def opportunity(
-        request: Request, opportunity_id: Annotated[str, Field(min_length=1, max_length=500)]
+        request: Request,
+        opportunity_id: Annotated[str, Field(min_length=1, max_length=500)],
+        # 🔒 **필수다.** 자격 판정에 매장이 필요하고, 선택으로 두면 안 넘긴 호출자가
+        #    조용히 옛 동작(자격 무시)으로 떨어진다 — 그것이 이 결함이었다.
+        store_id: Annotated[UUID, Query(alias="storeId")],
     ) -> GrantOpportunityFeatureEnvelopeDTO:
         try:
             actor = identity(request)
-            return configured().opportunity(actor, opportunity_id=opportunity_id)
+            return configured().opportunity(
+                actor, opportunity_id=opportunity_id, store_id=str(store_id)
+            )
         except Exception as exc:
             translate(exc)
 

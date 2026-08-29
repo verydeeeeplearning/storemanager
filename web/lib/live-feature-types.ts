@@ -518,8 +518,29 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
         meta: warnings.join(' · ') || '결정론 계산 검토 초안',
       };
     });
+    /**
+     * 이 달 인건비 **총액** (진단 A12 · S11).
+     *
+     * 🔴 카드는 직원별 금액을 이미 그리는데 *"다 합치면 얼마인가"* 에는 아무도 답하지
+     *    않았다. 그것이 점주가 이 화면에 오는 이유이고, 지표 줄이 세던 것은 **개수**뿐이었다.
+     *
+     * 🔒 **한 명이라도 가려져 있으면 합계를 내지 않는다.** 보이는 것만 더한 수는 총액이
+     *    아니라 부분합인데 화면에서는 똑같이 생겼다 — 그리고 그 차이는 사장님이 자금을
+     *    잡을 때 드러난다. 검수 게이트가 금액을 가리는 이유(`amounts_exposable`)를
+     *    합계가 우회하면 게이트를 우회하는 것과 같다.
+     */
+    const grossValues = drafts.map((item) => item.gross);
+    const allExposed = grossValues.every(
+      (value) => typeof value === 'number' && Number.isFinite(value),
+    );
+    const total = allExposed
+      ? krw((grossValues as number[]).reduce((sum, value) => sum + value, 0))
+      : '검수 전 비공개';
     return view([
       { label: '상태', value: state },
+      // ⚠️ 초안이 0건일 때는 `0원` 이 아니라 **아직 계산하지 않음**이다. 둘을 같은
+      //    문자열로 말하면 "인건비가 0원인 달"과 "아직 안 돌린 달"이 구별되지 않는다.
+      { label: '인건비 총액', value: drafts.length === 0 ? '아직 계산 전' : total },
       { label: '검토 초안', value: String(drafts.length) },
       { label: '차단 사유', value: String(blockers.length), tone: blockers.length ? 'warn' : 'good' },
     ], cards, [

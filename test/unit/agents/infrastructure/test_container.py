@@ -12,6 +12,7 @@ from src.infrastructure.agents.config.container import build_container
 from src.infrastructure.agents.config.settings import Settings
 from src.infrastructure.agents.persistence import paths
 from src.infrastructure.agents.persistence.backend import searcher_permissions
+from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
 from src.infrastructure.agents.tools.retrieval import retrieval_tool_names
 
 
@@ -55,7 +56,7 @@ class TestRetrievalWiring:
     def test_execute_is_store_scoped_for_concierge(self) -> None:
         # execute도 매장 스코프다 — concierge가 이 툴을 더할 때 store_id가 주입돼야 한다.
         container = build_container(store=InMemoryStore())
-        assert "execute" in container.tenant_scope.tool_names
+        assert EXECUTE_TOOL in container.tenant_scope.tool_names
 
     def test_online_tools_are_retrieval_plus_signal(self) -> None:
         container = build_container(store=InMemoryStore())

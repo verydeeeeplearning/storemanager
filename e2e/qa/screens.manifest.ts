@@ -134,7 +134,10 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { route: '/store/incidents/[incidentId]', title: '사고 상세', seedKey: 'incidentId' },
   { route: '/store/inquiries', title: '고객 문의' },
   { route: '/store/inquiries/[caseId]', title: '문의 상세', seedKey: 'customerCaseId' },
-  { route: '/store/inventory', title: '재고·발주' },
+  // 🔒 화면이 선언한 제목 그대로다 — 가운뎃점 **양옆에 공백이 있다**. 허브 카드는
+  //    `재고·발주`(붙임)라 눈으로는 같아 보이는데 `_declared_title` 은 글자로 대조한다.
+  //    반대로 바꾸면(화면을 카드에 맞추면) 마스크가 제품 문구처럼 굳는다.
+  { route: '/store/inventory', title: '재고 · 발주' },
   { route: '/store/margin', title: '마진 분석' },
   {
     route: '/store/orders/[proposalId]',

@@ -99,20 +99,43 @@ def test_out_of_scope_wins_over_margin_words() -> None:
 # ── 공백 등재 ────────────────────────────────────────────────────────────────
 
 
-def test_model_backed_classifier_does_not_exist_yet() -> None:
-    """⚠️ **아직 규칙 분류기 하나뿐이다.**
+def test_both_classifiers_agree_on_the_questions_the_rules_do_cover() -> None:
+    """✅ 공백이 닫혔다 (PLAN_58 Phase 3) — 이제 **합의**를 잰다.
 
-    모델 분류기(`ModelIntentClassifier`)를 만들면 이 테스트가 빨개진다. 그때 할 일:
-      1. 이 단언을 지우고 두 분류기의 **동일 질문 합의** 테스트로 바꾼다
-      2. composition 에서 게이트웨이가 있으면 모델, 없으면 규칙으로 떨어지게 배선한다
-      3. 규칙 분류기는 fallback 으로 **남긴다** — 키가 없다고 표면이 죽으면 안 된다
+    구 판본은 *"모델 분류기가 아직 없다"* 를 단언하며 세 단계를 지시했다. 그대로 했다:
+      1. ~~부재 단언~~ → 이 합의 테스트
+      2. composition 배선 — `build_assistant_model_context` (게이트웨이 없으면 `None`)
+      3. 규칙 분류기는 **fallback 으로 남았다** — 키 없는 환경에서 표면이 죽지 않는다
+
+    🔒 **왜 합의를 재나.** 규칙이 확실히 아는 질문에서 둘이 갈리면, 모델을 켜고 끄는 것만으로
+       점주가 **다른 화면**을 보게 된다. 규칙이 `UNCLEAR` 인 자리(모델이 더 잘하는 자리)는
+       당연히 갈려도 되므로 **규칙이 확신하는 것만** 비교한다.
+
+    ⚠️ 여기서 모델을 실제로 부르지 않는다 — 부르면 이 파일이 키·네트워크에 묶인다.
+       모델 쪽 계약은 `test_assistant_model_classifier.py` 가 대역으로 잰다.
+
+    🔴 **그리고 구 센서는 이 변화를 못 잡았을 것이다.** `dir(assistant)` 를 봤는데 그것은
+       `__init__.py` 가 import 한 것만 비춘다 — 새 분류기를 서브모듈에 두면 **초록인 채로**
+       남는다(실측: 만들고 나서도 통과했다). 열거 도구의 성질이 결론을 만든 자리다
+       ([[grep-shaped-conclusions]]). 그래서 아래는 모듈 표면이 아니라 **동작**을 잰다.
     """
-    from src.infrastructure import assistant
+    from src.infrastructure.assistant import ModelIntentClassifier
 
-    exported = {name for name in dir(assistant) if name.endswith("Classifier")}
-    assert exported == {"KeywordIntentClassifier"}, (
-        "모델 분류기가 생겼다면 위 docstring 의 3단계를 따라 이 센서를 갱신해라"
-    )
+    assert ModelIntentClassifier is not None
+
+    confident = [
+        ("칠곡점 마진 얼마예요?", QueryIntent.STORE_MARGIN),
+        ("매장별 마진 비교해줘", QueryIntent.MARGIN_RANKING),
+        ("칠곡점 마진 왜 낮아요?", QueryIntent.MARGIN_CAUSE),
+        ("오늘 뭐부터 봐야 해요?", QueryIntent.OPEN_CASES),
+        ("매장 몇 개예요?", QueryIntent.STORE_LIST),
+        ("급여 대비 마진 알려줘", QueryIntent.OUT_OF_SCOPE),
+    ]
+    for question, expected in confident:
+        assert _c(question).intent is expected, (
+            f"규칙이 확신하던 {question!r} 의 분류가 바뀌었다 — 모델을 끄면 점주가 "
+            "다른 화면을 보게 된다"
+        )
 
 
 def test_reader_never_reports_unknown_today() -> None:

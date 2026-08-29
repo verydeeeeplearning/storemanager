@@ -50,6 +50,7 @@ sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
 from scripts.run_local_dev_api import DEV_ACTOR_ID, DEV_STORE_ID, DEV_TENANT_ID  # noqa: E402
 from src.application.use_cases.product_actions import ProductIdentity  # noqa: E402
+from src.domain.agents.value_objects.ids import StoreId  # noqa: E402
 from src.domain.entities.manager_case import ManagerCaseKind  # noqa: E402
 
 # 🔒 상태 문자열을 손으로 적지 않는다 — 제품이 철자를 바꾸면 시드가 조용히 빗나간다.
@@ -81,6 +82,16 @@ from src.domain.value_objects.manager import (  # noqa: E402
 
 # 🔒 종착지 목록은 도메인이 소유한다(손으로 적으면 새 상태가 조용히 빠진다).
 from src.domain.value_objects.run_state import TERMINAL_STATES  # noqa: E402
+from src.infrastructure.agents.persistence.observation_projection import (  # noqa: E402
+    CriterionFact,
+    ObservationProjector,
+)
+from src.infrastructure.agents.persistence.observation_source import (  # noqa: E402
+    read_manual_check_facts,
+    read_notice_facts,
+    read_store_facts,
+)
+from src.infrastructure.agents.store_seam import PostgresTenantStore  # noqa: E402
 from src.infrastructure.api.operations import (  # noqa: E402
     AUTO_ASSIGN_FEATURE_ID,
     PostgresOperationsService,
@@ -993,15 +1004,56 @@ def seed_grants_catalog(dsn: str) -> None:
     """
     spec = GRANT_SOURCES["bizinfo"]
     today = SEOUL_TODAY
+    #: 🔴 **실재하는 기업마당 공고다** (2026-08-27 교체, 사용자 지시).
+    #:
+    #: 종전에는 지어낸 3건에 `bizinfo.go.kr/demo/{external_id}` 를 붙였다. 도메인이
+    #: **진짜**라 「공고 원문 보기」는 정상 동작해 기업마당까지 갔고, 거기서 **404** 를
+    #: 받았다(실측). 시연에서 *"기업마당 공고를 가져와 자격을 판정한다"* 고 말한 직후에
+    #: 뜨는 404 라, 링크 하나가 아니라 **그 주장 전체**를 무너뜨린다.
+    #:
+    #: 🔒 제목·지역·마감을 **공고 원문 그대로** 옮긴다. 링크가 살아난 만큼 화면과 원문이
+    #:    어긋나는 것이 더 잘 보이므로, 여기서 지어내면 고치기 전보다 나빠진다.
+    #: 🥇 각 `pblancId` 는 상세 페이지가 200 이고 본문에 그 공고 고유 문구가 있는 것까지
+    #:    확인하고 골랐다 — 200 만으로는 "그 공고인가" 를 답하지 못한다.
+    #: ⚠️ **마감이 실제 날짜라 지나면 목록에서 사라진다**(`excluded_expired_count` 로 빠진다).
+    #:    시연이 아래 날짜 뒤라면 살아 있는 공고로 다시 골라야 한다.
+    #: ⚠️ 오늘 기업마당 목록에 **부산 공고가 0건**이라 부산 매장(5곳)을 고르면 3건 모두
+    #:    `조건에 맞지 않음` 이다. 지어내지 않기로 한 대가이고, 판정 자체는 정직하다.
     rows = [
-        ("cs9-grant-daegu-cafe", "대구 소상공인 카페 시설개선 지원", "대구", 45),
-        ("cs9-grant-busan-rent", "부산 소상공인 임차료 지원", "부산", 30),
-        ("cs9-grant-smart-store", "스마트상점 기술보급 사업", None, 60),
+        # 대구 매장(7곳)과 지역이 맞는다 → `걸리는 조건 없음`.
+        (
+            "PBLN_000000000125848",
+            "[대구] 2026년 대구식품산업 인재양성 및 마케팅지원사업"
+            " 국내 식품 박람회 공동부스 참가업체 모집 공고",
+            "대구",
+            date(2026, 9, 10),
+        ),
+        (
+            "PBLN_000000000125837",
+            "[대구] 2026년 지역현안 해결형 R&D 과제기획 및 지원사업 신규과제 공고",
+            "대구",
+            date(2026, 9, 11),
+        ),
+        # 업종은 맞는데 지역이 다르다 → `조건에 맞지 않음 · 지역`. 시연의 대조군이다.
+        (
+            "PBLN_000000000125845",
+            "[충남] 공주시 2026년 착한가격업소 소규모 시설개선 지원사업 공고",
+            "충남",
+            date(2026, 9, 11),
+        ),
     ]
     with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        # 🔒 **구 시연 행까지 함께 지운다.** 안 지우면 없는 주소를 가진 3행이 그대로 남아
+        #    교체가 아니라 **추가**가 되고, 목록에 404 링크가 다시 섞인다.
         cur.execute("DELETE FROM grants_catalog WHERE external_id LIKE 'cs9-grant-%%'")
-        for external_id, title, region, days_left in rows:
-            deadline = NOW + timedelta(days=days_left)
+        cur.execute(
+            "DELETE FROM grants_catalog WHERE external_id = ANY(%s)",
+            ([row[0] for row in rows],),
+        )
+        for external_id, title, region, apply_end_date in rows:
+            # 공고의 접수 마감일 끝(서울 기준). 상대 일수를 쓰면 화면의 마감일이 원문과
+            # 어긋나므로, 여기서만은 고정 날짜가 맞다.
+            deadline = datetime.combine(apply_end_date, time.max, tzinfo=SEOUL)
             cur.execute(
                 "INSERT INTO grants_catalog(id, tenant_id, source, biz_type, region, deadline, "
                 "external_id, title, source_url, source_type, trust_level, injection_policy, "
@@ -1016,7 +1068,10 @@ def seed_grants_catalog(dsn: str) -> None:
                     deadline,
                     external_id,
                     title,
-                    f"https://www.bizinfo.go.kr/demo/{external_id}",
+                    # 🔴 기업마당 **실제 상세 경로**다. 종전의 `/demo/{id}` 는 기업마당에
+                    #    없는 경로라 404 였다(도메인만 진짜였다).
+                    "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do"
+                    f"?pblancId={external_id}",
                     spec.source_type,
                     spec.trust_level,
                     spec.injection_policy,
@@ -1028,8 +1083,11 @@ def seed_grants_catalog(dsn: str) -> None:
                     #    화면은 `422 invalid_grant_data` 를 받는다. 세 행이 전부 같은
                     #    이유로 무효였는데, 응답은 어느 행이 문제인지 말하지 않는다 —
                     #    행을 하나씩 숨겨 가며 좁혔다.
+                    # 🔒 접수 시작일은 화면에 나오지 않는다(마감만 그린다). 공고 원문의
+                    #    시작일을 그대로 쓰면 **아직 열리지 않은 공고**(예: 09-09 시작)가
+                    #    생겨 매칭 동작이 달라지므로, 여기만 오늘로 둔다.
                     today.strftime("%Y%m%d"),
-                    deadline.date().strftime("%Y%m%d"),
+                    apply_end_date.strftime("%Y%m%d"),
                 ),
             )
 
@@ -1189,8 +1247,15 @@ def seed_inventory(ids: dict[str, str]) -> None:
                 "storeId": ids[store_name],
                 "observedAt": (NOW - timedelta(hours=2)).isoformat().replace("+00:00", "Z"),
                 "sourceMode": "USER_INPUT",
-                "sourceWatermark": f"cs9-demo-inv-{store_name}",
-                "idempotencyKey": f"cs9-demo-inv-{store_name}",
+                # 🔴 **멱등키에 날짜가 없으면 시드가 자기 재고를 영영 갱신하지 못한다**
+                #    (2026-08-27 실측). 처음 심은 스냅샷이 계속 재사용돼 `observed_at` 이
+                #    사흘 전에 멈췄고, 정책의 `freshness_max_hours=24` 를 넘겨 **전 품목이
+                #    `판단 불가`** 로 떨어졌다. 화면은 *"재고 기록이 오래돼 지금 값으로 보기
+                #    어렵습니다"* 라고 **정확히** 말했으므로 제품 결함처럼 보이지도 않는다.
+                # 🔒 날짜를 물리면 하루 안에서는 여전히 멱등이고(재실행이 안전하다), 날이
+                #    바뀌면 새로 심는다 — 시연 자산의 다른 것들과 같은 규칙이다.
+                "sourceWatermark": f"cs9-demo-inv-{store_name}-{SEOUL_TODAY.isoformat()}",
+                "idempotencyKey": f"cs9-demo-inv-{store_name}-{SEOUL_TODAY.isoformat()}",
                 "lines": [
                     {
                         "sku": sku,
@@ -1938,6 +2003,374 @@ def seed_manual_checks(dsn: str, store_id: str) -> None:
     print(f"  점검 사진 {made}건 · 판정 {judged}건 (통과 3 · 재확인 1 · 미이행 1)")
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# 에이전트 관측 저장소 — 제품 표를 **에이전트가 읽는 모양**으로 투영한다 (PLAN_58 Phase 5).
+#
+# 🔴 이것이 없는 동안 `agent_store` 는 **0행**이었다(실측 2026-08-26). 에이전트의 사실
+#    입력은 제품 표가 아니라 이 저장소인데 쓰는 코드가 통째로 없었다. 그래서 도구마다
+#    `absent` 가 돌아왔고, 지시문은 그때 *"기준을 못 찾으면 그대로 두십시오"* 를 택한다 —
+#    **설계대로 동작한 결과가 빈 화면**이라 어떤 센서도 말하지 않았다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+#: 점검 기준 — **내가 쓴다**([[demo-data-is-mine-to-author]]).
+#:
+#: 🔒 기준에는 **제품 writer 가 없다.** 비즈 문서가 이것을 *"개발 없이 값만 넣으면 되는 것"*
+#:    (설정 항목)으로 분류해 뒀고, 그 설정 화면은 아직 없다. 그래서 지금은 시드가 정본이다.
+#:    `test/unit/test_agent_criteria_have_no_product_writer.py` 가 그 공백을 등재한다 —
+#:    설정 화면이 생기면 그 테스트가 빨개지고, 여기를 지우라고 말한다.
+#:
+#: 🥇 **통과하는 기준을 하나 넣는다.** 위반만 넣으면 에이전트가 "전부 위반" 이라고 말해도
+#:    구별이 안 된다. 오픈 점검은 실제로 제출돼 있으므로(09:00·10:00) 대조군이 된다.
+#: (기준 id, 제목, 요구사항)
+DEMO_CRITERIA: list[tuple[str, str, str]] = [
+    (
+        "open-checklist",
+        "오픈 점검",
+        "오픈 체크리스트는 영업일마다 사진으로 제출한다. "
+        "대상 항목은 '오픈 냉장고 온도'와 '원두 보관 상태'다.",
+    ),
+    (
+        "closing-checklist",
+        "마감 점검",
+        "마감 체크리스트는 영업일마다 사진으로 제출한다. "
+        "대상 항목은 '마감 시재 확인'과 '마감 문단속'이다. "
+        "기록이 없으면 제출되지 않은 것으로 본다.",
+    ),
+    (
+        "resubmit-on-fail",
+        "미이행·재확인 재제출",
+        "점주 판정이 '미이행' 또는 '재확인 필요'인 항목은 담당자가 같은 영업일 안에 다시 제출한다.",
+    ),
+]
+
+#: 🔒 기준을 받는 매장. **12곳 전부가 아니다** — 그리고 그것이 의도다.
+#:
+#: ⚠️ 나머지 11곳은 `manual_checks` 가 **0행**이다(실측). 조회 카탈로그가 `EXHAUSTIVE` 라
+#:    빈 결과는 곧 *"제출되지 않았다"* 이므로, 기준까지 주면 에이전트는 11곳 전부를
+#:    위반으로 판정한다 — **데이터가 없는 것을 위반으로 바꾸는** 셈이다.
+#:    기준을 주지 않으면 지시문이 *"기준을 못 찾으면 요청하지 말고 그대로 두십시오"* 로
+#:    떨어진다. 그 fail-closed 경로가 여기서 실제로 발화한다.
+CRITERIA_STORES: tuple[str, ...] = ("수성점",)
+
+
+def seed_agent_observations(dsn: str, ids: dict[str, str]) -> None:
+    """제품 표 → `agent_store`. **마지막에 돈다** — 앞의 시드가 만든 것을 읽기 때문이다.
+
+    🔒 app DSN 을 쓴다. `PostgresTenantStore` 가 `GucTenantScope` 로 `app.tenant_id` 를
+       세워 RLS 를 **정상 경로로** 통과하는지까지 확인하려는 것이다. superuser 로 넣으면
+       RLS 를 우회해서, 정책이 깨져 있어도 시드는 조용히 성공한다.
+    """
+
+    def conn_factory() -> Any:
+        return psycopg.connect(dsn)
+
+    # 🔒 읽기와 쓰기가 **같은 스코프 객체**를 쓴다. 둘을 따로 만들면 한쪽만 고쳤을 때
+    #    읽기는 0행인데 쓰기는 성공해, 빈 저장소가 조용히 만들어진다.
+    scope = GucTenantScope(DEV_TENANT_ID)
+    store = PostgresTenantStore(conn_factory, scope=scope)
+
+    stores = read_store_facts(conn_factory, scope=scope)
+    checks = read_manual_check_facts(conn_factory, scope=scope)
+    notices = read_notice_facts(conn_factory, scope=scope)
+    if not stores:
+        # 🔴 RLS 는 **조용히 0행**을 준다 — 예외가 아니라 빈 결과다. 방금 12곳을 심었으므로
+        #    여기가 0이면 스코프가 안 선 것이고, 그대로 두면 빈 저장소가 만들어진다.
+        raise SystemExit("매장 0곳 — 테넌트 스코프가 서지 않았다(RLS). app DSN 과 GUC 확인")
+
+    criteria = [
+        CriterionFact(
+            store_id=StoreId(ids[name]),
+            criterion_id=criterion_id,
+            title=title,
+            requirement=requirement,
+            # 🔒 출처를 `storeos://` 로 둔다 — 외부 URL 처럼 보이면 에이전트가 법령이나
+            #    공고로 인용할 수 있다(`COLLECTION_STALL_URI` 와 같은 이유).
+            source_uri=f"storeos://store/{ids[name]}/criteria/{criterion_id}",
+            effective_at=NOW,
+        )
+        for name in CRITERIA_STORES
+        for criterion_id, title, requirement in DEMO_CRITERIA
+    ]
+
+    summary = ObservationProjector(store).project(
+        stores=stores, criteria=criteria, manual_checks=checks, notices=notices
+    )
+    print(
+        f"  프로필 {summary['profile']} · 기준 {summary['criteria']} "
+        f"· 운영기록 {summary['operations']} · 공고 {summary['notices']}"
+    )
+    if summary["criteria"] == 0:
+        # 🔴 기준이 0이면 에이전트는 **아무 판정도 하지 않는다** — 그리고 그것은 오류가
+        #    아니라 정상 갈래라 화면에도 로그에도 나타나지 않는다. 여기서 말해 준다.
+        print("  🔴 기준 0건 — 에이전트는 조회만 하고 아무것도 하지 않는다")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 에이전트 자율 run 의 **주체와 등록부** (PLAN_58 Phase 6.10 · 7).
+#
+# 🔴 이것이 없으면 승인 행이 생겨도 **점주에게 안 보인다.**
+#    제품 경로(`PostgresProductWorkflowGateway`)는 run 에 `actor_id=점주` 를 싣는다.
+#    그 run 의 에이전트가 집행하면 `requester_actor_id=점주` 인 승인 행이 만들어지고,
+#    검토함 질의가 `approval.requester_actor_id <> 조회자` 로 **그 행을 제외한다.**
+#
+# 🔒 그 제외는 결함이 아니라 **직무분리**다 — 자기가 낸 요청을 자기가 승인할 수 없다.
+#    그래서 고칠 자리는 질의가 아니라 **요청자**다: 자율 run 은 사람이 아니라
+#    서비스 주체가 소유한다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+#: 시연 테넌트의 서비스 주체. 🔒 **사람이 아니어야 한다** —
+#: `resolve_platform_service_principal_from_cursor` 가 `human_membership is False` 를
+#: 요구한다(`tenant_memberships` 에 이 id 가 있으면 거부).
+DEMO_SERVICE_PRINCIPAL_ID = str(
+    uuid5(NAMESPACE_URL, "store-os:cheongsolro9-demo:service-principal")
+)
+
+#: exe01 자동화 등록부 항목. 🔒 매장 단위다 — `allow_tenant_wide=False` 라 `store_id`
+#: 가 없으면 run 생성이 거부된다.
+DEMO_AUTOMATION_ID = str(uuid5(NAMESPACE_URL, "store-os:cheongsolro9-demo:automation:exe01"))
+
+
+def seed_agent_automation(dsn: str, store_id: str) -> None:
+    """서비스 주체 1 + 자동화 등록부 1. 둘 다 **멱등**이다.
+
+    ⚠️ 서비스 주체는 `DELETE` 가 트리거로 막혀 있다(*"must be revoked, not deleted"*).
+       그래서 지우고 다시 넣지 않고 **없을 때만** 넣는다. 감사행은 트리거가 쓴다.
+    """
+    with psycopg.connect(dsn, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO proactive_service_principals"
+            "(tenant_id, principal_id, credential_version, revocation_epoch, active,"
+            " change_reason_ref) "
+            "VALUES (%s,%s,%s,0,true,%s) ON CONFLICT (tenant_id) DO NOTHING",
+            (
+                DEV_TENANT_ID,
+                DEMO_SERVICE_PRINCIPAL_ID,
+                "demo-v1",
+                "cheongsolro9-demo:seed",
+            ),
+        )
+        made_principal = cur.rowcount
+
+        # 🔒 등록부의 두 스냅샷은 **비어 있으면 안 된다**(NOT NULL). run 생성이 정책을
+        #    다시 컴파일하므로 여기 값은 출처 기록이고, 판정에 쓰이지 않는다.
+        cur.execute(
+            "INSERT INTO automation_registry"
+            "(id, tenant_id, store_id, capability, trigger_kind, event_name,"
+            " max_action_risk_tier, identity_snapshot, policy_snapshot, enabled,"
+            " created_by, updated_by) "
+            "VALUES (%s,%s,%s,'exe01','event',%s,'R3',%s,%s,true,%s,%s) "
+            "ON CONFLICT (id) DO UPDATE SET enabled=true, updated_at=now()",
+            (
+                DEMO_AUTOMATION_ID,
+                DEV_TENANT_ID,
+                store_id,
+                DEMO_AUTOMATION_EVENT,
+                json.dumps({"source": "cheongsolro9-demo", "kind": "platform_service_account"}),
+                json.dumps({"source": "cheongsolro9-demo", "max_action_risk_tier": "R3"}),
+                "seed:cheongsolro9-demo",
+                "seed:cheongsolro9-demo",
+            ),
+        )
+    print(
+        f"  서비스 주체 {'신규' if made_principal else '기존'} · "
+        f"자동화 등록부 exe01({DEMO_AUTOMATION_EVENT})"
+    )
+
+
+#: 자동화를 깨우는 이벤트 이름. 🔒 등록부의 `event_name` 과 **정확히 같아야** 한다 —
+#: 다르면 `create_automation_run` 이 `automation trigger does not match the event` 로 거부한다.
+DEMO_AUTOMATION_EVENT = "manual_check.daily_review"
+
+
+def _terminated_run_count(store_id: str) -> int | None:
+    """이 매장 exe01 run 중 **종결된** 개수. 살아 있는 것이 있으면 `None`.
+
+    🔒 살아 있음의 판정은 `TERMINAL_STATES` 의 **여집합**이다 — 종결 목록을 손으로 적으면
+       상태가 하나 늘 때 조용히 낡는다([[sync-list-cannot-count-itself]]).
+    """
+    with psycopg.connect(ADMIN_DSN) as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT status, count(*) FROM graph_runs "
+            "WHERE tenant_id=%s AND store_id=%s AND capability='exe01' GROUP BY status",
+            (DEV_TENANT_ID, store_id),
+        )
+        counts = dict(cur.fetchall())
+    if any(status not in TERMINAL_STATES for status in counts):
+        return None
+    return sum(counts.values())
+
+
+def _tick_once() -> None:
+    """에이전트를 한 번 구동한다. **판정은 HTTP 상태가 아니라 결과로** 한다.
+
+    ## 🔴 `/tick` 은 이 배포에서 **항상 500** 이다 — 그리고 그것은 내 결함이 아니다
+
+    골든 평가가 매 tick 예외를 던진다. 원인은 하드코딩된 한 줄이다:
+
+        raise RuntimeError("golden runtime requires an injected runtime factory")
+        # PLAN_44 Phase 3: … PLAN_45 배선 전까지 주입된 factory만 지원한다.
+
+    **PLAN_45 는 끝났다**(2026-08-14). 낡은 주석이 남긴 세 번째 미배선이다
+    (`build_automation_event_worker` · 집행 매핑과 같은 자리).
+
+    ⚠️ 게다가 `/tick` 응답은 `golden_eval_configured: true` 라고 말한다 — 조립이
+       불가능한데 **구성됐다고 보고한다.** `golden_configured` 계산이 factory 유무를
+       조건에 안 넣기 때문이다(`composition.py`).
+
+    🔒 **그 500 을 시드 실패로 접지 않는다.** 접으면 시드가 영원히 빨갛고, 빨간 것이
+       정상이 되어 이 신호 전체가 죽는다([[red-gate-hides-defects]]). 대신 **에이전트가
+       실제로 일했는지**는 `verify()` 의 `에이전트 자율 run`·`에이전트 승인 요청` 이
+       센다 — 그쪽이 진짜 게이트다.
+
+    🔒 다만 **골든 평가 말고 다른 이유로 500 이면 실패로 올린다.** 둘을 구별하지 않으면
+       진짜 tick 결함이 이 예외 처리 뒤에 숨는다.
+    """
+    status, detail = _tick_request()
+    if status < 400:
+        print(f"  {_note(status, detail)}")
+        return
+    other = _non_golden_tick_errors(detail)
+    if other:
+        API_FAILURES.append(f"/tick → {status} (골든 평가 외 오류: {other})")
+        print(f"  🔴 /tick {status} — {other}")
+        return
+    print(
+        f"  ⚠️ /tick {status} — 골든 평가 미배선(PLAN_45 잔여)이라 항상 이 상태다. "
+        "에이전트 구동 자체는 아래 검증에서 센다."
+    )
+
+
+def _tick_request() -> tuple[int, str]:
+    """`/tick` 을 부르고 **본문을 통째로** 돌려준다.
+
+    🔴 `_api` 를 쓰면 안 된다. 그쪽의 `_read_error` 는 본문을 **160자로 자른다** —
+       짧은 오류 메모에는 맞는 규칙이지만 `/tick` 의 본문은 오류 메모가 아니라
+       **결과 문서**다(무엇이 돌았고 무엇이 실패했는지가 거기 있다). 잘리면 JSON 이
+       깨져 *"본문을 읽을 수 없다"* 가 되고, 그러면 골든 평가와 진짜 결함을 **가를 수
+       없다**(실측 2026-08-26: 그래서 한 번 오진했다).
+    """
+    request = urllib.request.Request(
+        f"{API_BASE}/tick",
+        data=b"{}",
+        headers={"Authorization": f"Bearer {DEV_TOKEN}", "content-type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request) as response:
+            return response.status, response.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as error:
+        # 🔒 자르지 않는다 — 자르는 순간 위 구별이 불가능해진다.
+        return error.code, error.read().decode("utf-8", "replace")
+
+
+def _non_golden_tick_errors(detail: str) -> list[str]:
+    """tick 응답의 오류 중 **골든 평가가 아닌 것**만.
+
+    🔒 문자열 검색이 아니라 응답 구조를 읽는다 — `errors` 항목은 `"golden:<tenant>"`
+       처럼 접두사로 출처를 말한다. 접두사를 안 보고 세면 진짜 결함이 섞여도 못 가른다.
+    """
+    try:
+        payload = json.loads(detail)
+    except (json.JSONDecodeError, TypeError):
+        # 본문을 못 읽으면 **알 수 없다** → 실패로 올린다. 조용히 넘기지 않는다.
+        return ["응답 본문을 읽을 수 없다"]
+    errors = payload.get("errors")
+    if not isinstance(errors, list):
+        return ["응답에 errors 목록이 없다"]
+    return [str(e) for e in errors if not str(e).startswith("golden:")]
+
+
+def trigger_agent_run(store_id: str) -> str | None:
+    """등록부를 깨워 **에이전트 run 하나**를 만든다. 만든 run_id 또는 `None`.
+
+    🔒 `create_automation_run` 을 직접 부르지 않고 **워커를 경유**한다 — 워커가
+       이벤트 나이·주체 유효성·salt 를 함께 본다. 그 검사를 건너뛰면 시연만 통과하고
+       운영에서 막힌다([[narrow-test-runs-hide-broken-doubles]]).
+
+    ⚠️ 실패를 삼키지 않는다. 이 함수가 조용히 `None` 을 돌려주면 브리핑의
+       *"자동 처리 중 0"* 이 **"에이전트가 볼 것이 없었다"** 로 오독된다.
+    """
+    from scripts.run_local_dev_api import enable_local_run_producer, refresh_runtime_routes
+    from src.application.automations.create_automation_run import AutomationTriggerEvent
+    from src.infrastructure.composition import build_automation_event_worker
+
+    # 🔴 **시드가 스스로 켠다.** 이것들이 없으면 `build_automation_event_worker()` 가
+    #    `None` 이고, 시드는 API 서버를 통해 돌 때만 성공한다 — 즉 같은 명령이
+    #    **어떻게 실행했는지에 따라** 되거나 안 된다.
+    #    `run_local_dev_api` 와 같은 함수를 부른다(사본을 만들지 않는다).
+    enable_local_run_producer()
+    # ⚠️ manifest 만으로는 부족하다. 조립은 **env 에서** DSN 을 읽는데(`state_db_dsn`)
+    #    이 스크립트는 위 상수(`APP_DSN`)를 쓴다. 둘이 만나지 않으면 워커가 조용히
+    #    `None` 이다 — 증상은 "run 이 안 생긴다" 하나뿐이라 원인을 가리키지 않는다.
+    # 🔒 이미 설정돼 있으면 손대지 않는다 — API 서버를 통해 돌리는 경로를 뺏지 않는다.
+    os.environ.setdefault("DATABASE_URL", APP_DSN)
+    os.environ.setdefault("STOREOS_SERVICE_DSN", ADMIN_DSN)
+
+    # 🔴 **run 을 만들기 전에 라우트를 지금 트리에 맞춘다**
+    #    ([[executable-digest-pin-breaks-local]]).
+    #    `model_versions` 의 `executable_digest` 는 시드 시점 해시이고 manifest 는 현재
+    #    소스에서 계산된다. 소스를 한 줄만 고쳐도 둘이 갈려 run 생성이
+    #    `VersionUnavailable: runtime artifact is unavailable` 로 죽는다 —
+    #    그리고 그 문구는 **제품 결함처럼 생겼다**(실측 2026-08-26, 여기서 한 번 겪었다).
+    # 🔒 계산은 `run_local_dev_api.refresh_runtime_routes` 하나가 소유한다 — 사본을 만들면
+    #    다음에 한쪽만 고쳐지고 둘 다 맞아 보인다.
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as conn, conn.cursor() as cur:
+        repinned = refresh_runtime_routes(cur)
+    if repinned:
+        print(f"  런타임 라우트 {repinned}건 재핀 (소스가 바뀌었다)")
+
+    worker = build_automation_event_worker()
+    if worker is None:
+        API_FAILURES.append(
+            "자동화 워커가 조립되지 않았다 — DSN · RUNTIME_CANARY_SALT_VERSION · "
+            "아티팩트 manifest 셋 중 하나가 없다. `run_local_dev_api` 를 통해 돌려라."
+        )
+        return None
+
+    # 🔒 `event_id` 를 **날짜에 결속**한다. 시드를 다시 돌려도 같은 날은 같은 run 이고
+    #    (멱등 키가 event_id 를 포함한다), 다음 날은 새 run 이다.
+    #
+    # 🔴 그런데 날짜만으로는 **리셋 뒤에 되살아나지 않는다** (실측 2026-08-26).
+    #    `reset_demo_runs.py` 는 run 을 **취소**하지 지우지 않으므로, 같은 날 다시 시드하면
+    #    결정론 id 가 그 취소된 행을 가리켜 `status=cancelled` 를 돌려준다 — 시드는
+    #    성공한 것처럼 보이고 시연에는 **살아 있는 run 이 없다.**
+    #
+    # 🔒 그래서 규칙을 둘로 나눈다:
+    #    · 살아 있는 run 이 있으면 → 그대로 둔다(재시드가 "자동 처리 중" 을 부풀리지 않는다)
+    #    · 전부 종결됐으면 → 시도 번호를 붙여 **새 run** 을 만든다
+    attempt = _terminated_run_count(store_id)
+    if attempt is None:
+        print("  살아 있는 run 이 이미 있다 — 새로 만들지 않는다")
+        return None
+    suffix = "" if attempt == 0 else f":r{attempt}"
+    event_id = f"cheongsolro9-demo:{DEMO_AUTOMATION_EVENT}:{SEOUL_TODAY.isoformat()}{suffix}"
+    payload = json.dumps({"store_id": store_id, "date": SEOUL_TODAY.isoformat()}, sort_keys=True)
+    try:
+        created = worker.handle(
+            AutomationTriggerEvent(
+                tenant_id=DEV_TENANT_ID,
+                automation_id=DEMO_AUTOMATION_ID,
+                trigger_kind="event",
+                event_id=event_id,
+                event_name=DEMO_AUTOMATION_EVENT,
+                # ⚠️ 워커가 `max_event_age` 로 낡은 이벤트를 거부한다. `NOW` 는 시드
+                #    시작 시각이라 긴 시드에서는 이미 나이를 먹었다 — 지금 시각을 쓴다.
+                occurred_at=datetime.now(UTC),
+                observed_at=datetime.now(UTC),
+                payload_ref=f"demo:manual-check-review:{SEOUL_TODAY.isoformat()}",
+                # 🔒 접두사 `sha256:` 이 필요하다 — 맨 hex 는 거부된다
+                #    (`create_automation_run._SHA256`). 알고리즘을 이름에 실어 두면
+                #    나중에 다른 해시로 옮길 때 옛 값이 조용히 통과하지 않는다.
+                payload_hash=f"sha256:{hashlib.sha256(payload.encode()).hexdigest()}",
+            )
+        )
+    except Exception as exc:  # noqa: BLE001 - 원인을 그대로 실어 보고한다
+        API_FAILURES.append(f"에이전트 run 생성 실패: {type(exc).__name__}: {exc}")
+        return None
+    print(f"  run {created.run_id[:8]}… status={created.status} assignment={created.assignment}")
+    return created.run_id
+
+
 def seed_auto_assigned_task(dsn: str, store_id: str) -> None:
     """자동배정 한 건 — **시연이 보여 주는 차별점의 실물** (PLAN_57 Phase 5·6).
 
@@ -2374,6 +2807,29 @@ CHECKS: tuple[Check, ...] = (
         "AND (captured_at AT TIME ZONE 'Asia/Seoul')::date=%s",
         (DEV_TENANT_ID, DEMO_STORE_ID, SEOUL_TODAY),
     ),
+    # 🔴 **`agent_store` 가 비면 에이전트는 조회만 하고 아무것도 하지 않는다** (PLAN_58 Phase 5).
+    #    그리고 그것은 오류가 아니라 **지시문이 정한 정상 갈래**다 — 예외도, 빈 목록 배지도,
+    #    로그 한 줄도 나오지 않는다. 실제로 그 상태로 오래 있었다(실측 0행).
+    # 🔒 **문서 수가 아니라 개념 수를 센다.** 매장 12곳 × (프로필 1 + 기준 1 + 운영 1) + 공고 1.
+    #    구획 개수(=4)를 세면 매장이 늘어도 4라서 아무 말을 안 한다.
+    Check(
+        "관측 저장소",
+        "agent_store",
+        len(STORES) * 3 + 1,
+        "SELECT count(*) FROM agent_store WHERE tenant_id=%s",
+        (DEV_TENANT_ID,),
+    ),
+    # 🔒 **기준은 일부러 한 곳뿐이다.** 나머지 11곳은 `manual_checks` 가 0행이라, 기준까지
+    #    주면 `EXHAUSTIVE` 조회가 *"데이터 없음"* 을 *"전부 미제출"* 로 바꾼다.
+    #    이 줄은 그 의도를 고정한다 — 12로 늘리려면 점검 데이터부터 늘려야 한다.
+    Check(
+        "기준 보유 매장",
+        "agent_store",
+        len(CRITERIA_STORES),
+        "SELECT count(*) FROM agent_store WHERE tenant_id=%s AND key LIKE '/criteria/%%' "
+        "AND jsonb_array_length((value->>'content')::jsonb) > 0",
+        (DEV_TENANT_ID,),
+    ),
     # 🔴 **자동배정 구획은 행이 있을 때만 선다** (PLAN_57 Phase 5). 그러니 0 이면 시연에서
     #    열 화면이 없어지는데, 그 빈 화면은 오류가 아니라 정상 갈래처럼 보인다 —
     #    아무도 세지 않으면 시연 당일에야 알게 된다([[empty-table-hides-a-false-green]]).
@@ -2401,12 +2857,55 @@ CHECKS: tuple[Check, ...] = (
     # ⚠️ 상태 목록을 여기 손으로 적지 않는다. 종착지를 도메인에서 파생해 그 **여집합**을
     #    센다(예전 리셋의 손목록에는 존재하지 않는 `leased` 가 있고 진짜 상태 5개가
     #    빠져 있었다 — `test_the_demo_reset_closes_every_state_a_run_can_be_abandoned_in`).
+    #
+    # 🔴 **기대값이 0 에서 1 로 바뀌었다** (2026-08-26, PLAN_58 Phase 6·7).
+    #    예전에는 살아 있는 run 이 **지난 실행의 잔여**일 수밖에 없었다 — 집행 capability
+    #    가 하나도 없어 시드가 run 을 만들지 않았기 때문이다. 지금은 시드가 `exe01`
+    #    자율 run 을 하나 만들고, 그 run 은 점주가 검토함에서 승인할 때까지
+    #    `waiting_approval` 로 **살아 있는 것이 정상**이다.
+    #
+    # 🔒 그래서 "0" 이 아니라 **"정확히 그 하나"** 를 센다. 개수만 세면 잔여 run 이
+    #    섞여도 1 이 되어 옛 문제가 돌아온다.
+    # ⚠️ **상태를 고정하지 않는다.** 시드가 만든 직후에는 `created` 이고, tick 이 한 번
+    #    돌면 `waiting_approval` 이다(에이전트가 집행을 제안하고 승인을 기다린다).
+    #    둘 다 정상이므로 여기서는 **살아 있다**만 센다 — 상태를 박으면 tick 을 돌렸는지에
+    #    따라 같은 시드가 빨갛거나 초록이 된다.
     Check(
-        "미종료 실행",
+        "에이전트 자율 run",
+        "graph_runs",
+        1,
+        "SELECT count(*) FROM graph_runs WHERE tenant_id=%s AND status <> ALL(%s) "
+        "AND capability='exe01'",
+        (DEV_TENANT_ID, list(TERMINAL_RUN_STATUSES)),
+    ),
+    # 🔒 그 하나 **말고는** 아무것도 살아 있으면 안 된다. 열린 run 의 신선도는 15분이라,
+    #    잔여가 하나라도 있으면 15분 뒤 브리핑 전체가 `stale` 로 뒤집힌다.
+    Check(
+        "그 밖의 미종료 실행",
         "graph_runs",
         0,
-        "SELECT count(*) FROM graph_runs WHERE tenant_id=%s AND status <> ALL(%s)",
+        "SELECT count(*) FROM graph_runs WHERE tenant_id=%s AND status <> ALL(%s) "
+        "AND capability <> 'exe01'",
         (DEV_TENANT_ID, list(TERMINAL_RUN_STATUSES)),
+    ),
+    # 🥇 **이 줄이 시연의 핵심 주장을 센다.** 행이 있어야 *"AI 가 스스로 찾아 제안했다"*
+    #    가 참이 된다. 0 이면 화면에는 아무 오류도 없고 검토함이 조용히 두 줄일 뿐이다.
+    # 🔒 `target_kind` 까지 본다 — 제품 제안(`product_proposal`) 갈래와 섞이면
+    #    개수만으로는 에이전트가 낸 것인지 알 수 없다.
+    # 🔒 **화면이 세는 방식으로 센다.** 검토함 질의는 `graph_runs` 를 조인해
+    #    `run.status='waiting_approval'` 을 요구한다(`product_approvals.py`). 그래서 취소된
+    #    run 에 딸린 승인 행은 표에 남아 있어도 **화면에는 없다** — 원시 행을 세면
+    #    화면과 다른 숫자가 나오고, 그 차이가 결함처럼 보인다(실측 2026-08-26: 2 vs 1).
+    Check(
+        "에이전트 승인 요청",
+        "approval_requests",
+        1,
+        "SELECT count(*) FROM approval_requests approval "
+        "JOIN graph_runs run ON run.tenant_id=approval.tenant_id "
+        "AND run.run_id=approval.run_id "
+        "WHERE approval.tenant_id=%s AND approval.target_kind='agent_execute' "
+        "AND approval.status='pending' AND run.status='waiting_approval'",
+        (DEV_TENANT_ID,),
     ),
 )
 
@@ -2497,6 +2996,23 @@ def main() -> int:
     seed_consented_customers(admin_dsn, ids)
     print("수요 예측 …")
     seed_demand_forecast(ids)
+    # 🔒 **맨 마지막이다.** 투영은 앞의 시드가 만든 표를 읽는다 — 순서가 앞서면 조용히
+    #    빈 저장소를 만들고, 증상은 *"에이전트가 아무 말도 안 한다"* 하나뿐이라
+    #    원인이 순서라는 것을 가리키지 않는다.
+    print("에이전트 관측 저장소 투영 …")
+    seed_agent_observations(APP_DSN, ids)
+    # 🔒 **투영 다음이다.** run 이 만들어지면 에이전트가 바로 조회하므로, 사실이 먼저
+    #    실려 있어야 한다. 순서가 뒤집히면 첫 run 이 `absent` 만 보고 조용히 끝난다.
+    print("에이전트 자율 run 주체·등록부 …")
+    seed_agent_automation(admin_dsn, ids["수성점"])
+    print("에이전트 run 생성 …")
+    if trigger_agent_run(ids["수성점"]):
+        # 🥇 **여기서 한 번 돌린다.** run 만 만들어 두면 시연 시작 시 검토함이 비어 있고,
+        #    누군가 tick 을 칠 때까지 *"AI 가 제안했다"* 가 화면에 없다. 시드의 일은
+        #    **출발 상태를 만드는 것**이므로 그 한 걸음까지가 시드의 범위다.
+        # ⚠️ 실 모델을 호출한다(수십 초). 실패해도 run 은 남아 다음 tick 이 이어받는다.
+        print("에이전트 1회 구동(/tick) …")
+        _tick_once()
 
     problems = [*API_FAILURES, *verify(admin_dsn)]
     if problems:

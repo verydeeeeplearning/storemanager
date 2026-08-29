@@ -40,9 +40,38 @@ export type BillingView = {
   readonly what: string;
   /** 결제수단을 등록·교체하는 행동이 지금 의미가 있는가. */
   readonly canRegister: boolean;
+  /**
+   * 지금 구독을 해지할 수 있는가.
+   *
+   * 🔴 **`canRegister` 를 이 자리에 빌려 쓰고 있었다** (2026-08-27 리메디에이션).
+   *    두 질문은 정반대다 — 등록할 일이 있다는 것은 *구독이 성치 않다*는 뜻이고,
+   *    해지할 일이 있다는 것은 *구독이 살아 있다*는 뜻이다. 하나로 묶은 결과
+   *    `PAYMENT_ACTIVE` 점주에게 해지 버튼이 **한 번도 보이지 않았다**. 거절·연체
+   *    상태에서만 보였으니, 정작 필요한 자리에서만 없었던 셈이다.
+   */
+  readonly canCancel: boolean;
 };
 
-const UNKNOWN: BillingView = {
+/**
+ * 해지를 받을 수 있는 상태 — **여집합으로** 센다.
+ *
+ * 🔒 정본은 도메인 전이표다(`src/domain/entities/onboarding.py` 의 `_BILLING`):
+ *    `CANCEL_SUBSCRIPTION` 은 `CANCELLED` 를 뺀 넷에서 받고, `CANCELLED` 는 종단이라
+ *    되살리려면 새 구독을 만든다. 그 표와 이 목록의 일치는
+ *    `test/harness/test_contract_enum_label_parity.py` 가 상시 대조한다 —
+ *    경계를 넘는 계약이므로 양쪽에 닿는 언어(Python)가 잰다.
+ *
+ * 🔒 **관측한 값을 적어 두지 않는다.** 넷을 손으로 나열하면 여섯 번째 상태가 생겼을 때
+ *    조용히 빠지고, 그 누락은 "해지가 안 된다" 로만 보인다([[sync-list-cannot-count-itself]]).
+ */
+export const CANCELLABLE_STATES: readonly string[] = BILLING_STATES.filter(
+  (state) => state !== 'CANCELLED',
+);
+
+/** 상태별 어휘 — 해지 가능 여부는 여기 적지 않는다(위 여집합이 소유한다). */
+type BillingVocabulary = Omit<BillingView, 'canCancel'>;
+
+const UNKNOWN: BillingVocabulary = {
   label: '상태 미확인',
   tone: 'sys',
   what: '결제 상태를 확인하지 못했습니다. 잠시 뒤 다시 열어 주세요.',
@@ -57,7 +86,7 @@ const UNKNOWN: BillingView = {
  *    `test/harness/test_contract_enum_label_parity.py` 가 상시 수행하는데, 그 센서는
  *    `Record<string, …>` 를 읽는다. 표로 두면 계약이 늘 때 **여기가 먼저 빨개진다.**
  */
-const BILLING_VIEW: Record<string, BillingView> = {
+const BILLING_VIEW: Record<string, BillingVocabulary> = {
   PAYMENT_ACTIVE: {
     label: '결제 등록됨',
     tone: 'done',
@@ -102,7 +131,10 @@ const BILLING_VIEW: Record<string, BillingView> = {
  *    모른다고 말한다 — 못생겼지만 거짓말은 아니다(`store-detail.stageOf` 와 같은 규칙).
  */
 export function billingView(state: string, billableStores: number): BillingView {
-  const base = BILLING_VIEW[state] ?? { ...UNKNOWN, label: state || UNKNOWN.label };
+  const vocabulary = BILLING_VIEW[state] ?? { ...UNKNOWN, label: state || UNKNOWN.label };
+  // 🔒 **모르는 상태는 해지도 권하지 않는다.** `CANCELLABLE_STATES` 가 계약의 다섯에서만
+  //    나오므로, 처음 보는 값은 자동으로 `false` 다 — 지어낸 예외가 없다.
+  const base: BillingView = { ...vocabulary, canCancel: CANCELLABLE_STATES.includes(state) };
   // 🔒 0곳을 "0곳" 이라 적지 않는다 — 아직 과금 대상이 없다는 것과 12곳은 다른 사실이다.
   if (state !== 'PAYMENT_ACTIVE' || billableStores <= 0) return base;
   return { ...base, what: `${base.what} 과금 대상 매장 ${billableStores}곳.` };

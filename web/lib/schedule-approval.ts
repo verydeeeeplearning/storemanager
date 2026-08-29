@@ -14,6 +14,8 @@
  * 근무표가 나갔다고 믿는다.
  */
 
+import { linkageReasonInKorean } from '@/lib/schedule-linkage-reason';
+
 export type RuntimeLinkageStatus =
   | 'unavailable'
   | 'blocked'
@@ -47,6 +49,21 @@ export const RUNTIME_LINKAGE_LABEL: Record<RuntimeLinkageStatus, string> = {
 
 const LINKAGE = new Set<string>(Object.keys(RUNTIME_LINKAGE_LABEL));
 const HASH = /^[0-9a-f]{64}$/;
+
+/**
+ * 상류 사유를 괄호에 담아 덧붙인다 — **한글로 옮겨진 것만.**
+ *
+ * 🔴 종전에는 `linkageReason` 을 **그대로** 끼워 넣었고, 그래서 점주 화면에
+ *    *"(frozen LangGraph run is queued; approval and outbox do not exist yet)"* 가 떴다
+ *    (2026-08-27 실측). 상태 라벨은 번역해 놓고 그 옆의 사유는 원문이었다.
+ *
+ * 🔒 모르는 사유면 **아무 말도 하지 않는다.** 감싸는 한글 문장이 이미 무엇을 하면 되는지
+ *    말하고 있으므로, 영문을 보여주느니 한 겹 덜 말하는 편이 낫다.
+ */
+function koreanReason(raw: string): string {
+  const korean = linkageReasonInKorean(raw);
+  return korean ? ` (${korean})` : '';
+}
 
 export type ApprovalPreparation = {
   readonly id: string;
@@ -173,7 +190,7 @@ export function approvalRequestOutcome(
       message:
         `요청은 만들어졌지만 집행 연결이 열리지 않았습니다 — `
         + `${RUNTIME_LINKAGE_LABEL[preparation.linkageStatus]}`
-        + `${preparation.linkageReason ? ` (${preparation.linkageReason})` : ''}. `
+        + `${koreanReason(preparation.linkageReason)}. `
         + `승인 검토함에 나타나지 않을 수 있습니다.`,
     };
   }
@@ -198,7 +215,7 @@ export function approvalRequestOutcome(
     kind: 'queued',
     message:
       `확정 요청을 접수했습니다 — ${RUNTIME_LINKAGE_LABEL[preparation.linkageStatus]}`
-      + `${preparation.linkageReason ? ` (${preparation.linkageReason})` : ''}. `
+      + `${koreanReason(preparation.linkageReason)}. `
       + `아직 승인 검토함에는 올라가지 않았습니다. 잠시 뒤 검토함을 확인하고, `
       + `계속 보이지 않으면 자동 처리가 아직 열리지 않은 것입니다.`,
   };

@@ -153,6 +153,8 @@ def test_grant_opportunity_exposes_versioned_official_facts_without_submit(grant
     response = client.get(
         f"/v1/grants/opportunities/{_PASS}",
         headers={"Authorization": "Bearer owner"},
+        # 🔒 상세는 자격까지 판정하므로 매장이 필수다(2026-08-27 리메디에이션).
+        params={"storeId": DB_STORE_A},
     )
 
     assert response.status_code == 200
@@ -203,6 +205,7 @@ def _block_reasons(client, opportunity_id):
     response = client.get(
         f"/v1/grants/opportunities/{opportunity_id}",
         headers={"Authorization": "Bearer owner"},
+        params={"storeId": DB_STORE_A},
     )
     assert response.status_code == 200, response.text
     return response.json()["data"]["preparation_block_reasons"]
@@ -248,3 +251,104 @@ def test_a_grant_that_closed_long_ago_is_expired_in_both_windows(grant_client, a
     for moment in (_JUST_AFTER_KOREAN_MIDNIGHT, _MIDDAY):
         client = _client_at(app_conn_factory, moment)
         assert "deadline_passed" in _block_reasons(client, _EXPIRED)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 상세도 자격을 본다 (2026-08-27 리메디에이션)
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# 🔴 **목록과 상세가 같은 공고를 두고 반대로 말했다** (라이브 실측 2026-08-27).
+#    수성점(대구)으로 연 목록은 부산 공고를 *"조건에 맞지 않음 · 서류 초안 아직 만들 수
+#    없습니다"* 로 판정했는데, 그 공고 상세는 *"서류 초안을 만들 수 있습니다"* 와 함께
+#    **활성화된 「서류 준비 시작」** 버튼을 줬다.
+#
+#    원인은 화면이 아니라 계약이다 — 상세(`/v1/grants/opportunities/{id}`)는 **매장을 받지
+#    않았고**, 그래서 `preparation_allowed` 를 신선도·마감·신뢰도만 보고 계산했다.
+#    자격은 목록(`/v1/grants/matches`)에만 있었다. 같은 사실을 두 곳이 각자 세면 언젠가
+#    갈리는데, 여기서는 **한쪽이 아예 세지 않고 있었다.**
+#
+# 🔒 조치할 수 있다고 말하는 쪽이 상세이므로, 자격 판정은 **버튼이 있는 쪽**에 있어야 한다.
+
+
+def _opportunity(
+    client: TestClient, opportunity_id: str, token: str = "owner", store: str = DB_STORE_A
+):
+    # 🔴 **질의명은 `storeId` 다** (2026-08-27 실측). 처음엔 `store_id` 로 열었는데, 이 화면을
+    #    실제로 부르는 것은 `loadStoreScopedRead` 이고 그것은 `?storeId=` 를 **하드코딩**해
+    #    보낸다 — 상세 라우트가 `store_id` 를 요구하면 인가에 닿기도 전에 **422** 다.
+    #    `[[4xx-without-reaching-authz]]`: 그 422 는 *"식별자가 이상하다"* 처럼 읽혀 원인을 가린다.
+    # 🔒 `**params` 를 쓰지 않는다 — 파이썬 키워드 이름이 곧 질의명이 되면, 질의명이 바뀌는
+    #    날 **호출부까지 조용히 낡는다**([[sync-list-cannot-count-itself]]).
+    return client.get(
+        f"/v1/grants/opportunities/{opportunity_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        params={"storeId": store},
+    )
+
+
+def test_grant_opportunity_detail_refuses_preparation_when_the_store_does_not_qualify(
+    grant_client,
+):
+    """부산 공고를 서울 매장으로 열면 상세도 '만들 수 없다' 고 말해야 한다."""
+
+    client, _ = grant_client
+
+    response = _opportunity(client, _FAIL)
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["preparation_allowed"] is False, (
+        "자격이 맞지 않는 공고에 상세가 준비 시작을 열어 줬다 — 점주는 목록에서 "
+        "'조건에 맞지 않음' 을 보고 들어와 여기서 반대 안내를 받는다."
+    )
+    assert "eligibility_fail" in data["preparation_block_reasons"], (
+        f"막힌 사유에 자격이 없다: {data['preparation_block_reasons']}"
+    )
+
+
+def test_grant_opportunity_detail_still_opens_for_a_qualifying_store(grant_client):
+    """🔒 양성 대조 — 자격을 보기 시작했다고 전부 막으면 그것도 결함이다."""
+
+    client, _ = grant_client
+
+    data = _opportunity(client, _PASS).json()["data"]
+
+    assert data["preparation_allowed"] is True, data["preparation_block_reasons"]
+    assert data["preparation_block_reasons"] == []
+
+
+def test_grant_opportunity_detail_agrees_with_the_match_list(grant_client):
+    """같은 공고에 대해 목록과 상세가 **같은 답**을 한다.
+
+    🔒 개별 사유 이름을 여기서 다시 적지 않는다 — 그러면 검사가 아니라 정의가 된다.
+       두 표면의 답을 맞대어 보는 것이 이 결함이 다시 생기는 것을 막는 유일한 형태다.
+    """
+    client, _ = grant_client
+
+    listed = _matches(client, "owner").json()["data"]["items"]
+    items = {item["opportunity_id"]: item for item in listed}
+    assert items, "목록이 0건이면 이 대조는 공허하다."
+
+    for opportunity_id, item in items.items():
+        data = _opportunity(client, opportunity_id).json()["data"]
+        assert data["preparation_allowed"] == item["draft_allowed"], (
+            f"{item['external_id']}: 목록은 draft_allowed={item['draft_allowed']} 인데 "
+            f"상세는 preparation_allowed={data['preparation_allowed']} 다."
+        )
+        assert set(data["preparation_block_reasons"]) == set(item["draft_block_reasons"]), (
+            f"{item['external_id']}: 막힌 사유가 다르다 — "
+            f"목록 {sorted(item['draft_block_reasons'])} · "
+            f"상세 {sorted(data['preparation_block_reasons'])}"
+        )
+
+
+@pytest.mark.security
+def test_grant_opportunity_detail_refuses_a_store_outside_the_membership(grant_client):
+    """🔒 매장을 받기 시작했으므로 **그 매장에 대한 권한**도 여기서 확인해야 한다.
+
+    ⚠️ 받기만 하고 검사하지 않으면, 요청 본문이 곧 조회 범위가 되는 통로가 열린다.
+    """
+    client, _ = grant_client
+
+    assert _opportunity(client, _PASS, store=DB_STORE_B).status_code == 403
+    assert _opportunity(client, _PASS, token="staff").status_code == 403
