@@ -38,9 +38,15 @@ export const NOTIFICATION_TOPICS: readonly NotificationTopic[] = [
 
 export const NOTIFICATION_CHANNELS = [
   { key: 'inapp', label: '앱 알림' },
-  // ⚠️ 카카오는 채널 개설·템플릿 심사가 끝나야 실제로 나간다. 설정은 미리 받아 둔다 —
-  //    나중에 켤 때 "언제 켰는지" 를 사용자가 다시 정하지 않아도 되도록.
-  { key: 'kakao', label: '카카오톡' },
+  // 🔴 **카카오를 내렸다 — 결정 U6(2026-08-27)** (PLAN_60 P0.9.4).
+  //
+  // 전에는 *"심사가 끝나면 켤 테니 설정만 미리 받아 두자"* 였다. U6 이 카카오를 범위에서
+  // 뺐으므로 그 전제가 사라졌다. 남겨 두면 **켤 수 있는데 100% 실패하는 스위치**가 된다 —
+  // 백엔드 `KAKAO_PILOT_TOPICS` 가 비어 있어 어느 주제도 나가지 않기 때문이다
+  // ([[ui-capability-vs-backend-authority]]: 화면의 능력과 백엔드의 권한이 어긋나는 형태).
+  //
+  // 🔒 되열 때는 **백엔드부터**다. 여기 한 줄을 되살리는 것이 기능을 켜지 않는다.
+  //    `web/lib/notification-preferences.test.ts` 의 센서가 그 순서를 고정한다.
 ] as const;
 
 export type ChannelKey = (typeof NOTIFICATION_CHANNELS)[number]['key'];

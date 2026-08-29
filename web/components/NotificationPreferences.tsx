@@ -24,7 +24,9 @@ import { loadSurface } from '@/lib/surface-load';
  * 🔒 **안전 알림을 끄는 것을 막지 않는다.** 결정은 사용자 것이고, 우리 일은 그 결정의
  *    결과를 정확히 말해 주는 것뿐이다.
  *
- * ⚠️ **카카오는 아직 실제로 나가지 않는다.** 채널 개설·템플릿 심사가 끝나야 열린다.
+ * 🔴 **카카오는 목록에 없다 — 결정 U6(2026-08-27)** (PLAN_60 P0.9).
+ *    켤 수 있는데 안 나가는 스위치를 두지 않는다. 백엔드가 어느 주제도 카카오로
+ *    보내지 않으므로, 남겨 두면 100% 실패하는 버튼이 된다.
  *    설정은 미리 받아 둔다 — 나중에 켤 때 사용자가 다시 정하지 않아도 되도록. 화면이
  *    그 사실을 **말한다**(설정만 받고 안 보내는 것을 숨기면 "껐는데 왜 와요" 의 반대,
  *    "켰는데 왜 안 와요" 가 된다).
@@ -116,10 +118,7 @@ export function NotificationPreferences() {
                     disabled={saving === key}
                     onChange={(event) => void toggle(topic.key, channel.key, event.target.checked)}
                   />
-                  <span>
-                    {channel.label}
-                    {channel.key === 'kakao' ? ' (준비 중 — 아직 발송되지 않습니다)' : ''}
-                  </span>
+                  <span>{channel.label}</span>
                 </label>
               );
             })}
