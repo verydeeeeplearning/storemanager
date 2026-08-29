@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import ast
 import inspect
+import re
+from pathlib import Path
 
 from src.infrastructure import composition
 
@@ -32,12 +34,26 @@ def _assistant_context_source() -> str:
 def test_the_per_call_ceiling_stays_narrow() -> None:
     """🔒 **유일한 벽이므로 좁게 유지한다.**
 
-    숫자의 출처는 API 가 아니라 **우리**다([[whose-limit-is-this]]). 실측 사용량은 입력
-    ~480 · 출력 ~180 토큰이고 호출당 1원이다. 아래 값은 그것의 10배 이상 여유다 —
-    더 넓힐 이유가 생겼다면 그 이유를 여기 적어라.
+    숫자의 출처는 API 가 아니라 **우리**다([[whose-limit-is-this]]).
+
+    🔴 **출력 상한을 512 → 2,048 로 넓혔다** (2026-08-29, 실측). 이 docstring 이
+       *"더 넓힐 이유가 생겼다면 그 이유를 여기 적어라"* 라고 했고, 이유가 생겼다:
+
+       `max_tokens` 는 답변 길이가 아니라 **추론 토큰까지 합친 상한**이다. v4-flash 는
+       문장 생성 프롬프트에서 추론에 186~1,059 토큰을 쓴다(6회 실측). 512 로 자르면
+       모델이 **본문을 한 글자도 내기 전에** 잘리고 결과는 **빈 응답**이다 —
+       cap 없이 0/6, cap 512 로 2/6 이 비었고 잘린 호출은 전부 `output_tokens=512`.
+
+    ⚠️ 그 실패는 조용하다: 빈 응답 → 결정론적 문장으로 저하 → **화면은 멀쩡하다.**
+
+    🔒 **돈의 벽은 안 넓혔다.** 입력 509 · 출력 2,048 = **4원**이고 호출당 상한은
+       여전히 50원이다. 답변 길이는 `model_phrasing._MAX_CHARS`(400자)가 잡는다 —
+       토큰 상한은 애초에 길이를 재는 자가 아니었다.
     """
     assert composition.ASSISTANT_MAX_INPUT_TOKENS <= 8_000
-    assert composition.ASSISTANT_MAX_OUTPUT_TOKENS <= 512
+    assert composition.ASSISTANT_MAX_OUTPUT_TOKENS <= 2_048
+    # 🔒 **여기가 진짜 벽이다.** 위 둘을 넓혀도 이것이 남는 한 질문 하나가 월 예산을
+    #    통째로 쓸 수 없다. 이 값을 올리려면 근거가 훨씬 무거워야 한다.
     assert composition.ASSISTANT_MAX_COST_KRW <= 50
 
 
@@ -123,4 +139,29 @@ def test_an_injected_ledger_actually_reaches_the_gateway() -> None:
     gateway = composition.build_model_gateway(budget_ledger=sentinel)
     assert getattr(gateway, "budget_ledger", None) is sentinel, (
         "주입한 원장이 게이트웨이에 도착하지 않았다 — 호출부는 옳은데 조립이 버린다"
+    )
+
+
+def test_the_live_probe_measures_the_production_ceiling() -> None:
+    """🔴 **대역이 운영보다 좁으면 그 측정은 운영에 대해 아무 말도 안 한다.**
+
+    라이브 프로브가 상한을 손으로 적고 있었다(`max_output_tokens=512`). 그래서 그것이
+    재던 것은 운영이 아니라 **그 숫자의 세계**였고, 상한을 넓힌 뒤에도 프로브는 계속
+    옛 세계를 재고 있었을 것이다 — 그러면 *"고쳤는데 왜 그대로지"* 로 남는다.
+
+    🔒 그래서 프로브는 상수를 **참조**해야 한다. 손으로 적은 숫자가 다시 들어오면 여기서
+       빨개진다.
+    """
+    probe = (
+        Path(__file__).resolve().parents[2]
+        / "test"
+        / "e2e"
+        / "agents"
+        / "test_assistant_phrasing_live.py"
+    ).read_text(encoding="utf-8")
+    assert "composition.ASSISTANT_MAX_OUTPUT_TOKENS" in probe, (
+        "라이브 프로브가 운영 상한을 참조하지 않는다 — 그 측정은 운영에 대한 진술이 아니다"
+    )
+    assert not re.search(r"max_output_tokens=\d", probe), (
+        "라이브 프로브에 손으로 적은 출력 상한이 있다 — 상수를 참조하라"
     )

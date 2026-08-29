@@ -96,6 +96,7 @@ def _phraser(run_id: str) -> ModelAnswerPhraser:
     모델에 **닿지도 못한다**. 운영에서는 요청마다 `request_scope` 가 갈리므로
     호출마다 새 run 을 주는 이쪽이 실제 모양이다.
     """
+    from src.infrastructure import composition
     from src.infrastructure.composition import build_model_gateway
 
     gateway: Any = build_model_gateway()
@@ -110,7 +111,14 @@ def _phraser(run_id: str) -> ModelAnswerPhraser:
         ModelCallContext(
             gateway=gateway,
             policy=policy,
-            budget=TokenBudget(max_input_tokens=8000, max_output_tokens=512, max_cost_krw=50),
+            # 🔴 **운영과 같은 상한을 쓴다.** 예전엔 512 를 손으로 적었는데, 그러면
+            #    이 테스트가 운영보다 좁은 세계를 재게 된다 — 실제로 그 512 가 추론을
+            #    잘라 빈 응답을 만들고 있었다(실측 2026-08-29).
+            budget=TokenBudget(
+                max_input_tokens=composition.ASSISTANT_MAX_INPUT_TOKENS,
+                max_output_tokens=composition.ASSISTANT_MAX_OUTPUT_TOKENS,
+                max_cost_krw=composition.ASSISTANT_MAX_COST_KRW,
+            ),
             identity=replace(make_identity(), tenant_id=_TENANT, model_name=model, run_id=run_id),
         )
     )
