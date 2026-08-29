@@ -26,6 +26,26 @@ export type LiveSurfaceKey =
   | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location' | 'staff'
   | 'store-onboarding';
 
+/**
+ * `LiveFeatureSurface` 가 **스스로 조회할 수 있는** 화면 — `LiveSurfaceKey` 의 진부분집합.
+ *
+ * 🔒 **두 집합이 다른 것은 결함이 아니다.** `staff` 는 `StaffToday`, `store-onboarding` 은
+ *    자기 컴포넌트가 직접 `parseLiveFeature` 를 부른다 — 파서는 있지만 범용 조회 화면이
+ *    맡지 않는다. 처음엔 이 차이를 표류로 읽었는데, **소비자를 확인하니 의도였다**
+ *    (`[[grep-shaped-conclusions]]`: 두 목록이 다르다는 사실만으로는 어느 쪽이 틀렸는지
+ *    말할 수 없다).
+ *
+ * 🔴 그전까지 이 12개가 `[surface]/page.tsx` 안에 **손으로 적힌 배열**로만 있었다. 목록이
+ *    둘이면 다음 화면을 더할 때 한쪽만 고쳐지고 둘 다 맞아 보인다 — 이제 여기가 정본이고
+ *    `endpoint()` 의 매핑이 타입으로 전수성을 강제한다.
+ */
+export const LIVE_FEATURE_FETCHABLE = [
+  'schedule', 'labor', 'margin', 'grants', 'orders', 'reviews', 'campaigns',
+  'monitoring', 'forecast', 'franchise', 'social', 'location',
+] as const satisfies readonly LiveSurfaceKey[];
+
+export type LiveFetchableSurface = (typeof LIVE_FEATURE_FETCHABLE)[number];
+
 export type LiveMetric = { label: string; value: string; tone?: 'good' | 'warn' | 'risk' };
 export type LiveCard = { id: string; title: string; body: string; status: string; meta?: string };
 export type LiveFeatureView = {

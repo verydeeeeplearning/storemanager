@@ -28,6 +28,7 @@ import {
   policyLimitValue,
 } from '@/lib/feature-vocab';
 import type { DelegationPolicyVersion } from '@/lib/manager-types';
+import { SurfaceHero } from '@/components/SurfaceHero';
 import type { SurfaceDefinition } from '@/lib/surfaces';
 
 function actions(value: string): string[] {
@@ -101,7 +102,14 @@ function isNumberMap(value: unknown): value is Record<string, number> {
 /** 자율성 → 셀 색. 🔒 좋고 나쁨이 아니라 **누가 결정하나**를 색으로 가른다. */
 const AUTONOMY_TONE = { auto: 'policy', approval: 'wait', unset: 'none' } as const;
 
-export function DelegationPolicySurface({ definition }: { definition?: SurfaceDefinition }) {
+export function DelegationPolicySurface({
+  definition,
+  shellOwnsHeading,
+}: {
+  definition?: SurfaceDefinition;
+  /** `AppShell` 이 제목을 그리는 화면 — 본문 `<h1>` 을 빼 중복을 없앤다. */
+  shellOwnsHeading?: boolean;
+}) {
   const [featureId, setFeatureId] = useState<PolicyFeatureId>('F01');
   const [load, setLoad] = useState<PolicyLoad>({ kind: 'loading' });
   const [goal, setGoal] = useState('');
@@ -243,13 +251,7 @@ export function DelegationPolicySurface({ definition }: { definition?: SurfaceDe
     </div>
   );
 
-  const header = definition && (
-    <section className="hero">
-      <p className="eyebrow">{definition.eyebrow}</p>
-      <h1>{definition.title}</h1>
-      <p className="hero-summary">{definition.summary}</p>
-    </section>
-  );
+  const header = <SurfaceHero definition={definition} shellOwnsHeading={shellOwnsHeading} />;
 
   /*
    * 🔴 **여기가 이 Phase 의 요점이다.** 예전에는 `effective` 가 없으면 무조건

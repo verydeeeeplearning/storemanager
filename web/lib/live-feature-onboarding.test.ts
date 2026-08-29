@@ -124,13 +124,15 @@ describe('onboarding status projection', () => {
      * fetch 하지 않는다.** 온보딩을 거기 태우면 신규 가입자 — 정확히 이 화면의 대상 —
      * 이 영원히 빈 화면을 본다. 그래서 `isLiveSurface` 목록에 넣지 않았고, 이 테스트가
      * 그 결정을 고정한다(다음 사람이 "빠졌네" 하고 추가하는 것을 막는다).
+     *
+     * 🔴 **예전에는 `[surface]/page.tsx` 소스를 정규식으로 긁었다** — 그 자리에 목록이
+     *    손으로 적혀 있었기 때문이다. PLAN_60 P6.2 가 목록을 `live-feature-types.ts` 의
+     *    상수 하나로 옮기면서 이 센서가 그 자리에서 빨개졌고, 이제 **소스 문자열이 아니라
+     *    값 자체**를 본다 — 배열을 어떻게 적든(여러 줄, 상수 참조) 판정이 흔들리지 않는다.
      */
-    const { readFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const page = readFileSync(join(process.cwd(), 'app/[surface]/page.tsx'), 'utf8');
-    const guard = page.match(/function isLiveSurface[\s\S]*?\n\}/);
-    expect(guard, 'isLiveSurface 를 찾지 못했다 — 경로가 바뀌었다').not.toBeNull();
-    expect(guard![0]).toContain("'margin'"); // 공허한 통과 방지: 실제 목록을 봤다
-    expect(guard![0]).not.toContain('onboarding');
+    const { LIVE_FEATURE_FETCHABLE } = await import('@/lib/live-feature-types');
+    // 공허한 통과 방지: 목록이 실제로 채워져 있는가.
+    expect(LIVE_FEATURE_FETCHABLE).toContain('margin');
+    expect(LIVE_FEATURE_FETCHABLE.some((key) => key.includes('onboarding'))).toBe(false);
   });
 });

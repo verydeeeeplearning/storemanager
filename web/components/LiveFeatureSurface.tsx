@@ -9,12 +9,18 @@ import {
   parseLiveFeature,
   type DossierView,
   type LiveFeatureView,
-  type LiveSurfaceKey,
+  type LiveFetchableSurface,
 } from '@/lib/live-feature-types';
+import { SurfaceHero } from '@/components/SurfaceHero';
 import type { SurfaceDefinition } from '@/lib/surfaces';
 
 type StoreOption = { id: string; name: string };
-type Props = { definition: SurfaceDefinition; surface: LiveSurfaceKey };
+type Props = {
+  definition: SurfaceDefinition;
+  surface: LiveFetchableSurface;
+  /** `AppShell` 이 제목을 그리는 화면 — 본문 `<h1>` 을 빼 중복을 없앤다. */
+  shellOwnsHeading?: boolean;
+};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function weekRange(anchor: string): { from: string; to: string } {
@@ -26,7 +32,7 @@ function weekRange(anchor: string): { from: string; to: string } {
   return { from, to: date.toISOString().slice(0, 10) };
 }
 
-function endpoint(surface: LiveSurfaceKey, storeId: string, date: string): string {
+function endpoint(surface: LiveFetchableSurface, storeId: string, date: string): string {
   const store = encodeURIComponent(storeId);
   if (surface === 'schedule') {
     const range = weekRange(date);
@@ -42,17 +48,20 @@ function endpoint(surface: LiveSurfaceKey, storeId: string, date: string): strin
   if (surface === 'franchise') return `/api/ops/franchise-roadmaps?storeId=${store}`;
   if (surface === 'social') return `/api/growth/social-posts?storeId=${store}`;
   if (surface === 'location') return `/api/growth/location-briefs?storeId=${store}`;
+  // 🔒 **catch-all 이었다.** 매핑에 없는 화면이 조용히 *캠페인* 데이터를 받았다 —
+  //    빠뜨린 화면이 빈 화면이 아니라 **남의 데이터를 그린다**(`[[hard-fail-default-needs-a-supplier]]`).
+  //    이제 `campaigns` 만 여기로 오고, 새 화면을 더하면서 매핑을 잊으면 타입이 막는다.
   return `/api/growth/campaign-opportunities?storeId=${store}&date=${date}`;
 }
 
-function contextLabel(surface: LiveSurfaceKey): string {
+function contextLabel(surface: LiveFetchableSurface): string {
   if (surface === 'schedule') return '기준 주';
   if (surface === 'labor') return '급여 월';
   if (['margin', 'campaigns'].includes(surface)) return '영업일';
   return '현재 projection';
 }
 
-export function LiveFeatureSurface({ definition, surface }: Props) {
+export function LiveFeatureSurface({ definition, surface, shellOwnsHeading }: Props) {
   const [stores, setStores] = useState<StoreOption[]>([]);
   const [storeId, setStoreId] = useState('');
   const [date, setDate] = useState(seoulToday);
@@ -132,11 +141,7 @@ export function LiveFeatureSurface({ definition, surface }: Props) {
 
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">{definition.eyebrow} · 실시간</p>
-        <h1>{definition.title}</h1>
-        <p className="hero-summary">{definition.summary}</p>
-      </section>
+      <SurfaceHero definition={definition} live shellOwnsHeading={shellOwnsHeading} />
       {view ? <section className="metrics" aria-label="실시간 지표">
         {view.metrics.map((metric) => <article className="metric" data-tone={metric.tone} key={metric.label}>
           <div className="metric-label">{metric.label}</div><div className="metric-value">{metric.value}</div>

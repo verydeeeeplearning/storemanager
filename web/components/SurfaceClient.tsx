@@ -4,9 +4,15 @@ import { displayDateTime } from '@/lib/display-date';
 import { useEffect, useState, useTransition } from 'react';
 import { seoulToday } from '@/lib/business-date';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
+import { SurfaceHero } from '@/components/SurfaceHero';
 import type { SurfaceDefinition, SurfaceKey } from '@/lib/surfaces';
 
-type Props = { surface: SurfaceKey; definition: SurfaceDefinition };
+type Props = {
+  surface: SurfaceKey;
+  definition: SurfaceDefinition;
+  /** `AppShell` 이 제목을 그리는 화면 — 본문 `<h1>` 을 빼 중복을 없앤다. */
+  shellOwnsHeading?: boolean;
+};
 type ProposalItem = {
   id: string;
   kind: 'proposal' | 'run';
@@ -219,7 +225,7 @@ function RunInspector({ overview }: { overview: DashboardOverview }) {
   );
 }
 
-export function SurfaceClient({ surface, definition }: Props) {
+export function SurfaceClient({ surface, definition, shellOwnsHeading }: Props) {
   const [requested, setRequested] = useState<Set<number>>(new Set());
   const [message, setMessage] = useState('');
   const [staffConsented, setStaffConsented] = useState(false);
@@ -501,11 +507,7 @@ export function SurfaceClient({ surface, definition }: Props) {
 
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">{definition.eyebrow}</p>
-        <h1>{definition.title}</h1>
-        <p className="hero-summary">{definition.summary}</p>
-      </section>
+      <SurfaceHero definition={definition} shellOwnsHeading={shellOwnsHeading} />
       <section className="metrics" aria-label="핵심 지표">
         {displayedMetrics.map((metric) => (
           <article className="metric" data-tone={metric.tone} key={metric.label}>

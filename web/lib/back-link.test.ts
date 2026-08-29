@@ -114,14 +114,19 @@ describe('되돌아가기 링크 (리뷰 A-05)', () => {
     /*
       🔒 위 단언이 **아무것도 안 세면서 초록**일 수 있다 — 셸 검사가 전부를 걸러 내면
          `missing` 은 자동으로 `[]` 다. 그래서 대상 수를 함께 잰다.
-      ⚠️ 셸 밖 화면(`/login`·`/onboarding/intro`·`/[surface]` 등)은 애초에 대상이 아니다.
+      ⚠️ 셸 밖 화면(`/login`·`/onboarding/intro` 등)은 애초에 대상이 아니다.
          그것들이 대상에 섞이면 여기서 먼저 빨개진다.
+
+      🔴 **`/[surface]` 는 2026-08-29 에 이쪽으로 넘어왔다** (PLAN_60 P6.2). 그전까지
+         제품 셸의 마지막 예외였고 이 줄이 *"대상이 아니다"* 라고 적고 있었다. 이제
+         `AppShell` 을 쓰므로 허브 아래 화면이고, 되돌아가는 길을 가져야 한다 — 위
+         검사가 그것을 먼저 빨갛게 만들어 알려 줬다.
     */
     const subScreens = scanned.filter((entry) => !HUBS.has(entry.route)).map((e) => e.route);
     expect(subScreens.length).toBeGreaterThan(12);
     expect(subScreens).toContain('/settings/billing');
     expect(subScreens).toContain('/cases/[caseId]');
+    expect(subScreens).toContain('/[surface]');
     expect(subScreens).not.toContain('/login');
-    expect(subScreens).not.toContain('/[surface]');
   });
 });

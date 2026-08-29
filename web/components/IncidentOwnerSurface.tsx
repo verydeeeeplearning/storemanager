@@ -4,16 +4,21 @@ import { displayDateTime } from '@/lib/display-date';
 import { useCallback, useEffect, useState } from 'react';
 
 import { parseIncidentList, type IncidentSummary } from '@/lib/incident-types';
+import { SurfaceHero } from '@/components/SurfaceHero';
 import type { SurfaceDefinition } from '@/lib/surfaces';
 
 type StoreOption = { id: string; name: string };
-type Props = { definition: SurfaceDefinition };
+type Props = {
+  definition: SurfaceDefinition;
+  /** `AppShell` 이 제목을 그리는 화면 — 본문 `<h1>` 을 빼 중복을 없앤다. */
+  shellOwnsHeading?: boolean;
+};
 
 function displayTime(value: string): string {
   return displayDateTime(value) ?? '시각 확인 필요';
 }
 
-export function IncidentOwnerSurface({ definition }: Props) {
+export function IncidentOwnerSurface({ definition, shellOwnsHeading }: Props) {
   const [stores, setStores] = useState<StoreOption[]>([]);
   const [storeId, setStoreId] = useState('');
   const [items, setItems] = useState<IncidentSummary[]>([]);
@@ -77,11 +82,7 @@ export function IncidentOwnerSurface({ definition }: Props) {
 
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">{definition.eyebrow}</p>
-        <h1>{definition.title}</h1>
-        <p className="hero-summary">{definition.summary}</p>
-      </section>
+      <SurfaceHero definition={definition} shellOwnsHeading={shellOwnsHeading} />
       <section className="content-grid">
         <div className="panel">
           <div className="panel-title-row">

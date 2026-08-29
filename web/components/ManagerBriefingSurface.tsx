@@ -1,4 +1,5 @@
 import { BriefingBoard } from '@/components/BriefingBoard';
+import { SurfaceHero } from '@/components/SurfaceHero';
 import type { ManagerBriefing } from '@/lib/manager-types';
 import type { SurfaceDefinition } from '@/lib/surfaces';
 
@@ -12,16 +13,18 @@ import type { SurfaceDefinition } from '@/lib/surfaces';
 type Props = {
   briefing: ManagerBriefing | null;
   definition: SurfaceDefinition;
+  /** `AppShell` 이 제목을 그리는 화면 — 본문 `<h1>` 을 빼 중복을 없앤다. */
+  shellOwnsHeading?: boolean;
 };
 
-export function ManagerBriefingSurface({ briefing, definition }: Props) {
+export function ManagerBriefingSurface({ briefing, definition, shellOwnsHeading }: Props) {
   return (
     <>
-      <section className="hero manager-hero">
-        <p className="eyebrow">{definition.eyebrow}</p>
-        <h1>{definition.title}</h1>
-        <p className="hero-summary">{definition.summary}</p>
-      </section>
+      <SurfaceHero
+        definition={definition}
+        className="manager-hero"
+        shellOwnsHeading={shellOwnsHeading}
+      />
       <BriefingBoard briefing={briefing} />
     </>
   );
