@@ -256,8 +256,25 @@ pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.
 | `pnpm run e2e:test` | fixture 기반 제품 flow | 초록으로 만들었다 |
 | `pnpm run e2e:demo` | **시연 대본** — 실 DB 읽기 전용 | **19건 빨강** (아무도 안 돌렸다) |
 | `pnpm run e2e:rehearsal` | 시연 릴레이 쓰기 flow | 미실행 |
+| `pnpm run e2e:live` | **실 백엔드 관통** — 등록·마진·초대·근무표·지원사업 | 미실행 |
+| `playwright.qa.config.ts` | 수동 QA(api·frontend·a11y) — **npm 스크립트가 없다** | 미실행 |
 
-⚠️ `e2e:demo` 는 CI 에 없고 실 Postgres 를 전제하므로 **손으로 부르지 않으면 영원히 조용하다.**
+⚠️ `e2e:demo`·`e2e:live` 는 CI 에 없고 실 Postgres 를 전제하므로 **손으로 부르지 않으면
+영원히 조용하다.**
+
+🔴 **그 표에 `e2e:live` 가 없어서 같은 일이 한 번 더 일어났다** (2026-08-29 실측).
+디자인 리뷰 리메디에이션(`4836764`)이 접근성 개선으로 외부 링크의 접근 이름을
+`{제목} — 공고 원문 보기 (새 창)` 로 바꿨는데(A-25), 그 이름이 제목을 **포함**하는 바람에
+`e2e/live/tests/11-grants.spec.ts` 의 `getByRole('link', { name: 제목 })` 이 **두 개**를
+잡아 strict mode 위반이 됐다. 제품은 옳고 spec 이 낡은 것인데, 그 커밋을 넣을 때
+`e2e:live` 를 아무도 부르지 않아 **엿새 동안 몰랐다.**
+⚠️ 증상이 원인을 안 닮는다 — 실패 메시지는 *"element not found"* 가 아니라
+*"resolved to 2 elements"* 였고, 그 뒤 단계 전부는 **실행된 적이 없었다**
+([[red-gate-hides-defects]]). 고친 뒤 그 사슬(동의→준비 시작→준비실→중단)이 처음
+관통했다 — **40 passed**.
+🔒 `test/harness/test_e2e_suite_registry.py` 가 이제 이 표를 지킨다: 루트의
+`playwright*.config.ts` 는 **전부 이 표에 이름이 있어야 한다.** 새 스위트를 만들면
+표가 함께 자라거나 빨개진다.
 그리고 그 19건 중 10건이 60초 타임아웃이었다 — 뒤 단계는 *"실패"* 가 아니라 **실행된 적이
 없었고**, 셀렉터를 고치자 그 뒤에서 새 실패 4건이 드러났다(`red-gate-hides-defects`).
 
@@ -416,6 +433,10 @@ pnpm run e2e:live
 | 등록 여정이 이력으로 남는가 · 점주가 `/work` 를 열면 [M5 Exit ③] | `06-registration-history.spec.ts` |
 | 점검 목록 → 상세 → 증빙 · 업무 지시 · **다점포 격리** | `07-operations-and-tasks.spec.ts` |
 | 근무 주기 → 직원 입력 → 확정 승인 요청 → 급여 | `08-schedule-and-payroll.spec.ts` |
+| 점검·재고 · 캠페인 · 지원사업 | `09-checklist-and-inventory` · `10-campaigns` · `11-grants` |
+| **브리핑**(제품의 정문) — 저하 문구가 뜨지 않는가 | `12-briefing.spec.ts` |
+| **B등급 화면 전수** 21장 — 제목 + 그 화면 **자신의** 저하 문구 0건 | `13-screen-sweep.spec.ts` |
+| 문의 등록 → 목록 → 상세 · 직원 사고 접수 → 점주 목록 → 상세 | `14-cases-and-incidents.spec.ts` |
 
 🔒 **파일명의 숫자가 상태 설계다.** `workers: 1` 직렬이고 결제는 **테넌트 단위 sticky** 라,
 `01`(미결제 전제)이 `02`(결제를 켠다)보다 먼저 돌아야 한다. `03` 은 그 반대를 전제한다.
@@ -426,6 +447,24 @@ pnpm run e2e:live
 
 🔒 **출발 상태는 시작 시 리셋한다**(`scripts/reset_live_e2e.py`, teardown 아님). 크래시한
 실행은 뒤처리를 하지 않으므로, 뒤에서 치우면 다음 실행의 초록이 **운에 대한 진술**이 된다.
+
+🔴 **마이그레이션을 만들었으면 `storeos_live` 를 다시 migrate 한다** (2026-08-29 실측).
+`storeos`(pytest)는 `pg_migrated` 가 알아서 하지만 **`storeos_live`·`storeos_dev` 는
+아무도 안 한다.** 새 컬럼을 쓰는 코드로 이 스위트를 돌리자 서버가
+`psycopg.errors.UndefinedColumn` 을 **296번** 냈는데 결과는 **40 passed** 였다.
+
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/migrate_storeos.py
+```
+
+🥇 **왜 초록이었나 — 둘이 겹쳤다.** ① `/today`(브리핑)를 여는 spec 이 **0건**이었다:
+제품의 정문에 실 백엔드 커버리지가 없었다. ② 화면이 **잘 저하됐다** — `BriefingBoard`
+가 *"실시간 운영 브리핑 연결을 기다리고 있어요"* 를 그린다. 옳은 저하지만 그래서
+*"기다리는 중"* 과 *"백엔드가 깨졌다"* 가 같은 화면이 된다
+([[graceful-degradation-hides-a-500]]).
+🔒 `e2e/live/tests/12-briefing.spec.ts` 가 이제 그 저하 문구를 `toHaveCount(0)` 으로
+단언한다 — 브리핑 조립이 엮는 표 여섯의 배선을 그 spec 하나가 지킨다.
+⚠️ **종료 코드만 보지 마라**: `grep -c "Traceback"` 로 `[WebServer]` 로그를 함께 센다.
 
 ⚠️ **이 스위트는 CI 에서 돌지 않는다**(결정 2026-08-20). 대신 상시 도는
 `test/unit/test_live_e2e_harness_contract.py` 가 하네스가 의존하는 *사실*을 고정한다 —

@@ -561,6 +561,14 @@ def test_the_demo_reset_leaves_the_seeded_demo_data_alone() -> None:
     """
     source = (_REPO_ROOT / "scripts" / "reset_demo_runs.py").read_text(encoding="utf-8")
     code = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("#"))
+    # 🔴 시연 시드는 이제 **살아 있는 에이전트 run 하나**도 만든다(PLAN_58 Phase 7).
+    #    그것을 취소하면 검토함의 에이전트 요청이 사라져 시연에서 가장 중요한 한 줄이
+    #    빈다 — 그리고 빈 검토함은 오류가 아니라 정상처럼 보인다.
+    # 🥇 주석을 걷어낸 뒤 본다(설명은 대상 안에 산다 — [[grep-shaped-conclusions]]).
+    assert "AND NOT (" in code and "run.status = 'waiting_approval'" in code, (
+        "리셋이 승인 대기 run 을 살려 두지 않는다 — 시드가 만든 에이전트 요청이 "
+        "매 실행마다 취소되고, 그 run 의 승인 행은 화면에 보이지 않는 고아가 된다"
+    )
     for forbidden, why in (
         ("_reset_operations", "점검·업무 지시는 시드가 만든다 — 지우면 시연 화면이 빈다"),
         ("purge_seeded_cases", "시드 케이스 3건은 리셋이 지울 것이 아니다"),
@@ -723,13 +731,95 @@ def test_the_seed_notices_a_run_that_was_left_open() -> None:
     쳐 봐서 드러났다, [[red-gate-hides-defects]]).
 
     시드가 그 run 을 만들지는 않지만 **약속한 것은 시드**이므로, 어긋나면 시드가 말한다.
+
+    ## ✅ 세는 방식이 둘로 갈렸다 (PLAN_58 Phase 6·7, 2026-08-26)
+
+    이제 시드가 **자기 run 을 하나 만든다** — `exe01` 자율 run 이 점주 승인을 기다리며
+    살아 있는 것이 정상이다. 그래서 *"미종료 실행 0"* 하나로는 셀 수 없게 됐고, 둘로
+    갈랐다: **그 하나는 있어야** 하고, **그 밖에는 없어야** 한다.
+
+    ⚠️ 개수만 세면 잔여 run 이 섞여도 1 이 되어 옛 문제가 그대로 돌아온다 — 그래서
+       `capability` 로 가른다.
     """
     seed = _load("seed_cheongsolro9_demo")
-    labels = {check.label for check in seed.CHECKS}
-    assert "미종료 실행" in labels, (
-        "시드가 버려진 run 을 세지 않는다 — 그러면 마지막 줄의 `fresh` 약속이 검증되지 않는다"
+    by_label = {check.label: check for check in seed.CHECKS}
+
+    expected = {"에이전트 자율 run": 1, "그 밖의 미종료 실행": 0}
+    missing = sorted(set(expected) - set(by_label))
+    assert not missing, (
+        f"시드가 {missing} 를 세지 않는다 — 그러면 마지막 줄의 `fresh` 약속이 검증되지 않는다. "
+        "살아 있어야 하는 run 과 남아 있으면 안 되는 run 을 **따로** 세야 한다."
     )
-    check = next(c for c in seed.CHECKS if c.label == "미종료 실행")
-    assert check.expected == 0, "미종료 실행의 기대값은 0이다 — 시연 출발 상태는 `자동 처리 중 0`"
-    # 🥇 양성 대조 — 세는 대상이 실제로 `graph_runs` 인가(라벨만 맞고 딴 표를 세면 공허하다).
-    assert "graph_runs" in check.sql, "미종료 실행 Check 가 graph_runs 를 세지 않는다"
+    for label, count in expected.items():
+        check = by_label[label]
+        assert check.expected == count, f"{label} 의 기대값이 {check.expected} 다(기대 {count})"
+        # 🥇 양성 대조 — 세는 대상이 실제로 `graph_runs` 인가(라벨만 맞고 딴 표를 세면 공허하다).
+        assert "graph_runs" in check.sql, f"{label} Check 가 graph_runs 를 세지 않는다"
+
+    # 🔒 **둘이 서로를 배제해야** 합계가 의미를 갖는다. 한쪽이 `capability` 로 가르지
+    #    않으면 같은 run 이 양쪽에 세어지거나 어느 쪽에도 안 세어진다.
+    for label in expected:
+        assert "capability" in by_label[label].sql, (
+            f"{label} 이 capability 로 가르지 않는다 — 두 검사가 겹치거나 빈다"
+        )
+
+
+# ---------------------------------------------------------------------------
+# PLAN_60 P6.6 · 진단 R4 — B등급 sweep 이 **실재하는 문구**를 세는가
+# ---------------------------------------------------------------------------
+
+_SWEEP_SPEC = _REPO_ROOT / "e2e" / "live" / "tests" / "13-screen-sweep.spec.ts"
+_WEB_SOURCE_DIRS = ("app", "components", "lib")
+
+
+def _sweep_absent_phrases() -> list[str]:
+    """sweep 이 *"뜨면 안 된다"* 고 선언한 문구들."""
+    source = _strip_ts_comments(_SWEEP_SPEC.read_text(encoding="utf-8"))
+    phrases: list[str] = []
+    for block in re.findall(r"absent:\s*\[([^\]]*)\]", source):
+        phrases.extend(re.findall(r"'([^']+)'", block))
+    phrases.extend(re.findall(r"GLOBAL_FAILURE\s*=\s*'([^']+)'", source))
+    return phrases
+
+
+def test_the_screen_sweep_watches_phrases_that_still_exist_in_the_product() -> None:
+    """🔴 **문구가 바뀌면 sweep 은 실패하지 않고 조용해진다.**
+
+    `toHaveCount(0)` 은 *"이 글자가 화면에 없다"* 를 말한다. 제품이 그 문구를 다른 말로
+    바꾸면 단언은 **영원히 참**이 되고, 그 화면의 저하는 아무도 세지 않는다 — 실패가 아니라
+    **검사 대상에서 조용히 빠지는 것**이다([[red-gate-hides-defects]] 의 정적인 사촌).
+
+    ⚠️ 그리고 그 스위트는 CI 에서 안 돈다. 그러니 이 대조는 여기서 해야 한다.
+    """
+    phrases = _sweep_absent_phrases()
+    assert len(phrases) >= 6, f"sweep 이 세는 저하 문구가 너무 적다: {phrases}"
+
+    haystack = "\n".join(
+        path.read_text(encoding="utf-8")
+        for directory in _WEB_SOURCE_DIRS
+        for path in sorted((_REPO_ROOT / "web" / directory).rglob("*.tsx"))
+        if ".test." not in path.name
+    )
+    haystack += "\n".join(
+        path.read_text(encoding="utf-8")
+        for directory in _WEB_SOURCE_DIRS
+        for path in sorted((_REPO_ROOT / "web" / directory).rglob("*.ts"))
+        if ".test." not in path.name
+    )
+
+    missing = [phrase for phrase in phrases if phrase not in haystack]
+    assert not missing, (
+        f"sweep 이 제품에 없는 문구를 세고 있다 — 그 화면의 저하는 이제 검사되지 않는다: {missing}"
+    )
+
+
+def test_the_phrase_sensor_can_fail() -> None:
+    """양성 대조 — 대조군이 **같은 haystack 조립**을 쓰는지까지 확인한다.
+
+    🔒 판정 로직을 대조군이 복제하면 둘이 같이 틀려도 둘 다 초록이다.
+    """
+    haystack = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in sorted((_REPO_ROOT / "web" / "app").rglob("*.tsx"))
+    )
+    assert "이 문구는 제품 어디에도 없습니다 (센서 양성 대조)" not in haystack

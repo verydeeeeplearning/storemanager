@@ -207,7 +207,10 @@ DB 에서 `StaffProfile` 을 만드는 **세 곳 전부**가 그 값을 싣지 �
 
 **현재 상태(2026-07-17)**: **Phase 1 backend kernel + PLAN_39 M0.1~M6 production code path 구현 완료, PLAN_40 WP0~WP3 local GREEN** — canonical capability catalog, server-only proactive frozen run, ManagerCase domain/PG CAS·RLS에 이어 `/v1/manager` briefing API/RBAC·delegation versioned policy/CAS/replay·F01/F02 live projection이 GREEN으로 닫혔다. 기존 frozen runtime artifact/identity, NVIDIA ModelGateway·durable budget, policy-bound real tool/HITL/outbox, active trajectory/golden canary, bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox 배선은 유지한다.
 
-**측정 근거(2026-07-17 clean full run)**: 백엔드 `pytest` **2290 passed / 9 skipped / 0 failed**(docker kp-db+storeos-db 기동), 웹 `tsc` 0 errors·`vitest` 36 passed / 1 skipped, `pytest -m awaiting_impl --collect-only` 0개. ⚠️ 이 수치는 **로컬 게이트**이며 hosted rollout 완료를 뜻하지 않는다(§ 사람 개입 필요 참조).
+**측정 근거(2026-08-29 clean full run · 당일 2차)**: 백엔드 `pytest` **5496 passed / 65 skipped / 0 failed** (17m53s, `storeos` 테스트 Postgres 기동) — ⚠️ 그 실행 **뒤에** 추가한 `test/harness/test_security_gate_scope.py` 3건은 따로 확인(3 passed). `ruff check` · `ruff format --check` (src·test·scripts **1,283파일**) · `mypy src` (**469파일**) 전부 clean. 웹: `pnpm typecheck` 0 errors · `pnpm --dir web test:unit` **2096 passed / 5 skipped** · `node --test web/lib/e2e-mock.test.mjs` **7 passed**. 웹 실 백엔드 E2E `pnpm run e2e:live` **41 passed** (1.9m, 실 Postgres `storeos_live`). 🔴 그 41 중 마지막 1건(`12-briefing`)은 **이번에 새로 만든 것**이다 — 그전에는 브리핑이 296번 500 을 내는 동안 스위트가 40 passed 였다([[graceful-degradation-hides-a-500]]). ⚠️ 이 수치는 **로컬 게이트**이며 hosted rollout 완료를 뜻하지 않는다(§ 사람 개입 필요 참조).
+
+> 🔒 **직전 기록(2026-07-17)은 2290 passed 였다.** 한 줄로 갱신하는 대신 남겨 적는 이유는, 그 수치가 13개월치가 아니라 **6주치** 차이라는 것이 스위트 성장 속도의 근거이기 때문이다.
+> ⚠️ 그리고 그 사이 이 줄이 갱신되지 않았다 — 측정 근거가 낡으면 *"전부 통과했다"* 가 **언제의 전부인지** 알 수 없어진다.
 
 **다음 순서**:
 1. *(완료)* ~~Sprint 0 Tier 0.5 계약~~ · ~~P0 게이트 PLAN_27 Tasks 1–5~~ · ~~W1 Foundation PLAN_01~~ · ~~W2 드라이버 PLAN_02~~ · ~~MVP capability 4종(03·04·05·05B) seam GREEN~~.
