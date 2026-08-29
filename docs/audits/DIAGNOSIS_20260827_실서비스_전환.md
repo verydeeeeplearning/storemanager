@@ -891,6 +891,65 @@ PYTEST_EXIT=0
 
 ---
 
+### 13.4 2026-08-29 · PLAN_60 P7 종료 — 종착점을 테스트로 못박았다
+
+> 🔒 이 절은 **진단의 종료 기록**이다. 진단이 제기한 것 중 무엇이 센서가 됐고 무엇이
+> 왜 안 됐는지를 적는다. 안 된 것을 안 적으면 다음 사람이 이 문서를 완료로 읽는다.
+
+**§1 종착점 T1·T2·T3 의 현재**
+
+| | 상태 | 어디 |
+|---|---|---|
+| **T1** prod 조립 성공 | 🔴 **막힘 — 코드가 아니라 사람** | `test_prod_assembly.py` 가 *"유일한 잔여 차단이 B1"* 을 단언한다. 벤더가 정해지면 그 테스트가 빨개지며 다음 할 일을 지목한다 |
+| **T2** 외부 부재 시 동작 | ✅ 센서 | `test/readiness/test_external_absence_matrix.py` (7 tests) |
+| **T3** 게이트 활성화 지도 | ✅ 센서 | `test/harness/test_gate_activation_map.py` (7 tests · 게이트 **12건**) |
+
+**🔴 P7.4 가 진단이 보지 못한 결함을 하나 찾았다.**
+
+진단 §10 C그룹은 시크릿을 *"값만 넣으면 되는 것"* 으로 분류했다. 그런데 **넣어야 할
+값의 목록 자체가 틀려 있었다** — 런타임 시크릿 이름이 네 곳에 있고 넷이 **완벽히
+일치했는데**, 넷 중 어느 것도 *조립이 실제로 요구하는 것*에서 나오지 않았다. 4개가
+빠져 있었고(`AT_REST_KEY`·`STOREOS_PHONE_HASH_PEPPER`·`NAVER_CLIENT_ID/_SECRET`),
+그 상태로 배포하면 **컨테이너가 부팅에 실패**한다.
+
+⚠️ 진단이 이걸 못 본 이유가 중요하다 — 진단은 **목록을 읽었다.** 목록끼리는 합의하고
+있었으므로 읽어서는 보이지 않는다. 보려면 **소비자에서 역추적**해야 했다
+([[sync-list-cannot-count-itself]]). 넷째 변을 이제
+`test/unit/deploy/test_deploy_covers_prod_requirements.py` 가 채운다.
+
+🔴 그리고 그 수정 중에 **내 손에서 결함이 하나 더 났다.** 결제 쓰기용 소유자 롤 DSN 을
+런타임에 배선했는데, 그 시크릿은 migration SA 에게만 grant 돼 있고 부트스트랩이 api SA
+접근을 **명시적으로 revoke** 한다. 이름을 `--set-secrets` 에 적는 것만으로는 컨테이너가
+읽지 못한다 — 되돌리고 **권한 결정**으로 등재했다(사람이 골라야 한다).
+
+**측정 (2026-08-29)**
+
+| 스위트 | 결과 |
+|---|---|
+| `pytest` 전체 | **4,461 passed · 959 skipped · 3 failed** (247초) |
+| `pnpm typecheck` | ✅ |
+| `pnpm --dir web test:unit` | **2,090 passed · 5 skipped** |
+| `node --test web/lib/e2e-mock.test.mjs` | **7 passed** |
+| `pnpm run e2e:test` | **226/227 · 225/227** (2회) — 실패는 매번 **다른 테스트**의 `apiRequestContext.post: read ECONNRESET` |
+| `e2e:live` · `e2e:demo` · `e2e:rehearsal` | 🔴 **불가** — 이 기계에 테스트 Postgres 가 없다(Docker 데몬은 떴으나 컨테이너 0개) |
+| CI | 🔴 **불가** — Actions 분 2,000/2,000 소진, 2026-09-01 초기화 |
+
+⚠️ **pytest 실패 3건은 전부 `test/unit/test_demo_seed_failure_is_loud.py`** 이고, 그
+스크립트(`seed_cheongsolro9_demo.py` +538줄)와 테스트는 **다른 세션의 미커밋 작업**이다.
+원인은 `ConnectionRefusedError`(로컬 서버 부재)다.
+
+⚠️ **웹 E2E 의 실패는 `ECONNRESET` 이고 매번 다른 테스트에서 난다** — `AGENTS.md` 가
+적어 둔 전송 서명이다. 🔴 다만 그 문서가 말한 *"곧바로 다시 돌리면 깨끗하다"* 는
+**오늘 성립하지 않았다**(1건 → 2건). 서버측 치명 신호(`uncaughtException`·Turbopack
+패닉)는 없고 `web/.next` 도 `dev/` 뿐이라, 죽어 가는 서버가 아니라 **워커 11개가 cold
+`/api/test/seed` 컴파일을 두드리는 쪽**으로 보인다. 🔒 CI 는 `workers: 1` 이라 이 조건이
+성립하지 않는다 — 그래서 CI 는 조용하고 로컬만 빨갛다. **재시도로 삼키지 않았다.**
+
+🔒 **그래서 이것을 clean full run 이라 부르지 않는다.** 남의 미커밋 작업이 섞인 트리에서
+잰 숫자다([[working-tree-is-not-mine-alone]]). 돌리지 못한 셋을 초록이라 적지도 않는다.
+
+---
+
 ## 14. 시연 종료 후 진단 목록
 
 > 오늘(2026-08-27) 저녁 시연이 끝난 뒤 돌릴 것. **왜 시연 중에는 못 하는가**를 함께 적는다 — 이유를 안 적으면 다음에 누군가 시연 중에 돌린다.

@@ -892,7 +892,24 @@ P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
 요구를 덮는다"* 이지 *"배포가 성공한다"* 가 아니다([[wiring-exists-vs-wiring-runs]]).
 새 시크릿 4개는 **사람이 Secret Manager 에 만들어야** 한다 — `bootstrap-production.sh`
 재실행이 빈 항목을 만들고, 값은 사람이 넣는다.
-- [ ] **P7.5** 전체 스위트 clean full run + 진단서 §13 에 종료 기록
+- [~] **P7.5** 전체 스위트 실행 + 진단서 §13.4 종료 기록 (2026-08-29) — **clean 은 아니다**
+
+  | 스위트 | 결과 |
+  |---|---|
+  | `pytest` | **4,461 passed · 959 skipped · 3 failed** |
+  | `pnpm typecheck` | ✅ |
+  | web unit | **2,090 passed · 5 skipped** |
+  | `node --test e2e-mock` | **7 passed** |
+  | `pnpm run e2e:test` | **226/227 · 225/227** (2회) — 실패는 매번 **다른 테스트**의 `apiRequestContext.post: read ECONNRESET` |
+  | `e2e:live`·`e2e:demo`·`e2e:rehearsal` | 🔴 불가 (테스트 Postgres 없음) |
+  | CI | 🔴 불가 (Actions 분 소진, 09-01 초기화) |
+
+  ⚠️ pytest 실패 3건은 **다른 세션의 미커밋 작업**(`seed_cheongsolro9_demo.py` +538줄과
+  그 테스트)이고 원인은 `ConnectionRefusedError` 다. 🔒 남의 미커밋 작업이 섞인 트리에서
+  잰 숫자이므로 **clean full run 이라 부르지 않는다** ([[working-tree-is-not-mine-alone]]).
+  돌리지 못한 셋을 초록이라 적지도 않는다.
+
+  🔴 이 항목은 **다른 세션이 커밋을 마치고 CI 분이 돌아온 뒤** 다시 판정해야 한다.
 
 #### ✅ P7.2 · P7.3 실행 기록 (2026-08-29 · `cca0218`)
 
