@@ -608,13 +608,44 @@ P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
 - [ ] **P6.4** **A14** — `pytest -m security` 마커 커버리지 공백 판정
 - [ ] **P6.5** **R3 잔여** — `[surface]` 22개 URL 중 **미확인 16개** 실측
 - [ ] **P6.6** **R4** — B등급 24장 실 PG 완주 (`e2e:live` 확장)
-- [ ] **P6.7** **R5** — `"empty + 양성대조 없음"` 175파일 중 `test/security`·`test/harness` 잔여 검토
-  - 🔒 **첫 실명 센서가 보안 가드였다.** 두 번째가 있다면 그것도 보안일 수 있다
+- [x] **P6.7** **R5 종료** (2026-08-29) — 139파일 → 후보 13 → **진짜 6**
+  - 🔒 **첫 실명 센서가 보안 가드였다.** 두 번째가 있다면 그것도 보안일 수 있다 — 맞았다.
+    다만 가장 큰 것은 보안이 아니라 **아키텍처 가드**였다(`ce0a60d`).
+
+  ##### 무엇이 실명이었나
+
+  | 파일 | 실명 방식 | 실측 |
+  |---|---|---|
+  | `test_clean_arch_boundaries` | `rglob` 이 0개를 줘도 위반 0건 | `_SRC` 를 없는 경로로 돌리자 **두 테스트 다 통과**(정상은 domain 160·application 65) |
+  | `test_langfuse_boundary` | 단언 **넷 전부**가 `_python_files` 결과에 얹힘 | 트리 4곳+`src` 열거를 대조로 세움 |
+  | `test_trace_sink_destination` | `rglob` + 문자열 매칭이 통째로 공허 가능 | 거부 목록 파일 **자신**이 스캔에 걸리는지 본다 |
+  | `test_promotion_gate_single_owner` | `langfuse_*.py` glob 0건이면 무엇이든 통과 | 파일명 규칙 변경에 하한 |
+  | `test_no_auto_submit` (U7) | `except ModuleNotFoundError: continue` 가 **네 모듈 전멸**을 삼킴 | escape 제거 + 훑은 함수 수 하한 + 심은 `submit_application` 포착 |
+  | `test_incident_rbac_rls` · `test_okf_adapter_kp_rls` | fail-closed 가 **어디서나** 걸려도 초록 | 주인이 자기 것을 보는지 먼저 묻는다 |
+
+  ##### 🥇 계측기가 세 번째로 틀렸다
+
+  나머지 7개는 **분류기의 오탐**이다. 대조를 이런 모양으로 쓴 파일을 못 알아봤다 —
+  `_ALLOWED_TEMPLATES <= found`(부분집합) · `writers == {_EVIDENCE_WRITER}`(비지 않은
+  집합) · `sent == [ch]`(형제 파라미터 케이스) · `pytest.raises(...)`(경로가 돌았다는
+  증명) · `len(messages) == len(_INJECTIONS)`.
+
+  훑기는 **139→13 으로 좁히는 데까지**가 제 몫이고 판정은 읽어서 한다. 분류기를 더
+  관대하게 만들면 진짜 실명 센서를 놓친다 — **오탐이 미탐보다 싸다**
+  (`[[mutation-instrument-lies]]` 와 같은 교훈: 대상보다 계측기를 먼저 의심하라).
+
+  ##### ⚠️ 검증 공백 (등재)
+
+  `test_incident_rbac_rls` · `test_okf_adapter_kp_rls` 두 건은 **실행하지 못했다** —
+  Docker/Postgres 5433 미기동. 수집(4 nodes)까지만 확인했다. 나머지는
+  `test/harness` + `test/security -m "not integration"` → **815 passed · 23 skipped**.
 
 #### Exit
 1. `primaryNav` 에서 도달 불가한 백엔드 배선 기능 **0개**
 2. B등급 24장 중 완주 실증 **24/24**
-3. P6.7 에서 발견된 실명 센서 전부 수정 + 뮤테이션
+3. ✅ P6.7 에서 발견된 실명 센서 전부 수정 + 뮤테이션 (2026-08-29 — 6/6.
+   뮤테이션은 파일을 건드리지 않고 모듈을 로드해 `_SRC` 를 돌리는 방식으로 했다:
+   원본 훼손 없이 *"실명하면 빨개지는가"* 만 잰다)
 
 ---
 
