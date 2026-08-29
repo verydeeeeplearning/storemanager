@@ -64,5 +64,10 @@ def test_kp_app_related_start_node_isolated(kp_app_adapter):
     kp_app_adapter.upsert(_concept("kb_src", "s"), FakeTenantScope(_TB))
     kp_app_adapter.upsert(_concept("kb_dst", "d"), FakeTenantScope(_TB))
     kp_app_adapter.relate("kb_src", "kb_dst", FakeTenantScope(_TB))
+    # 🔒 양성 대조 — 주인은 **자기 간선을 본다**. 이것이 없으면 `related` 가 언제나 빈
+    #    목록인 구현도 아래 격리 단언을 통과하고, 그때 초록은 격리가 아니라 무기능이다.
+    assert kp_app_adapter.related("kb_src", FakeTenantScope(_TB)), (
+        "B가 자기 간선조차 못 본다 — `related` 가 아무것도 안 돌려주면 아래 격리 검사는 공허하다"
+    )
     # A가 B의 시작 cid로 related → 빈 결과(시작노드 격리).
     assert kp_app_adapter.related("kb_src", FakeTenantScope(_TA)) == []

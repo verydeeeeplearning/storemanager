@@ -50,6 +50,21 @@ def _python_files(relative: str) -> list[Path]:
     return [p for p in root.rglob("*.py") if "__pycache__" not in p.parts]
 
 
+def test_every_scanned_tree_actually_has_files() -> None:
+    """🔒 양성 대조 — 이 파일의 단언 **넷 전부**가 `_python_files` 의 결과에 얹혀 있다.
+
+    트리 이름이 바뀌거나 패키지가 옮겨 가면 `rglob` 이 빈 목록을 주고, 그 순간 아래
+    `offenders == []` · `importers == []` · `sites == []` 는 **아무것도 검사하지 않으면서**
+    전부 통과한다. 위반이 없는 것과 검사를 못 한 것이 같은 초록으로 보인다
+    ([[register-gaps-as-sensors]]).
+    """
+    for tree in (*_AGENT_TREES, _EVAL_HOME, "src"):
+        assert _python_files(tree), (
+            f"`{tree}` 에서 파이썬 파일을 하나도 못 찾았다 — 경로가 바뀌었을 것이다. "
+            "이 상태에서 아래 경계 검사의 초록은 무의미하다"
+        )
+
+
 def test_langfuse_never_appears_in_the_agent_tree() -> None:
     """🔒 도너 그래프 근처에 Langfuse가 없다 — 콜백을 달 자리 자체를 만들지 않는다."""
     offenders: list[str] = []
