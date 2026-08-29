@@ -160,8 +160,32 @@ P0 기준선 ──┬─→ P1 프로세스가 뜬다 ──→ P2 에이전트
    않았다.** 마지막으로 실제 실행된 것은 `9953576`(실패 — 그 원인은 아래 정정 5 에서
    고쳤으나 **아직 CI 로 확인되지 않았다**).
 
-   🔒 이것은 **사람이 풀어야 한다**(GitHub Billing & plans). 그전까지 이 브랜치의 모든
-   초록은 *"내 기계에서"* 라는 진술이다 — P0 이 없애려던 바로 그 상태다
+   🔴 **정정 (2026-08-29, 사용자 확인) — 원인은 결제 실패가 아니라 `Actions 분 소진`이다.**
+
+   ```
+   2,000 min used / 2,000 min included   (100% · 2026-09-01 리셋)
+   ```
+
+   ⚠️ 나는 저 문구(*"recent account payments have failed **or** your spending limit needs
+   to be increased"*)를 보고 **앞쪽 절**로 읽었다. 실제로는 **뒤쪽 절**이었다 — 한 문장이
+   서로 다른 두 상태를 같은 말로 보고하므로, 그 문구만으로는 어느 쪽인지 알 수 없다.
+   확인처는 에러 메시지가 아니라 **Billing 의 사용량 게이지**다.
+
+   🔒 **그래서 이 차단은 "사람이 결제를 고치면 풀린다" 가 아니라 "9월 1일에 저절로
+   풀린다"** 다. 성격이 다르다 — 지금 할 일은 결제 문의가 아니라 **로컬 게이트를 CI 만큼
+   촘촘하게 유지하는 것**이다.
+
+   ##### 남은 4일간의 작업 규칙 (2026-08-29 ~ 09-01)
+
+   | | |
+   |---|---|
+   | 게이트 | **로컬이 유일하다.** push 해도 워크플로가 실행되지 않는다 |
+   | 커밋 | 계속한다 — `git commit` 은 분을 쓰지 않는다 |
+   | 🔒 금지 | 돌지 않은 CI 를 근거로 *"통과했다"* 를 적는 것. 지금 초록은 전부 **이 기계에 대한 진술**이다([[ambient-state-makes-local-green-lie]]) |
+   | 🥇 보완 | 웹을 만졌으면 `typecheck` + `web test:unit` + `e2e:test` **셋 다**, 백엔드를 만졌으면 영향 디렉터리 + `test/harness` 전체 |
+
+   그전까지 이 브랜치의 모든 초록은 *"내 기계에서"* 라는 진술이다 — P0 이 없애려던 바로
+   그 상태이고, **9월 1일까지는 그 상태를 벗어날 방법이 없다**
    ([[github-free-tier-silent-walls]] · [[ambient-state-makes-local-green-lie]]).
 
 ##### 🔴 정정 5 — `test_prod_assembly.py` 가 **Windows 경로를 박아 뒀다** (2026-08-29)
@@ -603,7 +627,49 @@ P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
   - 🔴 그 센서가 **곧바로 내 오기를 잡았다** — `orders` 의 제품 라우트를 `app/store/orders/page.tsx` 로 적었는데 그 디렉터리엔 `[proposalId]/` 뿐이고 페이지가 없다. 실제 목적지는 재고 화면이다([[existence-check-is-not-correctness]])
   - 🔒 정적 라우트를 만들지 않았다(링크만) — 만들면 `[surface]` 가 조용히 가려진다. 그 부재도 센서가 지킨다
   - ⚠️ `tax`·`reports` 는 제외했다 — openapi 경로 **0건**인 정적 껍데기라 링크를 걸면 빈 화면으로 데려간다
-- [ ] **P6.2** **A12** — LAB-01 인건비 요약 화면 (진단 §12-9: `lab01` 문자열이 `web/` 에 0건)
+- [x] **P6.2** **A12 종료** (2026-08-29) — `[surface]` 22장을 **제품 셸로** 옮겼다
+  - 🔴 **진단의 전제가 grep 모양이었다.** *"`lab01` 문자열이 `web/` 에 0건"* 은 맞지만,
+    웹 표면의 키는 `lab01` 이 아니라 **`labor`** 다. S11 은 사라진 적이 없다 — 진단서도
+    스스로 §6.5 에서 그렇게 정정했다(*"`[surface]/labor` 에 A등급으로 살아 있다"*).
+    실제 공백은 **화면의 부재가 아니라 셸의 부재**였다(A12 원문: *"제품 셸에 없음"*).
+  - 🔴 **`[surface]` 가 제품 셸의 마지막 예외였다.** 24개 페이지가 `AppShell` 을 쓰는 동안
+    이 라우트만 구 셸(`AppNav` + `.topbar`)이라, 여기 사는 22장에 **매장 전환기가 없었다.**
+    `AppShell` 이 자기 주석에 그 실패를 미리 적어 두었다 — *"27개 화면 중 하나는 반드시
+    잊고, 그 화면만 스위처 없이 늘 1호점을 보여 준다."* 다점포 점주에게 `/labor`(인건비)는
+    늘 1호점이었고 **오류는 나지 않았다**(`[[clipped-layout-passes-every-sensor]]` 부류).
+  - `web/lib/surface-hub.ts` — 화면이 어느 탭에 속하는가. 허브에서 링크한 6장은
+    `DEEP_SURFACES` 에서 **파생**한다(눌러 들어온 곳과 밝는 탭이 어긋나지 않게).
+    `surface-hub.test.ts` 가 레지스트리 전 키에 대해 **전수성**을 강제한다.
+  - `web/components/SurfaceHero.tsx` — 다섯 컴포넌트가 각자 들고 있던 같은 다섯 줄을 하나로.
+    `shellOwnsHeading` 일 때 `<h1>` 만 빼고 eyebrow·요약은 남긴다(`· 실시간` 신호 보존).
+
+  ##### 센서가 세 번 먼저 말했다
+
+  | 센서 | 무엇을 말했나 |
+  |---|---|
+  | `surface-hub.test.ts`(신규) | 내 손 열거가 `store-onboarding`·`agent-ops` 를 빠뜨렸다 — 키에 하이픈이 있어 정규식이 놓쳤다 |
+  | `role-label.test.ts` | `{ owner: …, staff: … }` 를 **역할 표**로 읽었다. 여기선 화면 이름이라 정면 충돌 → 표를 탭 기준으로 뒤집어 충돌을 없앴다(면제받지 않았다) |
+  | `back-link.test.ts` | 셸에 얹은 순간 22장이 **허브 아래 화면**이 됐는데 돌아가는 길이 없었다 → `BackLink` 추가 |
+
+  ##### 곁가지 — catch-all 이 남의 데이터를 그리고 있었다
+
+  `LiveFeatureSurface.endpoint()` 의 마지막 줄이 무조건 `campaign-opportunities` 였다.
+  매핑에서 빠진 화면은 **빈 화면이 아니라 캠페인 데이터**를 받는다
+  (`[[hard-fail-default-needs-a-supplier]]`). 조회 가능한 12장을
+  `LIVE_FEATURE_FETCHABLE` 로 타입화해 전수성을 컴파일러가 지키게 했다.
+  ⚠️ `LiveSurfaceKey`(14) ≠ `LIVE_FEATURE_FETCHABLE`(12) 은 **결함이 아니다** — `staff` 는
+  `StaffToday`, `store-onboarding` 은 자기 컴포넌트가 직접 파서를 부른다. 처음엔 표류로
+  읽었는데 **소비자를 확인하니 의도였다**(`[[grep-shaped-conclusions]]`).
+
+  ##### ⚠️ 검증 공백 (등재)
+
+  `pnpm typecheck`(web·mobile·e2e) · 웹 유닛 **2,088 passed** · `e2e:test`.
+  🔴 `e2e:demo` · `e2e:rehearsal` · `e2e:live` 는 **돌리지 못했다** — 이 기계에 테스트
+  Postgres 가 없다(Docker 컨테이너 0개, 네이티브 설치 없음, 레포에 compose 파일 없음).
+  공용 UI 를 바꾸면 스위트 셋이 함께 낡는다는 것을 이미 겪었으므로
+  (`[[redesign-goes-stale-in-three-suites]]`) **이 셋은 미검증으로 등재한다.**
+  ⚠️ `font-subset.test.ts` 는 내 변경 전부터 빨갛다 — 다른 세션이 빌링·근태 문구를
+  고치는 중이고 폰트 서브셋 바이너리도 그쪽이 이미 만지고 있다. 건드리지 않았다.
 - [ ] **P6.3** **A13** — GRO-01 외부 리뷰 플랫폼 웹훅 (현재 0건)
 - [x] **P6.4** **A14 종료** (2026-08-29) — 게이트 수집 **651 → 681**(+30), 면제 목록 제거
   - 🔴 `AGENTS.md` 가 침투·회귀 게이트로 광고하는 `pytest -m security` 가 `test/security/`
