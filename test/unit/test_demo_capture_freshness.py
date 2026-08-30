@@ -24,6 +24,8 @@ PNG 를 파싱하지 않는다. 셸을 정의하는 파일(`globals.css`·`AppSh
 from __future__ import annotations
 
 import re
+import subprocess
+from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 
@@ -88,8 +90,97 @@ def _regenerate_hint() -> str:
     )
 
 
-def _shell_mtime() -> float:
-    return max((_ROOT / path).stat().st_mtime for path in _SHELL_SOURCES)
+def _git_seconds(path: Path) -> float | None:
+    """이 경로를 **마지막으로 바꾼 커밋**의 시각. 추적 밖이면 `None`."""
+    try:
+        proc = subprocess.run(
+            ["git", "log", "-1", "--format=%ct", "--", path.as_posix()],
+            cwd=_ROOT,
+            capture_output=True,
+            text=True,
+            # 🔴 **인코딩을 못박는다.** 기본값은 로케일이라 Windows 에서 cp949 가 되고,
+            #    이 레포의 경로에는 한글이 있어 `git status` 출력이 **디코딩 예외**로
+            #    죽는다(실측). 그 예외는 판정이 아니라 크래시라 원인이 안 보인다.
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError:  # git 이 없는 환경 — 아래에서 mtime 으로 되돌린다
+        return None
+    out = proc.stdout.strip()
+    return float(out) if proc.returncode == 0 and out else None
+
+
+@lru_cache(maxsize=1)
+def _dirty() -> frozenset[str]:
+    """작업 트리에서 커밋과 다른 경로들 (repo 상대, posix).
+
+    🔒 **한 번만 부른다.** 파일마다 `git status` 를 부르면 29장에 29번이고, 그 비용이
+       쌓이면 사람이 이 센서를 무겁다고 느낀다.
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "status", "--porcelain", "-z"],
+            cwd=_ROOT,
+            capture_output=True,
+            text=True,
+            # 🔴 **인코딩을 못박는다.** 기본값은 로케일이라 Windows 에서 cp949 가 되고,
+            #    이 레포의 경로에는 한글이 있어 `git status` 출력이 **디코딩 예외**로
+            #    죽는다(실측). 그 예외는 판정이 아니라 크래시라 원인이 안 보인다.
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError:
+        return frozenset()
+    if proc.returncode != 0:
+        return frozenset()
+    # `XY <path>` — 이름 변경의 두 번째 경로까지 세지 않는다(신선도 판정에 불필요).
+    return frozenset(
+        entry[3:] for entry in proc.stdout.split("\0") if len(entry) > 3 and entry[2] == " "
+    )
+
+
+def _content_time(path: Path) -> float:
+    """이 파일의 내용이 **마지막으로 바뀐** 시각.
+
+    🔴 **`st_mtime` 이면 안 된다** (실측 2026-08-28, 재진단 N3). git 은 mtime 을 보존하지
+       않는다 — CI 의 fresh checkout 은 모든 파일에 **체크아웃 시각**을 임의 순서로 찍는다.
+       그래서 mtime 비교는 러너에서 *제품 상태*가 아니라 *파일 기록 순서*를 재고, 결과가
+       **동전 던지기**가 된다. 실제로 `9953576` CI 에서 이 센서가 그렇게 실패했고, 실패
+       문구는 *"시연 캡처가 현재 셸보다 오래됐다"* 라고 **제품 결함처럼** 말했다.
+
+    🔒 그래서 정본은 **git 이 기록한 커밋 시각**이다 — 체크아웃해도 변하지 않고,
+       *"이 내용이 언제 확정됐나"* 라는 물음의 실제 답이다.
+
+    ⚠️ **미커밋 수정은 "지금" 으로 센다.** 로컬에서 `globals.css` 를 고치는 중이라면 그
+       셸은 어떤 캡처보다도 새것이다. 커밋 시각만 보면 그 상태에서 조용히 통과해,
+       개발자가 커밋한 **뒤에야** 빨개진다 — 신호가 한 걸음 늦는다.
+    """
+    committed = _git_seconds(path)
+    if committed is None:  # 미추적·얕은 클론 — 로컬 판단으로 되돌린다
+        return path.stat().st_mtime
+    try:
+        relative = path.resolve().relative_to(_ROOT).as_posix()
+    except ValueError:  # pragma: no cover — _ROOT 밖은 이 센서의 대상이 아니다
+        return committed
+    if relative in _dirty():
+        return max(committed, path.stat().st_mtime)
+    return committed
+
+
+def _shell_changed_at() -> float:
+    return max(_content_time(_ROOT / path) for path in _SHELL_SOURCES)
+
+
+def _stale_against(captures: list[Path], threshold: float) -> list[str]:
+    """`threshold` 보다 오래된 캡처 이름들.
+
+    🔒 **판정을 함수 하나로 모은다.** 아래 양성 대조가 이 로직을 복제하면 그것은
+       대조가 아니다 — 복제본은 원본이 썩어도 계속 초록이다
+       ([[existence-check-is-not-correctness]]).
+    """
+    return sorted(shot.name for shot in captures if _content_time(shot) < threshold)
 
 
 @pytest.fixture(scope="module")
@@ -114,9 +205,12 @@ def test_every_shell_source_this_sensor_names_actually_exists() -> None:
 
 
 def test_the_demo_captures_are_not_older_than_the_shell(captures: list[Path]) -> None:
-    """🔴 셸보다 오래된 그림은 **그 셸로 찍힌 것일 수 없다.**"""
-    shell = _shell_mtime()
-    stale = sorted(shot.name for shot in captures if shot.stat().st_mtime < shell)
+    """🔴 셸보다 오래된 그림은 **그 셸로 찍힌 것일 수 없다.**
+
+    ⚠️ 여기서 "오래됐다" 는 **git 이 기록한 시각** 기준이다(`_content_time`) — 파일
+       mtime 이 아니다. 그 이유는 그 함수의 주석에 있다.
+    """
+    stale = _stale_against(captures, _shell_changed_at())
     assert stale == [], _regenerate_hint() + ", ".join(stale)
 
 
@@ -172,7 +266,38 @@ def test_the_freshness_probe_can_actually_fail(captures: list[Path]) -> None:
 
     🥇 `[[register-gaps-as-sensors]]`: 열거가 0건이면 위 단언은 공허하게 통과한다.
        실제 파일 목록으로 **거짓이 되는 조건**을 한 번 만들어 보인다.
+
+    🔒 판정을 여기서 다시 쓰지 않고 `_stale_against` 를 **그대로** 부른다. 복제하면
+       원본이 썩어도 이 대조는 계속 초록이다.
     """
-    future = max(shot.stat().st_mtime for shot in captures) + 1
-    stale = [shot.name for shot in captures if shot.stat().st_mtime < future]
-    assert len(stale) == len(captures), "탐침이 파일 시각을 읽지 못한다 — 위 검사가 공허하다"
+    future = max(_content_time(shot) for shot in captures) + 1
+    assert len(_stale_against(captures, future)) == len(captures), (
+        "탐침이 파일 시각을 읽지 못한다 — 위 검사가 공허하다"
+    )
+
+
+def test_the_verdict_reads_git_time_not_mtime(captures: list[Path]) -> None:
+    """🔒 **양성 대조 ④ — N3 의 회귀 방지.** 판정이 mtime 으로 되돌아가면 여기서 잡는다.
+
+    🔴 왜 이 대조가 필요한가: mtime 기반 판정은 **로컬에서는 멀쩡히 돌아간다.** 되돌려
+       놓아도 개발자 기계는 초록이고, 빨개지는 곳은 CI 뿐이며 거기서도 **매번은 아니다**
+       (체크아웃이 mtime 을 임의 순서로 찍으므로). 그래서 사람이 알아채기 전에
+       *"플레이크"* 로 분류될 자리다.
+
+    ⚠️ 추적되고 **깨끗한** 파일에서만 두 시각이 갈린다 — 더러운 파일은 설계상
+       `max(커밋, mtime)` 이라 같을 수 있다. 그래서 깨끗한 표본만 고른다.
+    """
+    clean = [
+        shot
+        for shot in captures
+        if shot.resolve().relative_to(_ROOT).as_posix() not in _dirty()
+        and _git_seconds(shot) is not None
+    ]
+    if not clean:
+        pytest.skip("추적되고 깨끗한 캡처가 없다 — 이 대조를 세울 표본이 없다")
+
+    sample = clean[0]
+    assert _content_time(sample) == _git_seconds(sample), (
+        f"{sample.name}: 판정 시각이 커밋 시각과 다르다 — mtime 으로 되돌아갔나\n"
+        "CI 체크아웃은 mtime 을 보존하지 않으므로 그 판정은 러너에서 동전 던지기가 된다."
+    )

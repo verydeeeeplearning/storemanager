@@ -1,0 +1,447 @@
+# 실서비스 전환 **재**진단 리포트
+
+**작성일** 2026-08-30 · **대상** `demo/cheongsolro9` @ `60a50d9`
+**기준선** `DIAGNOSIS_20260827_실서비스_전환.md`(초판) — 그 사이 **38 커밋**
+**목적** 초판이 세운 전수 목록이 3일 만에 어디까지 닫혔는지, 그리고 **초판이 못 본 자리**가 무엇인지를 다시 확정한다.
+
+---
+
+## 0. 이 문서의 지위
+
+### 0.1 무엇인가 / 무엇이 아닌가
+
+**이다** — 초판과 같은 규칙의 실측 기록이다. 판정마다 `파일:줄` 또는 실행한 명령이 붙는다.
+**아니다** — 계획이 아니고, **초판의 대체본도 아니다.** 초판은 그대로 유효하고 이 문서가 그 위에 델타를 얹는다.
+
+🔒 **초판의 규칙을 그대로 이어받는다: 계획서(`docs/plans/*.md`)를 근거로 쓰지 않았다.**
+이번에도 그 규칙이 값을 했다 — §4.5 참조. 계획서의 `Status` 줄 넷이 실제 코드보다 뒤처져 있었다.
+
+⚠️ **subagent 를 쓰지 않았다.** 초판은 7개 독립 진단(272KB)을 종합했고, 이 재진단은 **작성자 단독 실측**이다. 표본이 하나라 초판보다 **넓이가 좁다** — §8 에 그 대가를 적었다.
+
+### 0.2 전제 (변동 없음)
+
+사용자 결정 U1~U8 이 그대로 이 진단의 전제다. 특히 **U2**(기획된 모든 기능을 production level)와 **U3**(에이전트는 되도록 쓰기까지)가 §4.4·§5 의 판정 기준이다.
+
+### 0.3 신뢰도 표기 (초판과 동일)
+
+| 표기 | 뜻 |
+|---|---|
+| ✅ **실측** | 명령을 실행했거나 코드를 열어 확인 |
+| 🧪 **런타임 확인** | 실제로 import·조립해 값을 읽음 |
+| 📄 **대조 정보** | 문서·주석 기반. 코드로 재확인하지 않음 |
+| ❓ **미확인** | 조사 범위 밖 |
+
+---
+
+## 1. 한 장 요약
+
+**초판이 세운 코드 목록(A그룹 14건)은 거의 다 닫혔다.** 14건 중 **12건이 코드 차원에서 종료**, 1건(A1)은 골격만 서고 벤더 결정을 기다리며, 1건(A14)은 절반만 닫혔다(범위 정의는 사람 판단으로 남겼다). 정리 항목 A′ 5건 중 3건도 종료다.
+
+**그런데 초판의 1번 문장 — *"프로덕션에서 프로세스가 뜨지 않는다"* — 은 여전히 참이다.** 막는 자리가 **둘에서 하나로** 줄었고 그 하나가 코드가 아니라 사람 결정(PG 벤더)일 뿐이다. 🔴 그리고 *"prod 조립이 성공한다"* 는 문장은 **아직 한 번도 측정된 적이 없다** — 그 테스트는 `awaiting_impl` 로 자동 skip 되고 있고, 활성 단언은 그 반대(*"결제에서 막힌다"*)를 고정한다.
+
+**에이전트는 12 capability 중 2개에서만 돈다**(`exe01`·`mon03`). 🧪 런타임 실측이다. 초판 때는 1개였으므로 늘긴 했지만, U2 의 *"기획된 모든 기능"* 에 비하면 분자가 2다. 나머지 10 중 7 은 애초에 도구가 0개인 결정론 경로이고, 3(`lab01`·`peo01`·`peo02`)은 각각 **다른 이유로** 등재된 제외·대기다.
+
+🔴 **그리고 이번 재진단의 수확은 A그룹이 아니라 그 바깥에서 나왔다.**
+
+| # | 초판이 못 본 것 | 무게 |
+|---|---|---|
+| **N1** | `backend-tests` CI 가 **2026-08-21 이후 한 번도 초록이 아니다.** 마지막으로 *실제 실행된* CI(08-28)는 **7 failed · 4 errors** 였고, 그 뒤 수정은 CI 가 확인한 적이 없다 | 🔴 이 브랜치의 모든 초록이 *"내 기계에서"* 다 |
+| **N2** | 브랜치가 `origin/main` 보다 **4 커밋 뒤처졌고**, 그 4개가 미러 불변식을 **34파일** 위반한다 — 지금 머지하면 빨간 센서를 들여온다 | 🔴 머지 경로가 막혀 있다 |
+| **N3** | `test_demo_capture_freshness` 는 `st_mtime` 비교다 — CI 체크아웃에서는 **구조적으로 의미가 없다** | 🟡 머지 게이트의 상시 플레이크 원 |
+| **N4** | T1(prod 조립 성공)은 **활성 RED 1건**으로 남아 있다. AGENTS.md 의 *"활성 RED 0개"* 는 낡았다 | 🟡 문서-코드 불일치 |
+| **N5** | `PLAN_60` 의 `Status` 줄 4개가 실제 코드보다 뒤처졌다(P1·P2·P5·P6 가 `Pending`/`차단` 인데 실물이 서 있다) | 🟡 다음 사람이 안 한 일로 읽는다 |
+
+> 초판은 *"다음 국면의 일은 더 만들기가 아니라 바깥을 닫고 이어 붙이는 것"* 이라 적었다. 3일 뒤 그 문장은 **더 좁아졌다** — 이어 붙일 것은 거의 다 붙었고, 남은 것은 **바깥**(사람 결정 · 외부 자원)과 **검증 경로**(CI · 머지)다.
+
+---
+
+## 2. 규모 델타 ✅
+
+| | 초판 (08-27) | 지금 (08-30) |
+|---|---:|---:|
+| `main` 대비 커밋 | 148 | **186** |
+| `main` 대비 파일 | 795 | **987** |
+| diff | +113,137 / −2,330 | **+142,947 / −2,714** |
+| `origin/main` 대비 **뒤처짐** | 0 | 🔴 **4** |
+| `src/**/*.py` | — | 475 |
+| `test/**/test_*.py` | — | 763 |
+| 웹 화면(`page.tsx`) | 47 | **47** |
+| BFF `route.ts` 파일 | (초판은 *프록시 80/84* 를 셌다 — 다른 단위) | 84 |
+| 마이그레이션 | — | 96 |
+| `TODO`/`FIXME` (src+web) | 0 | **0** |
+| 활성 `awaiting_impl` | 0 | 🔴 **1** |
+| `TOOL_SPECS` 도구 실물 | 19 | **31** 🧪 |
+| 지시문이 매핑된 capability | 1 (`mon03`) | **2** (`+exe01`) 🧪 |
+| `[surface]` 등록 키 | 22 | 24 (그중 **6장이 제품 허브에 승격**) |
+| readiness 매니페스트 노드 | — | 49 (passing 46 · blocked 2 · awaiting 1) |
+| 게이트 활성화 지도 | 없음 | **12 게이트** |
+
+---
+
+## 3. 초판 §10 전수 목록 — 3일 뒤
+
+### 3.1 A. 코드·배선 14건 → **12 종료 · 1 골격 · 1 절반**
+
+| # | 초판이 적은 것 | 지금 | 근거 |
+|---|---|---|---|
+| **A1** | 실 `PaymentGatewayPort` 어댑터 | 🟡 **골격 완료 · 벤더 대기** | `drivers/payment_gateway.py` 에 `BillingKeyPaymentGateway` + `BillingKeyTransport` 프로토콜. 🔴 `VENDOR_TRANSPORTS = {}`(`:218`) — **비어 있는 것이 곧 판정**이고, `composition.py:990` 이 prod 에서 *무엇이 없는지 말하며* 죽는다 |
+| **A2** | `deep_agent_runtime` 주입 | ✅ **요구를 걷었다** | `composition.py:4203-4217`. 조사는 tick **밖**에서 돈다(`timeout` 24h > run lease 1h). 자리를 비우지 않고 `test/unit/deploy/test_dossier_worker_entrypoint.py` 가 대신 지킨다 |
+| **A3** | `mon03`/`exe01` run 트리거 | ✅ **배선** | `build_product_workflow_gateway()` → `api/main.py:346`. 막던 것은 경로 부재가 아니라 **manifest·라우트·예산 3층**이었고 셋 다 공급자가 생겼다 |
+| **A4** | `AutomationEventWorker` 스케줄 | ✅ **종료** | `runtime/automation_scheduler.py` + `scripts/run_automation_scheduler.py` + 배포 `AUTOMATION_JOB` |
+| **A5** | `ToolExecutionRegistry` 6종 결선 | ✅ **종료** | `composition.py:3519 build_agent_kernel_tools` → `kernel_tools_for=` (`:3669`). `Container.kernel_tools` + `kernel_middleware` 가 **짝으로** 온다 |
+| **A6** | `mcp_*`·`sandbox_execute` 결선 | ✅ **종료(런타임 조건부)** | 같은 자리. 런타임이 없으면 **광고하지 않는다** — 모델이 없는 도구를 계속 고르지 않게 |
+| **A7** | `retrieve_*` 의 쓰는 쪽 | ✅ **종료** | `agents/persistence/observation_refresh.py`(production writer) + 배포 `OBSERVATION_JOB`. 전신인 *공백 등재* 센서가 빨개지며 스스로 교체를 지시했다 |
+| **A8** | `[surface]` 갇힌 기능 승격 | ✅ **종료** | `web/lib/deep-surfaces.ts` — 6장(`labor`·`monitoring`·`forecast`·`franchise`·`social`·`location`)을 **BFF 네임스페이스 규칙**으로 `/ops`·`/store` 허브에 건다. 정적 라우트를 만들지 않아 섀도잉을 피했다 |
+| **A9** | `notification_deliveries` 소비자 | ✅ **종료 — 설계 판정 ⓑ** | 알림은 **원천이 아니라 부속**이다. `api/manager.py:1652` 의 `LEFT JOIN LATERAL` 이 브리핑 카드에 문구만 얹어 중복이 원리적으로 불가능하다. `target_ref` 절이 행위자 격리를 한다 |
+| **A10** | OKF 인입·파기 Cloud Run Job | ✅ **종료** | 배포에 `OKF_INGEST_JOB`·`OKF_PURGE_JOB`(+`GRANTS_INGEST_JOB`) 이 등재되고 Scheduler 까지 붙는다 |
+| **A11** | 실명한 보안 센서 | ✅ **종료** | `test/unit/api/test_app_hardening.py` — `app.openapi()` ∪ 라우터 재귀 |
+| **A12** | LAB-01 화면(S11) | ✅ **종료** | `deep-surfaces` 의 `labor` — 백엔드·BFF·화면이 다 있었고 **문이 없었던 것**이 맞았다 |
+| **A13** | GRO-01 리뷰 웹훅 | ✅ **종료** | `api/review_webhooks.py` + `main.py:734` 마운트. 미설정 시 503 fail-closed |
+| **A14** | `-m security` 범위 공백 | 🟡 **절반** | `test/harness/test_security_gate_scope.py` 가 **줄어드는 것**을 막는다. 🔒 *"무엇이 출시 보안 게이트인가"* 는 **스캐너가 정할 일이 아니라고 명시적으로 남겼다** — 사람 판단 |
+
+### 3.2 A′. 정리 5건 → 3 종료
+
+| # | 지금 | 비고 |
+|---|---|---|
+| A′1 | ✅ `web/.next-broken/` 삭제 (3.45GB · 32,415 항목) | ⚠️ 다만 `web/.next` 가 **다시 3.0GB** 다. 미추적 빌드 캐시라 무해하지만 디스크 압박은 돌아왔다 |
+| A′2 | ✅ `playwright.capture.config.ts` 삭제 | 이관 때 `deviceScaleFactor: 2` 손실을 먼저 복구했다. 남은 config 5개는 **전부** `test_e2e_suite_registry.py` 에 등재 |
+| A′3 | ⏸ 브랜드 되돌림 | Q2 미결. `청솔로9` 문자열은 web 소스 **11파일** |
+| A′4 | ⏸ 중복 2쌍 | 사전 부채 |
+| A′5 | ⏸ 81개 모듈 판정 | 사전 부채 |
+
+### 3.3 B. 외부 인프라 → 🔴 **초판의 분류가 두 건 틀렸다**
+
+| # | 초판 | 재판정 |
+|---|---|---|
+| **B1** (MCP 서버) | *"prod 기동을 막는다 — 서버 목록이 비면 파싱에서 거부"* | 🔴 **틀렸다.** MCP 매니페스트는 **검수 산출물**이지 살아 있는 서비스가 아니다. `test_prod_assembly.py:_mcp_manifest()` 가 GCP 없이 레포 안에서 만들어 통과시킨다. 막는 것은 *도구 실행*이지 *조립*이 아니다 |
+| **B2** (샌드박스) | 상동 | 🔴 **상동.** `_sandbox_profiles()` 가 격리 프로필로 조립을 통과시킨다 |
+| B3 (kp-db GCE) | 미배포 | 변동 없음 |
+| B4 (Langfuse) | 미배포 | 변동 없음. 부재는 조립을 죽이지 않는다(T2 가 단언) |
+| B5 (Scheduler) | 미배포 | 워크플로에는 등재됨(§3.1 A4·A10) — 실행은 GCP 대기 |
+| B6 (WIF·Secret Manager) | 미배포 | 변동 없음 |
+
+🥇 **재분류의 진짜 함의 — prod 조립은 "차단 두 곳" 짜리 문제가 아니었다.** 실측하면
+`composition.py` 한 파일에만 `APP_ENV=prod requires …` 로 죽는 자리가 **32곳**이다.
+초판이 지목한 둘은 그중 **코드로만 풀리는** 둘이었고, 나머지는 값·자원 게이트다.
+`test_prod_assembly.py` 의 머리말이 그것을 이미 적고 있었다 — *"실제로 돌려 보니 그 둘
+**앞에** 설정 게이트가 일곱 개 있었고, 그중 둘(MCP·샌드박스)은 GCP 의존으로 분류돼
+있었는데 아니었다."* 🔒 **읽어서는 안 보이고 돌려야 보인다**는 것이 이 자리의 교훈이다.
+
+⚠️ **ID 충돌 주의**: 초판의 **B1 = MCP 서버**인데 `PLAN_60`·게이트 지도의 **B1 = 결제 PG 벤더**다. 같은 기호가 두 문서에서 다른 것을 가리킨다 — 인용할 때 반드시 출처를 밝혀야 한다.
+
+### 3.4 C. 시크릿 — 🔴 **목록 자체가 틀려 있었다**
+
+초판은 C그룹을 *"값만 채우면 되는 것"* 으로 분류했다. 그런데 런타임 시크릿 이름이 **네 곳**에 있고 **넷이 완벽히 일치했는데, 넷 중 어느 것도 조립이 실제로 요구하는 것에서 나오지 않았다.** 4개가 빠져 있었다(`AT_REST_KEY`·`STOREOS_PHONE_HASH_PEPPER`·`NAVER_CLIENT_ID`/`_SECRET`) — 그대로 배포하면 컨테이너가 **부팅에 실패**한다.
+
+🔒 넷째 변을 `test/unit/deploy/test_deploy_covers_prod_requirements.py` 가 채운다. 보려면 목록을 읽는 것이 아니라 **소비자에서 역추적**해야 했다([[sync-list-cannot-count-itself]]).
+
+### 3.5 D. 사람 결정 10건 → **변동 0**
+
+| # | 항목 | 상태 |
+|---|---|---|
+| D1 | LAB-01 Ed25519 서명 2건 | 🔴 그대로. readiness 2 노드가 `blocked_on_signoff` · `release_claim_allowed=false` |
+| D2 | `.env.bak.20260815` 키 폐기 | 🔴 그대로. **`HEAD` 와 `origin/main` 양쪽에 추적 중**. `test_no_secret_files_tracked.py:_KNOWN_TRACKED` 가 예외로 등재 |
+| D3 | PG 벤더 | 🔴 그대로 — 사용자가 *"벤더는 나중에 정하고"* 로 명시 이연(2026-08-30) |
+| D4~D10 | 카카오·네이버·POS·PIPA·세무·runbook·정산 | 변동 없음 (D4 는 U6 로 **닫는 쪽**으로 결정됨) |
+
+---
+
+## 4. 🔴 초판이 못 본 자리 — 이번에 드러난 것
+
+### 4.1 N1 — `backend-tests` 는 **9일째 초록이 아니다** ✅
+
+```
+backend-tests 전 이력 (demo/cheongsolro9)
+  2026-08-30 03:20  failure    60a50d9   ← 3~5초. 분 소진
+  2026-08-29 00:12  failure    ad720b3
+  2026-08-29 00:10  failure    9a5edab
+  2026-08-28 23:54  failure    af9d67e
+  2026-08-28 23:38  failure    e199096
+  2026-08-28 23:06  failure    9953576   ← 20분 32초. 실제로 돌았다
+  2026-08-27 15:23  failure    f1e2f28
+  2026-08-21 07:49  success    51a3b7c   ← 마지막 초록
+```
+
+🔴 **마지막으로 *끝까지 돈* CI 는 초록이 아니었다.** `9953576` 의 결과:
+
+```
+7 failed, 5173 passed, 27 skipped, 9 warnings, 4 errors in 1232.64s
+```
+
+| 실패 | 성격 |
+|---|---|
+| `test_prod_assembly.py` **4 ERROR** | `.venv/Scripts/python.exe` 하드코딩 — Linux 러너에 `Scripts/` 가 없다. ✅ **고쳐졌다**(`sys.executable`) |
+| `test_business_date_single_source` | `web/lib/display-date.ts` 가 서울 영업일을 두 번째로 만든다 |
+| `test_contract_enum_label_parity` | 웹이 스키마에 없는 역할 3종을 번역 — 죽은 분기 |
+| `test_policy_vocabulary_parity` ×2 | `ESCALATION_ROLE_LABEL` 사전을 못 찾음 |
+| `test_readiness_manifest` | 마커 수집과 매니페스트 불일치 |
+| `test_demo_capture_freshness` | §4.3 참조 |
+| `test_qa_screen_manifest` | `'재고·발주'` vs `'재고 · 발주'` — 공백 하나 |
+
+이 7건은 그 뒤 `01fbdec`·`f65c509` 에서 손댔고 **로컬에서는 지금 전부 초록이다**(§9.1). **그런데 CI 가 그 수정을 확인한 적이 없다** — 이후 실행은 전부 3~5초 만에 죽었기 때문이다(GitHub Actions 분 2,000/2,000 소진, 2026-09-01 초기화).
+
+🥇 **그래서 이 브랜치의 어떤 초록도 지금은 *"내 기계에서"* 라는 진술이다.** 초판 §12-1 이 *"CI 는 2회만 돌았다"* 로 적었던 것이 3일 만에 **더 나빠졌다** — 돌기는 더 돌았는데 **한 번도 초록이 아니었다.**
+
+⚠️ 그리고 `e2e` 잡은 같은 `9953576` 에서 **성공**했다. 잡별로 상태가 갈리므로 *"CI 가 빨갛다"* 를 하나로 말하면 안 된다.
+
+### 4.2 N2 — `origin/main` 과 발산했고, 머지하면 **빨간 센서를 들여온다** ✅
+
+초판 때 이 브랜치는 `main` 을 완전히 포함했다(`HEAD..main = 0`). 지금은:
+
+```
+origin/main..HEAD = 175      HEAD..origin/main = 4
+```
+
+`origin/main` 이 앞선 4 커밋:
+
+```
+5ab62e5 Revert "docs(biz): storemanager 폴더에만 있던 사업문서를 repo로 편입"
+8ad6c74 docs(biz): storemanager 폴더에만 있던 사업문서를 repo로 편입
+5ff98b3 chore(claude): infra-loop 7개 skill을 프로젝트 스킬로 복원
+e551066 Merge pull request #36 …
+```
+
+🔴 **`5ff98b3` 이 미러 불변식을 깨뜨린다.** 실측:
+
+```
+origin/main 의 .claude/{agents,commands,skills} ∖ .codex/prompts/… = 34 파일
+  skills/infra-build/SKILL.md
+  skills/infra-build/assets/modules/README.md
+  … (infra-build·infra-context·infra-harvest·infra-ops·infra-orchestrator·infra-spec·infra-verify)
+반대 방향 = 0
+```
+
+`test/harness/test_harness_selfcheck.py:117 test_claude_codex_mirror_tree_parity` 는 `_MIRRORED_SUBDIRS = ("agents","commands","skills")` 의 **상대경로 집합 동일 + 바이트 동일**을 요구한다. 즉 **`origin/main` 은 지금 그 센서에 대해 빨갛다.**
+
+⚠️ **그런데 아무도 그것을 못 봤다** — main 의 CI 도 2026-08-29 이후 전부 3~5초 만에 죽고 있다. 센서는 있는데 그것을 돌리는 게이트가 죽어서 위반이 **조용하다**. 이 레포가 여러 번 기록한 모양이다([[red-gate-hides-defects]]).
+
+🥇 **처방은 미러를 맞추는 것이지 센서를 완화하는 것이 아니다.** `.codex/prompts/skills/infra-*` 7종을 같은 상대경로·같은 바이트로 넣거나, 두 skill 묶음을 함께 내리거나 — 어느 쪽이든 **결정**이고, 결정 없이 머지하면 머지한 사람이 남의 빨강을 물려받는다.
+
+### 4.3 N3 — `test_demo_capture_freshness` 는 CI 에서 **구조적으로 의미가 없다** ✅
+
+```python
+# test/unit/test_demo_capture_freshness.py:91
+def _shell_mtime() -> float:
+    return max((_ROOT / path).stat().st_mtime for path in _SHELL_SOURCES)
+```
+
+의도는 옳다 — *"셸보다 오래된 그림은 그 셸로 찍힌 것일 수 없다"*. 그리고 이 센서는 실제 결함(2026-08-25 마진 화면 재설계 후 낡은 캡처)을 잡으라고 만들어졌다.
+
+🔴 **그러나 `st_mtime` 은 git 이 보존하지 않는다.** CI 의 fresh checkout 은 모든 파일에 **체크아웃 시각**을 찍고, 그 순서는 임의다. 그래서 이 단언은 CI 에서 *제품 상태*가 아니라 *파일 기록 순서*를 재고, 결과는 **동전 던지기**다. 실제로 08-28 CI 에서 실패했다.
+
+⚠️ 증상이 원인을 안 닮는다 — 실패 메시지는 *"시연 캡처가 현재 셸보다 오래됐다"* 라고 **제품 결함처럼** 말한다.
+
+🔒 이것은 센서를 끄자는 말이 아니다. 로컬에서는 정확히 제 일을 한다. **머지 게이트에서 무엇을 재는지가 다를 뿐**이고, 그 구별이 지금 코드 어디에도 적혀 있지 않다.
+
+### 4.4 N4 — T1 은 **아직 측정된 적이 없다** ✅
+
+```python
+# test/readiness/test_prod_assembly.py:409
+@pytest.mark.awaiting_impl("PLAN_60 P1.4 — 실 결제 어댑터 골격 (A1 이 유일한 잔여 코드 공백)")
+def test_prod_assembly_succeeds_with_reviewed_artifacts(probes) -> None:
+```
+
+`awaiting_impl` 은 **자동 skip** 이다. 즉 *"`APP_ENV=prod` 로 앱이 조립된다"* 는 문장은 **한 번도 초록이었던 적이 없다.** 지금 활성인 것은 그 반대를 고정하는 `test_payment_adapter_is_the_first_code_gap` — *"조립이 `PAYMENT_GATEWAY_VENDOR` 에서 막힌다"* 다.
+
+🥇 **이 설계 자체는 옳다.** 결제 공백 등재는 *"조립이 실패한다"* 를 단언하므로 **초록이 곧 미준비**이고, 그래서 매니페스트가 `release_claim_allowed: false` 로 갈라 둔다. 게이트가 자기 반대를 증거로 쓰지 못하게 한 것이다.
+
+🔴 **그런데 문서가 낡았다.** `AGENTS.md` 는 *"백엔드 활성 RED 스텁은 2026-08-15 기준 0개"* 라고 적는다. 실측하면 **1개**이고, 그 1개가 하필 이 제품의 종착점이다.
+
+### 4.5 N5 — 계획서의 `Status` 가 실물보다 뒤처졌다 ✅
+
+| `PLAN_60` | 문서가 말하는 것 | 코드가 말하는 것 |
+|---|---|---|
+| P1 | `Pending` | P1.3(A2 완화)·P1.4(A1 골격)·P1.5(대조군) 실물 존재 |
+| P2 | 🔴 `차단 — 다른 세션의 미커밋 작업이 상류에 있다` | P2.4~P2.7 이 커밋돼 있다(`4dd4096`) |
+| P5 | `Pending` | P5.1·P5.2·P5.3 커밋 완료(`d924143`·`6400307`·`66a1c77`) |
+| P6 | `Pending` | P6.1(deep-surfaces)·P6.6 실물 존재 |
+
+⚠️ 이것이 초판이 *"계획서를 근거로 쓰지 않는다"* 고 정한 이유의 **정확한 재현**이다. 다만 방향이 반대다 — 이번엔 계획서가 실제보다 **덜** 했다고 말한다. 어느 방향이든 다음 사람의 판단을 틀리게 만든다([[self-reported-progress-slips-one-step]]).
+
+---
+
+## 5. 에이전트는 지금 무엇을 하나 — 🧪 런타임 실측
+
+```
+TOOL_SPECS            31 개
+CAPABILITY_CATALOG    12 개
+지시문 매핑            2 개 — exe01, mon03
+```
+
+| capability | 도구 | 판정 |
+|---|---|---|
+| **exe01** | `state_query` `check_manual_submission` `propose_manual` `notify_in_app` **`agent_execute`** | ✅ **에이전트가 돈다 · 쓰기 열림**(U3). `agent_execute` 는 `allowed_capabilities=("exe01",)` 로 좁혀져 있다 |
+| **mon03** | `grant_api_fetch` `draft_grant_match` `okf_search` `okf_view` `state_query` `mcp_search` `mcp_notify` `sandbox_execute` `propose_x` | ✅ 돈다. `mcp_*`·`sandbox_execute` 는 런타임 부재로 **광고되지 않는다** |
+| lab01 | `state_query` `review_labor_calculation` `notify_in_app` | ⛔ 지시문 없음 — **노무사 Ed25519 게이트**(D1). 계약을 바꾸면 검수 대상이 바뀐다 |
+| peo01 | `state_query` `okf_search` `okf_view` `schedule_validate` `propose_schedule` `schedule_confirm` | ⛔ **영원히 제외** — F03 확정은 결정론 경로가 소유 |
+| peo02 | `state_query` `notify_attendance` `notify_in_app` `notify_send_staff` | 🟡 **다음 차례로 등재**(`_STAGED_NEXT`) |
+| exe02·gro01·gro03·inc01·int01·int02·mon02 | (0개) | ⛔ 결정론 경로 소유 — §5.1 참조 |
+
+### 5.1 U2 를 숫자로 — **12 기획 → 5 실행가능 선언 → 2 실제 실행** 🧪
+
+`capability_catalog` 의 `readiness_requirements` 가 그 계단을 스스로 말한다:
+
+| 단계 | 개수 | 누가 강제하나 |
+|---|---:|---|
+| 기획된 capability | 12 | `CAPABILITY_CATALOG` |
+| **실행가능 선언** (`runtime_artifact` + `active_sensor`) | **5** — `exe01` `lab01` `mon03` `peo01` `peo02` | `runtime/artifacts.py:281` 이 그 둘이 없는 capability 의 run 을 **거부**한다 |
+| 나머지 | 7 — `exe02` `gro01` `gro03` `inc01` `int01` `int02` `mon02` | 전부 `*_domain_green` + `*_runtime_sensor_pending` |
+| **실제로 도는 것** (지시문 매핑) | **2** — `exe01` `mon03` | `agents/instructions.py` |
+
+🥇 **초판 §6.2 의 판정 — *"도구 0개 7종은 미완성이 아니다"* — 은 절반만 맞았다.**
+그 7종은 도메인이 초록이고 결정론 경로가 소유하는 것이 맞지만, 카탈로그는 그것을
+*"완성"* 이라 부르지 않는다 — **`runtime_sensor_pending`** 이라고 부른다. 두 문장은
+U2(*"기획된 모든 기능을 production level"*)에 대해 **다른 답**을 준다.
+
+⚠️ 그리고 그 문자열은 **카탈로그 밖에 소비자가 0건**이다(실측). 즉 `*_runtime_sensor_pending`
+자체는 아무것도 막지 않는다 — 막는 것은 **`runtime_artifact`·`active_sensor` 의 부재**이고,
+`pending` 은 사람이 읽는 라벨이다. 게이트처럼 생겼지만 게이트가 아니다.
+
+**쓰기 도구 판정표**(`test/harness/test_agent_write_openings.py`) — 목록을 손으로 적지 않고 **차집합으로 유도**한다:
+
+| 도구 | 판정 |
+|---|---|
+| `agent_execute` | **OPEN** — 승인 행만 만들고 효과는 점주 승인 뒤 outbox 가 낸다 |
+| `notify_in_app` | **OPEN** — U8 인앱 경로 |
+| `sandbox_execute` | GATED — B2 |
+| `mcp_notify` | GATED — MCP 매니페스트. 🔴 계획서 표에 **없던 도구**였다 |
+| `commit_grant` · `notify_send` · `notify_send_staff` · `schedule_confirm` | **도달 집합에 나타나면 안 됨**(U6·U7·U8·결정론 소유) |
+
+---
+
+## 6. 종착점 T1·T2·T3
+
+| | 상태 | 근거 |
+|---|---|---|
+| **T1** prod 조립 성공 | 🔴 **미측정**(awaiting_impl skip) · 잔여 차단 = **PG 벤더 1건** | §4.4 |
+| **T2** 외부 부재 시 동작 | ✅ 센서 | `test/readiness/test_external_absence_matrix.py` — MCP·샌드박스 부재는 조립을 **거부**, 트레이스 싱크 부재는 **거부하지 않고 readiness 가 보고** |
+| **T3** 게이트 활성화 지도 | ✅ 센서 · **12 게이트** | `test/harness/test_gate_activation_map.py` — 게이트마다 담당 센서가 ① 실재 ② 그 게이트를 언급 ③ 실패 메시지에 다음 행동 |
+
+**12 게이트**: B1 결제 벤더 · B2 샌드박스 · MCP 매니페스트 · 트레이스 싱크 · Langfuse 실험 스케줄러 · 리뷰 인입(✅ 닫힘) · U6 카카오(의도적 폐쇄) · U7 자동제출(의도적 폐쇄) · 도너 미도달 모듈 · LAB-01 서명 · 배포 시크릿 값 주입 · 추적된 시크릿 파일 폐기.
+
+---
+
+## 7. 이 재진단이 실제로 돌린 것
+
+| 스위트 | 결과 |
+|---|---|
+| `uv run pytest` (전체) | ✅ **5,579 passed · 67 skipped · 0 failed** (21m36s · `PYTEST_EXIT=0`) |
+| §4.1 의 CI 실패 7건 재실행 | ✅ **56 passed · 1 skipped**(그 1 skip 이 T1) — §9.1 |
+| `pnpm typecheck` | ✅ **0 errors** (web + e2e tsconfig) |
+| `pnpm --dir web test:unit` | ✅ **2,096 passed · 5 skipped** (165 파일, 39.1s) |
+| `node --test web/lib/e2e-mock.test.mjs` | ✅ **7 pass** |
+| `pnpm run e2e:test` | ❌ **안 돌렸다** |
+| `e2e:demo` · `e2e:rehearsal` · `e2e:live` · `playwright.qa` | ❌ **안 돌렸다** |
+| CI | ❌ **불가** — Actions 분 소진(2026-09-01 초기화) |
+
+🔒 **돌리지 않은 것을 초록이라 적지 않는다.** 특히 `e2e:live` 는 이 레포가 *"엿새 동안 몰랐다"* 를 겪은 자리다.
+
+---
+
+## 8. 이 재진단이 틀렸을 수 있는 자리
+
+1. 🔴 **표본이 하나다.** 초판은 7개 독립 진단의 교차대조로 **틀린 주장 5건**을 걸러냈다. 이 문서에는 그 장치가 없다 — 작성자 오류가 그대로 남는다.
+2. **웹 E2E 5종을 하나도 안 돌렸다.** §3.1 의 A8·A12(승격) 판정은 **소스 읽기**이고, 그 링크를 사람이 눌러 도착하는지는 확인하지 않았다. 이 레포는 정확히 그 자리에서 *"배선이 있다 ≠ 배선이 돈다"* 를 반복했다. (`web/lib/deep-surfaces.test.ts` 10건은 웹 유닛 안에서 초록이지만 그것도 브라우저가 아니다.)
+3. **A9 의 ⓑ 판정은 SQL 을 읽은 것**이다. `test/integration/test_briefing_agent_notification_pg.py` 는 실재하고 전체 pytest 안에서 초록이지만, 그 파일을 따로 열어 무엇을 단언하는지 읽지는 않았다.
+4. **런타임 실측(§5)은 import 시점의 정적 카탈로그**다. 실제 run 에서 모델이 받는 도구 목록은 테넌트 `allowed_tools` 로 더 좁아진다 — 그 교집합은 재지 않았다.
+5. **B1·B2 재분류(§3.3)는 `test_prod_assembly.py` 의 더미 산출물 기준**이다. *"모양이 유효한 매니페스트로 조립이 성립한다"* 는 *"실제 MCP 서버 없이 운영된다"* 가 아니다 — 그 프로세스는 첫 MCP 호출에서 죽는다.
+6. **N3 의 `st_mtime` 판정은 코드 읽기**다. CI 체크아웃이 실제로 어떤 mtime 을 남기는지 러너에서 확인하지 않았다.
+7. **GCP 미확인** — 초판과 동일(사용자 확인으로 종결).
+8. **작업 트리가 여전히 공유 중**이고 미추적 잔재 14건(`*.log` 12개 · `.codex_tmp/` · `.codex-docx-work/` · `.docx` 1개)이 있다. 이 문서의 코드 인용은 **읽은 시점**의 상태다.
+
+---
+
+## 9. 측정 부록 — 전체 pytest
+
+```
+5579 passed, 67 skipped, 9 warnings in 1296.42s (0:21:36)
+PYTEST_EXIT=0
+```
+
+🔒 **clean full run 이다.** 스위트가 도는 동안 `src/`·`test/` 를 만지지 않았고([[edits-during-a-running-suite]]), 시작 전에 다른 pytest 세션이 없음을 확인했다.
+⚠️ `-q` 를 더하지 않았고 파이프로 받지도 않았다 — `N passed` 줄과 종료코드를 둘 다 남겼다.
+
+### 9.1 §4.1 의 CI 실패 7건 — 로컬은 전부 초록 ✅
+
+```
+pytest test/harness/test_business_date_single_source.py \
+       test/harness/test_contract_enum_label_parity.py \
+       test/harness/test_policy_vocabulary_parity.py \
+       test/readiness/test_readiness_manifest.py \
+       test/unit/test_demo_capture_freshness.py \
+       test/unit/test_qa_screen_manifest.py \
+       test/readiness/test_prod_assembly.py -rs
+
+56 passed, 1 skipped in 27.90s
+SKIPPED [1] test_prod_assembly.py:409: awaiting_impl RED stub
+```
+
+🥇 **그 1 skip 이 정확히 T1 이다**(§4.4). 즉 *"이 스위트가 초록"* 과 *"prod 조립이 성공한다"* 는 **같은 문장이 아니다.**
+
+🔴 **그리고 이 56 passed 는 CI 에 대해 아무것도 증명하지 않는다.** `test_demo_capture_freshness` 는 `st_mtime` 을 재므로(§4.3) 로컬 초록이 러너의 결과를 예측하지 못한다. 나머지 6건은 소스를 고친 것이라 고쳐졌다고 볼 근거가 있지만, **확인은 2026-09-01 이후의 CI 가 한다.**
+
+---
+
+## 10. 다음 한 걸음 — 지목이지 권고가 아니다
+
+이 문서는 계획이 아니므로 순서를 정하지 않는다. 다만 **다른 것에 종속되지 않고 지금 할 수 있는 것**과 **사람만 할 수 있는 것**을 갈라 둔다.
+
+**코드로 지금 할 수 있는 것**
+- 🔴 **N2 — 남았다.** 미러를 맞추거나 두 skill 묶음을 함께 내린다. 이것을 안 하면 `main` 머지 경로가 계속 막혀 있다. 🥇 **가장 조용하고 가장 확실히 남는 빨강**이다. ⚠️ 어느 쪽이든 **결정**이고, 고치려면 `origin/main` 머지가 선행이라 **공유 작업 트리를 건드린다**([[working-tree-is-not-mine-alone]]) — 그래서 여기서 임의로 하지 않았다.
+- ✅ **N3 — 닫았다** (§11).
+- ✅ **N4·N5 — 닫았다** (§11).
+- 🔴 **§8-2 — 남았다.** 웹 E2E 5종을 돌려 A8·A12 승격을 브라우저로 실증한다. 지금 그 판정은 소스 읽기다.
+
+---
+
+## 11. 이 재진단이 **고친 것** (2026-08-30)
+
+진단은 계획이 아니지만, *"지금 할 수 있고 다른 것에 종속되지 않는"* 셋은 여기서 닫았다. 🔒 셋 다 **P0 의 목적**(*"이후 모든 초록이 '내 기계에서' 라는 진술이 되지 않게"*)에 직결된다 — 9/1 에 CI 가 돌아왔을 때 **제품과 무관한 이유로 빨개지지 않도록** 하는 일이다.
+
+### 11.1 N3 — 캡처 신선도 판정을 git 시각으로 옮겼다
+
+`test/unit/test_demo_capture_freshness.py`
+
+| 무엇 | 왜 |
+|---|---|
+| `_content_time(path)` 신설 — **git 이 기록한 커밋 시각** | `st_mtime` 은 checkout 이 덮어쓴다. 러너에서는 *제품 상태*가 아니라 *파일 기록 순서*를 재고 결과가 동전 던지기가 된다 |
+| 미커밋 수정은 `max(커밋, mtime)` | 커밋 시각만 보면 로컬 편집 중에 조용히 통과해 **신호가 한 걸음 늦는다** |
+| `_stale_against()` 로 판정을 **한 함수에** 모음 | 양성 대조가 판정을 복제하면 대조가 아니다 — 복제본은 원본이 썩어도 초록이다([[existence-check-is-not-correctness]]) |
+| `encoding="utf-8"` 을 못박음 | 기본값이 로케일이라 Windows 에서 cp949 가 되고, 이 레포 경로의 한글에 **디코딩 예외로 죽었다**(실측) |
+| 🔒 **양성 대조 ④ 신설** — `test_the_verdict_reads_git_time_not_mtime` | mtime 회귀는 **로컬에서 멀쩡히 돌아간다.** 빨개지는 곳은 CI 뿐이고 거기서도 매번은 아니라, 사람이 알아채기 전에 *"플레이크"* 로 분류될 자리다 |
+
+🧪 **뮤테이션 1회**: `_content_time` 을 `st_mtime` 으로 되돌리자 **1 failed** → 원복 후 **6 passed**(바이트 동일 확인). 새 대조가 실제로 발화한다.
+
+### 11.2 N4 — `AGENTS.md` · `TESTING.md` 의 *"활성 RED 0개"*
+
+둘 다 **2026-08-15 기준 0개**라고 적고 있었다. 실측은 **1개**이고 그것이 T1 이다. 숫자만 고치지 않고 **왜 그 1건이 특별한지**를 함께 적었다 — *"조립이 성공한다"* 가 자동 skip 이라 한 번도 초록이 아니었다는 사실, 그리고 활성 단언이 그 반대라는 것.
+
+### 11.3 N5 — `PLAN_60` 의 `Status` 4줄
+
+| | 고치기 전 | 고친 뒤 |
+|---|---|---|
+| P1 | `Pending` | 🔵 P1.1~P1.5 완료 · 잔여는 **B1** |
+| P2 | 🔴 `차단 — 다른 세션의 미커밋 작업` | ✅ 완료 — 그 작업은 `01fbdec` 로 커밋됐다 |
+| P5 | `Pending` | ✅ P5.1·P5.2·P5.3 완료 |
+| P6 | `Pending` | 🔵 8건 완료 · P6.3 은 `[~]` |
+| P7.5 | `[~] clean 은 아니다` | ✅ **오늘 clean 으로 다시 쟀다** (5,579/67/0) |
+
+🔒 **차단 기록을 지우지 않았다.** P2 의 옛 차단 사유는 `<details>` 없이 그대로 두고 Status 줄에서 해소를 밝혔다 — 왜 한때 멈췄는지가 다음 사람에게 필요하다.
+
+### 11.4 검증
+
+```
+ruff check · ruff format --check   ✅
+pytest test/harness test/unit/test_demo_capture_freshness.py test/readiness
+  → 507 passed, 1 skipped (2m04s)
+```
+
+그 1 skip 이 T1 이다 — §9.1 과 같은 이유다.
+
+**사람만 할 수 있는 것 (변동 없음)**
+- D3 PG 벤더 → A1 → T1 (사용자가 명시 이연)
+- D1 LAB-01 Ed25519 서명 2건
+- D2 `.env.bak.20260815` 키 폐기·재발급
+- A14 의 나머지 절반 — *"무엇이 출시 보안 게이트인가"*
+- 초판 §12.2 의 다섯 중 넷(성능·백업·장애·이관) — 범위 판단. 🔒 비용은 **회계만 닫혔고 집행은 여전히 0곳**이며, 그 부재는 `test_cost_still_blocks_nothing` 이 등재하고 있다.
+- GitHub Actions 분 (2026-09-01 초기화) — 그전까지 CI 는 판정 도구가 아니다.
