@@ -1,7 +1,13 @@
 import { type Locator, expect, test } from '@playwright/test';
 
 import { rows } from '../../fixtures/table';
-import { DEMO_ATTENTION_STORE_COUNT, DEMO_CASES, DEMO_STORE_COUNT, ROUTES } from '../harness';
+import {
+  DEMO_ATTENTION_STORE_COUNT,
+  DEMO_CASES,
+  DEMO_STORE_COUNT,
+  ROUTES,
+  SELF_CORRUPTING_ROUTES,
+} from '../harness';
 
 /**
  * **화면끼리 서로를 반박하지 않는다** (`12_기능_전체목록_및_시연범위.md` §3).
@@ -70,7 +76,10 @@ test('🔴 허브가 "사용 가능" 이라 한 기능은 눌러도 잠겨 있�
    *    스위트 시작 시점의 **상태 리셋**(`e2e:live` 의 `reset_live_e2e.py` 같은 것)을
    *    함께 만들어야 한다.
    */
-  const SELF_CORRUPTING = ['/store/campaigns'];
+  // 🔒 목록의 주인은 `harness.ts` 다 — 여기 손으로 적어 두었더니 `ROUTES` 에 같은
+  //    라우트가 등재될 때(`4836764`) 이쪽만 알고 `05-no-jargon` 은 몰랐다. 그래서 이
+  //    파일은 통과하면서 **같은 파일의 뒷 테스트**가 빨개졌다(실측 2026-08-30).
+  const SELF_CORRUPTING: readonly string[] = SELF_CORRUPTING_ROUTES.map((name) => ROUTES[name]);
   const visitable = targets.filter((target) => !SELF_CORRUPTING.includes(target.href));
   expect(
     targets.length - visitable.length,

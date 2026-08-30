@@ -262,6 +262,36 @@ pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.
 ⚠️ `e2e:demo`·`e2e:live` 는 CI 에 없고 실 Postgres 를 전제하므로 **손으로 부르지 않으면
 영원히 조용하다.**
 
+🔴 **`e2e:demo` 의 선행 조건은 §D 두 명령이 아니다** (2026-08-30 실측). 네 개의 벽을
+차례로 넘었고 **넷 다 증상이 원인을 안 닮았다** — 아래 순서를 그대로 따르면 넘어간다.
+
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/migrate_storeos.py
+```
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/setup_storeos_checkpointer.py
+```
+```bash
+uv run python scripts/seed_local_dev.py
+```
+그다음 §D 의 dev API 를 **8080 에** 띄운 채로:
+```bash
+DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run --env-file .env python scripts/seed_cheongsolro9_demo.py
+```
+
+| 벽 | 화면·로그가 말한 것 | 진짜 원인 |
+|---|---|---|
+| ① `storeos_dev` 미마이그레이션 | — | **아무도 안 한다**(pytest 의 `storeos` 만 자동이다) |
+| ② 체크포인터 미설치 | `/tick 500` · 브리핑 *"자동 처리 중 0"* | `relation "checkpoints" does not exist` — §D 에 이 명령이 **없었다** |
+| ③ `--env-file .env` 만 붙임 | `PermissionDenied: platform service identity is unavailable` | `.env` 의 **hosted DSN** 이 시드의 `os.environ.setdefault` 를 이긴다. 진짜 원인은 `except Exception` 이 지운다 |
+| ④ 실패한 run 이 남음 | `살아 있는 run 이 이미 있다 — 새로 만들지 않는다` | 재시드가 막힌다 → `reset_demo_runs.py` (`STOREOS_SERVICE_DSN`·`DATABASE_URL` 필수) |
+
+🔒 ③ 이 특히 위험하다 — **DSN 을 명시하면 `--env-file` 을 이긴다**(실측). 모델 키는
+`.env` 에서 받아야 하므로 둘을 함께 준다. `.env` 만 주면 시드가 **hosted 를 향한다.**
+
+🥇 **시드는 `EXIT=0` 을 요구하라.** 부분 성공이 `EXIT=1` 로 끝나는데 화면 대부분은 이미
+채워져 있어서, 그대로 스위트를 돌리면 *"에이전트가 한 일이 없다"* 로 보인다.
+
 🔴 **그 표에 `e2e:live` 가 없어서 같은 일이 한 번 더 일어났다** (2026-08-29 실측).
 디자인 리뷰 리메디에이션(`4836764`)이 접근성 개선으로 외부 링크의 접근 이름을
 `{제목} — 공고 원문 보기 (새 창)` 로 바꿨는데(A-25), 그 이름이 제목을 **포함**하는 바람에
@@ -455,6 +485,16 @@ pnpm run e2e:live
 
 ```bash
 STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/migrate_storeos.py
+```
+
+🔴 **체크포인터는 마이그레이션이 아니다 — 따로 설치한다** (2026-08-30 실측).
+`storeos_live` 는 96개 마이그레이션이 전부 적용된 상태였는데 `checkpoints` 테이블이
+**없었다**(`storeos_dev` 도 같았다). 그러면 `/tick` 이 500 이고 브리핑은
+*"자동 처리 중 0"* 한 문장만 말한다 — *"에이전트가 볼 것이 없었다"* 로 읽히지만 실제는
+**한 번도 돌지 못한 것**이다([[zero-firings-looks-like-idle]]).
+
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/setup_storeos_checkpointer.py
 ```
 
 🥇 **왜 초록이었나 — 둘이 겹쳤다.** ① `/today`(브리핑)를 여는 spec 이 **0건**이었다:

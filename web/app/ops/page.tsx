@@ -69,9 +69,22 @@ export default async function OpsPage() {
           아래 지표는 <b>{store.name}</b> 기준입니다. 확인 요청 목록은 전 매장을 포함합니다.
         </p>
       ) : null}
+      {/*
+        🔒 `data-ops-area` 는 **정체성**이고 `className` 은 **모양**이다. 한때 클래스 하나가
+           둘 다 답했는데, `DeepSurfaceLinks`(이 그리드 **밖**)가 같은 모양을 원해
+           `.ops-area` 를 빌려 쓰면서 *"운영 영역 카드"* 를 세던 spec 둘이 3 대신 4를 봤다
+           ([[one-field-two-questions]] · 실측 2026-08-30 `e2e:demo`).
+        ⚠️ 스타일이 필요한 곳은 앞으로도 클래스를 빌린다 — 그러니 **세는 쪽은 이 속성을**
+           봐야 한다. 클래스로 되돌리면 다음에 카드를 하나 더 얹는 순간 같은 일이 난다.
+      */}
       <div className="ops-areas">
         {groups.map(({ area, items }) => (
-          <section key={area.id} className="ops-area" aria-labelledby={`ops-${area.id}`}>
+          <section
+            key={area.id}
+            className="ops-area"
+            data-ops-area={area.id}
+            aria-labelledby={`ops-${area.id}`}
+          >
             <header>
               <h2 id={`ops-${area.id}`}>{area.label}</h2>
               {/*

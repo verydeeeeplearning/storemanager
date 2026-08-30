@@ -18,7 +18,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { dueSoonCount, inboxItemView } from '@/lib/inbox-item';
+import {
+  caseAccessibleName,
+  dueSoonCount,
+  inboxItemView,
+  storeDisplayName,
+} from '@/lib/inbox-item';
 import type { ManagerBriefingItem } from '@/lib/manager-types';
 
 const NOW = '2026-08-25T04:00:00Z'; // 서울 13:00
@@ -236,5 +241,50 @@ describe('다음 작업 — 누를 곳이 항상 있다', () => {
     const view = inboxItemView(item(), NOW);
     expect(view.action.href).toContain('/cases/');
     expect(view.action.label).toMatch(/[가-힣]/);
+  });
+});
+
+describe('🔴 접근 이름이 겹치던 자리 (실측 2026-08-30 · e2e:demo)', () => {
+  /*
+    리뷰 A-21 은 접근 이름에 **행의 주어**를 붙이라고 했고 그 주어를 제목으로 잡았다.
+    제목은 유일하지 않다 — `캠페인 기회 검토 필요` 는 매장마다 하나씩 생기는 정상
+    자료이고, 매장 둘에서 생기자 `/today`·`/notifications` 에서 이름이 겹쳤다.
+  */
+
+  it('같은 제목이라도 매장이 다르면 이름이 다르다', () => {
+    const a = caseAccessibleName('캠페인 기회 검토 필요', '수성점');
+    const b = caseAccessibleName('캠페인 기회 검토 필요', '칠곡점');
+    expect(a).not.toBe(b);
+  });
+
+  it('🔒 보이는 글자를 지우지 않고 **붙인다** — WCAG 2.5.3(label in name)', () => {
+    const name = caseAccessibleName('캠페인 기회 검토 필요', '수성점', '자세히 보기');
+    expect(name).toContain('캠페인 기회 검토 필요');
+    expect(name).toContain('자세히 보기');
+  });
+
+  it('🔒 행동까지 같아도 매장이 가른다 — 실패했던 조합 그대로', () => {
+    const a = caseAccessibleName('캠페인 기회 검토 필요', '수성점', '자세히 보기');
+    const b = caseAccessibleName('캠페인 기회 검토 필요', '칠곡점', '자세히 보기');
+    expect(a).not.toBe(b);
+  });
+
+  it('🔒 양성 대조 — 매장까지 같으면 여전히 같다 (헬퍼가 난수를 섞지 않는다)', () => {
+    // 같은 사건을 두 번 그리면 같은 이름이어야 한다. 여기서 달라지면 이 헬퍼는
+    // 중복을 **숨기는** 물건이 되고, 센서는 영원히 초록이 된다.
+    expect(caseAccessibleName('제목', '수성점', '자세히 보기')).toBe(
+      caseAccessibleName('제목', '수성점', '자세히 보기'),
+    );
+  });
+
+  it('빈 조각은 버린다 — 구분자만 남은 이름을 만들지 않는다', () => {
+    expect(caseAccessibleName('제목', '')).toBe('제목');
+    expect(caseAccessibleName('제목', '수성점')).toBe('제목 — 수성점');
+  });
+
+  it('🔒 매장 표시 이름은 한 곳이 소유한다 — 두 화면이 다른 말을 하면 안 된다', () => {
+    const view = inboxItemView(item(), NOW);
+    expect(view.store).toBe(storeDisplayName(item()));
+    expect(storeDisplayName(item({ store: null }) as ManagerBriefingItem)).toBe('매장 미지정');
   });
 });

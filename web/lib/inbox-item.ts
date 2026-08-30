@@ -108,7 +108,7 @@ export function inboxItemView(item: ManagerBriefingItem, nowIso: string): InboxI
     impact: impact && impact !== item.title ? impact : null,
     work: dropInternalText(item.agent_work_summary),
     // 🔒 매장이 없을 때 지어내지 않는다 — 틀린 매장을 말하는 것이 모르는 것보다 나쁘다.
-    store: item.store?.name ?? '매장 미지정',
+    store: storeDisplayName(item),
     feature: featureLabel(item.feature_id),
     attention: label(ATTENTION_LABEL, item.user_attention),
     /*
@@ -201,4 +201,46 @@ function action(item: ManagerBriefingItem): { label: string; href: string } {
     return { label: next.label, href: '/notifications/approvals' };
   }
   return { label: '자세히 보기', href: `/cases/${item.case_id}` };
+}
+
+/**
+ * 케이스의 매장 표시 이름 — **한 곳이 소유한다.**
+ *
+ * 🔒 `/today`(표)와 `/notifications`(카드)가 각자 `item.store?.name ?? '매장 미지정'` 을
+ *    적고 있었다. 접근 이름에도 같은 값이 들어가야 하므로 세 번째 사본이 생길 자리였다 —
+ *    그런 목록은 한쪽만 고쳐지고 둘 다 맞아 보인다([[sync-list-cannot-count-itself]]).
+ */
+export function storeDisplayName(item: ManagerBriefingItem): string {
+  return item.store?.name ?? '매장 미지정';
+}
+
+/**
+ * 요소 목록에서 **이 건을 다른 건과 구별하는** 접근 이름.
+ *
+ * ## 🔴 제목만으로는 모자랐다 (실측 2026-08-30 · `e2e:demo`)
+ *
+ * 리뷰 A-21 의 처방은 *"보이는 글자는 그대로 두고 접근 이름에 **행의 주어**를 붙인다"* 였고,
+ * 그 주어를 **케이스 제목**으로 잡았다. 그런데 제목은 케이스마다 유일하지 않다 —
+ * `캠페인 기회 검토 필요` 는 매장마다 하나씩 생기는 **정상 자료**다. 매장 둘에서 생기자
+ * `/today` · `/notifications` 에서 이름이 그대로 겹쳤다:
+ *
+ * ```
+ * 캠페인 기회 검토 필요 ×2
+ * 캠페인 기회 검토 필요 자세히 보기 ×2
+ * ```
+ *
+ * ⚠️ **눈으로는 멀쩡하다.** 표에 매장 열이 있어 사람은 두 줄을 구별한다. 겹치는 것은
+ *    **요소 목록만 훑는 사용법**(스크린리더의 링크 목록·키보드 탐색)이고, 그것이
+ *    `13-distinct-labels.spec.ts` 가 보려던 자리다.
+ *
+ * 🔒 매장을 붙인다 — 이 레포는 케이스에 매장을 적는 것을 이미 계약으로 두고 있다
+ *    (`12-store-scope.spec.ts` A-04: *"케이스 상세가 그 케이스의 매장을 적는다"*).
+ * 🔒 **보이는 글자를 지우지 않고 붙이기만 한다** — WCAG 2.5.3(label in name)이 접근
+ *    이름에 보이는 글자가 포함될 것을 요구한다.
+ */
+export function caseAccessibleName(title: string, store: string, action?: string): string {
+  return [title, store, action]
+    .map((part) => (part ?? '').trim())
+    .filter(Boolean)
+    .join(' — ');
 }

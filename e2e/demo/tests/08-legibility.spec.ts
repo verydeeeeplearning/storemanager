@@ -65,6 +65,9 @@ const TABLE_ROUTES = new Set<keyof typeof ROUTES>([
      단언이 발화했다(*"여기 없는데 표가 생겼다"*). 표 안에 누를 것이 6개 있으므로
      `READ_ONLY_TABLE_ROUTES` 에는 넣지 않는다 — 제목 링크 3 · 공고 원문 3. */
   'grants',
+  /* 🔴 **등재 없이 표가 자랐다** (실측 2026-08-30 `e2e:demo`). 위 §🔒 의 반대 방향
+     단언이 그것을 잡았다 — 목록이 아니라 **차집합**이 단언이라 가능했다. */
+  'campaigns',
 ]);
 
 /**
@@ -82,6 +85,10 @@ const READ_ONLY_TABLE_ROUTES = new Set<keyof typeof ROUTES>([
   //    표 **밖**에 있다 — 표 안에 버튼이 생기면 위 단언이 그것을 알려 준다.
   'checklist',
   'inventory',
+  /* 🔒 발송안도 같다 — 표는 후보 세그먼트를 **읽는** 것이고 행동(발송안 만들기·보내기)은
+     표 밖의 폼이다. 등재하자마자 위 `TABLE_ROUTES` 의 반대 방향 단언이 *"표에 누를 것이
+     없다 — 이 검사가 공허하다"* 로 발화해 이 자리를 지목했다(실측 2026-08-30). */
+  'campaigns',
 ]);
 
 for (const [key, route] of Object.entries(ROUTES)) {

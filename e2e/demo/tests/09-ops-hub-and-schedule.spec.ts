@@ -128,7 +128,7 @@ test('🔴 한 줄에 선 영역 카드의 **밑변이 같다**', async ({ page 
     await page.setViewportSize({ width, height: 900 });
     await page.goto(ROUTES.ops);
     const cards = await page.evaluate(() =>
-      [...document.querySelectorAll('.ops-area')].map((el) => {
+      [...document.querySelectorAll('[data-ops-area]')].map((el) => {
         const r = el.getBoundingClientRect();
         const kids = [...el.children].map((c) => c.getBoundingClientRect());
         return {

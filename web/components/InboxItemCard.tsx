@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { displayMoment } from '@/components/BriefingBoard';
-import type { InboxItemView } from '@/lib/inbox-item';
+import { caseAccessibleName, type InboxItemView } from '@/lib/inbox-item';
 
 /**
  * 알림함 항목 한 장 (PLAN_56 Phase 6).
@@ -28,7 +28,15 @@ export function InboxItemCard({ view }: { view: InboxItemView }) {
     <li className="inbox-card">
       <div className="inbox-card-head">
         <b>
-          <Link href={`/cases/${view.caseId}`}>{view.title}</Link>
+          {/* 🔒 접근 이름에 **매장**까지 넣는다 — 제목은 케이스마다 유일하지 않다
+              (`캠페인 기회 검토 필요` 는 매장마다 하나씩 생긴다). 보이는 글자는
+              그대로다(WCAG 2.5.3). 실측 2026-08-30 `e2e:demo`. */}
+          <Link
+            href={`/cases/${view.caseId}`}
+            aria-label={caseAccessibleName(view.title, view.store)}
+          >
+            {view.title}
+          </Link>
         </b>
         {/* 🔒 중요도는 **`보통` 이 아닐 때만** 배지가 된다. 전부 배지면 순위가 없다. */}
         {view.severity ? (
@@ -137,7 +145,7 @@ export function InboxItemCard({ view }: { view: InboxItemView }) {
         <Link
           className="button secondary"
           href={view.action.href}
-          aria-label={`${view.title} — ${view.action.label}`}
+          aria-label={caseAccessibleName(view.title, view.store, view.action.label)}
         >
           {view.action.label}
         </Link>

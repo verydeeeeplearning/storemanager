@@ -167,6 +167,30 @@ export const ROUTES = {
 } as const;
 
 /**
+ * **여는 것만으로 시연 상태를 바꾸는 라우트** — 한 곳이 소유한다.
+ *
+ * 🔴 `/store/campaigns` 가 `recommend_campaign` 을 내면 제품이 곧바로
+ *    `캠페인 기회 검토 필요` 케이스를 만든다(설계다 — 추천은 검토 대상이니까). 브리핑은
+ *    `_cap_nonurgent` 로 결정 카드를 3개로 자르므로, 그 케이스가 들어오면 **시드한 것이
+ *    밀려난다.**
+ *
+ * ⚠️ 그래서 이 라우트를 전수 루프에 넣으면 **스위트가 자기 뒤의 spec 을 깨뜨린다.**
+ *    실측 2026-08-30: 테스트 #52(`05-no-jargon` › campaigns)가 만든 케이스 2건이
+ *    테스트 #80(`06` 기한 지남)을 빨갛게 만들었다. `06` 의 주석이 이 일을 예고해 뒀는데
+ *    (`4836764` 가 `campaigns` 를 `ROUTES` 에 등재), 짝이 되는 조치가 없었다.
+ *
+ * 🔒 **처방은 라우트를 빼는 것이 아니라 순서를 정하는 것이다.** 검사는 다 돌되 이것들은
+ *    맨 뒤(`14-…`)에서 본다 — 파일명의 숫자가 상태 설계다.
+ * ⚠️ 이 목록이 비면 `14-…` 의 등재 단언이 빨개진다. 목록과 실제의 차집합이 곧 단언이다.
+ */
+export const SELF_CORRUPTING_ROUTES: readonly (keyof typeof ROUTES)[] = ['campaigns'];
+
+/** 전수 루프가 **먼저** 돌아도 되는 라우트. */
+export const SAFE_ROUTES = Object.entries(ROUTES).filter(
+  ([name]) => !SELF_CORRUPTING_ROUTES.includes(name as keyof typeof ROUTES),
+) as [keyof typeof ROUTES, string][];
+
+/**
  * 운영 허브에서 심화 화면으로 들어가는 **링크 문구** (PLAN_59 Phase 6 · 리뷰 A-09).
  *
  * 🔴 이 문구를 spec 안에 흩어 적었더니 `근무표 보기` → `근무표 확정 보기` 로 고친 날

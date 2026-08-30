@@ -48,7 +48,7 @@ test('A-02 🔒 운영 허브가 본문에 선택 매장을 적는다', async ({
 test('A-03 🔒 한 카드 안에서 지표와 목록이 서로를 반박하지 않는다', async ({ page }) => {
   await openOps(page);
 
-  const cards = page.locator('.ops-area');
+  const cards = page.locator('[data-ops-area]');
   const count = await cards.count();
   expect(count, '운영 영역 카드가 하나도 없다 — 아래 단언이 공허해진다').toBe(3);
 

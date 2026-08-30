@@ -11,6 +11,7 @@ import {
   label,
 } from '@/lib/case-labels';
 import { featureLabel } from '@/lib/entitlements';
+import { caseAccessibleName, storeDisplayName } from '@/lib/inbox-item';
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
 
 /**
@@ -86,7 +87,15 @@ export function BriefingRows({
             what: (
               <>
                 <b>
-                  <Link href={`/cases/${item.case_id}`}>{item.title}</Link>
+                  {/* 🔒 접근 이름에 **매장**까지 넣는다 — 제목은 케이스마다 유일하지
+                      않다(`캠페인 기회 검토 필요` 는 매장마다 하나씩 생긴다). 보이는
+                      글자는 그대로다(WCAG 2.5.3). 실측 2026-08-30 `e2e:demo`. */}
+                  <Link
+                    href={`/cases/${item.case_id}`}
+                    aria-label={caseAccessibleName(item.title, storeDisplayName(item))}
+                  >
+                    {item.title}
+                  </Link>
                 </b>
                 {/* 🔒 제목과 같은 문장을 두 번 그리지 않는다 — 실 백엔드가 `one_line_impact`
                     를 제목과 동일하게 내려보내는 케이스가 있었다(2026-08-21 실측). */}
@@ -96,7 +105,7 @@ export function BriefingRows({
                 {work ? <small className="tbl-sub">{work}</small> : null}
               </>
             ),
-            store: item.store?.name ?? '매장 미지정',
+            store: storeDisplayName(item),
             feature: featureLabel(item.feature_id),
             /*
               🔴 **실행 상태를 잃을 뻔했다** (실측 2026-08-25 — 웹 E2E 8건이 이것을 잡았고
@@ -130,7 +139,11 @@ export function BriefingRows({
                   <Link
                     className="button secondary"
                     href="/notifications/approvals"
-                    aria-label={`${item.title} — ${item.next_user_action.label}`}
+                    aria-label={caseAccessibleName(
+                      item.title,
+                      storeDisplayName(item),
+                      item.next_user_action.label,
+                    )}
                   >
                     {item.next_user_action.label}
                   </Link>
@@ -138,7 +151,7 @@ export function BriefingRows({
                   <Link
                     className="button secondary"
                     href={`/cases/${item.case_id}`}
-                    aria-label={`${item.title} 자세히 보기`}
+                    aria-label={caseAccessibleName(item.title, storeDisplayName(item), '자세히 보기')}
                   >
                     자세히 보기
                   </Link>
