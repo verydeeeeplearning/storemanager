@@ -1,0 +1,86 @@
+id: datastore.relational
+applies_when: "§5에 datastore.relational이 있을 때"
+
+questions:
+  - key: rpo
+    ask: "RPO(허용 데이터 손실)는?"
+    options:
+      - { value: 24h, label: "24시간", note: "권장 — 일 1회 백업. 초기 서비스에서 가장 흔함" }
+      - { value: 1h,  label: "1시간",  note: "시점 복구 필요. 비용 소폭 증가" }
+      - { value: 0,   label: "0 (무손실)", note: "동기 복제. 비용 약 2배 + 쓰기 지연 증가" }
+  - key: ha
+    ask: "DB가 몇 분 멈추면 문제가 되나요?"
+    options:
+      - { value: single, label: "30분 정도는 괜찮음", note: "권장 초기값 — 단일 인스턴스. 나중에 HA 전환 가능" }
+      - { value: ha,     label: "몇 분도 곤란함", note: "다중 AZ. 비용 약 2배" }
+  - key: size
+    ask: "데이터 규모 예상은?"
+    options:
+      - { value: small,  label: "50GB 이하", note: "권장 기본" }
+      - { value: medium, label: "50GB ~ 1TB", note: "" }
+      - { value: large,  label: "1TB 이상", note: "읽기 복제·파티셔닝 검토 필요" }
+
+options:
+  - id: cloud-managed-rdbms
+    label: 관리형 관계형 DB
+    targets: [aws, gcp, azure, ncp]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low, mid, high, platform_team]
+      budget: [mid, high]
+      ha: [single, ha]
+    excluded_when:
+      - "constraints.data_residency == onprem"
+    warns:
+      - "서비스 계정/IAM 바인딩 전파에 지연이 있다 — 생성 직후 권한 부여 시 수 초 대기 필요"
+      - "인스턴스 유형 변경은 재시작을 동반한다"
+    version_lock:
+      engine: "PostgreSQL 16.x 또는 MySQL 8.4"
+    forward_constraints:
+      - set_now: { deletion_protection: true, private_ip_only: true }
+        breaks_later: [network.internal, tenancy.isolation]
+        reason: "퍼블릭 IP로 만들면 나중에 프라이빗 전환 시 커넥션 문자열과 방화벽을 전부 갈아야 한다"
+      - set_now: { credential_source: secret-store }
+        breaks_later: [secret.store]
+        reason: "환경변수 평문으로 시작하면 시크릿 저장소 도입 시 앱 코드까지 수정해야 한다"
+    reversal_cost: red
+    cost_hint: "소형 단일 월 $25~45 / 소형 HA 월 $50~90"
+
+  - id: k8s-operator-rdbms
+    label: 클러스터 내 오퍼레이터 DB
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      ops_capacity: [high, platform_team]
+      budget: [low]
+      ha: [single, ha]
+    warns:
+      - "백업·시점복구·메이저 업그레이드·장애 복구 책임이 전부 팀으로 넘어온다"
+      - "스토리지 클래스와 볼륨 확장 정책에 의존한다. 노드 장애 시 재스케줄 경로를 미리 확인하라"
+      - "클러스터를 지우면 데이터도 같이 사라진다 — teardown 절차에 스냅샷 단계를 반드시 넣어라"
+    version_lock:
+      operator: "CloudNativePG 1.2x 또는 동급"
+    forward_constraints:
+      - set_now: { backup_target: object-store }
+        breaks_later: [datastore.object]
+        reason: "백업 대상을 클러스터 내부로 잡으면 클러스터 장애 시 백업도 같이 잃는다"
+    reversal_cost: red
+    cost_hint: "노드 비용에 흡수. 별도 과금은 볼륨과 백업 스토리지"
+
+  - id: serverless-rdbms
+    label: 서버리스 관계형 DB
+    targets: [aws, gcp, azure]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low]
+      budget: [low, mid]
+      traffic_shape: [spiky]
+    warns:
+      - "유휴에서 깨어날 때 첫 쿼리 지연이 발생한다"
+      - "연결 수 상한이 낮은 경우가 많다 — 커넥션 풀러가 필요할 수 있다"
+    reversal_cost: yellow
+    cost_hint: "저사용 시 월 $10 이하, 상시 부하 시 프로비저닝형보다 비쌀 수 있음"
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}

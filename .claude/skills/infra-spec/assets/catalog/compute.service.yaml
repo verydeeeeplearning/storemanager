@@ -1,0 +1,92 @@
+id: compute.service
+applies_when: "§5에 compute.service가 있을 때"
+
+questions:
+  - key: ops_capacity
+    ask: "이 인프라를 누가 운영하나요?"
+    options:
+      - { value: managed_pref, label: "가능한 한 관리형으로", note: "권장 — 운영 부담 최소. 대신 세밀한 제어는 포기" }
+      - { value: low,  label: "개발팀 직접, 쿠버네티스는 처음", note: "학습 비용이 실제로 크다" }
+      - { value: high, label: "개발팀 직접, 운영 경험 있음", note: "노드 단위 제어가 필요하면 이쪽" }
+      - { value: platform_team, label: "별도 플랫폼팀 있음", note: "" }
+  - key: traffic_shape
+    ask: "트래픽 패턴은?"
+    options:
+      - { value: steady, label: "상시 일정", note: "권장 기본 — 상주형이 단순하고 예측 가능" }
+      - { value: spiky, label: "피크와 유휴가 큼", note: "스케일투제로가 비용을 크게 줄인다" }
+      - { value: batch_heavy, label: "배치 위주", note: "" }
+
+options:
+  - id: managed-k8s
+    label: 관리형 쿠버네티스
+    targets: [aws, gcp, azure, ncp]
+    runtime: [kubernetes]
+    fits:
+      ops_capacity: [high, platform_team]
+      budget: [mid, high]
+      control: high
+    warns:
+      - "관리형 시스템 DaemonSet은 리소스 요청을 조정할 수 없다 — 용량 원장에 fixed로 잡아라"
+      - "소형 노드(2vCPU급) 2대로 시작하면 관측 스택 도입 시점에 CPU가 먼저 마른다"
+      - "스팟/프리엠티블 노드는 언제든 회수된다. 컨트롤 플레인 성격 워크로드를 얹지 마라"
+    forward_constraints:
+      - set_now: { gateway_api: enabled }
+        breaks_later: [network.ingress, delivery.deploy]
+        reason: "클러스터 생성 후 게이트웨이 API를 켜려면 클러스터 업데이트가 필요하고 그동안 다른 작업이 막힌다"
+      - set_now: { workload_identity: enabled }
+        breaks_later: [secret.store, identity.workload]
+        reason: "나중에 켜면 클러스터와 모든 노드풀을 각각 갱신해야 하고 노드가 재시작된다"
+    reversal_cost: red
+    cost_hint: "컨트롤 플레인 월 $70 내외(무료 티어 존재) + 노드 비용"
+
+  - id: managed-container-runtime
+    label: 서버리스 컨테이너 런타임
+    targets: [aws, gcp, azure]
+    runtime: [managed]
+    fits:
+      ops_capacity: [managed_pref, low]
+      budget: [low, mid]
+      traffic_shape: [spiky]
+    excluded_when:
+      - "logical.tenancy.isolation.level == node"
+      - "logical.observability.traces.agent == daemonset"
+    warns:
+      - "노드 단위 에이전트(DaemonSet 계열 관측/보안)를 얹을 수 없다"
+      - "상시 워커가 필요하면 최소 인스턴스를 1 이상으로 고정해야 하고 그러면 비용 이점이 사라진다"
+    forward_constraints:
+      - set_now: { min_instances: 0 }
+        breaks_later: [compute.worker]
+        reason: "워커를 나중에 추가하면 별도 서비스로 분리해야 한다"
+    reversal_cost: yellow
+    cost_hint: "저트래픽 시 월 $10~40, 상시 인스턴스 고정 시 VM과 유사"
+
+  - id: managed-k8s-autopilot
+    label: 노드 관리 없는 관리형 쿠버네티스
+    targets: [gcp, aws, azure]
+    runtime: [kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low]
+      budget: [mid]
+    excluded_when:
+      - "logical.tenancy.isolation.level == node"
+    warns:
+      - "특권 DaemonSet·커스텀 노드 설정이 제한된다"
+      - "파드 단위 과금이라 요청량을 과대 설정하면 비용이 빠르게 는다"
+    reversal_cost: yellow
+    cost_hint: "요청한 CPU/메모리 기준 과금"
+
+  - id: vm-instances
+    label: 가상 머신 직접 운영
+    targets: [any]
+    runtime: [managed]
+    fits:
+      ops_capacity: [high, platform_team]
+      budget: [low]
+    warns:
+      - "배포·롤백·스케일을 전부 직접 만들어야 한다"
+      - "이 선택은 대부분의 경우 총소유비용이 더 크다"
+    reversal_cost: red
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}

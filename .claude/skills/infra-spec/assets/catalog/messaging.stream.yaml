@@ -1,0 +1,107 @@
+id: messaging.stream
+applies_when: "§5에 messaging.stream 또는 messaging.queue가 있을 때"
+
+questions:
+  - key: ordering
+    ask: "메시지 순서가 보장되어야 하나요?"
+    options:
+      - { value: none, label: "상관없음", note: "권장 기본 — 선택지가 가장 넓어진다" }
+      - { value: partition, label: "특정 키 단위로만 (예: 테넌트별)", note: "대부분의 실무 요구가 여기" }
+      - { value: global, label: "전역 순서", note: "처리량이 크게 제약된다" }
+  - key: replay
+    ask: "지나간 메시지를 다시 읽어야 할 일이 있나요?"
+    options:
+      - { value: false, label: "아니오 — 소비하면 끝", note: "권장 — 큐로 충분하다" }
+      - { value: true, label: "예 — 재처리·신규 소비자 필요", note: "스트림이 필요하다" }
+  - key: throughput
+    ask: "예상 메시지량은?"
+    options:
+      - { value: low, label: "초당 100건 이하", note: "권장 기본" }
+      - { value: mid, label: "초당 1천건 수준", note: "" }
+      - { value: high, label: "그 이상", note: "" }
+
+options:
+  - id: cloud-managed-queue
+    label: 관리형 큐
+    targets: [aws, gcp, azure, ncp]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low, mid, high]
+      replay: [false]
+      throughput: [low, mid, high]
+      budget: [low, mid, high]
+    excluded_when:
+      - "logical.messaging.stream.replay == true"
+      - "constraints.data_residency == onprem"
+    warns:
+      - "재처리 한계 도달 시 보낼 데드레터 대상을 처음부터 만들어라. 나중에 붙이면 그동안 유실된다"
+    forward_constraints:
+      - set_now: { dlq: enabled }
+        breaks_later: []
+        reason: "데드레터 없이 시작하면 실패 메시지를 조용히 잃는다"
+    reversal_cost: yellow
+    cost_hint: "요청 100만건당 $0.4~1 수준 — 소규모에서 사실상 무료"
+
+  - id: cloud-managed-stream
+    label: 관리형 스트림
+    targets: [aws, gcp, azure]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low, mid]
+      replay: [true]
+      ordering: [none, partition]
+      throughput: [mid, high]
+    excluded_when:
+      - "constraints.data_residency == onprem"
+    warns:
+      - "보존 기간을 늘리면 저장 비용이 선형으로 는다"
+    reversal_cost: yellow
+    cost_hint: "샤드/처리량 단위 과금. 최소 구성에서도 월 $20~40 발생"
+
+  - id: k8s-operator-stream
+    label: 클러스터 내 스트림 오퍼레이터
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      ops_capacity: [high, platform_team]
+      replay: [true]
+      ordering: [none, partition, global]
+      budget: [low]
+    warns:
+      - "오퍼레이터 버전과 브로커 메이저 버전의 호환 범위가 좁다. 지원하지 않는 조합을 지정하면 기동에 실패한다"
+      - "클라이언트 라이브러리 버전이 낮으면 신규 브로커 버전 상수를 못 찾아 빌드가 깨진다"
+      - "브로커와 오퍼레이터를 합쳐 노드 하나 분량의 CPU를 먹는다 — 전용 노드풀을 먼저 만들어라"
+      - "부가 컴포넌트에 충분한 메모리 상한을 주지 않으면 재시작 루프에 빠진다. 쓰지 않는 부가 컴포넌트는 아예 끄는 게 낫다"
+      - "회수 가능한 저가 노드에 브로커를 얹으면 이름 해석 실패가 산발적으로 난다"
+    version_lock:
+      note: "오퍼레이터·브로커·클라이언트 3자 호환 조합을 반드시 명시하고, build는 이 조합만 렌더한다"
+    forward_constraints:
+      - set_now: { dedicated_nodepool: true }
+        breaks_later: [compute.worker, observability.traces]
+        reason: "기본 노드풀에 얹으면 관측 스택과 CPU를 다투다 둘 다 스케줄되지 않는다"
+      - set_now: { storage_class: retained }
+        breaks_later: []
+        reason: "클러스터 삭제 시 볼륨이 고아로 남아 계속 과금된다 — teardown 목록에 반드시 포함"
+    reversal_cost: red
+    cost_hint: "전용 노드 1대 + 볼륨. 월 $30~60"
+
+  - id: rdbms-outbox
+    label: DB 아웃박스 테이블로 대체
+    targets: [any]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low, mid]
+      throughput: [low]
+      replay: [true]
+      budget: [low]
+    excluded_when:
+      - "logical.messaging.stream.throughput == high"
+    warns:
+      - "폴링 주기가 지연의 하한이 된다"
+      - "컴포넌트가 하나 줄지만 DB 부하와 정리 배치가 는다"
+    reversal_cost: green
+    cost_hint: "추가 비용 없음"
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}

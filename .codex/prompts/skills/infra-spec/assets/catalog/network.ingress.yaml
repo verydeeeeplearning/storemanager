@@ -1,0 +1,78 @@
+id: network.ingress
+applies_when: "§5에 network.ingress가 있고 public: true일 때"
+
+questions:
+  - key: domain
+    ask: "커스텀 도메인을 쓰나요?"
+    options:
+      - { value: custom, label: "예 — 우리 도메인", note: "권장 — 관리형 인증서 자동 발급" }
+      - { value: provided, label: "아니오 — 제공되는 주소로 충분", note: "초기 검증 단계라면 이걸로 시작" }
+  - key: traffic_control
+    ask: "트래픽 제어가 어디까지 필요한가요?"
+    options:
+      - { value: basic, label: "경로 기반 라우팅이면 충분", note: "권장 기본" }
+      - { value: weighted, label: "가중치 분배 필요", note: "카나리·블루그린을 하려면 필수" }
+      - { value: waf, label: "WAF·봇 방어까지", note: "비용 증가" }
+
+options:
+  - id: gateway-api
+    label: 게이트웨이 API 기반 진입점
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      traffic_control: [basic, weighted]
+      ops_capacity: [mid, high, platform_team]
+    warns:
+      - "클러스터 생성 시 게이트웨이 기능을 켜두지 않으면 나중에 클러스터 업데이트가 필요하다"
+      - "헬스체크 경로를 지정하지 않으면 루트(/)로 검사해 정상 워크로드가 비정상으로 잡힌다"
+      - "프록시 전용 서브넷이 없으면 외부 주소가 할당되지 않는다"
+    forward_constraints:
+      - set_now: { health_check_path: "앱의 실제 헬스 경로" }
+        breaks_later: []
+        reason: "기본 경로로 검사하면 업스트림이 전부 비정상으로 잡힌다"
+      - set_now: { weighted_routing: prepared }
+        breaks_later: [delivery.deploy]
+        reason: "무중단·카나리 전략이 T2·T3에 있으면 가중치 라우팅이 가능한 진입점이어야 한다"
+    reversal_cost: yellow
+    cost_hint: "규칙당 월 $18 내외 + 처리량 과금"
+
+  - id: legacy-ingress
+    label: 전통적 인그레스 컨트롤러
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      traffic_control: [basic]
+      ops_capacity: [low, mid, high]
+    excluded_when:
+      - "logical.delivery.deploy.strategy in [canary, bluegreen]"
+    warns:
+      - "가중치 분배를 하려면 별도 컨트롤러나 서비스 메시가 필요해진다"
+    reversal_cost: yellow
+
+  - id: managed-lb-direct
+    label: 관리형 로드밸런서 직결
+    targets: [aws, gcp, azure, ncp]
+    runtime: [managed]
+    fits:
+      traffic_control: [basic, weighted, waf]
+      ops_capacity: [managed_pref, low]
+    warns:
+      - "규칙과 인증서를 IaC로 관리하지 않으면 콘솔 변경과 어긋난다"
+    reversal_cost: yellow
+    cost_hint: "규칙당 월 $18 내외 + 처리량"
+
+  - id: cdn-fronted
+    label: CDN을 앞단에 두는 구성
+    targets: [any]
+    runtime: [managed, kubernetes]
+    fits:
+      traffic_control: [waf]
+      budget: [mid, high]
+    warns:
+      - "캐시 정책을 잘못 잡으면 인증이 걸린 응답이 캐시된다"
+      - "원본 접근을 CDN으로만 제한하지 않으면 우회 경로가 남는다"
+    reversal_cost: green
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}
