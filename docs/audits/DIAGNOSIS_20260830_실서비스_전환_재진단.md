@@ -51,6 +51,7 @@
 | **N4** | T1(prod 조립 성공)은 **활성 RED 1건**으로 남아 있다. AGENTS.md 의 *"활성 RED 0개"* 는 낡았다 | 🟡 문서-코드 불일치 |
 | **N5** | `PLAN_60` 의 `Status` 줄 4개가 실제 코드보다 뒤처졌다(P1·P2·P5·P6 가 `Pending`/`차단` 인데 실물이 서 있다) | 🟡 다음 사람이 안 한 일로 읽는다 |
 | **N6** | `.gitignore` 의 도구-산출물 구간이 **오타 한 글자**로 열려 있다(`.codex-tmp/` vs 실물 `.codex_tmp/`). 79MB + 루트 로그 13개가 미ignore 이고 그중 하나에 **JWT 형태 토큰**이 있다 | 🔴 `.env.bak` 사고와 **같은 모양**의 열린 문 |
+| **N7** | CI 잡을 로컬에서 그대로 재현하니 1~3단계는 초록인데 **4단계가 exit 1** 이다. `e199096`(08-29)이 blocking 공백을 하나 더 등재해 지연 허용(정확히 LAB01 둘)이 깨졌다 | 🔴 **9/1 에 분이 복구돼도 CI 는 빨갛다** — P0 가 그날 안 끝난다 |
 
 > 초판은 *"다음 국면의 일은 더 만들기가 아니라 바깥을 닫고 이어 붙이는 것"* 이라 적었다. 3일 뒤 그 문장은 **더 좁아졌다** — 이어 붙일 것은 거의 다 붙었고, 남은 것은 **바깥**(사람 결정 · 외부 자원)과 **검증 경로**(CI · 머지)다.
 
@@ -291,6 +292,50 @@ def test_prod_assembly_succeeds_with_reviewed_artifacts(probes) -> None:
 전수했다 — 즉 `git ls-files` 를 봤다. 이 결함은 `git ls-files` 에 **정의상 나타나지 않는다.**
 아직 안 들어왔기 때문이다. 들어오는 문을 보려면 `git check-ignore` 를 물어야 한다.
 
+### 4.7 N7 — 🔴 **9/1 에 분이 복구돼도 `backend-tests` 는 빨갛다** ✅
+
+N1 은 *"CI 가 9일째 안 돌았다"* 였다. 그래서 CI 잡을 로컬에서 **CI 의 env 그대로**
+재현했더니(§9.2), 1~3단계는 전부 초록인데 **4단계가 exit 1** 이다.
+
+```
+[4/4] check_readiness_manifest.py --defer-external-approvals-to-production
+READINESS_FRESH_FAIL
+  failures: lab01_calc_accuracy · lab01_eligibility_exposure
+            · prod_assembly_from_reviewed_artifacts
+```
+
+🔒 **실증 — 원인은 셋째 하나다.** 그 항목만 뺀 매니페스트 사본으로 같은 명령을 돌리면
+`READINESS_TECHNICAL_PASS_EXTERNAL_APPROVAL_DEFERRED` · **exit 0** 이다.
+
+**왜 그 하나가 게이트를 뒤집나.** CI 의 지연 허용은 의도적으로 좁다 —
+`only_external_approvals_pending()` 은 실패 집합이 **정확히 LAB01 둘**일 때만 참이고,
+`test_technical_ci_defers_only_exact_external_lab_approvals` 가 그 좁음을 이미
+고정하고 있다(제3의 실패가 끼면 거짓). 그런데 `e199096`(**08-29**, A2 종료)이
+blocking `awaiting_impl` 항목을 **하나 더** 등재했다 — T1 이다.
+
+⚠️ **두 결정 각각은 옳고, 그 상호작용만 아무도 안 봤다.** 예외를 좁게 둔 것도 옳고
+(넓히면 *초록이 곧 미준비*), 공백을 blocking 으로 등재한 것도 옳다(AGENTS.md 가 그
+이유를 적어 뒀다). `PLAN_60` 도 커밋 메시지도 4단계를 **한 번도 언급하지 않는다.**
+
+🥇 **그리고 그것을 알려 줄 게이트가 이미 죽어 있었다.** 분 소진으로 CI 가 08-28 이후
+실행되지 않았으므로, 08-29 의 커밋이 CI 를 빨갛게 만든 사실이 **어디에도 나타나지
+않았다** — [[red-gate-hides-defects]] 가 N1 위에 한 겹 더 쌓인 모양이다.
+
+**P0 에 주는 의미**: *"CI 재부착"* 은 9/1 에 분이 돌아오는 것만으로 끝나지 않는다.
+그날 `backend-tests` 는 **빨갛게 뜬다.** 선택지는 셋이고 **셋 다 정책 판단**이다:
+
+| | 무엇 | 대가 |
+|---|---|---|
+| ⓐ | 그대로 둔다 — 출시 게이트니까 미준비면 빨간 게 맞다 | `backend-tests` 가 머지 게이트로는 무의미해진다. 이 레포가 **세 번** 고친 *"빨간 게 깨진 건지 안 돈 건지 모르는"* 모양 |
+| ⓑ | 4단계를 **별도 잡**으로 분리 (`quality`/`pytest` 를 나눈 것과 같은 처방) | 잡 하나가 늘어 kp-db 빌드·PG 서비스가 한 벌 더 — **분이 유한하다** |
+| ⓒ | 지연 허용을 등재된 코드 공백까지 넓힌다 | 🔴 *초록이 곧 미준비*. 권하지 않는다 |
+
+🔒 **나는 게이트를 건드리지 않았다.** 대신 그 사실을 **센서로 등재**했다 —
+`test_readiness_manifest.py::test_todays_blocking_gaps_make_the_technical_ci_gate_red`
+가 오늘의 blocking 공백 셋을 고정하고, 벤더가 정해지거나 서명이 들어오면 **빨개지며**
+*"이제 4단계가 초록일 수 있다"* 를 말한다([[register-gaps-as-sensors]]).
+어느 선택지를 고를지는 출시 정책이라 사용자 몫이다.
+
 ---
 
 ## 5. 에이전트는 지금 무엇을 하나 — 🧪 런타임 실측
@@ -415,6 +460,46 @@ SKIPPED [1] test_prod_assembly.py:409: awaiting_impl RED stub
 🥇 **그 1 skip 이 정확히 T1 이다**(§4.4). 즉 *"이 스위트가 초록"* 과 *"prod 조립이 성공한다"* 는 **같은 문장이 아니다.**
 
 🔴 **그리고 이 56 passed 는 CI 에 대해 아무것도 증명하지 않는다.** `test_demo_capture_freshness` 는 `st_mtime` 을 재므로(§4.3) 로컬 초록이 러너의 결과를 예측하지 못한다. 나머지 6건은 소스를 고친 것이라 고쳐졌다고 볼 근거가 있지만, **확인은 2026-09-01 이후의 CI 가 한다.**
+
+### 9.2 🔴 CI 잡 전체를 **CI 의 env 그대로** 재현했다 ✅
+
+§9.1 은 *"확인은 9/1 이후의 CI 가 한다"* 로 끝났다. 그 문장을 좁히려고, CI 가 못 도는
+동안 **CI 가 하는 일을 로컬에서 그대로** 했다. 분을 한 푼도 쓰지 않는다.
+
+**환경을 CI 와 맞췄다** — 그전까지 이 자리가 사각지대였다:
+
+| CI 가 주는 것 | 로컬에서 한 것 |
+|---|---|
+| `services: postgres:16` @ 5433 | 이미 떠 있는 `storeos-test-pg` |
+| kp-db 이미지 빌드 후 `docker run` | 같은 이미지(`storeos/kp-db:ci`)로 컨테이너 기동 — **`age 1.5.0` · `vector 0.8.3` · `kp_app` 역할 확인** |
+| `STOREOS_REQUIRE_PG=1` · `STOREOS_REQUIRE_BFF_PG=1` | 동일 (skip → **fail** 승격) |
+| `KP_DATABASE_URL` · `KP_APP_DATABASE_URL` | 동일 |
+
+🥇 **이것이 왜 중요한가 — 내 이전 초록에는 그 테스트들이 없었다.** 로컬은 5432 가 비어
+있어 KP/AGE 경로가 **조용히 skip** 됐다. 숫자가 그것을 보여 준다:
+
+| | 이전 clean full run | 이번 CI 재현 |
+|---|---:|---:|
+| passed | 5,578 | **5,621** |
+| skipped | — | 26 |
+
+**+43.** 그만큼이 *"안 깨졌다"* 가 아니라 **"돈 적이 없다"** 였다.
+
+**4단계 결과** (CI 의 순서·플래그 그대로):
+
+| # | 명령 | 결과 |
+|---|---|---|
+| 1 | `pytest --cov=src --cov-report=term` | ✅ **5,621 passed · 26 skipped** · 22:26 · 커버리지 **89.6%** (41,373 stmt / 4,312 miss) |
+| 2 | `pytest -m security` | ✅ **720 passed** · 2:22 |
+| 3 | `pytest -m readiness --junitxml=…` | ✅ **56 passed · 1 skipped** (그 1 = T1) |
+| 4 | `check_readiness_manifest.py --defer-external-approvals-to-production` | 🔴 **exit 1** — §4.7 |
+
+⚠️ **`quality` 잡도 따로 재현했다**: `uv lock --check` ✅ · `ruff format --check src test scripts` ✅ (1,298 파일) · `mypy src` ✅ (475 파일) · `ruff check .` 은 249건이 나오지만 **전부 미추적 `.codex-docx-work/`** 라 CI 체크아웃에는 존재하지 않는다(N6 으로 이제 ignore 된다).
+
+🔒 **그래도 이것이 CI 를 대신하지는 않는다.** 러너는 Linux·깨끗한 체크아웃이고 여기는
+Windows·오염된 작업 트리다. 특히 §4.3 이 지적한 `st_mtime` 계열은 **원리적으로**
+로컬이 예측할 수 없다(그래서 §11.1 에서 git 시각으로 옮겼다). 이 절이 좁히는 것은
+*"돌면 어디서 멈추는가"* 이지 *"러너에서 초록인가"* 가 아니다.
 
 ## 10. 다음 한 걸음 — 지목이지 권고가 아니다
 

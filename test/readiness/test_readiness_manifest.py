@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from scripts.check_readiness_manifest import only_external_approvals_pending
 
 pytestmark = [pytest.mark.readiness]
 
@@ -162,3 +163,64 @@ def test_unimplemented_blocking_entries_cannot_claim_release_ready():
     for entry in _entries():
         if entry["blocking"] and entry["implementation_state"] != "passing":
             assert entry["release_claim_allowed"] is False, entry["test_id"]
+
+
+_BLOCKING_GAPS_TODAY = frozenset(
+    {
+        "lab01_calc_accuracy",
+        "lab01_eligibility_exposure",
+        "prod_assembly_from_reviewed_artifacts",
+    }
+)
+"""지금 열려 있는 blocking 공백 — **셋**이다 (실측 2026-08-30).
+
+앞의 둘은 독립 노무 전문가 Ed25519 서명 대기이고, 셋째는 `PAYMENT_GATEWAY_VENDOR`
+결정 대기(T1)다.
+"""
+
+
+def test_todays_blocking_gaps_make_the_technical_ci_gate_red():
+    """🔴 `backend-tests` 의 마지막 스텝은 **지금 빨갛다** — 그리고 그것이 설계다.
+
+    ## 왜 이 센서가 필요한가 (실측 2026-08-30)
+
+    CI `pytest` 잡의 4번째 스텝은
+    `check_readiness_manifest.py --defer-external-approvals-to-production` 이다.
+    그 지연 허용은 **정확히 LAB01 두 건일 때만** 참이다
+    (`only_external_approvals_pending`, `test_technical_ci_defers_only_exact_
+    external_lab_approvals` 가 그 좁음을 이미 고정한다). 그런데 `e199096`(08-29)이
+    blocking `awaiting_impl` 항목을 **하나 더** 등재하면서 실패가 셋이 됐고,
+    그 스텝은 `READINESS_FRESH_FAIL` 로 **exit 1** 이 된다.
+
+    🔒 **실증**: 그 항목 하나만 뺀 매니페스트로 같은 명령을 돌리면
+    `READINESS_TECHNICAL_PASS_EXTERNAL_APPROVAL_DEFERRED` · exit 0 이다.
+
+    ⚠️ **아무도 몰랐던 이유**: GitHub Actions 분이 소진돼 CI 가 08-28 이후 실제로
+    돌지 않았다. 그것을 알려 줄 게이트가 이미 죽어 있었다
+    ([[red-gate-hides-defects]]).
+
+    ## 이 센서가 하는 일
+
+    **한다** — 그 사실을 **등재**한다. 상태가 바뀌면(벤더가 정해져 T1 이 GREEN 이 되거나,
+    서명이 들어오거나) 이 테스트가 빨개지며 *"이제 CI 4단계가 초록일 수 있다"* 를 말한다.
+
+    **하지 않는다** — 게이트를 넓히지 않는다. 지연 허용을 코드 공백까지 덮게 만들면
+    **초록이 곧 미준비**가 된다. 그것은 출시 정책 판단이지 센서가 정할 일이 아니다.
+    """
+    gaps = {
+        entry["w12_requirement"]
+        for entry in _entries()
+        if entry["blocking"] and entry["implementation_state"] != "passing"
+    }
+    assert gaps == set(_BLOCKING_GAPS_TODAY), (
+        f"blocking 공백 집합이 바뀌었다: {sorted(gaps)}.\n"
+        "`_BLOCKING_GAPS_TODAY` 를 갱신하고, CI `backend-tests` 의 4번째 스텝이 "
+        "이제 초록일 수 있는지 다시 판단하라 — 그 스텝은 실패가 정확히 "
+        "LAB01 둘일 때만 지연 허용된다."
+    )
+    assert not only_external_approvals_pending(
+        {"ready": False, "failures": tuple(sorted(gaps)), "missing": ()}
+    ), (
+        "지연 허용이 지금 참이다 — 즉 CI 4단계가 초록이다. "
+        "이 테스트의 전제가 뒤집혔으니 위 docstring 과 함께 갱신하라."
+    )
