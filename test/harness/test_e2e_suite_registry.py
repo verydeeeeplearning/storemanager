@@ -44,7 +44,12 @@ _TABLE_HEADER = "| 스위트 | 무엇을 지키나 | 그때 상태 |"
 #: 🔴 **아직 열려 있는 공백** — npm 스크립트가 없어 손으로만 도는 config (진단 P18).
 #: 스크립트가 생기면 이 단언이 빨개진다. 그때 이 등재를 지우고 표의 행을
 #: `pnpm run <script>` 로 고쳐라([[register-gaps-as-sensors]]).
-_NO_SCRIPT_YET = {"playwright.qa.config.ts"}
+#:
+#: ✅ **2026-08-30 에 비었다.** `playwright.qa.config.ts` 가 마지막이었고, 그 등재가
+#: 예고한 대로 이 단언이 빨개지며 갱신을 강제했다 — 표의 행도 `pnpm run e2e:qa` 로
+#: 함께 고쳤다. ⚠️ 비어 있다고 이 검사가 공허해지지는 않는다: 새 수동 스위트가
+#: 생기면 곧바로 빨개진다(그때는 여기 등재하고 표에도 넣어라).
+_NO_SCRIPT_YET: set[str] = set()
 
 
 def _configs() -> list[str]:

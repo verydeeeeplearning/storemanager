@@ -10,7 +10,12 @@
 
 ⚠️ **pytest 용 공유 DB(`storeos`)에 쓰지 마라.** 그쪽은 다른 세션의 `pg_migrated` 가
    `DROP SCHEMA public CASCADE` 를 실행할 수 있는 DB 다. 이 스크립트는 dbname 이
-   `storeos_dev` 로 끝나지 않으면 거부한다.
+   `LOCAL_DEV_DATABASES`(`storeos_dev` · `storeos_live` · `storeos_qa`)에 없으면 거부한다.
+
+🔴 **이 줄은 한때 *"`storeos_dev` 로 끝나지 않으면 거부한다"* 였다** (실측 2026-08-30).
+   코드는 이미 셋을 허용하는데 문서만 하나를 말해서, `storeos_qa` 의 기본 행을 만들
+   방법이 **없어 보였다** — QA 스위트가 한 번도 돌지 않은 이유 중 하나다. 산문이 가드보다
+   **좁아도** 결과는 같다: 사람이 못 하는 일이라고 믿는다.
 """
 
 from __future__ import annotations

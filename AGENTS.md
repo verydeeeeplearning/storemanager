@@ -257,7 +257,7 @@ pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.
 | `pnpm run e2e:demo` | **시연 대본** — 실 DB 읽기 전용 | **19건 빨강** (아무도 안 돌렸다) |
 | `pnpm run e2e:rehearsal` | 시연 릴레이 쓰기 flow | 미실행 |
 | `pnpm run e2e:live` | **실 백엔드 관통** — 등록·마진·초대·근무표·지원사업 | 미실행 |
-| `playwright.qa.config.ts` | 수동 QA(api·frontend·a11y) — **npm 스크립트가 없다** | 미실행 |
+| `pnpm run e2e:qa` | QA 라운드(api·frontend 46장·**a11y axe**) — 2026-08-30 에 스크립트를 붙였다 | 그때까지 **한 번도 안 돌았다** |
 
 ⚠️ `e2e:demo`·`e2e:live` 는 CI 에 없고 실 Postgres 를 전제하므로 **손으로 부르지 않으면
 영원히 조용하다.**
@@ -291,6 +291,34 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=pos
 
 🥇 **시드는 `EXIT=0` 을 요구하라.** 부분 성공이 `EXIT=1` 로 끝나는데 화면 대부분은 이미
 채워져 있어서, 그대로 스위트를 돌리면 *"에이전트가 한 일이 없다"* 로 보인다.
+
+🔴 **`e2e:qa` 는 자기 DB(`storeos_qa`)를 쓰고, 그 DB 는 아무도 만들어 주지 않는다**
+(2026-08-30 실측 — 그래서 이 스위트가 한 번도 돌지 못했다). 한 번만 하면 된다:
+
+```bash
+docker exec "$(docker ps --filter publish=5433 --format '{{.Names}}' | head -1)" psql -U postgres -tAc "CREATE DATABASE storeos_qa"
+```
+⚠️ 컨테이너 **이름을 박지 마라** — 이 기계에서 5433 을 서비스하는 것은 `storeos-test-pg`
+지만 다른 기계에서는 `storeos-db` 다. 이름을 박았다가 `e2e:rehearsal` 이
+*"container … is not running"* 으로 죽고 **뒤 7건이 실행조차 되지 않은** 적이 있다.
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa uv run python scripts/migrate_storeos.py && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa uv run python scripts/setup_storeos_checkpointer.py
+```
+```bash
+uv run python scripts/seed_local_dev.py postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa && uv run python scripts/seed_qa_foreign_tenant.py
+```
+그다음 **8300 에 dev API 를 띄운 채로** 동적 라우트 ID 를 심는다(이것만 API 를 탄다):
+```bash
+LOCAL_DEV_API_PORT=8300 DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_qa STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa STOREOS_PHONE_HASH_PEPPER=qa-only-pepper-at-least-16-chars uv run --env-file .env python scripts/run_local_dev_api.py
+```
+```bash
+uv run python scripts/seed_qa_screens.py
+```
+⚠️ 심고 나면 그 API 를 **내려라** — 설정이 `reuseExistingServer: false` 로 자기 것을 띄운다.
+
+🔒 `seed_local_dev.py` 는 `storeos_qa` 를 **허용한다**(`LOCAL_DEV_DATABASES` 는 셋이다).
+한때 docstring 만 *"`storeos_dev` 로 끝나지 않으면 거부"* 라고 적어 두어 **불가능해
+보였다** — 산문이 가드보다 좁아도 결과는 같다: 사람이 못 하는 일이라고 믿는다.
 
 🔴 **그 표에 `e2e:live` 가 없어서 같은 일이 한 번 더 일어났다** (2026-08-29 실측).
 디자인 리뷰 리메디에이션(`4836764`)이 접근성 개선으로 외부 링크의 접근 이름을

@@ -14,6 +14,7 @@
     "e2e:test": "playwright test",
     "e2e:test:burn": "playwright test --repeat-each=5",
     "e2e:live": "playwright test --config=playwright.live.config.ts",
+    "e2e:qa": "playwright test --config=playwright.qa.config.ts",
     "e2e:demo": "playwright test --config=playwright.demo.config.ts --project=demo",
     "e2e:demo:capture": "playwright test --config=playwright.demo.config.ts --project=capture",
     "e2e:rehearsal": "playwright test --config=playwright.rehearsal.config.ts",

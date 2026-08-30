@@ -32,6 +32,15 @@
      (--sub: 4.53 → 5.13:1). */
   --ink: #1c1815;
   --sub: #6f6862;
+  /* 🔴 **틴트 위에서는 `--sub` 가 모자란다** (axe 실측 2026-08-30 · QA a11y).
+     `--sub` 는 흰 배경·패널 기준으로 고른 값이라 거기서는 5.9~6.4:1 인데, 상태 틴트
+     위에서는 배경이 밝아지면서 **4.49:1** 로 떨어진다 — 기준(4.5)을 0.01 차이로 못
+     넘는다. 26개 화면이 같은 노드 하나(`.urgent-interrupt` 의 `li > .reg-hint`)로
+     동시에 빨개졌다. 셸에 있는 요소라 화면마다 한 번씩 세어진 것이다.
+     🔒 값은 재서 골랐다: `#fee2e2` 위 **5.22** · 패널 5.97 · 흰 배경 6.37.
+     ⚠️ 상태 틴트 위에 `.reg-hint` 를 새로 놓으면 이 토큰을 써라 — 목록으로 관리하지
+        않는다(QA a11y 스위트가 실제로 재서 잡는다). */
+  --sub-on-tint: #655e58;
   --line: #e9e3db;
 
   /* 상태 의미색 — 🔒 브랜드 주황과 **절대 혼용하지 않는다**.
@@ -623,7 +632,13 @@ a:active, button:active:not(:disabled), summary:active, [role='button']:active {
 
 /* (5) 히트맵 셀 — 🔴 휴무(`none`)와 미배정(`error`)은 **다른 셀**이다. 같게 그리면 공석이 안 보인다. */
 .chart-heat { display: block; padding: var(--s-1) var(--s-2); border-radius: var(--r-sm); background: var(--st-sys-bg); color: var(--st-sys-fg); font-size: var(--t-caption); text-align: center; }
-.chart-heat > small { display: block; opacity: .85; }
+/* 🔴 **`opacity` 가 대비를 조용히 깬다** (axe 실측 2026-08-30). 여기 `.85` 가 있어서
+   `--st-wait-fg`(#b45309)가 틴트와 섞여 **#bf6b26 · 3.53:1** 이 됐다 — 10px 글자에
+   기준은 4.5 다. 색 이름은 그대로인데 **화면에 그려지는 값이 다른** 종류라, 토큰만
+   보아서는 절대 안 보인다.
+   🔒 걷어내면 wait 4.51 · done 4.57 · error 5.30 으로 세 톤이 다 통과한다(계산해서
+      골랐다). 강약은 `<small>` 의 크기가 이미 만든다 — 투명도로 또 만들지 않는다. */
+.chart-heat > small { display: block; }
 .chart-heat[data-tone='user'] { background: var(--st-user-bg); color: var(--st-user-fg); }
 .chart-heat[data-tone='wait'] { background: var(--st-wait-bg); color: var(--st-wait-fg); }
 .chart-heat[data-tone='done'] { background: var(--st-done-bg); color: var(--st-done-fg); }
@@ -1410,6 +1425,9 @@ input[type="checkbox"], input[type="radio"] {
 .urgent-body li { display: grid; gap: 1px; }
 .urgent-body li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: var(--w-title); text-decoration: underline; }
 .urgent-disclaimer { margin: 0; font-size: var(--t-caption); font-weight: var(--w-strong); }
+/* 🔒 틴트 위 보조 문구는 `--sub` 가 아니라 `--sub-on-tint` 다 — 토큰 주석 참조.
+   이 배너는 **셸**에 있어서 한 곳이 어긋나면 26개 화면이 동시에 빨개진다. */
+.urgent-interrupt .reg-hint { color: var(--sub-on-tint); }
 
 /* 🔒 폭 제약을 두지 않는다 — 본문이 그리드가 된 뒤로 `max-width: 760px` 는 전폭 칸
    안에서 **왼쪽에 붙은 반쪽 카드**로 보였다(실측 1204 칸에 760). 폭은 그리드가 정한다. */
