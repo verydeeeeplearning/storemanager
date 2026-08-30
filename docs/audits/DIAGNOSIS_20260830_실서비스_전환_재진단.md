@@ -760,6 +760,20 @@ MSYS 가 그것을 경로로 보고 `origin\main;…` 로 바꿔 `unknown revisi
 **검증**: `test_harness_selfcheck.py` 8 passed(미러 트리 parity + 바이트 동일) ·
 `pytest test/harness` **468 passed**.
 
+🥇 **그런데 위 표는 전부 *이 브랜치*에 대한 것이다** — *"머지 경로도 함께 연다"* 는 아직
+추론이었다. 그래서 **머지 결과 트리를 직접 만들어** 확인했다(실제 머지는 하지 않는다):
+
+| 확인 | 결과 |
+|---|---|
+| `git merge-tree --write-tree origin/main HEAD` | ✅ **충돌 0** (exit 0) |
+| `git diff HEAD origin/main -- .claude/skills` | ✅ **빈 출력** = 바이트 동일 |
+| 머지 트리의 `.claude/skills` | **43 파일** |
+| 머지 트리의 `.codex/prompts/skills` | **43 파일** — 🥇 **머지 후에도 parity** |
+
+⚠️ **`HEAD...origin/main`(세 점)으로 보면 34 파일이 다르게 보인다.** 그것은 *"main 이
+분기 후 무엇을 했나"* 이지 *"두 트리가 다른가"* 가 아니다 — 이미 같은 바이트를 가져와도
+그 목록은 줄지 않는다. 두 점(`HEAD origin/main`)으로 물어야 트리 비교다.
+
 
 ### 11.8 N6 — `.gitignore` 의 열린 문을 닫았다
 
