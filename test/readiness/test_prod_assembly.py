@@ -489,13 +489,34 @@ def test_prod_tick_assembles_without_an_in_tick_deep_agent_runtime(probes) -> No
     )
 
 
-@pytest.mark.awaiting_impl("PLAN_60 P1.4 — 실 결제 어댑터 골격 (A1 이 유일한 잔여 코드 공백)")
+@pytest.mark.awaiting_impl(
+    "PLAN_60 P1.4 — B1(결제 벤더) 결정 대기. 그날 할 일 셋(2026-08-30 실측 확인): "
+    "① VENDOR_TRANSPORTS 에 실 전송 등록 "
+    "② _prod_env() 에 PAYMENT_GATEWAY_VENDOR·PAYMENT_GATEWAY_API_KEY 추가 "
+    "③ 이 마커 제거. 그러면 이 테스트가 초록이 되고 "
+    "test_payment_adapter_is_the_first_code_gap 이 빨개진다 — 지우지 말고 옮겨 적어라."
+)
 def test_prod_assembly_succeeds_with_reviewed_artifacts(probes) -> None:
     """§1 T1 — `APP_ENV=prod` + 더미 시크릿으로 앱이 조립된다.
 
     ⚠️ **더미로 뜨는 것은 "동작한다" 가 아니다.** 조립이 성립한다는 뜻이고, 실제 동작은
     실 값 + 실 자원이 필요하다. T2(부재 시 동작 선언)·T3(게이트→활성화 지도)가 그 구별을
     따로 들고 있어야 한다.
+
+    ## 🔴 이 본문은 **한 번도 실행된 적이 없다** — 그래서 미리 돌려 봤다
+
+    `awaiting_impl` 은 자동 skip 이라, 이 단언이 옳은지는 마커를 떼는 날 **처음** 드러난다.
+    그날 아무도 없는 자리에서 틀린 것을 발견하면 인수인계가 그 자리에서 막힌다.
+
+    그래서 벤더가 정해진 날을 흉내 내 봤다(위 마커의 ①②③ 을 임시로 적용 후 원복):
+
+    | | 지금 | 흉내 낸 뒤 |
+    |---|---|---|
+    | 이 테스트(T1) | SKIPPED | ✅ **GREEN** |
+    | `..._first_code_gap` | GREEN | 🔴 **RED** — *"prod 조립이 성공했다 — A1 이 해소됐다"* |
+
+    🥇 **둘 다여야 인수인계다.** 형제가 초록으로 남으면 그날 이후로도 *"아직 벤더가 없다"*
+    라고 계속 말하게 된다 — 그 실패는 조용하고, 다음 사람은 그것을 사실로 읽는다.
     """
     result = probes["app"]
     assert result.get("RESULT") == "OK", (
