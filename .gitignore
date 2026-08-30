@@ -43,8 +43,22 @@ e2e/qa/.artifacts/
 web/.next-broken/
 
 # 도구가 남기는 작업 디렉터리 — 레포 내용이 아니다.
-.codex-tmp/
+# 🔒 **여기도 열거가 아니라 포괄이다.** 원래 `.codex-tmp/` 한 줄이었는데 디스크의 실물은
+#    `.codex_tmp/`(**밑줄**)과 `.codex-docx-work/` 였다 — 글자 하나가 달라 79MB 가 `??` 로
+#    남아 있었다(2026-08-30 실측). 위 §Playwright·아래 §시크릿 주석이 각각 경고한 것과
+#    **같은 함정**이고, `.env.bak.20260815` 이 실제로 들어온 것도 이 모양의 구멍이다.
+# ⚠️ `.codex/`(prompts·skills)는 추적 대상이며 아래 두 패턴 어디에도 걸리지 않는다.
+.codex-*/
+.codex_*/
 .playwright-mcp/
+
+# 하네스·dev 서버·캡처가 남기는 로그 — 추적 금지.
+# 🔴 추적된 적은 **없다**. 하지만 그것은 상태이지 규칙이 아니었고, 막는 줄이 없어서
+#    `git add -A` 한 번이면 들어갔다([[prose-rule-is-not-a-guard]]). 실제로 루트에
+#    미ignore 로그 13개가 쌓여 있었고 그중 `cap3.log` 에 **JWT 형태 토큰**이 있었다
+#    (2026-08-30 실측 — 값은 읽지 않고 패턴 개수만 셌다).
+#    `test/security/test_no_secret_files_tracked.py` 가 이 줄을 실판정으로 지킨다.
+*.log
 
 # Python (백엔드 커널 하네스)
 __pycache__/

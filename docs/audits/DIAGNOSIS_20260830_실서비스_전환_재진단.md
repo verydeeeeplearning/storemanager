@@ -50,6 +50,7 @@
 | **N3** | `test_demo_capture_freshness` 는 `st_mtime` 비교다 — CI 체크아웃에서는 **구조적으로 의미가 없다** | 🟡 머지 게이트의 상시 플레이크 원 |
 | **N4** | T1(prod 조립 성공)은 **활성 RED 1건**으로 남아 있다. AGENTS.md 의 *"활성 RED 0개"* 는 낡았다 | 🟡 문서-코드 불일치 |
 | **N5** | `PLAN_60` 의 `Status` 줄 4개가 실제 코드보다 뒤처졌다(P1·P2·P5·P6 가 `Pending`/`차단` 인데 실물이 서 있다) | 🟡 다음 사람이 안 한 일로 읽는다 |
+| **N6** | `.gitignore` 의 도구-산출물 구간이 **오타 한 글자**로 열려 있다(`.codex-tmp/` vs 실물 `.codex_tmp/`). 79MB + 루트 로그 13개가 미ignore 이고 그중 하나에 **JWT 형태 토큰**이 있다 | 🔴 `.env.bak` 사고와 **같은 모양**의 열린 문 |
 
 > 초판은 *"다음 국면의 일은 더 만들기가 아니라 바깥을 닫고 이어 붙이는 것"* 이라 적었다. 3일 뒤 그 문장은 **더 좁아졌다** — 이어 붙일 것은 거의 다 붙었고, 남은 것은 **바깥**(사람 결정 · 외부 자원)과 **검증 경로**(CI · 머지)다.
 
@@ -257,6 +258,38 @@ def test_prod_assembly_succeeds_with_reviewed_artifacts(probes) -> None:
 | P6 | `Pending` | P6.1(deep-surfaces)·P6.6 실물 존재 |
 
 ⚠️ 이것이 초판이 *"계획서를 근거로 쓰지 않는다"* 고 정한 이유의 **정확한 재현**이다. 다만 방향이 반대다 — 이번엔 계획서가 실제보다 **덜** 했다고 말한다. 어느 방향이든 다음 사람의 판단을 틀리게 만든다([[self-reported-progress-slips-one-step]]).
+
+### 4.6 N6 — `.gitignore` 의 마지막 열거 구간이 **실물 셋 중 둘을 이미 놓치고 있다** ✅
+
+지금 `git status` 의 `??` 는 이렇다. **하나도 ignore 되지 않는다**(`git check-ignore` 실판정):
+
+| 미추적 실물 | 크기 | ignore? |
+|---|---|---|
+| `.codex-docx-work/` | 69 MB | ❌ |
+| `.codex_tmp/` | 9.6 MB | ❌ |
+| 루트 `*.log` 13개 | 334 KB | ❌ |
+
+🔴 **원인은 규칙 위반이 아니라 규칙 부재다 — 그리고 그 부재가 오타 한 글자다.**
+`.gitignore:45-47` 의 *"도구가 남기는 작업 디렉터리"* 는 `.codex-tmp/`(**하이픈**) 한 줄인데
+디스크의 실물은 `.codex_tmp/`(**밑줄**)과 `.codex-docx-work/` 다. 이름을 한 글자 바꾸면
+통과하는 규칙 — `.env.bak.20260815` 이 실제 키 15개를 `origin/main` 에 올린 그 경로와
+**같은 모양**이다.
+
+🥇 **같은 파일이 그 교훈을 이미 두 번 적어 놨다.** 36–40행(Playwright 산출물)과
+61–64행(시크릿)이 각각 *"열거가 아니라 **포괄**로 막는다"* 고 선언하고 그 옆에
+[[sync-list-cannot-count-itself]] 까지 달아 뒀다. 세 번째 구간만 아직 열거로 남아 있고,
+그 구간이 지금 **셋 중 둘을 놓치고 있다.**
+
+⚠️ **`*.log` 규칙은 아예 없다.** 추적 중인 `.log` 는 **0건**이라 아직 사고는 아니다 —
+초판 §A′ 도 그 0건을 확인했고 그 확인은 옳았다. 하지만 그것은 **상태에 대한 진술**이지
+규칙이 아니다([[prose-rule-is-not-a-guard]]). `git add -A` 한 번이 상태를 바꾼다.
+
+🔴 그리고 그 로그가 비어 있지 않다 — `cap3.log` 에 **JWT 형태 토큰 1건**이 있다
+(값은 읽지 않고 패턴별 개수만 셌다: `eyJ…` 1 · `SECRET` 1 · DSN 0 · `sk-` 0).
+
+🔒 **초판이 이 자리를 못 본 이유가 분명하다.** 초판 §A′ 는 *"추적 중인 산출물"* 을
+전수했다 — 즉 `git ls-files` 를 봤다. 이 결함은 `git ls-files` 에 **정의상 나타나지 않는다.**
+아직 안 들어왔기 때문이다. 들어오는 문을 보려면 `git check-ignore` 를 물어야 한다.
 
 ---
 
@@ -590,3 +623,50 @@ MSYS 가 그것을 경로로 보고 `origin\main;…` 로 바꿔 `unknown revisi
 **검증**: `test_harness_selfcheck.py` 8 passed(미러 트리 parity + 바이트 동일) ·
 `pytest test/harness` **468 passed**.
 
+
+### 11.8 N6 — `.gitignore` 의 열린 문을 닫았다
+
+`.gitignore` 의 도구-산출물 구간이 열거였고, 그 열거가 이미 **실물 셋 중 둘**을 놓치고
+있었다(§4.6). 같은 파일이 그 교훈을 두 번 적어 둔 뒤였으므로 처방은 그 두 곳과 같다 —
+**열거를 포괄로 바꾼다.**
+
+| 전 | 후 | 왜 |
+|---|---|---|
+| `.codex-tmp/` (한 줄) | `.codex-*/` · `.codex_*/` | 실물은 `.codex_tmp/`(밑줄)·`.codex-docx-work/` 였다. 글자 하나로 통과했다 |
+| (없음) | `*.log` | 규칙이 없었다. 추적 0건은 **상태**이지 규칙이 아니다 |
+
+**실판정 검증** (`git check-ignore --no-index` — 패턴을 눈으로 읽어 추측하지 않는다):
+
+| 경로 | 판정 |
+|---|---|
+| `.codex-docx-work/` · `.codex_tmp/` · `.codex-tmp/` | IGNORED |
+| `api.log` · `cap3.log` · `web/x.log` | IGNORED |
+| `.codex/prompts/skills/infra-ops/SKILL.md` | **추적 유지** (두 패턴 어디에도 안 걸린다) |
+
+⚠️ **지우지 않고 ignore 했다.** 작업 트리는 다른 세션과 공유되고([[working-tree-is-not-mine-alone]])
+그 로그들을 누가 보고 있을 수 있다. 닫으려던 것은 *디스크*가 아니라 **git 으로 들어오는 문**이다.
+
+🔒 **남은 `??` 는 사용자 문서 하나뿐**(`LiteLLM_AI_Gateway_…docx`). 산출물이 아니므로
+ignore 하지도 지우지도 않았다 — 그것을 어떻게 할지는 내 판단이 아니다.
+
+**센서** — `test/security/test_no_secret_files_tracked.py` 에 4건을 더했다(같은 파일이
+소유한다. 새 파일을 만들면 *"들어오면 안 되는 파일"* 의 주인이 둘이 되어 이 항목이
+고치려는 열거 문제를 그대로 재생산한다).
+
+| 테스트 | 무엇을 |
+|---|---|
+| `test_no_log_file_is_tracked` | 추적된 `.log` 0건 |
+| `test_gitignore_blocks_logs_and_tool_scratch` | 들어오는 **문** — `git ls-files` 에는 정의상 안 보이는 결함 |
+| `test_ignore_patterns_do_not_swallow_mirrored_assets` | 🔒 양성 대조 — 패턴이 **너무 넓지 않은지** |
+| `test_the_probe_can_actually_fail` | 판정기 자체가 고장이 아닌지 |
+
+**뮤테이션 2회** (저장 바이트에서 복원 · 복원 후 바이트 동일 확인 — [[mutation-instrument-lies]]):
+
+| 죽인 것 | 발화 | 판정 |
+|---|---|---|
+| `.codex-*/` · `.codex_*/` · `*.log` 세 줄 주석 처리 | `test_gitignore_blocks_logs_and_tool_scratch` **1건만** | 좁은 규칙 → 좁은 발화. 건강한 모양 |
+| 두 줄을 `.codex*/` 하나로 "간단히" 합침 | `test_ignore_patterns_do_not_swallow_mirrored_assets` **1건만** | 🥇 앞 테스트는 **그대로 초록**이었다 — 대조가 없었으면 이 변경이 미러 자산 2개를 조용히 ignore 시키고도 통과했다 |
+
+🥇 **두 번째 뮤테이션이 이 묶음의 값이다.** `.codex*/` 는 누구나 시도할 "정리" 인데,
+그것이 `.codex/prompts/skills/…` 를 삼켜 미러 불변식 센서를 실명시킨다
+([[refactor-blinds-the-sensor]] 의 gitignore 판). 주 테스트는 그것을 볼 수 없다.
