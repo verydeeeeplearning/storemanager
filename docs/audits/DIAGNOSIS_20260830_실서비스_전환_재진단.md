@@ -330,7 +330,7 @@ U2(*"기획된 모든 기능을 production level"*)에 대해 **다른 답**을 
 | `pnpm typecheck` | ✅ **0 errors** (web + e2e tsconfig) |
 | `pnpm --dir web test:unit` | ✅ **2,096 passed · 5 skipped** (165 파일, 39.1s) |
 | `node --test web/lib/e2e-mock.test.mjs` | ✅ **7 pass** |
-| `pnpm run e2e:test` | ❌ **안 돌렸다** |
+| `pnpm run e2e:test` | ✅ **227 passed** (1.6m · `E2E_EXIT=0`) — §11.5 |
 | `e2e:demo` · `e2e:rehearsal` · `e2e:live` · `playwright.qa` | ❌ **안 돌렸다** |
 | CI | ❌ **불가** — Actions 분 소진(2026-09-01 초기화) |
 
@@ -341,7 +341,8 @@ U2(*"기획된 모든 기능을 production level"*)에 대해 **다른 답**을 
 ## 8. 이 재진단이 틀렸을 수 있는 자리
 
 1. 🔴 **표본이 하나다.** 초판은 7개 독립 진단의 교차대조로 **틀린 주장 5건**을 걸러냈다. 이 문서에는 그 장치가 없다 — 작성자 오류가 그대로 남는다.
-2. **웹 E2E 5종을 하나도 안 돌렸다.** §3.1 의 A8·A12(승격) 판정은 **소스 읽기**이고, 그 링크를 사람이 눌러 도착하는지는 확인하지 않았다. 이 레포는 정확히 그 자리에서 *"배선이 있다 ≠ 배선이 돈다"* 를 반복했다. (`web/lib/deep-surfaces.test.ts` 10건은 웹 유닛 안에서 초록이지만 그것도 브라우저가 아니다.)
+2. ✅ ~~**웹 E2E 5종을 하나도 안 돌렸다.**~~ → **`e2e:test` 는 돌렸다**(227 passed, §11.5). A8·A12 는 이제 브라우저 검증이다.
+   ⚠️ **나머지 넷(`e2e:demo`·`e2e:rehearsal`·`e2e:live`·`playwright.qa`)은 여전히 안 돌렸다** — 앞의 셋은 실 Postgres 시드(`storeos_live`·데모 시드)를 전제하고 마지막은 npm 스크립트가 없다. 특히 **`e2e:live` 가 유일하게 실 백엔드를 관통**하므로, *"BFF 프록시가 실제로 돈다"* 는 이 재진단에서 **여전히 미확인**이다.
 3. **A9 의 ⓑ 판정은 SQL 을 읽은 것**이다. `test/integration/test_briefing_agent_notification_pg.py` 는 실재하고 전체 pytest 안에서 초록이지만, 그 파일을 따로 열어 무엇을 단언하는지 읽지는 않았다.
 4. **런타임 실측(§5)은 import 시점의 정적 카탈로그**다. 실제 run 에서 모델이 받는 도구 목록은 테넌트 `allowed_tools` 로 더 좁아진다 — 그 교집합은 재지 않았다.
 5. **B1·B2 재분류(§3.3)는 `test_prod_assembly.py` 의 더미 산출물 기준**이다. *"모양이 유효한 매니페스트로 조립이 성립한다"* 는 *"실제 MCP 서버 없이 운영된다"* 가 아니다 — 그 프로세스는 첫 MCP 호출에서 죽는다.
@@ -390,7 +391,7 @@ SKIPPED [1] test_prod_assembly.py:409: awaiting_impl RED stub
 - 🔴 **N2 — 남았다.** 미러를 맞추거나 두 skill 묶음을 함께 내린다. 이것을 안 하면 `main` 머지 경로가 계속 막혀 있다. 🥇 **가장 조용하고 가장 확실히 남는 빨강**이다. ⚠️ 어느 쪽이든 **결정**이고, 고치려면 `origin/main` 머지가 선행이라 **공유 작업 트리를 건드린다**([[working-tree-is-not-mine-alone]]) — 그래서 여기서 임의로 하지 않았다.
 - ✅ **N3 — 닫았다** (§11).
 - ✅ **N4·N5 — 닫았다** (§11).
-- 🔴 **§8-2 — 남았다.** 웹 E2E 5종을 돌려 A8·A12 승격을 브라우저로 실증한다. 지금 그 판정은 소스 읽기다.
+- ✅ **§8-2 — `e2e:test` 로 닫았다** (§11.5). 🔴 **잔여는 `e2e:live`** — 실 백엔드를 관통하는 유일한 스위트이고 `storeos_live` 마이그레이션·시드가 선행이다.
 
 ---
 
@@ -437,6 +438,33 @@ pytest test/harness test/unit/test_demo_capture_freshness.py test/readiness
 ```
 
 그 1 skip 이 T1 이다 — §9.1 과 같은 이유다.
+
+### 11.5 §8-2 — 웹 E2E 를 돌렸다 (A8·A12 브라우저 검증)
+
+```
+E2E_MOCK=1 E2E_TEST_SECRET=local-only E2E_USER_EMAIL=e2e@local.test pnpm run e2e:test
+227 passed (1.6m)   E2E_EXIT=0
+```
+
+🔒 **돌리기 전에 `:3000`·`:3100`·`:3200` 이 비었는지 먼저 봤다.** 로컬은
+`reuseExistingServer: !CI` 라 떠 있는 것을 **무엇이든 채택**하고, 재사용 경로는
+`webServer.env` 의 `.env.local` 차단을 통째로 건너뛴다 — 그러면 실패가 제품 결함처럼
+생긴다([[재사용된 dev 서버가 방어를 우회한다]]). `web/.next` 도 `dev/` 뿐이었다.
+
+**§3.1 의 소스 읽기 판정 둘이 브라우저 증거로 승급했다:**
+
+| 무엇 | 어디 |
+|---|---|
+| **A8** — 6장이 두 허브에서 **실제로 눌린다**(존재 + `href` + 클릭 → `/labor` 도착) | `e2e/tests/deep-surfaces.spec.ts` 3건 |
+| **A8·A12** — 6장 전부가 **대비**를 통과한다 | `readable-surfaces.spec.ts` — `/labor`(144) · `/monitoring`~`/location`(171~175) |
+| **A12** — `/labor` 의 내용이 **잘려 사라지지 않는다** | 같은 파일(187) |
+
+🥇 **그 spec 이 스스로 이유를 적고 있다**: 유닛 센서(`deep-surfaces.test.ts` 10건)는
+레지스트리가 정합한지만 보므로 **아무도 렌더하지 않아도 전부 통과한다.** 6장이 오래
+숨어 있던 이유와 같은 모양이라([[readers-without-a-writer]]) 브라우저가 필요했다.
+
+⚠️ **그리고 이것이 실 백엔드를 증명하지는 않는다.** `E2E_MOCK=1` 은 fixture 경로다 —
+BFF 프록시가 실제로 도는지는 `e2e:live` 만 답하고, 그것은 안 돌렸다(§8-2).
 
 **사람만 할 수 있는 것 (변동 없음)**
 - D3 PG 벤더 → A1 → T1 (사용자가 명시 이연)
