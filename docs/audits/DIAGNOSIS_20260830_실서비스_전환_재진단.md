@@ -1010,3 +1010,108 @@ api·frontend 61건은 처음부터 초록이었다. 빨간 26건은 **전부** 
   등재는 이제 비었지만 검사는 남는다 — 새 수동 스위트가 생기면 다시 빨개진다.
 - `AGENTS.md` §B 표의 그 행 = `pnpm run e2e:qa`, 그리고 `storeos_qa` 부트스트랩 3줄.
 - `seed_local_dev.py` 독스트링을 가드와 같은 넓이로(세 DB) 고쳤다.
+
+---
+
+## 14. P0~P7 의 *"완료"* 는 무엇에 근거하나
+
+🔴 **이 절을 쓰는 이유.** 앞 절들에서 P1·P2·P4·P5·P6 을 *"완료"* 라고 적을 때 근거가
+**계획서의 ✅ 한 칸과 grep 한 줄**이었다. 그것은 거짓말이 아니라 **인접한 참**이다 —
+이 레포에서 계획서의 완료 표시가 실제보다 한 칸 앞서 있던 적이 여러 번 있다
+([[self-reported-progress-slips-one-step]]). 그래서 각 주장에 **그것을 소유한 테스트**를
+붙였다. 아래 표의 오른쪽 칸이 없으면 왼쪽 칸은 주장이지 측정이 아니다.
+
+| Phase | 주장 | 그 주장을 소유한 센서 |
+|---|---|---|
+| P1 | A2 `deep_agent_runtime` 주입 | `test/unit/deploy/test_dossier_worker_entrypoint.py` · `test/integration/test_tick_runtime.py` · `test/unit/test_composition.py` |
+| P1 | A1 결제 골격 | `test/unit/drivers/test_payment_gateway.py` · `test/readiness/test_prod_assembly.py::test_payment_adapter_is_the_first_code_gap` |
+| P2 | A3 run 트리거 | `test/harness/test_agent_run_producer_wiring.py` · `test/integration/test_product_workflow_gateway_pg.py` |
+| P2 | A5·A6 도구 결선 | `test/unit/agents/test_kernel_tools_are_bound.py` |
+| P2 | A7 쓰는 쪽 | `test/harness/test_agent_store_writer.py` · `test/harness/test_donor_reachability.py` |
+| P3 | `agent_execute` 개방 · 제외 4종 | `test/harness/test_agent_write_openings.py` (목록을 손으로 적지 않고 **차집합으로 유도**) |
+| P4 | A9 알림 도달 | `test/harness/test_notification_source_of_truth.py` · `test/integration/test_briefing_agent_notification_pg.py` |
+| P5 | LLM 실답변 · 인용 | `test/harness/test_answer_numbers_stay_computed.py` · `test/evals/test_dossier_field_citations.py` · `test/e2e/agents/test_assistant_phrasing_live.py` |
+| P6 | A8 `[surface]` 6장 승격 | `web/lib/deep-surfaces.test.ts` |
+| P6 | A13 GRO-01 웹훅 | `test/harness/test_review_webhook_wiring.py` · `test/security/test_review_webhook_route.py` |
+| P7 | T2 외부 부재 | `test/readiness/test_external_absence_matrix.py` |
+| P7 | T3 게이트 지도 12개 | `test/harness/test_gate_activation_map.py` |
+| P7 | **T1 prod 조립** | 🔴 **소유 센서가 skip 중**(`awaiting_impl`) — 활성인 것은 그 반대(`test_payment_adapter_is_the_first_code_gap`)다 |
+
+### 14.0 묶음 종료 전체 실행 — **CI 4단계를 그대로**
+
+`STOREOS_REQUIRE_PG=1` · `STOREOS_REQUIRE_BFF_PG=1` 로 skip 을 실패로 승격해서 돌렸다.
+
+| 단계 | 결과 |
+|---|---|
+| `pytest --cov` | 🔴 **1 failed** · 5,628 passed · 26 skipped · 21m59s · 커버리지 **89.6%** |
+| `pytest -m security` | ✅ **720 passed** |
+| `pytest -m readiness` | ✅ **57 passed · 1 skipped**(= T1) |
+| 출시 게이트(4단계) | 🔴 `READINESS_FRESH_FAIL` exit 1 — **예상대로**. 이제 이 빨강은 형제 잡 `release-readiness` 안에만 있다(§4.7.1) |
+
+### 14.0.1 🔴 그 1 failed 는 **이 재진단이 만든 회귀**였다
+
+```
+FAILED test/unit/test_demo_capture_freshness.py::test_the_demo_captures_are_not_older_than_the_shell
+```
+
+a11y 수정(§13)이 `web/app/globals.css` 를 건드렸고, 그 파일은 이 센서의 **셸 정본 2개 중
+하나**다. 즉 시연 문서의 캡처 30장이 그 순간 *"지금 제품이 아닌 그림"* 이 됐다.
+
+🥇 **네 번의 국소 실행이 전부 놓쳤다.** a11y 커밋 뒤에 돌린 것은 harness 468 · deploy 206 ·
+readiness 34 · 웹 유닛 2,108 이었고 **넷 다 초록**이었다. 이 테스트는 `test/unit/` 에 있어서
+어느 선택에도 안 들어갔다. `HARNESS_PROTOCOL §7` 의 *"묶음 종료 시 전체 한 번"* 이
+정확히 이것을 위해 있다 — 국소 실행의 위험은 **다른 디렉터리의 센서가 조용히 깨지는 것**
+([[narrow-test-runs-hide-broken-doubles]]).
+
+🔒 **그리고 이 회귀를 잡을 수 있었던 것은 N3 수정 덕이다.** 이 센서는 원래 `st_mtime` 을
+비교했는데(CI 체크아웃에서 구조적으로 무의미), 이번 재진단에서 **git 이 기록한 시각**
+비교로 바꿨다(§11). 그 수정이 없었다면 이 회귀는 로컬에서도 CI 에서도 조용했을 것이다.
+🥇 고친 센서가 **그 세션 안에서** 자기 값을 증명한 자리다.
+
+**처방**: `pnpm run e2e:demo:capture` 로 30장을 다시 찍었다(15 passed · 2.2m · 캡처 창은
+서울 9~23시). 센서 재실행 **5 passed · 1 skipped**.
+
+⚠️ **찍고 끝내지 않고 열어 봤다.** 이 레포는 캡처 30장을 다시 찍고 끝냈다가 *열어 보니
+제품 결함 아홉*을 만난 적이 있다([[rendered-output-needs-human-eyes]]). 이번에 바꾼 두
+요소가 실제로 든 화면(`10b_근무표_주간.png`)을 골라 확인했다 — 분홍 긴급 배너의 회색
+보조 문구(`.reg-hint`)와 근무 셀의 `<small>`(바리스타 · 야간 · 마감) 둘 다 제대로 읽힌다.
+브리핑(`01_today_브리핑.png`)도 온전하다.
+
+🔒 그 브리핑의 *"자동 처리 중 0"* 은 저하가 아니다 — `graph_runs` 를 되읽어 확인했다
+(cancelled 2 · created 1 · waiting_approval 1). 그 `waiting_approval` 하나가 화면의
+*"내 결정이 필요한 일"* 로 나와 있다. [[zero-firings-looks-like-idle]] 이 경고하는 자리라
+숫자만 보고 넘기지 않았다.
+
+### 14.1 🥇 P6 의 센서를 특별히 열어 봤다 — *존재*가 아니라 *정확성*을 묻는가
+
+이 레포에는 링크 테스트가 초록인데 F02 가 엉뚱한 화면을 가리킨 전례가 있다
+([[existence-check-is-not-correctness]]). `hasOwn(registry, key)` 는 **대상이 실재하는지**만
+묻기 때문이다. 그래서 승격 6장의 센서가 무엇을 단언하는지 직접 읽었다:
+
+- 🔒 **링크 문구 == 도착 화면 제목** — *보기* 를 약속하고 *확정* 화면을 연 전례(A-09)를 고정
+- 🔒 **배치가 BFF 네임스페이스 규칙을 따른다** — 취향이 아니라 규칙
+- 🔒 **정적 라우트를 만들지 않았다** — 만들면 `[surface]` 가 조용히 가려진다([[static-route-shadows-dynamic]])
+- 🥇 **역방향**: *"라이브 화면에는 전부 집이 있다"* — 빠뜨린 것을 잡는 유일한 방향
+- 🔒 **양성 대조**: 스캐너가 최소 10장·6그룹을 실제로 찾는다
+
+그리고 `tax`·`reports` 는 **의도적으로 승격하지 않았다** — openapi 에 대응 경로가 0건인
+정적 껍데기라, 링크를 걸면 빈 화면으로 데려간다. 그 판단이 주석으로 남아 있다.
+
+### 14.2 P4 의 센서도 열어 봤다 — **설계 판정**이 가장 과장되기 쉬운 자리라서
+
+A9 는 코드가 아니라 *"알림은 원천이 아니라 부속"* 이라는 **판정**이다. 판정은 산문으로
+남기기 쉽고, 산문은 아무것도 강제하지 않는다. 그런데 이 센서는 판정을 스키마와 SQL 로
+번역해 놓았다:
+
+- `run_id` 가 **있어야 한다**(카드와 짝짓는 유일한 키) · `store_id` 가 **없어야 한다**
+- 🥇 **부재를 증거로 쓴다** — 알림이 스스로 스코프할 일이 없다는 것이 곧 *"부속"* 의 뜻이다.
+  누가 `store_id` 를 더하면 그것은 ⓐ 로 미끄러지는 첫걸음이고 그때 빨개진다
+- 브리핑이 `LEFT JOIN LATERAL` 로 읽는지 · 중복 제거가 `run_id` 로 되는지 · 매장을
+  `run.store_id` 로 가르는지를 각각 단언
+
+🔒 그리고 이 파일에는 **판정이 한 번 다시 이뤄진 이력**이 적혀 있다. 처음엔 *"컬럼이
+없으므로 ⓐ 불가"* 였는데, P4 구현이 `run_id` 를 추가하자 이 센서가 빨개져서 **컬럼을
+더한 사람이 판정문을 다시 읽게** 만들었다. 결론은 그대로 ⓑ 였지만 근거가 좁아졌다.
+공백을 센서로 등재해 두면 상태가 바뀔 때 갱신이 강제된다는 것의 실제 사례다
+([[register-gaps-as-sensors]]).
+
