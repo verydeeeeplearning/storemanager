@@ -132,6 +132,49 @@ jobs:
       # 출시 게이트(SPEC §18): 구현이 진행되며 awaiting_impl이 풀리면 이 step이 실질 게이트가 된다.
       - name: Readiness gate
         run: uv run pytest -m readiness --junitxml=.pytest-readiness.xml
+      # 🔒 판정은 여기서 하지 않는다 — 형제 잡 `release-readiness` 가 이 XML 을 받아서 한다.
+      #    이유는 그 잡의 머리말. `if-no-files-found: error` 가 중요하다: 없는 파일을
+      #    조용히 빈 아티팩트로 올리면, 게이트가 *"파일 없음"* 으로 빨개지는데 그 빨강이
+      #    *"출시 미준비"* 와 구별되지 않는다.
+      - name: Upload readiness junit for the release gate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: readiness-junit
+          path: .pytest-readiness.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  # 🔴 **2026-08-30: 이 잡은 원래 `pytest` 잡의 마지막 스텝이었다.**
+  #
+  #    T1(prod 조립)이 PG 벤더 대기로 blocking 공백에 등재되자 이 스텝이 exit 1 이 됐고,
+  #    그 결과 `pytest` 잡 **전체**가 빨개졌다 — 앞의 5,600여 건이 전부 초록인데도.
+  #    잡 결과 하나가 두 질문에 답하게 된 것이다: *"코드가 깨졌나"* 와 *"출시 준비가 됐나"*.
+  #    이 워크플로가 이미 한 번(2026-08-18) 같은 이유로 `quality` 를 떼어냈다.
+  #
+  # 🔒 **게이트를 무르게 한 것이 아니다.** 이 잡은 여전히 빨갛고, `backend-deploy.yml` 은
+  #    워크플로 **전체**를 `uses:` 로 부르므로 배포도 여전히 막힌다. 바뀐 것은 *"코드는
+  #    건강한가"* 를 그 빨강과 **따로 읽을 수 있게** 된 것뿐이다.
+  #
+  # ⚠️ 지연 허용(`--defer-external-approvals-to-production`)을 **넓히지 않았다.** 넓히면
+  #    초록이 곧 미준비가 되고, 게이트가 자기 반대를 증거로 쓰게 된다.
+  #
+  # 💰 분(minute) 비용: 이 잡은 PG·kp-db·pnpm 이 **필요 없다**(체커는 DB env 0 으로 도는
+  #    것을 실측 확인했다). checkout + uv sync + 아티팩트 다운로드뿐이다.
+  release-readiness:
+    needs: pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Install dev deps
+        run: uv sync --frozen --group dev
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: readiness-junit
       - name: Fresh technical readiness manifest gate
         # The protected deploy migration verifies independent LAB signatures against
         # its Secret Manager trust root. This reusable CI job cannot access that root.
@@ -142,5 +185,7 @@ jobs:
 # block_merge_on_fail: 브랜치 보호 필수 체크로 지정.
 # ⚠️ 다만 이 레포에서는 **아직 지정할 수 없다** — private/무료 플랜이라 branch protection·
 #    ruleset API 가 403 이다(2026-08-18 실측). 즉 이 워크플로가 빨개도 머지는 막히지 않는다.
-#    플랜을 올리거나 public 으로 바꿀 때 `quality` 와 `pytest` **둘 다** 필수 체크로 넣어라 —
-#    하나만 넣으면 나머지 절반이 조용히 선택사항이 된다.
+#    플랜을 올리거나 public 으로 바꿀 때 `quality` · `pytest` · `release-readiness`
+#    **셋 다** 필수 체크로 넣어라 — 하나만 넣으면 나머지가 조용히 선택사항이 된다.
+#    ⚠️ 잡을 나눌 때마다 이 목록이 낡는다. 그래서 목록을 산문으로만 두지 않고
+#    `test/unit/deploy/test_ci_gate_placement.py` 가 잡 구조를 직접 읽는다.
