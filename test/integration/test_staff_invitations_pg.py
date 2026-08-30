@@ -837,3 +837,124 @@ class TestConsentAndAgeAreCollected:
             "SELECT is_minor FROM staff WHERE tenant_id=%s AND staff_id=%s", (tenant, invitee_id)
         ).fetchone()
         assert row["is_minor"] is True
+
+
+class TestNineteenIsCountedOnTheKoreanCalendar:
+    """🔴 만 나이는 **한국 달력**으로 센다 (2026-08-23).
+
+    `_is_minor(birth_date, now.date())` 의 `now` 는 UTC 였다. KST = UTC+9 이므로
+    **KST 00:00~09:00 에는 UTC 날짜가 하루 뒤처진다.** 그 9시간 동안 *오늘* 열아홉이
+    되는 사람은 아직 열여덟로 계산돼 미성년으로 저장된다 — 그러면 법정대리인 동의를
+    요구받고, 연소자 야간근로 제한(근로기준법 제70조)이 그 사람에게 붙는다.
+
+    ⚠️ 같은 파일의 `_business_today` 는 2026-08-23 07:23 KST 실측으로 **이미 고쳐졌다.**
+       그런데 이 줄은 남았다 — 한 파일 안에서도 어휘가 갈린다는 뜻이고, 그래서 문서가
+       아니라 테스트로 못박는다.
+    """
+
+    #: KST 2026-08-23 00:30 — 한국은 이미 23일, UTC 는 아직 22일.
+    _JUST_AFTER_KOREAN_MIDNIGHT = datetime(2026, 8, 22, 15, 30, tzinfo=UTC)
+    #: 같은 날 KST 12:00 — 두 시간대의 날짜가 일치하는 구간.
+    _MIDDAY = datetime(2026, 8, 23, 3, 0, tzinfo=UTC)
+    #: 정확히 2026-08-23 에 만 19세가 된다.
+    _TURNS_NINETEEN_TODAY = "2007-08-23"
+
+    def _accept_at(
+        self,
+        app_conn_factory,
+        admin_conn_factory,
+        pg_admin,
+        *,
+        tenant,
+        owner,
+        store,
+        moment,
+        birth_date,
+    ) -> dict:
+        directory = _RecordingDirectory()
+        token, _ = _issue(
+            app_conn_factory,
+            admin_conn_factory,
+            directory,
+            tenant=tenant,
+            owner=owner,
+            store=store,
+        )
+        response = _client(
+            app_conn_factory,
+            admin_conn_factory,
+            directory,
+            user=UserScopeIdentity(actor_id=str(uuid4())),
+            now=moment,
+        ).post(
+            "/v1/invitations/accept",
+            headers=_auth(),
+            params={"token": token},
+            json={**_accept_body(), "birthDate": birth_date},
+        )
+        assert response.status_code == 200, response.text
+        row = pg_admin.execute(
+            "SELECT is_minor FROM staff WHERE tenant_id=%s ORDER BY hire_date DESC LIMIT 1",
+            (tenant,),
+        ).fetchone()
+        assert row is not None
+        return row
+
+    def test_someone_turning_nineteen_today_is_an_adult_at_00_30_kst(
+        self, app_conn_factory, admin_conn_factory, pg_admin, tenant, owner, store
+    ):
+        row = self._accept_at(
+            app_conn_factory,
+            admin_conn_factory,
+            pg_admin,
+            tenant=tenant,
+            owner=owner,
+            store=store,
+            moment=self._JUST_AFTER_KOREAN_MIDNIGHT,
+            birth_date=self._TURNS_NINETEEN_TODAY,
+        )
+
+        assert row["is_minor"] is False, (
+            "한국에서 오늘 열아홉이 된 사람이 미성년으로 저장됐다 — 서버가 UTC 날짜로 "
+            "만 나이를 세고 있다. 하루 중 9시간만 틀리므로 낮에는 드러나지 않는다."
+        )
+
+    def test_the_same_person_is_an_adult_at_midday_too(
+        self, app_conn_factory, admin_conn_factory, pg_admin, tenant, owner, store
+    ):
+        """🔒 양성 대조 — 일치하는 구간에서도 같은 답이어야 한다."""
+
+        row = self._accept_at(
+            app_conn_factory,
+            admin_conn_factory,
+            pg_admin,
+            tenant=tenant,
+            owner=owner,
+            store=store,
+            moment=self._MIDDAY,
+            birth_date=self._TURNS_NINETEEN_TODAY,
+        )
+
+        assert row["is_minor"] is False
+
+    def test_someone_turning_nineteen_tomorrow_is_still_a_minor(
+        self, app_conn_factory, admin_conn_factory, pg_admin, tenant, owner, store
+    ):
+        """🔒 공허 방지 — *"항상 성년"* 으로 바꿔도 위 둘은 통과한다.
+
+        생일이 하루 남은 사람은 미성년이다. 이것이 뒤집히면 연소자 야간근로 금지가
+        **조용히 꺼진다** — `_is_minor` 의 docstring 이 경고하는 바로 그 방향이다.
+        """
+
+        row = self._accept_at(
+            app_conn_factory,
+            admin_conn_factory,
+            pg_admin,
+            tenant=tenant,
+            owner=owner,
+            store=store,
+            moment=self._JUST_AFTER_KOREAN_MIDNIGHT,
+            birth_date="2007-08-24",
+        )
+
+        assert row["is_minor"] is True

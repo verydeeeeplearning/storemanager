@@ -1,26 +1,24 @@
 'use client';
 
+import { displayDateTime } from '@/lib/display-date';
 import { useCallback, useEffect, useState } from 'react';
 
 import { parseIncidentList, type IncidentSummary } from '@/lib/incident-types';
+import { SurfaceHero } from '@/components/SurfaceHero';
 import type { SurfaceDefinition } from '@/lib/surfaces';
 
 type StoreOption = { id: string; name: string };
-type Props = { definition: SurfaceDefinition };
+type Props = {
+  definition: SurfaceDefinition;
+  /** `AppShell` 이 제목을 그리는 화면 — 본문 `<h1>` 을 빼 중복을 없앤다. */
+  shellOwnsHeading?: boolean;
+};
 
 function displayTime(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '시각 확인 필요';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed);
+  return displayDateTime(value) ?? '시각 확인 필요';
 }
 
-export function IncidentOwnerSurface({ definition }: Props) {
+export function IncidentOwnerSurface({ definition, shellOwnsHeading }: Props) {
   const [stores, setStores] = useState<StoreOption[]>([]);
   const [storeId, setStoreId] = useState('');
   const [items, setItems] = useState<IncidentSummary[]>([]);
@@ -84,18 +82,14 @@ export function IncidentOwnerSurface({ definition }: Props) {
 
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">{definition.eyebrow}</p>
-        <h1>{definition.title}</h1>
-        <p className="hero-summary">{definition.summary}</p>
-      </section>
+      <SurfaceHero definition={definition} shellOwnsHeading={shellOwnsHeading} />
       <section className="content-grid">
         <div className="panel">
           <div className="panel-title-row">
             <h2 className="panel-title">열린 사건과 후속 확인</h2>
-            <span className="read-only-badge">내부 상태 · 외부 실행 없음</span>
+            <span className="read-only-badge">기록만 합니다 · 밖으로 나가는 조치 없음</span>
           </div>
-          {loading ? <p role="status">사건 현황을 불러오는 중입니다.</p> : null}
+          {loading ? <p className="surface-state--busy" role="status" aria-busy="true">사건 현황을 불러오는 중입니다.</p> : null}
           {!loading && items.length === 0 && !message ? (
             <p className="briefing-empty">보고된 사건이 없습니다.</p>
           ) : null}

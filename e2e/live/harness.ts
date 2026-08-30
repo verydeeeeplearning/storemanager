@@ -23,8 +23,6 @@ export const LIVE_STORE_PREFIX = 'E2E-LIVE-';
  */
 export const NEVER_REAL = '연남점';
 
-/** 시드가 만드는 유일한 매장 — 실 DB 를 보고 있다는 반대편 증거. */
-export const SEEDED_STORE = '성수점';
 
 /**
  * 포트를 3000/8080 에서 **일부러 떨어뜨린다.**
@@ -90,11 +88,229 @@ export type LiveStoreRow = {
   onboarding_state: string;
 };
 
+/**
+ * 마진 완주가 실 DB 에 남긴 것 (PLAN_54 C2 Phase 7).
+ *
+ * 🔒 **매장별이다.** 테넌트 합계로 재면 다른 매장이 남긴 한 건이 단언을 통과시킨다.
+ */
+export type LiveMarginCounts = {
+  menu_costs: number;
+  sales: number;
+  snapshots: number;
+  exceptions: number;
+  cases: number;
+};
+
+/**
+ * 초대받은 사람이 **실제로 존재하게 되었는가** (PLAN_54 C4 Phase 2).
+ *
+ * 🔒 세 표를 각각 센다. `_accept` 는 users → staff → membership 순으로 만들고, 그중
+ *    하나만 생기는 부분 실패가 가능하다 — 합계 하나로는 그것을 구별하지 못한다.
+ */
+export type LiveInvitee = {
+  users: number;
+  staff: number;
+  memberships: number;
+  invitations: { pending: number; accepted: number };
+};
+
+/**
+ * F02 점검·업무 지시 흔적 — **매장별**이다 (PLAN_54 C5 Phase 7).
+ *
+ * 🔒 테넌트 합계로 세면 다점포 단언이 통과해 버린다: 다른 매장이 남긴 한 건이
+ *    "이 매장에서 했다" 를 증명한 것처럼 보인다. `margin` 이 같은 이유로 매장별이다.
+ *
+ * ⚠️ 안쪽 키는 **상태 이름**(`todo`·`done`·`open` …)이고, 없는 상태는 키가 아예 없다.
+ *    `?? 0` 으로 읽어라 — `undefined` 와 0 을 구별하려는 자리가 아니다.
+ */
+export type LiveOperations = {
+  sessions: Record<string, Record<string, number>>;
+  items: Record<string, Record<string, number>>;
+  tasks: Record<string, Record<string, number>>;
+};
+
+/**
+ * F03 근무표 사슬 + F04 근태가 **어디까지 갔는가** — 매장별 (PLAN_54 C6 Phase 7,
+ * `shifts`·`attendance_records` 는 M5 Exit ② 실측을 위해 2026-08-24 추가).
+ *
+ * 🔴 `approvals`→`shifts` 가 이 스위트의 핵심이다. 앞의 다섯은 화면에서 한 일이 실
+ *    Postgres 에 닿았다는 증거이고, 뒤 둘은 **그 다음 걸음들이 일어났는가** 다:
+ *
+ *        준비 + run 큐  →  approval_requests 행(검토함)  →  승인  →  shifts 행
+ *
+ *    첫 화살표(run 큐→검토함)의 배선은 2026-08-24 에 되살아났다
+ *    (`test/harness/test_prepared_decision_consumer.py`) — 그런데 그것을 굴리려면
+ *    `/tick` 이 실제로 호출돼야 한다. `08` 의 어느 테스트가 그것까지 확인했는지는
+ *    그 파일을 봐라 — 이 주석에 결과를 다시 적지 않는다(낡으면 거짓말이 된다).
+ */
+export type LiveSchedules = {
+  cycles: number;
+  drafts: number;
+  availability: number;
+  preparations: number;
+  runs: number;
+  approvals: number;
+  shifts: number;
+  attendance_records: number;
+};
+
+/** F07 재고·발주 흔적 — 매장별 (PLAN_54 C8 Phase 7 · M2 Exit ③). */
+export type LiveInventory = {
+  inventory_items: number;
+  order_recommendations: number;
+};
+
+/**
+ * F10 캠페인 사슬 흔적 — 매장별 (PLAN_54 C7 live E2E).
+ *
+ * 🔒 `plans` 가 1 이상이면 `segments`·`campaigns` 도 이미 1 이상이다 — FK 가 존재하는
+ *    캠페인 없이는 발송안을 못 만든다. 그래도 셋을 각각 준다: 어느 칸에서 사슬이
+ *    끊겼는지(예: 세그먼트만 생기고 캠페인은 안 생김)를 구별할 수 있어야 한다.
+ */
+export type LiveCampaigns = {
+  segments: number;
+  campaigns: number;
+  plans: number;
+};
+
+/**
+ * F06 지원사업 준비실 흔적 — 매장별, **상태별** (PLAN_54 C9 live E2E).
+ *
+ * 🔒 상태를 키로 준다(`{"matched_candidate": 1}` vs `{"cancelled": 1}`) — 하나로
+ *    뭉치면 "준비실이 생겼다" 와 "중단까지 됐다" 를 구별할 수 없다.
+ */
+export type LiveGrants = Record<string, number>;
+
 export type LiveProbe = {
   stores: LiveStoreRow[];
+  seed_store: LiveStoreRow | null;
+  margin: Record<string, LiveMarginCounts>;
+  margin_case_ids: Record<string, string[]>;
   billing: string | null;
   billable_stores: number | null;
+  invitee: LiveInvitee;
+  operations: LiveOperations;
+  schedules: Record<string, LiveSchedules>;
+  inventory: Record<string, LiveInventory>;
+  campaigns: Record<string, LiveCampaigns>;
+  grants: Record<string, LiveGrants>;
 };
+
+/**
+ * 초대받는 사람이 쓰는 더미 토큰.
+ *
+ * 🔒 `scripts/run_local_dev_api.DEV_INVITEE_TOKEN` · `/api/test/session` 의
+ *    `INVITEE_ACCESS_TOKEN` 과 **같은 값**이어야 한다. 셋의 일치는
+ *    `test/unit/test_live_e2e_harness_contract.py` 가 상시 고정한다 — 갈리면 수락만
+ *    401 이 되고 화면에는 "초대를 수락할 수 없습니다" 로만 보인다.
+ */
+export const INVITEE_ACCESS_TOKEN = 'e2e-mock-invitee-token';
+
+export function probeInvitee(): LiveInvitee {
+  return probeDatabase().invitee;
+}
+
+/** 이 매장의 마진 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
+export function probeMargin(storeId: string): LiveMarginCounts {
+  return (
+    probeDatabase().margin[storeId] ?? {
+      menu_costs: 0,
+      sales: 0,
+      snapshots: 0,
+      exceptions: 0,
+      cases: 0,
+    }
+  );
+}
+
+/** 이 매장의 근무표 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
+export function probeSchedules(storeId: string): LiveSchedules {
+  return (
+    probeDatabase().schedules[storeId] ?? {
+      cycles: 0,
+      drafts: 0,
+      availability: 0,
+      preparations: 0,
+      runs: 0,
+      approvals: 0,
+      shifts: 0,
+      attendance_records: 0,
+    }
+  );
+}
+
+/** 이 매장의 재고·발주 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
+export function probeInventory(storeId: string): LiveInventory {
+  return (
+    probeDatabase().inventory[storeId] ?? {
+      inventory_items: 0,
+      order_recommendations: 0,
+    }
+  );
+}
+
+/** 이 매장의 캠페인 사슬 흔적. 아직 아무것도 없으면 전부 0 — `undefined` 가 아니다. */
+export function probeCampaigns(storeId: string): LiveCampaigns {
+  return (
+    probeDatabase().campaigns[storeId] ?? {
+      segments: 0,
+      campaigns: 0,
+      plans: 0,
+    }
+  );
+}
+
+/** 이 매장의 F06 준비실 흔적, 상태별. 아직 아무것도 없으면 빈 객체 — `undefined` 가 아니다. */
+export function probeGrants(storeId: string): LiveGrants {
+  return probeDatabase().grants[storeId] ?? {};
+}
+
+/**
+ * 이 매장을 캠페인 기회(F10 `recommend_campaign`)와 매칭되게 만든다
+ * (PLAN_54 C7 live E2E).
+ *
+ * 🔒 `test_campaign_opportunity_api_pg.py` 의 `client` 픽스처가 심는 것과 **같은 값
+ *    조합**이다 — 그 조합이 `recommend_campaign` 을 돌려주는 것도, `CampaignPlanForm`
+ *    의 기본값(`inventoryCap=20`·`marginFloorRate=0.2`)이 그 조합의 `facts` 를 통과하는
+ *    것도 이미 그 pytest 로 증명돼 있으므로 여기서 새로 추측하지 않는다. 유일한 차이는
+ *    날짜다 — 그 테스트는 고정된 과거 날짜(`_DAY`)에 앵커링돼 있지만, 이 화면이 여는
+ *    조회는 `businessDate = seoulToday()` 를 쓰므로 시드도 **서울 "오늘"** 로 심는다.
+ */
+export function seedCampaignOpportunity(storeId: string): void {
+  const result = spawnSync(
+    'uv',
+    ['run', 'python', 'scripts/live_e2e_seed_campaign_opportunity.py', storeId],
+    { encoding: 'utf8', shell: process.platform === 'win32' },
+  );
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `캠페인 기회 시드 실패 (status=${result.status}): ${result.stderr ?? result.error?.message ?? ''}`,
+    );
+  }
+}
+
+/**
+ * 이 매장을 지원사업 공고 하나와 매칭되게 만든다 (PLAN_54 C9 live E2E).
+ *
+ * 🔴 `grants_catalog` 는 사람이 만드는 화면이 없다 — 운영에서는 Cloud Run Job 이
+ *    채우는 전역 카탈로그다. 로컬 `storeos_live` 는 그 Job 이 안 돌아 항상 비어
+ *    있으므로, `07`/`09` 처럼 제품 API 로 선행 상태를 심을 수 없다. 매장의
+ *    `biz_type`/`region` 등을 채우고 맞는 카탈로그 행을 직접 심는다
+ *    (`scripts/live_e2e_seed_grant.py` — `test_grant_dossier_completion.py` 의
+ *    `grant_client` 픽스처와 같은, 이미 매칭이 증명된 값 조합).
+ */
+export function seedGrantMatch(storeId: string): void {
+  const result = spawnSync(
+    'uv',
+    ['run', 'python', 'scripts/live_e2e_seed_grant.py', storeId],
+    { encoding: 'utf8', shell: process.platform === 'win32' },
+  );
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `지원사업 매칭 시드 실패 (status=${result.status}): ${result.stderr ?? result.error?.message ?? ''}`,
+    );
+  }
+}
 
 /**
  * 실 Postgres 를 직접 되읽는다.
@@ -119,7 +335,46 @@ export function probeDatabase(): LiveProbe {
   return JSON.parse(result.stdout.trim()) as LiveProbe;
 }
 
+/**
+ * 시드가 만든 매장(`seed_local_dev.py` 의 `DEV_STORE_ID`).
+ *
+ * 🔴 **이름을 상수로 박지 않는다**(2026-08-22 실측). 데모 시드
+ *    (`seed_cheongsolro9_demo.py`)가 같은 `storeos_dev` 에서 같은 id 를 다른 상호로
+ *    덮어쓰자, `00-harness` 의 양성 대조가 *"fixture 가 켜졌다"* 가 아니라
+ *    **"시드 이름이 바뀌었다"** 라는 이유로 빨개졌다 — 증상이 원인을 가리키지 않았다.
+ *    대조 대상은 밖에서, 즉 **DB 에서** 읽는다.
+ *
+ * 🔴 **dev 행위자의 멤버십이 이 매장에 매여 있다** — 시드는 `store_id` 가 채워진 매장 범위
+ *    행을 만든다. production 의 점주는 `store_id IS NULL` 행 하나만 갖지만, 로컬은 그렇지
+ *    않아서 **멤버십 모양을 보는 경로**(관찰 기록 트리거)는 이 매장에서만 통과한다.
+ *    이 스위트가 등록한 매장으로 시도하면 `42501` 이 난다(2026-08-22 실측).
+ */
+export function seedStore(): LiveStoreRow {
+  const row = probeDatabase().seed_store;
+  if (!row) throw new Error('시드 매장을 찾지 못했다 — `scripts/seed_local_dev.py` 를 먼저 돌려라');
+  return row;
+}
+
 /** 이 실행이 만든 매장 한 건을 이름으로 되읽는다. 없으면 `undefined`. */
 export function probeStore(name: string): LiveStoreRow | undefined {
   return probeDatabase().stores.find((store) => store.name === name);
+}
+
+/**
+ * 이 매장의 점검·업무 흔적. 아무것도 없으면 **빈 객체**다 — `undefined` 가 아니다.
+ *
+ * 🔒 판정은 화면이 아니라 여기서 나온 값으로 한다. 세션 화면이 "완료" 를 그려도
+ *    `operation_session_items.status` 가 그대로면 그것이 잡으려는 결함이다.
+ */
+export function probeOperations(storeId: string): {
+  sessions: Record<string, number>;
+  items: Record<string, number>;
+  tasks: Record<string, number>;
+} {
+  const operations = probeDatabase().operations;
+  return {
+    sessions: operations.sessions[storeId] ?? {},
+    items: operations.items[storeId] ?? {},
+    tasks: operations.tasks[storeId] ?? {},
+  };
 }

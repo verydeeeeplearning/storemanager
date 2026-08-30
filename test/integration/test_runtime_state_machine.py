@@ -8,6 +8,9 @@ from psycopg.errors import CheckViolation, InsufficientPrivilege
 from psycopg.types.json import Jsonb
 from src.domain.errors import IllegalTransition
 from src.domain.interfaces.ports import TerminationReason
+from src.domain.services.approval_action_policy import (
+    ACTIVE_SNAPSHOT_SCHEMA_VERSION,
+)
 from src.domain.services.progress import ProgressSignal, detect_no_progress
 from src.domain.value_objects.run_state import RunStatus
 from src.infrastructure.kernel.run_state_store import ResumeAlreadyConsumed
@@ -168,7 +171,7 @@ def test_runtime_identity_and_full_policy_survive_create_load_and_resume(
         pg_admin.execute(
             "SELECT snapshot_schema_version FROM graph_runs WHERE run_id=%s", (run_id,)
         ).fetchone()["snapshot_schema_version"]
-        == 3
+        == ACTIVE_SNAPSHOT_SCHEMA_VERSION
     )
 
 
@@ -239,12 +242,13 @@ def test_database_rejects_snapshot_identity_row_mismatch(seed_tenants, pg_admin)
         pg_admin.execute(
             "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, "
             "runtime_identity, policy_snapshot, snapshot_schema_version) "
-            "VALUES (%s, %s, 0, 'created', %s, %s, 3)",
+            "VALUES (%s, %s, 0, 'created', %s, %s, %s)",
             (
                 run_id,
                 seed_tenants["tenant_a"],
                 Jsonb(asdict(identity)),
                 Jsonb(asdict(policy)),
+                ACTIVE_SNAPSHOT_SCHEMA_VERSION,
             ),
         )
 
@@ -260,12 +264,13 @@ def test_database_rejects_snapshot_identity_row_mismatch(seed_tenants, pg_admin)
         pg_admin.execute(
             "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, "
             "runtime_identity, policy_snapshot, snapshot_schema_version) "
-            "VALUES (%s, %s, 0, 'created', %s, %s, 3)",
+            "VALUES (%s, %s, 0, 'created', %s, %s, %s)",
             (
                 missing_tenant_run_id,
                 seed_tenants["tenant_a"],
                 Jsonb(missing_tenant_identity),
                 Jsonb(asdict(make_policy(tenant_id=seed_tenants["tenant_a"]))),
+                ACTIVE_SNAPSHOT_SCHEMA_VERSION,
             ),
         )
 
@@ -283,8 +288,14 @@ def test_runtime_load_rejects_malformed_snapshot_types(
     pg_admin.execute(
         "INSERT INTO graph_runs(run_id, tenant_id, run_version, status, "
         "runtime_identity, policy_snapshot, snapshot_schema_version) "
-        "VALUES (%s, %s, 0, 'created', %s, %s, 3)",
-        (run_id, scope_a.tenant_id, Jsonb(asdict(identity)), Jsonb(policy)),
+        "VALUES (%s, %s, 0, 'created', %s, %s, %s)",
+        (
+            run_id,
+            scope_a.tenant_id,
+            Jsonb(asdict(identity)),
+            Jsonb(policy),
+            ACTIVE_SNAPSHOT_SCHEMA_VERSION,
+        ),
     )
 
     with pytest.raises(VersionUnavailable, match="budget_caps"):

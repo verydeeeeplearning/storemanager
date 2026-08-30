@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/seed-state';
+import { rows } from '../fixtures/table';
 
 /**
  * 새 셸 승인 검토함 `/notifications/approvals` (PLAN_49 M4 잔여).
@@ -18,20 +19,25 @@ test('알림함에서 승인 검토함으로 들어가 제안을 채택한다', 
   await page.getByRole('link', { name: /승인 검토함/ }).click();
   await expect(page).toHaveURL(/\/notifications\/approvals$/);
 
-  await expect(page.getByRole('heading', { name: '다음 주 근무표 확정' })).toBeVisible();
+  // 🔒 카드 → 표 (PLAN_55 Phase C2). 항목 제목은 `heading` 이 아니라 항목 칸의 `<b>` 다 —
+  //    문구도 결정 버튼도 그대로고 **역할만** 바뀌었다.
+  await expect(page.getByText('다음 주 근무표 확정')).toBeVisible();
   await expect(page.getByText(/실행 없는 제안/)).toBeVisible();
 
   await page.getByRole('button', { name: '제안 채택 (실행 없음)' }).click();
   await expect(page.getByText(/실행은 수행되지 않았습니다/)).toBeVisible();
   // 결정한 항목은 목록에서 빠진다 — 남아 있으면 두 번 누르게 된다.
-  await expect(page.getByRole('heading', { name: '다음 주 근무표 확정' })).toHaveCount(0);
+  await expect(page.getByText('다음 주 근무표 확정')).toHaveCount(0);
 });
 
 test('실행 승인은 재개를 뜻하되 전송 완료를 뜻하지 않는다', async ({ page, seedTo }) => {
   await seedTo('runtime-approval');
   await page.goto('/notifications/approvals');
 
-  await expect(page.getByRole('heading', { name: '카카오 캠페인 발송' })).toBeVisible();
+  // 🔒 `항목` 과 `대상` 이 같은 문구를 낼 수 있다 — 이 픽스처가 그렇다.
+  //    문자열로 집으면 strict mode 위반이므로 표에서는 **행**을 세야 한다.
+  const queue = page.getByRole('table', { name: '검토 대기 항목' });
+  await expect(rows(queue).filter({ hasText: '카카오 캠페인 발송' })).toHaveCount(1);
   await page.getByRole('button', { name: '실행 승인 (재개 대기)' }).click();
   await expect(page.getByText(/외부 작업이 전송되지 않습니다/)).toBeVisible();
 });
@@ -51,7 +57,7 @@ test('🔒 근거 해시가 없는 항목은 보이되 결정 버튼이 잠긴�
   await seedTo('approvals-unhashed');
   await page.goto('/notifications/approvals');
 
-  await expect(page.getByRole('heading', { name: '소모품 발주 초안' })).toBeVisible();
+  await expect(page.getByText('소모품 발주 초안')).toBeVisible();
   await expect(page.getByRole('button', { name: '제안 채택 (실행 없음)' })).toBeDisabled();
   await expect(page.getByRole('button', { name: '제안 반려 (실행 없음)' })).toBeDisabled();
   await expect(page.getByText(/근거를 아직 확정하지 않아/)).toBeVisible();

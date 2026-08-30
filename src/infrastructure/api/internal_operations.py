@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Any, Literal, NoReturn
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection
@@ -47,6 +46,7 @@ from src.domain.entities.phase2_operations import (
 )
 from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
 from src.domain.services.case_ownership import resolve_case_ownership
+from src.domain.services.korea_time import KST
 from src.domain.services.manager_case_decisions import manual_attestation_ref
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.approval import canonical_payload_hash
@@ -74,7 +74,6 @@ _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _ROADMAP_WRITE_ROLES = frozenset({"owner", "hq_admin"})
 _INQUIRY_CREATE_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff"})
-_STORE_TIMEZONE = ZoneInfo("Asia/Seoul")
 
 
 class InternalOperationsConflict(Exception):
@@ -624,7 +623,7 @@ class PostgresInternalOperationsService:
                     tenant_id=identity.tenant_id,
                     inventory=line,
                     policy=policy,
-                    as_of=observed_at.astimezone(_STORE_TIMEZONE).date(),
+                    as_of=observed_at.astimezone(KST).date(),
                 )
             except InvalidValue:
                 items.append(

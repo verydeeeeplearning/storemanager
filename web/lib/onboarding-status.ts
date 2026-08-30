@@ -16,6 +16,8 @@
  *    배너가 아니라 서버 배치의 몫이다(`23` [L4]).
  */
 
+import { displayDate } from './display-date';
+
 export type GraceState = 'TRIAL' | 'PAYMENT_REQUIRED' | 'ACTIVE';
 
 export type MapCandidate = {
@@ -145,14 +147,7 @@ export function graceState(status: OnboardingStatus): GraceState {
 
 /** KST 절대시각을 사람이 읽는 날짜로. 🔒 남은 일수를 여기서 다시 세지 않는다. */
 export function formatDday(ddayAt: string): string {
-  const parsed = new Date(ddayAt);
-  if (Number.isNaN(parsed.getTime())) return ddayAt;
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(parsed);
+  return displayDate(ddayAt) ?? ddayAt;
 }
 
 /**
@@ -228,4 +223,28 @@ export const MAP_POLL_MAX_ATTEMPTS = 12;
 
 export function shouldPollMapSearch(stores: OnboardingStore[], attempts: number): boolean {
   return attempts < MAP_POLL_MAX_ATTEMPTS && stores.some(mapSearchInProgress);
+}
+
+/**
+ * **손이 가야 하는 매장** — 등록이 끝나지 않은 것 (2026-08-26).
+ *
+ * 🔒 판정은 `STORE_ACTIVE` 하나로 한다. 보드가 배지를 그릴 때 쓰는 것과 **같은 질문**
+ *    이어야 요약 숫자와 목록이 어긋나지 않는다 — 같은 질문을 화면마다 손으로 물으면
+ *    그중 하나가 다른 답을 낸다(이 파일 `isMapConfirmed` 주석의 실측이 그것이다).
+ */
+export function needsAttention(stores: OnboardingStore[]): OnboardingStore[] {
+  return stores.filter((store) => store.onboardingState !== 'STORE_ACTIVE');
+}
+
+/**
+ * 확인이 필요한 매장을 **앞으로**. 그 안에서는 받은 순서를 지킨다.
+ *
+ * 🔒 **빼지 않고 옮기기만 한다.** 완료된 매장을 감추면 "내 매장이 사라졌다" 가 된다.
+ * ⚠️ 원본 배열을 뒤집지 않는다(`toSorted` 가 아니라 두 갈래를 이어 붙인다) — 호출자가
+ *    같은 배열로 숫자를 세고 있어서, 여기서 제자리 정렬하면 그 숫자의 근거가 흔들린다.
+ */
+export function sortByAttention(stores: OnboardingStore[]): OnboardingStore[] {
+  const attention = needsAttention(stores);
+  const done = stores.filter((store) => store.onboardingState === 'STORE_ACTIVE');
+  return [...attention, ...done];
 }

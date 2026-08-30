@@ -32,6 +32,7 @@ from src.domain.errors import (
     InvalidValue,
     PermissionDenied,
 )
+from src.domain.services.korea_time import kst_date
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import require_store_in_scope
 from src.infrastructure.drivers.pos_sales import (
@@ -332,7 +333,7 @@ def _normalize_sales(
         business_date = str(
             normalized_payload.get("resSalesEndDate")
             or normalized_payload.get("endDate")
-            or event.occurred_at.date().isoformat()
+            or kst_date(event.occurred_at).isoformat()
         )
         return (
             NormalizedSale(

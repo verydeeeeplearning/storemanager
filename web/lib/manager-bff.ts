@@ -367,6 +367,24 @@ export function managerPathToken(value: string, max = 120): string | null {
     : null;
 }
 
+/**
+ * 재고 품목 식별자를 경로에 실을 수 있는가 (PLAN_54 C8 Phase 3).
+ *
+ * 🔴 **`managerPathToken` 을 쓸 수 없다.** 그것은 ASCII 만 통과시키는데, 재고 스냅샷은
+ *    sku 를 자유 문자열(1..200)로 받는다 — 즉 점주가 *"원두-1kg"* 로 재고를 넣을 수
+ *    있다. 그 sku 에 정책을 걸 수 없으면 그 품목은 **영원히 `policy_missing`** 이고,
+ *    화면은 *"발주 정책이 없습니다"* 라고만 말한다. 넣을 문이 없어서 없는 것인데.
+ *
+ * 🔒 막는 것은 **경로를 깨뜨리는 것**뿐이다 — 제어문자와 경로 구분자. 나머지는
+ *    `encodeURIComponent` 가 안전하게 싣는다(백엔드 길이 상한과 같은 200).
+ */
+export function managerSkuToken(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 200 && !/[\p{C}\/\\]/u.test(trimmed)
+    ? trimmed
+    : null;
+}
+
 type JsonRecord = Record<string, unknown>;
 type Check = (value: unknown) => boolean;
 
@@ -456,7 +474,19 @@ export function delegationPolicyMutation(value: unknown): JsonRecord | null {
 export type FeatureMutationKind =
   | 'operation-template' | 'operation-evidence' | 'operation-waive'
   | 'operation-reassign' | 'operation-notification-preview'
+  // 🔴 C5 Phase 1 — 세션 수명주기. 서비스에는 있었는데 문이 없어 점검이 시작될 수 없었다.
+  | 'operation-session' | 'operation-session-open' | 'operation-session-close'
+  // 🔴 C5 Phase 6 — 업무 지시. 백엔드에 3라우트가 다 있었는데 웹 소비자가 0건이었다.
+  | 'staff-task' | 'staff-task-status'
+  // 🔵 PLAN_57 Phase 5 — 자동배정. 담당자를 **받지 않는** 것이 이 계약의 요점이다.
+  | 'staff-task-auto-assign'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
+  // 🔴 C6 Phase 3 — 직원 근무 가능 입력. 백엔드 문은 있었는데 그 문을 열 `cycle_id`·
+  //    `expected_version` 을 **직원에게 알려 주는 읽기가 없어** 부를 수 없었다.
+  | 'schedule-availability'
+  // 🔴 C6 Phase 5 — 확정 승인 요청. 초안을 승인 검토함으로 올리는 **유일한** 문인데
+  //    웹 소비자가 0건이라, 만든 초안이 어디로도 가지 못했다.
+  | 'schedule-approval-request'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
   | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
   | 'dossier-create' | 'dossier-answers'
@@ -466,9 +496,29 @@ export type FeatureMutationKind =
   | 'customer-fact-response' | 'customer-manual-attestation'
   | 'customer-reopen' | 'customer-resolve'
   | 'incident-intake' | 'redacted-summary'
+  | 'menu-cost-entry' | 'sales-entry' | 'margin-observation'
+  // 🔴 PLAN_56 Phase 3 — 공헌이익·손익분기의 입력구. 마진 화면은 오래
+  //    **재료비 하나만** 뻐서, 컵·뚜꺼·홀더가 들어가는 마진이 실제보다 높게 보였다.
+  | 'menu-variable-cost-entry' | 'store-fixed-cost-entry'
+  // 🔴 PLAN_55 Phase 5.B — 대화 표면. 유일하게 **읽기 전용인 POST** 다(질문을 본문으로
+  //    받을 뿐 아무것도 바꾸지 않는다).
+  | 'assistant-question'
   | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
-  | 'campaign-manual-result';
+  | 'campaign-manual-result'
+  | 'customer-intake' | 'customer-fact-request'
+  | 'customer-segment' | 'campaign-draft'
+  // 🔴 C8 Phase 3 — 재고 정책·스냅샷. 백엔드 문 둘이 다 있었는데 **BFF 가 없었다.**
+  //    읽기(`/v1/inventory/status`)만 뚫려 있어서, 화면은 *"발주 정책이 없습니다"* 를
+  //    보여 주면서 그 정책을 만들 방법을 주지 않았다.
+  | 'inventory-policy' | 'inventory-snapshot'
+  // 🔴 C8 Phase 6 — 발주안을 **만드는** 문. 이것이 없어서 발주안 목록이 영원히 비었고,
+  //    빈 목록은 "발주할 것이 없다" 로 읽혔다. 실제로는 만들 문이 없었다.
+  | 'order-recommendation'
+  // 🔴 PLAN_57 Phase 3·4 — 점검 사진 **제출·판정**. 그전까지 `manual_checks` 는 읽는 쪽만
+  //    있고 쓰는 쪽이 통째로 없었다(업로드 드라이버·수신 use case 는 완성돼 있었고
+  //    호출자가 0건). 화면의 `체크 판정` 이 영구 공백이었던 이유가 이것이다.
+  | 'manual-check-submit' | 'manual-check-judge';
 
 /** Exact browser-to-BFF bodies. Actor, role and tenant fields are never accepted. */
 export function featureMutation(
@@ -485,6 +535,8 @@ export function featureMutation(
     dueOffsetMinutes: integer(-1440, 1440), severityOnMiss: literal('info', 'warning', 'critical'),
     evidenceRule, privacyClass: literal('public', 'internal', 'personal', 'restricted'),
   });
+  const sessionAssignment: Check = (item) =>
+    shape(item, { itemId: text(1, 100), assigneeId: text(1, 200) });
   const scheduleAssignment: Check = (item) => shape(item, {
     assignment_id: text(1, 120), staff_id: text(1, 120), start_at: isoTime,
     end_at: isoTime, break_minutes: integer(0, 1440),
@@ -493,6 +545,17 @@ export function featureMutation(
   const uncoveredSlot: Check = (item) => shape(item, {
     start_at: isoTime, end_at: isoTime, shortfall: integer(1, 100),
   }, { role: text(1, 120) });
+  // 🔒 백엔드 `AvailabilityWindowDTO` 와 같은 모양이다 — `start < end` 와 주기 안쪽
+  //    검사는 상류가 다시 한다. 여기서 막는 이유는 422 가 화면에 *"보내지 못했습니다"*
+  //    로만 보이기 때문이다.
+  const availabilityWindow: Check = (item) => shape(item, { start_at: isoTime, end_at: isoTime });
+  // 🔒 재고 한 줄. `confidence` 는 0..1 이고 `dailyUsageUnits` 는 소수를 받는다
+  //    (하루 0.5개씩 나가는 품목이 있다 — 정수로 좁히면 그 품목은 발주 판단에서 빠진다).
+  const inventoryLine: Check = (item) => shape(item, {
+    sku: text(1, 200), quantity: integer(0, 10_000_000), unit: text(1, 30),
+    dailyUsageUnits: number(0, 1_000_000), unitCostKrw: integer(0, 1_000_000_000),
+    confidence: number(0, 1),
+  });
   const proposedChange: Check = (item) => shape(item, {}, {
     actualIn: isoTime, actualOut: isoTime, breakMinutes: integer(0, 1440),
     status: literal('on_time', 'late', 'record_missing', 'confirmed_absence', 'sick_leave', 'early_leave', 'unscheduled'),
@@ -518,15 +581,151 @@ export function featureMutation(
 
   const valid = (() => {
     switch (kind) {
+      /*
+       * PLAN_54 C2 Phase 3·4 — 점주가 직접 적는 매출·원가.
+       *
+       * 🔒 **금액을 받지 않는다.** 마진은 `설정된 판매가 × 수량` 으로 계산되고
+       *    (`sales_value_basis`), 여기서 금액을 따로 받으면 두 숫자가 갈려 화면이
+       *    스스로 *"판매 금액이 설정된 판매가와 다릅니다"* 를 만들어 낸다.
+       *
+       * 🔒 **`source` 도 받지 않는다.** 수기 입력이 POS 인 척하면 자료 충실도가 부풀고,
+       *    그 숫자가 화면이 "이 숫자 얼마나 믿을 수 있나" 에 답하는 근거다. 서버가
+       *    `user_input` 으로 못박는다 — 브라우저가 고를 수 있으면 그 못이 아니다.
+       */
+      case 'menu-cost-entry': return shape(value, {
+        store_id: uuid, menu_id: text(1, 200), name: text(1, 200),
+        unit_cost_krw: integer(0, 100_000_000), sell_price_krw: integer(0, 100_000_000),
+      }, { effective_from: isoDate });
+      /*
+       * 🔴 **세 칸을 전부 받는다 — 부분 갱신을 허용하지 않는다.**
+       *    하나만 오면 *"나머지를 지운 것"* 과 *"그대로 둔 것"* 을 몸통만 보고
+       *    가를 수 없다. 안 드는 항목은 화면이 `0` 을 적게 한다.
+       */
+      case 'menu-variable-cost-entry': return shape(value, {
+        store_id: uuid, menu_id: text(1, 200),
+        packaging_krw: integer(0, 100_000_000),
+        supplies_krw: integer(0, 100_000_000),
+        other_krw: integer(0, 100_000_000),
+      }, { effective_from: isoDate });
+      /*
+       * 🔒 `operating_days_per_month` 는 **`null` 을 허용**한다 — 영업일수를 안 적은
+       *    것과 0일 은 다른 뜻이고, 상류는 1~31 밖을 거부한다. 여기서 0 을
+       *    통과시키면 화면에는 상류 일반 오류만 뜼고 무엇이 틀렸는지가 사라진다.
+       */
+      case 'store-fixed-cost-entry': return shape(value, {
+        store_id: uuid, monthly_fixed_cost_krw: integer(0, 100_000_000),
+      }, {
+        operating_days_per_month: (item) => item === null || integer(1, 31)(item),
+        effective_from: isoDate,
+      });
+      case 'sales-entry': return shape(value, {
+        store_id: uuid, business_date: isoDate, menu_id: text(1, 200),
+        // 🔒 하한이 1 이다 — 0개 판매는 기록할 것이 없고, 음수는 마진표를 조용히 틀리게 한다.
+        units_sold: integer(1, 1_000_000), idempotency_key: idempotency,
+      });
+      /*
+       * PLAN_54 C2 Phase 6 — 점주가 "이 계산을 근거로 남긴다" 고 누르는 자리.
+       *
+       * 🔒 **열쇠 하한이 8자다**(`idempotency` 의 1자가 아니다). 상류가 8자 미만을 422 로
+       *    막는데, 그것을 여기서 통과시키면 화면에는 상류 일반 오류만 뜨고 무엇이
+       *    틀렸는지 사라진다.
+       * 🔒 예외·카드 목록을 **받지 않는다.** 무엇이 문제인지는 서버가 결정론적 규칙으로
+       *    판단한다 — 브라우저가 실어 보낼 수 있으면 그건 근거가 아니라 주장이다.
+       */
+      case 'margin-observation': return shape(value, {
+        store_id: uuid, business_date: isoDate, idempotency_key: text(8, 200),
+      });
+      /**
+       * 대화 표면 질문 (PLAN_55).
+       *
+       * 🔒 **`storeIds` 를 받지 않는다.** 받으면 브라우저가 조회 범위를 정하는 통로가
+       *    되고, 인가 판정이 두 곳(멤버십 · 요청 본문)이 된다. 매장 지정은 질문 문장
+       *    안의 **이름**으로만 들어온다.
+       * 🔒 상한 300자는 상류와 같은 값이다 — 여기서 넉넉하게 열면 화면에는 상류의 일반
+       *    422 만 뜨고 무엇이 길었는지 사라진다.
+       */
+      case 'assistant-question': return shape(value, {
+        message: text(1, 300),
+      }, { screenContext: text(1, 120) });
       case 'operation-template': return shape(value, {
         storeId: uuid, operationKind: literal('open', 'close'), effectiveFrom: isoTime,
         timezone: text(1, 100), calendarRule: text(1, 1000), items: list(templateItem, 1, 100),
       });
+      // 🔒 `retentionUntil` 은 **선택**이다 — 보존 기간은 서버 정책이 정한다(C5 Phase 4).
+      //    필수로 두면 화면이 개인정보 보존 정책의 출처가 된다.
       case 'operation-evidence': return shape(value, {
         ...expectedVersion, evidenceRef: opaque, kind: literal('check', 'text', 'photo', 'acknowledgment'),
         observedAt: isoTime, contentSha256: hash, targetStatus: literal('done', 'missing', 'uncertain', 'rejected'),
-        deterministicCheckRefs: list(opaque, 0, 50), purpose: literal('operation_evidence'), retentionUntil: isoTime,
-      }, { visionJudgmentRef: opaque, visionConfidence: number(0, 1), consentRef: opaque });
+        deterministicCheckRefs: list(opaque, 0, 50), purpose: literal('operation_evidence'),
+      }, { retentionUntil: isoTime, visionJudgmentRef: opaque, visionConfidence: number(0, 1), consentRef: opaque });
+      case 'operation-session': return shape(value, {
+        storeId: uuid, operationKind: literal('open', 'close'), businessDate: isoDate,
+        templateVersion: integer(1), dueAt: isoTime,
+        assignments: list(sessionAssignment, 1, 100),
+      });
+      // 🔒 **본문이 없다.** 세션은 경로에, 매장은 질의에 있다. 빈 객체를 요구하는 것은
+      //    까다로워 보이지만, 그래야 여기로 임의의 본문이 흘러가지 않는다.
+      case 'operation-session-open': return shape(value, {});
+      case 'operation-session-close': return shape(value, {});
+      /*
+       * PLAN_54 C5 Phase 6 — 업무 지시.
+       *
+       * 🔒 **`assigneeId` 는 인증 주체 id 다**(`tenant_memberships.user_id`). 화면이
+       *    지어낼 수 있는 값이 아니라 `/api/assignable-members` 가 준 것을 되돌려주는
+       *    것이고, 상류가 *"이 매장의 active 멤버인가"* 를 다시 확인한다.
+       * 🔒 **상태(`status`)를 만들 때 받지 않는다.** 새 지시는 언제나 `todo` 로 시작하고
+       *    서버가 그것을 못박는다 — 브라우저가 고를 수 있으면 그건 못이 아니다.
+       */
+      case 'staff-task': return shape(value, {
+        storeId: uuid, assigneeId: text(1, 200), title: text(1, 500),
+      }, { dueAt: isoTime });
+      // ⚠️ CAS 키가 **없다** — 상류 `PATCH /v1/staff-tasks/{id}` 가 `status` 하나만 받는다.
+      //    없는 필드를 여기서 지어내면 상류가 `extra="forbid"` 로 통째로 422 를 낸다.
+      case 'staff-task-status': return shape(value, {
+        status: literal('todo', 'in_progress', 'done'),
+      });
+      /**
+       * 자동배정 (PLAN_57 Phase 5).
+       *
+       * 🔒 **`assigneeId` 가 없는 것이 계약이다.** 있으면 *"자동배정인데 사람이 고른 것"*
+       *    이 되고 `assignment_origin='auto'` 라는 기록이 거짓이 된다. `shape` 은 선언하지
+       *    않은 키를 거부하므로 여기서 그것이 막힌다.
+       * 🔒 `dueAt` 은 **필수**다 — 마감이 없으면 *"그 시각에 근무 중인 사람"* 을 물을 수
+       *    없고, 상류가 하루치를 마감으로 거르므로 지시가 직원 화면에 뜨지도 않는다.
+       */
+      case 'staff-task-auto-assign': return shape(value, {
+        storeId: uuid, title: text(1, 500), dueAt: isoTime,
+      });
+      /**
+       * 점검 사진 제출 (PLAN_57 Phase 3).
+       *
+       * ⚠️ **multipart 가 아니라 base64 JSON 이다** — 이 API 의 다른 경로가 전부 JSON 이고
+       *    이 프록시 계층이 그 모양을 전제한다(`knowledge.py` 가 같은 이유를 적어 뒀다).
+       *
+       * 🔒 **여기 상한은 업로드 정책이 아니라 전송 backstop 이다.** 진짜 상한은 백엔드의
+       *    `UPLOAD_MAX_BYTES`(기본 10MiB)이고 그것을 넘으면 상류가 거부한다. 두 곳에
+       *    같은 숫자를 적으면 한쪽만 바뀌는 날 **자름이 조용히** 생긴다
+       *    ([[whose-limit-is-this]]) — 그래서 넉넉히 잡고 판정은 상류에 맡긴다.
+       *    (10MiB 의 base64 는 약 13.4MB 다.)
+       *
+       * 🔒 `submittedBy`·`capturedAt` 을 **받지 않는다.** 제출자는 세션이 정하고 촬영
+       *    시각은 서버가 찍는다 — 브라우저가 정하면 마감 판정이 무의미해진다.
+       */
+      case 'manual-check-submit': return shape(value, {
+        storeId: uuid, manualId: text(1, 200), filename: text(1, 300),
+        contentType: text(1, 200), contentBase64: text(1, 16_000_000),
+      });
+      /**
+       * 점검 사진 판정 (PLAN_57 Phase 4).
+       *
+       * 🔒 **판정 어휘를 여기서 다시 적지 않는다.** 정본은 도메인
+       *    (`src/domain/value_objects/manual_check.py`)이고, 화면 라벨과의 일치는
+       *    `test_manual_check_judgment.py` 가 파일을 읽어 고정한다. 여기 세 번째 목록을
+       *    두면 그 센서 밖에서 조용히 갈린다 — 모르는 값은 상류가 422 로 거부한다.
+       */
+      case 'manual-check-judge': return shape(value, {
+        judgment: text(1, 32), idempotencyKey: text(8, 200),
+      }, { note: text(1, 2_000) });
       case 'operation-waive': return shape(value, { ...expectedVersion, reasonRef: opaque });
       case 'operation-reassign': return shape(value, {
         ...expectedVersion, itemId: text(1, 100), assigneeId: text(1, 200), reasonRef: opaque,
@@ -539,11 +738,36 @@ export function featureMutation(
       case 'schedule-cycle': return shape(value, {
         store_id: uuid, week_start: isoDate, timezone: text(1, 100), idempotency_key: idempotency,
       }, { input_deadline: isoTime, planning_deadline: isoTime });
+      // 🔴 `input_watermark` 는 **선택**이다 (2026-08-23 실측 정정). 필수로 두는 동안
+      //    작성 화면의 "초안 만들기" 는 **한 번도 성공한 적이 없었다** — 이 검사가 400 을
+      //    돌려주고 화면에는 *"보내지 못했습니다"* 로만 보였다. 상류 DTO 는 이 필드를
+      //    `None` 기본값으로 두고, 값이 있을 때만 CAS 비교를 한다.
+      // ⚠️ 그래서 **낙관적 잠금이 아직 걸려 있지 않다.** 점주가 화면을 연 뒤 직원이 근무
+      //    가능을 새로 내면, 초안은 조용히 새 입력 위에 만들어진다(409 가 아니라 성공).
+      //    그것을 닫으려면 읽기 모델이 워터마크를 화면까지 실어 와야 하는데 그 경로가
+      //    아직 없다 — `web/lib/ops-deep.ts` 에 watermark 를 읽는 코드가 0건이다.
       case 'schedule-draft': return shape(value, {
         expected_version: integer(0), assignments: list(scheduleAssignment), uncovered_slots: list(uncoveredSlot),
-        soft_tradeoffs: list(text(1, 500)), input_watermark: text(1, 500),
+        soft_tradeoffs: list(text(1, 500)),
         ruleset_version: text(1, 200), idempotency_key: idempotency,
+      }, { input_watermark: text(64, 64, /^[0-9a-f]{64}$/) });
+      // 🔒 네 목록이 **전부 선택**이다 — 빈 제출("이 주는 다 안 됩니다"도 아니고
+      //    "아직 모르겠습니다")도 유효한 의사 표시다. 상류 기본값이 `()` 이므로
+      //    빠진 목록은 빈 목록으로 저장된다.
+      case 'schedule-availability': return shape(value, {
+        expected_version: integer(0), idempotency_key: idempotency,
+      }, {
+        available_windows: list(availabilityWindow, 0, 50),
+        unavailable_windows: list(availabilityWindow, 0, 50),
+        preferred_windows: list(availabilityWindow, 0, 50),
+        avoid_windows: list(availabilityWindow, 0, 50),
       });
+      // 🔒 `channel` 을 받지 않는다 — `kakao_alimtalk` 은 커넥터가 묶여 있지 않아
+      //    상류가 `runtime_linkage_status: blocked` 로 돌려준다. 고를 수 있게 두면
+      //    "보냈는데 아무 일도 안 일어나는" 갈래를 화면이 스스로 만든다.
+      case 'schedule-approval-request': return shape(value, {
+        execute_before: isoTime, idempotency_key: idempotency,
+      }, { expected_cost_per_recipient_krw: integer(0, 100_000) });
       case 'vacancy-detect': return shape(value, {
         store_id: uuid, date_from: isoDate, date_to: isoDate, timezone: text(1, 100),
       });
@@ -605,6 +829,37 @@ export function featureMutation(
         ...expectedVersion, channel: text(1, 200), brandVoiceVersion: text(1, 200), bodyRef: text(1, 500),
         bodySha256: hash, factualClaimRefs: list(text(1, 500)), policyWarnings: list(text(1, 500)),
         modelOrRuleVersion: text(1, 200), createdAt: isoTime,
+      });
+      // 🔴 **점주가 손으로 문의를 등록하는 유일한 문**(PLAN_54 C7 Phase 5). 전화·방문으로
+      //    받은 문의는 커넥터가 없어 아무 데도 들어오지 않았고, 그래서 목록이 늘 비어
+      //    있었다. `POST /v1/customer-cases` 는 처음부터 있었는데 BFF 만 없었다.
+      //
+      // 🔒 **`rawQuarantineRef` 를 브라우저에서 받지 않는다.** 그것은 커넥터가 원문을
+      //    격리 저장했을 때 쓰는 참조다. 브라우저가 임의 문자열을 실을 수 있게 되면
+      //    "원문이 격리돼 있다" 는 주장이 근거 없이 만들어진다.
+      case 'customer-intake': return shape(value, {
+        storeId: uuid,
+        caseType: literal('inquiry', 'review_issue'),
+        sourceRef: text(1, 500),
+        channelRef: text(1, 200),
+        redactedBodyRef: text(1, 500, /^redacted:[A-Za-z0-9._:/-]{1,480}$/),
+        occurredAt: isoTime,
+        slaDueAt: isoTime,
+      }, {
+        severity: literal('info', 'normal', 'attention', 'urgent', 'critical'),
+        sensitivity: literal('normal', 'sensitive', 'high'),
+        customerSubjectRef: text(1, 500),
+        orderOrReservationRefs: list(text(1, 500), 0, 50),
+        externalMessageId: text(1, 500),
+      });
+      // 🔒 사실 확인 요청은 **내부 질문 묶음**이다 — 고객에게 나가지 않는다
+      //    (`record_customer_fact_request` 가 outbound 내부 채널만 받는다).
+      case 'customer-fact-request': return shape(value, {
+        ...expectedVersion,
+        requestedFrom: literal('staff', 'manager', 'system'),
+        questionBundleRef: text(10, 500, /^redacted:[A-Za-z0-9._:/-]+$/),
+        purposeRef: text(9, 500, /^purpose:[A-Za-z0-9._:/-]+$/),
+        occurredAt: isoTime,
       });
       case 'customer-fact-response': return shape(value, {
         ...expectedVersion,
@@ -676,6 +931,22 @@ export function featureMutation(
       case 'incident-reopen': return shape(value, {
         ...expectedVersion, occurredAt: isoTime, nextCheckAt: isoTime, evidenceRef: opaque,
       });
+      // 🔴 발송안 앞의 두 문은 **BFF 조차 없었다**(PLAN_54 C7 Phase 7). 발송안은
+      //    캠페인 초안을 요구하고, 캠페인 초안은 고객 세그먼트를 요구한다 —
+      //    사슬의 앞 두 칸이 비어 있어서 마지막 칸은 부를 수가 없었다.
+      case 'customer-segment': return shape(value, {
+        storeId: uuid, name: text(1, 300), minVisits: integer(0, 1000),
+        frequencyCap: integer(1, 100),
+      }, { purpose: text(1, 100) });
+      case 'campaign-draft': return shape(value, {
+        storeId: uuid, segmentId: uuid, name: text(1, 300), templateId: text(1, 300),
+        message: text(1, 4000), frequencyCap: integer(1, 100),
+        // 🔒 **심사 통과 주장은 브라우저에서 받지 않는다.** 친구톡 템플릿 심사는 사람이
+        //    하는 외부 절차라, 화면이 `true` 를 실을 수 있으면 심사받지 않은 문구가
+        //    승인된 것처럼 기록된다.
+        templateApproved: literal(false),
+        idempotencyKey: text(8, 200),
+      });
       case 'campaign-plan': return shape(value, {
         campaign_id: uuid, expected_version: integer(0), template_version: text(1, 300),
         message_body: text(1, 4000), offer, scheduled_at: isoTime, expected_cost_krw: integer(0),
@@ -687,6 +958,31 @@ export function featureMutation(
         observed_sales_krw: integer(0), measurement_design: literal('manual_observation', 'comparable_baseline', 'holdout'),
         evidence_refs: list(opaque, 1, 100), limitations: list(text(1, 500), 1, 50), idempotency_key: text(8, 200),
       }, { redemptions: integer(0) });
+      // 🔒 **`expectedVersion` 공용 상수를 쓰지 않는다.** 그것은 `integer(1)` 인데
+      //    재고 정책의 첫 등록은 `0` 이다(`current_version = 0 if none`). 공용을 쓰면
+      //    **아무도 첫 정책을 만들 수 없고**, 증상은 "입력을 확인해 주세요" 한 줄이다.
+      case 'inventory-policy': return shape(value, {
+        storeId: uuid, expectedVersion: integer(0), unit: text(1, 30),
+        targetCoverDays: integer(0, 365), safetyStockUnits: integer(0, 1_000_000),
+        leadTimeDays: integer(0, 365), packSize: integer(1, 1_000_000),
+        minOrderQty: integer(0, 1_000_000), supplierId: text(1, 200),
+        idempotencyKey: text(8, 200),
+      }, { freshnessMaxHours: integer(1, 8760) });
+      case 'order-recommendation': return shape(value, {
+        storeId: uuid, sku: text(1, 200), name: text(1, 300),
+        onHandUnits: integer(0, 10_000_000),
+        // 🔒 하루 0.5개씩 나가는 품목이 있다 — 정수로 좁히면 그 품목이 발주에서 빠진다.
+        dailyUsageUnits: number(0, 1_000_000), unitCostKrw: integer(0, 1_000_000_000),
+        leadTimeDays: integer(0, 365), targetCoverDays: integer(0, 365),
+        asOf: isoDate, idempotencyKey: text(8, 200),
+      });
+      case 'inventory-snapshot': return shape(value, {
+        storeId: uuid, observedAt: isoTime,
+        // 🔒 `POS` 같은 값을 받지 않는다 — 백엔드 `Literal` 이 둘뿐이고, 손으로 넣은
+        //    수치를 자동 수집으로 기록하면 그 뒤의 모든 판단이 근거를 잘못 안다.
+        sourceMode: literal('USER_INPUT', 'CSV'), sourceWatermark: text(1, 500),
+        lines: list(inventoryLine, 1, 500), idempotencyKey: text(8, 200),
+      });
     }
   })();
   return valid ? value as JsonRecord : null;
@@ -808,9 +1104,21 @@ export function managerTimeoutMs(raw: string | undefined): number {
   return Number.isInteger(parsed) && parsed >= 1000 && parsed <= 15_000 ? parsed : 5000;
 }
 
+/**
+ * 상류를 부르는 메서드.
+ *
+ * 🔴 **`PATCH` 는 PLAN_54 C5 Phase 6 에서 열었다.** 그전까지 `'GET' | 'POST'` 뿐이라,
+ *    백엔드의 비-POST 쓰기 7개(`put 5 · patch 1 · delete 1`)는 BFF 를 통과할 방법이
+ *    아예 없었다. 업무 지시 상태 변경이 그중 하나다.
+ *
+ * 🔒 **필요한 것만 연다.** `PUT`·`DELETE` 는 소비자가 생길 때 같은 자리에서 연다 —
+ *    미리 열어 두면 그것을 쓰는 라우트가 없는 채로 표면만 넓어진다.
+ */
+type ManagerMethod = 'GET' | 'POST' | 'PUT' | 'PATCH';
+
 async function proxyManager(
   input: ManagerProxyInput,
-  method: 'GET' | 'POST',
+  method: ManagerMethod,
   body?: unknown,
 ): Promise<NextResponse> {
   const base = managerApiBase(input.apiUrl);
@@ -839,7 +1147,10 @@ async function proxyManager(
     target.searchParams.set(key, value);
   }
 
-  const encodedBody = method === 'POST' ? JSON.stringify(body) : undefined;
+  // 🔒 `method === 'POST'` 였다. 메서드가 늘 때 이 줄을 같이 안 고치면 **본문이 조용히
+  //    사라진다** — 상류는 빈 본문을 422 로 돌려주고, 화면에는 원인이 안 보이는 일반
+  //    오류만 뜬다. 그래서 "쓰기인가" 로 묻는다.
+  const encodedBody = method === 'GET' ? undefined : JSON.stringify(body);
   if (encodedBody && Buffer.byteLength(encodedBody, 'utf8') > MAX_REQUEST_BYTES) {
     return managerError(
       400,
@@ -939,4 +1250,25 @@ export async function proxyManagerJson(
   input: ManagerJsonProxyInput,
 ): Promise<NextResponse> {
   return proxyManager(input, 'POST', input.body);
+}
+
+/**
+ * PLAN_54 C6 Phase 3 — 직원 근무 가능 입력. C8 Phase 3 에서 재고 정책이 두 번째
+ * 소비자가 됐다(그전까지 백엔드의 유일한 `PUT` 이었다).
+ *
+ * 🔒 `PUT` 인 이유는 그 제출이 **전체 교체**이기 때문이다(`expected_version` CAS +
+ *    새 버전 행). 부분 갱신처럼 보이는 `PATCH` 로 감싸면 화면이 "한 칸만 고치면 되겠지"
+ *    로 읽고, 빠진 칸이 조용히 지워진다.
+ */
+export async function proxyManagerPut(
+  input: ManagerJsonProxyInput,
+): Promise<NextResponse> {
+  return proxyManager(input, 'PUT', input.body);
+}
+
+/** PLAN_54 C5 Phase 6 — 업무 지시 상태 변경. 백엔드의 유일한 `PATCH` 다. */
+export async function proxyManagerPatch(
+  input: ManagerJsonProxyInput,
+): Promise<NextResponse> {
+  return proxyManager(input, 'PATCH', input.body);
 }

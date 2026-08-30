@@ -40,10 +40,19 @@ def test_render_rejects_injection_in_params():
 
 def test_api_key_never_exposed():
     d = _driver()
-    # ⚠️ `topic` 은 2026-08-18 에 필수가 됐다 — 알림 종류 게이트가 `send` 본문 앞에 선다
-    #    (`test_kakao_channel_policy.py`). 주제가 없으면 `DriverError` 라 이 테스트가
-    #    보려던 지점(실 send 미구현)에 닿지 못한다. 파일럿 주제를 실어 그 자리까지 간다.
+    # ⚠️ 이 테스트가 닿으려는 지점(실 send 미구현)까지 가는 길이 **두 번 바뀌었다.**
+    #    ① 2026-08-18: `topic` 이 필수가 됐다 — 알림 종류 게이트가 `send` 본문 앞에 선다.
+    #    ② 2026-08-29(U6·PLAN_60 P0.9): 카카오가 **모든 주제에서** 막혔다. 그래서 이제
+    #       `channel="kakao"` 로는 그 지점에 닿을 수 없다 — 카카오가 아닌 채널로 간다.
+    # 🔒 목적은 그대로다: **어느 예외 경로도 키를 흘리지 않는다.** 길이 바뀌었다고
+    #    검사를 줄이지 않고, 새로 생긴 거부 경로를 **하나 더** 본다.
     with pytest.raises(NotImplementedError) as ei:
-        d.send({"id": "u1"}, {"topic": "task_assigned", "x": 1}, "kakao")
+        d.send({"id": "u1"}, {"topic": "task_assigned", "x": 1}, "app")
     assert "kakao-secret-xyz" not in str(ei.value)
+
+    # 새 경로 — U6 정책 거부. 사유에 주제·채널이 실리므로 키가 섞일 자리가 생겼다.
+    with pytest.raises(DriverError) as policy:
+        d.send({"id": "u1"}, {"topic": "task_assigned", "x": 1}, "kakao")
+    assert "kakao-secret-xyz" not in str(policy.value)
+
     assert "kakao-secret-xyz" not in repr(d.render("attend_v1", {"name": "ok"}))

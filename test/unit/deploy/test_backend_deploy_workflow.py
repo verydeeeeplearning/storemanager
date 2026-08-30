@@ -1,6 +1,9 @@
+import json
 import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 WORKFLOW = Path(".github/workflows/backend-deploy.yml")
 ROLLBACK = Path("deploy/gcp/restore-production-snapshot.sh")
@@ -69,7 +72,6 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     assert "scripts/setup_storeos_checkpointer.py" in source
     assert 'gcloud run jobs execute "$CHECKPOINTER_SETUP_JOB"' in source
     assert "OPENAI_API_KEY" in source
-    assert "KP_DATABASE_URL" not in source
     assert "KP_APP_DATABASE_URL" in source
     assert "KP_EMBEDDING_PROVIDER=openai" in source
     assert "KP_EMBEDDING_MODEL=text-embedding-3-small" in source
@@ -97,11 +99,13 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     assert "RUNTIME_ARTIFACTS_JSON: ${{ vars.RUNTIME_ARTIFACTS_JSON }}" in source
     assert "RUNTIME_BASELINE_ROUTES_JSON: ${{ vars.RUNTIME_BASELINE_ROUTES_JSON }}" in source
     assert "RUNTIME_ARTIFACT_MANIFEST_JSON=${RUNTIME_ARTIFACT_MANIFEST_JSON}" in source
-    assert "deployment_id:$deployment_id" in source
-    assert "python -m src.infrastructure.runtime.executable_digest" in source
-    assert "map(. + {executable_digest:$executable_digest})" in source
-    assert '--argjson artifacts "$runtime_artifacts"' in source
-    assert "{schema_version:2,deployment_id:$deployment_id,artifacts:$artifacts}" in source
+    # 🔒 manifest 조립은 jq 가 아니라 **스키마 정본과 같은 층**에서 한다
+    #    (PLAN_54 C3 Phase 5). 옮긴 것이지 없앤 것이 아니므로, 여기 단언도 따라 옮겼다 —
+    #    불변식(digest 재계산·크기 상한·스키마)의 검증은 아래
+    #    `test_deploy_artifact_input_cannot_override_the_image_digest` 와
+    #    `test/unit/runtime/test_artifact_manifest_composition.py` 가 갖는다.
+    assert "python -m src.infrastructure.runtime.artifact_manifest" in source
+    assert 'SERVICE_VERSION="$GITHUB_SHA"' in source
     assert "SERVICE_VERSION=${GITHUB_SHA}" in source
     assert " -gt 30720" in source
     assert "scripts/bootstrap_storeos_runtime.py" in source
@@ -146,14 +150,70 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
 
 
 def test_deploy_artifact_input_cannot_override_the_image_digest() -> None:
-    source = _source()
-    artifact_validation = source.split('if [[ "$RUNTIME_ARTIFACTS_JSON"', 1)[1].split(
-        'runtime_artifacts="', 1
-    )[0]
+    """🔒 digest 는 **배포가 이 이미지에서 계산한 값**이지 설정값이 아니다.
 
-    assert '"executable_digest"' not in artifact_validation
-    assert '--arg executable_digest "$executable_digest"' in source
-    assert 'test("^sha256:[0-9a-f]{64}$")' in source
+    예전에는 이 불변식을 jq 조각의 모양으로 확인했다("입력 검증 구간에 `executable_digest`
+    라는 문자열이 없다"). 조립이 Python 으로 옮겨졌으니 검사도 옮긴다 — 그리고 **문자열
+    모양이 아니라 동작으로** 확인한다. 손으로 박은 digest 를 넣어 보고, 거부하는지 본다.
+
+    ⚠️ 이 레포가 겪은 *"리팩터가 센서를 실명시킨다"* 의 자리다. 옮기면서 단언을 지우면
+       실패 0건으로 검증이 사라지고, 유일한 흔적은 테스트 수뿐이다.
+    """
+
+    from src.infrastructure.runtime.artifact_manifest import (
+        compose_runtime_artifact_manifest,
+        render_manifest_from_env,
+    )
+    from src.infrastructure.runtime.artifacts import RuntimeArtifactManifestError
+
+    source = _source()
+    # 🔒 **조립 단계만** 본다. 계약 전환 단계는 *예전 리비전의* manifest 를 읽으며
+    #    `executable_digest` 를 정당하게 언급하므로, 전체 파일을 대상으로 하면 이 단언은
+    #    영원히 빨갛다(실제로 그렇게 한 번 틀렸다 — 열거 범위가 곧 결론이 된다).
+    validation_step = source.split("- name: Validate immutable production configuration", 1)[
+        1
+    ].split("\n      - name:", 1)[0]
+    assert "python -m src.infrastructure.runtime.artifact_manifest" in validation_step
+    assert "executable_digest" not in validation_step, (
+        "배포가 digest 를 문자열로 다루기 시작했다 — 설정이 이미지를 이길 수 있게 된다."
+    )
+
+    artifact = {
+        "artifact_ref": "mon03-v1",
+        "capability": "mon03",
+        "graph_version": "graph-v1",
+        "prompt_version": "prompt-v1",
+        "agent_version": "agent-v1",
+        "model_name": "deepseek-v4-flash",
+        "tool_registry_version": "tools-v1",
+        "model_policy_version": "model-policy-v1",
+        "policy_version": "policy-v1",
+        "okf_commit_sha": "okf-v1",
+        "ruleset_version": "rules-v1",
+    }
+    digest = "sha256:" + "a" * 64
+    with pytest.raises(RuntimeArtifactManifestError, match="executable_digest"):
+        compose_runtime_artifact_manifest(
+            [{**artifact, "executable_digest": "sha256:" + "b" * 64}],
+            deployment_id="deploy-sha",
+            executable_digest=digest,
+        )
+
+    # 양성 대조 — 같은 입력에서 digest 만 빼면 통과한다(위 실패가 다른 이유가 아니다).
+    assert digest in compose_runtime_artifact_manifest(
+        [artifact], deployment_id="deploy-sha", executable_digest=digest
+    )
+
+    # CLI 경로도 digest 를 입력으로 받지 않는다 — env 에 그런 이름이 없다.
+    rendered = render_manifest_from_env(
+        {
+            "RUNTIME_ARTIFACTS_JSON": json.dumps([artifact]),
+            "SERVICE_VERSION": "deploy-sha",
+            "RUNTIME_EXECUTABLE_DIGEST": "sha256:" + "c" * 64,
+        },
+        executable_digest=digest,
+    )
+    assert ("c" * 64) not in rendered and digest in rendered
 
     env_example = Path(".env.example").read_text(encoding="utf-8")
     assert "schema v2" in env_example
@@ -298,8 +358,17 @@ def test_private_backends_use_direct_vpc_egress() -> None:
     deploy_commands = re.findall(
         r"gcloud run (?:jobs deploy|deploy) .*?--quiet", source, flags=re.DOTALL
     )
-    # Provider smoke, expand/contract migration, runtime bootstrap, and API candidate.
-    assert len(deploy_commands) == 6
+    # Provider smoke, expand/contract migration, checkpointer setup, runtime bootstrap,
+    # API candidate, **공고 인입**(PLAN_54 C9 Phase 7), **MON-03 조사 워커**(PLAN_60 P1.3),
+    # **관측 투영**(PLAN_60 P2.6 · 진단 A7).
+    #
+    # 🔒 이 수를 세는 이유는 개수 자체가 아니라 **VPC egress 를 빠뜨린 배포가 없는지**다.
+    #    Job 을 하나 더하면서 이 줄을 고치지 않으면 여기가 빨개지고, 그때 새 명령이
+    #    `--vpc-egress` 를 달았는지 보게 된다.
+    # ✅ 2026-08-29 에 실제로 그렇게 동작했다 — 관측 투영 Job(A7)·자동화 스케줄러 Job(A4)
+    #    ·**OKF 인입/파기 Job 둘**(A10)을 더할 때마다 여기가 빨개졌고, 그 덕에 새
+    #    명령의 VPC 3종을 확인하고 넘어갔다.
+    assert len(deploy_commands) == 12
     for command in deploy_commands:
         assert '--network "$GCP_VPC_NETWORK"' in command
         assert '--subnet "$GCP_VPC_SUBNET"' in command
@@ -341,14 +410,12 @@ _PRODUCTION_RUN_TARGETS = (
     "CHECKPOINTER_SETUP_JOB",
     "RUNTIME_BOOTSTRAP_JOB",
     "TICK_JOB",
+    # PLAN_54 C9 Phase 7 — 공고 인입 잡. 없어서 `grants_catalog` 가 영원히 비었다.
+    "GRANTS_INGEST_JOB",
+    "OKF_INGEST_JOB",
+    "OKF_PURGE_JOB",
 )
-"""`backend-deploy.yml` 이 실제로 만드는 Cloud Run 대상 전부 (`:43-47`)."""
-
-_UNDEPLOYED_WORKERS = (
-    "scripts/run_okf_ingest_worker.py",
-    "scripts/run_okf_purge_worker.py",
-)
-"""이미지에는 있고 운영 잡은 없는 워커. 이미지=`deploy/local/ingest-worker/Dockerfile`."""
+"""`backend-deploy.yml` 이 실제로 만드는 Cloud Run 대상 전부."""
 
 
 def test_known_production_run_targets_are_all_declared() -> None:
@@ -365,36 +432,131 @@ def test_known_production_run_targets_are_all_declared() -> None:
     )
 
 
-def test_okf_workers_have_no_production_job_yet() -> None:
-    """인입·파기 워커에 운영 Cloud Run Job 이 **아직 없다**는 사실을 고정한다.
+def test_the_okf_workers_have_production_jobs_and_a_schedule() -> None:
+    """✅ **공백이 닫혔다** (2026-08-29, 진단 A10 · 배포 인계 차단 ②).
 
-    만드는 순간 이 테스트가 빨개진다. 그때 할 일:
-      1. 여기서 해당 워커를 `_UNDEPLOYED_WORKERS` 에서 뺀다
-      2. `PLAN_34 §A.12` 의 `ingest-job` 스케치를 실제 파라미터로 갱신한다
-      3. `PLAN_00 §1.1` PLAN_32 행의 "운영 GCE 배포(A.12)" 잔여를 닫는다
+    종전에 이 자리는 *`test_okf_workers_have_no_production_job_yet`* — 운영 잡이
+    **없다**는 사실을 고정하고, 생기는 순간 빨개져 3단계를 지시하는 센서였다.
+    🥇 그대로 작동했다: A10 배선이 그것을 터뜨렸고, 그래서 이 파일과
+    `PLAN_34 §A.12`·`PLAN_00 §1.1` 을 함께 고치게 됐다([[register-gaps-as-sensors]]).
+
+    🔴 **셋이 함께 있어야 인입이 실제로 돈다** — 진입점 · 잡 · Scheduler. 하나만
+    빠져도 증상이 다르고 전부 조용하다(업로드가 `pending` 으로 쌓일 뿐이다).
     """
     source = _source()
-    deployed = [worker for worker in _UNDEPLOYED_WORKERS if worker in source]
-    assert not deployed, (
-        f"워커에 운영 배포가 생겼다: {deployed}. 좋은 일이다 — 위 docstring 의 "
-        "3단계를 따라 이 목록과 PLAN_34 A.12·PLAN_00 레지스터를 함께 갱신하라"
+    for entrypoint in (
+        "scripts/run_okf_ingest_worker.py",
+        "scripts/run_okf_purge_worker.py",
+    ):
+        assert entrypoint in source, f"{entrypoint} 에 운영 Job 이 없다"
+    assert "OKF_INGEST_SCHEDULE" in source and "OKF_PURGE_SCHEDULE" in source, (
+        "Job 만 있고 Scheduler 가 없으면 아무도 그것을 치지 않는다 — "
+        "배포는 성공하고 인입은 영원히 안 돈다"
     )
 
 
-def test_worker_image_is_never_pushed_to_a_registry_yet() -> None:
-    """워커 이미지가 **레지스트리에 올라가지 않는다**는 사실을 고정한다.
+def test_the_purge_loop_is_never_rarer_than_the_ingest_loop() -> None:
+    """🔒 파기가 인입보다 **드물면 안 된다**.
 
-    잡이 없다는 것과 이미지가 없다는 것은 다른 공백이고, 배포하려면 둘 다 필요하다.
-    `ingest-worker-smoke.yml` 은 build 후 그 자리에서 `docker run` 만 한다 —
-    `docker push` 도 `configure-docker` 도 없다(2026-08-19 실측).
+    🔴 파기는 법적 의무이고 비용이 0이다(모델을 안 부른다). 인입은 비싸고 느리다.
+    그래서 인입 주기를 늘릴 때 파기까지 같이 늘리는 실수가 자연스럽고, 그 실수는
+    **오류가 아니라 지연**으로만 나타난다 — 아무도 말하지 않는다.
     """
+    source = _source()
+
+    def _period(name: str) -> int:
+        line = next(ln for ln in source.splitlines() if ln.strip().startswith(f"{name}:"))
+        cron = line.split("|| ", 1)[1].split("}}", 1)[0].strip().strip("'")
+        minute = cron.split()[0]
+        return int(minute.split("/")[1]) if minute.startswith("*/") else 60
+
+    ingest = _period("OKF_INGEST_SCHEDULE")
+    purge = _period("OKF_PURGE_SCHEDULE")
+    assert purge <= ingest, (
+        f"파기 주기({purge}분)가 인입({ingest}분)보다 드물다. 파기는 비용 0이고 "
+        "GDPR 의무라 인입 뒤에 줄 세우지 않는다."
+    )
+
+
+def test_the_worker_image_is_built_from_its_own_dockerfile_and_pushed() -> None:
+    """✅ 이미지 공백도 닫혔다 — 잡과 **다른 공백**이라 따로 본다.
+
+    ⚠️ 잡이 있고 이미지가 없으면 배포가 실패하고, 이미지가 있고 잡이 없으면
+    업로드가 조용히 큐에 쌓인다. 증상이 정반대라 한 단언으로 묶지 않는다.
+
+    🔴 **API 이미지로 대신할 수 없다.** 워커 이미지는 MinerU 파서 모델을 빌드
+    시점에 굽고 LightRAG 스택을 핀한다 — 그것이 없으면 문서 한 건마다 수백 초의
+    다운로드가 붙거나(Cloud Run Job 은 인스턴스가 매번 새로 뜬다) 아예 실패한다.
+    """
+    source = _source()
+    assert "deploy/local/ingest-worker/Dockerfile" in source, (
+        "워커 이미지를 전용 Dockerfile 로 빌드하지 않는다 — API 이미지에는 파서가 없다"
+    )
+    assert "store-os-okf-worker" in source
+    assert "steps.worker_image.outputs.ref" in source, (
+        "잡이 워커 이미지의 **다이제스트**를 쓰지 않는다 — 태그로 배포하면 같은 이름이 "
+        "다른 바이트가 될 수 있다"
+    )
+
+
+def test_the_kp_write_dsn_reaches_only_the_okf_jobs() -> None:
+    """🥇 **쓰기 DSN 이 상시 표면으로 넓어지지 않는가.**
+
+    종전 이 자리에는 근거 없는 한 줄(파일 전체에 그 문자열이 없다는 단언)이
+    있었다. 그 단언의 **의도**는 *'API 서비스에 KP 쓰기 권한을 주지 않는다'* 이지
+    *'이 문자열이 파일에 없다'* 가 아니다 — 그래서 워커 잡을 더하는 정당한 변경이
+    그것을 터뜨렸다. 의도 쪽으로 좁힌다.
+
+    🔒 API 는 `KP_APP_DATABASE_URL`(**읽기**)만 받는다. 쓰기 DSN 은 인입·파기 잡
+    둘에만 붙는다.
+    """
+    source = _source()
+    api_deploy = source.split('gcloud run deploy "$API_SERVICE"', 1)[1].split("--quiet", 1)[0]
+    assert "KP_DATABASE_URL" not in api_deploy, (
+        "API 서비스가 KP **쓰기** DSN 을 받는다. 읽기는 `KP_APP_DATABASE_URL` 이고, "
+        "쓰기 권한은 인입 워커에만 있어야 한다."
+    )
+    assert "KP_DATABASE_URL=${KP_INGEST_SECRET_REF}" in source, (
+        "워커 잡에 KP 쓰기 DSN 이 없다 — 인입이 조립 단계에서 멈춘다"
+    )
+
+
+def test_the_okf_worker_image_is_not_vulnerability_gated_and_we_said_so() -> None:
+    """⚠️ **등재된 결정** — 워커 이미지에는 Trivy 차단을 걸지 않았다.
+
+    API 이미지는 HIGH/CRITICAL 에서 배포를 막는다. 워커 이미지는 torch·MinerU 등
+    수 GB 의 ML 스택이라 같은 게이트를 걸면 **우리가 고칠 수 없는 CVE 로 배포가
+    상시 막힌다.** 그것은 보안 판단이지 배선 판단이 아니므로 사람이 정해야 한다.
+
+    🔒 그래서 '안 걸었다'를 **문서 대신 테스트로** 적는다. 누가 게이트를 붙이면
+    이 단언이 빨개져 결정이 이뤄졌음을 알리고, 안 붙이는 동안에는 그 부재가
+    잊히지 않는다([[register-gaps-as-sensors]]).
+    """
+    source = _source()
+    scanned = source.split("trivy-action", 1)[1].split("image-ref:", 1)[1].splitlines()[0]
+    assert "steps.image.outputs.tag" in scanned, (
+        f"취약점 게이트가 API 이미지를 보지 않는다: {scanned.strip()}"
+    )
+    assert source.count("trivy-action") == 1, (
+        "워커 이미지에도 취약점 게이트가 생겼다. 좋은 일일 수 있지만 **결정**이다 — "
+        "ML 스택의 CVE 로 배포가 상시 막힐 수 있으므로, 붙였다면 예외 정책도 함께 "
+        "정하고 이 단언을 그 정책으로 바꿔라."
+    )
+
+
+def test_the_smoke_and_the_deploy_build_the_same_worker_image() -> None:
+    """🔒 CI 스모크와 운영 배포가 **같은 Dockerfile** 을 본다.
+
+    ⚠️ 갈리면 스모크는 계속 초록인데 운영 이미지만 조용히 달라진다 — 그리고 그
+    차이는 **프로덕션 첫 문서**에서만 드러난다. 워커 이미지는 파서 모델을 굽고
+    라이브러리를 핀하므로 차이가 곧 다른 결과다.
+
+    🔴 이 단언이 필요해진 것은 A10 이후다. 그전에는 스모크만 이 이미지를 빌드했고,
+    `INGEST_SMOKE_WORKFLOW` 는 *배포가 아직 이것을 push 하지 않는다*는 공백을
+    등재하는 데 쓰였다. 공백이 닫히면서 그 상수가 놀게 됐으므로 **드리프트**를
+    보게 바꾼다 — 쓰지 않는 상수는 다음 사람에게 '검사했다'로 읽힌다.
+    """
+    dockerfile = "deploy/local/ingest-worker/Dockerfile"
     smoke = INGEST_SMOKE_WORKFLOW.read_text(encoding="utf-8")
-    assert "docker build" in smoke, (
-        "스모크 워크플로가 이미지를 빌드하지 않는다 — 이 테스트의 대상이 사라졌다"
-    )
-    pushes = [token for token in ("docker push", "pkg.dev", "configure-docker") if token in smoke]
-    assert not pushes, (
-        f"워커 이미지가 레지스트리로 나가기 시작했다: {pushes}. "
-        "그렇다면 `test_okf_workers_have_no_production_job_yet` 도 함께 검토하라 — "
-        "이미지만 올리고 잡이 없으면 업로드가 조용히 큐에 쌓인다"
-    )
+    assert dockerfile in smoke, "스모크가 워커 Dockerfile 을 빌드하지 않는다"
+    assert dockerfile in _source(), "배포가 스모크와 다른 이미지를 만든다"

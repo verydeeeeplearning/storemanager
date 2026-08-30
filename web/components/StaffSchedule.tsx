@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import { AvailabilityForm } from '@/components/AvailabilityForm';
 import { pickDefaultStore } from '@/lib/staff-store';
 import {
   dayLabel,
@@ -33,6 +34,10 @@ type Load =
 export function StaffSchedule() {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [week] = useState(() => koreaWeek(new Date()));
+  // 🔒 근무 가능 입력을 내면 **버전이 오른다.** 다시 읽지 않으면 화면이 낡은
+  //    `expected_version` 을 들고 있다가 다음 제출에서 409 를 맞는다.
+  const [reloads, setReloads] = useState(0);
+  const reload = useCallback(() => setReloads((count) => count + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,7 +82,7 @@ export function StaffSchedule() {
       }
     })();
     return () => controller.abort();
-  }, [week.from, week.to]);
+  }, [week.from, week.to, reloads]);
 
   return (
     <>
@@ -87,7 +92,7 @@ export function StaffSchedule() {
         </h2>
 
         {load.kind === 'loading' ? (
-          <p className="reg-hint" role="status">근무표를 불러오는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">근무표를 불러오는 중입니다.</p>
         ) : load.kind === 'denied' ? (
           <p className="shell-warn">이 매장의 근무표를 볼 권한이 없습니다.</p>
         ) : load.kind === 'nostore' ? (
@@ -124,6 +129,19 @@ export function StaffSchedule() {
           </>
         )}
       </section>
+
+      {/* 🔴 이 폼이 없어서 `PUT …/availability/me` 는 **부를 수 없는 문**이었다.
+          상류가 "낼 수 있는 창" 을 줄 때만 그린다 — 창이 없는데 폼을 두면 낼 곳
+          없는 입력을 받게 되고, 그 실패는 다 채운 뒤에 온다. */}
+      {load.kind === 'ok'
+        ? load.schedule.availability.map((availability) => (
+          <AvailabilityForm
+            availability={availability}
+            key={availability.cycleId}
+            onSubmitted={reload}
+          />
+        ))
+        : null}
 
       {load.kind === 'ok' && load.schedule.vacancies.length > 0 ? (
         <section className="staff-card">

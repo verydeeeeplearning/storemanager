@@ -39,10 +39,11 @@ from src.domain.interfaces.ports import (
 )
 from src.domain.services.automation import validate_automation
 from src.domain.services.capability_catalog import require_capability, risk_tier_exceeds
+from src.domain.services.cron_schedule import parse_cron
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import is_tenant_wide
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
-from src.infrastructure.runtime.executable_digest import current_executable_digest
+from src.infrastructure.runtime.automation_snapshots import frozen_automation_snapshots
 
 _log = logging.getLogger("storeos.api.automation")
 
@@ -55,7 +56,6 @@ _ADMIN_ROLES = frozenset({"owner", "hq_admin"})
 `store_manager` 가 여기 없으므로 그 결정이 성립한다 — 고정 테스트는
 `test_automation_registry_api_pg.py` 의 `manager-a → 403` 이다.
 """
-_REGISTRY_VERSION = "automation-registry-v1"
 
 
 class AutomationRegistryNotFound(Exception):
@@ -226,58 +226,21 @@ def _frozen_snapshots(
     store_id: str | None,
     trigger_kind: TriggerKind,
 ) -> tuple[RuntimeIdentity, PolicySnapshotRef]:
-    """Freeze local registry metadata; it is not a capability-runtime invocation."""
+    """Freeze local registry metadata; it is not a capability-runtime invocation.
 
-    base = f"automation-registry:{automation_id}"
-    snapshot_hash = hashlib.sha256(
-        f"{identity.tenant_id}:{automation_id}:{_REGISTRY_VERSION}".encode()
-    ).hexdigest()
-    runtime = RuntimeIdentity(
+    🔒 **본체는 `runtime/automation_snapshots.py` 가 소유한다**(PLAN_60 P2.4). 기본 자동화
+    프로비저너가 같은 스냅샷을 필요로 하는데, 복사하면 `executable_digest` 를 싣는 자리가
+    둘이 되고 갈리는 날의 증상은 *"어떤 자동화만 run 이 안 생긴다"* 뿐이다.
+    """
+
+    return frozen_automation_snapshots(
         tenant_id=identity.tenant_id,
-        store_id=store_id,
         actor_id=identity.actor_id,
         actor_role=identity.role,
-        session_id=f"{base}:session",
-        thread_id=f"{base}:thread",
-        run_id=f"{base}:run",
-        trace_id=f"{base}:trace",
-        event_id=f"{base}:event",
-        idempotency_key=f"{base}:registry",
-        graph_version=_REGISTRY_VERSION,
-        executable_digest=current_executable_digest(),
-        prompt_version=_REGISTRY_VERSION,
-        agent_version=_REGISTRY_VERSION,
-        model_name=None,
-        tool_registry_version=_REGISTRY_VERSION,
-        model_policy_version=_REGISTRY_VERSION,
-        policy_version=_REGISTRY_VERSION,
-        okf_commit_sha=_REGISTRY_VERSION,
-        ruleset_version=_REGISTRY_VERSION,
-        auth_type=(
-            "platform_service_account" if trigger_kind is TriggerKind.SCHEDULE else "on_behalf_of"
-        ),
-        caller_actor_id=identity.actor_id,
+        automation_id=automation_id,
+        store_id=store_id,
+        trigger_kind=trigger_kind,
     )
-    policy = PolicySnapshotRef(
-        tenant_id=identity.tenant_id,
-        snapshot_hash=snapshot_hash,
-        policy_version=_REGISTRY_VERSION,
-        tool_registry_version=_REGISTRY_VERSION,
-        model_policy_version=_REGISTRY_VERSION,
-        tool_policy_version=_REGISTRY_VERSION,
-        budget_policy_version=_REGISTRY_VERSION,
-        approval_policy_version=_REGISTRY_VERSION,
-        data_classification_policy_ref=f"policy:{_REGISTRY_VERSION}:classification",
-        redaction_policy_ref=f"policy:{_REGISTRY_VERSION}:redaction",
-        trace_policy_ref=f"policy:{_REGISTRY_VERSION}:trace",
-        delegation_policy_ref=f"delegation-policy:automation-registry:{automation_id}",
-        delegation_policy_version=1,
-        delegation_policy_hash=hashlib.sha256(f"{base}:delegation:v1".encode()).hexdigest(),
-        compiled_authorization_digest="sha256:"
-        + hashlib.sha256(f"{base}:no-action-authority:v1".encode()).hexdigest(),
-        revocation_epoch=0,
-    )
-    return runtime, policy
 
 
 class PostgresAutomationService:
@@ -367,6 +330,13 @@ class PostgresAutomationService:
         if trigger_kind is TriggerKind.SCHEDULE:
             if cron_expr is None or not cron_expr.strip() or event_name is not None:
                 raise InvalidValue("schedule automation requires only cron_expr")
+            # 🔴 **여태 "비어 있지 않다" 만 봤다** — `"매일 아침"` 도 저장됐다. 읽는 쪽이
+            #    없어서 무해했는데, 스케줄러(PLAN_60 P2.7)가 그것을 처음 읽는다.
+            #    쓰는 자리에서 막지 않으면 그 자동화는 **영원히 발화하지 않으면서** 등록부
+            #    에는 멀쩡히 보인다([[readers-without-a-writer]] 의 반대편).
+            # 🔒 스케줄러와 **같은 파서**를 쓴다 — 둘이 갈리면 저장은 되는데 안 도는
+            #    표현식이 다시 생긴다.
+            parse_cron(cron_expr)
             return
         if trigger_kind is TriggerKind.EVENT:
             if event_name is None or not event_name.strip() or cron_expr is not None:

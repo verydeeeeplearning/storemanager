@@ -6,7 +6,7 @@ M5 status: MON-03 async dossier Deep Agents lifecycle is active; general-purpose
 > **PLAN_39 status: M0.1~M6 production code path implemented; 아래 센서와 최종 gate 결과로 판정한다.**
 > 이 하네스는 **PLAN_01·PLAN_06 + 각 capability(PLAN_03/04/05/05B) Phase 5**의 RED 단계를 정확한 경로로 미리 깐 것이다.
 
-Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐다. `test/unit/phase2/`는 순수 domain/use-case 규칙, `test/integration/test_phase2_platform_schema.py`는 로컬 schema/JWT/RLS, FastAPI composition root는 runtime approval CAS→approval-linked outbox→run resume, control/quota, signed POS webhook, eval/promotion/canary, growth/internal-operation, dashboard, automation registry를 연결한다. `e2e/tests/`와 web/mobile typecheck는 runtime approval·대시보드 inspector·직원 출퇴근/업무/동의 표면을 센싱한다. 이 GREEN은 **로컬 DB/API 경계**의 증거일 뿐, hosted 배포나 외부 공급자 실행의 완료를 뜻하지 않는다. PLAN_21은 PLAN_35/36으로 superseded 상태를 유지한다. 활성 `awaiting_impl` RED는 다시 **0개**다(2026-08-15). PLAN_46 **F-13**이 RED 2건을 세웠다가 같은 세션에 해소했다 — `_messages_payload`·`_to_messages` 양쪽이 도구 대화 필드를 버려서 툴을 부른 뒤 **두 번째 모델 호출**이 `KeyError: 'tool_call_id'`로 죽었다. C2는 한 턴만 재므로 이 칸을 보지 못했다. 지금은 `test/unit/agents/test_message_roundtrip.py`(왕복 보존)와 `test/security/test_tool_call_payload_scan.py`(도구 인자가 PII 스캔을 지나는가 + OpenAI 형상을 payload에 쓰지 않는 이유)가 함께 지킨다. PLAN_46 Phase 1이 컨테이너 배선 결함 2건을 RED로 세웠고 Phase 2·3이 배선하며 마커를 제거했다 — `test/harness/test_agent_container_wiring.py`는 이제 **회귀가드**로 상시 GREEN이다(배선을 되돌리거나 도너가 새 포트를 추가하면 빨개진다). 짝이 되는 `test/harness/test_donor_reachability.py`는 도너 미도달 집합을 의도 목록과 양방향 대조하고, ModelGateway를 우회하는 도너 모듈이 도달 가능해지면 실패한다. 세 번째 짝인 `test/harness/test_langchain_ecosystem.py`(상시 GREEN, 13건)는 **LangChain 생태계 계약**을 설치본에서 직접 확인한다 — 선언(`pyproject.toml`)과 설치본 정합, 우리가 의존하는 심볼·인자(`ToolStrategy`·`ProviderStrategy`·`create_agent(response_format=)`·`create_deep_agent`)의 실재, 도메인 파생 JSON 스키마가 프레임워크 바인딩을 통과하는지. 규약 정본은 `AGENTS.md` §LangChain Ecosystem 우선. 아직 만족시키지 못한 계약은 `_KNOWN_GAPS` 대장에 **소유 PLAN과 함께** 등록되고, 공백이 메워지면 센서가 빨개져 항목 삭제를 강제한다 — **현재 0건**(F-11이 Phase 3B에서 해소되며 센서가 실제로 빨개져 갱신을 강제했고, 같은 자리가 회귀가드로 뒤집혔다). 모델 경계의 도구·구조화 출력 채널은 `test/unit/model/test_provider_tool_channel.py`(상류: 실 provider가 `bind_tools`로 스키마를 걸고 3-튜플을 돌려주는가)·`test/unit/agents/test_structured_output_channel.py`(하류: `structured_response`가 실제로 나오는가, 예산이 스키마를 세는가)·`test/unit/agents/test_agent_tool_roundtrip.py`(**실 조립 end-to-end** — `build_container`→`build_patrol_agent`→seam→실 게이트웨이→실 provider, HTTP 한 지점에서만 멈춘다)가 함께 지킨다. PLAN_46 Phase 7(신원 3축)은 네 파일이 지킨다: `test/unit/domain/test_identity_axes.py`(축 경계·평평한 직렬화 왕복·`UNPINNED_NO_GRAPH`가 지어낸 핀을 대체했는지 — composition이 다시 `"g1"`을 심으면 빨개진다), `test/unit/kernel/test_tool_policy_graph_pin.py`(R0/R1 면제·**R2+ 필수**·반쪽 핀 거부, 그리고 **공허한 일치 금지** — tenant를 지닌 정책은 부재를 선언할 수 없다), `test/unit/agents/test_donor_tool_registry.py`(도달 가능한 도너 도구 7종의 canonical spec·H-13 티어 배정표·주입 권위가 모델 인자로 새지 않는지), `test/unit/agents/test_mcp_tier_gate.py`(R2+는 MCP 경계에서 실행되지 않고 job handle을 돌려준다 — **등록 경로를 실제로 통과시켜** 확인한다). PLAN_46 종료 후 자기점검(2026-08-15)이 **조립 이음매** 두 건을 더 세웠다: `test/integration/agents/test_source_watch_assembly.py`(상시 실행 — 네트워크 드라이버만 대역, 나머지는 실 PG·RLS·읽는 쪽까지 실물. 소스 감시는 부품이 M32~M35로 전부 덮여 있었지만 그것들을 **묶는** `composition.run_source_watch`는 호출자·테스트가 둘 다 0건이었다. 성공 주기가 읽는 축의 정지 판정을 뒤집는 교차를 단언한다 — 두 축을 잇는 유일한 테스트다. 짝인 `test/integration/test_source_watch_live.py`는 실 키가 있을 때 상류 `apply_end` 형식 가정을 잰다)와 `test/harness/test_env_key_parity.py::test_no_key_is_documented_as_an_empty_value_with_a_trailing_comment`(`.env.example`에 `KEY=  # 설명` 형태 금지 — python-dotenv·pydantic-settings는 **주석을 값으로** 읽고 `uv --env-file`은 빈 값으로 읽는다. 47줄이 그 형태였고 거기 크레덴셜 5개가 있어 `cp .env.example .env`만으로 `use_tavily`가 True가 됐다). 같은 세션에서 **트레이스 싱크를 self-host Langfuse로 단일화**했고(사용자 판정, AGENTS.md §5) 두 센서가 이를 지킨다: `test/unit/observability/test_trace_schema.py`(속성 이름이 `storeos.*` + 매핑 필드 `langfuse.session.id`이며 — 🔒 **싱크 교체가 정보를 넓히지 않는다**: `actor_id`·`actor_role`은 이전에도 지금도 미노출이고 `langfuse.user.id`를 주지 않는다. 벤더 접두사 금지도 함께 고정한다)와 `test/integration/test_otel_exporter.py::TestOtlpAuthHeadersComeFromOneSource`(OTLP Basic auth를 `LANGFUSE_*`에서 **파생** — 손으로 넣으면 같은 키가 두 출처가 되어 갱신 때 트레이스가 조용히 401로 죽는다. 명시 `OTEL_EXPORTER_OTLP_HEADERS`가 이기고, 비-Langfuse endpoint는 파생하지 않으며, 키 부재는 경고를 남긴다). **PLAN_48(D10 온보딩 인증 제거, 2026-08-16)** 은 문서 결정을 스키마 센서로 못박았다 — `test/harness/test_no_blocking_uniqueness.py`(상시 GREEN, 4건)는 마이그레이션 전량에서 UNIQUE를 뽑아 🔒 **금지 컬럼**(`canonical_key`·`address_normalized`·`phone_hash`)과 **금지 이름**(`uq_store_claims_single_active`·`uq_biz_verif_active`)에 닿으면 실패시킨다. 인증을 제거하면 악용 방어 3건(어뷰저 등록·알바 선점·관리주체 무통지 이관)이 근거를 잃는데, 셋의 뿌리가 `canonical_key UNIQUE`가 만드는 **전역 단일 ACTIVE Claim이라는 희소 자원**이었다 — 자원을 안 만들면 경합이 없다. 문제는 `UNIQUE`가 개발자에게 자연스러운 선택이라 결정이 조용히 뒤집히기 쉽고, 그 실패가 우리 테스트가 아니라 **고객 등록 화면에서**(분점·양수도·동명이인 등록 불가) 나타난다는 것이다. 그래서 컬럼이 생기기 **전에** 문지기를 세웠다. 공허한 통과 방지로 인벤토리 비어있지 않음 + **양성 대조**(파서가 실재하는 `tenant_id,id`·`tenant_id,staff_id` UNIQUE를 실제로 찾아낸다 — 파서가 고장 나면 금지 항목도 못 찾으므로 대조가 없으면 센서 전체가 무의미하다)를 함께 걸었고, **뮤테이션 4회로 실측**했다(금지 3종 전부 탐지 · 무해한 `stores(tenant_id, name)` UNIQUE는 통과 — 과탐 없음). 같은 결정으로 `src/domain/services/business_verification.py`와 그 테스트가 제거됐다 — 판정할 정책이 사라지면 판정기도 사라진다. 반면 `BusinessRegistrationCheck` DTO와 `NtsBusinessDriver`는 PLAN_02 드라이버 계약이라 **남는다**(`test_runtime_contracts.py:199`가 검증하는 것은 도메인 서비스가 아니라 DTO다). **PLAN_50(정제 요약 저장소, 2026-08-17)** 은 네 층 48건을 세웠다 — 사고·고객문의 인입이 `redacted:` 참조를 **필수**로 받는데 그것이 가리키는 텍스트를 저장하는 곳이 레포에 **0건**이었다(에이전트 경로마저 `f"redacted:{dedupe_key}"`로 dangling ref를 만든다). `test/unit/domain/test_redacted_summary.py`(27건)의 요점은 거부 규칙이 아니라 **양성 대조**다: `119`·`3번 냉장고`·`-18도`·`재부팅 3회`가 통과해야 한다 — 숫자를 통째로 막는 구현으로 후퇴하면 PII는 막히지만 **사고를 설명할 수 없게 되고**, 그건 기능이 없는 것만 못하다. 같은 파일이 **알려진 한계 2건**(한국어 인명 미탐지·한국어 지시문 미탐지)을 실패가 아니라 고정된 사실로 적어, 다음 사람이 보장 범위를 오해하지 않게 한다. `test/unit/api/test_redacted_summary_api.py`(10건)는 **DB를 건드리면 `AssertionError`를 던지는 연결 팩토리**로 역할 검사·본문 거부가 연결을 여는 것보다 **앞**임을 증명한다(뒤에서 하면 거부한 원문이 쿼리 로그에 남고 인가 없는 호출이 DB 왕복을 얻는다) — 주석으로만 적었으면 다음 리팩터에서 조용히 뒤집힌다. `test/integration/test_redacted_summary_pg.py`(7건)는 계획에 없던 층인데, 유닛(가짜 서비스)과 security(직접 SQL) 어느 쪽도 **API를 통과한 저장**을 보지 않아 딱 그 구멍이 있었다 — 핵심 단언은 "거부했다"가 아니라 **"쓰이지 않았다"**(`count(*)==0`)다. `test/security/test_redacted_summary_rls.py`(4건)는 cross-tenant 불가시·`WITH CHECK` 심기 방지·**추가 전용**(UPDATE/DELETE 모두 `InsufficientPrivilege`)·복합 FK를 잰다. 마이그레이션 `0078`의 CHECK은 `length`가 아니라 **`octet_length`**다 — `length`는 문자 수라 한글 2000자(6000바이트)를 허용해 도메인 한도와 어긋나고, **DB는 받고 도메인은 거부하는 값**이 생긴다. **PLAN_51 Phase 0·1(Langfuse 관측 완결, 2026-08-17)** 은 관을 넓히기 전에 **유출을 줄이고 목적지를 고정**했다 — 순서를 이렇게 잡은 이유는 교차 검토가 계획 자체에서 PII 유출 지시를 찾았기 때문이다(`review_plan51_SYNTHESIS.md` F-1). `_safe_ref`는 *"콜론 있고 공백 없으면 이미 ref"*로 판정했는데 이 레포의 정본 직렬화가 `separators=(",", ":")`라 **압축 JSON이 그 조건을 만족했고**, `payload_ref`는 `data_class`와 무관하게 **무조건** export되는 유일한 속성이다. 즉 통과형 조건 하나가 가장 넓은 채널의 유일한 문지기였다 — 실측으로 `{"name":…,"phone":"010…"}`·`hong@example.com:010-1234-5678`· `owner:sk-live-…`·`note:hong@example.com` 4/4가 무변환 통과했다. `test/security/test_trace_ref_opacity.py`(33건)는 화이트리스트 반전을 고정하고, **짝 센서**가 파이썬 정규식 문자열이 마이그레이션 `0079`에 6회(ref 컬럼 수) 등장하는지 대조한다 — 이 설계의 유일한 실패 모드가 **한쪽만 고치는 것**이라서다(한쪽만 고치면 DB가 받는데 파이썬이 해싱하거나, 파이썬이 통과시키는데 DB가 거부해 tick이 죽는다). `test/integration/test_trace_ref_opacity_pg.py`(7건)는 실 Postgres가 정말 거부하는지 본다. 🔒 **PII 패턴 검사는 DB에 넣지 않았다** — 정상 ref 오탐이 INSERT 실패가 되고 그건 `tick.py:196-206`의 lease 반납+재raise로 **결정론적 무한 재시도**가 된다. `test/security/test_trace_sink_destination.py`(14건)는 `AGENTS.md §5`의 self-host 결정을 코드로 만든다 — 그전까지 강제 코드가 **0줄**이라 `https://cloud.langfuse.com/api/public/otel`이 경로 검사를 통과하고 **Basic 인증까지 붙어** 정상 전송됐다(실측). 벤더 SaaS 도메인은 allowlist로도 열리지 않고, prod에서 `STOREOS_TRACE_SINK_HOSTS` 미설정은 **조립 실패**다. `test/security/test_trace_tenant_optout.py`(4건)는 3층을 관통하는 `tenant_trace_enabled`에 production 공급자가 **0건**이었던 것을 닫는다 — 옵션 인자를 아무도 넘기지 않으면 그건 미설정이 아니라 *"전 테넌트 항상 국외 전송"*이라는 **동작**이다. ⚠️ 이 파일은 처음에 **잘못된 이유로 통과했다**: 빌더 기본 `trace_policy_ref="tp1"`이 도메인 allowlist에 없어 `prepare_trace_export`가 ValueError를 내고 `_fan_out`이 삼켜 export 다리가 애초에 안 열렸다 — 실 정책 ref로 바꿔 *"기본 테넌트는 나간다"*를 함께 단언해 차이가 옵트아웃 때문임을 고정했다. Phase 1은 **계측 층을 옮겼다**: `test/unit/observability/test_span_export_visibility.py`(4건)의 핵심 단언은 `sink.export(...) is True` **이면서** `counts.failed == 1`이다 — `BatchSpanProcessor`가 span을 큐에 넣고 True를 돌려주므로 401·타임아웃은 **워커 스레드**에서 일어나고, 발행 경로(`_fan_out`)에 계측을 달면 영원히 0을 센다. 그래서 `CountingSpanExporter`가 `BatchSpanProcessor` **안쪽**에 들어간다. 로그에는 `span_id`(조인 키)와 예외 **타입**만 남긴다 — psycopg 예외 문자열에는 컬럼 값이 실린다(실측 `Key (email)=(hong@example.com)`). 실 스모크에서 틀린 키의 실패 모드는 깔끔한 401이 아니라 **10초 read timeout**이었다. `test/unit/observability/test_trace_record_is_not_fatal.py`(5건)는 SC-7이 미래 위험이 아니라 **현존 위반**임을 고정한다 — `fail_closed=False`는 export 다리만 지배하고 raise 지점 대부분이 그 앞(`_validate_envelope`·`register_baseline`· 내구 저장소)이다. `record` 계약은 그대로 두고(삼키면 A-6 baseline 보호가 사라진다) 호출 지점만 `record_guarded`로 봉쇄하며, **AST 짝 센서**가 `build_agent_tick_driver`의 `tracer.*` 호출이 `record_guarded`뿐임을 강제한다(호출자가 기억해야 하는 규약은 지켜지지 않는다). 🔒 두 Phase 1 파일에 **`readiness` 마커를 달지 않았다** — 그 마커는 `readiness_manifest.json`(32개 큐레이션 게이트)의 정확집합 센서에 등재돼야 하고 등재는 곧 blocking 게이트+소유자 선언이다. readiness 3상태 설계는 PLAN_51 Phase 7이 소유한다.
+Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐다. `test/unit/phase2/`는 순수 domain/use-case 규칙, `test/integration/test_phase2_platform_schema.py`는 로컬 schema/JWT/RLS, FastAPI composition root는 runtime approval CAS→approval-linked outbox→run resume, control/quota, signed POS webhook, eval/promotion/canary, growth/internal-operation, dashboard, automation registry를 연결한다. `e2e/tests/`와 web/mobile typecheck는 runtime approval·대시보드 inspector·직원 출퇴근/업무/동의 표면을 센싱한다. 이 GREEN은 **로컬 DB/API 경계**의 증거일 뿐, hosted 배포나 외부 공급자 실행의 완료를 뜻하지 않는다. PLAN_21은 PLAN_35/36으로 superseded 상태를 유지한다. 활성 `awaiting_impl` RED는 **1개**다(2026-08-30) — `test/readiness/test_prod_assembly.py::test_prod_assembly_succeeds_with_reviewed_artifacts`(PLAN_60 P1.4). 🔴 그 1건이 §1 종착점 T1(*"`APP_ENV=prod` 로 앱이 조립된다"*)이라 **자동 skip 되는 동안 그 문장은 한 번도 초록이었던 적이 없다**; 활성 단언은 그 반대를 고정하는 `test_payment_adapter_is_the_first_code_gap`이고 매니페스트가 둘을 `release_claim_allowed`로 가른다(공백 등재는 초록이 곧 미준비다). 2026-08-15~08-29 사이에는 0개였다. PLAN_46 **F-13**이 RED 2건을 세웠다가 같은 세션에 해소했다 — `_messages_payload`·`_to_messages` 양쪽이 도구 대화 필드를 버려서 툴을 부른 뒤 **두 번째 모델 호출**이 `KeyError: 'tool_call_id'`로 죽었다. C2는 한 턴만 재므로 이 칸을 보지 못했다. 지금은 `test/unit/agents/test_message_roundtrip.py`(왕복 보존)와 `test/security/test_tool_call_payload_scan.py`(도구 인자가 PII 스캔을 지나는가 + OpenAI 형상을 payload에 쓰지 않는 이유)가 함께 지킨다. PLAN_46 Phase 1이 컨테이너 배선 결함 2건을 RED로 세웠고 Phase 2·3이 배선하며 마커를 제거했다 — `test/harness/test_agent_container_wiring.py`는 이제 **회귀가드**로 상시 GREEN이다(배선을 되돌리거나 도너가 새 포트를 추가하면 빨개진다). 짝이 되는 `test/harness/test_donor_reachability.py`는 도너 미도달 집합을 의도 목록과 양방향 대조하고, ModelGateway를 우회하는 도너 모듈이 도달 가능해지면 실패한다. 세 번째 짝인 `test/harness/test_langchain_ecosystem.py`(상시 GREEN, 13건)는 **LangChain 생태계 계약**을 설치본에서 직접 확인한다 — 선언(`pyproject.toml`)과 설치본 정합, 우리가 의존하는 심볼·인자(`ToolStrategy`·`ProviderStrategy`·`create_agent(response_format=)`·`create_deep_agent`)의 실재, 도메인 파생 JSON 스키마가 프레임워크 바인딩을 통과하는지. 규약 정본은 `AGENTS.md` §LangChain Ecosystem 우선. 아직 만족시키지 못한 계약은 `_KNOWN_GAPS` 대장에 **소유 PLAN과 함께** 등록되고, 공백이 메워지면 센서가 빨개져 항목 삭제를 강제한다 — **현재 0건**(F-11이 Phase 3B에서 해소되며 센서가 실제로 빨개져 갱신을 강제했고, 같은 자리가 회귀가드로 뒤집혔다). 모델 경계의 도구·구조화 출력 채널은 `test/unit/model/test_provider_tool_channel.py`(상류: 실 provider가 `bind_tools`로 스키마를 걸고 3-튜플을 돌려주는가)·`test/unit/agents/test_structured_output_channel.py`(하류: `structured_response`가 실제로 나오는가, 예산이 스키마를 세는가)·`test/unit/agents/test_agent_tool_roundtrip.py`(**실 조립 end-to-end** — `build_container`→`build_patrol_agent`→seam→실 게이트웨이→실 provider, HTTP 한 지점에서만 멈춘다)가 함께 지킨다. PLAN_46 Phase 7(신원 3축)은 네 파일이 지킨다: `test/unit/domain/test_identity_axes.py`(축 경계·평평한 직렬화 왕복·`UNPINNED_NO_GRAPH`가 지어낸 핀을 대체했는지 — composition이 다시 `"g1"`을 심으면 빨개진다), `test/unit/kernel/test_tool_policy_graph_pin.py`(R0/R1 면제·**R2+ 필수**·반쪽 핀 거부, 그리고 **공허한 일치 금지** — tenant를 지닌 정책은 부재를 선언할 수 없다), `test/unit/agents/test_donor_tool_registry.py`(도달 가능한 도너 도구 7종의 canonical spec·H-13 티어 배정표·주입 권위가 모델 인자로 새지 않는지), `test/unit/agents/test_mcp_tier_gate.py`(R2+는 MCP 경계에서 실행되지 않고 job handle을 돌려준다 — **등록 경로를 실제로 통과시켜** 확인한다). PLAN_46 종료 후 자기점검(2026-08-15)이 **조립 이음매** 두 건을 더 세웠다: `test/integration/agents/test_source_watch_assembly.py`(상시 실행 — 네트워크 드라이버만 대역, 나머지는 실 PG·RLS·읽는 쪽까지 실물. 소스 감시는 부품이 M32~M35로 전부 덮여 있었지만 그것들을 **묶는** `composition.run_source_watch`는 호출자·테스트가 둘 다 0건이었다. 성공 주기가 읽는 축의 정지 판정을 뒤집는 교차를 단언한다 — 두 축을 잇는 유일한 테스트다. 짝인 `test/integration/test_source_watch_live.py`는 실 키가 있을 때 상류 `apply_end` 형식 가정을 잰다)와 `test/harness/test_env_key_parity.py::test_no_key_is_documented_as_an_empty_value_with_a_trailing_comment`(`.env.example`에 `KEY=  # 설명` 형태 금지 — python-dotenv·pydantic-settings는 **주석을 값으로** 읽고 `uv --env-file`은 빈 값으로 읽는다. 47줄이 그 형태였고 거기 크레덴셜 5개가 있어 `cp .env.example .env`만으로 `use_tavily`가 True가 됐다). 같은 세션에서 **트레이스 싱크를 self-host Langfuse로 단일화**했고(사용자 판정, AGENTS.md §5) 두 센서가 이를 지킨다: `test/unit/observability/test_trace_schema.py`(속성 이름이 `storeos.*` + 매핑 필드 `langfuse.session.id`이며 — 🔒 **싱크 교체가 정보를 넓히지 않는다**: `actor_id`·`actor_role`은 이전에도 지금도 미노출이고 `langfuse.user.id`를 주지 않는다. 벤더 접두사 금지도 함께 고정한다)와 `test/integration/test_otel_exporter.py::TestOtlpAuthHeadersComeFromOneSource`(OTLP Basic auth를 `LANGFUSE_*`에서 **파생** — 손으로 넣으면 같은 키가 두 출처가 되어 갱신 때 트레이스가 조용히 401로 죽는다. 명시 `OTEL_EXPORTER_OTLP_HEADERS`가 이기고, 비-Langfuse endpoint는 파생하지 않으며, 키 부재는 경고를 남긴다). **PLAN_48(D10 온보딩 인증 제거, 2026-08-16)** 은 문서 결정을 스키마 센서로 못박았다 — `test/harness/test_no_blocking_uniqueness.py`(상시 GREEN, 4건)는 마이그레이션 전량에서 UNIQUE를 뽑아 🔒 **금지 컬럼**(`canonical_key`·`address_normalized`·`phone_hash`)과 **금지 이름**(`uq_store_claims_single_active`·`uq_biz_verif_active`)에 닿으면 실패시킨다. 인증을 제거하면 악용 방어 3건(어뷰저 등록·알바 선점·관리주체 무통지 이관)이 근거를 잃는데, 셋의 뿌리가 `canonical_key UNIQUE`가 만드는 **전역 단일 ACTIVE Claim이라는 희소 자원**이었다 — 자원을 안 만들면 경합이 없다. 문제는 `UNIQUE`가 개발자에게 자연스러운 선택이라 결정이 조용히 뒤집히기 쉽고, 그 실패가 우리 테스트가 아니라 **고객 등록 화면에서**(분점·양수도·동명이인 등록 불가) 나타난다는 것이다. 그래서 컬럼이 생기기 **전에** 문지기를 세웠다. 공허한 통과 방지로 인벤토리 비어있지 않음 + **양성 대조**(파서가 실재하는 `tenant_id,id`·`tenant_id,staff_id` UNIQUE를 실제로 찾아낸다 — 파서가 고장 나면 금지 항목도 못 찾으므로 대조가 없으면 센서 전체가 무의미하다)를 함께 걸었고, **뮤테이션 4회로 실측**했다(금지 3종 전부 탐지 · 무해한 `stores(tenant_id, name)` UNIQUE는 통과 — 과탐 없음). 같은 결정으로 ~~`src/domain/services/business_verification.py`~~와 그 테스트가 제거됐다 — 판정할 정책이 사라지면 판정기도 사라진다. 반면 `BusinessRegistrationCheck` DTO와 `NtsBusinessDriver`는 PLAN_02 드라이버 계약이라 **남는다**(`test_runtime_contracts.py:199`가 검증하는 것은 도메인 서비스가 아니라 DTO다). **PLAN_50(정제 요약 저장소, 2026-08-17)** 은 네 층 48건을 세웠다 — 사고·고객문의 인입이 `redacted:` 참조를 **필수**로 받는데 그것이 가리키는 텍스트를 저장하는 곳이 레포에 **0건**이었다(에이전트 경로마저 `f"redacted:{dedupe_key}"`로 dangling ref를 만든다). `test/unit/domain/test_redacted_summary.py`(27건)의 요점은 거부 규칙이 아니라 **양성 대조**다: `119`·`3번 냉장고`·`-18도`·`재부팅 3회`가 통과해야 한다 — 숫자를 통째로 막는 구현으로 후퇴하면 PII는 막히지만 **사고를 설명할 수 없게 되고**, 그건 기능이 없는 것만 못하다. 같은 파일이 **알려진 한계 2건**(한국어 인명 미탐지·한국어 지시문 미탐지)을 실패가 아니라 고정된 사실로 적어, 다음 사람이 보장 범위를 오해하지 않게 한다. `test/unit/api/test_redacted_summary_api.py`(10건)는 **DB를 건드리면 `AssertionError`를 던지는 연결 팩토리**로 역할 검사·본문 거부가 연결을 여는 것보다 **앞**임을 증명한다(뒤에서 하면 거부한 원문이 쿼리 로그에 남고 인가 없는 호출이 DB 왕복을 얻는다) — 주석으로만 적었으면 다음 리팩터에서 조용히 뒤집힌다. `test/integration/test_redacted_summary_pg.py`(7건)는 계획에 없던 층인데, 유닛(가짜 서비스)과 security(직접 SQL) 어느 쪽도 **API를 통과한 저장**을 보지 않아 딱 그 구멍이 있었다 — 핵심 단언은 "거부했다"가 아니라 **"쓰이지 않았다"**(`count(*)==0`)다. `test/security/test_redacted_summary_rls.py`(4건)는 cross-tenant 불가시·`WITH CHECK` 심기 방지·**추가 전용**(UPDATE/DELETE 모두 `InsufficientPrivilege`)·복합 FK를 잰다. 마이그레이션 `0078`의 CHECK은 `length`가 아니라 **`octet_length`**다 — `length`는 문자 수라 한글 2000자(6000바이트)를 허용해 도메인 한도와 어긋나고, **DB는 받고 도메인은 거부하는 값**이 생긴다. **PLAN_51 Phase 0·1(Langfuse 관측 완결, 2026-08-17)** 은 관을 넓히기 전에 **유출을 줄이고 목적지를 고정**했다 — 순서를 이렇게 잡은 이유는 교차 검토가 계획 자체에서 PII 유출 지시를 찾았기 때문이다(`review_plan51_SYNTHESIS.md` F-1). `_safe_ref`는 *"콜론 있고 공백 없으면 이미 ref"*로 판정했는데 이 레포의 정본 직렬화가 `separators=(",", ":")`라 **압축 JSON이 그 조건을 만족했고**, `payload_ref`는 `data_class`와 무관하게 **무조건** export되는 유일한 속성이다. 즉 통과형 조건 하나가 가장 넓은 채널의 유일한 문지기였다 — 실측으로 `{"name":…,"phone":"010…"}`·`hong@example.com:010-1234-5678`· `owner:sk-live-…`·`note:hong@example.com` 4/4가 무변환 통과했다. `test/security/test_trace_ref_opacity.py`(33건)는 화이트리스트 반전을 고정하고, **짝 센서**가 파이썬 정규식 문자열이 마이그레이션 `0079`에 6회(ref 컬럼 수) 등장하는지 대조한다 — 이 설계의 유일한 실패 모드가 **한쪽만 고치는 것**이라서다(한쪽만 고치면 DB가 받는데 파이썬이 해싱하거나, 파이썬이 통과시키는데 DB가 거부해 tick이 죽는다). `test/integration/test_trace_ref_opacity_pg.py`(7건)는 실 Postgres가 정말 거부하는지 본다. 🔒 **PII 패턴 검사는 DB에 넣지 않았다** — 정상 ref 오탐이 INSERT 실패가 되고 그건 `tick.py:196-206`의 lease 반납+재raise로 **결정론적 무한 재시도**가 된다. `test/security/test_trace_sink_destination.py`(14건)는 `AGENTS.md §5`의 self-host 결정을 코드로 만든다 — 그전까지 강제 코드가 **0줄**이라 `https://cloud.langfuse.com/api/public/otel`이 경로 검사를 통과하고 **Basic 인증까지 붙어** 정상 전송됐다(실측). 벤더 SaaS 도메인은 allowlist로도 열리지 않고, prod에서 `STOREOS_TRACE_SINK_HOSTS` 미설정은 **조립 실패**다. `test/security/test_trace_tenant_optout.py`(4건)는 3층을 관통하는 `tenant_trace_enabled`에 production 공급자가 **0건**이었던 것을 닫는다 — 옵션 인자를 아무도 넘기지 않으면 그건 미설정이 아니라 *"전 테넌트 항상 국외 전송"*이라는 **동작**이다. ⚠️ 이 파일은 처음에 **잘못된 이유로 통과했다**: 빌더 기본 `trace_policy_ref="tp1"`이 도메인 allowlist에 없어 `prepare_trace_export`가 ValueError를 내고 `_fan_out`이 삼켜 export 다리가 애초에 안 열렸다 — 실 정책 ref로 바꿔 *"기본 테넌트는 나간다"*를 함께 단언해 차이가 옵트아웃 때문임을 고정했다. Phase 1은 **계측 층을 옮겼다**: `test/unit/observability/test_span_export_visibility.py`(4건)의 핵심 단언은 `sink.export(...) is True` **이면서** `counts.failed == 1`이다 — `BatchSpanProcessor`가 span을 큐에 넣고 True를 돌려주므로 401·타임아웃은 **워커 스레드**에서 일어나고, 발행 경로(`_fan_out`)에 계측을 달면 영원히 0을 센다. 그래서 `CountingSpanExporter`가 `BatchSpanProcessor` **안쪽**에 들어간다. 로그에는 `span_id`(조인 키)와 예외 **타입**만 남긴다 — psycopg 예외 문자열에는 컬럼 값이 실린다(실측 `Key (email)=(hong@example.com)`). 실 스모크에서 틀린 키의 실패 모드는 깔끔한 401이 아니라 **10초 read timeout**이었다. `test/unit/observability/test_trace_record_is_not_fatal.py`(5건)는 SC-7이 미래 위험이 아니라 **현존 위반**임을 고정한다 — `fail_closed=False`는 export 다리만 지배하고 raise 지점 대부분이 그 앞(`_validate_envelope`·`register_baseline`· 내구 저장소)이다. `record` 계약은 그대로 두고(삼키면 A-6 baseline 보호가 사라진다) 호출 지점만 `record_guarded`로 봉쇄하며, **AST 짝 센서**가 `build_agent_tick_driver`의 `tracer.*` 호출이 `record_guarded`뿐임을 강제한다(호출자가 기억해야 하는 규약은 지켜지지 않는다). 🔒 두 Phase 1 파일에 **`readiness` 마커를 달지 않았다** — 그 마커는 `readiness_manifest.json`(32개 큐레이션 게이트)의 정확집합 센서에 등재돼야 하고 등재는 곧 blocking 게이트+소유자 선언이다. readiness 3상태 설계는 PLAN_51 Phase 7이 소유한다.
 
 ## 0. 현재 상태
 - Phase 2에는 로컬 Postgres migration(0014~0024), FastAPI router/composition, store/tenant RBAC, runtime approval의 immutable envelope·CAS·단일 linked outbox·durable resume 경계가 있다. 승인 API는 효과를 직접 실행하지 않고 재개만 인가한다. control-plane 정책/동의/일일 quota ledger, POS HMAC webhook, eval dataset·promotion·canary, 성장 초안/캠페인 preview, 내부 운영 read model/추천, dashboard inspector, 직원앱 출퇴근·업무완료·동의, automation registry의 event→review inbox가 모두 로컬 API로 검증된다.
@@ -118,7 +118,7 @@ frozen identity/policy를 UPDATE하거나 graph run을 DELETE할 수 없다. pro
 | versioned estimator 결정성·누락 차단·reservation↔actual 오차 재현 | `test/unit/model/test_token_estimator.py`·`test/unit/model/test_model_usage_measurement.py`·`test/integration/test_model_budget_ledger.py::test_postgres_ledger_settles_actual_usage_and_enforces_remaining` |
 | run-backed OKF builder, stored bundle/active lease/tenant exact binding, repeated calls, measured usage | `test/unit/test_composition.py`·`test/unit/okf/test_embedding_usage.py`·`test/unit/okf/test_age_adapter_embed_usage.py`·`test/integration/test_model_budget_ledger.py` |
 | frozen run authority DB immutability | `test/integration/test_runtime_state_machine.py::test_app_role_cannot_mutate_or_delete_frozen_run_snapshot` |
-| provider-native output cap·빈 payload fail-closed | `test/unit/model/test_openai_provider.py`·`test/unit/model/test_nvidia_provider.py` |
+| provider-native output cap·빈 payload fail-closed | `test/unit/model/test_openai_provider.py`·`test/unit/model/test_deepseek_provider.py` |
 | capability/vision/OKF gateway 회귀 | ~~`test/unit/application/test_capability_tick.py`~~ (PLAN_44 제거 → PLAN_45 인수)·`test/integration/test_vision_gateway.py`·`test/unit/okf/test_embedding_usage.py` |
 
 active path는 profile-aware selective redactor, factual/context projection, typed `AgentDecision`, real
@@ -155,7 +155,7 @@ worker는 tenant별·전체 claim 수와 wall-clock을 제한하고, model/tool 
 | selective enqueue, frozen projection, deterministic idempotency | `test/unit/application/test_mon03_dossier.py` |
 | bounded specialist graph, attempt-scoped replay, timeout/heartbeat | ~~`test/unit/agents/test_mon03_deep_agent.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
 | parent pending→terminal exact rollup과 missing resolver fail-closed | ~~`test/integration/test_capability_graph.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
-| PostgreSQL RLS, heartbeat/reclaim, cancel-vs-complete 단일 winner | ~~`test/integration/test_deep_agent_jobs_pg.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
+| PostgreSQL RLS, heartbeat/reclaim, cancel-vs-complete 단일 winner | `test/integration/test_deep_agent_jobs_pg.py` (PLAN_44가 지웠고 **PLAN_45 Phase 3.5가 그대로 되살렸다** — 이 계약은 그래프가 아니라 `0033` 스키마에 걸려 있어 도너 이식과 무관하게 유효하다) |
 | authenticated safe GET/cancel API | ~~`test/unit/api/test_deep_agent_jobs_api.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
 | outer enqueue→child graph/model/tool→parent complete 전체 경로 | ~~`test/e2e/test_mon03_deep_agent_job.py`~~ (PLAN_44 제거 → PLAN_45 인수) |
 | per-tenant/global bounded drain과 outer failure 독립 drain | `test/integration/test_tick_runtime.py` |
@@ -194,6 +194,29 @@ pytest -m e2e_loop          # capability 전체 운영 루프
 ```
 STORE_OS_LIVE_TESTS=1 pytest -m live   # 크레덴셜 있을 때만
 ```
+
+🔴 **한 번에 한 세션만 돌린다 — 이제 자물쇠가 강제한다** (2026-08-23).
+
+로컬 Postgres(`storeos`)는 체크아웃 사이에 공유되고 `pg_migrated` 가 세션마다
+`DROP SCHEMA public CASCADE` 로 시작한다. 두 세션이 겹치면 한쪽이 만든 표를 다른 쪽이
+지우고, 그 실패는 **무관한 테스트에서 무관한 모양으로** 나타난다 — 실측:
+
+```
+.EFEFF.....FFFEEEFEEFEFEFE.....FFFFFFFF...F.F.....E....  [ 14%]
+```
+
+🥇 **이 그림은 코드 결함과 구별되지 않는다.** 그래서 개별 실패를 읽기 전에 물어라 —
+*"좁은 변경이 무관한 것을 이렇게 많이 죽일 수 있나"*. 지금은 물을 필요가 없다:
+`pg_migrated` 가 **부수기 전에** advisory lock 을 잡고, 못 잡으면 0.4초 만에 멈추며
+누가 쥐고 있는지(pid·시작시각)를 말한다. 자물쇠는 연결이 끊기면 스스로 풀리므로
+크래시한 실행이 다음 실행을 영구히 막지 않는다.
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 자물쇠를 `DROP SCHEMA` **앞**에서 잡는가 · 세션 내내 쥐고 있는가(generator) · 못 잡으면 `pytest.fail` 로 멈추는가 | `test/harness/test_shared_db_single_session.py` |
+
+⚠️ 병행이 꼭 필요하면 **다른 DB 를 준다** — `STOREOS_TEST_ADMIN_DSN`·`STOREOS_TEST_APP_DSN`.
+(§D 의 로컬 개발 DB `storeos_dev`, live E2E 의 `storeos_live` 가 분리돼 있는 이유와 같다.)
 
 ## 2. 계층 구조 (Clean Architecture)
 - `src/domain/interfaces/ports/` — **contract-first** 포트(계약) 패키지. import 표면은 `src.domain.interfaces.ports`(모든 public 이름을 `__init__.py`가 명시 재수출), 물리 파일은 주제별 분할. capability·infra가 의존할 단일 표면.
@@ -374,7 +397,7 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | runtime identity/full policy snapshot freeze | `test/integration/test_runtime_state_machine.py`·`test/integration/test_run_context_resolver.py` |
 | canonical runtime contract parity | `test/unit/domain/test_runtime_contracts.py` |
 | all-tool gateway | `test/security/test_tool_gateway_policy.py` |
-| model privacy/binding/budget gateway | `test/security/test_model_gateway_privacy.py`·`test/unit/model/test_model_usage_measurement.py`·`test/unit/model/test_openai_provider.py`·`test/unit/model/test_nvidia_provider.py` |
+| model privacy/binding/budget gateway | `test/security/test_model_gateway_privacy.py`·`test/unit/model/test_model_usage_measurement.py`·`test/unit/model/test_openai_provider.py`·`test/unit/model/test_deepseek_provider.py` |
 | C5 GUC/JWT | `test/security/test_jwt_rls.py` |
 | approval/outbox atomicity | `test/integration/test_approval_outbox_atomicity.py` |
 | async identity handoff | `test/integration/test_async_identity_handoff.py` |
@@ -486,6 +509,322 @@ LAB-01 activation은 독립 노무 전문가가 exact review target을 Ed25519�
 | 5 | `test/unit/deploy/test_ci_contract.py` | 게이트 실패 시 배포 차단 · Discord notify-only · webhook 시크릿 env-only |
 
 **readiness 기여(PLAN_28 §4 deployment-readiness entries)**: `health_liveness_no_dependency` · `readiness_reflects_dependencies` · `graceful_drain_no_inflight_loss` · `tick_idempotent_claim` · `checkpoint_schema_rollback_compatible` · `secret_not_baked_in_image` · `service_role_path_isolated`. Blocking entry는 collected · non-`awaiting_impl` · non-skipped · passing일 때만 release claim 가능(PLAN_06 P6 정합).
+
+### PLAN_54 배선 완성 (C1~C9 + x 횡단)
+
+> **이 절이 답하는 질문**: *"화면과 백엔드가 둘 다 있는데 사이가 비어 있다"* 를 무엇이 잡는가.
+> PLAN_54 는 그 공백을 63 Phase 로 메웠고, 그 과정에서 **하네스 센서 25종**이 새로 생겼다.
+> 아래 표는 그 25종을 *무엇을 지키는가*로 묶은 것이다 — 설명은 각 파일 머리말의 첫 줄이다.
+
+⚠️ **이 센서들의 공통 성격**: 전부 *"양쪽이 다 있는데 안 이어져 있다"* 를 잡는다. 그 상태는
+**빨간 테스트가 아니라 정상으로 보이는 빈 화면**으로 나타나므로, 기능 테스트로는 잡히지 않는다.
+
+**① 부르는 쪽이 없다 (생산자·호출자 부재)**
+
+| 센서 | 지키는 사실 |
+|---|---|
+| `test/harness/test_agent_run_producer_wiring.py` | "자동 처리 중" 이 왜 항상 0 인지를 **코드가 말하게** 한다 |
+| `test/harness/test_approval_queue_producer.py` | 승인 대기열에 **행을 만드는 것이 무엇인가** |
+| `test/harness/test_case_action_callers.py` | 사고·문의 변경 경로 중 **무엇이 열렸고 무엇이 아직 닫혀 있는가** |
+| `test/harness/test_inventory_write_callers.py` | 재고 쓰기 두 문에 **부르는 화면이 있는가** |
+| `test/harness/test_campaign_inputs_have_suppliers.py` | 캠페인 판정의 입력에 **공급자가 있는가** |
+| `test/harness/test_redacted_summary_read_path.py` | 정제 요약을 **읽는 경로**가 실제로 이어져 있는가 |
+| `test/harness/test_reassign_target_source.py` | 재배정 대상 id 의 **출처** |
+
+#### C6 Phase 6 — 확정 집행 루프의 가운데 칸 (배선 2026-08-24)
+
+점주가 "확정 승인 요청" 을 누르면 도는 사슬은 셋인데 **가운데가 없었다**:
+
+    ① 승인요청 → 불변 preparation + `graph_runs` 의 peo01 run          ✅
+    ② `/tick` claim → **결정론 결정** → `approval_requests` 1행          ❌ → ✅
+    ③ 점주 승인 → aggregate saga 가 shift 커밋 + 직원 알림              ✅
+
+②를 만드는 `PostgresSchedulePreparedDecisionResolver` 는 실재했지만 **부르는 곳이
+production 에 0건**이었다(PLAN_44 가 실행 층을 들어낼 때 소비자가 함께 사라졌고 PLAN_45 의
+도너 그래프는 결정론 경로를 다시 붙이지 않았다). run 은 만들어지고 상태는 `queued` 로
+정직하게 남는데 검토함이 비고, 그 0행은 *"승인할 것이 없다"* 와 구별되지 않았다.
+
+🔒 **지시 매핑이 아니라 결정론으로 붙였다.** 확정 집행의 판단은 이미 preparation 에 얼려
+`aggregate_payload_hash` 로 결속돼 있다 — 모델이 다시 판단하면 얼려 둔 것과 갈라지고, 그
+어긋남은 점주가 누른 **뒤에** 드러난다. resolver 가 `product_preparation` authority 가 아닌
+run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`EXECUTING_CAPABILITIES` 도 그대로 비어 있다).
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 결정론 갈래가 **지시 조회보다 먼저** 돈다 (peo01 은 매핑이 없어 뒤에 두면 그 자리에서 거부된다) | `test/unit/agents/test_tick_driver_composition.py` |
+| 얼려 둔 결정 1개 = 승인 행 1개 · 정책이 막으면 대기열에 **안 올라간다** · 요약 없으면 거부 | `test/unit/agents/test_prepared_decision_seam.py` |
+| **실 PG 에 F03 행이 실제로 생기는가** (묶음 해시 일치 · outbox 0) | `test/integration/test_product_workflow_gateway_pg.py` |
+| 조립 지점이 **하나**인가 · 지시 매핑이 열리지 않았는가 | `test/harness/test_prepared_decision_consumer.py` |
+
+🔴 **통합 테스트가 없었으면 배선은 조용히 실패했을 것이다.** 게이트웨이에 durable quota 를
+주지 않아 R3 도구가 `durable quota enforcer unavailable` 로 **영구 거부**되고 있었다 —
+단위 테스트는 게이트웨이를 대역으로 바꾸므로 이 자리를 보지 못하고, 밖에서는 그 거부가
+*"검토함이 비어 있다"* 와 똑같이 보인다([[hard-fail-default-needs-a-supplier]]).
+뮤테이션으로 그 자리를 되돌려 확인했다 — 통합 테스트 1건만 발화한다.
+
+**② 들어가는 길이 없다 (도달 불가 화면)**
+
+| 센서 | 지키는 사실 |
+|---|---|
+| `test/harness/test_deep_screens_are_reachable.py` | 깊은 화면에 **들어오는 길이 있는가** |
+| `test/harness/test_list_detail_links_land.py` | 목록이 만드는 **상세 링크가 실제로 착지하는가** |
+| `test/harness/test_case_exit_paths.py` | 상세에서 **나가는 길**이 그 일을 할 수 있는 화면인가 |
+| `test/harness/test_grant_dossier_entrance.py` | 준비실에 **들어가는 문**이 생겼다 |
+| `test/harness/test_operation_session_router_completeness.py` | 점검 세션 서비스의 능력이 **문 없이 남아 있지 않은가** |
+
+**③ 어휘·숫자가 두 곳에 있다 (parity)**
+
+| 센서 | 지키는 사실 |
+|---|---|
+| `test/harness/test_contract_enum_label_parity.py` | 계약 enum ↔ 화면 번역표 (**x3** — 다섯 묶음이 각자 넓히려던 것을 하나로) |
+| `test/harness/test_campaign_vocabulary_parity.py` | F10 사유 코드를 **실제로 방출시켜** 번역표와 맞춘다 |
+| `test/harness/test_campaign_send_window_web_parity.py` | 발송 허용 시간대가 **웹과 파이썬에서 같은 숫자인가** |
+| `test/harness/test_goal_ref_parity.py` | `goal:<slug>` 어휘가 백엔드가 만드는 것과 같은가 |
+| `test/harness/test_snapshot_schema_version_single_source.py` | 스냅샷 스키마 버전 숫자가 **한 곳에만** 있는가 |
+| `test/harness/test_briefing_scope_single_source.py` | 브리핑 매장 수를 **한 곳에서만** 센다 |
+| `test/harness/test_business_date_single_source.py` | 서울 영업일(`YYYY-MM-DD`)을 만드는 자리가 **하나**인가 — 통합 전 `web/` 에 **아홉 군데**가 있었고 그중 여섯이 *"오늘"* 을 네 가지 이름으로 각자 계산했다 |
+
+**④ 화면이 봉투를 다 읽는가 / 옳게 읽는가**
+
+| 센서 | 지키는 사실 |
+|---|---|
+| `test/harness/test_write_envelope_parity.py` | 화면이 **성공을 성공으로 읽는가** (**x1** — `{item}`·`{data}`·`bare` 세 봉투) |
+| `test/harness/test_grant_screen_reads_the_envelope.py` | F06 화면이 **봉투에 실린 것을 다 읽는가** |
+| `test/harness/test_approval_says_what_goes_out.py` | 검토함의 "내용" 칸이 **내용인가** |
+| `test/harness/test_inventory_screen_composition.py` | 재고 화면이 **무엇을 한자리에 놓는가** |
+| `test/harness/test_dossier_action_coverage.py` | 준비실 조치가 **부를 수 있는 것만** 그리는가 |
+
+**⑤ 등재된 공백** — 아직 없는 것을 문장이 아니라 **단언**으로 적어 둔 자리
+
+| 센서 | 지키는 사실 |
+|---|---|
+| `test/harness/test_operation_authoring_surface_gap.py` | 점검을 **만드는** 화면이 없다 |
+| `test/harness/test_prepared_decision_consumer.py` | F03 확정 집행 루프가 **어디서 끊겨 있는지** |
+| `test/harness/test_null_store_membership_exemptions.py` | `store_id IS NULL` 멤버십에 문을 열어 주는 자리들 |
+
+> 🔒 ⑤는 **채우면 빨개진다.** 공백을 메우는 것이 옳은 방향이므로 막는 것이 아니라, 메울 때
+> *같이 고쳐야 할 곳*을 실패 메시지가 지목하게 하는 장치다(`register-gaps-as-sensors`).
+
+**⑥ 같은 "오늘" 을 두 시간대로 읽는다 (KST 경계)** — 이 레포가 **네 번** 앓은 자리
+
+서버는 UTC 로 돌고 매장은 서울에 있다. KST = UTC+9 이므로 **KST 00:00~09:00 에는 UTC
+날짜가 하루 뒤처진다.** 🔒 틀려도 예외가 나지 않는다 — 완벽히 정상인 날짜 문자열이
+나오고, 화면에는 빈 목록이 뜨며, 빈 목록은 렌더에 **성공**한다. 하루 중 9시간만
+틀리므로 낮에 확인하면 영원히 정상으로 보인다.
+
+| 언제 | 무엇이 | 지금 무엇이 지키나 |
+|---|---|---|
+| 2026-08-21 | 시연 시드가 `NOW.date()`(UTC)로 심어 마진 화면이 `blocked` (**3곳**이었다) | `test/unit/test_demo_seed_business_date.py` |
+| 2026-08-23 07:23 | 초대 수락 폼의 `_business_today` 가 `datetime.now(UTC).date()` (실측으로 발견) | `src/infrastructure/api/invitations.py` 주석 |
+| 2026-08-23 | 🔴 **같은 파일의 만 나이 판정은 안 고쳐져 있었다** — 오늘 열아홉이 되는 사람이 그 9시간 동안 미성년으로 저장돼 법정대리인 동의를 요구받는다 | `test/integration/test_staff_invitations_pg.py` (`TestNineteenIsCountedOnTheKoreanCalendar`) |
+| 2026-08-23 | 🔴 **에이전트 경로 3곳** — 마감 임박(D-3) 승격 · 자격 마감 · **일일 예산**의 "오늘" 이 전부 UTC. `SystemClock` 이 UTC 를 돌려준다 | `test/unit/agents/application/test_detect_changes.py` · `test/unit/agents/application/test_dispose_judgment.py` (`TestTodayIsTheKoreanDay`) |
+| 2026-08-23 | 🔴 **POS 영업일 폴백** — 페이로드에 날짜가 없으면 웹훅 도착 시각의 UTC 날짜를 쓴다. 새벽 정산이 어제로 적히고 마진 화면만 조용히 빈다 | `test/unit/api/test_pos_business_date_is_korean.py` |
+| 2026-08-23 | `web/` 에서 서울 날짜를 만드는 자리가 **아홉 군데**, 이름은 넷 | `test/harness/test_business_date_single_source.py` · `web/lib/business-date.test.ts` |
+| 2026-08-23 | 🔴 **공고 마감일을 UTC 날짜로 판정** — 어제 마감된 지원사업이 열려 보이고 **준비실 게이트를 통과**했다 | `test/unit/api/test_grant_korean_business_day.py` · `test/integration/test_grant_match_api_pg.py`(KST 경계 3건) |
+
+🔒 **그리고 그 여덟 건이 의미를 가지려면 먼저 고정돼야 하는 것이 있다** — *날짜를 묻는 것이 실제로 답을 가르는가*. `test/integration/test_margin_api_pg.py` 의 네 테스트가 전부 같은 날짜 하나로만 물어서, `business_date` 를 질의에서 통째로 빼도 **넷 다 초록**이었다(뮤테이션 실측). `test_the_business_date_actually_selects_the_day` 가 같은 API 를 오늘·내일로 두 번 불러 그 자리를 메운다 — **M1 Exit ③**.
+
+그 자리를 12개 날짜 필터 전수로 넓혀 재 봤다. **여섯이 비어 있었다** — 마진 `date`, 근태 `month`, 근태예외 `date_from/to`, 그리고 "오늘의 현황" 세 축(업무 `due_at` · 근태 `work_date` · 점검 `captured_at`)이 **전부**. 여섯 다 *"필터를 통째로 빼도 관련 스위트가 전부 초록"* 이었다(뮤테이션 실측: 근태·예외는 **151건 전부 초록**, 일일현황 세 축은 **38건 전부 초록**). 씨앗이 한 창 안에만 있으면 *"그 창의 것"* 과 *"그 매장의 전부"* 가 같은 값이기 때문이다. 같은 뮤테이션에서 급여명세 `month` 와 점검세션 `from/to` 는 각각 1건이 잡히길래 *"그쪽은 이미 덮여 있다"* 고 적었는데, **급여명세 쪽은 오판이었다**(아래).
+
+⚠️ **일곱 번째는 결함이 아니라 중복이다.** 캠페인 기회의 복구 조회(`ON CONFLICT DO NOTHING` 뒤)에 있는 `AND business_date=%s` 도 빼면 아무도 안 빨개지는데, 이유가 *비어서*가 아니다 — `business_date` 가 `projection_hash` 의 **입력에 이미 들어 있어** 해시 하나가 날짜를 이미 가른다. 발화시킬 수 없는 테스트를 지어내는 대신 그 사실을 여기에 적어 둔다.
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 마진 `date` 가 답을 가르는가 [**M1 Exit ③**] | `test/integration/test_margin_api_pg.py` |
+| 근태 `month` · 예외 `date_from/to` 가 창 밖을 빼는가 (**양방향**) | `test/integration/test_employee_operations_api_pg.py` (`TestTheDateWindowActuallySelects`) |
+| 급여명세 목록·마감 초안이 **그 달**만 담는가 (**양방향**) | `test/integration/test_employee_operations_api_pg.py` (`TestPayslipsShowOnlyTheMonthThatWasAsked`) |
+
+🔴 **뮤테이션이 무엇을 바꾸는지도 검증 대상이다** (2026-08-24 정정). 위에서 급여명세
+`month` 를 *"이미 덮여 있다"* 로 판정한 근거는 `month IS NOT NULL` 로 무력화했을 때 1건이
+빨개진 것이었다. 그런데 그 형태는 psycopg 가 `str` 파라미터의 타입을 정하지 못해 **질의
+자체가 거부**된다 — 빨간 것은 탐지가 아니라 **SQL 오류**였다. 비교를 남기는
+`(month=%s OR TRUE)` 로 다시 재니 두 자리 다 **0건**이었고, 실제로 비어 있었다.
+
+| 무력화 형태 | 파라미터 타입 | 결과 |
+|---|---|---|
+| `%s IS NOT NULL` | `str` | ❌ 질의 거부 — *모든* 테스트가 빨개져 "다들 잡는다" 로 읽힌다 |
+| `%s IS NOT NULL` | `date` | ✅ psycopg 가 타입을 아므로 유효하다 |
+| `(col=%s OR TRUE)` | 무엇이든 | ✅ 비교가 남아 타입이 유지된 채 절만 죽는다 |
+
+🥇 **판별은 발화 개수의 모양으로 한다.** 좁은 절 하나를 죽였는데 그 파일이 통째로 빨개지면
+그것은 탐지가 아니라 **도구 고장**이다([[reused-dev-server-bypasses-the-guard]] 와 같은 형태 —
+비율이 원인을 가리킨다). 기대 모양은 *의도한 테스트 한둘만* 이다.
+
+🔒 **창은 경계가 둘이다 — 한쪽만 덮이면 나머지는 조용하다** (2026-08-24). 같은 재측정에서
+점검 세션 목록의 `from/to` 도 절반만 맞았다: **하한은 발화하고 상한은 0건**이었다. 씨앗이
+07-14·07-15 뿐인데 창을 `07-15~07-15` 로 물었으니 **창 뒤에 제외할 것이 없었다.**
+
+둘 중 하나를 만족해야 두 경계가 다 관측된다:
+
+* **씨앗을 셋** 둔다 — 창 앞 · 창 안 · 창 뒤 (점검 세션 목록이 이 형태로 바뀌었다).
+* **창을 양쪽으로 묻는다** — 6월을 물을 때 5월이 창 앞이고, 5월을 물을 때 6월이 창 뒤다
+  (근태 `month` 와 급여명세 `month` 가 이 형태다. 양방향 단언이 경계 두 개를 함께 덮는다).
+
+⚠️ **한 방향만 묻는 창 테스트는 절반짜리다.** 그런데 통과하므로 절반인 것이 보이지 않는다.
+| "오늘의 현황" 세 축이 **각각** 그 날짜만 돌려주는가 (**양방향**) | `test/integration/test_employee_operations_api_pg.py` (`TestDailyStatusShowsOnlyThatDay`) |
+
+⚠️ **마지막 것을 테스트가 못 봤던 이유**: 세 스위트 전부 시계를 주입하는데 주입값이
+모두 *UTC 와 KST 날짜가 일치하는 15시간 구간*에 있었다. 기본 시계는 production 만
+쓰고 테스트는 한 번도 쓰지 않는다 — **이음매만 무검증**인 형태다.
+
+🔒 **이제 `src/` 에서 한국 시간대를 만드는 곳은 하나다** — `src/domain/services/korea_time.py`(`KST`·`kst_date`). 통합 직전에는 여섯 군데·네 이름(`KST`·`_SEOUL`·`_STORE_TIMEZONE`·`_KOREA_TIMEZONE`)이었고 타입도 `timezone(timedelta(hours=9))` 와 `ZoneInfo("Asia/Seoul")` 로 갈려 있었다. 소비자 10곳.
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 파이썬에서 만드는 자리가 **하나** · SQL 로 같은 판단을 하는 **다섯 곳**이 선언 목록과 정확히 일치 · 소비자 실재 | `test/harness/test_korea_timezone_single_source.py` |
+
+🔴 **SQL 쪽 다섯 곳은 사람 열거로는 셋만 보였다.** 파서를 별칭에 강하게 고치자 `tool_quota`·`tenant_quota` 가 더 나왔다 — 둘 다 **일일 한도·사용량**을 세는 자리다. "오늘 몇 번 썼는가" 가 UTC 하루로 세어지면 한국의 새벽 9시간이 어제 몫에 얹힌다.
+
+### ⑦ 다점포 분리 — 같은 테넌트의 두 매장
+
+날짜 다음으로 물은 것은 **매장**이다. 질문의 모양이 같다: *매장을 묻는 것이 답을 가르는가.*
+
+🔒 **RLS 는 대부분 테넌트만 자른다.** `pg_policies` 를 직접 조회한 결과다(문서가 아니라 DB):
+
+| 테이블 | 정책 | store 인지 |
+|---|---|---|
+| `schedule_cycles` · `shifts` · `schedule_vacancies` | 1~2개 | **0개** |
+| `sales` · `menu_costs` | 1~2개 | **0개** |
+| `attendance_records` · `manual_checks` | 2개 | **0개** |
+| `operation_sessions` | 5개 | 4개 |
+| `staff_tasks` | 4개 | 2개 |
+
+⚠️ 그리고 store 를 아는 정책조차 **tenant-wide 역할은 통과시킨다** — `f02_has_store_role` 안에
+`app.current_actor_role() IN ('owner','hq_admin') OR membership.store_id = p_store_id` 가 있다.
+즉 **점주 경로에서는 어느 테이블에서도 RLS 가 매장을 가르지 않는다.** 그런데 매장을 오가는
+사람이 바로 점주다(`web/components/StoreSwitcher.tsx`).
+
+🔴 **재는 방법에 함정이 있었다.** 매장 절을 `%s IS NOT NULL` 로 바꾸면 매장 id 가 파이썬
+`str` 이라 psycopg 가 타입 없이 보내고 Postgres 가 *"could not determine data type"* 로 질의
+자체를 **거절**한다. 그러면 그 파일의 테스트가 전부 빨개져 *"다들 잡고 있다"* 로 읽힌다 —
+마진에서 실제로 한 번 그렇게 오독했다(25건 빨감 → 사실은 SQL 오류). `(store_id=%s OR TRUE)`
+로 **비교를 남겨** 타입을 주고 무력화해야 답이 나온다. (날짜 조사에서 쓴 `IS NOT NULL` 은
+파라미터가 `date` 객체라 타입이 붙어 유효했다 — 그래서 그쪽 결론은 그대로다.)
+
+**한 자리씩 무력화한 실측**(`(store_id=%s OR TRUE)`):
+
+| 모듈 | 매장 절 | 수리 전 | 수리 후 |
+|---|---|---|---|
+| `operation_sessions.py` | 17곳 | **17곳 전부 초록** | 7곳 발화 · 10곳은 **도달 불가**(아래) |
+| `schedules.py` | 17곳 | **17곳 전부 초록** | **16곳 발화 · 잔여 0** · 1곳 중복(아래) |
+| `finance.py` | 2곳 | 또래 표준 스위트만 잡음(2·3건) | + 마진 화면의 **직접** 증인 |
+
+⚠️ **마진은 비어 있지 않았다.** 두 절 다 `test_margin_peer_baseline_pg.py` 가 잡고 있었다 —
+그 파일이 같은 테넌트에 매장을 셋 심기 때문이다. 다만 그것은 **또래 표준**이라는 다른 기능의
+테스트다. 이 화면의 성질을 이웃 기능이 대신 지키고 있었고, 그 기능이 옮겨가면 증인이 사라진다
+([[refactor-blinds-the-sensor]]).
+
+| 지키는 사실 | 센서 |
+|---|---|
+| 매장별 매출·**매장별 단가**가 섞이지 않는가 (**양방향**) | `test/integration/test_margin_api_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
+| 점검 목록이 물은 매장만 보여주는가 (**양방향**) | `test/integration/test_operation_session_list_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
+| 점검 **서식 이력**이 물은 매장 것뿐인가 · 재배정 대상이 **그 매장** 직원인가 (양성 대조 포함) | `test/integration/test_operation_session_list_pg.py` (`TestTemplatesAndAssignmentsStayInTheirStore`) |
+| 초안 담당자가 **그 매장** 소속인가 (양성 대조 포함) | `test/integration/test_schedule_api_pg.py` (`test_another_stores_employee_cannot_be_put_on_this_stores_draft`) |
+| 직원 화면 네 축(근무·주기상태·입력창·공석)이 물은 매장뿐인가 (**양방향**) | `test/integration/test_schedule_self_pg.py` (`TestTheSelfScreenStaysInTheAskedStore`) |
+| 공석 후보 **심사 명단**이 그 매장 사람뿐인가 | `test/integration/test_schedule_api_pg.py` (`test_another_stores_employee_is_never_offered_this_stores_vacancy`) |
+| 공석 화면 네 축(탐지범위·목록·미기록수·F03 케이스)이 물은 매장뿐인가 (**양방향**) | `test/integration/test_schedule_api_pg.py` (`test_the_vacancy_board_never_mixes_the_two_stores`) |
+| **전보된 직원**(세션은 옛 매장, 소속은 새 매장)이 옛 화면을 못 여는가 | `test/integration/test_schedule_self_pg.py` (`test_a_transferred_employee_cannot_open_the_old_stores_screen`) |
+| 후보 판정의 **근거**(근무가능을 읽을 주기 · 최근 부담)가 이 매장 사실뿐인가 | `test/integration/test_schedule_api_pg.py` (`test_the_candidate_verdict_is_never_built_from_the_other_stores_facts`) |
+| 같은 주 **재요청**이 이 매장 주기를 돌려주는가 | `test/integration/test_schedule_api_pg.py` (`test_a_repeated_cycle_request_returns_this_stores_cycle`) |
+| 근무표의 **주기와 확정 시프트**가 물은 매장 것뿐인가 (**양방향** · 점주·점장 둘 다) | `test/integration/test_schedule_api_pg.py` (`TestTwoStoresOfOneTenantStayApart`) |
+| 남의 매장 세션을 id 로 집을 수 없는가 — **점주·점장 두 층 모두** | 같은 클래스 (`@pytest.mark.security`) |
+
+🔒 **점검 세션 쪽은 닫혔다** (2026-08-24). 위의 *"가설이지 측정이 아니다"* 를 측정으로
+바꿨다 — 17곳 중 **7곳이 발화**하고 나머지 10곳은 *비어 있는 것이 아니라* **생산자 때문에
+도달 불가**다:
+
+| 가리는 것 | 가려지는 절 |
+|---|---|
+| `operation_sessions` 의 `UNIQUE (tenant_id, session_id)` | 808 · 816 · 883 · 906 · 986 · 1006 · 1749 · 1252 |
+| `template_id` 를 매장마다 **새 `uuid4()`** 로 만든다 (`create_template`) | 574 · 749 |
+
+⚠️ **두 번째는 인덱스만 보고는 정확히 거꾸로 읽힌다.** UNIQUE 가
+`(tenant, store, template_id, version)` 라 *"template_id 는 테넌트 안에서 유일하지 않다"* 로
+읽고 두 매장에 서로 다른 항목까지 심어 다시 쟀는데 여전히 초록이었다 — 값을 만드는 코드가
+매장마다 새 UUID 를 쓰기 때문이다. **인덱스는 무엇이 허용되는지를 말하고, 생산자가 무엇이
+실제로 생기는지를 말한다**([[grep-shaped-conclusions]] 의 사촌: 정본을 봐도 *무엇을 묻는
+정본인지*가 틀리면 결론이 틀린다).
+
+### 근무표 — 17곳 전수 측정 (2026-08-24)
+
+근무표에는 **매장을 아는 RLS 가 하나도 없다**(`schedule_cycles`·`shifts`·`schedule_vacancies`
+정책은 전부 `tenant_id` 만 본다). 점검 세션은 `f02_has_store_role` 이 점장·직원 경로를 한 번
+더 막아 주지만 여기는 그것도 없어, **질의의 `AND store_id=%s` 가 유일한 구분자**다.
+
+17곳을 하나씩 `(store_id=%s OR TRUE)` 로 바꿔 관련 스위트(57건)를 돌린 결과다.
+
+**발화 16곳 — 잔여 0** (2026-08-24 마감):
+
+| 자리 | 무엇 | 센서 |
+|---|---|---|
+| L1521 · L1551 | 근무표 화면이 읽는 두 축(주기 · 확정 시프트) | `test_schedule_api_pg.py::TestTwoStoresOfOneTenantStayApart` |
+| **L1433** | **초안 담당자의 매장 소속 — 인가 게이트** | `test_schedule_api_pg.py::…cannot_be_put_on_this_stores_draft` |
+| L3029 · L3113 · L3148 · L3189 | 직원 화면 네 축(본인 근무 · 주기 상태 · 입력창 · 공석) | `test_schedule_self_pg.py::TestTheSelfScreenStaysInTheAskedStore` |
+| **L1726** | **공석 후보 심사 명단** — 그 매장 직원 조회 | `test_schedule_api_pg.py::…never_offered_this_stores_vacancy` |
+| L1942 · L2049 · L2066 · L925 | 공석 화면 네 축(탐지범위 · 목록 · 미기록 근태 수 · F03 케이스 참조) | `test_schedule_api_pg.py::…vacancy_board_never_mixes_the_two_stores` |
+| **L942** | **직원 자기 매장 소속 확인** — 전보된 직원의 옛 화면 | `test_schedule_self_pg.py::…transferred_employee_cannot_open…` |
+| L1711 · L1736 | 후보 판정의 근거(근무가능을 읽을 주기 · 최근 부담) | `test_schedule_api_pg.py::…verdict_is_never_built_from_the_other_stores_facts` |
+| L1202 | 같은 주 재요청의 주차 재조회 | `test_schedule_api_pg.py::…repeated_cycle_request_returns_this_stores_cycle` |
+
+**중복 1곳** — `L1997` 은 `attendance_record_id`(전역 uuid)로 키를 잡아 매장이 이미 정해진다.
+뮤테이션이 초록인 것이 그 증거이고, 이제 *"잰 적 없음"* 이 아니라 **"재고 중복임을 확인함"** 이다.
+
+### 마지막 셋은 *답이 갈리게 만드는 것* 이 일의 전부였다
+
+`L1202`·`L1711`·`L1736` 은 테스트를 쓰는 것보다 **틀린 답이 나오게 만드는 것**이 어려웠다.
+셋 다 "매장 절이 빠져도 결과가 같은" 씨앗에서는 영원히 초록이다.
+
+| 자리 | 답을 가르려고 심은 것 |
+|---|---|
+| L1736 | 같은 사람의 지난 근무를 **두 매장에 하루씩** — 부담이 480 이면 이 매장만, 960 이면 섞인 것 |
+| L1711 | 같은 사람의 근무가능을 A 주기엔 **가능**, A2 주기엔 **불가** — 어느 주기를 읽었는지가 자격으로 드러난다 |
+| L1202 | `DB_STORE_A` 보다 **작은 id 의 매장**(`_STORE_A0`) — 재조회에 `ORDER BY` 가 없어 인덱스 store_id 순서가 답을 정한다 |
+
+🔒 **동률 tiebreak 을 운에 맡기면 그 측정은 측정이 아니다.** `L1711` 은 주기 선택이
+`ORDER BY week_start DESC, cycle.id` 인데 `week_start` 가 **월요일이어야 한다**(`isodow=1`)라
+두 매장이 같은 주를 쓸 수밖에 없다 — 남는 갈림길이 `cycle.id` 뿐이라 두 주기의 id 를 손으로
+골랐다. uuid4 에 맡겼으면 뮤테이션이 실행마다 다르게 발화했을 것이다.
+
+⚠️ **`insufficient_break` 가 자격 단언을 매장과 무관하게 실패시킨다.** 8시간 근무에 휴게
+0분을 주면 `labor_constraints=fail` 로 떨어져, 매장 절이 멀쩡해도 `eligible is False` 다.
+근무 씨앗에는 휴게 60분을 준다(실측으로 한 번 여기 걸렸다).
+
+🔒 **`candidate_order` 로는 이 자리를 잴 수 없다** (실측). 그 목록은 **자격을 통과한 사람만**
+담고 자격의 첫 조건이 `availability_verified` 라, 근무가능을 낸 적 없는 직원은 아무도 거기
+없다 — 이 설정에서 `candidate_order == []` 이었다. **빈 목록에 대고 *"남의 매장 사람이
+없다"* 를 단언하면 항상 통과한다.** 판정은 후보 **스냅샷 아티팩트**로 한다 —
+`rank_vacancy_candidates` 가 자격 불문 전원을 돌려주고 그것이 그대로 적히기 때문이다.
+(양성 대조가 이 함정을 잡았다: `assert considered == {_STAFF_A, _STAFF_B}`.)
+
+🔒 **공석 화면 넷은 순서가 곧 관측 조건이었다.** A 를 탐지한 **직후에** 읽으면 A2 의
+케이스·공석이 아직 없어 케이스 참조 절(L925)이 답을 가르는지 잴 수 없다. 두 매장을 다
+탐지한 **뒤에** 두 화면을 읽어야 넷이 동시에 관측된다.
+
+⚠️ **왜 17곳이 통째로 무검증이었나** — 두 파일의 "다른 매장" 이 `DB_STORE_B` = **테넌트 B**
+라 RLS 가 먼저 막는다. 교차테넌트 테스트는 매장 절이 전부 빠져도 초록이다. 같은 테넌트에
+매장을 하나 더 두는 것이 이 결함군의 **유일한 증인**이다.
+
+⚠️ **근무표 쪽은 성격이 다르다.** 점검 세션과 달리 `schedule_cycles`·`shifts`·`schedule_vacancies` 에는 매장을 아는 RLS 가 **하나도 없어서**(위 표) 남은 15곳은 점장·직원 경로까지 전부 질의의 절 하나에 걸려 있다. 덮은 2곳은 근무표 **화면이 읽는** 두 축(주기 L1521 · 확정 시프트 L1551)이고, 나머지는 초안·공석·가용성·근태 결속 경로다.
+
+**웹 쪽 하네스 (vitest)** — `pnpm --dir web test:unit`
+
+| 자산 | 지키는 사실 |
+|---|---|
+| `web/vitest.config.ts` 의 두 갈래 (**x4**) | `.test.ts`=node(어댑터) · `.test.tsx`=jsdom(화면). 이 분리 전에는 `.tsx` 가 include 에 없어 **컴포넌트 테스트가 0건 수집**됐다 |
+| `web/components/*.test.tsx` | 화면 렌더·조작 단언. 쓰기 화면은 **실제 봉투 모양**으로 stub 한다 |
+| `web/lib/bff-seam.test.ts` | 생산자(본문 빌더) ↔ 소비자(BFF 검사기)를 **한 단언 안에서** 만나게 한다 — 26쌍 + 드롭다운 값 전수 |
+| `web/lib/write-action.test.ts`·`use-write-action.test.tsx` (**x1**) | 봉투 판정 · 주어 등록부 전체의 "영구 차단에 잠시 후 금지" · 훅 경계 |
+| `web/lib/business-date.test.ts` | **서울 자정 경계** — UTC 15:00 앞뒤 1초. 🔒 `toISOString().slice(0,10)` 이 틀린 답을 준다는 것을 **함께 단언**해, 누군가 그것으로 되돌리면 빨개진다 |
+| `test/web_reachability.py` | 컴포넌트는 `<Name` 렌더로, lib 은 import 로 도달을 센다 |
+
+**live E2E (실 Postgres 관통)** — `pnpm run e2e:live` (CI 미실행, §E 참조)
+
+`e2e/live/tests/` 에 등록 완주·마진·초대·이력·점검/업무지시·근무표/급여가 있다. 판정은 화면이
+아니라 **컬럼**으로 한다(`scripts/live_e2e_probe.py`).
+
+> ⚠️ **이 절이 대신하지 못하는 것**: 위 센서는 전부 *배선*을 본다. 값의 정확성(LAB-01 계산),
+> 레이아웃·대비, 실 외부 연동은 각각 readiness 게이트 · `e2e/tests/readable-surfaces.spec.ts` ·
+> live 스위트의 몫이다.
 
 ## 4. 핵심 MUST (출시 게이트 — SPEC §18 / PLAN_06 P6)
 - cross-tenant 데이터 접근 0건 · agent는 staging까지만(commit admin) · actor/tenant 권한상승 0

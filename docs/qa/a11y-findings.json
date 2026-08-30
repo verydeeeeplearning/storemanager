@@ -1,0 +1,73 @@
+{
+  "measured": 45,
+  "run_ids": [
+    "2026-08-24T07-21-25-153Z-fkrada"
+  ],
+  "by_rule": {
+    "color-contrast": {
+      "impact": "serious",
+      "routes": [
+        "/notifications",
+        "/ops",
+        "/settings/policy",
+        "/today"
+      ],
+      "nodes": 31
+    }
+  },
+  "per_screen": {
+    "/cases/[caseId]": {},
+    "/consent-terms": {},
+    "/invite/[token]": {},
+    "/login": {},
+    "/notifications": {
+      "serious": 10
+    },
+    "/notifications/approvals": {},
+    "/onboarding": {},
+    "/onboarding/dday": {},
+    "/onboarding/intro": {},
+    "/onboarding/stores/[storeId]": {},
+    "/ops": {
+      "serious": 10
+    },
+    "/ops/attendance": {},
+    "/ops/checklist-status": {},
+    "/ops/schedule": {},
+    "/ops/sessions/[sessionId]": {},
+    "/ops/tasks": {},
+    "/settings": {},
+    "/settings/account": {},
+    "/settings/billing": {},
+    "/settings/consents": {},
+    "/settings/members": {},
+    "/settings/notifications": {},
+    "/settings/policy": {
+      "serious": 1
+    },
+    "/settings/stores": {},
+    "/store": {},
+    "/store/campaigns": {},
+    "/store/grants": {},
+    "/store/grants/[opportunityId]": {},
+    "/store/grants/dossiers/[caseId]": {},
+    "/store/incidents": {},
+    "/store/incidents/[incidentId]": {},
+    "/store/inquiries": {},
+    "/store/inquiries/[caseId]": {},
+    "/store/inventory": {},
+    "/store/margin": {},
+    "/store/orders/[proposalId]": {},
+    "/support": {},
+    "/today": {
+      "serious": 10
+    },
+    "/work": {},
+    "/work/account": {},
+    "/work/attendance": {},
+    "/work/incident": {},
+    "/work/more": {},
+    "/work/schedule": {},
+    "/work/support": {}
+  }
+}

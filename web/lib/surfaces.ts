@@ -84,7 +84,8 @@ export const surfaces = {
   },
   schedule: {
     title: 'AI 근무표', eyebrow: '근무표',
-    summary: '확정 shift와 제약 근거가 있는 초안을 서버 projection 그대로 조회합니다.',
+    // 🔴 `shift`·`projection` 은 계약 어휘다. 화면 설명은 점주가 읽는 문장이다.
+    summary: '확정된 근무와 제약 근거가 있는 초안을 서버가 계산한 그대로 보여줍니다.',
     metrics: [], sections: [], primary: '새로고침',
     guardrail: '초안 채택·확정·직원 연락은 별도 승인 계약 없이 실행하지 않습니다.',
   },

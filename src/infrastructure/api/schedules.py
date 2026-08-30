@@ -18,9 +18,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import ManagerCaseKind
-from src.domain.entities.shift import Shift, StaffProfile
+from src.domain.entities.shift import BlockingInputCode, Shift, StaffProfile
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.case_ownership import resolve_case_ownership
+from src.domain.services.korea_time import KST
 from src.domain.services.labor_constraints import check_labor_constraints, detect_conflicts
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.vacancy_candidates import (
@@ -58,7 +60,6 @@ _log = logging.getLogger("storeos.api.schedules")
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _MAX_RANGE_DAYS = 31
 _FRESHNESS = timedelta(days=14)
-_KOREA_TIMEZONE = ZoneInfo("Asia/Seoul")
 _RUNTIME_LINKAGE_REASON = (
     "no durable graph run owns this product preparation; approval and outbox were not created"
 )
@@ -103,6 +104,21 @@ class ScheduleAssignmentDTO(_ScheduleModel):
     role: str | None = Field(default=None, max_length=120)
     availability_basis: Literal["employee_submission", "manager_attestation", "missing"] = "missing"
     availability_ref: str | None = Field(default=None, max_length=300)
+
+    # ── 사람 정보 (PLAN_56 Phase 7 · 읽기 전용) ───────────────────────────────
+    #
+    # 🔴 **근무표가 `staff_id` 를 화면에 그대로 띄우고 있었다.** 누가 언제 일하는가가 이
+    #    화면의 전부인데, 점주는 `a7f3…` 를 보고 누구인지 알 수 없다.
+    #
+    # 🔒 **쓰기에서는 받지 않는다.** 저장된 jsonb 에는 `staff_id` 만 있고, 이 세 칸은
+    #    읽을 때 `staff` 에서 조인해 채운다 — 그래야 이름을 고치면 옛 근무표에도 반영되고,
+    #    브라우저가 이름을 지어내 보낼 수도 없다.
+    #
+    # ⚠️ **모르는 사람은 `None` 이다.** `staff` 에 없는 id 를 빈 문자열이나 id 자체로
+    #    채우면 화면이 그것을 이름으로 그린다.
+    staff_name: str | None = Field(default=None, max_length=120)
+    staff_role: str | None = Field(default=None, max_length=120)
+    is_minor: bool | None = None
 
     @field_validator("start_at", "end_at")
     @classmethod
@@ -192,6 +208,18 @@ class ScheduleDraftVersionDTO(_ScheduleModel):
     execution_status: Literal["approval_required"] = "approval_required"
     payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     created_at: datetime
+
+    # ── 인건비 추정 (PLAN_56 Phase 7 · D4a) ──────────────────────────────────
+    #
+    # 🔒 **합계만 낸다 — 개인 시급은 응답에 싣지 않는다.** 화면이 필요로 하는 것은
+    #    *"이 주 인건비가 얼마인가"* 이고, 그것은 개인 값을 브라우저로 내보내지 않고도
+    #    낼 수 있다. 한 번 내보내면 그 뒤로 누가 보는지 통제할 수 없다(§0.5.2).
+    #
+    # 🔴 **시급을 안 적은 직원은 0원이 아니라 미상이다.** 0으로 채우면 추정이 실제보다
+    #    작아지고, 점주는 그 숫자를 믿고 근무표를 확정한다. 그래서 몇 명이 빠졌는지를
+    #    `labor_cost_missing_staff_count` 로 **함께** 낸다.
+    estimated_labor_cost_krw: int | None = None
+    labor_cost_missing_staff_count: int = 0
     external_effect_count: Literal[0] = 0
 
 
@@ -411,6 +439,32 @@ class SelfVacancyDTO(_ScheduleModel):
     shift_end_at: datetime
 
 
+class SelfAvailabilityDTO(_ScheduleModel):
+    """직원이 **지금 근무 가능 입력을 낼 수 있는 창** (PLAN_54 C6 Phase 3).
+
+    🔴 이것이 없어서 `PUT /v1/schedules/cycles/{cycle_id}/availability/me` 는 **부를 수
+       없는 문**이었다. 그 문은 `_self_access` 를 지나니 직원 전용인데, 경로의 `cycle_id`
+       와 본문의 CAS `expected_version` 을 알려 주는 읽기가 한 곳도 없었다 — 스케줄 읽기
+       5종은 `_DASHBOARD_ROLES` 라 403 이고, 직원 창은 `schedule_cycles` 를 읽으면서도
+       **id 를 버리고** 3-상태 라벨만 남겼다. 그 사이 점주 초안은 *"근무가능 미제출"* 로
+       막혀 있었다.
+
+    🔒 `version` 은 **그대로** `expected_version` 에 넣는 값이다. 아직 낸 적이 없으면 0 이다.
+    ⚠️ `input_deadline` 은 **안내**다 — `put_availability` 는 이 시각을 강제하지 않는다.
+       화면이 이것을 잠금으로 그리면 백엔드가 받는 것을 막는 것처럼 보인다.
+    """
+
+    cycle_id: str
+    week_start: date
+    timezone: str
+    input_deadline: datetime | None = None
+    version: int = Field(ge=0)
+    available_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    unavailable_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    preferred_windows: tuple[AvailabilityWindowDTO, ...] = ()
+    avoid_windows: tuple[AvailabilityWindowDTO, ...] = ()
+
+
 class SelfScheduleDTO(_ScheduleModel):
     """`F3` 직원 근무표 — 결정 D-E.
 
@@ -430,6 +484,9 @@ class SelfScheduleDTO(_ScheduleModel):
     cycle_state: Literal["published", "in_progress", "none"]
     shifts: tuple[SelfShiftDTO, ...]
     vacancies: tuple[SelfVacancyDTO, ...]
+    #: 🔒 **낼 수 있는 창만** 담는다. 비어 있으면 `available_actions` 도 비어야 한다 —
+    #:    낼 곳이 없는데 행동을 알리면 화면이 누를 수 없는 버튼을 만든다.
+    availability: tuple[SelfAvailabilityDTO, ...] = ()
 
 
 class SelfScheduleEnvelopeDTO(FeatureEnvelopeDTO):
@@ -617,6 +674,22 @@ def _validate_range(date_from: date, date_to: date) -> None:
         raise InvalidValue("schedule date range must be ordered and at most 31 days")
 
 
+def _paid_minutes(assignment: Mapping[str, Any]) -> int:
+    """급여를 계산할 근무 분 = 근무 시간 − 휴게.
+
+    ⚠️ **읽을 수 없는 배정은 0분이다.** 시각이 깨진 줄에 시간을 지어내 곱하면 인건비
+       추정이 조용히 틀린다 — 틀린 추정은 맞는 추정과 똑같이 생겼다.
+    🔒 음수로 내려가지 않는다(휴게가 근무보다 길게 적힌 줄).
+    """
+    try:
+        start = datetime.fromisoformat(str(assignment["start_at"]))
+        end = datetime.fromisoformat(str(assignment["end_at"]))
+    except (KeyError, TypeError, ValueError):
+        return 0
+    span = int((end - start).total_seconds() // 60)
+    return max(0, span - int(assignment.get("break_minutes") or 0))
+
+
 def _assignment_payload(item: ScheduleAssignmentDTO) -> dict[str, Any]:
     return item.model_dump(mode="json")
 
@@ -681,6 +754,14 @@ def _draft_from_row(row: Mapping[str, Any]) -> ScheduleDraftVersionDTO:
         execution_status=row["execution_status"],
         payload_hash=str(row["payload_hash"]),
         created_at=row["created_at"],
+        # 🔴 **매퍼가 버리면 백엔드가 보낸 것이 화면에 닿지 않는다**
+        #    (`[[parser-discards-what-backend-sends]]`). `_attach_staff_facts` 가 행에
+        #    얹어 놓은 값을 여기서 통과시키지 않으면, 조인은 돌지만 결과가 사라진다 —
+        #    그 침묵은 *"인건비를 못 구했다"* 와 구별되지 않는다.
+        # ⚠️ `.get()` 이다 — 이 매퍼는 조인을 걸지 **않는** 경로(쓰기 응답·replay)에서도
+        #    쓰이고, 거기서는 값이 없는 것이 정상이다.
+        estimated_labor_cost_krw=row.get("estimated_labor_cost_krw"),
+        labor_cost_missing_staff_count=int(row.get("labor_cost_missing_staff_count") or 0),
     )
 
 
@@ -927,6 +1008,68 @@ class PostgresScheduleService:
             (identity.tenant_id, cycle_id),
         )
         return {str(row["staff_id"]): dict(row) for row in cur.fetchall()}
+
+    @staticmethod
+    def _attach_staff_facts(
+        cur: Any, identity: ProductIdentity, drafts: list[dict[str, Any]]
+    ) -> None:
+        """배정에 **사람 이름**을 붙이고 초안에 **인건비 추정**을 얹는다 (PLAN_56 Phase 7).
+
+        🔴 종전에는 화면이 `staff_id` 를 그대로 그렸다 — 누가 언제 일하는가가 이 화면의
+           전부인데, 점주는 `a7f3…` 를 보고 누구인지 알 수 없다.
+
+        🔒 **개인 시급은 응답에 안 싣는다.** 여기서 곱해서 **합계**로만 낸다(§0.5.2).
+           한 번 내보내면 그 뒤로 누가 보는지 통제할 수 없다.
+
+        🔴 **시급 미상은 0원이 아니다.** 0으로 채우면 추정이 실제보다 작아지고, 점주는
+           그 숫자를 믿고 근무표를 확정한다. 빠진 사람 수를 함께 낸다.
+
+        ⚠️ 질의는 **RLS 안**에서 돈다(호출자가 `GucTenantScope` 를 건 트랜잭션). 밖으로
+           빼면 다른 테넌트의 이름이 섞인다.
+        """
+        staff_ids = {
+            str(item["staff_id"])
+            for draft in drafts
+            for item in draft["assignments"]
+            if item.get("staff_id")
+        }
+        if not staff_ids:
+            return
+
+        cur.execute(
+            "SELECT staff_id, name, role, is_minor, hourly_wage_krw FROM staff "
+            "WHERE tenant_id=%s AND staff_id=ANY(%s)",
+            (identity.tenant_id, sorted(staff_ids)),
+        )
+        facts = {str(row["staff_id"]): dict(row) for row in cur.fetchall()}
+
+        for draft in drafts:
+            minutes_by_staff: dict[str, int] = {}
+            enriched: list[dict[str, Any]] = []
+            for item in draft["assignments"]:
+                assignment = dict(item)
+                staff_id = str(assignment.get("staff_id") or "")
+                known = facts.get(staff_id)
+                if known is not None:
+                    assignment["staff_name"] = known["name"]
+                    assignment["staff_role"] = known["role"]
+                    assignment["is_minor"] = known["is_minor"]
+                enriched.append(assignment)
+                minutes_by_staff[staff_id] = minutes_by_staff.get(staff_id, 0) + _paid_minutes(
+                    assignment
+                )
+            draft["assignments"] = enriched
+
+            paid = 0
+            missing = 0
+            for staff_id, minutes in minutes_by_staff.items():
+                wage = (facts.get(staff_id) or {}).get("hourly_wage_krw")
+                if wage is None:
+                    missing += 1
+                    continue
+                paid += round(int(wage) * minutes / 60)
+            draft["estimated_labor_cost_krw"] = None if missing and not paid else paid
+            draft["labor_cost_missing_staff_count"] = missing
 
     @staticmethod
     def _current_input_watermark(
@@ -1299,13 +1442,15 @@ class PostgresScheduleService:
                 )
                 violations.extend(availability_violations)
                 violations.sort(key=lambda item: (item["staff_id"], item["code"], item["detail"]))
+                # 🔒 문자열 리터럴을 쓰지 않는다 — 화면 번역표와의 일치를 센서가
+                #    검사할 수 있어야 한다(`BlockingInputCode` 주석 참조).
                 blocking: list[str] = []
                 if any(item.availability_basis == "missing" for item in normalized):
-                    blocking.append("staff_availability")
+                    blocking.append(BlockingInputCode.STAFF_AVAILABILITY.value)
                 if uncovered:
-                    blocking.append("uncovered_slots")
+                    blocking.append(BlockingInputCode.UNCOVERED_SLOTS.value)
                 if violations:
-                    blocking.append("hard_constraint_violations")
+                    blocking.append(BlockingInputCode.HARD_CONSTRAINT_VIOLATIONS.value)
                 version = current_version + 1
                 diff = _schedule_diff(previous, assignments)
                 payload = {
@@ -1515,6 +1660,7 @@ class PostgresScheduleService:
                             cycle_id=str(draft["cycle_id"]),
                             store_id=str(owner["store_id"]),
                         )
+                    self._attach_staff_facts(cur, identity, drafts)
                 cur.execute(
                     "SELECT id::text,COALESCE(staff_id,user_id::text) AS staff_id,"
                     "start_at,end_at,COALESCE(break_minutes,0) AS break_minutes,role,"
@@ -1527,9 +1673,9 @@ class PostgresScheduleService:
                         datetime.combine(
                             date_to + timedelta(days=1),
                             datetime.min.time(),
-                            _KOREA_TIMEZONE,
+                            KST,
                         ),
-                        datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE),
+                        datetime.combine(date_from, datetime.min.time(), KST),
                     ),
                 )
                 shift_rows = [dict(row) for row in cur.fetchall()]
@@ -1606,6 +1752,7 @@ class PostgresScheduleService:
                 )
                 for version in versions:
                     version["current_input_watermark"] = current_watermark
+                self._attach_staff_facts(cur, identity, versions)
                 manager_case_refs = self._manager_case_refs(cur, identity, str(cycle["store_id"]))
         evidence = (
             _source_evidence(
@@ -1651,6 +1798,9 @@ class PostgresScheduleService:
                     cycle_id=str(row["cycle_id"]),
                     store_id=str(row["store_id"]),
                 )
+                # ⚠️ 읽기 경로마다 따로 불러야 한다 — 매퍼는 행에 있는 것만 통과시킨다.
+                #    한 곳만 배선하면 그 화면만 이름이 뜨고 나머지는 `staff_id` 로 남는다.
+                self._attach_staff_facts(cur, identity, [row])
         draft = _draft_from_row(row)
         return ScheduleDraftEnvelopeDTO(
             data=draft,
@@ -1685,7 +1835,7 @@ class PostgresScheduleService:
             (identity.tenant_id, store_id, start_at, start_at),
         )
         cycle = cur.fetchone()
-        timezone = ZoneInfo(str(cycle["timezone"])) if cycle is not None else _KOREA_TIMEZONE
+        timezone = ZoneInfo(str(cycle["timezone"])) if cycle is not None else KST
         latest = (
             self._latest_availability(cur, identity, str(cycle["id"])) if cycle is not None else {}
         )
@@ -2025,9 +2175,9 @@ class PostgresScheduleService:
                         datetime.combine(
                             date_to + timedelta(days=1),
                             datetime.min.time(),
-                            _KOREA_TIMEZONE,
+                            KST,
                         ),
-                        datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE),
+                        datetime.combine(date_from, datetime.min.time(), KST),
                     ),
                 )
                 rows = [dict(row) for row in cur.fetchall()]
@@ -2698,19 +2848,38 @@ class PostgresScheduleService:
                 raise InvalidValue(
                     "runtime approval requester must be a durable UUID subject"
                 ) from exc
-            created = self._runtime.create_product_workflow(
-                identity,
-                capability="peo01",
-                store_id=preparation.store_id,
-                session_id=f"f03:schedule-approval:{preparation.id}",
-                idempotency_key=f"f03:schedule-approval:{preparation.id}",
-                authority_context={
-                    "authority_kind": "product_preparation",
-                    "preparation_kind": "f03_schedule_approval",
-                    "preparation_id": preparation.id,
-                    "aggregate_payload_hash": preparation.aggregate_payload_hash,
-                },
-            )
+            try:
+                created = self._runtime.create_product_workflow(
+                    identity,
+                    capability="peo01",
+                    store_id=preparation.store_id,
+                    session_id=f"f03:schedule-approval:{preparation.id}",
+                    idempotency_key=f"f03:schedule-approval:{preparation.id}",
+                    authority_context={
+                        "authority_kind": "product_preparation",
+                        "preparation_kind": "f03_schedule_approval",
+                        "preparation_id": preparation.id,
+                        "aggregate_payload_hash": preparation.aggregate_payload_hash,
+                    },
+                )
+            except VersionUnavailable:
+                # 🔴 **이 배포에 그 아티팩트가 없다고 점주의 요청이 터지면 안 된다**
+                #    (실측 2026-08-23). 준비는 이미 커밋됐고 그 자체로 유효하다 — 없는 것은
+                #    **집행 연결**뿐이다. 그런데 이 예외를 그대로 려보내면
+                #    `500 internal_error` 가 되고,
+                #    화면은 *"확정 요청을 보내지 못했습니다"* 로만 적어 점주는 **자기 입력을**
+                #    의심하게 된다. 어휘는 이미 있었다 — `unavailable`("실행 연결 없음").
+                # 🔒 다른 예외는 샭키지 않는다. 이것만이 *"이 배포가 그 run 을 만들 수 없다"* 를
+                #    뜻하고, 나머지는 진짜 장애라 숫자가 보이는 편이 낫다.
+                return preparation.model_copy(
+                    update={
+                        "runtime_linkage_status": "unavailable",
+                        "runtime_linkage_reason": (
+                            "deployment has no runtime artifact for this capability; "
+                            "the request is recorded but nothing will execute it"
+                        ),
+                    }
+                )
             run_id = str(created["run_id"])
             scope = GucTenantScope(identity.tenant_id)
             with self._connect() as conn, conn.transaction():
@@ -2968,10 +3137,8 @@ class PostgresScheduleService:
                 self._self_access(cur, identity, store_id)
                 # 🔒 `confirmed_shifts`(`:1532`)와 **같은 시간대 기준**을 쓴다. 다르면 같은
                 #    주를 물어도 점주 화면과 직원 화면의 경계 하루가 어긋난다.
-                window_start = datetime.combine(date_from, datetime.min.time(), _KOREA_TIMEZONE)
-                window_end = datetime.combine(
-                    date_to + timedelta(days=1), datetime.min.time(), _KOREA_TIMEZONE
-                )
+                window_start = datetime.combine(date_from, datetime.min.time(), KST)
+                window_end = datetime.combine(date_to + timedelta(days=1), datetime.min.time(), KST)
 
                 # 🔒 `staff_id` 가 비어 있던 시절의 행은 `user_id` 로만 사람을 가리킨다 —
                 #    `clock_in` 이 쓰는 것과 **같은 조건**이라야 근무표와 출퇴근이 어긋나지
@@ -3016,6 +3183,13 @@ class PostgresScheduleService:
                     window_start=window_start,
                     window_end=window_end,
                 )
+                availability = self._self_availability(
+                    cur,
+                    identity,
+                    store_id=store_id,
+                    date_from=date_from,
+                    date_to=date_to,
+                )
 
         data = SelfScheduleDTO(
             store_id=store_id,
@@ -3024,6 +3198,7 @@ class PostgresScheduleService:
             cycle_state=cycle_state,
             shifts=shifts,
             vacancies=vacancies,
+            availability=availability,
         )
         return SelfScheduleEnvelopeDTO(
             data=data,
@@ -3032,9 +3207,11 @@ class PostgresScheduleService:
             data_source_mode=DataSourceMode.USER_INPUT,
             source_evidence=(),
             effect_capability=EffectCapability.PROPOSAL_ONLY,
-            # 🔒 직원은 근무표를 **바꾸지 못한다.** 할 수 있는 것은 공석 응답뿐이고 그것은
-            #    각 공석의 `/me` 엔드포인트가 소유한다.
-            available_actions=(),
+            # 🔒 직원은 근무표를 **바꾸지 못한다.** 할 수 있는 것은 공석 응답과 **근무
+            #    가능 입력**이고, 앞엣것은 각 공석의 `/me` 엔드포인트가 소유한다.
+            # 🔴 이 자리가 오래 무조건 `()` 였다 (PLAN_54 C6 Phase 3 정정). 그래서 직원이
+            #    할 수 있는 유일한 쓰기가 계약상 **없는 것**으로 선언돼 있었다.
+            available_actions=(("submit_availability",) if availability else ()),
             projection_as_of=as_of,
         )
 
@@ -3064,6 +3241,75 @@ class PostgresScheduleService:
         if statuses & {"planning", "draft_ready", "approval_required"}:
             return "in_progress"
         return "none"
+
+    def _self_availability(
+        self,
+        cur: Any,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        date_from: date,
+        date_to: date,
+    ) -> tuple[SelfAvailabilityDTO, ...]:
+        """이 기간에 **입력을 받고 있는** 주기 + 내가 이미 낸 것.
+
+        🔒 `planning` 만 담는다. `schedule_cycle_cas_only`(0068) 가 `planning →
+           draft_ready → confirmed` 순서를 강제하므로 입력 단계는 정확히 `planning` 이다.
+           초안이 이미 만들어진 뒤의 제출은 **어디에도 반영되지 않는데** 화면은 성공으로
+           보인다 — 그 침묵을 만들지 않으려면 입구를 주지 않는 것이 맞다.
+        🔒 낸 것을 **되돌려준다.** 안 그러면 직원은 매번 처음부터 다시 채워 덮어쓸 수밖에
+           없고, 그러면 CAS 가 지키려는 것이 사라진다.
+        ⚠️ `_latest_availability` 는 **전원**을 돌려준다 — 여기서는 본인 것만 골라야 한다.
+           동료가 언제 되는지는 근무표를 짜는 사람의 정보다.
+
+        ## 🔴 여기만 `date` 를 받는다 — 형제 질의들과 다르다
+
+        `shifts`·`cycle_state`·`vacancies` 는 `start_at`(timestamptz)을 자르므로 KST 자정
+        **시각**이 필요하다. 그런데 `week_start` 는 `date` 컬럼이고, 시각을 날짜로 되돌리는
+        `::date` 는 **세션 TimeZone** 으로 자른다. 세션은 `Etc/UTC` 라(실측) KST 자정이
+        전날 15:00 으로 보이고, 상한이 **하루 좁아졌다** — 다음 주 월요일이 늘 빠졌다.
+        곧 *"이번 주 화면에서 다음 주 근무가능을 낸다"* 는 정상 경로가 **시계와 무관하게
+        항상** 막혀 있었다(`[[timezone-boundary-defects]]`).
+
+        🥇 그래서 시각으로 내려갔다 올라오지 않고 **날짜끼리 센다.** 변환이 없으면
+           세션 설정이 답을 바꿀 자리도 없다. 폭은 그대로 앞뒤 한 주다 —
+           `[date_from-7, date_to+1]`, 곧 지난주·이번주·다음주 월요일 셋.
+        ⚠️ 아래쪽은 고장난 적이 없다. `week_start` 가 늘 월요일이라 일·월 사이에 고를
+           것이 없어서였을 뿐이고, 같은 하루만큼 밀려 있던 것은 양쪽이 같다.
+        """
+
+        cur.execute(
+            "SELECT id::text AS id, week_start, timezone, input_deadline "
+            "FROM schedule_cycles WHERE tenant_id=%s AND store_id=%s AND status='planning' "
+            "AND week_start >= %s AND week_start <= %s ORDER BY week_start, id",
+            (
+                identity.tenant_id,
+                store_id,
+                date_from - timedelta(days=7),
+                date_to + timedelta(days=1),
+            ),
+        )
+        cycles = [dict(row) for row in cur.fetchall()]
+        windows: list[SelfAvailabilityDTO] = []
+        for cycle in cycles:
+            mine = self._latest_availability(cur, identity, cycle["id"]).get(identity.actor_id)
+            preferences: Mapping[str, Any] = mine["preferences"] if mine else {}
+            windows.append(
+                SelfAvailabilityDTO(
+                    cycle_id=cycle["id"],
+                    week_start=cycle["week_start"],
+                    timezone=str(cycle["timezone"]),
+                    input_deadline=cycle["input_deadline"],
+                    version=int(mine["version"]) if mine else 0,
+                    available_windows=self._window_items(mine["available_windows"] if mine else []),
+                    unavailable_windows=self._window_items(
+                        mine["unavailable_windows"] if mine else []
+                    ),
+                    preferred_windows=self._window_items(preferences.get("preferred_windows", [])),
+                    avoid_windows=self._window_items(preferences.get("avoid_windows", [])),
+                )
+            )
+        return tuple(windows)
 
     @staticmethod
     def _self_vacancies(

@@ -2,10 +2,24 @@ import type { Metadata } from 'next';
 import { BrandMark } from '@/components/BrandMark';
 import { LoginForm } from '@/components/LoginForm';
 import { OAuthButtons } from '@/components/OAuthButtons';
+import { loginReasonNotice } from '@/lib/login-reason';
 
 export const metadata: Metadata = { title: '로그인' };
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string }>;
+}) {
+  /*
+    🔴 **왜 튕겼는지 화면에 한 줄도 없었다** (리뷰 A-23). 이유는 주소창의
+       `?reason=auth_not_configured` 에만 있었고, 그 값은 사용자에게 뜻이 없는 내부
+       진단 코드다 — 게다가 *"로그인이 필요하다"* 가 아니라 *"서버에 인증이 설정되지
+       않았다"* 는 뜻이라 읽을 수 있었어도 틀린 안내를 읽는다.
+    🔒 모르는 코드면 `null` 이다 — 없는 설명을 지어내지 않는다.
+  */
+  const notice = loginReasonNotice((await searchParams).reason);
+
   return (
     <main className="login-shell">
       {/* 🔒 로그인은 마크가 아니라 **락업**을 쓴다 — 서비스명과 태그라인이 함께 붙은
@@ -21,6 +35,14 @@ export default function LoginPage() {
       <section className="login-form-wrap">
         <div className="login-card">
           <h2>다시 만나 반가워요</h2>
+          {notice ? (
+            <p
+              className={`login-reason login-reason--${notice.retryable ? 'retry' : 'blocked'}`}
+              role="status"
+            >
+              <b>{notice.what}</b> {notice.next}
+            </p>
+          ) : null}
           {/* 🔒 가입 경로는 OAuth 다 — 매직링크는 `shouldCreateUser:false` 라 기존 사용자
               전용이다. 신규 가입을 매직링크로 안내하면 계정이 만들어지지 않는다. */}
           <OAuthButtons />

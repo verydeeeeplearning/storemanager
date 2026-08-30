@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 import { notFound } from 'next/navigation';
 
 import { AppShell } from '@/components/AppShell';
@@ -42,9 +43,7 @@ export default async function StoreDetailPage({
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
-      <p className="pending-wiring-owner">
-        <Link href="/onboarding">← 등록 진행</Link>
-      </p>
+      <BackLink href="/onboarding" label="등록 진행" />
       {status && store ? (
         <StoreDetailPanel store={store} paid={status.billingState === 'PAYMENT_ACTIVE'} />
       ) : (

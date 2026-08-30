@@ -24,7 +24,11 @@ DEADLINE_ALERT_DAYS = (7, 3)
 
 @dataclass(frozen=True)
 class DeadlineItem:
-    """마감 점검 대상 — 공고ID·제목·마감일(YYYYMMDD)."""
+    """마감 점검 대상 — 공고ID·제목·마감일 문자열.
+
+    ⚠️ 마감일 형식은 하나가 아니다 — 실 공고는 `2026-08-28` 도 쓴다.
+       해석은 `grant_match.parse_apply_end` 하나가 한다(PLAN_54 C9 Phase 1).
+    """
 
     grant_id: str
     title: str

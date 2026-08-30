@@ -1,3 +1,5 @@
+import { seoulMonth } from '@/lib/business-date';
+
 /**
  * 직원 근태 이력·정정 신청 판정 `F3b` (`SPEC_화면_배선` §7.1).
  *
@@ -42,6 +44,13 @@ const STATUS_LABEL: Record<AttendanceStatus, string> = {
 
 export type AttendanceRow = {
   readonly id: string;
+  /**
+   * 🔴 이 필드가 **없었다** (PLAN_54 C6 Phase 2). 파서가 직원 한 사람을 위해 만들어져
+   *    `staff_id` 를 읽지 않고 버렸는데, 같은 엔드포인트를 점주가 부르면 매장 **전원**의
+   *    한 달이 온다(`list_attendance` 는 호출자가 직원일 때만 본인으로 좁힌다).
+   *    누구 것인지 없는 목록은 점주에게 아무 행동도 만들어 주지 못한다.
+   */
+  readonly staffId: string;
   readonly workDate: string;
   readonly status: AttendanceStatus;
   readonly lateMinutes: number;
@@ -67,9 +76,7 @@ function finite(value: unknown): number {
 
 /** 이번 달(KST). 서버·클라이언트 시간대가 달라도 같은 달을 본다. */
 export function koreaMonth(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit',
-  }).format(now).slice(0, 7);
+  return seoulMonth(now);
 }
 
 export function attendanceStatusLabel(status: AttendanceStatus): string {
@@ -95,13 +102,18 @@ export function parseAttendanceList(value: unknown): AttendanceRow[] | null {
     const item = record(raw);
     if (!item) continue;
     const id = item.id;
+    const staffId = item.staff_id;
     const workDate = item.work_date;
     const status = item.status;
     if (typeof id !== 'string' || !UUID.test(id)) continue;
+    // 🔒 주인 없는 행은 버린다. 남기면 점주 화면에 *"이름 없는 지각 1건"* 이 생기고,
+    //    누구를 확인해야 하는지 알 수 없으니 그 줄은 아무 행동으로도 이어지지 않는다.
+    if (typeof staffId !== 'string' || staffId.length === 0) continue;
     if (typeof workDate !== 'string' || !ISO_DATE.test(workDate)) continue;
     if (typeof status !== 'string' || !STATUSES.includes(status)) continue;
     rows.push({
       id,
+      staffId,
       workDate,
       status: status as AttendanceStatus,
       lateMinutes: Math.floor(finite(item.late_minutes)),
@@ -116,6 +128,58 @@ export function parseAttendanceList(value: unknown): AttendanceRow[] | null {
   }
   rows.sort((left, right) => (left.workDate < right.workDate ? 1 : left.workDate > right.workDate ? -1 : 0));
   return rows;
+}
+
+/**
+ * 점주가 **확인해야 하는** 상태. 나머지는 사실 기록이지 할 일이 아니다.
+ *
+ * 🔒 `unscheduled`(스케줄 외 근무)는 빠진다. 근무는 실제로 있었고 기록도 맞다 —
+ *    근무표에 없었을 뿐이다. 이것까지 세면 숫자가 늘 커서 점주가 목록을 보지 않게 된다.
+ * 🔒 `record_missing` 은 **결근이 아니다.** 그래도 확인 대상인 이유는 정정 요청이
+ *    시작되는 자리가 정확히 그 상태이기 때문이다.
+ */
+const ATTENTION: ReadonlySet<AttendanceStatus> = new Set([
+  'late', 'record_missing', 'confirmed_absence', 'sick_leave', 'early_leave',
+]);
+
+export type StaffAttendanceSummary = {
+  readonly staffId: string;
+  readonly total: number;
+  readonly attention: number;
+  readonly lateMinutes: number;
+  readonly rows: readonly AttendanceRow[];
+};
+
+/**
+ * 매장 한 달치를 **사람별로** 묶는다 (PLAN_54 C6 Phase 2).
+ *
+ * 🔒 확인이 필요한 사람이 위로 온다. 날짜순 한 줄로 늘어놓으면 점주는 30줄을 훑어야
+ *    누가 문제인지 알 수 있고, 그러면 이 화면은 열리지 않는다.
+ * ⚠️ 정렬은 **결정적**이어야 한다 — 건수가 같으면 id 순이다. 안 그러면 새로고침마다
+ *    순서가 흔들려 점주가 방금 본 줄을 다시 못 찾는다.
+ */
+export function summarizeAttendance(
+  rows: readonly AttendanceRow[],
+): readonly StaffAttendanceSummary[] {
+  const byStaff = new Map<string, AttendanceRow[]>();
+  for (const row of rows) {
+    const bucket = byStaff.get(row.staffId);
+    if (bucket) bucket.push(row);
+    else byStaff.set(row.staffId, [row]);
+  }
+  return [...byStaff.entries()]
+    .map(([staffId, staffRows]) => ({
+      staffId,
+      total: staffRows.length,
+      attention: staffRows.filter((row) => ATTENTION.has(row.status)).length,
+      lateMinutes: staffRows.reduce((sum, row) => sum + row.lateMinutes, 0),
+      rows: staffRows,
+    }))
+    .sort((left, right) =>
+      right.attention - left.attention
+      || right.lateMinutes - left.lateMinutes
+      || (left.staffId < right.staffId ? -1 : left.staffId > right.staffId ? 1 : 0),
+    );
 }
 
 function plusOneDay(date: string): string {

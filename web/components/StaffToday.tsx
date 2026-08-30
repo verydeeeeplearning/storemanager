@@ -1,15 +1,19 @@
 'use client';
 
+import { displayTime } from '@/lib/display-date';
 import { useCallback, useEffect, useState, useTransition } from 'react';
 
 import {
   canUseClock,
+  clockLoad,
   nextClockAction,
-  parseClockToday,
-  type ClockSession,
+  type ClockLoad,
 } from '@/lib/attendance-clock';
+import { seoulToday } from '@/lib/business-date';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
 import { pickDefaultStore } from '@/lib/staff-store';
+
+import { ManualCheckSubmit } from './ManualCheckSubmit';
 
 /**
  * 직원 "오늘" — 출퇴근 + 오늘 체크리스트 (PLAN_49 직원 웹 표면 · 첫 슬라이스).
@@ -19,19 +23,8 @@ import { pickDefaultStore } from '@/lib/staff-store';
  *    점주에게 전화한다.
  */
 
-function koreaDate(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-}
-
 function clockTime(value: string | null): string {
-  if (!value) return '—';
-  const parsed = Date.parse(value);
-  if (Number.isNaN(parsed)) return '—';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(parsed));
+  return displayTime(value) ?? '—';
 }
 
 type Load<T> = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ok'; data: T };
@@ -39,7 +32,7 @@ type Load<T> = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ok'; data: T 
 export function StaffToday({ role }: { role: string | null }) {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [storeMissing, setStoreMissing] = useState(false);
-  const [clock, setClock] = useState<Load<ClockSession>>({ kind: 'loading' });
+  const [clock, setClock] = useState<ClockLoad | { kind: 'loading' }>({ kind: 'loading' });
   const [tasks, setTasks] = useState<Load<LiveFeatureView>>({ kind: 'loading' });
   const [message, setMessage] = useState('');
   const [pending, startTransition] = useTransition();
@@ -72,9 +65,9 @@ export function StaffToday({ role }: { role: string | null }) {
         cache: 'no-store', signal,
       });
       const payload: unknown = await response.json().catch(() => null);
-      const parsed = response.ok ? parseClockToday(payload) : null;
       if (signal?.aborted) return;
-      setClock(parsed ? { kind: 'ok', data: parsed } : { kind: 'failed' });
+      // 🔒 403 을 장애로 접지 않는다 — 점주·매니저에게 그것은 **영구 상태**다.
+      setClock(clockLoad(response.status, payload));
     } catch {
       if (!signal?.aborted) setClock({ kind: 'failed' });
     }
@@ -90,7 +83,7 @@ export function StaffToday({ role }: { role: string | null }) {
   useEffect(() => {
     if (!storeId) return;
     const controller = new AbortController();
-    const date = koreaDate();
+    const date = seoulToday();
     fetch(`/api/operations/daily-status?storeId=${encodeURIComponent(storeId)}&date=${date}`, {
       cache: 'no-store', signal: controller.signal,
     })
@@ -150,7 +143,15 @@ export function StaffToday({ role }: { role: string | null }) {
       <section className="staff-card staff-clock">
         <h2 className="staff-card-title">근무</h2>
         {clock.kind === 'loading' ? (
-          <p className="reg-hint" role="status">근무 상태를 확인하는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">근무 상태를 확인하는 중입니다.</p>
+        ) : clock.kind === 'forbidden' ? (
+          /* 🔴 이 문구는 원래 `ok` 갈래 **안**에 있었다 — 즉 이것을 봐야 할 역할
+             (점주·매니저)은 403 때문에 그 갈래에 도달할 수 없었다. 도달할 수 없는
+             설명은 없는 설명이다. 재시도 버튼도 주지 않는다: 영원히 실패한다. */
+          <p className="shell-warn">
+            출퇴근은 직원 계정에서만 기록할 수 있습니다. 직원 근태는 근무표와 근태 정정에서
+            확인해 주세요.
+          </p>
         ) : clock.kind === 'failed' ? (
           // 🔒 여기가 핵심이다 — 못 읽은 것을 "미출근"으로 그리면 이미 출근한 직원이
           //    출근을 한 번 더 찍는다. 근태는 정정 요청·승인으로만 되돌린다.
@@ -214,7 +215,7 @@ export function StaffToday({ role }: { role: string | null }) {
       <section className="staff-card">
         <h2 className="staff-card-title">오늘 할 일</h2>
         {tasks.kind === 'loading' ? (
-          <p className="reg-hint" role="status">오늘 할 일을 불러오는 중입니다.</p>
+          <p className="surface-state--busy" role="status" aria-busy="true">오늘 할 일을 불러오는 중입니다.</p>
         ) : tasks.kind === 'failed' ? (
           <p className="shell-warn">
             오늘 할 일을 불러오지 못했습니다. 비어 있는 것이 아니라 확인하지 못한 것입니다.
@@ -235,6 +236,18 @@ export function StaffToday({ role }: { role: string | null }) {
           </ul>
         )}
       </section>
+
+      {/*
+        🔴 **여기가 `manual_checks` 의 유일한 생산자다** (PLAN_57 Phase 3).
+
+        업로드 드라이버도 수신 use case 도 완성돼 있었는데 **부르는 곳이 0건**이라,
+        점주 화면의 판정 표는 시연 시드가 없으면 영구 공백이었다
+        ([[readers-without-a-writer]]).
+
+        ⚠️ `storeId` 가 없을 때는 그리지 않는다 — 매장을 못 읽은 것과 매장이 없는 것을
+           구별하는 것이 이 화면의 규칙이고, 어느 쪽이든 보낼 곳이 없다.
+      */}
+      {storeId ? <ManualCheckSubmit storeId={storeId} /> : null}
     </>
   );
 }

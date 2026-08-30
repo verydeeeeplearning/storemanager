@@ -159,3 +159,54 @@ def test_postgres_snapshot_hash_and_payload_include_frozen_embedding_route() -> 
         capability="mon03",
     )
     assert without_route.snapshot_hash != snapshot.snapshot_hash
+
+
+def test_snapshot_carries_the_compiled_forbidden_list_and_hashes_it() -> None:
+    """🔴 컴파일된 위임 결정이 **스냅샷까지 오는가** (PLAN_54 C3 Phase 2).
+
+    provider 는 이 값을 손에 들고 있으면서 ref·version·hash·digest 만 옮겨 실었다. 그래서
+    실행 게이트웨이는 점주가 적은 "절대 금지" 를 본 적이 없었다.
+
+    🔒 해시에도 들어가야 한다. 금지 목록이 바뀌었는데 `snapshot_hash` 가 그대로면 프리즈된
+       정책이 달라진 사실이 어디에도 드러나지 않는다.
+    """
+
+    identity = make_identity(model_name="model-a")
+    now = datetime.now(UTC)
+
+    def cursor(forbidden: tuple[str, ...]) -> _Cursor:
+        policy = create_delegation_policy_version(
+            policy_id="11111111-1111-4111-8111-111111111111",
+            tenant_id=identity.tenant_id,
+            scope_kind=DelegationScope.FEATURE,
+            store_id=None,
+            feature_id="F06",
+            version=1,
+            goal="Prepare grant drafts only.",
+            thresholds={},
+            digest_schedule=(),
+            escalation_chain=("owner",),
+            allowed_a0_actions=("draft_dossier",),
+            a1_bundle_limits={},
+            forbidden_actions=forbidden,
+            retention_days=30,
+            effective_from=now - timedelta(minutes=1),
+            expires_at=None,
+            created_by="owner-1",
+            approved_by="owner-1",
+            supersedes_version=None,
+        )
+        return _Cursor(["grant_api_fetch"], policies=[policy.__dict__])
+
+    banned = _provider().snapshot_from_cursor(
+        cursor(("grant_api_fetch",)), identity, capability="mon03"
+    )
+    open_ = _provider().snapshot_from_cursor(cursor(()), identity, capability="mon03")
+
+    assert banned.forbidden_actions == ("grant_api_fetch",)
+    assert banned.allowed_a0_actions == ("draft_dossier",)
+    # 🔒 양성 대조 — 금지가 없으면 목록도 비어야 한다. 아니면 위 단언이 상수를 재는 셈이다.
+    assert open_.forbidden_actions == ()
+    assert banned.snapshot_hash != open_.snapshot_hash, (
+        "금지 목록이 달라졌는데 스냅샷 해시가 같다 — 프리즈가 그 변화를 담지 못한다"
+    )

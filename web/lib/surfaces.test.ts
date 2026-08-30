@@ -104,7 +104,13 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
   const legacyKeys = Object.keys(surfaces);
   const navHrefs = new Set(primaryNav.map((item) => item.href as string));
 
-  /** 구 `[surface]` 셸 **전용** 렌더러. 여기서 구 표면을 가리키는 것은 정상이다. */
+  /**
+   * `[surface]` **전용** 렌더러. 여기서 구 표면 키를 가리키는 것은 정상이다.
+   *
+   * ⚠️ 2026-08-29 (P6.2) 이후 이 다섯은 **`AppShell` 안에서** 그려진다 — 더는 "구 셸"이
+   *    아니다. 제외 사유가 바뀌었다: *셸이 낡아서*가 아니라 **이 파일들만이 구 표면 키를
+   *    합법적으로 참조하기 때문**이다.
+   */
   const LEGACY_ONLY = new Set([
     'AppNav.tsx',
     'SurfaceClient.tsx',
@@ -267,5 +273,23 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
 
     expect(casePage).toContain('AppShell');
     expect(casePage).not.toContain('AppNav');
+  });
+
+  it('🔒 심화 화면 22장도 제품 셸로 렌더된다', () => {
+    /*
+      🔴 **2026-08-29 (PLAN_60 P6.2) 까지 여기가 마지막 예외였다.** 24개 페이지가
+         `AppShell` 을 쓰는 동안 `[surface]` 만 구 셸이라, 여기 사는 22장에는 **매장
+         전환기가 없었다** — 다점포 점주에게 `/labor`(인건비)는 늘 1호점이었고 오류는
+         나지 않았다.
+
+      🔒 위 케이스 상세 검사와 같은 모양으로 고정한다. 되돌리면 22장이 한꺼번에 셸 밖으로
+         나가는데, 그 증상은 "빈 화면" 이 아니라 **조용히 다른 매장 데이터**다.
+    */
+    const surfacePage = stripComments(
+      readFileSync(join(webRoot, 'app', '[surface]', 'page.tsx'), 'utf8'),
+    );
+
+    expect(surfacePage).toContain('AppShell');
+    expect(surfacePage).not.toContain('AppNav');
   });
 });

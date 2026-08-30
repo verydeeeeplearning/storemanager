@@ -1,10 +1,18 @@
 'use client';
 
+import { displayDateTime } from '@/lib/display-date';
 import { useEffect, useState, useTransition } from 'react';
+import { seoulToday } from '@/lib/business-date';
 import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types';
+import { SurfaceHero } from '@/components/SurfaceHero';
 import type { SurfaceDefinition, SurfaceKey } from '@/lib/surfaces';
 
-type Props = { surface: SurfaceKey; definition: SurfaceDefinition };
+type Props = {
+  surface: SurfaceKey;
+  definition: SurfaceDefinition;
+  /** `AppShell` 이 제목을 그리는 화면 — 본문 `<h1>` 을 빼 중복을 없앤다. */
+  shellOwnsHeading?: boolean;
+};
 type ProposalItem = {
   id: string;
   kind: 'proposal' | 'run';
@@ -13,7 +21,13 @@ type ProposalItem = {
   store_name: string;
   target_kind: string;
   action_risk_tier: string;
-  action_preview: string;
+  /**
+   * 🔴 `null` 이 온다 (PLAN_54 C3 Phase 6). 런타임 승인은 이 마이그레이션 이전에
+   * 만들어진 행이면 문장을 가질 수 없고, 백엔드는 없는 것을 도구 이름으로 채우지
+   * 않는다. `string` 으로 두면 템플릿 리터럴이 **문자 그대로 `null` 을 렌더**하고
+   * tsc 는 그것을 잡지 않는다.
+   */
+  action_preview: string | null;
   preview_hash: string;
   preview_ref?: string;
 };
@@ -62,6 +76,13 @@ type DashboardOverview = {
     }[];
     pending_promotion_count?: number;
   };
+  tenant_policy_quota?: {
+    configured?: boolean;
+    monthly_model_budget_krw?: number | null;
+    model_budget_usage_krw?: number | null;
+    runs_today?: number;
+    remaining_runs_today?: number | null;
+  };
 };
 const dashboardSurfaces = new Set<SurfaceKey>(['owner', 'hq', 'agent-ops']);
 const consentDefinitions = [
@@ -104,16 +125,26 @@ function safePercent(value: number | undefined): number {
   return Math.min(100, Math.max(0, Number(value)));
 }
 
+/**
+ * 🔴 여기에는 **`timeZone` 이 아예 없었다** — 보는 사람의 시간대로 그려서, 서울
+ *    밖에서 열면 다른 시각이 떴다. 같은 앱의 다른 화면은 전부 서울 기준이라
+ *    화면을 옮기면 값이 어긋났다.
+ */
 function displayRunTime(value: string | undefined): string {
-  if (!value) return '시각 없음';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '시각 없음';
-  return new Intl.DateTimeFormat('ko-KR', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed);
+  return displayDateTime(value) ?? '시각 없음';
+}
+
+/**
+ * 이번 달 모델 비용 한 칸.
+ *
+ * 🔴 **`null` 과 `0` 을 갈라야 한다.** 이 값은 오래 하드코딩된 `null` 이었고(백엔드가
+ *    아무것도 세지 않았다), 그때 화면에 `0원` 을 그렸다면 *"아직 안 썼다"* 로 읽혔을
+ *    것이다 — 즉 **집계가 없다는 사실이 정상처럼 보인다**. 그래서 없으면 그렇게 말한다.
+ */
+function modelSpendLabel(quota: DashboardOverview['tenant_policy_quota']): string {
+  const spent = quota?.model_budget_usage_krw;
+  if (typeof spent !== 'number' || !Number.isFinite(spent)) return '집계 없음';
+  return `${Math.max(0, Math.floor(spent)).toLocaleString('ko-KR')}원`;
 }
 
 function isAbortError(error: unknown): boolean {
@@ -136,8 +167,11 @@ function RunInspector({ overview }: { overview: DashboardOverview }) {
     ? (evalVerdictLabels[latestEval.verdict] ?? '검토 필요')
     : '평가 없음';
 
+  // 🔒 `run-inspector` 를 뺐다 (PLAN_54 C6 Phase 2). 규칙이 한 줄도 없는 죽은 토큰이었고
+  //    — 이 상자는 `.live-overview` 가 전부 그린다 — 선택자로 쓰는 곳도 0건이었다.
+  //    없는 클래스는 조용하므로, 남겨 두면 "스타일이 있다" 고 읽힌다.
   return (
-    <section className="live-overview run-inspector" aria-label="운영 실시간 현황">
+    <section className="live-overview" aria-label="운영 실시간 현황">
       <header className="inspector-heading">
         <div>
           <p className="eyebrow">실시간 운영 현황</p>
@@ -150,6 +184,7 @@ function RunInspector({ overview }: { overview: DashboardOverview }) {
         <div><dt>Outbox 대기</dt><dd>{safeCount(overview.outbox_state_counts?.pending)}</dd></div>
         <div><dt>Canary</dt><dd>{canaries.length}</dd></div>
         <div><dt>승급 대기</dt><dd>{safeCount(overview.eval_canary?.pending_promotion_count)}</dd></div>
+        <div><dt>이번 달 모델 비용</dt><dd>{modelSpendLabel(overview.tenant_policy_quota)}</dd></div>
       </dl>
       <div className="inspector-details" role="group" aria-label="읽기 전용 Run inspector">
         <div className="run-table-wrap">
@@ -211,7 +246,7 @@ function RunInspector({ overview }: { overview: DashboardOverview }) {
   );
 }
 
-export function SurfaceClient({ surface, definition }: Props) {
+export function SurfaceClient({ surface, definition, shellOwnsHeading }: Props) {
   const [requested, setRequested] = useState<Set<number>>(new Set());
   const [message, setMessage] = useState('');
   const [staffConsented, setStaffConsented] = useState(false);
@@ -297,9 +332,7 @@ export function SurfaceClient({ surface, definition }: Props) {
   useEffect(() => {
     if (surface !== 'staff' || !selectedStoreId) return;
     const controller = new AbortController();
-    const date = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(new Date());
+    const date = seoulToday();
     fetch(`/api/operations/daily-status?storeId=${selectedStoreId}&date=${date}`, {
       cache: 'no-store', signal: controller.signal,
     })
@@ -484,7 +517,7 @@ export function SurfaceClient({ surface, definition }: Props) {
   const displayedSections = surface === 'approvals' ? proposals.map((item) => ({
     key: item.id,
     title: item.target_kind,
-    body: `${item.store_name || item.store_id?.slice(0, 8) || '전체 매장'} · ${item.kind === 'run' ? '실행 승인' : '실행 없는 제안'} · ${item.action_preview}`,
+    body: `${item.store_name || item.store_id?.slice(0, 8) || '전체 매장'} · ${item.kind === 'run' ? '실행 승인' : '실행 없는 제안'} · ${item.action_preview ?? '내용 미기재'}`,
     status: `${item.action_risk_tier} 검토`,
   })) : (surface === 'staff' && staffToday
     ? staffToday.cards.map((card) => ({ key: card.id, title: card.title, body: card.body, status: card.status }))
@@ -495,11 +528,7 @@ export function SurfaceClient({ surface, definition }: Props) {
 
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">{definition.eyebrow}</p>
-        <h1>{definition.title}</h1>
-        <p className="hero-summary">{definition.summary}</p>
-      </section>
+      <SurfaceHero definition={definition} shellOwnsHeading={shellOwnsHeading} />
       <section className="metrics" aria-label="핵심 지표">
         {displayedMetrics.map((metric) => (
           <article className="metric" data-tone={metric.tone} key={metric.label}>
@@ -541,7 +570,7 @@ export function SurfaceClient({ surface, definition }: Props) {
           <p>{surface === 'approvals' ? (selectedIsRuntimeApproval ? '승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.' : '채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.') : isConsent ? '각 항목을 누르면 선택 또는 철회가 즉시 저장됩니다.' : '요청 전에 권한·동의·비용·중복 여부를 다시 확인합니다.'}</p>
           {surface !== 'approvals' && !isConsent && <div className="field">
             <label htmlFor="store-selector">대상 매장</label>
-            <select id="store-selector" value={selectedStoreId} disabled={storeLoading || stores.length === 0} onChange={(event) => setSelectedStoreId(event.target.value)}>
+            <select id="store-selector" aria-busy={storeLoading ? 'true' : undefined} value={selectedStoreId} disabled={storeLoading || stores.length === 0} onChange={(event) => setSelectedStoreId(event.target.value)}>
               {storeLoading && <option value="">매장 불러오는 중…</option>}
               {!storeLoading && stores.length === 0 && <option value="">선택 가능한 매장 없음</option>}
               {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}

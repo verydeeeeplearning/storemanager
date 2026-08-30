@@ -61,10 +61,26 @@ def build_state_notification_deliver(
             "template_id": template_id,
             "target_ref": target_ref,
             "idempotency_key": key,
-            # 인앱은 이 행이 곧 전달이다(대시보드가 읽는다). 외부 채널은 여기 오지 않는다 —
+            # 인앱은 이 행이 곧 전달이다. 외부 채널은 여기 오지 않는다 —
             # `InAppNotifyDriver`의 allowlist가 먼저 `rejected_channel`로 막는다.
             "status": "delivered",
         }
+        # 🔴 **여기까지가 여태 있던 전부였고, 읽는 쪽이 없었다** (진단 A9 · PLAN_60 P4).
+        #    종전 주석은 *"대시보드가 읽는다"* 라고 적혀 있었지만 `web/` reader 는 0건이었다 —
+        #    확인하러 온 사람을 그 문장이 되돌려 보낸다.
+        #
+        # 🔒 아래 셋이 **함께** 있어야 브리핑이 이 행을 run 카드에 얹는다. 하나만 빠지면
+        #    행은 정상으로 보이고 화면만 조용히 종전 문구로 돌아간다 — 그래서 DB CHECK
+        #    (`notification_deliveries_run_message_paired`)가 짝을 강제한다.
+        run_id = str(message.get("run_id") or "").strip()
+        title = str(message.get("title") or "").strip()
+        text = str(message.get("text") or "").strip()
+        if run_id:
+            if not title or not text:
+                raise DriverError("run 에 결속된 인앱 알림은 제목과 본문이 필요합니다")
+            row["run_id"] = run_id
+            row["title"] = title
+            row["body"] = text
         try:
             repo.insert("notification_deliveries", row, scope)
         except Exception:

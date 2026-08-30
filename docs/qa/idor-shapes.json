@@ -1,0 +1,354 @@
+{
+  "POST /v1/actions": {
+    "params": [],
+    "body": "ProductActionBody",
+    "opid": "_product_action_v1_actions_post"
+  },
+  "POST /v1/automations": {
+    "params": [],
+    "body": "AutomationCreateBody",
+    "opid": "create_v1_automations_post"
+  },
+  "POST /v1/automations/{automation_id}/disable": {
+    "params": [
+      {
+        "name": "automation_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": null,
+    "opid": "disable_v1_automations__automation_id__disable_post"
+  },
+  "POST /v1/automations/{automation_id}/enable": {
+    "params": [
+      {
+        "name": "automation_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": null,
+    "opid": "enable_v1_automations__automation_id__enable_post"
+  },
+  "POST /v1/automations/{automation_id}/events": {
+    "params": [
+      {
+        "name": "automation_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "AutomationEventBody",
+    "opid": "trigger_event_v1_automations__automation_id__events_post"
+  },
+  "POST /v1/billing/subscriptions/cancel": {
+    "params": [],
+    "body": null,
+    "opid": "cancel_subscription_route_v1_billing_subscriptions_cancel_post"
+  },
+  "POST /v1/customer-cases": {
+    "params": [],
+    "body": "ManualIntakeBody",
+    "opid": "intake_v1_customer_cases_post"
+  },
+  "POST /v1/customer-cases/{case_id}/customer-response": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "storeId",
+        "in": "query",
+        "required": true
+      }
+    ],
+    "body": "src__infrastructure__api__customer_cases__ReopenBody",
+    "opid": "reopen_v1_customer_cases__case_id__customer_response_post"
+  },
+  "POST /v1/customer-cases/{case_id}/drafts": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "storeId",
+        "in": "query",
+        "required": true
+      }
+    ],
+    "body": "DraftBody",
+    "opid": "draft_v1_customer_cases__case_id__drafts_post"
+  },
+  "POST /v1/customer-cases/{case_id}/fact-requests": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "storeId",
+        "in": "query",
+        "required": true
+      }
+    ],
+    "body": "FactRequestBody",
+    "opid": "request_facts_v1_customer_cases__case_id__fact_requests_post"
+  },
+  "POST /v1/customer-cases/{case_id}/fact-responses": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "storeId",
+        "in": "query",
+        "required": true
+      }
+    ],
+    "body": "FactResponseBody",
+    "opid": "respond_to_facts_v1_customer_cases__case_id__fact_responses_post"
+  },
+  "POST /v1/customer-cases/{case_id}/manual-publish-attestations": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "storeId",
+        "in": "query",
+        "required": true
+      }
+    ],
+    "body": "ManualAttestationBody",
+    "opid": "attest_v1_customer_cases__case_id__manual_publish_attestations_post"
+  },
+  "POST /v1/customer-cases/{case_id}/resolve": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "storeId",
+        "in": "query",
+        "required": true
+      }
+    ],
+    "body": "ResolveBody",
+    "opid": "resolve_v1_customer_cases__case_id__resolve_post"
+  },
+  "POST /v1/finance/margin-observations": {
+    "params": [],
+    "body": "MarginObservationBody",
+    "opid": "margin_observation_v1_finance_margin_observations_post"
+  },
+  "POST /v1/grants/dossiers/{case_id}/answers": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "GrantDossierAnswersBody",
+    "opid": "answer_dossier_v1_grants_dossiers__case_id__answers_post"
+  },
+  "POST /v1/grants/dossiers/{case_id}/cancel": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "GrantDossierVersionBody",
+    "opid": "cancel_dossier_v1_grants_dossiers__case_id__cancel_post"
+  },
+  "POST /v1/grants/dossiers/{case_id}/documents/{document_ref}/select": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "document_ref",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "GrantDossierVersionBody",
+    "opid": "select_document_v1_grants_dossiers__case_id__documents__document_ref__select_post"
+  },
+  "POST /v1/grants/dossiers/{case_id}/manual-submission": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "GrantDossierManualSubmissionBody",
+    "opid": "manual_submission_v1_grants_dossiers__case_id__manual_submission_post"
+  },
+  "POST /v1/grants/dossiers/{case_id}/review": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "GrantDossierReviewBody",
+    "opid": "review_dossier_v1_grants_dossiers__case_id__review_post"
+  },
+  "POST /v1/grants/dossiers/{case_id}/supplements": {
+    "params": [
+      {
+        "name": "case_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "GrantDossierSupplementBody",
+    "opid": "supplement_v1_grants_dossiers__case_id__supplements_post"
+  },
+  "POST /v1/grants/{opportunity_id}/dossiers": {
+    "params": [
+      {
+        "name": "opportunity_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "GrantDossierCreateBody",
+    "opid": "create_dossier_v1_grants__opportunity_id__dossiers_post"
+  },
+  "POST /v1/growth/campaign-opportunities/{opportunity_id}/plans": {
+    "params": [
+      {
+        "name": "opportunity_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "CampaignPlanBody",
+    "opid": "create_campaign_plan_v1_growth_campaign_opportunities__opportunity_id__plans_post"
+  },
+  "POST /v1/growth/campaigns": {
+    "params": [],
+    "body": "CampaignBody",
+    "opid": "create_campaign_v1_growth_campaigns_post"
+  },
+  "POST /v1/growth/campaigns/{campaign_id}/manual-result-attestations": {
+    "params": [
+      {
+        "name": "campaign_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "ManualCampaignResultBody",
+    "opid": "attest_manual_campaign_result_v1_growth_campaigns__campaign_id__manual_result_attestations_post"
+  },
+  "POST /v1/growth/customer-segments": {
+    "params": [],
+    "body": "CustomerSegmentBody",
+    "opid": "create_customer_segment_v1_growth_customer_segments_post"
+  },
+  "POST /v1/growth/location-briefs": {
+    "params": [],
+    "body": "LocationBriefBody",
+    "opid": "create_location_brief_v1_growth_location_briefs_post"
+  },
+  "POST /v1/growth/location-briefs/{location_id}/scenarios": {
+    "params": [
+      {
+        "name": "location_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "LocationScenarioBody",
+    "opid": "create_location_scenario_v1_growth_location_briefs__location_id__scenarios_post"
+  },
+  "POST /v1/growth/reviews": {
+    "params": [],
+    "body": "ReviewIngestBody",
+    "opid": "ingest_review_v1_growth_reviews_post"
+  },
+  "POST /v1/growth/reviews/{review_id}/draft-reply": {
+    "params": [
+      {
+        "name": "review_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "BrandVoiceBody",
+    "opid": "create_review_reply_v1_growth_reviews__review_id__draft_reply_post"
+  },
+  "POST /v1/growth/social-posts/drafts": {
+    "params": [],
+    "body": "SocialDraftBody",
+    "opid": "create_social_draft_v1_growth_social_posts_drafts_post"
+  },
+  "POST /v1/growth/social-posts/{post_id}/schedule": {
+    "params": [
+      {
+        "name": "post_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": "SocialScheduleBody",
+    "opid": "schedule_social_draft_v1_growth_social_posts__post_id__schedule_post"
+  },
+  "POST /v1/incidents/manual-signal-attestations": {
+    "params": [],
+    "body": "IncidentSignalIntakeBody",
+    "opid": "ingest_manager_signal_attestations_v1_incidents_manual_signal_attestations_post"
+  },
+  "POST /v1/pos/webhooks/{tenant_id}/{connection_id}": {
+    "params": [
+      {
+        "name": "tenant_id",
+        "in": "path",
+        "required": true
+      },
+      {
+        "name": "connection_id",
+        "in": "path",
+        "required": true
+      }
+    ],
+    "body": null,
+    "opid": "receive_webhook_v1_pos_webhooks__tenant_id___connection_id__post"
+  },
+  "PUT /v1/control/tenant-policy": {
+    "params": [],
+    "body": "TenantPolicyBody",
+    "opid": "update_tenant_policy_v1_control_tenant_policy_put"
+  },
+  "PUT /v1/growth/customers": {
+    "params": [],
+    "body": "CustomerBody",
+    "opid": "save_customer_v1_growth_customers_put"
+  },
+  "PUT /v1/me/notification-preferences": {
+    "params": [],
+    "body": "PreferenceBody",
+    "opid": "set_preference_v1_me_notification_preferences_put"
+  }
+}

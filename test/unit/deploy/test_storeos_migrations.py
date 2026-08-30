@@ -65,12 +65,50 @@ def test_executable_digest_expand_keeps_v1_writers_and_defers_contract_guards() 
     assert "\nTRUNCATE " not in expand_sql
 
 
+def _contract(prefix: str) -> Path:
+    matches = [item for item in digest_contract.CONTRACT_FILES if item.name.startswith(prefix)]
+    assert len(matches) == 1, (
+        f"{prefix} contract 파일을 못 찾았다: {digest_contract.CONTRACT_FILES}"
+    )
+    return matches[0]
+
+
+def test_every_contract_file_is_applied_and_lives_outside_migrations() -> None:
+    """🔴 **파일 하나를 상수로 박아 두면 새 contract 는 프로덕션에서 영영 안 돈다.**
+
+    예전 스크립트는 `0048` 경로 하나만 들고 있었다. 테스트 fixture 는 `contracts/` 를
+    통째로 적용하므로 새 파일을 더해도 **로컬은 초록**이고 배포에서만 조용히 빠진다 —
+    그 부재는 오류가 아니라 침묵이다(PLAN_54 C3 Phase 2).
+    """
+
+    assert len(digest_contract.CONTRACT_FILES) >= 2, (
+        f"contract 열거가 {len(digest_contract.CONTRACT_FILES)}건이다 — glob 이 어긋났나?"
+    )
+    for item in digest_contract.CONTRACT_FILES:
+        assert item.parent.name == "contracts"
+        assert item not in migration_files()
+    assert list(digest_contract.CONTRACT_FILES) == sorted(digest_contract.CONTRACT_FILES), (
+        "cutover 는 앞 파일이 만든 상태를 전제한다 — 정렬 순서로 적용해야 한다"
+    )
+
+
+def test_delegation_v4_contract_cuts_over_after_the_expand_migration() -> None:
+    sql = _contract("0087").read_text(encoding="utf-8")
+
+    assert "delegation v4 expand migration is not applied" in sql
+    assert "OLD.snapshot_schema_version IN (1, 2, 3)" in sql
+    assert "IS DISTINCT FROM 4" in sql
+    for key in ("forbidden_actions", "allowed_a0_actions"):
+        assert key in sql
+
+
 def test_executable_digest_contract_is_separate_atomic_and_complete() -> None:
-    source = digest_contract.CONTRACT_FILE.read_text(encoding="utf-8")
+    contract = _contract("0048")
+    source = contract.read_text(encoding="utf-8")
     sql = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("--"))
 
-    assert digest_contract.CONTRACT_FILE.parent.name == "contracts"
-    assert digest_contract.CONTRACT_FILE not in migration_files()
+    assert contract.parent.name == "contracts"
+    assert contract not in migration_files()
     assert "LOCK TABLE graph_runs, model_versions" in sql
     assert "IN SHARE ROW EXCLUSIVE MODE" in sql
     assert "graph_runs_runtime_executable_digest_v2" in sql
@@ -184,7 +222,8 @@ def test_runtime_digest_contract_requires_production_post_drain_opt_in(monkeypat
         ["0048_runtime_executable_digest_contract.sql"],
         [],
     )
-    assert calls == [("postgresql://admin/db", (digest_contract.CONTRACT_FILE,))]
+    # 🔒 **전부** 넘긴다. 하나만 넘기면 새 cutover 가 배포에서 조용히 빠진다.
+    assert calls == [("postgresql://admin/db", digest_contract.CONTRACT_FILES)]
 
 
 def test_runtime_digest_contract_entrypoint_is_shipped_and_digest_bound() -> None:

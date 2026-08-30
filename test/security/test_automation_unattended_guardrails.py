@@ -2,6 +2,8 @@ import pytest
 from src.application.automations.run_rule_policy import unattended_guardrails_enforced
 from src.domain.interfaces.ports import TriggerKind
 
+pytestmark = [pytest.mark.security]
+
 
 @pytest.mark.readiness
 def test_unattended_cron_and_event_runs_require_all_guardrails():

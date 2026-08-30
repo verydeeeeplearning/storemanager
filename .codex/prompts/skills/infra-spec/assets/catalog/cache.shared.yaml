@@ -1,0 +1,78 @@
+id: cache.shared
+applies_when: "§5에 cache.shared가 있을 때. 보통 context.md의 인메모리 상태 진단이 근거다"
+
+questions:
+  - key: durability
+    ask: "캐시 내용이 사라져도 되나요?"
+    options:
+      - { value: none, label: "사라져도 됨 (재계산 가능)", note: "권장 — 카운터·세션·조회 캐시 용도" }
+      - { value: persist, label: "유실되면 곤란함", note: "영속 볼륨·스냅샷 필요. 비용 증가" }
+  - key: purpose
+    ask: "무엇에 쓰나요? (복수 선택)"
+    options:
+      - { value: counter, label: "카운터·시퀀스", note: "" }
+      - { value: session, label: "세션 저장", note: "유실 시 로그아웃 발생" }
+      - { value: lookup, label: "조회 결과 캐싱", note: "" }
+      - { value: lock, label: "분산 락", note: "정확성 요구가 높으면 별도 검토 필요" }
+
+options:
+  - id: cloud-managed-kv
+    label: 관리형 인메모리 스토어
+    targets: [aws, gcp, azure, ncp]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low, mid]
+      budget: [mid, high]
+    excluded_when:
+      - "constraints.data_residency == onprem"
+    warns:
+      - "최소 인스턴스 크기가 있어 소규모에서는 과잉 사양이 되기 쉽다"
+    forward_constraints:
+      - set_now: { auth: enabled, credential_source: secret-store }
+        breaks_later: [secret.store, tenancy.isolation]
+        reason: "인증 없이 시작하면 나중에 켤 때 모든 클라이언트를 동시에 갈아야 한다"
+    reversal_cost: green
+    cost_hint: "최소 사양 월 $25~45"
+
+  - id: k8s-kv-chart
+    label: 클러스터 내 키-값 스토어
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      ops_capacity: [mid, high, platform_team]
+      budget: [low]
+    warns:
+      - "클라이언트에 연결 재시도 로직이 없으면 스토어보다 앱이 먼저 뜨는 순간 기동에 실패한다"
+      - "차트 기본 리소스 프리셋이 노드 여유보다 클 수 있다 — 명시적으로 낮춰라"
+      - "비밀번호는 차트가 만든 시크릿에서 읽어라. 값을 하드코딩하면 재설치 때 어긋난다"
+      - "네임스페이스가 다르면 클라이언트 기본값(localhost)으로 붙어 조용히 실패한다"
+    version_lock:
+      engine: "Valkey 8.x 또는 Redis 7.x 호환"
+    forward_constraints:
+      - set_now: { auth: enabled, credential_source: secret-store }
+        breaks_later: [secret.store]
+        reason: "평문 비밀번호로 시작하면 시크릿 저장소 도입 시 앱 코드 수정이 따라온다"
+      - set_now: { client_retry: "10회 / 3초 간격" }
+        breaks_later: []
+        reason: "기동 순서 경합으로 인한 재시작 루프를 막는다"
+    reversal_cost: green
+    cost_hint: "노드 비용에 흡수"
+
+  - id: rdbms-as-cache
+    label: 기존 관계형 DB로 대체
+    targets: [any]
+    runtime: [managed, kubernetes]
+    fits:
+      ops_capacity: [managed_pref, low]
+      budget: [low]
+    excluded_when:
+      - "requirements.latency_budget < 50ms"
+      - "logical.cache.shared.purpose contains lock"
+    warns:
+      - "컴포넌트가 하나 줄지만 DB 부하가 는다. 카운터 정도에만 쓸 수 있다"
+    reversal_cost: green
+    cost_hint: "추가 비용 없음"
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}

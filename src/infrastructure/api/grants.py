@@ -6,7 +6,7 @@ import hashlib
 import json
 import logging
 from collections.abc import Callable
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Annotated, Any, Literal, NoReturn, cast
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -32,10 +32,13 @@ from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
 from src.domain.services.case_ownership import resolve_case_ownership
 from src.domain.services.grant_match import (
     EligibilityRuleStatus,
+    GrantEligibilityAssessment,
     GrantProfileFacts,
     days_to_deadline,
     explain_eligibility,
+    parse_apply_end,
 )
+from src.domain.services.korea_time import KST
 from src.domain.services.manager_case_decisions import manual_attestation_ref
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.grant_source import DRAFT_CONFIDENCE_THRESHOLD
@@ -466,6 +469,14 @@ def _text(value: object, field: str, *, limit: int = 2_000) -> str:
     return text
 
 
+#: 신청 기간 문자열의 길이 상한.
+#:
+#: 🔴 이 값이 **8** 이었다. 실 공고의 `2026-08-28`(10글자)은 `InvalidValue` 가 되고,
+#:    그것은 422 다 — **공고 하나가 목록 전체를 죽인다.** 같은 파일의 다른 경로는
+#:    이미 `limit=50` 으로 읽고 있었다(같은 값을 두 곳이 다르게 재는 상태였다).
+_APPLY_DATE_LIMIT = 50
+
+
 def _optional_text(value: object, *, limit: int = 500) -> str | None:
     if value is None:
         return None
@@ -496,13 +507,14 @@ def _confidence(value: object) -> float:
 
 
 def _deadline(value: object) -> date | None:
-    text = _optional_text(value, limit=8)
-    if text is None or len(text) != 8 or not text.isdigit():
-        return None
-    try:
-        return datetime.strptime(text, "%Y%m%d").date()
-    except ValueError:
-        return None
+    """공고 마감일. **모르는 형식이면 `None`** — 공고 하나가 목록을 죽이지 않는다.
+
+    🔴 예전에는 `len(text) != 8 or not text.isdigit()` 로 `YYYYMMDD` 만 받았다. 실
+       공고는 `2026-08-28` 처럼 하이픈을 쓰므로(수집 쪽이 2026-08-16 에 실측) 그 공고는
+       **조용히 마감일 없는 공고**가 됐다 — 마감 임박 알림에서 빠지고, 아무도 모른다.
+       정본은 도메인의 `parse_apply_end` 하나다(PLAN_54 C9 Phase 1).
+    """
+    return parse_apply_end(_optional_text(value, limit=_APPLY_DATE_LIMIT))
 
 
 def _source_mode(row: dict[str, Any]) -> DataSourceMode:
@@ -567,7 +579,15 @@ def _consent_id(consent_ref: str) -> str:
 
 
 def _deadline_at(value: date) -> datetime:
-    return datetime.combine(value, time.max, tzinfo=UTC)
+    """마감일의 **마지막 순간**. 한국의 하루는 KST 자정에 끝난다.
+
+    🔴 여기가 `tzinfo=UTC` 였다. 그러면 한국 8/22 의 마감이 `8/22 23:59:59Z`
+       (= **KST 8/23 08:59:59**)가 되어 실제보다 **9시간 늦다**.
+       `DossierCase.create` 가 `deadline <= now` 를 거부하므로, 그 9시간이
+       이미 닫힌 공고의 준비실을 열어 주는 창이 됐다.
+    """
+
+    return datetime.combine(value, time.max, tzinfo=KST)
 
 
 def _question(field: DossierFactField) -> DossierQuestion:
@@ -587,10 +607,51 @@ def _grant(row: dict[str, Any]) -> Grant:
         eligible_biz_types=(biz_type,) if biz_type else (),
         eligible_regions=(region,) if region else (),
         max_revenue_krw=None,
-        apply_end=_optional_text(row.get("apply_end"), limit=8),
+        apply_end=_optional_text(row.get("apply_end"), limit=_APPLY_DATE_LIMIT),
         source_url=_source_url(row.get("source_url")),
         confidence=_confidence(row.get("confidence")),
     )
+
+
+def _preparation_block_reasons(
+    grant: Grant,
+    *,
+    assessment: GrantEligibilityAssessment,
+    deadline: date | None,
+    stale: bool,
+    freshness_missing: tuple[str, ...],
+    expired: bool,
+) -> tuple[str, ...]:
+    """서류 준비를 막는 사유 — **목록과 상세가 같은 함수로** 센다.
+
+    🔴 **한쪽이 자격을 세지 않고 있었다** (라이브 실측 2026-08-27). 목록(`matches`)은
+       `explain_eligibility` 를 돌려 *"조건에 맞지 않음"* 을 냈는데, 상세(`opportunity`)는
+       매장을 받지 않아 신선도·마감·신뢰도만 보고 `preparation_allowed=True` 를 냈다.
+       그래서 대구 매장으로 부산 공고를 열면 목록은 *"아직 만들 수 없습니다"*, 상세는
+       *"만들 수 있습니다"* + 활성화된 준비 시작 버튼이었다.
+
+    ⚠️ 그 버튼은 눌러도 100% 실패한다 — 실제 생성 경로(`create_dossier`)는 자격을 보고
+       `InvalidValue` 를 던진다. 즉 없던 것은 권한이 아니라 **일관성**이었고, 점주에게는
+       "되는 줄 알았는데 안 되는" 형태로만 보였다([[ui-capability-vs-backend-authority]]).
+
+    🔒 그래서 사유 목록을 두 벌로 들지 않는다. 두 표면이 같은 답을 하는지는
+       `test_grant_opportunity_detail_agrees_with_the_match_list` 가 **맞대어** 확인한다 —
+       사유 이름을 테스트에 다시 적으면 그것은 검사가 아니라 정의가 된다.
+    """
+    reasons: list[str] = []
+    if assessment.status != "pass":
+        reasons.append(f"eligibility_{assessment.status}")
+    if deadline is None:
+        reasons.append("deadline_missing_or_invalid")
+    if stale:
+        reasons.append("source_stale_or_unversioned")
+    if grant.confidence < DRAFT_CONFIDENCE_THRESHOLD:
+        reasons.append("confidence_below_draft_threshold")
+    if expired:
+        reasons.append("deadline_passed")
+    reasons.extend(f"missing_{field}" for field in freshness_missing)
+    # 🔒 중복 제거는 하되 **순서는 유지**한다 — 화면이 첫 사유를 대표로 쓸 수 있다.
+    return tuple(dict.fromkeys(reasons))
 
 
 class PostgresGrantService:
@@ -598,8 +659,21 @@ class PostgresGrantService:
 
     def __init__(self, conn_factory: ConnFactory, *, clock: Clock | None = None) -> None:
         self._connect = conn_factory
-        self._clock = clock or (lambda: datetime.now(UTC))
+        self._clock = clock or (lambda: datetime.now(KST))
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
+
+    def _clock_now(self) -> datetime:
+        """지금 — **한국 시간대로 정규화해서**.
+
+        🔒 이 서비스의 `now.date()` 는 공고 마감일과 직접 비교된다. 정규화를
+           여기 한 곳에서 하지 않으면 호출자마다 기억해야 하는 규약이 되고,
+           그런 규약은 지켜지지 않는다(`operations.py` 가 같은 방어를 한다).
+        """
+
+        current = self._clock()
+        if current.tzinfo is None or current.utcoffset() is None:
+            raise InvalidValue("grant clock must be timezone-aware")
+        return current.astimezone(KST)
 
     @staticmethod
     def _require_membership(
@@ -914,7 +988,7 @@ class PostgresGrantService:
         store_id: str,
         status: MatchStatus | None,
     ) -> GrantMatchFeatureEnvelopeDTO:
-        now = self._clock()
+        now = self._clock_now()
         if now.tzinfo is None or now.utcoffset() is None:
             raise InvalidValue("grant projection clock must be timezone-aware")
         scope = GucTenantScope(identity.tenant_id)
@@ -970,19 +1044,18 @@ class PostgresGrantService:
             if status is not None and assessment.status != status:
                 continue
             observed, stale_after, stale, freshness_missing = _freshness(row, now=now)
-            draft_reasons: list[str] = []
-            if assessment.status != "pass":
-                draft_reasons.append(f"eligibility_{assessment.status}")
-            if deadline is None:
-                draft_reasons.append("deadline_missing_or_invalid")
-            if stale:
-                draft_reasons.append("source_stale_or_unversioned")
-            # stale은 바로 위에서 이미 사유로 잡았으므로 여기서는 confidence만 본다.
-            # (과거 `can_generate_draft(...)` 바깥 가드가 있었으나 반환값을 판정에 쓰지
-            #  않아 이 한 줄과 완전히 동치였다 — 진단 #21)
-            if grant.confidence < DRAFT_CONFIDENCE_THRESHOLD:
-                draft_reasons.append("confidence_below_draft_threshold")
-            draft_reasons.extend(f"missing_{field}" for field in freshness_missing)
+            # 🔒 상세와 **같은 함수**다. 사유 목록이 두 벌이면 한쪽만 고쳐지는 날이 오고,
+            #    그때 점주는 목록과 상세에서 반대 안내를 받는다(실제로 그랬다).
+            # ⚠️ `expired=False` — 마감이 지난 공고는 위에서 이미 `continue` 로 빠졌다.
+            #    여기서 다시 세면 목록에 절대 오지 않는 사유가 계약에 실린다.
+            draft_reasons = _preparation_block_reasons(
+                grant,
+                assessment=assessment,
+                deadline=deadline,
+                stale=stale,
+                freshness_missing=freshness_missing,
+                expired=False,
+            )
             by_status: dict[EligibilityRuleStatus, tuple[str, ...]] = {
                 "pass": tuple(rule.field for rule in assessment.rules if rule.status == "pass"),
                 "fail": tuple(rule.field for rule in assessment.rules if rule.status == "fail"),
@@ -1025,7 +1098,7 @@ class PostgresGrantService:
                     stale_after=stale_after,
                     is_stale=stale,
                     draft_allowed=not draft_reasons,
-                    draft_block_reasons=tuple(dict.fromkeys(draft_reasons)),
+                    draft_block_reasons=draft_reasons,
                     source_refs=(grant.source_url,),
                 )
             )
@@ -1061,16 +1134,32 @@ class PostgresGrantService:
         )
 
     def opportunity(
-        self, identity: ProductIdentity, *, opportunity_id: str
+        self, identity: ProductIdentity, *, opportunity_id: str, store_id: str
     ) -> GrantOpportunityFeatureEnvelopeDTO:
-        now = self._clock()
+        """공고 상세 — **매장 자격까지 판정한다.**
+
+        🔴 `store_id` 가 없던 것이 이 표면의 결함이었다(2026-08-27). 매장을 모르면
+           자격을 볼 수 없고, 그래서 조치 버튼이 붙어 있는 화면이 *"만들 수 있습니다"* 만
+           말했다. 인자를 **선택으로 두지 않는다** — 안 넘기면 그 순간 옛 동작(자격 무시)이
+           기본값으로 되살아난다([[hard-fail-default-needs-a-supplier]]).
+        """
+        now = self._clock_now()
         if now.tzinfo is None or now.utcoffset() is None:
             raise InvalidValue("grant projection clock must be timezone-aware")
         scope = GucTenantScope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                self._require_membership(cur, identity)
+                # 🔒 매장을 **받기만 하고 검사하지 않으면** 요청이 곧 조회 범위가 된다.
+                self._require_membership(cur, identity, store_id=store_id)
+                cur.execute(
+                    "SELECT id::text, biz_type, region, annual_revenue_krw, employee_count "
+                    "FROM stores WHERE tenant_id=%s AND id=%s FOR SHARE",
+                    (identity.tenant_id, store_id),
+                )
+                store = cur.fetchone()
+                if store is None:
+                    raise PermissionDenied("store is outside the tenant scope")
                 cur.execute(
                     "SELECT id::text, tenant_id::text, external_id, title, source, "
                     "source_url, source_type, trust_level, injection_policy, confidence, "
@@ -1088,15 +1177,15 @@ class PostgresGrantService:
         observed, stale_after, stale, freshness_missing = _freshness(row, now=now)
         deadline = _deadline(grant.apply_end)
         expired = deadline is not None and deadline < now.date()
-        reasons = list(f"missing_{field}" for field in freshness_missing)
-        if deadline is None:
-            reasons.append("deadline_missing_or_invalid")
-        if stale:
-            reasons.append("source_stale_or_unversioned")
-        if grant.confidence < DRAFT_CONFIDENCE_THRESHOLD:
-            reasons.append("confidence_below_draft_threshold")
-        if expired:
-            reasons.append("deadline_passed")
+        # 🔴 여기서 자격을 보지 않아 목록과 반대로 말했다 — 이제 목록과 **같은 함수**다.
+        reasons = _preparation_block_reasons(
+            grant,
+            assessment=explain_eligibility(self._profile(dict(store)), grant),
+            deadline=deadline,
+            stale=stale,
+            freshness_missing=freshness_missing,
+            expired=expired,
+        )
         return GrantOpportunityFeatureEnvelopeDTO(
             data=GrantOpportunityDTO(
                 opportunity_id=str(row["id"]),
@@ -1107,8 +1196,8 @@ class PostgresGrantService:
                 trust_level=_optional_text(row.get("trust_level")),
                 source_url=grant.source_url,
                 source_version=_version(row),
-                apply_start=_optional_text(row.get("apply_start"), limit=50),
-                apply_end=_optional_text(row.get("apply_end"), limit=50),
+                apply_start=_optional_text(row.get("apply_start"), limit=_APPLY_DATE_LIMIT),
+                apply_end=_optional_text(row.get("apply_end"), limit=_APPLY_DATE_LIMIT),
                 deadline=deadline,
                 eligibility_facts={
                     "biz_type": _optional_text(row.get("biz_type")),
@@ -1120,7 +1209,7 @@ class PostgresGrantService:
                 is_stale=stale,
                 citations=(grant.source_url,),
                 preparation_allowed=not reasons,
-                preparation_block_reasons=tuple(dict.fromkeys(reasons)),
+                preparation_block_reasons=reasons,
             ),
             primary_capability_id="mon03",
             contributing_capability_refs=(),
@@ -1349,7 +1438,7 @@ class PostgresGrantService:
         body: GrantDossierCreateBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         if now.tzinfo is None or now.utcoffset() is None:
             raise InvalidValue("grant dossier clock must be timezone-aware")
         if not now < body.retention_until <= now + timedelta(days=365):
@@ -1512,7 +1601,7 @@ class PostgresGrantService:
         return result
 
     def dossier(self, identity: ProductIdentity, *, case_id: str) -> GrantDossierFeatureEnvelopeDTO:
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1527,7 +1616,7 @@ class PostgresGrantService:
         body: GrantDossierAnswersBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1572,7 +1661,7 @@ class PostgresGrantService:
         expected_version: int,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1608,7 +1697,7 @@ class PostgresGrantService:
         expected_version: int,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1674,7 +1763,7 @@ class PostgresGrantService:
         body: GrantDossierReviewBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         if body.reviewed_at > now:
             raise InvalidValue("dossier review cannot be in the future")
         scope = self._scope(identity)
@@ -1712,7 +1801,7 @@ class PostgresGrantService:
         body: GrantDossierManualSubmissionBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         if body.submitted_at > now:
             raise InvalidValue("manual submission cannot be in the future")
         scope = self._scope(identity)
@@ -1779,7 +1868,7 @@ class PostgresGrantService:
         body: GrantDossierSupplementBody,
     ) -> GrantDossierFeatureEnvelopeDTO:
         self._require_write(identity)
-        now = self._clock()
+        now = self._clock_now()
         if body.recorded_at > now:
             raise InvalidValue("supplement record cannot be in the future")
         if len(set(body.missing_fact_fields)) != len(body.missing_fact_fields):
@@ -1855,7 +1944,7 @@ class PostgresGrantService:
         canonical_job_id = str(UUID(job_id))
         if canonical_job_id != job_id:
             raise InvalidValue("deep agent job id must be canonical")
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1890,7 +1979,7 @@ class PostgresGrantService:
         self._require_write(identity)
         if any(not value.startswith("conflict:") for value in artifact.unresolved_conflicts):
             raise InvalidValue("artifact conflicts must be opaque refs")
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1952,7 +2041,7 @@ class PostgresGrantService:
         self._require_write(identity)
         if (source_basis == "provider_receipt") != (provider_receipt_ref is not None):
             raise InvalidValue("provider results require exactly one provider receipt ref")
-        now = self._clock()
+        now = self._clock_now()
         scope = self._scope(identity)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -2042,11 +2131,17 @@ def create_grant_router(
         response_model=GrantOpportunityFeatureEnvelopeDTO,
     )
     def opportunity(
-        request: Request, opportunity_id: Annotated[str, Field(min_length=1, max_length=500)]
+        request: Request,
+        opportunity_id: Annotated[str, Field(min_length=1, max_length=500)],
+        # 🔒 **필수다.** 자격 판정에 매장이 필요하고, 선택으로 두면 안 넘긴 호출자가
+        #    조용히 옛 동작(자격 무시)으로 떨어진다 — 그것이 이 결함이었다.
+        store_id: Annotated[UUID, Query(alias="storeId")],
     ) -> GrantOpportunityFeatureEnvelopeDTO:
         try:
             actor = identity(request)
-            return configured().opportunity(actor, opportunity_id=opportunity_id)
+            return configured().opportunity(
+                actor, opportunity_id=opportunity_id, store_id=str(store_id)
+            )
         except Exception as exc:
             translate(exc)
 

@@ -121,6 +121,12 @@ class PostgresApprovalOutboxRef:
 
 # action_risk_tier CHECK는 R2~R4만 허용 — 승인이 필요한 write는 R2 이상. 미달은 R2로 클램프.
 _APPROVAL_TIERS = {"R2", "R3", "R4"}
+
+# action(<=200) + 구분자 + detail(<=4,000) 이 그대로 들어갈 수 있어야 한다
+# (`agents/executor_seam.py` 의 `_MAX_ACTION_LEN`·`_MAX_DETAIL_LEN`). 여기서 더 좁게
+# 잡으면 그 상한을 지킨 집행이 승인 단계에서 거부돼, 원인이 상한 불일치인데 증상은
+# "집행이 안 된다" 로 나타난다.
+_MAX_ACTION_PREVIEW_LEN = 4_500
 _APPROVER_ROLES = {Role.PLATFORM.value, Role.TENANT.value, Role.STORE_MGR.value}
 
 
@@ -205,10 +211,24 @@ class PostgresApprovalStager:
         required_role = intent.get("required_approval_role", "tenant")
         if required_role not in {"tenant", "store_mgr"}:
             raise ValueError("unsupported required approval role")
+        # 🔴 **사람이 읽을 요약** (PLAN_54 C3 Phase 6). 없으면 검토함은 도구 이름만
+        #    보여 준다 — 그때 승인은 형식이 된다. 선택 인자인 이유는 stager 호출자가
+        #    여럿이기 때문이고, **누가 반드시 실어야 하는지**는
+        #    `test/harness/test_approval_says_what_goes_out.py` 가 열거해 고정한다.
+        action_preview = intent.get("action_preview")
+        if action_preview is not None:
+            if not isinstance(action_preview, str) or not action_preview.strip():
+                raise ValueError("approval action_preview must be non-empty when supplied")
+            if len(action_preview) > _MAX_ACTION_PREVIEW_LEN:
+                raise ValueError("approval action_preview exceeds its bounded length")
         preview = json.dumps(
             {
                 "run_id": run_id,
                 "tool_name": target_kind,
+                # 🔒 요약을 해시 **안**에 둔다. 밖에 두면 승인 뒤 문구만 바꿔치기해도
+                #    `preview_hash` 가 그대로라 결정이 통과한다 — 보여 준 것과 승인된 것이
+                #    갈라지는 그 상태가 정확히 이 Phase 가 없애려는 것이다.
+                "action_preview": action_preview,
                 "category": intent.get("category", ""),
                 "tier": tier,
                 "preview_ref": preview_ref,
@@ -263,18 +283,19 @@ class PostgresApprovalStager:
                     "requester_actor_id, required_role, action_risk_tier, target_kind, target_id, "
                     "action_hash, preview_hash, preview_ref, payload_ref, payload_hash, "
                     "outbox_job_type, outbox_idempotency_key, execute_before, aggregate_steps, "
-                    "aggregate_payload_hash, idempotency_key, status) VALUES "
+                    "aggregate_payload_hash, idempotency_key, action_preview, status) VALUES "
                     "(gen_random_uuid(), %(t)s, %(store_id)s, %(r)s, "
                     "%(tool_call_id)s, %(requester)s, "
                     "%(required_role)s, %(tier)s, %(tk)s, %(tid)s, %(ah)s, %(ph)s, "
                     "%(preview_ref)s, "
                     "%(payload_ref)s, %(payload_hash)s, %(outbox_job_type)s, "
                     "%(outbox_idempotency_key)s, %(execute_before)s, %(aggregate_steps)s, "
-                    "%(aggregate_payload_hash)s, %(idem)s, "
+                    "%(aggregate_payload_hash)s, %(idem)s, %(action_preview)s, "
                     "'pending') "
                     "ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING *",
                     {
                         "t": scope.tenant_id,
+                        "action_preview": action_preview,
                         "store_id": store_id,
                         "r": run_id,
                         "tier": tier,

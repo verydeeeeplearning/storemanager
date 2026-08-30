@@ -118,6 +118,65 @@ def test_the_moved_checks_still_run_in_a_sibling_job() -> None:
         )
 
 
+def _uses(step: object) -> str:
+    return str(step.get("uses", "")) if isinstance(step, dict) else ""
+
+
+def _artifact_names(job: dict[str, Any], action: str) -> list[str]:
+    """`actions/upload-artifact` · `download-artifact` 스텝이 지목한 이름들."""
+    names = []
+    for step in job.get("steps", []):
+        if isinstance(step, dict) and action in _uses(step):
+            names.append(str((step.get("with") or {}).get("name", "")))
+    return names
+
+
+def test_the_release_gate_is_a_sibling_job_not_a_trailing_step() -> None:
+    """🚨 **정본 RED** — 출시 게이트는 pytest 잡의 **마지막 스텝이면 안 된다**.
+
+    2026-08-30 실측: 4단계(`check_readiness_manifest.py`)가 `pytest` 잡의 꼬리에 붙어
+    있어서, T1(prod 조립)이 벤더 대기로 blocking 공백에 등재되자 **잡 전체가 빨개졌다**.
+    그러면 잡 결과 하나가 두 질문에 답하게 된다 — *"코드가 깨졌나"* 와
+    *"출시 준비가 됐나"*. 앞의 잡 분리(§ 파일 머리말)와 정확히 같은 병이다.
+
+    🔒 이것은 **게이트를 무르게 하는 것이 아니다.** 출시 게이트는 여전히 빨갛고,
+       `backend-deploy` 는 워크플로 **전체**를 부르므로 배포도 여전히 막힌다
+       (`test_the_deploy_gate_still_calls_the_whole_workflow`). 바뀌는 것은
+       *"코드는 건강한가"* 를 그 빨강과 **따로 읽을 수 있게** 되는 것뿐이다.
+    """
+    jobs = _jobs("backend-tests.yml")
+    marker = "check_readiness_manifest.py"
+
+    owners = [
+        name
+        for name, job in jobs.items()
+        if any(marker in _run_commands(step) for step in job.get("steps", []))
+    ]
+    assert owners == ["release-readiness"], (
+        f"출시 매니페스트 게이트를 실행하는 잡이 {owners} 다(기대: ['release-readiness']). "
+        "0개면 게이트가 CI 에서 사라진 것이고, 'pytest' 가 끼어 있으면 아직 꼬리에 붙어 "
+        "있는 것이며, 둘 다면 중복 실행이다."
+    )
+
+    release = jobs["release-readiness"]
+    needs = release.get("needs")
+    needs = [needs] if isinstance(needs, str) else list(needs or [])
+    assert "pytest" in needs, (
+        f"`release-readiness` 의 needs 가 {needs} 다 — readiness junit XML 을 만드는 것이 "
+        "`pytest` 잡이므로 그 잡에 종속되지 않으면 입력 없이 돈다."
+    )
+
+    # 🔒 나누면서 **입력을 흘리는 것**이 이 분리의 유일한 조용한 실패 모드다.
+    #    아티팩트 이름이 어긋나도 잡은 빨갛게 뜨는데, 그 빨강이 *"출시 미준비"* 와
+    #    구별되지 않는다 — 정확히 이 파일이 막으려는 모양이 한 겹 안쪽에서 재발한다.
+    produced = _artifact_names(jobs["pytest"], "upload-artifact")
+    consumed = _artifact_names(release, "download-artifact")
+    assert produced and produced == consumed, (
+        f"readiness junit 아티팩트 이름이 어긋난다: 생산 {produced} · 소비 {consumed}. "
+        "어긋나면 게이트가 '파일 없음' 으로 빨개지고 그것이 '출시 미준비' 처럼 보인다."
+    )
+
+
 def test_the_deploy_gate_still_calls_the_whole_workflow() -> None:
     """🔒 잡을 나눠도 배포 게이트 계약이 유지되는가.
 

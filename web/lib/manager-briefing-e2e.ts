@@ -194,7 +194,15 @@ const FIXTURES: Record<string, () => ManagerBriefing> = {
     ...base([STORE_SEONGSU, STORE_YEONNAM]),
     decision_items: [],
     in_progress_items: [],
-    normal_summary: normalSummary({ store_count: 2, metric_count: 20 }),
+    // 🔴 `suppressed_nonurgent_decision_count` 를 실어 보내는 첫 fixture 다
+    //    (PLAN_54 C1 Phase 1). 백엔드는 이 값을 오래전부터 계산했는데 렌더하는 코드가
+    //    web 전체에 0건이었고, 그래서 **"볼 것을 줄여 준다"는 이 제품의 주장이 화면에
+    //    한 번도 나온 적이 없었다.** 이제 E2E 가 그것을 본다.
+    normal_summary: normalSummary({
+      store_count: 2,
+      metric_count: 20,
+      suppressed_nonurgent_decision_count: 3,
+    }),
   }),
 };
 

@@ -45,6 +45,45 @@ jobs:
       CHECKPOINTER_SETUP_JOB: ${{ vars.GCP_CHECKPOINTER_SETUP_JOB || 'store-os-checkpointer-setup' }}
       RUNTIME_BOOTSTRAP_JOB: ${{ vars.GCP_RUNTIME_BOOTSTRAP_JOB || 'store-os-runtime-bootstrap' }}
       TICK_JOB: ${{ vars.GCP_TICK_JOB || 'store-os-tick' }}
+      # 🔴 공고 인입에는 **잡도 스케줄도 없었다** (PLAN_54 C9 Phase 7 실측).
+      #    `scripts/run_grants_ingest.py` 는 자기 docstring 에 *"Cloud Run Job 이
+      #    주기적으로 치는 명령"* 이라 적어 두고 부르는 곳이 0건이었다. 그러면
+      #    `grants_catalog` 가 비고, F06 은 **실패가 아니라 빈 화면**이 된다.
+      GRANTS_INGEST_JOB: ${{ vars.GCP_GRANTS_INGEST_JOB || 'store-os-grants-ingest' }}
+      # 하루 한 번이면 충분하다 — 공고는 하루 단위로 뜨고, `ttl_days` 기반 신선도
+      # 판정도 일 단위다. 더 자주 치면 외부 API 쿼터만 쓴다.
+      GRANTS_INGEST_SCHEDULE: ${{ vars.GCP_GRANTS_INGEST_SCHEDULE || '30 4 * * *' }}
+      # 🔴 MON-03 조사도 **잡도 스케줄도 없었다** (PLAN_60 P1.3 실측 2026-08-28).
+      #    `DossierJobRunner` 는 실물이 있는데 호출자가 0건이라, F06 케이스는
+      #    `dossier_researching` 에 들어간 뒤 **영원히 그 상태**였다 — 오류가 아니라
+      #    점주 화면의 조용한 '조사 중'이다.
+      DOSSIER_WORKER_JOB: ${{ vars.GCP_DOSSIER_WORKER_JOB || 'store-os-dossier-worker' }}
+      OBSERVATION_JOB: ${{ vars.GCP_OBSERVATION_JOB || 'store-os-observation-projection' }}
+      AUTOMATION_JOB: ${{ vars.GCP_AUTOMATION_JOB || 'store-os-automation-scheduler' }}
+      # 조사는 점주가 답을 넣은 직후에 시작돼야 체감이 산다. 큐가 비면 워커는 즉시
+      # 끝나므로(claim 0건) 자주 쳐도 비용이 거의 없다.
+      DOSSIER_WORKER_SCHEDULE: ${{ vars.GCP_DOSSIER_WORKER_SCHEDULE || '*/10 * * * *' }}
+      OBSERVATION_SCHEDULE: ${{ vars.GCP_OBSERVATION_SCHEDULE || '*/15 * * * *' }}
+      AUTOMATION_SCHEDULE: ${{ vars.GCP_AUTOMATION_SCHEDULE || '* * * * *' }}
+      # 🔴 OKF 인입·파기에는 **잡도 스케줄도 없었다** (진단 A10 · 배포 인계 차단 ②).
+      #    워커 진입점 둘과 전용 이미지는 2026-08-18~19 에 이미 만들어졌는데
+      #    (`deploy/local/ingest-worker/Dockerfile` 이 모델까지 굽는다) 배포
+      #    워크플로가 그 이름을 **한 번도 부르지 않았다**. 증상은 두 방향으로 조용하다:
+      #    · 인입: 업로드가 `pending` 으로 큐에 쌓이고 지식이 **영원히 안 들어간다**
+      #    · 파기: 파기 요청이 접수·표시되지만 KP 인덱스의 문서는 **남는다**(GDPR)
+      OKF_INGEST_JOB: ${{ vars.GCP_OKF_INGEST_JOB || 'store-os-okf-ingest' }}
+      OKF_PURGE_JOB: ${{ vars.GCP_OKF_PURGE_JOB || 'store-os-okf-purge' }}
+      # 인입은 모델을 부르고 분 단위로 걸린다 — 자주 쳐도 claim 이 0건이면 즉시 끝나지만,
+      # 인스턴스가 매번 새로 뜨므로(콜드 스타트) 10분이 비용과 체감의 타협점이다.
+      OKF_INGEST_SCHEDULE: ${{ vars.GCP_OKF_INGEST_SCHEDULE || '*/10 * * * *' }}
+      # 🔒 파기는 **더 자주**. 비용이 0이고(모델을 안 부른다) 늦으면 법적 의무가 밀린다.
+      #    둘을 한 프로세스로 합치지 않는 이유와 같은 이유다 — 파기가 임베딩을
+      #    기다리면 안 된다.
+      OKF_PURGE_SCHEDULE: ${{ vars.GCP_OKF_PURGE_SCHEDULE || '*/5 * * * *' }}
+      # KP **쓰기** DSN. 🔒 `RUNTIME_SECRET_MAP`(=API 서비스가 받는 것)에 넣지
+      #    않는다 — 거기 있는 `KP_APP_DATABASE_URL` 은 **읽기**이고, API 에 쓰기
+      #    DSN 을 주면 인입 워커에만 있어야 할 권위가 상시 표면으로 넓어진다.
+      KP_INGEST_SECRET_REF: ${{ vars.GCP_KP_INGEST_SECRET_REF }}
       TICK_AUDIENCE: ${{ vars.GCP_TICK_AUDIENCE || 'https://store-os.internal/tick' }}
       OUTBOX_DISPATCH_ENDPOINT: ${{ vars.OUTBOX_DISPATCH_ENDPOINT }}
       # 🚨 이 두 줄이 없어서 rollout step이 `unbound variable`로 즉사했다(2026-08-16 발견).
@@ -90,6 +129,13 @@ jobs:
             SCHEDULER_SERVICE_ACCOUNT ARTIFACT_REPOSITORY API_SERVICE \
             GCP_VPC_NETWORK GCP_VPC_SUBNET \
             MIGRATION_JOB CHECKPOINTER_SETUP_JOB RUNTIME_BOOTSTRAP_JOB TICK_JOB \
+            GRANTS_INGEST_JOB GRANTS_INGEST_SCHEDULE \
+            DOSSIER_WORKER_JOB DOSSIER_WORKER_SCHEDULE \
+            OBSERVATION_JOB OBSERVATION_SCHEDULE \
+            AUTOMATION_JOB AUTOMATION_SCHEDULE \
+            OKF_INGEST_JOB OKF_INGEST_SCHEDULE \
+            OKF_PURGE_JOB OKF_PURGE_SCHEDULE \
+            KP_INGEST_SECRET_REF \
             TICK_AUDIENCE RUNTIME_SECRET_MAP \
             MIGRATION_SECRET_REF APP_DSN_SECRET_REF LAB_REVIEW_KEYS_SECRET_REF \
             OUTBOX_DISPATCH_ENDPOINT \
@@ -166,47 +212,18 @@ jobs:
             echo "::error::RUNTIME_LIVE_DEPENDENCY_PROBES_JSON must be an exact reviewed live-probe contract"
             exit 1
           fi
-          if [[ "$RUNTIME_ARTIFACTS_JSON" == *$'\n'* || \
-                "$RUNTIME_ARTIFACTS_JSON" == *"|"* ]] || \
-             ! jq -e '
-               type == "array" and length >= 1 and length <= 32 and
-               all(.[];
-                 type == "object" and
-                 (keys | sort) == ([
-                   "agent_version", "artifact_ref", "capability", "graph_version",
-                   "model_name", "model_policy_version", "okf_commit_sha",
-                   "policy_version", "prompt_version", "ruleset_version",
-                   "tool_registry_version"
-                 ] | sort) and
-                 (.capability | IN("mon03", "exe01", "peo01", "peo02", "lab01")) and
-                 (.graph_version | IN("g1", "graph-v1")) and
-                 (.prompt_version | IN("p1", "prompt-v1")) and
-                 (.agent_version | IN("a1", "agent-v1")) and
-                 all(.[]; type == "string" and length >= 1 and length <= 200 and
-                   . == (sub("^\\s+"; "") | sub("\\s+$"; ""))))
-             ' <<<"$RUNTIME_ARTIFACTS_JSON" >/dev/null; then
-            echo "::error::RUNTIME_ARTIFACTS_JSON must be a bounded exact-schema artifact array without pipe/newline characters"
-            exit 1
-          fi
-          # 어휘 정본(`feature_flags.py`)에서 직접 렌더한다 — bash가 23개 이름을 다시
-          # 적으면 목록이 둘이 되고 플래그 추가 때 한쪽만 바뀐다. 미지의 이름·계층 혼동은
-          # 여기서 하드 실패한다(오타가 조용한 no-op이 되면 D-1과 같은 실패가 재현된다).
+          # 🔒 **manifest 조립은 스키마 정본과 같은 층에서 한다** (PLAN_54 C3 Phase 5).
+          #    여기 jq 가 capability 목록·버전 허용값·필드 이름·30 KiB 상한을 **다시 적어**
+          #    두었다. 정본은 `src/infrastructure/runtime/artifacts.py`(파서)인데 어휘가
+          #    둘이면 한쪽만 바뀌고, 그 갈라짐은 배포가 끝난 뒤 런타임에서야 드러난다.
+          #    더 나쁜 것은 조립이 이 YAML 안에만 있어 **로컬에서 부를 수 없었다**는 점이다 —
+          #    그래서 `/tick` 사슬이 개발 기계에서 한 번도 관통된 적이 없었다.
+          #    digest 재계산·파이프 금지·파서 되읽기가 전부 그 모듈 안에 있고,
+          #    로컬 개발(`scripts/run_local_dev_api.py`)이 **같은 함수**를 부른다.
           plan40_runtime_env="$(python -m src.infrastructure.api.plan40_deploy_env)"
-          executable_digest="$(python -m src.infrastructure.runtime.executable_digest)"
-          if ! jq -en --arg executable_digest "$executable_digest" \
-            '$executable_digest | test("^sha256:[0-9a-f]{64}$")' >/dev/null; then
-            echo "::error::executable bundle digest is not canonical"
-            exit 1
-          fi
-          runtime_artifacts="$(jq -c --arg executable_digest "$executable_digest" \
-            'map(. + {executable_digest:$executable_digest})' \
-            <<<"$RUNTIME_ARTIFACTS_JSON")"
-          runtime_manifest="$(jq -cn \
-            --arg deployment_id "$GITHUB_SHA" \
-            --argjson artifacts "$runtime_artifacts" \
-            '{schema_version:2,deployment_id:$deployment_id,artifacts:$artifacts}')"
-          if [ "$(printf %s "$runtime_manifest" | wc -c)" -gt 30720 ]; then
-            echo "::error::runtime artifact manifest exceeds the 30 KiB Cloud Run safety bound"
+          manifest_cmd=(python -m src.infrastructure.runtime.artifact_manifest)
+          if ! runtime_manifest="$(SERVICE_VERSION="$GITHUB_SHA" "${manifest_cmd[@]}")"; then
+            echo "::error::RUNTIME_ARTIFACTS_JSON could not be composed into a manifest for this revision"
             exit 1
           fi
           if [[ "$RUNTIME_BASELINE_ROUTES_JSON" == *$'\n'* || \
@@ -278,7 +295,10 @@ jobs:
             TOOL_RECEIPT_HMAC_KEY SUPABASE_URL SUPABASE_PUBLISHABLE_KEY \
             SUPABASE_SERVICE_ROLE_KEY LANGFUSE_SECRET_KEY MCP_MANIFEST_JSON \
             STOREOS_SCOPED_CREDENTIALS_JSON SANDBOX_CONTROL_ENDPOINT \
-            OUTBOX_DISPATCH_HMAC_KEY)
+            OUTBOX_DISPATCH_HMAC_KEY \
+            BIZINFO_CRTFC_KEY \
+            AT_REST_KEY STOREOS_PHONE_HASH_PEPPER \
+            NAVER_CLIENT_ID NAVER_CLIENT_SECRET)
           if [ "${#secret_refs[@]}" -ne "${#required[@]}" ]; then
             echo "::error::GCP_RUNTIME_SECRET_MAP contains an unreviewed extra binding"
             exit 1
@@ -301,6 +321,7 @@ jobs:
             echo "MCP_MANIFEST_SECRET_REF=${secret_refs[MCP_MANIFEST_JSON]}"
             echo "DEEPSEEK_API_KEY_SECRET_REF=${secret_refs[DEEPSEEK_API_KEY]}"
             echo "OPENAI_API_KEY_SECRET_REF=${secret_refs[OPENAI_API_KEY]}"
+            echo "BIZINFO_KEY_SECRET_REF=${secret_refs[BIZINFO_CRTFC_KEY]}"
           } >> "$GITHUB_ENV"
 
       - name: Authenticate with keyless Workload Identity Federation
@@ -329,6 +350,27 @@ jobs:
             --tag "${image}:${GITHUB_SHA}" .
           echo "tag=${image}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
           echo "repository=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push the OKF ingest worker image
+        id: worker_image
+        # 🔴 이 이미지는 API 와 **다르다** — MinerU 파서 모델을 빌드 시점에 굽고
+        #    (`mineru-models-download`) CPU-only torch 를 핀한다. 그래서 30분
+        #    상한으로는 모자란다.
+        # ⚠️ 경로가 `deploy/local/` 인 것은 **이름이 낡은 것**이다. 그 Dockerfile 은
+        #    스스로 *'운영은 Cloud Run Job(별도 컴퓨트)'* 이라고 적어 두고 있고,
+        #    실행 번들 allowlist 전부를 담는다. 옮기는 것은 별도 작업이다.
+        timeout-minutes: 90
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPOSITORY}/store-os-okf-worker"
+          docker build --pull --file deploy/local/ingest-worker/Dockerfile \
+            --tag "${image}:${GITHUB_SHA}" .
+          docker push "${image}:${GITHUB_SHA}"
+          digest="$(gcloud artifacts docker images describe \
+            "${image}:${GITHUB_SHA}" --format='value(image_summary.digest)')"
+          test -n "$digest"
+          echo "ref=${image}@${digest}" >> "$GITHUB_OUTPUT"
 
       - name: Block HIGH or CRITICAL image vulnerabilities
         timeout-minutes: 10
@@ -429,6 +471,39 @@ jobs:
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
           gcloud run jobs execute "$RUNTIME_BOOTSTRAP_JOB" \
             --project "$PROJECT_ID" --region "$REGION" --wait --quiet
+
+      - name: Deploy and schedule the grant ingest job
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 🔒 여기서 `execute` 하지 않는다. 배포마다 실행하면 외부 공고 API 를 배포 횟수만큼
+          #    치게 되고, 그 호출은 되돌릴 수 없다. 주기 실행은 Scheduler 가 소유한다.
+          gcloud run jobs deploy "$GRANTS_INGEST_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$MIGRATION_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/run_grants_ingest.py \
+            --set-env-vars APP_ENV=prod \
+            --set-secrets "STOREOS_SERVICE_DSN=${MIGRATION_SECRET_REF},BIZINFO_CRTFC_KEY=${BIZINFO_KEY_SECRET_REF}" \
+            --tasks 1 --max-retries 1 --task-timeout 20m --quiet
+          # Scheduler 가 Cloud Run **Job** 을 치는 방법은 Admin API 의 `:run` 이다
+          # (서비스와 달리 URL 이 없다). OIDC 가 아니라 OAuth 를 쓴다.
+          ingest_uri="https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/${GRANTS_INGEST_JOB}:run"
+          ingest_args=(--project "$PROJECT_ID" --location "$REGION" \
+            --schedule "$GRANTS_INGEST_SCHEDULE" --time-zone "Asia/Seoul" \
+            --uri "$ingest_uri" --http-method POST \
+            --oauth-service-account-email "$SCHEDULER_SERVICE_ACCOUNT" \
+            --attempt-deadline 30m --max-retry-attempts 2 \
+            --min-backoff 60s --max-backoff 10m --quiet)
+          if gcloud scheduler jobs describe "$GRANTS_INGEST_JOB" \
+            --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1; then
+            gcloud scheduler jobs update http "$GRANTS_INGEST_JOB" "${ingest_args[@]}"
+          else
+            gcloud scheduler jobs create http "$GRANTS_INGEST_JOB" "${ingest_args[@]}"
+          fi
 
       - name: Capture immutable production rollback snapshot
         id: snapshot
@@ -582,6 +657,11 @@ jobs:
           test "$candidate" = "${{ steps.snapshot.outputs.candidate_revision }}"
           echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          # 🔒 조사 워커 Job 은 **이 문자열 그대로** 쓴다. 부분집합을 손으로 고르면
+          #    키가 하나 늘 때 워커만 조용히 낡고, 그 증상은 조립 실패가 아니라
+          #    *'조사가 안 돈다'* 이다([[sync-list-cannot-count-itself]]).
+          #    ⚠️ 시크릿은 여기 없다 — 그쪽은 `RUNTIME_SECRET_MAP` 이 소유한다.
+          echo "RUNTIME_ENV=$runtime_env" >> "$GITHUB_ENV"
 
           gcloud run services describe "$API_SERVICE" \
             --project "$PROJECT_ID" --region "$REGION" --format=json \
@@ -729,6 +809,179 @@ jobs:
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
           gcloud run jobs execute "$MIGRATION_JOB" \
             --project "$PROJECT_ID" --region "$REGION" --wait --quiet
+
+      - name: Deploy and schedule the MON-03 dossier worker job
+        if: ${{ !cancelled() && steps.contract.outcome == 'success' }}
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 🔒 **여기서 `execute` 하지 않는다.** 배포마다 실행하면 조사 초안이 배포 횟수만큼
+          #    생기고, 모델 호출은 되돌릴 수 없다. 주기 실행은 Scheduler 가 소유한다.
+          # 🔒 서비스 계정·env·시크릿이 API 서비스와 **같다** — 워커는 같은 게이트웨이·같은
+          #    아티팩트 매니페스트·같은 RLS 롤로 돌아야 권위가 갈라지지 않는다.
+          # ⚠️ task-timeout 은 job 의 `timeout_seconds`(생산자 기본 1800초)보다 넉넉해야
+          #    한다. 짧으면 초안이 완성 직전에 잘리고 그 job 은 `timed_out` 으로 남는다.
+          gcloud run jobs deploy "$DOSSIER_WORKER_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/run_dossier_worker.py \
+            --set-env-vars "$RUNTIME_ENV" --set-secrets "$RUNTIME_SECRET_MAP" \
+            --cpu 2 --memory 2Gi \
+            --tasks 1 --max-retries 1 --task-timeout 60m --quiet
+          # Cloud Run **Job** 은 URL 이 없다 — Scheduler 는 Admin API 의 `:run` 을 OAuth 로 친다.
+          worker_uri="https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/${DOSSIER_WORKER_JOB}:run"
+          worker_args=(--project "$PROJECT_ID" --location "$REGION" \
+            --schedule "$DOSSIER_WORKER_SCHEDULE" --time-zone "Asia/Seoul" \
+            --uri "$worker_uri" --http-method POST \
+            --oauth-service-account-email "$SCHEDULER_SERVICE_ACCOUNT" \
+            --attempt-deadline 30m --max-retry-attempts 1 \
+            --min-backoff 60s --max-backoff 10m --quiet)
+          if gcloud scheduler jobs describe "$DOSSIER_WORKER_JOB" \
+            --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1; then
+            gcloud scheduler jobs update http "$DOSSIER_WORKER_JOB" "${worker_args[@]}"
+          else
+            gcloud scheduler jobs create http "$DOSSIER_WORKER_JOB" "${worker_args[@]}"
+          fi
+
+      - name: Deploy and schedule the observation projection job
+        if: ${{ !cancelled() && steps.contract.outcome == 'success' }}
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 🔴 **이 Job 이 없으면 에이전트가 매장을 모른다** (진단 A7 · PLAN_60 P2.6).
+          #    사실 입력은 제품 표가 아니라 `agent_store` 이고, 여태 그 표에 쓰는 것은
+          #    시연 시드뿐이었다 — 데모는 차 있고 프로덕션은 비는 상태였다.
+          # 🔒 **투영은 tick 밖이다.** run 이 자기 사실을 만들어 자기가 읽으면 관측이 아니라
+          #    자기충족이고, `freshness_hours`·`stale_sources` 가 죽은 코드가 된다.
+          # 🔒 서비스 계정·env·시크릿이 API 서비스와 **같다** — 같은 RLS 롤로 돌아야
+          #    테넌트 스코프가 갈라지지 않는다.
+          gcloud run jobs deploy "$OBSERVATION_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/refresh_agent_observations.py \
+            --set-env-vars "$RUNTIME_ENV" --set-secrets "$RUNTIME_SECRET_MAP" \
+            --cpu 1 --memory 1Gi \
+            --tasks 1 --max-retries 1 --task-timeout 20m --quiet
+          # Cloud Run **Job** 은 URL 이 없다 — Scheduler 는 Admin API 의 `:run` 을 OAuth 로 친다.
+          obs_uri="https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/${OBSERVATION_JOB}:run"
+          obs_args=(--project "$PROJECT_ID" --location "$REGION" \
+            --schedule "$OBSERVATION_SCHEDULE" --time-zone "Asia/Seoul" \
+            --uri "$obs_uri" --http-method POST \
+            --oauth-service-account-email "$SCHEDULER_SERVICE_ACCOUNT" \
+            --attempt-deadline 30m --max-retry-attempts 1 \
+            --min-backoff 60s --max-backoff 10m --quiet)
+          if gcloud scheduler jobs describe "$OBSERVATION_JOB" \
+            --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1; then
+            gcloud scheduler jobs update http "$OBSERVATION_JOB" "${obs_args[@]}"
+          else
+            gcloud scheduler jobs create http "$OBSERVATION_JOB" "${obs_args[@]}"
+          fi
+
+      - name: Deploy and schedule the OKF ingest and purge workers
+        if: ${{ !cancelled() && steps.contract.outcome == 'success' }}
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 🔴 **업로드가 조용히 큐에 쌓이던 자리** (진단 A10 · HANDOFF 차단 ②).
+          # 🔒 워커는 **전 테넌트**를 claim 하므로 app DSN 으로는 못 돈다 —
+          #    `STOREOS_MIGRATION_DSN`(소유자 롤)을 준다. app DSN 폴백은
+          #    '설정 누락' 을 '조용히 0건' 으로 바꾸므로 진입점이 거절한다.
+          # 🔒 `KP_DATABASE_URL` 은 **쓰기** DSN 이고 이 두 Job 에만 준다.
+          okf_secrets="STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},KP_DATABASE_URL=${KP_INGEST_SECRET_REF},${RUNTIME_SECRET_MAP}"
+          # 인입 — 모델을 부르고 문서 한 건에 분 단위가 걸린다.
+          gcloud run jobs deploy "$OKF_INGEST_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.worker_image.outputs.ref }}" \
+            --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args /app/scripts/run_okf_ingest_worker.py \
+            --set-env-vars "$RUNTIME_ENV" --set-secrets "$okf_secrets" \
+            --cpu 4 --memory 8Gi \
+            --tasks 1 --max-retries 1 --task-timeout 60m --quiet
+          # 파기 — 비용 0. 인입과 **같은 이미지, 다른 command**.
+          gcloud run jobs deploy "$OKF_PURGE_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.worker_image.outputs.ref }}" \
+            --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args /app/scripts/run_okf_purge_worker.py \
+            --set-env-vars "$RUNTIME_ENV" --set-secrets "$okf_secrets" \
+            --cpu 1 --memory 2Gi \
+            --tasks 1 --max-retries 1 --task-timeout 15m --quiet
+          for pair in "$OKF_INGEST_JOB=$OKF_INGEST_SCHEDULE" "$OKF_PURGE_JOB=$OKF_PURGE_SCHEDULE"; do
+            job="${pair%%=*}"; cron="${pair#*=}"
+            uri="https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/${job}:run"
+            args=(--project "$PROJECT_ID" --location "$REGION" \
+              --schedule "$cron" --time-zone "Asia/Seoul" \
+              --uri "$uri" --http-method POST \
+              --oauth-service-account-email "$SCHEDULER_SERVICE_ACCOUNT" \
+              --attempt-deadline 30m --max-retry-attempts 1 \
+              --min-backoff 60s --max-backoff 10m --quiet)
+            if gcloud scheduler jobs describe "$job" \
+              --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1; then
+              gcloud scheduler jobs update http "$job" "${args[@]}"
+            else
+              gcloud scheduler jobs create http "$job" "${args[@]}"
+            fi
+          done
+
+      - name: Deploy and schedule the automation scheduler job
+        if: ${{ !cancelled() && steps.contract.outcome == 'success' }}
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 🔴 **이 Job 이 없으면 자율 자동화가 한 번도 돌지 않는다** (진단 A4 · PLAN_60 P2.7).
+          #    그리고 그것은 편의가 아니라 **인가 경계**다 — 제품 경로가 만든 run 은
+          #    `actor_id=점주` 라 그 승인 요청이 검토함에서 제외된다(직무분리).
+          #    자율 run 은 **서비스 주체**가 소유해야 하고 이 경로가 그것이다.
+          # 🔒 **매분**이다. `event_id` 가 분에 결속돼 있어 같은 분의 재실행은 run 을
+          #    복제하지 않는다 — 드물게 치면 그 사이의 cron 이 통째로 누락된다.
+          # 🔴 **이 Job 은 service-role DSN 이 필요하다** (진단 A3 · PLAN_60 P2.4).
+          #    `proactive_service_principals` 에는 `app` 역할의 INSERT 권한이 없다(0069 —
+          #    *"Keep the application role read-only"*). 그 비대칭은 실수가 아니라 설계다:
+          #    앱이 *"사람이 아닌 주체"* 를 스스로 발급할 수 있으면 승인 직무분리가
+          #    우회된다. 그래서 주체 발급은 API 서비스가 아니라 **이 Job** 이 한다.
+          # ⚠️ `RUNTIME_SECRET_MAP` 에는 `STOREOS_SERVICE_DSN` 이 **없고 있어서도 안 된다**
+          #    (그 목록은 공개 API 서비스가 받는 것이다). 여기만 따로 얹는다.
+          # 🔒 지금은 마이그레이션 DSN 을 재사용한다 — 리뷰된 service-role 시크릿 ref 가
+          #    그것뿐이다. 권한을 더 좁히는 것은 진단 P7.4(사람 결정)의 몫이다.
+          automation_secrets="STOREOS_SERVICE_DSN=${MIGRATION_SECRET_REF},${RUNTIME_SECRET_MAP}"
+          gcloud run jobs deploy "$AUTOMATION_JOB" \
+            --project "$PROJECT_ID" --region "$REGION" \
+            --image "${{ steps.digest.outputs.ref }}" \
+            --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
+            --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
+            --vpc-egress private-ranges-only \
+            --command python --args scripts/run_automation_scheduler.py \
+            --set-env-vars "$RUNTIME_ENV" --set-secrets "$automation_secrets" \
+            --cpu 1 --memory 1Gi \
+            --tasks 1 --max-retries 1 --task-timeout 10m --quiet
+          # Cloud Run **Job** 은 URL 이 없다 — Scheduler 는 Admin API 의 `:run` 을 OAuth 로 친다.
+          auto_uri="https://${REGION}-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/${PROJECT_ID}/jobs/${AUTOMATION_JOB}:run"
+          auto_args=(--project "$PROJECT_ID" --location "$REGION" \
+            --schedule "$AUTOMATION_SCHEDULE" --time-zone "Asia/Seoul" \
+            --uri "$auto_uri" --http-method POST \
+            --oauth-service-account-email "$SCHEDULER_SERVICE_ACCOUNT" \
+            --attempt-deadline 10m --max-retry-attempts 1 \
+            --min-backoff 30s --max-backoff 5m --quiet)
+          if gcloud scheduler jobs describe "$AUTOMATION_JOB" \
+            --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1; then
+            gcloud scheduler jobs update http "$AUTOMATION_JOB" "${auto_args[@]}"
+          else
+            gcloud scheduler jobs create http "$AUTOMATION_JOB" "${auto_args[@]}"
+          fi
 
       - name: Restore production after failure or cancellation
         if: ${{ always() && steps.snapshot.outputs.captured == 'true' && steps.rollout.outcome != 'skipped' && steps.contract.outcome != 'success' && steps.drain.outputs.irreversible != 'true' }}

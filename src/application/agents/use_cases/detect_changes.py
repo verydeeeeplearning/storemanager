@@ -16,6 +16,7 @@ from src.domain.agents.interfaces.watcher import (
     WatchSourcePort,
 )
 from src.domain.agents.value_objects.detection import DetectedChange, should_promote
+from src.domain.services.korea_time import kst_date
 
 
 class DetectChangesUseCase:
@@ -34,7 +35,9 @@ class DetectChangesUseCase:
 
     def detect(self, source: WatchSourcePort) -> list[DetectedChange]:
         now = self._clock.now()
-        today = now.date()
+        # 🔒 **한국 달력의 오늘.** `SystemClock` 은 UTC 를 돌려주므로 KST 00:00~09:00 에는
+        #    하루 뒤처지고, 그러면 한국 기준 D-3 인 공고가 D-4 로 보여 승격되지 않는다.
+        today = kst_date(now)
         known = self._queue.known_item_ids(source.source_id)
 
         detected: list[DetectedChange] = []

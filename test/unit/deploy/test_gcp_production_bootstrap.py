@@ -67,8 +67,23 @@ def test_bootstrap_creates_seoul_only_empty_secrets_with_scoped_access() -> None
         "STOREOS_SCOPED_CREDENTIALS_JSON",
         "SANDBOX_CONTROL_ENDPOINT",
         "OUTBOX_DISPATCH_HMAC_KEY",
+        # PLAN_54 C9 Phase 7 — 공고 인입. 없으면 `grants_catalog` 가 영원히 빈다.
+        "BIZINFO_CRTFC_KEY",
+        # 🔴 PLAN_60 P7.4 — 이 넷은 조립이 prod 에서 **요구**하는데 목록에 없었다.
+        #    ⚠️ 그리고 이 파일이 **네 번째 사본**이다 — 형제 센서
+        #    `test_runtime_secret_parity` 의 머리말은 *"세 출처"* 라고 적고 있었고,
+        #    그 셋은 서로 완벽히 일치했다. 합의는 옳음의 증거가 아니다.
+        #    소비자에서 역추적하는 쪽은 `test_deploy_covers_prod_requirements.py` 다.
+        "AT_REST_KEY",
+        "STOREOS_PHONE_HASH_PEPPER",
+        "NAVER_CLIENT_ID",
+        "NAVER_CLIENT_SECRET",
     ]
     assert _array(source, "RUNTIME_SECRET_KEYS") == expected_runtime_keys
+    # 🔴 인입 Job 은 migration SA 로 돈다 — 위 루프(api SA)만으로는 키를 못 읽는다.
+    #    못 읽으면 실패가 아니라 **매일 0건**이고, 0건은 이 배치에서 정상이다.
+    assert 'readonly BIZINFO_SECRET_ID="bizinfo-crtfc-key"' in source
+    assert 'grant_secret_access "$BIZINFO_SECRET_ID" "$migration_email"' in source
     assert 'readonly KP_WRITER_SECRET_ID="kp-database-url"' in source
     assert 'revoke_secret_access "$KP_WRITER_SECRET_ID" "$api_email"' in source
     assert 'grant_secret_access "$KP_WRITER_SECRET_ID" "$migration_email"' in source

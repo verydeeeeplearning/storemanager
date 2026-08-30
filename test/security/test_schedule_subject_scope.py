@@ -5,6 +5,8 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import PermissionDenied
 from src.infrastructure.api.schedules import PostgresScheduleService
 
+pytestmark = [pytest.mark.security]
+
 
 def test_schedule_employee_mutations_are_self_subject_only() -> None:
     api = Path("src/infrastructure/api/schedules.py").read_text(encoding="utf-8")

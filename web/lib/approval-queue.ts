@@ -35,6 +35,24 @@ export type ApprovalItem = {
   readonly riskTier: string;
   /** 64-hex 가 아니면 `null` — 결정 요청이 반드시 422 가 되는 항목이다. */
   readonly previewHash: string | null;
+  /*
+    🔴 **아래 넷은 백엔드가 계속 보내던 것**인데 이 타입이 빼고 있었다
+       (PLAN_56 Phase 5). 타입을 좁히는 것은 파싱이 아니라 **버리는 것**이다 —
+       화면은 그 값이 있는 줄조차 몰랐다. 그래서 결정 화면에 *"언제부터 기다렸나"* ·
+       *"내가 결정할 일이 맞나"* 에 답하는 것이 하나도 없었다.
+
+    🔒 **일부러 안 읽는 셋**: `store_id`·`target_id`·`requester_actor_id`.
+       셋 다 내부 식별자라 점주에게 뜻이 없고, 화면은 각각 매장 이름 · 대상 종류 ·
+       `source`(사람/에이전트)로 **사람 말** 답을 이미 갖는다.
+  */
+  /** `product_proposal` | `runtime_approval` — 사람이 올렸나 에이전트가 올렸나. */
+  readonly source: string;
+  /** 이 결정을 할 수 있는 역할. ⚠️ 빈칸으로 두면 "아무나" 로 읽힌다. */
+  readonly requiredRole: string;
+  /** 접수 시각(ISO). 읽을 수 없으면 `null` — 화면은 대기 시간을 그리지 않는다. */
+  readonly createdAt: string | null;
+  /** 근거 원문 참조. 런타임 승인만 싣는다. */
+  readonly previewRef: string | null;
 };
 
 export type ApprovalQueue = {
@@ -78,6 +96,12 @@ function item(value: unknown): ApprovalItem | null {
     actionPreview: text(raw.action_preview, '내용 미기재'),
     riskTier: text(raw.action_risk_tier, '등급 미기재'),
     previewHash: hash,
+    // 🔒 빈 문자열은 `''` 로 둔다 — 라벨 함수가 "미기재" 를 말하는 임자다.
+    //    여기서 문구를 지어내면 같은 사실에 두 가지 표현이 생긴다.
+    source: text(raw.source, ''),
+    requiredRole: text(raw.required_role, ''),
+    createdAt: typeof raw.created_at === 'string' && raw.created_at ? raw.created_at : null,
+    previewRef: typeof raw.preview_ref === 'string' && raw.preview_ref ? raw.preview_ref : null,
   };
 }
 

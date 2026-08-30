@@ -23,7 +23,10 @@ from src.domain.interfaces.ports import (
     RuntimeIdentity,
     RuntimeState,
 )
-from src.domain.services.approval_action_policy import parse_frozen_timeout_ms
+from src.domain.services.approval_action_policy import (
+    ACTIVE_SNAPSHOT_SCHEMA_VERSION,
+    parse_frozen_timeout_ms,
+)
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus, run_transition
 
@@ -40,7 +43,15 @@ class ResumeAlreadyConsumed(Exception):
 
 # Schema v2 is already the PLAN_39 executable-digest contract. Delegation
 # authority is therefore additive schema v3; v1/v2 are terminalization-only.
-_SNAPSHOT_SCHEMA_VERSION = 3
+#
+# v4 (PLAN_54 C3 Phase 2) carries the *compiled* delegation decision -- the owner's
+# forbidden/allowed-A0 action lists -- not just its ref and digest. A v3 row cannot be
+# resumed under v4: its JSON has no such lists, and defaulting them to empty would mean
+# guessing that the owner forbade nothing. That guess is exactly the fail-open the gate
+# exists to prevent, so v3 joins v1/v2 as terminalization-only.
+#
+# 🔒 도메인 상수를 그대로 쓴다 — 이 숫자를 두 곳에 적으면 언젠가 한쪽만 올라간다.
+_SNAPSHOT_SCHEMA_VERSION = ACTIVE_SNAPSHOT_SCHEMA_VERSION
 _SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 _SHA256_REF = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _REQUIRED_IDENTITY_VERSIONS = (
@@ -156,7 +167,12 @@ def _validate_snapshot_bundle(
             raise ValueError(f"identity.{name} must match policy.{name}")
     if identity.model_name not in policy.allowed_models:
         raise ValueError("identity.model_name must be in policy.allowed_models")
-    for name in ("allowed_models", "provider_allowlist"):
+    for name in (
+        "allowed_models",
+        "provider_allowlist",
+        "forbidden_actions",
+        "allowed_a0_actions",
+    ):
         values = getattr(policy, name)
         if not isinstance(values, tuple) or any(
             not isinstance(item, str) or not item for item in values
@@ -199,7 +215,14 @@ def _decode_policy(raw: Any) -> PolicySnapshot:
     if not isinstance(raw, dict):
         raise ValueError("policy_snapshot must be a JSON object")
     values = dict(raw)
-    for name in ("allowed_models", "provider_allowlist"):
+    # ⚠️ JSON 은 튜플을 모른다. 되돌리지 않으면 선언된 타입이 거짓이 되고, 같은 정책이
+    #    새 run 과 재개된 run 에서 서로 다른 객체가 된다.
+    for name in (
+        "allowed_models",
+        "provider_allowlist",
+        "forbidden_actions",
+        "allowed_a0_actions",
+    ):
         value = values.get(name)
         if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
             raise ValueError(f"policy_snapshot.{name} must be a JSON string array")

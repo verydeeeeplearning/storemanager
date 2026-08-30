@@ -14,12 +14,16 @@
     "e2e:test": "playwright test",
     "e2e:test:burn": "playwright test --repeat-each=5",
     "e2e:live": "playwright test --config=playwright.live.config.ts",
-    "e2e:demo": "playwright test --config=playwright.demo.config.ts",
+    "e2e:qa": "playwright test --config=playwright.qa.config.ts",
+    "e2e:demo": "playwright test --config=playwright.demo.config.ts --project=demo",
+    "e2e:demo:capture": "playwright test --config=playwright.demo.config.ts --project=capture",
+    "e2e:rehearsal": "playwright test --config=playwright.rehearsal.config.ts",
     "e2e:selftest": "node e2e/selftest/run-selftest.cjs",
     "e2e:install": "playwright install --with-deps chromium",
     "e2e:report": "playwright show-report"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.56.0"
   },
   "pnpm": {

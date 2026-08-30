@@ -52,7 +52,11 @@
 
 ## selector 메모
 - 섹션: `getByRole('region', { name: '근태 예외 검토' })` / `getByRole('region', { name: '정정 요청 상세' })`.
-- 카드: 섹션 내 `getByRole('article')`; 액션: `getByRole('button', { name: /정정 검토/ })`,
+- 🔴 **행(표)**: 섹션 내 `rows(section)` (= `tbody tr`, `e2e/fixtures/table.ts`).
+  카드는 **PLAN_55 Phase C3 에서 표로 바뀌었다** — 열은 `근무일`·`직원`·`예외`·`급여 영향`·`정정`.
+  급여 영향은 배지(`있음 · 사람 검토(A2)` / `없음`)이고, 예전의 한 문장
+  (`급여 반영 가능성 · 사람 검토(A2) 대상`)은 **열 머리와 배지로 나뉘었다**.
+- 액션: `getByRole('button', { name: /정정 검토/ })`,
   `getByRole('button', { name: '정정 승인 기록' })`; 사유: `getByLabel(/결정 사유/)`.
 - 에러/결과: `role="alert"`(toast) / `role="status"`(결정 기록 문구).
 

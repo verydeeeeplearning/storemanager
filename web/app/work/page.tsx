@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { displayDateWeekday } from '@/lib/display-date';
 import { StaffShell } from '@/components/StaffShell';
 import { StaffToday } from '@/components/StaffToday';
 import { getVerifiedIdentity } from '@/lib/auth';
@@ -23,9 +24,7 @@ export default async function WorkPage() {
     loadShellIdentity(),
   ]);
 
-  const date = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long',
-  }).format(new Date());
+  const date = displayDateWeekday(new Date(), { weekday: 'long' }) ?? '';
 
   return (
     <StaffShell title="오늘 근무" subtitle={date} identity={shellIdentity} active="today">

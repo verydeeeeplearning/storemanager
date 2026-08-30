@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { cssRules, stripComments, tokenValue as sharedTokenValue } from './css-tokens';
+
 /**
  * 마이파이소 브랜드 팔레트가 **한곳에만** 있는가 (PLAN_49 M0 · `22` §6-5 · `_설계브리프` §1).
  *
@@ -55,6 +57,40 @@ const BRAND = {
 };
 
 /**
+ * 색 리터럴이 `:root` 밖에 남아도 되는 선택자 (PLAN_59 Phase 9 · 리뷰 F-07).
+ *
+ * 🔒 전부 **구 `[surface]` 프로토타입 셸**과 **로그인 히어로**다. 전자는 제품 표면이
+ *    아니고(AGENTS.md), 후자는 브랜드가 처음 말을 거는 자리라 어두운 것이 의도다
+ *    (`_설계브리프` §2). `design-tokens.test.ts` 의 어두운-면 허용 목록과 같은 취지다.
+ *
+ * ⚠️ **여기에 이름을 더하기 전에 물어라 — 그 선택자가 제품 표면인가?** `.pos-*` 는
+ *    제품이고 `.nav`·`.sidebar`·`.mobile-*` 는 프로토타입이다. 이름이 닮아서 실제로
+ *    한 번 헷갈렸다(`.pos-nav a:hover` 를 잔여로 묶을 뻔했다 — 지금은 `--rail-hover`).
+ */
+const LITERAL_SELECTORS = [
+  '.sidebar',
+  '.nav-label',
+  '.nav a',
+  '.nav a:hover',
+  '.nav a[data-active="true"]',
+  '.sidebar-foot',
+  '.sidebar-foot strong',
+  '.avatar',
+  '.login-story',
+  '.login-story p',
+  '.login-story small',
+  '.mobile-appbar',
+  '.menu-control',
+  '.mobile-menu',
+  '.mobile-menu::backdrop',
+  '.mobile-nav a',
+  '.mobile-nav a small',
+  '.mobile-nav a[data-active="true"]',
+  '.mobile-menu-foot',
+  '.actions',
+] as const;
+
+/**
  * 웜 뉴트럴 — 청솔로9 매장 인테리어 실측(웜 스톤 `#d3baa3` · 오트밀 `#bbab9b` ·
  * 오크 `#946f4e`) 계열로 맞춘 값. 브랜드 토큰은 아니지만 **대비 검증 대상**이다.
  */
@@ -86,11 +122,11 @@ const STATE = {
  * 읽어 실제 선언보다 먼저 매치했다(2026-08-21 실측). 문구를 피해 다니는 대신
  * 파서를 고친다 — 다음 사람이 무심코 토큰명을 문장에 쓸 때 또 걸린다.
  */
-const cssDeclarations = css.replace(/\/\*[\s\S]*?\*\//g, '');
-
+// 🔒 파서는 `css-tokens.ts` 단일 출처다. 아래 주석의 교훈이 파일 하나에만 남아
+//    있었기 때문에 `design-tokens.test.ts` 가 2026-08-24 에 같은 버그를 반복했다.
 function tokenValue(name: string): string | null {
-  const match = cssDeclarations.match(new RegExp(`${name}\\s*:\\s*([^;]+);`));
-  return match ? match[1].trim().toLowerCase() : null;
+  const value = sharedTokenValue(css, name);
+  return value === null ? null : value.toLowerCase();
 }
 
 /** `:root { … }` 블록. 리터럴이 허용되는 유일한 구역. */
@@ -137,6 +173,72 @@ describe('마이파이소 브랜드 토큰', () => {
     }
   });
 
+  it('🔴 같은 색을 rgb 표기로 적어도 :root 밖이면 잡는다', () => {
+    /*
+      🔴 **바로 위 검사가 표기만 셌다** (PLAN_59 Phase 9 · 리뷰 F-07). `split('#c73f10')`
+         은 문자열 일치라, `.button.secondary { border-color: rgba(199,63,16,.42) }` 를
+         **통과시켰다** — `199,63,16` 이 정확히 `#c73f10` 인데도. 값이 아니라 모양을
+         보고 있었던 것이다.
+
+      🔒 그래서 hex 를 숫자로 풀어 `rgb()`/`rgba()` 안의 숫자쌍과 대조한다. 표기가 몇
+         가지든 **값은 하나**다.
+    */
+    const outside = css.replace(rootBlock(), '');
+    const offenders: string[] = [];
+    for (const value of Object.values(BRAND)) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+      const pattern = new RegExp(
+        String.raw`rgba?\(\s*` + r + String.raw`\s*,\s*` + g + String.raw`\s*,\s*` + b + String.raw`\s*[,)]`,
+        'g',
+      );
+      for (const hit of outside.match(pattern) ?? []) offenders.push(`${value} = ${hit}`);
+    }
+    expect(offenders, '브랜드 값이 rgb 표기로 :root 밖에 있다').toEqual([]);
+  });
+
+  it('🔒 위 검사가 공허하지 않다 — 심으면 잡는다 (양성 대조)', () => {
+    // ⚠️ 기대값이 0 인 검사는 탐지기가 고장 나도 통과한다.
+    const planted = '.x { border-color: rgba(199, 63, 16, .42); }';
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(BRAND['--brand-dark'].slice(i, i + 2), 16));
+    const pattern = new RegExp(
+      String.raw`rgba?\(\s*` + r + String.raw`\s*,\s*` + g + String.raw`\s*,\s*` + b + String.raw`\s*[,)]`,
+      'g',
+    );
+    expect(planted.match(pattern), '브랜드 rgb 를 심었는데 못 잡는다').toHaveLength(1);
+    // 🔒 음성 대조 — 다른 색은 잡지 않는다(반대쪽으로 넘어가지 않았다).
+    expect('.y { color: rgba(200, 63, 16, .42); }'.match(pattern)).toBeNull();
+  });
+
+  it('🔴 색 리터럴이 남아도 되는 자리는 등재된 곳뿐이다', () => {
+    /*
+      🔒 `:root` 밖 색이 0 이 되는 날은 오지 않는다 — 구 `[surface]` 프로토타입 셸
+         (`.sidebar`·`.nav`·`.mobile-*`)과 로그인 히어로는 **의도된 잔여**다
+         (AGENTS.md: 프로토타입은 제품 표면이 아니다).
+
+      🔴 그러니 '0건'이 아니라 **'등재된 것과 정확히 같음'** 을 센다. 그래야 ① 새 제품
+         표면이 리터럴을 더해도 ② 잔여가 정리됐는데 목록에 남아 있어도 둘 다 빨개진다
+         ([[register-gaps-as-sensors]]). '0 이하'는 정리를 영원히 침묵시킨다.
+    */
+    /*
+      ⚠️ **주석을 먼저 걷고 나서 `:root` 를 잘라야 한다.** 위 `rootBlock()` 은 날것의 `css`
+         에서 잘라 오는데, `:root` 안에는 이제 설명 주석이 들어 있다 — 그래서 걷어낸
+         본문에서 그 문자열을 찾으면 **일치하지 않고 아무것도 안 잘린다.** 그러면 `:root`
+         자체가 목록에 끼어들어 실패한다(실제로 그렇게 한 번 빨개졌다).
+    */
+    const stripped = stripComments(css);
+    const rootStart = stripped.indexOf(':root');
+    const bare =
+      stripped.slice(0, rootStart) + stripped.slice(stripped.indexOf('}', rootStart) + 1);
+    const found = new Set<string>();
+    for (const rule of cssRules(bare)) {
+      if (/#[0-9a-fA-F]{3,8}\b|rgba?\(|:\s*(?:white|black)\b/.test(rule.body)) {
+        found.add(rule.selector);
+      }
+    }
+    expect([...found].sort(), '색 리터럴을 든 선택자 목록이 바뀌었다').toEqual(
+      [...LITERAL_SELECTORS].sort(),
+    );
+  });
   it('웹 소스 어디에도 브랜드 hex 를 하드코딩하지 않는다', () => {
     // 이 테스트가 없으면 다음 사람이 컴포넌트에 직접 `#d97757` 을 적고, B10 때 놓친다.
     const roots = ['app', 'components', 'lib'];

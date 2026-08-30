@@ -50,9 +50,12 @@ _DONOR_TREES = (
 # ---------------------------------------------------------------------------
 
 _AWAITING_CUTOVER = {  # (a) 컷오버 대기
-    # patrol에 execute 툴이 **없다**(apps.py — 무인 배치에서 인터럽트는 승인이 아니라
-    # 정지일 뿐이다). concierge 컷오버 전까지 도달하지 않는 것이 설계다.
-    "src.infrastructure.agents.executor_seam": "PLAN_45 3.5 concierge 컷오버",
+    # ✅ `executor_seam`은 PLAN_54 C3 Phase 3·4에서 도달했다 — `build_run_executor`가
+    #    `ApprovalBoundExecutor`를 승인 stager·상태·outbox 참조와 묶어 tick driver에
+    #    주입한다. 도너 인터럽트는 Store OS에서 정지가 아니라 **승인 대기**다(검토함이
+    #    비동기로 사람을 데려온다). ⚠️ 조립은 도달했지만 **집행하는 capability는 아직
+    #    없다** — `instructions.EXECUTING_CAPABILITIES`가 비어 있고, 그 공백은
+    #    `test_approval_queue_producer.py`가 따로 등재한다. 도달성과 가동은 다른 질문이다.
     # ✅ `subagent_authority`는 Phase 6.1에서 도달했다 — analyst/searcher를 만들 때
     #    `seal_subagent`가 위임 권한 상한(R1)을 봉인한다. 컷오버를 기다릴 일이 아니었다.
     # MCP는 PLAN_45 Phase 5 소유. 5.3 인가 모델 판정 대기.
@@ -65,10 +68,22 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     #    생산자를 부른다(`build_dossier_research`). 이 센서가 그 순간 빨개져 삭제를
     #    강제했다: 목록에서 내려가는 것이 곧 진척의 기록이다.
     #
-    # 러너는 **tick 밖**에서 돈다(`timeout_seconds` 최대 24시간 > run lease 최대 1시간).
-    # 진입점은 PLAN_34 Cloud Run Job이라 composition의 tick 경로에서는 여전히 미도달이다.
-    "src.infrastructure.agents.dossier_runner": "PLAN_46 Phase 5.3 (배치 러너 진입점)",
-    "src.infrastructure.agents.dossier_draft_seam": "PLAN_46 Phase 5.3 (배치 러너 진입점)",
+    # ✅ `dossier_runner`·`dossier_draft_seam`도 **2026-08-29에 도달했다**(PLAN_60 P1.3).
+    #    러너는 tick 밖에서 돌지만 진입점이 생겼다 — `scripts/run_dossier_worker.py` →
+    #    `composition.build_dossier_worker` → `DossierJobRunner`. 이 센서가 그 순간
+    #    빨개져 삭제를 강제했고, 그것이 **A2 가 실제로 배선됐다는 가장 좋은 증거**다
+    #    (모듈이 production 코드에서 도달 가능해졌다).
+    # ✅ **관측 투영도 2026-08-29에 도달했다**(PLAN_60 P2.6 · 진단 A7). 위 러너와 같은
+    #    모양이다 — `scripts/refresh_agent_observations.py` →
+    #    `composition.build_observation_projection_worker` → `ObservationWorker` →
+    #    `observation_refresh` → 투영기·읽기.
+    #
+    #    🔒 **이 자리에 적혀 있던 판단이 설계를 되돌렸다.** 처음엔 투영을 `/tick` 안에
+    #    넣었는데, 여기 적힌 *"run 하나가 자기 사실을 만들어 자기가 읽으면 관측이 아니라
+    #    자기충족"* 이 그것을 막았다. 실제로 tick 안에서 하면 `StoreObservations` 의
+    #    `freshness_hours` 창과 `stale_sources`(*"수집이 3주 멈췄다"*)가 통째로 죽는다 —
+    #    읽기 직전에 매번 새로 쓰면 관측은 결코 낡지 않기 때문이다.
+    #    ⚠️ 산문 주석이 코드 결정을 되돌린 드문 사례다. 지우지 말고 남겨 둔다.
 }
 
 _SEARCH_AXIS = {  # (b) 검색축 — 툴·미들웨어·경계는 배선 완료, subagent 결선만 남음

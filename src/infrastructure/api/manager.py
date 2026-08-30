@@ -584,6 +584,32 @@ def _runtime_projection(row: dict[str, Any]):
     )
 
 
+# 브리핑 카드 한 칸에 들어갈 길이. 승인 본문 상한(4,500)은 카드가 아니라 검토함용이다.
+_APPROVAL_SUMMARY_DISPLAY_LEN = 120
+_APPROVAL_SUMMARY_TRUNCATED_SUFFIX = "… (전문은 검토함에서)"
+
+
+def _approval_work_summary(action_preview: object) -> str:
+    """승인 카드가 **무엇이 나가는지** 말한다 (PLAN_54 C3 Phase 6).
+
+    🔴 예전 문구는 *"Agent가 실행 범위와 미리보기를 준비했습니다."* 였다. 미리보기가
+       없는데 **준비했다고 주장**하는 문장이라, 점주는 어딘가에 있을 그것을 찾게 된다.
+       실제로는 `approval_requests` 에 본문을 담을 칸조차 없었다.
+
+    🔒 **자름은 명시한다.** 조용히 자르면 잘린 문장이 짧은 정답처럼 보인다 — 이 레포가
+       한 번 겪은 실패 형태다(`[[whose-limit-is-this]]`).
+    """
+
+    if not isinstance(action_preview, str) or not action_preview.strip():
+        # ⚠️ 이 마이그레이션 이전 행이거나, 문장을 싣지 않는 stager 경로다. 지어내지 않는다.
+        return "실행 내용이 기록되지 않은 승인입니다. 검토함에서 대상과 등급을 확인하세요."
+    text = action_preview.strip()
+    if len(text) <= _APPROVAL_SUMMARY_DISPLAY_LEN:
+        return text
+    keep = _APPROVAL_SUMMARY_DISPLAY_LEN - len(_APPROVAL_SUMMARY_TRUNCATED_SUFFIX)
+    return text[:keep].rstrip() + _APPROVAL_SUMMARY_TRUNCATED_SUFFIX
+
+
 def _approval_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
     row = {**row, "feature_id": _feature(row["capability_id"])}
     projection = project_execution(
@@ -600,7 +626,7 @@ def _approval_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
         state="awaiting_approval",
         title="승인할 작업이 있습니다",
         one_line_impact="승인 전에는 실행되지 않습니다.",
-        agent_work_summary="Agent가 실행 범위와 미리보기를 준비했습니다.",
+        agent_work_summary=_approval_work_summary(row.get("action_preview")),
         next_user_action=_next_approval_action(row, now=now),
         due_at=_approval_expiry(row),
         confidence=1,
@@ -667,6 +693,18 @@ def _progress_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
         if value is not None
     )
     takeover = projection.retry_state.value in {"EXHAUSTED", "MANUAL_REQUIRED"}
+    # PLAN_60 P4 (진단 A9) — 에이전트가 한 말을 여기서 카드에 얹는다.
+    #
+    # 🔴 여태 이 함수는 제목과 한 줄을 **하드코딩**했다. 그래서 에이전트가
+    #    `notify_in_app` 으로 무슨 말을 하든 점주가 보는 것은 늘 *"자동으로 처리하고
+    #    있습니다"* 였다 — 알림은 저장까지 되고 **문구만 버려졌다**
+    #    ([[parser-discards-what-backend-sends]] 의 거울상: 이번엔 소비 지점이 버렸다).
+    note_title = str(row.get("agent_note_title") or "").strip()
+    note_body = str(row.get("agent_note_body") or "").strip()
+    # 🔒 **takeover 문구는 에이전트가 덮지 못한다.** 그것은 진행 보고가 아니라
+    #    안전 신호이고, 에이전트의 낙관적인 한 줄이 그 자리를 대신하면 점주는 멈춰야 할
+    #    때 멈추지 않는다. 대신 아래 `agent_work_summary` 로 말 자체는 남긴다.
+    speak = bool(note_title and note_body) and not takeover
     return BriefingItemDTO(
         id=f"run:{row['run_id']}",
         case_id=str(row["run_id"]),
@@ -676,13 +714,31 @@ def _progress_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
         severity="urgent" if takeover else "info",
         user_attention="immediate" if takeover else "digest",
         state=projection.status.value,
-        title="직접 확인이 필요한 실행" if takeover else "Agent가 진행 중입니다",
+        # 🔴 **이 카드는 점주가 읽는다** (실측 2026-08-25). 종전 문구는
+        #    *"Agent가 진행 중입니다 / 다음 권위 증거를 기다리고 있습니다 /
+        #    run·승인·outbox·provider 증거를 하나의 상태로 묶었습니다"* 였다 —
+        #    한 카드에 영문 넷과 내부 개념 셋. `run`·`outbox`·`provider` 는 우리 층의
+        #    이름이지 가게의 말이 아니다.
+        # 🔒 **빈 상태가 이것을 가리고 있었다.** 진행 중인 run 이 0이면 카드가 아예
+        #    안 그려져 `e2e/demo/tests/05-no-jargon.spec.ts` 가 조용히 초록이었다.
+        title=(
+            "직접 확인이 필요합니다"
+            if takeover
+            else (note_title if speak else "자동으로 처리하고 있습니다")
+        ),
         one_line_impact=(
             "자동 재시도를 멈추고 확인을 기다립니다."
             if takeover
-            else "다음 권위 증거를 기다리고 있습니다."
+            else (
+                note_body
+                if speak
+                else "아직 밖으로 나간 것은 없습니다. 다음 단계를 기다리는 중입니다."
+            )
         ),
-        agent_work_summary="run·승인·outbox·provider 증거를 하나의 상태로 묶었습니다.",
+        # takeover 여도 에이전트의 말은 **버리지 않는다** — 제목 자리를 내주지 않을 뿐이다.
+        agent_work_summary=(
+            note_body if note_body else "실행·승인·발송·판단 기록을 하나로 묶어 확인했습니다."
+        ),
         next_check_at=now + timedelta(minutes=5),
         confidence=1,
         confidence_basis="durable correlated runtime evidence",
@@ -1521,7 +1577,8 @@ class PostgresManagerService:
                 cur.execute(
                     "SELECT approval.id::text AS approval_id,approval.run_id::text AS run_id,"
                     "approval.required_role,approval.action_risk_tier AS risk_tier,"
-                    "approval.preview_hash,approval.created_at AS approval_created_at,"
+                    "approval.preview_hash,approval.action_preview,"
+                    "approval.created_at AS approval_created_at,"
                     "run.capability,run.run_version,run.policy_snapshot,"
                     "run.snapshot_schema_version,approval.store_id::text AS store_id,"
                     "store.name AS store_name FROM approval_requests approval "
@@ -1564,6 +1621,9 @@ class PostgresManagerService:
                     "outbox.id::text AS outbox_id,outbox.status AS outbox_status,"
                     "outbox.created_at AS outbox_created_at,driver.status AS driver_status,"
                     "driver.created_at AS driver_created_at,"
+                    # PLAN_60 P4 (진단 A9) — 에이전트가 한 말. 없으면 NULL 이고 카드는
+                    # 종전 일반 문구로 돌아간다(빈 카드가 되지 않는다).
+                    "note.title AS agent_note_title,note.body AS agent_note_body,"
                     "driver.has_normalized_receipt FROM graph_runs run "
                     "LEFT JOIN stores store ON store.tenant_id=run.tenant_id "
                     "AND store.id=run.store_id "
@@ -1580,6 +1640,19 @@ class PostgresManagerService:
                     "FROM driver_calls call "
                     "WHERE call.tenant_id=run.tenant_id AND call.outbox_id=outbox.id "
                     "ORDER BY call.created_at DESC,call.id DESC LIMIT 1) driver ON true "
+                    # PLAN_60 P4 — ⓑ. 알림은 **원천이 아니라 부속**이다: 카드의 주인은
+                    # 여전히 `graph_runs` 이고 여기서는 문구만 얹는다. 그래서 중복이
+                    # 원리적으로 불가능하다 — 새 카드를 만들지 않기 때문이다.
+                    #
+                    # 🔒 `target_ref` 로 **보는 사람 앞으로 온 것**만 고른다. 이 질의는
+                    #    role `app` 으로 돌아 `tenant_isolation`(테넌트만) 정책을 타므로,
+                    #    행위자 격리는 RLS 가 아니라 **이 절**이 한다. 빼면 같은 테넌트의
+                    #    다른 점주 알림이 새고, 그것은 조용하다.
+                    "LEFT JOIN LATERAL (SELECT note.title,note.body FROM "
+                    "notification_deliveries note WHERE note.tenant_id=run.tenant_id "
+                    "AND note.run_id=run.run_id AND note.target_ref=%s "
+                    "AND note.status='delivered' AND note.title IS NOT NULL "
+                    "ORDER BY note.created_at DESC,note.id DESC LIMIT 1) note ON true "
                     "WHERE run.tenant_id=%s "
                     "AND (run.store_id=ANY(%s::uuid[]) OR (%s AND run.store_id IS NULL)) "
                     "AND NOT EXISTS (SELECT 1 FROM approval_requests pending "
@@ -1587,7 +1660,15 @@ class PostgresManagerService:
                     "AND pending.status='pending') AND (run.status=ANY(%s::text[]) "
                     "OR outbox.status IN ('pending','leased','failed','dead_letter','dispatched')) "
                     "ORDER BY run.updated_at DESC,run.run_id DESC LIMIT 100",
-                    (identity.tenant_id, stores, include_tenant, list(_ACTIVE_RUN_STATES)),
+                    (
+                        # ⚠️ LATERAL 이 WHERE 앞이라 이 인자가 **첫 번째**다. 순서를
+                        #    틀리면 tenant_id 로 target_ref 를 비교해 조용히 0행이 된다.
+                        identity.actor_id,
+                        identity.tenant_id,
+                        stores,
+                        include_tenant,
+                        list(_ACTIVE_RUN_STATES),
+                    ),
                 )
                 run_rows = [dict(row) for row in cur.fetchall()]
                 cur.execute(

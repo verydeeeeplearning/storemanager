@@ -28,12 +28,21 @@ BFF에는 세그먼트 자체가 변수인 경로가 둘 있다. 이들은 BFF�
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 _WEB_APP = _ROOT / "web" / "app"
+#: 🔴 2026-08-23: 상류 경로가 라우트 파일에만 있지 않다. 운영(F02) BFF 는 허용목록을
+#:    순수 함수로 꺼냈고(테스트가 가장 쉬운 방어라서), 그 순간 이 센서의 재고가
+#:    **조용히 6건 줄었다.** 몫별 하한이 그것을 잡았다 — 합계 하한이었으면 통과했다.
+#:    ⇒ 허용목록을 파일로 꺼내는 것은 옳은 방향이므로, 센서가 그 자리를 따라간다.
+_WEB_ALLOWLISTS = (
+    _ROOT / "web" / "lib" / "operation-routes.ts",
+    _ROOT / "web" / "lib" / "onboarding-routes.ts",
+)
 _MANAGER_BFF = _ROOT / "web" / "lib" / "manager-bff.ts"
 _SCHEDULE_ROUTE = _ROOT / "web" / "app" / "api" / "schedules" / "[[...operation]]" / "route.ts"
 
@@ -124,16 +133,89 @@ def _action_values(name: str) -> frozenset[str]:
     return frozenset(re.findall(r"^\s*'?([a-z][a-z-]*)'?:", match.group("body"), re.M))
 
 
-def _bff_paths() -> frozenset[str]:
+@lru_cache(maxsize=1)
+def _route_sources() -> tuple[str, ...]:
+    sources = [route for route in _WEB_APP.rglob("route.ts") if not route.name.endswith(".test.ts")]
+    sources.extend(path for path in _WEB_ALLOWLISTS if path.exists())
+    return tuple(
+        _LINE_COMMENT.sub("", _BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8")))
+        for path in sources
+    )
+
+
+@lru_cache(maxsize=1)
+def _named_paths() -> frozenset[str]:
+    """`path: '/v1/...'` 명명인자 형태."""
+
     paths: set[str] = set()
-    for route in _WEB_APP.rglob("route.ts"):
-        if route.name.endswith(".test.ts"):
-            continue
-        paths |= set(_PATH_LITERAL.findall(route.read_text(encoding="utf-8")))
-    return frozenset(paths) | _allowlist_paths()
+    for source in _route_sources():
+        paths |= set(_PATH_LITERAL.findall(source))
+    return frozenset(paths)
 
 
+@lru_cache(maxsize=1)
+def _positional_paths() -> frozenset[str]:
+    """헬퍼에 **자리인자**로 넘기는 상류 경로.
+
+    🔴 이 센서는 오래 `path:` 명명인자만 봤다. 그런데 `proxyFeaturePost(request, '/v1/…')`
+       처럼 **자리인자로 넘기는 라우트가 20건**이었다 — 전체 라우트 상류의 3분의 1이
+       한 번도 대조된 적이 없었다(2026-08-22 실측). 없는 경로로 프록시해도 백엔드 404 를
+       BFF 가 일반 오류로 감싸므로, 화면에는 원인이 전혀 드러나지 않는다.
+    """
+
+    paths: set[str] = set()
+    for source in _route_sources():
+        paths |= set(_UPSTREAM_LITERAL.findall(source))
+    return frozenset(paths) - _named_paths()
+
+
+def _static(paths: frozenset[str]) -> frozenset[str]:
+    return frozenset(path for path in paths if "${" not in path)
+
+
+#: 자리인자 + **동적 세그먼트**라 아직 대조하지 못하는 경로.
+#:
+#: 🔒 문서가 아니라 목록으로 등재한다. `_segments()` 는 `${x}` 를 `*` 로 접는데 백엔드
+#:    쪽 대응 경로는 마지막 칸이 리터럴(`/resolve` 등)이라 그냥 대조하면 **거짓 실패**가
+#:    난다. 제대로 대조하려면 `_dynamic_expansions()` 처럼 BFF 허용목록을 읽어 펼쳐야
+#:    한다. 그전까지 이 목록이 크기를 고정해, 새 동적 경로가 조용히 늘지 않게 한다.
+_UNCHECKED_DYNAMIC = frozenset(
+    {
+        "/v1/attendance/corrections/${correctionId}/${action}",
+        "/v1/customer-cases/${caseId}/${raw.action}",
+        "/v1/grants/${opportunityId}/dossiers",
+        "/v1/growth/campaign-opportunities/${opportunityId}/plans",
+        # 🔴 2026-08-23: 운영 세션 5경로가 이 목록에서 **내려갔다.** 허용목록을
+        #    `lib/operation-routes.ts` 로 꺼내면서 `path:` 명명인자 형태가 됐고,
+        #    명명인자는 `_bff_paths()` 에 **통째로** 들어가 실제로 대조된다.
+        #    즉 이 목록이 줄어든 것은 커버리지 **증가**다(줄었다고 다 좋은 것은 아니므로
+        #    적어 둔다 — 다음 사람이 "왜 사라졌지" 를 묻지 않게).
+        "/v1/onboarding/stores/${storeId}/${action}",
+        "/v1/operations/sessions/${sessionId}",
+        "/v1/operations/templates/${parts[1]}/versions",
+        # 🔴 2026-08-23 (C6 Phase 5): 근무표 쓰기 2경로가 이 목록에서 **내려갔다.**
+        #    `proxyFeaturePostAt` 로 `path:` 명명인자가 되면서 실제로 대조된다 —
+        #    변수가 id 이고 마지막 칸이 리터럴이라 원래부터 대조 가능한 모양이었고,
+        #    자리인자로 쓴 것이 그 사실을 가리고 있었을 뿐이다.
+        #    (`.../cycles/${cycleId}/drafts` · `.../drafts/${draftId}/approval-request`)
+    }
+)
+
+
+@lru_cache(maxsize=1)
+def _bff_paths() -> frozenset[str]:
+    return _named_paths() | _static(_positional_paths()) | _allowlist_paths()
+
+
+@lru_cache(maxsize=1)
 def _backend_segments() -> frozenset[tuple[str, ...]]:
+    """🔴 **캐시가 없으면 이 함수가 스위트를 삼킨다** (실측 2026-08-22).
+
+    `create_app().openapi()` 는 앱 전체를 조립하고 스펙을 생성한다. 아래 대조 테스트가
+    경로마다 parametrize 돼 있어 캐시 없이는 **앱을 50번 넘게 다시 만든다.**
+    `--durations` 실측에서 이 한 테스트가 **1,724초**(harness 전체의 89%)였다.
+    """
+
     from src.infrastructure.api.main import create_app
 
     # ⚠️ `app.routes`를 직접 훑지 마라. 이 FastAPI 버전은 include된 라우터를 경로가 없는
@@ -153,6 +235,41 @@ def test_the_inventories_are_not_empty() -> None:
     #    실제로 M6.4 리팩터에서 라우트 쪽이 3건 줄었는데 합계 하한(30)에 걸리지 않았다.
     assert len(_allowlist_paths()) >= 9, (
         f"catch-all 허용목록에서 {len(_allowlist_paths())}개만 찾았다 — 추출 패턴이 낡았다"
+    )
+    # 🔒 몫별 하한 — 합계만 보면 한쪽이 늘고 다른 쪽이 줄 때 상쇄된다.
+    assert len(_named_paths()) >= 35, (
+        f"`path:` 명명인자 형태를 {len(_named_paths())}개만 찾았다 — 추출 패턴이 낡았다"
+    )
+    assert len(_static(_positional_paths())) >= 10, (
+        f"자리인자 형태를 {len(_static(_positional_paths()))}개만 찾았다 — "
+        "헬퍼 시그니처가 바뀌었나? 이 몫이 0이 되어도 합계 하한은 통과한다"
+    )
+
+
+def test_positional_upstream_paths_are_actually_checked() -> None:
+    """양성 대조 — 자리인자 경로가 실제로 대조 대상에 들어갔는가.
+
+    🔴 `proxyFeaturePost(request, '/v1/finance/menu-costs', …)` 는 이 센서가 오래
+       보지 못하던 모양이다. 추출이 다시 눈멀면 위 하한이 먼저 터지지만, 하한을 통과한
+       채 **대조 집합에는 안 들어가는** 실수(예: `_bff_paths()` 에서 합치는 것을 빠뜨림)는
+       하한이 못 잡는다.
+    """
+
+    checked = _bff_paths()
+    for probe in ("/v1/finance/menu-costs", "/v1/finance/margin-observations"):
+        assert probe in checked, f"{probe} 가 대조 대상에 없다 — 추출은 됐는데 합쳐지지 않았다"
+
+
+def test_the_unchecked_dynamic_list_matches_the_source() -> None:
+    """🔒 아직 대조하지 못하는 동적 경로가 **조용히 늘지 않게** 크기를 고정한다."""
+
+    found = _positional_paths() - _static(_positional_paths())
+    assert found == _UNCHECKED_DYNAMIC, (
+        "자리인자 동적 경로 목록이 소스와 다르다.\n"
+        f"새로 생김: {sorted(found - _UNCHECKED_DYNAMIC)}\n"
+        f"사라짐: {sorted(_UNCHECKED_DYNAMIC - found)}\n"
+        "새 동적 경로를 추가했다면 `_dynamic_expansions()` 에 허용목록을 함께 등록해 "
+        "실제로 대조하거나, 못 하는 이유를 적고 이 목록에 넣어라."
     )
 
 

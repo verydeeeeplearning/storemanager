@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { DelegationPolicySurface } from '@/components/DelegationPolicySurface';
 import { GraceBanner } from '@/components/GraceBanner';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 
 /**
- * 정책 · 위임 — 데모 `W-POLICY` (PLAN_49 M3 · `_설계브리프` §4.1 E5d).
+ * 자동 처리 권한 — 데모 `W-POLICY` (PLAN_49 M3 · `_설계브리프` §4.1 E5d).
  *
  * 🔒 **편집 로직을 복제하지 않았다.** 구 `[surface]` 셸이 쓰던 `DelegationPolicySurface` 를
  *    그대로 재사용한다(`definition` 을 넘기지 않아 헤더만 생략). 새 셸용으로 다시 짜면
@@ -27,6 +28,7 @@ export default async function SettingsPolicyPage() {
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      <BackLink href="/settings" label="설정" />
       <DelegationPolicySurface />
     </AppShell>
   );

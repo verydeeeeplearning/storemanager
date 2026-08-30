@@ -54,6 +54,19 @@ class PolicySnapshot:
     delegation_policy_hash: str
     compiled_authorization_digest: str
     revocation_epoch: int
+    # PLAN_54 C3 Phase 2 — the compiled delegation decision the owner actually typed.
+    #
+    # These were computed (deny-wins, scope precedence) and then dropped: the provider held
+    # the compiled policy and copied only the ref/version/hash/digest onto the snapshot. The
+    # execution gateway therefore never saw the owner's "절대 금지" list, and the only reader
+    # of either field in the whole tree was the hq_admin self-activation guard in manager.py.
+    #
+    # forbidden_actions is authority: it denies before anything runs. allowed_a0_actions is
+    # carried but deliberately does NOT loosen the gate yet -- letting a policy line skip the
+    # approval queue is a decision that belongs with the queue's producer (Phase 3/4), and
+    # test_the_a0_allowlist_is_carried_but_does_not_loosen_the_gate pins that it stays shut.
+    forbidden_actions: tuple[str, ...] = ()
+    allowed_a0_actions: tuple[str, ...] = ()
     allowed_tools: Mapping[str, str] = field(default_factory=dict)
     allowed_models: tuple[str, ...] = ()
     approval_thresholds: Mapping[str, str] = field(default_factory=dict)

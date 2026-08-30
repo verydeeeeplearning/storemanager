@@ -45,13 +45,35 @@ def test_a_message_without_a_topic_cannot_use_kakao() -> None:
         _driver().send({"id": "u1"}, {"text": "주제 없음"}, "kakao")
 
 
-def test_pilot_topic_passes_the_gate_and_reaches_the_unimplemented_send() -> None:
-    """🔒 **양성 대조** — 게이트가 전부를 막으면 위 두 단언은 아무것도 증명하지 못한다.
+def test_the_former_pilot_topic_is_now_refused_too() -> None:
+    """🔴 **방향이 뒤집혔다 — U6(2026-08-27)** (PLAN_60 P0.9).
 
-    파일럿 주제는 정책을 통과해 *"아직 구현되지 않았다"* 라는 원래의 벽에 닿아야 한다.
+    ## 이 테스트가 무엇이었나
+
+    전에는 **양성 대조**였다. 파일럿 주제 하나가 정책을 통과해 `NotImplementedError`
+    (원래의 벽)에 닿는 것을 확인해서, 게이트가 *전부*를 막는 게 아님을 증명했다.
+
+    ⚠️ **U6 이후 그 대조는 카카오에서 성립할 수 없다** — 이제 게이트가 정말로 전부를
+    막는 것이 옳은 동작이다. 그러면 위의 거부 단언들이 *"이 조합이 막힌다"* 인지
+    *"무엇이든 막힌다"* 인지 구별되지 않는 문제가 남는다.
+
+    🔒 **그 대조는 사라지지 않고 옮겨갔다** — 아래 형제 테스트
+    (`..._is_not_this_driver_s_business`)가 `"app"` 채널로 `NotImplementedError` 에
+    닿는다. 즉 드라이버는 여전히 살아 있고 막고 있는 것은 **카카오 정책**이다.
+    아래 단언이 그 둘을 한 자리에서 확인한다.
     """
-    with pytest.raises(NotImplementedError):
+    # ① 옛 파일럿 주제가 이제 정책에서 거부된다 — `NotImplementedError` 가 아니라 `DriverError`.
+    #    이 구별이 중요하다: 전자면 게이트가 send 본문 뒤에 있다는 뜻이다.
+    with pytest.raises(DriverError) as ei:
         _driver().send({"id": "u1"}, {"topic": "task_assigned", "text": "청소"}, "kakao")
+    assert "task_assigned" in str(ei.value)
+    assert "U6" in str(ei.value), f"거부 사유가 근거를 말하지 않는다: {ei.value}"
+
+    # ② 🔒 양성 대조가 살아 있다 — 드라이버 자체는 죽지 않았다. 같은 주제·같은 드라이버를
+    #    카카오가 **아닌** 채널로 보내면 원래의 벽에 닿는다. 이게 없으면 ①은
+    #    *"드라이버가 통째로 고장났다"* 와 구별되지 않는다.
+    with pytest.raises(NotImplementedError):
+        _driver().send({"id": "u1"}, {"topic": "task_assigned", "text": "청소"}, "app")
 
 
 def test_the_gate_does_not_leak_the_api_key() -> None:

@@ -16,21 +16,29 @@ import { managerProxyContext } from '@/lib/manager-route';
  *    보인다. 여기서 400 으로 먼저 끊어 원인을 남긴다.
  */
 
+/**
+ * ⚠️ `staff_id` 는 **빠질 수 없다** (PLAN_54 C6 Phase 2). 파서가 주인 없는 행을 버리므로
+ *    없으면 이 픽스처는 빈 목록이 되고, E2E 는 "정정 요청 버튼 없음" 으로 타임아웃한다 —
+ *    원인과 전혀 닮지 않은 증상이다.
+ */
 const MONTH_ROWS = [
   {
     id: '11111111-1111-4111-8111-111111111111',
+    staff_id: 'e2e-staff',
     work_date: '2026-08-14', status: 'record_missing',
     late_minutes: 0, early_minutes: 0, worked_hours: 0, planned_hours: 8,
     early_leave_reason: null,
   },
   {
     id: '22222222-2222-4222-8222-222222222222',
+    staff_id: 'e2e-staff',
     work_date: '2026-08-13', status: 'late',
     late_minutes: 12, early_minutes: 0, worked_hours: 7.8, planned_hours: 8,
     early_leave_reason: null,
   },
   {
     id: '33333333-3333-4333-8333-333333333333',
+    staff_id: 'e2e-staff',
     work_date: '2026-08-12', status: 'on_time',
     late_minutes: 0, early_minutes: 0, worked_hours: 8, planned_hours: 8,
     early_leave_reason: null,

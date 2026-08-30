@@ -15,7 +15,7 @@ from uuid import UUID
 from src.domain.errors import CrossTenantAccess, IllegalTransition, InvalidValue
 from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.capability_catalog import require_capability
-from src.domain.services.grace_period import KST
+from src.domain.services.korea_time import KST
 from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.identifiers import StoreId, TenantId
 from src.domain.value_objects.manager import (

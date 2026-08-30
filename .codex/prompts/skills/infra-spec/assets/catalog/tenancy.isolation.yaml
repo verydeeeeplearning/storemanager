@@ -1,0 +1,93 @@
+id: tenancy.isolation
+applies_when: "§5에 tenancy.isolation이 있을 때. 보통 T3다"
+
+questions:
+  - key: isolation_driver
+    ask: "테넌트를 왜 나누나요?"
+    options:
+      - { value: contract, label: "고객이 전용 환경을 요구", note: "계약 요건이면 격리 수준이 곧 협상 대상" }
+      - { value: noisy, label: "서로 영향을 주지 않게", note: "권장 시작점 — 논리 격리로 충분한 경우가 많다" }
+      - { value: regulation, label: "규제상 물리적 분리 필요", note: "계정·구독 단위 분리가 필요하다" }
+  - key: tenant_count
+    ask: "테넌트가 몇 개까지 늘어날까요?"
+    options:
+      - { value: few, label: "10개 이하", note: "권장 기본" }
+      - { value: many, label: "수십~수백", note: "테넌트당 리소스가 붙으면 비용이 선형으로 는다" }
+
+options:
+  - id: logical-namespace
+    label: 논리적 분리 (네임스페이스·스키마 단위)
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      isolation_driver: [noisy, contract]
+      tenant_count: [few, many]
+      budget: [low, mid]
+      ops_capacity: [mid, high, platform_team]
+    excluded_when:
+      - "requirements.isolation_driver == regulation"
+    warns:
+      - "네임스페이스가 다르면 서비스 주소가 달라진다. 클라이언트가 기본값으로 붙으면 조용히 실패한다"
+      - "테넌트별 자격증명을 하드코딩하지 마라. 원본 시크릿에서 읽어 복제하라"
+      - "네임스페이스 자동 생성 옵션을 켜두지 않으면 첫 동기화가 실패한다"
+      - "리소스 쿼터를 안 걸면 논리 격리는 이름뿐이다"
+    forward_constraints:
+      - set_now: { resource_quota: enabled, network_policy: enabled }
+        breaks_later: []
+        reason: "쿼터와 네트워크 정책이 없으면 격리가 성립하지 않는다"
+    reversal_cost: yellow
+    cost_hint: "추가 비용 거의 없음"
+
+  - id: node-pool-separation
+    label: 노드 단위 분리
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      isolation_driver: [contract, noisy]
+      tenant_count: [few]
+      budget: [mid, high]
+      ops_capacity: [high, platform_team]
+    warns:
+      - "노드 배치 셀렉터 키는 플랫폼이 자동 부여하는 라벨을 그대로 써라. 임의 키를 쓰면 라벨이 없어 파드가 영구 대기 상태가 된다"
+      - "클러스터에 진행 중인 작업이 있으면 노드풀 생성이 거부된다 — 사전에 확인하라"
+      - "워크로드 아이덴티티를 쓰는 클러스터라면 새 노드풀에도 같은 메타데이터 설정이 필요하다"
+      - "노드 배치를 바꿔도 이미지 태그가 같으면 새 복제본 집합이 안 만들어져 반영되지 않는다"
+      - "노드가 늘어나면 노드 단위 과금 컴포넌트(관리형 에이전트·관측 SaaS) 비용이 같이 뛴다"
+    forward_constraints:
+      - set_now: { node_selector_key: "플랫폼 자동 라벨" }
+        breaks_later: [compute.worker, observability.stack, messaging.stream]
+        reason: "★ 임의 라벨 키를 한 번 쓰면 이후 모든 매니페스트가 그 키를 따라가고, 라벨이 없는 노드에서 영구 대기가 된다"
+    reversal_cost: yellow
+    cost_hint: "노드풀당 노드 비용 추가"
+
+  - id: cluster-per-tenant
+    label: 테넌트별 클러스터
+    targets: [any]
+    runtime: [kubernetes]
+    fits:
+      isolation_driver: [regulation, contract]
+      tenant_count: [few]
+      budget: [high]
+      ops_capacity: [platform_team]
+    warns:
+      - "클러스터 수만큼 관리 비용·업그레이드 부담이 곱해진다"
+      - "테넌트가 늘면 플릿 관리 도구가 별도로 필요해진다"
+    reversal_cost: red
+    cost_hint: "테넌트당 클러스터 관리 요금 + 최소 노드"
+
+  - id: account-per-tenant
+    label: 테넌트별 계정·구독 분리
+    targets: [aws, gcp, azure]
+    runtime: [managed, kubernetes]
+    fits:
+      isolation_driver: [regulation]
+      tenant_count: [few]
+      budget: [high]
+      ops_capacity: [platform_team]
+    warns:
+      - "청구·권한·네트워크 연결을 조직 단위로 설계해야 한다. 사실상 플랫폼 조직이 전제다"
+    reversal_cost: red
+
+default: org_standard ?? highest_fit
+rationale_template: >-
+  {selected}를 채택하고 {rejected}를 쓰지 않는다. 근거: {reasons}

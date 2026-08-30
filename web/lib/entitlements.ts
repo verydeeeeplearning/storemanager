@@ -9,6 +9,8 @@
  *    "결제했으니 열렸겠지"를 계산하면 `23` §2.1 의 클라이언트 계산 금지를 어긴다.
  */
 
+import type { IconName } from '@/lib/icons';
+
 export type EntitlementState =
   | 'UNLOCKED'
   | 'LOCKED_PAYMENT'
@@ -50,18 +52,54 @@ const FEATURE_LABEL: Record<string, string> = {
   F01: '오늘 브리핑',
   F02: '체크리스트',
   F03: '근무표',
-  F04: '근태·급여',
+  // 🔴 `근태·급여` 였다 (리뷰 A-09). 카드는 급여를 약속하는데 도착 화면은
+  //    `근태 정정` 이고, 그 화면이 스스로 *"급여·노무 마감은 노무 전문가 검수
+  //    서명 전에는 열리지 않습니다"* 라고 적는다 — 카드가 못 지킬 말을 했다.
+  F04: '근태',
   F05: '마진 분석',
   F06: '지원사업',
   F07: '재고·발주',
   F08: '고객 문의',
-  F09: '사고 접수',
+  // 🔴 `사고 접수` 였다 (리뷰 A-09). 눌러서 도착한 화면은 `사고 현황` 이고 조작
+  //    요소가 **0개**다 — 접수하는 길이 이 화면에도, 웹 어디에도 없다.
+  //    접수는 직원 앱(`/work/incident`)이 한다. 카드는 할 수 있는 것만 말한다.
+  F09: '사고 현황',
   F10: '캠페인',
 };
 
 export function featureLabel(feature: string): string {
   return FEATURE_LABEL[feature] ?? feature;
 }
+
+/**
+ * 기능 코드 → 허브 카드 아이콘 (2026-08-26).
+ *
+ * 🔒 **모르는 코드는 `lock` 이 아니라 `pin` 으로 떨어진다.** 자물쇠는 이 화면에서
+ *    *잠김* 을 뜻하는 기호라, 이름을 모르는 기능에 그것을 붙이면 열려 있는 기능이
+ *    잠긴 것처럼 보인다 — 색·배지와 정면으로 어긋나는 신호가 된다.
+ * ⚠️ `FEATURE_LABEL` 과 **같은 키 집합**이어야 한다. 하나가 빠지면 그 카드만 조용히
+ *    다른 그림이 되고, 그 침묵은 위 `F01` 누락과 똑같은 모양이다 —
+ *    `entitlements.test.ts` 가 두 표의 키를 대조한다.
+ */
+const FEATURE_ICON: Record<string, IconName> = {
+  F01: 'today',
+  F02: 'check',
+  F03: 'schedule',
+  F04: 'people',
+  F05: 'signal',
+  F06: 'grant',
+  F07: 'sync',
+  F08: 'handraise',
+  F09: 'alert',
+  F10: 'campaign',
+};
+
+export function featureIcon(feature: string): IconName {
+  return FEATURE_ICON[feature] ?? 'pin';
+}
+
+/** 두 표가 같은 기능을 덮는지 테스트가 대조할 수 있게 내보낸다. */
+export const FEATURE_CODES: readonly string[] = Object.keys(FEATURE_LABEL);
 
 export function parseEntitlements(value: unknown): Entitlement[] | null {
   if (typeof value !== 'object' || value === null) return null;

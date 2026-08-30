@@ -42,6 +42,10 @@ from src.domain.interfaces.ports import (
     RunContext,
     TenantScope,
 )
+from src.domain.value_objects.deep_agent_job_state import (
+    DEEP_AGENT_FAILURE,
+    DEEP_AGENT_TERMINAL,
+)
 
 _FINDING_SCHEMA_REF = "schema:mon03-research-finding.v1"
 
@@ -91,8 +95,14 @@ def encode_model_request(request: ModelRequest) -> dict[str, Any]:
 _REF = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*:[^\s]{1,300}$")
 _WORKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$")
 _ERROR = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,119}$")
-_TERMINAL = frozenset({"completed", "failed", "cancelled", "timed_out", "budget_exhausted"})
-_FAILURE = frozenset({"failed", "timed_out", "budget_exhausted"})
+# 🔒 **정본은 도메인이다** (PLAN_60 P0.8, `domain/value_objects/deep_agent_job_state.py`).
+#    종전에는 이 두 줄이 `api/deep_agent_jobs.py:27` 에도 **똑같이** 있었고, `_FAILURE`
+#    는 terminal 에서 파생되지 않고 별도 리터럴이었다 — terminal 이 자라면 조용히 낡는다.
+# ⚠️ 그 파일을 여기서 import 하지 않고 **둘 다 도메인을 읽는** 이유: 이 파일은 701줄에
+#    런타임 의존을 들고 있어, API 표면이 상수 하나 때문에 그걸 짊어지면 안 된다
+#    (`[[import-pulls-the-whole-file]]`).
+_TERMINAL = DEEP_AGENT_TERMINAL
+_FAILURE = DEEP_AGENT_FAILURE
 """store가 받는 계량 키 정본. 러너가 따로 적으면 드리프트한다 — 여기서 가져다 쓴다."""
 USAGE_KEYS = frozenset(
     {

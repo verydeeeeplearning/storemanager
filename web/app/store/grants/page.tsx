@@ -18,7 +18,9 @@ export default function GrantsPage() {
       feature="F06"
       title="지원사업"
       subtitle="적합 공고 매칭"
-      parse={parseGrantView}
+      // 🔒 `detailPath` 를 **여기서** 넘긴다 — `test_list_detail_links_land` 가 page 파일에서
+      //    이 값을 읽어 ①화면 실재 ②상류 실재 ③돌아가는 길을 세 겹으로 대조한다.
+      parse={(payload) => parseGrantView(payload, { detailPath: '/store/grants' })}
     />
   );
 }

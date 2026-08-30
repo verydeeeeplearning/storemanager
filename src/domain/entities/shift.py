@@ -30,6 +30,27 @@ class ConflictCode(StrEnum):
     INSUFFICIENT_BREAK = "insufficient_break"  # 휴게 미준수(교대 내)
 
 
+class BlockingInputCode(StrEnum):
+    """초안 확정을 막는 사유 (`schedule_draft_versions.blocking_inputs`).
+
+    🔴 **화면이 이 값을 원문으로 그리고 있었다** (PLAN_56 Phase 7 실측):
+       *"입력 대기 · uncovered_slots"* · *"입력 대기 · hard_constraint_violations"*.
+       `ConstraintCode` 는 PLAN_54 C6 에서 번역표를 얻었는데 이 목록은 같은 화면의
+       같은 표에 있으면서 빠져 있었다 — 하나를 고치면서 옆을 안 본 자리다.
+
+    🔴 게다가 라벨이 **한 개**였다: 세 사유가 전부 *"입력 대기"* 로 보였다.
+       위반은 입력이 아니고 공석도 입력이 아니다 — 점주가 할 일이 서로 다르다.
+
+    🔒 값을 문자열 리터럴로 두면 웹 번역표와의 일치를 아무도 검사할 수 없다.
+       enum 으로 올려 `test_contract_enum_label_parity` 가 닿게 한다
+       (`[[sensor-cannot-reach-across-the-boundary]]`).
+    """
+
+    STAFF_AVAILABILITY = "staff_availability"  # 직원 근무가능 입력이 없다
+    UNCOVERED_SLOTS = "uncovered_slots"  # 채워지지 않은 자리가 남았다
+    HARD_CONSTRAINT_VIOLATIONS = "hard_constraint_violations"  # 법정 제약 위반이 있다
+
+
 @dataclass(frozen=True)
 class StaffProfile:
     """직원 프로필 — 제약 판정에 필요한 최소 속성. 동의·선호 확장은 Phase 2.

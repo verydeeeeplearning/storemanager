@@ -16,6 +16,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.domain.interfaces.ports import TerminationReason
+from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.domain.value_objects.run_state import TERMINAL_STATES, RunStatus
 
 ConnFactory = Callable[[], Connection]
@@ -125,7 +126,11 @@ class PostgresRunQueue:
                 "UPDATE graph_runs SET status = 'failed', "
                 "termination_reason = 'version_unavailable', lease_owner = NULL, "
                 "lease_expires_at = NULL, run_version = run_version + 1, "
-                "updated_at = now() WHERE snapshot_schema_version IN (1,2) "
+                # 🔒 활성 버전 **아래 전부**다 (PLAN_54 C3 Phase 2). `IN (1,2)` 로
+                #    적어 두면 v3 이 legacy 가 되는 순간 그 행들이 조용히 큐에 남아
+                #    영원히 claim 되지도, 종결되지도 않는다.
+                "updated_at = now() "
+                f"WHERE snapshot_schema_version < {ACTIVE_SNAPSHOT_SCHEMA_VERSION} "
                 "AND execution_mode = 'live' AND status = ANY(%s) "
                 "AND stop_requested_at IS NULL "
                 "AND (lease_owner IS NULL OR lease_expires_at < now())",

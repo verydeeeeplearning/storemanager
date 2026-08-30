@@ -12,9 +12,9 @@ import json
 import logging
 import os
 import uuid
-from collections.abc import Callable, MutableMapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final, cast
 
 from src.domain.errors import AgentRuntimeUnavailable, InvalidValue
@@ -22,6 +22,7 @@ from src.domain.services.capability_catalog import (
     DEFAULT_REQUIRED_CAPABILITIES,
     require_agent_run_capability,
 )
+from src.domain.services.korea_time import KST
 from src.infrastructure.app_env import app_env as canonical_app_env
 from src.infrastructure.app_env import env_float, env_int, env_text
 from src.infrastructure.app_env import is_prod as canonical_is_prod
@@ -215,6 +216,151 @@ def build_notification_preference_service() -> Any | None:
     return PostgresNotificationPreferenceService(lambda: psycopg.connect(dsn))
 
 
+#: 대화 표면 한 호출의 상한 — **우리가 정한 값이지 API 한계가 아니다** (PLAN_58 Phase 2).
+#:
+#: 🔒 근거: 이 경로가 보내는 것은 시스템 지시(약 400자) + 매장 이름 12개 + 질문 한 문장
+#: (300자 상한)이고, 받는 것은 `{"intent": …, "stores": […]}` **한 줄**이다. 실측 사용량은
+#: 입력 700 · 출력 40 토큰 수준이라 아래 값은 그 **10배 이상**의 여유다.
+#:
+#: 🔴 좁게 잡는 이유가 있다: durable 원장이 안 붙는 경로라(아래 참조) 여기가 **유일한
+#: 봉쇄**다. 테넌트 월 상한을 그대로 호출당 상한으로 쓰면 질문 한 번이 월 예산을 통째로
+#: 쓸 수 있다([[whose-limit-is-this]] — 상한의 출처를 물어라).
+#:
+#: 🔴 **출력 상한을 512 → 2,048 로 넓혔다** (2026-08-29, PLAN_60 P5.1 실측).
+#: 위 근거는 **분류**(한 줄 JSON)만 보고 쓴 것인데, 같은 상한이 **문장 생성**에도 걸린다.
+#: 그리고 `max_tokens` 는 답변 길이가 아니라 **추론 토큰까지 합친 상한**이다 — v4-flash 는
+#: 이 프롬프트에서 추론에 186~1,059 토큰을 쓴다(실측 6회). 512 로 자르면 모델이 **본문을
+#: 한 글자도 내기 전에** 잘리고, 그 결과는 오류가 아니라 **빈 응답**이다.
+#:
+#: ⚠️ 그 실패는 조용하다: 빈 응답 → 인용 검증기가 받을 것이 없음 → 결정론적 문장으로
+#: 저하 → **화면은 멀쩡하다.** 실측 거절률이 그래서 1/3 이었다(cap 없이 0/6, cap 512 로
+#: 2/6, 잘린 호출은 전부 `output_tokens=512` 정확히).
+#:
+#: 🔒 **돈의 벽은 그대로다.** 입력 509 · 출력 2,048 은 **4원**이고 호출당 상한은 여전히
+#: 50원이다. 답변 길이는 토큰이 아니라 `model_phrasing._MAX_CHARS`(400자)가 잡는다 —
+#: 즉 토큰 상한은 애초에 길이를 재는 자가 아니었다.
+ASSISTANT_MAX_INPUT_TOKENS: Final = 8_000
+ASSISTANT_MAX_OUTPUT_TOKENS: Final = 2_048
+ASSISTANT_MAX_COST_KRW: Final = 50
+
+
+def build_assistant_model_context(
+    *, tenant_id: str, actor_id: str, actor_role: str, request_scope: str
+) -> Any | None:
+    """대화 표면 한 번의 **모델 호출 문맥** (PLAN_58 Phase 2).
+
+    돌려주는 것은 `(gateway, policy, budget, identity)` 이고, 조립할 수 없으면 `None` 이다 —
+    그때 표면은 규칙 기반으로 **저하 동작**한다(죽지 않는다).
+
+    ## 🔒 왜 `platform_snapshot_for` 인가
+
+    이 호출은 **그래프 실행이 아니다**(run 이 없다). 그런데 OKF 인입과 달리 **테넌트는
+    진짜다** — 점주가 자기 매장을 묻는다. 그 둘을 동시에 만족시키는 자리가 정확히
+    `platform_snapshot_for(purpose=...)` 다(사용자 결정 2026-08-19 로 생긴 진입점):
+
+    * 도구 목록이 **빈다** → `policy_hook` 에서 *"not in tenant allowlist"* 로 **전부 거부**.
+      이 표면이 아무것도 실행하지 못하는 것이 **프롬프트가 아니라 정책으로** 보장된다.
+    * 위임을 컴파일하지 않고 **부재를 선언**한다 — F01~F10 중 하나를 빌리면 그 기능의
+      위임 권한이 대화에 얼어붙는다.
+    * 예산 상한이 테넌트 정책에서 온다 — 대화가 월 예산 밖으로 나갈 수 없다.
+
+    ⚠️ **`snapshot_for(capability=...)` 를 쓰면 안 된다.** 카탈로그에 대화 표면이 없고,
+       가장 가까운 capability 를 빌리면 그 도구 집합이 열린다.
+
+    🔒 **신원의 핀을 정책에 맞춘다.** 예산 원장이 둘의 버전 핀 일치를 보는데, 반대로
+       하면 정책을 지어내게 된다(`build_okf_ingest_run_context` 와 같은 이유).
+    """
+    from dataclasses import replace
+
+    from src.domain.interfaces.ports import TokenBudget
+    from src.infrastructure.model.deepseek_provider import DEFAULT_MODEL
+
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    if not deepseek_api_key():
+        # 🔴 키가 없으면 **조립하지 않는다.** 게이트웨이는 조립되고 provider 만 저하되면
+        #    모든 호출이 빈 문자열을 돌려주는데, 그것은 *"모델이 이렇게 답했다"* 와
+        #    구별되지 않는다 — 호출자가 규칙 기반으로 갈라설 기회를 잃는다.
+        return None
+
+    conn_factory = _conn_factory(dsn)
+    model = os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    identity = replace(
+        _ingest_identity(request_scope, model_name=model),
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        actor_role=actor_role,
+        # 🔒 점주가 자기 이름으로 묻는다 — 서비스 계정이 아니다.
+        auth_type="on_behalf_of",
+    )
+    provider = build_runtime_policy_provider(
+        conn_factory, registry=build_runtime_tool_registry(None)
+    )
+    try:
+        policy = provider.platform_snapshot_for(identity, purpose="assistant_query")
+    except InvalidValue:
+        # 테넌트 정책 미설정·모델 불허·예산 0 — 전부 *"모델을 쓸 수 없다"* 이고,
+        # 그 경우 규칙 기반으로 답하는 것이 옳다.
+        return None
+    identity = replace(
+        identity,
+        policy_version=policy.policy_version,
+        model_policy_version=policy.model_policy_version,
+    )
+    caps = policy.budget_caps
+    budget = TokenBudget(
+        max_input_tokens=min(caps["max_input_tokens"], ASSISTANT_MAX_INPUT_TOKENS),
+        max_output_tokens=min(
+            caps.get("max_output_tokens_per_call", caps["max_output_tokens"]),
+            ASSISTANT_MAX_OUTPUT_TOKENS,
+        ),
+        max_cost_krw=min(caps["max_cost_krw"], ASSISTANT_MAX_COST_KRW),
+    )
+    # 🔴 **`conn_factory` 를 그대로 넘기지 않는다** — 그러면 `PostgresModelBudgetLedger`
+    #    가 붙고, 그것은 `graph_runs` 의 **살아 있는 리스**를 요구한다(실측 2026-08-26:
+    #    `run claim mismatch`). 대화 한 번은 run 이 아니므로 그 요구를 만족시킬 수 없고,
+    #    만족시키려고 run 행을 만들면 브리핑의 *"자동 처리 중"* 이 질문마다 올라간다.
+    #
+    # ✅ **대신 run 없는 지출 원장을 붙인다** (PLAN_60 P5.3). 판정은 in-memory 원장에
+    #    위임하고 정산만 `model_spend_events` 에 남긴다 — 그래서 이 경로의 지출이
+    #    운영 대시보드의 *"이번 달 사용액"* 에 실제로 쌓인다(그전에는 응답 필드가
+    #    언제나 `None` 이었고, 그것을 읽는 화면도 없었다).
+    #
+    # ⚠️ **회계이지 집행이 아니다.** 월 누적으로 막는 자리는 아직 없고(지금 막는 것은
+    #    `max_runs_per_day` 하나) 그 부재는 `test_monthly_budget_accounting.py`
+    #    가 등재한다. 호출당 상한은 위에서 좁게 조인 그대로다.
+    from src.infrastructure.model.spend_ledger import PostgresRunlessSpendLedger
+
+    return (
+        build_model_gateway(budget_ledger=PostgresRunlessSpendLedger(conn_factory)),
+        policy,
+        budget,
+        identity,
+    )
+
+
+def build_assistant_service() -> Any | None:
+    """대화 표면 (PLAN_55 Phase 5.B · PLAN_58 Phase 3).
+
+    🔒 **app 롤로 충분하다.** 읽기 전용이고 RLS 아래에서 자기 테넌트만 본다 —
+       service 롤을 쓰면 대화 하나가 RLS 밖에서 도는 유일한 읽기 경로가 된다.
+
+    🔒 **모델 문맥은 요청마다 만든다** — 테넌트·주체가 요청마다 다르고, 정책은 그
+       테넌트의 것이어야 한다. 그래서 조립 시점이 아니라 **빌더를 넘긴다.**
+    """
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.assistant import AssistantService
+
+    return AssistantService(
+        lambda: psycopg.connect(dsn), model_context=build_assistant_model_context
+    )
+
+
 def build_invitation_service() -> Any | None:
     """F0 초대 **발급·목록·취소** — 발급자는 이미 테넌트 소속이라 app 롤로 충분하다."""
     dsn = state_db_dsn()
@@ -326,12 +472,74 @@ def build_automation_event_worker(
     mcp_runtime: Any | None = None,
     artifact_resolver: RuntimeArtifactResolver | None = None,
 ) -> AutomationEventWorker | None:
-    """Private trusted-event entrypoint; intentionally absent from FastAPI routers."""
+    """Private trusted-event entrypoint; intentionally absent from FastAPI routers.
 
-    # PLAN_44 Phase 3: agent run 컴포넌트가 제거돼 이 워커는 조립할 수 없다.
-    # PLAN_45가 새 에이전트를 배선하면 여기서 다시 조립한다.
-    del mcp_runtime, artifact_resolver
-    return None
+    ## 🔴 왜 이것이 있어야 승인 행이 **보이는가** (PLAN_58 Phase 6.10·7)
+
+    여기 *"PLAN_44 Phase 3 에서 제거됐다 — PLAN_45 가 새 에이전트를 배선하면 다시
+    조립한다"* 고 적힌 채 `None` 을 돌려주고 있었다. **PLAN_45 는 끝났다**(2026-08-14).
+    낡은 주석이 미구현을 정책처럼 보이게 하고 있었다([[red-gate-hides-defects]]).
+
+    그리고 이것은 편의 기능이 아니라 **인가 경계**다. 제품 경로
+    (`PostgresProductWorkflowGateway`)는 run 에 `actor_id=identity.actor_id` — 즉
+    **점주 본인** — 을 싣는다. 그 run 의 에이전트가 집행하면 `executor_seam` 이
+    `requester_actor_id=점주` 로 승인 행을 만들고, 검토함 질의는
+    `approval.requester_actor_id <> %s`(= 조회자)로 **그 행을 제외한다.**
+
+    🔒 그 제외는 결함이 아니라 **직무분리**다 — 자기가 낸 요청을 자기가 승인할 수 없다.
+       그러니 고칠 자리는 질의가 아니라 **요청자**다: 에이전트의 자율 run 은 사람이
+       아니라 **서비스 주체**가 소유해야 한다. 이 워커가 그 경로다
+       (`resolve_platform_service_principal_from_cursor` → `create_automation_run`).
+
+    ⚠️ 요구 사항 셋이 다 있어야 선다. 하나라도 없으면 `None` 이고, 그때 증상은
+       *"승인 요청이 안 보인다"* 하나뿐이라 원인을 가리키지 않는다:
+       DSN · `RUNTIME_CANARY_SALT_VERSION` · 아티팩트 manifest.
+       그리고 DB 쪽에 `proactive_service_principals` 1행과 `automation_registry` 1행이
+       필요하다(시드가 심는다 — `seed_agent_automation`).
+    """
+
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    salt_version = os.environ.get("RUNTIME_CANARY_SALT_VERSION", "").strip()
+    if not salt_version:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires RUNTIME_CANARY_SALT_VERSION")
+        return None
+    artifacts = artifact_resolver or build_runtime_artifact_resolver(required=_is_prod())
+    if artifacts is None:
+        if _is_prod():
+            raise RuntimeError("APP_ENV=prod requires a runtime artifact manifest")
+        return None
+
+    # ⚠️ `AutomationEventWorker` 는 위에서 `TYPE_CHECKING` 아래로만 import 돼 있다 —
+    #    런타임에는 이름이 없으므로 여기서 다시 가져온다. 이 함수가 `None` 만 돌려주던
+    #    동안에는 생성자를 부르지 않아 그 사실이 드러나지 않았다.
+    from src.application.automations.create_automation_run import AutomationEventWorker
+    from src.infrastructure.runtime.automation_worker import (
+        PostgresPlatformServicePrincipalResolver,
+    )
+    from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
+
+    factory = _conn_factory(dsn)
+    return AutomationEventWorker(
+        resolve_principal=PostgresPlatformServicePrincipalResolver(factory),
+        gateway=PostgresAgentRunFactory(
+            factory,
+            # 🔒 제품 경로와 **같은 정책 공급자**를 쓴다. 갈리면 자율 run 만 다른 예산·
+            #    도구 집합을 갖게 되고, 그 차이는 승인 뒤에야 드러난다.
+            policy_provider=build_runtime_policy_provider(
+                factory, registry=build_runtime_tool_registry(mcp_runtime)
+            ),
+            artifact_resolver=artifacts,
+        ),
+        salt_version=salt_version,
+        # 🔒 낡은 이벤트로 run 을 만들지 않는다. 스케줄러가 밀렸다가 한꺼번에 깨어나면
+        #    지난 트리거가 무더기로 되살아나 **오늘 아닌 판정**이 나간다.
+        max_event_age=timedelta(hours=1),
+        # 🔒 매장 없는(테넌트 전체) 자동화는 열지 않는다 — 판정은 매장 단위다.
+        allow_tenant_wide=False,
+    )
 
 
 def build_operations_service() -> PostgresOperationsService | None:
@@ -343,7 +551,14 @@ def build_operations_service() -> PostgresOperationsService | None:
 
     from src.infrastructure.api.operations import PostgresOperationsService
 
-    return PostgresOperationsService(lambda: psycopg.connect(dsn))
+    # 🔴 **여기가 비어 있었다** (PLAN_57 Phase 6 실측). 서비스는 `storage=` 를 받도록
+    #    만들어 뒀는데 조립 지점이 그것을 넘기지 않아, 사진 제출은 **어느 환경에서도**
+    #    `503 feature_not_configured` 였다 — 라우트도 BFF 도 화면도 다 있는데 첫 요청이
+    #    곧 첫 실행이었다([[wiring-exists-vs-wiring-runs]]).
+    # 🔒 Supabase 가 먼저다. 로컬 파일은 **명시적으로 켰을 때만**(그리고 prod 가 아닐 때만)
+    #    대신 들어간다 — 둘 다 없으면 `None` 이고, 그때 제출은 조용한 성공이 아니라 거부다.
+    storage = build_storage_adapter() or build_local_file_storage()
+    return PostgresOperationsService(lambda: psycopg.connect(dsn), storage=storage)  # type: ignore[arg-type]
 
 
 def build_automation_service() -> PostgresAutomationService | None:
@@ -571,6 +786,41 @@ def build_pos_webhook_service() -> PostgresPosWebhookService | None:
     return PostgresPosWebhookService(lambda: psycopg.connect(dsn), secret_resolver=resolver)
 
 
+def build_review_webhook_service() -> Any | None:
+    """GRO-01 외부 리뷰 플랫폼 인입 (진단 A13). DB 미설정 시 API 는 fail-closed 한다.
+
+    🔒 시크릿 해석기를 **못 만들면 `None` 을 준다** — 그러면 `_verify` 가 항상 거짓이라
+    서명 없는 인입이 통과하지 못한다. POS 인입과 같은 모양이다.
+
+    ⚠️ 여기서 `resolver=None` 인 채로 서비스를 세우는 것은 의도적이다. 서비스 자체를
+    `None` 으로 두면 라우트가 503(*"기능이 없다"*)을 주는데, 실제로는 **연결은 있고
+    시크릿만 없는** 상태일 수 있다. 그 둘은 상대 플랫폼에게 다른 뜻이다 —
+    503 은 나중에 다시 오라는 말이고 401 은 서명을 고치라는 말이다.
+    """
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.review_webhooks import PostgresReviewWebhookService
+
+    secrets: dict[str, str] = {}
+    raw = os.environ.get("REVIEW_WEBHOOK_SECRET_REFS_JSON", "")
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict) and all(
+                isinstance(key, str) and isinstance(value, str) for key, value in parsed.items()
+            ):
+                secrets = parsed
+            else:
+                _log.warning("REVIEW_WEBHOOK_SECRET_REFS_JSON must be a string-to-string object")
+        except json.JSONDecodeError:
+            _log.warning("REVIEW_WEBHOOK_SECRET_REFS_JSON is invalid JSON")
+    resolver = (lambda ref: secrets.get(ref)) if secrets else None
+    return PostgresReviewWebhookService(lambda: psycopg.connect(dsn), secret_resolver=resolver)
+
+
 def build_dashboard_service() -> PostgresDashboardService | None:
     """PLAN_23 redacted dashboard read model; DB 미설정 시 fail-closed."""
     dsn = state_db_dsn()
@@ -677,23 +927,106 @@ def build_onboarding_service() -> Any | None:
         return None
 
     from src.infrastructure.api.onboarding import PostgresOnboardingService
-    from src.infrastructure.drivers.onboarding_mock import (
-        MockMapSearchAdapter,
-        MockPaymentGatewayAdapter,
-    )
 
-    # 1.7 실 PG 는 B1(벤더 선정, 사람) 뒤다. 모의는 prod 에서 **생성 자체가 거부된다** —
-    # 즉 이 조립은 prod 에서 위 두 RuntimeError 를 통과해도 여기서 다시 막힌다.
     return PostgresOnboardingService(
         _conn_factory(dsn),
         billing_conn_factory=ServiceConnFactory(service_dsn),
-        payment_gateway=MockPaymentGatewayAdapter(),
-        # 🔒 모의 지도도 prod 에서 **생성 자체가 거부된다** — 지어낸 좌표가 확정 매장에
-        #    박히면 점주는 자기 매장이 거기 있다고 믿는다(`onboarding_mock` docstring).
-        map_search=MockMapSearchAdapter(),
+        payment_gateway=build_payment_gateway_adapter(),
+        map_search=build_map_search_adapter(),
         grace_policy=grace_policy_from_env(),
         phone_pepper=pepper,
     )
+
+
+#: 결제 벤더 설정 env. 🔒 **셋이 함께** 있어야 한다 — 벤더만 있고 자격증명이 없으면
+#: "설정했다고 믿는 미설정" 이 되고, 그 상태는 첫 실제 결제에서야 발화한다.
+PAYMENT_VENDOR_ENV = "PAYMENT_GATEWAY_VENDOR"
+PAYMENT_API_KEY_ENV = "PAYMENT_GATEWAY_API_KEY"
+PAYMENT_WEBHOOK_SECRET_ENV = "PAYMENT_GATEWAY_WEBHOOK_SECRET"
+
+
+def build_payment_gateway_adapter(env: Mapping[str, str] | None = None) -> Any:
+    """결제 어댑터 — 벤더가 설정돼 있으면 실물, 없으면 (dev 에서만) 모의 (PLAN_60 P1.4).
+
+    🔴 **예전에는 모의를 무조건 조립했다.** 그 모의는 `APP_ENV=prod` 에서 생성 자체를
+       거부하므로, 운영에서는 "결제가 안 된다" 가 아니라 **API 전체가 뜨지 않았다** —
+       `create_app` 이 `build_onboarding_service` 를 무조건 부르기 때문이다. 지도 어댑터가
+       정확히 같은 모양이었고(`build_map_search_adapter`) 같은 방식으로 푼다.
+
+    🔒 그래서 prod 에서는 **무엇이 없는지 말하고** 죽는다. `MockAdapterInProduction` 은
+       모의 클래스 이름만 가리켜 원인이 *벤더 미선정*이라는 것을 말해 주지 않았다.
+
+    ⚠️ **지금 등록된 벤더 전송은 0건이다**(B1 미결정). 즉 이 함수는 prod 에서 아직
+       `UnknownPaymentVendor` 로 죽는다 — 그것이 옳다. 바뀐 것은 **오류가 진실을 말한다**는
+       점이다: 막는 것은 모의 어댑터가 아니라 **벤더 선정**이다.
+    """
+    from src.infrastructure.drivers.payment_gateway import (
+        BillingKeyPaymentGateway,
+        build_billing_key_transport,
+    )
+
+    values = os.environ if env is None else env
+    vendor = (values.get(PAYMENT_VENDOR_ENV) or "").strip()
+    api_key = (values.get(PAYMENT_API_KEY_ENV) or "").strip()
+
+    if vendor and api_key:
+        return BillingKeyPaymentGateway(
+            transport=build_billing_key_transport(
+                vendor,
+                credentials={
+                    "api_key": api_key,
+                    "webhook_secret": (values.get(PAYMENT_WEBHOOK_SECRET_ENV) or "").strip(),
+                },
+            )
+        )
+
+    if canonical_is_prod(env):
+        missing = [
+            name
+            for name, value in ((PAYMENT_VENDOR_ENV, vendor), (PAYMENT_API_KEY_ENV, api_key))
+            if not value
+        ]
+        raise RuntimeError(
+            f"APP_ENV=prod requires {' and '.join(missing)} for billing — "
+            "PG 벤더 선정(B1)이 아직 사람 결정으로 남아 있습니다"
+        )
+
+    from src.infrastructure.drivers.onboarding_mock import MockPaymentGatewayAdapter
+
+    return MockPaymentGatewayAdapter(env=env)
+
+
+def build_map_search_adapter(env: Mapping[str, str] | None = None) -> Any:
+    """지도 검색 어댑터 — 자격증명이 있으면 실물, 없으면 (dev 에서만) 모의 (PLAN_54 C4 Ph3).
+
+    🔴 **예전에는 모의를 무조건 조립했다.** 그 모의는 `APP_ENV=prod` 에서 생성 자체를
+       거부하므로, 운영에서는 "지도가 안 나온다" 가 아니라 **매장 등록 서비스가 서지
+       않았다.** 그리고 그때 나는 오류는 모의 클래스 이름을 가리켜, 원인이 *자격증명 부재*
+       라는 것을 말해 주지 않는다.
+
+    🔒 그래서 prod 에서는 **무엇이 없는지 말하고** 죽는다.
+    """
+
+    values = os.environ if env is None else env
+    client_id = (values.get("NAVER_CLIENT_ID") or "").strip()
+    client_secret = (values.get("NAVER_CLIENT_SECRET") or "").strip()
+
+    if client_id and client_secret:
+        from src.infrastructure.drivers.naver_local_search import NaverLocalSearchAdapter
+
+        return NaverLocalSearchAdapter(client_id=client_id, client_secret=client_secret)
+
+    # ⚠️ `_is_prod()` 는 프로세스 env 만 본다 — 인자로 받은 env 로 판정해야
+    #    호출자가 넘긴 맥락과 어긋나지 않는다(`app_env` 정본이 별칭도 정규화한다).
+    if canonical_is_prod(env):
+        raise RuntimeError(
+            "APP_ENV=prod requires NAVER_CLIENT_ID and NAVER_CLIENT_SECRET for map search"
+        )
+
+    # 🔒 로컬에서 키 없이도 등록 화면이 돌아야 한다 — 그것이 모의가 있는 이유다.
+    from src.infrastructure.drivers.onboarding_mock import MockMapSearchAdapter
+
+    return MockMapSearchAdapter(env=env)
 
 
 def build_product_workflow_gateway(
@@ -1407,6 +1740,31 @@ def build_storage_adapter() -> object | None:
         return None
     bucket = os.environ.get("SUPABASE_STORAGE_BUCKET", "uploads")
     return SupabaseStorageAdapter(base_url=url, service_key=key, bucket=bucket)
+
+
+def build_local_file_storage() -> object | None:
+    """개발·시연용 파일 스토리지 (PLAN_57 Phase 6). prod 에서는 **절대** 조립되지 않는다.
+
+    🔴 이것이 없으면 로컬에서 직원 사진 제출이 **항상 503** 이다 — `submit_manual_check`
+       는 스토리지가 없으면 fail-closed 이고, Supabase 자격증명은 로컬에 없다. 즉 Phase 3
+       에서 만든 경로를 로컬에서 한 번도 실행해 볼 수 없다(시연은 로컬에서 돈다).
+
+    🔒 **두 가지를 동시에 요구한다**: prod 가 아닐 것 + 디렉터리를 **명시**할 것.
+       하나만 요구하면 언젠가 조용히 켜진다 — 켜진 것을 알아채기 어려운 것이 위험하다
+       ([[hard-fail-default-needs-a-supplier]]).
+    """
+    root = env_text("STOREOS_LOCAL_UPLOAD_DIR", "")
+    if not root:
+        return None
+    if _is_prod():
+        # 🔒 조립 시점에 죽는다. 조용히 무시하면 *"켰는데 왜 안 되지"* 가 되고, 더 나쁘게는
+        #    누군가 prod 에서 이것으로 파일을 받고 있었다는 뜻이 된다.
+        raise RuntimeError("STOREOS_LOCAL_UPLOAD_DIR is a dev-only switch and APP_ENV=prod")
+    from pathlib import Path
+
+    from src.infrastructure.storage.local_file_storage import LocalFileStorage
+
+    return LocalFileStorage(Path(root))
 
 
 def _bounded_int_env(name: str, default: int, *, minimum: int, maximum: int) -> int:
@@ -2445,6 +2803,10 @@ def build_agent_tick_driver(
     tracer: Any = None,
     stale_sources_for: Callable[[], tuple[str, ...]] | None = None,
     subagents_for: Callable[..., list[Any]] | None = None,
+    executor_for: Callable[[Any, Any], Any] | None = None,
+    executes: Callable[[str], bool] | None = None,
+    prepared_decision_for: Callable[[Any, Any], Any] | None = None,
+    kernel_tools_for: Callable[[Any, Any], tuple[Any, Any]] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -2476,6 +2838,25 @@ def build_agent_tick_driver(
             "agent tick driver requires an instruction source — "
             "capability별 지시는 제품 결정이라 기본값을 두지 않는다(PLAN_45 Phase 3.3)"
         )
+    # 🚨 **결정론 갈래도 명시 주입이다** (PLAN_54 C6 Phase 6). 없으면 서버가 preparation 에
+    #    얼려 둔 결정이 갈 곳을 잃고, 그 run 은 지시 매핑이 없어 조용히 거부된다 —
+    #    검토함은 비어 있고 그 0행은 "승인할 것이 없다" 와 구별되지 않는다. 이 갈래를
+    #    끄고 싶으면 그렇게 말하는 함수를 주면 된다(`lambda _c, _s: None`).
+    if prepared_decision_for is None:
+        raise InvalidValue(
+            "agent tick driver requires a prepared-decision branch — "
+            "서버가 얼려 둔 F03 확정 집행은 모델이 다시 판단할 대상이 아니다"
+            "(PLAN_54 C6 Phase 6)"
+        )
+    # 🚨 **커널 도구도 명시 주입이다** (PLAN_60 P2.5 · 진단 A5/A6). 기본값을 "도구 없음"
+    #    으로 두면 에이전트가 `okf_search` 조차 못 부르는데 **예외가 나지 않는다** — run 은
+    #    끝나고 결과만 빈약하다. 그 침묵이 정확히 A5 가 여섯 달 동안 안 보인 이유다.
+    #    도구를 안 주고 싶으면 그렇게 말하는 함수를 주면 된다(`lambda _c, _s: ((), None)`).
+    if kernel_tools_for is None:
+        raise InvalidValue(
+            "agent tick driver requires a kernel-tool binding — "
+            "빈 도구 목록은 조립 실수와 구별되지 않는다(PLAN_60 P2.5)"
+        )
     build_graph = graph_factory or _default_agent_graph
     build_deps = container_factory or _default_agent_container
 
@@ -2494,11 +2875,28 @@ def build_agent_tick_driver(
             lease_owner=claimed.lease_owner or None,
             run_version=claimed.run_version,
         )
+        # 🔑 **지시 조회보다 먼저다.** preparation 에 얼려 둔 결정은 모델이 다시 판단할
+        #    대상이 아니고, 그 대상인 peo01 에는 지시 매핑이 없어 아래 조회가 곧바로
+        #    fail-closed 한다. 해당 없는 run 은 `None` 이 돌아와 그대로 아래로 흐른다 —
+        #    권위 경계가 넓어지지 않는 것이 이 배치의 전제다.
+        staged = prepared_decision_for(ctx, scope)
+        if staged is not None:
+            return staged
         instruction = instruction_for(ctx.capability)
         if not isinstance(instruction, str) or not instruction.strip():
             raise InvalidValue(
                 f"no agent instruction mapped for capability {ctx.capability!r} — "
                 "빈 프롬프트로 구동하지 않는다"
+            )
+        # 🚨 **집행 판정도 명시 주입이다** (PLAN_54 C3 Phase 3·4). 기본값을 "집행 안 함"
+        #    으로 두면 승인 대기열이 **조용히** 비고, 그 0행은 "승인할 것이 없다" 와
+        #    구별되지 않는다 — 이 레포가 네 번 겪은 침묵 기본값의 다섯 번째 자리다.
+        #    집행을 끄고 싶으면 그렇게 말하는 함수를 주면 된다(`lambda _c: False`).
+        if executes is None or executor_for is None:
+            raise InvalidValue(
+                "agent tick driver requires an execution decision and an approval-bound "
+                "executor — 침묵이 기본값이 되면 승인 대기열이 왜 비는지 아무도 모른다"
+                "(PLAN_54 C3 Phase 3·4)"
             )
         # 🔑 모델 경계 관측은 **run 스코프**로 감싼다(PLAN_51 Phase 5a). 게이트웨이는 driver
         #    조립 시 한 번 만들어지지만 `ctx`(identity·policy·capability)는 run 마다 다르므로,
@@ -2560,14 +2958,23 @@ def build_agent_tick_driver(
         tracer.record_guarded(ctx, "agent.run", f"agent:run:{claimed.run_id}:start")
         checkpointer = checkpointer_for(scope.tenant_id)
         try:
+            # 🔒 도구와 미들웨어는 **한 번에** 온다. 둘을 따로 주면 한쪽만 배선된
+            #    조립이 가능해지고, 그 상태는 각각 다르게 나쁘다(컨테이너가 막는다).
+            kernel_tools, kernel_middleware = kernel_tools_for(ctx, scope)
             agent_container = build_deps(
                 store=store_for(scope),
                 notifier=notifier_for(ctx, scope),
                 grounding=grounding_for(ctx),
                 stale_sources=stale_sources_for,
+                kernel_tools=kernel_tools,
+                kernel_middleware=kernel_middleware,
             )
+            # 🔒 집행 권한은 **capability 매핑**이 정한다. 여기서 `executor_for` 유무로
+            #    가르면 "주입했으니 집행한다" 가 되고, 그 결정이 조립 실수와 구별되지 않는다.
+            executor = executor_for(ctx, scope) if executes(ctx.capability) else None
             graph = build_graph(
                 container=agent_container,
+                executor=executor,
                 subagents=(
                     None
                     if subagents_for is None
@@ -2591,6 +2998,22 @@ def build_agent_tick_driver(
                     "messages": [{"role": "user", "content": instruction}]
                 },
                 resume_for=lambda c, s: approvals.decision_for_run(c.run_id, s),
+                # 🔴 **인터럽트 → 검토함 행** (PLAN_58 Phase 7). 이것이 없으면 run 이
+                #    영원히 `waiting_approval` 이다 — 승인 행을 만드는 유일한 생산자가
+                #    도구 **안**(`ApprovalBoundExecutor.stage`)에 있는데, HITL 은 도구가
+                #    실행되기 **전**에 멈추므로 그 코드에 영영 닿지 않는다.
+                #    실측 2026-08-26: `status='waiting_approval'` · `approval_requests` 0행.
+                #
+                # 🔒 `executor` 가 없으면(=집행 capability 가 아니면) 다리도 없다. patrol 은
+                #    `agent_execute` 자체가 없으므로 인터럽트가 생기지 않는다 — 여기에
+                #    기본값을 두면 "집행 안 하는데 승인 행이 생기는" 경로가 열린다.
+                stage_for=(
+                    None
+                    if executor is None
+                    else (
+                        lambda _c, _s, action, detail: executor.stage(action=action, detail=detail)
+                    )
+                ),
             )(claimed, scope)
             # 🔒 종결 어휘는 **종료 사유**를 따른다(PLAN_51 Phase 4). `_terminal`이 실패에도
             #    `done=True`를 주므로 `trace.persist`만 보면 실패 run이 성공 경로로 읽힌다.
@@ -2678,7 +3101,531 @@ def build_dossier_research(app_factory: Callable[[], Any]) -> Callable[[Any, Any
     return research
 
 
-def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) -> Any:
+def build_dossier_worker(
+    *,
+    app_factory: Callable[[], Any] | None = None,
+    admin_factory: Callable[[], Any] | None = None,
+    storage: Any | None = None,
+    gateway: Any | None = None,
+    worker_id: str | None = None,
+    jobs_per_tenant: int | None = None,
+) -> Any | None:
+    """MON-03 조사 워커 조립 — **tick 밖** 실행 경로 (PLAN_60 P1.3).
+
+    ## 🔒 왜 `/tick` 이 아닌가
+
+    `deep_agent_jobs.timeout_seconds` 는 최대 **24시간**인데 run lease 는 최대 1시간이다
+    (`run_queue._validate_lease_seconds`). tick 안에서 조사를 끝내는 설계는 `0033` 스키마가
+    이미 배제했고, 코드 두 곳이 독립으로 그렇게 적고 있었다(`dossier_runner.py:5` ·
+    `dossier_draft_seam.py:10`). 근거가 취향이 아니라 **물리**다.
+
+    ## ⚠️ DSN 이 없으면 `None` — 그러나 prod 에서는 조립 실패다
+
+    `build_tick_runtime` 과 같은 규칙이다. 개발에서는 없는 것이 정상이고, prod 에서
+    조용히 `None` 이 되면 **업로드가 큐에 쌓이는데 아무도 모른다**(OKF 인입에서 이미 겪은
+    모양 — 진단 §10 A10). 그래서 prod 는 저장소·게이트웨이 부재를 예외로 낸다.
+
+    🔒 **`storage` 는 필수다.** 초안 본문은 Postgres 에 넣지 않는다 — `deep_agent_results`
+    는 content-addressed 참조만 받고 store 가 `storage:` 접두사를 강제한다(`0033`).
+    저장소가 없으면 조사는 돌 수 없다(`[[hard-fail-default-needs-a-supplier]]`).
+    """
+    from src.application.run_context import RunContextResolver
+    from src.infrastructure.agents.deep_agent_jobs import PostgresDeepAgentJobStore
+    from src.infrastructure.agents.dossier_draft_seam import GraphDossierDraft
+    from src.infrastructure.agents.dossier_graph_seam import FrozenPinDossierGraphs
+    from src.infrastructure.agents.dossier_runner import DossierJobRunner
+    from src.infrastructure.agents.dossier_worker import MAX_JOBS_PER_TENANT, DossierWorker
+    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    prod = _is_prod()
+    if app_factory is None:
+        app_dsn = state_db_dsn()
+        if not app_dsn:
+            if prod:
+                raise RuntimeError("APP_ENV=prod requires a state DSN for the dossier worker")
+            return None
+        app_factory = _conn_factory(app_dsn)
+    if admin_factory is None:
+        admin_factory = app_factory
+    if storage is None:
+        storage = build_storage_adapter() or build_local_file_storage()
+    if storage is None:
+        if prod:
+            raise RuntimeError("production dossier worker requires object storage for drafts")
+        return None
+    if gateway is None:
+        try:
+            gateway = build_model_gateway(app_factory)
+        except Exception as exc:  # noqa: BLE001 — 개발에서는 키 없이도 조립을 시도한다
+            if prod:
+                raise
+            _log.warning("dossier worker unavailable: model gateway (%s)", type(exc).__name__)
+            return None
+    if jobs_per_tenant is None:
+        limit = _bounded_int_env(
+            "DOSSIER_JOBS_PER_TENANT", 1, minimum=1, maximum=MAX_JOBS_PER_TENANT
+        )
+    elif type(jobs_per_tenant) is not int or not 1 <= jobs_per_tenant <= MAX_JOBS_PER_TENANT:
+        raise ValueError(f"jobs_per_tenant must be between 1 and {MAX_JOBS_PER_TENANT}")
+    else:
+        limit = jobs_per_tenant
+    # 🔒 워커 id 는 리스 소유자다. 인스턴스마다 달라야 두 워커가 서로의 job 을 뺏지 않는다 —
+    #    Cloud Run Job 은 `CLOUD_RUN_EXECUTION`/`CLOUD_RUN_TASK_INDEX` 를 주므로 그것을 쓴다.
+    identity = worker_id or _dossier_worker_id()
+    artifacts = build_runtime_artifact_resolver()
+    store = PostgresDeepAgentJobStore(app_factory)
+    resolver = RunContextResolver(
+        run_store=PostgresRunStateStore(app_factory),
+        # 🔒 이 배포판이 들고 있지 않은 아티팩트를 가리키는 job 은 돌리지 않는다 —
+        #    `VersionUnavailable` 은 재시도 가능하므로, 맞는 리비전의 워커가 집으면 돈다.
+        artifact_available=None if artifacts is None else artifacts.identity_available,
+    )
+
+    def runner_for(tenant_id: str, scope: Any) -> Any:
+        del tenant_id  # 스코프가 이미 테넌트를 들고 있다 — 두 출처를 만들지 않는다.
+        return DossierJobRunner(
+            store=store,
+            run_draft=GraphDossierDraft(
+                graph_for=FrozenPinDossierGraphs(
+                    resolve_context=resolver.resolve,
+                    gateway=gateway,
+                    scope=scope,
+                    store=store,
+                    worker_id=identity,
+                ),
+                storage=cast(Any, storage),
+            ),
+            worker_id=identity,
+        )
+
+    return DossierWorker(
+        tenant_ids=lambda: _list_tenant_ids(cast(Any, admin_factory)),
+        scope_for=GucTenantScope,
+        runner_for=runner_for,
+        jobs_per_tenant=limit,
+    )
+
+
+def _dossier_worker_id() -> str:
+    """리스 소유자 id. Cloud Run Job 이 주는 실행·태스크 식별자를 쓴다.
+
+    ⚠️ 고정 문자열을 기본값으로 두면 **두 태스크가 같은 소유자**가 되어 서로의 리스를
+    유효하다고 읽는다. 그래서 실행 식별자가 없으면 PID 를 섞는다 — 같은 기계에서 두 번
+    띄워도 갈린다.
+    """
+    execution = os.environ.get("CLOUD_RUN_EXECUTION", "").strip()
+    task = os.environ.get("CLOUD_RUN_TASK_INDEX", "").strip()
+    if execution:
+        raw = f"dossier-{execution}-{task or '0'}"
+    else:
+        raw = f"dossier-local-{os.getpid()}"
+    # store 의 `_WORKER` 정규식(영숫자와 `_.:-`, 120자)을 만족시킨다.
+    safe = "".join(ch if ch.isalnum() or ch in "_.:-" else "-" for ch in raw)
+    return safe[:120]
+
+
+def build_run_executor(app_factory: Callable[[], Any]) -> Callable[[Any, Any], Any]:
+    """승인 대기열의 **생산자**를 조립한다 (PLAN_54 C3 Phase 3·4).
+
+    🔴 **이 조립이 없어서 `approval_requests` 가 운영에서 0행이었다.** 조각은 전부 있었다 —
+       `ApprovalBoundExecutor`(도너 `ExecutorPort` 접합부) · `PostgresApprovalStager`(멱등
+       승인행 생성) · `PostgresApprovalStatusReader` · `PostgresApprovalOutboxRef`. 그런데
+       `src/` 어디에서도 서로 연결되지 않았고, 테스트만 이들을 불렀다. 검토함은 그래서
+       **비어 있을 수밖에 없었다** — "승인할 것이 없다" 와 구별되지 않는 방식으로.
+
+    🔒 **효과는 0이다.** 이 executor 는 외부로 아무것도 내보내지 않는다. 승인 행을 만들고
+       `approval:{id}` 를 돌려준다. 점주가 `/v1/approvals` 에서 승인하면 그 트랜잭션이
+       outbox job 을 만들고, 발신은 워커가 한다. 승인 후 재개돼 다시 불리면 이 executor 는
+       그 job 을 **조회만** 한다 — enqueue 권한을 주면 에이전트가 자기 행동을 승인하는
+       경로가 열린다.
+
+    🔒 `required_approval_role` 은 기본 `store_mgr` 다. 매장 단위 집행이 기본이고, 테넌트
+       전체를 흔드는 행동은 별도 판단이 필요하다 — 기본값을 넓히면 그 판단이 사라진다.
+    """
+    from src.infrastructure.agents.executor_seam import ApprovalBoundExecutor
+    from src.infrastructure.kernel.approval_reader import (
+        PostgresApprovalOutboxRef,
+        PostgresApprovalStager,
+        PostgresApprovalStatusReader,
+    )
+
+    stage = PostgresApprovalStager(app_factory)
+    status = PostgresApprovalStatusReader(app_factory)
+    outbox_ref = PostgresApprovalOutboxRef(app_factory)
+
+    def executor_for(ctx: Any, scope: Any) -> Any:
+        return ApprovalBoundExecutor(
+            ctx=ctx,
+            scope=scope,
+            stage_approval=stage,
+            approval_status=status,
+            outbox_ref=outbox_ref,
+        )
+
+    return executor_for
+
+
+def build_prepared_decision_driver(app_factory: Callable[[], Any]) -> Callable[[Any, Any], Any]:
+    """서버가 얼려 둔 결정을 승인 대기열에 올리는 갈래를 조립한다 (PLAN_54 C6 Phase 6).
+
+    🔴 **이 조립이 없어서 F03 확정 승인이 검토함에 오르지 못했다.** 조각은 전부 있었다 —
+       `PostgresSchedulePreparedDecisionResolver`(preparation 복원 + 정책 통과) ·
+       `PostgresApprovalStager`(멱등 승인행). 그런데 resolver 를 부르는 곳이 `src/` 에
+       **0건**이었다. 소비자였던 `build_capability_driver` 의 `decide` 노드가 PLAN_44
+       Phase 3 에서 사라졌고 PLAN_45 의 도너 그래프는 결정론 경로를 다시 붙이지 않았다.
+
+    🔒 **집행 capability 를 늘리지 않는다.** 이 갈래는 `executes`/`executor_for` 를 지나지
+       않는다 — 모델이 고른 행동이 아니라 **서버가 얼려 둔** 행동이기 때문이다.
+       그래서 `EXECUTING_CAPABILITIES` 는 여전히 비어 있고 그 센서와 어긋나지 않는다.
+
+    🔒 registry 를 게이트웨이와 **같은 객체**로 준다. 둘이 갈리면 resolver 가 찾은 스펙과
+       게이트웨이가 검증하는 스펙이 달라지고, 그 어긋남은 인자 검증에서야 드러난다.
+    """
+    from src.infrastructure.agents.prepared_decision_seam import PreparedDecisionDriver
+    from src.infrastructure.kernel.approval_reader import PostgresApprovalStager
+    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+    from src.infrastructure.runtime.schedule_approval import (
+        PostgresSchedulePreparedDecisionResolver,
+    )
+
+    registry = StaticToolRegistry()
+    return PreparedDecisionDriver(
+        resolve=PostgresSchedulePreparedDecisionResolver(
+            app_factory,
+            # 🔴 **quota·audit 를 빼면 R3 는 영구 거부된다** (실측 2026-08-24). 게이트웨이가
+            #    "durable quota enforcer unavailable" 로 fail-close 하는데, 그 거부는 정책이
+            #    막은 것과 모양이 같아 바깥에서는 그냥 *"검토함이 비어 있다"* 로 보인다.
+            #    단위 테스트는 게이트웨이를 통째로 대역으로 바꾸므로 이 자리를 못 본다 —
+            #    실 PG 통합 테스트가 유일한 증인이다([[hard-fail-default-needs-a-supplier]]).
+            tool_policy=StaticToolPolicyGateway(
+                registry=registry,
+                quota=PostgresToolQuotaEnforcer(app_factory),
+                audit_sink=RepositoryToolAuditSink(PostgresStateRepository(app_factory)),
+                receipt_key=_tool_receipt_key(),
+            ),
+            registry=registry,
+        ),
+        stage_approval=PostgresApprovalStager(app_factory),
+    )
+
+
+def build_automation_scheduler(
+    *,
+    app_factory: Callable[[], Any] | None = None,
+    admin_factory: Callable[[], Any] | None = None,
+    mcp_runtime: Any | None = None,
+) -> Any | None:
+    """자동화 스케줄러 조립 — **tick 밖** 실행 경로 (PLAN_60 P2.7 · 진단 A4).
+
+    ## 🔴 자율 자동화가 한 번도 돌지 않았다
+
+    `build_automation_event_worker` 는 실물이 있는데 **부르는 곳이 시연 시드뿐**이었다.
+    그리고 그 워커는 편의가 아니라 **인가 경계**다 — 제품 경로가 만든 run 은
+    `actor_id=점주` 라 그 승인 요청이 검토함에서 **제외**된다(자기가 낸 요청을 자기가
+    승인할 수 없다). 자율 run 은 **서비스 주체**가 소유해야 하고 이 경로가 그것이다.
+
+    ## 🔴 `cron_expr` 를 읽는 코드가 처음 생긴다
+
+    등록부는 그 필드를 *"비어 있지 않다"* 만 검사한다 — `"매일 아침"` 도 저장된다. 읽는
+    쪽이 없어서 무해했는데, 지금 그것이 바뀐다([[readers-without-a-writer]] 의 반대편).
+    파싱 실패는 **건너뛰기가 아니라 오류**로 세어 종료 코드에 도달시킨다.
+
+    ## ⚠️ DSN 이 없으면 `None` — 그러나 prod 에서는 조립 실패다
+
+    `build_dossier_worker` 와 같은 규칙이다.
+    """
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+    from src.infrastructure.runtime.automation_scheduler import (
+        AutomationScheduler,
+        ScheduledAutomation,
+    )
+
+    prod = _is_prod()
+    worker = build_automation_event_worker(mcp_runtime=mcp_runtime)
+    if worker is None:
+        if prod:
+            raise RuntimeError(
+                "APP_ENV=prod requires an automation event worker "
+                "(DSN · RUNTIME_CANARY_SALT_VERSION · artifact manifest)"
+            )
+        return None
+    if app_factory is None:
+        app_dsn = state_db_dsn()
+        if not app_dsn:
+            return None
+        app_factory = _conn_factory(app_dsn)
+    if admin_factory is None:
+        admin_dsn = os.environ.get("STOREOS_SERVICE_DSN", "").strip() or state_db_dsn()
+        if not admin_dsn:
+            if prod:
+                raise RuntimeError("APP_ENV=prod requires a service DSN to enumerate tenants")
+            return None
+        admin_factory = _conn_factory(admin_dsn)
+
+    factory = app_factory
+
+    def _schedules(tenant_id: str, scope: Any) -> tuple[ScheduledAutomation, ...]:
+        # 🔒 `apply` 를 **질의 앞**에 둔다 — 뒤에 두면 첫 질의가 스코프 없이 지나간다.
+        #    그리고 RLS 가 걸러도 예외가 아니라 **조용한 0행**이라 눈치챌 수 없다.
+        with factory() as conn:
+            scope.apply(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, cron_expr, store_id FROM automation_registry "
+                    "WHERE tenant_id=%s AND trigger_kind='schedule' AND enabled "
+                    "ORDER BY created_at",
+                    (tenant_id,),
+                )
+                rows = cur.fetchall()
+        return tuple(
+            ScheduledAutomation(
+                automation_id=str(row[0]),
+                cron_expr=str(row[1] or ""),
+                store_id=str(row[2]) if row[2] is not None else None,
+            )
+            for row in rows
+        )
+
+    return AutomationScheduler(
+        tenant_ids=lambda: _list_tenant_ids(cast(Any, admin_factory)),
+        scope_for=GucTenantScope,
+        schedules_for=_schedules,
+        handle=worker.handle,
+        # 🔒 **서울 시각**으로 잰다. 배포 Scheduler 도 `--time-zone "Asia/Seoul"` 이고
+        #    제품의 하루도 서울이다 — UTC 로 재면 KST 00~09시에만 하루가 밀려
+        #    **낮에 확인하면 영원히 정상**으로 보인다([[timezone-boundary-defects]]).
+        now=lambda: datetime.now(KST).replace(tzinfo=None),
+    )
+
+
+def build_automation_provisioner(
+    *,
+    app_factory: Callable[[], Any] | None = None,
+    admin_factory: Callable[[], Any] | None = None,
+) -> Any | None:
+    """기본 자동화 프로비저너 조립 — 스케줄러가 **발화할 것을 만든다** (PLAN_60 P2.4 · 진단 A3).
+
+    ## 🔴 스케줄러만으로는 아무 일도 안 일어난다
+
+    P2.7 이 `cron_expr` 를 **읽는 쪽**을 만들었는데, 그 표에 행을 넣는 production 경로가
+    없었다 — `POST /v1/automations` 는 웹 BFF 에 호출자가 0건이고,
+    `proactive_service_principals` 는 writer 자체가 시연 시드뿐이었다. 그래서 스케줄러가
+    매분 돌면서 **매분 0건**을 보고했고, 그것은 한가한 분과 구별되지 않았다.
+
+    ## 🔒 두 커넥션이 필요한 이유는 **권한이 갈려서**다
+
+    `proactive_service_principals` 에는 `app` 역할의 INSERT 권한이 없다(0069 —
+    *"Keep the application role read-only"*). 앱이 서비스 주체를 스스로 발급할 수 있으면
+    승인 직무분리가 우회된다. 그래서 주체는 service-role, 등록부는 `app`+RLS 다.
+
+    ⚠️ DSN 이 없으면 `None` — `build_automation_scheduler` 와 같은 규칙이다. prod 에서는
+    스케줄러 조립이 먼저 예외를 내므로 이 경로가 조용히 꺼진 채 배포되지 않는다.
+    """
+
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+    from src.infrastructure.runtime.automation_provisioning import AutomationProvisioner
+
+    if app_factory is None:
+        app_dsn = state_db_dsn()
+        if not app_dsn:
+            return None
+        app_factory = _conn_factory(app_dsn)
+    if admin_factory is None:
+        admin_dsn = os.environ.get("STOREOS_SERVICE_DSN", "").strip()
+        if not admin_dsn:
+            # 🔴 여기서 `state_db_dsn()` 으로 떨어지지 않는다. 앱 DSN 은 서비스 주체를 만들
+            #    권한이 **없으므로**, 폴백하면 `InsufficientPrivilege` 가 테넌트 격리에
+            #    먹혀 조용한 errors 한 줄이 된다 — 원인이 *"DSN 미설정"* 이라는 것을
+            #    되짚을 수 없다([[hard-fail-default-needs-a-supplier]]).
+            if _is_prod():
+                raise RuntimeError(
+                    "APP_ENV=prod requires STOREOS_SERVICE_DSN to provision service principals"
+                )
+            return None
+        admin_factory = _conn_factory(admin_dsn)
+    return AutomationProvisioner(
+        tenant_ids=lambda: _list_tenant_ids(cast(Any, admin_factory)),
+        app_factory=cast(Any, app_factory),
+        admin_factory=cast(Any, admin_factory),
+        scope_for=GucTenantScope,
+        credential_version="provisioned-v1",
+    )
+
+
+def build_observation_projection_worker(
+    *,
+    app_factory: Callable[[], Any] | None = None,
+    admin_factory: Callable[[], Any] | None = None,
+) -> Any | None:
+    """관측 투영 워커 조립 — **tick 밖** 실행 경로 (PLAN_60 P2.6 · 진단 A7).
+
+    ## 🔴 이 경로를 도는 production 코드가 0건이었다
+
+    투영기(`observation_projection`)도 읽기(`observation_source`)도 실물이 있는데, 둘을
+    이어 부르는 곳은 **시연 시드 하나뿐**이었다(실측 2026-08-29, AST). 그래서 데모에서는
+    표가 차 있고 프로덕션에서는 비어, **같은 코드가 환경에 따라 다른 제품**이 됐다
+    ([[readers-without-a-writer]]). 증상은 예외가 아니라 침묵이다 — 도구가 `absent` 를
+    돌려주고 지시문이 *"확인 불가 → 알리지 않음"* 을 택한다.
+
+    ## 🔒 왜 `/tick` 이 아닌가
+
+    `build_dossier_worker` 와 같은 이유 계열이다. 투영을 tick 안에서 하면 run 이 자기
+    사실을 만들어 자기가 읽게 되고, 그러면 `StoreObservations` 의 `freshness_hours` 창과
+    `stale_sources`(*"수집이 3주 멈췄다"* 를 잡는 장치)가 **통째로 죽은 코드**가 된다.
+    `test_donor_reachability.py` 가 그 판단을 먼저 적어 뒀다.
+
+    ## ⚠️ DSN 이 없으면 `None` — 그러나 prod 에서는 조립 실패다
+
+    `build_dossier_worker` 와 같은 규칙이다. 개발에서는 없는 것이 정상이고, prod 에서
+    조용히 `None` 이 되면 관측이 영원히 비는데 아무도 모른다.
+    """
+    from src.infrastructure.agents.persistence.observation_refresh import refresh_observations
+    from src.infrastructure.agents.persistence.observation_worker import ObservationWorker
+    from src.infrastructure.agents.store_seam import PostgresTenantStore
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+    prod = _is_prod()
+    if app_factory is None:
+        app_dsn = state_db_dsn()
+        if not app_dsn:
+            if prod:
+                raise RuntimeError("APP_ENV=prod requires DATABASE_URL for observation projection")
+            return None
+        app_factory = _conn_factory(app_dsn)
+    if admin_factory is None:
+        admin_dsn = os.environ.get("STOREOS_SERVICE_DSN", "").strip() or state_db_dsn()
+        if not admin_dsn:
+            if prod:
+                raise RuntimeError("APP_ENV=prod requires a service DSN to enumerate tenants")
+            return None
+        admin_factory = _conn_factory(admin_dsn)
+
+    factory = app_factory
+
+    return ObservationWorker(
+        tenant_ids=lambda: _list_tenant_ids(cast(Any, admin_factory)),
+        scope_for=GucTenantScope,
+        # 🔒 스코프마다 새로 세운다 — 전역에 두면 어느 테넌트의 저장소인지 알 수 없고,
+        #    그 혼선은 **다른 매장의 관측**으로 나타난다.
+        store_for=lambda scope: PostgresTenantStore(factory, scope=scope),
+        refresh=lambda *, scope, store: refresh_observations(factory, scope=scope, store=store),
+    )
+
+
+def build_agent_kernel_tools(
+    app_factory: Callable[[], Any],
+    *,
+    mcp_runtime: Any = None,
+    sandbox_runtime: Any = None,
+) -> Callable[[Any, Any], tuple[Any, Any]]:
+    """run 마다 커널 도구와 그 인가 미들웨어를 만든다 (PLAN_60 P2.5 · 진단 A5/A6).
+
+    🔴 **이 자리가 비어 있는 동안 `ToolExecutionRegistry` 가 실행할 줄 아는 도구를
+    에이전트가 볼 수 없었다.** 카탈로그는 capability 마다 선언하는데 모델의 목록에는
+    `retrieve_*` 5종 + `emit_signal` 뿐이었다 — 진단 A5 의 *"선언된 도구가 자리를 못 찾음"*.
+
+    🔒 **광고는 테넌트 허용목록까지 좁힌다.** `policy.allowed_tools` 에 없는 도구는 어차피
+    게이트웨이가 거절하므로, 그것을 모델에게 **보여 주지 않는다**. 보여 주면 모델이 계속
+    고르고 계속 거절당한다 — `sandbox_execute` 부재에서 배운 것과 같은 두 겹이다
+    (① 없으면 광고하지 않는다 ② 그래도 불리면 명시 거절한다).
+
+    🔴 **quota·audit 를 빼면 R3 는 영구 거부된다** — 게이트웨이가 *"durable quota enforcer
+    unavailable"* 로 fail-close 하고, 그 거부는 정책이 막은 것과 모양이 같다(실측
+    2026-08-24, `_build_prepared_decision_driver` 와 같은 이유).
+
+    ⚠️ **MCP·샌드박스는 런타임이 있을 때만 붙는다**(A6). `supported_tools` 가 이미 그
+    판정을 하므로 목록을 두 벌로 만들지 않는다 — 여기서 손으로 더하면 런타임이 없을 때
+    모델이 없는 도구를 계속 고른다.
+    """
+    from src.infrastructure.agents.middleware.kernel_tools import build_kernel_tool_middleware
+    from src.infrastructure.agents.tools.kernel import build_kernel_tools
+    from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
+    from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
+    from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
+    from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
+    from src.infrastructure.runtime.tool_execution import ToolExecutionRegistry
+
+    # 🔴 **`StaticToolRegistry()` 를 그냥 쓰면 MCP 도구가 전부 거절된다.** 게이트웨이는
+    #    registry 로 스펙을 찾고, 못 찾으면 *"has no registered category/spec"* 로 DENY
+    #    한다 — 즉 A6 으로 도구를 보여 주고서 부르면 막는 상태가 된다. run freeze 와
+    #    활성 실행이 쓰는 **정본 registry** 를 그대로 쓴다.
+    tool_registry = build_runtime_tool_registry(mcp_runtime)
+    # 🔒 게이트웨이와 resolver 가 **같은 registry** 를 본다. 갈리면 스펙 불일치가 인자
+    #    검증에서야 드러난다(`_build_prepared_decision_driver` 의 같은 주석 참조).
+    gateway = StaticToolPolicyGateway(
+        registry=tool_registry,
+        quota=PostgresToolQuotaEnforcer(app_factory),
+        audit_sink=RepositoryToolAuditSink(PostgresStateRepository(app_factory)),
+        receipt_key=_tool_receipt_key(),
+    )
+
+    mcp_executor = None
+    if mcp_runtime is not None:
+        from src.infrastructure.mcp import MCPToolExecutor
+
+        mcp_executor = MCPToolExecutor(mcp_runtime)
+    sandbox_executor = (
+        build_sandbox_tool_executor_from_env(sandbox_runtime, gateway)
+        if sandbox_runtime is not None
+        else None
+    )
+
+    def _for(ctx: Any, scope: Any) -> tuple[Any, Any]:
+        execution = ToolExecutionRegistry(
+            PostgresStateRepository(app_factory),
+            # 🔒 `build_knowledge_retrieval` 은 여태 **호출자가 0건**이었다 — 검색측
+            #    injection 게이트를 단일 경로로 강제하려고 만든 use case 인데 아무도
+            #    쓰지 않아, `okf_search` 가 붙는 순간 그 게이트가 함께 켜진다.
+            okf_factory=lambda run_ctx: cast(
+                Any,
+                build_knowledge_retrieval(run_context=run_ctx, state_conn_factory=app_factory),
+            ),
+            sandbox_executor=sandbox_executor,
+            mcp_executor=mcp_executor,
+        )
+        allowed = getattr(getattr(ctx, "policy", None), "allowed_tools", {}) or {}
+        capability = str(getattr(ctx, "capability", "") or "")
+        # 🔴 **capability 도 함께 좁힌다.** 31개 스펙 중 8개가 capability 로 묶여 있고
+        #    그중 5개가 로컬 6종이다(`propose_schedule`→peo01, `review_labor_calculation`
+        #    →lab01 …). 안 좁히면 mon03 run 이 peo01 도구를 보고 부르고 **거절당한다** —
+        #    모델은 왜 거절인지 모른 채 계속 고른다.
+        # 🔒 판정을 다시 쓰지 않고 **게이트웨이가 쓰는 그 함수**로 묻는다. 복제하면 둘이
+        #    갈릴 때 광고와 인가가 어긋나고, 그 어긋남이 곧 위 증상이다.
+        resolved = {
+            name: tool_registry.resolve(name, capability) for name in execution.supported_tools
+        }
+        specs = tuple(
+            spec for name, spec in resolved.items() if name in allowed and spec is not None
+        )
+        if not specs:
+            # 허용된 커널 도구가 하나도 없으면 **미들웨어도 주지 않는다** — 컨테이너가
+            # 짝을 검사하므로 한쪽만 주면 조립이 죽는다.
+            return (), None
+        middleware = build_kernel_tool_middleware(
+            ctx=ctx,
+            scope=scope,
+            registry=execution,
+            gateway=gateway,
+            # 🔒 미들웨어도 **같은 capability 로** 스펙을 푼다. 여기서 빈 문자열을 주면
+            #    광고는 좁혀 놓고 봉투는 넓은 스펙으로 조립돼 둘이 갈린다.
+            resolve_spec=lambda name: tool_registry.resolve(name, capability),
+        )
+        return build_kernel_tools(specs), middleware
+
+    return _for
+
+
+def _build_default_agent_driver(
+    app_factory: Callable[[], Any],
+    *,
+    tracer: Any,
+    mcp_runtime: Any = None,
+    sandbox_runtime: Any = None,
+) -> Any:
     """도너 에이전트를 `/tick` 기본 driver로 조립한다 (PLAN_45 Phase 3.3).
 
     조립 실패는 삼키지 않고 `None`으로 떨어뜨린다 — 그러면 호출 지점이
@@ -2686,7 +3633,7 @@ def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) 
     올리면 에이전트와 무관한 `/tick` 책무(스위퍼·outbox·canary)까지 함께 죽는다.
     """
     from src.application.run_context import RunContextResolver
-    from src.infrastructure.agents.instructions import instruction_for
+    from src.infrastructure.agents.instructions import executes, instruction_for
     from src.infrastructure.agents.store_seam import PostgresTenantStore
     from src.infrastructure.kernel.approval_reader import PostgresApprovalDecisionReader
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
@@ -2706,6 +3653,7 @@ def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) 
         approvals=PostgresApprovalDecisionReader(app_factory),
         gateway=gateway,
         instruction_for=instruction_for,
+        prepared_decision_for=build_prepared_decision_driver(app_factory),
         checkpointer_for=lambda tenant_id: build_graph_checkpointer(
             checkpoint_dsn, tenant_id=tenant_id
         ),
@@ -2715,8 +3663,18 @@ def _build_default_agent_driver(app_factory: Callable[[], Any], *, tracer: Any) 
         notifier_for=lambda ctx, scope: build_agent_notifier(
             ctx=ctx, scope=scope, app_factory=app_factory
         ),
+        # 🔴 **A5/A6** — 커널 도구를 모델의 목록에 올린다. 여태 `retrieve_*` 5종 +
+        #    `emit_signal` 뿐이라 `ToolExecutionRegistry` 가 실행할 줄 아는 6종이
+        #    **자리를 못 찾고 있었다**(PLAN_60 P2.5). MCP·샌드박스는 런타임이 있을 때만.
+        kernel_tools_for=build_agent_kernel_tools(
+            app_factory, mcp_runtime=mcp_runtime, sandbox_runtime=sandbox_runtime
+        ),
         # 근거 대조는 review 슬롯으로 간다 — 판정 모델이 자기 판정을 검토하지 않는다.
         grounding_for=lambda ctx: build_agent_grounding(ctx=ctx, gateway=gateway),
+        # 집행은 승인 경계 뒤에서만. 어느 capability 가 집행하는지는 매핑이 말한다
+        # (PLAN_54 C3 Phase 3·4) — 지금 그 매핑은 비어 있고, 그 사실이 센서로 등재돼 있다.
+        executes=executes,
+        executor_for=build_run_executor(app_factory),
         # 조사 착수는 tick 안의 결정론 코드 경로다 — 모델에게 "지금 조사할까"를 묻지 않는다.
         research_for=build_dossier_research(app_factory),
         # 관측: 에이전트 run이 trajectory에 남아야 트레이스 싱크(Langfuse)에서 보이고
@@ -2870,7 +3828,13 @@ def build_agent_grounding(*, ctx: Any, gateway: Any) -> Any:
 
 
 def _default_agent_container(
-    *, store: Any, notifier: Any, grounding: Any, stale_sources: Any
+    *,
+    store: Any,
+    notifier: Any,
+    grounding: Any,
+    stale_sources: Any,
+    kernel_tools: Any = (),
+    kernel_middleware: Any = None,
 ) -> Any:
     """도너 컨테이너 — 포트를 **명시 주입**한다 (PLAN_46 Phase 1 센서가 강제).
 
@@ -2916,6 +3880,11 @@ def _default_agent_container(
         notifier=notifier,
         grounding=grounding,
         stale_sources=stale_sources,
+        # 🔒 커널 도구는 **run 스코프**다(미들웨어가 `ctx` 를 든다). 다른 포트처럼 조립
+        #    시점에 한 번 만들 수 없어 driver 가 run 마다 넘긴다 — 그래서 여기 기본값이
+        #    있다. 그 기본값이 곧 A5 의 공백이므로, driver 쪽에서는 명시 주입을 강제한다.
+        kernel_tools=kernel_tools,
+        kernel_middleware=kernel_middleware,
     )
 
 
@@ -3038,12 +4007,33 @@ def build_agent_subagents(
 
 
 def _default_agent_graph(
-    *, container: Any, model: Any, checkpointer: Any, subagents: Any = None
+    *, container: Any, model: Any, checkpointer: Any, subagents: Any = None, executor: Any = None
 ) -> Any:
-    from src.infrastructure.agents.apps import build_patrol_agent
+    """capability 에 집행 권한이 있으면 concierge, 아니면 patrol (PLAN_54 C3 Phase 3·4).
 
-    return build_patrol_agent(
-        container, model=model, checkpointer=checkpointer, subagents=subagents
+    🔒 **executor 유무가 앱을 가른다.** patrol 은 `execute` 툴이 아예 없어서 승인 행을
+       만들 수 없고(도너 설계: *"사람 없는 배치에서 인터럽트는 승인이 아니라 정지"*),
+       concierge 는 `execute` 를 HITL 로 감싼다. Store OS 에서는 그 인터럽트가 정지가
+       아니라 **승인 대기**다 — 검토함이 비동기로 사람을 데려온다.
+
+    🔒 갈림의 근거는 코드가 아니라 매핑이다(`instructions.EXECUTING_CAPABILITIES`).
+       "executor 를 주면 집행할 수 있다" 를 암묵 규칙으로 두지 않고, 어느 capability 가
+       집행하는지를 **제품 결정 표면 한 곳**에 적는다.
+    """
+    if executor is None:
+        from src.infrastructure.agents.apps import build_patrol_agent
+
+        return build_patrol_agent(
+            container, model=model, checkpointer=checkpointer, subagents=subagents
+        )
+    from src.infrastructure.agents.apps import build_concierge_agent
+
+    return build_concierge_agent(
+        container,
+        model=model,
+        executor=executor,
+        checkpointer=checkpointer,
+        subagents=subagents,
     )
 
 
@@ -3197,17 +4187,34 @@ def build_tick_runtime(
         )
         # 트레이서는 위에서 이미 주입 exporter로 만들었다 — 하나만 존재해야 drain이 전부
         # 비운다(PLAN_51 Phase 2). 새로 만들면 버퍼가 둘이 된다.
-        agent_driver = _build_default_agent_driver(app_factory, tracer=runtime_tracer)
+        agent_driver = _build_default_agent_driver(
+            app_factory,
+            tracer=runtime_tracer,
+            # 🔒 dispatcher 와 **같은 런타임**을 준다. 각자 만들면 MCP 세션이 둘이 되고,
+            #    도구 목록이 갈려 모델이 고른 도구를 dispatcher 가 모를 수 있다.
+            mcp_runtime=mcp_runtime,
+            sandbox_runtime=sandbox_runtime,
+        )
     relay: Any = dispatcher or (lambda ref: "ok")
     if canary_reconciler is None:
         canary_reconciler = build_runtime_canary_reconciler(
             app_factory, artifact_resolver=artifacts
         )
     # PLAN_44 Phase 3: MON-03 Deep Agent 런타임은 에이전트 층과 함께 제거됐다.
-    # 주입된 것만 사용한다(PLAN_45 배선 전까지 prod는 아래에서 fail-closed).
+    # 주입된 것만 사용한다 — 짧은 job 을 tick 예산 안에서 앞당길 여지를 남긴다.
+    #
+    # 🔴 **prod 요구를 걷었다** (PLAN_60 P1.3, 2026-08-29). 조사는 tick **밖**에서 돈다:
+    #    `timeout_seconds` 최대 24h > run lease 최대 1h 라 tick 안에서 끝낼 수 없고,
+    #    `dossier_runner.py:5` · `dossier_draft_seam.py:10` 이 독립으로 그렇게 적고 있었다.
+    #    요구를 남겨 두면 **아무도 만족시킬 수 없는 조건**이라 prod 조립이 영구 실패한다
+    #    (넘겨주는 production 코드가 0건이었다 — 실측 2026-08-28).
+    #
+    # ⚠️ **완화이지 삭제가 아니다.** 이 자리가 막던 것(*"조사가 아무 데서도 안 돈다"*)은
+    #    사라지지 않았고, 그 자리를 `test/unit/deploy/test_dossier_worker_entrypoint.py`
+    #    가 대신 지킨다 — 워커 진입점·composition 빌더·배포 Job 등재 셋을 함께 본다.
+    #    가드를 지우면서 자리를 비우면 조사가 영원히 안 도는 것이 **아무 신호도 내지
+    #    않는다**(`[[register-gaps-as-sensors]]`).
     deep_runtime = deep_agent_runtime
-    if prod and drive is None and deep_runtime is None:
-        raise RuntimeError("APP_ENV=prod requires the MON-03 Deep Agent runtime")
     if golden_eval_limit is None:
         golden_limit = _bounded_int_env("GOLDEN_EVAL_JOBS_PER_TENANT", 1, minimum=1, maximum=10)
     elif type(golden_eval_limit) is not int or not 1 <= golden_eval_limit <= 10:
@@ -3680,6 +4687,12 @@ def build_model_gateway(
 
         embedding_provider = _embedding_provider
     gateway_kwargs: dict[str, Any] = {}
+    # 🔴 **주입은 `conn_factory` 와 독립이다**(실측 2026-08-29). 이 대입이 아래 `if` 안에
+    #    있던 동안, `conn_factory` 없이 부르는 대화 경로의 `budget_ledger=` 인자는 **조용히
+    #    버려졌다** — 호출부에는 원장이 적혀 있고 게이트웨이는 기본 in-memory 를 쓰는
+    #    [[wiring-exists-vs-wiring-runs]] 다. 소스를 읽는 센서는 그때도 초록이었다.
+    if budget_ledger is not None:
+        gateway_kwargs["budget_ledger"] = budget_ledger
     if conn_factory is not None:
         from src.infrastructure.model.audit_sink import RepositoryAuditSink
         from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
@@ -3687,7 +4700,7 @@ def build_model_gateway(
 
         # 🔒 `budget_ledger` 주입은 **전역 코퍼스 인입 전용 탈출구**다(결정 ⓑ, 2026-08-18).
         #    기본값은 언제나 run 범위 durable 원장이다 — 주입하지 않으면 아무것도 안 바뀐다.
-        gateway_kwargs["budget_ledger"] = budget_ledger or PostgresModelBudgetLedger(conn_factory)
+        gateway_kwargs.setdefault("budget_ledger", PostgresModelBudgetLedger(conn_factory))
         gateway_kwargs["audit_sink"] = RepositoryAuditSink(PostgresStateRepository(conn_factory))
         gateway_kwargs["audit_required"] = _is_prod()
     return StaticModelGateway(

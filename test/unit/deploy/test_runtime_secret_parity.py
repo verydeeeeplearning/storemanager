@@ -2,7 +2,8 @@
 
 ## 🔴 왜 필요한가
 
-같은 13개 키 목록이 세 곳에 있다:
+같은 키 목록이 **네 곳**에 있다 (🔴 2026-08-29 정정 — 이 문서는 오래 *"세 곳"* 이라
+적고 있었다. 넷째는 형제 센서 `test_gcp_production_bootstrap.py` 의 기대 배열이다):
 
 | # | 출처 | 역할 |
 |---|---|---|
@@ -35,7 +36,12 @@ RUNBOOK = Path("docs/operations/AGENT_RUNTIME_PRODUCTION_ROLLOUT.md")
 
 # 파서가 무엇을 찾아야 하는지 아는 앵커. 세 곳 모두에 반드시 있다.
 _ANCHORS = ("STOREOS_APP_DSN", "DEEPSEEK_API_KEY", "LANGFUSE_SECRET_KEY")
-_EXPECTED_COUNT = 13
+#: PLAN_54 C9 Phase 7 — 공고 인입(`BIZINFO_CRTFC_KEY`)이 더해져 14 가 됐다.
+#: PLAN_60 P7.4 — **소비자에서 역추적**하니 4개가 빠져 있었다(→18). 아래 세 목록은
+#: 서로 완벽히 일치했지만 셋 중 **어느 것도 조립이 실제로 요구하는 것에서 나오지
+#: 않았다** — 목록끼리의 합의는 목록이 옳다는 증거가 아니다.
+#: 그 네 번째 변은 `test_deploy_covers_prod_requirements.py` 가 채운다.
+_EXPECTED_COUNT = 18
 
 
 def _checked(name: str, keys: set[str]) -> set[str]:

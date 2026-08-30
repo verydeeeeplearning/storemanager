@@ -71,6 +71,7 @@ from src.domain.errors import (
     ThirdPartyDataRejected,
 )
 from src.domain.interfaces.ports import AuthDirectoryPort
+from src.domain.services.korea_time import kst_date
 from src.infrastructure.api.auth import (
     IdentityResolver,
     UserScopeResolver,
@@ -159,6 +160,35 @@ class IssueInvitationBody(BaseModel):
         return value
 
 
+def _now() -> datetime:
+    """시계 하나 — **테스트가 잡을 수 있는 자리.**
+
+    🔒 `_business_today` 를 통째로 대역으로 바꾸면 그 안의 KST 변환이 **한 번도 실행되지
+       않는다.** 실제로 그렇게 썼다가 UTC 로 되돌리는 뮤테이션이 4/4 통과했다 — 테스트가
+       고친 것을 지키지 못하고 있었다. 시계를 여기서 끊으면 검증자→KST 변환 사슬 전체가
+       테스트를 탄다.
+    """
+
+    return datetime.now(UTC)
+
+
+def _business_today() -> date:
+    """오늘 — **서울 기준**.
+
+    🔴 여기가 `datetime.now(UTC).date()` 였다(2026-08-23 07:23 KST 실측으로 발견). 수락 폼의
+    `max` 는 서울 날짜인데 서버는 UTC 로 돈다 — **KST 00:00~09:00 사이에는 UTC 가 아직
+    어제다.** 그 9시간 동안 합류하는 사람은 폼이 허용하는 오늘을 넣고 `422` 를 받고
+    *"입력한 내용을 다시 확인해 주세요"* 를 봤다. 맞게 적었는데도.
+
+    ⚠️ **오후에 테스트하면 영원히 보이지 않는다.** 같은 live E2E 가 어제는 통과했다.
+
+    🔒 이 레포는 이미 같은 방어를 두 곳(`grace_period`·`manager_case`)에서 한다 —
+       새 규칙이 아니라 빠진 자리를 채우는 것이다.
+    """
+
+    return kst_date(_now())
+
+
 class AcceptInvitationBody(BaseModel):
     """수락 화면이 함께 받는 것 — 결정 D-G.
 
@@ -179,7 +209,7 @@ class AcceptInvitationBody(BaseModel):
     def _not_in_the_future(cls, value: date) -> date:
         # 🔒 미래 입사일은 계속근로기간을 음수로 만들고, 미래 생년월일은 나이를 음수로
         #    만든다. `payroll.py:105` 가 그것을 예외로 올리므로 여기서 먼저 거른다.
-        if value > datetime.now(UTC).date():
+        if value > _business_today():
             raise ValueError("미래 날짜는 받지 않는다")
         return value
 
@@ -433,7 +463,12 @@ class PostgresInvitationAcceptanceService:
         hire_date: date,
     ) -> AcceptedInvitationDTO:
         now = self._clock()
-        is_minor = _is_minor(birth_date, now.date())
+        # 🔴 여기가 `now.date()` 였다. 서버는 UTC 로 돌므로 KST 00:00~09:00 에는
+        #    하루 전이고, 그러면 **오늘 열아홉이 되는 사람**이 그 9시간 동안
+        #    미성년으로 판정돼 법정대리인 동의를 요구받는다. 같은 파일의
+        #    `_business_today` 가 2026-08-23 에 정확히 같은 이유로 고쳐졌는데,
+        #    이 줄은 남아 있었다 — 한 파일 안에서도 두 어휘가 갈린다.
+        is_minor = _is_minor(birth_date, kst_date(now))
 
         # 🔒 도메인 게이트를 **DB 를 열기 전에** 통과시킨다. 동의 없음·미고용은 여기서
         #    거부되고, 그러면 트랜잭션이 시작조차 하지 않는다.

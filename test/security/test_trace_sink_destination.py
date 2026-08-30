@@ -134,11 +134,20 @@ def test_no_hosted_langfuse_domain_is_hardcoded_outside_the_denylist() -> None:
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2] / "src"
-    offenders = [
+    hits = [
         path.relative_to(root).as_posix()
         for path in root.rglob("*.py")
         if "cloud.langfuse.com" in path.read_text(encoding="utf-8")
-        and path.name != "trace_destination.py"
     ]
 
+    # 🔒 양성 대조 — 거부 목록 **자신**은 반드시 걸려야 한다. 걸리지 않으면 `rglob` 이
+    #    빈 목록이거나 문자열이 바뀐 것이고, 그때 아래 단언은 위반이 있어도 초록이다.
+    #    (이 대조를 파일 존재 확인이 아니라 **스캔 결과**로 하는 것이 핵심이다 —
+    #    파일이 있어도 스캐너가 못 읽으면 지키는 게 없다.)
+    assert any(name.endswith("trace_destination.py") for name in hits), (
+        f"거부 목록 파일조차 스캔에 안 걸렸다(걸린 것: {hits}). "
+        "스캐너가 소스를 못 읽고 있다 — 이 상태의 초록은 아무것도 뜻하지 않는다"
+    )
+
+    offenders = [name for name in hits if not name.endswith("trace_destination.py")]
     assert offenders == [], f"hosted Langfuse 도메인이 소스에 있다: {offenders}"

@@ -10,6 +10,8 @@ from src.infrastructure.deploy.contracts import (
     uv_lock_is_frozen,
 )
 
+pytestmark = [pytest.mark.security]
+
 _API_DOCKERFILE = Path("deploy/api/Dockerfile")
 _BOOTSTRAP = Path("deploy/gcp/bootstrap-production.sh")
 

@@ -23,9 +23,74 @@ _ADMIN_DSN = os.environ.get(
     "STOREOS_TEST_ADMIN_DSN", "postgresql://postgres:postgres@127.0.0.1:5433/storeos"
 )
 _APP_DSN = os.environ.get("STOREOS_TEST_APP_DSN", "postgresql://app:app@127.0.0.1:5433/storeos")
+#: 🔒 **동시 실행 금지를 문장이 아니라 자물쇠로 집행한다** (2026-08-23).
+#:
+#: 위 주석은 2026-07-18 부터 "동시 실행 금지" 라고 적혀 있었지만 **아무것도 강제하지
+#: 않았다.** 실제로 두 세션이 겹치면 이렇게 된다(실측):
+#:
+#:     .EFEFF.....FFFEEEFEEFEFEFE.....FFFFFFFF...F.F.....E....  [ 14%]
+#:
+#: 이 그림은 **코드 결함과 구별되지 않는다.** 한쪽 세션의 `pg_migrated` 가
+#: `DROP SCHEMA public CASCADE` 를 실행하면 다른 세션이 이미 만든 표가 통째로 사라지고,
+#: 그 실패는 무관한 테스트에서 무관한 모양으로 나타난다. 사람은 개별 실패를 읽기 시작한다.
+#:
+#: advisory lock 은 이 질문을 **판정 가능**하게 만든다 — 세션 연결이 끊기면 자동으로
+#: 풀리므로 크래시한 실행이 다음 실행을 영구히 막는 일도 없다.
+_DB_SESSION_LOCK = (0x5705, 0x0DB1)  # 임의 상수 — 이 레포의 storeos 테스트 DB 전용
+
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    # 🔴 **아래 42개는 목록에 없어서 비워지지 않고 있었다** (2026-08-25, PLAN_57 Phase 2).
+    #
+    #    대부분은 부모 표의 `TRUNCATE ... CASCADE` 에 딸려 우연히 비워졌다 — 그래서
+    #    아무도 몰랐다. 부모가 안 더러운 실행에서는 그 행이 **다음 테스트로 샌다**.
+    #
+    # 🥇 사람이 세지 않는다: `test/integration/test_db_isolation_covers_every_table.py`
+    #    가 카탈로그와 이 목록을 맞대고, 새 표를 만들면서 여기 더하는 것을 잊으면
+    #    **그 자리에서** 빨개진다([[sync-list-cannot-count-itself]]).
+    "agent_store",
+    "campaign_observations",
+    "campaign_opportunities",
+    "campaign_plan_versions",
+    "customer_profiles",
+    "customer_segment_members",
+    "incident_closure_attestations",
+    "incident_events",
+    "incident_facts",
+    "incident_runbook_versions",
+    "incident_step_attestations",
+    "incidents",
+    "location_scenarios",
+    "manual_campaign_result_attestations",
+    "margin_exceptions",
+    "margin_snapshots",
+    "menu_variable_costs",
+    "notification_preferences",
+    "okf_ingest_jobs",
+    "okf_upload_events",
+    "operation_item_evidence",
+    "operation_notification_previews",
+    "operation_session_audit_events",
+    "operation_session_items",
+    "operation_sessions",
+    "operation_template_items",
+    "operation_templates",
+    "redacted_summaries",
+    "sandbox_execution_attempts",
+    "schedule_approval_preparations",
+    "schedule_approval_runtime_links",
+    "schedule_availability_versions",
+    "schedule_confirmations",
+    "schedule_cycles",
+    "schedule_draft_versions",
+    "schedule_vacancies",
+    "schedule_vacancy_artifacts",
+    "staff_invitations",
+    "store_fixed_costs",
+    "store_onboarding_events",
+    "tenant_daily_run_usage",
+    "tenant_run_quota_charges",
     "watch_detection_queue",
     "watch_source_health",
     "grant_dossier_results",
@@ -70,6 +135,7 @@ _DB_TABLES = (
     "agent_tool_authorizations",
     "inner_model_results",
     "model_budget_reservations",
+    "model_spend_events",
     "runtime_canary_evidence_consumptions",
     "runtime_canary_evidence",
     "eval_run_evidence",
@@ -95,6 +161,11 @@ _DB_TABLES = (
     "notification_deliveries",
     "pos_webhook_events",
     "pos_connections",
+    # GRO-01 리뷰 웹훅 (진단 A13). 🔒 이벤트가 연결을 복합 FK 로 참조하므로
+    #    **자식이 먼저**다 — 순서를 뒤집으면 CASCADE 에 기대게 되고, 부모가
+    #    안 더러운 실행에서는 자식 행이 다음 테스트로 샌다.
+    "review_webhook_events",
+    "review_connections",
     "consent_records",
     "break_glass_grants",
     "tenant_memberships",
@@ -112,6 +183,9 @@ _DB_TABLES = (
     "sales",
     "menu_costs",
     "shifts",
+    # 판정 로그는 증빙보다 **먼저** 온다(자식 → 부모). TRUNCATE 는 CASCADE 라 순서가
+    # 강제는 아니지만, 목록을 읽는 사람에게 의존 방향을 보여 준다.
+    "manual_check_judgments",
     "manual_checks",
     "users",
     "staff",
@@ -166,8 +240,40 @@ def _pg_available() -> bool:
         return False
 
 
+def _claim_db_or_fail(psycopg_module: Any) -> Any:
+    """이 pytest 세션이 공유 DB 를 **혼자** 쓰는지 확정한다.
+
+    🔒 반환한 연결을 **열어 둔 채로** 들고 있어야 자물쇠가 유지된다. 연결이 닫히는
+       순간 PostgreSQL 이 advisory lock 을 자동으로 푼다 — 그래서 세션 스코프 픽스처의
+       teardown 까지 살려 둔다.
+    """
+
+    lock_conn = psycopg_module.connect(_ADMIN_DSN, autocommit=True)
+    row = lock_conn.execute("SELECT pg_try_advisory_lock(%s, %s)", _DB_SESSION_LOCK).fetchone()
+    if row is not None and row[0]:
+        return lock_conn
+
+    holder = lock_conn.execute(
+        "SELECT a.pid, to_char(a.backend_start, 'HH24:MI:SS')"
+        " FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid"
+        " WHERE l.locktype = 'advisory' AND l.classid = %s AND l.objid = %s AND l.granted",
+        _DB_SESSION_LOCK,
+    ).fetchone()
+    lock_conn.close()
+    who = f"pid {holder[0]} (시작 {holder[1]})" if holder else "다른 프로세스"
+    pytest.fail(
+        f"이 공유 테스트 DB 를 {who} 가 이미 잡고 있다 — pytest 세션 둘이 겹쳤다.\n\n"
+        "  두 세션을 동시에 돌리면 한쪽의 `pg_migrated` 가 DROP SCHEMA public CASCADE 를\n"
+        "  실행해 다른 쪽이 만든 표를 통째로 지운다. 그 실패는 무관한 테스트에서 무관한\n"
+        "  모양으로 나타나므로 **코드 결함과 구별되지 않는다.**\n\n"
+        "  → 먼저 돌던 세션이 끝난 뒤 다시 돌려라. 남은 유령이면 그 pid 를 종료한다.\n"
+        "  → 병행이 꼭 필요하면 다른 DB 를 준다: STOREOS_TEST_ADMIN_DSN/APP_DSN"
+    )
+    raise AssertionError("unreachable")  # pragma: no cover - pytest.fail 이 먼저 던진다
+
+
 @pytest.fixture(scope="session")
-def pg_migrated() -> bool:
+def pg_migrated() -> Iterator[bool]:
     if not _pg_available():
         # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
         # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
@@ -180,24 +286,59 @@ def pg_migrated() -> bool:
         pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
     import psycopg
 
-    with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
-        conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
-        for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
-            conn.execute(sql_file.read_text(encoding="utf-8"))
-        # Tests exercise the final post-cutover schema.  Production activates
-        # these separately only after the previous revision is drained.
-        for sql_file in sorted(_CONTRACTS.glob("*.sql")):
-            conn.execute(sql_file.read_text(encoding="utf-8"))
-    return True
+    # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+    #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+    lock_conn = _claim_db_or_fail(psycopg)
+    try:
+        with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+            conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+            for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+                conn.execute(sql_file.read_text(encoding="utf-8"))
+            # Tests exercise the final post-cutover schema.  Production activates
+            # these separately only after the previous revision is drained.
+            for sql_file in sorted(_CONTRACTS.glob("*.sql")):
+                conn.execute(sql_file.read_text(encoding="utf-8"))
+        yield True
+    finally:
+        lock_conn.close()
+
+
+#: 121개 표 중 **행이 있는 것만** 한 번의 왕복으로 찾는다.
+#:
+#: 🔴 예전에는 테스트마다 121개를 전부 `TRUNCATE` 했다. 실측(2026-08-23):
+#:
+#:      연결 + TRUNCATE 121개   **781ms**
+#:      연결 재사용만            740ms   ← 비용은 연결이 아니라 TRUNCATE 자체다
+#:      연결만                    21ms
+#:      이 탐지 질의(빈 상태)      **2.7ms**
+#:
+#: 대부분의 테스트는 2~5개 표만 더럽힌다. 그런데 TRUNCATE 는 데이터가 없어도 표마다
+#: ACCESS EXCLUSIVE 락과 카탈로그 작업을 하므로, 나머지 116개가 순수한 낭비였다.
+#:
+#: 🔒 **통계가 아니라 `EXISTS` 다.** `pg_stat_user_tables.n_live_tup` 은 지연·근사라
+#:    더러운 표를 놓칠 수 있고, 놓치면 **테스트 격리가 조용히 깨진다** — 그 실패는
+#:    다음 테스트에서 엉뚱한 모양으로 나타난다. `EXISTS` 는 첫 행에서 멈추므로 빈 표에서
+#:    사실상 공짜이면서 정확하다.
+_DIRTY_PROBE = " UNION ALL ".join(
+    f"SELECT '{table}' WHERE EXISTS(SELECT 1 FROM {table})" for table in _DB_TABLES
+)
 
 
 @pytest.fixture
 def clean_db(pg_migrated: bool) -> bool:
-    """각 DB 테스트 전 테넌트 테이블 truncate (테스트 간 격리)."""
+    """각 DB 테스트 전 **더럽혀진** 테넌트 표만 truncate (테스트 간 격리).
+
+    ⚠️ `RESTART IDENTITY` 의 의미가 좁아졌다: 비어 있는 표는 시퀀스가 되돌지 않는다.
+       `_DB_TABLES` 중 identity/serial 을 가진 것은 `graph_checkpoints.seq` **하나**이고
+       (실측), 그 값에 의존하는 테스트는 없다. 더럽혀졌다면 예전처럼 되돌려진다.
+    """
     import psycopg
 
     with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
-        conn.execute(f"TRUNCATE {', '.join(_DB_TABLES)} RESTART IDENTITY CASCADE")
+        dirty = [row[0] for row in conn.execute(_DIRTY_PROBE).fetchall()]
+        if dirty:
+            # CASCADE 는 그대로 둔다 — 목록 밖에서 참조하는 표까지 비워야 FK 가 남지 않는다.
+            conn.execute(f"TRUNCATE {', '.join(dirty)} RESTART IDENTITY CASCADE")
     return True
 
 

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
 import { BillingPanel } from '@/components/BillingPanel';
 import { GraceBanner } from '@/components/GraceBanner';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
@@ -21,14 +22,20 @@ export const metadata: Metadata = { title: '결제 · 구독' };
 export default async function SettingsBillingPage() {
   const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
 
+  /*
+    🔴 **부제와 본문이 같은 사실을 두 번 말했다** (리뷰 A-08) — 본문 4줄 중 둘이
+       `과금 대상 12곳` / `결제가 등록돼 있습니다. 과금 대상 매장 12곳.` 이었다.
+       숫자는 본문이 상태와 함께 말하므로 부제는 이 화면이 무엇인지만 적는다.
+  */
   return (
     <AppShell
       active="settings"
       title="결제 · 구독"
-      subtitle={status ? `과금 대상 ${status.billableStores}곳` : '이용 요금과 과금 대상'}
+      subtitle="결제 상태와 과금 대상"
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      <BackLink href="/settings" label="설정" />
       {status === null ? (
         <section className="pending-wiring">
           <p className="pending-wiring-what">결제 상태를 확인하지 못했습니다.</p>

@@ -13,6 +13,7 @@
  *    그건 [D10] **이전** 문구다(§0.1). D-day 게이트는 이제 **결제**다 [D1].
  */
 
+import { BLOCKED } from '@/lib/hint-glyph';
 import Link from 'next/link';
 import { formatDday, graceState, type OnboardingStatus } from '@/lib/onboarding-status';
 
@@ -24,7 +25,7 @@ export function GraceBanner({ status }: { status: OnboardingStatus | null }) {
   if (state === 'PAYMENT_REQUIRED') {
     return (
       <div className="grace-banner grace-banner--locked" role="status" aria-label="체험·결제 상태">
-        <span aria-hidden="true">🔒</span>
+        <span aria-hidden="true">{BLOCKED}</span>
         <p>
           <b>체험 기간이 끝나 마진·재고·지원사업 기능이 잠겼어요.</b>
           {/* 🔒 [P3] — 보존을 명시한다. 잠금이지 삭제가 아니다. */}

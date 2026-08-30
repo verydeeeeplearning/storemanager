@@ -170,6 +170,48 @@ gitignore 대상이라 CI 에는 없으니 **같은 커밋이 기계에 따라 �
 `test/unit/test_live_e2e_harness_contract.py` 가 그 한 줄을 고정한다. 실 백엔드를 타는
 스위트는 §E 로 따로 있다.
 
+⚠️ **그 방어는 Playwright 가 *직접 띄운* 서버에만 걸린다**(2026-08-23 실측). 로컬은
+`reuseExistingServer: !CI` 라 :3000 에 떠 있는 것이 **무엇이든 채택**하고, 재사용 경로는
+`webServer.env` 줄을 통째로 건너뛴다. §D 로 `pnpm dev` 를 띄워 확인한 뒤 그 서버를 남기면
+그것이 `.env.local` 을 들고 있으므로 **89건 중 72건이 제품 결함처럼 실패**한다.
+셸을 죽여도 Next 자식은 안 죽으니 포트로 확인해라 — 있으면 PID 로 종료한다.
+
+```bash
+netstat -ano | grep ":3000.*LISTENING"
+```
+
+🥇 **판별은 실패 비율로 한다.** 좁은 변경이 무관한 spec 을 80% 넘게 죽이면 그것은 코드가
+아니라 환경이다. 개별 실패를 읽기 전에 이것부터 물어라.
+
+🔴 **`next build` 와 `pnpm dev` 를 번갈아 돌리면 Turbopack 캐시가 깨진다** (2026-08-25 실측).
+같은 `web/` 안에서 빌드와 dev 서버(그리고 데모용 :3200 dev 서버)를 섞어 돌리자
+`.next/dev` 의 turbo-tasks 백엔드가 **패닉**했다:
+
+```
+thread 'tokio-runtime-worker' panicked at turbopack/.../operation/mod.rs:966:13:
+Every task must have a task type TaskGuard { ... }
+```
+
+⚠️ **증상이 원인을 안 닮는다.** 테스트 쪽에는 `POST /api/test/seed` 의 `read ECONNRESET`
+으로만 보이고, **매번 다른 테스트**에서 하나씩 터진다 — 딱 "플래키" 처럼 생겼다. 더 진행하면
+dev 서버가 아예 못 뜨고 `Timed out waiting 120000ms from config.webServer` 로 끝난다.
+
+🔒 **그 `ECONNRESET` 을 재시도로 삼키지 마라.** 한 번 그렇게 고치려다 되돌렸다 — 그것은
+전송 잡음이 아니라 **dev 서버가 죽어 가고 있다는 신호**였고, 재시도는 그 신호를 정확히
+지웠을 것이다([[red-gate-hides-defects]]).
+
+⚠️ **증상 얼굴이 하나 더 있다: 테스트 표면이 404 를 준다** (2026-08-26 실측).
+`pnpm --dir web build` 뒤에 dev 스위트를 돌리자 `POST /api/test/session` 이 **404**,
+`POST /api/test/seed` 는 **매번 다른 테스트에서** `ECONNRESET` 였고 dev 서버 쪽에
+`⨯ uncaughtException: Error: aborted` 가 찍혔다. 404 는 게이트(`E2E_MOCK`)가 닫힌 것처럼
+읽혀서 **env 를 의심하게 만든다** — 실제로 `.env.local` 과 `webServer.env` 둘 다 `1` 이었다.
+범인은 `web/.next` 안에 프로덕션 산출물(`BUILD_ID`·`export-marker.json`)과 `dev/` 가 섞인 것이다.
+🥇 `web/.next` 를 지우면 낫는다(실측: 174/175 → **175/175**). **빌드는 항상 맨 마지막에** 돌린다.
+
+🥇 **스위트는 하나씩, 사이에 빌드를 끼우지 말고 돌린다.** 그렇게 하면 깨끗하다(실측:
+같은 커밋이 섞어 돌릴 때 2/6 실패, 단독으로 돌릴 때 131 전부 통과). 이미 깨졌으면
+`web/.next` 를 지우고 다시 만든다.
+
 **에이전트 트리거 (슬래시 커맨드/프롬프트):**
 - `/e2e-plan <flow|설명>` — 계획서 생성 · `/e2e-gen <spec>` — spec 생성 · `/e2e-heal [test|PR|run-url]` — 실패 수정 · `/e2e-bootstrap` — 최초 부트스트랩
 
@@ -187,6 +229,13 @@ gitignore 대상이라 CI 에는 없으니 **같은 커밋이 기계에 따라 �
 
 **자가개선 루프:** 코드 변경 → `e2e:test`/`pytest` → 실패 시 `/e2e-heal`(웹) 또는 trace/로그 진단(백엔드) → 수정 → 재실행 → green. CI도 동일 트리거로 검증.
 
+🔒 **`toBeVisible()` 은 대비를 보지 않는다** (2026-08-23 실측). 밝은 배경 위의 밝은 글자는
+요소도 있고 텍스트도 있고 Playwright 가 클릭까지 하지만 **사람 눈에만 안 보인다** —
+근태 화면의 면책 문구가 **1.34:1** 이었는데 타입체크·유닛 911·E2E 89 가 전부 초록이었다.
+어두운 프로토타입 셸에서 밝은 제품 셸로 옮겨 오며 색이 따라온 것이 원인이다.
+`e2e/tests/readable-surfaces.spec.ts` 가 표면 20장을 열어 **대비비로** 잰다(약 17초).
+⚠️ **새 표면을 만들면 그 목록에 한 줄 더한다** — 없는 화면은 검사되지 않는다.
+
 🔴 **`web/` 를 만졌으면 웹 스위트를 돌려라 — 백엔드 pytest 는 그것을 대신하지 않는다**(2026-08-18 실측).
 BFF 를 강화한 커밋 하나가 웹 가드와 픽스처를 동시에 무효화했는데, 백엔드만 돌리며 **6번의 push**
 동안 몰랐다. 게다가 CI 의 `e2e` 잡은 가드 스텝이 앞에서 죽으면 **Playwright 를 아예 실행하지
@@ -197,6 +246,137 @@ BFF 를 강화한 커밋 하나가 웹 가드와 픽스처를 동시에 무효�
 pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs
 ```
 ⚠️ 마지막 것은 **`node --test` 전용 `.mjs`** 라 vitest 가 안 집는다 — 따로 부르지 않으면 안 돈다.
+
+🔴 **공용 UI 를 바꾸면 스위트가 **셋** 다 낡는다 — 하나만 돌리면 나머지 둘이 조용하다**
+(2026-08-25 실측). 카드 목록을 표로 바꾼 묶음에서 `pnpm run e2e:test` 를 초록으로 만들고
+끝냈는데, 같은 DOM 을 이름으로 붙잡는 스위트가 둘 더 있었다:
+
+| 스위트 | 무엇을 지키나 | 그때 상태 |
+|---|---|---|
+| `pnpm run e2e:test` | fixture 기반 제품 flow | 초록으로 만들었다 |
+| `pnpm run e2e:demo` | **시연 대본** — 실 DB 읽기 전용 | **19건 빨강** (아무도 안 돌렸다) |
+| `pnpm run e2e:rehearsal` | 시연 릴레이 쓰기 flow | 미실행 |
+| `pnpm run e2e:live` | **실 백엔드 관통** — 등록·마진·초대·근무표·지원사업 | 미실행 |
+| `pnpm run e2e:qa` | QA 라운드(api·frontend 46장·**a11y axe**) — 2026-08-30 에 스크립트를 붙였다 | 그때까지 **한 번도 안 돌았다** |
+
+⚠️ `e2e:demo`·`e2e:live` 는 CI 에 없고 실 Postgres 를 전제하므로 **손으로 부르지 않으면
+영원히 조용하다.**
+
+🔴 **`e2e:demo` 의 선행 조건은 §D 두 명령이 아니다** (2026-08-30 실측). 네 개의 벽을
+차례로 넘었고 **넷 다 증상이 원인을 안 닮았다** — 아래 순서를 그대로 따르면 넘어간다.
+
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/migrate_storeos.py
+```
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/setup_storeos_checkpointer.py
+```
+```bash
+uv run python scripts/seed_local_dev.py
+```
+그다음 §D 의 dev API 를 **8080 에** 띄운 채로:
+```bash
+DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run --env-file .env python scripts/seed_cheongsolro9_demo.py
+```
+
+| 벽 | 화면·로그가 말한 것 | 진짜 원인 |
+|---|---|---|
+| ① `storeos_dev` 미마이그레이션 | — | **아무도 안 한다**(pytest 의 `storeos` 만 자동이다) |
+| ② 체크포인터 미설치 | `/tick 500` · 브리핑 *"자동 처리 중 0"* | `relation "checkpoints" does not exist` — §D 에 이 명령이 **없었다** |
+| ③ `--env-file .env` 만 붙임 | `PermissionDenied: platform service identity is unavailable` | `.env` 의 **hosted DSN** 이 시드의 `os.environ.setdefault` 를 이긴다. 진짜 원인은 `except Exception` 이 지운다 |
+| ④ 실패한 run 이 남음 | `살아 있는 run 이 이미 있다 — 새로 만들지 않는다` | 재시드가 막힌다 → `reset_demo_runs.py` (`STOREOS_SERVICE_DSN`·`DATABASE_URL` 필수) |
+
+🔒 ③ 이 특히 위험하다 — **DSN 을 명시하면 `--env-file` 을 이긴다**(실측). 모델 키는
+`.env` 에서 받아야 하므로 둘을 함께 준다. `.env` 만 주면 시드가 **hosted 를 향한다.**
+
+🥇 **시드는 `EXIT=0` 을 요구하라.** 부분 성공이 `EXIT=1` 로 끝나는데 화면 대부분은 이미
+채워져 있어서, 그대로 스위트를 돌리면 *"에이전트가 한 일이 없다"* 로 보인다.
+
+🔴 **`e2e:qa` 는 자기 DB(`storeos_qa`)를 쓰고, 그 DB 는 아무도 만들어 주지 않는다**
+(2026-08-30 실측 — 그래서 이 스위트가 한 번도 돌지 못했다). 한 번만 하면 된다:
+
+```bash
+docker exec "$(docker ps --filter publish=5433 --format '{{.Names}}' | head -1)" psql -U postgres -tAc "CREATE DATABASE storeos_qa"
+```
+⚠️ 컨테이너 **이름을 박지 마라** — 이 기계에서 5433 을 서비스하는 것은 `storeos-test-pg`
+지만 다른 기계에서는 `storeos-db` 다. 이름을 박았다가 `e2e:rehearsal` 이
+*"container … is not running"* 으로 죽고 **뒤 7건이 실행조차 되지 않은** 적이 있다.
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa uv run python scripts/migrate_storeos.py && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa uv run python scripts/setup_storeos_checkpointer.py
+```
+```bash
+uv run python scripts/seed_local_dev.py postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa && uv run python scripts/seed_qa_foreign_tenant.py
+```
+그다음 **8300 에 dev API 를 띄운 채로** 동적 라우트 ID 를 심는다(이것만 API 를 탄다):
+```bash
+LOCAL_DEV_API_PORT=8300 DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_qa STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa STOREOS_PHONE_HASH_PEPPER=qa-only-pepper-at-least-16-chars uv run --env-file .env python scripts/run_local_dev_api.py
+```
+```bash
+uv run python scripts/seed_qa_screens.py
+```
+⚠️ 심고 나면 그 API 를 **내려라** — 설정이 `reuseExistingServer: false` 로 자기 것을 띄운다.
+
+🔒 `seed_local_dev.py` 는 `storeos_qa` 를 **허용한다**(`LOCAL_DEV_DATABASES` 는 셋이다).
+한때 docstring 만 *"`storeos_dev` 로 끝나지 않으면 거부"* 라고 적어 두어 **불가능해
+보였다** — 산문이 가드보다 좁아도 결과는 같다: 사람이 못 하는 일이라고 믿는다.
+
+🔴 **그 표에 `e2e:live` 가 없어서 같은 일이 한 번 더 일어났다** (2026-08-29 실측).
+디자인 리뷰 리메디에이션(`4836764`)이 접근성 개선으로 외부 링크의 접근 이름을
+`{제목} — 공고 원문 보기 (새 창)` 로 바꿨는데(A-25), 그 이름이 제목을 **포함**하는 바람에
+`e2e/live/tests/11-grants.spec.ts` 의 `getByRole('link', { name: 제목 })` 이 **두 개**를
+잡아 strict mode 위반이 됐다. 제품은 옳고 spec 이 낡은 것인데, 그 커밋을 넣을 때
+`e2e:live` 를 아무도 부르지 않아 **엿새 동안 몰랐다.**
+⚠️ 증상이 원인을 안 닮는다 — 실패 메시지는 *"element not found"* 가 아니라
+*"resolved to 2 elements"* 였고, 그 뒤 단계 전부는 **실행된 적이 없었다**
+([[red-gate-hides-defects]]). 고친 뒤 그 사슬(동의→준비 시작→준비실→중단)이 처음
+관통했다 — **40 passed**.
+🔒 `test/harness/test_e2e_suite_registry.py` 가 이제 이 표를 지킨다: 루트의
+`playwright*.config.ts` 는 **전부 이 표에 이름이 있어야 한다.** 새 스위트를 만들면
+표가 함께 자라거나 빨개진다.
+그리고 그 19건 중 10건이 60초 타임아웃이었다 — 뒤 단계는 *"실패"* 가 아니라 **실행된 적이
+없었고**, 셀렉터를 고치자 그 뒤에서 새 실패 4건이 드러났다(`red-gate-hides-defects`).
+
+🔒 **데모·리허설은 이제 스스로 출발 상태를 만든다** (2026-08-25). 두 설정 모두
+`reset` 프로젝트가 `auth` **앞**에 서고, `scripts/reset_demo_runs.py` 가 ① 버려진 run 취소
+② **실행 아티팩트 핀 갱신** ③ 스위트가 만든 케이스·마진 관찰·근무표 정리를 한다.
+시드가 만든 3건은 `source_ref` 접두사로 갈라 **건드리지 않는다**.
+
+🔴 **그전에는 리허설을 두 번 돌릴 수 없었고, 막힌 자리 넷이 전부 제품 결함처럼 생겼다:**
+
+| 화면이 말한 것 | 진짜 원인 |
+|---|---|
+| `고를 수 있는 주가 없습니다` | 주기는 주 단위로 유일 — 지난 실행이 이미 만들었다 |
+| `이미 8월 25일 14:28 에 기록한 근거입니다` | 오늘 근거는 하루 한 번 |
+| `집행 연결이 열리지 않았습니다 — 실행 연결 없음` | **소스를 한 줄 고치면** `model_versions` 의 `executable_digest` 핀이 낡는다 |
+| 브리핑에 `자동 처리 중 1` | 지난 실행이 남긴 `graph_runs` 한 줄 |
+
+🔒 그 셋째가 특히 위험하다 — `storeos_dev` 에는 핀을 갱신하는 것이 **하나도 없었다**
+(라이브 리셋에만 있었다). 백엔드를 만진 다음 리허설이 빨개지면 **먼저 핀을 의심하라.**
+`test/unit/test_live_e2e_harness_contract.py` 가 두 리셋의 책임 목록을 고정한다.
+
+⚠️ **`ECONNRESET` 는 "캐시가 찬 첫 실행" 에서 나온다** (2026-08-25 실측 2회).
+워커 11개가 두드리는 동안 dev 서버가 `/api/test/seed` 를 **처음 컴파일**하느라 한 요청이
+끊긴다 — 그래서 **매번 다른 테스트**에서 하나씩 터져 플레이크처럼 보인다.
+
+조건은 두 가지다. 둘 다 실측했다:
+1. `web/.next` 를 지운 직후
+2. **직전 실행이 다른 설정이었을 때** — `e2e:demo`(env·포트가 다르다) 다음에 `e2e:test`
+
+🔒 두 번 다 **곧바로 다시 돌리자 134/134** 였다. 그래도 재시도로 삼키지 마라 —
+그것은 전송 잡음이 아니라 *"서버가 아직 준비되지 않았다"* 는 신호이고, 같은 신호가
+[[red-gate-hides-defects]] 에서 dev 서버가 죽어 가는 것을 알려 준 적이 있다.
+
+🥇 **표 선택자는 `e2e/fixtures/table.ts` 하나가 소유한다** (`rows()` · `nameCell()` · `actionCell()`).
+같은 표현을 spec 마다 손으로 적으면 다음 재설계 때 **절반만 고쳐지고 둘 다 맞아 보인다.**
+`e2e/specs/*.md` 계획서도 함께 고친다 — 거기서 spec 을 생성하면 낡은 선택자가 되살아난다.
+
+🔒 **SVG 스프라이트의 `<title>` 은 사용자 표면이다.** 스크린리더가 읽고 툴팁으로 뜨는데
+**눈으로는 안 보여서** 화면을 아무리 봐도 낡은 이름을 못 찾는다 — `ic-shield` 가 은퇴한 화면
+이름 `정책 · 위임` 을 계속 말하고 있었다. 게다가 스프라이트는 셸에 먼저 주입되므로
+`getByText(...).first()` 가 **항상 그 hidden `<title>` 을 집는다**(원인이 증상을 안 닮는다).
+`web/lib/no-jargon.test.ts` 가 이제 그것을 센서로 잡고, 선택자 쪽은
+`.filter({ visible: true })` 로 피한다. 🔴 `IconSprite.tsx` 는 **생성물**이다 —
+원본 `prototypes/데모웹앱/아이콘/*.svg` 를 고치고 `node scripts/build-icon-sprite.mjs` 로 다시 만든다.
 
 ### C. 프론트 ↔ 백엔드 관통 스모크 — **A·B 둘 다 그린이어도 미검증인 구간**
 
@@ -264,6 +444,17 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN
 `DROP SCHEMA public CASCADE` 를 실행할 수 있다. `storeos_dev` 를 따로 쓴다.
 ⚠️ `tenant_memberships` 가 없으면 브리핑은 **빈 화면이 아니라 403** 이다.
 
+🔴 **`graph_runs` 생산자는 이 두 명령이 함께 켠다** (2026-08-22, PLAN_54 C3 Phase 5).
+`run_local_dev_api.py` 가 artifact manifest 를 조립해 심고(`enable_local_run_producer`),
+`seed_local_dev.py` 가 라우트(`model_versions`)와 예산(`tenant_policies`)을 넣는다.
+**셋 중 하나만 빠져도 증상이 다르다** — manifest 가 없으면 `build_product_workflow_gateway()`
+가 조용히 `None` 이고, 있는데 라우트가 없으면 **서고 나서 첫 사용에 죽는다.** 둘 다
+브리핑에서는 *"자동 처리 중 0"* 한 문장으로 보인다(= "에이전트가 보고 없었다" 가 아니라
+**"한 번도 돌지 않았다"**).
+⚠️ MCP·샌드박스가 꺼진 로컬에는 없는 도구가 9개 있어 `allowed_tools` 에서 빠진다 —
+시드가 그 목록을 출력한다. 카탈로그 이름을 그대로 넣으면 run 생성이 통째로 거부된다
+(`tenant policy tool 'mcp_notify' is unknown`).
+
 🔒 `scripts/run_local_dev_api.py` 는 **인증을 우회한다.** 배포 이미지에 실리지 않고
 (Dockerfile 이 `scripts/` 를 파일 단위로만 복사), `APP_ENV=prod` 면 **조립 시점에** 죽고,
 지정 토큰 하나만 통과한다. `test/unit/test_local_dev_api_guard.py` 가 셋을 고정한다 —
@@ -281,7 +472,11 @@ A 는 fixture 를 검증하고 C·D 는 배선이 도는지를 본다. 이 스�
 pnpm run e2e:live
 ```
 
-**선행 조건** — `storeos_dev` 가 마이그레이션·시드된 상태(§D 의 두 명령). 그리고
+**선행 조건** — **`storeos_live`** 가 마이그레이션·시드된 상태(§D 의 두 명령을 그 DB 로).
+🔴 `storeos_dev` 가 아니다(2026-08-22 개정, PLAN_54 C4 Phase 2). 이 스위트의 리셋은
+구독과 F05 근거를 **테넌트 단위로** 지우므로 같은 DB 에 데모 시드가 있으면 파괴한다 —
+실제로 두 번 파괴했고, `reset_live_e2e.guard_foreign_stores` 가 이제 그것을 막는다.
+정본은 `playwright.live.config.ts` 의 두 DSN 상수다. 그리고
 🔴 **떠 있는 `pnpm dev` 를 먼저 멈춰야 한다** — Next 16 은 같은 디렉터리에 dev 서버 두
 개를 거부한다(포트가 달라도). 하네스는 **자기 서버 2개를 직접 띄운다**(Next 3100 · API 8100).
 
@@ -291,6 +486,15 @@ pnpm run e2e:live
 | 거절 분기(유사 매장 · 미결제 · 결제 거절) | `01-registration-guards.spec.ts` |
 | 완주(폼 → 지도 → 결제 → commit → `STORE_ACTIVE`) | `02-registration-completion.spec.ts` |
 | 결제 후에야 도달하는 분기(`map_not_confirmed` · 과금 대상 증가) | `03-paid-tenant-guards.spec.ts` |
+| 마진 직접입력 → 실 Postgres → 계산 결과 | `04-margin-completion.spec.ts` |
+| 초대 발급 → **다른 사람**이 수락 → 세 행 + 점주 명부에 등장 | `05-invitation-completion.spec.ts` |
+| 등록 여정이 이력으로 남는가 · 점주가 `/work` 를 열면 [M5 Exit ③] | `06-registration-history.spec.ts` |
+| 점검 목록 → 상세 → 증빙 · 업무 지시 · **다점포 격리** | `07-operations-and-tasks.spec.ts` |
+| 근무 주기 → 직원 입력 → 확정 승인 요청 → 급여 | `08-schedule-and-payroll.spec.ts` |
+| 점검·재고 · 캠페인 · 지원사업 | `09-checklist-and-inventory` · `10-campaigns` · `11-grants` |
+| **브리핑**(제품의 정문) — 저하 문구가 뜨지 않는가 | `12-briefing.spec.ts` |
+| **B등급 화면 전수** 21장 — 제목 + 그 화면 **자신의** 저하 문구 0건 | `13-screen-sweep.spec.ts` |
+| 문의 등록 → 목록 → 상세 · 직원 사고 접수 → 점주 목록 → 상세 | `14-cases-and-incidents.spec.ts` |
 
 🔒 **파일명의 숫자가 상태 설계다.** `workers: 1` 직렬이고 결제는 **테넌트 단위 sticky** 라,
 `01`(미결제 전제)이 `02`(결제를 켠다)보다 먼저 돌아야 한다. `03` 은 그 반대를 전제한다.
@@ -301,6 +505,34 @@ pnpm run e2e:live
 
 🔒 **출발 상태는 시작 시 리셋한다**(`scripts/reset_live_e2e.py`, teardown 아님). 크래시한
 실행은 뒤처리를 하지 않으므로, 뒤에서 치우면 다음 실행의 초록이 **운에 대한 진술**이 된다.
+
+🔴 **마이그레이션을 만들었으면 `storeos_live` 를 다시 migrate 한다** (2026-08-29 실측).
+`storeos`(pytest)는 `pg_migrated` 가 알아서 하지만 **`storeos_live`·`storeos_dev` 는
+아무도 안 한다.** 새 컬럼을 쓰는 코드로 이 스위트를 돌리자 서버가
+`psycopg.errors.UndefinedColumn` 을 **296번** 냈는데 결과는 **40 passed** 였다.
+
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/migrate_storeos.py
+```
+
+🔴 **체크포인터는 마이그레이션이 아니다 — 따로 설치한다** (2026-08-30 실측).
+`storeos_live` 는 96개 마이그레이션이 전부 적용된 상태였는데 `checkpoints` 테이블이
+**없었다**(`storeos_dev` 도 같았다). 그러면 `/tick` 이 500 이고 브리핑은
+*"자동 처리 중 0"* 한 문장만 말한다 — *"에이전트가 볼 것이 없었다"* 로 읽히지만 실제는
+**한 번도 돌지 못한 것**이다([[zero-firings-looks-like-idle]]).
+
+```bash
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/setup_storeos_checkpointer.py
+```
+
+🥇 **왜 초록이었나 — 둘이 겹쳤다.** ① `/today`(브리핑)를 여는 spec 이 **0건**이었다:
+제품의 정문에 실 백엔드 커버리지가 없었다. ② 화면이 **잘 저하됐다** — `BriefingBoard`
+가 *"실시간 운영 브리핑 연결을 기다리고 있어요"* 를 그린다. 옳은 저하지만 그래서
+*"기다리는 중"* 과 *"백엔드가 깨졌다"* 가 같은 화면이 된다
+([[graceful-degradation-hides-a-500]]).
+🔒 `e2e/live/tests/12-briefing.spec.ts` 가 이제 그 저하 문구를 `toHaveCount(0)` 으로
+단언한다 — 브리핑 조립이 엮는 표 여섯의 배선을 그 spec 하나가 지킨다.
+⚠️ **종료 코드만 보지 마라**: `grep -c "Traceback"` 로 `[WebServer]` 로그를 함께 센다.
 
 ⚠️ **이 스위트는 CI 에서 돌지 않는다**(결정 2026-08-20). 대신 상시 도는
 `test/unit/test_live_e2e_harness_contract.py` 가 하네스가 의존하는 *사실*을 고정한다 —
@@ -316,7 +548,9 @@ pnpm run e2e:live
 ## 테스트 자산 위치
 - 웹: 테스트 `e2e/tests/*.spec.ts`, 계획서 `e2e/specs/*.md`, 픽스처 `e2e/fixtures/*`, 스모크 `e2e/selftest/*`.
 - 백엔드: `test/{unit,integration,security,e2e,readiness}/`, 계약(contract-first) `src/domain/interfaces/ports/` 패키지(import 표면 `src.domain.interfaces.ports`), 페이크 `test/fakes.py`, 픽스처 `test/conftest.py`.
-- ⚠️ 백엔드 활성 RED 스텁은 **2026-08-15 기준 0개**다(PLAN_46 Phase 1의 RED 2건은 Phase 2·3 배선으로 해소 — 정본 인벤토리는 `TESTING.md`). 신규/미래 workstream이 `@pytest.mark.awaiting_impl`을 추가하면 `src/` 구현과 동시에 마커를 제거하며 GREEN으로 전환한다(플랜의 RED→GREEN 단계).
+- ⚠️ 백엔드 활성 RED 스텁은 **2026-08-30 기준 1개**다 — `test/readiness/test_prod_assembly.py::test_prod_assembly_succeeds_with_reviewed_artifacts`(PLAN_60 P1.4, 결제 벤더 결정 대기).
+  🔴 **그 1건이 이 제품의 종착점(T1)이라 특별히 중요하다.** *"`APP_ENV=prod` 로 앱이 조립된다"* 는 문장은 `awaiting_impl` 로 **자동 skip** 되므로 **아직 한 번도 초록이었던 적이 없다.** 지금 활성인 것은 그 반대를 고정하는 `test_payment_adapter_is_the_first_code_gap`(*"조립이 `PAYMENT_GATEWAY_VENDOR` 에서 막힌다"*)이고, 매니페스트가 그 둘을 `release_claim_allowed` 로 갈라 둔다 — 공백 등재는 **초록이 곧 미준비**라 게이트가 자기 반대를 증거로 쓰면 안 되기 때문이다.
+  ⚠️ 2026-08-15~08-29 사이에는 0개였다(PLAN_46 Phase 1의 RED 2건은 Phase 2·3 배선으로 해소). 정본 인벤토리는 `TESTING.md`. 신규/미래 workstream이 `@pytest.mark.awaiting_impl`을 추가하면 `src/` 구현과 동시에 마커를 제거하며 GREEN으로 전환한다(플랜의 RED→GREEN 단계).
 - 에이전트 역할: planner / generator / healer (`.claude/agents/`).
 - 스킬: playwright-cli, trace-debug, e2e-debug, flaky-prevention (`.claude/skills/`).
 - **에이전트 설정 동기화(불변식)**: `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **동일한 계층 구조와 내용을 미러**해야 Claude Code·Codex 양쪽에서 동일하게 동작한다. 즉 `.codex/prompts/` 트리 = `.claude/` 트리 — 같은 하위 디렉터리(`agents/`·`commands/`·`skills/<name>/SKILL.md`)에 같은 상대경로·같은 내용으로 둔다(flat 금지). 한쪽을 추가/수정/삭제하면 다른 쪽도 **같은 경로로** 반영한다. 단일 출처 지침은 CLAUDE.md(→ `@AGENTS.md`)로 두 에이전트가 공유한다. **이 미러 불변식은 `test/harness/test_harness_selfcheck.py`의 미러 센서가 코드로 강제한다**(트리 parity + 바이트 동일; 발산 시 CI 머지 차단).

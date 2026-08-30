@@ -104,7 +104,7 @@ def test_the_dev_owner_is_not_pinned_to_a_single_store() -> None:
     assert module.DEV_STORE_ID, "시드가 참조하는 첫 매장 id 가 사라졌다"
 
 
-def test_only_the_fixed_token_passes() -> None:
+def test_only_the_fixed_tokens_pass() -> None:
     """🔒 3겹 — "아무 토큰이나 통과"가 아니다. 나머지는 기존 401 경로를 탄다."""
     module = _load()
     resolve = module.build_local_dev_identity_resolver({"APP_ENV": "dev"})
@@ -114,9 +114,41 @@ def test_only_the_fixed_token_passes() -> None:
         "not-the-token",
         module.DEV_BEARER_TOKEN + "x",
         "Bearer " + module.DEV_BEARER_TOKEN,
+        module.DEV_INVITEE_TOKEN + "x",
     ]:
         with pytest.raises(jwt.InvalidTokenError):
             resolve(rejected)
+
+
+def test_the_joined_staff_gets_a_tenant_scoped_identity() -> None:
+    """🔴 **직원 화면은 이것 없이 로컬에서 열리지 않는다** (PLAN_54 C6 Phase 7).
+
+    `/work/schedule` 은 `/api/stores` → `/api/schedules/me` 순으로 부르는데, 초대 토큰이
+    product 신원을 못 받으면 첫 호출이 401 로 죽고 화면에는 *"근무표를 불러오지
+    못했습니다"* 만 뜬다 — 인증 실패가 **장애**처럼 보인다. 그 상태에서 C6 Phase 3 이 연
+    직원 입력 창은 만들어진 뒤 한 번도 브라우저에서 열린 적이 없었다.
+
+    🔒 운영과 같은 모양이다 — 합류가 끝나면 그 사람은 테넌트·`role=staff` 가 실린 JWT 로
+       같은 문을 지난다. user-scope 해석기가 두 토큰을 받는 것과 같은 이유다.
+    """
+
+    module = _load()
+    resolve = module.build_local_dev_identity_resolver({"APP_ENV": "dev"})
+
+    staff = resolve(module.DEV_INVITEE_TOKEN)
+    assert staff.actor_id == module.DEV_INVITEE_ACTOR_ID
+    assert staff.tenant_id == module.DEV_TENANT_ID
+    # 🔒 **권한을 넓힌 것이 아니다.** 역할이 `owner` 로 새면 직원 토큰이 점주 문을 지난다.
+    assert staff.role == "staff", "합류자가 점주 권한을 받았다 — RBAC 게이트가 무의미해진다"
+    # 🔒 두 신원이 **다른 사람**이어야 한다. 같으면 직원 화면이 점주 데이터를 본다.
+    assert staff.actor_id != resolve(module.DEV_BEARER_TOKEN).actor_id
+    # 🔴 **직원은 매장 범위다** — 점주가 `None` 인 것과 반대이고, 둘 다 운영 모양이다.
+    #    `schedules._self_access` 가 `identity.store_id != store_id` 를 직접 비교하므로
+    #    `None` 이면 직원 창이 열리는 즉시 403 이 되고, 화면에는 그것이 *"이 매장의
+    #    근무표를 볼 권한이 없습니다"* 로 보여 초대가 잘못된 것처럼 읽힌다.
+    assert staff.store_id == module.DEV_STORE_ID, (
+        "직원이 매장 범위가 아니다 — 자기 창이 403 이 된다"
+    )
 
 
 def test_connector_flags_stay_off() -> None:
@@ -135,3 +167,177 @@ def test_connector_flags_stay_off() -> None:
         assert flags.enabled(name) is False, f"{name} 이 켜져 있다"
     for name in PLAN40_FEATURE_FLAGS:
         assert flags.enabled(name) is True, f"{name} 이 꺼져 있어 화면이 준비 중으로 뜬다"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 초대받는 사람 — user-scope 신원 (PLAN_54 C4 Phase 2)
+# ─────────────────────────────────────────────────────────────────────────────
+def test_the_dev_entrypoint_can_supply_an_invitee_who_has_no_tenant_yet() -> None:
+    """🔴 로컬에는 **초대받을 사람이 존재할 수 없었다** (실측 2026-08-22).
+
+    수락 라우트는 `invitee(request)` 로 **user-scope** 신원을 요구한다 — 수락자는 아직
+    테넌트가 없어서 tenant-scope 문을 지날 수 없기 때문이다(그것이 초대의 정의다).
+    그런데 `run_local_dev_api` 는 product(tenant-scope) 해석기 **하나만** 넘겼고,
+    `create_app` 은 나머지를 실 Supabase 해석기로 채운다. 즉 로컬에서는 수락 요청이
+    반드시 인증에서 죽는다.
+
+    그래서 초대→수락 사슬이 **브라우저로 한 번도 걸어진 적이 없다.** 백엔드 HTTP 테스트
+    21개가 초록인 채로 그랬다 — 그 테스트들은 해석기를 직접 주입하기 때문이다.
+    """
+    module = _load()
+
+    resolve = module.build_local_dev_user_scope_resolver({"APP_ENV": "dev"})
+    invitee = resolve(module.DEV_INVITEE_TOKEN)
+
+    assert invitee.actor_id == module.DEV_INVITEE_ACTOR_ID
+    # 🔒 **점주와 다른 사람이어야 한다.** 같으면 수락이 `already_in_another_tenant` 로
+    #    막히고, `users.tenant_id` 는 NOT NULL 단일값이라 **되돌릴 수 없다.**
+    assert module.DEV_INVITEE_ACTOR_ID != module.DEV_ACTOR_ID
+    assert module.DEV_INVITEE_TOKEN != module.DEV_BEARER_TOKEN
+    # 🔒 담을 자리가 없어야 한다 — `UserScopeIdentity` 는 `actor_id` 뿐이다.
+    assert not hasattr(invitee, "tenant_id")
+
+
+def test_the_owner_is_also_a_valid_user_scope_caller() -> None:
+    """🔒 운영과 **같은 모양**이다 — 하나의 verifier 가 두 스코프를 모두 검증한다.
+
+    점주 토큰이 user-scope 에서 거부되면 로컬만 운영과 다른 모양이 되고, 그 차이는
+    로컬에서만 나는 결함이 된다(`DEV_ACTOR_ID` 가 uuid 가 아니어서 생겼던 결함과 같다).
+    """
+    module = _load()
+
+    resolve = module.build_local_dev_user_scope_resolver({"APP_ENV": "dev"})
+
+    assert resolve(module.DEV_BEARER_TOKEN).actor_id == module.DEV_ACTOR_ID
+
+
+def test_the_invitee_resolver_refuses_to_assemble_in_production() -> None:
+    """🔒 우회 문이 하나 늘었으면 가드도 같이 늘어야 한다."""
+    module = _load()
+
+    for env in ({"APP_ENV": "prod"}, {"APP_ENV": "production"}):
+        with pytest.raises(module.LocalDevResolverInProduction):
+            module.build_local_dev_user_scope_resolver(env)
+
+
+def test_only_the_two_fixed_tokens_pass_user_scope() -> None:
+    """🔒 "아무 토큰이나 통과" 가 아니다 — 나머지는 기존 401 경로를 탄다."""
+    module = _load()
+    resolve = module.build_local_dev_user_scope_resolver({"APP_ENV": "dev"})
+
+    for rejected in ["", "not-the-token", module.DEV_INVITEE_TOKEN + "x", "Bearer x"]:
+        with pytest.raises(jwt.InvalidTokenError):
+            resolve(rejected)
+
+
+def test_the_app_actually_injects_the_invitee_resolver() -> None:
+    """🔴 빌더만 있고 주입이 없으면 로컬 수락은 여전히 죽는다.
+
+    이 레포가 세 번 겪은 *"배선이 있다 ≠ 배선이 돈다"* 의 자리다 — `create_app` 은
+    인자가 없으면 **조용히** 실 Supabase 해석기로 채운다(없으면 `None`).
+    """
+    import ast
+
+    source = _SCRIPT.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    builder = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "build_local_dev_app"
+    )
+    body = ast.get_source_segment(source, builder) or ""
+    assert "user_scope_resolver=build_local_dev_user_scope_resolver()" in body, (
+        "로컬 조립이 초대 수락 해석기를 주입하지 않는다 — 수락 요청이 인증에서 죽고, "
+        "화면에는 '초대를 수락할 수 없습니다' 로만 보인다."
+    )
+
+
+def test_the_invitation_surface_is_reachable_without_supabase() -> None:
+    """🔴 **초대 화면 전체가 로컬에서 503 이었다** (실측 2026-08-22, 라이브 E2E 로 발견).
+
+    `build_invitation_acceptance_service()` 는 서비스 DSN 뿐 아니라 `SUPABASE_URL` 과
+    서비스 롤 키를 요구한다 — 수락이 인증 디렉터리에 `app_metadata` 를 적어야 하기
+    때문이고, 그 요구 자체는 옳다(적지 않으면 DB 에는 직원인데 토큰은 영원히 그 사실을
+    모르는 계정이 남는다).
+
+    그런데 로컬에는 Supabase 가 없다. 그래서 조립이 `None` 이고 라우트가 503 을 주며,
+    화면에는 *"초대장을 확인하지 못했습니다"* 만 뜬다 — **미리보기조차** 열리지 않는다.
+
+    ⚠️ 이 결함은 유닛·통합 테스트가 볼 수 없다. 그것들은 서비스를 직접 주입하기 때문이다.
+       브라우저로 한 번 걸어 보고서야 나왔다.
+    """
+    module = _load()
+
+    monkeypatch = pytest.MonkeyPatch()
+    try:
+        monkeypatch.setenv(
+            "STOREOS_SERVICE_DSN", "postgresql://postgres@127.0.0.1:5433/storeos_dev"
+        )
+        service = module.build_local_dev_invitation_acceptance({"APP_ENV": "dev"})
+    finally:
+        monkeypatch.undo()
+    assert service is not None, "로컬 초대 수락 서비스가 조립되지 않는다"
+
+
+def test_a_missing_service_dsn_fails_loudly_instead_of_becoming_a_503() -> None:
+    """🔒 조용히 `None` 을 돌려주면 화면에는 다시 *"확인하지 못했습니다"* 만 뜬다.
+
+    무엇이 없는지 **기동 시점에** 말하는 편이 낫다 — 그 문구를 보고 고칠 수 있다.
+    """
+    module = _load()
+
+    monkeypatch = pytest.MonkeyPatch()
+    try:
+        for name in ("STOREOS_SERVICE_DSN", "SUPABASE_SERVICE_DSN"):
+            monkeypatch.delenv(name, raising=False)
+        with pytest.raises(SystemExit, match="STOREOS_SERVICE_DSN"):
+            module.build_local_dev_invitation_acceptance({"APP_ENV": "dev"})
+    finally:
+        monkeypatch.undo()
+
+
+def test_the_local_directory_records_instead_of_calling_a_vendor() -> None:
+    """🔒 **대역은 실물과 같은 봉쇄 의미를 가져야 한다.**
+
+    로컬 디렉터리는 Supabase 를 부르지 않는다. 그렇다고 아무 말 없이 성공만 하면, 실물이
+    막는 것을 대역이 통과시켜 테스트가 실물보다 관대해진다. 여기서는 **받은 값을 남기고**,
+    그 값이 그대로 토큰 신원이 되는지를 위 해석기 테스트가 따로 확인한다.
+    """
+    module = _load()
+
+    directory = module.LocalDevAuthDirectory()
+    directory.assign_tenant(
+        actor_id=module.DEV_INVITEE_ACTOR_ID,
+        tenant_id=module.DEV_TENANT_ID,
+        role="staff",
+        store_id=module.DEV_STORE_ID,
+    )
+
+    assert directory.assignments == [
+        (module.DEV_INVITEE_ACTOR_ID, module.DEV_TENANT_ID, "staff", module.DEV_STORE_ID)
+    ]
+
+
+def test_the_local_invitation_service_refuses_to_assemble_in_production() -> None:
+    """🔒 이것도 인증 우회 문이다 — 같은 3겹 가드를 받는다."""
+    module = _load()
+
+    for env in ({"APP_ENV": "prod"}, {"APP_ENV": "production"}):
+        with pytest.raises(module.LocalDevResolverInProduction):
+            module.build_local_dev_invitation_acceptance(env)
+
+
+def test_the_app_injects_the_local_invitation_service() -> None:
+    """🔴 `create_app` 은 인자가 없으면 **조용히** 실 Supabase 빌더로 채운다(→ None → 503)."""
+    import ast
+
+    source = _SCRIPT.read_text(encoding="utf-8")
+    builder = next(
+        node
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.FunctionDef) and node.name == "build_local_dev_app"
+    )
+    body = ast.get_source_segment(source, builder) or ""
+    assert "invitation_acceptance=build_local_dev_invitation_acceptance()" in body, (
+        "로컬 조립이 초대 수락 서비스를 주입하지 않는다 — 초대 미리보기·수락이 503 이다."
+    )

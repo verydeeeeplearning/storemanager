@@ -14,9 +14,15 @@ if str(ROOT) not in sys.path:
 from scripts.migrate_storeos import apply_migrations  # noqa: E402
 from src.infrastructure.app_env import is_prod  # noqa: E402
 
-CONTRACT_FILE = (
-    ROOT / "src/infrastructure/persistence/contracts/0048_runtime_executable_digest_contract.sql"
-)
+CONTRACTS_DIR = ROOT / "src/infrastructure/persistence/contracts"
+
+#: 🔴 **디렉터리를 통째로 적용한다** (PLAN_54 C3 Phase 2). 예전에는 파일 하나(`0048`)를
+#:   상수로 박아 뒀는데, 그러면 새 contract 파일을 만들어도 **프로덕션에서 영영 적용되지
+#:   않는다** — 그리고 그 부재는 오류가 아니라 침묵이다(테스트 fixture 는 디렉터리를 통째로
+#:   적용하므로 로컬은 초록인 채로 남는다). 이 레포가 여러 번 겪은 "읽는 곳은 있는데 쓰는
+#:   곳이 없다" 의 배포판이다.
+#: 🔒 정렬 순서로 적용한다 — cutover 는 앞 파일이 만든 상태를 전제한다.
+CONTRACT_FILES: tuple[Path, ...] = tuple(sorted(CONTRACTS_DIR.glob("*.sql")))
 
 
 def contract_dsn(env: Mapping[str, str] = os.environ) -> str:
@@ -31,7 +37,9 @@ def contract_dsn(env: Mapping[str, str] = os.environ) -> str:
 
 
 def run_contract(env: Mapping[str, str] = os.environ) -> tuple[list[str], list[str]]:
-    return apply_migrations(contract_dsn(env), (CONTRACT_FILE,))
+    if not CONTRACT_FILES:
+        raise RuntimeError(f"no contract files found in {CONTRACTS_DIR}")
+    return apply_migrations(contract_dsn(env), CONTRACT_FILES)
 
 
 def main() -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Any, Literal, NoReturn
+from typing import Annotated, Any, Literal, NoReturn
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -21,12 +21,18 @@ from src.domain.interfaces.ports import (
     MIN_HITL_APPROVAL_TIMEOUT_MS,
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
-from src.infrastructure.api.authz import is_tenant_wide
+from src.infrastructure.api.authz import is_tenant_wide, require_store_in_scope
+from src.infrastructure.api.operations import TASK_UPDATE_ROLES
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.control_plane")
 ConnFactory = Callable[[], Connection]
 _TENANT_ADMIN_ROLES = frozenset({"owner", "hq_admin"})
+# 🔒 **명부를 볼 수 있는 역할 = 초대할 수 있는 역할**(`invitations._ISSUER_ROLES`).
+#    매니저는 자기 매장에 직원을 부를 수 있으므로 거기 누가 있는지 알아야 한다 —
+#    중복 초대를 막는 것이 그 화면의 일이다. 직원·감사자에게 동료 명부는 그들의
+#    일이 아니다. 두 목록이 갈라져야 한다면 그것은 의도된 결정이어야 한다.
+_ROSTER_READER_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 
 
 class ControlPlaneNotFound(Exception):
@@ -377,6 +383,138 @@ class PostgresControlPlaneService:
                     for row in rows
                 ]
 
+    def list_members(self, identity: ProductIdentity) -> list[dict[str, Any]]:
+        """테넌트 구성원 명부 — **합류한 사람 전체**.
+
+        🔴 `list_memberships` 와 헷갈리면 안 된다. 그것은 `user_id=본인 AND role=본인역할`
+        로 걸러 **호출자 자신의 인가 근거**를 돌려주는 것이고(`StaffAccount` 가 "내 역할과
+        소속" 으로 쓴다), 이것은 명부다. 하나로 합치면 점주의 "내 계정" 화면에 남의 이름이
+        뜬다 — 그래서 엔드포인트를 나눈다.
+
+        🔒 **`staff` 를 LEFT JOIN 한다.** `staff` 행은 **초대 수락**이 만들고, 점주는 그
+        경로로 들어오지 않는다(가입이 만드는 것은 멤버십 한 행뿐이다). INNER JOIN 이면
+        점주가 자기 명부에서 사라지는데, 그것은 오류가 아니라 *"목록에 내가 없다"* 라는
+        조용한 이상이라 화면만 보고는 원인을 찾을 수 없다.
+
+        🔒 **인증 `actor_id` 를 싣지 않는다.** 화면이 필요로 하는 것은 *"이게 나인가"* 뿐이고
+        그 판정(`is_self`)은 여기서 끝낸다.
+        """
+
+        if identity.role not in _ROSTER_READER_ROLES:
+            raise PermissionDenied("reading the member roster requires an owner or manager role")
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                mine = self._active_memberships(cur, identity)
+                # 🔒 매니저는 **자기 매장만** 본다. 볼 수 있는 범위를 초대할 수 있는 범위에
+                #    맞춘다 — 다른 매장 직원·점주 계정까지 보이는 것은 무엇으로도 정당화되지
+                #    않는 확대다.
+                scoped = not is_tenant_wide(identity)
+                store_ids = sorted(
+                    {str(row["store_id"]) for row in mine if row["store_id"] is not None}
+                )
+                cur.execute(
+                    "SELECT membership.id, membership.role, membership.status, "
+                    "membership.store_id, membership.created_at, person.name AS name, "
+                    "store.name AS store_name, (membership.user_id=%s) AS is_self "
+                    "FROM tenant_memberships membership "
+                    "LEFT JOIN staff person ON person.tenant_id=membership.tenant_id "
+                    "AND person.staff_id=membership.user_id "
+                    "LEFT JOIN stores store ON store.tenant_id=membership.tenant_id "
+                    "AND store.id=membership.store_id "
+                    "WHERE membership.tenant_id=%s "
+                    # 🔒 **호출자는 항상 자기를 본다.** 매장 범위로 좁힐 때 본인 행이 빠질
+                    #    수 있는데(매장 없는 멤버십), 그러면 화면에 "구성원 0명" 이 뜬다 —
+                    #    명부에 최소한 본인은 있어야 그 문구가 이상 신호로 쓰인다.
+                    "AND (%s IS FALSE OR membership.store_id::text = ANY(%s) "
+                    "OR membership.user_id=%s) "
+                    "ORDER BY membership.created_at, membership.id",
+                    (
+                        identity.actor_id,
+                        identity.tenant_id,
+                        scoped,
+                        store_ids,
+                        identity.actor_id,
+                    ),
+                )
+                return [
+                    {
+                        "id": str(row["id"]),
+                        "name": row["name"],
+                        "role": row["role"],
+                        "status": row["status"],
+                        "store_id": str(row["store_id"]) if row["store_id"] else None,
+                        "store_name": row["store_name"],
+                        "joined_at": row["created_at"],
+                        "is_self": bool(row["is_self"]),
+                    }
+                    for row in cur.fetchall()
+                ]
+
+    def list_assignable_members(
+        self, identity: ProductIdentity, *, store_id: str
+    ) -> list[dict[str, Any]]:
+        """**이 매장에서 업무를 받을 수 있는 사람** (PLAN_54 C5 Phase 6).
+
+        🔴 명부(`list_members`)와 목적이 다르다. 명부는 *"누가 합류했나"* 를 보여 주고
+        인증 `actor_id` 를 **일부러 싣지 않는다.** 그런데 업무 지시(`staff_tasks`)는 바로
+        그 값을 `assignee_id` 로 요구하고, 그것을 알려 주는 문이 하나도 없었다.
+
+        🔒 **명부를 넓히지 않고 문을 따로 낸다.** 넓히면 id 가 필요 없는 소비자에게까지
+        id 가 간다. 대신 이 문은 명부보다 **좁다** — 매장 하나, 활성 멤버십만.
+
+        🔒 **돌려준 사람은 전원 실제로 지시를 받을 수 있어야 한다.** 어긋나면 화면은 고를
+        수 있는데 저장이 403 이고, 폼을 다 채운 뒤에야 나오므로 원인이 안 보인다.
+        `test_assignable_members_pg.py` 가 돌려준 **전원**을 실제 지시에 꽂아 고정한다.
+
+        ⚠️ **반대 방향은 주장하지 않는다 — 일부러 좁다.** `_require_active_store_member` 는
+        매장의 active 멤버라면 **감사자도** 받아 준다. 그러나 `update_staff_task` 의
+        `TASK_UPDATE_ROLES` 에 감사자가 없어서, 감사자에게 준 업무는 **본인이 영원히
+        끝낼 수 없다.** 만들 수는 있는데 끝낼 수 없는 일을 고르게 두지 않는다.
+        """
+
+        if identity.role not in _ROSTER_READER_ROLES:
+            raise PermissionDenied("assigning work requires an owner or manager role")
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                # 🔒 손으로 스코프를 조립하지 않는다 — 처음에 그렇게 썼더니 매장 **실재**
+                #    확인이 빠져서, 남의 테넌트 매장 id 를 넣으면 403 이 아니라
+                #    `200 {"items": []}` 가 나왔다. 빈 목록은 오류가 아니라 무신호라
+                #    화면에는 *"지시할 사람이 없습니다"* 로 보인다.
+                require_store_in_scope(cur, identity, store_id)
+                cur.execute(
+                    "SELECT membership.user_id AS assignee_id, membership.role, "
+                    # 🔒 점주는 이름이 없다(초대 수락 경로로 들어오지 않는다). 그 자리에
+                    #    역할 배지를 쓰면 선택지에 "ADMIN · 본사" 가 사람 이름처럼 뜬다.
+                    #    자기 자신은 화면이 **"나"** 라고 부를 수 있어야 한다 — 명부가
+                    #    이미 같은 이유로 같은 판정을 싣는다.
+                    "(membership.user_id=%s) AS is_self, "
+                    # 🔒 이름은 **초대 수락**이 만든 `staff` 행에서 온다. 점주는 그 경로로
+                    #    들어오지 않아 행이 없다 — LEFT JOIN 이라야 자기 자신에게 지시할
+                    #    수 있다(INNER 면 점주가 조용히 목록에서 빠진다).
+                    "person.name AS name "
+                    "FROM tenant_memberships membership "
+                    "LEFT JOIN staff person ON person.tenant_id=membership.tenant_id "
+                    "AND person.staff_id=membership.user_id "
+                    "WHERE membership.tenant_id=%s AND membership.store_id=%s "
+                    "AND membership.status='active' "
+                    "AND membership.role = ANY(%s) "
+                    "ORDER BY membership.created_at, membership.user_id",
+                    (identity.actor_id, identity.tenant_id, store_id, sorted(TASK_UPDATE_ROLES)),
+                )
+                return [
+                    {
+                        "assignee_id": row["assignee_id"],
+                        "name": row["name"],
+                        "role": row["role"],
+                        "is_self": bool(row["is_self"]),
+                    }
+                    for row in cur.fetchall()
+                ]
+
 
 def create_control_plane_router(
     *,
@@ -485,8 +623,39 @@ def create_control_plane_router(
 
     @router.get("/memberships")
     def list_memberships(request: Request) -> dict[str, object]:
+        """**내 인가 근거** — 명부가 아니다. 테넌트 명부는 `/members` 가 준다."""
+
         try:
             items = _configured().list_memberships(_identity(request))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
+
+    @router.get("/members")
+    def list_members(request: Request) -> dict[str, object]:
+        """**구성원 명부** — 합류한 사람 전체(점주·본사는 전 매장, 매니저는 자기 매장)."""
+
+        try:
+            items = _configured().list_members(_identity(request))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
+
+    @router.get("/assignable-members")
+    def list_assignable_members(
+        request: Request, store_id: Annotated[UUID, Query(alias="storeId")]
+    ) -> dict[str, object]:
+        """**업무를 받을 수 있는 사람** — 명부와 달리 인증 id 를 싣는다(그게 이 문의 목적).
+
+        🔒 `/members` 와 헷갈리면 안 된다. 그쪽은 *"누가 합류했나"* 이고 인증 id 가 없다.
+           이쪽은 `staff_tasks.assignee_id` 에 그대로 넣을 값을 준다 — 대신 매장 하나로
+           좁고, 지시를 낼 수 있는 역할만 읽는다.
+        """
+
+        try:
+            items = _configured().list_assignable_members(
+                _identity(request), store_id=str(store_id)
+            )
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "items": items}

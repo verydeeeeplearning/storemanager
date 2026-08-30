@@ -110,3 +110,107 @@ def test_the_registry_flags_match_the_backend_gate() -> None:
         assert entry.get("flag") == expected, (
             f"{entry['feature']}: 레지스트리 flag={entry.get('flag')!r} ≠ 실제 {expected!r}"
         )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 상세 화면 — 위 검사가 보지 않던 **나머지 절반**
+#
+# 🔴 **같은 병이 상세 쪽에서 재발했다** (실측 2026-08-27). 위 검사는 목록 로더
+#    (`loadFeatureView`)만 본다. 상세는 `CaseDetailShell` 이 `loadStoreScopedRead` 로 부르는데
+#    그 로더는 질의명을 **레지스트리에서 읽지 않고 하드코딩**한다. 그래서 상세 라우트 하나가
+#    `store_id` 를 요구하도록 바뀌자 `/store/grants/<id>` 가 통째로 **422** 가 됐다.
+#
+# ⚠️ 그 422 는 인가에 **닿기도 전**이라 *"식별자가 이상하다"* 처럼 읽힌다
+#    (`[[4xx-without-reaching-authz]]`). 화면에는 "불러오지 못했습니다" 만 뜬다.
+#
+# 🔒 보내는 이름을 여기 적지 않는다 — **로더에서 읽는다.** 적는 순간 이 검사는 대조가
+#    아니라 정의가 된다(`[[register-gaps-as-sensors]]`).
+# ─────────────────────────────────────────────────────────────────────────────
+
+_FEATURE_SERVER = _ROOT / "web" / "lib" / "feature-server.ts"
+_APP = _ROOT / "web" / "app"
+
+_STORE_SCOPED_READ = re.compile(
+    r"export async function loadStoreScopedRead.*?new URLSearchParams\(\{(?P<query>[^}]*)\}\)",
+    re.S,
+)
+_UPSTREAM_ATTR = re.compile(r'upstream="(?P<path>/v1/[^"]+)"')
+
+
+def _strip_ts_comments(source: str) -> str:
+    """🔒 설명은 대상 안에 산다 — 주석 속 `upstream="…"` 을 실물로 세지 않는다."""
+
+    return re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", source, flags=re.S))
+
+
+def _store_scoped_query_names() -> frozenset[str]:
+    match = _STORE_SCOPED_READ.search(_FEATURE_SERVER.read_text(encoding="utf-8"))
+    assert match, (
+        "`loadStoreScopedRead` 의 질의 조립을 못 읽었다 — 아래 검사가 공허해진다. "
+        f"{_FEATURE_SERVER.name} 이 바뀌었으면 이 패턴을 고쳐라."
+    )
+    # `{ storeId }` 축약형과 `{ store_id: storeId }` 양쪽을 **키만** 집는다.
+    return frozenset(
+        part.split(":")[0].strip() for part in match.group("query").split(",") if part.strip()
+    )
+
+
+def _detail_upstreams() -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    for page in sorted(_APP.rglob("page.tsx")):
+        source = _strip_ts_comments(page.read_text(encoding="utf-8"))
+        if "CaseDetailShell" not in source:
+            continue
+        for match in _UPSTREAM_ATTR.finditer(source):
+            out.append((page.relative_to(_ROOT).as_posix(), match.group("path")))
+    return out
+
+
+def test_the_detail_loader_and_its_screens_parse() -> None:
+    """🔒 **양성 대조.** 어느 한쪽이 0건이면 아래 대조는 전부 공허하게 통과한다."""
+
+    names = _store_scoped_query_names()
+    assert names, "로더가 보내는 질의명을 0개 읽었다"
+    upstreams = _detail_upstreams()
+    assert len(upstreams) >= 3, (
+        f"`CaseDetailShell` 상류를 {len(upstreams)}개만 읽었다 — 추출 패턴이 낡았다"
+    )
+
+
+@pytest.mark.parametrize(
+    ("page", "upstream"), _detail_upstreams(), ids=lambda value: str(value).split("/")[-1]
+)
+def test_every_detail_screen_sends_the_store_query_its_upstream_requires(
+    page: str, upstream: str
+) -> None:
+    sent = _store_scoped_query_names()
+    paths = _spec_paths()
+
+    # `/v1/grants/opportunities` → `/v1/grants/opportunities/{opportunity_id}`.
+    # 템플릿 세그먼트 **이름은 라우트마다 다르므로** 한 겹만 더 깊은 것을 고른다.
+    depth = upstream.count("/") + 1
+    candidates = [
+        path
+        for path in paths
+        if path.startswith(upstream + "/{") and path.count("/") == depth and "get" in paths[path]
+    ]
+    assert candidates, f"{page}: 상류 `{upstream}/{{id}}` 에 해당하는 GET 이 백엔드에 없다."
+
+    for path in candidates:
+        parameters = paths[path]["get"].get("parameters", [])
+        required = {
+            parameter["name"]
+            for parameter in parameters
+            if parameter.get("required") and parameter.get("in") == "query"
+        }
+        missing = sorted(required - sent)
+        assert not missing, (
+            f"{page}: `{path}` 가 요구하는 질의 {missing} 를 `loadStoreScopedRead` 가 보내지 않는다"
+            f" (보내는 것: {sorted(sent)}).\n"
+            '→ 백엔드 쪽 이름을 상세 규약에 맞춰라: `Query(alias="storeId")`.\n'
+            "  이 화면은 인가에 닿기도 전에 422 이고, 화면에는 원인이 안 뜬다."
+        )
+
+    # 🔒 **보내는 것을 전부 아느냐는 묻지 않는다.** 로더는 상류와 무관하게 늘 같은 이름을
+    #    싣고, FastAPI 는 모르는 질의를 조용히 무시한다(`/v1/order-proposals/{id}` 가 그렇다).
+    #    그것까지 실패로 만들면 이 센서가 **옳은 상태에서 빨개져** 사람이 센서를 끈다.

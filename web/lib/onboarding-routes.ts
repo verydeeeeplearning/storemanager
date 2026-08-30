@@ -36,6 +36,11 @@ export function billingTarget(
     return '/v1/billing/subscriptions/current';
   }
   if (method === 'POST' && path === 'subscriptions') return '/v1/billing/subscriptions';
+  // 🔒 **POST 다.** GET 이면 남의 사이트 `<img>` 하나로 피해자의 구독이 끊긴다
+  //    (`/auth/signout`·초대 시작과 같은 이유).
+  if (method === 'POST' && path === 'subscriptions/cancel') {
+    return '/v1/billing/subscriptions/cancel';
+  }
   if (method === 'POST' && path === 'payment-methods') return '/v1/billing/payment-methods';
   return null;
 }

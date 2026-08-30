@@ -132,6 +132,11 @@ class StaticPolicyProvider:
             delegation_policy_hash=delegation.delegation_policy_hash,
             compiled_authorization_digest=delegation.compiled_authorization_digest,
             revocation_epoch=delegation.revocation_epoch,
+            # 🔒 지금은 둘 다 비어 있다(정책 0건·오버레이 0건). 그래도 **배선해 둔다** —
+            #    이 provider 가 언제든 실 정책을 받게 되면, 안 실린 필드는 조용히
+            #    "금지 없음" 이 된다(PLAN_54 C3 Phase 2).
+            forbidden_actions=delegation.forbidden_actions,
+            allowed_a0_actions=delegation.allowed_a0_actions,
             allowed_tools={},
             allowed_models=(model, self._review_model) if self._review_model else (model,),
             approval_thresholds={HITL_APPROVAL_TIMEOUT_KEY: str(self._hitl_approval_timeout_ms)},

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { NEVER_REAL, SEEDED_STORE } from '../harness';
+import { NEVER_REAL, seedStore } from '../harness';
 
 /**
  * 하네스 자체를 먼저 검사한다 (PLAN_53 Phase 7).
@@ -22,7 +22,9 @@ test('실 백엔드를 보고 있다 — fixture 가 아니다', async ({ page }
   // 🔒 **양성 대조 먼저.** 시드 매장이 안 보이면 아래 "fixture 없음" 단언은 그냥
   //    페이지가 안 그려진 것일 수도 있다 — 부재는 렌더 실패와 구별되지 않는다.
   await expect(page.getByRole('heading', { name: '매장 등록' })).toBeVisible();
-  await expect(page.getByText(SEEDED_STORE, { exact: false }).first()).toBeVisible();
+  // 🔒 이름을 **DB 에서 읽는다.** 상수로 박으면 다른 시드가 돌 때 이 대조가 fixture 와
+  //    무관한 이유로 빨개지고, 그 실패가 원인을 가리키지 않는다.
+  await expect(page.getByText(seedStore().name, { exact: false }).first()).toBeVisible();
 
   // 🔒 `연남점` 은 `onboarding-status-e2e.ts` fixture 에만 있고 시드에는 없다.
   //    보이면 fixture 가 켜진 것이다.

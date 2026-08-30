@@ -39,8 +39,17 @@ import { LIVE_API_PORT, LIVE_BASE_URL, LIVE_WEB_PORT } from './e2e/live/harness'
  * `AGENTS.md` §E 참조.
  */
 
-const DEV_DSN_APP = 'postgresql://app:app@127.0.0.1:5433/storeos_dev';
-const DEV_DSN_ADMIN = 'postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev';
+/**
+ * 🔴 **라이브 스위트는 자기 DB 를 쓴다** (PLAN_54 C4 Phase 2, 실측 2026-08-22).
+ *
+ * 예전에는 `storeos_dev` 였다. 그런데 이 스위트의 리셋은 `billing_subscriptions` 와 F05
+ * 관찰 근거를 **테넌트 단위로** 지운다 — 매장 단위로 좁힐 수 없다(구독은 테넌트 것이고
+ * 스위트 01 이 "미결제" 를 전제한다). 같은 DB 에 데모 시드가 있으면 그것을 파괴한다.
+ * 실제로 **두 번** 파괴했다. `reset_live_e2e.guard_foreign_stores` 가 이제 그것을 막고,
+ * 이 두 줄이 막힌 뒤에 갈 곳을 준다.
+ */
+const DEV_DSN_APP = 'postgresql://app:app@127.0.0.1:5433/storeos_live';
+const DEV_DSN_ADMIN = 'postgresql://postgres:postgres@127.0.0.1:5433/storeos_live';
 
 export default defineConfig({
   testDir: './e2e/live',

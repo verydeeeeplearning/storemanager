@@ -20,6 +20,8 @@
  * 한다. 안 그러면 점주가 자기가 쓴 적 없는 문의를 보고 혼란스러워한다.
  */
 
+import { ROLE_LABEL } from './role-label';
+
 /** 백엔드 `_inquiry_target` 과 **같은 표**다. 어긋나면 안내가 거짓말이 된다. */
 const INQUIRY_TARGET: Readonly<Record<string, string>> = {
   staff: 'store_manager',
@@ -28,13 +30,13 @@ const INQUIRY_TARGET: Readonly<Record<string, string>> = {
   hq_admin: 'hq_admin',
 };
 
-const ROLE_LABEL: Readonly<Record<string, string>> = {
-  staff: '직원',
-  store_manager: '매장 관리자',
-  owner: '점주',
-  hq_admin: '본사 · 고객지원',
-};
-
+/**
+ * 🔴 **여기에 표가 한 벌 더 있었다** (리뷰 F-04). `owner: '점주'` ·
+ *    `hq_admin: '본사 · 고객지원'` 이라 셸 배지·명부와 다른 이름을 썼다 —
+ *    같은 사람이 화면을 옮길 때마다 다르게 불렸다.
+ * 🔒 이제 단일 출처를 그대로 쓴다. 이 화면만의 맥락(*고객지원*)은 역할 **이름**이
+ *    아니라 화면 문구가 말할 일이다.
+ */
 export function roleLabel(role: string): string {
   return ROLE_LABEL[role] ?? role;
 }

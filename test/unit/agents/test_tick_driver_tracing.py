@@ -82,14 +82,20 @@ def _driver(tracer: Any, graph: Any) -> Any:
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=lambda _c: "오늘 확인할 것",
+        prepared_decision_for=lambda _c, _s: None,
         checkpointer_for=lambda _t: None,
         graph_factory=lambda **_kw: graph,
         store_for=lambda _scope: object(),
         research_for=lambda _c, _s: (),
         notifier_for=lambda _c, _s: _StubNotifier(),
         grounding_for=lambda _c: object(),
+        # PLAN_54 C3 Phase 3·4: 집행 여부도 명시다 — 기본값으로 두면 승인 대기열이
+        # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
         tracer=tracer,
         stale_sources_for=lambda: (),
+        kernel_tools_for=lambda _c, _s: ((), None),
     )
 
 
@@ -142,11 +148,17 @@ def test_the_driver_refuses_to_run_without_a_tracer() -> None:
         approvals=_Approvals(),
         gateway=_Gateway(),
         instruction_for=lambda _c: "지시",
+        prepared_decision_for=lambda _c, _s: None,
         checkpointer_for=lambda _t: None,
         store_for=lambda _scope: object(),
         research_for=lambda _c, _s: (),
         notifier_for=lambda _c, _s: _StubNotifier(),
         grounding_for=lambda _c: object(),
+        # PLAN_54 C3 Phase 3·4: 집행 여부도 명시다 — 기본값으로 두면 승인 대기열이
+        # 왜 비는지 아무도 모른다. 여기서는 "집행 안 한다"를 말로 한다.
+        executes=lambda _c: False,
+        executor_for=lambda _ctx, _scope: None,
+        kernel_tools_for=lambda _c, _s: ((), None),
     )
     with pytest.raises(InvalidValue, match="trace"):
         driver(_claimed(), _Scope())

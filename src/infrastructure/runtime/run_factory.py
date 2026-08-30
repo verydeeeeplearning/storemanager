@@ -20,6 +20,9 @@ from src.application.automations.create_automation_run import (
 )
 from src.domain.errors import BudgetExhausted, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ActionRiskTier, RuntimeIdentity
+from src.domain.services.approval_action_policy import (
+    ACTIVE_SNAPSHOT_SCHEMA_VERSION,
+)
 from src.domain.services.capability_catalog import (
     require_agent_run_capability,
     risk_tier_exceeds,
@@ -375,7 +378,8 @@ class PostgresAgentRunFactory:
         cur.execute(
             "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,"
             "capability,runtime_identity,policy_snapshot,snapshot_schema_version) "
-            "VALUES (%s,%s,%s,0,'created',%s,%s,%s,3) RETURNING status",
+            f"VALUES (%s,%s,%s,0,'created',%s,%s,%s,{ACTIVE_SNAPSHOT_SCHEMA_VERSION}) "
+            "RETURNING status",
             (
                 run_id,
                 tenant_id,
@@ -537,7 +541,8 @@ class PostgresAgentRunFactory:
                     "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,"
                     "capability,runtime_identity,policy_snapshot,snapshot_schema_version,"
                     "execution_mode,lease_owner,lease_expires_at) "
-                    "VALUES (%s,%s,%s,1,'running',%s,%s,%s,3,'shadow',%s,%s)",
+                    "VALUES (%s,%s,%s,1,'running',%s,%s,%s,"
+                    f"{ACTIVE_SNAPSHOT_SCHEMA_VERSION},'shadow',%s,%s)",
                     (
                         run_id,
                         tenant_id,

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CustomerCaseIntake } from '@/components/CustomerCaseIntake';
 import { FeatureScreenShell } from '@/components/FeatureScreenShell';
 import { parseListView } from '@/lib/feature-views';
 
@@ -20,8 +21,9 @@ export default function InquiriesPage() {
       title="고객 문의"
       subtitle="답변 초안 승인"
       parse={(payload) =>
-        parseListView(payload, { empty: '접수된 문의가 없습니다.', ready: '문의' })
+        parseListView(payload, { empty: '접수된 문의가 없습니다.', ready: '문의', detailPath: '/store/inquiries' })
       }
+      footer={({ storeId }) => <CustomerCaseIntake storeId={storeId} />}
     />
   );
 }

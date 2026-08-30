@@ -40,12 +40,14 @@ from src.application.use_cases.workspace_provisioning import (
     UserScopeIdentity,
 )
 from src.domain.entities.onboarding import (
+    BillingEvent,
     BillingState,
     EntitlementState,
     MapEvent,
     MapState,
     StoreEvent,
     StoreOnboardingState,
+    transition_billing,
     transition_map,
     transition_store,
 )
@@ -62,7 +64,8 @@ from src.domain.interfaces.ports.onboarding import (
     PaymentGatewayPort,
 )
 from src.domain.services.feature_gate import AccountRole, entitlements_for
-from src.domain.services.grace_period import KST, GracePolicy, days_remaining, dday
+from src.domain.services.grace_period import GracePolicy, days_remaining, dday
+from src.domain.services.korea_time import KST
 from src.domain.services.staff_identity import hash_phone
 from src.infrastructure.api.auth import (
     IdentityResolver,
@@ -127,6 +130,19 @@ class MapCandidateDTO(_Model):
     """판단 근거 — 자동 주소검색 / 자동 상호검색 / 사용자 직접 검색 (`31` §2.2)."""
 
 
+class StoreHistoryEntryDTO(_Model):
+    """매장이 지나온 자리 하나 (PLAN_54 C4 Phase 7).
+
+    🔒 **`fromState` 를 함께 싣는다.** 도착지만 있으면 건너뛴 전이를 볼 수 없고, 이력의
+       용도가 바로 그것(어디서 어디로 갔는가)이다.
+    """
+
+    event_type: str = Field(alias="eventType")
+    from_state: str | None = Field(default=None, alias="fromState")
+    to_state: str = Field(alias="toState")
+    occurred_at: datetime = Field(alias="occurredAt")
+
+
 class StoreDTO(_Model):
     id: str
     name: str
@@ -158,6 +174,16 @@ class StoreListDTO(_Model):
     items: tuple[StoreDTO, ...]
 
 
+class StoreHistoryDTO(_Model):
+    """매장 id → 지나온 자리들.
+
+    🔒 **매장별 요청으로 쪼개지 않는다.** 업장 관리 화면은 매장 목록 하나이고, 12개 매장이면
+       12요청이 된다. 화면 하나가 쓰는 데이터는 한 번에 준다.
+    """
+
+    items: dict[str, tuple[StoreHistoryEntryDTO, ...]]
+
+
 class BillingDTO(_Model):
     state: BillingState
     billable_stores: int = Field(alias="billableStores")
@@ -184,6 +210,21 @@ class EntitlementMatrixDTO(_Model):
 class SubscriptionCreateBody(_Model):
     payment_method_token: str = Field(alias="paymentMethodToken", min_length=1, max_length=500)
     plan_ref: str = Field(alias="planRef", min_length=1, max_length=100)
+
+
+class BillingSubscriptionNotFound(Exception):
+    """해지할 구독이 없다.
+
+    🔒 성공으로 접으면 화면은 "해지됨" 을 보여 주고 실제로는 아무 일도 일어나지 않는다.
+    """
+
+
+class BillingAlreadyCancelled(Exception):
+    """이미 해지된 구독을 다시 해지하려 했다.
+
+    🔒 성공도 실패도 아닌 **별도 신호**다. 500 이면 사용자는 해지가 안 된 줄 알고,
+       200 이면 언제 끊겼는지 알 수 없다.
+    """
 
 
 class SubscriptionDTO(_Model):
@@ -439,6 +480,14 @@ class PostgresOnboardingService:
                     StoreOnboardingState.DRAFT,
                 ),
             )
+            self._record_event(
+                cur,
+                identity=identity,
+                store_id=store_id,
+                event_type="registration",
+                from_state=None,
+                to_state=StoreOnboardingState.DRAFT,
+            )
 
         # 🔒 지도 검색은 **응답을 막지 않는다** (`31` §2.2). 여기서 부르면 지도 API 지연이
         #    곧 가입 화면의 지연이 된다. 예약은 라우터가 한다 — 서비스가 프레임워크의
@@ -567,7 +616,74 @@ class PostgresOnboardingService:
             else:
                 cur.execute("UPDATE stores SET map_state=%s WHERE id=%s", (target, store_id))
 
+            self._record_event(
+                cur,
+                identity=identity,
+                store_id=store_id,
+                event_type="map",
+                from_state=row["map_state"],
+                to_state=target,
+            )
             return self._store_by_id(cur, store_id)
+
+    @staticmethod
+    def _record_event(
+        cur: Any,
+        *,
+        identity: ProductIdentity,
+        store_id: str,
+        event_type: str,
+        from_state: str | None,
+        to_state: str,
+    ) -> None:
+        """지나온 자리를 남긴다 (PLAN_54 C4 Phase 7).
+
+        🔒 **호출자의 커서를 받는다 — 새로 열지 않는다.** 상태 변경과 **같은 트랜잭션**
+        이어야 한다. 커밋 뒤에 쓰면 그 사이에 죽었을 때 *"상태는 바뀌었는데 이력이 없는"*
+        매장이 남고, 그 순간부터 이력은 조용히 거짓 증거가 된다. 거부된 전이가 이력을
+        남기지 않는 것도 같은 이유로 공짜다 — 예외가 트랜잭션을 되돌린다.
+        """
+
+        cur.execute(
+            "INSERT INTO store_onboarding_events"
+            "(event_id, tenant_id, store_id, event_type, from_state, to_state, actor_id) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            (
+                str(uuid4()),
+                identity.tenant_id,
+                store_id,
+                event_type,
+                from_state,
+                to_state,
+                identity.actor_id,
+            ),
+        )
+
+    def list_store_history(
+        self, identity: ProductIdentity
+    ) -> dict[str, tuple[StoreHistoryEntryDTO, ...]]:
+        """테넌트에서 보이는 매장들의 이력 — **매장 id 로 묶어서** 한 번에.
+
+        🔒 매장마다 한 번씩 부르게 하면 12개 매장 화면이 12요청이 된다. 화면 하나가 쓰는
+           데이터는 한 번에 준다.
+        """
+
+        with self._scoped(self._conn, identity) as cur:
+            cur.execute(
+                "SELECT store_id::text AS store_id, event_type, from_state, to_state, "
+                "occurred_at FROM store_onboarding_events ORDER BY occurred_at, event_id"
+            )
+            grouped: dict[str, list[StoreHistoryEntryDTO]] = {}
+            for row in cur.fetchall():
+                grouped.setdefault(row["store_id"], []).append(
+                    StoreHistoryEntryDTO(
+                        eventType=row["event_type"],
+                        fromState=row["from_state"],
+                        toState=row["to_state"],
+                        occurredAt=row["occurred_at"],
+                    )
+                )
+        return {store_id: tuple(entries) for store_id, entries in grouped.items()}
 
     def _store_by_id(self, cur: Any, store_id: str) -> StoreDTO:
         cur.execute(
@@ -637,6 +753,14 @@ class PostgresOnboardingService:
                 StoreOnboardingState(row["onboarding_state"]), StoreEvent.CONFIRM
             )
             cur.execute("UPDATE stores SET onboarding_state=%s WHERE id=%s", (target, store_id))
+            self._record_event(
+                cur,
+                identity=identity,
+                store_id=store_id,
+                event_type="registration",
+                from_state=row["onboarding_state"],
+                to_state=target,
+            )
             billable = self._billable_count(cur)
             committed = self._store_by_id(cur, store_id)
 
@@ -737,6 +861,47 @@ class PostgresOnboardingService:
             hasPaymentMethod=bool(row["pg_customer_ref"]),
             nextBillingAt=row["next_billing_at"],
         )
+
+    def cancel_subscription(self, identity: ProductIdentity) -> SubscriptionDTO:
+        """구독 해지 (PLAN_54 C4 Phase 5).
+
+        🔴 **이 경로가 없어서 `CANCELLED` 는 어떤 방법으로도 만들어지지 않았다.**
+           상태기계는 네 상태에서의 `CANCEL` 을 이미 갖고 있었는데(`_BILLING`),
+           `transition_billing` 의 infrastructure 호출자가 **0건**이었다.
+
+        🔒 **전이 판정은 도메인이 한다.** 여기서 `state='CANCELLED'` 를 손으로 쓰면
+           상태기계가 장식이 되고, 허용되지 않는 전이(예: 이미 해지됨)가 조용히 통과한다.
+
+        🔒 **지우지 않는다** — [P3] 잠금이지 삭제가 아니다. 화면이 *"기록은 그대로 보관돼
+           있고 다시 등록하면 이어서 쓸 수 있습니다"* 라고 약속하므로, 구독 행·과금 대상
+           수·PG 고객 참조를 그대로 둔다. 지우면 재개가 신규 가입이 된다.
+        """
+
+        # 🔒 정산은 **테넌트 단위**다 — 직원이 끊으면 전 매장이 잠긴다.
+        if identity.role not in {"owner", "hq_admin"}:
+            raise PermissionDenied("구독 해지는 owner 또는 hq_admin 만 할 수 있습니다")
+
+        with self._billing_conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT state, billable_stores FROM billing_subscriptions "
+                "WHERE tenant_id=%s FOR UPDATE",
+                (identity.tenant_id,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                # 구독이 없는데 성공하면 화면은 "해지됨" 을 보여 주고 실제로는 아무 일도 없다.
+                raise BillingSubscriptionNotFound("해지할 구독이 없습니다")
+            current = BillingState(row[0])
+            if current is BillingState.CANCELLED:
+                # ⚠️ 두 번 누르는 것은 흔하다. 조용히 성공으로 접으면 "방금 해지됐다" 와
+                #    "이미 해지돼 있었다" 가 같은 화면이 되고, 언제 끊겼는지 알 수 없다.
+                raise BillingAlreadyCancelled("이미 해지된 구독입니다")
+            nxt = transition_billing(current, BillingEvent.CANCEL)
+            cur.execute(
+                "UPDATE billing_subscriptions SET state=%s, updated_at=now() WHERE tenant_id=%s",
+                (nxt, identity.tenant_id),
+            )
+            return SubscriptionDTO(state=nxt, billableStores=int(row[1]))
 
     def register_payment_method(
         self, identity: ProductIdentity, body: PaymentMethodBody
@@ -1008,6 +1173,15 @@ def create_onboarding_router(
         except Exception as exc:
             translate(exc)
 
+    # 🔒 `{store_id}` 앞이 아니라 **정적 경로**다. `/stores/history` 를 `{store_id}` 라우트
+    #    뒤에 두면 FastAPI 가 "history" 를 store_id 로 읽어 422 를 준다.
+    @router.get("/v1/onboarding/stores/history", response_model=StoreHistoryDTO)
+    def store_history_route(request: Request) -> StoreHistoryDTO:
+        try:
+            return StoreHistoryDTO(items=configured().list_store_history(identity(request)))
+        except Exception as exc:
+            translate(exc)
+
     @router.post(
         "/v1/onboarding/stores",
         response_model=StoreCreateDTO,
@@ -1077,6 +1251,18 @@ def create_onboarding_router(
     ) -> SubscriptionDTO:
         try:
             return configured().create_subscription(identity(request), body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/billing/subscriptions/cancel",
+        response_model=SubscriptionDTO,
+        status_code=status.HTTP_200_OK,
+    )
+    def cancel_subscription_route(request: Request) -> SubscriptionDTO:
+        """🔒 본문이 없다 — 해지 대상은 **호출자의 테넌트**이지 요청이 고르는 값이 아니다."""
+        try:
+            return configured().cancel_subscription(identity(request))
         except Exception as exc:
             translate(exc)
 

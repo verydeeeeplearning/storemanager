@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackLink } from '@/components/BackLink';
 import { redirect } from 'next/navigation';
 
 import { AppShell } from '@/components/AppShell';
@@ -40,9 +41,7 @@ export default async function NotificationSettingsPage() {
       subtitle="무엇을 어떤 방법으로 받을지"
       identity={shellIdentity}
     >
-      <p className="pending-wiring-owner">
-        <Link href="/settings">← 설정</Link>
-      </p>
+      <BackLink href="/settings" label="설정" />
       {/* 🔒 **기본은 전부 받는다.** 끈 적이 없으면 켜져 보여야 한다 — 서버는 수신거부만
           기록하고, 화면이 "기록 없음 = 수신" 을 그린다. */}
       <p className="reg-hint">

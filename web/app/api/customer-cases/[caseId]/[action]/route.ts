@@ -9,6 +9,7 @@ export async function POST(request: Request, { params }: Context) {
   const storeId = managerStoreId(new URL(request.url).searchParams);
   const kinds = {
     drafts: 'customer-draft',
+    'fact-requests': 'customer-fact-request',
     'fact-responses': 'customer-fact-response',
     'manual-publish-attestations': 'customer-manual-attestation',
     'customer-response': 'customer-reopen',

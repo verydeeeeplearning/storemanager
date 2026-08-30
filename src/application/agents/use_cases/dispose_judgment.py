@@ -28,6 +28,7 @@ from src.domain.agents.interfaces.review import (
 )
 from src.domain.agents.value_objects.enums import DispositionReason
 from src.domain.agents.value_objects.ids import CaseId, StoreId
+from src.domain.services.korea_time import kst_date
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +86,7 @@ class DisposeJudgmentUseCase:
             return Disposition.rejected(DispositionReason.NO_EVIDENCE)
 
         now = self._clock.now()
-        if not is_eligible(candidate, self._profiles.get(store_id), now.date()):
+        if not is_eligible(candidate, self._profiles.get(store_id), kst_date(now)):
             return Disposition.rejected(DispositionReason.NOT_ELIGIBLE)
 
         if (existing := self._similarity.find_recent_similar(store_id, candidate)) is not None:
@@ -102,7 +103,9 @@ class DisposeJudgmentUseCase:
             return Disposition.rejected(DispositionReason.GROUNDING_FAILED)
 
         # --- 예산 경합 --------------------------------------------------
-        emitted = self._budget.count_emitted(store_id, now.date())
+        # 🔒 하루 예산의 "하루" 는 **점주의 하루**다 — UTC 로 세면 한국의 새벽 9시간이
+        #    어제 몫에 얹힌다.
+        emitted = self._budget.count_emitted(store_id, kst_date(now))
         if not within_daily_budget(emitted, self._daily_budget, candidate.impact_score):
             return Disposition.demoted()
 

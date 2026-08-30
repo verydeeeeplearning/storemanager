@@ -9,11 +9,13 @@ import {
   koreaMonth,
   koreaTimestamp,
   parseAttendanceList,
+  summarizeAttendance,
   type AttendanceRow,
 } from './attendance-history';
 
 const ROW: AttendanceRow = {
   id: '11111111-1111-4111-8111-111111111111',
+  staffId: 'staff-1',
   workDate: '2026-08-14',
   status: 'record_missing',
   lateMinutes: 0,
@@ -30,6 +32,7 @@ function envelope(items: unknown[]) {
 function row(overrides: Record<string, unknown> = {}) {
   return {
     id: '11111111-1111-4111-8111-111111111111',
+    staff_id: 'staff-1',
     work_date: '2026-08-14',
     status: 'on_time',
     late_minutes: 0,
@@ -220,5 +223,52 @@ describe('koreaMonth', () => {
     // 2026-09-01 00:30 KST = 2026-08-31 15:30 UTC. UTC 로 읽으면 8월을 조회한다.
     expect(koreaMonth(new Date('2026-08-31T15:30:00Z'))).toBe('2026-09');
     expect(koreaMonth(new Date('2026-08-31T14:30:00Z'))).toBe('2026-08');
+  });
+});
+
+describe('점주가 매장 전체를 볼 때 (PLAN_54 C6 Phase 2)', () => {
+  // 🔴 이 파서는 **직원 한 사람**을 위해 만들어져 `staff_id` 를 통째로 버렸다. 같은
+  //    엔드포인트를 점주가 부르면 매장 전원의 한 달이 오는데(`list_attendance` 는 직원
+  //    호출일 때만 본인으로 좁힌다), 누구 것인지가 없으면 그 목록은 읽을 수 없다.
+  it('🔒 누구의 기록인지 싣는다', () => {
+    const parsed = parseAttendanceList(envelope([row({ staff_id: 'staff-7' })]));
+    expect(parsed?.[0].staffId).toBe('staff-7');
+  });
+
+  it('🔒 누구 것인지 모르는 행은 버린다', () => {
+    // 점주 화면에서 주인 없는 행은 아무 행동으로도 이어지지 않는다. 남겨 두면
+    // "이름 없는 지각 1건" 이 되어 누구를 확인해야 하는지 알 수 없다.
+    expect(parseAttendanceList(envelope([row({ staff_id: undefined })]))).toEqual([]);
+    expect(parseAttendanceList(envelope([row({ staff_id: '' })]))).toEqual([]);
+  });
+
+  it('사람별로 묶고 확인이 필요한 건수를 센다', () => {
+    const parsed = parseAttendanceList(envelope([
+      row({ staff_id: 'staff-1', work_date: '2026-08-12', status: 'late', late_minutes: 12 }),
+      row({ id: '22222222-2222-4222-8222-222222222222', staff_id: 'staff-1', work_date: '2026-08-13' }),
+      row({ id: '33333333-3333-4333-8333-333333333333', staff_id: 'staff-2', work_date: '2026-08-13', status: 'record_missing' }),
+    ]));
+    const summary = summarizeAttendance(parsed ?? []);
+    expect(summary.map((item) => item.staffId)).toEqual(['staff-1', 'staff-2']);
+    expect(summary[0]).toMatchObject({ total: 2, attention: 1, lateMinutes: 12 });
+    expect(summary[1]).toMatchObject({ total: 1, attention: 1, lateMinutes: 0 });
+  });
+
+  it('🔒 "정상"과 "스케줄 외 근무"는 확인 대상이 아니다', () => {
+    // 확인이 필요한 것만 세는 것이 요점이다 — 전부 세면 숫자가 늘 큰 수라
+    // 점주가 보지 않게 된다. `unscheduled` 는 사실 기록이지 예외가 아니다.
+    const parsed = parseAttendanceList(envelope([
+      row({ staff_id: 'staff-1', status: 'on_time' }),
+      row({ id: '22222222-2222-4222-8222-222222222222', staff_id: 'staff-1', work_date: '2026-08-13', status: 'unscheduled' }),
+    ]));
+    expect(summarizeAttendance(parsed ?? [])[0].attention).toBe(0);
+  });
+
+  it('사람이 많으면 확인 건수가 많은 순으로 올린다', () => {
+    const parsed = parseAttendanceList(envelope([
+      row({ staff_id: 'staff-1', status: 'on_time' }),
+      row({ id: '22222222-2222-4222-8222-222222222222', staff_id: 'staff-2', work_date: '2026-08-13', status: 'confirmed_absence' }),
+    ]));
+    expect(summarizeAttendance(parsed ?? []).map((item) => item.staffId)).toEqual(['staff-2', 'staff-1']);
   });
 });

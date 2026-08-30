@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  FEATURE_CODES,
+  featureIcon,
   featureLabel,
   isUnlocked,
   parseEntitlements,
   unlockHint,
 } from '@/lib/entitlements';
+import { ICON_NAMES } from '@/lib/icons';
 
 /**
  * 기능 게이트 표시 (PLAN_49 M2 · `42` §3 · `_설계브리프` §6-2).
@@ -93,5 +96,41 @@ describe('parseEntitlements', () => {
     [{ items: [{ feature: 'F05', state: '' }] }],
   ])('🔒 깨진 응답은 전체를 버린다: %s', (value) => {
     expect(parseEntitlements(value)).toBeNull();
+  });
+});
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   허브 카드 아이콘 (2026-08-26)
+
+   🔴 이름 표(`FEATURE_LABEL`)에서 F01~F04 가 빠져 화면에 **`F01`** 이 그대로 뜬 적이
+      있다. 그 실패는 오류가 아니라 **누락**이라 아무 테스트도 잡지 않았다. 아이콘 표는
+      같은 형태의 두 번째 표이므로, 같은 실패가 반복되지 않게 두 표를 대조한다.
+   ───────────────────────────────────────────────────────────────────────────── */
+describe('기능 아이콘', () => {
+  it('이름이 있는 모든 기능에 아이콘이 있다', () => {
+    expect(FEATURE_CODES.length).toBeGreaterThanOrEqual(10);
+    for (const code of FEATURE_CODES) {
+      // fallback 이 아니라 **자기 아이콘**이어야 한다.
+      expect(featureIcon(code), `${code}: 아이콘 누락 — fallback 으로 떨어졌다`).not.toBe('pin');
+    }
+  });
+
+  it('실재하는 아이콘 이름만 쓴다', () => {
+    // 오타는 렌더에 성공한다 — 없는 심볼을 `<use>` 로 가리키면 빈 칸이 될 뿐이다.
+    for (const code of FEATURE_CODES) {
+      expect(ICON_NAMES, `${code}: ${featureIcon(code)} 는 없는 아이콘이다`).toContain(
+        featureIcon(code),
+      );
+    }
+  });
+
+  it('🔒 모르는 기능은 자물쇠가 아니다 — 잠금과 반대 신호를 주면 안 된다', () => {
+    // `lock` 으로 떨어뜨리면 **열려 있는** 새 기능이 잠긴 것처럼 보인다(배지와 정반대).
+    expect(featureIcon('F99')).toBe('pin');
+    expect(featureIcon('F99')).not.toBe('lock');
+  });
+
+  it('🔒 아이콘이 전부 같은 그림이 아니다 — 훑을 때 구분되어야 한다', () => {
+    expect(new Set(FEATURE_CODES.map(featureIcon)).size).toBe(FEATURE_CODES.length);
   });
 });

@@ -113,16 +113,23 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _attendance_payload(*, staff_id: str = _STAFF, session_id: str = "session-1"):
+def _attendance_payload(
+    *,
+    staff_id: str = _STAFF,
+    session_id: str = "session-1",
+    work_date: str = "2026-06-25",
+):
+    """근무 하루치 payload. `work_date` 를 바꾸면 시각들이 함께 따라간다."""
+
     return {
         "storeId": DB_STORE_A,
         "sessionId": session_id,
         "staffId": staff_id,
-        "workDate": "2026-06-25",
-        "plannedStart": "2026-06-25T10:00:00",
-        "plannedEnd": "2026-06-25T18:00:00",
-        "actualIn": "2026-06-25T10:00:00",
-        "actualOut": "2026-06-25T18:00:00",
+        "workDate": work_date,
+        "plannedStart": f"{work_date}T10:00:00",
+        "plannedEnd": f"{work_date}T18:00:00",
+        "actualIn": f"{work_date}T10:00:00",
+        "actualOut": f"{work_date}T18:00:00",
         "breakMinutes": 0,
         "source": "self_report",
     }
@@ -888,3 +895,274 @@ def test_f04_manager_views_and_subject_corrections_are_scoped(client_and_service
     assert cross_subject.status_code == 403
     assert staff_close.status_code == 403
     assert wrong_store.status_code == 403
+
+
+class TestTheDateWindowActuallySelects:
+    """🔴 날짜 필터가 **실제로 답을 가르는가** (2026-08-24).
+
+    이 파일의 근태 조회는 전부 `month=2026-06` 하나로만 물었고, 씨앗도 6월 하나뿐이었다.
+    그러면 *"그 달의 기록"* 과 *"그 매장의 전체 기록"* 이 같은 값이라 **필터가 통째로
+    빠져도 아무도 모른다.**
+
+    🔒 추측이 아니라 실측이다 — `AND work_date >= %s AND work_date < %s` 를 항상 참인
+    절로 바꿔 관련 스위트를 돌렸더니 **151건 전부 초록**이었다. 예외목록의
+    `BETWEEN %s AND %s` 도 마찬가지였다. (같은 뮤테이션에서 급여명세의 `month=%s` 는
+    1건이 잡았다 — 그쪽은 이미 덮여 있었다.)
+
+    ⚠️ 이 레포가 오늘 닫은 KST 경계 결함 여덟 자리가 전부 *"어느 날짜를 묻는가"* 의
+       문제였다. 그 수리들이 의미를 가지려면 **날짜를 묻는 것이 답을 가른다는 사실**이
+       먼저 고정돼 있어야 한다.
+    """
+
+    #: 근태를 심는 두 달. 5월을 고른 이유 = 시계(2026-06-25)보다 과거라 미래 검증에 걸리지 않는다.
+    JUNE = "2026-06-25"
+    MAY = "2026-05-20"
+
+    def _record(self, client, work_date: str, *, session_id: str, late: bool = False) -> None:
+        payload = _attendance_payload(session_id=session_id, work_date=work_date)
+        if late:
+            payload["actualIn"] = f"{work_date}T10:12:00"
+        response = client.post("/v1/attendance/sessions", headers=_auth("owner"), json=payload)
+        assert response.status_code == 201, response.text
+
+    def _dates(self, response) -> list[str]:
+        assert response.status_code == 200, response.text
+        return [item["work_date"] for item in response.json()["items"]]
+
+    def test_the_month_filter_returns_only_that_month(self, client_and_service, pg_admin):
+        client, _, _ = client_and_service
+        self._record(client, self.JUNE, session_id="win-june")
+        self._record(client, self.MAY, session_id="win-may")
+
+        june = client.get(
+            "/v1/attendance",
+            headers=_auth("manager"),
+            params={"storeId": DB_STORE_A, "month": "2026-06"},
+        )
+        may = client.get(
+            "/v1/attendance",
+            headers=_auth("manager"),
+            params={"storeId": DB_STORE_A, "month": "2026-05"},
+        )
+
+        assert self._dates(june) == ["2026-06-25"], (
+            "6월을 물었는데 다른 달 기록이 섞여 왔다 — `month` 가 질의에서 무시되고 있다."
+        )
+        # 🔒 반대 방향도 본다. 한쪽만 보면 *"항상 6월만 돌려준다"* 는 구현도 통과한다.
+        assert self._dates(may) == ["2026-05-20"]
+
+    def test_the_exception_range_returns_only_that_window(self, client_and_service, pg_admin):
+        client, _, _ = client_and_service
+        self._record(client, self.JUNE, session_id="exc-june", late=True)
+        self._record(client, self.MAY, session_id="exc-may", late=True)
+
+        response = client.get(
+            "/v1/attendance/exceptions",
+            headers=_auth("manager"),
+            params={
+                "store_id": DB_STORE_A,
+                "date_from": "2026-06-01",
+                "date_to": "2026-06-30",
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        dates = [item["work_date"] for item in response.json()["data"]["exceptions"]]
+        assert dates == ["2026-06-25"], (
+            "6월 창을 물었는데 5월 예외가 섞여 왔다 — `BETWEEN` 이 무시되고 있다. "
+            "점주가 이번 달 근태 예외라고 믿고 보는 목록에 지난 달이 얹힌다."
+        )
+
+        # 🔒 반대 창도 본다. 한쪽만 보면 *"항상 6월만 돌려준다"* 는 구현도 통과한다.
+        may = client.get(
+            "/v1/attendance/exceptions",
+            headers=_auth("manager"),
+            params={
+                "store_id": DB_STORE_A,
+                "date_from": "2026-05-01",
+                "date_to": "2026-05-31",
+            },
+        )
+        assert [i["work_date"] for i in may.json()["data"]["exceptions"]] == ["2026-05-20"]
+
+
+class TestDailyStatusShowsOnlyThatDay:
+    """🔴 "오늘의 현황" 세 축이 **전부** 날짜를 무시하고 있었다 (2026-08-24).
+
+    `/v1/operations/daily-status` 는 세 질의를 합쳐 한 화면을 만든다:
+
+        staff_tasks       AND (due_at AT TIME ZONE 'Asia/Seoul')::date=%s
+        attendance_records AND attendance.work_date=%s
+        manual_checks     AND (captured_at AT TIME ZONE 'Asia/Seoul')::date=%s
+
+    셋을 각각 항상 참인 절로 바꿔 관련 스위트를 돌렸더니 **셋 다 38건 전부 초록**이었다.
+    씨앗이 2026-06-25 하루뿐이라 *"그 날의 것"* 과 *"그 매장의 전부"* 가 같은 값이었다.
+
+    🔒 **점주 화면으로 옮기면**: 이 화면은 *"오늘 할 일 · 오늘 출근 · 오늘 점검"* 이다.
+       날짜가 무시되면 지난 주 완료한 업무와 지난 달 출근이 오늘 목록에 얹히는데,
+       화면은 정상으로 렌더되고 **숫자만 조용히 커진다.**
+
+    ⚠️ 세 축을 한 테스트에서 함께 본다 — 하나만 고치고 나머지 둘을 놓치는 것이 이
+       화면의 실제 실패 모양이기 때문이다(실측으로 셋 다 비어 있었다).
+    """
+
+    TODAY = date(2026, 6, 25)
+    YESTERDAY = date(2026, 6, 24)
+
+    def _seed_day(self, pg_admin, day: date, *, label: str) -> None:
+        """세 축을 같은 날짜로 한 벌 심는다. 시각은 **KST 낮**이 되게 잡는다."""
+
+        noon_kst = datetime(day.year, day.month, day.day, 3, 0, tzinfo=UTC)  # KST 12:00
+        pg_admin.execute(
+            "INSERT INTO staff_tasks("
+            "id, tenant_id, store_id, assignee_id, title, status, evidence_ref, due_at) "
+            "VALUES (%s,%s,%s,%s,%s,'done','object://proof',%s)",
+            (str(uuid4()), DB_TENANT_A, DB_STORE_A, _STAFF, f"업무-{label}", noon_kst),
+        )
+        pg_admin.execute(
+            "INSERT INTO attendance_records("
+            "id, tenant_id, store_id, work_date, staff_id, status) "
+            "VALUES (%s,%s,%s,%s,%s,'on_time')",
+            (str(uuid4()), DB_TENANT_A, DB_STORE_A, day, _STAFF),
+        )
+        pg_admin.execute(
+            "INSERT INTO manual_checks("
+            "id, tenant_id, store_id, manual_id, submitted_by, captured_at, "
+            "received_at, status) VALUES (%s,%s,%s,%s,%s,%s,%s,'received')",
+            (
+                str(uuid4()),
+                DB_TENANT_A,
+                DB_STORE_A,
+                f"check-{label}",
+                str(uuid4()),
+                noon_kst,
+                noon_kst,
+            ),
+        )
+
+    def _axes(self, client, day: date) -> dict[str, list]:
+        response = client.get(
+            "/v1/operations/daily-status",
+            headers=_auth("owner"),
+            params={"store_id": DB_STORE_A, "date": day.isoformat()},
+        )
+        assert response.status_code == 200, response.text
+        data = response.json()["data"]
+        return {
+            "tasks": data["tasks"],
+            "attendance": data["attendance"],
+            "manual_checks": data["manual_checks"],
+        }
+
+    def test_each_axis_returns_only_the_requested_day(self, client_and_service, pg_admin):
+        client, _, _ = client_and_service
+        self._seed_day(pg_admin, self.TODAY, label="오늘")
+        self._seed_day(pg_admin, self.YESTERDAY, label="어제")
+
+        today = self._axes(client, self.TODAY)
+        yesterday = self._axes(client, self.YESTERDAY)
+
+        for axis in ("tasks", "attendance", "manual_checks"):
+            assert len(today[axis]) == 1, (
+                f"'{axis}' 축이 하루치가 아니다 — 날짜 조건이 무시되고 있다. "
+                "화면은 정상으로 렌더되고 숫자만 조용히 커진다."
+            )
+            # 🔒 반대 날짜도 본다. 한쪽만 보면 *"항상 6/25 만 돌려준다"* 는 구현도 통과한다.
+            assert len(yesterday[axis]) == 1
+
+        assert today["tasks"][0]["title"] == "업무-오늘"
+        assert yesterday["tasks"][0]["title"] == "업무-어제"
+
+
+class TestPayslipsShowOnlyTheMonthThatWasAsked:
+    """🔴 급여명세의 `month` 절 **두 곳 다** 관측되지 않고 있었다 (2026-08-24).
+
+    두 자리가 같은 값을 쓴다:
+
+        list_payslips     WHERE ... AND month=%s          (급여 목록)
+        get_payroll_close WHERE ... AND month=%s          (마감 화면의 초안 목록)
+
+    둘을 각각 `(month=%s OR TRUE)` 로 바꿔 관련 스위트(통합·LAB-01·PLAN_40 루프 30건)를
+    돌렸더니 **둘 다 30건 전부 초록**이었다. 급여명세를 한 달치만 심어 두어
+    *"그 달의 것"* 과 *"그 매장의 전부"* 가 같은 값이었기 때문이다.
+
+    ⚠️ **이 자리는 한 번 잘못 판정했다.** 처음엔 `month IS NOT NULL` 로 무력화해 "1건이
+       잡았다" 고 적었는데, 그 형태는 psycopg 가 `str` 파라미터의 타입을 정하지 못해
+       **질의 자체가 거부**된다 — 탐지가 아니라 SQL 오류였다. 비교를 남기는
+       `(month=%s OR TRUE)` 로 다시 재고서야 0건인 것이 드러났다.
+       **뮤테이션이 무엇을 바꾸는지도 검증 대상이다.**
+
+    🔒 **점주 화면으로 옮기면**: 7월 급여를 보는데 6월 명세가 함께 얹힌다. 화면은 정상으로
+       렌더되고 **금액 합계만 조용히 커진다.** 마감 화면에서는 더 나쁘다 — 지난 달 초안이
+       이번 달 마감 대상에 들어간 채로 점주가 확인 버튼을 누르게 된다.
+    """
+
+    JUNE = "2026-06"
+    MAY = "2026-05"
+
+    def _payslip_for(self, client: TestClient, month: str, work_date: str) -> None:
+        """그 달에 근무 하루를 심고 명세를 만든다. 두 달이 **각각 한 장씩** 있어야
+        "그 달만" 과 "전부" 가 갈린다."""
+
+        attendance = client.post(
+            "/v1/attendance/sessions",
+            headers=_auth("owner"),
+            json=_attendance_payload(session_id=f"session-{month}", work_date=work_date),
+        )
+        assert attendance.status_code == 201, attendance.text
+        created = client.post(
+            "/v1/labor/payslips",
+            headers=_auth("owner"),
+            json={
+                "storeId": DB_STORE_A,
+                "staffId": _STAFF,
+                "month": month,
+                "hourlyWage": 10000,
+                "rateSetRef": "2026-01-01",
+            },
+        )
+        assert created.status_code == 201, created.text
+
+    def _seed_both_months(self, client: TestClient) -> None:
+        self._payslip_for(client, self.JUNE, "2026-06-25")
+        self._payslip_for(client, self.MAY, "2026-05-20")
+
+    def test_the_payslip_list_carries_only_the_month_that_was_asked_for(self, client_and_service):
+        client, _, _ = client_and_service
+        self._seed_both_months(client)
+
+        def months(month: str) -> list[str]:
+            response = client.get(
+                "/v1/labor/payslips",
+                headers=_auth("owner"),
+                params={"storeId": DB_STORE_A, "month": month},
+            )
+            assert response.status_code == 200, response.text
+            return [str(item["month"]) for item in response.json()["items"]]
+
+        # 🔒 양방향으로 본다 — 한쪽만 보면 *"항상 6월만 돌려준다"* 는 구현도 통과한다.
+        assert months(self.JUNE) == [self.JUNE]
+        assert months(self.MAY) == [self.MAY]
+
+    def test_the_close_screen_lists_only_that_months_drafts(self, client_and_service):
+        """마감 화면의 초안 목록은 **그 달 것뿐**이어야 한다.
+
+        지난 달 초안이 섞이면 점주는 자기가 무엇을 마감하는지 모른 채 확인하게 된다.
+        """
+
+        client, _, _ = client_and_service
+        self._seed_both_months(client)
+
+        def draft_months(month: str) -> list[str]:
+            response = client.get(
+                # ⚠️ 이 라우트만 `store_id` 다(별칭 없는 `Query()`). `storeId` 로 부르면
+                #    422 가 나고, 그것을 배선 결함으로 오독하기 쉽다.
+                "/v1/labor/close",
+                headers=_auth("owner"),
+                params={"store_id": DB_STORE_A, "month": month},
+            )
+            assert response.status_code == 200, response.text
+            return [str(draft["month"]) for draft in response.json()["data"]["drafts"]]
+
+        assert draft_months(self.JUNE) == [self.JUNE]
+        assert draft_months(self.MAY) == [self.MAY]

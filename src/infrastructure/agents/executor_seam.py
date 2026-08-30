@@ -135,6 +135,13 @@ class ApprovalBoundExecutor:
 
         intent: dict[str, Any] = {
             "tool_name": "agent_execute",
+            # 🔴 **본문을 버리지 않는다** (PLAN_54 C3 Phase 6). 예전에는 action·detail 을
+            #    payload_hash 로 접고 텍스트를 흘려보냈다. 그래서 검토함이 점주에게
+            #    보여 줄 수 있는 것은 도구 이름(`agent_execute`)과 64자리 16진수뿐이었고,
+            #    "무엇을 승인하는가" 에 답할 방법이 없었다.
+            # 🔒 요약은 `preview_hash` 안으로 들어간다(stager 가 preview JSON 에 싣는다) —
+            #    보여 준 문장과 승인된 payload 가 갈라질 수 없다.
+            "action_preview": f"{action} — {detail}",
             "category": "commit",
             "tier": self.tier,
             "preview_ref": f"preview:agent-execute:{payload_hash}",

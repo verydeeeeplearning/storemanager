@@ -1,7 +1,50 @@
+import {
+  PAYROLL_ACTION_LABEL,
+  PAYROLL_BLOCKER_LABEL,
+  PAYROLL_REVIEW_STATUS_LABEL,
+  PAYROLL_WARNING_LABEL,
+  payrollLabel,
+} from './payroll-labels';
+import { displayDateTime } from './display-date';
+import { taskStatusLabel } from './staff-tasks';
+
+/**
+ * 마감 한 줄 — **서울 시각으로** 읽는다.
+ *
+ * 🔒 오프셋을 붙여 두지 않으면 `…T14:59:00Z` 가 그대로 보이고, 직원은 그것을 오후 2시 59분
+ *    으로 읽는다. 실제로는 서울 23:59 다 — 9시간짜리 오해이고, **하루 중 어느 때 봐도
+ *    똑같이 틀리므로** 눈으로는 영영 안 잡힌다.
+ */
+function seoulDueLabel(value: string | null): string {
+  if (!value) return '미정';
+  // 🔒 못 읽는 값을 조용히 '미정' 으로 덮지 않는다 — 원문을 보여야 원인을 찾는다.
+  return displayDateTime(value) ?? value;
+}
+
 export type LiveSurfaceKey =
   | 'schedule' | 'labor' | 'margin' | 'grants' | 'orders' | 'reviews' | 'campaigns'
   | 'monitoring' | 'forecast' | 'franchise' | 'social' | 'location' | 'staff'
   | 'store-onboarding';
+
+/**
+ * `LiveFeatureSurface` 가 **스스로 조회할 수 있는** 화면 — `LiveSurfaceKey` 의 진부분집합.
+ *
+ * 🔒 **두 집합이 다른 것은 결함이 아니다.** `staff` 는 `StaffToday`, `store-onboarding` 은
+ *    자기 컴포넌트가 직접 `parseLiveFeature` 를 부른다 — 파서는 있지만 범용 조회 화면이
+ *    맡지 않는다. 처음엔 이 차이를 표류로 읽었는데, **소비자를 확인하니 의도였다**
+ *    (`[[grep-shaped-conclusions]]`: 두 목록이 다르다는 사실만으로는 어느 쪽이 틀렸는지
+ *    말할 수 없다).
+ *
+ * 🔴 그전까지 이 12개가 `[surface]/page.tsx` 안에 **손으로 적힌 배열**로만 있었다. 목록이
+ *    둘이면 다음 화면을 더할 때 한쪽만 고쳐지고 둘 다 맞아 보인다 — 이제 여기가 정본이고
+ *    `endpoint()` 의 매핑이 타입으로 전수성을 강제한다.
+ */
+export const LIVE_FEATURE_FETCHABLE = [
+  'schedule', 'labor', 'margin', 'grants', 'orders', 'reviews', 'campaigns',
+  'monitoring', 'forecast', 'franchise', 'social', 'location',
+] as const satisfies readonly LiveSurfaceKey[];
+
+export type LiveFetchableSurface = (typeof LIVE_FEATURE_FETCHABLE)[number];
 
 export type LiveMetric = { label: string; value: string; tone?: 'good' | 'warn' | 'risk' };
 export type LiveCard = { id: string; title: string; body: string; status: string; meta?: string };
@@ -404,10 +447,16 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
       // 🔒 증빙 없는 완료를 완료로 그리면 사진 체크의 의미가 사라진다.
       const noEvidence = done && string(item.evidence_ref) === null;
       if (noEvidence) missingEvidence += 1;
+      // 🔴 **직원이 읽는 화면이다.** 여기 원문을 그대로 흘리면 두 가지가 깨진다
+      //    (2026-08-24 실측 — 업무 지시에 마감이 붙기 시작하면서 처음 눈에 보였다):
+      //    ① `2026-08-24T14:59:00Z` 는 서울 24일 **23:59** 인데 직원은 오후 2시 59분으로
+      //       읽는다. 9시간짜리 오해다.
+      //    ② `todo` 는 우리 코드지 사용자의 말이 아니다.
+      const label = taskStatusLabel(status);
       cards.push({
         id, title,
-        status: noEvidence ? `${status} · 증빙 없음` : status,
-        body: `마감 ${string(item.due_at) ?? '미정'}`,
+        status: noEvidence ? `${label} · 증빙 없음` : label,
+        body: `마감 ${seoulDueLabel(string(item.due_at))}`,
         meta: businessDate,
       });
     }
@@ -429,7 +478,7 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
     const cards = [
       ...drafts.map((item): LiveCard => ({
         id: String(item.id), title: `근무표 초안 v${String(item.version)}`,
-        body: `배치 ${Array.isArray(item.assignments) ? item.assignments.length : 0} · 미충족 ${Array.isArray(item.uncovered_slots) ? item.uncovered_slots.length : 0} · hard violation ${Array.isArray(item.hard_violations) ? item.hard_violations.length : 0}`,
+        body: `배치 ${Array.isArray(item.assignments) ? item.assignments.length : 0} · 미충족 ${Array.isArray(item.uncovered_slots) ? item.uncovered_slots.length : 0} · 법정 위반 ${Array.isArray(item.hard_violations) ? item.hard_violations.length : 0}건`,
         status: String(item.execution_status ?? 'approval_required'),
         meta: `입력 ${String(item.source_mode ?? 'unknown')} · 외부 실행 ${String(item.external_effect_count ?? 'unknown')}`,
       })),
@@ -449,17 +498,60 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
   if (surface === 'labor') {
     if (data.external_effect !== false || data.payment_or_filing_performed !== false) return null;
     const drafts = array(data.drafts); const blockers = stringList(data.blockers);
-    if (!drafts) return null;
-    const cards = drafts.map((item): LiveCard => ({
-      id: String(item.id), title: `급여 검토 초안 · ${String(item.staff_id)}`,
-      body: item.gross === undefined ? '독립 전문가 검수 전 금액 비공개' : `총액 ${krw(item.gross)} · 실수령 참고 ${krw(item.net)}`,
-      status: String(item.review_status), meta: stringList(item.warnings).join(' · ') || String(item.calculation_scope),
-    }));
+    // 🔒 상태의 우리말은 상류가 `completion_language` 로 준다 — 화면이 번역표를 하나 더
+    //    들면 우리말이 두 곳에서 따로 자란다. 없으면 **아무것도 그리지 않는다**: 급여
+    //    화면에서 상태를 모른 채 초안만 보이면 그게 확정본인지 알 길이 없다.
+    const state = string(data.completion_language);
+    if (!drafts || !state) return null;
+    const cards = drafts.map((item): LiveCard => {
+      // 🔒 `gross` 키가 **없는 것**이 검수 전 상태다(상류가 통째로 뺀다). 값이 null 로
+      //    실려 오는 경우까지 같은 문장으로 접는다 — 둘 다 "금액을 말할 수 없다" 다.
+      const hidden = item.gross === undefined || item.gross === null;
+      const warnings = stringList(item.warnings)
+        .map((code) => payrollLabel(PAYROLL_WARNING_LABEL, code));
+      return {
+        id: String(item.id), title: `급여 검토 초안 · ${String(item.staff_id)}`,
+        body: hidden
+          ? '독립 전문가 검수 전이라 금액을 공개하지 않습니다'
+          : `총액 ${krw(item.gross)} · 실수령 참고 ${krw(item.net)}`,
+        status: payrollLabel(PAYROLL_REVIEW_STATUS_LABEL, String(item.review_status)),
+        meta: warnings.join(' · ') || '결정론 계산 검토 초안',
+      };
+    });
+    /**
+     * 이 달 인건비 **총액** (진단 A12 · S11).
+     *
+     * 🔴 카드는 직원별 금액을 이미 그리는데 *"다 합치면 얼마인가"* 에는 아무도 답하지
+     *    않았다. 그것이 점주가 이 화면에 오는 이유이고, 지표 줄이 세던 것은 **개수**뿐이었다.
+     *
+     * 🔒 **한 명이라도 가려져 있으면 합계를 내지 않는다.** 보이는 것만 더한 수는 총액이
+     *    아니라 부분합인데 화면에서는 똑같이 생겼다 — 그리고 그 차이는 사장님이 자금을
+     *    잡을 때 드러난다. 검수 게이트가 금액을 가리는 이유(`amounts_exposable`)를
+     *    합계가 우회하면 게이트를 우회하는 것과 같다.
+     */
+    const grossValues = drafts.map((item) => item.gross);
+    const allExposed = grossValues.every(
+      (value) => typeof value === 'number' && Number.isFinite(value),
+    );
+    const total = allExposed
+      ? krw((grossValues as number[]).reduce((sum, value) => sum + value, 0))
+      : '검수 전 비공개';
     return view([
-      { label: '상태', value: String(data.state) },
+      { label: '상태', value: state },
+      // ⚠️ 초안이 0건일 때는 `0원` 이 아니라 **아직 계산하지 않음**이다. 둘을 같은
+      //    문자열로 말하면 "인건비가 0원인 달"과 "아직 안 돌린 달"이 구별되지 않는다.
+      { label: '인건비 총액', value: drafts.length === 0 ? '아직 계산 전' : total },
       { label: '검토 초안', value: String(drafts.length) },
       { label: '차단 사유', value: String(blockers.length), tone: blockers.length ? 'warn' : 'good' },
-    ], cards, [...blockers, '지급·신고·법률 확정은 수행하지 않습니다.']);
+    ], cards, [
+      ...blockers.map((code) => payrollLabel(PAYROLL_BLOCKER_LABEL, code)),
+      // 🔴 상류는 "무엇을 하면 열리는지" 를 `available_actions` 로 계속 보내 왔는데 화면이
+      //    한 번도 읽지 않았다. 막혔다는 말만 있고 푸는 방법이 없으면 기다리는 것 말고
+      //    할 수 있는 일이 없다.
+      ...stringList(parsed.root.available_actions)
+        .map((code) => payrollLabel(PAYROLL_ACTION_LABEL, code)),
+      '지급·신고·법률 확정은 수행하지 않습니다.',
+    ]);
   }
 
   if (surface === 'margin') {

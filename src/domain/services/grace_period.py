@@ -28,13 +28,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Final
 
 from src.domain.errors import InvalidValue
+from src.domain.services.korea_time import kst_date
 
-KST: Final = timezone(timedelta(hours=9))
-"""`31` [C1] — 유예기간의 기준 시간대. 서버가 어디서 돌든 판정은 여기서 한다."""
+#: 🔒 `31` [C1] 의 *"유예기간의 기준 시간대"* 는 **매장의 시간대와 같은 것**이었다.
+#:    같은 개념이 `src/` 여섯 군데에 네 이름으로 흩어져 있었고, 그중 다섯이
+#:    이 레포가 다섯 번 앓은 KST 경계 결함의 수리 자국이다 — 고칠 때마다 자기
+#:    상수를 만들었다. 이제 `korea_time` 하나가 소유한다(2026-08-23 통합).
 
 DEFAULT_GRACE_DAYS: Final = 14
 DEFAULT_NOTICE_DAYS_REMAINING: Final = (13, 1)
@@ -58,16 +61,9 @@ class GracePolicy:
                 )
 
 
-def _kst_date(moment: datetime) -> date:
-    """🔒 tz 없는 시각은 거부한다 — UTC 로 가정하든 로컬로 가정하든 절반은 틀린다."""
-    if moment.tzinfo is None:
-        raise InvalidValue("grace period needs a timezone-aware moment")
-    return moment.astimezone(KST).date()
-
-
 def dday(signed_up_at: datetime, policy: GracePolicy | None = None) -> date:
     """잠금이 걸리는 **KST 날짜**. 이 날이 되면 유예가 끝난다."""
-    return _kst_date(signed_up_at) + timedelta(days=(policy or GracePolicy()).days)
+    return kst_date(signed_up_at) + timedelta(days=(policy or GracePolicy()).days)
 
 
 def days_remaining(now: datetime, signed_up_at: datetime, policy: GracePolicy | None = None) -> int:
@@ -76,7 +72,7 @@ def days_remaining(now: datetime, signed_up_at: datetime, policy: GracePolicy | 
     만료 후에는 음수로 계속 내려간다 — 0 에서 멈추면 "오늘 만료"와 "3일째 만료"를
     구분할 수 없고, 그 구분이 안내 문구를 가른다.
     """
-    return (dday(signed_up_at, policy) - _kst_date(now)).days
+    return (dday(signed_up_at, policy) - kst_date(now)).days
 
 
 def grace_expired(now: datetime, signed_up_at: datetime, policy: GracePolicy | None = None) -> bool:

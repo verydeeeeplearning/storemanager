@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveVars, stripComments } from './css-tokens';
+
 /**
  * 형태·조판 규약 (`demo/cheongsolro9` · `10_UIUX_진단_개선계획` Phase 2·3).
  *
@@ -20,8 +22,18 @@ import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
 
-/** 주석은 선언이 아니다 — `brand-tokens.test.ts` 와 같은 이유로 걷어낸다. */
-const declarations = css.replace(/\/\*[\s\S]*?\*\//g, '');
+/**
+ * 주석 제거 + **토큰 해석**.
+ *
+ * 🔴 해석이 없으면 이 파일의 검사들이 값을 토큰 뒤로 옮기는 순간 전부 실명한다.
+ * 2026-08-24 에 `--r-pill` 도입으로 `주요 CTA 는 pill` 검사가 실제로 그렇게 됐다 —
+ * `.button` 은 여전히 pill 인데 센서만 `999px` 리터럴을 못 찾아 빨개졌다.
+ * 규칙이 깨진 것이 아니라 **센서가 문법 모양으로 대상을 찾고 있었다.**
+ *
+ * 🔒 주석 제거도 여기서 직접 하지 않는다 — 이 레포에 그 코드가 세 벌 있었고
+ * 그중 하나가 이미 같은 버그를 겪었다. 파서는 `css-tokens.ts` 단일 출처다.
+ */
+const declarations = resolveVars(css, stripComments(css));
 
 /** `{ … }` 선언 블록과 그 앞의 셀렉터. */
 function blocks(): { selector: string; body: string }[] {
@@ -101,10 +113,33 @@ describe('조판 — 한글에 영문용 규칙을 걸지 않는다', () => {
   it('케이스 상세 제목은 히어로 크기를 쓰지 않는다', () => {
     // `h1` 전역값은 `clamp(48px, 5.4vw, 76px)` 편집디자인 스케일이다. 긴 한글 운영
     // 알림이 76px 로 두 줄 감기면 화면 상단 40%를 제목 하나가 먹는다.
-    const block = blocks().find((b) => b.selector === '.case-hero h1');
-    expect(block, '.case-hero h1 재정의가 없다').toBeDefined();
-    const size = block!.body.match(/font-size:\s*clamp\((\d+)px/);
-    expect(size, '.case-hero h1 에 font-size clamp 가 없다').not.toBeNull();
-    expect(Number(size![1])).toBeLessThanOrEqual(30);
+    /*
+      🔴 **선택자와 값이 둘 다 옮겨 갔다** (PLAN_59 Phase 9). 태그는 `h1` → `h2`(리뷰 Z-03 —
+         문서에 `h1` 이 둘이었다), 값은 `clamp(26px, 2.4vw, 34px)` → `var(--t-h1)`(리뷰 Z-04 —
+         스케일 밖 값이었다). **지키려던 사실은 그대로다** — 편집디자인 히어로 크기를 쓰지
+         않는다. 그래서 이름을 갈아 끼우지 않고 사실로 다시 적는다
+         ([[refactor-blinds-the-sensor]]).
+
+      🔒 값의 *모양*(clamp 인가 단일값인가)을 요구하지 않는다. 요구할 것은 **크기**다 —
+         모양을 요구하면 다음 리팩터가 또 이 검사를 실명시킨다.
+    */
+    const block = blocks().find((b) => b.selector === '.case-hero .case-hero-title');
+    expect(block, '.case-hero .case-hero-title 재정의가 없다').toBeDefined();
+
+    /** `clamp(a, …)` 이면 최솟값, 단일 px 면 그 값. */
+    const sizeOf = (body: string): number | null => {
+      const declared = body.match(/font-size:\s*([^;]+);/)?.[1]?.trim() ?? '';
+      const clamped = declared.match(/clamp\(\s*([0-9.]+)px/);
+      if (clamped) return Number(clamped[1]);
+      const plain = declared.match(/^([0-9.]+)px$/);
+      return plain ? Number(plain[1]) : null;
+    };
+
+    const size = sizeOf(block!.body);
+    expect(size, `크기를 읽지 못했다: ${block!.body}`).not.toBeNull();
+    expect(size!).toBeLessThanOrEqual(30);
+
+    // 🔒 양성 대조 — 같은 계산기로 편집디자인 히어로 값을 재면 걸린다.
+    expect(sizeOf('font-size: clamp(48px, 5.4vw, 76px);')).toBe(48);
   });
 });

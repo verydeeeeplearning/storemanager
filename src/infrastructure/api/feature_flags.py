@@ -14,6 +14,8 @@ PLAN40_FEATURE_FLAGS = frozenset(
         "DELEGATION_POLICY_EDIT",
         "AUTOMATION_GRAPH_RUNS",
         "KNOWLEDGE_CORPUS_UPLOAD",
+        # PLAN_55 Phase 5.B — 대화 표면. 새 제품 표면이므로 **플래그 뒤에서** 연다.
+        "ASSISTANT_CONVERSATION",
         "F02_OPERATION_SESSIONS",
         "F03_SCHEDULE_CYCLES",
         "F03_VACANCY_COORDINATION",
@@ -94,13 +96,22 @@ def required_plan40_flag(method: str, path: str) -> str | None:
     #    매핑 없이 붙이면 배포 자세가 이 경로에 대해 아무것도 보증하지 않는다.
     if normalized.startswith("/v1/knowledge"):
         return "KNOWLEDGE_CORPUS_UPLOAD"
-    if normalized.startswith(
-        (
-            "/v1/operations/daily-status",
-            "/v1/operations/templates",
-            "/v1/operations/sessions",
-        )
-    ):
+    # 🔒 대화 표면(PLAN_55). 읽기 전용이지만 **새 최상위 표면**이라 게이트를 붙인다 —
+    #    매핑 없이 붙이면 배포 자세가 이 경로에 대해 아무것도 보증하지 않는다.
+    if normalized.startswith("/v1/assistant"):
+        return "ASSISTANT_CONVERSATION"
+    # 🔴 **접두사를 기능 하나 전체로 넓혔다** (PLAN_57 Phase 5). 이 줄이 세 경로를
+    #    **열거**하고 있었는데, PLAN_57 이 낸 `/v1/operations/manual-checks` 는 셋 중
+    #    어느 것으로도 시작하지 않아 **게이트 밖으로 나갔다**. 바로 위 두 주석이 적어 둔
+    #    것과 정확히 같은 함정이다 — `automations` 가 `automation-inbox` 를 놓쳤고
+    #    (2026-08-18), `margins` 가 `margin-trend` 를 놓쳤다(PLAN_54 C2).
+    #    **세 번째다.** 열거는 새 경로가 생길 때마다 조용히 낡는다
+    #    ([[sync-list-cannot-count-itself]]).
+    # 🔒 이제 `/v1/operations/` 전체가 F02 다. 새 점검 표면이 생기면 **기본이 잠김**이라
+    #    매핑을 잊어도 게이트 밖으로 새지 않는다 — 잊었을 때의 결과가 *"노출"* 이 아니라
+    #    *"안 열림"* 이어야 한다. 점검이 아닌 기능이 이 접두사에 들어올 일이 생기면 그때
+    #    갈라라(지금 이 접두사의 라우트는 전부 F02 다 — 체크리스트·점검 세션·수동 점검).
+    if normalized.startswith("/v1/operations/"):
         return "F02_OPERATION_SESSIONS"
     if normalized.startswith("/v1/vacancies"):
         return "F03_VACANCY_COORDINATION"
@@ -108,9 +119,29 @@ def required_plan40_flag(method: str, path: str) -> str | None:
         return "F03_SCHEDULE_CYCLES"
     if normalized.startswith(("/v1/attendance/corrections", "/v1/attendance/exceptions")):
         return "F04_ATTENDANCE_CORRECTIONS"
-    if normalized.startswith("/v1/labor/close"):
+    # 🔴 **접두사를 기능 전체로 넓혔다** (2026-08-29, 진단 A12). 이 줄이 오래
+    #    `"/v1/labor/close"` 였는데 형제 라우트 `/v1/labor/payslips`
+    #    (GET·POST)는 그 접두사로 **안 걸렸다.** 미매핑 경로는 게이트를 그냥
+    #    지나가므로(`main.py:379` — `required is not None`), 결과는 **직원별
+    #    급여 행이 마감 요약보다 덜 잠긴 상태**였다. 민감도는 반대다.
+    # ⚠️ 바로 아래 재무 주석이 같은 함정을 두 번 기록해 두었는데도
+    #    (`margins`→`margin-trend`, `automations`→`automation-inbox`)
+    #    이 줄만 좁은 채로 남아 있었다 — 경고가 이웃에 있어도 안 옮는다.
+    # 🔒 플래그 이름이 `..._READ` 인데 POST 도 여기 걸린다. 이름이 어긋나는
+    #    것은 사실이지만 **새 플래그를 만드는 편이 더 위험하다** — 배포 쪽
+    #    `PLAN40_ENABLED_FEATURE_FLAGS` 에 등재되기 전까지 그 경로가 통째로
+    #    503 이 된다. 잠그는 것이 먼저고, 이름은 그다음이다.
+    if normalized.startswith("/v1/labor/"):
         return "F04_PAYROLL_CLOSE_READ"
-    if normalized.startswith(("/v1/finance/margins", "/v1/finance/margin-observations")):
+    # 🔴 **접두사를 기능 하나 전체로 넓혔다** (PLAN_54 C2 Phase 6). 이 줄이 오래
+    #    `"/v1/finance/margins"` 였는데, C2 가 새로 낸 `margin-trend`·`menu-costs`·
+    #    `sales-entries` 는 그것으로 **한 글자 차이** 때문에 안 걸렸다(`margin-trend` 는
+    #    `margins` 로 시작하지 않는다). 바로 위 자동화 계열이 2026-08-18 에 겪은 것과
+    #    같은 함정이다 — 그때도 `automations` 접두사가 `automation-inbox` 를 놓쳤다.
+    # 🔒 이제 `/v1/finance/` 전체가 F05 다. 새 재무 표면이 생기면 **기본이 잠김**이라
+    #    매핑을 잊어도 게이트 밖으로 새지 않는다. 재무가 아닌 기능이 이 접두사에
+    #    들어올 일이 생기면 그때 갈라라 — 지금 다섯 경로는 전부 F05 다.
+    if normalized.startswith("/v1/finance/"):
         return "F05_MARGIN_GUARD"
     if normalized.startswith("/v1/grants/dossiers") or _DOSSIER_CREATE_RE.fullmatch(normalized):
         return "F06_DOSSIER_ROOM"

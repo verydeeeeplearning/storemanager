@@ -47,6 +47,10 @@ def test_route_mapping_uses_exact_plan40_flags_without_generic_action_fallback()
         ("POST", "/v1/attendance/corrections"): "F04_ATTENDANCE_CORRECTIONS",
         ("GET", "/v1/attendance/exceptions"): "F04_ATTENDANCE_CORRECTIONS",
         ("GET", "/v1/labor/close"): "F04_PAYROLL_CLOSE_READ",
+        # 🔴 형제 라우트가 게이트 밖이었다(진단 A12) — 직원별 급여 행이
+        #    마감 요약보다 덜 잠겨 있었다. 민감도는 그 반대다.
+        ("GET", "/v1/labor/payslips"): "F04_PAYROLL_CLOSE_READ",
+        ("POST", "/v1/labor/payslips"): "F04_PAYROLL_CLOSE_READ",
         ("GET", "/v1/finance/margins"): "F05_MARGIN_GUARD",
         ("POST", "/v1/finance/margin-observations"): "F05_MARGIN_GUARD",
         ("POST", "/v1/grants/opportunity-1/dossiers"): "F06_DOSSIER_ROOM",

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { InviteAccept } from '@/components/InviteAccept';
+import { seoulToday } from '@/lib/business-date';
 import { getUserScopeSession } from '@/lib/auth';
 import { isInviteToken, rejectionCopy } from '@/lib/invite-flow';
 import { loadInvitePreview } from '@/lib/invite-server';
@@ -25,10 +26,6 @@ import { loadInvitePreview } from '@/lib/invite-server';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '초대 수락' };
-
-function koreaToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
-}
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token: raw } = await params;
@@ -119,7 +116,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         token={token}
         storeName={preview.storeName}
         role={preview.role}
-        today={koreaToday()}
+        today={seoulToday()}
       />
     </main>
   );

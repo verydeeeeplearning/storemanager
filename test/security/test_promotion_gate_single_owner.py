@@ -89,8 +89,16 @@ class TestTheEvaluationAdapterCannotPromote:
     """🔒 평가 어댑터는 판정을 **낼 수 없다** — 증거만 옮긴다."""
 
     def test_the_adapter_never_touches_eval_or_promotion_tables(self) -> None:
+        adapters = sorted((_SRC / "infrastructure" / "evaluation").glob("langfuse_*.py"))
+        # 🔒 양성 대조 — 파일명 규칙이 바뀌면(`eval_langfuse.py` 같은) glob 이 0건이 되고
+        #    아래 `offenders == []` 는 어댑터가 무엇을 하든 통과한다.
+        assert adapters, (
+            "`langfuse_*.py` 어댑터를 하나도 못 찾았다 — 파일명 규칙이 바뀌었을 것이다. "
+            "이 검사는 지금 아무것도 지키지 않는다"
+        )
+
         offenders: list[str] = []
-        for path in sorted((_SRC / "infrastructure" / "evaluation").glob("langfuse_*.py")):
+        for path in adapters:
             text = path.read_text(encoding="utf-8")
             for table in (
                 "eval_runs",

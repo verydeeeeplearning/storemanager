@@ -324,6 +324,70 @@ def test_campaign_preview_manual_result_loop_rechecks_consent(client, pg_admin) 
     assert "incremental_sales" not in observations.text
 
 
+def test_c7_segment_and_campaign_created_via_api_still_reach_a_real_opportunity_plan(
+    client, pg_admin
+) -> None:
+    """세그먼트→캠페인을 raw INSERT 가 아니라 API 로 만들어도 발송안 사슬이 끊기지 않는다.
+
+    다른 테스트는 전부 fixture 가 raw INSERT 한 `_SEGMENT`/`_CAMPAIGN` 을 쓴다. 그 사슬을
+    화면(C7-7)이 실제로 만드는 경로 — `POST /customer-segments` → `POST /campaigns` —
+    로 다시 밟아, API 가 만든 캠페인도 fixture 캠페인과 똑같이 발송안 문을 연다는 것을
+    확인한다. `campaign-opportunities` 는 메뉴·매출 패턴에서 **계산**되므로(fixture 의
+    coffee 부진 패턴) 세그먼트·캠페인과는 독립이다 — 어떤 유효한 캠페인이든 발송안에
+    쓸 수 있다는 것이 이 테스트의 핵심 전제다.
+    """
+    segment = client.post(
+        "/v1/growth/customer-segments",
+        headers=_auth(),
+        json={
+            "storeId": DB_STORE_A,
+            "name": "c7-chain-segment",
+            "purpose": "marketing",
+            "minVisits": 1,
+            "frequencyCap": 1,
+        },
+    )
+    assert segment.status_code == 201, segment.text
+    segment_item = segment.json()["item"]
+    assert segment_item["member_count"] >= 1, "fixture 고객 둘 다 min_visits=1 을 만족해야 한다"
+
+    campaign = client.post(
+        "/v1/growth/campaigns",
+        headers=_auth(),
+        json={
+            "storeId": DB_STORE_A,
+            "segmentId": segment_item["id"],
+            "name": "c7-chain-campaign",
+            "templateId": "kakao-template-v1",
+            "message": "체인 테스트 메시지",
+            "frequencyCap": 1,
+            "templateApproved": True,
+            "idempotencyKey": "c7-chain:campaign:v1",
+        },
+    )
+    assert campaign.status_code == 201, campaign.text
+    campaign_id = campaign.json()["item"]["id"]
+    assert campaign_id != _CAMPAIGN, "raw INSERT 캠페인이 아니라 API 로 만든 새 캠페인이어야 한다"
+
+    opportunity = client.get(
+        "/v1/growth/campaign-opportunities",
+        headers=_auth(),
+        params={"store_id": DB_STORE_A, "date": _DAY.isoformat()},
+    )
+    assert opportunity.status_code == 200, opportunity.text
+    opportunity_id = opportunity.json()["data"]["id"]
+
+    plan_body = _plan_body("c7-chain:plan:v1")
+    plan_body["campaign_id"] = campaign_id
+    plan = client.post(
+        f"/v1/growth/campaign-opportunities/{opportunity_id}/plans",
+        headers=_auth(),
+        json=plan_body,
+    )
+    assert plan.status_code == 201, plan.text
+    assert plan.json()["audience_snapshot"], "API 로 만든 캠페인은 청중 스냅샷을 못 얻었다"
+
+
 def _plan_body(idempotency_key: str) -> dict[str, object]:
     return {
         "campaign_id": _CAMPAIGN,

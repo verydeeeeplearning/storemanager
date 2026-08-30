@@ -34,10 +34,18 @@ export type InboxSection = {
   readonly empty: string;
 };
 
-/** 정보 칸은 항목이 아니라 요약이다 — 개별 카드로 펼치면 정상 운영이 소음이 된다. */
+/**
+ * 정보 칸은 항목이 아니라 요약이다 — 개별 카드로 펼치면 정상 운영이 소음이 된다.
+ *
+ * 🔴 **매장 수·지표 수를 여기서 뺐다** (PLAN_54 C1 Phase 1). 이 자리가
+ *    `normal_summary.store_count` 를 `storeCount` 로 실어 보냈고, 화면이 그것을
+ *    "정상 운영 매장 12곳" 으로 읽어 `/today` 와 정면으로 충돌했다 — 그 필드는 *정상*
+ *    매장 수가 아니라 **접근 가능한 전체 매장 수**다.
+ *
+ * 🔒 **쓰지 않는 필드를 남겨 두지 않는다.** 남기면 다음 사람이 그것을 집어 같은 문장을
+ *    다시 만든다. 매장 수의 정본은 `briefing-scope.ts` 하나다.
+ */
 export type InboxInfo = {
-  readonly storeCount: number | null;
-  readonly metricCount: number | null;
   readonly connectionWarnings: string[];
 };
 
@@ -47,10 +55,6 @@ export const CATEGORY_ORDER: readonly InboxCategory[] = [
   'waiting',
   'info',
 ];
-
-function count(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
 
 export function inboxSections(briefing: ManagerBriefing | null): InboxSection[] {
   const { urgent, awaitingApproval, decisions, inProgress } = triage(briefing);
@@ -78,11 +82,7 @@ export function inboxSections(briefing: ManagerBriefing | null): InboxSection[] 
 }
 
 export function inboxInfo(briefing: ManagerBriefing | null): InboxInfo {
-  return {
-    storeCount: count(briefing?.normal_summary?.store_count),
-    metricCount: count(briefing?.normal_summary?.metric_count),
-    connectionWarnings: briefing?.connection_warnings ?? [],
-  };
+  return { connectionWarnings: briefing?.connection_warnings ?? [] };
 }
 
 /**

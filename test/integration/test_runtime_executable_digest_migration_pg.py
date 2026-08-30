@@ -9,6 +9,7 @@ from uuid import uuid4
 import pytest
 from psycopg.errors import CheckViolation
 from psycopg.types.json import Jsonb
+from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 
 from test.builders import make_identity, make_policy
 from test.conftest import DB_STORE_A, DB_TENANT_A
@@ -16,9 +17,11 @@ from test.conftest import DB_STORE_A, DB_TENANT_A
 pytestmark = pytest.mark.integration
 
 _DIGEST = "sha256:" + "a" * 64
-_CONTRACT = Path(
-    "src/infrastructure/persistence/contracts/0048_runtime_executable_digest_contract.sql"
-)
+#: 🔴 **디렉터리 전체다.** 예전에는 `0048` 하나만 다시 적용해서, 이 파일이 teardown 을
+#:   마치면 DB 에 **v3 시절 함수**가 남았다. 그 뒤에 도는 모든 PG 테스트가 그 낡은 가드를
+#:   보고 실패했고(2026-08-22 실측 39건), 증상은 이 파일과 아무 상관 없어 보였다 —
+#:   세션 스코프 스키마를 건드리는 fixture 는 **자기가 되돌리는 범위**가 곧 계약이다.
+_CONTRACTS = tuple(sorted(Path("src/infrastructure/persistence/contracts").glob("*.sql")))
 
 
 def _drop_contract(pg_admin) -> None:
@@ -42,7 +45,8 @@ def _drop_contract(pg_admin) -> None:
 
 
 def _apply_contract(pg_admin) -> None:
-    pg_admin.execute(_CONTRACT.read_text(encoding="utf-8"))
+    for path in _CONTRACTS:
+        pg_admin.execute(path.read_text(encoding="utf-8"))
 
 
 @pytest.fixture
@@ -96,7 +100,7 @@ def _insert_graph_snapshot(
     )
 
 
-def test_expand_keeps_pre_v3_rows_but_contract_allows_only_v3_new_runs(
+def test_expand_keeps_legacy_rows_but_contract_allows_only_active_schema_runs(
     seed_tenants, expand_phase
 ) -> None:
     pg_admin = expand_phase
@@ -143,7 +147,12 @@ def test_expand_keeps_pre_v3_rows_but_contract_allows_only_v3_new_runs(
         "run_version=run_version+1 WHERE tenant_id=%s AND run_id=%s",
         (DB_TENANT_A, legacy_run_id),
     )
-    with pytest.raises(CheckViolation, match="schema v3 delegation binding"):
+    # 🔒 활성 버전 문구를 **상수에서** 만든다 — 리터럴로 두면 버전이 오를 때 이 단언이
+    #    옛 문구를 기다리며 빨개지고, 그 실패가 마치 가드가 사라진 것처럼 보인다.
+    with pytest.raises(
+        CheckViolation,
+        match=f"schema v{ACTIVE_SNAPSHOT_SCHEMA_VERSION} delegation binding",
+    ):
         _insert_graph_snapshot(
             pg_admin,
             run_id=str(uuid4()),
@@ -153,7 +162,7 @@ def test_expand_keeps_pre_v3_rows_but_contract_allows_only_v3_new_runs(
     _insert_graph_snapshot(
         pg_admin,
         run_id=str(uuid4()),
-        schema_version=3,
+        schema_version=ACTIVE_SNAPSHOT_SCHEMA_VERSION,
         digest=_DIGEST,
     )
 

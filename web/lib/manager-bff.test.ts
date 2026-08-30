@@ -14,11 +14,13 @@ import {
   delegationPolicyActivationMutation,
   delegationPolicyQuery,
   incidentQuery,
+  managerSkuToken,
   managerStoreId,
   managerTimeoutMs,
   featureMutation,
   proxyManagerGet,
   proxyManagerJson,
+  proxyManagerPatch,
   storeDateQuery,
   storeMonthQuery,
   storeRangeQuery,
@@ -397,6 +399,56 @@ describe('manager BFF boundary', () => {
     expect(featureMutation('campaign-plan', { ...campaign, actorId: 'forged' })).toBeNull();
   });
 
+  /**
+   * 재고 쓰기 (PLAN_54 C8 Phase 3).
+   *
+   * 🔴 이 두 문은 백엔드에 처음부터 있었는데 **BFF 가 없었다.** 그래서 재고 화면은
+   *    *"정책이 없습니다"* 를 보여 주면서 그 정책을 넣을 방법을 주지 않았다.
+   */
+  it('재고 발주 정책 — 첫 등록(0)을 막지 않는다', () => {
+    const policy = {
+      storeId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', expectedVersion: 0, unit: 'kg',
+      targetCoverDays: 3, safetyStockUnits: 5, leadTimeDays: 2, packSize: 10,
+      minOrderQty: 20, supplierId: 'sup-1', idempotencyKey: 'inventory-policy-1',
+    };
+    // 🔒 공용 `expectedVersion`(=integer(1))을 쓰면 여기가 null 이 되고, 그러면
+    //    **아무도 첫 정책을 만들 수 없다.** 증상은 "입력을 확인해 주세요" 한 줄이다.
+    expect(featureMutation('inventory-policy', policy)).toEqual(policy);
+    expect(featureMutation('inventory-policy', { ...policy, freshnessMaxHours: 12 })).not.toBeNull();
+    expect(featureMutation('inventory-policy', { ...policy, tenantId: 'attacker' })).toBeNull();
+    // 🔒 묶음 수량 0 은 0 으로 나누는 계산이 된다(`ceil(need / pack_size)`).
+    expect(featureMutation('inventory-policy', { ...policy, packSize: 0 })).toBeNull();
+  });
+
+  it('재고 스냅샷 — 손으로 넣은 값을 자동 수집으로 기록하지 않는다', () => {
+    const snapshot = {
+      storeId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      observedAt: '2026-08-23T11:00:00+09:00', sourceMode: 'USER_INPUT',
+      sourceWatermark: '수기 입력', idempotencyKey: 'inventory-snapshot-1',
+      lines: [{ sku: '원두-1kg', quantity: 4, unit: 'kg', dailyUsageUnits: 0.5, unitCostKrw: 1000, confidence: 1 }],
+    };
+    expect(featureMutation('inventory-snapshot', snapshot)).toEqual(snapshot);
+    expect(featureMutation('inventory-snapshot', { ...snapshot, sourceMode: 'POS' })).toBeNull();
+    expect(featureMutation('inventory-snapshot', { ...snapshot, lines: [] })).toBeNull();
+    // 시간대가 없으면 상류가 422 로 답하고 화면에는 원인이 안 보인다.
+    expect(featureMutation('inventory-snapshot', { ...snapshot, observedAt: '2026-08-23T11:00:00' })).toBeNull();
+    expect(featureMutation('inventory-snapshot', {
+      ...snapshot, lines: [{ ...snapshot.lines[0], confidence: 1.5 }],
+    })).toBeNull();
+  });
+
+  it('🔴 품목 이름은 한글도 경로에 실린다 — 못 실으면 그 품목은 영원히 정책이 없다', () => {
+    expect(managerSkuToken('원두-1kg')).toBe('원두-1kg');
+    expect(managerSkuToken('  원두-1kg  ')).toBe('원두-1kg');
+    // 🔒 막는 것은 경로를 깨뜨리는 것뿐이다.
+    expect(managerSkuToken('a/b')).toBeNull();
+    expect(managerSkuToken('a\\b')).toBeNull();
+    expect(managerSkuToken('a\nb')).toBeNull();
+    expect(managerSkuToken('   ')).toBeNull();
+    expect(managerSkuToken('x'.repeat(201))).toBeNull();
+    expect(managerSkuToken('x'.repeat(200))).toHaveLength(200);
+  });
+
   it('forwards a validated JSON mutation without client authority headers', async () => {
     const fetchImpl = vi.fn(
       async (_input: RequestInfo | URL, _init?: RequestInit) =>
@@ -429,5 +481,116 @@ describe('manager BFF boundary', () => {
       'content-type': 'application/json',
     });
     expect(init?.body).toBe(JSON.stringify(body));
+  });
+
+  /**
+   * PLAN_54 C5 Phase 6 — 이 레포에서 BFF 를 통과하는 **첫 `PATCH`**.
+   *
+   * 🔴 그전까지 `proxyManager` 가 `'GET' | 'POST'` 뿐이라 백엔드의 비-POST 쓰기 7개는
+   *    통과할 길 자체가 없었다. 열면서 본문 인코딩 조건도 함께 고쳐야 했다 —
+   *    `method === 'POST'` 로 두면 **PATCH 의 본문이 조용히 사라지고**, 상류는 빈 본문을
+   *    422 로 돌려주는데 화면에는 일반 오류만 뜬다.
+   */
+  it('PATCH 도 본문을 실어 보낸다 — 메서드가 늘 때 조용히 빠지지 않는다', async () => {
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ status: 'updated' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    const body = { status: 'in_progress' };
+
+    const response = await proxyManagerPatch({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/staff-tasks/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      requestSignal: signal,
+      body,
+      fetchImpl,
+    });
+
+    expect(response.status).toBe(200);
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(String(url)).toBe(
+      'https://api.example.com/v1/staff-tasks/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    );
+    expect(init?.method).toBe('PATCH');
+    // 🔒 이 두 줄이 핵심이다 — 본문이 비면 상류가 422 를 내고 원인은 화면에 안 보인다.
+    expect(init?.body).toBe(JSON.stringify(body));
+    expect(init?.headers).toEqual({
+      authorization: 'Bearer verified-token',
+      'content-type': 'application/json',
+    });
+  });
+
+  it('🔒 GET 은 여전히 본문을 만들지 않는다 — 넓힌 조건이 반대쪽을 망치지 않았다', async () => {
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ status: 'ok' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+
+    await proxyManagerGet({
+      accessToken: 'verified-token',
+      apiUrl: 'https://api.example.com',
+      path: '/v1/staff-tasks',
+      requestSignal: signal,
+      fetchImpl,
+    });
+
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(init?.body).toBeUndefined();
+    expect(init?.headers).toEqual({ authorization: 'Bearer verified-token' });
+  });
+});
+
+/**
+ * 공헌이익·손익분기 입력구 (PLAN_56 Phase 3).
+ *
+ * 🔒 BFF 검증은 **상류와 같은 경계**를 써야 한다. 느슨하면 화면에는
+ *    상류 일반 오류만 뜼고 무엇이 틀렸는지가 사라진다.
+ */
+describe('featureMutation — 변동비·고정비', () => {
+  const VARIABLE = {
+    store_id: '11111111-1111-4111-8111-111111111111',
+    menu_id: 'm1',
+    packaging_krw: 300,
+    supplies_krw: 120,
+    other_krw: 0,
+    effective_from: '2026-08-25',
+  };
+  const FIXED = {
+    store_id: '11111111-1111-4111-8111-111111111111',
+    monthly_fixed_cost_krw: 6_000_000,
+    operating_days_per_month: 25,
+    effective_from: '2026-08-25',
+  };
+
+  it('세 항목을 전부 받고, 하나라도 빠지면 거부한다', () => {
+    // 🔴 부분 갱신을 허용하면 *"나머지를 지운 것"* 과 *"그대로 둔 것"* 을 가를 수 없다.
+    expect(featureMutation('menu-variable-cost-entry', VARIABLE)).toEqual(VARIABLE);
+    const { other_krw: _dropped, ...partial } = VARIABLE;
+    expect(featureMutation('menu-variable-cost-entry', partial)).toBeNull();
+  });
+
+  it('🔒 음수와 테넌트 필드를 거부한다', () => {
+    expect(featureMutation('menu-variable-cost-entry', { ...VARIABLE, packaging_krw: -1 })).toBeNull();
+    expect(featureMutation('menu-variable-cost-entry', { ...VARIABLE, tenant_id: 'x' })).toBeNull();
+  });
+
+  it('🔒 영업일수는 `null` 을 허용하고 0 은 거부한다', () => {
+    // "안 적음"(null)과 "0일 영업"은 다른 뜻이고, 뒤쪽은 상류가 거부한다.
+    expect(featureMutation('store-fixed-cost-entry', { ...FIXED, operating_days_per_month: null }))
+      .toEqual({ ...FIXED, operating_days_per_month: null });
+    expect(featureMutation('store-fixed-cost-entry', { ...FIXED, operating_days_per_month: 0 })).toBeNull();
+    expect(featureMutation('store-fixed-cost-entry', { ...FIXED, operating_days_per_month: 32 })).toBeNull();
+  });
+
+  it('월 고정비만 있어도 통과한다', () => {
+    const minimal = { store_id: FIXED.store_id, monthly_fixed_cost_krw: 6_000_000 };
+    expect(featureMutation('store-fixed-cost-entry', minimal)).toEqual(minimal);
   });
 });

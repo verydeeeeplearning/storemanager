@@ -165,3 +165,97 @@ def test_gitignore_would_catch_a_new_env_backup() -> None:
         "`.env` 로 시작하는 백업/변형 이름을 막는 패턴을 추가하라 — "
         "`.env.bak.20260815` 이 정확히 이 구멍으로 들어왔다"
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 로그·도구 산출물 — 같은 구멍의 두 번째 얼굴 (2026-08-30 실측)
+#
+# 위 `.env` 사고의 원인은 *"규칙 부재"* 였다. 재진단 때 같은 부재를 두 군데 더 찾았다:
+#
+#   1. `*.log` 규칙이 **아예 없었다.** 추적된 `.log` 는 0건이었지만 그것은 **상태**이지
+#      규칙이 아니다 — `git add -A` 한 번이 상태를 바꾼다. 실제로 루트에 미ignore
+#      로그 13개가 쌓여 있었고 그중 `cap3.log` 에 **JWT 형태 토큰**이 있었다.
+#   2. `.gitignore` 의 도구-산출물 구간이 `.codex-tmp/`(하이픈) **한 줄 열거**였는데
+#      디스크의 실물은 `.codex_tmp/`(밑줄)·`.codex-docx-work/` 였다. 글자 하나가
+#      달라서 79MB 가 `??` 로 남아 있었다.
+#
+# 🔒 **양성 대조가 이 묶음의 핵심이다.** 2를 `.codex*/` 로 "고치면" `.codex/` 자체가
+#    걸려 **미러 자산 전체가 조용히 ignore 된다** — 그러면 `test_harness_selfcheck` 의
+#    parity 센서가 다음에 무언가를 놓친다. 그래서 *"걸려야 할 것"* 과 *"걸리면 안 되는
+#    것"* 을 함께 고정한다([[existence-check-is-not-correctness]]).
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _is_ignored(path: str) -> bool:
+    """`.gitignore` 의 **실판정**. 패턴 문자열을 읽어 추측하지 않는다."""
+    proc = subprocess.run(
+        ["git", "check-ignore", "-q", "--no-index", path],
+        cwd=_REPO_ROOT,
+        capture_output=True,
+        check=False,
+    )
+    return proc.returncode == 0
+
+
+_MUST_BE_IGNORED = (
+    "harness-20990101.log",
+    "web/harness-20990101.log",
+    ".codex_tmp/scratch.md",
+    ".codex-docx-work/scratch.md",
+    ".codex-tmp/scratch.md",
+)
+"""들어오면 안 되는 산출물 — 각 줄이 실제로 겪은 이름의 미래 버전이다."""
+
+_MUST_STAY_VISIBLE = (
+    ".codex/prompts/skills/infra-ops/SKILL.md",
+    ".codex/prompts/agents/e2e-healer.md",
+    ".claude/skills/infra-ops/SKILL.md",
+)
+"""🔒 미러 자산. 위 패턴을 넓히다가 이것들을 삼키면 미러 센서가 실명한다."""
+
+
+def test_no_log_file_is_tracked() -> None:
+    """로그가 추적되면 실패한다.
+
+    로그는 서버 출력이라 DSN·토큰·env 덤프가 섞일 수 있다. 실제로 재진단 때 루트
+    로그 하나에서 JWT 형태 문자열이 나왔다(값은 읽지 않고 패턴만 셌다).
+    """
+    tracked_logs = sorted(name for name in _tracked_files() if name.endswith(".log"))
+    assert not tracked_logs, (
+        f"로그가 git 에 추적되고 있다: {tracked_logs}.\n"
+        "`git rm --cached <파일>` 로 내려라. 값이 들어 있었다면 파일 삭제로 끝나지 "
+        "않는다 — 히스토리에 남으므로 해당 자격증명을 **폐기·재발급**해야 한다."
+    )
+
+
+def test_gitignore_blocks_logs_and_tool_scratch() -> None:
+    """들어오는 **문**을 본다 — `git ls-files` 에는 정의상 나타나지 않는 결함이다."""
+    leaking = [path for path in _MUST_BE_IGNORED if not _is_ignored(path)]
+    assert not leaking, (
+        f".gitignore 가 이 산출물들을 막지 않는다: {leaking}. "
+        "열거가 아니라 **포괄**로 막아라 — `.codex-tmp/` 한 줄이 `.codex_tmp/`(밑줄)과 "
+        "`.codex-docx-work/` 를 놓친 것이 정확히 이 결함이었다(2026-08-30)."
+    )
+
+
+def test_ignore_patterns_do_not_swallow_mirrored_assets() -> None:
+    """양성 대조 — 위 패턴이 **너무 넓지 않은지**.
+
+    `.codex-*/`·`.codex_*/` 를 `.codex*/` 로 줄이면 위 테스트는 그대로 통과하면서
+    `.codex/` 전체가 ignore 된다. 그러면 미러 불변식(`AGENTS.md` ·
+    `test_harness_selfcheck.py`)이 지키는 자산이 조용히 사라진다.
+    """
+    swallowed = [path for path in _MUST_STAY_VISIBLE if _is_ignored(path)]
+    assert not swallowed, (
+        f"미러 자산이 .gitignore 에 걸렸다: {swallowed}. "
+        "도구 산출물 패턴이 너무 넓다 — `.codex/`(prompts·skills)는 추적 대상이다."
+    )
+
+
+def test_the_probe_can_actually_fail() -> None:
+    """양성 대조 — `_is_ignored` 가 항상 True/False 만 돌려주는 고장이 아닌지.
+
+    이 파일의 다른 대조와 같은 이유다: 판정기가 망가지면 위 셋이 전부 공허해진다.
+    """
+    assert _is_ignored("node_modules/x"), "확실히 ignore 인 경로가 False 로 나온다"
+    assert not _is_ignored("AGENTS.md"), "추적 중인 파일이 True 로 나온다"

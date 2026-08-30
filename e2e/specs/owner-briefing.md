@@ -62,11 +62,18 @@
 ## selector 메모 (라이브 검증됨 — data-testid 없음, semantic locator로 충분)
 - 보드: `getByRole('region', { name: '오늘 확인할 운영' })` (`section[aria-labelledby="briefing-title"]`).
 - 섹션: `getByRole('region', { name: '내 결정이 필요한 일' })` / `getByRole('region', { name: 'Agent가 진행 중인 일' })`.
-- 카드: 섹션 내 `getByRole('article')` (`article.briefing-row`); 제목은 `getByRole('link')`(→ `/cases/{case_id}`).
+- 🔴 **행(표)**: 섹션 내 `rows(section)` (= `tbody tr`, `e2e/fixtures/table.ts`);
+  제목은 행 안의 `getByRole('link')`(→ `/cases/{case_id}`).
+  - 카드(`getByRole('article')` · `article.briefing-row`)는 **PLAN_55 Phase C1 에서 표로 바뀌었다**.
+    `getByRole('row')` 로 바꾸면 `<thead>` 머리 행까지 세어 개수가 하나씩 는다 — `rows()` 를 쓴다.
+  - 매장·기능·근거는 각각 **자기 열**이다: `getByRole('cell', { name, exact: true })`.
+    `근거 3건` 처럼 문장에 이어 붙은 형태는 더 이상 없다(머리 `근거` + 칸 `3건`).
+  - 결정/이동 링크는 `actionCell(row).getByRole('link')` — `.briefing-state` 는 사라졌다.
 - 승인 액션: `getByRole('link', { name: '승인 검토' })` — 텍스트는 fixture의 `next_user_action.label`을 따르므로 seed fixture에 고정할 것.
 - 요약: `getByText('정상 운영은 한 줄로 접었습니다.')`, `getByText(/매장 \d+곳 · 관측 지표 \d+개/)`.
 - 비가용: `getByRole('status').filter({ hasText: '실시간 운영 브리핑 연결을 기다리고 있어요' })` — 연결 경고 배지(`연결 경고 N건`)도 `role="status"`라 이름/텍스트로 반드시 한정한다.
-- 카운트: `dl.briefing-counts`는 role 매핑이 없어 텍스트 단언(`결정`/`진행 중`/`매장 범위` + 숫자)으로 확인.
+- 카운트: 🔴 `dl.briefing-counts` → **`.stats .stat`** (PLAN_55 Phase 3 에서 `StatGrid` 프리미티브로 이사).
+  라벨도 바뀌었다 — `결정`/`진행 중`/`매장 범위` → **`지금 볼 일`/`자동 처리 중`/`관리 매장`**.
 
 ## mock 필요 의존성
 - **manager briefing upstream** (`GET {STOREOS_API_URL}/v1/manager/briefings/today`, server-side fetch — 브라우저 route 인터셉트 불가): SSOT §5 서버측 mock 정책대로 `E2E_MOCK=1`일 때 branch cookie(`storeos_e2e_branch`) 기반 고정 briefing fixture를 반환하는 훅 필요. fixture는 `isManagerBriefing` 타입가드(`web/lib/manager-types.ts`)를 통과해야 렌더된다(feature_id `F01~F10` 정규식, data_source_mode enum 등).

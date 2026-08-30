@@ -39,6 +39,12 @@ def test_incident_rls_fails_closed_and_history_cannot_be_rewritten(seed_tenants,
     repo = PostgresIncidentRepository(app_conn_factory)
     stored = repo.create(_incident(tenant_a, store_a), GucTenantScope(tenant_a), store_id=store_a)
 
+    # 🔒 양성 대조 — 주인은 **읽을 수 있다**. 이것이 없으면 `load` 가 언제나 KeyError 인
+    #    구현도, 행을 아무에게도 안 보여 주는 RLS 도 아래 격리 단언을 통과한다. 그러면
+    #    `count(*) == 0` 이 *"RLS 가 가렸다"* 인지 *"애초에 안 써졌다"* 인지 구별되지 않는다.
+    owned = repo.load(stored.incident_id, GucTenantScope(tenant_a), store_id=store_a)
+    assert owned.incident_id == stored.incident_id
+
     with pytest.raises(KeyError):
         repo.load(stored.incident_id, GucTenantScope(tenant_b), store_id=store_b)
     with app_conn_factory() as conn, conn.transaction():

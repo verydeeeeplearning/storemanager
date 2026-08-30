@@ -19,13 +19,13 @@ import pytest
 from src.domain.errors import InvalidValue
 from src.domain.services.grace_period import (
     DEFAULT_GRACE_DAYS,
-    KST,
     GracePolicy,
     days_remaining,
     dday,
     grace_expired,
     notice_due,
 )
+from src.domain.services.korea_time import KST
 
 _UTC = UTC
 

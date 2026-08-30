@@ -244,7 +244,12 @@ class PostgresProductApprovalService:
                     "AND stores.id=approval.store_id),'전체 매장') AS store_name, "
                     "approval.target_kind, approval.target_id, "
                     "approval.action_risk_tier, approval.required_role, approval.status, "
-                    "approval.created_at, approval.target_kind AS action_preview, "
+                    # 🔴 예전에는 `target_kind` 를 이 칸으로 내보냈다 (PLAN_54 C3 Phase 6) —
+                    #    즉 점주가 읽는 "내용" 이 도구 이름(`agent_execute`)이었다.
+                    # 🔒 NULL 이면 NULL 로 돌려준다. `target_kind` 로 채우면 "설명이
+                    #    없다" 와 "설명이 이것이다" 가 화면에서 구별되지 않는다 —
+                    #    화면은 NULL 을 받으면 "내용 미기재" 라고 말한다.
+                    "approval.created_at, approval.action_preview, "
                     "approval.preview_hash, approval.preview_ref, "
                     "approval.requester_actor_id::text AS requester_actor_id "
                     "FROM approval_requests approval "

@@ -93,10 +93,17 @@ _SENSITIVE_KEY_PARTS = (
     "oauth",
     "password",
     "phone",
+    # 개인 임금 정보 (PLAN_56 Phase 7 · D4a). `staff.hourly_wage_krw` 와
+    # `/v1/operations` 의 `hourlyWage` 가 이 구멍으로 나가고 있었다 — 컬럼을 더하기
+    # **전부터** 열려 있던 구멍이라 새 결함이 아니라 발견이다.
+    # 🔒 합계(`estimated_labor_cost_krw` 등)는 여기 안 걸린다 — 그것이 화면이 필요로 하는
+    #    숫자이고, 개인을 가리키지 않는다.
+    "salary",
     "secret",
     "signed_url",
     "ssn",
     "token",
+    "wage",
 )
 _SENSITIVE_VALUE_PATTERNS = (
     re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}"),

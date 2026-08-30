@@ -118,6 +118,10 @@ describe('decidability', () => {
     actionPreview: '다음 주 근무표 확정',
     riskTier: 'R2',
     previewHash: 'a'.repeat(64),
+    source: 'product_proposal',
+    requiredRole: 'proposal_reviewer',
+    createdAt: '2026-08-25T05:00:00Z',
+    previewRef: null,
   };
 
   it('해시가 있으면 결정할 수 있다', () => {
@@ -152,5 +156,53 @@ describe('decisionLabels', () => {
   it('두 종류의 라벨이 서로 구별된다', () => {
     expect(decisionLabels('proposal').approve).not.toBe(decisionLabels('run').approve);
     expect(decisionLabels('proposal').reject).not.toBe(decisionLabels('run').reject);
+  });
+});
+
+describe('결정 근거 필드 — 계약이 보내는 것을 버리지 않는다 (PLAN_56 Phase 5)', () => {
+  it('🔴 접수 시각·요구 역할·출처·근거 참조를 보존한다', () => {
+    /*
+      🔴 넷 다 백엔드가 **계속 보내던 것**인데 타입이 빼고 있었다. 타입을 좁히는 것은
+         파싱이 아니라 **버리는 것**이고, 그래서 결정 화면에 *"언제부터 기다렸나"* ·
+         *"내가 결정할 일이 맞나"* 에 답하는 것이 하나도 없었다.
+    */
+    const parsed = parseApprovalQueue({
+      status: 'ok',
+      items: [
+        runApproval({
+          source: 'runtime_approval',
+          required_role: 'owner',
+          created_at: '2026-08-25T05:13:13.741609Z',
+          preview_ref: 'preview:runtime-campaign',
+        }),
+      ],
+    });
+
+    const entry = parsed?.items[0] as ApprovalItem;
+    expect(entry.source).toBe('runtime_approval');
+    expect(entry.requiredRole).toBe('owner');
+    expect(entry.createdAt).toBe('2026-08-25T05:13:13.741609Z');
+    expect(entry.previewRef).toBe('preview:runtime-campaign');
+  });
+
+  it('🔒 없는 값은 지어내지 않는다 — 빈칸은 라벨 함수가 말한다', () => {
+    // 여기서 "미기재" 를 채우면 같은 사실에 표현이 둘 생긴다(`decisionRoleLabel` 이 임자).
+    const parsed = parseApprovalQueue({ status: 'ok', items: [proposal()] });
+    const entry = parsed?.items[0] as ApprovalItem;
+    expect(entry.source).toBe('');
+    expect(entry.requiredRole).toBe('');
+    expect(entry.createdAt).toBeNull();
+    expect(entry.previewRef).toBeNull();
+  });
+
+  it('⚠️ 빈 문자열 `preview_ref` 는 없는 것으로 친다', () => {
+    // 백엔드 질의가 `preview_ref <> ''` 를 요구하지만, 제안 쪽 경로에는 그 조건이 없다.
+    const parsed = parseApprovalQueue({
+      status: 'ok',
+      items: [proposal({ preview_ref: '', created_at: '' })],
+    });
+    const entry = parsed?.items[0] as ApprovalItem;
+    expect(entry.previewRef).toBeNull();
+    expect(entry.createdAt).toBeNull();
   });
 });

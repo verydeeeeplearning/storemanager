@@ -260,6 +260,10 @@ class PostgresPolicyProvider:
             "delegation_policy_hash": delegation.delegation_policy_hash,
             "compiled_authorization_digest": delegation.compiled_authorization_digest,
             "revocation_epoch": delegation.revocation_epoch,
+            # 🔒 **해시에 포함한다** (PLAN_54 C3 Phase 2). 금지 목록이 바뀌었는데 스냅샷
+            #    해시가 그대로면, 프리즈된 정책이 바뀐 사실을 아무도 알아채지 못한다.
+            "forbidden_actions": list(delegation.forbidden_actions),
+            "allowed_a0_actions": list(delegation.allowed_a0_actions),
         }
         digest = hashlib.sha256(
             json.dumps(
@@ -286,6 +290,11 @@ class PostgresPolicyProvider:
             delegation_policy_hash=delegation.delegation_policy_hash,
             compiled_authorization_digest=delegation.compiled_authorization_digest,
             revocation_epoch=delegation.revocation_epoch,
+            # 🔴 여기서 **버려지고 있었다.** 컴파일된 위임 결정이 손에 있는데 ref·version·
+            #    hash·digest 만 옮겨 실었고, 실행 게이트웨이는 점주의 금지 목록을 본 적이
+            #    없었다(C1 Phase 1 의 "버려지던 여섯 필드" 와 같은 모양, 한 층 아래).
+            forbidden_actions=delegation.forbidden_actions,
+            allowed_a0_actions=delegation.allowed_a0_actions,
             allowed_tools=tools,
             allowed_models=allowed_models,
             approval_thresholds={

@@ -7,6 +7,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 import pytest
 from psycopg.types.json import Jsonb
 from src.domain.entities.core import Actor
+from src.domain.services.approval_action_policy import ACTIVE_SNAPSHOT_SCHEMA_VERSION
 from src.infrastructure.kernel.approval_reader import (
     PostgresApprovalProcessor,
     PostgresApprovalStager,
@@ -69,8 +70,17 @@ def _authorized_saga(pg_admin, app_conn_factory, seed_tenants):
     pg_admin.execute(
         "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,capability,"
         "snapshot_schema_version,runtime_identity,policy_snapshot) "
-        "VALUES (%s,%s,%s,0,'waiting_approval','mon03',3,%s,%s)",
-        (run_id, tenant_id, store_id, Jsonb(asdict(identity)), Jsonb(asdict(policy))),
+        "VALUES (%s,%s,%s,0,'waiting_approval','mon03',%s,%s,%s)",
+        # 🔒 활성 스냅샷 버전을 **상수에서** 읽는다 — 리터럴로 박으면 버전이
+        #    올라갈 때 이 테스트만 조용히 legacy 행을 만든다.
+        (
+            run_id,
+            tenant_id,
+            store_id,
+            ACTIVE_SNAPSHOT_SCHEMA_VERSION,
+            Jsonb(asdict(identity)),
+            Jsonb(asdict(policy)),
+        ),
     )
     consent_id = str(uuid4())
     pg_admin.execute(

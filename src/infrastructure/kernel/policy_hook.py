@@ -194,6 +194,13 @@ _EMIT_SIGNAL_SCHEMA = _schema(
     # `store_id`·`case_id`는 여기 없다 — ReviewGate가 채운다. 모델이 주는 값이 아니다.
     required=("judgment_type", "criterion_source", "claim", "evidence", "impact_score"),
 )
+#: 집행 도구의 인자. 🔒 `executor_seam.stage(action=…, detail=…)` 의 서명과 **같아야**
+#: 한다 — 봉투가 `f"{action} — {detail}"` 로 승인 미리보기를 만들고, 그 문장이 점주가
+#: 읽고 승인하는 유일한 내용이다. 여기 인자가 하나 더 생기면 그 값은 미리보기에
+#: 실리지 않은 채 승인된다.
+_AGENT_EXECUTE_SCHEMA = _schema(
+    {"action": "string", "detail": "string"}, required=("action", "detail")
+)
 _MCP_SEARCH_CATALOG_SCHEMA = _schema({"query": "string"}, required=("query",))
 _MCP_NOTIFY_CATALOG_SCHEMA = _schema(
     {"recipient_ref": "string", "message_ref": "string"},
@@ -231,6 +238,10 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:retrieve_external_notice": _EMPTY_SCHEMA,
         "schema:draft": _DRAFT_SCHEMA,
         "schema:emit_signal": _EMIT_SIGNAL_SCHEMA,
+        # 🔒 `store_id` 는 **여기 없다** — `TenantScopeMiddleware` 가 주입한다. 스키마에
+        #    넣으면 모델이 채울 수 있는 값이 되고, 그 순간 매장 격리가 프롬프트 문제가
+        #    된다(`tools/execute.py` 의 서명은 기본값 `""` 로 받아 덮어쓴다).
+        "schema:agent_execute": _AGENT_EXECUTE_SCHEMA,
         # Catalog-only remote contracts. Production execution binds the reviewed MCP
         # manifest's exact schema; these entries are never included in the local
         # executable registry assembled by the composition root.
@@ -333,6 +344,28 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
             # R2인 이유는 승인 때문이 아니라 위임 상한(R1) 때문이다 — 이 티어가
             # `EFFECT_BEARING_TOOLS` 이름 차단에 이어 두 번째 방어선이 된다.
             _tool_spec("emit_signal", "notify", ActionRiskTier.R2, sanitizer="sanitize:notify"),
+            # 🔴 **집행 도구** (PLAN_58 Phase 6.5, 2026-08-26). 이름은 `execute` 가 아니라
+            #    `agent_execute` 다 — 승인 봉투(`executor_seam`)가 그 이름으로
+            #    `target_kind`·`job_type` 을 이미 DB 에 쓰고 있고, 지난 행을 소급해
+            #    고칠 수는 없다. `tools/execute.py::EXECUTE_TOOL` 이 정본이고
+            #    `test/harness/test_execute_tool_name_is_one_name.py` 가 셋을 묶는다.
+            #
+            # 🔒 **R3 다.** 되돌리기 어려운 외부 집행이라서가 아니라 — 실제로는
+            #    `ApprovalBoundExecutor` 가 효과를 막고 승인 행만 만든다 — **위임 상한**
+            #    때문이다. 등재 전에는 `spec is None` 가지로 빠져 tier 검사가 통째로
+            #    건너뛰어졌고(`subagent_authority._assert_tool_is_delegable`),
+            #    방어선이 이름 차단 **하나뿐**이었다. 이제 둘이다.
+            #
+            # 🔒 sanitizer 는 `notify` 다. `action`·`detail` 은 승인 화면과 직원 알림으로
+            #    **그대로 나가는 문장**이라, 기본 sanitizer 로는 그 표면에 실릴 수 없는
+            #    것이 섞여도 걸러지지 않는다.
+            _tool_spec(
+                "agent_execute",
+                "commit",
+                ActionRiskTier.R3,
+                sanitizer="sanitize:notify",
+                capabilities=("exe01",),
+            ),
         )
     }
 )
@@ -556,6 +589,14 @@ class StaticToolPolicyGateway:
             return f"missing authority fields: {','.join(missing)}"
         if identity.tenant_id != policy.tenant_id:
             return "tool identity tenant does not match policy tenant"
+        # 🔒 **deny-wins, 그리고 맨 앞이다** (PLAN_54 C3 Phase 2). 점주가 "절대 금지" 로
+        #    적은 도구는 허용목록·스키마·티어를 따지기 전에 막힌다. 뒤에 두면 인자가
+        #    멀쩡한 금지 호출이 검사만 통과해 실행 판정까지 가고, 그 사이 구간이
+        #    "막혔다" 와 "닿지 못했다" 를 구별하지 못하게 만든다.
+        # ⚠️ 신원·테넌트 정합성보다는 뒤다. 어느 테넌트의 정책인지 모르는 채로 그 테넌트의
+        #    금지 목록을 적용하는 것은 판정이 아니라 추측이다.
+        if call.tool_name in policy.forbidden_actions:
+            return f"tool {call.tool_name} is forbidden by the tenant delegation policy"
         if not (call.policy_version == identity.policy_version == policy.policy_version):
             return "tool policy version binding mismatch"
         if identity.tool_registry_version != policy.tool_registry_version:

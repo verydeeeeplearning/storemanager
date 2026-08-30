@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseLiveFeature } from './live-feature-types';
+import { TASK_STATUS_LABEL } from './staff-tasks';
 
 /**
  * `staff`(오늘 할 일) 표면의 live 배선 — PLAN_47 Phase 3.
@@ -85,5 +86,39 @@ describe('staff surface (오늘 할 일)', () => {
 
   it('refuses prototype payloads', () => {
     expect(parseLiveFeature('staff', envelope({ static_prototype: true }))).toBeNull();
+  });
+});
+
+describe('직원이 읽을 수 있는 말로 그린다', () => {
+  const cardOf = (over: Record<string, unknown> = {}) =>
+    parseLiveFeature('staff', envelope({ tasks: [task(over)] }))!.cards[0];
+
+  it('🔴 마감을 ISO 원문으로 보여주지 않는다 — 그리고 UTC 로 읽히면 안 된다', () => {
+    // `2026-08-24T14:59:00Z` 는 서울 24일 23:59 다. 원문을 그대로 두면 직원은
+    // **오후 2시 59분 마감**으로 읽는다. 9시간짜리 오해다.
+    const body = cardOf({ due_at: '2026-08-24T14:59:00Z' }).body;
+    expect(body, 'ISO 원문이 그대로 노출됐다').not.toContain('T14:59');
+    expect(body).not.toContain('Z');
+    expect(body).toContain('23:59');
+  });
+
+  it('마감이 없으면 없다고 말한다', () => {
+    expect(cardOf({ due_at: null }).body).toContain('미정');
+  });
+
+  it('🔴 상태를 영문 코드로 보여주지 않는다', () => {
+    expect(cardOf({ status: 'todo' }).status).toBe(TASK_STATUS_LABEL.todo);
+    expect(cardOf({ status: 'in_progress' }).status).toBe(TASK_STATUS_LABEL.in_progress);
+    expect(cardOf({ status: 'todo' }).status).not.toBe('todo');
+  });
+
+  it('증빙 없는 완료는 우리말 상태에 사유가 붙는다', () => {
+    expect(cardOf({ status: 'done', evidence_ref: null }).status).toBe(
+      `${TASK_STATUS_LABEL.done} · 증빙 없음`,
+    );
+  });
+
+  it('모르는 상태는 그 값이라도 보인다 — 빈 칸을 남기지 않는다', () => {
+    expect(cardOf({ status: 'future_state' }).status).toBe('future_state');
   });
 });

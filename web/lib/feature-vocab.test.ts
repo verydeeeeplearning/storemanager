@@ -7,7 +7,12 @@ import {
   VOCAB_FOR_TEST,
   campaignReasonLabel,
   excludedCostLabel,
+  formulaInputLabel,
+  inventoryWarningLabel,
+  costBasisLabel,
+  evidenceRefLabel,
   marginFieldLabel,
+  roundingReasonLabel,
   storeFactLabel,
 } from '@/lib/feature-vocab';
 
@@ -29,10 +34,6 @@ import {
 const ROOT = join(process.cwd(), '..');
 const finance = readFileSync(join(ROOT, 'src/infrastructure/api/finance.py'), 'utf8');
 const grants = readFileSync(join(ROOT, 'src/infrastructure/api/grants.py'), 'utf8');
-const campaign = readFileSync(
-  join(ROOT, 'src/domain/services/campaign_opportunity.py'),
-  'utf8',
-);
 
 /** `NAME = (\n  "a",\n  "b",\n)` 형태의 튜플에서 문자열을 뽑는다. */
 function tupleOf(source: string, name: string): string[] {
@@ -90,37 +91,59 @@ describe('지원사업 — 매장 정보 어휘', () => {
   });
 });
 
-describe('캠페인 — 판정 사유 어휘', () => {
-  /** `required = { "forecast_quality": …, }` 의 키 + 각 분기가 append 하는 리터럴. */
-  const requiredKeys = [
-    ...(campaignSafe(campaign, 'required = {') ?? '').matchAll(/"([a-z_]+)":/g),
-  ].map((m) => `${m[1]}_missing`);
-  const appended = [...campaign.matchAll(/append\("([a-z_]+)"\)/g)].map((m) => m[1]);
-  /** `CampaignOpportunityDecision(\n  "...",\n  ("reason",)` 형태의 단일 사유. */
-  const inlined = [...campaign.matchAll(/\(\s*"([a-z_]+)",\s*\)/g)].map((m) => m[1]);
-  const reasons = [...new Set([...requiredKeys, ...appended, ...inlined])];
+/**
+ * 🔴 **이 블록은 Python 센서로 옮겼다** (PLAN_54 C7 Phase 1).
+ *
+ * 여기서는 캐페인 사유를 `campaign_opportunity.py` **소스에 정규식을 대서** 뽑았다
+ * (`required = {` 안의 `"key":` 들 + `append("...")` 들). 그 방식은 **리팩터 한 번에
+ * 실명한다** — 사유 코드를 상수 목록으로 묶자 `required = {` 가 사라졌고, 정본
+ * 추출이 11개 → 0개로 줄어 두 테스트가 한꺼번에 빨개졌다(실측 2026-08-23).
+ *
+ * 🥇 대체본은 더 강하다: `test/harness/test_campaign_vocabulary_parity.py` 는 정규식이
+ *    아니라 **진짜 함수를 모든 분기로 돌려** 방출된 코드를 모은다. 계산식이 바뀌면
+ *    그대로 따라오고, 양방향(누락·지어낸 코드) 다 본다. 뷰테이션 5종으로 확인했다.
+ */
 
-  it('정본 추출이 비어 있지 않다 (공허한 통과 방지)', () => {
-    expect(requiredKeys.length).toBe(11);
-    expect(appended.length).toBeGreaterThanOrEqual(9);
-    expect(reasons).toContain('forecast_quality_missing');
-    expect(reasons).toContain('quiet_hours_blocked');
-    expect(reasons).toContain('demand_gap_below_threshold');
+describe('🔴 근거 참조 어휘 (PLAN_56 Phase 2)', () => {
+  /*
+    🔴 마진 상세가 `원가 근거` 자리에 `menu_cost:c93d3fef-…-825b0a7c52dc` 를 그대로
+       찍고 있었다(실측 2026-08-25 캡처). 이 레포는 **같은 규칙을 이미 적어 뒀다** —
+       바로 아래 `marginFieldLabel` 이 *"행 id 를 문장에 싣지 않는다"* 를 지킨다.
+       새 화면이 그 규칙을 몰랐을 뿐이다.
+
+    🔒 짧게 줄인 id 도 싣지 않는다. 점주에게 의미가 없다는 것이 규칙의 이유이고,
+       여섯 글자로 줄여도 의미가 생기지는 않는다.
+  */
+
+  it('🔒 행 id 를 싣지 않고 무엇의 기록인지만 말한다', () => {
+    const ref = 'menu_cost:c93d3fef-5413-54a6-8ee4-825b0a7c52dc';
+    expect(evidenceRefLabel(ref)).toMatch(/[가-힣]/);
+    expect(evidenceRefLabel(ref)).not.toContain('c93d3fef');
+    expect(evidenceRefLabel(ref)).not.toContain('menu_cost');
   });
 
-  it('🔒 정본의 모든 사유에 한글 라벨이 있다', () => {
-    const untranslated = reasons.filter((reason) => campaignReasonLabel(reason).includes(reason));
-    expect(
-      untranslated,
-      `한글 라벨이 없어 내부 식별자가 그대로 노출된다:\n  ${untranslated.join('\n  ')}`,
-    ).toEqual([]);
+  it('🔒 기준과 근거가 **같은 말이 되지 않는다**', () => {
+    /*
+      🔴 화면이 `원가 기준 — 레시피` / `원가 근거 — menu_cost:…` 을 나란히 그려
+         스스로 모순돼 보였다. 근거 참조는 기준이 무엇이든 항상 `menu_cost:` 다.
+    */
+    expect(costBasisLabel('recipe')).not.toContain('메뉴 원가');
+    expect(costBasisLabel('recipe')).toMatch(/[가-힣]/);
+    expect(costBasisLabel('menu_cost')).toMatch(/[가-힣]/);
+    expect(costBasisLabel('menu_cost')).not.toBe(costBasisLabel('recipe'));
+    // 🔒 모르는 값은 감추지 않는다.
+    expect(costBasisLabel('brand_new_basis')).toContain('brand_new_basis');
   });
 
-  it('🔒 웹 표에 정본에 없는 사유를 지어내지 않았다', () => {
-    const invented = Object.keys(VOCAB_FOR_TEST.campaignReasons).filter(
-      (key) => !reasons.includes(key),
-    );
-    expect(invented, `정본에 없는 사유: ${invented.join(' · ')}`).toEqual([]);
+  it('기록이 없으면 없다고 말한다 (빈 칸이 아니라)', () => {
+    expect(evidenceRefLabel('')).toBe('기록 없음');
+  });
+
+  it('🔒 모르는 출처는 **종류만** 남기고 id 는 버린다', () => {
+    // 조용히 버리면 무엇을 근거로 삼았는지가 사라진다 — 종류는 남긴다.
+    const label = evidenceRefLabel('brand_new_source:8f14e45f-ceea-467a-9575-4b4b4b4b4b4b');
+    expect(label).toContain('brand_new_source');
+    expect(label).not.toContain('8f14e45f');
   });
 });
 
@@ -159,3 +182,53 @@ function campaignSafe(source: string, marker: string): string | null {
   const end = source.indexOf('\n    }', start);
   return source.slice(start, end < 0 ? source.indexOf(']', start) + 1 : end);
 }
+
+
+/**
+ * 물건 — 재고가 **왜 막혔는지**, 발주 수량이 **어떻게 나왔는지** (PLAN_54 C8 Phase 1).
+ *
+ * 🔴 어휘 집합의 대조는 파이썬 쪽 센서
+ *    (`test/harness/test_contract_enum_label_parity.py`)가 한다. 여기서는 **함수가
+ *    실제로 무엇을 돌려주는지** 를 본다 — 집합이 맞아도 조각을 못 가르면 무의미하다.
+ */
+describe('재고 사정·계산 근거', () => {
+  it('세 사정이 각각 다른 문장이다 — 하나로 뭉치면 틀린 안내가 된다', () => {
+    const said = Object.keys(VOCAB_FOR_TEST.inventoryWarnings).map(inventoryWarningLabel);
+    expect(new Set(said).size).toBe(3);
+    for (const line of said) expect(line).toMatch(/[가-힣]/);
+    // 🔒 **정책이 없다고 말하는 코드는 하나뿐이다.** 나머지 둘은 정책이 있는데도
+    //    막힌 경우라, 같은 문장을 쓰면 점주가 이미 있는 정책을 다시 만들러 간다.
+    for (const [code, line] of Object.entries(VOCAB_FOR_TEST.inventoryWarnings)) {
+      if (code === 'policy_missing') continue;
+      expect(line).not.toContain('정책이 없');
+    }
+  });
+
+  it('계산 근거 네 칸이 전부 한글이다', () => {
+    for (const key of Object.keys(VOCAB_FOR_TEST.formulaInputs)) {
+      expect(formulaInputLabel(key)).toMatch(/[가-힣]/);
+      expect(formulaInputLabel(key)).not.toBe(key);
+    }
+  });
+
+  it('🔴 반올림 근거는 조각을 갈라 읽는다 — 통째로는 영원히 안 맞는다', () => {
+    const said = roundingReasonLabel('pack_size=10;min_order_qty=20');
+    expect(said).toContain('한 묶음 수량 10');
+    expect(said).toContain('최소 주문 수량 20');
+    expect(said).not.toContain('pack_size');
+  });
+
+  it('옛 경로의 통짜 코드도 사람 말이 된다', () => {
+    expect(roundingReasonLabel('legacy_unpacked_recommendation')).toMatch(/[가-힣]/);
+    expect(roundingReasonLabel('legacy_unpacked_recommendation')).not.toContain('legacy');
+  });
+
+  it('🔒 모르는 값은 감추지 않고 원문을 남긴다', () => {
+    expect(inventoryWarningLabel('brand_new_warning')).toContain('brand_new_warning');
+    expect(formulaInputLabel('brand_new_input')).toContain('brand_new_input');
+    // 조각 모양이지만 모르는 키 → 키를 남긴다.
+    expect(roundingReasonLabel('brand_new_factor=3')).toContain('brand_new_factor');
+    // 조각도 통짜도 아닌 값 → 통째로 남긴다.
+    expect(roundingReasonLabel('무슨소리')).toContain('무슨소리');
+  });
+});

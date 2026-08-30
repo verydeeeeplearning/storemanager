@@ -72,17 +72,44 @@ describe('라우트 무결성', () => {
 });
 
 describe('아이콘 규약', () => {
-  it('J 서비스 아이콘이 있는 셋만 심볼을 쓴다', () => {
-    // J 세트는 6종뿐이라 알림함·등록 진행·설정에는 대응이 없다. 억지로 끼우면
-    // 아이콘이 "그 기능"이 아니라 "아무 기능"을 뜻하게 된다(데모와 같은 판단).
-    const withSymbol = primaryNav.filter((item) => item.symbol).map((item) => item.key);
-    expect(withSymbol).toEqual(['today', 'ops', 'store']);
+  // 🔴 **2026-08-25 개정.** 종전 두 계약은 *"J 세트가 6종뿐이라 셋은 이모지"* 를 고정하고
+  //    있었다. 그 전제가 틀렸다 — 정본 UI 아이콘 세트 28종에 `bell`·`register`·`settings` 가
+  //    전부 있다(PLAN_55 §0.4). 계약이 결함을 지키고 있었으므로 계약을 바꾼다.
+
+  it('전 항목이 정본 UI 아이콘을 갖는다 — 이모지 0', () => {
+    /*
+      🔴 `등록 진행` 이 `grant` 였다 (리뷰 F-11). 그 글리프의 뜻은 **지원사업 공고**이고
+         그 화면은 `/store/grants` 로 따로 있다 — 같은 그림이 두 곳을 가리켰다. 근인은
+         어휘 28종에 등록·결제·계정 글리프가 **없던 것**이라 셋을 새로 그려 넣었다.
+      🔒 뜻이 갈리는 공유는 `icon-vocab.test.ts` 가 상시로 센다. 여기서는 목록 자체를
+         못박아 **모르는 새 바뀌는 것**을 막는다(둘은 다른 질문이다).
+    */
+    expect(primaryNav.map((item) => item.icon)).toEqual([
+      'today',
+      'bell',
+      'ops',
+      'store',
+      'register',
+      'settings',
+    ]);
   });
 
-  it('심볼과 이모지를 동시에 갖는 항목은 없다', () => {
+  it('🔒 아이콘이 한 계통이다 — 마스코트 심볼을 섞지 않는다', () => {
     for (const item of primaryNav) {
-      expect(Boolean(item.symbol) !== Boolean(item.emoji), `${item.key} 아이콘이 모호하다`).toBe(true);
+      // J 타일(64px 컬러)과 24px 스트로크를 한 줄에 두면 혼재가 된다. 옛 필드가
+      // 되살아나는 것을 막는다.
+      expect(item, `${item.key} 에 옛 필드가 남아 있다`).not.toHaveProperty('symbol');
+      expect(item, `${item.key} 에 옛 필드가 남아 있다`).not.toHaveProperty('emoji');
     }
+  });
+
+  it('🔒 공허한 통과 방지 — 아이콘 이름은 실재하는 심볼이다', () => {
+    const sprite = readFileSync(join(process.cwd(), 'components/IconSprite.tsx'), 'utf8');
+    for (const item of primaryNav) {
+      expect(sprite, `#ic-${item.icon} 심볼이 스프라이트에 없다`).toContain(`id="ic-${item.icon}"`);
+    }
+    // 존재 검사가 무엇이든 통과시키지 않음을 확인한다.
+    expect(sprite).not.toContain('id="ic-no-such-icon"');
   });
 });
 

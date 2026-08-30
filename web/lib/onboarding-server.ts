@@ -6,6 +6,7 @@ import { getVerifiedIdentity } from '@/lib/auth';
 import { parseEntitlements, type Entitlement } from '@/lib/entitlements';
 import { e2eOnboardingStatus } from '@/lib/onboarding-status-e2e';
 import { parseOnboardingStatus, type OnboardingStatus } from '@/lib/onboarding-status';
+import { parseStoreHistory, type StoreHistoryEntry } from '@/lib/store-history';
 
 /**
  * 서버 컴포넌트용 온보딩 상태 로더 (PLAN_49 M1.4).
@@ -74,3 +75,35 @@ export async function loadEntitlements(storeId: string): Promise<Entitlement[] |
   if (!response.ok) return null;
   return parseEntitlements(await response.json().catch(() => null));
 }
+
+/**
+ * 매장 등록 이력 (PLAN_54 C4 Phase 7).
+ *
+ * 🔒 **BFF 를 거치지 않는다.** 이 페이지(`/settings/stores`)는 서버 컴포넌트라
+ *    `loadOnboardingStatus` 와 같은 경로로 백엔드를 직접 부른다. BFF 라우트를 따로 열면
+ *    **아무도 부르지 않는 프록시 경로**가 하나 생기고, 그건 허용목록만 넓힌다
+ *    ([[wiring-exists-vs-wiring-runs]] — 이 레포가 반복해 겪은 자리다).
+ *
+ * 🔒 **실패는 `null` 이고 빈 이력이 아니다.** 빈 이력은 *"이 기능 이전에 등록된 매장"*
+ *    이라는 별개의 사실이라, 장애를 그것으로 접으면 화면이 조용히 틀린 말을 한다.
+ */
+export const loadStoreHistory = cache(
+  async (): Promise<Record<string, StoreHistoryEntry[]> | null> => {
+    const identity = await getVerifiedIdentity();
+    const apiUrl = process.env.STOREOS_API_URL;
+    if (!identity?.accessToken || !apiUrl) return null;
+
+    let response: Response;
+    try {
+      response = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/onboarding/stores/history`, {
+        headers: { authorization: `Bearer ${identity.accessToken}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      return null;
+    }
+    if (!response.ok) return null;
+    return parseStoreHistory(await response.json().catch(() => null));
+  },
+);

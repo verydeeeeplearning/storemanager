@@ -47,9 +47,38 @@ _MIGRATION = Path("src/infrastructure/persistence/migrations/0081_notification_p
     "topic",
     ["schedule_published", "shift_reminder", "attendance_decision", "task_assigned"],
 )
-def test_pilot_topics_may_use_kakao(topic: str) -> None:
-    """근무(확정·리마인더) · 출퇴근 · 업무지시 — `PLAN_37 §3`이 연 넷."""
-    assert channel_allowed(topic, KAKAO_CHANNEL)
+def test_the_former_pilot_topics_can_no_longer_use_kakao(topic: str) -> None:
+    """🔴 **방향이 뒤집혔다 — U6(2026-08-27)** (PLAN_60 P0.9).
+
+    이 넷은 `PLAN_37 §3`이 열었던 파일럿이다. 그 파일럿을 접었으므로 **넷 다 막힌다.**
+
+    🔒 **테스트를 지우지 않고 반대로 다시 적는다.** 지우면 *"열려 있었고 닫았다"* 가
+    *"애초에 없었다"* 와 구별되지 않는다 — 그리고 누가 상수를 되열어도 아무도 모른다.
+    지금은 되열면 **여기가 빨개진다**, 그것이 이 파일의 값이다.
+    """
+    assert not channel_allowed(topic, KAKAO_CHANNEL), (
+        f"{topic!r} 가 카카오로 나갈 수 있다 — U6 은 카카오를 범위에서 뺐다.\n"
+        "되열려면 사용자 결정과 알림톡 템플릿 심사가 **함께** 움직여야 한다."
+    )
+    # 🔒 양성 대조 — 막혔다는 것이 *"이 주제가 아예 없다"* 여서는 안 된다.
+    #    주제는 살아 있고 인앱으로 간다. 이게 없으면 오타 하나로 위 단언이 공허해진다.
+    assert topic in NOTIFICATION_TOPICS, f"{topic!r} 가 주제 목록에서 사라졌다"
+    assert channel_allowed(topic, IN_APP_CHANNEL), f"{topic!r} 가 인앱으로도 못 간다"
+
+
+def test_no_registered_topic_can_reach_kakao() -> None:
+    """🚨 **U6 의 본문** — 예외 하나도 없다.
+
+    ⚠️ 위 테스트는 *넷*만 본다. 주제가 늘어나면 그 넷 목록은 낡는데, 이 테스트는
+    **등록된 전부**를 훑으므로 새 주제가 카카오로 열려도 잡는다.
+    """
+    leaking = [t for t in NOTIFICATION_TOPICS if channel_allowed(t, KAKAO_CHANNEL)]
+    assert leaking == [], f"카카오로 나갈 수 있는 주제가 있다: {leaking}"
+    assert KAKAO_PILOT_TOPICS == frozenset(), (
+        f"`KAKAO_PILOT_TOPICS` 가 비어 있지 않다: {sorted(KAKAO_PILOT_TOPICS)}"
+    )
+    # 🔒 양성 대조 — 훑을 주제가 0개면 위 단언이 공허하다.
+    assert len(NOTIFICATION_TOPICS) >= 5, "주제 목록이 비었다 — 위 검사가 공허해진다"
 
 
 def test_incident_is_not_in_the_pilot_and_must_not_reach_kakao() -> None:
@@ -113,12 +142,19 @@ def test_this_policy_speaks_preference_channels_not_transport_channels() -> None
 
 def test_require_raises_and_names_both_sides() -> None:
     """거부 사유는 **무엇을 어디로** 보내려 했는지 말해야 한다 — 로그만 보고 고칠 수 있게."""
-    require_channel_allowed("task_assigned", KAKAO_CHANNEL)  # 통과(예외 없음)
+    # 🔒 통과 경로의 대조군. 전에는 `("task_assigned", KAKAO_CHANNEL)` 이 그 자리였는데
+    #    U6 로 막혔다. 인앱으로 바꾼다 — **통과하는 경우가 하나도 없으면** 아래 예외가
+    #    *"모든 것이 막힌다"* 인지 *"이 조합만 막힌다"* 인지 구별되지 않는다.
+    require_channel_allowed("task_assigned", IN_APP_CHANNEL)  # 통과(예외 없음)
 
     with pytest.raises(DriverError) as ei:
         require_channel_allowed("incident_opened", KAKAO_CHANNEL)
     assert "incident_opened" in str(ei.value)
     assert KAKAO_CHANNEL in str(ei.value)
+
+    # 🔴 사유가 **왜 비었는지**를 말한다. 빈 목록(`= []`)만 보이면 *"설정이 빠졌나"* 로
+    #    읽히고, 그건 결정을 미설정처럼 보이게 한다.
+    assert "U6" in str(ei.value), f"거부 사유가 근거(U6)를 말하지 않는다: {ei.value}"
 
 
 # ── 어휘 parity — 한 벌인가 ────────────────────────────────────────────────

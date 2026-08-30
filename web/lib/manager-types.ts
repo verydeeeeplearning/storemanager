@@ -29,6 +29,24 @@ export type ManagerBriefingItem = {
   retry_state: components['schemas']['RetryState'];
   evidence_count: number;
   approval_id?: string | null;
+  /*
+    🔴 **다섯 개가 더 빠져 있었다** (PLAN_56 Phase 6). 타입을 좁히는 것은 파싱이 아니라
+       **버리는 것**이다 — 백엔드가 보내도 화면은 그 값이 있는 줄조차 모른다.
+       `cancel_outcome` 이 없으면 *"취소 요청했는데 이미 나갔다"* 를 말할 수 없고,
+       `next_check_at` 이 없으면 *"언제 다시 보나"* 에 답할 수 없다.
+  */
+  cancel_outcome?: components['schemas']['CancelOutcome'] | null;
+  contributing_capability_refs?: string[];
+  execution_next_check_at?: string | null;
+  next_check_at?: string | null;
+  last_receipt_at?: string | null;
+  /*
+    🔴 **계약에 있는데 타입에 없었다** (PLAN_56 Phase 6). 백엔드는 `due_at` 을 계속
+       보내는데 이 타입이 그것을 빼고 있어서, *"오늘 안에 정해야 하는 일"* 을 화면이
+       구조적으로 말할 수 없었다 — `/today` 의 주석이 *"기한 열은 만들지 않는다,
+       필드가 없다"* 라고 적어 둔 것이 이 누락 때문이다.
+  */
+  due_at?: string | null;
   updated_at: string;
 };
 
@@ -222,8 +240,17 @@ export function isManagerCaseEvents(value: unknown): value is ManagerCaseEvents 
     && (value.next_cursor === null || typeof value.next_cursor === 'string');
 }
 
+/**
+ * 🔴 **화면이 못 읽던 필드가 있었다** (PLAN_56 Phase 4). 이력에서 *"누가 만들고 누가
+ *    승인했나"* 를 그리려 해도 타입에 `created_by`·`approved_by`·`supersedes_version` 이
+ *    없어 **손이 닿지 않았다** — 백엔드는 계속 보내고 있었다.
+ * 🔒 타입을 좁히는 것은 파싱이 아니라 **버리는 것**이다(`[[parser-discards-what-backend-sends]]`).
+ */
 export type DelegationPolicyVersion = {
   policy_id: string;
+  created_by: string;
+  approved_by: string;
+  supersedes_version: number | null;
   scope_kind: 'TENANT' | 'STORE' | 'FEATURE' | 'STORE_FEATURE';
   store_id: string | null;
   feature_id: `F${string}` | null;
@@ -241,14 +268,31 @@ export type DelegationPolicyVersion = {
   expires_at: string | null;
 };
 
+/**
+ * 🔴 **일곱 필드가 통째로 빠져 있었다** — `thresholds`·`a1_bundle_limits`·
+ *    `digest_schedule`·`escalation_chain`·`retention_days`·`delegation_policy_ref`·
+ *    `delegation_policy_hash`. 백엔드는 17필드를 보내는데 이 타입이 10필드였다.
+ *
+ * ⚠️ **`contract-coverage` 는 이것을 못 봤다.** 그 센서는 화면 소스에 `.thresholds` 같은
+ *    접근 모양이 있는지만 보는데, 화면은 그것을 *저장 payload 를 되돌려 보낼 때* 읽고
+ *    있었다(`latest?.thresholds ?? {}`). **읽되 그리지 않는** 상태가 그 센서의 사각지대다 —
+ *    그 사각지대를 `e2e/demo/tests/04-policies.spec.ts` 가 실 데이터로 덮는다.
+ */
 export type EffectiveDelegationPolicy = {
   store_id: string | null;
   feature_id: `F${string}`;
   goal: string;
+  thresholds: Record<string, number>;
+  digest_schedule: string[];
+  escalation_chain: string[];
   allowed_a0_actions: string[];
+  a1_bundle_limits: Record<string, number>;
   forbidden_actions: string[];
+  retention_days: number | null;
   policy_refs: string[];
+  delegation_policy_ref: string;
   delegation_policy_version: number;
+  delegation_policy_hash: string;
   compiled_authorization_digest: string;
   revocation_epoch: number;
   compiled_diff: Record<string, unknown>;

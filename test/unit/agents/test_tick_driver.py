@@ -20,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from src.domain.errors import InvalidValue
 from src.infrastructure.agents.tick_driver import AgentGraphDriver
+from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from typing_extensions import TypedDict
 
@@ -384,7 +385,9 @@ def test_the_donor_hitl_graph_actually_resumes_and_rejects() -> None:
             build_container(),
             model=ScriptedChatModel(
                 responses=[
-                    tool_call_message("execute", {"store_id": "s", "action": "a", "detail": "d"}),
+                    tool_call_message(
+                        EXECUTE_TOOL, {"store_id": "s", "action": "a", "detail": "d"}
+                    ),
                     final_message("done"),
                 ]
             ),

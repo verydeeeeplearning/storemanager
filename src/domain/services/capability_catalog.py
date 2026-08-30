@@ -181,14 +181,37 @@ _DEFINITIONS = (
         ("F02",),
         "manual_check",
         "internal",
-        decision_modes=("outer_graph", "typed_model"),
+        # 🔴 **`bounded_inner_agent` 를 더했다** (PLAN_58 Phase 6, 2026-08-26).
+        #
+        #    지시문을 매핑하면 이 capability 의 run 은 도너 deep agent 그래프로 조립된다
+        #    — 즉 **자유 텍스트 ReAct** 다. 그런데 카탈로그는 `outer_graph`·`typed_model`
+        #    만 선언하고 있었다. 실 run 이 이미 ReAct 로 돌았으므로(실측: 모델 6턴 →
+        #    `agent_execute` 호출 → HITL 인터럽트), 카탈로그가 **사실과 달랐다.**
+        #
+        # 🔒 `async_deep_agent` 는 더하지 않는다 — 그것은 MON-03 의 비동기 조사 lifecycle
+        #    이고(`async_job_kind` 가 그것을 요구한다), 점검 판정은 tick 안에서 끝난다.
+        decision_modes=("outer_graph", "typed_model", "bounded_inner_agent"),
         tool_names=(
             "state_query",
             "check_manual_submission",
             "propose_manual",
             "notify_in_app",
+            # ✅ **집행 도구** (PLAN_58 Phase 6.6, 2026-08-26).
+            #
+            # 🔴 2026-08-24 에 `"execute"` 를 여기 넣었다가 되돌렸다. 그 이름이
+            #    `TOOL_SPECS` 에 없어서 카탈로그가 **실재하지 않는 도구를 선언한** 상태가
+            #    됐기 때문이다. 이번에는 등재된 이름(`agent_execute`)을 쓴다 —
+            #    `test_execute_tool_name_is_one_name.py` 가 도구 상수·봉투·등록부 셋을 묶고,
+            #    `test_approval_queue_producer.py` 가 선언 ⟺ 집행 집합을 **양방향**으로 건다.
+            "agent_execute",
         ),
-        max_risk_tier=ActionRiskTier.R2,
+        # 🔒 **R2 → R3.** 집행 도구가 R3 라 상한을 올려야 카탈로그가 그 도구를 쥘 수 있다.
+        #    ⚠️ 상한을 올리는 것은 권위를 넓히는 일이므로, 넓어진 만큼을 다른 곳이 좁힌다:
+        #    · 효과는 `ApprovalBoundExecutor` 가 막는다 — `agent_execute` 는 승인 행만 만든다
+        #    · 위임은 `EFFECT_BEARING_TOOLS` + subagent R1 상한이 막는다
+        #    · 이 capability 가 쥔 다른 도구는 전부 R0~R2 라 상한이 실제로 푸는 것은
+        #      `agent_execute` 하나다(`test_capability_catalog_parity` 가 대조한다)
+        max_risk_tier=ActionRiskTier.R3,
     ),
     _definition(
         "peo01",
@@ -203,6 +226,11 @@ _DEFINITIONS = (
             "schedule_validate",
             "propose_schedule",
             "schedule_confirm",
+            # 🔴 `execute` 를 **의도적으로 넣지 않는다**. F03 확정 집행은 결정론 경로가
+            #    소유한다(`PostgresSchedulePreparedDecisionResolver`, 2026-08-24 배선).
+            #    판단이 preparation 에 얼려 `aggregate_payload_hash` 로 결속돼 있어서
+            #    자유 텍스트 ReAct 가 다시 판단하면 갈라진다 — 그 어긋남은 점주가 승인을
+            #    누른 뒤에야 드러난다. `test_prepared_decision_consumer.py` 가 지킨다.
         ),
         max_risk_tier=ActionRiskTier.R3,
     ),
@@ -217,6 +245,7 @@ _DEFINITIONS = (
             "notify_attendance",
             "notify_in_app",
             "notify_send_staff",
+            # 🔴 exe01 과 같은 이유로 집행 도구 미선언 — `EXECUTING_CAPABILITIES` 참조.
         ),
         max_risk_tier=ActionRiskTier.R3,
     ),

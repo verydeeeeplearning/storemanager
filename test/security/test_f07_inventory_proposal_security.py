@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from src.infrastructure.api.main import create_app
+
+pytestmark = [pytest.mark.security]
 
 _ROOT = Path(__file__).resolve().parents[2]
 _MIGRATION = _ROOT / "src/infrastructure/persistence/migrations/0056_f07_inventory_proposals.sql"

@@ -129,3 +129,49 @@ class TestPromotionBoundary:
         source = FakeSource("law", (WatchedItem("i", deadline=date(2026, 8, 13)),))  # D-4
         build(queue, FakeHealth()).detect(source)
         assert queue.enqueued[0].promote is False
+
+
+class TestTodayIsTheKoreanDay:
+    """🔴 마감 임박(D-3) 승격은 **한국 달력**으로 센다 (2026-08-23).
+
+    `SystemClock` 은 UTC 를 돌려주고 `detect()` 는 `now.date()` 를 `should_promote` 에
+    넘겼다. KST = UTC+9 이므로 **KST 00:00~09:00 에는 UTC 날짜가 하루 뒤처진다** —
+    그 9시간 동안 한국 기준 D-3 인 공고가 D-4 로 보여 **승격되지 않는다.** 점주는
+    마감 임박 알림을 하루 늦게 받거나, 하루짜리 마감이면 아예 받지 못한다.
+
+    ⚠️ 이 파일의 기존 `NOW` 는 UTC 09:00(= KST 18:00)이라 두 시간대의 날짜가 일치한다.
+       기존 테스트가 전부 그 15시간 구간 안에 있어서 이 결함을 볼 수 없었다.
+    """
+
+    #: KST 2026-08-10 00:30 — 한국은 이미 10일, UTC 는 아직 9일.
+    JUST_AFTER_KOREAN_MIDNIGHT = datetime(2026, 8, 9, 15, 30, tzinfo=UTC)
+
+    class _Clock:
+        def __init__(self, moment: datetime) -> None:
+            self._moment = moment
+
+        def now(self) -> datetime:
+            return self._moment
+
+    def _detect(self, deadline: date, moment: datetime) -> DetectedChange:
+        queue = FakeQueue()
+        source = FakeSource("law", (WatchedItem("i", deadline=deadline),))
+        DetectChangesUseCase(queue=queue, health=FakeHealth(), clock=self._Clock(moment)).detect(
+            source
+        )
+        return queue.enqueued[0]
+
+    def test_d_minus_three_in_korea_is_promoted_at_00_30_kst(self) -> None:
+        change = self._detect(date(2026, 8, 13), self.JUST_AFTER_KOREAN_MIDNIGHT)
+
+        assert change.promote is True, (
+            "한국 기준 D-3 인데 승격되지 않았다 — UTC 날짜로 세면 D-4 로 보인다. "
+            "하루 중 9시간만 틀리므로 낮에 확인하면 영원히 정상이다."
+        )
+
+    def test_d_minus_four_in_korea_is_still_not_promoted(self) -> None:
+        """🔒 공허 방지 — *"항상 승격"* 으로 바꿔도 위 테스트는 통과한다."""
+
+        change = self._detect(date(2026, 8, 14), self.JUST_AFTER_KOREAN_MIDNIGHT)
+
+        assert change.promote is False

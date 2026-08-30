@@ -100,6 +100,7 @@ def _stage_runtime_approval(
     tenant_id: str = DB_TENANT_A,
     store_id: str | None = DB_STORE_A,
     required_role: str = "store_mgr",
+    action_preview: str | None = None,
 ) -> tuple[str, str]:
     run_id = str(uuid4())
     pg_admin.execute(
@@ -123,6 +124,7 @@ def _stage_runtime_approval(
             "caller_actor_id": _PROPOSER,
             "tool_call_id": str(uuid4()),
             "store_id": store_id or "",
+            **({} if action_preview is None else {"action_preview": action_preview}),
         },
     )
     return run_id, approval_id
@@ -524,3 +526,82 @@ def test_legacy_runtime_approval_without_frozen_envelope_is_hidden_and_unapprova
     assert service.list_pending(_hq_identity()) == []
     with pytest.raises(ApprovalStateConflict):
         service.decide(_hq_identity(), f"approval:{approval_id}", "approve", "b" * 64)
+
+
+def test_a_runtime_approval_says_what_goes_out_instead_of_naming_the_tool(
+    seed_tenants, app_conn_factory, pg_admin
+):
+    """🔴 검토함이 점주에게 보여 주던 "내용" 은 **도구 이름**이었다 (PLAN_54 C3 Phase 6).
+
+    질의가 `approval.target_kind AS action_preview` 였다 — 즉 `grant_apply` 나
+    `agent_execute` 같은 내부 이름. 같은 `UNION` 의 제안 갈래는 `diff->>'action'` 으로
+    진짜 내용을 실었으므로, **한 목록 안에서 한 갈래만 아무 말도 하지 않는 상태**였다.
+    필드명이 같아 계약을 읽어서는 보이지 않는다.
+    """
+
+    tenant_id = seed_tenants["tenant_a"]
+    sentence = "발주 확정 — 수성점 우유 12L 발주를 확정합니다."
+    _, approval_id = _stage_runtime_approval(
+        pg_admin, app_conn_factory, tenant_id=tenant_id, action_preview=sentence
+    )
+
+    queue = PostgresProductApprovalService(app_conn_factory).list_pending(
+        _identity(tenant_id, _APPROVER)
+    )
+    item = next(entry for entry in queue if entry["id"] == f"approval:{approval_id}")
+
+    assert item["action_preview"] == sentence
+    # 🔒 도구 이름은 **따로** 있다. 예전 상태에서는 둘이 같은 문자열이었고, 그래서 화면이
+    #    같은 값을 두 번 보여 주면서 그중 하나를 "내용" 이라 불렀다.
+    assert item["target_kind"] != item["action_preview"]
+
+
+def test_an_approval_without_a_sentence_admits_it_rather_than_naming_the_tool(
+    seed_tenants, app_conn_factory, pg_admin
+):
+    """⚠️ 이 마이그레이션 **이전에 만들어진 행**은 문장을 가질 수 없다.
+
+    없는 것을 `target_kind` 로 채우면 *"설명이 없다"* 와 *"설명이 이것이다"* 가 화면에서
+    구별되지 않는다. NULL 로 두면 화면이 "내용 미기재" 라고 말한다 — 그 편이 정직하다.
+    """
+
+    tenant_id = seed_tenants["tenant_a"]
+    _, approval_id = _stage_runtime_approval(pg_admin, app_conn_factory, tenant_id=tenant_id)
+
+    queue = PostgresProductApprovalService(app_conn_factory).list_pending(
+        _identity(tenant_id, _APPROVER)
+    )
+    item = next(entry for entry in queue if entry["id"] == f"approval:{approval_id}")
+
+    assert item["action_preview"] is None
+
+
+def test_the_sentence_is_inside_the_hash_the_reviewer_confirms(
+    seed_tenants, app_conn_factory, pg_admin
+):
+    """🔒 **보여 준 것과 승인된 것이 갈라질 수 없다.**
+
+    결정 요청은 `expected_preview_hash` 를 실어 보내고 서버가 저장값과 대조한다. 요약이
+    해시 밖에 있으면 문구만 바꿔치기해도 그 대조를 통과한다 — 그러면 승인 화면은 장식이다.
+    """
+
+    tenant_id = seed_tenants["tenant_a"]
+    _, plain = _stage_runtime_approval(pg_admin, app_conn_factory, tenant_id=tenant_id)
+    _, described = _stage_runtime_approval(
+        pg_admin, app_conn_factory, tenant_id=tenant_id, action_preview="우유 12L 발주"
+    )
+    _, other = _stage_runtime_approval(
+        pg_admin, app_conn_factory, tenant_id=tenant_id, action_preview="우유 120L 발주"
+    )
+
+    hashes = {
+        row["id"]: row["preview_hash"]
+        for row in pg_admin.execute(
+            "SELECT id::text AS id, preview_hash FROM approval_requests WHERE id = ANY(%s::uuid[])",
+            ([plain, described, other],),
+        )
+    }
+    assert len({hashes[plain], hashes[described], hashes[other]}) == 3, (
+        "요약이 다른데 preview_hash 가 같다 — 요약이 해시 밖에 있다는 뜻이고, "
+        "승인 뒤 문구 교체를 막을 수 없다."
+    )

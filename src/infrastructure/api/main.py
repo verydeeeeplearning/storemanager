@@ -37,6 +37,7 @@ from src.domain.errors import (
     RateLimited,
     ThirdPartyDataRejected,
 )
+from src.infrastructure.api.assistant import AssistantService, create_assistant_router
 from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
 from src.infrastructure.api.automation import (
     PostgresAutomationService,
@@ -108,12 +109,17 @@ from src.infrastructure.api.redacted_summaries import (
     PostgresRedactedSummaryService,
     create_redacted_summary_router,
 )
+from src.infrastructure.api.review_webhooks import (
+    ReviewWebhookService,
+    create_review_webhook_router,
+)
 from src.infrastructure.api.schedules import (
     PostgresScheduleService,
     create_schedule_router,
 )
 from src.infrastructure.app_env import is_prod
 from src.infrastructure.composition import (
+    build_assistant_service,
     build_automation_service,
     build_control_plane_service,
     build_customer_case_service,
@@ -140,6 +146,7 @@ from src.infrastructure.composition import (
     build_readiness_probe,
     build_redacted_summary_service,
     build_remote_sandbox_from_env,
+    build_review_webhook_service,
     build_runtime_artifact_resolver,
     build_runtime_live_dependency_probes,
     build_schedule_service,
@@ -245,10 +252,12 @@ def create_app(
     workspace_provisioning: PostgresWorkspaceProvisioningService | None = None,
     invitation_service: PostgresStaffInvitationService | None = None,
     notification_preference_service: PostgresNotificationPreferenceService | None = None,
+    assistant_service: AssistantService | None = None,
     invitation_acceptance: PostgresInvitationAcceptanceService | None = None,
     schedule_service: PostgresScheduleService | None = None,
     operation_session_service: PostgresOperationSessionService | None = None,
     pos_webhook_service: PostgresPosWebhookService | None = None,
+    review_webhook_service: ReviewWebhookService | None = None,
     dashboard_service: PostgresDashboardService | None = None,
     manager_service: PostgresManagerService | None = None,
     customer_case_service: PostgresCustomerCaseService | None = None,
@@ -325,6 +334,8 @@ def create_app(
         invitation_service = build_invitation_service()
     if notification_preference_service is None:
         notification_preference_service = build_notification_preference_service()
+    if assistant_service is None:
+        assistant_service = build_assistant_service()
     if invitation_acceptance is None:
         invitation_acceptance = build_invitation_acceptance_service()
     if schedule_service is None:
@@ -341,6 +352,8 @@ def create_app(
         operation_session_service = build_operation_session_service()
     if pos_webhook_service is None:
         pos_webhook_service = build_pos_webhook_service()
+    if review_webhook_service is None:
+        review_webhook_service = build_review_webhook_service()
     if dashboard_service is None:
         dashboard_service = build_dashboard_service()
     if manager_service is None:
@@ -715,6 +728,10 @@ def create_app(
             service=pos_webhook_service,
         )
     )
+    # ✅ **어댑터가 생겼다** (2026-08-29, 진단 A13 · PLAN_60 P6.3). 등재 센서가
+    #    실제로 빨개져 이 줄을 고치게 했다 — `service=None` 이던 자리다.
+    #    DB 가 없으면 빌더가 `None` 을 주고 라우트는 여전히 503 으로 fail-close 한다.
+    app.include_router(create_review_webhook_router(service=review_webhook_service))
     app.include_router(
         create_dashboard_router(
             identity_resolver=product_identity_resolver,
@@ -751,6 +768,12 @@ def create_app(
             service=onboarding_service,
             user_scope_resolver=user_scope_resolver,
             provisioning=workspace_provisioning,
+        )
+    )
+    app.include_router(
+        create_assistant_router(
+            identity_resolver=product_identity_resolver,
+            service=assistant_service,
         )
     )
     app.include_router(

@@ -29,6 +29,20 @@ from src.domain.interfaces.ports.adapters import (
     SalesSourcePort,
     StoragePort,
 )
+from src.domain.interfaces.ports.assistant import (
+    AnswerPhrasingPort,
+    CaseRef,
+    ClassifiedIntent,
+    MenuCostLine,
+    ObservationStatus,
+    QueryIntent,
+    QueryIntentClassifierPort,
+    QueryScope,
+    ReadResult,
+    StoreMarginRate,
+    StoreQueryReaderPort,
+    StoreRef,
+)
 from src.domain.interfaces.ports.capability_runtime import DecideResult
 from src.domain.interfaces.ports.common import (
     ApprovalRequestId,
@@ -164,6 +178,7 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "AnswerPhrasingPort",
     "DecideResult",
     "ActionRiskTier",
     "AgentContextProjection",
@@ -176,6 +191,18 @@ __all__ = [
     "Automation",
     "AutomationInbox",
     "BudgetLedger",
+    # PLAN_55 Phase 5.B — 대화 표면 read model (SPEC_에이전트_대화표면_v2 §8)
+    "CaseRef",
+    "ClassifiedIntent",
+    "MenuCostLine",
+    "ObservationStatus",
+    "QueryIntent",
+    "QueryIntentClassifierPort",
+    "QueryScope",
+    "ReadResult",
+    "StoreMarginRate",
+    "StoreQueryReaderPort",
+    "StoreRef",
     "Checkpointer",
     "Clock",
     "CommitResult",

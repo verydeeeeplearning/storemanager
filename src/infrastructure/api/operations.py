@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hmac
 import json
 import logging
 from collections import Counter
 from collections.abc import Callable, Mapping
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from types import MappingProxyType
 from typing import Annotated, Any, Literal, NoReturn, cast
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from psycopg import Connection, sql
@@ -26,7 +28,12 @@ from pydantic import (
     model_validator,
 )
 
+from src.application.use_cases.judge_manual_check import (
+    effective_manual_check_status,
+    judge_manual_check_evidence,
+)
 from src.application.use_cases.product_actions import ProductIdentity
+from src.application.use_cases.receive_manual_photo import receive_manual_photo
 from src.application.use_cases.record_attendance import (
     load_attendance_ledger,
     submit_work_session,
@@ -36,8 +43,20 @@ from src.domain.entities.attendance import AttendanceRecord, WorkSession
 from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.entities.payroll import PayrollInput, Payslip
 from src.domain.entities.shift import Shift, TimeWindow
-from src.domain.errors import InsufficientInputError, InvalidValue, PermissionDenied
-from src.domain.interfaces.ports import ActionRiskTier, Row, TenantScope, TriggerKind
+from src.domain.errors import (
+    DriverError,
+    IllegalTransition,
+    InsufficientInputError,
+    InvalidValue,
+    PermissionDenied,
+)
+from src.domain.interfaces.ports import (
+    ActionRiskTier,
+    Row,
+    StoragePort,
+    TenantScope,
+    TriggerKind,
+)
 from src.domain.services.attendance_classifier import classify
 from src.domain.services.attendance_correction import (
     AttendanceCorrectionEvent,
@@ -50,6 +69,7 @@ from src.domain.services.attendance_exception import (
     is_attendance_exception,
 )
 from src.domain.services.case_ownership import UNASSIGNED_STORE_MANAGER_REF
+from src.domain.services.korea_time import KST
 from src.domain.services.labor_headcount import determine_regular_headcount
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.services.payroll_close_gate import (
@@ -59,6 +79,12 @@ from src.domain.services.payroll_close_gate import (
     evaluate_payroll_close_gate,
     payslip_warning_codes,
     unresolved_corrections,
+)
+from src.domain.services.task_auto_assignment import (
+    AutoAssignRefusal,
+    ShiftCandidate,
+    TaskAssignmentOrigin,
+    propose_task_assignee,
 )
 from src.domain.value_objects.approval import ApprovalContract, canonical_payload_hash
 from src.domain.value_objects.attendance import AttendanceStatus
@@ -72,12 +98,17 @@ from src.domain.value_objects.manager import (
     NextActionKind,
     UserAttention,
 )
+from src.domain.value_objects.manual_check import available_manual_check_judgments
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import require_store_in_scope
 from src.infrastructure.api.manager_contracts import (
     FeatureEnvelopeDTO,
     FreshnessDTO,
     SourceEvidenceDTO,
+)
+from src.infrastructure.drivers.web_upload import UploadDriver
+from src.infrastructure.persistence.delegation_policy_repository import (
+    PostgresDelegationPolicyRepository,
 )
 from src.infrastructure.persistence.lab01_rules import (
     LAB01_REQUIREMENTS,
@@ -95,10 +126,28 @@ LabBundleLoader = Callable[[], ReviewedLab01Bundle]
 _MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 _READ_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff", "auditor"})
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
-_TASK_UPDATE_ROLES = _WRITE_ROLES | {"staff"}
+#: 업무 지시를 **본인이 진행/완료할 수 있는** 역할.
+#:
+#: 🔒 공개 상수인 이유는 배정 대상 목록(`control_plane.list_assignable_members`)이
+#:    이것을 그대로 읽기 때문이다. 감사자는 매장의 active 멤버라 `staff_tasks` 삽입은
+#:    통과하지만 여기 없으므로 자기 업무를 끝낼 수 없다 — 그래서 고르게 두지 않는다.
+#:    복제하지 않고 참조해야 이 둘이 함께 움직인다.
+TASK_UPDATE_ROLES = _WRITE_ROLES | {"staff"}
+#: 점검 사진을 **올리는** 사람 — 직원이 주 사용자다(PLAN_57 Phase 3).
+MANUAL_CHECK_SUBMIT_ROLES = _WRITE_ROLES | {"staff"}
+#: 점검 사진을 **판정하는** 사람 — 직원은 자기 제출도 판정하지 못한다(PLAN_57 Phase 4).
+#: 🔒 화면이 이미 그렇게 적어 뒀다: *"예외 판정과 면제는 점주가 승인해야 반영됩니다."*
+MANUAL_CHECK_JUDGE_ROLES = _WRITE_ROLES
+
+#: 자동배정이 걸리는 위임 정책의 기능 칸.
+#:
+#: 🔒 **F02 = 마감 점검**이다(`FEATURE_SLI_CATALOG` 의 `manual_close_check_duration_ms`).
+#:    위임 정책은 기능별로 나뉘므로, 점주가 *점검* 에 대해 위임한 것이 *발주* 나
+#:    *홍보* 로 새지 않는다. 여기에 다른 기능을 적으면 점주가 허용한 적 없는 곳에서
+#:    자동배정이 돈다.
+AUTO_ASSIGN_FEATURE_ID = "F02"
 _INBOX_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _CLOCK_ROLES = frozenset({"staff"})
-_KOREA_TIMEZONE = ZoneInfo("Asia/Seoul")
 _DAILY_STATUS_FRESHNESS = timedelta(minutes=5)
 _CORRECTION_FRESHNESS = timedelta(hours=24)
 _LABOR_READ_ROLES = _WRITE_ROLES | {"staff"}
@@ -106,6 +155,15 @@ _Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, 
 _IdempotencyKey = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=8, max_length=200)
 ]
+
+
+class OperationsUnavailable(Exception):
+    """설정이 없어 그 기능을 **지금은 할 수 없다** (일시 장애가 아니다).
+
+    🔒 일반 장애(5xx)로 접으면 화면이 *"잠시 후 다시"* 라고 말하는데 그 잠시 후는 오지
+       않는다 — 이 레포가 이미 겪은 결함이다([[permanent-block-vs-transient-failure]]).
+       그래서 **다른 detail** 로 내보내 화면이 구별할 수 있게 한다.
+    """
 
 
 class OperationsConflict(Exception):
@@ -154,6 +212,38 @@ class AttendanceClockOutBody(BaseModel):
     early_leave_reason: str | None = Field(default=None, alias="earlyLeaveReason", max_length=500)
 
 
+class ManualCheckSubmitBody(BaseModel):
+    """점검 사진 제출.
+
+    ⚠️ **multipart 가 아니라 base64 JSON 이다.** 이 API 의 다른 경로가 전부 JSON 이고
+       BFF 프록시가 그 모양을 전제한다 — 여기 하나만 multipart 로 열면 프록시가 갈린다
+       (`knowledge.py` 의 같은 주석 참조).
+    """
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    store_id: UUID = Field(alias="storeId")
+    manual_id: str = Field(alias="manualId", min_length=1, max_length=200)
+    filename: str = Field(min_length=1, max_length=300)
+    content_type: str = Field(alias="contentType", min_length=1, max_length=200)
+    content_base64: str = Field(alias="contentBase64", min_length=1)
+
+
+class ManualCheckJudgeBody(BaseModel):
+    """점검 사진 판정.
+
+    🔒 `judgment` 를 Literal 로 좁히지 **않는다** — 어휘의 정본은 도메인
+       (`value_objects/manual_check.py`)이고, 여기서 또 적으면 두 곳이 갈린다.
+       모르는 값은 도메인이 422 로 거부한다.
+    """
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    judgment: str = Field(min_length=1, max_length=32)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+    note: str | None = Field(default=None, max_length=2_000)
+
+
 class StaffTaskBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
@@ -161,6 +251,24 @@ class StaffTaskBody(BaseModel):
     assignee_id: str = Field(alias="assigneeId", min_length=1, max_length=200)
     title: str = Field(min_length=1, max_length=500)
     due_at: datetime | None = Field(default=None, alias="dueAt")
+
+
+class StaffTaskAutoAssignBody(BaseModel):
+    """자동배정 요청 — **담당자를 받지 않는다** (PLAN_57 Phase 5).
+
+    🔒 `assigneeId` 가 없는 것이 이 계약의 요점이다. 있으면 *"자동배정인데 누가 고른 것"*
+       이 되고, 그러면 `assignment_origin='auto'` 라는 기록이 거짓이 된다.
+
+    🔒 `dueAt` 은 **필수**다. 마감이 없으면 *"그 시각에 근무 중인 사람"* 을 물을 수 없고,
+       게다가 상류 목록이 마감으로 하루치를 거르므로 마감 없는 지시는 직원 화면에 아예
+       뜨지 않는다(`staffTaskBody` 주석 참조).
+    """
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    store_id: UUID = Field(alias="storeId")
+    title: str = Field(min_length=1, max_length=500)
+    due_at: datetime = Field(alias="dueAt")
 
 
 class StaffTaskStatusBody(BaseModel):
@@ -374,6 +482,9 @@ class _TransactionStateRepository:
             "labor_rate_set",
             "holiday_calendar",
             "payslips",
+            # 점검 사진 제출·판정 (PLAN_57 Phase 3·4). 증빙과 판정은 **다른 표**다.
+            "manual_checks",
+            "manual_check_judgments",
         }
     )
 
@@ -500,12 +611,17 @@ class PostgresOperationsService:
         *,
         now: Clock | None = None,
         lab01_bundle_loader: LabBundleLoader | None = None,
+        storage: StoragePort | None = None,
     ) -> None:
         self._connect = conn_factory
-        self._now = now or (lambda: datetime.now(_KOREA_TIMEZONE))
+        self._now = now or (lambda: datetime.now(KST))
         self._lab01_bundle_loader = lab01_bundle_loader or load_reviewed_lab01_bundle
         self._automation_inbox = PostgresAutomationInbox(conn_factory)
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
+        # 🔒 **`None` 은 "미설정"이지 "무해"가 아니다.** 스토리지가 없으면 사진 제출은
+        #    조용히 성공하는 대신 **fail-closed** 로 거부한다 — 증빙 없는 제출 기록이
+        #    남으면 그 행은 나중에 아무것도 증명하지 못한다([[hard-fail-default-needs-a-supplier]]).
+        self._storage = storage
 
     def _clock_now(self) -> datetime:
         current = self._now()
@@ -514,7 +630,7 @@ class PostgresOperationsService:
         # Attendance work_date is a Korean business-day concept.  Normalize
         # injected UTC clocks too so clock-in, schedule lookup, and "today"
         # share the same date boundary.
-        return current.astimezone(_KOREA_TIMEZONE)
+        return current.astimezone(KST)
 
     @staticmethod
     def _require_store_access(cur: Any, identity: ProductIdentity, store_id: str) -> None:
@@ -1316,6 +1432,108 @@ class PostgresOperationsService:
         )
         return result
 
+    def submit_manual_check(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        manual_id: str,
+        filename: str,
+        content_type: str,
+        data: bytes,
+    ) -> Row:
+        """점검 사진 제출 — 업로드 드라이버와 수신 use case를 잇는다 (PLAN_57 Phase 3).
+
+        🔴 이 두 조각은 **완성돼 있었고 호출자가 0건**이었다. 그래서 `manual_checks` 는
+           읽는 쪽만 있고 쓰는 쪽이 통째로 없었다 — 화면의 `체크 판정` 이 영구 공백이었던
+           이유다([[readers-without-a-writer]]).
+
+        🔒 **토큰 검증기 자리에 세션을 넣는다.** 드라이버는 tenant 를 *신뢰 가능한 출처*
+           에서 받도록 설계돼 있고(`TokenVerifier`), 이 레포에는 매직링크 검증기의 실
+           구현이 없다(PLAN_49 로 프론트가 웹앱 하나가 되면서 세션이 그 경계다).
+           그래서 인자를 무시하지 않고 **주체가 일치할 때만** tenant 를 내준다 —
+           나중에 누가 클라이언트 입력을 그 자리에 흘리면 그 순간 거부된다.
+        """
+        self._require_role(identity, MANUAL_CHECK_SUBMIT_ROLES)
+        if self._storage is None:
+            # 🔒 사진 없는 제출 기록은 증빙이 아니다. 조용히 성공시키지 않는다.
+            raise OperationsUnavailable("photo storage is not configured")
+
+        def verify(subject: str) -> str:
+            if subject != identity.actor_id:
+                raise PermissionDenied("upload subject does not match the session")
+            return identity.tenant_id
+
+        scope = _tenant_scope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store_access(cur, identity, store_id)
+            driver = UploadDriver(
+                storage=self._storage,
+                verify_token=verify,
+                # 🔒 서버 시각이다 — 클라이언트가 촬영 시각을 정하면 마감 판정이 무의미해진다.
+                #
+                # 🔴 처음엔 `datetime.now(UTC)` 를 직접 불렀다. 이 클래스는 **clock 을
+                #    주입받는데**(`self._now`), 그러면 같은 요청 안에서 시계가 둘이 되고
+                #    무엇보다 *"마감 직전/직후"* 를 고정 시계로 세울 수 없다 — 즉 KST
+                #    자정 경계 테스트를 **쓸 수가 없다**([[timezone-boundary-defects]]).
+                #    `test_clock_injection_hygiene.py` 가 그것을 잡았다.
+                # ⚠️ 저장은 UTC `Z` 문자열이다(주입 시계는 KST 를 돌려준다) — 여기서
+                #    변환하지 않으면 같은 컬럼에 두 표기가 섞인다.
+                clock=lambda: self._clock_now().astimezone(UTC).isoformat().replace("+00:00", "Z"),
+            )
+            stored = driver.upload(
+                token=identity.actor_id,
+                store_id=store_id,
+                filename=filename,
+                data=data,
+                content_type=content_type,
+            )
+            return receive_manual_photo(
+                stored=stored,
+                store_id=store_id,
+                manual_id=manual_id,
+                submitted_by=identity.actor_id,
+                repo=_TransactionStateRepository(conn),
+                scope=scope,
+            )
+
+    def judge_manual_check(
+        self,
+        identity: ProductIdentity,
+        *,
+        check_id: str,
+        judgment: str,
+        idempotency_key: str,
+        note: str | None = None,
+    ) -> Row:
+        """점검 사진 판정 — 증빙은 그대로 두고 판정 로그에 한 줄 쌓는다 (PLAN_57 Phase 4).
+
+        🔒 **직원은 판정하지 못한다** — 자기 제출도 마찬가지다. 화면이 이미 그렇게 적어
+           뒀고(*"예외 판정과 면제는 점주가 승인해야 반영됩니다"*), 그 문장이 참이 되려면
+           여기서 강제해야 한다([[ui-capability-vs-backend-authority]]).
+        """
+        self._require_role(identity, MANUAL_CHECK_JUDGE_ROLES)
+        scope = _tenant_scope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            repo = _TransactionStateRepository(conn)
+            evidence = repo.query("manual_checks", {"id": check_id}, scope)
+            if not evidence:
+                raise InvalidValue(f"점검 증빙을 찾을 수 없다: {check_id!r}")
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store_access(cur, identity, str(evidence[0]["store_id"]))
+            return judge_manual_check_evidence(
+                check_id=check_id,
+                judgment=judgment,
+                judged_by=identity.actor_id,
+                idempotency_key=idempotency_key,
+                note=note,
+                repo=repo,
+                scope=scope,
+            )
+
     def create_staff_task(
         self,
         identity: ProductIdentity,
@@ -1332,25 +1550,148 @@ class PostgresOperationsService:
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_store_access(cur, identity, store_id)
                 self._require_active_store_member(cur, identity, store_id, assignee_id)
-            row: Row = {
-                "id": str(uuid4()),
-                "tenant_id": identity.tenant_id,
-                "store_id": store_id,
-                "assignee_id": assignee_id,
-                "title": title.strip(),
-                "status": "todo",
-                "due_at": due_at,
-            }
-            columns = sql.SQL(", ").join(sql.Identifier(key) for key in row)
-            placeholders = sql.SQL(", ").join(sql.Placeholder(key) for key in row)
-            statement = sql.SQL(
-                "INSERT INTO staff_tasks ({columns}) VALUES ({placeholders}) RETURNING *"
-            ).format(columns=columns, placeholders=placeholders)
+            # 🔒 사람이 고른 것은 **`manual`** 이다. 여기서 origin 을 안 적으면 컬럼
+            #    기본값에 기대게 되고, 기본값이 바뀌는 날 이 경로가 조용히 자동배정으로
+            #    보고된다([[hard-fail-default-needs-a-supplier]]).
+            return self._insert_staff_task(
+                conn,
+                identity=identity,
+                store_id=store_id,
+                assignee_id=assignee_id,
+                title=title,
+                due_at=due_at,
+                origin=TaskAssignmentOrigin.MANUAL,
+                basis=None,
+            )
+
+    def auto_assign_staff_task(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        title: str,
+        due_at: datetime,
+    ) -> Row:
+        """점주가 *무엇을·언제까지* 를 말하고, 시스템이 **누가** 를 고른다 (PLAN_57 Phase 5).
+
+        🔴 이 경로가 없어서 점검 현황 화면의 `자동 처리된 것` 구획은 근거 없는 주장이었다 —
+           그리던 것은 그냥 기한이 지난 업무였다.
+
+        🔒 **승인 대기열을 우회하지 않는다.** 업무 지시는 원래 점주의 직접 쓰기이고
+           (`POST /v1/staff-tasks`) 거기에 승인 게이트가 있었던 적이 없다. 여기서 여는 것은
+           *담당자 선택*이지 새로운 실행 권한이 아니다. 도구 게이트웨이
+           (`allowed_a0_actions` 가 R3 를 동기 실행으로 바꾸는가)는 **건드리지 않는다** —
+           그 결정은 PLAN_54 C3 이 소유한다.
+
+        ⚠️ 거절은 예외가 아니다. *정책이 없다* · *점주가 껐다* · *근무자가 없다* 는 전부
+           정상적인 답이고, 셋이 **서로 다른 이유**로 보고되어야 점주가 무엇을 할지 안다.
+        """
+        self._require_role(identity, _WRITE_ROLES)
+        # 🔒 영업일은 **서울** 기준이다. UTC 날짜로 근무를 찾으면 KST 00~09 시에만 하루가
+        #    밀리고, 낮에 확인하면 영원히 정상으로 보인다([[timezone-boundary-defects]]).
+        if due_at.tzinfo is None or due_at.utcoffset() is None:
+            raise InvalidValue("due_at must be timezone-aware")
+        business_date = due_at.astimezone(KST).date()
+        scope = _tenant_scope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(statement, row)
-                result = cur.fetchone()
-                assert result is not None
-                return dict(result)
+                self._require_store_access(cur, identity, store_id)
+                policy = PostgresDelegationPolicyRepository.compile_from_cursor(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    feature_id=AUTO_ASSIGN_FEATURE_ID,
+                    now=self._clock_now(),
+                )
+                # 🔒 **active 멤버만 후보다.** 나간 사람에게 배정하면 그 업무는 아무 화면에도
+                #    뜨지 않으면서 목록에는 남는다 — 미이행이 되는 것이 아니라 사라진다.
+                #    필터를 뒤에 두면 `PermissionDenied` 가 되어 *"점주에게 권한이 없다"* 로
+                #    읽히는데, 사실은 *"오늘 맡길 사람이 없다"* 다.
+                cur.execute(
+                    "SELECT DISTINCT session.staff_id, session.planned_start, "
+                    "session.planned_end FROM work_sessions session "
+                    "JOIN tenant_memberships membership "
+                    "ON membership.tenant_id=session.tenant_id "
+                    "AND membership.store_id=session.store_id "
+                    "AND membership.user_id=session.staff_id "
+                    "AND membership.status='active' "
+                    "WHERE session.tenant_id=%s AND session.store_id=%s "
+                    "AND session.work_date=%s AND session.staff_id IS NOT NULL "
+                    "AND session.planned_start IS NOT NULL "
+                    "AND session.planned_end IS NOT NULL "
+                    "ORDER BY session.staff_id",
+                    (identity.tenant_id, store_id, business_date),
+                )
+                candidates = tuple(
+                    ShiftCandidate(
+                        staff_id=str(row["staff_id"]),
+                        planned_start=row["planned_start"],
+                        planned_end=row["planned_end"],
+                    )
+                    for row in cur.fetchall()
+                )
+            outcome = propose_task_assignee(
+                due_at=due_at,
+                candidates=candidates,
+                allowed_actions=policy.allowed_a0_actions,
+                forbidden_actions=policy.forbidden_actions,
+            )
+            if isinstance(outcome, AutoAssignRefusal):
+                return {"status": "refused", "refusal": outcome.value, "item": None}
+            return {
+                "status": "assigned",
+                "refusal": None,
+                "item": self._insert_staff_task(
+                    conn,
+                    identity=identity,
+                    store_id=store_id,
+                    assignee_id=outcome.assignee_id,
+                    title=title,
+                    due_at=due_at,
+                    origin=TaskAssignmentOrigin.AUTO,
+                    basis=outcome.basis,
+                ),
+            }
+
+    def _insert_staff_task(
+        self,
+        conn: Any,
+        *,
+        identity: ProductIdentity,
+        store_id: str,
+        assignee_id: str,
+        title: str,
+        due_at: datetime | None,
+        origin: TaskAssignmentOrigin,
+        basis: str | None,
+    ) -> Row:
+        """업무 한 줄을 적는다 — 사람이 고른 것과 시스템이 고른 것이 **같은 문**을 쓴다.
+
+        🥇 두 벌로 두면 한쪽에만 컬럼이 붙는 날이 온다. 이 레포는 *"한 값을 만드는 경로가
+           둘인데 한쪽만 테스트가 탄다"* 를 겪었다([[upsert-tests-half-the-code]]).
+        """
+        row: Row = {
+            "id": str(uuid4()),
+            "tenant_id": identity.tenant_id,
+            "store_id": store_id,
+            "assignee_id": assignee_id,
+            "title": title.strip(),
+            "status": "todo",
+            "due_at": due_at,
+            "assignment_origin": origin.value,
+            "assignment_basis": basis,
+        }
+        columns = sql.SQL(", ").join(sql.Identifier(key) for key in row)
+        placeholders = sql.SQL(", ").join(sql.Placeholder(key) for key in row)
+        statement = sql.SQL(
+            "INSERT INTO staff_tasks ({columns}) VALUES ({placeholders}) RETURNING *"
+        ).format(columns=columns, placeholders=placeholders)
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(statement, row)
+            result = cur.fetchone()
+            assert result is not None
+            return dict(result)
 
     def list_staff_tasks(
         self,
@@ -1416,7 +1757,8 @@ class PostgresOperationsService:
                     attendance_params.append(identity.actor_id)
                     manual_params.append(identity.actor_id)
                 cur.execute(
-                    "SELECT id, assignee_id, title, status, evidence_ref, due_at "
+                    "SELECT id, assignee_id, title, status, evidence_ref, due_at, "
+                    "assignment_origin, assignment_basis "
                     "FROM staff_tasks WHERE tenant_id=%s AND store_id=%s "
                     "AND (due_at AT TIME ZONE 'Asia/Seoul')::date=%s"
                     f"{staff_clause} ORDER BY due_at, id",
@@ -1453,6 +1795,19 @@ class PostgresOperationsService:
                     manual_params,
                 )
                 manual_checks = [dict(row) for row in cur.fetchall()]
+                # 🔒 판정은 **다른 표**에 append-only 로 쌓인다(PLAN_57 Phase 2). 여기서
+                #    한 번에 읽어 `effective_manual_check_status` 하나에 맡긴다 — 최신을
+                #    고르는 규칙을 SQL 에도 적으면 두 곳이 갈린다([[upsert-tests-half-the-code]]).
+                judgments: dict[str, list[Row]] = {}
+                if manual_checks:
+                    cur.execute(
+                        "SELECT manual_check_id, judgment, judged_at, id "
+                        "FROM manual_check_judgments "
+                        "WHERE tenant_id=%s AND manual_check_id = ANY(%s)",
+                        (identity.tenant_id, [str(row["id"]) for row in manual_checks]),
+                    )
+                    for row in cur.fetchall():
+                        judgments.setdefault(str(row["manual_check_id"]), []).append(dict(row))
 
         return _daily_operation_envelope(
             store_id=store_id,
@@ -1460,6 +1815,7 @@ class PostgresOperationsService:
             tasks=tasks,
             attendance=attendance,
             manual_checks=manual_checks,
+            manual_judgments=judgments,
             as_of=as_of,
         )
 
@@ -1470,7 +1826,7 @@ class PostgresOperationsService:
         task_id: str,
         status: Literal["todo", "in_progress", "done"],
     ) -> Row:
-        self._require_role(identity, _TASK_UPDATE_ROLES)
+        self._require_role(identity, TASK_UPDATE_ROLES)
         scope = _tenant_scope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
@@ -1984,6 +2340,13 @@ _ATTENDANCE_EXCEPTION_TYPE = {
     "unscheduled": "unmatched",
 }
 
+#: 근태 정정 후보의 **종류 어휘 전량** (PLAN_54 C6 Phase 1).
+#:
+#: 🔒 화면(`LaborCorrectionSection.TYPE_LABEL`)이 이것을 번역한다. 여기 값이 늘었는데
+#:    표가 안 늘면 **그 값이 올 때만** 영문 코드가 한 줄 샌다 — 화면은 정상으로 보인다.
+#:    `test_contract_enum_label_parity` 가 그 대조를 강제한다.
+ATTENDANCE_CORRECTION_TYPES = frozenset(_ATTENDANCE_EXCEPTION_TYPE.values())
+
 #: 일일 운영 요약의 예외 kind 어휘. 도메인 `EXCEPTION_STATUSES` 전체를 덮어야 한다 —
 #: 과거 4개만 있어 sick_leave·unscheduled가 예외에서도 정상요약에서도 빠졌다(진단 #21).
 #: 커버리지는 test/unit/api/test_daily_exception_kind_coverage.py가 강제한다.
@@ -1995,6 +2358,53 @@ _DAILY_ATTENDANCE_EXCEPTION_KIND = {
     AttendanceStatus.SICK_LEAVE: "attendance_sick_leave",
     AttendanceStatus.UNSCHEDULED: "attendance_unscheduled",
 }
+
+#: 근태에서 오지 않는 일일 예외 kind (PLAN_54 C6 Phase 1).
+#:
+#: 🔴 이 둘은 만들어지는 자리에 **문자열 리터럴로 박혀** 있었다. 그래서 일일 예외 어휘의
+#:    정본이 두 군데로 갈렸고, 화면 라벨 표(`ChecklistJudgmentBoard.KIND_LABEL`)와
+#:    대조할 대상 자체가 없었다 — 그 표는 8개를 번역하는데 그것이 맞는지 아무도 안 봤다.
+DAILY_TASK_EXCEPTION_KIND = "staff_task_missing"
+DAILY_MANUAL_CHECK_EXCEPTION_KIND = "manual_check_incomplete"
+
+#: 일일 운영 요약이 낼 수 있는 **예외 kind 전량**. 화면이 번역해야 하는 집합이다.
+DAILY_EXCEPTION_KINDS = frozenset(
+    {DAILY_TASK_EXCEPTION_KIND, DAILY_MANUAL_CHECK_EXCEPTION_KIND}
+    | set(_DAILY_ATTENDANCE_EXCEPTION_KIND.values())
+)
+
+#: 급여 마감 상태 코드 → 그 상태의 우리말(= 응답의 `completion_language`).
+#:
+#: 🔴 이 한국어는 **이미 응답에 실려 나가고 있었다.** 그런데 화면은 그 옆의 영문 코드를
+#:    골라 그렸다 — 점주가 `blocked_pending_independent_review` 를 읽고 있었다는 뜻이다.
+#:    코드와 우리말이 두 곳에서 따로 자라지 않도록 여기 한 표로 묶는다.
+PAYROLL_CLOSE_STATES: Mapping[str, str] = MappingProxyType(
+    {
+        "blocked_pending_independent_review": "전문가 검수 대기",
+        "needs_attendance_review": "출퇴근 예외 검토 중",
+        "blocked_recalculation_required": "승인된 정정 반영 초안 재생성 필요",
+        "not_prepared": "급여 검토용 초안 미준비",
+        "ready_for_human_review": "급여 검토용 초안 준비",
+    }
+)
+
+#: 급여 금액 노출을 막는 사유 **전량**(선언 순서 = 응답 순서). 화면이 번역해야 한다.
+PAYROLL_CLOSE_BLOCKERS: tuple[str, ...] = (
+    "independent_lab01_ed25519_review_missing_or_invalid",
+    "approved_rate_or_holiday_provenance_missing",
+    "attendance_corrections_unresolved",
+    "approved_correction_not_bound_to_payroll_draft",
+)
+
+#: 막힌 것을 **푸는 방법** 전량. `available_actions` 로 나간다.
+#:
+#: 🔴 이 목록은 오래도록 아무 화면도 읽지 않았다 — 상류는 "무엇을 하면 열리는지" 를
+#:    말해 왔는데 점주는 "막혔다" 까지만 봤다.
+PAYROLL_CLOSE_ACTIONS: tuple[str, ...] = (
+    "resolve_attendance_corrections",
+    "regenerate_payroll_review_draft",
+    "obtain_independent_expert_review",
+)
 
 
 def _aggregate_source_mode(evidence: list[SourceEvidenceDTO]) -> DataSourceMode:
@@ -2118,7 +2528,7 @@ def _rule_source_evidence(
     observed = row.get("reviewed_at") if row is not None else None
     observed_at = observed if isinstance(observed, datetime) else as_of
     stale_after = (
-        datetime.combine(valid_until + timedelta(days=1), time.min, tzinfo=_KOREA_TIMEZONE)
+        datetime.combine(valid_until + timedelta(days=1), time.min, tzinfo=KST)
         if valid_until is not None
         else as_of
     )
@@ -2329,7 +2739,7 @@ def _payroll_close_envelope(
     )
     holiday_row = max(
         holiday_rows,
-        key=lambda row: row.get("reviewed_at") or datetime.min.replace(tzinfo=_KOREA_TIMEZONE),
+        key=lambda row: row.get("reviewed_at") or datetime.min.replace(tzinfo=KST),
         default=None,
     )
     evidence.append(
@@ -2343,36 +2753,39 @@ def _payroll_close_envelope(
         )
     )
 
-    blockers: list[str] = []
-    if not all(requirement_status.values()):
-        blockers.append("independent_lab01_ed25519_review_missing_or_invalid")
-    if not persisted_rules_ready:
-        blockers.append("approved_rate_or_holiday_provenance_missing")
-    if unresolved:
-        blockers.append("attendance_corrections_unresolved")
-    if approved_corrections_unproven:
-        blockers.append("approved_correction_not_bound_to_payroll_draft")
+    # 🔒 코드 목록은 위 상수가 정본이고 여기서는 조건만 잇는다(`strict=True`). 한쪽에만
+    #    코드를 더하면 조립이 즉시 터져, 화면 번역표가 조용히 낡는 일을 막는다.
+    blockers = tuple(
+        code
+        for condition, code in zip(
+            (
+                not all(requirement_status.values()),
+                not persisted_rules_ready,
+                bool(unresolved),
+                approved_corrections_unproven,
+            ),
+            PAYROLL_CLOSE_BLOCKERS,
+            strict=True,
+        )
+        if condition
+    )
     if not expert_ready:
         state = "blocked_pending_independent_review"
-        completion_language = "전문가 검수 대기"
     elif unresolved:
         state = "needs_attendance_review"
-        completion_language = "출퇴근 예외 검토 중"
     elif approved_corrections_unproven:
         state = "blocked_recalculation_required"
-        completion_language = "승인된 정정 반영 초안 재생성 필요"
     elif not safe_drafts:
         state = "not_prepared"
-        completion_language = "급여 검토용 초안 미준비"
     else:
         state = "ready_for_human_review"
-        completion_language = "급여 검토용 초안 준비"
+    completion_language = PAYROLL_CLOSE_STATES[state]
     actions = tuple(
         action
-        for condition, action in (
-            (bool(unresolved), "resolve_attendance_corrections"),
-            (approved_corrections_unproven, "regenerate_payroll_review_draft"),
-            (not expert_ready, "obtain_independent_expert_review"),
+        for condition, action in zip(
+            (bool(unresolved), approved_corrections_unproven, not expert_ready),
+            PAYROLL_CLOSE_ACTIONS,
+            strict=True,
         )
         if condition
     )
@@ -2408,7 +2821,7 @@ def _payroll_close_envelope(
                     str(rate_row.get("reviewer_key_id")) if expert_ready and rate_row else None
                 ),
             },
-            "blockers": tuple(blockers),
+            "blockers": blockers,
             "forbidden_claims": (
                 "payroll_finalized",
                 "payment_completed",
@@ -2438,6 +2851,7 @@ def _daily_operation_envelope(
     tasks: list[Row],
     attendance: list[Row],
     manual_checks: list[Row],
+    manual_judgments: dict[str, list[Row]],
     as_of: datetime,
 ) -> FeatureEnvelopeDTO:
     task_items = [
@@ -2448,6 +2862,13 @@ def _daily_operation_envelope(
             "status": row["status"],
             "evidence_ref": row.get("evidence_ref"),
             "due_at": row.get("due_at"),
+            # 🔴 **담당자를 누가 골랐나** (PLAN_57 Phase 5). 이 두 칸이 없어서 화면은
+            #    `tasks.filter(overdue)` 를 `자동 처리된 것` 이라고 부르고 있었다 —
+            #    봉투에 자동배정 표식이 아예 없었으므로 근거 없는 주장이었다.
+            # 🔒 근거(`assignment_basis`)를 함께 싣는다. *"자동으로 골랐다"* 만 말하고
+            #    *"왜 이 사람인가"* 를 못 말하면 점주는 그것을 검증할 수 없다.
+            "assignment_origin": row.get("assignment_origin"),
+            "assignment_basis": row.get("assignment_basis"),
         }
         for row in tasks
     ]
@@ -2464,21 +2885,30 @@ def _daily_operation_envelope(
         }
         for row in attendance
     ]
-    manual_items = [
-        {
-            "id": str(row["id"]),
-            "manual_id": row.get("manual_id"),
-            "submitted_by": str(row["submitted_by"]) if row.get("submitted_by") else None,
-            "captured_at": row["captured_at"],
-            "status": row["status"],
-        }
-        for row in manual_checks
-    ]
+    # 🔒 화면이 읽는 `status` 는 **지금 판정**이다 — 판정이 없으면 제출 상태(`received`)로
+    #    남고 화면은 그것을 `확인 필요` 로 그린다. 증빙 행의 `status` 를 덮어쓰지 않는
+    #    이유가 이것이다: 원본은 그대로 두고 여기서 합친다(PLAN_57 Phase 2).
+    manual_items = []
+    for row in manual_checks:
+        status = effective_manual_check_status(row, manual_judgments.get(str(row["id"]), []))
+        manual_items.append(
+            {
+                "id": str(row["id"]),
+                "manual_id": row.get("manual_id"),
+                "submitted_by": str(row["submitted_by"]) if row.get("submitted_by") else None,
+                "captured_at": row["captured_at"],
+                "status": status,
+                # 🔒 **화면이 짐작하지 않게 한다.** 어느 판정을 붙일 수 있는지는 도메인
+                #    전이표가 정하고, 화면은 받은 것만 그린다. 짐작하면 눌렀을 때 409 가
+                #    나는 버튼이 생긴다([[ui-capability-vs-backend-authority]]).
+                "available_judgments": list(available_manual_check_judgments(status)),
+            }
+        )
 
     exceptions: list[dict[str, object]] = []
     exceptions.extend(
         {
-            "kind": "staff_task_missing",
+            "kind": DAILY_TASK_EXCEPTION_KIND,
             "source_ref": f"state:staff_tasks:{row['id']}",
             "status": row["status"],
         }
@@ -2498,7 +2928,7 @@ def _daily_operation_envelope(
     )
     exceptions.extend(
         {
-            "kind": "manual_check_incomplete",
+            "kind": DAILY_MANUAL_CHECK_EXCEPTION_KIND,
             "source_ref": f"state:manual_checks:{row['id']}",
             "status": row["status"],
         }
@@ -2561,6 +2991,11 @@ def _daily_operation_envelope(
             "manager_notification_required": bool(exceptions),
             "normal_summary": {
                 "completed_tasks": sum(row["status"] == "done" for row in tasks),
+                # 🔒 화면이 `tasks` 를 다시 세지 않게 한다 — 서버가 거른 창과 화면이 받은
+                #    목록이 어긋나면(필터·페이지) 그 숫자는 조용히 거짓이 된다.
+                "auto_assigned_tasks": sum(
+                    row.get("assignment_origin") == TaskAssignmentOrigin.AUTO.value for row in tasks
+                ),
                 "on_time_attendance": sum(row["status"] == "on_time" for row in attendance),
                 "manual_evidence_received": len(manual_checks),
             },
@@ -2633,6 +3068,16 @@ def create_operations_router(
         if isinstance(exc, PermissionDenied):
             raise HTTPException(status_code=403, detail="forbidden") from exc
         if isinstance(exc, OperationsConflict):
+            raise HTTPException(status_code=409, detail="record_conflict") from exc
+        if isinstance(exc, OperationsUnavailable):
+            # 🔒 503 이되 detail 이 다르다 — *"설정이 없다"* 와 *"잠깐 죽었다"* 는 다른 사실이고
+            #    화면이 하는 말도 달라야 한다.
+            raise HTTPException(status_code=503, detail="feature_not_configured") from exc
+        if isinstance(exc, DriverError):
+            # 업로드 거부(위장 파일·크기 초과 등)는 **입력 문제**다. 500 으로 새면
+            # 서버 결함처럼 보이고, 그 오해가 진짜 결함을 가린다.
+            raise HTTPException(status_code=422, detail="invalid_or_incomplete_input") from exc
+        if isinstance(exc, IllegalTransition):
             raise HTTPException(status_code=409, detail="record_conflict") from exc
         if isinstance(exc, InvalidValue | InsufficientInputError):
             raise HTTPException(status_code=422, detail="invalid_or_incomplete_input") from exc
@@ -2827,6 +3272,53 @@ def create_operations_router(
         except Exception as exc:
             _translate(exc)
 
+    @router.post("/v1/operations/manual-checks", status_code=201)
+    def submit_manual_check_route(
+        body: ManualCheckSubmitBody, request: Request
+    ) -> dict[str, object]:
+        """직원이 점검 사진을 올린다 (PLAN_57 Phase 3).
+
+        🔴 이 라우트가 없어서 `manual_checks` 는 **읽는 쪽만 있고 쓰는 쪽이 통째로**
+           **없었다.** 업로드 드라이버와 수신 use case 는 완성돼 있었고 호출자가 0건이었다.
+        """
+        try:
+            data = base64.b64decode(body.content_base64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            # 🔒 깨진 base64 는 **입력 문제**다. 500 으로 새면 서버 결함처럼 보인다.
+            raise HTTPException(status_code=422, detail="invalid_or_incomplete_input") from exc
+        try:
+            item = _configured().submit_manual_check(
+                _identity(request),
+                store_id=str(body.store_id),
+                manual_id=body.manual_id,
+                filename=body.filename,
+                content_type=body.content_type,
+                data=data,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "item": item}
+
+    @router.post("/v1/operations/manual-checks/{check_id}/judge")
+    def judge_manual_check_route(
+        check_id: UUID, body: ManualCheckJudgeBody, request: Request
+    ) -> dict[str, object]:
+        """점주가 제출된 점검을 판정한다 (PLAN_57 Phase 4).
+
+        🔒 증빙은 건드리지 않는다 — 판정은 별도 append-only 로그다.
+        """
+        try:
+            item = _configured().judge_manual_check(
+                _identity(request),
+                check_id=str(check_id),
+                judgment=body.judgment,
+                idempotency_key=body.idempotency_key,
+                note=body.note,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "judged", "item": item}
+
     @router.post("/v1/staff-tasks", status_code=201)
     def create_staff_task_route(body: StaffTaskBody, request: Request) -> dict[str, object]:
         try:
@@ -2840,6 +3332,33 @@ def create_operations_router(
         except Exception as exc:
             _translate(exc)
         return {"status": "created", "item": item}
+
+    @router.post("/v1/staff-tasks/auto-assign")
+    def auto_assign_staff_task_route(
+        body: StaffTaskAutoAssignBody, request: Request
+    ) -> dict[str, object]:
+        """점주가 *무엇을·언제까지* 를 말하고 시스템이 **누가** 를 고른다 (PLAN_57 Phase 5).
+
+        ⚠️ **거절도 200 이다.** *정책이 없다* · *점주가 껐다* · *근무자가 없다* 는 전부
+           정상적인 답이지 오류가 아니다. 4xx 로 돌려주면 화면이 *"실패했습니다"* 라고
+           말하고, 점주는 고장이라고 읽고 다시 누른다
+           ([[permanent-block-vs-transient-failure]]).
+
+        🔒 그래서 결과는 **본문의 `status`** 가 가른다 — HTTP 코드가 아니라. 그리고 셋을
+           한 문장으로 뭉치지 않고 `refusal` 로 **구별해** 돌려준다: 점주가 해야 할 행동이
+           셋 다 다르다.
+        """
+        try:
+            return dict(
+                _configured().auto_assign_staff_task(
+                    _identity(request),
+                    store_id=str(body.store_id),
+                    title=body.title,
+                    due_at=body.due_at,
+                )
+            )
+        except Exception as exc:
+            _translate(exc)
 
     @router.get("/v1/staff-tasks")
     def list_staff_tasks_route(

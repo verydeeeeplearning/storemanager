@@ -4,6 +4,9 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 from src.domain.entities.manager_case import CaseFreshness, ManagerCaseKind, NextUserAction
 from src.domain.interfaces.ports import ActionRiskTier
+from src.domain.services.approval_action_policy import (
+    ACTIVE_SNAPSHOT_SCHEMA_VERSION,
+)
 from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.manager import (
     CaseLifecycle,
@@ -65,15 +68,18 @@ def test_manager_briefing_fails_closed_without_identity_or_database() -> None:
     assert cases.json() == {"detail": "manager_not_configured"}
 
 
-def test_approval_expiry_only_exposes_active_frozen_v3() -> None:
+def test_approval_expiry_only_exposes_the_active_frozen_schema() -> None:
+    # 🔒 활성 버전을 리터럴로 적지 않는다 — 버전이 오르면 이 테스트가 활성 버전을
+    #    legacy 로 단언하게 되고, 그때 빨개지는 것은 코드가 아니라 테스트다.
     created = datetime(2026, 7, 14, tzinfo=UTC)
     row = {
         "approval_created_at": created,
         "policy_snapshot": {"approval_thresholds": {"hitl_approval_timeout_ms": "60000"}},
     }
     expected = created + timedelta(minutes=1)
-    assert _approval_expiry({**row, "snapshot_schema_version": 3}) == expected
-    assert _approval_expiry({**row, "snapshot_schema_version": 2}) is None
+    active = ACTIVE_SNAPSHOT_SCHEMA_VERSION
+    assert _approval_expiry({**row, "snapshot_schema_version": active}) == expected
+    assert _approval_expiry({**row, "snapshot_schema_version": active - 1}) is None
     assert _approval_expiry({**row, "snapshot_schema_version": 1}) is None
 
 
@@ -81,7 +87,7 @@ def test_expired_runtime_approval_never_exposes_an_executable_action() -> None:
     created = datetime(2026, 7, 14, tzinfo=UTC)
     row = {
         "approval_created_at": created,
-        "snapshot_schema_version": 3,
+        "snapshot_schema_version": ACTIVE_SNAPSHOT_SCHEMA_VERSION,
         "policy_snapshot": {"approval_thresholds": {"hitl_approval_timeout_ms": "60000"}},
         "preview_hash": "a" * 64,
         "feature_id": "F06",
@@ -168,3 +174,39 @@ def test_stale_case_a1_is_demoted_and_hidden_in_briefing_and_list_projection() -
     assert item.effect_capability is EffectCapability.BLOCKED
     assert summary.user_attention is UserAttention.DIGEST
     assert summary.effect_capability is EffectCapability.BLOCKED
+
+
+def test_the_approval_card_says_what_goes_out_and_admits_when_it_cannot() -> None:
+    """🔴 브리핑 승인 카드가 **없는 미리보기를 있다고 주장**하고 있었다 (PLAN_54 C3 Phase 6).
+
+    옛 문구는 *"Agent가 실행 범위와 미리보기를 준비했습니다."* 였다. 그런데 그 미리보기를
+    담을 칸이 `approval_requests` 에 없었으므로, 점주는 존재하지 않는 것을 찾게 된다.
+    """
+
+    from src.infrastructure.api.manager import _approval_work_summary
+
+    assert _approval_work_summary("발주 확정 — 우유 12L") == "발주 확정 — 우유 12L"
+
+    # ⚠️ 마이그레이션 이전 행은 문장을 가질 수 없다. 지어내지 않고 **없다고 말한다** —
+    #    도구 이름으로 채우면 "설명이 없다" 와 "설명이 이것이다" 가 구별되지 않는다.
+    for empty in (None, "", "   ", 42):
+        summary = _approval_work_summary(empty)
+        assert "기록되지 않은" in summary
+        assert "준비했습니다" not in summary
+
+
+def test_a_long_approval_sentence_is_cut_visibly_not_silently() -> None:
+    """🔒 조용히 자르면 **잘린 문장이 짧은 정답처럼 보인다.**
+
+    승인 본문 상한은 4,500자인데 카드 한 칸은 그것을 담지 못한다. 자른 사실을 문장으로
+    말해야 점주가 전문을 찾아볼 수 있다.
+    """
+
+    from src.infrastructure.api.manager import (
+        _APPROVAL_SUMMARY_DISPLAY_LEN,
+        _approval_work_summary,
+    )
+
+    summary = _approval_work_summary("가" * 1_000)
+    assert len(summary) <= _APPROVAL_SUMMARY_DISPLAY_LEN
+    assert summary.endswith("(전문은 검토함에서)"), f"잘렸는데 잘렸다고 말하지 않는다: {summary!r}"

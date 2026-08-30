@@ -64,12 +64,32 @@ describe('결제 경로 (PLAN_49 M3)', () => {
   });
 
   it.each([
-    [['subscriptions', 'cancel'], 'POST'],
+    // ⚠️ 예전 예시는 `subscriptions/cancel(POST)` 였다. PLAN_54 C4 Phase 5 에서 그 경로가
+    //    **정당하게 열렸으므로**, 여전히 허용목록 밖인 다른 동작으로 바꾼다 — 단언을
+    //    지우면 "허용목록이 실제로 막는다" 를 재는 검사가 사라진다.
+    [['subscriptions', 'refund'], 'POST'],
+    [['subscriptions', 'cancel'], 'GET'],
     [['..', 'admin'], 'GET'],
     [['payment-methods', '..', 'tick'], 'POST'],
     [[], 'GET'],
     [[], 'POST'],
   ])('허용목록 밖 %s(%s) 을 막는다', (operation, method) => {
     expect(billingTarget(operation as string[], method as 'GET' | 'POST')).toBeNull();
+  });
+});
+
+describe('구독 해지 경로 (PLAN_54 C4 Phase 5)', () => {
+  it('해지는 POST 로만 열린다', () => {
+    // 🔴 BFF 는 **허용목록**이라 백엔드에 라우트를 더해도 자동으로 열리지 않는다.
+    //    이 레포가 세 번 겪은 "배선이 있다 ≠ 배선이 돈다" 의 자리다.
+    expect(billingTarget(['subscriptions', 'cancel'], 'POST')).toBe(
+      '/v1/billing/subscriptions/cancel',
+    );
+  });
+
+  it('GET 으로는 해지되지 않는다', () => {
+    // 🔒 GET 이면 남의 사이트 `<img>` 하나로 피해자의 구독이 끊긴다
+    //    (`/auth/signout`·초대 시작과 같은 이유).
+    expect(billingTarget(['subscriptions', 'cancel'], 'GET')).toBeNull();
   });
 });

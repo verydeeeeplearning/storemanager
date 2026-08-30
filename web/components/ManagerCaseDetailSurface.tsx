@@ -1,5 +1,7 @@
 'use client';
 
+
+import { displayDateTime } from '@/lib/display-date';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useMemo, useState } from 'react';
 
@@ -12,9 +14,33 @@ import {
   label,
 } from '@/lib/case-labels';
 import { featureLabel } from '@/lib/entitlements';
+import { caseScreenHref } from '@/lib/feature-screens';
+import { goalLabel } from '@/lib/goal-labels';
+import { refDisplay } from '@/lib/ref-display';
+import { summaryIdOf } from '@/lib/redacted-summary';
+import { RedactedSummaryPanel } from '@/components/RedactedSummaryPanel';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
 
-type Props = { bundle: ManagerCaseBundle };
+type Props = {
+  bundle: ManagerCaseBundle;
+  /**
+   * **이 케이스의 매장** 이름 (리뷰 A-04).
+   *
+   * 🔒 셸이 고른 매장이 아니라 **케이스가 속한 매장**이다. 둘은 다를 수 있고, 실제로
+   *    달랐다 — 수성점 케이스를 열었는데 화면의 유일한 매장명이 셸의 `광안점` 이었다.
+   * ⚠️ 목록에서 못 찾으면 `null` 이다. 그때는 **적지 않는다** — 지어낸 이름을 적는 것이
+   *    안 적는 것보다 나쁘다.
+   */
+  storeName: string | null;
+  /**
+   * 이 화면을 열 때 **셸이 보고 있던** 매장 (리뷰 A-19).
+   *
+   * 🔒 기능 점프는 전역 선택 매장을 바꾼다. 어디서 왔는지를 목적지에 실어 보내야
+   *    도착 화면이 *"지금 수성점으로 보고 있습니다 · 광안점으로 되돌리기"* 를 말할 수
+   *    있다. 쿠키만으로는 **방금 바뀐 것**과 어제 바꾼 것이 구별되지 않는다.
+   */
+  shellStoreId: string | null;
+};
 type SupportedCommand =
   | 'acknowledge'
   | 'assign'
@@ -32,20 +58,15 @@ const commandLabel: Record<SupportedCommand, string> = {
   'manual-result': '처리 결과 직접 입력',
   'revise-plan': '계획 수정',
   'resume-monitoring': '다시 지켜보기',
-  stop: '중지',
+  // 🔴 `중지` 만 있어 **무엇이** 멈추는지 화면에 없었다 (리뷰 A-22).
+  stop: '이 케이스 자동 처리 중지',
   takeover: '내가 처리하기',
 };
 
 const supportedCommands = Object.keys(commandLabel) as SupportedCommand[];
 
 function displayTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) return '시각 확인 불가';
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+  return displayDateTime(value) ?? '시각 확인 불가';
 }
 
 function valueText(value: unknown): string {
@@ -77,6 +98,12 @@ const EVENT_LABEL: Record<string, string> = {
 const ACTOR_LABEL: Record<string, string> = {
   platform_service_account: '시스템',
   user: '사람',
+  /*
+    🔴 **변경 이력에 `product_user` 가 원문으로 떠 있었다** (리뷰 A-11). 커널이
+       제품 표면에서 사람이 한 일에 이 값을 쓴다(`manager_case.py` 8군데).
+       읽는 사람에게는 `user` 와 같은 사실이다 — *사람이 했다*.
+  */
+  product_user: '사람',
   agent: '에이전트',
 };
 
@@ -117,10 +144,32 @@ function FactRows({ title, items }: { title: string; items: Record<string, unkno
       <h2>{title}</h2>
       {isRefOnly(items) ? (
         // 🔒 ref 문자열은 **일부러 남긴다** — 추적 가능하다는 증거다(시연 시나리오 S2).
+        //    다만 통째로 두면 `evidence:cheongsolro9-demo:…` 가 그대로 뜬다. 종류만
+        //    사람 말로 앞세우고 식별자는 그대로 둔다 — 읽을 문장과 추적할 토큰을 둘 다.
         <ul className="case-refs">
-          {items.map((item) => (
-            <li key={String(item.ref)}><code>{String(item.ref)}</code></li>
-          ))}
+          {items.map((item) => {
+            const ref = String(item.ref);
+            const shown = refDisplay(ref);
+            return (
+              <li key={ref}>
+                {shown.kind && <span className="case-ref-kind">{shown.kind}</span>}
+                {/*
+                  🔴 **근거가 눌러 들어갈 곳 없는 문자열이었다** (PLAN_54 C1 Phase 5).
+                     `redacted:` 참조는 실제로 저장된 문장을 가리키는데, 그것을 읽는
+                     BFF 경로가 없어서 점주는 직원이 뭐라고 썼는지 볼 수 없었다.
+
+                  🔒 **다른 종류의 참조에는 아무것도 붙이지 않는다.** 열 수 없는 것에
+                     열리는 것처럼 보이는 장치를 달면, 눌러 보고 아무 일도 안 일어나는
+                     것이 결함처럼 읽힌다. 토큰만 남겨 추적 가능성만 유지한다.
+                */}
+                {summaryIdOf(ref) ? (
+                  <RedactedSummaryPanel summaryRef={ref} />
+                ) : (
+                  <code title={shown.full}>{shown.token}</code>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <ol className="case-records">
@@ -152,7 +201,7 @@ function MissingSections({ names }: { names: string[] }) {
   );
 }
 
-export function ManagerCaseDetailSurface({ bundle }: Props) {
+export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Props) {
   const router = useRouter();
   const { detail, events } = bundle;
   const allowedCommands = useMemo(
@@ -162,7 +211,16 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
     [detail.available_actions],
   );
   const [command, setCommand] = useState<SupportedCommand>(allowedCommands[0] ?? 'acknowledge');
-  const [actorIntent, setActorIntent] = useState('케이스 상태를 확인하고 요청한 작업을 기록합니다.');
+  /*
+    🔴 **화면 설명이 폼 기본값으로 앉아 있었다** (리뷰 A-22). `지시 내용` 칸이
+       *"케이스 상태를 확인하고 요청한 작업을 기록합니다."* 라는 **값**(placeholder 가
+       아니라 `value`)으로 채워져 있었고, 바로 아래 `내가 확인함` 이 활성이라 그대로
+       누르면 **그 문장이 지시 내용으로 기록**됐다. 그 문장은 지시가 아니라 우리가 이
+       화면을 설명하는 말이다(이전 진단서 §2.2 ②가 지적한 바로 그 모양).
+    🔒 값은 비우고, 그 문장은 **placeholder 로 내린다** — 무엇을 적는 칸인지는 여전히
+       말해 주되 기록되지는 않는다.
+  */
+  const [actorIntent, setActorIntent] = useState('');
   const [assigneeRef, setAssigneeRef] = useState('');
   const [reopenSignal, setReopenSignal] = useState('new_evidence');
   const [evidenceRef, setEvidenceRef] = useState('');
@@ -178,6 +236,50 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const selectedCommand = allowedCommands.includes(command) ? command : allowedCommands[0];
+
+  /**
+   * 이 케이스의 **매장으로 전환한 뒤** 기능 화면을 연다.
+   *
+   * 🔴 **평범한 링크로는 틀린 매장을 보여준다** (2026-08-21 실측). 기능 화면은
+   *    `loadStoreContext()` 가 읽는 **선택 매장 쿠키**로 대상을 정하는데, 그 쿠키는
+   *    `POST /api/stores/select` 로만 바뀐다. 그래서 칠곡점 케이스에서 링크를 누르면
+   *    광안점 마진이 떴다 — 잘못된 매장의 숫자를 보여주는 링크는 없느니만 못하다.
+   *
+   * 🔒 전환에 실패하면 **이동하지 않는다.** 이동해 버리면 다른 매장 데이터를 이 케이스의
+   *    것으로 읽게 된다. 실패는 조용히 넘기지 않고 문구로 말한다.
+   */
+  async function openFeatureScreen() {
+    const href = caseScreenHref(detail.case.feature_id);
+    if (!href || pending) return;
+    setPending(true);
+    setMessage('');
+    try {
+      const response = await fetch('/api/stores/select', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ storeId: detail.case.store_id }),
+      });
+      if (!response.ok) {
+        setMessage('이 케이스의 매장으로 전환하지 못했습니다. 좌측 상단에서 매장을 바꿔 주세요.');
+        return;
+      }
+      /*
+        🔴 **바뀐 것을 말하지 않았다** (리뷰 A-19). 전환은 옳지만 조용했다 — 도착한 뒤로
+           `운영`·`매장` 탭 전체가 새 매장 기준으로 남고, 되돌리려면 전환기를 직접 다시
+           열어야 했다.
+        🔒 **바꾼 쪽이** 어디서 왔는지를 주소에 싣는다. 셸(`StoreScopeNotice`)이 그 값을
+           읽어 되돌리는 길을 준다 — 목적지마다 따로 배선하지 않는다.
+        ⚠️ 이미 그 매장을 보고 있었으면 아무것도 붙이지 않는다. 붙여도 안내는 안 뜨지만
+           (같은 매장이면 셸이 그리지 않는다) 주소에 뜻 없는 값을 남기지 않는다.
+      */
+      const returnTo = shellStoreId && shellStoreId !== detail.case.store_id ? shellStoreId : null;
+      router.push(returnTo ? `${href}?from=${encodeURIComponent(returnTo)}` : href);
+    } catch {
+      setMessage('이 케이스의 매장으로 전환하지 못했습니다. 좌측 상단에서 매장을 바꿔 주세요.');
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -250,9 +352,23 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
     <>
       <header className="case-hero">
         <div>
-          {/* 🔒 `primary_capability_id`(`exe01`)는 런타임 식별자다 — 화면에서 할 일이 없다. */}
-          <p className="eyebrow">{featureLabel(detail.case.feature_id)}</p>
-          <h1>{detail.case.title}</h1>
+          {/* 🔒 `primary_capability_id`(`exe01`)는 런타임 식별자다 — 화면에서 할 일이 없다.
+              🔴 **매장을 앞에 붙인다** (리뷰 A-04). 브리핑 카드가 이 케이스를 소개할 때
+                 쓰는 형식(`수성점 · 마진 분석`)과 같게 맞춘다 — 같은 사건을 두 화면이
+                 다른 모양으로 부르면 같은 것인지 알 수 없다. */}
+          <p className="eyebrow">
+            {storeName ? `${storeName} · ` : ''}
+            {featureLabel(detail.case.feature_id)}
+          </p>
+          {/*
+            🔴 **여기가 `<h1>` 이었다 — 셸 제목과 함께 문서에 `h1` 이 둘이었다**
+               (PLAN_59 Phase 9 · 리뷰 Z-03 · WCAG 2.2 A 1.3.1). 낭독기 사용자에게
+               *"이 문서의 제목"* 이 둘로 보인다.
+
+            🔒 **보이는 크기는 그대로다.** 바꾼 것은 태그이고 스타일은 `.case-hero h2`
+               가 이어받는다 — 위계는 낭독 순서의 문제이지 크기의 문제가 아니다.
+          */}
+          <h2 className="case-hero-title">{detail.case.title}</h2>
           {/*
             🔴 **같은 문장을 두 번 그리지 않는다.** 실 백엔드에서 `summary` 가 제목과
                동일하게 내려오는 경우가 있었다(2026-08-21 실측). 요약이 없거나 제목과
@@ -260,6 +376,30 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
           */}
           {detail.summary?.trim() && detail.summary.trim() !== detail.case.title && (
             <p>{detail.summary}</p>
+          )}
+          {/*
+            🔴 **여기가 막다른 길이었다** (2026-08-21 실측). 케이스 상세에서 나가는 링크가
+               **0개**라, *"칠곡점 마진이 4.2%p 낮습니다"* 를 눌러 들어오면 끝이었다 —
+               그 마진을 **자세히 보는 화면**(`/store/margin`)으로 가는 길이 없었다.
+               사용자는 무슨 일인지 알게 된 자리에서 다시 좌측 네비로 나가 매장 → 마진을
+               찾아 들어가야 했다. 업무는 "문제를 본다 → 파고든다 → 조치한다" 로 이어지는데
+               제품이 두 번째에서 끊고 있었다.
+
+            🔒 **케이스가 이미 자기 기능을 안다** (`feature_id`). 새 값을 만들지 않고
+               `caseScreenHref` 레지스트리를 그대로 쓴다 — F05~F10 은 `/store/*`,
+               F02~F04 는 `/ops/*` 다.
+
+            ⚠️ 한동안 F02·F03·F04 가 빠져 있어 체크리스트·근무표·근태 케이스는 여전히
+               막다른 길이었다. 화면은 셋 다 실재했고 레지스트리만 좁았다.
+               F01 은 일부러 비어 있다 — 브리핑에서 온 케이스를 브리핑으로 돌려보내면
+               제자리다.
+          */}
+          {caseScreenHref(detail.case.feature_id) && (
+            <p className="case-feature-link">
+              <button type="button" onClick={openFeatureScreen} disabled={pending}>
+                {featureLabel(detail.case.feature_id)} 화면에서 자세히 보기 →
+              </button>
+            </p>
           )}
         </div>
         <dl className="case-status-grid">
@@ -275,7 +415,19 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
           <section className="case-card" aria-labelledby="case-goal-title">
             <h2 id="case-goal-title">목표와 현재 판단</h2>
             <dl className="case-summary-list">
-              <div><dt>목표</dt><dd>{detail.goal}</dd></div>
+              {/*
+                🔴 **상세의 첫 줄이 `goal:daily-store-operations` 였다** (2026-08-21 실측).
+                   브리핑 카드를 눌러 들어온 사람이 가장 먼저 읽는 자리다. 값은 옳고
+                   렌더도 성공하니 어떤 검사도 걸리지 않았다 — 읽을 수 없다는 것만이
+                   문제였다.
+
+                🔒 원문은 `title` 로 남긴다. 추적 가능하다는 주장을 잃지 않으면서
+                   읽히는 문장을 준다.
+              */}
+              <div>
+                <dt>목표</dt>
+                <dd title={detail.goal}>{goalLabel(detail.goal)}</dd>
+              </div>
               {/* 🔴 `manager.py:1071` 이 여기에 `"durable ManagerCase snapshot version N"` 을 넣는다. */}
               {dropInternalText(detail.state_reason) && (
                 <div><dt>상태 이유</dt><dd>{dropInternalText(detail.state_reason)}</dd></div>
@@ -337,7 +489,15 @@ export function ManagerCaseDetailSurface({ bundle }: Props) {
               </div>
               <div className="field">
                 <label htmlFor="case-intent">지시 내용</label>
-                <textarea id="case-intent" required maxLength={500} value={actorIntent} onChange={(event) => setActorIntent(event.target.value)} disabled={pending} />
+                <textarea
+                  id="case-intent"
+                  required
+                  maxLength={500}
+                  placeholder="무엇을 왜 하는지 적어 주세요. 이 문장이 이력에 남습니다."
+                  value={actorIntent}
+                  onChange={(event) => setActorIntent(event.target.value)}
+                  disabled={pending}
+                />
               </div>
               {selectedCommand === 'assign' && (
                 <div className="field">

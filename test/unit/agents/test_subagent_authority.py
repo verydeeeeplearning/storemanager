@@ -147,11 +147,18 @@ def test_donor_scope_resolution_aborts_without_a_parent_runtime() -> None:
 
 @pytest.mark.security
 def test_the_analyst_builder_seals_its_own_spec() -> None:
-    """🔒 `build_analyst`에 집행 도구를 넘기면 거기서 막힌다."""
-    from src.infrastructure.agents.subagents.analyst import build_analyst
+    """🔒 `build_analyst`에 집행 도구를 넘기면 거기서 막힌다.
 
-    with pytest.raises(SubagentPolicyError, match="execute"):
-        build_analyst(model="deepseek:deepseek-chat", tools=[_Tool("execute")])
+    ⚠️ 도구 이름을 **상수로** 넘긴다. 예전에는 `_Tool("execute")` 리터럴이었고,
+       2026-08-26 에 도구가 `agent_execute` 로 개명되자 이 테스트는 **더 이상 존재하지
+       않는 도구**를 넘기며 초록이 됐다 — 미등록 도구는 tier 를 몰라 fail-open 으로
+       빠지기 때문이다(`_assert_tool_is_delegable` 의 `spec is None` 가지).
+    """
+    from src.infrastructure.agents.subagents.analyst import build_analyst
+    from src.infrastructure.agents.tools.execute import EXECUTE_TOOL
+
+    with pytest.raises(SubagentPolicyError, match=EXECUTE_TOOL):
+        build_analyst(model="deepseek:deepseek-chat", tools=[_Tool(EXECUTE_TOOL)])
 
 
 @pytest.mark.security

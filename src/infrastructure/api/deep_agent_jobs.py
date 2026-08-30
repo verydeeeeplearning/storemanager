@@ -20,11 +20,16 @@ from psycopg.types.json import Jsonb
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.value_objects.deep_agent_job_state import DEEP_AGENT_TERMINAL
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _JOB_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 _CANCELLABLE = frozenset({"queued", "running"})
-_TERMINAL = frozenset({"completed", "failed", "cancelled", "timed_out", "budget_exhausted"})
+# 🔒 **정본은 도메인이다** (PLAN_60 P0.8). 종전에는 이 집합이 여기와
+#    `agents/deep_agent_jobs.py:94` 에 **두 벌**로 있었다 — 한쪽에 상태를 더하면 다른
+#    쪽은 그것을 terminal 로 안 보고, 그 어긋남은 예외가 아니라 **조용한 오판**이 된다.
+#    `test/unit/domain/test_deep_agent_job_state.py` 가 `is` 로(=='=='이 아니라) 확인한다.
+_TERMINAL = DEEP_AGENT_TERMINAL
 
 
 class PostgresDeepAgentJobService:

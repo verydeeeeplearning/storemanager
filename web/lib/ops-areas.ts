@@ -18,7 +18,24 @@ export type OpsArea = {
   readonly label: string;
   /** 이 영역에서 **사람이 승인해야만** 일어나는 일. */
   readonly approvalBoundary: string;
+  /** 이 영역의 **조회** 화면. */
   readonly href: string;
+  /**
+   * 그 화면으로 가는 링크 문구 (PLAN_55 Phase D).
+   *
+   * 🔴 종전에는 세 버튼이 전부 *"심화 화면 열기"* 였다. 그것은 우리 은어고
+   *    (점주는 "심화 화면"이 뭐지 모른다), 세 개가 **같은 글자**라 어디로 가는지도
+   *    구별되지 않았다 — 스크린리더에서는 링크 목록이 같은 이름 셋이 된다.
+   */
+  readonly hrefLabel: string;
+  /**
+   * 이 영역에서 **무언가를 만드는** 화면 (PLAN_54 C5 Phase 6).
+   *
+   * 🔒 `href` 와 나눈 이유는 성격이 다르기 때문이다 — 그쪽은 *본다*, 이쪽은 *시킨다*.
+   *    한 링크만 두면 행동 화면은 만들어 놓고도 들어갈 문이 없다. 실제로 업무 지시
+   *    화면이 그 상태로 태어날 뻔했다(정적 라우트라 깊은 화면 센서도 안 보던 자리다).
+   */
+  readonly actions?: readonly { readonly href: string; readonly label: string }[];
 };
 
 /**
@@ -33,18 +50,24 @@ export const OPS_AREAS: readonly OpsArea[] = [
     label: '체크리스트',
     approvalBoundary: '예외 판정과 면제는 점주가 승인해야 반영됩니다.',
     href: '/ops/checklist-status',
+    hrefLabel: '체크리스트 현황 보기',
+    actions: [{ href: '/ops/tasks', label: '업무 지시하기' }],
   },
   {
     id: 'F03',
     label: '근무표',
     approvalBoundary: '근무표 확정은 점주 승인 없이 일어나지 않습니다.',
     href: '/ops/schedule',
+    // 🔴 `근무표 보기` 였는데 도착 화면 제목은 `근무표 확정` 이다 (리뷰 A-09) —
+    //    *보기* 를 약속하고 *확정* 화면을 열었다.
+    hrefLabel: '근무표 확정 보기',
   },
   {
     id: 'F04',
     label: '근태',
     approvalBoundary: '결근 확정과 정정 반영은 점주 승인 없이 일어나지 않습니다.',
     href: '/ops/attendance',
+    hrefLabel: '근태 정정 보기',
   },
 ];
 

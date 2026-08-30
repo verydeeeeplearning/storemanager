@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Annotated, Any, NoReturn
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from psycopg.rows import dict_row
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.errors import PermissionDenied
+from src.domain.services.korea_time import KST
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import active_membership_store_ids, is_tenant_wide
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
@@ -22,6 +24,18 @@ _log = logging.getLogger("storeos.api.dashboard")
 
 ConnFactory = Callable[[], Connection]
 _DASHBOARD_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
+
+
+def _month_start_kst() -> datetime:
+    """이번 달의 시작 — **서울 기준**.
+
+    🔒 UTC 로 자르면 매월 1일 KST 00~09시에만 지난달 지출이 이번 달로 넘어온다.
+       그 창은 하루 9시간뿐이라 **낮에 확인하면 영원히 정상**으로 보인다
+       ([[timezone-boundary-defects]]).
+    """
+
+    now = datetime.now(KST)
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
 @dataclass(frozen=True)
@@ -182,7 +196,27 @@ class PostgresDashboardService:
                 )
                 runs_today_row = cur.fetchone()
                 runs_today = int(runs_today_row["runs_started"]) if runs_today_row else 0
-                policy = self._policy_summary(policy_row, runs_today)
+                # 🔴 **이 칸은 오래 `None` 이었다** (PLAN_60 P5.3). 대시보드가 *"이번 달
+                #    사용액"* 을 물으면서 답을 하드코딩된 `None` 으로 두면, *"아직 안 썼다"*
+                #    와 *"아무도 세지 않는다"* 가 같은 화면이 된다.
+                # 🔒 원천이 **둘**이다 — run 이 있는 호출(`model_budget_reservations`)과
+                #    run 이 없는 호출(`model_spend_events`). 하나만 세면 조용히 적게 나온다.
+                # 🔒 달의 경계는 **서울**이다. UTC 로 자르면 매월 1일 00~09시(KST)에만
+                #    지난달 지출이 이번 달로 넘어온다 — 낮에 확인하면 영원히 정상이다.
+                # 경계는 **한 번만** 계산한다 — 두 번 부르면 두 원천이 서로 다른 달을
+                # 볼 수 있는 창이 생긴다(월말 자정 한 순간).
+                month_start = _month_start_kst()
+                cur.execute(
+                    "SELECT (COALESCE((SELECT sum(b.actual_cost_krw) "
+                    "FROM model_budget_reservations AS b WHERE b.tenant_id=%s "
+                    "AND b.status='settled' AND b.settled_at >= %s),0) "
+                    "+ COALESCE((SELECT sum(e.cost_krw) FROM model_spend_events AS e "
+                    "WHERE e.tenant_id=%s AND e.occurred_at >= %s),0))::bigint AS spent",
+                    (identity.tenant_id, month_start, identity.tenant_id, month_start),
+                )
+                spend_row = cur.fetchone()
+                spent_krw = int(spend_row["spent"]) if spend_row else 0
+                policy = self._policy_summary(policy_row, runs_today, spent_krw)
 
                 cur.execute(
                     "SELECT store_id::text, count(*)::int AS count FROM automation_inbox "
@@ -266,19 +300,23 @@ class PostgresDashboardService:
         return [grouped[key] for key in sorted(grouped)]
 
     @staticmethod
-    def _policy_summary(row: dict[str, Any] | None, runs_today: int) -> dict[str, Any]:
+    def _policy_summary(
+        row: dict[str, Any] | None, runs_today: int, spent_krw: int
+    ) -> dict[str, Any]:
         if row is None:
+            # ⚠️ 정책이 없어도 **지출은 있을 수 있다**(정책을 지운 뒤의 잔여 기록).
+            #    그때 사용액을 `None` 으로 되돌리면 그 지출이 화면에서 사라진다.
             return {
                 "configured": False,
                 "runs_today": runs_today,
                 "remaining_runs_today": None,
-                "model_budget_usage_krw": None,
+                "model_budget_usage_krw": spent_krw,
             }
         max_runs = int(row["max_runs_per_day"])
         return {
             "configured": True,
             "monthly_model_budget_krw": int(row["monthly_model_budget_krw"]),
-            "model_budget_usage_krw": None,
+            "model_budget_usage_krw": spent_krw,
             "max_runs_per_day": max_runs,
             "runs_today": runs_today,
             "remaining_runs_today": (None if max_runs == 0 else max(max_runs - runs_today, 0)),

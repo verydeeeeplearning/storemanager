@@ -1,6 +1,7 @@
 import 'server-only';
 
-import type { VerifiedIdentity } from '@/lib/auth';
+import { cache } from 'react';
+import { getVerifiedIdentity, type VerifiedIdentity } from '@/lib/auth';
 import { managerTimeoutMs, proxyManagerGet } from '@/lib/manager-bff';
 import { e2eManagerBriefing } from '@/lib/manager-briefing-e2e';
 import {
@@ -10,6 +11,21 @@ import {
   type ManagerBriefing,
   type ManagerCaseBundle,
 } from '@/lib/manager-types';
+
+/**
+ * **요청 한 번에 한 번만** 치는 브리핑 (PLAN_59 Phase 6 · 리뷰 A-20).
+ *
+ * 🔴 긴급 배너가 셸로 올라가면서 셸과 본문이 **둘 다** 브리핑을 읽게 됐다.
+ *    감싸지 않으면 화면 한 장이 상류를 두 번 치고, 응답이 `no-store` 라 같은
+ *    렌더 안에서 배너와 보드가 **서로 다른 사실**을 말할 수 있다.
+ * 🔒 `loadOnboardingStatus` 가 이미 같은 이유로 `cache()` 다 — 성능이 아니라
+ *    일관성 문제다. `cache()` 는 **요청 단위**라 테넌트 간 누수가 없다.
+ * ⚠️ 인자를 받지 않는다. `getVerifiedIdentity()` 가 매번 **새 객체**를 돌려주므로
+ *    identity 를 인자로 받으면 `cache()` 키가 매번 달라져 아무것도 안 걸린다.
+ */
+export const loadTodayBriefing = cache(
+  async (): Promise<ManagerBriefing | null> => loadManagerBriefing(await getVerifiedIdentity()),
+);
 
 export async function loadManagerBriefing(
   identity: VerifiedIdentity | null,

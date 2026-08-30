@@ -21,7 +21,22 @@ export default function IncidentsPage() {
       title="사고 현황"
       subtitle="접수된 사고와 처리 상태"
       parse={(payload) =>
-        parseListView(payload, { empty: '접수된 사고가 없습니다.', ready: '사고' })
+        parseListView(payload, {
+          empty: '접수된 사고가 없습니다.',
+          ready: '사고',
+          detailPath: '/store/incidents',
+          /*
+            🔴 **빈 화면이 한 문장 19자로 끝났다** (리뷰 B-10 · A-09). 같은 탭의
+               `/store/inquiries` 는 108자에 등록 버튼까지 주는데 여기만 얕았고, 무엇보다
+               **어디서 사고가 접수되는지** 말하지 않았다 — 허브 카드가 `사고 접수` 라고
+               부르던 시절에는 그 침묵이 *"여기서 접수하는 줄 알았는데 못 한다"* 로 읽혔다.
+            🔒 없는 기능을 지어내지 않는다. 접수는 직원 앱이 하고 이 화면은 **현황**이다.
+          */
+          emptyNotes: [
+            { label: '사고는 어떻게 올라오나', value: '직원이 직원용 화면에서 접수하면 여기에 쌓입니다.' },
+            { label: '급한 사고라면', value: '119·기관 신고는 이 앱이 대신하지 않습니다. 직접 신고해 주세요.' },
+          ],
+        })
       }
     />
   );

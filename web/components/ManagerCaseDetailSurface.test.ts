@@ -29,6 +29,7 @@ describe('ManagerCaseDetailSurface', () => {
         },
         events: { items: [], next_cursor: null },
       },
+      storeName: null, shellStoreId: null,
     }));
 
     expect(html).toContain('<form');
@@ -57,6 +58,7 @@ describe('ManagerCaseDetailSurface', () => {
     };
     const reviseHtml = renderToStaticMarkup(createElement(ManagerCaseDetailSurface, {
       bundle: { detail, events: { items: [], next_cursor: null } },
+      storeName: null, shellStoreId: null,
     }));
     const resumeHtml = renderToStaticMarkup(createElement(ManagerCaseDetailSurface, {
       bundle: {
@@ -68,6 +70,7 @@ describe('ManagerCaseDetailSurface', () => {
         },
         events: { items: [], next_cursor: null },
       },
+      storeName: null, shellStoreId: null,
     }));
 
     expect(reviseHtml).toContain('for="case-superseded-plan"');
@@ -76,5 +79,44 @@ describe('ManagerCaseDetailSurface', () => {
     expect(resumeHtml).toContain('for="case-monitoring-ref"');
     expect(resumeHtml).toContain('for="case-monitoring-next-check"');
     expect(resumeHtml).toContain('새 실행이나 전송함 작업은 만들지 않습니다');
+  });
+
+  /*
+    🔴 **리뷰 A-04** — 본문에 매장명이 0건이라, 화면에 보이는 유일한 매장명이 셸 전환기의
+       **다른 매장**이었다. 그 케이스는 수성점 것이었다.
+    🔒 짝으로 잰다. 이름이 없을 때 *"매장 미지정"* 같은 것을 지어내지 않는지도 함께 —
+       한쪽만 재면 "항상 그린다" 로 고쳐도 초록이 된다
+       (`[[hard-fail-default-needs-a-supplier]]`).
+  */
+  it('케이스의 매장을 eyebrow 에 적는다 — 없으면 지어내지 않는다', () => {
+    const detail: ManagerCaseBundle['detail'] = {
+      case: {
+        case_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        store_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        feature_id: 'F05', primary_capability_id: 'exe01', kind: 'decision', title: '마진 확인',
+        lifecycle: 'planned', severity: 'attention', user_attention: 'decision', confidence: 0.8,
+        execution_status: 'not_executed', status_basis: 'INTERNAL_STATE', retry_state: 'none',
+        cancel_outcome: 'not_requested', available_actions: [], evidence_count: 0,
+        version: 1, updated_at: '2026-08-26T08:00:00+09:00',
+      },
+      summary: '마진이 낮습니다', goal: '마진 회복', state: 'planned', state_reason: '사람 확인 대기',
+      plan_steps: [], canonical_facts: [], evidence: [], policy_snapshot_summary: {},
+      approvals: [], execution_receipts: [], execution_status: 'not_executed', retry_state: 'none',
+      status_basis: 'INTERNAL_STATE', timeline_cursor: null, available_actions: [],
+      privacy_notice: null, completion_status: 'not_satisfied', forbidden_claims: [], limitations: [],
+    };
+    const bundle: ManagerCaseBundle = { detail, events: { items: [], next_cursor: null } };
+
+    const named = renderToStaticMarkup(
+      createElement(ManagerCaseDetailSurface, { bundle, storeName: '수성점', shellStoreId: null }),
+    );
+    expect(named).toContain('수성점');
+
+    // 🔒 음성 대조 — 이름을 모르면 그 자리를 비운다.
+    const unnamed = renderToStaticMarkup(
+      createElement(ManagerCaseDetailSurface, { bundle, storeName: null, shellStoreId: null }),
+    );
+    expect(unnamed).not.toContain('수성점');
+    expect(unnamed).not.toContain('매장 미지정');
   });
 });

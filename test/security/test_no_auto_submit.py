@@ -64,14 +64,50 @@ def test_drafting_never_produces_submitted_status():
     assert apps and all(r["status"] == "draft" for r in apps)
 
 
+_SCANNED_MODULES = ("ingest_grants", "match_and_draft", "notify_deadline", "improve_matching")
+
+
+def _offending_callables(module, mod_name: str) -> list[str]:
+    """모듈의 함수 이름에서 금지 토큰을 찾는다. 반환 = 위반 목록(스캔한 함수 수는 별도)."""
+    return [
+        f"{mod_name}.{name}"
+        for name, _ in inspect.getmembers(module, inspect.isfunction)
+        if any(token in name.lower() for token in _FORBIDDEN)
+    ]
+
+
 def test_no_submit_callable_in_use_cases():
-    for mod_name in ("ingest_grants", "match_and_draft", "notify_deadline", "improve_matching"):
-        try:
-            module = importlib.import_module(f"src.application.use_cases.{mod_name}")
-        except ModuleNotFoundError:
-            continue  # improve_matching은 Phase 5에서 추가
-        for name, _ in inspect.getmembers(module, inspect.isfunction):
-            low = name.lower()
-            assert not any(token in low for token in _FORBIDDEN), (
-                f"{mod_name}.{name} — 제출/자격확정 경로 부재여야 함(T3)"
-            )
+    offenders: list[str] = []
+    scanned = 0
+    for mod_name in _SCANNED_MODULES:
+        # 🔒 여기서 `except ModuleNotFoundError: continue` 를 쓰지 않는다. 원래 그렇게
+        #    적혀 있었고(improve_matching 이 Phase 5 예정이었다) 그 모듈은 이미 들어왔다.
+        #    남겨 두면 **네 모듈이 전부 사라져도 이 테스트는 통과한다** — 이름이 바뀌는
+        #    리팩터 하나로 T3 강제가 조용히 0건이 된다.
+        module = importlib.import_module(f"src.application.use_cases.{mod_name}")
+        scanned += len(inspect.getmembers(module, inspect.isfunction))
+        offenders.extend(_offending_callables(module, mod_name))
+
+    assert scanned >= len(_SCANNED_MODULES), (
+        f"함수를 {scanned}개만 훑었다 — 모듈이 비었거나 전부 클래스 메서드로 옮겨갔다. "
+        "그러면 아래 단언은 **아무것도 검사하지 않으면서** 통과한다"
+    )
+    assert not offenders, f"{offenders} — 제출/자격확정 경로 부재여야 함(T3)"
+
+
+def test_the_token_scan_would_catch_a_submit_callable():
+    """🔒 양성 대조 — 금지 토큰 검사가 **실제로 발화한다**.
+
+    위 테스트는 `not offenders` 다. 토큰 목록이 비거나 매칭이 망가지면 위반이 들어와도
+    초록이고, 그때 *"위반 없음"* 과 *"검사 못 함"* 이 같은 모양으로 보인다.
+    """
+    import types
+
+    planted = types.ModuleType("planted")
+    planted.submit_application = lambda: None  # type: ignore[attr-defined]
+    planted.render_draft = lambda: None  # type: ignore[attr-defined]
+
+    caught = _offending_callables(planted, "planted")
+    assert caught == ["planted.submit_application"], (
+        f"심어 둔 제출 함수를 못 잡았거나 합법 함수를 잘못 잡았다: {caught}"
+    )
