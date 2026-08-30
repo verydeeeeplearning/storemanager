@@ -837,3 +837,64 @@ ignore 하지도 지우지도 않았다 — 그것을 어떻게 할지는 내 �
 
 🔒 **255 는 248 보다 크다** — 검사를 줄여 초록을 만든 것이 아니다. `14-…` 가 3건을
 더했고(더럽히는 라우트의 은어·UUID + 등재 단언), 나머지는 자리를 옮겼을 뿐이다.
+
+### 11.10 나머지 두 스위트 — `e2e:test` · `e2e:live` 재확인
+
+§11.9 의 수정이 **접근 이름을 바꿨으므로** 그 이름을 붙잡는 다른 스위트가 낡을 수 있다
+([[redesign-goes-stale-in-three-suites]]). 둘 다 돌렸다.
+
+| 스위트 | 결과 |
+|---|---|
+| `pnpm run e2e:test` | ✅ **227 passed** (1.4m) |
+| `pnpm run e2e:live` | ✅ **61 passed** (2.3m) · Traceback 0 · 5xx 0 · **UndefinedColumn 0** |
+
+🔴 **첫 시도의 `e2e:test` 는 "1 failed · 225 did not run" 이었다.** `E2E_TEST_SECRET`·
+`E2E_USER_EMAIL` 미설정으로 `setup` 이 죽었고, 그 뒤 225건은 *"통과 못 함"* 이 아니라
+**실행된 적 없음**이다([[red-gate-hides-defects]]). AGENTS.md §A 가 이미 적어 뒀듯
+그 둘은 외부 시크릿이 아니라 **로컬 대칭값**이라 그냥 정하면 된다.
+
+🔒 **`UndefinedColumn 0` 을 따로 셌다.** 2026-08-29 에 같은 스위트가 **40 passed 인데
+서버가 296번 500** 이었던 자리다 — 그때 원인이 `storeos_live` 미마이그레이션이었고,
+이번엔 돌리기 전에 마이그레이션과 **체크포인터**를 먼저 확인했다(§11.9 의 벽 ②).
+
+### 11.11 `e2e:rehearsal` — 컨테이너 **이름**이 스위트를 기계 상태로 만들었다
+
+마지막 스위트를 돌리자 `3 passed · 1 failed · **7 did not run**` 이었다.
+
+```
+Error: psql 실패 (1): container 701cf1a6… is not running
+```
+
+`relay.spec.ts` 가 `docker exec storeos-db psql …` 로 DB 를 되읽는데, 이 기계에서 5433 을
+서비스하는 것은 **`storeos-test-pg`** 였다(`storeos-db` 는 35시간 전에 멈춘 다른
+컨테이너다). 자료는 멀쩡했고 **이름만 달랐다.**
+
+⚠️ 뒤 7건은 *"통과 못 함"* 이 아니라 **실행된 적 없음**이다([[red-gate-hides-defects]]).
+
+🥇 **스위트가 신경 쓰는 것은 이름이 아니라 *5433 을 서비스하는 Postgres* 다.** DSN
+상수들이 이미 포트로 적혀 있으니 그 포트를 단일 출처로 삼으면 컨테이너를 어떻게
+띄웠든 따라간다.
+
+| 자리 | 무엇 |
+|---|---|
+| `e2e/fixtures/db.ts` (신규) | `dbContainer()` — `docker ps --filter publish=5433` 로 찾는다. `psql(db, query)` 도 여기가 소유 |
+| `relay.spec.ts` · `qa/api/00-preflight` · `qa/api/01-idor` | 박아 둔 이름 3곳을 전부 이쪽으로 |
+| `test_live_e2e_harness_contract.py` | 🔒 **사본이 다시 생기는 것을 막는다** — `e2e/**/*.ts` 에서 `docker exec <이름>` 모양을 찾으면 실패. 양성 대조 포함 |
+
+**검증**: `e2e:rehearsal` ✅ **11 passed** (41.7s). 하네스 계약 **38 passed**.
+
+---
+
+## 12. 웹 스위트 전수 — 이 재진단이 닫은 것
+
+| 스위트 | 재진단 시작 시점 | 지금 |
+|---|---|---|
+| `pnpm run e2e:test` | ❓ 미실행 | ✅ **227 passed** |
+| `pnpm run e2e:demo` | ❓ 미실행 (문서엔 *"19건 빨강"*) | ✅ **255 passed** |
+| `pnpm run e2e:live` | ❓ 미실행 | ✅ **61 passed** (Traceback 0 · 5xx 0) |
+| `pnpm run e2e:rehearsal` | ❓ 미실행 | ✅ **11 passed** |
+| `playwright.qa.config.ts` | ❓ npm 스크립트 없음 | ⏸ 여전히 없음 (`storeos_qa` 전제) |
+
+🔴 **넷 중 셋이 이번에 처음 돌았고, 셋 다 결함을 냈다** — `e2e:live` 는 제품 결함 F09,
+`e2e:demo` 는 여섯 자리, `e2e:rehearsal` 은 하네스 하나. 🥇 *"돌리지 않은 스위트는
+빨간 것도 초록인 것도 아니고 **그냥 없다**"* 가 이 재진단에서 세 번 확인됐다.

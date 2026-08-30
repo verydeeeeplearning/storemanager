@@ -823,3 +823,58 @@ def test_the_phrase_sensor_can_fail() -> None:
         for path in sorted((_REPO_ROOT / "web" / "app").rglob("*.tsx"))
     )
     assert "이 문구는 제품 어디에도 없습니다 (센서 양성 대조)" not in haystack
+
+
+def test_no_e2e_spec_pins_a_docker_container_name() -> None:
+    """🔴 컨테이너 **이름**을 박으면 스위트가 기계 상태에 대한 진술이 된다.
+
+    ## 실측 2026-08-30 — `e2e:rehearsal`
+
+    `relay.spec.ts` 가 `docker exec storeos-db psql …` 로 DB 를 되읽었다. 그런데 이
+    기계에서 5433 을 서비스하는 것은 `storeos-test-pg` 였고 `storeos-db` 는 35시간 전에
+    멈춘 **다른** 컨테이너였다. 결과는 `3 passed · 1 failed · 7 did not run` —
+    뒤 7건은 *"통과 못 함"* 이 아니라 **실행된 적 없음**이다
+    ([[red-gate-hides-defects]]).
+
+    🥇 스위트가 신경 쓰는 것은 이름이 아니라 **5433 을 서비스하는 Postgres** 다. DSN
+       상수들이 이미 포트로 적혀 있으므로, 그 포트를 단일 출처로 삼으면 컨테이너를
+       어떻게 띄웠든(compose · 손으로 `docker run` · 이름 변경) 따라간다.
+
+    🔒 그 조회는 `e2e/fixtures/db.ts` 하나가 소유한다. 이 센서는 **사본이 생기는 것**을
+       막는다 — 두 곳이 각자 이름을 박으면 한쪽만 고쳐지고 둘 다 맞아 보인다
+       ([[sync-list-cannot-count-itself]]).
+    """
+    owner = _REPO_ROOT / "e2e" / "fixtures" / "db.ts"
+    assert owner.exists(), (
+        "`e2e/fixtures/db.ts` 가 없다 — 컨테이너 조회의 단일 소유자가 사라졌다. "
+        "이 센서가 지키려는 대상 자체가 없으므로 아래 단언은 공허하다."
+    )
+
+    offenders: list[str] = []
+    for path in sorted((_REPO_ROOT / "e2e").rglob("*.ts")):
+        if path == owner:
+            continue
+        text = path.read_text(encoding="utf-8")
+        # 🔒 `docker exec <이름>` 형태만 본다 — 문서·주석의 언급까지 세면 센서가 프로즈를
+        #    지키게 되고, 그러면 설명을 쓸 수 없다.
+        if re.search(r"['\"]exec['\"]\s*,\s*['\"][A-Za-z0-9_.-]+['\"]", text):
+            offenders.append(path.relative_to(_REPO_ROOT).as_posix())
+
+    assert not offenders, (
+        f"컨테이너 이름을 박은 spec: {offenders}.\n"
+        "`e2e/fixtures/db.ts` 의 `dbContainer()`/`psql()` 을 써라 — 이름이 아니라 "
+        "포트(5433)로 찾는다. 이름을 박으면 그 spec 은 **이 기계에 무엇이 떠 있는지**에 "
+        "대한 진술이 되고, 어긋났을 때 뒤 테스트는 실행조차 되지 않는다."
+    )
+
+
+def test_the_container_name_sensor_can_fail() -> None:
+    """양성 대조 — 위 정규식이 실제로 그 모양을 잡는가.
+
+    대조가 없으면 정규식이 망가져도 *"위반 0건"* 으로 초록이다.
+    """
+    pattern = re.compile(r"['\"]exec['\"]\s*,\s*['\"][A-Za-z0-9_.-]+['\"]")
+    assert pattern.search("['exec', 'storeos-db', 'psql']")
+    assert pattern.search('["exec", "storeos-db"]')
+    # 소유자가 쓰는 모양(변수)은 잡지 않는다.
+    assert not pattern.search("['exec', dbContainer(), 'psql']")

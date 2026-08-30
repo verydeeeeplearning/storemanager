@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 
 import { expect, test } from '@playwright/test';
 
+import { dbContainer } from '../../fixtures/db';
+
 import { QA_API_URL, QA_STORE_B, QA_TENANT_A, QA_TENANT_B } from '../harness';
 
 /**
@@ -52,7 +54,7 @@ const tagFor = (info: { repeatEachIndex: number; retry: number }, kind: string) 
 function sql(query: string): string {
   return execFileSync(
     'docker',
-    ['exec', 'storeos-db', 'psql', '-U', 'postgres', '-d', 'storeos_qa', '-tAc', query],
+    ['exec', dbContainer(), 'psql', '-U', 'postgres', '-d', 'storeos_qa', '-tAc', query],
     { encoding: 'utf8' },
   ).trim();
 }

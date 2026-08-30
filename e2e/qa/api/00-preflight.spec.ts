@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 
 import { expect, test } from '@playwright/test';
 
+import { dbContainer } from '../../fixtures/db';
+
 import { QA_API_URL, QA_LLM_STUB_URL, stubControl } from '../harness';
 
 /**
@@ -20,7 +22,7 @@ test.describe('@p0 QA 환경 안전 계약', () => {
       'docker',
       [
         'exec',
-        'storeos-db',
+        dbContainer(),
         'psql',
         '-U',
         'postgres',

@@ -1,8 +1,7 @@
-import { spawnSync } from 'node:child_process';
-
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { DEMO_API_PORT, DEMO_STORE_COUNT, NEVER_REAL } from '../harness';
+import { psql } from '../../fixtures/db';
 
 /**
  * 시연 릴레이 리허설 — `docs/biz/청솔로9_미팅_20260822/20_시연시나리오_전체_3역할릴레이.md` §8.
@@ -76,19 +75,8 @@ const SECRET = process.env.E2E_TEST_SECRET ?? 'local-only';
  *    이 레포의 Postgres 는 컨테이너로만 뜬다.
  */
 function sql(query: string): string[][] {
-  const result = spawnSync(
-    'docker',
-    ['exec', 'storeos-db', 'psql', '-U', 'postgres', '-d', 'storeos_dev', '-tAF', '|', '-c', query],
-    { encoding: 'utf8' },
-  );
-  if (result.status !== 0) {
-    throw new Error(`psql 실패 (${result.status}): ${result.stderr || result.stdout}`);
-  }
-  return result.stdout
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .map((line) => line.split('|'));
+  // 🔒 컨테이너는 이름이 아니라 **포트**로 찾는다 — `../../fixtures/db` 주석 참조.
+  return psql('storeos_dev', query);
 }
 
 function count(table: string, where = 'true'): number {
