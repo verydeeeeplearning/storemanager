@@ -328,13 +328,15 @@ U2(*"기획된 모든 기능을 production level"*)에 대해 **다른 답**을 
 | `uv run pytest` (전체) | ✅ **5,579 passed · 67 skipped · 0 failed** (21m36s · `PYTEST_EXIT=0`) |
 | §4.1 의 CI 실패 7건 재실행 | ✅ **56 passed · 1 skipped**(그 1 skip 이 T1) — §9.1 |
 | `pnpm typecheck` | ✅ **0 errors** (web + e2e tsconfig) |
-| `pnpm --dir web test:unit` | ✅ **2,096 passed · 5 skipped** (165 파일, 39.1s) |
+| `pnpm --dir web test:unit` | ✅ **2,102 passed · 5 skipped** (수정 후 재측정, +6 = 새 회귀 테스트) |
 | `node --test web/lib/e2e-mock.test.mjs` | ✅ **7 pass** |
 | `pnpm run e2e:test` | ✅ **227 passed** (1.6m · `E2E_EXIT=0`) — §11.5 |
-| `e2e:demo` · `e2e:rehearsal` · `e2e:live` · `playwright.qa` | ❌ **안 돌렸다** |
+| **`pnpm run e2e:live`** | 🔴 **61 중 1 failed → 제품 결함** → 수정 후 ✅ **61 passed** (2.4m · `LIVE_EXIT=0`) — §11.6 |
+| `test/harness` (웹 소스를 읽는 센서) | ✅ **468 passed** (수정 후) |
+| `e2e:demo` · `e2e:rehearsal` · `playwright.qa` | ❌ **안 돌렸다** |
 | CI | ❌ **불가** — Actions 분 소진(2026-09-01 초기화) |
 
-🔒 **돌리지 않은 것을 초록이라 적지 않는다.** 특히 `e2e:live` 는 이 레포가 *"엿새 동안 몰랐다"* 를 겪은 자리다.
+🔒 **돌리지 않은 것을 초록이라 적지 않는다.** 그리고 `e2e:live` 는 종료 코드만 보지 않고 `[WebServer]` 로그의 `Traceback`·5xx 를 함께 셌다 — 이 레포가 *"40 passed 인데 서버가 296번 500"* 을 겪은 자리다.
 
 ---
 
@@ -391,7 +393,8 @@ SKIPPED [1] test_prod_assembly.py:409: awaiting_impl RED stub
 - 🔴 **N2 — 남았다.** 미러를 맞추거나 두 skill 묶음을 함께 내린다. 이것을 안 하면 `main` 머지 경로가 계속 막혀 있다. 🥇 **가장 조용하고 가장 확실히 남는 빨강**이다. ⚠️ 어느 쪽이든 **결정**이고, 고치려면 `origin/main` 머지가 선행이라 **공유 작업 트리를 건드린다**([[working-tree-is-not-mine-alone]]) — 그래서 여기서 임의로 하지 않았다.
 - ✅ **N3 — 닫았다** (§11).
 - ✅ **N4·N5 — 닫았다** (§11).
-- ✅ **§8-2 — `e2e:test` 로 닫았다** (§11.5). 🔴 **잔여는 `e2e:live`** — 실 백엔드를 관통하는 유일한 스위트이고 `storeos_live` 마이그레이션·시드가 선행이다.
+- ✅ **§8-2 — 닫았다.** `e2e:test` 227 passed(§11.5) + `e2e:live` **61 passed**(§11.6). 🥇 그 과정에서 **제품 결함 1건**이 나왔고 고쳤다 — 직원 사고 접수가 매장당 1건만 되던 것.
+- 🔴 **남은 스위트 셋** — `e2e:demo`·`e2e:rehearsal`(데모 시드 전제)·`playwright.qa`(npm 스크립트 없음).
 
 ---
 
@@ -464,7 +467,86 @@ E2E_MOCK=1 E2E_TEST_SECRET=local-only E2E_USER_EMAIL=e2e@local.test pnpm run e2e
 숨어 있던 이유와 같은 모양이라([[readers-without-a-writer]]) 브라우저가 필요했다.
 
 ⚠️ **그리고 이것이 실 백엔드를 증명하지는 않는다.** `E2E_MOCK=1` 은 fixture 경로다 —
-BFF 프록시가 실제로 도는지는 `e2e:live` 만 답하고, 그것은 안 돌렸다(§8-2).
+BFF 프록시가 실제로 도는지는 `e2e:live` 가 답한다(§11.6).
+
+### 11.6 🔴 `e2e:live` 를 돌렸고, **제품 결함이 하나 나왔다**
+
+§8-2 의 잔여였던 실 백엔드 관통도 돌렸다. 먼저 **선행 조건에서 함정을 하나 확인했다**:
+
+```
+storeos_live: model_spend_events 없음 · 166 테이블   ← 5 뒤처짐
+storeos      : 있음 · 171 테이블
+```
+
+🔴 `storeos_live` 는 **아무도 마이그레이션하지 않는다**(`storeos` 는 `pg_migrated` 가 한다).
+그대로 돌렸다면 서버가 `UndefinedColumn` 을 쏟으면서 스위트는 초록이었을 것이다
+([[graceful-degradation-hides-a-500]]). 먼저 migrate 했다(`applied=1 skipped=95`).
+
+**첫 실행: 60 passed · 1 failed.** 그 1건이 진짜였다.
+
+| | |
+|---|---|
+| 실패 | `14-cases-and-incidents.spec.ts:75` — 직원이 접수한 사고가 점주 목록을 거쳐 상세로 열린다 |
+| 화면 | `접수했습니다` 가 안 뜨고 폼에 머문다 |
+| 서버 | `POST /api/redacted-summaries 201` → `POST /api/incidents` **409** |
+
+**원인 — `[[one-field-two-questions]]` 의 교과서적 재현이다.**
+
+`web/lib/incident-intake.ts:171` 이 모든 직원 접수에 **상수** `'staff_report:web'` 을
+`sourceRef` 로 보낸다. 그 필드의 주석은 그것을 *"어느 경로로 들어왔나"* 로 설명한다.
+그런데 저장소는 같은 필드를 **사건 식별자**로 쓴다:
+
+```sql
+-- migration 0058
+UNIQUE (tenant_id, store_id, source_ref)
+```
+```python
+# incident_repository.py:392 create()
+#   같은 source_ref + 같은 타입·요약  → 기존 건을 돌려준다 (멱등 재시도)
+#   같은 source_ref + 다른 타입·요약  → IncidentConflict → 409
+```
+
+⇒ **매장당 직원 사고 접수가 평생 1건이다.** 두 번째부터 409 이고, 그 409 는
+`intakeOutcome` 의 어느 갈래(403·503·422·400)에도 안 걸려 **`failed` 로 접힌다** —
+화면은 이유 없이 폼에 머문다. 급한 사고를 적던 사람에게 가장 나쁜 실패 모양이다.
+
+🥇 **왜 이제야 보였나.** 상수는 **첫 접수에서 항상 성공**한다. 유닛 테스트는
+`expect(body.sourceRef).toBe('staff_report:web')` 로 그 상수를 **고정하고 있었고**,
+fixture E2E 는 실 DB 제약을 타지 않는다. 두 번째 접수를 실 Postgres 로 시도하는 경로가
+**`e2e:live` 하나뿐**이었다.
+
+**고친 방식** — 난수가 아니라 **직전 호출이 만든 요약 참조에서 파생**한다:
+
+```ts
+export function staffReportRef(summaryRef: string): string  // 'redacted:X' → 'staff_report:web/X'
+```
+
+🔒 그래야 **재시도가 멱등**이다(같은 요약 → 같은 ref → 서버가 기존 건을 돌려준다).
+난수였다면 재시도가 사고를 둘로 만든다 — 그 UNIQUE 가 원래 하려던 일을 되살린 것이다.
+회귀 테스트 6건을 붙였다(서로 다름 · 재시도 동일 · 경로 유지 · 저장소 CHECK 형식 + 그
+패턴의 **양성 대조** · 접두사 없는 참조).
+
+⚠️ **그리고 이 결함이 두 번째 사실을 가리고 있었다**: `scripts/reset_live_e2e.py` 는
+사고를 치우지 않는다. 상수 ref 였을 때는 그것이 *"어제 남긴 행 때문에 오늘 못 돈다"*
+([[suite-writes-block-its-own-rerun]])로 **보였다.** 파생 ref 로 바꾸면 그 의존이
+사라진다 — 리셋을 늘리지 않고 닫혔다.
+
+**재실행 (수정 후)**
+
+```
+61 passed (2.4m)   LIVE_EXIT=0
+  ok 61  직원이 접수한 사고가 점주 목록을 거쳐 상세로 열린다 (2.5s)
+Traceback 0 · 5xx 0
+```
+
+🔒 **종료 코드만 보지 않았다** — `[WebServer]` 로그의 `Traceback`·`5xx` 를 함께 셌다.
+`e2e:live` 는 잘 저하되는 화면 때문에 **초록이면서 서버가 296번 죽은** 전례가 있다.
+
+⚠️ **로그 신호가 하나 남아 있다** — `checkpoint retention sweep failed …: UndefinedTable`.
+확인해 보니 `storeos_live` 에 `checkpoints`·`checkpoint_writes` 가 **없다**. 배포에는
+전용 Job(*"Initialize LangGraph checkpointer schema and tenant RLS"*)이 그것을 만들므로
+**제품 결함이 아니라 로컬 환경 공백**이다. 다만 그 뜻은 *"체크포인트 보존 스윕이 로컬에서
+한 번도 실행된 적 없다"* 이므로 초록으로 세지 않는다.
 
 **사람만 할 수 있는 것 (변동 없음)**
 - D3 PG 벤더 → A1 → T1 (사용자가 명시 이연)

@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   INCIDENT_TYPES,
+  STAFF_REPORT_CHANNEL,
   incidentDraftIssues,
   intakeBody,
   intakeOutcome,
   isIncidentType,
+  staffReportRef,
   summaryOutcome,
   summaryRejectionCopy,
   type IncidentDraft,
@@ -142,7 +144,53 @@ describe('F4 — 접수 본문', () => {
     expect(body.redactedSummaryRef).toBe('redacted:abc');
     expect(body.storeId).toBe('33333333-3333-4333-8333-333333333333');
     expect(body.incidentType).toBe('facility_issue_reported');
-    expect(body.sourceRef).toBe('staff_report:web');
+    expect(body.sourceRef).toBe('staff_report:web/abc');
+  });
+
+  describe('🔴 `sourceRef` 는 매장당 하나가 아니다 (실측 2026-08-30, e2e:live)', () => {
+    // 저장소는 `UNIQUE (tenant_id, store_id, source_ref)` 이고 `create()` 가 그 값을
+    // 재시도 키로 읽는다. 상수였을 때 **매장당 직원 접수가 평생 1건**이었고, 두 번째는
+    // 409 → `intakeOutcome` 의 `failed` 로 접혀 화면이 이유 없이 폼에 머물렀다.
+
+    it('접수마다 다르다 — 그래야 두 번째 사고가 접수된다', () => {
+      const first = intakeBody(OK, { storeId: 's', summaryRef: 'redacted:aaa', now: NOW });
+      const second = intakeBody(OK, { storeId: 's', summaryRef: 'redacted:bbb', now: NOW });
+      expect(first.sourceRef).not.toBe(second.sourceRef);
+    });
+
+    it('🔒 같은 접수를 재시도하면 같다 — 난수였다면 사고가 둘이 된다', () => {
+      const once = intakeBody(OK, { storeId: 's', summaryRef: 'redacted:aaa', now: NOW });
+      const retry = intakeBody(OK, { storeId: 's', summaryRef: 'redacted:aaa', now: NOW });
+      expect(retry.sourceRef).toBe(once.sourceRef);
+    });
+
+    it('경로를 여전히 말한다 — 조사에서 "앱에서 직원이 냈다" 를 가른다', () => {
+      const body = intakeBody(OK, { storeId: 's', summaryRef: 'redacted:aaa', now: NOW });
+      expect(String(body.sourceRef).startsWith(`${STAFF_REPORT_CHANNEL}/`)).toBe(true);
+    });
+
+    it('🔒 저장소 CHECK 의 형식을 만족한다 — 어기면 INSERT 가 죽는다', () => {
+      // `^[a-z][a-z0-9_-]{1,31}:[A-Za-z0-9._:/-]+$` (migration 0058)
+      const pattern = /^[a-z][a-z0-9_-]{1,31}:[A-Za-z0-9._:/-]+$/;
+      for (const ref of ['redacted:abc', 'redacted:9f9a38b1-e415-4f71-8687-5ae8015bfa5f']) {
+        const body = intakeBody(OK, { storeId: 's', summaryRef: ref, now: NOW });
+        expect(String(body.sourceRef)).toMatch(pattern);
+        expect(String(body.sourceRef).length).toBeGreaterThanOrEqual(4);
+        expect(String(body.sourceRef).length).toBeLessThanOrEqual(513);
+      }
+    });
+
+    it('🔒 양성 대조 — 그 패턴은 실제로 거를 줄 안다', () => {
+      // 대조가 없으면 위 검사는 정규식이 망가져도 통과한다.
+      const pattern = /^[a-z][a-z0-9_-]{1,31}:[A-Za-z0-9._:/-]+$/;
+      expect('Staff_report:web/a').not.toMatch(pattern);
+      expect('staff_report:').not.toMatch(pattern);
+      expect('staff report:web/a').not.toMatch(pattern);
+    });
+
+    it('접두사가 없는 참조도 그대로 이어 붙인다 — 형식은 유지된다', () => {
+      expect(staffReportRef('abc')).toBe('staff_report:web/abc');
+    });
   });
 
   it('🔴 `nextCheckAt` 이 `startedAt` 과 같지 않다', () => {

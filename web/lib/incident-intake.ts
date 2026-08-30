@@ -154,11 +154,43 @@ export function intakeOutcome(status: number, payload: unknown): IntakeOutcome {
   return { kind: 'failed' };
 }
 
+/** `sourceRef` 의 경로 부분. 조사에서 *"앱에서 직원이 직접 냈다"* 를 가른다. */
+export const STAFF_REPORT_CHANNEL = 'staff_report:web';
+
+/**
+ * 이 접수의 `sourceRef` — **경로와 사건을 함께** 말한다.
+ *
+ * 🔴 **여기가 상수였다** (실측 2026-08-30, `e2e:live`). `incidents` 는
+ *    `UNIQUE (tenant_id, store_id, source_ref)` 이고 저장소의 `create()` 는 그 값을
+ *    **재시도 키**로 읽는다 — 같은 ref 인데 타입·요약이 다르면
+ *    `source replay changed incident binding` 으로 **409** 다. 상수를 보내면 그래서
+ *    **매장당 직원 접수가 평생 1건**이 되고, 두 번째부터는 접수가 안 된다.
+ *
+ * ⚠️ 그리고 그 실패가 조용하다. 409 는 `intakeOutcome` 의 어느 갈래에도 안 걸려
+ *    `failed` 로 접히고, 화면은 이유 없이 폼에 머문다. 급한 사고를 적던 사람에게
+ *    가장 나쁜 실패 모양이다.
+ *
+ * 🥇 **한 필드가 두 질문에 답하고 있었다** — *"어느 경로로 들어왔나"*(웹의 의도)와
+ *    *"이것이 같은 사건인가"*(저장소의 용도). 둘이 갈리는 지점이 두 번째 접수다.
+ *
+ * 🔒 **새 난수를 만들지 않고 직전 호출이 만든 요약 참조에서 파생한다.** 그래야 같은
+ *    접수를 재시도했을 때 같은 값이 나와 서버가 **정확히 멱등 처리**한다 — 그것이 그
+ *    UNIQUE 가 원래 하려던 일이다. 난수였다면 재시도가 사고를 둘로 만든다.
+ */
+export function staffReportRef(summaryRef: string): string {
+  const prefix = 'redacted:';
+  const id = summaryRef.startsWith(prefix) ? summaryRef.slice(prefix.length) : summaryRef;
+  // 🔒 저장소 CHECK 는 `^[a-z][a-z0-9_-]{1,31}:[A-Za-z0-9._:/-]+$` 다. 요약 참조의
+  //    꼬리는 이미 그 문자 집합(`^redacted:[A-Za-z0-9._:/-]+$`)이라 그대로 이어 붙는다.
+  return `${STAFF_REPORT_CHANNEL}/${id}`;
+}
+
 /**
  * 두 번째 호출의 본문.
  *
  * 🔒 `sourceRef` 는 **직원 접수임을 남기는 값**이다. 서버가 지어낼 수 없고(누가 냈는지는
  *    알지만 어느 경로인지는 모른다) 이후 조사에서 "앱에서 직원이 직접 냈다" 를 구분한다.
+ *    ⚠️ 다만 경로**만** 실으면 안 된다 — 위 `staffReportRef` 의 주석 참조.
  */
 export function intakeBody(
   draft: IncidentDraft,
@@ -168,7 +200,7 @@ export function intakeBody(
   return {
     storeId: options.storeId,
     incidentType: draft.incidentType,
-    sourceRef: 'staff_report:web',
+    sourceRef: staffReportRef(options.summaryRef),
     redactedSummaryRef: options.summaryRef,
     startedAt,
     // 🔒 다음 확인 시각은 **지금이 아니다.** 같은 값을 주면 접수 즉시 기한이 지난 사고가
