@@ -245,11 +245,43 @@ def _app():
     return {"PATHS": len(app.openapi().get("paths", {}))}
 
 
+def _app_with_stub_vendor():
+    # 벤더 자리만 메우고 다시 세운다 — **문 뒤에 무엇이 있는지** 재려는 것이다.
+    #
+    # 🔒 꽂는 곳은 이 자식 프로세스뿐이다. 레포의 `VENDOR_TRANSPORTS` 는 비어 있는 채고,
+    #    그 부재는 `test_payment_gateway.py::test_no_vendor_transport_is_registered_yet`
+    #    가 따로 지킨다.
+    # 🔒 env 도 여기서 넣는다. `_prod_env()` 에 넣으면 **바로 앞 탐침(app)이 통과해 버려**
+    #    "첫 공백이 벤더" 라는 단언이 공허해진다 — 두 탐침이 서로를 지운다.
+    import os
+    from src.infrastructure.drivers import payment_gateway as pg
+
+    class _StubTransport:
+        vendor = "probe"
+
+        def issue(self, *, customer_key, auth_key, idempotency_key):
+            raise NotImplementedError("조립만 재는 탐침이다 — 호출되면 안 된다")
+
+        def revoke(self, *, customer_key, billing_key, idempotency_key):
+            raise NotImplementedError("조립만 재는 탐침이다 — 호출되면 안 된다")
+
+    pg.VENDOR_TRANSPORTS["probe"] = lambda credentials: _StubTransport()
+    os.environ["PAYMENT_GATEWAY_VENDOR"] = "probe"
+    os.environ["PAYMENT_GATEWAY_API_KEY"] = "probe-not-a-real-credential"
+
+    from src.infrastructure.api.main import create_app
+    app = create_app(readiness_probe=lambda: [])
+    return {"PATHS": len(app.openapi().get("paths", {}))}
+
+
 # 🔒 순서는 **가벼운 것부터**. `create_app` 이 가장 무겁고 가장 많은 것을 조립하므로 맨 뒤다.
+# ⚠️ `app_with_stub_vendor` 는 **`app` 뒤여야 한다.** 그것이 `os.environ` 과 벤더 등록부를
+#    바꾸므로, 앞에 두면 `app` 탐침이 그 상태를 물려받아 "첫 공백이 벤더" 가 거짓이 된다.
 probe("mcp", _mcp)
 probe("sandbox", _sandbox)
 probe("tick", _tick)
 probe("app", _app)
+probe("app_with_stub_vendor", _app_with_stub_vendor)
 """
 
 
@@ -339,7 +371,13 @@ def test_reviewed_sandbox_profile_satisfies_the_prod_contract(probes) -> None:
 
 
 def test_payment_adapter_is_the_first_code_gap(probes) -> None:
-    """🔴 **A1** — prod 조립의 **유일한 잔여 차단**. 이제 코드가 아니라 **사람 결정**이다.
+    """🔴 **A1** — prod 조립이 **처음** 걸리는 자리. 이제 코드가 아니라 **사람 결정**이다.
+
+    ⚠️ **"첫" 과 "유일한" 은 다르다.** 이 단언은 *첫 공백이 벤더*임만 증명한다 — 벤더 뒤에
+       또 다른 `APP_ENV=prod requires …` 가 있을 수 있고, 그러면 *"사람 결정만 남았다"* 는
+       보고가 틀린 것이 된다. 그 *"유일한"* 은 아래
+       `test_the_payment_vendor_is_the_only_thing_left_behind_t1` 이 따로 잰다
+       (한때 이 자리에 근거 없이 적혀 있던 말이다).
 
     ## 무엇이 바뀌었나 (PLAN_60 P1.4, 2026-08-29)
 
@@ -372,6 +410,51 @@ def test_payment_adapter_is_the_first_code_gap(probes) -> None:
     assert result.get("TYPE") != "MockAdapterInProduction", (
         "모의 어댑터가 다시 무조건 조립되고 있다 — 그 오류는 원인(벤더 미선정)을 "
         "말해 주지 않아서 다음 사람이 어댑터를 또 짜게 만든다"
+    )
+
+
+def test_the_payment_vendor_is_the_only_thing_left_behind_t1(probes) -> None:
+    """🥇 **문 뒤에 무엇이 있나** — 벤더를 고르지 않고 그 자리만 메워서 잰다.
+
+    ## 왜 이 테스트가 따로 필요한가
+
+    바로 위 `test_payment_adapter_is_the_first_code_gap` 이 증명하는 것은 *"**첫** 공백이
+    벤더"* 다. 그런데 그 docstring 은 *"prod 조립의 **유일한** 잔여 차단"* 이라고 적는다.
+    **두 문장은 다르다** — 벤더를 고른 다음 33번째 `APP_ENV=prod requires …` 를 만날
+    수도 있고, 그러면 *"사람 결정만 남았다"* 는 보고가 틀린 것이 된다.
+
+    🔴 이 레포는 그 구별에서 이미 한 번 틀렸다. 초판 진단이 *"차단 두 곳"* 이라고 적었는데
+    실측하면 `composition.py` 한 파일에만 prod 게이트가 **32곳**이었고, 지목된 둘 중 둘이
+    오분류였다(재진단 §3.3). **읽어서는 안 보이고 돌려야 보인다.**
+
+    ## 무엇을 재나
+
+    자식 프로세스 안에서만 `VENDOR_TRANSPORTS` 에 더미 전송을 꽂고 `create_app()` 을 다시
+    부른다. 성공하면 **벤더 뒤에 코드 공백이 없다**는 뜻이다.
+
+    🔒 **이것은 T1 이 아니다.** 여기 초록은 *"prod 가 준비됐다"* 가 아니라
+    *"남은 것이 코드가 아니다"* 만 말한다. T1 은 **실제 벤더 전송**으로 조립되는 것이고
+    그 단언은 `test_prod_assembly_succeeds_with_reviewed_artifacts` 가 들고 있다(아직 RED).
+    ⚠️ 이 둘을 섞으면 게이트가 자기 반대를 증거로 쓰게 된다.
+
+    ## 이 단언이 빨개지면
+
+    벤더 뒤에 **새 코드 공백이 생겼다**는 뜻이다. 그때 할 일은 이 테스트를 무르게 하는 것이
+    아니라, 그 공백을 `PLAN_60 P1` 으로 되돌리고 *"남은 것은 사람 결정뿐"* 이라는 보고를
+    **철회**하는 것이다.
+    """
+    result = probes.get("app_with_stub_vendor", {})
+    assert result.get("RESULT") == "OK", (
+        "더미 벤더 전송을 꽂아도 prod 조립이 실패한다 — 즉 **벤더 뒤에 코드 공백이 더 있다**. "
+        f"{result.get('TYPE')}: {result.get('MSG', '')[:200]} "
+        f"at {result.get('AT', '?')} — "
+        "🔴 '남은 것은 사람 결정(B1)뿐' 이라는 보고를 철회하고 이 공백을 PLAN_60 P1 으로 "
+        "되돌려라."
+    )
+    # 🔒 양성 대조 — 조립이 "성공" 했는데 라우트가 0이면 위 OK 는 공허하다.
+    assert int(result.get("PATHS", "0")) >= 100, (
+        f"조립은 성공했다는데 라우트가 {result.get('PATHS')}개다 — 탐침이 앱을 덜 세웠거나 "
+        "마운트가 조용히 사라졌다."
     )
 
 

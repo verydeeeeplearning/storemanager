@@ -645,6 +645,21 @@
     "release_claim_allowed": false
   },
   {
+    "test_id": "test/readiness/test_prod_assembly.py::test_the_payment_vendor_is_the_only_thing_left_behind_t1",
+    "marker": "readiness",
+    "source_plan": "PLAN_60",
+    "w12_requirement": "prod_assembly_nothing_behind_the_vendor",
+    "owner": "taehwan",
+    "active_now": true,
+    "blocking": false,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": false
+  },
+  {
     "test_id": "test/readiness/test_prod_assembly.py::test_prod_assembly_succeeds_with_reviewed_artifacts",
     "marker": "readiness",
     "source_plan": "PLAN_60",
@@ -654,7 +669,7 @@
     "blocking": true,
     "command": "pytest -m readiness",
     "implementation_state": "awaiting_impl",
-    "awaiting_impl_source": "PLAN_60 P1.4 — 실 결제 어댑터 골격 (A1 이 유일한 잔여 코드 공백)",
+    "awaiting_impl_source": "PLAN_60 P1.4 — 실 결제 어댑터 골격 (A1 이 유일한 잔여 코드 공백; 그 '유일함' 은 prod_assembly_nothing_behind_the_vendor 가 측정한다)",
     "collected_by_readiness": true,
     "last_result": "blocked",
     "release_claim_allowed": false
