@@ -414,7 +414,7 @@ U2(*"기획된 모든 기능을 production level"*)에 대해 **다른 답**을 
 | `test/harness` (웹 소스를 읽는 센서) | ✅ **468 passed** (수정 후) |
 | **`pnpm run e2e:demo`** | 🔴 **결함 6자리** → 수정 후 ✅ **255 passed** — §11.9 |
 | **`pnpm run e2e:rehearsal`** | 🔴 하네스 1자리(컨테이너 이름 박제) → 수정 후 ✅ **11 passed** — §11.11 |
-| **`pnpm run e2e:qa`** (신규 스크립트) | 🔴 **83 passed · 26 failed — 전부 a11y 대비** → 수정 후 ✅ **48 passed · 위반 0건** — §13 |
+| **`pnpm run e2e:qa`** (신규 스크립트) | 🔴 **83 passed · 26 failed — 전부 a11y 대비** → 수정 후 ✅ **109 passed** (1.8m · `QA_EXIT=0` · 위반 0건 · Traceback 0 · 5xx 0) — §13 |
 | **CI `pytest` 잡 로컬 재현** (kp-db 기동 + CI env 그대로) | 🔴 **1~3단계 초록 · 4단계 exit 1** — 5,621 passed · 26 skipped · 22m26s · 커버리지 89.6% · security 720 · readiness 56 — §9.2 · §4.7 |
 | **CI `quality` 잡 로컬 재현** | ✅ `uv lock --check` · `ruff format --check` (1,298) · `mypy src` (475) 전부 통과 — §9.2 |
 | CI (GitHub 러너에서 실제 실행) | ❌ **불가** — Actions 분 소진(2026-09-01 초기화) |
@@ -522,7 +522,8 @@ Windows·오염된 작업 트리다. 특히 §4.3 이 지적한 `st_mtime` 계�
 - ✅ **§8-2 — 닫았다.** `e2e:test` 227 passed(§11.5) + `e2e:live` **61 passed**(§11.6). 🥇 그 과정에서 **제품 결함 1건**이 나왔고 고쳤다 — 직원 사고 접수가 매장당 1건만 되던 것.
 - ✅ **N6 — 닫았다** (§11.8). 열거를 포괄로 바꾸고 센서 4건 + 뮤테이션 2회.
 - 🟡 **N7 — 절반만 닫았다** (§4.7). 사실은 **센서로 등재**했지만, 게이트를 어떻게 할지는 아래 사람 몫이다.
-- 🔴 **남은 스위트 셋** — `e2e:demo`·`e2e:rehearsal`(데모 시드 전제)·`playwright.qa`(npm 스크립트 없음).
+- ✅ **남은 스위트 셋 — 전부 돌렸다** (§12·§13). `e2e:demo` **255 passed**(결함 6자리 수정), `e2e:rehearsal` **11 passed**(하네스 1자리), `e2e:qa` 는 **스크립트를 만들어** 돌렸고 **26 failed → a11y 위반 0건**.
+- 🔴 **N8 — 닫았다** (§13). 화면 26장이 사실 공용 토큰 **두 쌍**이었다.
 
 **사람만 할 수 있는 것** (코딩 에이전트가 대신하면 안 되는 것)
 
@@ -896,7 +897,7 @@ Error: psql 실패 (1): container 701cf1a6… is not running
 | `pnpm run e2e:demo` | ❓ 미실행 (문서엔 *"19건 빨강"*) | ✅ **255 passed** |
 | `pnpm run e2e:live` | ❓ 미실행 | ✅ **61 passed** (Traceback 0 · 5xx 0) |
 | `pnpm run e2e:rehearsal` | ❓ 미실행 | ✅ **11 passed** |
-| `pnpm run e2e:qa` | ❓ npm 스크립트조차 없음 | ✅ **109 → 전부 초록** (§13) |
+| `pnpm run e2e:qa` | ❓ npm 스크립트조차 없음 | ✅ **109 passed** (1.8m · `QA_EXIT=0`) — §13 |
 
 🔴 **다섯 중 넷이 이번에 처음 돌았고, 넷 다 결함을 냈다** — `e2e:live` 는 제품 결함 F09,
 `e2e:demo` 는 여섯 자리, `e2e:rehearsal` 은 하네스 하나, `e2e:qa` 는 **화면 26장의 대비**.
@@ -961,6 +962,18 @@ api·frontend 61건은 처음부터 초록이었다. 빨간 26건은 **전부** 
 
 ⚠️ 판정은 요약 줄이 아니라 **리포트 45장을 다시 합산**해서 했다 — 종료 코드는 스위트가
 무엇을 건너뛰었는지 말하지 않는다([[graceful-degradation-hides-a-500]]).
+
+🔒 **그 재실행은 `--project=a11y` 였다** — api·frontend 61 은 첫 실행에서 초록이었지만,
+*"두 번의 부분 초록"* 은 *"한 번의 전체 초록"* 이 아니다. 그래서 세 프로젝트를 한 번에
+다시 돌렸다:
+
+```
+109 passed (1.8m) · QA_EXIT=0 · Traceback 0 · 5xx 0
+```
+
+⚠️ 이 구분을 남기는 이유는 이 레포가 정확히 그 자리에서 한 번 속은 적이 있기 때문이다 —
+`e2e:live` 는 **40 passed** 인데 서버가 500 을 296번 냈다. 종료 코드는 스위트가 무엇을
+건너뛰었는지도, 서버가 그 아래에서 무엇을 했는지도 말하지 않는다.
 
 ### 13.5 남긴 센서
 
