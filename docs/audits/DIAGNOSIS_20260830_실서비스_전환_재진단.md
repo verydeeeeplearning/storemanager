@@ -420,7 +420,7 @@ U2(*"기획된 모든 기능을 production level"*)에 대해 **다른 답**을 
 
 | | 상태 | 근거 |
 |---|---|---|
-| **T1** prod 조립 성공 | 🔴 **미측정**(awaiting_impl skip) · 잔여 차단 = **PG 벤더 1건** | §4.4 |
+| **T1** prod 조립 성공 | 🔴 **미측정**(awaiting_impl skip) · 잔여 차단 = **PG 벤더 1건** — 🥇 그 *"1건"* 은 이제 추론이 아니라 **측정**이다(더미 전송을 꽂으면 조립 성공 · 라우트 196) | §4.4 · **§14.0.2** |
 | **T2** 외부 부재 시 동작 | ✅ 센서 | `test/readiness/test_external_absence_matrix.py` — MCP·샌드박스 부재는 조립을 **거부**, 트레이스 싱크 부재는 **거부하지 않고 readiness 가 보고** |
 | **T3** 게이트 활성화 지도 | ✅ 센서 · **12 게이트** | `test/harness/test_gate_activation_map.py` — 게이트마다 담당 센서가 ① 실재 ② 그 게이트를 언급 ③ 실패 메시지에 다음 행동 |
 
