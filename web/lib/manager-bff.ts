@@ -499,6 +499,10 @@ export type FeatureMutationKind =
   // 🔴 PLAN_61 P6.13 — 확인 카드의 ✓/✗/철회. 셋이 **같은 모양**이라 kind 하나다.
   //    이것은 저장이 아니라 **권한 발급**이다 — ✓ 하나가 그 기준을 M2(차단 가능)로 올린다.
   | 'standard-decision'
+  // 🔴 PLAN_61 P8.4 — 자율도 승급. 이것도 저장이 아니라 **권한 위임**이다: 승인 하나가
+  //    `autonomy_state` 의 레벨을 올리고, `L3` 을 넘으면 그 업무의 판단에서 사람 확인이
+  //    빠진다(`judge_against_standard._MIN_AUTONOMY`).
+  | 'promotion-decision'
   | 'menu-cost-entry' | 'sales-entry' | 'margin-observation'
   // 🔴 PLAN_56 Phase 3 — 공헌이익·손익분기의 입력구. 마진 화면은 오래
   //    **재료비 하나만** 뻐서, 컵·뚜꺼·홀더가 들어가는 마진이 실제보다 높게 보였다.
@@ -898,6 +902,13 @@ export function featureMutation(
         templateId: uuid,
         templateVersion: integer(1, 100000),
         itemId: text(1, 100),
+      });
+      // 🔒 **정본은 `PromotionDecisionBody`** (`api/eval_promotion.py`) — `decision` 은
+      //    두 값뿐이고 `reason` 은 1..500 이다. 거절 사유가 특히 중요하다: *왜 아직
+      //    아닌가* 가 다음 판단의 재료이고, 비워 두면 같은 제안이 그대로 다시 올라온다.
+      case 'promotion-decision': return shape(value, {
+        decision: literal('approve', 'reject'),
+        reason: text(1, 500),
       });
       case 'redacted-summary': return shape(value, {
         storeId: uuid,

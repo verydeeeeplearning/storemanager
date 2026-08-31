@@ -1655,7 +1655,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
 ### Phase 8 — 저작·추출·승급 표면
 
 **Goal**: 고객이 스스로 기준을 넣고, 판정 정확도를 보고 자율도를 조절한다.
-**Status**: Pending · **선행 D-1(기획) · Phase 7** · 추정 12~20h
+**Status**: 🟡 **부분 완료 (2026-08-31)** — `8.2`·`8.3`·`8.4`·`8.6` 완료 · `8.1`·`8.5`(저작 화면)는 **D-1 기획 대기** · **선행 D-1(기획) · Phase 7** · 추정 12~20h
 
 🔴 **이 Phase 는 사람 결정을 기다린다.** 저작 화면의 정보구조는 기획 몫이고,
 그 결정 없이 만들면 `test_operation_authoring_surface_gap.py` 가 등재한 이유를 어긴다.
@@ -1668,7 +1668,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
   - 🔴 **이 순간 `test/harness/test_operation_authoring_surface_gap.py` 가 빨개진다.**
     등재를 지우고 그 자리에 *"화면이 존재하고 이 엔드포인트를 부른다"* 단언을 넣는 것이 **이 작업의 일부**다
   - 🔒 **공백 등재를 지우기 전에 대체 단언을 먼저 넣는다** — 순서가 반대면 그 사이에 센서가 없다
-- [ ] **8.2** agent 가 문서에서 선언 **초안**을 만들고, 못 뽑은 것을 **못 뽑았다고 표시**한다
+- [x] **8.2** agent 가 문서에서 선언 **초안**을 만들고, 못 뽑은 것을 **못 뽑았다고 표시**한다
   - 파일: `test/unit/agents/test_declaration_drafting.py`
   - ```python
     def test_draft_extracts_items_with_spans():
@@ -1677,20 +1677,22 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
         """기한을 못 찾으면 None + 사유. 그럴듯한 값을 지어내지 않는다."""
     ```
   - 🥇 두 번째가 핵심이다. **지어낸 기한은 틀린 기한보다 나쁘다** — 사람이 검토를 건너뛰게 만든다
-- [ ] **8.3** 승급 검토함이 **실 API** 를 부른다 — fixture 상수가 아니다
+- [x] **8.3** 승급 검토함이 **실 API** 를 부른다 — fixture 상수가 아니다
   - 파일: `web/app/api/promotions/route.test.ts` · `e2e/tests/promotions.spec.ts`
   - 🔴 현재 `web/app/api/dashboard/route.ts:68` 의 `pending_promotion_count` 는 **E2E fixture 안의 상수**다.
     화면이 그것을 읽으면 언제나 `1` 이고, 그 `1` 은 **아무것도 뜻하지 않는다**
 
 #### GREEN
 
-- [ ] **8.4** `web/app/api/promotions/` BFF + 승급 검토 화면
+- [x] **8.4** `web/app/api/promotions/` BFF + 승급 검토 화면
   - 백엔드 실재: `POST /promotions` · `GET /promotions` · `POST /{id}/decision` · `POST /{id}/canary`
     (`src/infrastructure/api/eval_promotion.py`)
   - ⚠️ **메서드·파라미터 위치를 `GET /openapi.json` 으로 확인하고 쓴다** — 짐작하면 405/422 가 나오고
     그것을 배선 결함으로 오독하기 쉽다
-- [ ] **8.5** 저작 화면 (**D-1 확정 후**)
-- [ ] **8.6** `src/application/use_cases/draft_declaration_from_document.py`
+- [ ] **8.5** 저작 화면 (**D-1 확정 후**) — ⛔ **차단 중.** 정보구조는 기획(황동건)의
+  것이라 코딩 에이전트가 대신 정하지 않는다. `test_operation_authoring_surface_gap.py`
+  가 그 공백을 계속 등재한다(지우지 않았다).
+- [x] **8.6** `src/application/use_cases/draft_declaration_from_document.py`
 
 #### 실행
 ```bash
@@ -1710,10 +1712,10 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
 선행 조건은 `AGENTS.md §E`·`§B` 에 있다.
 
 #### Quality Gate
-- [ ] 공백 등재 센서 **교체 완료** (지우기 전에 대체 단언이 초록)
-- [ ] 웹 유닛 + `node --test` `.mjs` (vitest 가 안 집는다 — 따로 부른다)
-- [ ] `pnpm run e2e:test` · `e2e:live` · `e2e:demo`
-- [ ] 새 표면을 만들었으면 `e2e/tests/readable-surfaces.spec.ts` 목록에 **한 줄 더한다**
+- [ ] 공백 등재 센서 **교체 완료** (지우기 전에 대체 단언이 초록) — ⛔ 8.1/8.5 와 함께 대기
+- [x] 웹 유닛 + `node --test` `.mjs` (vitest 가 안 집는다 — 따로 부른다)
+- [x] `pnpm run e2e:test`(240 + 알려진 ECONNRESET 1 — 단독 재실행 green) · `e2e:demo`(**255 / 0**) · `e2e:live`(**61 / 0**, `Traceback`·500 둘 다 0)
+- [x] 새 표면을 만들었으면 `e2e/tests/readable-surfaces.spec.ts` 목록에 **한 줄 더한다**
 
 ---
 
@@ -1886,7 +1888,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 5 | 근거 평면·성숙도별 판정 | ✅ **Complete (2026-08-31)** | **100%** | 0.3 · 4 |
 | 6 | 🔴 **기준 부트스트랩** | ✅ **Complete (2026-08-31)** | **100%** | 5 |
 | 7 | 배포 엔진 | ✅ **Complete (2026-08-31)** | **100%** | 6 |
-| 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
+| 8 | 저작·추출·승급 | 🟡 **부분 (2026-08-31)** — 8.5 는 **D-1 대기** | **70%** | **D-1** · 7 |
 | 🔴 **9** | **`/tick` 전환 — 제품이 엔진을 부른다** | Pending | 0% | **4·5·6** (7·8 과 독립) |
 
 **Overall: ~72%** (Phase 0·1·2·3·4·5·6·7 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
@@ -1973,6 +1975,78 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
   없었다. 국소 실행 23건은 전부 초록이었다(그 표들이 **자기 테스트 안에서는** 깨끗했으니까).
   ⚠️ 빠뜨리면 그 행이 다음 테스트로 새고 **실패는 무관한 곳에서** 난다.
   🥇 *마이그레이션이 있는 Phase 는 전체를 돌린다* 는 규칙이 값을 한 두 번째 사례다.
+
+### Phase 8 (2026-08-31) — 8.2·8.3·8.4·8.6
+
+- 🔴 **8.3 의 진단이 절반만 맞았다.** 계획서는 `pending_promotion_count` 를 *"E2E fixture
+  안의 상수라 언제나 1이고 아무것도 뜻하지 않는다"* 라고 적었는데, 실측하니 그 상수는
+  **`E2E_MOCK` 분기에만** 있고 운영 경로는 `api/dashboard.py` 가 `promotion_proposals` 를
+  **실제로 센다**. 그리고 그 숫자를 그리는 곳은 하나가 아니라 **둘**이었다
+  (`SurfaceClient.tsx:186`·`:240`).
+  🥇 진짜 결함은 *"가짜 숫자"* 가 아니라 **갈 곳이 없는 진짜 숫자**였다 — 점주는
+  *"N 건이 당신을 기다립니다"* 를 읽고 아무 데도 갈 수 없었다(목록·결정 표면 0건).
+- 🔴 **`/v1/evals` 의 게이트 면제 사유가 이 하위 경로에 대해서는 사실이 아니다.**
+  `test_plan40_route_gate_coverage.py` 가 *"내부 운영(Hermes/평가). 제품 표면이 아니다"* 로
+  면제해 두었는데, `promotions/*` 의 `_require_admin` 은 **그 테넌트의 활성 멤버십**을
+  요구한다 — 플랫폼 롤이 아니라 **점주/본사 관리자**용으로 지어진 것이다. 그리고 그
+  승인이 쓰는 유일한 표가 `autonomy_state` 라, 승급 승인이 곧 **자율도 조절**이다
+  (S7 의 *"판정 정확도를 재고 자율도를 조절한다"* 는 두 기능이 아니라 하나였다).
+  🔒 **면제를 이번에 바꾸지 않았다.** BFF 를 붙인다고 백엔드 노출이 넓어지지는 않으므로
+  (그 엔드포인트는 이미 인증된 테넌트 admin 에게 열려 있다) 안전 자세는 그대로다. 대신
+  *"면제 사유가 낡았다"* 를 산문 대신 **센서로 등재**했다 — 플래그를 새로 만드는 것은
+  배포 쪽 `PLAN40_ENABLED_FEATURE_FLAGS` 등재 전까지 그 경로를 통째로 503 으로 만들고,
+  이 레포는 그 판단을 이미 세 번 같은 방향으로 내렸다.
+- ⚠️ **계획서의 `StandardSpan` 은 끝내 만들어지지 않았다** — Phase 5 가 `Grounding(DOCUMENT)`
+  로, Phase 7 이 `DocumentSpan` 으로 실현했다. 8.2 는 그것을 **재사용**한다(`#` 금지와 해시
+  검증이 이미 거기 있다). 이름이 다른 같은 개념을 새로 만들면 두 목록이 갈린다.
+- 🥇 **mypy 가 내 테스트가 못 본 구멍을 찾았다.** `DraftProposal.severity_on_miss` 를
+  `str | None` 으로 뒀는데 `OperationItemDefinition` 은 `Literal['info','warning','critical']`
+  만 받는다. 모델은 아무 문자열이나 돌려주므로 *"매우 심각"* 같은 값이 **사람이 검토를
+  다 끝낸 뒤** 심는 순간에 터졌을 것이다. 타입을 좁히고 **런타임 검사와 테스트를 함께**
+  넣었다 — 타입만 좁히면 런타임은 열린 채다.
+- 🔴 **내가 만든 문서 인용이 남의 센서를 오발시켰다.** `test_the_judge_has_no_caller` 가
+  파일 전체를 문자열로 훑어서, 8.6 이 **주석에서 설계 계보를 인용**한 것을
+  *"판정을 부르는 코드가 생겼다"* 로 읽었다. 이 레포는 같은 함정을 이미 겪었다 —
+  `no-jargon` 이 주석을 걷어내게 된 이유가 정확히 그것이다.
+  🔒 AST 로 좁히고(그 파일은 처음부터 `ast` 를 import 해 두고 쓰지 않았다 — 원래 의도의
+  흔적이다) **양성 대조로 확인**했다: 진짜 import 를 넣으면 여전히 빨개진다
+  ([[refactor-blinds-the-sensor]] — 좁히면서 눈을 멀게 하지 않았다).
+- 🔒 **`style-classes.test.ts` 가 내가 지어낸 CSS 클래스 넷을 잡았다**(`btn-primary`·
+  `btn-ghost`·`plain-list`·`staff-actions`). 형제 화면이 쓰는 이름을 그대로 쓰는 것이
+  옳았다 — 없는 클래스는 렌더가 되고 타입도 통과하는데 **모양만 조용히 무너진다**.
+- 🔴 **`storeos_dev`·`storeos_live`·`storeos_qa` 가 각각 마이그레이션 9개를 안 받은 채였다**
+  (0096 에 멈춰 있었다 = Phase 1~7 전부). 즉 **이 계획이 시작된 뒤로 `e2e:demo`·`e2e:live`
+  를 아무도 돌리지 않았다.** AGENTS.md §E 가 경고한 그대로다 — 그 스위트들은 CI 에 없어서
+  손으로 부르지 않으면 영원히 조용하다.
+- 🔴 **그래서 `e2e:demo` 를 돌리자 56건이 빨갰는데, 전부 내 변경 밖이었다.** 실패 메시지가
+  스스로 원인을 말했다 — *"마진이 blocked 다 — 시드 영업일이 오늘(서울)이 아니다"* ·
+  *"기한이 지난 항목이 없다 — **시드를 다시 돌려라**"* · *"정시 출퇴근이 0이다"*.
+  🥇 판별은 **실패 지점**으로 했다: `jargon.ts` 의 은어 검사가 아니라 그 앞의 **렌더 양성
+  대조**(*"…가 그려지지 않았다"*)에서 죽었다. 은어가 샌 것이 아니라 화면이 빈 것이다.
+  🔒 내 실제 위험(운영 허브 F02 카드에 링크 하나를 더해 카드 밑변 정렬이 깨지는 것)은
+  `09-ops-hub` 의 *"한 줄에 선 영역 카드의 밑변이 같다"* 가 **통과**로 답했다.
+- 🔴 **시드를 다시 돌릴 수 없게 만드는 결함 둘을 그 과정에서 고쳤다.**
+  ① `seed_cheongsolro9_demo.py` 가 `API_BASE` 를 `127.0.0.1:8080` 으로 **박아** 두었다.
+     이 기계에서는 무관한 컨테이너(`acp-acp-console-1`)가 8080 을 잡고 있었고 —
+     ⚠️ **그 `/healthz` 가 `{"status":"ok"}` 를 돌려줘서 닿았다고 착각하기 쉬웠다**(진짜
+     Store OS 는 `{"status":"ok","checked":[],"failed":[]}` 다). `run_local_dev_api.py` 는
+     이미 `LOCAL_DEV_API_PORT` 를 읽고 playwright 설정 **넷**이 그것을 넘기는데 이
+     스크립트만 따라가지 않았다 ⇒ 같은 env 를 읽게 했다.
+  ② 검사 *"근무표 법정 위반 = 1"* 이 매장의 **모든 주기**를 더했다. 시드를 다음 주에 다시
+     돌리면 지난 주 주기의 현재 초안이 함께 세어져 **영원히 2**가 된다.
+     🔴 **그 잔여는 지워서 고칠 수 없다** — `schedule_draft_versions` 는 append-only 라
+     superuser 로도 DELETE 가 트리거에 막힌다(*"schedule draft and vacancy proposals are
+     append-only"*). 즉 이 검사는 **첫 주가 지나면 다시는 통과할 수 없었다.**
+     ⇒ 주석이 말하던 의도(*"이번 주 근무표가 의도한 그림"*)대로 `week_start` 로 좁혔다.
+  🥇 둘 다 *"이 워크플로를 두 번째로 돌리는 사람"* 에게만 보이는 결함이다 —
+  [[suite-writes-block-its-own-rerun]] 과 같은 계열이고, 이 레포가 그 계열을 또 겪었다.
+  🥇 **고친 뒤 `e2e:demo` 가 255 passed / 0 failed** (6.2m) — 56건이 전부 시드 노후였다는
+  것이 그것으로 확정됐다. 처음 실행이 19.7m 이었던 것은 실패 재시도 때문이다.
+- 🔒 **`e2e:live` 도 관통했다 — 61 passed / 0 failed, `Traceback` 0 · 500 응답 0.**
+  ⚠️ **종료 코드만 보지 않았다.** 이 스위트는 *"40 passed 인데 서버가 296번 500"* 을 이미
+  낸 적이 있다([[graceful-degradation-hides-a-500]]) — 화면이 잘 저하되면 초록과 고장이
+  같은 얼굴이 된다. 그래서 `[WebServer]` 로그의 `Traceback`·500 을 **함께 셌다**.
+  (AGENTS.md §E 는 40건으로 적혀 있는데 지금 61건이다 — 그 사이 스위트가 자랐다.)
 - **(착수 전)** 이 문서의 좌표 14건을 실물에 대조했고 **셋이 틀렸다**(`1_440` 의 언더스코어 · `manual.py` · `recipe.py`).
   내용은 맞고 라인만 어긋났지만, 계획서를 보고 따라갈 좌표라 *"없다"* 로 읽히면 진단 전체가 의심받는다.
 - **(2026-08-31 정정 — 이 계획의 전제가 틀렸었다)** 첫 판은 *"선언과 문서가 이미 있다"* 를 가정했다.

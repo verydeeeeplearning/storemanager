@@ -132,6 +132,16 @@ export const WRITE_SUBJECTS = {
     feature: '기준 확인',
     failedVerb: '기록',
   },
+  // 🔴 PLAN_61 P8.4 — 자율도 승급. 409 는 대개 *"누가 먼저 정했다"* 이므로 다시 읽으라고
+  //    말하는 것이 맞다. 그리고 이것은 저장이 아니라 **권한 위임**이다.
+  autonomy: {
+    changed: '맡기는 범위가',
+    recheck: '지금 상태를',
+    retry: '시도',
+    object: '맡기는 범위를',
+    feature: '자율도 조절',
+    failedVerb: '기록',
+  },
 } as const satisfies Record<string, WriteSubject>;
 
 /**

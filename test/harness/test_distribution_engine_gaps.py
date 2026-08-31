@@ -1,4 +1,4 @@
-"""배포 엔진이 **아직 아무 데서도 안 불린다** — 그것을 센서로 등재한다 (PLAN_61 Phase 7).
+"""엔진이 **아직 아무 데서도 안 불린다** — 그것을 센서로 등재한다 (PLAN_61 Phase 7·8).
 
 ## 🔴 왜 문서가 아니라 테스트인가
 
@@ -7,6 +7,8 @@ Phase 7 은 배포 엔진을 만들었다: `distribute_declaration`(승격판)·
 
   · 배포를 누르는 화면·라우트는 **Phase 8**(저작·추출·승급 표면)이 소유한다
   · 문서 개정을 감지해 `flag_revised_standards` 를 부르는 인입 훅은 **PLAN_32**(OKF)의 것이다
+  · 초안 추출(`draft_declaration_from_document`)을 부르는 저작 화면은 **8.5**인데 그것이
+    **D-1(기획) 결정 대기**다 — 정보구조는 코딩 에이전트가 정할 자리가 아니다
   · 도달을 찍는 알림함은 계획서 §2.2 P5 가 *"인앱 알림함"* 이라고만 적어 두었다
 
 ⚠️ 이 상태는 이 레포가 이미 두 번 겪은 모양이다: `readers-without-a-writer`(인가 근거 행을
@@ -31,6 +33,9 @@ _AWAITING_CALLER = {
     "distribute_declaration": "Phase 8 (저작·배포 표면)",
     "flag_revised_standards": "PLAN_32 (OKF 문서 인입 훅)",
     "mark_reached": "계획서 §2.2 P5 — 인앱 알림함",
+    # Phase 8.6. ⚠️ 부를 화면(8.5 저작 화면)이 **D-1 기획 결정 대기**라 아직 호출자가
+    #    없다 — 이것은 순서이지 결함이 아니다.
+    "draft_declaration_from_document": "Phase 8.5 (저작 화면 · D-1 대기)",
 }
 
 #: 정의 자체는 여기 있다. 🔒 이름을 바꾸면 이 센서가 조용해지지 않도록 파일도 함께 센다.
@@ -38,6 +43,9 @@ _DEFINED_IN = {
     "distribute_declaration": "src/application/use_cases/distribute_declaration.py",
     "flag_revised_standards": "src/application/use_cases/flag_revised_standards.py",
     "mark_reached": "src/infrastructure/persistence/declaration_distributions.py",
+    "draft_declaration_from_document": (
+        "src/application/use_cases/draft_declaration_from_document.py"
+    ),
 }
 
 

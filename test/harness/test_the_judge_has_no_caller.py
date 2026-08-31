@@ -28,14 +28,62 @@ _SRC = Path(__file__).resolve().parents[2] / "src"
 _USE_CASE = "judge_against_standard"
 
 
+def _references(path: Path) -> bool:
+    """이 모듈이 판정 use case 를 **실제로** import 하거나 부르는가.
+
+    🔴 **문자열 포함으로 물으면 주석이 걸린다** (실측 2026-08-31). Phase 8.6 의
+    `draft_declaration_from_document` 가 설계 계보를 설명하며 이 이름을 **인용**했을 뿐인데
+    센서가 *"판정을 부르는 코드가 생겼다"* 로 발화했다. 이 레포는 같은 함정을 이미
+    겪었다 — `no-jargon` 이 주석을 걷어내게 된 이유가 정확히 그것이고, 거기서는
+    **결함을 고친 정정문이 옛 문구를 인용해** 센서를 빨갛게 만들었다.
+
+    🔒 그래서 AST 로 묻는다: `import` 와 **호출**만 센다. (이 파일은 처음부터 `ast` 를
+    import 하고 있었는데 쓰지 않았다 — 원래 의도가 이것이었다는 흔적이다.)
+    """
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except SyntaxError:  # pragma: no cover - 구문 오류는 다른 게이트가 잡는다
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            if (node.module or "").endswith(_USE_CASE):
+                return True
+            if any(alias.name == _USE_CASE for alias in node.names):
+                return True
+        elif isinstance(node, ast.Import):
+            if any(alias.name.endswith(_USE_CASE) for alias in node.names):
+                return True
+        elif isinstance(node, ast.Call):
+            func = node.func
+            name = (
+                func.id
+                if isinstance(func, ast.Name)
+                else func.attr
+                if isinstance(func, ast.Attribute)
+                else None
+            )
+            if name == _USE_CASE:
+                return True
+    return False
+
+
+def test_the_judge_still_exists() -> None:
+    """🔒 **먼저 과녁을 확인한다.** 이름이 바뀌면 아래 센서가 *"호출자 0건"* 을 계속
+    보고하는데, 그것은 공백이 아니라 **센서가 과녁을 잃은 것**이다 — 같은 문장으로 보인다.
+    """
+    module = _SRC / "application" / "use_cases" / f"{_USE_CASE}.py"
+    assert module.exists(), f"{_USE_CASE} 가 사라졌다 — 이 센서의 과녁이 없어졌다"
+    assert f"def {_USE_CASE}(" in module.read_text(encoding="utf-8")
+
+
 def test_nothing_calls_the_judge_yet() -> None:
     """🔴 빨개지면 좋은 일이다 — Phase 9 가 판정을 `/tick` 에 꽂았다는 뜻이다."""
     callers = sorted(
         path.relative_to(_SRC.parent).as_posix()
         for path in _SRC.rglob("*.py")
         if "__pycache__" not in path.parts
-        and _USE_CASE in path.read_text(encoding="utf-8")
         and not path.name.startswith(_USE_CASE)
+        and _references(path)
     )
 
     assert not callers, (

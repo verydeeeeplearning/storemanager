@@ -532,7 +532,12 @@ def seed_cases(dsn: str, ids: dict[str, str]) -> list[str]:
 #    손으로 INSERT 하면 행은 생기지만 화면이 그것을 못 읽거나 다른 뜻으로 읽는다.
 # ─────────────────────────────────────────────────────────────────────────────
 
-API_BASE = "http://127.0.0.1:8080"
+#: 🔴 **포트를 박아 두면 8080 이 남의 것일 때 이 시드를 돌릴 방법이 없다** (실측
+#:    2026-08-31: 이 기계에서는 무관한 컨테이너가 8080 을 잡고 있었고, 그 `/healthz` 가
+#:    `{"status":"ok"}` 를 돌려줘서 **닿았다고 착각하기까지 쉬웠다**).
+#: 🔒 `run_local_dev_api.py` 는 이미 `LOCAL_DEV_API_PORT` 를 읽고 playwright 설정 넷이
+#:    전부 그것을 넘긴다 — 이 스크립트만 따라가지 않고 있었다. 같은 이름을 쓴다.
+API_BASE = f"http://127.0.0.1:{os.environ.get('LOCAL_DEV_API_PORT', '8080')}"
 DEV_TOKEN = "e2e-mock-access-token"
 
 #: 🔴 **API 오류를 print 로만 흘리면 아무도 못 본다** (실측 2026-08-24).
@@ -2770,14 +2775,24 @@ CHECKS: tuple[Check, ...] = (
     # 🥇 **위반 개수를 센다.** 배정 20건이 들어갔는지가 아니라 **규칙 엔진이 무엇을
     #    보았는지**가 시연의 내용이다. 1이 아니면 근무표가 의도한 그림이 아니다
     #    (0이면 확정 불가의 이유가 사라지고, 2 이상이면 대본과 어긋난다).
+    #
+    # 🔴 **이번 주로 좁힌다** (2026-08-31 실측). 예전엔 매장의 **모든** 주기를 더했는데,
+    #    그러면 시드를 **다음 주에 다시 돌리는 순간 영원히 2가 된다** — 지난 주 주기의
+    #    현재 초안이 그대로 남아 함께 세어지기 때문이다.
+    # ⚠️ 그 잔여를 지워서 고칠 수는 **없다**: `schedule_draft_versions` 는 append-only 라
+    #    superuser 로도 DELETE 가 트리거에 막힌다(*"schedule draft and vacancy proposals
+    #    are append-only"*). 즉 이 검사는 **첫 주가 지나면 다시는 통과할 수 없었다.**
+    # 🔒 주석이 말하는 의도(*"근무표가 의도한 그림"*)는 처음부터 **이번 주 초안**이었다 —
+    #    질의를 그 의도에 맞춘다.
     Check(
         "근무표 법정 위반",
         "schedule_draft_versions",
         1,
         "SELECT coalesce(sum(jsonb_array_length(hard_violations)),0) "
         "FROM schedule_draft_versions d JOIN schedule_cycles c ON c.id=d.cycle_id "
-        "AND c.current_draft_version=d.version WHERE d.tenant_id=%s AND d.store_id=%s",
-        (DEV_TENANT_ID, DEMO_STORE_ID),
+        "AND c.current_draft_version=d.version WHERE d.tenant_id=%s AND d.store_id=%s "
+        "AND c.week_start=%s",
+        (DEV_TENANT_ID, DEMO_STORE_ID, week_start_kst()),
     ),
     Check(
         "근태 기록",

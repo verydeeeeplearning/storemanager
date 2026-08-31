@@ -65,6 +65,7 @@ const SURFACES = [
    *    나타나는 글자" 와 같은 이유다).
    */
   '/standards',
+  '/promotions',
 ] as const;
 
 for (const surface of SURFACES) {
