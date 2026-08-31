@@ -158,3 +158,32 @@ class GroundingWriterPort(Protocol):
         """새 행을 썼으면 `True`. 🔒 같은 값이면 **안 쓰고** `False` — 표는 append-only 라
         매일 도는 Job 이 같은 값을 매일 남기면 어느 것이 지금 값인지 모르게 된다."""
         ...
+
+
+@runtime_checkable
+class StandardConfirmationPort(Protocol):
+    """사람의 확인·철회를 남긴다 (PLAN_61 Phase 6.11).
+
+    🔴 **`GroundingWriterPort` 와 갈라 둔 것이 설계다.** 저것은 사람 없이 도는 Job 이
+    쥐는 포트라 M1(`observed`)까지만 만들 수 있다. 여기가 M2 를 만드는 유일한 문이고,
+    M2 는 **차단 권한**이다 — 두 능력이 한 포트에 있으면 자동 경로가 그것을 쥔다.
+
+    🔒 확인도 철회도 **사건**이다. `work_item_groundings` 가 append-only 라 철회를
+    *"행을 지운다"* 로 할 수 없고, 지울 수 있게 열면 *"누가 언제 무엇을 되돌렸나"* 가
+    사라진다 — 그것이 정확히 분쟁 자료다.
+    """
+
+    def record(
+        self,
+        *,
+        tenant_id: str,
+        store_id: str | None,
+        ref: WorkItemRef,
+        event: str,
+        actor_id: str,
+        actor_role: str,
+        at: datetime,
+        reason_ref: str | None = None,
+    ) -> None:
+        """`event` 는 `'confirm'` 또는 `'withdraw'`. 🔒 확인은 근거 행도 **함께** 남긴다."""
+        ...

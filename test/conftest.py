@@ -81,6 +81,7 @@ _DB_TABLES = (
     # 맞다 — 비우는 것은 superuser 커넥션이다(`_ADMIN_DSN`). 🔴 빠뜨리면 행이 다음 테스트로
     # 새고 실패는 무관한 곳에서 난다(Phase 2 가 실제로 그랬다).
     "work_item_groundings",
+    "standard_confirmations",
     "work_plan_gates",
     "redacted_summaries",
     "sandbox_execution_attempts",

@@ -53,6 +53,10 @@ def test_runtime_contract_names_exist():
         "ObservationSeriesPort",
         "GroundingWriterPort",
         "WorkItemRef",
+        # PLAN_61 Phase 6.11: 사람의 확인·철회. 🔴 **M2 를 만드는 유일한 문**이라
+        # 자동 경로가 쥐는 `GroundingWriterPort` 와 갈라 둔다 — 한 포트에 두면
+        # 사람 없이 도는 Job 이 차단 권한을 발급할 수 있다.
+        "StandardConfirmationPort",
         "Checkpointer",
         "ModelGatewayPort",
         "ModelBudgetLedger",
@@ -214,6 +218,8 @@ def test_fd2_run_context_substrate_contracts():
     #    매일 도는 Job 이 같은 값을 매일 남기면 어느 것이 지금 값인지 모르게 된다.
     assert hasattr(ports.GroundingWriterPort, "record_observed")
     assert hasattr(ports.ObservationSeriesPort, "minutes_from_due")
+    # 🔒 확인도 철회도 **사건**이다 — 표가 append-only 라 철회를 삭제로 못 한다.
+    assert hasattr(ports.StandardConfirmationPort, "record")
     # 🔒 근거는 `(tenant, template, version, item)` 에 FK 로 붙는다 — 버전을 빼면
     #    어느 판의 항목인지 정할 수 없고, 그 실패는 INSERT 시점의 외래키 위반이다.
     assert {f.name for f in fields(ports.WorkItemRef)} == {

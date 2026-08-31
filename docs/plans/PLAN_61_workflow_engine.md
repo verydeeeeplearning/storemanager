@@ -1438,7 +1438,11 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
     def test_declining_a_card_does_not_re_ask_immediately():
         """✗ 를 누르면 한동안 다시 묻지 않는다 — 거절이 벌이 되면 안 된다."""
     ```
-- [ ] **6.5** 🔴 **확인이 M1 → M2 로 올리고, 그때부터 차단이 성립한다**
+  - 🔴 **`decline` 을 `standard_confirmations` 에 더하면 읽는 쪽을 함께 좁혀야 한다.**
+    `PostgresGroundingRepository._SQL_LATEST_EVENT` 가 *"가장 최근 사건"* 만 보므로,
+    거절이 그냥 최신이 되면 **확인해 둔 기준이 조용히 강등된다** — 거절은 철회가 아니다.
+    ⇒ `event IN ('confirm','withdraw')` 로 좁히고 그 사실을 테스트로 고정한다
+- [x] **6.5** 🔴 **확인이 M1 → M2 로 올리고, 그때부터 차단이 성립한다**
   - 파일: `test/integration/test_criteria_maturity.py`
   - ```python
     def test_confirmation_promotes_and_unlocks_blocking():
@@ -1457,7 +1461,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
     test('사람이 확인한 기준에는 그 표시가 없다', ...)
     ```
   - 🥇 **두 번째가 없으면 표시가 장식이 된다** — 모든 항목에 붙으면 아무도 안 읽는다
-- [ ] **6.7** 🔒 **성숙도 승격은 권한이다**
+- [x] **6.7** 🔒 **성숙도 승격은 권한이다**
   - 파일: `test/security/test_maturity_promotion_authority.py`
   - ```python
     @pytest.mark.security
@@ -1494,8 +1498,8 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
 - [x] **6.10** `src/application/use_cases/derive_observed_grounding.py`
   - 정기 Job. ⚠️ **`[[zero-firings-looks-like-idle]]`** — 0건 보고와 *"입력이 없다"* 가
     같은 로그가 되지 않게, **표본 수를 함께 로그한다**
-- [ ] **6.11** `src/application/use_cases/confirm_standard.py` + 철회
-- [ ] **6.12** 마이그레이션 `0103_standard_confirmations.sql` — 확인·철회 이력(append-only)
+- [x] **6.11** `src/application/use_cases/confirm_standard.py` + 철회 + **읽는 어댑터**
+- [x] **6.12** 마이그레이션 `0103_standard_confirmations.sql` — 확인·철회 이력(append-only)
   - ⚠️ **번호가 밀렸다**: `0102` 는 6.3 이 `observed_metric` 으로 썼다
 - [ ] **6.13** 확인 카드 표면 — `web/app/(app)/standards/confirm/`
   - 🔒 **저작 화면이 아니다.** 카드 하나 + ✓/✗ + *"나중에"*. D-1 을 기다리지 않는다
@@ -2425,6 +2429,47 @@ Phase 6 의 *"업종 기본값"* 어휘를 찾다가 도너 도메인에 **이�
 산문으로 두지 않고 `test/harness/test_grounding_plane_has_no_reader.py` 로 등재했다.
 어댑터가 생기면 빨개지고, 그때 **`observed` 는 가장 새것만 인정해야 한다**는 조건을
 그 메시지가 함께 말한다.
+
+#### 6.5/6.7/6.11/6.12 — 확인은 권한 발급이다, 그리고 철회가 그 짝이다
+
+🔴 **철회를 `DELETE` 로 할 수 없다** — `0101` 이 `REVOKE UPDATE, DELETE` 다. 그래서
+확인도 철회도 **사건**으로 쌓고(`0103`), *"지금 확인 상태인가"* 는 **읽는 쪽**이
+판단한다. 그 판단이 없으면 화면은 *"철회됨"* 을 그리는데 판정은 계속 M2 로 돈다 —
+증상이 원인과 안 닮는다.
+
+🔴 **그래서 읽는 어댑터를 여기서 만들었다.** 원래 Phase 9 것으로 등재해 뒀는데,
+6.5 의 *"철회하면 차단도 함께 닫힌다"* 를 재려면 실물이 있어야 했다 — `Maturity` 를
+손으로 만들어 비교하면 *"열거형이 열거형이다"* 를 재는 것이지 제품을 재는 것이 아니다.
+⇒ 방금 만든 `test_grounding_plane_has_no_reader.py` 가 **같은 세션에** 설계대로
+빨개졌고, 지시대로 지우고 `test_the_judge_has_no_caller.py` 로 좁혔다. 남은 공백은
+*"둘을 이어 부르는 곳"* 하나이고 그것이 Phase 9 다.
+
+🔒 **읽는 쪽에서 세 가지가 결정된다** — 셋 다 조용히 틀릴 수 있는 자리다:
+
+| 규칙 | 안 하면 |
+|---|---|
+| `confirmed` 는 최근 사건이 `confirm` 일 때만 | **철회가 아무 효력이 없다** |
+| `observed` 는 **가장 새것 하나만** | 옛 범위가 함께 남아 모델이 유리한 쪽을 고른다 |
+| `document` 는 **거절**(쪽 수 출처 없음) | 조용히 빼면 그 인용이 *"지어낸 근거"* 로 버려진다 |
+
+🔴 **6.4 를 위한 함정을 미리 적어 뒀다.** `decline`(*"나중에"*)을 같은 표에 더하면
+그것이 최신 사건이 되어 **확인해 둔 기준을 조용히 강등**시킨다 — 거절은 철회가 아니다.
+그 줄(`_SQL_LATEST_EVENT`)에 직접 적었고 6.4 항목에도 옮겼다.
+
+🔒 **포트를 셋으로 갈랐다** — `GroundingWriterPort`(M1 까지, 자동 Job) ·
+`StandardConfirmationPort`(M2, 사람) · `GroundingRepositoryPort`(읽기). 한 포트에 M1 과
+M2 를 함께 두면 **사람 없이 도는 Job 이 차단 권한을 발급**할 수 있다. 어댑터도
+갈랐다 — 그래야 `test_standards_writer_pg.py` 의 *"자동 writer 소스에 M2 종류가 없다"*
+센서가 계속 유효하다.
+
+⚠️ **인가 테스트에서 `psycopg.errors.X | Y` 는 `pytest.raises` 가 못 받는다**(TypeError).
+그리고 그것을 튜플로 고치는 대신 **`InsufficientPrivilege` + `match="row-level security"`**
+로 좁혔다 — 아무 예외나 받으면 FK·NOT NULL 에 막힌 것을 거부로 오독한다
+([[4xx-without-reaching-authz]]).
+
+⚠️ **허용 목록을 세 곳에 두지 않았다.** `actor_role` 에 CHECK 을 걸면 use case·RLS·CHECK
+셋이 되고 갱신 때 한 곳만 바뀌면 증상이 갈린다. 인가는 **use case 와 RLS** 가 소유하고
+그 컬럼은 감사 필드다([[sync-list-cannot-count-itself]]).
 
 ---
 

@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 
 from src.domain.entities.grounding import Grounding, GroundingKind
 from src.domain.errors import InvalidValue
+from src.domain.value_objects.maturity import Maturity
 
 
 @dataclass(frozen=True)
@@ -111,3 +112,23 @@ def verify_groundings(groundings: tuple[Grounding, ...], admitted: AdmittedGroun
     """
     for grounding in groundings:
         verify_grounding(grounding, admitted)
+
+
+def strongest_admitted_maturity(admitted: AdmittedGrounds) -> Maturity:
+    """이 집합이 허용하는 **가장 높은 성숙도** (PLAN_61 Phase 6.5).
+
+    🔴 **차단 가능 여부를 여기서 읽는다.** 확인이 철회되면 `admitted.confirmations` 가
+    비고, 그러면 이 값이 M2 아래로 내려가 `BLOCK` 게이트가 다시 강등된다 — 철회가
+    *효력*을 갖는 자리가 정확히 여기다.
+
+    🔒 비면 `M0` — *"판정하지 않는다"* 이지 실패가 아니다. 기준이 하나도 없는 매장이
+    이 제품의 기본 상태다.
+    """
+    best = Maturity.M0
+    if admitted.default_sources or admitted.observations:
+        best = Maturity.M1
+    if admitted.confirmations:
+        best = Maturity.M2
+    if admitted.documents:
+        best = Maturity.M3
+    return best
