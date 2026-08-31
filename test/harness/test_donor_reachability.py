@@ -164,10 +164,10 @@ _DELIBERATELY_UNUSED = {
 }
 
 _AWAITING_ENGINE_CUTOVER: dict[str, str] = {
-    # 🔴 **소유자가 없는 공백이다** (2026-08-31 정정). Phase 3 이 엔진을 세웠지만 `/tick` 의
-    # `GraphDriver` 자리에 꽂는 일은 **PLAN_61 의 어느 Phase 에도 없다.** 처음엔 "Phase 4"
-    # 라고 적었는데 그것은 내가 지어낸 라벨이었다 — Phase 4 의 작업 목록(4.1~4.6)은
-    # `WorkflowBinding`·resolver·마이그레이션뿐이고 composition 배선이 없다.
+    # 🔴 Phase 3 이 엔진을 세웠지만 `/tick` 의 `GraphDriver` 자리에 꽂는 일은 **PLAN_61
+    # Phase 9** 의 몫이다. 그 Phase 는 뒤늦게 생겼다 — 처음엔 여기 "Phase 4" 라고 적었는데
+    # 그것은 내가 지어낸 라벨이었고(Phase 4 는 `WorkflowBinding`·resolver·마이그레이션뿐이다),
+    # 계획서에 **소유자가 없는 공백**이었다. 사용자 결정으로 정식 Phase 가 됐다(2026-08-31).
     #
     # 🔒 **엔진이 도는 것을 아무도 본 적이 없다.** Phase 3 의 15건은 전부 대역
     #    (`FakeModelGateway`·`InMemorySaver`·손으로 쓴 센서/정책/outbox)이고 실 모델 호출은
@@ -175,8 +175,8 @@ _AWAITING_ENGINE_CUTOVER: dict[str, str] = {
     #
     # 🔒 도달 가능해지는 순간 이 두 줄을 지워라. 반대로 계획이 끝났는데 여기 남아 있으면
     #    *"엔진을 만들었는데 아무도 안 부른다"* 는 신호다([[readers-without-a-writer]]).
-    "src.infrastructure.agents.work_engine": "PLAN_61 §9 (/tick 전환 — 소유 Phase 미정)",
-    "src.infrastructure.agents.work_engine_judges": "PLAN_61 §9 (/tick 전환 — 소유 Phase 미정)",
+    "src.infrastructure.agents.work_engine": "PLAN_61 Phase 9 (/tick 전환)",
+    "src.infrastructure.agents.work_engine_judges": "PLAN_61 Phase 9 (/tick 전환)",
 }
 
 _MISC: dict[str, str] = {

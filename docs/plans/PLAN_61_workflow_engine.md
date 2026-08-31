@@ -1686,6 +1686,93 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
 
 ---
 
+### Phase 9 — `/tick` 이 이 엔진을 부른다 (제품 경로 전환)
+
+**Goal**: 점주의 매장에서 **실제로** 이 엔진이 돈다.
+**Status**: Pending · **선행 Phase 4·5·6** · 추정 10~16h
+
+> #### 🔴 왜 이 Phase 가 뒤늦게 생겼나
+>
+> 처음 계획에는 **없었다.** Phase 3 이 엔진을 세우고 미도달 센서가 *"우발적 dead code"* 로
+> 잡았을 때, 나는 공백 등재에 *"Phase 4 (/tick 배선)"* 라고 적었다 — **지어낸 라벨이었다.**
+> Phase 4 의 작업 목록(4.1~4.6)은 `WorkflowBinding`·resolver·마이그레이션뿐이고 composition
+> 배선이 없다. 사용자가 *"실제 agent 가 동작하는건 어떻게 확인하고 있니?"* 라고 물어서
+> 드러났다.
+>
+> 🔒 **엔진을 만드는 것과 제품이 그것을 부르는 것은 다른 일이다.** 계획서가 후자를 아무
+> Phase 에도 안 맡기면 *"다 끝났는데 아무도 안 부른다"* 로 끝난다([[readers-without-a-writer]]).
+>
+> 🥇 **중간 증거는 이미 있다.** `test/e2e/test_work_engine_live.py` 가 실 DeepSeek(게이트웨이
+> 경유)·실 Postgres 체크포인터로 노드 아홉을 관통시킨다(측정 2026-08-31: `deepseek-v4-flash`
+> · in 113 / out 59 tokens · 1141ms · `usage_provenance=measured`). 그것이 말하는 것은
+> *"엔진이 돈다"* 까지고, 이 Phase 가 말하는 것은 *"제품이 그것을 부른다"* 다.
+
+> #### ⚠️ 순서에 대해
+>
+> 번호는 9지만 **선행은 4·5·6 이다** — Phase 7(배포)·8(저작)과 **독립**이다. 4·5·6 이
+> 끝나면 7 보다 먼저 당겨도 된다. 실 판정자(5)와 실 기준(6) 없이 전환하면 스텁 판정이
+> 제품 경로에 서므로 그 셋만은 앞서야 한다.
+
+#### RED
+
+- [ ] **9.1** 🔒 배선 **전에** 스텁으로 도는 것을 막는다
+  - 파일: `test/security/test_work_engine_cutover_guard.py`
+  - ```python
+    @pytest.mark.security
+    def test_cutover_refuses_a_judge_that_never_calls_the_model():
+        """판정자 매핑이 비면 구동을 거부한다 — 조용히 PASS 를 내지 않는다."""
+    def test_cutover_refuses_an_unregistered_action_tool():
+        """`ActionBinding.tool_name` 이 도구 등록부에 없으면 조립이 죽는다."""
+    ```
+  - 🔴 두 번째가 핵심이다. 등록되지 않은 도구는 정책이 **언제나 DENY** 하고 엔진은
+    *"집행이 없었다"* 로 조용히 지나간다 — Phase 3 에서 기본값을 지운 이유와 같다
+    ([[hard-fail-default-needs-a-supplier]])
+- [ ] **9.2** `WorkflowBinding` 이 있는 run 만 이 엔진으로 간다
+  - 파일: `test/integration/test_tick_selects_the_work_engine.py`
+  - ```python
+    def test_a_bound_run_drives_the_work_engine(): ...
+    def test_an_unbound_capability_run_still_drives_the_donor_graph():
+        """🥇 기존 exe01·mon03 이 그대로 돈다 — 전환이 회귀가 되면 안 된다."""
+    ```
+- [ ] **9.3** 🔴 **실 run 하나가 관통한다** (라이브)
+  - 파일: `test/e2e/test_work_engine_tick_live.py` (`@pytest.mark.live`)
+  - 시드된 선언 → `/tick` → `graph_runs` 상태 전이 → 판정 행. 🔒 화면이 아니라 **컬럼으로**
+    판정한다([[graceful-degradation-hides-a-500]])
+
+#### GREEN
+
+- [ ] **9.4** `build_work_engine` 의 production 공급자 다섯
+  - `sensors` — 선언 관측(Phase 5·6 의 근거 평면을 읽는다)
+  - `compute_tools` — 결정론 계산. 🔒 **모델이 못 닿는다**
+  - `judges` — Phase 5 의 실 판정자
+  - `outbox` — 기존 `PostgresOutbox`
+  - `action` — 🔴 **등록부에 있는 도구여야 한다.** 새 도구면 `TOOL_SPECS` 에 함께 등재
+    (⚠️ [[sync-list-cannot-count-itself]] — 등록 자리가 하나가 아닐 수 있다. 먼저 센다)
+- [ ] **9.5** `build_agent_tick_driver` 가 binding 을 보고 그래프를 고른다
+  - 🔒 **도너 경로를 지우지 않는다.** `exe01`·`mon03` 은 binding 이 없으므로 그대로 간다
+  - 🔴 `AgentGraphDriver.stage_for` 에 `NEEDS_HUMAN` 을 잇는다 — Phase 3 이 그 값을 만들어
+    뒀지만 **받아 가는 쪽이 없다.** 안 이으면 사람을 기다리는 run 이 영원히 조용하다
+    ([[two-guards-cancel-each-other]])
+- [ ] **9.6** 미도달 등재에서 두 줄을 **지운다**
+  - `test/harness/test_donor_reachability._AWAITING_ENGINE_CUTOVER`
+  - 🥇 양방향 센서다 — 안 지우면 *"도달 가능한데 목록에 있다"* 로 빨개진다. **그것이 진척의 기록이다**
+
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p9.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p9.txt
+```
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && STORE_OS_LIVE_TESTS=1 uv run --env-file .env pytest -m live test/e2e/test_work_engine_live.py test/e2e/test_work_engine_tick_live.py
+```
+
+#### Quality Gate
+- [ ] 전체 `pytest` 통과 (composition 변경이므로 국소 실행으로 끝내지 않는다)
+- [ ] 기존 `exe01`·`mon03` run 이 **그대로 돈다**
+- [ ] 라이브 `/tick` run 하나가 `graph_runs` 컬럼으로 확인된다
+- [ ] `_AWAITING_ENGINE_CUTOVER` 가 **비었다**
+
+---
+
 ## 6. Risk Assessment
 
 | # | 리스크 | 확률 | 영향 | 완화 |
@@ -1728,6 +1815,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 6 | 🔴 **되돌리면 M2 이상이 사라져 차단이 함께 닫힌다.** 확인 이력은 append-only 라 남지만 그것을 읽는 코드가 없어진다 — 되돌리기 전에 **차단 중인 항목이 있는지 세라** |
 | 7 | 배포 use case 는 신규 — 조립에서 빼면 된다. 테이블은 남겨도 무해 |
 | 8 | 화면 제거. API 는 남는다. 🔴 **공백 등재 센서를 되살린다** |
+| 🔴 9 | **가장 위험한 롤백.** `build_agent_tick_driver` 에서 분기만 빼면 도너 경로로 돌아간다 — 그래서 도너 경로를 **지우지 않는 것**이 롤백 경로다. 미도달 등재 두 줄을 되살린다 |
 
 🔒 **모든 Phase 에서 `git checkout`/`git restore` 금지.** 이 레포는 그 명령으로 미커밋 세션 작업 전부를
 잃은 적이 있다. 되돌림은 원본을 변수에 담았다가 되쓰거나 파일 단위 revert 로 한다.
@@ -1747,8 +1835,11 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 6 | 🔴 **기준 부트스트랩** | Pending | 0% | 5 |
 | 7 | 배포 엔진 | Pending | 0% | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
+| 🔴 **9** | **`/tick` 전환 — 제품이 엔진을 부른다** | Pending | 0% | **4·5·6** (7·8 과 독립) |
 
-**Overall: ~40%** (Phase 0·1·2·3 / 8) · 추정 합계 **76~118h**
+**Overall: ~36%** (Phase 0·1·2·3 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
+
+🔴 **Phase 9 는 번호가 순서가 아니다** — 선행은 **4·5·6** 이고 7·8 과 독립이다. 4·5·6 이 끝나면 7 보다 먼저 당겨도 된다. 이 계획서의 다른 모든 Phase 는 번호가 곧 의존 순서다.
 
 🥇 **Phase 5 와 6 은 붙여서 한다.** 5 는 근거를 **읽는 쪽**, 6 은 **쓰는 쪽**이다.
 5 만 끝내고 멈추면 평면이 비어 있고, 화면은 *"아직 없습니다"* 를 그리는데 그것이 **정상 저하처럼 보인다.**
