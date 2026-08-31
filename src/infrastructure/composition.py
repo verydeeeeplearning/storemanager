@@ -3430,6 +3430,8 @@ def build_automation_provisioner(
     스케줄러 조립이 먼저 예외를 내므로 이 경로가 조용히 꺼진 채 배포되지 않는다.
     """
 
+    from src.infrastructure.catalog.industry_defaults import JsonIndustryDefaults
+    from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
     from src.infrastructure.persistence.tenant_scope import GucTenantScope
     from src.infrastructure.runtime.automation_provisioning import AutomationProvisioner
 
@@ -3457,6 +3459,11 @@ def build_automation_provisioner(
         admin_factory=cast(Any, admin_factory),
         scope_for=GucTenantScope,
         credential_version="provisioned-v1",
+        # 🔒 기준 부트스트랩도 **service-role** 로 쓴다 (PLAN_61 P6.9). 선언 INSERT 정책은
+        #    `f02_has_store_role` 을 요구하는데 프로비저너에는 행위자가 없다 — 주체 발급이
+        #    service-role 인 것과 같은 이유다.
+        catalog=JsonIndustryDefaults(),
+        standards_writer=PostgresStandardsWriter(cast(Any, admin_factory)),
     )
 
 

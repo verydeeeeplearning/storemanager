@@ -1478,14 +1478,17 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
   - 어댑터 `src/infrastructure/catalog/industry_defaults.py` + 데이터 `src/infrastructure/data/industry_defaults/cafe.json`
   - 🔒 카탈로그는 **데이터**다. `src/infrastructure/data/industry_defaults/<slug>.json` 에 두고
     도메인은 그것을 읽는 포트만 안다 — 도메인에 값이 박히면 업종을 늘릴 때 코드를 고친다
-- [ ] **6.9** `src/application/use_cases/bootstrap_standards.py`
+- [x] **6.9** `src/application/use_cases/bootstrap_standards.py` + writer 어댑터 + 프로비저너 배선
   - ```python
     def bootstrap_standards(
         *, tenant_id: str, store_id: str, industry: str,
-        catalog: IndustryDefaultsPort, repo: WorkPlanRepositoryPort,
+        catalog: IndustryDefaultsPort, writer: WorkPlanWriterPort,
     ) -> tuple[str, ...]:
         """신규 매장에 업종 기본값을 provisional=True 로 심는다. 반환 = 심은 item_id."""
     ```
+  - 🔴 **`repo` 가 아니라 새 포트 `WorkPlanWriterPort` 다.** `WorkPlanRepositoryPort` 는
+    읽기 포트이고(`find`·`find_pinned`), 거기에 쓰기를 얹으면 읽기만 필요한 소비자가
+    쓰기 권한을 함께 얻는다 — 그 권한은 아무도 안 쓰는 동안 조용히 넓은 채로 남는다
   - ⚠️ **`AutomationProvisioner` 옆에 붙인다** — PLAN_60 이 만든 그 자리가 *"활성 매장마다 기본을
     수렴시키는"* 곳이다. 새 진입점을 만들면 둘 중 하나만 도는 날이 온다
 - [ ] **6.10** `src/application/use_cases/derive_observed_grounding.py`
@@ -2306,10 +2309,22 @@ Phase 6 의 *"업종 기본값"* 어휘를 찾다가 도너 도메인에 **이�
     포트    src/domain/interfaces/ports/work_plan.py            — IndustryDefaultsPort
     어댑터  src/infrastructure/catalog/industry_defaults.py    — JSON 을 읽는다
 
-🥇 **카탈로그가 스스로 다음 성숙도의 입력을 만든다.** D-3(위생 수치)을 기다리지
-않기 위해 *임계값* 대신 *기록*을 요구하는 항목을 넣었다 — `close_fridge_log`
-(*"냉장고 온도를 적어 주세요"*, `text` 증빙). 그 기록이 쌓이면 6.3 이 `OBSERVED`
-근거(`lo`·`hi`·`n`·`window`)를 만든다. *"쓰면서 기준이 자란다"* 가 항목 하나로 실현된다.
+🥇 **임계값 대신 기록을 요구하는 항목을 넣었다.** D-3(위생 수치)을 기다리지 않기
+위해서다 — `close_fridge_log`(*"냉장고 온도를 적어 주세요"*, `text` 증빙).
+
+🔴 **정정 (2026-08-31, 6.3 착수 중 실측).** 이 자리에 원래 *"그 기록이 쌓이면 6.3 이
+`OBSERVED` 근거를 만든다"* 라고 적었는데 **그럴 수 없다.** `operation_item_evidence`
+에는 **값 컬럼이 없다** — 증빙 내용은 `evidence_ref` 뒤에 있고 표에는 참조와
+`content_sha256` 만 남는다. 즉 온도 숫자를 넣을 자리가 아직 **없다.**
+
+⇒ 6.3 의 첫 `OBSERVED` 는 **값이 아니라 시각**으로 간다. 제품이 실제로 쓰는 항목별
+수치 계열은 `operation_session_items.submitted_at` × `operation_sessions.due_at` 에서
+나오는 **기한 대비 분** 하나뿐이다(실측). *"이 매장은 평소 마감 점검을 기한 10분
+전쯤 한다"* 가 첫 M1 관측이 된다 — 6.3 의 단언 넷은 그대로 성립한다.
+
+⚠️ 값 계열(온도 등)은 **넣을 자리를 만드는 것이 먼저**다. 산문으로 약속하지 않고
+공백으로 등재했다 — 그것을 만들지 않으면 카탈로그의 *기록* 항목은 영원히 M1 을
+못 만든다([[readers-without-a-writer]] 의 반대 모양).
 
 ⚠️ **"지원 업종" 의 정의가 레포에 없다**(실측: `biz_type` 은 제약 없는 `text`).
 그대로 *"지원 업종마다 기준이 있다"* 를 쓰면 **카탈로그가 스스로를 정의하는 순환**이
@@ -2318,6 +2333,48 @@ Phase 6 의 *"업종 기본값"* 어휘를 찾다가 도너 도메인에 **이�
 
 🥇 뮤테이션 3건 전부 1건씩 빨개졌다: `can_block()`→True(**Q5**) · 모르는 업종에
 예외 · 파일명·내용 불일치 검사 제거.
+
+#### 6.9 — 쓰는 쪽이 생겼다, 그리고 그것이 두 가지를 드러냈다
+
+🔴 **등록 폼이 업종을 받지 않는다** (실측). `onboarding.create_store` 는
+`name`·`address` 만 쓴다 — 즉 **제품으로 만든 매장은 `biz_type` 이 전부 NULL** 이고
+부트스트랩이 심을 것이 없다. 그것을 그냥 *"기준 0건"* 으로 두면
+*"심을 대상이 없었다"* 와 같은 로그가 된다([[zero-firings-looks-like-idle]]).
+⇒ `ProvisioningReport` 가 `standards` 와 `stores_without_industry` 를 **갈라서** 낸다.
+
+⚠️ **업종 입력을 어디서 받을지는 이 계획의 것이 아니다** — 등록 화면의
+정보구조는 기획(황동건)의 결정이다. 여기서는 **측정값을 보고로 내는 것까지**
+하고, 그 공백을 테스트로 등재했다
+(`test_an_active_store_without_an_industry_is_counted_not_silent`).
+
+🔴 **제품이 저장하는 값과 카탈로그 이름이 다르다.** 시연 시드는 `'카페'` 를
+넣는데 파일명은 `cafe.json` 이다. 이어 주지 않으면 부트스트랩이 **조용히
+아무것도 안 심는다.** 별칭은 **데이터 파일이 소유**한다(`"aliases"`) — 코드에
+박으면 업종을 늘릴 때마다 개발자가 필요해진다. 둘이 같은 별칭을 주장하면
+거부한다 — 조용히 한쪽을 고르면 어느 쪽이 이기는지 아무도 모른다.
+
+🥇 **수렴의 메커니즘은 `ON CONFLICT` 가 아니라 결정론적 id 다.**
+`work_item_groundings` 에는 `(template, version, item, kind)` UNIQUE 가 **없다**
+(한 항목이 근거를 여럿 가져야 하기 때문이다). 행 수만 세는 테스트는 그 사실을
+못 잡아서, id 를 랜덤으로 바꾸면 **매분 도는 Job 이 근거를 매분 늘린다.**
+→ `test_replanting_reuses_the_same_grounding_id` 가 id 자체를 비교한다.
+
+🔒 **`default` 근거는 임시 기준에만 붙인다.** 사람이 저작한 항목(Phase 8)은
+`default_source` 가 없어서, 전부에 붙이면 DB 의 `..._default_complete` CHECK 가
+**심기 전체**를 거부한다 — 저작 경로가 이 writer 를 재사용할 수 없게 된다.
+반대 방향(근거 없는 임시 기준)은 도메인이 생성 시점에 이미 막는다.
+
+🔒 **의존을 기본값 `None` 으로 두지 않았다**([[hard-fail-default-needs-a-supplier]]).
+그랬다면 조립에서 빠뜨린 것이 *"미설정"* 이 아니라 **동작**(= 영원히 아무것도
+안 심음)이 되고 증상은 침묵이다. 필수로 두자 조립 지점 3곳이 그 자리에서
+빨개졌다 — 그것이 목적이다.
+
+🔴 **센서 교체.** 5.16 이 등재한 `test_grounding_plane_has_no_writer.py` 가 설계대로
+빨개졌고(writer 를 이름까지 집어서), 그 지시를 이행해 지우고
+`test/integration/test_standards_writer_pg.py` (6건)로 바꿨다.
+그중 가장 중요한 것은 **권한 경계**다 — 이 자동 경로는 `confirmed`(M2 = 차단
+권한)를 심을 수 없어야 한다. DB 와 소스 양쪽에서 쟀다
+(DB 만 보면 *"이번 입력엔 마침 없었다"* 로도 통과한다).
 
 ---
 

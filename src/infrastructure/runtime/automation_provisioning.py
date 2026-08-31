@@ -50,7 +50,12 @@ from uuid import NAMESPACE_URL, uuid5
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from src.domain.interfaces.ports import TriggerKind
+from src.application.use_cases.bootstrap_standards import bootstrap_standards
+from src.domain.interfaces.ports import (
+    IndustryDefaultsPort,
+    TriggerKind,
+    WorkPlanWriterPort,
+)
 from src.domain.services.default_automations import (
     DEFAULT_AUTOMATIONS,
     DefaultAutomation,
@@ -89,6 +94,13 @@ class ProvisioningReport:
     tenants: int
     principals: int
     automations: int
+    #: 이번 순회에 심은 **기준 항목** 수 (PLAN_61 P6.9).
+    standards: int
+    #: 🔴 업종을 모르는 활성 매장 수. **0 이 아닌 것이 정상**이다 — 등록 폼이 업종을
+    #: 받지 않으므로(`onboarding.create_store` 실측) 제품으로 만든 매장은 전부 여기 센다.
+    #: 이 숫자를 안 내면 *"기준 0건"* 과 *"심을 대상이 없었다"* 가 같은 로그가 된다
+    #: ([[zero-firings-looks-like-idle]]).
+    stores_without_industry: int
     errors: tuple[str, ...]
 
     def as_dict(self) -> dict[str, object]:
@@ -96,6 +108,8 @@ class ProvisioningReport:
             "tenants": self.tenants,
             "principals": self.principals,
             "automations": self.automations,
+            "standards": self.standards,
+            "stores_without_industry": self.stores_without_industry,
             "errors": list(self.errors),
         }
 
@@ -111,6 +125,10 @@ class AutomationProvisioner:
     """service-role 커넥션 — `proactive_service_principals` 를 쓴다."""
     scope_for: Callable[[str], Any]
     credential_version: str
+    catalog: IndustryDefaultsPort
+    """업종 기본값 카탈로그 (PLAN_61 P6.9)."""
+    standards_writer: WorkPlanWriterPort
+    """선언·근거를 심는 쪽. 🔒 **service-role 커넥션이다** — 부트스트랩에는 행위자가 없다."""
     defaults: tuple[DefaultAutomation, ...] = DEFAULT_AUTOMATIONS
 
     def provision_once(self) -> dict[str, object]:
@@ -118,12 +136,17 @@ class AutomationProvisioner:
         tenants = list(self.tenant_ids())
         principals = 0
         automations = 0
+        standards = 0
+        blind = 0
         errors: list[str] = []
         for tenant_id in tenants:
             try:
                 made_principal, principal_id = self._ensure_principal(tenant_id)
                 principals += made_principal
                 automations += self._ensure_automations(tenant_id, principal_id)
+                planted, unknown = self._ensure_standards(tenant_id)
+                standards += planted
+                blind += unknown
             except Exception as exc:  # noqa: BLE001 — 테넌트 격리(부분 실패가 순회를 막지 않게)
                 _log.warning(
                     "자동화 프로비저닝 테넌트 격리 실패(건너뜀) %s — %s",
@@ -135,6 +158,8 @@ class AutomationProvisioner:
             tenants=len(tenants),
             principals=principals,
             automations=automations,
+            standards=standards,
+            stores_without_industry=blind,
             errors=tuple(errors),
         ).as_dict()
 
@@ -193,6 +218,55 @@ class AutomationProvisioner:
                             default=default,
                         )
         return made
+
+    def _ensure_standards(self, tenant_id: str) -> tuple[int, int]:
+        """활성 매장마다 업종 기본값을 **수렴**시킨다 (PLAN_61 P6.9).
+
+        반환 = (심은 항목 수, 업종을 모르는 매장 수).
+
+        🔴 **둘째 값을 함께 돌려주는 이유.** 등록 폼은 업종을 받지 않는다
+        (`onboarding.create_store` 는 이름·주소만 쓴다 — 2026-08-31 실측). 그래서 제품으로
+        만든 매장은 `biz_type` 이 NULL 이고 심을 것이 없다. 그 상태에서 *"기준 0건"* 만
+        내면 *"심을 대상이 없었다"* 와 구별되지 않는다([[zero-firings-looks-like-idle]]).
+
+        ⚠️ **열거는 `app`+RLS, 쓰기는 service-role 이다.** `_ensure_principal` 과 같은
+        비대칭이고 이유도 같다 — 선언 INSERT 정책은 행위자를 요구하는데 여기엔 없다.
+        """
+        scope = self.scope_for(tenant_id)
+        with self.app_factory() as conn:
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT id::text AS id, biz_type FROM stores "
+                    "WHERE tenant_id=%s AND onboarding_state=%s ORDER BY id",
+                    (tenant_id, _ACTIVE_STORE_STATE),
+                )
+                stores = [(str(row["id"]), row["biz_type"]) for row in cur.fetchall()]
+
+        planted = 0
+        unknown = 0
+        for store_id, biz_type in stores:
+            items = (
+                bootstrap_standards(
+                    tenant_id=tenant_id,
+                    store_id=store_id,
+                    industry=biz_type,
+                    catalog=self.catalog,
+                    writer=self.standards_writer,
+                )
+                if biz_type
+                else ()
+            )
+            planted += len(items)
+            unknown += 0 if items else 1
+        if unknown:
+            _log.info(
+                "업종 기본값: 활성 매장 %d 중 %d 곳은 업종을 몰라 건너뛴다 (tenant=%s)",
+                len(stores),
+                unknown,
+                tenant_id,
+            )
+        return planted, unknown
 
     @staticmethod
     def _insert_default(

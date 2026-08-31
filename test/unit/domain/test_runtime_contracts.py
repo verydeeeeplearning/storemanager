@@ -45,6 +45,9 @@ def test_runtime_contract_names_exist():
         # PLAN_61 Phase 6.8: 업종 기본값 카탈로그. 🔒 값이 어디에 있는지는 어댑터가 알고
         # 도메인은 이 포트만 안다 — 값이 코드에 박히면 업종을 늘릴 때 개발자가 필요해진다.
         "IndustryDefaultsPort",
+        # PLAN_61 Phase 6.9: 선언·근거를 심는 쪽. 🔴 **읽는 포트와 갈라 둔다** —
+        # 읽기만 필요한 소비자가 쓰기 권한을 함께 얻으면 그 권한은 조용히 넓게 남는다.
+        "WorkPlanWriterPort",
         "Checkpointer",
         "ModelGatewayPort",
         "ModelBudgetLedger",
@@ -199,6 +202,9 @@ def test_fd2_run_context_substrate_contracts():
     #    하고(기준 0 이 정상 상태다), 그 관용이 사라지면 신규 매장 등록이 fail-closed 된다.
     assert hasattr(ports.IndustryDefaultsPort, "supported_industries")
     assert hasattr(ports.IndustryDefaultsPort, "load")
+    # 🔒 선언과 근거는 **한 호출**이다. 갈라 두면 선언만 있고 근거가 없는 항목이 생기고,
+    #    그것은 화면에 보이는데 아무 말도 못 하는 M0 항목이 된다.
+    assert hasattr(ports.WorkPlanWriterPort, "plant")
     # Observation: sense 산출 DTO.
     assert is_dataclass(ports.Observation)
     assert {"capability", "summary_ref", "signals"} <= {f.name for f in fields(ports.Observation)}

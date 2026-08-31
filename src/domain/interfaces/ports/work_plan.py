@@ -85,3 +85,22 @@ class IndustryDefaultsPort(Protocol):
     def load(self, industry: str) -> tuple[IndustryDefault, ...]:
         """그 업종의 기본 항목 전부. 모르는 업종이면 **빈 튜플**."""
         ...
+
+
+@runtime_checkable
+class WorkPlanWriterPort(Protocol):
+    """선언과 그 근거를 **함께** 심는다 (PLAN_61 Phase 6.9).
+
+    🔴 **읽는 포트와 갈라 둔 이유.** `WorkPlanRepositoryPort` 는 *"그 층위에 선언이 있는가"*
+    만 답한다. 거기에 쓰기를 얹으면 읽기만 필요한 소비자가 쓰기 권한을 함께 얻고, 그
+    권한은 아무도 안 쓰는 동안 조용히 넓은 채로 남는다.
+
+    🔒 **선언과 근거는 한 트랜잭션이다.** 갈라 쓰면 선언은 있는데 근거가 없는 상태가
+    생기고, 그러면 그 항목은 M0 라 판정에 못 쓰인다 — 화면에는 보이는데 아무 말도 안 하는
+    항목이 된다. 그 증상은 *"에이전트가 조용하다"* 로 보여 원인과 닮지 않는다
+    ([[zero-firings-looks-like-idle]]).
+    """
+
+    def plant(self, plan: WorkPlan) -> tuple[str, ...]:
+        """이미 있으면 아무것도 하지 않는다(**수렴**). 반환 = 그 선언의 `item_id` 전부."""
+        ...

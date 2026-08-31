@@ -169,6 +169,7 @@ from src.domain.interfaces.ports.work_plan import (
     GroundingRepositoryPort,
     IndustryDefaultsPort,
     WorkPlanRepositoryPort,
+    WorkPlanWriterPort,
 )
 from src.domain.interfaces.ports.workflow import WorkflowBinding
 from src.domain.value_objects.driver_data import (
@@ -284,6 +285,7 @@ __all__ = [
     "GroundingRepositoryPort",
     "IndustryDefaultsPort",
     "WorkPlanRepositoryPort",
+    "WorkPlanWriterPort",
     "WorkflowBinding",
     "RunStateStore",
     "RunTransition",

@@ -1,6 +1,8 @@
 {
   "industry": "cafe",
   "note": "PLAN_61 Phase 6.8 — 업종 기본값. 근거는 DEFAULT(M1)이라 아무것도 못 막는다(Q5). 임계 수치는 여기 없다(§3.2 D-3) — 대신 '기록'을 요구해 OBSERVED 근거가 자라게 한다(6.3).",
+  "aliases": ["카페", "커피전문점", "coffee"],
+  "alias_note": "제품이 `stores.biz_type` 에 실제로 넣는 값이다. 시연 시드는 '카페' 를 넣는다 — 별칭을 코드에 박으면 업종을 늘릴 때마다 개발자가 필요해진다.",
   "plans": [
     {
       "operation_kind": "open",

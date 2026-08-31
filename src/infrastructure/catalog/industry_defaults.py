@@ -20,6 +20,11 @@ from src.domain.value_objects.industry_default import IndustryDefault
 _DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "industry_defaults"
 
 
+def _key(value: str) -> str:
+    """조회 키. 🔒 `stores.biz_type` 은 사람이 넣은 값이라 공백·대소문자가 흔들린다."""
+    return value.strip().casefold()
+
+
 @lru_cache(maxsize=1)
 def _catalog() -> dict[str, tuple[IndustryDefault, ...]]:
     """디스크를 한 번만 읽는다. 🔒 파일은 배포 시점에 고정이라 재읽을 이유가 없다."""
@@ -53,6 +58,29 @@ def _catalog() -> dict[str, tuple[IndustryDefault, ...]]:
     return out
 
 
+@lru_cache(maxsize=1)
+def _alias_index() -> dict[str, str]:
+    """별칭 -> 정본. 🔴 **제품이 쓰는 값이 정본과 다르다.**
+
+    `stores.biz_type` 에 실제로 들어가는 값은 한글(`'카페'`)이고 카탈로그 파일명은
+    `cafe.json` 이다. 이어 주지 않으면 부트스트랩이 **조용히 아무것도 안 심고**, 그
+    증상은 오류가 아니라 *"기준이 아직 없습니다"* 라 정상 저하와 구별되지 않는다
+    ([[zero-firings-looks-like-idle]]).
+
+    🔒 별칭은 **데이터 파일**이 소유한다 — 코드에 박으면 업종을 늘릴 때 개발자가 필요하다.
+    """
+    index: dict[str, str] = {}
+    for path in sorted(_DATA_DIR.glob("*.json")):
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        industry = str(raw["industry"])
+        for name in (industry, *(str(a) for a in raw.get("aliases", ()))):
+            owner = index.setdefault(_key(name), industry)
+            if owner != industry:
+                # 🔴 두 업종이 같은 별칭을 주장하면 **어느 쪽이 이기는지 아무도 모른다.**
+                raise ValueError(f"업종 별칭이 겹친다: {name!r} <- {owner!r}, {industry!r}")
+    return index
+
+
 class JsonIndustryDefaults:
     """`IndustryDefaultsPort` 구현. 데이터 파일 하나가 업종 하나다."""
 
@@ -65,4 +93,5 @@ class JsonIndustryDefaults:
         기준이 0인 것이 이 제품의 정상 상태(M0)이므로, 여기서 예외를 던지면 아직
         카탈로그가 없는 업종의 매장 등록이 통째로 fail-closed 된다.
         """
-        return _catalog().get(industry, ())
+        canonical = _alias_index().get(_key(industry))
+        return _catalog().get(canonical, ()) if canonical else ()

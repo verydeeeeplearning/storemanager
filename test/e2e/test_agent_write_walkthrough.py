@@ -35,8 +35,10 @@ import pytest
 from psycopg.types.json import Jsonb
 from src.application.automations.create_automation_run import AutomationEventWorker
 from src.domain.services.default_automations import DEFAULT_AUTOMATIONS, default_automation_id
+from src.infrastructure.catalog.industry_defaults import JsonIndustryDefaults
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.kernel.run_queue import PostgresRunQueue
+from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
 from src.infrastructure.runtime.automation_provisioning import AutomationProvisioner
@@ -113,6 +115,8 @@ def _provision(tenant_id: str, app_conn_factory: Any, admin_conn_factory: Any) -
         admin_factory=admin_conn_factory,
         scope_for=GucTenantScope,
         credential_version="provisioned-v1",
+        catalog=JsonIndustryDefaults(),
+        standards_writer=PostgresStandardsWriter(admin_conn_factory),
     ).provision_once()
 
 

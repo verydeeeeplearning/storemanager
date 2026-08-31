@@ -17,15 +17,25 @@ from typing import Any
 
 import pytest
 from src.domain.value_objects.industry_default import IndustryDefault
-from src.infrastructure.catalog.industry_defaults import JsonIndustryDefaults, _catalog
+from src.infrastructure.catalog.industry_defaults import (
+    JsonIndustryDefaults,
+    _alias_index,
+    _catalog,
+)
 
 
 @pytest.fixture(autouse=True)
 def _fresh_cache() -> Any:
-    """🔒 `lru_cache` 가 테스트 사이에 새면 뒤 테스트가 앞 테스트의 디스크를 본다."""
-    _catalog.cache_clear()
+    """🔒 `lru_cache` 가 테스트 사이에 새면 뒤 테스트가 앞 테스트의 디스크를 본다.
+
+    ⚠️ **캐시가 둘이다.** 별칭 색인을 빠뜨리면 `_DATA_DIR` 을 갈아끼운 테스트가 **앞
+    테스트의 별칭**으로 조회한다 — 그 오염은 실행 순서에 따라만 보여 플레이크가 된다.
+    """
+    for cache in (_catalog, _alias_index):
+        cache.cache_clear()
     yield
-    _catalog.cache_clear()
+    for cache in (_catalog, _alias_index):
+        cache.cache_clear()
 
 
 def test_an_unknown_industry_is_empty_not_an_error() -> None:
@@ -117,3 +127,33 @@ def test_the_adapter_satisfies_the_port() -> None:
     from src.domain.interfaces.ports import IndustryDefaultsPort
 
     assert isinstance(JsonIndustryDefaults(), IndustryDefaultsPort)
+
+
+def test_the_value_the_product_actually_stores_resolves(monkeypatch: Any) -> None:
+    """🔴 **제품이 쓰는 값과 카탈로그 이름이 다르다.**
+
+    `stores.biz_type` 에 실제로 들어가는 값은 한글(`'카페'` — 시연 시드 실측)이고 파일명은
+    `cafe.json` 이다. 이어 주지 않으면 부트스트랩이 조용히 아무것도 안 심는다.
+    """
+    adapter = JsonIndustryDefaults()
+
+    assert adapter.load("카페"), "제품이 저장하는 값으로 기본값을 못 찾는다"
+    assert adapter.load("  Cafe  ") == adapter.load("cafe"), "공백·대소문자가 조회를 가른다"
+    assert adapter.load("점집") == ()
+
+
+def test_two_industries_cannot_claim_the_same_alias(tmp_path: Path, monkeypatch: Any) -> None:
+    """🔴 겹치면 **어느 쪽이 이기는지 아무도 모른다** — 조용히 한쪽을 고르지 않는다."""
+    for name in ("cafe", "bakery"):
+        (tmp_path / f"{name}.json").write_text(
+            json.dumps({"industry": name, "aliases": ["카페"], "plans": []}), encoding="utf-8"
+        )
+    monkeypatch.setattr("src.infrastructure.catalog.industry_defaults._DATA_DIR", tmp_path)
+
+    with pytest.raises(ValueError, match="별칭이 겹친다"):
+        JsonIndustryDefaults().load("카페")
+
+
+def test_supported_industries_lists_canonical_names_only() -> None:
+    """🔒 별칭은 **조회용**이지 이름이 아니다. 목록에 새면 화면이 같은 업종을 넷으로 센다."""
+    assert JsonIndustryDefaults().supported_industries() == ("cafe",)
