@@ -1893,9 +1893,15 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 
 **Overall: ~97%** (Phase 0~7·9 완료 / Phase 8 은 `8.5` 만 **D-1 대기**) · 추정 합계 **86~134h**
 
-🔴 **Phase 9 가 닫은 것은 "제품이 부른다" 까지다.** 실제로 *돌게* 하려면 **결속을 실은 run 을
-만드는 주기 생산자**가 필요한데 그것은 계획서 9.x 어디에도 없다 — 공백 셋을
-`test/harness/test_work_engine_context_gaps.py` 가 등재한다(§10 참조).
+✅ **주기 생산자까지 닫혔다 (2026-09-01).** Phase 9 직후에는 *"부르면 간다"* 만 있고
+*"부른다"* 가 없었다 — 결속을 실은 run 을 만드는 production 코드가 0건이라 엔진이 제품에서
+한 번도 돌지 않았다. 그 자리는 **이미 계획서 안에 있었다**: `4.6` 이 `automation_registry` 에
+`workflow_template_id`·`workflow_version` 을 더하며 *"등록부가 capability 대신 워크플로
+인스턴스를 가리킬 수 있다"* 라고 적어 놓고, 그 두 칸을 **읽는 쪽을 만들지 않았다.**
+`run_factory._binding_from_cursor` 가 그것을 읽어 결속으로 옮긴다. 자세한 것은 §10 마지막 항.
+
+🔴 **남은 공백은 둘이다** — 게이트 위반 평가기와 승인 행 생산자.
+`test/harness/test_work_engine_context_gaps.py` 가 계속 등재한다(§10 참조).
 
 🔴 **Phase 9 는 번호가 순서가 아니다** — 선행은 **4·5·6** 이고 7·8 과 독립이다. 4·5·6 이 끝나면 7 보다 먼저 당겨도 된다. 이 계획서의 다른 모든 Phase 는 번호가 곧 의존 순서다.
 
@@ -2925,6 +2931,60 @@ citable 기준으로 통과시키면 생성자가 `InvalidValue` 를 내고 그 
 |---|---|---|
 | `violated` 게이트 평가기 | **위험** — 법정 게이트가 경고조차 안 뜬다 | `test_nothing_supplies_a_non_empty_gate_violation_list` |
 | `approval_ref` 생산자 | 안전 — `act` 가 적재를 안 한다 | `test_nothing_creates_the_approval_row_the_engine_would_need` |
-| **결속 run 주기 생산자** | **엔진이 제품에서 한 번도 안 돈다** | `test_nothing_in_production_creates_a_bound_run_yet` |
+| ~~결속 run 주기 생산자~~ | ✅ **닫힘 (2026-09-01)** — 아래 항 | 센서 제거 · 동작 검증으로 대체 |
 
-⚠️ 셋째가 가장 크다 — Phase 9 는 *"부르면 간다"* 를 배선했고, *"부른다"* 는 아직 없다.
+⚠️ 셋째가 가장 컸다 — Phase 9 는 *"부르면 간다"* 를 배선했고 *"부른다"* 가 없었다.
+
+---
+
+### 주기 생산자 — **계획서가 이미 그 자리를 지정해 두었다** (2026-09-01)
+
+#### 🔴 내가 이것을 "사용자 결정" 이라고 불렀다. 틀렸다
+
+Phase 9 를 닫으며 이 공백을 *"어느 권한으로 만드는가를 정해야 하니 범위 판단"* 으로 미뤘다.
+그런데 열어 보니 **둘 다 이미 답이 있었다**:
+
+| 내가 물어야 한다고 적은 것 | 실제로 어디에 답이 있었나 |
+|---|---|
+| 어느 권한으로 만드는가 | `automation_scheduler.py` 머리말 — *"자율 run 은 **서비스 주체**가 소유해야 하고, 이 경로가 그것이다"* |
+| 큐의 claim 술어가 통과시키는가 | `run_queue.py:103` — 특별 취급은 `product_preparation` **하나뿐**이다 |
+| 어디에 붙이는가 | `4.6` 이 만든 `automation_registry` 의 두 칸 |
+
+🥇 [[plan-says-it-before-you-call-it-a-decision]] 의 정확한 재발이다 — **작업이 클수록
+"이건 사용자 결정" 이 자연스럽게 붙고, 그 라벨이 규칙(범위는 사용자의 것)을 회피 경로로
+바꾼다.** 판별법: *"계획서와 소스를 열어 봤는가."* 이번엔 안 열고 라벨부터 붙였다.
+
+#### ⚠️ 그래도 경계는 있다 — 배관은 내 것, 카탈로그는 아니다
+
+만든 것: *"등록부 행이 선언을 가리키면 결속 run 이 된다."*
+**안 만든 것**: *"어느 매장이 어떤 주기로 그런 행을 갖는가."* 후자는 업종별 기본 자동화
+카탈로그이고 그것은 제품 판단이다(`D-3` 과 같은 결).
+
+#### 🔒 패턴은 저장하지 않고 **선언에서 파생**한다
+
+`WorkflowBinding.pattern_id` 를 담는 컬럼은 없다(`operation_templates` 실측). 등록부에
+복제해 두면 선언을 역산 앵커로 고치는 날 등록부만 `P1` 로 남아 **둘이 조용히 갈린다.**
+규칙의 출처는 두 곳이 같은 말을 한다 — 계획서 §2.2 표와 `work_plan.py` 의 enum 주석
+(`# 시계 — P1` · `# 목표일 역산 — P3`). `src/domain/services/workflow_pattern.py` 는
+그것을 옮긴 것이다. `EVENT` 는 패턴 주석이 없으므로 **기본값이 아니라 거절**이다.
+
+#### 🔴 RLS 가 세 번째로 같은 자리에서 막았다
+
+`operation_templates_read` 는 `app.f02_has_store_role(store_id, …)` 를 요구하는데 자율 run
+의 주체는 platform service account 라 **어떤 매장 역할도 없다.** app 역할로 읽으면 언제나
+0행이고, 0행은 *"선언이 없다"* 와 글자 하나 다르지 않다.
+
+정의자 권한 함수 하나로 풀었다(`0106`, `app.f61_declaration_shape`). 폭을 셋으로 잘랐다:
+**① 테넌트를 인자가 아니라 GUC 로 묶는다**(인자로 받으면 그 함수가 곧 cross-tenant
+판독기다) **② 돌려주는 것은 모양 셋뿐**(항목 라벨·기준 문장은 안 나간다) **③ `STABLE`.**
+
+#### 🥇 라이브가 **컬럼으로** 확인해 준 것
+
+    authority=automation · role=platform_service_account · pattern=P1
+    reason=needs_confirmation · status=completed · model.turn=1
+
+같은 표에 `model.turn=0` 인 옛 run 이 남아 있어 그 단언이 실제로 판별한다는 것까지 보였다
+([[same-terminal-value-two-paths]]).
+
+⚠️ 자동화 run 은 주체가 달라 **정책 스냅샷이 다르다** — 그래서 통합(claim 가능한가)과
+라이브(엔진까지 가는가)를 **둘 다** 남겼다([[fakes-cannot-say-it-runs]]).

@@ -233,6 +233,122 @@ def test_a_bound_run_is_driven_by_the_work_engine_through_tick(seeded: tuple[str
     )
 
 
+def test_an_automation_creates_the_bound_run_and_it_rides_the_engine(
+    seeded: tuple[str, str],
+) -> None:
+    """🔴 **주기 생산자 쪽 끝.** 등록부 한 줄이 결속 run 을 만들고, 그것이 엔진까지 간다.
+
+    위 테스트는 결속 run 을 **손으로** 만들었다. 제품에서 그것을 만드는 것은 자동화이고,
+    자동화 run 은 다른 주체(`platform_service_account`)라 **정책 스냅샷이 다르다** —
+    도구 집합·예산이 갈리면 엔진 조립이 여기서만 죽는다([[fakes-cannot-say-it-runs]]).
+
+    🥇 그래서 둘 다 필요하다: 저기는 *"엔진이 도는가"*, 여기는 *"제품이 그것을 켜는가"*.
+    """
+    from datetime import timedelta
+
+    from src.application.automations.create_automation_run import (
+        AutomationTriggerEvent,
+        create_automation_run,
+    )
+    from src.infrastructure.composition import (
+        build_runtime_policy_provider,
+        build_runtime_tool_registry,
+    )
+    from src.infrastructure.kernel.run_queue import PostgresRunQueue
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+    from src.infrastructure.runtime.automation_worker import (
+        PostgresPlatformServicePrincipalResolver,
+    )
+    from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
+
+    template_id, store_id = seeded
+    automation_id = str(uuid.uuid4())
+    with _admin() as conn, conn.transaction():
+        # 🔒 **기존 행을 복제한다.** `identity_snapshot`·`policy_snapshot` 을 손으로 지으면
+        #    이 테스트가 검증하는 대상(제품이 얼린 정책)이 아니라 내가 지은 것을 검증한다.
+        source = conn.execute(
+            "SELECT event_name FROM automation_registry WHERE tenant_id=%s AND enabled LIMIT 1",
+            (_TENANT,),
+        ).fetchone()
+        assert source is not None, (
+            "seed_local_dev 가 심는 자동화가 없다 — `uv run python scripts/seed_local_dev.py`"
+        )
+        (event_name,) = source
+        conn.execute(
+            "INSERT INTO automation_registry("
+            "  id,tenant_id,store_id,capability,trigger_kind,cron_expr,event_name,"
+            "  max_action_risk_tier,identity_snapshot,policy_snapshot,enabled,"
+            "  created_by,updated_by,workflow_template_id,workflow_version) "
+            "SELECT %s,tenant_id,%s,capability,trigger_kind,cron_expr,event_name,"
+            "  max_action_risk_tier,identity_snapshot,policy_snapshot,true,"
+            "  created_by,updated_by,%s,1 "
+            "FROM automation_registry WHERE tenant_id=%s AND enabled LIMIT 1",
+            (automation_id, store_id, template_id, _TENANT),
+        )
+
+    registry = build_runtime_tool_registry()
+    created = create_automation_run(
+        AutomationTriggerEvent(
+            tenant_id=_TENANT,
+            automation_id=automation_id,
+            trigger_kind="event",
+            event_id=f"plan61-producer:{uuid.uuid4()}",
+            event_name=event_name,
+            occurred_at=datetime.now(UTC),
+            observed_at=datetime.now(UTC),
+            payload_ref="normalized:plan61:producer",
+            payload_hash="sha256:" + ("b" * 64),
+        ),
+        resolve_principal=PostgresPlatformServicePrincipalResolver(_admin),
+        gateway=PostgresAgentRunFactory(
+            _admin, policy_provider=build_runtime_policy_provider(_admin, registry=registry)
+        ),
+        salt_version="live",
+        max_event_age=timedelta(minutes=5),
+    )
+
+    scope = GucTenantScope(_TENANT)
+    state = PostgresRunStateStore(_app).load(created.run_id, scope)
+    assert state.workflow is not None, (
+        "자동화가 만든 run 에 결속이 없다 — 등록부의 두 칸을 읽지 않았다는 뜻이고, "
+        "그러면 이 run 은 도너 그래프로 가면서 **정상 완료**로 보인다"
+    )
+    assert state.workflow.declaration_ref == f"template:{template_id}@1"
+
+    report = run_tick(
+        queue=PostgresRunQueue(_app),
+        run_store=PostgresRunStateStore(_app),
+        outbox=_NoOutbox(),
+        driver=_driver(),
+        dispatcher=lambda _ref: "dispatched",
+        scope=scope,
+        worker_id="plan61-producer",
+        limit=5,
+    )
+
+    assert created.run_id in report.claimed, (
+        f"자동화 run 이 claim 되지 않았다 — 만들어지기만 하고 영원히 안 돈다: {report}"
+    )
+    with _admin() as conn:
+        row = conn.execute(
+            "SELECT status, termination_reason FROM graph_runs WHERE run_id=%s",
+            (created.run_id,),
+        ).fetchone()
+        turns = conn.execute(
+            "SELECT count(*) FROM agent_trajectory_events "
+            "WHERE run_id=%s AND event_name='model.turn'",
+            (created.run_id,),
+        ).fetchone()
+    assert row is not None
+    status, reason = row
+    assert reason == "needs_confirmation", f"자동화 run 이 {reason!r} 로 끝났다"
+    assert status == "completed", f"종료 상태가 예상과 다르다: {status}"
+    assert turns and turns[0] > 0, (
+        "판정 모델이 한 번도 안 불렸다 — 근거 0건이어도 종료 사유는 같으므로 "
+        "이 단언이 없으면 초록이 거짓말을 한다"
+    )
+
+
 class _NoOutbox:
     """🔒 라이브 스모크가 **실 side-effect 를 내지 않는다.** 적재도 발송도 없다."""
 

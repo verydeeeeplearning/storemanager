@@ -18,6 +18,13 @@
 `approval_ref=None` 은 반대로 **안전한 쪽**이다 — `act` 가 적재를 안 한다. 다만 M2 단정이
 `FAIL` 을 내는 날 그 집행은 *"승인 대기"* 가 아니라 **아무 일도 안 일어남**으로 보인다
 ([[two-guards-cancel-each-other]]).
+
+## ✅ 여기 있던 **세 번째** 공백은 닫혔다
+
+*"결속을 실어 run 을 만드는 production 코드가 없다"* 는 등재가 이 파일에 있었다. 등록부가
+선언을 가리키면 자율 run 이 결속을 얼리도록 배선하며(`run_factory._binding_from_cursor`)
+지웠다. 그 자리를 대신 지키는 것은 `test/integration/test_automation_creates_a_bound_run_pg.py`
+다 — 공백 등재가 아니라 **동작 검증**이므로 여기로 돌아오지 않는다.
 """
 
 from __future__ import annotations
@@ -118,77 +125,3 @@ def test_the_engine_still_reads_both_fields() -> None:
 
     assert 'ctx["violated"]' in engine, "엔진이 `violated` 를 더는 안 읽는다 — 공백의 뜻이 바뀌었다"
     assert 'ctx["approval_ref"]' in engine, "엔진이 `approval_ref` 를 더는 안 읽는다"
-
-
-def test_nothing_in_production_creates_a_bound_run_yet() -> None:
-    """🔴 **세 번째 공백** — 결속을 실어 run 을 만드는 production 호출자가 없다 (9.4).
-
-    Phase 9 가 배선한 것은 *"결속이 있는 run 이 어디로 가는가"* 다. *"그 run 을 누가
-    만드는가"* 는 계획서 9.x 어디에도 없다 — `PostgresAgentRunFactory.create(workflow=…)`
-    는 이제 **받을 줄 알지만** 넘기는 곳이 테스트뿐이다([[readers-without-a-writer]]).
-
-    ⚠️ 그래서 지금 제품에서 이 엔진은 **한 번도 돌지 않는다.** 그 상태는 *"에이전트가 볼
-    것이 없었다"* 와 화면상 같다([[zero-firings-looks-like-idle]]).
-
-    🥇 빨개지면 좋은 일이다 — 주기 생산자가 생겼다는 뜻이다. 그때 함께 정하라: 어느
-    권한으로 만드는가(`authority_kind`), 그리고 큐의 claim 술어가 그것을 통과시키는가.
-    """
-    # ⚠️ **`workflow=` 키워드를 세면 안 된다** (실측 2026-09-01, 이 파일에서 두 번째로 같은
-    #    실수). 그것은 배관까지 센다 — `run_context.py` 는 `state.workflow` 를 넘기고
-    #    `run_state_store`·`run_factory` 는 받은 인자를 전달할 뿐이다. 셋 다 **결속을
-    #    정하지 않는다.** 정하는 것은 `WorkflowBinding(...)` 을 **짓는** 코드다
-    #    ([[grep-shaped-conclusions]]).
-    callers: list[str] = []
-    for path in _SRC.rglob("*.py"):
-        if "__pycache__" in path.parts:
-            continue
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            func = node.func
-            name = (
-                func.id
-                if isinstance(func, ast.Name)
-                else func.attr
-                if isinstance(func, ast.Attribute)
-                else ""
-            )
-            if name == "WorkflowBinding":
-                callers.append(f"{path.relative_to(_ROOT).as_posix()}:{node.lineno}")
-    callers = [entry for entry in callers if entry not in _DECODERS]
-
-    assert not callers, (
-        f"🎉 결속을 실어 run 을 만드는 production 코드가 생겼다: {callers} — "
-        "이 센서를 지우고, 그 run 이 `/tick` 에서 실제로 업무 엔진을 타는지 검증하는 "
-        "라이브 테스트로 대체하라(`test/e2e/test_work_engine_tick_live.py` 가 그 틀이다)."
-    )
-
-
-#: 🔒 **읽는 쪽은 producer 가 아니다.** `_decode_workflow` 는 저장된 행을 값으로 되짓는다 —
-#: 그 자리에서 결속을 *정하는* 코드가 아니다. 손으로 적은 목록이므로 아래 양성 대조가
-#: 그 자리에 실제로 그 함수가 있는지 확인한다([[list-agreement-is-not-correctness]]).
-_DECODERS = {"src/infrastructure/kernel/run_state_store.py:255"}
-
-
-def test_the_named_decoder_is_still_a_decoder() -> None:
-    """⚠️ 위 면제는 **줄 번호**로 적혀 있다 — 파일이 움직이면 조용히 엉뚱한 줄을 면제한다."""
-    for entry in _DECODERS:
-        rel, _, lineno = entry.rpartition(":")
-        source = (_ROOT / rel).read_text(encoding="utf-8").splitlines()
-        window = " ".join(source[max(0, int(lineno) - 20) : int(lineno) + 2])
-        assert "_decode_workflow" in window, (
-            f"{entry} 가 더 이상 디코더가 아니다 — 면제 목록을 갱신하라. "
-            "그대로 두면 결속을 **짓는** 코드가 이 자리에 생겨도 센서가 조용하다"
-        )
-
-
-def test_the_factory_can_already_carry_one() -> None:
-    """🥇 **양성 대조.** 받을 줄도 모르면 위 0건은 *"공백"* 이 아니라 *"기능 없음"* 이다."""
-    import inspect
-
-    from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
-
-    assert "workflow" in inspect.signature(PostgresAgentRunFactory.create).parameters, (
-        "run factory 가 결속을 못 받는다 — 그렇다면 위 센서가 등재한 공백은 그 공백이 아니다"
-    )
