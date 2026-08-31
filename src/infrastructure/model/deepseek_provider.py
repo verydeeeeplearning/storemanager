@@ -6,6 +6,7 @@ PLAN_44 Phase 4: NVIDIA ChatNVIDIA에서 전환. 계측·추정·transient 분�
 
 from __future__ import annotations
 
+import base64
 import re
 import time
 from collections.abc import Mapping
@@ -22,6 +23,7 @@ from src.infrastructure.model.openai_provider import (
     _coerce_usage_counter,
     _completion_options,
     _to_messages,
+    _to_vision_messages,
 )
 
 # 🔒 **정식 모델 ID 를 쓴다 — 별칭이 아니다**(사용자 결정 2026-08-19).
@@ -38,6 +40,14 @@ DEFAULT_MODEL = "deepseek-v4-flash"
 #    나쁘다 — 잘린 응답은 오류가 아니라 **짧은 정답처럼 보인다**. 상한을 API 가 말한
 #    값에 맞추면 자르는 주체가 우리에서 API 로 돌아간다.
 DEFAULT_MAX_COMPLETION_TOKENS = 393_216
+# 🔴 **이미지 블록을 받는 유일한 DeepSeek 모델**(실측 2026-08-31, 사용자 제안으로 확인).
+#      GET /models  ->  deepseek-v4-flash · deepseek-v4-pro · deepseek-v4-flash-vision-exp
+#      이미지 블록:  앞의 둘은 **HTTP 400 `This model does not support image`**
+#                   이것은 200 — 96x96 검은 사각형을 `사각형` 이라 답했다.
+#   ⚠️ `-exp` 는 실험 딱지다. 걷어내지면 400 이 나는데 증상은 *"사진 판정이 안 된다"* 로
+#      보인다 — `test/e2e/test_deepseek_vision_live.py` 가 라이브 목록을 직접 찍어 그것을
+#      *"모델이 은퇴했다"* 로 말해 준다.
+DEFAULT_VISION_MODEL = "deepseek-v4-flash-vision-exp"
 _TRANSIENT_STATUS = re.compile(r"^\[(?:429|5\d\d)\]")
 
 
@@ -239,5 +249,85 @@ def make_deepseek_provider(
             # 근거 대조)를 3-튜플로 강제할 이유가 없다.
             return text, usage
         return text, usage, _tool_calls(response)
+
+    return provider
+
+
+def _sanitized_image_payload(payload: Mapping[str, Any], sanitizer: Any) -> Mapping[str, Any]:
+    """🔒 provider 로 나가기 **전에** 이미지 바이트를 정화한다 (EXIF/GPS · decode-bomb).
+
+    🔴 직원 사진은 PII 다(`VisionDriver` 가 `pii_categories=("staff_photo",)` 로 선언한다).
+    EXIF 에는 촬영 위치와 시각이 들어 있고, 그것은 판정에 필요 없는데 **국외로 나간다.**
+    OKF 인입 vision 은 이미 이 정화를 하고 있었다(`okf/vision_gateway.py:156-162`) —
+    같은 바이트가 다른 문으로 나갈 때만 안 하는 상태를 만들지 않는다.
+    """
+    if sanitizer is None:
+        return payload
+    img = payload.get("image_data")
+    if not isinstance(img, str) or not img or img == "[REDACTED]":
+        return payload
+    clean = sanitizer.sanitize(base64.b64decode(img))
+    return {**payload, "image_data": base64.b64encode(clean.data).decode("ascii")}
+
+
+def make_deepseek_vision_provider(
+    *,
+    api_key: str,
+    model: str = DEFAULT_VISION_MODEL,
+    temperature: float = 1.0,
+    top_p: float = 1.0,
+    max_completion_tokens: int = DEFAULT_MAX_COMPLETION_TOKENS,
+    timeout_s: float | None = None,
+    image_sanitizer: Any = None,
+    client: Any = None,
+):
+    """이미지를 **실어 보내는** DeepSeek provider.
+
+    🔴 텍스트 provider 와 갈라지는 것은 변환기 한 줄이다 — `_to_messages` 는 `prompt`·
+    `text`·`input` 만 읽어 `image_data` 를 **예외 없이 버린다.** 그 상태로 사진 판정을
+    보내면 오류가 아니라 **본 적 없는 것에 대한 자신 있는 답**이 온다
+    ([[capability-mismatch-answers-confidently]]).
+
+    ⚠️ **`image_sanitizer` 를 안 넘기면 정화가 없다.** 그래서 조립은 `build_vision_gateway`
+    가 소유하고 거기서 `PillowImageSanitizer` 를 **기본으로** 건다 — 여기 기본값을 두면
+    `src/infrastructure/model/` 이 okf 를 알게 된다([[hard-fail-default-needs-a-supplier]]).
+
+    🔒 **도구를 걸지 않는다.** 사진 판정은 단발이고, 도구 채널을 함께 열면 어떤 경로가
+    무엇을 했는지가 흐려진다. 필요해지면 그때 계약을 넓힌다 — 지금 지어내지 않는다.
+    """
+
+    state: dict[str, Any] = {"client": client}
+
+    def provider(payload: Mapping[str, Any]) -> tuple[str, ModelUsage]:
+        if state["client"] is None:
+            from langchain_deepseek import ChatDeepSeek
+            from pydantic import SecretStr
+
+            state["client"] = ChatDeepSeek(
+                model=model,
+                api_key=SecretStr(api_key) if api_key else None,
+                temperature=temperature,
+                top_p=top_p,
+                max_tokens=max_completion_tokens,
+                timeout=(
+                    float(timeout_s)
+                    if timeout_s is not None
+                    else env_float("DEEPSEEK_TIMEOUT_S", 120)
+                ),
+            )
+        clean = _sanitized_image_payload(payload, image_sanitizer)
+        started = time.monotonic()
+        try:
+            response = state["client"].invoke(
+                _to_vision_messages(clean),
+                **_invoke_options(clean, max_completion_tokens),
+            )
+        except Exception as exc:
+            if _is_transient(exc):
+                raise DeepSeekTransientError(str(exc)) from exc
+            raise
+        latency_ms = int((time.monotonic() - started) * 1000)
+        text = _text(response)
+        return text, _usage_from_response(response, model, latency_ms, payload, text)
 
     return provider

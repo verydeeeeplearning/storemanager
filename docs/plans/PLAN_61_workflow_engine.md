@@ -1755,10 +1755,28 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
 - [ ] **9.4** `build_work_engine` 의 production 공급자 다섯
   - `sensors` — 선언 관측(Phase 5·6 의 근거 평면을 읽는다)
   - `compute_tools` — 결정론 계산. 🔒 **모델이 못 닿는다**
-  - `judges` — Phase 5 의 실 판정자. 🔴 **사진을 보는 판정은 여기 못 들어온다** —
-    제품 게이트웨이는 text·review 둘 다 DeepSeek 이고 비전 슬롯이 없다(§10 Notes).
-    게이트웨이가 `BLOCK` 하므로 조용히 틀리지는 않지만, 사진 판정을 원하면 **별도의
-    비전 슬롯을 먼저 만들어야 한다.** 그것 없이는 사진 항목이 사람 검토로 간다
+  - `judges` — Phase 5 의 실 판정자. 🔴 **사진을 보는 판정은 다른 게이트웨이를 받는다** —
+    제품 텍스트 게이트웨이는 text·review 둘 다 DeepSeek 이고 **이미지를 못 받는다**
+    (실측: HTTP 400 `This model does not support image`). 사진 항목은
+    **`build_vision_gateway()`**(2026-08-31 신설, `deepseek-v4-flash-vision-exp`)를 받아야 한다.
+    ⚠️ 그만으로는 부족하고 **이름 셋이 정렬돼야** 한다 — `RuntimeIdentity.model_name`
+    · 게이트웨이 슬롯 · `DEEPSEEK_ALLOWED_MODELS`. 어긋나면 모두 `BLOCK` 이고 그것은
+    *"사진 항목이 전부 사람 검토로 간다"* 로만 보인다(원인과 안 닮았다).
+    `test/unit/model/test_vision_gateway_build.py` 가 그 정렬을 센서로 고정한다
+  - 🔒 `build_vision_gateway()` 는 키가 없으면 **`None`** 을 준다 — 그때 사진 항목을
+    사람 검토로 보내는 것이 옵은 저하다. 가짜 게이트웨이를 끼우면 화면에는 판정이
+    뜨는데 아무도 사진을 안 본 상태가 된다
+- [ ] **9.4a** 🔴 **`VisionDriver` 가 사진을 실어야 한다** (비전 게이트웨이만으로는 안 된다)
+  - 실측 2026-08-31: 드라이버가 보내는 payload 는 `{prompt: "vision:checklist:v1",
+    photo_ref, checklist}` 이고, `_to_vision_messages` 는 `image_data` 를 읽는다 ⇒ 모델이
+    받는 것은 **프롬프트 버전 문자열 한 줄**이다. 이미지도 **체크리스트도** 안 실린다
+  - 🥇 재료는 이미 있다 — **`StoragePort.get(key) -> bytes`**(2026-08-18 신설, 같은 종류의
+    공백을 닫으려고 만든 것이다). `photo_ref` → bytes → base64 → `image_data`
+  - ⚠️ 함께 실어야 하는 것: **체크리스트 문장**과 실제 질문. 지금은 둘 다 버려진다
+  - 🔒 공백은 `test/harness/test_vision_driver_carries_no_image.py` 가 등재해 둔다 —
+    고치면 **빨개진다**(그것이 진척의 기록이다). 지우고 조립 관통 라이브 테스트로 대체한다
+  - 🔴 그 전까지 **기존 vision 테스트는 아무것도 증명하지 않는다** — fake provider 가
+    payload 를 보지 않고 캤 JSON 을 돌려준다([[fakes-cannot-say-it-runs]])
   - `outbox` — 기존 `PostgresOutbox`
   - `action` — 🔴 **등록부에 있는 도구여야 한다.** 새 도구면 `TOOL_SPECS` 에 함께 등재
     (⚠️ [[sync-list-cannot-count-itself]] — 등록 자리가 하나가 아닐 수 있다. 먼저 센다)
@@ -2193,6 +2211,117 @@ M1 근거만 줬을 때 실 모델이 **확인을 요청**했고, 승격을 주�
 
 ⚠️ 기존 테스트 8개 조립에 `vision_capable=True` 를 **명시적으로** 달았다. 그들은
 이전에도 *"이 fake 는 사진을 본다"* 를 가정하고 있었고, 이제 그것을 말한다.
+
+#### 🥇 그리고 사용자가 한 번 더 밀었다 — *"비전 모델이 있는지 찾아보면 되잖아"*
+
+맞았고, **fail-closed 에서 멈추는 것이 오답이었다.** 라이브로 찍어 보니:
+
+    GET /models  ->  deepseek-v4-flash · deepseek-v4-pro · **deepseek-v4-flash-vision-exp**
+
+12일 전 실측(2026-08-19)에는 **둘뿐**이었다 — 그 사이에 비전 모델이 생겼다.
+상수에 적힌 지식은 낡고, *"이 모델은 못 한다"* 에서 멈추면 그 낡음이 설계가 된다.
+
+실측한 것:
+
+| | |
+|---|---|
+| `deepseek-v4-flash` · `-pro` 에 이미지 블록 | **HTTP 400** `This model does not support image` |
+| `deepseek-v4-flash-vision-exp` | **200** — 96×96 검은 사각형을 `정사각형` 이라 답함 |
+| 설치본 `ChatDeepSeek` + 기존 `_to_vision_messages` | 그대로 통함(`content: [text, image_url]`) |
+
+🔴 **그래서 앞의 진단을 한 군데 정정한다.** *"조용히 버려진다"* 는 DeepSeek 이 아니라
+**우리 `_to_messages`** 다. 경계는 400 으로 시끄럽고, 조용했던 것은 우리가 이미지 블록을
+**애초에 안 만들어 API 가 항의할 기회가 없었던 것**이다. 가드는 그래도 필요하다 —
+`VisionDriver` 가 보내는 것은 이미지가 아니라 `photo_ref` **문자열**이라 API 가 400 을 줄
+수도 없고 텍스트로 멀줦히 답한다.
+
+신설: `make_deepseek_vision_provider` · `build_vision_gateway()` · 가격 항목 · `DEEPSEEK_VISION_MODEL`.
+
+🔒 **정화기를 기본으로 걸었다.** 직원 사진은 PII 이고(`pii_categories=("staff_photo",)`)
+EXIF 에 촬영 위치·시각이 들어 있다. OKF 인입 vision 은 이미 `PillowImageSanitizer` 로
+그것을 떼고 있었다 — 같은 바이트가 다른 문으로 나갈 때만 안 떼는 상태를 만들지 않는다.
+
+🔴 **배선의 함정을 센서로 남겼다.** 게이트웨이를 만들어도 이름 셋이 정렬되지 않으면
+전부 `BLOCK` 이고 그것은 *"사진 항목이 전부 사람 검토로 간다"* 로만 보인다:
+`RuntimeIdentity.model_name` · 게이트웨이 슬롯 · `DEEPSEEK_ALLOWED_MODELS` 셋.
+(테스트에서는 provider 가 보고하는 usage 모델명까지 **넷**이다 — 실 provider 는 자동이다.)
+
+⚠️ **모델명이 `-exp` 다.** 공급자가 걷어내면 400 으로 죽는데 증상은 *"사진 판정이
+안 된다"* 이지 *"모델이 사라졌다"* 가 아니다. `test/e2e/test_deepseek_vision_live.py` 가
+`GET /models` 를 직접 찍어 그것을 말해 준다(라이브 3 passed).
+
+⚠️ **아직 아무도 이 게이트웨이를 부르지 않는다** — 사진 판정을 제품 경로에 연결하는
+것은 **Phase 9.4** 의 일이다. 지금 생긴 것은 *능력이지 배선이 아니다.*
+
+### 🔴 근거 강도 어휘가 **둘**이고, 한쪽에는 대조가 없다 (2026-08-31, Phase 6 준비 중 발견)
+
+Phase 6 의 *"업종 기본값"* 어휘를 찾다가 도너 도메인에 **이미 살아 있는 평행 어휘**를
+발견했다 — `CriterionSource`(`domain/agents/value_objects/enums.py`).
+
+| `CriterionSource` | priority | PLAN_61 `Grounding` |
+|---|---|---|
+| `STATUTORY` 법정·계약 | 4 | ≈ `DOCUMENT` (M3) |
+| `USER_EXPLICIT` 사장님 명시 | 3 | ≈ `CONFIRMED` (M2) |
+| `BENCHMARK` 업종 벤치마크 | 2 | ≈ `DEFAULT` (M1) |
+| `USER_INFERRED` 추론 | 1 | ≈ `OBSERVED` (M1) |
+
+🔴 **그리고 그쪽은 동작 중이다** — 도너 경로 5곳이 쓴다:
+`schemas.py` 가 이 enum 을 **구조화 출력 스키마에 넣고**(모델이 고른다),
+`eligibility.py` 가 `MIN_ELIGIBILITY_CRITERION_PRIORITY = BENCHMARK.priority` 로
+**적격 단정을 게이트한다.**
+
+⚠️ **구조적 비대칭이 있다.** Phase 5 가 `Grounding` 에 대해 막은 것
+(admitted 범위 대조 + 성숙도 불변식)이 이쪽에는 **없다**:
+
+  · `criterion_source` 는 **모델이 고르는 라벨**이고, 그 라벨 하나가 적격 단정을 열어 준다
+  · `Evidence` 는 `source_uri`·`anchor`·`quote` 가 **비었는지**만 본다 — `quote` 가 그 `anchor`
+    위치에 실제로 있는지는 **아무도 대조하지 않는다**([[existence-check-is-not-correctness]])
+
+즉 `test_judge_injection.py` 가 `Grounding` 에 대해 증명한 *"승격 주입 = 권한 상승"* 을
+도너 경로는 그대로 허용한다. 입력에 외부 문서(공고·OCR)가 섞이는 경로라 이것은
+이론적 공백이 아니다.
+
+🥇 **둘을 합치는 것이 답이 아닐 수 있다.** 둘은 서로 다른 질문에 답한다 —
+`CriterionSource` 는 **모델이 주장하는** 출처이고 `Grounding` 은 **검증된** 근거다.
+그러나 **관계를 명시하지 않으면 두 벌이 되고 한쪽만 고쳐진다**
+([[sync-list-cannot-count-itself]]). Phase 9 가 둘을 **같은 run 안에** 세우므로
+그전에 결정해야 한다.
+
+⚠️ **이것은 PLAN_61 의 범위 밖이다** — 도너 판정 경로는 PLAN_45/46 의 것이다.
+여기에는 **관측을 기록**하고, 뭐를 할지는 사람이 정한다.
+
+### 🔴 실행체 digest 가 **기계마다 달랐다** (2026-08-31, Phase 6 준비 중 발견 · 수정함)
+
+Phase 6.8 이 `src/infrastructure/data/industry_defaults/*.json` 을 놓으려 하므로
+*"src 에 데이터 파일을 놓으면 무슨 일이 생기나"* 를 먼저 재다가 나왔다:
+
+    executable_bundle_files()  ->  606개
+    그중 하나:  src/application/use_cases/.omc/state/last-tool-error.json
+
+`compute_executable_digest` 는 `src/` 아래 **`.pyc`·`.pyo` 만 빼고 전부** 해시한다.
+그런데 어떤 도구가 `src/` **안에** 스크래치를 쓰고 있었고(2026-08-08), 그 파일은
+**gitignore 대상**이라 `git status` 에도 리뷰에도 안 보인다.
+
+| | |
+|---|---|
+| 기계마다 digest 가 다르다 | 깨끗한 체크아웃 605 · 도구 돌린 기계 606 |
+| 도구가 그 파일을 갱신하면 **런타임 신원이 바뀜다** | 증상은 *"집행 연결이 열리지 않았습니다"* ([[executable-digest-pin-breaks-local]]) |
+| `.dockerignore` 에 `.omc` 가 없다 | `.omx` 는 있다 — **오타로 보인다** |
+
+🥇 **재현되지 않는 digest 는 목적을 잃는다.** *"이 실행체가 무엇인가"* 에 답하려고
+있는 것인데, 답이 기계마다 다르면 그것은 신원이 아니다.
+
+🔒 **점으로 시작하는 디렉터리를 배제**했다. 범위를 좀게 잡은 이유가 있다 — 점으로
+시작하는 이름은 유효한 파이썬 식별자가 아니라 **패키지로 import 될 수 없으므로**, 이
+배제는 실행 코드를 숨길 여지를 만들지 않는다. 일반 디렉터리는 그대로 해시한다.
+
+🥇 **깨끗한 체크아웃에서는 no-op 이다** — `git ls-files src | grep "/\."` 가 **0건**이라
+CI·prod 의 핀은 움직이지 않는다. 움직인 것은 **오염됐던 로컬**이고, 그것이 바로
+맞춰지는 방향이다(606 → 605 = 깨끗한 체크아웃과 같아졌다).
+
+⚠️ **Phase 6.8 은 그래도 digest 를 움직인다** — 카탈로그 JSON 은 정상 파일이므로
+번들에 들어간다(그게 옷다 — 카탈로그가 바뀌면 판정이 바뀜다). 로컬 데모·리허설은
+핀을 갱신해야 한다 — `reset_demo_runs.py`·`reset_live_e2e.py` 가 이미 그 일을 한다.
 
 ---
 
