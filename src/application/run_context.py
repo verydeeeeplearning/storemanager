@@ -88,6 +88,11 @@ class RunContextResolver:
             lease_owner=lease_owner,
             run_version=run_version,
             model_call_id=model_call_id,
+            # PLAN_61 Phase 4: run 생성 시점에 얼린 결속을 durable 행에서 그대로 복원한다.
+            # 🔴 여기서 등록부를 다시 읽지 않는다 — identity·policy 를 live 재조회하지 않는
+            #    것과 같은 이유다. 실행 중 바뀐 선언을 따라가면 사람이 승인한 것과 다른 것이
+            #    집행되고, 그 사실을 **알 방법이 없다**.
+            workflow=state.workflow,
         )
 
     @staticmethod

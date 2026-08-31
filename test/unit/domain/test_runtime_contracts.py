@@ -2,6 +2,7 @@ import inspect
 from dataclasses import fields, is_dataclass
 from typing import get_args, get_type_hints
 
+import pytest
 from src.domain.interfaces import ports
 
 
@@ -166,8 +167,31 @@ def test_fd2_run_context_substrate_contracts():
             "lease_owner",
             "run_version",
             "model_call_id",
+            # PLAN_61 Phase 4: 어느 선언으로 무엇에 대해 도는가. 기본 None(하위호환).
+            "workflow",
         },
     )
+    # WorkflowBinding: 실행 중 선언이 바뀌어도 run 은 안 바뀐다 — 버전을 **함께** 얼린다.
+    assert is_dataclass(ports.WorkflowBinding)
+    _assert_exact_fields(
+        ports.WorkflowBinding,
+        {"pattern_id", "declaration_ref", "subject_ref", "standard_refs"},
+    )
+    _pinned = ports.WorkflowBinding(
+        pattern_id="P1",
+        declaration_ref="template:cccccccc-1111-1111-1111-111111111111@7",
+        subject_ref="store:aaaaaaaa-1111-1111-1111-111111111111",
+    )
+    assert _pinned.declaration_version == 7
+    # 🔒 버전 없는 ref 는 핀이 있는 척만 한다 — 생성자가 막는다.
+    with pytest.raises(ValueError):
+        ports.WorkflowBinding(
+            pattern_id="P1",
+            declaration_ref="template:cccccccc-1111-1111-1111-111111111111",
+            subject_ref="store:x",
+        )
+    # 🔒 핀을 **지키는 쪽**이 포트에 있다. 없으면 위 필드는 아무도 읽지 않는 데이터다.
+    assert hasattr(ports.WorkPlanRepositoryPort, "find_pinned")
     # Observation: sense 산출 DTO.
     assert is_dataclass(ports.Observation)
     assert {"capability", "summary_ref", "signals"} <= {f.name for f in fields(ports.Observation)}
@@ -183,6 +207,9 @@ def test_fd2_run_context_substrate_contracts():
             "policy",
             "termination_reason",
             "capability",
+            # PLAN_61 Phase 4: run 이 시작 시점에 얼린 결속. durable 행에서 적재한다 —
+            # 🔴 등록부를 조인해 읽으면 진행 중 run 이 새 버전을 따라간다.
+            "workflow",
             "stop_requested_at",
             "stop_reason",
             "stop_requested_by",

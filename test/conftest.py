@@ -76,6 +76,9 @@ _DB_TABLES = (
     "operation_sessions",
     "operation_template_items",
     "operation_templates",
+    # PLAN_61 Phase 2 (0099). ⚠️ **`app` 롤에는 DELETE 가 REVOKE 돼 있다**(append-only).
+    # 그래도 여기 넣는 것이 맞다 — 비우는 것은 superuser 커넥션이다(`_ADMIN_DSN`).
+    "work_plan_gates",
     "redacted_summaries",
     "sandbox_execution_attempts",
     "schedule_approval_preparations",

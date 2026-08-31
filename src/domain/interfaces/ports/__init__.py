@@ -166,6 +166,7 @@ from src.domain.interfaces.ports.tool_execution import (
     VisionEvaluator,
 )
 from src.domain.interfaces.ports.work_plan import WorkPlanRepositoryPort
+from src.domain.interfaces.ports.workflow import WorkflowBinding
 from src.domain.value_objects.driver_data import (
     DeliveryResult,
     SalesSnapshot,
@@ -277,6 +278,7 @@ __all__ = [
     "Row",
     "RunContext",
     "WorkPlanRepositoryPort",
+    "WorkflowBinding",
     "RunStateStore",
     "RunTransition",
     "RuntimeControlKnobs",

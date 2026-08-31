@@ -33,3 +33,14 @@ class WorkPlanRepositoryPort(Protocol):
     ) -> WorkPlan | None:
         """`at` 시점에 발효 중인 선언. `store_id=None` 이면 브랜드 층위를 찾는다."""
         ...
+
+    def find_pinned(self, *, tenant_id: str, declaration_ref: str) -> WorkPlan | None:
+        """**핀으로** 찾는다 — `WorkflowBinding.declaration_ref` 가 가리키는 그 버전.
+
+        🔴 `find` 와 다르다. `find` 는 *"지금 발효 중인 것"* 을 주므로 실행 중에 새 버전이
+        들어오면 **run 이 따라 바뀐다.** 사람이 보고 승인한 것과 다른 것이 집행되고, 그
+        사실을 알 방법이 없다. 진행 중 run 은 언제나 이쪽으로 읽는다.
+
+        🔒 `tenant_id` 를 함께 받는다 — ref 에 uuid 가 있다고 남의 선언을 읽으면 안 된다.
+        """
+        ...

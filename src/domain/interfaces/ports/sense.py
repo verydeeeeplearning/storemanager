@@ -18,6 +18,7 @@ from src.domain.interfaces.ports.model_gateway import ContextFact
 from src.domain.interfaces.ports.policy import PolicySnapshot
 from src.domain.interfaces.ports.runtime_control import RuntimeControlKnobs, RuntimeIdentity
 from src.domain.interfaces.ports.state_runtime import TenantScope
+from src.domain.interfaces.ports.workflow import WorkflowBinding
 
 
 @dataclass(frozen=True)
@@ -55,3 +56,8 @@ class RunContext:
     lease_owner: str | None = None
     run_version: int | None = None
     model_call_id: str | None = None
+    # PLAN_61 Phase 4: 이 run 이 어느 선언으로 무엇에 대해 도는가.
+    # 🔒 **기본 `None` 이 하위호환의 전부다.** 필수로 만들면 기존 생성자 호출이 전부 깨지고,
+    #    깨지는 것은 테스트가 아니라 **이미 떠 있는 run 들**이다
+    #    (`test_run_context_checkpoint_compat.test_optional_fields_keep_their_defaults`).
+    workflow: WorkflowBinding | None = None

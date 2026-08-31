@@ -989,11 +989,11 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_
 ### Phase 4 — run 계약에 `WorkflowBinding` 을 얹는다
 
 **Goal**: run 이 "어느 선언으로 무엇에 대해" 도는지를 **얼린 채** 나른다.
-**Status**: Pending · **선행 Phase 0.2 · Phase 3** · 추정 6~10h
+**Status**: ✅ **Complete (2026-08-31)** · **선행 Phase 0.2 · Phase 3** · 실소요 ~2h
 
 #### RED
 
-- [ ] **4.1** `WorkflowBinding` 이 **버전을 포함**한다 — 실행 중 선언이 바뀌어도 그 run 은 안 바뀐다
+- [x] **4.1** `WorkflowBinding` 이 **버전을 포함**한다 — 실행 중 선언이 바뀌어도 그 run 은 안 바뀐다
   - 파일: `test/unit/domain/test_workflow_binding.py`
   - ```python
     def test_binding_carries_a_pinned_version():
@@ -1003,7 +1003,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_
     def test_new_declaration_version_does_not_affect_a_running_run():
         """v2 를 넣어도 v1 로 시작한 run 은 v1 항목으로 끝난다."""
     ```
-- [ ] **4.2** 🔴 **필드 추가 후에도 이전 checkpoint 가 재개된다**
+- [x] **4.2** 🔴 **필드 추가 후에도 이전 checkpoint 가 재개된다**
   - 파일: `test/integration/test_run_context_checkpoint_compat.py` (Phase 0.2 가 만들었다 — **이미 초록**)
   - ✅ **Phase 0.2 측정**: `RunContext` 는 어디에도 직렬화되지 않는다. `RunContextResolver` 가
     `RunStateStore.load()` 의 frozen identity/policy 에서 **매번 다시 세운다**(`run_context.py:42`).
@@ -1011,7 +1011,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_
   - 🔒 그래서 이 Phase 가 할 일은 *"안 깨지는지 확인"* 이 아니라 **그 조건을 지키는 것**이다.
     `test_optional_fields_keep_their_defaults` 가 계속 초록이어야 한다 — 빨개지는 순간 깨지는 것은
     테스트가 아니라 **이미 떠 있는 run 들**이다
-- [ ] **4.3** `automation_registry` 가 워크플로 인스턴스를 키로 받는다 — **기존 행은 계속 돈다**
+- [x] **4.3** `automation_registry` 가 워크플로 인스턴스를 키로 받는다 — **기존 행은 계속 돈다**
   - 파일: `test/integration/test_automation_registry_workflow_key.py`
   - ```python
     def test_existing_capability_rows_still_dispatch(pg_admin, seed_tenants):
@@ -1022,7 +1022,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_
 
 #### GREEN
 
-- [ ] **4.4** `src/domain/interfaces/ports/sense.py` — `RunContext` 확장
+- [x] **4.4** `src/domain/interfaces/ports/sense.py` — `RunContext` 확장
   - ```python
     @dataclass(frozen=True)
     class WorkflowBinding:
@@ -1045,8 +1045,8 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_
     ```
   - 🔒 **기본값 `None` 이 하위호환의 전부다.** 필수로 만들면 4.2 가 즉시 빨개진다
   - 🔴 **`ports/__init__.py` 에서 `WorkflowBinding` 을 재수출한다** — import 표면은 `src.domain.interfaces.ports` 하나다
-- [ ] **4.5** `src/application/run_context.py` — resolver 가 binding 복원
-- [ ] **4.6** 마이그레이션 `0100_automation_workflow_key.sql`
+- [x] **4.5** `src/application/run_context.py` — resolver 가 binding 복원
+- [x] **4.6** 마이그레이션 `0100_automation_workflow_key.sql`
   - ```sql
     -- PLAN_61 Phase 4 (0100): 등록부가 capability 대신 워크플로 인스턴스를 가리킬 수 있다.
     -- 기존 행을 깨지 않기 위해 capability 는 남기고 새 컬럼을 nullable 로 더한다.
@@ -1064,10 +1064,21 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_
 cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p4.txt
 ```
 
+> ### 산출물
+> | | 무엇 |
+> |---|---|
+> | 포트 | `ports/workflow.py` **(신규 모듈)** — `WorkflowBinding` · 버전 필수 정규식 |
+> | | `RunContext.workflow` · `RuntimeState.workflow` (둘 다 기본 `None`) |
+> | | `WorkPlanRepositoryPort.find_pinned` — 🔴 핀을 **지키는 쪽** |
+> | 마이그레이션 | `0100_workflow_binding.sql` — 등록부 2컬럼 + run 4컬럼 · CHECK 4 |
+> | 어댑터 | `run_state_store` create/load — 🔴 **멱등 술어에도** 결속을 넣었다 |
+> | 응용 | `run_context.py` — resolver 가 durable 행에서 복원 |
+> | 테스트 | 단위 10 · 통합 8 = **18 신규** (+ 계약 sentinel · `_DB_TABLES` 갱신) |
+
 #### Quality Gate
-- [ ] 전체 `pytest` 통과 · `test_runtime_contracts.py` 갱신
-- [ ] 기존 `capability` 기반 run 이 계속 돈다
-- [ ] 4.2 가 **실제 checkpoint 왕복**으로 돈다 (모킹 아님)
+- [x] 전체 `pytest` 통과 · `test_runtime_contracts.py` 갱신
+- [x] 기존 `capability` 기반 run 이 계속 돈다
+- [x] 4.2 가 **실제 checkpoint 왕복**으로 돈다 (모킹 아님)
 
 ---
 
@@ -1830,14 +1841,14 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 1 | 선언 층위 | ✅ **Complete (2026-08-31)** | **100%** | 0.1 |
 | 2 | 스키마 확장 (+성숙도) | ✅ **Complete (2026-08-31)** | **100%** | 1 |
 | 3 | 엔진 노드 | ✅ **Complete (2026-08-31)** | **100%** | 2 |
-| 4 | run 계약 | Pending | 0% | 0.2 · 3 |
+| 4 | run 계약 | ✅ **Complete (2026-08-31)** | **100%** | 0.2 · 3 |
 | 5 | 근거 평면·성숙도별 판정 | Pending | 0% | 0.3 · 4 |
 | 6 | 🔴 **기준 부트스트랩** | Pending | 0% | 5 |
 | 7 | 배포 엔진 | Pending | 0% | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 | 🔴 **9** | **`/tick` 전환 — 제품이 엔진을 부른다** | Pending | 0% | **4·5·6** (7·8 과 독립) |
 
-**Overall: ~36%** (Phase 0·1·2·3 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
+**Overall: ~45%** (Phase 0·1·2·3·4 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
 
 🔴 **Phase 9 는 번호가 순서가 아니다** — 선행은 **4·5·6** 이고 7·8 과 독립이다. 4·5·6 이 끝나면 7 보다 먼저 당겨도 된다. 이 계획서의 다른 모든 Phase 는 번호가 곧 의존 순서다.
 
@@ -1885,6 +1896,52 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 - **(착수 전)** `CriteriaProposal` + `RefreshCriteria` 가 이미 있다. 다만 **"기각에서 배운다"** 방향뿐이고
   *"기준이 애초에 없을 때 만든다"* 는 없다 — Phase 6 이 그 반대 방향을 연다. 🥇 있는 것을 먼저 세어
   보면 **무엇이 정말 없는지**가 좁아진다.
+
+### Phase 4 (2026-08-31) — run 계약에 결속, **18 신규**
+
+> 🔒 **clean full run: 5,743 passed / 31 skipped / 0 failed** (18:34). 포트 계약 변경이라 전체를 돌렸고, 첫 실행에서 아래 `work_plan_gates` 건이 나왔다.
+
+🔴 **`WorkflowBinding` 을 `sense.py` 에 두면 순환이었다.** `RunContext`(sense)와
+`RuntimeState`(state_runtime)가 둘 다 이 값을 드는데, `sense.py` 가 이미
+`state_runtime.TenantScope` 를 import 한다. 반대 방향을 더하는 순간 순환이고, 그 순환은
+**테스트가 어느 쪽을 먼저 import 하느냐에 따라 재현되지 않는다**
+([[import-order-decides-the-cycle]]). 의존 0인 `ports/workflow.py` 로 따로 세웠다.
+
+🔴 **`create` 의 멱등 술어에 결속을 넣어야 했다.** `create` 는 같은 run 을 다시 만들면
+조용히 성공하는 upsert 다(`ON CONFLICT ... WHERE <모든 필드 동일>`). 결속을 술어에서 빼면
+같은 `run_id` 를 **다른 선언으로** 다시 만드는 것이 통과하고, 승인 대기 중이던 run 의 핀이
+갈린다 — 사람은 자기가 본 것과 다른 것이 집행됐다는 사실을 알 방법이 없다.
+🥇 뮤테이션으로 확인했다: 그 두 줄을 지우자 정확히 그 단언 하나만 빨개졌다
+([[upsert-tests-half-the-code]]).
+
+🔴 **계약 sentinel 이 두 군데였다.** `_assert_exact_fields` 가 `RunContext` 와 `RuntimeState`
+둘 다에 걸려 있는데 첫 실패 메시지는 *"Extra items in the left set: 'workflow'"* 하나였다 —
+어느 쪽인지 안 말한다. `RunContext` 만 고치고 초록이 안 돼서 알았다.
+
+🔴 **`CheckViolation` 만 보는 단언이 거짓 초록이었다.** 반쪽 핀 거부 테스트가 통과했는데,
+실제로는 빈 `identity_snapshot` 이 **digest 트리거**에 먼저 막힌 것이었다(같은 예외 타입).
+`match=` 로 **제약 이름까지** 확인하도록 고쳤다 — 4xx 만 보고 인가에 닿았다고 세는 것과 같은
+실수다([[4xx-without-reaching-authz]]).
+
+🥇 **`find_pinned` 를 계획서 스케치보다 더 넣었다.** 4.1 의 세 번째 단언
+(*"v2 를 넣어도 v1 로 시작한 run 은 v1 항목으로 끝난다"*)은 **찾는 길이 없으면 성립하지
+않는다** — 핀이 데이터로만 있으면 *"frozen dataclass 는 frozen 이다"* 를 재는 것으로 퇴화한다
+([[readers-without-a-writer]]).
+
+🔴 **Phase 2 가 빨간 센서를 커밋해 놓고 몰랐다.** 전체 실행에서
+`test_db_isolation_covers_every_table` 가 `work_plan_gates` 를 잡았다 — `0099` 로 표를
+만들면서 `test/conftest.py` 의 `_DB_TABLES` 에 안 넣은 것이다. **Phase 2 때부터 빨갰는데**
+그때 `-k "operation or f02 or manual or work_plan"` 로 좁게 돌려서 파일명이 안 걸렸다.
+`HARNESS_PROTOCOL §7` 이 *"계약을 바꿨을 때(…마이그레이션…) → 전체"* 라고 적어 뒀고
+`0099` 는 마이그레이션이다. 🥇 **다음부터 마이그레이션이 있는 Phase 는 전체를 돌린다**
+([[narrow-test-runs-hide-broken-doubles]]).
+⚠️ 그 표를 빠뜨리면 행이 **다음 테스트로 새고**, 실패는 무관한 곳에서 난다 — 증상이 원인을
+전혀 안 닮는 부류다.
+
+🥇 **두 표의 형상을 일부러 다르게 했다.** 등록부(`automation_registry`)는 **질의 대상**이라
+`(template_id, version)` 으로 쪼개고, run(`graph_runs`)은 **얼린 페이로드**라 canonical ref
+문자열 하나로 든다. 형식을 아는 곳은 `_DECLARATION_REF` 하나다 — DB CHECK 도 같은 정규식을
+쓴다(API 를 우회한 시드가 들어오는 문이 있다).
 
 ### Phase 3 (2026-08-31) — 엔진 노드 9단, **15 신규**
 
