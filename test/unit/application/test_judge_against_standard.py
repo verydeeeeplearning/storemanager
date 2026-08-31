@@ -15,7 +15,7 @@ from src.application.use_cases.judge_against_standard import (
     JudgeDecision,
     judge_against_standard,
 )
-from src.domain.entities.grounding import Grounding, GroundingKind
+from src.domain.entities.grounding import Grounding, GroundingKind, ObservedMetric
 from src.domain.entities.judge_result import JudgeResult, ObservationRecord
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import Observation, WorkflowBinding
@@ -32,6 +32,7 @@ _OBSERVED = Grounding(
     observed_hi=5.0,
     observed_n=30,
     observed_window_days=14,
+    observed_metric=ObservedMetric.DEGREES_CELSIUS,
 )
 _DEFAULT = Grounding(kind=GroundingKind.DEFAULT, default_source="industry:cafe")
 _CONFIRMED = Grounding(
@@ -177,6 +178,7 @@ def test_a_fabricated_grounding_discards_the_judgment() -> None:
         observed_hi=5.0,
         observed_n=200,
         observed_window_days=14,
+        observed_metric=ObservedMetric.DEGREES_CELSIUS,
     )
     decision = JudgeDecision(
         rationale="200건 관측", confidence=0.9, groundings=(inflated,), signal="다릅니다"

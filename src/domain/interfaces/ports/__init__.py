@@ -167,7 +167,10 @@ from src.domain.interfaces.ports.tool_execution import (
 )
 from src.domain.interfaces.ports.work_plan import (
     GroundingRepositoryPort,
+    GroundingWriterPort,
     IndustryDefaultsPort,
+    ObservationSeriesPort,
+    WorkItemRef,
     WorkPlanRepositoryPort,
     WorkPlanWriterPort,
 )
@@ -283,7 +286,10 @@ __all__ = [
     "Row",
     "RunContext",
     "GroundingRepositoryPort",
+    "GroundingWriterPort",
     "IndustryDefaultsPort",
+    "ObservationSeriesPort",
+    "WorkItemRef",
     "WorkPlanRepositoryPort",
     "WorkPlanWriterPort",
     "WorkflowBinding",

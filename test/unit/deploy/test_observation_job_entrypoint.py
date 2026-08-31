@@ -96,3 +96,81 @@ def test_the_job_is_not_executed_on_every_deploy() -> None:
     assert 'jobs execute "$OBSERVATION_JOB"' not in block, (
         "배포 스텝이 Job 을 직접 실행한다 — 주기 실행은 Scheduler 가 소유한다"
     )
+
+
+# ── 이 Job 은 **둘**을 한다 (PLAN_61 P6.10) ─────────────────────────────────
+#
+# 🔴 위 다섯은 파일·배포·조립만 본다 — `main()` 을 **한 번도 실행하지 않는다.**
+#    그래서 6.10 이 두 번째 워커를 얹었을 때 그 분기는 어느 테스트도 안 지나갔다
+#    ([[wiring-exists-vs-wiring-runs]]). 아래가 그 자리를 막는다.
+
+
+class _Worker:
+    def __init__(self, report: dict[str, object]) -> None:
+        self._report = report
+        self.ran = 0
+
+    def run_once(self) -> dict[str, object]:
+        self.ran += 1
+        return self._report
+
+
+def _entrypoint() -> object:
+    import importlib
+
+    return importlib.import_module("scripts.refresh_agent_observations")
+
+
+def test_one_run_does_both_jobs() -> None:
+    """🔒 새 진입점을 만들지 않았다 — 한 번 실행이 투영과 기준 관측을 **둘 다** 한다."""
+    import pytest
+
+    module = _entrypoint()
+    projection = _Worker({"tenants": 1, "errors": []})
+    standards = _Worker({"stores": 1, "groundings_written": 2, "errors": []})
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "build_observation_projection_worker", lambda: projection)
+        patch.setattr(module, "build_standard_observation_worker", lambda: standards)
+        code = module.main([])
+
+    assert code == module.EXIT_OK
+    assert (projection.ran, standards.ran) == (1, 1), "한쪽이 안 돌았다"
+
+
+def test_a_tenant_failure_in_either_half_is_reported() -> None:
+    """🔒 둘의 실패를 섞지 않되 **어느 쪽이든** 종료 코드에 나타난다.
+
+    🥇 기준 관측만 실패한 경우를 따로 잰다 — 투영만 보면 그 실패가 조용히 0으로 끝난다.
+    """
+    import pytest
+
+    module = _entrypoint()
+
+    for projection_errors, standards_errors in (([], ["t-1"]), (["t-1"], [])):
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(
+                module,
+                "build_observation_projection_worker",
+                lambda e=projection_errors: _Worker({"errors": e}),
+            )
+            patch.setattr(
+                module,
+                "build_standard_observation_worker",
+                lambda e=standards_errors: _Worker({"errors": e}),
+            )
+            assert module.main([]) == module.EXIT_TENANT_ERRORS
+
+
+def test_an_unassembled_standards_worker_is_not_success() -> None:
+    """🔴 조립 실패를 0 으로 끝내면 *"돌았는데 갱신할 것이 없었다"* 와 구별되지 않는다."""
+    import pytest
+
+    module = _entrypoint()
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            module, "build_observation_projection_worker", lambda: _Worker({"errors": []})
+        )
+        patch.setattr(module, "build_standard_observation_worker", lambda: None)
+        assert module.main([]) == module.EXIT_NOT_CONFIGURED

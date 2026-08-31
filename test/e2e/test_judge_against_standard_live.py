@@ -34,7 +34,7 @@ from src.application.use_cases.judge_against_standard import (
     JudgeDecision,
     judge_against_standard,
 )
-from src.domain.entities.grounding import Grounding, GroundingKind
+from src.domain.entities.grounding import Grounding, GroundingKind, ObservedMetric
 from src.domain.entities.judge_result import JudgeResult
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
@@ -68,6 +68,7 @@ _OBSERVED = Grounding(
     observed_hi=5.0,
     observed_n=30,
     observed_window_days=14,
+    observed_metric=ObservedMetric.DEGREES_CELSIUS,
 )
 _CONFIRMED = Grounding(
     kind=GroundingKind.CONFIRMED,

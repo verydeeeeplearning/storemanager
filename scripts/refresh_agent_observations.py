@@ -24,6 +24,16 @@ production 코드가 **0건**이었다(실측 2026-08-29, AST) — 투영기도 
 먼저 적어 두고 있었고(*"제품 진입점은 주기 실행 Job"*), 형제 워커
 (`scripts/run_dossier_worker.py`)가 같은 모양을 이미 보여 주고 있었다.
 
+## ⚠️ 이 Job 은 **둘**을 한다 (PLAN_61 P6.10 부터)
+
+① 에이전트 사실 투영(`agent_store`) ② 기준 관측(`work_item_groundings` 의 `OBSERVED`).
+둘 다 *"관측을 정리한다"* 이고 주기(15분)도 맞다. 새 Job 을 만들지 않은 것은 의도다 —
+계획서가 6.9 에 적은 경고가 여기에도 걸린다: *"새 진입점을 만들면 둘 중 하나만 도는
+날이 온다."*
+
+🔒 **둘의 실패를 섞지 않는다.** 각자 보고를 남기고, 어느 쪽이든 테넌트 실패가 있으면
+종료 코드 1 이다.
+
 ## 종료 코드
 
 | 코드 | 의미 |
@@ -49,7 +59,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.infrastructure.composition import build_observation_projection_worker  # noqa: E402
+from src.infrastructure.composition import (  # noqa: E402
+    build_observation_projection_worker,
+    build_standard_observation_worker,
+)
 
 _log = logging.getLogger("observation_projection")
 
@@ -75,7 +88,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         "observation projection report %s",
         json.dumps(report, ensure_ascii=False, sort_keys=True),
     )
-    return EXIT_TENANT_ERRORS if report.get("errors") else EXIT_OK
+
+    failed = bool(report.get("errors"))
+    standards = build_standard_observation_worker()
+    if standards is None:
+        # ⚠️ prod 에서는 여기 오지 않는다 — 빌더가 예외를 낸다.
+        _log.error(
+            "기준 관측 워커를 조립할 수 없습니다 — 이번 실행에서 기준은 갱신되지 않았습니다."
+        )
+        return EXIT_NOT_CONFIGURED
+    standards_report = standards.run_once()
+    # ⚠️ 0건이 두 뜻이라 셋을 갈라 남긴다 — *"기준이 다 자랐다"* 와 *"아무도 점검을
+    #    안 한다"* 가 같은 로그가 되면 안 된다([[zero-firings-looks-like-idle]]).
+    _log.info(
+        "standard observation report %s",
+        json.dumps(standards_report, ensure_ascii=False, sort_keys=True),
+    )
+    failed = failed or bool(standards_report.get("errors"))
+    return EXIT_TENANT_ERRORS if failed else EXIT_OK
 
 
 if __name__ == "__main__":  # pragma: no cover — 진입점

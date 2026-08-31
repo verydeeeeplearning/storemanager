@@ -39,8 +39,10 @@ from typing import TYPE_CHECKING, Any
 from psycopg import Connection
 
 if TYPE_CHECKING:
+    from src.domain.entities.grounding import Grounding
     from src.domain.entities.operation_session import OperationItemDefinition
     from src.domain.entities.work_plan import WorkPlan
+    from src.domain.interfaces.ports import WorkItemRef
 
 ConnFactory = Callable[[], Connection]
 
@@ -99,8 +101,21 @@ _INSERT_GROUNDING = (
 )
 
 
+_INSERT_OBSERVED = (
+    "INSERT INTO work_item_groundings("
+    "tenant_id, grounding_id, template_id, template_version, item_id, kind, "
+    "observed_lo, observed_hi, observed_n, observed_window_days, observed_metric) "
+    "VALUES (%s,%s,%s,%s,%s,'observed',%s,%s,%s,%s,%s) "
+    "ON CONFLICT (tenant_id, grounding_id) DO NOTHING"
+)
+
+
 class PostgresStandardsWriter:
-    """`WorkPlanWriterPort` 구현. 선언 · 항목 · `default` 근거를 한 트랜잭션에 심는다."""
+    """`WorkPlanWriterPort` · `GroundingWriterPort` 구현.
+
+    🔒 **한 어댑터가 둘을 구현한다.** SQL 을 두 벌로 두면 컬럼이 늘 때 한쪽만 고쳐지고
+    둘 다 맞아 보인다([[upsert-tests-half-the-code]]). 포트는 갈라 두되 배선은 하나다.
+    """
 
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
@@ -174,3 +189,43 @@ class PostgresStandardsWriter:
             item.item_id,
             item.default_source,
         )
+
+    # ── GroundingWriterPort ────────────────────────────────────────────────
+
+    def record_observed(self, *, tenant_id: str, ref: WorkItemRef, grounding: Grounding) -> bool:
+        """관측 근거를 남긴다. 새로 썼으면 `True`.
+
+        🥇 **수렴이 `ON CONFLICT` 가 아니라 id 에서 나온다.** `work_item_groundings` 에는
+        `(template, version, item, kind)` UNIQUE 가 **없다** — 한 항목이 근거를 여럿
+        가져야 하기 때문이다. 그래서 id 를 **값에서** 파생시킨다:
+
+            같은 분포  → 같은 id → 충돌 → 안 쓴다 (매일 도는 Job 이 표를 못 자라게 한다)
+            다른 분포  → 다른 id → 새 행   (옛 행은 남는다 — `REVOKE DELETE` 이기도 하다)
+
+        ⚠️ 그래서 범위가 A→B→A 로 돌아오면 세 번째는 행을 안 남긴다. 이력이 *"돌아왔다"*
+        를 못 말하는 대신 표가 안 자란다 — 후자가 더 중요하다.
+        """
+        seed = (
+            f"{tenant_id}:{ref.template_id}:{ref.template_version}:{ref.item_id}:observed"
+            f":{grounding.observed_lo}:{grounding.observed_hi}"
+            f":{grounding.observed_n}:{grounding.observed_window_days}"
+            f":{grounding.observed_metric}"
+        )
+        with self._connect() as conn, conn.transaction(), conn.cursor() as cur:
+            cur.execute(
+                _INSERT_OBSERVED,
+                (
+                    tenant_id,
+                    str(uuid.uuid5(_GROUNDING_NAMESPACE, seed)),
+                    ref.template_id,
+                    ref.template_version,
+                    ref.item_id,
+                    grounding.observed_lo,
+                    grounding.observed_hi,
+                    grounding.observed_n,
+                    grounding.observed_window_days,
+                    # 🔒 `StrEnum` 을 그대로 주면 psycopg 가 어댑터를 못 찾는다.
+                    str(grounding.observed_metric),
+                ),
+            )
+            return bool(cur.rowcount)

@@ -80,7 +80,13 @@ def test_the_writer_can_only_plant_m1(
 
     🥇 DB 와 소스 **양쪽**에서 잰다. DB 만 보면 *"이번 입력엔 마침 없었다"* 로도 통과하고,
     소스만 보면 조립된 SQL 을 놓친다([[assembled-paths-erase-the-caller]]).
+
+    ⚠️ 금지 목록을 손으로 적지 않는다. 처음엔 *"`default` 뿐"* 이라고 적었는데, 6.3 이
+    `observed`(M1, 무해)를 더하자 센서가 빨개졌다 — **경계를 잘못 그은 것**이지 결함이
+    아니었다. 지금은 `Maturity.can_block()` 에서 파생하므로 새 종류가 생겨도 따라온다.
     """
+    from src.domain.entities.grounding import _MATURITY_OF, GroundingKind
+
     tenant, store = seed_tenants["tenant_a"], seed_tenants["store_a"]
 
     PostgresStandardsWriter(admin_conn_factory).plant(_plan(tenant, store))
@@ -90,10 +96,13 @@ def test_the_writer_can_only_plant_m1(
     ).fetchall()
     assert {row["kind"] for row in kinds} == {"default"}
 
+    blocking = {kind.value for kind in GroundingKind if _MATURITY_OF[kind].can_block()}
+    assert blocking, "차단 가능한 종류가 하나도 없다 — 이 단언이 공허하다"
+
     source = Path("src/infrastructure/persistence/standards_writer.py").read_text(encoding="utf-8")
     literals = set(re.findall(r"'(observed|default|confirmed|document)'", source))
-    assert literals == {"default"}, (
-        f"이 writer 가 M2 이상 근거를 심을 수 있다: {sorted(literals)}"
+    assert not (literals & blocking), (
+        f"이 writer 가 M2 이상 근거를 심을 수 있다: {sorted(literals & blocking)}"
         " — 사람이 누르지 않은 기준이 차단 권한을 갖는다"
     )
 

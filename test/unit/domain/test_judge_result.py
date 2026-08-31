@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from src.domain.entities.grounding import Grounding, GroundingKind
+from src.domain.entities.grounding import Grounding, GroundingKind, ObservedMetric
 from src.domain.entities.judge_result import JudgeResult, ObservationRecord
 from src.domain.errors import InvalidValue
 from src.domain.value_objects.maturity import Maturity
@@ -25,6 +25,7 @@ _OBSERVED = Grounding(
     observed_hi=5.0,
     observed_n=30,
     observed_window_days=14,
+    observed_metric=ObservedMetric.DEGREES_CELSIUS,
 )
 _DEFAULT = Grounding(kind=GroundingKind.DEFAULT, default_source="industry:cafe")
 _CONFIRMED = Grounding(

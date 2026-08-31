@@ -35,6 +35,29 @@ _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _CITATION_REF = re.compile(r"^([^#]+)#p(\d+)$")
 
 
+class ObservedMetric(StrEnum):
+    """관측 근거가 **무엇을 쟀는가** (PLAN_61 Phase 6.3).
+
+    🔴 `lo=2, hi=4` 만으로는 **2~4도인지 2~4분인지 모른다.** 그리고 그 모호함은 곧 화면에
+    나온다 — 확인 카드(6.4)가 *"지난 30일 2~4℃였어요"* 를 그려야 하는데 첫 관측 계열은
+    실제로 **기한 대비 분**이다. 단위를 안 적으면 분 분포를 섭씨로 읽는 화면이 나온다.
+
+    ⚠️ **어휘가 있다고 그 계열을 쌓고 있는 것은 아니다.** 지금 자동으로 자라는 것은
+    `MINUTES_FROM_DUE` 뿐이다 — `operation_item_evidence` 에 값 컬럼이 없어(2026-08-31
+    실측) 온도 기록은 넣을 자리가 없다. 그 공백은
+    `test/harness/test_numeric_readings_have_nowhere_to_land.py` 가 등재한다.
+
+    🔒 `0102` 의 CHECK 과 **함께** 자라야 한다. 한쪽만 늘리면 도메인은 만드는데 DB 가
+    거부하거나(집행 실패), DB 는 받는데 도메인이 읽을 때 죽는다.
+    """
+
+    MINUTES_FROM_DUE = "minutes_from_due"
+    """기한 대비 분. 음수 = 기한 전. `submitted_at - (due_at + item.due_offset)`."""
+
+    DEGREES_CELSIUS = "degrees_celsius"
+    """섭씨. 🔴 **아직 자동으로 자라지 않는다** — 기록할 자리가 생기면 6.3 이 잇는다."""
+
+
 class GroundingKind(StrEnum):
     """근거의 종류. 🔒 이 값이 성숙도를 정한다 — 성숙도는 따로 저장하지 않는다."""
 
@@ -66,6 +89,7 @@ class Grounding:
     observed_hi: float | None = None
     observed_n: int | None = None
     observed_window_days: int | None = None
+    observed_metric: ObservedMetric | None = None
     # DEFAULT — 업종 기본값 (우리가 깔았지 사람이 고른 것이 아니다)
     default_source: str | None = None
     # CONFIRMED — 사람이 한 번 ✓
@@ -102,6 +126,13 @@ class Grounding:
             )
         if self.observed_window_days is None or self.observed_window_days <= 0:
             raise InvalidValue("OBSERVED 근거는 관측 창(일)이 있어야 한다")
+        if self.observed_metric is None:
+            # 🔴 단위 없는 범위는 **읽는 쪽이 추측**한다. 지금은 계열이 하나라 추측이
+            #    맞지만, 둘째 계열이 생기는 날 그 추측이 조용히 틀린다.
+            raise InvalidValue(
+                "OBSERVED 근거는 무엇을 쟀는지 말해야 한다 — "
+                "lo=2, hi=4 만으로는 2~4도인지 2~4분인지 알 수 없다"
+            )
 
     def _require_confirmed(self) -> None:
         if not (self.confirmed_by or "").strip():

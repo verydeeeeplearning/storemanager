@@ -18,7 +18,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from src.domain.entities.grounding import Grounding, GroundingKind, strongest_maturity
+from src.domain.entities.grounding import (
+    Grounding,
+    GroundingKind,
+    ObservedMetric,
+    strongest_maturity,
+)
 from src.domain.errors import InvalidValue
 from src.domain.value_objects.maturity import Maturity
 
@@ -32,6 +37,7 @@ def _observed(**kw: object) -> Grounding:
         "observed_hi": 5.0,
         "observed_n": 30,
         "observed_window_days": 14,
+        "observed_metric": ObservedMetric.DEGREES_CELSIUS,
     }
     base.update(kw)
     return Grounding(**base)  # type: ignore[arg-type]
@@ -207,3 +213,24 @@ def test_excerpt_hash_detects_a_revised_document() -> None:
 
     assert before != after
     assert before.citation_ref == after.citation_ref, "쪽은 같다 — 달라진 것은 내용이다"
+
+
+def test_the_metric_vocabulary_matches_what_the_database_accepts() -> None:
+    """🔴 **두 곳이 함께 움직여야 한다** — 도메인 `ObservedMetric` 과 `0102` 의 CHECK.
+
+    한쪽만 늘리면 증상이 갈린다: 도메인이 넓으면 만들어 놓고 **INSERT 에서** 죽고,
+    DB 가 넓으면 시드가 넣은 값을 **읽을 때** 죽는다. 둘 다 원인과 안 닮는다
+    ([[sync-list-cannot-count-itself]]).
+    """
+    import re
+    from pathlib import Path as _Path
+
+    migration = (
+        _Path(__file__).resolve().parents[3]
+        / "src/infrastructure/persistence/migrations/0102_observed_metric.sql"
+    ).read_text(encoding="utf-8")
+    clause = re.search(r"observed_metric IN\s*\((.*?)\)", migration, re.S)
+
+    assert clause, "0102 에서 observed_metric 의 값 목록을 못 찾았다 — 파서가 낡았다"
+    in_db = {value.strip().strip("'") for value in clause.group(1).split(",")}
+    assert in_db == {metric.value for metric in ObservedMetric}

@@ -48,6 +48,11 @@ def test_runtime_contract_names_exist():
         # PLAN_61 Phase 6.9: 선언·근거를 심는 쪽. 🔴 **읽는 포트와 갈라 둔다** —
         # 읽기만 필요한 소비자가 쓰기 권한을 함께 얻으면 그 권한은 조용히 넓게 남는다.
         "WorkPlanWriterPort",
+        # PLAN_61 Phase 6.3: 관측이 근거가 되는 길. 🔒 쓰는 포트를 `plant` 와 갈라 둔다 —
+        # 사람 없이 도는 Job 이므로 `confirmed`(M2 = 차단 권한)를 만들 수단을 주지 않는다.
+        "ObservationSeriesPort",
+        "GroundingWriterPort",
+        "WorkItemRef",
         "Checkpointer",
         "ModelGatewayPort",
         "ModelBudgetLedger",
@@ -205,6 +210,17 @@ def test_fd2_run_context_substrate_contracts():
     # 🔒 선언과 근거는 **한 호출**이다. 갈라 두면 선언만 있고 근거가 없는 항목이 생기고,
     #    그것은 화면에 보이는데 아무 말도 못 하는 M0 항목이 된다.
     assert hasattr(ports.WorkPlanWriterPort, "plant")
+    # 🔒 관측 근거를 남기는 쪽은 **새 행을 썼는지**를 답해야 한다 — 표가 append-only 라
+    #    매일 도는 Job 이 같은 값을 매일 남기면 어느 것이 지금 값인지 모르게 된다.
+    assert hasattr(ports.GroundingWriterPort, "record_observed")
+    assert hasattr(ports.ObservationSeriesPort, "minutes_from_due")
+    # 🔒 근거는 `(tenant, template, version, item)` 에 FK 로 붙는다 — 버전을 빼면
+    #    어느 판의 항목인지 정할 수 없고, 그 실패는 INSERT 시점의 외래키 위반이다.
+    assert {f.name for f in fields(ports.WorkItemRef)} == {
+        "template_id",
+        "template_version",
+        "item_id",
+    }
     # Observation: sense 산출 DTO.
     assert is_dataclass(ports.Observation)
     assert {"capability", "summary_ref", "signals"} <= {f.name for f in fields(ports.Observation)}

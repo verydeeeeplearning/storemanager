@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from src.domain.entities.grounding import Grounding, GroundingKind
+from src.domain.entities.grounding import Grounding, GroundingKind, ObservedMetric
 from src.domain.entities.judge_result import JudgeResult
 from src.domain.errors import InvalidValue
 from src.domain.services.grounding_scope import (
@@ -32,6 +32,7 @@ _REAL_OBSERVED = Grounding(
     observed_hi=5.0,
     observed_n=30,
     observed_window_days=14,
+    observed_metric=ObservedMetric.DEGREES_CELSIUS,
 )
 _REAL_CONFIRMED = Grounding(
     kind=GroundingKind.CONFIRMED,
@@ -99,6 +100,7 @@ def test_fabricated_observation_is_rejected() -> None:
         observed_hi=5.0,
         observed_n=200,  # ← 실제는 30
         observed_window_days=14,
+        observed_metric=ObservedMetric.DEGREES_CELSIUS,
     )
 
     with pytest.raises(InvalidValue, match="실제 관측과 맞지 않는"):
@@ -113,6 +115,7 @@ def test_a_shifted_observed_range_is_rejected() -> None:
         observed_hi=9.0,  # ← 실제는 5.0. 9도 관측이 '정상' 이 된다
         observed_n=30,
         observed_window_days=14,
+        observed_metric=ObservedMetric.DEGREES_CELSIUS,
     )
 
     with pytest.raises(InvalidValue):

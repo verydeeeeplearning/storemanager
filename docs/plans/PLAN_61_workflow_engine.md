@@ -1413,7 +1413,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
         """🔒 Q5 — 첫날은 아무것도 못 막는다."""
     ```
   - 🥇 **이것이 S8 이다.** 이 테스트가 초록이면 *"기준 없는 고객도 제품을 켤 수 있다"* 가 증명된다
-- [ ] **6.3** 관측이 쌓이면 `OBSERVED` 근거가 생긴다
+- [x] **6.3** 관측이 쌓이면 `OBSERVED` 근거가 생긴다
   - 파일: `test/integration/test_observation_to_grounding.py`
   - ```python
     def test_enough_samples_produce_an_observed_grounding():
@@ -1491,11 +1491,12 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
     쓰기 권한을 함께 얻는다 — 그 권한은 아무도 안 쓰는 동안 조용히 넓은 채로 남는다
   - ⚠️ **`AutomationProvisioner` 옆에 붙인다** — PLAN_60 이 만든 그 자리가 *"활성 매장마다 기본을
     수렴시키는"* 곳이다. 새 진입점을 만들면 둘 중 하나만 도는 날이 온다
-- [ ] **6.10** `src/application/use_cases/derive_observed_grounding.py`
+- [x] **6.10** `src/application/use_cases/derive_observed_grounding.py`
   - 정기 Job. ⚠️ **`[[zero-firings-looks-like-idle]]`** — 0건 보고와 *"입력이 없다"* 가
     같은 로그가 되지 않게, **표본 수를 함께 로그한다**
 - [ ] **6.11** `src/application/use_cases/confirm_standard.py` + 철회
-- [ ] **6.12** 마이그레이션 `0102_standard_confirmations.sql` — 확인·철회 이력(append-only)
+- [ ] **6.12** 마이그레이션 `0103_standard_confirmations.sql` — 확인·철회 이력(append-only)
+  - ⚠️ **번호가 밀렸다**: `0102` 는 6.3 이 `observed_metric` 으로 썼다
 - [ ] **6.13** 확인 카드 표면 — `web/app/(app)/standards/confirm/`
   - 🔒 **저작 화면이 아니다.** 카드 하나 + ✓/✗ + *"나중에"*. D-1 을 기다리지 않는다
 
@@ -2375,6 +2376,55 @@ Phase 6 의 *"업종 기본값"* 어휘를 찾다가 도너 도메인에 **이�
 그중 가장 중요한 것은 **권한 경계**다 — 이 자동 경로는 `confirmed`(M2 = 차단
 권한)를 심을 수 없어야 한다. DB 와 소스 양쪽에서 쟀다
 (DB 만 보면 *"이번 입력엔 마침 없었다"* 로도 통과한다).
+
+#### 6.3/6.10 — 관측이 근거가 된다 (기준의 두 번째 원천)
+
+🔴 **가장 큰 발견은 계열이 하나뿐이라는 것이다.** `operation_item_evidence` 에 값
+컬럼이 없어(참조와 `content_sha256` 만 남는다) 온도 기록은 **넣을 자리가 없다.**
+제품이 실제로 쌓는 항목별 수치 계열은 `operation_session_items.submitted_at` ×
+`operation_sessions.due_at` 의 **기한 대비 분** 하나다. 그래서 첫 `OBSERVED` 는
+*"이 매장은 평소 마감 점검을 기한 10분 전쯤 한다"* 이다 — 6.3 의 단언 넷은 그대로
+성립한다. 값 계열의 공백은
+`test/harness/test_numeric_readings_have_nowhere_to_land.py` 가 등재했고, 뮤테이션
+2회로 그 센서가 **실제로 발화하는지** 확인했다(`reading_value numeric` ·
+`measured_c double precision` 둘 다 탐지).
+
+🔴 **`lo=2, hi=4` 가 분인지 도인지 말하지 않았다.** 그리고 그 모호함은 곧 화면에
+나온다 — 6.4 의 확인 카드가 *"지난 30일 2~4℃였어요"* 를 그려야 한다. `0102` 가
+`observed_metric` 을 더하고, `kind='observed'` 면 **반드시 있어야** 한다.
+어휘는 도메인 `ObservedMetric` 과 DB CHECK **두 곳**이라 `test_grounding.py` 가
+그 둘의 일치를 센서로 잡는다([[sync-list-cannot-count-itself]]).
+
+🥇 **평균±표준편차가 아니라 분위수 절단(양끝 10%)이다.** 이 계산의 실패 모드는
+오류가 아니라 **서서히 눈이 머는 것**이다 — 이상치가 범위를 넓히면 다음 이상치가
+정상이 되고, 몇 주면 *"평소"* 가 아무것도 이상하지 않은 범위가 된다. 뮤테이션으로
+쟀다: 분위수를 `min/max` 로 바꾸자 이상치 하나가 범위를 **600분까지** 넓혔고
+**정확히 그 한 건만** 빨개졌다. 반대 방향(진짜 이동은 따라가야 한다)은 양성 대조로
+고정했다.
+
+🔒 **수렴을 `UPDATE` 로 못 한다** — `0101` 이 `REVOKE UPDATE, DELETE` 다. 그래서
+갱신은 새 행이고, 같은 값이면 **안 쓴다.** 그 수렴도 6.9 와 같은 장치다 —
+`grounding_id` 를 **값에서** 파생시킨다. 대가는 A→B→A 로 돌아올 때 세 번째 행이 안
+남는 것이고, 매일 도는 Job 이 표를 못 자라게 하는 쪽이 더 중요하다.
+
+🔴 **새 Job 을 만들지 않았다.** 계획서가 6.9 에 적은 경고(*"새 진입점을 만들면 둘 중
+하나만 도는 날이 온다"*)가 여기에도 걸린다 ⇒ 관측 투영 Job(15분)에 얹었다.
+⚠️ 그 진입점의 `main()` 을 실행하는 테스트가 **하나도 없었다**(다섯 건 전부 파일·배포·
+조립만 봤다) — 얹은 분기가 그대로 미실행이 될 뻔했다([[wiring-exists-vs-wiring-runs]]).
+셋을 더했다: 한 번 실행이 **둘 다** 돌리는가 · 어느 쪽 실패든 종료 코드에 나오는가 ·
+조립 실패가 0이 아닌가.
+
+⚠️ **테스트가 제품 가드에 두 번 막혔고 둘 다 가드가 옳았다** — ① `done` 은 종결
+상태라 `validate_operation_session_item_update` 가 과거 회차 수정을 거부한다(분포를
+바꾸려면 **새 회차를 더해야** 한다) ② `stores.onboarding_state` 의 기본값이
+`STORE_ACTIVE` 라(`0074`) *"등록 중"* 테스트는 상태를 **명시적으로 내려야** 한다.
+후자를 몰랐으면 그 테스트가 *"열거가 아무것도 안 센다"* 로도 통과했다.
+
+🔴 **이제 반대쪽이 비었다** — `GroundingRepositoryPort` 의 production 어댑터 0건,
+`judge_against_standard` 의 production 호출자 0건. Phase 9 의 것이므로 결함이 아니지만
+산문으로 두지 않고 `test/harness/test_grounding_plane_has_no_reader.py` 로 등재했다.
+어댑터가 생기면 빨개지고, 그때 **`observed` 는 가장 새것만 인정해야 한다**는 조건을
+그 메시지가 함께 말한다.
 
 ---
 

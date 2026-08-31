@@ -3527,6 +3527,62 @@ def build_observation_projection_worker(
     )
 
 
+def build_standard_observation_worker(
+    *,
+    app_factory: Callable[[], Any] | None = None,
+    admin_factory: Callable[[], Any] | None = None,
+) -> Any | None:
+    """기준 관측 워커 조립 (PLAN_61 Phase 6.10).
+
+    ## ⚠️ 새 Job 을 만들지 않는다
+
+    관측 투영 Job(`refresh_agent_observations.py`, 15분)에 얹힌다. 계획서가 6.9 에 적은
+    경고가 여기에도 걸린다 — *"새 진입점을 만들면 둘 중 하나만 도는 날이 온다."*
+
+    ## 🔒 커넥션이 둘인 이유
+
+    열거는 `app`+RLS, 쓰기는 service-role 이다. `build_automation_provisioner` 와 같은
+    비대칭이고 이유도 같다 — 행위자 없이 도는 Job 이라 선언·근거 쓰기의 RLS 정책
+    (`f02_has_store_role`)을 만족시킬 주체가 없다.
+
+    ⚠️ DSN 이 없으면 `None`, prod 에서는 **조립 실패**다. 조용히 꺼지면 기준이 영원히
+    안 자라는데 화면은 *"아직 기준이 없어요"* 를 그려 정상 저하처럼 보인다.
+    """
+    from src.infrastructure.persistence.observation_series import PostgresObservationSeries
+    from src.infrastructure.persistence.standards_writer import PostgresStandardsWriter
+    from src.infrastructure.persistence.tenant_scope import GucTenantScope
+    from src.infrastructure.runtime.standard_observations import StandardObservationWorker
+
+    prod = _is_prod()
+    if app_factory is None:
+        app_dsn = state_db_dsn()
+        if not app_dsn:
+            if prod:
+                raise RuntimeError("APP_ENV=prod requires DATABASE_URL for standard observations")
+            return None
+        app_factory = _conn_factory(app_dsn)
+    if admin_factory is None:
+        admin_dsn = os.environ.get("STOREOS_SERVICE_DSN", "").strip()
+        if not admin_dsn:
+            # 🔴 앱 DSN 으로 폴백하지 않는다. 그 롤은 RLS 아래라 근거 INSERT 가 조용한
+            #    0행이 되고, 증상은 *"기준이 안 자란다"* 라 원인과 안 닮는다
+            #    ([[hard-fail-default-needs-a-supplier]]).
+            if prod:
+                raise RuntimeError(
+                    "APP_ENV=prod requires STOREOS_SERVICE_DSN to record observed groundings"
+                )
+            return None
+        admin_factory = _conn_factory(admin_dsn)
+
+    return StandardObservationWorker(
+        tenant_ids=lambda: _list_tenant_ids(cast(Any, admin_factory)),
+        app_factory=cast(Any, app_factory),
+        series=PostgresObservationSeries(cast(Any, admin_factory)),
+        writer=PostgresStandardsWriter(cast(Any, admin_factory)),
+        scope_for=GucTenantScope,
+    )
+
+
 def build_agent_kernel_tools(
     app_factory: Callable[[], Any],
     *,

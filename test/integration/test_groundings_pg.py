@@ -72,6 +72,7 @@ def test_each_kind_is_admitted_when_complete(pg_admin: Any, seed_tenants: dict[s
         observed_hi="5.0",
         observed_n="30",
         observed_window_days="14",
+        observed_metric="'degrees_celsius'",
     )
     _insert(
         pg_admin,
@@ -148,6 +149,7 @@ def test_an_inverted_observed_range_is_refused(pg_admin: Any, seed_tenants: dict
             observed_hi="1.0",
             observed_n="30",
             observed_window_days="14",
+            observed_metric="'degrees_celsius'",
         )
 
 

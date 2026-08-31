@@ -11,11 +11,14 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from datetime import datetime
 
+    from src.domain.entities.grounding import Grounding
     from src.domain.entities.work_plan import WorkPlan
     from src.domain.services.grounding_scope import AdmittedGrounds
     from src.domain.value_objects.industry_default import IndustryDefault
@@ -103,4 +106,55 @@ class WorkPlanWriterPort(Protocol):
 
     def plant(self, plan: WorkPlan) -> tuple[str, ...]:
         """이미 있으면 아무것도 하지 않는다(**수렴**). 반환 = 그 선언의 `item_id` 전부."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class WorkItemRef:
+    """선언 한 항목을 가리키는 키 (PLAN_61 Phase 6.3).
+
+    🔒 **버전을 포함한다.** 근거는 `(tenant, template, version, item)` 에 FK 로 붙으므로
+    버전을 빼면 어느 판의 항목인지 정할 수 없다 — 그리고 그 실패는 INSERT 시점의
+    외래키 위반이라 원인과 안 닮는다.
+    """
+
+    template_id: str
+    template_version: int
+    item_id: str
+
+
+@runtime_checkable
+class ObservationSeriesPort(Protocol):
+    """이 매장이 **실제로 한 것**의 수치 계열 (PLAN_61 Phase 6.3).
+
+    🔴 지금 계열은 하나뿐이다 — `operation_item_evidence` 에 값 컬럼이 없어(2026-08-31
+    실측) 온도 같은 값 계열은 넣을 자리가 없다. 그래서 첫 `OBSERVED` 는 값이 아니라
+    **시각**이다.
+
+    🔒 표본이 없으면 **빈 사전**이지 예외가 아니다. 아직 아무도 점검을 안 한 것이 신규
+    매장의 정상 상태다(M0).
+    """
+
+    def minutes_from_due(
+        self, *, tenant_id: str, store_id: str, window_days: int, now: datetime
+    ) -> Mapping[WorkItemRef, tuple[float, ...]]:
+        """항목별 *기한 대비 분* 표본. 음수 = 기한 전."""
+        ...
+
+
+@runtime_checkable
+class GroundingWriterPort(Protocol):
+    """관측 근거를 남긴다 (PLAN_61 Phase 6.3).
+
+    🔴 **`plant` 와 갈라 둔다.** 저것은 선언과 근거를 함께 심는 부트스트랩이고 이것은
+    이미 있는 항목에 근거만 더한다. 한 메서드로 합치면 *"선언을 다시 쓰는가"* 가
+    호출자마다 달라진다.
+
+    🔒 **M1 까지만이다.** 이 포트를 타는 것은 사람 없이 도는 Job 이므로 `confirmed`(M2 =
+    차단 권한)를 만들 수단을 주지 않는다 — 확인은 사람이 제품 표면에서 남긴다(6.11).
+    """
+
+    def record_observed(self, *, tenant_id: str, ref: WorkItemRef, grounding: Grounding) -> bool:
+        """새 행을 썼으면 `True`. 🔒 같은 값이면 **안 쓰고** `False` — 표는 append-only 라
+        매일 도는 Job 이 같은 값을 매일 남기면 어느 것이 지금 값인지 모르게 된다."""
         ...
