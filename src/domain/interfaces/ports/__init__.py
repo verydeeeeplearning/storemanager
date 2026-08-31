@@ -165,7 +165,10 @@ from src.domain.interfaces.ports.tool_execution import (
     ToolSpec,
     VisionEvaluator,
 )
-from src.domain.interfaces.ports.work_plan import WorkPlanRepositoryPort
+from src.domain.interfaces.ports.work_plan import (
+    GroundingRepositoryPort,
+    WorkPlanRepositoryPort,
+)
 from src.domain.interfaces.ports.workflow import WorkflowBinding
 from src.domain.value_objects.driver_data import (
     DeliveryResult,
@@ -277,6 +280,7 @@ __all__ = [
     "ReviewJob",
     "Row",
     "RunContext",
+    "GroundingRepositoryPort",
     "WorkPlanRepositoryPort",
     "WorkflowBinding",
     "RunStateStore",

@@ -1085,7 +1085,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
 ### Phase 5 — 근거 평면과 성숙도별 판정
 
 **Goal**: agent 가 **근거를 대며** 판정하고, 근거 없는 판정은 거부된다. **그리고 기준이 없어도 돈다.**
-**Status**: Pending · **선행 Phase 0.3 · Phase 4** · 추정 14~20h
+**Status**: ✅ Complete (2026-08-31) · **선행 Phase 0.3 · Phase 4** · 추정 14~20h
 
 🔴 **이 Phase 가 Q3("판정은 agent")과 Q4("기준이 없다")를 동시에 만족시켜야 한다.**
 첫 판은 *"인용 없는 판정은 거부"* 였는데, 그것은 문서가 없는 고객에게 **fail-closed** 다.
@@ -1112,7 +1112,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
 
 #### RED
 
-- [ ] **5.1** 🔴 **빈 선언은 `PASS` 가 아니다**
+- [x] **5.1** 🔴 **빈 선언은 `PASS` 가 아니다**
   - 파일: `test/unit/domain/test_judge_empty_manual.py`
   - ```python
     def test_empty_manual_is_invalid_not_pass():
@@ -1126,7 +1126,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
   - 🥇 **먼저 실패를 눈으로 봐라.** 지금 `judge(Manual(items=()), (), photo_valid=True)` 는 `PASS` 를
     돌려준다. 그것을 확인하지 않고 고치면 무엇을 고쳤는지 모른다
 
-- [ ] **5.2** 근거가 **넷**이고 각각이 성숙도를 만든다
+- [x] **5.2** 근거가 **넷**이고 각각이 성숙도를 만든다
   - 파일: `test/unit/domain/test_grounding.py`
   - ```python
     def test_observed_grounding_needs_a_sample():
@@ -1146,13 +1146,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
         """원문이 바뀌면 hash 가 달라진다 → Phase 7 의 재승인 신호."""
     ```
 
-- [ ] **5.3** 🔒 **근거 없는 판정은 거부된다**
+- [x] **5.3** 🔒 **근거 없는 판정은 거부된다**
   - 파일: `test/unit/agents/test_judge_grounding.py`
   - ```python
     def test_ungrounded_judgment_is_rejected():
         """agent 가 근거 없이 status 만 내면 InvalidValue — 결과로 채택하지 않는다."""
     ```
-- [ ] **5.4** 🔒 **바인딩 밖을 가리키는 근거도 거부된다**
+- [x] **5.4** 🔒 **바인딩 밖을 가리키는 근거도 거부된다**
   - ```python
     def test_out_of_scope_document_is_rejected():
         """바인딩에 없는 doc_id 를 대면 거부 — 근거를 지어내지 못한다."""
@@ -1164,7 +1164,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
   - 🥇 **5.3 만으로는 부족하다.** 근거를 요구하면 모델은 근거를 *만든다*. 5.4 가 진짜 게이트다.
     그리고 `OBSERVED` 는 **숫자**라 지어내기가 특히 쉽다 — 실제 행과 대조한다
 
-- [ ] **5.5** 🔴 **M0 이면 판정하지 않는다 — 관측만 기록한다**
+- [x] **5.5** 🔴 **M0 이면 판정하지 않는다 — 관측만 기록한다**
   - 파일: `test/unit/agents/test_judge_maturity.py`
   - ```python
     def test_m0_records_observation_without_a_verdict():
@@ -1175,7 +1175,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
     def test_m3_verdict_may_block(): ...
     ```
   - 🥇 **M0 에서 아무 말도 안 하는 것과 관측을 기록하는 것은 다르다.** 기록해야 M1 이 자란다
-- [ ] **5.6** 🔴 **M1 의 문장이 단정하지 않는다**
+- [x] **5.6** 🔴 **M1 의 문장이 단정하지 않는다**
   - ```python
     def test_m1_wording_asks_rather_than_asserts():
         """'기준 초과입니다' 가 아니라 '평소와 다른데 맞나요?' — 확인 요청이 붙는다."""
@@ -1185,7 +1185,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
   - 🥇 **문구가 곧 계약이다.** M1 이 단정하면 점주는 그것을 확정 기준으로 믿고, 우리가 지어낸
     숫자가 그 매장의 기준으로 굳는다
 
-- [ ] **5.7** `confidence < τ` 또는 `autonomy < L3` 이면 `escalated=True`
+- [x] **5.7** `confidence < τ` 또는 `autonomy < L3` 이면 `escalated=True`
   - ```python
     def test_low_confidence_escalates(): ...
     def test_autonomy_below_l3_escalates():
@@ -1193,13 +1193,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
     def test_low_maturity_does_not_double_escalate():
         """M1 은 이미 '확인 요청' 이라 escalated 를 또 세우지 않는다 — 알림이 두 번 가면 안 된다."""
     ```
-- [ ] **5.8** 판정 출력이 **구조화 계약**이다 — dict·str 은 `TypeError`
+- [x] **5.8** 판정 출력이 **구조화 계약**이다 — dict·str 은 `TypeError`
   - ```python
     def test_judgment_result_rejects_a_dict(): ...
     def test_judgment_result_rejects_a_string(): ...
     ```
   - 🔒 `ManualCheckEvalResult` 의 기존 규율을 승계한다 (`finalize_projection` 이 그 타입만 먹는다)
-- [ ] **5.9** 🔒 **프롬프트 주입으로 근거를 우회할 수 없다**
+- [x] **5.9** 🔒 **프롬프트 주입으로 근거를 우회할 수 없다**
   - 파일: `test/security/test_judge_injection.py`
   - ```python
     @pytest.mark.security
@@ -1214,7 +1214,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
 
 #### GREEN
 
-- [ ] **5.10** `src/domain/value_objects/manual_eval.py` — 빈 선언 결함을 닫는다
+- [x] **5.10** `src/domain/value_objects/manual_eval.py` — 빈 선언 결함을 닫는다
   - ```python
     def judge(manual, item_results, *, photo_valid: bool) -> CheckStatus:
         if not photo_valid:
@@ -1227,7 +1227,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
     (`ManualCheckEvalResult:18` · `manual_check_evaluated.py:22`)과 문자열 30곳이 함께 움직인다
   - ⚠️ **소비자가 `INVALID` 를 어떻게 다루는지 먼저 봐라** — 5.1 의 세 번째 단언이 회귀를 잡는다
 
-- [ ] **5.11** `src/domain/entities/grounding.py`
+- [x] **5.11** `src/domain/entities/grounding.py`
   - ```python
     class GroundingKind(StrEnum):
         OBSERVED = "observed"     # 이 매장 실측 분포        → M1
@@ -1260,7 +1260,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
         @property
         def maturity(self) -> Maturity: ...
     ```
-- [ ] **5.12** `src/domain/entities/judge_result.py`
+- [x] **5.12** `src/domain/entities/judge_result.py`
   - ```python
     @dataclass(frozen=True)
     class JudgeResult:
@@ -1287,7 +1287,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
   - 🥇 **불변식을 생성자에 두면 우회 경로가 없다.** 검증 함수로 두면 부르는 것을 잊는다
   - 🥇 **두 번째 불변식이 Q4 를 코드로 고정한다** — 기준이 약하면 **단정할 수 없다.**
     문구 가이드라인으로 두면 다음 프롬프트 수정에서 조용히 사라진다
-- [ ] **5.13** `src/application/use_cases/judge_against_standard.py`
+- [x] **5.13** `src/application/use_cases/judge_against_standard.py`
   - ```python
     def judge_against_standard(
         *, binding: WorkflowBinding, observation: Observation,
@@ -1297,13 +1297,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
         """근거에 비추어 판단한다. 근거는 binding.grounding_refs 안에서만 유효.
         M0 이면 판정하지 않고 관측만 기록한다 — 실패가 아니라 설계다."""
     ```
-- [ ] **5.14** `dossier_producer` 의 인용 검증기를 이 경로에 적용·확장
+- [x] **5.14** `dossier_producer` 의 인용 검증기를 이 경로에 적용·확장
   ```bash
   cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "citation\|인용" src/application/ src/infrastructure/agents/ --include=*.py | grep -i "verif\|valid\|check"
   ```
   - 🔒 **새로 쓰지 말고 쓰던 것을 쓴다** — 두 벌이 되면 한쪽만 고쳐지고 둘 다 맞아 보인다
   - ⚠️ 지금 것은 `DOCUMENT` 만 안다. `OBSERVED` 대조(실제 관측 행과 비교)를 **더한다**
-- [ ] **5.15** 마이그레이션 `0101_groundings.sql`
+- [x] **5.15** 마이그레이션 `0101_groundings.sql`
   - ```sql
     -- PLAN_61 Phase 5 (0101): 선언 항목 ↔ 근거 4종.
     CREATE TABLE work_item_groundings (
@@ -1348,7 +1348,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
 
 #### 🔴 Exit — 쓰는 쪽이 있는가 (5.16)
 
-- [ ] **5.16** `work_item_groundings` 에 행을 **만드는 production 코드**를 센다
+- [x] **5.16** `work_item_groundings` 에 행을 **만드는 production 코드**를 센다
   ```bash
   cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "work_item_groundings" src/ --include=*.py | grep -i "insert"
   ```
@@ -1366,12 +1366,12 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
 ```
 
 #### Quality Gate
-- [ ] 🥇 **실 DeepSeek 로 확인** — 근거 준수 · **지어낸 근거 0건** · **M1 이 단정하지 않는다**
-- [ ] 5.3·5.4·5.6 을 뮤테이션으로 확인 (검증기를 죽이면 빨개진다)
-- [ ] 5.1 이 **고치기 전에 실제로 `PASS` 를 봤다** (`§10 Notes` 에 기록)
-- [ ] `pytest -m security` 통과 — 특히 5.9 의 **성숙도 승격 주입**
-- [ ] 5.16 Exit 을 세고 결과를 `§10` 에 남겼다
-- [ ] ⚠️ **`max_tokens` 를 확인하라**(`[[max-tokens-is-not-answer-length]]`) — 근거가 붙으면 응답이 길어진다.
+- [x] 🥇 **실 DeepSeek 로 확인** — 근거 준수 · **지어낸 근거 0건** · **M1 이 단정하지 않는다**
+- [x] 5.3·5.4·5.6 을 뮤테이션으로 확인 (검증기를 죽이면 빨개진다)
+- [x] 5.1 이 **고치기 전에 실제로 `PASS` 를 봤다** (`§10 Notes` 에 기록)
+- [x] `pytest -m security` 통과 — 특히 5.9 의 **성숙도 승격 주입**
+- [x] 5.16 Exit 을 세고 결과를 `§10` 에 남겼다
+- [x] ⚠️ **`max_tokens` 를 확인하라**(`[[max-tokens-is-not-answer-length]]`) — 근거가 붙으면 응답이 길어진다.
   분류용 상한이 판정 응답을 자르면 결과는 오류가 아니라 **빈 문자열**이라 조용하다
 
 ---
@@ -1755,7 +1755,10 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
 - [ ] **9.4** `build_work_engine` 의 production 공급자 다섯
   - `sensors` — 선언 관측(Phase 5·6 의 근거 평면을 읽는다)
   - `compute_tools` — 결정론 계산. 🔒 **모델이 못 닿는다**
-  - `judges` — Phase 5 의 실 판정자
+  - `judges` — Phase 5 의 실 판정자. 🔴 **사진을 보는 판정은 여기 못 들어온다** —
+    제품 게이트웨이는 text·review 둘 다 DeepSeek 이고 비전 슬롯이 없다(§10 Notes).
+    게이트웨이가 `BLOCK` 하므로 조용히 틀리지는 않지만, 사진 판정을 원하면 **별도의
+    비전 슬롯을 먼저 만들어야 한다.** 그것 없이는 사진 항목이 사람 검토로 간다
   - `outbox` — 기존 `PostgresOutbox`
   - `action` — 🔴 **등록부에 있는 도구여야 한다.** 새 도구면 `TOOL_SPECS` 에 함께 등재
     (⚠️ [[sync-list-cannot-count-itself]] — 등록 자리가 하나가 아닐 수 있다. 먼저 센다)
@@ -1842,13 +1845,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 2 | 스키마 확장 (+성숙도) | ✅ **Complete (2026-08-31)** | **100%** | 1 |
 | 3 | 엔진 노드 | ✅ **Complete (2026-08-31)** | **100%** | 2 |
 | 4 | run 계약 | ✅ **Complete (2026-08-31)** | **100%** | 0.2 · 3 |
-| 5 | 근거 평면·성숙도별 판정 | Pending | 0% | 0.3 · 4 |
+| 5 | 근거 평면·성숙도별 판정 | ✅ **Complete (2026-08-31)** | **100%** | 0.3 · 4 |
 | 6 | 🔴 **기준 부트스트랩** | Pending | 0% | 5 |
 | 7 | 배포 엔진 | Pending | 0% | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 | 🔴 **9** | **`/tick` 전환 — 제품이 엔진을 부른다** | Pending | 0% | **4·5·6** (7·8 과 독립) |
 
-**Overall: ~45%** (Phase 0·1·2·3·4 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
+**Overall: ~55%** (Phase 0·1·2·3·4·5 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
 
 🔴 **Phase 9 는 번호가 순서가 아니다** — 선행은 **4·5·6** 이고 7·8 과 독립이다. 4·5·6 이 끝나면 7 보다 먼저 당겨도 된다. 이 계획서의 다른 모든 Phase 는 번호가 곧 의존 순서다.
 
@@ -2096,6 +2099,100 @@ today 가 D-92 였으니 셋 다 미래였다. 코드가 옳고 내 산수가 �
 ⚠️ **kp-db 는 살아 있었다.** 처음에 `docker ps` 에서 `storeos-kp-db` 를 못 찾아 *"미가용"* 으로
 판단할 뻔했는데, fixture 를 그냥 돌려 보니 어댑터가 만들어졌다 — 이름이 다른 컨테이너였다.
 [[missing-dependency-is-not-a-blocker]] · [[grep-shaped-conclusions]].
+
+### Phase 5 — 근거 평면·성숙도별 판정 (2026-08-31)
+
+🔴 **5.1 은 실물 결함이었다 — 고치기 전에 `PASS` 를 직접 봤다.** 5.10 의 세 줄을 되돌려
+재현했다: 기준이 하나도 없는 선언(`items=()`)과 **선택 항목만 있는 선언** 둘 다
+`CheckStatus.PASS` 를 돌려준다.
+
+    assert judge(_manual(), (), photo_valid=True) is CheckStatus.INVALID
+    E  assert <CheckStatus.PASS> is <CheckStatus.INVALID>
+
+원인은 `frozenset() <= x` 가 **항상 참**이라는 것이다 — 필수 항목이 0개면 "전부 완료"가
+공허하게 성립한다. 즉 **기준을 한 줄도 안 넣은 매장이 매일 점검 통과로 기록된다.**
+⚠️ 이것은 Q4(*"고객은 기준이 없는 상태로 시작한다"*)와 정면으로 부딪힌다 — 기준이 없는
+것이 정상 상태인 제품에서 그 상태가 **거짓 초록**을 만들고 있었다.
+
+🥇 **`CheckStatus` 에 값을 더하지 않았다.** `UNKNOWN` 을 더하면 `Literal` 계약 2곳과
+문자열 30곳이 함께 움직인다. 대신 사유를 `judge_reason()` 으로 갈라 화면이 *"사진을 다시"*
+와 *"기준이 없습니다"* 를 구별하게 했다 — 상태는 하나, 사유는 둘.
+
+🥇 **뮤테이션 확인 4건** (검증기를 하나씩 죽이고 66 tests 를 돌렸다):
+
+| 죽인 것 | 결과 |
+|---|---|
+| 5.3 use-case 의 *"근거 0건 거부"* | **5 failed** |
+| 5.4 `verify_groundings` 호출 | **5 failed** |
+| 5.6a `JudgeResult` 의 *"M1 은 단정 못 한다"* | **8 failed** |
+| 5.6b *"M1 은 신호가 있어야 한다"* | **1 failed** |
+
+⚠️ 실패 개수가 **좁다**는 것이 중요하다. 좁은 절 하나를 죽였는데 파일이 통째로 빨개지면
+그것은 센서가 아니라 도구 고장이다([[mutation-instrument-lies]]).
+
+🔴 **5.14 의 전제가 틀렸다 — 정정.** 계획서는 *"`dossier_producer` 의 인용 검증기를 이
+경로에 적용·확장"* 이라고 적었지만, 실측하니 **재사용할 검증기가 없다.** `citation` 을
+쓰는 자리는 인용을 **만드는** 쪽이고 admitted 집합과 대조하는 코드는 0건이다. 그래서
+`src/domain/services/grounding_scope.py` 를 새로 썼다 — *"쓰던 것을 쓴다"* 를 지키려면
+쓰던 것이 **실재해야** 한다([[grep-shaped-conclusions]]).
+
+🥇 **게이트가 셋이고 서로를 대신하지 않는다.** ① 범위(`verify_groundings`) ② 성숙도
+(`JudgeResult.__post_init__`) ③ 자율성(`_escalate`). 주입 테스트 14개가 셋을 각각
+관통시켜 확인한다 — 모델이 근거를 **버리든**, **지어내든**, **진짜 근거로 단정하려 하든**
+각각 다른 게이트에서 막힌다.
+
+🥇 **실 DeepSeek 확인 (3 passed, 10.25s).** `STORE_OS_LIVE_TESTS=1` + `--env-file .env`.
+M1 근거만 줬을 때 실 모델이 **확인을 요청**했고, 승격을 주입했을 때 범위 검증이 판정
+전체를 버렸고, 양성 대조가 파싱 가능한 답을 받았다.
+⚠️ `max_tokens` 는 `max_output_tokens=1_024` 로 뒀다 — 근거가 붙으면 응답이 길어지는데
+분류용 상한(512)이 덮으면 결과가 **오류가 아니라 빈 문자열**이라 조용하다
+([[max-tokens-is-not-answer-length]]). 양성 대조가 `assert text` 로 그것을 잡는다.
+⚠️ **`-m live` 만으로는 안 돈다** — `conftest` 가 `STORE_OS_LIVE_TESTS=1` 을 따로 요구한다.
+그것 없이 돌리면 `3 skipped` 이고 **`EXIT=0`** 이라 통과처럼 보인다.
+
+#### 🔴 5.16 Exit — 쓰는 쪽은 **0건**이다
+
+`work_item_groundings` 에 INSERT 하는 production 코드: **0건**. 설계대로다 —
+`judge_against_standard` 는 빈 평면을 M0 으로 다루고 관측만 기록한다. **쓰는 쪽은 Phase 6**.
+
+🥇 그 문장을 산문으로 두지 않고 `test/harness/test_grounding_plane_has_no_writer.py` 로
+등재했다. 양방향으로 말한다: 0건이면 *"Phase 6 이 아직"*, writer 가 생기면 **빨개져서**
+*"이 파일을 지우고 그 writer 를 검증하는 테스트로 바꿔라"* 라고 말한다.
+⚠️ 양성 대조를 같이 뒀다 — 읽는 쪽(포트·검증기·마이그레이션)이 실재해야 *"writer 만 없다"*
+가 성립한다. 없으면 이 센서는 *"평면 자체가 없다"* 로도 초록이다.
+
+### 🔴 사진 판정은 텍스트 모델에 보낼 수 없다 (2026-08-31, 사용자 지적)
+
+사용자: *"일반 deepseek v4 flash 는 vision encoder 가 없어서 vision 정보를 못 받을꺼야."*
+맞다. 실측하니 위험은 **잠재적이고, 그 모양이 나쁘다**:
+
+| 측정 | 결과 |
+|---|---|
+| `build_model_gateway()` 의 슬롯 | text=DeepSeek · review=DeepSeek · embedding=OpenAI — **비전 슬롯 없음** |
+| `classify()` | `_run()` 그대로. 사진 호출이 **텍스트 슬롯으로 간다** |
+| `deepseek_provider` 의 `_to_messages` | `prompt`·`text`·`input` 만 읽는다 — 이미지 키는 **예외 없이 버려진다** |
+| `VisionDriver` production 조립 | **0건** (`evaluate_manual_check` 호출자도 0건) |
+| `VisionDriver` 가 실어 보내는 것 | 바이트가 아니라 `photo_ref` **문자열** + `checklist` |
+
+⇒ 지금은 아무도 사진을 보내지 않는다. 그러나 Phase 9 가 판정자를 배선할 때
+`VisionDriver` 를 제품 게이트웨이에 꿰으면, 모델은 `"vision:checklist:v1"` 한 줄만 보고
+**pass 와 confidence 0.9 를 돌려준다.** 장애가 아니라 **환각**이다 — 점검 기록이 사진을
+본 적 없는 모델의 자신감으로 채워진다.
+
+🥇 **산문 대신 게이트웨이가 거절하게 했다.** `StaticModelGateway.vision_capable`(기본 `False`)
+을 놓고, payload 에 `image_data`·`image_url`·`signed_url`·`photo_ref` 가 실렸는데 그 플래그가
+안 서 있으면 **BLOCK** 한다. `VisionDriver` 는 그것을 `invalid` 로 강등한다(= 사람 검토).
+
+⚠️ **프로필로 판별하지 않은 이유.** `okf_ingest` 는 LightRAG **텍스트 추출**에도 쓰인다
+(`lightrag_bridge.py`). 프로필을 보고 막았으면 지식그래프 인입이 통째로 멈췄을 것이고,
+그 증상은 인입 장애처럼 보였을 것이다. **payload 에 실린 것**을 본다.
+
+🔒 센서: `test/security/test_vision_cannot_reach_a_text_model.py`(9개). 거절 네 키 · 양성 대조
+(비전 슬롯은 통과) · OKF 텍스트 미영향 · **`_to_messages` 가 정말 버리는지 직접 측정** ·
+`vision_capable=True` 를 선언하는 곳이 OKF 하나뿐임을 AST 로 고정.
+
+⚠️ 기존 테스트 8개 조립에 `vision_capable=True` 를 **명시적으로** 달았다. 그들은
+이전에도 *"이 fake 는 사진을 본다"* 를 가정하고 있었고, 이제 그것을 말한다.
 
 ---
 

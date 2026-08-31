@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from src.domain.entities.work_plan import WorkPlan
+    from src.domain.services.grounding_scope import AdmittedGrounds
 
 
 @runtime_checkable
@@ -44,3 +45,20 @@ class WorkPlanRepositoryPort(Protocol):
         🔒 `tenant_id` 를 함께 받는다 — ref 에 uuid 가 있다고 남의 선언을 읽으면 안 된다.
         """
         ...
+
+
+@runtime_checkable
+class GroundingRepositoryPort(Protocol):
+    """이 항목의 근거로 **쓸 수 있는 것 전부**를 준다 (PLAN_61 Phase 5.13).
+
+    🔒 **서버가 만드는 집합이다.** 모델은 여기 있는 것만 근거로 댈 수 있고, 밖의 것을 대면
+    `grounding_scope.verify_groundings` 가 판정 전체를 버린다 — 근거를 요구하면 모델은
+    근거를 *만들기* 때문이다.
+
+    🔴 비어 있는 것이 **정상 상태**다(M0). 기준이 하나도 없는 매장이 이 제품의 기본값이므로
+    빈 집합을 예외로 다루면 다수 경로가 fail-closed 된다.
+    """
+
+    def admitted_for(
+        self, *, tenant_id: str, declaration_ref: str, item_id: str
+    ) -> AdmittedGrounds: ...

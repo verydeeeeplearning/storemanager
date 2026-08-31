@@ -76,8 +76,11 @@ _DB_TABLES = (
     "operation_sessions",
     "operation_template_items",
     "operation_templates",
-    # PLAN_61 Phase 2 (0099). ⚠️ **`app` 롤에는 DELETE 가 REVOKE 돼 있다**(append-only).
-    # 그래도 여기 넣는 것이 맞다 — 비우는 것은 superuser 커넥션이다(`_ADMIN_DSN`).
+    # PLAN_61 Phase 2 (0099) · Phase 5 (0101).
+    # ⚠️ 둘 다 **`app` 롤에는 DELETE 가 REVOKE 돼 있다**(append-only). 그래도 여기 넣는 것이
+    # 맞다 — 비우는 것은 superuser 커넥션이다(`_ADMIN_DSN`). 🔴 빠뜨리면 행이 다음 테스트로
+    # 새고 실패는 무관한 곳에서 난다(Phase 2 가 실제로 그랬다).
+    "work_item_groundings",
     "work_plan_gates",
     "redacted_summaries",
     "sandbox_execution_attempts",
