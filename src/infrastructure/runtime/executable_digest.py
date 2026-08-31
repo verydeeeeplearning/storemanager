@@ -31,6 +31,21 @@ EXECUTABLE_BUNDLE_FILES: tuple[str, ...] = (
 )
 EXECUTABLE_BUNDLE_OPTIONAL_FILES: tuple[str, ...] = ("docs/release/lab01/2026-approval.json",)
 _EXCLUDED_DIRECTORY_NAMES = frozenset({"__pycache__"})
+#: 🔴 점으로 시작하는 디렉터리는 번들에서 배제한다 (2026-08-31).
+#:
+#:   실측: 어떤 도구가 `src/application/use_cases/.omc/state/last-tool-error.json` 을
+#:   쓰고 있었고, 그것이 번들 606개 중 하나로 **해시되고 있었다.**
+#:   그 파일은 gitignore 대상이라 `git status` 에도 리뷰에도 안 보인다.
+#:
+#: ⚠️ 그러면 digest 가 **기계마다 달라진다** — 깨끗한 체크아웃은 605, 도구를
+#:   돌린 기계는 606. 그리고 도구가 그 파일을 갱신할 때마다 **런타임 신원이
+#:   바뀜다** — 증상은 *"집행 연결이 열리지 않았습니다"* 로 나타난다
+#:   ([[executable-digest-pin-breaks-local]]). 재현되지 않는 digest 는 목적을 잃는다.
+#:
+#: 🔒 이 제외는 실행 코드를 숨길 여지를 만들지 **않는다** — 점으로 시작하는
+#:   이름은 유효한 파이썬 식별자가 아니라 패키지로 import 될 수 없다.
+#:   범위를 더 넓히지 않는 이유도 같다: 일반 디렉터리는 빼지 않는다.
+_DOT_DIRECTORY_PREFIX = "."
 _EXCLUDED_FILE_SUFFIXES = frozenset({".pyc", ".pyo"})
 _DOMAIN_SEPARATOR = b"store-os-executable-bundle-v1\0"
 _MAX_FILES = 20_000
@@ -204,7 +219,9 @@ def _walk_regular_files(tree: Path) -> Iterable[Path]:
             if child.is_symlink():
                 raise ExecutableDigestError("executable source tree must not contain symlinks")
         directory_names[:] = sorted(
-            name for name in directory_names if name not in _EXCLUDED_DIRECTORY_NAMES
+            name
+            for name in directory_names
+            if name not in _EXCLUDED_DIRECTORY_NAMES and not name.startswith(_DOT_DIRECTORY_PREFIX)
         )
         for name in sorted(file_names):
             path = base / name

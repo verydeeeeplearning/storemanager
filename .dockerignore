@@ -17,6 +17,9 @@ docs/release/*
 !docs/release/lab01
 !docs/release/lab01/**
 .omx
+# ⚠️ `.omc` 는 도구가 **`src/` 안에도** 쓴다 — 버전 관리되지 않는 스크래치가
+# 이미지에 실리면 빌드마다 다른 이미지가 된다.
+.omc
 .claude
 .codex
 *.docx
