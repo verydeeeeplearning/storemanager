@@ -282,6 +282,24 @@ WorkPlan
 🥇 **그런데 레포에 선례가 있다** — `automation_registry` 는 `store_id uuid NULL` 인 채로 같은 복합 FK 를 들고 있다
 (`0024:8,21`). 복합 FK 는 `MATCH SIMPLE` 이 기본이라 한 컬럼이 NULL 이면 **검사를 건너뛴다.** 즉 FK 는 문제가 아니다.
 
+> ### ✅ Phase 0.1 측정 결과 (2026-08-31) — **안전하다. 단 셋을 몰랐다.**
+> `test/integration/test_work_plan_scope_migration_pg.py` **4 passed**. DDL 을 트랜잭션 안에서
+> 실행하고 롤백하는 탐침으로 쟀다. 계획이 놓친 것:
+>
+> 1. 🔴 **참조가 둘이다.** `operation_template_items` 말고 **`operation_sessions` 도**
+>    `(tenant_id, store_id, template_id, version, content_sha256)` 으로 **UNIQUE ②** 를 참조한다
+>    (`operation_sessions_tenant_id_store_id_template_id_template_fkey`). 세션의 템플릿 참조에서
+>    `store_id` 를 빼야 한다 — 세션 **자신의** `store_id` 컬럼은 그대로 둔다(세션은 언제나 한 매장의 것이다).
+> 2. 🔴 **제약 이름이 63자에서 잘린다.** 명명 규칙에서 유도하면 전부 틀린다. 실물:
+>    `..._operation_kind_versi_key` · `..._template_id_version__key` · `..._template_id_te_fkey`.
+> 3. 🔴 **문을 반드시 나눈다.** 한 `ALTER TABLE` 안에서 `DROP CONSTRAINT ..._pkey` 와
+>    `ALTER COLUMN store_id DROP NOT NULL` 을 함께 쓰면
+>    `InvalidTableDefinition: column "store_id" is in a primary key` 로 죽는다 — Postgres 가
+>    문 전체를 평가할 때 PK 가 아직 살아 있다고 본다.
+>
+> 🥇 뮤테이션 확인: 브랜드 partial index 를 죽이자 `DID NOT RAISE UniqueViolation` 로 빨개졌다.
+> **검증된 DDL 전문이 그 테스트의 `DROP_SQL` 에 있다 — Phase 1.4 는 그것을 옮겨 적으면 된다.**
+
 **문제는 PK 와 UNIQUE 다.** Phase 1 의 마이그레이션은 이렇게 간다:
 
 | 제약 | 지금 | 바꾼 뒤 |
@@ -291,6 +309,7 @@ WorkPlan
 | UNIQUE ② | `(tenant_id, store_id, template_id, version, content_sha256)` | PK 가 이미 유일하므로 `content_sha256` 만 덧붙인 UNIQUE 로 축소 |
 | FK | `(tenant_id, store_id) → stores` | **그대로** (NULL 이면 건너뛴다) |
 | `operation_template_items` FK | `(tenant_id, store_id, template_id, template_version)` | **`(tenant_id, template_id, template_version)`** 로 축소 |
+| `operation_sessions` FK | `(tenant_id, store_id, template_id, template_version, template_sha256)` | **`(tenant_id, template_id, template_version, template_sha256)`** 로 축소 (Phase 0.1 이 찾았다) |
 
 🔴 **RLS 는 넓어지지 않는다** — `operation_templates` 의 정책 술어는 `tenant_id = app.current_tenant_id()` 뿐이고
 `store_id` 를 보지 않는다(`0062:563~`). **그래도 Phase 1.3 이 이것을 침투 테스트로 확인한다** — 술어를 안 봤다는
@@ -413,14 +432,14 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
 ### Phase 0 — 접합부를 실물로 잰다
 
 **Goal**: 설계의 전제 셋이 참인지 확인한다. 틀리면 §2 를 고치고 진행한다.
-**Status**: Pending · **선행 없음** · 추정 2~4h
+**Status**: ✅ **Complete (2026-08-31)** · **선행 없음** · 실소요 ~3h
 
 🔒 **왜 Phase 로 두나** — 셋 다 틀리면 뒤 Phase 의 형태가 바뀐다. 그리고 셋 다 **증상이 원인을 안 닮는다** —
 나중에 만나면 진단에 시간이 든다.
 
 #### RED — 측정 자체가 테스트다
 
-- [ ] **0.1** `V1` — `store_id` 를 nullable 로 여는 것이 기존 행·소비자를 깨는가
+- [x] **0.1** `V1` — `store_id` 를 nullable 로 여는 것이 기존 행·소비자를 깨는가
   - 파일: `test/integration/test_work_plan_scope_migration_pg.py`
   - ```python
     def test_nullable_store_id_preserves_existing_rows(pg_admin, seed_tenants):
@@ -435,7 +454,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
     ```
   - 갈래: 깨지면 **별도 브랜드 테이블 + 상속 뷰**로 간다 (Phase 1 형태가 바뀐다)
 
-- [ ] **0.2** `V2` — `RunContext` 에 필드를 더하면 **진행 중 run 의 checkpoint 재개**가 깨지는가
+- [x] **0.2** `V2` — `RunContext` 에 필드를 더하면 **진행 중 run 의 checkpoint 재개**가 깨지는가
   - 파일: `test/integration/test_run_context_checkpoint_compat.py`
   - ```python
     def test_checkpoint_written_without_binding_resumes(run_store, app_conn_factory):
@@ -447,7 +466,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
   - 🔴 이게 깨지면 배포 시점에 **진행 중 run 이 전부 죽는다** — 증상은 "재개 실패"이고 원인은 계약 변경이다
   - 갈래: 깨지면 `WorkflowBinding` 을 **별도 테이블**로 빼고 run 은 참조만 든다
 
-- [ ] **0.3** `V3` — OKF 인입이 **매뉴얼 문서**(법령 아님)를 통과시키는가
+- [x] **0.3** `V3` — OKF 인입이 **매뉴얼 문서**(법령 아님)를 통과시키는가
   - 파일: `test/integration/test_okf_manual_ingest.py`
   - ```python
     def test_manual_document_survives_ingest(kp_okf_adapter):
@@ -461,10 +480,20 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
 cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integration/test_work_plan_scope_migration_pg.py test/integration/test_run_context_checkpoint_compat.py test/integration/test_okf_manual_ingest.py > /tmp/p0.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p0.txt
 ```
 
+> ### 측정 결과 요약
+> | | 답 | 설계에 준 영향 |
+> |---|---|---|
+> | **V1** `store_id` nullable | ✅ **안전** (4 passed) | 🔴 참조가 **둘** · 제약 이름 63자 절단 · **문을 나눠야 함** → §2.4 갱신 |
+> | **V2** 계약 변경 vs 재개 | ✅ **안전** (3 passed) | `RunContext` 는 **직렬화되지 않는다** — `RunStateStore` 에서 매번 재구성. **조건: 새 필드에 기본값** |
+> | **V3** OKF 매뉴얼 인입 | ✅ **통과** (8 passed) | 🔴 `page_idx`·`doc_id` 를 개념에 **못 싣는다**(조용히 버려짐) → **`citation_ref` 에 `doc_id#p{n}`** → Phase 5 갱신 |
+>
+> 🥇 **세 갈래(별도 브랜드 테이블 · binding 별도 테이블 · 인입 파이프라인 확장) 모두 불필요**하다 —
+> 계획의 형태를 바꾸지 않고 Phase 1 로 간다.
+
 #### Quality Gate
-- [ ] 셋 다 **측정값**으로 답이 나왔다 (추론 아님)
-- [ ] 틀린 전제가 있으면 §2 를 고치고 `§10 Notes` 에 정정을 남겼다
-- [ ] `ruff check src test` · `ruff format --check src test`
+- [x] 셋 다 **측정값**으로 답이 나왔다 (추론 아님)
+- [x] 틀린 전제가 있으면 §2 를 고치고 `§10 Notes` 에 정정을 남겼다
+- [x] `ruff check src test` · `ruff format --check src test`
 
 ---
 
@@ -898,7 +927,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_
         """v2 를 넣어도 v1 로 시작한 run 은 v1 항목으로 끝난다."""
     ```
 - [ ] **4.2** 🔴 **필드 추가 후에도 이전 checkpoint 가 재개된다**
-  - 파일: `test/integration/test_run_context_checkpoint_compat.py` (Phase 0.2 에서 만든 것 — 이제 **활성**)
+  - 파일: `test/integration/test_run_context_checkpoint_compat.py` (Phase 0.2 가 만들었다 — **이미 초록**)
+  - ✅ **Phase 0.2 측정**: `RunContext` 는 어디에도 직렬화되지 않는다. `RunContextResolver` 가
+    `RunStateStore.load()` 의 frozen identity/policy 에서 **매번 다시 세운다**(`run_context.py:42`).
+    ⇒ **필드 추가는 checkpoint 를 깨지 않는다. 조건은 하나 — 새 필드에 기본값이 있어야 한다.**
+  - 🔒 그래서 이 Phase 가 할 일은 *"안 깨지는지 확인"* 이 아니라 **그 조건을 지키는 것**이다.
+    `test_optional_fields_keep_their_defaults` 가 계속 초록이어야 한다 — 빨개지는 순간 깨지는 것은
+    테스트가 아니라 **이미 떠 있는 run 들**이다
 - [ ] **4.3** `automation_registry` 가 워크플로 인스턴스를 키로 받는다 — **기존 행은 계속 돈다**
   - 파일: `test/integration/test_automation_registry_workflow_key.py`
   - ```python
@@ -970,6 +1005,23 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
 
 🔒 **판정 확대와 근거 검증기는 같은 커밋에 들어간다.** 순서를 나누면 그 사이에 환각이 열린다.
 
+> ### ✅ Phase 0.3 측정 결과 (2026-08-31) — **통과. 단 `DOCUMENT` 근거의 설계가 바뀐다.**
+> `test/integration/test_okf_manual_ingest.py` **8 passed** (kp-db 실왕복 포함).
+>
+> - ✅ 매뉴얼 형식(표·번호목록·사진 캡션)이 furniture 필터를 **통과한다**. 쪽번호·머리말·꼬리말만 빠진다.
+> - ✅ **`page_idx` 가 필터를 통과한다** — 보존 블록 전부가 들고 나온다. 표는 한 블록, 번호 목록도 한 블록.
+> - 🔴 **그런데 `page_idx`·`doc_id` 를 개념에 그냥 넣으면 조용히 버려진다.** `AgeOKFAdapter` 의 개념
+>   스키마는 **고정**이고 되읽히는 필드는 다음뿐이다: `body` · `cid` · **`citation_ref`** ·
+>   `injection_policy` · `public_cid` · `review_status` · `sensitivity` · `source_url` · `tenant` ·
+>   `title` · `trust_level` · `ttl_days` · `type` · `workspace`.
+>   ⚠️ **`upsert` 도 `view` 도 성공하는데 필드만 없다** — 나중에 *"쪽을 모른다"* 로 나타난다.
+> - 🥇 **해법: 쪽 번호를 `citation_ref` 에 싣는다.** 그것은 불투명 문자열이고 법령 경로는 거기에
+>   `source_url` 을 넣는다(`law_concept.py:42`). 매뉴얼은 **`doc_id#p{page_idx}`** 를 넣으면 되고,
+>   왕복이 값을 바꾸지 않는 것을 확인했다. **인입 파이프라인을 안 건드린다.**
+>
+> ⇒ `Grounding.DOCUMENT` 의 `doc_id`·`page_idx` 는 **우리 테이블(`work_item_groundings`)에 그대로 두되**,
+> OKF 쪽에서 그 값을 얻을 때는 `citation_ref` 를 파싱한다. 5.2 에 왕복 단언을 넣었다.
+
 #### RED
 
 - [ ] **5.1** 🔴 **빈 선언은 `PASS` 가 아니다**
@@ -997,6 +1049,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
         """CONFIRMED{actor_ref, at} — 익명 확인은 없다."""
     def test_document_grounding_pins_span():
         """DOCUMENT{doc_id, page_idx, excerpt_hash} — 셋 다 필수."""
+    def test_document_grounding_round_trips_through_citation_ref():
+        """🔴 Phase 0.3 — OKF 개념 스키마는 고정이라 page_idx 를 직접 못 싣는다.
+        `doc_id#p{page_idx}` 로 접고 펴는 것이 왕복에서 값을 보존한다."""
     def test_maturity_is_the_max_of_groundings():
         """근거가 여럿이면 가장 강한 것이 성숙도를 정한다."""
     def test_excerpt_hash_detects_a_revised_document():
@@ -1606,7 +1661,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 
 | Phase | 무엇 | 상태 | % | 선행 |
 |---|---|---|---|---|
-| 0 | 접합부 검증 | Pending | 0% | — |
+| 0 | 접합부 검증 | ✅ **Complete (2026-08-31)** | **100%** | — |
 | 1 | 선언 층위 | Pending | 0% | 0.1 |
 | 2 | 스키마 확장 (+성숙도) | Pending | 0% | 1 |
 | 3 | 엔진 노드 | Pending | 0% | 2 |
@@ -1616,7 +1671,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 7 | 배포 엔진 | Pending | 0% | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 
-**Overall: 0%** · 추정 합계 **76~118h**
+**Overall: ~4%** (Phase 0/8) · 추정 합계 **76~118h**
 
 🥇 **Phase 5 와 6 은 붙여서 한다.** 5 는 근거를 **읽는 쪽**, 6 은 **쓰는 쪽**이다.
 5 만 끝내고 멈추면 평면이 비어 있고, 화면은 *"아직 없습니다"* 를 그리는데 그것이 **정상 저하처럼 보인다.**
@@ -1662,6 +1717,33 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 - **(착수 전)** `CriteriaProposal` + `RefreshCriteria` 가 이미 있다. 다만 **"기각에서 배운다"** 방향뿐이고
   *"기준이 애초에 없을 때 만든다"* 는 없다 — Phase 6 이 그 반대 방향을 연다. 🥇 있는 것을 먼저 세어
   보면 **무엇이 정말 없는지**가 좁아진다.
+
+### Phase 0 (2026-08-31) — 접합부 3건, **15 passed**
+
+🥇 **Phase 0 을 둔 것이 값을 했다.** 셋 다 "안전" 으로 나왔지만 **가는 길에 계획의 오류 넷을 찾았고**,
+그중 둘은 Phase 1·5 를 착수한 뒤에 만났으면 진단에 시간이 들었을 것이다.
+
+| 발견 | 어떻게 알았나 | 계획을 어떻게 고쳤나 |
+|---|---|---|
+| 🔴 **참조가 둘이다** — `operation_sessions` 도 `operation_templates` 를 `store_id` 포함으로 참조 | `pg_constraint` 를 `confrelid` 로 역조회 | §2.4 표에 행 추가. 세션의 **템플릿 참조**에서만 `store_id` 를 뺀다 |
+| 🔴 **제약 이름이 63자에서 잘린다** | `\d` 로 실물 확인 — 규칙에서 유도한 셋이 전부 틀렸다 | 검증된 이름을 `DROP_SQL` 에 박았다 |
+| 🔴 **PK 드롭과 `DROP NOT NULL` 을 한 문에 못 쓴다** | 첫 실행이 `InvalidTableDefinition: column "store_id" is in a primary key` 로 죽었다 | 문을 7개로 나눴다. **그 순서 자체가 계약이다** |
+| 🔴 **OKF 개념 스키마가 고정이라 `page_idx` 가 조용히 버려진다** | `upsert` → `view` 왕복에서 필드가 사라졌다 | `citation_ref` 에 `doc_id#p{n}` 로 접는다. **인입 파이프라인은 안 건드린다** |
+
+⚠️ **넷 다 "실패" 로 나타나지 않았다.** ①②는 조회해야 보이고, ③은 첫 실행에서 죽었지만 메시지가
+*"nullable 로 못 바꾼다"* 가 아니라 *"PK 에 있다"* 였다. ④는 **`upsert` 도 `view` 도 성공**하고
+필드만 없다 — 나중에 *"쪽을 모른다"* 로 나타났을 것이다.
+
+🥇 **탐침을 트랜잭션 안에서 돌리고 롤백한 것이 옳았다.** 스키마를 안 바꾸고 여섯 번 시행착오를 했다.
+검증된 DDL 전문이 `test_work_plan_scope_migration_pg.py::DROP_SQL` 에 있으니 **Phase 1.4 는 그것을
+옮겨 적는 일**이 됐다.
+
+🥇 **뮤테이션 확인**: 브랜드 partial index 를 죽이자 `DID NOT RAISE UniqueViolation` 으로 빨개졌다.
+센서가 실제로 잡는다.
+
+⚠️ **kp-db 는 살아 있었다.** 처음에 `docker ps` 에서 `storeos-kp-db` 를 못 찾아 *"미가용"* 으로
+판단할 뻔했는데, fixture 를 그냥 돌려 보니 어댑터가 만들어졌다 — 이름이 다른 컨테이너였다.
+[[missing-dependency-is-not-a-blocker]] · [[grep-shaped-conclusions]].
 
 ---
 
