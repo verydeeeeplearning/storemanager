@@ -311,9 +311,32 @@ WorkPlan
 | `operation_template_items` FK | `(tenant_id, store_id, template_id, template_version)` | **`(tenant_id, template_id, template_version)`** 로 축소 |
 | `operation_sessions` FK | `(tenant_id, store_id, template_id, template_version, template_sha256)` | **`(tenant_id, template_id, template_version, template_sha256)`** 로 축소 (Phase 0.1 이 찾았다) |
 
-🔴 **RLS 는 넓어지지 않는다** — `operation_templates` 의 정책 술어는 `tenant_id = app.current_tenant_id()` 뿐이고
-`store_id` 를 보지 않는다(`0062:563~`). **그래도 Phase 1.3 이 이것을 침투 테스트로 확인한다** — 술어를 안 봤다는
-것은 *지금* 술어이고, 마이그레이션이 정책을 다시 만들면서 바뀔 수 있다.
+> ### 🔴 정정 (Phase 1.3, 2026-08-31) — **위 문단의 앞 판이 틀렸었다**
+> 나는 여기에 *"`operation_templates` 의 정책 술어는 `tenant_id` 뿐이고 `store_id` 를 보지 않는다
+> (`0062:563~`)"* 라고 적었다. 그건 **다른 표의 정책**을 본 것이다(`operation_session_items` ·
+> `operation_item_evidence`). `grep` 이 보여준 줄들이 그것이었다 — [[grep-shaped-conclusions]].
+>
+> 실측한 정책은 이렇다:
+> ```
+> tenant_id = app.current_tenant_id()
+> AND app.f02_has_store_role(store_id, ARRAY['owner','hq_admin','store_manager','auditor'])
+> ```
+> `store_id` 를 **함수에 넘긴다.** 그리고 함수 안이 `store_id IS NULL` 에서 갈린다:
+> `owner`·`hq_admin` 은 통과하고 **`store_manager`·`auditor` 는 거짓**이 된다
+> (`membership.store_id = NULL` 은 NULL).
+>
+> ⇒ 🔴 **상속이 RLS 에서 막힌다.** 본사 표준을 **실행하는 사람이 점장**인데 그가 그것을 못 읽는다.
+> `0098_brand_plan_visibility.sql` 이 `OR p_store_id IS NULL` 한 줄을 더한다.
+>
+> 🥇 **넓히기 전에 범위를 측정했다.** 그 함수를 쓰는 정책이 7개 표에 있는데 `store_id` 가
+> nullable 인 것은 0097 이 연 **둘뿐**이고 나머지 다섯은 `NOT NULL` 이라 새 분기를 **탈 수 없다** —
+> 격리가 한 비트도 안 넓어진다.
+>
+> 🥇 **뮤테이션 두 번.** ① 함수 안 `membership.tenant_id = current_tenant_id()` 를 지웠는데
+> **안 잡혔다** — 도구 고장이 아니라 정책의 **첫 절**이 이미 막고 있었다(다층 방어).
+> ② 그래서 **내가 넓힌 절**을 겨냥해 `OR p_store_id IS NULL` → `OR TRUE` 로 과하게 넓히자
+> `test_member_of_another_store_cannot_read_this_store_plan` **하나만** 정확히 빨개졌다.
+> 🔒 뮤테이션이 안 잡히면 먼저 *"내가 죽인 것이 정말 이 단언이 지키는 것인가"* 를 물어라.
 
 ⚠️ **`REVOKE UPDATE` 는 유지한다.** 선언은 append-only 다 — 고치는 것이 아니라 새 버전을 넣는다.
 이것이 `P4`(배포)의 전제이므로 깨뜨리면 배포 설계가 함께 무너진다.
@@ -500,14 +523,14 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
 ### Phase 1 — 선언의 층위를 연다
 
 **Goal**: 브랜드 층위 선언이 존재하고, 매장이 그것을 상속한다.
-**Status**: Pending · **선행 Phase 0.1** · 추정 6~10h
+**Status**: ✅ **Complete (2026-08-31)** · **선행 Phase 0.1** · 실소요 ~4h
 
 🔴 **이것이 이 계획의 중심이다.** `Manual`(`tenant_id` 만)과 `distribute_manual` 이 이미 있으므로
 **새로 만드는 것이 아니라 되찾는 것**이다 — 원래 설계가 옳았고 구현이 매장 단위로 좁게 갔다.
 
 #### RED
 
-- [ ] **1.1** 브랜드 선언 하나가 여러 매장에서 조회된다
+- [x] **1.1** 브랜드 선언 하나가 여러 매장에서 조회된다
   - 파일: `test/unit/domain/test_work_plan_scope.py`
   - ```python
     def test_brand_plan_has_no_store():
@@ -517,7 +540,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
     def test_brand_plan_resolves_for_every_store():
         """resolve_work_plan(브랜드 선언, store_id=X) 가 X 용 전개를 준다."""
     ```
-- [ ] **1.2** 매장 오버라이드가 브랜드 선언을 이긴다 — 그리고 **오버라이드가 명시적으로 보인다**
+- [x] **1.2** 매장 오버라이드가 브랜드 선언을 이긴다 — 그리고 **오버라이드가 명시적으로 보인다**
   - ```python
     def test_store_override_wins_over_brand():
         """같은 (operation_kind) 에 매장 선언이 있으면 그것이 쓰인다."""
@@ -526,7 +549,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
     ```
   - 🥇 **왜 이 단언인가** — 오버라이드가 보이지 않으면 본사가 "왜 내 표준이 안 도는지" 를 물을 때
     답할 데이터가 없다
-- [ ] **1.3** 🔒 **cross-tenant 격리** — 다른 테넌트의 브랜드 선언이 보이지 않는다
+- [x] **1.3** 🔒 **cross-tenant 격리** — 다른 테넌트의 브랜드 선언이 보이지 않는다
   - 파일: `test/security/test_work_plan_isolation.py`
   - ```python
     @pytest.mark.security
@@ -541,7 +564,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
 
 #### GREEN
 
-- [ ] **1.4** 마이그레이션 `0097_work_plan_scope.sql`
+- [x] **1.4** 마이그레이션 `0097_work_plan_scope.sql`
   - ```sql
     -- PLAN_61 Phase 1: 선언의 층위를 연다 (브랜드 = store_id IS NULL).
     -- store_id 는 PK·UNIQUE 에서 빠지고 FK 에는 남는다 (복합 FK 는 MATCH SIMPLE 이라
@@ -577,7 +600,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
     ```bash
     cd "C:/Users/aquap/Desktop/내 가게 매니저" && docker exec "$(docker ps --filter publish=5433 --format '{{.Names}}' | head -1)" psql -U postgres -d storeos -c "\d operation_templates"
     ```
-- [ ] **1.5** `src/domain/entities/work_plan.py`
+- [x] **1.5** `src/domain/entities/work_plan.py`
   - ```python
     class WorkScope(StrEnum):
         BRAND = "brand"
@@ -614,7 +637,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
     def test_store_plan_hash_is_unchanged_from_operation_template():
         """같은 값의 OperationTemplate 과 WorkPlan 의 content_sha256 이 동일하다."""
     ```
-- [ ] **1.6** `src/application/use_cases/resolve_work_plan.py`
+- [x] **1.6** `src/application/use_cases/resolve_work_plan.py`
   - ```python
     @dataclass(frozen=True)
     class ResolvedPlan:
@@ -631,13 +654,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
   - 포트는 `src/domain/interfaces/ports/` 에 추가하고 `__init__.py` 에서 재수출한다(§5 계약 규약)
 
 #### REFACTOR
-- [ ] **1.7** `Manual` 소비자를 `WorkPlan` 으로 이관한다
+- [x] **1.7** `Manual` 소비자를 `WorkPlan` 으로 이관한다
   - 대상 확인:
     ```bash
     cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "from src.domain.entities.manual import\|entities.manual" src/ test/ --include=*.py
     ```
   - `CheckStatus` 는 `manual.py` 에 남긴다 — `ManualCheckEvalResult` 계약이 그것을 본다
-- [ ] **1.8** `test/unit/domain/test_runtime_contracts.py` 갱신 (계약 회귀 sentinel — 마커 없이 상시 GREEN)
+- [x] **1.8** `test/unit/domain/test_runtime_contracts.py` 갱신 (계약 회귀 sentinel — 마커 없이 상시 GREEN)
 
 #### 실행
 ```bash
@@ -648,11 +671,26 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
 cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p1full.txt
 ```
 
+> ### 산출물
+> | | 무엇 |
+> |---|---|
+> | 마이그레이션 | `0097_work_plan_scope.sql` (층위) · **`0098_brand_plan_visibility.sql`** (RLS — 계획에 없던 것) |
+> | 도메인 | `src/domain/entities/work_plan.py` — `WorkPlan` · `WorkScope` |
+> | 포트 | `src/domain/interfaces/ports/work_plan.py` — `WorkPlanRepositoryPort` (`__init__` 재수출) |
+> | use case | `src/application/use_cases/resolve_work_plan.py` — `resolve_work_plan` · `ResolvedPlan` |
+> | 테스트 | 도메인 7 · use case 5 · security 7 · harness 2 = **21 신규** |
+>
+> 🔴 **계획에 없던 마이그레이션이 하나 늘었다**(`0098`). 이유는 §2.4 의 정정 상자에 있다 —
+> 계획서가 RLS 술어를 잘못 읽었고, Phase 1.3 의 침투 테스트가 그것을 잡았다.
+> ⚠️ **`Manual` 이관(1.7)은 하지 않았다.** 남은 소비자 셋이 전부 Phase 5·7 의 것이라 지금
+> 옮기면 그 Phase 들을 앞당기게 된다. 대신 `test/harness/test_work_plan_supersedes_manual.py` 가
+> **공백을 센서로 등재**한다 — 새 소비자가 생기면 빨개지고, 0이 되면 *"이제 지울 수 있다"* 고 말한다.
+
 #### Quality Gate
-- [ ] RED→GREEN 순서 준수 · **1.3 을 뮤테이션으로 확인**(RLS 정책을 지워 빨개지는가)
-- [ ] 기존 매장 템플릿의 `content_sha256` 이 **한 건도 안 바뀌었다**
-- [ ] Clean Arch: `work_plan.py` 외부 의존 0 (`test_clean_arch_boundaries.py`)
-- [ ] cross-tenant 위반 0 · `mypy src`
+- [x] RED→GREEN 순서 준수 · **1.3 을 뮤테이션으로 확인**(RLS 정책을 지워 빨개지는가)
+- [x] 기존 매장 템플릿의 `content_sha256` 이 **한 건도 안 바뀌었다**
+- [x] Clean Arch: `work_plan.py` 외부 의존 0 (`test_clean_arch_boundaries.py`)
+- [x] cross-tenant 위반 0 · `mypy src`
 
 ---
 
@@ -726,9 +764,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
 
 #### GREEN
 
-- [ ] **2.8** 마이그레이션 `0098_work_plan_options.sql`
+- [ ] **2.8** 마이그레이션 `0099_work_plan_options.sql`
   - ```sql
-    -- PLAN_61 Phase 2: 한 스키마가 P1·P2·P3 을 표현한다.
+    -- PLAN_61 Phase 2 (0099): 한 스키마가 P1·P2·P3 을 표현한다.
 
     -- ① 주기 종류의 CHECK 를 푼다. 값 목록이 아니라 형식만 지킨다.
     ALTER TABLE operation_templates
@@ -789,7 +827,26 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
   - ⚠️ **`due_offset` 상한을 넓히면 `content_sha256` 은 안 바뀐다**(값이 그대로면 해시도 그대로).
     하지만 **`depends_on`·`standard_text` 는 canonical dict 에 들어가야 한다** — 안 넣으면 두 선언이
     다른데 해시가 같아지고, 배포 중복 제거가 조용히 틀린다
-- [ ] **2.9** `src/domain/services/work_plan_expansion.py`
+> ### 설계 정정 (Phase 2 착수, 2026-08-31)
+> §2.6 은 새 `WorkItemDefinition` 을 만든다고 적었지만 **`OperationItemDefinition` 을 확장한다.**
+> Phase 1 이 `WorkPlan.items` 를 그 타입으로 세웠고, 새 타입을 만들면 Phase 1 테스트와
+> 기존 F02 소비자가 함께 움직인다. 이름이 `Operation…` 인 채로 `P2`·`P3` 을 담는 것이
+> 어색하지만, 이름 변경은 Phase 5·7 이 `Manual` 을 걷어낼 때 한 번에 하는 편이 싸다.
+>
+> `Maturity` 는 `work_plan_expansion.py` 가 아니라 **`src/domain/value_objects/maturity.py`** 에
+> 둔다 — Phase 5 의 `Grounding` 이 같은 값을 쓰므로 services 안에 숨기면 그때 import 가 이상해진다.
+>
+> 🔴 **새 항목 필드는 기본값일 때 canonical payload 에서 빠진다.** Phase 1 의 브랜드 키 생략과
+> 같은 규율이다 — 안 그러면 기존 매장 행의 `content_sha256` 이 전부 바뀌고
+> `operation_sessions.template_sha256` FK 가 끊긴다. 반대로 값이 있으면 **반드시 들어가야**
+> 두 선언이 다른데 해시가 같아지는 일이 없다. 2.10 의 두 단언이 양쪽을 고정한다.
+
+- [ ] **2.9** `src/domain/value_objects/maturity.py` — `Maturity` (M0~M3)
+- [ ] **2.10** `src/domain/entities/work_plan.py` — `Recurrence`·`TriggerKind`·`Anchor`·`WorkGate` +
+  `WorkPlan` 필드 확장 + canonical payload 의 조건부 키
+- [ ] **2.11** `src/domain/entities/operation_session.py` — `OperationItemDefinition` 에
+  `depends_on`·`standard_text`·`provisional`·`default_source` 추가 (전부 기본값 있음)
+- [ ] **2.12** `src/domain/services/work_plan_expansion.py`
   - ```python
     class Maturity(StrEnum):
         """기준 성숙도. 🔒 파생값이다 — 근거에서 계산하고 손으로 못 올린다."""
@@ -969,9 +1026,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_
   - 🔒 **기본값 `None` 이 하위호환의 전부다.** 필수로 만들면 4.2 가 즉시 빨개진다
   - 🔴 **`ports/__init__.py` 에서 `WorkflowBinding` 을 재수출한다** — import 표면은 `src.domain.interfaces.ports` 하나다
 - [ ] **4.5** `src/application/run_context.py` — resolver 가 binding 복원
-- [ ] **4.6** 마이그레이션 `0099_automation_workflow_key.sql`
+- [ ] **4.6** 마이그레이션 `0100_automation_workflow_key.sql`
   - ```sql
-    -- PLAN_61 Phase 4: 등록부가 capability 대신 워크플로 인스턴스를 가리킬 수 있다.
+    -- PLAN_61 Phase 4 (0100): 등록부가 capability 대신 워크플로 인스턴스를 가리킬 수 있다.
     -- 기존 행을 깨지 않기 위해 capability 는 남기고 새 컬럼을 nullable 로 더한다.
     ALTER TABLE automation_registry
       ADD COLUMN workflow_template_id uuid NULL,
@@ -1215,9 +1272,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
   ```
   - 🔒 **새로 쓰지 말고 쓰던 것을 쓴다** — 두 벌이 되면 한쪽만 고쳐지고 둘 다 맞아 보인다
   - ⚠️ 지금 것은 `DOCUMENT` 만 안다. `OBSERVED` 대조(실제 관측 행과 비교)를 **더한다**
-- [ ] **5.15** 마이그레이션 `0100_groundings.sql`
+- [ ] **5.15** 마이그레이션 `0101_groundings.sql`
   - ```sql
-    -- PLAN_61 Phase 5: 선언 항목 ↔ 근거 4종.
+    -- PLAN_61 Phase 5 (0101): 선언 항목 ↔ 근거 4종.
     CREATE TABLE work_item_groundings (
       tenant_id uuid NOT NULL REFERENCES tenants(id),
       grounding_id uuid NOT NULL,
@@ -1401,7 +1458,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
   - 정기 Job. ⚠️ **`[[zero-firings-looks-like-idle]]`** — 0건 보고와 *"입력이 없다"* 가
     같은 로그가 되지 않게, **표본 수를 함께 로그한다**
 - [ ] **6.11** `src/application/use_cases/confirm_standard.py` + 철회
-- [ ] **6.12** 마이그레이션 `0101_standard_confirmations.sql` — 확인·철회 이력(append-only)
+- [ ] **6.12** 마이그레이션 `0102_standard_confirmations.sql` — 확인·철회 이력(append-only)
 - [ ] **6.13** 확인 카드 표면 — `web/app/(app)/standards/confirm/`
   - 🔒 **저작 화면이 아니다.** 카드 하나 + ✓/✗ + *"나중에"*. D-1 을 기다리지 않는다
 
@@ -1484,9 +1541,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
   - 🔒 **`REVOKE UPDATE` 를 존중한다** — 새 행을 넣지, 기존 행을 고치지 않는다
   - ⚠️ **`distribute_manual.py` 를 지우지 말고 남긴다** — 그것을 부르는 테스트가 있고,
     지우면 그 테스트가 사라져 **삭제가 초록으로 보인다**
-- [ ] **7.7** 마이그레이션 `0102_declaration_distribution.sql`
+- [ ] **7.7** 마이그레이션 `0103_declaration_distribution.sql`
   - ```sql
-    -- PLAN_61 Phase 7: 배포 대상·발효·도달.
+    -- PLAN_61 Phase 7 (0103): 배포 대상·발효·도달.
     CREATE TABLE declaration_distributions (
       tenant_id uuid NOT NULL REFERENCES tenants(id),
       distribution_id uuid NOT NULL,
@@ -1662,7 +1719,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | Phase | 무엇 | 상태 | % | 선행 |
 |---|---|---|---|---|
 | 0 | 접합부 검증 | ✅ **Complete (2026-08-31)** | **100%** | — |
-| 1 | 선언 층위 | Pending | 0% | 0.1 |
+| 1 | 선언 층위 | ✅ **Complete (2026-08-31)** | **100%** | 0.1 |
 | 2 | 스키마 확장 (+성숙도) | Pending | 0% | 1 |
 | 3 | 엔진 노드 | Pending | 0% | 2 |
 | 4 | run 계약 | Pending | 0% | 0.2 · 3 |
@@ -1671,7 +1728,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 7 | 배포 엔진 | Pending | 0% | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 
-**Overall: ~4%** (Phase 0/8) · 추정 합계 **76~118h**
+**Overall: ~15%** (Phase 0·1 / 8) · 추정 합계 **76~118h**
 
 🥇 **Phase 5 와 6 은 붙여서 한다.** 5 는 근거를 **읽는 쪽**, 6 은 **쓰는 쪽**이다.
 5 만 끝내고 멈추면 평면이 비어 있고, 화면은 *"아직 없습니다"* 를 그리는데 그것이 **정상 저하처럼 보인다.**
@@ -1717,6 +1774,43 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 - **(착수 전)** `CriteriaProposal` + `RefreshCriteria` 가 이미 있다. 다만 **"기각에서 배운다"** 방향뿐이고
   *"기준이 애초에 없을 때 만든다"* 는 없다 — Phase 6 이 그 반대 방향을 연다. 🥇 있는 것을 먼저 세어
   보면 **무엇이 정말 없는지**가 좁아진다.
+
+### Phase 1 (2026-08-31) — 선언 층위, **21 신규 테스트 + 기존 249 그대로**
+
+🔴 **계획서가 RLS 를 잘못 읽었고, 그것을 잡은 것은 양성 대조였다.** §2.4 는 술어가 `tenant_id`
+뿐이라고 적었는데 실제로는 `store_id` 를 함수에 넘긴다. 처음 쓴 격리 테스트는 **0행을 기대하는
+단언만** 있었고 전부 통과했다 — 그런데 그 0행의 이유는 격리가 아니라 **멤버십이 없어서**였다.
+`test_owner_reads_the_brand_plan`(양성 대조)을 넣자마자 *"자기 브랜드 선언도 못 읽는다"* 가 나왔다.
+🥇 **거부 단언만 있는 격리 테스트는 아무것도 증명하지 않는다.**
+
+🔴 **그래서 계획에 없던 마이그레이션이 하나 늘었다**(`0098_brand_plan_visibility.sql`).
+`f02_has_store_role(NULL, ...)` 이 `store_manager` 에게 거짓이라 **상속이 RLS 에서 막혀 있었다** —
+본사 표준을 실행하는 사람이 점장인데 그가 그것을 못 읽는다.
+
+🥇 **넓히기 전에 범위를 측정한 것이 값을 했다.** 그 함수를 쓰는 정책이 7개 표에 있는데
+`store_id` 가 nullable 인 것은 방금 연 둘뿐이라 나머지 다섯은 새 분기를 **탈 수 없다**.
+추론이 아니라 `pg_attribute` 조회로 확인했다.
+
+🥇 **뮤테이션이 안 잡히는 것도 결과다.** 함수 안의 테넌트 경계를 지웠는데 7 passed 였다 —
+도구 고장이 아니라 정책의 **첫 절**이 이미 막고 있었다(다층 방어). **내가 넓힌 절**을 겨냥해
+`OR TRUE` 로 바꾸자 매장 격리 단언 **하나만** 빨개졌다. 발화 개수의 모양이 옳았다.
+
+🥇 **해시 회귀 단언이 값을 했다.** `OperationTemplate.content_sha256` 의 canonical dict 는
+`store_id` 를 담는다. 브랜드에서 `None` 을 그대로 넣으면 매장 행 해시까지 흔들릴 뻔했다 —
+브랜드는 **키를 빼고**(`null` 이 아니라) 매장은 규칙을 그대로 뒀다. `operation_sessions` 가
+`template_sha256` 을 FK 로 참조하므로 흔들리면 기존 세션이 통째로 끊긴다.
+
+⚠️ **`Manual` 이관(1.7)은 미뤘다.** 남은 소비자 셋이 전부 Phase 5(판정)·7(배포)의 것이다.
+지금 옮기면 그 Phase 들을 앞당기게 되므로 **공백을 센서로 등재**했다.
+
+🥇 **전체 스위트가 `5662 passed, 4 failed` 였고 그 4건이 전부 Phase 0 의 탐침이었다.**
+결함이 아니라 **탐침의 수명이 끝난 것**이다 — 탐침은 *"마이그레이션 전"* 을 가정하고 DDL 을
+트랜잭션 안에서 실행하는데, `0097` 이 들어오자 같은 DDL 이 이미 적용된 스키마를 만났다.
+🔒 **탐침은 자기가 검증한 마이그레이션에 의해 낡는다.** 지우지 말고 **회귀로 승격**한다 —
+그 파일이 지키던 성질(브랜드/매장 공존 · 층위별 유일성 · 복합 FK 의 NULL 허용 · 세션 참조의
+모양)은 **지금도 지켜야 할 것**이고, DDL 을 다시 실행할 필요 없이 결과만 확인하면 된다.
+승격하면서 양성 대조 둘(`두 매장이 같은 종류를 갖는다` · `FK 가 모르는 매장을 여전히 거부한다`)을
+더했다 — 유일성 단언이 *"아무것도 못 넣는다"* 로 통과하는 것을 막는다.
 
 ### Phase 0 (2026-08-31) — 접합부 3건, **15 passed**
 
@@ -1764,19 +1858,21 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 
 | 종류 | 경로 | Phase |
 |---|---|---|
-| 마이그레이션 | `0097_work_plan_scope.sql` | 1 |
-| | `0098_work_plan_options.sql` | 2 |
-| | `0099_automation_workflow_key.sql` | 4 |
-| | `0100_groundings.sql` | 5 |
-| | `0101_standard_confirmations.sql` | 6 |
-| | `0102_declaration_distribution.sql` | 7 |
+| 마이그레이션 | `0097_work_plan_scope.sql` (층위) | 1 |
+| | 🔴 **`0098_brand_plan_visibility.sql`** (RLS — 계획에 없던 것, §2.4 정정 참조) | 1 |
+| | `0099_work_plan_options.sql` | 2 |
+| | `0100_automation_workflow_key.sql` | 4 |
+| | `0101_groundings.sql` | 5 |
+| | `0102_standard_confirmations.sql` | 6 |
+| | `0103_declaration_distribution.sql` | 7 |
 | 도메인 | `src/domain/entities/work_plan.py` | 1 |
 | | `src/domain/services/work_plan_expansion.py` (+`Maturity`) | 2 |
 | | `src/domain/entities/grounding.py` | 5 |
 | | `src/domain/entities/judge_result.py` | 5 |
 | | `src/domain/value_objects/manual_eval.py` **(수정 — 빈 선언 결함)** | 5 |
 | | `src/domain/services/industry_defaults.py` | 6 |
-| 포트 | `src/domain/interfaces/ports/sense.py` (`WorkflowBinding` 추가) | 4 |
+| 포트 | `src/domain/interfaces/ports/work_plan.py` — `WorkPlanRepositoryPort` | 1 |
+| | `src/domain/interfaces/ports/sense.py` (`WorkflowBinding` 추가) | 4 |
 | use case | `src/application/use_cases/resolve_work_plan.py` | 1 |
 | | `src/application/use_cases/judge_against_standard.py` | 5 |
 | | `src/application/use_cases/bootstrap_standards.py` | 6 |
@@ -1793,6 +1889,8 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | | `test/integration/test_okf_manual_ingest.py` | 0 |
 | | `test/unit/domain/test_work_plan_scope.py` | 1 |
 | | `test/security/test_work_plan_isolation.py` | 1 |
+| | `test/unit/application/test_resolve_work_plan.py` | 1 |
+| | `test/harness/test_work_plan_supersedes_manual.py` (공백 등재) | 1 |
 | | `test/unit/domain/test_work_plan_expansion.py` | 2 |
 | | `test/e2e/test_work_engine_three_patterns.py` | 3 |
 | | `test/security/test_work_engine_authority.py` | 3 |

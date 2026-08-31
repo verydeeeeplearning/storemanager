@@ -1,18 +1,21 @@
-"""PLAN_61 Phase 0.1 (V1) — `store_id` 를 nullable 로 여는 것이 안전한가.
+"""PLAN_61 — `0097` 이 연 선언 층위가 실제 스키마에서 성립하는가.
 
-🔒 **탐침이다.** 실제 마이그레이션(0097)을 만들기 **전에** 재려는 것이므로, DDL 을
-트랜잭션 안에서 실행하고 검증한 뒤 **롤백**한다. 스키마를 영구히 바꾸지 않는다.
-(PostgreSQL 은 DDL 이 트랜잭션 안전이라 이게 가능하다.)
+🔴 **이 파일은 두 번 산다.**
 
-무엇을 재나:
-  ① 기존 매장 템플릿 행이 ALTER 뒤에도 같은 값으로 읽히는가
-  ② `store_id IS NULL`(브랜드) 행과 매장 행이 공존하는가
-  ③ partial unique 가 브랜드 선언의 유일성을 지키는가
+*Phase 0.1(탐침)* 에서는 `0097` 을 만들기 **전에** DDL 을 트랜잭션 안에서 실행하고 롤백해
+*"이 마이그레이션이 안전한가"* 를 쟀다. 그때 계획이 몰랐던 셋을 찾았다:
 
-🔴 계획서 §2.4 는 참조가 하나(`operation_template_items`)라고 적었지만 실측은 **둘**이다 —
-`operation_sessions` 도 `(tenant_id, store_id, template_id, version, content_sha256)` 으로
-UNIQUE ② 를 참조한다. 그래서 세션의 템플릿 참조에서 `store_id` 를 빼야 한다(세션 자신의
-`store_id` 컬럼은 그대로 둔다 — 세션은 언제나 한 매장의 것이다).
+  ① 참조가 **둘**이다 — `operation_template_items` 와 **`operation_sessions`**
+  ② 제약 이름이 63자에서 잘린다 (명명 규칙에서 유도하면 전부 틀린다)
+  ③ 한 `ALTER TABLE` 에서 PK 드롭과 `DROP NOT NULL` 을 함께 못 쓴다
+
+🥇 **그리고 `0097` 이 들어오자 그 탐침이 낡았다.** 같은 DDL 을 이미 적용된 스키마에 다시
+실행하니 4건이 빨개졌다 — 결함이 아니라 **탐침의 수명이 끝난 것**이다(전체 스위트가
+`5662 passed, 4 failed` 로 그것만 짚었다). 검증된 DDL 전문은 이제 `0097_work_plan_scope.sql`
+에 있다.
+
+*지금(회귀)* 이 파일은 **결과를 지킨다**: 브랜드/매장 공존 · 층위별 유일성 · 복합 FK 의
+NULL 허용 · 세션 참조의 모양. 누가 `0097` 을 되돌리거나 제약을 다시 좁히면 여기가 빨개진다.
 """
 
 from __future__ import annotations
@@ -24,57 +27,9 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
-# 실물 제약 이름. 🔴 Postgres 가 63자에서 자르므로 규칙에서 유도하면 틀린다 — `\d` 로 확인했다.
-#
-# 🔴 **문을 반드시 나눈다** (2026-08-31 실측). 한 `ALTER TABLE` 안에서
-# `DROP CONSTRAINT ..._pkey` 와 `ALTER COLUMN store_id DROP NOT NULL` 을 함께 쓰면
-# `InvalidTableDefinition: column "store_id" is in a primary key` 로 죽는다 —
-# Postgres 가 문 전체를 평가할 때 PK 가 아직 살아 있다고 본다.
-DROP_SQL = """
--- ① 참조하는 FK 를 먼저 뗀다. **둘이다** — items 와 sessions.
-ALTER TABLE operation_sessions
-  DROP CONSTRAINT operation_sessions_tenant_id_store_id_template_id_template_fkey;
-ALTER TABLE operation_template_items
-  DROP CONSTRAINT operation_template_items_tenant_id_store_id_template_id_te_fkey;
-
--- ② 제약을 뗀다.
-ALTER TABLE operation_templates
-  DROP CONSTRAINT operation_templates_pkey,
-  DROP CONSTRAINT operation_templates_tenant_id_store_id_operation_kind_versi_key,
-  DROP CONSTRAINT operation_templates_tenant_id_store_id_template_id_version__key;
-
--- ③ 그다음에야 NOT NULL 을 풀 수 있다.
-ALTER TABLE operation_templates ALTER COLUMN store_id DROP NOT NULL;
-
--- ④ 새 키.
-ALTER TABLE operation_templates
-  ADD PRIMARY KEY (tenant_id, template_id, version),
-  ADD UNIQUE (tenant_id, template_id, version, content_sha256);
-
--- ⑤ 층위별 유일성. NULL != NULL 이라 한 인덱스로는 안 된다.
-CREATE UNIQUE INDEX operation_templates_brand_kind_version_uq
-  ON operation_templates (tenant_id, operation_kind, version)
-  WHERE store_id IS NULL;
-CREATE UNIQUE INDEX operation_templates_store_kind_version_uq
-  ON operation_templates (tenant_id, store_id, operation_kind, version)
-  WHERE store_id IS NOT NULL;
-
--- ⑥ items 도 같은 순서를 지킨다.
-ALTER TABLE operation_template_items DROP CONSTRAINT operation_template_items_pkey;
-ALTER TABLE operation_template_items ALTER COLUMN store_id DROP NOT NULL;
-ALTER TABLE operation_template_items
-  ADD PRIMARY KEY (tenant_id, template_id, template_version, item_id),
-  ADD FOREIGN KEY (tenant_id, template_id, template_version)
-    REFERENCES operation_templates(tenant_id, template_id, version);
-
--- ⑦ 세션의 템플릿 참조에서 store_id 를 뺀다. 세션 자신의 store_id 컬럼은 그대로다.
-ALTER TABLE operation_sessions
-  ADD FOREIGN KEY (tenant_id, template_id, template_version, template_sha256)
-    REFERENCES operation_templates(tenant_id, template_id, version, content_sha256);
-"""
-
 _SHA_A = "a" * 64
 _SHA_B = "b" * 64
+_SHA_C = "c" * 64
 
 
 def _insert_template(
@@ -84,113 +39,177 @@ def _insert_template(
         "INSERT INTO operation_templates"
         " (tenant_id, store_id, template_id, version, operation_kind, effective_from,"
         "  timezone, calendar_rule, content_sha256, created_by)"
-        " VALUES (%s, %s, %s, 1, %s, now(), 'Asia/Seoul', 'daily', %s, 'probe')",
+        " VALUES (%s, %s, %s, 1, %s, now(), 'Asia/Seoul', 'daily', %s, 'test')",
         (tenant, store, template_id, kind, sha),
     )
 
 
-@pytest.fixture
-def probe(admin_conn_factory: Any, seed_tenants: dict[str, str]) -> Any:
-    """DDL 을 적용한 뒤 **롤백하는** 연결. 스키마를 영구히 바꾸지 않는다."""
-    conn = admin_conn_factory()
-    try:
-        yield conn
-    finally:
-        conn.rollback()
-        conn.close()
-
-
-def test_nullable_store_id_preserves_existing_rows(
-    pg_admin: Any, probe: Any, seed_tenants: dict[str, str]
-) -> None:
-    """마이그레이션 전에 넣은 매장 템플릿이 ALTER 뒤에도 같은 값으로 읽힌다."""
-    tenant, store = seed_tenants["tenant_a"], seed_tenants["store_a"]
-    template_id = str(uuid.uuid4())
-    _insert_template(
-        pg_admin, tenant=tenant, store=store, template_id=template_id, kind="open", sha=_SHA_A
-    )
-    pg_admin.execute(
-        "INSERT INTO operation_template_items"
-        " (tenant_id, store_id, template_id, template_version, item_id, label, required_role,"
-        "  due_offset_minutes, severity_on_miss, allowed_evidence_kinds,"
-        "  minimum_evidence_count, privacy_class)"
-        " VALUES (%s, %s, %s, 1, 'i1', '냉장고 온도', 'staff', 0, 'warning',"
-        "         ARRAY['photo']::text[], 1, 'internal')",
-        (tenant, store, template_id),
-    )
-
-    before = probe.execute(
-        "SELECT store_id, content_sha256 FROM operation_templates WHERE template_id = %s",
-        (template_id,),
+def test_store_id_is_nullable(pg_admin: Any) -> None:
+    """🔒 `0097` 의 핵심 — NOT NULL 로 돌아가면 40개 매장이면 40벌이 된다."""
+    row = pg_admin.execute(
+        "SELECT a.attnotnull FROM pg_attribute a"
+        " WHERE a.attrelid = 'operation_templates'::regclass AND a.attname = 'store_id'"
     ).fetchone()
+    assert row["attnotnull"] is False
 
-    probe.execute(DROP_SQL)
 
-    after = probe.execute(
-        "SELECT store_id, content_sha256 FROM operation_templates WHERE template_id = %s",
-        (template_id,),
+def test_primary_key_no_longer_includes_store(pg_admin: Any) -> None:
+    """PK 에서 `store_id` 가 빠졌다 — PK 컬럼은 NULL 을 담을 수 없기 때문이다."""
+    row = pg_admin.execute(
+        "SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint"
+        " WHERE conrelid = 'operation_templates'::regclass AND contype = 'p'"
     ).fetchone()
-    items = probe.execute(
-        "SELECT count(*) FROM operation_template_items WHERE template_id = %s", (template_id,)
-    ).fetchone()
-
-    assert after == before, "ALTER 가 기존 행의 값을 바꿨다"
-    assert items[0] == 1, "항목 행이 사라졌다 — PK 재구성이 데이터를 잃었다"
+    assert "store_id" not in row["def"], row["def"]
+    assert "tenant_id, template_id, version" in row["def"]
 
 
-def test_brand_row_and_store_row_coexist(
-    pg_admin: Any, probe: Any, seed_tenants: dict[str, str]
-) -> None:
+def test_brand_row_and_store_row_coexist(pg_admin: Any, seed_tenants: dict[str, str]) -> None:
     """`store_id IS NULL`(브랜드) 행이 매장 행과 나란히 산다."""
     tenant, store = seed_tenants["tenant_a"], seed_tenants["store_a"]
     store_tpl, brand_tpl = str(uuid.uuid4()), str(uuid.uuid4())
     _insert_template(
         pg_admin, tenant=tenant, store=store, template_id=store_tpl, kind="open", sha=_SHA_A
     )
-
-    probe.execute(DROP_SQL)
     _insert_template(
-        probe, tenant=tenant, store=None, template_id=brand_tpl, kind="open", sha=_SHA_B
+        pg_admin, tenant=tenant, store=None, template_id=brand_tpl, kind="open", sha=_SHA_B
     )
 
-    rows = probe.execute(
+    rows = pg_admin.execute(
         "SELECT store_id IS NULL AS is_brand FROM operation_templates"
         " WHERE template_id IN (%s, %s) ORDER BY 1",
         (store_tpl, brand_tpl),
     ).fetchall()
-    assert [r[0] for r in rows] == [False, True], "브랜드 행과 매장 행이 공존하지 않는다"
+    assert [r["is_brand"] for r in rows] == [False, True]
 
 
 def test_partial_unique_admits_one_brand_plan_per_kind(
-    probe: Any, seed_tenants: dict[str, str]
+    pg_admin: Any, seed_tenants: dict[str, str]
 ) -> None:
     """브랜드 선언은 (테넌트, 종류, 버전)당 하나다 — NULL != NULL 을 partial index 가 메운다."""
     import psycopg
 
     tenant = seed_tenants["tenant_a"]
-    probe.execute(DROP_SQL)
     _insert_template(
-        probe, tenant=tenant, store=None, template_id=str(uuid.uuid4()), kind="open", sha=_SHA_A
+        pg_admin, tenant=tenant, store=None, template_id=str(uuid.uuid4()), kind="open", sha=_SHA_A
     )
-
     with pytest.raises(psycopg.errors.UniqueViolation):
         _insert_template(
-            probe, tenant=tenant, store=None, template_id=str(uuid.uuid4()), kind="open", sha=_SHA_B
+            pg_admin,
+            tenant=tenant,
+            store=None,
+            template_id=str(uuid.uuid4()),
+            kind="open",
+            sha=_SHA_B,
         )
 
 
-def test_composite_fk_admits_a_null_store(probe: Any, seed_tenants: dict[str, str]) -> None:
+def test_two_stores_may_hold_the_same_kind(pg_admin: Any, seed_tenants: dict[str, str]) -> None:
+    """🥇 **양성 대조.** 위 유일성이 '아무것도 못 넣는다' 로 통과하는 것을 막는다."""
+    tenant, store_a = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    store_a2 = str(uuid.uuid4())
+    pg_admin.execute(
+        "INSERT INTO stores(id, tenant_id, name) VALUES (%s, %s, 'A2')", (store_a2, tenant)
+    )
+    _insert_template(
+        pg_admin,
+        tenant=tenant,
+        store=store_a,
+        template_id=str(uuid.uuid4()),
+        kind="open",
+        sha=_SHA_A,
+    )
+    _insert_template(
+        pg_admin,
+        tenant=tenant,
+        store=store_a2,
+        template_id=str(uuid.uuid4()),
+        kind="open",
+        sha=_SHA_B,
+    )
+    count = pg_admin.execute(
+        "SELECT count(*) AS n FROM operation_templates"
+        " WHERE tenant_id = %s AND store_id IS NOT NULL",
+        (tenant,),
+    ).fetchone()
+    assert count["n"] == 2
+
+
+def test_composite_fk_admits_a_null_store(pg_admin: Any, seed_tenants: dict[str, str]) -> None:
     """🥇 복합 FK 는 MATCH SIMPLE 이라 한 컬럼이 NULL 이면 검사를 건너뛴다.
 
     `automation_registry.store_id` 가 이미 이 성질에 기대고 있다(`0024:8,21`).
-    그 전제가 참인지 여기서 직접 확인한다 — 거짓이면 브랜드 행 자체가 못 들어간다.
+    거짓이면 브랜드 행 자체가 못 들어간다.
     """
-    tenant = seed_tenants["tenant_a"]
-    probe.execute(DROP_SQL)
     _insert_template(
-        probe, tenant=tenant, store=None, template_id=str(uuid.uuid4()), kind="close", sha=_SHA_A
+        pg_admin,
+        tenant=seed_tenants["tenant_a"],
+        store=None,
+        template_id=str(uuid.uuid4()),
+        kind="close",
+        sha=_SHA_C,
     )
-    count = probe.execute(
-        "SELECT count(*) FROM operation_templates WHERE store_id IS NULL"
+    count = pg_admin.execute(
+        "SELECT count(*) AS n FROM operation_templates WHERE store_id IS NULL"
     ).fetchone()
-    assert count[0] == 1, "stores 를 향한 복합 FK 가 NULL store_id 를 거부했다"
+    assert count["n"] == 1
+
+
+def test_store_fk_still_rejects_an_unknown_store(
+    pg_admin: Any, seed_tenants: dict[str, str]
+) -> None:
+    """🔒 NULL 을 허용한다고 **아무 매장이나** 허용하지는 않는다 — FK 가 살아 있다."""
+    import psycopg
+
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        _insert_template(
+            pg_admin,
+            tenant=seed_tenants["tenant_a"],
+            store=str(uuid.uuid4()),
+            template_id=str(uuid.uuid4()),
+            kind="open",
+            sha=_SHA_A,
+        )
+
+
+def test_template_items_follow_the_same_shape(pg_admin: Any, seed_tenants: dict[str, str]) -> None:
+    """브랜드 선언의 **항목**도 들어간다 — items 의 PK·FK 도 함께 좁혀졌다."""
+    tenant = seed_tenants["tenant_a"]
+    template_id = str(uuid.uuid4())
+    _insert_template(
+        pg_admin, tenant=tenant, store=None, template_id=template_id, kind="open", sha=_SHA_A
+    )
+    pg_admin.execute(
+        "INSERT INTO operation_template_items"
+        " (tenant_id, store_id, template_id, template_version, item_id, label, required_role,"
+        "  due_offset_minutes, severity_on_miss, allowed_evidence_kinds,"
+        "  minimum_evidence_count, privacy_class)"
+        " VALUES (%s, NULL, %s, 1, 'i1', '냉장고 온도', 'staff', 0, 'warning',"
+        "         ARRAY['photo']::text[], 1, 'internal')",
+        (tenant, template_id),
+    )
+    count = pg_admin.execute(
+        "SELECT count(*) AS n FROM operation_template_items WHERE template_id = %s", (template_id,)
+    ).fetchone()
+    assert count["n"] == 1
+
+
+def test_sessions_reference_templates_without_store(pg_admin: Any) -> None:
+    """🔴 Phase 0.1 이 찾은 **둘째 참조** — 세션의 템플릿 참조에서 `store_id` 가 빠졌다.
+
+    세션 **자신의** `store_id` 컬럼은 그대로다. 세션은 언제나 한 매장의 것이다.
+    """
+    row = pg_admin.execute(
+        "SELECT pg_get_constraintdef(c.oid) AS def FROM pg_constraint c"
+        " WHERE c.conrelid = 'operation_sessions'::regclass AND c.contype = 'f'"
+        "   AND c.confrelid = 'operation_templates'::regclass"
+    ).fetchone()
+    assert row is not None, "세션 → 템플릿 FK 가 사라졌다"
+    referencing = row["def"].split("REFERENCES")[0]
+    assert "store_id" not in referencing, row["def"]
+    assert "template_sha256" in referencing, "버전 핀(sha256)이 참조에서 빠졌다"
+
+    notnull = pg_admin.execute(
+        "SELECT a.attnotnull FROM pg_attribute a"
+        " WHERE a.attrelid = 'operation_sessions'::regclass AND a.attname = 'store_id'"
+    ).fetchone()
+    assert notnull["attnotnull"] is True, "세션의 store_id 가 nullable 이 됐다"

@@ -38,6 +38,9 @@ def test_runtime_contract_names_exist():
         "SideEffectJob",
         "ReviewJob",
         "RunStateStore",
+        # PLAN_61 Phase 1: 선언 저장소. 층위(브랜드/매장) 판단은 use case 의 일이고
+        # 이 포트는 "그 층위에 선언이 있는가" 만 답한다.
+        "WorkPlanRepositoryPort",
         "Checkpointer",
         "ModelGatewayPort",
         "ModelBudgetLedger",
