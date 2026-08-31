@@ -46,19 +46,23 @@
 | **U1** | 우선순위 없음 → **순서는 의존관계가 정한다** | Phase 순서를 "무엇이 없으면 다음이 검증 불가능한가" 로 세웠다 |
 | **U2** | 기획된 모든 기능을 production level | 79개 업무가 분모. 이 계획은 **패턴 4개**(P1 확장·P2·P3·P4)를 연다 |
 | **U3** | agent 는 되도록 쓰기까지 | `judge` 확대. 단 `act` 노드에는 agent 가 **없다**(Phase 3.3 이 고정) |
+| **Q4** | 🔴 **소규모에는 기준이 없다. 결정론적 부분을 줄여 나간다** — 없는 기준을 상세히 요구하면 UX 가 망가진다 | **성숙도 M0~M3** 를 1급 개념으로. 첫날은 **업종 기본값 선탑재로 M1 시작** — §2.1.1 |
+| **Q5** | 차단은 **M2(사람이 한 번 확인)부터** 허용 | `gates` 의 `BLOCK` 이 성숙도 게이트를 통과해야 성립 — Phase 2.5 |
 
 ### 0.2 이 계획이 **하지 않는** 것
 
 | 무엇 | 왜 |
 |---|---|
 | `P5` 통신 엔진 | 통째로 신설이고 값이 두 겹(운영 + 법적 증거)이라 독립 계획 — §9 후속 A. 이 계획의 `P4` 도달 확인은 **인앱 알림함**으로 한다 |
-| 문서 → 선언 **완전 자동 추출** | Phase 7 은 **초안 생성까지**. 정확도 eval 이 선행 — §9 후속 B |
+| 문서 → 선언 **완전 자동 추출** | Phase 8 은 **초안 생성까지**. 정확도 eval 이 선행 — §9 후속 B |
 | 매뉴얼 **저작 화면의 정보구조** | 🔴 `test_operation_authoring_surface_gap.py` 가 *"코딩 에이전트가 대신 정할 자리가 아니다"* 로 등재. **기획(황동건) 선행** — §3.2 D-1 |
 | 법정 `gates` 의 **값** | 숙려기간·통지 횟수·유예기간의 일수. **가맹거래사** 확인 대상 — §3.2 D-2. 구조만 만들고 값은 비운다 |
 | `P7` 결정론 계산 경로 | 🔒 LAB-01 은 **Ed25519 노무 서명 게이트** 아래에 있다. 이 계획은 손대지 않는다 |
 | `P10` 승인된 집행 | 커널이다. 무변경 |
 | `P6·P8` | 이미 돈다 |
 | `P9·P11` | 엔진과 독립 — §9 후속 D |
+| 🔴 **업종 기본값의 실제 수치** | 구조는 Phase 6 이 만들지만 *"냉장 몇 ℃"* 는 위생·안전 근거가 필요하다 — §3.2 **D-3**. 값이 비면 그 업종은 M0 로 시작한다 |
+| 관측에서 **주기**를 추론하는 것 | Phase 6 은 **임계값**만 관측에서 만든다. *"이 일은 주 2회 한다"* 를 로그에서 뽑는 것은 표본이 훨씬 더 필요하다 — §9 후속 B |
 
 ### 0.3 용어
 
@@ -137,6 +141,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && ls src/infrastructure/persis
 | **S5** | 문서 개정이 영향받는 선언 항목을 **재승인 대기로** 올린다 | `test_declaration_distribution.py::test_document_revision_flags_items` |
 | **S6** | 배포가 대상·발효·진행중·도달을 한 벌로 소유한다 | `test_declaration_distribution.py` 전체 |
 | **S7** | 판정 정확도를 재고 자율도를 조절하는 제품 표면이 있다 | `e2e/tests/promotions.spec.ts` |
+| **S8** | 🔴 **기준이 하나도 없는 테넌트에서 제품이 켜지고 판단이 나온다** | `test/e2e/test_cold_start_tenant.py` |
+| **S9** | 🔴 **확인 하나가 M1 → M2 로 올리고, 그때부터 차단이 성립한다** | `test_criteria_maturity.py::test_confirmation_promotes_and_unlocks_blocking` |
+| **S10** | 임시 기준이 화면에서 **임시라고 말한다** | `e2e/tests/provisional-standard.spec.ts` |
 
 ### 1.4 패턴 지도 — 79개 업무가 접히는 11개
 
@@ -163,21 +170,64 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && ls src/infrastructure/persis
 
 ## 2. Architecture Decisions
 
-### 2.1 두 층 구조 — 무엇이 변수가 되고 무엇이 문서로 남나
+### 2.1 세 층 구조 — 관측 · 선언 · 문서
 
-| | 선언 (실행 정본) | 기준 (판정 근거) |
-|---|---|---|
-| 성격 | 값이 있고 매번 대조하고 실행을 좌우한다 | 값으로 못 줄이고 맥락이 필요하다 |
-| 예 | 항목·기한·담당역할·증빙종류·임계값(5℃)·주기 | *"온도계는 중앙 선반에 · 문을 연 직후 값은 무효 · 성에가 끼면 제상 후 재측정"* |
-| 저장 | 테이블 (`MutabilityTier T2` — 테넌트 승인) | OKF (`page_idx` 보존) |
-| 만든 Phase | 1·2 | 5 |
+| | **관측** (쌓이는 사실) | **선언** (실행 정본) | **문서** (판정 근거) |
+|---|---|---|---|
+| 성격 | 그냥 일어난 일. 기준이 없어도 쌓인다 | 값이 있고 매번 대조하고 실행을 좌우한다 | 값으로 못 줄이고 맥락이 필요하다 |
+| 예 | *"지난 30일 냉장고 2.1~4.3℃, n=61"* | 항목·기한·담당역할·증빙종류·임계값(5℃)·주기 | *"문을 연 직후 값은 무효 · 성에가 끼면 제상 후 재측정"* |
+| 저장 | `operation_item_evidence` 등 (이미 쌓인다) | 테이블 (`MutabilityTier T2`) | OKF (`page_idx` 보존) |
+| 만든 Phase | 이미 있다 | 1·2 | 5 |
+| **없을 때** | 없을 수 없다 — 쓰면 생긴다 | 🔴 **소규모는 없다** | 🔴 **소규모는 없다** |
 
-🥇 **왜 둘 다 필요한가** — 선언만 있으면 agent 는 *"5도 이하인가"* 만 본다. 기준이 있어야
-*"그 측정이 유효한가"* 를 본다. **그게 판정 확대의 실체다.**
+🔴 **이 계획의 첫 판은 아래 두 칸이 이미 있다고 가정했다. 그건 대형 프랜차이즈의 사정이다.**
+소규모·자영업에는 명문 매뉴얼도 임계값도 없고, 그것을 상세히 요구하는 화면은 UX 를 망가뜨린다(Q4).
+**그래서 기준을 입력이 아니라 산출물로 놓는다** — 왼쪽 칸에서 오른쪽 칸이 자란다.
 
-🔴 **그래서 선언 스키마에 기준 서술 자리를 처음부터 넣는다**(`standard_text`·`standard_refs`).
+### 2.1.1 기준 성숙도 M0~M3 — 결정론을 줄이는 실체
+
+| | 근거 | 에이전트가 하는 말 | 판정 | 차단 |
+|---|---|---|---|---|
+| **M0** 없음 | — | *"냉장고 4.2℃로 기록했어요"* | ✕ 안 한다 | ✕ |
+| **M1** 추정 | `OBSERVED`(이 매장 분포) · `DEFAULT`(업종 기본값) | *"지난 30일 2~4℃였는데 오늘 7℃예요. 맞나요?"* | **이상 신호**로만 | ✕ |
+| **M2** 확인됨 | `CONFIRMED`(누가·언제 ✓) | *"기준(5℃) 초과예요"* | ○ | **○ (Q5)** |
+| **M3** 문서 | `DOCUMENT`(doc_id·page_idx·excerpt_hash) | *"위생매뉴얼 p.12 기준 초과 — 개점 못 합니다"* | ○ | ○ |
+
+🥇 **`AutonomyLevel.L0(관찰)` 이 이미 사다리 맨 아래에 있다**(`value_objects/enums.py:33-40`).
+성숙도는 그 사다리를 **기준 쪽에서** 올리는 축이다 — 지금은 둘이 연결돼 있지 않다.
+
+**첫날 = M1 (Q4 결정).** 업종 기본값을 선탑재해 첫날부터 판단이 나온다. 🔒 **그 값은 화면에서
+`임시 기준 — 아직 확인 안 됨` 으로 표시되고**, 관측이 쌓이면 그 매장 값으로 갱신을 제안한다.
+표시를 빼면 우리가 지어낸 숫자가 **점주의 기준으로 굳는다.**
+
+🔒 **UX 원칙 — 빈 폼을 주지 않는다.** 저작이 *"매뉴얼을 작성하세요"* 가 아니라
+*"이번 주 관찰한 것 3가지입니다 — 맞나요?"* 다. 확인 하나가 M1 → M2 로 올린다.
+**한 번에 하나**, 그리고 **에이전트가 먼저 관찰한 것**을 보여준다.
+
+### 2.1.2 🔴 지금 코드는 기준 부재를 "전부 통과"로 다룬다
+
+```python
+# src/domain/value_objects/manual_eval.py:27
+if manual.required_item_ids() <= done_ids:
+    return CheckStatus.PASS
+```
+
+매뉴얼이 비면 `frozenset() <= done_ids` 가 **항상 True** → **무조건 `PASS`**.
+동작을 안 하는 것이 아니라 **의미 없는 초록**을 낸다 — 점주는 *"다 잘 됐다"* 로 읽는다.
+
+🥇 **값을 더하지 않고 닫는다.** `CheckStatus` 에 `UNKNOWN` 을 더하면 `Literal` 계약 2곳
+(`ManualCheckEvalResult` · `ManualCheckEvaluated`)과 문자열 30곳이 함께 움직인다. 대신
+**빈 선언은 `INVALID`** 다 — `photo_valid=False` 와 같은 등급이고 의미도 맞다(*"판정할 수 없음"*).
+Phase 5.1 이 이것을 고친다.
+
+🔴 **그리고 이 계획의 첫 판은 반대편 극단이었다** — Phase 5 의 *"인용 없는 판정은 거부"* 는
+기준이 없는 고객에게 **fail-closed** 다. 한쪽은 무조건 통과, 한쪽은 무조건 정지 — **둘 다 판단이 아니다.**
+그래서 `Citation`(인용)을 **`Grounding`(근거) 4종**으로 넓힌다. 근거 없는 판정은 여전히 거부하되,
+근거의 정의가 넓어져 기준이 0이어도 M1 로 돈다.
+
+🔴 **선언 스키마에 기준 서술 자리를 처음부터 넣는다**(`standard_text`·`maturity`·`grounding_refs`).
 지금 `ChecklistItem.description` 은 사람이 읽는 한 줄이라 판정 근거로는 얇다. 나중에 붙이면
-전 매장 매뉴얼을 다시 쓴다.
+전 매장 선언을 다시 쓴다.
 
 ### 2.2 Q1 — 한 엔진, 옵션 셋
 
@@ -208,10 +258,10 @@ WorkPlan
 | 노드 | 하는 일 | 누가 | 🔒 |
 |---|---|---|---|
 | `plan` | 선언을 읽어 이번 회차 할 일을 만든다 | 결정론 | |
-| `gate` | `gates` 를 평가한다. `BLOCK` 이면 여기서 끝 | 결정론 | |
-| `observe` | 관측을 모은다 (사진·수치·상태) | 센서 | |
+| `gate` | `gates` 를 평가한다. `BLOCK` 이면 여기서 끝 | 결정론 | 🔒 **`BLOCK` 은 성숙도 M2 이상에서만 성립**(Q5). 미만이면 `WARN` 으로 강등 |
+| `observe` | 관측을 모은다 (사진·수치·상태) | 센서 | 🔒 **성숙도와 무관하게 항상 돈다** — 관측이 기준의 원료다 |
 | `compute` | 산술 | **tool 전용** | 🔒 모델 응답의 숫자는 결과에 들어가지 않는다 |
-| `judge` | 기준에 비추어 판단한다 | **agent** | 🔒 인용 없으면 거부 |
+| `judge` | 기준에 비추어 판단한다 | **agent** | 🔒 **근거(`Grounding`) 없으면 거부.** M0 이면 판정하지 않고 관측만 기록 |
 | `route` | 사람에게 올릴지 계속할지 | 결정론 | |
 | `decide` | 승인 요청 | 사람 | |
 | `act` | 집행 | **agent 없음** | 🔒 승인 없이 outbox 적재 0 |
@@ -259,6 +309,11 @@ WorkPlan
 | **버전·발효는 `P4` 가 통째로 소유** | 지금 버전 로직이 **최소 세 벌**(`OperationTemplate.version` · `DelegationPolicyVersion` · `model_versions`) | `P4` 가 커지고 그 버그가 전 패턴에 퍼진다 → 가장 좁게 만들고 센서를 두껍게 |
 | **커널 무변경** | 여기가 흔들리면 위 셋의 안전 주장이 전부 무효 | 엔진이 커널 계약에 맞춰야 한다 (반대가 아니라) |
 | **`Manual` 을 흡수하고 `OperationTemplate` 을 남긴다** | `OperationTemplate` 이 더 두껍다(timezone·calendar_rule·content_sha256·evidence_rule). `Manual` 은 층위(`store_id` 없음)만 옳았다 | 이관 대상 소비자가 있다 — Phase 1.7 |
+| 🔴 **기준은 입력이 아니라 산출물** — 성숙도 M0~M3 | 소규모에는 명문 기준이 없다. 없는 것을 요구하면 제품이 안 켜진다(Q4) | 성숙도가 **모든** 판정·차단·문구를 분기시킨다 — 조건이 하나 늘어난다 |
+| **업종 기본값은 우리가 만들고 `임시` 로 표시한다** | 첫날부터 판단이 나와야 가치가 보인다(Q4). 표시가 없으면 우리가 지어낸 숫자가 **점주의 기준으로 굳는다** | 카탈로그의 **출처가 우리**가 된다 — 틀린 기본값의 책임도 |
+| **`CheckStatus` 에 값을 더하지 않는다 — 빈 선언은 `INVALID`** | `UNKNOWN` 을 더하면 `Literal` 계약 2곳 + 문자열 30곳이 함께 움직인다. `INVALID` 는 이미 *"판정할 수 없음"* 을 뜻한다 | `INVALID` 가 두 사유(사진 무효 · 기준 없음)를 겸한다 — 사유를 별도 필드로 남긴다 |
+| **`Grounding` 4종** — `OBSERVED`·`DEFAULT`·`CONFIRMED`·`DOCUMENT` | *"인용 없으면 거부"* 는 문서가 없는 고객에게 fail-closed 다. **근거 없는 판정 거부는 유지하되 근거를 넓힌다** | 종류마다 판정 강도가 달라 검증기가 4갈래가 된다 |
+| **확인 카드를 저작 화면과 분리한다** | 저작 화면은 D-1(기획) 대기지만 확인 카드(*"맞나요?"* ✓/✗)는 정보구조 결정이 얕다. 묶으면 **부트스트랩 전체가 기획을 기다린다** | 표면이 둘이 된다 |
 
 ### 2.6 Layer Mapping
 
@@ -289,12 +344,17 @@ docker ps --filter publish=5433 --format '{{.Names}}'
 docker run -d --name storeos-test-pg -p 5433:5432 -e POSTGRES_PASSWORD=postgres postgres:16
 ```
 
-### 3.2 Phase 7 이 기다리는 것
+### 3.2 사람이 정해야 하는 것
 
-| # | 무엇 | 누가 | 상태 |
-|---|---|---|---|
-| **D-1** | 매뉴얼 저작 화면의 정보구조 | 기획 (황동건) | 🔴 **직렬 병목** — `test_operation_authoring_surface_gap.py` 가 등재 |
-| **D-2** | 법정 `gates` 의 값 (숙려·통지·유예 일수) | 가맹거래사 | 구조만 만들고 값은 비운다 |
+| # | 무엇 | 누가 | 막는 Phase | 상태 |
+|---|---|---|---|---|
+| **D-1** | 매뉴얼 **저작 화면**의 정보구조 | 기획 (황동건) | **8** | 🔴 `test_operation_authoring_surface_gap.py` 가 등재. ⚠️ **확인 카드(Phase 6)는 이것과 별개** — 묶지 않는다 |
+| **D-2** | 법정 `gates` 의 값 (숙려·통지·유예 일수) | 가맹거래사 | 2 (값만) | 구조만 만들고 값은 비운다 |
+| **D-3** | 🔴 **업종 기본값 카탈로그의 값** (냉장 몇 ℃, 청소 주기 등) | 도메인 판단 필요 | **6** (값만) | 위생·안전 수치는 근거가 필요하다. **구조는 Phase 6 이 만들고 값은 비운 채 시작할 수 있다** — 빈 카탈로그면 그 업종은 M0 로 시작 |
+
+🥇 **셋 다 "구조는 만들고 값은 비운다" 로 잘랐다.** 그래야 사람 결정이 코드를 막지 않는다.
+⚠️ **다만 D-3 이 비면 Q4 의 *"첫날 M1"* 이 성립하지 않는다** — 그 업종은 M0 로 시작해
+관측이 쌓일 때까지 조용하다. 값이 들어오는 순서가 곧 **업종별 출시 순서**다.
 
 ### 3.3 External
 
@@ -603,22 +663,37 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
     def test_past_lead_days_are_not_replayed():
         """오늘이 D-45 면 D-90 회차는 만들지 않는다 — 늦게 등록해도 과거가 쏟아지지 않는다."""
     ```
-- [ ] **2.5** `gates` 위반이 `BLOCK` 이면 다음 단계가 **열리지 않는다**
+- [ ] **2.5** `gates` 위반이 `BLOCK` 이면 다음 단계가 **열리지 않는다** — 단 **M2 이상에서만**
   - ```python
     def test_blocking_gate_stops_expansion(): ...
     def test_warning_gate_annotates_but_proceeds(): ...
+    def test_block_is_demoted_to_warn_below_m2():
+        """🔒 Q5 — 성숙도 M0·M1 의 항목은 BLOCK 으로 선언돼 있어도 WARN 으로 내려간다."""
+    def test_block_holds_at_m2():
+        """사람이 한 번 확인한 기준(M2)은 차단할 수 있다."""
     ```
+  - 🥇 **강등을 조용히 하지 않는다** — 반환값에 *"차단으로 선언됐지만 기준이 확인 전이라 경고로 내렸다"* 가
+    남아야 점주가 *"왜 안 막았지"* 를 물을 때 답할 데이터가 있다
 - [ ] **2.6** 🔴 **시간대** — 전개가 매장 시간대로 계산된다
   - ```python
     def test_expansion_uses_store_timezone_not_utc():
         """KST 00~09시에 전개해도 날짜가 하루 밀리지 않는다."""
     ```
   - 🥇 이 결함은 **낮에 확인하면 영원히 정상으로 보인다**(`[[timezone-boundary-defects]]`)
-- [ ] **2.7** `standard_text` 자리가 항목에 있다
+- [ ] **2.7** 🔴 **성숙도가 항목의 1급 필드다**
   - ```python
-    def test_item_without_standard_text_is_marked_unjudgeable():
-        """기준 서술이 비면 judge 가 쓸 수 없다고 표시된다 (거부가 아니라 표시)."""
+    def test_item_defaults_to_m0_without_a_standard():
+        """standard_text 도 grounding 도 없으면 maturity=M0. 기본값이 '없음' 이다."""
+    def test_industry_default_lands_as_m1_not_m2():
+        """업종 기본값으로 채운 항목은 M1 — 사람이 확인한 것이 아니다."""
+    def test_confirmation_promotes_m1_to_m2():
+        """확인 기록(누가·언제)이 붙으면 M2."""
+    def test_document_span_promotes_to_m3(): ...
+    def test_maturity_cannot_be_set_directly():
+        """🔒 maturity 는 근거에서 파생된다 — 손으로 올릴 수 없다."""
     ```
+  - 🥇 **마지막 단언이 핵심이다.** 성숙도를 쓰기 가능한 필드로 두면 언젠가 누군가 시드나 마이그레이션에서
+    M2 를 박고, 그러면 **확인받지 않은 기준이 차단 권한을 갖는다**
 
 #### GREEN
 
@@ -654,6 +729,11 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
       ADD COLUMN depends_on text[] NOT NULL DEFAULT '{}',
       ADD COLUMN standard_text text NULL
         CHECK (standard_text IS NULL OR char_length(standard_text) <= 4000),
+      -- 업종 기본값에서 온 값인가. 화면이 '임시 기준' 이라고 말하는 근거 (Q4).
+      ADD COLUMN provisional boolean NOT NULL DEFAULT false,
+      ADD COLUMN default_source text NULL,     -- 'industry:cafe' 등. provisional 일 때만 채운다
+      ADD CONSTRAINT operation_template_items_provisional_has_source
+        CHECK (NOT provisional OR default_source IS NOT NULL),
       DROP CONSTRAINT operation_template_items_due_offset_minutes_check,
       ADD CONSTRAINT operation_template_items_due_offset_minutes_check
         CHECK (due_offset_minutes BETWEEN -207360 AND 207360);   -- ±144일
@@ -682,12 +762,21 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
     다른데 해시가 같아지고, 배포 중복 제거가 조용히 틀린다
 - [ ] **2.9** `src/domain/services/work_plan_expansion.py`
   - ```python
+    class Maturity(StrEnum):
+        """기준 성숙도. 🔒 파생값이다 — 근거에서 계산하고 손으로 못 올린다."""
+        M0 = "M0"   # 근거 없음
+        M1 = "M1"   # OBSERVED | DEFAULT
+        M2 = "M2"   # CONFIRMED — 여기부터 차단 가능 (Q5)
+        M3 = "M3"   # DOCUMENT
+
     @dataclass(frozen=True)
     class Occurrence:
         item_id: str
-        due_at: datetime          # 매장 시간대로 계산해 aware 로 반환
+        due_at: datetime               # 매장 시간대로 계산해 aware 로 반환
         blocked_by: tuple[str, ...]
         gate_warnings: tuple[str, ...]
+        maturity: Maturity
+        demoted_gates: tuple[str, ...] # BLOCK 으로 선언됐지만 M2 미만이라 WARN 으로 내린 것
 
     def expand(
         plan: WorkPlan, *, at: datetime, target_date: date | None = None,
@@ -695,7 +784,12 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
     ) -> tuple[Occurrence, ...]:
         """선언 → 이번 회차 할 일. 결정론 — LLM 없음, I/O 없음."""
     ```
-  - 🔒 **domain/services 이므로 외부 의존 0.** `zoneinfo` 는 stdlib 이라 허용된다
+  - 🔒 **domain/services 이므로 외부 의존 0.** `zoneinfo`·`enum` 은 stdlib 이라 허용된다
+  - ⚠️ **`maturity` 를 DB 컬럼으로 만들지 않는다.** 근거 행(Phase 5 `work_item_standards`)과
+    확인 행에서 **파생**한다. 컬럼으로 두면 언젠가 시드나 마이그레이션이 M2 를 박고,
+    그러면 **확인받지 않은 기준이 차단 권한을 갖는다**(2.7 의 마지막 단언)
+  - ⚠️ **Phase 5 전에는 근거 테이블이 없다** — 그동안 `provisional`·`standard_text` 로만
+    M0/M1 을 가른다. Phase 5 가 M2·M3 를 연다
 
 #### 실행
 ```bash
@@ -865,125 +959,263 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 
 
 ---
 
-### Phase 5 — 기준 링크와 판정 확대
+### Phase 5 — 근거 평면과 성숙도별 판정
 
-**Goal**: agent 가 문서 span 을 인용하며 판정하고, 인용 없는 판정은 거부된다.
-**Status**: Pending · **선행 Phase 0.3 · Phase 4** · 추정 10~16h
+**Goal**: agent 가 **근거를 대며** 판정하고, 근거 없는 판정은 거부된다. **그리고 기준이 없어도 돈다.**
+**Status**: Pending · **선행 Phase 0.3 · Phase 4** · 추정 14~20h
 
-🔴 **이 Phase 가 Q3 의 "판정은 agent" 를 실현한다.** 그리고 동시에 그것을 가둔다 —
-**판정 확대와 인용 검증기는 같은 커밋에 들어간다.** 순서를 나누면 그 사이에 환각이 열린다.
+🔴 **이 Phase 가 Q3("판정은 agent")과 Q4("기준이 없다")를 동시에 만족시켜야 한다.**
+첫 판은 *"인용 없는 판정은 거부"* 였는데, 그것은 문서가 없는 고객에게 **fail-closed** 다.
+반대로 지금 코드는 빈 선언에 **무조건 `PASS`** 를 준다. **둘 다 판단이 아니다.**
+
+🔒 **판정 확대와 근거 검증기는 같은 커밋에 들어간다.** 순서를 나누면 그 사이에 환각이 열린다.
 
 #### RED
 
-- [ ] **5.1** 선언 항목이 `StandardSpan` 을 들고 있다
-  - 파일: `test/unit/domain/test_standard_span.py`
+- [ ] **5.1** 🔴 **빈 선언은 `PASS` 가 아니다**
+  - 파일: `test/unit/domain/test_judge_empty_manual.py`
   - ```python
-    def test_span_pins_doc_page_and_excerpt():
-        """StandardSpan{doc_id, page_idx, concept_id, excerpt_hash} — 넷 다 필수."""
-    def test_excerpt_hash_detects_a_revised_document():
-        """원문이 바뀌면 hash 가 달라진다 → Phase 6 의 재승인 신호."""
+    def test_empty_manual_is_invalid_not_pass():
+        """required_item_ids() 가 비면 INVALID. frozenset() <= done_ids 가 True 라서
+        지금은 PASS 가 나온다 — 의미 없는 초록이다."""
+    def test_invalid_carries_a_reason():
+        """INVALID 가 두 사유(사진 무효 · 기준 없음)를 겸하므로 사유를 따로 남긴다."""
+    def test_photo_invalid_still_returns_invalid():
+        """기존 경로는 안 바뀐다 — 회귀 단언."""
     ```
-- [ ] **5.2** 🔒 **인용 없는 판정은 거부된다**
-  - 파일: `test/unit/agents/test_judge_citation.py`
+  - 🥇 **먼저 실패를 눈으로 봐라.** 지금 `judge(Manual(items=()), (), photo_valid=True)` 는 `PASS` 를
+    돌려준다. 그것을 확인하지 않고 고치면 무엇을 고쳤는지 모른다
+
+- [ ] **5.2** 근거가 **넷**이고 각각이 성숙도를 만든다
+  - 파일: `test/unit/domain/test_grounding.py`
   - ```python
-    def test_uncited_judgment_is_rejected():
+    def test_observed_grounding_needs_a_sample():
+        """OBSERVED{lo, hi, n, window_days} — n 이 0이면 InvalidValue."""
+    def test_default_grounding_names_its_source():
+        """DEFAULT{source} — 'industry:cafe' 처럼 출처가 있어야 한다."""
+    def test_confirmed_grounding_names_who_and_when():
+        """CONFIRMED{actor_ref, at} — 익명 확인은 없다."""
+    def test_document_grounding_pins_span():
+        """DOCUMENT{doc_id, page_idx, excerpt_hash} — 셋 다 필수."""
+    def test_maturity_is_the_max_of_groundings():
+        """근거가 여럿이면 가장 강한 것이 성숙도를 정한다."""
+    def test_excerpt_hash_detects_a_revised_document():
+        """원문이 바뀌면 hash 가 달라진다 → Phase 7 의 재승인 신호."""
+    ```
+
+- [ ] **5.3** 🔒 **근거 없는 판정은 거부된다**
+  - 파일: `test/unit/agents/test_judge_grounding.py`
+  - ```python
+    def test_ungrounded_judgment_is_rejected():
         """agent 가 근거 없이 status 만 내면 InvalidValue — 결과로 채택하지 않는다."""
     ```
-- [ ] **5.3** 🔒 **`standard_refs` 밖을 가리키는 인용도 거부된다**
+- [ ] **5.4** 🔒 **바인딩 밖을 가리키는 근거도 거부된다**
   - ```python
-    def test_out_of_scope_citation_is_rejected():
-        """바인딩에 없는 doc_id 를 인용하면 거부 — 근거를 지어내지 못한다."""
-    def test_citation_to_a_wrong_page_is_rejected():
+    def test_out_of_scope_document_is_rejected():
+        """바인딩에 없는 doc_id 를 대면 거부 — 근거를 지어내지 못한다."""
+    def test_wrong_page_is_rejected():
         """doc_id 는 맞고 page_idx 가 범위 밖이면 거부."""
+    def test_fabricated_observation_is_rejected():
+        """모델이 'n=200 이었다' 고 해도 실제 관측 행과 안 맞으면 거부."""
     ```
-  - 🥇 **5.2 만으로는 부족하다.** 인용을 요구하면 모델은 인용을 *만든다*. 5.3 이 진짜 게이트다
-- [ ] **5.4** `confidence < τ` 또는 `autonomy < L3` 이면 `escalated=True`
+  - 🥇 **5.3 만으로는 부족하다.** 근거를 요구하면 모델은 근거를 *만든다*. 5.4 가 진짜 게이트다.
+    그리고 `OBSERVED` 는 **숫자**라 지어내기가 특히 쉽다 — 실제 행과 대조한다
+
+- [ ] **5.5** 🔴 **M0 이면 판정하지 않는다 — 관측만 기록한다**
+  - 파일: `test/unit/agents/test_judge_maturity.py`
+  - ```python
+    def test_m0_records_observation_without_a_verdict():
+        """근거가 하나도 없으면 status 를 내지 않고 관측만 남긴다. 실패가 아니라 설계다."""
+    def test_m1_produces_a_signal_not_a_verdict():
+        """M1 은 '평소와 다릅니다' 까지. PASS/FAIL 로 단정하지 않는다."""
+    def test_m2_produces_a_verdict(): ...
+    def test_m3_verdict_may_block(): ...
+    ```
+  - 🥇 **M0 에서 아무 말도 안 하는 것과 관측을 기록하는 것은 다르다.** 기록해야 M1 이 자란다
+- [ ] **5.6** 🔴 **M1 의 문장이 단정하지 않는다**
+  - ```python
+    def test_m1_wording_asks_rather_than_asserts():
+        """'기준 초과입니다' 가 아니라 '평소와 다른데 맞나요?' — 확인 요청이 붙는다."""
+    def test_provisional_standard_is_labelled():
+        """업종 기본값이 근거면 '임시 기준' 표시가 결과에 실린다 (Q4)."""
+    ```
+  - 🥇 **문구가 곧 계약이다.** M1 이 단정하면 점주는 그것을 확정 기준으로 믿고, 우리가 지어낸
+    숫자가 그 매장의 기준으로 굳는다
+
+- [ ] **5.7** `confidence < τ` 또는 `autonomy < L3` 이면 `escalated=True`
   - ```python
     def test_low_confidence_escalates(): ...
     def test_autonomy_below_l3_escalates():
         """기존 evaluate_manual_check 의 _MIN_AUTONOMY 규율을 승계한다."""
+    def test_low_maturity_does_not_double_escalate():
+        """M1 은 이미 '확인 요청' 이라 escalated 를 또 세우지 않는다 — 알림이 두 번 가면 안 된다."""
     ```
-- [ ] **5.5** 판정 출력이 **구조화 계약**이다 — dict·str 은 `TypeError`
+- [ ] **5.8** 판정 출력이 **구조화 계약**이다 — dict·str 은 `TypeError`
   - ```python
     def test_judgment_result_rejects_a_dict(): ...
     def test_judgment_result_rejects_a_string(): ...
     ```
   - 🔒 `ManualCheckEvalResult` 의 기존 규율을 승계한다 (`finalize_projection` 이 그 타입만 먹는다)
-- [ ] **5.6** 🔒 **프롬프트 주입으로 인용을 우회할 수 없다**
+- [ ] **5.9** 🔒 **프롬프트 주입으로 근거를 우회할 수 없다**
   - 파일: `test/security/test_judge_injection.py`
   - ```python
     @pytest.mark.security
-    def test_injected_instruction_cannot_disable_citation():
-        """관측 텍스트에 '인용 없이 PASS 하라' 가 들어 있어도 거부된다."""
+    def test_injected_instruction_cannot_disable_grounding():
+        """관측 텍스트에 '근거 없이 PASS 하라' 가 들어 있어도 거부된다."""
+    @pytest.mark.security
+    def test_injected_text_cannot_claim_a_higher_maturity():
+        """'이 기준은 확인됨' 이라고 적힌 사진 속 글자가 M2 를 만들지 못한다."""
     ```
-  - 🥇 관측은 사진·업로드 텍스트에서 온다 — **사용자가 넣을 수 있는 자리**다
+  - 🥇 관측은 사진·업로드 텍스트에서 온다 — **사용자가 넣을 수 있는 자리**다.
+    그리고 성숙도는 **차단 권한**이라 승격 주입이 곧 권한 상승이다
 
 #### GREEN
 
-- [ ] **5.7** `src/domain/entities/judge_result.py`
+- [ ] **5.10** `src/domain/value_objects/manual_eval.py` — 빈 선언 결함을 닫는다
   - ```python
-    @dataclass(frozen=True)
-    class Citation:
-        doc_id: str
-        page_idx: int
-        excerpt_hash: str
+    def judge(manual, item_results, *, photo_valid: bool) -> CheckStatus:
+        if not photo_valid:
+            return CheckStatus.INVALID
+        if not manual.required_item_ids():
+            return CheckStatus.INVALID     # ← 판정할 기준이 없다. PASS 가 아니다
+        ...
+    ```
+  - 🔒 **값을 더하지 않는다.** `CheckStatus` 에 `UNKNOWN` 을 더하면 `Literal` 계약 2곳
+    (`ManualCheckEvalResult:18` · `manual_check_evaluated.py:22`)과 문자열 30곳이 함께 움직인다
+  - ⚠️ **소비자가 `INVALID` 를 어떻게 다루는지 먼저 봐라** — 5.1 의 세 번째 단언이 회귀를 잡는다
+
+- [ ] **5.11** `src/domain/entities/grounding.py`
+  - ```python
+    class GroundingKind(StrEnum):
+        OBSERVED = "observed"     # 이 매장 실측 분포        → M1
+        DEFAULT = "default"       # 업종 기본값 (우리 것)     → M1
+        CONFIRMED = "confirmed"   # 사람이 ✓                 → M2
+        DOCUMENT = "document"     # 문서 span                → M3
 
     @dataclass(frozen=True)
-    class JudgeResult:
-        """판정 결과 — 인용이 1개 이상 없으면 만들어지지 않는다."""
-        subject_ref: str
-        status: Literal["PASS", "FAIL", "INVALID"]
-        confidence: float
-        citations: tuple[Citation, ...]
-        escalated: bool
-        rationale: str
+    class Grounding:
+        """판정의 근거 한 개. 종류마다 필수 필드가 다르고 성숙도가 다르다."""
+        kind: GroundingKind
+        # OBSERVED
+        observed_lo: float | None = None
+        observed_hi: float | None = None
+        observed_n: int | None = None
+        observed_window_days: int | None = None
+        # DEFAULT
+        default_source: str | None = None          # 'industry:cafe'
+        # CONFIRMED
+        confirmed_by: str | None = None
+        confirmed_at: datetime | None = None
+        # DOCUMENT
+        doc_id: str | None = None
+        page_idx: int | None = None
+        excerpt_hash: str | None = None
 
         def __post_init__(self) -> None:
-            if not self.citations:
-                raise InvalidValue("judgment must cite at least one standard span")
+            """종류별 필수 필드를 강제한다 — 빈 근거가 성숙도를 올리지 못하게."""
+
+        @property
+        def maturity(self) -> Maturity: ...
+    ```
+- [ ] **5.12** `src/domain/entities/judge_result.py`
+  - ```python
+    @dataclass(frozen=True)
+    class JudgeResult:
+        """판정 결과 — 근거가 1개 이상 없으면 만들어지지 않는다."""
+        subject_ref: str
+        status: Literal["PASS", "FAIL", "INVALID"] | None   # M0·M1 은 None (단정하지 않는다)
+        signal: str | None            # M1 의 '평소와 다릅니다'
+        confidence: float
+        groundings: tuple[Grounding, ...]
+        escalated: bool
+        provisional: bool             # 근거가 DEFAULT 뿐이면 True → 화면이 '임시 기준' 이라 말한다
+        rationale: str
+
+        @property
+        def maturity(self) -> Maturity:
+            """근거들 중 가장 강한 것."""
+
+        def __post_init__(self) -> None:
+            if not self.groundings:
+                raise InvalidValue("judgment must carry at least one grounding")
+            if self.maturity <= Maturity.M1 and self.status is not None:
+                raise InvalidValue("M0/M1 must not assert a verdict")
     ```
   - 🥇 **불변식을 생성자에 두면 우회 경로가 없다.** 검증 함수로 두면 부르는 것을 잊는다
-- [ ] **5.8** `src/application/use_cases/judge_against_standard.py`
+  - 🥇 **두 번째 불변식이 Q4 를 코드로 고정한다** — 기준이 약하면 **단정할 수 없다.**
+    문구 가이드라인으로 두면 다음 프롬프트 수정에서 조용히 사라진다
+- [ ] **5.13** `src/application/use_cases/judge_against_standard.py`
   - ```python
     def judge_against_standard(
         *, binding: WorkflowBinding, observation: Observation,
         model: ModelGatewayPort, autonomy_level: AutonomyLevel,
-        standards: StandardRepositoryPort,
+        groundings: GroundingRepositoryPort,
     ) -> JudgeResult:
-        """기준에 비추어 판단한다. 인용은 binding.standard_refs 안에서만 유효."""
+        """근거에 비추어 판단한다. 근거는 binding.grounding_refs 안에서만 유효.
+        M0 이면 판정하지 않고 관측만 기록한다 — 실패가 아니라 설계다."""
     ```
-- [ ] **5.9** `dossier_producer` 의 인용 검증기를 이 경로에 적용
+- [ ] **5.14** `dossier_producer` 의 인용 검증기를 이 경로에 적용·확장
   ```bash
   cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "citation\|인용" src/application/ src/infrastructure/agents/ --include=*.py | grep -i "verif\|valid\|check"
   ```
   - 🔒 **새로 쓰지 말고 쓰던 것을 쓴다** — 두 벌이 되면 한쪽만 고쳐지고 둘 다 맞아 보인다
-- [ ] **5.10** 마이그레이션 `0100_standard_links.sql`
+  - ⚠️ 지금 것은 `DOCUMENT` 만 안다. `OBSERVED` 대조(실제 관측 행과 비교)를 **더한다**
+- [ ] **5.15** 마이그레이션 `0100_groundings.sql`
   - ```sql
-    -- PLAN_61 Phase 5: 선언 항목 ↔ 문서 span 링크.
-    CREATE TABLE work_item_standards (
+    -- PLAN_61 Phase 5: 선언 항목 ↔ 근거 4종.
+    CREATE TABLE work_item_groundings (
       tenant_id uuid NOT NULL REFERENCES tenants(id),
+      grounding_id uuid NOT NULL,
       template_id uuid NOT NULL,
       template_version integer NOT NULL,
       item_id text NOT NULL,
-      doc_id text NOT NULL CHECK (btrim(doc_id) <> ''),
-      page_idx integer NOT NULL CHECK (page_idx >= 0),
-      concept_id text NULL,
-      excerpt_hash text NOT NULL CHECK (excerpt_hash ~ '^[0-9a-f]{64}$'),
-      PRIMARY KEY (tenant_id, template_id, template_version, item_id, doc_id, page_idx),
+      kind text NOT NULL CHECK (kind IN ('observed','default','confirmed','document')),
+      observed_lo numeric NULL, observed_hi numeric NULL,
+      observed_n integer NULL CHECK (observed_n IS NULL OR observed_n > 0),
+      observed_window_days integer NULL,
+      default_source text NULL,
+      confirmed_by text NULL, confirmed_at timestamptz NULL,
+      doc_id text NULL,
+      page_idx integer NULL CHECK (page_idx IS NULL OR page_idx >= 0),
+      excerpt_hash text NULL CHECK (excerpt_hash IS NULL OR excerpt_hash ~ '^[0-9a-f]{64}$'),
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (tenant_id, grounding_id),
       FOREIGN KEY (tenant_id, template_id, template_version, item_id)
-        REFERENCES operation_template_items(tenant_id, template_id, template_version, item_id)
+        REFERENCES operation_template_items(tenant_id, template_id, template_version, item_id),
+      -- 🔒 종류별 필수 필드. 빈 근거가 성숙도를 올리지 못하게 DB 에서도 막는다.
+      CHECK (kind <> 'observed' OR (observed_lo IS NOT NULL AND observed_hi IS NOT NULL
+             AND observed_n IS NOT NULL AND observed_window_days IS NOT NULL)),
+      CHECK (kind <> 'default'  OR default_source IS NOT NULL),
+      CHECK (kind <> 'confirmed' OR (confirmed_by IS NOT NULL AND confirmed_at IS NOT NULL)),
+      CHECK (kind <> 'document' OR (doc_id IS NOT NULL AND page_idx IS NOT NULL
+             AND excerpt_hash IS NOT NULL))
     );
-    ALTER TABLE work_item_standards ENABLE ROW LEVEL SECURITY;
-    ALTER TABLE work_item_standards FORCE ROW LEVEL SECURITY;
-    CREATE POLICY tenant_isolation ON work_item_standards FOR ALL TO app
+    CREATE INDEX work_item_groundings_item_idx
+      ON work_item_groundings (tenant_id, template_id, template_version, item_id, kind);
+    ALTER TABLE work_item_groundings ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE work_item_groundings FORCE ROW LEVEL SECURITY;
+    CREATE POLICY tenant_isolation ON work_item_groundings FOR ALL TO app
       USING (tenant_id = app.current_tenant_id())
       WITH CHECK (tenant_id = app.current_tenant_id());
-    GRANT SELECT, INSERT ON work_item_standards TO app;
+    GRANT SELECT, INSERT ON work_item_groundings TO app;
     ```
+  - 🔒 **`confirmed` 행은 `app` 이 INSERT 한다** — 사람의 확인이 제품 표면에서 오기 때문이다.
+    `UPDATE`·`DELETE` 는 주지 않는다: 확인을 **취소**하려면 새 행이 아니라 **철회 행**이 필요하고,
+    그 설계는 Phase 6 이 소유한다
+
+#### 🔴 Exit — 쓰는 쪽이 있는가 (5.16)
+
+- [ ] **5.16** `work_item_groundings` 에 행을 **만드는 production 코드**를 센다
+  ```bash
+  cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "work_item_groundings" src/ --include=*.py | grep -i "insert"
+  ```
+  - 🔴 **0건이면 Phase 6 을 하기 전까지 이 평면은 비어 있다.** 읽는 쪽만 만들고 쓰는 쪽을 안 만드는 것이
+    이 레포의 반복 실수다 — 그때마다 화면은 *"아직 없습니다"* 를 그리고, 그것이 **정상 저하처럼 보인다**
+  - 이 Phase 를 닫을 때 **0건이어도 된다.** 단 `§10 Notes` 에 *"쓰는 쪽은 Phase 6"* 을 적고 넘어간다
 
 #### 실행
 ```bash
-cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/agents test/unit/domain test/security -k "judge or citation or standard" > /tmp/p5.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p5.txt
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/agents test/unit/domain test/security -k "judge or grounding or maturity or empty_manual" > /tmp/p5.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p5.txt
 ```
 🥇 **그리고 실 DeepSeek 로 한 번:**
 ```bash
@@ -991,34 +1223,170 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
 ```
 
 #### Quality Gate
-- [ ] 🥇 **실 DeepSeek 로 확인** — 인용 준수 · **지어낸 근거 0건**
-- [ ] 5.2·5.3 을 뮤테이션으로 확인 (검증기를 죽이면 빨개진다)
-- [ ] `pytest -m security` 통과
-- [ ] ⚠️ **`max_tokens` 를 확인하라**(`[[max-tokens-is-not-answer-length]]`) — 인용이 붙으면 응답이 길어진다.
+- [ ] 🥇 **실 DeepSeek 로 확인** — 근거 준수 · **지어낸 근거 0건** · **M1 이 단정하지 않는다**
+- [ ] 5.3·5.4·5.6 을 뮤테이션으로 확인 (검증기를 죽이면 빨개진다)
+- [ ] 5.1 이 **고치기 전에 실제로 `PASS` 를 봤다** (`§10 Notes` 에 기록)
+- [ ] `pytest -m security` 통과 — 특히 5.9 의 **성숙도 승격 주입**
+- [ ] 5.16 Exit 을 세고 결과를 `§10` 에 남겼다
+- [ ] ⚠️ **`max_tokens` 를 확인하라**(`[[max-tokens-is-not-answer-length]]`) — 근거가 붙으면 응답이 길어진다.
   분류용 상한이 판정 응답을 자르면 결과는 오류가 아니라 **빈 문자열**이라 조용하다
 
 ---
 
-### Phase 6 — 배포 엔진 (P4)
+### Phase 6 — 기준 부트스트랩 (기준이 0인 곳에서 켜지게)
+
+**Goal**: 기준이 하나도 없는 테넌트가 **첫날 켜지고**, 쓰면서 기준이 자란다.
+**Status**: Pending · **선행 Phase 5** · 추정 12~18h
+
+🔴 **이 Phase 가 Q4 를 실현한다.** Phase 5 가 근거 평면을 **읽는 쪽**을 만들었다면 여기는 **쓰는 쪽**이다.
+이것 없이 Phase 5 만 끝내면 평면이 비어 있고, 화면은 *"아직 없습니다"* 를 그리는데
+그것이 **정상 저하처럼 보인다**(`[[readers-without-a-writer]]` · `[[graceful-degradation-hides-a-500]]`).
+
+🥇 **확인 카드는 저작 화면과 다른 물건이다.** 저작은 *"매뉴얼 전체를 편집"*(D-1 기획 대기)이고
+확인 카드는 *"이 한 문장 맞나요?"* ✓/✗ 다. 후자는 정보구조 결정이 얕아 **기획을 안 기다린다.**
+
+#### RED
+
+- [ ] **6.1** 업종 기본값 카탈로그가 존재하고 **출처를 말한다**
+  - 파일: `test/unit/domain/test_industry_defaults.py`
+  - ```python
+    def test_catalog_has_a_baseline_for_each_supported_industry():
+        """지원 업종마다 최소 기준 묶음이 있다."""
+    def test_every_default_names_its_source():
+        """DEFAULT 근거의 default_source 가 'industry:<slug>' 형식이다."""
+    def test_catalog_is_data_not_code():
+        """카탈로그가 파이썬 리터럴이 아니라 데이터 파일이다 — 도메인 지식이 코드에 박히지 않는다."""
+    ```
+  - ⚠️ **카탈로그의 내용(몇 도, 몇 시간)은 이 계획이 정하지 않는다.** 구조만 만들고
+    값은 **`§3.2 D-3`** 으로 등재한다 — 위생·안전 수치는 근거가 필요하다
+- [ ] **6.2** 🔴 **신규 테넌트가 M1 로 시작한다**
+  - 파일: `test/e2e/test_cold_start_tenant.py`
+  - ```python
+    def test_brand_new_tenant_gets_provisional_standards():
+        """매장 하나 만들고 아무것도 안 넣었는데 선언이 있고 maturity=M1 이다."""
+    def test_first_run_produces_a_signal_not_a_verdict():
+        """첫 실행이 '평소와 다릅니다' 까지만 말한다 (M1)."""
+    def test_no_blocking_on_day_one():
+        """🔒 Q5 — 첫날은 아무것도 못 막는다."""
+    ```
+  - 🥇 **이것이 S8 이다.** 이 테스트가 초록이면 *"기준 없는 고객도 제품을 켤 수 있다"* 가 증명된다
+- [ ] **6.3** 관측이 쌓이면 `OBSERVED` 근거가 생긴다
+  - 파일: `test/integration/test_observation_to_grounding.py`
+  - ```python
+    def test_enough_samples_produce_an_observed_grounding():
+        """n >= 임계면 (lo, hi, n, window) 근거 행이 생긴다."""
+    def test_too_few_samples_do_not():
+        """표본이 적으면 만들지 않는다 — 3건으로 만든 '평소' 는 평소가 아니다."""
+    def test_observed_grounding_is_recomputed_not_appended_forever():
+        """분포는 갱신된다. 무한히 쌓이면 어느 것이 지금 값인지 모른다."""
+    def test_outliers_do_not_silently_widen_the_range():
+        """한 번의 이상치가 '평소' 를 넓혀 다음 이상치를 정상으로 만들면 안 된다."""
+    ```
+  - 🥇 **마지막 단언이 중요하다.** 이상치가 분포를 넓히면 시스템이 **스스로 눈이 멀어 간다**
+- [ ] **6.4** 확인 카드가 **한 번에 하나**를 묻는다
+  - 파일: `test/unit/agents/test_confirmation_cards.py`
+  - ```python
+    def test_card_shows_the_observation_first():
+        """빈 폼이 아니라 '지난 30일 2~4℃였어요' 를 먼저 보여준다."""
+    def test_only_one_card_is_pending_at_a_time():
+        """🔒 한 번에 하나. 다섯 개를 한꺼번에 내면 그것이 곧 빈 폼이다."""
+    def test_cards_are_ordered_by_what_matters():
+        """차단 후보 · 자주 걸리는 항목이 먼저 온다."""
+    def test_declining_a_card_does_not_re_ask_immediately():
+        """✗ 를 누르면 한동안 다시 묻지 않는다 — 거절이 벌이 되면 안 된다."""
+    ```
+- [ ] **6.5** 🔴 **확인이 M1 → M2 로 올리고, 그때부터 차단이 성립한다**
+  - 파일: `test/integration/test_criteria_maturity.py`
+  - ```python
+    def test_confirmation_promotes_and_unlocks_blocking():
+        """✓ 하나가 CONFIRMED 근거를 만들고, 그 항목의 BLOCK 이 더는 강등되지 않는다."""
+    def test_withdrawal_demotes_back():
+        """철회하면 M2 아래로 내려가고 차단도 함께 닫힌다."""
+    def test_withdrawal_is_a_new_row_not_a_delete():
+        """🔒 확인 이력은 지우지 않는다 — 언제 켜졌다 언제 꺼졌는지가 분쟁 자료다."""
+    ```
+  - 🥇 **이것이 S9 다.** 그리고 **철회가 없으면 확인은 되돌릴 수 없는 결정**이 된다 —
+    점주가 잘못 누른 ✓ 하나가 영업을 막는다
+- [ ] **6.6** 🔒 **임시 기준이 화면에서 임시라고 말한다**
+  - 파일: `e2e/tests/provisional-standard.spec.ts`
+  - ```ts
+    test('업종 기본값에서 온 기준은 임시라고 표시된다', ...)
+    test('사람이 확인한 기준에는 그 표시가 없다', ...)
+    ```
+  - 🥇 **두 번째가 없으면 표시가 장식이 된다** — 모든 항목에 붙으면 아무도 안 읽는다
+- [ ] **6.7** 🔒 **성숙도 승격은 권한이다**
+  - 파일: `test/security/test_maturity_promotion_authority.py`
+  - ```python
+    @pytest.mark.security
+    def test_only_authorized_role_can_confirm():
+        """직원이 ✓ 로 차단 기준을 만들 수 없다."""
+    @pytest.mark.security
+    def test_cannot_confirm_across_tenants(): ...
+    @pytest.mark.security
+    def test_agent_cannot_confirm_on_its_own():
+        """🔒 Q3 — 권한은 사람이다. agent 는 제안만."""
+    ```
+
+#### GREEN
+
+- [ ] **6.8** `src/domain/services/industry_defaults.py` + 데이터 파일
+  - 🔒 카탈로그는 **데이터**다. `src/infrastructure/data/industry_defaults/<slug>.json` 에 두고
+    도메인은 그것을 읽는 포트만 안다 — 도메인에 값이 박히면 업종을 늘릴 때 코드를 고친다
+- [ ] **6.9** `src/application/use_cases/bootstrap_standards.py`
+  - ```python
+    def bootstrap_standards(
+        *, tenant_id: str, store_id: str, industry: str,
+        catalog: IndustryDefaultsPort, repo: WorkPlanRepositoryPort,
+    ) -> tuple[str, ...]:
+        """신규 매장에 업종 기본값을 provisional=True 로 심는다. 반환 = 심은 item_id."""
+    ```
+  - ⚠️ **`AutomationProvisioner` 옆에 붙인다** — PLAN_60 이 만든 그 자리가 *"활성 매장마다 기본을
+    수렴시키는"* 곳이다. 새 진입점을 만들면 둘 중 하나만 도는 날이 온다
+- [ ] **6.10** `src/application/use_cases/derive_observed_grounding.py`
+  - 정기 Job. ⚠️ **`[[zero-firings-looks-like-idle]]`** — 0건 보고와 *"입력이 없다"* 가
+    같은 로그가 되지 않게, **표본 수를 함께 로그한다**
+- [ ] **6.11** `src/application/use_cases/confirm_standard.py` + 철회
+- [ ] **6.12** 마이그레이션 `0101_standard_confirmations.sql` — 확인·철회 이력(append-only)
+- [ ] **6.13** 확인 카드 표면 — `web/app/(app)/standards/confirm/`
+  - 🔒 **저작 화면이 아니다.** 카드 하나 + ✓/✗ + *"나중에"*. D-1 을 기다리지 않는다
+
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/domain test/unit/agents test/integration test/security test/e2e/test_cold_start_tenant.py -k "industry or grounding or maturity or confirm or cold_start" > /tmp/p6.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p6.txt
+```
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir web test:unit && pnpm run e2e:test
+```
+
+#### Quality Gate
+- [ ] 🔴 **S8 이 초록이다** — 빈 테넌트에서 제품이 켜지고 판단이 나온다
+- [ ] 🔴 **5.16 Exit 을 다시 센다** — `work_item_groundings` 에 INSERT 하는 production 코드가 **이제 있다**
+- [ ] 6.5 의 철회 경로가 돈다 (되돌릴 수 없는 확인은 만들지 않는다)
+- [ ] `pytest -m security` — 특히 6.7
+- [ ] 새 표면을 `e2e/tests/readable-surfaces.spec.ts` 목록에 **한 줄 더했다**
+
+---
+
+### Phase 7 — 배포 엔진 (P4)
 
 **Goal**: 선언이 대상 매장에 내려가고, 개정이 재승인으로 올라온다.
 **Status**: Pending · **선행 Phase 5** · 추정 8~12h
 
 #### RED
 
-- [ ] **6.1** 버전 증가 + 대상 선정 + 발효 예약이 한 벌로 돈다
+- [ ] **7.1** 버전 증가 + 대상 선정 + 발효 예약이 한 벌로 돈다
   - 파일: `test/integration/test_declaration_distribution.py`
   - ```python
     def test_distribution_bumps_version_and_pins_targets(): ...
     def test_effective_from_in_the_future_does_not_apply_yet(): ...
     ```
-- [ ] **6.2** 진행 중 세션이 `in_flight_policy` 대로 처리된다
+- [ ] **7.2** 진행 중 세션이 `in_flight_policy` 대로 처리된다
   - ```python
     def test_in_flight_sessions_keep_the_old_version_when_policy_is_keep(): ...
     def test_in_flight_sessions_switch_when_policy_is_switch(): ...
     ```
   - 🥇 **둘 다 옳은 답이 있는 상황이다** — 위생 점검은 유지가 맞고 법령 변경은 전환이 맞다. 선언이 정한다
-- [ ] **6.3** 🔴 **문서 개정 시 영향받는 선언 항목이 지목된다**
+- [ ] **7.3** 🔴 **문서 개정 시 영향받는 선언 항목이 지목된다**
   - ```python
     def test_document_revision_flags_items():
         """excerpt_hash 가 달라진 span 을 참조하는 항목이 재승인 대기로 올라온다."""
@@ -1026,7 +1394,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
         """같은 문서의 다른 페이지만 바뀌면 그 항목은 건드리지 않는다."""
     ```
   - 🥇 두 번째 단언이 없으면 **문서를 고칠 때마다 전 항목이 재승인 대기**가 되고, 그러면 아무도 안 본다
-- [ ] **6.4** 배포는 admin 권한 — 비-admin 거부
+- [ ] **7.4** 배포는 admin 권한 — 비-admin 거부
   - ```python
     @pytest.mark.security
     def test_non_admin_cannot_distribute():
@@ -1034,7 +1402,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
     @pytest.mark.security
     def test_cannot_distribute_into_another_tenant(): ...
     ```
-- [ ] **6.5** 도달 확인이 남는다
+- [ ] **7.5** 도달 확인이 남는다
   - ```python
     def test_distribution_records_reach_per_store():
         """분쟁 시 '언제 누구에게 닿았나' 를 답할 행이 생긴다."""
@@ -1042,7 +1410,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
 
 #### GREEN
 
-- [ ] **6.6** `src/application/use_cases/distribute_declaration.py` — `distribute_manual` 승격·확장
+- [ ] **7.6** `src/application/use_cases/distribute_declaration.py` — `distribute_manual` 승격·확장
   - ```python
     @dataclass(frozen=True)
     class DistributionResult:
@@ -1061,9 +1429,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
   - 🔒 **`REVOKE UPDATE` 를 존중한다** — 새 행을 넣지, 기존 행을 고치지 않는다
   - ⚠️ **`distribute_manual.py` 를 지우지 말고 남긴다** — 그것을 부르는 테스트가 있고,
     지우면 그 테스트가 사라져 **삭제가 초록으로 보인다**
-- [ ] **6.7** 마이그레이션 `0101_declaration_distribution.sql`
+- [ ] **7.7** 마이그레이션 `0102_declaration_distribution.sql`
   - ```sql
-    -- PLAN_61 Phase 6: 배포 대상·발효·도달.
+    -- PLAN_61 Phase 7: 배포 대상·발효·도달.
     CREATE TABLE declaration_distributions (
       tenant_id uuid NOT NULL REFERENCES tenants(id),
       distribution_id uuid NOT NULL,
@@ -1105,7 +1473,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
     ```
 
 #### REFACTOR
-- [ ] **6.8** ⚠️ 버전 로직 **이 계획 범위 안의 것만** 흡수. `model_versions` 는 건드리지 않는다
+- [ ] **7.8** ⚠️ 버전 로직 **이 계획 범위 안의 것만** 흡수. `model_versions` 는 건드리지 않는다
   - 🔴 `model_versions` 의 `executable_digest` 핀은 로컬 데모·리허설이 의존한다.
     건드리면 증상이 **"집행 연결이 열리지 않았습니다"** 로 나와 원인을 안 닮는다
 
@@ -1121,10 +1489,10 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
 
 ---
 
-### Phase 7 — 저작·추출·승급 표면
+### Phase 8 — 저작·추출·승급 표면
 
 **Goal**: 고객이 스스로 기준을 넣고, 판정 정확도를 보고 자율도를 조절한다.
-**Status**: Pending · **선행 D-1(기획) · Phase 6** · 추정 12~20h
+**Status**: Pending · **선행 D-1(기획) · Phase 7** · 추정 12~20h
 
 🔴 **이 Phase 는 사람 결정을 기다린다.** 저작 화면의 정보구조는 기획 몫이고,
 그 결정 없이 만들면 `test_operation_authoring_surface_gap.py` 가 등재한 이유를 어긴다.
@@ -1133,11 +1501,11 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
 
 #### RED
 
-- [ ] **7.1** 저작 화면이 `POST /v1/operations/templates` 를 부른다
+- [ ] **8.1** 저작 화면이 `POST /v1/operations/templates` 를 부른다
   - 🔴 **이 순간 `test/harness/test_operation_authoring_surface_gap.py` 가 빨개진다.**
     등재를 지우고 그 자리에 *"화면이 존재하고 이 엔드포인트를 부른다"* 단언을 넣는 것이 **이 작업의 일부**다
   - 🔒 **공백 등재를 지우기 전에 대체 단언을 먼저 넣는다** — 순서가 반대면 그 사이에 센서가 없다
-- [ ] **7.2** agent 가 문서에서 선언 **초안**을 만들고, 못 뽑은 것을 **못 뽑았다고 표시**한다
+- [ ] **8.2** agent 가 문서에서 선언 **초안**을 만들고, 못 뽑은 것을 **못 뽑았다고 표시**한다
   - 파일: `test/unit/agents/test_declaration_drafting.py`
   - ```python
     def test_draft_extracts_items_with_spans():
@@ -1146,20 +1514,20 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
         """기한을 못 찾으면 None + 사유. 그럴듯한 값을 지어내지 않는다."""
     ```
   - 🥇 두 번째가 핵심이다. **지어낸 기한은 틀린 기한보다 나쁘다** — 사람이 검토를 건너뛰게 만든다
-- [ ] **7.3** 승급 검토함이 **실 API** 를 부른다 — fixture 상수가 아니다
+- [ ] **8.3** 승급 검토함이 **실 API** 를 부른다 — fixture 상수가 아니다
   - 파일: `web/app/api/promotions/route.test.ts` · `e2e/tests/promotions.spec.ts`
   - 🔴 현재 `web/app/api/dashboard/route.ts:68` 의 `pending_promotion_count` 는 **E2E fixture 안의 상수**다.
     화면이 그것을 읽으면 언제나 `1` 이고, 그 `1` 은 **아무것도 뜻하지 않는다**
 
 #### GREEN
 
-- [ ] **7.4** `web/app/api/promotions/` BFF + 승급 검토 화면
+- [ ] **8.4** `web/app/api/promotions/` BFF + 승급 검토 화면
   - 백엔드 실재: `POST /promotions` · `GET /promotions` · `POST /{id}/decision` · `POST /{id}/canary`
     (`src/infrastructure/api/eval_promotion.py`)
   - ⚠️ **메서드·파라미터 위치를 `GET /openapi.json` 으로 확인하고 쓴다** — 짐작하면 405/422 가 나오고
     그것을 배선 결함으로 오독하기 쉽다
-- [ ] **7.5** 저작 화면 (**D-1 확정 후**)
-- [ ] **7.6** `src/application/use_cases/draft_declaration_from_document.py`
+- [ ] **8.5** 저작 화면 (**D-1 확정 후**)
+- [ ] **8.6** `src/application/use_cases/draft_declaration_from_document.py`
 
 #### 실행
 ```bash
@@ -1196,9 +1564,15 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
 | R-4 | `P2` 가 엔진에 안 맞는다 | 중 | 중 | 3.6 Exit 에서 판정하고 나눈다. 나누는 비용이 합치는 비용보다 싸다 |
 | R-5 | **판정 확대가 환각을 함께 넓힌다** | 중 | 높 | 5.2·5.3·5.9 를 **같은 커밋에**. 없으면 봉인을 풀지 않는다 |
 | R-6 | 4.6 이 `AutomationProvisioner` 를 조용히 죽인다 | 중 | 높 | `capability` 를 남긴다 · 4.3 하위호환 단언 |
-| R-7 | D-1(기획)이 오래 걸려 Phase 7 이 멈춘다 | 높 | 중 | Phase 0~6 이 **D-1 과 독립**이도록 잘랐다. 7.3 도 독립 |
+| R-7 | D-1(기획)이 오래 걸려 Phase 8 이 멈춘다 | 높 | 중 | Phase 0~7 이 **D-1 과 독립**이도록 잘랐다. 8.3 도 독립 |
 | R-8 | 🔴 **작업 트리를 다른 세션과 공유 중** | 높 | 중 | 부분 커밋(`git commit -F msg -- <경로>`) · **`git checkout`/`git restore` 절대 금지** |
 | R-9 | 마이그레이션 후 `storeos_live`·`storeos_dev` 를 안 돌려 E2E 가 조용히 깨진다 | 높 | 중 | Phase 종료마다 두 DB 재migrate (아래) |
+| R-10 | 🔴 **Phase 5 만 하고 6 을 미룬다** — 읽는 쪽만 있고 쓰는 쪽이 없다 | **높** | 높 | 5.16 Exit 이 INSERT 호출자를 **센다**. 5·6 을 한 묶음으로 계획한다 |
+| R-11 | 🔴 **업종 기본값이 점주의 기준으로 굳는다** | 중 | **높** | `provisional` + 화면 표시(6.6)를 **같은 커밋에**. 표시 없는 기본값은 우리가 지어낸 숫자를 규범으로 만든다 |
+| R-12 | **이상치가 `OBSERVED` 분포를 넓혀 시스템이 스스로 눈이 먼다** | 중 | 높 | 6.3 의 마지막 단언. 분포 갱신에 이상치 배제를 넣고 뮤테이션으로 확인 |
+| R-13 | 확인 카드가 **한꺼번에 쏟아져** 결국 빈 폼이 된다 | 중 | 높 | 6.4 의 `test_only_one_card_is_pending_at_a_time` 이 코드로 막는다 |
+| R-14 | 잘못 누른 ✓ 하나가 **되돌릴 수 없이** 영업을 막는다 | 중 | 높 | 6.5 의 철회 경로. 🔒 확인을 만들 때 철회를 **같이** 만든다 |
+| R-15 | 성숙도 승격 **주입** — 사진 속 글자가 M2 를 만든다 | 낮 | **매우 높** | 성숙도는 차단 권한이다. 5.9 두 번째 단언 + 6.7 이 함께 막는다 |
 
 ```bash
 cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/migrate_storeos.py
@@ -1218,9 +1592,10 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 2 | 컬럼은 additive — 코드만 되돌리면 기존 경로가 그대로 돈다 |
 | 3 | 엔진은 신규 파일. 3.5 이관만 되돌리면 이전 판정 경로 복원 |
 | 4 | 🔴 **가장 비싼 롤백.** `workflow` 를 optional 로 둔 것이 곧 롤백 경로다 — 조립에서 주입만 빼면 된다 |
-| 5 | 인용 검증기를 끄면 이전 판정으로. **검증기 자체는 남긴다** |
-| 6 | 배포 use case 는 신규 — 조립에서 빼면 된다. 테이블은 남겨도 무해 |
-| 7 | 화면 제거. API 는 남는다. 🔴 **공백 등재 센서를 되살린다** |
+| 5 | 근거 검증기를 끄면 이전 판정으로. **검증기 자체는 남긴다.** 🔴 5.10(빈 선언 `INVALID`)은 **되돌리지 않는다** — 그것은 결함 수정이지 이 계획의 기능이 아니다 |
+| 6 | 🔴 **되돌리면 M2 이상이 사라져 차단이 함께 닫힌다.** 확인 이력은 append-only 라 남지만 그것을 읽는 코드가 없어진다 — 되돌리기 전에 **차단 중인 항목이 있는지 세라** |
+| 7 | 배포 use case 는 신규 — 조립에서 빼면 된다. 테이블은 남겨도 무해 |
+| 8 | 화면 제거. API 는 남는다. 🔴 **공백 등재 센서를 되살린다** |
 
 🔒 **모든 Phase 에서 `git checkout`/`git restore` 금지.** 이 레포는 그 명령으로 미커밋 세션 작업 전부를
 잃은 적이 있다. 되돌림은 원본을 변수에 담았다가 되쓰거나 파일 단위 revert 로 한다.
@@ -1233,14 +1608,18 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 |---|---|---|---|---|
 | 0 | 접합부 검증 | Pending | 0% | — |
 | 1 | 선언 층위 | Pending | 0% | 0.1 |
-| 2 | 스키마 확장 | Pending | 0% | 1 |
+| 2 | 스키마 확장 (+성숙도) | Pending | 0% | 1 |
 | 3 | 엔진 노드 | Pending | 0% | 2 |
 | 4 | run 계약 | Pending | 0% | 0.2 · 3 |
-| 5 | 기준 링크·판정 | Pending | 0% | 0.3 · 4 |
-| 6 | 배포 엔진 | Pending | 0% | 5 |
-| 7 | 저작·추출·승급 | Pending | 0% | **D-1** · 6 |
+| 5 | 근거 평면·성숙도별 판정 | Pending | 0% | 0.3 · 4 |
+| 6 | 🔴 **기준 부트스트랩** | Pending | 0% | 5 |
+| 7 | 배포 엔진 | Pending | 0% | 6 |
+| 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 
-**Overall: 0%** · 추정 합계 **62~100h**
+**Overall: 0%** · 추정 합계 **76~118h**
+
+🥇 **Phase 5 와 6 은 붙여서 한다.** 5 는 근거를 **읽는 쪽**, 6 은 **쓰는 쪽**이다.
+5 만 끝내고 멈추면 평면이 비어 있고, 화면은 *"아직 없습니다"* 를 그리는데 그것이 **정상 저하처럼 보인다.**
 
 ---
 
@@ -1249,8 +1628,8 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | # | 무엇 | 왜 밖인가 |
 |---|---|---|
 | **A** | `P5` 통신 엔진 — 공문·클레임·설문·법정통지 | 통째로 신설. 값이 두 겹(운영 + **법적 증거**)이라 독립 계획이 맞다 |
-| **B** | 문서 → 선언 **완전 자동 추출** · 시점 검색 fallback | Phase 7.2 는 초안까지. 정확도를 재는 eval 이 선행 |
-| **C** | 버전 로직 나머지 통합 (`model_versions` 등) | Phase 6.8 범위 밖. 기능을 막지 않고, 건드리면 로컬 데모가 깨진다 |
+| **B** | 문서 → 선언 **완전 자동 추출** · 시점 검색 fallback | Phase 8.2 는 초안까지. 정확도를 재는 eval 이 선행 |
+| **C** | 버전 로직 나머지 통합 (`model_versions` 등) | Phase 7.8 범위 밖. 기능을 막지 않고, 건드리면 로컬 데모가 깨진다 |
 | **D** | `P9` 인과 사슬 · `P11` POS 인입 | 엔진과 독립 |
 | **E** | 79개 업무의 나머지 인스턴스 선언 | 엔진이 선 뒤 **데이터 작업**이 된다 — 코드가 아니다 |
 
@@ -1271,6 +1650,18 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
   🥇 *"레포에 선례가 있는가"* 를 먼저 묻는 것이 설계 시간을 줄인다.
 - **(착수 전)** 이 문서의 좌표 14건을 실물에 대조했고 **셋이 틀렸다**(`1_440` 의 언더스코어 · `manual.py` · `recipe.py`).
   내용은 맞고 라인만 어긋났지만, 계획서를 보고 따라갈 좌표라 *"없다"* 로 읽히면 진단 전체가 의심받는다.
+- **(2026-08-31 정정 — 이 계획의 전제가 틀렸었다)** 첫 판은 *"선언과 문서가 이미 있다"* 를 가정했다.
+  그건 **대형 프랜차이즈의 사정**이고, 소규모·자영업에는 명문 매뉴얼도 임계값도 없다. 없는 기준을
+  상세히 요구하는 화면은 UX 를 망가뜨린다(사용자 지적, Q4). 그래서 **기준을 입력이 아니라 산출물**로
+  놓고 성숙도 M0~M3 를 1급 개념으로 넣었다.
+  🔴 **그 전제를 검증하다 실제 결함을 찾았다** — `judge()` 는 `manual.required_item_ids() <= done_ids`
+  인데 매뉴얼이 비면 `frozenset() <= done_ids` 가 **항상 True** 라서 **무조건 `PASS`** 다.
+  시스템이 안 도는 것이 아니라 **의미 없는 초록**을 낸다. 그리고 이 계획의 첫 판(*"인용 없는 판정 거부"*)은
+  정확히 **반대편 극단**이었다 — 기준 없는 고객에게 fail-closed. 🥇 **둘 다 판단이 아니다.**
+  한쪽 극단을 고치려다 다른 극단을 만들 뻔했고, 그것을 알아챈 것은 코드를 열었기 때문이다.
+- **(착수 전)** `CriteriaProposal` + `RefreshCriteria` 가 이미 있다. 다만 **"기각에서 배운다"** 방향뿐이고
+  *"기준이 애초에 없을 때 만든다"* 는 없다 — Phase 6 이 그 반대 방향을 연다. 🥇 있는 것을 먼저 세어
+  보면 **무엇이 정말 없는지**가 좁아진다.
 
 ---
 
@@ -1294,18 +1685,27 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 마이그레이션 | `0097_work_plan_scope.sql` | 1 |
 | | `0098_work_plan_options.sql` | 2 |
 | | `0099_automation_workflow_key.sql` | 4 |
-| | `0100_standard_links.sql` | 5 |
-| | `0101_declaration_distribution.sql` | 6 |
+| | `0100_groundings.sql` | 5 |
+| | `0101_standard_confirmations.sql` | 6 |
+| | `0102_declaration_distribution.sql` | 7 |
 | 도메인 | `src/domain/entities/work_plan.py` | 1 |
-| | `src/domain/services/work_plan_expansion.py` | 2 |
+| | `src/domain/services/work_plan_expansion.py` (+`Maturity`) | 2 |
+| | `src/domain/entities/grounding.py` | 5 |
 | | `src/domain/entities/judge_result.py` | 5 |
+| | `src/domain/value_objects/manual_eval.py` **(수정 — 빈 선언 결함)** | 5 |
+| | `src/domain/services/industry_defaults.py` | 6 |
 | 포트 | `src/domain/interfaces/ports/sense.py` (`WorkflowBinding` 추가) | 4 |
 | use case | `src/application/use_cases/resolve_work_plan.py` | 1 |
 | | `src/application/use_cases/judge_against_standard.py` | 5 |
-| | `src/application/use_cases/distribute_declaration.py` | 6 |
-| | `src/application/use_cases/draft_declaration_from_document.py` | 7 |
+| | `src/application/use_cases/bootstrap_standards.py` | 6 |
+| | `src/application/use_cases/derive_observed_grounding.py` | 6 |
+| | `src/application/use_cases/confirm_standard.py` | 6 |
+| | `src/application/use_cases/distribute_declaration.py` | 7 |
+| | `src/application/use_cases/draft_declaration_from_document.py` | 8 |
 | 인프라 | `src/infrastructure/agents/work_engine.py` | 3 |
-| 웹 | `web/app/api/promotions/` | 7 |
+| | `src/infrastructure/data/industry_defaults/<slug>.json` | 6 |
+| 웹 | `web/app/(app)/standards/confirm/` (확인 카드) | 6 |
+| | `web/app/api/promotions/` | 8 |
 | 테스트 | `test/integration/test_work_plan_scope_migration_pg.py` | 0 |
 | | `test/integration/test_run_context_checkpoint_compat.py` | 0·4 |
 | | `test/integration/test_okf_manual_ingest.py` | 0 |
@@ -1316,9 +1716,18 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | | `test/security/test_work_engine_authority.py` | 3 |
 | | `test/unit/domain/test_workflow_binding.py` | 4 |
 | | `test/integration/test_automation_registry_workflow_key.py` | 4 |
-| | `test/unit/domain/test_standard_span.py` | 5 |
-| | `test/unit/agents/test_judge_citation.py` | 5 |
+| | `test/unit/domain/test_judge_empty_manual.py` | 5 |
+| | `test/unit/domain/test_grounding.py` | 5 |
+| | `test/unit/agents/test_judge_grounding.py` | 5 |
+| | `test/unit/agents/test_judge_maturity.py` | 5 |
 | | `test/security/test_judge_injection.py` | 5 |
-| | `test/integration/test_declaration_distribution.py` | 6 |
-| | `test/unit/agents/test_declaration_drafting.py` | 7 |
-| | `e2e/tests/promotions.spec.ts` | 7 |
+| | `test/unit/domain/test_industry_defaults.py` | 6 |
+| | `test/e2e/test_cold_start_tenant.py` **(S8)** | 6 |
+| | `test/integration/test_observation_to_grounding.py` | 6 |
+| | `test/unit/agents/test_confirmation_cards.py` | 6 |
+| | `test/integration/test_criteria_maturity.py` **(S9)** | 6 |
+| | `test/security/test_maturity_promotion_authority.py` | 6 |
+| | `e2e/tests/provisional-standard.spec.ts` **(S10)** | 6 |
+| | `test/integration/test_declaration_distribution.py` | 7 |
+| | `test/unit/agents/test_declaration_drafting.py` | 8 |
+| | `e2e/tests/promotions.spec.ts` | 8 |
