@@ -89,6 +89,36 @@ def test_nothing_supplies_a_non_empty_gate_violation_list() -> None:
     )
 
 
+def test_nothing_writes_a_gate_either_so_the_empty_list_is_still_honest() -> None:
+    """🔴 **짝 센서 — 위 등재는 한쪽만 보고 있었다.**
+
+    위 테스트는 *"평가기가 없다"* 만 지킨다. 그런데 실측해 보니 게이트는 **양끝이 다 없다**:
+
+        `WorkGate` 엔티티        실재
+        `work_plan_gates` 표     실재 (`0099`)
+        쓰는 쪽                  **없다** — `PostgresStandardsWriter.plant` 가 안 건드린다
+        평가기                   **없다** — `violated` 는 언제나 `()`
+        실제 행                  **0건** (`storeos_dev`·`storeos_live` 실측 2026-09-01)
+
+    즉 지금 `violated=()` 는 **결함이 아니라 참**이다 — 위반할 게이트가 존재할 수 없다.
+
+    🔒 위험한 것은 **한쪽만 생기는 것**이다. Phase 8(저작)이 게이트를 심는 쪽을 먼저
+    만들면 그 순간부터 *"법정 게이트를 적어 뒀는데 아무 일도 안 일어난다"* 가 되는데,
+    위 센서는 평가기만 보므로 **초록인 채**다([[readers-without-a-writer]] 의
+    "소비자를 만들었으면 생산자를 세라 — 그 반대도").
+
+    ⚠️ 값은 **D-2(가맹거래사)** 대기다 — 계획서 §3.2 가 *"구조만 만들고 값은 비운다"*
+    라고 정했다. 코딩 에이전트가 숙려기간·통지 횟수·유예기간의 일수를 지어내지 않는다.
+    """
+    writer = _SRC / "infrastructure" / "persistence" / "standards_writer.py"
+    assert "work_plan_gates" not in writer.read_text(encoding="utf-8"), (
+        "🎉 게이트를 심는 쪽이 생겼다 — **평가기가 함께 생겼는지 지금 확인하라.** "
+        "심는 쪽만 있으면 점주가 적어 둔 법정 게이트가 한 번도 발화하지 않으면서 "
+        "화면에는 '설정됨' 으로 보인다. 위 `test_nothing_supplies_a_non_empty_gate_"
+        "violation_list` 가 아직 초록이면 그것이 바로 그 상태다"
+    )
+
+
 def _is_empty_or_passthrough(value: ast.expr) -> bool:
     """빈 튜플이거나, 컨텍스트에서 그대로 꺼내 넘기는 것(`ctx["violated"]`)인가."""
     if isinstance(value, ast.Tuple) and not value.elts:

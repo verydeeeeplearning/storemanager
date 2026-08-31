@@ -2929,11 +2929,34 @@ citable 기준으로 통과시키면 생성자가 `InvalidValue` 를 내고 그 
 
 | 공백 | 결 | 등재 |
 |---|---|---|
-| `violated` 게이트 평가기 | **위험** — 법정 게이트가 경고조차 안 뜬다 | `test_nothing_supplies_a_non_empty_gate_violation_list` |
+| `violated` 게이트 평가기 | **오늘은 참** · 한쪽만 생기면 위험 — 아래 | `test_nothing_supplies_a_non_empty_gate_violation_list` + 짝 센서 |
 | `approval_ref` 생산자 | 안전 — `act` 가 적재를 안 한다 | `test_nothing_creates_the_approval_row_the_engine_would_need` |
 | ~~결속 run 주기 생산자~~ | ✅ **닫힘 (2026-09-01)** — 아래 항 | 센서 제거 · 동작 검증으로 대체 |
 
 ⚠️ 셋째가 가장 컸다 — Phase 9 는 *"부르면 간다"* 를 배선했고 *"부른다"* 가 없었다.
+
+
+#### 🔍 게이트 공백을 다시 재 보니 **양끝이 다 없었다** (2026-09-01 실측)
+
+첫 등재는 *"평가기가 없다"* 로 적었는데, 전수로 재 보니 그보다 넓다:
+
+| 조각 | 상태 |
+|---|---|
+| `WorkGate` 엔티티 · `work_plan_gates` 표(`0099`) | 실재 |
+| **쓰는 쪽** | **없다** — `PostgresStandardsWriter.plant` 가 이 표를 안 건드린다 |
+| 평가기 | 없다 — `violated` 는 언제나 `()` |
+| 실제 행 | **0건** (`storeos_dev`·`storeos_live`) |
+
+🥇 **그래서 `violated=()` 는 지금 결함이 아니라 참이다** — 위반할 게이트가 존재할 수 없다.
+첫 등재의 문구(*"법정 게이트가 경고조차 안 뜬다"*)는 **미래형**이었지 현재 상태가 아니었다.
+
+🔒 **진짜 위험은 한쪽만 생기는 것이다.** Phase 8(저작)이 심는 쪽을 먼저 만들면 그때부터
+*"적어 뒀는데 아무 일도 안 일어난다"* 가 되는데, 원래 센서는 평가기만 보므로 **초록인 채**다.
+짝 센서(`test_nothing_writes_a_gate_either_so_the_empty_list_is_still_honest`)를 세워
+어느 쪽이 먼저 오든 빨개지게 했다([[readers-without-a-writer]] 의 *"그 반대도"*).
+
+⚠️ **값은 D-2(가맹거래사) 대기다** — §3.2 가 *"구조만 만들고 값은 비운다"* 로 정했다.
+숙려기간·통지 횟수·유예기간의 일수는 코딩 에이전트가 지어낼 자리가 아니다.
 
 ---
 
