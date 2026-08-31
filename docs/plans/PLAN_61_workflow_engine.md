@@ -1390,7 +1390,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
 
 #### RED
 
-- [ ] **6.1** 업종 기본값 카탈로그가 존재하고 **출처를 말한다**
+- [x] **6.1** 업종 기본값 카탈로그가 존재하고 **출처를 말한다**
   - 파일: `test/unit/domain/test_industry_defaults.py`
   - ```python
     def test_catalog_has_a_baseline_for_each_supported_industry():
@@ -1402,7 +1402,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
     ```
   - ⚠️ **카탈로그의 내용(몇 도, 몇 시간)은 이 계획이 정하지 않는다.** 구조만 만들고
     값은 **`§3.2 D-3`** 으로 등재한다 — 위생·안전 수치는 근거가 필요하다
-- [ ] **6.2** 🔴 **신규 테넌트가 M1 로 시작한다**
+- [x] **6.2** 🔴 **신규 테넌트가 M1 로 시작한다**
   - 파일: `test/e2e/test_cold_start_tenant.py`
   - ```python
     def test_brand_new_tenant_gets_provisional_standards():
@@ -1472,7 +1472,10 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
 
 #### GREEN
 
-- [ ] **6.8** `src/domain/services/industry_defaults.py` + 데이터 파일
+- [x] **6.8** 카탈로그 — 🔴 **배치가 계획서와 다르다**(아래 §10 정정)
+  - 값객체 `src/domain/value_objects/industry_default.py`
+  - 포트 `IndustryDefaultsPort` (`ports/work_plan.py`)
+  - 어댑터 `src/infrastructure/catalog/industry_defaults.py` + 데이터 `src/infrastructure/data/industry_defaults/cafe.json`
   - 🔒 카탈로그는 **데이터**다. `src/infrastructure/data/industry_defaults/<slug>.json` 에 두고
     도메인은 그것을 읽는 포트만 안다 — 도메인에 값이 박히면 업종을 늘릴 때 코드를 고친다
 - [ ] **6.9** `src/application/use_cases/bootstrap_standards.py`
@@ -2289,6 +2292,34 @@ Phase 6 의 *"업종 기본값"* 어휘를 찾다가 도너 도메인에 **이�
 
 ⚠️ **이것은 PLAN_61 의 범위 밖이다** — 도너 판정 경로는 PLAN_45/46 의 것이다.
 여기에는 **관측을 기록**하고, 뭐를 할지는 사람이 정한다.
+
+### Phase 6 — 기준 부트스트랩 (2026-08-31, 진행 중)
+
+🔴 **6.8 의 배치가 계획서와 다르다 — 계획서 쪽이 틀렸다.** 계획서는
+`src/domain/services/industry_defaults.py` 를 적었는데, 그러면 도메인이
+`src/infrastructure/data/` 를 읽는다. 종속규칙은 안쪽으로만 흘른다(`HARNESS_PROTOCOL §4`).
+
+⚠️ **AST 가드가 이것을 못 잡는다** — `json`·`pathlib` 은 stdlib 이라 허용 목록을
+통과한다. 규칙을 어기고도 **초록이었을 것**이다. 그래서 셋으로 갈랐다:
+
+    값객체  src/domain/value_objects/industry_default.py       — 스키마 불변식을 생성자가 강제
+    포트    src/domain/interfaces/ports/work_plan.py            — IndustryDefaultsPort
+    어댑터  src/infrastructure/catalog/industry_defaults.py    — JSON 을 읽는다
+
+🥇 **카탈로그가 스스로 다음 성숙도의 입력을 만든다.** D-3(위생 수치)을 기다리지
+않기 위해 *임계값* 대신 *기록*을 요구하는 항목을 넣었다 — `close_fridge_log`
+(*"냉장고 온도를 적어 주세요"*, `text` 증빙). 그 기록이 쌓이면 6.3 이 `OBSERVED`
+근거(`lo`·`hi`·`n`·`window`)를 만든다. *"쓰면서 기준이 자란다"* 가 항목 하나로 실현된다.
+
+⚠️ **"지원 업종" 의 정의가 레포에 없다**(실측: `biz_type` 은 제약 없는 `text`).
+그대로 *"지원 업종마다 기준이 있다"* 를 쓰면 **카탈로그가 스스로를 정의하는 순환**이
+된다 — 무엇을 넣든 통과한다. 그래서 *"비어 있지 않다"*(구조)와 *"파일럿 업종은
+반드시 덤는다"*(실물)로 갈랐다. 업종 어휘 자체는 이 계획의 것이 아니다.
+
+🥇 뮤테이션 3건 전부 1건씩 빨개졌다: `can_block()`→True(**Q5**) · 모르는 업종에
+예외 · 파일명·내용 불일치 검사 제거.
+
+---
 
 ### 🔴 실행체 digest 가 **기계마다 달랐다** (2026-08-31, Phase 6 준비 중 발견 · 수정함)
 

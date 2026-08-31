@@ -1,0 +1,96 @@
+{
+  "industry": "cafe",
+  "note": "PLAN_61 Phase 6.8 — 업종 기본값. 근거는 DEFAULT(M1)이라 아무것도 못 막는다(Q5). 임계 수치는 여기 없다(§3.2 D-3) — 대신 '기록'을 요구해 OBSERVED 근거가 자라게 한다(6.3).",
+  "plans": [
+    {
+      "operation_kind": "open",
+      "items": [
+        {
+          "item_id": "open_cleanliness",
+          "label": "매장 청소 상태를 확인했나요?",
+          "required_role": "staff",
+          "due_offset_minutes": 0,
+          "severity_on_miss": "warning",
+          "allowed_evidence_kinds": ["check", "photo"],
+          "minimum_evidence_count": 1,
+          "privacy_class": "internal"
+        },
+        {
+          "item_id": "open_equipment",
+          "label": "머신·그라인더가 정상 작동하나요?",
+          "required_role": "staff",
+          "due_offset_minutes": 0,
+          "severity_on_miss": "warning",
+          "allowed_evidence_kinds": ["check"],
+          "minimum_evidence_count": 1,
+          "privacy_class": "internal"
+        },
+        {
+          "item_id": "open_stock",
+          "label": "원두·우유 재고가 오늘 하루 분량 있나요?",
+          "required_role": "staff",
+          "due_offset_minutes": 0,
+          "severity_on_miss": "info",
+          "allowed_evidence_kinds": ["check"],
+          "minimum_evidence_count": 1,
+          "privacy_class": "internal"
+        }
+      ]
+    },
+    {
+      "operation_kind": "close",
+      "items": [
+        {
+          "item_id": "close_fridge_log",
+          "label": "냉장고 온도를 적어 주세요 (℃)",
+          "required_role": "staff",
+          "due_offset_minutes": 0,
+          "severity_on_miss": "info",
+          "allowed_evidence_kinds": ["text"],
+          "minimum_evidence_count": 1,
+          "privacy_class": "internal"
+        },
+        {
+          "item_id": "close_clean",
+          "label": "마감 청소를 마쳤나요?",
+          "required_role": "staff",
+          "due_offset_minutes": 0,
+          "severity_on_miss": "warning",
+          "allowed_evidence_kinds": ["check", "photo"],
+          "minimum_evidence_count": 1,
+          "privacy_class": "internal"
+        },
+        {
+          "item_id": "close_power",
+          "label": "전원·가스를 차단했나요?",
+          "required_role": "staff",
+          "due_offset_minutes": 0,
+          "severity_on_miss": "critical",
+          "allowed_evidence_kinds": ["check", "photo"],
+          "minimum_evidence_count": 1,
+          "privacy_class": "internal"
+        },
+        {
+          "item_id": "close_lock",
+          "label": "문단속을 했나요?",
+          "required_role": "staff",
+          "due_offset_minutes": 0,
+          "severity_on_miss": "critical",
+          "allowed_evidence_kinds": ["check", "photo"],
+          "minimum_evidence_count": 1,
+          "privacy_class": "internal"
+        },
+        {
+          "item_id": "close_cash",
+          "label": "마감 정산을 마쳤나요?",
+          "required_role": "owner",
+          "due_offset_minutes": 0,
+          "severity_on_miss": "warning",
+          "allowed_evidence_kinds": ["check"],
+          "minimum_evidence_count": 1,
+          "privacy_class": "internal"
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from src.domain.entities.work_plan import WorkPlan
     from src.domain.services.grounding_scope import AdmittedGrounds
+    from src.domain.value_objects.industry_default import IndustryDefault
 
 
 @runtime_checkable
@@ -62,3 +63,25 @@ class GroundingRepositoryPort(Protocol):
     def admitted_for(
         self, *, tenant_id: str, declaration_ref: str, item_id: str
     ) -> AdmittedGrounds: ...
+
+
+@runtime_checkable
+class IndustryDefaultsPort(Protocol):
+    """업종 기본값 카탈로그 (PLAN_61 Phase 6.8).
+
+    🔒 **카탈로그는 데이터이지 코드가 아니다.** 도메인은 이 포트만 알고, 값이 어디에
+    어떤 형식으로 있는지는 어댑터가 안다 — 값이 코드에 박히면 업종을 늘릴 때마다
+    개발자가 필요해진다.
+
+    🔴 **없는 업종은 빈 튜플이다 — 예외가 아니다.** 기준이 0인 것이 이 제품의 정상
+    상태이므로(M0), 모르는 업종을 예외로 다루면 신규 매장 등록이 fail-closed 된다.
+    """
+
+    def supported_industries(self) -> tuple[str, ...]:
+        """기본값이 있는 업종. 🔒 이것이 *"지원 업종"* 의 정본이다 — 다른 목록과
+        합의시키지 않는다([[list-agreement-is-not-correctness]])."""
+        ...
+
+    def load(self, industry: str) -> tuple[IndustryDefault, ...]:
+        """그 업종의 기본 항목 전부. 모르는 업종이면 **빈 튜플**."""
+        ...

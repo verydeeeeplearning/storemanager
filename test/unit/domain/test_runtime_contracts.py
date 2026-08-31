@@ -42,6 +42,9 @@ def test_runtime_contract_names_exist():
         # PLAN_61 Phase 1: 선언 저장소. 층위(브랜드/매장) 판단은 use case 의 일이고
         # 이 포트는 "그 층위에 선언이 있는가" 만 답한다.
         "WorkPlanRepositoryPort",
+        # PLAN_61 Phase 6.8: 업종 기본값 카탈로그. 🔒 값이 어디에 있는지는 어댑터가 알고
+        # 도메인은 이 포트만 안다 — 값이 코드에 박히면 업종을 늘릴 때 개발자가 필요해진다.
+        "IndustryDefaultsPort",
         "Checkpointer",
         "ModelGatewayPort",
         "ModelBudgetLedger",
@@ -192,6 +195,10 @@ def test_fd2_run_context_substrate_contracts():
         )
     # 🔒 핀을 **지키는 쪽**이 포트에 있다. 없으면 위 필드는 아무도 읽지 않는 데이터다.
     assert hasattr(ports.WorkPlanRepositoryPort, "find_pinned")
+    # 🔒 카탈로그 포트는 **관대한 쪽과 엄격한 쪽**이 갈린다. 모르는 업종은 빈 튜플이어야
+    #    하고(기준 0 이 정상 상태다), 그 관용이 사라지면 신규 매장 등록이 fail-closed 된다.
+    assert hasattr(ports.IndustryDefaultsPort, "supported_industries")
+    assert hasattr(ports.IndustryDefaultsPort, "load")
     # Observation: sense 산출 DTO.
     assert is_dataclass(ports.Observation)
     assert {"capability", "summary_ref", "signals"} <= {f.name for f in fields(ports.Observation)}
