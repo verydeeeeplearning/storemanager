@@ -697,18 +697,18 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
 ### Phase 2 — 선언 스키마를 넓힌다
 
 **Goal**: 한 스키마가 `P1`·`P2`·`P3` 을 표현한다.
-**Status**: Pending · **선행 Phase 1** · 추정 8~12h
+**Status**: ✅ **Complete (2026-08-31)** · **선행 Phase 1** · 실소요 ~3h
 
 #### RED
 
-- [ ] **2.1** `recurrence` 로 주·월·분기·연 주기가 표현된다 — `open|close` 밖의 종류가 산다
+- [x] **2.1** `recurrence` 로 주·월·분기·연 주기가 표현된다 — `open|close` 밖의 종류가 산다
   - 파일: `test/unit/domain/test_work_plan_expansion.py`
   - ```python
     def test_weekly_recurrence_expands_to_one_occurrence_per_week(): ...
     def test_operation_kind_admits_a_new_name():
         """'weekly_inventory' 같은 새 종류가 InvalidValue 없이 산다."""
     ```
-- [ ] **2.2** `depends_on` 이 있으면 선행 항목이 끝나야 다음이 열린다 · **순환은 거부**된다
+- [x] **2.2** `depends_on` 이 있으면 선행 항목이 끝나야 다음이 열린다 · **순환은 거부**된다
   - ```python
     def test_dependent_item_is_locked_until_predecessor_done(): ...
     def test_cyclic_dependency_is_rejected():
@@ -716,7 +716,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
     def test_missing_dependency_target_is_rejected():
         """depends_on 이 없는 item_id 를 가리키면 InvalidValue."""
     ```
-- [ ] **2.3** `anchor=BACKWARD` 가 목표일에서 항목 기한을 만든다 (하루를 넘는 오프셋)
+- [x] **2.3** `anchor=BACKWARD` 가 목표일에서 항목 기한을 만든다 (하루를 넘는 오프셋)
   - ```python
     def test_backward_anchor_computes_due_dates_from_target(): ...
     def test_offset_beyond_one_day_is_admitted():
@@ -724,13 +724,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
     ```
   - 🔴 **상한을 없애지 말고 넓혀라**(`[[whose-limit-is-this]]`) — `±1440` 은 `P1` 에서는 옳은 제약이다.
     `recurrence` 가 있는 선언에는 유지하고, `anchor` 가 있는 선언에만 넓힌다
-- [ ] **2.4** `lead_days` 가 기한 전 예고를 만든다
+- [x] **2.4** `lead_days` 가 기한 전 예고를 만든다
   - ```python
     def test_lead_days_produce_one_occurrence_each(): ...
     def test_past_lead_days_are_not_replayed():
         """오늘이 D-45 면 D-90 회차는 만들지 않는다 — 늦게 등록해도 과거가 쏟아지지 않는다."""
     ```
-- [ ] **2.5** `gates` 위반이 `BLOCK` 이면 다음 단계가 **열리지 않는다** — 단 **M2 이상에서만**
+- [x] **2.5** `gates` 위반이 `BLOCK` 이면 다음 단계가 **열리지 않는다** — 단 **M2 이상에서만**
   - ```python
     def test_blocking_gate_stops_expansion(): ...
     def test_warning_gate_annotates_but_proceeds(): ...
@@ -741,13 +741,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
     ```
   - 🥇 **강등을 조용히 하지 않는다** — 반환값에 *"차단으로 선언됐지만 기준이 확인 전이라 경고로 내렸다"* 가
     남아야 점주가 *"왜 안 막았지"* 를 물을 때 답할 데이터가 있다
-- [ ] **2.6** 🔴 **시간대** — 전개가 매장 시간대로 계산된다
+- [x] **2.6** 🔴 **시간대** — 전개가 매장 시간대로 계산된다
   - ```python
     def test_expansion_uses_store_timezone_not_utc():
         """KST 00~09시에 전개해도 날짜가 하루 밀리지 않는다."""
     ```
   - 🥇 이 결함은 **낮에 확인하면 영원히 정상으로 보인다**(`[[timezone-boundary-defects]]`)
-- [ ] **2.7** 🔴 **성숙도가 항목의 1급 필드다**
+- [x] **2.7** 🔴 **성숙도가 항목의 1급 필드다**
   - ```python
     def test_item_defaults_to_m0_without_a_standard():
         """standard_text 도 grounding 도 없으면 maturity=M0. 기본값이 '없음' 이다."""
@@ -764,7 +764,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
 
 #### GREEN
 
-- [ ] **2.8** 마이그레이션 `0099_work_plan_options.sql`
+- [x] **2.8** 마이그레이션 `0099_work_plan_options.sql`
   - ```sql
     -- PLAN_61 Phase 2 (0099): 한 스키마가 P1·P2·P3 을 표현한다.
 
@@ -841,12 +841,12 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
 > `operation_sessions.template_sha256` FK 가 끊긴다. 반대로 값이 있으면 **반드시 들어가야**
 > 두 선언이 다른데 해시가 같아지는 일이 없다. 2.10 의 두 단언이 양쪽을 고정한다.
 
-- [ ] **2.9** `src/domain/value_objects/maturity.py` — `Maturity` (M0~M3)
-- [ ] **2.10** `src/domain/entities/work_plan.py` — `Recurrence`·`TriggerKind`·`Anchor`·`WorkGate` +
+- [x] **2.9** `src/domain/value_objects/maturity.py` — `Maturity` (M0~M3)
+- [x] **2.10** `src/domain/entities/work_plan.py` — `Recurrence`·`TriggerKind`·`Anchor`·`WorkGate` +
   `WorkPlan` 필드 확장 + canonical payload 의 조건부 키
-- [ ] **2.11** `src/domain/entities/operation_session.py` — `OperationItemDefinition` 에
+- [x] **2.11** `src/domain/entities/operation_session.py` — `OperationItemDefinition` 에
   `depends_on`·`standard_text`·`provisional`·`default_source` 추가 (전부 기본값 있음)
-- [ ] **2.12** `src/domain/services/work_plan_expansion.py`
+- [x] **2.12** `src/domain/services/work_plan_expansion.py`
   - ```python
     class Maturity(StrEnum):
         """기준 성숙도. 🔒 파생값이다 — 근거에서 계산하고 손으로 못 올린다."""
@@ -882,11 +882,21 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.
 cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/domain test/integration -k "work_plan or operation" > /tmp/p2.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p2.txt
 ```
 
+> ### 산출물
+> | | 무엇 |
+> |---|---|
+> | 마이그레이션 | `0099_work_plan_options.sql` — 종류 CHECK 해제(**세션 쪽도 함께**) · 옵션 6 · 항목 옵션 4 · `work_plan_gates` |
+> | 값객체 | `src/domain/value_objects/maturity.py` — `Maturity`(IntEnum, `can_block()`) |
+> | 도메인 | `work_plan.py` — `Recurrence`·`TriggerKind`·`Anchor`·`WorkGate` + 옵션 6 + 조건부 canonical |
+> | | `operation_session.py` — `OperationItemDefinition` 에 `depends_on`·`standard_text`·`provisional`·`default_source` |
+> | 서비스 | `src/domain/services/work_plan_expansion.py` — `Occurrence` · `expand()` · `item_maturity()` |
+> | 테스트 | 도메인 27 · 통합 12 = **39 신규** |
+
 #### Quality Gate
-- [ ] 순환 의존 거부 · 역산이 **월말·공휴일 경계**를 넘는다
-- [ ] 2.6 시간대 단언이 **KST 00~09시를 모사한 시각**으로 돈다 (`freezegun` 또는 명시 `at=`)
-- [ ] `depends_on`·`standard_text` 가 `content_sha256` 에 들어간다
-- [ ] `mypy src` · `ruff`
+- [x] 순환 의존 거부 · 역산이 **월말·공휴일 경계**를 넘는다
+- [x] 2.6 시간대 단언이 **KST 00~09시를 모사한 시각**으로 돈다 (`freezegun` 또는 명시 `at=`)
+- [x] `depends_on`·`standard_text` 가 `content_sha256` 에 들어간다
+- [x] `mypy src` · `ruff`
 
 ---
 
@@ -1720,7 +1730,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 |---|---|---|---|---|
 | 0 | 접합부 검증 | ✅ **Complete (2026-08-31)** | **100%** | — |
 | 1 | 선언 층위 | ✅ **Complete (2026-08-31)** | **100%** | 0.1 |
-| 2 | 스키마 확장 (+성숙도) | Pending | 0% | 1 |
+| 2 | 스키마 확장 (+성숙도) | ✅ **Complete (2026-08-31)** | **100%** | 1 |
 | 3 | 엔진 노드 | Pending | 0% | 2 |
 | 4 | run 계약 | Pending | 0% | 0.2 · 3 |
 | 5 | 근거 평면·성숙도별 판정 | Pending | 0% | 0.3 · 4 |
@@ -1728,7 +1738,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 7 | 배포 엔진 | Pending | 0% | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 
-**Overall: ~15%** (Phase 0·1 / 8) · 추정 합계 **76~118h**
+**Overall: ~28%** (Phase 0·1·2 / 8) · 추정 합계 **76~118h**
 
 🥇 **Phase 5 와 6 은 붙여서 한다.** 5 는 근거를 **읽는 쪽**, 6 은 **쓰는 쪽**이다.
 5 만 끝내고 멈추면 평면이 비어 있고, 화면은 *"아직 없습니다"* 를 그리는데 그것이 **정상 저하처럼 보인다.**
@@ -1774,6 +1784,35 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 - **(착수 전)** `CriteriaProposal` + `RefreshCriteria` 가 이미 있다. 다만 **"기각에서 배운다"** 방향뿐이고
   *"기준이 애초에 없을 때 만든다"* 는 없다 — Phase 6 이 그 반대 방향을 연다. 🥇 있는 것을 먼저 세어
   보면 **무엇이 정말 없는지**가 좁아진다.
+
+### Phase 2 (2026-08-31) — 스키마 확장 + 성숙도, **39 신규**
+
+🥇 **성숙도 규칙이 테스트를 쓰면서 정해졌다.** 처음에는 *"`standard_text` 가 있으면 M1,
+확인하면 M2"* 로 잡았는데, 그러면 `test_blocking_gate_stops_expansion`(사람이 쓴 기준으로
+차단)이 성립하지 않았다. 다시 물으니 답이 나왔다 — **사람이 선언에 직접 쓴 기준은 그 저작
+자체가 확인이다.** M1 은 *"우리가 깔았지 사람이 고른 것이 아닌"* 업종 기본값의 자리다.
+그래서 규칙이 이렇게 됐다: 확인 기록 → M2 · `provisional` → M1 · `standard_text` → M2 · 없음 → M0.
+
+🔴 **세션 쪽 CHECK 도 함께 풀어야 했다.** `operation_kind` 값 목록이 `operation_templates` 와
+`operation_sessions` **둘 다**에 있었다. 템플릿만 풀면 *"선언은 됐는데 실행이 안 된다"* 가 되고,
+그 증상은 원인을 안 닮는다. `test_sessions_admit_the_same_new_kind` 가 그것을 고정한다.
+
+🥇 **기한 상한을 어디가 소유하는가**가 설계 결정이었다. 항목만 보면 `P1`(하루)인지
+`P3`(90일 역산)인지 알 수 없다. 그래서 **항목은 144일까지 허용하고 `WorkPlan` 이
+`recurrence` 가 있을 때 ±1440 을 강제**한다. 상한을 **없애지 않고 넓힌** 것이 요점이다
+([[whose-limit-is-this]]).
+
+🔴 **테스트 기대값 둘이 틀렸다.** `lead_days=(90,30,7)` 에서 D-7 이 *"아직 미래"* 라고 적었는데
+today 가 D-92 였으니 셋 다 미래였다. 코드가 옳고 내 산수가 틀렸다 — 실측을 보고 고쳤다.
+🥇 **RED 를 쓸 때의 기대값도 측정 대상이다.**
+
+🥇 **뮤테이션 두 번.** ① `can_block()` 을 `return True` 로 바꾸자 성숙도를 지키는 **3건만**
+빨개졌다(발화 개수의 모양이 옳다). ② 첫 시도는 리스트 컴프리헨션 안에 주석을 넣어
+`SyntaxError` 를 냈다 — **뮤테이션 지점은 문법이 성립하는 자리여야 한다.**
+
+🔒 **canonical payload 의 조건부 키를 두 방향으로 고정했다.** 기본값이면 빠져야(기존 해시 보존)
+하고, 값이 있으면 반드시 들어가야(서로 다른 선언이 같은 해시를 갖지 않게) 한다. 한 방향만
+단언하면 나머지 방향이 조용히 틀린다.
 
 ### Phase 1 (2026-08-31) — 선언 층위, **21 신규 테스트 + 기존 249 그대로**
 
