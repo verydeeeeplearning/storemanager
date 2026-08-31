@@ -903,11 +903,11 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
 ### Phase 3 — 엔진 노드를 세운다
 
 **Goal**: `plan → gate → observe → compute → judge → route → decide → act → record` 한 바퀴가 돈다.
-**Status**: Pending · **선행 Phase 2** · 추정 10~16h
+**Status**: ✅ **Complete (2026-08-31)** · **선행 Phase 2** · 실소요 ~3h
 
 #### RED
 
-- [ ] **3.1** 세 인스턴스(P1·P2·P3)가 **같은 엔진**을 통과한다
+- [x] **3.1** 세 인스턴스(P1·P2·P3)가 **같은 엔진**을 통과한다
   - 파일: `test/e2e/test_work_engine_three_patterns.py`
   - ```python
     def test_daily_check_runs_through_the_engine():
@@ -920,7 +920,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
         """세 run 의 노드 발화 순서가 같다 — 엔진이 하나라는 증거."""
     ```
   - 🥇 마지막 단언이 **Q1 을 코드로 고정한다.** 없으면 "한 엔진" 이 주장으로 남는다
-- [ ] **3.2** 🔒 `act` 노드에 agent 가 **없다**
+- [x] **3.2** 🔒 `act` 노드에 agent 가 **없다**
   - 파일: `test/security/test_work_engine_authority.py`
   - ```python
     @pytest.mark.security
@@ -930,7 +930,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
     def test_no_outbox_row_without_an_approval():
         """승인 행이 없으면 outbox 적재 0."""
     ```
-- [ ] **3.3** 🔒 `compute` 는 tool 이 낸다 — 모델 응답의 숫자가 결과에 들어가지 않는다
+- [x] **3.3** 🔒 `compute` 는 tool 이 낸다 — 모델 응답의 숫자가 결과에 들어가지 않는다
   - ```python
     @pytest.mark.security
     def test_model_supplied_number_is_not_used_as_a_computed_value():
@@ -940,7 +940,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
 
 #### GREEN
 
-- [ ] **3.4** `src/infrastructure/agents/work_engine.py`
+- [x] **3.4** `src/infrastructure/agents/work_engine.py`
   - ```python
     def build_work_engine(
         *, model_gateway: ModelGatewayPort, policy: ToolPolicyGateway,
@@ -953,13 +953,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
     ```bash
     cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "build_agent_tick_driver\|AgentGraphDriver" src/ --include=*.py
     ```
-- [ ] **3.5** 기존 `evaluate_manual_check` 를 이 엔진의 `judge` 인스턴스로 이관
+- [x] **3.5** 기존 `evaluate_manual_check` 를 이 엔진의 `judge` 인스턴스로 이관
   - 🔴 **시그니처를 깨지 않는다.** 지금 소비자가 `ManualCheckEvalResult` 만 받는다
     (`finalize_projection` 이 dict/str 을 `TypeError` 로 거부한다). 엔진이 그 타입을 계속 낸다
 
 #### Exit — 🔴 Q1 재판정 (3.6)
 
-- [ ] **3.6** **`P2` 가 이 엔진에 남는지 판정한다.**
+- [x] **3.6** **`P2` 가 이 엔진에 남는지 판정한다.**
   - 판정 기준: `trigger=deadline` 분기가 `plan` 노드 **안에서** 조건 하나로 끝나면 남긴다.
     별도 노드가 필요하거나 `observe` 의 의미가 갈리면 나눈다.
   - 근거를 `§10 Notes` 에 남긴다 — 나중에 *"왜 하나였나 / 둘이었나"* 를 묻는 사람이 반드시 있다
@@ -969,10 +969,20 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/doma
 cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_work_engine_three_patterns.py test/security/test_work_engine_authority.py test/harness > /tmp/p3.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p3.txt
 ```
 
+> ### 산출물
+> | | 무엇 |
+> |---|---|
+> | 엔진 | `src/infrastructure/agents/work_engine.py` — 노드 9 · `ActionBinding` · `Verdict`(단정 금지 **불변식**) · `JudgeJob` |
+> | 판정자 | `src/infrastructure/agents/work_engine_judges.py` — `manual_check_judge` (3.5) |
+> | 도메인 | `work_plan_expansion.blocking_gates()` — 🔒 **차단과 한가함을 가른다** |
+> | | `async_handoff.to_policy_snapshot_ref()` — 사설 복제 6번째를 안 만든다 |
+> | 테스트 | e2e 5 + 5 · security 5 = **15 신규** |
+> | 공백 등재 | `test_donor_reachability._AWAITING_ENGINE_CUTOVER` — `/tick` 배선은 **Phase 4** |
+
 #### Quality Gate
-- [ ] 세 패턴이 한 엔진 통과 · 노드 순서 동일
-- [ ] 3.2·3.3 을 **뮤테이션으로 확인** (승인 검사를 지우면 빨개지는가)
-- [ ] 3.6 판정과 근거가 `§10` 에 있다
+- [x] 세 패턴이 한 엔진 통과 · 노드 순서 동일
+- [x] 3.2·3.3 을 **뮤테이션으로 확인** (승인 검사를 지우면 빨개지는가)
+- [x] 3.6 판정과 근거가 `§10` 에 있다
 
 ---
 
@@ -1731,14 +1741,14 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 0 | 접합부 검증 | ✅ **Complete (2026-08-31)** | **100%** | — |
 | 1 | 선언 층위 | ✅ **Complete (2026-08-31)** | **100%** | 0.1 |
 | 2 | 스키마 확장 (+성숙도) | ✅ **Complete (2026-08-31)** | **100%** | 1 |
-| 3 | 엔진 노드 | Pending | 0% | 2 |
+| 3 | 엔진 노드 | ✅ **Complete (2026-08-31)** | **100%** | 2 |
 | 4 | run 계약 | Pending | 0% | 0.2 · 3 |
 | 5 | 근거 평면·성숙도별 판정 | Pending | 0% | 0.3 · 4 |
 | 6 | 🔴 **기준 부트스트랩** | Pending | 0% | 5 |
 | 7 | 배포 엔진 | Pending | 0% | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 
-**Overall: ~28%** (Phase 0·1·2 / 8) · 추정 합계 **76~118h**
+**Overall: ~40%** (Phase 0·1·2·3 / 8) · 추정 합계 **76~118h**
 
 🥇 **Phase 5 와 6 은 붙여서 한다.** 5 는 근거를 **읽는 쪽**, 6 은 **쓰는 쪽**이다.
 5 만 끝내고 멈추면 평면이 비어 있고, 화면은 *"아직 없습니다"* 를 그리는데 그것이 **정상 저하처럼 보인다.**
@@ -1784,6 +1794,67 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 - **(착수 전)** `CriteriaProposal` + `RefreshCriteria` 가 이미 있다. 다만 **"기각에서 배운다"** 방향뿐이고
   *"기준이 애초에 없을 때 만든다"* 는 없다 — Phase 6 이 그 반대 방향을 연다. 🥇 있는 것을 먼저 세어
   보면 **무엇이 정말 없는지**가 좁아진다.
+
+### Phase 3 (2026-08-31) — 엔진 노드 9단, **15 신규**
+
+#### 🔴 3.6 Q1 재판정 — **`P2` 는 이 엔진에 남는다** (근거)
+
+판정 기준은 *"`trigger=deadline` 분기가 `plan` 노드 **안에서** 조건 하나로 끝나면 남긴다"*
+였다. 실측은 그보다 강했다:
+
+| 무엇 | 엔진(`work_engine.py`) | 전개(`work_plan_expansion.py`) |
+|---|---|---|
+| `trigger_kind`·`lead_days`·`anchor`·`Recurrence`·`DEADLINE` 참조 | **0건** | 16건 |
+
+엔진에는 패턴별 분기가 **하나도 없다.** 세 패턴의 차이는 전부 `expand()` 안의 결정론에
+있고, 엔진은 `target_date` 를 컨텍스트로 그냥 넘긴다. `observe` 의 의미도 갈리지 않는다 —
+센서는 `capability` 로 고르지 `trigger_kind` 로 고르지 않는다.
+`test_all_three_share_one_node_sequence` 가 세 run 의 발화 순서가 같음을 고정한다.
+
+⚠️ 대가는 하나다: `target_date` 가 `P1` 에서는 언제나 `None` 인 **선택 필드**가 됐다.
+노드 하나보다 싸고, 빠뜨리면 `expand` 가 `InvalidValue` 로 **fail-closed** 한다.
+
+#### 그 밖의 발견
+
+🔴 **도메인 dataclass 를 그래프 상태에 넣으면 안 된다**(실측). langgraph 의 `JsonPlusSerializer`
+는 `Occurrence` 를 **왕복시키긴 한다** — 그래서 그냥 넣고 지나갈 뻔했다. 두 가지가 걸렸다:
+① *"Deserializing unregistered type … **will be blocked in a future version**"* 경고
+② 복원이 **무손실이 아니다** — `tuple` 이 `list` 로 돌아온다. 그래서 상태에는 평범한 값만
+넣고 판정 노드가 `_occurrence()` 로 명시적으로 되짓는다.
+
+🔴 **`expand()` 의 빈 튜플이 두 가지를 뜻했다** — *"오늘 열 회차가 없다"* 와 *"차단됐다"*.
+엔진이 그 둘을 구별하지 못하면 **한가함과 차단이 같은 로그**가 된다
+([[zero-firings-looks-like-idle]]). `blocking_gates()` 를 도메인에 따로 두고 `expand` 가
+그것을 쓰게 했다 — 바깥에서 다시 세면 규칙이 두 벌이 되고 한쪽만 바뀐다.
+
+🥇 **`act` 는 두 겹으로 막았다.** 행동 단언(`판정 뒤로 모델 호출 0`)만으로는 *지금* 안
+부른다는 것밖에 못 말한다. AST 단언을 더해 *부를 수단이 없다*까지 고정했다 —
+`_act` 본문이 `model_gateway` 를 이름으로 참조하면 빨개진다.
+
+🥇 **뮤테이션 둘 다 정확히 한 건씩 잡았다.** ① `_act` 의 승인 검사를 지우자
+`test_no_outbox_row_without_an_approval` 만 ② `_judge` 가 `computed` 를 덮게 하자
+`test_model_supplied_number_is_not_used_as_a_computed_value` 만(`assert 999 == 40`).
+
+🔴 **`ActionBinding` 의 기본값을 지웠다.** 처음엔 `work_engine_act` 라는 그럴듯한 이름을
+기본값으로 뒀는데(ruff B008 이 먼저 걸렸다), 그것은 **등록되지 않은 도구**라 정책
+게이트웨이가 언제나 DENY 하고 엔진은 *"집행이 없었다"* 로 조용히 지나간다.
+`[[hard-fail-default-needs-a-supplier]]` 의 정확한 모양이라 필수 인자로 바꿨다.
+
+🔒 **3.5 는 `Manual` 을 새로 import 하지 않고 했다.** 판정자는 `check_id ->
+ManualCheckEvalResult` 하나만 받고 나머지는 호출자가 `partial` 로 닫는다. 계약은 그대로
+살아 있다 — 투사 키 다섯이 엔진을 통과해도 같고, 다른 타입을 내면 **판정 자리에서** 죽는다
+(`finalize_projection` 에서 죽으면 *"투사가 안 된다"* 로 보여 원인을 안 닮는다).
+
+🔴 **`route == "human"` 이 `NO_ACTION` 으로 적히고 있었다.** 둘 다 집행이 없다는 점에서는
+같지만 뜻이 정반대다 — 사람을 기다리는 run 이 **완료처럼 보인다.** `NEEDS_HUMAN` 으로
+갈랐다. ⚠️ 그 값을 **받아 가는 쪽은 아직 없다**(검토함 다리 = `AgentGraphDriver.stage_for`,
+결속은 Phase 4 · 확인 카드는 Phase 6). 지금은 *"여기서 멈췄다"* 를 읽을 수 있게 남겨 둔
+표식이고, 그 사실을 여기 적어 둔다 — 안 적으면 Phase 6 이 **읽는 쪽만** 만든다
+([[readers-without-a-writer]]).
+
+🥇 **미도달 센서가 옳게 울었다.** `test_donor_reachability` 가 새 모듈 둘을 *"우발적 dead
+code"* 로 잡았다. 실제로 아직 아무도 안 부른다 — `/tick` 배선은 Phase 4 다. 사유·소유
+PLAN 과 함께 등재했고, **Phase 4 가 끝나면 그 두 줄을 지워야 초록**이다(양방향 센서).
 
 ### Phase 2 (2026-08-31) — 스키마 확장 + 성숙도, **39 신규**
 

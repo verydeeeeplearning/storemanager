@@ -61,6 +61,36 @@ def item_maturity(
     return Maturity.M0
 
 
+def blocking_gates(
+    plan: WorkPlan,
+    *,
+    violated: tuple[str, ...] = (),
+    confirmed_items: frozenset[str] = frozenset(),
+) -> tuple[str, ...]:
+    """**실제로** 차단하는 게이트. 성숙도 미달로 강등된 것은 여기 없다(Q5).
+
+    🔒 `expand` 가 빈 튜플을 돌려주는 이유는 둘이다 — *"오늘 열 회차가 없다"* 와
+    *"차단됐다"*. 둘을 같은 신호로 두면 엔진이 **한가함과 차단을 구별하지 못한다**
+    ([[zero-firings-looks-like-idle]]). 그래서 차단은 따로 묻는다.
+
+    ⚠️ 이 판단의 주인은 **도메인**이다. 바깥에서 다시 세면 규칙이 두 벌이 되고
+    한쪽만 바뀐다.
+    """
+    if not violated:
+        return ()
+    plan_maturity = max(
+        (item_maturity(item, confirmed_items=confirmed_items) for item in plan.items),
+        default=Maturity.M0,
+    )
+    if not plan_maturity.can_block():
+        return ()
+    return tuple(
+        gate.gate_id
+        for gate in plan.gates
+        if gate.gate_id in violated and gate.on_violation == "block"
+    )
+
+
 def _local_today(at: datetime, timezone: str) -> date:
     """매장 시간대의 '오늘'. 🔴 서버 UTC 날짜를 쓰면 KST 00~09시에 하루가 밀린다."""
     return at.astimezone(ZoneInfo(timezone)).date()
@@ -144,8 +174,7 @@ def expand(
     # ── 게이트: block 은 M2 이상에서만 성립한다(Q5) ─────────────────────────
     plan_maturity = max(maturities.values(), default=Maturity.M0)
     breached = [gate for gate in plan.gates if gate.gate_id in violated]
-    blocking = [g for g in breached if g.on_violation == "block" and plan_maturity.can_block()]
-    if blocking:
+    if blocking_gates(plan, violated=violated, confirmed_items=confirmed_items):
         return ()
     demoted = tuple(
         g.gate_id for g in breached if g.on_violation == "block" and not plan_maturity.can_block()

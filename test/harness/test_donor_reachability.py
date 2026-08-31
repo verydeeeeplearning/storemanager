@@ -163,6 +163,17 @@ _DELIBERATELY_UNUSED = {
     ),
 }
 
+_AWAITING_ENGINE_CUTOVER: dict[str, str] = {
+    # 🔴 **결함이 아니라 아직 안 온 배선이다.** Phase 3 이 엔진을 세웠고, `/tick` 의
+    # `GraphDriver` 자리에 꽂는 것은 **Phase 4**(`WorkflowBinding`)와 composition 의 몫이다.
+    #
+    # 🔒 도달 가능해지는 순간 이 두 줄을 지워라 — 그것이 진척의 기록이다. 반대로 Phase 4
+    #    가 끝났는데 여기 남아 있으면 *"엔진을 만들었는데 아무도 안 부른다"* 는 신호다
+    #    ([[readers-without-a-writer]]).
+    "src.infrastructure.agents.work_engine": "PLAN_61 Phase 4 (/tick 배선)",
+    "src.infrastructure.agents.work_engine_judges": "PLAN_61 Phase 4 (/tick 배선)",
+}
+
 _MISC: dict[str, str] = {
     # ✅ `schemas`는 Phase 6.1에서 도달했다 — MCP가 아니라 subagent의 `response_format`
     #    (`JUDGMENT_SCHEMA`·`SEARCH_RESULT_SCHEMA`)이 먼저 끌어왔다. "MCP 종속"이라는
@@ -176,6 +187,7 @@ INTENDED_UNREACHABLE: dict[str, str] = {
     **_PACKAGE_MARKERS,
     **_PENDING_P0,
     **_DELIBERATELY_UNUSED,
+    **_AWAITING_ENGINE_CUTOVER,
     **_MISC,
 }
 
