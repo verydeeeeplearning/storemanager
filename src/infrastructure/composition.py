@@ -1681,6 +1681,10 @@ def build_okf_openai_vision(
         provider=make_openai_vision_provider(api_key=key, model=model),
         provider_name="openai",
         model_name=model,
+        # 🔑 이 슬롯은 **실제로 이미지를 읽는다** — 제품 게이트웨이(DeepSeek)와
+        #    갈라지는 지점이다. 기본값은 False(fail-closed)라 이 한 줄이 없으면
+        #    OKF 인입 비전이 BLOCK 된다.
+        vision_capable=True,
     )
     # 🔑 신원과 **같은** 부재 선언을 쓴다 (PLAN_46 Phase 7.2). 이전에는 양쪽 모두
     #    `"pv1"`/`"mp1"`을 심어서 게이트웨이 버전 검사가 **공허하게** 통과했다 —

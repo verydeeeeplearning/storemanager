@@ -146,6 +146,15 @@ _PROFILE_SENSITIVE_FIELDS = {
     "vision": {"image_data"},
     "redact-image-ref-v1": {"image_data", "image_url", "signed_url"},
 }
+#: 🔒 payload 에 이것이 실려 있으면 **그 호출은 이미지에 대한 것**이다.
+#:
+#: ⚠️ 프로필로 판별하지 않는다 — `okf_ingest` 는 LightRAG **텍스트 추출**도 쓴다
+#: (`lightrag_bridge.py`, payload = prompt·system_prompt·history). 프로필을 보면 그
+#: 텍스트 경로까지 막힌다. 실제로 실려 있는 것을 본다.
+#:
+#: `photo_ref` 가 함께 들어간다 — `VisionDriver` 는 바이트가 아니라 **참조 문자열**을
+#: 보내므로(`drivers/vision.py:44-47`), 바이트만 세면 정확히 그 경로를 놓친다.
+_VISION_PAYLOAD_KEYS = ("image_data", "image_url", "signed_url", "photo_ref")
 _VALUE_REDACTIONS = (
     (
         re.compile(r"(?<![\w.+-])[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?![\w.-])"),
@@ -573,6 +582,17 @@ class StaticModelGateway:
     audit_sink: AuditSink | None = None
     audit_required: bool = False
     budget_ledger: ModelBudgetLedger = field(default_factory=InMemoryModelBudgetLedger)
+    # 🔴 **이 게이트웨이 뒤의 provider 가 이미지를 보는가**(사용자 지적 2026-08-31).
+    #
+    #    기본값이 False 인 것은 fail-closed 다. 텍스트 모델에 사진 판정을 시키면
+    #    오류가 나지 않는다 — **본 적 없는 것에 대해 자신 있게 답한다.** 실측:
+    #      · `build_model_gateway()` 의 슬롯은 text·review 둘뿐이고 둘 다 DeepSeek 이다.
+    #      · `classify()` 는 `_run()` 그대로라 **vision 전용 슬롯이 없다.**
+    #      · `deepseek_provider` 가 쓰는 `_to_messages` 는 `prompt`·`text`·`input` 만 읽는다 —
+    #        `image_data`·`photo_ref`·`checklist` 는 **조용히 버려진다**(예외 없음).
+    #    ⇒ `VisionDriver` 를 제품 게이트웨이에 꿰으면 모델은 `"vision:checklist:v1"` 한
+    #      줄만 보고 pass/fail 과 confidence 를 돌려준다 — 장애가 아니라 **환각**이다.
+    vision_capable: bool = False
 
     def complete(
         self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget
@@ -763,9 +783,39 @@ class StaticModelGateway:
             reason=reason,
         )
 
+    def _vision_block_reason(self, request: ModelRequest) -> str | None:
+        """🔴 이미지 호출을 **이미지를 모르는 슬롯**으로 보내려는가.
+
+        막지 않으면 실패가 **조용하다**: provider 가 이미지 키를 모르니 그냥
+        버리고, 모델은 남은 텍스트로 답한다. 대답은 오류가 아니라 **pass/fail 과
+        confidence** 이고, 그것이 그대로 판정으로 저장된다.
+        """
+        if self.vision_capable:
+            return None
+        payload = request.raw_payload
+        carried = [k for k in _VISION_PAYLOAD_KEYS if payload.get(k) not in (None, "", [], {})]
+        if not carried:
+            return None
+        return (
+            "vision payload routed to a slot without a vision encoder "
+            f"(keys={','.join(carried)}); set vision_capable=True on the gateway "
+            "whose provider actually reads images"
+        )
+
     def _run(
         self, request: ModelRequest, policy: PolicySnapshot, budget: TokenBudget
     ) -> ModelResult:
+        # 🔒 **슬롯을 고르기 전에** 묻는다 — 어느 슬롯이든 이 게이트웨이
+        #    뒤에는 이미지를 보는 provider 가 없다는 선언이기 때문이다.
+        vision_reason = self._vision_block_reason(request)
+        if vision_reason is not None:
+            self._record_event("block", request, decision=ModelDecision.BLOCK, reason=vision_reason)
+            return ModelResult(
+                request_id=request.request_id,
+                decision=ModelDecision.BLOCK,
+                output_ref=None,
+                reason=vision_reason,
+            )
         # 어느 슬롯이 이 호출을 소유하는가. 라우트별로 provider·모델명이 갈리고,
         # 예산 산정(`_admission`)과 실제 호출도 그 슬롯을 따라간다.
         route = "review" if request.model_route == "review" else "identity"

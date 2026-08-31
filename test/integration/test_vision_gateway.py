@@ -34,7 +34,10 @@ def test_vision_call_goes_through_model_gateway_with_versions_and_cost():
         )
 
     gateway = StaticModelGateway(
-        provider=provider, provider_name="anthropic", model_name="claude-vision"
+        provider=provider,
+        provider_name="anthropic",
+        model_name="claude-vision",
+        vision_capable=True,  # 이 fake 는 사진을 본다
     )
     driver = VisionDriver(
         gateway=gateway,

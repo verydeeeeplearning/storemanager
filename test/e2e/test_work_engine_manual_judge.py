@@ -61,7 +61,10 @@ def _provider(payload: dict[str, Any]) -> tuple[str, Any]:
 def _vision() -> VisionDriver:
     return VisionDriver(
         gateway=StaticModelGateway(
-            provider=_provider, provider_name="anthropic", model_name="claude"
+            provider=_provider,
+            provider_name="anthropic",
+            model_name="claude",
+            vision_capable=True,  # 이 fake 는 사진을 본다
         ),
         policy=make_policy(tenant_id=_TENANT),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),

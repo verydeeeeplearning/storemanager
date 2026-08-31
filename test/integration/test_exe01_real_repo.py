@@ -35,6 +35,7 @@ def _vision() -> VisionDriver:
             ),
             provider_name="anthropic",
             model_name="claude",
+            vision_capable=True,  # 이 fake 는 사진을 본다
         ),
         policy=make_policy(),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
