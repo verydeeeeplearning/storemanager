@@ -5,7 +5,9 @@
 않은 Phase 의 것이다:
 
   · 판정 경로 → **Phase 5** 가 `JudgeResult`·`Grounding` 으로 다시 만든다
-  · 배포 경로 → **Phase 7** 이 `distribute_declaration` 으로 승격한다
+  · 배포 경로 → **Phase 7 완료(2026-08-31)** — `distribute_declaration` 이 승격판이다.
+    ⚠️ 그런데 `distribute_manual.py` 는 **남겼다**: 그것을 부르는 테스트가 있어서,
+    지우면 그 테스트가 함께 사라져 **삭제가 초록으로 보인다**
 
 🔒 **문서에 적는 대신 단언으로 적는다.** 산문으로 두면 다음 사람이 `Manual` 을 새로 쓰거나,
 반대로 Phase 5·7 이 끝난 뒤에도 죽은 개념이 남는다. 이 센서는 **양쪽 방향으로** 말한다:
@@ -22,7 +24,11 @@ _SRC = Path(__file__).resolve().parents[2] / "src"
 #: `Manual`(엔티티)을 import 하는 production 모듈 — 2026-08-31 실측.
 #: 각 항목 옆의 Phase 가 그것을 걷어낼 주인이다.
 _KNOWN_MANUAL_CONSUMERS = {
-    "src/application/use_cases/distribute_manual.py": "Phase 7 (배포 승격)",
+    # 🔒 **Phase 7 이 끝났지만 이 줄은 남는다.** `distribute_declaration` 이 승격판이고
+    #    이것은 그대로 둔다 — 계획서가 *"지우지 말고 남긴다"* 로 못박았다. 이유는
+    #    이것을 부르는 테스트가 있고, 지우면 **그 테스트가 함께 사라져 삭제가
+    #    초록으로 보이기** 때문이다. 걷어낼 주인은 `Manual` 엔티티를 은퇴시키는 쪽이다.
+    "src/application/use_cases/distribute_manual.py": "존치 — Phase 7 이 승격판을 따로 뒀다",
     "src/application/use_cases/evaluate_manual_check.py": "Phase 5 (판정 승격)",
     "src/domain/value_objects/manual_eval.py": "Phase 5 (판정 승격)",
 }

@@ -28,7 +28,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from psycopg import Connection
@@ -37,6 +37,7 @@ from psycopg.rows import dict_row
 from src.domain.entities.grounding import Grounding, GroundingKind, ObservedMetric
 from src.domain.errors import InvalidValue
 from src.domain.services.grounding_scope import AdmittedGrounds
+from src.domain.services.revision_impact import DocumentSpan, ItemGrounding
 
 ConnFactory = Callable[[], Connection]
 
@@ -71,6 +72,19 @@ LIMIT 1
 """
 
 
+#: 🔴 **개정된 문서로 좁혀서 묻는다** (7.3). 테넌트 전체 근거를 훑어 오면 개정 한 건에
+#: 표 전체를 읽게 되고, 그 비용은 코퍼스가 자랄수록 조용히 커진다.
+_SQL_DOCUMENT_SPANS = """
+SELECT template_id::text AS template_id, template_version, item_id,
+       doc_id, page_idx, excerpt_hash
+FROM work_item_groundings
+WHERE tenant_id = %(tenant)s
+  AND kind = 'document'
+  AND doc_id = ANY(%(docs)s)
+ORDER BY template_id, template_version, item_id, page_idx
+"""
+
+
 def _split(declaration_ref: str) -> tuple[str, int]:
     match = _DECLARATION_REF.fullmatch(declaration_ref)
     if match is None:
@@ -91,6 +105,31 @@ class PostgresGroundingRepository:
 
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._connect = conn_factory
+
+    # ── DocumentGroundingReaderPort ────────────────────────────────────────
+
+    def spans_for_documents(
+        self, *, tenant_id: str, doc_ids: Sequence[str]
+    ) -> tuple[ItemGrounding, ...]:
+        """이 문서들을 인용한 항목 전부. 🔒 없으면 빈 튜플 — 정상 상태다."""
+        if not doc_ids:
+            return ()
+        with self._connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(_SQL_DOCUMENT_SPANS, {"tenant": tenant_id, "docs": list(doc_ids)})
+            rows = cur.fetchall()
+        return tuple(
+            ItemGrounding(
+                template_id=row["template_id"],
+                template_version=int(row["template_version"]),
+                item_id=row["item_id"],
+                span=DocumentSpan(
+                    doc_id=row["doc_id"],
+                    page_idx=int(row["page_idx"]),
+                    excerpt_hash=row["excerpt_hash"],
+                ),
+            )
+            for row in rows
+        )
 
     def admitted_for(
         self, *, tenant_id: str, declaration_ref: str, item_id: str

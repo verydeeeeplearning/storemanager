@@ -69,6 +69,11 @@ _DB_TABLES = (
     "notification_preferences",
     "okf_ingest_jobs",
     "okf_upload_events",
+    # PLAN_61 Phase 7 (0105). 자식 → 부모 순서로 적는다 — 셋 다 `operation_templates`
+    # /`operation_template_items` 를 참조하므로 그 위에 온다.
+    "declaration_distribution_targets",
+    "declaration_distributions",
+    "standard_revision_reviews",
     "operation_item_evidence",
     "operation_notification_previews",
     "operation_session_audit_events",

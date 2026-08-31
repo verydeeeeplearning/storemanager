@@ -1531,23 +1531,23 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
 ### Phase 7 — 배포 엔진 (P4)
 
 **Goal**: 선언이 대상 매장에 내려가고, 개정이 재승인으로 올라온다.
-**Status**: Pending · **선행 Phase 5** · 추정 8~12h
+**Status**: ✅ **Complete (2026-08-31)** · **선행 Phase 5** · 추정 8~12h
 
 #### RED
 
-- [ ] **7.1** 버전 증가 + 대상 선정 + 발효 예약이 한 벌로 돈다
+- [x] **7.1** 버전 증가 + 대상 선정 + 발효 예약이 한 벌로 돈다
   - 파일: `test/integration/test_declaration_distribution.py`
   - ```python
     def test_distribution_bumps_version_and_pins_targets(): ...
     def test_effective_from_in_the_future_does_not_apply_yet(): ...
     ```
-- [ ] **7.2** 진행 중 세션이 `in_flight_policy` 대로 처리된다
+- [x] **7.2** 진행 중 세션이 `in_flight_policy` 대로 처리된다
   - ```python
     def test_in_flight_sessions_keep_the_old_version_when_policy_is_keep(): ...
     def test_in_flight_sessions_switch_when_policy_is_switch(): ...
     ```
   - 🥇 **둘 다 옳은 답이 있는 상황이다** — 위생 점검은 유지가 맞고 법령 변경은 전환이 맞다. 선언이 정한다
-- [ ] **7.3** 🔴 **문서 개정 시 영향받는 선언 항목이 지목된다**
+- [x] **7.3** 🔴 **문서 개정 시 영향받는 선언 항목이 지목된다**
   - ```python
     def test_document_revision_flags_items():
         """excerpt_hash 가 달라진 span 을 참조하는 항목이 재승인 대기로 올라온다."""
@@ -1555,7 +1555,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
         """같은 문서의 다른 페이지만 바뀌면 그 항목은 건드리지 않는다."""
     ```
   - 🥇 두 번째 단언이 없으면 **문서를 고칠 때마다 전 항목이 재승인 대기**가 되고, 그러면 아무도 안 본다
-- [ ] **7.4** 배포는 admin 권한 — 비-admin 거부
+- [x] **7.4** 배포는 admin 권한 — 비-admin 거부
   - ```python
     @pytest.mark.security
     def test_non_admin_cannot_distribute():
@@ -1563,7 +1563,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
     @pytest.mark.security
     def test_cannot_distribute_into_another_tenant(): ...
     ```
-- [ ] **7.5** 도달 확인이 남는다
+- [x] **7.5** 도달 확인이 남는다
   - ```python
     def test_distribution_records_reach_per_store():
         """분쟁 시 '언제 누구에게 닿았나' 를 답할 행이 생긴다."""
@@ -1571,7 +1571,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
 
 #### GREEN
 
-- [ ] **7.6** `src/application/use_cases/distribute_declaration.py` — `distribute_manual` 승격·확장
+- [x] **7.6** `src/application/use_cases/distribute_declaration.py` — `distribute_manual` 승격·확장
   - ```python
     @dataclass(frozen=True)
     class DistributionResult:
@@ -1590,7 +1590,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
   - 🔒 **`REVOKE UPDATE` 를 존중한다** — 새 행을 넣지, 기존 행을 고치지 않는다
   - ⚠️ **`distribute_manual.py` 를 지우지 말고 남긴다** — 그것을 부르는 테스트가 있고,
     지우면 그 테스트가 사라져 **삭제가 초록으로 보인다**
-- [ ] **7.7** 마이그레이션 ~~`0103`~~ → **`0105_declaration_distribution.sql`**
+- [x] **7.7** 마이그레이션 ~~`0103`~~ → **`0105_declaration_distribution.sql`**
   - ⚠️ **번호가 두 번 밀렸다**: `0103` 은 6.12(`standard_confirmations`), `0104` 는
     6.4(`standard_declines`) 가 썼다. 아래 SQL 스케치의 파일명만 바꾼다
   - ```sql
@@ -1636,7 +1636,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
     ```
 
 #### REFACTOR
-- [ ] **7.8** ⚠️ 버전 로직 **이 계획 범위 안의 것만** 흡수. `model_versions` 는 건드리지 않는다
+- [x] **7.8** ⚠️ 버전 로직 **이 계획 범위 안의 것만** 흡수. `model_versions` 는 건드리지 않는다
   - 🔴 `model_versions` 의 `executable_digest` 핀은 로컬 데모·리허설이 의존한다.
     건드리면 증상이 **"집행 연결이 열리지 않았습니다"** 로 나와 원인을 안 닮는다
 
@@ -1646,9 +1646,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integrati
 ```
 
 #### Quality Gate
-- [ ] 도달 확인이 남는다 · cross-tenant 배포 불가
-- [ ] 6.3 의 **두 단언 모두** 통과 (지목 + 지목 안 함)
-- [ ] `REVOKE UPDATE` 가 유지된다 (뮤테이션: UPDATE 를 시도하면 실패하는가)
+- [x] 도달 확인이 남는다 · cross-tenant 배포 불가
+- [x] 7.3 의 **두 단언 모두** 통과 (지목 + 지목 안 함)
+- [x] `REVOKE UPDATE` 가 유지된다 (뮤테이션: UPDATE 를 시도하면 실패하는가)
 
 ---
 
@@ -1885,11 +1885,11 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 4 | run 계약 | ✅ **Complete (2026-08-31)** | **100%** | 0.2 · 3 |
 | 5 | 근거 평면·성숙도별 판정 | ✅ **Complete (2026-08-31)** | **100%** | 0.3 · 4 |
 | 6 | 🔴 **기준 부트스트랩** | ✅ **Complete (2026-08-31)** | **100%** | 5 |
-| 7 | 배포 엔진 | Pending | 0% | 6 |
+| 7 | 배포 엔진 | ✅ **Complete (2026-08-31)** | **100%** | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 | 🔴 **9** | **`/tick` 전환 — 제품이 엔진을 부른다** | Pending | 0% | **4·5·6** (7·8 과 독립) |
 
-**Overall: ~65%** (Phase 0·1·2·3·4·5·6 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
+**Overall: ~72%** (Phase 0·1·2·3·4·5·6·7 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
 
 🔴 **Phase 9 는 번호가 순서가 아니다** — 선행은 **4·5·6** 이고 7·8 과 독립이다. 4·5·6 이 끝나면 7 보다 먼저 당겨도 된다. 이 계획서의 다른 모든 Phase 는 번호가 곧 의존 순서다.
 
@@ -1923,6 +1923,56 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 - **(착수 전)** `store_id` nullable 을 *"위험한 미지"* 로 적었다가, `automation_registry` 가 **이미 그렇게 하고 있는 것**을
   발견해 §2.4 를 다시 썼다. 복합 FK 는 `MATCH SIMPLE` 이라 문제가 아니고, **진짜 문제는 PK 와 UNIQUE** 였다.
   🥇 *"레포에 선례가 있는가"* 를 먼저 묻는 것이 설계 시간을 줄인다.
+
+### Phase 7 (2026-08-31)
+
+- 🔴 **`switch` 를 "고쳐 쓰기" 로 설계할 수 없었다 — 스키마가 막는다.** `0062` 의 트리거가
+  `template_version`·`template_sha256`·`template_snapshot` 을 동결하고(`42501`), `SECURITY INVOKER`
+  라 superuser 로도 안 뚫린다. 그래서 전환은 **취소**로 구현했다: 옛 세션은 무효가 되고 다음 편성이
+  새 판으로 연다(취소는 삭제가 아니라 상태 전이라 모은 증빙은 남는다).
+  🔒 `test_switch_cannot_rewrite_a_frozen_session` 이 그 제약을 **직접 재현**한다 — 산문으로만 두면
+  다음 사람이 고쳐 쓰기로 되돌린다.
+- ⚠️ **계획서가 안 정한 것을 결정으로 못박았다: 대상 목록은 상속 필터가 아니라 수신인 명부다.**
+  근거 셋 — §2.2 P5 의 *"도달 확인은 인앱 알림함"*(도달은 통지이지 인가가 아니다), `reached_at` 의
+  *"분쟁 시 증거"*, Key Decision 의 *"가장 좁게 만들고 센서를 두껍게"*.
+  `test_a_store_outside_the_target_list_still_inherits` 가 그 선택을 고정한다 — 뒤집으려면 그 테스트를
+  먼저 고쳐야 한다.
+- 🥇 **`commit` 게이트 하나로는 부족했다.** `rbac.ADMIN_ROLES` 는 `store_mgr` 를 포함하는데(옳다 —
+  점장은 자기 매장을 운영한다) 브랜드 배포는 **테넌트의 모든 매장**에 상속된다. `commit` 위에
+  테넌트 층위(`platform`·`tenant`) 한 겹을 더 걸었고, `0105` 의 RLS 도 같은 경계를
+  (`owner`·`hq_admin`) 로 긋는다. 🔒 그 둘째 겹은 staff·agent 로는 발화하지 않는다 — 첫 겹에서
+  걸리기 때문이다. 그래서 `store_mgr` 전용 테스트를 따로 뒀다.
+- 🔴 **내 뮤테이션 도구가 거짓말을 했고, 그 뒤에 진짜 결함이 있었다.** 취소 SQL 에서 `tenant_id`
+  범위를 빼는 뮤테이션이 테스트 2건을 죽여 "센서 있음" 으로 보였는데, 실은 파라미터 타입 오류로
+  질의가 **깨진** 것이었다. 타입이 성립하는 형태(`OR TRUE`)로 다시 하자 **4건 전부 통과** —
+  cross-tenant 센서가 아무것도 못 잡고 있었다.
+  원인: 테스트 헬퍼가 `template_id` 를 `uuid5(tenant…)` 로 만들어 **두 테넌트의 충돌이 픽스처상
+  불가능**했다. 스키마는 PK 가 `(tenant_id, template_id, version)` 이라 그것을 허용하는데도.
+  🥇 **픽스처가 보장하는 성질을 코드의 성질로 착각한 것**이다 — 같은 `template_id` 를 주도록 고치자
+  뮤테이션이 정확히 1건을 죽였다.
+- ⚠️ **7.8 은 "흡수할 것이 없다" 로 끝났고, 그것도 결과다.** 버전 로직 중복은 두 곳뿐인데
+  (`distribute_manual` · `distribute_declaration`) 서로 다른 엔티티라 합치려면 전자를 지워야 하고,
+  계획서가 그것을 금했다(*"지우면 그 테스트가 함께 사라져 삭제가 초록으로 보인다"*).
+  `confirmation_candidates`(6.4)의 발효 질의도 **합치지 않았다** — 같은 표를 다른 질문으로 읽는다.
+  판단 근거는 `work_plan_repository.py` 주석에 남겼다.
+- 🔒 **배포 엔진 전체가 아직 production 호출자 0건이다** (표면은 Phase 8, 인입 훅은 PLAN_32,
+  알림함은 §2.2 P5). `test/harness/test_distribution_engine_gaps.py` 로 등재했다 —
+  `readers-without-a-writer` 와 `zero-firings-looks-like-idle` 을 이 레포가 이미 두 번 겪었다.
+- 🔴 **계획서의 7.6 스케치에 있던 `repo` 를 내가 빠뜨렸고, 그것이 실물 결함이었다.** 선언은
+  append-only 라 `plant` 가 같은 버전에서 아무것도 안 한다(수렴). 그래서 같은 계획을 **다른
+  `effective_from`** 으로 다시 내리면 **선언은 그대로인데 원장에는 새 날짜 행이 하나 더** 생긴다
+  — `0105` 가 *"여기 값은 그 사본이다"* 라고 적어 둔 관계가 깨진다.
+  ⚠️ 그 어긋남은 **조용하다**: 두 호출 다 성공하고 화면은 새 날짜를 보여 주는데 실제 발효는
+  옛 날짜다. 분쟁에서 원장을 펴 보는 순간에야 드러난다.
+  ⇒ `repo.find_pinned` 로 대상 버전을 먼저 읽고 날짜가 다르면 **거절**한다(재예약이 아니다 —
+  예약을 옮기는 것이 제품 기능이어야 하는지는 범위 밖이고, 지어내면 그것이 곧 정책이 된다).
+  🥇 **스케치가 준 인자를 뺄 때는 왜 빼는지 말할 수 있어야 한다.** 나는 *"쓸 데가 없다"* 로
+  판단했는데, 그것은 이 결함을 **아직 못 본 상태의 판단**이었다.
+- 🔒 **Phase 2 가 남긴 경고가 정확히 다시 울렸다** — 전체 실행에서 유일한 실패가
+  `test_db_isolation_covers_every_table` 였고, `0105` 가 만든 표 셋이 `conftest._DB_TABLES` 에
+  없었다. 국소 실행 23건은 전부 초록이었다(그 표들이 **자기 테스트 안에서는** 깨끗했으니까).
+  ⚠️ 빠뜨리면 그 행이 다음 테스트로 새고 **실패는 무관한 곳에서** 난다.
+  🥇 *마이그레이션이 있는 Phase 는 전체를 돌린다* 는 규칙이 값을 한 두 번째 사례다.
 - **(착수 전)** 이 문서의 좌표 14건을 실물에 대조했고 **셋이 틀렸다**(`1_440` 의 언더스코어 · `manual.py` · `recipe.py`).
   내용은 맞고 라인만 어긋났지만, 계획서를 보고 따라갈 좌표라 *"없다"* 로 읽히면 진단 전체가 의심받는다.
 - **(2026-08-31 정정 — 이 계획의 전제가 틀렸었다)** 첫 판은 *"선언과 문서가 이미 있다"* 를 가정했다.

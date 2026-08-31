@@ -15,13 +15,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
     from datetime import datetime
 
     from src.domain.entities.grounding import Grounding
     from src.domain.entities.work_plan import WorkPlan
     from src.domain.services.confirmation_cards import CardCandidate
     from src.domain.services.grounding_scope import AdmittedGrounds
+    from src.domain.services.revision_impact import ItemGrounding, StandardRevisionReview
     from src.domain.value_objects.industry_default import IndustryDefault
 
 
@@ -204,3 +205,101 @@ class ConfirmationCandidatesPort(Protocol):
     def pending(
         self, *, tenant_id: str, store_id: str, now: datetime
     ) -> tuple[CardCandidate, ...]: ...
+
+
+@runtime_checkable
+class DeclarationDistributionPort(Protocol):
+    """본사 배포 한 건과 그 수신인·도달 (PLAN_61 Phase 7).
+
+    🔴 **`WorkPlanWriterPort` 와 갈라 둔 것이 설계다.** 저것은 선언을 심고, 이것은
+    *"누구에게 내렸고 언제 닿았나"* 를 남긴다. 한 포트로 묶으면 부트스트랩(사람 없이 도는
+    프로비저너)이 **배포 이력을 쓸 권한**을 함께 얻고, 그 권한은 아무도 안 쓰는 동안
+    조용히 넓은 채로 남는다.
+
+    ⚠️ 대상 목록은 **상속을 거르지 않는다** — 수신인 명부이자 도달 증거다.
+    """
+
+    def known_targets(self, *, tenant_id: str, store_ids: Sequence[str]) -> tuple[str, ...]:
+        """이 테넌트에 **실재하는** 수신인만 돌려준다.
+
+        🔴 **`record` 전에 묻기 위한 것이다.** 대상 표의 FK 가 마지막 겹이지만, 거기서
+        걸리면 그때는 이미 새 버전이 심긴 뒤다 — 배포는 실패했는데 **전 매장의 기준은
+        바뀐 채로 남는다.** 게다가 FK 오류는 화면에서 권한 거부와 구별되지 않는다.
+        """
+        ...
+
+    def record(
+        self,
+        *,
+        tenant_id: str,
+        distribution_id: str,
+        template_id: str,
+        template_version: int,
+        effective_from: datetime,
+        in_flight_policy: str,
+        distributed_by: str,
+        target_store_ids: Sequence[str],
+    ) -> None:
+        """배포 한 건 + 대상 행. 🔒 같은 `distribution_id` 로 두 번 불러도 행은 한 벌이다."""
+        ...
+
+    def mark_reached(
+        self, *, tenant_id: str, distribution_id: str, store_id: str, at: datetime
+    ) -> None:
+        """이 매장에 닿았다. 🔴 *"보냈다"* 와 다른 사실이라 별도 호출이다."""
+        ...
+
+
+@runtime_checkable
+class InFlightSessionPort(Protocol):
+    """배포 시점에 **이미 열려 있던** 세션 (PLAN_61 Phase 7.2).
+
+    🔴 **전환은 "고쳐 쓰기" 가 될 수 없다.** `operation_sessions` 는 `template_version`
+    ·`template_sha256`·`template_snapshot` 을 트리거로 **동결**한다(`0062`) — 바꾸려 들면
+    `42501` 이다. 그것이 옳다: 세션이 든 판이 실행 도중 바뀌면 사람이 보고 시작한 것과
+    다른 것이 집행되고, 그 사실을 알 방법이 없다.
+
+    🔒 그래서 `switch` 는 **취소**다. 옛 세션은 무효가 되고 다음 편성이 새 판으로
+    연다. 행은 남으므로(취소는 삭제가 아니다) 모은 증빙도 남는다.
+    """
+
+    def cancel_open_sessions(
+        self,
+        *,
+        tenant_id: str,
+        template_id: str,
+        from_version: int,
+        reason_ref: str,
+        at: datetime,
+    ) -> tuple[str, ...]:
+        """그 판으로 열린 세션을 취소한다. 반환 = 취소된 `session_id`."""
+        ...
+
+
+@runtime_checkable
+class DocumentGroundingReaderPort(Protocol):
+    """이 문서들을 **인용한** 선언 항목 (PLAN_61 Phase 7.3).
+
+    ⚠️ 질문을 개정된 문서로 **좁혀서** 묻는다. 테넌트 전체 근거를 훑어 오면 개정
+    한 건에 표 전체를 읽게 되고, 그 비용은 코퍼스가 자랄수록 조용히 커진다.
+    """
+
+    def spans_for_documents(
+        self, *, tenant_id: str, doc_ids: Sequence[str]
+    ) -> tuple[ItemGrounding, ...]:
+        """`document` 근거만. 없으면 빈 튜플 — 🔒 정상 상태다."""
+        ...
+
+
+@runtime_checkable
+class StandardRevisionReviewPort(Protocol):
+    """문서 개정이 만든 재승인 대기 (PLAN_61 Phase 7.3).
+
+    🥇 **지목하지 않는 쪽이 더 중요하다.** 같은 문서의 다른 쪽만 바뀌었는데 전 항목을
+    올리면 아무도 안 본다 — 그때부터 이 표는 장식이다. 무엇을 올릴지 고르는 것은
+    도메인(`revision_impact`)이고 이 포트는 담기만 한다.
+    """
+
+    def open_reviews(self, reviews: Sequence[StandardRevisionReview]) -> tuple[str, ...]:
+        """대기를 연다. 반환 = 실제로 새로 열린 `review_id`(수렴하면 빈 튜플)."""
+        ...

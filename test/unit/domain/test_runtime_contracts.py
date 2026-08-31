@@ -61,6 +61,16 @@ def test_runtime_contract_names_exist():
         # 이 포트는 "물어볼 만한 것 전부" 만 준다 — 정렬이 SQL 에 숨으면 "왜 이
         # 카드가 먼저 나왔나" 를 DB 없이 물을 수 없다.
         "ConfirmationCandidatesPort",
+        # PLAN_61 Phase 7: 본사 배포. 🔴 `WorkPlanWriterPort` 와 갈라 둔다 — 부트스트랩
+        # (사람 없이 도는 프로비저너)이 **배포 이력을 쓸 권한**을 함께 얻으면 안 된다.
+        "DeclarationDistributionPort",
+        # PLAN_61 Phase 7.2: 진행 중 세션. 🔴 전환은 고쳐 쓰기가 아니라 **취소**다 —
+        # `operation_sessions` 가 자기가 든 판을 트리거로 동결한다(`0062`).
+        "InFlightSessionPort",
+        # PLAN_61 Phase 7.3: 문서 개정이 만드는 재승인. 🥇 **지목하지 않는 쪽**이 더
+        # 중요하다 — 전 항목을 올리면 목록이 소음이 되고 아무도 안 본다.
+        "DocumentGroundingReaderPort",
+        "StandardRevisionReviewPort",
         "Checkpointer",
         "ModelGatewayPort",
         "ModelBudgetLedger",
@@ -225,6 +235,19 @@ def test_fd2_run_context_substrate_contracts():
     # 🔒 확인도 철회도 **사건**이다 — 표가 append-only 라 철회를 삭제로 못 한다.
     assert hasattr(ports.StandardConfirmationPort, "record")
     assert hasattr(ports.ConfirmationCandidatesPort, "pending")
+    # 🔒 **보냈다와 닿았다는 다른 사실이다.** 한 호출로 합치면 도달 확인이라는 개념이
+    #    사라지고, 분쟁에서 필요한 것은 정확히 그 두 번째 시각이다.
+    assert hasattr(ports.DeclarationDistributionPort, "record")
+    assert hasattr(ports.DeclarationDistributionPort, "mark_reached")
+    # 🔒 수신인 확인은 `record` **전에** 물어야 한다 — FK 에서 걸리면 그때는 이미 새
+    #    버전이 심긴 뒤라 배포는 실패했는데 전 매장의 기준이 바뀐 채로 남는다.
+    assert hasattr(ports.DeclarationDistributionPort, "known_targets")
+    # 🔒 전환은 **취소**다. 이름이 그렇게 말해야 다음 사람이 고쳐 쓰기로 되돌리지 않는다.
+    assert hasattr(ports.InFlightSessionPort, "cancel_open_sessions")
+    # 🔒 개정된 문서로 **좁혀서** 묻는다 — 테넌트 전체를 훑으면 개정 한 건에 표 전체를
+    #    읽게 되고, 그 비용은 코퍼스가 자랄수록 조용히 커진다.
+    assert hasattr(ports.DocumentGroundingReaderPort, "spans_for_documents")
+    assert hasattr(ports.StandardRevisionReviewPort, "open_reviews")
     # 🔒 근거는 `(tenant, template, version, item)` 에 FK 로 붙는다 — 버전을 빼면
     #    어느 판의 항목인지 정할 수 없고, 그 실패는 INSERT 시점의 외래키 위반이다.
     assert {f.name for f in fields(ports.WorkItemRef)} == {
