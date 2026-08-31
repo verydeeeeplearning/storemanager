@@ -166,6 +166,7 @@ from src.domain.interfaces.ports.tool_execution import (
     VisionEvaluator,
 )
 from src.domain.interfaces.ports.work_plan import (
+    ConfirmationCandidatesPort,
     GroundingRepositoryPort,
     GroundingWriterPort,
     IndustryDefaultsPort,
@@ -286,6 +287,7 @@ __all__ = [
     "ReviewJob",
     "Row",
     "RunContext",
+    "ConfirmationCandidatesPort",
     "GroundingRepositoryPort",
     "GroundingWriterPort",
     "IndustryDefaultsPort",

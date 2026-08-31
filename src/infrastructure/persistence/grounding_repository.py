@@ -55,10 +55,9 @@ ORDER BY created_at DESC, grounding_id DESC
 
 #: 🔒 *"이 항목의 가장 최근 사건"* — 그것이 `confirm` 이 아니면 확인 근거를 인정하지 않는다.
 #:
-#: 🔴 **세 번째 사건 종류가 생기면 여기에 필터를 더해야 한다.** 6.4 가 *"✗ 를 누르면
-#: 한동안 다시 묻지 않는다"* 를 위해 `decline` 을 더할 참인데, 그것이 그냥 최신 사건이
-#: 되면 **확인해 둔 기준이 조용히 강등된다** — 거절은 철회가 아니다. 그때 이 질의를
-#: `event IN ('confirm','withdraw')` 로 좁힌다.
+#: 🔴 **`decline` 을 세지 않는다**(0104). 거절은 *"이번엔 안 한다"* 이지 철회가 아닌데,
+#: 그것이 그냥 최신 사건이 되면 카드를 한 번 넘긴 것이 **확인해 둔 기준을 강등**시킨다.
+#: 그 실패는 조용하다 — 화면은 *"확인됨"* 을 그리고 판정만 M1 로 떨어진다.
 _SQL_LATEST_EVENT = """
 SELECT event
 FROM standard_confirmations
@@ -66,6 +65,7 @@ WHERE tenant_id = %(tenant)s
   AND template_id = %(template)s
   AND template_version = %(version)s
   AND item_id = %(item)s
+  AND event IN ('confirm','withdraw')
 ORDER BY decided_at DESC, created_at DESC
 LIMIT 1
 """

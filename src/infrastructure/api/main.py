@@ -117,6 +117,10 @@ from src.infrastructure.api.schedules import (
     PostgresScheduleService,
     create_schedule_router,
 )
+from src.infrastructure.api.standards import (
+    StandardCardService,
+    create_standards_router,
+)
 from src.infrastructure.app_env import is_prod
 from src.infrastructure.composition import (
     build_assistant_service,
@@ -151,6 +155,7 @@ from src.infrastructure.composition import (
     build_runtime_live_dependency_probes,
     build_schedule_service,
     build_secure_mcp_runtime_from_env,
+    build_standard_card_service,
     build_tick_auth_secret,
     build_tick_runtime,
     build_tick_token_verifier,
@@ -241,6 +246,7 @@ def create_app(
     automation_service: PostgresAutomationService | None = None,
     control_plane_service: PostgresControlPlaneService | None = None,
     redacted_summary_service: PostgresRedactedSummaryService | None = None,
+    standard_card_service: StandardCardService | None = None,
     eval_promotion_service: PostgresEvalPromotionService | None = None,
     finance_service: PostgresFinanceService | None = None,
     grant_service: PostgresGrantService | None = None,
@@ -309,6 +315,8 @@ def create_app(
         control_plane_service = build_control_plane_service()
     if redacted_summary_service is None:
         redacted_summary_service = build_redacted_summary_service()
+    if standard_card_service is None:
+        standard_card_service = build_standard_card_service()
     if knowledge_upload_service is None:
         knowledge_upload_service = build_knowledge_upload_service()
     if eval_promotion_service is None:
@@ -768,6 +776,12 @@ def create_app(
             service=onboarding_service,
             user_scope_resolver=user_scope_resolver,
             provisioning=workspace_provisioning,
+        )
+    )
+    app.include_router(
+        create_standards_router(
+            identity_resolver=product_identity_resolver,
+            service=standard_card_service,
         )
     )
     app.include_router(

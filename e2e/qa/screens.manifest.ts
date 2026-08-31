@@ -145,6 +145,8 @@ export const QA_SCREENS: readonly QaScreen[] = [
     seedKey: 'orderProposalId',
     blockedBy: 'SQL 로 심은 행이다 — 제품(에이전트)이 만드는 행과 같다는 보장이 없다',
   },
+  // 🔒 PLAN_61 P6.13 — 임시로 심은 기준을 점주가 자기 것으로 만드는 자리. `/ops` 에서 눌린다.
+  { route: '/standards', title: '기준 확인' },
   { route: '/support', title: '고객지원' },
   { route: '/today', title: '오늘' },
   { route: '/work', title: '오늘 근무', session: 'staff' },

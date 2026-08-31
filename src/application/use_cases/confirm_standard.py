@@ -35,6 +35,7 @@ CONFIRMING_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 
 CONFIRM = "confirm"
 WITHDRAW = "withdraw"
+DECLINE = "decline"
 
 
 def _guard(actor_id: str, actor_role: str, at: datetime) -> None:
@@ -102,4 +103,33 @@ def withdraw_standard(
         actor_role=actor_role,
         at=at,
         reason_ref=reason_ref,
+    )
+
+
+def decline_standard(
+    *,
+    tenant_id: str,
+    store_id: str | None,
+    ref: WorkItemRef,
+    actor_id: str,
+    actor_role: str,
+    at: datetime,
+    confirmations: StandardConfirmationPort,
+) -> None:
+    """이번엔 확인하지 않는다 — *"우리 매장과 안 맞는다"*.
+
+    🔴 **철회가 아니다.** 성숙도는 그대로다. 바뀌는 것은 *"언제 다시 묻는가"* 뿐이고,
+    읽는 쪽은 이 사건을 세지 않는다(`grounding_repository._SQL_LATEST_EVENT`).
+
+    🔒 권한은 확인과 같다 — 느슨하면 직원이 점주에게 갈 카드를 대신 넘긴다.
+    """
+    _guard(actor_id, actor_role, at)
+    confirmations.record(
+        tenant_id=tenant_id,
+        store_id=store_id,
+        ref=ref,
+        event=DECLINE,
+        actor_id=actor_id,
+        actor_role=actor_role,
+        at=at,
     )

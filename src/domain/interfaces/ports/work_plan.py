@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
     from src.domain.entities.grounding import Grounding
     from src.domain.entities.work_plan import WorkPlan
+    from src.domain.services.confirmation_cards import CardCandidate
     from src.domain.services.grounding_scope import AdmittedGrounds
     from src.domain.value_objects.industry_default import IndustryDefault
 
@@ -187,3 +188,19 @@ class StandardConfirmationPort(Protocol):
     ) -> None:
         """`event` 는 `'confirm'` 또는 `'withdraw'`. 🔒 확인은 근거 행도 **함께** 남긴다."""
         ...
+
+
+@runtime_checkable
+class ConfirmationCandidatesPort(Protocol):
+    """지금 물어볼 만한 항목 전부 — 카드 **한 장을 고르는 것은 도메인의 일**이다.
+
+    🔒 정렬·쿨다운·이미 확인함을 어댑터가 정하면 그 규칙이 SQL 에 숨는다. 그러면
+    *"왜 이 카드가 먼저 나왔나"* 를 테스트로 물을 수 없고, 화면이 늘 때마다 규칙이
+    갈라진다([[confirmation-cards]] 의 `next_card` 가 정본이다).
+
+    🔴 빈 튜플이 **정상 상태**다 — 전부 확인했거나 아직 아무것도 없다.
+    """
+
+    def pending(
+        self, *, tenant_id: str, store_id: str, now: datetime
+    ) -> tuple[CardCandidate, ...]: ...

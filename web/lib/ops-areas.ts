@@ -51,7 +51,16 @@ export const OPS_AREAS: readonly OpsArea[] = [
     approvalBoundary: '예외 판정과 면제는 점주가 승인해야 반영됩니다.',
     href: '/ops/checklist-status',
     hrefLabel: '체크리스트 현황 보기',
-    actions: [{ href: '/ops/tasks', label: '업무 지시하기' }],
+    actions: [
+      { href: '/ops/tasks', label: '업무 지시하기' },
+      /*
+       * 🔴 PLAN_61 P6.13 — 이 문이 없으면 확인 화면은 **주소를 직접 쳐야만** 열린다.
+       *    이 레포는 그 상태를 이미 겪었다(A8: 백엔드·BFF·화면이 다 있는데 링크가 없어
+       *    도달 불가였던 화면 6장). 정적 라우트라 깊은 화면 센서도 보지 않는 자리다.
+       * 🔒 체크리스트 아래에 둔다 — 확인하는 그 기준이 곧 체크리스트 항목의 기준이다.
+       */
+      { href: '/standards', label: '기준 확인하기' },
+    ],
   },
   {
     id: 'F03',

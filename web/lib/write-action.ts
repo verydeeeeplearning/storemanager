@@ -121,6 +121,17 @@ export const WRITE_SUBJECTS = {
     feature: '지원사업 서류 준비',
     failedVerb: '시작',
   },
+  // 🔴 PLAN_61 P6.13 — 운영 기준 확인·철회. 여기서 403 은 **역할**이다(감사자·직원은
+  //    기준을 세울 수 없다) — ✓ 하나가 차단 권한을 만들기 때문이다. 기다려서 풀리지
+  //    않으므로 "잠시 후" 를 붙이면 안 되는 대표적인 자리다.
+  standard: {
+    changed: '기준이',
+    recheck: '지금 기준을',
+    retry: '시도',
+    object: '기준을',
+    feature: '기준 확인',
+    failedVerb: '기록',
+  },
 } as const satisfies Record<string, WriteSubject>;
 
 /**

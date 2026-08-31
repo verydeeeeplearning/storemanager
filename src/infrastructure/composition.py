@@ -597,6 +597,23 @@ def build_redacted_summary_service() -> Any:
     return PostgresRedactedSummaryService(lambda: psycopg.connect(dsn))
 
 
+def build_standard_card_service() -> Any:
+    """PLAN_61 확인 카드 서비스; DB 미설정 시 fail-closed(503).
+
+    ⚠️ **`app` DSN 을 쓴다** — 부트스트랩·파생과 달리 여기에는 **사람 행위자가 있다.**
+    그래서 RLS 가 세 번째 겹으로 걸린다(`0103` 의 `WITH CHECK`). service-role 로 열면
+    그 겹이 통째로 사라지고, 남는 것은 우리 코드의 allowlist 뿐이다.
+    """
+    dsn = state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.api.standards import StandardCardService
+
+    return StandardCardService(lambda: psycopg.connect(dsn))
+
+
 # 🔒 API 층 업로드 상한(기본 10MB). 도메인 기본값(20MB)보다 **좁다** — 본문이 base64 라
 #    JSON 파서가 ~1.33배를 먼저 메모리에 올린다. 가장자리에서 더 조이는 것은 언제나 허용.
 KNOWLEDGE_UPLOAD_MAX_BYTES_ENV = "KNOWLEDGE_UPLOAD_MAX_BYTES"

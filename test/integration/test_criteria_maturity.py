@@ -324,3 +324,134 @@ def test_a_malformed_declaration_ref_is_refused(
             declaration_ref="template:not-a-uuid",
             item_id=_ITEM,
         )
+
+
+# ── 확인 카드 (6.4) — 재료가 실물에서 모이는가 ──────────────────────────────
+
+
+def _next_card(conn_factory: Any, tenant: str, store: str, *, at: datetime = _NOW) -> Any:
+    from src.application.use_cases.next_confirmation_card import next_confirmation_card
+    from src.infrastructure.persistence.confirmation_candidates import (
+        PostgresConfirmationCandidates,
+    )
+
+    return next_confirmation_card(
+        tenant_id=tenant,
+        store_id=store,
+        candidates=PostgresConfirmationCandidates(conn_factory),
+        now=at,
+    )
+
+
+def test_a_new_store_gets_a_card_with_something_to_show(
+    pg_admin: Any, admin_conn_factory: Any, seed_tenants: dict[str, str]
+) -> None:
+    """🔴 **빈 폼 금지.** 첫날에도 보여 줄 것이 있다 — 업종 기본값이 있기 때문이다."""
+    tenant, store = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    _bootstrap(admin_conn_factory, tenant, store)
+
+    card = _next_card(admin_conn_factory, tenant, store)
+
+    assert card is not None
+    assert card.default_source == "industry:cafe"
+    # 🥇 카페 기본값에 `critical` 이 있으므로 그것이 먼저 온다(차단 후보 우선).
+    assert card.severity_on_miss == "critical"
+
+
+def test_confirming_the_card_moves_on_to_the_next_one(
+    pg_admin: Any, admin_conn_factory: Any, seed_tenants: dict[str, str]
+) -> None:
+    """🔒 한 번에 하나 — 누르면 **다음 한 장**이 온다. 같은 카드가 다시 오면 안 된다."""
+    from src.domain.interfaces.ports import WorkItemRef
+
+    tenant, store = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    _bootstrap(admin_conn_factory, tenant, store)
+
+    first = _next_card(admin_conn_factory, tenant, store)
+    assert first is not None
+    _confirm(
+        admin_conn_factory,
+        tenant=tenant,
+        store=store,
+        ref=WorkItemRef(first.template_id, first.template_version, first.item_id),
+        at=_NOW,
+    )
+    second = _next_card(admin_conn_factory, tenant, store)
+
+    assert second is not None
+    assert second.item_id != first.item_id
+
+
+def test_declining_hides_the_card_without_demoting_a_confirmation(
+    pg_admin: Any, admin_conn_factory: Any, seed_tenants: dict[str, str]
+) -> None:
+    """🔴 **거절은 철회가 아니다.**
+
+    카드를 한 번 넘긴 것이 확인해 둔 기준을 강등시키면, 그 실패는 조용하다 — 화면은
+    *"확인됨"* 을 그리고 판정만 M1 로 떨어진다. `0104` 와 읽는 쪽의 필터가 짝이다.
+    """
+    from src.application.use_cases.confirm_standard import decline_standard
+    from src.domain.interfaces.ports import WorkItemRef
+
+    tenant, store = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    _bootstrap(admin_conn_factory, tenant, store)
+    ref = _ref(pg_admin, tenant)
+    _confirm(admin_conn_factory, tenant=tenant, store=store, ref=ref, at=_NOW)
+
+    decline_standard(
+        tenant_id=tenant,
+        store_id=store,
+        ref=ref,
+        actor_id=_OWNER,
+        actor_role="owner",
+        at=_NOW + timedelta(hours=1),
+        confirmations=_confirmations(admin_conn_factory),
+    )
+
+    admitted = _reader(admin_conn_factory).admitted_for(
+        tenant_id=tenant, declaration_ref=_declaration_ref(ref), item_id=_ITEM
+    )
+    assert len(admitted.confirmations) == 1, "거절이 확인을 강등시켰다 — 둘은 다른 사건이다"
+
+    # 그리고 그 항목은 한동안 카드로 다시 오지 않는다.
+    for _ in range(20):
+        card = _next_card(admin_conn_factory, tenant, store)
+        if card is None or card.item_id == _ITEM:
+            break
+        _confirm(
+            admin_conn_factory,
+            tenant=tenant,
+            store=store,
+            ref=WorkItemRef(card.template_id, card.template_version, card.item_id),
+            at=_NOW,
+        )
+    assert _next_card(admin_conn_factory, tenant, store) is None
+
+
+def test_the_observation_reaches_the_card(
+    pg_admin: Any, admin_conn_factory: Any, seed_tenants: dict[str, str]
+) -> None:
+    """🥇 *"지난 30일 …"* 이 카드에 실린다 — 그것이 빈 폼과 확인 카드를 가르는 전부다."""
+    from src.domain.entities.grounding import ObservedMetric
+    from src.domain.services.observed_range import derive_observed
+
+    tenant, store = seed_tenants["tenant_a"], seed_tenants["store_a"]
+    _bootstrap(admin_conn_factory, tenant, store)
+    ref = _ref(pg_admin, tenant)
+    grounding = derive_observed(
+        tuple([-10.0] * 12), metric=ObservedMetric.MINUTES_FROM_DUE, window_days=30
+    )
+    assert grounding is not None
+    _writer(admin_conn_factory).record_observed(tenant_id=tenant, ref=ref, grounding=grounding)
+
+    from src.infrastructure.persistence.confirmation_candidates import (
+        PostgresConfirmationCandidates,
+    )
+
+    pending = PostgresConfirmationCandidates(admin_conn_factory).pending(
+        tenant_id=tenant, store_id=store, now=_NOW
+    )
+    cards = {card.item_id: card for card in pending}
+
+    assert cards[_ITEM].observation is not None
+    assert cards[_ITEM].observation.observed_n == 12

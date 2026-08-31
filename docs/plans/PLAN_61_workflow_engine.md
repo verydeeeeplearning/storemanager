@@ -1426,8 +1426,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
         """한 번의 이상치가 '평소' 를 넓혀 다음 이상치를 정상으로 만들면 안 된다."""
     ```
   - 🥇 **마지막 단언이 중요하다.** 이상치가 분포를 넓히면 시스템이 **스스로 눈이 멀어 간다**
-- [ ] **6.4** 확인 카드가 **한 번에 하나**를 묻는다
-  - 파일: `test/unit/agents/test_confirmation_cards.py`
+- [x] **6.4** 확인 카드가 **한 번에 하나**를 묻는다
+  - 파일: ~~`test/unit/agents/`~~ → **`test/unit/domain/test_confirmation_cards.py`**
+    (`confirmation_cards` 는 `src/domain/services/` 의 순수 도메인 서비스다 — agents 하위가 아니다)
   - ```python
     def test_card_shows_the_observation_first():
         """빈 폼이 아니라 '지난 30일 2~4℃였어요' 를 먼저 보여준다."""
@@ -1454,7 +1455,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
     ```
   - 🥇 **이것이 S9 다.** 그리고 **철회가 없으면 확인은 되돌릴 수 없는 결정**이 된다 —
     점주가 잘못 누른 ✓ 하나가 영업을 막는다
-- [ ] **6.6** 🔒 **임시 기준이 화면에서 임시라고 말한다**
+- [x] **6.6** 🔒 **임시 기준이 화면에서 임시라고 말한다**
   - 파일: `e2e/tests/provisional-standard.spec.ts`
   - ```ts
     test('업종 기본값에서 온 기준은 임시라고 표시된다', ...)
@@ -1501,8 +1502,12 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytes
 - [x] **6.11** `src/application/use_cases/confirm_standard.py` + 철회 + **읽는 어댑터**
 - [x] **6.12** 마이그레이션 `0103_standard_confirmations.sql` — 확인·철회 이력(append-only)
   - ⚠️ **번호가 밀렸다**: `0102` 는 6.3 이 `observed_metric` 으로 썼다
-- [ ] **6.13** 확인 카드 표면 — `web/app/(app)/standards/confirm/`
+- [x] **6.13** 확인 카드 표면 — ~~`web/app/(app)/standards/confirm/`~~ → **`web/app/standards/`**
+  (이 레포에 route group `(app)` 이 없다. 셸은 `AppShell active="ops"` 가 준다)
   - 🔒 **저작 화면이 아니다.** 카드 하나 + ✓/✗ + *"나중에"*. D-1 을 기다리지 않는다
+  - 🔴 **카드만으로는 6.6 을 쓸 자리가 없다** — 확인된 항목은 카드가 되지 않으므로
+    *"확인한 기준에는 표시가 없다"* 를 볼 화면이 없고, 철회 버튼도 갈 곳이 없다.
+    ⇒ `GET /v1/standards` 가 **카드 + 목록**을 한 번에 준다(§10)
 
 #### 실행
 ```bash
@@ -1513,11 +1518,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
 ```
 
 #### Quality Gate
-- [ ] 🔴 **S8 이 초록이다** — 빈 테넌트에서 제품이 켜지고 판단이 나온다
-- [ ] 🔴 **5.16 Exit 을 다시 센다** — `work_item_groundings` 에 INSERT 하는 production 코드가 **이제 있다**
-- [ ] 6.5 의 철회 경로가 돈다 (되돌릴 수 없는 확인은 만들지 않는다)
-- [ ] `pytest -m security` — 특히 6.7
-- [ ] 새 표면을 `e2e/tests/readable-surfaces.spec.ts` 목록에 **한 줄 더했다**
+- [x] 🔴 **S8 이 초록이다** — `test/e2e/test_cold_start_tenant.py` **6 passed**
+- [x] 🔴 **5.16 Exit 을 다시 센다** — **0건 → 3건**(`default`·`observed`·`confirmed`). `document` 는 여전히 0 이고 Phase 8 이 소유한다(§10)
+- [x] 6.5 의 철회 경로가 돈다 — 백엔드(`withdraw_standard`)와 **화면의 `되돌리기` 버튼**까지
+- [x] `pytest -m security` — **611 passed**
+- [x] 새 표면을 `e2e/tests/readable-surfaces.spec.ts` 목록에 **한 줄 더했다**
+  - ⚠️ 그 목록은 **시드 없이** 열어 *"등록된 매장이 없습니다"* 껍데기를 잰다. 카드·배지 대비는
+    갈래를 심는 `provisional-standard.spec.ts` 가 자기 자리에서 잰다([[existence-check-is-not-correctness]])
 
 ---
 
@@ -1583,7 +1590,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir
   - 🔒 **`REVOKE UPDATE` 를 존중한다** — 새 행을 넣지, 기존 행을 고치지 않는다
   - ⚠️ **`distribute_manual.py` 를 지우지 말고 남긴다** — 그것을 부르는 테스트가 있고,
     지우면 그 테스트가 사라져 **삭제가 초록으로 보인다**
-- [ ] **7.7** 마이그레이션 `0103_declaration_distribution.sql`
+- [ ] **7.7** 마이그레이션 ~~`0103`~~ → **`0105_declaration_distribution.sql`**
+  - ⚠️ **번호가 두 번 밀렸다**: `0103` 은 6.12(`standard_confirmations`), `0104` 는
+    6.4(`standard_declines`) 가 썼다. 아래 SQL 스케치의 파일명만 바꾼다
   - ```sql
     -- PLAN_61 Phase 7 (0103): 배포 대상·발효·도달.
     CREATE TABLE declaration_distributions (
@@ -1875,12 +1884,12 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 3 | 엔진 노드 | ✅ **Complete (2026-08-31)** | **100%** | 2 |
 | 4 | run 계약 | ✅ **Complete (2026-08-31)** | **100%** | 0.2 · 3 |
 | 5 | 근거 평면·성숙도별 판정 | ✅ **Complete (2026-08-31)** | **100%** | 0.3 · 4 |
-| 6 | 🔴 **기준 부트스트랩** | Pending | 0% | 5 |
+| 6 | 🔴 **기준 부트스트랩** | ✅ **Complete (2026-08-31)** | **100%** | 5 |
 | 7 | 배포 엔진 | Pending | 0% | 6 |
 | 8 | 저작·추출·승급 | Pending | 0% | **D-1** · 7 |
 | 🔴 **9** | **`/tick` 전환 — 제품이 엔진을 부른다** | Pending | 0% | **4·5·6** (7·8 과 독립) |
 
-**Overall: ~55%** (Phase 0·1·2·3·4·5 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
+**Overall: ~65%** (Phase 0·1·2·3·4·5·6 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
 
 🔴 **Phase 9 는 번호가 순서가 아니다** — 선행은 **4·5·6** 이고 7·8 과 독립이다. 4·5·6 이 끝나면 7 보다 먼저 당겨도 된다. 이 계획서의 다른 모든 Phase 는 번호가 곧 의존 순서다.
 
@@ -2473,6 +2482,148 @@ M2 를 함께 두면 **사람 없이 도는 Job 이 차단 권한을 발급**할
 
 ---
 
+### Phase 6.4/6.6/6.13 — 확인 카드: **묻는 화면 하나**가 세 가지를 한꺼번에 정했다 (2026-08-31)
+
+🔴 **카드 하나만으로는 계획서 자신의 게이트를 못 지난다.** 6.13 은 *"카드 하나 + ✓/✗ +
+나중에"* 라고 적혀 있었는데, 그대로 만들면 6.6 의 **두 번째 단언**(*"확인한 기준에는 그
+표시가 없다"*)을 쓸 자리가 없다 — 확인된 항목은 `_asks_now` 가 걸러서 **카드가 되지
+않기 때문**이다. 그리고 Quality Gate 의 *"철회 경로가 돈다"* 도 마찬가지다: 되돌릴 대상이
+화면에 없으면 `되돌리기` 버튼을 붙일 곳이 없다.
+
+⇒ 화면을 **카드 + 목록** 두 칸으로 만들고 `GET /v1/standards` 가 둘을 함께 준다.
+범위를 넓힌 것이지만 **넓히라고 요구한 것은 계획서 자신의 게이트**다.
+
+🔒 **한 번의 조회로 둘을 만든다.** 두 번 부르면 그 사이에 확인이 들어와, 카드가 가리키는
+항목이 목록에서는 이미 *확인됨*으로 보일 수 있다. 한 화면 안에서 서로를 반박하는 두
+진술은 결함처럼 보이지 않고 그냥 헷갈린다. 그래서 `standards_overview()` 가
+`candidates.pending()` 을 **한 번** 부르고 카드는 그 결과에서 고른다.
+
+🔒 **`next-card` 라는 이름을 버렸다.** 응답이 카드 + 목록이면 그 이름은 절반만 말한다.
+BFF 도 `web/app/api/standards/route.ts` 로 옮겼다.
+
+⚠️ **`decline` 은 화면에 없다 — `나중에` 와 다른 버튼이다.** ✗(*"우리 매장과 안 맞아요"*)가
+`decline`(14일 쿨다운)이고, *"나중에"* 는 **서버를 부르지 않는다.** 한 번 넘긴 것이
+*"우리 매장과 안 맞는다"* 로 기록되면 점주는 자기가 하지 않은 판단을 자기가 한 것으로
+갖게 된다. spec 이 그것을 **POST 0건**으로 단언한다.
+
+#### 🔴 5.16 Exit 재계수 — **0건 → 3건**
+
+```
+src/infrastructure/persistence/standards_writer.py:97       kind='default'    (6.9)
+src/infrastructure/persistence/standards_writer.py:105      kind='observed'   (6.10)
+src/infrastructure/persistence/standard_confirmations.py:47 kind='confirmed'  (6.11)
+```
+
+⚠️ **`document` 는 여전히 0 이다.** 그것은 공백이 아니라 **Phase 8**(저작·추출)의 범위다 —
+읽는 쪽(`grounding_repository`)은 이미 쪽 수 출처 없는 `document` 를 **거절**한다.
+
+#### 실측으로만 나온 것 넷
+
+| 무엇 | 증상 | 진짜 원인 |
+|---|---|---|
+| E2E 갈래 이름 | 네 테스트가 `[data-standard-card]` **0건** — *"카드 로직이 틀렸다"* 로 읽힌다 | `e2eOnboardingStatus` 는 `onboarding:`·`error:` 갈래에만 매장을 준다. 임의 이름(`standards:provisional`)은 매장 없음 → 화면이 조회 자체를 안 한다 |
+| `aria-busy` 위치 | 웹 유닛 1건 빨강 | 조상(`<section>`)에 달았는데 센서는 **문장을 든 요소**를 본다. 정지한 회색 한 줄은 "멈췄다" 로도 읽힌다 |
+| Playwright 이름 매칭 | strict mode 위반 (2 elements) | **`맞아요` 가 `우리 매장과 안 맞아요` 의 부분 문자열**이다. `exact: true` 가 필요하다 |
+| `readable-surfaces` 등재 | 초록인데 **아무것도 안 쟀다** | 그 목록은 시드 없이 열어 껍데기만 잰다. 목록에 이름이 있는 것과 내용을 잰 것은 다른 사실이다 |
+
+🥇 **마지막 줄이 이 묶음에서 가장 값진 발견이다.** Quality Gate 는 *"한 줄 더했다"* 만
+요구했고 그 한 줄은 실제로 통과했다 — 그런데 그것이 잰 것은 매장 없는 빈 화면이었다.
+게이트 문장을 글자대로 만족시키는 것과 그 게이트가 지키려던 것을 지키는 것은 다르다.
+
+#### 🔒 이음매를 손으로 조립하지 않았다
+
+`decisionBody()` 를 `web/lib/standards.ts` 에 두고 `bff-seam.test.ts` 가 그것과
+`featureMutation('standard-decision')` 을 **한 단언에서** 만나게 한다. 화면 안에서 본문을
+조립하면 생산자와 소비자가 각자 자기 쪽 *"옳은 모양"* 을 들게 되고 — 이 레포에서 근무표
+초안 버튼이 정확히 그렇게 **한 번도 성공한 적이 없었다.**
+
+⚠️ **kind 는 하나다**(`standard-decision`). 확인·거절·철회가 같은 모양이라 셋으로 나누면
+같은 검증을 세 벌 유지해야 하고, 한 벌만 낡으면 **그 한 경로만 조용히 넓어진다.**
+무엇을 하는지는 **경로**가 말한다.
+
+#### 🔴 배선이 **조용히 빈 화면**이 될 뻔했다 — 통합테스트가 service-role 로만 돌았다
+
+`test_criteria_maturity.py`(6.5)는 어댑터를 `admin_conn_factory`(service-role, **RLS 우회**)로
+돌린다. 제품 표면은 `app` 역할(NOBYPASSRLS)로 열리고 RLS 는 `app.current_tenant_id()` GUC 로
+걸리는데, 그 GUC 는 `set_config(..., is_local=true)` 라 **트랜잭션 로컬**이다.
+
+그런데 `StandardCardService` 는 인가에서 GUC 를 건 뒤, 어댑터를 `__init__` 에서 만들어
+**새 연결**을 열게 했다. 그 연결에는 GUC 가 없다.
+
+| 층 | 그때 상태 |
+|---|---|
+| 유닛 10건(라우터 계약) | 초록 — 서비스가 가짜다 |
+| 통합 6건(6.5) | 초록 — service-role 이라 RLS 를 안 탄다 |
+| 실제 제품 | `standards: []` · `card: null` → *"지금 확인할 기준이 없습니다"* |
+
+🥇 **그 문장이 정상 상태와 글자 하나 다르지 않다.** 오류도 로그도 없다. 배포하면
+*"카드가 안 뜨네"* 를 원인으로 되짚을 실마리가 화면에 **하나도 없다.**
+
+⇒ `_scoped(identity)` — 열자마자 GUC 를 거는 factory 를 **요청마다** 만들어 어댑터에 준다.
+⇒ `test/integration/test_standards_api_pg.py`(6건, **`app_conn_factory`**)를 새로 썼다.
+뮤테이션으로 확인: `self._scoped(identity)` 를 `self._connect` 로 되돌리자 **4 failed / 2 passed**
+(남은 2는 인가 테스트라 이 층에 안 걸린다 — 발화 개수의 모양이 옳다).
+
+🔒 그 파일의 첫 단언이 **양성 대조**다(*"목록이 비어 있지 않다"*). 격리만 단언하면 전부
+0행인 상태에서도 초록이고, 0행의 이유가 격리인지 GUC 부재인지 구별되지 않는다.
+
+#### 🔴 전체 스위트가 **네 개를 더 잡았다** — 넷 다 새 표면이 등록부를 안 지나서다
+
+국소 실행(유닛·통합·harness)은 전부 초록이었는데 clean full run 이 넷을 냈다. 공통점이
+있다 — **새 라우트/화면을 만들면 그것을 세는 등록부가 넷**이고, 넷 다 빠뜨려도 조용하다.
+
+| 센서 | 무엇이 빠졌나 | 안 고쳤다면 |
+|---|---|---|
+| `test_connection_factory_contract` | 🔴 **실물 결함** — `conn = self._connect()` | 풀 팩토리로 바꾸는 날 `AttributeError`(풀이 주는 것에는 `close()` 가 없다) |
+| `test_plan40_route_gate_coverage` | `/v1/standards` 4경로가 **게이트 밖** | 미들웨어는 매핑 없는 경로를 **그냥 통과**시킨다 — 배포 자세가 이 경로에 대해 아무것도 보증하지 않는다 |
+| `test_openapi_types_generation` | `pnpm api:generate` 미실행 | 웹이 쓰는 타입이 실제 API 와 갈린다 |
+| `test_qa_screen_manifest` | `/standards` 미등재 | QA 전수 스모크가 이 화면을 **검사하지 않는다** |
+
+🥇 **첫째가 특히 값지다.** 내가 쓴 `_scoped` 는 팩토리 결과를 변수에 담고 `except` 에서
+`conn.close()` 를 불렀다. 지금 조립은 `lambda: psycopg.connect(dsn)` 이라 **돌았다** —
+통합 6건이 그것으로 초록이었다. 풀(`composition._conn_factory`)로 바꾸는 순간 깨지는데,
+그때의 증상은 이 코드와 아무 관계 없어 보인다. ⇒ `@contextmanager` 로 바꿔 **여는 것도
+닫는 것도 `with` 하나**가 하게 했다.
+
+🔒 **새 플래그를 만들지 않았다.** `/v1/standards` 를 `F02_OPERATION_SESSIONS` 에 매핑했다 —
+확인하는 그 기준이 `/v1/operations/` 가 실행하는 **바로 그 항목의 기준**이기 때문이다.
+갈라 두면 *"체크리스트는 보이는데 그 기준을 확정할 수 없는"* 상태가 생기고, 그것이 정확히
+Phase 6 이 벗어나려던 M1-영구 상태다. (그리고 새 플래그는 배포 쪽
+`PLAN40_ENABLED_FEATURE_FLAGS` 에 등재되기 전까지 그 경로를 통째로 503 으로 만든다.)
+
+⚠️ **`mypy` 가 그다음을 물었다** — `@contextmanager` 는 `Connection` 이 아니라 CM 을 준다.
+어댑터들의 `ConnFactory = Callable[[], Connection]` 은 그 사실보다 좁다. `_conn_factory` 가
+이미 같은 이유로 `Callable[[], Any]` 를 쓰고 있어 그것에 맞췄다 — 타입을 넓힌 것이 아니라
+**이미 있던 진실에 맞춘 것**이다.
+
+#### 🔴 플래그를 붙이자 **내가 이미 기록해 둔 결함을 다시 만들었다**
+
+게이트를 붙이면 조회가 `503 {featureFlag}` 를 받을 수 있다. 그런데 화면의 실패 분기는
+*"기준을 불러오지 못했습니다. **잠시 후** 다시 시도해 주세요"* 하나뿐이었다 — 그 잠시 후는
+오지 않는다([[permanent-block-vs-transient-failure]], 이 레포가 BFF 에서 이미 한 번 겪었다).
+
+⚠️ **쓰기 쪽에는 그 문이 있었다**(`useWriteAction` 이 `gated` 를 가른다). 읽기 쪽에만 없었고,
+그래서 같은 화면 안에서 **버튼은 옳게 말하고 조회는 틀리게 말하는** 상태였다.
+
+⇒ `loadOutcome(status, payload)` 를 `web/lib/standards.ts` 에 두고 넷을 가른다 —
+`gated`(503+`featureFlag`) · `denied`(403) · `invalid`(422) · `failed`(그 외). 선례는
+`attendance-history.correctionOutcome` 이다(새 규칙이 아니라 같은 규칙).
+
+🔒 그리고 그 문장이 **조회 뒤에 나타나므로** `role="status"` 가 필요하다 —
+`live-region.test.ts` 가 그것을 잡았다. 정적 문자열일 때는 안 걸렸는데 변수로 바꾸자
+걸렸다. 센서가 겨냥하는 것이 정확히 *"조작 뒤에 나타나는 문구"* 이기 때문이다.
+
+#### ⚠️ 남긴 것
+
+- **`/ops` 의 `actions` 링크는 도착 화면 이름과 대조되지 않는다.** `promise-destination.test.ts`
+  는 `area.href`(조회 링크)만 짝지어 본다 — `actions`(행동 링크)는 `/ops/tasks` 때부터
+  빠져 있었다. `기준 확인하기` → `기준 확인` 은 맞춰 뒀지만 **센서가 지키지는 않는다.**
+- **결정 POST 는 mock 스위트에서 실행되지 않는다.** 상태 있는 fixture 가 필요해서다
+  (확인 뒤 목록이 바뀌어야 한다). 그 경로는 `test/unit/api/test_standards_api.py`(라우터) ·
+  `test/integration/test_criteria_maturity.py`(실 PG) · `test/security/…`(인가)가 덮는다.
+
+---
+
 ### 🔴 실행체 digest 가 **기계마다 달랐다** (2026-08-31, Phase 6 준비 중 발견 · 수정함)
 
 Phase 6.8 이 `src/infrastructure/data/industry_defaults/*.json` 을 놓으려 하므로
@@ -2571,8 +2722,10 @@ CI·prod 의 핀은 움직이지 않는다. 움직인 것은 **오염됐던 로�
 | | `test/unit/domain/test_industry_defaults.py` | 6 |
 | | `test/e2e/test_cold_start_tenant.py` **(S8)** | 6 |
 | | `test/integration/test_observation_to_grounding.py` | 6 |
-| | `test/unit/agents/test_confirmation_cards.py` | 6 |
+| | `test/unit/domain/test_confirmation_cards.py` | 6 |
 | | `test/integration/test_criteria_maturity.py` **(S9)** | 6 |
+| | `test/unit/api/test_standards_api.py` | 6 |
+| | `test/integration/test_standards_api_pg.py` (실 `app` 역할) | 6 |
 | | `test/security/test_maturity_promotion_authority.py` | 6 |
 | | `e2e/tests/provisional-standard.spec.ts` **(S10)** | 6 |
 | | `test/integration/test_declaration_distribution.py` | 7 |
