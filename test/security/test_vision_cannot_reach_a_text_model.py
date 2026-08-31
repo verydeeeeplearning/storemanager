@@ -9,17 +9,26 @@
     classify()             →  _run() 그대로   — **vision 전용 슬롯이 없다**
     deepseek_provider      →  _to_messages 는 prompt·text·input 만 읽는다
 
-⇒ `VisionDriver` 를 제품 게이트웨이에 꽂으면 payload 의 `photo_ref` 와 `checklist` 가
-**조용히 사라지고** 모델은 `"vision:checklist:v1"` 한 줄만 본다. 그런데 대답은 오류가
-아니라 **pass/fail 과 confidence** 이고, 그것이 판정으로 저장된다. 장애가 아니라
-**환각**이다 — 점검 기록이 사진을 본 적 없는 모델의 자신감으로 채워진다.
+⇒ `VisionDriver` 를 제품 게이트웨이에 꽂으면 이미지가 **조용히 사라진다.** 그런데 대답은
+오류가 아니라 **pass/fail 과 confidence** 이고, 그것이 판정으로 저장된다. 장애가 아니라
+**환각**이다 — 점검 기록이 사진을 본 적 없는 모델의 자신감으로 채워진다
+([[capability-mismatch-answers-confidently]]).
 
-## 🥇 지금은 잠재적이다 — 그것이 바로 지금 막는 이유다
+## ⚠️ 2026-09-01 개정 — 드라이버 쪽 공백은 **닫혔다**
 
-`VisionDriver(` production 조립 0건 · `evaluate_manual_check` production 호출자 0건.
-즉 지금은 아무도 사진을 보내지 않는다. 리스크는 **PLAN_61 Phase 9**(/tick 전환)이
-판정자를 배선할 때 생긴다 — 그때 이 사실을 기억하고 있기를 기대하는 대신 게이트웨이가
-거절하게 한다([[register-gaps-as-sensors]]).
+PLAN_61 Phase 9.4a 가 `photo_ref` → `StoragePort.get` → 정화 → base64 `image_data` 를
+배선했다. 그러니 위 *"payload 에 이미지가 없다"* 는 더 이상 사실이 아니다 —
+`test/unit/drivers/test_vision_driver_carries_the_image.py` 가 그 반대를 단언한다.
+
+🔒 **그래서 이 파일이 더 중요해졌다.** 이제 이미지는 실리므로, 남은 유일한 벽이
+*"그 슬롯이 이미지를 볼 줄 아는가"* 다. 눈먼 슬롯에 꽂히면 그 이미지는 조용히 버려지고
+증상은 이전과 **똑같다**.
+
+## 🥇 아직 production 조립은 0건이다
+
+`VisionDriver(` production 조립 0건 · `evaluate_manual_check` production 호출자 0건 —
+사진 판정을 실제로 부르는 곳은 아직 없다. 그날이 오면 이 게이트웨이가 거절한다
+([[register-gaps-as-sensors]]).
 """
 
 from __future__ import annotations
@@ -40,6 +49,7 @@ from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_identity, make_model_usage, make_policy
+from test.fakes import InMemoryPhotoStorage, PassthroughImageSanitizer
 
 pytestmark = pytest.mark.security
 
@@ -63,7 +73,11 @@ def _gateway(*, vision_capable: bool = False) -> StaticModelGateway:
 
 def _driver(*, vision_capable: bool) -> VisionDriver:
     return VisionDriver(
-        gateway=_gateway(vision_capable=vision_capable), policy=make_policy(), budget=_BUDGET
+        storage=InMemoryPhotoStorage(),
+        sanitizer=PassthroughImageSanitizer(),
+        gateway=_gateway(vision_capable=vision_capable),
+        policy=make_policy(),
+        budget=_BUDGET,
     )
 
 

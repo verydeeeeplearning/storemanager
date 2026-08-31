@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from src.domain.entities.write import ADMIN_ROLES  # 도메인 정본 재사용 — 발산 차단(진단 #19)
 from src.domain.errors import (  # 페이크도 canonical 도메인 예외를 raise한다(진단 #19)
@@ -312,3 +313,60 @@ class InMemoryRenderedResultStore:
 
     def get(self, *, run_id: str, scope: object) -> object | None:
         return self._store.get((getattr(scope, "tenant_id", ""), run_id))
+
+
+class InMemoryPhotoStorage:
+    """`StoragePort` 의 읽기 대역 — `VisionDriver` 가 `photo_ref` 를 바이트로 푼다 (P9.4a).
+
+    🔒 **없는 키는 `LookupError`** 다(포트 계약). `b""` 를 돌려주면 판정이 빈 이미지를 보고
+    통과할 수 있고, 그것은 실패가 아니라 침묵이다.
+    """
+
+    DEFAULT_BYTES = b"\xff\xd8\xff\xe0fake-jpeg-bytes"
+
+    def __init__(self, blobs: dict[str, bytes] | None = None) -> None:
+        # 🔒 `blobs` 를 **주면 엄격**해진다 — 없는 키는 `LookupError`. 안 주면 어떤 키에도
+        #    같은 바이트를 준다(사진 자체가 과녁이 아닌 기존 테스트들을 위해서다).
+        # ⚠️ *"사진이 없다"* 를 재려면 **반드시** `blobs` 를 명시하라. 안 그러면 그 단언은
+        #    빈 방을 지킨다([[fakes-cannot-say-it-runs]]).
+        self.blobs: dict[str, bytes] | None = dict(blobs) if blobs is not None else None
+        self.reads: list[str] = []
+
+    def get(self, key: str) -> bytes:
+        self.reads.append(key)
+        if self.blobs is None:
+            return self.DEFAULT_BYTES
+        if key not in self.blobs:
+            raise LookupError(key)
+        return self.blobs[key]
+
+    def put(self, key: str, data: bytes, *, content_type: str) -> str:
+        del content_type
+        if self.blobs is None:
+            self.blobs = {}
+        self.blobs[key] = data
+        return key
+
+    def exists(self, key: str) -> bool:
+        return self.blobs is None or key in self.blobs
+
+    def signed_url(self, key: str, *, ttl_s: int = 3600) -> str:
+        del ttl_s
+        return f"memory://{key}"
+
+
+class PassthroughImageSanitizer:
+    """`ImageSanitizerPort` 대역 — 바이트를 그대로 통과시킨다.
+
+    ⚠️ **실제 정화가 아니다.** 정화 규칙은 `PillowImageSanitizer` 가 지고
+    `test/security/` 가 잰다. 여기서는 *"경계를 지났는가"* 만 본다.
+    """
+
+    def __init__(self) -> None:
+        self.seen: list[bytes] = []
+
+    def sanitize(self, data: bytes) -> Any:
+        from src.domain.interfaces.ports import SanitizedImage
+
+        self.seen.append(data)
+        return SanitizedImage(data=data, format="JPEG", width=8, height=8)

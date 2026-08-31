@@ -19,6 +19,7 @@ from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_identity, make_model_usage, make_policy
+from test.fakes import InMemoryPhotoStorage, PassthroughImageSanitizer
 
 pytestmark = [pytest.mark.integration]
 
@@ -40,6 +41,8 @@ def test_vision_call_goes_through_model_gateway_with_versions_and_cost():
         vision_capable=True,  # 이 fake 는 사진을 본다
     )
     driver = VisionDriver(
+        storage=InMemoryPhotoStorage(),
+        sanitizer=PassthroughImageSanitizer(),
         gateway=gateway,
         policy=make_policy(allowed_models=("claude-vision",)),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
@@ -84,6 +87,8 @@ class _BlockingGateway:
 
 def test_vision_blocked_by_gateway_returns_invalid_without_provider_call():
     driver = VisionDriver(
+        storage=InMemoryPhotoStorage(),
+        sanitizer=PassthroughImageSanitizer(),
         gateway=_BlockingGateway(),
         policy=make_policy(),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),

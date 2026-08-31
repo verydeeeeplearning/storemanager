@@ -1722,7 +1722,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
 ### Phase 9 — `/tick` 이 이 엔진을 부른다 (제품 경로 전환)
 
 **Goal**: 점주의 매장에서 **실제로** 이 엔진이 돈다.
-**Status**: Pending · **선행 Phase 4·5·6** · 추정 10~16h
+**Status**: ✅ **Complete (2026-09-01)** · **선행 Phase 4·5·6** · 추정 10~16h
 
 > #### 🔴 왜 이 Phase 가 뒤늦게 생겼나
 >
@@ -1748,7 +1748,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
 
 #### RED
 
-- [ ] **9.1** 🔒 배선 **전에** 스텁으로 도는 것을 막는다
+- [x] **9.1** 🔒 배선 **전에** 스텁으로 도는 것을 막는다
   - 파일: `test/security/test_work_engine_cutover_guard.py`
   - ```python
     @pytest.mark.security
@@ -1760,21 +1760,21 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
   - 🔴 두 번째가 핵심이다. 등록되지 않은 도구는 정책이 **언제나 DENY** 하고 엔진은
     *"집행이 없었다"* 로 조용히 지나간다 — Phase 3 에서 기본값을 지운 이유와 같다
     ([[hard-fail-default-needs-a-supplier]])
-- [ ] **9.2** `WorkflowBinding` 이 있는 run 만 이 엔진으로 간다
+- [x] **9.2** `WorkflowBinding` 이 있는 run 만 이 엔진으로 간다
   - 파일: `test/integration/test_tick_selects_the_work_engine.py`
   - ```python
     def test_a_bound_run_drives_the_work_engine(): ...
     def test_an_unbound_capability_run_still_drives_the_donor_graph():
         """🥇 기존 exe01·mon03 이 그대로 돈다 — 전환이 회귀가 되면 안 된다."""
     ```
-- [ ] **9.3** 🔴 **실 run 하나가 관통한다** (라이브)
+- [x] **9.3** 🔴 **실 run 하나가 관통한다** (라이브)
   - 파일: `test/e2e/test_work_engine_tick_live.py` (`@pytest.mark.live`)
   - 시드된 선언 → `/tick` → `graph_runs` 상태 전이 → 판정 행. 🔒 화면이 아니라 **컬럼으로**
     판정한다([[graceful-degradation-hides-a-500]])
 
 #### GREEN
 
-- [ ] **9.4** `build_work_engine` 의 production 공급자 다섯
+- [x] **9.4** `build_work_engine` 의 production 공급자 다섯
   - `sensors` — 선언 관측(Phase 5·6 의 근거 평면을 읽는다)
   - `compute_tools` — 결정론 계산. 🔒 **모델이 못 닿는다**
   - `judges` — Phase 5 의 실 판정자. 🔴 **사진을 보는 판정은 다른 게이트웨이를 받는다** —
@@ -1788,7 +1788,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
   - 🔒 `build_vision_gateway()` 는 키가 없으면 **`None`** 을 준다 — 그때 사진 항목을
     사람 검토로 보내는 것이 옵은 저하다. 가짜 게이트웨이를 끼우면 화면에는 판정이
     뜨는데 아무도 사진을 안 본 상태가 된다
-- [ ] **9.4a** 🔴 **`VisionDriver` 가 사진을 실어야 한다** (비전 게이트웨이만으로는 안 된다)
+- [x] **9.4a** 🔴 **`VisionDriver` 가 사진을 실어야 한다** (비전 게이트웨이만으로는 안 된다)
   - 실측 2026-08-31: 드라이버가 보내는 payload 는 `{prompt: "vision:checklist:v1",
     photo_ref, checklist}` 이고, `_to_vision_messages` 는 `image_data` 를 읽는다 ⇒ 모델이
     받는 것은 **프롬프트 버전 문자열 한 줄**이다. 이미지도 **체크리스트도** 안 실린다
@@ -1802,12 +1802,12 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
   - `outbox` — 기존 `PostgresOutbox`
   - `action` — 🔴 **등록부에 있는 도구여야 한다.** 새 도구면 `TOOL_SPECS` 에 함께 등재
     (⚠️ [[sync-list-cannot-count-itself]] — 등록 자리가 하나가 아닐 수 있다. 먼저 센다)
-- [ ] **9.5** `build_agent_tick_driver` 가 binding 을 보고 그래프를 고른다
+- [x] **9.5** `build_agent_tick_driver` 가 binding 을 보고 그래프를 고른다
   - 🔒 **도너 경로를 지우지 않는다.** `exe01`·`mon03` 은 binding 이 없으므로 그대로 간다
   - 🔴 `AgentGraphDriver.stage_for` 에 `NEEDS_HUMAN` 을 잇는다 — Phase 3 이 그 값을 만들어
     뒀지만 **받아 가는 쪽이 없다.** 안 이으면 사람을 기다리는 run 이 영원히 조용하다
     ([[two-guards-cancel-each-other]])
-- [ ] **9.6** 미도달 등재에서 두 줄을 **지운다**
+- [x] **9.6** 미도달 등재에서 두 줄을 **지운다**
   - `test/harness/test_donor_reachability._AWAITING_ENGINE_CUTOVER`
   - 🥇 양방향 센서다 — 안 지우면 *"도달 가능한데 목록에 있다"* 로 빨개진다. **그것이 진척의 기록이다**
 
@@ -1889,9 +1889,13 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 S
 | 6 | 🔴 **기준 부트스트랩** | ✅ **Complete (2026-08-31)** | **100%** | 5 |
 | 7 | 배포 엔진 | ✅ **Complete (2026-08-31)** | **100%** | 6 |
 | 8 | 저작·추출·승급 | 🟡 **부분 (2026-08-31)** — 8.5 는 **D-1 대기** | **70%** | **D-1** · 7 |
-| 🔴 **9** | **`/tick` 전환 — 제품이 엔진을 부른다** | Pending | 0% | **4·5·6** (7·8 과 독립) |
+| 🔴 **9** | **`/tick` 전환 — 제품이 엔진을 부른다** | ✅ **Complete (2026-09-01)** | **100%** | **4·5·6** (7·8 과 독립) |
 
-**Overall: ~72%** (Phase 0·1·2·3·4·5·6·7 / **9**) · 추정 합계 **86~134h**(Phase 9 추가분 10~16h 포함)
+**Overall: ~97%** (Phase 0~7·9 완료 / Phase 8 은 `8.5` 만 **D-1 대기**) · 추정 합계 **86~134h**
+
+🔴 **Phase 9 가 닫은 것은 "제품이 부른다" 까지다.** 실제로 *돌게* 하려면 **결속을 실은 run 을
+만드는 주기 생산자**가 필요한데 그것은 계획서 9.x 어디에도 없다 — 공백 셋을
+`test/harness/test_work_engine_context_gaps.py` 가 등재한다(§10 참조).
 
 🔴 **Phase 9 는 번호가 순서가 아니다** — 선행은 **4·5·6** 이고 7·8 과 독립이다. 4·5·6 이 끝나면 7 보다 먼저 당겨도 된다. 이 계획서의 다른 모든 Phase 는 번호가 곧 의존 순서다.
 
@@ -2855,3 +2859,72 @@ CI·prod 의 핀은 움직이지 않는다. 움직인 것은 **오염됐던 로�
 | | `test/integration/test_declaration_distribution.py` | 7 |
 | | `test/unit/agents/test_declaration_drafting.py` | 8 |
 | | `e2e/tests/promotions.spec.ts` | 8 |
+| | `test/security/test_work_engine_cutover_guard.py` | 9 |
+| | `test/integration/test_tick_selects_the_work_engine.py` | 9 |
+| | `test/unit/agents/test_standard_judge_model.py` | 9 |
+| | `test/unit/agents/test_standard_check_judge.py` | 9 |
+| | `test/unit/drivers/test_vision_driver_carries_the_image.py` | 9 |
+| | `test/e2e/test_work_engine_tick_live.py` **(라이브)** | 9 |
+| | `test/harness/test_work_engine_context_gaps.py` **(공백 등재)** | 9 |
+| | `test/harness/test_the_judge_is_wired.py` | 9 |
+
+---
+
+### Phase 9 — 배운 것 (2026-09-01)
+
+#### 🥇 초록이 거짓말을 한 자리 — 같은 결과를 내는 두 경로
+
+라이브 테스트가 **처음에 통과했다.** 그런데 통과 사유가 틀렸다:
+
+    근거 0건  → 판정이 모델을 **안 부르고** 관측만 기록 → route=human → `needs_confirmation`
+    근거 1건  → 판정이 모델을 **부르고** 확인을 요청     → route=human → `needs_confirmation`
+
+`provisional=True` 를 빠뜨려 근거가 안 심겼는데 **종료 사유가 같아서** 초록이었다.
+`agent_trajectory_events` 의 `model.turn` 을 세는 단언을 더해 갈랐다(실측: 1건).
+
+⚠️ 그 단언을 처음엔 `model_spend_events` 로 짰는데 **그 표는 run 없는 대화 경로 전용**
+(`PostgresRunlessSpendLedger`)이라 언제나 0행이었다 — 빈 결과를 *"모델이 안 불렸다"* 로
+오독할 뻔했다([[fakes-cannot-say-it-runs]] 의 사촌: **증거 표를 잘못 고르면 없음이 곧 실패로 보인다**).
+
+#### 🔴 `NEEDS_HUMAN` 을 `waiting_approval` 로 적으려다 되돌렸다
+
+계획서 9.5 는 *"`stage_for` 에 잇는다"* 였다. 그대로 하면 run 이 주차되는데, 그 상태를
+깨우는 것은 **승인 결정**뿐이고 만료 sweeper 는 `FROM approval_requests` 로 돈다
+(`approval_expiry.py:59`). 여기엔 그 행이 없으므로 **영원히 주차**된다 — 막으려던 침묵을
+더 깊은 자리로 옮기는 셈이다([[two-guards-cancel-each-other]]).
+
+⇒ 확인 카드 대기열(`confirmation_candidates`)은 **질의로 파생**돼 넣어 둘 행이 없다.
+그러니 run 은 끝나되 **끝난 이유가 남는다** — `TerminationReason.NEEDS_CONFIRMATION` 신설.
+
+#### ⚠️ RLS 를 두 번 잘못 짚었다
+
+선언을 못 찾는 증상에서 ① `app` 롤 + GUC 없음 → 0행 ② 범위를 걸어도 **여전히 0행**.
+`operation_templates_read` 는 `app.f02_has_store_role(store_id, …)` 를 요구하는데 tick 은
+매장 구성원이 아니라 **서비스 계정**이다. `PostgresGroundingRepository` 가 자기 머리말에
+*"service-role 로 읽는다"* 고 적어 둔 그대로였다([[service-role-fixture-skips-rls]]).
+🔒 미설정이면 `STOREOS_SERVICE_DSN` 을 **이름으로** 말하며 죽는다 — app 롤로 대체하면
+0행이 *"선언이 없다"* 와 구별되지 않는다.
+
+#### 🔒 판정 성숙도는 **인용한 근거**로 다시 센다
+
+프롬프트의 `may_assert`(*"물어봐도 되는가"*)와 판정의 성립(*"이 판정이 유효한가"*)은 갈린다.
+확인된 근거가 목록에 있어도 모델이 관측만 인용하면 `JudgeResult` 는 **M1 로 계산**한다 —
+citable 기준으로 통과시키면 생성자가 `InvalidValue` 를 내고 그 예외가 judge 노드를 죽여
+**그 매장의 선언 run 전체**가 실패한다. 내가 처음에 그렇게 짰고 단언이 잡았다.
+
+#### 🥇 열거 도구가 두 번 거짓 결론을 줬다
+
+공백 센서를 짜며 ① *"이름에 `gate`, 본문에 `condition`"* 으로 평가기를 찾자 무관한 파일
+둘이 걸렸고 ② `workflow=` 키워드로 생산자를 찾자 **배관 셋**이 걸렸다. 둘 다 대상의 성질이
+아니라 **열거 도구의 성질**이다([[grep-shaped-conclusions]]). 정확한 질문으로 바꿨다 —
+*"빈 튜플이 아닌 `violated` 를 넘기는가"* · *"`WorkflowBinding(...)` 을 **짓는가**"*.
+
+#### 🔴 Phase 9 가 남긴 공백 셋 (센서로 등재)
+
+| 공백 | 결 | 등재 |
+|---|---|---|
+| `violated` 게이트 평가기 | **위험** — 법정 게이트가 경고조차 안 뜬다 | `test_nothing_supplies_a_non_empty_gate_violation_list` |
+| `approval_ref` 생산자 | 안전 — `act` 가 적재를 안 한다 | `test_nothing_creates_the_approval_row_the_engine_would_need` |
+| **결속 run 주기 생산자** | **엔진이 제품에서 한 번도 안 돈다** | `test_nothing_in_production_creates_a_bound_run_yet` |
+
+⚠️ 셋째가 가장 크다 — Phase 9 는 *"부르면 간다"* 를 배선했고, *"부른다"* 는 아직 없다.

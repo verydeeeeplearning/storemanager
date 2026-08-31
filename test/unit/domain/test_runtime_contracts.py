@@ -663,6 +663,10 @@ def test_runtime_control_knobs_cover_budget_timeout_and_termination_contracts():
         # PLAN_33 (EDD×Loop) 정지 3중 중 무진전/오실레이션 축
         "no_progress",
         "stalled",
+        # PLAN_61 Phase 9.5: 업무 엔진이 완주했으나 단정하지 못했다 — 사람이 기준을
+        # 확인해야 한다. 🔴 `completed` 와 갈라 두는 것이 요점이다(집행 없음은 같지만
+        # 뜻이 정반대다). `waiting_approval` 이 아닌 이유는 enum 주석 참조.
+        "needs_confirmation",
     }
 
 

@@ -72,6 +72,22 @@ LIMIT 1
 """
 
 
+#: 🔒 위 규칙의 **집합판** — 선언 한 벌의 항목 전부에 대해 한 번에 묻는다 (9.4).
+#:
+#: ⚠️ 규칙이 두 벌이 되면 안 된다. `DISTINCT ON` + 같은 정렬 + 같은 `event IN` 이
+#: `_SQL_LATEST_EVENT` 와 **같은 답**을 주는지 `test_confirmed_items_pg.py` 가 대조한다
+#: ([[sync-list-cannot-count-itself]]).
+_SQL_CONFIRMED_ITEMS = """
+SELECT DISTINCT ON (item_id) item_id, event
+FROM standard_confirmations
+WHERE tenant_id = %(tenant)s
+  AND template_id = %(template)s
+  AND template_version = %(version)s
+  AND event IN ('confirm','withdraw')
+ORDER BY item_id, decided_at DESC, created_at DESC
+"""
+
+
 #: 🔴 **개정된 문서로 좁혀서 묻는다** (7.3). 테넌트 전체 근거를 훑어 오면 개정 한 건에
 #: 표 전체를 읽게 되고, 그 비용은 코퍼스가 자랄수록 조용히 커진다.
 _SQL_DOCUMENT_SPANS = """
@@ -130,6 +146,24 @@ class PostgresGroundingRepository:
             )
             for row in rows
         )
+
+    def confirmed_items(self, *, declaration_ref: str, tenant_id: str) -> frozenset[str]:
+        """지금 **확인 상태**인 항목들 (PLAN_61 Phase 9.4).
+
+        🔴 이 값이 성숙도를 M2 로 올리고, M2 는 **차단 권한**이다(`blocking_gates`).
+        그러니 규칙을 여기서 새로 짓지 않는다 — `_SQL_LATEST_EVENT` 와 같은 규칙의
+        집합판이다(`decline` 은 세지 않는다: 카드를 한 번 넘긴 것이 확인을 강등시키면 안 된다).
+
+        ⚠️ 빈 집합은 **정상 상태**다 — 기준이 0인 매장이 첫날 켜진다.
+        """
+        template_id, version = _split(declaration_ref)
+        with self._connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                _SQL_CONFIRMED_ITEMS,
+                {"tenant": tenant_id, "template": template_id, "version": version},
+            )
+            rows = cur.fetchall()
+        return frozenset(row["item_id"] for row in rows if row["event"] == "confirm")
 
     def admitted_for(
         self, *, tenant_id: str, declaration_ref: str, item_id: str

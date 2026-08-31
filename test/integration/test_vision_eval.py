@@ -13,6 +13,7 @@ from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_identity, make_model_usage, make_policy
+from test.fakes import InMemoryPhotoStorage, PassthroughImageSanitizer
 
 pytestmark = [pytest.mark.integration]
 
@@ -30,6 +31,8 @@ def _provider(payload: dict) -> str:
 
 def _driver() -> VisionDriver:
     return VisionDriver(
+        storage=InMemoryPhotoStorage(),
+        sanitizer=PassthroughImageSanitizer(),
         gateway=StaticModelGateway(
             provider=_provider,
             provider_name="anthropic",

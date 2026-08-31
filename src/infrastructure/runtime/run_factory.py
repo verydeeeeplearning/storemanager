@@ -19,7 +19,7 @@ from src.application.automations.create_automation_run import (
     PlatformServicePrincipal,
 )
 from src.domain.errors import BudgetExhausted, InvalidValue, PermissionDenied
-from src.domain.interfaces.ports import ActionRiskTier, RuntimeIdentity
+from src.domain.interfaces.ports import ActionRiskTier, RuntimeIdentity, WorkflowBinding
 from src.domain.services.approval_action_policy import (
     ACTIVE_SNAPSHOT_SCHEMA_VERSION,
 )
@@ -101,6 +101,7 @@ class PostgresAgentRunFactory:
         idempotency_key: str,
         salt_version: str,
         authority_context: Mapping[str, str | int] | None = None,
+        workflow: WorkflowBinding | None = None,
     ) -> CreatedAgentRun:
         values = {
             "tenant_id": tenant_id,
@@ -162,6 +163,7 @@ class PostgresAgentRunFactory:
                     auth_type="on_behalf_of",
                     caller_actor_id=actor_id,
                     authority_context=frozen_authority,
+                    workflow=workflow,
                 )
 
     def create_automation_run(
@@ -306,7 +308,16 @@ class PostgresAgentRunFactory:
         caller_actor_id: str | None,
         authority_context: dict[str, str | int],
         require_high_risk_hitl: bool = False,
+        workflow: WorkflowBinding | None = None,
     ) -> CreatedAgentRun:
+        """🔴 `workflow` 는 **시작 시점에 얼린다** (PLAN_61 Phase 9.4).
+
+        `RunStateStore.create` 는 이 값을 받을 줄 알았지만 **아무도 넘기지 않았다** —
+        production 에서 결속을 쓴 run 은 0건이었다([[readers-without-a-writer]]). 이 인자가
+        그 반쪽을 채운다.
+
+        🔒 `graph_runs_workflow_triple` CHECK 이 세 칸을 함께 요구한다 — 반쪽은 DB 가 막는다.
+        """
         cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (run_id,))
         cur.execute(
             "SELECT status,runtime_identity,capability,store_id FROM graph_runs "
@@ -377,8 +388,11 @@ class PostgresAgentRunFactory:
         )
         cur.execute(
             "INSERT INTO graph_runs(run_id,tenant_id,store_id,run_version,status,"
-            "capability,runtime_identity,policy_snapshot,snapshot_schema_version) "
-            f"VALUES (%s,%s,%s,0,'created',%s,%s,%s,{ACTIVE_SNAPSHOT_SCHEMA_VERSION}) "
+            "capability,runtime_identity,policy_snapshot,snapshot_schema_version,"
+            "workflow_pattern_id,workflow_declaration_ref,workflow_subject_ref,"
+            "workflow_standard_refs) "
+            f"VALUES (%s,%s,%s,0,'created',%s,%s,%s,{ACTIVE_SNAPSHOT_SCHEMA_VERSION},"
+            "%s,%s,%s,%s) "
             "RETURNING status",
             (
                 run_id,
@@ -387,6 +401,10 @@ class PostgresAgentRunFactory:
                 capability,
                 Jsonb(asdict(identity)),
                 Jsonb(asdict(policy)),
+                workflow.pattern_id if workflow else None,
+                workflow.declaration_ref if workflow else None,
+                workflow.subject_ref if workflow else None,
+                list(workflow.standard_refs) if workflow else [],
             ),
         )
         inserted = cur.fetchone()

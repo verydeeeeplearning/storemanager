@@ -24,13 +24,20 @@ from src.infrastructure.drivers.vision import VisionDriver
 from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_identity, make_model_usage, make_policy
-from test.fakes import FakeTenantScope, InMemoryRenderedResultStore
+from test.fakes import (
+    FakeTenantScope,
+    InMemoryPhotoStorage,
+    InMemoryRenderedResultStore,
+    PassthroughImageSanitizer,
+)
 
 pytestmark = [pytest.mark.e2e_loop]
 
 
 def _vision() -> VisionDriver:
     return VisionDriver(
+        storage=InMemoryPhotoStorage(),
+        sanitizer=PassthroughImageSanitizer(),
         gateway=StaticModelGateway(
             provider=lambda _p: (
                 json.dumps({"status": "pass", "confidence": 0.9}),

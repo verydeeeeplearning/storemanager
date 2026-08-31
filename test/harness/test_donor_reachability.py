@@ -164,19 +164,14 @@ _DELIBERATELY_UNUSED = {
 }
 
 _AWAITING_ENGINE_CUTOVER: dict[str, str] = {
-    # 🔴 Phase 3 이 엔진을 세웠지만 `/tick` 의 `GraphDriver` 자리에 꽂는 일은 **PLAN_61
-    # Phase 9** 의 몫이다. 그 Phase 는 뒤늦게 생겼다 — 처음엔 여기 "Phase 4" 라고 적었는데
-    # 그것은 내가 지어낸 라벨이었고(Phase 4 는 `WorkflowBinding`·resolver·마이그레이션뿐이다),
-    # 계획서에 **소유자가 없는 공백**이었다. 사용자 결정으로 정식 Phase 가 됐다(2026-08-31).
+    # ✅ **비었다 — 2026-09-01, PLAN_61 Phase 9.6.** 두 모듈이 제품 경로에서 도달 가능해졌다:
     #
-    # 🔒 **엔진이 도는 것을 아무도 본 적이 없다.** Phase 3 의 15건은 전부 대역
-    #    (`FakeModelGateway`·`InMemorySaver`·손으로 쓴 센서/정책/outbox)이고 실 모델 호출은
-    #    0회다. `[[wiring-exists-vs-wiring-runs]]` 의 정확한 모양이다 — 착지 ≠ 활성화.
+    #    work_engine         `build_work_engine_supplier` → `build_product_work_engine`
+    #    work_engine_judges  `standard_check_judge` 가 Phase 5 판정을 엔진에 꽂는다
     #
-    # 🔒 도달 가능해지는 순간 이 두 줄을 지워라. 반대로 계획이 끝났는데 여기 남아 있으면
-    #    *"엔진을 만들었는데 아무도 안 부른다"* 는 신호다([[readers-without-a-writer]]).
-    "src.infrastructure.agents.work_engine": "PLAN_61 Phase 9 (/tick 전환)",
-    "src.infrastructure.agents.work_engine_judges": "PLAN_61 Phase 9 (/tick 전환)",
+    # 🔒 **이 dict 를 지우지 않고 비워 둔다.** 다음 사람이 같은 자리(엔진을 세우고 아무도
+    #    안 부르는 상태)에 다시 서면 여기가 그 자리다 — 이름이 있는 빈 목록이 산문보다
+    #    오래 산다([[readers-without-a-writer]]).
 }
 
 _MISC: dict[str, str] = {

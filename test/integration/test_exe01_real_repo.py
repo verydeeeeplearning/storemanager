@@ -22,12 +22,15 @@ from src.infrastructure.model.gateway import StaticModelGateway
 
 from test.builders import make_identity, make_model_usage, make_policy
 from test.conftest import DB_TENANT_A, DB_TENANT_B
+from test.fakes import InMemoryPhotoStorage, PassthroughImageSanitizer
 
 pytestmark = pytest.mark.integration
 
 
 def _vision() -> VisionDriver:
     return VisionDriver(
+        storage=InMemoryPhotoStorage(),
+        sanitizer=PassthroughImageSanitizer(),
         gateway=StaticModelGateway(
             provider=lambda _p: (
                 json.dumps({"status": "pass", "confidence": 0.9}),

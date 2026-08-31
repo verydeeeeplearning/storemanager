@@ -87,6 +87,7 @@ def test_the_vision_model_must_be_the_identity_model_and_be_allowed(monkeypatch:
     from src.infrastructure.drivers.vision import VisionDriver
     from src.infrastructure.model.gateway import StaticModelGateway
     from test.builders import make_identity, make_model_usage, make_policy
+    from test.fakes import InMemoryPhotoStorage, PassthroughImageSanitizer
 
     vision = StaticModelGateway(
         # ⚠️ 정렬해야 하는 이름이 **셋**이다: 신원 · 게이트웨이 슬롯 · provider 가 보고하는
@@ -101,6 +102,8 @@ def test_the_vision_model_must_be_the_identity_model_and_be_allowed(monkeypatch:
         vision_capable=True,
     )
     driver = VisionDriver(
+        storage=InMemoryPhotoStorage(),
+        sanitizer=PassthroughImageSanitizer(),
         gateway=vision,
         policy=make_policy(allowed_models=(DEFAULT_VISION_MODEL,)),
         budget=TokenBudget(max_input_tokens=1000, max_output_tokens=1000, max_cost_krw=1000),
