@@ -5,14 +5,32 @@
 | 문서 | 운영 문서를 **실행 가능한 선언**으로 바꾸고, `P1·P2·P3` 을 **한 엔진**으로 접는 구현 계획 |
 | 상태 | **Draft — 착수 승인 대기** |
 | 작성 | 2026-08-31 |
-| 근거 | 경쟁 분석(리드플래닛·리드데이타 소개서 10쪽) → 업무 지도 79건 → 워크플로 패턴 11 → 시스템 설계. 코드 근거는 전부 `demo/cheongsolro9` 실측 |
-| 선행 | `PLAN_03`(EXE-01 판정 경로) · `PLAN_32`(OKF) · `PLAN_54 C5`(점검 세션) · `PLAN_57`(점검 쓰는 쪽) · `PLAN_60`(런타임 기준선) |
+| 근거 | 경쟁 분석(리드플래닛·리드데이타) → 업무 지도 79건 → 워크플로 패턴 11 → 시스템 설계. 코드 근거는 전부 `demo/cheongsolro9` 실측 |
+| 선행 | `PLAN_03`(EXE-01 판정 경로) · `PLAN_32`(OKF) · `PLAN_40 F02`(점검 세션 계약) · `PLAN_57`(점검 쓰는 쪽) · `PLAN_60`(런타임 기준선) |
 | 종착점 | **하나의 선언으로 `P1·P2·P3` 이 돌고, agent 가 기준을 인용하며 판정한다** |
 
 > 🔒 **이 문서는 커널을 소유하지 않는다.** run queue · checkpointer · durable HITL ·
-> `ToolPolicyGateway` · 승인→outbox 원자성 · 멱등 · RLS · 계보는 **한 줄도 고치지 않는다.**
+> `ToolPolicyGateway` · 승인→outbox 원자성 · 멱등 · RLS 기반 격리는 **한 줄도 고치지 않는다.**
 > 여기가 소유하는 것은 넷이다: ① **기준 평면**(선언 저장소 + 기준 링크) ② **작업 전개 엔진**
 > ③ **판정 노드 일반화** ④ **배포(P4)**. 그 바깥은 §9 후속으로 넘긴다.
+
+---
+
+## 📖 이 문서를 여는 agent 에게
+
+**작업 순서는 이 문서가 정한다. 추측하지 않는다.**
+
+1. `§0.4 착수선 실측` 을 **먼저 다시 잰다.** 이 문서는 2026-08-31 기준이고, 코드는 그 뒤에 움직였을 수 있다. 재는 명령이 §0.4 에 있다.
+2. `§8 Progress` 에서 **가장 앞선 Pending Phase** 를 고른다. Phase 는 건너뛰지 않는다 — 순서가 의존관계다.
+3. 그 Phase 의 `RED` 를 **먼저** 쓴다. 이 문서의 테스트 이름·단언·fixture 를 그대로 쓴다.
+4. `RED` 가 **실제로 실패하는 것을 본 뒤에** `GREEN` 을 쓴다. 실패를 안 보고 통과하면 그 단언은 아무것도 지키지 않는다.
+5. `Quality Gate` 를 전부 통과한 뒤에만 다음 Phase 로 간다. `§8` 의 상태를 갱신하고, 배운 것을 `§10 Notes` 에 남긴다.
+
+⚠️ **Phase 마다 전체 pytest 를 돌리지 않는다**(사용자 지시 2026-08-22 · `HARNESS_PROTOCOL §7`).
+각 Phase 의 `실행` 블록에 **그 Phase 가 돌려야 할 명령**이 정확히 적혀 있다.
+
+🔴 **이 문서와 코드가 어긋나면 코드가 이긴다.** 어긋난 것을 발견하면 고치지 말고 **`§10 Notes` 에
+정정으로 남기고** 진행한다 — 이 문서가 틀렸다는 사실 자체가 다음 사람에게 필요한 정보다.
 
 ---
 
@@ -22,38 +40,72 @@
 
 | # | 결정 | 이 문서에 주는 제약 |
 |---|---|---|
-| **Q1** | `P1`·`P3` 을 **한 엔진 + 옵션**으로 | 설계 중 `P2` 도 같은 엔진으로 판정 — §2.2. 갈라지면 Phase 3 에서 나눈다 |
+| **Q1** | `P1`·`P3` 을 **한 엔진 + 옵션**으로 | 설계 중 `P2` 도 같은 엔진에 넣었다 — §2.2. 갈리면 Phase 3 Exit 에서 나눈다 |
 | **Q3** | **계산은 tool · 판정은 agent · 권한은 사람** | `judge` 노드가 agent 자리. 산술은 tool 유지 — LLM 이 자리올림을 못 한다 |
 | **Q3-a** | 운영 매뉴얼은 **문서로 존재**한다. 거기서 변수를 채우고, 필요하면 문서를 refer 한다 | 두 층 구조 — 선언(변수) + OKF(원문). §2.1 |
-| **U1** | 우선순위 없음 → **순서는 의존관계가 정한다** | Phase 순서를 "무엇이 없으면 다음이 검증 불가능한가" 로 세운다 |
-| **U2** | 기획된 모든 기능을 production level | 79개 업무가 분모. 이 계획은 그중 **패턴 3개**(P1·P2·P3)와 **배포**(P4)를 연다 |
-| **U3** | agent 는 되도록 쓰기까지 | `judge` 확대. 단 `act` 노드에는 agent 가 없다 |
+| **U1** | 우선순위 없음 → **순서는 의존관계가 정한다** | Phase 순서를 "무엇이 없으면 다음이 검증 불가능한가" 로 세웠다 |
+| **U2** | 기획된 모든 기능을 production level | 79개 업무가 분모. 이 계획은 **패턴 4개**(P1 확장·P2·P3·P4)를 연다 |
+| **U3** | agent 는 되도록 쓰기까지 | `judge` 확대. 단 `act` 노드에는 agent 가 **없다**(Phase 3.3 이 고정) |
 
 ### 0.2 이 계획이 **하지 않는** 것
 
 | 무엇 | 왜 |
 |---|---|
-| `P5` 통신 엔진 | 통째로 신설이라 별도 계획(§9 후속 A). 이 계획의 `P4` 도달 확인은 인앱 알림함으로 임시 대체 |
-| 문서 → 선언 **자동 추출** | Phase 7 에서 열지만 **초안 생성까지**다. 완전 자동 추출은 §9 후속 B |
-| 매뉴얼 **저작 화면**의 정보구조 | 🔴 `test_operation_authoring_surface_gap.py` 가 *"코딩 에이전트가 대신 정할 자리가 아니다"* 로 등재. **기획(황동건) 선행** — §4 D-1 |
-| 법정 `gates` 의 **값** | 숙려기간·통지 횟수·유예기간의 일수. 가맹거래사 확인 대상 — §4 D-2 |
-| `P6·P7·P8·P9·P10·P11` | 이미 돌거나 넓히기만 하면 되는 것. 이 계획의 엔진이 선 뒤 각자 인스턴스로 붙는다 |
+| `P5` 통신 엔진 | 통째로 신설이고 값이 두 겹(운영 + 법적 증거)이라 독립 계획 — §9 후속 A. 이 계획의 `P4` 도달 확인은 **인앱 알림함**으로 한다 |
+| 문서 → 선언 **완전 자동 추출** | Phase 7 은 **초안 생성까지**. 정확도 eval 이 선행 — §9 후속 B |
+| 매뉴얼 **저작 화면의 정보구조** | 🔴 `test_operation_authoring_surface_gap.py` 가 *"코딩 에이전트가 대신 정할 자리가 아니다"* 로 등재. **기획(황동건) 선행** — §3.2 D-1 |
+| 법정 `gates` 의 **값** | 숙려기간·통지 횟수·유예기간의 일수. **가맹거래사** 확인 대상 — §3.2 D-2. 구조만 만들고 값은 비운다 |
+| `P7` 결정론 계산 경로 | 🔒 LAB-01 은 **Ed25519 노무 서명 게이트** 아래에 있다. 이 계획은 손대지 않는다 |
+| `P10` 승인된 집행 | 커널이다. 무변경 |
+| `P6·P8` | 이미 돈다 |
+| `P9·P11` | 엔진과 독립 — §9 후속 D |
 
-### 0.3 착수 시점 실측 (2026-08-31)
+### 0.3 용어
 
-| 항목 | 값 | 출처 |
+| 말 | 뜻 | 코드에서 |
 |---|---|---|
-| 선언 저장소 | `operation_templates` — **`store_id uuid NOT NULL`, PK 포함** | `0062_f02_operation_sessions.sql:6,18` |
-| 주기 | **`open` · `close` 둘뿐** (DB CHECK) | `0062:9` |
-| 기한 범위 | **±1440분**(하루) | `operation_session.py:116` |
-| 본사 층위 선언 | `Manual`(`tenant_id` 만) + `distribute_manual.py` **실재** · 테이블·API·production 호출자 **0** | `entities/manual.py:22-30` · `use_cases/distribute_manual.py` |
-| 레시피 | `Recipe`+`Ingredient` 실재 · `recipes` 테이블·호출자 **0** | `entities/recipe.py:21-27` |
-| 판정 | Vision 은 **관찰만**, status 는 `judge()` 가 결정론으로 — *"Vision 오판과 룰 분리"* | `evaluate_manual_check.py:1-7` |
-| run 이 나르는 것 | `identity` · `policy` · `control` · `capability` **넷** | `ports/sense.py:41-57` |
-| 트리거 | `automation_registry` — `trigger_kind IN ('schedule','event')` · `cron_expr` · `event_name` | `0024_automation_registry.sql:10-12` |
+| **선언(declaration)** | 실행 정본. 값이 있고 매번 대조한다 | `WorkPlan` + `WorkItemDefinition` (Phase 1·2 가 만든다) |
+| **기준(standard)** | 판정 근거. 값으로 못 줄이는 서술 | OKF 문서 + `StandardSpan` (Phase 5) |
+| **전개(expansion)** | 선언 → 실제 할 일 목록 | `expand_work_plan()` (Phase 2) |
+| **바인딩(binding)** | run 이 "어느 선언으로 무엇에 대해" 도는지 | `WorkflowBinding` (Phase 4) |
+| **인스턴스** | 같은 패턴의 서로 다른 선언 데이터 | 코드가 아니다 — 데이터 |
+
+### 0.4 착수선 실측 (2026-08-31)
+
+🔴 **착수 전에 다시 재라.** 아래는 측정이지 영구 사실이 아니다.
+
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && sed -n '4,22p' src/infrastructure/persistence/migrations/0062_f02_operation_sessions.sql
+```
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "distribute_manual\|register_recipe" src/ --include=*.py
+```
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && ls src/infrastructure/persistence/migrations/*.sql | tail -1
+```
+
+| 항목 | 값 | 좌표 |
+|---|---|---|
+| 선언 저장소 | `operation_templates` | `migrations/0062_f02_operation_sessions.sql` |
+| — `store_id` | **`uuid NOT NULL`** · **PK 에 포함** · **UNIQUE 3개에 포함** · **복합 FK** | `0062:6,18,19,20,21` |
+| — 주기 | **`open` · `close` 둘뿐** (DB CHECK + `OperationKind` StrEnum) | `0062:9` · `operation_session.py:21-23` |
+| — 권한 | **`GRANT SELECT,INSERT`** · **`REVOKE UPDATE`** → **append-only, 버전만 늘어난다** | `0062:629,636` |
+| — RLS | `tenant_id = app.current_tenant_id()` — **`store_id` 는 술어에 없다** | `0062:563~` |
+| 기한 범위 | **±1440분**(하루) — 도메인·DB 양쪽 | `operation_session.py:116` · `0062:34` |
+| 항목 정의 | `OperationItemDefinition{item_id, label, required_role, due_offset_minutes, severity_on_miss, evidence_rule, privacy_class}` | `operation_session.py:102-117` |
+| **본사 층위 선언** | `Manual{id, tenant_id, space, slot, items, version}` — **`store_id` 가 없다** | `entities/manual.py:22-31` |
+| **본사 배포 use case** | `distribute_manual(actor, manual, target_store_ids)` — RBAC `commit` 게이트 + 버전 증가 | `use_cases/distribute_manual.py` |
+| — 배선 | 🔴 **테이블 0 · API 0 · `src/` 호출자 0** (테스트에만) | 위 grep |
+| 레시피 | `Recipe{menu_id, name, sell_price_krw, ingredients}` + `material_cost_krw` | `entities/recipe.py:21-32` |
+| — 배선 | 🔴 **테이블 0 · `src/` 호출자 0** | 위 grep |
+| 판정 | Vision 은 **관찰만**(`confidence`·photo 유효성), status 는 `judge()` 가 결정론 | `evaluate_manual_check.py:49-57` |
+| 판정 출력 | `ManualCheckEvalResult{check_id, status, confidence, checklist_results, grader_rounds, escalated}` | `entities/manual_check_eval_result.py` |
+| run 이 나르는 것 | `RunContext{identity, policy, control, capability, lease_owner, run_version, model_call_id}` | `ports/sense.py:40-57` |
+| 트리거 | `automation_registry` — `trigger_kind IN ('schedule','event')` · `cron_expr` · `event_name` · **키가 `capability`** | `0024_automation_registry.sql:5-26` |
+| 🥇 **nullable 선례** | `automation_registry.store_id` 가 **이미 `uuid NULL` + 복합 FK** | `0024:8,21` |
 | 저작 화면 | **0장** — 공백이 센서로 등재됨 | `test/harness/test_operation_authoring_surface_gap.py` |
 | 인용 검증기 | `dossier_producer.py` 에 실재 · **판정 경로 미적용** | 실측 |
-| 승급 API | `POST /promotions` · `/{id}/decision` · `/{id}/canary` 실재 · **BFF·화면 0건** | `eval_promotion.py:2202,2235,2250` |
+| 승급 API | `POST /promotions` · `/{id}/decision` · `/{id}/canary` 실재 · **BFF·화면 0건** | `api/eval_promotion.py` |
 | 다음 마이그레이션 | **0097** | `migrations/` |
 
 ---
@@ -76,13 +128,36 @@
 
 ### 1.3 Success Criteria
 
-- [ ] **S1** 브랜드 층위 선언 하나가 여러 매장에서 동시에 실행된다 (40벌 → 1벌)
-- [ ] **S2** 같은 엔진이 `recurrence`·`depends_on`·`lead_days` 옵션만으로 `P1`·`P2`·`P3` 을 돈다
-- [ ] **S3** 선언 항목이 문서 span 을 들고 있고, agent 판정이 **그 span 을 인용**한다
-- [ ] **S4** 인용이 없거나 `standard_refs` 밖을 가리키는 판정은 **거부된다**
-- [ ] **S5** 문서가 개정되면 영향받는 선언 항목이 **재승인 대기로 올라온다**
-- [ ] **S6** 배포(`P4`)가 대상·발효시점·진행중 처리·도달 확인을 한 벌로 소유한다
-- [ ] **S7** 판정 정확도를 재고 자율도를 조절하는 **제품 표면이 존재한다**
+| # | 문장 | 무엇이 증명하나 |
+|---|---|---|
+| **S1** | 브랜드 층위 선언 하나가 여러 매장에서 동시에 실행된다 | `test_work_plan_scope.py::test_brand_plan_resolves_for_every_store` |
+| **S2** | 같은 엔진이 옵션만으로 `P1`·`P2`·`P3` 을 돈다 | `test/e2e/test_work_engine_three_patterns.py` |
+| **S3** | 선언 항목이 문서 span 을 들고 있고 판정이 그것을 인용한다 | `test_judge_citation.py::test_judgment_cites_a_bound_span` |
+| **S4** | 인용이 없거나 `standard_refs` 밖을 가리키는 판정은 **거부**된다 | `test_judge_citation.py::test_uncited_*` · `test_out_of_scope_*` |
+| **S5** | 문서 개정이 영향받는 선언 항목을 **재승인 대기로** 올린다 | `test_declaration_distribution.py::test_document_revision_flags_items` |
+| **S6** | 배포가 대상·발효·진행중·도달을 한 벌로 소유한다 | `test_declaration_distribution.py` 전체 |
+| **S7** | 판정 정확도를 재고 자율도를 조절하는 제품 표면이 있다 | `e2e/tests/promotions.spec.ts` |
+
+### 1.4 패턴 지도 — 79개 업무가 접히는 11개
+
+> 업무 79건을 **일의 모양**으로 접은 결과다. 패턴은 코드, 인스턴스는 선언 데이터다.
+
+| # | 패턴 | 하는 일 | 현 상태 | 이 계획에서 |
+|---|---|---|---|---|
+| P1 | 주기 점검 | 정해진 주기마다 같은 항목을 확인하고 안 된 것만 올린다 | ✅ 돈다 · 주기가 `open`·`close` 뿐 | **주기를 넓힌다** (Phase 2) |
+| P2 | 기한 추적 | 언젠가 오는 날짜를 기억하고 늦지 않게 준비를 끝낸다 | ◐ MON-03 만 · 일반화 필요 | **일반화** (Phase 2·3) |
+| P3 | 단계 전개 | 선행조건이 있는 여러 단계를 순서대로 밟는다 | ✕ 없다 | **신설** (Phase 2·3) |
+| P4 | 표준 배포 | 본사가 정한 것을 대상 매장에 내리고 도달을 확인한다 | ⬚ **설계가 이미 있다** | **되찾는다** (Phase 6) |
+| P5 | 양방향 통신 | 본사·매장이 공식으로 주고받고 증거가 남는다 | ✕ 통째로 없다 | 범위 밖 — §9 A |
+| P6 | 상태 전이 요청 | 아래에서 올린 변경 요청을 검증해 승인시킨다 | ✅ 돈다 | 건드리지 않는다 |
+| P7 | 결정론 계산 + 전문가 서명 | 법·돈이 걸린 값을 룰엔진으로 계산하고 근거를 인용한다 | ✅ LAB-01 이 정본 | 🔒 **손대지 않는다** |
+| P8 | 증거 편성 | 흩어진 기록을 목적에 맞게 한 묶음으로 만든다 | ✅ 지원사업 준비실이 정본 | 건드리지 않는다 |
+| P9 | 신호 진단 | 여러 축의 신호를 합쳐 이상을 찾고 왜인지까지 만든다 | ◐ 감지는 있고 인과가 없다 | 범위 밖 — §9 D |
+| P10 | 승인된 집행 | 승인한 것만, 정확히 한 번 내보내고 결과를 되읽는다 | ✅ 돈다 | 🔒 **커널 — 무변경** |
+| P11 | 외부 인입 | 밖에서 오는 사실을 받아 정규화하고 중복 없이 저장한다 | ◐ POS 가 없다 | 범위 밖 — §9 D |
+
+🥇 **패턴은 합성된다.** 신규 출점은 `P3`(단계) + `P2`(인허가 기한) + `P5`(본사 통보)다 — `P3` 하나를 열면
+그 위에 얹히는 업무가 여럿 함께 열린다. 다만 합성은 **직접 호출이 아니라 이벤트로** 잇는다(§2.5).
 
 ---
 
@@ -90,74 +165,136 @@
 
 ### 2.1 두 층 구조 — 무엇이 변수가 되고 무엇이 문서로 남나
 
-| | 선언 (실행 정본) | 문서 (판정 근거) |
+| | 선언 (실행 정본) | 기준 (판정 근거) |
 |---|---|---|
 | 성격 | 값이 있고 매번 대조하고 실행을 좌우한다 | 값으로 못 줄이고 맥락이 필요하다 |
-| 예 | 항목·기한·담당역할·증빙종류·**임계값**(5℃)·주기 | *"온도계는 중앙 선반에 · 문을 연 직후 값은 무효 · 성에가 끼면 제상 후 재측정"* |
+| 예 | 항목·기한·담당역할·증빙종류·임계값(5℃)·주기 | *"온도계는 중앙 선반에 · 문을 연 직후 값은 무효 · 성에가 끼면 제상 후 재측정"* |
 | 저장 | 테이블 (`MutabilityTier T2` — 테넌트 승인) | OKF (`page_idx` 보존) |
+| 만든 Phase | 1·2 | 5 |
 
-🥇 **왜 둘 다 필요한가** — 선언만 있으면 agent 는 *"5도 이하인가"* 만 본다. 문서가 있어야
+🥇 **왜 둘 다 필요한가** — 선언만 있으면 agent 는 *"5도 이하인가"* 만 본다. 기준이 있어야
 *"그 측정이 유효한가"* 를 본다. **그게 판정 확대의 실체다.**
 
-🔴 **그래서 선언 스키마에 기준 서술 자리를 처음부터 넣는다.** 지금 `ChecklistItem.description` 은
-사람이 읽는 한 줄이라 판정 근거로는 얇다. 나중에 붙이면 전 매장 매뉴얼을 다시 쓴다.
+🔴 **그래서 선언 스키마에 기준 서술 자리를 처음부터 넣는다**(`standard_text`·`standard_refs`).
+지금 `ChecklistItem.description` 은 사람이 읽는 한 줄이라 판정 근거로는 얇다. 나중에 붙이면
+전 매장 매뉴얼을 다시 쓴다.
 
 ### 2.2 Q1 — 한 엔진, 옵션 셋
 
-```
+```python
+# 개념 스케치. 실제 필드는 Phase 1·2 가 확정한다.
 WorkPlan
-  scope       : 브랜드 | 매장군 | 매장
-  trigger     : schedule(cron) | deadline(기한데이터) | manual | event
-  items[]     : { 라벨, 기준서술, 담당역할, 기한오프셋, 증빙규칙, 심각도, 개인정보등급 }
-  recurrence  : none | 일 | 주 | 월 | 분기 | 연 | 캘린더식     ← P1
-  depends_on  : item → item[]                                ← P3
-  lead_days   : [90, 30, 7]                                  ← P2
-  anchor      : 목표일 역산 | 시작일 순산
-  gates[]     : { 조건식, 위반시 = 차단 | 경고 }
-  escalation  : [ 재요청 N회 → 역할 계층 ]
+  scope        : BRAND | STORE            # store_id is None → 브랜드
+  trigger      : SCHEDULE | DEADLINE | MANUAL | EVENT
+  items[]      : WorkItemDefinition
+  recurrence   : None | DAILY | WEEKLY | MONTHLY | QUARTERLY | YEARLY | CRON   # ← P1
+  lead_days    : tuple[int, ...]          # (90, 30, 7)                        # ← P2
+  anchor       : FORWARD | BACKWARD       # 시작일 순산 | 목표일 역산          # ← P3
+  gates        : tuple[WorkGate, ...]     # 조건식 + BLOCK|WARN
+  escalation   : tuple[str, ...]          # 역할 계층
 ```
 
 | 패턴 | 켜는 방법 | 인스턴스 예 |
 |---|---|---|
-| P1 주기 점검 | `recurrence=일` | 오픈·마감 · SV 점검 · 주간 재고실사 |
-| P2 기한 추적 | `trigger=deadline` · `lead_days` | 인허가 갱신 · 계약 만료 · 지원사업 마감 |
-| P3 단계 전개 | `depends_on` · `anchor=역산` | 신규 출점 · 폐업 정리 · 신메뉴 출시 |
+| P1 주기 점검 | `trigger=SCHEDULE` · `recurrence=DAILY` | 오픈·마감 · SV 점검 · 주간 재고실사 |
+| P2 기한 추적 | `trigger=DEADLINE` · `lead_days=(90,30,7)` | 인허가 갱신 · 계약 만료 · 지원사업 마감 |
+| P3 단계 전개 | `depends_on` · `anchor=BACKWARD` | 신규 출점 · 폐업 정리 · 신메뉴 출시 |
 
-⚠️ **`P2` 합류는 설계자 판단이다.** 트리거 모델(시계 vs 기한 데이터)이 실제로 갈리면 Phase 3 에서 나눈다 —
-그 판정을 Phase 3 Exit 에 넣었다.
+⚠️ **`P2` 합류는 설계자 판단이다.** 트리거 모델(시계 vs 기한 데이터)이 실제로 갈리면 **Phase 3 Exit(3.6)** 에서
+나눈다. 나누는 비용이 합치는 비용보다 싸다.
 
-### 2.3 Layer Mapping
+### 2.3 엔진 노드 — 9단
 
-| 레이어 | 컴포넌트 | 책임 |
+| 노드 | 하는 일 | 누가 | 🔒 |
+|---|---|---|---|
+| `plan` | 선언을 읽어 이번 회차 할 일을 만든다 | 결정론 | |
+| `gate` | `gates` 를 평가한다. `BLOCK` 이면 여기서 끝 | 결정론 | |
+| `observe` | 관측을 모은다 (사진·수치·상태) | 센서 | |
+| `compute` | 산술 | **tool 전용** | 🔒 모델 응답의 숫자는 결과에 들어가지 않는다 |
+| `judge` | 기준에 비추어 판단한다 | **agent** | 🔒 인용 없으면 거부 |
+| `route` | 사람에게 올릴지 계속할지 | 결정론 | |
+| `decide` | 승인 요청 | 사람 | |
+| `act` | 집행 | **agent 없음** | 🔒 승인 없이 outbox 적재 0 |
+| `record` | 결과·계보 기록 | 결정론 | |
+
+### 2.4 `store_id` 를 여는 법 — 단순 ALTER 로 안 된다
+
+🔴 **`operation_templates.store_id` 는 네 곳에 묶여 있다:**
+
+```sql
+  store_id uuid NOT NULL,                                              -- 0062:6
+  PRIMARY KEY (tenant_id, store_id, template_id, version),             -- 0062:18  ← PK 는 NULL 불가
+  UNIQUE (tenant_id, store_id, operation_kind, version),               -- 0062:19  ← NULL != NULL
+  UNIQUE (tenant_id, store_id, template_id, version, content_sha256),  -- 0062:20
+  FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)   -- 0062:21
+```
+
+🥇 **그런데 레포에 선례가 있다** — `automation_registry` 는 `store_id uuid NULL` 인 채로 같은 복합 FK 를 들고 있다
+(`0024:8,21`). 복합 FK 는 `MATCH SIMPLE` 이 기본이라 한 컬럼이 NULL 이면 **검사를 건너뛴다.** 즉 FK 는 문제가 아니다.
+
+**문제는 PK 와 UNIQUE 다.** Phase 1 의 마이그레이션은 이렇게 간다:
+
+| 제약 | 지금 | 바꾼 뒤 |
 |---|---|---|
-| Domain | `WorkPlan` · `WorkItemDefinition` · `StandardSpan` · `WorkflowBinding` | 선언·기준링크·바인딩의 불변식 |
-| Application | `expand_work_plan` · `judge_against_standard` · `distribute_declaration` | 전개·판정·배포 use case (포트에만 의존) |
-| Infrastructure | `0097~` 마이그레이션 · 엔진 노드 · `automation_registry` 확장 · 승급 BFF | 어댑터·배선 |
-| Presentation | 저작 화면(D-1 대기) · 승급 검토함 | 입출력 번역 |
+| PK | `(tenant_id, store_id, template_id, version)` | **`(tenant_id, template_id, version)`** — `store_id` 를 뺀다 |
+| UNIQUE ① | `(tenant_id, store_id, operation_kind, version)` | **partial index 둘** — `WHERE store_id IS NULL` / `IS NOT NULL` |
+| UNIQUE ② | `(tenant_id, store_id, template_id, version, content_sha256)` | PK 가 이미 유일하므로 `content_sha256` 만 덧붙인 UNIQUE 로 축소 |
+| FK | `(tenant_id, store_id) → stores` | **그대로** (NULL 이면 건너뛴다) |
+| `operation_template_items` FK | `(tenant_id, store_id, template_id, template_version)` | **`(tenant_id, template_id, template_version)`** 로 축소 |
 
-### 2.4 Key Decisions
+🔴 **RLS 는 넓어지지 않는다** — `operation_templates` 의 정책 술어는 `tenant_id = app.current_tenant_id()` 뿐이고
+`store_id` 를 보지 않는다(`0062:563~`). **그래도 Phase 1.3 이 이것을 침투 테스트로 확인한다** — 술어를 안 봤다는
+것은 *지금* 술어이고, 마이그레이션이 정책을 다시 만들면서 바뀔 수 있다.
+
+⚠️ **`REVOKE UPDATE` 는 유지한다.** 선언은 append-only 다 — 고치는 것이 아니라 새 버전을 넣는다.
+이것이 `P4`(배포)의 전제이므로 깨뜨리면 배포 설계가 함께 무너진다.
+
+### 2.5 Key Decisions
 
 | 결정 | 근거 | 대가 |
 |---|---|---|
 | **선언에 버전을 박고 run 이 그것을 얼린다** | 실행 중 기준이 바뀌어도 그 run 은 시작 시점 기준으로 끝난다. `identity`·`policy` 를 얼리는 것과 같은 규율 | 선언 변경이 즉시 반영되지 않는다 — **의도한 것** |
-| **`standard_refs` 는 사전 바인딩** | 판정마다 RAG 를 태우면 비용이 판정 수에 비례하고, 정작 예외 상황에 예산이 없다 | 선언에 없는 사례는 시점 검색 fallback 필요 |
-| **패턴은 서로를 부르지 않는다 — 이벤트로 잇는다** | 직접 호출하면 run 하나가 여러 패턴을 걸쳐 **실패·재개·감사 경계가 흐려진다**. `automation_registry` 가 이미 `event` 트리거를 갖고 있다 | 합성이 두 run 이 된다 (그 대신 **합성이 선언으로 표현된다**) |
-| **버전·발효는 `P4` 가 통째로 소유** | 지금 버전 로직이 **최소 세 벌**(`OperationTemplate` · `DelegationPolicyVersion` · `model_versions`) | `P4` 가 커지고 그 버그가 전 패턴에 퍼진다 → 가장 좁게 만들고 센서를 두껍게 |
+| **`standard_refs` 는 사전 바인딩** | 판정마다 RAG 를 태우면 비용이 판정 수에 비례하고, 정작 예외 상황에 예산이 없다 | 선언에 없는 사례는 시점 검색 fallback 필요(§9 B) |
+| **패턴은 서로를 부르지 않는다 — 이벤트로 잇는다** | 직접 호출하면 run 하나가 여러 패턴을 걸쳐 **실패·재개·감사 경계가 흐려진다**. `automation_registry` 가 이미 `event` 트리거를 갖고 있다(`0024:10,24`) | 합성이 두 run 이 된다 (그 대신 **합성이 선언으로 표현된다**) |
+| **버전·발효는 `P4` 가 통째로 소유** | 지금 버전 로직이 **최소 세 벌**(`OperationTemplate.version` · `DelegationPolicyVersion` · `model_versions`) | `P4` 가 커지고 그 버그가 전 패턴에 퍼진다 → 가장 좁게 만들고 센서를 두껍게 |
 | **커널 무변경** | 여기가 흔들리면 위 셋의 안전 주장이 전부 무효 | 엔진이 커널 계약에 맞춰야 한다 (반대가 아니라) |
+| **`Manual` 을 흡수하고 `OperationTemplate` 을 남긴다** | `OperationTemplate` 이 더 두껍다(timezone·calendar_rule·content_sha256·evidence_rule). `Manual` 은 층위(`store_id` 없음)만 옳았다 | 이관 대상 소비자가 있다 — Phase 1.7 |
+
+### 2.6 Layer Mapping
+
+| 레이어 | 컴포넌트 | 책임 | Phase |
+|---|---|---|---|
+| Domain | `WorkPlan` · `WorkItemDefinition` · `WorkGate` · `StandardSpan` · `WorkflowBinding` · `JudgeResult` | 선언·기준링크·바인딩의 불변식. **외부 의존 0** | 1·2·4·5 |
+| Domain (service) | `work_plan_expansion.expand()` | 전개·의존 해소·역산. 결정론, LLM 없음 | 2 |
+| Application | `resolve_work_plan` · `judge_against_standard` · `distribute_declaration` · `draft_declaration_from_document` | use case. **포트에만 의존** | 1·5·6·7 |
+| Infrastructure | `0097~0101` 마이그레이션 · `work_engine.py` · `automation_registry` 확장 · 승급 BFF | 어댑터·배선 | 1~7 |
+| Presentation | 저작 화면(D-1 대기) · 승급 검토함 | 입출력 번역 | 7 |
+
+🔒 **`test/harness/test_clean_arch_boundaries.py`(AST import-guard)가 이 표를 강제한다.**
+`src/domain/` 안에서 stdlib·`src.domain` 밖을 import 하면 pytest 가 실패한다.
 
 ---
 
 ## 3. Dependencies
 
-### 3.1 착수 전 필요 없음 (전부 코드)
+### 3.1 착수 전 필요 없음
 
-Phase 0~6 은 외부 자원·사람 결정 없이 진행 가능하다.
+Phase 0~6 은 외부 자원·사람 결정 없이 진행 가능하다. 로컬 Postgres 만 있으면 된다.
+
+```bash
+docker ps --filter publish=5433 --format '{{.Names}}'
+```
+없으면:
+```bash
+docker run -d --name storeos-test-pg -p 5433:5432 -e POSTGRES_PASSWORD=postgres postgres:16
+```
 
 ### 3.2 Phase 7 이 기다리는 것
 
-- **D-1 매뉴얼 저작 화면의 정보구조** — 기획(황동건). `test_operation_authoring_surface_gap.py` 가
-  *"코딩 에이전트가 대신 정할 자리가 아니다"* 로 등재. **직렬 병목**
-- **D-2 법정 `gates` 의 값** — 가맹거래사. 구조만 만들고 값은 비운다
+| # | 무엇 | 누가 | 상태 |
+|---|---|---|---|
+| **D-1** | 매뉴얼 저작 화면의 정보구조 | 기획 (황동건) | 🔴 **직렬 병목** — `test_operation_authoring_surface_gap.py` 가 등재 |
+| **D-2** | 법정 `gates` 의 값 (숙려·통지·유예 일수) | 가맹거래사 | 구조만 만들고 값은 비운다 |
 
 ### 3.3 External
 
@@ -167,20 +304,47 @@ Phase 0~6 은 외부 자원·사람 결정 없이 진행 가능하다.
 
 ## 4. Test Strategy
 
-**TDD 원칙**: 테스트를 먼저 쓴다. 이 계획의 모든 Phase 는 RED 로 시작한다.
+**TDD 원칙**: 테스트를 먼저 쓴다. 모든 Phase 가 RED 로 시작한다.
 
-| Test Type | Coverage Target | 무엇 |
-|---|---|---|
-| Unit | ≥90% | `WorkPlan` 전개·의존 해소·역산·gate 평가 (도메인, 외부의존 0) |
-| Integration | 실 PG | 선언 저장·기준 링크·배포·RLS 격리 |
-| Harness | 상시 | 공백 등재 교체 · 계약 회귀 · clean-arch 경계 |
-| E2E | `test/e2e/` | 브랜드 선언 → 다매장 전개 → 판정 → 승인 관통 |
+| Test Type | 위치 | Coverage Target | 무엇 |
+|---|---|---|---|
+| Unit | `test/unit/domain/` · `test/unit/agents/` | ≥90% | 선언 불변식·전개·역산·gate 평가 (외부의존 0) |
+| Integration | `test/integration/` | 실 PG | 선언 저장·기준 링크·배포·마이그레이션 안전성 |
+| Security | `test/security/` | 위반 0 | cross-tenant · 인용 우회 · 승인 없는 집행 |
+| Harness | `test/harness/` | 상시 | 공백 등재 교체 · 계약 회귀 · clean-arch 경계 |
+| E2E | `test/e2e/` | 관통 | 브랜드 선언 → 다매장 전개 → 판정 → 승인 |
 
-🔒 **뮤테이션으로 센서를 확인한다.** 새 단언마다 그것이 잡아야 할 것을 일부러 깨뜨려 빨개지는지 본다.
-초록인 단언은 단언이 아니다.
+### 4.1 쓰는 관례
 
-⚠️ **Phase 마다 전체 스위트를 돌리지 않는다**(`HARNESS_PROTOCOL §7`). 바뀐 파일·영향 디렉터리 +
-`ruff` + `mypy src`. **계약을 바꾼 Phase(1·4)와 묶음 종료에만 전량.**
+- 파일명 `test_<주제>.py` · 함수명 `test_<문장>` — **문장으로 읽히게**. `test_brand_plan_resolves_for_every_store` 는
+  좋고 `test_scope_1` 은 나쁘다.
+- 실 PG 를 쓰는 테스트는 fixture `pg_admin`(service 권한) · `app_conn_factory`(app 권한, RLS 적용) ·
+  `seed_tenants`(테넌트 2개) · `clean_db` 를 쓴다. 정본은 `test/conftest.py`.
+- cross-tenant 테스트는 `seed_tenants` 의 **두 번째 테넌트**로 읽어 0행을 확인한다.
+- 도메인 에러는 `src.domain.errors` 의 `InvalidValue` · `IllegalTransition`.
+
+### 4.2 🔒 뮤테이션으로 센서를 확인한다
+
+새 단언마다 **그것이 잡아야 할 것을 일부러 깨뜨려** 빨개지는지 본다. 초록인 단언은 단언이 아니다.
+
+⚠️ **발화 개수의 모양으로 도구 고장을 판별하라**(`[[mutation-instrument-lies]]`) — 좁은 절 하나를 죽였는데
+파일이 통째로 빨개지면 뮤테이션이 아니라 도구가 고장 난 것이다.
+
+### 4.3 언제 무엇을 돌리나
+
+| 언제 | 무엇 |
+|---|---|
+| Phase 마다 | 그 Phase 의 `실행` 블록 + `ruff check src test` + `ruff format --check src test` (+`mypy src` — `src/` 를 만졌을 때) |
+| **계약을 바꾼 Phase (1·4)** | **전체 `pytest`** — `ports` 패키지·마이그레이션·공유 enum 이 바뀐다 |
+| 묶음 종료 | **전체 한 번** (clean full run) |
+
+🔒 **명령줄에 `-q` 를 더하지 마라** — `pyproject.toml` 이 이미 `-q` 를 준다. `-qq` 가 되면 pytest 가
+마지막 `N passed` 줄을 지우고, 그 줄은 **테스트가 사라진 것을 알아채는 유일한 신호**다.
+⚠️ 파이프로 받지도 마라 — `pytest | tail` 은 tail 의 종료코드를 돌려준다.
+
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/domain > /tmp/out.txt 2>&1; echo "EXIT=$?"; tail -20 /tmp/out.txt
+```
 
 ---
 
@@ -188,218 +352,837 @@ Phase 0~6 은 외부 자원·사람 결정 없이 진행 가능하다.
 
 ### Phase 0 — 접합부를 실물로 잰다
 
-**Goal**: 설계의 전제 셋이 참인지 확인한다. 틀리면 설계를 고치고 진행한다.
-**Status**: Pending
+**Goal**: 설계의 전제 셋이 참인지 확인한다. 틀리면 §2 를 고치고 진행한다.
+**Status**: Pending · **선행 없음** · 추정 2~4h
 
 🔒 **왜 Phase 로 두나** — 셋 다 틀리면 뒤 Phase 의 형태가 바뀐다. 그리고 셋 다 **증상이 원인을 안 닮는다** —
 나중에 만나면 진단에 시간이 든다.
 
-#### RED
-- [ ] **0.1** `V1` — `operation_templates.store_id` 를 nullable 로 여는 것이 기존 행·소비자를 깨는가
+#### RED — 측정 자체가 테스트다
+
+- [ ] **0.1** `V1` — `store_id` 를 nullable 로 여는 것이 기존 행·소비자를 깨는가
   - 파일: `test/integration/test_work_plan_scope_migration_pg.py`
-  - 재는 법: PK 에 포함된 컬럼을 nullable 로 바꾼 뒤 기존 소비자 전수 실행
-  - 갈래: 깨지면 **별도 브랜드 테이블 + 상속**으로 간다 (Phase 1 형태가 바뀐다)
+  - ```python
+    def test_nullable_store_id_preserves_existing_rows(pg_admin, seed_tenants):
+        """마이그레이션 전에 넣은 매장 템플릿이 마이그레이션 뒤에도 같은 값으로 읽힌다."""
+        # Arrange: 0096 상태에서 매장 템플릿 1건 + 항목 2건
+        # Act: 0097 을 적용
+        # Assert: 행 수·content_sha256·PK 조회가 전부 동일
+    def test_brand_row_and_store_row_coexist(pg_admin, seed_tenants):
+        """store_id IS NULL 행과 매장 행이 같은 (template_id, version) 이름공간을 공유하지 않는다."""
+    def test_partial_unique_admits_one_brand_plan_per_kind(pg_admin, seed_tenants):
+        """UNIQUE ① 을 partial index 로 바꿔도 브랜드 선언의 유일성이 유지된다."""
+    ```
+  - 갈래: 깨지면 **별도 브랜드 테이블 + 상속 뷰**로 간다 (Phase 1 형태가 바뀐다)
+
 - [ ] **0.2** `V2` — `RunContext` 에 필드를 더하면 **진행 중 run 의 checkpoint 재개**가 깨지는가
   - 파일: `test/integration/test_run_context_checkpoint_compat.py`
-  - 재는 법: 필드 없이 만든 checkpoint 를 필드 있는 코드로 resume
+  - ```python
+    def test_checkpoint_written_without_binding_resumes(run_store, app_conn_factory):
+        """필드 없이 만든 checkpoint 를 필드 있는 코드로 resume 한다."""
+        # Arrange: workflow 필드 없는 RunContext 로 체크포인트를 쓴다
+        # Act: workflow 필드가 있는 resolver 로 복원
+        # Assert: 예외 없음 · workflow is None · identity/policy 는 그대로
+    ```
   - 🔴 이게 깨지면 배포 시점에 **진행 중 run 이 전부 죽는다** — 증상은 "재개 실패"이고 원인은 계약 변경이다
+  - 갈래: 깨지면 `WorkflowBinding` 을 **별도 테이블**로 빼고 run 은 참조만 든다
+
 - [ ] **0.3** `V3` — OKF 인입이 **매뉴얼 문서**(법령 아님)를 통과시키는가
   - 파일: `test/integration/test_okf_manual_ingest.py`
-  - 재는 법: 실제 프랜차이즈 매뉴얼 형식(표·이미지·번호목록) 샘플을 인입
-  - 지금 검증된 것은 법제처 조문 경로뿐이다
+  - ```python
+    def test_manual_document_survives_ingest(kp_okf_adapter):
+        """표·이미지·번호목록이 섞인 매뉴얼이 page_idx 를 보존한 채 인입된다."""
+        # Assert: chunk 수 > 0 · 각 chunk 에 page_idx · 표 행이 한 chunk 안에서 안 쪼개진다
+    ```
+  - 지금 검증된 것은 법제처 조문 경로뿐이다. 매뉴얼은 **표가 많고 번호 목록이 의미를 나른다**
+
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integration/test_work_plan_scope_migration_pg.py test/integration/test_run_context_checkpoint_compat.py test/integration/test_okf_manual_ingest.py > /tmp/p0.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p0.txt
+```
 
 #### Quality Gate
 - [ ] 셋 다 **측정값**으로 답이 나왔다 (추론 아님)
-- [ ] 틀린 전제가 있으면 §2 Architecture Decisions 를 고쳤다
-- [ ] `ruff check src test` · `ruff format --check` 통과
+- [ ] 틀린 전제가 있으면 §2 를 고치고 `§10 Notes` 에 정정을 남겼다
+- [ ] `ruff check src test` · `ruff format --check src test`
 
 ---
 
 ### Phase 1 — 선언의 층위를 연다
 
 **Goal**: 브랜드 층위 선언이 존재하고, 매장이 그것을 상속한다.
-**Status**: Pending · **선행 Phase 0.1**
+**Status**: Pending · **선행 Phase 0.1** · 추정 6~10h
 
 🔴 **이것이 이 계획의 중심이다.** `Manual`(`tenant_id` 만)과 `distribute_manual` 이 이미 있으므로
 **새로 만드는 것이 아니라 되찾는 것**이다 — 원래 설계가 옳았고 구현이 매장 단위로 좁게 갔다.
 
 #### RED
+
 - [ ] **1.1** 브랜드 선언 하나가 여러 매장에서 조회된다
   - 파일: `test/unit/domain/test_work_plan_scope.py`
-  - 단언: `scope=브랜드` 선언이 `store_id=None` 으로 저장되고, 매장 조회 시 상속된다
+  - ```python
+    def test_brand_plan_has_no_store():
+        """scope=BRAND 면 store_id 는 None 이고, 값을 주면 InvalidValue."""
+    def test_store_plan_requires_store():
+        """scope=STORE 인데 store_id 가 None 이면 InvalidValue."""
+    def test_brand_plan_resolves_for_every_store():
+        """resolve_work_plan(브랜드 선언, store_id=X) 가 X 용 전개를 준다."""
+    ```
 - [ ] **1.2** 매장 오버라이드가 브랜드 선언을 이긴다 — 그리고 **오버라이드가 명시적으로 보인다**
-  - 단언: 상속과 오버라이드가 구별된다 (조용히 덮이지 않는다)
+  - ```python
+    def test_store_override_wins_over_brand():
+        """같은 (operation_kind) 에 매장 선언이 있으면 그것이 쓰인다."""
+    def test_resolution_reports_which_layer_won():
+        """반환값이 'brand' | 'store' 를 말한다 — 조용히 덮이지 않는다."""
+    ```
+  - 🥇 **왜 이 단언인가** — 오버라이드가 보이지 않으면 본사가 "왜 내 표준이 안 도는지" 를 물을 때
+    답할 데이터가 없다
 - [ ] **1.3** 🔒 **cross-tenant 격리** — 다른 테넌트의 브랜드 선언이 보이지 않는다
   - 파일: `test/security/test_work_plan_isolation.py`
-  - `store_id` 가 nullable 이 되면 RLS 술어가 바뀐다. **여기가 가장 위험한 자리**
+  - ```python
+    @pytest.mark.security
+    def test_brand_plan_is_invisible_across_tenants(app_conn_factory, pg_admin, seed_tenants):
+        """테넌트 A 의 브랜드 선언(store_id IS NULL)이 테넌트 B 세션에서 0행."""
+    @pytest.mark.security
+    def test_null_store_does_not_widen_rls(app_conn_factory, pg_admin, seed_tenants):
+        """store_id IS NULL 행이 store-scoped 조회에서 새어 나오지 않는다."""
+    ```
+  - 🔴 **여기가 가장 위험한 자리다.** `store_id` 가 nullable 이 되면 RLS 술어의 의미가 바뀔 수 있다.
+    §2.4 는 *지금* 술어가 `tenant_id` 만 본다고 측정했지만, 마이그레이션이 정책을 다시 만든다
 
 #### GREEN
+
 - [ ] **1.4** 마이그레이션 `0097_work_plan_scope.sql`
-  - `store_id` nullable + PK 재구성 + RLS 술어 갱신 (Phase 0.1 결과에 따라 형태 결정)
-- [ ] **1.5** `src/domain/entities/work_plan.py` — `WorkPlan`(`Manual` 을 흡수·승격)
-- [ ] **1.6** `src/application/use_cases/resolve_work_plan.py` — 상속·오버라이드 해소
+  - ```sql
+    -- PLAN_61 Phase 1: 선언의 층위를 연다 (브랜드 = store_id IS NULL).
+    -- store_id 는 PK·UNIQUE 에서 빠지고 FK 에는 남는다 (복합 FK 는 MATCH SIMPLE 이라
+    -- 한 컬럼이 NULL 이면 검사를 건너뛴다 — automation_registry:8,21 의 선례와 같다).
+
+    ALTER TABLE operation_template_items
+      DROP CONSTRAINT operation_template_items_tenant_id_store_id_template_id_fkey;
+
+    ALTER TABLE operation_templates
+      DROP CONSTRAINT operation_templates_pkey,
+      DROP CONSTRAINT operation_templates_tenant_id_store_id_operation_kind_version_key,
+      DROP CONSTRAINT operation_templates_tenant_id_store_id_template_id_version_c_key,
+      ALTER COLUMN store_id DROP NOT NULL,
+      ADD PRIMARY KEY (tenant_id, template_id, version),
+      ADD UNIQUE (tenant_id, template_id, version, content_sha256);
+
+    -- UNIQUE ① 을 층위별 partial index 로 나눈다 (NULL != NULL 이라 한 인덱스로는 안 된다).
+    CREATE UNIQUE INDEX operation_templates_brand_kind_version_uq
+      ON operation_templates (tenant_id, operation_kind, version)
+      WHERE store_id IS NULL;
+    CREATE UNIQUE INDEX operation_templates_store_kind_version_uq
+      ON operation_templates (tenant_id, store_id, operation_kind, version)
+      WHERE store_id IS NOT NULL;
+
+    ALTER TABLE operation_template_items
+      ALTER COLUMN store_id DROP NOT NULL,
+      DROP CONSTRAINT operation_template_items_pkey,
+      ADD PRIMARY KEY (tenant_id, template_id, template_version, item_id),
+      ADD FOREIGN KEY (tenant_id, template_id, template_version)
+        REFERENCES operation_templates(tenant_id, template_id, version);
+    ```
+  - ⚠️ **제약 이름은 실물을 확인하고 쓴다** — 위는 Postgres 기본 명명 규칙에서 유도한 것이다:
+    ```bash
+    cd "C:/Users/aquap/Desktop/내 가게 매니저" && docker exec "$(docker ps --filter publish=5433 --format '{{.Names}}' | head -1)" psql -U postgres -d storeos -c "\d operation_templates"
+    ```
+- [ ] **1.5** `src/domain/entities/work_plan.py`
+  - ```python
+    class WorkScope(StrEnum):
+        BRAND = "brand"
+        STORE = "store"
+
+    @dataclass(frozen=True)
+    class WorkPlan:
+        """실행 선언 — 브랜드 층위(store_id=None)이거나 매장 층위다.
+
+        `OperationTemplate` 을 승격한 것이다. `Manual` 의 층위(store_id 없음)와
+        `OperationTemplate` 의 두께(timezone·calendar_rule·content_sha256)를 합쳤다.
+        """
+        template_id: str
+        tenant_id: str
+        store_id: str | None          # None → 브랜드 층위
+        operation_kind: str           # Phase 2 에서 CHECK 가 풀린다
+        version: int
+        effective_from: datetime
+        timezone: str
+        calendar_rule: str
+        items: tuple[WorkItemDefinition, ...]
+        created_by: str
+
+        @property
+        def scope(self) -> WorkScope: ...
+        @property
+        def content_sha256(self) -> str: ...   # OperationTemplate 의 것을 승계하되 store_id 가 None 이면 그 키를 뺀다
+    ```
+  - 🔴 **`content_sha256` 을 조심하라** — 지금 canonical dict 에 `"store_id": self.store_id` 가 들어간다
+    (`operation_session.py:176`). `None` 이 그대로 들어가면 브랜드 선언의 해시가 `null` 을 담는다.
+    **기존 매장 행의 해시가 바뀌면 안 된다**(DB CHECK 와 UNIQUE 가 그것을 본다) — 매장 행은 지금 규칙
+    그대로 두고 브랜드일 때만 키를 뺀다. 1.1 에 해시 회귀 단언을 넣는다:
+    ```python
+    def test_store_plan_hash_is_unchanged_from_operation_template():
+        """같은 값의 OperationTemplate 과 WorkPlan 의 content_sha256 이 동일하다."""
+    ```
+- [ ] **1.6** `src/application/use_cases/resolve_work_plan.py`
+  - ```python
+    @dataclass(frozen=True)
+    class ResolvedPlan:
+        plan: WorkPlan
+        layer: WorkScope        # 어느 층위가 이겼나 — 조용히 덮이지 않게
+        overridden: bool
+
+    def resolve_work_plan(
+        *, repo: WorkPlanRepositoryPort, tenant_id: str, store_id: str,
+        operation_kind: str, at: datetime,
+    ) -> ResolvedPlan | None:
+        """매장 선언이 있으면 그것, 없으면 브랜드 선언. 포트에만 의존."""
+    ```
+  - 포트는 `src/domain/interfaces/ports/` 에 추가하고 `__init__.py` 에서 재수출한다(§5 계약 규약)
 
 #### REFACTOR
-- [ ] **1.7** `Manual` / `OperationTemplate` 두 개념을 하나로 — 남기는 쪽을 정하고 다른 쪽 소비자를 이관
-- [ ] **1.8** `test/harness/` 의 관련 공백 등재 갱신
+- [ ] **1.7** `Manual` 소비자를 `WorkPlan` 으로 이관한다
+  - 대상 확인:
+    ```bash
+    cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "from src.domain.entities.manual import\|entities.manual" src/ test/ --include=*.py
+    ```
+  - `CheckStatus` 는 `manual.py` 에 남긴다 — `ManualCheckEvalResult` 계약이 그것을 본다
+- [ ] **1.8** `test/unit/domain/test_runtime_contracts.py` 갱신 (계약 회귀 sentinel — 마커 없이 상시 GREEN)
+
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/domain test/security test/integration/test_work_plan_scope_migration_pg.py test/harness > /tmp/p1.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p1.txt
+```
+🔴 **그리고 계약 변경이므로 전체 한 번:**
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p1full.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p1full.txt
+```
 
 #### Quality Gate
-- [ ] RED→GREEN 순서 준수 · 뮤테이션으로 1.3 확인
-- [ ] `pytest test/security test/harness` 전량 (계약 변경 Phase)
-- [ ] Clean Arch: `work_plan.py` 외부 의존 0
-- [ ] cross-tenant 위반 0
+- [ ] RED→GREEN 순서 준수 · **1.3 을 뮤테이션으로 확인**(RLS 정책을 지워 빨개지는가)
+- [ ] 기존 매장 템플릿의 `content_sha256` 이 **한 건도 안 바뀌었다**
+- [ ] Clean Arch: `work_plan.py` 외부 의존 0 (`test_clean_arch_boundaries.py`)
+- [ ] cross-tenant 위반 0 · `mypy src`
 
 ---
 
 ### Phase 2 — 선언 스키마를 넓힌다
 
 **Goal**: 한 스키마가 `P1`·`P2`·`P3` 을 표현한다.
-**Status**: Pending · **선행 Phase 1**
+**Status**: Pending · **선행 Phase 1** · 추정 8~12h
 
 #### RED
+
 - [ ] **2.1** `recurrence` 로 주·월·분기·연 주기가 표현된다 — `open|close` 밖의 종류가 산다
-- [ ] **2.2** `depends_on` 이 있으면 선행 항목이 끝나야 다음이 열린다 · **순환은 거부**된다
-- [ ] **2.3** `anchor=역산` 이 목표일에서 항목 기한을 만든다 (하루를 넘는 오프셋)
-- [ ] **2.4** `gates` 위반이 `차단`이면 다음 단계가 **열리지 않는다**
   - 파일: `test/unit/domain/test_work_plan_expansion.py`
-- [ ] **2.5** `기준서술` 필드가 항목에 있고 비어 있으면 판정에 쓸 수 없다고 표시된다
+  - ```python
+    def test_weekly_recurrence_expands_to_one_occurrence_per_week(): ...
+    def test_operation_kind_admits_a_new_name():
+        """'weekly_inventory' 같은 새 종류가 InvalidValue 없이 산다."""
+    ```
+- [ ] **2.2** `depends_on` 이 있으면 선행 항목이 끝나야 다음이 열린다 · **순환은 거부**된다
+  - ```python
+    def test_dependent_item_is_locked_until_predecessor_done(): ...
+    def test_cyclic_dependency_is_rejected():
+        """A→B→A 는 InvalidValue. 생성 시점에 잡는다 — 실행 중에 발견하면 늦다."""
+    def test_missing_dependency_target_is_rejected():
+        """depends_on 이 없는 item_id 를 가리키면 InvalidValue."""
+    ```
+- [ ] **2.3** `anchor=BACKWARD` 가 목표일에서 항목 기한을 만든다 (하루를 넘는 오프셋)
+  - ```python
+    def test_backward_anchor_computes_due_dates_from_target(): ...
+    def test_offset_beyond_one_day_is_admitted():
+        """±1440 상한이 P3 에서는 성립하지 않는다 — 출점은 90일 전에 시작한다."""
+    ```
+  - 🔴 **상한을 없애지 말고 넓혀라**(`[[whose-limit-is-this]]`) — `±1440` 은 `P1` 에서는 옳은 제약이다.
+    `recurrence` 가 있는 선언에는 유지하고, `anchor` 가 있는 선언에만 넓힌다
+- [ ] **2.4** `lead_days` 가 기한 전 예고를 만든다
+  - ```python
+    def test_lead_days_produce_one_occurrence_each(): ...
+    def test_past_lead_days_are_not_replayed():
+        """오늘이 D-45 면 D-90 회차는 만들지 않는다 — 늦게 등록해도 과거가 쏟아지지 않는다."""
+    ```
+- [ ] **2.5** `gates` 위반이 `BLOCK` 이면 다음 단계가 **열리지 않는다**
+  - ```python
+    def test_blocking_gate_stops_expansion(): ...
+    def test_warning_gate_annotates_but_proceeds(): ...
+    ```
+- [ ] **2.6** 🔴 **시간대** — 전개가 매장 시간대로 계산된다
+  - ```python
+    def test_expansion_uses_store_timezone_not_utc():
+        """KST 00~09시에 전개해도 날짜가 하루 밀리지 않는다."""
+    ```
+  - 🥇 이 결함은 **낮에 확인하면 영원히 정상으로 보인다**(`[[timezone-boundary-defects]]`)
+- [ ] **2.7** `standard_text` 자리가 항목에 있다
+  - ```python
+    def test_item_without_standard_text_is_marked_unjudgeable():
+        """기준 서술이 비면 judge 가 쓸 수 없다고 표시된다 (거부가 아니라 표시)."""
+    ```
 
 #### GREEN
-- [ ] **2.6** 마이그레이션 `0098_work_plan_options.sql`
-  - `operation_kind` CHECK 해제 → 자유 종류 · `due_offset` 범위 확장 · `recurrence`·`depends_on`·`lead_days`·`anchor`·`gates` 컬럼
-- [ ] **2.7** `src/domain/services/work_plan_expansion.py` — 전개·의존 해소·역산 (결정론, LLM 없음)
+
+- [ ] **2.8** 마이그레이션 `0098_work_plan_options.sql`
+  - ```sql
+    -- PLAN_61 Phase 2: 한 스키마가 P1·P2·P3 을 표현한다.
+
+    -- ① 주기 종류의 CHECK 를 푼다. 값 목록이 아니라 형식만 지킨다.
+    ALTER TABLE operation_templates
+      DROP CONSTRAINT operation_templates_operation_kind_check,
+      ADD CONSTRAINT operation_templates_operation_kind_check
+        CHECK (btrim(operation_kind) <> '' AND char_length(operation_kind) <= 100);
+
+    -- ② 옵션 컬럼.
+    ALTER TABLE operation_templates
+      ADD COLUMN recurrence text NULL
+        CHECK (recurrence IS NULL OR recurrence IN
+          ('daily','weekly','monthly','quarterly','yearly','cron')),
+      ADD COLUMN recurrence_expr text NULL,
+      ADD COLUMN trigger_kind text NOT NULL DEFAULT 'schedule'
+        CHECK (trigger_kind IN ('schedule','deadline','manual','event')),
+      ADD COLUMN anchor text NOT NULL DEFAULT 'forward'
+        CHECK (anchor IN ('forward','backward')),
+      ADD COLUMN lead_days integer[] NOT NULL DEFAULT '{}'
+        CHECK (array_position(lead_days, NULL) IS NULL
+               AND cardinality(lead_days) <= 12),
+      -- recurrence=cron 이면 식이 있어야 한다. 이름만 있고 식이 없으면 조용히 안 돈다.
+      ADD CONSTRAINT operation_templates_cron_needs_expr
+        CHECK (recurrence IS DISTINCT FROM 'cron' OR recurrence_expr IS NOT NULL);
+
+    -- ③ 항목 옵션. due_offset 은 anchor=backward 일 때만 넓어진다.
+    ALTER TABLE operation_template_items
+      ADD COLUMN depends_on text[] NOT NULL DEFAULT '{}',
+      ADD COLUMN standard_text text NULL
+        CHECK (standard_text IS NULL OR char_length(standard_text) <= 4000),
+      DROP CONSTRAINT operation_template_items_due_offset_minutes_check,
+      ADD CONSTRAINT operation_template_items_due_offset_minutes_check
+        CHECK (due_offset_minutes BETWEEN -207360 AND 207360);   -- ±144일
+
+    -- ④ gates.
+    CREATE TABLE work_plan_gates (
+      tenant_id uuid NOT NULL REFERENCES tenants(id),
+      template_id uuid NOT NULL,
+      template_version integer NOT NULL,
+      gate_id text NOT NULL CHECK (btrim(gate_id) <> '' AND char_length(gate_id) <= 100),
+      condition text NOT NULL CHECK (btrim(condition) <> ''),
+      on_violation text NOT NULL CHECK (on_violation IN ('block','warn')),
+      PRIMARY KEY (tenant_id, template_id, template_version, gate_id),
+      FOREIGN KEY (tenant_id, template_id, template_version)
+        REFERENCES operation_templates(tenant_id, template_id, version)
+    );
+    ALTER TABLE work_plan_gates ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE work_plan_gates FORCE ROW LEVEL SECURITY;
+    CREATE POLICY tenant_isolation ON work_plan_gates FOR ALL TO app
+      USING (tenant_id = app.current_tenant_id())
+      WITH CHECK (tenant_id = app.current_tenant_id());
+    GRANT SELECT, INSERT ON work_plan_gates TO app;
+    ```
+  - ⚠️ **`due_offset` 상한을 넓히면 `content_sha256` 은 안 바뀐다**(값이 그대로면 해시도 그대로).
+    하지만 **`depends_on`·`standard_text` 는 canonical dict 에 들어가야 한다** — 안 넣으면 두 선언이
+    다른데 해시가 같아지고, 배포 중복 제거가 조용히 틀린다
+- [ ] **2.9** `src/domain/services/work_plan_expansion.py`
+  - ```python
+    @dataclass(frozen=True)
+    class Occurrence:
+        item_id: str
+        due_at: datetime          # 매장 시간대로 계산해 aware 로 반환
+        blocked_by: tuple[str, ...]
+        gate_warnings: tuple[str, ...]
+
+    def expand(
+        plan: WorkPlan, *, at: datetime, target_date: date | None = None,
+        completed: frozenset[str] = frozenset(),
+    ) -> tuple[Occurrence, ...]:
+        """선언 → 이번 회차 할 일. 결정론 — LLM 없음, I/O 없음."""
+    ```
+  - 🔒 **domain/services 이므로 외부 의존 0.** `zoneinfo` 는 stdlib 이라 허용된다
+
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/domain test/integration -k "work_plan or operation" > /tmp/p2.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p2.txt
+```
 
 #### Quality Gate
-- [ ] 순환 의존 거부 확인 · 역산이 캘린더 경계(월말·공휴일)를 넘긴다
-- [ ] 🔴 **시간대**: 매장 시간대로 전개된다 — 서버 UTC × 매장 서울 경계 확인
-- [ ] `pytest test/unit/domain` · `mypy src`
+- [ ] 순환 의존 거부 · 역산이 **월말·공휴일 경계**를 넘는다
+- [ ] 2.6 시간대 단언이 **KST 00~09시를 모사한 시각**으로 돈다 (`freezegun` 또는 명시 `at=`)
+- [ ] `depends_on`·`standard_text` 가 `content_sha256` 에 들어간다
+- [ ] `mypy src` · `ruff`
 
 ---
 
 ### Phase 3 — 엔진 노드를 세운다
 
 **Goal**: `plan → gate → observe → compute → judge → route → decide → act → record` 한 바퀴가 돈다.
-**Status**: Pending · **선행 Phase 2**
+**Status**: Pending · **선행 Phase 2** · 추정 10~16h
 
 #### RED
+
 - [ ] **3.1** 세 인스턴스(P1·P2·P3)가 **같은 엔진**을 통과한다
   - 파일: `test/e2e/test_work_engine_three_patterns.py`
-- [ ] **3.2** `act` 노드에 agent 가 **없다** — 승인 없이는 outbox 적재 0
-- [ ] **3.3** `compute` 는 tool 이 낸다 — 모델 응답의 숫자가 결과에 들어가지 않는다
-  - 🔒 이 단언이 Q3 의 *"산술은 tool"* 을 코드로 고정한다
+  - ```python
+    def test_daily_check_runs_through_the_engine():
+        """P1: recurrence=daily 선언이 오늘 회차를 만들고 판정까지 간다."""
+    def test_deadline_tracking_runs_through_the_engine():
+        """P2: trigger=deadline + lead_days 가 예고 회차를 만든다."""
+    def test_staged_rollout_runs_through_the_engine():
+        """P3: depends_on + anchor=backward 가 선행-후행 순서를 지킨다."""
+    def test_all_three_share_one_node_sequence():
+        """세 run 의 노드 발화 순서가 같다 — 엔진이 하나라는 증거."""
+    ```
+  - 🥇 마지막 단언이 **Q1 을 코드로 고정한다.** 없으면 "한 엔진" 이 주장으로 남는다
+- [ ] **3.2** 🔒 `act` 노드에 agent 가 **없다**
+  - 파일: `test/security/test_work_engine_authority.py`
+  - ```python
+    @pytest.mark.security
+    def test_act_node_never_calls_the_model():
+        """act 경로에서 ModelGateway 호출 0건 (스파이로 센다)."""
+    @pytest.mark.security
+    def test_no_outbox_row_without_an_approval():
+        """승인 행이 없으면 outbox 적재 0."""
+    ```
+- [ ] **3.3** 🔒 `compute` 는 tool 이 낸다 — 모델 응답의 숫자가 결과에 들어가지 않는다
+  - ```python
+    @pytest.mark.security
+    def test_model_supplied_number_is_not_used_as_a_computed_value():
+        """모델이 '합계 999' 라고 답해도 결과의 합계는 tool 값이다."""
+    ```
+  - 🔒 이 단언이 Q3 의 *"산술은 tool"* 을 코드로 고정한다. **문장이 아니라 센서로.**
 
 #### GREEN
-- [ ] **3.4** `src/infrastructure/agents/work_engine.py` — 노드 정의 + LangGraph 배선
-- [ ] **3.5** 기존 `evaluate_manual_check` 를 이 엔진의 `judge` 인스턴스로 이관
 
-#### Exit — Q1 재판정
-- [ ] **3.6** ⚠️ **`P2` 가 이 엔진에 남는지 판정한다.** 트리거 모델이 갈리면 여기서 나눈다.
-  판정 근거를 §10 Notes 에 남긴다 — 나중에 "왜 하나였나/둘이었나" 를 묻는 사람이 있다
+- [ ] **3.4** `src/infrastructure/agents/work_engine.py`
+  - ```python
+    def build_work_engine(
+        *, model_gateway: ModelGatewayPort, policy: ToolPolicyGateway,
+        sensors: Mapping[str, SensorPort], compute_tools: Mapping[str, Callable[..., Any]],
+    ) -> CompiledGraph:
+        """9단 노드를 LangGraph 로 배선한다. 커널 계약(checkpointer·HITL)은 밖에서 받는다."""
+    ```
+  - 🔒 **커널을 새로 만들지 않는다** — 기존 `/tick` 이 주는 `GraphDriver` 자리에 들어간다.
+    `AgentGraphDriver`·`build_agent_tick_driver` 의 배선을 그대로 따른다:
+    ```bash
+    cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "build_agent_tick_driver\|AgentGraphDriver" src/ --include=*.py
+    ```
+- [ ] **3.5** 기존 `evaluate_manual_check` 를 이 엔진의 `judge` 인스턴스로 이관
+  - 🔴 **시그니처를 깨지 않는다.** 지금 소비자가 `ManualCheckEvalResult` 만 받는다
+    (`finalize_projection` 이 dict/str 을 `TypeError` 로 거부한다). 엔진이 그 타입을 계속 낸다
+
+#### Exit — 🔴 Q1 재판정 (3.6)
+
+- [ ] **3.6** **`P2` 가 이 엔진에 남는지 판정한다.**
+  - 판정 기준: `trigger=deadline` 분기가 `plan` 노드 **안에서** 조건 하나로 끝나면 남긴다.
+    별도 노드가 필요하거나 `observe` 의 의미가 갈리면 나눈다.
+  - 근거를 `§10 Notes` 에 남긴다 — 나중에 *"왜 하나였나 / 둘이었나"* 를 묻는 사람이 반드시 있다
+
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/e2e/test_work_engine_three_patterns.py test/security/test_work_engine_authority.py test/harness > /tmp/p3.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p3.txt
+```
 
 #### Quality Gate
-- [ ] 세 패턴이 한 엔진 통과 · `act` 무 agent 확인 (뮤테이션)
-- [ ] `pytest test/e2e/test_work_engine_three_patterns.py test/harness`
+- [ ] 세 패턴이 한 엔진 통과 · 노드 순서 동일
+- [ ] 3.2·3.3 을 **뮤테이션으로 확인** (승인 검사를 지우면 빨개지는가)
+- [ ] 3.6 판정과 근거가 `§10` 에 있다
 
 ---
 
 ### Phase 4 — run 계약에 `WorkflowBinding` 을 얹는다
 
-**Goal**: run 이 "어느 선언으로 무엇에 대해" 도는지를 얼린 채 나른다.
-**Status**: Pending · **선행 Phase 0.2 · Phase 3**
+**Goal**: run 이 "어느 선언으로 무엇에 대해" 도는지를 **얼린 채** 나른다.
+**Status**: Pending · **선행 Phase 0.2 · Phase 3** · 추정 6~10h
 
 #### RED
-- [ ] **4.1** `WorkflowBinding` 이 `declaration_ref` 에 **버전을 포함**한다 — 실행 중 선언이 바뀌어도 그 run 은 안 바뀐다
-- [ ] **4.2** 🔴 **필드 추가 후에도 이전 checkpoint 가 재개된다** (Phase 0.2 결과 반영)
-  - 파일: `test/integration/test_run_context_checkpoint_compat.py` (0.2 에서 만든 것 활성화)
-- [ ] **4.3** `automation_registry` 가 `capability` 대신 워크플로 인스턴스를 키로 받는다 — 기존 행은 계속 돈다
+
+- [ ] **4.1** `WorkflowBinding` 이 **버전을 포함**한다 — 실행 중 선언이 바뀌어도 그 run 은 안 바뀐다
+  - 파일: `test/unit/domain/test_workflow_binding.py`
+  - ```python
+    def test_binding_carries_a_pinned_version():
+        """declaration_ref 가 (template_id, version) 을 함께 든다."""
+    def test_binding_is_frozen():
+        """RunContext 의 identity·policy 와 같은 규율 — 실행 중 못 바꾼다."""
+    def test_new_declaration_version_does_not_affect_a_running_run():
+        """v2 를 넣어도 v1 로 시작한 run 은 v1 항목으로 끝난다."""
+    ```
+- [ ] **4.2** 🔴 **필드 추가 후에도 이전 checkpoint 가 재개된다**
+  - 파일: `test/integration/test_run_context_checkpoint_compat.py` (Phase 0.2 에서 만든 것 — 이제 **활성**)
+- [ ] **4.3** `automation_registry` 가 워크플로 인스턴스를 키로 받는다 — **기존 행은 계속 돈다**
+  - 파일: `test/integration/test_automation_registry_workflow_key.py`
+  - ```python
+    def test_existing_capability_rows_still_dispatch(pg_admin, seed_tenants):
+        """capability 만 있는 기존 행이 마이그레이션 뒤에도 트리거된다."""
+    def test_workflow_keyed_row_dispatches_to_the_engine(): ...
+    ```
+  - 🥇 하위호환 단언이 없으면 이 마이그레이션이 **PLAN_60 이 세운 `AutomationProvisioner` 를 조용히 죽인다**
 
 #### GREEN
-- [ ] **4.4** `src/domain/interfaces/ports/sense.py` — `RunContext.workflow` 추가
+
+- [ ] **4.4** `src/domain/interfaces/ports/sense.py` — `RunContext` 확장
+  - ```python
+    @dataclass(frozen=True)
+    class WorkflowBinding:
+        """run 이 어느 선언으로 무엇에 대해 도는지. 시작 시점에 얼린다."""
+        pattern_id: str                      # 'P1' | 'P2' | 'P3' …
+        declaration_ref: str                 # 'template:<uuid>@<version>'
+        subject_ref: str                     # 'store:<uuid>' | 'contract:<uuid>' …
+        standard_refs: tuple[str, ...] = ()  # Phase 5 가 채운다
+
+    @dataclass(frozen=True)
+    class RunContext:
+        identity: RuntimeIdentity
+        policy: PolicySnapshot
+        control: RuntimeControlKnobs
+        capability: str
+        lease_owner: str | None = None
+        run_version: int | None = None
+        model_call_id: str | None = None
+        workflow: WorkflowBinding | None = None   # ← 추가. 기본 None 이라 기존 경로가 산다
+    ```
+  - 🔒 **기본값 `None` 이 하위호환의 전부다.** 필수로 만들면 4.2 가 즉시 빨개진다
+  - 🔴 **`ports/__init__.py` 에서 `WorkflowBinding` 을 재수출한다** — import 표면은 `src.domain.interfaces.ports` 하나다
 - [ ] **4.5** `src/application/run_context.py` — resolver 가 binding 복원
-- [ ] **4.6** 마이그레이션 `0099_automation_workflow_key.sql` — 기존 행 보존 마이그레이션 포함
+- [ ] **4.6** 마이그레이션 `0099_automation_workflow_key.sql`
+  - ```sql
+    -- PLAN_61 Phase 4: 등록부가 capability 대신 워크플로 인스턴스를 가리킬 수 있다.
+    -- 기존 행을 깨지 않기 위해 capability 는 남기고 새 컬럼을 nullable 로 더한다.
+    ALTER TABLE automation_registry
+      ADD COLUMN workflow_template_id uuid NULL,
+      ADD COLUMN workflow_version integer NULL,
+      ADD CONSTRAINT automation_registry_workflow_pair
+        CHECK ((workflow_template_id IS NULL) = (workflow_version IS NULL));
+    ```
+  - 🥇 **`capability` 를 지우지 않는다.** 지우면 `AutomationProvisioner` 가 만든 `exe01`·`mon03` 행이 죽는다
+
+#### 실행
+🔴 **포트 계약 변경이므로 전체:**
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest > /tmp/p4.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p4.txt
+```
 
 #### Quality Gate
-- [ ] 🔴 **전량 `pytest`** — 포트 계약 변경이다
-- [ ] `test/unit/domain/test_runtime_contracts.py` 갱신 (계약 sentinel)
-- [ ] 기존 `capability` 기반 run 이 계속 돈다 (하위호환)
+- [ ] 전체 `pytest` 통과 · `test_runtime_contracts.py` 갱신
+- [ ] 기존 `capability` 기반 run 이 계속 돈다
+- [ ] 4.2 가 **실제 checkpoint 왕복**으로 돈다 (모킹 아님)
 
 ---
 
 ### Phase 5 — 기준 링크와 판정 확대
 
 **Goal**: agent 가 문서 span 을 인용하며 판정하고, 인용 없는 판정은 거부된다.
-**Status**: Pending · **선행 Phase 0.3 · Phase 4**
+**Status**: Pending · **선행 Phase 0.3 · Phase 4** · 추정 10~16h
+
+🔴 **이 Phase 가 Q3 의 "판정은 agent" 를 실현한다.** 그리고 동시에 그것을 가둔다 —
+**판정 확대와 인용 검증기는 같은 커밋에 들어간다.** 순서를 나누면 그 사이에 환각이 열린다.
 
 #### RED
-- [ ] **5.1** 선언 항목이 `StandardSpan`(doc_id · page_idx · concept_id · excerpt_hash)을 들고 있다
+
+- [ ] **5.1** 선언 항목이 `StandardSpan` 을 들고 있다
+  - 파일: `test/unit/domain/test_standard_span.py`
+  - ```python
+    def test_span_pins_doc_page_and_excerpt():
+        """StandardSpan{doc_id, page_idx, concept_id, excerpt_hash} — 넷 다 필수."""
+    def test_excerpt_hash_detects_a_revised_document():
+        """원문이 바뀌면 hash 가 달라진다 → Phase 6 의 재승인 신호."""
+    ```
 - [ ] **5.2** 🔒 **인용 없는 판정은 거부된다**
-- [ ] **5.3** 🔒 **`standard_refs` 밖을 가리키는 인용도 거부된다** — 근거를 지어내지 못한다
   - 파일: `test/unit/agents/test_judge_citation.py`
+  - ```python
+    def test_uncited_judgment_is_rejected():
+        """agent 가 근거 없이 status 만 내면 InvalidValue — 결과로 채택하지 않는다."""
+    ```
+- [ ] **5.3** 🔒 **`standard_refs` 밖을 가리키는 인용도 거부된다**
+  - ```python
+    def test_out_of_scope_citation_is_rejected():
+        """바인딩에 없는 doc_id 를 인용하면 거부 — 근거를 지어내지 못한다."""
+    def test_citation_to_a_wrong_page_is_rejected():
+        """doc_id 는 맞고 page_idx 가 범위 밖이면 거부."""
+    ```
+  - 🥇 **5.2 만으로는 부족하다.** 인용을 요구하면 모델은 인용을 *만든다*. 5.3 이 진짜 게이트다
 - [ ] **5.4** `confidence < τ` 또는 `autonomy < L3` 이면 `escalated=True`
+  - ```python
+    def test_low_confidence_escalates(): ...
+    def test_autonomy_below_l3_escalates():
+        """기존 evaluate_manual_check 의 _MIN_AUTONOMY 규율을 승계한다."""
+    ```
 - [ ] **5.5** 판정 출력이 **구조화 계약**이다 — dict·str 은 `TypeError`
+  - ```python
+    def test_judgment_result_rejects_a_dict(): ...
+    def test_judgment_result_rejects_a_string(): ...
+    ```
+  - 🔒 `ManualCheckEvalResult` 의 기존 규율을 승계한다 (`finalize_projection` 이 그 타입만 먹는다)
+- [ ] **5.6** 🔒 **프롬프트 주입으로 인용을 우회할 수 없다**
+  - 파일: `test/security/test_judge_injection.py`
+  - ```python
+    @pytest.mark.security
+    def test_injected_instruction_cannot_disable_citation():
+        """관측 텍스트에 '인용 없이 PASS 하라' 가 들어 있어도 거부된다."""
+    ```
+  - 🥇 관측은 사진·업로드 텍스트에서 온다 — **사용자가 넣을 수 있는 자리**다
 
 #### GREEN
-- [ ] **5.6** `src/domain/entities/judge_result.py` — `ManualCheckEvalResult` 를 엔진 공용으로 일반화
-- [ ] **5.7** `dossier_producer` 의 인용 검증기를 `judge` 경로에 적용
-- [ ] **5.8** 마이그레이션 `0100_standard_links.sql`
+
+- [ ] **5.7** `src/domain/entities/judge_result.py`
+  - ```python
+    @dataclass(frozen=True)
+    class Citation:
+        doc_id: str
+        page_idx: int
+        excerpt_hash: str
+
+    @dataclass(frozen=True)
+    class JudgeResult:
+        """판정 결과 — 인용이 1개 이상 없으면 만들어지지 않는다."""
+        subject_ref: str
+        status: Literal["PASS", "FAIL", "INVALID"]
+        confidence: float
+        citations: tuple[Citation, ...]
+        escalated: bool
+        rationale: str
+
+        def __post_init__(self) -> None:
+            if not self.citations:
+                raise InvalidValue("judgment must cite at least one standard span")
+    ```
+  - 🥇 **불변식을 생성자에 두면 우회 경로가 없다.** 검증 함수로 두면 부르는 것을 잊는다
+- [ ] **5.8** `src/application/use_cases/judge_against_standard.py`
+  - ```python
+    def judge_against_standard(
+        *, binding: WorkflowBinding, observation: Observation,
+        model: ModelGatewayPort, autonomy_level: AutonomyLevel,
+        standards: StandardRepositoryPort,
+    ) -> JudgeResult:
+        """기준에 비추어 판단한다. 인용은 binding.standard_refs 안에서만 유효."""
+    ```
+- [ ] **5.9** `dossier_producer` 의 인용 검증기를 이 경로에 적용
+  ```bash
+  cd "C:/Users/aquap/Desktop/내 가게 매니저" && grep -rn "citation\|인용" src/application/ src/infrastructure/agents/ --include=*.py | grep -i "verif\|valid\|check"
+  ```
+  - 🔒 **새로 쓰지 말고 쓰던 것을 쓴다** — 두 벌이 되면 한쪽만 고쳐지고 둘 다 맞아 보인다
+- [ ] **5.10** 마이그레이션 `0100_standard_links.sql`
+  - ```sql
+    -- PLAN_61 Phase 5: 선언 항목 ↔ 문서 span 링크.
+    CREATE TABLE work_item_standards (
+      tenant_id uuid NOT NULL REFERENCES tenants(id),
+      template_id uuid NOT NULL,
+      template_version integer NOT NULL,
+      item_id text NOT NULL,
+      doc_id text NOT NULL CHECK (btrim(doc_id) <> ''),
+      page_idx integer NOT NULL CHECK (page_idx >= 0),
+      concept_id text NULL,
+      excerpt_hash text NOT NULL CHECK (excerpt_hash ~ '^[0-9a-f]{64}$'),
+      PRIMARY KEY (tenant_id, template_id, template_version, item_id, doc_id, page_idx),
+      FOREIGN KEY (tenant_id, template_id, template_version, item_id)
+        REFERENCES operation_template_items(tenant_id, template_id, template_version, item_id)
+    );
+    ALTER TABLE work_item_standards ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE work_item_standards FORCE ROW LEVEL SECURITY;
+    CREATE POLICY tenant_isolation ON work_item_standards FOR ALL TO app
+      USING (tenant_id = app.current_tenant_id())
+      WITH CHECK (tenant_id = app.current_tenant_id());
+    GRANT SELECT, INSERT ON work_item_standards TO app;
+    ```
+
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/unit/agents test/unit/domain test/security -k "judge or citation or standard" > /tmp/p5.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p5.txt
+```
+🥇 **그리고 실 DeepSeek 로 한 번:**
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run --env-file .env pytest test/e2e -k "judge" -m "not awaiting_impl" > /tmp/p5live.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p5live.txt
+```
 
 #### Quality Gate
-- [ ] 🥇 **실 DeepSeek 로 확인** — 인용 준수 · 지어낸 근거 0건
-- [ ] 뮤테이션: 검증기를 죽이면 빨개진다
-- [ ] `pytest -m security` (프롬프트 주입으로 인용 우회 시도)
+- [ ] 🥇 **실 DeepSeek 로 확인** — 인용 준수 · **지어낸 근거 0건**
+- [ ] 5.2·5.3 을 뮤테이션으로 확인 (검증기를 죽이면 빨개진다)
+- [ ] `pytest -m security` 통과
+- [ ] ⚠️ **`max_tokens` 를 확인하라**(`[[max-tokens-is-not-answer-length]]`) — 인용이 붙으면 응답이 길어진다.
+  분류용 상한이 판정 응답을 자르면 결과는 오류가 아니라 **빈 문자열**이라 조용하다
 
 ---
 
 ### Phase 6 — 배포 엔진 (P4)
 
 **Goal**: 선언이 대상 매장에 내려가고, 개정이 재승인으로 올라온다.
-**Status**: Pending · **선행 Phase 5**
+**Status**: Pending · **선행 Phase 5** · 추정 8~12h
 
 #### RED
+
 - [ ] **6.1** 버전 증가 + 대상 선정 + 발효 예약이 한 벌로 돈다
-- [ ] **6.2** 진행 중 세션이 `in_flight_policy` 대로 처리된다 (유지 | 전환)
-- [ ] **6.3** 🔴 **문서 개정 시 영향받는 선언 항목이 지목된다** (`excerpt_hash` 대조)
-- [ ] **6.4** 배포는 admin 권한 — 비-admin 거부 (`distribute_manual` 의 기존 단언 승계)
-- [ ] **6.5** 🔒 `recompute` 가 영향 계산을 다시 돌린다 (단가 변경 → 전 매장 마진)
+  - 파일: `test/integration/test_declaration_distribution.py`
+  - ```python
+    def test_distribution_bumps_version_and_pins_targets(): ...
+    def test_effective_from_in_the_future_does_not_apply_yet(): ...
+    ```
+- [ ] **6.2** 진행 중 세션이 `in_flight_policy` 대로 처리된다
+  - ```python
+    def test_in_flight_sessions_keep_the_old_version_when_policy_is_keep(): ...
+    def test_in_flight_sessions_switch_when_policy_is_switch(): ...
+    ```
+  - 🥇 **둘 다 옳은 답이 있는 상황이다** — 위생 점검은 유지가 맞고 법령 변경은 전환이 맞다. 선언이 정한다
+- [ ] **6.3** 🔴 **문서 개정 시 영향받는 선언 항목이 지목된다**
+  - ```python
+    def test_document_revision_flags_items():
+        """excerpt_hash 가 달라진 span 을 참조하는 항목이 재승인 대기로 올라온다."""
+    def test_unaffected_items_are_not_flagged():
+        """같은 문서의 다른 페이지만 바뀌면 그 항목은 건드리지 않는다."""
+    ```
+  - 🥇 두 번째 단언이 없으면 **문서를 고칠 때마다 전 항목이 재승인 대기**가 되고, 그러면 아무도 안 본다
+- [ ] **6.4** 배포는 admin 권한 — 비-admin 거부
+  - ```python
+    @pytest.mark.security
+    def test_non_admin_cannot_distribute():
+        """distribute_manual 의 authorize_tool_for_role(actor.role, 'commit') 규율을 승계."""
+    @pytest.mark.security
+    def test_cannot_distribute_into_another_tenant(): ...
+    ```
+- [ ] **6.5** 도달 확인이 남는다
+  - ```python
+    def test_distribution_records_reach_per_store():
+        """분쟁 시 '언제 누구에게 닿았나' 를 답할 행이 생긴다."""
+    ```
 
 #### GREEN
+
 - [ ] **6.6** `src/application/use_cases/distribute_declaration.py` — `distribute_manual` 승격·확장
+  - ```python
+    @dataclass(frozen=True)
+    class DistributionResult:
+        new_version: int
+        targets: tuple[str, ...]
+        effective_from: datetime
+        in_flight_policy: Literal["keep", "switch"]
+
+    def distribute_declaration(
+        *, actor: Any, plan: WorkPlan, target_store_ids: Sequence[str],
+        effective_from: datetime, in_flight_policy: Literal["keep", "switch"] = "keep",
+        repo: WorkPlanRepositoryPort, clock: ClockPort,
+    ) -> DistributionResult:
+        """본사 선언을 대상 매장에 내린다. RBAC commit 게이트 + append-only 버전 증가."""
+    ```
+  - 🔒 **`REVOKE UPDATE` 를 존중한다** — 새 행을 넣지, 기존 행을 고치지 않는다
+  - ⚠️ **`distribute_manual.py` 를 지우지 말고 남긴다** — 그것을 부르는 테스트가 있고,
+    지우면 그 테스트가 사라져 **삭제가 초록으로 보인다**
 - [ ] **6.7** 마이그레이션 `0101_declaration_distribution.sql`
+  - ```sql
+    -- PLAN_61 Phase 6: 배포 대상·발효·도달.
+    CREATE TABLE declaration_distributions (
+      tenant_id uuid NOT NULL REFERENCES tenants(id),
+      distribution_id uuid NOT NULL,
+      template_id uuid NOT NULL,
+      template_version integer NOT NULL,
+      effective_from timestamptz NOT NULL,
+      in_flight_policy text NOT NULL CHECK (in_flight_policy IN ('keep','switch')),
+      distributed_by text NOT NULL CHECK (btrim(distributed_by) <> ''),
+      distributed_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (tenant_id, distribution_id),
+      FOREIGN KEY (tenant_id, template_id, template_version)
+        REFERENCES operation_templates(tenant_id, template_id, version)
+    );
+    CREATE TABLE declaration_distribution_targets (
+      tenant_id uuid NOT NULL,
+      distribution_id uuid NOT NULL,
+      store_id uuid NOT NULL,
+      reached_at timestamptz NULL,          -- 도달 확인 (분쟁 시 증거)
+      PRIMARY KEY (tenant_id, distribution_id, store_id),
+      FOREIGN KEY (tenant_id, distribution_id)
+        REFERENCES declaration_distributions(tenant_id, distribution_id),
+      FOREIGN KEY (tenant_id, store_id) REFERENCES stores(tenant_id, id)
+    );
+    -- 재승인 대기 — 문서 개정이 만든다.
+    CREATE TABLE standard_revision_reviews (
+      tenant_id uuid NOT NULL REFERENCES tenants(id),
+      review_id uuid NOT NULL,
+      template_id uuid NOT NULL,
+      template_version integer NOT NULL,
+      item_id text NOT NULL,
+      doc_id text NOT NULL,
+      old_excerpt_hash text NOT NULL CHECK (old_excerpt_hash ~ '^[0-9a-f]{64}$'),
+      new_excerpt_hash text NOT NULL CHECK (new_excerpt_hash ~ '^[0-9a-f]{64}$'),
+      state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','accepted','rejected')),
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (tenant_id, review_id)
+    );
+    -- RLS 3종 (위 패턴과 동일).
+    ```
 
 #### REFACTOR
-- [ ] **6.8** ⚠️ 버전 로직 세 벌(`OperationTemplate`·`DelegationPolicyVersion`·`model_versions`) 중
-  **이 계획 범위 안의 것만** 흡수. 나머지는 §9 후속 C
+- [ ] **6.8** ⚠️ 버전 로직 **이 계획 범위 안의 것만** 흡수. `model_versions` 는 건드리지 않는다
+  - 🔴 `model_versions` 의 `executable_digest` 핀은 로컬 데모·리허설이 의존한다.
+    건드리면 증상이 **"집행 연결이 열리지 않았습니다"** 로 나와 원인을 안 닮는다
+
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && uv run pytest test/integration test/security -k "distribut or standard_revision" > /tmp/p6.txt 2>&1; echo "EXIT=$?"; tail -30 /tmp/p6.txt
+```
 
 #### Quality Gate
-- [ ] 도달 확인이 남는다 (분쟁 시 증거) · cross-tenant 배포 불가
-- [ ] `pytest test/integration test/security`
+- [ ] 도달 확인이 남는다 · cross-tenant 배포 불가
+- [ ] 6.3 의 **두 단언 모두** 통과 (지목 + 지목 안 함)
+- [ ] `REVOKE UPDATE` 가 유지된다 (뮤테이션: UPDATE 를 시도하면 실패하는가)
 
 ---
 
 ### Phase 7 — 저작·추출·승급 표면
 
 **Goal**: 고객이 스스로 기준을 넣고, 판정 정확도를 보고 자율도를 조절한다.
-**Status**: Pending · **선행 D-1(기획) · Phase 6**
+**Status**: Pending · **선행 D-1(기획) · Phase 6** · 추정 12~20h
 
 🔴 **이 Phase 는 사람 결정을 기다린다.** 저작 화면의 정보구조는 기획 몫이고,
 그 결정 없이 만들면 `test_operation_authoring_surface_gap.py` 가 등재한 이유를 어긴다.
 
+⚠️ **7.3(승급 표면)은 D-1 과 독립이다** — 먼저 할 수 있다.
+
 #### RED
+
 - [ ] **7.1** 저작 화면이 `POST /v1/operations/templates` 를 부른다
-  - 🔒 이 순간 `test_operation_authoring_surface_gap.py` 가 **빨개진다** — 등재를 지우는 것이 이 작업의 일부다
+  - 🔴 **이 순간 `test/harness/test_operation_authoring_surface_gap.py` 가 빨개진다.**
+    등재를 지우고 그 자리에 *"화면이 존재하고 이 엔드포인트를 부른다"* 단언을 넣는 것이 **이 작업의 일부**다
+  - 🔒 **공백 등재를 지우기 전에 대체 단언을 먼저 넣는다** — 순서가 반대면 그 사이에 센서가 없다
 - [ ] **7.2** agent 가 문서에서 선언 **초안**을 만들고, 못 뽑은 것을 **못 뽑았다고 표시**한다
-- [ ] **7.3** 승급 검토함이 실 API 를 부른다 — fixture 상수가 아니다
-  - 🔴 현재 `web/app/api/dashboard/route.ts:68` 의 `pending_promotion_count` 는 **E2E fixture 안의 상수**다
+  - 파일: `test/unit/agents/test_declaration_drafting.py`
+  - ```python
+    def test_draft_extracts_items_with_spans():
+        """초안 항목이 StandardSpan 을 달고 나온다."""
+    def test_unextractable_fields_are_marked_not_guessed():
+        """기한을 못 찾으면 None + 사유. 그럴듯한 값을 지어내지 않는다."""
+    ```
+  - 🥇 두 번째가 핵심이다. **지어낸 기한은 틀린 기한보다 나쁘다** — 사람이 검토를 건너뛰게 만든다
+- [ ] **7.3** 승급 검토함이 **실 API** 를 부른다 — fixture 상수가 아니다
+  - 파일: `web/app/api/promotions/route.test.ts` · `e2e/tests/promotions.spec.ts`
+  - 🔴 현재 `web/app/api/dashboard/route.ts:68` 의 `pending_promotion_count` 는 **E2E fixture 안의 상수**다.
+    화면이 그것을 읽으면 언제나 `1` 이고, 그 `1` 은 **아무것도 뜻하지 않는다**
 
 #### GREEN
+
 - [ ] **7.4** `web/app/api/promotions/` BFF + 승급 검토 화면
-- [ ] **7.5** 저작 화면 (D-1 확정 후)
+  - 백엔드 실재: `POST /promotions` · `GET /promotions` · `POST /{id}/decision` · `POST /{id}/canary`
+    (`src/infrastructure/api/eval_promotion.py`)
+  - ⚠️ **메서드·파라미터 위치를 `GET /openapi.json` 으로 확인하고 쓴다** — 짐작하면 405/422 가 나오고
+    그것을 배선 결함으로 오독하기 쉽다
+- [ ] **7.5** 저작 화면 (**D-1 확정 후**)
 - [ ] **7.6** `src/application/use_cases/draft_declaration_from_document.py`
 
+#### 실행
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs
+```
+🔴 **공용 UI 를 바꿨으면 스위트가 셋 다 낡는다:**
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:test
+```
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:live
+```
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
+```
+⚠️ `e2e:live`·`e2e:demo`·`e2e:qa` 는 **CI 에 없다** — 손으로 부르지 않으면 영원히 조용하다.
+선행 조건은 `AGENTS.md §E`·`§B` 에 있다.
+
 #### Quality Gate
-- [ ] 공백 등재 센서 교체 완료
-- [ ] `pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs`
-- [ ] `pnpm run e2e:test` · 🔴 **`e2e:live`·`e2e:demo`·`e2e:qa` 도** (공용 UI 변경 — 스위트 셋이 함께 낡는다)
+- [ ] 공백 등재 센서 **교체 완료** (지우기 전에 대체 단언이 초록)
+- [ ] 웹 유닛 + `node --test` `.mjs` (vitest 가 안 집는다 — 따로 부른다)
+- [ ] `pnpm run e2e:test` · `e2e:live` · `e2e:demo`
+- [ ] 새 표면을 만들었으면 `e2e/tests/readable-surfaces.spec.ts` 목록에 **한 줄 더한다**
 
 ---
 
@@ -408,13 +1191,21 @@ Phase 0~6 은 외부 자원·사람 결정 없이 진행 가능하다.
 | # | 리스크 | 확률 | 영향 | 완화 |
 |---|---|---|---|---|
 | R-1 | 🔴 **Phase 0.2 가 깨진다** — 계약 변경이 진행 중 run 을 죽인다 | 중 | 높 | Phase 0 에서 먼저 잰다. 깨지면 binding 을 **별도 테이블**로 빼고 run 은 참조만 |
-| R-2 | `store_id` nullable 이 **RLS 술어를 조용히 넓힌다** | 중 | **매우 높** | Phase 1.3 을 security 마커로 · 뮤테이션 필수 · cross-tenant 침투 테스트 |
-| R-3 | `P2` 가 엔진에 안 맞는다 | 중 | 중 | Phase 3.6 Exit 에서 판정하고 나눈다. 나누는 비용이 합치는 비용보다 싸다 |
-| R-4 | **판정 확대가 환각을 함께 넓힌다** | 중 | 높 | 인용 검증기를 **같은 커밋에**(5.2·5.3·5.7). 없으면 봉인을 풀지 않는다 |
-| R-5 | D-1(기획)이 오래 걸려 Phase 7 이 멈춘다 | 높 | 중 | Phase 0~6 이 **D-1 과 독립**이도록 잘랐다. 저작은 그동안 API 직접 호출로 시드 |
-| R-6 | 버전 로직 통합이 **다른 계획의 소비자를 깨뜨린다** | 중 | 중 | Phase 6.8 을 범위 안으로 한정. `model_versions` 는 건드리지 않는다 |
-| R-7 | 🔴 **작업 트리를 다른 세션과 공유 중** | 높 | 중 | 부분 커밋(`git commit -F msg -- <경로>`) · **`git checkout` 절대 금지** |
-| R-8 | 마이그레이션 후 `storeos_live`·`storeos_dev` 를 안 돌려 E2E 가 조용히 깨진다 | 높 | 중 | Phase 종료마다 두 DB 재migrate (AGENTS.md §E) |
+| R-2 | `store_id` nullable 이 **RLS 술어를 조용히 넓힌다** | 중 | **매우 높** | 1.3 을 `security` 마커로 · **뮤테이션 필수** · 침투 테스트 |
+| R-3 | `content_sha256` 이 바뀌어 기존 행의 CHECK·UNIQUE 가 깨진다 | 중 | 높 | 1.5 에 해시 회귀 단언. 매장 행은 지금 규칙 그대로 |
+| R-4 | `P2` 가 엔진에 안 맞는다 | 중 | 중 | 3.6 Exit 에서 판정하고 나눈다. 나누는 비용이 합치는 비용보다 싸다 |
+| R-5 | **판정 확대가 환각을 함께 넓힌다** | 중 | 높 | 5.2·5.3·5.9 를 **같은 커밋에**. 없으면 봉인을 풀지 않는다 |
+| R-6 | 4.6 이 `AutomationProvisioner` 를 조용히 죽인다 | 중 | 높 | `capability` 를 남긴다 · 4.3 하위호환 단언 |
+| R-7 | D-1(기획)이 오래 걸려 Phase 7 이 멈춘다 | 높 | 중 | Phase 0~6 이 **D-1 과 독립**이도록 잘랐다. 7.3 도 독립 |
+| R-8 | 🔴 **작업 트리를 다른 세션과 공유 중** | 높 | 중 | 부분 커밋(`git commit -F msg -- <경로>`) · **`git checkout`/`git restore` 절대 금지** |
+| R-9 | 마이그레이션 후 `storeos_live`·`storeos_dev` 를 안 돌려 E2E 가 조용히 깨진다 | 높 | 중 | Phase 종료마다 두 DB 재migrate (아래) |
+
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/migrate_storeos.py
+```
+```bash
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/migrate_storeos.py
+```
 
 ---
 
@@ -423,33 +1214,33 @@ Phase 0~6 은 외부 자원·사람 결정 없이 진행 가능하다.
 | Phase | 되돌리는 법 |
 |---|---|
 | 0 | 측정만 — 되돌릴 것 없음 |
-| 1 | 마이그레이션 역방향(`store_id` NOT NULL 복원). **브랜드 선언 행이 있으면 먼저 매장으로 전개** |
-| 2 | 컬럼은 additive — 코드만 revert 하면 기존 경로가 그대로 돈다 |
-| 3 | 엔진은 신규 파일. `evaluate_manual_check` 이관을 되돌리면 이전 경로 복원 |
-| 4 | 🔴 **가장 비싼 롤백.** binding 필드를 optional 로 두어 없이도 돌게 만든다 — 그래야 되돌릴 수 있다 |
-| 5 | 인용 검증기를 끄면 이전 판정으로. **검증기는 남긴다** |
-| 6 | 배포 use case 는 신규 — 조립에서 빼면 된다 |
-| 7 | 화면 제거. API 는 남는다 |
+| 1 | 역방향 마이그레이션(PK 복원 + `store_id` NOT NULL). 🔴 **브랜드 행이 있으면 먼저 매장으로 전개**하고 되돌린다 |
+| 2 | 컬럼은 additive — 코드만 되돌리면 기존 경로가 그대로 돈다 |
+| 3 | 엔진은 신규 파일. 3.5 이관만 되돌리면 이전 판정 경로 복원 |
+| 4 | 🔴 **가장 비싼 롤백.** `workflow` 를 optional 로 둔 것이 곧 롤백 경로다 — 조립에서 주입만 빼면 된다 |
+| 5 | 인용 검증기를 끄면 이전 판정으로. **검증기 자체는 남긴다** |
+| 6 | 배포 use case 는 신규 — 조립에서 빼면 된다. 테이블은 남겨도 무해 |
+| 7 | 화면 제거. API 는 남는다. 🔴 **공백 등재 센서를 되살린다** |
 
 🔒 **모든 Phase 에서 `git checkout`/`git restore` 금지.** 이 레포는 그 명령으로 미커밋 세션 작업 전부를
-잃은 적이 있다. 되돌림은 원본 바이트를 변수에 담았다가 되쓰거나 파일 단위 revert 로 한다.
+잃은 적이 있다. 되돌림은 원본을 변수에 담았다가 되쓰거나 파일 단위 revert 로 한다.
 
 ---
 
 ## 8. Progress Tracking
 
-| Phase | 상태 | % |
-|---|---|---|
-| Phase 0 접합부 검증 | Pending | 0% |
-| Phase 1 선언 층위 | Pending | 0% |
-| Phase 2 스키마 확장 | Pending | 0% |
-| Phase 3 엔진 노드 | Pending | 0% |
-| Phase 4 run 계약 | Pending | 0% |
-| Phase 5 기준 링크·판정 | Pending | 0% |
-| Phase 6 배포 엔진 | Pending | 0% |
-| Phase 7 표면 | Pending (D-1 대기) | 0% |
+| Phase | 무엇 | 상태 | % | 선행 |
+|---|---|---|---|---|
+| 0 | 접합부 검증 | Pending | 0% | — |
+| 1 | 선언 층위 | Pending | 0% | 0.1 |
+| 2 | 스키마 확장 | Pending | 0% | 1 |
+| 3 | 엔진 노드 | Pending | 0% | 2 |
+| 4 | run 계약 | Pending | 0% | 0.2 · 3 |
+| 5 | 기준 링크·판정 | Pending | 0% | 0.3 · 4 |
+| 6 | 배포 엔진 | Pending | 0% | 5 |
+| 7 | 저작·추출·승급 | Pending | 0% | **D-1** · 6 |
 
-**Overall: 0%**
+**Overall: 0%** · 추정 합계 **62~100h**
 
 ---
 
@@ -458,33 +1249,76 @@ Phase 0~6 은 외부 자원·사람 결정 없이 진행 가능하다.
 | # | 무엇 | 왜 밖인가 |
 |---|---|---|
 | **A** | `P5` 통신 엔진 — 공문·클레임·설문·법정통지 | 통째로 신설. 값이 두 겹(운영 + **법적 증거**)이라 독립 계획이 맞다 |
-| **B** | 문서 → 선언 **완전 자동 추출** | Phase 7.2 는 초안까지. 정확도를 재는 eval 이 선행 |
-| **C** | 버전 로직 나머지 통합 (`model_versions` 등) | Phase 6.8 범위 밖. 기능을 막지 않는다 |
-| **D** | `P9` 인과 사슬 · `P11` POS 인입 | 엔진과 독립. 각각 `INT-04` · `D6`(사람 결정) |
+| **B** | 문서 → 선언 **완전 자동 추출** · 시점 검색 fallback | Phase 7.2 는 초안까지. 정확도를 재는 eval 이 선행 |
+| **C** | 버전 로직 나머지 통합 (`model_versions` 등) | Phase 6.8 범위 밖. 기능을 막지 않고, 건드리면 로컬 데모가 깨진다 |
+| **D** | `P9` 인과 사슬 · `P11` POS 인입 | 엔진과 독립 |
 | **E** | 79개 업무의 나머지 인스턴스 선언 | 엔진이 선 뒤 **데이터 작업**이 된다 — 코드가 아니다 |
 
 ---
 
 ## 10. Notes & Learnings
 
-> 착수 후 여기에 배운 것을 남긴다. 특히 **틀린 전제**를 지우지 말고 정정으로 남긴다.
+> 착수 후 여기에 배운 것을 남긴다. 특히 **틀린 전제**를 지우지 말고 **정정으로** 남긴다.
 
-- **(착수 전)** 이 계획의 가장 큰 발견은 *"없다"* 가 아니라 **"설계는 있는데 배선이 없다"** 였다.
+- **(착수 전, 2026-08-31)** 이 계획의 가장 큰 발견은 *"없다"* 가 아니라 **"설계는 있는데 배선이 없다"** 였다.
   `Manual`(본사 층위) · `distribute_manual` · `Recipe`+`Ingredient` 가 전부 도메인에 실재하고
-  테이블·API·호출자만 0건이다. **원래 설계가 옳았고 구현이 좁게 갔다** — 그래서 Phase 1 은
+  테이블·API·`src/` 호출자만 0건이다(전수 grep). **원래 설계가 옳았고 구현이 좁게 갔다** — Phase 1 은
   신설이 아니라 **복원**이다.
-- **(착수 전)** `test_operation_authoring_surface_gap.py` 가 이 공백을 이미 등재해 두었다.
-  공백을 문서가 아니라 단언으로 적어 둔 것이 실제로 값을 했다 — 이 계획이 그 센서를 빨갛게 만드는 것이
-  Phase 7 의 Exit 다.
+- **(착수 전)** `test_operation_authoring_surface_gap.py` 가 이 공백을 **이미 등재**해 두었다.
+  공백을 문서가 아니라 단언으로 적어 둔 것이 값을 했다 — 이 계획이 그 센서를 빨갛게 만드는 것이 Phase 7 의 Exit 다.
+- **(착수 전)** `store_id` nullable 을 *"위험한 미지"* 로 적었다가, `automation_registry` 가 **이미 그렇게 하고 있는 것**을
+  발견해 §2.4 를 다시 썼다. 복합 FK 는 `MATCH SIMPLE` 이라 문제가 아니고, **진짜 문제는 PK 와 UNIQUE** 였다.
+  🥇 *"레포에 선례가 있는가"* 를 먼저 묻는 것이 설계 시간을 줄인다.
+- **(착수 전)** 이 문서의 좌표 14건을 실물에 대조했고 **셋이 틀렸다**(`1_440` 의 언더스코어 · `manual.py` · `recipe.py`).
+  내용은 맞고 라인만 어긋났지만, 계획서를 보고 따라갈 좌표라 *"없다"* 로 읽히면 진단 전체가 의심받는다.
 
 ---
 
-## 부록. 근거 문서
+## 부록 A. 근거 문서
 
 | 문서 | 무엇 |
 |---|---|
-| `docs/specs/SSOT_제품정의.md` | 제품 정의·페르소나·승인 3단계 |
-| `docs/specs/내가게매니저_제품SPEC_v1.0.md` §5·§15 | `MutabilityTier` · `AutonomyLevel` · eval→promotion |
-| `docs/plans/PLAN_03_cap_EXE-01.md` Phase 3·4 | 판정 경로 · `distribute_manual` 원설계 |
+| `docs/specs/SSOT_제품정의.md` | 제품 정의·페르소나·승인 3단계·화면 인벤토리 |
+| `docs/specs/내가게매니저_제품SPEC_v1.0.md` §5·§15 | `MutabilityTier` · `AutonomyLevel` · `ActionRiskTier` · eval→promotion |
+| `docs/plans/PLAN_03_cap_EXE-01.md` Phase 3·4 | 판정 경로 · `distribute_manual` **원설계** |
+| `docs/plans/PLAN_40` F02 P2–P4 | `operation_templates` 계약의 출처 |
 | `docs/plans/PLAN_60_production_transition.md` | 런타임 기준선 · U1~U8 |
-| `docs/HARNESS_PROTOCOL.md` | TDD 사이클 · 품질게이트 · Clean Arch 강제 |
+| `docs/HARNESS_PROTOCOL.md` | TDD 사이클 · 품질게이트 · Clean Arch 강제 · 다음 작업 찾기 4단계 |
+| `TESTING.md` | 마커 의미 · RED 인벤토리 정본 |
+| `AGENTS.md` §B·§D·§E | 테스트 트리거 · 로컬 실 DB · 실 백엔드 E2E 선행 조건 |
+
+## 부록 B. 이 계획이 만드는 파일
+
+| 종류 | 경로 | Phase |
+|---|---|---|
+| 마이그레이션 | `0097_work_plan_scope.sql` | 1 |
+| | `0098_work_plan_options.sql` | 2 |
+| | `0099_automation_workflow_key.sql` | 4 |
+| | `0100_standard_links.sql` | 5 |
+| | `0101_declaration_distribution.sql` | 6 |
+| 도메인 | `src/domain/entities/work_plan.py` | 1 |
+| | `src/domain/services/work_plan_expansion.py` | 2 |
+| | `src/domain/entities/judge_result.py` | 5 |
+| 포트 | `src/domain/interfaces/ports/sense.py` (`WorkflowBinding` 추가) | 4 |
+| use case | `src/application/use_cases/resolve_work_plan.py` | 1 |
+| | `src/application/use_cases/judge_against_standard.py` | 5 |
+| | `src/application/use_cases/distribute_declaration.py` | 6 |
+| | `src/application/use_cases/draft_declaration_from_document.py` | 7 |
+| 인프라 | `src/infrastructure/agents/work_engine.py` | 3 |
+| 웹 | `web/app/api/promotions/` | 7 |
+| 테스트 | `test/integration/test_work_plan_scope_migration_pg.py` | 0 |
+| | `test/integration/test_run_context_checkpoint_compat.py` | 0·4 |
+| | `test/integration/test_okf_manual_ingest.py` | 0 |
+| | `test/unit/domain/test_work_plan_scope.py` | 1 |
+| | `test/security/test_work_plan_isolation.py` | 1 |
+| | `test/unit/domain/test_work_plan_expansion.py` | 2 |
+| | `test/e2e/test_work_engine_three_patterns.py` | 3 |
+| | `test/security/test_work_engine_authority.py` | 3 |
+| | `test/unit/domain/test_workflow_binding.py` | 4 |
+| | `test/integration/test_automation_registry_workflow_key.py` | 4 |
+| | `test/unit/domain/test_standard_span.py` | 5 |
+| | `test/unit/agents/test_judge_citation.py` | 5 |
+| | `test/security/test_judge_injection.py` | 5 |
+| | `test/integration/test_declaration_distribution.py` | 6 |
+| | `test/unit/agents/test_declaration_drafting.py` | 7 |
+| | `e2e/tests/promotions.spec.ts` | 7 |
