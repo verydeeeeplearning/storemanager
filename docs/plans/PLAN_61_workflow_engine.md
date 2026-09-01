@@ -161,7 +161,7 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && ls src/infrastructure/persis
 | P8 | 증거 편성 | 흩어진 기록을 목적에 맞게 한 묶음으로 만든다 | ✅ 지원사업 준비실이 정본 | 건드리지 않는다 |
 | P9 | 신호 진단 | 여러 축의 신호를 합쳐 이상을 찾고 왜인지까지 만든다 | ◐ 감지는 있고 인과가 없다 | 범위 밖 — §9 D |
 | P10 | 승인된 집행 | 승인한 것만, 정확히 한 번 내보내고 결과를 되읽는다 | ✅ 돈다 | 🔒 **커널 — 무변경** |
-| P11 | 외부 인입 | 밖에서 오는 사실을 받아 정규화하고 중복 없이 저장한다 | ◐ POS 가 없다 | 범위 밖 — §9 D |
+| P11 | 외부 인입 | 밖에서 오는 사실을 받아 정규화하고 중복 없이 저장한다 | ◐ POS 가 없다 → 🔴 **틀렸다 · §10 정정(2026-09-01)** | 범위 밖 — §9 D |
 
 🥇 **패턴은 합성된다.** 신규 출점은 `P3`(단계) + `P2`(인허가 기한) + `P5`(본사 통보)다 — `P3` 하나를 열면
 그 위에 얹히는 업무가 여럿 함께 열린다. 다만 합성은 **직접 호출이 아니라 이벤트로** 잇는다(§2.5).
@@ -3011,3 +3011,58 @@ Phase 9 를 닫으며 이 공백을 *"어느 권한으로 만드는가를 정해
 
 ⚠️ 자동화 run 은 주체가 달라 **정책 스냅샷이 다르다** — 그래서 통합(claim 가능한가)과
 라이브(엔진까지 가는가)를 **둘 다** 남겼다([[fakes-cannot-say-it-runs]]).
+
+---
+
+### 🔴 정정 — §1.4 패턴 지도의 `P11` 이 틀렸다 (2026-09-01)
+
+표는 `P11 외부 인입` 을 **"◐ POS 가 없다"** 로 적었다. **코드에 있다.** 문서 규약대로
+표를 덮어쓰지 않고 여기 남긴다 — *이 문서가 틀렸다는 사실 자체가 다음 사람에게 필요하다.*
+
+#### 실측한 것 (파일 존재가 아니라 동작으로)
+
+| 조각 | 실측 |
+|---|---|
+| 라우트 | `GET /v1/pos/connections` · `GET /v1/pos/events` · `POST /v1/pos/webhooks/{tenant_id}/{connection_id}` |
+| 마운트 | `main.py` 에서 **플래그 없이 무조건** `include_router` |
+| 서명 | `X-POS-Signature` · `X-POS-Event-Id` · `X-POS-Occurred-At` · 비밀은 `POS_SECRET_REFS_JSON` |
+| 조립 | `build_pos_webhook_service()` — DSN 없으면 `None` 이고 라우트는 **503 fail-closed** |
+| 정규화·적재 | 벤더 payload 를 `SaleBatch` 로 접어 저장(`ingest_sales.py`) |
+| 테스트 | `test_pos_webhook_api_pg` · `test_pos_sales_driver` · `test_ingest_sales_from_source` → **11 passed / 1 skipped** |
+
+#### ⚠️ 그래도 "돈다" 는 아니다 — 남은 것은 코드가 아니라 계약이다
+
+빠진 것은 **실 벤더 연결**(자격증명·POS 사업자 계약)이고 그 소유자는 `PLAN_02`·`PLAN_37`
+이다. 이 레포가 반복해서 당한 구분이다([[wiring-exists-vs-wiring-runs]]) —
+**"없다" 와 "안 돈다" 는 다르고**, 전자로 적으면 다음 사람이 이미 있는 것을 다시 만든다.
+
+🥇 **왜 이 오류가 생겼나.** §1.4 의 "현 상태" 열은 **계획 수립 시점**에 쓴 스냅샷인데
+열 이름이 *현재형*이라 언제까지나 참인 것처럼 읽힌다. Phase 0~9 를 지나며 `P1`~`P4` 도
+같은 이유로 낡았다 — 아래가 2026-09-01 실측이다:
+
+| # | 표가 적은 것 | 실측 |
+|---|---|---|
+| P1 | 주기가 `open`·`close` 뿐 | `Recurrence` **6종** + `_recurrence_anchor_day` 5분기 |
+| P2 | MON-03 만 · 일반화 필요 | `TriggerKind.DEADLINE` + `lead_days` + `_lead_day_occurrences` |
+| P3 | ✕ 없다 | `depends_on`→`blocked_by` · `Anchor.BACKWARD` (target_date 강제) · 순환 검증 |
+| P4 | ⬚ 설계만 있다 | `distribute_declaration.py` + `0105` + 테스트 3 |
+
+#### 🔒 `pattern_id` 는 라벨이지 분기가 아니다 — 헷갈리기 쉬워 적어 둔다
+
+`WorkflowBinding.pattern_id` 를 읽는 production 코드는 **검증·직렬화·생성자뿐**이고
+엔진 9노드는 그것을 **보지 않는다.** 이는 결함이 아니라 **Q1 결정**(*"P1·P3 을 한 엔진 +
+옵션으로"*)의 귀결이다 — 동작을 가르는 것은 라벨이 아니라 선언의 옵션이고, 실제 분기는
+`work_plan_expansion.expand()` 가 `recurrence`·`lead_days`·`anchor`·`depends_on` 으로 한다.
+
+⚠️ **부작용 하나**: 분기하는 곳이 없으므로 파생 규칙이 틀려도 **아무것도 깨지지 않는다.**
+`test/unit/domain/test_workflow_pattern.py` 9건이 그것을 붙잡는 유일한 장치다.
+
+#### 정리 — 11 패턴을 세 갈래로 읽는다
+
+```
+P1·P2·P3                     한 엔진 + 선언 옵션   (모듈이 아니다 — 의도된 설계)
+P4·P6·P7·P8·P10·P11          독립 서브시스템        (이 계획 이전부터 실재)
+P5 · P9(인과)                부재                   (§9 후속 A·D — 명시적 범위 밖)
+```
+
+**11 중 9 가 코드로 실재**하고, 이 계획이 실제로 움직인 것은 `P1`~`P4` 넷이다.
