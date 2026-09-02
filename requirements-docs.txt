@@ -1,4 +1,0 @@
-# 핸드북 학습 사이트(MkDocs) 의존성 — 로컬 열람용.
-#   pip install -r requirements-docs.txt
-#   mkdocs serve   # → http://127.0.0.1:8000
-mkdocs-material>=9.5

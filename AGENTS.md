@@ -213,7 +213,7 @@ dev 서버가 아예 못 뜨고 `Timed out waiting 120000ms from config.webServe
 `web/.next` 를 지우고 다시 만든다.
 
 **에이전트 트리거 (슬래시 커맨드/프롬프트):**
-- `/e2e-plan <flow|설명>` — 계획서 생성 · `/e2e-gen <spec>` — spec 생성 · `/e2e-heal [test|PR|run-url]` — 실패 수정 · `/e2e-bootstrap` — 최초 부트스트랩
+- `/e2e-plan <flow|설명>` — 계획서 생성 · `/e2e-gen <spec>` — spec 생성 · `/e2e-heal [test|PR|run-url]` — 실패 수정
 
 ### B. 백엔드 Agent Kernel 테스트 (pytest) — PLAN_01·06 + 각 capability Phase 5
 **결정론적 트리거 (repo 루트에서):**
