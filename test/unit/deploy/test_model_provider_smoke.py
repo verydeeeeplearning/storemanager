@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import scripts.smoke_model_providers as smoke
+import scripts.checks.smoke_model_providers as smoke
 from src.domain.interfaces.ports import ModelUsage
 
 

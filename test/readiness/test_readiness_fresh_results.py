@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 import pytest
-import scripts.check_readiness_manifest as readiness_checker
+import scripts.checks.check_readiness_manifest as readiness_checker
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from scripts.check_readiness_manifest import (
+from scripts.checks.check_readiness_manifest import (
     check_readiness_manifest,
     fresh_results_from_junit,
     lab01_approval_results,

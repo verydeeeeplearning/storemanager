@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.migrate_storeos import migration_files
+from scripts.db.migrate_storeos import migration_files
 
 _MIGRATION = Path("src/infrastructure/persistence/migrations/0066_margin_observations.sql")
 

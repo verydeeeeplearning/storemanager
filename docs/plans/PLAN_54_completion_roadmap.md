@@ -83,7 +83,7 @@ E4b 재고·*발주* → `GET /v1/inventory/status`). 구현은 설계를 다 �
 
 **Exit** ✅ `pnpm run e2e:demo` → **44 passed**. 칠곡 63.1% / 광안 67.3% `complete`.
 
-🔴 **잔여 1건**: 백업 PDF 재생성(`node scripts/build_demo_backup.mjs`). 그 스크립트가
+🔴 **잔여 1건**: 백업 PDF 재생성(`node scripts/e2e/build_demo_backup.mjs`). 그 스크립트가
 다른 세션의 수정 중이라 실행하지 않았다.
 
 ### M1 — 보고, 따라가고, 숫자를 믿는다
@@ -532,10 +532,10 @@ C9 준비실 조사대상선택 — 이 실 PG 왕복으로 완주한다 ② 그
 | 묶음 | 제안 조항 | 판정 | 무엇으로 쟀나 |
 |---|---|---|---|
 | C9 지원사업 | ① 실 PG 완주 | ✅ 충족 | `test_grant_dossier_completion.py` — 목록→상세→준비시작→준비실→조치→조사대상선택을 `TestClient`+실 PG 로 완주, 뮤테이션이 필터 근거(`state='matched_candidate'`)까지 정정했다 |
-| C9 지원사업 | ② 브라우저 완주 | ✅ **충족(2026-08-24 보강)** | `e2e/live/tests/11-grants.spec.ts` — `scripts/live_e2e_seed_grant.py`로 `grants_catalog`를 심고 목록→상세→"동의하고 시작"(한 클릭이 `POST /api/consents`+`POST .../dossiers`를 순서대로 두드림)→준비실 자동이동→"준비 중단하기"를 실 브라우저로 완주, `probeGrants()`가 `grant_dossier_cases.state='cancelled'`를 되읽어 확인한다(1 passed) |
+| C9 지원사업 | ② 브라우저 완주 | ✅ **충족(2026-08-24 보강)** | `e2e/live/tests/11-grants.spec.ts` — `scripts/seed/live_e2e_seed_grant.py`로 `grants_catalog`를 심고 목록→상세→"동의하고 시작"(한 클릭이 `POST /api/consents`+`POST .../dossiers`를 순서대로 두드림)→준비실 자동이동→"준비 중단하기"를 실 브라우저로 완주, `probeGrants()`가 `grant_dossier_cases.state='cancelled'`를 되읽어 확인한다(1 passed) |
 | C9 지원사업 | ③ 운영 데이터 채움 | ⚠️ **코드는 착지, 배포는 미확인** | C9-7(`7a48608`)이 Dockerfile·Cloud Run Job·Scheduler·시크릿 매핑을 코드/IaC 로 다 놓았다. 그런데 실제 GCP 배포·`BIZINFO_CRTFC_KEY` 발급은 `PLAN_34` 소유의 별도 rollout 이고 아직 실행되지 않았다(`docs/operations/HANDOFF_20260819_GCP배포.md` 가 인입 워커 부재를 미해결 차단 ②로 등재) — 운영 `grants_catalog` 가 지금 몇 행인지는 **이 세션에서 직접 확인 못 했다**(hosted DB 접근 없음). HANDOFF 문서 근거로 0행일 개연성이 높다고만 적는다 |
 | C7 손님 접점 | ① 실 PG 완주 | ✅ **충족(2026-08-24 같은 날 이어서 — 연쇄 자체도 닫힘)** | `test_campaign_opportunity_api_pg.py`·`test_growth_api_pg.py` 가 각 라우트를 실 PG 로 개별 검증하던 데 더해, 새 `test_c7_segment_and_campaign_created_via_api_still_reach_a_real_opportunity_plan` 이 raw INSERT fixture 대신 `POST /customer-segments`→`POST /campaigns`→`POST .../plans` **3단 연쇄를 API 로만** 한 흐름에 태워 실 PG 로 완주시킨다(1 passed) |
-| C7 손님 접점 | ② 브라우저 완주 | ✅ **충족(2026-08-24 보강)** | `e2e/live/tests/10-campaigns.spec.ts` — `scripts/live_e2e_seed_campaign_opportunity.py`로 `recommend_campaign` 판정에 필요한 사실(menu_costs·sales·forecasts·inventory_*·consent_records·customer_profiles)을 심고, `CampaignPlanForm`의 "발송안 만들기" 한 클릭(세그먼트→캠페인초안→발송안 3단 연쇄)을 실 브라우저로 완주, `probeCampaigns()`가 세 표를 되읽어 확인한다(1 passed) |
+| C7 손님 접점 | ② 브라우저 완주 | ✅ **충족(2026-08-24 보강)** | `e2e/live/tests/10-campaigns.spec.ts` — `scripts/seed/live_e2e_seed_campaign_opportunity.py`로 `recommend_campaign` 판정에 필요한 사실(menu_costs·sales·forecasts·inventory_*·consent_records·customer_profiles)을 심고, `CampaignPlanForm`의 "발송안 만들기" 한 클릭(세그먼트→캠페인초안→발송안 3단 연쇄)을 실 브라우저로 완주, `probeCampaigns()`가 세 표를 되읽어 확인한다(1 passed) |
 
 **결론**: C9·C7 모두 **API 완주 + 브라우저 완주가 같은 세션에서 이어서 닫혔다**(①②
 둘 다 ✅). 남은 것은 C9 의 ③(운영 인입 파이프라인의 실제 GCP 배포)뿐이고, 그것은

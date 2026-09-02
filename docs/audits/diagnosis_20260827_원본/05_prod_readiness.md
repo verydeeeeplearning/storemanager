@@ -70,7 +70,7 @@ if prod and drive is None and deep_runtime is None:
 - 즉 실제 프로덕션 엔트리포인트를 통하는 한, 이 raise는 **env로 우회할 방법이 없는 무조건 실패**다. 실측(위 #14)으로 재현했다.
 - **테스트 스위트도 이 경로를 검증하지 않는다.** `test/unit/api/test_app.py`·`test_app_hardening.py`의 모든 `create_app(...)` 호출은 `readiness_probe=`·`tick_runner=` 등을 **항상 명시적으로 주입**한다 — "아무 인자 없이 `APP_ENV=prod`로 실제 조립되는" 경로를 통과시키는 테스트가 0건이다. `test_app_hardening.py:49`의 사람이 직접 남긴 주석: *"(APP_ENV 분기 마운트가 도입되면 prod 분기를 직접 토글하는 테스트로 강화한다.)"* — 이 정확한 공백을 이미 알고 있었다는 자기 증거다.
 - `build_authorized_tick_dispatcher`(:2192-2194)도 별도로 `sandbox_runtime is None`이면 prod에서 "production /tick requires the remote sandbox runtime"을 던진다 — `/tick`은 **(a) 실제 remote sandbox 서비스 (b) MON-03 Deep Agent 런타임 주입** 둘 다 필요한데, (b)를 주입하는 production 호출자가 코드베이스 어디에도 없다.
-- `build_automation_event_worker()`(`composition.py:443`)도 같은 패턴: 정의는 있지만 실제 호출자는 `scripts/seed_cheongsolro9_demo.py`(시연용 시드 스크립트) **하나뿐**이다. Cloud Scheduler·Cloud Run Job 등 운영 트리거가 이 함수를 부르는 자리는 0건 — "자율 자동화가 승인 요청을 만드는 경로" 자체가 프로덕션에 배선돼 있지 않다.
+- `build_automation_event_worker()`(`composition.py:443`)도 같은 패턴: 정의는 있지만 실제 호출자는 `scripts/seed/seed_cheongsolro9_demo.py`(시연용 시드 스크립트) **하나뿐**이다. Cloud Scheduler·Cloud Run Job 등 운영 트리거가 이 함수를 부르는 자리는 0건 — "자율 자동화가 승인 요청을 만드는 경로" 자체가 프로덕션에 배선돼 있지 않다.
 - `backend-deploy.yml`이 실제로 주입하는 `runtime_env`(§4에서 원문 확인)에도 결제 게이트웨이나 `deep_agent_runtime`에 대응하는 변수가 전혀 없다 — 즉 실제 배포가 이 지점까지 갔다면 **파이프라인 자체도** 이 두 크래시를 피할 방법이 없었다.
 
 ### 1.2 나머지 `_is_prod()`/`APP_ENV` 게이트 전수 (정적 확인, `composition.py` 기준)
@@ -135,7 +135,7 @@ PYTEST_EXIT=0
   결과: RLS ENABLE(+FORCE) 대상 = 167개 (164개 추적 테이블 전부 + checkpoints/checkpoint_writes/checkpoint_blobs 3개)
   → 164개 추적 테이블 중 RLS 미적용 = 0개
   ```
-  마지막 3개(`checkpoints`·`checkpoint_writes`·`checkpoint_blobs`)는 LangGraph 체크포인터가 별도 스크립트(`scripts/setup_storeos_checkpointer.py`, `backend-deploy.yml`의 "Initialize LangGraph checkpointer schema and tenant RLS" 스텝)로 만드는 표라 `CREATE TABLE` 목록엔 없지만 같은 마이그레이션의 RLS 루프가 함께 처리한다 — 정합적이다.
+  마지막 3개(`checkpoints`·`checkpoint_writes`·`checkpoint_blobs`)는 LangGraph 체크포인터가 별도 스크립트(`scripts/db/setup_storeos_checkpointer.py`, `backend-deploy.yml`의 "Initialize LangGraph checkpointer schema and tenant RLS" 스텝)로 만드는 표라 `CREATE TABLE` 목록엔 없지만 같은 마이그레이션의 RLS 루프가 함께 처리한다 — 정합적이다.
 - **결론: 추적되는 164개 테이블 전부(100%) + 체크포인터 3개, 총 167개가 `ENABLE ROW LEVEL SECURITY`+`FORCE ROW LEVEL SECURITY` 문을 가진다.** 정책(`CREATE POLICY`) 자체도 리터럴 검색(58개 테이블에서 발견)과 같은 동적 루프 메커니즘(`0002_rls.sql`에서 `tenant_isolation`·`tenant_or_global_read`·`tenant_insert`·`tenant_update`·`tenant_delete` 정책을 같은 테이블 배열에 대해 `EXECUTE format('CREATE POLICY ... ON %I ...', t)`로 생성하는 것을 확인) 둘 다로 부여된다 — 나머지 110개도 이 공용 템플릿으로 정책을 받는 것으로 보이나, 정책의 **의미적 정확성**(각 정책의 USING/WITH CHECK 조건이 실제로 옳은가)까지는 SQL 텍스트 검사로 보증할 수 없다 — 그건 `test/security`의 469건이 행동으로 검증하는 영역이고 그건 GREEN이다.
 
 **테스트 표면(`/api/test/*`) prod 차단**
@@ -146,7 +146,7 @@ PYTEST_EXIT=0
   ```
   `web/app/api/test/seed/route.ts`도 동일 패턴(grep 확인). Next.js가 `next build`/`next start`에서 `NODE_ENV=production`을 자동 설정하므로 실제 프로덕션 빌드에서는 `E2E_MOCK` 값과 무관하게 404다.
 
-**`scripts/run_local_dev_api.py` — 인증 우회 스크립트가 배포 이미지·prod에 못 들어오는지**
+**`scripts/dev/run_local_dev_api.py` — 인증 우회 스크립트가 배포 이미지·prod에 못 들어오는지**
 - Dockerfile 확인: `deploy/api/Dockerfile`은 `scripts/`를 통째로 복사하지 않고 `bootstrap_storeos_runtime.py`·`contract_runtime_executable_digest.py`·`migrate_storeos.py`·`run_grants_ingest.py`·`setup_storeos_checkpointer.py`·`smoke_model_providers.py` 6개만 파일 단위로 COPY한다 — `run_local_dev_api.py`는 이 목록에 없다.
 - 조립 시점 거부: `build_local_dev_identity_resolver`/`build_local_dev_user_scope_resolver`가 `is_prod(env)`면 `LocalDevResolverInProduction`을 던진다.
 - 둘 다 `test/unit/test_local_dev_api_guard.py`(17개 테스트)로 고정돼 있고 **실행해 확인**:
@@ -184,7 +184,7 @@ PYTEST_EXIT=0
 
 **`backend-deploy.yml` 구조**
 - `on: workflow_dispatch`(수동 트리거 전용, push 자동 트리거 아님 — 과거 실행은 push로 찍혔지만 워크플로 정의 자체는 현재 `workflow_dispatch`만 — grep 확인 `on:\n  workflow_dispatch:`).
-- `gate` 잡 = `.github/workflows/backend-tests.yml`을 `uses:`로 재사용(reusable workflow call) — 전체 ruff/mypy/pytest(전체+security+readiness)+`scripts/check_readiness_manifest.py`가 배포 전 게이트.
+- `gate` 잡 = `.github/workflows/backend-tests.yml`을 `uses:`로 재사용(reusable workflow call) — 전체 ruff/mypy/pytest(전체+security+readiness)+`scripts/checks/check_readiness_manifest.py`가 배포 전 게이트.
 - `deploy` 잡은 `needs.gate.result == 'success'`일 때만 실행 — GCP Workload Identity Federation 인증, 이미지 빌드+Trivy(HIGH/CRITICAL 취약점 차단)+push, 모델 provider 라이브 스모크, 마이그레이션 Job, 체크포인터 setup Job, runtime bootstrap Job, grants-ingest Job+Scheduler, 롤백 스냅샷 캡처, **zero-traffic candidate 배포 후 `/readyz` 확인**, 트래픽 100% 전환, 레거시 리비전 drain(스키마 v1이면 **비가역** 삭제), 실패 시 자동 롤백(`restore-production-snapshot.sh`).
 - 실제 배포 env 확인(`:582` 원문): `TICK_AUTH_MODE=google_oidc`(§1 실측은 shared_secret 경로였음에 유의), `MCP_ENABLED=true`, `SANDBOX_ENABLED=true`, `RUNTIME_CANARY_RECONCILIATION_ENABLED=true` 등 — 이 `runtime_env` 문자열 전체에 결제 게이트웨이나 `deep_agent_runtime` 관련 변수는 **없다**.
 - `gate` 스텝의 "Validate immutable production configuration"이 `GCP_RUNTIME_SECRET_MAP`에 정확히 8개(`STOREOS_APP_DSN`·`DEEPSEEK_API_KEY`·`OPENAI_API_KEY`·`KP_APP_DATABASE_URL`·`TOOL_RECEIPT_HMAC_KEY`·`SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`·`SUPABASE_SERVICE_ROLE_KEY`·`LANGFUSE_SECRET_KEY`·`MCP_MANIFEST_JSON`·`STOREOS_SCOPED_CREDENTIALS_JSON`·`SANDBOX_CONTROL_ENDPOINT`·`OUTBOX_DISPATCH_HMAC_KEY`·`BIZINFO_CRTFC_KEY` — 실제로는 13개, 개수 불일치 없이 정확 일치를 요구)의 시크릿 참조가 있는지 검증한다.
@@ -203,7 +203,7 @@ kp-db 기동+age/vector 확장 확인                    → age, vector 정상
 uv run pytest                                    → 1486 passed, 8 skipped, 1 warning in 138.02s
 uv run pytest -m security                        → 238 passed, 1256 deselected, 1 warning in 18.74s
 uv run pytest -m readiness --junitxml=...        → 33 passed, 1461 deselected, 1 warning in 2.28s
-uv run python scripts/check_readiness_manifest.py --junit .pytest-readiness.xml →
+uv run python scripts/checks/check_readiness_manifest.py --junit .pytest-readiness.xml →
   READINESS_FRESH_FAIL
   { "failures": ["lab01_calc_accuracy", "lab01_eligibility_exposure"], "missing": [], "ready": false }
 ##[error]Process completed with exit code 1.

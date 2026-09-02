@@ -60,7 +60,7 @@ def _strip_ts_comments(source: str) -> str:
 
 def _load_local_dev_api():
     spec = importlib.util.spec_from_file_location(
-        "run_local_dev_api", _REPO_ROOT / "scripts" / "run_local_dev_api.py"
+        "run_local_dev_api", _REPO_ROOT / "scripts" / "dev" / "run_local_dev_api.py"
     )
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)

@@ -136,7 +136,7 @@ src/infrastructure/api/operations.py:530-534
 
 `staff` 행을 만드는 코드는 아예 없다 — 유일한 writer 가 `_PROVISIONED_ROLE = "owner"` 로
 하드코딩돼 있다(`onboarding.py:815`). `role='staff'` 가 나오는 다른 5곳은 전부 SELECT/JOIN 이다.
-`scripts/seed_local_dev.py:59` 조차 `'owner'` 하드코딩이라 dev 시드로도 직원을 못 만든다.
+`scripts/seed/seed_local_dev.py:59` 조차 `'owner'` 하드코딩이라 dev 시드로도 직원을 못 만든다.
 
 ### 어떻게 안 보였나
 
@@ -921,7 +921,7 @@ Phase 2(08~23)가 Phase 1 을 막는 곳도 표본 2건(POS·멀티테넌트)에
 >
 > 🔴 **2026-08-19 정정 — 위 ✅ 들은 전부 사실이지만 "인입이 열렸다" 는 거짓이었다.**
 >
-> 로컬에서 `scripts/run_law_ingest.py` 를 실제로 돌리자 한 줄로 드러났다:
+> 로컬에서 `scripts/workers/run_law_ingest.py` 를 실제로 돌리자 한 줄로 드러났다:
 > *"코퍼스 인입 capability `okf_ingest` 가 canonical 카탈로그에 없습니다."*
 > 같은 벽이 내가 만든 워커에도 걸린다 — `build_okf_ingest_callbacks` 가 `None` 이다(실측).
 >

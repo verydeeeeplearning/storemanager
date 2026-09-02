@@ -237,7 +237,7 @@ CSS/인라인 SVG 로 만든다(`.margin-trend-bar` 가 이미 그 방식이다)
 
 ### Required Before Starting
 - [ ] **D1~D5 사용자 결정** (Phase 3 · Phase 7 일부만 차단)
-- [ ] 시연 DB 정상: `uv run python scripts/seed_cheongsolro9_demo.py` → 전 검사 ✅
+- [ ] 시연 DB 정상: `uv run python scripts/seed/seed_cheongsolro9_demo.py` → 전 검사 ✅
 - [ ] `pnpm run e2e:demo` 68 passed 기준선 (2026-08-25 확인)
 
 ### External Dependencies
@@ -544,7 +544,7 @@ CSS/인라인 SVG 로 만든다(`.margin-trend-bar` 가 이미 그 방식이다)
   어휘(TypeScript)에 전부 있는가. 🔒 **경계 양쪽에 닿는 언어**에 뒀다
   (`[[sensor-cannot-reach-across-the-boundary]]`), 그리고 선언 목록이 아니라
   **시드 본문을 AST 로** 훑는다(`[[sync-list-cannot-count-itself]]`).
-- `e2e/demo/fixtures/reset.setup.ts` + `scripts/reset_demo_runs.py` — 시연 스위트의
+- `e2e/demo/fixtures/reset.setup.ts` + `scripts/e2e/reset_demo_runs.py` — 시연 스위트의
   **출발 상태 리셋**. 🔴 그전에는 **두 번째 실행부터 브리핑 2건이 빨개졌다**.
 
 ---
@@ -850,7 +850,7 @@ uuid** 였다. 검사 3개가 0행을 세며 빨개졌고 화면은 멀쩡했다
 겪었다 — 17필드를 그리는 화면을 만들고 보니 시연 테넌트의 한도·묶음 상한·보고 주기·
 보관 기간이 **전부 비어 있어서**, 새로 만든 일곱 자리에 "없음" 만 찍혔을 것이다.
 
-🔒 그래서 각 Phase 의 GREEN 에는 **`scripts/seed_cheongsolro9_demo.py` 갱신**이 포함된다:
+🔒 그래서 각 Phase 의 GREEN 에는 **`scripts/seed/seed_cheongsolro9_demo.py` 갱신**이 포함된다:
 
 | Phase | 화면이 요구하는 데이터 |
 |---|---|

@@ -101,10 +101,10 @@ test('③-③ 🔴 숫자가 실제로 그려진다 (날짜 롤오버 감지기)
 
   await test.step('계산이 거부되지 않았다', async () => {
     // 🔴 이 단언이 빨간 것은 **은어 문제도 화면 결함도 아니다** — 매출 영업일이 밀린 것이다.
-    //    `scripts/seed_cheongsolro9_demo.py` 의 `SEOUL_TODAY` 로 다시 시드하면 풀린다.
+    //    `scripts/seed/seed_cheongsolro9_demo.py` 의 `SEOUL_TODAY` 로 다시 시드하면 풀린다.
     await expect(
       headline,
-      '마진이 blocked 다 — 시드 영업일이 오늘(서울)이 아니다. 재시드하라: uv run python scripts/seed_cheongsolro9_demo.py',
+      '마진이 blocked 다 — 시드 영업일이 오늘(서울)이 아니다. 재시드하라: uv run python scripts/seed/seed_cheongsolro9_demo.py',
     ).not.toContainText('아직 마진을 계산할 수 없습니다');
   });
 

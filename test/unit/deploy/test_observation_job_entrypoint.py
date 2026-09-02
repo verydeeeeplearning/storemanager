@@ -31,7 +31,7 @@ from __future__ import annotations
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[3]
-_ENTRYPOINT = _ROOT / "scripts" / "refresh_agent_observations.py"
+_ENTRYPOINT = _ROOT / "scripts" / "workers" / "refresh_agent_observations.py"
 _DEPLOY = _ROOT / ".github" / "workflows" / "backend-deploy.yml"
 _DOCKERFILE = _ROOT / "deploy" / "api" / "Dockerfile"
 
@@ -40,7 +40,7 @@ def test_entrypoint_exists_and_the_deploy_knows_it() -> None:
     """Cloud Run Job 진입점이 실재하고 배포 워크플로가 그것을 안다."""
     assert _ENTRYPOINT.exists(), f"{_ENTRYPOINT.name} 이 없다"
     deploy = _DEPLOY.read_text(encoding="utf-8")
-    assert "scripts/refresh_agent_observations.py" in deploy, (
+    assert "scripts/workers/refresh_agent_observations.py" in deploy, (
         "배포 워크플로가 관측 투영 Job 을 모른다"
     )
     assert "OBSERVATION_SCHEDULE" in deploy, (
@@ -56,7 +56,7 @@ def test_the_entrypoint_is_actually_in_the_runtime_image() -> None:
     증상은 *"Job 은 만들어졌는데 실행 파일이 없다"* 였고, 워크플로만 보면 완전해 보인다.
     """
     dockerfile = _DOCKERFILE.read_text(encoding="utf-8")
-    assert "scripts/refresh_agent_observations.py" in dockerfile, (
+    assert "scripts/workers/refresh_agent_observations.py" in dockerfile, (
         "런타임 이미지에 관측 투영 진입점이 없다 — Job 을 만들어도 실행 파일이 없다"
     )
 
@@ -118,7 +118,7 @@ class _Worker:
 def _entrypoint() -> object:
     import importlib
 
-    return importlib.import_module("scripts.refresh_agent_observations")
+    return importlib.import_module("scripts.workers.refresh_agent_observations")
 
 
 def test_one_run_does_both_jobs() -> None:

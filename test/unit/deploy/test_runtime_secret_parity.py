@@ -119,7 +119,7 @@ def test_the_retired_vendor_names_stay_retired() -> None:
 # ── 시크릿 게이트가 무관한 검증을 가리지 않는가 (2026-08-18) ──────────────
 
 _LIVE_WORKFLOW = Path(".github/workflows/live-adapter-checks.yml")
-_SMOKE = Path("scripts/smoke_model_providers.py")
+_SMOKE = Path("scripts/checks/smoke_model_providers.py")
 
 
 def _live_steps() -> list[str]:

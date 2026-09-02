@@ -35,7 +35,7 @@
      manifest ✓ → `model_versions` 라우트 ✗ → `tenant_policies` 예산 ✗
      → `allowed_tools` 에 레지스트리가 모르는 이름(`mcp_notify` 등) ✗
 
-   세 층을 다 넘겨야 `graph_runs` 에 행이 생긴다. `scripts/seed_local_dev.py` 가 그 셋을
+   세 층을 다 넘겨야 `graph_runs` 에 행이 생긴다. `scripts/seed/seed_local_dev.py` 가 그 셋을
    심고, `test/integration/test_product_workflow_gateway_pg.py` 의 마지막 테스트가
    **조립 지점을 그대로 불러** 0행 → 1행을 확인한다.
 
@@ -179,7 +179,7 @@ def test_local_development_can_actually_turn_the_producer_on() -> None:
     없으면 `/tick` 사슬은 로컬에서 영원히 검증 불가이고, "설정 하나면 흐른다" 는 진단은
     실행할 수 없는 조언이 된다.
     """
-    script = (_ROOT / "scripts" / "run_local_dev_api.py").read_text(encoding="utf-8")
+    script = (_ROOT / "scripts" / "dev" / "run_local_dev_api.py").read_text(encoding="utf-8")
     tree = ast.parse(script)
     builder = next(
         node
@@ -192,7 +192,7 @@ def test_local_development_can_actually_turn_the_producer_on() -> None:
         "`build_product_workflow_gateway()` 는 조용히 None 이고 `graph_runs` 는 0행이다."
     )
 
-    seed = (_ROOT / "scripts" / "seed_local_dev.py").read_text(encoding="utf-8")
+    seed = (_ROOT / "scripts" / "seed" / "seed_local_dev.py").read_text(encoding="utf-8")
     for table in ("tenant_policies", "model_versions"):
         assert f"INSERT INTO {table}" in seed, (
             f"로컬 시드가 `{table}` 를 심지 않는다 — 생산자는 **서고 나서 첫 사용에 죽는다**. "
@@ -212,7 +212,7 @@ def test_the_manifest_composer_is_the_only_place_that_builds_a_manifest() -> Non
     """
     module = "src.infrastructure.runtime.artifact_manifest"
     callers = set()
-    for path in (*_SRC.rglob("*.py"), *(_ROOT / "scripts").glob("*.py")):
+    for path in (*_SRC.rglob("*.py"), *(_ROOT / "scripts").rglob("*.py")):
         if module.replace(".", "/") in path.as_posix() or path.name == "artifact_manifest.py":
             continue
         if module in path.read_text(encoding="utf-8"):
@@ -226,7 +226,7 @@ def test_the_manifest_composer_is_the_only_place_that_builds_a_manifest() -> Non
     #    (열거를 짐작으로 적었다가 이 단언에 걸렸다 — 열거는 도구가 대답하게 한다.)
     assert callers == {
         ".github/workflows/backend-deploy.yml",
-        "scripts/run_local_dev_api.py",
+        "scripts/dev/run_local_dev_api.py",
     }, (
         f"manifest 조립 호출자가 {sorted(callers)} 로 바뀌었다. 배포와 로컬이 같은 함수를 "
         f"부르는 것이 이 Phase 의 요점이므로, 새 호출자가 생겼으면 그것이 **네 번째 어휘**가 "

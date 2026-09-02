@@ -23,7 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[3]
-_ENTRYPOINT = _ROOT / "scripts" / "run_automation_scheduler.py"
+_ENTRYPOINT = _ROOT / "scripts" / "workers" / "run_automation_scheduler.py"
 _DEPLOY = _ROOT / ".github" / "workflows" / "backend-deploy.yml"
 _DOCKERFILE = _ROOT / "deploy" / "api" / "Dockerfile"
 
@@ -31,7 +31,7 @@ _DOCKERFILE = _ROOT / "deploy" / "api" / "Dockerfile"
 def test_entrypoint_exists_and_the_deploy_knows_it() -> None:
     assert _ENTRYPOINT.exists(), f"{_ENTRYPOINT.name} 이 없다"
     deploy = _DEPLOY.read_text(encoding="utf-8")
-    assert "scripts/run_automation_scheduler.py" in deploy, (
+    assert "scripts/workers/run_automation_scheduler.py" in deploy, (
         "배포 워크플로가 자동화 스케줄러 Job 을 모른다"
     )
     assert "AUTOMATION_SCHEDULE" in deploy, (
@@ -43,7 +43,7 @@ def test_entrypoint_exists_and_the_deploy_knows_it() -> None:
 def test_the_entrypoint_is_actually_in_the_runtime_image() -> None:
     """🔴 `scripts/` 는 **파일 단위로만** 복사된다 — Job 을 만들어도 실행 파일이 없다."""
     dockerfile = _DOCKERFILE.read_text(encoding="utf-8")
-    assert "scripts/run_automation_scheduler.py" in dockerfile, (
+    assert "scripts/workers/run_automation_scheduler.py" in dockerfile, (
         "런타임 이미지에 자동화 스케줄러 진입점이 없다"
     )
 

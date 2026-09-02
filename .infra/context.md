@@ -37,7 +37,7 @@ repo: verydeeeeplearning/storemanager (github, https remote)
 | 인시던트 신호 | `src/infrastructure/runtime/incident_signals.py` (head 60), `src/domain/services/business_sli.py` (head 40) | L1 |
 
 ### 못 읽은 것 (스캔 범위 밖 — 필요 시 후속)
-- `backend-deploy.yml`이 호출하는 스크립트 본문: `scripts/migrate_storeos.py`, `bootstrap_storeos_runtime.py`, `contract_runtime_executable_digest.py`, `check_readiness_manifest.py`
+- `backend-deploy.yml`이 호출하는 스크립트 본문: `scripts/db/migrate_storeos.py`, `bootstrap_storeos_runtime.py`, `contract_runtime_executable_digest.py`, `check_readiness_manifest.py`
 - `src/infrastructure/composition.py` 전문 (관측 tracer/exporter 배선 지점)
 - `src/infrastructure/outbox/worker.py` DLQ 처리 본문
 - 실행 중인 GCP 리소스 — **접근 불가**. 이 스캔은 레포 사실만이며 실제 프로젝트에 무엇이 떠 있는지는 확인하지 않았다.

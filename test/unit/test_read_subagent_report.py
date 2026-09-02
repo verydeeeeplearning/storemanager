@@ -1,4 +1,4 @@
-"""subagent 보고서 회수기 (`scripts/read_subagent_report.py`).
+"""subagent 보고서 회수기 (`scripts/tools/read_subagent_report.py`).
 
 이 스크립트가 존재하는 이유는 **보고서를 흘린 뒤**에야 필요해진다는 것이다 — 즉 쓰는
 시점에 그것이 도는지 확인할 기회가 없다. 그래서 회수 자체의 성질을 여기에 고정한다.
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_SCRIPT = _REPO_ROOT / "scripts" / "read_subagent_report.py"
+_SCRIPT = _REPO_ROOT / "scripts" / "tools" / "read_subagent_report.py"
 
 
 def _load():

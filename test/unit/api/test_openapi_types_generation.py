@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from scripts.generate_openapi_types import TARGET, build_openapi_document, render_contract
+from scripts.tools.generate_openapi_types import TARGET, build_openapi_document, render_contract
 
 
 @pytest.fixture(scope="module")

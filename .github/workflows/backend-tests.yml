@@ -179,7 +179,7 @@ jobs:
         # The protected deploy migration verifies independent LAB signatures against
         # its Secret Manager trust root. This reusable CI job cannot access that root.
         run: >-
-          uv run python scripts/check_readiness_manifest.py
+          uv run python scripts/checks/check_readiness_manifest.py
           --junit .pytest-readiness.xml
           --defer-external-approvals-to-production
 # block_merge_on_fail: 브랜치 보호 필수 체크로 지정.

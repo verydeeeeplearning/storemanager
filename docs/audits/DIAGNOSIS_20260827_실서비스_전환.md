@@ -162,7 +162,7 @@ uv run mypy src                          → Success: no issues found in 225 sou
 uv run pytest                            → 1486 passed, 8 skipped in 138.02s
 uv run pytest -m security                → 238 passed
 uv run pytest -m readiness               → 33 passed
-uv run python scripts/check_readiness_manifest.py →
+uv run python scripts/checks/check_readiness_manifest.py →
   READINESS_FRESH_FAIL
   { "failures": ["lab01_calc_accuracy", "lab01_eligibility_exposure"], "ready": false }
 ##[error]Process completed with exit code 1.
@@ -228,7 +228,7 @@ concierge_tools = online_tools + draft + agent_execute   ← executor 가 있을
 | 생산자 | 프로덕션 호출자 |
 |---|---:|
 | `create_product_workflow` | **1건** — `schedules.py:2852`, `capability="peo01"` |
-| `build_automation_event_worker` | **1건 — `scripts/seed_cheongsolro9_demo.py:2315`** (데모 시드) |
+| `build_automation_event_worker` | **1건 — `scripts/seed/seed_cheongsolro9_demo.py:2315`** (데모 시드) |
 | `/v1/automations` | **설계상 0** — `trigger_event()` 가 `auto_execute` 면 `PermissionDenied("automation execution is not enabled")`, 응답도 `"external_effect": false, "execution_performed": false` 를 명시 |
 
 그 유일한 1건마저 LLM 루프에 닿지 않는다 — `peo01` 은 `prepared_decision_for(ctx, scope)` 가 **먼저** 잡아 결정론 경로로 흐르고 지시 검사에 닿지도 않는다. `prepared_decision_seam.py:23` 이 명시적으로 거부한다: *"peo01 에 지시문을 매핑하면 자유 텍스트 ReAct 가 확정 집행을 판단하게 된다."*
@@ -498,15 +498,15 @@ Turbopack 캐시 패닉 사고(`next build`↔`pnpm dev` 교차 실행, AGENTS.m
 |---|---|---|
 | `web/.next-broken/` (3.2GB, 미추적) | **삭제** | ✅ **예** |
 | `playwright.capture.config.ts` | 삭제(중복) | 아니오 |
-| `scripts/reset_demo_runs.py` (285줄) | **유지 — 자산.** 브랜드 무관 일반 패턴 | — |
+| `scripts/e2e/reset_demo_runs.py` (285줄) | **유지 — 자산.** 브랜드 무관 일반 패턴 | — |
 | `e2e/demo/**`·`e2e/qa/**` | **유지 — 자산.** 재사용 시 문구만 세탁 | — |
-| `scripts/seed_cheongsolro9_demo.py` (3,022줄) | **판단 필요** — 재사용 시 브랜드 중립 이름으로 리네임 검토 | 아니오 |
-| `scripts/build_demo_backup.mjs` 산출물 갱신 | **판단 필요** — 8/21 백업이 최신 화면과 다를 수 있음 | 결정만 |
+| `scripts/seed/seed_cheongsolro9_demo.py` (3,022줄) | **판단 필요** — 재사용 시 브랜드 중립 이름으로 리네임 검토 | 아니오 |
+| `scripts/e2e/build_demo_backup.mjs` 산출물 갱신 | **판단 필요** — 8/21 백업이 최신 화면과 다를 수 있음 | 결정만 |
 | `docs/biz/.../` untracked 27개(제안서 v2/v3) | **판단 필요 — 영업 판단** | — |
 | `design/캐릭터/Graphics/**` 대형 PNG **121MB** | **판단 필요 — 디자인 아카이브 정책** (브랜치 무관, main 에 이미 있음) | — |
 | 마진/dossier 중복 구현 2쌍 | **판단 필요 — 별도 후속 작업으로 분리 권장** | — |
 
-⚠️ **리네임에는 짝이 있다** — `scripts/seed_cheongsolro9_demo.py` 를 지우거나 이름을 바꾸면 `test_demo_seed_uses_the_product_path.py` 가 하드코딩 경로로 깨진다. 같은 커밋에서 함께.
+⚠️ **리네임에는 짝이 있다** — `scripts/seed/seed_cheongsolro9_demo.py` 를 지우거나 이름을 바꾸면 `test_demo_seed_uses_the_product_path.py` 가 하드코딩 경로로 깨진다. 같은 커밋에서 함께.
 
 ⚠️ **시연 전용 테스트 3개는 "조용히 무관해질" 위험이 있다** — 다음 데모가 새 스크립트/디렉터리 이름을 쓰면, 이 파일들은 *"실패하며 정리를 요구"* 하는 대신 **초록인 채로 무의미**해진다(스크립트 파일이 존재하는 한 skip 되지 않으므로). 다음 데모 착수 시 재확인이 필요하다.
 
@@ -736,9 +736,9 @@ web-deploy     실행 없음
 **37행을 보고 *"PLAN_58 의 '0행' 주장이 낡았다'* 로 판정할 뻔했다.** 쓴 주체를 추적하니 뒤집혔다:
 
 ```
-read_store_facts        → 호출자 1곳: scripts/seed_cheongsolro9_demo.py
-read_manual_check_facts → 호출자 1곳: scripts/seed_cheongsolro9_demo.py
-read_notice_facts       → 호출자 1곳: scripts/seed_cheongsolro9_demo.py
+read_store_facts        → 호출자 1곳: scripts/seed/seed_cheongsolro9_demo.py
+read_manual_check_facts → 호출자 1곳: scripts/seed/seed_cheongsolro9_demo.py
+read_notice_facts       → 호출자 1곳: scripts/seed/seed_cheongsolro9_demo.py
 ```
 
 🔴 **`ObservationProjector` 의 유일한 실질 호출자가 시연 시드다.** 즉 그 37행은 **시연을 위해 심어진 것**이고, 프로덕션에는 채우는 경로가 없다. `StoreLedger`(case_history)는 반대로 **production 배선이 3곳**(`composition.py`·`container.py`·`mcp/server.py`)인데 **0행**이다 — §5.3 의 *"agent run 이 한 번도 안 돈다"* 와 정확히 일치한다.

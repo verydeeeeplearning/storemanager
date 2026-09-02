@@ -81,7 +81,7 @@ def _regenerate_hint() -> str:
     )
     return (
         "시연 캡처가 현재 셸보다 오래됐다 — 문서의 그림이 지금 제품이 아니다.\n"
-        "  ① 시연 시드를 넣고  uv run python scripts/seed_cheongsolro9_demo.py\n"
+        "  ① 시연 시드를 넣고  uv run python scripts/seed/seed_cheongsolro9_demo.py\n"
         "  ② 캡처를 다시 찍는다  pnpm run e2e:demo:capture\n"
         f"{gate}"
         "  ⚠️ `pnpm dev` 가 떠 있으면 내려야 한다 — Next 16 은 같은 디렉터리에 dev 서버\n"

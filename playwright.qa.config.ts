@@ -143,7 +143,7 @@ export default defineConfig({
       },
     },
     {
-      command: 'uv run python scripts/run_local_dev_api.py',
+      command: 'uv run python scripts/dev/run_local_dev_api.py',
       url: `${QA_API_URL}/healthz`,
       // 🔒 손으로 띄워 둔 서버를 채택하지 않는다. 재사용 경로는 아래 env 를 통째로
       //    건너뛰므로, 그 서버가 루트 `.env`(hosted DSN)를 들고 있으면 그대로 이긴다.

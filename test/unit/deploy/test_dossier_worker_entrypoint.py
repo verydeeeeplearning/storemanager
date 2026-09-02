@@ -34,7 +34,7 @@ from pathlib import Path
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[3]
-_ENTRYPOINT = _ROOT / "scripts" / "run_dossier_worker.py"
+_ENTRYPOINT = _ROOT / "scripts" / "workers" / "run_dossier_worker.py"
 _DEPLOY = _ROOT / ".github" / "workflows" / "backend-deploy.yml"
 _DOCKERFILE = _ROOT / "deploy" / "api" / "Dockerfile"
 
@@ -47,7 +47,9 @@ def test_worker_entrypoint_exists_and_is_registered() -> None:
     """
     assert _ENTRYPOINT.exists(), f"{_ENTRYPOINT.name} 이 없다"
     deploy = _DEPLOY.read_text(encoding="utf-8")
-    assert "scripts/run_dossier_worker.py" in deploy, "배포 워크플로가 조사 워커 Job 을 모른다"
+    assert "scripts/workers/run_dossier_worker.py" in deploy, (
+        "배포 워크플로가 조사 워커 Job 을 모른다"
+    )
     assert "DOSSIER_WORKER_SCHEDULE" in deploy, (
         "Job 만 있고 Scheduler 가 없으면 아무도 그것을 치지 않는다 — "
         "배포는 성공하고 조사는 영원히 안 돈다"
@@ -61,7 +63,7 @@ def test_the_entrypoint_is_actually_in_the_runtime_image() -> None:
     증상은 *"Job 은 만들어졌는데 실행 파일이 없다"* 였고, 워크플로만 보면 완전해 보인다.
     """
     dockerfile = _DOCKERFILE.read_text(encoding="utf-8")
-    assert "scripts/run_dossier_worker.py" in dockerfile, (
+    assert "scripts/workers/run_dossier_worker.py" in dockerfile, (
         "런타임 이미지에 워커 진입점이 없다 — Job 을 만들어도 실행 파일이 없다"
     )
 

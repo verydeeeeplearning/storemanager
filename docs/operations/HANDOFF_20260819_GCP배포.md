@@ -92,8 +92,8 @@ CODEF_ACCESS_TOKEN        TOSSPLACE_ACCESS_TOKEN      STOREOS_APP_DSN
 (`deploy/local/ingest-worker/Dockerfile:106-113`):
 
 ```
-ENTRYPOINT ["python", "/app/scripts/run_okf_purge_worker.py"]   # 기본 = 파기
---command python --args /app/scripts/run_okf_ingest_worker.py   # 인입은 command 덮어쓰기
+ENTRYPOINT ["python", "/app/scripts/workers/run_okf_purge_worker.py"]   # 기본 = 파기
+--command python --args /app/scripts/workers/run_okf_ingest_worker.py   # 인입은 command 덮어쓰기
 ```
 
 > 🔒 둘을 한 프로세스로 합치지 마라. 인입은 모델을 부르고 분 단위로 걸리는데 그 뒤에 파기가
@@ -117,11 +117,11 @@ readiness 39개 중 차단 2개는 전부 `PLAN_36`(owner=taehwan):
 노무 전문가가 승인하고 Ed25519 로 서명해야 한다. 서명 대상 다이제스트는:
 
 ```bash
-uv run python scripts/check_readiness_manifest.py --print-lab01-review-target
+uv run python scripts/checks/check_readiness_manifest.py --print-lab01-review-target
 ```
 
 현재 값 `9a1a129fc9cf66a6fcf69a3725acf43bbec48f294e476ad8b1cf52d8cdb4ebba`.
-서명 도구는 `scripts/sign_lab01_approval.py`, 절차는 `docs/release/lab01/README.md`.
+서명 도구는 `scripts/tools/sign_lab01_approval.py`, 절차는 `docs/release/lab01/README.md`.
 
 🔒 **readiness 값을 손으로 바꾸거나 이 게이트를 우회하지 마라.** 노무사법 이슈이며,
 게이트가 막고 있는 것은 테스트가 아니라 **잘못된 급여·퇴직금 계산이 점주에게 보이는 것**이다.
@@ -234,7 +234,7 @@ node --test web/lib/e2e-mock.test.mjs        # 6 passed
 
 > 🔴 **2026-08-23 추가 — 4번의 전제가 하나 늘었다 (PLAN_54 C9 Phase 7).**
 >
-> 공고 인입(`scripts/run_grants_ingest.py`)에 Cloud Run Job + Scheduler 를 붙이면서
+> 공고 인입(`scripts/workers/run_grants_ingest.py`)에 Cloud Run Job + Scheduler 를 붙이면서
 > `BIZINFO_CRTFC_KEY` 를 런타임 시크릿 목록에 넣었다. `GCP_RUNTIME_SECRET_MAP` 은
 > **정확 일치**(개수까지 본다)라, 그 시크릿을 Secret Manager 에 만들고 map 에 넣기 전에는
 > `backend-deploy.yml` 이 *"Validate immutable production configuration"* 에서 죽는다.
@@ -270,7 +270,7 @@ node --test web/lib/e2e-mock.test.mjs        # 6 passed
 
 ### 3.2 ⚠️ 실행 전 반드시 알아 둘 순서 함정
 
-`scripts/migrate_storeos.py` 는 **마이그레이션을 먼저 적용하고 그 다음** LAB-01 규칙을
+`scripts/db/migrate_storeos.py` 는 **마이그레이션을 먼저 적용하고 그 다음** LAB-01 규칙을
 프로비저닝한다:
 
 ```python

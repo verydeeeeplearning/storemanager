@@ -266,17 +266,17 @@ pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.
 차례로 넘었고 **넷 다 증상이 원인을 안 닮았다** — 아래 순서를 그대로 따르면 넘어간다.
 
 ```bash
-STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/migrate_storeos.py
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/db/migrate_storeos.py
 ```
 ```bash
-STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/setup_storeos_checkpointer.py
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/db/setup_storeos_checkpointer.py
 ```
 ```bash
-uv run python scripts/seed_local_dev.py
+uv run python scripts/seed/seed_local_dev.py
 ```
 그다음 §D 의 dev API 를 **8080 에** 띄운 채로:
 ```bash
-DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run --env-file .env python scripts/seed_cheongsolro9_demo.py
+DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run --env-file .env python scripts/seed/seed_cheongsolro9_demo.py
 ```
 
 | 벽 | 화면·로그가 말한 것 | 진짜 원인 |
@@ -302,17 +302,17 @@ docker exec "$(docker ps --filter publish=5433 --format '{{.Names}}' | head -1)"
 지만 다른 기계에서는 `storeos-db` 다. 이름을 박았다가 `e2e:rehearsal` 이
 *"container … is not running"* 으로 죽고 **뒤 7건이 실행조차 되지 않은** 적이 있다.
 ```bash
-STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa uv run python scripts/migrate_storeos.py && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa uv run python scripts/setup_storeos_checkpointer.py
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa uv run python scripts/db/migrate_storeos.py && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa uv run python scripts/db/setup_storeos_checkpointer.py
 ```
 ```bash
-uv run python scripts/seed_local_dev.py postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa && uv run python scripts/seed_qa_foreign_tenant.py
+uv run python scripts/seed/seed_local_dev.py postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa && uv run python scripts/seed/seed_qa_foreign_tenant.py
 ```
 그다음 **8300 에 dev API 를 띄운 채로** 동적 라우트 ID 를 심는다(이것만 API 를 탄다):
 ```bash
-LOCAL_DEV_API_PORT=8300 DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_qa STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa STOREOS_PHONE_HASH_PEPPER=qa-only-pepper-at-least-16-chars uv run --env-file .env python scripts/run_local_dev_api.py
+LOCAL_DEV_API_PORT=8300 DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_qa STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_qa STOREOS_PHONE_HASH_PEPPER=qa-only-pepper-at-least-16-chars uv run --env-file .env python scripts/dev/run_local_dev_api.py
 ```
 ```bash
-uv run python scripts/seed_qa_screens.py
+uv run python scripts/seed/seed_qa_screens.py
 ```
 ⚠️ 심고 나면 그 API 를 **내려라** — 설정이 `reuseExistingServer: false` 로 자기 것을 띄운다.
 
@@ -337,7 +337,7 @@ uv run python scripts/seed_qa_screens.py
 없었고**, 셀렉터를 고치자 그 뒤에서 새 실패 4건이 드러났다(`red-gate-hides-defects`).
 
 🔒 **데모·리허설은 이제 스스로 출발 상태를 만든다** (2026-08-25). 두 설정 모두
-`reset` 프로젝트가 `auth` **앞**에 서고, `scripts/reset_demo_runs.py` 가 ① 버려진 run 취소
+`reset` 프로젝트가 `auth` **앞**에 서고, `scripts/e2e/reset_demo_runs.py` 가 ① 버려진 run 취소
 ② **실행 아티팩트 핀 갱신** ③ 스위트가 만든 케이스·마진 관찰·근무표 정리를 한다.
 시드가 만든 3건은 `source_ref` 접두사로 갈라 **건드리지 않는다**.
 
@@ -434,10 +434,10 @@ fixture 를 내보내, 실 백엔드를 붙여도 하드코딩 매장이 **조�
 `{"branch": null}`.
 
 ```bash
-STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/migrate_storeos.py && uv run python scripts/seed_local_dev.py
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/db/migrate_storeos.py && uv run python scripts/seed/seed_local_dev.py
 ```
 ```bash
-DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run python scripts/run_local_dev_api.py
+DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run python scripts/dev/run_local_dev_api.py
 ```
 
 ⚠️ **pytest 공유 DB(`storeos`)를 쓰지 않는다** — 다른 세션의 `pg_migrated` 가
@@ -455,7 +455,7 @@ DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN
 시드가 그 목록을 출력한다. 카탈로그 이름을 그대로 넣으면 run 생성이 통째로 거부된다
 (`tenant policy tool 'mcp_notify' is unknown`).
 
-🔒 `scripts/run_local_dev_api.py` 는 **인증을 우회한다.** 배포 이미지에 실리지 않고
+🔒 `scripts/dev/run_local_dev_api.py` 는 **인증을 우회한다.** 배포 이미지에 실리지 않고
 (Dockerfile 이 `scripts/` 를 파일 단위로만 복사), `APP_ENV=prod` 면 **조립 시점에** 죽고,
 지정 토큰 하나만 통과한다. `test/unit/test_local_dev_api_guard.py` 가 셋을 고정한다 —
 이 파일을 손볼 때 그 테스트를 먼저 읽어라.
@@ -499,11 +499,11 @@ pnpm run e2e:live
 🔒 **파일명의 숫자가 상태 설계다.** `workers: 1` 직렬이고 결제는 **테넌트 단위 sticky** 라,
 `01`(미결제 전제)이 `02`(결제를 켠다)보다 먼저 돌아야 한다. `03` 은 그 반대를 전제한다.
 
-🔒 **판정은 화면이 아니라 컬럼으로 한다.** `scripts/live_e2e_probe.py` 가 `stores` ·
+🔒 **판정은 화면이 아니라 컬럼으로 한다.** `scripts/e2e/live_e2e_probe.py` 가 `stores` ·
 `billing_subscriptions` 를 되읽는다. 화면의 "등록 완료" 와 `onboarding_state` 가 어긋나는
 것이 바로 잡으려는 결함이므로 둘을 각각 확인한다.
 
-🔒 **출발 상태는 시작 시 리셋한다**(`scripts/reset_live_e2e.py`, teardown 아님). 크래시한
+🔒 **출발 상태는 시작 시 리셋한다**(`scripts/e2e/reset_live_e2e.py`, teardown 아님). 크래시한
 실행은 뒤처리를 하지 않으므로, 뒤에서 치우면 다음 실행의 초록이 **운에 대한 진술**이 된다.
 
 🔴 **마이그레이션을 만들었으면 `storeos_live` 를 다시 migrate 한다** (2026-08-29 실측).
@@ -512,7 +512,7 @@ pnpm run e2e:live
 `psycopg.errors.UndefinedColumn` 을 **296번** 냈는데 결과는 **40 passed** 였다.
 
 ```bash
-STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/migrate_storeos.py
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/db/migrate_storeos.py
 ```
 
 🔴 **체크포인터는 마이그레이션이 아니다 — 따로 설치한다** (2026-08-30 실측).
@@ -522,7 +522,7 @@ STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@
 **한 번도 돌지 못한 것**이다([[zero-firings-looks-like-idle]]).
 
 ```bash
-STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/setup_storeos_checkpointer.py
+STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/db/setup_storeos_checkpointer.py
 ```
 
 🥇 **왜 초록이었나 — 둘이 겹쳤다.** ① `/today`(브리핑)를 여는 spec 이 **0건**이었다:

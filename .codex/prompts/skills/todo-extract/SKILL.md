@@ -56,9 +56,9 @@ description: 회의록(또는 회의_log)에서 액션아이템을 추출해 doc
 5. 변경 요약(추가 N건·갱신 M건·완료 K건)을 사용자에게 보고.
 
 ## 자동 송출 (Discord)
-- `docs/회의록/TODO.md`가 main에 push되면 워크플로 `.github/workflows/todo-digest.yml`가 `scripts/todo_to_discord.py`로 **'미완료' 표를 담당자별 그룹 Embed**로 변환해 Discord 전용 채널(시크릿 `DISCORD_TODO_WEBHOOK_URL`)로 송출한다.
+- `docs/회의록/TODO.md`가 main에 push되면 워크플로 `.github/workflows/todo-digest.yml`가 `scripts/tools/todo_to_discord.py`로 **'미완료' 표를 담당자별 그룹 Embed**로 변환해 Discord 전용 채널(시크릿 `DISCORD_TODO_WEBHOOK_URL`)로 송출한다.
 - Discord는 마크다운 표를 렌더링하지 않으므로 TODO.md는 표(SSOT)를 유지하고 송출 포맷만 스크립트가 만든다. webhook 미설정 시 graceful skip(dry-run).
-- 로컬 점검: `python scripts/todo_to_discord.py` (webhook 없으면 payload만 출력).
+- 로컬 점검: `python scripts/tools/todo_to_discord.py` (webhook 없으면 payload만 출력).
 
 ## 금지
 - 매 회의마다 새 TODO 파일 생성(누적 단일 파일 원칙 위반).

@@ -69,7 +69,7 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     assert "STOREOS_PRODUCTION_MIGRATIONS=1" in source
     assert "LAB01_TRUSTED_REVIEWER_KEYS_JSON=${LAB_REVIEW_KEYS_SECRET_REF}" in source
     assert "GCP_LAB_REVIEW_KEYS_SECRET_REF" in source
-    assert "scripts/setup_storeos_checkpointer.py" in source
+    assert "scripts/db/setup_storeos_checkpointer.py" in source
     assert 'gcloud run jobs execute "$CHECKPOINTER_SETUP_JOB"' in source
     assert "OPENAI_API_KEY" in source
     assert "KP_APP_DATABASE_URL" in source
@@ -108,7 +108,7 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     assert 'SERVICE_VERSION="$GITHUB_SHA"' in source
     assert "SERVICE_VERSION=${GITHUB_SHA}" in source
     assert " -gt 30720" in source
-    assert "scripts/bootstrap_storeos_runtime.py" in source
+    assert "scripts/db/bootstrap_storeos_runtime.py" in source
     assert 'gcloud run jobs execute "$RUNTIME_BOOTSTRAP_JOB"' in source
     assert "MCP_MANIFEST_SECRET_REF=${secret_refs[MCP_MANIFEST_JSON]}" in source
     assert "DEEPSEEK_API_KEY_SECRET_REF=${secret_refs[DEEPSEEK_API_KEY]}" in source
@@ -135,14 +135,14 @@ def test_production_deploy_uses_digest_migration_candidate_smoke_and_rollback() 
     ].split("- name: Deploy a zero-traffic candidate", 1)[0]
     assert '--set-secrets "$RUNTIME_SECRET_MAP"' not in bootstrap
     assert (
-        source.index("scripts/setup_storeos_checkpointer.py")
-        < source.index("scripts/bootstrap_storeos_runtime.py")
+        source.index("scripts/db/setup_storeos_checkpointer.py")
+        < source.index("scripts/db/bootstrap_storeos_runtime.py")
         < source.index("Deploy a zero-traffic candidate")
     )
     provider_smoke = source.split(
         "- name: Verify live model providers with the candidate image", 1
     )[1].split("- name: Apply expand migrations", 1)[0]
-    assert "scripts/smoke_model_providers.py" in provider_smoke
+    assert "scripts/checks/smoke_model_providers.py" in provider_smoke
     assert "DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY_SECRET_REF}" in provider_smoke
     assert "OPENAI_API_KEY=${OPENAI_API_KEY_SECRET_REF}" in provider_smoke
     assert "trap cleanup EXIT" in provider_smoke
@@ -324,7 +324,7 @@ def test_digest_contract_runs_only_after_cutover_smoke_and_legacy_revision_drain
     assert "RUNTIME_ARTIFACT_MANIFEST_JSON" in source[drain:contract]
     assert "schema_version != 2" in source[drain:contract]
     assert "gcloud run revisions delete" in source[drain:contract]
-    assert "scripts/contract_runtime_executable_digest.py" in source[contract:]
+    assert "scripts/db/contract_runtime_executable_digest.py" in source[contract:]
     assert "STOREOS_PRODUCTION_RUNTIME_DIGEST_CONTRACT=1" in source[contract:]
     assert source[contract:].count("STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF}") >= 1
 
@@ -445,8 +445,8 @@ def test_the_okf_workers_have_production_jobs_and_a_schedule() -> None:
     """
     source = _source()
     for entrypoint in (
-        "scripts/run_okf_ingest_worker.py",
-        "scripts/run_okf_purge_worker.py",
+        "scripts/workers/run_okf_ingest_worker.py",
+        "scripts/workers/run_okf_purge_worker.py",
     ):
         assert entrypoint in source, f"{entrypoint} 에 운영 Job 이 없다"
     assert "OKF_INGEST_SCHEDULE" in source and "OKF_PURGE_SCHEDULE" in source, (

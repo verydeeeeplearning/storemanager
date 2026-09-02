@@ -490,7 +490,7 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
   - 실측: **양쪽 다 미배선**이었다 — in-tick `run_next` 는 **생산자 0건**, tick 밖 `DossierJobRunner` 는 **호출자 0건**
   - 🔒 코드 두 곳이 **독립으로** *"이 러너는 tick 밖에서 돈다"* 고 적고(`dossier_runner.py:5` · `dossier_draft_seam.py:10`), 근거가 취향이 아니라 **물리**다(조사 `timeout_seconds` 최대 24h vs run lease 최대 1h). `composition.py:3613` 의 in-tick 요구는 PLAN_44 가 실행 층을 지우며 남긴 **골격**이다
   - RED 명세: `test/unit/deploy/test_dossier_worker_entrypoint.py` (공백 등재 1 + `awaiting_impl` 3)
-  - 남은 빈 자리: **`GraphForJob` 구현**(생산자 0건) → `build_dossier_worker` → `scripts/run_dossier_worker.py` → PLAN_34 Cloud Run Job 등재
+  - 남은 빈 자리: **`GraphForJob` 구현**(생산자 0건) → `build_dossier_worker` → `scripts/workers/run_dossier_worker.py` → PLAN_34 Cloud Run Job 등재
   - 🥇 재사용할 기계는 있다 — `_default_agent_container` · `_default_agent_graph` · `GatewayBoundModelFactory`. job row 가 `capability`·`graph_version`·`prompt_version`·`model_name`·`context_projection`·`specialist_manifest` 를 **얼어붙은 채로** 들고 있다(마이그레이션 0033)
   - ⚠️ **안전 가드를 하나 없앤다** — `APP_ENV=prod requires the MON-03 Deep Agent runtime` 완화. 그 자리는 위 RED 파일이 **대신 지킨다**(`[[register-gaps-as-sensors]]`: 가드를 지우면서 자리를 비우면 조사가 영원히 안 도는 것이 아무 신호도 내지 않는다)
   - 🔒 [[hard-fail-default-needs-a-supplier]]: 옵션 인자를 **안 넘기면** "미설정" 이 아니라 **동작**이 된다. 이 레포는 정확히 이 자리에서 같은 병을 5번 겪었다
@@ -504,7 +504,7 @@ B3(kp-db)·B4(Langfuse)·B5(Scheduler)·B6(WIF/Secret Manager)다.
   | 초안 스키마 — **도메인에서 파생** | `src/infrastructure/agents/dossier_schema.py` |
   | 워커 루프 — 테넌트 순회·격리 | `src/infrastructure/agents/dossier_worker.py` |
   | composition 빌더 | `composition.build_dossier_worker` |
-  | Cloud Run Job 진입점 | `scripts/run_dossier_worker.py` |
+  | Cloud Run Job 진입점 | `scripts/workers/run_dossier_worker.py` |
   | 이미지 COPY + Job + Scheduler | `deploy/api/Dockerfile` · `backend-deploy.yml` |
 
   **판정 근거** — `test_prod_assembly.py` 의 tick 탐침이 `FAIL/Deep Agent runtime` → **`OK`** 로 뒤집혔다. 그 센서는 지우지 않고 `test_prod_tick_assembles_without_an_in_tick_deep_agent_runtime` 으로 **옮겨 적었다**(대체 센서의 존재까지 함께 단언).
@@ -632,7 +632,7 @@ P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
 
 - **A5/A6**: `container.online_tools = [*retrieval_tools, signal_tool]` (`config/container.py:89`) — `build_container` 에 capability 인자가 **없어 mon03·exe01 이 같은 Container 를 공유**한다. `ToolExecutionRegistry` 6종·`mcp_*`·`sandbox_execute` 가 여기 안 붙는다
 - **A7**: `retrieve_*` 5종은 **실행 구현이 있다**(`retrieval.py:89` `StructuredTool.from_function`, 이름은 `retrieval_tool_name(entry.key)` 로 **조립**되어 문자열 grep 이 0건으로 보인다 — [[assembled-paths-erase-the-caller]]). 없는 것은 **읽을 행**이다. `agent_store` 37행은 전부 데모 시드가 넣었고 production writer 는 0건 (§13.2 P15)
-- **A4**: `build_automation_event_worker` 호출자 = `scripts/seed_cheongsolro9_demo.py:2322` **하나**
+- **A4**: `build_automation_event_worker` 호출자 = `scripts/seed/seed_cheongsolro9_demo.py:2322` **하나**
 
 #### RED
 - [x] **P2.1** **종료** (2026-08-29) — `test/e2e/test_agent_write_walkthrough.py` (4 tests, 실 PG)
@@ -817,7 +817,7 @@ P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
   `executor_seam` 이 `approval:{id}` 를 돌려주는 것과 같은 이유다.
 - [x] **P2.6** **A7 종료** (2026-08-29) — writer + 워커 + Job 진입점 + 배포 등재, 센서 3파일 (17 tests)
 
-  **사슬**: `scripts/refresh_agent_observations.py` → `composition.build_observation_projection_worker`
+  **사슬**: `scripts/workers/refresh_agent_observations.py` → `composition.build_observation_projection_worker`
   → `ObservationWorker`(테넌트 순회) → `refresh_observations` → 투영기·읽기.
 
   🔴 **가장 중요한 것은 코드가 아니라 되돌린 설계다.**
@@ -832,7 +832,7 @@ P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
   ⚠️ 그 말이 옳다. tick 안에서 하면 `StoreObservations` 의 `freshness_hours` 창과
   `stale_sources`(*"수집이 3주 멈췄다"* 를 잡는 장치)가 **통째로 죽은 코드**가 된다 —
   읽기 직전에 매번 새로 쓰면 관측은 결코 낡지 않기 때문이다. 그래서 배선을 전부 되돌리고
-  형제 워커(`scripts/run_dossier_worker.py`, P1.3)와 같은 모양으로 다시 만들었다.
+  형제 워커(`scripts/workers/run_dossier_worker.py`, P1.3)와 같은 모양으로 다시 만들었다.
 
   🥇 **산문 주석이 코드 결정을 되돌린 드문 사례다.** 그 센서가 빨개지지 않았다면 그 주석을
   읽을 일이 없었다 — [[register-gaps-as-sensors]] 의 가치가 *"공백을 알린다"* 를 넘어
@@ -868,7 +868,7 @@ P2·P3 이 손대야 하는 파일 6개 중 **5개가 그 안에 있다**:
   이미지 4가지를 한 센서가 함께 고정한다.
 - [x] **P2.7** **A4 종료** (2026-08-29) — cron 판정 + 스케줄러 + Job 진입점 + 배포 등재 + 쓰기 검증 (43 tests)
 
-  **사슬**: `scripts/run_automation_scheduler.py` → `composition.build_automation_scheduler`
+  **사슬**: `scripts/workers/run_automation_scheduler.py` → `composition.build_automation_scheduler`
   → `AutomationScheduler`(테넌트 순회 · cron 판정) → `AutomationEventWorker.handle`.
 
   🔴 **이것은 편의 기능이 아니라 인가 경계다.** 제품 경로가 만든 run 은 `actor_id=점주`

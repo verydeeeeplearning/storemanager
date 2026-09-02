@@ -22,11 +22,11 @@ EXECUTABLE_BUNDLE_FILES: tuple[str, ...] = (
     "pyproject.toml",
     "uv.lock",
     "deploy/api/Dockerfile",
-    "scripts/bootstrap_storeos_runtime.py",
-    "scripts/contract_runtime_executable_digest.py",
-    "scripts/migrate_storeos.py",
-    "scripts/setup_storeos_checkpointer.py",
-    "scripts/smoke_model_providers.py",
+    "scripts/db/bootstrap_storeos_runtime.py",
+    "scripts/db/contract_runtime_executable_digest.py",
+    "scripts/db/migrate_storeos.py",
+    "scripts/db/setup_storeos_checkpointer.py",
+    "scripts/checks/smoke_model_providers.py",
     "docs/release/lab01/2026-review-package.json",
 )
 EXECUTABLE_BUNDLE_OPTIONAL_FILES: tuple[str, ...] = ("docs/release/lab01/2026-approval.json",)

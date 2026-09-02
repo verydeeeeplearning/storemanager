@@ -43,7 +43,7 @@ from typing import Any
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[3]
-_SCRIPT = _ROOT / "scripts/run_source_watch.py"
+_SCRIPT = _ROOT / "scripts/workers/run_source_watch.py"
 
 _SERVICE_DSN = "postgresql://svc:svc@127.0.0.1:5433/storeos"
 _APP_DSN = "postgresql://app:app@127.0.0.1:5433/storeos"
@@ -57,7 +57,7 @@ _DSN_ENV = (
 
 
 def _load() -> Any:
-    """`python scripts/run_source_watch.py` 와 같은 조건으로 모듈을 얻는다."""
+    """`python scripts/workers/run_source_watch.py` 와 같은 조건으로 모듈을 얻는다."""
     spec = importlib.util.spec_from_file_location("_run_source_watch_probe", _SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

@@ -820,7 +820,7 @@ run 에 `None` 을 돌려주므로 **권위 경계는 넓어지지 않는다**(`
 **live E2E (실 Postgres 관통)** — `pnpm run e2e:live` (CI 미실행, §E 참조)
 
 `e2e/live/tests/` 에 등록 완주·마진·초대·이력·점검/업무지시·근무표/급여가 있다. 판정은 화면이
-아니라 **컬럼**으로 한다(`scripts/live_e2e_probe.py`).
+아니라 **컬럼**으로 한다(`scripts/e2e/live_e2e_probe.py`).
 
 > ⚠️ **이 절이 대신하지 못하는 것**: 위 센서는 전부 *배선*을 본다. 값의 정확성(LAB-01 계산),
 > 레이아웃·대비, 실 외부 연동은 각각 readiness 게이트 · `e2e/tests/readable-surfaces.spec.ts` ·

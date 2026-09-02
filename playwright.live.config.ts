@@ -92,8 +92,8 @@ export default defineConfig({
   webServer: [
     {
       // 실 FastAPI. 🔒 토큰 하나만 통과하고 `APP_ENV=prod` 면 조립 자체가 죽는다
-      //    (`scripts/run_local_dev_api.py` docstring 의 3겹 가드).
-      command: 'uv run python scripts/run_local_dev_api.py',
+      //    (`scripts/dev/run_local_dev_api.py` docstring 의 3겹 가드).
+      command: 'uv run python scripts/dev/run_local_dev_api.py',
       url: `http://127.0.0.1:${LIVE_API_PORT}/healthz`,
       reuseExistingServer: false,
       timeout: 120_000,

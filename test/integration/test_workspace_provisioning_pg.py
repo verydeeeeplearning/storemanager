@@ -217,7 +217,7 @@ class TestTheOwnerGetsAMembership:
     """🔴 **가입자에게 멤버십을 주는 코드가 레포에 없었다** (2026-08-17).
 
     `src/` 는 `tenant_memberships` 를 **16곳에서 읽고 한 곳에서도 쓰지 않는다.** 유일한
-    writer 가 `scripts/seed_local_dev.py`(배포 이미지에 없다)였다. 그래서 실제로 가입한
+    writer 가 `scripts/seed/seed_local_dev.py`(배포 이미지에 없다)였다. 그래서 실제로 가입한
     사용자는 `tenants`·`users` 행만 얻고 멤버십은 영원히 없으며, 그 행을 인가 근거로 읽는
     경로가 전부 **403** 이 된다 — 설정·동의·구성원·근태·스케줄·브리핑.
 

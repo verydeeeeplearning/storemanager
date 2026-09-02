@@ -175,7 +175,8 @@ def test_read_doc_status_reads_a_real_row_from_the_real_table() -> None:
     의 대역이 먼저 서 있을 수 있고(fresh CI 에서는 항상 그렇다), 그때 이 테스트는
     **우리가 재구성한 모양**을 상대로 돈다 — 컬럼명 대조로는 순환 논증이다.
 
-    🔒 **컬럼명이 라이브러리와 맞는지의 정본은 조립 스모크**(`scripts/smoke_okf_worker_assembly.py`,
+    🔒 **컬럼명이 라이브러리와 맞는지의 정본은 조립 스모크**
+    (`scripts/checks/smoke_okf_worker_assembly.py`,
     PLAN_52 Phase 3)다. 거기서는 LightRAG 를 실제로 import 할 수 있다. 여기서 남는 값은
     *SQL 이 실행되는가* 와 *워크스페이스가 질의에 실제로 걸리는가* 이며, 그 둘은 대역
     위에서도 참이다.

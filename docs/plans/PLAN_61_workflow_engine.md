@@ -1852,10 +1852,10 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && STORE_OS_LIVE_TESTS=1 uv run
 | R-15 | 성숙도 승격 **주입** — 사진 속 글자가 M2 를 만든다 | 낮 | **매우 높** | 성숙도는 차단 권한이다. 5.9 두 번째 단언 + 6.7 이 함께 막는다 |
 
 ```bash
-cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/migrate_storeos.py
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_live uv run python scripts/db/migrate_storeos.py
 ```
 ```bash
-cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/migrate_storeos.py
+cd "C:/Users/aquap/Desktop/내 가게 매니저" && STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev uv run python scripts/db/migrate_storeos.py
 ```
 
 ---

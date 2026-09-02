@@ -65,7 +65,7 @@ function currentRunId(): string {
 /**
  * 🔴 화면 하나를 재면 **바로 자기 파일에 쓴다.** 모듈 배열 + `afterAll` 로 모으면
  *    실패 때 워커가 재시작하면서 앞서 잰 것이 통째로 사라진다 — 그 방식으로 45장 중
- *    7장만 남은 것을 실측했다(2026-08-24). 합산은 `scripts/qa_collect_artifacts.py`.
+ *    7장만 남은 것을 실측했다(2026-08-24). 합산은 `scripts/e2e/qa_collect_artifacts.py`.
  */
 function recordAxe(route: string, counts: Record<string, number>, items: AxeFinding[]): void {
   const dir = path.join(__dirname, '..', '.artifacts', 'a11y');

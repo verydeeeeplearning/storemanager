@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[3]
 @pytest.mark.parametrize(
     ("script", "expected_error"),
     (
-        ("scripts/setup_storeos_checkpointer.py", "STOREOS_LOCAL_MIGRATIONS"),
-        ("scripts/bootstrap_storeos_runtime.py", "production-only"),
+        ("scripts/db/setup_storeos_checkpointer.py", "STOREOS_LOCAL_MIGRATIONS"),
+        ("scripts/db/bootstrap_storeos_runtime.py", "production-only"),
     ),
 )
 def test_production_script_resolves_repo_imports_in_isolated_mode(

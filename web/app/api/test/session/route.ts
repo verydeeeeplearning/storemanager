@@ -8,7 +8,7 @@ import { signE2ESession } from '@/lib/e2e-session';
  * 🔒 **발급할 수 있는 토큰은 허용목록이다** (PLAN_54 C4 Phase 2). 요청 본문이 토큰을
  *    자유롭게 정하게 두면, 게이트가 열린 인스턴스에서 이 라우트가 **임의 토큰을 쿠키에
  *    싣는 장치**가 된다. 아는 두 개(점주·초대받는 사람)만 싣는다 — 그 둘은
- *    `scripts/run_local_dev_api.py` 가 받는 값과 같아야 하고,
+ *    `scripts/dev/run_local_dev_api.py` 가 받는 값과 같아야 하고,
  *    `test/unit/test_live_e2e_harness_contract.py` 가 그 일치를 상시 고정한다.
  */
 

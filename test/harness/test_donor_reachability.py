@@ -69,12 +69,12 @@ _AWAITING_CUTOVER = {  # (a) 컷오버 대기
     #    강제했다: 목록에서 내려가는 것이 곧 진척의 기록이다.
     #
     # ✅ `dossier_runner`·`dossier_draft_seam`도 **2026-08-29에 도달했다**(PLAN_60 P1.3).
-    #    러너는 tick 밖에서 돌지만 진입점이 생겼다 — `scripts/run_dossier_worker.py` →
+    #    러너는 tick 밖에서 돌지만 진입점이 생겼다 — `scripts/workers/run_dossier_worker.py` →
     #    `composition.build_dossier_worker` → `DossierJobRunner`. 이 센서가 그 순간
     #    빨개져 삭제를 강제했고, 그것이 **A2 가 실제로 배선됐다는 가장 좋은 증거**다
     #    (모듈이 production 코드에서 도달 가능해졌다).
     # ✅ **관측 투영도 2026-08-29에 도달했다**(PLAN_60 P2.6 · 진단 A7). 위 러너와 같은
-    #    모양이다 — `scripts/refresh_agent_observations.py` →
+    #    모양이다 — `scripts/workers/refresh_agent_observations.py` →
     #    `composition.build_observation_projection_worker` → `ObservationWorker` →
     #    `observation_refresh` → 투영기·읽기.
     #

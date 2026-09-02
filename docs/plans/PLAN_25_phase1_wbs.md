@@ -140,12 +140,12 @@ AST 센서로 등재했다 — 배선하는 사람에게 *발신 지점이 `mess
 일이다.** ⚠️ 그래서 ① 도 성격을 정정한다 — `build_okf_ingest_run_context` 는 **A10 을 향한
 발판이지 완성된 조각이 아니다.** 공백은 센서 둘로 등재했다
 (`test/unit/okf/test_ingest_run_context.py`).
-진입점 `scripts/run_law_ingest.py` 는 만들어 뒀다(0조문=실패로 센다 — 법령은 정적이라
+진입점 `scripts/workers/run_law_ingest.py` 는 만들어 뒀다(0조문=실패로 센다 — 법령은 정적이라
 0 을 성공으로 세면 잡이 자기 실패를 숨긴다). 🔴 **전14법령 적재는 ③ 이후다.**
 
 **🔴 2026-08-19 — #6 은 종료가 아니다. 내가 몇 시간 전 여기에 "종료(3/3)" 라고 적었고 틀렸다.**
 
-로컬에서 `scripts/run_law_ingest.py` 를 실제로 돌려 보고서야 드러났다:
+로컬에서 `scripts/workers/run_law_ingest.py` 를 실제로 돌려 보고서야 드러났다:
 
     코퍼스 인입 capability 'okf_ingest' 가 canonical 카탈로그에 없습니다.
     정책 스냅샷은 capability 로 위임 정책을 컴파일하므로 다른 capability 를 빌려 쓸 수 없습니다.
@@ -191,7 +191,7 @@ handler 테스트는 파서를 대역으로 갈고, 컨테이너 검증은 결�
 도달조차 하지 않아 store_mgr 가 테넌트 전역 문서를 올릴 수 있었다. 없는 값은 검사를 부르지
 않는다.
 
-⬜ **전14법령 대량적재는 이제 코드가 아니라 자격증명 대기다** — `scripts/run_law_ingest.py`
+⬜ **전14법령 대량적재는 이제 코드가 아니라 자격증명 대기다** — `scripts/workers/run_law_ingest.py`
 는 `LAW_OC`(법제처 Open API 식별자)를 요구하고 그것은 아직 없다. ⚠️ *"③ 이후"* 라는
 위 문장은 이제 **틀렸다**: 막는 것은 설계가 아니라 키 하나다.
 

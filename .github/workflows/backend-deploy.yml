@@ -46,7 +46,7 @@ jobs:
       RUNTIME_BOOTSTRAP_JOB: ${{ vars.GCP_RUNTIME_BOOTSTRAP_JOB || 'store-os-runtime-bootstrap' }}
       TICK_JOB: ${{ vars.GCP_TICK_JOB || 'store-os-tick' }}
       # 🔴 공고 인입에는 **잡도 스케줄도 없었다** (PLAN_54 C9 Phase 7 실측).
-      #    `scripts/run_grants_ingest.py` 는 자기 docstring 에 *"Cloud Run Job 이
+      #    `scripts/workers/run_grants_ingest.py` 는 자기 docstring 에 *"Cloud Run Job 이
       #    주기적으로 치는 명령"* 이라 적어 두고 부르는 곳이 0건이었다. 그러면
       #    `grants_catalog` 가 비고, F06 은 **실패가 아니라 빈 화면**이 된다.
       GRANTS_INGEST_JOB: ${{ vars.GCP_GRANTS_INGEST_JOB || 'store-os-grants-ingest' }}
@@ -219,7 +219,7 @@ jobs:
           #    더 나쁜 것은 조립이 이 YAML 안에만 있어 **로컬에서 부를 수 없었다**는 점이다 —
           #    그래서 `/tick` 사슬이 개발 기계에서 한 번도 관통된 적이 없었다.
           #    digest 재계산·파이프 금지·파서 되읽기가 전부 그 모듈 안에 있고,
-          #    로컬 개발(`scripts/run_local_dev_api.py`)이 **같은 함수**를 부른다.
+          #    로컬 개발(`scripts/dev/run_local_dev_api.py`)이 **같은 함수**를 부른다.
           plan40_runtime_env="$(python -m src.infrastructure.api.plan40_deploy_env)"
           manifest_cmd=(python -m src.infrastructure.runtime.artifact_manifest)
           if ! runtime_manifest="$(SERVICE_VERSION="$GITHUB_SHA" "${manifest_cmd[@]}")"; then
@@ -410,7 +410,7 @@ jobs:
             --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/smoke_model_providers.py \
+            --command python --args scripts/checks/smoke_model_providers.py \
             --set-env-vars "DEEPSEEK_MODEL=deepseek-v4-flash,KP_EMBEDDING_MODEL=text-embedding-3-small,KP_EMBEDDING_DIM=1536" \
             --set-secrets "DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY_SECRET_REF},OPENAI_API_KEY=${OPENAI_API_KEY_SECRET_REF}" \
             --tasks 1 --max-retries 0 --task-timeout 5m --quiet
@@ -428,7 +428,7 @@ jobs:
             --service-account "$MIGRATION_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/migrate_storeos.py \
+            --command python --args scripts/db/migrate_storeos.py \
             --set-env-vars APP_ENV=prod,STOREOS_PRODUCTION_MIGRATIONS=1 \
             --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},STOREOS_APP_DSN=${APP_DSN_SECRET_REF},LAB01_TRUSTED_REVIEWER_KEYS_JSON=${LAB_REVIEW_KEYS_SECRET_REF}" \
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
@@ -446,7 +446,7 @@ jobs:
             --service-account "$MIGRATION_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/setup_storeos_checkpointer.py \
+            --command python --args scripts/db/setup_storeos_checkpointer.py \
             --set-env-vars APP_ENV=prod,STOREOS_PRODUCTION_MIGRATIONS=1 \
             --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF}" \
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
@@ -465,7 +465,7 @@ jobs:
             --service-account "$MIGRATION_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/bootstrap_storeos_runtime.py \
+            --command python --args scripts/db/bootstrap_storeos_runtime.py \
             --set-env-vars "$bootstrap_env" \
             --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},MCP_MANIFEST_JSON=${MCP_MANIFEST_SECRET_REF}" \
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
@@ -485,7 +485,7 @@ jobs:
             --service-account "$MIGRATION_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/run_grants_ingest.py \
+            --command python --args scripts/workers/run_grants_ingest.py \
             --set-env-vars APP_ENV=prod \
             --set-secrets "STOREOS_SERVICE_DSN=${MIGRATION_SECRET_REF},BIZINFO_CRTFC_KEY=${BIZINFO_KEY_SECRET_REF}" \
             --tasks 1 --max-retries 1 --task-timeout 20m --quiet
@@ -803,7 +803,7 @@ jobs:
             --service-account "$MIGRATION_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/contract_runtime_executable_digest.py \
+            --command python --args scripts/db/contract_runtime_executable_digest.py \
             --set-env-vars APP_ENV=prod,STOREOS_PRODUCTION_RUNTIME_DIGEST_CONTRACT=1 \
             --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF}" \
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
@@ -828,7 +828,7 @@ jobs:
             --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/run_dossier_worker.py \
+            --command python --args scripts/workers/run_dossier_worker.py \
             --set-env-vars "$RUNTIME_ENV" --set-secrets "$RUNTIME_SECRET_MAP" \
             --cpu 2 --memory 2Gi \
             --tasks 1 --max-retries 1 --task-timeout 60m --quiet
@@ -866,7 +866,7 @@ jobs:
             --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/refresh_agent_observations.py \
+            --command python --args scripts/workers/refresh_agent_observations.py \
             --set-env-vars "$RUNTIME_ENV" --set-secrets "$RUNTIME_SECRET_MAP" \
             --cpu 1 --memory 1Gi \
             --tasks 1 --max-retries 1 --task-timeout 20m --quiet
@@ -904,7 +904,7 @@ jobs:
             --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args /app/scripts/run_okf_ingest_worker.py \
+            --command python --args /app/scripts/workers/run_okf_ingest_worker.py \
             --set-env-vars "$RUNTIME_ENV" --set-secrets "$okf_secrets" \
             --cpu 4 --memory 8Gi \
             --tasks 1 --max-retries 1 --task-timeout 60m --quiet
@@ -915,7 +915,7 @@ jobs:
             --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args /app/scripts/run_okf_purge_worker.py \
+            --command python --args /app/scripts/workers/run_okf_purge_worker.py \
             --set-env-vars "$RUNTIME_ENV" --set-secrets "$okf_secrets" \
             --cpu 1 --memory 2Gi \
             --tasks 1 --max-retries 1 --task-timeout 15m --quiet
@@ -964,7 +964,7 @@ jobs:
             --service-account "$API_RUNTIME_SERVICE_ACCOUNT" \
             --network "$GCP_VPC_NETWORK" --subnet "$GCP_VPC_SUBNET" \
             --vpc-egress private-ranges-only \
-            --command python --args scripts/run_automation_scheduler.py \
+            --command python --args scripts/workers/run_automation_scheduler.py \
             --set-env-vars "$RUNTIME_ENV" --set-secrets "$automation_secrets" \
             --cpu 1 --memory 1Gi \
             --tasks 1 --max-retries 1 --task-timeout 10m --quiet

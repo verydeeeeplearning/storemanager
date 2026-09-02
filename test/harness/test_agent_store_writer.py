@@ -44,7 +44,7 @@ _SELF = ("observation_projection.py", "observation_source.py")
 
 #: 🔒 시연 시드는 **production 이 아니다.** 여기 한 줄 더하는 것은 *"이 경로는 제품이
 #: 아니다"* 라는 선언이므로, 늘릴 때는 왜인지 적어라.
-_NOT_PRODUCTION = {"scripts/seed_cheongsolro9_demo.py"}
+_NOT_PRODUCTION = {"scripts/seed/seed_cheongsolro9_demo.py"}
 
 
 def _importers(root: str) -> list[str]:
@@ -272,10 +272,10 @@ def test_the_job_entry_point_reaches_the_writer() -> None:
     🔒 그래서 사슬을 고정한다: 스크립트 → 빌더 → 워커 → writer. 어느 고리가 끊겨도
     관측은 조용히 비고, 증상은 *"에이전트가 아무 말도 안 한다"* 하나뿐이다.
     """
-    entry = Path("scripts/refresh_agent_observations.py")
+    entry = Path("scripts/workers/refresh_agent_observations.py")
     assert entry.exists(), (
         "관측 투영 Job 진입점이 없다 — writer 가 있어도 **아무도 부르지 않는다**. "
-        "형제: `scripts/run_dossier_worker.py`"
+        "형제: `scripts/workers/run_dossier_worker.py`"
     )
     source = entry.read_text(encoding="utf-8")
     assert "build_observation_projection_worker" in source, (

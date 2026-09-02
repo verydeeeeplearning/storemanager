@@ -24,7 +24,7 @@
 `메뉴 코드` 칸을 채우는 곳을 전부 찾아, 그 값이 리셋 접두사에 걸리는지 묻는다.
 세 번째 spec 이 생기면 그때 빨개진다.
 
-⚠️ **경계를 넘는 센서다** — 목록은 Python(`scripts/reset_live_e2e.py`), 생산자는
+⚠️ **경계를 넘는 센서다** — 목록은 Python(`scripts/e2e/reset_live_e2e.py`), 생산자는
    TypeScript(`e2e/**/*.spec.ts`). Python 이 양쪽에 닿으므로 여기 둔다
    ([[sensor-cannot-reach-across-the-boundary]]).
 """
@@ -35,7 +35,7 @@ import re
 from pathlib import Path
 
 import pytest
-from scripts.reset_live_e2e import SPEC_MENU_PREFIXES
+from scripts.e2e.reset_live_e2e import SPEC_MENU_PREFIXES
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _E2E_ROOT = _REPO_ROOT / "e2e"

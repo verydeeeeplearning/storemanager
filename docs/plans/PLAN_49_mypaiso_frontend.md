@@ -414,7 +414,7 @@ OAuth 로그인은 provider 활성화(사람)가 선행이라 **코드만 준비
 
 **실데이터 검증(로컬 실 PG + 실 FastAPI)**: 동의 3건(본인 1·직원 2) 시드 → 화면에 3건 표시 ·
 철회 버튼 **정확히 1개**(본인 것에만) · 클릭 → BFF → 백엔드 → PG `status='revoked'` → 재조회
-반영까지 관통 확인. 재현 가능하도록 `scripts/seed_local_dev.py` 에 편입했다(2회 실행 멱등 확인).
+반영까지 관통 확인. 재현 가능하도록 `scripts/seed/seed_local_dev.py` 에 편입했다(2회 실행 멱등 확인).
 
 **Exit**: 다매장 시나리오 완주 **+ C4 "직원 초대하기" 가 실제 화면에 착지**.
 ⚠️ **C4 Exit 은 아직 미달이다** — 착지할 화면은 생겼지만 그 화면이 *"아직 초대할 수 없다"*
@@ -780,7 +780,7 @@ M 단위 독립 롤백. 웹 심화는 M3까지 기존 표면을 라우트째 남
 > ⚠️ **진단 자체에서 겪은 사고**: subagent 5개가 **5개 전부** 최종 텍스트를 흘렸다
 > (반환값이 `"-"`, `"."`, `"Noted."`). 조사는 정상적으로 끝나 있었고 보고서는
 > 트랜스크립트 안에 있었다. 재요청은 2/3 실패했고 **트랜스크립트 회수만 통했다** —
-> 그 경로를 `scripts/read_subagent_report.py` 로 고정했다(테스트 5건).
+> 그 경로를 `scripts/tools/read_subagent_report.py` 로 고정했다(테스트 5건).
 
 #### 층별 실측 — 한 숫자로 말할 수 없다
 
@@ -1308,7 +1308,7 @@ storeos_e2e_branch 쿠키 → fixture 를 내보낸다
 `POST /api/test/seed` 에 `{"branch": null}` 로 해제한다(`undefined` 는 종전대로 422 —
 실수로 빠뜨린 것과 명시적 해제를 구분한다).
 
-#### 1 번 해소 — `scripts/run_local_dev_api.py` (신규, 배포 대상 아님)
+#### 1 번 해소 — `scripts/dev/run_local_dev_api.py` (신규, 배포 대상 아님)
 
 `create_app(product_identity_resolver=...)` 이 이음매다. 프로덕션이 import 하는 모듈 레벨
 `app` 은 이 인자를 넘기지 않으므로 별도 진입점은 프로덕션 경로에 **닿지 않는다**. 같은 배선을
@@ -1330,7 +1330,7 @@ storeos_e2e_branch 쿠키 → fixture 를 내보낸다
 
 pytest 공유 DB(`storeos`)는 다른 세션의 `pg_migrated` 가 `DROP SCHEMA public CASCADE` 를
 실행할 수 있다. `storeos_dev` 를 새로 만들어 마이그레이션 77건을 적용하고 거기에만 시드한다
-(`scripts/seed_local_dev.py` — dbname 이 `storeos_dev` 로 시작하지 않으면 거부).
+(`scripts/seed/seed_local_dev.py` — dbname 이 `storeos_dev` 로 시작하지 않으면 거부).
 
 ⚠️ `tenant_memberships` 가 빠지면 브리핑이 **빈 화면이 아니라 403** 이다
 (`authz.active_membership_store_ids` 가 멤버십 0건이면 role 과 무관하게 거부). `tenants`+
@@ -1502,7 +1502,7 @@ A-2 를 고치며 `.shell-notice`·`.shell-warn` 을 상태 토큰(`--st-done-*`
 - 2026-08-17 진단(도구): **subagent 는 마지막 텍스트만 반환한다.** 5개 중 5개가 보고서
   뒤에 인사말을 한 줄 더 뱉어 반환값이 `"-"`·`"."`·`"Noted."` 가 됐다. 재요청은 2/3 실패
   (이미 "완료"로 판단한 상태라 또 한 글자로 답한다). **트랜스크립트 회수만 통했고**
-  `scripts/read_subagent_report.py` 로 고정했다. 부수 발견: 트랜스크립트는 종료·resume 시
+  `scripts/tools/read_subagent_report.py` 로 고정했다. 부수 발견: 트랜스크립트는 종료·resume 시
   flush 되므로 **0 바이트가 "작업 없음"을 뜻하지 않는다**(메시지 한 번 보내면 799KB 가 살아났다).
 - 2026-08-16 M1.2: `mediaBlock` 헬퍼가 **첫 블록만** 보고 있었다. 같은 브레이크포인트를
   토큰 재정의·셸 레이아웃으로 두 번 쓰는데 `indexOf` 하나로 끝내 뒤 블록을 통째로 놓쳤다.

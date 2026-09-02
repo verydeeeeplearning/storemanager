@@ -2,11 +2,11 @@
 
 ## 왜 이 센서가 생겼나 (실측 2026-08-16)
 
-`scripts/smoke_model_providers.py`는 배포 롤아웃 게이트다 — docstring이 스스로
+`scripts/checks/smoke_model_providers.py`는 배포 롤아웃 게이트다 — docstring이 스스로
 "Fail a production rollout unless the providers answer"라고 말한다. 그런데 **실행 자체가
 불가능했다**:
 
-    $ uv run python scripts/smoke_model_providers.py
+    $ uv run python scripts/checks/smoke_model_providers.py
     ModuleNotFoundError: No module named 'src'
 
 `python scripts/foo.py`로 부르면 `sys.path[0]`은 repo 루트가 아니라 **`scripts/`** 다.
@@ -62,7 +62,7 @@ def _imports_src(path: Path) -> bool:
 
 
 def _src_importing_scripts() -> list[Path]:
-    return sorted(p for p in SCRIPTS.glob("*.py") if _imports_src(p))
+    return sorted(p for p in SCRIPTS.rglob("*.py") if _imports_src(p))
 
 
 def test_the_inventory_is_not_empty() -> None:
@@ -76,8 +76,10 @@ def test_script_imports_under_its_own_invocation_path(script: Path) -> None:
     """`python scripts/<name>.py`가 하는 것과 같은 sys.path에서 모듈 본문이 import되는가."""
     probe = (
         "import sys, importlib.util\n"
-        # sys.path[0](= -c의 cwd)을 scripts/로 치환한다. repo 루트를 남기면 공허한 통과가 된다.
-        f"sys.path[0] = {str(SCRIPTS)!r}\n"
+        # sys.path[0](= -c의 cwd)을 **스크립트 자신의 디렉터리**로 치환한다. repo 루트를
+        # 남기면 공허한 통과가 된다. 2026-09-03 에 scripts/ 가 용도별 하위 폴더로 갈리면서
+        # scripts/ 고정값은 실제 호출과 달라졌다 — python 은 **파일이 있는 곳**을 넣는다.
+        f"sys.path[0] = {str(script.parent)!r}\n"
         f"spec = importlib.util.spec_from_file_location('_probe', {str(script)!r})\n"
         "module = importlib.util.module_from_spec(spec)\n"
         # 🚨 sys.modules 등록은 생략하면 안 된다. 실제 import 시스템이 하는 일이고,
@@ -97,9 +99,9 @@ def test_script_imports_under_its_own_invocation_path(script: Path) -> None:
         timeout=120,
     )
     assert result.returncode == 0, (
-        f"{script.name}은 `python scripts/{script.name}`로 실행할 수 없다.\n"
+        f"{script.name}은 `python {script.relative_to(ROOT).as_posix()}`로 실행할 수 없다.\n"
         f"형제 스크립트처럼 ROOT를 sys.path에 넣어야 한다:\n"
-        f"    ROOT = Path(__file__).resolve().parents[1]\n"
+        f"    ROOT = Path(__file__).resolve().parents[2]\n"
         f"    if str(ROOT) not in sys.path:\n"
         f"        sys.path.insert(0, str(ROOT))\n"
         f"--- stderr ---\n{result.stderr[-1500:]}"

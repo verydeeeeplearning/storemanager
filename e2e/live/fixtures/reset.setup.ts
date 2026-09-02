@@ -19,7 +19,7 @@ import { LIVE_STORE_PREFIX } from '../harness';
 reset('실 DB 를 이 실행의 출발 상태로 되돌린다', async () => {
   const result = spawnSync(
     'uv',
-    ['run', 'python', 'scripts/reset_live_e2e.py', LIVE_STORE_PREFIX],
+    ['run', 'python', 'scripts/e2e/reset_live_e2e.py', LIVE_STORE_PREFIX],
     { encoding: 'utf8', shell: process.platform === 'win32' },
   );
 

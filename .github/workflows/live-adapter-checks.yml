@@ -74,7 +74,7 @@ jobs:
           done
           exit "$missing"
       - name: Verify live DeepSeek text and OpenAI embedding providers
-        run: uv run python scripts/smoke_model_providers.py
+        run: uv run python scripts/checks/smoke_model_providers.py
 
   # 🔴 **데이터플레인을 별도 잡으로 뗀다** (2026-08-19).
   #

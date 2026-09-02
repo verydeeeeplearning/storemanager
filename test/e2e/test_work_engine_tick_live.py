@@ -271,7 +271,7 @@ def test_an_automation_creates_the_bound_run_and_it_rides_the_engine(
             (_TENANT,),
         ).fetchone()
         assert source is not None, (
-            "seed_local_dev 가 심는 자동화가 없다 — `uv run python scripts/seed_local_dev.py`"
+            "seed_local_dev 가 심는 자동화가 없다 — `uv run python scripts/seed/seed_local_dev.py`"
         )
         (event_name,) = source
         conn.execute(

@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 from psycopg.types.json import Jsonb
-from scripts.bootstrap_storeos_runtime import (
+from scripts.db.bootstrap_storeos_runtime import (
     RuntimeBaselineBootstrapError,
     RuntimeBaselineRoute,
     parse_mcp_manifest_json,

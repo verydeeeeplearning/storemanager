@@ -4,7 +4,7 @@
 
 `tenant_memberships` 는 "이 사람이 이 테넌트에서 행동해도 되는가"의 근거다. `src/` 는 그
 행을 **16곳에서 읽는데 한 곳에서도 쓰지 않았다.** 유일한 writer 가 배포 이미지에 들어가지
-않는 `scripts/seed_local_dev.py` 였다.
+않는 `scripts/seed/seed_local_dev.py` 였다.
 
 결과: 실제로 가입한 사용자는 `tenants`·`users` 행만 얻고 멤버십은 영원히 없다. 그 행을
 읽는 경로가 전부 **403** 이 된다 — 설정·동의·구성원·근태·스케줄·브리핑. 즉 **가입은 되는데

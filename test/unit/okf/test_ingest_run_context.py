@@ -432,7 +432,8 @@ def test_the_worker_is_blocked_by_accounting_not_by_gcp() -> None:
     🔒 **그래서 이 단언은 여전히 유효하다.** (c) 는 capability 를 만들지 **않는** 선택이다.
     카탈로그에 인입 종이 생기면 그것은 결정이 뒤집힌 것이므로 멈춰서 확인해야 한다.
 
-    ✅ 워커는 배선됐다 — `scripts/run_okf_ingest_worker.py`(2026-08-18). 이 단언이 지키는 것은
+    ✅ 워커는 배선됐다 — `scripts/workers/run_okf_ingest_worker.py`(2026-08-18).
+    이 단언이 지키는 것은
     이제 *차단 사유* 가 아니라 **(c) 가 capability 를 만들지 않는 선택이었다는 것** 뿐이다.
     """
     import pathlib

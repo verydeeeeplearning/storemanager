@@ -3,7 +3,7 @@
 -- This migration runs while the previous schema-v1 revision may still serve
 -- traffic.  It therefore accepts both v1 and v2 writers.  The new image writes
 -- schema v2 plus executable_digest.  Enforcement is activated only after the
--- old revision is drained by scripts/contract_runtime_executable_digest.py.
+-- old revision is drained by scripts/db/contract_runtime_executable_digest.py.
 
 -- 0025 admitted only schema v1.  Replace its shape check atomically so v1 remains
 -- valid while schema v2 adds executable binding.  NOT VALID avoids a legacy scan

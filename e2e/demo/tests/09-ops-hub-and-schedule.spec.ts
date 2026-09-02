@@ -38,7 +38,7 @@ import { rows } from '../../fixtures/table';
  *    다음 단계를 말하지 않으면 사람은 원인을 다른 곳에서 찾는다).
  */
 
-const RESEED = 'uv run python scripts/seed_cheongsolro9_demo.py 로 시드를 다시 넣어라';
+const RESEED = 'uv run python scripts/seed/seed_cheongsolro9_demo.py 로 시드를 다시 넣어라';
 
 async function openOps(page: Page) {
   await page.goto(ROUTES.today);

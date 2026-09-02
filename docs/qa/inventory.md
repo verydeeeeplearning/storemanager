@@ -68,10 +68,10 @@ $ git ls-files | grep '^\.env'
 |---|---|---|
 | 모노레포 구조 | `web/`(Next) · `src/`(FastAPI) · `e2e/`(Playwright) · `test/`(pytest) · `mobile/`(Expo, **동결**) | 레포 트리 |
 | 프론트 실행 / baseURL | `pnpm dev` (= `pnpm --dir web dev`) / `http://localhost:3000` | `package.json`, `playwright.config.ts` |
-| 백엔드 실행 / API base | `uv run python scripts/run_local_dev_api.py` / `http://127.0.0.1:8080` (라이브 하네스는 8100) | `AGENTS.md` §D |
+| 백엔드 실행 / API base | `uv run python scripts/dev/run_local_dev_api.py` / `http://127.0.0.1:8080` (라이브 하네스는 8100) | `AGENTS.md` §D |
 | 프론트 스택 | Next.js 16 App Router · React · TypeScript · vitest | `web/package.json` |
 | 백엔드 스택 | FastAPI + LangGraph outer runtime · Python 3.13 · uv | `pyproject.toml`, `src/infrastructure/api/main.py` |
-| API 스펙 | 파일 없음. **`web/lib/api/generated.ts`(커밋됨)** 가 OpenAPI 파생 정본. 재생성 `pnpm api:generate`, 검증 `pnpm api:check` | `scripts/generate_openapi_types.py` |
+| API 스펙 | 파일 없음. **`web/lib/api/generated.ts`(커밋됨)** 가 OpenAPI 파생 정본. 재생성 `pnpm api:generate`, 검증 `pnpm api:check` | `scripts/tools/generate_openapi_types.py` |
 | DB 접근 (테스트용) | 로컬 PG `127.0.0.1:5433` — app 롤 `app:app`, admin 롤 `postgres:postgres`. DB 는 `storeos`(pytest 공유) / `storeos_dev` / `storeos_live` | `playwright.{live,demo}.config.ts` |
 | 벡터 DB / 인덱스 | 별도 kp-db (PG16 + **Apache AGE 1.5.0** + **pgvector 0.8.3**). `KP_DATABASE_URL`·`KP_APP_DATABASE_URL`. 어댑터 `src/infrastructure/okf/age_adapter.py` | `AGENTS.md`, `src/infrastructure/okf/` |
 | LLM 프로바이더/모델 | **텍스트 = DeepSeek `deepseek-v4-flash`**(review 슬롯 `deepseek-v4-pro`) · **임베딩/비전 = OpenAI** | `src/infrastructure/model/deepseek_provider.py:33` |
@@ -80,7 +80,7 @@ $ git ls-files | grep '^\.env'
 | 루브릭 판정자 모델 | **OpenAI 계열 권장** — 피시험(DeepSeek)과 다른 프로바이더. 키가 이미 있다 | §4 |
 | 기존 테스트 | 프론트 E2E `e2e/tests`(17 spec) + `e2e/live`(9) + `e2e/demo`(8) · 웹 유닛 120 파일 · 백엔드 pytest **686 파일** | find |
 | 테스트 계정 env | `E2E_USER_EMAIL` · `E2E_TEST_SECRET` · `E2E_SESSION_ENDPOINT` · `E2E_SEED_ENDPOINT` (전부 **로컬 대칭값**, 외부 발급 아님) | `AGENTS.md` §A |
-| 시드 초기화 | `scripts/seed_local_dev.py` · `scripts/reset_live_e2e.py` · `scripts/migrate_storeos.py` | `scripts/` |
+| 시드 초기화 | `scripts/seed/seed_local_dev.py` · `scripts/e2e/reset_live_e2e.py` · `scripts/db/migrate_storeos.py` | `scripts/` |
 | 절대 실행 금지 | **미기입 → 기본 금지 적용** + 이 레포 고유: 실 Supabase(hosted) 접속, data.go.kr·비즈인포·NTS·토스플레이스·CODEF 실호출, 카카오 알림톡 발송, OKF 운영 인덱스 파기 | §0.1 |
 | 시간 예산 | **미기입 → 질문 필요** | — |
 | agent-replay 예산 | **미기입 → 질문 필요** | — |
