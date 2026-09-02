@@ -112,7 +112,6 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
    *    합법적으로 참조하기 때문**이다.
    */
   const LEGACY_ONLY = new Set([
-    'AppNav.tsx',
     'SurfaceClient.tsx',
     'LiveFeatureSurface.tsx',
     'DelegationPolicySurface.tsx',
@@ -155,8 +154,11 @@ describe('새 셸은 구 표면으로 새지 않는다', () => {
       expect(legacyKeys).toContain(key);
       expect(sample).toMatch(new RegExp(`['"\`]/${key}(?=['"\`/?#])`));
     }
-    // 구 셸 렌더러는 제외 대상이라 검사 목록에 없다.
-    expect(files.some((path) => basename(path) === 'AppNav.tsx')).toBe(false);
+    // 구 표면 전용 렌더러는 제외 대상이라 검사 목록에 없다. 이 단언이 공허해지지
+    // 않도록 **실재하는** LEGACY_ONLY 원소로 확인한다 (AppNav.tsx 는 소비자가 0건이라
+    // 삭제됐다 — 없는 파일로 제외를 검사하면 언제나 통과한다).
+    expect(existsSync(join(webRoot, 'components', 'SurfaceClient.tsx'))).toBe(true);
+    expect(files.some((path) => basename(path) === 'SurfaceClient.tsx')).toBe(false);
 
     // 🔒 주석 제거가 **실제로 연결돼 있는지** 확인한다. 헬퍼를 만들어 두고 호출부에
     //    꽂지 않아 오탐 2건이 그대로 남았던 적이 있다 — 정의는 검증이 아니다.
