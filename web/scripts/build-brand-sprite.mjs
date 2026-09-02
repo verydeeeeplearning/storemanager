@@ -4,7 +4,7 @@
  * 왜 스프라이트인가: 같은 마크를 화면마다 되풀이해 넣으면 gradient `id` 가 문서에 수십 번
  * 중복된다(`_설계브리프` §2). 한 번만 정의하고 `<use>` 로 참조한다.
  *
- * 🔒 **원본 SVG를 건드리지 않는다** — `design/캐릭터/svg/` 가 디자인 소유다. 이 스크립트는
+ * 🔒 **원본 SVG를 건드리지 않는다** — `archive/design/캐릭터/svg/` 가 디자인 소유다. 이 스크립트는
  *    읽어서 옮길 뿐이고, 산출물(`components/BrandSprite.tsx`)도 생성물이라 손으로 고치지
  *    않는다. 브랜드 색이 바뀌면(B10) 원본을 바꾸고 여기를 다시 돌린다.
  *
@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DESIGN = join(WEB, '..', 'design', '캐릭터', 'svg');
+const DESIGN = join(WEB, '..', 'archive', 'design', '캐릭터', 'svg');
 const TARGET = join(WEB, 'components', 'BrandSprite.tsx');
 
 /** `_설계브리프` §2 "자리 → 에셋" 표. 여기 없는 에셋은 스프라이트에 넣지 않는다. */
@@ -60,7 +60,7 @@ function symbolFrom({ id, file, title: override }) {
        title 은 `inventory` 였다. 눈으로는 안 보이는 표면이라 화면을 아무리 봐도 못 찾는다.
 
     ⚠️ 그래서 **제품 어휘는 위 표가 소유한다**(`title`). 원본을 고치지 않는 이유는
-       위 머리말 그대로다 — `design/캐릭터/svg/` 는 디자인 소유다. 표에 `title` 이 없으면
+       위 머리말 그대로다 — `archive/design/캐릭터/svg/` 는 디자인 소유다. 표에 `title` 이 없으면
        종전대로 원본 라벨을 정규화해 쓴다(브랜드 심볼·락업이 그 경우다).
   */
   const title = override ?? (label ? label[1] : id).replace(/MyPieSo/g, '마이파이소');
@@ -86,7 +86,7 @@ const escaped = symbols.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\
 const rendered = `/* eslint-disable */
 /**
  * 생성물 — \`scripts/build-brand-sprite.mjs\` 가 만든다. **직접 고치지 마라.**
- * 원본은 \`design/캐릭터/svg/\` 이고 브랜드 색이 바뀌면 원본을 고친 뒤 재생성한다.
+ * 원본은 \`archive/design/캐릭터/svg/\` 이고 브랜드 색이 바뀌면 원본을 고친 뒤 재생성한다.
  *
 ${manifest}
  *

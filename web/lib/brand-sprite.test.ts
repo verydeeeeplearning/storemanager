@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
  * 시나리오다 — 디자인이 SVG 를 고쳐도 앱은 그대로다.
  *
  * 🔒 브랜드 hex 가 이 파일에 들어 있는 것은 **의도적이다.** 색의 소유자는
- * `design/캐릭터/svg/` 이고, 앱 스타일링 토큰(`globals.css`)과는 다른 계통이다.
+ * `archive/design/캐릭터/svg/` 이고, 앱 스타일링 토큰(`globals.css`)과는 다른 계통이다.
  * 그래서 `brand-tokens.test.ts` 의 하드코딩 금지에서 생성물만 예외로 둔다.
  */
 

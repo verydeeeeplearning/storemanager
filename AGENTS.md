@@ -376,7 +376,7 @@ uv run python scripts/seed_qa_screens.py
 `getByText(...).first()` 가 **항상 그 hidden `<title>` 을 집는다**(원인이 증상을 안 닮는다).
 `web/lib/no-jargon.test.ts` 가 이제 그것을 센서로 잡고, 선택자 쪽은
 `.filter({ visible: true })` 로 피한다. 🔴 `IconSprite.tsx` 는 **생성물**이다 —
-원본 `prototypes/데모웹앱/아이콘/*.svg` 를 고치고 `node scripts/build-icon-sprite.mjs` 로 다시 만든다.
+원본 `archive/prototypes/데모웹앱/아이콘/*.svg` 를 고치고 `node scripts/build-icon-sprite.mjs` 로 다시 만든다.
 
 ### C. 프론트 ↔ 백엔드 관통 스모크 — **A·B 둘 다 그린이어도 미검증인 구간**
 

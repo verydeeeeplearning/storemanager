@@ -1,7 +1,7 @@
 /**
  * UI 아이콘 스프라이트 생성기 (PLAN_55 Phase A).
  *
- * 원본은 설계 정본의 `prototypes/데모웹앱/아이콘/*.svg` 28종이다. 24×24 · `currentColor`
+ * 원본은 설계 정본의 `archive/prototypes/데모웹앱/아이콘/*.svg` 28종이다. 24×24 · `currentColor`
  * 스트로크라 면 색이 바뀌어도 아이콘이 따라온다 — 레일 라이트 전환의 전제다.
  *
  * 🔴 **왜 이모지를 걷어내나.** 정본의 `build-icons.js` 머리말이 이미 적어 뒀다:
@@ -22,7 +22,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = join(WEB, '..', 'prototypes', '데모웹앱', '아이콘');
+const SOURCE = join(WEB, '..', 'archive', 'prototypes', '데모웹앱', '아이콘');
 const TARGET = join(WEB, 'components', 'IconSprite.tsx');
 
 /**
@@ -71,7 +71,7 @@ const escaped = symbols.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\
 const rendered = `/* eslint-disable */
 /**
  * 생성물 — \`scripts/build-icon-sprite.mjs\` 가 만든다. **직접 고치지 마라.**
- * 원본은 \`prototypes/데모웹앱/아이콘/*.svg\` (설계 정본) 이고, 고칠 일이 있으면 원본을
+ * 원본은 \`archive/prototypes/데모웹앱/아이콘/*.svg\` (설계 정본) 이고, 고칠 일이 있으면 원본을
  * 고친 뒤 재생성한다. drift 는 \`lib/icon-sprite.test.ts\` 가 잡는다.
  *
  * 심볼 ${names.length}종 · 전부 24×24 \`currentColor\` 스트로크.

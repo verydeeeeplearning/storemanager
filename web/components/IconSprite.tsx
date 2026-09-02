@@ -1,7 +1,7 @@
 /* eslint-disable */
 /**
  * 생성물 — `scripts/build-icon-sprite.mjs` 가 만든다. **직접 고치지 마라.**
- * 원본은 `prototypes/데모웹앱/아이콘/*.svg` (설계 정본) 이고, 고칠 일이 있으면 원본을
+ * 원본은 `archive/prototypes/데모웹앱/아이콘/*.svg` (설계 정본) 이고, 고칠 일이 있으면 원본을
  * 고친 뒤 재생성한다. drift 는 `lib/icon-sprite.test.ts` 가 잡는다.
  *
  * 심볼 31종 · 전부 24×24 `currentColor` 스트로크.

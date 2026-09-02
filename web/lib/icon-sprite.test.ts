@@ -13,7 +13,7 @@ import { primaryNav } from './nav';
  * 🔴 **왜 이제야 만드나.** `lib/nav.ts` 와 `build-brand-sprite.mjs` 가 *"J 세트가 6종뿐이라
  * 알림함·등록 진행·설정에는 대응 아이콘이 **없다**"* 고 적고 그 셋을 이모지로 뒀다. 그
  * 문장은 **J 계열(마스코트 서비스 아이콘)에 대해서만 참**이다 — 정본에는 UI 아이콘 세트가
- * 따로 있고(`prototypes/데모웹앱/아이콘/` 28종) 거기에 `bell`·`settings`·`grant` 가 전부
+ * 따로 있고(`archive/prototypes/데모웹앱/아이콘/` 28종) 거기에 `bell`·`settings`·`grant` 가 전부
  * 있다. 세는 대상이 틀리면 "없음"은 도구의 성질이지 사실이 아니다.
  *
  * 정본의 `build-icons.js` 머리말이 이모지를 쓰면 안 되는 이유를 이미 적어 뒀다 —
@@ -22,7 +22,7 @@ import { primaryNav } from './nav';
  */
 
 const SPRITE = join(process.cwd(), 'components/IconSprite.tsx');
-const SOURCE = join(process.cwd(), '..', 'prototypes', '데모웹앱', '아이콘');
+const SOURCE = join(process.cwd(), '..', 'archive', 'prototypes', '데모웹앱', '아이콘');
 
 function sprite(): string {
   return readFileSync(SPRITE, 'utf8');
