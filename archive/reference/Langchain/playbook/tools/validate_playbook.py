@@ -85,7 +85,7 @@ def validate_source_refs(owner: str, refs: list[dict], repo_root: Path, errors: 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--root", default="reference/Langchain/playbook")
+    parser.add_argument("--root", default="archive/reference/Langchain/playbook")
     args = parser.parse_args()
     root = Path(args.root)
     repo_root = repo_root_from_playbook(root)
@@ -187,10 +187,10 @@ def main() -> int:
                     docs_link_only_misuse += 1
                     errors.append(f"handbook {cid} cites docs_link_only as src evidence (discovery only): {tok}")
                 elif ARTICLE_SLUG_RE.match(tok):
-                    if not exists(repo_root, f"reference/Langchain/articles/{tok}/article.md"):
+                    if not exists(repo_root, f"archive/reference/Langchain/articles/{tok}/article.md"):
                         errors.append(f"handbook {cid} has unknown article slug in src citation: {tok}")
                 elif "/" in tok:
-                    if tok.startswith("reference/Langchain/articles/") and not tok.endswith("/article.md"):
+                    if tok.startswith("archive/reference/Langchain/articles/") and not tok.endswith("/article.md"):
                         errors.append(f"handbook {cid} article citation must point to /article.md: {tok}")
                     elif not exists(repo_root, tok):
                         errors.append(f"handbook {cid} has unresolved src citation: {tok}")

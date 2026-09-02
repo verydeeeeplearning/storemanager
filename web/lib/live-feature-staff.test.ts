@@ -12,7 +12,7 @@ import { TASK_STATUS_LABEL } from './staff-tasks';
  * PLAN_47 §5.1은 이 표면을 "근태 read model 23개 중 무엇을 쓸지 선택이 먼저"로 미뤄 뒀지만,
  * 실측하니 **선택할 것이 없었다** — `daily-status`가 이미 표준 봉투(`FeatureEnvelopeDTO`)로
  * 오늘 업무·수동 점검을 함께 돌려주고, **모바일이 이미 그 계약을 파싱하고 있다**
- * (`mobile/lib/daily-operations.ts:125`). 웹만 안 쓰고 있었다.
+ * (`archive/mobile/lib/daily-operations.ts:125`). 웹만 안 쓰고 있었다.
  *
  * 🔒 이 표면의 값은 "몇 개 했나"가 아니라 **"무엇이 남았고 증빙이 있나"** 다.
  * 증빙 없는 완료를 완료로 그리면 사진 체크의 의미가 사라진다.

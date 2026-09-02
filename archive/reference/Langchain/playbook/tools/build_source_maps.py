@@ -15,7 +15,7 @@ DOC_LINK_RE = re.compile(r"\[([^\]]+)\]\((https://docs\.langchain\.com/[^)]+)\)"
 
 
 def repo_root_from_out(out: Path) -> Path:
-    # out defaults to reference/Langchain/playbook/source-map.
+    # out defaults to archive/reference/Langchain/playbook/source-map.
     return out.resolve().parents[3]
 
 
@@ -59,10 +59,10 @@ def build_article_map(manifest_path: Path, repo_root: Path) -> list[dict]:
     generated_at = datetime.now(timezone.utc).isoformat()
     for row in jsonl_rows(manifest_path):
         slug = row["slug"]
-        article_rel = Path("reference/Langchain") / row["article_path"]
-        metadata_rel = Path("reference/Langchain") / row["metadata_path"]
-        raw_rel = Path("reference/Langchain") / row["raw_html_path"]
-        image_dir_rel = Path("reference/Langchain/articles") / slug / "images"
+        article_rel = Path("archive/reference/Langchain") / row["article_path"]
+        metadata_rel = Path("archive/reference/Langchain") / row["metadata_path"]
+        raw_rel = Path("archive/reference/Langchain") / row["raw_html_path"]
+        image_dir_rel = Path("archive/reference/Langchain/articles") / slug / "images"
         image_dir = repo_root / image_dir_rel
         image_files = []
         if image_dir.exists():
@@ -133,9 +133,9 @@ def build_docs_map(docs_path: Path) -> list[dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--articles", default="reference/Langchain/manifest.jsonl")
+    parser.add_argument("--articles", default="archive/reference/Langchain/manifest.jsonl")
     parser.add_argument("--docs", default="docs/llm.txt")
-    parser.add_argument("--out", default="reference/Langchain/playbook/source-map")
+    parser.add_argument("--out", default="archive/reference/Langchain/playbook/source-map")
     args = parser.parse_args()
 
     out = Path(args.out)

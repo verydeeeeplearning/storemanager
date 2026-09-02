@@ -46,7 +46,7 @@ jobs:
       # PLAN_47 Phase 0.4: 직원앱 테스트 21건이 CI 밖이었다 — typecheck만 돌고 있었다.
       # 통과하는 테스트를 안 돌리는 것은 없는 것과 같다.
       - name: Mobile unit tests (node:test)
-        run: pnpm --dir mobile test
+        run: pnpm --dir archive/mobile test
       - name: Web production build
         run: pnpm --dir web build
 

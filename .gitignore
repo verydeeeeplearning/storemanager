@@ -88,29 +88,29 @@ deploy/gcp/production.env
 site/
 
 # === Vendored reference mirrors / scrape artifacts (local-only, not for clone) ===
-# 참조용 큐레이션만 track: reference/Langchain/playbook/ (playbook + handbook), reference/google-open-knowledge-format/
+# 참조용 큐레이션만 track: archive/reference/Langchain/playbook/ (playbook + handbook), archive/reference/google-open-knowledge-format/
 
 # LangChain 공식 docs 전체 미러 — vendored ~971MB. clone 불필요(공식 API 검증은 context7 MCP/WebFetch 라이브로).
-reference/langchain-ecosystem/
+archive/reference/langchain-ecosystem/
 
 # LangChain scrape 산출물 — playbook/만 track, scrape 중간물은 제외
-reference/Langchain/articles/
-reference/Langchain/raw_html/
-reference/Langchain/logs/
-reference/Langchain/manifest.jsonl
-reference/Langchain/all-urls.txt
-reference/Langchain/articles.csv
-reference/Langchain/scrape-summary.json
-reference/Langchain/sitemap-urls.json
-reference/Langchain/verification-report.md
-reference/Langchain/tools/
+archive/reference/Langchain/articles/
+archive/reference/Langchain/raw_html/
+archive/reference/Langchain/logs/
+archive/reference/Langchain/manifest.jsonl
+archive/reference/Langchain/all-urls.txt
+archive/reference/Langchain/articles.csv
+archive/reference/Langchain/scrape-summary.json
+archive/reference/Langchain/sitemap-urls.json
+archive/reference/Langchain/verification-report.md
+archive/reference/Langchain/tools/
 
 # LangGraph V1 tutorial local study clone — source/commit is pinned beside the clone.
 # No SPDX license file is present upstream, so do not vendor the notebook tree.
-reference/Langchain/tutorials/langgraph-v1-tutorial/
+archive/reference/Langchain/tutorials/langgraph-v1-tutorial/
 
 # k-skill vendored 복사본 — Store OS 미채택(PLAN_02 진단), venv 포함 오류 트래킹
-reference/k-skill/
+archive/reference/k-skill/
 
 # Hermes Agent 문서 미러 — 두 하네스 대상 아님(AGENTS.md 명시)
-reference/hermes-agent/
+archive/reference/hermes-agent/

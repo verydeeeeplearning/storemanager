@@ -9,11 +9,11 @@ Implement LangChain ecosystem features without bypassing Store OS contracts. Kee
 
 ## Follow the mandatory workflow
 
-1. Open `reference/Langchain/playbook/lookup.yml` first.
+1. Open `archive/reference/Langchain/playbook/lookup.yml` first.
 2. Select every applicable route: `capability_harness`, `hitl_resume`, `approval_outbox`, `model_gateway`, `sandbox_execution`, or `eval_promotion`.
 3. Open each routed card/checklist and **all** `local_contract_refs` before editing code.
 4. Open `docs/research/RESEARCH_langchain_agent_harness_best_practices.md` and read the relevant feature section.
-5. Inspect the relevant tutorial notebook under `reference/Langchain/tutorials/langgraph-v1-tutorial/`. If absent, recreate it from `reference/Langchain/tutorials/langgraph-v1-tutorial.source.yml`.
+5. Inspect the relevant tutorial notebook under `archive/reference/Langchain/tutorials/langgraph-v1-tutorial/`. If absent, recreate it from `archive/reference/Langchain/tutorials/langgraph-v1-tutorial.source.yml`.
 6. Verify current API names and signatures in live official LangChain docs. Treat the tutorial and `docs_link_only` entries as discovery/pattern evidence only.
 7. Read `PLAN_00 section 1.1`, the `PLAN_25` next-action pointer, and the owning PLAN. Do not start a new workstream implicitly.
 8. Write or activate the smallest RED test, implement the minimum GREEN change, then refactor.

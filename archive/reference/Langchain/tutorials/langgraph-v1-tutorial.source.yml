@@ -1,0 +1,8 @@
+source: https://github.com/braincrew-lab/langgraph-v1-tutorial.git
+branch: main
+commit: 47fec38aea58e0ca4e6e05018a9ced819f47379e
+retrieved_at: 2026-07-13
+local_path: archive/reference/Langchain/tutorials/langgraph-v1-tutorial
+license_note: No LICENSE or COPYING file was present at the pinned commit; keep the clone local-only.
+refresh: git -C archive/reference/Langchain/tutorials/langgraph-v1-tutorial pull --ff-only
+recreate: git clone https://github.com/braincrew-lab/langgraph-v1-tutorial.git archive/reference/Langchain/tutorials/langgraph-v1-tutorial

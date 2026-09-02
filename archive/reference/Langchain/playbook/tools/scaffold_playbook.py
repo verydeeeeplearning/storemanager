@@ -56,7 +56,7 @@ def source_blog(slug: str, role: str = "pattern") -> dict:
     return {
         "source_type": "langchain_blog_2026",
         "source_status": "local_full_content",
-        "local_path": f"reference/Langchain/articles/{slug}/article.md",
+        "local_path": f"archive/reference/Langchain/articles/{slug}/article.md",
         "url": f"https://www.langchain.com/blog/{slug}",
         "title": slug,
         "evidence_role": role,
@@ -646,8 +646,8 @@ HANDBOOK = [
         "grounds": [],
         "contracts": [
             ("AGENTS.md", "authority order and evidence discipline"),
-            ("reference/Langchain/playbook/README.md", "authority order"),
-            ("reference/Langchain/playbook/conflicts.md", "conflict and evidence policy"),
+            ("archive/reference/Langchain/playbook/README.md", "authority order"),
+            ("archive/reference/Langchain/playbook/conflicts.md", "conflict and evidence policy"),
         ],
     },
     {
@@ -1031,10 +1031,10 @@ def main() -> int:
 
     ## Build
     ```powershell
-    python reference/Langchain/playbook/tools/build_source_maps.py --articles reference/Langchain/manifest.jsonl --docs docs/llm.txt --out reference/Langchain/playbook/source-map
-    python reference/Langchain/playbook/tools/classify_sources.py --source-map reference/Langchain/playbook/source-map --taxonomy reference/Langchain/playbook/taxonomy.yml
-    python reference/Langchain/playbook/tools/scaffold_playbook.py
-    python reference/Langchain/playbook/tools/validate_playbook.py --root reference/Langchain/playbook
+    python archive/reference/Langchain/playbook/tools/build_source_maps.py --articles archive/reference/Langchain/manifest.jsonl --docs docs/llm.txt --out archive/reference/Langchain/playbook/source-map
+    python archive/reference/Langchain/playbook/tools/classify_sources.py --source-map archive/reference/Langchain/playbook/source-map --taxonomy archive/reference/Langchain/playbook/taxonomy.yml
+    python archive/reference/Langchain/playbook/tools/scaffold_playbook.py
+    python archive/reference/Langchain/playbook/tools/validate_playbook.py --root archive/reference/Langchain/playbook
     ```
     """)
 
@@ -1206,7 +1206,7 @@ def main() -> int:
     write("prompts/codex-reference.md", """
     # Codex Reference Prompt Snippet
 
-    Before implementing a Store OS agent or harness boundary, consult `reference/Langchain/playbook/lookup.yml`.
+    Before implementing a Store OS agent or harness boundary, consult `archive/reference/Langchain/playbook/lookup.yml`.
 
     Rules:
     - Store OS tests, ports, and plans override this Playbook.
@@ -1218,7 +1218,7 @@ def main() -> int:
     write("prompts/claude-code-reference.md", """
     # Claude Code Reference Prompt Snippet
 
-    Use `reference/Langchain/playbook/lookup.yml` to route harness work. Read cards and checklists, then implement against Store OS local contracts. Never treat LangChain blog guidance as a binding API contract.
+    Use `archive/reference/Langchain/playbook/lookup.yml` to route harness work. Read cards and checklists, then implement against Store OS local contracts. Never treat LangChain blog guidance as a binding API contract.
     """)
 
     write("prompts/reviewer-reference.md", """

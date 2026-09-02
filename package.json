@@ -9,7 +9,7 @@
     "api:generate": "python scripts/generate_openapi_types.py",
     "api:check": "python scripts/generate_openapi_types.py --check",
     "build": "pnpm --dir web build",
-    "typecheck": "pnpm --dir web typecheck && pnpm --dir mobile typecheck && pnpm run typecheck:e2e",
+    "typecheck": "pnpm --dir web typecheck && pnpm --dir archive/mobile typecheck && pnpm run typecheck:e2e",
     "typecheck:e2e": "pnpm --dir web run typecheck:e2e",
     "e2e:test": "playwright test",
     "e2e:test:burn": "playwright test --repeat-each=5",

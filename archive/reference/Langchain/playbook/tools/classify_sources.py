@@ -74,8 +74,8 @@ def classify(row: dict, keywords: dict[str, list[str]]) -> tuple[list[str], int]
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source-map", default="reference/Langchain/playbook/source-map")
-    parser.add_argument("--taxonomy", default="reference/Langchain/playbook/taxonomy.yml")
+    parser.add_argument("--source-map", default="archive/reference/Langchain/playbook/source-map")
+    parser.add_argument("--taxonomy", default="archive/reference/Langchain/playbook/taxonomy.yml")
     args = parser.parse_args()
 
     source_map = Path(args.source_map)

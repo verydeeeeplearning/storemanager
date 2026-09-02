@@ -8,7 +8,7 @@ Korean prose is at risk of silent loss and the handbook must NOT be authored
 in place until the writer is fixed.
 
 Usage:
-    python reference/Langchain/playbook/tools/test_handbook_roundtrip.py
+    python archive/reference/Langchain/playbook/tools/test_handbook_roundtrip.py
 Exit 0 = idempotent (safe). Exit 1 = scaffold rewrote a body (unsafe).
 """
 
