@@ -279,6 +279,9 @@ def kp_superuser_password() -> str:
     🔒 시작 스크립트가 첫 부팅에 만들어 root 전용 파일에 둔 값이다. 인스턴스 메타데이터나
     Secret Manager 를 거치지 않는 이유는 `kp_startup.sh.tftpl` 머리말에 있다.
     """
+    # ⚠️ Windows 의 gcloud 는 PuTTY(plink)로 SSH 를 열고, 처음 보는 호스트 키에 대해
+    #    *"Store key in cache? (y/n)"* 를 **표준입력에서** 기다린다. 이 프로세스는 TTY 가 없으므로
+    #    그 자리에서 영원히 멈춘다. IAP 터널 안이라 중간자 위험이 없으므로 검사를 끈다.
     result = gcloud(
         [
             "compute",
@@ -287,6 +290,7 @@ def kp_superuser_password() -> str:
             f"--zone={KP_ZONE}",
             "--tunnel-through-iap",
             "--quiet",
+            "--strict-host-key-checking=no",
             "--command",
             f"sudo cat {KP_SUPERUSER_PASSWORD_PATH}",
         ]

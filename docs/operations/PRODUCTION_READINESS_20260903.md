@@ -31,11 +31,12 @@
 시크릿 6개다.
 
 ```
-서비스 4개 중 2개  Ready=False    (api · worker)          ← 시크릿 6개가 비어 부팅 불가
+서비스 4개 중 2개  Ready=False    (api · worker)          ← 시크릿 5개가 비어 부팅 불가
                    Ready=True     (web · ops-relay)
 Job 9개 중 실행    0회
-마이그레이션       0회 적용
-시크릿             21개 중 15개 찼다 · 빈 것 6개 (§12)
+주 DB 마이그레이션 0회 적용        (LAB-01 키가 비어 migrate Job 이 못 선다)
+지식 플레인        섰다 · 마이그레이션 4개 적용 · DSN 2개 채움 (§6·§7)
+시크릿             21개 중 16개 찼다 · 빈 것 5개 (§12)
 치명적 11건        9건 닫힘 · 2건 남음 (§14.1)
 ```
 
@@ -238,7 +239,18 @@ RuntimeError: APP_ENV=prod requires PAYMENT_GATEWAY_VENDOR and PAYMENT_GATEWAY_A
 
 ---
 
-## 6. 🔴 지식 플레인 VM 이 비어 있다
+## 6. 지식 플레인 VM 이 비어 있다 — 🥇 해소 (2026-09-04 · `616c0fbc`·`c2594a7d`)
+
+**지금 상태(실측):** `storeos-kp-db`(10.20.0.4)에서 `pgvector/pgvector:pg16` + Apache AGE
+1.5.0 컨테이너가 돌고 있다. `pg_extension` 에 `vector`·`age` 가 있고 `ssl = on` 이다.
+`kp_migrations/` 4개가 적용됐고(`kp_meta.schema_migrations`), `kp_app` 은 SCRAM 비밀번호로
+교체됐으며, `kp-database-url`·`kp-app-database-url` 이 이 VM 을 가리킨다. Cloud SQL 의
+잘못 만든 `kp` 데이터베이스는 지웠고, 그것을 가리키던 시크릿 버전 둘은 폐기했다.
+
+어떻게 세웠는지는 `modules/data/kp_startup.sh.tftpl` 머리말에 있다. 요점 셋: VM 의
+신원에 역할이 없으므로 레지스트리에서 당기지 않고 **같은 Dockerfile 로 VM 안에서 빌드**한다.
+superuser 비밀번호는 데이터 디스크의 root 전용 파일에만 산다. 운영자 접근은 IAP 터널
+(22·5432)뿐이다. 아래는 해소 전의 기록이다.
 
 ### 6.1 먼저 내 오류를 정정한다
 
@@ -286,14 +298,20 @@ VM 은 떠 있다. 그런데 **Postgres 를 설치하는 것이 아무것도 없
 
 ---
 
-## 7. 🔴 kp 마이그레이션에 프로덕션 실행 경로가 없다
+## 7. kp 마이그레이션에 프로덕션 실행 경로가 없다 — 🥇 해소 (2026-09-04 · `616c0fbc`)
 
-`kp_migrations/` 를 적용하는 것은 `test/conftest.py:485` 의 `_apply_kp_migrations()` 뿐이다.
-로컬 compose 와 테스트만 쓴다. **프로덕션 러너가 없다.** 따라서 `kp_app` 역할이 생기지 않고,
-`kp-app-database-url` 을 채울 수 없다.
+`scripts/db/migrate_kp.py` 가 생겼다. `migrate_storeos.py` 와 같은 규율(파일명 순서·sha256
+체크섬·수정된 이력 거부·어드바이저리 락·파일당 트랜잭션)을 따르고, 추적 표는
+`kp_meta.schema_migrations` 다. 🔒 적용 전에 대상에 `age`·`vector` 가 있는지 먼저 보므로
+Cloud SQL 을 가리키면 **아무것도 쓰기 전에** 멈춘다 — 0001 이 `create_graph` 에서 죽으면
+그 전에 만든 표가 반쯤 남는 것을 막는다.
 
-`migrate_storeos.py` 에 대응하는 `migrate_kp.py` 가 필요하고, 그것이 향할 곳은 Cloud SQL 이
-아니라 §6 의 VM 이다.
+실측 둘. 같은 레시피로 로컬에 빌드한 컨테이너에 두 번 돌려 `applied=4 → skipped=4`
+(멱등). 그리고 실 VM 에 `provision_db_credentials.py kp` 가 IAP 터널 안에서 돌려
+`applied=4`, `kp_app` SCRAM 확인. DB 없는 센서는 `test/unit/deploy/test_kp_migration_runner.py`.
+
+해소 전 기록: `kp_migrations/` 를 적용하는 것은 `test/conftest.py` 의 `_apply_kp_migrations()`
+뿐이었고 로컬 compose 와 테스트만 썼다.
 
 ---
 
@@ -365,16 +383,18 @@ Cloud Run 이 `PRIVATE_RANGES_ONLY` 이므로 외부 API 호출이 VPC 를 거�
 
 ---
 
-## 12. 남은 시크릿 6개 (2026-09-04 실측 · 21개 중 15개 찼다)
+## 12. 남은 시크릿 5개 (2026-09-04 실측 · 21개 중 16개 찼다)
 
 | 시크릿 | 막는 것 | 해소 경로 | 누가 |
 |---|---|---|---|
 | `supabase-url` | api·worker | §9 · 코드가 `APP_ENV=prod` 에서 하드 요구 | 🙋 사용자 |
 | `supabase-publishable-key` | api·worker | 위와 같다 | 🙋 사용자 |
 | `supabase-service-role-key` | api·worker | 위와 같다 | 🙋 사용자 |
-| `kp-app-database-url` | api·worker | §6·§7 — VM 에 Postgres 를 세우고 러너를 만든 뒤 | 코딩 에이전트 |
 | `sandbox-control-endpoint` | api·worker | §4.2 — Cloud Run Jobs 기반 제어 서비스(3~4일) | 코딩 에이전트 |
 | `lab01-trusted-reviewer-keys` | 마이그레이션 Job | 🔒 외부 사람 (§5) | 외부 검토자 |
+
+✅ `kp-app-database-url` 은 09-04 에 찼다(§6·§7). `kp-database-url` 은 이제 VM 을 가리키고,
+Cloud SQL 을 가리키던 버전 둘은 폐기했다.
 
 🔴 **`APP_ENV=prod` 는 전부 아니면 전무인 스위치다.** `composition.py` 의 `_is_prod()` 가드
 38건을 전수로 뽑았다(2026-09-04). Supabase 인증·OKF 리더·원격 샌드박스가 **동시에** 있어야
@@ -395,10 +415,10 @@ Cloud Run 이 `PRIVATE_RANGES_ONLY` 이므로 외부 API 호출이 VPC 를 거�
    3  결제 벤더를 정한다 (§4.1)          ← 🙋 사람 결정. API 전체를 막고 있다
    5a GitHub 변수 35개를 넣는다           ← 🙋 `emit_github_variables.py` 출력을 사람이 실행
    5b Supabase 시크릿 3개를 넣는다        ← 🙋 사용자 손
-   5c 지식 플레인 VM 에 Postgres+AGE 를 세운다 (§6)   ← 코딩 에이전트
+✅ 5c 지식 플레인 VM 에 Postgres+AGE 를 세운다 (§6)   09-04 · 실 VM 실측
    5d 샌드박스 제어 서비스 (§4.2 · 3~4일) ← 코딩 에이전트
    5e 배포 워크플로를 돌린다 → api·worker Ready
-   6  kp 러너 (§7)
+✅ 6  kp 러너 (§7)                        09-04 · 4개 적용됨
    7  데이터 이전 — 대상 경로는 스크립트가 스스로 고른다 (§14.1 #9)
    8  LAB-01 · 키 회전 (§4.3·§5)         ← 사람 일정에 달렸다
 ```
@@ -513,6 +533,8 @@ Cloud Run 이 `PRIVATE_RANGES_ONLY` 이므로 외부 API 호출이 VPC 를 거�
 | 센서의 비탐욕 `\[(.*?)\]` 가 `template[0` 에서 끊겼다 | 반환 집합이 비어 있지 않아 양성 대조가 공허하게 통과 | 결과값을 찍어 보고. 모양 검사를 더했다 |
 | 수정을 Terraform 에 넣은 뒤 소유권을 워크플로로 옮겼다 | `STOREOS_DB_POOL_MAX=3` 이 커밋돼 있는데 효과 0 | 워크플로에서 이름을 세어서(0건). 소유권을 옮기면 값도 따라가야 한다 |
 | `subprocess.run(text=True)` 가 Windows 에서 cp949 로 읽었다 | UTF-8 출력이 `None` 으로 바뀌고 *"not NoneType"* 만 보였다 | `encoding="utf-8"` 을 명시 |
+| VM 시작 스크립트에서 `set -o pipefail` 아래 `tr … \| head -c 40` | `head` 가 먼저 닫혀 `tr` 이 SIGPIPE(141)로 죽고 스크립트가 그 줄에서 멈췄다. 비밀번호 파일은 정상이라 결과만 보면 성공처럼 보였다 | 직렬 콘솔의 종료 상태 141. 파이프 없는 `openssl rand -hex 20` 으로 |
+| `metadata_startup_script` 인자로 시작 스크립트를 선언 | ForceNew 라 스크립트 한 글자에 VM 이 재생성됐다(두 번). 사설 IP 가 .2 → .3 → .4 | 두 번째 plan 의 *"must be replaced"*. `metadata.startup-script` 로 옮김 |
 
-🔒 다섯 중 넷은 **결과를 세어 봐서** 드러났다. 도구가 성공했다고 말한 것을 그대로 믿었으면
+🔒 일곱 중 여섯은 **결과를 세어 봐서** 드러났다. 도구가 성공했다고 말한 것을 그대로 믿었으면
 넷 다 조용히 남았을 것이다.

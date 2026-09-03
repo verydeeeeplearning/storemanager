@@ -257,7 +257,11 @@ resource "google_compute_firewall" "knowledge_plane_iap_ssh" {
 
   allow {
     protocol = "tcp"
-    ports    = ["22"]
+    # 🔴 5432 도 연다. 자격증명 발급이 `start-iap-tunnel … 5432` 로 Postgres 를 로컬로 끌어오는데,
+    #    IAP 는 터널을 열기 전에 대상 포트로 시험 접속을 하고 그것이 이 규칙을 지난다.
+    #    실측(2026-09-04): 22 만 열었을 때 *"4003: failed to connect to backend (port 5432)"*.
+    #    여전히 IAP 를 통과한 주체만 닿는다 — 이 대역은 인터넷이 아니라 IAP 전달 대역이다.
+    ports = ["22", "5432"]
   }
 
   source_ranges = ["35.235.240.0/20"]
