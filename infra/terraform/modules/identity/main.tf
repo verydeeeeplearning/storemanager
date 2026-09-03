@@ -17,6 +17,20 @@ locals {
     web     = { id = "store-os-web-runtime", display = "Store OS web runtime" }
     migrate = { id = "store-os-migration", display = "Store OS migration jobs" }
     tick    = { id = "store-os-scheduler", display = "Store OS tick scheduler" }
+    # 🔴 **지식 플레인 VM 전용 신원** (감사 2026-09-03). 이전에는 그 VM 이 `migrate`
+    #    신원으로 돌았고, 그 계정은 주 데이터베이스의 **소유자 롤 DSN**
+    #    (`storeos-migration-dsn`)을 읽는다. 즉 지식 플레인 Postgres 가 한 번 뚫리면
+    #    전혀 다른 데이터 평면의 소유자 권한까지 함께 넘어갔다.
+    #
+    # ⚠️ 두 평면이 **왜 나뉘어 있는지**를 생각하면 그 배선이 분리를 무효로 만든다.
+    #    Cloud SQL 이 AGE 를 지원하지 않아 지식 플레인만 자체 호스팅으로 남긴 것인데
+    #    (`modules/data/main.tf` 머리말), 자체 호스팅은 관리형보다 침해 표면이 넓다.
+    #    넓은 쪽에 좁은 쪽의 열쇠를 둔 셈이었다.
+    #
+    # 🔒 이 계정에는 **역할을 하나도 주지 않는다.** VM 이 하는 일은 Postgres 를 돌리는
+    #    것뿐이고 GCP API 를 부를 이유가 없다. 나중에 로그 전송이 필요해지면
+    #    `roles/logging.logWriter` 하나만 더한다.
+    kp = { id = "store-os-kp-db", display = "Store OS knowledge-plane database host" }
   }
 
   # 배포 주체가 프로젝트 수준에서 필요한 역할. 부트스트랩과 같은 집합이다.

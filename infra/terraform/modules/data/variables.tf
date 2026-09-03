@@ -65,7 +65,13 @@ variable "knowledge_plane_disk_gb" {
 }
 
 variable "runtime_service_account" {
-  description = "지식 플레인 인스턴스가 쓸 서비스 계정."
+  description = <<-EOT
+    지식 플레인 인스턴스가 쓸 서비스 계정.
+
+    🔒 **역할이 붙지 않은 전용 계정이어야 한다.** 이 VM 은 Postgres 만 돌리므로 GCP API 를
+    부를 이유가 없다. 시크릿을 읽는 계정을 여기 넣으면, 자체 호스팅 VM 의 넓은 침해 표면이
+    그 시크릿까지 덮는다.
+  EOT
   type        = string
 }
 

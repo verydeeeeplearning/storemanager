@@ -81,9 +81,22 @@ jobs:
   drift:
     name: drift (GCP 필요)
     needs: validate
-    # 🔴 프로젝트 변수가 비면 이 잡은 서지 않는다. D62-12 로 GCP 접촉이 보류된 동안의
-    #    정상 상태다. 그 상태를 초록으로 오독하지 않게 아래 report 잡이 이름 붙인다.
-    if: ${{ vars.GCP_PROJECT_ID != '' }}
+    # 🔴 **조건부 실행을 걷어냈다** (2026-09-03). 이유가 둘이고 둘 다 실측이다.
+    #
+    #    ① D62-12 의 보류가 끝났다. GCP 프로젝트 `store-os-prod` 가 살아 있고 리소스가
+    #       실재한다. 보류 동안의 조건부는 그 기간의 장치였다.
+    #
+    #    ② 🔴 **그 조건은 애초에 영원히 거짓이었다.** `GCP_PROJECT_ID` 는 `production`
+    #       **환경** 변수로만 존재하고 저장소 수준에는 없다(실측: 저장소 변수
+    #       `total_count` 0). 그런데 이 잡은 `environment:` 를 선언하지 않았으므로
+    #       `vars.GCP_PROJECT_ID` 는 저장소 범위에서 읽혀 항상 빈 문자열이었다.
+    #       즉 변수를 채워도 이 잡은 서지 않았다 — 조건이 기다리는 값과 사람이 채우는
+    #       값이 **다른 자리**였다.
+    #
+    # 🔒 이제는 서고, 자격증명이 없으면 **실패한다.** 이 워크플로 자신이 아래에서 그렇게
+    #    정해 두었다: *"판정 불가는 '표류 없음'이 아니다."* 건너뛴 검사는 초록으로 보이지만
+    #    실패한 검사는 보이므로, 둘 중 보이는 쪽을 고른다.
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -146,7 +159,7 @@ jobs:
             echo "|---|---|---|"
             echo "| validate | ${{ needs.validate.result }} | 선언의 문법·타입 |"
             if [ "${{ needs.drift.result }}" = "skipped" ]; then
-              echo "| drift | **미실행** | GCP 프로젝트 변수가 비어 있다(D62-12 보류 중). 표류를 **본 적 없다** |"
+              echo "| drift | **미실행** | 앞선 validate 가 통과하지 못해 서지 못했다. 표류를 **본 적 없다** |"
             else
               echo "| drift | ${{ needs.drift.result }} | 살아 있는 리소스 대조 |"
             fi

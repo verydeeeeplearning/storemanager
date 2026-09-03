@@ -35,9 +35,19 @@ ENV_MAIN = Path("infra/terraform/envs/prod/main.tf")
 IDENTITY_MAIN = Path("infra/terraform/modules/identity/main.tf")
 
 #: 서비스 계정 역할 키. 하나라도 늘거나 줄면 경계를 다시 판단해야 한다.
+#:
+#: 🔴 `kp` 는 감사(2026-09-03)가 연 자리다. 지식 플레인 VM 이 `migrate` 신원으로 돌고
+#:    있었고, 그 계정은 주 DB 의 **소유자 롤 DSN**(`storeos-migration-dsn`)을 읽는다.
+#:    Cloud SQL 이 AGE 를 지원하지 않아 지식 플레인만 자체 호스팅으로 남긴 것인데, 침해
+#:    표면이 더 넓은 그 VM 에 좁은 쪽의 열쇠를 둔 셈이었다.
+#: 🔒 **`kp` 가 읽어도 되는 시크릿은 하나도 없다.** 그 VM 은 Postgres 만 돌린다.
+#:    아래 `test_secretless_accounts_read_nothing` 이 그것을 지킨다.
 EXPECTED_ROLES: frozenset[str] = frozenset(
-    {"deploy", "api", "worker", "ops", "web", "migrate", "tick"}
+    {"deploy", "api", "worker", "ops", "web", "migrate", "tick", "kp"}
 )
+
+#: 🔒 시크릿을 하나도 읽어서는 안 되는 주체. 목록이 아니라 **금지**다.
+SECRETLESS_ROLES: frozenset[str] = frozenset({"kp"})
 
 #: 제품 런타임 주체. 이들이 ops 전용 시크릿을 읽으면 안 된다.
 PRODUCT_ROLES: frozenset[str] = frozenset({"api", "worker", "web", "migrate", "tick"})
@@ -205,3 +215,36 @@ def test_terraform_never_writes_secret_values(env_source: str) -> None:
             f"{path} 가 시크릿 값을 선언한다. 값은 state 에 평문으로 들어간다:\n"
             + "\n".join(offenders)
         )
+
+
+def test_secretless_accounts_read_nothing(env_source: str) -> None:
+    """🔒 시크릿을 읽지 않기로 한 주체가 접근 지도에 등장하지 않는가.
+
+    🔴 `kp` 는 지식 플레인 VM 의 신원이다. 그 VM 은 Postgres 만 돌리므로 GCP 시크릿을
+    읽을 이유가 없다. 이전에는 그 자리에 `migrate` 가 있었고, 그 계정은 주 데이터베이스의
+    **소유자 롤 DSN** 을 읽었다 — 자체 호스팅 VM 한 대가 뚫리면 관리형 DB 의 소유자
+    권한까지 함께 넘어가는 배선이었다.
+
+    ⚠️ 이 단언이 잡는 것은 악의가 아니라 **편의**다. 나중에 그 VM 에서 무언가를 읽어야 할
+    때, 이미 있는 계정에 시크릿 하나를 더하는 것이 가장 쉬운 길로 보인다. 그 한 줄이
+    경계를 지운다.
+    """
+    match = re.search(r"accessor_by_secret\s*=\s*merge\((.*?)\n  \)", env_source, re.DOTALL)
+    assert match is not None, (
+        "`accessor_by_secret = merge(...)` 를 찾지 못했다 — 추출이 낡았다.\n"
+        "판정 불가를 통과로 접지 않는다([[empty-criteria-reads-as-pass]])."
+    )
+    block = match.group(1)
+
+    # 🔒 양성 대조. 추출이 빗나가면 아래 금지 검사가 무엇이든 통과시킨다.
+    for anchor in ("api", "worker", "migrate", "ops"):
+        assert f'sa["{anchor}"]' in block, (
+            f'접근 지도에서 앵커 sa["{anchor}"] 를 찾지 못했다 — 추출이 빗나갔다'
+        )
+
+    leaked = sorted(role for role in SECRETLESS_ROLES if f'sa["{role}"]' in block)
+    assert leaked == [], (
+        f"시크릿을 읽어서는 안 되는 주체가 접근 지도에 있다: {leaked}\n"
+        "🔒 그 주체에게 정말 시크릿이 필요해졌다면, 이미 있는 계정에 얹지 말고 "
+        "**무엇을 왜 읽는지** 먼저 정한 뒤 `SECRETLESS_ROLES` 에서 내려라."
+    )

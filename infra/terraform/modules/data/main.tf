@@ -138,6 +138,17 @@ resource "google_compute_instance" "knowledge_plane" {
   # 🔒 태그로 방화벽 대상을 좁힌다. 대상을 넓히면 같은 VPC 의 모든 워크로드가 붙을 수 있다.
   tags = ["kp-db"]
 
+  # ⚠️ **이 허용은 상시로 남는다.** `service_account`·`machine_type`·`min_cpu_platform` 등은
+  #    켜진 인스턴스에서 바꿀 수 없어서, 이 값 없이는 신원 교체 자체가 불가능하다. 그러나
+  #    켜 두면 **plan 이 *"updated in-place"* 로 보이는 변경이 실제로는 DB 를 멈춘다.**
+  #
+  # 🔒 그래서 `machine_type` 같은 값을 고칠 때는 plan 문구를 믿지 말고 이 목록에 든
+  #    속성인지 먼저 확인한다. 적용 중 재기동을 견디지 못하는 작업이 돌고 있으면 기다린다.
+  #
+  #    지금 이것을 켜는 이유는 신원 교체다. 이 VM 이 주 DB 의 소유자 롤 DSN 을 읽는
+  #    계정으로 돌고 있었고(감사 2026-09-03), 그것을 두는 쪽이 재기동보다 훨씬 나쁘다.
+  allow_stopping_for_update = true
+
   labels = {
     environment = "production"
     managed-by  = "terraform"

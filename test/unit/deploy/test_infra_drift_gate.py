@@ -194,19 +194,46 @@ def test_the_drift_arms_actually_fail(plan_run: str) -> None:
     assert "exit" not in arms["0"], "변경 없음(코드 0)이 실패한다. 게이트가 상시 빨강이 된다"
 
 
-def test_the_drift_job_is_gated_on_the_project_variable(workflow: dict[str, Any]) -> None:
-    """🔴 **이 공백을 문서가 아니라 여기에 등재한다.**
+def test_the_drift_job_actually_runs(workflow: dict[str, Any]) -> None:
+    """🥇 **등재했던 공백이 닫혔다** (2026-09-03). 그 반대 방향을 이제 지킨다.
 
-    D62-12 로 GCP 접촉이 보류된 동안 drift 잡은 서지 않는다. 그 사실을 계획서 산문에만
-    적으면 GCP 를 재개했을 때 아무것도 갱신을 요구하지 않는다. 이 단언은 게이트 조건이
-    바뀌는 순간 실패하므로 그때 사람이 이 파일을 다시 읽게 된다
-    ([[register-gaps-as-sensors]]).
+    ## 이 단언이 뒤집힌 경위
+
+    앞선 판은 *"drift 잡이 `vars.GCP_PROJECT_ID` 로 게이트돼 있는가"* 를 물었다. D62-12 로
+    GCP 접촉이 보류된 동안의 정상 상태를 고정하고, 재개할 때 갱신을 강제하려는 등재였다
+    ([[register-gaps-as-sensors]]). 재개하자 설계대로 발화했다.
+
+    ## 🔴 그런데 그 게이트는 애초에 영원히 거짓이었다
+
+    ⚠️ `GCP_PROJECT_ID` 는 `production` **환경** 변수로만 존재하고 저장소 수준에는 없다
+    (실측 2026-09-03: 저장소 변수 `total_count` 0, `production` 환경에 2개). 그런데 그
+    잡은 `environment:` 를 선언하지 않았으므로 `vars.GCP_PROJECT_ID` 는 저장소 범위에서
+    읽혀 **항상 빈 문자열**이었다.
+
+    🔴 즉 사람이 변수를 채워도 그 잡은 서지 않았다. 조건이 기다리는 자리와 사람이 채우는
+    자리가 달랐고, 양쪽 다 이름이 같아서 그 차이가 보이지 않았다
+    ([[one-field-two-questions]] 의 반대 모양 — 이름 하나가 두 범위를 가리킨다).
+
+    ## 이제 무엇을 지키는가
+
+    두 가지다. **조건부로 되돌리지 않는 것**과, 환경 범위 변수를 읽으려면 `environment:`
+    가 **함께** 있어야 한다는 것이다. 둘 중 하나만 있으면 같은 실패로 돌아간다.
     """
     drift = _jobs(workflow)["drift"]
+
     condition = str(drift.get("if", ""))
-    assert GATE_VARIABLE in condition, (
-        f"drift 잡의 게이트가 vars.{GATE_VARIABLE} 이 아니다. 조건이 바뀌었다면 "
-        "PLAN_62 의 D62-12 상태와 이 테스트를 함께 갱신하라"
+    assert condition == "", (
+        f"drift 잡이 다시 조건부가 됐다: {condition!r}\n"
+        "🔴 건너뛴 잡은 초록이고, 그 초록은 '표류가 없다'가 아니라 '아무도 보지 않았다'다.\n"
+        "🔒 정말 조건이 필요하면 **저장소 수준** 변수로 게이트하라. 환경 범위 변수는 "
+        "잡 수준 `if` 에서 비어 있다 — 그것이 이 게이트가 한 번도 돌지 않은 이유다."
+    )
+
+    environment = drift.get("environment")
+    assert environment == "production", (
+        f"drift 잡의 environment 가 {environment!r} 다.\n"
+        f"`vars.{GATE_VARIABLE}` 과 WIF 식별자는 `production` 환경에만 있으므로, 이 선언이 "
+        "없으면 인증 단계가 빈 값으로 들어가 실패한다."
     )
 
 
