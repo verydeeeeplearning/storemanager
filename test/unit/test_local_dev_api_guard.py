@@ -307,7 +307,7 @@ def test_the_local_directory_records_instead_of_calling_a_vendor() -> None:
 
     directory = module.LocalDevAuthDirectory()
     directory.assign_tenant(
-        actor_id=module.DEV_INVITEE_ACTOR_ID,
+        subject=module.DEV_INVITEE_ACTOR_ID,
         tenant_id=module.DEV_TENANT_ID,
         role="staff",
         store_id=module.DEV_STORE_ID,

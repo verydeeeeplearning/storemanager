@@ -25,6 +25,10 @@ _URL = "https://project.supabase.co"
 _KEY = "service-role-key"
 _ACTOR = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 _TENANT = "11111111-1111-1111-1111-111111111111"
+#: 🔒 UUID 여야 한다. `stores.id` 는 `uuid PRIMARY KEY` 이므로 `"store-1"` 같은 값은
+#: 프로덕션에 존재할 수 없다. 그런 픽스처는 어댑터가 검사를 **안 해도** 초록이라,
+#: 검사가 없다는 사실을 가린다([[fixture-guarantees-what-the-test-asserts]]).
+_STORE = "22222222-2222-2222-2222-222222222222"
 
 
 class _Response:
@@ -55,7 +59,7 @@ def test_it_satisfies_the_port():
 
 def test_it_writes_the_tenant_into_app_metadata():
     directory, transport = _directory(_Response(200))
-    directory.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="owner")
+    directory.assign_tenant(subject=_ACTOR, tenant_id=_TENANT, role="owner")
 
     call = transport.calls[0]
     assert call["url"] == f"{_URL}/auth/v1/admin/users/{_ACTOR}"
@@ -76,12 +80,12 @@ def test_it_carries_the_store_for_store_scoped_roles():
     토큰만 모르는 상태라, 실패가 인가 결함이 아니라 "화면이 안 나온다"로 보인다.
     """
     directory, transport = _directory(_Response(200))
-    directory.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="staff", store_id="store-1")
+    directory.assign_tenant(subject=_ACTOR, tenant_id=_TENANT, role="staff", store_id=_STORE)
 
     assert transport.calls[0]["json"]["app_metadata"] == {
         "tenant_id": _TENANT,
         "role": "staff",
-        "store_id": "store-1",
+        "store_id": _STORE,
     }
 
 
@@ -91,14 +95,14 @@ def test_the_store_key_is_always_present_so_a_move_clears_the_old_one():
     주장하게 되고 `_self_access` 는 그 주장을 믿는다.
     """
     directory, transport = _directory(_Response(200))
-    directory.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="owner")
+    directory.assign_tenant(subject=_ACTOR, tenant_id=_TENANT, role="owner")
 
     assert "store_id" in transport.calls[0]["json"]["app_metadata"]
 
 
 def test_it_authenticates_with_the_service_role_key():
     directory, transport = _directory(_Response(200))
-    directory.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="owner")
+    directory.assign_tenant(subject=_ACTOR, tenant_id=_TENANT, role="owner")
 
     headers = transport.calls[0]["headers"]
     assert headers["apikey"] == _KEY
@@ -110,7 +114,7 @@ def test_a_non_200_raises(status_code: int):
     """🔒 삼키면 테넌트는 있는데 토큰이 모르는 계정이 남는다."""
     directory, _ = _directory(_Response(status_code, text="boom"))
     with pytest.raises(AuthDirectoryUnavailable):
-        directory.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="owner")
+        directory.assign_tenant(subject=_ACTOR, tenant_id=_TENANT, role="owner")
 
 
 def test_the_error_does_not_leak_the_response_body():
@@ -118,7 +122,7 @@ def test_the_error_does_not_leak_the_response_body():
     body = '{"email":"someone@example.com","phone":"01000000000"}'
     directory, _ = _directory(_Response(422, text=body))
     with pytest.raises(AuthDirectoryUnavailable) as caught:
-        directory.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="owner")
+        directory.assign_tenant(subject=_ACTOR, tenant_id=_TENANT, role="owner")
     assert "someone@example.com" not in str(caught.value)
     assert "422" in str(caught.value)
 
@@ -136,5 +140,5 @@ def test_it_normalizes_a_trailing_slash():
     directory, transport = _directory(_Response(200))
     directory.project_url = _URL  # 재확인용 기준
     trailing = SupabaseAuthDirectory(f"{_URL}/", _KEY, transport=transport)
-    trailing.assign_tenant(actor_id=_ACTOR, tenant_id=_TENANT, role="owner")
+    trailing.assign_tenant(subject=_ACTOR, tenant_id=_TENANT, role="owner")
     assert transport.calls[0]["url"] == f"{_URL}/auth/v1/admin/users/{_ACTOR}"

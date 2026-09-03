@@ -68,7 +68,10 @@ UNDERIVABLE: dict[str, str] = {
         "미착수). 백엔드가 서면 그 자격증명 참조를 넣는다."
     ),
     "SANDBOX_ALLOWED_NETWORK_HOSTS_JSON": "위와 같다. 검토를 거친 허용 목록이어야 한다.",
-    "SANDBOX_ALLOWED_SECRET_REFS_JSON": "위와 같다.",
+    "SANDBOX_ALLOWED_SECRET_REFS_JSON": (
+        "위와 같다. 샌드박스가 읽어도 되는 시크릿 **참조** 목록이라 사람의 검토를 "
+        "거쳐야 한다 — 목록을 넓히는 것은 격리를 넓히는 것이다."
+    ),
     "SANDBOX_EXECUTION_PROFILES_JSON": (
         "위와 같다. 워크플로가 `jq` 로 **정확한 계약**인지 검사하므로 "
         "(`backend-deploy.yml:172-176`) 임의값을 넣으면 배포가 거부된다."
@@ -79,8 +82,14 @@ UNDERIVABLE: dict[str, str] = {
     ),
     "RUNTIME_ARTIFACTS_JSON": "출시 아티팩트 원장. 사람이 검토해 확정하는 값이다.",
     "RUNTIME_BASELINE_ROUTES_JSON": "런타임 기준선 라우트 목록. 위와 같다.",
-    "PLAN40_ENABLED_FEATURE_FLAGS": "어떤 기능을 켤지는 제품 결정이다.",
-    "PLAN40_ENABLED_CONNECTOR_FLAGS": "위와 같다.",
+    "PLAN40_ENABLED_FEATURE_FLAGS": (
+        "어떤 기능을 켤지는 제품 결정이다. 어휘 정본은 `feature_flags.py` 이고 여기서는 "
+        "켤 것만 고른다. 미설정은 false 로 접혀 BFF 라우트가 503 이 된다."
+    ),
+    "PLAN40_ENABLED_CONNECTOR_FLAGS": (
+        "위와 같다. 외부 커넥터를 켜는 목록이며, 어느 것을 켤지는 계약과 검토에 달려 "
+        "있어 Terraform 출력에서 파생되지 않는다."
+    ),
     "OUTBOX_DISPATCH_ENDPOINT": (
         "worker 서비스 URL 에서 파생되는데, 그 서비스가 아직 Ready 가 아니라 URL 이 "
         "비어 있다. worker 가 뜬 뒤 다시 돌리면 이 표에서 내려간다."
@@ -119,6 +128,23 @@ def terraform_outputs() -> dict[str, Any]:
     if not values:
         raise SystemExit("terraform output 이 비었다. `terraform apply` 를 먼저 돌려라.")
     return values
+
+
+def _required(out: dict[str, Any], name: str) -> str:
+    """출력 하나를 꺼내되, 없으면 **무엇을 해야 하는지** 말하고 멈춘다.
+
+    🔒 새 output 을 더한 직후에는 상태 파일에 그 이름이 없다. 그대로 `out[name]` 을 쓰면
+    화면에 `KeyError: 'storage_bucket_name'` 만 남고, 그것은 Terraform 을 다시 돌리라는
+    뜻으로 읽히지 않는다.
+    """
+    value = out.get(name)
+    if not value:
+        raise SystemExit(
+            f"terraform output 에 `{name}` 이 없다.\n"
+            f"`terraform -chdir=infra/terraform/envs/prod apply` 를 먼저 돌려 출력을 "
+            f"갱신하라. 값을 손으로 적지 마라 — 이름 규칙이 두 곳에 생긴다."
+        )
+    return str(value)
 
 
 def _secret_ref(project: str, secret_id: str) -> str:
@@ -171,6 +197,13 @@ def derive(out: dict[str, Any]) -> dict[str, str]:
         "GCP_VPC_NETWORK": out["network_name"],
         "GCP_VPC_SUBNET": out["subnet_name"],
         "GCP_TICK_AUDIENCE": out["tick_audience"],
+        # ── 런타임이 컨테이너 env 로 받는 값 ─────────────────────────────
+        # 🔴 Terraform 이 만든 리소스의 이름인데 **env 로 직접 넘길 수 없다.** 컨테이너
+        #    안쪽은 워크플로가 소유하고(`modules/runtime/main.tf` 의 `ignore_changes`),
+        #    Terraform 쪽 `runtime_env` 는 적용되지 않는다. 실측 2026-09-04: 버킷은
+        #    만들어졌는데 이름이 런타임에 닿지 않아 조립이 GCS 어댑터를 고르지 못했다.
+        #    이 줄이 그 유일한 통로다.
+        "GCS_STORAGE_BUCKET": _required(out, "storage_bucket_name"),
         # ── 시크릿 **참조** (값이 아니다) ─────────────────────────────────
         "GCP_MIGRATION_SECRET_REF": _secret_ref(project, "storeos-migration-dsn"),
         "GCP_APP_DSN_SECRET_REF": _secret_ref(project, "storeos-app-dsn"),

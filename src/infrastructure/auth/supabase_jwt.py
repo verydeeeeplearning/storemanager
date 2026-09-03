@@ -92,7 +92,10 @@ class SupabaseJWTVerifier:
             actor_id = str(UUID(str(claims.get("sub") or "")))
         except ValueError as exc:
             raise jwt.InvalidTokenError("subject must be a UUID") from exc
-        return UserScopeIdentity(actor_id=actor_id)
+        # 🔴 Supabase 에서는 공급자 계정 id 와 `users.id` 가 **같은 값**이다 — 그쪽 사용자
+        #    id 가 UUID 라서 그렇다. 두 필드에 같은 값을 넣는 것이 그 사실의 정확한 표현이고,
+        #    Identity Platform 으로 옮기면 둘이 갈라진다(`UserScopeIdentity` docstring).
+        return UserScopeIdentity(actor_id=actor_id, subject=actor_id)
 
     def verify(self, token: str) -> ProductIdentity:
         claims = self._claims(token)

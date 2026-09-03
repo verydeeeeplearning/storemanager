@@ -298,11 +298,13 @@ module "runtime" {
   network_id = module.network.network_id
   subnet_id  = module.network.subnet_id
 
-  # 🔒 버킷 이름을 tfvars 에 손으로 적지 않고 모듈 출력에서 받는다. 손으로 적으면 이름을
-  #    바꾸는 날 한쪽만 고쳐지고, 그 어긋남은 업로드 실패로만 드러난다.
-  runtime_env = merge(var.runtime_env, {
-    GCS_STORAGE_BUCKET = module.storage.bucket_name
-  })
+  # 🔴 여기에 계산한 값을 얹지 마라. 컨테이너 안쪽 env 는 워크플로가 소유하고
+  #    (`modules/runtime/main.tf` 의 `ignore_changes`), 이 인자는 그 목록에 들어가므로
+  #    **선언은 되지만 적용되지 않는다.** 실측 2026-09-04: `GCS_STORAGE_BUCKET` 을 여기서
+  #    `merge` 했는데 런타임에 닿지 않아 조립이 GCS 어댑터를 고르지 못했다. 버킷 이름은
+  #    `outputs.tf` 의 `storage_bucket_name` 으로 나가 GitHub 변수를 거쳐 워크플로가 싣는다.
+  #    센서: `test/unit/deploy/test_runtime_config_ownership.py`
+  runtime_env         = var.runtime_env
   runtime_secret_refs = local.runtime_secret_by_env
 
   # 🔒 개별 Job 이 요구하는 것만 따로 준다. 런타임 목록에 얹으면 공개 API 서비스까지

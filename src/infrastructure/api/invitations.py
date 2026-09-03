@@ -495,7 +495,8 @@ class PostgresInvitationAcceptanceService:
             # 🔒 트랜잭션 **안에서** 부른다 — `_create` 와 같은 이유다. 커밋 뒤에 부르고
             #    실패하면 DB 에는 직원인데 토큰은 영원히 그것을 모르는 계정이 남는다.
             self._directory.assign_tenant(
-                actor_id=user.actor_id,
+                # 🔒 공급자 계정 id 다 — `users.id` 가 아니다(포트 docstring · PLAN_63 B).
+                subject=user.subject,
                 tenant_id=invitation.tenant_id,
                 role=invitation.role,
                 store_id=invitation.store_id,

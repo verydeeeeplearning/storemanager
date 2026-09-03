@@ -164,9 +164,20 @@ def test_supabase_auth_is_not_a_cleanup_target() -> None:
 # 제품은 Supabase 에 남는다. 그것을 GCS 로 옮길지는 **사람이 정할 일**이므로 여기서는
 # `undecided` 로 등재해 시야에서 사라지지 않게 한다.
 SUPABASE_SURFACES: dict[str, str] = {
-    # 인증은 유지한다(D62-09). Identity Platform 이관은 별도 계획이 소유한다.
-    "src/infrastructure/auth/supabase_directory.py": "keep",
-    "src/infrastructure/auth/supabase_jwt.py": "keep",
+    # 🔴 **2026-09-04 정정.** D62-09 는 *"인증은 유지한다"* 였으나 PLAN_63 이 그것을
+    #    뒤집었고(Phase B 가 Identity Platform 구현을 이미 세웠다), Phase E 가 이 두 파일을
+    #    **지운다**. 표를 `keep` 으로 두면 정리 당일에 판단하게 되는데, 이 표의 존재 이유가
+    #    바로 그것을 막는 것이다.
+    "src/infrastructure/auth/supabase_directory.py": "remove",
+    "src/infrastructure/auth/supabase_jwt.py": "remove",
+    # 대체하는 쪽(PLAN_63 Phase B). Supabase 를 import 하지 않고, 옛 공급자의 모양을
+    # **거부한다**는 사실을 docstring 과 테스트에 적어 두었기에 이름이 걸린다.
+    "src/infrastructure/auth/identity_platform_jwt.py": "mention",
+    "src/infrastructure/auth/identity_platform_directory.py": "mention",
+    "src/infrastructure/auth/identity_claims.py": "mention",
+    # 🔒 오류 타입만 있는 파일이다. `supabase_directory.py` 에서 옮겨 왔다 — 그 파일이
+    #    Phase E 에서 사라져도 두 공급자가 같은 예외를 올려야 하기 때문이다.
+    "src/infrastructure/auth/directory_errors.py": "mention",
     # 데이터베이스 접근은 Cloud SQL 이 대체한다.
     "src/infrastructure/persistence/supabase_repo.py": "remove",
     # 🔴 아무도 정하지 않았다. 아래 전용 단언이 이것을 지킨다.

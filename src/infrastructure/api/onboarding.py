@@ -1062,7 +1062,7 @@ class PostgresWorkspaceProvisioningService:
             ),
         )
 
-    def _create(self, actor_id: str) -> str:
+    def _create(self, actor_id: str, subject: str) -> str:
         tenant_id = str(uuid4())
         with self._conn() as conn, conn.transaction():
             with conn.cursor() as cur:
@@ -1083,8 +1083,10 @@ class PostgresWorkspaceProvisioningService:
             # 🔒 트랜잭션 **안에서** 부른다. 커밋 뒤에 부르고 실패하면 테넌트는 존재하는데
             #    토큰은 영원히 그것을 모르는 계정이 남고, 사용자에게는 401 로만 보인다.
             #    대가는 외부 왕복 동안 트랜잭션이 열려 있다는 것 — 가입 1회성이라 받는다.
+            # 🔒 공급자 계정 id 를 넘긴다 — `users.id` 와 같은 값이 아닐 수 있다
+            #    (`UserScopeIdentity` docstring · PLAN_63 Phase B).
             self._directory.assign_tenant(
-                actor_id=actor_id, tenant_id=tenant_id, role=_PROVISIONED_ROLE
+                subject=subject, tenant_id=tenant_id, role=_PROVISIONED_ROLE
             )
         return tenant_id
 
@@ -1101,7 +1103,7 @@ class PostgresWorkspaceProvisioningService:
         existing = self._existing_tenant(user.actor_id)
         if existing is None:
             try:
-                return ProvisionalWorkspace(tenant_id=self._create(user.actor_id))
+                return ProvisionalWorkspace(tenant_id=self._create(user.actor_id, user.subject))
             except AlreadyProvisioned:
                 existing = self._existing_tenant(user.actor_id)
                 if existing is None:

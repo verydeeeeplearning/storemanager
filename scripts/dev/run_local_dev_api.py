@@ -198,7 +198,9 @@ def build_local_dev_user_scope_resolver(env: Mapping[str, str] | None = None):
         if actor_id is None:
             # 기존 401 경로를 그대로 쓴다 — 여기서 새 실패 형태를 만들지 않는다.
             raise jwt.InvalidTokenError("local dev resolver accepts only the fixed dev tokens")
-        return UserScopeIdentity(actor_id)
+        # 🔒 로컬 개발에는 공급자가 없다. 두 값이 같은 것이 그 사실의 정확한 표현이며,
+        #    Supabase 어댑터도 같은 이유로 같은 값을 넣는다(그쪽 사용자 id 가 UUID 다).
+        return UserScopeIdentity(actor_id=actor_id, subject=actor_id)
 
     return resolve
 
@@ -224,9 +226,12 @@ class LocalDevAuthDirectory:
         self.assignments: list[tuple[str, str, str, str | None]] = []
 
     def assign_tenant(
-        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+        self, *, subject: str, tenant_id: str, role: str, store_id: str | None = None
     ) -> None:
-        self.assignments.append((actor_id, tenant_id, role, store_id))
+        # 🔴 인자 이름이 `subject` 인 것은 계약이다(D63-02). 대역이 옛 이름으로 남으면
+        #    로컬에서만 `TypeError` 가 나고, 그것은 가입 트랜잭션 안에서 나므로 화면에는
+        #    "가입 실패" 로만 보인다.
+        self.assignments.append((subject, tenant_id, role, store_id))
 
 
 def build_local_dev_invitation_acceptance(env: Mapping[str, str] | None = None):

@@ -249,6 +249,24 @@ def _app():
     return {"PATHS": len(app.openapi().get("paths", {}))}
 
 
+def _app_on_identity_platform():
+    # 🥇 **PLAN_63 Phase B 의 종착점** — Supabase 없이 조립이 서는가.
+    #
+    # 🔒 세 이름을 **지우고** 잰다. 남겨 두면 새 배선이 아니라 옛 배선이 통과시킨 것을 보게
+    #    되고, 그러면 *"Supabase 시크릿 3개가 더는 부팅을 막지 않는다"* 가 거짓이 된다.
+    # ⚠️ `GCS_STORAGE_BUCKET` 을 함께 넣는다. MCP 조립은 **스토리지가 설 수 있는가**를
+    #    묻는데(`_object_storage_configured`), Supabase 를 지우면 그 자리도 함께 빈다.
+    import os
+    for name in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SERVICE_ROLE_KEY"):
+        os.environ.pop(name, None)
+    os.environ["IDENTITY_PLATFORM_PROJECT_ID"] = "probe-identity-project"
+    os.environ["GCS_STORAGE_BUCKET"] = "probe-bucket-not-real"
+
+    from src.infrastructure.api.main import create_app
+    app = create_app(readiness_probe=lambda: [])
+    return {"PATHS": len(app.openapi().get("paths", {}))}
+
+
 def _app_without_vendor():
     # 🔒 **대조군** — 벤더 env 를 빼고 다시 세운다. 게이트가 살아 있으면 여기서 죽어야 한다.
     #    종전(B1 미결정 시절)에는 반대로 더미 벤더를 *꽂아* "벤더 뒤에 코드 공백이 없다" 를
@@ -266,12 +284,16 @@ def _app_without_vendor():
 
 
 # 🔒 순서는 **가벼운 것부터**. `create_app` 이 가장 무겁고 가장 많은 것을 조립하므로 맨 뒤다.
-# ⚠️ `app_without_vendor` 는 **`app` 뒤여야 한다.** 그것이 `os.environ` 을 바꾸므로, 앞에
-#    두면 `app` 탐침이 벤더 없는 상태를 물려받아 T1 이 거짓으로 빨개진다.
+# ⚠️ **뒤의 두 탐침은 `os.environ` 을 바꾼다.** 그래서 순서가 계약이다:
+#    ① `app` 이 먼저 — 손대지 않은 env 로 T1 을 잰다.
+#    ② `app_on_identity_platform` 이 다음 — Supabase 를 지우고 IdP 를 넣는다.
+#    ③ `app_without_vendor` 가 마지막 — 결제 env 를 지운다(앞의 둘과 무관한 축이다).
+#    ①②를 바꿔 놓으면 T1 이 IdP 배선을 물려받아 무엇을 쟀는지 알 수 없게 된다.
 probe("mcp", _mcp)
 probe("sandbox", _sandbox)
 probe("tick", _tick)
 probe("app", _app)
+probe("app_on_identity_platform", _app_on_identity_platform)
 probe("app_without_vendor", _app_without_vendor)
 """
 
@@ -358,6 +380,37 @@ def test_reviewed_sandbox_profile_satisfies_the_prod_contract(probes) -> None:
     assert result.get("RESULT") == "OK", (
         f"샌드박스 어댑터 조립이 실패했다: {result.get('TYPE')} — {result.get('MSG', '')[:180]}\n"
         f"at {result.get('AT', '?')}"
+    )
+
+
+def test_prod_assembles_on_identity_platform_without_supabase(probes) -> None:
+    """🥇 **PLAN_63 Phase B 판정** — Supabase 세 시크릿이 더는 부팅을 막지 않는다.
+
+    ## 왜 이 단언이 필요한가
+
+    §12 의 남은 시크릿 여섯 중 **셋이 Supabase 인증**이었고, `APP_ENV=prod` 는 전부 아니면
+    전무인 스위치라 그 셋이 비면 api·worker 가 뜨지 못했다. 사용자 결정(2026-09-04,
+    *"가능하면 GCP 생태계를 사용해줘"*)에 따라 인증을 Identity Platform 으로 옮기면 그 셋이
+    **요구 목록에서 빠진다.** 그 사실은 문서가 아니라 여기서 재야 한다.
+
+    ## 무엇을 재나
+
+    자식 프로세스 안에서 `SUPABASE_*` 세 이름을 **지우고** Identity Platform 프로젝트와 GCS
+    버킷을 넣은 뒤 `create_app()` 을 다시 부른다. 조립이 성립하면 그 셋은 더 이상 기동
+    조건이 아니다.
+
+    ⚠️ **조립이 성립한다 ≠ 로그인이 된다.** 실제 로그인은 공급자 등록(Phase A 의 사람 몫)과
+    웹 교체(Phase C)가 끝나야 한다. 여기서 쓰는 프로젝트 id 는 닿지 않는 값이고, 첫 토큰
+    검증에서 인증서를 가지러 나간다.
+    """
+    result = probes["app_on_identity_platform"]
+    assert result.get("RESULT") == "OK", (
+        "Supabase 없이 prod 조립이 실패했다 — 아직 그 셋이 기동을 막는다. "
+        f"{result.get('TYPE')}: {result.get('MSG', '')[:200]} at {result.get('AT', '?')}"
+    )
+    # 🔒 양성 대조 — 조립은 성공했다는데 라우트가 0이면 위 OK 가 공허하다.
+    assert int(result.get("PATHS", "0")) >= 100, (
+        f"조립은 성공했다는데 라우트가 {result.get('PATHS')}개다 — 마운트가 조용히 사라졌다."
     )
 
 

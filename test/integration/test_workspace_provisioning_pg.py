@@ -39,12 +39,12 @@ class _RecordingDirectory:
         self.fail = fail
 
     def assign_tenant(
-        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+        self, *, subject: str, tenant_id: str, role: str, store_id: str | None = None
     ) -> None:
         # 🔒 대역은 실물과 **같은 것을 기록**해야 한다. `store_id` 를 삼키면 "직원 토큰이
         #    매장을 싣는가" 를 이 대역으로는 영영 확인할 수 없고, 그 확인이 F0 의 핵심이다.
         self.calls.append(
-            {"actor_id": actor_id, "tenant_id": tenant_id, "role": role, "store_id": store_id}
+            {"subject": subject, "tenant_id": tenant_id, "role": role, "store_id": store_id}
         )
         if self.fail:
             raise RuntimeError("supabase admin unavailable")
@@ -86,7 +86,9 @@ class TestProvisioning:
         self, admin_conn_factory, pg_admin, actor: str
     ) -> None:
         directory = _RecordingDirectory()
-        client = _client(admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor))
+        client = _client(
+            admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor, subject=actor)
+        )
 
         response = client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
 
@@ -108,7 +110,9 @@ class TestProvisioning:
         self, admin_conn_factory, actor: str
     ) -> None:
         directory = _RecordingDirectory()
-        client = _client(admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor))
+        client = _client(
+            admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor, subject=actor)
+        )
 
         body = client.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()
 
@@ -116,7 +120,9 @@ class TestProvisioning:
         #    살아남고, 그러면 점주 토큰이 옛 매장을 계속 주장한다.
         assert directory.calls == [
             {
-                "actor_id": actor,
+                # 🔒 공급자 계정 id 다 — `users.id` 와 같은 값인 것은 이 시험의 신원이
+                #    Supabase 모양(둘이 같음)이기 때문이다(PLAN_63 Phase B).
+                "subject": actor,
                 "tenant_id": body["tenantId"],
                 "role": "owner",
                 "store_id": None,
@@ -128,7 +134,9 @@ class TestProvisioning:
     ) -> None:
         """🔒 멱등하지 않으면 한 사람이 워크스페이스 둘을 갖고 과금이 어긋난다."""
         directory = _RecordingDirectory()
-        client = _client(admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor))
+        client = _client(
+            admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor, subject=actor)
+        )
 
         first = client.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()
         before = _tenant_count(pg_admin)
@@ -142,7 +150,9 @@ class TestProvisioning:
     def test_the_client_cannot_choose_its_tenant(self, admin_conn_factory, actor: str) -> None:
         """🔒 바디로 테넌트를 지목할 수 있으면 남의 워크스페이스에 붙을 수 있다."""
         directory = _RecordingDirectory()
-        client = _client(admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor))
+        client = _client(
+            admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor, subject=actor)
+        )
         planted = str(uuid4())
 
         body = client.post(
@@ -161,7 +171,9 @@ class TestFailureLeavesNothingBehind:
     ) -> None:
         """🔒 테넌트만 남으면 사용자에게는 원인 없는 401 로만 보인다."""
         directory = _RecordingDirectory(fail=True)
-        client = _client(admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor))
+        client = _client(
+            admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor, subject=actor)
+        )
         before = _tenant_count(pg_admin)
 
         with pytest.raises(RuntimeError):
@@ -178,7 +190,9 @@ class TestFailureLeavesNothingBehind:
     ) -> None:
         """공허한 통과 방지 — 성공 경로에서는 실제로 행이 **늘어난다**."""
         directory = _RecordingDirectory()
-        client = _client(admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor))
+        client = _client(
+            admin_conn_factory, directory, identity=UserScopeIdentity(actor_id=actor, subject=actor)
+        )
         before = _tenant_count(pg_admin)
 
         client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
@@ -189,7 +203,9 @@ class TestFailureLeavesNothingBehind:
 class TestTheDoorIsNarrow:
     def test_a_missing_bearer_token_is_unauthorized(self, admin_conn_factory, actor: str) -> None:
         client = _client(
-            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+            admin_conn_factory,
+            _RecordingDirectory(),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
         )
         assert client.post("/v1/onboarding/workspaces/provisional").status_code == 401
 
@@ -206,7 +222,7 @@ class TestTheDoorIsNarrow:
         client = _client(
             admin_conn_factory,
             _RecordingDirectory(),
-            identity=UserScopeIdentity(actor_id=actor),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
             provisioning=None,
         )
         response = client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
@@ -240,7 +256,9 @@ class TestTheOwnerGetsAMembership:
         self, admin_conn_factory, pg_admin, actor: str
     ) -> None:
         client = _client(
-            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+            admin_conn_factory,
+            _RecordingDirectory(),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
         )
 
         body = client.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()
@@ -265,7 +283,9 @@ class TestTheOwnerGetsAMembership:
         읽는 쪽이 실제로 통과해야 이음매가 산 것이다. 이 단언 하나가 결함의 정본이다.
         """
         provision_client = _client(
-            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+            admin_conn_factory,
+            _RecordingDirectory(),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
         )
         tenant_id = provision_client.post(
             "/v1/onboarding/workspaces/provisional", headers=_auth()
@@ -294,7 +314,9 @@ class TestTheOwnerGetsAMembership:
         그들에게 남은 유일한 재진입점이 이 호출이므로 여기서 백필한다.
         """
         client = _client(
-            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+            admin_conn_factory,
+            _RecordingDirectory(),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
         )
         client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
         pg_admin.execute("DELETE FROM tenant_memberships WHERE user_id=%s", (actor,))
@@ -312,7 +334,9 @@ class TestTheOwnerGetsAMembership:
         행은 몇 개든 들어간다. 중복 방어는 제약이 아니라 쿼리가 해야 한다.
         """
         client = _client(
-            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+            admin_conn_factory,
+            _RecordingDirectory(),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
         )
 
         client.post("/v1/onboarding/workspaces/provisional", headers=_auth())
@@ -327,7 +351,7 @@ class TestTheOwnerGetsAMembership:
         client = _client(
             admin_conn_factory,
             _RecordingDirectory(fail=True),
-            identity=UserScopeIdentity(actor_id=actor),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
         )
 
         with pytest.raises(RuntimeError):
@@ -368,7 +392,9 @@ class TestTheOwnerReachesStoreScopedSurfaces:
         그것이 이 테스트가 확인하려는 이음매다.
         """
         provision = _client(
-            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+            admin_conn_factory,
+            _RecordingDirectory(),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
         )
         tenant_id = provision.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()[
             "tenantId"
@@ -405,7 +431,9 @@ class TestTheOwnerReachesStoreScopedSurfaces:
         그대로**여야 한다. 이 단언이 없으면 위 테스트는 게이트를 통째로 없애도 통과한다.
         """
         provision = _client(
-            admin_conn_factory, _RecordingDirectory(), identity=UserScopeIdentity(actor_id=actor)
+            admin_conn_factory,
+            _RecordingDirectory(),
+            identity=UserScopeIdentity(actor_id=actor, subject=actor),
         )
         tenant_id = provision.post("/v1/onboarding/workspaces/provisional", headers=_auth()).json()[
             "tenantId"
@@ -447,4 +475,4 @@ class TestAppRoleCannotProvision:
             app_conn_factory, auth_directory=_RecordingDirectory()
         )
         with pytest.raises(Exception):  # noqa: B017 — 드라이버 예외 종류를 고정하지 않는다
-            service.provision(UserScopeIdentity(actor_id=actor))
+            service.provision(UserScopeIdentity(actor_id=actor, subject=actor))

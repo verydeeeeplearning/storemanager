@@ -182,3 +182,73 @@ def test_the_two_writers_still_disagree_on_env() -> None:
         "확인하라 — 낡은 manifest 는 없는 것보다 나쁘다. 실행 digest 가 어긋나면 run "
         "생성이 거부되는데, 그 거부는 배포가 아니라 첫 실행에서 나타난다."
     )
+
+
+def _terraform_computed_env_keys() -> set[str]:
+    """`envs/prod` 이 **계산해서** 런타임 모듈에 넘기는 env 키.
+
+    `var.runtime_env` 는 tfvars 가 주는 것이라 사람이 워크플로에도 적을 수 있다. 반면
+    `merge(var.runtime_env, { … })` 안쪽은 모듈 출력에서 나오므로 tfvars 에 없고, 그래서
+    **아무도 워크플로에 적지 않는다** — 이 파서는 그 안쪽만 본다.
+    """
+    text = re.sub(r"#[^\n]*", "", Path("infra/terraform/envs/prod/main.tf").read_text("utf-8"))
+    start = text.find("runtime_env = merge(var.runtime_env")
+    if start < 0:
+        return set()
+
+    depth = 0
+    open_brace = text.index("{", start)
+    for index in range(open_brace, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                body = text[open_brace + 1 : index]
+                break
+    else:  # pragma: no cover - 균형이 맞지 않는 HCL 은 terraform validate 가 먼저 잡는다
+        pytest.fail("runtime_env merge 블록의 끝을 찾지 못했다")
+
+    return set(re.findall(r"^\s*([A-Z][A-Z0-9_]+)\s*=", body, re.M))
+
+
+def _workflow_env_keys() -> set[str]:
+    workflow = Path(".github/workflows/backend-deploy.yml").read_text(encoding="utf-8")
+    line = re.search(r'runtime_env="\^\|\^(.*?)"\n', workflow, re.DOTALL)
+    assert line is not None, "workflow 에서 runtime_env= 줄을 찾지 못했다"
+    keys = set(re.findall(r"([A-Z][A-Z0-9_]+)=", line.group(1)))
+    assert len(keys) >= 30, f"워크플로 env 파서가 {len(keys)}개만 찾았다 — 파서가 낡았다"
+    return keys
+
+
+def test_terraform_computed_runtime_values_are_not_dead() -> None:
+    """🚨 **Terraform 만 아는 env 는 컨테이너에 닿지 않는다.**
+
+    🔴 위 `ignore_changes` 가 `env` 전체를 무시하게 만든 순간, Terraform 쪽 `runtime_env`
+    는 **선언은 되지만 적용되지 않는 값**이 됐다. 그런데 그 사실이 선언하는 자리에는
+    적혀 있지 않아서, 모듈 출력을 env 로 넘기는 코드가 자연스러워 보인다.
+
+    실측(2026-09-04): `GCS_STORAGE_BUCKET` 이 정확히 그 상태였다. Terraform 은 버킷을
+    만들고 IAM 까지 붙였는데 그 이름이 런타임에 닿지 않았고, 그래서 조립은 **GCS 어댑터를
+    고르지 못하고** Supabase Storage 로 되돌아간다 — *"GCP 생태계로 옮겼다"* 가 거짓이 된다.
+    같은 결함이 `STOREOS_DB_POOL_MAX` 에서 한 번 있었다.
+
+    🔒 증상이 원인을 닮지 않는다. 배포는 성공하고, 업로드도 성공한다. 다만 **다른 곳에**
+    저장된다.
+
+    올바른 경로는 값을 Terraform `output` 으로 내고, `emit_github_variables.py` 가 GitHub
+    변수로 옮기고, 워크플로가 `runtime_env` 에 싣는 것이다.
+    """
+    dead = sorted(_terraform_computed_env_keys() - _workflow_env_keys())
+    assert dead == [], (
+        "Terraform 이 계산한 런타임 env 가 워크플로에 없다: "
+        + ", ".join(dead)
+        + "\n\n"
+        + "🔴 이 값들은 **선언돼 있지만 컨테이너에 닿지 않는다.** 같은 파일의 "
+        "`test_terraform_does_not_own_the_container_interior` 가 `env` 를 통째로 "
+        "`ignore_changes` 에 넣었기 때문이다.\n"
+        "🔒 고치는 방향은 `ignore_changes` 를 되돌리는 것이 아니다(그러면 부팅 불가능한 "
+        "리비전이 나온다). `infra/terraform/envs/prod/outputs.tf` 에 output 을 내고, "
+        "`scripts/ops/emit_github_variables.py` 가 GitHub 변수로 옮기고, "
+        "`backend-deploy.yml` 의 `runtime_env` 에 싣는다."
+    )

@@ -136,34 +136,83 @@ def build_runtime_artifact_resolver(
     return resolver
 
 
-def build_product_identity_resolver() -> Callable[[str], object] | None:
-    """Supabase JWT verifier. 미설정 시 product API는 503으로 fail-closed."""
+#: Identity Platform 프로젝트 id. 있으면 인증 공급자가 그쪽이다 (PLAN_63 D63-01).
+IDENTITY_PLATFORM_PROJECT_ENV = "IDENTITY_PLATFORM_PROJECT_ID"
+
+
+def _auth_token_verifier() -> Any | None:
+    """토큰 검증기 — **공급자를 고르는 단 한 곳**이다 (PLAN_63 Phase B).
+
+    🔴 **스위치가 둘이면 반쪽 이관이 성립한다.** 검증은 Identity Platform 으로 하는데
+    소속 쓰기는 Supabase 로 가는 상태가 조용히 만들어지고, 그때 증상은 *"로그인은 되는데
+    권한이 없다"* 다 — 원인이 인증도 인가도 아닌 **배선**이라 추적이 가장 어긋난다.
+    그래서 검증기와 디렉터리가 **같은 판단**(`_identity_platform_project()`)을 읽는다.
+
+    🔒 두 verify 메서드는 **같은 객체**에서 나온다. 별도로 만들면 설정이 두 출처가 되고,
+    한쪽만 갱신됐을 때 한 경로만 조용히 죽는다.
+    """
+    project_id = os.environ.get(IDENTITY_PLATFORM_PROJECT_ENV, "").strip()
+    if project_id:
+        from src.infrastructure.auth.identity_platform_jwt import IdentityPlatformJWTVerifier
+
+        return IdentityPlatformJWTVerifier(project_id=project_id)
+
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_PUBLISHABLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
     if not url or not key:
         return None
     from src.infrastructure.auth.supabase_jwt import SupabaseJWTVerifier
 
-    return SupabaseJWTVerifier(url, key).verify
+    return SupabaseJWTVerifier(url, key)
+
+
+def build_product_identity_resolver() -> Callable[[str], object] | None:
+    """토큰 → 제품 신원. 미설정 시 product API는 503으로 fail-closed."""
+    verifier = _auth_token_verifier()
+    return None if verifier is None else verifier.verify
 
 
 def build_user_scope_resolver() -> Callable[[str], object] | None:
     """테넌트 이전(user-scope) verifier — `workspaces/provisional` **전용** (PLAN_49 M1.1).
 
     🔒 `build_product_identity_resolver` 와 **같은 verifier 객체**의 다른 메서드다.
-    별도 verifier 를 만들면 URL·키가 두 출처가 되고, 한쪽만 갱신됐을 때 한 경로만
-    조용히 죽는다. 완화되는 것은 `tenant_id` 요구 하나뿐이라는 사실도 여기서 보인다.
+    완화되는 것은 소속 요구 하나뿐이라는 사실이 여기서 보인다.
     """
-    url = os.environ.get("SUPABASE_URL")
-    key = os.environ.get("SUPABASE_PUBLISHABLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
-    if not url or not key:
-        return None
-    from src.infrastructure.auth.supabase_jwt import SupabaseJWTVerifier
-
-    return SupabaseJWTVerifier(url, key).verify_user_scope
+    verifier = _auth_token_verifier()
+    return None if verifier is None else verifier.verify_user_scope
 
 
 SUPABASE_SERVICE_ROLE_KEY_ENV = "SUPABASE_SERVICE_ROLE_KEY"
+
+
+def _auth_directory() -> Any | None:
+    """소속을 인증 공급자에 적는 어댑터 — 검증기와 **같은 판단**을 읽는다.
+
+    🔒 `_auth_token_verifier` 와 이 함수가 다른 조건을 보면 반쪽 이관이 성립한다
+    (`_auth_token_verifier` docstring). 그래서 둘 다 `IDENTITY_PLATFORM_PROJECT_ID` 를
+    먼저 보고, 없을 때만 Supabase 로 내려간다.
+    """
+    project_id = os.environ.get(IDENTITY_PLATFORM_PROJECT_ENV, "").strip()
+    if project_id:
+        from src.infrastructure.auth.identity_platform_directory import (
+            IdentityPlatformAuthDirectory,
+        )
+
+        return IdentityPlatformAuthDirectory(project_id=project_id)
+
+    url = os.environ.get("SUPABASE_URL", "").strip()
+    admin_key = os.environ.get(SUPABASE_SERVICE_ROLE_KEY_ENV, "").strip()
+    if not url or not admin_key:
+        return None
+    from src.infrastructure.auth.supabase_directory import SupabaseAuthDirectory
+
+    return SupabaseAuthDirectory(url, admin_key)
+
+
+#: 소속 쓰기 공급자가 하나도 설정되지 않았을 때 prod 가 내는 말.
+_NO_AUTH_DIRECTORY = (
+    f"{IDENTITY_PLATFORM_PROJECT_ENV}, or SUPABASE_URL and {SUPABASE_SERVICE_ROLE_KEY_ENV}"
+)
 
 
 def build_workspace_provisioning_service() -> Any | None:
@@ -176,8 +225,7 @@ def build_workspace_provisioning_service() -> Any | None:
     토큰은 영원히 그것을 모르는 계정이 생긴다 — 사용자에게는 401 로만 보인다.
     """
     service_dsn = resolve_service_dsn()
-    url = os.environ.get("SUPABASE_URL", "").strip()
-    admin_key = os.environ.get(SUPABASE_SERVICE_ROLE_KEY_ENV, "").strip()
+    directory = _auth_directory()
 
     if not service_dsn:
         if _is_prod():
@@ -186,20 +234,18 @@ def build_workspace_provisioning_service() -> Any | None:
                 f"({' or '.join(SERVICE_DSN_ENV)})"
             )
         return None
-    if not url or not admin_key:
+    if directory is None:
         if _is_prod():
             raise RuntimeError(
-                f"APP_ENV=prod requires SUPABASE_URL and {SUPABASE_SERVICE_ROLE_KEY_ENV} "
-                "for workspace provisioning"
+                f"APP_ENV=prod requires {_NO_AUTH_DIRECTORY} for workspace provisioning"
             )
         return None
 
     from src.infrastructure.api.onboarding import PostgresWorkspaceProvisioningService
-    from src.infrastructure.auth.supabase_directory import SupabaseAuthDirectory
 
     return PostgresWorkspaceProvisioningService(
         ServiceConnFactory(service_dsn),
-        auth_directory=SupabaseAuthDirectory(url, admin_key),
+        auth_directory=directory,
     )
 
 
@@ -383,8 +429,7 @@ def build_invitation_acceptance_service() -> Any | None:
     남는다. 둘 중 하나만 있으면 조립하지 않는다 — **반쪽 성공이 가장 나쁘다.**
     """
     service_dsn = resolve_service_dsn()
-    url = os.environ.get("SUPABASE_URL", "").strip()
-    admin_key = os.environ.get(SUPABASE_SERVICE_ROLE_KEY_ENV, "").strip()
+    directory = _auth_directory()
 
     if not service_dsn:
         if _is_prod():
@@ -393,20 +438,18 @@ def build_invitation_acceptance_service() -> Any | None:
                 f"({' or '.join(SERVICE_DSN_ENV)})"
             )
         return None
-    if not url or not admin_key:
+    if directory is None:
         if _is_prod():
             raise RuntimeError(
-                f"APP_ENV=prod requires SUPABASE_URL and {SUPABASE_SERVICE_ROLE_KEY_ENV} "
-                "for invitation acceptance"
+                f"APP_ENV=prod requires {_NO_AUTH_DIRECTORY} for invitation acceptance"
             )
         return None
 
     from src.infrastructure.api.invitations import PostgresInvitationAcceptanceService
-    from src.infrastructure.auth.supabase_directory import SupabaseAuthDirectory
 
     return PostgresInvitationAcceptanceService(
         ServiceConnFactory(service_dsn),
-        auth_directory=SupabaseAuthDirectory(url, admin_key),
+        auth_directory=directory,
     )
 
 
@@ -2572,14 +2615,26 @@ def _outbox_dispatcher_configured() -> bool:
     return True
 
 
+def _object_storage_configured() -> bool:
+    """스토리지 어댑터가 설 수 있는가 — **공급자를 묻지 않는다** (PLAN_63 D63-04).
+
+    🔴 이 판단이 종전에는 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY` **두 이름으로** 적혀
+    있었다. 그래서 GCS 어댑터가 생긴 뒤에도 MCP 는 Supabase 자격증명을 계속 요구했고,
+    그 요구는 *"스토리지가 없다"* 가 아니라 *"MCP 가 꺼져 있다"* 로 보였다.
+    `build_storage_adapter` 가 고르는 순서와 **같은 조건**을 여기서 읽는다.
+    """
+    if os.environ.get("GCS_STORAGE_BUCKET"):
+        return True
+    return bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
+
+
 def _mcp_runtime_configured() -> bool:
     return all(
         (
             os.environ.get("MCP_ENABLED", "").lower() in {"1", "true", "on"},
             bool(os.environ.get("MCP_MANIFEST_JSON")),
             bool(os.environ.get("STOREOS_SCOPED_CREDENTIALS_JSON")),
-            bool(os.environ.get("SUPABASE_URL")),
-            bool(os.environ.get("SUPABASE_SERVICE_ROLE_KEY")),
+            _object_storage_configured(),
         )
     )
 

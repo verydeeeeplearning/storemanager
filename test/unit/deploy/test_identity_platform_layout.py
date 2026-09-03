@@ -184,9 +184,65 @@ def test_the_provider_sends_a_quota_project() -> None:
     """
     source = ENV_MAIN.read_text(encoding="utf-8")
     assert re.search(r"user_project_override\s*=\s*true", source), (
-        "`provider \"google\"` 에 `user_project_override = true` 가 없다 — "
+        '`provider "google"` 에 `user_project_override = true` 가 없다 — '
         "Identity Platform apply 가 SERVICE_DISABLED 로 죽는다"
     )
     assert re.search(r"billing_project\s*=\s*var\.project_id", source), (
         "`billing_project` 가 없다 — override 를 켜도 어느 프로젝트로 청구할지 모른다"
+    )
+
+
+# ── 아직 닫히지 않은 공백 (PLAN_63 Phase B → C) ──────────────────────────────
+
+
+def test_the_membership_write_still_lacks_its_iam_grant() -> None:
+    """공백을 센서로 등재한다 ([[register-gaps-as-sensors]]).
+
+    🔴 `identity_platform_directory.assign_tenant` 는 Identity Toolkit 의
+    `accounts:update` 를 호출한다. 공식 문서(2026-09-04 확인)가 요구하는 권한은
+    **`firebaseauth.users.update`** 인데, 그 권한을 담은 역할이 api·worker 서비스 계정
+    어디에도 붙어 있지 않다.
+
+    ⚠️ 증상이 원인을 닮지 않는다. 가입은 **성공한 것처럼 보이고** 다음 토큰부터 소속이
+    비어, 사용자는 로그인은 되는데 모든 tenant-scope 호출에서 막힌다. 그 실패는 인가로
+    보이므로 IAM 을 의심하기까지 오래 걸린다.
+
+    🔒 **역할 이름을 추측해 넣지 않았다.** `firebaseauth.users.update` 는 문서에서 확인한
+    권한 이름이지만 그것을 담은 사전 정의 역할 id 는 확인하지 못했다(이 기계의 gcloud
+    자격증명이 만료됐다). 틀린 역할 id 를 넣으면 `terraform apply` 전체가 거부되므로,
+    확인한 사람이 넣는 편이 낫다. 그때 이 단언이 빨개지고, 그 자리에서 지우면 된다.
+    """
+    identity_tf = (IDENTITY_MODULE / "main.tf").read_text(encoding="utf-8")
+    assert "firebaseauth" not in identity_tf, (
+        "🥇 Identity Toolkit 권한이 붙었다. 이 공백 센서를 지워라.\n"
+        "지우기 전에 확인할 것: 역할이 **api 와 worker 둘 다**에 붙었는가. worker 만 "
+        "빠지면 초대 수락 경로에서만 소속 쓰기가 실패하고, 그 경로는 가입보다 드물게 "
+        "돌아 한참 뒤에 드러난다."
+    )
+
+
+def test_the_two_sides_of_the_login_switch_move_together() -> None:
+    """🚨 **전환은 한쪽만 하면 전 사용자의 로그인이 끊긴다.**
+
+    `composition._auth_token_verifier` 는 `IDENTITY_PLATFORM_PROJECT_ID` 가 있으면
+    Identity Platform 을 **먼저** 고른다. 따라서
+
+    - 백엔드만 넘어가면: 웹이 보내는 Supabase 토큰이 전부 거부된다
+    - 웹만 넘어가면: 백엔드가 Identity Platform 토큰의 서명을 검증하지 못한다
+
+    어느 쪽이든 증상은 *"로그인이 안 된다"* 하나이고, 다시 로그인해도 같은 화면이 나온다.
+    그래서 두 변경을 **같은 배포**에 묶는다(PLAN_63 Phase C).
+    """
+    workflow = Path(".github/workflows/backend-deploy.yml").read_text(encoding="utf-8")
+    backend_switched = "IDENTITY_PLATFORM_PROJECT_ID" in workflow
+    web_switched = "@supabase/supabase-js" not in Path("web/package.json").read_text("utf-8")
+
+    assert not (backend_switched and not web_switched), (
+        "백엔드만 Identity Platform 으로 넘어갔다. 웹은 아직 Supabase 토큰을 보낸다 — "
+        "배포하는 순간 전 사용자의 로그인이 거부된다. 웹 전환(Phase C)을 같은 묶음에 넣어라."
+    )
+    assert not (web_switched and not backend_switched), (
+        "웹만 Identity Platform 으로 넘어갔다. 백엔드는 `IDENTITY_PLATFORM_PROJECT_ID` 가 "
+        "없어 Supabase 검증기로 남아 있다 — 새 토큰의 서명을 검증하지 못한다.\n"
+        "`backend-deploy.yml` 의 env·필수 목록·`runtime_env` 세 곳에 모두 넣어야 한다."
     )

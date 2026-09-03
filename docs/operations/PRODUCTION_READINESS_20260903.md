@@ -403,9 +403,9 @@ Cloud Run 이 `PRIVATE_RANGES_ONLY` 이므로 외부 API 호출이 VPC 를 거�
 
 | 시크릿 | 막는 것 | 해소 경로 | 누가 |
 |---|---|---|---|
-| `supabase-url` | api·worker | §9 · 코드가 `APP_ENV=prod` 에서 하드 요구 | 🙋 사용자 |
-| `supabase-publishable-key` | api·worker | 위와 같다 | 🙋 사용자 |
-| `supabase-service-role-key` | api·worker | 위와 같다 | 🙋 사용자 |
+| `supabase-url` | api·worker (**당분간**) | 🔄 §12.1 — 하드 요구가 아니게 됐다. Identity Platform 이 같은 문을 연다 | 🙋 사용자 |
+| `supabase-publishable-key` | 위와 같다 | 위와 같다 | 🙋 사용자 |
+| `supabase-service-role-key` | 위와 같다 | 위와 같다 | 🙋 사용자 |
 | `sandbox-control-endpoint` | api·worker | §4.2 — Cloud Run Jobs 기반 제어 서비스(3~4일) | 코딩 에이전트 |
 | `payment-gateway-api-key` | api·worker | §4.1 — 토스 **시크릿 키**(`live_sk_…`). Terraform 이 항목을 만들고 값은 사람이 넣는다 | 🙋 사용자 |
 | `lab01-trusted-reviewer-keys` | 마이그레이션 Job | 🔒 외부 사람 (§5) | 외부 검토자 |
@@ -414,9 +414,32 @@ Cloud Run 이 `PRIVATE_RANGES_ONLY` 이므로 외부 API 호출이 VPC 를 거�
 Cloud SQL 을 가리키던 버전 둘은 폐기했다.
 
 🔴 **`APP_ENV=prod` 는 전부 아니면 전무인 스위치다.** `composition.py` 의 `_is_prod()` 가드
-38건을 전수로 뽑았다(2026-09-04). Supabase 인증·OKF 리더·원격 샌드박스가 **동시에** 있어야
-조립이 통과하며, 하나라도 빠지면 첫 줄에서 거부된다. 즉 위 여섯은 순서대로가 아니라
-**전부** 채워져야 첫 부팅이 가능하다. 단계적 진입은 이 설계상 불가능하다.
+38건을 전수로 뽑았다(2026-09-04). 인증·오브젝트 저장소·OKF 리더·원격 샌드박스가 **동시에**
+있어야 조립이 통과하며, 하나라도 빠지면 첫 줄에서 거부된다. 단계적 진입은 설계상 불가능하다.
+
+### 12.1 Supabase 세 개는 이제 **선택지**다 (2026-09-04 실측)
+
+⚠️ 위 표의 앞 세 줄은 09-03 에 *"코드가 하드 요구"* 로 적혀 있었다. **그 문장은 더 이상
+참이 아니다.** PLAN_63 Phase B 가 인증·저장소 문을 공급자 중립으로 바꿨다.
+
+조립이 요구하는 것은 이제 **문마다 하나씩**이다.
+
+| 문 | 만족시키는 것 (둘 중 하나) |
+|---|---|
+| 인증 | `IDENTITY_PLATFORM_PROJECT_ID` **또는** `SUPABASE_*` 세 개 |
+| 오브젝트 저장소 | `GCS_STORAGE_BUCKET` **또는** Supabase URL·service role 쌍 |
+
+🥇 **측정으로 확인했다.** `test/readiness/test_prod_assembly.py` 의
+`test_prod_assembles_on_identity_platform_without_supabase` 는 `SUPABASE_*` 세 이름을
+환경에서 **지운 뒤** `APP_ENV=prod` 조립을 세우고 OpenAPI 경로를 센다. 초록이다.
+
+🔴 **그래도 지금은 채워야 한다.** 웹이 아직 Supabase 토큰을 보내기 때문이다(PLAN_63
+Phase C 가 그것을 옮긴다). 백엔드만 먼저 넘기면 전 사용자의 로그인이 거부되고, 증상은
+*"로그인이 안 된다"* 하나뿐이라 다시 로그인해도 같은 화면이 나온다. 그 결합을
+`test_the_two_sides_of_the_login_switch_move_together` 가 지킨다.
+
+즉 바뀐 것은 **성격**이다. 세 값은 *"코드가 요구하는 것"* 에서 *"아직 전환하지 않은
+공급자에 필요한 것"* 이 됐고, Phase C 와 함께 폐기 대상으로 넘어간다.
 
 ⚠️ 전에 여기 있던 `mcp-manifest-json`·`storeos-scoped-credentials-json` 은 채웠고,
 `langfuse-secret-key` 는 앱이 읽지 않아 마운트에서 뺐다(Terraform 이 항목도 지웠다).

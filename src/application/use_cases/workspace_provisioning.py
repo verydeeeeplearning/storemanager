@@ -25,12 +25,30 @@ from dataclasses import dataclass
 class UserScopeIdentity:
     """검증된 OAuth 사용자 — **테넌트 소속이 아직 없다.**
 
-    🔒 필드는 `actor_id` 하나뿐이다. `tenant_id` 를 빈 문자열이나 `None` 으로라도 두면
-    "테넌트 없음"을 값으로 들고 다니게 되고, 그 값이 tenant-scope 경로에 흘러들어갈
-    통로가 생긴다. 담을 자리를 만들지 않는 것이 방어다.
+    🔒 **`tenant_id` 가 없다.** 빈 문자열이나 `None` 으로라도 두면 "테넌트 없음"을 값으로
+    들고 다니게 되고, 그 값이 tenant-scope 경로에 흘러들어갈 통로가 생긴다. 담을 자리를
+    만들지 않는 것이 방어다.
+
+    🔴 **`subject` 는 `actor_id` 와 다른 질문에 답한다** (PLAN_63 Phase B, 2026-09-04).
+
+    | 필드 | 답하는 질문 |
+    |---|---|
+    | `actor_id` | 우리 DB 의 사람은 누구인가 (`users.id`, UUID) |
+    | `subject` | 인증 공급자의 계정은 무엇인가 (Identity Platform `localId`) |
+
+    Supabase 시절에는 이 둘이 **같은 값**이었다 — 그쪽 사용자 id 가 UUID 였기 때문이다.
+    그래서 포트가 `actor_id` 하나로 두 질문에 답하고 있었고, 그것이 성립한 이유는 공급자
+    선택의 우연뿐이었다([[one-field-two-questions]]). Identity Platform 의 `localId` 는
+    UUID 가 아니라 불투명 문자열이고, `actor_id` 는 거기서 파생한 UUID 라 **역방향이 없다**
+    (`identity_claims.derive_actor_id`). 공급자에 소속을 쓰려면 `localId` 가 필요하므로
+    subject 가 호출 지점까지 함께 흘러야 한다.
+
+    ⚠️ **`subject` 를 테넌트나 인가의 열쇠로 쓰지 않는다.** 이 값이 하는 일은 공급자에게
+    "어느 계정인지" 말하는 것 하나뿐이다.
     """
 
     actor_id: str
+    subject: str
 
 
 @dataclass(frozen=True)

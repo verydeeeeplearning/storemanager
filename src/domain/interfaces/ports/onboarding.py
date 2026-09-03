@@ -156,8 +156,20 @@ class AuthDirectoryPort(Protocol):
     매장이 없어 `None` 을 넘기고, 그 계정은 `TENANT_WIDE_ROLES_DEFAULT` 로 전 매장을 본다.
     두 경로가 같은 필드를 반대 의미로 쓰지 않도록 **역할이 그 해석을 정한다** — 구현체는
     받은 값을 그대로 적고 판정하지 않는다.
+
+    ## 🔴 `subject` 이지 `actor_id` 가 아니다 (PLAN_63 Phase B · 2026-09-04)
+
+    이 계약이 필요로 하는 식별자는 **공급자의 계정 id** 다. 종전 인자 이름은 `actor_id`
+    였고 호출자는 `users.id` 를 넘겼는데, 그것이 통한 이유는 Supabase 사용자 id 가 UUID
+    라서 두 값이 **우연히 같았기** 때문이다. Identity Platform 의 `localId` 는 UUID 가
+    아니고 `users.id` 는 `uuid` 열이라 둘이 갈라진다 — 한 필드가 두 질문에 답하고 있던
+    자리다([[one-field-two-questions]]).
+
+    ⚠️ **D63-02 의 forward_constraint 가 예고한 지점이다.** *"포트 시그니처를 바꾸고
+    싶어지면 그것은 포트가 Supabase 에 맞춰져 있었다는 신호"* — 그래서 멈추고 포트를 다시
+    봤고, 이름을 실제로 필요한 것(`subject`)으로 고쳤다.
     """
 
     def assign_tenant(
-        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+        self, *, subject: str, tenant_id: str, role: str, store_id: str | None = None
     ) -> None: ...

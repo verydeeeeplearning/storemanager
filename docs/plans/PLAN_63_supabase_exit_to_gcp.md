@@ -215,23 +215,50 @@ Identity Toolkit Admin API 로 확인했다. 콜백 도메인은 `store-os-prod`
 **목표** 백엔드가 Identity Platform 토큰을 검증하고 역할을 읽는다.
 
 **RED**
-- [ ] `test/unit/auth/test_identity_platform_jwt.py`: ① JWKS 로 서명을 검증한다
+- [x] `test/unit/auth/test_identity_platform_jwt.py`: ① JWKS 로 서명을 검증한다
       ② 역할 claim 이 없으면 **거부한다**(D63-03) ③ 만료·잘못된 issuer·잘못된 audience 를
       각각 다른 사유로 거부한다 ④ 역할이 `_ROLES` 5종 밖이면 거부한다.
-- [ ] `test/integration/auth/test_directory_port_contract.py`: 포트 계약이 공급자 교체를
-      견딘다. 같은 시험을 옛 어댑터와 새 어댑터에 각각 물린다.
+      🥇 `google-auth` 가 **issuer 를 검사하지 않는다**는 것을 그 과정에서 확인했다. 그
+      공백을 우리가 메우지 않으면 다른 Firebase 프로젝트의 토큰이 audience 만 맞으면 통과한다.
+- [x] 포트 계약이 공급자 교체를 견딘다. 같은 시험을 두 어댑터에 물린다.
+      ⚠️ **위치를 `test/unit/auth/test_directory_port_contract.py` 로 바꿨다.** 이 레포에서
+      `test/integration/` 은 실제 Postgres 를 쓰는 시험을 뜻하는데, 이 시험은 대역만
+      쓴다 — 그쪽에 두면 이름이 거짓말을 한다.
+      🥇 **첫 실행에서 실제 어긋남을 잡았다.** Supabase 어댑터는 모양 검사 없이 벤더로
+      보내고 있었다. `identity_claims.validate_membership` 으로 조항을 하나로 모아 고쳤다.
 
 **GREEN**
-- [ ] `identity_platform_jwt.py` 를 쓴다.
-- [ ] `identity_platform_directory.py` 를 쓴다.
-- [ ] 역할 custom claim 을 심는 경로를 만든다(가입·역할 변경 시점).
-- [ ] `composition.py` 배선을 바꾼다.
+- [x] `identity_platform_jwt.py` 를 쓴다.
+- [x] `identity_platform_directory.py` 를 쓴다.
+- [x] 역할 custom claim 을 심는 경로를 만든다(가입·역할 변경 시점).
+      쓰는 쪽과 읽는 쪽의 단일 계약은 `identity_claims.py` 가 소유한다.
+- [x] `composition.py` 배선을 바꾼다. `IDENTITY_PLATFORM_PROJECT_ID` 가 있으면 그쪽을
+      **먼저** 고르고, 없으면 Supabase 로 내려간다.
+- [x] 🔴 **`actor_id` 를 `subject` 로 바꿨다**(D63-02 의 forward_constraint 를 넓혔다).
+      Identity Platform 의 `localId` 는 UUID 가 아닌데 `users.id` 는 `uuid PRIMARY KEY` 라
+      외래키 4개가 딸려 있다. 열 타입을 바꾸는 대신 `uuid5` 로 파생하되, 파생은 역방향이
+      없으므로 벤더 계정 id 가 쓰기 지점까지 함께 흘러야 한다.
 
 **REFACTOR**
-- [ ] 옛 어댑터 2종을 지운다. 지우기 전에 `grep` 으로 호출자 0건을 확인한다.
+- [ ] ~~옛 어댑터 2종을 지운다~~ → **Phase E 로 옮긴다**(2026-09-04 정정). 웹이 아직
+      Supabase 토큰을 보내므로, 지금 지우면 Phase C 전까지 로그인이 불가능하다.
+      §8 의 되돌리기 전략도 *"Phase E 전까지는 배선으로 복구된다"* 를 전제한다.
 
-**품질 게이트** `pytest test/unit/auth test/integration/auth` · `mypy src` ·
-클린 아키텍처 경계 시험 · **역할 빈 토큰이 거부되는 것을 실토큰으로 확인**
+**아직 열린 것**
+- [ ] 🔴 **Identity Toolkit 쓰기 권한이 없다.** `accounts:update` 는
+      `firebaseauth.users.update` 를 요구하는데(2026-09-04 공식 문서 확인) api·worker
+      서비스 계정 어디에도 붙어 있지 않다. 그 권한을 담은 사전 정의 역할 id 는 확인하지
+      못했다 — 이 기계의 gcloud 자격증명이 만료됐고, 틀린 역할 id 는 `terraform apply`
+      전체를 거부시킨다. 센서로 등재해 뒀다
+      (`test_identity_platform_layout.py::test_the_membership_write_still_lacks_its_iam_grant`).
+- [ ] 🔴 **`IDENTITY_PLATFORM_PROJECT_ID` 를 배포 워크플로에 아직 싣지 않았다.** 싣는
+      순간 백엔드가 공급자를 바꾸는데 웹은 아직 Supabase 토큰을 보내므로, 전 사용자의
+      로그인이 거부된다. **Phase C 와 같은 묶음**에 넣어야 하며 그 결합을
+      `test_the_two_sides_of_the_login_switch_move_together` 가 지킨다.
+- [ ] 실토큰 확인(아래 품질 게이트). 공급자 등록(Phase A 사람 개입)이 선행한다.
+
+**품질 게이트** `pytest test/unit/auth` ✅ · `mypy src` ✅ · 클린 아키텍처 경계 시험 ✅ ·
+**역할 빈 토큰이 거부되는 것을 실토큰으로 확인** ⬜(공급자 등록 대기)
 
 ---
 
@@ -272,9 +299,16 @@ Identity Toolkit Admin API 로 확인했다. 콜백 도메인은 `store-os-prod`
       옛 어댑터와 새 어댑터에 같은 시험을 물린다.
 
 **GREEN**
-- [ ] `gcs_storage.py` 를 쓴다.
-- [ ] Terraform 에 버킷과 접근 권한을 더한다.
-- [ ] `build_storage_adapter()` 를 바꾼다.
+- [x] `gcs_storage.py` 를 쓴다.
+- [x] Terraform 에 버킷과 접근 권한을 더한다(`modules/storage`).
+- [x] `build_storage_adapter()` 를 바꾼다. `GCS_STORAGE_BUCKET` 이 있으면 GCS 를 먼저 고른다.
+- [x] 🔴 **그 버킷 이름이 런타임에 닿게 한다**(2026-09-04). 원래는 Terraform 이
+      `runtime_env` 로 넘겼는데 **컨테이너 안쪽 env 는 워크플로가 소유하므로** 그 선언은
+      적용되지 않는 죽은 값이었다. 배포도 업로드도 성공하고 파일만 다른 곳에 쌓이므로
+      증상이 없다. 경로를 네 칸으로 바꿨다 — Terraform `output storage_bucket_name` →
+      `emit_github_variables.py` → GitHub 변수 → 워크플로 `runtime_env`. 센서 2종을 세웠다
+      (`test_runtime_config_ownership.py::test_terraform_computed_runtime_values_are_not_dead`,
+      `test_github_variable_coverage.py`).
 
 **품질 게이트** `pytest test/integration/storage` · 실제 GCS 버킷에 왕복 1회
 
@@ -325,15 +359,26 @@ Phase E 는 Phase A~D 가 전부 초록인 것을 확인한 뒤에 착수한다.
 
 ## 9. 진행
 
-- Phase A: 0%
-- Phase B: 0%
+- Phase A: 40% — Terraform 선언은 섰고, 공급자 실등록·실로그인은 사람 개입 대기
+- Phase B: 85% — 코드와 시험은 초록. IAM 권한과 실토큰 확인이 남았다
 - Phase C: 0%
-- Phase D: 0%
+- Phase D: 80% — 어댑터·버킷·배선 완료. 실제 GCS 버킷 왕복 1회가 남았다
 - Phase E: 0%
 
-전체: 0% · 예상 7일
+전체: 약 40% · 남은 것의 대부분은 **사람 개입과 라이브 확인**이지 코드가 아니다
 
 ## 10. 기록
 
+- **2026-09-04 Phase B·D 구현.** 세 가지가 계획을 넘어섰다.
+  - **`actor_id` → `subject`.** Identity Platform 의 `localId` 는 UUID 가 아니고 `users.id`
+    는 uuid 열이라, 파생(`uuid5`)으로 잇되 벤더 계정 id 를 쓰기 지점까지 함께 흘렸다.
+    D63-02 의 forward_constraint 를 **넓히는** 방향으로 처리했다(깨지 않았다).
+  - **죽은 env 하나를 찾았다.** Terraform 이 `GCS_STORAGE_BUCKET` 을 선언했는데 컨테이너에
+    닿지 않았다. `ignore_changes` 가 env 전체를 워크플로에 넘긴 뒤로 Terraform 쪽 선언은
+    **적용되지 않는 값**이 됐는데, 그 사실이 선언하는 자리에 적혀 있지 않았다.
+    `STOREOS_DB_POOL_MAX` 에 이어 같은 결함의 두 번째 사례다.
+  - **계약 시험이 첫 실행에서 어긋남을 잡았다.** 두 어댑터에 같은 조항을 물리자마자
+    Supabase 쪽이 모양 검사 없이 벤더로 보내는 것이 드러났다. 각자 시험을 가진 구조는
+    한쪽만 계약을 깨는 것을 원리적으로 보지 못한다.
 - 2026-09-03 계획 작성. 착수 전 실측 4건(§1)이 이 계획의 방향을 정했다. 특히 네이버 OIDC
   조사가 결론을 뒤집었다. 조사 없이 진행했으면 인증 이관을 불가능으로 판단했을 것이다.

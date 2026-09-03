@@ -162,9 +162,14 @@ def test_runtime_contract_names_exist():
     #    `identity.store_id != store_id` 에서 **전원이 403** 이 된다. DB 에는 옳은 멤버십이
     #    있는데 토큰만 모르는 상태라, 실패가 인가 결함이 아니라 "화면이 안 나온다"로 보인다.
     #    `hasattr` 는 그 삭제를 통과시키므로 파라미터 이름을 직접 센다.
+    # 🔴 **`subject` 이지 `actor_id` 가 아니다** (PLAN_63 Phase B · 2026-09-04). 이 계약이
+    #    필요로 하는 것은 **공급자 계정 id** 인데, 종전 이름은 `actor_id` 였고 호출자는
+    #    `users.id` 를 넘겼다. 그것이 통한 이유는 Supabase 사용자 id 가 UUID 라 두 값이
+    #    **우연히 같았기** 때문이다. Identity Platform 의 `localId` 는 UUID 가 아니므로
+    #    둘이 갈라진다([[one-field-two-questions]]).
     assert set(inspect.signature(ports.AuthDirectoryPort.assign_tenant).parameters) == {
         "self",
-        "actor_id",
+        "subject",
         "tenant_id",
         "role",
         "store_id",

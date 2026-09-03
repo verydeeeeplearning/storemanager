@@ -120,6 +120,12 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { route: '/settings', title: '설정' },
   { route: '/settings/account', title: '계정' },
   { route: '/settings/billing', title: '결제 · 구독' },
+  {
+    route: '/settings/billing/toss-return',
+    title: '카드 등록 확인',
+    blockedBy:
+      '토스 결제창이 붙여 주는 customerKey·authKey 없이는 열 수 없다. 그 값은 실제 카드 등록 흐름에서만 생기므로, 여기서는 인자 없이 들어온 경우의 안내가 렌더되는 것까지만 잰다',
+  },
   { route: '/settings/consents', title: '동의 관리' },
   { route: '/settings/members', title: '구성원 · 초대' },
   { route: '/settings/notifications', title: '알림 설정' },

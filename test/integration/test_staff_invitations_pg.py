@@ -33,6 +33,18 @@ from src.infrastructure.api.invitations import (
 from src.infrastructure.api.main import create_app
 from src.infrastructure.api.operations import PostgresOperationsService
 
+
+def _anonymous_user_scope() -> UserScopeIdentity:
+    """초대와 무관한 아무 사용자.
+
+    🔒 `actor_id` 와 `subject` 에 **같은 값**을 넣는다 — Supabase 시절 공급자 계정 id 가
+    `users.id` 와 같았던 사실의 정확한 표현이다. 둘을 따로 뽑으면 "다른 사람의 계정에
+    소속을 쓰는" 상태를 시험이 정상으로 취급하게 된다.
+    """
+    value = str(uuid4())
+    return UserScopeIdentity(actor_id=value, subject=value)
+
+
 pytestmark = pytest.mark.integration
 
 
@@ -44,10 +56,10 @@ class _RecordingDirectory:
         self.fail = fail
 
     def assign_tenant(
-        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+        self, *, subject: str, tenant_id: str, role: str, store_id: str | None = None
     ) -> None:
         self.calls.append(
-            {"actor_id": actor_id, "tenant_id": tenant_id, "role": role, "store_id": store_id}
+            {"subject": subject, "tenant_id": tenant_id, "role": role, "store_id": store_id}
         )
         if self.fail:
             raise RuntimeError("supabase admin unavailable")
@@ -174,7 +186,7 @@ class TestTheInvitedStaffCanActuallyWork:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=invitee_id),
+            user=UserScopeIdentity(actor_id=invitee_id, subject=invitee_id),
         ).post(
             "/v1/invitations/accept",
             headers=_auth(),
@@ -258,7 +270,7 @@ class TestTheInvitedStaffCanActuallyWork:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=invitee_id),
+            user=UserScopeIdentity(actor_id=invitee_id, subject=invitee_id),
         ).post(
             "/v1/invitations/accept",
             headers=_auth(),
@@ -337,7 +349,7 @@ class TestTheInvitedStaffCanActuallyWork:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=invitee_id),
+            user=UserScopeIdentity(actor_id=invitee_id, subject=invitee_id),
         ).post(
             "/v1/invitations/accept",
             headers=_auth(),
@@ -347,7 +359,9 @@ class TestTheInvitedStaffCanActuallyWork:
 
         assert directory.calls == [
             {
-                "actor_id": invitee_id,
+                # 🔒 공급자 계정 id 다. 이 시험의 초대자는 Supabase 시절처럼 `users.id` 와
+                #    같은 값을 쓰므로 `invitee_id` 가 그대로 나온다(PLAN_63 Phase B).
+                "subject": invitee_id,
                 "tenant_id": tenant,
                 "role": "staff",
                 "store_id": store,
@@ -376,7 +390,7 @@ class TestTheInvitedStaffCanActuallyWork:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=invitee_id),
+            user=UserScopeIdentity(actor_id=invitee_id, subject=invitee_id),
         ).post(
             "/v1/invitations/accept",
             headers=_auth(),
@@ -525,7 +539,7 @@ class TestTheTokenIsSpentOnce:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=str(uuid4())),
+            user=_anonymous_user_scope(),
         )
         first = client.post(
             "/v1/invitations/accept",
@@ -562,7 +576,7 @@ class TestTheTokenIsSpentOnce:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=str(uuid4())),
+            user=_anonymous_user_scope(),
             now=later,
         ).post(
             "/v1/invitations/accept",
@@ -597,7 +611,7 @@ class TestTheTokenIsSpentOnce:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=str(uuid4())),
+            user=_anonymous_user_scope(),
         ).post(
             "/v1/invitations/accept",
             headers=_auth(),
@@ -624,7 +638,7 @@ class TestTheTokenIsSpentOnce:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=str(uuid4())),
+            user=_anonymous_user_scope(),
         ).post(
             "/v1/invitations/accept",
             headers=_auth(),
@@ -659,7 +673,7 @@ class TestFailureLeavesNothingBehind:
             app_conn_factory,
             admin_conn_factory,
             _RecordingDirectory(fail=True),
-            user=UserScopeIdentity(actor_id=invitee_id),
+            user=UserScopeIdentity(actor_id=invitee_id, subject=invitee_id),
         )
 
         with pytest.raises(RuntimeError):
@@ -706,7 +720,7 @@ class TestFailureLeavesNothingBehind:
             app_conn_factory,
             admin_conn_factory,
             _RecordingDirectory(),
-            user=UserScopeIdentity(actor_id=squatter),
+            user=UserScopeIdentity(actor_id=squatter, subject=squatter),
         ).post(
             "/v1/invitations/accept",
             headers=_auth(),
@@ -801,7 +815,7 @@ class TestConsentAndAgeAreCollected:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=str(uuid4())),
+            user=_anonymous_user_scope(),
         ).post("/v1/invitations/accept", headers=_auth(), params={"token": token}, json=body)
         assert response.status_code == 422
 
@@ -829,7 +843,7 @@ class TestConsentAndAgeAreCollected:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=invitee_id),
+            user=UserScopeIdentity(actor_id=invitee_id, subject=invitee_id),
             now=now,
         ).post("/v1/invitations/accept", headers=_auth(), params={"token": token}, json=body)
 
@@ -884,7 +898,7 @@ class TestNineteenIsCountedOnTheKoreanCalendar:
             app_conn_factory,
             admin_conn_factory,
             directory,
-            user=UserScopeIdentity(actor_id=str(uuid4())),
+            user=_anonymous_user_scope(),
             now=moment,
         ).post(
             "/v1/invitations/accept",

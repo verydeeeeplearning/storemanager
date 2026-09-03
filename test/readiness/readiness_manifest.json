@@ -630,10 +630,10 @@
     "release_claim_allowed": true
   },
   {
-    "test_id": "test/readiness/test_prod_assembly.py::test_payment_adapter_is_the_first_code_gap",
+    "test_id": "test/readiness/test_prod_assembly.py::test_prod_assembles_on_identity_platform_without_supabase",
     "marker": "readiness",
-    "source_plan": "PLAN_60",
-    "w12_requirement": "prod_assembly_payment_gap_registered",
+    "source_plan": "PLAN_63",
+    "w12_requirement": "prod_assembly_runs_without_supabase",
     "owner": "taehwan",
     "active_now": true,
     "blocking": false,
@@ -645,10 +645,10 @@
     "release_claim_allowed": false
   },
   {
-    "test_id": "test/readiness/test_prod_assembly.py::test_the_payment_vendor_is_the_only_thing_left_behind_t1",
+    "test_id": "test/readiness/test_prod_assembly.py::test_removing_the_payment_vendor_still_fails_closed",
     "marker": "readiness",
-    "source_plan": "PLAN_60",
-    "w12_requirement": "prod_assembly_nothing_behind_the_vendor",
+    "source_plan": "PLAN_63",
+    "w12_requirement": "prod_assembly_payment_vendor_fails_closed",
     "owner": "taehwan",
     "active_now": true,
     "blocking": false,

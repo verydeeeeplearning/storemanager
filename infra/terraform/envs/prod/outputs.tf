@@ -120,3 +120,13 @@ output "runtime_service_names" {
   description = "Cloud Run 서비스 이름 3종."
   value       = module.runtime.service_names
 }
+
+# 🔴 컨테이너 안쪽의 env 는 **워크플로가 소유한다**(`modules/runtime/main.tf` 의
+#    `ignore_changes` 참조). 따라서 Terraform 이 계산한 런타임 값은 env 로 직접 넘기면
+#    선언만 되고 적용되지 않는다 — 실측에서 `GCS_STORAGE_BUCKET` 이 그랬다.
+#    값을 output 으로 내보내고, `scripts/ops/emit_github_variables.py` 가 GitHub 변수로
+#    옮기고, `backend-deploy.yml` 이 `runtime_env` 에 싣는 경로만 컨테이너에 닿는다.
+output "storage_bucket_name" {
+  description = "업로드 버킷 이름. 런타임이 `GCS_STORAGE_BUCKET` 으로 받는다."
+  value       = module.storage.bucket_name
+}

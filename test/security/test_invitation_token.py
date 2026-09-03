@@ -35,6 +35,18 @@ from src.infrastructure.api.invitations import (
 )
 from src.infrastructure.api.main import create_app
 
+
+def _anonymous_user_scope() -> UserScopeIdentity:
+    """초대와 무관한 아무 사용자.
+
+    🔒 `actor_id` 와 `subject` 에 **같은 값**을 넣는다 — Supabase 시절 공급자 계정 id 가
+    `users.id` 와 같았던 사실의 정확한 표현이다. 둘을 따로 뽑으면 "다른 사람의 계정에
+    소속을 쓰는" 상태를 시험이 정상으로 취급하게 된다.
+    """
+    value = str(uuid4())
+    return UserScopeIdentity(actor_id=value, subject=value)
+
+
 pytestmark = [pytest.mark.security, pytest.mark.integration]
 
 
@@ -43,10 +55,10 @@ class _Directory:
         self.calls: list[dict[str, str | None]] = []
 
     def assign_tenant(
-        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+        self, *, subject: str, tenant_id: str, role: str, store_id: str | None = None
     ) -> None:
         self.calls.append(
-            {"actor_id": actor_id, "tenant_id": tenant_id, "role": role, "store_id": store_id}
+            {"subject": subject, "tenant_id": tenant_id, "role": role, "store_id": store_id}
         )
 
 
@@ -154,7 +166,7 @@ def test_an_expired_token_cannot_be_spent(app_conn_factory, admin_conn_factory, 
         create_app(
             readiness_probe=lambda: [],
             tick_runner=lambda: {},
-            user_scope_resolver=lambda t: UserScopeIdentity(actor_id=str(uuid4())),
+            user_scope_resolver=lambda t: _anonymous_user_scope(),
             invitation_acceptance=PostgresInvitationAcceptanceService(
                 admin_conn_factory, auth_directory=directory, clock=lambda: later
             ),
@@ -199,7 +211,7 @@ def test_a_spent_token_cannot_be_reused_by_someone_else(
             create_app(
                 readiness_probe=lambda: [],
                 tick_runner=lambda: {},
-                user_scope_resolver=lambda t: UserScopeIdentity(actor_id=actor),
+                user_scope_resolver=lambda t: UserScopeIdentity(actor_id=actor, subject=actor),
                 invitation_acceptance=PostgresInvitationAcceptanceService(
                     admin_conn_factory, auth_directory=_Directory()
                 ),

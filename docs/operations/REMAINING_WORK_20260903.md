@@ -163,10 +163,22 @@ store-os-sandbox-runner    (Cloud Run Job)
 | 5.1 | Identity Platform 콘솔에서 OIDC 공급자 둘을 **code flow** 로 바꾸고 시크릿 입력 | 사용자 | 15분 |
 | 5.2 | 구글·애플 공급자 추가 | 사용자 | 15분 |
 | 5.3 | 공급자 5종 실로그인 확인 (`Q63-01` 닫음) | 나 | 1시간 |
-| 5.4 | 백엔드 인증 어댑터 교체 (Phase B) | 나 | 2일 |
+| 5.4 | ✅ 백엔드 인증 어댑터 교체 (Phase B) | 나 | 완료 2026-09-04 |
+| 5.4a | 🔴 Identity Toolkit 쓰기 권한을 api·worker 에 붙인다 | 나 | 30분 (아래 주의) |
 | 5.5 | 웹 인증 교체 (Phase C) | 나 | 2일 |
-| 5.6 | 스토리지를 GCS 로 (Phase D) | 나 | 반나절 |
+| 5.6 | ✅ 스토리지를 GCS 로 (Phase D) — 실버킷 왕복 1회만 남았다 | 나 | 대부분 완료 |
 | 5.7 | Supabase 잔재 제거·프로젝트 폐기 (Phase E) | 나 + 사용자 | 1일 |
+
+🔴 **5.4a 는 5.5 보다 먼저다.** Identity Toolkit `accounts:update` 는
+`firebaseauth.users.update` 권한을 요구하는데(2026-09-04 공식 문서 확인) 서비스 계정
+어디에도 붙어 있지 않다. 없으면 **가입은 성공한 것처럼 보이고** 다음 토큰부터 소속이 비어,
+사용자는 로그인은 되는데 모든 요청에서 막힌다. 그 실패는 인가로 보이므로 IAM 을 의심하기까지
+오래 걸린다.
+
+⚠️ 그 권한을 담은 **사전 정의 역할 id 는 확인하지 못했다.** 이 기계의 gcloud 자격증명이
+만료돼 라이브 조회를 못 했고, 틀린 역할 id 는 `terraform apply` 전체를 거부시키므로 추측해
+넣지 않았다. 자격증명이 있는 자리에서 확인한 뒤 `modules/identity` 에 넣는다. 그때
+`test_the_membership_write_still_lacks_its_iam_grant` 가 빨개지고, 그 센서를 지우면 된다.
 
 ⚠️ **5.5 는 예상보다 크다.** 웹 이미지가 빌드 시점에 `NEXT_PUBLIC_SUPABASE_URL` 을
 요구한다(Next.js 가 번들에 굽는다). 지금은 자리표시자로 넘겼고, Phase C 가 이 결합을

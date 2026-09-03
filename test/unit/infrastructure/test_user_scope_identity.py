@@ -56,22 +56,31 @@ def _verifier(**kwargs: object) -> SupabaseJWTVerifier:
 
 def test_user_scope_identity_has_no_tenant_field():
     """🔒 `tenant_id` 가 **없다**. 있으면 빈 문자열·`None` 로 채우고 싶어지고,
-    그 순간 tenant 없이 tenant-scope 코드를 통과시키는 값이 생긴다."""
+    그 순간 tenant 없이 tenant-scope 코드를 통과시키는 값이 생긴다.
+
+    🔴 **`subject` 는 2026-09-04 에 더했다** (PLAN_63 Phase B). `actor_id` 는 *"우리 DB 의
+    사람"*, `subject` 는 *"공급자의 계정"* 이다 — Supabase 에서는 둘이 같은 값이라 하나로
+    보였지만 Identity Platform 의 `localId` 는 UUID 가 아니라 갈라진다. 소속을 공급자에
+    쓰려면 `localId` 가 필요하고, `actor_id` 는 거기서 파생한 UUID 라 **역방향이 없다.**
+
+    ⚠️ 이 집합이 늘어나는 것을 자동으로 허용하지 않는다. 새 필드는 *"tenant-scope 로 흘러갈
+    통로"* 가 되지 않는다는 판단을 여기서 한 번 더 하게 만든다.
+    """
     fields = {field.name for field in dataclasses.fields(UserScopeIdentity)}
-    assert fields == {"actor_id"}
-    assert not hasattr(UserScopeIdentity(actor_id=_ACTOR), "tenant_id")
+    assert fields == {"actor_id", "subject"}
+    assert not hasattr(UserScopeIdentity(actor_id=_ACTOR, subject=_ACTOR), "tenant_id")
 
 
 def test_user_scope_identity_is_not_a_product_identity():
     """양방향으로 남남이어야 한다 — 상속이면 `isinstance` 검사가 통째로 무력해진다."""
     assert not issubclass(UserScopeIdentity, ProductIdentity)
     assert not issubclass(ProductIdentity, UserScopeIdentity)
-    assert not isinstance(UserScopeIdentity(actor_id=_ACTOR), ProductIdentity)
+    assert not isinstance(UserScopeIdentity(actor_id=_ACTOR, subject=_ACTOR), ProductIdentity)
 
 
 def test_user_scope_identity_is_frozen():
     with pytest.raises(dataclasses.FrozenInstanceError):
-        UserScopeIdentity(actor_id=_ACTOR).actor_id = "other"  # type: ignore[misc]
+        UserScopeIdentity(actor_id=_ACTOR, subject=_ACTOR).actor_id = "other"  # type: ignore[misc]
 
 
 # -- I-2: 서로의 경로를 통과하지 못한다 ------------------------------------------
@@ -82,7 +91,7 @@ def test_product_identity_resolver_rejects_a_user_scope_identity():
     with pytest.raises(UnverifiedProductIdentity):
         resolve_product_identity(
             _Request("Bearer t"),  # type: ignore[arg-type]
-            lambda token: UserScopeIdentity(actor_id=_ACTOR),
+            lambda token: UserScopeIdentity(actor_id=_ACTOR, subject=_ACTOR),
         )
 
 
@@ -97,14 +106,14 @@ def test_user_scope_resolver_requires_a_bearer_token():
     with pytest.raises(jwt.InvalidTokenError):
         resolve_user_scope_identity(
             _Request(),  # type: ignore[arg-type]
-            lambda token: UserScopeIdentity(actor_id=_ACTOR),
+            lambda token: UserScopeIdentity(actor_id=_ACTOR, subject=_ACTOR),
         )
 
 
 def test_user_scope_resolver_returns_the_verified_subject():
     resolved = resolve_user_scope_identity(
         _Request("Bearer t"),  # type: ignore[arg-type]
-        lambda token: UserScopeIdentity(actor_id=_ACTOR),
+        lambda token: UserScopeIdentity(actor_id=_ACTOR, subject=_ACTOR),
     )
     assert resolved.actor_id == _ACTOR
 
@@ -115,7 +124,9 @@ def test_user_scope_resolver_returns_the_verified_subject():
 def test_verify_user_scope_accepts_a_token_without_tenant_metadata():
     """이 경로가 존재하는 이유 — 갓 가입한 사용자에게는 tenant 가 아직 없다."""
     verifier = _verifier(asymmetric_decoder=lambda token: {"sub": _ACTOR})
-    assert verifier.verify_user_scope(_token("RS256")) == UserScopeIdentity(actor_id=_ACTOR)
+    assert verifier.verify_user_scope(_token("RS256")) == UserScopeIdentity(
+        actor_id=_ACTOR, subject=_ACTOR
+    )
 
 
 def test_verify_user_scope_ignores_tenant_metadata_when_present():
@@ -127,7 +138,9 @@ def test_verify_user_scope_ignores_tenant_metadata_when_present():
             "app_metadata": {"tenant_id": _TENANT, "role": "owner"},
         }
     )
-    assert verifier.verify_user_scope(_token("RS256")) == UserScopeIdentity(actor_id=_ACTOR)
+    assert verifier.verify_user_scope(_token("RS256")) == UserScopeIdentity(
+        actor_id=_ACTOR, subject=_ACTOR
+    )
 
 
 def test_verify_user_scope_rejects_a_non_uuid_subject():

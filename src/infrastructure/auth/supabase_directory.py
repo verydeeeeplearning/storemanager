@@ -23,9 +23,12 @@ from typing import Any
 
 import httpx
 
+from src.infrastructure.auth.directory_errors import AuthDirectoryUnavailable
+from src.infrastructure.auth.identity_claims import validate_membership
 
-class AuthDirectoryUnavailable(RuntimeError):
-    """디렉터리에 tenant 를 적지 못했다. 🔒 호출자는 **트랜잭션을 되돌려야** 한다."""
+#: 🔒 이 이름으로 import 하던 자리를 깨지 않는다. 정의는
+#: `directory_errors` 로 옮겼다 — Phase E 가 **이 파일을 지우기** 때문이다.
+__all__ = ["AuthDirectoryUnavailable", "SupabaseAuthDirectory"]
 
 
 @dataclass
@@ -51,16 +54,31 @@ class SupabaseAuthDirectory:
         return httpx.put(url, json=payload, headers=headers, timeout=self.timeout)
 
     def assign_tenant(
-        self, *, actor_id: str, tenant_id: str, role: str, store_id: str | None = None
+        self, *, subject: str, tenant_id: str, role: str, store_id: str | None = None
     ) -> None:
+        # 🔒 Supabase 에서 `subject` 는 곧 `users.id` 다(그쪽 사용자 id 가 UUID 라서).
+        #    이름이 `subject` 인 이유는 포트 docstring 에 있다 — 공급자 계정 id 가 우리
+        #    사용자 id 와 같다는 것은 공급자 선택의 우연이지 계약이 아니다.
         # 🔒 **`store_id` 를 값이 있을 때만 싣지 않는다 — 항상 싣는다.** Admin API 의
         #    `app_metadata` 갱신은 **병합**이라, 키를 빼면 이전 값이 **살아남는다.** 매장을
         #    옮긴 직원의 토큰이 옛 매장을 계속 주장하게 되고, `_self_access` 는 그 주장을
         #    믿는다(`identity.store_id != store_id` 검사의 좌변이 그것이다). 명시적 `null`
         #    이 곧 "이 계정은 매장에 묶여 있지 않다" 는 선언이다.
+        # 🔴 **모양 검사가 요청보다 먼저다** (2026-09-04 추가). 여기가 비어 있어서 두
+        #    어댑터가 갈라져 있었다 — Identity Platform 쪽은 거부하는 값을 이쪽은 그대로
+        #    벤더에 적었다. 틀린 소속이 `app_metadata` 에 적히면 그 사용자는 로그인은
+        #    되는데 모든 요청이 막히고, 되돌리려면 벤더에서 지워야 한다.
+        #    계약은 `identity_claims` 하나가 소유한다(공급자와 무관한 조항이다).
+        membership = validate_membership(tenant_id=tenant_id, role=role, store_id=store_id)
         response = self._put(
-            f"{self.project_url}/auth/v1/admin/users/{actor_id}",
-            {"app_metadata": {"tenant_id": tenant_id, "role": role, "store_id": store_id}},
+            f"{self.project_url}/auth/v1/admin/users/{subject}",
+            {
+                "app_metadata": {
+                    "tenant_id": membership.tenant_id,
+                    "role": membership.role,
+                    "store_id": membership.store_id,
+                }
+            },
             {
                 "apikey": self.service_role_key,
                 "Authorization": f"Bearer {self.service_role_key}",
