@@ -135,6 +135,19 @@ resource "google_compute_instance" "knowledge_plane" {
     scopes = ["cloud-platform"]
   }
 
+  # 🔴 **이것이 없으면 VM 은 빈 Debian 이다.** 실측(2026-09-03): Postgres 도, 포맷된 데이터
+  #    디스크도 없었다. 스크립트가 Docker 를 깔고, 디스크를 마운트하고, 로컬 개발과 같은
+  #    Dockerfile 로 이미지를 빌드해 띄운다. 레시피 파일의 해시가 이미지 태그가 되므로
+  #    레시피가 바뀌면 다음 부팅에서 다시 빌드하고, 바뀌지 않으면 건너뛴다.
+  #
+  # ⚠️ 레시피는 `deploy/local/kp-db/` **하나**다. 여기서 복사본을 두면 로컬과 운영의 AGE
+  #    버전이 조용히 갈라진다. `file()` 로 그 파일을 그대로 읽어 넣는다.
+  metadata_startup_script = templatefile("${path.module}/kp_startup.sh.tftpl", {
+    dockerfile  = local.kp_dockerfile
+    initdb_sql  = local.kp_initdb_sql
+    recipe_hash = local.kp_recipe_hash
+  })
+
   # 🔒 태그로 방화벽 대상을 좁힌다. 대상을 넓히면 같은 VPC 의 모든 워크로드가 붙을 수 있다.
   tags = ["kp-db"]
 
@@ -201,6 +214,13 @@ resource "google_compute_disk_resource_policy_attachment" "knowledge_plane_snaps
   disk    = google_compute_disk.knowledge_plane.name
 }
 
+locals {
+  # 🔒 레시피는 로컬 개발의 것 하나다. 내용 해시가 이미지 태그가 된다.
+  kp_dockerfile  = file("${path.module}/../../../../deploy/local/kp-db/Dockerfile")
+  kp_initdb_sql  = file("${path.module}/../../../../deploy/local/kp-db/initdb/01-init-extensions.sql")
+  kp_recipe_hash = substr(sha256("${local.kp_dockerfile}\n${local.kp_initdb_sql}"), 0, 12)
+}
+
 resource "google_compute_firewall" "knowledge_plane_ingress" {
   project = var.project_id
   name    = "${var.knowledge_plane_name}-ingress"
@@ -213,6 +233,27 @@ resource "google_compute_firewall" "knowledge_plane_ingress" {
 
   # Cloud Run 이 서는 서브넷 대역만 연다.
   source_ranges = [var.subnet_cidr]
+  target_tags   = ["kp-db"]
+}
+
+# 🔒 운영자 SSH 는 IAP 터널로만 들어온다. VM 에 공인 IP 가 없으므로 이것이 유일한 경로이고,
+#    출처 대역은 Google 이 문서화한 IAP 전달 대역 하나뿐이다. 자격증명 발급
+#    (`scripts/ops/provision_db_credentials.py kp`)과 `migrate_kp.py` 가 이 경로를 쓴다.
+#
+# ⚠️ 이 규칙이 열어 주는 것은 **IAP 를 통과한 뒤**의 22번 포트다. 누가 통과할 수 있는지는
+#    IAM(`roles/iap.tunnelResourceAccessor`)이 정하고, 그 안에서 sudo 는 OS Login
+#    (`roles/compute.osAdminLogin`)이 정한다. 방화벽은 세 겹 중 바깥 겹이다.
+resource "google_compute_firewall" "knowledge_plane_iap_ssh" {
+  project = var.project_id
+  name    = "${var.knowledge_plane_name}-iap-ssh"
+  network = var.network_self_link
+
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
+
+  source_ranges = ["35.235.240.0/20"]
   target_tags   = ["kp-db"]
 }
 

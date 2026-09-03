@@ -29,8 +29,29 @@
 비밀번호를 설정할 수 없다. 반면 `postgres` 는 인스턴스와 함께 존재하고, 마이그레이션이
 그것으로 접속하므로 먼저 필요하다.
 
-    uv run python scripts/ops/provision_db_credentials.py pre    # 마이그레이션 전
-    uv run python scripts/ops/provision_db_credentials.py post   # 마이그레이션 후
+    uv run python scripts/ops/provision_db_credentials.py pre    # Cloud SQL · 마이그레이션 전
+    uv run python scripts/ops/provision_db_credentials.py kp     # 지식 플레인 VM · 전부
+
+## 🔴 `kp` 단계는 다른 데이터베이스, 다른 경로다 (2026-09-04)
+
+지식 플레인은 Cloud SQL 이 아니라 **GCE 자체 호스팅**이다(Cloud SQL 은 Apache AGE 를
+지원하지 않는다 · PLAN_34 D34-9). 처음 판은 이것을 잊고 Cloud SQL 에 `kp` 데이터베이스를
+만들어 `kp-database-url` 을 거기 가리켰다 — 그 DSN 으로는 `CREATE EXTENSION age` 가 영원히
+실패한다. `pre` 단계에서 그 두 줄을 걷어냈고, Cloud SQL 의 `kp` 는 따로 지운다.
+
+VM 에는 Admin API 가 없으므로 경로가 다르다. IAP SSH 터널로 5432 를 로컬에 끌어오고,
+superuser 비밀번호는 VM 의 데이터 디스크(root 전용 파일)에서 **SSH 로 읽어 이 프로세스
+안에서만** 쓴다. 그 VM 의 신원에는 역할이 하나도 없어 Secret Manager 에 스스로 쓸 수 없고,
+그것이 의도다(감사 치명적 #10). 이 단계가 하는 일은 넷이다.
+
+1. `kp_migrations/` 4개를 적용한다(`scripts/db/migrate_kp.py`) — 대상에 `age`·`vector` 가
+   있는지 먼저 확인하므로 Cloud SQL 을 가리키면 아무것도 쓰기 전에 멈춘다.
+2. 마이그레이션이 평문 `'kp_app'` 으로 만든 역할의 비밀번호를 교체한다.
+3. `kp-database-url`(소유자 · 인입 쓰기)과 `kp-app-database-url`(리더)을 넣는다.
+4. 터널을 닫는다.
+
+⚠️ `--tunnel-through-iap` 는 `roles/iap.tunnelResourceAccessor` 와 OS Login sudo
+(`roles/compute.osAdminLogin`)가 있어야 한다. 프로젝트 소유자는 둘 다 갖는다.
 
 ⚠️ 다시 돌리면 비밀번호가 **바뀐다.** 그 단계가 쓰는 DSN 시크릿을 같은 실행에서 함께
 갱신하므로 정합성은 유지되지만, 이미 뜬 컨테이너는 새 revision 이 나올 때까지 옛 DSN 을
@@ -200,7 +221,8 @@ def stage_pre(host: str, token: str) -> None:
     """
     print("── 데이터베이스 ──")
     ensure_database(STOREOS_DB)
-    ensure_database(KP_DB)
+    # 🔴 `kp` 는 여기서 만들지 않는다. 지식 플레인은 GCE 자체 호스팅이고(AGE), Cloud SQL 에
+    #    만든 `kp` 는 그 확장을 영원히 갖지 못한다. 그 실수를 한 번 했다(2026-09-03).
 
     print("\n── postgres 비밀번호 ──")
     password = new_password()
@@ -213,10 +235,7 @@ def stage_pre(host: str, token: str) -> None:
         dsn(role="postgres", password=password, host=host, database=STOREOS_DB),
     )
     print(f"  storeos-migration-dsn   postgres@{STOREOS_DB}")
-    put_secret(
-        "kp-database-url", dsn(role="postgres", password=password, host=host, database=KP_DB)
-    )
-    print(f"  kp-database-url         postgres@{KP_DB}")
+    # `kp-database-url` 은 `kp` 단계가 VM 을 가리켜 넣는다. 여기서 넣으면 Cloud SQL 을 가리킨다.
 
     # 🔴 `app` 역할의 비밀번호는 **여기서 정하고 마이그레이션이 그것을 적용한다.**
     #    `migrate_storeos.py` 의 `provision_production_app_role` 이 이 DSN 에서 비밀번호를
@@ -231,46 +250,176 @@ def stage_pre(host: str, token: str) -> None:
     print(f"  storeos-app-dsn         app@{STOREOS_DB}  (마이그레이션이 이 값으로 역할을 만든다)")
 
 
-def stage_post(host: str, token: str) -> None:
-    """마이그레이션이 만든 역할의 평문 비밀번호를 교체한다.
+# ── 지식 플레인 VM ───────────────────────────────────────────────────────────
+KP_INSTANCE = "storeos-kp-db"
+KP_ZONE = "asia-northeast3-a"
+KP_SUPERUSER_PASSWORD_PATH = "/mnt/kp-data/secrets/superuser_password"
+KP_TUNNEL_PORT = 15432
 
-    🔒 **`app` 은 여기 없다.** `storeos` 쪽 마이그레이션은
-    `provision_production_app_role` 로 스스로 강한 비밀번호를 적용하므로, `pre` 단계가
-    넣어 둔 `storeos-app-dsn` 이 이미 정본이다. 반면 `kp_app` 은 그런 단계가 없어
-    `kp_migrations/0002_okf_rls.sql` 의 평문 `'kp_app'` 이 그대로 남는다.
+
+def kp_private_ip() -> str:
+    result = gcloud(
+        [
+            "compute",
+            "instances",
+            "describe",
+            KP_INSTANCE,
+            f"--zone={KP_ZONE}",
+            "--format=value(networkInterfaces[0].networkIP)",
+        ]
+    )
+    if result.returncode != 0 or not result.stdout.strip():
+        fail(f"{KP_INSTANCE} 의 사설 IP 를 읽지 못했다: {result.stderr.strip()[:200]}")
+    return result.stdout.strip()
+
+
+def kp_superuser_password() -> str:
+    """VM 의 데이터 디스크에서 superuser 비밀번호를 읽는다. **이 프로세스 안에서만** 산다.
+
+    🔒 시작 스크립트가 첫 부팅에 만들어 root 전용 파일에 둔 값이다. 인스턴스 메타데이터나
+    Secret Manager 를 거치지 않는 이유는 `kp_startup.sh.tftpl` 머리말에 있다.
     """
-    listed = gcloud(["sql", "users", "list", f"--instance={INSTANCE}", "--format=value(name)"])
-    if listed.returncode != 0:
-        fail(f"사용자 목록을 읽지 못했다: {listed.stderr.strip()[:200]}")
-    present = set(listed.stdout.split())
+    result = gcloud(
+        [
+            "compute",
+            "ssh",
+            KP_INSTANCE,
+            f"--zone={KP_ZONE}",
+            "--tunnel-through-iap",
+            "--quiet",
+            "--command",
+            f"sudo cat {KP_SUPERUSER_PASSWORD_PATH}",
+        ]
+    )
+    if result.returncode != 0:
+        fail(f"VM 에서 superuser 비밀번호를 읽지 못했다: {result.stderr.strip()[-300:]}")
+    password = result.stdout.strip()
+    if len(password) < 32:
+        fail("읽은 superuser 비밀번호가 너무 짧다 — 시작 스크립트가 아직 돌지 않았을 수 있다")
+    return password
 
-    # (역할, 데이터베이스, 시크릿 이름, 그 역할을 만드는 마이그레이션)
-    targets = (("kp_app", KP_DB, "kp-app-database-url", "kp_migrations/0002_okf_rls.sql"),)
-    missing = [role for role, _, _, _ in targets if role not in present]
-    if missing:
-        fail(
-            f"역할이 없다: {missing}. 그 마이그레이션을 먼저 돌린다. "
-            "이 단계는 마이그레이션이 만든 평문 비밀번호를 교체하는 것이지 역할을 만들지 않는다"
+
+class _IapTunnel:
+    """`gcloud compute start-iap-tunnel` 을 열고 닫는다. 로컬 5432 대신 15432 를 쓴다."""
+
+    def __init__(self) -> None:
+        self._proc: subprocess.Popen[bytes] | None = None
+
+    def __enter__(self) -> str:
+        import socket
+        import time
+
+        self._proc = subprocess.Popen(
+            [
+                "gcloud",
+                "compute",
+                "start-iap-tunnel",
+                KP_INSTANCE,
+                "5432",
+                f"--local-host-port=localhost:{KP_TUNNEL_PORT}",
+                f"--zone={KP_ZONE}",
+                f"--project={PROJECT}",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            shell=True,
         )
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            if self._proc.poll() is not None:
+                detail = (self._proc.stderr.read() if self._proc.stderr else b"").decode(
+                    "utf-8", errors="replace"
+                )
+                fail(f"IAP 터널이 바로 죽었다: {detail[-300:]}")
+            try:
+                with socket.create_connection(("127.0.0.1", KP_TUNNEL_PORT), timeout=1):
+                    return f"127.0.0.1:{KP_TUNNEL_PORT}"
+            except OSError:
+                time.sleep(1)
+        fail("IAP 터널이 30초 안에 열리지 않았다")
+        raise AssertionError("unreachable")
 
-    for role, database, secret_name, source in targets:
-        password = new_password()
-        set_password(role, password, token=token)
-        put_secret(secret_name, dsn(role=role, password=password, host=host, database=database))
-        print(f"  {secret_name:24s} {role}@{database}  (평문 비밀번호 교체 · {source})")
+    def __exit__(self, *_: object) -> None:
+        if self._proc and self._proc.poll() is None:
+            self._proc.terminate()
+            try:
+                self._proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self._proc.kill()
+
+
+def stage_kp() -> None:
+    """지식 플레인 VM 의 스키마를 적용하고 역할 비밀번호를 발급한다. 머리말 §kp 참조."""
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
+    import psycopg
+    from scripts.db.migrate_kp import apply_migrations, assert_knowledge_plane_target
+
+    host = kp_private_ip()
+    print(f"지식 플레인 VM {KP_INSTANCE} · 사설 IP {host}\n")
+
+    superuser_password = kp_superuser_password()
+    print("── IAP 터널 ──")
+    with _IapTunnel() as local:
+        # 터널 안에서는 자체 서명 인증서라 검증 없이 암호화만 한다. 컨테이너가 TLS 를 켜므로
+        # `sslmode=require` 가 붙는다.
+        local_host, local_port = local.split(":")
+        admin_local = (
+            f"postgresql://postgres:{quote(superuser_password, safe='')}"
+            f"@{local_host}:{local_port}/{KP_DB}?sslmode=require"
+        )
+        print("  열렸다")
+
+        print("\n── 대상 확인 ──")
+        assert_knowledge_plane_target(admin_local)
+        print("  age · vector 확장이 있다 — 지식 플레인이 맞다")
+
+        print("\n── 마이그레이션 ──")
+        applied, skipped = apply_migrations(admin_local)
+        print(f"  applied={len(applied)} skipped={len(skipped)}")
+
+        print("\n── kp_app 비밀번호 교체 ──")
+        app_password = new_password()
+        with psycopg.connect(admin_local, autocommit=True) as conn:
+            exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'kp_app'").fetchone()
+            if exists is None:
+                fail("kp_app 역할이 없다 — 0002_okf_rls.sql 이 적용되지 않았다")
+            # 🔒 비밀번호를 SQL 문자열에 끼워 넣지 않는다. 서버 로그에 문장이 남는다.
+            #    `ALTER ROLE` 은 매개변수 바인딩을 받지 않으므로 psycopg 의 sql 모듈로 리터럴을
+            #    안전하게 만든다(서버 로그에는 여전히 남을 수 있어 `log_statement` 를 켜지 않는다).
+            from psycopg import sql
+
+            conn.execute(sql.SQL("ALTER ROLE kp_app PASSWORD {}").format(sql.Literal(app_password)))
+            verifier = conn.execute(
+                "SELECT rolpassword LIKE 'SCRAM-SHA-256$%' FROM pg_authid WHERE rolname='kp_app'"
+            ).fetchone()
+            if not verifier or not verifier[0]:
+                fail("kp_app 비밀번호가 SCRAM 검증자로 저장되지 않았다")
+        print("  바꿨다 (SCRAM-SHA-256 확인)")
+
+    print("\n── DSN ──")
+    put_secret(
+        "kp-database-url",
+        dsn(role="postgres", password=superuser_password, host=host, database=KP_DB),
+    )
+    print(f"  kp-database-url         postgres@{KP_DB}  (인입 · 소유자)")
+    put_secret(
+        "kp-app-database-url",
+        dsn(role="kp_app", password=app_password, host=host, database=KP_DB),
+    )
+    print(f"  kp-app-database-url     kp_app@{KP_DB}  (리더 · RLS 적용)")
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[1] not in {"pre", "post"}:
+    if len(argv) != 2 or argv[1] not in {"pre", "kp"}:
         print(__doc__, file=sys.stderr)
         return 2
-    host = private_ip()
-    token = access_token()
-    print(f"인스턴스 {INSTANCE} · 사설 IP {host}\n")
-    if argv[1] == "pre":
-        stage_pre(host, token)
+    if argv[1] == "kp":
+        stage_kp()
     else:
-        stage_post(host, token)
+        host = private_ip()
+        token = access_token()
+        print(f"인스턴스 {INSTANCE} · 사설 IP {host}\n")
+        stage_pre(host, token)
     print("\n비밀번호를 한 번도 출력하지 않았다.", file=sys.stderr)
     return 0
 

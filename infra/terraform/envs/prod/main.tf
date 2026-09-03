@@ -49,6 +49,10 @@ locals {
     "clouderrorreporting.googleapis.com",
     "pubsub.googleapis.com",
     "sqladmin.googleapis.com",
+    # 🔒 지식 플레인 VM 에 공인 IP 가 없으므로 운영자 SSH 는 IAP 터널이 유일한 경로다.
+    #    자격증명 발급과 kp 마이그레이션이 이 경로를 쓴다(`modules/data/main.tf` 의
+    #    `knowledge_plane_iap_ssh`).
+    "iap.googleapis.com",
   ]
 }
 
