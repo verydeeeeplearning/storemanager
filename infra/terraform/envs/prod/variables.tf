@@ -162,6 +162,11 @@ variable "runtime_env" {
     #
     # 🔒 3 으로 두면 최악이 `10×3 + 5×3 + 9×3 = 72` 다. 여유 28 은 운영자 세션과 Postgres 가
     #    예약하는 superuser 슬롯을 위한 것이다. 등급을 올리기 전까지 이 값을 키우지 않는다.
+    #
+    # ⚠️ **이 값은 런타임에 닿지 않는다.** 컨테이너 안쪽은 배포 워크플로가 소유하므로
+    #    (`modules/runtime/main.tf` 의 `lifecycle`), 정본은 `backend-deploy.yml` 의
+    #    `runtime_env` 줄이고 그것을 재는 센서는 `test_connection_budget.py` 다. 여기는
+    #    부트스트랩 씨앗이다. 한 번 여기에만 넣었다가 죽은 값이 된 적이 있다.
     STOREOS_DB_POOL_MAX = "3"
   }
 }
