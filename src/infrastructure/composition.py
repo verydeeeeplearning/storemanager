@@ -1750,10 +1750,27 @@ def build_okf_openai_vision(
 
 
 def build_storage_adapter() -> object | None:
-    """Supabase Storage 어댑터 조립 (E4). SUPABASE_URL+SERVICE_ROLE_KEY 미설정 시 None.
+    """오브젝트 스토리지 어댑터 조립 (E4 · PLAN_63 Phase D).
 
-    bucket은 SUPABASE_STORAGE_BUCKET(기본 'uploads'). service_role 키는 env 전용.
+    🔒 **GCS 가 우선이다.** `GCS_STORAGE_BUCKET` 이 있으면 그것을 쓰고, 없을 때만 Supabase 로
+    내려간다. 둘 중 어느 것도 없으면 `None` 이고, 소비자는 fail-closed 로 처리한다.
+
+    🔴 **이 순서가 중요하다.** 반대로 하면 Supabase 자격증명이 남아 있는 동안 GCS 로 옮겨도
+    아무것도 바뀌지 않고, 그 사실이 Supabase 를 끄는 날에야 드러난다. 전환은 *"새 것을 켜면
+    새 것을 쓴다"* 여야 관측된다.
+
+    ⚠️ Supabase 경로는 PLAN_63 Phase E 에서 제거한다. 그때까지는 로컬·기존 배포가 계속
+    돌아야 하므로 남긴다.
     """
+    gcs_bucket = os.environ.get("GCS_STORAGE_BUCKET")
+    if gcs_bucket:
+        from src.infrastructure.storage.gcs_storage import GcsStorageAdapter
+
+        return GcsStorageAdapter(
+            bucket=gcs_bucket,
+            project_id=os.environ.get("GOOGLE_CLOUD_PROJECT") or None,
+        )
+
     from src.infrastructure.storage.supabase_storage import SupabaseStorageAdapter
 
     url = os.environ.get("SUPABASE_URL")
