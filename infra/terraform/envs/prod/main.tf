@@ -242,8 +242,11 @@ module "runtime" {
   web_image = "${module.registry.repository_url}/store-os-web:bootstrap"
 
   service_accounts = module.identity.service_account_emails
-  network_id       = module.network.network_self_link
-  subnet_id        = module.network.subnet_id
+  # 🔴 `network_id` 를 넘긴다. `network_self_link` 를 넘기면 Cloud Run 이 거부한다
+  #    (`Expected a network name like projects/*/global/networks/*`). 변수 이름은
+  #    `network_id` 인데 값이 self_link 였고, 이름이 어긋난 것을 아무도 잡지 못했다.
+  network_id = module.network.network_id
+  subnet_id  = module.network.subnet_id
 
   runtime_env         = var.runtime_env
   runtime_secret_refs = local.runtime_secret_by_env

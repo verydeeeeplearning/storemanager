@@ -114,9 +114,15 @@ variable "named_secret_ids" {
 }
 
 variable "api_max_instances" {
-  description = "api 최대 인스턴스."
+  description = <<-EOT
+    api 최대 인스턴스.
+
+    🔴 직접 VPC 접속(`network_interfaces`)을 쓰면 상한이 10 이다. 20 으로 두면
+    apply 가 `maxScale annotation must be less than or equal to 10` 로 거부한다.
+    더 필요하면 Serverless VPC 커넥터로 바꾸거나 서브넷을 넓히는 판단이 선행된다.
+  EOT
   type        = number
-  default     = 20
+  default     = 10
 }
 
 variable "worker_max_instances" {
