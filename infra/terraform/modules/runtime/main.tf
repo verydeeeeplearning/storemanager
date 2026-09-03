@@ -332,9 +332,33 @@ resource "google_cloud_run_v2_service" "shared_image" {
   }
 
   lifecycle {
-    # ⚠️ 이미지 태그는 배포 워크플로가 밀어 넣는다. 소유권 충돌이 해소되기 전까지
-    #    Terraform 이 그것을 되돌리지 않게 한다. 해소 시 이 무시를 걷어낸다.
-    ignore_changes = [template[0].containers[0].image]
+    # 🔴 **컨테이너 안쪽은 배포 워크플로가 소유한다.** 이미지만 그런 것이 아니라 env 도
+    #    같다. 근거는 취향이 아니라 측정이다(2026-09-03).
+    #
+    #    `RUNTIME_ARTIFACT_MANIFEST_JSON` 은 `src/` 트리와 Dockerfile 을 해시해 **빌드
+    #    시점에** 만들어진다(`backend-deploy.yml:225`). Terraform 은 그 값을 계산할 수
+    #    없고, 그 값이 없으면 `APP_ENV=prod` 조립이 거부된다(`composition.py:101`).
+    #    따라서 **Terraform 만으로는 부팅 가능한 리비전이 원리적으로 나올 수 없다.**
+    #    같은 이유로 `SERVICE_VERSION`·`RUNTIME_CANARY_SALT_VERSION`(둘 다 `${GITHUB_SHA}`)
+    #    과 `OUTBOX_DISPATCH_ENDPOINT`(배포된 서비스 URL 에서 파생)도 선언으로 잡지 못한다.
+    #
+    # ⚠️ **이것이 없으면 Terraform 이 파괴적이다.** Cloud Run 은 `--set-env-vars` 도 이
+    #    리소스도 **집합 전체를 치환**한다. 워크플로가 한 줄에 싣는 것이 41개
+    #    (`backend-deploy.yml:642`)인데 여기 선언은 28개라, 적용하는 순간 나머지가
+    #    사라지고 서비스가 부팅을 멈춘다. 나중에 돈 쪽이 이긴다.
+    #
+    # 🔒 그래서 아래 `env` 블록은 **부트스트랩 씨앗**이지 런타임 정본이 아니다. 런타임
+    #    정본은 워크플로이고, 그것을 지키는 센서는
+    #    `test/unit/deploy/test_deploy_covers_prod_requirements.py` 다.
+    #
+    # 🔴 **D62-12 가 예정한 방향과 반대다.** 그 결정은 *"워크플로는 빌드·push 까지만 하고
+    #    리소스 수렴은 terraform apply 가 맡는다"* 였는데, 그 전제는 manifest 가 빌드
+    #    산물이라는 것을 재기 전에 쓴 것이다. 측정이 그 전제를 반증했으므로 경계는
+    #    **리소스는 Terraform, 컨테이너 안쪽은 워크플로**로 갈라진다.
+    ignore_changes = [
+      template[0].containers[0].image,
+      template[0].containers[0].env,
+    ]
   }
 }
 
@@ -383,6 +407,8 @@ resource "google_cloud_run_v2_service" "web" {
   }
 
   lifecycle {
+    # ⚠️ 이미지 태그는 배포 워크플로가 밀어 넣는다. 소유권 충돌이 해소되기 전까지
+    #    Terraform 이 그것을 되돌리지 않게 한다. 해소 시 이 무시를 걷어낸다.
     ignore_changes = [template[0].containers[0].image]
   }
 }
@@ -395,9 +421,24 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
 
   project  = var.project_id
   location = var.region
-  name     = google_cloud_run_v2_service.shared_image[each.value].name
   role     = "roles/run.invoker"
   member   = "allUsers"
+
+  # 🔴 **서비스 리소스를 참조하지 않고 이름을 짓는다.** 참조하면 암묵적 의존이 생기고,
+  #    서비스 수렴이 실패하는 동안 이 바인딩도 **함께 건너뛰어진다.**
+  #
+  #    실측(2026-09-03): 시크릿 5개가 비어 revision 이 healthy 가 되지 못하자
+  #    `terraform apply` 가 서비스에서 멈췄고, 그 바람에 api 의 IAM 정책이 계속 비어
+  #    있었다(`get-iam-policy` 가 `{"etag"}` 뿐). 즉 **앱이 떠도 아무도 호출할 수 없는
+  #    상태**가 컨테이너 문제 뒤에 가려져 있었다.
+  #
+  # 🔒 경계로 보면 이쪽이 옳다. 위 `lifecycle` 주석이 갈라 둔 대로 **IAM 은 리소스
+  #    경계(Terraform), 컨테이너 건강은 워크플로**다. 호출 권한이 컨테이너의 부팅
+  #    여부에 인질로 잡힐 이유가 없다.
+  #
+  # ⚠️ 대가는 오타를 늦게 안다는 것이다. 서비스가 없으면 이 바인딩은 적용 시점에
+  #    *"resource not found"* 로 실패한다 — 조용히 넘어가지는 않는다.
+  name = "${var.service_prefix}-${each.value}"
 }
 
 resource "google_cloud_run_v2_service_iam_member" "web_public" {

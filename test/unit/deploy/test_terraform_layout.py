@@ -49,6 +49,11 @@ EXPECTED_MODULES: tuple[str, ...] = (
     "runtime",
     "observability",
     "ops",
+    # 🔴 업로드 버킷과 그 IAM (PLAN_63 · 2026-09-03). Supabase Storage 를 대체한다.
+    #    `roles/iam.serviceAccountTokenCreator` 자기 바인딩이 여기 있는 것이 핵심이다 —
+    #    Cloud Run 런타임 SA 에는 개인키가 없어서, 서명 URL 을 IAM `signBlob` 으로
+    #    만들지 않으면 **런타임에서만** 실패한다(로컬 키 파일로는 재현되지 않는다).
+    "storage",
 )
 
 #: 시크릿 **값**으로 보이는 문자열. 참조(`secret_id`, `versions/latest`)는 합법이므로

@@ -118,6 +118,18 @@ locals {
   #    잇는다. 한쪽에만 항목을 끼워 넣으면 그 뒤가 통째로 한 칸씩 밀리는데, 실행 시점에는
   #    "값이 이상하다" 로만 보이고 어느 시크릿이 어느 변수에 들어갔는지는 드러나지 않는다.
   #    지도 하나로 두면 그 어긋남이 성립할 수 없다.
+  # 🔴 **`LANGFUSE_SECRET_KEY` 를 여기서 뺐다** (2026-09-03). 앱이 그것을 읽는 자리는 OTLP
+  #    목적지가 Langfuse 일 때 인증 헤더를 파생하는 경로 하나뿐인데
+  #    (`composition.py:5880`), Terraform 은 `OTEL_EXPORTER_OTLP_ENDPOINT` 를 설정하지
+  #    않는다. 즉 그 값은 마운트되기만 하고 한 번도 읽히지 않았다.
+  #
+  # ⚠️ 그런데 Cloud Run 은 **버전 없는 시크릿을 마운트하려 하면 컨테이너를 띄우지 않는다.**
+  #    즉 읽히지도 않는 값 하나가 api 와 worker 의 기동을 막고 있었다. 마운트는 사용이
+  #    아니라 **전제**다.
+  #
+  # 🔒 Langfuse 를 실제로 세우는 날(관측 정본은 self-host Langfuse 하나다) 이 줄을
+  #    `LANGFUSE_SECRET_KEY = "langfuse-secret-key"` 로 되살리고, 같은 배포에서
+  #    `OTEL_EXPORTER_OTLP_ENDPOINT` 도 함께 설정한다. 둘 중 하나만 하면 조용히 안 된다.
   runtime_secret_by_env = {
     STOREOS_APP_DSN                 = "storeos-app-dsn"
     DEEPSEEK_API_KEY                = "deepseek-api-key"
@@ -127,7 +139,6 @@ locals {
     SUPABASE_URL                    = "supabase-url"
     SUPABASE_PUBLISHABLE_KEY        = "supabase-publishable-key"
     SUPABASE_SERVICE_ROLE_KEY       = "supabase-service-role-key"
-    LANGFUSE_SECRET_KEY             = "langfuse-secret-key"
     MCP_MANIFEST_JSON               = "mcp-manifest-json"
     STOREOS_SCOPED_CREDENTIALS_JSON = "storeos-scoped-credentials-json"
     SANDBOX_CONTROL_ENDPOINT        = "sandbox-control-endpoint"

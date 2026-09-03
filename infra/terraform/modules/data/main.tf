@@ -144,6 +144,52 @@ resource "google_compute_instance" "knowledge_plane" {
   }
 }
 
+# ── 지식 플레인 백업 ─────────────────────────────────────────────────────────
+# 🔴 **자체 호스팅의 대가를 여기서 지불한다.** 위 주석이 *"백업과 패치가 우리 몫이다"* 라고
+#    적어 두었는데, 실측(2026-09-03) 결과 그 디스크에 **어떤 백업 정책도 없었다.** 관리형을
+#    포기했으면 그 자리를 우리가 채워야 하고, 채우지 않으면 포기만 남는다.
+#
+# ⚠️ Cloud SQL 과 달리 여기에는 시점 복구가 없다. 스냅숏 사이에 쓴 것은 사라진다. OKF 는
+#    외부 공개 자료를 색인한 것이라 재색인으로 복구할 수 있지만, 재색인에는 임베딩 비용이
+#    다시 든다. 그 비용이 스냅숏 보관 비용보다 크다.
+resource "google_compute_resource_policy" "knowledge_plane_snapshots" {
+  project = var.project_id
+  name    = "${var.knowledge_plane_name}-snapshots"
+  region  = var.region
+
+  snapshot_schedule_policy {
+    schedule {
+      daily_schedule {
+        days_in_cycle = 1
+        # UTC 다. 17:00 UTC = 한국 새벽 2시로, Cloud SQL 백업 창과 같은 시각이다.
+        start_time = "17:00"
+      }
+    }
+
+    retention_policy {
+      max_retention_days = 14
+      # 🔒 정책을 지워도 스냅숏은 남긴다. `DELETE` 로 두면 정책을 실수로 지우는 순간
+      #    과거 백업이 **함께** 사라진다 — 되돌릴 수 없는 실수가 한 번의 조작이 된다.
+      on_source_disk_delete = "KEEP_AUTO_SNAPSHOTS"
+    }
+
+    snapshot_properties {
+      storage_locations = [var.region]
+      labels = {
+        environment = "production"
+        managed-by  = "terraform"
+      }
+    }
+  }
+}
+
+resource "google_compute_disk_resource_policy_attachment" "knowledge_plane_snapshots" {
+  project = var.project_id
+  zone    = var.zone
+  name    = google_compute_resource_policy.knowledge_plane_snapshots.name
+  disk    = google_compute_disk.knowledge_plane.name
+}
+
 resource "google_compute_firewall" "knowledge_plane_ingress" {
   project = var.project_id
   name    = "${var.knowledge_plane_name}-ingress"
