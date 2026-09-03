@@ -71,6 +71,13 @@ resource "google_sql_database_instance" "primary" {
       hour         = 18
       update_track = "stable"
     }
+
+    # 🔒 IAM 데이터베이스 인증을 켠다. 이것이 없으면 아래 `google_sql_user` 의
+    #    `CLOUD_IAM_SERVICE_ACCOUNT` 계정으로 붙을 수 없다.
+    database_flags {
+      name  = "cloudsql.iam_authentication"
+      value = "on"
+    }
   }
 }
 
@@ -142,4 +149,22 @@ resource "google_compute_firewall" "knowledge_plane_ingress" {
   # Cloud Run 이 서는 서브넷 대역만 연다.
   source_ranges = [var.subnet_cidr]
   target_tags   = ["kp-db"]
+}
+
+# ── IAM 데이터베이스 사용자 ───────────────────────────────────────────────────
+#
+# 🔒 **암호를 만들지 않는다.** 암호를 두면 그 값이 Terraform state 와 Secret Manager 양쪽에
+#    살고, 회전해야 할 자격증명이 하나 늘어난다. IAM 인증은 단명 토큰을 쓰므로 저장할 값이
+#    아예 없다. 이 레포는 자격증명 노출 사고를 이미 한 번 겪었다(`.env.bak.20260815`).
+#
+# ⚠️ 사용자 이름에서 `.gserviceaccount.com` 을 뗀다. Postgres 사용자명 길이 제한 때문이며
+#    공식 문서가 그렇게 요구한다(2026-09-03 확인). 붙인 채로 만들면 계정은 생기지만 인증이
+#    맞지 않아 **연결이 조용히 거부된다.**
+resource "google_sql_user" "iam_service_accounts" {
+  for_each = toset(var.iam_database_accounts)
+
+  project  = var.project_id
+  instance = google_sql_database_instance.primary.name
+  name     = trimsuffix(each.value, ".gserviceaccount.com")
+  type     = "CLOUD_IAM_SERVICE_ACCOUNT"
 }

@@ -214,6 +214,13 @@ module "data" {
   knowledge_plane_disk_gb      = var.knowledge_plane_disk_gb
   runtime_service_account      = module.identity.service_account_emails["migrate"]
 
+  # DB 에 붙어야 하는 주체만 넣는다. ops 는 제품 데이터에 접근하지 않으므로 제외한다.
+  iam_database_accounts = [
+    module.identity.service_account_emails["migrate"],
+    module.identity.service_account_emails["api"],
+    module.identity.service_account_emails["worker"],
+  ]
+
   depends_on = [google_project_service.enabled]
 }
 

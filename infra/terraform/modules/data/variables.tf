@@ -68,3 +68,8 @@ variable "runtime_service_account" {
   description = "지식 플레인 인스턴스가 쓸 서비스 계정."
   type        = string
 }
+
+variable "iam_database_accounts" {
+  description = "Cloud SQL 에 IAM 사용자로 등록할 서비스 계정 주소. 암호는 쓰지 않는다."
+  type        = list(string)
+}
